@@ -64,6 +64,8 @@ construction of the Levi-Civita connection for an indefinite metric.
   finite-dimensional model space.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.ofRiemannianBundle`: the metric of a smooth
   Riemannian bundle instance on the tangent bundle, as a smooth nondegenerate metric.
+* `TauCeti.Manifold.ContMDiffNondegenerateMetric.exists_apply_eq_inner`: the inner products of a
+  `C^k` Riemannian tangent bundle form a nondegenerate metric of class `C^k`.
 * `Bundle.ContMDiffRiemannianMetric.toNondegenerateMetric`: the positive-definite specialization,
   at every regularity, compatible with lowering the regularity.
 * `Bundle.ContMDiffRiemannianMetric.chartMetric_opens_model_space`: on an open subset of a normed
@@ -751,7 +753,19 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 section RiemannianBundle
 
 variable (I M) [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+
+/-- The inner products of a `C^k` Riemannian tangent bundle form a nondegenerate metric of class
+`C^k`. -/
+theorem exists_apply_eq_inner (k : ℕ∞ω)
+    [IsContMDiffRiemannianBundle I k E (fun x : M ↦ TangentSpace I x)] :
+    ∃ g : ContMDiffNondegenerateMetric (I := I) (M := M) k,
+      ∀ x (v w : TangentSpace I x), g x v w = inner ℝ v w :=
+  ⟨(Bundle.ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle (IB := I) (n := k) (F := E)
+      (V := fun x : M ↦ TangentSpace I x)).toNondegenerateMetric, fun _ _ _ ↦
+    (Bundle.ContMDiffRiemannianMetric.toNondegenerateMetric_apply ..).trans
+      (Bundle.ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle_inner_eq_inner ..)⟩
+
+variable [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
 
 /-- The metric of a smooth Riemannian bundle structure on the tangent bundle, viewed as a smooth
 symmetric nondegenerate metric. -/

@@ -171,10 +171,14 @@ theorem nullSecondFundamentalForm_smul {f : S → ℝ} (hf : MDifferentiableAt J
     (hL : MDifferentiableAt J I.tangent (fun z ↦ TotalSpace.mk' E (F z) (L z)) y)
     (horth : ∀ w : TangentSpace J y, g (F y) (L y) (mfderiv J I F y w) = 0) :
     g.nullSecondFundamentalForm J cov F (fun z ↦ f z • L z) y =
-      f y • g.nullSecondFundamentalForm J cov F L y :=
-  nullSecondFundamentalForm_eq_smul_of_tangent <| LinearMap.ext₂ fun v w ↦
-    congr($(scalarSecondFundamentalForm_smul (cov := cov) hf hL
-      (mem_orthogonalNormalSpace_iff.2 horth)) v w)
+      f y • g.nullSecondFundamentalForm J cov F L y := by
+  -- The field `f • L` is `fun z ↦ f z • L z` by definition.
+  have h : g.scalarSecondFundamentalForm J cov F (fun z ↦ f z • L z) y =
+      f y • g.scalarSecondFundamentalForm J cov F L y :=
+    scalarSecondFundamentalForm_smul hf hL (mem_orthogonalNormalSpace_iff.2 horth)
+  refine nullSecondFundamentalForm_eq_smul_of_tangent (LinearMap.ext₂ fun v w ↦ ?_)
+  rw [h, ContinuousLinearMap.toBilinForm_apply, LinearMap.smul_apply, LinearMap.smul_apply,
+    ContinuousLinearMap.toBilinForm_apply, smul_apply, smul_apply]
 
 /-- The null second fundamental form at `y` depends only on the germ of `L` at `y`. -/
 theorem nullSecondFundamentalForm_congr {L' : (y : S) → TangentSpace I (F y)}
@@ -182,10 +186,7 @@ theorem nullSecondFundamentalForm_congr {L' : (y : S) → TangentSpace I (F y)}
     g.nullSecondFundamentalForm J cov F L' y = g.nullSecondFundamentalForm J cov F L y := by
   rw [← one_smul ℝ (g.nullSecondFundamentalForm J cov F L y)]
   refine nullSecondFundamentalForm_eq_smul_of_tangent ?_
-  rw [one_smul]
-  ext v w
-  simp only [ContinuousLinearMap.toBilinForm_apply, scalarSecondFundamentalForm_apply,
-    cov.alongMap_congr F L' h]
+  rw [one_smul, scalarSecondFundamentalForm_congr h]
 
 namespace IsNormalOn
 
@@ -247,16 +248,22 @@ variable [IsManifold J 2 S] {U : Set S} (hL : g.IsNormalOn J F L U)
   (hLd : MDifferentiableAt J I.tangent (fun z ↦ TotalSpace.mk' E (F z) (L z)) y)
 include hL hF hcov hk hU hF2 hLd
 
+/-- The form `g(∇_v L, dF w)` on the tangent space is symmetric. -/
+private theorem isSymm_toBilinForm_scalarSecondFundamentalForm :
+    (g.scalarSecondFundamentalForm J cov F L y).toBilinForm.IsSymm := by
+  have := FiniteDimensional.completeSpace ℝ E
+  have := hF.isImmersion.completeSpace y
+  refine ⟨fun v w ↦ ?_⟩
+  rw [ContinuousLinearMap.toBilinForm_apply, ContinuousLinearMap.toBilinForm_apply]
+  exact scalarSecondFundamentalForm_comm hcov hk hF2 hLd (Filter.eventually_of_mem hU fun z hz ↦
+    mem_orthogonalNormalSpace_iff.2 (hL.apply_mfderiv z hz)) v w
+
 /-- The null line lies in the kernel of the form `g(∇_v L, dF w)` in the first variable. -/
 theorem ker_inducedForm_le_ker :
     LinearMap.ker (g.inducedForm J F y) ≤
       LinearMap.ker (g.scalarSecondFundamentalForm J cov F L y).toBilinForm := by
-  have := FiniteDimensional.completeSpace ℝ E
-  have := hF.isImmersion.completeSpace y
-  have hsymm : (g.scalarSecondFundamentalForm J cov F L y).toBilinForm.IsSymm :=
-    ⟨scalarSecondFundamentalForm_comm hcov hk hF2 hLd (Filter.eventually_of_mem hU fun z hz ↦
-      mem_orthogonalNormalSpace_iff.2 (hL.apply_mfderiv z hz))⟩
-  rw [← hsymm.isRefl.ker_flip]
+  rw [← (hL.isSymm_toBilinForm_scalarSecondFundamentalForm hF hcov hk hU hF2
+    hLd).isRefl.ker_flip]
   exact hL.ker_inducedForm_le_ker_flip hF hcov.isMetricCompatible hk hU hLd
 
 /-- **The null second fundamental form is well defined.** For a null normal `L`, differentiable at
@@ -273,13 +280,10 @@ theorem isSymm_nullSecondFundamentalForm :
   refine ⟨fun v w ↦ ?_⟩
   induction v using Submodule.Quotient.induction_on with | H v => ?_
   induction w using Submodule.Quotient.induction_on with | H w => ?_
-  have := FiniteDimensional.completeSpace ℝ E
-  have := hF.isImmersion.completeSpace y
   rw [hL.nullSecondFundamentalForm_mk_mk hF hcov hk hU hF2 hLd,
     hL.nullSecondFundamentalForm_mk_mk hF hcov hk hU hF2 hLd]
-  simpa using scalarSecondFundamentalForm_comm hcov hk hF2 hLd
-    (Filter.eventually_of_mem hU fun z hz ↦
-      mem_orthogonalNormalSpace_iff.2 (hL.apply_mfderiv z hz)) v w
+  simpa only [ContinuousLinearMap.toBilinForm_apply, scalarSecondFundamentalForm_apply] using
+    (hL.isSymm_toBilinForm_scalarSecondFundamentalForm hF hcov hk hU hF2 hLd).eq v w
 
 end LeviCivita
 

@@ -225,8 +225,9 @@ theorem inner_curvatureTensor_eq_inner_codazzi (h : covM.IsLeviCivitaConnection)
   have hξ' : ξ ∈ gN.orthogonalNormalSpace I f x := by
     rwa [ContMDiffNondegenerateMetric.orthogonalNormalSpace_eq_orthogonalNormalSpace (hgN (f x))]
   rw [← hgN, ← ContMDiffNondegenerateMetric.apply_normalPart_of_mem hξ',
-    hM.normalPart_curvatureTensor_mfderiv hN one_ne_zero hf3 hind ((hsm hX).of_le (by simp))
-      ((hsm hY).of_le (by simp)) ((hsm hZ).of_le (by simp)), hgN, hD Y X, hD X Y,
+    hM.normalPart_curvatureTensor_mfderiv hN one_ne_zero hf3 hind
+      ((hsm hX).mdifferentiableAt (by simp)) ((hsm hY).mdifferentiableAt (by simp))
+      ((hsm hZ).of_le (by simp)), hgN, hD Y X, hD X Y,
     hB hxU hinv.self_of_nhds (fun y ↦ covM Y y (X y)) hZ,
     hB hxU hinv.self_of_nhds (fun y ↦ covM X y (Y y)) hZ,
     hB hxU hinv.self_of_nhds Y (covM.contMDiffOn_apply hU hX (by simpa using hZ)),

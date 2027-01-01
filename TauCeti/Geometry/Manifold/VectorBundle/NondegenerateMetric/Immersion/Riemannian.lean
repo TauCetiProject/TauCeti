@@ -22,8 +22,6 @@ theory are those of the Riemannian theory. The Riemannian shape operator takes v
 
 In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`, for `g y v w = ⟪v, w⟫`:
 
-* `exists_apply_eq_inner`: a Riemannian metric of class `C^k` is a nondegenerate metric of class
-  `C^k`.
 * `isInvertible_inducedFormL_of_apply_eq_inner`: the induced form of an immersion is strong.
 * `orthogonalNormalSpace_eq_orthogonalNormalSpace`, `normalPart_eq_starProjection`,
   `mfderiv_tangentialPart_eq_starProjection`: the two splittings agree.
@@ -55,18 +53,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {N : Type*} [TopologicalSpace N] [ChartedSpace G N] [IsManifold J ∞ N]
   [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
   {k : ℕ∞ω} {g : ContMDiffNondegenerateMetric (I := J) (M := N) k} {f : M → N} {x : M}
-
-variable (J N) in
-/-- The inner products of a `C^k` Riemannian tangent bundle form a nondegenerate metric of class
-`C^k`. -/
-theorem exists_apply_eq_inner (k : ℕ∞ω)
-    [IsContMDiffRiemannianBundle J k F (fun y : N ↦ TangentSpace J y)] :
-    ∃ g : ContMDiffNondegenerateMetric (I := J) (M := N) k,
-      ∀ y (v w : TangentSpace J y), g y v w = inner ℝ v w :=
-  ⟨(ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle (IB := J) (n := k) (F := F)
-      (V := fun y : N ↦ TangentSpace J y)).toNondegenerateMetric, fun _ _ _ ↦
-    (ContMDiffRiemannianMetric.toNondegenerateMetric_apply ..).trans
-      (ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle_inner_eq_inner ..)⟩
 
 /-- The form induced from a Riemannian metric is strong at a point where the differential is
 injective, if the source has a finite-dimensional model space. -/

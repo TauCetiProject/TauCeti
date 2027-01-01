@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Immersion.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Flat
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.NondegenerateMetric
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Torsion
@@ -42,13 +43,13 @@ differentiable at `x` and normal near `x`, the Weingarten equation
 on `ν x`, and it is self-adjoint for the induced form when `∇` is the Levi-Civita connection. Over
 an indefinite induced metric it need not be diagonalizable.
 
+For the metric of a Riemannian bundle, the form corresponding to `B` is
+`TauCeti.immersionSecondFundamentalFormAt`.
+
 The *scalar second fundamental form* of a field `ν` along `f` is the bilinear form
 `k (v, w) = g (∇_v ν, df w)` on `T_x M`. It is defined for every map. For a normal field `ν` and the
 Levi-Civita connection it is symmetric, even if the induced form is degenerate, as for a null
 hypersurface.
-
-For the metric of a Riemannian bundle the corresponding form is
-`TauCeti.immersionSecondFundamentalFormAt`.
 
 ## Main definitions
 
@@ -72,6 +73,15 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
   shape operator, which depends only on the value of the normal field at the point.
 * `scalarSecondFundamentalForm_add`, `scalarSecondFundamentalForm_smul`,
   `scalarSecondFundamentalForm_comm`: dependence of `k` on the field, and its symmetry.
+* `scalarSecondFundamentalForm_congr`: `k` at `x` depends only on the field near `x`.
+* `scalarSecondFundamentalForm_self_of_eq_fderiv`, `scalarSecondFundamentalForm_const_of_eq_fderiv`:
+  for the flat connection of a normed space, `k` is the induced form for the position vector as the
+  field, and vanishes for a constant field.
+* `apply_mfderiv_shapeOperator_eq_neg_scalarSecondFundamentalForm`:
+  `g (df (S_ν v), df w) = -k (v, w)`.
+* `scalarSecondFundamentalForm_apply_eq_neg`: `k (v, w) = - g (B (v, w), ν)` for a normal field.
+* `contMDiffAt_scalarSecondFundamentalForm_apply`,
+  `mdifferentiableAt_scalarSecondFundamentalForm_apply`: regularity of `k (Y, Z)`.
 * `contMDiffAt_secondFundamentalForm_apply`, `mdifferentiableAt_secondFundamentalForm_apply`:
   regularity.
 * `mdifferentiableAt_normalConnection_apply`, `mdifferentiableAt_shapeOperator_apply`:
@@ -456,6 +466,15 @@ theorem scalarSecondFundamentalForm_neg (x : M) :
 
 variable {ν}
 
+/-- The scalar second fundamental form at `x` depends only on the germ at `x` of the field along
+`f`. -/
+theorem scalarSecondFundamentalForm_congr {ν' : Π y : M, TangentSpace J (f y)}
+    (h : ∀ᶠ y in 𝓝 x, ν y = ν' y) :
+    g.scalarSecondFundamentalForm I cov f ν x = g.scalarSecondFundamentalForm I cov f ν' x := by
+  ext v w
+  rw [scalarSecondFundamentalForm_apply, scalarSecondFundamentalForm_apply,
+    cov.alongMap_congr f ν h]
+
 /-- The scalar second fundamental form is additive in differentiable fields along `f`. -/
 theorem scalarSecondFundamentalForm_add {ν' : Π y : M, TangentSpace J (f y)}
     (hν : MDifferentiableAt I J.tangent (fun y ↦ TotalSpace.mk' F (f y) (ν y)) x)
@@ -494,6 +513,74 @@ theorem scalarSecondFundamentalForm_comm [CompleteSpace E] [IsManifold I 2 M]
     (mdifferentiableAt_sectionCoord f ν hν
       (FiberBundle.mem_baseSet_trivializationAt F (TangentSpace J) (f x)))
     (hνn.mono fun _ ↦ mem_orthogonalNormalSpace_iff.1) v w
+
+/-- The shape operator is minus the scalar second fundamental form, with an index raised by the
+induced form: `g (df (S_ν v), df w) = -k (v, w)` where the induced form is strong. -/
+theorem apply_mfderiv_shapeOperator_eq_neg_scalarSecondFundamentalForm
+    (hx : (g.inducedFormL I f x).IsInvertible) (v w : TangentSpace I x) :
+    g (f x) (mfderiv I J f x (g.shapeOperator I cov f ν x v)) (mfderiv I J f x w) =
+      -g.scalarSecondFundamentalForm I cov f ν x v w := by
+  rw [shapeOperator_apply, map_neg, map_neg, neg_apply, apply_mfderiv_tangentialPart_left hx,
+    scalarSecondFundamentalForm_apply]
+
+/-- The scalar second fundamental form is minus the normal component of the vector-valued one. Let
+`f` be `C²` at `x` with strong induced form there, let `∇` be compatible with `g`, of class at least
+`C¹`, and let `ν` be a field along `f` which is differentiable at `x` and normal near `x`. Then
+`k (v, w) = - g (B (v, w), ν)` at `x`. -/
+theorem scalarSecondFundamentalForm_apply_eq_neg [IsManifold I 2 M]
+    (hcov : g.IsMetricCompatible cov) (hk : k ≠ 0)
+    (hf : ContMDiffAt I J 2 f x) (hx : (g.inducedFormL I f x).IsInvertible)
+    (hν : MDifferentiableAt I J.tangent (fun y ↦ TotalSpace.mk' F (f y) (ν y)) x)
+    (hνn : ∀ᶠ y in 𝓝 x, ν y ∈ g.orthogonalNormalSpace I f y) (v w : TangentSpace I x) :
+    g.scalarSecondFundamentalForm I cov f ν x v w =
+      -g (f x) (g.secondFundamentalForm I cov f x v w) (ν x) :=
+  (scalarSecondFundamentalForm_apply ..).trans
+    (apply_alongMap_mfderiv_of_eventually_mem hcov hk hf hx hν hνn v w)
+
+/-- Let `f` be `C²` at `x` with strong induced form there, let `∇` be compatible with `g`, of class
+at least `C¹`, and let `ν` be a field along `f` which is `C¹` at `x` and normal near `x`. Then
+`k (Y, Z) = - g (B (Y, Z), ν)` near `x`. -/
+theorem scalarSecondFundamentalForm_apply_eventuallyEq [IsManifold I 2 M]
+    (hcov : g.IsMetricCompatible cov) (hk : k ≠ 0) (hf : ContMDiffAt I J 2 f x)
+    (hx : (g.inducedFormL I f x).IsInvertible)
+    (hν : ContMDiffAt I J.tangent 1 (fun y ↦ TotalSpace.mk' F (f y) (ν y)) x)
+    (hνn : ∀ᶠ y in 𝓝 x, ν y ∈ g.orthogonalNormalSpace I f y) (Y Z : Π y : M, TangentSpace I y) :
+    (fun y ↦ g.scalarSecondFundamentalForm I cov f ν y (Y y) (Z y)) =ᶠ[𝓝 x]
+      -fun y ↦ g (f y) (g.secondFundamentalForm I cov f y (Y y) (Z y)) (ν y) := by
+  have : IsManifold J 2 N := .of_le (n := ∞) (by norm_cast)
+  have : IsManifold J (1 + 1) N := .of_le (n := ∞) (by norm_cast)
+  filter_upwards [(contMDiffAt_iff_contMDiffAt_nhds (n := 2) (by simp)).1 hf,
+    eventually_isInvertible_inducedFormL (hf.of_le (by norm_num)) hx,
+    (contMDiffAt_iff_contMDiffAt_nhds (n := 1) (by simp)).1 hν,
+    eventually_eventually_nhds.2 hνn] with y hfy hxy hνy hny
+  exact scalarSecondFundamentalForm_apply_eq_neg hcov hk hfy hxy
+    (hνy.mdifferentiableAt one_ne_zero) hny (Y y) (Z y)
+
+/-- The scalar second fundamental form of a map into a normed space with respect to the position
+vector, for the flat connection, is the induced form. -/
+theorem scalarSecondFundamentalForm_self_of_eq_fderiv
+    {g : ContMDiffNondegenerateMetric (I := 𝓘(ℝ, F)) (M := F) k}
+    {cov : CovariantDerivative 𝓘(ℝ, F) F (fun y : F ↦ TangentSpace 𝓘(ℝ, F) y)}
+    (hcov : ∀ (V : Π p : F, TangentSpace 𝓘(ℝ, F) p) (p : F) (v : TangentSpace 𝓘(ℝ, F) p),
+      DifferentiableAt ℝ V p → cov V p v = fderiv ℝ V p v) (f : M → F) (x : M) :
+    g.scalarSecondFundamentalForm I cov f
+      (fun y ↦ (NormedSpace.fromTangentSpace (𝕜 := ℝ) (f y)).symm (f y)) x =
+      g.inducedFormL I f x := by
+  ext v w
+  rw [scalarSecondFundamentalForm_apply, cov.alongMap_self_of_eq_fderiv hcov, inducedFormL_apply]
+
+/-- The scalar second fundamental form of a map into a normed space with respect to a constant field
+vanishes, for the flat connection. -/
+theorem scalarSecondFundamentalForm_const_of_eq_fderiv
+    {g : ContMDiffNondegenerateMetric (I := 𝓘(ℝ, F)) (M := F) k}
+    {cov : CovariantDerivative 𝓘(ℝ, F) F (fun y : F ↦ TangentSpace 𝓘(ℝ, F) y)}
+    (hcov : ∀ (V : Π p : F, TangentSpace 𝓘(ℝ, F) p) (p : F) (v : TangentSpace 𝓘(ℝ, F) p),
+      DifferentiableAt ℝ V p → cov V p v = fderiv ℝ V p v) (f : M → F) (a : F) (x : M) :
+    g.scalarSecondFundamentalForm I cov f
+      (fun y ↦ (NormedSpace.fromTangentSpace (𝕜 := ℝ) (f y)).symm a) x = 0 := by
+  ext v w
+  rw [scalarSecondFundamentalForm_apply, cov.alongMap_const_of_eq_fderiv hcov]
+  simp only [zero_apply, map_zero]
 
 end Scalar
 
@@ -553,6 +640,20 @@ theorem contMDiffAt_secondFundamentalForm_apply [IsManifold I 2 M] (hnk : n ≤ 
     eventually_isInvertible_inducedFormL (hf.of_le (le_add_self)) hx, hY1] with y hfy hxy hYy
   rw [secondFundamentalForm_apply hfy hxy hYy, normalConnection_apply]
 
+/-- **Regularity of the scalar second fundamental form.** For a `C^{n+1}` field `ν` along `f` and
+`C^n` vector fields `Y`, `Z`, the function `k (Y, Z)` is `C^n`, for a metric and a covariant
+derivative of class `C^n`. -/
+theorem contMDiffAt_scalarSecondFundamentalForm_apply [IsManifold I 1 M] (hnk : n ≤ k)
+    (hν : ContMDiffAt I J.tangent (n + 1) (fun y ↦ TotalSpace.mk' F (f y) (ν y)) x)
+    {Y Z : Π y : M, TangentSpace I y} (hY : CMDiffAt n (T% Y) x) (hZ : CMDiffAt n (T% Z) x) :
+    CMDiffAt n (fun y ↦ g.scalarSecondFundamentalForm I cov f ν y (Y y) (Z y)) x := by
+  have hf : ContMDiffAt I J (n + 1) f x := (contMDiffAt_proj (TangentSpace J)).comp x hν
+  have h := ContMDiffAt.clm_bundle_apply₂ (F₃ := ℝ) (E₃ := Bundle.Trivial N ℝ) (b := f)
+    ((g.contMDiff.of_le hnk (f x)).comp x (hf.of_le le_self_add))
+    (cov.contMDiffAt_alongMap_apply hν hY) (hf.mfderiv_apply_sectionAlong (b := id) hZ le_rfl)
+  exact ((contMDiffAt_totalSpace_iff ..).1 h).2.congr_of_eventuallyEq
+    (.of_forall fun y ↦ scalarSecondFundamentalForm_apply ..)
+
 end Regularity
 
 section Differentiability
@@ -589,15 +690,44 @@ theorem mdifferentiableAt_shapeOperator_apply (hn : 1 ≤ n) (hk : k ≠ 0)
 end Differentiability
 
 /-- The field `B (X, Y)` along a map which is `C³` at `x` is differentiable at `x` if the induced
-form is strong there, for a metric and a covariant derivative of class `C¹` and vector fields `X` of
-class `C¹` and `Y` of class `C²` at `x`. -/
+form is strong there, for a metric of class at least `C¹`, a covariant derivative of class `C¹`, a
+vector field `X` which is differentiable at `x` and a vector field `Y` of class `C²` at `x`. -/
 theorem mdifferentiableAt_secondFundamentalForm_apply [T2Space N] [IsManifold I 2 M]
     [ContMDiffCovariantDerivative cov 1] (hk : k ≠ 0) (hf : ContMDiffAt I J 3 f x)
     (hx : (g.inducedFormL I f x).IsInvertible) {X Y : Π y : M, TangentSpace I y}
-    (hX : CMDiffAt 1 (T% X) x) (hY : CMDiffAt 2 (T% Y) x) :
+    (hX : MDiffAt (T% X) x) (hY : CMDiffAt 2 (T% Y) x) :
     MDifferentiableAt I J.tangent
-      (fun y ↦ TotalSpace.mk' F (f y) (g.secondFundamentalForm I cov f y (X y) (Y y))) x :=
-  (contMDiffAt_secondFundamentalForm_apply (n := 1) (ENat.one_le_iff_ne_zero_withTop.2 hk)
-    (hf.of_le (by norm_num)) hx hX (hY.of_le one_add_one_eq_two.le)).mdifferentiableAt one_ne_zero
+      (fun y ↦ TotalSpace.mk' F (f y) (g.secondFundamentalForm I cov f y (X y) (Y y))) x := by
+  have : IsManifold I 1 M := .of_le one_le_two
+  have hf2 : ContMDiffAt I J 2 f x := hf.of_le (by norm_num)
+  have hdf : ContMDiffAt I J.tangent 2
+      (fun y ↦ TotalSpace.mk' F (f y) (mfderiv I J f y (Y y))) x :=
+    hf.mfderiv_apply_sectionAlong (b := id) hY (by norm_num)
+  refine (mdifferentiableAt_normalConnection_apply (cov := cov) le_rfl hk hx hdf
+    hX).congr_of_eventuallyEq ?_
+  filter_upwards [(contMDiffAt_iff_contMDiffAt_nhds (n := 2) (by simp)).1 hf2,
+    eventually_isInvertible_inducedFormL (hf2.of_le one_le_two) hx,
+    hY.eventually_mdifferentiableAt two_ne_zero] with y hfy hxy hYy
+  rw [secondFundamentalForm_apply hfy hxy hYy, normalConnection_apply]
+
+/-- **Differentiability of `k (Y, Z)`** for a normal field `ν` which is only of class `C¹` at `x`.
+Let `f` be `C³` at `x` with strong induced form there, let `∇` be a covariant derivative of class
+`C¹` compatible with `g`, of class at least `C¹`, and let `ν` be normal near `x`. Then `k (Y, Z)`,
+the function differentiated in the Codazzi equation, is differentiable at `x` for vector fields `Y`
+differentiable at `x` and `Z` of class `C²` at `x`. -/
+theorem mdifferentiableAt_scalarSecondFundamentalForm_apply [T2Space N] [IsManifold I 2 M]
+    [ContMDiffCovariantDerivative cov 1]
+    (hcov : g.IsMetricCompatible cov) (hk : k ≠ 0) (hf : ContMDiffAt I J 3 f x)
+    (hx : (g.inducedFormL I f x).IsInvertible)
+    (hν : ContMDiffAt I J.tangent 1 (fun y ↦ TotalSpace.mk' F (f y) (ν y)) x)
+    (hνn : ∀ᶠ y in 𝓝 x, ν y ∈ g.orthogonalNormalSpace I f y) {Y Z : Π y : M, TangentSpace I y}
+    (hY : MDiffAt (T% Y) x) (hZ : CMDiffAt 2 (T% Z) x) :
+    MDiffAt (fun y ↦ g.scalarSecondFundamentalForm I cov f ν y (Y y) (Z y)) x := by
+  have h := MDifferentiableAt.clm_bundle_apply₂ (F₃ := ℝ) (E₃ := Bundle.Trivial N ℝ) (b := f)
+    ((g.contMDiff.mdifferentiable hk (f x)).comp x (hf.mdifferentiableAt (by norm_num)))
+    (mdifferentiableAt_secondFundamentalForm_apply (cov := cov) hk hf hx hY hZ)
+    (hν.mdifferentiableAt one_ne_zero)
+  exact ((mdifferentiableAt_totalSpace_iff ..).1 h).2.neg.congr_of_eventuallyEq
+    (scalarSecondFundamentalForm_apply_eventuallyEq hcov hk (hf.of_le (by norm_num)) hx hν hνn Y Z)
 
 end TauCeti.Manifold.ContMDiffNondegenerateMetric

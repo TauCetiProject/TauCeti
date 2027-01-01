@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Curvature.Sectional
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Immersion.Hypersurface
+import TauCeti.Analysis.Calculus.Bilinear
 import TauCeti.Geometry.Manifold.RegularValue
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Flat
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Flat
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Flat
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Existence
@@ -40,10 +40,6 @@ unit normal; the three classical cases in dimension two are
 
 In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 
-* `scalarSecondFundamentalForm_self_of_eq_fderiv`: with the position vector as normal field and the
-  flat connection, `k` is the induced form.
-* `scalarSecondFundamentalForm_const_of_eq_fderiv`: for a constant field and the flat connection,
-  `k` vanishes.
 * `mem_orthogonalNormalSpace_of_eventually_apply_self_eq`: the position vector is normal to a
   hyperquadric.
 * `isInvertible_inducedFormL_of_eventually_apply_self_eq`: hyperquadrics with `c ≠ 0` are
@@ -72,30 +68,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {k l : ℕ∞ω} {g : ContMDiffNondegenerateMetric (I := 𝓘(ℝ, F)) (M := F) k}
   {b : F →L[ℝ] F →L[ℝ] ℝ} {f : M → F} {x : M}
 
-/-- The scalar second fundamental form of a map into a normed space with respect to the position
-vector, for the flat connection, is the induced form. -/
-theorem scalarSecondFundamentalForm_self_of_eq_fderiv [FiniteDimensional ℝ F]
-    {cov : CovariantDerivative 𝓘(ℝ, F) F (fun y : F ↦ TangentSpace 𝓘(ℝ, F) y)}
-    (hcov : ∀ (V : Π p : F, TangentSpace 𝓘(ℝ, F) p) (p : F) (v : TangentSpace 𝓘(ℝ, F) p),
-      DifferentiableAt ℝ V p → cov V p v = fderiv ℝ V p v) (x : M) :
-    g.scalarSecondFundamentalForm I cov f
-      (fun y ↦ (NormedSpace.fromTangentSpace (𝕜 := ℝ) (f y)).symm (f y)) x =
-      g.inducedFormL I f x := by
-  ext v w
-  rw [scalarSecondFundamentalForm_apply, cov.alongMap_self_of_eq_fderiv hcov, inducedFormL_apply]
-
-/-- The scalar second fundamental form of a map into a normed space with respect to a constant field
-vanishes, for the flat connection. -/
-theorem scalarSecondFundamentalForm_const_of_eq_fderiv [FiniteDimensional ℝ F]
-    {cov : CovariantDerivative 𝓘(ℝ, F) F (fun y : F ↦ TangentSpace 𝓘(ℝ, F) y)}
-    (hcov : ∀ (V : Π p : F, TangentSpace 𝓘(ℝ, F) p) (p : F) (v : TangentSpace 𝓘(ℝ, F) p),
-      DifferentiableAt ℝ V p → cov V p v = fderiv ℝ V p v) (f : M → F) (a : F) (x : M) :
-    g.scalarSecondFundamentalForm I cov f
-      (fun y ↦ (NormedSpace.fromTangentSpace (𝕜 := ℝ) (f y)).symm a) x = 0 := by
-  ext v w
-  rw [scalarSecondFundamentalForm_apply, cov.alongMap_const_of_eq_fderiv hcov]
-  simp only [zero_apply, map_zero]
-
 /-- **The position vector is normal to hyperquadrics.** If `g` has the value `b` at `f x` and
 `b (f, f)` is constant near `x`, then the position vector `f x` is orthogonal to the range of
 `df_x`. -/
@@ -105,10 +77,6 @@ theorem mem_orthogonalNormalSpace_of_eventually_apply_self_eq
     (NormedSpace.fromTangentSpace (𝕜 := ℝ) (f x)).symm (f x) ∈ g.orthogonalNormalSpace I f x := by
   rw [mem_orthogonalNormalSpace_iff]
   intro v
-  have hq : HasFDerivAt (fun p : F ↦ b p p) (b (f x) + b.flip (f x)) (f x) := by
-    refine (b.hasFDerivAt_of_bilinear (hasFDerivAt_id (f x)) (hasFDerivAt_id (f x))).congr_fderiv ?_
-    ext w
-    simp
   -- The image of `df_x` lies in the kernel of the derivative of `p ↦ b (p, p)`.
   have h1 := range_mfderiv_le_ker_mfderiv_of_eventually_eq (K := I) (I := 𝓘(ℝ, F)) (J := 𝓘(ℝ, ℝ))
     (f := fun p : F ↦ b p p) hfc ⟨v, rfl⟩
@@ -119,8 +87,9 @@ theorem mem_orthogonalNormalSpace_of_eventually_apply_self_eq
   -- The identification `NormedSpace.fromTangentSpace` is the identity of `F`.
   change b (f x) (mvfderiv I f x v) = 0
   change b (mvfderiv I f x v) (f x) = b (f x) (mvfderiv I f x v) at h2
-  rw [mfderiv_eq_fderiv, hq.fderiv] at h1
-  change b (f x) (mvfderiv I f x v) + b (mvfderiv I f x v) (f x) = 0 at h1
+  rw [LinearMap.mem_ker, mfderiv_eq_fderiv, b.fderiv_apply_self] at h1
+  change (b.flip (f x) + b (f x)) (mvfderiv I f x v) = 0 at h1
+  rw [add_apply, ContinuousLinearMap.flip_apply] at h1
   linarith
 
 /-- **Hyperquadrics are nondegenerate hypersurfaces.** Let `f : M → F` have codimension one and

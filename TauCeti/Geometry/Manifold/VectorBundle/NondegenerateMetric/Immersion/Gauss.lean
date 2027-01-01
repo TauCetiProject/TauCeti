@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Curvature
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Immersion.InducedConnection
 import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LocalFrame
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Tangent
@@ -55,11 +54,6 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
   Chapter 4 (the Gauss and Codazzi equations).
 * J. M. Lee, *Introduction to Riemannian Manifolds*, 2nd ed., Springer GTM 176 (2018), Chapter 8
   (the fundamental equations of a submanifold, among them the Ricci equation).
-* The arguments are adapted from Tau Ceti's formalizations for positive-definite metrics, with `g`
-  in place of the inner product: the Gauss and Codazzi equations from
-  `TauCeti.Geometry.Manifold.Riemannian.Immersion.Gauss.Manifold` and the Ricci equation from
-  `TauCeti.Geometry.Manifold.Riemannian.Immersion.RicciEquation`. Both files deduce their statements
-  from the ones here.
 -/
 
 public section
@@ -141,34 +135,12 @@ variable [FiniteDimensional ℝ E] [IsManifold I ∞ M] {l : ℕ∞ω}
   {gM : ContMDiffNondegenerateMetric (I := I) (M := M) l}
   {covM : CovariantDerivative I E (fun x : M ↦ TangentSpace I x)}
 
-/-- The Levi-Civita derivative of the induced metric has the regularity of its description as a
-tangential part: for `Y` of class `C¹` and `Z` of class `C²` at `x`, the field `∇^M_Y Z` is `C¹`. -/
-private theorem contMDiffAt_apply_of_eventually_eq_inducedFormL
-    [ContMDiffCovariantDerivative cov 1]
-    (hM : gM.IsLeviCivitaConnection covM) (hcov : g.IsLeviCivitaConnection cov)
-    (hk : k ≠ 0) (hf : ContMDiffAt I J 3 f x) (hgM : ∀ᶠ y in 𝓝 x, gM y = g.inducedFormL I f y)
-    {Y Z : Π y : M, TangentSpace I y} (hY : CMDiffAt 1 (T% Y) x) (hZ : CMDiffAt 2 (T% Z) x) :
-    CMDiffAt 1 (T% fun y ↦ covM Z y (Y y)) x := by
-  have : IsManifold I 2 M := .of_le (n := ∞) (by norm_cast)
-  have : IsManifold I (2 + 1) M := .of_le (n := ∞) (by norm_cast)
-  have hf2 : ContMDiffAt I J 2 f x := hf.of_le (by norm_num)
-  have hdZ : ContMDiffAt I J.tangent (1 + 1)
-      (fun y ↦ TotalSpace.mk' F (f y) (mfderiv I J f y (Z y))) x :=
-    hf.mfderiv_apply_sectionAlong (b := id) (hZ.of_le one_add_one_eq_two.le) (by norm_num)
-  refine (contMDiffAt_tangentialPart_apply hf2 (ENat.one_le_iff_ne_zero_withTop.2 hk)
-    one_add_one_eq_two.le (isInvertible_inducedFormL_of_apply_eq hgM.self_of_nhds)
-    (cov.contMDiffAt_alongMap_apply hdZ hY)).congr_of_eventuallyEq ?_
-  filter_upwards [(contMDiffAt_iff_contMDiffAt_nhds (n := 2) (by simp)).1 hf2,
-    eventually_eventually_nhds.2 hgM,
-    (contMDiffAt_iff_contMDiffAt_nhds (n := 2) (by simp)).1 hZ] with y hfy hgy hZy
-  rw [hM.apply_eq_tangentialPart_alongMap hcov hk hfy hgy (hZy.mdifferentiableAt two_ne_zero)]
-
 /-- The derivative of the Gauss formula:
 `∇_v ∇_Y (df Z) = ∇_v (df (∇^M_Y Z)) + ∇_v (B(Y, Z))`. -/
 private theorem alongMap_alongMap_mfderiv_eq_add [ContMDiffCovariantDerivative cov 1]
     (hM : gM.IsLeviCivitaConnection covM) (hcov : g.IsLeviCivitaConnection cov)
     (hk : k ≠ 0) (hf : ContMDiffAt I J 3 f x) (hgM : ∀ᶠ y in 𝓝 x, gM y = g.inducedFormL I f y)
-    {Y Z : Π y : M, TangentSpace I y} (hY : CMDiffAt 1 (T% Y) x) (hZ : CMDiffAt 2 (T% Z) x)
+    {Y Z : Π y : M, TangentSpace I y} (hY : MDiffAt (T% Y) x) (hZ : CMDiffAt 2 (T% Z) x)
     (v : TangentSpace I x) :
     cov.alongMap I f
         (fun y ↦ cov.alongMap I f (fun y ↦ mfderiv I J f y (Z y)) y (Y y)) x v =
@@ -188,8 +160,7 @@ private theorem alongMap_alongMap_mfderiv_eq_add [ContMDiffCovariantDerivative c
   rw [cov.alongMap_congr f _ hGF]
   exact congrArg (· v) (cov.alongMap_add f _ _
     (hf2.mdifferentiableAt_sectionCoord_mfderiv_of_mdifferentiableAt le_rfl
-      ((contMDiffAt_apply_of_eventually_eq_inducedFormL hM hcov hk hf hgM hY hZ).mdifferentiableAt
-        one_ne_zero))
+      (hM.mdifferentiableAt_apply_of_eventually_eq_inducedFormL hcov hk hf hgM hY hZ))
     (mdifferentiableAt_sectionCoord f _
       (mdifferentiableAt_secondFundamentalForm_apply (cov := cov) hk hf
         (isInvertible_inducedFormL_of_apply_eq hgM.self_of_nhds) hY hZ)
@@ -200,7 +171,7 @@ private theorem alongMap_alongMap_mfderiv_eq_add [ContMDiffCovariantDerivative c
 private theorem apply_alongMap_alongMap_mfderiv [ContMDiffCovariantDerivative cov 1]
     (hM : gM.IsLeviCivitaConnection covM) (hcov : g.IsLeviCivitaConnection cov)
     (hk : k ≠ 0) (hf : ContMDiffAt I J 3 f x) (hgM : ∀ᶠ y in 𝓝 x, gM y = g.inducedFormL I f y)
-    {Y Z : Π y : M, TangentSpace I y} (hY : CMDiffAt 1 (T% Y) x) (hZ : CMDiffAt 2 (T% Z) x)
+    {Y Z : Π y : M, TangentSpace I y} (hY : MDiffAt (T% Y) x) (hZ : CMDiffAt 2 (T% Z) x)
     (v w : TangentSpace I x) :
     g (f x) (cov.alongMap I f
         (fun y ↦ cov.alongMap I f (fun y ↦ mfderiv I J f y (Z y)) y (Y y)) x v)
@@ -214,8 +185,7 @@ private theorem apply_alongMap_alongMap_mfderiv [ContMDiffCovariantDerivative co
     isInvertible_inducedFormL_of_apply_eq hgM.self_of_nhds
   rw [alongMap_alongMap_mfderiv_eq_add hM hcov hk hf hgM hY hZ, map_add, add_apply,
     ← hM.apply_eq_apply_alongMap_mfderiv hcov hk hf2 hgM
-      ((contMDiffAt_apply_of_eventually_eq_inducedFormL hM hcov hk hf hgM hY hZ).mdifferentiableAt
-        one_ne_zero),
+      (hM.mdifferentiableAt_apply_of_eventually_eq_inducedFormL hcov hk hf hgM hY hZ),
     apply_alongMap_mfderiv_of_eventually_mem hcov.isMetricCompatible hk hf2 hx
       (mdifferentiableAt_secondFundamentalForm_apply (cov := cov) hk hf hx hY hZ)
       (.of_forall fun y ↦ secondFundamentalForm_mem _ _), sub_eq_add_neg]
@@ -244,15 +214,14 @@ theorem IsLeviCivitaConnection.apply_curvatureTensor_eq_apply_curvatureTensor_mf
   obtain ⟨X, hX, rfl⟩ := FiberBundle.exists_contMDiff_section_eq I E ∞ u
   obtain ⟨Y, hY, rfl⟩ := FiberBundle.exists_contMDiff_section_eq I E ∞ v
   obtain ⟨Z, hZ, rfl⟩ := FiberBundle.exists_contMDiff_section_eq I E ∞ w
-  have hX1 : CMDiffAt 1 (T% X) x := (hX x).of_le (by simp)
-  have hY1 : CMDiffAt 1 (T% Y) x := (hY x).of_le (by simp)
+  have hX1 : MDiffAt (T% X) x := (hX x).mdifferentiableAt (by simp)
+  have hY1 : MDiffAt (T% Y) x := (hY x).mdifferentiableAt (by simp)
   have hZ2 : CMDiffAt 2 (T% Z) x := (hZ x).of_le (by simp)
   have hdZ : ContMDiffAt I J.tangent 2
       (fun y ↦ TotalSpace.mk' F (f y) (mfderiv I J f y (Z y))) x :=
     hf.mfderiv_apply_sectionAlong (b := id) hZ2 (by norm_num)
   rw [covM.curvatureTensor_apply x hX hY hZ, curvatureOperator_apply,
-    ← cov.alongMap_alongMap_sub_alongMap_alongMap hdZ (hX1.mdifferentiableAt one_ne_zero)
-      (hY1.mdifferentiableAt one_ne_zero)]
+    ← cov.alongMap_alongMap_sub_alongMap_alongMap hdZ hX1 hY1]
   simp only [map_sub, sub_apply]
   rw [apply_alongMap_alongMap_mfderiv hM hcov hk hf hgM hY1 hZ2,
     apply_alongMap_alongMap_mfderiv hM hcov hk hf hgM hX1 hZ2,
@@ -263,15 +232,15 @@ theorem IsLeviCivitaConnection.apply_curvatureTensor_eq_apply_curvatureTensor_mf
 
 /-- **The Codazzi equation** at every signature. Let `f : M → N` be `C³` at `x`, let `∇` be a smooth
 Levi-Civita connection of `g`, and let `∇^M` be a Levi-Civita connection of a metric on `M` induced
-from `g` near `x`. For vector fields `X, Y` of class `C¹` and `Z` of class `C²` at `x`, the normal
-part of `R(df X, df Y) df Z` is `(∇^⊥_X B)(Y, Z) - (∇^⊥_Y B)(X, Z)`, where
+from `g` near `x`. For vector fields `X, Y` differentiable at `x` and `Z` of class `C²` at `x`, the
+normal part of `R(df X, df Y) df Z` is `(∇^⊥_X B)(Y, Z) - (∇^⊥_Y B)(X, Z)`, where
 `(∇^⊥_X B)(Y, Z) = ∇^⊥_X (B(Y, Z)) - B(∇^M_X Y, Z) - B(Y, ∇^M_X Z)`. -/
 theorem IsLeviCivitaConnection.normalPart_curvatureTensor_mfderiv
     [ContMDiffCovariantDerivative cov ∞]
     (hM : gM.IsLeviCivitaConnection covM) (hcov : g.IsLeviCivitaConnection cov)
     (hk : k ≠ 0) (hf : ContMDiffAt I J 3 f x)
     (hgM : ∀ᶠ y in 𝓝 x, gM y = g.inducedFormL I f y) {X Y Z : Π y : M, TangentSpace I y}
-    (hX : CMDiffAt 1 (T% X) x) (hY : CMDiffAt 1 (T% Y) x) (hZ : CMDiffAt 2 (T% Z) x) :
+    (hX : MDiffAt (T% X) x) (hY : MDiffAt (T% Y) x) (hZ : CMDiffAt 2 (T% Z) x) :
     g.normalPart I f x (cov.curvatureTensor (f x) (mfderiv I J f x (X x)) (mfderiv I J f x (Y x))
         (mfderiv I J f x (Z x))) =
       (g.normalConnection I cov f (fun y ↦ g.secondFundamentalForm I cov f y (Y y) (Z y)) x (X x) -
@@ -287,17 +256,14 @@ theorem IsLeviCivitaConnection.normalPart_curvatureTensor_mfderiv
     isInvertible_inducedFormL_of_apply_eq hgM.self_of_nhds
   have : ContMDiffCovariantDerivative cov 1 :=
     (inferInstance : ContMDiffCovariantDerivative cov ∞).one_of_contMDiff
-  have hX' := hX.mdifferentiableAt one_ne_zero
-  have hY' := hY.mdifferentiableAt one_ne_zero
   have hdZ : ContMDiffAt I J.tangent 2
       (fun y ↦ TotalSpace.mk' F (f y) (mfderiv I J f y (Z y))) x :=
     hf.mfderiv_apply_sectionAlong (b := id) hZ (by norm_num)
-  have hc {V : Π y : M, TangentSpace I y} (hV : CMDiffAt 1 (T% V) x) :
+  have hc {V : Π y : M, TangentSpace I y} (hV : MDiffAt (T% V) x) :
       MDiffAt (T% fun y ↦ covM Z y (V y)) x :=
-    (contMDiffAt_apply_of_eventually_eq_inducedFormL hM hcov hk hf hgM hV hZ).mdifferentiableAt
-      one_ne_zero
-  have htor := (CovariantDerivative.isTorsionFree_iff covM).1 hM.isTorsionFree hX' hY'
-  rw [← cov.alongMap_alongMap_sub_alongMap_alongMap hdZ hX' hY',
+    hM.mdifferentiableAt_apply_of_eventually_eq_inducedFormL hcov hk hf hgM hV hZ
+  have htor := (CovariantDerivative.isTorsionFree_iff covM).1 hM.isTorsionFree hX hY
+  rw [← cov.alongMap_alongMap_sub_alongMap_alongMap hdZ hX hY,
     alongMap_alongMap_mfderiv_eq_add hM hcov hk hf hgM hY hZ,
     alongMap_alongMap_mfderiv_eq_add hM hcov hk hf hgM hX hZ]
   simp only [map_sub, map_add, normalConnection_apply]

@@ -341,6 +341,8 @@ theorem alongMap_leviCivitaConnection_model_space (f : M → F)
     (V : Π y, TangentSpace 𝓘(ℝ, F) (f y)) (x : M) (v : TangentSpace I x) :
     (leviCivitaConnection 𝓘(ℝ, F) F).alongMap I f V x v =
       mfderiv I 𝓘(ℝ, F) (fun y ↦ (V y : F)) x v :=
+  -- The field `V` is `fun y ↦ (NormedSpace.fromTangentSpace (f y)).symm (V y)` by definition: each
+  -- tangent space of `F` is `F`, and `NormedSpace.fromTangentSpace` is the identity.
   (alongMap_apply_of_eq_fderiv (fun _ _ w hV ↦ leviCivitaConnection_eq_fderiv_model_space hV w)
     f (fun y ↦ (V y : F)) x v).trans
     (mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply (fun y ↦ (V y : F)) x v).symm
