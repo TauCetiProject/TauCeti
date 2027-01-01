@@ -9,13 +9,13 @@ public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import TauCeti.RingTheory.KrullDimension.Regular
 public import TauCeti.RingTheory.LocalRing.MaximalIdeal.Square
 public import Mathlib.RingTheory.DiscreteValuationRing.TFAE
-public import Mathlib.RingTheory.Localization.LocalizationLocalization
 public import Mathlib.RingTheory.Localization.Submodule
 import Mathlib.RingTheory.Ideal.Quotient.Noetherian
 import Mathlib.RingTheory.LocalProperties.Reduced
 import Mathlib.RingTheory.Nakayama
 import TauCeti.RingTheory.Ideal.Quotient.IsPrincipal
 import TauCeti.RingTheory.KrullDimension.Basic
+import TauCeti.RingTheory.Localization.LocalizationLocalization
 import TauCeti.RingTheory.Noetherian.Nilradical
 
 /-!
@@ -333,10 +333,8 @@ theorem of_isLocalization (S : Type*) [CommRing S] [Algebra R S] [IsLocalization
   have := IsLocalization.isNoetherianRing M S inferInstance
   refine isRegularRing_iff.mpr fun q _ ↦ ?_
   -- `S_q` is the localization of `R` at the contraction of `q`
-  have := IsLocalization.isLocalization_isLocalization_atPrime_isLocalization M
-    (Localization.AtPrime q) q
-  exact .of_ringEquiv (IsLocalization.algEquiv (q.comap (algebraMap R S)).primeCompl
-    (Localization.AtPrime (q.comap (algebraMap R S))) (Localization.AtPrime q)).toRingEquiv
+  exact .of_ringEquiv (M.algEquivAtPrimeOfLiesOver (Localization.AtPrime (q.under R))
+    (Localization.AtPrime q) (q.under R) q).toRingEquiv
 
 /-- A localization of a regular ring is a regular ring: the instance form of `of_isLocalization`
 for `Localization M`. -/

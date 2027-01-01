@@ -17,6 +17,7 @@ import Mathlib.RingTheory.Localization.Saturation
 import TauCeti.RingTheory.Etale.FlatUnramified
 import TauCeti.RingTheory.Etale.Reduced
 import TauCeti.RingTheory.Localization.GenericFinitePresentation
+import TauCeti.RingTheory.Localization.LocalizationLocalization
 import TauCeti.RingTheory.Smooth.Locus
 import TauCeti.RingTheory.Spectrum.Prime.BasicOpenCover
 
@@ -93,10 +94,8 @@ theorem isEtaleAt_localization_iff (N : Submonoid S) [FormallyEtale R R']
     [IsLocalization N Sₘ] (q : Ideal Sₘ) [q.IsPrime] :
     IsEtaleAt R' q ↔ IsEtaleAt R (q.under S) := by
   -- The local ring of `Sₘ` at `q` is the local ring of `S` at `q ∩ S`, as an `S`-algebra.
-  have := IsLocalization.isLocalization_isLocalization_atPrime_isLocalization
-    N (Localization.AtPrime q) q
-  let e : Localization.AtPrime (q.under S) ≃ₐ[R] Localization.AtPrime q :=
-    (IsLocalization.algEquiv (q.under S).primeCompl _ _).restrictScalars R
+  let e := (N.algEquivAtPrimeOfLiesOver (Localization.AtPrime (q.under S))
+    (Localization.AtPrime q) (q.under S) q).restrictScalars R
   exact (FormallyEtale.iff_restrictScalars (R := R) (A := R')).symm.trans
     (FormallyEtale.iff_of_equiv e.symm)
 

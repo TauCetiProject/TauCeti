@@ -81,9 +81,10 @@ theorem forall_isDomain_and_isIntegrallyClosed {σ R : Type*} [CommRing R]
     refine Set.disjoint_left.mpr ?_
     rintro _ ⟨a, ha, rfl⟩ haQ
     exact ha haQ
-  obtain ⟨P, _, -, ⟨e⟩⟩ := IsLocalization.exists_ringEquiv_localization_atPrime M
-    (MvPolynomial σ (Localization.AtPrime q)) Q hM
+  obtain ⟨P, _, -, ⟨e⟩⟩ := M.exists_algEquiv_localization_atPrime
+    (MvPolynomial σ (Localization.AtPrime q)) (Localization.AtPrime Q) Q hM
   obtain ⟨_, _⟩ := forall_isDomain_and_isIntegrallyClosed_of_isIntegrallyClosed _ P
-  exact ⟨e.toMulEquiv.isDomain _, IsIntegrallyClosed.of_equiv (R := Localization.AtPrime P) e.symm⟩
+  exact ⟨e.toMulEquiv.isDomain _,
+    IsIntegrallyClosed.of_equiv (R := Localization.AtPrime P) e.symm.toRingEquiv⟩
 
 end TauCeti.MvPolynomial

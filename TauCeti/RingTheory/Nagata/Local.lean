@@ -59,8 +59,9 @@ theorem IsNagata.localization_atPrime_of_finite (R : Type u) [CommRing R] {S : T
   let p := q.under R
   let T := Localization (Algebra.algebraMapSubmonoid S p.primeCompl)
   have : IsNagata T := IsNagata.of_finite (Localization.AtPrime p) T
-  obtain ⟨Q, _, _, ⟨e⟩⟩ := IsLocalization.exists_ringEquiv_localization_atPrime
-    _ T q (Ideal.disjoint_primeCompl_of_liesOver q p)
-  exact e.symm.isNagata
+  obtain ⟨Q, _, _, ⟨e⟩⟩ :=
+    (Algebra.algebraMapSubmonoid S p.primeCompl).exists_algEquiv_localization_atPrime T
+      (Localization.AtPrime q) q (Ideal.disjoint_primeCompl_of_liesOver q p)
+  exact e.symm.toRingEquiv.isNagata
 
 end TauCeti.Ring

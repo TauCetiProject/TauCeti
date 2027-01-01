@@ -11,10 +11,10 @@ import Mathlib.RingTheory.DualNumber
 import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 import Mathlib.RingTheory.MvPolynomial.Ideal
 import Mathlib.RingTheory.RegularLocalRing.Polynomial
+import TauCeti.RingTheory.Localization.LocalizationLocalization
 import TauCeti.RingTheory.Regular.ProjectiveDimension
 import TauCeti.RingTheory.RegularLocalRing.Basic
 import TauCeti.RingTheory.RegularLocalRing.ProjectiveDimension
-import TauCeti.RingTheory.TrivSqZeroExt
 
 /-!
 # Tests: global dimension, Dedekind domains and localizations of regular local rings
@@ -141,12 +141,11 @@ example (P : Ideal (Localization.AtPrime (idealOfVars (Fin 2) k))) [P.IsPrime]
     := by
   have : (span {X 0} : Ideal (MvPolynomial (Fin 2) k)).IsPrime :=
     (span_singleton_prime (X_ne_zero 0)).mpr prime_X
-  have hloc := IsLocalization.isLocalization_isLocalization_atPrime_isLocalization
-    (idealOfVars (Fin 2) k).primeCompl (Localization.AtPrime P) P
+  have : P.LiesOver (span {X 0} : Ideal (MvPolynomial (Fin 2) k)) := ⟨hP.symm⟩
   have hloc' : IsLocalization.AtPrime (Localization.AtPrime P)
-      (span {X 0} : Ideal (MvPolynomial (Fin 2) k)) := by
-    convert hloc
-    exact hP.symm
+      (span {X 0} : Ideal (MvPolynomial (Fin 2) k)) :=
+    (idealOfVars (Fin 2) k).primeCompl.isLocalization_atPrime_of_liesOver
+      (Localization.AtPrime P) (span {X 0}) P
   refine ⟨IsRegularLocalRing.isDiscreteValuationRing_iff_ringKrullDim_eq_one.mpr ?_, hloc'⟩
   -- `A_P` is a localization of `k[x, y]` at `(x)`, a principal prime of height one.
   rw [IsLocalization.AtPrime.ringKrullDim_eq_height (span {X 0} : Ideal (MvPolynomial (Fin 2) k))

@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.Node.Basic
 import Mathlib.RingTheory.MvPolynomial.Ideal
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Ideal.Span.Comap
+import TauCeti.RingTheory.Localization.LocalizationLocalization
 import TauCeti.RingTheory.Localization.Normal
 import TauCeti.RingTheory.MvPolynomial.IntegrallyClosed
 import TauCeti.RingTheory.Node.Normal
@@ -341,12 +342,11 @@ theorem isIntegrallyClosed_of_isLocalization_atPrime (Q : Ideal (ThreefoldNodeRi
       fun c hc ↦ hQ c (Ideal.Quotient.eq_zero_iff_mem.mp hc)).isDomain _
   let := (mapRingHom (algebraMap k (FractionRing k))).toAlgebra
   have := isLocalization_mapRingHom (k' := FractionRing k) (nonZeroDivisors k)
-  obtain ⟨P, _, -, ⟨e⟩⟩ := IsLocalization.exists_ringEquiv_localization_atPrime
-    (Algebra.algebraMapSubmonoid (ThreefoldNodeRing k) (nonZeroDivisors k))
-    (ThreefoldNodeRing (FractionRing k)) Q
+  obtain ⟨P, _, -, ⟨e⟩⟩ := (Algebra.algebraMapSubmonoid (ThreefoldNodeRing k)
+    (nonZeroDivisors k)).exists_algEquiv_localization_atPrime
+    (ThreefoldNodeRing (FractionRing k)) S Q
     (Set.disjoint_left.mpr fun _ ⟨c, hc, hcQ⟩ h ↦ nonZeroDivisors.ne_zero hc (hQ c (hcQ ▸ h)))
-  let f := e.symm.trans (IsLocalization.algEquiv Q.primeCompl _ S).toRingEquiv
-  exact .of_equiv f
+  exact .of_equiv e.symm.toRingEquiv
 
 end GenericFibre
 

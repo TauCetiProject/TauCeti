@@ -117,8 +117,6 @@ private theorem ord_norm_eq_finsum_of_isAffineOpen_of_ne_zero
   have : IsScalarTower Γ(Y, V) (Y.presheaf.stalk y) X.functionField := .of_algebraMap_eq' rfl
   have : IsScalarTower Γ(Y, V) Γ(X, f ⁻¹ᵁ V) X.functionField :=
     .of_algebraMap_eq' (f.functionFieldMap_comp_algebraMap_comp_germ V (f ⁻¹ᵁ V) le_rfl hy)
-  have : IsFractionRing Γ(X, f ⁻¹ᵁ V) X.functionField :=
-    functionField_isFractionRing_of_isAffineOpen X _ hU
   -- The points of the fibre, indexed by the primes of `B₀` over `p`.
   let x (q : p.primesOver Γ(X, f ⁻¹ᵁ V)) : X := hU.fromSpec ⟨q.val, q.property.1⟩
   have hxU (q : p.primesOver Γ(X, f ⁻¹ᵁ V)) : x q ∈ f ⁻¹ᵁ V := hU.fromSpec_mem _
@@ -153,7 +151,7 @@ private theorem ord_norm_eq_finsum_of_isAffineOpen_of_ne_zero
   -- Fulton's Appendix A.3 over the primes above `p`.
   have H := TauCeti.ordFrac_norm_eq_finprod_primesOver
     (K := Y.functionField) (A := Y.presheaf.stalk y) p
-    (fun q ↦ X.presheaf.stalk (x q)) hr
+    (fun q ↦ X.presheaf.stalk (x q)) r
   have hord (q : p.primesOver Γ(X, f ⁻¹ᵁ V)) : Ring.ordFrac (X.presheaf.stalk (x q)) r =
       ↑(Multiplicative.ofAdd (X.ord r (x q))) := by
     -- Explicitly unfold `ordHom` to the stalk's `ordFrac`, with dimension bound from `hq1`.

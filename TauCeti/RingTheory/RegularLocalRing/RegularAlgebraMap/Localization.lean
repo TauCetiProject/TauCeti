@@ -68,7 +68,7 @@ private theorem geometricallyRegular_fiber_of_localization_maximal [IsNoetherian
     (p : Ideal R) [p.IsPrime] : GeometricallyRegular p.ResidueField (p.Fiber B) := by
   refine ⟨inferInstance, fun L _ _ _ _ ↦ ?_⟩
   let : Algebra R L := ((algebraMap p.ResidueField L).comp (algebraMap R _)).toAlgebra
-  have : IsScalarTower R p.ResidueField L := .of_algebraMap_eq' rfl
+  have : IsScalarTower R p.ResidueField L := .of_algebraMap_eq' (RingHom.algebraMap_toAlgebra _)
   let eB := (Algebra.TensorProduct.cancelBaseChange R p.ResidueField L L B).toRingEquiv
   refine @IsRegularRing.of_ringEquiv _ _ _ _ eB.symm ?_
   have : IsNoetherianRing (p.Fiber B ⊗[p.ResidueField] L) :=
@@ -107,14 +107,15 @@ private theorem geometricallyRegular_fiber_of_localization_maximal [IsNoetherian
     .of_algebraMap_eq' f.comp_algebraMap.symm
   let M := q.primeCompl.map (includeRight (R := R) (A := L))
   have : IsLocalization M (L ⊗[R] Localization.AtPrime q) :=
-    IsLocalization.tensorProduct_tensorProduct_right R L q.primeCompl _ (by ext b; rfl)
+    IsLocalization.tensorProduct_tensorProduct_right R L q.primeCompl _
+      (by ext b; simp [f, RingHom.algebraMap_toAlgebra])
   have hd : Disjoint (M : Set (L ⊗[R] B)) P := Set.disjoint_left.mpr <| by
     rintro _ ⟨b, hb, rfl⟩ hbP
-    exact hb (hPq hbP)
-  obtain ⟨Q, hQ, _, ⟨e⟩⟩ := IsLocalization.exists_ringEquiv_localization_atPrime M
-    (L ⊗[R] Localization.AtPrime q) P hd
+    exact hb (hPq (by rwa [Ideal.mem_under, Algebra.TensorProduct.right_algebraMap_apply]))
+  obtain ⟨Q, hQ, _, ⟨e⟩⟩ := M.exists_algEquiv_localization_atPrime
+    (L ⊗[R] Localization.AtPrime q) (Localization.AtPrime P) P hd
   have hloc : IsRegularLocalRing (Localization.AtPrime Q) := inferInstance
-  exact hloc.of_ringEquiv e.symm
+  exact hloc.of_ringEquiv e.symm.toRingEquiv
 
 variable (R B) in
 /-- A ring map with Noetherian target `B` is regular if and only if the induced local ring map

@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.Perfect
 public import Mathlib.RingTheory.Smooth.Locus
 import Mathlib.RingTheory.Localization.BaseChange
 import TauCeti.RingTheory.Localization.GenericFinitePresentation
+import TauCeti.RingTheory.Localization.LocalizationLocalization
 import TauCeti.RingTheory.Smooth.Field
 import TauCeti.RingTheory.Spectrum.Prime.BasicOpenCover
 
@@ -140,12 +141,10 @@ theorem mem_smoothLocus_of_disjoint_algebraMapSubmonoid {R A : Type*} [CommRing 
   have : FormallySmooth T Tq := .of_isLocalization q.asIdeal.primeCompl
   have : FormallySmooth R T := .comp R K T
   have : FormallySmooth R Tq := .comp R T Tq
-  have : IsLocalization.AtPrime Tq (PrimeSpectrum.comap (algebraMap A T) q).asIdeal :=
-    IsLocalization.isLocalization_isLocalization_atPrime_isLocalization
-      (algebraMapSubmonoid A M) _ q.asIdeal
-  exact .of_equiv ((IsLocalization.algEquiv
-    (PrimeSpectrum.comap (algebraMap A T) q).asIdeal.primeCompl Tq
-      (Localization.AtPrime _)).restrictScalars R)
+  let e := (algebraMapSubmonoid A M).algEquivAtPrimeOfLiesOver
+    (Localization.AtPrime (q.asIdeal.under A)) Tq (q.asIdeal.under A) q.asIdeal
+  simp only [smoothLocus, Set.mem_ofPred_eq, PrimeSpectrum.comap_asIdeal]
+  exact .of_equiv (e.symm.restrictScalars R)
 
 /-- **Smoothness spreads out from the generic fibre.** Let `A` be an algebra of finite type over a
 domain `R` with fraction ring `K`. If the generic fibre `K ⊗[R] A` is formally smooth over `K`,

@@ -6,22 +6,28 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.CohenMacaulay.Quotient
-public import TauCeti.RingTheory.CohenMacaulay.Localization
 public import TauCeti.RingTheory.KrullDimension.Presentation
+import TauCeti.RingTheory.CohenMacaulay.Ring
 import TauCeti.RingTheory.Extension.Presentation.Basic
 import TauCeti.RingTheory.RegularLocalRing.CohenMacaulay
 import Mathlib.RingTheory.RegularLocalRing.Polynomial
-import Mathlib.RingTheory.Localization.LocalizationLocalization
 import TauCeti.RingTheory.Regular.RegularSequence
 
 /-!
 # Cohen–Macaulay local rings of complete intersections over fields
 
-A global complete intersection over a field has Cohen–Macaulay local rings. At a closed point,
-localize its polynomial presentation: the ambient regular local ring has dimension the number
-of variables, and the quotient has dimension the number of variables minus the number of
-relations. The equations therefore form a regular sequence. Localization gives the assertion
-at arbitrary primes.
+Let `A` be an algebra over a field, presented with finitely many variables and relations. If the
+Krull dimension of `A` is at most the number of variables minus the number of relations, as a
+subtraction of natural numbers, then `A` has Cohen–Macaulay local rings. There are two cases.
+
+* If there are at most as many relations as variables, `A` is a global complete intersection. At a
+  closed point, localize the polynomial presentation: the ambient regular local ring has dimension
+  the number of variables, and the quotient has the expected dimension, so the equations form a
+  regular sequence.
+* If there are more relations than variables, the difference is `0` and the bound says that `A` has
+  dimension at most zero. Every zero-dimensional Noetherian ring has Cohen–Macaulay local rings.
+
+Localization gives the assertion at arbitrary primes.
 
 ## References
 
@@ -38,15 +44,18 @@ namespace Algebra.Presentation
 variable {k A : Type*} [Field k] [CommRing A] [Algebra k A]
 variable {ι σ : Type*} [Finite ι] [Finite σ] (P : Presentation k A ι σ)
 
-/-- The local ring at a closed point of a global complete intersection over a field is
-Cohen–Macaulay. The dimension condition is an upper bound: the opposite inequality follows
-from Krull's height theorem. -/
-theorem isCohenMacaulay_localization_atMaximal (hcard : Nat.card σ ≤ Nat.card ι)
+/-- The case of `Algebra.Presentation.isCohenMacaulay_localization` for a maximal ideal. -/
+private theorem isCohenMacaulay_localization_atMaximal
     (hdim : ringKrullDim A ≤ P.dimension) (m : Ideal A) [m.IsMaximal] :
     Module.IsCohenMacaulay (Localization.AtPrime m) (Localization.AtPrime m) := by
   classical
   let : Fintype ι := Fintype.ofFinite ι
   have := P.finitePresentation_of_isFinite
+  rcases lt_or_ge (Nat.card ι) (Nat.card σ) with hlt | hcard
+  · have : IsNoetherianRing A := Algebra.FiniteType.isNoetherianRing k A
+    rw [dimension, Nat.sub_eq_zero_of_le hlt.le] at hdim
+    have : Ring.KrullDimLE 0 A := Ring.krullDimLE_iff.mpr (by exact_mod_cast hdim)
+    exact (TauCeti.Ring.IsCohenMacaulay.of_krullDimLE_zero (R := A)).isCohenMacaulay_localization m
   let q := m.comap (algebraMap P.Ring A)
   have : q.IsMaximal := Ideal.comap_isMaximal_of_surjective _ P.algebraMap_surjective
   let Q := Localization.AtPrime q
@@ -74,25 +83,18 @@ theorem isCohenMacaulay_localization_atMaximal (hcard : Nat.card σ ≤ Nat.card
   norm_cast
   omega
 
-/-- Every local ring of a global complete intersection over a field is Cohen–Macaulay. -/
-theorem isCohenMacaulay_localization (hcard : Nat.card σ ≤ Nat.card ι)
+/-- Let `A` be an algebra over a field with a presentation by finitely many variables `ι` and
+relations `σ`, such that `ringKrullDim A ≤ Nat.card ι - Nat.card σ`, with subtraction of natural
+numbers. Then every local ring of `A` is Cohen–Macaulay. If there are at most as many relations as
+variables, `A` is a global complete intersection, and the inequality opposite to the bound follows
+from Krull's height theorem. If there are more, the bound says that `A` has dimension at most
+zero. -/
+theorem isCohenMacaulay_localization
     (hdim : ringKrullDim A ≤ P.dimension) (p : Ideal A) [p.IsPrime] :
     Module.IsCohenMacaulay (Localization.AtPrime p) (Localization.AtPrime p) := by
   have := P.finitePresentation_of_isFinite
   have : IsNoetherianRing A := Algebra.FiniteType.isNoetherianRing k A
-  obtain ⟨m, hm, hpm⟩ := Ideal.exists_le_maximal p (Ideal.IsPrime.ne_top inferInstance)
-  have : m.IsMaximal := hm
-  let B := Localization.AtPrime m
-  let q := p.map (algebraMap A B)
-  have : q.IsPrime := Ideal.isPrime_map_of_isLocalizationAtPrime m hpm
-  have hq : q.comap (algebraMap A B) = p :=
-    Ideal.under_map_of_isLocalizationAtPrime m hpm
-  have hB := P.isCohenMacaulay_localization_atMaximal hcard hdim m
-  have : IsLocalization.AtPrime (Localization.AtPrime q) p := by
-    have hloc : IsLocalization.AtPrime (Localization.AtPrime q)
-        (q.comap (algebraMap A B)) := inferInstance
-    simpa only [hq] using hloc
-  exact (IsLocalization.AtPrime.isCohenMacaulay_self_iff p (Localization.AtPrime q)).1
-    (hB.localization_atPrime q)
+  exact (TauCeti.Ring.isCohenMacaulay_iff_forall_isMaximal.mpr fun m _ ↦
+    P.isCohenMacaulay_localization_atMaximal hdim m).isCohenMacaulay_localization p
 
 end Algebra.Presentation
