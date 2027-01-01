@@ -29,6 +29,8 @@ independent of where the cell is glued.
   generators of the rays of the ambient cone lying in the face.
 * `TauCeti.Toric.barycenter_mem_iff_of_isFaceOf`: a face contains the barycentre exactly when it
   is the whole cone.
+* `TauCeti.Toric.barycenter_mem_iff_of_inf_isFaceOf`: a cone meeting a toric cone in a face of it
+  contains the barycentre exactly when it contains the toric cone.
 * `TauCeti.Toric.barycenter_eq_zero_iff`: the barycentre vanishes exactly for the zero cone.
 * `TauCeti.Toric.IsFaceMorphism.map_barycenter`: face morphisms preserve barycentres.
 
@@ -107,6 +109,13 @@ cone. -/
 theorem barycenter_mem_iff_of_isFaceOf (hi : IsIntegralLattice i) (hσ : IsToricCone i σ)
     {F : PointedCone ℝ V} (hF : F.IsFaceOf σ) : i (barycenter hi hσ) ∈ F ↔ F = σ :=
   ⟨eq_of_isFaceOf_of_barycenter_mem hi hσ hF, fun h ↦ h ▸ barycenter_mem hi hσ⟩
+
+/-- A cone `τ` which meets a toric cone `σ` in a face of `σ` contains the image of the barycentre
+of `σ` exactly when it contains `σ`. -/
+theorem barycenter_mem_iff_of_inf_isFaceOf (hi : IsIntegralLattice i) (hσ : IsToricCone i σ)
+    {τ : PointedCone ℝ V} (hτ : (σ ⊓ τ).IsFaceOf σ) : i (barycenter hi hσ) ∈ τ ↔ σ ≤ τ :=
+  ⟨fun h ↦ inf_eq_left.1 (eq_of_isFaceOf_of_barycenter_mem hi hσ hτ ⟨barycenter_mem hi hσ, h⟩),
+    fun h ↦ h (barycenter_mem hi hσ)⟩
 
 /-- The barycentre of a toric cone vanishes exactly when the cone is zero. -/
 @[simp]

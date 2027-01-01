@@ -237,13 +237,14 @@ instance Fan.isReduced_boundaryStratum_subscheme (R : Type u) [CommRing R] [IsRe
 theorem Fan.isIntegral_boundaryStratum_subscheme (R : Type u) [CommRing R] [IsDomain R]
     {J : Finset Φ.Ray} (hJ : ∃ σ : Φ.cones, ∀ ρ ∈ J, ρ.toCone ≤ σ) :
     IsIntegral (Φ.boundaryStratum R J).subscheme := by
-  let S := {σ : Φ.cones | ∀ ρ ∈ J, ρ.toCone ≤ σ}
-  obtain ⟨τ, hτ, hmin⟩ := S.toFinite.exists_minimal hJ
-  have hτJ : IsLeast S τ := by
-    refine ⟨hτ, fun σ hσ ↦ ?_⟩
-    have hinf : τ ⊓ σ ∈ S := fun ρ hρ ↦ le_inf (hτ ρ hρ) (hσ ρ hρ)
-    exact (hmin hinf inf_le_left).trans inf_le_right
-  have := Φ.isIntegral_comap_affineChartι_boundaryStratum R J τ hτ
+  obtain ⟨σ, hσ⟩ := hJ
+  obtain ⟨τ, hτ⟩ := Φ.exists_isLeast_cone_subset (A := ⋃ ρ ∈ J, (ρ.toCone : Set V))
+    ⟨σ, σ.property, Set.iUnion₂_subset hσ⟩
+  simp only [Set.iUnion_subset_iff, SetLike.coe_subset_coe] at hτ
+  lift τ to Φ.cones using hτ.1.1
+  have hτJ : IsLeast {σ : Φ.cones | ∀ ρ ∈ J, ρ.toCone ≤ σ} τ :=
+    ⟨hτ.1.2, fun σ hσ ↦ hτ.2 ⟨σ.property, hσ⟩⟩
+  have := Φ.isIntegral_comap_affineChartι_boundaryStratum R J τ hτJ.1
   let ιτ := IdealSheafData.subschemeMap ((Φ.boundaryStratum R J).comap (Φ.affineChartι R τ))
     (Φ.boundaryStratum R J) (Φ.affineChartι R τ) ((Φ.boundaryStratum R J).le_map_comap _)
   have : IsDominant ιτ := isDominant_boundaryStratum_subschemeMap Φ R hτJ

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Basic.Real.Basic
+public import Mathlib.Geometry.Convex.Cone.Simplicial
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import TauCeti.Geometry.Convex.Cone.Face.Finite
@@ -47,6 +48,7 @@ only face is itself.
   members of that family which it contains.
 * `PointedCone.faceOrderIsoSet`: the face lattice of a simplicial cone is the lattice of subsets
   of its generating family.
+* `PointedCone.IsSimplicial.of_isFaceOf`: a face of a simplicial cone is simplicial.
 * `TauCeti.finrank_span_face_eq_card_faceOrderIsoSet`: the dimension of a face is the number of
   generating vectors indexed by its image under this order isomorphism.
 
@@ -113,6 +115,13 @@ theorem apply_mem_hull_image_iff [Nontrivial R] (hv : LinearIndependent R v) {j 
     hv.finsuppLinearCombination_injective (by simp [hc])
   rw [Finsupp.mem_supported, hcj] at hcA
   exact hcA (by simp)
+
+/-- A face of a simplicial cone is simplicial. -/
+theorem IsSimplicial.of_isFaceOf {C F : PointedCone R M} (hC : C.IsSimplicial)
+    (hF : F.IsFaceOf C) : F.IsSimplicial := by
+  obtain ⟨s, hs, hli, hsC⟩ := hC
+  exact ⟨s ∩ F, hs.inter_of_left _, hli.mono Set.inter_subset_left,
+    (hF.eq_hull_inter_of_eq_hull hsC.symm).symm⟩
 
 end AddCommMonoid
 
