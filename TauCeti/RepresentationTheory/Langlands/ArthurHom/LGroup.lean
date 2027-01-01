@@ -25,9 +25,9 @@ The points of `G` act on these homomorphisms by conjugation. As `SL₂` maps to 
 element `N_ψ` is an element of the Lie algebra of `G`, and its orbit under `G(k)` depends only on
 the conjugacy class of `ψ`.
 
-If `Q` is finite and `k` is an infinite field, then `G ⋊ Q` is an affine group, and `ψ` gives an
-Arthur homomorphism `TauCeti.Langlands.ArthurHom` with values in it
-(`TauCeti.Langlands.LArthurHom.toArthurHom`). So in this case the results on the weights of
+If `Q` is finite, then `G ⋊ Q` is an affine group. If moreover `k` is an infinite field, then `ψ`
+gives an Arthur homomorphism `TauCeti.Langlands.ArthurHom` with values in it
+(`TauCeti.Langlands.LArthurHom.toArthurHom`), and the results on the weights of
 `TauCeti.Langlands.ArthurHom` apply to `ψ`. The present structure keeps the two coordinates of the
 values, in `G(k)` and in `Q`, which are needed to speak of the component of an element and of
 conjugation by `G(k)` alone. It has one factor `SL₂` and no condition of continuity, unlike
@@ -258,9 +258,8 @@ theorem ofWeil_comp {W' : Type*} [Monoid W'] (f : W' →* W) :
 
 end OfWeil
 
-/-- **The opposite diagonal gives conjugate values.** There is a point `g` of `G`, the value of `ψ`
-at a Weyl element of `SL₂`, such that conjugation by `g` takes `ψ(w, diag(u, u⁻¹))` to
-`ψ(w, diag(u⁻¹, u))` for all `w` and `u`. -/
+/-- **The opposite diagonal gives conjugate values.** There is a point `g` of `G` such that
+conjugation by `g` takes `ψ(w, diag(u, u⁻¹))` to `ψ(w, diag(u⁻¹, u))` for all `w` and `u`. -/
 theorem exists_toMonoidHom_diag2nUnit_inv (ψ : LArthurHom ρ η) :
     ∃ g : WithConv (H →ₐ[k] k), ∀ (w : W) (u : kˣ),
       ψ.toMonoidHom (w, diag2nUnit zero_ne_one u⁻¹) =
