@@ -69,19 +69,10 @@ private theorem intervalIntegrable_one_div_add_one {R : ℝ} (hR : 0 ≤ R) :
 /-- The function `(1/x² − 1/sinh² x)^{1/2}` is integrable on every bounded interval. -/
 theorem intervalIntegrable_sqrt_one_div_sq_sub_one_div_sinh_sq (a b : ℝ) :
     IntervalIntegrable (fun x ↦ √(1 / x ^ 2 - 1 / sinh x ^ 2)) volume a b := by
-  have hpos {R : ℝ} (hR : 0 ≤ R) :
-      IntervalIntegrable (fun x ↦ √(1 / x ^ 2 - 1 / sinh x ^ 2)) volume 0 R :=
-    (((intervalIntegrable_iff_integrableOn_Ioc_of_le hR).2
-      (integrableOn_kacConstant_integrand.mono_set Ioc_subset_Ioi_self)).add
-      (intervalIntegrable_one_div_add_one hR)).congr fun x _ ↦ by simp
-  -- The function is even.
-  have hzero (R : ℝ) :
-      IntervalIntegrable (fun x ↦ √(1 / x ^ 2 - 1 / sinh x ^ 2)) volume 0 R := by
-    rcases le_total 0 R with hR | hR
-    · exact hpos hR
-    · rw [IntervalIntegrable.iff_comp_neg]
-      simpa using hpos (neg_nonneg.2 hR)
-  exact (hzero a).symm.trans (hzero b)
+  refine intervalIntegrable_of_even (fun x ↦ by simp) fun R hR ↦ ?_
+  exact (((intervalIntegrable_iff_integrableOn_Ioc_of_le hR.le).2
+    (integrableOn_kacConstant_integrand.mono_set Ioc_subset_Ioi_self)).add
+    (intervalIntegrable_one_div_add_one hR.le)).congr fun x _ ↦ by simp
 
 /-- For `R > 0`, the function `(1/x² − 1/sinh² x)^{1/2} − 1/x` is integrable on `(R, ∞)`. -/
 theorem integrableOn_Ioi_sqrt_one_div_sq_sub_one_div_sinh_sq_sub {R : ℝ} (hR : 0 < R) :

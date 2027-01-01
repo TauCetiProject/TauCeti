@@ -83,31 +83,29 @@ theorem cosh_le_sum_range_add {x : ℝ} {n : ℕ} (h : x ^ 2 ≤ (2 * n + 1) * (
   -- From the index `n` on, each term of the series is at most half the preceding one.
   have hterm (j : ℕ) : x ^ (2 * (j + n)) / (2 * (j + n))! ≤
       x ^ (2 * n) / (2 * n)! * (1 / 2) ^ j := by
-    induction j with
-    | zero => simp
-    | succ j ih =>
-      have hfac : ((2 * (j + 1 + n))! : ℝ) =
-          (2 * (j + n) + 2) * (2 * (j + n) + 1) * (2 * (j + n))! := by
-        rw [show 2 * (j + 1 + n) = 2 * (j + n) + 1 + 1 by ring, Nat.factorial_succ,
+    have hstep (k : ℕ) : x ^ (2 * (k + 1 + n)) / (2 * (k + 1 + n))! ≤
+        1 / 2 * (x ^ (2 * (k + n)) / (2 * (k + n))!) := by
+      have hfac : ((2 * (k + 1 + n))! : ℝ) =
+          (2 * (k + n) + 2) * (2 * (k + n) + 1) * (2 * (k + n))! := by
+        rw [show 2 * (k + 1 + n) = 2 * (k + n) + 1 + 1 by ring, Nat.factorial_succ,
           Nat.factorial_succ]
         push_cast
         ring
-      have hratio : x ^ 2 / ((2 * (j + n) + 2) * (2 * (j + n) + 1)) ≤ 1 / 2 := by
+      have hratio : x ^ 2 / ((2 * (k + n) + 2) * (2 * (k + n) + 1)) ≤ 1 / 2 := by
         rw [div_le_div_iff₀ (by positivity) two_pos]
-        nlinarith [(Nat.cast_nonneg j : (0 : ℝ) ≤ j), (Nat.cast_nonneg n : (0 : ℝ) ≤ n),
-          mul_nonneg (Nat.cast_nonneg (α := ℝ) j) (Nat.cast_nonneg (α := ℝ) n)]
-      have hnonneg : 0 ≤ x ^ (2 * (j + n)) / (2 * (j + n))! := by
-        have := (even_two_mul (j + n)).pow_nonneg x
+        nlinarith [(Nat.cast_nonneg k : (0 : ℝ) ≤ k), (Nat.cast_nonneg n : (0 : ℝ) ≤ n),
+          mul_nonneg (Nat.cast_nonneg (α := ℝ) k) (Nat.cast_nonneg (α := ℝ) n)]
+      have hnonneg : 0 ≤ x ^ (2 * (k + n)) / (2 * (k + n))! := by
+        have := (even_two_mul (k + n)).pow_nonneg x
         positivity
-      calc x ^ (2 * (j + 1 + n)) / (2 * (j + 1 + n))!
-          = x ^ (2 * (j + n)) / (2 * (j + n))! *
-              (x ^ 2 / ((2 * (j + n) + 2) * (2 * (j + n) + 1))) := by
-            rw [hfac, show 2 * (j + 1 + n) = 2 * (j + n) + 2 by ring, pow_add]
+      calc x ^ (2 * (k + 1 + n)) / (2 * (k + 1 + n))!
+          = x ^ 2 / ((2 * (k + n) + 2) * (2 * (k + n) + 1)) *
+              (x ^ (2 * (k + n)) / (2 * (k + n))!) := by
+            rw [hfac, show 2 * (k + 1 + n) = 2 * (k + n) + 2 by ring, pow_add]
             field_simp
-        _ ≤ x ^ (2 * n) / (2 * n)! * (1 / 2) ^ j * (1 / 2) := by
-            gcongr
-            exact hnonneg.trans ih
-        _ = _ := by ring
+        _ ≤ _ := by gcongr
+    simpa [mul_comm] using le_geom (u := fun j ↦ x ^ (2 * (j + n)) / (2 * (j + n))!)
+      (c := 1 / 2) (by norm_num) j fun k _ ↦ hstep k
   have hgeom := hasSum_geometric_two.mul_left (x ^ (2 * n) / (2 * n)!)
   have htail := hasSum_le hterm ((hasSum_nat_add_iff' n).2 (hasSum_cosh x)) hgeom
   linarith
