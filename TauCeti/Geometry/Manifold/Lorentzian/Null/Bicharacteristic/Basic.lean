@@ -176,7 +176,8 @@ theorem isNullBicharacteristicOn_of_isMIntegralCurveOn [T2Space M]
   have hv {r : ℝ} (hr : r ∈ s) :=
     curveVelocityWithin_proj_eq_sharp_of_isMIntegralCurveOn_kineticHamiltonian (hu r hr) hδ hr
   rw [isNull_dualForm_snd_iff] at h ⊢
-  refine ⟨(kineticHamiltonian_eq_of_isMIntegralCurveOn hs hδ ht₀ ht).trans h.1, fun h0 ↦ ?_⟩
+  refine ⟨(g.kineticHamiltonian_eq_of_isMIntegralCurveOn (by simp) hs hδ ht₀ ht).trans h.1,
+    fun h0 ↦ ?_⟩
   -- The covector vanishes only where the velocity of the projected geodesic does.
   refine (hcov.isGeodesicOn_proj_of_isMIntegralCurveOn_kineticHamiltonian hu
     hδ).curveVelocityWithin_ne_zero hs ht₀ ht (fun h1 ↦ h.2 ?_) ?_

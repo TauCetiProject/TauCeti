@@ -35,6 +35,8 @@ covector kinetic energy `‖p‖² / 2` of `Cogeodesic.lean` plus the potential.
 
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.contMDiff_kineticHamiltonian`: the kinetic
   Hamiltonian is as smooth as the metric.
+* `TauCeti.Manifold.ContMDiffNondegenerateMetric.kineticHamiltonian_eq_of_isMIntegralCurveOn`: the
+  kinetic Hamiltonian is conserved along the integral curves of its Hamiltonian vector field.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.contMDiff_mechanicalLagrangian` and
   `TauCeti.Manifold.ContMDiffNondegenerateMetric.contMDiff_mechanicalLagrangian_zero`: smoothness
   of mechanical and kinetic Lagrangians.
@@ -122,6 +124,20 @@ theorem contMDiff_kineticHamiltonian :
     ContMDiff _ _ k (fun p : CotangentBundle I M ↦ 2⁻¹ * p.snd ((g p.proj).inverse p.snd))).congr
       fun p ↦ ?_
   simp only [kineticHamiltonian_eq_apply_sharp, inverse_apply, Function.comp_apply, id_eq]
+
+/-- **Conservation of the kinetic Hamiltonian**: `½ g⁻¹(ξ, ξ)` is constant along each integral curve
+of its Hamiltonian vector field, on a preconnected parameter set. The metric may have any signature
+and any positive smoothness, and the manifold may have a boundary. -/
+theorem kineticHamiltonian_eq_of_isMIntegralCurveOn (hk : k ≠ 0)
+    {δ : ℝ → CotangentBundle I M} {s : Set ℝ} (hs : IsPreconnected s)
+    (hδ : IsMIntegralCurveOn δ
+      ((CotangentBundle.symplecticForm I M).hamiltonianVectorField g.kineticHamiltonian) s)
+    {t₀ t : ℝ} (ht₀ : t₀ ∈ s) (ht : t ∈ s) :
+    g.kineticHamiltonian (δ t) = g.kineticHamiltonian (δ t₀) :=
+  (CotangentBundle.isSymplectic_symplecticForm.isNondegenerate
+    |>.isHamiltonianVectorField_hamiltonianVectorField g.kineticHamiltonian)
+    |>.apply_eq_of_isMIntegralCurveOn hs hδ
+      (fun _ _ ↦ g.contMDiff_kineticHamiltonian.mdifferentiable hk _) ht₀ ht
 
 end KineticHamiltonian
 

@@ -85,7 +85,6 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
   geodesic spray, and the Legendre map carries it to the kinetic Hamiltonian vector field.
 * `IsLeviCivitaConnection.isMIntegralCurveOn_kineticHamiltonian_iff`: integral curves of the kinetic
   Hamiltonian vector field are geodesics with velocity the sharp of the momentum.
-* `kineticHamiltonian_eq_of_isMIntegralCurveOn`: the kinetic Hamiltonian is conserved.
 * `IsLeviCivitaConnection.proj_flowOf_kineticHamiltonian` and
   `IsLeviCivitaConnection.mem_flowDomain_kineticHamiltonian_iff`: the kinetic Hamiltonian flow
   through a covector projects to the maximal geodesic, and is defined as long as it is.
@@ -494,23 +493,6 @@ theorem IsLeviCivitaConnection.isMIntegralCurveOn_kineticHamiltonian_iff
     hγ.contMDiffOn).2 hγ).congr fun t ht ↦ ?_
   rw [Function.comp_apply, curveVelocityLiftWithin_apply, hv t ht]
   exact (g.legendreMap_mechanicalLagrangian_sharp 0 (δ t)).symm
-
-/-- **Conservation of the kinetic Hamiltonian**: `½ g⁻¹(ξ, ξ)` is constant along each integral curve
-of its Hamiltonian vector field, on a preconnected parameter set. -/
-theorem kineticHamiltonian_eq_of_isMIntegralCurveOn {δ : ℝ → CotangentBundle I M} {s : Set ℝ}
-    (hs : IsPreconnected s) (hδ : IsMIntegralCurveOn δ
-      ((CotangentBundle.symplecticForm I M).hamiltonianVectorField g.kineticHamiltonian) s)
-    {t₀ t : ℝ} (ht₀ : t₀ ∈ s) (ht : t ∈ s) :
-    g.kineticHamiltonian (δ t) = g.kineticHamiltonian (δ t₀) := by
-  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
-  have hL := g.contMDiff_mechanicalLagrangian_zero
-  have : IsManifold I (∞ + 1) M := IsManifold.of_le (n := ∞) (by simp)
-  have := ((g.isHyperregularLagrangian_mechanicalLagrangian 0).legendreDiffeomorph
-    hL).boundarylessManifold (by simp)
-  exact (CotangentBundle.isSymplectic_symplecticForm.isNondegenerate
-    |>.isHamiltonianVectorField_hamiltonianVectorField g.kineticHamiltonian)
-    |>.apply_eq_of_isMIntegralCurveOn hs hδ
-      (fun _ _ ↦ g.contMDiff_kineticHamiltonian.mdifferentiable (by simp) _) ht₀ ht
 
 section Flow
 
