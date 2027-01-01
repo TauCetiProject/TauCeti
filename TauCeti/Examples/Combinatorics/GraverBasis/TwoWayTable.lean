@@ -25,8 +25,8 @@ open Function Matrix
 namespace TauCeti.Examples.TwoWayTable
 
 /-- The margin matrix of `2 × 3` tables has exactly six circuits. -/
-theorem ncard_circuits_two_by_three : (tableMarginMatrix (Fin 2) (Fin 3)).circuits.ncard = 6 := by
-  have h : (tableMarginMatrix (Fin 2) (Fin 3)).circuits =
+theorem ncard_circuits_two_by_three : (tableMarginMatrix (Fin 2) (Fin 3) ℤ).circuits.ncard = 6 := by
+  have h : (tableMarginMatrix (Fin 2) (Fin 3) ℤ).circuits =
       ((Finset.univ.offDiag : Finset (Fin 3 × Fin 3)).image fun b =>
         tableCycle ![(0 : Fin 2), 1] ![b.1, b.2] : Finset (Fin 2 × Fin 3 → ℤ)) := by
     ext c
@@ -38,13 +38,13 @@ theorem ncard_circuits_two_by_three : (tableMarginMatrix (Fin 2) (Fin 3)).circui
   decide
 
 -- The six circuits are also the Graver elements.
-example : (tableMarginMatrix (Fin 2) (Fin 3)).graverBasis =
-    (tableMarginMatrix (Fin 2) (Fin 3)).circuits :=
+example : (tableMarginMatrix (Fin 2) (Fin 3) ℤ).graverBasis =
+    (tableMarginMatrix (Fin 2) (Fin 3) ℤ).circuits :=
   isTotallyUnimodular_tableMarginMatrix.graverBasis_eq_circuits
 
 -- The cycle of length six through the rows `0, 1, 2` and the columns `0, 1, 2`.
 example : uncurry !![1, 0, -1; -1, 1, 0; 0, -1, 1] ∈
-    (tableMarginMatrix (Fin 3) (Fin 3)).circuits := by
+    (tableMarginMatrix (Fin 3) (Fin 3) ℤ).circuits := by
   convert tableCycle_mem_circuits (i := (id : Fin 3 → Fin 3)) (j := (id : Fin 3 → Fin 3))
     (by decide) injective_id injective_id
   ext p

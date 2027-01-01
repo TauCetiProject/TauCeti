@@ -14,14 +14,14 @@ import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Combinatorics.GraverBasis.Unimodular
 import TauCeti.Combinatorics.SimpleGraph.IncMatrix.TotallyUnimodular
 import TauCeti.Data.Fin.Basic
-import TauCeti.Dynamics.PeriodicPts.Finite
+import TauCeti.Dynamics.PeriodicPts.FinRotate.Finite
 import TauCeti.Logic.Equiv.Fin.Rotate
 
 /-!
 # The circuits and the Graver basis of two-way tables
 
 A table with rows indexed by `ι` and columns indexed by `κ` is a vector indexed by the cells
-`ι × κ`. The matrix `Matrix.tableMarginMatrix ι κ` sends a table to its row sums and its column
+`ι × κ`. The matrix `TauCeti.tableMarginMatrix ι κ ℤ` sends a table to its row sums and its column
 sums, so its fibres are the sets of nonnegative integer tables with given margins, and its moves are
 the integer tables all of whose rows and columns sum to zero. It is the incidence matrix of the
 complete bipartite graph on `ι` and `κ`, whose edges are the cells, hence it is totally unimodular.
@@ -40,20 +40,19 @@ multiple of the move of the cycle.
 
 ## Main definitions
 
-* `Matrix.tableMarginMatrix ι κ`: the matrix of row sums and column sums of `ι × κ` tables.
 * `TauCeti.tableCycle i j`: the alternating move along the closed walk through the rows `i t` and
   the columns `j t`.
 
 ## Main statements
 
-* `Matrix.tableMarginMatrix_eq_submatrix_incMatrix`: the margin matrix is the incidence matrix of
+* `TauCeti.tableMarginMatrix_eq_submatrix_incMatrix`: the margin matrix is the incidence matrix of
   the complete bipartite graph, with its columns restricted to the edges.
-* `Matrix.isTotallyUnimodular_tableMarginMatrix`: the margin matrix is totally unimodular.
-* `Matrix.exists_tableCycle_isConformal`: the move of some cycle is conformal to a given nonzero
+* `TauCeti.isTotallyUnimodular_tableMarginMatrix`: the margin matrix is totally unimodular.
+* `TauCeti.exists_tableCycle_isConformal`: the move of some cycle is conformal to a given nonzero
   table with zero margins.
-* `Matrix.mem_circuits_tableMarginMatrix_iff`, `Matrix.mem_graverBasis_tableMarginMatrix_iff`: the
-  circuits, and the Graver elements, are the alternating moves along the cycles.
-* `Matrix.mem_graverBasis_tableMarginMatrix_fin_two_iff`: for tables with two rows, they are the
+* `TauCeti.mem_circuits_tableMarginMatrix_iff`, `TauCeti.mem_graverBasis_tableMarginMatrix_iff`:
+  the circuits, and the Graver elements, are the alternating moves along the cycles.
+* `TauCeti.mem_graverBasis_tableMarginMatrix_fin_two_iff`: for tables with two rows, they are the
   moves that change four cells in two columns.
 
 ## References
@@ -64,7 +63,7 @@ multiple of the move of the cycle.
 
 public section
 
-open Function TauCeti
+open Function Matrix
 
 namespace TauCeti
 
@@ -89,6 +88,7 @@ theorem tableCycle_apply (i : Fin k → ι) (j : Fin k → κ) (p : ι × κ) :
 
 /-- A closed walk through one row and one column uses its only cell twice, so its move is zero; the
 move of the empty walk is zero too. -/
+@[simp]
 theorem tableCycle_eq_zero_of_le_one (hk : k ≤ 1) (i : Fin k → ι) (j : Fin k → κ) :
     tableCycle i j = 0 := by
   have := Fin.subsingleton_iff_le_one.2 hk
@@ -104,11 +104,12 @@ theorem tableCycle_cons_cons (a a' : ι) (b b' : κ) :
 @[simp]
 theorem tableCycle_comp_finRotate (i : Fin k → ι) (j : Fin k → κ) :
     tableCycle (i ∘ finRotate k) (j ∘ finRotate k) = tableCycle i j := by
-  simp only [tableCycle_def, comp_apply]
+  simp only [tableCycle_def, Function.comp_apply]
   exact Equiv.sum_comp (finRotate k) fun t =>
     (Pi.single (i t, j t) 1 - Pi.single (i (finRotate k t), j t) 1 : ι × κ → ℤ)
 
 /-- The move of a cycle is `1` at the cells `(i t, j t)`. -/
+@[simp]
 theorem tableCycle_apply_self (hk : 2 ≤ k) (hi : Injective i) (hj : Injective j) (t : Fin k) :
     tableCycle i j (i t, j t) = 1 := by
   have h (s : Fin k) : ¬(t = finRotate k s ∧ t = s) := by
@@ -118,6 +119,7 @@ theorem tableCycle_apply_self (hk : 2 ≤ k) (hi : Injective i) (hj : Injective 
   simp [-finRotate_apply, tableCycle_apply, hi.eq_iff, hj.eq_iff, h]
 
 /-- The move of a cycle is `-1` at the cells `(i (t + 1), j t)`. -/
+@[simp↓]
 theorem tableCycle_apply_finRotate (hk : 2 ≤ k) (hi : Injective i) (hj : Injective j)
     (t : Fin k) : tableCycle i j (i (finRotate k t), j t) = -1 := by
   have h (s : Fin k) : ¬(finRotate k t = s ∧ t = s) := by
@@ -143,62 +145,18 @@ theorem tableCycle_apply_ne_zero_iff (hk : 2 ≤ k) (hi : Injective i) (hj : Inj
     · rw [tableCycle_apply_finRotate hk hi hj]
       simp
 
-/-- If `f : S → T` and `g : T → S` satisfy `g (f s) ≠ s` for all `s` in the finite nonempty type
-`S`, then some points `s 0, …, s (k - 1)`, `2 ≤ k`, are permuted cyclically by `g ∘ f`, and neither
-they nor their images under `f` repeat. -/
-private theorem exists_injective_finRotate_eq {S T : Type*} [Finite S] [Nonempty S] (f : S → T)
-    (g : T → S) (hfg : ∀ s, g (f s) ≠ s) : ∃ (k : ℕ) (s : Fin k → S), 2 ≤ k ∧ Injective s ∧
-      Injective (f ∘ s) ∧ ∀ t, s (finRotate k t) = g (f (s t)) := by
-  obtain ⟨y, hy⟩ : ∃ y, y ∈ periodicPts (g ∘ f) :=
-    ⟨_, iterate_mem_periodicPts_of_card_le le_rfl (Classical.arbitrary S)⟩
-  have hinj : Injective fun t : Fin (minimalPeriod (g ∘ f) y) => (g ∘ f)^[t] y := fun s t h =>
-    Fin.ext (iterate_injOn_Iio_minimalPeriod s.isLt t.isLt h)
-  have hrot (t : Fin (minimalPeriod (g ∘ f) y)) :
-      (g ∘ f)^[finRotate _ t] y = g (f ((g ∘ f)^[t] y)) := by
-    rw [← pow_one (finRotate _), Fin.coe_finRotate_pow, iterate_mod_minimalPeriod_eq,
-      iterate_succ_apply', comp_apply]
-  refine ⟨_, _, ?_, hinj, fun s t h => (finRotate _).injective (hinj ?_), hrot⟩
-  · have h0 := minimalPeriod_pos_of_mem_periodicPts hy
-    have h1 : minimalPeriod (g ∘ f) y ≠ 1 := fun h =>
-      hfg y (minimalPeriod_eq_one_iff_isFixedPt.1 h)
-    omega
-  · simpa only [hrot, comp_apply] using congrArg g h
-
-end TauCeti
-
-namespace Matrix
-
-variable {ι κ : Type*} [DecidableEq ι] [DecidableEq κ]
-
-variable (ι κ) in
-/-- The matrix of the margins of `ι × κ` tables: its rows are indexed by the rows and the columns of
-the table, its columns by the cells, and it sends a table to its row sums and its column sums. -/
-def tableMarginMatrix : Matrix (ι ⊕ κ) (ι × κ) ℤ :=
-  fromRows (of fun a p => if p.1 = a then 1 else 0) (of fun b p => if p.2 = b then 1 else 0)
-
-/-- The row of the margin matrix for the row `a` of the table. -/
-@[simp]
-theorem tableMarginMatrix_inl (a : ι) (p : ι × κ) :
-    tableMarginMatrix ι κ (.inl a) p = if p.1 = a then 1 else 0 :=
-  (rfl)
-
-/-- The row of the margin matrix for the column `b` of the table. -/
-@[simp]
-theorem tableMarginMatrix_inr (b : κ) (p : ι × κ) :
-    tableMarginMatrix ι κ (.inr b) p = if p.2 = b then 1 else 0 :=
-  (rfl)
-
 /-- The margin matrix is the incidence matrix of the complete bipartite graph on `ι` and `κ`, with
 its columns restricted to the edges: the cell `(a, b)` is the edge between `a` and `b`. -/
-theorem tableMarginMatrix_eq_submatrix_incMatrix
+theorem tableMarginMatrix_eq_submatrix_incMatrix {R : Type*} [Zero R] [One R]
     [DecidableRel (completeBipartiteGraph ι κ).Adj] :
-    tableMarginMatrix ι κ =
-      ((completeBipartiteGraph ι κ).incMatrix ℤ).submatrix id fun p => s(.inl p.1, .inr p.2) := by
+    tableMarginMatrix ι κ R =
+      ((completeBipartiteGraph ι κ).incMatrix R).submatrix id fun p => s(.inl p.1, .inr p.2) := by
   ext (a | b) p <;> simp [SimpleGraph.incMatrix_apply', SimpleGraph.mk'_mem_incidenceSet_iff,
     eq_comm]
 
 /-- The margin matrix of two-way tables is totally unimodular. -/
-theorem isTotallyUnimodular_tableMarginMatrix : (tableMarginMatrix ι κ).IsTotallyUnimodular := by
+theorem isTotallyUnimodular_tableMarginMatrix {R : Type*} [CommRing R] :
+    (tableMarginMatrix ι κ R).IsTotallyUnimodular := by
   classical
   rw [tableMarginMatrix_eq_submatrix_incMatrix]
   exact (SimpleGraph.IsBipartite.completeBipartiteGraph ι κ).isTotallyUnimodular_incMatrix.submatrix
@@ -208,33 +166,10 @@ section Fintype
 
 variable [Fintype ι] [Fintype κ] {x c : ι × κ → ℤ}
 
-/-- The margin matrix sends a table to its row sums. -/
-@[simp]
-theorem tableMarginMatrix_mulVec_inl (x : ι × κ → ℤ) (a : ι) :
-    (tableMarginMatrix ι κ *ᵥ x) (.inl a) = ∑ b, x (a, b) := by
-  simp [mulVec, dotProduct, Fintype.sum_prod_type_right]
-
-/-- The margin matrix sends a table to its column sums. -/
-@[simp]
-theorem tableMarginMatrix_mulVec_inr (x : ι × κ → ℤ) (b : κ) :
-    (tableMarginMatrix ι κ *ᵥ x) (.inr b) = ∑ a, x (a, b) := by
-  simp [mulVec, dotProduct, Fintype.sum_prod_type]
-
-/-- The margin matrix sends a table to `(r, s)` exactly when the table has row sums `r` and column
-sums `s`. -/
-theorem tableMarginMatrix_mulVec_eq_sumElim_iff {r : ι → ℤ} {s : κ → ℤ} :
-    tableMarginMatrix ι κ *ᵥ x = Sum.elim r s ↔ (of (curry x)).HasMarginals r s := by
-  simp [funext_iff, curry]
-
-/-- A table is a move of the margin matrix exactly when its rows and columns sum to zero. -/
-theorem tableMarginMatrix_mulVec_eq_zero_iff :
-    tableMarginMatrix ι κ *ᵥ x = 0 ↔ (∀ a, ∑ b, x (a, b) = 0) ∧ ∀ b, ∑ a, x (a, b) = 0 := by
-  simp [funext_iff]
-
 /-- The alternating move along a closed walk has zero margins. -/
 @[simp]
 theorem tableMarginMatrix_mulVec_tableCycle {k : ℕ} (i : Fin k → ι) (j : Fin k → κ) :
-    tableMarginMatrix ι κ *ᵥ tableCycle i j = 0 := by
+    tableMarginMatrix ι κ ℤ *ᵥ tableCycle i j = 0 := by
   simp only [tableCycle_def, mulVec_sum, mulVec_sub, mulVec_single_one]
   ext (a | b)
   · simpa [sub_eq_zero] using
@@ -244,16 +179,14 @@ theorem tableMarginMatrix_mulVec_tableCycle {k : ℕ} (i : Fin k → ι) (j : Fi
 /-- **Cycles in a table with zero margins.** A nonzero integer table `x` whose rows and columns sum
 to zero has a cycle along which its entries are alternately positive and negative; that is, the
 alternating move along this cycle is conformal to `x`. -/
-theorem exists_tableCycle_isConformal (hx : tableMarginMatrix ι κ *ᵥ x = 0) (h0 : x ≠ 0) :
+theorem exists_tableCycle_isConformal (hx : tableMarginMatrix ι κ ℤ *ᵥ x = 0) (h0 : x ≠ 0) :
     ∃ (k : ℕ) (i : Fin k → ι) (j : Fin k → κ), 2 ≤ k ∧ Injective i ∧ Injective j ∧
       IsConformal (tableCycle i j) x := by
   obtain ⟨hrow, hcol⟩ := tableMarginMatrix_mulVec_eq_zero_iff.1 hx
   have hpos {a : ι} {b : κ} (h : x (a, b) ≠ 0) : ∃ b', 0 < x (a, b') := by
     simpa using Finset.exists_pos_of_sum_zero_of_exists_nonzero _ (hrow a) ⟨b, by simp, h⟩
   have hneg {a : ι} {b : κ} (h : x (a, b) ≠ 0) : ∃ a', x (a', b) < 0 := by
-    obtain ⟨a', -, h'⟩ := Finset.exists_pos_of_sum_zero_of_exists_nonzero (fun a => -x (a, b))
-      (by rw [Finset.sum_neg_distrib, hcol b, neg_zero]) ⟨a, Finset.mem_univ a, neg_ne_zero.2 h⟩
-    exact ⟨a', neg_pos.1 h'⟩
+    simpa using Finset.exists_neg_of_sum_zero_of_exists_nonzero _ (hcol b) ⟨a, by simp, h⟩
   -- `S` is the set of rows with a positive entry, `f` chooses a column of a positive entry, and
   -- `g` chooses a row of a negative entry.
   let S := {a // ∃ b, 0 < x (a, b)}
@@ -284,7 +217,7 @@ theorem exists_tableCycle_isConformal (hx : tableMarginMatrix ι κ *ᵥ x = 0) 
 /-- A table with zero margins that is supported on the cells of a cycle is a multiple of the
 alternating move along this cycle. -/
 theorem exists_eq_smul_tableCycle {k : ℕ} {i : Fin k → ι} {j : Fin k → κ} (hi : Injective i)
-    (hj : Injective j) (hx : tableMarginMatrix ι κ *ᵥ x = 0)
+    (hj : Injective j) (hx : tableMarginMatrix ι κ ℤ *ᵥ x = 0)
     (hsupp : support x ⊆ support (tableCycle i j)) : ∃ d : ℤ, x = d • tableCycle i j := by
   obtain hk | hk : k ≤ 1 ∨ 2 ≤ k := by omega
   · rw [tableCycle_eq_zero_of_le_one hk, support_zero, Set.subset_empty_iff,
@@ -327,7 +260,7 @@ theorem exists_eq_smul_tableCycle {k : ℕ} {i : Fin k → ι} {j : Fin k → κ
 /-- The alternating move along a cycle is a circuit of the margin matrix. -/
 theorem tableCycle_mem_circuits {k : ℕ} {i : Fin k → ι} {j : Fin k → κ} (hk : 2 ≤ k)
     (hi : Injective i) (hj : Injective j) :
-    tableCycle i j ∈ (tableMarginMatrix ι κ).circuits := by
+    tableCycle i j ∈ (tableMarginMatrix ι κ ℤ).circuits := by
   have h1 := tableCycle_apply_self hk hi hj ⟨0, by omega⟩
   refine mem_circuits.2 ⟨fun h => by simp [h] at h1, by simp, fun h h0 hA hsupp => ?_,
     fun d hd => isUnit_of_dvd_one (h1 ▸ hd _)⟩
@@ -337,7 +270,7 @@ theorem tableCycle_mem_circuits {k : ℕ} {i : Fin k → ι} {j : Fin k → κ} 
 /-- **The Graver basis of two-way tables** consists of the alternating moves along the cycles of the
 complete bipartite graph on the rows and the columns. -/
 theorem mem_graverBasis_tableMarginMatrix_iff :
-    c ∈ (tableMarginMatrix ι κ).graverBasis ↔
+    c ∈ (tableMarginMatrix ι κ ℤ).graverBasis ↔
       ∃ (k : ℕ) (i : Fin k → ι) (j : Fin k → κ), 2 ≤ k ∧ Injective i ∧ Injective j ∧
         c = tableCycle i j := by
   refine ⟨fun hc => ?_, ?_⟩
@@ -351,7 +284,7 @@ theorem mem_graverBasis_tableMarginMatrix_iff :
 /-- **The circuits of two-way tables** are the alternating moves along the cycles of the complete
 bipartite graph on the rows and the columns. -/
 theorem mem_circuits_tableMarginMatrix_iff :
-    c ∈ (tableMarginMatrix ι κ).circuits ↔
+    c ∈ (tableMarginMatrix ι κ ℤ).circuits ↔
       ∃ (k : ℕ) (i : Fin k → ι) (j : Fin k → κ), 2 ≤ k ∧ Injective i ∧ Injective j ∧
         c = tableCycle i j := by
   rw [← isTotallyUnimodular_tableMarginMatrix.graverBasis_eq_circuits,
@@ -361,7 +294,7 @@ theorem mem_circuits_tableMarginMatrix_iff :
 cells `(0, b)` and `(1, b')` and subtract `1` at the cells `(1, b)` and `(0, b')`, for columns
 `b ≠ b'`. -/
 theorem mem_graverBasis_tableMarginMatrix_fin_two_iff {c : Fin 2 × κ → ℤ} :
-    c ∈ (tableMarginMatrix (Fin 2) κ).graverBasis ↔
+    c ∈ (tableMarginMatrix (Fin 2) κ ℤ).graverBasis ↔
       ∃ b b', b ≠ b' ∧ c = tableCycle ![0, 1] ![b, b'] := by
   rw [mem_graverBasis_tableMarginMatrix_iff]
   refine ⟨?_, fun ⟨b, b', hb, hc⟩ =>
@@ -378,4 +311,4 @@ theorem mem_graverBasis_tableMarginMatrix_fin_two_iff {c : Fin 2 × κ → ℤ} 
 
 end Fintype
 
-end Matrix
+end TauCeti
