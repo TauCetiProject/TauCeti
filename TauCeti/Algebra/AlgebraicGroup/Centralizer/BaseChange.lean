@@ -104,7 +104,10 @@ universe u v w
 
 /-- **The centralizer of a closed subgroup commutes with base change.** Let `L` be the closed
 subgroup of `G` cut out by `I`. The base change to `S` of the centralizer of `L` is the centralizer
-of the closed subgroup `L_S` of `G_S`, which is cut out by the base change of `I`. -/
+of the closed subgroup `L_S` of `G_S`, which is cut out by the base change of `I`.
+
+This is not a `simp` lemma: `BialgHom.baseChangeHopfIdeal_centralizerHopfIdeal` already rewrites the
+left-hand side, to the centralizer of the base change of the quotient map. -/
 theorem baseChangeHopfIdeal_centralizerHopfIdeal_mkBialgHom {R : Type u} {S : Type w} [CommRing R]
     [CommRing S] [Algebra R S] {H : CommHopfAlgCat.{v} R} (I : HopfIdeal R H)
     [Module.Projective R (H ⧸ I.toIdeal)]

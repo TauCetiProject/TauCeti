@@ -166,7 +166,10 @@ theorem IsBorelOverAlgClosed.mapBaseChangeHopfIdeal {R K L : Type u} [CommRing R
     (FiniteTypeCommHopfAlgCat.baseChangeTowerIso (E := K) R L H).symm
 
 /-- Transport along an isomorphism of algebraically closed fields preserves and reflects Borel
-subgroups. -/
+subgroups.
+
+This is not a `simp` lemma: `isBorelOverAlgClosed_iff` unfolds `IsBorelOverAlgClosed` on the
+left-hand side, so the statement is never in `simp`-normal form. -/
 theorem isBorelOverAlgClosed_mapBaseChangeHopfIdeal_iff {R K L : Type u} [CommRing R] [Field K]
     [Field L] [Algebra R K] [Algebra R L] (e : K ≃ₐ[R] L) {H : FiniteTypeCommHopfAlgCat.{u, u} R}
     {I : HopfIdeal K (FiniteTypeCommHopfAlgCat.baseChange (K := K) H)} :

@@ -265,7 +265,8 @@ private theorem IsMaximalTorus.exists_conjugate_eq_of_isBorelCandidate_bot
       (IsMaximalTorus.isBorelCandidate_centralizerHopfIdeal (H := G) hI).geometricallyConnected
   · rw [baseChangeHopfIdeal_centralizerHopfIdeal_mkBialgHom]
     exact (conjugate_eq_self_iff_mem_centralizerPoints_of_multiplicativeType (H := G)
-      hGr.isBorelCandidate (hI.torus.multiplicativeType _ _)).trans
+      hGr.isBorelCandidate bot_le (hI.torus.multiplicativeType _ _)
+      (by rw [CommHopfAlgCat.quotientPointsSubgroup_bot]; exact Subgroup.mem_top n)).trans
         mem_centralizerPoints_iff_mem_quotientPointsSubgroup
 
 /-- **Maximal tori of `G` over a finite field `k` that lie in a smooth connected solvable subgroup

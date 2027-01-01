@@ -236,7 +236,10 @@ theorem IsMaximalTorus.mapBaseChangeHopfIdeal {R K L : Type u} [CommRing R] [Fie
       simpa using CommHopfAlgCat.mapBaseChangeHopfIdeal_mono e.symm hJI)
   simpa using CommHopfAlgCat.mapBaseChangeHopfIdeal_mono e h
 
-/-- Transport along an isomorphism of extension fields preserves and reflects maximal tori. -/
+/-- Transport along an isomorphism of extension fields preserves and reflects maximal tori.
+
+This is not a `simp` lemma: `isMaximalTorus_iff` unfolds `IsMaximalTorus` on the left-hand
+side, so the statement is never in `simp`-normal form. -/
 theorem isMaximalTorus_mapBaseChangeHopfIdeal_iff {R K L : Type u} [CommRing R] [Field K] [Field L]
     [Algebra R K] [Algebra R L] (e : K ≃ₐ[R] L) {H : _root_.CommHopfAlgCat.{u} R}
     [Algebra.FiniteType R H] {I : HopfIdeal K (CommHopfAlgCat.baseChange (K := K) H)} :

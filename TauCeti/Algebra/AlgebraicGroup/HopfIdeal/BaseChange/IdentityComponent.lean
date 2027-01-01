@@ -17,14 +17,19 @@ import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Reduction
 
 Let `G` be an affine group of finite type over a field `k` and `K` an extension field of `k`. The
 identity component of a closed subgroup `N` of `G` commutes with extension of the base field:
-`(N°)_K = (N_K)°`. Hence every reduced geometrically connected closed subgroup of `G_K` lies in
-`((G_red)°)_K`, where `G_red` is the reduction of `G`, and this subgroup is defined over `k`.
+`(N°)_K = (N_K)°`.
+
+Suppose that the tensor square of `H ⧸ nilradical H` over `k` is reduced, where `H` is the
+coordinate ring of `G`. This holds when `k` is perfect, and it makes the reduction `G_red` a closed
+subgroup of `G`. Then every reduced geometrically connected closed subgroup of `G_K` lies in
+`((G_red)°)_K`, the base change of a closed subgroup defined over `k`.
 
 ## Main results
 
 * `TauCeti.HopfIdeal.baseChangeHopfIdeal_identityComponent`: `(N°)_K = (N_K)°`.
 * `TauCeti.HopfIdeal.baseChangeHopfIdeal_identityComponent_reduction_le_of_isReduced_quotient`:
-  reduced geometrically connected closed subgroups of `G_K` lie in `((G_red)°)_K`.
+  reduced geometrically connected closed subgroups of `G_K` lie in `((G_red)°)_K`, if the tensor
+  square of `H ⧸ nilradical H` is reduced.
 
 ## References
 
@@ -60,8 +65,10 @@ theorem baseChangeHopfIdeal_identityComponent {K : Type u} [Field K] [Algebra k 
   exact HopfAlgebra.apply_mem_identityComponentHopfIdeal_iff
     (_root_.CommHopfAlgCat.ofIso (CommHopfAlgCat.quotientBaseChangeIso (K := K) I))
 
-/-- Every reduced geometrically connected closed subgroup of `G_K` lies in the base change of the
-identity component `(G_red)°` of the reduction of `G`, a closed subgroup defined over `k`. -/
+/-- Suppose that the tensor square of `H ⧸ nilradical H` is reduced, so that the reduction `G_red` is
+a closed subgroup of `G`; this holds when `k` is perfect. Then every reduced geometrically connected
+closed subgroup of `G_K` lies in the base change of the identity component `(G_red)°`, a closed
+subgroup defined over `k`. -/
 theorem baseChangeHopfIdeal_identityComponent_reduction_le_of_isReduced_quotient
     [IsReduced ((H ⧸ nilradical H) ⊗[k] (H ⧸ nilradical H))] {K : Type u} [Field K] [Algebra k K]
     (I : HopfIdeal K (FiniteTypeCommHopfAlgCat.baseChange (K := K) H))

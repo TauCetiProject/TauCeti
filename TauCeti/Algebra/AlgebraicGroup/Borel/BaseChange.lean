@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Borel.Basic
-import TauCeti.Algebra.AlgebraicGroup.Borel.Subgroup
 import TauCeti.Algebra.AlgebraicGroup.Connected.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Smooth.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Solvable.BaseChange
@@ -35,8 +34,6 @@ the base change of the coordinate quotient by `CommHopfAlgCat.quotientBaseChange
   extension.
 * `TauCeti.HopfIdeal.IsBorel.isBorelCandidate`: a Borel subgroup over an arbitrary field is a
   Borel candidate over that field.
-* `TauCeti.HopfIdeal.IsBorel.map_of_le`: a Borel subgroup over an arbitrary field is a Borel
-  subgroup of every closed subgroup containing it.
 
 ## References
 
@@ -114,22 +111,6 @@ theorem isBorelCandidate (hI : IsBorel k H I) :
     ((isBorelOverAlgClosed_iff _ _ _).mp
       ((isBorel_iff_isBorelOverAlgClosed_baseChange k H I).mp hI)).2.1
   exact hIK.of_baseChange
-
-/-- A Borel subgroup of `G` over an arbitrary field contained in the closed subgroup cut out by `S`
-is a Borel subgroup of that closed subgroup. Hopf ideal order reverses inclusion of the represented
-subgroups. -/
-theorem map_of_le {H : FiniteTypeCommHopfAlgCat.{u, u} k} {S I : HopfIdeal k H}
-    (hI : IsBorel k H.obj I) (hSI : S ≤ I) :
-    IsBorel k (FiniteTypeCommHopfAlgCat.quotient H S).obj
-      (I.map (Bialgebra.Quotient.mkBialgHom S.toIdeal)) := by
-  refine (isBorel_iff_isBorelOverAlgClosed_baseChange _ _ _).mpr ?_
-  have hI := (isBorel_iff_isBorelOverAlgClosed_baseChange _ _ _).mp hI
-  refine IsBorelOverAlgClosed.of_comapOfSurjective
-    (FiniteTypeCommHopfAlgCat.baseChangeMap (K := AlgebraicClosure k)
-      (FiniteTypeCommHopfAlgCat.mkQuotient H S))
-    (CommHopfAlgCat.baseChangeMap_surjective _ (CommHopfAlgCat.mkQuotient_surjective _ S)) ?_
-  exact (CommHopfAlgCat.comapOfSurjective_baseChangeHopfIdeal_map_mkBialgHom
-    (K := AlgebraicClosure k) hSI).symm ▸ hI
 
 end HopfIdeal.IsBorel
 
