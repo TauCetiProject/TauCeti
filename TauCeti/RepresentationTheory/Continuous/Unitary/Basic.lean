@@ -102,6 +102,10 @@ theorem norm_map_mul_sub_one_le (hπ : IsUnitary π) (x y : G) :
   simpa only [map_mul, map_one, mul_one] using
     TauCeti.norm_mul_sub_mul_le (a := π x) (d := π 1) (hπ.norm_le_one 1) (hπ.norm_le_one y)
 
+/-- Every action operator of a unitary representation on a nonzero space has operator norm `1`. -/
+theorem norm_eq_one [Nontrivial V] (hπ : IsUnitary π) (g : G) : ‖π g‖ = 1 :=
+  ContinuousLinearMap.homothety_norm _ fun v ↦ by rw [hπ.norm_map, one_mul]
+
 /-- The action operators of a unitary representation are uniformly bounded, in the form taken
 by the integrated-form API. -/
 theorem exists_norm_le (hπ : IsUnitary π) : ∃ C, ∀ g, ‖π g‖ ≤ C :=

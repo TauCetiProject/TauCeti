@@ -117,7 +117,7 @@ theorem ker_mulCoord [CharZero K] :
       simpa using (mulCoord_eq_iff (μ := 0) (ν := μ)).mp hμ
     refine ⟨constantCoeff (amiceTransform μ), amiceTransform_injective ?_⟩
     rw [map_smul, dirac_zero, amiceTransform_one, smul_eq_C_mul, mul_one]
-    exact derivative.ext (by simp [hD]) (by simp)
+    exact (derivative_eq_zero_iff_eq_C.mp hD).symm
   · rintro ⟨c, rfl⟩
     refine amiceTransform_injective ?_
     simp
