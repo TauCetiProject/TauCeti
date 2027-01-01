@@ -164,21 +164,22 @@ theorem fockHeisenbergAction_apply (p : HeisenbergGroup ℝ) (F : ℂ → ℂ) (
 namespace FockHeisenberg
 
 /-- Translation of the Fock coordinate by `-(x + iy)/√2`. -/
-scoped instance : MulAction (HeisenbergGroup ℝ) ℂ where
+scoped instance : SMul (HeisenbergGroup ℝ) ℂ where
   smul p ζ := ζ - (p.x + p.y * I) / Real.sqrt 2
-  one_smul ζ := by
-    change ζ - ((1 : HeisenbergGroup ℝ).x + (1 : HeisenbergGroup ℝ).y * I) / Real.sqrt 2 = ζ
-    simp
-  mul_smul p q ζ := by
-    change ζ - ((p * q).x + (p * q).y * I) / Real.sqrt 2 =
-      ζ - (q.x + q.y * I) / Real.sqrt 2 - (p.x + p.y * I) / Real.sqrt 2
-    simp only [HeisenbergGroup.mul_x, HeisenbergGroup.mul_y, Complex.ofReal_add]
-    ring
 
 /-- The translation underlying the Fock action. -/
 theorem smul_eq (p : HeisenbergGroup ℝ) (ζ : ℂ) :
     p • ζ = ζ - (p.x + p.y * I) / Real.sqrt 2 :=
   (rfl)
+
+/-- The Fock translations form a left action of the Heisenberg group. -/
+scoped instance : MulAction (HeisenbergGroup ℝ) ℂ where
+  one_smul ζ := by
+    rw [smul_eq]
+    simp
+  mul_smul p q ζ := by
+    simp only [smul_eq, HeisenbergGroup.mul_x, HeisenbergGroup.mul_y, Complex.ofReal_add]
+    ring
 
 /-- The inverse translation used in the multiplier action. -/
 theorem inv_smul_eq (p : HeisenbergGroup ℝ) (ζ : ℂ) :
