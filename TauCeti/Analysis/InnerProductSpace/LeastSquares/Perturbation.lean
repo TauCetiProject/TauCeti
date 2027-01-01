@@ -55,7 +55,8 @@ variable [AddCommGroup E] [Module 𝕜 E]
 /-- **Least squares perturbation in the fitted metric.** Set `e = (c - b) - (B x - A x)`.
 A relative bound in the direction of the solution change controls both its image under `B`
 and the squared change of the residual. -/
-theorem IsLeastSquares.perturbation {A B : E →ₗ[𝕜] F} {b c : F} {x y : E} {δ : ℝ}
+theorem IsLeastSquares.norm_apply_sub_le_and_norm_residual_sub_sq_le
+    {A B : E →ₗ[𝕜] F} {b c : F} {x y : E} {δ : ℝ}
     (hx : A.IsLeastSquares b x) (hy : B.IsLeastSquares c y)
     (hδ : 0 ≤ δ)
     (h : ‖B (y - x) - A (y - x)‖ ≤ δ * ‖A (y - x)‖) :

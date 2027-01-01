@@ -179,8 +179,9 @@ theorem norm_toEuclideanLin_le_condTwo_mul {A D : Matrix m n 𝕜} {ε : ℝ}
   rw [← condTwo_toEuclideanLin]
   exact LinearMap.norm_apply_le_condTwo_mul hA hD z
 
-/-- A relative perturbation of size `ε` reduces the lower stretch bound by at most a
-factor of `A.condTwo * ε`. The estimate is useful when that factor is below one. -/
+/-- A perturbation of relative size at most `ε` preserves at least the fraction
+`1 - A.condTwo * ε` of the lower stretch bound. This fraction is positive when
+`A.condTwo * ε < 1`. -/
 theorem le_norm_toEuclideanLin_add_of_norm_le {A D : Matrix m n 𝕜} {ε : ℝ}
     (hD : ‖D‖ ≤ ε * ‖A‖) (z : EuclideanSpace 𝕜 n) :
     (1 - A.condTwo * ε) * A.toEuclideanLin.minimalStretch * ‖z‖ ≤
@@ -190,7 +191,8 @@ theorem le_norm_toEuclideanLin_add_of_norm_le {A D : Matrix m n 𝕜} {ε : ℝ}
   rw [← condTwo_toEuclideanLin, map_add]
   exact LinearMap.le_norm_add_apply_of_norm_le hD z
 
-/-- A perturbation within the reciprocal condition number preserves full column rank. -/
+/-- A perturbation of relative size at most `ε` preserves full column rank of `A` if
+`A.condTwo * ε < 1`. -/
 theorem rank_add_eq_card_of_condTwo_mul_lt_one {A D : Matrix m n 𝕜} {ε : ℝ}
     (hA : A.rank = Fintype.card n) (hD : ‖D‖ ≤ ε * ‖A‖) (hκ : A.condTwo * ε < 1) :
     (A + D).rank = Fintype.card n := by

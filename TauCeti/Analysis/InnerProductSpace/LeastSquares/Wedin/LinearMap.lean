@@ -71,7 +71,7 @@ private theorem fit_and_residual_of_condTwo
   have hδ : 0 ≤ A.condTwo * ε := by
     rw [condTwo_def, div_mul_eq_mul_div, mul_comm ‖toContinuousLinearMap A‖]
     exact div_nonneg ((norm_nonneg (toContinuousLinearMap D)).trans hD) A.minimalStretch_nonneg
-  have hd := hx.perturbation hy hδ (by
+  have hd := hx.norm_apply_sub_le_and_norm_residual_sub_sq_le hy hδ (by
     rw [LinearMap.add_apply, add_sub_cancel_left]
     exact norm_apply_le_condTwo_mul hA hD _)
   have he : (b + f - b) - ((A + D) x - A x) =

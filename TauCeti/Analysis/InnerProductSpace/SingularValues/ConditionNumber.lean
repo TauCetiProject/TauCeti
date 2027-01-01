@@ -64,7 +64,8 @@ theorem one_le_condTwo [Nontrivial E] {A : E →ₗ[𝕜] F} (hA : Function.Inje
 
 variable {A D : E →ₗ[𝕜] F} {ε : ℝ}
 
-/-- Relative operator error controls the relative error in every image. -/
+/-- For an injective map `A`, a perturbation `D` of relative size at most `ε` changes the image
+of each vector `z` by at most `A.condTwo * ε * ‖A z‖`. -/
 theorem norm_apply_le_condTwo_mul (hA : Function.Injective A)
     (hD : ‖toContinuousLinearMap D‖ ≤ ε * ‖toContinuousLinearMap A‖) (z : E) :
     ‖D z‖ ≤ A.condTwo * ε * ‖A z‖ := by
@@ -99,7 +100,8 @@ theorem le_norm_add_apply_of_norm_le
     exact norm_apply_le_condTwo_mul hA hD z
   exact (TauCeti.one_sub_mul_norm_le_and_norm_le_one_add_mul_norm hrel).1
 
-/-- A perturbation below the reciprocal condition number preserves injectivity. -/
+/-- A perturbation of relative size at most `ε` preserves injectivity of `A` if
+`A.condTwo * ε < 1`. -/
 theorem injective_add_of_condTwo_mul_lt_one (hA : Function.Injective A)
     (hD : ‖toContinuousLinearMap D‖ ≤ ε * ‖toContinuousLinearMap A‖)
     (hκ : A.condTwo * ε < 1) : Function.Injective (A + D) := by
