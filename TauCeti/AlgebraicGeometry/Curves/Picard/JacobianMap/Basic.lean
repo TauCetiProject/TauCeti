@@ -31,6 +31,8 @@ not it fixes the point, and an involution acts by an involution.
 
 * `TauCeti.AlgebraicGeometry.jacobianMap`: the homomorphism `Jac X ⟶ Jac Y` induced by
   `φ : X ⟶ Y`.
+* `TauCeti.AlgebraicGeometry.jacobianMapIso`: the isomorphism `Jac X ≅ Jac Y` induced by an
+  isomorphism `X ≅ Y`.
 
 ## Main results
 
@@ -139,6 +141,33 @@ theorem jacobianMap_comp_self_of_comp_self (φ : X ⟶ X) (hφ : φ ≫ f = f) (
     jacobianMap φ hφ hx₀ ≫ jacobianMap φ hφ hx₀ = 𝟙 (jacobian f) := by
   rw [jacobianMap_comp_jacobianMap]
   simp only [hφφ, jacobianMap_id]
+
+/-- **Isomorphic curves have isomorphic Jacobians**: the isomorphism `Jac X ≅ Jac Y` induced by an
+isomorphism `e : X ≅ Y` over `k`. -/
+def jacobianMapIso (e : X ≅ Y) (he : e.hom ≫ g = f) : jacobian f ≅ jacobian g where
+  hom := jacobianMap e.hom he hx₀
+  inv := jacobianMap e.inv (by rw [← he, e.inv_hom_id_assoc]) (x₀ := x₀ ≫ e.hom)
+    (by rw [Category.assoc, he, hx₀])
+  hom_inv_id := by
+    rw [jacobianMap_comp_jacobianMap]
+    simp only [e.hom_inv_id, jacobianMap_id]
+  inv_hom_id := by
+    rw [jacobianMap_comp_jacobianMap]
+    simp only [e.inv_hom_id, jacobianMap_id]
+
+/-- The isomorphism of Jacobians induced by `e` is the homomorphism induced by `e.hom`. -/
+@[simp]
+theorem jacobianMapIso_hom (e : X ≅ Y) (he : e.hom ≫ g = f) :
+    (jacobianMapIso hx₀ e he).hom = jacobianMap e.hom he hx₀ :=
+  (rfl)
+
+/-- The inverse of the isomorphism of Jacobians induced by `e` is the homomorphism induced by
+`e.inv`, for any rational point of `Y`. -/
+theorem jacobianMapIso_inv (e : X ≅ Y) (he : e.hom ≫ g = f) {y₀ : Spec (.of k) ⟶ Y}
+    (hy₀ : y₀ ≫ g = 𝟙 _) :
+    (jacobianMapIso hx₀ e he).inv =
+      jacobianMap e.inv (by rw [← he, e.inv_hom_id_assoc]) hy₀ :=
+  jacobianMap_eq_jacobianMap ..
 
 end
 
