@@ -56,6 +56,8 @@ for the unit section `ν e` of the canonical line.
 
 * `TauCeti.SeibergWitten.IsCanonicalLineInclusion.apply_covariantDerivative`: the covariant
   derivative on the line is the projection of that of the spinors.
+* `TauCeti.SeibergWitten.IsCanonicalLineInclusion.innerCovariantDerivative_eq`: so the
+  derivative of `α` has the Hilbert–Schmidt norm of the projected derivative of `P χ`.
 * `TauCeti.SeibergWitten.IsCanonicalLineInclusion.norm_covariantDerivative_sq_le`: so the
   derivative of `α` is bounded by the projected derivative of `P χ`.
 * `TauCeti.SeibergWitten.IsCanonicalLineInclusion.exists_contMDiff_apply_eq`: a smooth positive
@@ -152,8 +154,43 @@ theorem apply_covariantDerivative (hν : IsCanonicalLineInclusion o ρ cov covL 
     hν.apply_comm, map_add, map_add, hν.proj_hom_apply, zero_add, hν.proj_apply, map_smul,
     ← hν.apply_comm, hν.proj_apply]
 
-variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] [ContMDiffVectorBundle 1 F V I]
-  [RiemannianBundle (fun x : M ↦ TangentSpace I x)] in
+section Projected
+
+variable [FiniteDimensional ℝ F] [ContMDiffVectorBundle 1 F V I]
+
+/-- **The covariant derivative of the section of the line is the projected one.** For
+`ν α = P χ`, `ν (∇ᵃ_v α) = ∇ᴾ_v (P χ)` for `∇ᵃ = ∇^L + θ ⊗ J_L` and the projected connection `∇ᴾ`
+of `∇ + θ ⊗ J`. -/
+theorem apply_covariantDerivative_eq_projected
+    (hν : IsCanonicalLineInclusion o ρ cov covL J P JL κ ν) (θ : SmoothForm I M ℝ 1)
+    {χ : Π y : M, V y} {α : Π y : M, L y} (hαχ : ∀ y, ν y (α y) = P y (χ y)) {x : M}
+    (hP : MDiffAt (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y (P y)) x)
+    (hχ : MDiffAt (T% χ) x) (hα : MDiffAt (T% α) x) (v : TangentSpace I x) :
+    ν x (covL.addOneForm (smulRightOneForm θ JL) α x v) =
+      (cov.addOneForm (smulRightOneForm θ J)).projected P (fun y ↦ P y (χ y)) x v := by
+  rw [hν.apply_covariantDerivative θ hα v,
+    projected_apply_of_apply_eq_self _ (fun y ↦ by rw [← hαχ, hν.proj_apply]) hP
+      (hP.clm_bundle_apply hχ)]
+  simp only [hαχ]
+
+variable [FiniteDimensional ℝ E] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+
+/-- **The derivative of the section of the line has the norm of its image.** For `ν α = P χ`,
+`|∇ᵃα|² = |∇ᴾ(P χ)|²` in the Hilbert–Schmidt norm, for `∇ᵃ = ∇^L + θ ⊗ J_L` and the projected
+connection `∇ᴾ` of `∇ + θ ⊗ J`. -/
+theorem innerCovariantDerivative_eq (hν : IsCanonicalLineInclusion o ρ cov covL J P JL κ ν)
+    (θ : SmoothForm I M ℝ 1) {χ : Π y : M, V y} {α : Π y : M, L y}
+    (hαχ : ∀ y, ν y (α y) = P y (χ y)) {x : M}
+    (hP : MDiffAt (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y (P y)) x)
+    (hχ : MDiffAt (T% χ) x) (hα : MDiffAt (T% α) x) :
+    (covL.addOneForm (smulRightOneForm θ JL)).innerCovariantDerivative α α x =
+      ((cov.addOneForm (smulRightOneForm θ J)).projected P).innerCovariantDerivative
+        (fun y ↦ P y (χ y)) (fun y ↦ P y (χ y)) x := by
+  let b := stdOrthonormalBasis ℝ (TangentSpace I x)
+  rw [innerCovariantDerivative_eq_sum _ _ _ x b, innerCovariantDerivative_eq_sum _ _ _ x b]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [← hν.apply_covariantDerivative_eq_projected θ hαχ hP hχ hα, hν.inner_apply_apply]
+
 /-- **The derivative of the section of the line is bounded by that of its image.** For
 `ν α = P χ`, `|∇ᵃα|² ≤ |∇ᴾ(P χ)|²` for `∇ᵃ = ∇^L + θ ⊗ J_L` and the projected connection `∇ᴾ` of
 `∇ + θ ⊗ J`, with the operator norm on the left and the Hilbert–Schmidt norm on the right. -/
@@ -165,17 +202,11 @@ theorem norm_covariantDerivative_sq_le (hν : IsCanonicalLineInclusion o ρ cov 
     ‖covL.addOneForm (smulRightOneForm θ JL) α x‖ ^ 2 ≤
       ((cov.addOneForm (smulRightOneForm θ J)).projected P).innerCovariantDerivative
         (fun y ↦ P y (χ y)) (fun y ↦ P y (χ y)) x := by
-  refine (Real.le_sqrt (norm_nonneg (covL.addOneForm (smulRightOneForm θ JL) α x))
-    (innerCovariantDerivative_self_nonneg _ _ _)).1 ?_
-  refine ContinuousLinearMap.opNorm_le_bound _ (Real.sqrt_nonneg _) fun v ↦ ?_
-  have h : ν x (covL.addOneForm (smulRightOneForm θ JL) α x v) =
-      (cov.addOneForm (smulRightOneForm θ J)).projected P (fun y ↦ P y (χ y)) x v := by
-    rw [hν.apply_covariantDerivative θ hα v,
-      projected_apply_of_apply_eq_self _ (fun y ↦ by rw [← hαχ, hν.proj_apply]) hP
-        (hP.clm_bundle_apply hχ)]
-    simp only [hαχ]
-  rw [← hν.norm_apply, h]
-  exact norm_apply_le_sqrt_innerCovariantDerivative _ _ x v
+  rw [← hν.innerCovariantDerivative_eq θ hαχ hP hχ hα]
+  exact (Real.le_sqrt (norm_nonneg (covL.addOneForm (smulRightOneForm θ JL) α x))
+    (innerCovariantDerivative_self_nonneg _ _ _)).1 (norm_le_sqrt_innerCovariantDerivative _ _ x)
+
+end Projected
 
 /-- The phase form `⟪J (ν e), ∇(ν e)⟫` of the image of a section `e` of the line is that of `e`. -/
 theorem phaseForm_apply_eq (hν : IsCanonicalLineInclusion o ρ cov covL J P JL κ ν)

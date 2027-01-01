@@ -14,9 +14,14 @@ public import TauCeti.Combinatorics.Graph.Connectivity.Walk.Basic
 This file transports an edge-labelled multigraph walk along a graph inclusion and restricts a
 walk to a subgraph containing all its traversed edges. Since the ambient vertex and edge types do
 not change, both operations preserve the support and edge list. In particular, they preserve
-paths, trails, cycles, and reachability. In particular, reachability after deleting a set of edges
-is witnessed exactly by walks avoiding those edges, and reachability after deleting a set of
-vertices is witnessed by walks whose support avoids those vertices.
+paths, trails and cycles.
+
+Reachability asks for a walk whose first point is a vertex of the graph, since the empty walk exists
+at every point of the ambient type. So it passes to supergraphs, and a restricted walk witnesses
+reachability in the subgraph when its first point is a vertex of the subgraph. For a vertex `x` of
+the graph, a point is reachable from `x` after deleting a set of edges exactly when some walk from
+`x` to it avoids those edges, and after deleting a set of vertices exactly when the support of some
+walk from `x` to it avoids those vertices.
 
 The single-edge deletion results describe the original component as the union of the endpoint
 components after deletion (`Graph.IsLink.reachable_iff_reachable_deleteEdges_or`) and show that
@@ -311,8 +316,8 @@ theorem reachable_deleteEdges_iff_exists_walk {α : Type u} {β : Type v} {G : G
     rw [edgeSet_deleteEdges]
     exact ⟨p.edges_subset_edgeSet he, hp e he⟩
 
-/-- Two points are reachable after deleting a set of vertices exactly when some walk between them
-avoids all the deleted vertices. -/
+/-- Two points are reachable after deleting a set of vertices exactly when the first is an actual
+vertex of the original graph and some walk between them avoids all the deleted vertices. -/
 theorem reachable_deleteVerts_iff_exists_walk {α : Type u} {β : Type v} {G : Graph α β}
     {S : Set α} {x y : α} :
     (G.deleteVerts S).Reachable x y ↔

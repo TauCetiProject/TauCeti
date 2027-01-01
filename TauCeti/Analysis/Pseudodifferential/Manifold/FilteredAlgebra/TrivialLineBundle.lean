@@ -60,6 +60,7 @@ theorem trivialLineBundleAlgEquiv_mem_sectionClassicalPseudodifferentialRealOrde
     obtain ⟨P, rfl⟩ := (trivialLineBundleAlgEquiv n M).surjective Q
     simp
   rw [mem_sectionClassicalPseudodifferentialRealOrderAlgebra_iff,
+    sectionClassicalPseudodifferentialRealOrderOperators_eq_iSup,
     mem_classicalPseudodifferentialRealOrderAlgebra_iff]
   simp_rw [h, ← Submodule.map_iSup]
   exact (trivialLineBundleAlgEquiv n M).injective.mem_set_image

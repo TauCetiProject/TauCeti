@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Module.ProjectiveCover.LabelledCovers
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Standard.Flag
 import TauCeti.RepresentationTheory.StratifiedAlgebras.Standard.Cover
+import TauCeti.CategoryTheory.Filtration.FiniteFlag.Endpoints
 
 /-!
 # Standard flags on labelled projective covers
@@ -51,31 +52,15 @@ theorem hasFiniteFlag_P_iff {s : Set I} :
       i ∈ s ∧ (ExactStructure.abelian _).hasFiniteFlag (standardObjects D.P s)
         (ModuleCat.of R (standardKernel D.P i)) := by
   refine ⟨fun h ↦ ?_, fun ⟨hi, hK⟩ ↦ hasFiniteFlag_of_standardKernel D.P hi hK⟩
-  let E := ExactStructure.abelian (ModuleCat.{v} R)
-  let F := E.hasFiniteFlag (standardObjects D.P s)
-  let K := ModuleCat.of R (standardKernel D.P i)
-  suffices F (D.P i) ∧ ∀ _ : D.P i ≅ D.P i, i ∈ s ∧ F K from this.2 (Iso.refl _)
-  refine h.induction_on (motive := fun X ↦ F X ∧ ∀ _ : D.P i ≅ X, i ∈ s ∧ F K) ?_ ?_
-  · intro X hX
-    exact ⟨F.prop_of_isZero hX, fun e ↦
-      (D.projection_ne_zero i ((hX.of_iso e).eq_of_src _ _)).elim⟩
-  rintro S hS ⟨h₁, ih⟩ h₃
-  refine ⟨(E.isExtensionClosed_hasFiniteFlag _).prop_X₂ hS h₁ (E.le_hasFiniteFlag _ _ h₃), ?_⟩
-  intro e
-  have hs := (ExactStructure.abelian_conflation S).mp hS
-  obtain ⟨j, hj, ⟨a⟩⟩ := (standardObjects_iff _).mp h₃
-  by_cases hjj : j ≤ j
-  · have := hs.epi_g
-    obtain ⟨hij, b, hb⟩ := eq_and_exists_iso_of_epi_standardQuotient D i hjj
-      (e.hom ≫ S.g ≫ a.hom)
-    refine ⟨hij.symm ▸ hj, ?_⟩
-    have hc : standardQuotientπ D.P i ≫ (b ≪≫ a.symm).hom = e.hom ≫ S.g := by
-      simpa using congrArg (· ≫ a.inv) hb
-    let d := kernel.mapIso (standardQuotientπ D.P i) S.g e (b ≪≫ a.symm) hc
-    let c := hs.fIsKernel.conePointUniqueUpToIso (kernelIsKernel S.g)
-    have hk := F.prop_of_iso (c ≪≫ d.symm ≪≫ ModuleCat.kernelIsoKer _) h₁
-    rwa [ker_standardQuotientπ] at hk
-  · have : IsIso S.f := hs.isIso_f_iff.mpr (((isZero_standardQuotient_iff D j).2 hjj).of_iso a)
-    exact ih (e ≪≫ (asIso S.f).symm)
+  obtain ⟨j, hj, hn, q, hq, hk⟩ := ExactStructure.filteredBy.exists_epi
+    (V := standardQuotient D.P) (s := s) h
+    (fun hz ↦ D.projection_ne_zero i (hz.eq_of_src _ _))
+  have hjj : j ≤ j := not_not.mp (mt (isZero_standardQuotient_iff D j).mpr hn)
+  obtain ⟨rfl, e, he⟩ := eq_and_exists_iso_of_epi_standardQuotient D i hjj q
+  let c := kernel.mapIso (standardQuotientπ D.P i) q (Iso.refl _) e (by simpa using he)
+  have hK := (ExactStructure.filteredBy (standardQuotient D.P) s).prop_of_iso
+    (c.symm ≪≫ ModuleCat.kernelIsoKer _) hk
+  rw [ker_standardQuotientπ] at hK
+  exact ⟨hj, hK⟩
 
 end TauCeti.StratifiedAlgebras
