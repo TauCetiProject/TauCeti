@@ -48,8 +48,8 @@ The proof is explicit. Fix `s ∈ L` with `χ(s) = -1`. A crossed cocycle `c` ha
 
 say that `Φ` is invariant and that `Φ(v, u) = (-1)^r Φ(u, c(s²) v)`. The sign comes from
 `Qᵀ = (-1)^r Q`. Conversely `c(s)` can be recovered from `Φ`. That the class of `c` depends only on
-the representation, and not on `Φ`, is the uniqueness of conjugate-dual forms, which needs an
-algebraically closed field of characteristic different from two.
+the representation, and not on `Φ`, is the uniqueness of conjugate-dual forms up to automorphisms of
+the representation, which needs an algebraically closed field of characteristic different from two.
 
 ## Main definitions
 
@@ -60,8 +60,9 @@ algebraically closed field of characteristic different from two.
 
 ## Main results
 
-* `TauCeti.Langlands.UnitaryCocycle.existsUnique_kerHom_eq_and_form_eq`: a homomorphism to
-  `GL_{r+1}(K)` with a conjugate-dual form of sign `(-1)^r` comes from a unique crossed cocycle.
+* `TauCeti.Langlands.UnitaryCocycle.existsUnique_kerHom_eq_and_form_eq`: a conjugate-dual form
+  of sign `(-1)^r` for a homomorphism `ρ` to `GL_{r+1}(K)` is the form of a unique crossed cocycle
+  with restriction `ρ`.
 * `TauCeti.Langlands.UnitaryCocycle.exists_kerHom_eq_iff` and
   `TauCeti.Langlands.UnitaryCocycle.exists_continuous_and_kerHom_eq_iff`: for nontrivial `χ`,
   which homomorphisms are restrictions of crossed cocycles, and of continuous ones.
