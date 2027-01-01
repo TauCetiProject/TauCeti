@@ -94,8 +94,8 @@ private theorem conjugateEquiv_smallEtaleExtensionByZeroAdjunction_id (j : X ⟶
         (j.smallEtaleMap.sheafAdjunctionContinuous A (smallEtaleTopology X) (smallEtaleTopology Y))
         (𝟙 (j.smallEtaleExtensionByZero A)) =
       (j.smallEtalePullbackIsoMapPushforward A).hom := by
-  ext F : 2
-  simp [smallEtaleExtensionByZeroAdjunction_def, conjugateEquiv_apply_app]
+  rw [smallEtaleExtensionByZeroAdjunction_def, Adjunction.conjugateEquiv_ofNatIsoRight_self,
+    Iso.symm_inv]
 
 /-- The inverse of `conjugateEquiv_smallEtaleExtensionByZeroAdjunction_id`. -/
 private theorem conjugateEquiv_sheafAdjunctionContinuous_smallEtaleMap_id (j : X ⟶ Y) [Etale j]
@@ -105,9 +105,8 @@ private theorem conjugateEquiv_sheafAdjunctionContinuous_smallEtaleMap_id (j : X
         (j.smallEtaleMap.sheafAdjunctionContinuous A (smallEtaleTopology X) (smallEtaleTopology Y))
         (j.smallEtaleExtensionByZeroAdjunction A) (𝟙 (j.smallEtaleExtensionByZero A)) =
       (j.smallEtalePullbackIsoMapPushforward A).inv := by
-  rw [← cancel_epi (j.smallEtalePullbackIsoMapPushforward A).hom, Iso.hom_inv_id,
-    ← conjugateEquiv_smallEtaleExtensionByZeroAdjunction_id, conjugateEquiv_comp]
-  simp
+  rw [smallEtaleExtensionByZeroAdjunction_def, Adjunction.conjugateEquiv_self_ofNatIsoRight,
+    Iso.symm_hom]
 
 /-- Under the adjunctions, the comparison `(𝟙 X)_! ≅ 𝟭` corresponds to the inverse of
 `(𝟙 X)^* ≅ 𝟭`. -/
@@ -124,6 +123,16 @@ theorem conjugateEquiv_smallEtaleExtensionByZeroId_hom (X : Scheme.{u}) :
   exact congrArg Iso.inv (Iso.ext (smallEtalePullbackId_hom_eq A X) : smallEtalePullbackId X A =
     (𝟙 X : X ⟶ X).smallEtalePullbackIsoMapPushforward A ≪≫
       Functor.sheafPushforwardContinuousId' (smallEtaleMapId X) A (smallEtaleTopology X)).symm
+
+/-- Under the adjunctions, the inverse of the comparison `(𝟙 X)_! ≅ 𝟭` corresponds to
+`(𝟙 X)^* ≅ 𝟭`. -/
+@[simp]
+theorem conjugateEquiv_smallEtaleExtensionByZeroId_inv (X : Scheme.{u}) :
+    conjugateEquiv ((𝟙 X : X ⟶ X).smallEtaleExtensionByZeroAdjunction A) .id
+        (smallEtaleExtensionByZeroId A X).inv =
+      (smallEtalePullbackId X A).hom :=
+  congrArg Iso.inv (Iso.ext (conjugateEquiv_smallEtaleExtensionByZeroId_hom A X) :
+    conjugateIsoEquiv _ _ (smallEtaleExtensionByZeroId A X) = (smallEtalePullbackId X A).symm)
 
 section Comp
 
@@ -223,6 +232,50 @@ theorem smallEtaleExtensionByZeroCongr_refl :
     smallEtaleExtensionByZeroCongr A (rfl : j = j) = Iso.refl _ := by
   rw [smallEtaleExtensionByZeroCongr, smallEtaleMapCongr_refl, Functor.sheafPullbackIso_refl]
 
+/-- The comparison `j_! ≅ j'_!` for `j = j'` is the comparison of sheaf pullbacks along
+`smallEtaleMapCongr h`. -/
+theorem smallEtaleExtensionByZeroCongr_def (h : j = j') :
+    smallEtaleExtensionByZeroCongr A h =
+      Functor.sheafPullbackIso (smallEtaleMapCongr h) A (smallEtaleTopology X)
+        (smallEtaleTopology Y) := (rfl)
+
+/-- `smallEtaleExtensionByZeroCongr` sends the reversed equality to the inverse isomorphism. -/
+@[simp]
+theorem smallEtaleExtensionByZeroCongr_symm (h : j = j') :
+    (smallEtaleExtensionByZeroCongr A h).symm = smallEtaleExtensionByZeroCongr A h.symm := by
+  subst h
+  simp
+
+/-- The morphism-level form of `smallEtaleExtensionByZeroCongr_symm`. -/
+@[simp]
+theorem smallEtaleExtensionByZeroCongr_inv (h : j = j') :
+    (smallEtaleExtensionByZeroCongr A h).inv = (smallEtaleExtensionByZeroCongr A h.symm).hom := by
+  rw [← Iso.symm_hom, smallEtaleExtensionByZeroCongr_symm]
+
+section Trans
+
+variable {j'' : X ⟶ Y} [Etale j'']
+  [(j''.smallEtaleMap.sheafPushforwardContinuous A (smallEtaleTopology X)
+    (smallEtaleTopology Y)).IsRightAdjoint]
+
+/-- `smallEtaleExtensionByZeroCongr` sends a composite of equalities to the composite
+isomorphism. -/
+@[simp]
+theorem smallEtaleExtensionByZeroCongr_trans (h : j = j') (h' : j' = j'') :
+    smallEtaleExtensionByZeroCongr A h ≪≫ smallEtaleExtensionByZeroCongr A h' =
+      smallEtaleExtensionByZeroCongr A (h.trans h') := by
+  subst h h'
+  simp
+
+/-- The morphism-level form of `smallEtaleExtensionByZeroCongr_trans`. -/
+@[reassoc (attr := simp)]
+theorem smallEtaleExtensionByZeroCongr_hom_comp_hom (h : j = j') (h' : j' = j'') :
+    (smallEtaleExtensionByZeroCongr A h).hom ≫ (smallEtaleExtensionByZeroCongr A h').hom =
+      (smallEtaleExtensionByZeroCongr A (h.trans h')).hom := by
+  rw [← Iso.trans_hom, smallEtaleExtensionByZeroCongr_trans]
+
+end Trans
+
 /-- Under the adjunctions, the comparison `j_! ≅ j'_!` for `j = j'` corresponds to the comparison
 `j'^* ≅ j^*`. -/
 @[simp]
@@ -271,6 +324,8 @@ theorem smallEtaleExtensionByZeroComp_id_left (j : X ⟶ Y) [Etale j]
     Category.assoc, Etale.comp_left, smallEtaleMapCongr_inv_app_left,
     smallEtaleMapComp_hom_app_left, smallEtaleMap_map_left, smallEtaleMapId_hom_app_left,
     Etale.id_left]
+  -- What is left is a composite of identities, on objects `((smallEtaleMap _).obj V).left`. These
+  -- are `V.left` only by unfolding `smallEtaleMap`, so `simp` cannot match `id_comp`.
   exact (Category.id_comp _).trans (Category.id_comp _)
 
 /-- **Right unit law** for extension by zero along `j ≫ 𝟙 Y = j`. -/
@@ -289,6 +344,8 @@ theorem smallEtaleExtensionByZeroComp_id_right (j : X ⟶ Y) [Etale j]
   simp only [Functor.id_obj, Functor.comp_obj, Iso.trans_inv, Iso.symm_inv, NatTrans.comp_app,
     Category.assoc, Etale.comp_left, smallEtaleMapCongr_inv_app_left,
     smallEtaleMapComp_hom_app_left, smallEtaleMapId_hom_app_left, Etale.id_left]
+  -- What is left is a composite of identities, on objects `((smallEtaleMap _).obj V).left`. These
+  -- are `V.left` only by unfolding `smallEtaleMap`, so `simp` cannot match `id_comp`.
   exact (Category.id_comp _).trans (Category.id_comp _)
 
 /-- **Associativity** of the composition of extensions by zero: the two identifications
@@ -324,6 +381,8 @@ theorem smallEtaleExtensionByZeroComp_assoc (i : W ⟶ X) (j : X ⟶ Y) (k : Y �
   simp only [Functor.comp_obj, Iso.trans_inv, Iso.symm_inv, NatTrans.comp_app, Category.assoc,
     Etale.comp_left, smallEtaleMapCongr_inv_app_left, smallEtaleMapComp_hom_app_left,
     smallEtaleMap_map_left]
+  -- What is left is a composite of identities, on objects `((smallEtaleMap _).obj V).left`. These
+  -- are `V.left` only by unfolding `smallEtaleMap`, so `simp` cannot match `id_comp`.
   exact Category.id_comp _
 
 end Coherence

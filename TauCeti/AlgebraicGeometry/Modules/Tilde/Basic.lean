@@ -15,6 +15,8 @@ public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
 import Mathlib.Algebra.Category.ModuleCat.Presheaf.EpiMono
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+import TauCeti.CategoryTheory.Adjunction.Mates
+import TauCeti.CategoryTheory.Adjunction.Unique
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 import Mathlib.RingTheory.Localization.Free
 import Mathlib.RingTheory.Spectrum.Prime.Module
@@ -422,22 +424,9 @@ theorem conjugateEquiv_tildeFunctorCompPullbackIso_inv :
   let adj₂ := (ModuleCat.extendRestrictScalarsAdj φ.hom).comp (tilde.adjunction (R := S))
   let e := pushforwardCompModuleSpecΓFunctorIso φ
   let adj' := adj₁.ofNatIsoRight e
-  have h₁ : conjugateEquiv adj₁ adj' (𝟙 _) = e.hom := by
-    apply NatTrans.ext
-    funext A
-    rw [conjugateEquiv_apply_app, NatTrans.id_app]
-    -- The transported adjunction has the same left functor and its unit is
-    -- the original unit followed by the comparison of right adjoints.
-    change (adj₁.ofNatIsoRight e).unit.app _ ≫ _ = _
-    simp only [Adjunction.ofNatIsoRight_unit, NatTrans.comp_app, Functor.whiskerLeft_app,
-      Category.assoc]
-    -- Naturality matches the right adjoints after reducing the local aliases for
-    -- the two composite functors in `e`.
-    erw [CategoryTheory.Functor.map_id, Category.id_comp, ← e.hom.naturality,
-      Adjunction.right_triangle_components_assoc]
-  have h₂ : conjugateEquiv adj' adj₂ (tildeFunctorCompPullbackIso φ).inv = 𝟙 _ := by
-    unfold tildeFunctorCompPullbackIso Adjunction.leftAdjointUniq
-    exact (conjugateEquiv adj' adj₂).apply_symm_apply _
+  have h₁ : conjugateEquiv adj₁ adj' (𝟙 _) = e.hom := adj₁.conjugateEquiv_self_ofNatIsoRight e
+  have h₂ : conjugateEquiv adj' adj₂ (tildeFunctorCompPullbackIso φ).inv = 𝟙 _ :=
+    Adjunction.conjugateEquiv_leftAdjointUniq_inv _ _
   change conjugateEquiv adj₁ adj₂ _ = e.hom
   rw [← Category.comp_id (tildeFunctorCompPullbackIso φ).inv,
     ← conjugateEquiv_comp adj₁ adj' adj₂, h₁, h₂, Category.comp_id]
