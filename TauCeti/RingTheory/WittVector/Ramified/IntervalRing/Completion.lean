@@ -302,7 +302,7 @@ theorem IsDistinguishedAt.restrictCompletionEquiv_awayCompletionEquiv
     (hq : Function.Surjective fun a : A' ↦ a ^ q) (h : IsDistinguishedAt f c ρ ξ)
     (hρ : ρ ∈ Set.Icc r' s') (x : AdicCompletion (span {algebraMap (W A') E ξ}) E) :
     h.restrictCompletionEquiv hpow hπ hc hr hs hA' h₁ h₁₂ h₂
-        (h.pow_surjective hc.2 hA'' hq) hρ
+        (h.pow_surjective hc.2.ne hA'' hq) hρ
         (h.awayCompletionEquiv hpow hπ hc hr hs hA' hA'' hq
           (Set.Icc_subset_uIcc ⟨h₁.trans hρ.1, hρ.2.trans h₂⟩) x) =
       h.awayCompletionEquiv hpow hπ hc _ _ hA' hA'' hq (Set.Icc_subset_uIcc hρ) x := by

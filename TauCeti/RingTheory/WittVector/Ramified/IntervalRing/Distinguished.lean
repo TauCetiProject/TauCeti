@@ -134,10 +134,10 @@ theorem coeff_zero_mem_nonZeroDivisors (h : IsDistinguishedAt f c ρ ξ) :
   mem_nonZeroDivisors_of_injective (f := A'.val) Subtype.val_injective
     h.isUnit_coeff_zero.mem_nonZeroDivisors
 
-/-- If `c < 1`, the subalgebra `A'` contains `{f < 1}` and every element of `A'` is an `n`-th power,
+/-- If `c ≠ 1`, the subalgebra `A'` contains `{f < 1}` and every element of `A'` is an `n`-th power,
 then so is every element of `A`. Indeed, `ξ₀` is the `n`-th power of a unit of `A`, and
 multiplication by a power of `ξ₀` or of `ξ₀⁻¹` makes every element small. -/
-theorem pow_surjective (h : IsDistinguishedAt f c ρ ξ) (hc : c < 1)
+theorem pow_surjective (h : IsDistinguishedAt f c ρ ξ) (hc : c ≠ 1)
     (hA'' : ∀ a, f a < 1 → a ∈ A') {n : ℕ} (hn : Function.Surjective fun a : A' ↦ a ^ n) :
     Function.Surjective fun a : A ↦ a ^ n := by
   intro a
@@ -160,7 +160,7 @@ theorem pow_surjective (h : IsDistinguishedAt f c ρ ξ) (hc : c < 1)
   rcases lt_trichotomy (f (ξ.coeff 0 : A)) 1 with hlt | heq | hgt
   · obtain ⟨k, hk⟩ := exists_mul_pow_lt (f a) hlt one_pos
     exact ⟨u ^ k, by rwa [Units.val_pow_eq_pow_val, pow_right_comm, hmul, mul_comm]⟩
-  · exact absurd (h.map_coeff_zero_rpow.symm.trans (by rw [heq, Real.one_rpow])) hc.ne
+  · exact absurd (h.map_coeff_zero_rpow.symm.trans (by rw [heq, Real.one_rpow])) hc
   · obtain ⟨k, hk⟩ := exists_mul_pow_lt (f a) (inv_lt_one_of_one_lt₀ hgt) one_pos
     refine ⟨(u ^ k)⁻¹, ?_⟩
     have hu : ((u : A) ^ n) ^ k * (((u ^ k)⁻¹ : Aˣ) ^ n * a) = a := by

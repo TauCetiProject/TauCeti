@@ -427,6 +427,18 @@ theorem mapEquiv_apply (e : A ≃ₐ[O] B) (x : W A) : mapEquiv e x = map (e : A
 theorem mapEquiv_symm (e : A ≃ₐ[O] B) : (mapEquiv (π := π) e).symm = mapEquiv e.symm :=
   (rfl)
 
+/-- The identity induces the identity on ramified Witt vectors. -/
+@[simp]
+theorem mapEquiv_refl : mapEquiv (π := π) (.refl : A ≃ₐ[O] A) = .refl := by
+  ext x n
+  simp
+
+/-- `mapEquiv` preserves composition. -/
+theorem mapEquiv_trans (e : A ≃ₐ[O] B) (e' : B ≃ₐ[O] D) :
+    mapEquiv (π := π) (e.trans e') = (mapEquiv e).trans (mapEquiv e') := by
+  ext x n
+  simp
+
 variable (π) in
 /-- The isomorphism `W_π(A)[1/π] ≃ W_π(B)[1/π]` induced by an isomorphism `A ≃ B`. -/
 noncomputable def awayMapEquiv (e : A ≃ₐ[O] B) :
@@ -446,6 +458,20 @@ theorem awayMapEquiv_algebraMap (e : A ≃ₐ[O] B) (x : W A) :
 theorem awayMapEquiv_symm (e : A ≃ₐ[O] B) : (awayMapEquiv π e).symm = awayMapEquiv π e.symm := by
   rw [awayMapEquiv, IsLocalization.algEquivOfAlgEquiv_symm]
   simp only [mapEquiv_symm, awayMapEquiv]
+
+/-- The identity induces the identity on `W_π(A)[1/π]`. -/
+@[simp]
+theorem awayMapEquiv_refl : awayMapEquiv π (.refl : A ≃ₐ[O] A) = .refl :=
+  AlgEquiv.coe_toAlgHom_injective <| IsLocalization.algHom_ext (.powers (algebraMap O (W A) π)) <|
+    AlgHom.ext fun x ↦ by simp [Algebra.algHom]
+
+/-- `awayMapEquiv` preserves composition. -/
+theorem awayMapEquiv_trans (e : A ≃ₐ[O] B) (e' : B ≃ₐ[O] D) :
+    awayMapEquiv π (e.trans e') = (awayMapEquiv π e).trans (awayMapEquiv π e') :=
+  AlgEquiv.coe_toAlgHom_injective <| IsLocalization.algHom_ext (.powers (algebraMap O (W A) π)) <|
+    AlgHom.ext fun x ↦ by
+      simpa [Algebra.algHom] using
+        congrArg (algebraMap _ _) (DFunLike.congr_fun (mapEquiv_trans (π := π) e e') x)
 
 /-- Taking a ghost component commutes with an algebra map on coefficients. -/
 @[simp]
