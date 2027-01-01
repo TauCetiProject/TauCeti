@@ -12,8 +12,8 @@ import Mathlib.Analysis.Calculus.Deriv.Prod
 /-!
 # Smooth parameter dependence of the Dyson series
 
-A jointly Cⁿ family of coefficient paths in a real Banach algebra has a left Dyson solution
-which is jointly Cⁿ in its parameter and time, of the same order. The statement includes
+A jointly Cⁿ family of coefficient paths in a real Banach algebra has a left and a right Dyson
+solution which are jointly Cⁿ in the parameter and time, of the same order. The statement includes
 continuity at order zero and smoothness at order infinity. No uniform coefficient bound is needed.
 
 ## References
@@ -80,5 +80,16 @@ theorem contDiff_parametric_dysonSeriesLeft {n : ℕ∞}
   have hs' : ContDiff ℝ n (fun q : X × ℝ ↦ γ q.1 q.2) := by
     simpa only [Function.comp_def, heq] using hs
   exact hs'.snd.snd
+
+/-- The Dyson series of a smooth family is smooth jointly in the parameter and time. This is
+`TauCeti.contDiff_parametric_dysonSeriesLeft` in the opposite algebra. -/
+theorem contDiff_parametric_dysonSeries {n : ℕ∞} (hp : ContDiff ℝ n (Function.uncurry p)) :
+    ContDiff ℝ n (fun q : X × ℝ ↦ dysonSeries (p q.1) q.2) := by
+  have hpx (x : X) : Continuous (p x) :=
+    hp.continuous.comp (continuous_const.prodMk continuous_id)
+  simp only [fun x ↦ dysonSeries_eq_unop_dysonSeriesLeft (hpx x)]
+  exact (MulOpposite.opContinuousLinearEquiv ℝ (M := B)).symm.contDiff.comp
+    (contDiff_parametric_dysonSeriesLeft (p := fun x s ↦ MulOpposite.op (p x s))
+      ((MulOpposite.opContinuousLinearEquiv ℝ (M := B)).contDiff.comp hp))
 
 end TauCeti

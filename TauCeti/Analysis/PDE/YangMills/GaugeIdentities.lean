@@ -45,6 +45,7 @@ Basic identities for the right Maurer–Cartan form are in
   `O·(O'·A) = (OO')·A`.
 * `TauCeti.gaugeAction_const_of_commute`: a constant unit commuting with the values of `A` acts
   trivially.
+* `TauCeti.gaugeAction_apply_eq_zero_iff_fderiv_eq`: `(O·A)_v = 0` is the equation `∂ᵥO = O A_v`.
 * `ContDiffAt.connectionCurvature_neg_rightMaurerCartan_eq_zero`: the negative right
   Maurer–Cartan form of a map of class `minSmoothness 𝕜 2` with unit values near the point has
   zero curvature. The flatness identities are in `TauCeti.Analysis.Calculus.FDeriv.MaurerCartan`.
@@ -103,6 +104,18 @@ def connectionCovariantDerivative (A : E → E →L[𝕜] 𝔸) (B : E → 𝔸)
 
 variable {𝕜}
 
+/-- The curvature as a family of continuous bilinear maps. -/
+theorem connectionCurvature_def (A : E → E →L[𝕜] 𝔸) :
+    connectionCurvature 𝕜 A = fun x ↦ fderiv 𝕜 A x - (fderiv 𝕜 A x).flip +
+      ((mul 𝕜 𝔸).bilinearComp (A x) (A x) - ((mul 𝕜 𝔸).bilinearComp (A x) (A x)).flip) :=
+  (rfl)
+
+/-- The covariant derivative as a family of continuous linear maps. -/
+theorem connectionCovariantDerivative_def (A : E → E →L[𝕜] 𝔸) (B : E → 𝔸) :
+    connectionCovariantDerivative 𝕜 A B =
+      fun x ↦ fderiv 𝕜 B x + ((mul 𝕜 𝔸).flip (B x) - mul 𝕜 𝔸 (B x)) ∘L A x :=
+  (rfl)
+
 @[simp]
 theorem gaugeAction_apply (O : E → 𝔸) (A : E → E →L[𝕜] 𝔸) (x v : E) :
     gaugeAction 𝕜 O A x v = O x * A x v * (O x)⁻¹ʳ - rightMaurerCartan 𝕜 O x v :=
@@ -144,6 +157,15 @@ theorem gaugeAction_const_of_commute {c : 𝔸} (hc : IsUnit c) {A : E → E →
     (hA : ∀ x v, Commute c (A x v)) : gaugeAction 𝕜 (fun _ ↦ c) A = A := by
   ext x v
   simp [(hA x v).eq, mul_assoc, Ring.mul_inverse_cancel _ hc]
+
+/-- The component `(O·A)_v` of a gauge transform vanishes at a point exactly when `∂ᵥO = O A_v`
+there. This is the equation for the gauge transformation to a gauge in which one component of the
+connection is `0`. -/
+theorem gaugeAction_apply_eq_zero_iff_fderiv_eq {O : E → 𝔸} {x : E} (hOx : IsUnit (O x))
+    (A : E → E →L[𝕜] 𝔸) (v : E) :
+    gaugeAction 𝕜 O A x v = 0 ↔ fderiv 𝕜 O x v = O x * A x v := by
+  rw [gaugeAction_apply, rightMaurerCartan_apply, ← sub_mul,
+    (isUnit_ringInverse.2 hOx).mul_left_eq_zero, sub_eq_zero, eq_comm]
 
 /-! ### Commutative coefficients -/
 

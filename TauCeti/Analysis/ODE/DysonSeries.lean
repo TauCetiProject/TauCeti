@@ -680,24 +680,31 @@ theorem contDiff_dysonSeriesLeft {n : ℕ∞} (hp : ContDiff ℝ n p) :
     simpa using h
   | coe k => exact_mod_cast hfin k (by exact_mod_cast hp)
 
-/-- The Dyson series of a `Cⁿ` path is `Cⁿ⁺¹`, for `n` finite or infinite. This is
-`TauCeti.contDiff_dysonSeriesLeft` in the opposite algebra. -/
-theorem contDiff_dysonSeries {n : ℕ∞} (hp : ContDiff ℝ n p) :
-    ContDiff ℝ (n + 1) (dysonSeries p) := by
-  have hop : ContDiff ℝ n fun s => MulOpposite.op (p s) :=
-    (MulOpposite.opContinuousLinearEquiv ℝ (M := B)).contDiff.comp hp
+/-- The Dyson series of a continuous path is its left Dyson series in the opposite algebra. This
+transfers the facts about `dysonSeriesLeft` to `dysonSeries`, and is the converse of
+`TauCeti.op_dysonSeriesLeft`. -/
+theorem dysonSeries_eq_unop_dysonSeriesLeft (hp : Continuous p) (t : ℝ) :
+    dysonSeries p t = MulOpposite.unop (dysonSeriesLeft (fun s => MulOpposite.op (p s)) t) := by
   have hf (t : ℝ) : HasDerivAt
       (fun t => MulOpposite.unop (dysonSeriesLeft (fun s => MulOpposite.op (p s)) t))
       (MulOpposite.unop (dysonSeriesLeft (fun s => MulOpposite.op (p s)) t) * p t) t := by
     simpa [Function.comp_def] using
       (MulOpposite.opContinuousLinearEquiv ℝ (M := B)).symm.hasFDerivAt.comp_hasDerivAt t
-        (hasDerivAt_dysonSeriesLeft hop.continuous t)
-  have heq : dysonSeries p =
-      fun t => MulOpposite.unop (dysonSeriesLeft (fun s => MulOpposite.op (p s)) t) :=
-    funext fun t => by simpa using (eq_mul_dysonSeries hp.continuous hf t).symm
-  rw [heq]
+        (hasDerivAt_dysonSeriesLeft (MulOpposite.continuous_op.comp hp) t)
+  simpa using (eq_mul_dysonSeries hp hf t).symm
+
+/-- The Dyson series of a continuous path has invertible values. -/
+theorem isUnit_dysonSeries (hp : Continuous p) (t : ℝ) : IsUnit (dysonSeries p t) := by
+  rw [dysonSeries_eq_unop_dysonSeriesLeft hp]
+  exact (isUnit_dysonSeriesLeft (MulOpposite.continuous_op.comp hp) t).unop
+
+/-- The Dyson series of a `Cⁿ` path is `Cⁿ⁺¹`, for `n` finite or infinite. This is
+`TauCeti.contDiff_dysonSeriesLeft` in the opposite algebra. -/
+theorem contDiff_dysonSeries {n : ℕ∞} (hp : ContDiff ℝ n p) :
+    ContDiff ℝ (n + 1) (dysonSeries p) := by
+  rw [funext (dysonSeries_eq_unop_dysonSeriesLeft hp.continuous)]
   exact (MulOpposite.opContinuousLinearEquiv ℝ (M := B)).symm.contDiff.comp
-    (contDiff_dysonSeriesLeft hop)
+    (contDiff_dysonSeriesLeft ((MulOpposite.opContinuousLinearEquiv ℝ (M := B)).contDiff.comp hp))
 
 /-- **Rotating the left equation by a path of complex structures.** Let `J` be a differentiable
 path with `J t * J t = -1` and derivative `D`, and let `p` be continuous. Then the left Dyson
