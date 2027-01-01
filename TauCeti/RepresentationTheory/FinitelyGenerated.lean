@@ -115,16 +115,17 @@ theorem exists_span_range_apply_eq_top (ρ : Representation A G V) [Module.Finit
   ext w
   simp [exists_comm (α := G)]
 
+open scoped IsSimpleOrder in
 /-- **Irreducible representations are finitely generated**: a nonzero representation without proper
 nonzero subrepresentations is finitely generated over `A[G]`. Over a field the instance hypothesis
 is `ρ.IsIrreducible`. -/
 theorem finite_asModule_of_isSimpleOrder (ρ : Representation A G V)
     [h : IsSimpleOrder (Subrepresentation ρ)] : Module.Finite A[G] ρ.asModule := by
   have := Subrepresentation.subrepresentationSubmoduleOrderIso.isSimpleOrder_iff.1 h
-  obtain ⟨v, -, hv⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
-    (bot_ne_top (α := Submodule A[G] ρ.asModule)).symm
-  exact ⟨{v}, by
-    simpa using (eq_bot_or_eq_top (Submodule.span A[G] {v})).resolve_left (by simpa using hv)⟩
+  -- `IsSimpleModule` needs a ring. Over a semiring, `ρ.asModule` is Noetherian since it has only
+  -- finitely many submodules.
+  have : IsNoetherian A[G] ρ.asModule := isNoetherian_iff.2 inferInstance
+  infer_instance
 
 /-- **Finite generation passes to quotients.** -/
 theorem finite_asModule_of_surjective [Module.Finite A[G] ρ.asModule] (f : IntertwiningMap ρ σ)
