@@ -34,12 +34,6 @@ morphism `x × y : h_{T × T'} ⟶ X × X` (`StackInGroupoids.prodMap`) of `x : 
   `T ×_{a, X, b} T` is representable by an algebraic space, so this is a fibre product of algebraic
   spaces (`IsRepresentableBySpace.twoFiberProduct_ofSheafMap`).
 
-Let `x` and `y : S ⟶ X` be sections of a morphism `q : X ⟶ S` to a pseudofunctor with thin
-fibres, for instance one representable by an algebraic space. Then `S ×_{x, X, y} S` is the base
-change of the diagonal of `X` along `(x, y) : S ⟶ X × X`, so the projection `S ×_{x, X, y} S ⟶ S`
-has every representable property of the diagonal of `X`. For instance, if `X` is the classifying
-stack of a group `G` over `S` and `x = y` is the trivial torsor, the projection is `G ⟶ S`.
-
 ## Main declarations
 
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.prodMap`: the product morphism of two morphisms from
@@ -51,9 +45,6 @@ stack of a group `G` over `S` and `x = y` is the trivial torsor, the projection 
   `TauCeti.AlgebraicGeometry.StackInGroupoids.ofProdMapDiagonalCompSnd`.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.representableProperty_fst_prodMap_comp_fst_iff`:
   representable properties of the projections to `T` of these two.
-* `TauCeti.AlgebraicGeometry.RepresentableProperty.fst_of_diagonal_of_section`: for sections `x`
-  and `y : S ⟶ X` of a morphism to a pseudofunctor with thin fibres, the projection
-  `S ×_{x, X, y} S ⟶ S` has every representable property of the diagonal of `X`.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.isRepresentableBySpaces_diagonal_iff`: the diagonal
   is representable by algebraic spaces exactly when every morphism from a scheme is.
 * `TauCeti.AlgebraicGeometry.IsRepresentableBySpaces.of_diagonal` and
@@ -249,23 +240,6 @@ theorem representableProperty_fst_prodMap_comp_fst_iff {P : MorphismProperty Sch
     (ofProdMapDiagonalCompFst x y).symm
 
 end prodMap
-
-/-- **The projection of `S ×_X S` for sections.** Let `x` and `y : S ⟶ X` be sections of a morphism
-`q : X ⟶ S` from a stack to a pseudofunctor with thin fibres, for instance one representable by an
-algebraic space. If the diagonal of `X` has the representable property `P`, then so does the
-projection `S ×_{x, X, y} S ⟶ S`. -/
-theorem _root_.TauCeti.AlgebraicGeometry.RepresentableProperty.fst_of_diagonal_of_section
-    {P : MorphismProperty SchemePresheaf.{u}} {X : StackInGroupoids.{u}}
-    (h : RepresentableProperty P (diagonal X)) {S : SchPseudofunctor.{u}}
-    [∀ T, Quiver.IsThin (S.obj T)] {x y : S ⟶ X.toSchPseudofunctor} {q : X.toSchPseudofunctor ⟶ S}
-    (e : x ≫ q ≅ 𝟙 S) (e' : y ≫ q ≅ 𝟙 S) :
-    RepresentableProperty P (twoFiberProduct.fst.{u + 1, u} x y) :=
-  -- `S ×_{x, X, y} S` is the base change of the diagonal of `X` along `(x, y) : S ⟶ X × X`.
-  have := twoFiberProduct.isEquivalence_ofPiDiagonal_app_of_section.{u + 1, u} e e'
-  (representableProperty_iff_of_sourceEquiv
-    (twoFiberProduct.ofPiDiagonal.{u + 1, u} x y (𝟙 S) (𝟙 S))
-    (twoFiberProduct.ofPiDiagonalCompFst.{u + 1, u} x y (𝟙 S) (𝟙 S) ≪≫ ρ_ _).symm).1
-      (h.baseChange _)
 
 /-- If the diagonal of a stack in groupoids `X` is representable by algebraic spaces, so is every
 morphism `x : h_T ⟶ X` from the stack of a scheme. -/

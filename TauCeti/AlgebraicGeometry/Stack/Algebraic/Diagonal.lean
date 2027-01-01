@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AlgebraicSpace.FinitePresentation
+public import TauCeti.AlgebraicGeometry.AlgebraicSpace.FiniteType
 public import TauCeti.AlgebraicGeometry.Stack.Algebraic
 public import TauCeti.AlgebraicGeometry.Stack.Representable.Property.Diagonal
 import TauCeti.AlgebraicGeometry.AlgebraicSpace.Fpqc.Local

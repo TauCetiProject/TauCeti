@@ -36,13 +36,10 @@ induced by pairs of strong transformations into `F` and `G` with an invertible m
 between their composites to `H` (`twoFiberProduct.lift`), and modifications between them are
 determined by their projections (`twoFiberProduct.homMk`, `twoFiberProduct.hom_ext`). Its fibers
 are groupoids when those of `F` and `G` are (`twoFiberProduct.isGroupoid_obj`), and discrete when
-those of `F` and `G` are (`twoFiberProduct.isDiscrete_obj`). The two projections of the 2-fiber
-product of two sections of a morphism are isomorphic (`twoFiberProduct.fstIsoSndOfSection`), and
-they agree if the target of the morphism is discrete-valued
-(`twoFiberProduct.fst_eq_snd_of_section`). The second projection of `twoFiberProduct α β` is a
-fiberwise equivalence when `α` is (`twoFiberProduct.isEquivalence_snd_app`), and its first
-projection is one when `β` is (`twoFiberProduct.isEquivalence_fst_app`); likewise for full and
-faithful components (`twoFiberProduct.full_fst_app` and its variants). Finally,
+those of `F` and `G` are (`twoFiberProduct.isDiscrete_obj`). Its second projection is a fiberwise
+equivalence when `α` is (`twoFiberProduct.isEquivalence_snd_app`), and its first projection is one
+when `β` is (`twoFiberProduct.isEquivalence_fst_app`); likewise for full and faithful components
+(`twoFiberProduct.full_fst_app` and its variants). Finally,
 2-fiber products paste: for `γ : K ⟶ F` there is a strong transformation
 `twoFiberProduct γ (fst α β) ⟶ twoFiberProduct (γ ≫ α) β` whose components are equivalences
 (`twoFiberProduct.pullbackRightPullbackFst`).
@@ -76,10 +73,6 @@ values in `Cat.{v', max u' v'}`. For pseudofunctors with values in `Cat.{u, u + 
   `G` are.
 * `TauCeti.Stack.twoFiberProduct.isDiscrete_obj`: the fibers are discrete when those of `F` and
   `G` are.
-* `TauCeti.Stack.twoFiberProduct.fstIsoSndOfSection`: the isomorphism between the two projections
-  of the 2-fiber product of two sections of a morphism.
-* `TauCeti.Stack.twoFiberProduct.fst_eq_snd_of_section`: the two projections of the 2-fiber product
-  of two sections of a morphism to a discrete-valued pseudofunctor agree.
 * `TauCeti.Stack.twoFiberProduct.isEquivalence_snd_app`,
   `TauCeti.Stack.twoFiberProduct.isEquivalence_fst_app`: equivalences are stable under 2-base
   change.
@@ -929,59 +922,6 @@ fibers are discrete. -/
 instance isDiscrete_obj (X : LocallyDiscrete Cᵒᵖ) [IsDiscrete (F.obj X)]
     [IsDiscrete (G.obj X)] : IsDiscrete ((twoFiberProduct α β).obj X) :=
   inferInstanceAs (IsDiscrete ((α.app X).toFunctor ⊡ (β.app X).toFunctor))
-
-section ofSection
-
-variable {S Z : Pseudofunctor (LocallyDiscrete Cᵒᵖ) Cat.{v', max u' v'}} {x y : S ⟶ Z} {q : Z ⟶ S}
-  (e : x ≫ q ≅ 𝟙 S) (e' : y ≫ q ≅ 𝟙 S)
-
-/-- For sections `x` and `y : S ⟶ Z` of a morphism `q : Z ⟶ S`, the two projections of
-`S ×_{x, Z, y} S` are isomorphic: they are isomorphic to their composites with `x ≫ q` and
-`y ≫ q`. -/
-def fstIsoSndOfSection : fst.{u', v'} x y ≅ snd.{u', v'} x y :=
-  (ρ_ _).symm ≪≫ whiskerLeftIso _ e.symm ≪≫ (α_ _ _ _).symm ≪≫
-    whiskerRightIso (iso.{u', v'} x y) q ≪≫ α_ _ _ _ ≪≫ whiskerLeftIso _ e' ≪≫ ρ_ _
-
-/-- Over `X`, the component of `fstIsoSndOfSection e e'` at `o = (s, t, φ : x s ≅ y t)` is
-`s ≅ q (x s) ≅ q (y t) ≅ t`. -/
-@[simp]
-lemma fstIsoSndOfSection_hom_as_app_toNatTrans_app (X : LocallyDiscrete Cᵒᵖ)
-    (o : (twoFiberProduct.{u', v'} x y).obj X) :
-    ((fstIsoSndOfSection e e').hom.as.app X).toNatTrans.app o =
-      (e.inv.as.app X).toNatTrans.app o.fst ≫ (q.app X).toFunctor.map o.iso.hom ≫
-        (e'.hom.as.app X).toNatTrans.app o.snd := by
-  -- The components of the unitors and associators are identities, definitionally.
-  change 𝟙 _ ≫ (e.inv.as.app X).toNatTrans.app o.fst ≫ 𝟙 _ ≫ (q.app X).toFunctor.map o.iso.hom ≫
-    𝟙 _ ≫ (e'.hom.as.app X).toNatTrans.app o.snd ≫ 𝟙 _ = _
-  simp only [Category.id_comp]
-  -- The last identity lives over an object that is only definitionally `o.snd`.
-  exact congrArg (_ ≫ _ ≫ ·) (Category.comp_id _)
-
-/-- Over `X`, the component of `(fstIsoSndOfSection e e').inv` at `o = (s, t, φ : x s ≅ y t)` is
-`t ≅ q (y t) ≅ q (x s) ≅ s`. -/
-@[simp]
-lemma fstIsoSndOfSection_inv_as_app_toNatTrans_app (X : LocallyDiscrete Cᵒᵖ)
-    (o : (twoFiberProduct.{u', v'} x y).obj X) :
-    ((fstIsoSndOfSection e e').inv.as.app X).toNatTrans.app o =
-      (e'.inv.as.app X).toNatTrans.app o.snd ≫ (q.app X).toFunctor.map o.iso.inv ≫
-        (e.hom.as.app X).toNatTrans.app o.fst := by
-  -- As for `fstIsoSndOfSection_hom_as_app_toNatTrans_app`, with the composites in `≪≫` associated
-  -- to the left.
-  change (((((𝟙 _ ≫ (e'.inv.as.app X).toNatTrans.app o.snd) ≫ 𝟙 _) ≫
-    (q.app X).toFunctor.map o.iso.inv) ≫ 𝟙 _) ≫ (e.hom.as.app X).toNatTrans.app o.fst) ≫ 𝟙 _ = _
-  simp only [Category.id_comp]
-  -- The remaining identities live over objects that are only definitionally the right ones.
-  exact (Category.comp_id _).trans <| (congrArg (· ≫ _) <| (Category.comp_id _).trans <|
-    congrArg (· ≫ _) (Category.comp_id _)).trans (Category.assoc _ _ _)
-
-include e e' in
-/-- For sections `x` and `y : S ⟶ Z` of a morphism `q : Z ⟶ S` to a pseudofunctor with discrete
-fibers, the two projections of `S ×_{x, Z, y} S` agree. -/
-theorem fst_eq_snd_of_section [∀ X, IsDiscrete (S.obj X)] :
-    fst.{u', v'} x y = snd.{u', v'} x y :=
-  Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete (fstIsoSndOfSection e e')
-
-end ofSection
 
 /-- The second projection of a 2-fiber product along a fiberwise equivalence `α` is a fiberwise
 equivalence: equivalences are stable under 2-base change. -/
