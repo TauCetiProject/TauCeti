@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Group.ModularCharacter
 import TauCeti.Dynamics.Ergodic.Action.SingleOrbit
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 import TauCeti.MeasureTheory.Group.ModularCharacter
+import TauCeti.MeasureTheory.Group.OpenSubgroup.Compact
 import TauCeti.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Topology.Algebra.Group.Cocompact
 import TauCeti.Topology.Algebra.Group.Pointwise
@@ -36,6 +37,7 @@ trivial on the compact subgroup `K`.
   `f : G → E` into a real normed space `E`.
 * `Subgroup.integral_integral_mul_eq_smul_integral_of_isOpen`: if `K` is moreover open, then
   `∫ k : ↥K, ∫ p : ↥P, f ((p : G) * k) ∂μP ∂μK = (μK(K) / μG(K) * μP(P ∩ K)) • ∫ x, f x ∂μG`.
+* `Subgroup.measureReal_div_mul_ne_zero`: this constant is not zero.
 * `Subgroup.integral_mul_right_eq_modularCharacter_smul`: every continuous `φ : G → E` satisfying
   `φ ((p : G) * x) = (modularCharacter p : ℝ) • φ x` satisfies
   `∫ k : ↥K, φ ((k : G) * g) ∂μK = (modularCharacter g : ℝ) • ∫ k : ↥K, φ k ∂μK` for every `g : G`.
@@ -168,6 +170,19 @@ theorem integral_integral_mul_eq_smul_integral_of_isOpen {E : Type*} [NormedAddC
     rw [← div_self hK₀, ← hcK]
     ring
   rw [hc f hf, smul_smul, hc₁, one_smul]
+
+omit [IsTopologicalGroup G] [T2Space G] [SecondCountableTopology G] [BorelSpace G] in
+/-- The constant `μK(K) / μG(K) * μP(P ∩ K)` in the integration formula for `G = P K`
+(`Subgroup.integral_integral_mul_eq_smul_integral_of_isOpen`) is not zero, if `P` is closed and `K`
+is compact and open. -/
+theorem measureReal_div_mul_ne_zero {P K : Subgroup G} [CompactSpace ↥K]
+    (hP : IsClosed (P : Set G)) (hK : IsOpen (K : Set G)) (μG : Measure G) [μG.IsHaarMeasure]
+    (μP : Measure ↥P) [μP.IsHaarMeasure] (μK : Measure ↥K) [μK.IsHaarMeasure] :
+    μK.real univ / μG.real K * μP.real (K.subgroupOf P) ≠ 0 :=
+  have hKc : IsCompact (K : Set G) := isCompact_iff_compactSpace.2 ‹_›
+  mul_ne_zero (div_ne_zero (ENNReal.toReal_pos (NeZero.ne _) (measure_ne_top _ _)).ne'
+    (OpenSubgroup.measureReal_ne_zero ⟨K, hK⟩ hKc μG))
+    (measureReal_subgroupOf_ne_zero hK hKc hP μP)
 
 /-! ### Integrals of `δ_P`-equivariant functions on `K` -/
 

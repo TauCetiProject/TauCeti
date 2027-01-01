@@ -256,16 +256,6 @@ private theorem smul_integratedAction_eq_sum (hH : IsClosed (H : Set G))
   have hk : (k : G) ∈ K₀ := Subgroup.mem_subgroupOf.1 hk
   rw [Subgroup.coe_mul, slice_right_mul_of_mem hH hf x (y : G) hk, hw _ _ hk]
 
-omit [IsTopologicalGroup G] [SecondCountableTopology G] [BorelSpace G] [T2Space G] in
-/-- The constant relating the Haar measures in the coordinates `G = H K` is not zero. -/
-private theorem measureReal_div_mul_ne_zero (hH : IsClosed (H : Set G)) (hK : IsOpen (K : Set G))
-    (μ : Measure G) [μ.IsHaarMeasure] (ν : Measure H) [ν.IsHaarMeasure] (κ : Measure K)
-    [κ.IsHaarMeasure] : κ.real univ / μ.real K * ν.real (K.subgroupOf H) ≠ 0 :=
-  have hKc : IsCompact (K : Set G) := isCompact_iff_compactSpace.2 ‹_›
-  mul_ne_zero (div_ne_zero (ENNReal.toReal_pos (NeZero.ne _) (measure_ne_top _ _)).ne'
-    (OpenSubgroup.measureReal_ne_zero ⟨K, hK⟩ hKc μ))
-    (Subgroup.measureReal_subgroupOf_ne_zero hK hKc hH ν)
-
 /-- The operator of a test function `f` invariant under `K₀` on both sides, on the `K₀`-invariants
 of the induced representation: it is the sum over `y ∈ K / K₀` of a multiple of evaluation at `y`
 followed by `spread` at `y`. The factor is on the side of `σ`, since instance search for the scalar
@@ -285,7 +275,8 @@ private theorem integratedActionInvariants_eq_sum (hH : IsClosed (H : Set G))
   refine LinearMap.ext fun w ↦ Subtype.ext (indFunctor_obj_ext fun x ↦ ?_)
   have h := smul_integratedAction_eq_sum X hH hK hHK μ ν κ hf₂ (w := w.val) (fun y k hk ↦ by
     rw [← evalInvariants_apply, evalInvariants_mul_of_mem X K₀ y hk, evalInvariants_apply]) x
-  rw [← eq_inv_smul_iff₀ (RCLike.ofReal_ne_zero.2 (measureReal_div_mul_ne_zero hH hK μ ν κ))] at h
+  rw [← eq_inv_smul_iff₀ (RCLike.ofReal_ne_zero.2
+    (Subgroup.measureReal_div_mul_ne_zero hH hK μ ν κ))] at h
   rw [← evalInvariants_apply, ← evalInvariants_apply, LinearMap.sum_apply, _root_.map_sum,
     evalInvariants_apply, coe_integratedActionInvariants_apply, h, smul_smul, Finset.smul_sum]
   refine Finset.sum_congr rfl fun q _ ↦ ?_
@@ -328,7 +319,8 @@ private theorem mul_traceDistribution_indFunctor_obj (hG : HasCofinalUnitProOrde
     refine Finset.sum_congr rfl fun q _ ↦ ?_
     rw [LinearMap.projectiveTrace_cyclic, LinearMap.smul_comp, evalInvariants_comp_spread, map_smul,
       LinearMap.projectiveTrace_eq_trace, smul_eq_mul, ← mul_assoc,
-      mul_inv_cancel_left₀ <| RCLike.ofReal_ne_zero.2 <| measureReal_div_mul_ne_zero hH hK μ ν κ]
+      mul_inv_cancel_left₀ <| RCLike.ofReal_ne_zero.2 <|
+        Subgroup.measureReal_div_mul_ne_zero hH hK μ ν κ]
   · have hk : (k : G) ∈ K₀ := Subgroup.mem_subgroupOf.1 hk
     rw [Subgroup.coe_mul, slice_right_mul_of_mem hH hf₂ _ (y : G) hk,
       slice_mul_of_mem hH hf₁ (y : G) y hk]
@@ -366,8 +358,8 @@ theorem traceDistribution_indFunctor_obj (hG : HasCofinalUnitProOrder 𝕜 G)
   have h := mul_traceDistribution_indFunctor_obj X hG hH hK hHK μ ν κ f
   simp_rw [trace_integratedAction_ofMeasureRCLike, slice_apply] at h
   rw [hswap, ← h, ← mul_assoc, ← RCLike.ofReal_mul,
-    ← inv_div, mul_div_right_comm, inv_mul_cancel₀ (measureReal_div_mul_ne_zero hH hK μ ν κ),
-    RCLike.ofReal_one, one_mul]
+    ← inv_div, mul_div_right_comm,
+    inv_mul_cancel₀ (Subgroup.measureReal_div_mul_ne_zero hH hK μ ν κ), RCLike.ofReal_one, one_mul]
 
 /-- **The trace distribution of a parabolically induced representation.** In
 `TauCeti.SmoothRep.traceDistribution_indFunctor_obj`, with `G` second countable, let `M` and `N` be
