@@ -382,6 +382,20 @@ theorem lipschitzWith_geodesicSegment (p : {p : M × M // dist p.1 p.2 < r}) :
   simpa using abs_min_sub_min_le_max (s : ℝ) (geodesicSegment hr p).length t
     (geodesicSegment hr p).length
 
+/-- **Geodesic segments do not depend on the normal radius**: for two radii which are normal at
+every point, the geodesic segments between two points at distance less than both are equal. -/
+theorem geodesicSegment_eq_geodesicSegment {r' : ℝ}
+    (hr' : ∀ q : M, IsNormalDomain I M q (ball 0 r')) {x y : M} (h : dist x y < r)
+    (h' : dist x y < r') : geodesicSegment hr ⟨(x, y), h⟩ = geodesicSegment hr' ⟨(x, y), h'⟩ := by
+  wlog hrr' : r ≤ r' generalizing r r'
+  · exact (this hr' hr h' h (le_of_not_ge hrr')).symm
+  rw [geodesicSegment_def, geodesicSegment_def]
+  congr 2
+  ext s
+  rw [geodesicSegmentUnitPath_apply, geodesicSegmentUnitPath_apply,
+    (hr' x).riemannianLog_eq_of_subset (ball_subset_ball hrr')
+      ((hr x).mem_image_riemannianExp_ball subset_rfl h)]
+
 end Segment
 
 /-! ### Broken geodesics -/
@@ -462,6 +476,20 @@ theorem brokenGeodesic_congr {n : ℕ} {q q' : Fin (n + 1) → M}
     brokenGeodesic hr n q h = brokenGeodesic hr n q' h' := by
   subst hq
   rfl
+
+/-- Broken geodesics do not depend on the normal radius. -/
+theorem brokenGeodesic_eq_brokenGeodesic {r' : ℝ}
+    (hr' : ∀ q : M, IsNormalDomain I M q (ball 0 r')) (n : ℕ) (q : Fin (n + 1) → M)
+    (h : ∀ i : Fin n, dist (q i.castSucc) (q i.succ) < r)
+    (h' : ∀ i : Fin n, dist (q i.castSucc) (q i.succ) < r') :
+    brokenGeodesic hr n q h = brokenGeodesic hr' n q h' := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    simp only [brokenGeodesic_succ hr n q h (forall_dist_tail_lt h),
+      brokenGeodesic_succ hr' n q h' (forall_dist_tail_lt h'),
+      geodesicSegment_eq_geodesicSegment hr hr' (h 0) (h' 0),
+      ih (Fin.tail q) (forall_dist_tail_lt h) (forall_dist_tail_lt h')]
 
 /-- The length of a broken geodesic is the sum of the distances between consecutive vertices. -/
 @[simp]
@@ -621,6 +649,18 @@ theorem toMoorePath_brokenGeodesicLoop (n : ℕ) (q : Fin (n + 1) → M)
       ((Fin.snoc q (q 0) : Fin (n + 2) → M) i.succ) < r) :
     (brokenGeodesicLoop hr n q h).toMoorePath = brokenGeodesic hr (n + 1) (Fin.snoc q (q 0)) h' :=
   (rfl)
+
+/-- **Closed broken geodesics do not depend on the normal radius**: for two radii which are normal
+at every point, the closed broken geodesics through a cyclic tuple with edges shorter than both are
+equal. -/
+theorem brokenGeodesicLoop_eq_brokenGeodesicLoop {r' : ℝ}
+    (hr' : ∀ q : M, IsNormalDomain I M q (ball 0 r')) (n : ℕ) (q : Fin (n + 1) → M)
+    (h : ∀ i, dist (q i) (q (i - 1)) < r) (h' : ∀ i, dist (q i) (q (i - 1)) < r') :
+    brokenGeodesicLoop hr n q h = brokenGeodesicLoop hr' n q h' := by
+  ext1
+  rw [toMoorePath_brokenGeodesicLoop hr n q h (forall_dist_snoc_lt h),
+    toMoorePath_brokenGeodesicLoop hr' n q h' (forall_dist_snoc_lt h')]
+  exact brokenGeodesic_eq_brokenGeodesic hr hr' (n + 1) _ _ _
 
 @[simp]
 theorem basepoint_brokenGeodesicLoop (n : ℕ) (q : Fin (n + 1) → M)
