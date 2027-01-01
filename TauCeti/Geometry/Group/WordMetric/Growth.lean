@@ -165,6 +165,37 @@ theorem setOf_wordLength_le_eq_pow (n : ℕ) :
       rw [← P.wordLength_inv, ← hi]
       exact P.wordLength_val_le_one i
 
+/-- Two families give the same word length exactly when adjoining the identity and all
+inverse letters gives the same set. Indeed, this set is the unit ball and determines every
+ball by taking powers. -/
+@[to_additive
+/-- Two additive families give the same word length exactly when adjoining zero and all
+negatives gives the same set. -/]
+theorem wordLength_eq_iff {κ : Type*} (Q : Group.Generators G κ) :
+    P.wordLength = Q.wordLength ↔
+      insert 1 (Set.range P.val ∪ (Set.range P.val)⁻¹) =
+        insert 1 (Set.range Q.val ∪ (Set.range Q.val)⁻¹) := by
+  constructor
+  · intro h
+    simpa only [h, Q.setOf_wordLength_le_eq_pow, pow_one] using
+      (P.setOf_wordLength_le_eq_pow 1).symm
+  · intro h
+    funext g
+    apply eq_of_forall_ge_iff
+    intro n
+    change g ∈ {x | P.wordLength x ≤ n} ↔ g ∈ {x | Q.wordLength x ≤ n}
+    rw [P.setOf_wordLength_le_eq_pow, Q.setOf_wordLength_le_eq_pow, h]
+
+/-- Adding the identity to a generating family leaves all word lengths unchanged. -/
+@[to_additive
+/-- Adding zero to an additive generating family leaves all word lengths unchanged. -/]
+theorem wordLength_eq_of_range_eq_insert_one {κ : Type*} (Q : Group.Generators G κ)
+    (h : Set.range Q.val = insert 1 (Set.range P.val)) : Q.wordLength = P.wordLength := by
+  rw [Q.wordLength_eq_iff, h, Set.inv_insert, inv_one]
+  ext g
+  simp only [Set.mem_insert_iff, Set.mem_union]
+  tauto
+
 /-- The logarithm of the growth function is subadditive. -/
 @[to_additive /-- The logarithm of the growth function is subadditive. -/]
 theorem subadditive_log_growth : Subadditive fun n ↦ Real.log (P.growth n) := by
