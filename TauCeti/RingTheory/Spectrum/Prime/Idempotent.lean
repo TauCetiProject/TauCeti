@@ -139,29 +139,6 @@ theorem exists_isClopen_preimage_comap_iff {R S : Type*} [CommRing R] [CommSemir
     rw [← hfe, ← comap_basicOpen f e, Opens.coe_comap]
     rfl
 
-section Preconnected
-
-variable {A : Type*} [CommRing A] [PreconnectedSpace (PrimeSpectrum A)]
-
-/-- An idempotent of a ring with preconnected prime spectrum is zero or one. -/
-theorem eq_zero_or_one_of_isIdempotentElem (e : A) (he : IsIdempotentElem e) :
-    e = 0 ∨ e = 1 := by
-  let E := isIdempotentElemEquivClopens (R := A)
-  have hc := (E ⟨e, he⟩).isClopen
-  rcases _root_.isClopen_iff.mp hc with h | h
-  · left
-    have hz : E ⟨e, he⟩ = E ⟨0, zero_mul 0⟩ := by
-      apply SetLike.coe_injective
-      rw [h, coe_isIdempotentElemEquivClopens_apply, basicOpen_zero, TopologicalSpace.Opens.coe_bot]
-    exact congrArg Subtype.val (E.injective hz)
-  · right
-    have ho : E ⟨e, he⟩ = E ⟨1, one_mul 1⟩ := by
-      apply SetLike.coe_injective
-      rw [h, coe_isIdempotentElemEquivClopens_apply, basicOpen_one, TopologicalSpace.Opens.coe_top]
-    exact congrArg Subtype.val (E.injective ho)
-
-end Preconnected
-
 end PrimeSpectrum
 
 namespace RingHom

@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.PolynomialLaw.Determinant.Comap
 public import TauCeti.RingTheory.PolynomialLaw.Prod
 public import TauCeti.RingTheory.Spectrum.Prime.Idempotent
 public import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant.Basic
+import TauCeti.RingTheory.Idempotents.Connected.Spectrum
 import TauCeti.RingTheory.PolynomialLaw.BaseChange.Degree
 import TauCeti.RingTheory.TensorProduct.Maps
 import Mathlib.RingTheory.Spectrum.Prime.RingHom
@@ -52,7 +53,8 @@ private theorem toFun_tmul_one_eq_prodFst_mul_prodSnd
     (D : Determinant A (B × C) d) {S : Type*} [CommSemiring S] [Algebra A S] (t : S) :
     D.toLaw.toFun S (t ⊗ₜ 1) =
       D.toLaw.prodFst.toFun S (t ⊗ₜ 1) * D.toLaw.prodSnd.toFun S (t ⊗ₜ 1) := by
-  conv_lhs => rw [D.isMultiplicative.eq_prodFst_comp_mul_prodSnd_comp]
+  conv_lhs =>
+    rw [D.toLaw.eq_prodFst_comp_mul_prodSnd_comp D.isMultiplicative.toFun_mul]
   simp only [mul_toFun, toFun_comp_apply, LinearMap.toPolynomialLaw_toFun,
     LinearMap.baseChange_eq_lTensor, AlgHom.lTensor_toLinearMap_apply,
     Algebra.TensorProduct.map_tmul, AlgHom.id_apply]
@@ -60,7 +62,7 @@ private theorem toFun_tmul_one_eq_prodFst_mul_prodSnd
 
 /-- Scalar coefficients of the two restrictions annihilate each other unless their indices
 add to the dimension. -/
-theorem scalarCoeff_prodFst_mul_scalarCoeff_prodSnd_eq_zero
+theorem scalarCoeff_prodFst_mul_scalarCoeff_prodSnd_eq_zero_of_add_ne
     (D : Determinant A (B × C) d) {i j : ℕ} (h : i + j ≠ d) :
     D.toLaw.prodFst.scalarCoeff i * D.toLaw.prodSnd.scalarCoeff j = 0 := by
   let e := D.toLaw.prodFst.scalarCoeff i
@@ -97,10 +99,17 @@ theorem scalarCoeff_prodFst_eq_zero_of_lt (D : Determinant A (B × C) d) {i : �
     _ = 0 := by
       rw [Finsupp.mul_sum]
       exact Finset.sum_eq_zero fun j _ ↦
-        D.scalarCoeff_prodFst_mul_scalarCoeff_prodSnd_eq_zero (by omega)
+        D.scalarCoeff_prodFst_mul_scalarCoeff_prodSnd_eq_zero_of_add_ne (by omega)
+
+/-- The first restriction's scalar coefficients from zero to the determinant's dimension
+form a complete family of orthogonal idempotents. -/
+theorem completeOrthogonalIdempotents_scalarCoeff_prodFst (D : Determinant A (B × C) d) :
+    CompleteOrthogonalIdempotents (fun i : Fin (d + 1) ↦ D.toLaw.prodFst.scalarCoeff i) :=
+  D.isMultiplicative.prodFst.completeOrthogonalIdempotents_scalarCoeff
+    fun _ hi ↦ D.scalarCoeff_prodFst_eq_zero_of_lt (by omega)
 
 /-- On the diagonal of total dimension, the complementary indices give equal idempotents. -/
-theorem scalarCoeff_prodFst_eq_scalarCoeff_prodSnd
+theorem scalarCoeff_prodFst_eq_scalarCoeff_prodSnd_of_add_eq
     (D : Determinant A (B × C) d) {i j : ℕ} (h : i + j = d) :
     D.toLaw.prodFst.scalarCoeff i = D.toLaw.prodSnd.scalarCoeff j := by
   let e := D.toLaw.prodFst.scalarCoeff i
@@ -111,7 +120,8 @@ theorem scalarCoeff_prodFst_eq_scalarCoeff_prodSnd
     _ = e * f := by
       rw [Finsupp.mul_sum]
       exact Finsupp.sum_eq_single j
-        (fun k _ hk ↦ D.scalarCoeff_prodFst_mul_scalarCoeff_prodSnd_eq_zero (by omega))
+        (fun k _ hk ↦
+          D.scalarCoeff_prodFst_mul_scalarCoeff_prodSnd_eq_zero_of_add_ne (by omega))
         (fun _ ↦ mul_zero e)
   have hf : f = e * f := calc
     f = D.toLaw.prodFst.scalarCoeff.sum (fun _ a ↦ a) * f := by
@@ -119,7 +129,8 @@ theorem scalarCoeff_prodFst_eq_scalarCoeff_prodSnd
     _ = e * f := by
       rw [Finsupp.sum_mul]
       exact Finsupp.sum_eq_single i
-        (fun k _ hk ↦ D.scalarCoeff_prodFst_mul_scalarCoeff_prodSnd_eq_zero (by omega))
+        (fun k _ hk ↦
+          D.scalarCoeff_prodFst_mul_scalarCoeff_prodSnd_eq_zero_of_add_ne (by omega))
         (fun _ ↦ zero_mul f)
   exact he.trans hf.symm
 
@@ -129,7 +140,7 @@ theorem toLaw_eq_prodFst_of_eq_mul_comap {i j : ℕ}
     (h : D.toLaw = ((D₁.comap (AlgHom.fst A B C)).mul (D₂.comap (AlgHom.snd A B C))).toLaw) :
     D₁.toLaw = D.toLaw.prodFst := by
   rw [h, toLaw_mul, toLaw_comap, toLaw_comap,
-    prodFst_comp_mul_comp _ D₂.isMultiplicative.ground_one]
+    prodFst_comp_mul_comp_of_ground_one _ D₂.isMultiplicative.ground_one]
 
 /-- Recover the second factor of a product determinant from its underlying law. -/
 theorem toLaw_eq_prodSnd_of_eq_mul_comap {i j : ℕ}
@@ -137,10 +148,10 @@ theorem toLaw_eq_prodSnd_of_eq_mul_comap {i j : ℕ}
     (h : D.toLaw = ((D₁.comap (AlgHom.fst A B C)).mul (D₂.comap (AlgHom.snd A B C))).toLaw) :
     D₂.toLaw = D.toLaw.prodSnd := by
   rw [h, toLaw_mul, toLaw_comap, toLaw_comap,
-    prodSnd_comp_mul_comp D₁.isMultiplicative.ground_one]
+    prodSnd_comp_mul_comp_of_ground_one D₁.isMultiplicative.ground_one]
 
-/-- The factor dimensions in a factorization of a determinant over a nonzero ring add to
-the dimension of the original determinant. -/
+/-- Over a nontrivial commutative semiring, a factorization as an equality of laws forces
+the factor dimensions to add to the dimension of the original determinant. -/
 theorem add_eq_of_toLaw_eq_mul_comap [Nontrivial A] {i j : ℕ}
     (D : Determinant A (B × C) d) (D₁ : Determinant A B i) (D₂ : Determinant A C j)
     (h : D.toLaw = ((D₁.comap (AlgHom.fst A B C)).mul (D₂.comap (AlgHom.snd A B C))).toLaw) :
@@ -179,10 +190,10 @@ theorem toLaw_baseChange_comap_eq_mul_comp (D : Determinant A (B × C) d) :
     simpa only [e, AlgEquiv.toAlgHom_apply] using
       Algebra.TensorProduct.map_snd_prodRight_symm (A := A) z
   have he := congrArg (fun f : (B × C) →ₚₗ[A] A ↦ f.baseChangeScalar S)
-    D.isMultiplicative.eq_prodFst_comp_mul_prodSnd_comp
+    (D.toLaw.eq_prodFst_comp_mul_prodSnd_comp D.isMultiplicative.toFun_mul)
   rw [baseChangeScalar_mul, baseChangeScalar_comp_toPolynomialLaw,
     baseChangeScalar_comp_toPolynomialLaw] at he
-  rw [toLaw_comap, toLaw_baseChange, ← baseChangeScalar_def, he, PolynomialLaw.mul_comp]
+  rw [toLaw_comap, toLaw_baseChange, he, PolynomialLaw.mul_comp]
   rw [← PolynomialLaw.comp_assoc, ← PolynomialLaw.comp_assoc,
     ← LinearMap.toPolynomialLaw_comp, ← LinearMap.toPolynomialLaw_comp, hfst, hsnd]
 
@@ -196,7 +207,7 @@ theorem existsUnique_toLaw_baseChange_eq_mul_comap (D : Determinant A (B × C) d
         ((F.1.comap (AlgHom.fst S _ _)).mul (F.2.comap (AlgHom.snd S _ _))).toLaw := by
   have hsum : i.val + (d - i.val) = d := by have hi := i.isLt; omega
   have h₂ : algebraMap A S (D.toLaw.prodSnd.scalarCoeff (d - i.val)) = 1 := by
-    rwa [← D.scalarCoeff_prodFst_eq_scalarCoeff_prodSnd hsum]
+    rwa [← D.scalarCoeff_prodFst_eq_scalarCoeff_prodSnd_of_add_eq hsum]
   let F : Determinant S (S ⊗[A] B) i.val :=
     ⟨D.toLaw.prodFst.baseChangeScalar S,
       D.isMultiplicative.prodFst.isHomogeneousOfDegree_baseChangeScalar S h,
@@ -234,18 +245,17 @@ theorem existsUnique_toLaw_eq_mul_comap [Nontrivial A] [PreconnectedSpace (Prime
       D.toLaw =
         ((F.1.2.comap (AlgHom.fst A B C)).mul (F.2.2.comap (AlgHom.snd A B C))).toLaw := by
   obtain ⟨i, hi⟩ := D.isMultiplicative.prodFst.exists_isHomogeneousOfDegree
-    PrimeSpectrum.eq_zero_or_one_of_isIdempotentElem
+    (fun _ he ↦ he.eq_zero_or_eq_one_of_preconnectedSpace)
   obtain ⟨j, hj⟩ := D.isMultiplicative.prodSnd.exists_isHomogeneousOfDegree
-    PrimeSpectrum.eq_zero_or_one_of_isIdempotentElem
+    (fun _ he ↦ he.eq_zero_or_eq_one_of_preconnectedSpace)
   let F : Determinant A B i := ⟨D.toLaw.prodFst, hi, D.isMultiplicative.prodFst⟩
   let G : Determinant A C j := ⟨D.toLaw.prodSnd, hj, D.isMultiplicative.prodSnd⟩
   refine ⟨(⟨i, F⟩, ⟨j, G⟩), ?_, fun P h ↦ ?_⟩
   · simpa only [toLaw_mul, toLaw_comap] using
-      D.isMultiplicative.eq_prodFst_comp_mul_prodSnd_comp
+      (D.toLaw.eq_prodFst_comp_mul_prodSnd_comp D.isMultiplicative.toFun_mul)
   · exact Prod.ext
       (sigma_eq_of_toLaw_eq P.1 ⟨i, F⟩ (D.toLaw_eq_prodFst_of_eq_mul_comap _ _ h))
       (sigma_eq_of_toLaw_eq P.2 ⟨j, G⟩ (D.toLaw_eq_prodSnd_of_eq_mul_comap _ _ h))
-
 
 open PrimeSpectrum
 
@@ -257,15 +267,10 @@ def prodDegreeClopen (D : Determinant A (B × C) d) (i : Fin (d + 1)) :
       D.isMultiplicative.prodFst.orthogonalIdempotents_scalarCoeff.idem i⟩
 
 /-- The clopen piece of index `i` is the basic open of the corresponding scalar coefficient. -/
+@[simp]
 theorem coe_prodDegreeClopen (D : Determinant A (B × C) d) (i : Fin (d + 1)) :
     (D.prodDegreeClopen i : Set (PrimeSpectrum A)) = basicOpen (D.toLaw.prodFst.scalarCoeff i) :=
   coe_isIdempotentElemEquivClopens_apply _
-
-private theorem completeOrthogonalIdempotents_scalarCoeff_prodFst
-    (D : Determinant A (B × C) d) :
-    CompleteOrthogonalIdempotents (fun i : Fin (d + 1) ↦ D.toLaw.prodFst.scalarCoeff i) :=
-  D.isMultiplicative.prodFst.completeOrthogonalIdempotents_scalarCoeff
-    fun _ hi ↦ D.scalarCoeff_prodFst_eq_zero_of_lt (by omega)
 
 /-- The first factor degree is locally constant, with the scalar coefficient clopens as fibers. -/
 def prodFstDegree (D : Determinant A (B × C) d) :
@@ -273,7 +278,8 @@ def prodFstDegree (D : Determinant A (B × C) d) :
   PrimeSpectrum.ofCompleteOrthogonalIdempotents D.completeOrthogonalIdempotents_scalarCoeff_prodFst
 
 /-- The fibers of the first degree function are precisely the specified clopen pieces. -/
-theorem prodFstDegree_eq_iff (D : Determinant A (B × C) d) (p : PrimeSpectrum A)
+theorem prodFstDegree_apply_eq_iff_mem_prodDegreeClopen (D : Determinant A (B × C) d)
+    (p : PrimeSpectrum A)
     (i : Fin (d + 1)) : D.prodFstDegree p = i ↔ p ∈ D.prodDegreeClopen i := by
   rw [← SetLike.mem_coe, D.coe_prodDegreeClopen]
   exact PrimeSpectrum.ofCompleteOrthogonalIdempotents_apply_eq_iff _ p i
@@ -281,14 +287,15 @@ theorem prodFstDegree_eq_iff (D : Determinant A (B × C) d) (p : PrimeSpectrum A
 /-- Each prime belongs to exactly one clopen piece of the first factor's degree. -/
 theorem existsUnique_mem_prodDegreeClopen (D : Determinant A (B × C) d)
     (p : PrimeSpectrum A) : ∃! i : Fin (d + 1), p ∈ D.prodDegreeClopen i :=
-  ⟨D.prodFstDegree p, (D.prodFstDegree_eq_iff p _).mp rfl,
-    fun _ hi ↦ ((D.prodFstDegree_eq_iff p _).mpr hi).symm⟩
+  ⟨D.prodFstDegree p, (D.prodFstDegree_apply_eq_iff_mem_prodDegreeClopen p _).mp rfl,
+    fun _ hi ↦ ((D.prodFstDegree_apply_eq_iff_mem_prodDegreeClopen p _).mpr hi).symm⟩
 
 /-- The degree of the second factor is the complementary locally constant function. -/
 def prodSndDegree (D : Determinant A (B × C) d) : LocallyConstant (PrimeSpectrum A) ℕ :=
   D.prodFstDegree.map fun i ↦ d - i.val
 
 /-- The second factor has complementary degree at each prime. -/
+@[simp]
 theorem prodSndDegree_apply (D : Determinant A (B × C) d) (p : PrimeSpectrum A) :
     D.prodSndDegree p = d - (D.prodFstDegree p).val :=
   (rfl)
@@ -299,7 +306,6 @@ theorem prodFstDegree_add_prodSndDegree (D : Determinant A (B × C) d) (p : Prim
   rw [prodSndDegree_apply]
   have hi := (D.prodFstDegree p).isLt
   omega
-
 
 /-- The base ring of the degree-`i` piece, obtained by imposing that its idempotent be one. -/
 abbrev ProdDegreeRing (D : Determinant A (B × C) d) (i : Fin (d + 1)) :=
@@ -325,18 +331,14 @@ theorem existsUnique_toLaw_prodDegreeRing_eq_mul_comap (D : Determinant A (B × 
         ((F.1.comap (AlgHom.fst _ _ _)).mul (F.2.comap (AlgHom.snd _ _ _))).toLaw :=
   D.existsUnique_toLaw_baseChange_eq_mul_comap _ i (D.algebraMap_scalarCoeff_prodDegreeRing i)
 
-
 /-- The quotient defining a degree piece has spectrum mapping onto the specified clopen. -/
 theorem range_comap_prodDegreeRing (D : Determinant A (B × C) d) (i : Fin (d + 1)) :
     Set.range (PrimeSpectrum.comap (algebraMap A (D.ProdDegreeRing i))) =
       (D.prodDegreeClopen i : Set (PrimeSpectrum A)) := by
   rw [D.coe_prodDegreeClopen]
-  let I : Ideal A := Ideal.span {1 - D.toLaw.prodFst.scalarCoeff i}
-  have hmk : algebraMap A (D.ProdDegreeRing i) = Ideal.Quotient.mk I := rfl
-  rw [hmk, range_comap_of_surjective _ _ Ideal.Quotient.mk_surjective,
-    Ideal.mk_ker]
-  dsimp only [I]
-  rw [PrimeSpectrum.zeroLocus_span,
+  unfold ProdDegreeRing
+  rw [Ideal.Quotient.algebraMap_eq, range_comap_of_surjective _ _ Ideal.Quotient.mk_surjective,
+    Ideal.mk_ker, PrimeSpectrum.zeroLocus_span,
     PrimeSpectrum.basicOpen_eq_zeroLocus_of_isIdempotentElem _
       (D.isMultiplicative.prodFst.orthogonalIdempotents_scalarCoeff.idem i)]
 

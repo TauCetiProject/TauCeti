@@ -35,6 +35,7 @@ theorem prodRight_apply_eq_pair (z : S ⊗[A] (B × C)) :
 
 /-- The extension of the first projection is the first coordinate on a tensor
 reconstructed by the inverse product comparison. -/
+@[simp]
 theorem map_fst_prodRight_symm (z : (S ⊗[A] B) × (S ⊗[A] C)) :
     map (AlgHom.id A S) (AlgHom.fst A B C) ((prodRight A S S B C).symm z) = z.1 := by
   have h := congrArg Prod.fst (prodRight_apply_eq_pair ((prodRight A S S B C).symm z))
@@ -42,6 +43,7 @@ theorem map_fst_prodRight_symm (z : (S ⊗[A] B) × (S ⊗[A] C)) :
 
 /-- The extension of the second projection is the second coordinate on a tensor
 reconstructed by the inverse product comparison. -/
+@[simp]
 theorem map_snd_prodRight_symm (z : (S ⊗[A] B) × (S ⊗[A] C)) :
     map (AlgHom.id A S) (AlgHom.snd A B C) ((prodRight A S S B C).symm z) = z.2 := by
   have h := congrArg Prod.snd (prodRight_apply_eq_pair ((prodRight A S S B C).symm z))
@@ -57,9 +59,8 @@ theorem map_prodRight_symm (φ : S →ₐ[A] T) (x : S ⊗[A] B) (y : S ⊗[A] C
       prodRight A T T B C (map φ (AlgHom.id A (B × C)) z) =
         (map φ (AlgHom.id A B) (prodRight A S S B C z).1,
           map φ (AlgHom.id A C) (prodRight A S S B C z).2) := by
-    induction z using _root_.TensorProduct.inductionOn with
-    | tmul s b => simp [prodRight_tmul]
-    | add z w hz hw => simp [hz, hw, Prod.mk_add_mk]
+    simp only [prodRight_apply_eq_pair, ← AlgHom.comp_apply,
+      ← map_comp, AlgHom.comp_id, AlgHom.id_comp]
   apply (prodRight A T T B C).injective
   simp [natural]
 

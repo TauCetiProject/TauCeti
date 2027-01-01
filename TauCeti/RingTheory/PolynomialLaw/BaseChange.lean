@@ -256,7 +256,6 @@ theorem IsMultiplicative.baseChange {f : A →ₚₗ[R] B} (hf : f.IsMultiplicat
 
 end Algebra
 
-
 section Scalar
 
 variable {M : Type*} [AddCommMonoid M] [Module R M]
@@ -294,6 +293,14 @@ theorem rid_toFun_baseChangeScalar (f : M →ₚₗ[R] R) {T : Type*} [CommSemir
     TensorProduct.inductionOn with
   | add y z hy hz => simp only [map_add, hy, hz]
   | tmul t a => simp [Algebra.smul_def, IsScalarTower.algebraMap_apply R S T, mul_comm]
+
+/-- At the new base ring, a scalar-extended law evaluates through the tensor right unitor. -/
+theorem ground_baseChangeScalar (f : M →ₚₗ[R] R) (y : S ⊗[R] M) :
+    (f.baseChangeScalar S).ground y = Algebra.TensorProduct.rid R R S (f.toFun S y) := by
+  have h := f.rid_toFun_baseChangeScalar S (T := S) (1 ⊗ₜ[S] y)
+  rw [← one_tmul_ground, Algebra.TensorProduct.rid_tmul,
+    AlgebraTensorModule.cancelBaseChange_self_eq_lid, lid_tmul] at h
+  simpa [Algebra.smul_def] using h
 
 /-- Scalar-valued base change preserves any homogeneous degree of a law. -/
 theorem IsHomogeneousOfDegree.baseChangeScalar {n : ℕ} {f : M →ₚₗ[R] R}

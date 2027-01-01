@@ -88,9 +88,9 @@ namespace IsMultiplicative
 theorem prodFst (hf : f.IsMultiplicative) : f.prodFst.IsMultiplicative where
   toFun'_one S _ _ := by
     rw [toFun'_eq_toFun, toFun_prodFst]
-    -- The unit of the product is the pair of its two units.
-    have hunit : (1, 1) = (1 : (S ⊗[A] B) × (S ⊗[A] C)) := (rfl)
-    rw [hunit, map_one]
+    -- The pair of component units is the unit of the product tensor algebra.
+    change f.toFun S ((prodRight A S S B C).symm 1) = 1
+    rw [map_one]
     exact hf.toFun_one S
   toFun'_mul x y := by
     simp only [toFun'_eq_toFun, toFun_prodFst, ← hf.toFun_mul, ← map_mul,
@@ -100,31 +100,34 @@ theorem prodFst (hf : f.IsMultiplicative) : f.prodFst.IsMultiplicative where
 theorem prodSnd (hf : f.IsMultiplicative) : f.prodSnd.IsMultiplicative where
   toFun'_one S _ _ := by
     rw [toFun'_eq_toFun, toFun_prodSnd]
-    -- The unit of the product is the pair of its two units.
-    have hunit : (1, 1) = (1 : (S ⊗[A] B) × (S ⊗[A] C)) := (rfl)
-    rw [hunit, map_one]
+    -- The pair of component units is the unit of the product tensor algebra.
+    change f.toFun S ((prodRight A S S B C).symm 1) = 1
+    rw [map_one]
     exact hf.toFun_one S
   toFun'_mul x y := by
     simp only [toFun'_eq_toFun, toFun_prodSnd, ← hf.toFun_mul, ← map_mul,
       Prod.mk_mul_mk, one_mul]
 
-/-- A multiplicative law on a product equals the product of the pullbacks of its restrictions. -/
-theorem eq_prodFst_comp_mul_prodSnd_comp (hf : f.IsMultiplicative) :
+end IsMultiplicative
+
+/-- A law that preserves multiplication after scalar extension is the product of the pullbacks
+of its restrictions. -/
+theorem eq_prodFst_comp_mul_prodSnd_comp (f : (B × C) →ₚₗ[A] E)
+    (hmul : ∀ {S : Type u} [CommSemiring S] [Algebra A S] (x y : S ⊗[A] (B × C)),
+      f.toFun S (x * y) = f.toFun S x * f.toFun S y) :
     f = f.prodFst.comp (AlgHom.fst A B C).toLinearMap.toPolynomialLaw *
       f.prodSnd.comp (AlgHom.snd A B C).toLinearMap.toPolynomialLaw := by
   ext S _ _ z
   simp only [toFun'_eq_toFun, mul_toFun, toFun_comp_apply,
     LinearMap.toPolynomialLaw_toFun,
     LinearMap.baseChange_eq_lTensor, AlgHom.lTensor_toLinearMap_apply, toFun_prodFst,
-    toFun_prodSnd, ← hf.toFun_mul, ← map_mul]
+    toFun_prodSnd, ← hmul, ← map_mul]
   simp only [Prod.mk_mul_mk, mul_one, one_mul]
   rw [← Algebra.TensorProduct.prodRight_apply_eq_pair, AlgEquiv.symm_apply_apply]
 
-end IsMultiplicative
-
-/-- The first restriction of a product of pullbacks recovers the first law when the second law
-takes the value one at one. -/
-theorem prodFst_comp_mul_comp (g : B →ₚₗ[A] E) {h : C →ₚₗ[A] E}
+/-- The first restriction of a product of pullbacks recovers the first law when the second
+law's ground map takes one to one. -/
+theorem prodFst_comp_mul_comp_of_ground_one (g : B →ₚₗ[A] E) {h : C →ₚₗ[A] E}
     (hh : h.ground 1 = 1) :
     (g.comp (AlgHom.fst A B C).toLinearMap.toPolynomialLaw *
       h.comp (AlgHom.snd A B C).toLinearMap.toPolynomialLaw).prodFst = g := by
@@ -137,9 +140,9 @@ theorem prodFst_comp_mul_comp (g : B →ₚₗ[A] E) {h : C →ₚₗ[A] E}
     AlgHom.lTensor_toLinearMap_apply, Algebra.TensorProduct.map_fst_prodRight_symm,
     Algebra.TensorProduct.map_snd_prodRight_symm, hone, mul_one]
 
-/-- The second restriction of a product of pullbacks recovers the second law when the first law
-takes the value one at one. -/
-theorem prodSnd_comp_mul_comp {g : B →ₚₗ[A] E} (hg : g.ground 1 = 1)
+/-- The second restriction of a product of pullbacks recovers the second law when the first
+law's ground map takes one to one. -/
+theorem prodSnd_comp_mul_comp_of_ground_one {g : B →ₚₗ[A] E} (hg : g.ground 1 = 1)
     (h : C →ₚₗ[A] E) :
     (g.comp (AlgHom.fst A B C).toLinearMap.toPolynomialLaw *
       h.comp (AlgHom.snd A B C).toLinearMap.toPolynomialLaw).prodSnd = h := by
