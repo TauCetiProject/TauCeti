@@ -388,14 +388,15 @@ theorem cyclicShuffle_B_right {p q : ℕ} (n : ℕ) (x : normalizedHochschildCha
     (L := fun _ ↦ 0) (fun t ht ↦ ?_) b hv).trans (cyclicSum_zero _ _)
   rw [cyclicShuffle_word f g n hu ht, cyclicShuffleSum_word_eq_zero _ (by simp), zsmul_zero]
 
-/-- The Hochschild boundary of the word with initial letter `1` and nonempty tail `w`: the first and
-the last face remove the initial unit. -/
-private theorem b_word_one (n : ℕ) {w : List C} (hw : w ≠ []) :
+/-- The Hochschild boundary of the word with initial letter `1` and remaining letters `w`: the first
+and the last face remove the initial unit. -/
+private theorem b_word_one (n : ℕ) (w : List C) :
     b k C n (word k C (n + 1) (1 :: w)) =
       word k C n w - barSum w (fun t ↦ word k C n (1 :: t)) +
         (-1 : ℤ) ^ w.length • elimLast (fun d t ↦ word k C n (d :: t)) w := by
-  obtain ⟨c, w, rfl⟩ := exists_cons_of_ne_nil hw
-  simp [b_word, hochschildSum_def]
+  cases w with
+  | nil => simp [word_eq_zero_of_length_ne]
+  | cons c w => simp [b_word, hochschildSum_def]
 
 /-- The boundary of the cyclic shuffle product of two words, in terms of sums over words. -/
 private theorem b_cyclicShuffle_word (hfg : ∀ a b, Commute (f a) (g b)) {p q : ℕ} (n : ℕ)
@@ -423,7 +424,7 @@ private theorem b_cyclicShuffle_word (hfg : ∀ a b, Commute (f a) (g b)) {p q :
     cyclicShuffleSum_add, cyclicShuffleSum_sub, cyclicShuffleSum_zsmul, h₂, sub_add_eq_add_sub, h₁]
   · rcases neg_one_pow_eq_or ℤ p with h | h <;> rw [h] <;> module
   · have hl : w.length = p + q + 2 := by rw [hw.length_eq]; simp [hu, hv]; omega
-    rw [b_word_one _ (by rintro rfl; simp at hl), hl, pow_add _ (p + q) 2]
+    rw [b_word_one, hl, pow_add _ (p + q) 2]
     simp
 
 /-- **The cyclic shuffle product corrects the failure of Connes' boundary to be a derivation** of
