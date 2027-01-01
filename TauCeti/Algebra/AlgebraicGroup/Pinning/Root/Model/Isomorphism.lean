@@ -106,6 +106,15 @@ theorem characterCongr_characterEquiv_root (g : P.Equiv P') (i : ι) :
   rw [characterCongr_characterEquiv, RootPairing.Equiv.weightEquiv_apply,
     RootPairing.Hom.root_weightMap_apply]
 
+/-- For the map of weights of an equivalence of root data, `characterMap` is the isomorphism
+`characterCongr`. -/
+@[simp]
+theorem characterMap_weightMap_toHom (g : P.Equiv P') :
+    M.characterMap M' g.toHom.weightMap = M.characterCongr M' g := by
+  refine AddMonoidHom.ext fun x ↦ ?_
+  obtain ⟨x, rfl⟩ := M.characterEquiv.surjective x
+  simp
+
 /-- The inverse isomorphism of character lattices is given by the inverse equivalence. -/
 @[simp]
 theorem characterCongr_symm (g : P.Equiv P') :
@@ -224,6 +233,14 @@ theorem IsPinnedIso.hom_comp_coordinateMap (h : M.IsPinnedIso M' g e) :
       p.torus.coordinateMap ≫
         (SplitTorus.characterCoordinateRingIso k (M.characterCongr M' g)).hom :=
   Pinning.hom_comp_coordinateMap_of_comapOfIso_eq_reindex (isPinnedIso_iff.mp h)
+
+/-- A pinned isomorphism over `g` restricts to the homomorphism of tori given by the morphism of
+root data underlying `g`. -/
+theorem IsPinnedIso.hom_comp_coordinateMap_eq_torusHom (h : M.IsPinnedIso M' g e) :
+    e.hom ≫ p'.torus.coordinateMap =
+      p.torus.coordinateMap ≫ M.torusHom M' g.toHom.weightMap := by
+  rw [h.hom_comp_coordinateMap, ← RootPairing.Equiv.coe_weightEquiv, torusHom_linearEquiv,
+    characterCongr]
 
 /-- **A pinned isomorphism on the points of the tori.** The point of a homomorphism `t` on the
 weights of `P'` goes to the point of the composite of `t` with `g`. -/
