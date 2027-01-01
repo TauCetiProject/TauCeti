@@ -129,8 +129,8 @@ theorem IsBorelOver.existsUnique_conjugate_eq_baseChangeHopfIdeal (hB : IsBorelO
     refine huniq _ ⟨?_, ?_⟩
     · simpa only [CommHopfAlgCat.mapBaseChangeHopfIdeal_baseChangeHopfIdeal] using
         CommHopfAlgCat.mapBaseChangeHopfIdeal_mono σ hQB
-    · obtain ⟨x, hx⟩ := hasStableConjugacyClass_iff.mp (hP.conjugate g) σ
-      exact ⟨x * g, by rw [conjugate_mul, hx]⟩
+    · exact MulAction.mem_orbit_iff.mp
+        (hasStableConjugacyClass_iff_forall_mem_orbit.mp hP σ _ (MulAction.mem_orbit P g))
   obtain ⟨Q, hQ, -⟩ := (CommHopfAlgCat.existsUnique_baseChangeHopfIdeal_eq_iff _).mpr hσ
   rw [← hQ] at hQB
   refine ⟨Q, ⟨(CommHopfAlgCat.baseChangeHopfIdeal_le_iff_of_faithfullyFlat Q B).mp hQB, g,

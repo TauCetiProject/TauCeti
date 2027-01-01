@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.InnerTwist
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.ScalarConjugation
+import TauCeti.GroupTheory.GroupAction.Orbit.Basic
 
 /-!
 # Closed subgroups under an inner twist
@@ -67,12 +68,9 @@ theorem exists_conjugate_comapOfSurjective_inv_eq_iff_of_conjugate_eq {R : Type*
       (P₂.comapOfSurjective e.inv.hom (ConcreteCategory.bijective_of_isIso e.inv).2).conjugate g =
         Q) ↔
       ∃ g : WithConv (H →ₐ[R] R), P₁.conjugate g = P₂ := by
-  rw [← exists_conjugate_comapOfSurjective_inv_eq_iff e]
-  constructor
-  · rintro ⟨g, hg⟩
-    exact ⟨g⁻¹ * x, by rw [HopfIdeal.conjugate_mul, hx, ← hg, HopfIdeal.conjugate_inv_conjugate]⟩
-  · rintro ⟨g, hg⟩
-    exact ⟨x * g⁻¹, by rw [HopfIdeal.conjugate_mul, ← hg, HopfIdeal.conjugate_inv_conjugate, hx]⟩
+  rw [← exists_conjugate_comapOfSurjective_inv_eq_iff e, ← hx]
+  simp only [← HopfIdeal.smul_eq_conjugate, ← MulAction.mem_orbit_iff]
+  rw [MulAction.smul_mem_orbit_iff, MulAction.mem_orbit_symm]
 
 end TauCeti.CommHopfAlgCat
 
@@ -106,8 +104,7 @@ theorem mapBaseChangeHopfIdeal_comapOfSurjective_inv {σ : L ≃ₐ[k] L} {g : G
   rw [mapBaseChangeHopfIdeal_comapOfSurjective]
   ext x
   rw [HopfIdeal.mem_comapOfSurjective, HopfIdeal.conjugate_eq_comapOfSurjective,
-    HopfIdeal.mem_comapOfSurjective, HopfIdeal.mem_comapOfSurjective, hinv]
-  rfl
+    HopfIdeal.mem_comapOfSurjective, HopfIdeal.mem_comapOfSurjective, hinv, BialgHom.comp_apply]
 
 /-- **An inner twist `ψ : G_L ≃ G'_L` preserves and reflects stability of conjugacy classes**: the
 class of a closed subgroup `P` of `G'_L` is stable under the automorphisms of `L` over `k` exactly
@@ -122,11 +119,7 @@ theorem IsInnerTwist.hasStableConjugacyClass_comapOfSurjective_inv_iff (he : IsI
   obtain ⟨g, hg⟩ := isInnerTwist_iff.mp he σ
   rw [mapBaseChangeHopfIdeal_comapOfSurjective_inv hg,
     ← exists_conjugate_comapOfSurjective_inv_eq_iff e]
-  constructor
-  · rintro ⟨x, hx⟩
-    exact ⟨baseChangeEquiv k L H g * x, by
-      rw [HopfIdeal.conjugate_mul, hx, map_inv, HopfIdeal.conjugate_conjugate_inv]⟩
-  · rintro ⟨x, hx⟩
-    exact ⟨baseChangeEquiv k L H g⁻¹ * x, by rw [HopfIdeal.conjugate_mul, hx]⟩
+  simp only [← HopfIdeal.smul_eq_conjugate, ← MulAction.mem_orbit_iff]
+  exact MulAction.smul_mem_orbit_iff _ _ _
 
 end TauCeti.GaloisPoints

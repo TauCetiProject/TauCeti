@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.ScalarConjugation
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Equiv
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
+import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Conjugation
 
 /-!
 # Scalar automorphisms and conjugacy of closed subgroups
@@ -66,19 +67,7 @@ scalar factor. -/
 theorem mem_mapBaseChangeHopfIdeal_iff_inv_smul_mem (σ : L ≃ₐ[k] L)
     (I : HopfIdeal L (baseChange (K := L) H)) (y : L ⊗[k] H) :
     y ∈ mapBaseChangeHopfIdeal σ I ↔ σ⁻¹ • y ∈ I := by
-  rw [mem_mapBaseChangeHopfIdeal_iff, ← ScalarAut.tensorProductMap_eq_smul]
-  rfl
-
-/-- The identity automorphism of the scalars fixes every Hopf ideal. -/
-@[simp]
-theorem mapBaseChangeHopfIdeal_one (I : HopfIdeal L (baseChange (K := L) H)) :
-    mapBaseChangeHopfIdeal (1 : L ≃ₐ[k] L) I = I :=
-  mapBaseChangeHopfIdeal_refl I
-
-/-- Conjugation of Hopf ideals by scalar automorphisms is a left action. -/
-theorem mapBaseChangeHopfIdeal_mul (σ τ : L ≃ₐ[k] L) (I : HopfIdeal L (baseChange (K := L) H)) :
-    mapBaseChangeHopfIdeal (σ * τ) I = mapBaseChangeHopfIdeal σ (mapBaseChangeHopfIdeal τ I) :=
-  mapBaseChangeHopfIdeal_trans τ σ I
+  rw [mem_mapBaseChangeHopfIdeal_iff, ← ScalarAut.tensorProductMap_eq_smul, AlgEquiv.aut_inv]
 
 /-- A morphism of scalar-extended bialgebras is surjective exactly when its conjugate by a scalar
 automorphism is. -/
@@ -112,7 +101,9 @@ namespace TauCeti.HopfIdeal
 
 open TauCeti.CommHopfAlgCat
 
-variable {k L : Type u} [CommRing k] [CommRing L] [Algebra k L] {H : _root_.CommHopfAlgCat.{u} k}
+section Definition
+
+variable {k L : Type*} [CommRing k] [CommRing L] [Algebra k L] {H : _root_.CommHopfAlgCat k}
 
 /-- The conjugacy class of a closed subgroup `P` of `G_L` under `G(L)` is stable under the
 automorphisms of `L` over `k`: for every `σ`, the subgroup `σ(P)` is conjugate to `P`. -/
@@ -120,10 +111,8 @@ def HasStableConjugacyClass (P : HopfIdeal L (baseChange (K := L) H)) : Prop :=
   ∀ σ : L ≃ₐ[k] L, ∃ g : WithConv (baseChange (K := L) H →ₐ[L] L),
     P.conjugate g = mapBaseChangeHopfIdeal σ P
 
-variable {P : HopfIdeal L (baseChange (K := L) H)}
-
 /-- The conjugacy class of `P` is stable exactly when every `σ(P)` is conjugate to `P`. -/
-theorem hasStableConjugacyClass_iff :
+theorem hasStableConjugacyClass_iff {P : HopfIdeal L (baseChange (K := L) H)} :
     P.HasStableConjugacyClass ↔
       ∀ σ : L ≃ₐ[k] L, ∃ g : WithConv (baseChange (K := L) H →ₐ[L] L),
         P.conjugate g = mapBaseChangeHopfIdeal σ P :=
@@ -135,21 +124,25 @@ theorem hasStableConjugacyClass_baseChangeHopfIdeal (J : HopfIdeal k H) :
     (baseChangeHopfIdeal (K := L) J).HasStableConjugacyClass := fun σ ↦
   ⟨1, by rw [conjugate_one, mapBaseChangeHopfIdeal_baseChangeHopfIdeal]⟩
 
+end Definition
+
+variable {k L : Type u} [CommRing k] [CommRing L] [Algebra k L] {H : _root_.CommHopfAlgCat.{u} k}
+  {P : HopfIdeal L (baseChange (K := L) H)}
+
 /-- Stability of the conjugacy class passes to conjugate subgroups, since
 `σ(h P h⁻¹) = σ(h) σ(P) σ(h)⁻¹`. -/
 theorem HasStableConjugacyClass.conjugate (hP : P.HasStableConjugacyClass)
     (h : WithConv (baseChange (K := L) H →ₐ[L] L)) :
     (P.conjugate h).HasStableConjugacyClass := fun σ ↦ by
   obtain ⟨g, hg⟩ := hP σ
-  -- The conjugate by `σ` of the coordinate map of `Ad(h)` is the coordinate map of `Ad(σ(h))`.
-  have hid : (_root_.CommHopfAlgCat.Hom.hom (𝟙 (baseChange (K := L) H))).scalarConj σ =
-      _root_.CommHopfAlgCat.Hom.hom (𝟙 (baseChange (K := L) H)) := by
-    rw [hom_id_eq_bialgHom_id, AlgEquiv.scalarConj_bialgHom_id]
-  have hσ := scalarConj_innerConjugation σ h (𝟙 (baseChange (K := L) H))
-  rw [Category.comp_id, hid, _root_.CommHopfAlgCat.ofHom_hom, Category.comp_id,
+  obtain ⟨t, rfl⟩ := (GaloisPoints.baseChangeEquiv k L H).surjective h
+  -- The conjugate by `σ` of the coordinate map of `Ad(t)` is the coordinate map of `Ad(σ(t))`.
+  have hσ := GaloisPoints.scalarConj_conjIso σ t
+  rw [GaloisPoints.conjIso_def, GaloisPoints.conjIso_def,
     _root_.CommHopfAlgCat.innerConjugationIso_hom_hom,
     _root_.CommHopfAlgCat.innerConjugationIso_hom_hom] at hσ
-  refine ⟨(SemilinearAut.standard H σ).toPointsAut h * g * h⁻¹, ?_⟩
+  refine ⟨GaloisPoints.baseChangeEquiv k L H (σ • t) * g *
+    (GaloisPoints.baseChangeEquiv k L H t)⁻¹, ?_⟩
   rw [conjugate_mul, conjugate_inv_conjugate, conjugate_mul, hg, conjugate_eq_comapOfSurjective,
     conjugate_eq_comapOfSurjective, mapBaseChangeHopfIdeal_comapOfSurjective]
   congr 1
@@ -179,7 +172,7 @@ theorem hasStableConjugacyClass_iff_forall_mem_orbit :
           MulAction.orbit (WithConv (baseChange (K := L) H →ₐ[L] L)) P := by
   refine ⟨fun hP σ ↦ ?_, fun hP σ ↦ hP σ P (MulAction.mem_orbit_self P)⟩
   rintro _ ⟨h, rfl⟩
-  obtain ⟨x, hx⟩ := hP.conjugate h σ
-  exact ⟨x * h, (conjugate_mul P x h).trans hx⟩
+  rw [← MulAction.orbit_smul h P]
+  exact MulAction.mem_orbit_iff.mpr (hP.conjugate h σ)
 
 end TauCeti.HopfIdeal
