@@ -8,7 +8,9 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.PointsAction
 public import TauCeti.Algebra.AlgebraicGroup.SigmaCentralizer.Representable
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Descent
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.QuotientIso
 import TauCeti.Algebra.AlgebraicGroup.SigmaCentralizer.InnerForm
+import TauCeti.GroupTheory.FixedSubgroup.Orbit.Fiber
 
 /-!
 # Closed subgroups of the twisted centralizer
@@ -31,8 +33,6 @@ this is how Levi subgroups of `J_b` are again groups of the form `J_t`.
 
 ## Main definitions
 
-* `TauCeti.CommHopfAlgCat.twistedCentralizerRationalPointsMulEquiv`: `J_b(K)` is the group of all
-  `g ∈ G(L)` with `g b = b σ(g)`.
 * `TauCeti.CommHopfAlgCat.twistedCentralizerImage`: the image in `G_L` of a closed subgroup of
   `J_b`.
 * `TauCeti.CommHopfAlgCat.twistedCentralizerIsoQuotient`: the isomorphism of the twisted centralizer
@@ -46,8 +46,10 @@ this is how Levi subgroups of `J_b` are again groups of the form `J_t`.
   come from `J_b`.
 * `TauCeti.CommHopfAlgCat.mem_quotientPointsSubgroup_iff_of_twistedCentralizerImage_eq_smul`: the
   points of a closed subgroup of `J_b` with image `y M_L y⁻¹`.
-* `TauCeti.CommHopfAlgCat.twistedCentralizerPointsMulEquiv_mapDomain_mkQuotient`: the isomorphism
-  `twistedCentralizerIsoQuotient` is conjugation by `y`.
+* `TauCeti.CommHopfAlgCat.twistedCentralizerPointsMulEquiv_mapDomain_mkQuotient`,
+  `TauCeti.CommHopfAlgCat.twistedCentralizerPointsMulEquiv_mapDomain_isoQuotient_inv`:
+  on points, `twistedCentralizerIsoQuotient` is conjugation by `y⁻¹` from `N` to the twisted
+  centralizer of `t`, and its inverse is conjugation by `y`.
 
 ## References
 
@@ -71,37 +73,6 @@ section Endomorphism
 variable {σ : L →ₐ[K] L} (hσ : ∀ x, σ x = x → x ∈ Set.range (algebraMap K L))
   (b : WithConv (H →ₐ[K] L))
 
-/-- The points of `J_b` over `K` are the elements `g` of `G(L)` with `g b = b σ(g)`. -/
-noncomputable def twistedCentralizerRationalPointsMulEquiv :
-    WithConv (twistedCentralizer hσ b →ₐ[K] K) ≃* AlgHom.twistedCentralizer σ b :=
-  (twistedCentralizerPointsMulEquiv hσ b K).trans (AlgHom.twistedCentralizerBaseChangeSelfEquiv σ b)
-
-/-- The element of `G(L)` that corresponds to a rational point of `J_b` is the image of its value in
-`G(K ⊗[K] L)` under `K ⊗[K] L ≃ L`. -/
-theorem coe_twistedCentralizerRationalPointsMulEquiv
-    (x : WithConv (twistedCentralizer hσ b →ₐ[K] K)) :
-    (twistedCentralizerRationalPointsMulEquiv hσ b x : WithConv (H →ₐ[K] L)) =
-      AlgHom.mapValue (Algebra.TensorProduct.lid K L : K ⊗[K] L →ₐ[K] L)
-        (twistedCentralizerPointsMulEquiv hσ b K x) :=
-  AlgHom.coe_twistedCentralizerBaseChangeSelfEquiv_apply σ b _
-
-/-- The embedding `(J_b)_L → G_L` sends the extension to `L` of a rational point of `J_b` to the
-point of `G_L` of the corresponding element of `G(L)`. -/
-theorem mapDomain_toBaseChangeTwistedCentralizer_pointsBaseChange
-    (x : WithConv (twistedCentralizer hσ b →ₐ[K] K)) :
-    BialgHom.mapDomain (toBaseChangeTwistedCentralizer hσ b).hom (AlgHom.pointsBaseChange L x) =
-      AlgHom.baseChangePointsMulEquiv (k := K) (K := L)
-        (twistedCentralizerRationalPointsMulEquiv hσ b x : WithConv (H →ₐ[K] L)) := by
-  rw [AlgHom.pointsBaseChange_def, MonoidHom.comp_apply]
-  refine (mapDomain_toBaseChangeTwistedCentralizer hσ b _).trans (congrArg _ ?_)
-  have h : (Algebra.TensorProduct.productMap (.id K L) (IsScalarTower.toAlgHom K L L)).comp
-      (Algebra.TensorProduct.map (Algebra.ofId K L) (.id K L)) =
-        (Algebra.TensorProduct.lid K L : K ⊗[K] L →ₐ[K] L) := by
-    ext; simp
-  rw [coe_twistedCentralizerRationalPointsMulEquiv, MulEquiv.coe_toMonoidHom,
-    MulEquiv.symm_apply_apply, ← mapValue_twistedCentralizerPointsMulEquiv,
-    AlgHom.mapValue_mapValue, h]
-
 /-- **The image in `G_L` of a closed subgroup `N` of `J_b`**, under the closed embedding
 `(J_b)_L → G_L`. The Hopf ideal of the image is the inverse image in `L ⊗[K] H` of the Hopf ideal of
 `N_L`. The image determines `N`, and it determines inclusions, so this is an order embedding. -/
@@ -115,6 +86,7 @@ noncomputable def twistedCentralizerImage :
 
 /-- A function on `G_L` vanishes on the image of a closed subgroup of `J_b` exactly when its
 restriction to `(J_b)_L` vanishes on the base change of this subgroup. -/
+@[simp]
 theorem mem_twistedCentralizerImage_iff {I : HopfIdeal K (twistedCentralizer hσ b)}
     {x : L ⊗[K] H} :
     x ∈ twistedCentralizerImage hσ b I ↔
@@ -211,64 +183,6 @@ open _root_.CommHopfAlgCat (quotient mkQuotient mkQuotient_surjective)
 variable {I : HopfIdeal K (twistedCentralizer hσ b)} {M : HopfIdeal K H} {y : WithConv (H →ₐ[K] L)}
   {t : WithConv (quotient (.of K H) M →ₐ[K] L)}
 
-/-- Let `κ t = y⁻¹ b σ(y)` for an injective `κ : A → G` that intertwines `τ` with `σ`. The elements
-`y κ(a) y⁻¹` with `a` in the twisted centralizer of `t` are the elements `g` of the twisted
-centralizer of `b` with `y⁻¹ g y` in the image of `κ`. -/
-private theorem exists_mem_fixedSubgroup_iff {G A : Type*} [Group G] [Group A] {κ : A →* G}
-    {τ : A →* A} {σ : G →* G} (hκ : κ.comp τ = σ.comp κ) (hinj : Function.Injective κ) {t : A}
-    {b y : G} (ht : κ t = y⁻¹ * b * σ y) (g : G) :
-    (∃ a ∈ fixedSubgroup ((MulAut.conj t : A →* A).comp τ), y * κ a * y⁻¹ = g) ↔
-      g ∈ fixedSubgroup ((MulAut.conj b : G →* G).comp σ) ∧ y⁻¹ * g * y ∈ κ.range := by
-  have h := MonoidHom.map_fixedSubgroup_of_injective _
-    (MonoidHom.conj_comp_comp_conj_comp_of_comp_eq κ hκ ht) ((MulAut.conj y).injective.comp hinj)
-  refine (SetLike.ext_iff.mp h g).trans (Subgroup.mem_inf.trans (and_comm.trans ?_))
-  refine and_congr_right fun _ ↦ exists_congr fun a ↦ ?_
-  rw [MonoidHom.comp_apply, MonoidHom.coe_ofClass, MulAut.conj_apply]
-  exact ⟨fun h ↦ by rw [← h]; group, fun h ↦ by rw [h]; group⟩
-
-/-- The points of the closed subgroup of `J_b` cut out by `I`, as points of `G`. -/
-private noncomputable def quotientToPoints (I : HopfIdeal K (twistedCentralizer hσ b))
-    (A : Type u) [CommRing A] [Algebra K A] :
-    WithConv (quotient (twistedCentralizer hσ b) I →ₐ[K] A) →* WithConv (H →ₐ[K] A ⊗[K] L) :=
-  (AlgHom.twistedCentralizerBaseChange σ A b).subtype.comp <|
-    (twistedCentralizerPointsMulEquiv hσ b A).toMonoidHom.comp
-      (BialgHom.mapDomain (mkQuotient (twistedCentralizer hσ b) I).hom)
-
-private theorem quotientToPoints_apply (A : Type u) [CommRing A] [Algebra K A]
-    (x : WithConv (quotient (twistedCentralizer hσ b) I →ₐ[K] A)) :
-    quotientToPoints hσ b I A x = twistedCentralizerPointsMulEquiv hσ b A
-      (BialgHom.mapDomain (mkQuotient (twistedCentralizer hσ b) I).hom x) :=
-  rfl
-
-/-- The points of the `σ`-centralizer of `t` in `M`, conjugated by `y` in `G`. -/
-private noncomputable def conjToPoints (σ : L →ₐ[K] L) (y : WithConv (H →ₐ[K] L))
-    (t : WithConv (quotient (.of K H) M →ₐ[K] L)) (A : Type u) [CommRing A] [Algebra K A] :
-    AlgHom.twistedCentralizerBaseChange σ A t →* WithConv (H →ₐ[K] A ⊗[K] L) :=
-  (MulAut.conj (AlgHom.mapValue
-    (Algebra.TensorProduct.includeRight : L →ₐ[K] A ⊗[K] L) y)).toMonoidHom.comp <|
-      (BialgHom.mapDomain (mkQuotient (.of K H) M).hom).comp
-        (AlgHom.twistedCentralizerBaseChange σ A t).subtype
-
-private theorem conjToPoints_apply (A : Type u) [CommRing A] [Algebra K A]
-    (m : AlgHom.twistedCentralizerBaseChange σ A t) :
-    conjToPoints σ y t A m =
-      AlgHom.mapValue (Algebra.TensorProduct.includeRight : L →ₐ[K] A ⊗[K] L) y *
-        BialgHom.mapDomain (mkQuotient (.of K H) M).hom
-          (m : WithConv (quotient (.of K H) M →ₐ[K] A ⊗[K] L)) *
-        (AlgHom.mapValue (Algebra.TensorProduct.includeRight : L →ₐ[K] A ⊗[K] L) y)⁻¹ :=
-  rfl
-
-private theorem quotientToPoints_injective (A : Type u) [CommRing A] [Algebra K A] :
-    Function.Injective (quotientToPoints hσ b I A) :=
-  Subtype.val_injective.comp ((twistedCentralizerPointsMulEquiv hσ b A).injective.comp
-    (BialgHom.mapDomain_injective_of_surjective _ (mkQuotient_surjective _ I)))
-
-private theorem conjToPoints_injective (A : Type u) [CommRing A] [Algebra K A] :
-    Function.Injective (conjToPoints σ y t A) :=
-  (MulAut.conj _).injective.comp
-    ((BialgHom.mapDomain_injective_of_surjective _ (mkQuotient_surjective (.of K H) M)).comp
-      Subtype.val_injective)
-
 /-- The relation `t = y⁻¹ b σ(y)` for the images in `A ⊗[K] L`. -/
 private theorem mapDomain_mapValue_includeRight_eq
     (ht : BialgHom.mapDomain (mkQuotient (.of K H) M).hom t = y⁻¹ * b * AlgHom.mapValue σ y)
@@ -282,70 +196,66 @@ private theorem mapDomain_mapValue_includeRight_eq
   rw [BialgHom.mapDomain_mapValue_apply, ht, map_mul, map_mul, map_inv, AlgHom.mapValue_mapValue,
     AlgHom.mapValue_mapValue, Algebra.TensorProduct.map_comp_includeRight]
 
-include hσ in
-/-- The closed subgroup of `J_b` cut out by `I` and the `y`-conjugate of the twisted centralizer of
-`t` in `M` have the same points in `G(A ⊗[K] L)`. -/
-private theorem range_quotientToPoints_eq
-    (hI : twistedCentralizerImage hσ b I = y • baseChangeHopfIdeal (K := L) (H := .of K H) M)
-    (ht : BialgHom.mapDomain (mkQuotient (.of K H) M).hom t = y⁻¹ * b * AlgHom.mapValue σ y)
-    (A : Type u) [CommRing A] [Algebra K A] :
-    (quotientToPoints hσ b I A).range = (conjToPoints σ y t A).range := by
-  let τ : A ⊗[K] L →ₐ[K] A ⊗[K] L := Algebra.TensorProduct.map (.id K A) σ
-  let κ : WithConv (quotient (.of K H) M →ₐ[K] A ⊗[K] L) →* WithConv (H →ₐ[K] A ⊗[K] L) :=
-    BialgHom.mapDomain (mkQuotient (.of K H) M).hom
-  have hκ : κ.comp (AlgHom.mapValue τ) = (AlgHom.mapValue τ).comp κ :=
-    BialgHom.mapValue_mapDomain (mkQuotient (.of K H) M).hom τ
-  have hinj : Function.Injective κ :=
-    BialgHom.mapDomain_injective_of_surjective _ (mkQuotient_surjective (.of K H) M)
-  ext g
-  have h := exists_mem_fixedSubgroup_iff hκ hinj (mapDomain_mapValue_includeRight_eq b ht A) g
-  have hM (z : WithConv (H →ₐ[K] A ⊗[K] L)) :
-      z ∈ κ.range ↔
-        z ∈ quotientPointsSubgroup (.of K H) M (CommAlgCat.of K (A ⊗[K] L)) :=
-    Set.ext_iff.mp (_root_.CommHopfAlgCat.range_mapDomain_mkQuotient (.of K H) M) z
-  have hJ (x : WithConv (twistedCentralizer hσ b →ₐ[K] A)) :
-      x ∈ (BialgHom.mapDomain (A := A) (mkQuotient (twistedCentralizer hσ b) I).hom).range ↔
-        x ∈ quotientPointsSubgroup (twistedCentralizer hσ b) I (CommAlgCat.of K A) :=
-    Set.ext_iff.mp (_root_.CommHopfAlgCat.range_mapDomain_mkQuotient _ I) x
-  rw [hM, ← AlgHom.twistedCentralizer_eq_fixedSubgroup,
-    ← AlgHom.twistedCentralizer_eq_fixedSubgroup, ← AlgHom.twistedCentralizerBaseChange_def,
-    ← AlgHom.twistedCentralizerBaseChange_def] at h
-  refine Iff.trans ?_ (h.symm.trans ⟨fun ⟨m, hm, hmg⟩ ↦ ⟨⟨m, hm⟩, hmg⟩,
-    fun ⟨m, hmg⟩ ↦ ⟨m, m.property, hmg⟩⟩)
-  constructor
-  · rintro ⟨x, rfl⟩
-    exact ⟨(twistedCentralizerPointsMulEquiv hσ b A _).property,
-      (mem_quotientPointsSubgroup_iff_of_twistedCentralizerImage_eq_smul hσ b hI _).mp
-        ((hJ _).mp ⟨x, rfl⟩)⟩
-  · rintro ⟨hg, hgM⟩
-    obtain ⟨z, hz⟩ := (twistedCentralizerPointsMulEquiv hσ b A).surjective ⟨g, hg⟩
-    have hz' := congrArg Subtype.val hz
-    dsimp only at hz'
-    rw [← hz'] at hgM ⊢
-    obtain ⟨x, rfl⟩ := (hJ z).mpr
-      ((mem_quotientPointsSubgroup_iff_of_twistedCentralizerImage_eq_smul hσ b hI z).mpr hgM)
-    exact ⟨x, rfl⟩
+/-- The twisted centralizer with coefficients in `A` as the fixed subgroup of an inner twist. -/
+private theorem twistedCentralizerBaseChange_eq {H : Type u} [CommRing H] [HopfAlgebra K H]
+    (σ : L →ₐ[K] L) (b : WithConv (H →ₐ[K] L)) (A : Type u) [CommRing A] [Algebra K A] :
+    AlgHom.twistedCentralizerBaseChange σ A b =
+      fixedSubgroup ((MulAut.conj (AlgHom.mapValue
+        (Algebra.TensorProduct.includeRight : L →ₐ[K] A ⊗[K] L) b) :
+          WithConv (H →ₐ[K] A ⊗[K] L) →* WithConv (H →ₐ[K] A ⊗[K] L)).comp
+            (AlgHom.mapValue (Algebra.TensorProduct.map (.id K A) σ))) := by
+  rw [AlgHom.twistedCentralizerBaseChange_eq_fixedSubgroup, AlgHom.innerTwist_def]
 
 section
 
 variable (hI : twistedCentralizerImage hσ b I = y • baseChangeHopfIdeal (K := L) (H := .of K H) M)
   (ht : BialgHom.mapDomain (mkQuotient (.of K H) M).hom t = y⁻¹ * b * AlgHom.mapValue σ y)
 
+include hI in
+/-- The points of the closed subgroup of `J_b` with image `y M_L y⁻¹` are the stabilizer of the
+coset `y M` in `J_b`. -/
+private theorem mem_quotientPointsSubgroup_iff_mem_stabilizer (A : Type u) [CommRing A]
+    [Algebra K A] (x : WithConv (twistedCentralizer hσ b →ₐ[K] A)) :
+    x ∈ quotientPointsSubgroup (twistedCentralizer hσ b) I (CommAlgCat.of K A) ↔
+      (twistedCentralizerPointsMulEquiv hσ b A).trans
+          (.subgroupCongr (twistedCentralizerBaseChange_eq σ b A)) x ∈
+        MulAction.stabilizer _ (AlgHom.mapValue
+          (Algebra.TensorProduct.includeRight : L →ₐ[K] A ⊗[K] L) y •
+            ((1 : WithConv (H →ₐ[K] A ⊗[K] L)) : WithConv (H →ₐ[K] A ⊗[K] L) ⧸
+              (BialgHom.mapDomain (A := A ⊗[K] L) (mkQuotient (.of K H) M).hom).range)) := by
+  rw [mem_quotientPointsSubgroup_iff_of_twistedCentralizerImage_eq_smul hσ b hI,
+    MulAction.mem_stabilizer_iff, Subgroup.smul_def, MulEquiv.trans_apply,
+    MulEquiv.subgroupCongr_apply, ← inv_smul_eq_iff, smul_smul, smul_smul,
+    ← MulAction.mem_stabilizer_iff, MulAction.stabilizer_quotient]
+  exact (Set.ext_iff.mp (_root_.CommHopfAlgCat.range_mapDomain_mkQuotient (.of K H) M) _).symm
+
 /-- The points of the closed subgroup of `J_b` with image `y M_L y⁻¹` are those of the
 `σ`-centralizer of `t` in `M`, if `t = y⁻¹ b σ(y)`. -/
 private noncomputable def quotientPointsMulEquiv (A : Type u) [CommRing A] [Algebra K A] :
     WithConv (quotient (twistedCentralizer hσ b) I →ₐ[K] A) ≃*
       AlgHom.twistedCentralizerBaseChange σ A t :=
-  (MonoidHom.ofInjective (quotientToPoints_injective hσ b A)).trans <|
-    (MulEquiv.subgroupCongr (range_quotientToPoints_eq hσ b hI ht A)).trans
-      (MonoidHom.ofInjective (conjToPoints_injective A)).symm
+  (quotientPointsMulEquivOfMemIff (A := CommAlgCat.of K A) _ I _ _
+    (mem_quotientPointsSubgroup_iff_mem_stabilizer hσ b hI A)).trans <|
+      ((BialgHom.mapDomain (mkQuotient (.of K H) M).hom).fixedSubgroupEquivStabilizer
+        (BialgHom.mapValue_mapDomain _ _)
+        (BialgHom.mapDomain_injective_of_surjective _ (mkQuotient_surjective (.of K H) M))
+        (MulAction.stabilizer_quotient _).symm
+        (mapDomain_mapValue_includeRight_eq b ht A)).symm.trans
+          (.subgroupCongr (twistedCentralizerBaseChange_eq σ t A).symm)
 
-private theorem conjToPoints_quotientPointsMulEquiv (A : Type u) [CommRing A] [Algebra K A]
+/-- The bijection `quotientPointsMulEquiv` is conjugation by `y⁻¹` in `G`. -/
+private theorem mapDomain_quotientPointsMulEquiv (A : Type u) [CommRing A] [Algebra K A]
     (x : WithConv (quotient (twistedCentralizer hσ b) I →ₐ[K] A)) :
-    conjToPoints σ y t A (quotientPointsMulEquiv hσ b hI ht A x) = quotientToPoints hσ b I A x := by
-  rw [← MonoidHom.ofInjective_apply (conjToPoints_injective A), quotientPointsMulEquiv,
-    MulEquiv.trans_apply, MulEquiv.trans_apply, MulEquiv.apply_symm_apply,
-    MulEquiv.subgroupCongr_apply, MonoidHom.ofInjective_apply]
+    BialgHom.mapDomain (mkQuotient (.of K H) M).hom (quotientPointsMulEquiv hσ b hI ht A x :
+        WithConv (quotient (.of K H) M →ₐ[K] A ⊗[K] L)) =
+      (AlgHom.mapValue (Algebra.TensorProduct.includeRight : L →ₐ[K] A ⊗[K] L) y)⁻¹ *
+        twistedCentralizerPointsMulEquiv hσ b A
+          (BialgHom.mapDomain (mkQuotient (twistedCentralizer hσ b) I).hom x) *
+        AlgHom.mapValue (Algebra.TensorProduct.includeRight : L →ₐ[K] A ⊗[K] L) y := by
+  rw [quotientPointsMulEquiv, MulEquiv.trans_apply, MulEquiv.trans_apply,
+    MulEquiv.subgroupCongr_apply, MonoidHom.map_fixedSubgroupEquivStabilizer_symm_apply,
+    coe_quotientPointsMulEquivOfMemIff, MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply,
+    coe_quotientPointsHom]
 
 private theorem mapValue_quotientPointsMulEquiv {A B : Type u} [CommRing A] [Algebra K A]
     [CommRing B] [Algebra K B] (φ : A →ₐ[K] B)
@@ -354,28 +264,28 @@ private theorem mapValue_quotientPointsMulEquiv {A B : Type u} [CommRing A] [Alg
         (quotientPointsMulEquiv hσ b hI ht A x :
           WithConv (quotient (.of K H) M →ₐ[K] A ⊗[K] L)) =
       quotientPointsMulEquiv hσ b hI ht B (AlgHom.mapValue φ x) := by
-  rw [← AlgHom.coe_twistedCentralizerBaseChangeMap_apply]
-  refine congrArg Subtype.val (conjToPoints_injective (σ := σ) (y := y) B ?_)
-  rw [conjToPoints_quotientPointsMulEquiv, quotientToPoints_apply,
-    BialgHom.mapDomain_mapValue_apply, ← mapValue_twistedCentralizerPointsMulEquiv,
-    ← quotientToPoints_apply,
-    ← conjToPoints_quotientPointsMulEquiv hσ b hI ht, conjToPoints_apply, conjToPoints_apply,
-    AlgHom.coe_twistedCentralizerBaseChangeMap_apply, BialgHom.mapDomain_mapValue_apply]
+  refine BialgHom.mapDomain_injective_of_surjective _ (mkQuotient_surjective (.of K H) M) ?_
+  rw [BialgHom.mapDomain_mapValue_apply, mapDomain_quotientPointsMulEquiv,
+    mapDomain_quotientPointsMulEquiv, BialgHom.mapDomain_mapValue_apply,
+    ← mapValue_twistedCentralizerPointsMulEquiv]
   simp only [map_mul, map_inv, AlgHom.mapValue_mapValue,
     Algebra.TensorProduct.map_comp_includeRight, AlgHom.comp_id]
 
 /-- **Closed subgroups of `J_b` as twisted centralizers.** Let `M` be a closed subgroup of `G` over
 `K` and `y ∈ G(L)`. Suppose that a closed subgroup `N` of `J_b` has the image `y M_L y⁻¹` in `G_L`,
 and let `t ∈ M(L)` be the element `y⁻¹ b σ(y)`. Then `N` is isomorphic over `K` to the
-`σ`-centralizer of `t` in `M`. The isomorphism is conjugation by `y`
-(`twistedCentralizerPointsMulEquiv_mapDomain_mkQuotient`). It is given by its coordinate map. -/
+`σ`-centralizer of `t` in `M`. The isomorphism is given by its coordinate map. So on points `.hom`
+induces the map `x ↦ y⁻¹ x y` from `N` to the twisted centralizer of `t`
+(`twistedCentralizerPointsMulEquiv_mapDomain_mkQuotient`), and `.inv` induces the map `m ↦ y m y⁻¹`
+in the opposite direction
+(`twistedCentralizerPointsMulEquiv_mapDomain_isoQuotient_inv`). -/
 noncomputable def twistedCentralizerIsoQuotient :
     twistedCentralizer hσ t ≅ quotient (twistedCentralizer hσ b) I :=
   twistedCentralizerIsoOfPoints hσ t _ (fun A ↦ quotientPointsMulEquiv hσ b hI ht A)
     fun φ x ↦ mapValue_quotientPointsMulEquiv hσ b hI ht φ.hom x
 
-/-- The isomorphism `twistedCentralizerIsoQuotient` is conjugation by `y`: a point `x` of the closed
-subgroup of `J_b`, as an element of `G(A ⊗[K] L)`, is `y m y⁻¹` for the corresponding point `m` of
+/-- On points, `(twistedCentralizerIsoQuotient hσ b hI ht).hom` is conjugation by `y⁻¹`: a point `x`
+of the closed subgroup of `J_b`, as an element of `G(A ⊗[K] L)`, is `y m y⁻¹` for its image `m` in
 the `σ`-centralizer of `t` in `M`. -/
 theorem twistedCentralizerPointsMulEquiv_mapDomain_mkQuotient {A : Type u} [CommRing A]
     [Algebra K A] (x : WithConv (quotient (twistedCentralizer hσ b) I →ₐ[K] A)) :
@@ -395,7 +305,27 @@ theorem twistedCentralizerPointsMulEquiv_mapDomain_mkQuotient {A : Type u} [Comm
     exact twistedCentralizerPointsMulEquiv_comp_twistedCentralizerIsoOfPoints_hom hσ t _
       (fun A ↦ quotientPointsMulEquiv hσ b hI ht A)
       (fun φ x ↦ mapValue_quotientPointsMulEquiv hσ b hI ht φ.hom x) (CommAlgCat.of K A) x
-  rw [key, ← conjToPoints_apply, conjToPoints_quotientPointsMulEquiv, quotientToPoints_apply]
+  rw [key, mapDomain_quotientPointsMulEquiv]
+  group
+
+/-- On points, `(twistedCentralizerIsoQuotient hσ b hI ht).inv` is conjugation by `y`: it sends a
+point `m` of the `σ`-centralizer of `t` in `M` to the point `y m y⁻¹` of the closed subgroup of
+`J_b`. -/
+theorem twistedCentralizerPointsMulEquiv_mapDomain_isoQuotient_inv {A : Type u}
+    [CommRing A] [Algebra K A] (m : WithConv (twistedCentralizer hσ t →ₐ[K] A)) :
+    (twistedCentralizerPointsMulEquiv hσ b A
+        (BialgHom.mapDomain (mkQuotient (twistedCentralizer hσ b) I).hom
+          (BialgHom.mapDomain (twistedCentralizerIsoQuotient hσ b hI ht).inv.hom m)) :
+          WithConv (H →ₐ[K] A ⊗[K] L)) =
+      AlgHom.mapValue (Algebra.TensorProduct.includeRight : L →ₐ[K] A ⊗[K] L) y *
+        BialgHom.mapDomain (mkQuotient (.of K H) M).hom
+          (twistedCentralizerPointsMulEquiv hσ t A m :
+            WithConv (quotient (.of K H) M →ₐ[K] A ⊗[K] L)) *
+        (AlgHom.mapValue (Algebra.TensorProduct.includeRight : L →ₐ[K] A ⊗[K] L) y)⁻¹ := by
+  rw [twistedCentralizerPointsMulEquiv_mapDomain_mkQuotient hσ b hI ht, ← MonoidHom.comp_apply
+    (BialgHom.mapDomain (twistedCentralizerIsoQuotient hσ b hI ht).hom.hom),
+    ← BialgHom.mapDomain_comp, ← _root_.CommHopfAlgCat.hom_comp, Iso.hom_inv_id,
+    hom_id_eq_bialgHom_id, BialgHom.mapDomain_id, MonoidHom.id_apply]
 
 end
 
@@ -420,15 +350,10 @@ theorem smul_mapBaseChangeHopfIdeal_comapOfSurjective_toBaseChangeTwistedCentral
   have h := DFunLike.congr_fun (congrArg _root_.CommHopfAlgCat.Hom.hom
     (conjIso_hom_comp_scalarConj_toBaseChangeTwistedCentralizer hσ b)) x
   rw [_root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.hom_ofHom, BialgHom.comp_apply,
-    BialgHom.scalarConj_apply, GaloisPoints.conjIso_def,
-    _root_.CommHopfAlgCat.innerConjugationIso_hom_hom, GaloisPoints.baseChangeEquiv_apply,
-    MulEquiv.symm_apply_apply] at h
-  rw [smul_hopfIdeal_def, HopfIdeal.mem_conjugate, mem_mapBaseChangeHopfIdeal_iff,
-    HopfIdeal.mem_comapOfSurjective, HopfIdeal.mem_comapOfSurjective,
-    mem_mapBaseChangeHopfIdeal_iff, ScalarAut.tensorProductMap_eq_smul,
-    ScalarAut.tensorProductMap_eq_smul, ← h, ← AlgEquiv.aut_inv, ScalarAut.inv_smul_smul_tensor,
-    ← HopfAlgebra.pointConjugationBialgEquiv_toAlgHom]
-  rfl
+    BialgHom.scalarConj_apply] at h
+  rw [mem_smul_hopfIdeal_iff, mem_mapBaseChangeHopfIdeal_iff, HopfIdeal.mem_comapOfSurjective,
+    HopfIdeal.mem_comapOfSurjective, mem_mapBaseChangeHopfIdeal_iff, ← h]
+  simp only [ScalarAut.tensorProductMap_eq_smul, ← AlgEquiv.aut_inv, ScalarAut.inv_smul_smul_tensor]
 
 /-- **The closed subgroups of `G_L` that come from `J_b`.** A closed subgroup `Q` of `G_L` is the
 image of a closed subgroup of `J_b` over `K` if and only if it is contained in the image of

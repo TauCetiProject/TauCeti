@@ -38,7 +38,9 @@ to the class of `b`, and it matches the basic classes. It reduces questions abou
 ## Main results
 
 * `TauCeti.MaxUnramifiedCompletion.isIso_toBaseChangeTwistedCentralizer_iff_isBasic`: `i` is an
-  isomorphism if and only if `b` is basic.
+  isomorphism if and only if `b` is basic. In this case
+  `TauCeti.MaxUnramifiedCompletion.KottwitzSet.IsBasic.toBaseChangeTwistedCentralizer_injective`
+  gives the injectivity of its coordinate map.
 * `TauCeti.MaxUnramifiedCompletion.scalarConj_sigmaCentralizerBaseChangeIsoOfIsBasic_hom`:
   `σ(ψ) = ψ ∘ Ad(b)`.
 * `TauCeti.MaxUnramifiedCompletion.KottwitzSet.sigmaCentralizerEquiv_def`: the bijection
@@ -83,6 +85,20 @@ theorem isIso_toBaseChangeTwistedCentralizer_iff_isBasic :
     ← kerOfSurjective_toBaseChangeTwistedCentralizer, HopfIdeal.kerOfSurjective_eq_bot_iff]
   exact (ConcreteCategory.isIso_iff_bijective _).trans
     (and_iff_left (toBaseChangeTwistedCentralizer_surjective _ b))
+
+namespace KottwitzSet
+
+/-- For basic `b` the coordinate map of the closed embedding `(J_b)_{Breve E} → G_{Breve E}` is
+injective, so the image of the embedding is all of `G_{Breve E}`. -/
+theorem IsBasic.toBaseChangeTwistedCentralizer_injective
+    (hb : IsBasic (.mk _ b : KottwitzSet E H)) :
+    Function.Injective (toBaseChangeTwistedCentralizer
+      (σ := (frobenius E : Breve E →ₐ[E] Breve E)) (fun _ ↦ frobenius_eq_self_iff.1) b).hom :=
+  have := isIso_toBaseChangeTwistedCentralizer_iff_isBasic.2 hb
+  (ConcreteCategory.bijective_of_isIso (toBaseChangeTwistedCentralizer
+    (σ := (frobenius E : Breve E →ₐ[E] Breve E)) (fun _ ↦ frobenius_eq_self_iff.1) b)).1
+
+end KottwitzSet
 
 variable (hb : KottwitzSet.IsBasic (.mk _ b : KottwitzSet E H))
 

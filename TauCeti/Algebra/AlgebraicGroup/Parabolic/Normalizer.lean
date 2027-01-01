@@ -10,7 +10,6 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.PointsAction
 public import TauCeti.Algebra.AlgebraicGroup.Parabolic.Over
 import TauCeti.Algebra.AlgebraicGroup.Borel.Normalizer
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BaseChange.Ideals
-import TauCeti.Algebra.AlgebraicGroup.Smooth.BaseChange
 
 /-!
 # Normalizers of parabolic subgroups and of their Levi subgroups over a field
@@ -29,8 +28,11 @@ its Levi subgroup `Z(λ)_L` lies in `Z(λ)`. So the stabilizer of the pair `(P(�
 
 * `TauCeti.HopfIdeal.IsParabolicOver.conjugate_eq_self_iff`: parabolic subgroups over a field are
   self-normalizing on rational points.
-* `TauCeti.HopfIdeal.IsParabolicOver.mem_quotientPointsSubgroup_leviDefiningHopfIdeal`: the
-  stabilizer of the pair `(P(λ)_L, Z(λ)_L)` is contained in `Z(λ)(L)`.
+* `TauCeti.HopfIdeal.IsBorelOverAlgClosed.conjugate_eq_self_iff_of_baseChangeHopfIdeal_le`: the
+  same for every closed subgroup that contains a Borel subgroup over an algebraically closed
+  extension.
+* `TauCeti.HopfIdeal.IsParabolicOver.quotientPointsSubgroup_leviDefiningHopfIdeal_eq_stabilizer`:
+  the stabilizer of the pair `(P(λ)_L, Z(λ)_L)` in `G(L)` is `Z(λ)(L)`.
 
 ## References
 
@@ -45,19 +47,22 @@ open CategoryTheory WithConv TauCeti.Cocharacter TauCeti.CommHopfAlgCat
 
 universe u
 
-namespace TauCeti.HopfIdeal.IsParabolicOver
+namespace TauCeti.HopfIdeal
 
-/-- **Parabolic subgroups over a field are self-normalizing** on rational points. Let `P` be a
-parabolic subgroup of a smooth geometrically connected affine group over a field `k`. A point
-`g ∈ G(k)` satisfies `g P g⁻¹ = P` exactly when `g ∈ P(k)`. -/
-theorem conjugate_eq_self_iff {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k}
-    [Algebra.Smooth k H] (hH : geometricallyConnectedCommHopfAlgProperty k H)
-    {P : HopfIdeal k H} (hP : IsParabolicOver k H P) {g : WithConv (H →ₐ[k] k)} :
+/-- **Closed subgroups with a Borel subgroup in a geometric fibre are self-normalizing** on rational
+points. Let `P` be a closed subgroup, not necessarily smooth, of a smooth geometrically connected
+affine group over a field `k`, and suppose that `P` contains a Borel subgroup over an algebraically
+closed extension `Ω` of `k`. A point `g ∈ G(k)` satisfies `g P g⁻¹ = P` exactly when `g ∈ P(k)`. -/
+theorem IsBorelOverAlgClosed.conjugate_eq_self_iff_of_baseChangeHopfIdeal_le {k Ω : Type u}
+    [Field k] [Field Ω] [Algebra k Ω] {H : _root_.CommHopfAlgCat.{u} k} [Algebra.Smooth k H]
+    (hH : geometricallyConnectedCommHopfAlgProperty k H)
+    {B : HopfIdeal Ω (baseChange (K := Ω) H)}
+    (hB : IsBorelOverAlgClosed Ω (FiniteTypeCommHopfAlgCat.of Ω (baseChange (K := Ω) H)) B)
+    {P : HopfIdeal k H} (hPB : baseChangeHopfIdeal (K := Ω) P ≤ B) {g : WithConv (H →ₐ[k] k)} :
     P.conjugate g = P ↔ g ∈ quotientPointsSubgroup H P (CommAlgCat.of k k) := by
   refine ⟨fun hg ↦ ?_, P.conjugate_eq_self_of_mem_quotientPointsSubgroup⟩
-  let Ω := AlgebraicClosure k
+  have : IsAlgClosed Ω := ((isBorelOverAlgClosed_iff ..).mp hB).1
   have := (geometricallyConnectedCommHopfAlgProperty_iff_connectedSpace_baseChange k Ω H).mp hH
-  obtain ⟨B, hB, hPB⟩ := (hP.geometricFiber Ω).exists_le_isBorelOverAlgClosed
   have hgΩ := (baseChangeHopfIdeal_conjugate_eq_smul (L := Ω) P g).symm.trans
     (congrArg (baseChangeHopfIdeal (K := Ω)) hg)
   rw [smul_hopfIdeal_def] at hgΩ
@@ -65,30 +70,46 @@ theorem conjugate_eq_self_iff {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.
   exact (mapValue_mem_quotientPointsSubgroup_iff H P (algebraMap k Ω).injective g).mp
     ((mem_quotientPointsSubgroup_iff_baseChangePointsMulEquiv_mem (K := Ω) (R := Ω) P _).mpr h)
 
+namespace IsParabolicOver
+
+/-- **Parabolic subgroups over a field are self-normalizing** on rational points. Let `P` be a
+parabolic subgroup of a smooth geometrically connected affine group over a field `k`. A point
+`g ∈ G(k)` satisfies `g P g⁻¹ = P` exactly when `g ∈ P(k)`. -/
+theorem conjugate_eq_self_iff {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k}
+    [Algebra.Smooth k H] (hH : geometricallyConnectedCommHopfAlgProperty k H)
+    {P : HopfIdeal k H} (hP : IsParabolicOver k H P) {g : WithConv (H →ₐ[k] k)} :
+    P.conjugate g = P ↔ g ∈ quotientPointsSubgroup H P (CommAlgCat.of k k) :=
+  have ⟨_, hB, hPB⟩ := (hP.geometricFiber (AlgebraicClosure k)).exists_le_isBorelOverAlgClosed
+  hB.conjugate_eq_self_iff_of_baseChangeHopfIdeal_le hH hPB
+
 /-- **The normalizer of a parabolic subgroup and its Levi subgroup.** Let `G` be a smooth
 geometrically connected affine group over a field `k` and let `λ` be a cocharacter of `G` over `k`
-such that `P(λ)` is parabolic. For a field extension `L / k`, a point `g ∈ G(L)` that normalizes
-`P(λ)_L` and `Z(λ)_L` lies in `Z(λ)(L)`. -/
-theorem mem_quotientPointsSubgroup_leviDefiningHopfIdeal {k H L : Type u} [Field k] [Field L]
-    [Algebra k L] [CommRing H] [HopfAlgebra k H] [Algebra.Smooth k H]
+such that `P(λ)` is parabolic. For a field extension `L / k`, the group `Z(λ)(L)` is the stabilizer
+of the pair `(P(λ)_L, Z(λ)_L)` in `G(L)`. -/
+theorem quotientPointsSubgroup_leviDefiningHopfIdeal_eq_stabilizer {k H L : Type u} [Field k]
+    [Field L] [Algebra k L] [CommRing H] [HopfAlgebra k H] [Algebra.Smooth k H]
     (hH : geometricallyConnectedCommHopfAlgProperty k (.of k H))
     {l : H →ₐc[k] LaurentPolynomial k}
-    (hP : IsParabolicOver k (.of k H) (parabolicDefiningHopfIdeal l))
-    {g : WithConv (H →ₐ[k] L)}
-    (hgP : g • baseChangeHopfIdeal (K := L) (H := .of k H) (parabolicDefiningHopfIdeal l) =
-      baseChangeHopfIdeal (K := L) (H := .of k H) (parabolicDefiningHopfIdeal l))
-    (hgM : g • baseChangeHopfIdeal (K := L) (H := .of k H) (leviDefiningHopfIdeal l) =
-      baseChangeHopfIdeal (K := L) (H := .of k H) (leviDefiningHopfIdeal l)) :
-    g ∈ quotientPointsSubgroup (.of k H) (leviDefiningHopfIdeal l) (CommAlgCat.of k L) := by
-  rw [smul_hopfIdeal_def] at hgP hgM
-  have hg := (conjugate_eq_self_iff (hH.baseChange k L _) (hP.baseChange L)).mp hgP
-  rw [baseChangeHopfIdeal_parabolicDefiningHopfIdeal] at hg
+    (hP : IsParabolicOver k (.of k H) (parabolicDefiningHopfIdeal l)) :
+    quotientPointsSubgroup (.of k H) (leviDefiningHopfIdeal l) (CommAlgCat.of k L) =
+      MulAction.stabilizer (WithConv (H →ₐ[k] L))
+        (baseChangeHopfIdeal (K := L) (H := .of k H) (parabolicDefiningHopfIdeal l),
+          baseChangeHopfIdeal (K := L) (H := .of k H) (leviDefiningHopfIdeal l)) := by
+  refine quotientPointsSubgroup_eq_stabilizer_prod
+    (parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal l) fun g hg ↦ ?_
+  rw [MulAction.mem_stabilizer_iff, Prod.smul_mk, Prod.mk.injEq, smul_hopfIdeal_def,
+    smul_hopfIdeal_def] at hg
+  obtain ⟨hgP, hgM⟩ := hg
+  replace hgP := (conjugate_eq_self_iff (hH.baseChange k L _) (hP.baseChange L)).mp hgP
+  rw [baseChangeHopfIdeal_parabolicDefiningHopfIdeal] at hgP
   rw [baseChangeHopfIdeal_leviDefiningHopfIdeal] at hgM
   refine (mem_quotientPointsSubgroup_iff_baseChangePointsMulEquiv_mem (H := .of k H) (K := L)
     (R := L) _ g).mpr ?_
   rw [baseChangeHopfIdeal_leviDefiningHopfIdeal]
-  rw [quotientPointsSubgroup_parabolicDefiningHopfIdeal] at hg
+  rw [quotientPointsSubgroup_parabolicDefiningHopfIdeal] at hgP
   rw [quotientPointsSubgroup_leviDefiningHopfIdeal]
-  exact (BialgHom.conjugate_leviDefiningHopfIdeal_eq_self_iff _ hg).mp hgM
+  exact (BialgHom.conjugate_leviDefiningHopfIdeal_eq_self_iff _ hgP).mp hgM
 
-end TauCeti.HopfIdeal.IsParabolicOver
+end IsParabolicOver
+
+end TauCeti.HopfIdeal

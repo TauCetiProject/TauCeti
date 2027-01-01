@@ -34,7 +34,7 @@ Levi subgroup is of this form for some `λ` is not proved here.
 
 ## Main definitions
 
-* `TauCeti.MaxUnramifiedCompletion.sigmaCentralizerLeviPairs`: the pairs of closed subgroups of
+* `WithConv.sigmaCentralizerLeviPairs`: the pairs of closed subgroups of
   `J_b` of type `(P(λ), Z(λ))`.
 * `TauCeti.MaxUnramifiedCompletion.sigmaCentralizerLeviPairsEquiv`: for basic `b`, the bijection
   between the `J_b(E)`-conjugacy classes of these pairs and the fibre of `B(M) → B(G)` over the
@@ -44,6 +44,8 @@ Levi subgroup is of this form for some `λ` is not proved here.
 
 * `TauCeti.MaxUnramifiedCompletion.exists_isBasic_and_nonempty_iso`: the element `b_M` is basic, and
   its `σ`-centralizer in `M` is isomorphic to `M'`.
+* `TauCeti.MaxUnramifiedCompletion.exists_sigmaCentralizerLeviPairs_of_eq`: for `t ∈ M(Breve E)`
+  with `t = h⁻¹ b σ(h)` there is a pair that is `(h P h⁻¹, h M h⁻¹)` over `Breve E`.
 * `TauCeti.MaxUnramifiedCompletion.coe_sigmaCentralizerLeviPairsEquiv_mk`,
   `TauCeti.MaxUnramifiedCompletion.sigmaCentralizerLeviPairsEquiv_symm_mk`: the values of the
   bijection and of its inverse.
@@ -71,29 +73,36 @@ universe u
 variable {E H : Type u} [Field E] [ValuativeRel E] [TopologicalSpace E]
   [IsNonarchimedeanLocalField E] [CommRing H] [HopfAlgebra E H] {b : WithConv (H →ₐ[E] Breve E)}
 
-namespace KottwitzSet
-
-/-- For basic `b` the coordinate map of the closed embedding `(J_b)_{Breve E} → G_{Breve E}` is
-injective, so the image of the embedding is all of `G_{Breve E}`. -/
-theorem IsBasic.toBaseChangeTwistedCentralizer_injective
-    (hb : IsBasic (.mk _ b : KottwitzSet E H)) :
-    Function.Injective (toBaseChangeTwistedCentralizer
-      (σ := (frobenius E : Breve E →ₐ[E] Breve E)) (fun _ ↦ frobenius_eq_self_iff.1) b).hom :=
-  have := isIso_toBaseChangeTwistedCentralizer_iff_isBasic.2 hb
-  (ConcreteCategory.bijective_of_isIso (toBaseChangeTwistedCentralizer
-    (σ := (frobenius E : Breve E →ₐ[E] Breve E)) (fun _ ↦ frobenius_eq_self_iff.1) b)).1
-
-end KottwitzSet
-
 variable (b) in
 /-- **The pairs of closed subgroups of `J_b` of type `(P(λ), Z(λ))`** for a cocharacter `λ` of `G`
 over `E`: the pairs `(P', M')` such that `P' = h P(λ) h⁻¹` and `M' = h Z(λ) h⁻¹` over `Breve E`, for
 some `h ∈ G(Breve E)`. The group `J_b(E)` acts on them by conjugation. -/
-noncomputable abbrev sigmaCentralizerLeviPairs (l : H →ₐc[E] LaurentPolynomial E) :
+noncomputable abbrev _root_.WithConv.sigmaCentralizerLeviPairs (l : H →ₐc[E] LaurentPolynomial E) :
     SubMulAction (WithConv (sigmaCentralizer b →ₐ[E] E))
       (HopfIdeal E (sigmaCentralizer b) × HopfIdeal E (sigmaCentralizer b)) :=
   twistedCentralizerPairs (σ := (frobenius E : Breve E →ₐ[E] Breve E))
     (fun _ ↦ frobenius_eq_self_iff.1) b (parabolicDefiningHopfIdeal l) (leviDefiningHopfIdeal l)
+
+/-- **Existence of a pair with a given conjugator.** Let `b` be basic and let `t ∈ Z(λ)(Breve E)`
+and `h ∈ G(Breve E)` satisfy `t = h⁻¹ b σ(h)`. Then `J_b` has a pair of closed subgroups that is
+`(h P(λ) h⁻¹, h Z(λ) h⁻¹)` over `Breve E`. -/
+theorem exists_sigmaCentralizerLeviPairs_of_eq
+    (hb : KottwitzSet.IsBasic (.mk _ b : KottwitzSet E H)) {l : H →ₐc[E] LaurentPolynomial E}
+    {h : WithConv (H →ₐ[E] Breve E)}
+    {t : WithConv (quotient (.of E H) (leviDefiningHopfIdeal l) →ₐ[E] Breve E)}
+    (ht : BialgHom.mapDomain (mkQuotient (.of E H) (leviDefiningHopfIdeal l)).hom t =
+      h⁻¹ * b * mapValue (frobenius E : Breve E →ₐ[E] Breve E) h) :
+    ∃ p : b.sigmaCentralizerLeviPairs l,
+      twistedCentralizerImage (σ := (frobenius E : Breve E →ₐ[E] Breve E))
+          (fun _ ↦ frobenius_eq_self_iff.1) b p.val.1 =
+        h • baseChangeHopfIdeal (K := Breve E) (H := .of E H) (parabolicDefiningHopfIdeal l) ∧
+      twistedCentralizerImage (σ := (frobenius E : Breve E →ₐ[E] Breve E))
+          (fun _ ↦ frobenius_eq_self_iff.1) b p.val.2 =
+        h • baseChangeHopfIdeal (K := Breve E) (H := .of E H) (leviDefiningHopfIdeal l) :=
+  exists_twistedCentralizerPairs_of_eq (σ := frobenius E) _ b
+    hb.toBaseChangeTwistedCentralizer_injective
+    (quotientPointsSubgroup_le_stabilizer_prod
+      (parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal l)) ht
 
 section
 
@@ -105,8 +114,9 @@ include hH hl in
 /-- **Levi subgroups of `J_b` for basic `b`.** Let `(I, J)` be a pair of closed subgroups of `J_b`
 with `I = h P(λ) h⁻¹` and `J = h M h⁻¹` over `Breve E`, where `M = Z(λ)`. Then `t = h⁻¹ b σ(h)` lies
 in `M(Breve E)`, it is basic in `M`, and the `σ`-centralizer of `t` in `M` is isomorphic to `J`. The
-isomorphism is `TauCeti.CommHopfAlgCat.twistedCentralizerIsoQuotient`, which is conjugation by
-`h`. -/
+isomorphism is `TauCeti.CommHopfAlgCat.twistedCentralizerIsoQuotient`. On points it is given by
+`m ↦ h m h⁻¹` from the `σ`-centralizer of `t` to `J`, and by `x ↦ h⁻¹ x h` in the opposite
+direction. -/
 theorem exists_isBasic_and_nonempty_iso (hb : KottwitzSet.IsBasic (.mk _ b : KottwitzSet E H))
     {I J : HopfIdeal E (sigmaCentralizer b)} {h : WithConv (H →ₐ[E] Breve E)}
     (hI : twistedCentralizerImage (σ := (frobenius E : Breve E →ₐ[E] Breve E))
@@ -121,7 +131,7 @@ theorem exists_isBasic_and_nonempty_iso (hb : KottwitzSet.IsBasic (.mk _ b : Kot
         KottwitzSet.IsBasic (.mk _ t : KottwitzSet E _) ∧
         Nonempty (sigmaCentralizer t ≅ quotient (sigmaCentralizer b) J) := by
   obtain ⟨t, ht⟩ := exists_mapDomain_mkQuotient_eq (σ := frobenius E) _ b
-    (fun _ ↦ hl.mem_quotientPointsSubgroup_leviDefiningHopfIdeal hH) hI hJ
+    (hl.quotientPointsSubgroup_leviDefiningHopfIdeal_eq_stabilizer hH).ge hI hJ
   refine ⟨t, ht, .of_mapDomain_of_surjective (mkQuotient_surjective (.of E H) _) ?_,
     ⟨twistedCentralizerIsoQuotient _ b hJ ht⟩⟩
   rwa [AlgHom.TwistedConjClasses.mapDomain_mk, ht, MonoidHom.TwistedConjClasses.mk_inv_mul_mul]
@@ -136,18 +146,17 @@ the classes in `B(M)` that map to the class of `b`. If a pair is `(h P(λ) h⁻�
 (`coe_sigmaCentralizerLeviPairsEquiv_mk`). -/
 noncomputable def sigmaCentralizerLeviPairsEquiv :
     MulAction.orbitRel.Quotient (WithConv (sigmaCentralizer b →ₐ[E] E))
-        (sigmaCentralizerLeviPairs b l) ≃
+        (b.sigmaCentralizerLeviPairs l) ≃
       {c : KottwitzSet E (quotient (.of E H) (leviDefiningHopfIdeal l)) //
         AlgHom.TwistedConjClasses.mapDomain _
           (mkQuotient (.of E H) (leviDefiningHopfIdeal l)).hom c = .mk _ b} :=
   twistedCentralizerPairsEquiv (σ := frobenius E) (fun _ ↦ frobenius_eq_self_iff.1) b
-    (parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal l)
-    (fun _ ↦ hl.mem_quotientPointsSubgroup_leviDefiningHopfIdeal hH)
     hb.toBaseChangeTwistedCentralizer_injective
+    (hl.quotientPointsSubgroup_leviDefiningHopfIdeal_eq_stabilizer hH)
 
 /-- The bijection `sigmaCentralizerLeviPairsEquiv` sends the class of a pair that is
 `(h P(λ) h⁻¹, h Z(λ) h⁻¹)` over `Breve E` to the class of `h⁻¹ b σ(h)`, for every such `h`. -/
-theorem coe_sigmaCentralizerLeviPairsEquiv_mk {p : sigmaCentralizerLeviPairs b l}
+theorem coe_sigmaCentralizerLeviPairsEquiv_mk {p : b.sigmaCentralizerLeviPairs l}
     {h : WithConv (H →ₐ[E] Breve E)}
     (hP : twistedCentralizerImage (σ := (frobenius E : Breve E →ₐ[E] Breve E))
       (fun _ ↦ frobenius_eq_self_iff.1) b p.val.1 =
@@ -159,11 +168,12 @@ theorem coe_sigmaCentralizerLeviPairsEquiv_mk {p : sigmaCentralizerLeviPairs b l
     (ht : BialgHom.mapDomain (mkQuotient (.of E H) (leviDefiningHopfIdeal l)).hom t =
       h⁻¹ * b * mapValue (frobenius E : Breve E →ₐ[E] Breve E) h) :
     (sigmaCentralizerLeviPairsEquiv hH hl hb (Quotient.mk _ p)).val = .mk _ t :=
-  coe_twistedCentralizerPairsEquiv_mk (σ := frobenius E) _ b _ _ _ hP hM ht
+  coe_twistedCentralizerPairsEquiv_mk (σ := frobenius E) _ b _ _ hP hM ht
 
 /-- The inverse of `sigmaCentralizerLeviPairsEquiv` sends the class of `t` to the class of the pairs
-that are `(h P(λ) h⁻¹, h Z(λ) h⁻¹)` over `Breve E`, for every `h` with `t = h⁻¹ b σ(h)`. -/
-theorem sigmaCentralizerLeviPairsEquiv_symm_mk {p : sigmaCentralizerLeviPairs b l}
+that are `(h P(λ) h⁻¹, h Z(λ) h⁻¹)` over `Breve E`, for every `h` with `t = h⁻¹ b σ(h)`. Such a
+pair exists by `exists_sigmaCentralizerLeviPairs_of_eq`. -/
+theorem sigmaCentralizerLeviPairsEquiv_symm_mk {p : b.sigmaCentralizerLeviPairs l}
     {h : WithConv (H →ₐ[E] Breve E)}
     (hP : twistedCentralizerImage (σ := (frobenius E : Breve E →ₐ[E] Breve E))
       (fun _ ↦ frobenius_eq_self_iff.1) b p.val.1 =
@@ -173,24 +183,23 @@ theorem sigmaCentralizerLeviPairsEquiv_symm_mk {p : sigmaCentralizerLeviPairs b 
         h • baseChangeHopfIdeal (K := Breve E) (H := .of E H) (leviDefiningHopfIdeal l))
     {t : WithConv (quotient (.of E H) (leviDefiningHopfIdeal l) →ₐ[E] Breve E)}
     (ht : BialgHom.mapDomain (mkQuotient (.of E H) (leviDefiningHopfIdeal l)).hom t =
-      h⁻¹ * b * mapValue (frobenius E : Breve E →ₐ[E] Breve E) h)
-    (htb : AlgHom.TwistedConjClasses.mapDomain _
-      (mkQuotient (.of E H) (leviDefiningHopfIdeal l)).hom (.mk _ t) = .mk _ b) :
-    (sigmaCentralizerLeviPairsEquiv hH hl hb).symm ⟨.mk _ t, htb⟩ = Quotient.mk _ p :=
-  twistedCentralizerPairsEquiv_symm_mk (σ := frobenius E) _ b _ _ _ hP hM ht htb
+      h⁻¹ * b * mapValue (frobenius E : Breve E →ₐ[E] Breve E) h) :
+    (sigmaCentralizerLeviPairsEquiv hH hl hb).symm ⟨.mk _ t, by rw [
+      AlgHom.TwistedConjClasses.mapDomain_mk, ht, MonoidHom.TwistedConjClasses.mk_inv_mul_mul]⟩ =
+        Quotient.mk _ p :=
+  twistedCentralizerPairsEquiv_symm_mk (σ := frobenius E) _ b _ _ hP hM ht
 
 include hH hl hb in
 /-- **Which Levi subgroups occur in `J_b`.** For basic `b` there is a pair of closed subgroups of
 `J_b` of type `(P(λ), Z(λ))` if and only if the class of `b` is in the image of
 `B(Z(λ)) → B(G)`. -/
 theorem nonempty_sigmaCentralizerLeviPairs_iff :
-    Nonempty (sigmaCentralizerLeviPairs b l) ↔
+    Nonempty (b.sigmaCentralizerLeviPairs l) ↔
       (.mk _ b : KottwitzSet E H) ∈ Set.range (AlgHom.TwistedConjClasses.mapDomain _
         (mkQuotient (.of E H) (leviDefiningHopfIdeal l)).hom) :=
   nonempty_twistedCentralizerPairs_iff (σ := frobenius E) (fun _ ↦ frobenius_eq_self_iff.1) b
-    (parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal l)
-    (fun _ ↦ hl.mem_quotientPointsSubgroup_leviDefiningHopfIdeal hH)
     hb.toBaseChangeTwistedCentralizer_injective
+    (hl.quotientPointsSubgroup_leviDefiningHopfIdeal_eq_stabilizer hH)
 
 end
 
