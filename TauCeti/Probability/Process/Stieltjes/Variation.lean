@@ -57,8 +57,7 @@ private theorem ae_eq_one_or_eq_neg_one {X : ι → Ω → ℝ}
 
 /-- **The positive variation from a sign.** Let `K` be a density of a real right-continuous path `X`
 of locally bounded variation for its accumulated variation, integrable on the intervals `(s, t]`.
-Its values are `1` and `-1` almost everywhere, and the positive variation of the path is the
-restriction of its variation to `{K = 1}`. -/
+Then the positive variation of the path is the restriction of its variation to `{K = 1}`. -/
 theorem stieltjesMeasureOfMono_posVariationProcess_eq_restrict {X : ι → Ω → ℝ}
     (hX : LocallyBoundedVariationOn (X · ω) univ) (hc : IsRightContinuous (X · ω)) {K : ι → ℝ}
     (hKi : ∀ s t, IntegrableOn K (Ioc s t) (stieltjesMeasureOfMono (variationProcess X ⊥ · ω)))
@@ -95,8 +94,8 @@ theorem stieltjesMeasureOfMono_posVariationProcess_eq_restrict {X : ι → Ω �
 
 /-- **The negative variation from a sign.** Let `K` be a density of a real right-continuous path `X`
 of locally bounded variation for its accumulated variation, integrable on the intervals `(s, t]`.
-Its values are `1` and `-1` almost everywhere, and the negative variation of the path is the
-restriction of its variation to the complement of `{K = 1}`. -/
+Then the negative variation of the path is the restriction of its variation to the complement of
+`{K = 1}`. -/
 theorem stieltjesMeasureOfMono_negVariationProcess_eq_restrict {X : ι → Ω → ℝ}
     (hX : LocallyBoundedVariationOn (X · ω) univ) (hc : IsRightContinuous (X · ω)) {K : ι → ℝ}
     (hKi : ∀ s t, IntegrableOn K (Ioc s t) (stieltjesMeasureOfMono (variationProcess X ⊥ · ω)))
