@@ -53,6 +53,9 @@ enter only through the finite generation of `End A`.
 * `End.charpoly_of_dim_eq_zero`, `End.trace_of_dim_eq_zero`: the values in dimension zero.
 * `End.charpoly_mul_comm`, `End.trace_mul_comm`: `αβ` and `βα` have the same characteristic
   polynomial and trace.
+* `End.charpolyRat_map_of_forall_degRat_map`, `End.traceRat_map_of_forall_degRat_map`: an additive
+  map `End⁰(A) → End⁰(B)` which preserves `1` and the degree preserves characteristic polynomials
+  and traces.
 * `IsIsogeny.charpoly_eq_of_comp_eq_comp`, `IsIsogeny.charpolyRat_end0AlgEquiv` and
   `End.charpoly_baseChange`: invariance under isogenies and under extension of the ground field.
 
@@ -183,15 +186,22 @@ theorem charpolyRat_smul_eq_scaleRoots (q : ℚ) (x : End0 A) :
 theorem charpolyRat_neg (x : End0 A) : charpolyRat (-x) = (charpolyRat x).scaleRoots (-1) := by
   rw [← charpolyRat_smul_eq_scaleRoots, neg_one_smul]
 
+/-- An additive map `φ : End⁰(A) → End⁰(B)` which preserves `1` and the degree preserves
+characteristic polynomials. The ground fields of `A` and `B` may differ, and `φ` need not preserve
+products: it may also reverse them. -/
+theorem charpolyRat_map_of_forall_degRat_map {K' : Type*} [Field K'] {B : AbelianVariety K'}
+    {F : Type*} [FunLike F (End0 A) (End0 B)] [AddMonoidHomClass F (End0 A) (End0 B)] (φ : F)
+    (h1 : φ 1 = 1) (hφ : ∀ x, degRat B (φ x) = degRat A x) (x : End0 A) :
+    charpolyRat (φ x) = charpolyRat x :=
+  Polynomial.funext fun q ↦ by
+    rw [eval_charpolyRat, eval_charpolyRat, ← hφ, map_sub φ, map_rat_smul φ, h1]
+
 /-- The characteristic polynomial on `End⁰(A)` is unchanged by extension of the ground field. -/
 @[simp]
 theorem charpolyRat_baseChange (x : End0 A) (L : Type u) [Field L] [Algebra K L] :
     charpolyRat (tensorEndBaseChange ℚ A L x) = charpolyRat x :=
-  Polynomial.funext fun q ↦ by
-    have h : tensorEndBaseChange ℚ A L (q • 1 - x) = q • 1 - tensorEndBaseChange ℚ A L x := by
-      rw [map_sub, ← Algebra.algebraMap_eq_smul_one (A := End0 A) q, AlgHom.commutes,
-        Algebra.algebraMap_eq_smul_one]
-    rw [eval_charpolyRat, eval_charpolyRat, ← h, degRat_baseChange]
+  charpolyRat_map_of_forall_degRat_map (tensorEndBaseChange ℚ A L)
+    (by simp [Algebra.TensorProduct.one_def]) (degRat_baseChange · L) x
 
 /-- The isomorphism `End⁰(A) ≃ End⁰(B)` induced by an isogeny `A ⟶ B` preserves characteristic
 polynomials. -/
@@ -199,10 +209,7 @@ polynomials. -/
 theorem _root_.TauCeti.AlgebraicGeometry.AbelianVariety.IsIsogeny.charpolyRat_end0AlgEquiv
     {f : A ⟶ B} (hf : IsIsogeny f) (x : End0 A) :
     charpolyRat (hf.end0AlgEquiv x) = charpolyRat x :=
-  Polynomial.funext fun q ↦ by
-    have h : hf.end0AlgEquiv (q • 1 - x) = q • 1 - hf.end0AlgEquiv x := by
-      rw [map_sub, map_smul, map_one]
-    rw [eval_charpolyRat, eval_charpolyRat, ← h, hf.degRat_end0AlgEquiv]
+  charpolyRat_map_of_forall_degRat_map hf.end0AlgEquiv (map_one _) hf.degRat_end0AlgEquiv x
 
 /-- **The degree of a polynomial in `x` is a product over the roots of the characteristic
 polynomial of `x`**: if `P_x` splits over an extension `S` of `ℚ` with roots `a₁, …, a_{2g}`, then
@@ -252,18 +259,28 @@ theorem traceRat_mul_comm (x y : End0 A) : traceRat A (x * y) = traceRat A (y * 
 theorem traceRat_one (hg : A.dim = g) : traceRat A 1 = 2 * g := by
   rw [traceRat_eq_trace_degDeterminant hg, Determinant.trace_one, Nat.cast_mul, Nat.cast_ofNat]
 
+/-- An additive map `φ : End⁰(A) → End⁰(B)` which preserves `1` and the degree preserves traces.
+The ground fields of `A` and `B` may differ. -/
+theorem traceRat_map_of_forall_degRat_map {K' : Type*} [Field K'] {B : AbelianVariety K'}
+    {F : Type*} [FunLike F (End0 A) (End0 B)] [AddMonoidHomClass F (End0 A) (End0 B)] (φ : F)
+    (h1 : φ 1 = 1) (hφ : ∀ x, degRat B (φ x) = degRat A x) (x : End0 A) :
+    traceRat B (φ x) = traceRat A x := by
+  rw [traceRat_eq_neg_nextCoeff, traceRat_eq_neg_nextCoeff,
+    charpolyRat_map_of_forall_degRat_map φ h1 hφ]
+
 /-- The trace on `End⁰(A)` is unchanged by extension of the ground field. -/
 @[simp]
 theorem traceRat_baseChange (x : End0 A) (L : Type u) [Field L] [Algebra K L] :
-    traceRat (A.baseChange L) (tensorEndBaseChange ℚ A L x) = traceRat A x := by
-  rw [traceRat_eq_neg_nextCoeff, traceRat_eq_neg_nextCoeff, charpolyRat_baseChange]
+    traceRat (A.baseChange L) (tensorEndBaseChange ℚ A L x) = traceRat A x :=
+  traceRat_map_of_forall_degRat_map (tensorEndBaseChange ℚ A L)
+    (by simp [Algebra.TensorProduct.one_def]) (degRat_baseChange · L) x
 
 /-- The isomorphism `End⁰(A) ≃ End⁰(B)` induced by an isogeny `A ⟶ B` preserves traces. -/
 @[simp]
 theorem _root_.TauCeti.AlgebraicGeometry.AbelianVariety.IsIsogeny.traceRat_end0AlgEquiv
     {f : A ⟶ B} (hf : IsIsogeny f) (x : End0 A) :
-    traceRat B (hf.end0AlgEquiv x) = traceRat A x := by
-  rw [traceRat_eq_neg_nextCoeff, traceRat_eq_neg_nextCoeff, hf.charpolyRat_end0AlgEquiv]
+    traceRat B (hf.end0AlgEquiv x) = traceRat A x :=
+  traceRat_map_of_forall_degRat_map hf.end0AlgEquiv (map_one _) hf.degRat_end0AlgEquiv x
 
 /-! ### The characteristic polynomial on `End A` -/
 
