@@ -80,6 +80,7 @@ skew-adjoint part `skewAdjointPart R x` of a skew-adjoint element `x` is `x` its
   and `y`, then `(x y⁻¹)* A (x y⁻¹) = B`.
 * `Units.star_neg`: in a star ring, `star (-u) = -star u` for a unit `u`; in particular `star`
   fixes the unit `-1`.
+* `Units.star_neg_mul_neg`: in a star ring, `star (-u) * -u = star u * u` for a unit `u`.
 * `RingEquiv.toRingHom_starRingAut`: the ring map underlying `starRingAut` is `starRingEnd R`.
 * `RingHom.star_comp_right`: conjugating a ring homomorphism into a star ring commutes with
   precomposition.
@@ -372,6 +373,10 @@ variable {R : Type*} [Ring R] [StarRing R]
 @[simp]
 theorem star_neg (u : Rˣ) : star (-u) = -star u :=
   Units.ext (_root_.star_neg (u : R))
+
+/-- Negating a unit `u` of a star ring keeps its norm `star u * u`. -/
+theorem star_neg_mul_neg (u : Rˣ) : star (-u) * -u = star u * u := by
+  rw [Units.star_neg, neg_mul_neg]
 
 end Units
 

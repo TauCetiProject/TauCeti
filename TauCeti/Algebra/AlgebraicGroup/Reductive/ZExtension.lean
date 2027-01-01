@@ -191,7 +191,7 @@ theorem isIso_of_isIsogeny (hf : CommHopfAlgCat.IsIsogeny f.hom) : IsIso f := by
   have : ConnectedSpace (PrimeSpectrum Z) := (hZ.geometricallyConnected k _).connectedSpace
   have hker : CommHopfAlgCat.kernelHopfIdeal f.hom = HopfIdeal.augmentation k Gt.obj :=
     (HopfIdeal.augmentation_quotient_eq_bot_iff _).1
-      (HopfIdeal.augmentation_eq_bot_of_moduleFinite (k := k) (H := Z))
+      (HopfIdeal.augmentation_eq_bot_of_isIntegral (k := k) (H := Z))
   have : IsIso f.hom := f.hom.isIso_iff_injective_and_kernelHopfIdeal_eq_augmentation.2
     ⟨h.faithfullyFlat.injective, hker⟩
   exact (ObjectProperty.isIso_hom_iff f).1 this
