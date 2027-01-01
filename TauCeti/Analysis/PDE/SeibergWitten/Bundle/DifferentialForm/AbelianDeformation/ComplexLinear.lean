@@ -34,6 +34,8 @@ sections of `ℝ ⊕ Λ⁺_s`, where the quadratic map of the Seiberg–Witten e
 
 * `TauCeti.SpinCStructure.deformationTargetEquiv`: the identification
   `Γ(Λ⁰ T*M ⊕ Λ⁺) ≃ Γ(ℝ ⊕ Λ⁺_s)`.
+* `TauCeti.SpinCStructure.rescaledDeformationTargetEquiv`: the target rescaling followed by this
+  identification, which carries Taubes's homotopy `δ_t` to `T_t`.
 * `TauCeti.SpinCStructure.abelianDeformationHomotopySection`: the homotopy `T_t` on sections.
 * `TauCeti.SpinCStructure.abelianDeformationTargetComplexStructure`: the complex structure `J_S` on
   `Γ(ℝ ⊕ Λ⁺_s)`.
@@ -51,6 +53,9 @@ sections of `ℝ ⊕ Λ⁺_s`, where the quadratic map of the Seiberg–Witten e
   the identification is `TauCeti.SpinCStructure.deformationTargetEquivSection`.
 * `TauCeti.SpinCStructure.abelianDeformationHomotopySection_one`: `T₁` is the rescaled complex
   deformation operator of `j`.
+* `TauCeti.SpinCStructure.`
+  `abelianDeformationTargetComplexStructure_rescaledDeformationTargetEquiv`: `J_S` is Taubes's
+  structure `J′` on the sections of `Λ⁰ T*M ⊕ Λ⁺`, read through the rescaled identification.
 
 ## References
 
@@ -224,6 +229,38 @@ theorem deformationTargetEquiv_apply_eq_deformationTargetFiberEval (q : Deformat
     ← alternatingFormEquiv_symm_selfDualFormEquiv_symm (hso x), LinearEquiv.symm_apply_apply,
     SeibergWitten.deformationTargetFiberEval_apply]
 
+variable (o hQ b) in
+/-- **The rescaled identification of the two models of the target bundle**: the isomorphism of the
+smooth sections of `Λ⁰ T*M ⊕ Λ⁺` with those of `ℝ ⊕ Λ⁺_s` which carries Taubes's homotopy `δ_t` to
+`T_t`. It is the target rescaling `TauCeti.SeibergWitten.deformationTargetRescaleSection` followed
+by `TauCeti.SpinCStructure.deformationTargetEquiv`, and is linear over the smooth functions. -/
+def rescaledDeformationTargetEquiv : DeformationTargetSection oM ≃ₗ[C^∞⟮I, M; ℝ⟯] Γ(ℝ⊕Λ⁺) :=
+  { deformationTargetRescaleSection oM with
+    map_smul' := mem_differentialOperators_zero_iff.1
+      (SeibergWitten.deformationTargetRescaleSection_mem_differentialOperators_zero oM) }
+    ≪≫ₗ s.deformationTargetEquiv o hQ b hs hso
+
+/-- The rescaled identification of the targets is the rescaling followed by the identification of
+the two models of the target bundle. -/
+theorem rescaledDeformationTargetEquiv_apply (q : DeformationTargetSection oM) :
+    s.rescaledDeformationTargetEquiv o hQ b hs hso q =
+      s.deformationTargetEquiv o hQ b hs hso (deformationTargetRescaleSection oM q) :=
+  (rfl)
+
+/-- On pairs of forms, `TauCeti.SpinCStructure.rescaledDeformationTargetEquiv` is the rescaling
+`TauCeti.SeibergWitten.deformationTargetRescale` followed by
+`TauCeti.SpinCStructure.deformationTargetEquivSection`. -/
+@[simp]
+theorem rescaledDeformationTargetEquiv_deformationTargetSectionEquiv
+    (p : SmoothForm I M ℝ 0 × SmoothForm.selfDualForms (I := I) (M := M) oM) :
+    s.rescaledDeformationTargetEquiv o hQ b hs hso (deformationTargetSectionEquiv oM p) =
+      s.deformationTargetEquivSection o hQ b hs hso
+        (SeibergWitten.deformationTargetRescale oM p) := by
+  rw [rescaledDeformationTargetEquiv_apply,
+    ← s.deformationTargetEquiv_deformationTargetSectionEquiv hs hso]
+  congr 1
+  refine ContMDiffSection.ext fun x ↦ Prod.ext ?_ (Subtype.ext ?_) <;> simp
+
 omit [FiniteDimensional ℝ EM] [ContinuousFiberNorm EM (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ EM (fun x : M ↦ TangentSpace I x)] [T2Space M]
   [ContMDiffFiberBundle ∞ SpinC s.P I IC] in
@@ -264,12 +301,20 @@ variable {j : SmoothAlmostComplexStructure I M} (hjo : j.IsCompatibleOrientation
 variable (o hQ b) in
 /-- **Taubes's homotopy `T_t` on the sections of `ℝ ⊕ Λ⁺_s`**, from the abelian deformation operator
 `T θ = (2 div θ♯, d⁺θ)` of `s` (`t = 0`) to an operator which is complex linear for the complex
-structures of an almost complex structure `j` (`t = 1`): the homotopy
-`TauCeti.SeibergWitten.abelianDeformationHomotopy` read through
-`TauCeti.SpinCStructure.deformationTargetEquiv`. -/
+structures of an almost complex structure `j` (`t = 1`): the homotopy `δ_t` on sections
+(`TauCeti.SeibergWitten.deformationHomotopySection`) followed by the target rescaling and the
+identification of the two models of the target bundle
+(`TauCeti.SpinCStructure.rescaledDeformationTargetEquiv`). -/
 def abelianDeformationHomotopySection (t : ℝ) : Γ¹ →ₗ[ℝ] Γ(ℝ⊕Λ⁺) :=
-  (s.deformationTargetEquiv o hQ b hs hso).toLinearMap.restrictScalars ℝ ∘ₗ
-    (deformationTargetRescaleSection oM).toLinearMap ∘ₗ deformationHomotopySection oM j hjo t
+  (s.rescaledDeformationTargetEquiv o hQ b hs hso).toLinearMap.restrictScalars ℝ ∘ₗ
+    deformationHomotopySection oM j hjo t
+
+/-- `T_t` on sections is `δ_t` followed by the target rescaling and the identification of the two
+models of the target bundle (`TauCeti.SpinCStructure.rescaledDeformationTargetEquiv`). -/
+theorem abelianDeformationHomotopySection_apply (t : ℝ) (θ : Γ¹) :
+    s.abelianDeformationHomotopySection o hQ b hs hso hjo t θ =
+      s.rescaledDeformationTargetEquiv o hQ b hs hso (deformationHomotopySection oM j hjo t θ) :=
+  (rfl)
 
 /-- The value of `T_t θ` at `x`, read in `ℝ × ⋀² T_x M`, is that of the homotopy
 `TauCeti.SeibergWitten.abelianDeformationHomotopy` of the oriented manifold. -/
@@ -279,8 +324,9 @@ theorem abelianDeformationHomotopySection_apply_eq_deformationTargetEval (t : �
         (s.abelianDeformationHomotopySection o hQ b hs hso hjo t θ x).2) =
       deformationTargetEval oM x
         (abelianDeformationHomotopy oM j hjo t (SmoothBundleForm.ofContMDiffSection θ)) := by
-  refine (s.deformationTargetEquiv_apply_eq_deformationTargetFiberEval hs hso _ x).trans ?_
-  rw [SeibergWitten.abelianDeformationHomotopy_apply,
+  rw [abelianDeformationHomotopySection_apply, rescaledDeformationTargetEquiv_apply,
+    deformationTargetEquiv_apply_eq_deformationTargetFiberEval,
+    SeibergWitten.abelianDeformationHomotopy_apply,
     SeibergWitten.deformationTargetEval_deformationTargetRescale]
   simp
 
@@ -349,11 +395,9 @@ theorem abelianDeformationHomotopySection_sub_mem_differentialOperators_zero (t 
         s.abelianDeformationSection o hQ b hs ∈
       differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Γ¹ Γ(ℝ⊕Λ⁺) 0 := by
   have h := comp_mem_differentialOperators (m := 0) (k := 0)
-    ((s.deformationTargetEquiv o hQ b hs hso
+    ((s.rescaledDeformationTargetEquiv o hQ b hs hso
       ).toLinearMap.restrictScalars_mem_differentialOperators_zero)
-    (comp_mem_differentialOperators (m := 0) (k := 0)
-      (SeibergWitten.deformationTargetRescaleSection_mem_differentialOperators_zero oM)
-      (SeibergWitten.deformationHomotopySection_sub_mem_differentialOperators_zero oM j hjo t))
+    (SeibergWitten.deformationHomotopySection_sub_mem_differentialOperators_zero oM j hjo t)
   rw [← s.abelianDeformationHomotopySection_zero hs hso hjo]
   simpa only [abelianDeformationHomotopySection, LinearMap.comp_sub,
     SeibergWitten.deformationHomotopySection_zero] using h
@@ -388,8 +432,18 @@ structure `j`: at every point it is `TauCeti.SeibergWitten.rescaledDeformationCo
 `J_S(f, η) = (-2 ⟨ω, η⟩, (f / 4) ω + D_j η / 2)` for the Kähler form `ω` of `j`. -/
 def abelianDeformationTargetComplexStructure : AlmostComplexStructure Γ(ℝ⊕Λ⁺) :=
   (deformationTargetSectionComplexStructure oM j hjo).transport
-    ((deformationTargetRescaleSection oM).trans
-      ((s.deformationTargetEquiv o hQ b hs hso).restrictScalars ℝ))
+    ((s.rescaledDeformationTargetEquiv o hQ b hs hso).restrictScalars ℝ)
+
+/-- **`J_S` is Taubes's structure `J′` on the sections of `Λ⁰ T*M ⊕ Λ⁺`**, read through the target
+rescaling and the identification of the two models of the target bundle
+(`TauCeti.SpinCStructure.rescaledDeformationTargetEquiv`). -/
+theorem abelianDeformationTargetComplexStructure_rescaledDeformationTargetEquiv
+    (q : DeformationTargetSection oM) :
+    s.abelianDeformationTargetComplexStructure o hQ b hs hso hjo
+        (s.rescaledDeformationTargetEquiv o hQ b hs hso q) =
+      s.rescaledDeformationTargetEquiv o hQ b hs hso
+        (deformationTargetSectionComplexStructure oM j hjo q) := by
+  simp [abelianDeformationTargetComplexStructure]
 
 /-- The value of `J_S` at a point, read in `ℝ × ⋀² T_x M`. -/
 theorem abelianDeformationTargetComplexStructure_apply_eq_rescaledDeformationComplexStructure
@@ -403,12 +457,10 @@ theorem abelianDeformationTargetComplexStructure_apply_eq_rescaledDeformationCom
       deformationTargetFiberEval oM x (deformationTargetRescaleSection oM q x) =
         deformationFiberRescale (TangentSpace I x) (deformationTargetFiberEval oM x (q x)) := by
     refine Prod.ext ?_ ?_ <;> simp
-  obtain ⟨q, rfl⟩ := ((deformationTargetRescaleSection oM).trans
-    ((s.deformationTargetEquiv o hQ b hs hso).restrictScalars ℝ)).surjective w
-  rw [abelianDeformationTargetComplexStructure, AlmostComplexStructure.transport_apply,
-    LinearEquiv.symm_apply_apply]
-  simp only [LinearEquiv.trans_apply, LinearEquiv.restrictScalars_apply]
-  rw [deformationTargetEquiv_apply_eq_deformationTargetFiberEval,
+  obtain ⟨q, rfl⟩ := (s.rescaledDeformationTargetEquiv o hQ b hs hso).surjective w
+  rw [abelianDeformationTargetComplexStructure_rescaledDeformationTargetEquiv,
+    rescaledDeformationTargetEquiv_apply, rescaledDeformationTargetEquiv_apply,
+    deformationTargetEquiv_apply_eq_deformationTargetFiberEval,
     deformationTargetEquiv_apply_eq_deformationTargetFiberEval, hR, hR,
     SeibergWitten.rescaledDeformationComplexStructure_deformationFiberRescale]
   exact congrArg _
