@@ -37,6 +37,8 @@ The coefficients are an arbitrary category `A` for which the functors involved e
   and along a composite.
 * `AlgebraicGeometry.Scheme.Hom.smallEtaleExtensionByZeroCongr`: extension by zero along equal
   morphisms.
+* `AlgebraicGeometry.Scheme.Hom.sheafPullbackComp'_smallEtaleMapComp`: the comparison of sheaf
+  pullbacks along an arbitrary factorization `j ≫ k = jk`.
 * `AlgebraicGeometry.Scheme.Hom.smallEtaleExtensionByZeroComp_id_left`,
   `AlgebraicGeometry.Scheme.Hom.smallEtaleExtensionByZeroComp_id_right` and
   `AlgebraicGeometry.Scheme.Hom.smallEtaleExtensionByZeroComp_assoc`: the unit and associativity
@@ -270,8 +272,10 @@ end Congr
 
 section Coherence
 
-/-- The comparison along a factorization `jk = j ≫ k`, as a comparison of sheaf pullbacks. -/
-private theorem sheafPullbackComp'_smallEtaleMapComp (j : X ⟶ Y) (k : Y ⟶ Z) (jk : X ⟶ Z)
+/-- Along an arbitrary factorization `j ≫ k = jk`, the comparison of sheaf pullbacks induced by
+`smallEtaleMapComp j k` and `smallEtaleMapCongr h` is the inverse of
+`j.smallEtaleExtensionByZeroComp A k` followed by `smallEtaleExtensionByZeroCongr A h`. -/
+theorem sheafPullbackComp'_smallEtaleMapComp (j : X ⟶ Y) (k : Y ⟶ Z) (jk : X ⟶ Z)
     [Etale j] [Etale k] [Etale jk] (h : j ≫ k = jk)
     [(j.smallEtaleMap.sheafPushforwardContinuous A (smallEtaleTopology X)
       (smallEtaleTopology Y)).IsRightAdjoint]
