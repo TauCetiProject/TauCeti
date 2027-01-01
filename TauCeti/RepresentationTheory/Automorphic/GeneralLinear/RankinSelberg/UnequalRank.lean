@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.LocalField.RankinSelberg.UnequalRank
 public import TauCeti.RepresentationTheory.Automorphic.GeneralLinear.Cuspidal.MirabolicProjection
 public import TauCeti.RepresentationTheory.Automorphic.GeneralLinear.RankinSelberg.Unfolding
-import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Determinant
 import TauCeti.RepresentationTheory.Automorphic.GeneralLinear.Cuspidal.FourierExpansion
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Stable
 
@@ -32,16 +31,21 @@ and `ψ⁻¹`. The right side is the integral `TauCeti.RankinSelberg.unequalRank
 over local fields, here over `𝔸`.
 
 The proof replaces `ℙ φ` by its Fourier expansion, a sum over `Nₘ(K) \ GLₘ(K)`, and unfolds that sum
-(`TauCeti.GlobalNumberFields.integral_tsum_map_out_mul_of_isWhittakerFunction`).
+(`TauCeti.GlobalNumberFields.integral_mul_absDet_cpow_eq_of_tsum_eq`).
 
 The function `φ` need not be smooth or of moderate growth: it is continuous, mirabolic invariant,
-and has vanishing constant terms. The absolute convergence of the unfolded integral is a hypothesis.
-It is known for cusp forms and large `Re s`, and is not proved in this file. It implies the absolute
-convergence of the Fourier expansion at almost every `h` with `φ'(h) ≠ 0`.
+and has vanishing constant terms. The convergence hypothesis is that
+
+`∫_{Nₘ(𝔸) \ GLₘ(𝔸)} |W_φ(diag(h, I)) |det h| ^ (s - (n - m) / 2)| ∫_{Nₘ(K) \ Nₘ(𝔸)} |φ'(u h)| du dh`
+
+is finite. This is stronger than the absolute convergence of the integral of Whittaker functions
+above, in which `|W'_φ'(h)|` takes the place of the mean of `|φ'(u h)|`. It is known for cusp forms
+and large `Re s`, and is not proved in this file. It implies the absolute convergence of the Fourier
+expansion at almost every `h` with `φ'(h) ≠ 0`.
 
 ## Main results
 
-* `TauCeti.GlobalNumberFields.integral_mirabolicProjection_mul_eq_unequalRankIntegral`: the
+* `TauCeti.GlobalNumberFields.integral_mirabolicProjection_mul_eq_mul_unequalRankIntegral`: the
   unfolding of the global integral for `m < n`.
 
 ## References
@@ -70,17 +74,18 @@ private theorem hasSum_mirabolicProjection (hψ : Continuous ψ) (h1 : ψ ≠ 1)
     HasSum (fun p : UpperUnitriangularQuotient (Fin (m + 1)) K ↦ whittakerCoefficient ψ φ
       (stabilizeGL 𝔸[K] (by omega) (map (algebraMap K 𝔸[K]) p.out * g)))
       (mirabolicProjection ψ k φ (leftCornerGL g 0)) := by
+  have hN := hφ.upperUnitriangularGroupMap_mul
   have hW (p : UpperUnitriangularQuotient (Fin (m + 1)) K) :
       whittakerCoefficient ψ (mirabolicProjection (m := m + 1) ψ k φ)
         (leftCornerGL (map (algebraMap K 𝔸[K]) p.out) 0 * leftCornerGL g 0) =
       whittakerCoefficient ψ φ
         (stabilizeGL 𝔸[K] (by omega) (map (algebraMap K 𝔸[K]) p.out * g)) := by
-    rw [whittakerCoefficient_mirabolicProjection hψ hK hc hφ, leftCornerGL_zero, leftCornerGL_zero,
+    rw [whittakerCoefficient_mirabolicProjection hψ hK hc hN, leftCornerGL_zero, leftCornerGL_zero,
       ← map_mul, stabilizeGL_stabilizeGL]
   simp only [← hW] at hsum ⊢
-  exact hasSum_whittakerCoefficient hψ h1 hK (continuous_mirabolicProjection hψ hK hc hφ)
+  exact hasSum_whittakerCoefficient hψ h1 hK (continuous_mirabolicProjection hψ hK hc hN)
     (isLeftMirabolicInvariant_mirabolicProjection hK hφ)
-    (hasVanishingConstantTerms_mirabolicProjection hψ hK hc hφ hcusp) Quotient.out_eq _ hsum
+    (hasVanishingConstantTerms_mirabolicProjection hψ hK hc hN hcusp) Quotient.out_eq _ hsum
 
 variable (μ : Measure (GL (Fin (m + 1)) 𝔸[K])) [μ.IsHaarMeasure]
   (ν : Measure (upperUnitriangularGroup (Fin (m + 1)) 𝔸[K])) [ν.IsHaarMeasure]
@@ -94,7 +99,7 @@ is the volume of `Nₘ(K) \ Nₘ(𝔸)` times the integral over `Nₘ(𝔸) \ GL
 `W_φ(diag(h, I)) W'_φ'(h) |det h| ^ (s - (n - m) / 2)`, if the integral over `Nₘ(𝔸) \ GLₘ(𝔸)` of
 `|W_φ(diag(h, I)) |det h| ^ (s - (n - m) / 2)| ∫_{Nₘ(K) \ Nₘ(𝔸)} |φ'(u h)| du` is finite. In the
 statement `m` and `n` are `m + 1` and `m + 1 + k + 1`, so that `n - m = k + 1`. -/
-theorem integral_mirabolicProjection_mul_eq_unequalRankIntegral (hψ : Continuous ψ) (h1 : ψ ≠ 1)
+theorem integral_mirabolicProjection_mul_eq_mul_unequalRankIntegral (hψ : Continuous ψ) (h1 : ψ ≠ 1)
     (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1) (hc : Continuous φ)
     (hφ : IsLeftMirabolicInvariant φ) (hcusp : HasVanishingConstantTerms φ)
     (hφ'm : Measurable φ')
@@ -109,30 +114,15 @@ theorem integral_mirabolicProjection_mul_eq_unequalRankIntegral (hψ : Continuou
       ν.real (upperUnitriangularFundamentalDomain K (Fin (m + 1))) *
         RankinSelberg.unequalRankIntegral (j := 0) (by omega) (ν.quotientMeasure μ) (dirac 0)
           (whittakerCoefficient ψ φ) (whittakerCoefficient ψ⁻¹ φ') s := by
-  have hWφ := isWhittakerFunction_whittakerCoefficient hK hφ.upperUnitriangularGroupMap_mul
-  have hW := (hWφ.comp_stabilizeGL (m := m) (by omega)).mul_of_invariant
-    (F := fun g ↦ ((absDet g : ℝ) : ℂ) ^ (s - (k + 1) / 2)) fun u g ↦ by simp
-  have hWm : Measurable fun g : GL (Fin (m + 1)) 𝔸[K] ↦ whittakerCoefficient ψ φ
-      (stabilizeGL 𝔸[K] (by omega) g) * ((absDet g : ℝ) : ℂ) ^ (s - (k + 1) / 2) := by
-    simp only [absDet_eq_ideleNorm_det]
-    exact (((continuous_whittakerCoefficient hψ hc).comp (continuous_stabilizeGL _)).mul
-      (continuous_ideleNorm_det_cpow _)).measurable
-  have h := integral_tsum_map_out_mul_of_isWhittakerFunction μ ν hK hW hWm hφ' hφ'm hfin
-  rw [RankinSelberg.unequalRankIntegral_index_zero, probReal_univ, Complex.ofReal_one, one_mul]
+  have hW := (isWhittakerFunction_whittakerCoefficient hK
+    hφ.upperUnitriangularGroupMap_mul).comp_stabilizeGL (m := m) (by omega)
+  have hWm := ((continuous_whittakerCoefficient hψ hc).comp
+    (continuous_stabilizeGL (by omega : m + 1 ≤ m + 1 + k + 1))).measurable
   have hexp : s - (((m + 1 + k + 1 : ℕ) : ℂ) - (m + 1 : ℕ)) / 2 = s - (k + 1) / 2 := by
     push_cast; ring
+  rw [RankinSelberg.unequalRankIntegral_index_zero, probReal_univ, Complex.ofReal_one, one_mul,
+    integral_mul_absDet_cpow_eq_of_tsum_eq μ ν hK hW hWm hφ' hφ'm
+      (fun g hsum ↦ (hasSum_mirabolicProjection hψ h1 hK hc hφ hcusp g hsum).tsum_eq) _ hfin]
   simp only [hexp]
-  refine Eq.trans (integral_congr_ae ?_) (h.trans ?_)
-  · filter_upwards [ae_summable_norm_map_out_mul_of_isWhittakerFunction μ ν hK hW hWm hφ' hφ'm
-      hfin] with q hq
-    by_cases hq0 : φ' q.out = 0
-    · simp [hq0]
-    have hsum := (hq hq0).of_norm
-    simp only [map_mul absDet, absDet_map_algebraMap, one_mul] at hsum ⊢
-    rw [summable_mul_right_iff (Complex.cpow_ne_zero_iff.2 (.inl (coe_absDet_ne_zero _)))] at hsum
-    rw [tsum_mul_right, (hasSum_mirabolicProjection hψ h1 hK hc hφ hcusp _ hsum).tsum_eq]
-    ring
-  · congr 1
-    exact integral_congr_ae (.of_forall fun q ↦ by ring)
 
 end TauCeti.GlobalNumberFields

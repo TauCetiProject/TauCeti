@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Adeles.BorelSpace
 public import TauCeti.RepresentationTheory.Automorphic.GeneralLinear.WhittakerCoefficient
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.NumberTheory.NumberField.Global.Adeles.RationalMatrices
+import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Determinant
 
 /-!
 # Unfolding a sum over `N(K) \ GLₙ(K)` of values of a Whittaker function
@@ -38,6 +39,8 @@ unitary central character are, it follows from the convergence of `∫_{N(𝔸) 
 ## Main results
 
 * `TauCeti.GlobalNumberFields.integral_tsum_map_out_mul_of_isWhittakerFunction`: the unfolding.
+* `TauCeti.GlobalNumberFields.integral_mul_absDet_cpow_eq_of_tsum_eq`: the unfolding with a factor
+  `|det g| ^ s`, for a function that is the sum `∑_γ W(γ g)` wherever this sum converges absolutely.
 * `TauCeti.GlobalNumberFields.ae_summable_norm_map_out_mul_of_isWhittakerFunction`: the sum over `γ`
   converges absolutely at almost every `g` with `φ(g) ≠ 0`.
 * `TauCeti.GlobalNumberFields.lintegral_eNorm_mul_setLIntegral_ne_top`: the convergence hypothesis
@@ -58,28 +61,6 @@ namespace TauCeti.GlobalNumberFields
 
 variable {K : Type*} [Field K] [NumberField K] {n : ℕ}
 
-/-- `N(K)`, as a subgroup of `GLₙ(𝔸)`, consists of the images of the upper-unitriangular matrices
-over `K`. -/
-private theorem mem_map_principalUpperUnitriangularSubgroup {g : GL (Fin n) 𝔸[K]} :
-    g ∈ (principalUpperUnitriangularSubgroup K (Fin n)).map
-        (upperUnitriangularGroup (Fin n) 𝔸[K]).subtype ↔
-      ∃ γ ∈ upperUnitriangularGroup (Fin n) K,
-        GeneralLinearGroup.map (algebraMap K 𝔸[K]) γ = g := by
-  simp only [Subgroup.mem_map, mem_principalUpperUnitriangularSubgroup, Subgroup.coe_subtype]
-  constructor
-  · rintro ⟨_, ⟨γ, rfl⟩, rfl⟩
-    exact ⟨γ, γ.property, (UpperUnitriangularGroup.coe_map _ _).symm⟩
-  · rintro ⟨γ, hγ, rfl⟩
-    exact ⟨_, ⟨⟨γ, hγ⟩, rfl⟩, UpperUnitriangularGroup.coe_map _ _⟩
-
-/-- `N(K)` is contained in the image of `GLₙ(K)` in `GLₙ(𝔸)`. -/
-private theorem map_principalUpperUnitriangularSubgroup_le_range :
-    (principalUpperUnitriangularSubgroup K (Fin n)).map
-        (upperUnitriangularGroup (Fin n) 𝔸[K]).subtype ≤
-      (GeneralLinearGroup.map (n := Fin n) (algebraMap K 𝔸[K])).range := fun _ hg ↦
-  let ⟨γ, _, hγ⟩ := mem_map_principalUpperUnitriangularSubgroup.1 hg
-  ⟨γ, hγ⟩
-
 /-- The chosen representatives of the cosets in `N(K) \ GLₙ(K)` represent the cosets of `N(K)` in
 the image of `GLₙ(K)` in `GLₙ(𝔸)`. -/
 private theorem existsUnique_mul_inv_out_mem
@@ -96,7 +77,7 @@ private theorem existsUnique_mul_inv_out_mem
         ((GeneralLinearGroup.map (algebraMap K 𝔸[K])).rangeRestrict q.out)⁻¹ : GL (Fin n) 𝔸[K]) ∈
           (principalUpperUnitriangularSubgroup K (Fin n)).map
             (upperUnitriangularGroup (Fin n) 𝔸[K]).subtype ↔ q = Quotient.mk _ γ := by
-    rw [mem_map_principalUpperUnitriangularSubgroup, eq_comm, ← q.out_eq,
+    rw [mem_map_subtype_principalUpperUnitriangularSubgroup, eq_comm, ← q.out_eq,
       UpperUnitriangularQuotient.mk_eq_mk_iff, q.out_eq]
     refine exists_congr fun u ↦ and_congr_right fun _ ↦ ?_
     rw [Subgroup.coe_inv, MonoidHom.coe_rangeRestrict, eq_mul_inv_iff_mul_eq, ← map_mul,
@@ -159,7 +140,6 @@ private theorem setIntegral_mul (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) =
   simp only [Pi.mul_apply, apply_coe_mul hW, h]
   ring
 
-
 /-- **Absolute convergence of the unfolded sum.** Let `W` be a measurable Whittaker function for `ψ`
 on `GLₙ(𝔸)`, and let `φ` be measurable and left invariant under `GLₙ(K)`. If
 `∫_{N(𝔸) \ GLₙ(𝔸)} |W(g)| ∫_{N(K) \ N(𝔸)} |φ(u g)| du dg` is finite, then `∑_γ W(γ g)`, with `γ` in
@@ -176,8 +156,8 @@ theorem ae_summable_norm_map_out_mul_of_isWhittakerFunction
       Summable fun p : UpperUnitriangularQuotient (Fin (n + 1)) K ↦
         ‖W (GeneralLinearGroup.map (algebraMap K 𝔸[K]) p.out * q.out)‖ := by
   refine (Subgroup.ae_summable_norm_quotientMeasure_count (μ := μ) (ν := ν)
-    map_principalUpperUnitriangularSubgroup_le_range existsUnique_mul_inv_out_mem
-    (isFundamentalDomain_upperUnitriangularFundamentalDomain K ν) (hWm.mul hφm)
+    (map_subtype_principalUpperUnitriangularSubgroup_le_range K _) existsUnique_mul_inv_out_mem
+    (isFundamentalDomain_upperUnitriangularFundamentalDomain K ν) (hWm.mul hφm).stronglyMeasurable
     (apply_mul_of_mem hK hW hφ) (by simpa only [setLIntegral_eNorm_mul hW] using hfin)).mono
       fun q hq hq0 ↦ ?_
   simpa [hφ, summable_mul_right_iff (norm_ne_zero_iff.2 hq0)] using hq
@@ -201,11 +181,62 @@ theorem integral_tsum_map_out_mul_of_isWhittakerFunction (hK : ∀ ξ : K, ψ (a
       ν.real (upperUnitriangularFundamentalDomain K (Fin (n + 1))) *
         ∫ q, W q.out * whittakerCoefficient ψ⁻¹ φ q.out ∂ν.quotientMeasure μ := by
   have h := Subgroup.integral_tsum_quotientMeasure_count_eq (μ := μ) (ν := ν)
-    map_principalUpperUnitriangularSubgroup_le_range existsUnique_mul_inv_out_mem
-    (isFundamentalDomain_upperUnitriangularFundamentalDomain K ν) (hWm.mul hφm)
+    (map_subtype_principalUpperUnitriangularSubgroup_le_range K _) existsUnique_mul_inv_out_mem
+    (isFundamentalDomain_upperUnitriangularFundamentalDomain K ν) (hWm.mul hφm).stronglyMeasurable
     (apply_mul_of_mem hK hW hφ) (by simpa only [setLIntegral_eNorm_mul hW] using hfin)
   simp only [setIntegral_mul ν hK hW hφ, integral_const_mul] at h
   simpa [hφ, tsum_mul_right] using h
+
+/-- **Unfolding with a power of the determinant.** Let `ψ` be trivial on `K`, let `W` be a
+measurable Whittaker function for `ψ` on `GLₙ(𝔸)`, and let `φ` be measurable and left invariant
+under `GLₙ(K)`. Let `θ` be a function with `θ(g) = ∑_γ W(γ g)`, for `γ` in `N(K) \ GLₙ(K)`, at
+every `g` at which this sum converges absolutely. Then
+`∫_{GLₙ(K) \ GLₙ(𝔸)} θ(g) φ(g) |det g| ^ s dg
+  = vol(N(K) \ N(𝔸)) ∫_{N(𝔸) \ GLₙ(𝔸)} W(g) W'_φ(g) |det g| ^ s dg`,
+with `W'_φ` the Whittaker coefficient of `φ` for `ψ⁻¹`, if
+`∫_{N(𝔸) \ GLₙ(𝔸)} |W(g) |det g| ^ s| ∫_{N(K) \ N(𝔸)} |φ(u g)| du dg` is finite. -/
+theorem integral_mul_absDet_cpow_eq_of_tsum_eq (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1)
+    (hW : IsWhittakerFunction (Circle.coeHom.compAddChar ψ) W) (hWm : Measurable W)
+    (hφ : ∀ (γ : GL (Fin (n + 1)) K) g,
+      φ (GeneralLinearGroup.map (algebraMap K 𝔸[K]) γ * g) = φ g) (hφm : Measurable φ)
+    {θ : GL (Fin (n + 1)) 𝔸[K] → ℂ}
+    (hθ : ∀ g, (Summable fun p : UpperUnitriangularQuotient (Fin (n + 1)) K ↦
+        W (GeneralLinearGroup.map (algebraMap K 𝔸[K]) p.out * g)) →
+      ∑' p : UpperUnitriangularQuotient (Fin (n + 1)) K,
+        W (GeneralLinearGroup.map (algebraMap K 𝔸[K]) p.out * g) = θ g) (s : ℂ)
+    (hfin : ∫⁻ q, ‖W q.out * ((GeneralLinearGroup.absDet q.out : ℝ) : ℂ) ^ s‖ₑ *
+      ∫⁻ u in upperUnitriangularFundamentalDomain K (Fin (n + 1)), ‖φ (u * q.out)‖ₑ ∂ν
+        ∂ν.quotientMeasure μ ≠ ∞) :
+    ∫ q, θ q.out * φ q.out * ((GeneralLinearGroup.absDet q.out : ℝ) : ℂ) ^ s
+        ∂(count : Measure (GeneralLinearGroup.map (n := Fin (n + 1))
+          (algebraMap K 𝔸[K])).range).quotientMeasure μ =
+      ν.real (upperUnitriangularFundamentalDomain K (Fin (n + 1))) *
+        ∫ q, W q.out * whittakerCoefficient ψ⁻¹ φ q.out *
+          ((GeneralLinearGroup.absDet q.out : ℝ) : ℂ) ^ s ∂ν.quotientMeasure μ := by
+  have hWs := hW.mul_of_invariant
+    (F := fun g ↦ ((GeneralLinearGroup.absDet g : ℝ) : ℂ) ^ s) fun u g ↦ by simp
+  have hdet : Measurable fun g : GL (Fin (n + 1)) 𝔸[K] ↦
+      ((GeneralLinearGroup.absDet g : ℝ) : ℂ) ^ s := by
+    simpa only [GeneralLinearGroup.absDet_eq_ideleNorm_det] using
+      (GeneralLinearGroup.continuous_ideleNorm_det_cpow s).measurable
+  have hcomm (g : GL (Fin (n + 1)) 𝔸[K]) : W g * whittakerCoefficient ψ⁻¹ φ g *
+      ((GeneralLinearGroup.absDet g : ℝ) : ℂ) ^ s =
+        W g * ((GeneralLinearGroup.absDet g : ℝ) : ℂ) ^ s * whittakerCoefficient ψ⁻¹ φ g :=
+    mul_right_comm ..
+  simp only [hcomm]
+  rw [← integral_tsum_map_out_mul_of_isWhittakerFunction μ ν hK hWs (hWm.mul hdet) hφ hφm hfin]
+  refine integral_congr_ae ?_
+  filter_upwards [ae_summable_norm_map_out_mul_of_isWhittakerFunction μ ν hK hWs (hWm.mul hdet) hφ
+    hφm hfin] with q hq
+  by_cases hq0 : φ q.out = 0
+  · simp [hq0]
+  have hsum := (hq hq0).of_norm
+  simp only [map_mul GeneralLinearGroup.absDet, GeneralLinearGroup.absDet_map_algebraMap,
+    one_mul] at hsum ⊢
+  rw [summable_mul_right_iff
+    (Complex.cpow_ne_zero_iff.2 (.inl (GeneralLinearGroup.coe_absDet_ne_zero _)))] at hsum
+  rw [tsum_mul_right, hθ _ hsum]
+  ring
 
 omit [ν.IsHaarMeasure] in
 /-- For bounded `φ`, the convergence hypothesis of

@@ -12,9 +12,10 @@ public import Mathlib.MeasureTheory.Measure.Count
 # Counting measure under bijections and on countable or measurable sets
 
 A bijection of countable types with measurable singletons preserves counting measure
-(`Equiv.measurePreserving_count`). With measurable singletons, the counting measure restricted to
-a countable set is the countable sum of the Dirac masses at its points, so it is s-finite
-(`MeasureTheory.Measure.sFinite_count_restrict`).
+(`Equiv.measurePreserving_count`), and a measurable embedding carries counting measure to the
+counting measure restricted to its range (`MeasurableEmbedding.measurePreserving_count`). With
+measurable singletons, the counting measure restricted to a countable set is the countable sum of
+the Dirac masses at its points, so it is s-finite (`MeasureTheory.Measure.sFinite_count_restrict`).
 
 In a space with measurable singletons, the counting measure on a measurable set `s` gives every set
 `t` the number of points of `s` in `t` (`MeasureTheory.Measure.restrict_count_apply`). For a finite
@@ -38,6 +39,15 @@ theorem Equiv.measurePreserving_count {α β : Type*} [MeasurableSpace α] [Meas
     (Measure.map_sum (measurable_of_countable _).aemeasurable).trans ?_⟩
   simp only [Measure.map_dirac' (measurable_of_countable e)]
   exact sum_comp_equiv e (fun b ↦ dirac b)
+
+/-- A measurable embedding carries counting measure to counting measure on its range. -/
+theorem MeasurableEmbedding.measurePreserving_count {α β : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] {f : α → β} (hf : MeasurableEmbedding f) :
+    MeasurePreserving f count (count.restrict (Set.range f)) := by
+  refine ⟨hf.measurable, ext fun s hs ↦ ?_⟩
+  rw [hf.map_apply, restrict_apply hs, count_apply (hf.measurable hs),
+    count_apply (hs.inter hf.measurableSet_range), ← hf.injective.encard_image,
+    Set.image_preimage_eq_inter_range]
 
 /-- With measurable singletons, the counting measure restricted to a countable set is s-finite. -/
 theorem MeasureTheory.Measure.sFinite_count_restrict {α : Type*} [MeasurableSpace α]

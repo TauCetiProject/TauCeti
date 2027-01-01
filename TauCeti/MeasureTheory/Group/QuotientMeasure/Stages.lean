@@ -7,9 +7,11 @@ module
 
 public import TauCeti.MeasureTheory.Group.QuotientMeasure.Subgroup
 public import TauCeti.MeasureTheory.Group.Subgroup
-import TauCeti.GroupTheory.Coset.Basic
+import TauCeti.Algebra.GroupAction.OrbitRelQuotient.InvariantFunction
 import TauCeti.GroupTheory.Coset.SubgroupOf
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.Quotient
 import TauCeti.MeasureTheory.Group.Arithmetic
+import TauCeti.MeasureTheory.Group.FundamentalDomain
 import TauCeti.MeasureTheory.Group.QuotientMeasure.Discrete
 import TauCeti.MeasureTheory.Integral.Bind
 import TauCeti.MeasureTheory.Integral.Bochner.SumMeasure
@@ -456,28 +458,39 @@ private theorem measurePreserving_smul_cutoffMeasure_count (h : H₁ ≤ H₂) :
 variable [SFinite μ] [HasOrbitCutoff (count : Measure H₁) G]
 
 /-- **Integration in stages along a countable subgroup, for nonnegative functions.** Let `H₁ ≤ H₂`
-be subgroups of `G` with `H₁` countable, and let `D` be a fundamental domain for `H₁` in `H₂`. Then
-`∫_{H₁ \ G} F = ∫_{H₂ \ G} ∫_D F(H₁ b g) db` for the quotient measures of `μ` by counting measure on
-`H₁` and by `ν₂`. -/
+be subgroups of `G` with `H₁` countable, such that `(g, b) ↦ b g` unfolds `μ` along `H₂`, and let
+`D` be a fundamental domain for `H₁` in `H₂`. Then `∫_{H₁ \ G} F = ∫_{H₂ \ G} ∫_D F(H₁ b g) db` for
+almost everywhere measurable `F` with values in `[0, ∞]`, for the quotient measures of `μ` by
+counting measure on `H₁` and by `ν₂`. For the unfolding hypothesis see
+`MeasureTheory.measurePreserving_cutoffMeasure` and
+`Subgroup.measurePreserving_smul_cutoffMeasure`. -/
 theorem lintegral_quotientMeasure_count_stages (h : H₁ ≤ H₂)
     (hD : IsFundamentalDomain (H₁.subgroupOf H₂) D ν₂)
     (hμ : MeasurePreserving (fun p : G × H₂ ↦ p.2 • p.1) ((ν₂.cutoffMeasure μ).prod ν₂) μ)
-    {F : orbitRel.Quotient H₁ G → ℝ≥0∞} (hF : Measurable F) :
+    {F : orbitRel.Quotient H₁ G → ℝ≥0∞}
+    (hF : AEMeasurable F ((count : Measure H₁).quotientMeasure μ)) :
     ∫⁻ q, F q ∂(count : Measure H₁).quotientMeasure μ =
       ∫⁻ q, ∫⁻ b in D, F (Quotient.mk (orbitRel H₁ G) (b * q.out)) ∂ν₂ ∂ν₂.quotientMeasure μ := by
   have : HasOrbitCutoff (measureSubgroupOf h (count : Measure H₁)) H₂ := by
     rwa [measureSubgroupOf_count]
-  rw [lintegral_quotientMeasure_stages h (measurePreserving_smul_cutoffMeasure_count h) hμ
-    hF.aemeasurable]
-  refine lintegral_congr fun q ↦ ?_
-  simpa only [Function.comp_def, quotientMk_out_mul] using
-    ((measurePreserving_mk_restrict h hD).lintegral_comp
-      (hF.comp (measurable_quotientMk_out_mul q.out))).symm
+  have hν₂ := measurePreserving_smul_cutoffMeasure_count (ν₂ := ν₂) h
+  have hmk := measurePreserving_mk_restrict h hD
+  rw [lintegral_quotientMeasure_stages h hν₂ hμ hF]
+  refine lintegral_congr_ae
+    ((ae_ae_quotientMeasure_stages h hν₂ hμ hF.ae_eq_mk).mono fun q hq ↦ ?_)
+  have hFq := (hF.measurable_mk.comp (measurable_quotientMk_out_mul q.out)).aemeasurable.congr
+    (Filter.EventuallyEq.symm hq)
+  dsimp only
+  rw [← hmk.map_eq, lintegral_map' (hmk.map_eq ▸ hFq) hmk.aemeasurable]
+  simp only [quotientMk_out_mul]
 
 variable {E : Type*} [NormedAddCommGroup E] {F : orbitRel.Quotient H₁ G → E}
 
-/-- For `F` integrable on `H₁ \ G`, with `H₁ ≤ H₂` countable, and for almost every coset `H₂ g`, the
-function `b ↦ F(H₁ b g)` is integrable on a fundamental domain for `H₁` in `H₂`. -/
+/-- For `F` integrable on `H₁ \ G`, with `H₁ ≤ H₂` countable and `(g, b) ↦ b g` unfolding `μ` along
+`H₂`, and for almost every coset `H₂ g`, the function `b ↦ F(H₁ b g)` is integrable on a fundamental
+domain for `H₁` in `H₂`. For the unfolding hypothesis see
+`MeasureTheory.measurePreserving_cutoffMeasure` and
+`Subgroup.measurePreserving_smul_cutoffMeasure`. -/
 theorem ae_integrableOn_quotientMeasure_count_stages (h : H₁ ≤ H₂)
     (hD : IsFundamentalDomain (H₁.subgroupOf H₂) D ν₂)
     (hμ : MeasurePreserving (fun p : G × H₂ ↦ p.2 • p.1) ((ν₂.cutoffMeasure μ).prod ν₂) μ)
@@ -492,9 +505,11 @@ theorem ae_integrableOn_quotientMeasure_count_stages (h : H₁ ≤ H₂)
     (measurePreserving_mk_restrict h hD).integrable_comp_of_integrable hq
 
 /-- **Integration in stages along a countable subgroup.** Let `H₁ ≤ H₂` be subgroups of `G` with
-`H₁` countable, and let `D` be a fundamental domain for `H₁` in `H₂`. Then
-`∫_{H₁ \ G} F = ∫_{H₂ \ G} ∫_D F(H₁ b g) db` for integrable `F`, for the quotient measures of `μ` by
-counting measure on `H₁` and by `ν₂`. -/
+`H₁` countable, such that `(g, b) ↦ b g` unfolds `μ` along `H₂`, and let `D` be a fundamental domain
+for `H₁` in `H₂`. Then `∫_{H₁ \ G} F = ∫_{H₂ \ G} ∫_D F(H₁ b g) db` for integrable `F`, for the
+quotient measures of `μ` by counting measure on `H₁` and by `ν₂`. For the unfolding hypothesis see
+`MeasureTheory.measurePreserving_cutoffMeasure` and
+`Subgroup.measurePreserving_smul_cutoffMeasure`. -/
 theorem integral_quotientMeasure_count_stages [NormedSpace ℝ E] (h : H₁ ≤ H₂)
     (hD : IsFundamentalDomain (H₁.subgroupOf H₂) D ν₂)
     (hμ : MeasurePreserving (fun p : G × H₂ ↦ p.2 • p.1) ((ν₂.cutoffMeasure μ).prod ν₂) μ)
@@ -524,111 +539,100 @@ private theorem injective_of_existsUnique (hr : ∀ γ : Γ, ∃! i, (γ * (r i)
     Function.Injective r :=
   fun i j hij ↦ (hr (r i)).unique (by simp) (by simp [hij])
 
-omit [Countable H₁] [HasOrbitCutoff (count : Measure H₁) G] [HasOrbitCutoff (count : Measure Γ) G]
-  [MeasurableMul₂ G] in
-/-- Representatives of the cosets of `H₁` in a countable group `Γ` form a fundamental domain. -/
+omit [MeasurableMul₂ G] [Countable H₁] [HasOrbitCutoff (count : Measure H₁) G]
+  [HasOrbitCutoff (count : Measure Γ) G] in
 private theorem isFundamentalDomain_range (hr : ∀ γ : Γ, ∃! i, (γ * (r i)⁻¹ : G) ∈ H₁) :
     IsFundamentalDomain (H₁.subgroupOf Γ) (range r) (count : Measure Γ) := by
-  refine .mk' (Set.to_countable _).measurableSet.nullMeasurableSet fun x ↦ ?_
-  obtain ⟨i, hi, hu⟩ := hr x
-  refine ⟨⟨r i * x⁻¹, by simpa [mem_subgroupOf] using H₁.inv_mem hi⟩, ⟨i, by simp [smul_def]⟩, ?_⟩
-  rintro b ⟨j, hj⟩
-  have hb : (b : Γ) = r j * x⁻¹ := by simp [hj, smul_def]
-  have hbH : ((r j * x⁻¹ : Γ) : G) ∈ H₁ := hb ▸ mem_subgroupOf.1 b.property
-  obtain rfl : j = i := hu j (by simpa using H₁.inv_mem hbH)
-  exact Subtype.ext hb
+  have : Countable ι := (injective_of_existsUnique hr).countable
+  -- the tiling by the translates of the one-point fundamental domain of `Γ` acting on itself
+  have h_one : IsFundamentalDomain Γ ({1} : Set Γ) (count : Measure Γ) :=
+    .mk' (measurableSet_singleton 1).nullMeasurableSet fun γ ↦
+      ⟨γ⁻¹, by simp, fun _ h ↦ eq_inv_of_mul_eq_one_left (by simpa using h)⟩
+  have h_bij : Function.Bijective fun i ↦ (QuotientGroup.mk (r i)⁻¹ : Γ ⧸ H₁.subgroupOf Γ) := by
+    refine (Function.bijective_iff_existsUnique _).2 fun q ↦ ?_
+    obtain ⟨γ, rfl⟩ := QuotientGroup.mk_surjective q
+    simpa [QuotientGroup.eq, mem_subgroupOf, ← mul_inv_rev] using hr γ⁻¹
+  simpa [iUnion_singleton_eq_range] using h_one.iUnion_smul_of_transversal
+    (fun _ ↦ (Set.to_countable _).measurableSet.nullMeasurableSet) h_bij
 
-/-- An injective family in a countable measurable space with measurable points carries counting
-measure on its index type to counting measure on its range. -/
-private theorem measurePreserving_count_restrict_range {X : Type*} [MeasurableSpace X] [Countable X]
-    [MeasurableSingletonClass X] [MeasurableSpace ι] [DiscreteMeasurableSpace ι] {r : ι → X}
-    (hr : Function.Injective r) :
-    MeasurePreserving r count (count.restrict (range r)) := by
-  refine ⟨.of_discrete, ext fun s hs ↦ ?_⟩
-  rw [map_apply .of_discrete hs, restrict_count_apply (Set.to_countable _).measurableSet,
-    count_apply .of_discrete, ← hr.encard_image, image_preimage_eq_range_inter]
+omit [MeasurableMul₂ G] [Countable H₁] [HasOrbitCutoff (count : Measure H₁) G]
+  [HasOrbitCutoff (count : Measure Γ) G] in
+private theorem measurableEmbedding_of_existsUnique [MeasurableSpace ι] [DiscreteMeasurableSpace ι]
+    (hr : ∀ γ : Γ, ∃! i, (γ * (r i)⁻¹ : G) ∈ H₁) : MeasurableEmbedding r :=
+  ⟨injective_of_existsUnique hr, .of_discrete, fun _ _ ↦ (Set.to_countable _).measurableSet⟩
 
-variable [MeasurableSpace E] [OpensMeasurableSpace E] [SecondCountableTopology E] {f : G → E}
-
-omit [MeasurableSpace G] [MeasurableMul₂ G] [MeasurableSingletonClass G] [Countable H₁]
-  [NormedAddCommGroup E] [MeasurableSpace E] [OpensMeasurableSpace E]
-  [SecondCountableTopology E] in
-private theorem apply_out_mk (hf₁ : ∀ a ∈ H₁, ∀ g, f (a * g) = f g) (x : G) :
-    f (Quotient.mk (orbitRel H₁ G) x).out = f x :=
-  QuotientGroup.apply_out_mk_rightRel hf₁ x
-
-omit [MeasurableMul₂ G] [MeasurableSingletonClass G] [Countable H₁] [NormedAddCommGroup E]
-  [OpensMeasurableSpace E] [SecondCountableTopology E] [HasOrbitCutoff (count : Measure H₁) G] in
-private theorem measurable_comp_out (hf : Measurable f) (hf₁ : ∀ a ∈ H₁, ∀ g, f (a * g) = f g) :
-    Measurable fun q : orbitRel.Quotient H₁ G ↦ f q.out := by
-  refine measurable_from_quotient.2 ?_
-  simpa only [Function.comp_def, Quotient.mk''_eq_mk, apply_out_mk hf₁] using hf
+variable {f : G → E}
 
 /-- A left `H₁`-invariant function `f` on `G` is integrable on `H₁ \ G` if the iterated integral of
 its norm over `H₂ \ G` and over a fundamental domain for `H₁` in `H₂` is finite. -/
 private theorem integrable_comp_out (h : H₁ ≤ H₂) (hD : IsFundamentalDomain (H₁.subgroupOf H₂) D ν₂)
     (hμ : MeasurePreserving (fun p : G × H₂ ↦ p.2 • p.1) ((ν₂.cutoffMeasure μ).prod ν₂) μ)
-    (hf : Measurable f) (hf₁ : ∀ a ∈ H₁, ∀ g, f (a * g) = f g)
+    (hf : StronglyMeasurable f) (hf₁ : ∀ a ∈ H₁, ∀ g, f (a * g) = f g)
     (hfin : ∫⁻ q, ∫⁻ b in D, ‖f (b * q.out)‖ₑ ∂ν₂ ∂ν₂.quotientMeasure μ ≠ ∞) :
     Integrable (fun q : orbitRel.Quotient H₁ G ↦ f q.out)
       ((count : Measure H₁).quotientMeasure μ) := by
-  have hF := measurable_comp_out hf hf₁
+  have hF := hf.comp_out_of_smul_invariant (H := H₁) fun a g ↦ hf₁ a a.property g
   refine ⟨hF.aestronglyMeasurable, ?_⟩
-  rw [hasFiniteIntegral_iff_eNorm, lintegral_quotientMeasure_count_stages h hD hμ hF.eNorm]
-  simpa only [apply_out_mk hf₁] using hfin.lt_top
+  rw [hasFiniteIntegral_iff_eNorm,
+    lintegral_quotientMeasure_count_stages h hD hμ hF.eNorm.aemeasurable]
+  simpa only [TauCeti.MulAction.apply_out_mk_of_smul_invariant (G := H₁) (F := f)
+    fun a g ↦ hf₁ a a.property g] using hfin.lt_top
 
 /-- **Unfolding, absolute convergence.** Let `Γ` and `H₂` be subgroups of `G` with a common subgroup
-`H₁`, let `Γ` be countable and `r` a system of representatives of `H₁ \ Γ`, and let `D` be a
-fundamental domain for `H₁` in `H₂`. Let `f` be left `H₁`-invariant. If the integral of
-`‖f (b g)‖` over `b ∈ D` and `H₂ g ∈ H₂ \ G` is finite, then `∑ i, f (r i * g)` converges absolutely
-for almost every coset `Γ g`. -/
+`H₁`, such that `(g, b) ↦ b g` unfolds `μ` along `H₂`. Let `Γ` be countable and `r` a system of
+representatives of `H₁ \ Γ`, and let `D` be a fundamental domain for `H₁` in `H₂`. Let `f` be
+strongly measurable and left `H₁`-invariant. If the integral of `‖f (b g)‖` over `b ∈ D` and
+`H₂ g ∈ H₂ \ G` is finite, then `∑ i, f (r i * g)` converges absolutely for almost every coset
+`Γ g`. For the unfolding hypothesis see `MeasureTheory.measurePreserving_cutoffMeasure` and
+`Subgroup.measurePreserving_smul_cutoffMeasure`. -/
 theorem ae_summable_norm_quotientMeasure_count (hΓ : H₁ ≤ Γ) (h : H₁ ≤ H₂)
     (hr : ∀ γ : Γ, ∃! i, (γ * (r i)⁻¹ : G) ∈ H₁)
     (hD : IsFundamentalDomain (H₁.subgroupOf H₂) D ν₂)
     (hμ : MeasurePreserving (fun p : G × H₂ ↦ p.2 • p.1) ((ν₂.cutoffMeasure μ).prod ν₂) μ)
-    (hf : Measurable f) (hf₁ : ∀ a ∈ H₁, ∀ g, f (a * g) = f g)
+    (hf : StronglyMeasurable f) (hf₁ : ∀ a ∈ H₁, ∀ g, f (a * g) = f g)
     (hfin : ∫⁻ q, ∫⁻ b in D, ‖f (b * q.out)‖ₑ ∂ν₂ ∂ν₂.quotientMeasure μ ≠ ∞) :
     ∀ᵐ q ∂(count : Measure Γ).quotientMeasure μ, Summable fun i ↦ ‖f (r i * q.out)‖ := by
-  have hr' := injective_of_existsUnique hr
   filter_upwards [ae_integrableOn_quotientMeasure_count_stages hΓ (isFundamentalDomain_range hr)
     measurePreserving_cutoffMeasure (integrable_comp_out h hD hμ hf hf₁ hfin)] with q hq
-  simp only [apply_out_mk hf₁] at hq
+  simp only [TauCeti.MulAction.apply_out_mk_of_smul_invariant (G := H₁) (F := f)
+    fun a g ↦ hf₁ a a.property g] at hq
   let _ : MeasurableSpace ι := ⊤
   exact integrable_count_iff.1
-    ((measurePreserving_count_restrict_range hr').integrable_comp_of_integrable hq)
+    ((measurableEmbedding_of_existsUnique hr).measurePreserving_count.integrable_comp_of_integrable
+      hq)
 
 /-- **Unfolding along two subgroups.** Let `Γ` and `H₂` be subgroups of `G` with a common subgroup
-`H₁`, let `Γ` be countable and `r` a system of representatives of `H₁ \ Γ`, and let `D` be a
-fundamental domain for `H₁` in `H₂`. Then
+`H₁`, such that `(g, b) ↦ b g` unfolds `μ` along `H₂`. Let `Γ` be countable and `r` a system of
+representatives of `H₁ \ Γ`, and let `D` be a fundamental domain for `H₁` in `H₂`. Then
 `∫_{Γ \ G} ∑ i, f (r i * g) = ∫_{H₂ \ G} ∫_D f (b g) db`
-for every left `H₁`-invariant `f` for which the right side converges absolutely. Both sides are the
-integral of `f` over `H₁ \ G`. -/
+for every strongly measurable left `H₁`-invariant `f` for which the right side converges absolutely.
+Both sides are the integral of `f` over `H₁ \ G`. For the unfolding hypothesis see
+`MeasureTheory.measurePreserving_cutoffMeasure` and
+`Subgroup.measurePreserving_smul_cutoffMeasure`. -/
 theorem integral_tsum_quotientMeasure_count_eq [NormedSpace ℝ E] (hΓ : H₁ ≤ Γ) (h : H₁ ≤ H₂)
     (hr : ∀ γ : Γ, ∃! i, (γ * (r i)⁻¹ : G) ∈ H₁)
     (hD : IsFundamentalDomain (H₁.subgroupOf H₂) D ν₂)
     (hμ : MeasurePreserving (fun p : G × H₂ ↦ p.2 • p.1) ((ν₂.cutoffMeasure μ).prod ν₂) μ)
-    (hf : Measurable f) (hf₁ : ∀ a ∈ H₁, ∀ g, f (a * g) = f g)
+    (hf : StronglyMeasurable f) (hf₁ : ∀ a ∈ H₁, ∀ g, f (a * g) = f g)
     (hfin : ∫⁻ q, ∫⁻ b in D, ‖f (b * q.out)‖ₑ ∂ν₂ ∂ν₂.quotientMeasure μ ≠ ∞) :
     ∫ q, ∑' i, f (r i * q.out) ∂(count : Measure Γ).quotientMeasure μ =
       ∫ q, ∫ b in D, f (b * q.out) ∂ν₂ ∂ν₂.quotientMeasure μ := by
   by_cases hE : CompleteSpace E; swap; · simp [integral_of_not_completeSpace hE]
-  have hr' := injective_of_existsUnique hr
   have hint := integrable_comp_out h hD hμ hf hf₁ hfin
   have h₂ := integral_quotientMeasure_count_stages h hD hμ hint
   have hΓ' := integral_quotientMeasure_count_stages hΓ (isFundamentalDomain_range hr)
     measurePreserving_cutoffMeasure hint
-  simp only [apply_out_mk hf₁] at h₂ hΓ'
+  simp only [TauCeti.MulAction.apply_out_mk_of_smul_invariant (G := H₁) (F := f)
+    fun a g ↦ hf₁ a a.property g] at h₂ hΓ'
   rw [← h₂, hΓ']
   let _ : MeasurableSpace ι := ⊤
-  have hr'' := measurePreserving_count_restrict_range hr'
-  have : Countable ι := hr'.countable
+  have hemb := measurableEmbedding_of_existsUnique hr
+  have : Countable ι := hemb.injective.countable
   refine integral_congr_ae ((ae_summable_norm_quotientMeasure_count hΓ h hr hD hμ hf hf₁
     hfin).mono fun q hq ↦ ?_)
   dsimp only
-  have hemb : MeasurableEmbedding r :=
-    ⟨hr', .of_discrete, fun _ _ ↦ (Set.to_countable _).measurableSet⟩
   rw [← integral_count_eq_tsum (integrable_count_iff.2 hq)]
-  exact (hr''.integral_comp hemb fun γ : Γ ↦ f (γ * q.out))
+  exact (hemb.measurePreserving_count.integral_comp hemb fun γ : Γ ↦ f (γ * q.out))
 
 end TwoSubgroups
 
@@ -643,8 +647,7 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [Loca
   {Γ H : Subgroup G} [DiscreteTopology Γ] [IsClosed (H : Set G)] {Λ : Subgroup H}
   {μ : Measure G} [μ.IsHaarMeasure] {ν : Measure H} [ν.IsHaarMeasure] [ν.IsMulRightInvariant]
   {ι : Type*} {r : ι → Γ} {D : Set H}
-  {E : Type*} [NormedAddCommGroup E] [MeasurableSpace E] [OpensMeasurableSpace E]
-  [SecondCountableTopology E] {f : G → E}
+  {E : Type*} [NormedAddCommGroup E] {f : G → E}
 
 /-- For a subgroup `Λ` of `H` that is discrete in `G`, the actions of `Λ` on `G` and on `H` have
 orbit cutoffs for counting measure. -/
@@ -669,7 +672,7 @@ of `Subgroup.integral_tsum_quotientMeasure_count_eq`, the sum `∑ i, f (r i * g
 absolutely for almost every coset `Γ g`. -/
 theorem ae_summable_norm_quotientMeasure_count (hΛ : Λ.map H.subtype ≤ Γ)
     (hr : ∀ γ : Γ, ∃! i, (γ * (r i)⁻¹ : G) ∈ Λ.map H.subtype) (hD : IsFundamentalDomain Λ D ν)
-    (hf : Measurable f) (hfΛ : ∀ a ∈ Λ, ∀ g, f (a * g) = f g)
+    (hf : StronglyMeasurable f) (hfΛ : ∀ a ∈ Λ, ∀ g, f (a * g) = f g)
     (hfin : ∫⁻ q, ∫⁻ b in D, ‖f (b * q.out)‖ₑ ∂ν ∂ν.quotientMeasure μ ≠ ∞) :
     ∀ᵐ q ∂(count : Measure Γ).quotientMeasure μ, Summable fun i ↦ ‖f (r i * q.out)‖ := by
   have := Γ.countable_of_discreteTopology
@@ -686,10 +689,11 @@ unimodular subgroup of `G`, with Haar measures `μ` on `G` and `ν` on `H`. Let 
 `H` contained in `Γ`, with a fundamental domain `D` in `H` and a system `r` of representatives of
 `Λ \ Γ`. Then
 `∫_{Γ \ G} ∑ i, f (r i * g) = ∫_{H \ G} ∫_D f (b g) dν(b)`
-for every left `Λ`-invariant `f` for which the right side converges absolutely. -/
+for every strongly measurable left `Λ`-invariant `f` for which the right side converges
+absolutely. -/
 theorem integral_tsum_quotientMeasure_count_eq [NormedSpace ℝ E] (hΛ : Λ.map H.subtype ≤ Γ)
     (hr : ∀ γ : Γ, ∃! i, (γ * (r i)⁻¹ : G) ∈ Λ.map H.subtype) (hD : IsFundamentalDomain Λ D ν)
-    (hf : Measurable f) (hfΛ : ∀ a ∈ Λ, ∀ g, f (a * g) = f g)
+    (hf : StronglyMeasurable f) (hfΛ : ∀ a ∈ Λ, ∀ g, f (a * g) = f g)
     (hfin : ∫⁻ q, ∫⁻ b in D, ‖f (b * q.out)‖ₑ ∂ν ∂ν.quotientMeasure μ ≠ ∞) :
     ∫ q, ∑' i, f (r i * q.out) ∂(count : Measure Γ).quotientMeasure μ =
       ∫ q, ∫ b in D, f (b * q.out) ∂ν ∂ν.quotientMeasure μ := by

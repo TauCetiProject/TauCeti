@@ -142,9 +142,9 @@ character. -/
 theorem IsWhittakerFunction.absDet_cpow_mul {F : Type*} [CommRing F] [TopologicalSpace F]
     [IsTopologicalRing F] [LocallyCompactSpace F] {ψ : AddChar F ℂ} {W : GL (Fin (n + 1)) F → ℂ}
     (hW : IsWhittakerFunction ψ W) (t : ℂ) :
-    IsWhittakerFunction ψ fun g ↦ ((GeneralLinearGroup.absDet g : ℝ) : ℂ) ^ t * W g :=
-  fun u g ↦ by
-    dsimp only
-    rw [hW, map_mul, GeneralLinearGroup.absDet_coe_upperUnitriangularGroup, one_mul, mul_left_comm]
+    IsWhittakerFunction ψ fun g ↦ ((GeneralLinearGroup.absDet g : ℝ) : ℂ) ^ t * W g := by
+  simpa only [mul_comm] using hW.mul_of_invariant
+    (F := fun g ↦ ((GeneralLinearGroup.absDet g : ℝ) : ℂ) ^ t) fun u g ↦ by
+      rw [map_mul, GeneralLinearGroup.absDet_coe_upperUnitriangularGroup, one_mul]
 
 end TauCeti

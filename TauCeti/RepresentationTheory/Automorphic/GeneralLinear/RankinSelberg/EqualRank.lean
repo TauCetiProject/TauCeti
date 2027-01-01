@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.LocalField.RankinSelberg.EqualRank
 public import TauCeti.RepresentationTheory.Automorphic.GeneralLinear.Cuspidal.Whittaker
 public import TauCeti.RepresentationTheory.Automorphic.GeneralLinear.RankinSelberg.Unfolding
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonzeroVectors
-import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Determinant
 import TauCeti.RepresentationTheory.Automorphic.GeneralLinear.Cuspidal.FourierExpansion
 
 /-!
@@ -34,15 +33,20 @@ separated. This last step is not carried out here.
 For the proof, the vectors `ξ` are the last rows of the elements of `GLₙ(K)`. The sum over `ξ` and
 the Fourier expansion of `φ`, over `Nₙ₋₁(K) \ GLₙ₋₁(K)`, combine to the sum over `γ` in
 `N(K) \ GLₙ(K)` of `W_φ(γ g) Φ(eₙ γ g)`, which is then unfolded
-(`TauCeti.GlobalNumberFields.integral_tsum_map_out_mul_of_isWhittakerFunction`).
+(`TauCeti.GlobalNumberFields.integral_mul_absDet_cpow_eq_of_tsum_eq`).
 
-The absolute convergence of the unfolded integral is a hypothesis. It is known for cusp forms,
-Schwartz–Bruhat functions `Φ` and large `Re s`, and is not proved in this file.
+The convergence hypothesis is that
+
+`∫_{N(𝔸) \ GLₙ(𝔸)} |W_φ(g) Φ(eₙ g) |det g| ^ s| ∫_{N(K) \ N(𝔸)} |φ'(u g)| du dg`
+
+is finite. This is stronger than the absolute convergence of the integral of Whittaker functions
+above, in which `|W'_φ'(g)|` takes the place of the mean of `|φ'(u g)|`. It is known for cusp
+forms, Schwartz–Bruhat functions `Φ` and large `Re s`, and is not proved in this file.
 
 ## Main results
 
-* `TauCeti.GlobalNumberFields.integral_mul_tsum_eq_equalRankIntegral`: the unfolding of the global
-  integral for `m = n`.
+* `TauCeti.GlobalNumberFields.integral_mul_tsum_eq_mul_equalRankIntegral`: the unfolding of the
+  global integral for `m = n`.
 
 ## References
 
@@ -64,8 +68,7 @@ variable {K : Type*} [Field K] [NumberField K] {n : ℕ} {ψ : AddChar 𝔸[K] C
 private theorem row_last_map_mul (γ : GL (Fin (n + 1)) K) (g : GL (Fin (n + 1)) 𝔸[K]) :
     (map (algebraMap K 𝔸[K]) γ * g : GL (Fin (n + 1)) 𝔸[K]).val.row (Fin.last n) =
       (algebraMap K 𝔸[K] ∘ γ.val.row (Fin.last n)) ᵥ* g.val := by
-  rw [Units.val_mul, row_mul_eq_vecMul_row]
-  rfl
+  rw [Units.val_mul, row_mul_eq_vecMul_row, val_map_apply, row_map]
 
 /-- The value at `γ g` of a left `N(K)`-invariant function, for the representative `γ` of the coset
 in `N(K) \ GLₙ(K)` with last row `ξ` and remaining coset `p`. -/
@@ -139,7 +142,7 @@ be a measurable function on `𝔸ⁿ`. Then
 is the volume of `N(K) \ N(𝔸)` times the integral over `N(𝔸) \ GLₙ(𝔸)` of
 `W_φ(g) W'_φ'(g) Φ(eₙ g) |det g| ^ s`, if the integral over `N(𝔸) \ GLₙ(𝔸)` of
 `|W_φ(g) Φ(eₙ g) |det g| ^ s| ∫_{N(K) \ N(𝔸)} |φ'(u g)| du` is finite. -/
-theorem integral_mul_tsum_eq_equalRankIntegral (hψ : Continuous ψ) (h1 : ψ ≠ 1)
+theorem integral_mul_tsum_eq_mul_equalRankIntegral (hψ : Continuous ψ) (h1 : ψ ≠ 1)
     (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1) (hc : Continuous φ)
     (hφ : ∀ (γ : GL (Fin (n + 1)) K) g, φ (map (algebraMap K 𝔸[K]) γ * g) = φ g)
     (hcusp : HasVanishingConstantTerms φ) (hφ'm : Measurable φ')
@@ -160,28 +163,13 @@ theorem integral_mul_tsum_eq_equalRankIntegral (hψ : Continuous ψ) (h1 : ψ �
     (IsLeftMirabolicInvariant.of_forall hφ).upperUnitriangularGroupMap_mul
   have hWΦ := hWφ.mul_of_invariant (F := fun g ↦ Φ (g.val.row (Fin.last n))) fun u g ↦ by
     rw [Units.val_mul, UpperUnitriangularGroup.row_coe_mul_of_isTop u _ Fin.le_last]
-  have hW := hWΦ.mul_of_invariant (F := fun g ↦ ((absDet g : ℝ) : ℂ) ^ s) fun u g ↦ by simp
   have hWm : Measurable fun g : GL (Fin (n + 1)) 𝔸[K] ↦ whittakerCoefficient ψ φ g *
-      Φ (g.val.row (Fin.last n)) * ((absDet g : ℝ) : ℂ) ^ s := by
-    simp only [absDet_eq_ideleNorm_det]
-    have hrow : Measurable fun g : GL (Fin (n + 1)) 𝔸[K] ↦ g.val.row (Fin.last n) :=
-      (GeneralLinearGroup.continuous_apply _ continuous_id (Fin.last n)).measurable
-    exact ((continuous_whittakerCoefficient hψ hc).measurable.mul (hΦ.comp hrow)).mul
-      (continuous_ideleNorm_det_cpow s).measurable
-  have h := integral_tsum_map_out_mul_of_isWhittakerFunction μ ν hK hW hWm hφ' hφ'm hfin
+      Φ (g.val.row (Fin.last n)) :=
+    (continuous_whittakerCoefficient hψ hc).measurable.mul (hΦ.comp
+      (GeneralLinearGroup.continuous_apply _ continuous_id (Fin.last n)).measurable)
+  have h := integral_mul_absDet_cpow_eq_of_tsum_eq μ ν hK hWΦ hWm hφ' hφ'm
+    (tsum_whittakerCoefficient_mul_row hψ h1 hK hc hφ hcusp) s hfin
   rw [RankinSelberg.equalRankIntegral_def]
-  refine Eq.trans (integral_congr_ae ?_) (h.trans ?_)
-  · filter_upwards [ae_summable_norm_map_out_mul_of_isWhittakerFunction μ ν hK hW hWm hφ' hφ'm
-      hfin] with q hq
-    by_cases hq0 : φ' q.out = 0
-    · simp [hq0]
-    have hsum := (hq hq0).of_norm
-    simp only [map_mul absDet, absDet_map_algebraMap, one_mul] at hsum ⊢
-    rw [summable_mul_right_iff (Complex.cpow_ne_zero_iff.2 (.inl (coe_absDet_ne_zero _)))] at hsum
-    rw [tsum_mul_right, tsum_whittakerCoefficient_mul_row hψ h1 hK hc hφ hcusp _ hsum]
-    ring
-  · congr 1
-    exact integral_congr_ae (.of_forall fun q ↦ by
-      simp only [RankinSelberg.equalRankIntegrand_def]; ring)
+  simpa only [RankinSelberg.equalRankIntegrand_def, mul_right_comm] using h
 
 end TauCeti.GlobalNumberFields

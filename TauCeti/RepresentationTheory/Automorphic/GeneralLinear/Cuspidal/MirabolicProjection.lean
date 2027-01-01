@@ -37,9 +37,14 @@ lectures also has the factor `|det h| ^ (-(n - m) / 2)`, which is not part of th
 * `TauCeti.GlobalNumberFields.continuous_mirabolicProjection`,
   `TauCeti.GlobalNumberFields.isLeftMirabolicInvariant_mirabolicProjection`,
   `TauCeti.GlobalNumberFields.hasVanishingConstantTerms_mirabolicProjection`: the projection
-  preserves continuity, mirabolic invariance and the vanishing of constant terms.
+  preserves mirabolic invariance and, for continuous `ψ` and continuous `φ` invariant under the
+  upper-unitriangular matrices `N(K)` over `K`, continuity and the vanishing of constant terms.
 * `TauCeti.GlobalNumberFields.whittakerCoefficient_mirabolicProjection`:
-  `W_{ℙ φ}(h) = W_φ(diag(h, I))`.
+  `W_{ℙ φ}(h) = W_φ(diag(h, I))`, for continuous `ψ` and continuous `φ` invariant under `N(K)`.
+* `TauCeti.GlobalNumberFields.mirabolicProjection_smul`,
+  `TauCeti.GlobalNumberFields.mirabolicProjection_add`, and the lemmas for zero, negatives and
+  differences: linearity of the projection. Additivity is for continuous `ψ` and continuous
+  functions invariant under `N(K)`.
 
 ## References
 
@@ -79,6 +84,7 @@ theorem mirabolicProjection_succ (ψ : AddChar 𝔸[K] Circle) (k : ℕ)
   (rfl)
 
 /-- The projection is homogeneous. -/
+@[simp]
 theorem mirabolicProjection_smul (ψ : AddChar 𝔸[K] Circle) (c : ℂ) {k : ℕ}
     (φ : GL (Fin (m + k + 1)) 𝔸[K] → ℂ) :
     mirabolicProjection ψ k (c • φ) = c • mirabolicProjection ψ k φ := by
@@ -88,8 +94,22 @@ theorem mirabolicProjection_smul (ψ : AddChar 𝔸[K] Circle) (c : ℂ) {k : �
     rw [mirabolicProjection_succ, mirabolicProjection_succ, ← ih]
     exact congrArg _ (funext fun h ↦ by simp [lastColumnCoefficient_smul])
 
+/-- The projection commutes with negation. -/
+@[simp]
+theorem mirabolicProjection_neg (ψ : AddChar 𝔸[K] Circle) {k : ℕ}
+    (φ : GL (Fin (m + k + 1)) 𝔸[K] → ℂ) :
+    mirabolicProjection (m := m) ψ k (-φ) = -mirabolicProjection ψ k φ := by
+  simpa only [neg_one_smul] using mirabolicProjection_smul ψ (-1) φ
+
+/-- The projection of the zero function is zero. -/
+@[simp]
+theorem mirabolicProjection_zero_fun (ψ : AddChar 𝔸[K] Circle) (k : ℕ) :
+    mirabolicProjection (m := m) ψ k 0 = 0 := by
+  simpa using mirabolicProjection_smul (m := m) ψ 0 (0 : GL (Fin (m + k + 1)) 𝔸[K] → ℂ)
+
 /-- **Right translation**: projecting `x ↦ φ(x diag(a, I))` gives the right translate of the
 projection of `φ` by `a`. -/
+@[simp]
 theorem mirabolicProjection_comp_mul_stabilizeGL (ψ : AddChar 𝔸[K] Circle) {k : ℕ}
     (φ : GL (Fin (m + k + 1)) 𝔸[K] → ℂ) (a h : GL (Fin (m + 1)) 𝔸[K]) :
     mirabolicProjection ψ k (fun x ↦ φ (x * stabilizeGL 𝔸[K] (by omega) a)) h =
@@ -107,13 +127,6 @@ theorem mirabolicProjection_comp_mul_stabilizeGL (ψ : AddChar 𝔸[K] Circle) {
 
 variable {ψ : AddChar 𝔸[K] Circle} {k : ℕ} {φ : GL (Fin (m + k + 1)) 𝔸[K] → ℂ}
 
-/-- One step of the projection preserves mirabolic invariance. -/
-private theorem isLeftMirabolicInvariant_lastColumnCoefficient_leftCornerGL_zero
-    (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1) {φ : GL (Fin (k + 2)) 𝔸[K] → ℂ}
-    (hφ : IsLeftMirabolicInvariant φ) : IsLeftMirabolicInvariant
-      fun h : GL (Fin (k + 1)) 𝔸[K] ↦ lastColumnCoefficient ψ φ (leftCornerGL h 0) := by
-  simpa using isLeftMirabolicInvariant_lastColumnCoefficient_leftCornerGL_zero_mul hK hφ 1
-
 /-- The projection of a mirabolic invariant function is mirabolic invariant. -/
 theorem isLeftMirabolicInvariant_mirabolicProjection (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1)
     (hφ : IsLeftMirabolicInvariant φ) :
@@ -121,58 +134,118 @@ theorem isLeftMirabolicInvariant_mirabolicProjection (hK : ∀ ξ : K, ψ (algeb
   induction k with
   | zero => simpa using hφ
   | succ k ih =>
-    exact ih (isLeftMirabolicInvariant_lastColumnCoefficient_leftCornerGL_zero hK hφ)
+    exact ih (by simpa using
+      isLeftMirabolicInvariant_lastColumnCoefficient_leftCornerGL_zero_mul hK hφ 1)
+
+/-- One step of the projection preserves invariance under `N(K)`. -/
+private theorem lastColumnCoefficient_leftCornerGL_zero_upperUnitriangularGroupMap_mul
+    (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1) {φ : GL (Fin (k + 2)) 𝔸[K] → ℂ}
+    (hφ : ∀ (γ : upperUnitriangularGroup (Fin (k + 2)) K) g,
+      φ (UpperUnitriangularGroup.map (algebraMap K 𝔸[K]) γ * g) = φ g)
+    (γ : upperUnitriangularGroup (Fin (k + 1)) K) (h : GL (Fin (k + 1)) 𝔸[K]) :
+    lastColumnCoefficient ψ φ
+        (leftCornerGL
+          ((UpperUnitriangularGroup.map (algebraMap K 𝔸[K]) γ : GL (Fin (k + 1)) 𝔸[K]) * h) 0) =
+      lastColumnCoefficient ψ φ (leftCornerGL h 0) := by
+  simpa only [mul_one] using
+    lastColumnCoefficient_leftCornerGL_upperUnitriangularGroupMap_mul_zero_mul hK hφ γ h 1
 
 /-- One step of the projection preserves continuity. -/
 private theorem continuous_lastColumnCoefficient_leftCornerGL_zero (hψ : Continuous ψ)
     (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1) {φ : GL (Fin (k + 2)) 𝔸[K] → ℂ}
-    (hc : Continuous φ) (hφ : IsLeftMirabolicInvariant φ) :
+    (hc : Continuous φ) (hφ : ∀ (γ : upperUnitriangularGroup (Fin (k + 2)) K) g,
+      φ (UpperUnitriangularGroup.map (algebraMap K 𝔸[K]) γ * g) = φ g) :
     Continuous fun h : GL (Fin (k + 1)) 𝔸[K] ↦ lastColumnCoefficient ψ φ (leftCornerGL h 0) :=
   (continuous_lastColumnCoefficient hψ hK hc
-    (apply_leftCornerGL_one_map_mul hφ.upperUnitriangularGroupMap_mul)).comp
+    (apply_leftCornerGL_one_map_mul hφ)).comp
       (continuous_id.leftCornerGL continuous_const)
 
-/-- The projection of a continuous mirabolic invariant function is continuous. -/
+/-- For `ψ` continuous and trivial on `K`, the projection of a continuous function invariant under
+`N(K)` is continuous. -/
 theorem continuous_mirabolicProjection (hψ : Continuous ψ)
     (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1) (hc : Continuous φ)
-    (hφ : IsLeftMirabolicInvariant φ) : Continuous (mirabolicProjection (m := m) ψ k φ) := by
+    (hφ : ∀ (γ : upperUnitriangularGroup (Fin (m + k + 1)) K) g,
+      φ (UpperUnitriangularGroup.map (algebraMap K 𝔸[K]) γ * g) = φ g) :
+    Continuous (mirabolicProjection (m := m) ψ k φ) := by
   induction k with
   | zero => simpa using hc
   | succ k ih =>
     exact ih (continuous_lastColumnCoefficient_leftCornerGL_zero hψ hK hc hφ)
-      (isLeftMirabolicInvariant_lastColumnCoefficient_leftCornerGL_zero hK hφ)
+      (lastColumnCoefficient_leftCornerGL_zero_upperUnitriangularGroupMap_mul hK hφ)
 
-/-- **The projection preserves cuspidality**: if the constant terms of `φ` along the standard
-maximal parabolic subgroups vanish, then so do those of its projection. -/
+/-- For `ψ` continuous and trivial on `K`, the projection is additive on continuous functions
+invariant under `N(K)`. -/
+theorem mirabolicProjection_add (hψ : Continuous ψ) (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1)
+    {φ₁ φ₂ : GL (Fin (m + k + 1)) 𝔸[K] → ℂ} (h₁ : Continuous φ₁) (h₂ : Continuous φ₂)
+    (hφ₁ : ∀ (γ : upperUnitriangularGroup (Fin (m + k + 1)) K) g,
+      φ₁ (UpperUnitriangularGroup.map (algebraMap K 𝔸[K]) γ * g) = φ₁ g)
+    (hφ₂ : ∀ (γ : upperUnitriangularGroup (Fin (m + k + 1)) K) g,
+      φ₂ (UpperUnitriangularGroup.map (algebraMap K 𝔸[K]) γ * g) = φ₂ g) :
+    mirabolicProjection (m := m) ψ k (φ₁ + φ₂) =
+      mirabolicProjection ψ k φ₁ + mirabolicProjection ψ k φ₂ := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    simp only [mirabolicProjection_succ]
+    rw [← ih (continuous_lastColumnCoefficient_leftCornerGL_zero hψ hK h₁ hφ₁)
+      (continuous_lastColumnCoefficient_leftCornerGL_zero hψ hK h₂ hφ₂)
+      (lastColumnCoefficient_leftCornerGL_zero_upperUnitriangularGroupMap_mul hK hφ₁)
+      (lastColumnCoefficient_leftCornerGL_zero_upperUnitriangularGroupMap_mul hK hφ₂),
+      lastColumnCoefficient_add hψ hK h₁ h₂ (apply_leftCornerGL_one_map_mul hφ₁)
+        (apply_leftCornerGL_one_map_mul hφ₂)]
+    simp only [Pi.add_def]
+
+/-- For `ψ` continuous and trivial on `K`, the projection of a difference of continuous functions
+invariant under `N(K)` is the difference of their projections. -/
+theorem mirabolicProjection_sub (hψ : Continuous ψ) (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1)
+    {φ₁ φ₂ : GL (Fin (m + k + 1)) 𝔸[K] → ℂ} (h₁ : Continuous φ₁) (h₂ : Continuous φ₂)
+    (hφ₁ : ∀ (γ : upperUnitriangularGroup (Fin (m + k + 1)) K) g,
+      φ₁ (UpperUnitriangularGroup.map (algebraMap K 𝔸[K]) γ * g) = φ₁ g)
+    (hφ₂ : ∀ (γ : upperUnitriangularGroup (Fin (m + k + 1)) K) g,
+      φ₂ (UpperUnitriangularGroup.map (algebraMap K 𝔸[K]) γ * g) = φ₂ g) :
+    mirabolicProjection (m := m) ψ k (φ₁ - φ₂) =
+      mirabolicProjection ψ k φ₁ - mirabolicProjection ψ k φ₂ := by
+  rw [sub_eq_add_neg, mirabolicProjection_add hψ hK h₁ h₂.neg hφ₁
+    fun γ g ↦ by rw [Pi.neg_apply, Pi.neg_apply, hφ₂], mirabolicProjection_neg, ← sub_eq_add_neg]
+
+/-- **The projection preserves cuspidality**: let `ψ` be continuous and trivial on `K`, and let `φ`
+be continuous and invariant under `N(K)`. If the constant terms of `φ` along the standard maximal
+parabolic subgroups vanish, then so do those of its projection. -/
 theorem hasVanishingConstantTerms_mirabolicProjection (hψ : Continuous ψ)
     (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1) (hc : Continuous φ)
-    (hφ : IsLeftMirabolicInvariant φ) (hcusp : HasVanishingConstantTerms φ) :
+    (hφ : ∀ (γ : upperUnitriangularGroup (Fin (m + k + 1)) K) g,
+      φ (UpperUnitriangularGroup.map (algebraMap K 𝔸[K]) γ * g) = φ g)
+    (hcusp : HasVanishingConstantTerms φ) :
     HasVanishingConstantTerms (mirabolicProjection (m := m) ψ k φ) := by
   induction k with
   | zero => simpa using hcusp
   | succ k ih =>
     have hstep := hasVanishingConstantTerms_lastColumnCoefficient_leftCornerGL_zero_mul hψ hK hc
-      hφ.upperUnitriangularGroupMap_mul hcusp 1
+      hφ hcusp 1
     simp only [mul_one] at hstep
     exact ih (continuous_lastColumnCoefficient_leftCornerGL_zero hψ hK hc hφ)
-      (isLeftMirabolicInvariant_lastColumnCoefficient_leftCornerGL_zero hK hφ) hstep
+      (lastColumnCoefficient_leftCornerGL_zero_upperUnitriangularGroupMap_mul hK hφ) hstep
 
-/-- **The Whittaker coefficient of the projection** of `φ` at `h` is that of `φ` at
-`diag(h, I)`. -/
+/-- **The Whittaker coefficient of the projection.** Let `ψ` be continuous and trivial on `K`, and
+let `φ` be continuous and invariant under `N(K)`. The Whittaker coefficient of the projection of `φ`
+at `h` is that of `φ` at `diag(h, I)`. -/
 theorem whittakerCoefficient_mirabolicProjection (hψ : Continuous ψ)
     (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1) (hc : Continuous φ)
-    (hφ : IsLeftMirabolicInvariant φ) (h : GL (Fin (m + 1)) 𝔸[K]) :
+    (hφ : ∀ (γ : upperUnitriangularGroup (Fin (m + k + 1)) K) g,
+      φ (UpperUnitriangularGroup.map (algebraMap K 𝔸[K]) γ * g) = φ g)
+    (h : GL (Fin (m + 1)) 𝔸[K]) :
     whittakerCoefficient ψ (mirabolicProjection ψ k φ) h =
       whittakerCoefficient ψ φ (stabilizeGL 𝔸[K] (by omega) h) := by
   induction k with
   | zero => simp
   | succ k ih =>
     have hstep := whittakerCoefficient_leftCornerGL_zero_mul hψ hK hc
-      (apply_leftCornerGL_one_map_mul hφ.upperUnitriangularGroupMap_mul)
+      (apply_leftCornerGL_one_map_mul hφ)
       (stabilizeGL 𝔸[K] (by omega : m + 1 ≤ m + k + 1) h) 1
     simp only [mul_one] at hstep
     rw [leftCornerGL_zero, stabilizeGL_stabilizeGL] at hstep
     exact (ih (continuous_lastColumnCoefficient_leftCornerGL_zero hψ hK hc hφ)
-      (isLeftMirabolicInvariant_lastColumnCoefficient_leftCornerGL_zero hK hφ)).trans hstep.symm
+      (lastColumnCoefficient_leftCornerGL_zero_upperUnitriangularGroupMap_mul hK hφ)).trans
+        hstep.symm
 
 end TauCeti.GlobalNumberFields

@@ -59,6 +59,10 @@ hypothesis here.
   differences and scalar multiples: mirabolic invariance is a linear condition.
 * `TauCeti.GlobalNumberFields.hasVanishingConstantTerms_lastColumnCoefficient_leftCornerGL_zero_mul`:
   the last column coefficient of a cuspidal function on `GLₙ` is cuspidal on `GLₙ₋₁`.
+* `TauCeti.GlobalNumberFields.isLeftMirabolicInvariant_lastColumnCoefficient_leftCornerGL_zero_mul`,
+  `lastColumnCoefficient_leftCornerGL_upperUnitriangularGroupMap_mul_zero_mul`: the last column
+  coefficient inherits invariance under the mirabolic subgroup and under the upper-unitriangular
+  matrices over `K`.
 
 ## References
 
@@ -155,12 +159,15 @@ private theorem continuous_leftCornerGL_one_mul (hc : Continuous φ) (g : GL (Fi
     Continuous fun x : Fin (n + 1) → 𝔸[K] ↦ φ (leftCornerGL 1 x * g) :=
   hc.comp ((continuous_const.leftCornerGL continuous_id).mul continuous_const)
 
-/-- **Fourier coefficients along the last column.** Let `φ` be mirabolic invariant. For
-`γ ∈ GL (n + 1)` over `K` with last row `ξ`, the last column coefficient of `φ` at
-`[[γ, 0], [0, 1]] g` is the Fourier coefficient of `x ↦ φ ([[1, x], [0, 1]] g)` for the character
-`x ↦ ψ (ξ ⬝ᵥ x)`. -/
+/-- **Fourier coefficients along the last column.** Let `φ` be invariant under rational translations
+of the last column and under `[[γ, 0], [0, 1]]`, for a matrix `γ ∈ GL (n + 1)` over `K` with last
+row `ξ`. The last column coefficient of `φ` at `[[γ, 0], [0, 1]] g` is the Fourier coefficient of
+`x ↦ φ ([[1, x], [0, 1]] g)` for the character `x ↦ ψ (ξ ⬝ᵥ x)`. -/
 theorem lastColumnCoefficient_leftCornerGL_map_zero_mul (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1)
-    (hφ : IsLeftMirabolicInvariant φ) (γ : GL (Fin (n + 1)) K) (g : GL (Fin (n + 2)) 𝔸[K]) :
+    (hφ : ∀ (ξ : Fin (n + 1) → K) g, φ (leftCornerGL 1 (algebraMap K 𝔸[K] ∘ ξ) * g) = φ g)
+    {γ : GL (Fin (n + 1)) K}
+    (hγ : ∀ g, φ (GeneralLinearGroup.map (algebraMap K 𝔸[K]) (leftCornerGL γ 0) * g) = φ g)
+    (g : GL (Fin (n + 2)) 𝔸[K]) :
     lastColumnCoefficient ψ φ
         (leftCornerGL (GeneralLinearGroup.map (algebraMap K 𝔸[K]) γ) 0 * g) =
       (AddSubgroup.pi Set.univ fun _ : Fin (n + 1) ↦
@@ -168,19 +175,18 @@ theorem lastColumnCoefficient_leftCornerGL_map_zero_mul (hK : ∀ ξ : K, ψ (al
         (ψ ((algebraMap K 𝔸[K] ∘
           (γ : Matrix (Fin (n + 1)) (Fin (n + 1)) K).row (Fin.last n)) ⬝ᵥ x) : ℂ)⁻¹ *
             φ (leftCornerGL 1 x * g) := by
-  have hcol := apply_leftCornerGL_one_map_mul hφ.upperUnitriangularGroupMap_mul
   rw [lastColumnCoefficient_def, ← quotientMean_comp_map_mulVec γ
     (F := fun x ↦ (ψ (x (Fin.last n)) : ℂ)⁻¹ * φ (leftCornerGL 1 x *
       (leftCornerGL (GeneralLinearGroup.map (algebraMap K 𝔸[K]) γ) 0 * g)))
     (fun x y hy ↦ by rw [addChar_add_apply_of_mem_pi_principalSubgroup hK _ _ hy,
-      apply_leftCornerGL_add_mul_of_mem hcol _ _ hy])]
+      apply_leftCornerGL_add_mul_of_mem hφ _ _ hy])]
   congr with x
   have h0 : algebraMap K 𝔸[K] ∘ (0 : Fin (n + 1) → K) = 0 := funext fun _ ↦ map_zero _
   have hlast : ((γ : Matrix (Fin (n + 1)) (Fin (n + 1)) K).map (algebraMap K 𝔸[K]) *ᵥ x)
       (Fin.last n) = (algebraMap K 𝔸[K] ∘
         (γ : Matrix (Fin (n + 1)) (Fin (n + 1)) K).row (Fin.last n)) ⬝ᵥ x := by
     simp [mulVec, Function.comp_def]
-  rw [hlast, ← hφ γ 0 (leftCornerGL 1 x * g), ← mul_assoc, ← mul_assoc]
+  rw [hlast, ← hγ (leftCornerGL 1 x * g), ← mul_assoc, ← mul_assoc]
   simp [h0]
 
 section LastBlock
@@ -280,7 +286,7 @@ theorem eq_zero_of_lastColumnCoefficient_eq_zero (hψ : Continuous ψ) (h1 : ψ 
       obtain rfl | hξ := eq_or_ne ξ 0
       · simpa [Function.comp_def] using quotientMean_leftCornerGL_one_mul_eq_zero hcusp hcol g
       · obtain ⟨γ, rfl⟩ := exists_row_eq_of_ne_zero (i := Fin.last n) hξ
-        have := lastColumnCoefficient_leftCornerGL_map_zero_mul hK hφ γ g
+        have := lastColumnCoefficient_leftCornerGL_map_zero_mul hK hcol (hφ γ 0) g
         rw [h0, Pi.zero_apply] at this
         simpa only [smul_eq_mul] using this.symm
   simpa using congrFun h 0
@@ -561,25 +567,60 @@ theorem hasVanishingConstantTerms_lastColumnCoefficient_leftCornerGL_zero_mul (h
   refine Eq.trans (congrArg _ (funext fun x ↦ ?_)) (AddSubgroup.quotientMean_const _ 0)
   rw [AddSubgroup.quotientMean_const_mul, quotientMean_columnMean hc hφ hcusp k, mul_zero]
 
+/-- For `γ` over `K` with last row `(0, …, 0, 1)`, the function `h ↦ c_φ ([[h, 0], [0, 1]] g)` is
+invariant under left multiplication by `γ`, if `φ` is invariant under `[[γ, 0], [0, 1]]`. -/
+private theorem lastColumnCoefficient_leftCornerGL_map_mul_zero_mul
+    (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1)
+    (hφ : ∀ (ξ : Fin (n + 1) → K) g, φ (leftCornerGL 1 (algebraMap K 𝔸[K] ∘ ξ) * g) = φ g)
+    {γ : GL (Fin (n + 1)) K}
+    (hγ : ∀ g, φ (GeneralLinearGroup.map (algebraMap K 𝔸[K]) (leftCornerGL γ 0) * g) = φ g)
+    (hrow : (γ : Matrix (Fin (n + 1)) (Fin (n + 1)) K).row (Fin.last n) = Pi.single (Fin.last n) 1)
+    (h : GL (Fin (n + 1)) 𝔸[K]) (g : GL (Fin (n + 2)) 𝔸[K]) :
+    lastColumnCoefficient ψ φ
+        (leftCornerGL (GeneralLinearGroup.map (algebraMap K 𝔸[K]) γ * h) 0 * g) =
+      lastColumnCoefficient ψ φ (leftCornerGL h 0 * g) := by
+  have hsplit : leftCornerGL (GeneralLinearGroup.map (algebraMap K 𝔸[K]) γ * h) 0 * g =
+      leftCornerGL (GeneralLinearGroup.map (algebraMap K 𝔸[K]) γ) 0 * (leftCornerGL h 0 * g) := by
+    simp [← mul_assoc]
+  have hsingle : algebraMap K 𝔸[K] ∘ Pi.single (Fin.last n) (1 : K) = Pi.single (Fin.last n) 1 := by
+    ext j
+    induction j using Fin.lastCases <;> simp [Fin.castSucc_ne_last]
+  rw [hsplit, lastColumnCoefficient_leftCornerGL_map_zero_mul hK hφ hγ, lastColumnCoefficient_def]
+  simp only [hrow, hsingle, single_one_dotProduct]
+
+/-- The functions `h ↦ c_φ ([[h, 0], [0, 1]] g)` on `GL (n + 1)`, for the last column coefficient
+`c_φ` of a function `φ` on `GL (n + 2)` invariant under the upper-unitriangular matrices over `K`,
+are invariant under the upper-unitriangular matrices over `K`. -/
+theorem lastColumnCoefficient_leftCornerGL_upperUnitriangularGroupMap_mul_zero_mul
+    (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1)
+    (hφ : ∀ (γ : upperUnitriangularGroup (Fin (n + 2)) K) g,
+      φ (UpperUnitriangularGroup.map (algebraMap K 𝔸[K]) γ * g) = φ g)
+    (γ : upperUnitriangularGroup (Fin (n + 1)) K) (h : GL (Fin (n + 1)) 𝔸[K])
+    (g : GL (Fin (n + 2)) 𝔸[K]) :
+    lastColumnCoefficient ψ φ
+        (leftCornerGL
+          ((UpperUnitriangularGroup.map (algebraMap K 𝔸[K]) γ : GL (Fin (n + 1)) 𝔸[K]) * h) 0 * g) =
+      lastColumnCoefficient ψ φ (leftCornerGL h 0 * g) := by
+  rw [UpperUnitriangularGroup.coe_map]
+  refine lastColumnCoefficient_leftCornerGL_map_mul_zero_mul hK (apply_leftCornerGL_one_map_mul hφ)
+    (fun g ↦ ?_) ?_ h g
+  · rw [← hφ (UpperUnitriangularGroup.lastColumnEquiv (γ, 0)) g, UpperUnitriangularGroup.coe_map,
+      UpperUnitriangularGroup.coe_lastColumnEquiv]
+  · ext j
+    simpa [one_eq_pi_single] using
+      congrFun (UpperUnitriangularGroup.row_coe_mul_of_isTop γ 1 Fin.le_last) j
+
 /-- The functions `h ↦ c_φ ([[h, 0], [0, 1]] g)` on `GL (n + 1)`, for the last column coefficient
 `c_φ` of a mirabolic invariant function `φ` on `GL (n + 2)`, are mirabolic invariant. -/
 theorem isLeftMirabolicInvariant_lastColumnCoefficient_leftCornerGL_zero_mul
     (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1)
     (hφ : IsLeftMirabolicInvariant φ) (g : GL (Fin (n + 2)) 𝔸[K]) :
     IsLeftMirabolicInvariant fun h : GL (Fin (n + 1)) 𝔸[K] ↦
-      lastColumnCoefficient ψ φ (leftCornerGL h 0 * g) := by
-  intro γ ξ h
-  have hsplit : leftCornerGL (GeneralLinearGroup.map (algebraMap K 𝔸[K]) (leftCornerGL γ ξ) * h) 0 *
-      g = leftCornerGL (GeneralLinearGroup.map (algebraMap K 𝔸[K]) (leftCornerGL γ ξ)) 0 *
-        (leftCornerGL h 0 * g) := by simp [← mul_assoc]
-  beta_reduce
-  rw [hsplit, lastColumnCoefficient_leftCornerGL_map_zero_mul hK hφ, lastColumnCoefficient_def]
-  congr with x
-  have : algebraMap K 𝔸[K] ∘ (leftCornerGL γ ξ : Matrix (Fin (n + 1)) (Fin (n + 1)) K).row
-      (Fin.last n) = Pi.single (Fin.last n) 1 := by
-    ext j
-    induction j using Fin.lastCases <;> simp [Fin.castSucc_ne_last]
-  rw [this, single_one_dotProduct]
+      lastColumnCoefficient ψ φ (leftCornerGL h 0 * g) := fun γ ξ h ↦
+  lastColumnCoefficient_leftCornerGL_map_mul_zero_mul hK
+    (apply_leftCornerGL_one_map_mul hφ.upperUnitriangularGroupMap_mul) (hφ _ 0) (by
+      ext j
+      induction j using Fin.lastCases <;> simp [Fin.castSucc_ne_last]) h g
 
 end Step
 
