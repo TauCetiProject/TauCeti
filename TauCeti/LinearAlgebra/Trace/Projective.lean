@@ -49,14 +49,16 @@ the identity of `M` has projective trace `e` and Mathlib trace `0`
 * `LinearMap.projectiveTrace_baseChange`: the trace commutes with extension of scalars.
 * `LinearMap.projectiveTrace_prodMap`: the trace is additive on products.
 * `LinearMap.projectiveTrace_eq_add_of_exact`: over a commutative ring, the trace is additive along
-  short exact sequences of finite projective modules.
+  short exact sequences of finite projective modules. In
+  `LinearMap.projectiveTrace_restrict_eq_add_of_exact` the modules are arbitrary and the traces are
+  taken on finite projective submodules.
 * `LinearMap.algebraMap_projectiveTrace_id`: over a commutative ring, the trace of the identity is
   the locally constant rank `Module.rankAtStalk M`.
 * `LinearMap.isNilpotent_projectiveTrace_of_isNilpotent`: over a commutative ring, nilpotent
   endomorphisms have nilpotent trace.
 
-All statements except the last three hold over commutative semirings: the proofs reduce to pure
-tensors `φ ⊗ m`, whose endomorphism `φ.smulRight m` has trace `φ m`
+All statements except those of the last three items hold over commutative semirings: the proofs
+reduce to pure tensors `φ ⊗ m`, whose endomorphism `φ.smulRight m` has trace `φ m`
 (`LinearMap.induction_on_smulRight`).
 -/
 
@@ -225,8 +227,49 @@ end Free
 section CommRing
 
 variable {R M N Q : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
-  [AddCommGroup Q] [Module R Q] [Module.Finite R M] [Module.Projective R M] [Module.Finite R N]
-  [Module.Projective R N] [Module.Finite R Q] [Module.Projective R Q]
+  [AddCommGroup Q] [Module R Q]
+
+/-- **The trace on submodules is additive along a short exact sequence** `0 → N → M → Q → 0` of
+modules, which need not be finite or projective. Let `N'`, `M'`, `Q'` be finite projective
+submodules such that the maps of the sequence send `N'` into `M'` and `M'` into `Q'`. Let `fN`, `f`,
+`fQ` be endomorphisms which commute with the maps of the sequence, such that `fN` and `f` have image
+in `N'` and `M'` and `fQ` preserves `Q'`. Then the trace of `f` on `M'` is the sum of the traces of
+`fN` on `N'` and of `fQ` on `Q'`. -/
+theorem projectiveTrace_restrict_eq_add_of_exact {i : N →ₗ[R] M} {p : M →ₗ[R] Q}
+    (hi : Function.Injective i) (hp : Function.Surjective p) (hex : Function.Exact i p)
+    {N' : Submodule R N} {M' : Submodule R M} {Q' : Submodule R Q}
+    [Module.Finite R N'] [Module.Projective R N'] [Module.Finite R M'] [Module.Projective R M']
+    [Module.Finite R Q'] [Module.Projective R Q'] (hi' : ∀ x ∈ N', i x ∈ M')
+    (hp' : ∀ x ∈ M', p x ∈ Q') {f : M →ₗ[R] M} {fN : N →ₗ[R] N} {fQ : Q →ₗ[R] Q}
+    (hf : ∀ x, f x ∈ M') (hfN : ∀ x, fN x ∈ N') (hfQ : ∀ x ∈ Q', fQ x ∈ Q')
+    (hN : f ∘ₗ i = i ∘ₗ fN) (hQ : p ∘ₗ f = fQ ∘ₗ p) :
+    projectiveTrace R M' (f.restrict fun x _ ↦ hf x) =
+      projectiveTrace R N' (fN.restrict fun x _ ↦ hfN x) +
+        projectiveTrace R Q' (fQ.restrict hfQ) := by
+  replace hN (x) : f (i x) = i (fN x) := congr($hN x)
+  replace hQ (x) : p (f x) = fQ (p x) := congr($hQ x)
+  -- A section `l : Q' → M` of `p`, and `r : M' → N` with `i (r x) = x - l (p x)`.
+  obtain ⟨l, hl⟩ := Module.projective_lifting_property p Q'.subtype hp
+  replace hl (x) : p (l x) = x := congr($hl x)
+  let r := (M'.subtype - l ∘ₗ p.restrict hp').codRestrictOfInjective i hi fun x ↦
+    (hex _).1 (by simp [hl])
+  have hr (x) : i (r x) = x - l (p.restrict hp' x) :=
+    codRestrictOfInjective_comp_apply ..
+  have hri (x) : r (i.restrict hi' x) = x := hi <| by
+    have : p.restrict hp' (i.restrict hi' x) = 0 := by ext; simp [hex.apply_apply_eq_zero]
+    simp [hr, this]
+  -- On `M'` the endomorphism `f` is `i fN r + f l p`, and the trace is cyclic.
+  have h : f.restrict (fun x _ ↦ hf x) = i.restrict hi' ∘ₗ (fN.codRestrict N' hfN ∘ₗ r) +
+      (f.codRestrict M' hf ∘ₗ l) ∘ₗ p.restrict hp' := by
+    ext x
+    simp [← hN, hr]
+  rw [h, map_add, projectiveTrace_cyclic, projectiveTrace_cyclic (p.restrict hp')]
+  congr 2 <;> ext x
+  · simp [hri]
+  · simp [hQ, hl]
+
+variable [Module.Finite R M] [Module.Projective R M] [Module.Finite R N] [Module.Projective R N]
+  [Module.Finite R Q] [Module.Projective R Q]
 
 /-- **The trace is additive along a short exact sequence** `0 → N → M → Q → 0` of finite projective
 modules: if the endomorphisms `fN`, `f`, `fQ` commute with the maps of the sequence, then
@@ -237,17 +280,14 @@ theorem projectiveTrace_eq_add_of_exact {i : N →ₗ[R] M} {p : M →ₗ[R] Q}
     {f : M →ₗ[R] M} {fN : N →ₗ[R] N} {fQ : Q →ₗ[R] Q} (hN : f ∘ₗ i = i ∘ₗ fN)
     (hQ : p ∘ₗ f = fQ ∘ₗ p) :
     projectiveTrace R M f = projectiveTrace R N fN + projectiveTrace R Q fQ := by
-  -- With a retraction `r` of `i` and a section `s` of `p`, `f = f i r + f s p = i fN r + f s p`.
-  obtain ⟨s, hs⟩ := p.exists_rightInverse_of_surjective (range_eq_top.2 hp)
-  obtain ⟨e, rfl, rfl⟩ := hex.splitSurjectiveEquiv hi ⟨s, hs⟩
-  have hf : f = (e.symm.toLinearMap ∘ₗ inl R N Q) ∘ₗ (fN ∘ₗ fst R N Q ∘ₗ e) +
-      (f ∘ₗ e.symm.toLinearMap ∘ₗ inr R N Q) ∘ₗ (snd R N Q ∘ₗ e.toLinearMap) := by
-    rw [← comp_assoc, ← hN]
-    ext x
-    simp [← map_add]
-  rw [hf, map_add, projectiveTrace_cyclic, projectiveTrace_cyclic (snd R N Q ∘ₗ e.toLinearMap),
-    ← comp_assoc (e.symm.toLinearMap ∘ₗ inr R N Q) f, hQ]
-  congr 2 <;> ext <;> simp
+  have := Module.Projective.of_equiv (Submodule.topEquiv (R := R) (M := M)).symm
+  have := Module.Projective.of_equiv (Submodule.topEquiv (R := R) (M := N)).symm
+  have := Module.Projective.of_equiv (Submodule.topEquiv (R := R) (M := Q)).symm
+  rw [← projectiveTrace_restrict_eq_of_forall_mem (p := ⊤) (f := f) fun _ ↦ Submodule.mem_top,
+    ← projectiveTrace_restrict_eq_of_forall_mem (p := ⊤) (f := fN) fun _ ↦ Submodule.mem_top,
+    ← projectiveTrace_restrict_eq_of_forall_mem (p := ⊤) (f := fQ) fun _ ↦ Submodule.mem_top]
+  exact projectiveTrace_restrict_eq_add_of_exact hi hp hex (fun _ _ ↦ Submodule.mem_top)
+    (fun _ _ ↦ Submodule.mem_top) _ _ _ hN hQ
 
 end CommRing
 

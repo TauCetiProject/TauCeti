@@ -129,32 +129,13 @@ theorem smoothTrace_eq_add_of_exact [SeparatelyContinuousMul G]
   have := HasFiniteProjectiveInvariants.projective_invariants (ρ := ρ) K hKc hKu
   have := HasFiniteProjectiveInvariants.finite_invariants (ρ := τ) K hKc hKu
   have := HasFiniteProjectiveInvariants.projective_invariants (ρ := τ) K hKc hKu
-  let f' := (f.res (K : Subgroup G).subtype).invariantsMap
-  let g' := (g.res (K : Subgroup G).subtype).invariantsMap
-  -- A section `l : U^K → V` of `g`, and `r : V^K → W` with `f (r v) = v - l (g v)`.
-  obtain ⟨l, hl⟩ := Module.projective_lifting_property g.toLinearMap
-    (invariants (τ.comp (K : Subgroup G).subtype)).subtype hg
-  replace hl (u) : g (l u) = u := congr($hl u)
-  let r := (Submodule.subtype _ - l ∘ₗ g').codRestrictOfInjective f.toLinearMap hf fun v ↦
-    (hfg _).1 (by simp [hl, g', IntertwiningMap.coe_res])
-  have hr (v) : f (r v) = v - l (g' v) := LinearMap.codRestrictOfInjective_comp_apply ..
-  -- On `V^K` the operator `T` is `f S r + T l g`, and the trace is cyclic.
-  have h : T.val.restrict (fun v _ ↦ hT v) =
-      f' ∘ₗ (S.val.codRestrict _ h₁ ∘ₗ r) + (T.val.codRestrict _ hT ∘ₗ l) ∘ₗ g' := by
-    ext v
-    simp [f', IntertwiningMap.coe_res, hS, hr]
   rw [smoothTrace_eq_projectiveTrace ρ hG K T hT, smoothTrace_eq_projectiveTrace σ hG K S h₁,
-    smoothTrace_eq_projectiveTrace τ hG K R h₂, h, map_add, LinearMap.projectiveTrace_cyclic,
-    LinearMap.projectiveTrace_cyclic g']
-  congr 2
-  · ext w
-    have hw : r (f' w) = w := hf <| by
-      have : g' (f' w) = 0 := Subtype.ext <| by
-        simpa [f', g', IntertwiningMap.coe_res] using hfg.apply_apply_eq_zero (w : W)
-      simp [hr, this, f', IntertwiningMap.coe_res]
-    simp [hw]
-  · ext u
-    simp [g', IntertwiningMap.coe_res, hR, hl]
+    smoothTrace_eq_projectiveTrace τ hG K R h₂]
+  exact LinearMap.projectiveTrace_restrict_eq_add_of_exact (i := f.toLinearMap)
+    (p := g.toLinearMap) hf hg hfg
+    (fun w hw k ↦ by simpa [f.isIntertwining] using congr(f $(hw k)))
+    (fun v hv k ↦ by simpa [g.isIntertwining] using congr(g $(hv k))) hT h₁ (fun u _ ↦ h₂ u)
+    (LinearMap.ext fun w ↦ (hS w).symm) (LinearMap.ext hR)
 
 /-- Operators corresponding to each other under an equivalence of representations have the same
 trace. -/
