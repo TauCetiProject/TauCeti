@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.Hom.Defs
 public import Mathlib.Algebra.Group.IsApply
 public import Mathlib.Algebra.Group.Semiconj.Defs
+public import Mathlib.Algebra.Regular.Defs
 public import Mathlib.Data.Set.Defs
 import Mathlib.Algebra.Group.Commute.Hom
 import Mathlib.Algebra.Group.Conj
@@ -33,6 +34,8 @@ with the `Commute` specialization `Commute.apply_apply`). When the maps also pre
 ## Main results
 
 * `Commute.of_mul_eq`: if `a * b = c` and `b * a = c` in a semigroup, then `Commute a c`.
+* `SemiconjBy.right_unique`: a right regular element, for instance a unit, semiconjugates `x` to at
+  most one element.
 * `SemiconjBy.pow_left_pow_pow`: if `F` semiconjugates `T ^ q` to `T`, then `F ^ k`
   semiconjugates `T ^ q ^ k` to `T`.
 * `TauCeti.inv_pow_mul_mul_pow_pow_pow_of_mul_mul_inv_eq_pow`: if `s * t * s⁻¹ = t ^ q` in a group,
@@ -85,6 +88,12 @@ theorem Commute.pow_mul_mul_pow_eq_pow_mul {M : Type*} [Monoid M] {a b c : M} {k
 theorem Commute.of_mul_eq {M : Type*} [Semigroup M] {a b c : M}
     (h : a * b = c) (h' : b * a = c) : Commute a c := by
   rw [Commute, SemiconjBy, ← h', ← mul_assoc, h, h']
+
+/-- A right regular element `a`, for instance a unit, semiconjugates `x` to at most one element: if
+`a * x = y * a` and `a * x = z * a`, then `y = z`. -/
+theorem SemiconjBy.right_unique {M : Type*} [Mul M] {a x y z : M} (hy : SemiconjBy a x y)
+    (hz : SemiconjBy a x z) (ha : IsRightRegular a) : y = z :=
+  ha (hy.eq.symm.trans hz.eq)
 
 /-- **Iterated semiconjugation onto a power.** If `F * T ^ q = T * F`, then
 `F ^ k * T ^ q ^ k = T * F ^ k` for every `k`. -/
