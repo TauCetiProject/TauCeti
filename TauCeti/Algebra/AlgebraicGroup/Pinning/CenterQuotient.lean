@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Center.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Reindex
 import Mathlib.FieldTheory.Galois.IsGaloisGroup
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.CentralPoint
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.DominantPoints
 import TauCeti.Algebra.AlgebraicGroup.Pinning.Conjugacy
 import TauCeti.Algebra.AlgebraicGroup.Pinning.Uniqueness
 
@@ -17,7 +18,7 @@ import TauCeti.Algebra.AlgebraicGroup.Pinning.Uniqueness
 
 Let `G = Spec H` be a reductive group over a field `k` of characteristic zero. The rational points
 of the adjoint group `G/Z(G)` act on `G` by automorphisms
-(`TauCeti.CommHopfAlgCat.centerQuotientAut`), so they act on the pinnings of `G`. This file
+(`CommHopfAlgCat.centerQuotientAut`), so they act on the pinnings of `G`. This file
 proves that the action is simply transitive up to reindexing: for pinnings `P` and `Q` of `G` there
 is exactly one rational point of `G/Z(G)` which transports `P` to `Q`, up to an automorphism
 of the character lattice, and this lattice automorphism is unique too.
@@ -42,8 +43,8 @@ rational.
   transitive up to reindexing. The two halves are
   `TauCeti.Pinning.exists_comapOfIso_centerQuotientAut_eq_reindex` and
   `TauCeti.Pinning.comapOfIso_centerQuotientAut_eq_reindex_iff`.
-* `TauCeti.Pinning.baseChange_comapOfIso_centerQuotientAut`: over an extension where a point of the
-  adjoint group lifts, its action on pinnings is transport by an inner automorphism.
+* `TauCeti.Pinning.baseChange_comapOfIso_centralQuotientAut`: over an extension where a point of a
+  central quotient lifts, its action on pinnings is transport by an inner automorphism.
 
 ## References
 
@@ -58,31 +59,32 @@ namespace TauCeti.Pinning
 
 universe u
 
-variable {k : Type u} [Field k] {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
-  [Algebra.Smooth k H] {r : ℕ}
-
-/-- **The action of the adjoint group on pinnings becomes inner where the point lifts.** Let `a` be
-a lift of the rational point `x` of the adjoint group over an extension `S` of `k`. Then the
-transport of `P` by `x` becomes over `S` the transport by the inner automorphism of `a`. The inverse
-of `a` appears because `TauCeti.Pinning.comapOfIso` is contravariant on coordinate algebras, while
-`centerQuotientAut` is a homomorphism. -/
-theorem baseChange_comapOfIso_centerQuotientAut {S : Type u} [CommRing S] [Algebra k S]
-    [ConnectedSpace (PrimeSpectrum S)] (P : Pinning k H r)
-    {x : WithConv ((FiniteTypeCommHopfAlgCat.of k H).centerQuotient.obj →ₐ[k] k)}
-    {a : WithConv (H →ₐ[k] S)}
-    (ha : BialgHom.mapDomain (FiniteTypeCommHopfAlgCat.of k H).centerQuotientι.hom a =
-      AlgHom.mapValue (Algebra.ofId k S) x) :
-    (P.comapOfIso (CommHopfAlgCat.centerQuotientAut H x).asIso).baseChange S =
-      (P.baseChange S).comapOfIso ((CommHopfAlgCat.baseChange (K := S) H).innerConjugationIso
+/-- **The action of a central quotient on pinnings becomes inner where the point lifts.** Let
+`G → Q` be a faithfully flat homomorphism with central kernel, given by `f : H ⟶ K`, and let `a` be
+a lift of the point `x` of `Q` over an extension `S` of the base ring. Then the transport of `P` by
+`x` becomes over `S` the transport by the inner automorphism of `a`. The inverse of `a` appears
+because `TauCeti.Pinning.comapOfIso` is contravariant on coordinate algebras, while
+`centralQuotientAut` is a homomorphism. -/
+theorem baseChange_comapOfIso_centralQuotientAut {R : Type u} [CommRing R]
+    [ConnectedSpace (PrimeSpectrum R)] {H K : CommHopfAlgCat.{u} R} [Algebra.FiniteType R K]
+    [Algebra.Smooth R K] {r : ℕ} {f : H ⟶ K} (hf : f.hom.toAlgHom.toRingHom.FaithfullyFlat)
+    (hker : (CommHopfAlgCat.kernelHopfIdeal f).IsCentral) {S : Type u} [CommRing S] [Algebra R S]
+    [ConnectedSpace (PrimeSpectrum S)] (P : Pinning R K r) {x : WithConv (H →ₐ[R] R)}
+    {a : WithConv (K →ₐ[R] S)}
+    (ha : BialgHom.mapDomain f.hom a = AlgHom.mapValue (Algebra.ofId R S) x) :
+    (P.comapOfIso (CommHopfAlgCat.centralQuotientAut hf hker x).asIso).baseChange S =
+      (P.baseChange S).comapOfIso ((CommHopfAlgCat.baseChange (K := S) K).innerConjugationIso
         (AlgHom.baseChangePointsMulEquiv a)⁻¹) := by
-  have h := congrArg Aut.asIso (CommHopfAlgCat.baseChangeAction_centralQuotientAut
-    (FiniteTypeCommHopfAlgCat.of k H).faithfullyFlat_centerQuotientι
-    (FiniteTypeCommHopfAlgCat.of k H).isCentral_kernelHopfIdeal_centerQuotientι ha)
-  rw [CommHopfAlgCat.innerAut_asIso] at h
-  rw [baseChange_comapOfIso]
-  exact congrArg (P.baseChange S).comapOfIso h
+  have h : (CommHopfAlgCat.baseChangeFunctor (K := S)).mapIso
+        (CommHopfAlgCat.centralQuotientAut hf hker x).asIso =
+      (CommHopfAlgCat.baseChangeAction S (CommHopfAlgCat.centralQuotientAut hf hker) x).asIso :=
+    Iso.ext <| by rw [CommHopfAlgCat.baseChangeAction_asIso_hom, Functor.mapIso_hom,
+      CommHopfAlgCat.baseChangeFunctor_map]
+  rw [baseChange_comapOfIso, h, CommHopfAlgCat.baseChangeAction_centralQuotientAut hf hker ha,
+    CommHopfAlgCat.innerAut_asIso]
 
-variable [CharZero k]
+variable {k : Type u} [Field k] [CharZero k] {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
+  [Algebra.Smooth k H] {r : ℕ}
 
 /-- **The adjoint group acts transitively on pinnings up to reindexing.** For pinnings `P` and `Q`
 of a reductive group over a field of characteristic zero, a rational point of the adjoint group
@@ -92,7 +94,7 @@ Over an algebraically closed field this is
 theorem exists_comapOfIso_centerQuotientAut_eq_reindex (P Q : Pinning k H r) :
     ∃ (x : WithConv ((FiniteTypeCommHopfAlgCat.of k H).centerQuotient.obj →ₐ[k] k))
       (φ : AddAut (ULift.{u} (Fin r) →₀ ℤ)),
-      P.comapOfIso (CommHopfAlgCat.centerQuotientAut H x).asIso =
+      P.comapOfIso (H.centerQuotientAut x).asIso =
         Q.reindex φ := by
   let K := AlgebraicClosure k
   obtain ⟨g, φ, hg⟩ :=
@@ -110,7 +112,7 @@ theorem exists_comapOfIso_centerQuotientAut_eq_reindex (P Q : Pinning k H r) :
           hg).trans hg.symm
   rw [Subsingleton.elim (IsScalarTower.toAlgHom k k K) (Algebra.ofId k K)] at hx
   refine ⟨x⁻¹, φ, baseChange_injective K ?_⟩
-  rw [P.baseChange_comapOfIso_centerQuotientAut (a := g⁻¹) (by rw [map_inv, map_inv, hx]),
+  rw [baseChange_comapOfIso_centralQuotientAut _ _ P (a := g⁻¹) (by rw [map_inv, map_inv, hx]),
     baseChange_reindex, map_inv, inv_inv, hg]
 
 /-- **The adjoint group acts freely on pinnings up to reindexing.** A rational point `x` of the
@@ -118,15 +120,17 @@ adjoint group transports a pinning to its reindexing by `φ` exactly when `x` an
 theorem comapOfIso_centerQuotientAut_eq_reindex_iff (P : Pinning k H r)
     {x : WithConv ((FiniteTypeCommHopfAlgCat.of k H).centerQuotient.obj →ₐ[k] k)}
     {φ : AddAut (ULift.{u} (Fin r) →₀ ℤ)} :
-    P.comapOfIso (CommHopfAlgCat.centerQuotientAut H x).asIso = P.reindex φ ↔
+    P.comapOfIso (H.centerQuotientAut x).asIso = P.reindex φ ↔
       x = 1 ∧ φ = AddEquiv.refl _ := by
   refine ⟨fun h ↦ ?_, fun ⟨hx, hφ⟩ ↦ by
     rw [hx, hφ, map_one, Aut.one_asIso, comapOfIso_refl, reindex_refl]⟩
   let K := AlgebraicClosure k
-  obtain ⟨a, ha⟩ := (FiniteTypeCommHopfAlgCat.of k H).mapDomain_centerQuotientι_surjective K
+  let G := FiniteTypeCommHopfAlgCat.of k H
+  obtain ⟨a, ha⟩ := CommHopfAlgCat.mapDomain_surjective_of_injective K G.centerQuotientι
+    G.faithfullyFlat_centerQuotientι.injective
     (AlgHom.mapValue (Algebra.ofId k K) x)
   have h' := congrArg (baseChange K) h
-  rw [P.baseChange_comapOfIso_centerQuotientAut ha, baseChange_reindex, ← map_inv,
+  rw [baseChange_comapOfIso_centralQuotientAut _ _ P ha, baseChange_reindex, ← map_inv,
     comapOfIso_innerConjugationIso_eq_reindex_iff,
     ← HopfAlgebra.isCentralPoint_baseChangePointsMulEquiv_symm_iff,
     MulEquiv.symm_apply_apply] at h'
@@ -141,7 +145,7 @@ transports `P` to the reindexing of `Q` by `φ`. -/
 theorem existsUnique_comapOfIso_centerQuotientAut_eq_reindex (P Q : Pinning k H r) :
     ∃! p : WithConv ((FiniteTypeCommHopfAlgCat.of k H).centerQuotient.obj →ₐ[k] k) ×
         AddAut (ULift.{u} (Fin r) →₀ ℤ),
-      P.comapOfIso (CommHopfAlgCat.centerQuotientAut H p.1).asIso =
+      P.comapOfIso (H.centerQuotientAut p.1).asIso =
         Q.reindex p.2 := by
   obtain ⟨x, φ, h⟩ := exists_comapOfIso_centerQuotientAut_eq_reindex P Q
   refine ⟨(x, φ), h, fun ⟨y, ψ⟩ hy ↦ ?_⟩

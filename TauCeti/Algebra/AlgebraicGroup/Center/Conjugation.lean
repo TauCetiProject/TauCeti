@@ -12,6 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.CentralPoint
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
 import TauCeti.Algebra.AlgebraicGroup.Center.Functoriality
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.DominantPoints
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.FaithfullyFlatPoints
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Points.Iso
 import TauCeti.Algebra.AlgebraicGroup.FaithfullyFlatDescent
@@ -46,11 +47,12 @@ In coordinates `p` is the morphism `f : H ⟶ K`, with `G = Spec K` and `Q = Spe
   `TauCeti.CommHopfAlgCat.pointsAction_centralQuotientAut` for its effect on points. After a base
   change over which a point of `Q` lifts, it is inner
   (`TauCeti.CommHopfAlgCat.baseChangeAction_centralQuotientAut`).
-* `TauCeti.CommHopfAlgCat.centerQuotientAut`: the action of the rational points of the
+* `CommHopfAlgCat.centerQuotientAut`: the action of the rational points of the
   adjoint group. It is faithful
-  (`TauCeti.CommHopfAlgCat.centerQuotientAut_injective`), and its range is normal in
+  (`CommHopfAlgCat.centerQuotientAut_injective`), and its range is normal in
   `Aut G`.
-* `TauCeti.FiniteTypeCommHopfAlgCat.innerConjugationIso_eq_iff_mapDomain_eq`: two points of `G`
+* `TauCeti.CommHopfAlgCat.innerConjugationIso_eq_iff_mapDomain_eq` and its case
+  `TauCeti.FiniteTypeCommHopfAlgCat.innerConjugationIso_eq_iff_mapDomain_eq`: two points of `G`
   conjugate in the same way exactly when they agree in the adjoint group.
 
 ## References
@@ -84,14 +86,18 @@ theorem conj_eq_conj_of_mapDomain_eq {B : Type w} [CommRing B] [Algebra R B]
   calc a * g * a⁻¹ = b * ((b⁻¹ * a) * g) * a⁻¹ := by group
     _ = b * g * b⁻¹ := by rw [hc.eq]; group
 
+include hf in
+private theorem faithfullyFlat_map :
+    (Algebra.TensorProduct.map f.hom.toAlgHom (AlgHom.id R K)).toRingHom.FaithfullyFlat :=
+  RingHom.FaithfullyFlat.tensorProductMap hf (.of_bijective Function.bijective_id)
+
 include hf hker in
 private theorem exists_coaction : ∃ c : K →ₐ[R] H ⊗[R] K,
     (Algebra.TensorProduct.map f.hom.toAlgHom (AlgHom.id R K)).comp c =
       HopfAlgebra.conjugationAlgHom := by
   let i : H ⊗[R] K →ₐ[R] K ⊗[R] K :=
     Algebra.TensorProduct.map f.hom.toAlgHom (AlgHom.id R K)
-  have hi : i.toRingHom.FaithfullyFlat :=
-    RingHom.FaithfullyFlat.tensorProductMap hf (.of_bijective Function.bijective_id)
+  have hi : i.toRingHom.FaithfullyFlat := faithfullyFlat_map hf
   obtain ⟨c, hc⟩ := AlgHom.exists_mapValue_eq_of_forall_comp_eq hi
     (f := toConv (HopfAlgebra.conjugationAlgHom (R := R) (H := K))) fun C _ _ l r hlr ↦ by
       have h₁ := congrArg (·.comp Algebra.TensorProduct.includeLeft) hlr
@@ -118,6 +124,15 @@ theorem map_comp_centralQuotientConjugationAlgHom :
     (Algebra.TensorProduct.map f.hom.toAlgHom (AlgHom.id R K)).comp
       (centralQuotientConjugationAlgHom hf hker) = HopfAlgebra.conjugationAlgHom :=
   (exists_coaction hf hker).choose_spec
+
+/-- The map `K → H ⊗ K` of the action of the quotient is the only factorization of the conjugation
+of `G` through `f ⊗ id`. -/
+theorem eq_centralQuotientConjugationAlgHom_iff {c : K →ₐ[R] H ⊗[R] K} :
+    c = centralQuotientConjugationAlgHom hf hker ↔
+      (Algebra.TensorProduct.map f.hom.toAlgHom (AlgHom.id R K)).comp c =
+        HopfAlgebra.conjugationAlgHom := by
+  rw [← map_comp_centralQuotientConjugationAlgHom hf hker]
+  exact (AlgHom.cancel_left (faithfullyFlat_map hf).injective).symm
 
 section Action
 
@@ -156,17 +171,11 @@ private theorem conj_one (g : WithConv (K →ₐ[R] B)) : conj hf hker 1 g = g :
 
 private theorem conj_mul (x y : WithConv (H →ₐ[R] B)) (g : WithConv (K →ₐ[R] B)) :
     conj hf hker (x * y) g = conj hf hker x (conj hf hker y g) := by
-  obtain ⟨C₁, _, _, i₁, a₁, hi₁, ha₁⟩ := exists_faithfullyFlat_mapDomain_eq_mapValue f hf x
-  obtain ⟨C, _, _, i₂, b, hi₂, hb⟩ :=
-    exists_faithfullyFlat_mapDomain_eq_mapValue f hf (AlgHom.mapValue i₁ y)
-  have ha : BialgHom.mapDomain f.hom (AlgHom.mapValue i₂ a₁) =
-      AlgHom.mapValue (i₂.comp i₁) x := by
-    rw [BialgHom.mapDomain_mapValue_apply, ha₁, AlgHom.mapValue_mapValue]
-  rw [AlgHom.mapValue_mapValue] at hb
-  apply AlgHom.mapValue_injective (φ := i₂.comp i₁) (hi₂.injective.comp hi₁.injective)
-  rw [mapValue_conj_of_mapDomain_eq hf hker (a := AlgHom.mapValue i₂ a₁ * b)
-      (by rw [map_mul, map_mul, ha, hb]), mapValue_conj_of_mapDomain_eq hf hker ha,
-    mapValue_conj_of_mapDomain_eq hf hker hb]
+  obtain ⟨C, _, _, i, a, b, hi, ha, hb⟩ :=
+    exists_faithfullyFlat_mapDomain_eq_mapValue_and f hf x y
+  apply AlgHom.mapValue_injective hi.injective
+  rw [mapValue_conj_of_mapDomain_eq hf hker (a := a * b) (by rw [map_mul, map_mul, ha, hb]),
+    mapValue_conj_of_mapDomain_eq hf hker ha, mapValue_conj_of_mapDomain_eq hf hker hb]
   group
 
 private theorem conj_mul_right (x : WithConv (H →ₐ[R] B)) (g h : WithConv (K →ₐ[R] B)) :
@@ -199,8 +208,9 @@ theorem ofConv_centralQuotientConj (x : WithConv (H →ₐ[R] B)) (g : WithConv 
         (centralQuotientConjugationAlgHom hf hker) :=
   (rfl)
 
-/-- The image in `Q` of a point `a` of `G` acts by conjugation with `a`. -/
-@[simp]
+/-- The image in `Q` of a point `a` of `G` acts by conjugation with `a`.The attribute is
+`simp↓` so that `simp` applies it before it unfolds `BialgHom.mapDomain`. -/
+@[simp↓]
 theorem centralQuotientConj_mapDomain (a : WithConv (K →ₐ[R] B)) :
     centralQuotientConj hf hker B (BialgHom.mapDomain f.hom a) = MulAut.conj a :=
   MulEquiv.ext (conj_mapDomain hf hker a)
@@ -222,7 +232,7 @@ theorem mapValue_centralQuotientConj_of_mapDomain_eq {C : Type w'} [CommRing C] 
   mapValue_conj_of_mapDomain_eq hf hker ha g
 
 /-- On `Q` the action of `x` induces conjugation with `x`. -/
-@[simp]
+@[simp↓]
 theorem mapDomain_centralQuotientConj (x : WithConv (H →ₐ[R] B)) (g : WithConv (K →ₐ[R] B)) :
     BialgHom.mapDomain f.hom (centralQuotientConj hf hker B x g) =
       x * BialgHom.mapDomain f.hom g * x⁻¹ := by
@@ -347,7 +357,7 @@ theorem baseChangeAction_centralQuotientAut {S : Type u} [CommRing S] [Algebra R
     baseChangeAction_asIso_hom, hom_baseChangeMap]
 
 /-- The image in `Q(R)` of a point `a` of `G(R)` acts as the inner automorphism of `a`. -/
-@[simp]
+@[simp↓]
 theorem centralQuotientAut_mapDomain (a : WithConv (K →ₐ[R] R)) :
     centralQuotientAut hf hker (BialgHom.mapDomain f.hom a) = K.innerAut a :=
   inv_injective <| aut_ext_of_mapDomain fun A _ _ g ↦ by
@@ -385,6 +395,30 @@ theorem mul_centralQuotientAut_mapDomain {σ : Aut K} {τ : H ⟶ H}
   rw [mapDomain_hom_centralQuotientConj hf hker hf hker h, ← map_inv,
     BialgHom.mapDomain_mapValue_apply]
 
+/-- **Two points conjugate in the same way exactly when they agree in the quotient by the center.**
+The points `a` and `b` of `G` have values in an `R`-algebra `S`, and their inner automorphisms are
+automorphisms of the base change of `G` to `S`. The hypothesis says that the points over `S` killed
+by `G → Q` are the central ones. -/
+theorem innerConjugationIso_eq_iff_mapDomain_eq {S : Type u} [CommRing S] [Algebra R S]
+    (hcenter : ∀ a : WithConv (K →ₐ[R] S),
+      BialgHom.mapDomain f.hom a = 1 ↔ HopfAlgebra.IsCentralPoint a)
+    {a b : WithConv (K →ₐ[R] S)} :
+    (baseChange (K := S) K).innerConjugationIso (AlgHom.baseChangePointsMulEquiv a) =
+      (baseChange (K := S) K).innerConjugationIso (AlgHom.baseChangePointsMulEquiv b) ↔
+      BialgHom.mapDomain f.hom a = BialgHom.mapDomain f.hom b := by
+  let J := baseChange (K := S) K
+  have hab : J.innerConjugationIso (AlgHom.baseChangePointsMulEquiv (a * b⁻¹)) = Iso.refl _ ↔
+      HopfAlgebra.IsCentralPoint (a * b⁻¹) := by
+    have h := HopfAlgebra.isCentralPoint_baseChangePointsMulEquiv_symm_iff
+      (AlgHom.baseChangePointsMulEquiv (k := R) (K := S) (a * b⁻¹))
+    rw [MulEquiv.symm_apply_apply] at h
+    exact (J.innerConjugationIso_eq_refl_iff _).trans h.symm
+  rw [← mul_inv_eq_one (a := BialgHom.mapDomain _ a), ← map_inv, ← map_mul, hcenter, ← hab, map_mul,
+    map_inv, _root_.CommHopfAlgCat.innerConjugationIso_mul,
+    _root_.CommHopfAlgCat.innerConjugationIso_inv_point]
+  refine ⟨fun h ↦ by rw [h, Iso.self_symm_id], fun h ↦ ?_⟩
+  simpa using congrArg (· ≪≫ J.innerConjugationIso (AlgHom.baseChangePointsMulEquiv b)) h
+
 end Aut
 
 end TauCeti.CommHopfAlgCat
@@ -395,38 +429,27 @@ universe u
 
 variable {k : Type u} [Field k] (H : FiniteTypeCommHopfAlgCat.{u, u} k)
 
-/-- **Two points conjugate in the same way exactly when they agree in the adjoint group.** The
-points `a` and `b` have values in a `k`-algebra `S`, and their inner automorphisms are automorphisms
-of the base change of the group to `S`. -/
+/-- **Two points conjugate in the same way exactly when they agree in the adjoint group.** This is
+`TauCeti.CommHopfAlgCat.innerConjugationIso_eq_iff_mapDomain_eq` for the quotient `G/Z(G)`. -/
 theorem innerConjugationIso_eq_iff_mapDomain_eq {S : Type u} [CommRing S] [Algebra k S]
     {a b : WithConv (H.obj →ₐ[k] S)} :
     (CommHopfAlgCat.baseChange (K := S) H.obj).innerConjugationIso
         (AlgHom.baseChangePointsMulEquiv a) =
       (CommHopfAlgCat.baseChange (K := S) H.obj).innerConjugationIso
         (AlgHom.baseChangePointsMulEquiv b) ↔
-      BialgHom.mapDomain H.centerQuotientι.hom a = BialgHom.mapDomain H.centerQuotientι.hom b := by
-  let J := CommHopfAlgCat.baseChange (K := S) H.obj
-  have hab : J.innerConjugationIso (AlgHom.baseChangePointsMulEquiv (a * b⁻¹)) = Iso.refl _ ↔
-      HopfAlgebra.IsCentralPoint (a * b⁻¹) := by
-    have h := HopfAlgebra.isCentralPoint_baseChangePointsMulEquiv_symm_iff
-      (AlgHom.baseChangePointsMulEquiv (k := k) (K := S) (a * b⁻¹))
-    rw [MulEquiv.symm_apply_apply] at h
-    exact (J.innerConjugationIso_eq_refl_iff _).trans h.symm
-  rw [← mul_inv_eq_one (a := BialgHom.mapDomain _ a), ← map_inv, ← map_mul,
-    mapDomain_centerQuotientι_eq_one_iff, ← hab, map_mul, map_inv,
-    CommHopfAlgCat.innerConjugationIso_mul, CommHopfAlgCat.innerConjugationIso_inv_point]
-  refine ⟨fun h ↦ by rw [h, Iso.self_symm_id], fun h ↦ ?_⟩
-  simpa using congrArg (· ≪≫ J.innerConjugationIso (AlgHom.baseChangePointsMulEquiv b)) h
+      BialgHom.mapDomain H.centerQuotientι.hom a = BialgHom.mapDomain H.centerQuotientι.hom b :=
+  CommHopfAlgCat.innerConjugationIso_eq_iff_mapDomain_eq fun _ ↦
+    H.mapDomain_centerQuotientι_eq_one_iff
 
 end TauCeti.FiniteTypeCommHopfAlgCat
 
-namespace TauCeti.CommHopfAlgCat
+namespace CommHopfAlgCat
 
 universe u
 
-section CenterQuotient
+open TauCeti TauCeti.CommHopfAlgCat
 
-variable {k : Type u} [Field k] (H : _root_.CommHopfAlgCat.{u} k) [Algebra.FiniteType k H]
+variable {k : Type u} [Field k] (H : CommHopfAlgCat.{u} k) [Algebra.FiniteType k H]
 
 /-- **The action of the adjoint group by automorphisms.** The rational points of `G/Z(G)` act on an
 affine group `G = Spec H` of finite type over a field. A rational point of `G/Z(G)` need not lift to
@@ -439,28 +462,37 @@ noncomputable abbrev centerQuotientAut :
     (FiniteTypeCommHopfAlgCat.of k H).isCentral_kernelHopfIdeal_centerQuotientι
 
 /-- The adjoint group acts faithfully. -/
-theorem centerQuotientAut_injective : Function.Injective (centerQuotientAut H) :=
+theorem centerQuotientAut_injective : Function.Injective H.centerQuotientAut :=
   centralQuotientAut_injective _ _
     (FiniteTypeCommHopfAlgCat.of k H).mapDomain_centerQuotientι_eq_one_iff.mpr
 
 /-- The inner automorphisms of rational points come from the adjoint group. -/
 theorem range_innerAut_le_range_centerQuotientAut :
-    H.innerAut.range ≤ (centerQuotientAut H).range := by
+    H.innerAut.range ≤ H.centerQuotientAut.range := by
   rintro _ ⟨g, rfl⟩
   exact ⟨_, centralQuotientAut_mapDomain _ _ g⟩
 
 /-- Over an algebraically closed field, the automorphisms given by the adjoint group are the inner
 automorphisms of rational points. -/
 theorem range_centerQuotientAut_eq [IsAlgClosed k] :
-    (centerQuotientAut H).range = H.innerAut.range := by
-  refine le_antisymm ?_ (range_innerAut_le_range_centerQuotientAut H)
+    H.centerQuotientAut.range = H.innerAut.range := by
+  refine le_antisymm ?_ H.range_innerAut_le_range_centerQuotientAut
   rintro _ ⟨x, rfl⟩
-  obtain ⟨g, rfl⟩ :=
-    (FiniteTypeCommHopfAlgCat.of k H).mapDomain_centerQuotientι_surjective k x
+  let G := FiniteTypeCommHopfAlgCat.of k H
+  obtain ⟨g, rfl⟩ := mapDomain_surjective_of_injective k G.centerQuotientι
+    G.faithfullyFlat_centerQuotientι.injective x
   exact ⟨g, (centralQuotientAut_mapDomain _ _ g).symm⟩
 
+end CommHopfAlgCat
+
+namespace TauCeti.CommHopfAlgCat
+
+universe u
+
+variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
+
 /-- The automorphisms given by the rational points of the adjoint group form a normal subgroup. -/
-instance normal_range_centerQuotientAut : (centerQuotientAut H).range.Normal where
+instance normal_range_centerQuotientAut : H.centerQuotientAut.range.Normal where
   conj_mem := by
     rintro _ ⟨x, rfl⟩ σ
     have hle : kernelHopfIdeal
@@ -471,7 +503,5 @@ instance normal_range_centerQuotientAut : (centerQuotientAut H).range.Normal whe
     exact ⟨_, (inv_mul_eq_iff_eq_mul.mp (mul_centralQuotientAut_mapDomain _ _
       (FiniteTypeCommHopfAlgCat.liftCenterQuotient_comp_centerQuotientι _ hle).symm x)).trans
         (mul_assoc ..).symm⟩
-
-end CenterQuotient
 
 end TauCeti.CommHopfAlgCat

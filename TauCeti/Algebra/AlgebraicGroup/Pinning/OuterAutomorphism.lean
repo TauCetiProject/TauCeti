@@ -34,7 +34,7 @@ and a pinned automorphism. It comes from a rational point of the adjoint group `
 
 Automorphisms are taken on the coordinate Hopf algebra `H`, as in `TauCeti.Pinning.pinnedAut`. The
 automorphisms given by the adjoint group are the range of
-`TauCeti.CommHopfAlgCat.centerQuotientAut`, and the inner automorphisms of rational points are the
+`CommHopfAlgCat.centerQuotientAut`, and the inner automorphisms of rational points are the
 range of `CommHopfAlgCat.innerAut`.
 
 ## Main declarations
@@ -86,7 +86,7 @@ variable {k : Type u} [Field k] [CharZero k] {H : CommHopfAlgCat.{u} k} [Algebra
 /-- Over a field of characteristic zero, the only pinned automorphism which comes from a rational
 point of the adjoint group is the identity. -/
 theorem disjoint_range_centerQuotientAut_pinnedAut :
-    Disjoint (CommHopfAlgCat.centerQuotientAut H).range P.pinnedAut := by
+    Disjoint H.centerQuotientAut.range P.pinnedAut := by
   rw [Subgroup.disjoint_def]
   rintro _ ⟨x, rfl⟩ hx
   obtain ⟨φ, hφ⟩ := P.mem_pinnedAut_iff.mp hx
@@ -97,14 +97,14 @@ points of the adjoint group and the pinned automorphisms.** Over a field `k` of 
 every automorphism of `G` is in a unique way the product of an automorphism given by a rational
 point of `G/Z(G)` and a pinned one. The first factor is normal
 (`TauCeti.CommHopfAlgCat.normal_range_centerQuotientAut`) and isomorphic to
-`(G/Z(G))(k)` (`TauCeti.CommHopfAlgCat.centerQuotientAut_injective`). -/
+`(G/Z(G))(k)` (`CommHopfAlgCat.centerQuotientAut_injective`). -/
 theorem isComplement'_range_centerQuotientAut_pinnedAut :
-    (CommHopfAlgCat.centerQuotientAut H).range.IsComplement' P.pinnedAut := by
+    H.centerQuotientAut.range.IsComplement' P.pinnedAut := by
   refine (Subgroup.isComplement'_of_disjoint_and_mul_eq_univ
     P.disjoint_range_centerQuotientAut_pinnedAut.symm (Set.eq_univ_of_forall fun σ ↦ ?_)).symm
   obtain ⟨x, φ, h⟩ := exists_comapOfIso_centerQuotientAut_eq_reindex (P.comapOfIso σ.asIso) P
-  refine Set.mem_mul.mpr ⟨σ * CommHopfAlgCat.centerQuotientAut H x,
-    P.mem_pinnedAut_iff.mpr ⟨φ, ?_⟩, CommHopfAlgCat.centerQuotientAut H x⁻¹,
+  refine Set.mem_mul.mpr ⟨σ * H.centerQuotientAut x,
+    P.mem_pinnedAut_iff.mpr ⟨φ, ?_⟩, H.centerQuotientAut x⁻¹,
     ⟨x⁻¹, rfl⟩, by rw [map_inv, mul_inv_cancel_right]⟩
   rw [← h, comapOfIso_comapOfIso]
   exact congrArg P.comapOfIso (Aut.mul_asIso ..)
@@ -115,17 +115,17 @@ automorphism is in a unique way the product of an inner and a pinned one. The gr
 automorphisms is normal (`TauCeti.CommHopfAlgCat.normal_range_innerAut`). -/
 theorem isComplement'_range_innerAut_pinnedAut [IsAlgClosed k] :
     H.innerAut.range.IsComplement' P.pinnedAut :=
-  CommHopfAlgCat.range_centerQuotientAut_eq H ▸
+  H.range_centerQuotientAut_eq ▸
     P.isComplement'_range_centerQuotientAut_pinnedAut
 
 /-- **A pinning identifies the outer automorphisms with the pinned automorphisms.** Here the outer
 automorphisms are the classes modulo the rational points of the adjoint group `G/Z(G)`. Over an
 algebraically closed field these are the inner automorphisms of rational points of `G`
-(`TauCeti.CommHopfAlgCat.range_centerQuotientAut_eq`). The isomorphism sends the class of
+(`CommHopfAlgCat.range_centerQuotientAut_eq`). The isomorphism sends the class of
 an automorphism to the unique pinned automorphism in this class, see
 `TauCeti.Pinning.outerAutEquivPinnedAut_symm_apply`. -/
 noncomputable def outerAutEquivPinnedAut :
-    Aut H ⧸ (CommHopfAlgCat.centerQuotientAut H).range ≃* P.pinnedAut :=
+    Aut H ⧸ H.centerQuotientAut.range ≃* P.pinnedAut :=
   P.isComplement'_range_centerQuotientAut_pinnedAut.symm.QuotientMulEquiv
 
 /-- The outer automorphism of a pinned automorphism is its class. -/
@@ -148,7 +148,7 @@ theorem outerAutEquivPinnedAut_mk_coe (σ : P.pinnedAut) :
 automorphism of a rational point of the adjoint group. -/
 theorem outerAutEquivPinnedAut_mk_eq_iff {σ : Aut H} {τ : P.pinnedAut} :
     P.outerAutEquivPinnedAut (QuotientGroup.mk σ) = τ ↔
-      σ⁻¹ * τ ∈ (CommHopfAlgCat.centerQuotientAut H).range := by
+      σ⁻¹ * τ ∈ H.centerQuotientAut.range := by
   rw [← MulEquiv.eq_symm_apply, outerAutEquivPinnedAut_symm_apply, QuotientGroup.eq]
 
 end Field

@@ -188,12 +188,13 @@ theorem exists_mapValue_eq_of_forall_comp_eq {A : Type w} {B : Type x} [CommRing
   let _ : Algebra A B := i.toRingHom.toAlgebra
   have : IsScalarTower R A B := .of_algebraMap_eq fun r ↦ (i.commutes r).symm
   have : Module.FaithfullyFlat A B := RingHom.faithfullyFlat_algebraMap_iff.mp hi
+  -- The structure of `A`-algebra on `B` is chosen such that its structure map is `i`.
+  have hi' : IsScalarTower.toAlgHom R A B = i := AlgHom.ext fun _ ↦ rfl
   have hfd : f ∈ descentSubgroup (R := R) (H := H) A B :=
-    (mem_descentSubgroup_iff_mapValue_eq A B f).mpr <|
-      hf _ _ _ (includeLeft_comp_toAlgHom_eq_includeRight_comp_toAlgHom A B)
+    (mem_descentSubgroup_iff_mapValue_eq A B f).mpr <| hf _ _ _ <| by
+      rw [← hi', includeLeft_comp_toAlgHom_eq_includeRight_comp_toAlgHom]
   refine ⟨(faithfullyFlatDescentMulEquiv A B).symm ⟨f, hfd⟩, ?_⟩
-  exact (AlgHom.mapValue_apply i _).trans
-    (mapValue_faithfullyFlatDescentMulEquiv_symm_apply A B ⟨f, hfd⟩)
+  rw [← hi', AlgHom.mapValue_apply, mapValue_faithfullyFlatDescentMulEquiv_symm_apply]
 
 end CommRing
 

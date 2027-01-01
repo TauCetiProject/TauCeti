@@ -109,8 +109,8 @@ theorem hom_ext_of_apply_points {H K : _root_.CommHopfAlgCat.{w} R} {f g : K ⟶
     algHom_ext_of_apply_points F hF hfg
 
 /-- **Automorphisms of a commutative Hopf algebra are determined by their effect on points.** -/
-theorem aut_ext_of_mapDomain {σ τ : Aut H}
-    (h : ∀ (A : Type u) [CommRing A] [Algebra R A] (x : WithConv (H →ₐ[R] A)),
+theorem aut_ext_of_mapDomain {H : _root_.CommHopfAlgCat.{w} R} {σ τ : Aut H}
+    (h : ∀ (A : Type w) [CommRing A] [Algebra R A] (x : WithConv (H →ₐ[R] A)),
       BialgHom.mapDomain σ.asIso.hom.hom x = BialgHom.mapDomain τ.asIso.hom.hom x) : σ = τ :=
   Aut.ext <| Iso.ext <| hom_ext_of_apply_points (P := fun A ↦ WithConv (H →ₐ[R] A))
     (fun _ x ↦ x) (fun _ ↦ Function.injective_id) fun A x ↦ by

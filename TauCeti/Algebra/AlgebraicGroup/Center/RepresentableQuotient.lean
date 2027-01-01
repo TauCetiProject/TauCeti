@@ -10,7 +10,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Center.Quotient
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Coinvariants
 import TauCeti.Algebra.AlgebraicGroup.Center.FaithfullyFlat
 import TauCeti.Algebra.AlgebraicGroup.Center.Functoriality
-import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.FaithfullyFlatPoints
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Takeuchi.Kernel
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Preimage
@@ -46,8 +45,6 @@ The functor of points of the represented quotient is identified with the fppf ce
   center-quotient projection is the scheme-theoretic center.
 * `TauCeti.FiniteTypeCommHopfAlgCat.mapDomain_centerQuotientι_eq_one_iff`: the points killed by the
   projection are the central points.
-* `TauCeti.FiniteTypeCommHopfAlgCat.mapDomain_centerQuotientι_surjective`: the projection is
-  surjective on points over algebraically closed fields.
 * `TauCeti.FiniteTypeCommHopfAlgCat.isCentralIsogeny_centerQuotientι_of_moduleFinite`: the
   projection is a central isogeny when the center is finite.
 * `TauCeti.FiniteTypeCommHopfAlgCat.liftCenterQuotient`: the universal factorization through
@@ -154,17 +151,6 @@ theorem mapDomain_centerQuotientι_eq_one_iff {A : Type*} [CommRing A] [Algebra 
     (CommAlgCat.of k A) g).trans ?_
   rw [H.kernelHopfIdeal_centerQuotientι_eq]
   exact CommHopfAlgCat.mem_centerPointsSubgroup_iff ..
-
-/-- Every point of the represented center quotient over an algebraically closed field `L` lifts to a
-point of the group over `L`. -/
-theorem mapDomain_centerQuotientι_surjective (L : Type*) [Field L] [IsAlgClosed L] [Algebra k L] :
-    Function.Surjective (BialgHom.mapDomain (A := L) H.centerQuotientι.hom) := fun x ↦ by
-  obtain ⟨g, hg⟩ := CommHopfAlgCat.mapPointsFunctor_app_surjective_of_faithfullyFlat L
-    H.centerQuotientι
-    (RingHom.FiniteType.of_finitePresentation H.finitePresentation_centerQuotientι)
-    H.faithfullyFlat_centerQuotientι x
-  exact ⟨g, (BialgHom.mapDomain_apply _ g).trans
-    ((_root_.CommHopfAlgCat.Hom.mapPointsFunctor_app_apply _ _ g).symm.trans hg)⟩
 
 /-- The center quotient of a commutative affine group of finite type is trivial. -/
 theorem augmentation_centerQuotient_eq_bot_of_isCocomm [Coalgebra.IsCocomm k H.obj] :

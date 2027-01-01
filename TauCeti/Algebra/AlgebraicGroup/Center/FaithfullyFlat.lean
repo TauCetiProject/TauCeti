@@ -11,7 +11,6 @@ import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.FaithfullyFlatPoints
 import TauCeti.Algebra.AlgebraicGroup.FaithfullyFlatDescent
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.GroupTheory.Commutator.Basic
-import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
 /-!
 # Central points and faithfully flat homomorphisms
@@ -132,15 +131,8 @@ theorem commutator_le_range_mapDomain :
   rw [commutator_def, Subgroup.commutator_le]
   intro x _ y _
   -- Lift `x` and `y` over a common faithfully flat extension `C` of `B`.
-  obtain ⟨C₁, _, _, i₁, a₁, hi₁, ha₁⟩ := exists_faithfullyFlat_mapDomain_eq_mapValue f hf x
-  obtain ⟨C, _, _, i₂, b, hi₂, hb⟩ :=
-    exists_faithfullyFlat_mapDomain_eq_mapValue f hf (AlgHom.mapValue i₁ y)
-  let i := i₂.comp i₁
-  let a := AlgHom.mapValue i₂ a₁
-  have ha : BialgHom.mapDomain f.hom a = AlgHom.mapValue i x := by
-    rw [BialgHom.mapDomain_mapValue_apply, ha₁, AlgHom.mapValue_mapValue]
-  rw [AlgHom.mapValue_mapValue] at hb
-  have hi : i.toRingHom.FaithfullyFlat := RingHom.FaithfullyFlat.comp hi₁ hi₂
+  obtain ⟨C, _, _, i, a, b, hi, ha, hb⟩ :=
+    exists_faithfullyFlat_mapDomain_eq_mapValue_and f hf x y
   have hcenter (D : Type _) [CommRing D] [Algebra R D] :
       (BialgHom.mapDomain (A := D) f.hom).ker ≤ Subgroup.center _ :=
     fun g hg ↦ Subgroup.mem_center_iff.mpr fun h ↦
