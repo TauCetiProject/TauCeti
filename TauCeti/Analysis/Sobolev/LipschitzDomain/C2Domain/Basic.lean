@@ -102,7 +102,8 @@ theorem IsC2Domain.compl_closure {Ω : Set (WithLp 2 (ℝ × E))} (hΩ : Ω.IsC2
   rw [frontier_compl] at hx
   obtain ⟨e, φ, a, b, hex, ha, hb, hφ0, hφ, hdφ, hgraph⟩ := hΩ.2 x (frontier_closure_subset hx)
   exact ⟨_, fun y ↦ -φ y, a, b, by simp [hex], ha, hb, by simp [hφ0], hφ.neg, by simp [hdφ],
-    fun _ hz ↦ symm_mem_compl_closure_iff_of_symm_mem_iff hgraph hφ.continuous hz⟩
+    fun _ hz ↦ TauCeti.symm_mem_compl_closure_iff_of_symm_mem_iff hgraph
+      hφ.continuous.continuousAt hz⟩
 
 end Set
 
@@ -264,6 +265,7 @@ theorem IsC2Domain.continuousOn_outerUnitNormal (hΩ : Ω.IsC2Domain) :
 
 /-- The outer unit normal of the exterior of a `C²` domain is the inner unit normal of the domain.
 Off the boundary both sides are `0`. -/
+@[simp]
 theorem IsC2Domain.outerUnitNormal_compl_closure (hΩ : Ω.IsC2Domain) (x : WithLp 2 (ℝ × E)) :
     (closure Ω)ᶜ.outerUnitNormal x = -Ω.outerUnitNormal x := by
   by_cases hx : x ∈ frontier Ω

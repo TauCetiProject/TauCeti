@@ -27,6 +27,8 @@ elementary metric properties, and the graph map `v ↦ (v, A v)` of a continuous
   below and above it.
 * `TauCeti.normalGraphEmbedding`: the normal graph parametrization `y ↦ (φ y, y)`.
 * `TauCeti.frontier_setOf_lt_fst`: the frontier of a continuous epigraph is its graph.
+* `TauCeti.mem_closure_setOfPred_apply_fst_lt_snd`: a point over which `f` is continuous is in the
+  closure of the strict epigraph of `f` exactly when it is in the epigraph.
 * `TauCeti.closure_setOfPred_apply_fst_lt_snd`, `TauCeti.closure_setOfPred_snd_lt_apply_fst`: the
   closures of the strict epigraph and hypograph of a continuous function on `E`, in
   `WithLp 2 (E × ℝ)`.
@@ -255,17 +257,28 @@ theorem frontier_setOf_lt_fst {γ : E → ℝ} (hγ : Continuous γ) :
   simpa [frontier_Ioi, preimage, sub_pos, sub_eq_zero] using
     (hf.preimage_frontier_eq_frontier_preimage (by fun_prop) (Ioi 0)).symm
 
-/-- The closure of the strict epigraph `{(s, t) | f s < t}` of a continuous function `f` is the
-epigraph `{(s, t) | f s ≤ t}`. -/
-theorem closure_setOfPred_apply_fst_lt_snd {f : E → ℝ} (hf : Continuous f) :
-    closure {x : WithLp 2 (E × ℝ) | f x.fst < x.snd} = {x | f x.fst ≤ x.snd} := by
-  refine Subset.antisymm (closure_lt_subset_le (by fun_prop) (by fun_prop)) fun x hx => ?_
+/-- If `f` is continuous at `s`, then `(s, t)` lies in the closure of the strict epigraph
+`{(s, t) | f s < t}` exactly when `f s ≤ t`. -/
+theorem mem_closure_setOfPred_apply_fst_lt_snd {f : E → ℝ} {x : WithLp 2 (E × ℝ)}
+    (hf : ContinuousAt f x.fst) :
+    x ∈ closure {x : WithLp 2 (E × ℝ) | f x.fst < x.snd} ↔ f x.fst ≤ x.snd := by
+  refine ⟨fun h ↦ ?_, fun hx ↦ ?_⟩
+  · exact le_of_tendsto_of_tendsto_of_frequently
+      (hf.comp (f := WithLp.fst) (WithLp.continuous_fst 2 E ℝ).continuousAt)
+      (WithLp.continuous_snd 2 E ℝ).continuousAt
+      ((mem_closure_iff_frequently.1 h).mono fun _ hy ↦ le_of_lt hy)
   -- Moving up from `x` enters the strict epigraph at once.
   refine mem_closure_of_tendsto (f := fun t : ℝ ↦ WithLp.toLp 2 (x.fst, x.snd + t))
     (b := 𝓝[>] 0) ?_ (eventually_nhdsWithin_of_forall fun t (ht : 0 < t) => ?_)
   · exact ((by fun_prop : Continuous fun t : ℝ ↦ WithLp.toLp 2 (x.fst, x.snd + t)).tendsto' 0 x
       (by simp [WithLp.ext_iff, Prod.ext_iff])).mono_left nhdsWithin_le_nhds
   · exact (lt_add_of_le_of_pos hx ht :)
+
+/-- The closure of the strict epigraph `{(s, t) | f s < t}` of a continuous function `f` is the
+epigraph `{(s, t) | f s ≤ t}`. -/
+theorem closure_setOfPred_apply_fst_lt_snd {f : E → ℝ} (hf : Continuous f) :
+    closure {x : WithLp 2 (E × ℝ) | f x.fst < x.snd} = {x | f x.fst ≤ x.snd} :=
+  Set.ext fun _ ↦ mem_closure_setOfPred_apply_fst_lt_snd hf.continuousAt
 
 /-- The closure of the strict hypograph `{(s, t) | t < f s}` of a continuous function `f` is the
 hypograph `{(s, t) | t ≤ f s}`. -/

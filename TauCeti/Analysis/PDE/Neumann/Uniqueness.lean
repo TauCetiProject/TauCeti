@@ -59,6 +59,11 @@ in a normed space reduce to real ones by continuous linear functionals.
 
 * R. Kress, *Linear Integral Equations*, 3rd ed., Applied Mathematical Sciences **82**, Springer,
   2014, Theorem 6.13, p. 86.
+* bjbraams, [Tau Ceti PR #62668](https://github.com/TauCetiProject/TauCeti/pull/62668), an earlier
+  formalization of the two uniqueness theorems with the same overall strategy: the maximum
+  principle, Hopf's lemma and an interior ball from the quadratic estimate for the normal. The code
+  here is independent of it. It obtains the bound in Hopf's lemma from Harnack's inequality instead
+  of a barrier, and derives the connectedness of the exterior from that of the boundary.
 -/
 
 public section
@@ -81,16 +86,8 @@ theorem eqOn_const_of_harmonicOnNhd_of_tendsto_fderiv_nonpos (hΩ : Ω.IsC2Domai
     (hν : Tendsto (fun t : ℝ ↦ fderiv ℝ u (x - t • Ω.outerUnitNormal x) (Ω.outerUnitNormal x))
       (𝓝[>] 0) (𝓝 ℓ)) : EqOn u (const _ (u x)) Ω := by
   obtain ⟨R, hR, hball⟩ := hΩ.exists_ball_subset hx
-  -- By Hopf's lemma `u` takes the value `u x` in the interior ball, and it is a maximum over `Ω`.
-  obtain ⟨y, hy, hyx⟩ : ∃ y ∈ ball (x - R • Ω.outerUnitNormal x) R, u y = u x := by
-    by_contra! hne
-    exact hℓ.not_gt <| TauCeti.pos_of_harmonicOnNhd_of_tendsto_fderiv_of_le_ball
-      (hΩ.norm_outerUnitNormal hx) (hu.mono hball) (hcont.mono hball)
-      (fun z hz ↦ hle z (hball hz)) ⟨_, mem_ball_self hR,
-        (hle _ (hball (mem_ball_self hR))).lt_of_ne (hne _ (mem_ball_self hR))⟩ hν
-  rw [← hyx]
-  exact TauCeti.eqOn_const_of_harmonicOnNhd_of_isMaxOn_of_isOpen hΩ.isOpen (hball hy) hc hu
-    fun z hz ↦ hyx ▸ hle z hz
+  exact TauCeti.eqOn_const_of_harmonicOnNhd_of_tendsto_fderiv_nonpos hΩ.isOpen hc
+    (hΩ.norm_outerUnitNormal hx) hR hball hu hcont hle hℓ hν
 
 /-- A harmonic function on a connected `C²` domain, continuous on the closure, with zero normal
 derivative, which attains its maximum over the closure is constant. -/
@@ -132,7 +129,7 @@ private theorem tendsto_fderiv_clm_comp (hΩ : Ω.IsC2Domain) {u : WithLp 2 (ℝ
   refine h.congr' ?_
   filter_upwards [hΩ.eventually_differentiableAt_sub_smul hu hx] with t ht
   rw [φ.fderiv_comp_left ht]
-  rfl
+  simp only [Function.comp_apply, ContinuousLinearMap.comp_apply]
 
 /-- Two harmonic functions with the same normal derivative differ by one with zero normal
 derivative. -/
@@ -151,7 +148,7 @@ private theorem tendsto_fderiv_sub (hΩ : Ω.IsC2Domain) {f g : WithLp 2 (ℝ ×
   filter_upwards [hΩ.eventually_differentiableAt_sub_smul hf hx,
     hΩ.eventually_differentiableAt_sub_smul hg hx] with t htf htg
   rw [fderiv_sub htf htg]
-  rfl
+  simp only [sub_apply]
 
 /-- **Uniqueness for the interior Neumann problem** (Kress, Theorem 6.13). Let `Ω` be a bounded
 connected `C²` domain with outer unit normal `ν`. A function `u` harmonic in `Ω` and continuous on
@@ -201,7 +198,7 @@ private theorem tendsto_fderiv_compl_closure (hΩ : Ω.IsC2Domain) {u : WithLp 2
       (𝓝[>] 0) (𝓝 b)) :
     Tendsto (fun t : ℝ ↦ fderiv ℝ u (x - t • (closure Ω)ᶜ.outerUnitNormal x)
       ((closure Ω)ᶜ.outerUnitNormal x)) (𝓝[>] 0) (𝓝 (-b)) := by
-  simpa [hΩ.outerUnitNormal_compl_closure] using hν.neg
+  simpa [hΩ] using hν.neg
 
 /-- A real-valued solution of the homogeneous exterior Neumann problem which tends to `0` at
 infinity is nowhere positive. -/
@@ -282,7 +279,7 @@ theorem eqOn_compl_of_harmonicOnNhd_of_tendsto_fderiv (hΩ : Ω.IsC2Domain)
     (fun x hx ↦ by
       have := hΩ.compl_closure.tendsto_fderiv_sub hf hg (hfr ▸ hx)
         (hΩ.tendsto_fderiv_compl_closure (hfν x hx)) (hΩ.tendsto_fderiv_compl_closure (hgν x hx))
-      simpa [hΩ.outerUnitNormal_compl_closure] using this.neg)
+      simpa [hΩ] using this.neg)
     (by simpa [Pi.sub_def] using hfl.sub hgl)
   exact fun x hx ↦ sub_eq_zero.1 (h hx)
 

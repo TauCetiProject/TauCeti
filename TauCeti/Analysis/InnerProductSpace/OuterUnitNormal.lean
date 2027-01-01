@@ -9,7 +9,6 @@ public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.Normed.Affine.Isometry
 import Mathlib.Analysis.InnerProductSpace.Continuous
 import Mathlib.Analysis.InnerProductSpace.LinearMap
-import Mathlib.Analysis.Normed.Module.Convex
 import TauCeti.Analysis.Normed.Affine.Isometry.Basic
 import TauCeti.Topology.Algebra.Module.AddSMul
 import TauCeti.Topology.Frontier
@@ -178,10 +177,8 @@ theorem eventually_sub_smul_mem_interior (hn : Ω.IsOuterUnitNormalAt x n) :
   by_contra hint
   -- On the frontier, the quotient `⟪n, y - x⟫ / ‖y - x‖` at `y = x - t n` would be `-1`.
   have h := ht ⟨⟨subset_closure hin, hint⟩, by simp [ht0.ne', hn0]⟩
-  rw [sub_sub_cancel_left, inner_neg_right, real_inner_smul_right, real_inner_self_eq_norm_sq,
-    norm_neg, norm_smul, hn.norm_eq_one, Real.norm_of_nonneg ht0.le, one_pow, mul_one, neg_div,
-    div_self ht0.ne'] at h
-  exact lt_irrefl _ h
+  rw [sub_sub_cancel_left, inner_neg_right, real_inner_smul_right, norm_neg, norm_smul] at h
+  simp [hn.norm_eq_one, abs_of_pos ht0, ht0.ne'] at h
 
 /-- **The outer unit normal of the exterior is the inner unit normal**: if `n` is an outer unit
 normal of `Ω` at `x`, then `-n` is an outer unit normal of `(closure Ω)ᶜ` at `x`. -/
@@ -200,8 +197,8 @@ theorem compl_closure (hn : Ω.IsOuterUnitNormalAt x n) :
 /-- **The interior ball at a frontier point.** Let `n` be an outer unit normal of `Ω` at `x`, and
 suppose that near `x` the frontier leaves the tangent plane towards `Ω` at most quadratically:
 `⟪n, x - y⟫ ≤ L ‖x - y‖²` for `y ∈ frontier Ω` with `‖x - y‖ < r`. Then for `2 R ≤ r` and
-`2 R L ≤ 1` the open ball of radius `R` which touches the frontier at `x` from the inside, centred
-at `x - R n`, lies in `Ω`. -/
+`2 R L ≤ 1` the open ball of radius `R` centred at `x - R n` lies in `Ω`. For `R > 0` it touches the
+frontier at `x` from the inside; for `R ≤ 0` it is empty. -/
 theorem ball_subset {r L R : ℝ} (hn : Ω.IsOuterUnitNormalAt x n)
     (h : ∀ y ∈ frontier Ω ∩ Metric.ball x r, ⟪n, x - y⟫ ≤ L * ‖x - y‖ ^ 2) (hr : 2 * R ≤ r)
     (hL : 2 * R * L ≤ 1) : Metric.ball (x - R • n) R ⊆ Ω := by
@@ -209,18 +206,16 @@ theorem ball_subset {r L R : ℝ} (hn : Ω.IsOuterUnitNormalAt x n)
   · simp [Metric.ball_eq_empty.2 hR]
   refine (convex_ball _ _).isPreconnected.subset_of_disjoint_frontier
     (disjoint_left.2 fun y hy hyΩ ↦ ?_) ?_
-  · -- A frontier point `y` of the ball has `‖x - y‖² < 2 R ⟪n, x - y⟫ ≤ 2 R L ‖x - y‖²`.
+  · -- A point `y` of `frontier Ω` inside the open ball would satisfy
+    -- `‖x - y‖² < 2 R ⟪n, x - y⟫ ≤ 2 R L ‖x - y‖²`.
+    have hyr : y ∈ Metric.ball x r := Metric.ball_subset_ball'
+      (by simpa [norm_smul, hn.norm_eq_one, abs_of_pos hR, ← two_mul] using hr) hy
     rw [mem_ball_iff_norm'] at hy
-    have hxy : ‖x - y‖ < r := by
-      have := norm_add_le (x - R • n - y) (R • n)
-      rw [norm_smul, hn.norm_eq_one, Real.norm_of_nonneg hR.le,
-        show x - R • n - y + R • n = x - y by abel] at this
-      linarith
     have hexp : ‖x - R • n - y‖ ^ 2 = ‖x - y‖ ^ 2 - 2 * (R * ⟪n, x - y⟫) + R ^ 2 := by
-      rw [sub_right_comm, norm_sub_sq_real, real_inner_smul_right, norm_smul, hn.norm_eq_one,
-        Real.norm_of_nonneg hR.le, mul_one, real_inner_comm]
+      rw [sub_right_comm, norm_sub_sq_real, real_inner_smul_right, norm_smul]
+      simp [hn.norm_eq_one, real_inner_comm]
     have hlt : ‖x - R • n - y‖ ^ 2 < R ^ 2 := by gcongr
-    have hle := h y ⟨hyΩ, by rwa [mem_ball_iff_norm']⟩
+    have hle := h y ⟨hyΩ, hyr⟩
     nlinarith [sq_nonneg ‖x - y‖]
   · -- The ball meets `Ω` in the points `x - t n` with `t` small.
     obtain ⟨t, ht, ht0, htR⟩ := (hn.eventually_sub_smul_mem.and
