@@ -46,8 +46,8 @@ through one metric on the manifold (`TauCeti.exists_metricSpace_biLipschitz_extC
   intersections.
 * `TauCeti.IsPseudoholomorphic.hasPseudoholomorphicDiscs_range`,
   `TauCeti.IsEmbeddedPseudoholomorphicImage.hasPseudoholomorphicDiscs`,
-  `TauCeti.HasPseudoholomorphicDiscs.iUnion`: immersed curves, embedded curves and their unions are
-  examples.
+  `TauCeti.HasPseudoholomorphicDiscs.iUnion`, `TauCeti.hasPseudoholomorphicDiscs_empty`: immersed
+  curves, embedded curves, their unions and the empty set are examples.
 
 ## References
 
@@ -96,6 +96,13 @@ theorem HasPseudoholomorphicDiscs.iUnion {X : Type*} [TopologicalSpace X] [Chart
   obtain ⟨i, hi⟩ := mem_iUnion.1 hp
   obtain ⟨v, hv0, hv1, hv⟩ := h i p hi
   exact ⟨v, hv0, hv1, hv.mono fun ζ h ↦ ⟨mem_iUnion_of_mem i h.1, h.2⟩⟩
+
+/-- The empty set consists of pseudoholomorphic discs. -/
+@[simp]
+theorem hasPseudoholomorphicDiscs_empty {X : Type*} [TopologicalSpace X] [ChartedSpace H X]
+    [IsManifold I ∞ X] (J : SmoothAlmostComplexStructure I X) :
+    HasPseudoholomorphicDiscs J (∅ : Set X) :=
+  fun _ hp ↦ hp.elim
 
 /-- The centred inverse chart `ζ ↦ χ⁻¹ (χ b + ζ)` of a surface has an invertible derivative at
 `0`. -/
@@ -457,7 +464,7 @@ theorem IsPseudoholomorphicOn.eventually_exists_mem_of_isKuratowskiLimit [Topolo
     exacts [h.1, isClosed_empty]
   have hC'd (n) : HasPseudoholomorphicDiscs J (C' n) := by
     simp only [hC']; split_ifs with h
-    exacts [h.2, fun p hp ↦ hp.elim]
+    exacts [h.2, hasPseudoholomorphicDiscs_empty J]
   have hu' (z) (hz : z ∈ D) : ∀ᶠ ζ in 𝓝 z, ContMDiffAt 𝓘(ℝ, ℂ) I 1 u ζ ∧
       IsPseudoholomorphicAt (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J u ζ := by
     filter_upwards [hU.mem_nhds (hDU hz)] with ζ hζ
