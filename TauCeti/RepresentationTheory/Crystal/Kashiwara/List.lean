@@ -67,8 +67,9 @@ with that one element has `εᵢ = -⟨λ, hᵢ⟩`.
   `m ≤ εᵢ l'`.
 * `TauCeti.KashiwaraCrystal.dual_list_ε_reverse`, `TauCeti.KashiwaraCrystal.dual_list_φ_reverse`,
   `TauCeti.KashiwaraCrystal.dual_list_e_reverse`, `TauCeti.KashiwaraCrystal.dual_list_f_reverse`:
-  the string functions and root operators of the dual crystal on a reversed list, under conditions
-  on `εᵢ` and `φᵢ` of its entries.
+  the string functions and root operators of the dual crystal on a reversed list, if its entries `x`
+  have `0 ≤ εᵢ x` and `0 ≤ φᵢ x`. For `eᵢ` of the dual crystal let also `fᵢ x` be undefined when
+  `φᵢ x = 0`, and for `fᵢ` let `eᵢ x` be undefined when `εᵢ x = 0`.
 * `TauCeti.KashiwaraCrystal.list_wt_map`, `TauCeti.KashiwaraCrystal.list_ε_map`,
   `TauCeti.KashiwaraCrystal.list_φ_map`: a map that preserves the weights and `εᵢ` of the entries of
   a list preserves the weight, `εᵢ` and `φᵢ` of the list.
@@ -338,18 +339,21 @@ theorem list_wt_flatten (L : List (List B)) : c.list.wt L.flatten = c.list.list.
   | nil => simp
   | cons l L ih => rw [List.flatten_cons, list_wt_append, list_wt_cons, ih]
 
-/-- If `εᵢ` has no negative values on the entries of a list, then it is not negative on the list. -/
-theorem list_ε_nonneg_of_forall_mem {l : List B} (h : ∀ x ∈ l, 0 ≤ c.ε i x) :
+/-- `εᵢ` of a list is at least that of its first entry. -/
+theorem ε_le_list_ε_cons (x : B) (l : List B) : c.ε i x ≤ c.list.ε i (x :: l) := by
+  rw [list_ε_cons, tensor_ε]
+  exact le_max_left _ _
+
+/-- If `εᵢ` is not negative on the first entry of a list, then it is not negative on the list. -/
+theorem list_ε_nonneg_of_forall_mem_head? {l : List B} (h : ∀ x ∈ l.head?, 0 ≤ c.ε i x) :
     0 ≤ c.list.ε i l := by
   cases l with
   | nil => simp
-  | cons x l =>
-    rw [list_ε_cons, tensor_ε]
-    exact (h x List.mem_cons_self).trans (le_max_left _ _)
+  | cons x l => exact (h x rfl).trans (ε_le_list_ε_cons x l)
 
 /-- If `εᵢ` has no negative values on a crystal, then it has none on lists. -/
 theorem list_ε_nonneg (h : ∀ x, 0 ≤ c.ε i x) (l : List B) : 0 ≤ c.list.ε i l :=
-  list_ε_nonneg_of_forall_mem fun x _ => h x
+  list_ε_nonneg_of_forall_mem_head? fun x _ => h x
 
 /-- If `eᵢᵐ l'` is defined only for `m ≤ εᵢ l'`, then `eᵢⁿ` acts on a concatenation `l ++ l'` as on
 `l ⊗ l'`. -/
@@ -657,7 +661,9 @@ def dualListOfNonneg (hε : ∀ i x, 0 ≤ c.ε i x) (hφ : ∀ i x, 0 ≤ c.φ 
     simpa using dual_list_ε_reverse (l := l) (fun x _ => hε i x) fun x _ => hφ i x
   e_toFun i l := by
     simpa using dual_list_e_reverse (l := l) (fun x _ => hε i x) (fun x _ => hφ i x)
-      fun _ _ => c.f_eq_none_of_φ_eq_zero (hφ i)
+      fun x _ hx => by
+        simpa using c.dual.e_eq_none_of_ε_eq_zero (i := i) (x := x) (by simpa using hφ i)
+          (by simpa using hx)
 
 @[simp]
 theorem dualListOfNonneg_apply (hε : ∀ i x, 0 ≤ c.ε i x) (hφ : ∀ i x, 0 ≤ c.φ i x) (l : List B) :
