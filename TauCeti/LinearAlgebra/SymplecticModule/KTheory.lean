@@ -51,31 +51,22 @@ variable [IsDomain R] [IsPrincipalIdealRing R]
 
 /-- **Isometry classes of symplectic modules over a principal ideal domain are counted by the
 half-rank.** The monoid of isometry classes, under orthogonal sum, is isomorphic to `ℕ`. -/
-noncomputable def skeletonMulEquiv : Skeleton (SymplecticModule.{u} R) ≃* Multiplicative ℕ where
-  toFun := Quotient.lift (fun X ↦ .ofAdd X.halfRank)
-    fun _ _ ⟨e⟩ ↦ congrArg Multiplicative.ofAdd (halfRank_eq_of_iso e)
-  -- Below, the class of `X` in the quotient is `toSkeleton X` by definition, and the lift takes the
-  -- value `.ofAdd X.halfRank` on it.
-  invFun n := toSkeleton (standard R (Fin n.toAdd))
-  left_inv x := by
-    induction x using Quotient.inductionOn with | h X => ?_
-    exact toSkeleton_eq_toSkeleton_iff.2 ⟨X.nonempty_iso_standard.some.symm⟩
-  right_inv n := (halfRank_standard (Fin n.toAdd)).trans (Fintype.card_fin _)
-  map_mul' x y := by
-    induction x using Quotient.inductionOn with | h X => ?_
-    induction y using Quotient.inductionOn with | h Y => ?_
-    exact (congrArg _ (Skeleton.toSkeleton_tensorObj X Y).symm).trans
-      (congrArg Multiplicative.ofAdd (halfRank_tensorObj X Y))
+noncomputable def skeletonMulEquiv : Skeleton (SymplecticModule.{u} R) ≃* Multiplicative ℕ :=
+  Skeleton.mulEquivOfInvariant (fun X ↦ .ofAdd X.halfRank) (fun n ↦ standard R (Fin n.toAdd))
+    (fun _ _ e ↦ congrArg _ (halfRank_eq_of_iso e))
+    (fun n ↦ (congrArg _ ((halfRank_standard _).trans (Fintype.card_fin _))).trans (ofAdd_toAdd n))
+    (fun X ↦ X.nonempty_iso_standard)
+    fun X Y ↦ (congrArg _ (halfRank_tensorObj X Y)).trans (ofAdd_add _ _)
 
 @[simp]
 theorem skeletonMulEquiv_toSkeleton (X : SymplecticModule.{u} R) :
     skeletonMulEquiv R (toSkeleton X) = .ofAdd X.halfRank :=
-  (rfl)
+  Skeleton.mulEquivOfInvariant_toSkeleton ..
 
 @[simp]
 theorem skeletonMulEquiv_symm_ofAdd (n : ℕ) :
     (skeletonMulEquiv R).symm (.ofAdd n) = toSkeleton (standard R (Fin n)) :=
-  (rfl)
+  Skeleton.mulEquivOfInvariant_symm_apply ..
 
 end SymplecticModule
 
@@ -97,9 +88,7 @@ variable [IsDomain R] [IsPrincipalIdealRing R]
 
 /-- **`KSp₀(R) ≃ ℤ`** over a principal ideal domain, by the half-rank. -/
 noncomputable def kSpZeroEquivInt : KSp R 0 ≃ ℤ :=
-  (kGroupZeroEquiv (SymplecticModule.{u} R)).trans <|
-    (GrothendieckGroup.mulEquivMultiplicativeInt
-      (SymplecticModule.skeletonMulEquiv R)).toEquiv.trans Multiplicative.toAdd
+  kGroupZeroEquivInt (SymplecticModule.skeletonMulEquiv R)
 
 /-- The component of the vertex of a pair `(X, Y)` of symplectic modules corresponds to the
 difference of their half-ranks. -/
@@ -108,20 +97,14 @@ theorem kSpZeroEquivInt_pi0EquivZerothHomotopy_symm_mk_vertex
     (x : Loc (SymplecticModule.{u} R) (SymplecticModule.{u} R)) :
     kSpZeroEquivInt R (HomotopyGroup.pi0EquivZerothHomotopy.symm (.mk (vertex x))) =
       x.of.1.halfRank - x.of.2.halfRank := by
-  have h (X : SymplecticModule.{u} R) := GrothendieckGroup.mulEquivMultiplicativeInt_of
-    (SymplecticModule.skeletonMulEquiv R) (toSkeleton X)
-  simpa [kSpZeroEquivInt, kGroupZeroEquiv_pi0EquivZerothHomotopy_symm_mk_vertex, locClass_def] using
-    congrArg Multiplicative.toAdd (congrArg₂ (· / ·) (h x.of.1) (h x.of.2))
+  rw [kSpZeroEquivInt, kGroupZeroEquivInt_pi0EquivZerothHomotopy_symm_mk_vertex,
+    SymplecticModule.skeletonMulEquiv_toSkeleton, SymplecticModule.skeletonMulEquiv_toSkeleton,
+    toAdd_ofAdd, toAdd_ofAdd]
 
 /-- The base point of `KSp(R)` corresponds to `0`. -/
 @[simp]
-theorem kSpZeroEquivInt_mk_const : kSpZeroEquivInt R ⟦GenLoop.const⟧ = 0 := by
-  -- As for `kGroupZeroEquiv_mk_const`, `Equiv.trans_apply` applies only after the base point is
-  -- written as `pi0EquivZerothHomotopy.symm` of its path component, which has type `KSp R 0`.
-  rw [← HomotopyGroup.pi0EquivZerothHomotopy.symm_apply_apply ⟦GenLoop.const⟧,
-    HomotopyGroup.pi0EquivZerothHomotopy_mk, GenLoop.const_apply,
-    kSpZeroEquivInt_pi0EquivZerothHomotopy_symm_mk_vertex]
-  simp
+theorem kSpZeroEquivInt_mk_const : kSpZeroEquivInt R ⟦GenLoop.const⟧ = 0 :=
+  kGroupZeroEquivInt_mk_const _
 
 /-- The integer `m - n` corresponds to the component of the vertex of the pair of standard
 symplectic modules of half-ranks `m` and `n`. -/
@@ -133,7 +116,7 @@ theorem kSpZeroEquivInt_symm_natCast_sub_natCast (m n : ℕ) :
 /-- The integer `0` corresponds to the base point of `KSp(R)`. -/
 @[simp]
 theorem kSpZeroEquivInt_symm_zero : (kSpZeroEquivInt R).symm 0 = ⟦GenLoop.const⟧ :=
-  (Equiv.symm_apply_eq _).2 (kSpZeroEquivInt_mk_const R).symm
+  kGroupZeroEquivInt_symm_zero _
 
 end KSpZero
 

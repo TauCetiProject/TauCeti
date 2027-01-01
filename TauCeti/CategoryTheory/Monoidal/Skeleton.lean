@@ -22,6 +22,8 @@ constructor for groups of isomorphism classes of invertible objects, such as Pic
 
 ## Main definitions
 
+* `CategoryTheory.Skeleton.mulEquivOfInvariant`: the isomorphism `Skeleton C ≃* M` given by a
+  multiplicative invariant with values in `M` which classifies the objects of `C`.
 * `CategoryTheory.Skeleton.unitOfTensorIso`: the unit of `Skeleton C` given by `X ⊗ Y ≅ 𝟙_ C`.
 
 ## Main results
@@ -56,6 +58,47 @@ the isomorphism class of `e.functor.obj X`. -/
 lemma mulEquiv_toSkeleton (e : C ≌ D) [e.functor.Monoidal] (X : C) :
     mulEquiv e (toSkeleton X) = toSkeleton (e.functor.obj X) :=
   e.functor.mapSkeleton_obj_toSkeleton X
+
+section Invariant
+
+variable {M : Type*} [Mul M] (f : C → M) (std : M → C)
+  (eq_of_iso : ∀ ⦃a b : C⦄, (a ≅ b) → f a = f b) (apply_std : ∀ m, f (std m) = m)
+  (nonempty_iso_std : ∀ a, Nonempty (a ≅ std (f a)))
+  (map_tensorObj : ∀ a b : C, f (a ⊗ b) = f a * f b)
+
+/-- **Isomorphism classes classified by an invariant.** Let `f` be an isomorphism invariant of the
+objects of `C` which sends tensor products to products, and let `std m` be an object of invariant
+`m` to which every object of invariant `m` is isomorphic. Then `f` identifies the monoid of
+isomorphism classes with `M`. -/
+noncomputable def mulEquivOfInvariant : Skeleton C ≃* M where
+  toFun := Quotient.lift f fun _ _ ⟨e⟩ ↦ eq_of_iso e
+  -- Below, the class of `a` in the quotient is `toSkeleton a` by definition, and the lift takes the
+  -- value `f a` on it.
+  invFun m := toSkeleton (std m)
+  left_inv x := by
+    induction x using Quotient.inductionOn with | h a => ?_
+    exact toSkeleton_eq_toSkeleton_iff.2 ⟨(nonempty_iso_std a).some.symm⟩
+  right_inv := apply_std
+  map_mul' x y := by
+    induction x using Quotient.inductionOn with | h a => ?_
+    induction y using Quotient.inductionOn with | h b => ?_
+    exact (congrArg _ (Skeleton.toSkeleton_tensorObj a b).symm).trans (map_tensorObj a b)
+
+/-- The isomorphism `mulEquivOfInvariant` sends the class of an object to its invariant. -/
+@[simp]
+theorem mulEquivOfInvariant_toSkeleton (a : C) :
+    mulEquivOfInvariant f std eq_of_iso apply_std nonempty_iso_std map_tensorObj (toSkeleton a) =
+      f a :=
+  (rfl)
+
+/-- The inverse of `mulEquivOfInvariant` sends `m` to the class of `std m`. -/
+@[simp]
+theorem mulEquivOfInvariant_symm_apply (m : M) :
+    (mulEquivOfInvariant f std eq_of_iso apply_std nonempty_iso_std map_tensorObj).symm m =
+      toSkeleton (std m) :=
+  (rfl)
+
+end Invariant
 
 /-- Representatives of a unit of `Skeleton C` and of its inverse are tensor inverse to each
 other. -/
