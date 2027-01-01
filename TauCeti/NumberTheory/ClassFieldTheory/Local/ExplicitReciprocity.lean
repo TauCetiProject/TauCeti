@@ -149,11 +149,11 @@ theorem lubinTateCharacter_artinMap_unitsProdHom (hπ : Irreducible π)
     lubinTateCharacter hπ (artinMap K (unitsProdHom hπ p)) = p.2⁻¹ := by
   simp [lubinTateCharacter_artinMap_uniformizer hπ (Units.val_mk0 _)]
 
-/-- **The explicit Lubin–Tate reciprocity law on torsion points** (LT65, §2, Theorem 3). Let `φ` be
-the series `[u⁻¹]_f`, that is, the series with zero constant term, linear coefficient `u⁻¹` and
-`f ∘ φ = φ ∘ f`, and let `P` be a polynomial congruent to `φ` modulo the `m`-th iterate of `f`. Then
-every lift `σ` of the Artin symbol of `π ^ r u` sends each root `t` of the `m`-th iterate of `f` to
-`P(t)`, the value of `[u⁻¹]_f` at `t`. -/
+/-- **The explicit Lubin–Tate reciprocity law on torsion points** (LT65, §2, formula (15) and the
+corollary of Theorem 3). Let `φ` be the series `[u⁻¹]_f`, that is, the series with zero constant
+term, linear coefficient `u⁻¹` and `f ∘ φ = φ ∘ f`, and let `P` be a polynomial congruent to `φ`
+modulo the `m`-th iterate of `f`. Then every lift `σ` of the Artin symbol of `π ^ r u` sends each
+root `t` of the `m`-th iterate of `f` to `P(t)`, the value of `[u⁻¹]_f` at `t`. -/
 theorem artinMap_apply_lubinTate_root (hπ : Irreducible π)
     (hf : IsLubinTatePolynomial π (Nat.card 𝓀[K]) f) (x : Kˣ) (hx : (x : K) = π)
     (r : ℤ) (u : 𝒪[K]ˣ) {φ : PowerSeries 𝒪[K]}
