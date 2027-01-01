@@ -27,7 +27,7 @@ products of these determinants with strictly decreasing positive weights are amp
 
 For the `i`-th member `p i : D_μ ⟶ latticeChart R n N` of the chain and the universal quotient `Q`
 of the chart, the sequence `0 ⟶ gr i ⟶ (p (i + 1))^* Q ⟶ (p i)^* Q ⟶ 0` is exact
-(`TauCeti.AffineGrassmannian.exists_shortExact_demazureGraded`). The lattice `L 0` is standard, and
+(`TauCeti.AffineGrassmannian.shortExact_demazureGraded`). The lattice `L 0` is standard, and
 the determinant line is trivial at the standard lattice, so the pullback of `det Q` along `p i` is
 the tensor product of the `det (gr k)` for `k < i`. In particular the pullback of `det Q` along the
 map to the last member is the tensor product of all `det (gr k)`.
@@ -40,6 +40,8 @@ argument shows that it is semiample. The base ring is arbitrary, in particular p
 
 ## Main definitions
 
+* `TauCeti.AffineGrassmannian.demazureSchemeStep R n μ i`: the morphism of schemes from `D_μ` to the
+  chart of pole order `N` that gives the `i`-th member of the chain.
 * `TauCeti.AffineGrassmannian.demazureGraded R n μ i`: the vector bundle `L i ⧸ L (i + 1)` on `D_μ`;
   `TauCeti.AffineGrassmannian.sectionsDemazureGradedEquiv`: its sections over affine opens, which
   restrict coefficientwise (`TauCeti.AffineGrassmannian.map_sectionsDemazureGradedEquiv_symm_mk`).
@@ -48,7 +50,7 @@ argument shows that it is semiample. The base ring is arbitrary, in particular p
 
 * `TauCeti.AffineGrassmannian.rank_demazureGraded`: the rank of `L i ⧸ L (i + 1)` is
   `#{j | i < μ j}`.
-* `TauCeti.AffineGrassmannian.exists_shortExact_demazureGraded`: the exact sequence of the graded
+* `TauCeti.AffineGrassmannian.shortExact_demazureGraded`: the exact sequence of the graded
   bundle and the universal quotients of consecutive members of the chain.
 * `TauCeti.AffineGrassmannian.pullback_demazureSchemeToLatticeChart_mk_latticeChartDeterminant`: the
   pullback of the determinant line to `D_μ` is the product of the determinants of the graded
@@ -88,21 +90,22 @@ section Graded
 variable (R n μ) in
 /-- The morphism of the `i`-th member of the chain to the chart of pole order the largest part of
 `μ`, as a morphism of schemes. -/
-private abbrev stepHom (i : ℕ) : (demazureScheme R n μ).left ⟶ latticeChart R n (univ.sup μ) :=
+abbrev demazureSchemeStep (i : ℕ) : (demazureScheme R n μ).left ⟶ latticeChart R n (univ.sup μ) :=
   (demazureSchemeStepToLatticeChart R n μ (i := i)
     fun j ↦ (min_le_right _ _).trans (le_sup (mem_univ j))).left
 
-private theorem stepHom_toSpec (i : ℕ) :
-    stepHom R n μ i ≫ latticeChartToSpec R n (univ.sup μ) = (demazureScheme R n μ).hom :=
+private theorem demazureSchemeStep_toSpec (i : ℕ) :
+    demazureSchemeStep R n μ i ≫ latticeChartToSpec R n (univ.sup μ) = (demazureScheme R n μ).hom :=
   Over.w (demazureSchemeStepToLatticeChart R n μ (i := i)
     fun j ↦ (min_le_right _ _).trans (le_sup (mem_univ j)))
 
-private theorem stepHom_submodule_le (i : ℕ) (U : (demazureScheme R n μ).left.affineOpens) :
-    (stableClassifiedKernelData _ _ (stepHom R n μ (i + 1)) (stepHom_toSpec _)).submodule U ≤
-      (stableClassifiedKernelData _ _ (stepHom R n μ i) (stepHom_toSpec _)).submodule U := by
+private theorem demazureSchemeStep_submodule_le (i : ℕ)
+    (U : (demazureScheme R n μ).left.affineOpens) :
+    (stableClassifiedKernelData _ _ _ (demazureSchemeStep_toSpec (i + 1))).submodule U ≤
+      (stableClassifiedKernelData _ _ _ (demazureSchemeStep_toSpec i)).submodule U := by
   let := (demazureScheme R n μ).sectionsAlgebra U
   rw [stableClassifiedKernelData_submodule_le_iff]
-  simp only [stepHom, ← latticeChartEquiv_stepLattice_demazureSchemeChain U.property,
+  simp only [demazureSchemeStep, ← latticeChartEquiv_stepLattice_demazureSchemeChain U.property,
     stableCoproductKernel_latticeChartEquiv, Subtype.coe_le_coe,
     boundedTensorEquiv_le_boundedTensorEquiv_iff]
   exact (demazureSchemeChain U.property).stepLattice_antitone _ i.le_succ
@@ -112,8 +115,9 @@ variable (R n μ) in
 whose sections over an affine open `U` are the quotient `L i ⧸ L (i + 1)` of consecutive members of
 the universal chain over `U` (`sectionsDemazureGradedEquiv`). -/
 def demazureGraded (i : ℕ) : FiniteLocallyFreeSheaf (demazureScheme R n μ).left :=
-  stableClassifiedSubquotient _ _ (stepHom R n μ i) (stepHom_toSpec i) (stepHom R n μ (i + 1))
-    (stepHom_toSpec (i + 1)) (stepHom_submodule_le i)
+  stableClassifiedSubquotient _ _ (demazureSchemeStep R n μ i) (demazureSchemeStep_toSpec i)
+    (demazureSchemeStep R n μ (i + 1)) (demazureSchemeStep_toSpec (i + 1))
+    (demazureSchemeStep_submodule_le i)
 
 /-- **The graded bundle in terms of lattices.** Over an affine open `U` of the Demazure resolution,
 the sections of the `i`-th graded bundle are the quotient `L i ⧸ L (i + 1)` of consecutive members
@@ -126,8 +130,8 @@ def sectionsDemazureGradedEquiv (i : ℕ) {U : (demazureScheme R n μ).left.Open
         ((demazureSchemeChain hU).stepLattice hX (i + 1)) :=
   have hμ (i : ℕ) (j : Fin n) : min i (μ j) ≤ univ.sup μ :=
     (min_le_right _ _).trans (le_sup (mem_univ j))
-  sectionsLatticeChartSubquotientEquiv _ (stepHom_toSpec i) _ (stepHom_toSpec (i + 1))
-    (stepHom_submodule_le i) hU
+  sectionsLatticeChartSubquotientEquiv _ (demazureSchemeStep_toSpec i) _
+    (demazureSchemeStep_toSpec (i + 1)) (demazureSchemeStep_submodule_le i) hU
     ⟨_, (demazureSchemeChain hU).isBounded_stepLattice i (hμ i)⟩
     ⟨_, (demazureSchemeChain hU).isBounded_stepLattice (i + 1) (hμ (i + 1))⟩
     (latticeChartEquiv_stepLattice_demazureSchemeChain hU (hμ i))
@@ -147,63 +151,109 @@ theorem map_sectionsDemazureGradedEquiv_symm_mk (i : ℕ) {U V : (demazureScheme
         ⟨_, mapRingHom_mem_stepLattice_demazureSchemeChain hU hV hVU v.property⟩) :=
   map_sectionsLatticeChartSubquotientEquiv_symm_mk ..
 
-/-- **The sequence of the graded bundle.** Let `p i` be the morphism from `D_μ` to the chart of pole
-order the largest part `N` of `μ` that gives the `i`-th member of the chain, and let `Q` be the
-universal quotient on the chart. There is a short exact sequence
-`0 ⟶ gr i ⟶ (p (i + 1))^* Q ⟶ (p i)^* Q ⟶ 0`. Over an affine open with coordinate ring `A` and
-universal chain `L` it is the sequence
-`0 ⟶ L i ⧸ L (i + 1) ⟶ X ^ (-N) A⟦X⟧ⁿ ⧸ L (i + 1) ⟶ X ^ (-N) A⟦X⟧ⁿ ⧸ L i ⟶ 0`: both maps send the
-class of a vector to its class. -/
-theorem exists_shortExact_demazureGraded (i : ℕ) :
-    have hμ (i : ℕ) (j : Fin n) : min i (μ j) ≤ univ.sup μ :=
-      (min_le_right _ _).trans (le_sup (mem_univ j))
-    let p (i : ℕ) := demazureSchemeStepToLatticeChart R n μ (hμ i)
-    ∃ (a : (demazureGraded R n μ i).obj ⟶ ((FiniteLocallyFreeSheaf.pullback (p (i + 1)).left).obj
-          (latticeChartQuotient R n (univ.sup μ))).obj)
-      (b : ((FiniteLocallyFreeSheaf.pullback (p (i + 1)).left).obj
-          (latticeChartQuotient R n (univ.sup μ))).obj ⟶
-        ((FiniteLocallyFreeSheaf.pullback (p i).left).obj
-          (latticeChartQuotient R n (univ.sup μ))).obj)
-      (h : a ≫ b = 0), (ShortComplex.mk a b h).ShortExact ∧
-        ∀ (U : (demazureScheme R n μ).left.Opens) (hU : IsAffineOpen U),
-          letI hX := PowerSeries.X_mem_nonZeroDivisors Γ((demazureScheme R n μ).left, U)
-          (∀ v : ((demazureSchemeChain hU).stepLattice hX i).toSubmodule,
-            a.app U ((sectionsDemazureGradedEquiv i hU).symm (Submodule.Quotient.mk v)) =
-              (sectionsPullbackLatticeChartQuotientEquiv (p (i + 1)).left (Over.w _) hU).symm
-                (Submodule.Quotient.mk ⟨v, (isBounded_iff.mp
-                  ((demazureSchemeChain hU).isBounded_stepLattice i (hμ i))).2 v.property⟩)) ∧
-          ∀ v : piLattice Γ((demazureScheme R n μ).left, U) (Fin n) (-((univ.sup μ : ℕ) : ℤ)),
-            b.app U ((sectionsPullbackLatticeChartQuotientEquiv (p (i + 1)).left (Over.w _) hU).symm
-                (Submodule.Quotient.mk v)) =
-              (sectionsPullbackLatticeChartQuotientEquiv (p i).left (Over.w _) hU).symm
-                (Submodule.Quotient.mk v) := by
-  intro hμ p
-  -- the isomorphisms of underlying modules; by definition their components are the underlying
-  -- morphisms of those of `pullbackLatticeChartQuotientIso`
-  let e (i : ℕ) := (Scheme.Modules.isFiniteLocallyFree _).ι.mapIso
-    (pullbackLatticeChartQuotientIso (stepHom R n μ i) (stepHom_toSpec i))
-  let ι := stableClassifiedSubquotientι _ _ (stepHom R n μ i) (stepHom_toSpec i)
-    (stepHom R n μ (i + 1)) (stepHom_toSpec (i + 1)) (stepHom_submodule_le i)
-  let q := stableClassifiedQuotientMap _ _ (stepHom R n μ i) (stepHom_toSpec i)
-    (stepHom R n μ (i + 1)) (stepHom_toSpec (i + 1)) (stepHom_submodule_le i)
-  have hz : ι ≫ q = 0 := stableClassifiedSubquotientι_stableClassifiedQuotientMap ..
-  have hz' : (ι ≫ (e (i + 1)).inv) ≫ (e (i + 1)).hom ≫ q ≫ (e i).inv = 0 := by
-    rw [Category.assoc, Iso.inv_hom_id_assoc, reassoc_of% hz, zero_comp]
-  refine ⟨ι ≫ (e (i + 1)).inv, (e (i + 1)).hom ≫ q ≫ (e i).inv, hz',
-    ShortComplex.shortExact_of_iso (ShortComplex.isoMk (S₁ := .mk ι q hz)
-      (S₂ := .mk (ι ≫ (e (i + 1)).inv) ((e (i + 1)).hom ≫ q ≫ (e i).inv) hz')
-      (Iso.refl _) (e (i + 1)).symm (e i).symm (Category.id_comp _)
-      ((e (i + 1)).inv_hom_id_assoc _)) (shortExact_stableClassifiedSubquotient ..),
-    fun U hU ↦ ⟨fun v ↦ ?_, fun v ↦ ?_⟩⟩
-  · rw [sectionsPullbackLatticeChartQuotientEquiv_symm_mk]
-    exact (Scheme.Modules.Hom.comp_app_apply ..).trans <| congrArg ((e (i + 1)).inv.app U) <|
+/-- The identification of the pullback of the universal quotient along the morphism of the `i`-th
+member with the classified quotient, on underlying modules. By definition its components are the
+underlying morphisms of those of `pullbackLatticeChartQuotientIso`. -/
+private abbrev demazureSchemeStepIso (i : ℕ) :
+    ((FiniteLocallyFreeSheaf.pullback (demazureSchemeStep R n μ i)).obj
+        (latticeChartQuotient R n (univ.sup μ))).obj ≅
+      (stableClassifiedQuotient _ _ _ (demazureSchemeStep_toSpec (R := R) (μ := μ) i)).obj :=
+  (Scheme.Modules.isFiniteLocallyFree _).ι.mapIso
+    (pullbackLatticeChartQuotientIso _ (demazureSchemeStep_toSpec i))
+
+variable (R n μ) in
+/-- The **inclusion of the graded bundle** `gr i ⟶ (p (i + 1))^* Q`, where `p i` is the morphism
+from `D_μ` to the chart that gives the `i`-th member of the chain and `Q` is the universal quotient
+on the chart. On sections it is the map `L i ⧸ L (i + 1) ⟶ X ^ (-N) A⟦X⟧ⁿ ⧸ L (i + 1)`. -/
+def demazureGradedι (i : ℕ) :
+    (demazureGraded R n μ i).obj ⟶
+      ((FiniteLocallyFreeSheaf.pullback (demazureSchemeStep R n μ (i + 1))).obj
+        (latticeChartQuotient R n (univ.sup μ))).obj :=
+  stableClassifiedSubquotientι _ _ (demazureSchemeStep R n μ i) (demazureSchemeStep_toSpec i)
+      (demazureSchemeStep R n μ (i + 1)) (demazureSchemeStep_toSpec (i + 1))
+      (demazureSchemeStep_submodule_le i) ≫
+    (demazureSchemeStepIso (i + 1)).inv
+
+variable (R n μ) in
+/-- The **projection between the universal quotients** `(p (i + 1))^* Q ⟶ (p i)^* Q` at consecutive
+members of the chain. On sections it is the map
+`X ^ (-N) A⟦X⟧ⁿ ⧸ L (i + 1) ⟶ X ^ (-N) A⟦X⟧ⁿ ⧸ L i`. -/
+def demazureQuotientMap (i : ℕ) :
+    ((FiniteLocallyFreeSheaf.pullback (demazureSchemeStep R n μ (i + 1))).obj
+        (latticeChartQuotient R n (univ.sup μ))).obj ⟶
+      ((FiniteLocallyFreeSheaf.pullback (demazureSchemeStep R n μ i)).obj
+        (latticeChartQuotient R n (univ.sup μ))).obj :=
+  (demazureSchemeStepIso (i + 1)).hom ≫
+    stableClassifiedQuotientMap _ _ (demazureSchemeStep R n μ i) (demazureSchemeStep_toSpec i)
+      (demazureSchemeStep R n μ (i + 1)) (demazureSchemeStep_toSpec (i + 1))
+      (demazureSchemeStep_submodule_le i) ≫
+    (demazureSchemeStepIso i).inv
+
+/-- The graded bundle is killed by the projection between the universal quotients. -/
+@[reassoc (attr := simp)]
+theorem demazureGradedι_demazureQuotientMap (i : ℕ) :
+    demazureGradedι R n μ i ≫ demazureQuotientMap R n μ i = 0 := by
+  have hz := stableClassifiedSubquotientι_stableClassifiedQuotientMap _ _ _
+    (demazureSchemeStep_toSpec i) _ (demazureSchemeStep_toSpec (i + 1))
+    (demazureSchemeStep_submodule_le (R := R) (μ := μ) i)
+  -- The two maps are composites with `demazureSchemeStepIso`, and `demazureGraded` is the
+  -- subquotient, by definition.
+  exact (Category.assoc _ _ _).trans <| (congrArg _ (Iso.inv_hom_id_assoc _ _)).trans <|
+    (reassoc_of% hz) _ |>.trans zero_comp
+
+/-- **The sequence of the graded bundle.** The sequence
+`0 ⟶ gr i ⟶ (p (i + 1))^* Q ⟶ (p i)^* Q ⟶ 0` is exact. Over an affine open with coordinate ring
+`A` and universal chain `L` it is the sequence
+`0 ⟶ L i ⧸ L (i + 1) ⟶ X ^ (-N) A⟦X⟧ⁿ ⧸ L (i + 1) ⟶ X ^ (-N) A⟦X⟧ⁿ ⧸ L i ⟶ 0`. -/
+theorem shortExact_demazureGraded (i : ℕ) :
+    (ShortComplex.mk _ _ (demazureGradedι_demazureQuotientMap (R := R) (μ := μ) i)).ShortExact := by
+  have hS := shortExact_stableClassifiedSubquotient _ _ _ (demazureSchemeStep_toSpec i) _
+    (demazureSchemeStep_toSpec (i + 1)) (demazureSchemeStep_submodule_le (R := R) (μ := μ) i)
+  -- The sequence is isomorphic to the one of the classified subquotient. The squares commute since
+  -- the maps are composites with `demazureSchemeStepIso` by definition.
+  exact ShortComplex.shortExact_of_iso (ShortComplex.isoMk
+    (S₁ := .mk _ _ (stableClassifiedSubquotientι_stableClassifiedQuotientMap _ _ _ _ _ _ _))
+    (S₂ := .mk _ _ (demazureGradedι_demazureQuotientMap i))
+    (Iso.refl _) (demazureSchemeStepIso (i + 1)).symm (demazureSchemeStepIso i).symm
+    (Category.id_comp _) ((demazureSchemeStepIso (i + 1)).inv_hom_id_assoc _)) hS
+
+/-- **The inclusion of the graded bundle on sections** sends the class of a vector of `L i` to its
+class modulo `L (i + 1)`. -/
+@[simp]
+theorem demazureGradedι_app_sectionsDemazureGradedEquiv_symm_mk (i : ℕ)
+    {U : (demazureScheme R n μ).left.Opens} (hU : IsAffineOpen U)
+    (v : ((demazureSchemeChain hU).stepLattice
+      (PowerSeries.X_mem_nonZeroDivisors Γ((demazureScheme R n μ).left, U)) i).toSubmodule) :
+    (demazureGradedι R n μ i).app U
+        ((sectionsDemazureGradedEquiv i hU).symm (Submodule.Quotient.mk v)) =
+      (sectionsPullbackLatticeChartQuotientEquiv (demazureSchemeStep R n μ (i + 1))
+        (Over.w _) hU).symm (Submodule.Quotient.mk ⟨v, (isBounded_iff.mp
+          ((demazureSchemeChain hU).isBounded_stepLattice i
+            fun j ↦ (min_le_right _ _).trans (le_sup (mem_univ j)))).2 v.property⟩) := by
+  rw [sectionsPullbackLatticeChartQuotientEquiv_symm_mk]
+  -- `demazureGradedι` is a composite, and `sectionsDemazureGradedEquiv` is the description of the
+  -- sections of the subquotient, by definition.
+  exact (Scheme.Modules.Hom.comp_app_apply ..).trans <|
+    congrArg ((demazureSchemeStepIso (i + 1)).inv.app U) <|
       stableClassifiedSubquotientι_app_sectionsLatticeChartSubquotientEquiv_symm_mk ..
-  · let := (demazureScheme R n μ).sectionsAlgebra U
-    rw [sectionsPullbackLatticeChartQuotientEquiv_symm_mk (p i).left]
-    refine (comp_app_sectionsPullbackLatticeChartQuotientEquiv_symm_mk _ _
-      ((Category.assoc _ _ _).symm.trans (stableClassifiedQuotientπ_stableClassifiedQuotientMap ..
-        =≫ (e i).inv)) hU v).trans ?_
-    exact Scheme.Modules.Hom.comp_app_apply ..
+
+/-- **The projection between the universal quotients on sections** sends the class of a vector
+modulo `L (i + 1)` to its class modulo `L i`. -/
+@[simp]
+theorem demazureQuotientMap_app_sectionsPullbackLatticeChartQuotientEquiv_symm_mk (i : ℕ)
+    {U : (demazureScheme R n μ).left.Opens} (hU : IsAffineOpen U)
+    (v : piLattice Γ((demazureScheme R n μ).left, U) (Fin n) (-((univ.sup μ : ℕ) : ℤ))) :
+    (demazureQuotientMap R n μ i).app U
+        ((sectionsPullbackLatticeChartQuotientEquiv (demazureSchemeStep R n μ (i + 1))
+          (Over.w _) hU).symm (Submodule.Quotient.mk v)) =
+      (sectionsPullbackLatticeChartQuotientEquiv (demazureSchemeStep R n μ i)
+        (Over.w _) hU).symm (Submodule.Quotient.mk v) := by
+  let := (demazureScheme R n μ).sectionsAlgebra U
+  rw [sectionsPullbackLatticeChartQuotientEquiv_symm_mk (demazureSchemeStep R n μ i)]
+  -- `demazureQuotientMap` is a composite that starts with `demazureSchemeStepIso`, by definition.
+  refine (comp_app_sectionsPullbackLatticeChartQuotientEquiv_symm_mk _ _
+    (stableClassifiedQuotientπ_stableClassifiedQuotientMap_assoc ..) hU v).trans ?_
+  exact Scheme.Modules.Hom.comp_app_apply ..
 
 /-- **The rank of the graded bundles.** The `i`-th graded bundle has constant rank
 `#{j | i < μ j}`. -/
@@ -217,10 +267,14 @@ theorem rank_demazureGraded (i : ℕ) (y : (demazureScheme R n μ).left) :
 
 private theorem mk_det_demazureGraded_mul (i : ℕ) :
     LineBundleClass.mk (demazureGraded R n μ i).det *
-        LineBundleClass.pullback (stepHom R n μ i) (.mk (latticeChartDeterminant R n _)) =
-      LineBundleClass.pullback (stepHom R n μ (i + 1)) (.mk (latticeChartDeterminant R n _)) := by
-  rw [LineBundleClass.pullback_mk_det _ (pullbackLatticeChartQuotientIso _ (stepHom_toSpec i)),
-    LineBundleClass.pullback_mk_det _ (pullbackLatticeChartQuotientIso _ (stepHom_toSpec (i + 1)))]
+        LineBundleClass.pullback (demazureSchemeStep R n μ i)
+          (.mk (latticeChartDeterminant R n _)) =
+      LineBundleClass.pullback (demazureSchemeStep R n μ (i + 1))
+        (.mk (latticeChartDeterminant R n _)) := by
+  rw [LineBundleClass.pullback_mk_det _
+      (pullbackLatticeChartQuotientIso _ (demazureSchemeStep_toSpec i)),
+    LineBundleClass.pullback_mk_det _
+      (pullbackLatticeChartQuotientIso _ (demazureSchemeStep_toSpec (i + 1)))]
   exact mk_det_stableClassifiedSubquotient_mul ..
 
 /-- The determinant line of a member of the chain does not depend on the bound of the pole order. -/

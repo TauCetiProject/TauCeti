@@ -523,6 +523,11 @@ theorem stableClassifiedSubquotient_obj :
         (stableClassifiedKernelData d t f hf)).quotient :=
   (rfl)
 
+-- By definition the sheaf underlying the subquotient is the quotient of the sheaf of `K` by
+-- `submoduleOf`, and its projection and its inclusion are `AffineSubmoduleData.π` and
+-- `AffineSubmoduleData.quotientMap`. The declarations below which quote a result on
+-- `AffineSubmoduleData` unfold these definitions.
+
 /-- The projection from the sheaf of the larger classified kernel onto the subquotient. -/
 def stableClassifiedSubquotientπ :
     (stableClassifiedKernelData d t f hf).sheaf ⟶
@@ -535,10 +540,12 @@ instance : Epi (stableClassifiedSubquotientπ d t f hf f' hf' h) :=
 
 /-- The projection onto the subquotient is the projection onto the quotient of the sheaf of `K` by
 `K'`. -/
-theorem submoduleOf_π_comp_eqToHom :
+theorem stableClassifiedKernelData_submoduleOf_π_comp_eqToHom :
     ((stableClassifiedKernelData d t f' hf').submoduleOf (stableClassifiedKernelData d t f hf)).π ≫
         eqToHom (stableClassifiedSubquotient_obj d t f hf f' hf' h).symm =
       stableClassifiedSubquotientπ d t f hf f' hf' h :=
+  -- `stableClassifiedSubquotientπ` is defined as the projection on the left, and the equality
+  -- `stableClassifiedSubquotient_obj` holds by definition, so the `eqToHom` is an identity.
   Category.comp_id _
 
 /-- The projection onto the subquotient kills the smaller classified kernel. -/
@@ -575,14 +582,19 @@ theorem stableClassifiedSubquotientπ_stableClassifiedSubquotientι :
 @[reassoc (attr := simp)]
 theorem stableClassifiedSubquotientι_stableClassifiedQuotientMap :
     stableClassifiedSubquotientι d t f hf f' hf' h ≫ stableClassifiedQuotientMap d t f hf f' hf' h =
-      0 :=
-  (Scheme.Modules.AffineSubmoduleData.shortExact_quotient_submoduleOf _ _ h).choose
+      0 := by
+  rw [← cancel_epi (stableClassifiedSubquotientπ d t f hf f' hf' h),
+    stableClassifiedSubquotientπ_stableClassifiedSubquotientι_assoc,
+    stableClassifiedQuotientπ_stableClassifiedQuotientMap, ι_stableClassifiedQuotientπ, comp_zero]
 
 /-- **The sequence of nested classified quotients.** For nested classified kernels `K' ≤ K` the
 sequence `0 ⟶ K / K' ⟶ π^* M~ / K' ⟶ π^* M~ / K ⟶ 0` is exact. -/
 theorem shortExact_stableClassifiedSubquotient :
     (ShortComplex.mk _ _
       (stableClassifiedSubquotientι_stableClassifiedQuotientMap d t f hf f' hf' h)).ShortExact :=
+  -- By definition the two maps are `AffineSubmoduleData.quotientMap` and the morphism induced by
+  -- `AffineSubmoduleData.desc` from the projection `stableClassifiedQuotientπ`, which is
+  -- `AffineSubmoduleData.π`, and the sheaves are the quotients by the classified kernels.
   (Scheme.Modules.AffineSubmoduleData.shortExact_quotient_submoduleOf _ _ h).choose_spec
 
 /-- **The determinant of nested classified quotients.** The determinant of the larger classified
@@ -627,6 +639,9 @@ theorem sectionsStableClassifiedSubquotientEquiv_π_app {U : Y.Opens} (hU : IsAf
                 x.property⟩)) =
       Submodule.Quotient.mk x := by
   let := π.sectionsAlgebra U
+  -- By definition `sectionsStableClassifiedSubquotientEquiv` is the composite of
+  -- `sectionsSubquotientEquiv` and `Submodule.Subquotient.congr`, and the projection
+  -- `stableClassifiedSubquotientπ` is the one in `sectionsSubquotientEquiv_π_app`.
   refine (congrArg (Submodule.Subquotient.congr _ _ _)
     ((stableClassifiedKernelData d t f' hf').sectionsSubquotientEquiv_π_app
       (stableClassifiedKernelData d t f hf) ⟨U, hU⟩ _)).trans ?_
@@ -637,7 +652,8 @@ theorem sectionsStableClassifiedSubquotientEquiv_π_app {U : Y.Opens} (hU : IsAf
 /-- **The inclusion of the subquotient on sections.** Over an affine open `U`, the inclusion sends
 the class of `x ∈ K_U` to the class of `x` modulo `K'_U`. -/
 @[simp]
-theorem stableClassifiedSubquotientι_app_sectionsEquiv_symm_mk {U : Y.Opens} (hU : IsAffineOpen U)
+theorem stableClassifiedSubquotientι_app_sectionsStableClassifiedSubquotientEquiv_symm_mk
+    {U : Y.Opens} (hU : IsAffineOpen U)
     (x : letI := π.sectionsAlgebra U; stableCoproductKernel d t (hU.fromSpec ≫ f)
       (by rw [Category.assoc, hf, π.fromSpec_toSpec hU])) :
     letI := π.sectionsAlgebra U

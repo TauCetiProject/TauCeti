@@ -547,20 +547,34 @@ theorem subquotientBoundedTensorEquiv_mk_symm_mk
   let w : piLattice A ι (-(N : ℤ)) := ⟨v, (isBounded_iff.mp Λ.property).2 v.property⟩
   have hw : Submodule.Quotient.mk w ∈ jetSubmodule N Λ.val.toSubmodule :=
     (mk_mem_jetSubmodule_iff (isBounded_iff.mp Λ.property).1 w).2 v.property
-  let e := Submodule.Subquotient.congr _ (map_boundedTensorEquiv (R := R) A Λ)
+  let x : (boundedTensorEquiv R A ι N Λ).val :=
+    ⟨(piLatticeQuotientTensorEquiv R A ι (-(N : ℤ)) N).symm (Submodule.Quotient.mk w),
+      (symm_mk_mem_boundedTensorEquiv_apply_iff A Λ w).2 v.property⟩
+  -- the four factors of `subquotientBoundedTensorEquiv`
+  let e₁ := Submodule.Subquotient.congr _ (map_boundedTensorEquiv (R := R) A Λ)
     (map_boundedTensorEquiv (R := R) A Λ')
-  have h₁ : e (Submodule.Quotient.mk ⟨(piLatticeQuotientTensorEquiv R A ι (-(N : ℤ)) N).symm
-        (Submodule.Quotient.mk w), (symm_mk_mem_boundedTensorEquiv_apply_iff A Λ w).2 v.property⟩) =
-        Submodule.Quotient.mk ⟨Submodule.Quotient.mk w, hw⟩ :=
+  let e₂ := Submodule.Quotient.restrictScalarsEquiv A
+    ((jetSubmodule N Λ'.val.toSubmodule).comap (jetSubmodule N Λ.val.toSubmodule).subtype)
+  let e₃ := (Submodule.quotientSubquotientEquiv (jetSubmodule N Λ'.val.toSubmodule)
+    (jetSubmodule N Λ.val.toSubmodule)).symm
+  let e₄ := Submodule.subquotientEquivOfEq _ _ _ _ (map_subtype_comap_mkQ_jetSubmodule A Λ')
+    (map_subtype_comap_mkQ_jetSubmodule A Λ)
+  have h₁ : e₁ (Submodule.Quotient.mk x) = Submodule.Quotient.mk ⟨Submodule.Quotient.mk w, hw⟩ :=
     (Submodule.Subquotient.congr_mk _ _ _ _).trans
       (congrArg _ (Subtype.ext (LinearEquiv.apply_symm_apply _ _)))
-  refine (LinearEquiv.trans_apply _).trans ((congrArg _ h₁).trans ?_)
-  refine (LinearEquiv.trans_apply _).trans
-    ((congrArg _ (Submodule.Quotient.restrictScalarsEquiv_mk ..)).trans ?_)
-  refine (LinearEquiv.trans_apply _).trans ((congrArg _
-    (Submodule.quotientSubquotientEquiv_symm_mk (jetSubmodule N Λ'.val.toSubmodule)
-      (jetSubmodule N Λ.val.toSubmodule) ⟨w, hw⟩)).trans ?_)
-  exact Submodule.subquotientEquivOfEq_mk ..
+  calc
+    -- By definition the equivalence is the composite of `e₁`, `e₂` and the restriction of scalars
+    -- to `A` of the composite of `e₃` and `e₄`. The target of `e₁` is the quotient by the inverse
+    -- image of a submodule with scalars restricted to `A`, which is by definition the submodule
+    -- with restricted scalars in the source of `e₂`.
+    _ = e₄ (e₃ (e₂ (e₁ (Submodule.Quotient.mk x)))) := rfl
+    _ = e₄ (e₃ (e₂ (Submodule.Quotient.mk ⟨Submodule.Quotient.mk w, hw⟩))) :=
+      congrArg (fun y ↦ e₄ (e₃ (e₂ y))) h₁
+    _ = e₄ (e₃ (Submodule.Quotient.mk ⟨Submodule.Quotient.mk w, hw⟩)) :=
+      congrArg (fun y ↦ e₄ (e₃ y)) (Submodule.Quotient.restrictScalarsEquiv_mk ..)
+    _ = e₄ (Submodule.Quotient.mk ⟨w, w, hw, rfl⟩) :=
+      congrArg e₄ (Submodule.quotientSubquotientEquiv_symm_mk _ _ ⟨w, hw⟩)
+    _ = Submodule.Quotient.mk v := Submodule.subquotientEquivOfEq_mk ..
 
 /-- **Raising the pole bound.** For a lattice bounded by `N`, its kernel at the bound `N + 1` is
 obtained from its kernel at `N` by taking the inverse image under the upper projection

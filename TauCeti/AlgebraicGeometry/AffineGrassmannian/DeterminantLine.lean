@@ -332,7 +332,8 @@ theorem stableClassifiedSubquotientι_app_sectionsLatticeChartSubquotientEquiv_s
     (symm_mk_mem_boundedTensorEquiv_apply_iff Γ(Y, U) Λ _).2 v.property
   have hx := hK.ge hx'
   refine (congrArg _ ((LinearEquiv.symm_apply_eq _).2 ?_)).trans
-    (stableClassifiedSubquotientι_app_sectionsEquiv_symm_mk _ _ f hf f' hf' h hU ⟨x, hx⟩)
+    (stableClassifiedSubquotientι_app_sectionsStableClassifiedSubquotientEquiv_symm_mk
+      _ _ f hf f' hf' h hU ⟨x, hx⟩)
   -- the three factors of `sectionsLatticeChartSubquotientEquiv`
   let e₁ := sectionsStableClassifiedSubquotientEquiv _ _ f hf f' hf' h hU
   let e₂ := Submodule.subquotientEquivOfEq _ _ _ _ hK' hK
