@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.PowerSeries.Holonomic.RankBound
 public import TauCeti.FieldTheory.RatFunc.Degree
 import Mathlib.Analysis.Complex.ExponentialBounds
+import Mathlib.NumberTheory.Padics.PadicVal.Basic
 
 /-!
 # The rank bound over `ℚ(p)` does not hold for the span over `ℚ(X)`
@@ -33,8 +34,8 @@ degree `4` (`RatFunc.linearIndependent_algebraMap_X_pow`).
 * `TauCeti.HolonomicSpanCounterexample.coe_X_notMem_integralHolonomicSpan_adjoin`: hence
   `X ∉ W`, so `W ≠ V`. Consequently `χ` does not have integral coefficients
   (`TauCeti.HolonomicSpanCounterexample.not_integralSeries_quarticInv`): for integral `χ` the spans
-  agree (`TauCeti.toSubring_integralHolonomicSpan_adjoin_eq`). Explicitly, `χ = X - X⁴ / 32 + ⋯`
-  (`TauCeti.HolonomicSpanCounterexample.coeff_four_quarticInv`).
+  agree (`TauCeti.toSubring_integralHolonomicSpan_adjoin_eq`). Explicitly, the coefficient of
+  `X⁴` in `χ` is `-1 / 32` (`TauCeti.HolonomicSpanCounterexample.coeff_four_quarticInv`).
 
 ## References
 
@@ -51,6 +52,10 @@ namespace TauCeti.HolonomicSpanCounterexample
 
 /-- The polynomial `X + X⁴ / 32` over `ℚ`. -/
 noncomputable def quartic : ℚ[X] := Polynomial.X + Polynomial.C (32⁻¹ : ℚ) * Polynomial.X ^ 4
+
+/-- The polynomial `TauCeti.HolonomicSpanCounterexample.quartic` is `X + X⁴ / 32`. -/
+theorem quartic_def : quartic = Polynomial.X + Polynomial.C (32⁻¹ : ℚ) * Polynomial.X ^ 4 :=
+  (rfl)
 
 /-- `X + X⁴ / 32` has degree `4`. -/
 @[simp]
@@ -72,6 +77,11 @@ coefficient `1`. -/
 noncomputable def quarticInv : ℚ⟦X⟧ :=
   (quartic : ℚ⟦X⟧).substInvOfIsUnit (by rw [coeff_one_quartic]; exact isUnit_one)
 
+/-- The inverse of `X + X⁴ / 32` for composition has zero constant term. -/
+@[simp]
+theorem constantCoeff_quarticInv : constantCoeff quarticInv = 0 :=
+  constantCoeff_substInvOfIsUnit _ _
+
 /-- The inverse of `X + X⁴ / 32` for composition can be substituted into power series. -/
 theorem hasSubst_quarticInv : HasSubst quarticInv :=
   HasSubst.substInvOfIsUnit _ _
@@ -86,18 +96,50 @@ theorem coeff_one_quarticInv : coeff 1 quarticInv = 1 := by
 theorem subst_quarticInv : (quartic : ℚ⟦X⟧).subst quarticInv = X :=
   subst_substInvOfIsUnit_right _ constantCoeff_quartic _
 
+/-- `χ ∘ p = X`, for `p = X + X⁴ / 32` and its inverse `χ` for composition. -/
+theorem subst_quartic_quarticInv : quarticInv.subst (quartic : ℚ⟦X⟧) = X :=
+  subst_substInvOfIsUnit_left _ constantCoeff_quartic _
+
+/-- The inverse `χ` of `p = X + X⁴ / 32` for composition is the only power series `Q` with
+`p ∘ Q = X`. -/
+theorem eq_quarticInv_of_subst_eq_X {Q : ℚ⟦X⟧} (h : (quartic : ℚ⟦X⟧).subst Q = X) :
+    Q = quarticInv := by
+  -- `Q` can be substituted: its constant term `c` satisfies `c + c⁴ / 32 = 0`, and `c ≠ 0` would
+  -- give `c³ = -32`, which has no rational solution, as `3` does not divide the `2`-adic
+  -- valuation `5` of `-32`.
+  have hQ : HasSubst Q := by
+    refine HasSubst.of_constantCoeff_zero' ?_
+    have hq : (quartic : ℚ⟦X⟧) = ((MvPolynomial.X () + MvPolynomial.C (32⁻¹ : ℚ) *
+        MvPolynomial.X () ^ 4 : MvPolynomial Unit ℚ) : MvPowerSeries Unit ℚ) := by
+      simp [quartic_def]
+      rfl
+    have h0 := congrArg constantCoeff h
+    rw [hq, subst, MvPowerSeries.subst_coe] at h0
+    simp only [map_add, MvPolynomial.aeval_X, map_mul, MvPolynomial.algHom_C, algebraMap_eq,
+      map_pow, constantCoeff_C, constantCoeff_X] at h0
+    by_contra hc
+    have h3 : constantCoeff Q ^ 3 = -32 := by
+      have : constantCoeff Q * (constantCoeff Q ^ 3 + 32) = 0 := by
+        linear_combination 32 * h0
+      linear_combination (mul_eq_zero.1 this).resolve_left hc
+    have := congrArg (padicValRat 2) h3
+    have h2 : padicValRat 2 2 = 1 := by exact_mod_cast padicValRat.self (p := 2) one_lt_two
+    rw [padicValRat.pow, padicValRat.neg, show (32 : ℚ) = 2 ^ 5 by norm_num, padicValRat.pow,
+      h2] at this
+    omega
+  exact eq_substInvOfIsUnit_of_subst_eq_X _ constantCoeff_quartic _ hQ h
+
 /-- The pullback of `p = X + X⁴ / 32` along its inverse `χ` for composition is integral. -/
 theorem integralSeries_subst_quarticInv :
     IntegralSeries ℤ ((quartic : ℚ⟦X⟧).subst quarticInv) := by
   rw [subst_quarticInv]
   exact integralSeries_int_iff.2 fun n ↦ ⟨if n = 1 then 1 else 0, by simp [coeff_X]⟩
 
-/-- The inverse `χ` of `X + X⁴ / 32` for composition has coefficient `-1 / 32` in degree `4`: it
-starts `χ = X - X⁴ / 32 + ⋯`. -/
+/-- The inverse `χ` of `X + X⁴ / 32` for composition has coefficient `-1 / 32` in degree `4`. -/
 theorem coeff_four_quarticInv : coeff 4 quarticInv = -32⁻¹ := by
   have h := subst_quarticInv
   rw [subst_coe hasSubst_quarticInv] at h
-  obtain ⟨χ', hχ'⟩ : X ∣ quarticInv := X_dvd_iff.2 (constantCoeff_substInvOfIsUnit _ _)
+  obtain ⟨χ', hχ'⟩ : X ∣ quarticInv := X_dvd_iff.2 constantCoeff_quarticInv
   have h1 : constantCoeff χ' = 1 := by
     have := coeff_one_quarticInv
     rwa [hχ', coeff_succ_X_mul, coeff_zero_eq_constantCoeff_apply] at this
