@@ -105,7 +105,7 @@ example : secretaryContinuationValue 4 3 = 0 ∧ secretaryContinuationValue 4 2 
   exact ⟨h3, h2, h1, h0⟩
 
 -- With four candidates, the first time the Snell envelope meets the reward passes over the first
--- candidate and accepts the next relatively best one.
+-- candidate and accepts the next relatively best one, or the last candidate if there is none.
 example {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {R : ℕ → Ω → ℕ}
     (hR : ∀ i, Measurable (R i)) (h : IsRelativeRanks μ 4 R) :
     optimalStoppingTime μ (rankFiltration R hR) (secretaryAdaptedReward 4 R) 3 0 =ᵐ[μ]

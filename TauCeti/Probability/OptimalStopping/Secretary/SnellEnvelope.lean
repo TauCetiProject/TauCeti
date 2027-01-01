@@ -19,17 +19,19 @@ This file computes the Snell envelope of this reward with horizon `n - 1`, and s
 secretary problem by backward induction.
 
 By independence of the ranks, the value of passing over candidate `i` is a constant, whatever has
-been observed: it is the winning probability of the best threshold rule among those that start
-after `i`, `TauCeti.secretaryContinuationValue n i`. The envelope at `i` is the larger of the reward
-and this constant. The constants are nonincreasing in `i`, while the reward `(i + 1) / n` of a
-relatively best candidate increases. The reward is at least the constant exactly from the threshold
+been observed, `TauCeti.secretaryContinuationValue n i`. For `i + 1 < n` it is the winning
+probability of the best threshold rule among those that start after `i`, and for `i + 1 ≥ n`, when
+no candidate is left, it is `0`. The envelope at `i` is the larger of the reward and this constant.
+The constants are nonincreasing in `i`, while the reward `(i + 1) / n` of a relatively best
+candidate increases. The reward is at least the constant exactly from the threshold
 `TauCeti.secretaryThreshold n` on, so the first time the envelope meets the reward is almost surely
 the threshold rule with this threshold.
 
 ## Main definitions
 
-* `TauCeti.secretaryContinuationValue n i`: the winning probability of the threshold rule with
-  threshold `max (i + 2) (secretaryThreshold n)`, the value of passing over candidate `i`.
+* `TauCeti.secretaryContinuationValue n i`: the value of passing over candidate `i`. For `i + 1 < n`
+  it is the winning probability of the threshold rule with threshold
+  `max (i + 2) (secretaryThreshold n)`, and for `i + 1 ≥ n` it is `0`.
 
 ## Main results
 
@@ -47,8 +49,9 @@ the threshold rule with this threshold.
   constant `TauCeti.secretaryValue n`.
 * `TauCeti.snellEnvelope_secretaryAdaptedReward_eq_iff`: the envelope meets the reward at the last
   candidate, and at the relatively best candidates from the threshold on.
-* `TauCeti.optimalStoppingTime_secretaryAdaptedReward`: the first meeting time from `k` is almost
-  surely the threshold rule with threshold `max (k + 1) (secretaryThreshold n)`.
+* `TauCeti.optimalStoppingTime_secretaryAdaptedReward`: for `k ≤ n - 1` the first meeting time
+  from `k` is almost surely the threshold rule with threshold `max (k + 1) (secretaryThreshold n)`.
+  For `k > n - 1` both are `n - 1`.
 
 ## References
 
@@ -66,22 +69,24 @@ variable {n i : ℕ}
 
 /-! ### The continuation values -/
 
-/-- The value of passing over candidate `i` in the secretary problem with `n` candidates: the
-winning probability of the threshold rule whose threshold is the larger of `i + 2`, the least one
-that passes over candidate `i`, and the optimal threshold. It is `0` for `i + 1 ≥ n`, when no
-candidate is left. -/
+/-- The value of passing over candidate `i` in the secretary problem with `n` candidates. For
+`i + 1 < n` it is the winning probability of the threshold rule whose threshold is the larger of
+`i + 2`, the least one that passes over candidate `i`, and the optimal threshold. For `i + 1 ≥ n` no
+candidate is left and the value is `0` by convention: it is not a winning probability, since a
+threshold rule always takes the last candidate. -/
 noncomputable def secretaryContinuationValue (n i : ℕ) : ℝ :=
   thresholdWinProb n (max (i + 2) (secretaryThreshold n))
 
-/-- The continuation value as the winning probability of a threshold rule. -/
+/-- The continuation value in terms of `TauCeti.thresholdWinProb`, which is the winning probability
+of a threshold rule when `i + 1 < n`, and `0` otherwise. -/
 theorem secretaryContinuationValue_def (n i : ℕ) :
     secretaryContinuationValue n i = thresholdWinProb n (max (i + 2) (secretaryThreshold n)) :=
   (rfl)
 
 /-- Nothing is gained by passing over the last candidate. -/
 @[simp]
-theorem secretaryContinuationValue_of_le (h : n ≤ i + 1) : secretaryContinuationValue n i = 0 :=
-  thresholdWinProb_of_lt (lt_max_of_lt_left (by omega))
+theorem secretaryContinuationValue_of_le (h : n ≤ i + 1) : secretaryContinuationValue n i = 0 := by
+  rw [secretaryContinuationValue_def, thresholdWinProb_of_lt (lt_max_of_lt_left (by omega))]
 
 /-- Before the optimal threshold, the value of passing over a candidate is the value of the
 problem. -/
@@ -89,8 +94,9 @@ theorem secretaryContinuationValue_of_lt (h : i + 1 < secretaryThreshold n) :
     secretaryContinuationValue n i = secretaryValue n := by
   rw [secretaryContinuationValue_def, max_eq_right (by omega), secretaryValue_def]
 
-/-- From the optimal threshold on, the best way to pass over candidate `i` is to accept the next
-relatively best candidate. -/
+/-- From the optimal threshold on, the best way to pass over candidate `i`, for `i + 1 < n`, is to
+accept the next relatively best candidate, or the last candidate if there is none. For `i + 1 ≥ n`
+both sides are `0`. -/
 theorem secretaryContinuationValue_of_ge (h : secretaryThreshold n ≤ i + 2) :
     secretaryContinuationValue n i = thresholdWinProb n (i + 2) := by
   rw [secretaryContinuationValue_def, max_eq_left h]
@@ -100,7 +106,7 @@ rule that passes over the candidates `0, …, i`. -/
 theorem isGreatest_secretaryContinuationValue (h : i + 1 < n) :
     IsGreatest (thresholdWinProb n '' Set.Icc (i + 2) n) (secretaryContinuationValue n i) := by
   have ht := secretaryThreshold_le (n := n) (by omega)
-  refine ⟨⟨_, ⟨le_max_left _ _, max_le h ht⟩, rfl⟩, ?_⟩
+  refine ⟨⟨_, ⟨le_max_left _ _, max_le h ht⟩, (secretaryContinuationValue_def n i).symm⟩, ?_⟩
   rintro _ ⟨r, hr, rfl⟩
   rcases le_total (secretaryThreshold n) (i + 2) with hti | hti
   · rw [secretaryContinuationValue_of_ge hti]
@@ -117,6 +123,7 @@ theorem secretaryContinuationValue_pos_iff : 0 < secretaryContinuationValue n i 
   exact (one_div_pos.2 (Nat.cast_pos.2 (by omega))).trans_le hle
 
 /-- The continuation values are nonnegative. -/
+@[simp]
 theorem secretaryContinuationValue_nonneg (n i : ℕ) : 0 ≤ secretaryContinuationValue n i := by
   rcases le_or_gt n (i + 1) with h | h
   · rw [secretaryContinuationValue_of_le h]
@@ -145,6 +152,7 @@ private theorem thresholdWinProb_add_two (n i : ℕ) :
 /-- **When to stop on a relatively best candidate.** Passing over candidate `i` is worth at most
 `(i + 1) / n`, for `i < n` the probability that candidate `i` is the best of all if it is relatively
 best, exactly when the optimal threshold is at most `i + 1`. For `i ≥ n` both sides hold. -/
+@[simp]
 theorem secretaryContinuationValue_le_iff :
     secretaryContinuationValue n i ≤ ((i : ℝ) + 1) / n ↔ secretaryThreshold n ≤ i + 1 := by
   rcases le_or_gt n i with hni | h
@@ -168,7 +176,9 @@ theorem secretaryContinuationValue_le_iff :
 
 /-- **The backward recursion for the continuation values.** The next candidate is relatively best
 with probability `1 / (i + 2)`. It is then worth the larger of `(i + 2) / n` and the value of
-passing over it, and otherwise it is passed over. -/
+passing over it. Otherwise it is passed over if `i + 2 < n`. If it is the last candidate, it is
+taken all the same and wins with probability `0`, which is also the continuation value at
+`i + 1`. -/
 theorem secretaryContinuationValue_eq (h : i + 1 < n) :
     secretaryContinuationValue n i =
       ((i : ℝ) + 2)⁻¹ * (max (((i : ℝ) + 2) / n) (secretaryContinuationValue n (i + 1)) +
@@ -216,8 +226,7 @@ private theorem inv_mul_sum_max_rankReward (h : i + 1 < n) :
       max (rankReward n (i + 1) r) (secretaryContinuationValue n (i + 1)) =
         secretaryContinuationValue n i := by
   rw [secretaryContinuationValue_eq h, sum_range_succ', add_comm (∑ _ ∈ _, _)]
-  have hw := secretaryContinuationValue_nonneg n (i + 1)
-  simp [rankReward, h, max_eq_right hw, add_assoc, one_add_one_eq_two]
+  simp [rankReward, h, add_assoc, one_add_one_eq_two]
 
 private theorem secretaryContinuationValue_le_rankReward (n r : ℕ) :
     secretaryContinuationValue n (n - 1) ≤ rankReward n (n - 1) r := by
@@ -283,15 +292,16 @@ theorem snellEnvelope_secretaryAdaptedReward_eq_iff (hR : ∀ j, Measurable (R j
   have hin : i < n := by omega
   rw [hω, max_eq_left_iff]
   by_cases hr : R i ω = 0
-  · simp [secretaryAdaptedReward_def, hin, hr, hi.ne, secretaryContinuationValue_le_iff]
+  · simp [secretaryAdaptedReward_def, hin, hr, hi.ne]
   · have hw : ¬ secretaryContinuationValue n i ≤ 0 :=
       not_le.2 (secretaryContinuationValue_pos_iff.2 (by omega))
     simp [secretaryAdaptedReward_def, hr, hi.ne, hw]
 
 /-- **The first meeting time is a threshold rule.** For measurable ranks satisfying
-`TauCeti.IsRelativeRanks`, the first time from `k` on at which the Snell envelope of the secretary
-problem meets the reward is almost surely the threshold rule with threshold
-`max (k + 1) (secretaryThreshold n)`. From time `0` it is the rule with the optimal threshold. -/
+`TauCeti.IsRelativeRanks` and `k ≤ n - 1`, the first time from `k` on at which the Snell envelope of
+the secretary problem meets the reward is almost surely the threshold rule with threshold
+`max (k + 1) (secretaryThreshold n)`. From time `0` it is the rule with the optimal threshold. For
+`k > n - 1` there is no such time, and both sides are the horizon `n - 1` by convention. -/
 theorem optimalStoppingTime_secretaryAdaptedReward (hR : ∀ j, Measurable (R j))
     (h : IsRelativeRanks μ n R) (k : ℕ) :
     optimalStoppingTime μ (rankFiltration R hR) (secretaryAdaptedReward n R) (n - 1) k =ᵐ[μ]

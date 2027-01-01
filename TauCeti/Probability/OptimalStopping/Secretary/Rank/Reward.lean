@@ -89,10 +89,8 @@ theorem snellEnvelope_ae_eq_max (h : IsRelativeRanks μ n R) (hR : ∀ i, Measur
     {i : ℕ} (hi : i ≤ n - 1) :
     snellEnvelope μ (rankFiltration R hR) (fun k ω ↦ p k (R k ω)) (n - 1) i =ᵐ[μ]
       fun ω ↦ max (p i (R i ω)) (w i) := by
-  have := h.isProbabilityMeasure
-  obtain ⟨hZ, hind, hw', hwN, -⟩ := h.independentReward hR hn hw hwn
-  exact snellEnvelope_ae_eq_max_of_indep
-    (fun k _ ↦ (hZ k).measurable.mono ((rankFiltration R hR).le k) le_rfl) hind hw' hwN hi
+  obtain ⟨-, hind, hw', hwN, -⟩ := h.independentReward hR hn hw hwn
+  exact snellEnvelope_ae_eq_max_of_indep hind hw' hwN hi
 
 /-- **The continuation value on relative ranks.** Under the hypotheses of
 `TauCeti.IsRelativeRanks.snellEnvelope_ae_eq_max`, the conditional expectation of the Snell envelope
@@ -103,10 +101,8 @@ theorem condExp_snellEnvelope_succ_ae_eq (h : IsRelativeRanks μ n R) (hR : ∀ 
     {i : ℕ} (hi : i + 1 < n) :
     μ[snellEnvelope μ (rankFiltration R hR) (fun k ω ↦ p k (R k ω)) (n - 1) (i + 1) |
       rankFiltration R hR i] =ᵐ[μ] fun _ ↦ w i := by
-  have := h.isProbabilityMeasure
-  obtain ⟨hZ, hind, hw', hwN, -⟩ := h.independentReward hR (by omega) hw hwn
-  exact condExp_snellEnvelope_succ_ae_eq_of_indep
-    (fun k _ ↦ (hZ k).measurable.mono ((rankFiltration R hR).le k) le_rfl) hind hw' hwN (by omega)
+  obtain ⟨-, hind, hw', hwN, -⟩ := h.independentReward hR (by omega) hw hwn
+  exact condExp_snellEnvelope_succ_ae_eq_of_indep hind hw' hwN (by omega)
 
 /-- **The value of stopping on relative ranks.** Let `R` be the relative ranks of `n ≥ 1` candidates
 in uniformly random order, and suppose that the conditional expectation of the reward `Y i`, given
@@ -161,14 +157,13 @@ theorem integral_stoppedValue_eq (h : IsRelativeRanks μ n R)
     (hcont : ∀ k < n - 1, ∀ᵐ ω ∂μ, (k : WithTop ℕ) < τ ω → p k (R k ω) ≤ w k) :
     ∫ ω, stoppedValue Y τ ω ∂μ = max (p 0 0) (w 0) := by
   have := h.isProbabilityMeasure
-  obtain ⟨hZ, hind, hw', hwN, hval⟩ := h.independentReward hR hn hw hwn
+  obtain ⟨-, hind, hw', hwN, hval⟩ := h.independentReward hR hn hw hwn
   have hint (k : ℕ) (hk : k ≤ n - 1) : Integrable (fun ω ↦ p k (R k ω)) μ :=
     integrable_condExp.congr (hp k (by omega))
   rw [hτ.integral_stoppedValue_eq_of_condExp_ae_eq hτn (fun i hi ↦ hY i (by omega))
     fun i hi ↦ hp i (by omega), ← hval]
-  refine integral_stoppedValue_eq_of_indep
-    (fun k _ ↦ (hZ k).measurable.mono ((rankFiltration R hR).le k) le_rfl) hint hind hw' hwN hτ hτn
-    (fun k hk ↦ ?_) hcont
+  refine integral_stoppedValue_eq_of_indep hint hind hw' hwN hτ hτn (fun k hk ↦ ?_)
+    hcont
   rcases hk.lt_or_eq with hk | rfl
   · exact hstop k hk
   · exact hwN.mono fun _ hω _ ↦ hω
