@@ -7,9 +7,11 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GroupAlgebra.Galois.Descent
 public import TauCeti.Algebra.Module.GradedModule.Concentrated
+public import TauCeti.Data.ZMod.MonoidHomEquiv
 public import TauCeti.RepresentationTheory.GaloisGerb.Basic
-public import Mathlib.NumberTheory.Cyclotomic.Gal
+public import TauCeti.RingTheory.RootsOfUnity.PrimeOrder
 public import Mathlib.NumberTheory.LegendreSymbol.ZModChar
+public import Mathlib.NumberTheory.NumberField.Cyclotomic.Galois
 import Mathlib.NumberTheory.Cyclotomic.PrimitiveRoots
 
 /-!
@@ -52,16 +54,11 @@ namespace TauCeti.Examples.RepresentationTheory.GaloisGerb
 private theorem band_eq_one {K : Type*} [Field K] (hK : ∀ ζ : K, ¬IsPrimitiveRoot ζ 3)
     (d : Multiplicative (ZMod 3) →* Kˣ) : d = 1 := by
   have h3 : (d (.ofAdd 1) : K) ^ 3 = 1 := by
-    rw [← Units.val_pow_eq_pow_val, ← map_pow, ← ofAdd_nsmul,
-      show (3 • 1 : ZMod 3) = 0 by decide, ofAdd_zero, map_one, Units.val_one]
-  have h1 : d (.ofAdd 1) = 1 := by
-    refine Units.val_eq_one.mp (by_contra fun h ↦ hK (d (.ofAdd 1) : K) ?_)
-    have hζ := IsPrimitiveRoot.orderOf (d (.ofAdd 1) : K)
-    rwa [orderOf_eq_prime h3 h] at hζ
-  refine MonoidHom.ext fun g ↦ ?_
-  obtain ⟨n, rfl⟩ : ∃ n : ℕ, Multiplicative.ofAdd (1 : ZMod 3) ^ n = g :=
-    ⟨g.toAdd.val, by simp [← ofAdd_nsmul]⟩
-  rw [map_pow, h1, one_pow, one_apply]
+    rw [← Units.val_pow_eq_pow_val, ← map_pow, Multiplicative.ofAdd_one_pow, map_one,
+      Units.val_one]
+  have : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
+  refine MonoidHom.ext_mzmod (Units.val_eq_one.mp (by_contra fun h ↦ ?_))
+  exact hK _ (IsPrimitiveRoot.of_pow_eq_one_of_ne_one h3 h)
 
 /-- If the band with weights `X` has only the trivial point, then a Galois element that moves a
 weight `x` gives a graded semilinear module for the split gerb on which the band acts through the
@@ -93,22 +90,18 @@ private theorem not_isPrimitiveRoot_three (ζ : K) : ¬IsPrimitiveRoot ζ 3 :=
   fun hζ ↦ absurd (hζ.dvd_of_isCyclotomicExtension 4 three_ne_zero) (by decide)
 
 variable (K) in
-/-- The Galois group of `ℚ(i)` is the group of units of `ZMod 4`. -/
-private def galEquiv : (K ≃ₐ[ℚ] K) ≃* (ZMod 4)ˣ :=
-  IsCyclotomicExtension.autEquivPow K (cyclotomic.irreducible_rat (by norm_num))
-
-variable (K) in
 /-- The action of the Galois group of `ℚ(i)` on `ZMod 3` through the character of conductor
 four. -/
 private def signRep : Representation ℤ (K ≃ₐ[ℚ] K) (ZMod 3) :=
   (algebraMap ℤ (Module.End ℤ (ZMod 3))).toMonoidHom.comp
-    (ZMod.χ₄.toMonoidHom.comp ((Units.coeHom _).comp (galEquiv K).toMonoidHom))
+    (ZMod.χ₄.toMonoidHom.comp
+      ((Units.coeHom _).comp (IsCyclotomicExtension.Rat.galEquivZMod 4 K).toMonoidHom))
 
 /-- The nontrivial automorphism of `ℚ(i)` acts on `ZMod 3` by `-1`. -/
 private theorem signRep_apply (σ : K ≃ₐ[ℚ] K) (hσ : σ ≠ 1) (x : ZMod 3) :
     signRep K σ x = -x := by
   have key : ∀ u : (ZMod 4)ˣ, u ≠ 1 → ZMod.χ₄ u = -1 := by decide
-  have h : ZMod.χ₄ (galEquiv K σ) = -1 := key _ (by simpa using hσ)
+  have h : ZMod.χ₄ (IsCyclotomicExtension.Rat.galEquivZMod 4 K σ) = -1 := key _ (by simpa using hσ)
   simp [signRep, h]
 
 /-- For `ℚ(i)` the band with weights `ZMod 3` is trivial. -/
@@ -124,8 +117,9 @@ example :
       (∀ x d, ∀ v ∈ G.piece x, S.inl d • v = (d (.ofAdd x) : K) • v) ∧
         ¬∀ e x, ∀ v ∈ G.piece x, e • v ∈ G.piece (signRep K (S.rightHom e) x) := by
   refine exists_grading_not_smul_mem (band_eq_one not_isPrimitiveRoot_three) (signRep K)
-    (σ := (galEquiv K).symm (-1)) (x := 1) fun hc ↦ ?_
-  rw [signRep_apply _ ((galEquiv K).symm.map_ne_one_iff.mpr (by decide))] at hc
+    (σ := (IsCyclotomicExtension.Rat.galEquivZMod 4 K).symm (-1)) (x := 1) fun hc ↦ ?_
+  rw [signRep_apply _ ((IsCyclotomicExtension.Rat.galEquivZMod 4 K).symm.map_ne_one_iff.mpr
+    (by decide))] at hc
   exact absurd hc (by decide)
 
 end TauCeti.Examples.RepresentationTheory.GaloisGerb
