@@ -24,15 +24,17 @@ import Mathlib.RingTheory.Smooth.Flat
 /-!
 # Coordinate algebras of fixed bases over truncated Witt vectors
 
-An invertible Frobenius matrix over `W_n(R)` determines a functor of fixed bases on
-characteristic-`p` coefficient algebras. We represent it by imposing the fixed-basis equations and
-the equations for an inverse matrix on the generic Witt coordinates.
+A matrix over `W_n(R)` determines a functor of invertible matrices fixed by its coordinate power
+operator. In characteristic `p` these are the fixed bases of the corresponding Frobenius operator.
+We represent this functor by imposing the fixed-basis equations and the equations for an inverse
+matrix on the generic Witt coordinates.
 The representing API extends the length-one construction
 `Matrix.FrobeniusFixedBasisAlgebra` in `TauCeti.RingTheory.Etale.FrobeniusFixedBasis`,
 using inverse coordinates in place of determinant localization.
 
-A positive iterate of Frobenius kills differences across square-zero quotients of coefficient
-algebras. Applying the Frobenius operator to any lift of a fixed basis gives the unique fixed lift.
+When `p ^ a` vanishes in `R`, raising coordinates to `p ^ a` kills differences across square-zero
+quotients of coefficient algebras. Applying the operator to any lift of a fixed basis gives the
+unique fixed lift.
 
 After extending coefficients to a cover with a fixed basis, a change between fixed bases has
 Frobenius-fixed Witt coordinates by `RingHom.map_matrix_inv_mul_eq_self_of_mul_map_eq`.
@@ -308,31 +310,28 @@ instance : Algebra.FinitePresentation R B :=
 
 section Etale
 
-variable [CharP R p]
-
-private theorem wittFrobeniusMul_eq_of_quotient_eq (ha : a ≠ 0) (I : Ideal S) (hI : I ^ 2 = ⊥)
+private theorem wittFrobeniusMul_eq_of_quotient_eq
+    (hq : ((p ^ a : ℕ) : R) = 0) (I : Ideal S) (hI : I ^ 2 = ⊥)
     {X Y : Matrix ι ι (TruncatedWittVector p n S)}
     (h : (TruncatedWittVector.map (p := p) n (Ideal.Quotient.mk I)).mapMatrix X =
       (TruncatedWittVector.map (p := p) n (Ideal.Quotient.mk I)).mapMatrix Y) :
     A.wittFrobeniusMul a X = A.wittFrobeniusMul a Y := by
-  nontriviality S
-  let : CharP S p := TauCeti.charP_of_ringHom_of_prime (algebraMap R S) p
-  have hq : 2 ≤ p ^ a := by
-    exact (Nat.one_lt_pow ha (Fact.out : p.Prime).one_lt)
-  rw [wittFrobeniusMul_eq_map_iterateFrobenius, wittFrobeniusMul_eq_map_iterateFrobenius]
+  have hqS : ((p ^ a : ℕ) : S) = 0 := by
+    simpa only [map_natCast, map_zero] using congrArg (algebraMap R S) hq
+  rw [wittFrobeniusMul_def, wittFrobeniusMul_def]
   congr 1
   ext i j k
   have he := congrArg (fun M ↦ (M i j).coeff k) h
   have hmem : (X i j).coeff k - (Y i j).coeff k ∈ I := Ideal.Quotient.eq.mp
     (by simpa only [RingHom.mapMatrix_apply, Matrix.map_apply, TruncatedWittVector.map_coeff]
       using he)
-  have hz := Ideal.pow_eq_zero_of_mem hI hq hmem
-  simp only [Matrix.map_apply, TruncatedWittVector.map_coeff]
-  apply sub_eq_zero.mp
-  rw [← map_sub, iterateFrobenius_def]
-  exact hz
+  have hz := Ideal.pow_eq_zero_of_mem hI le_rfl hmem
+  obtain ⟨c, hc⟩ := add_pow_expansion ((Y i j).coeff k) ((X i j).coeff k - (Y i j).coeff k) (p ^ a)
+  rw [add_comm ((Y i j).coeff k), sub_add_cancel] at hc
+  simpa only [Matrix.map_apply, TruncatedWittVector.coeff_mk, hqS, hz, zero_mul, mul_zero,
+    add_zero] using hc
 
-private theorem existsUnique_fixedBasis_lift (ha : a ≠ 0)
+private theorem existsUnique_fixedBasis_lift (hq : ((p ^ a : ℕ) : R) = 0)
     (I : Ideal S) (hI : I ^ 2 = ⊥)
     (Y : Matrix ι ι (TruncatedWittVector p n (S ⧸ I)))
     (hY : A.wittFrobeniusMul a Y = Y) (hunit : IsUnit Y) :
@@ -352,21 +351,22 @@ private theorem existsUnique_fixedBasis_lift (ha : a ≠ 0)
       _ = Y := (congrArg (A.wittFrobeniusMul a) hZ).trans hY
   have : IsLocalHom (Ideal.Quotient.mk I) :=
     ⟨fun _ h ↦ (IsNilpotent.isUnit_quotient_mk_iff ⟨2, hI⟩).mp h⟩
-  refine ⟨X, ⟨hX, wittFrobeniusMul_eq_of_quotient_eq A a ha I hI (hX.trans hZ.symm),
+  refine ⟨X, ⟨hX, wittFrobeniusMul_eq_of_quotient_eq A a hq I hI (hX.trans hZ.symm),
     IsUnit.of_map q X (hX.symm ▸ hunit)⟩, ?_⟩
   rintro T ⟨hT, hfixed, -⟩
-  exact hfixed.symm.trans (wittFrobeniusMul_eq_of_quotient_eq A a ha I hI (hT.trans hZ.symm))
+  exact hfixed.symm.trans (wittFrobeniusMul_eq_of_quotient_eq A a hq I hI (hT.trans hZ.symm))
 
-/-- The basis algebra is étale. Over a square-zero extension of coefficient algebras,
-the unique fixed lift is obtained by applying the Frobenius operator to any lift. -/
-theorem etale (ha : a ≠ 0) : Algebra.Etale R B := by
+/-- The basis algebra is étale when `p ^ a` vanishes in `R`. Over a square-zero extension of
+coefficient algebras, applying the coordinate power operator to any lift gives the unique fixed
+lift. -/
+theorem etale (hq : ((p ^ a : ℕ) : R) = 0) : Algebra.Etale R B := by
   refine ⟨Algebra.FormallyEtale.iff_comp_bijective.mpr ?_, inferInstance⟩
   intro S _ _ I hI
   rw [Function.bijective_iff_existsUnique]
   intro f
   let j := Ideal.Quotient.mkₐ R I
   obtain ⟨X, ⟨hX, hfixed, hunit⟩, huniq⟩ :=
-    existsUnique_fixedBasis_lift A a ha I hI (homEquiv f).val
+    existsUnique_fixedBasis_lift A a hq I hI (homEquiv f).val
       (homEquiv f).property.1 (homEquiv f).property.2
   refine ⟨lift X hfixed hunit, comp_lift_eq j f X hfixed hunit hX, ?_⟩
   intro g hg
@@ -485,7 +485,9 @@ theorem faithfullyFlat (ha : a ≠ 0) (hA : IsUnit A) :
     Module.FaithfullyFlat R B := by
   obtain ⟨S, _, _, _, Y, hu, hy⟩ := exists_fixedBasis A a ha hA
   let f := lift Y hy hu
-  have := etale A a ha
+  have hq : ((p ^ a : ℕ) : R) = 0 := by
+    rw [Nat.cast_pow, CharP.cast_eq_zero, zero_pow ha]
+  have := etale A a hq
   rw [← RingHom.faithfullyFlat_algebraMap_iff]
   refine RingHom.FaithfullyFlat.of_flat_of_comap_comp_surjective (g := f.toRingHom)
     (RingHom.flat_algebraMap_iff.mpr inferInstance) ?_
