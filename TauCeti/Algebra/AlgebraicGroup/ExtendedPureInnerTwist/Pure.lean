@@ -17,8 +17,8 @@ import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet.NewtonKernel
 
 Let `G` be an affine group over a nonarchimedean local field `E`, and let `σ` be the arithmetic
 Frobenius of the maximal unramified extension `E^{ur}`. A pure inner twist `(G', ψ, z)` of `G` split
-by `E^{ur}` gives the extended pure inner twist `(G', ψ, z(σ))`. The point `b = z(σ)` is basic:
-its Newton morphism is trivial, because the classes from Galois cohomology are in the Newton kernel
+by `E^{ur}` gives the extended pure inner twist `(G', ψ, z(σ))`. The Newton morphism of `b = z(σ)`
+is trivial, because the classes from Galois cohomology are in the Newton kernel
 (`TauCeti.MaxUnramifiedCompletion.nonabelianH1ToKottwitzSet_mem_newtonKernel`).
 
 On isomorphism classes this is the map `H¹(Gal(E^{ur}/E), G(E^{ur})) → B(G)`. This map is injective,
@@ -78,10 +78,6 @@ arithmetic Frobenius `σ`, and an isomorphism `(f, g)` to `(f, g)`. -/
     { form := P.form
       iso := P.iso
       point := P.cocycle (unramifiedFrobenius E)
-      isBasic := by
-        rw [← nonabelianH1ToKottwitzSet_mk_eq]
-        exact KottwitzSet.isBasic_of_mem_newtonKernel
-          (nonabelianH1ToKottwitzSet_mem_newtonKernel _)
       scalarConj_iso := P.scalarConj_iso _ }
   map {P Q} a :=
     { iso := RigidInnerTwist.Hom.iso a
@@ -96,8 +92,12 @@ arithmetic Frobenius `σ`, and an isomorphism `(f, g)` to `(f, g)`. -/
         rw [ExtendedPureInnerTwist.brevePoint_def, ExtendedPureInnerTwist.brevePoint_def]
         exact (congrArg _ (RigidInnerTwist.Hom.cocycle_eq a _)).trans
           (mapValue_mul_mul_smul_inv (fun x ↦ (frobenius_coe x).symm) _ _) }
-  map_id P := ExtendedPureInnerTwist.hom_ext (map_one _)
-  map_comp a b := ExtendedPureInnerTwist.hom_ext (map_mul _ _ _)
+  map_id P := by
+    ext1
+    simp only [ExtendedPureInnerTwist.id_point, RigidInnerTwist.id_point, map_one]
+  map_comp a b := by
+    ext1
+    simp only [ExtendedPureInnerTwist.comp_point, RigidInnerTwist.comp_point, map_mul]
 
 variable (P Q : PureInnerTwist H (Unramified E))
 

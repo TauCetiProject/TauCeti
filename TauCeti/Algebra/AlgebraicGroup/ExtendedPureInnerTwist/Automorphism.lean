@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.ExtendedPureInnerTwist.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.TwistedCentralizer
 
 import TauCeti.Algebra.AlgebraicGroup.ExtendedPureInnerTwist.KottwitzSet
+import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
 
 /-!
 # Automorphisms of extended pure inner twists
@@ -36,8 +37,6 @@ The statements on automorphisms are adapted from the formalization for pure inne
 
 ## Main results
 
-* `TauCeti.ExtendedPureInnerTwist.smul_mapOver_breveIso`: the Frobenius of `G'(Breve E)` in terms
-  of `G(Breve E)`.
 * `TauCeti.ExtendedPureInnerTwist.aut_iso_hom_eq_innerConjugationIso_hom`: automorphisms act by
   conjugation.
 
@@ -61,14 +60,6 @@ namespace ExtendedPureInnerTwist
 
 variable {E : Type u} [Field E] [ValuativeRel E] [TopologicalSpace E]
   [IsNonarchimedeanLocalField E] {H : _root_.CommHopfAlgCat.{u} E} (P : ExtendedPureInnerTwist H)
-
-/-- The isomorphism `ψ : G(Breve E) ≃ G'(Breve E)` carries `g ↦ b σ(g) b⁻¹` to the Frobenius `σ`
-of `G'(Breve E)`. -/
-theorem smul_mapOver_breveIso (g : GaloisPoints E H (Breve E)) :
-    MaxUnramifiedCompletion.frobenius E • mapOver P.breveIso.hom g =
-      mapOver P.breveIso.hom
-        (P.brevePoint * MaxUnramifiedCompletion.frobenius E • g * P.brevePoint⁻¹) :=
-  smul_mapOver_of_scalarConj_eq P.scalarConj_breveIso g
 
 /-- **The rational points of `G'` are the `σ`-centralizer of `b`.** For an extended pure inner twist
 `(G', ψ, b)` of `G`, the isomorphism `ψ⁻¹` identifies `G'(E)` with the group

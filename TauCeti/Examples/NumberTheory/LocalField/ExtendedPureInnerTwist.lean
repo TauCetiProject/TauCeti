@@ -51,5 +51,6 @@ example (u : Eˣ) : Nonempty (ExtendedPureInnerTwist.ofIsCocomm (E := E) (H := .
     have hx0 : valuation (Breve E) (x : Breve E) ≠ 0 := by simp
     simpa [MonoidHom.commutatorMap_apply, frobenius_valuation_eq, hx0] using hv.symm
   · intro h
+    rw [← Function.iterate_one (MonoidHom.commutatorMap _)]
     exact ker_normalizedValuation_subset_range_commutatorMap_iterate one_ne_zero
       ((valuation (Breve E)).normalizedValuation_eq_one_iff.mpr h)

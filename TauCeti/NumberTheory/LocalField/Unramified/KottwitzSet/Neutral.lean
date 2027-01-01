@@ -44,7 +44,6 @@ variable {E : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E]
 theorem torusNewtonPoint_nonabelianH1ToKottwitzSet
     (c : NonabelianH1 Gal(Unramified E/E) (GaloisPoints E H (Unramified E))) :
     torusNewtonPoint hsplit (nonabelianH1ToKottwitzSet E H c) = 0 := by
-  have := hsplit.finiteType
   have hx : nonabelianH1ToKottwitzSet E H c ∈ Set.range (nonabelianH1ToKottwitzSet E H) :=
     ⟨c, rfl⟩
   obtain ⟨n, hn, b, hb, he⟩ :=
@@ -64,7 +63,6 @@ of the maximal unramified extension precisely when its Newton point is zero. -/
 theorem mem_range_nonabelianH1ToKottwitzSet_iff_torusNewtonPoint_eq_zero
     {x : KottwitzSet E H} :
     x ∈ Set.range (nonabelianH1ToKottwitzSet E H) ↔ torusNewtonPoint hsplit x = 0 := by
-  have := hsplit.finiteType
   constructor
   · rintro ⟨c, rfl⟩
     exact torusNewtonPoint_nonabelianH1ToKottwitzSet hsplit c
@@ -109,8 +107,7 @@ noncomputable def nonabelianH1EquivTorsionCoinvariants :
     rw [hf, AddCommGroup.mem_torsion, ← torusNewtonPoint_eq_zero_iff_isOfFinAddOrder]
     exact torusNewtonPoint_nonabelianH1ToKottwitzSet hsplit _
   refine AddEquiv.ofBijective (f.codRestrict _ hmem) ⟨?_, ?_⟩
-  · have := hsplit.finiteType
-    rw [AddMonoidHom.injective_codRestrict]
+  · rw [AddMonoidHom.injective_codRestrict]
     intro c d h
     rw [hf, hf] at h
     exact Additive.toMul.injective (nonabelianH1ToKottwitzSet_injective E H

@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.ExtendedPureInnerTwist.Basic
+public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Newton.BasicClass
+
+import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet.InnerTwist
 
 /-!
 # Extended pure inner twists and Kottwitz's set `B(G)`
@@ -69,10 +72,11 @@ theorem kottwitzClass_def (P : ExtendedPureInnerTwist H) :
     P.kottwitzClass = .mk _ ((equiv E H (Breve E)).symm P.brevePoint) :=
   (rfl)
 
-/-- The class of an extended pure inner twist is basic. -/
+/-- **The class of an extended pure inner twist is basic**, because `σ(ψ) = ψ ∘ Ad(b)`. -/
 theorem isBasic_kottwitzClass (P : ExtendedPureInnerTwist H) : P.kottwitzClass.IsBasic := by
-  rw [kottwitzClass_def, brevePoint_def]
-  exact P.isBasic
+  rw [kottwitzClass_def]
+  exact KottwitzSet.isBasic_mk_of_scalarConj_eq
+    (by rw [MulEquiv.apply_symm_apply]; exact P.scalarConj_breveIso)
 
 /-- The trivial extended pure inner twist has the class of `1`. -/
 @[simp]

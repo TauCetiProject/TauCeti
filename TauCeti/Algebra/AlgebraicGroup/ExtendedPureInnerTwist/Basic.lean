@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.ExtendScalars
-public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Newton.BasicClass
 public import TauCeti.Algebra.Group.Action.TwistedConj
+public import TauCeti.NumberTheory.LocalField.Unramified.Completion
 
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.AutomorphismDescent
+import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
 
 /-!
 # Extended pure inner twists of an affine group over a local field
@@ -17,9 +18,12 @@ import TauCeti.Algebra.AlgebraicGroup.BaseChange.AutomorphismDescent
 Let `E` be a nonarchimedean local field, `E^{ur}` its maximal unramified extension, `Breve E` the
 completion of `E^{ur}`, and `σ` the arithmetic Frobenius. Let `G` be an affine group over `E`. An
 **extended pure inner twist** of `G` is a triple `(G', ψ, b)` of an affine group `G'` over `E`, an
-isomorphism `ψ : G ≅ G'` over `E^{ur}`, and a point `b ∈ G(E^{ur})` that is basic, such that
+isomorphism `ψ : G ≅ G'` over `E^{ur}`, and a point `b ∈ G(E^{ur})`, such that
 
 `ψ⁻¹ ∘ σ(ψ) = Ad(b)`.
+
+This relation implies that `b` is basic
+(`TauCeti.ExtendedPureInnerTwist.isBasic_kottwitzClass`), so this is not a separate condition.
 
 An isomorphism `(G'₁, ψ₁, b₁) ≅ (G'₂, ψ₂, b₂)` is a pair `(f, g)` of an isomorphism `f : G'₁ ≅ G'₂`
 over `E` and a point `g ∈ G(Breve E)` with
@@ -84,8 +88,9 @@ variable {E : Type u} [Field E] [ValuativeRel E] [TopologicalSpace E]
 
 /-- An **extended pure inner twist** of the affine group `G` over the nonarchimedean local field `E`
 with coordinate Hopf algebra `H`: a triple `(G', ψ, b)` of an affine group `G'` over `E`, an
-isomorphism `ψ : G ≅ G'` over the maximal unramified extension `E^{ur}`, and a basic point `b` of
-`G(E^{ur})` with `ψ⁻¹ ∘ σ(ψ) = Ad(b)` for the arithmetic Frobenius `σ`. -/
+isomorphism `ψ : G ≅ G'` over the maximal unramified extension `E^{ur}`, and a point `b` of
+`G(E^{ur})` with `ψ⁻¹ ∘ σ(ψ) = Ad(b)` for the arithmetic Frobenius `σ`. The point `b` is
+automatically basic (`TauCeti.ExtendedPureInnerTwist.isBasic_kottwitzClass`). -/
 structure ExtendedPureInnerTwist (H : _root_.CommHopfAlgCat.{u} E) where
   /-- The coordinate Hopf algebra of the affine group `G'` over `E`. -/
   form : _root_.CommHopfAlgCat.{u} E
@@ -93,10 +98,6 @@ structure ExtendedPureInnerTwist (H : _root_.CommHopfAlgCat.{u} E) where
   iso : baseChange (K := Unramified E) form ≅ baseChange (K := Unramified E) H
   /-- The point `b` of `G(E^{ur})`. -/
   point : GaloisPoints E H (Unramified E)
-  /-- The class of `b` in `B(G)` is basic. -/
-  isBasic : KottwitzSet.IsBasic
-    (.mk _ ((equiv E H (Breve E)).symm
-      (mapValue H (IsScalarTower.toAlgHom E (Unramified E) (Breve E)) point)) : KottwitzSet E H)
   /-- The relation `σ(ψ) = ψ ∘ Ad(b)`. -/
   scalarConj_iso :
     iso.hom.hom.scalarConj (unramifiedFrobenius E) = (iso.hom ≫ (conjIso point).hom).hom
@@ -285,9 +286,6 @@ noncomputable def trivial : ExtendedPureInnerTwist H where
   form := H
   iso := Iso.refl _
   point := 1
-  isBasic := by
-    rw [map_one, map_one]
-    exact KottwitzSet.isBasic_mk_one E H
   scalarConj_iso := by exact scalarConj_refl_hom_of_conjIso_eq_refl conjIso_one
 
 noncomputable instance : Inhabited (ExtendedPureInnerTwist H) := ⟨trivial⟩
@@ -312,7 +310,6 @@ noncomputable def ofIsCocomm [Coalgebra.IsCocomm E H] (b : GaloisPoints E H (Unr
   form := H
   iso := Iso.refl _
   point := b
-  isBasic := KottwitzSet.isBasic_of_isCocomm _
   scalarConj_iso := by exact scalarConj_refl_hom_of_conjIso_eq_refl (conjIso_of_isCocomm _)
 
 /-- The point of `G(Breve E)` of the extended pure inner twist `(G, id, b)` of a commutative group

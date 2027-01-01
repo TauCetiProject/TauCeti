@@ -212,8 +212,8 @@ theorem tensorProduct_smul_eq_self_iff_exists_one_tmul_eq {k L A : Type*} [CommR
   · rintro ⟨a, rfl⟩
     rw [ScalarAut.smul_tmul, map_one]
 
-variable {k L A : Type*} [CommRing k] [CommRing L] [Algebra k L]
-variable [AddCommGroup A] [Module k A] [Module.Free k A] [Algebra.IsInvariant k L (L ≃ₐ[k] L)]
+variable {k L A : Type*} [CommSemiring k] [CommSemiring L] [Algebra k L]
+variable [AddCommMonoid A] [Module k A] [Module.Free k A] [Algebra.IsInvariant k L (L ≃ₐ[k] L)]
 
 /-- Along an extension `L / k` whose automorphism group has only the scalars from `k` as
 invariants, for instance a Galois extension of fields, the fixed elements of the scalar extension
@@ -564,7 +564,6 @@ variable (hF : ∀ (σ : L ≃ₐ[k] L) (x : L ⊗[k] A),
 
 include hF in
 private theorem exists_galoisDescend : ∃ f : A →ₐ[k] B, ∀ a, 1 ⊗ₜ[k] f a = F (1 ⊗ₜ[k] a) := by
-  let := Module.addCommMonoidToAddCommGroup k (M := B)
   refine exists_forall_one_tmul_eq
     ((F.restrictScalars k).comp Algebra.TensorProduct.includeRight) fun a ↦ ?_
   apply (TauCeti.GaloisDescent.tensorProduct_forall_map_eq_self_iff_exists_one_tmul_eq
