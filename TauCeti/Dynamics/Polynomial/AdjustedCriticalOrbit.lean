@@ -23,6 +23,7 @@ quadratic polynomial this is Jones's adjusted critical orbit; for `f = X ^ 2 + a
 
 * `TauCeti.map_adjustedCriticalOrbit`: compatibility with ring homomorphisms.
 * `TauCeti.adjustedCriticalOrbit_X_sq_add_C`: the case of `X ^ 2 + a` at `0`.
+* `TauCeti.adjustedCriticalOrbit_X_sq_add_C_succ`: the recursion in this case.
 
 ## References
 
@@ -86,5 +87,17 @@ theorem adjustedCriticalOrbit_X_sq_add_C (a : R) (n : ℕ) :
   rw [adjustedCriticalOrbit_def]
   rw [hf]
   simp
+
+/-- For `f = X ^ 2 + a` started at `0`, relative to `0`, each term of the adjusted critical orbit
+from index `1` on gives the next term by applying `t ↦ t ^ 2 + a`. -/
+theorem adjustedCriticalOrbit_X_sq_add_C_succ (a : R) {n : ℕ} (hn : 1 ≤ n) :
+    adjustedCriticalOrbit (X ^ 2 + C a : R[X]) 0 0 (n + 1) =
+      adjustedCriticalOrbit (X ^ 2 + C a : R[X]) 0 0 n ^ 2 + a := by
+  rw [adjustedCriticalOrbit_X_sq_add_C, adjustedCriticalOrbit_X_sq_add_C,
+    ite_eq_right (by omega : n + 1 ≠ 1), Function.iterate_succ_apply']
+  split_ifs with h
+  · subst h
+    simp
+  · rfl
 
 end TauCeti

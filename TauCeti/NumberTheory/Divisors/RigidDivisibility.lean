@@ -39,22 +39,21 @@ positive index satisfies `P` somewhere,
 and that `P p m` means that the exponent of `p` in `c n`, `n ≥ 1`, is its exponent in `c m` when
 `m ∣ n` and `0` otherwise. Then multiplying the selected parts at the divisors of `n` gives
 `c n`. -/
-theorem prod_divisors_prod_filter_primeFactors {c : ℕ → ℕ} {P : ℕ → ℕ → Prop}
+private theorem prod_divisors_prodPrimePow {c : ℕ → ℕ} {P : ℕ → ℕ → Prop}
     [∀ p n, Decidable (P p n)]
     (hP : ∀ p m, P p m → ∀ n, 0 < n →
       (c n).factorization p = if m ∣ n then (c m).factorization p else 0)
     (hrigid : ∀ p, p.Prime → (∃ n, 0 < n ∧ p ∣ c n) → ∃ m, P p m)
     {n : ℕ} (hn : 0 < n) (hc : c n ≠ 0) :
-    ∏ d ∈ n.divisors, (∏ p ∈ (c d).primeFactors.filter (fun p ↦ P p d),
-      p ^ (c d).factorization p) = c n := by
+    ∏ d ∈ n.divisors, Nat.prodPrimePow (c d) ((c d).primeFactors.filter (P · d)) = c n := by
   classical
-  have hb0 : ∀ d, (∏ p ∈ (c d).primeFactors.filter (fun p ↦ P p d),
-      p ^ (c d).factorization p) ≠ 0 := fun d ↦
-    Finset.prod_ne_zero_iff.2 fun p _ ↦ (Nat.ordProj_pos (c d) p).ne'
+  have hb0 : ∀ d, Nat.prodPrimePow (c d) ((c d).primeFactors.filter (P · d)) ≠ 0 := fun d ↦ by
+    rw [Nat.prodPrimePow_def]
+    exact Finset.prod_ne_zero_iff.2 fun p _ ↦ (Nat.ordProj_pos (c d) p).ne'
   refine Nat.eq_of_factorization_eq (Finset.prod_ne_zero_iff.2 fun d _ ↦ hb0 d) hc
     fun p ↦ ?_
   rw [Nat.factorization_prod fun d _ ↦ hb0 d]
-  simp only [FunLike.coe_sum, Finset.sum_apply, TauCeti.Nat.factorization_prod_filter_primeFactors]
+  simp only [FunLike.coe_sum, Finset.sum_apply, TauCeti.Nat.factorization_prodPrimePow_filter]
   rcases em (∃ m, P p m) with ⟨m, hm⟩ | hex
   · rw [Finset.sum_congr rfl (g := fun d ↦ if d = m then (c d).factorization p else 0)
       fun d hdn ↦ ?_]
@@ -106,16 +105,17 @@ theorem exists_prod_divisors_eq_coprime_of_rigid {c : ℕ → ℕ} (hc : ∀ n, 
     simpa [hd, h'.2.1.ne'] using h.2.2 m' h'.1
   have huniq : ∀ p m m', P p m → P p m' → m = m' :=
     fun p m m' h h' ↦ Nat.dvd_antisymm (hdvd p m m' h h') (hdvd p m' m h' h)
-  obtain ⟨b, hb⟩ : ∃ b : ℕ → ℕ, ∀ n, b n =
-      ∏ p ∈ (c n).primeFactors.filter (fun p ↦ P p n), p ^ (c n).factorization p :=
+  obtain ⟨b, hb⟩ : ∃ b : ℕ → ℕ, ∀ n,
+      b n = Nat.prodPrimePow (c n) ((c n).primeFactors.filter (P · n)) :=
     ⟨_, fun _ ↦ rfl⟩
   have hb0 : ∀ n, b n ≠ 0 := fun n ↦ by
-    rw [hb]; exact Finset.prod_ne_zero_iff.2 fun p _ ↦ (Nat.ordProj_pos (c n) p).ne'
+    rw [hb, Nat.prodPrimePow_def]
+    exact Finset.prod_ne_zero_iff.2 fun p _ ↦ (Nat.ordProj_pos (c n) p).ne'
   have hfac : ∀ n q, (b n).factorization q = if P q n then (c n).factorization q else 0 :=
-    fun n q ↦ by rw [hb, TauCeti.Nat.factorization_prod_filter_primeFactors]
+    fun n q ↦ by rw [hb, TauCeti.Nat.factorization_prodPrimePow_filter]
   refine ⟨b, fun n hn ↦ ?_, fun m n hmn ↦ ?_⟩
   · simp only [hb]
-    exact prod_divisors_prod_filter_primeFactors
+    exact prod_divisors_prodPrimePow
       (fun p m h ↦ ((hP p m).1 h).2.2)
       (fun p hp h ↦ let ⟨m, hm⟩ := hrigid p hp h; ⟨m, (hP p m).2 hm⟩) hn (hc n hn)
   · refine Nat.coprime_of_dvd fun p hp hpm hpn ↦ hmn ?_

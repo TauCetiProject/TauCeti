@@ -310,11 +310,11 @@ theorem factorization_prodPrimePow (q : ℕ) :
 
 /-- **Factorization of selected prime powers.** Selecting the maximal prime powers of `N` by a
 predicate `P`, the exponent of `q` is its exponent in `N` if `P q`, and `0` otherwise. -/
-theorem factorization_prod_filter_primeFactors (N : ℕ) (P : ℕ → Prop)
+theorem factorization_prodPrimePow_filter (N : ℕ) (P : ℕ → Prop)
     [DecidablePred P] (q : ℕ) :
-    (∏ p ∈ N.primeFactors.filter P, p ^ N.factorization p).factorization q =
+    (prodPrimePow N (N.primeFactors.filter P)).factorization q =
       if P q then N.factorization q else 0 := by
-  rw [← prodPrimePow_def, factorization_prodPrimePow]
+  rw [factorization_prodPrimePow]
   by_cases hq : P q
   · by_cases hm : q ∈ N.primeFactors
     · simp [hq, hm]

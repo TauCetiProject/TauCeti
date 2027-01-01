@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Polynomial.AdjustedCriticalOrbit
-public import TauCeti.NumberTheory.ArithmeticFunction.MoebiusQuotient
+public import TauCeti.NumberTheory.ArithmeticFunction.Moebius.Quotient
 public import Mathlib.NumberTheory.Padics.PadicVal.Basic
 
 import Mathlib.Algebra.GCDMonoid.Nat
