@@ -209,6 +209,11 @@ theorem coe_unitaryLiePart_add_I_smul_of_mem (hJ : Jᴴ = J) (hJJ : J * J = 1)
   rw [coe_unitaryLiePart_add, coe_unitaryLiePart_of_mem hJ hJJ hA, h,
     ZeroMemClass.coe_zero, add_zero]
 
+/-- For an involution `J`, conjugating the conjugate transpose by `J` conjugates the trace. -/
+theorem trace_mul_conjTranspose_mul (hJJ : J * J = 1) (X : Matrix n n ℂ) :
+    (J * Xᴴ * J).trace = star X.trace := by
+  rw [Matrix.trace_mul_cycle, hJJ, Matrix.one_mul, Matrix.trace_conjTranspose]
+
 /-- The Lie bracket of two matrices along the complexification splitting. With
 `X = Y₁ + i • Y₂` and `Y = Z₁ + i • Z₂`, where `Y₁ = unitaryLiePart X`,
 `Y₂ = unitaryLiePart (-i • X)`, `Z₁ = unitaryLiePart Y` and `Z₂ = unitaryLiePart (-i • Y)`, the
@@ -273,22 +278,15 @@ theorem unitaryGroupOf.innerAut_mem_unitaryLieAlgebraOf {n : Type*} [Fintype n] 
     {J : Matrix n n ℂ} (g : Matrix.unitaryGroupOf J) {X : Matrix n n ℂ}
     (hX : X ∈ Matrix.unitaryLieAlgebraOf J) :
     GeneralLinearGroup.innerAut (g : GL n ℂ) X ∈ Matrix.unitaryLieAlgebraOf J := by
-  let G : Matrix (n) (n) ℂ := ((g : GL (n) ℂ) : Matrix (n) (n) ℂ)
-  let H : Matrix (n) (n) ℂ :=
-    (((g : GL (n) ℂ)⁻¹ : GL (n) ℂ) : Matrix (n) (n) ℂ)
-  have hGH : G * H = 1 := Units.mul_inv _
-  have hHG : H * G = 1 := Units.inv_mul _
-  have hG : Gᴴ * J * G = J := mem_unitaryGroupOf_iff.mp g.property
-  have hH : Hᴴ * J * H = J :=
-    mem_unitaryGroupOf_iff.mp ((Matrix.unitaryGroupOf J).inv_mem g.property)
+  let G : Matrix n n ℂ := ((g : GL n ℂ) : Matrix n n ℂ)
+  let H : Matrix n n ℂ := (((g : GL n ℂ)⁻¹ : GL n ℂ) : Matrix n n ℂ)
   have h1 : Gᴴ * J = J * H := by
-    calc Gᴴ * J = Gᴴ * J * (G * H) := by rw [hGH, Matrix.mul_one]
-      _ = (Gᴴ * J * G) * H := by simp only [Matrix.mul_assoc]
-      _ = J * H := by rw [hG]
+    simpa only [star_eq_conjTranspose] using
+      (mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf g.property).symm
   have h2 : Hᴴ * J = J * G := by
-    calc Hᴴ * J = Hᴴ * J * (H * G) := by rw [hHG, Matrix.mul_one]
-      _ = (Hᴴ * J * H) * G := by simp only [Matrix.mul_assoc]
-      _ = J * G := by rw [hH]
+    simpa only [star_eq_conjTranspose, inv_inv] using
+      (mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf
+        ((Matrix.unitaryGroupOf J).inv_mem g.property)).symm
   rw [GeneralLinearGroup.innerAut_apply, Matrix.mem_unitaryLieAlgebraOf_iff]
   -- Express the goal through the abbreviations `G` and `H` for `g` and its inverse.
   change (G * X * H)ᴴ * J = -(J * (G * X * H))
