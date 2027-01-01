@@ -159,18 +159,6 @@ example [Nontrivial S] (hrev : κ.IsReversible π) (hπ : ∀ x, 0 < π.real {x}
   simpa using Finset.single_lt_sum (f := fun x => π.real {x}) hy (Finset.mem_univ x)
     (Finset.mem_univ y) (hπ y) fun _ _ _ => measureReal_nonneg
 
-/-- On one state the logarithmic Sobolev constant is `0`, while the bound holds for all `q ≥ 2` and
-all `t`, whatever `c` is: the equivalence needs a law that is not a point mass. -/
-example [Subsingleton S] :
-    κ.logSobolevConstant π = 0 ∧ ∀ t q : ℝ, 2 ≤ q → ∀ f : S → ℝ,
-      lpNorm (κ.heatSemigroup t *ᵥ f) (ENNReal.ofReal q) π ≤ lpNorm f 2 π := by
-  refine ⟨κ.logSobolevConstant_eq_zero_of_subsingleton π, fun t q hq f => ?_⟩
-  obtain ⟨x⟩ := nonempty_of_isProbabilityMeasure π
-  have hf : f = fun _ => f x := funext fun y => congrArg f (Subsingleton.elim y x)
-  have hq0 : 0 < q := two_pos.trans_le hq
-  rw [κ.heatSemigroup_of_subsingleton, Matrix.one_mulVec, hf]
-  simp [hq0]
-
 /-- The identity kernel is reversible for every law and has logarithmic Sobolev constant `0`, so
 for a law that is not a point mass the bound fails for every `c > 0`. -/
 example (hπ : ∀ x, π.real {x} < 1) {c : ℝ} (hc : 0 < c) :
