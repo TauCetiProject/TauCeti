@@ -92,6 +92,8 @@ theorem rootHom_comp_eq_scaleBialgHom_comp_iff :
           D'.rootPoints k (.ofAdd (algebraMap R A c * a)) := by
   refine ⟨fun h A _ _ a ↦ D.mapDomain_rootPoints_ofAdd D' h a, fun h ↦
     BialgHom.eq_scaleBialgHom_comp_iff.mpr fun A _ _ a ↦ ?_⟩
+  -- The criterion takes commutative semirings `A`, and the points of root groups take rings. An
+  -- algebra over the ring `R` is a ring, with the given semiring structure.
   let : CommRing A := (algebraMap R A).commSemiringToCommRing
   simpa only [BialgHom.mapDomain_comp, MonoidHom.comp_apply, rootPoints_ofAdd] using h A a
 
