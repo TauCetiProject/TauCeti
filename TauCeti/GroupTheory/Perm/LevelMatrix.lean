@@ -8,7 +8,6 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Permutation
 public import TauCeti.Combinatorics.Enumerative.MarginMatrix
 public import TauCeti.Data.Fin.Tuple.Standardize
-import Mathlib.Data.Fin.Tuple.Sort
 import TauCeti.Data.Fintype.Sort
 import TauCeti.GroupTheory.Perm.PermCongr
 import TauCeti.Order.Extension.Linear
@@ -41,6 +40,9 @@ its permutation matrix (`TauCeti.levelMatrix_id_id`). So the matrices of natural
 row and column sums equal to `1` are the permutation matrices
 (`Matrix.hasMarginals_one_iff_exists_permMatrix_eq`).
 
+Without monotonicity hypotheses, every matrix of natural numbers with the prescribed row and
+column sums is still realized by a permutation.
+
 ## Main definitions
 
 * `TauCeti.levelMatrix f g w`: the matrix with entries `#{x | f x = i ∧ g (w x) = j}`.
@@ -60,6 +62,8 @@ row and column sums equal to `1` are the permutation matrices
   standardization of the second coordinates of a monotone listing of the pairs `(i, j)` with
   multiplicities `A i j`, after an injective monotone map of the column labels into a linear order.
 * `TauCeti.natCard_perm_and_inv_strictMonoOn_levels_eq_card`: the number of these permutations.
+* `TauCeti.exists_levelMatrix_eq_of_hasMarginals`: existence of a permutation realizing a
+  matrix with the prescribed margins.
 * `Matrix.hasMarginals_one_iff_exists_permMatrix_eq`: a square matrix of natural numbers has all row
   and column sums equal to `1` exactly when it is a permutation matrix.
 
@@ -327,7 +331,7 @@ section Realization
 
 variable {X ι κ : Type*} [Fintype X] [Fintype ι] [Fintype κ] [DecidableEq ι] [DecidableEq κ]
 
-/-- Every matrix with the prescribed level-set sizes as margins is realized by a permutation.
+/-- Every matrix over ℕ with the given level-set sizes as margins is realized by a permutation.
 The domain is finite and the labellings take values in finite types with decidable equality. -/
 theorem exists_levelMatrix_eq_of_hasMarginals (f : X → ι) (g : X → κ) {A : Matrix ι κ ℕ}
     (hA : A.HasMarginals (fun i ↦ #{x | f x = i}) (fun j ↦ #{x | g x = j})) :

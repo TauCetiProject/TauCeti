@@ -54,22 +54,24 @@ theorem mem_doubleCoset_fiberSubgroup_iff_occCount_eq [Finite ι] {κ κ' : Type
       ∀ b : κ' × κ, Function.occCount (fun x ↦ (c' x, c (g.right x))) b =
         Function.occCount (fun x ↦ (c' x, c (g'.right x))) b := by
   rw [fiberSubgroup_eq_comap c, fiberSubgroup_eq_comap c',
-    DoubleCoset.mem_doubleCoset_comap_iff_of_surjective SemidirectProduct.rightHom_surjective]
+    DoubleCoset.mem_doubleCoset_comap_iff_of_surjective SemidirectProduct.rightHom_surjective,
+    SemidirectProduct.rightHom_eq_right]
   exact TauCeti.mem_doubleCoset_fiberSubgroup_iff_occCount_eq c c' g.right g'.right
 
 section LevelMatrix
 
 variable {κ κ' : Type*} [Fintype ι] [DecidableEq κ] [DecidableEq κ']
 
-/-- On a finite index type with decidable equality on the label types, two wreath-product
-elements lie in the same double coset of the subgroups preserving the labellings if and
-only if their top permutations have the same level matrix. -/
+/-- For any base group and finite index type, with decidable equality on the label types,
+two wreath-product elements lie in the same double coset of the subgroups preserving the
+labellings exactly when their top permutations have the same level matrix. -/
 theorem mem_doubleCoset_fiberSubgroup_iff_levelMatrix_eq (c : ι → κ) (c' : ι → κ')
     (g g' : WreathProduct D ι) :
     g' ∈ DoubleCoset.doubleCoset g (fiberSubgroup D c : Set (WreathProduct D ι))
         (fiberSubgroup D c') ↔ levelMatrix c' c g.right = levelMatrix c' c g'.right := by
   rw [fiberSubgroup_eq_comap c, fiberSubgroup_eq_comap c',
-    DoubleCoset.mem_doubleCoset_comap_iff_of_surjective SemidirectProduct.rightHom_surjective]
+    DoubleCoset.mem_doubleCoset_comap_iff_of_surjective SemidirectProduct.rightHom_surjective,
+    SemidirectProduct.rightHom_eq_right]
   exact TauCeti.mem_doubleCoset_fiberSubgroup_iff_levelMatrix_eq c c' g.right g'.right
 
 variable [Fintype κ] [Fintype κ']
@@ -86,8 +88,8 @@ noncomputable def doubleCosetQuotientEquivLevelMatrices (c : ι → κ) (c' : ι
           Subgroup.map_comap_eq_self_of_surjective SemidirectProduct.rightHom_surjective])).trans
     (TauCeti.doubleCosetQuotientEquivLevelMatrices c c')
 
-/-- A wreath-product representative on a finite index type maps to the level matrix of its
-top permutation. The label types are finite and have decidable equality. -/
+/-- For any base group and finite index type, a representative maps to the level matrix of
+its top permutation. The label types are finite and have decidable equality. -/
 @[simp]
 theorem doubleCosetQuotientEquivLevelMatrices_apply_mk (c : ι → κ) (c' : ι → κ')
     (g : WreathProduct D ι) :
@@ -97,8 +99,9 @@ theorem doubleCosetQuotientEquivLevelMatrices_apply_mk (c : ι → κ) (c' : ι 
     DoubleCoset.quotientEquivOfSurjective_apply_mk,
     TauCeti.doubleCosetQuotientEquivLevelMatrices_apply_mk, SemidirectProduct.rightHom_eq_right]
 
-/-- The inverse sends a representative's level matrix back to its double coset for a finite
-index type and finite label types with decidable equality. -/
+/-- For any base group, the inverse sends a representative's level matrix back to its
+double coset. The index and label types are finite and the label types have decidable
+equality. -/
 @[simp]
 theorem doubleCosetQuotientEquivLevelMatrices_symm_apply_levelMatrix (c : ι → κ) (c' : ι → κ')
     (g : WreathProduct D ι) :

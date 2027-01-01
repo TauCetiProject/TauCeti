@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.DoubleCoset
-public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.Data.Fintype.Fiber.Basic
 public import TauCeti.GroupTheory.Perm.FiberSubgroup
 public import TauCeti.GroupTheory.Perm.LevelMatrix
@@ -39,8 +38,9 @@ namespace TauCeti
 
 variable {ι : Type*}
 
-/-- The occurrence count of a prescribed pair of colours is invariant under multiplication on
-the left and on the right by permutations preserving the respective colourings. -/
+/-- For every pair `b`, its count in the family `x ↦ (c' x, c (σ x))` is unchanged when
+`σ` is multiplied on the left by a permutation preserving `c` and on the right by one
+preserving `c'`. -/
 theorem occCount_pair_mul_mul {κ κ' : Type*} {c : ι → κ} {c' : ι → κ'}
     {h k : Equiv.Perm ι} (hh : h ∈ fiberSubgroup c) (hk : k ∈ fiberSubgroup c')
     (σ : Equiv.Perm ι) (b : κ' × κ) :
@@ -50,8 +50,9 @@ theorem occCount_pair_mul_mul {κ κ' : Type*} {c : ι → κ} {c' : ι → κ'}
   exact Nat.card_congr (k.subtypeEquiv fun x ↦ by
     simp only [Equiv.Perm.mul_apply, mem_fiberSubgroup.mp hh, mem_fiberSubgroup.mp hk])
 
-/-- Two permutations of a finite type lie in the same double coset of the subgroups preserving two
-colourings if and only if every pair of colours occurs equally often for both. -/
+/-- On a finite type, `σ` and `τ` lie in the same double coset for the left subgroup
+preserving `c` and the right subgroup preserving `c'` exactly when every pair `b` has the
+same count in the families `x ↦ (c' x, c (σ x))` and `x ↦ (c' x, c (τ x))`. -/
 theorem mem_doubleCoset_fiberSubgroup_iff_occCount_eq [Finite ι] {κ κ' : Type*}
     (c : ι → κ) (c' : ι → κ') (σ τ : Equiv.Perm ι) :
     τ ∈ DoubleCoset.doubleCoset σ (fiberSubgroup c : Set (Equiv.Perm ι))
@@ -110,8 +111,8 @@ theorem mem_doubleCoset_fiberSubgroup_iff_levelMatrix_eq (c : ι → κ) (c' : �
 variable [Fintype κ] [Fintype κ']
 
 /-- For labellings of a finite type by finite types with decidable equality, the double cosets
-of the preserving subgroups are classified by matrices whose row and column sums are the
-sizes of the corresponding level sets. -/
+of the preserving subgroups are classified by matrices over ℕ whose row and column sums
+are the sizes of the corresponding level sets. -/
 noncomputable def doubleCosetQuotientEquivLevelMatrices (c : ι → κ) (c' : ι → κ') :
     DoubleCoset.Quotient (fiberSubgroup c : Set (Equiv.Perm ι)) (fiberSubgroup c') ≃
       {A : Matrix κ' κ ℕ // A.HasMarginals (fun i ↦ #{x | c' x = i}) (fun j ↦ #{x | c x = j})} :=
@@ -134,7 +135,9 @@ theorem doubleCosetQuotientEquivLevelMatrices_apply_mk (c : ι → κ) (c' : ι 
     doubleCosetQuotientEquivLevelMatrices c c' (DoubleCoset.mk _ _ σ) =
       ⟨levelMatrix c' c σ, by simp⟩ := by
   apply Subtype.ext
-  exact (rfl)
+  -- On `DoubleCoset.mk`, `Quotient.congrRight` keeps the representative.
+  -- `Setoid.quotientKerEquivOfSurjective` then computes its lift on that representative.
+  rfl
 
 /-- The inverse sends a representative's level matrix back to its double coset for a finite
 domain and finite label types with decidable equality. -/
