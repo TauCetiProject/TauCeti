@@ -89,6 +89,7 @@ the same Morse functions and the same critical points.
 * `TauCeti.Manifold.freeLoopRegion`: the part of an energy carrier whose broken geodesics lie in a
   set of free loops.
 * `TauCeti.Manifold.freeLoopRegionMap`: the broken geodesic map on this region.
+* `TauCeti.Manifold.freeLoopRegionZeroHomeomorph`: the region with one vertex is `M`.
 * `TauCeti.Manifold.repeatFirstVertexHomotopy`: the constant homotopy expressing that repeating the
   base vertex does not change the broken geodesic.
 
@@ -103,6 +104,11 @@ the same Morse functions and the same critical points.
   which starts in the region stays in it.
 * `TauCeti.Manifold.freeLoopRegion_eq_image`: the region over `S` is the image in `Mⁿ⁺¹` of the
   preimage of `S` under the broken geodesics.
+* `TauCeti.Manifold.freeLoopRegionMap_zero_apply`, `TauCeti.Manifold.freeLoopRegion_zero`: a closed
+  broken geodesic with one vertex is constant, and the region with one vertex is everything if `S`
+  contains the constant loops.
+* `TauCeti.Manifold.constMap_comp_freeLoopRegionZeroHomeomorph`: the broken geodesic map on the
+  region with one vertex is the inclusion of the constant loops.
 * `TauCeti.Manifold.freeLoopRegionMap_comp_repeatFirstVertex`: repeating the base vertex does not
   change the broken geodesic.
 * `TauCeti.Manifold.exists_forall_homotopic_freeLoopRegionMap`: the evaluation maps sending the
@@ -346,6 +352,67 @@ theorem freeLoopRegionMap_apply_eq_brokenGeodesicLoop (q : freeLoopRegion hr hc 
       brokenGeodesicLoop hr n ((BoundarylessModel.homeomorph _ _).symm q.val) h :=
   (freeLoopRegionMap_apply hr hc q ((mem_freeLoopRegion hr hc).1 q.property).choose).trans
     (cyclicDiscreteEnergyCocone_ι_app_hom_apply hr hc n _ h)
+
+/-! ### The region with one vertex -/
+
+/-- **The closed broken geodesic with one vertex is constant.** -/
+@[simp]
+theorem freeLoopRegionMap_zero_apply (q : freeLoopRegion hr hc 0 S) :
+    freeLoopRegionMap hr hc 0 S q =
+      .const ((BoundarylessModel.homeomorph _ _).symm q.val 0) := by
+  have hr₀ : 0 < r := (Real.sqrt_nonneg _).trans_lt hc
+  have key (p : Fin 1 → M) (h) : brokenGeodesicLoop hr 0 p h = .const (p 0) := by
+    obtain ⟨x, rfl⟩ : ∃ x, p = fun _ ↦ x :=
+      ⟨p 0, funext fun i ↦ congrArg p (Subsingleton.elim i 0)⟩
+    exact brokenGeodesicLoop_const hr 0 x h
+  rw [freeLoopRegionMap_apply_eq_brokenGeodesicLoop hr hc q fun i ↦ by
+    rwa [Subsingleton.elim (α := Fin 1) (i - 1) i, dist_self], key]
+
+/-- **The region with one vertex is everything**: for a positive cut-off, if `S` contains the
+constant loops, then every tuple of one vertex lies in the region over `S`. -/
+theorem freeLoopRegion_zero (hc₀ : 0 < c) (hS : ∀ x, .const x ∈ S) :
+    freeLoopRegion hr hc 0 S = univ := by
+  refine eq_univ_of_forall fun q ↦ ?_
+  have hq : (BoundarylessModel.homeomorph _ _).symm q ∈
+      cyclicDiscreteEnergyStrictSublevel 1 c := by
+    convert const_mem_cyclicDiscreteEnergyStrictSublevel 1 hc₀
+      ((BoundarylessModel.homeomorph _ _).symm q 0) using 1
+    exact funext fun i ↦ congrArg _ (Subsingleton.elim (α := Fin 1) i 0)
+  have hu : q ∈ freeLoopRegion hr hc 0 univ := by rwa [freeLoopRegion_univ]
+  refine (mem_freeLoopRegion hr hc).2 ⟨hq, ?_⟩
+  rw [← freeLoopRegionMap_apply hr hc ⟨q, hu⟩ hq, freeLoopRegionMap_zero_apply]
+  exact hS _
+
+/-- **The region with one vertex is `M`**, for a positive cut-off and a set `S` of loops which
+contains the constant loops. -/
+def freeLoopRegionZeroHomeomorph (hc₀ : 0 < c) (hS : ∀ x, .const x ∈ S) :
+    freeLoopRegion hr hc 0 S ≃ₜ M :=
+  ((Homeomorph.setCongr (freeLoopRegion_zero hr hc hc₀ hS)).trans (Homeomorph.Set.univ _)).trans
+    ((BoundarylessModel.homeomorph _ _).symm.trans (Homeomorph.funUnique (Fin 1) M))
+
+@[simp]
+theorem freeLoopRegionZeroHomeomorph_apply (hc₀ : 0 < c) (hS : ∀ x, .const x ∈ S)
+    (q : freeLoopRegion hr hc 0 S) :
+    freeLoopRegionZeroHomeomorph hr hc hc₀ hS q =
+      (BoundarylessModel.homeomorph _ _).symm q.val 0 :=
+  (rfl)
+
+/-- The point `x` of `M` corresponds to the tuple with the one vertex `x`. -/
+@[simp]
+theorem coe_freeLoopRegionZeroHomeomorph_symm_apply (hc₀ : 0 < c) (hS : ∀ x, .const x ∈ S) (x : M) :
+    ((freeLoopRegionZeroHomeomorph hr hc hc₀ hS).symm x).val =
+      BoundarylessModel.homeomorph _ _ fun _ ↦ x :=
+  (rfl)
+
+/-- Under the identification of the region with one vertex with `M`, the closed broken geodesic map
+is the inclusion of the constant loops. -/
+theorem constMap_comp_freeLoopRegionZeroHomeomorph (hc₀ : 0 < c) (hS : ∀ x, .const x ∈ S) :
+    (MooreFreeLoopSpace.constMap M).comp
+        (freeLoopRegionZeroHomeomorph hr hc hc₀ hS).toContinuousMap =
+      freeLoopRegionMap hr hc 0 S :=
+  ContinuousMap.ext fun q ↦ by simp
+
+/-! ### Repeating the base vertex -/
 
 variable (n S)
 

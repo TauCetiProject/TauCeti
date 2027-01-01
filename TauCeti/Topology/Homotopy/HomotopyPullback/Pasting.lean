@@ -37,7 +37,9 @@ homotopy-cartesian is invariant under homotopies of commutative squares
 (`TauCeti.isHomotopyCartesian_iff_of_homotopy`). In particular, the square of the restrictions of a
 map to the preimages of two subsets of the target may be replaced by a square of weakly equivalent
 spaces, provided that the latter commutes up to compatible homotopies with the inclusions
-(`TauCeti.isHomotopyCartesian_restrictPreimage_comp_inclusion_iff_of_homotopy`).
+(`TauCeti.isHomotopyCartesian_restrictPreimage_comp_inclusion_iff_of_homotopy`). Strict pullbacks
+along Hurewicz fibrations are invariant under weak homotopy equivalences of the cospans
+(`TauCeti.IsHurewiczFibration.isWeakHomotopyEquivalence_mapPullback`).
 
 The pasting laws are stated for homotopy-commutative squares, for strictly commutative squares of
 continuous maps, and for commutative squares in `TopCat`, and the results on cancelling the
@@ -57,7 +59,7 @@ public section
 
 open CategoryTheory
 
-universe u v w
+universe u v w w'
 
 /-! ### Homotopy-commutative squares -/
 
@@ -387,6 +389,33 @@ theorem isHomotopyCartesian_iff_of_homotopy {α₀ α₁ : C(E', E)} {h₀ h₁ 
       (ContinuousMap.isWeakHomotopyEquivalence_const_prodMk_id t)
       (ContinuousMap.isWeakHomotopyEquivalence_const_prodMk_id t)
   exact (key 0 F.apply_zero G.apply_zero hR₀).trans (key 1 F.apply_one G.apply_one hR₁).symm
+
+/-! ### Homotopy invariance of strict pullbacks along Hurewicz fibrations -/
+
+/-- **Strict pullbacks along Hurewicz fibrations are invariant under weak homotopy equivalences.**
+Let `q : X → B` and `q' : X' → B'` be Hurewicz fibrations, and `φ : D → D'`, `g : B → B'` and
+`F : X → X'` weak homotopy equivalences with `f' ∘ φ = g ∘ f` and `q' ∘ F = g ∘ q`. Then the map
+`(d, x) ↦ (φ d, F x)` of strict pullbacks is a weak homotopy equivalence: both pullback squares are
+homotopy cartesian, and so is the square of `F` over `g`. -/
+theorem IsHurewiczFibration.isWeakHomotopyEquivalence_mapPullback {X X' D D' : Type*}
+    [TopologicalSpace X] [TopologicalSpace X'] [TopologicalSpace D] [TopologicalSpace D']
+    {q : C(X, B)} {q' : C(X', B')} {f : C(D, B)} {f' : C(D', B')} (hq : IsHurewiczFibration.{w} q)
+    (hq' : IsHurewiczFibration.{w'} q') {φ : C(D, D')} {g : C(B, B')} {F : C(X, X')}
+    (hφ : φ.IsWeakHomotopyEquivalence) (hg : g.IsWeakHomotopyEquivalence)
+    (hF : F.IsWeakHomotopyEquivalence) (hf : ⇑f' ∘ ⇑φ = ⇑g ∘ ⇑f) (hqF : ⇑q' ∘ ⇑F = ⇑g ∘ ⇑q) :
+    (ContinuousMap.mapPullback φ g F hf hqF).IsWeakHomotopyEquivalence := by
+  -- The two pullback squares are homotopy cartesian, and so is the square of `F` over `g`, since
+  -- its horizontal maps are weak homotopy equivalences. So the outer rectangle of the first
+  -- pullback square and the square of `F` is homotopy cartesian. It is also the rectangle of the
+  -- square of the induced map over `φ` and the second pullback square.
+  have hB : IsHomotopyCartesian (ContinuousMap.ext (congrFun hqF) : q'.comp F = g.comp q) :=
+    (isHomotopyCartesian_iff_top_of_bot _ hg).2 hF
+  have hL := ContinuousMap.pullbackFst_comp_mapPullback φ g F hf hqF
+  exact (isHomotopyCartesian_iff_top_of_bot hL hφ).1
+    (((hq'.isHomotopyCartesian_pullback f').paste_horiz_iff hL).1
+      (((hq.isHomotopyCartesian_pullback f).paste_horiz hB).congr_horiz
+        (ContinuousMap.pullbackSnd_comp_mapPullback φ g F hf hqF).symm
+        (ContinuousMap.ext (congrFun hf)).symm _))
 
 /-! ### Restrictions to subsets of the base -/
 

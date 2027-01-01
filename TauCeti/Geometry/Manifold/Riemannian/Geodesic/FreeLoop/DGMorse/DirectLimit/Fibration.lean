@@ -60,6 +60,8 @@ geodesics (`TauCeti.Manifold.isColimitMapCoconeCubicalHomologyPullbackCyclicDisc
   the finite approximations.
 * `TauCeti.Manifold.FreeLoopDGMorseSystem.homologyFunctor_map_fibrationHomologyMap`: the comparison
   is natural in maps over `𝓛M`.
+* `TauCeti.Manifold.FreeLoopDGMorseSystem.isIso_homotopyPullbackHomologyMap`: the comparison of a
+  finite approximation with the homotopy pullback of `p` is an isomorphism.
 * `TauCeti.Manifold.FreeLoopDGMorseSystem.isIso_fibrationHomologyMap`: the comparison is an
   isomorphism when `p` maps to the path component of `γ₀`.
 * `TauCeti.Manifold.FreeLoopDGMorseSystem.isIso_homologyFunctor_map_subtypeVal`: the DG Morse
@@ -175,6 +177,17 @@ private theorem pathComponent_subset_of_mem (γ : MooreFreeLoopSpace M) (h : γ 
     pathComponent γ ⊆ pathComponent γ₀ :=
   (pathComponent_congr h).subset
 
+variable (p) in
+open scoped Classical in
+/-- **The fibration theorem on a finite approximation**: the comparison of the DG Morse datum of the
+region with `n + 1` vertices with the homology of the homotopy pullback of `p` along the closed
+broken geodesics is an isomorphism, for every `p`. -/
+theorem isIso_homotopyPullbackHomologyMap :
+    IsIso ((S.datum n).latourCellChains.homotopyPullbackHomologyMap p m) :=
+  (S.datum n).latourCellChains.isIso_homotopyPullbackHomologyMap
+    ((S.datum n).isSublevelRegion_freeLoopRegion hr S.sqrt_two_mul_cutoff_lt
+      pathComponent_subset_of_mem (S.setOf_morseFunction_lt_cutoff n)) p m
+
 open scoped Classical in
 /-- The comparison at a stage, as an isomorphism to the homology of the stage of the topological
 colimit. -/
@@ -183,9 +196,7 @@ private def stageHomologyIso (hp : ∀ z, p z ∈ pathComponent γ₀) :
       (((cyclicDiscreteEnergyCocone hr S.sqrt_two_mul_cutoff_lt).pullbackFunctor
         (cyclicDiscreteEnergyCoconeEndpoint hr S.sqrt_two_mul_cutoff_lt p)) ⋙
           cubicalHomology k m).obj n :=
-  have := (S.datum n).latourCellChains.isIso_homotopyPullbackHomologyMap
-    ((S.datum n).isSublevelRegion_freeLoopRegion hr S.sqrt_two_mul_cutoff_lt
-      pathComponent_subset_of_mem (S.setOf_morseFunction_lt_cutoff n)) p m
+  have := S.isIso_homotopyPullbackHomologyMap p m n
   asIso ((S.datum n).latourCellChains.homotopyPullbackHomologyMap p m) ≪≫
     (cubicalHomology k m).mapIso
       (freeLoopRegionPullbackIso hr S.sqrt_two_mul_cutoff_lt n pathComponent_subset_of_mem hp)
