@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Probability.Exchangeability.PathSpace.Exchangeable.Sigma
 public import TauCeti.Probability.PolyaUrn.TwoColours
+import TauCeti.Probability.Distributions.Beta.Cdf
 import TauCeti.Probability.Distributions.Beta.Uniform
 import TauCeti.Probability.Exchangeability.Contractability
+import TauCeti.Probability.PolyaUrn.Frequency
 
 /-!
 # Pólya urns with two colours: the rule of succession and a uniform limit
@@ -17,7 +20,9 @@ Laplace's rule of succession says that after `n` heads in `n` flips the next `m`
 with probability `(n + 1) / (n + m + 1)`. The urn started with one ball of each colour has a uniform
 limit proportion. The draws are not independent: with initial weights `1` and `2`, the first two
 draws both have the first colour with probability `1 / 6`, while each has it with probability
-`1 / 3`.
+`1 / 3`. For the urn started with one ball of each colour, the event that the upper limiting
+frequency of a colour is at most `1 / 2` is exchangeable and has probability `1 / 2`, so the
+Hewitt–Savage zero-one law does not extend from i.i.d. to exchangeable sequences.
 -/
 
 public section
@@ -104,5 +109,31 @@ example {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {X : ℕ → Ω → 
         (measurableSet_singleton _))
   rw [h0, h1, h01] at hmul
   norm_num at hmul
+
+/-- The Hewitt–Savage zero-one law needs independence: for the urn started with one ball of each of
+two colours, the event that the upper limiting frequency of `true` is at most `1 / 2` is
+exchangeable and has probability `1 / 2`. -/
+example {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {X : ℕ → Ω → Bool}
+    (h : IsPolyaUrn μ X fun _ => 1) :
+    let E := {x : ℕ → Bool |
+      limsup (fun n : ℕ => (#{i ∈ range n | x i = true} : ℝ) / n) atTop ≤ 1 / 2}
+    MeasurableSet[exchangeableSigma Bool] E ∧ (pathLaw μ X).real E = 1 / 2 := by
+  intro E
+  have hE : MeasurableSet[exchangeableSigma Bool] E := by
+    have hlim := measurable_invariants_shift_limsup_card_filter_div
+      (measurableSet_singleton true) (measurableSet_Iic (a := (1 / 2 : ℝ)))
+    refine invariants_shift_le_exchangeableSigma _ ?_
+    simpa only [E, Set.preimage, Set.mem_Iic, Set.mem_singleton_iff] using hlim
+  refine ⟨hE, ?_⟩
+  have hX : AEMeasurable (fun ω i => X i ω) μ := (measurable_pi_iff.2 h.measurable).aemeasurable
+  have hlaw := h.hasLaw_limsup_card_filter_mem_div (s := {true}) (singleton_nonempty _)
+    ⟨false, by decide⟩
+  have hcompl : ({true} : Finset Bool)ᶜ = {false} := by decide
+  rw [hcompl, sum_singleton, sum_singleton] at hlaw
+  have hhalf := measureReal_le_of_hasLaw_betaMeasure one_pos one_pos hlaw (1 / 2)
+  rw [regularizedIncompleteBeta_one_right one_pos (by norm_num) (by norm_num),
+    Real.rpow_one] at hhalf
+  rw [pathLaw_def, map_measureReal_apply_of_aemeasurable hX (exchangeableSigma_le _ hE), ← hhalf]
+  simp only [E, Set.preimage, Set.mem_ofPred_eq, mem_singleton]
 
 end TauCeti.Examples.PolyaUrn
