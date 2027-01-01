@@ -103,7 +103,7 @@ theorem iSup_enorm_truncation_lt_top_of_symmetricLaw (hν : SymmetricLaw 𝕜 id
     (zero_lt_one.trans hp.1).ne'
   obtain ⟨B, hB⟩ := exists_lawNorm_le_mul_lawNorm (s := p.conjExponent) hν' hm' hu
     (exists_cot_lt_top_of_enorm_truncation_le (E := StrongDual 𝕜 E) hu hq (hU p.conjExponent)
-      (fun n ↦ ((hU p n).enorm_truncation_strongDual_le (hU p.conjExponent n)
+      (fun n ↦ ((hU p n).enorm_truncation_strongDual_le_of_map_star_eq (hU p.conjExponent n)
         (iid u n).iIndepFun (iid u n).hasLaw hu.map_star_eq).trans (hPu n)) hC)
     hq' (zero_lt_one.trans_le Fact.out).ne'
   refine (iSup_le fun n ↦ ?_).trans_lt

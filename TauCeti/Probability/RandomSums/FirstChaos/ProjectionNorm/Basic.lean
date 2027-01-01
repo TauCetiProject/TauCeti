@@ -41,6 +41,11 @@ coordinates `conj (b i)`. Hölder's inequality gives `D x ≤ N x`
   (`TauCeti.BiorthogonalAt.enorm_truncation_le_mul_mul_of_forall_jointSumNorm_le`). The measure
   spaces and the exponents of the two systems may be different.
 
+* The truncation of `L^{p'}(μ; E⋆)` for the exchanged system, with coordinates `conj (b i)` and
+  tests `conj (a i)`, has at most the norm of the truncation of `Lᵖ(μ; E)`
+  (`TauCeti.BiorthogonalAt.enorm_truncation_strongDual_le`). Here `μ` is assumed to be semifinite
+  only for `p = 1`.
+
 For `1 < p < ∞` the measure space is arbitrary. At the endpoints the bounds for `N x`, and hence the
 exact formula, need a condition on `μ`: it is assumed to be semifinite, that is, every measurable
 set of nonzero measure contains one of finite nonzero measure. In the comparison of two systems this
@@ -124,6 +129,20 @@ theorem jointSumNorm_integral_smul_le (h : BiorthogonalAt a b p μ) (e : κ ≃ 
         rw [h.enorm_truncation_apply e, jointSumNorm_def]
         exact enorm_integral_clm_apply_le
     _ ≤ _ := by gcongr; exact (h.truncation E t).le_opENorm f
+
+/-- **Truncations on the dual space.** Let `a` and `b` be biorthogonal at `p`. The truncation of
+`L^{p'}(μ; E⋆)` for the coordinates `conj (b i)` and the tests `conj (a i)` has at most the norm of
+the truncation of `Lᵖ(μ; E)` for `a` and `b`. For `p = 1` the measure is assumed to be
+semifinite. -/
+theorem enorm_truncation_strongDual_le {p' : ℝ≥0∞} [Fact (1 ≤ p')] [p.HolderConjugate p']
+    (h : BiorthogonalAt a b p μ)
+    (h' : BiorthogonalAt (fun i ω ↦ conj (b i ω)) (fun i ω ↦ conj (a i ω)) p' μ)
+    (hp : p ≠ 1 ∨ ∀ s, MeasurableSet s → μ s ≠ 0 → ∃ u ⊆ s, MeasurableSet u ∧ μ u ≠ 0 ∧ μ u < ∞) :
+    ‖h'.truncation (StrongDual 𝕜 E) t‖ₑ ≤ ‖h.truncation E t‖ₑ := by
+  obtain rfl : p.conjExponent = p' := ENNReal.HolderConjugate.conjExponent_eq
+  refine opENorm_le_bound _ fun g ↦ ?_
+  rw [h'.enorm_truncation_apply (.refl _), Lp.eNorm_def]
+  simpa only [RCLike.conj_conj] using h.jointSumNorm_integral_smul_le (.refl _) hp (Lp.memLp g)
 
 /-- **Testing coefficient sums on a norming subspace.** Let `Y` be a linear subspace of `E⋆` that
 norms `E`, not necessarily closed. If `|∑ k, y k (x k)| ≤ C * ‖∑ k, conj (b k) • y k‖_{p'}` for all

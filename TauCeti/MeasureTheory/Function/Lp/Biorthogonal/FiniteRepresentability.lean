@@ -10,14 +10,17 @@ public import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Projection
 import TauCeti.Analysis.Normed.Module.FinitelyRepresentable.Lp
 import TauCeti.MeasureTheory.Function.Lp.Operator.Extension
 import TauCeti.MeasureTheory.Function.Lp.Submodule
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 
 /-!
 # Finite representability and finite coordinate operators
 
 If `E` is finitely representable in `F`, the norm of a finite coordinate operator from
-`Lᵖ(μ; E)` to `Lʳ(ν; E)` is at most its norm for `F` when `1 ≤ p < ∞` and `1 ≤ r ≤ ∞`.
+`Lᵖ(μ; E)` to `Lʳ(ν; E)` is at most its norm for `F` when `1 ≤ p < ∞` and `1 ≤ r ≤ ∞`
+(`TauCeti.FinitelyRepresentable.enorm_finiteCoordinateOperator_le`).
 The coordinates and tests need not be biorthogonal. For finite-dimensional `E` the
-comparison also holds at `p = ∞`.
+comparison also holds at `p = ∞`
+(`TauCeti.FinitelyRepresentable.enorm_finiteCoordinateOperator_le_of_finiteDimensional`).
 
 The finite-dimensional case follows by applying continuous linear maps to the values.
 For finite `p`, simple functions suffice by density and their values span finite-dimensional
@@ -78,18 +81,13 @@ theorem enorm_finiteCoordinateOperator_le (hEF : FinitelyRepresentable 𝕜 E F)
   obtain ⟨g', hg'⟩ := (S.lpEquiv p μ).surjective ⟨_, hmem⟩
   have hcomp : S.subtypeₗᵢ.compLpₗᵢ p μ g' = hg.toLp g :=
     (S.coe_lpEquiv_apply g').symm.trans (congrArg Subtype.val hg')
-  have hmap : finiteCoordinateOperator a b (hg.toLp g) =
-      S.subtypeₗᵢ.compLpₗᵢ r ν (finiteCoordinateOperator a b g') := by
-    rw [← hcomp, ← LinearIsometry.toContinuousLinearMap_compLp,
-      ← LinearIsometry.toContinuousLinearMap_compLp]
-    let T := S.subtypeₗᵢ.toContinuousLinearMap
-    refine Lp.ext ?_
-    filter_upwards [ae_map_finiteCoordinateOperator_eq (a := a) (b := b) (fun _ ↦ .rfl)
-      (fun _ ↦ .rfl) (.id 𝕜 E) T (T.coeFn_compLp g'),
-      T.coeFn_compLp (finiteCoordinateOperator a b g')] with ω h₁ h₂
-    exact h₁.trans h₂.symm
-  rw [hmap, ← Lp.eNorm_def, LinearIsometry.eNorm_map, ← Lp.eNorm_toLp hg, ← hcomp,
-    LinearIsometry.eNorm_map]
+  have hmap : finiteCoordinateOperator a b (hg.toLp g) =ᵐ[ν]
+      fun ω ↦ S.subtypeₗᵢ (finiteCoordinateOperator a b g' ω) := by
+    rw [← hcomp]
+    exact ae_map_finiteCoordinateOperator_eq (a := a) (b := b) (fun _ ↦ .rfl) (fun _ ↦ .rfl)
+      (.id 𝕜 E) S.subtypeₗᵢ.toContinuousLinearMap (S.subtypeₗᵢ.coeFn_compLpₗᵢ g')
+  rw [eLpNorm_congr_ae hmap, LinearIsometry.eLpNorm_comp, ← Lp.eNorm_def,
+    ← Lp.eNorm_toLp hg, ← hcomp, LinearIsometry.eNorm_map]
   exact ContinuousLinearMap.opENorm_le_iff.mp
     ((hEF.submodule S).enorm_finiteCoordinateOperator_le_of_finiteDimensional a b) g'
 

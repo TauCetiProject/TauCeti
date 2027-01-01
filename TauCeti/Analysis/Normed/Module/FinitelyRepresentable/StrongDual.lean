@@ -17,7 +17,8 @@ import TauCeti.MeasureTheory.Function.Lp.Linfty.DisjointIndicator
 
 The integration pairing embeds bounded sequences isometrically into the dual of `ℓ¹`.
 In particular this dual contains every finite scalar supremum space isometrically, so
-every normed space over the same field is finitely representable in it.
+every normed space over the same field is finitely representable in it
+(`TauCeti.finitelyRepresentable_strongDual_Lp_one`).
 
 ## References
 

@@ -24,6 +24,10 @@ law. Only the unit sums need moment comparison, so the estimate also applies whe
 higher moments of `ν` are infinite. For the reverse comparison at `p ≥ 1` see
 `MeasureTheory.Measure.eLpNorm_one_mul_lawNorm_le`.
 
+If `ν` has finite moments of all orders, some finite cotype suffices, and the exponents on the two
+sides are arbitrary: `p ≠ ∞` for `ν` and `s ≠ 0` for the unit law
+(`TauCeti.TypeCotype.exists_lawNorm_le_mul_lawNorm`).
+
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces II*,

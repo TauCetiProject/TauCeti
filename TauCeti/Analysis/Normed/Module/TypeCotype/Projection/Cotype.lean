@@ -64,7 +64,8 @@ theorem exists_cot_lt_top_of_enorm_truncation_le [NormedSpace ℝ E] [NormedSpac
     finitelyRepresentable_of_not_exists_cot_lt_top hu hc
   have hmask := (maskConst_dual_lt_top_iff (q := p.conjExponent) hu.map_star_eq h
     (fun n ↦ (hL.enorm_truncation_le (h n) hp _).trans (hK n)) hK' .lower).2
-      (maskConst_Lp_one_lt_top hu .lower (zero_lt_one.trans_le Fact.out).ne' hp)
+      (maskConst_Lp_lt_top_of_innerProductSpace hu ENNReal.one_ne_top
+        (zero_lt_one.trans_le Fact.out).ne' hp)
   exact hmask.ne (maskConst_lower_eq_top_of_forall_finitelyRepresentable hu.ae_norm_eq_one hq
     fun _ ↦ finitelyRepresentable_strongDual_Lp_one)
 

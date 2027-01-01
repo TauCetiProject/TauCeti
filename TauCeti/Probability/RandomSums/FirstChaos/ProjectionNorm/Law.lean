@@ -37,6 +37,10 @@ coefficients have the conjugate law
 by scalars of modulus one, then `ν.map star = ν` (`TauCeti.SymmetricLaw.map_star_eq`) and both sides
 use the same law.
 
+If `ν.map star = ν`, then the projection of `L^{p'}(E⋆)` at the conjugate exponent has at most the
+norm of the projection of `Lᵖ(E)`
+(`TauCeti.BiorthogonalAt.enorm_truncation_strongDual_le_of_map_star_eq`).
+
 Suppose that random sums in `E` for a second law and exponent are at most `A` times those for `ν`
 and `p`, and that random sums in `E⋆` for the conjugates of the second law and exponent are at most
 `B` times those for the conjugates of `ν` and `p`. Then the norm of the projection for the second
@@ -137,12 +141,12 @@ theorem enorm_truncation_eq_of_card_eq (h : BiorthogonalAt a a p μ)
   rw [h.enorm_truncation_eq_iSup_lawNorm hi ha (.refl t),
     h'.enorm_truncation_eq_iSup_lawNorm hi' ha' (Finset.equivOfCardEq hcard)]
 
-/-- For a law invariant under conjugation, the projection for independent coordinates on the dual
-space at the conjugate exponent has at most the norm of the projection on `E`. Both laws of
-coordinates, `ν` and its conjugate, give the same norm, and the bound for the conjugated coordinates
-is `BiorthogonalAt.jointSumNorm_integral_smul_le`. -/
-theorem enorm_truncation_strongDual_le [p.HolderConjugate p'] (h : BiorthogonalAt a a p μ)
-    (h' : BiorthogonalAt a a p' μ) (hi : iIndepFun (fun i : t ↦ a i) μ)
+/-- **Projections on the dual space.** Let `p` and `p'` be conjugate exponents, endpoints included,
+and let the coordinates `a i`, `i ∈ t`, be independent with a common law `ν` that is invariant under
+conjugation. The projection of `L^{p'}(E⋆)` onto the sums in these coordinates has at most the norm
+of the projection of `Lᵖ(E)`. -/
+theorem enorm_truncation_strongDual_le_of_map_star_eq [p.HolderConjugate p']
+    (h : BiorthogonalAt a a p μ) (h' : BiorthogonalAt a a p' μ) (hi : iIndepFun (fun i : t ↦ a i) μ)
     (ha : ∀ i : t, HasLaw (a i) ν μ) (hν : ν.map star = ν) :
     ‖h'.truncation (StrongDual 𝕜 E) t‖ₑ ≤ ‖h.truncation E t‖ₑ := by
   have := hi.isProbabilityMeasure
@@ -152,14 +156,12 @@ theorem enorm_truncation_strongDual_le [p.HolderConjugate p'] (h : BiorthogonalA
       fun i ↦ by simpa only [RCLike.conj_conj, mul_comm] using h'.integral_mul_conj_self i,
       fun i j hij ↦ by
         simpa only [RCLike.conj_conj, mul_comm] using h'.integral_mul_conj_of_ne hij.symm⟩
+  -- The conjugated coordinates have the same law, so they give a projection of the same norm.
   rw [h'.enorm_truncation_eq_of_card_eq hi ha hc
     (hi.comp (fun _ ↦ star) fun _ ↦ hstar.measurable)
     (fun i ↦ hstar.comp_hasLaw (ha i)) rfl]
-  obtain rfl : p.conjExponent = p' := ENNReal.HolderConjugate.conjExponent_eq
-  refine ContinuousLinearMap.opENorm_le_bound _ fun g ↦ ?_
-  rw [hc.enorm_truncation_apply (.refl _), Lp.eNorm_def]
-  simpa only [RCLike.conj_conj] using h.jointSumNorm_integral_smul_le (.refl _)
-    (.inr fun s hs h0 ↦ ⟨s, subset_rfl, hs, h0, measure_lt_top _ s⟩) (Lp.memLp g)
+  exact h.enorm_truncation_strongDual_le hc
+    (.inr fun s hs h0 ↦ ⟨s, subset_rfl, hs, h0, measure_lt_top μ s⟩)
 
 /-- **Change of exponent.** If moments of random sums with law `ν` satisfy the comparison from `p`
 to `p'` in `E` with constant `A`, and those with the conjugate law `ν.map star` the comparison
