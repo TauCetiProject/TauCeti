@@ -15,8 +15,8 @@ import TauCeti.Topology.Homeomorph.SetCongr
 # Open maps: iterates, homeomorphisms onto images and fiber maxima
 
 Every iterate `f^[n]` of an open map `f` is an open map (`IsOpenMap.iterate`), the open-map
-counterpart of Mathlib's `Continuous.iterate`. An open map followed by an embedding is open onto its
-range (`IsOpenMap.rangeFactorization_comp`).
+counterpart of Mathlib's `Continuous.iterate`. An open map followed by an inducing map is open onto
+its range (`IsOpenMap.rangeFactorization_comp`).
 
 An open map that is continuous and injective on an open set `s` is an open embedding on `s`
 (`IsOpenMap.isOpenEmbedding_domRestrict`), so it identifies `s` with its image
@@ -45,14 +45,18 @@ variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
 theorem IsOpenMap.iterate {f : X → X} (h : IsOpenMap f) (n : ℕ) : IsOpenMap f^[n] :=
   Nat.recOn n IsOpenMap.id fun _ ihn ↦ h.comp ihn
 
-/-- An open map followed by an embedding is open onto its range. -/
+/-- An open map followed by an inducing map, for example an embedding, is open onto its range. -/
 theorem IsOpenMap.rangeFactorization_comp {Z : Type*} [TopologicalSpace Z] {f : X → Y} {g : Y → Z}
-    (hf : IsOpenMap f) (hg : IsEmbedding g) : IsOpenMap (rangeFactorization (g ∘ f)) := by
+    (hf : IsOpenMap f) (hg : IsInducing g) : IsOpenMap (rangeFactorization (g ∘ f)) := by
   intro U hU
   obtain ⟨W, hW, hWU⟩ := hg.isOpen_iff.mp (hf U hU)
   refine isOpen_induced_iff.mpr ⟨W, hW, ?_⟩
+  have hW (x : X) : g (f x) ∈ W ↔ f x ∈ f '' U := Set.ext_iff.mp hWU (f x)
   ext ⟨_, x, rfl⟩
-  simpa [Subtype.ext_iff, hg.injective.eq_iff] using Set.ext_iff.mp hWU (f x)
+  refine (hW x).trans ⟨fun ⟨x', hx', h⟩ ↦ ⟨x', hx', Subtype.ext (congrArg g h)⟩, ?_⟩
+  rintro ⟨x', hx', h⟩
+  have h : g (f x') = g (f x) := congrArg Subtype.val h
+  exact (hW x).mp (h ▸ (hW x').mpr (mem_image_of_mem f hx'))
 
 /-- **Compact neighbourhoods in the image make a continuous injection open at a point.** Let `f`
 be a continuous injective map into a Hausdorff space, and `C` a compact set whose image is a

@@ -42,7 +42,8 @@ variable {R H A : Type*} [CommSemiring R] [Semiring H] [HopfAlgebra R H]
 variable [CommSemiring A] [Algebra R A]
 
 /-- Reversing the cocharacter inverts the variable of the generic point. -/
-theorem mapValue_invert_genericPoint (l : H →ₐc[R] LaurentPolynomial R) :
+theorem mapValue_invert_genericPoint {H : Type*} [Semiring H] [Bialgebra R H]
+    (l : H →ₐc[R] LaurentPolynomial R) :
     AlgHom.mapValue (LaurentPolynomial.invert.toAlgHom.restrictScalars R) (genericPoint A l) =
       genericPoint A l.oppositeCocharacter := by
   rw [genericPoint_eq_pointsHom, mapValue_pointsHom, genericPoint_eq_pointsHom,

@@ -53,8 +53,8 @@ Conversely, a closed orbit contains each limit `d` of `c` along `λ`, so `d = g 
   `λ` is in the gauge orbit of `c`, then it is the gauge transform of `c` by a point of `U(λ)`.
 * `TauCeti.CrossedCocycle.hasClosedGaugeOrbit_iff_forall_isCocharacterLimit`: a gauge orbit is
   closed if and only if it contains each limit along a cocharacter.
-* `TauCeti.CrossedCocycle.isSemisimple_iff_forall_exists_smul_eq`: a crossed cocycle is semisimple
-  if and only if its gauge orbit contains each limit along a cocharacter.
+* `TauCeti.CrossedCocycle.isSemisimple_iff_exists_smul_eq_of_isAlgClosed`: a crossed cocycle is
+  semisimple if and only if its gauge orbit contains each limit along a cocharacter.
 * `TauCeti.CrossedCocycle.isSemisimple_of_hasClosedGaugeOrbit`: crossed cocycles with closed gauge
   orbits are semisimple, without a Cartan decomposition.
 * `TauCeti.CrossedCocycle.IsSemisimple.hasClosedGaugeOrbit`: semisimple crossed cocycles have closed
@@ -184,7 +184,7 @@ algebraically closed field. A crossed cocycle `c` is semisimple if and only if e
 along a cocharacter of `G` is a gauge transform of `c`, by any point of `G`. In
 `TauCeti.CrossedCocycle.isSemisimple_iff_exists_smul_eq`, which holds over every commutative ring,
 the point must be in `U(λ)`. -/
-theorem isSemisimple_iff_forall_exists_smul_eq :
+theorem isSemisimple_iff_exists_smul_eq_of_isAlgClosed :
     c.IsSemisimple ↔ ∀ (l : H →ₐc[k] LaurentPolynomial k)
       (d : CrossedCocycle ((pointsAction ρ k).comp η)), IsCocharacterLimit l c d →
         ∃ g : WithConv (H →ₐ[k] k), g • c = d :=

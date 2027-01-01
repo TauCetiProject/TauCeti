@@ -127,13 +127,13 @@ theorem stabilizerHopfIdeal_le_ker_iff {S : Type*} [CommRing S] [Algebra R S] (q
   rw [stabilizerHopfIdeal_toIdeal, ← AlgHom.comp_eq_ofId_comp_iff_map_ker_le, comp_orbitAlgHom,
     toConv_ofConv]
 
-variable (H) in
-/-- **Finitely many functions detect the stabilizer.** Let `H` be noetherian, for example the
-coordinate ring of an affine group of finite type over a field. There are finitely many functions on
-`Spec A` such that a point `g` of `Spec H`, with values in any algebra, fixes `q` as soon as these
-functions have the same values at `q · g` and at `q`. The algebra `A` does not need to be of finite
-type. -/
-theorem _root_.AlgHom.exists_finset_forall_pointAct_eq_iff [IsNoetherianRing H] (q : A →ₐ[R] R) :
+/-- **Finitely many functions detect the stabilizer.** Let the affine monoid scheme `Spec H` act on
+`Spec A`, and let `H` be noetherian, for example the coordinate ring of an affine group of finite
+type over a field. There are finitely many functions on `Spec A` such that a point `g` of `Spec H`,
+with values in any algebra, fixes `q` as soon as these functions have the same values at `q · g` and
+at `q`. The algebra `A` does not need to be of finite type. -/
+theorem _root_.AlgHom.exists_finset_forall_pointAct_eq_iff (H : Type*) [CommRing H] [Bialgebra R H]
+    [ComoduleAlgebra R H A] [IsNoetherianRing H] (q : A →ₐ[R] R) :
     ∃ s : Finset A, ∀ {S : Type*} [CommRing S] [Algebra R S] (g : WithConv (H →ₐ[R] S)),
       ((Algebra.ofId R S).comp q).pointAct g = (Algebra.ofId R S).comp q ↔
         ∀ a ∈ s, ((Algebra.ofId R S).comp q).pointAct g a = algebraMap R S (q a) := by
@@ -142,12 +142,10 @@ theorem _root_.AlgHom.exists_finset_forall_pointAct_eq_iff [IsNoetherianRing H] 
     (orbitAlgHom H q '' RingHom.ker (q : A →+* R))).mp (IsNoetherian.noetherian _)
   obtain ⟨t, ht, rfl⟩ := Finset.subset_set_image_iff.mp hs
   refine ⟨t, fun {S} _ _ g ↦ ⟨fun hg a _ ↦ DFunLike.congr_fun hg a, fun hg ↦ ?_⟩⟩
-  rw [← stabilizerHopfIdeal_le_ker_iff, stabilizerHopfIdeal_toIdeal]
+  rw [← toConv_ofConv g, ← comp_orbitAlgHom, AlgHom.comp_eq_ofId_comp_iff_map_ker_le]
   refine hspan.trans_le (Ideal.span_le.mpr fun x hx ↦ ?_)
   obtain ⟨a, ha, rfl⟩ := Finset.mem_image.mp hx
-  have hqa : q a = 0 := ht ha
-  have h := DFunLike.congr_fun (comp_orbitAlgHom g.ofConv q) a
-  rw [toConv_ofConv, hg a ha, hqa, map_zero] at h
-  exact h
+  rw [SetLike.mem_coe, RingHom.mem_ker, RingHom.coe_coe, ← AlgHom.comp_apply, comp_orbitAlgHom,
+    toConv_ofConv, hg a ha, show q a = 0 from RingHom.mem_ker.mp (ht ha), map_zero]
 
 end TauCeti.ComoduleAlgebra

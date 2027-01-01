@@ -209,10 +209,12 @@ theorem isOpenMap_rangeFactorization_comap_orbitAlgHom (q : A →ₐ[k] k) :
     IsOpenMap (Set.rangeFactorization (PrimeSpectrum.comap (orbitAlgHom H q : A →+* H))) := by
   obtain ⟨Y, t, i, _, _, _, _, -, h⟩ := exists_flat_comp_isImmersion_eq_specMap_orbitAlgHom
     (H := H) q
+  -- By definition, `Spec (.of H)` and `Spec (.of A)` have the points and the topology of the prime
+  -- spectra of `H` and `A`. The next equation and the last step use this.
   have hti : i ∘ t = PrimeSpectrum.comap (orbitAlgHom H q : A →+* H) :=
     funext fun P ↦ (Scheme.Hom.comp_apply t i P).symm.trans <|
       (congrArg (fun f : Spec (.of H) ⟶ Spec (.of A) ↦ f P) h).trans (Spec.map_apply _ _)
-  exact hti ▸ t.isOpenMap.rangeFactorization_comp i.isEmbedding
+  exact hti ▸ t.isOpenMap.rangeFactorization_comp i.isEmbedding.isInducing
 
 end Factorization
 

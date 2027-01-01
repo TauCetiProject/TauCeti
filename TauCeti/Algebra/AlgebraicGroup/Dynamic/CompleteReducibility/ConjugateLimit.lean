@@ -24,7 +24,7 @@ finitely generated.
 
 ## Main results
 
-* `Subgroup.isGCompletelyReducible_iff_exists_forall_limit_eq_conj`: the criterion.
+* `Subgroup.isGCompletelyReducible_iff_exists_limit_eq_conj_of_isAlgClosed`: the criterion.
 
 ## References
 
@@ -47,7 +47,7 @@ variable {k H : Type u} [Field k] [IsAlgClosed k] [CommRing H] [HopfAlgebra k H]
 reducible exactly when, for each `P(λ)` that contains `Γ`, the limit map agrees on `Γ` with the
 conjugation by a point of `G(k)`. In `Subgroup.isGCompletelyReducible_iff_exists_limit_eq_conj`,
 which holds over every commutative semiring, the point must be in `P(λ)`. -/
-theorem isGCompletelyReducible_iff_exists_forall_limit_eq_conj
+theorem isGCompletelyReducible_iff_exists_limit_eq_conj_of_isAlgClosed
     {Γ : Subgroup (WithConv (H →ₐ[k] k))} :
     Γ.IsGCompletelyReducible ↔ ∀ (l : H →ₐc[k] LaurentPolynomial k) (hΓ : Γ ≤ parabolic k l),
       ∃ g : WithConv (H →ₐ[k] k), ∀ x (hx : x ∈ Γ), limit k l ⟨x, hΓ hx⟩ = g * x * g⁻¹ := by
@@ -66,7 +66,7 @@ theorem isGCompletelyReducible_iff_exists_forall_limit_eq_conj
   have hc : c.IsSemisimple ↔ Γ.IsGCompletelyReducible := by
     rw [isSemisimple_iff_isGCompletelyReducible_range (φ := Γ.subtype) (MonoidHom.comp_one ρ) hcΓ,
       Subgroup.range_subtype]
-  refine hc.mp (isSemisimple_iff_forall_exists_smul_eq.mpr fun l d hd ↦ ?_)
+  refine hc.mp (isSemisimple_iff_exists_smul_eq_of_isAlgClosed.mpr fun l d hd ↦ ?_)
   rw [isCocharacterLimit_iff_of_comp_eq fun _ ↦ by ext; simp [ρ]] at hd
   simp only [hcΓ] at hd
   obtain ⟨g, hg⟩ := h l fun x hx ↦ (hd ⟨x, hx⟩).1

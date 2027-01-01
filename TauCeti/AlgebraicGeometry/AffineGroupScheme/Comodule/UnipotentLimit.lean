@@ -80,21 +80,34 @@ private theorem AlgHom.exists_forall_pointAct_apply_ne_zero_exists_pointAct_eq [
   have hy (h : WithConv (H →ₐ[k] k)) (a : A) :
       a ∈ (PrimeSpectrum.comap (orbitAlgHom H q : A →+* H) (y h)).asIdeal ↔
         q.pointAct h a = 0 := by
-    rw [← h.ofConv_comp_orbitAlgHom]
-    exact Iff.rfl
+    rw [PrimeSpectrum.comap_asIdeal, Ideal.mem_comap, RingHom.mem_ker, RingHom.coe_coe,
+      RingHom.coe_coe, ← AlgHom.comp_apply, h.ofConv_comp_orbitAlgHom]
+  have hya (h : WithConv (H →ₐ[k] k)) (a : A) :
+      PrimeSpectrum.comap (orbitAlgHom H q : A →+* H) (y h) ∈ PrimeSpectrum.basicOpen a ↔
+        q.pointAct h a ≠ 0 :=
+    (PrimeSpectrum.mem_basicOpen _ _).trans (hy h a).not
+  have hyf : y g ∈ PrimeSpectrum.basicOpen f :=
+    (PrimeSpectrum.mem_basicOpen _ _).mpr (mt RingHom.mem_ker.mp hf)
   obtain ⟨W, hW, hWU⟩ := isOpen_induced_iff.mp <|
     isOpenMap_rangeFactorization_comap_orbitAlgHom (H := H) q _
       (PrimeSpectrum.isOpen_basicOpen (a := f))
   obtain ⟨_, ⟨a, rfl⟩, ha, haW⟩ :=
     PrimeSpectrum.isTopologicalBasis_basic_opens.exists_subset_of_mem_open
-      ((Set.ext_iff.mp hWU (Set.rangeFactorization _ (y g))).mpr ⟨y g, hf, rfl⟩) hW
-  refine ⟨a, mt (hy g a).mpr ha, fun g' hg' ↦ ?_⟩
+      ((Set.ext_iff.mp hWU (Set.rangeFactorization _ (y g))).mpr ⟨y g, hyf, rfl⟩) hW
+  refine ⟨a, (hya g a).mp ha, fun g' hg' ↦ ?_⟩
   obtain ⟨P, hP, hPg⟩ := (Set.ext_iff.mp hWU (Set.rangeFactorization _ (y g'))).mp
-    (haW (mt (hy g' a).mp hg'))
+    (haW ((hya g' a).mpr hg'))
+  replace hPg : PrimeSpectrum.comap (orbitAlgHom H q : A →+* H) P =
+      PrimeSpectrum.comap (orbitAlgHom H q : A →+* H) (y g') :=
+    (Set.rangeFactorization_eq_rangeFactorization_iff _ _).mp hPg
+  have hker : RingHom.ker (q.pointAct g' : A →+* k) ≤
+      P.asIdeal.comap (orbitAlgHom H q : A →+* H) := fun b hb ↦ by
+    rw [← PrimeSpectrum.comap_asIdeal, hPg]
+    exact (hy g' b).mpr (RingHom.mem_ker.mp hb)
   obtain ⟨h, hh, hhf⟩ := exists_algHom_apply_ne_zero_of_notMem_radical (k := k) (K := k)
     ((RingHom.ker (q.pointAct g' : A →+* k)).map (orbitAlgHom H q : A →+* H)) (x := f) fun hf ↦
-      hP <| P.isPrime.radical_le_iff.mpr (Ideal.map_le_iff_le_comap.mpr fun b hb ↦
-        (congrArg (b ∈ PrimeSpectrum.asIdeal ·.val) hPg).mpr ((hy g' b).mpr hb)) hf
+      (PrimeSpectrum.mem_basicOpen _ _).mp hP <|
+        P.isPrime.radical_le_iff.mpr (Ideal.map_le_iff_le_comap.mpr hker) hf
   refine ⟨toConv h, hhf, ?_⟩
   rw [← (toConv h).ofConv_comp_orbitAlgHom, ofConv_toConv,
     AlgHom.comp_eq_ofId_comp_iff_map_ker_le.mpr hh, Algebra.ofId_self, AlgHom.id_comp]
@@ -130,14 +143,15 @@ private theorem BialgHom.IsCocharacterLimit.exists_mem_unipotent_of_smooth [Alge
   · exact levi_le_parabolic ((levi_oppositeCocharacter (A := k) l).symm ▸ pointsHom_mem_levi t)
   · rw [AlgHom.pointAct_mul, AlgHom.pointAct_mul, h1, ← map_inv, h.pointAct_pointsHom_eq]
 
-/-- The main theorem for a scheme `X` of finite type. Here the group `G` is replaced by its largest
-reduced closed subgroup, which is smooth and has the same rational points. -/
+/-- The main theorem for a scheme `X` of finite type. -/
 private theorem BialgHom.IsCocharacterLimit.exists_mem_unipotent_of_finiteType
     [Algebra.FiniteType k A]
     {l : H →ₐc[k] LaurentPolynomial k} (h : l.IsCocharacterLimit p q)
     (hq : ∃ g : WithConv (H →ₐ[k] k), p.pointAct g = q) :
     ∃ u ∈ unipotent k l.oppositeCocharacter, p.pointAct u = q := by
   obtain ⟨g, hg⟩ := hq
+  -- Replace `G` by its largest reduced closed subgroup `Spec (H ⧸ J)`, which is smooth and has the
+  -- same rational points.
   let J : Ideal H := (HopfIdeal.vanishingIdeal (k := k) (H := H) ⊤).toIdeal
   have hJ : ∀ x ∈ J, IsNilpotent x := fun x hx ↦
     (forall_algHom_apply_eq_zero_iff_isNilpotent (k := k) (K := k) x).mp fun φ ↦
