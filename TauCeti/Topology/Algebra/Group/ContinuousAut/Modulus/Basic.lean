@@ -45,6 +45,8 @@ coefficients in any ring in which the indices are invertible.
   `ContinuousMulEquiv.modulus_congr` is the form for `TauCeti.ContinuousAut.congr`.
 * `TauCeti.ContinuousAut.modulus_apply_eq_one_of_compactSpace`: automorphisms of a compact group
   have modulus `1`.
+* `TauCeti.ContinuousAut.modulus_conj_eq_one_of_mem_center`: conjugation by a central element has
+  modulus `1`.
 * `Subgroup.conjModulus_apply_eq_indexRatio`:
   `mod_N(m) = [m U m⁻¹ : m U m⁻¹ ∩ U] / [U : m U m⁻¹ ∩ U]`, for every compact open subgroup `U` of
   `N`.
@@ -172,6 +174,13 @@ theorem modulus_apply_eq_one_of_compactSpace {C : Type*} [Group C] [TopologicalS
   modulus_apply_eq_one φ (U := ⊤) isOpen_univ isCompact_univ
     (Subgroup.map_top_of_surjective _ φ.surjective)
 
+/-- Conjugation by a central element has modulus `1`, because it is the identity. -/
+@[simp]
+theorem modulus_conj_eq_one_of_mem_center {z : N} (hz : z ∈ Subgroup.center N) :
+    modulus N (conj z) = 1 := by
+  rw [← ker_conj, MonoidHom.mem_ker] at hz
+  rw [hz, map_one]
+
 end TauCeti.ContinuousAut
 
 namespace Subgroup
@@ -247,21 +256,10 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 open subgroup of `N`. -/
 theorem isOpen_ker_conjModulus : IsOpen (N.conjModulus.ker : Set (normalizer (N : Set G))) := by
   obtain ⟨U⟩ : Nonempty (CompactOpenSubgroup N) := inferInstance
-  have hcont : Continuous fun p : normalizer (N : Set G) × N ↦ N.normalizerConj p.1 p.2 := by
-    refine continuous_induced_rng.2 ?_
-    simp only [Function.comp_def, coe_normalizerConj_apply]
-    fun_prop
-  -- By compactness of `U`, the elements close to `1` conjugate `U` into itself.
-  have h₁ : ∀ᶠ m in 𝓝 (1 : normalizer (N : Set G)), ∀ u ∈ (U : Set N), N.normalizerConj m u ∈ U :=
-    U.isCompact.eventually_forall_of_forall_eventually fun u hu ↦
-      hcont.continuousAt.eventually_mem (U.isOpen.mem_nhds (by simpa using hu))
-  have h₂ := (continuous_inv.tendsto' (1 : normalizer (N : Set G)) 1 inv_one).eventually h₁
   refine isOpen_of_mem_nhds _ (g := 1) ?_
-  filter_upwards [h₁, h₂] with m hm hm'
+  filter_upwards [U.eventually_normalizerConj_smul_eq] with m hm
   refine MonoidHom.mem_ker.2 ((N.conjModulus_apply m).trans <|
-    ContinuousAut.modulus_apply_eq_one _ U.isOpen U.isCompact
-      (le_antisymm (map_le_iff_le_comap.2 hm) fun u hu ↦ ?_))
-  refine ⟨_, hm' u hu, Subtype.ext ?_⟩
-  simp [mul_assoc]
+    ContinuousAut.modulus_apply_eq_one _ U.isOpen U.isCompact ?_)
+  rw [← ContinuousAut.smul_compactOpenSubgroup_toSubgroup, hm]
 
 end Subgroup

@@ -50,8 +50,10 @@ therefore a section of the projection, and compressing along this retraction giv
 
 ## Main results
 
-* `Representation.cosetProjection_apply_eq_mapDomain`: for normal subgroups, the projection is the
-  map of group algebras of the quotient groups.
+* `Representation.cosetProjection_apply_eq_mapDomain_quotientMapOfLE`: the projection is the
+  pushforward along `G ⧸ U' → G ⧸ U`. For normal subgroups,
+  `Representation.cosetProjection_apply_eq_mapDomain` states this with the map of group algebras of
+  the quotient groups.
 * `Representation.coe_ofMulActionQuotientMapEquiv_comp_cosetProjection`: the projection induces
   the inclusion of invariants.
 * `Representation.coe_ofMulActionQuotientMapEquiv_comp_cosetTransfer`: the transfer induces the
@@ -99,17 +101,25 @@ theorem cosetProjection_single (hU : U' ≤ U) (g : G) (c : A) :
       MonoidAlgebra.single (g : G ⧸ U) c := by
   simp [cosetProjection, ofMulAction_single]
 
+/-- The projection `A[G ⧸ U'] → A[G ⧸ U]` is the pushforward along the quotient map
+`G ⧸ U' → G ⧸ U`. The subgroups need not be normal; for normal subgroups see
+`Representation.cosetProjection_apply_eq_mapDomain`. -/
+theorem cosetProjection_apply_eq_mapDomain_quotientMapOfLE (hU : U' ≤ U)
+    (x : MonoidAlgebra A (G ⧸ U')) :
+    cosetProjection A hU x = MonoidAlgebra.mapDomain (Subgroup.quotientMapOfLE hU) x := by
+  rw [cosetProjection, ← cosetLift_mapDomain_quotientMapOfLE hU
+    (le_stabilizer_ofMulAction_single_one A U), cosetLift_single_one_apply]
+
 /-- For normal subgroups `U' ≤ U`, the projection `A[G ⧸ U'] → A[G ⧸ U]` is the map of group
 algebras that the quotient homomorphism `G ⧸ U' → G ⧸ U` induces. -/
 theorem cosetProjection_apply_eq_mapDomain [U'.Normal] [U.Normal] (hU : U' ≤ U)
     (x : MonoidAlgebra A (G ⧸ U')) :
     cosetProjection A hU x = MonoidAlgebra.mapDomain (TauCeti.QuotientGroup.mapOfLE hU) x := by
-  induction x using MonoidAlgebra.induction_linear with
-  | zero => simp
-  | add x y hx hy => rw [map_add, MonoidAlgebra.mapDomain_add, hx, hy]
-  | single q c =>
+  have h : ⇑(TauCeti.QuotientGroup.mapOfLE hU) = Subgroup.quotientMapOfLE hU := by
+    funext q
     induction q using QuotientGroup.induction_on with | H g =>
-    rw [cosetProjection_single, MonoidAlgebra.mapDomain_single, TauCeti.QuotientGroup.mapOfLE_mk]
+    rw [TauCeti.QuotientGroup.mapOfLE_mk, Subgroup.quotientMapOfLE_apply_mk]
+  rw [h, cosetProjection_apply_eq_mapDomain_quotientMapOfLE]
 
 /-- Projections compose: `A[G ⧸ U''] → A[G ⧸ U'] → A[G ⧸ U]` is the projection. -/
 @[simp]

@@ -81,7 +81,8 @@ structure AbsoluteRootData (G : ReductiveCommHopfAlgCat.{u} k) where
         g * fiber.identify.geometricAction σ x * g⁻¹ ∈ pinning.borelPoints) ∧
       ∀ t, g * fiber.identify.geometricAction σ (model.torusPoints t) * g⁻¹ =
         model.torusPoints
-          ((splittingAction.comp (AlgEquiv.restrictNormalHom splittingField)).torusPointAction σ t)
+          ((splittingAction.comp ((AlgEquiv.restrictNormalHom splittingField).comp
+            Field.absoluteGaloisGroup.toAlgEquiv.toMonoidHom)).torusPointAction σ t)
 
 namespace AbsoluteRootData
 
@@ -91,26 +92,49 @@ variable {G : ReductiveCommHopfAlgCat.{u} k} (A : AbsoluteRootData.{u, v, w, z} 
 
 /-- The geometric action transported back to the based root datum. -/
 def galoisAction : Field.absoluteGaloisGroup k →* A.base.basedAut :=
-  A.splittingAction.comp (AlgEquiv.restrictNormalHom A.splittingField)
+  A.splittingAction.comp ((AlgEquiv.restrictNormalHom A.splittingField).comp
+    Field.absoluteGaloisGroup.toAlgEquiv.toMonoidHom)
 
 theorem galoisAction_def :
     A.galoisAction =
-      A.splittingAction.comp (AlgEquiv.restrictNormalHom A.splittingField) :=
+      A.splittingAction.comp ((AlgEquiv.restrictNormalHom A.splittingField).comp
+        Field.absoluteGaloisGroup.toAlgEquiv.toMonoidHom) :=
   (rfl)
+
+/-- Restricting an absolute Galois element to the splitting field gives its based action. -/
+@[simp]
+theorem splittingAction_restrictNormalHom (σ : Field.absoluteGaloisGroup k) :
+    A.splittingAction
+        (AlgEquiv.restrictNormalHom A.splittingField (Field.absoluteGaloisGroup.toAlgEquiv σ)) =
+      A.galoisAction σ :=
+  (DFunLike.congr_fun A.galoisAction_def σ).symm
+
+/-- A single conjugation returns the geometric Borel and induces the based Galois action
+on every point of the chosen torus. -/
+theorem exists_conj_geometricAction (σ : Field.absoluteGaloisGroup k) :
+    ∃ g : WithConv (A.fiber.obj →ₐ[AlgebraicClosure k] AlgebraicClosure k),
+      (∀ x, x ∈ A.pinning.borelPoints ↔
+        g * A.fiber.identify.geometricAction σ x * g⁻¹ ∈ A.pinning.borelPoints) ∧
+      ∀ t, g * A.fiber.identify.geometricAction σ (A.model.torusPoints t) * g⁻¹ =
+        A.model.torusPoints (A.galoisAction.torusPointAction σ t) := by
+  rw [A.galoisAction_def]
+  exact A.compatible σ
 
 /-- The based action factors through a finite Galois group, so its image is finite. -/
 theorem galoisAction_finite : Set.Finite (Set.range A.galoisAction) := by
   rw [← MonoidHom.coe_range, ← Set.finite_coe_iff, SetLike.coe_sort_coe, A.galoisAction_def]
-  exact MonoidHom.finite_range_comp (AlgEquiv.restrictNormalHom A.splittingField) A.splittingAction
+  exact MonoidHom.finite_range_comp _ _
 
 /-- The based action has open kernel for the Krull topology. -/
 theorem isOpen_ker_galoisAction :
     IsOpen (A.galoisAction.ker : Set (Field.absoluteGaloisGroup k)) := by
-  rw [A.galoisAction_def]
-  -- Restriction has domain Gal(AlgebraicClosure k/k), the definition of Field.absoluteGaloisGroup.
-  erw [← MonoidHom.comap_ker, Subgroup.coe_comap]
-  exact (isOpen_discrete (A.splittingAction.ker : Set _)).preimage
-    (InfiniteGalois.restrictNormalHom_continuous A.splittingField.toIntermediateField)
+  -- The absolute Galois group carries the Krull topology on the automorphisms of the
+  -- algebraic closure by definition, so the identification is the identity map.
+  have hid : Continuous (Field.absoluteGaloisGroup.toAlgEquiv (k := k)) := continuous_id
+  have hcont :=
+    (InfiniteGalois.restrictNormalHom_continuous A.splittingField.toIntermediateField).comp hid
+  rw [A.galoisAction_def, ← MonoidHom.comap_ker, Subgroup.coe_comap]
+  exact (isOpen_discrete (A.splittingAction.ker : Set _)).preimage hcont
 
 /-- The based action on the Langlands dual datum. -/
 def dualGaloisAction : Field.absoluteGaloisGroup k →* A.base.flip.basedAut :=
@@ -124,23 +148,29 @@ theorem dualGaloisAction_def :
 theorem dualGaloisAction_factor :
     A.dualGaloisAction =
       (A.base.dualGaloisAction A.splittingAction).comp
-        (AlgEquiv.restrictNormalHom A.splittingField) :=
-  A.base.dualGaloisAction_comp _ _
+        ((AlgEquiv.restrictNormalHom A.splittingField).comp
+          Field.absoluteGaloisGroup.toAlgEquiv.toMonoidHom) := by
+  rw [A.dualGaloisAction_def, A.galoisAction_def, RootPairing.Base.dualGaloisAction_comp]
+
+-- Simplify before the generic dual action expands to an application of basedAutFlip.
+/-- The dual action of a restricted Galois element agrees with the absolute dual action. -/
+@[simp↓]
+theorem dualGaloisAction_restrictNormalHom (σ : Field.absoluteGaloisGroup k) :
+    A.base.dualGaloisAction A.splittingAction
+        (AlgEquiv.restrictNormalHom A.splittingField (Field.absoluteGaloisGroup.toAlgEquiv σ)) =
+      A.dualGaloisAction σ :=
+  (DFunLike.congr_fun A.dualGaloisAction_factor σ).symm
 
 /-- Only finitely many based automorphisms occur in the dual action. -/
 theorem dualGaloisAction_finite : Set.Finite (Set.range A.dualGaloisAction) := by
   rw [← MonoidHom.coe_range, ← Set.finite_coe_iff, SetLike.coe_sort_coe,
     A.dualGaloisAction_factor]
-  exact MonoidHom.finite_range_comp (AlgEquiv.restrictNormalHom A.splittingField)
-    (A.base.dualGaloisAction A.splittingAction)
+  exact MonoidHom.finite_range_comp _ _
 
 /-- The kernel of the based action on the dual datum is open for the Krull topology. -/
 theorem isOpen_ker_dualGaloisAction :
     IsOpen (A.dualGaloisAction.ker : Set (Field.absoluteGaloisGroup k)) := by
-  have h : A.dualGaloisAction = (A.base.basedAutFlip : _ →* _).comp A.galoisAction := by
-    rw [A.dualGaloisAction_def]
-    exact MonoidHom.ext fun σ ↦ A.base.dualGaloisAction_apply _ σ
-  rw [h, MonoidHom.ker_mulEquiv_comp]
+  rw [A.dualGaloisAction_def, RootPairing.Base.ker_dualGaloisAction]
   exact A.isOpen_ker_galoisAction
 
 /-- Simultaneous Galois transport preserves evaluation of a character
