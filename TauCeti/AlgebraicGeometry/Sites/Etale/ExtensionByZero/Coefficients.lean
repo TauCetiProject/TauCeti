@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.ForgetCorepresentable
 public import TauCeti.AlgebraicGeometry.Sites.Etale.ExtensionByZero
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Pullback.SheafCompose
-public import TauCeti.CategoryTheory.Sites.PullbackSheafCompose
+public import TauCeti.CategoryTheory.Sites.Pullback.SheafCompose
 import TauCeti.AlgebraicGeometry.Sites.Small
 import TauCeti.CategoryTheory.Sites.PreservesTerminal
 

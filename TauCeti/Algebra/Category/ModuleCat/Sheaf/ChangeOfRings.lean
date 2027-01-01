@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRingsExact
-public import Mathlib.CategoryTheory.Sites.Adjunction
 public import TauCeti.CategoryTheory.Sites.Limits
 public import TauCeti.CategoryTheory.Sites.Preadditive
 public import TauCeti.CategoryTheory.Sites.SheafComposeAdjunction
@@ -16,9 +15,10 @@ public import TauCeti.CategoryTheory.Sites.Whiskering
 # Restriction of scalars for sheaves of modules
 
 Restriction of scalars of module-valued sheaves is sectionwise restriction of the module
-structures. It is a left adjoint to sectionwise coextension, by restricting the
-module-category adjunction to sheaves. In conjunction with the sectionwise preservation
-of finite limits, this proves that it is exact.
+structures. It is a left adjoint to sectionwise coextension, by
+`CategoryTheory.Sheaf.sheafComposeAdjunction` applied to `ModuleCat.restrictCoextendScalarsAdj`;
+the instance is `CategoryTheory.Sheaf.isLeftAdjoint_sheafCompose`. In conjunction with the
+sectionwise preservation of finite limits, this proves that it is exact.
 
 Sectionwise restriction along the identity is the identity functor
 (`CategoryTheory.GrothendieckTopology.sheafComposeRestrictScalarsIdIso`), and sectionwise
@@ -39,45 +39,13 @@ public section
 
 open CategoryTheory Limits
 
-universe u₁ u₂ u₃ t w v v'
+universe u₁ u₂ u₃ w v v'
 
 namespace CategoryTheory.GrothendieckTopology
 
 open Sheaf
 
 variable {C : Type w} [Category.{v} C] (J : GrothendieckTopology C)
-
-/-- The sectionwise restriction and coextension of scalars on sheaves are adjoint,
-by restriction of the module-category adjunction. -/
-noncomputable def restrictCoextendScalarsAdj {R : Type u₁} {S : Type u₂}
-    [Ring R] [Ring S] (f : R →+* S)
-    [J.HasSheafCompose (ModuleCat.restrictScalars.{max u₂ t} f)]
-    [J.HasSheafCompose (ModuleCat.coextendScalars.{u₁, u₂, max u₂ t} f)] :
-    sheafCompose J (ModuleCat.restrictScalars.{max u₂ t} f) ⊣
-      sheafCompose J (ModuleCat.coextendScalars.{u₁, u₂, max u₂ t} f) :=
-  sheafComposeAdjunction J (ModuleCat.restrictCoextendScalarsAdj f)
-
-/-- The unit on a sheaf is the sectionwise unit of the coefficient adjunction. -/
-@[simp]
-lemma restrictCoextendScalarsAdj_unit_app_hom
-    {R : Type u₁} {S : Type u₂} [Ring R] [Ring S] (f : R →+* S)
-    [J.HasSheafCompose (ModuleCat.restrictScalars.{max u₂ t} f)]
-    [J.HasSheafCompose (ModuleCat.coextendScalars.{u₁, u₂, max u₂ t} f)]
-    (F : Sheaf J (ModuleCat.{max u₂ t} S)) :
-    ((restrictCoextendScalarsAdj J f).unit.app F).hom =
-      ((ModuleCat.restrictCoextendScalarsAdj f).whiskerRight Cᵒᵖ).unit.app F.obj := by
-  rw [restrictCoextendScalarsAdj, sheafComposeAdjunction_unit_app_hom]
-
-/-- The counit on a sheaf is the sectionwise counit of the coefficient adjunction. -/
-@[simp]
-lemma restrictCoextendScalarsAdj_counit_app_hom
-    {R : Type u₁} {S : Type u₂} [Ring R] [Ring S] (f : R →+* S)
-    [J.HasSheafCompose (ModuleCat.restrictScalars.{max u₂ t} f)]
-    [J.HasSheafCompose (ModuleCat.coextendScalars.{u₁, u₂, max u₂ t} f)]
-    (F : Sheaf J (ModuleCat.{max u₂ t} R)) :
-    ((restrictCoextendScalarsAdj J f).counit.app F).hom =
-      ((ModuleCat.restrictCoextendScalarsAdj f).whiskerRight Cᵒᵖ).counit.app F.obj := by
-  rw [restrictCoextendScalarsAdj, sheafComposeAdjunction_counit_app_hom]
 
 /-- Sectionwise restriction of scalars along the identity of `R` is isomorphic to the identity
 functor of sheaves of `R`-modules. -/
