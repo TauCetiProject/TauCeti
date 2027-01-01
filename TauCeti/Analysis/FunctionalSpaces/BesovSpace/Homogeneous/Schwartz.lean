@@ -408,7 +408,7 @@ private theorem exists_dyadicBlock_eq_sum_and_block_eq_sum {q : ℝ≥0∞} {ψ 
     exact TemperedDistribution.fourierMultiplierCLM_eq_sum_fourierMultiplierCLM_of_eq_sum_mul
       (fun k _ ↦ hφ.hasTemperateGrowth_ofReal k)
       (fun ξ ↦ by
-        exact_mod_cast hψ.eq_sum_mul_of_forall_notMem_mul_eq_zero hφ
+        exact_mod_cast hφ.eq_sum_mul_of_forall_notMem_mul_eq_zero (hψ.apply_zero j)
           (fun k hk ↦ hL j k (by rw [Finset.mem_Ioo] at hk; omega)) ξ) _
   · refine Lp.toTemperedDistribution_injective ?_
     dsimp only
@@ -419,7 +419,7 @@ private theorem exists_dyadicBlock_eq_sum_and_block_eq_sum {q : ℝ≥0∞} {ψ 
     exact TemperedDistribution.fourierMultiplierCLM_eq_sum_fourierMultiplierCLM_of_eq_sum_mul
       (fun j _ ↦ hψ.hasTemperateGrowth_ofReal j)
       (fun ξ ↦ by
-        exact_mod_cast hφ.eq_sum_mul_of_forall_notMem_mul_eq_zero hψ
+        exact_mod_cast hψ.eq_sum_mul_of_forall_notMem_mul_eq_zero (hφ.apply_zero k)
           (fun j hj ξ ↦ by
             rw [mul_comm]
             exact hL j k (by rw [Finset.mem_Ioo] at hj; omega) ξ) ξ) _

@@ -42,7 +42,9 @@ over `ℤ` such window sums are bounded on `ℓ^q`.
 * `TemperedDistribution.memHomogeneousBesov_iff_of_isHomogeneousDyadicPartition`: membership in
   `\dot B^s_{p,q}` is read off from the blocks of any homogeneous dyadic partition.
 * `TauCeti.HomogeneousBesovSpace.dyadicBlock`: the blocks `ψⱼ(D) u` of a homogeneous dyadic family
-  as `Lᵖ` functions, without weights.
+  as `Lᵖ` functions, without weights; for `1 ≤ q` they are continuous
+  (`TauCeti.HomogeneousBesovSpace.continuous_dyadicBlock`) and bounded by the weighted blocks
+  (`TauCeti.HomogeneousBesovSpace.rpow_mul_norm_dyadicBlock_le`).
 * `TauCeti.HomogeneousBesovSpace.weightedDyadicBlocks`: the weighted blocks `(2^{js} ψⱼ(D) u)ⱼ` of a
   homogeneous dyadic family as a continuous linear map `\dot B^s_{p,q} → ℓ^q(ℤ, Lᵖ)`.
 * `TauCeti.HomogeneousBesovSpace.exists_norm_weightedDyadicBlocks_le_and_norm_le`: the equivalence
@@ -210,6 +212,28 @@ theorem norm_weightedDyadicBlocks_apply (hψ : IsHomogeneousDyadicFamily ψ)
     (u : HomogeneousBesovSpace F φ s p q) (j : ℤ) :
     ‖weightedDyadicBlocks hψ u j‖ = 2 ^ (s * j) * ‖dyadicBlock hψ j u‖ :=
   norm_weightedDyadicBlocks_apply_of_eq hψ (coe_dyadicBlock hψ j u).symm
+
+/-- The weighted norm `2^{js} ‖ψⱼ(D) u‖_p` of a block is at most the norm of the sequence of
+weighted blocks. -/
+theorem rpow_mul_norm_dyadicBlock_le (hψ : IsHomogeneousDyadicFamily ψ)
+    (u : HomogeneousBesovSpace F φ s p q) (j : ℤ) :
+    2 ^ (s * j) * ‖dyadicBlock hψ j u‖ ≤ ‖weightedDyadicBlocks hψ u‖ :=
+  (norm_weightedDyadicBlocks_apply hψ u j).symm.trans_le
+    (lp.norm_apply_le_norm (zero_lt_one.trans_le (Fact.out : 1 ≤ q)).ne' _ j)
+
+/-- For `1 ≤ q`, the block `u ↦ ψⱼ(D) u` is continuous from `\dot B^s_{p,q}` to `Lᵖ`. -/
+theorem continuous_dyadicBlock (hψ : IsHomogeneousDyadicFamily ψ) (j : ℤ) :
+    Continuous
+      (dyadicBlock hψ j : HomogeneousBesovSpace F φ s p q → Lp F p (volume : Measure E)) := by
+  have h : ⇑(dyadicBlock hψ j : HomogeneousBesovSpace F φ s p q →ₗ[ℂ] _) =
+      fun u ↦ (((2 : ℝ) ^ (s * j) : ℝ) : ℂ)⁻¹ • weightedDyadicBlocks hψ u j :=
+    funext fun u ↦ (dyadicBlock_eq_iff hψ).2 <| by
+      rw [Lp.toTemperedDistribution_smul, coe_weightedDyadicBlocks_apply,
+        inv_smul_smul₀ (Complex.ofReal_ne_zero.2 (by positivity))]
+  rw [h]
+  exact (continuous_const (y := (((2 : ℝ) ^ (s * j) : ℝ) : ℂ)⁻¹)).smul
+    ((lp.evalCLM ℂ (fun _ : ℤ ↦ Lp F p (volume : Measure E)) q j).continuous.comp
+      (weightedDyadicBlocks hψ).continuous)
 
 /-- The weighted block norm `2^{js} ‖ψⱼ(D) u‖_p` is the extended norm of the `j`-th weighted
 block. -/

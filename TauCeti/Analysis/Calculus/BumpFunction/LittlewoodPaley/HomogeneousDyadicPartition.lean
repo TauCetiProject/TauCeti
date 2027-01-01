@@ -37,8 +37,9 @@ of a bump function (`ContDiffBump.littlewoodPaley`) is of this form.
 * `TauCeti.IsHomogeneousDyadicPartition`: the predicate that `ψ` is a smooth homogeneous dyadic
   partition.
 * `TauCeti.IsHomogeneousDyadicFamily.exists_mul_eq_zero`: finite overlap, between two families.
-* `TauCeti.IsHomogeneousDyadicFamily.eq_sum_mul_of_forall_notMem_mul_eq_zero` and
-  `TauCeti.IsHomogeneousDyadicFamily.exists_eq_sum_Ico_mul`: a piece of a family is the sum of its
+* `TauCeti.IsHomogeneousDyadicPartition.eq_sum_mul_of_forall_notMem_mul_eq_zero`: a function
+  vanishing at the origin is the sum of its products with the pieces of a partition.
+* `TauCeti.IsHomogeneousDyadicFamily.exists_eq_sum_Ico_mul`: a piece of a family is the sum of its
   products with the nearby pieces of a partition.
 * `TauCeti.isHomogeneousDyadicFamily_comp_two_zpow_inv_smul`: the family of dilates of a function
   supported in an annulus.
@@ -80,6 +81,19 @@ structure IsHomogeneousDyadicPartition (ψ : ℤ → E → ℝ) : Prop
     extends IsHomogeneousDyadicFamily ψ where
   /-- The pieces sum to `1` away from the origin. -/
   hasSum {ξ : E} (hξ : ξ ≠ 0) : HasSum (fun j ↦ ψ j ξ) 1
+
+/-- A function `χ` vanishing at the origin is the sum of its products `χ ψₖ` with the pieces of a
+homogeneous dyadic partition over any finite set of indices `k` outside which these products
+vanish. This holds at the origin too, where both sides vanish. -/
+theorem IsHomogeneousDyadicPartition.eq_sum_mul_of_forall_notMem_mul_eq_zero {ψ : ℤ → E → ℝ}
+    (hψ : IsHomogeneousDyadicPartition ψ) {χ : E → ℝ} (hχ : χ 0 = 0) {s : Finset ℤ}
+    (h : ∀ k ∉ s, ∀ ξ, χ ξ * ψ k ξ = 0) (ξ : E) :
+    χ ξ = ∑ k ∈ s, χ ξ * ψ k ξ := by
+  rcases eq_or_ne ξ 0 with rfl | hξ
+  · simp [hχ]
+  have hsum := (hψ.hasSum hξ).mul_left (χ ξ)
+  rw [mul_one] at hsum
+  exact hsum.unique (hasSum_sum_of_ne_finset_zero fun k hk ↦ h k hk ξ)
 
 namespace IsHomogeneousDyadicFamily
 
@@ -127,19 +141,6 @@ theorem exists_mul_eq_zero (hψ : IsHomogeneousDyadicFamily ψ)
   have := h₂ k j ξ (right_ne_zero_of_mul h) (left_ne_zero_of_mul h)
   omega
 
-/-- A piece `ψⱼ` of a homogeneous dyadic family is the sum of its products `ψⱼ ψ'ₖ` with the pieces
-of a homogeneous dyadic partition over any finite set of indices `k` outside which these products
-vanish. This holds at the origin too, where both sides vanish. -/
-theorem eq_sum_mul_of_forall_notMem_mul_eq_zero (hψ : IsHomogeneousDyadicFamily ψ)
-    (hψ' : IsHomogeneousDyadicPartition ψ') {j : ℤ} {s : Finset ℤ}
-    (h : ∀ k ∉ s, ∀ ξ, ψ j ξ * ψ' k ξ = 0) (ξ : E) :
-    ψ j ξ = ∑ k ∈ s, ψ j ξ * ψ' k ξ := by
-  rcases eq_or_ne ξ 0 with rfl | hξ
-  · simp [hψ.apply_zero]
-  have hsum := (hψ'.hasSum hξ).mul_left (ψ j ξ)
-  rw [mul_one] at hsum
-  exact hsum.unique (hasSum_sum_of_ne_finset_zero fun k hk ↦ h k hk ξ)
-
 /-- **A homogeneous dyadic partition localizes a homogeneous dyadic family to nearby indices.** Each
 piece `ψⱼ` of a homogeneous dyadic family is the sum of its products `ψⱼ ψ'ₖ` with the pieces of a
 homogeneous dyadic partition of index `j - L ≤ k < j + L`. This holds at the origin too, where both
@@ -148,7 +149,8 @@ theorem exists_eq_sum_Ico_mul (hψ : IsHomogeneousDyadicFamily ψ)
     (hψ' : IsHomogeneousDyadicPartition ψ') :
     ∃ L : ℕ, ∀ (j : ℤ) (ξ : E), ψ j ξ = ∑ k ∈ Finset.Ico (j - L) (j + L), ψ j ξ * ψ' k ξ := by
   obtain ⟨L, hL⟩ := hψ.exists_mul_eq_zero hψ'.toIsHomogeneousDyadicFamily
-  refine ⟨L, fun j ↦ hψ.eq_sum_mul_of_forall_notMem_mul_eq_zero hψ' fun k hk ↦ hL j k ?_⟩
+  refine ⟨L, fun j ↦
+    hψ'.eq_sum_mul_of_forall_notMem_mul_eq_zero (hψ.apply_zero j) fun k hk ↦ hL j k ?_⟩
   rw [Finset.mem_Ico, not_and_or, not_le, not_lt] at hk
   omega
 
