@@ -39,8 +39,6 @@ Multiplication by `C r` is injective exactly when multiplication by `r` is.
 
 The linear factor `X - C a` divides `X ^ n` exactly when the principal ideals of `a ^ n`
 and `a ^ (n + 1)` coincide. In the Jacobson radical this reduces to `a ^ n = 0`.
-Divisibility by `X - C a` descends along a family of ring homomorphisms out of `R` which detects
-divisibility by `a` and sends `a` to regular elements.
 
 A power series is regular if its constant coefficient is. The difference
 `(X + C c) ^ n - C c ^ n` is regular if `c` and the integer `n` are regular in `R`, since it is `X`
@@ -80,7 +78,6 @@ a field it has unit leading coefficient.
 * `PowerSeries.isRegular_of_isRegular_constantCoeff`: `f` is regular if `constantCoeff f` is.
 * `PowerSeries.isRegular_X_add_C_pow_sub_one`: `(X + C c) ^ n - 1` is regular if `c ^ m = 1` for a
   multiple `m` of `n` which is regular in `R`.
-* `PowerSeries.X_sub_C_dvd_of_forall_X_sub_C_dvd_map`: descent of divisibility by `X - C a`.
 * `PowerSeries.isUnit_coeff_zero_of_eq_coe_mul`: a polynomial factor of a power series with
   constant term `1` has unit constant term.
 * `PowerSeries.isUnit_leadingCoeff_of_eq_coe_mul`: over a field, a polynomial factor of a power
@@ -310,45 +307,6 @@ theorem X_sub_C_dvd_X_pow_iff_of_mem_jacobson {a : R} (ha : a ∈ Ring.jacobson 
   · intro h
     rw [h]
     exact dvd_zero _
-
-/-- **Descent of a linear factor.** Let `j i : R →+* B i` be ring homomorphisms which send `a` to
-left regular elements and detect divisibility by `a`. If `X - C (j i a)` divides the image of a
-power series `f` in `(B i)⟦X⟧` for every `i`, then `X - C a` divides `f`. -/
-theorem X_sub_C_dvd_of_forall_X_sub_C_dvd_map {R ι : Type*} {B : ι → Type*} [Ring R]
-    [∀ i, Ring (B i)] (j : ∀ i, R →+* B i) {a : R} (ha : ∀ i, IsLeftRegular (j i a))
-    (hdvd : ∀ b, (∀ i, j i a ∣ j i b) → a ∣ b) {f : R⟦X⟧}
-    (h : ∀ i, X - C (j i a) ∣ map (j i) f) : X - C a ∣ f := by
-  choose g hg using h
-  choose! s hs using hdvd
-  have hg0 (i) : j i (coeff 0 f) = j i a * -coeff 0 (g i) := by
-    simpa using congrArg (coeff 0) (hg i)
-  have hgs (i) (k : ℕ) : j i (coeff (k + 1) f) = coeff k (g i) - j i a * coeff (k + 1) (g i) := by
-    simpa [coeff_succ_X_sub_C_mul] using congrArg (coeff (k + 1)) (hg i)
-  -- The coefficients of the quotient, found one after the other.
-  let b : ℕ → R := fun k ↦ Nat.rec (-s (coeff 0 f)) (fun k b ↦ s (b - coeff (k + 1) f)) k
-  have hb0 : coeff 0 f = a * -b 0 := by
-    simpa [b] using hs (coeff 0 f) fun i ↦ ⟨_, hg0 i⟩
-  have hb (k : ℕ) : (∀ i, j i (b k) = coeff k (g i)) ∧ b k - coeff (k + 1) f = a * b (k + 1) := by
-    have hstep (k : ℕ) (h : ∀ i, j i (b k) = coeff k (g i)) :
-        b k - coeff (k + 1) f = a * b (k + 1) :=
-      hs _ fun i ↦ ⟨coeff (k + 1) (g i), by rw [map_sub, h, hgs, sub_sub_cancel]⟩
-    induction k with
-    | zero =>
-      have h0 (i) : j i (b 0) = coeff 0 (g i) := ha i <| by
-        have := hg0 i
-        rw [hb0] at this
-        simpa using this
-      exact ⟨h0, hstep 0 h0⟩
-    | succ k ih =>
-      have h1 (i) : j i (b (k + 1)) = coeff (k + 1) (g i) := ha i <| by
-        have := congrArg (j i) ih.2
-        rw [map_sub, ih.1, hgs, map_mul] at this
-        simpa using this.symm
-      exact ⟨h1, hstep (k + 1) h1⟩
-  refine ⟨mk b, ext fun k ↦ ?_⟩
-  cases k with
-  | zero => simpa using hb0
-  | succ k => rw [coeff_succ_X_sub_C_mul, coeff_mk, coeff_mk, ← (hb k).2, sub_sub_cancel]
 
 end LinearFactor
 
