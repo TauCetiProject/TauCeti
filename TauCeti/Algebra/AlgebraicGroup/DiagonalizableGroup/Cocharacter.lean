@@ -378,8 +378,8 @@ theorem weightFiltration_cocharacter (V : Type*) [AddCommMonoid V] [Module R V]
 
 open TauCeti.Bialgebra.TensorProduct TauCeti.AffineGroup.Product in
 /-- **Two commuting cocharacters factor through one diagonalizable group.** If the cocharacters `l`
-and `m` of `G` commute, then there is a homomorphism `D(X) → G` such that both come from cocharacters
-of `D(X)`. One can take the torus `𝔾ₘ × 𝔾ₘ` for `D(X)`. -/
+and `m` of `G` commute, then there is a homomorphism `D(X) → G` such that both come from
+cocharacters of `D(X)`. One can take the torus `𝔾ₘ × 𝔾ₘ` for `D(X)`. -/
 theorem exists_cocharacter_eq_of_commute (l m : H →ₐc[R] LaurentPolynomial R)
     (h : Commute (toConv (includeLeft (H₂ := LaurentPolynomial R).comp l).toAlgHom)
       (toConv (includeRight (H₁ := LaurentPolynomial R).comp m).toAlgHom)) :
