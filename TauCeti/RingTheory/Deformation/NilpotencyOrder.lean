@@ -23,8 +23,8 @@ are seen.
 ## Main definitions
 
 * `TauCeti.Deformation.ArtinLocalAlg.maximalIdealPowEqBot Λ k n`: the property `𝔪 ^ n = 0`.
-* `TauCeti.Deformation.ArtinLocalAlg.dualNumbersPowEqBot Λ k n`,
-  `TauCeti.Deformation.ArtinLocalAlg.dualNumbersToResiduePowEqBot Λ k n`: the dual numbers and their
+* `TauCeti.Deformation.ArtinLocalAlg.jetDualNumbers Λ k n`,
+  `TauCeti.Deformation.ArtinLocalAlg.jetDualNumbersToResidue Λ k n`: the dual numbers and their
   reduction `k[ε] → k`, for the property `𝔪 ^ (n + 1) = 0` with `n ≠ 0`.
 
 ## Main results
@@ -88,14 +88,14 @@ theorem maximalIdealPowEqBot_dualNumbers {n : ℕ} (hn : 2 ≤ n) :
 variable (Λ k) in
 /-- The dual numbers `k[ε]`, as an object of the category of algebras with `𝔪 ^ (n + 1) = 0`, the
 coefficients of jets of order `n`, for `n ≠ 0`. -/
-abbrev dualNumbersPowEqBot (n : ℕ) [NeZero n] :
+abbrev jetDualNumbers (n : ℕ) [NeZero n] :
     (maximalIdealPowEqBot Λ k (n + 1)).FullSubcategory :=
   ⟨dualNumbers Λ k, maximalIdealPowEqBot_dualNumbers (Nat.succ_le_succ NeZero.one_le)⟩
 
 variable (Λ k) in
 /-- The reduction `k[ε] → k`, as a morphism of the category of algebras with `𝔪 ^ (n + 1) = 0`, for
 `n ≠ 0`. -/
-abbrev dualNumbersToResiduePowEqBot (n : ℕ) [NeZero n] : dualNumbersPowEqBot Λ k n ⟶
+abbrev jetDualNumbersToResidue (n : ℕ) [NeZero n] : jetDualNumbers Λ k n ⟶
     ⟨residue Λ k, maximalIdealPowEqBot_residue n.succ_ne_zero⟩ :=
   ObjectProperty.homMk (toResidue (dualNumbers Λ k))
 

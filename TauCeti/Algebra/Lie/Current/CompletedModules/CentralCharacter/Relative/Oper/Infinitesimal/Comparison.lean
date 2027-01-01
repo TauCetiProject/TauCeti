@@ -357,15 +357,15 @@ are among the coefficients of these jets. -/
 @[expose] def JetLift.infinitesimalSystem {n : ℕ} [NeZero n] (L : JetOperLift hΦ hΦs h n) :
     InfinitesimalOperSystem hΦ hΦs h :=
   -- As for `ArtinianLift.infinitesimalSystem`.
-  .ofLift (L.val.twistLiftPre (ArtinLocalAlg.dualNumbersPowEqBot K K n))
+  .ofLift (L.val.twistLiftPre (ArtinLocalAlg.jetDualNumbers K K n))
     (L.val.isLinear_twistLiftPre (hM := L.isLinear)
-      (ArtinLocalAlg.dualNumbersPowEqBot K K n))
+      (ArtinLocalAlg.jetDualNumbers K K n))
     (fun {p q} f ↦ L.val.twistTransportReductionIsoPre
-      (ArtinLocalAlg.dualNumbersToResiduePowEqBot K K n) (p := p.obj) (p' := q.obj) rfl
+      (ArtinLocalAlg.jetDualNumbersToResidue K K n) (p := p.obj) (p' := q.obj) rfl
         (artinianOperGroupoid_map_toResidue_obj_eq_of_hom f) f.hom
         (artinianOperGroupoid_map_toResidue_map_hom_comp_eqToHom f))
     fun {p q r} f g fg hfg M ↦ L.val.twistTransportReductionIsoPre_comp_hom_app
-      (ArtinLocalAlg.dualNumbersToResiduePowEqBot K K n) (p := p.obj) (p' := q.obj)
+      (ArtinLocalAlg.jetDualNumbersToResidue K K n) (p := p.obj) (p' := q.obj)
       (p'' := r.obj) rfl (artinianOperGroupoid_map_toResidue_obj_eq_of_hom f) f.hom
       (artinianOperGroupoid_map_toResidue_map_hom_comp_eqToHom f) g.hom fg.hom
       (congrArg (·.hom) hfg) rfl (artinianOperGroupoid_map_toResidue_obj_eq_of_hom g)
@@ -380,7 +380,7 @@ theorem JetLift.infinitesimalSystem_reduction_iso_hom_app {n : ℕ} [NeZero n]
     (M : (relativeDiscreteCentralCharacterModules.{u}
       (infinitesimalOperCharacter hΦ hΦs h p)).FullSubcategory) :
     (L.infinitesimalSystem.reduction.iso f).hom.app M =
-      (L.val.twistTransportReductionIsoPre (ArtinLocalAlg.dualNumbersToResiduePowEqBot K K n)
+      (L.val.twistTransportReductionIsoPre (ArtinLocalAlg.jetDualNumbersToResidue K K n)
         (p := p.obj) (p' := q.obj) rfl (artinianOperGroupoid_map_toResidue_obj_eq_of_hom f) f.hom
           (artinianOperGroupoid_map_toResidue_map_hom_comp_eqToHom f)).hom.app M :=
   (rfl)
@@ -403,7 +403,7 @@ back to the infinitesimal arrows. -/
 private def toJetLiftInfinitesimalLiftHom (L : ArtinianOperLift hΦ hΦs h) (n : ℕ) [NeZero n] :
     (L.toJetLift n).infinitesimalSystem.lift.Hom L.infinitesimalSystem.lift :=
   (RelativeEquivariantLift.twistLiftPreHom (ArtinLocalAlg.maximalIdealPowEqBot K K (n + 1)) L.val
-    (ArtinLocalAlg.dualNumbersPowEqBot K K n)).pullback (infinitesimalOperInclusion K)
+    (ArtinLocalAlg.jetDualNumbers K K n)).pullback (infinitesimalOperInclusion K)
 
 private theorem toJetLiftInfinitesimalLiftHom_actionTransportIso_hom_app
     (L : ArtinianOperLift hΦ hΦs h) (n : ℕ) [NeZero n] {p q : InfinitesimalOperGroupoid K K}
@@ -411,17 +411,17 @@ private theorem toJetLiftInfinitesimalLiftHom_actionTransportIso_hom_app
       (infinitesimalOperCharacter hΦ hΦs h p)).FullSubcategory) :
     ((toJetLiftInfinitesimalLiftHom L n).actionTransportIso f).hom.app M = 𝟙 _ := by
   let φ := RelativeEquivariantLift.twistLiftPreHom
-    (ArtinLocalAlg.maximalIdealPowEqBot K K (n + 1)) L.val (ArtinLocalAlg.dualNumbersPowEqBot K K n)
+    (ArtinLocalAlg.maximalIdealPowEqBot K K (n + 1)) L.val (ArtinLocalAlg.jetDualNumbers K K n)
   let ψ : (L.toJetLift n).infinitesimalSystem.lift.Hom L.infinitesimalSystem.lift :=
     φ.pullback (infinitesimalOperInclusion K)
-  -- The values over `dualNumbersPowEqBot K K n` and over `dualNumbers K K` are lifts of the same
+  -- The values over `jetDualNumbers K K n` and over `dualNumbers K K` are lifts of the same
   -- actions by definition only, so the equations are composed as terms.
   have h₁ : (ψ.actionTransportIso f).hom.app M = (φ.transportIso f.hom).hom.app M :=
     (congrArg (·.hom.app M) (ψ.actionTransportIso_eq_transportIso f)).trans
       (φ.pullback_transportIso_hom_app (infinitesimalOperInclusion K) f M)
   exact h₁.trans (RelativeEquivariantLift.twistLiftPreHom_transportIso_hom_app
     (ArtinLocalAlg.maximalIdealPowEqBot K K (n + 1)) L.val
-    (ArtinLocalAlg.dualNumbersPowEqBot K K n) f.hom M)
+    (ArtinLocalAlg.jetDualNumbers K K n) f.hom M)
 
 /-- **The infinitesimal system of the restriction of `L` to jets is that of `L`**, by the canonical
 morphism `TauCeti.RelativeEquivariantLift.twistLiftPreHom` between the values over `K[ε]`. -/
@@ -433,11 +433,11 @@ def ArtinianLift.toJetLiftInfinitesimalHom (L : ArtinianOperLift hΦ hΦs h) (n 
     have h₁ := (toJetLiftInfinitesimalLiftHom_actionTransportIso_hom_app L n f M).trans
       (RelativeEquivariantLift.twistLiftPreHom_transportIso_hom_app
         (ArtinLocalAlg.maximalIdealPowEqBot K K (n + 1)) L.val
-        (ArtinLocalAlg.dualNumbersPowEqBot K K n) f.hom M).symm
+        (ArtinLocalAlg.jetDualNumbers K K n) f.hom M).symm
     exact (congrArg (fun t ↦ (infinitesimalOperReduction hΦ hΦs h q).map t ≫ _) h₁).trans
       (RelativeEquivariantLift.map_twistLiftPreHom_transportIso_comp_reductionIso
         (ArtinLocalAlg.maximalIdealPowEqBot K K (n + 1)) L.val
-        (ArtinLocalAlg.dualNumbersToResiduePowEqBot K K n)
+        (ArtinLocalAlg.jetDualNumbersToResidue K K n)
         (p := p.obj) (p' := q.obj) rfl (artinianOperGroupoid_map_toResidue_obj_eq_of_hom f) f.hom
         (artinianOperGroupoid_map_toResidue_map_hom_comp_eqToHom f) M)
 

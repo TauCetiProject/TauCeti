@@ -64,6 +64,8 @@ variable {L : EquivariantGroupoidLift Γ fun p ↦ pseudofunctor H (C p)} {P : �
 
 /-- **The pseudo-cocone of a transport cocone**, on the pseudofunctor of the transport functors of
 `L`: a transport cocone is a pseudo-cocone whose functors are the given functors `P p`. -/
+-- Exposed because the statement of `toCocone_iso` typechecks only if the functors of `c.toCocone`
+-- unfold to the functors `P p`.
 @[expose, simps]
 noncomputable def toCocone (c : L.TransportCocone P) :
     CategoryTheory.FilteredTwoColimit.Cocone L.transportPseudofunctor D where
@@ -101,6 +103,8 @@ variable {Λ : Type u₂'} [Category.{v₂'} Λ] (M : EquivariantGroupoidLift Γ
 
 /-- A transport cocone for the pullback of a lift `M` along `ψ`, from isomorphisms for the transport
 of `M` along the images of arrows by `ψ`. -/
+-- Exposed so that the isomorphisms of the cocones built from it, such as the reductions of
+-- `TauCeti.CurrentAlgebra.ArtinianLift.infinitesimalSystem`, unfold to the given ones.
 @[expose] def ofPullback (ρ : ∀ {l l' : Λ} (g : l ⟶ l'), M.transport (ψ.map g) ⋙ Q l' ≅ Q l)
     (hρ : ∀ {l l' l'' : Λ} (g : l ⟶ l') (h : l' ⟶ l'') (gh : l ⟶ l'') (hgh : g ≫ h = gh)
       (X : C (ψ.obj l)),

@@ -414,7 +414,7 @@ theorem JetLift.transportExtClass_infinitesimalSystem {n : ℕ} [NeZero n]
     {N : (discreteModules.{u} (CompletedEnveloping Φ hΦ hΦs a)).FullSubcategory}
     (θ : (infinitesimalOperReduction hΦ hΦs h p).obj M ≅ N) :
     L.infinitesimalSystem.transportExtClass f hM θ =
-      L.val.transportExtClassPre (ArtinLocalAlg.dualNumbersToResiduePowEqBot K K n) (p := p.obj)
+      L.val.transportExtClassPre (ArtinLocalAlg.jetDualNumbersToResidue K K n) (p := p.obj)
         (p' := q.obj) (hL := L.isLinear) (hg' := isIso_infinitesimalOperGroupoid_hom f) (N₀ := N)
         rfl (artinianOperGroupoid_map_toResidue_obj_eq_of_hom f) f.hom
         (artinianOperGroupoid_map_toResidue_map_hom_comp_eqToHom f)
@@ -422,7 +422,7 @@ theorem JetLift.transportExtClass_infinitesimalSystem {n : ℕ} [NeZero n]
   -- This uses the identification of the coefficients.
   (L.infinitesimalSystem.transportExtClass_eq_deformationClass f hM θ).trans
     (L.val.transportExtClassPre_eq_deformationClass_twistLiftPre
-      (ArtinLocalAlg.dualNumbersToResiduePowEqBot K K n) (p := p.obj) (p' := q.obj)
+      (ArtinLocalAlg.jetDualNumbersToResidue K K n) (p := p.obj) (p' := q.obj)
       (hL := L.isLinear) (hg' := isIso_infinitesimalOperGroupoid_hom f) rfl
       (artinianOperGroupoid_map_toResidue_obj_eq_of_hom f) f.hom
       (artinianOperGroupoid_map_toResidue_map_hom_comp_eqToHom f)
@@ -674,6 +674,8 @@ structure JetOperFirstOrderRefinement (n : ℕ) [NeZero n] where
 /-- **The restriction to jets** of a lift with compatible first-order data. The underlying lift is
 restricted, and the comparison is composed with the identification
 `TauCeti.CurrentAlgebra.ArtinianLift.toJetLiftInfinitesimalHom` of the infinitesimal systems. -/
+-- Exposed because the statements of `toJet_comparison` and `toJet_firstOrderTransportIso_hom_app`
+-- typecheck only if `(L.toJet n).lift` unfolds to `L.lift.toJetLift n`.
 @[expose, simps]
 def ArtinianOperFirstOrderRefinement.toJet (L : ArtinianOperFirstOrderRefinement hΦ hΦs h) (n : ℕ)
     [NeZero n] : JetOperFirstOrderRefinement hΦ hΦs h n where
