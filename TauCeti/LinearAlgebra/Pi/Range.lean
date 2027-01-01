@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.LinearAlgebra.Pi
 
 /-!
@@ -16,6 +17,9 @@ public import Mathlib.LinearAlgebra.Pi
 `LinearMap.range_pi_eq_top`: linear maps `p k : M → A k` to finitely many modules are jointly
 surjective if there are linear maps `J k : A k → M` with `p k ∘ J k = id` and `p k ∘ J l = 0` for
 `k ≠ l`. These are the first two of the three identities of `LinearMap.IsPiDecomposition`.
+
+`LinearMap.isInternal_range_single`: the ranges of the inclusions `LinearMap.single` of the factors
+of a finite product form an internal direct sum.
 -/
 
 public section
@@ -44,3 +48,13 @@ theorem LinearMap.range_pi_eq_top {R ι M : Type*} [Semiring R] [Finite ι] [Add
   simp_rw [LinearMap.pi_apply, map_sum, ← LinearMap.comp_apply]
   rw [Finset.sum_eq_single k (fun l _ hl ↦ by rw [hne k l hl.symm, LinearMap.zero_apply]) (by simp),
     hself, LinearMap.id_apply]
+
+/-- The ranges of the inclusions `LinearMap.single` of the factors of a finite product form an
+internal direct sum. -/
+theorem LinearMap.isInternal_range_single {R ι : Type*} [Ring R] [Finite ι] [DecidableEq ι]
+    {φ : ι → Type*} [∀ i, AddCommGroup (φ i)] [∀ i, Module R (φ i)] :
+    DirectSum.IsInternal fun i ↦ range (single R φ i) := by
+  refine DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top (fun i ↦ ?_)
+    (iSup_range_single R φ)
+  simpa [Set.mem_compl_singleton_iff] using
+    disjoint_single_single R φ {i} {i}ᶜ disjoint_compl_right

@@ -79,31 +79,19 @@ private lemma prod_rightCosetFactor_inv_pow_smul (g : G) (q : G ⧸ S) (m : ℕ)
   induction m with
   | zero => simp [rightCosetFactor_out]
   | succ m ih =>
-    rw [List.range_succ, List.map_append, List.prod_append, ih, List.map_singleton,
-      List.prod_singleton, ← map_mul, inv_pow, quotientRightRelEquivQuotientLeftRel_symm_smul,
-      rightCosetFactor_mul_rightCosetFactor, mul_assoc, ← pow_succ]
-
-/-- If the coinduced module of a nonzero free module is finite, then `S` has finite index: the
-coinduced module is `G ⧸ S → V` (`Representation.coindVEquivPi`), which maps onto `G ⧸ S → k`. -/
-private lemma finiteIndex_of_moduleFinite_coindV [Nontrivial V] [Module.Free k V]
-    [Module.Finite k (coindV S.subtype ρ)] : S.FiniteIndex := by
-  classical
-  have : Module.Finite k (G ⧸ S → V) := .equiv (coindVEquivPi S ρ)
-  have : Nontrivial k := Module.nontrivial k V
-  let b := Module.Free.chooseBasis k V
-  obtain ⟨i⟩ := b.index_nonempty
-  have : Module.Finite k (G ⧸ S → k) := .of_surjective (LinearMap.compLeft (b.coord i) (G ⧸ S))
-    fun u ↦ ⟨fun q ↦ u q • b i, funext fun q ↦ by simp⟩
-  have : Finite (G ⧸ S) := (Pi.linearIndependent_single_one (G ⧸ S) k).finite
-  exact Subgroup.finiteIndex_of_finite_quotient
+    rw [List.prod_range_succ, ih, ← map_mul, inv_pow,
+      quotientRightRelEquivQuotientLeftRel_symm_smul, rightCosetFactor_mul_rightCosetFactor,
+      mul_assoc, ← pow_succ]
 
 /-- **The characteristic polynomial of an induced representation.** Let `ρ` be a representation of
 `S` on a finite free module whose induced module is finite free, as it is when `S` has finite index
-in `G`. Then the characteristic polynomial of `g` on `Ind_S^G ρ` is the product, over the orbits
-`q` of `zpowers g` on `G ⧸ S`, of the characteristic polynomial of `ρ (r⁻¹ g ^ n r)` with `X ^ n`
-substituted for `X`, where `n` is the length of `q` and `r` the chosen representative of the chosen
-coset in `q`. The induced module is `G ⧸ S → V` (`Representation.coindVEquivPi`), so the instance
-arguments on it force `S` to have finite index unless `V = 0`. -/
+in `G` (`Representation.free_coindV`, `Representation.moduleFinite_coindV`). Then the
+characteristic polynomial of `g` on `Ind_S^G ρ` is the product, over the orbits `q` of `zpowers g`
+on `G ⧸ S`, of the characteristic polynomial of `ρ (r⁻¹ g ^ n r)` with `X ^ n` substituted for `X`,
+where `n` is the length of `q` and `r` the chosen representative of the chosen coset in `q`. The
+induced module is `G ⧸ S → V` (`Representation.coindVEquivPi`), so the instance arguments on it
+force `S` to have finite index unless `V = 0`
+(`Representation.finiteIndex_of_moduleFinite_coindV`). -/
 theorem charpoly_coind_apply [Module.Free k V] [Module.Finite k V]
     [Module.Free k (coindV S.subtype ρ)] [Module.Finite k (coindV S.subtype ρ)] (g : G)
     [Fintype (Quotient (orbitRel (zpowers g) (G ⧸ S)))] :

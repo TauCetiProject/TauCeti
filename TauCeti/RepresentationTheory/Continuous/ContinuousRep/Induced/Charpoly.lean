@@ -73,7 +73,6 @@ theorem charpoly_ind_apply (σ : ContinuousRep H A U) (hH : IsOpen (H : Set Γ))
   have := Module.Free.of_equiv (indVLinearEquivCoindV σ hH)
   have := Module.Finite.equiv (indVLinearEquivCoindV σ hH)
   rw [← (indVLinearEquivCoindV σ hH).charpoly_conj, indVLinearEquivCoindV_conj_ind,
-    Representation.charpoly_coind_apply]
-  rfl
+    Representation.charpoly_coind_apply, coe_toRepresentation]
 
 end TauCeti.ContinuousRep

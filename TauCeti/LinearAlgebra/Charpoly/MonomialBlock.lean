@@ -14,6 +14,7 @@ import TauCeti.Data.ZMod.Periodic
 import TauCeti.GroupTheory.Perm.Basic
 import TauCeti.LinearAlgebra.Charpoly.CyclicBlock
 import TauCeti.LinearAlgebra.Charpoly.Pi
+import TauCeti.LinearAlgebra.Pi.Range
 
 /-!
 # The characteristic polynomial of a block monomial endomorphism
@@ -77,24 +78,12 @@ theorem piMap_comp_funLeft_pow_apply (π : α → α) (B : α → Module.End R U
   | zero => simp
   | succ k ih =>
     rw [pow_succ', mul_apply_eq_comp, comp_apply, coe_piMap, Pi.map_apply, funLeft_apply, ih,
-      List.range_succ_eq_map, List.map_cons, List.map_map, List.prod_cons, mul_apply_eq_comp]
-    simp only [iterate_zero, id_eq, comp_def, iterate_succ_apply]
+      List.prod_range_succ', mul_apply_eq_comp]
+    simp only [iterate_zero, id_eq, iterate_succ_apply]
 
 end Semiring
 
 variable [CommRing R] [AddCommGroup U] [Module R U]
-
-/-- The coordinate lines of `α → U` form an internal direct sum, in any order. -/
-private lemma isInternal_range_single_comp [Finite α] [DecidableEq α] {ι : Type*} [DecidableEq ι]
-    {p : ι → α} (hp : Bijective p) :
-    DirectSum.IsInternal fun i ↦ range (single R (fun _ : α ↦ U) (p i)) := by
-  refine DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top ?_ ?_
-  · refine iSupIndep.comp (t := fun a : α ↦ range (single R (fun _ : α ↦ U) a)) (fun a ↦ ?_)
-      hp.injective
-    simpa [Set.mem_compl_singleton_iff] using
-      disjoint_single_single R (fun _ : α ↦ U) {a} {a}ᶜ disjoint_compl_right
-  · exact (hp.surjective.iSup_comp fun a : α ↦ range (single R (fun _ : α ↦ U) a)).trans
-      (iSup_range_single R _)
 
 /-- The points of a permutation of a finite type consisting of a single cycle, listed backwards
 along the cycle from `x` and indexed by `ZMod (Fintype.card α)`. -/
@@ -154,7 +143,11 @@ theorem charpoly_piMap_comp_funLeft_of_forall_sameCycle [Fintype α]
       simp [T, ha', ha'']
   have hrank (i j : ZMod n) : finrank R (V i) = finrank R (V j) := by
     rw [← (e i).finrank_eq, ← (e j).finrank_eq]
-  have hV := isInternal_range_single_comp (R := R) (U := U) hp
+  -- the coordinate lines, listed along `p`, form an internal direct sum
+  obtain ⟨hind, htop⟩ := (DirectSum.isInternal_submodule_iff_iSupIndep_and_iSup_eq_top _).1
+    (isInternal_range_single (R := R) (φ := fun _ : α ↦ U))
+  have hV : DirectSum.IsInternal V := DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top
+    (hind.comp hp.injective) ((hp.surjective.iSup_comp _).trans htop)
   rw [charpoly_eq_expand_charpoly_restrict_pow hV hF hrank 0]
   refine congrArg (expand R n) ?_
   -- on the coordinate at `p 0 = x`, the power `T ^ n` is the return map
@@ -168,9 +161,10 @@ theorem charpoly_piMap_comp_funLeft_of_forall_sameCycle [Fintype α]
         Nat.card_eq_fintype_card]
     rw [← h]
     exact iterate_minimalPeriod
-  rw [LinearEquiv.conj_apply_apply, LinearEquiv.symm_apply_apply]
-  change (T ^ n) (Pi.single (p 0) w : α → U) a =
-    (Pi.single (p 0) (((List.range n).map fun i ↦ B ((π ^ i) x)).prod w) : α → U) a
+  have he (w : U) : (e 0 w : α → U) = Pi.single (p 0) w :=
+    LinearEquiv.ofInjective_apply _ w
+  rw [LinearEquiv.conj_apply_apply, LinearEquiv.symm_apply_apply,
+    coe_restrict_apply (mapsTo_pow_self hF 0), he, he]
   simp only [T, piMap_comp_funLeft_pow_apply, hπn, hp0, Pi.single_apply]
   by_cases ha : a = x
   · subst ha
@@ -193,9 +187,12 @@ theorem charpoly_piMap_comp_funLeft_inv_smul {K : Type*} [Group K] [MulAction K 
   have := Fintype.ofFinite α
   let c : α → Quotient (orbitRel (zpowers g) α) := Quotient.mk _
   -- `g⁻¹` preserves the orbits
-  let π : Equiv.Perm α := MulAction.toPerm g⁻¹
-  have hπ (a : α) : c (π a) = c a :=
-    Quotient.sound (show π a ∈ orbit (zpowers g) a from ⟨⟨g⁻¹, inv_mem (mem_zpowers g)⟩, rfl⟩)
+  set π : Equiv.Perm α := MulAction.toPerm g⁻¹ with hπdef
+  have hπzpow (i : ℤ) (a : α) : (π ^ i) a = g⁻¹ ^ i • a := by
+    rw [hπdef, ← toPermHom_apply, ← map_zpow, toPermHom_apply, toPerm_apply]
+  have hπ (a : α) : c (π a) = c a := by
+    refine Quotient.sound (orbitRel_apply.2 (mem_orbit_iff.2 ⟨⟨g⁻¹, inv_mem (mem_zpowers g)⟩, ?_⟩))
+    rw [Subgroup.mk_smul, hπdef, toPerm_apply]
   let πq (q : Quotient (orbitRel (zpowers g) α)) : Equiv.Perm {a // c a = q} :=
     π.subtypePerm fun a ↦ by rw [hπ]
   -- split `α → U` along the orbits
@@ -219,12 +216,10 @@ theorem charpoly_piMap_comp_funLeft_inv_smul {K : Type*} [Group K] [MulAction K 
   have hx (y : {a // c a = q}) : (πq q).SameCycle ⟨q.out, hq⟩ y := by
     rw [Equiv.Perm.sameCycle_subtypePerm]
     have hy : y.val ∈ orbit (zpowers g) q.out := Quotient.exact (y.property.trans hq.symm)
-    obtain ⟨⟨_, k, rfl⟩, hk⟩ := mem_orbit_iff.1 hy
+    obtain ⟨x, hk⟩ := mem_orbit_iff.1 hy
+    obtain ⟨k, hkx⟩ := mem_zpowers_iff.1 x.property
     refine ⟨-k, ?_⟩
-    rw [← hk]
-    change (MulAction.toPermHom K α g⁻¹ ^ (-k)) q.out = _
-    rw [← map_zpow, inv_zpow', neg_neg]
-    rfl
+    rw [← hk, Subgroup.smul_def, ← hkx, hπzpow, inv_zpow', neg_neg]
   have hcard : Fintype.card {a // c a = q} = minimalPeriod (g • ·) q.out := by
     rw [minimalPeriod_eq_card]
     refine Fintype.card_congr (Equiv.subtypeEquivRight fun a ↦ ?_)
@@ -234,8 +229,6 @@ theorem charpoly_piMap_comp_funLeft_inv_smul {K : Type*} [Group K] [MulAction K 
   funext i
   congr 1
   simp only [πq, Equiv.Perm.subtypePerm_pow, Equiv.Perm.subtypePerm_apply]
-  change (MulAction.toPermHom K α g⁻¹ ^ i) q.out = _
-  rw [← map_pow]
-  rfl
+  rw [← zpow_natCast, hπzpow, zpow_natCast]
 
 end LinearMap

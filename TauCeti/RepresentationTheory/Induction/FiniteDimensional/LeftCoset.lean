@@ -31,6 +31,11 @@ coinduction, with no finiteness assumption on `S`. In them `g` permutes the cose
 (`Representation.coindVEquivPi_conj_coind`). An element of the normal core of `S` fixes every coset,
 so it acts diagonally (`Representation.coindVEquivPi_conj_coind_of_mem_normalCore`).
 
+Through these coordinates, coinduction from a subgroup of finite index preserves finite free
+modules (`Representation.free_coindV`, `Representation.moduleFinite_coindV`). Conversely, if the
+coinduced module of a nonzero free module is finite, then `S` has finite index
+(`Representation.finiteIndex_of_moduleFinite_coindV`).
+
 ## References
 
 * J.-P. Serre, *Linear Representations of Finite Groups*, §7.1.
@@ -203,5 +208,28 @@ theorem coindVEquivPi_conj_coind_of_mem_normalCore {g : G} (hg : g ∈ S.normalC
   refine rightCosetFactor_eq_of_fixed S g _ ?_
   rw [← S.out_mul_mul_out_inv_mem_iff]
   exact hg _
+
+/-- Coinduction from a subgroup of finite index preserves free modules. -/
+instance free_coindV [S.FiniteIndex] [Module.Free k V] : Module.Free k (coindV S.subtype ρ) :=
+  .of_equiv (coindVEquivPi S ρ).symm
+
+/-- Coinduction from a subgroup of finite index preserves finite modules. -/
+instance moduleFinite_coindV [S.FiniteIndex] [Module.Finite k V] :
+    Module.Finite k (coindV S.subtype ρ) :=
+  .equiv (coindVEquivPi S ρ).symm
+
+/-- If the coinduced module of a nonzero free module is finite, then `S` has finite index: the
+coinduced module is `G ⧸ S → V` (`Representation.coindVEquivPi`), which maps onto `G ⧸ S → k`. -/
+theorem finiteIndex_of_moduleFinite_coindV [Nontrivial V] [Module.Free k V]
+    [Module.Finite k (coindV S.subtype ρ)] : S.FiniteIndex := by
+  classical
+  have : Module.Finite k (G ⧸ S → V) := .equiv (coindVEquivPi S ρ)
+  have : Nontrivial k := Module.nontrivial k V
+  let b := Module.Free.chooseBasis k V
+  obtain ⟨i⟩ := b.index_nonempty
+  have : Module.Finite k (G ⧸ S → k) := .of_surjective (LinearMap.compLeft (b.coord i) (G ⧸ S))
+    fun u ↦ ⟨fun q ↦ u q • b i, funext fun q ↦ by simp⟩
+  have : Finite (G ⧸ S) := (Pi.linearIndependent_single_one (G ⧸ S) k).finite
+  exact Subgroup.finiteIndex_of_finite_quotient
 
 end Representation
