@@ -111,6 +111,36 @@ theorem ofKaehler_eq_zero_iff {x : Ω[A⁄K]} :
     ofKaehler K A x = 0 ↔ ∀ N : Submodule A Ω[A⁄K], Module.Finite A (Ω[A⁄K] ⧸ N) → x ∈ N :=
   (Submodule.Quotient.mk_eq_zero (finiteKer K A)).trans (by simp [finiteKer, Submodule.mem_iInf])
 
+variable {K A} in
+/-- Any `A`-linear map out of `Ω[A⁄K]` whose quotient by its kernel is finite over `A`
+annihilates the kernel of `ofKaehler K A`. -/
+theorem map_eq_zero_of_mem_ker_ofKaehler {Q : Type*} [AddCommGroup Q] [Module A Q]
+    (ψ : Ω[A⁄K] →ₗ[A] Q) [Module.Finite A (Ω[A⁄K] ⧸ LinearMap.ker ψ)] {x : Ω[A⁄K]}
+    (hx : x ∈ LinearMap.ker (ofKaehler K A)) : ψ x = 0 :=
+  LinearMap.mem_ker.mp <|
+    ofKaehler_eq_zero_iff.mp (LinearMap.mem_ker.mp hx) (LinearMap.ker ψ) inferInstance
+
+variable {K A} in
+/-- Along a surjective algebra homomorphism in a commutative square of algebras,
+`KaehlerDifferential.map` sends the kernel of `ofKaehler K A` into the kernel of
+`ofKaehler K' B`. -/
+theorem ofKaehler_kaehlerMap_eq_zero_of_surjective {K' B : Type*} [CommRing K'] [CommRing B]
+    [Algebra K K'] [Algebra K' B] [Algebra A B] [Algebra K B]
+    [IsScalarTower K A B] [IsScalarTower K K' B]
+    (h : Function.Surjective (algebraMap A B)) {x : Ω[A⁄K]}
+    (hx : x ∈ LinearMap.ker (ofKaehler K A)) :
+    ofKaehler K' B (KaehlerDifferential.map K K' A B x) = 0 := by
+  refine ofKaehler_eq_zero_iff.mpr fun N hN ↦ ?_
+  have : Module.Finite A B := Module.Finite.of_surjective (Algebra.linearMap A B) h
+  have : Module.Finite A (Ω[B⁄K'] ⧸ N) := Module.Finite.trans B _
+  let ψ : Ω[A⁄K] →ₗ[A] (Ω[B⁄K'] ⧸ N) :=
+    (N.mkQ.restrictScalars A).comp (KaehlerDifferential.map K K' A B)
+  have hψ : Function.Surjective ψ :=
+    N.mkQ_surjective.comp (KaehlerDifferential.map_surjective_of_surjective K K' A B h)
+  have : Module.Finite A (Ω[A⁄K] ⧸ LinearMap.ker ψ) :=
+    Module.Finite.equiv (ψ.quotKerEquivOfSurjective hψ).symm
+  exact (Submodule.Quotient.mk_eq_zero N).mp (map_eq_zero_of_mem_ker_ofKaehler ψ hx)
+
 /-- The **universal derivation** `d : A → Ω¹_{A/K}`. -/
 noncomputable def d : Derivation K A (Omega K A) :=
   (ofKaehler K A).compDer (KaehlerDifferential.D K A)

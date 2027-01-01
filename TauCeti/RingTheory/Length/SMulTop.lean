@@ -18,7 +18,9 @@ import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.RingTheory.AdicCompletion.Exactness
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.Ideal.Operations.Pi
+import TauCeti.RingTheory.Ideal.Quotient.Finite
 import TauCeti.RingTheory.Length
+import TauCeti.RingTheory.Length.Algebra
 
 /-!
 # Lengths of the quotients `M ⧸ I • N`
@@ -55,10 +57,11 @@ the length of `M` itself, which over a field `A ⧸ I` is its rank.
   `R ⧸ (I ⊔ J)`.
 * `Ideal.length_quotient_pow_succ_smul_top`: the length of the next adic truncation is the sum of
   the current truncation length and the graded-piece length.
-* `Ideal.isFiniteLength_smul_top_quotient_smul_top` and
-  `Ideal.isFiniteLength_quotient_pow_smul_top`: finite colength of `IM` implies finite length of
-  `(JM)/I(JM)` for finitely generated `J`, and finite colength of all powers of finitely generated
-  `I`.
+* `Ideal.isFiniteLength_smul_top_quotient_smul_top`,
+  `Ideal.isFiniteLength_quotient_pow_smul_top`, and
+  `Ideal.isFiniteLength_quotient_pow_smul_top_of_finite`: finite colength of `IM` implies finite
+  length of `(JM)/I(JM)` for finitely generated `J`, finite colength of all powers of finitely
+  generated `I`, and finite length over any base ring `A` with `R ⧸ I` finite over `A`.
 * `Ideal.min_length_le_length_quotient_pow_smul_top`: for `M` finitely generated and `I` in the
   Jacobson radical, `M / I ^ k M` has length at least the minimum of `k` and the length of `M`.
 * `Ideal.length_quotient_smul_top_eq_length_quotient_comap_subtype_add`: for a submodule `N`,
@@ -296,6 +299,22 @@ theorem isFiniteLength_quotient_pow_smul_top (I : Ideal R) (hI : I.FG)
       ⟨(Module.length_ne_top_iff.mpr
           (I.isFiniteLength_smul_top_quotient_smul_top hI.pow hM)).lt_top,
         (Module.length_ne_top_iff.mpr ih).lt_top⟩).ne
+
+/-- If `I` is finitely generated, `R ⧸ I` is finite over a base ring `A`, and `M / IM` has finite
+length over `R`, then `M / I ^ n M` has finite length over `A` for every `n`. No finiteness
+assumption on `M` or noetherian assumption on `A` or `R` is required. -/
+theorem isFiniteLength_quotient_pow_smul_top_of_finite {A : Type*} [CommRing A] [Algebra A R]
+    [Module A M] [IsScalarTower A R M] (I : Ideal R) (hI : I.FG) [Module.Finite A (R ⧸ I)]
+    (hM : IsFiniteLength R (M ⧸ (I • (⊤ : Submodule R M)))) (n : ℕ) :
+    IsFiniteLength A (M ⧸ (I ^ n • (⊤ : Submodule R M))) := by
+  have : Module.Finite R I := Module.Finite.iff_fg.mpr hI
+  have : Module.Finite A (R ⧸ I ^ n) := I.moduleFinite_quotient_pow n
+  have htor := Module.isTorsionBySet_quotient_ideal_smul M (I ^ n)
+  let _ := htor.module
+  have _ := htor.isScalarTower (S := A)
+  have _ := htor.isScalarTower (S := R)
+  exact (TauCeti.isFiniteLength_iff_of_finite A (R ⧸ I ^ n) _).mp
+    (TauCeti.isFiniteLength_of_tower R (I.isFiniteLength_quotient_pow_smul_top hI hM n))
 
 /-- **A lower bound for the lengths of adic truncations.** If `M` is finitely generated
 and `I` is a finitely generated ideal contained in the Jacobson radical, then `M / I ^ k M` has

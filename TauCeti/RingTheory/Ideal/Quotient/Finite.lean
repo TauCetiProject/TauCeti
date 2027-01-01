@@ -6,21 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
-public import Mathlib.RingTheory.FiniteLength
 public import Mathlib.RingTheory.Ideal.Cotangent
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.Noetherian.Defs
 import TauCeti.Algebra.Module.Submodule.Finite
 import TauCeti.Algebra.Order.Monoid.Unbundled.Pow
-import TauCeti.RingTheory.Artinian.FiniteLength
 import TauCeti.RingTheory.Ideal.Extended
 import TauCeti.RingTheory.Ideal.Operations
-import Mathlib.Algebra.Module.Torsion.Basic
 import Mathlib.GroupTheory.FiniteAbelian.Basic
 import Mathlib.LinearAlgebra.TensorProduct.Quotient
-import Mathlib.RingTheory.Artinian.Module
-import Mathlib.RingTheory.Finiteness.Ideal
-import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 import Mathlib.RingTheory.Noetherian.Basic
 import Mathlib.RingTheory.TensorProduct.Finite
 -- Private: products indexed by a list and finiteness of a sigma type of tuples are used only
@@ -66,9 +60,6 @@ the base field.
   is finitely generated over `R`.
 * `Ideal.moduleFinite_quotient_pow`: the powers of a finitely generated ideal with module-finite
   quotient have module-finite quotients.
-* `Ideal.isFiniteLength_quotient_pow_smul`: for a finitely generated maximal ideal `m` of an
-  `A`-algebra `R` with `R ⧸ m` finite over `A` and a finite `R`-module `M`, the quotient
-  `M ⧸ (m ^ n • ⊤)` has finite length as an `A`-module for every `n`.
 * `Ideal.moduleFinite_map_mk_pow`, `Ideal.finite_map_mk_pow`: if `I / I ^ 2` is module-finite,
   respectively finite, then so are the ideals `I / I ^ s` of `R ⧸ I ^ s`.
 * `Ideal.fg_of_le_of_finite_quotient`: over a noetherian base, an ideal containing a finitely
@@ -303,67 +294,6 @@ theorem moduleFinite_quotient_pow {A R : Type*} [CommSemiring A] [CommRing R] [A
   | succ n ih =>
     rw [pow_succ']
     exact finite_quotient_mul I (I ^ n)
-
-/-- A finite `R`-module annihilated by a maximal ideal `m` with `R ⧸ m` finite over `A` has finite
-length as an `A`-module: `A` acts on it through the field `A ⧸ ker (A → R ⧸ m)`. -/
-private theorem isFiniteLength_of_isTorsionBySet_isMaximal {A R N : Type*} [CommRing A]
-    [CommRing R] [Algebra A R] [AddCommGroup N] [Module R N] [Module A N] [IsScalarTower A R N]
-    [Module.Finite R N] (m : Ideal R) [m.IsMaximal] [Module.Finite A (R ⧸ m)]
-    (hN : Module.IsTorsionBySet R N m) : IsFiniteLength A N := by
-  let := hN.module
-  have := hN.isScalarTower (S := A)
-  have := hN.isScalarTower (S := R)
-  have : Module.Finite (R ⧸ m) N := .of_restrictScalars_finite R (R ⧸ m) N
-  have : Module.Finite A N := .trans (R ⧸ m) N
-  let := Ideal.Quotient.field m
-  let I := RingHom.ker (algebraMap A (R ⧸ m))
-  have : Algebra.IsIntegral A (R ⧸ m) := .of_finite A (R ⧸ m)
-  have : I.IsMaximal := Algebra.ker_algebraMap_isMaximal_of_isIntegral A (R ⧸ m)
-  have hNI : Module.IsTorsionBySet A N I := fun x ⟨a, ha⟩ ↦ by
-    rw [← algebraMap_smul (R ⧸ m) a x, RingHom.mem_ker.mp ha, zero_smul]
-  let := Ideal.Quotient.field I
-  exact TauCeti.isFiniteLength_of_isTorsionBySet hNI
-
-/-- If `m` is a finitely generated maximal ideal of an `A`-algebra `R` with `R ⧸ m` finite over
-`A`, and `M` is a finite `R`-module, then `M ⧸ (m ^ n • ⊤)` has finite length as an `A`-module
-for every `n`. No noetherian assumption on `A` or `R` is needed: `A` acts on each subquotient
-`(m ^ k • ⊤) ⧸ (m ^ (k + 1) • ⊤)` through the field `A ⧸ ker (A → R ⧸ m)`. -/
-theorem isFiniteLength_quotient_pow_smul {A R M : Type*} [CommRing A] [CommRing R] [Algebra A R]
-    [AddCommGroup M] [Module R M] [Module A M] [IsScalarTower A R M] [Module.Finite R M]
-    (m : Ideal R) [Module.Finite R m] [m.IsMaximal] [Module.Finite A (R ⧸ m)] (n : ℕ) :
-    IsFiniteLength A (M ⧸ (m ^ n • (⊤ : Submodule R M))) := by
-  induction n with
-  | zero =>
-    have : Subsingleton (M ⧸ (m ^ 0 • (⊤ : Submodule R M))) := by
-      rw [pow_zero, one_smul]
-      infer_instance
-    exact .of_subsingleton
-  | succ n ih =>
-    set P : Submodule R M := m ^ n • ⊤
-    set Q : Submodule R M := m ^ (n + 1) • ⊤
-    have hQP : Q ≤ P := Submodule.smul_mono_left (Ideal.pow_le_pow_right (Nat.le_succ n))
-    let N : Submodule R (M ⧸ Q) := P.map Q.mkQ
-    have hPfg : P.FG :=
-      Submodule.FG.smul (Ideal.FG.pow (Module.Finite.iff_fg.mp ‹Module.Finite R m›))
-        Module.Finite.fg_top
-    have : Module.Finite R N := Module.Finite.iff_fg.mpr (hPfg.map Q.mkQ)
-    have htor : Module.IsTorsionBySet R N m := by
-      rintro ⟨x, hx⟩ ⟨r, hr⟩
-      rcases hx with ⟨y, hy, rfl⟩
-      refine Subtype.ext ((Submodule.Quotient.mk_eq_zero Q).mpr ?_)
-      have hmem : r • y ∈ m • P := Submodule.smul_mem_smul hr hy
-      simpa only [P, Q, ← Submodule.mul_smul, ← pow_succ'] using hmem
-    have hN : IsFiniteLength A (N.restrictScalars A) :=
-      @isFiniteLength_of_isTorsionBySet_isMaximal A R N _ _ _ _ _ _
-        (IsScalarTower.of_algebraMap_smul fun a x ↦ Subtype.ext (algebraMap_smul R a x.val))
-        _ m _ _ htor
-    have hQeq : ((M ⧸ Q) ⧸ N.restrictScalars A) ≃ₗ[A] M ⧸ P :=
-      (Submodule.quotientQuotientEquivQuotient Q P hQP).restrictScalars A
-    have hquot : IsFiniteLength A ((M ⧸ Q) ⧸ N.restrictScalars A) :=
-      hQeq.symm.isFiniteLength ih
-    rw [isFiniteLength_iff_isNoetherian_isArtinian] at hN hquot ⊢
-    exact ⟨(isNoetherian_iff_submodule_quotient (N.restrictScalars A)).mpr ⟨hN.1, hquot.1⟩,
-      (isArtinian_iff_submodule_quotient (N.restrictScalars A)).mpr ⟨hN.2, hquot.2⟩⟩
 
 /-- Over a noetherian base ring `A`, an ideal `I` of an `A`-algebra `R` is finitely generated as
 soon as it contains a finitely generated ideal `J` such that `R ⧸ J` is a finite `A`-module:

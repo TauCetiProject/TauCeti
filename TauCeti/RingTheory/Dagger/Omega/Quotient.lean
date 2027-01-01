@@ -65,21 +65,8 @@ theorem finite_of_surjective [Module.Finite A (Omega R A)]
   let f := (ofKaehler R B).restrictScalars A ∘ₗ KaehlerDifferential.map R R A B
   have hf : Function.Surjective f := (ofKaehler_surjective R B).comp
     (KaehlerDifferential.map_surjective_of_surjective R R A B h)
-  have hker : LinearMap.ker (ofKaehler R A) ≤ LinearMap.ker f := by
-    intro x hx
-    apply ofKaehler_eq_zero_iff.mpr
-    intro N hN
-    -- A finite quotient over `B` stays finite over the surjecting ring `A`.
-    have : Module.Finite A B := (RingHom.finite_algebraMap).mp (.of_surjective _ h)
-    have : Module.Finite A (Ω[B⁄R] ⧸ N) := Module.Finite.trans B _
-    let g := (N.mkQ.restrictScalars A).comp (KaehlerDifferential.map R R A B)
-    have hg : Function.Surjective g := N.mkQ_surjective.comp
-      (KaehlerDifferential.map_surjective_of_surjective R R A B h)
-    have : Module.Finite A (Ω[A⁄R] ⧸ LinearMap.ker g) :=
-      Module.Finite.equiv (g.quotKerEquivOfSurjective hg).symm
-    exact (Submodule.Quotient.mk_eq_zero N).mp <|
-      LinearMap.mem_ker.mp <|
-        (ofKaehler_eq_zero_iff.mp (LinearMap.mem_ker.mp hx)) (LinearMap.ker g) this
+  have hker : LinearMap.ker (ofKaehler R A) ≤ LinearMap.ker f :=
+    fun _ hx ↦ ofKaehler_kaehlerMap_eq_zero_of_surjective (K := R) (K' := R) h hx
   let g := (ofKaehler R A).liftOfSurjective (ofKaehler_surjective R A) ⟨f, hker⟩
   have hg : Function.Surjective g := by
     intro y
