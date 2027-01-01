@@ -46,8 +46,8 @@ curve, not a circle — on the image side.
 The Jordan-curve statements are for a subset of an arbitrary topological space, as in
 `TauCeti/Topology/JordanCurve/Basic.lean`; no separation axiom is needed, because the curve carries
 the subspace topology of a space homeomorphic to the circle and every hypothesis is checked there.
-The exception is `TauCeti.not_isJordanCurve_of_forall_isPreconnected_inter`, where the space is
-Hausdorff, so that the two arcs are closed in it.
+The exception is `TauCeti.not_isJordanCurve_of_forall_isClosed_isPreconnected_inter`, where the
+space is Hausdorff, so that the two arcs are closed in it.
 The corollaries for a circle `Metric.sphere c r` of `ℂ` are the case the conformal layers consume.
 
 ## Main results
@@ -64,8 +64,8 @@ The corollaries for a circle `Metric.sphere c r` of `ℂ` are the case the confo
   is the union of two closed arcs meeting exactly in two given points.
 * `TauCeti.IsJordanCurve.not_isPreconnected_sdiff_pair` — consequently two points always separate a
   Jordan curve.
-* `TauCeti.not_isJordanCurve_of_forall_isPreconnected_inter` — a Hausdorff space in which the
-  intersection of any two closed preconnected sets is preconnected contains no Jordan curve.
+* `TauCeti.not_isJordanCurve_of_forall_isClosed_isPreconnected_inter` — a Hausdorff space in which
+  the intersection of any two closed preconnected sets is preconnected contains no Jordan curve.
 * `Set.not_isJordanCurve_of_linearOrder` — a linear order with a topology in which `≤` is
   closed, such as the real line or the unit interval, contains no Jordan curve.
 * `TauCeti.isPathConnected_sphere_sdiff_singleton`,
@@ -212,7 +212,7 @@ theorem IsJordanCurve.exists_isCompact_isConnected_union_eq_inter_eq_pair (h : I
 
 /-- A Hausdorff space in which the intersection of any two closed preconnected sets is preconnected
 contains no Jordan curve. -/
-theorem not_isJordanCurve_of_forall_isPreconnected_inter [T2Space X]
+theorem not_isJordanCurve_of_forall_isClosed_isPreconnected_inter [T2Space X]
     (h : ∀ ⦃s t : Set X⦄, IsClosed s → IsClosed t → IsPreconnected s → IsPreconnected t →
       IsPreconnected (s ∩ t)) (C : Set X) : ¬ IsJordanCurve C := by
   intro hC

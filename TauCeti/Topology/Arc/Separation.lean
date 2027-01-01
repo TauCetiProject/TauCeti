@@ -56,9 +56,9 @@ locally connected.
   nonempty, provided that any two distinct points of it are the ends of exactly one arc.
 * `IsPreconnected.inter_of_forall_not_isJordanCurve`: in a locally path-connected Hausdorff space
   without Jordan curves, the intersection of two preconnected sets is preconnected.
-* `TauCeti.forall_not_isJordanCurve_iff_forall_isPreconnected_inter`: a locally path-connected
-  Hausdorff space contains no Jordan curve if and only if the intersection of any two closed
-  preconnected subsets is preconnected.
+* `TauCeti.forall_not_isJordanCurve_iff_forall_isClosed_isPreconnected_inter`: a locally
+  path-connected Hausdorff space contains no Jordan curve if and only if the intersection of any two
+  closed preconnected subsets is preconnected.
 * `IsPreconnected.locallyPathConnectedSpace_of_existsUnique`: in a locally path-connected Hausdorff
   space, a preconnected set is locally path-connected if any two distinct points of it are the ends
   of exactly one arc of the space.
@@ -146,11 +146,11 @@ theorem _root_.IsPreconnected.inter_of_forall_not_isJordanCurve {t : Set X} (hs 
 /-- **Jordan curves and intersections of closed connected sets.** A locally path-connected Hausdorff
 space contains no Jordan curve if and only if the intersection of any two closed preconnected
 subsets is preconnected. -/
-theorem forall_not_isJordanCurve_iff_forall_isPreconnected_inter :
+theorem forall_not_isJordanCurve_iff_forall_isClosed_isPreconnected_inter :
     (∀ C : Set X, ¬ IsJordanCurve C) ↔ ∀ ⦃s t : Set X⦄, IsClosed s → IsClosed t →
       IsPreconnected s → IsPreconnected t → IsPreconnected (s ∩ t) :=
   ⟨fun h _ _ _ _ hs ht ↦ hs.inter_of_forall_not_isJordanCurve ht h,
-    not_isJordanCurve_of_forall_isPreconnected_inter⟩
+    not_isJordanCurve_of_forall_isClosed_isPreconnected_inter⟩
 
 /-- In a locally path-connected Hausdorff space, a preconnected set is locally path-connected if any
 two distinct points of it are the ends of exactly one arc in the space. -/

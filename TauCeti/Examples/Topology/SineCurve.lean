@@ -27,9 +27,9 @@ of the limit segment, it contains the whole segment.
 
 ## Main results
 
-* `IsClosed.isPreconnected_inter_warsawCircleSineCurve`: in the closed sine curve, the
+* `IsClosed.isPreconnected_inter_of_warsawCircleSineCurve`: in the closed sine curve, the
   intersection of two closed preconnected sets is preconnected.
-* `Set.not_isJordanCurve_warsawCircleSineCurve`: the closed sine curve contains no Jordan curve.
+* `Set.not_isJordanCurve_of_warsawCircleSineCurve`: the closed sine curve contains no Jordan curve.
 * `TauCeti.Examples.SineCurve.not_locallyConnectedSpace`: it is not locally connected.
 -/
 
@@ -127,7 +127,7 @@ private theorem isPreconnected_inter_of_fst_eq_zero (hs : IsPreconnected s) (ht 
         mem_of_fst_eq ht htc hq hq₀ hrt ((hs₀ p hp).trans (hs₀ r hrs).symm)]
 
 /-- In the closed sine curve, the intersection of two closed preconnected sets is preconnected. -/
-theorem _root_.IsClosed.isPreconnected_inter_warsawCircleSineCurve (hs : IsClosed s)
+theorem _root_.IsClosed.isPreconnected_inter_of_warsawCircleSineCurve (hs : IsClosed s)
     (ht : IsClosed t) (hsc : IsPreconnected s) (htc : IsPreconnected t) :
     IsPreconnected (s ∩ t) := by
   by_cases! hs₀ : ∀ p ∈ s, p.val.fst = 0
@@ -155,15 +155,15 @@ theorem _root_.IsClosed.isPreconnected_inter_warsawCircleSineCurve (hs : IsClose
     (inter_subset_left.trans (image_subset_range f s))).isPreconnected
 
 /-- The closed sine curve contains no Jordan curve. -/
-theorem _root_.Set.not_isJordanCurve_warsawCircleSineCurve (C : Set warsawCircleSineCurve) :
+theorem _root_.Set.not_isJordanCurve_of_warsawCircleSineCurve (C : Set warsawCircleSineCurve) :
     ¬ IsJordanCurve C :=
-  not_isJordanCurve_of_forall_isPreconnected_inter
-    (fun _ _ ↦ IsClosed.isPreconnected_inter_warsawCircleSineCurve) C
+  not_isJordanCurve_of_forall_isClosed_isPreconnected_inter
+    (fun _ _ ↦ IsClosed.isPreconnected_inter_of_warsawCircleSineCurve) C
 
 /-- Every nonempty closed connected subset of the closed sine curve is unicoherent. -/
 example (hs : IsClosed s) (hsc : IsConnected s) : UnicoherentSpace s :=
-  forall_isPreconnected_inter_iff_forall_unicoherentSpace.1
-    (fun _ _ ↦ IsClosed.isPreconnected_inter_warsawCircleSineCurve) hs hsc
+  forall_isClosed_isPreconnected_inter_iff_forall_unicoherentSpace.1
+    (fun _ _ ↦ IsClosed.isPreconnected_inter_of_warsawCircleSineCurve) hs hsc
 
 /-- The closed sine curve is not locally connected. -/
 theorem not_locallyConnectedSpace : ¬ LocallyConnectedSpace warsawCircleSineCurve := by
@@ -203,9 +203,9 @@ example : CompactSpace warsawCircleSineCurve ∧ ConnectedSpace warsawCircleSine
       IsArcBetween x y t → s = t) ∧
     ¬ DendriteSpace warsawCircleSineCurve := by
   refine ⟨compactSpace, isConnected_iff_connectedSpace.1 ?_, inferInstance,
-    fun _ _ ↦ IsClosed.isPreconnected_inter_warsawCircleSineCurve,
+    fun _ _ ↦ IsClosed.isPreconnected_inter_of_warsawCircleSineCurve,
     forall_not_isJordanCurve_iff_forall_isArcBetween_eq.1
-      not_isJordanCurve_warsawCircleSineCurve,
+      not_isJordanCurve_of_warsawCircleSineCurve,
     fun _ ↦ not_locallyConnectedSpace inferInstance⟩
   have h : warsawCircleSineGraph = (fun x ↦ (x, Real.sin x⁻¹)) '' Ioc 0 1 := by
     ext r

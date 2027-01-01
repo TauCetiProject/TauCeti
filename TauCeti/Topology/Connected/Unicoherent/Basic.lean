@@ -32,9 +32,9 @@ Jordan curve theorem.
 * `IsPreconnected.inter_of_union_eq_univ`, `IsConnected.inter_of_union_eq_univ`: two closed
   (pre)connected sets covering a unicoherent space have a (pre)connected intersection.
 * `TauCeti.unicoherentSpace_iff_isConnected_inter`: the definition in terms of connected sets.
-* `TauCeti.forall_isPreconnected_inter_iff_forall_unicoherentSpace`: the intersection of any two
-  closed preconnected sets of a space is preconnected if and only if every nonempty closed connected
-  subset is unicoherent.
+* `TauCeti.forall_isClosed_isPreconnected_inter_iff_forall_unicoherentSpace`: the intersection of
+  any two closed preconnected sets of a space is preconnected if and only if every nonempty closed
+  connected subset is unicoherent.
 * `Homeomorph.unicoherentSpace_iff`: unicoherence is invariant under homeomorphisms.
 * `TauCeti.UnicoherentSpace.of_forall_not_disjoint`: to prove that a connected space is unicoherent,
   it is enough that the intersection of two closed preconnected sets covering it is never the union
@@ -110,7 +110,7 @@ theorem unicoherentSpace_iff_isConnected_inter :
 /-- **Hereditary unicoherence.** In a topological space, the intersection of any two closed
 preconnected sets is preconnected if and only if every nonempty closed connected subset is
 unicoherent as a subspace. -/
-theorem forall_isPreconnected_inter_iff_forall_unicoherentSpace :
+theorem forall_isClosed_isPreconnected_inter_iff_forall_unicoherentSpace :
     (∀ ⦃s t : Set X⦄, IsClosed s → IsClosed t → IsPreconnected s → IsPreconnected t →
       IsPreconnected (s ∩ t)) ↔ ∀ ⦃k : Set X⦄, IsClosed k → IsConnected k → UnicoherentSpace k := by
   refine ⟨fun H k hk hkc ↦ ?_, fun H s t hsc htc hs ht ↦ ?_⟩

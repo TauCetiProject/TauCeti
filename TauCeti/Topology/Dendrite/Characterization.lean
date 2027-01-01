@@ -15,8 +15,8 @@ import TauCeti.Topology.JordanCurve.Separation
 A compact, connected, locally connected, metrizable space is a dendrite if and only if any two arcs
 in it with the same ends are equal, and if and only if the intersection of any two closed
 preconnected subsets is preconnected. By
-`TauCeti.forall_isPreconnected_inter_iff_forall_unicoherentSpace` the second condition says that
-every nonempty closed connected subset is unicoherent.
+`TauCeti.forall_isClosed_isPreconnected_inter_iff_forall_unicoherentSpace` the second condition says
+that every nonempty closed connected subset is unicoherent.
 
 Local connectedness is needed in both: the closed topologist's sine curve is a compact, connected,
 metrizable space that satisfies both conditions, and it is not a dendrite.
@@ -31,7 +31,7 @@ metrizable space that satisfies both conditions, and it is not a dendrite.
 
 The parts of the proofs that concern simple closed curves need neither compactness nor
 metrizability. They are `TauCeti.forall_not_isJordanCurve_iff_forall_isArcBetween_eq`, for Hausdorff
-spaces, and `TauCeti.forall_not_isJordanCurve_iff_forall_isPreconnected_inter`, for locally
+spaces, and `TauCeti.forall_not_isJordanCurve_iff_forall_isClosed_isPreconnected_inter`, for locally
 path-connected Hausdorff spaces.
 
 ## References
@@ -68,9 +68,9 @@ subsets is preconnected. -/
 theorem dendriteSpace_iff_forall_isClosed_isPreconnected_inter :
     DendriteSpace X ↔ ∀ ⦃s t : Set X⦄, IsClosed s → IsClosed t →
       IsPreconnected s → IsPreconnected t → IsPreconnected (s ∩ t) :=
-  ⟨fun _ ↦ forall_not_isJordanCurve_iff_forall_isPreconnected_inter.1
+  ⟨fun _ ↦ forall_not_isJordanCurve_iff_forall_isClosed_isPreconnected_inter.1
       DendriteSpace.not_isJordanCurve,
     fun h ↦ dendriteSpace_iff_forall_not_isJordanCurve.2
-      (not_isJordanCurve_of_forall_isPreconnected_inter h)⟩
+      (not_isJordanCurve_of_forall_isClosed_isPreconnected_inter h)⟩
 
 end TauCeti
