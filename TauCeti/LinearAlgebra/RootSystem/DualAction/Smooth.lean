@@ -22,6 +22,8 @@ is the general fact that trivial representations are smooth.
 
 * `RootPairing.isSmooth_dualGaloisRepresentation_of_isOpen_ker`: an action with open kernel is
   smooth on coweights.
+* `RootPairing.isOfFinOrder_of_isSmooth_dualGaloisRepresentation`: if `Γ` is compact and the action
+  on a finitely generated coweight module is smooth, every element of `Γ` acts with finite order.
 * `RootPairing.isSmooth_dualGaloisRepresentation_comp_subtype`: smoothness passes to subgroups.
 * `RootPairing.isSmooth_fundamentalGroupRepresentation`: the action on the algebraic fundamental
   group is smooth when that on cocharacters is.
@@ -46,6 +48,21 @@ theorem isSmooth_dualGaloisRepresentation_of_isOpen_ker [SeparatelyContinuousMul
   isSmooth_of_isOpen_of_forall_apply_eq h fun σ hσ x ↦ by
     rw [dualGaloisRepresentation_apply, dualGaloisAction_apply, MonoidHom.mem_ker.mp hσ, map_one,
       one_smul]
+
+/-- **Elements of a compact group act with finite order**, if the action on the coweights is smooth
+and the coweights are finitely generated. -/
+theorem isOfFinOrder_of_isSmooth_dualGaloisRepresentation [SeparatelyContinuousMul Γ]
+    [CompactSpace Γ] [Module.Finite R N] [IsSmooth (P.dualGaloisRepresentation μ)] (γ : Γ) :
+    IsOfFinOrder (μ γ) := by
+  have := Subgroup.quotient_finite_of_isOpen _
+    (IsSmooth.isOpen_ker (ρ := P.dualGaloisRepresentation μ))
+  obtain ⟨n, hn, -, h⟩ := Subgroup.exists_pow_mem_of_index_ne_zero
+    (Subgroup.index_ne_zero_of_finite (H := (P.dualGaloisRepresentation μ).ker)) γ
+  refine isOfFinOrder_iff_pow_eq_one.mpr ⟨n, hn, (Equiv.autFlip P).injective <|
+    Equiv.weightHom_injective P.flip <| LinearEquiv.ext fun x ↦ ?_⟩
+  rw [← map_pow, Equiv.weightHom_apply_eq_smul, ← dualGaloisAction_apply,
+    ← dualGaloisRepresentation_apply, MonoidHom.mem_ker.mp h]
+  simp
 
 /-- The restriction to a subgroup of an action smooth on coweights is smooth on coweights. -/
 instance isSmooth_dualGaloisRepresentation_comp_subtype [IsSmooth (P.dualGaloisRepresentation μ)]

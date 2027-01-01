@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.RootSystem.FundamentalDomain
 public import TauCeti.LinearAlgebra.RootSystem.Opposition.BasedAut
 import Mathlib.GroupTheory.GroupAction.Blocks
 import TauCeti.LinearAlgebra.RootSystem.Flip
+import TauCeti.LinearAlgebra.RootSystem.HomInvariance
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.RootSpan
 import TauCeti.LinearAlgebra.RootSystem.CoweightLattice.Automorphism
@@ -47,6 +48,8 @@ coweights, for instance of the geometric conjugacy class of a cocharacter of a r
   exactly when they lie in one Weyl orbit.
 * `RootPairing.dominantRepresentative_map_smul`: equivariance under automorphisms, and
   `RootPairing.dominantRepresentative_smul_of_mem_basedAut` for those preserving the base.
+* `RootPairing.Hom.weightMap_dominantRepresentative`: a morphism of root pairings compatible with
+  the bases commutes with taking the dominant representative.
 * `RootPairing.mk_rootSpan_dominantRepresentative`: a weight and its dominant representative agree
   modulo the span of the roots.
 * `RootPairing.dominantRepresentative_neg`: the representative of `-x` is `-w₀` applied to that of
@@ -153,6 +156,33 @@ theorem dominantRepresentative_map_smul (g : P.Aut) (x : M) :
     exact Set.smul_mem_smul_set (P.dominantRepresentative_mem_orbit b x)
   · rw [← smul_dominantChamber]
     exact Set.smul_mem_smul_set (P.dominantRepresentative_mem_dominantChamber b x)
+
+variable {P b} in
+/-- **Morphisms commute with taking the dominant representative**, if every simple root of the base
+`c` of the target is the image of a simple root of `b`. The weight map need be neither injective nor
+surjective. -/
+theorem Hom.weightMap_dominantRepresentative {ι₂ M₂ N₂ : Type*} [Finite ι₂] [AddCommGroup M₂]
+    [Module R M₂] [AddCommGroup N₂] [Module R N₂] {Q : RootPairing ι₂ R M₂ N₂}
+    [Q.IsCrystallographic] [Q.IsReduced] (f : P.Hom Q) {c : Q.Base}
+    (hbase : ∀ i ∈ c.support, f.indexEquiv.symm i ∈ b.support) (x : M) :
+    f.weightMap (P.dominantRepresentative b x) = Q.dominantRepresentative c (f.weightMap x) := by
+  refine eq_dominantRepresentative_iff.mpr ⟨?_, (mem_dominantChamber _ _ _).mpr fun i hi ↦ ?_⟩
+  · obtain ⟨⟨w, hw⟩, h⟩ := mem_orbit_iff.mp (P.dominantRepresentative_mem_orbit b x)
+    rw [← h]
+    clear h
+    induction hw using weylGroup.induction generalizing x with
+    | mem i =>
+      refine ⟨weylGroup.ofIdx Q (f.indexEquiv i), ?_⟩
+      simpa [Subgroup.smul_def] using (f.weightMap_reflection i x).symm
+    | one =>
+      rw [← Submonoid.one_def, one_smul]
+      exact mem_orbit_self _
+    | mul w₁ w₂ hw₁ hw₂ ih₁ ih₂ =>
+      rw [← Submonoid.mk_mul_mk _ _ _ hw₁ hw₂, mul_smul, ← orbit_eq_iff.mpr (ih₂ x)]
+      exact ih₁ _
+  · rw [← f.indexEquiv.apply_symm_apply i, f.coroot'_weightMap]
+    exact (mem_dominantChamber _ _ _).mp (P.dominantRepresentative_mem_dominantChamber b x) _
+      (hbase i hi)
 
 /-- **Equivariance**: an automorphism preserving the base commutes with taking the dominant
 representative. -/

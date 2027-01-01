@@ -16,6 +16,7 @@ public import TauCeti.RepresentationTheory.Smooth.Averaging.BaseChange
 import TauCeti.GroupTheory.Perm.Basic
 import TauCeti.LinearAlgebra.RootSystem.DualAction.LeviKernel
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
+import TauCeti.LinearAlgebra.TensorProduct.Kernel
 import TauCeti.RepresentationTheory.Coinvariants.Quotient
 
 /-!
@@ -88,6 +89,10 @@ datum, that is, the action for the quasi-split inner form.
   automorphisms of the extended dual root pairing.
 * `RootPairing.Base.baseChange_mkQ_hodgeDiamond`: `δ (x^◇)` is the average of `x^♯`, and
   `RootPairing.Base.isOfFinAddOrder_hodgeSharp_iff`: `x^♯` is torsion exactly when `δ (x^◇) = 0`.
+* `RootPairing.Base.baseChange_hodgeSharp_hodgeDiamond`: both invariants have the same image in
+  `ℚ ⊗ (π₁)_Γ`.
+* `RootPairing.baseChange_hodgeSharp_eq_zero_iff_mem_rootSpan`: a `Γ`-invariant vector of `ℚ ⊗ N`
+  has image `0` in `ℚ ⊗ (π₁)_Γ` exactly when it is a rational combination of coroots.
 * `RootPairing.compMap_hodgeSharp_comp`,
   `RootPairing.Base.smoothAverage_hodgeDiamond_comp_subtype`: the behaviour of the two invariants
   under restriction of `Γ`.
@@ -129,6 +134,12 @@ theorem hodgeSharp_apply (x : N) :
     P.hodgeSharp μ x =
       Coinvariants.mk (P.fundamentalGroupRepresentation μ) (Submodule.Quotient.mk x) :=
   (rfl)
+
+/-- Cocharacters which agree modulo the span of the coroots have the same integral Hodge
+invariant. -/
+theorem hodgeSharp_eq_of_sub_mem_corootSpan {x y : N} (h : x - y ∈ P.corootSpan ℤ) :
+    P.hodgeSharp μ x = P.hodgeSharp μ y := by
+  rw [hodgeSharp_apply, hodgeSharp_apply, (Submodule.Quotient.eq _).mpr h]
 
 /-- Every coinvariant class of the algebraic fundamental group is `x^♯` for a cocharacter `x`. -/
 theorem hodgeSharp_surjective : Function.Surjective (P.hodgeSharp μ) := by
@@ -333,6 +344,51 @@ theorem fundamentalGroupCoinvariantsRepresentation_hodgeSharp (γ : Γ) (x : N) 
 
 end Normal
 
+/-! ### Invariant vectors with trivial image in `ℚ ⊗ (π₁)_Γ` -/
+
+section Average
+
+variable [Group Γ] [TopologicalSpace Γ] [SeparatelyContinuousMul Γ] [CompactSpace Γ]
+  (P : RootPairing ι ℤ M N) (μ : Γ →* P.Aut) [IsSmooth (P.dualGaloisRepresentation μ)]
+
+/-- The image in `ℚ ⊗ π₁` of the average of the `Γ`-orbit of a cocharacter `x` is the rational
+average of `x^♯`. -/
+theorem baseChange_mkQ_smoothAverage_one_tmul (x : N) :
+    (P.corootSpan ℤ).mkQ.baseChange ℚ
+      (((P.dualGaloisRepresentation μ).baseChange ℚ).smoothAverage (hasUnitProOrder_of_algebra ℚ)
+        (1 ⊗ₜ x)) = (P.fundamentalGroupRepresentation μ).coinvariantsAverage
+          (hasUnitProOrder_of_algebra ℚ) (P.hodgeSharp μ x) := by
+  simpa only [Coinvariants.map_mk, coinvariantsAverage_mk, fundamentalGroupMk_apply,
+    toLinearMap_fundamentalGroupMk, ← hodgeSharp_apply] using
+    ((P.dualGaloisRepresentation μ).coinvariantsAverage_map (hasUnitProOrder_of_algebra (A := ℚ) ℚ)
+      (P.fundamentalGroupMk μ) (Coinvariants.mk _ x)).symm
+
+/-- **An invariant vector has image zero in `ℚ ⊗ (π₁)_Γ` exactly when it is a rational combination
+of coroots.** Here the compact group `Γ` acts smoothly on the cocharacters. -/
+theorem baseChange_hodgeSharp_eq_zero_iff_mem_rootSpan [Module.Free ℤ M] [Module.Finite ℤ M]
+    {v : ℚ ⊗[ℤ] N} (hv : v ∈ ((P.dualGaloisRepresentation μ).baseChange ℚ).invariants) :
+    (P.hodgeSharp μ).baseChange ℚ v = 0 ↔ v ∈ (P.flip.baseChange ℚ).rootSpan ℚ := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · -- `v` is its own average, and the average of `1 ⊗ z` is a combination of coroots if `z^♯ = 0`.
+    rw [← ((P.dualGaloisRepresentation μ).baseChange ℚ).smoothAverage_apply_of_mem_invariants
+      (hasUnitProOrder_of_algebra ℚ) hv]
+    refine (ker_baseChange_mkQ_rootSpan (P := P.flip) ℚ).le ?_
+    rw [← LinearMap.mem_ker, LinearMap.ker_baseChange_of_surjective _ _ (P.hodgeSharp_surjective μ),
+      Submodule.baseChange_eq_span] at h
+    refine Submodule.span_le (p := (LinearMap.ker ((P.corootSpan ℤ).mkQ.baseChange ℚ)).comap _)
+      |>.mpr ?_ h
+    rintro _ ⟨z, hz, rfl⟩
+    refine LinearMap.mem_ker.mpr ((P.baseChange_mkQ_smoothAverage_one_tmul μ z).trans ?_)
+    rw [LinearMap.mem_ker.mp hz, map_zero]
+  · refine LinearMap.mem_ker.mp (Submodule.span_le.mpr ?_ h)
+    rintro _ ⟨i, rfl⟩
+    have hi : P.hodgeSharp μ (P.coroot i) = 0 := by
+      rw [P.hodgeSharp_eq_of_sub_mem_corootSpan μ (y := 0), map_zero]
+      exact (sub_zero (P.coroot i)).symm ▸ Submodule.subset_span ⟨i, rfl⟩
+    simp [hi]
+
+end Average
+
 /-! ### The rational invariant `μ^◇` -/
 
 namespace Base
@@ -458,11 +514,16 @@ theorem baseChange_mkQ_hodgeDiamond (x : N) :
     (P.corootSpan ℤ).mkQ.baseChange ℚ (b.hodgeDiamond μ x) =
       (P.fundamentalGroupRepresentation μ).coinvariantsAverage
         (hasUnitProOrder_of_algebra ℚ) (P.hodgeSharp μ x) := by
-  rw [← P.hodgeSharp_dominantRepresentative μ b]
-  simpa only [Coinvariants.map_mk, coinvariantsAverage_mk, fundamentalGroupMk_apply,
-    toLinearMap_fundamentalGroupMk, ← hodgeSharp_apply, hodgeDiamond] using
-    ((P.dualGaloisRepresentation μ).coinvariantsAverage_map (hasUnitProOrder_of_algebra (A := ℚ) ℚ)
-      (P.fundamentalGroupMk μ) (Coinvariants.mk _ (P.flip.dominantRepresentative b.flip x))).symm
+  rw [← P.hodgeSharp_dominantRepresentative μ b, ← baseChange_mkQ_smoothAverage_one_tmul,
+    hodgeDiamond]
+
+/-- **The image of the rational invariant in `ℚ ⊗ (π₁)_Γ`** is `1 ⊗ x^♯`. -/
+theorem baseChange_hodgeSharp_hodgeDiamond (x : N) :
+    (P.hodgeSharp μ).baseChange ℚ (b.hodgeDiamond μ x) = 1 ⊗ₜ P.hodgeSharp μ x := by
+  rw [hodgeDiamond, map_smoothAverage_of_forall_apply_eq _ _ _ fun γ ↦ ?_,
+    LinearMap.baseChange_tmul, hodgeSharp_dominantRepresentative]
+  rw [baseChange_apply, LinearMap.baseChange_tmul, LinearMap.baseChange_tmul,
+    LinearMap.baseChange_tmul, hodgeSharp_dualGaloisRepresentation]
 
 /-- **What the rational invariant forgets**: the integral invariant `x^♯` is torsion exactly when
 `x^◇` vanishes in `ℚ ⊗ π₁`. -/
