@@ -11,7 +11,6 @@ public import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Normed.Operator.Banach
-import TauCeti.MeasureTheory.Function.SimpleFunc.Dense
 
 /-!
 # The Fourier transform on `Lᵖ(V; X)` for a space `X` with Fourier type
@@ -51,9 +50,11 @@ cases the integrable functions are dense in `Lᵖ(V; X)`
 * `TauCeti.FourierBound.enorm_fourierCLM`: its norm is the optimal constant `TauCeti.fourierENorm`.
 * `TauCeti.FourierBound.fourierCLM_eq_fourier`: on `L²(V; H)`, `H` a Hilbert space, it is the
   Plancherel transform.
-* `TauCeti.FourierBound.fourierCLM_injective` and
-  `TauCeti.FourierBound.ae_eq_fourierInv_fourierCLM`: injectivity, and Fourier inversion when the
-  transform is integrable.
+* `TauCeti.FourierBound.fourierCLM_ae_eq_fourierCLM_iff`: for possibly different exponents, the
+  Fourier transforms of two functions agree exactly when the functions do. In particular
+  `h.fourierCLM` is injective (`TauCeti.FourierBound.fourierCLM_injective`).
+* `TauCeti.FourierBound.ae_eq_fourierInv_fourierCLM`: Fourier inversion when the transform is
+  integrable.
 * `TauCeti.FourierBound.integral_bilin_fourierCLM_eq`: the multiplication formula
   `∫ M (𝓕 f) g = ∫ M f (𝓕 g)` for `f ∈ Lᵖ(V; X)`, `g ∈ Lᵖ(V; Y)` and a bounded bilinear map `M`.
 * `TauCeti.FourierBound.bochnerDualMap_comp_fourierCLM`: on `Lᵖ(V; X⋆)` the adjoint of the Fourier
@@ -79,19 +80,6 @@ variable {V X : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteD
   {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] {A B : ℝ≥0}
 
 /-! ### Bounded extensions of the Fourier integral and tempered distributions -/
-
-/-- If `X` has a Fourier bound at `(p, q)`, then the integrable functions are dense in `Lᵖ(V; X)`.
-For `p = ∞` this holds because `X` or `V` is trivial. -/
-theorem FourierBound.dense_setOf_integrable (h : FourierBound X V p q A) :
-    Dense {f : Lp X p (volume : Measure V) | Integrable (f : V → X)} := by
-  rcases eq_or_ne p ∞ with rfl | hp
-  · refine dense_univ.mono fun f _ ↦ ?_
-    rcases subsingleton_or_nontrivial X with _ | _
-    · exact (integrable_zero V X volume).congr (.of_forall fun _ ↦ Subsingleton.elim _ _)
-    rcases subsingleton_or_nontrivial V with _ | _
-    · exact (Lp.memLp f).integrable le_top
-    · exact absurd h.le_two (by simp)
-  · simpa only [memLp_one_iff_integrable] using Lp.dense_setOf_memLp (E := X) (μ := volume) hp 1
 
 /-- **Extensions of the Fourier integral are distributional Fourier transforms.** A bounded operator
 `U : Lᵖ(V; X) → L^q(V; X)` agrees with the Fourier integral on `L¹ ∩ Lᵖ` if and only if, for every
@@ -185,6 +173,7 @@ theorem FourierBound.norm_fourierCLM_le (h : FourierBound X V p q A) : ‖h.four
   rwa [← h.eq_fourierCLM hU]
 
 /-- The norm of the Fourier transform on `Lᵖ(V; X)` is the optimal Fourier bound. -/
+@[simp]
 theorem FourierBound.enorm_fourierCLM (h : FourierBound X V p q A) :
     ‖h.fourierCLM‖ₑ = fourierENorm X V p q := by
   refine le_antisymm ?_ (FourierBound.intro (A := ‖h.fourierCLM‖₊) _ le_rfl
@@ -194,23 +183,18 @@ theorem FourierBound.enorm_fourierCLM (h : FourierBound X V p q A) :
   rw [← h.eq_fourierCLM fun _ ↦ hB.coeFn_fourierCLM]
   exact ENNReal.coe_le_coe.2 hB.norm_fourierCLM_le
 
-/-- If integrable functions `F i` converge to `f` in `Lᵖ(V; X)`, then their Fourier integrals
-converge to the Fourier transform of `f` in `L^q(V; X)`. -/
-theorem FourierBound.tendsto_eLpNorm_fourier_sub_fourierCLM (h : FourierBound X V p q A)
-    {ι : Type*} {l : Filter ι} {F : ι → V → X} (f : Lp X p (volume : Measure V))
-    (hF : ∀ᶠ i in l, Integrable (F i))
-    (hlim : Tendsto (fun i ↦ eLpNorm (F i - ⇑f) p volume) l (𝓝 0)) :
-    Tendsto (fun i ↦ eLpNorm (𝓕 (F i) - ⇑(h.fourierCLM f)) q volume) l (𝓝 0) :=
-  tendsto_eLpNorm_fourier_sub_of_forall_ae_eq_fourier (fun _ ↦ h.coeFn_fourierCLM) f hF hlim
-
-/-- **Compatibility for different exponents.** If `X` has Fourier bounds at `(p, q)` and at
-`(r, s)`, then the two Fourier transforms of a function in `Lᵖ(V; X) ∩ Lʳ(V; X)` agree. -/
-theorem FourierBound.fourierCLM_ae_eq_of_ae_eq {r s : ℝ≥0∞} [Fact (1 ≤ r)] [Fact (1 ≤ s)]
+/-- **Compatibility and injectivity for different exponents.** If `X` has Fourier bounds at `(p, q)`
+and at `(r, s)`, then the Fourier transforms of `f ∈ Lᵖ(V; X)` and `g ∈ Lʳ(V; X)` agree almost
+everywhere if and only if `f` and `g` do. -/
+@[simp]
+theorem FourierBound.fourierCLM_ae_eq_fourierCLM_iff {r s : ℝ≥0∞} [Fact (1 ≤ r)] [Fact (1 ≤ s)]
     (h : FourierBound X V p q A) (h' : FourierBound X V r s B) {f : Lp X p (volume : Measure V)}
-    {g : Lp X r (volume : Measure V)} (hfg : f =ᵐ[volume] g) :
-    h.fourierCLM f =ᵐ[volume] h'.fourierCLM g := by
-  rw [← Lp.toTemperedDistribution_eq_toTemperedDistribution_iff] at hfg ⊢
-  rw [← h.fourier_toTemperedDistribution_eq, ← h'.fourier_toTemperedDistribution_eq, hfg]
+    {g : Lp X r (volume : Measure V)} :
+    h.fourierCLM f =ᵐ[volume] h'.fourierCLM g ↔ f =ᵐ[volume] g := by
+  rw [← Lp.toTemperedDistribution_eq_toTemperedDistribution_iff,
+    ← Lp.toTemperedDistribution_eq_toTemperedDistribution_iff,
+    ← h.fourier_toTemperedDistribution_eq, ← h'.fourier_toTemperedDistribution_eq]
+  exact (fourierEquiv ℂ 𝓢'(V, X)).injective.eq_iff
 
 /-- **Naturality in the fibre.** The Fourier transform on `Lᵖ(V; X)` commutes with applying a
 bounded operator `T : X → Y` to the values. -/
@@ -235,9 +219,8 @@ theorem FourierBound.fourierCLM_eq_fourier {H : Type*} [NormedAddCommGroup H]
 
 /-- The Fourier transform on `Lᵖ(V; X)` is injective. -/
 theorem FourierBound.fourierCLM_injective (h : FourierBound X V p q A) :
-    Function.Injective h.fourierCLM := fun f g hfg ↦ Lp.toTemperedDistribution_injective <| by
-  have := congrArg (fun u : Lp X q (volume : Measure V) ↦ 𝓕⁻ (u : 𝓢'(V, X))) hfg
-  simpa only [← h.fourier_toTemperedDistribution_eq, fourierInv_fourier_eq] using this
+    Function.Injective h.fourierCLM := fun _ _ hfg ↦
+  Lp.ext ((h.fourierCLM_ae_eq_fourierCLM_iff h).1 (.of_eq congr(⇑$hfg)))
 
 /-- **Fourier inversion on `Lᵖ(V; X)`.** If the Fourier transform of `f ∈ Lᵖ(V; X)` is integrable,
 then `f` is almost everywhere its inverse Fourier integral. -/

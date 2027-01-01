@@ -73,7 +73,9 @@ space (`TauCeti.FourierBound.of_complex_top`). On a nonzero `V` a nonzero space 
 bound at `(p, q)` only if `1 / p + 1 / q = 1`, by dilation
 (`TauCeti.FourierBound.inv_add_inv_eq_one`), and only if `p ≤ 2`, by the failure of the
 Hausdorff–Young inequality for `p > 2` (`TauCeti.FourierBound.le_two`). This is why Fourier type is
-only considered at the exponents `(p, p')` with `1 ≤ p ≤ 2`.
+only considered at the exponents `(p, p')` with `1 ≤ p ≤ 2`. It also
+shows that under any Fourier bound at `(p, q)` the space `L¹ ∩ Lᵖ` is dense in `Lᵖ(V; X)`, even for
+`p = ∞`, since then `X` or `V` is trivial (`TauCeti.FourierBound.dense_setOf_integrable`).
 Hence, on a nonzero `V`, a nonzero space with no Fourier bound at finite conjugate exponents has a
 Fourier bound at `(p, p')` exactly when `p = 1`
 (`TauCeti.exists_fourierBound_iff_eq_top_of_forall_not_fourierBound`).
@@ -576,12 +578,9 @@ theorem FourierBound.inv_add_inv_eq_one [CompleteSpace X] [Nontrivial X] [Nontri
   let g : SchwartzMap V ℂ := .gaussian (b := Real.pi) (by simpa using Real.pi_pos)
   have hgF : 𝓕 (g : V → ℂ) = g := by
     rw [← SchwartzMap.fourier_coe, SchwartzMap.fourier_gaussian_pi]
-  have hnorm (r : ℝ≥0∞) (hr : r ≠ 0) : ∃ c : ℝ, 0 < c ∧ eLpNorm g r volume = ENNReal.ofReal c := by
-    refine ⟨_, ?_, SchwartzMap.eLpNorm_gaussian_pi hr⟩
-    refine Real.rpow_pos_of_pos ?_ _
-    rcases eq_or_ne r ∞ with rfl | hr'
-    · simp
-    · exact Real.rpow_pos_of_pos (ENNReal.toReal_pos hr hr') _
+  have hnorm (r : ℝ≥0∞) (hr : r ≠ 0) : ∃ c : ℝ, 0 < c ∧ eLpNorm g r volume = ENNReal.ofReal c :=
+    ⟨_, Real.rpow_pos_of_pos (ENNReal.toReal_rpow_inv_toReal_pos hr) _,
+      SchwartzMap.eLpNorm_gaussian_pi hr⟩
   obtain ⟨a, ha, hga⟩ := hnorm p hp₀
   obtain ⟨b, hb, hgb⟩ := hnorm q hq₀
   have hexp : (Module.finrank ℝ V : ℝ) - Module.finrank ℝ V / q.toReal -
@@ -594,9 +593,10 @@ theorem FourierBound.inv_add_inv_eq_one [CompleteSpace X] [Nontrivial X] [Nontri
         rw [Measure.eLpNorm_comp_inv_smul volume _ hR.ne', hga]
         exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top ENNReal.ofReal_lt_top))
     rw [eLpNorm_fourier_comp_inv_smul _ hR, Measure.eLpNorm_comp_inv_smul volume _ hR.ne', hgF,
-      hga, hgb, abs_of_pos hR, ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul (by positivity),
-      ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity),
-      ENNReal.ofReal_le_ofReal_iff (by positivity)] at hle
+      hga, hgb, abs_of_pos hR] at hle
+    -- Both sides are now products of nonnegative reals, so this is an inequality in `ℝ`.
+    simp (disch := positivity) only [← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul,
+      ENNReal.ofReal_le_ofReal_iff] at hle
     rw [Real.rpow_sub hR, div_le_div_iff₀ (by positivity) hb]
     linarith
   have hn : (Module.finrank ℝ V : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Module.finrank_pos.ne'
@@ -620,6 +620,19 @@ theorem FourierBound.le_two [CompleteSpace X] [Nontrivial X] [Nontrivial V]
   · rw [memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le Fact.out).ne', not_lt,
       top_le_iff] at hφp
     simp [hφp]
+
+/-- If `X` has a Fourier bound at `(p, q)`, then the integrable functions are dense in `Lᵖ(V; X)`.
+For `p = ∞` this holds because `X` or `V` is trivial. -/
+theorem FourierBound.dense_setOf_integrable [CompleteSpace X] (h : FourierBound X V p q A) :
+    Dense {f : Lp X p (volume : Measure V) | Integrable (f : V → X)} := by
+  rcases eq_or_ne p ∞ with rfl | hp
+  · refine dense_univ.mono fun f _ ↦ ?_
+    rcases subsingleton_or_nontrivial X with _ | _
+    · exact (integrable_zero V X volume).congr (.of_forall fun _ ↦ Subsingleton.elim _ _)
+    rcases subsingleton_or_nontrivial V with _ | _
+    · exact (Lp.memLp f).integrable le_top
+    · exact absurd h.le_two (by simp)
+  · simpa only [memLp_one_iff_integrable] using Lp.dense_setOf_memLp (E := X) (μ := volume) hp 1
 
 /-- **Fourier type `1` only.** Let `p, q` be conjugate exponents and `V` a nonzero space. If a
 nonzero complex Banach space `X` has no Fourier bound at `(p, q)` whenever `p, q < ∞`, then it has a
