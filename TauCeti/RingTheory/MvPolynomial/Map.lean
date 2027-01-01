@@ -14,6 +14,7 @@ public import Mathlib.RingTheory.MvPolynomial.Basic
 import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
 import Mathlib.RingTheory.Flat.Equalizer
 import TauCeti.Algebra.MvPolynomial.Degrees
+import TauCeti.Algebra.MvPolynomial.Eval
 import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 import TauCeti.RingTheory.TensorProduct.MvPolynomial
 
@@ -30,7 +31,7 @@ coefficient of a polynomial in the `K`-span of `map (algebraMap k K) '' V`, for 
 `V` of `MvPolynomial σ k`, gives an element of `V`. Over a field `k` and for a nontrivial `K`,
 choosing `ℓ` with `ℓ 1 = 1` shows that the extension of `A` contracts back to `A`.
 
-The same forms compare a polynomial `R` over a field extension `K` of `k` with the points of
+The same forms compare a polynomial `R` over a domain `K` that is a `k`-algebra with the points of
 `k^σ` at which it vanishes. At such a point, applying `ℓ` to the coefficients of `R` gives a
 polynomial over `k` that vanishes there too. If `R` is not a scalar multiple of a polynomial over
 `k`, choosing `ℓ` equal to `1` on a nonzero coefficient of `R` gives a polynomial over `k`, of
@@ -140,12 +141,12 @@ end MvPolynomial
 
 namespace MvPolynomial
 
-variable {σ k K : Type*} [Field k] [Field K] [Algebra k K]
+variable {σ k K : Type*} [Field k] [CommRing K] [IsDomain K] [Algebra k K]
 
-/-- Let `K` be an extension of a field `k` and `R` a polynomial over `K` that is not a scalar
-multiple of a polynomial with coefficients in `k`. Then there is a polynomial `f` over `k` of total
-degree at most that of `R`, whose image over `K` is not divisible by `R`, that vanishes at every
-point of `k^σ` at which `R` vanishes. -/
+/-- Let `K` be a domain that is an algebra over a field `k` and `R` a polynomial over `K` that is
+not a scalar multiple of a polynomial with coefficients in `k`. Then there is a polynomial `f` over
+`k` of total degree at most that of `R`, whose image over `K` is not divisible by `R`, that vanishes
+at every point of `k^σ` at which `R` vanishes. -/
 theorem exists_totalDegree_le_not_dvd_map {R : MvPolynomial σ K}
     (hdesc : ∀ (c : K) (f : MvPolynomial σ k), R ≠ C c * map (algebraMap k K) f) :
     ∃ f : MvPolynomial σ k, f.totalDegree ≤ R.totalDegree ∧ ¬R ∣ map (algebraMap k K) f ∧
@@ -178,24 +179,16 @@ theorem exists_totalDegree_le_not_dvd_map {R : MvPolynomial σ K}
     have hqC := totalDegree_eq_zero_iff_eq_C.mp hqdeg
     generalize q.coeff 0 = c at hqC
     subst hqC
-    have hc : c ≠ 0 := by
-      rintro rfl
-      exact hq0 C_0
-    exact hdesc c⁻¹ f (by rw [hq, mul_comm, mul_assoc, ← C_mul, mul_inv_cancel₀ hc, C_1, mul_one])
+    -- Comparing the coefficients at `m` gives `1 = c * R.coeff m`.
+    have h1 : 1 = c * R.coeff m := by
+      simpa [coeff_map, coeff_C_mul, hf, hℓ] using
+        congrArg (fun p ↦ p.coeff m) (hq.trans (mul_comm R (C c)))
+    exact hdesc (R.coeff m) f
+      (by rw [hq, mul_left_comm, ← C_mul, mul_comm (R.coeff m), ← h1, C_1, mul_one])
   · -- At a point of `k^σ`, evaluating `f` is applying `ℓ` to the value of `R`.
-    have key (P : MvPolynomial σ K) :
-        eval x (AddMonoidAlgebra.map ℓ.toAddMonoidHom P : MvPolynomial σ k) =
-          ℓ (eval (algebraMap k K ∘ x) P) := by
-      induction P using MvPolynomial.induction_on' with
-      | monomial u a =>
-        have hu : (AddMonoidAlgebra.map ℓ.toAddMonoidHom (monomial u a) : MvPolynomial σ k) =
-            monomial u (ℓ a) :=
-          AddMonoidAlgebra.map_single _ _ _
-        simp only [hu, eval_monomial, Function.comp_apply, ← map_pow, ← map_finsuppProd,
-          mul_comm a, ← Algebra.smul_def, map_smul, smul_eq_mul]
-        exact mul_comm _ _
-      | add P Q hP hQ => rw [AddMonoidAlgebra.map_add, map_add, hP, hQ, map_add, map_add]
-    rw [key, hx, map_zero]
+    have key := eval_addMonoidAlgebra_map ℓ R x
+    rw [Algebra.algebraMap_self, RingHom.coe_id, Function.id_comp] at key
+    exact key.trans (by rw [hx, map_zero])
 
 end MvPolynomial
 
