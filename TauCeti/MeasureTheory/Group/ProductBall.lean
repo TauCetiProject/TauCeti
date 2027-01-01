@@ -33,7 +33,9 @@ while the `x` whose product of balls contains a given point lie in a single left
 
 ## Main results
 
-* `MeasureTheory.measure_univ_le_prod_mul_measure_of_forall_dist_le`: the inequality above.
+* `MeasureTheory.measure_univ_le_prod_mul_measure_of_forall_dist_le_of_inv_mul_mem`: the inequality
+  above, and its additive form
+  `MeasureTheory.measure_univ_le_prod_mul_measure_of_forall_dist_le_of_neg_add_mem`.
 
 ## References
 
@@ -52,12 +54,14 @@ namespace MeasureTheory
 measurable maps to finite-dimensional real normed spaces, with values in closed balls of radii
 `r i`, and let `ρ i > 0`. If `B` contains `a⁻¹ * b` whenever `dist (f i a) (f i b) ≤ ρ i` for every
 `i`, then `μ G ≤ (∏ i, (1 + 2 r i / ρ i) ^ dim (E i)) * μ B` for every left-invariant `μ`. -/
-@[to_additive /-- **Volume comparison for bounded maps on an additive group.** Let `f i : G → E i`
+@[to_additive measure_univ_le_prod_mul_measure_of_forall_dist_le_of_neg_add_mem
+/-- **Volume comparison for bounded maps on an additive group.** Let `f i : G → E i`
 be finitely many measurable maps to finite-dimensional real normed spaces, with values in closed
 balls of radii `r i`, and let `ρ i > 0`. If `B` contains `-a + b` whenever
 `dist (f i a) (f i b) ≤ ρ i` for every `i`, then
 `μ G ≤ (∏ i, (1 + 2 r i / ρ i) ^ dim (E i)) * μ B` for every left-invariant `μ`. -/]
-theorem measure_univ_le_prod_mul_measure_of_forall_dist_le {G ι : Type*} {E : ι → Type*}
+theorem measure_univ_le_prod_mul_measure_of_forall_dist_le_of_inv_mul_mem
+    {G ι : Type*} {E : ι → Type*}
     [Fintype ι] [Group G] [MeasurableSpace G] [MeasurableMul G]
     [∀ i, NormedAddCommGroup (E i)] [∀ i, NormedSpace ℝ (E i)] [∀ i, FiniteDimensional ℝ (E i)]
     [∀ i, MeasurableSpace (E i)] [∀ i, BorelSpace (E i)]

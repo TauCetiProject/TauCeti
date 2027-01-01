@@ -12,6 +12,8 @@ import Mathlib.MeasureTheory.Constructions.BorelSpace.ContinuousLinearMap
 import Mathlib.MeasureTheory.Group.Action
 import TauCeti.Analysis.Normed.Module.CoveringNumber
 import TauCeti.MeasureTheory.Group.ProductBall
+import TauCeti.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Topology.Algebra.Module.FiniteDimension.Finrank
 
 /-!
 # The measure and doubling of Bohr sets of unitary representations
@@ -58,19 +60,13 @@ namespace TauCeti
 variable {𝕜 G ι : Type*} [RCLike 𝕜] [Group G] [TopologicalSpace G] [Fintype ι]
   {ρ : ι → ℝ}
 
-/-- The operators on a `d`-dimensional space have real dimension at most `2 * d ^ 2`. -/
-private theorem finrank_real_continuousLinearMap_le (d : ℕ) :
+/-- The exponent in the bounds below: the operators on a model of dimension `d` have real dimension
+at most `2 * d ^ 2`. -/
+private theorem finrank_real_operator_le (d : ℕ) :
     finrank ℝ (EuclideanSpace 𝕜 (Fin d) →L[𝕜] EuclideanSpace 𝕜 (Fin d)) ≤ 2 * d ^ 2 := by
-  rw [← finrank_mul_finrank ℝ 𝕜, ← LinearMap.toContinuousLinearMap.finrank_eq,
-    finrank_linearMap, finrank_euclideanSpace_fin, ← sq]
+  rw [ContinuousLinearMap.finrank_eq_mul, ← finrank_mul_finrank ℝ 𝕜 (EuclideanSpace 𝕜 (Fin d)),
+    finrank_euclideanSpace_fin, mul_left_comm, ← sq]
   exact Nat.mul_le_mul_right _ (RCLike.finrank_le_two 𝕜)
-
-/-- The operators on a model form a finite-dimensional real vector space. -/
-private theorem finiteDimensional_real_continuousLinearMap (d : ℕ) :
-    FiniteDimensional ℝ (EuclideanSpace 𝕜 (Fin d) →L[𝕜] EuclideanSpace 𝕜 (Fin d)) :=
-  .trans ℝ 𝕜 _
-
-attribute [local instance] finiteDimensional_real_continuousLinearMap
 
 /-- **Covering a dilated Bohr set by translates.** For `t > 0`, the Bohr set with widths `t • ρ`
 is covered by at most `(1 + 2 t) ^ (2 ∑ i, (dim π i) ^ 2)` left translates, by its own elements,
@@ -101,6 +97,9 @@ theorem exists_finset_unitaryBohrSet_smul_subset (π : ι → IrrepModel 𝕜 G)
     obtain h | h := (hρ i).eq_or_lt
     · simp [← h, ht.le]
     · rwa [inv_mul_le_iff₀ h, mul_comm]
+  have hfin i : FiniteDimensional ℝ
+      (EuclideanSpace 𝕜 (Fin (π i).dim) →L[𝕜] EuclideanSpace 𝕜 (Fin (π i).dim)) :=
+    ContinuousLinearMap.finiteDimensional_of_smulCommClass
   obtain ⟨N, hNsub, hNcard, hN⟩ :=
     exists_finset_subset_forall_dist_le_of_subset_closedBall hΦ ht.le one_pos
   obtain ⟨F, hF, hFinj, rfl⟩ := Finset.exists_subset_injOn_image_eq_of_surjOn _ N hNsub
@@ -108,7 +107,7 @@ theorem exists_finset_unitaryBohrSet_smul_subset (π : ι → IrrepModel 𝕜 G)
   · rw [Finset.card_image_of_injOn hFinj, div_one] at hNcard
     refine hNcard.trans (pow_le_pow_right₀ (by linarith) ?_)
     rw [finrank_pi_fintype, Finset.mul_sum]
-    exact Finset.sum_le_sum fun i _ ↦ finrank_real_continuousLinearMap_le _
+    exact Finset.sum_le_sum fun i _ ↦ finrank_real_operator_le _
   · obtain ⟨_, hw, hbw⟩ := hN _ (Set.mem_image_of_mem Φ hb)
     obtain ⟨a, ha, rfl⟩ := Finset.mem_image.1 hw
     refine Set.mem_mul.2 ⟨a, ha, a⁻¹ * b, mem_unitaryBohrSet.2 fun i ↦ ?_,
@@ -157,11 +156,17 @@ theorem measure_unitaryBohrSet_smul_le (π : ι → IrrepModel 𝕜 G) (ρ : ι 
         exact ENNReal.ofReal_le_ofReal hcard
 
 /-- **The doubling bound for Bohr sets.** For a left-invariant measure, doubling the widths
-multiplies the measure of a Bohr set by at most `25 ^ ∑ i, (dim π i) ^ 2`. -/
-theorem measureReal_unitaryBohrSet_two_smul_le (π : ι → IrrepModel 𝕜 G) (ρ : ι → ℝ)
-    (h : μ (unitaryBohrSet π ρ) ≠ ∞ := by finiteness) :
+multiplies the measure of a Bohr set by at most `25 ^ ∑ i, (dim π i) ^ 2`. If the Bohr set has
+infinite measure then so does the doubled one, and both real-valued measures are `0`. -/
+theorem measureReal_unitaryBohrSet_two_smul_le (π : ι → IrrepModel 𝕜 G) (ρ : ι → ℝ) :
     μ.real (unitaryBohrSet π ((2 : ℝ) • ρ)) ≤
       25 ^ (∑ i, (π i).dim ^ 2) * μ.real (unitaryBohrSet π ρ) := by
+  by_cases h : μ (unitaryBohrSet π ρ) = ∞
+  · -- The Bohr set is nonempty, so its widths are nonnegative and doubling them enlarges it.
+    have hρ i : 0 ≤ ρ i := not_lt.1 fun hi ↦ by simp [unitaryBohrSet_eq_empty_of_neg hi] at h
+    have hle : ρ ≤ (2 : ℝ) • ρ := fun i ↦ le_mul_of_one_le_left (hρ i) one_le_two
+    have h₂ := measure_mono_top (unitaryBohrSet_mono (π := π) hle) h
+    simp [measureReal_def, h, h₂]
   have h₁ := ENNReal.toReal_mono (by finiteness)
     (measure_unitaryBohrSet_smul_le (μ := μ) π ρ two_pos)
   rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity), pow_mul] at h₁
@@ -177,7 +182,10 @@ theorem inv_prod_le_measureReal_unitaryBohrSet (π : ι → IrrepModel 𝕜 G) (
     (∏ i, (1 + 2 / ρ i) ^ (2 * (π i).dim ^ 2))⁻¹ ≤ μ.real (unitaryBohrSet π ρ) := by
   have hone i : 1 ≤ 1 + 2 / ρ i := le_add_of_nonneg_right (div_pos two_pos (hρ i)).le
   have hpos i (n : ℕ) : 0 < (1 + 2 / ρ i) ^ n := pow_pos (one_pos.trans_le (hone i)) n
-  have key := measure_univ_le_prod_mul_measure_of_forall_dist_le μ
+  have hfin i : FiniteDimensional ℝ
+      (EuclideanSpace 𝕜 (Fin (π i).dim) →L[𝕜] EuclideanSpace 𝕜 (Fin (π i).dim)) :=
+    ContinuousLinearMap.finiteDimensional_of_smulCommClass
+  have key := measure_univ_le_prod_mul_measure_of_forall_dist_le_of_inv_mul_mem μ
     (f := fun i x ↦ (π i).rep x) (c := 0) (r := fun _ ↦ 1) (B := unitaryBohrSet π ρ)
     (fun i ↦ (π i).continuous_rep.measurable)
     (fun i x ↦ mem_closedBall_zero_iff.2 ((π i).isUnitary.norm_le_one x)) hρ
@@ -193,7 +201,7 @@ theorem inv_prod_le_measureReal_unitaryBohrSet (π : ι → IrrepModel 𝕜 G) (
   gcongr with i
   · exact fun i _ ↦ (hpos i _).le
   · exact hone i
-  · exact finrank_real_continuousLinearMap_le _
+  · exact finrank_real_operator_le _
 
 /-- **The measure of a Bohr set of constant width.** For a left-invariant probability measure, the
 Bohr set of finitely many models `π i` with width `r > 0` has measure at least
