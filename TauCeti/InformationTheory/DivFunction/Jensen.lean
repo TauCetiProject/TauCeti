@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Average
-public import TauCeti.InformationTheory.DivFunction.RealFun
+public import TauCeti.InformationTheory.DivFunction.Basic
 
 import TauCeti.MeasureTheory.Function.ConditionalLExpectation.Jensen
 
@@ -33,8 +33,8 @@ For finite measures `μ ≪ ν` with `ν ≠ 0`, applied to the density `dμ/dν
 The statements are adapted from Statlib (https://github.com/stat-lib/statlib), commit
 `8c95743db43600d829d675bf3f8675be65e1ef10`, Apache 2.0, Copyright (c) 2024 Rémy Degenne: file
 `Statlib/Divergence/FDiv/DivFunction/Basic.lean` by Rémy Degenne and Lorenzo Luccioli, theorems
-`DivFunction.map_lintegral_le` and `DivFunction.map_laverage_le`, which assume that `g` is measurable
-and that its mean is finite.
+`DivFunction.map_lintegral_le` and `DivFunction.map_laverage_le`, which assume that `g` is a.e.
+measurable and that its mean is finite.
 -/
 
 public section
