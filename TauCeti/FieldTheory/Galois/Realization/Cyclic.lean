@@ -12,6 +12,7 @@ import Mathlib.FieldTheory.KummerExtension
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 import TauCeti.FieldTheory.Galois.Cyclic.Basic
 import TauCeti.FieldTheory.GaloisGroups.Cubic
+import TauCeti.NumberTheory.Cyclotomic.Basic
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Basic
 import TauCeti.RingTheory.RootsOfUnity.Basic
 
@@ -273,8 +274,7 @@ private theorem isCyclotomicExtension_splittingField :
     IsCyclotomicExtension {5} K (cyclotomic 5 K).SplittingField :=
   have : Fact (Nat.Prime 5) := ⟨Nat.prime_five⟩
   have : NeZero ((5 : ℕ) : K) := ⟨natCast_ne_zero_of_irreducible_cyclotomic (by norm_num) h⟩
-  -- `CyclotomicField n K` is by definition `(cyclotomic n K).SplittingField`.
-  CyclotomicField.isCyclotomicExtension 5 K
+  isCyclotomicExtension_splittingField_cyclotomic 5 K
 
 /-- **`Φ₅ = Y⁴ + Y³ + Y² + Y + 1` realizes the cyclic group of order four** when it is irreducible
 over `K` (for instance over `ℚ`, by `cyclotomic.irreducible_rat`). Its splitting field is a fifth
