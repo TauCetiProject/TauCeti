@@ -98,8 +98,9 @@ theorem IsCi.exists_ne_zero_eval_eq_zero_mvPolynomial (hF : IsCi i F) {σ ι : T
     exact hf.totalDegree_le
   refine ⟨w, fun h0 ↦ hy0 (funext fun ⟨j, e⟩ ↦ ?_), ?_⟩
   · simpa [w] using congrArg (·.coeff (boxMonomial (fun _ ↦ s) e)) (congrFun h0 j)
-  · rw [← ofBox_coeff hdeg]
-    exact (congrArg _ (funext fun m ↦ hy m)).trans (map_zero _)
+  · simp only [lcoeff_apply] at hy
+    rw [← ofBox_coeff hdeg]
+    simp only [hy, ← Pi.zero_def, map_zero]
 
 /-- **The Tsen–Lang theorem for rational function fields.** If `F` is a `C_i` field and `σ` is a
 finite type with `n` elements, then the field of fractions of `F[X_σ]` is `C_{i+n}`. -/
