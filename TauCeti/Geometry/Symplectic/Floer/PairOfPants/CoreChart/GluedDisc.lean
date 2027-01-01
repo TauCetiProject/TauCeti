@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.CoreChart
 import TauCeti.Algebra.Ring.Periodic
+import TauCeti.Analysis.Complex.Sector.Bounds
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 
@@ -30,7 +31,9 @@ at `s = 1` (`TauCeti.Floer.pairOfPantsOutputCylinder_mk_one`). Seen from `1/2`, 
 output circle are those at the distance `R θ = TauCeti.Floer.pairOfPantsOuterRadius θ` on the ray
 at the angle `θ`, so a loop in the circle is determined by a lift of its angle about `1/2`; the
 output cylinder interpolates affinely between such lifts for the two loops, which both decrease by
-`2π` over a period.
+`2π` over a period. Under the exchange `w ↦ 1 - w` of the two inputs the output cylinder goes over
+into itself turned by half a period, up to the straight-line homotopy, which stays in `S`
+(`TauCeti.Floer.segment_const_sub_pairOfPantsOutputCylinder_subset`).
 
 For a map `u` of the pair of pants into a manifold `M`:
 
@@ -231,6 +234,105 @@ theorem pairOfPantsOutputCylinder_mk_one (t : ℝ) :
     pairOfPantsOutputCylinder (1, t) = endChart Puncture.inf (0, t) := by
   simp only [pairOfPantsOutputCylinder, outputCylinderAngle, sub_self, zero_mul, one_mul,
     zero_add, pairOfPantsOutputLinePoint_endOutputAngle]
+
+/-! ### The input exchange along the output cylinder -/
+
+private theorem coreOutputAngle_add_half (t : ℝ) :
+    coreOutputAngle (t + 1 / 2) = coreOutputAngle t - π := by
+  rw [coreOutputAngle, coreOutputAngle, pairOfPantsCoreLoopParam_add_half]
+  ring
+
+/-- Half a period later, the angle about `1/2` of the output end loop has decreased by `π`, up to
+an angle of at most `π / 3`. -/
+private theorem abs_endOutputAngle_add_half_sub_le (t : ℝ) :
+    |endOutputAngle (t + 1 / 2) - (endOutputAngle t - π)| ≤ π / 3 := by
+  have h (t : ℝ) : |(Complex.log (endOutputOffset t)).im| ≤ π / 6 := by
+    -- The offset lies in the unit disc about `2`, which is seen from `0` under the angle `π / 6`.
+    have h2 : (2 : ℂ).arg = 0 := Complex.ofNat_arg
+    have h := Complex.abs_arg_sub_arg_lt_of_mem_ball (c := 2) (z := endOutputOffset t) (r := 1)
+      (δ := π / 6) (by positivity) (by rw [h2]; linarith [Real.pi_pos])
+      (by rw [h2]; linarith [Real.pi_pos]) (by rw [Real.sin_pi_div_six]; norm_num) (by
+        rw [mem_ball_iff_norm, endOutputOffset, sub_sub_cancel_left, norm_neg, norm_div,
+          Complex.norm_exp_ofReal_mul_I]
+        norm_num)
+    rw [h2, sub_zero] at h
+    exact (Complex.log_im _).symm ▸ h.le
+  rw [show endOutputAngle (t + 1 / 2) - (endOutputAngle t - π) =
+    (Complex.log (endOutputOffset (t + 1 / 2))).im - (Complex.log (endOutputOffset t)).im by
+      rw [endOutputAngle, endOutputAngle]; ring]
+  exact (abs_sub _ _).trans (by linarith [h t, h (t + 1 / 2)])
+
+/-- A segment between points at distances more than `1` from `1/2`, at angles which differ by at
+most `π / 3`, lies in the pair of pants. -/
+private theorem combo_circleMap_half_ne {ρ₁ ρ₂ θ δ a b : ℝ} (h₁ : 1 < ρ₁) (h₂ : 1 < ρ₂)
+    (hδ : |δ| ≤ π / 3) (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1) {w : ℂ} (hw : w = 0 ∨ w = 1) :
+    a • circleMap (1 / 2 : ℂ) ρ₁ θ + b • circleMap (1 / 2) ρ₂ (θ + δ) ≠ w := by
+  intro h
+  -- Compare the components in the direction of the bisecting angle.
+  set φ := θ + δ / 2
+  have hcos : 1 / 2 < Real.cos (δ / 2) := by
+    rw [← Real.cos_pi_div_three, ← Real.cos_abs (δ / 2), abs_div, abs_two]
+    exact Real.cos_lt_cos_of_nonneg_of_le_pi (by positivity) (by linarith [Real.pi_pos])
+      (by linarith [Real.pi_pos])
+  have hre : (a + b - 1) / 2 * Real.cos φ +
+      a * ρ₁ * (Real.cos θ * Real.cos φ + Real.sin θ * Real.sin φ) +
+      b * ρ₂ * (Real.cos (θ + δ) * Real.cos φ + Real.sin (θ + δ) * Real.sin φ) =
+      (w.re - 1 / 2) * Real.cos φ + w.im * Real.sin φ := by
+    have h' := congrArg (fun z : ℂ ↦ (z.re - 1 / 2) * Real.cos φ + z.im * Real.sin φ) h
+    simp only [circleMap, Complex.add_re, Complex.add_im, Complex.real_smul, Complex.mul_re,
+      Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, Complex.exp_ofReal_mul_I_re,
+      Complex.exp_ofReal_mul_I_im, Complex.div_ofNat_re, Complex.div_ofNat_im, Complex.one_re,
+      Complex.one_im] at h'
+    linear_combination h'
+  have hc₁ : Real.cos θ * Real.cos φ + Real.sin θ * Real.sin φ = Real.cos (δ / 2) := by
+    rw [← Real.cos_sub, show θ - φ = -(δ / 2) by simp only [φ]; ring, Real.cos_neg]
+  have hc₂ : Real.cos (θ + δ) * Real.cos φ + Real.sin (θ + δ) * Real.sin φ =
+      Real.cos (δ / 2) := by
+    rw [← Real.cos_sub, show θ + δ - φ = δ / 2 by simp only [φ]; ring]
+  have hl : (a * ρ₁ + b * ρ₂) * Real.cos (δ / 2) =
+      (w.re - 1 / 2) * Real.cos φ + w.im * Real.sin φ := by
+    linear_combination hre - a * ρ₁ * hc₁ - b * ρ₂ * hc₂ - Real.cos φ / 2 * hab
+  have hρ : 1 ≤ a * ρ₁ + b * ρ₂ := by nlinarith
+  have hφ := abs_le.1 (Real.abs_cos_le_one φ)
+  rcases hw with rfl | rfl <;>
+    simp only [Complex.zero_re, Complex.zero_im, Complex.one_re, Complex.one_im] at hl <;>
+    nlinarith
+
+/-- **The input exchange along the output cylinder.** The exchange `w ↦ 1 - w` carries the output
+cylinder to the output cylinder turned by half a period, up to a deformation in the pair of pants:
+for `0 ≤ s ≤ 1` the segment from `1 - w` to `w'`, for the points `w` and `w'` of the output cylinder
+at `(s, t)` and `(s, t + 1/2)`, lies in the pair of pants. -/
+theorem segment_const_sub_pairOfPantsOutputCylinder_subset {s : ℝ} (hs : s ∈ Icc 0 1) (t : ℝ) :
+    segment ℝ ((1, 0) - pairOfPantsOutputCylinder (s, t))
+        (pairOfPantsOutputCylinder (s, t + 1 / 2)) ⊆ thricePuncturedSphereReal := by
+  rintro _ ⟨a, b, ha, hb, hab, rfl⟩
+  set β := outputCylinderAngle (s, t)
+  set δ := s * (endOutputAngle (t + 1 / 2) - (endOutputAngle t - π))
+  have hβ : outputCylinderAngle (s, t + 1 / 2) = β - π + δ := by
+    simp only [β, δ, outputCylinderAngle, coreOutputAngle_add_half]
+    ring
+  have hδ : |δ| ≤ π / 3 := by
+    rw [abs_mul, abs_of_nonneg hs.1]
+    exact (mul_le_of_le_one_left (abs_nonneg _) hs.2).trans (abs_endOutputAngle_add_half_sub_le t)
+  have hexp : Complex.exp (((β - π : ℝ) : ℂ) * Complex.I) = -Complex.exp (β * Complex.I) := by
+    rw [Complex.ofReal_sub, sub_mul, Complex.exp_sub, Complex.exp_pi_mul_I]
+    ring
+  have hw : Complex.equivRealProdCLM.symm (a • ((1, 0) - pairOfPantsOutputCylinder (s, t)) +
+      b • pairOfPantsOutputCylinder (s, t + 1 / 2)) =
+      a • circleMap (1 / 2 : ℂ) (pairOfPantsOuterRadius β) (β - π) +
+        b • circleMap (1 / 2) (pairOfPantsOuterRadius (β - π + δ)) (β - π + δ) := by
+    simp only [map_add, map_smul, Complex.equivRealProdCLM_symm_prodMk_zero_sub,
+      pairOfPantsOutputCylinder, hβ, pairOfPantsOutputLinePoint_one,
+      ContinuousLinearEquiv.symm_apply_apply]
+    congr 2
+    simp only [circleMap, hexp]
+    push_cast
+    ring
+  rw [mem_thricePuncturedSphereReal_iff, hw]
+  have key {w : ℂ} (hw : w = 0 ∨ w = 1) :=
+    combo_circleMap_half_ne (θ := β - π) (one_lt_pairOfPantsOuterRadius β)
+      (one_lt_pairOfPantsOuterRadius (β - π + δ)) hδ ha hb hab hw
+  exact ⟨key (.inl rfl), key (.inr rfl)⟩
 
 section Manifold
 

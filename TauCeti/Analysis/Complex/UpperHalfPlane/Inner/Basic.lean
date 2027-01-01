@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Analytic.Order
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Boundary.Function
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Analysis.Complex.Convex
+import TauCeti.Analysis.Complex.UpperHalfPlane.IdentityTheorem
 
 /-!
 # Inner functions of the upper half-plane
@@ -30,6 +32,9 @@ or of modulus less than `1` everywhere on `ℂ₊`
   `TauCeti.IsUpperHalfPlaneInner.prod`: products of inner functions are inner.
 * `TauCeti.isUpperHalfPlaneInner_const_iff`, `TauCeti.isUpperHalfPlaneInner_cexp_iff`: a constant
   `c` is inner exactly when `|c| = 1`, and `e^{icz}` is inner exactly when `c ≥ 0`.
+* `TauCeti.IsUpperHalfPlaneInner.analyticOrderAt_ne_top`: an inner function vanishes to finite order
+  at each point of `ℂ₊`. Its zeros in `ℂ₊` are listed with multiplicity by
+  `TauCeti.exists_analyticOrderAt_eq_encard`, for the set `UpperHalfPlane.upperHalfPlaneSet`.
 
 ## References
 
@@ -145,6 +150,11 @@ theorem exists_ne_zero (hθ : IsUpperHalfPlaneInner θ) : ∃ z : ℂ, 0 < z.im 
   by_contra! h
   have := (Set.EqOn.isUpperHalfPlaneInner_iff (φ := fun _ ↦ 0) fun z hz ↦ h z hz).1 hθ
   simp at this
+
+/-- An inner function vanishes to finite order at each point of the upper half-plane. -/
+theorem analyticOrderAt_ne_top (hθ : IsUpperHalfPlaneInner θ) {z : ℂ} (hz : 0 < z.im) :
+    analyticOrderAt θ z ≠ ⊤ :=
+  hθ.differentiableOn.analyticOrderAt_ne_top_of_upperHalfPlaneSet hθ.exists_ne_zero hz
 
 /-- **The maximum principle for inner functions**: an inner function either equals a constant of
 modulus `1` on the upper half-plane, or has modulus less than `1` everywhere there. -/

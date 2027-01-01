@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.Polynomial
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Basic
 
 /-!
@@ -26,6 +27,8 @@ generate that algebra.
 * `TauCeti.SpecialLinear.polynomialPresentation`: the polynomial presentation of `O(SLₙ)`.
 * `TauCeti.SpecialLinear.polynomialPresentation_genericMatrix`: its value on a matrix entry.
 * `TauCeti.SpecialLinear.polynomialPresentation_symm_mk`: its inverse on a polynomial class.
+* `TauCeti.SpecialLinear.coordinateMap_polynomialCoordinateBialgHom_eq_zero_iff`: the polynomial
+  functions which vanish on `SLₙ` are the multiples of `det X - 1`.
 
 ## References
 
@@ -134,5 +137,19 @@ theorem polynomialPresentation_symm_mk (p : MvPolynomial (Fin n × Fin n) R) :
       MvPolynomial.aeval (fun ij : Fin n × Fin n ↦
         (GeneralLinear.genericMatrix R n).map (coordinateMap R n).hom ij.1 ij.2) p :=
   fromPolynomialQuotient_mk R n p
+
+/-- A polynomial in the matrix entries, as a function on `GLₙ`, vanishes on `SLₙ` if and only if it
+is divisible by `det X - 1`. -/
+theorem coordinateMap_polynomialCoordinateBialgHom_eq_zero_iff
+    (p : MatrixMonoid.CoordinateRing R (Fin n)) :
+    (coordinateMap R n).hom (GeneralLinear.polynomialCoordinateBialgHom R n
+        (MatrixMonoid.coordinateBialgebraAlgEquiv R (Fin n) p)) = 0 ↔
+      Matrix.det (Matrix.mvPolynomialX (Fin n) (Fin n) R) - 1 ∣ p := by
+  have h : (coordinateMap R n).hom (GeneralLinear.polynomialCoordinateBialgHom R n
+      (MatrixMonoid.coordinateBialgebraAlgEquiv R (Fin n) p)) =
+        (polynomialPresentation R n).symm (Ideal.Quotient.mk _ p) := by
+    rw [polynomialPresentation_symm_mk, GeneralLinear.polynomialCoordinateBialgHom_apply]
+    exact (GeneralLinear.aeval_map_genericMatrix R n (coordinateMap R n).hom.toAlgHom p).symm
+  rw [h, EmbeddingLike.map_eq_zero_iff, Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton]
 
 end TauCeti.SpecialLinear

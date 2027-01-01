@@ -117,7 +117,9 @@ Raising the degree bound of a reflection by `m` multiplies it by `X ^ m`
 (`Polynomial.reflect_add_eq_mul_X_pow`). For an `R`-linear functional `φ` on an `R`-algebra and
 an element `x`, applying `φ` to the evaluation at `x` of the reflection of `p` at a bound `N` on its
 degree gives the coefficient of `t ^ N` in the product of `p(t)` with the generating series
-`∑ φ(xⁿ) tⁿ` (`Polynomial.linearMap_aeval_reflect`).
+`∑ φ(xⁿ) tⁿ` (`Polynomial.linearMap_aeval_reflect`). In the product of this series with the
+reversal of `p`, the coefficients from the degree of `p` on are the values `φ(xᵏ p(x))`
+(`Polynomial.coeff_mk_mul_reverse`).
 
 A polynomial of degree strictly below half a reflection bound is determined by the difference
 between its reflection and itself (`Polynomial.eq_of_reflect_sub_self_eq`). This separates the low
@@ -281,6 +283,19 @@ theorem linearMap_aeval_reflect [CommSemiring R] {A : Type*} [Semiring A] [Algeb
   refine Finset.sum_congr rfl fun i hi ↦ ?_
   have hi : i ≤ N := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
   simp [coeff_reflect, Nat.sub_sub_self hi]
+
+/-- For an `R`-linear functional `φ` on an `R`-algebra, an element `x`, and a polynomial `p` of
+degree `d`, the coefficient of `t ^ (d + k)` in the product of the generating series `∑ φ(xⁿ) tⁿ`
+with the reversal of `p` is `φ(xᵏ p(x))`. -/
+theorem coeff_mk_mul_reverse [CommSemiring R] {A : Type*} [Semiring A] [Algebra R A]
+    (φ : A →ₗ[R] R) (x : A) (p : R[X]) (k : ℕ) :
+    PowerSeries.coeff (p.natDegree + k)
+        (PowerSeries.mk (fun n ↦ φ (x ^ n)) * (p.reverse : PowerSeries R)) =
+      φ (x ^ k * aeval x p) := by
+  rw [mul_comm,
+    ← linearMap_aeval_reflect φ x ((reverse_natDegree_le p).trans (Nat.le_add_right _ k)),
+    reflect_add_eq_mul_X_pow (reverse_natDegree_le p), reverse, reflect_reflect, mul_comm,
+    map_mul, map_pow, aeval_X]
 
 /-- The coefficient of the reflection at the bound itself is the constant coefficient. -/
 theorem coeff_reflect_self [Semiring R] (p : R[X]) (N : ℕ) :

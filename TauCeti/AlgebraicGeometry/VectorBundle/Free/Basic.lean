@@ -356,6 +356,17 @@ lemma FixedRank.generalLinearGroupMulEquivAutFree_apply_asIso_inv_hom {n : ℕ}
   FiniteLocallyFreeSheaf.generalLinearGroupMulEquivAutFree_apply_asIso_inv
     (A.reindex _ Equiv.ulift.{u}.symm)
 
+/-- Every automorphism of the free sheaf of rank `n` is given by an invertible matrix. -/
+lemma FixedRank.exists_freeMatrixHom_eq_hom {n : ℕ}
+    (e : FiniteLocallyFreeSheaf.free X (ULift.{u} (Fin n)) ≅
+      FiniteLocallyFreeSheaf.free X (ULift.{u} (Fin n))) :
+    ∃ A : GL (Fin n) Γ(X, ⊤), freeMatrixHom (A.val.submatrix ULift.down ULift.down) = e.hom := by
+  obtain ⟨A, hA⟩ := (FixedRank.generalLinearGroupMulEquivAutFree X n).surjective
+    ⟨ObjectProperty.isoMk _ e⟩
+  -- The morphism of sheaves underlying `ObjectProperty.isoMk _ e` is `e.hom`, by definition.
+  exact ⟨A, (FixedRank.generalLinearGroupMulEquivAutFree_apply_asIso_hom_hom A).symm.trans
+    congr(($hA).asIso.hom.hom)⟩
+
 /-- Evaluating a family `s` of global sections of `M` on the global section of `𝒪_X^I` with
 coordinates `v` gives the linear combination `∑ i, v i • s i`. -/
 lemma unitHomFreeEquiv_symm_comp_sectionEvaluation (M : X.Modules) (v : I → Γ(X, ⊤))
@@ -441,6 +452,22 @@ lemma pullback_map_freeMatrixHom_comp_pullbackFreeIso_hom [Fintype I] [Fintype J
   refine ObjectProperty.hom_ext _ ?_
   simp only [ObjectProperty.FullSubcategory.comp_hom, pullback_map_hom, he]
   simp [h]
+
+/-- The form of `pullback_map_freeMatrixHom_comp_pullbackFreeIso_hom` for an invertible matrix `A`
+acting on the free sheaf of rank `n`: the entries of `A` are pulled back by
+`Matrix.GeneralLinearGroup.map`. -/
+@[reassoc]
+lemma pullback_map_freeMatrixHom_val_comp_pullbackFreeIso_hom {n : ℕ}
+    (A : GL (Fin n) Γ(X, ⊤)) :
+    (pullback f).map (freeMatrixHom (A.val.submatrix ULift.down.{u} ULift.down.{u})) ≫
+        (pullbackFreeIso f _).hom =
+      (pullbackFreeIso f _).hom ≫
+        freeMatrixHom ((A.map f.appTop.hom).val.submatrix ULift.down ULift.down) := by
+  have h : (A.val.submatrix ULift.down.{u} ULift.down.{u}).map f.appTop =
+      (A.map f.appTop.hom).val.submatrix ULift.down ULift.down := by
+    ext i j
+    simp only [Matrix.map_apply, Matrix.submatrix_apply, GeneralLinearGroup.map_apply]
+  rw [pullback_map_freeMatrixHom_comp_pullbackFreeIso_hom, h]
 
 end Pullback
 

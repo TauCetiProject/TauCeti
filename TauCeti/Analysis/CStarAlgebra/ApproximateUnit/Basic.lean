@@ -44,13 +44,14 @@ approximate unit is again an increasing approximate unit, and
 contractions forming a left approximate unit is an increasing approximate unit.
 
 `TauCeti.CStarAlgebra.norm_sub_mul_sq_le_of_star_mul_self_le` compares an element `y` with a
-dominating `b ≥ star y * y`: `‖y - y * e‖ ^ 2 ≤ 2 * ‖b - b * e‖` for a self-adjoint contraction
-`e`. Hence a right approximate unit for `b` is one for `y`,
-`TauCeti.CStarAlgebra.tendsto_mul_of_star_mul_self_le`. For contractions which need not be
-self-adjoint, `TauCeti.CStarAlgebra.tendsto_mul_of_tendsto_mul_mul_star` says that a left
-approximate unit for `z * star z` is one for `z`. Every closed star subalgebra carries an
-approximate unit of positive contractions, seen as a filter on the ambient algebra,
-`NonUnitalStarSubalgebra.exists_approximateUnit`.
+dominating `b ≥ star y * y`: `‖y - y * e‖ ^ 2 ≤ 2 * ‖b - b * e‖` for a self-adjoint contraction `e`.
+Hence a right approximate unit for `b` is one for `y`,
+`TauCeti.CStarAlgebra.tendsto_mul_of_star_mul_self_le`. Along a norm-bounded filter of elements
+which need not be self-adjoint, a left approximate unit for `z * star z` is one for `z`
+(`TauCeti.CStarAlgebra.tendsto_mul_of_tendsto_mul_mul_star`), and a right approximate unit for
+`star z * z` is one for `z` (`TauCeti.CStarAlgebra.tendsto_mul_of_tendsto_star_mul_self_mul`). Every
+closed star subalgebra carries an approximate unit of positive contractions, seen as a filter on the
+ambient algebra, `NonUnitalStarSubalgebra.exists_approximateUnit`.
 -/
 
 public section
@@ -285,17 +286,22 @@ theorem tendsto_mul_of_star_mul_self_le {l : Filter A} {y b : A}
   rw [norm_sub_rev, norm_sub_rev (b * e)]
   exact Real.le_sqrt_of_sq_le (norm_sub_mul_sq_le_of_star_mul_self_le he he₁ hyb)
 
-omit [PartialOrder A] [StarOrderedRing A] in
-/-- Along a filter of contractions, not necessarily self-adjoint, a left approximate unit for
+section CStarRing
+
+variable {R : Type*} [NonUnitalNormedRing R] [StarRing R] [CStarRing R] {l : Filter R} {z : R}
+
+/-- Along a filter of elements which are eventually bounded in norm, a left approximate unit for
 `z * star z` is a left approximate unit for `z`. -/
-theorem tendsto_mul_of_tendsto_mul_mul_star {l : Filter A} {z : A} (he₁ : ∀ᶠ e in l, ‖e‖ ≤ 1)
+theorem tendsto_mul_of_tendsto_mul_mul_star (hl : l.IsBoundedUnder (· ≤ ·) norm)
     (h : Tendsto (· * (z * star z)) l (𝓝 (z * star z))) : Tendsto (· * z) l (𝓝 z) := by
+  obtain ⟨C, hC⟩ := hl
+  rw [eventually_map] at hC
   rw [tendsto_iff_norm_sub_tendsto_zero] at h ⊢
-  -- With `d = e z z⋆ - z z⋆`, `‖e z - z‖ ^ 2 = ‖d e⋆ - d‖ ≤ 2 ‖d‖`.
-  have hs : Tendsto (fun e ↦ √(2 * ‖e * (z * star z) - z * star z‖)) l (𝓝 0) := by
-    simpa using (h.const_mul 2).sqrt
+  -- With `d = e z z⋆ - z z⋆`, `‖e z - z‖ ^ 2 = ‖d e⋆ - d‖ ≤ (C + 1) ‖d‖`.
+  have hs : Tendsto (fun e ↦ √((C + 1) * ‖e * (z * star z) - z * star z‖)) l (𝓝 0) := by
+    simpa using (h.const_mul (C + 1)).sqrt
   refine squeeze_zero' (Eventually.of_forall fun _ ↦ norm_nonneg _) ?_ hs
-  filter_upwards [he₁] with e he₁
+  filter_upwards [hC] with e he
   refine Real.le_sqrt_of_sq_le ?_
   set d := e * (z * star z) - z * star z with hd
   have hsq : (e * z - z) * star (e * z - z) = d * star e - d := by
@@ -303,7 +309,20 @@ theorem tendsto_mul_of_tendsto_mul_mul_star {l : Filter A} {z : A} (he₁ : ∀�
     noncomm_ring
   calc ‖e * z - z‖ ^ 2 = ‖d * star e - d‖ := by rw [sq, ← CStarRing.norm_self_mul_star, hsq]
     _ ≤ ‖d‖ * ‖star e‖ + ‖d‖ := (norm_sub_le _ _).trans (by gcongr; exact norm_mul_le _ _)
-    _ ≤ 2 * ‖d‖ := by rw [norm_star]; nlinarith [norm_nonneg d]
+    _ ≤ (C + 1) * ‖d‖ := by rw [norm_star]; nlinarith [norm_nonneg d]
+
+/-- Along a filter of elements which are eventually bounded in norm, a right approximate unit for
+`star z * z` is a right approximate unit for `z`. -/
+theorem tendsto_mul_of_tendsto_star_mul_self_mul (hl : l.IsBoundedUnder (· ≤ ·) norm)
+    (h : Tendsto (star z * z * ·) l (𝓝 (star z * z))) : Tendsto (z * ·) l (𝓝 z) := by
+  have hl' : (l.map star).IsBoundedUnder (· ≤ ·) norm := by
+    simpa only [IsBoundedUnder, map_map, Function.comp_def, norm_star] using hl
+  have h' : Tendsto (· * star z) (l.map star) (𝓝 (star z)) := by
+    refine tendsto_mul_of_tendsto_mul_mul_star hl' (tendsto_map'_iff.2 ?_)
+    simpa only [Function.comp_def, star_mul, star_star] using h.star
+  simpa only [Function.comp_def, star_mul, star_star] using (tendsto_map'_iff.1 h').star
+
+end CStarRing
 
 end TauCeti.CStarAlgebra
 

@@ -14,7 +14,7 @@ import TauCeti.Algebra.CharP.Quotient
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.FieldTheory.Finite.Card
 import TauCeti.LinearAlgebra.Span.Basic
-import TauCeti.RingTheory.Ideal.Quotient.KerEquiv
+import TauCeti.RingTheory.Ideal.Quotient.Ker.Equiv
 import TauCeti.RingTheory.Perfectoid.Integral.Torsion.Basic
 import TauCeti.RingTheory.Perfectoid.PreTilt.Twisted.Uniqueness
 import TauCeti.RingTheory.WittVector.Ramified.StrictLift.Basic

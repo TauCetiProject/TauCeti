@@ -99,6 +99,7 @@ The same correspondence is stated for Mathlib's bundled spectrum functor
 * `TauCeti.AlgebraicGeometry.specOverPointEquivPrimeSpectrum`: for an algebra integral over an
   algebraically closed field `k`, the points of its spectrum over `Spec k` with values in the
   spectrum of a domain are its underlying scheme points.
+* `TauCeti.algSpec_map_left_ofAlgHom`: the underlying spectrum map of an algebra morphism.
 * `TauCeti.AlgebraicGeometry.algSpecHomEquivAlgHom`: morphisms `algSpec B ⟶ algSpec A` of schemes
   over `Spec R` are the `R`-algebra homomorphisms `A →ₐ[R] B`.
 * `AlgebraicGeometry.isAffine_algSpec_obj_left`: the underlying scheme of `algSpec A` is affine.
@@ -548,6 +549,21 @@ theorem SpecMap_algHom_comp_quotient (I : Ideal B) (f : A →ₐ[R] B ⧸ I) :
 
 section algSpec
 
+/-- Applying `algSpec` to an algebra homomorphism has underlying scheme map `Spec.map` of its
+underlying ring homomorphism.
+
+Mathlib's `algSpec_map_left` leaves this map expressed through the `CommAlgCat`/under-category
+equivalence, and no public computation lemma exposes the resulting `Under.Hom.right`. The final
+reduction is therefore definitional and is localized here. -/
+@[simp↓]
+lemma _root_.TauCeti.algSpec_map_left_ofAlgHom (R : Type u) [CommRing R] {A B : Type u}
+    [CommRing A] [CommRing B] [Algebra R A] [Algebra R B] (f : A →ₐ[R] B) :
+    ((algSpec (CommRingCat.of R)).map
+      (CommAlgCat.ofHom f).op).left =
+        Spec.map (CommRingCat.ofHom f) := by
+  rw [algSpec_map_left, ← AlgHom.toRingHom_eq_coe]
+  rfl
+
 variable {R : CommRingCat.{u}} {A B : CommAlgCat.{u} R}
 
 /-- Transporting the target of an algebra homomorphism along an equality of algebras
@@ -640,12 +656,9 @@ theorem algSpecHomEquivAlgHom_eq_appTop
       (Scheme.ΓSpecIso (CommRingCat.of B)).hom
         (p.left.appTop ((Scheme.ΓSpecIso (CommRingCat.of A)).inv a)) := by
   obtain ⟨φ, rfl⟩ := (algSpecHomEquivAlgHom A B).symm.surjective p
-  rw [Equiv.apply_symm_apply, algSpecHomEquivAlgHom_symm_apply, algSpec_map_left]
-  -- `algSpec_map_left` leaves the ring map as `Under.Hom.right` through
-  -- `commAlgCatEquivUnder`. No public computation lemma reduces that projection, so
-  -- unfold the equivalence here to expose the underlying ring map of `φ` for naturality.
-  simp only [commAlgCatEquivUnder, Quiver.Hom.unop_op, CommAlgCat.hom_ofHom,
-    AlgHom.toUnder, Under.homMk_right]
+  have hφ : ((algSpec R).map (CommAlgCat.ofHom φ).op).left =
+      Spec.map (CommRingCat.ofHom φ.toRingHom) := algSpec_map_left_ofAlgHom R φ
+  rw [Equiv.apply_symm_apply, algSpecHomEquivAlgHom_symm_apply, hφ]
   have h := ConcreteCategory.congr_hom
     (Scheme.ΓSpecIso_inv_naturality (CommRingCat.ofHom φ.toRingHom)) a
   have h' := congrArg (Scheme.ΓSpecIso (CommRingCat.of B)).hom h
@@ -730,10 +743,9 @@ noncomputable def algSpecCompOverMapIso :
         -- Restricting scalars does not change the ring map (`AlgHom.coe_restrictScalars`).
         rfl
       ext1
-      -- `algSpec_map_left` states the left of `(algSpec _).map φ` as `Spec.map` of
-      -- `Under.Hom.right` through `commAlgCatEquivUnder`. No public lemma reduces that projection,
-      -- so this `exact` unfolds the equivalence to reach the ring map of `φ`, as
-      -- `algSpecHomEquivAlgHom` does above.
+      -- The underlying morphisms of both sides are computed by `algSpec_map_left_ofAlgHom`. This
+      -- `exact` unfolds `algSpec` instead, since matching that lemma with the restriction of
+      -- scalars of `φ` exceeds the heartbeat limit.
       exact (Category.comp_id _).trans (h.trans (Category.id_comp _).symm))
 
 /-- The underlying scheme morphism of a component of `algSpecCompOverMapIso` is the identity. -/

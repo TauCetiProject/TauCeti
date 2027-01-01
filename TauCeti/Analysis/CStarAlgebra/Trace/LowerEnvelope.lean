@@ -6,15 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.Trace.ClosedDomain
-public import TauCeti.Analysis.CStarAlgebra.Trace.LowerSemicontinuous
 public import TauCeti.Topology.Semicontinuity.Envelope
-import TauCeti.Analysis.CStarAlgebra.ApproximateUnit.Basic
-import TauCeti.Analysis.CStarAlgebra.ApproximateUnit.LeftIdeal
 import TauCeti.Analysis.CStarAlgebra.Hereditary.Ideal
 import TauCeti.Analysis.CStarAlgebra.Representation.VectorFunctional
 import TauCeti.Analysis.CStarAlgebra.Trace.Combes
 import TauCeti.Analysis.CStarAlgebra.Trace.GNS.Basic
-import TauCeti.Topology.MetricSpace.Equicontinuity
 
 /-!
 # The lower semicontinuous regularization of a trace
@@ -33,9 +29,9 @@ approximate identity.
   `τ` because `τ(z⋆z)`, for `z = x^{1/2}s`, equals `τ(zz⋆) = τ(x^{1/2}ss⋆x^{1/2})`. So
   `τ(s⋆xs) ≤ τ_*(x)`.
 * The ideal `𝔫_τ` contains contractions `e` with `ez → z` for every `z` in its closure, the closed
-  domain `I_τ` of `τ` (`TauCeti.IsTrace.closedDomain`). For `z ∈ I_τ`,
-  `τ((ez)⋆(ez)) = τ(ezz⋆e⋆) ≤ τ_*(zz⋆)`, while every positive functional `ω ≤ τ` has
-  `ω(z⋆z) = lim ω((ez)⋆(ez)) ≤ lim inf τ((ez)⋆(ez))`. Hence `τ_*(z⋆z) ≤ τ_*(zz⋆)`, which is the
+  domain `I_τ` of `τ` (`TauCeti.IsTrace.exists_tendsto_mul_of_mem_closedDomain`). For `z ∈ I_τ`,
+  `τ((ez)⋆(ez)) = τ(ezz⋆e⋆) ≤ τ_*(zz⋆)`, while `τ_*(z⋆z) ≤ lim inf τ((ez)⋆(ez))` because
+  `(ez)⋆(ez) → z⋆z` in `B₊`. Hence `τ_*(z⋆z) ≤ τ_*(zz⋆)`, which is the
   trace identity by symmetry, and `τ(exe⋆) → τ_*(x)` for `x ∈ I_τ ∩ B₊`, which gives additivity on
   `I_τ ∩ B₊`.
 * On the positive elements of the open set `B ∖ I_τ`, `τ = ∞` and so `τ_* = ∞`.
@@ -80,6 +76,17 @@ protected theorem IsDenselyDefined.lowerEnvelope (hd : IsDenselyDefined τ) :
     exact ⟨hx.1, (lowerEnvelope_le hx.1 (by isBoundedDefault)).trans_lt hx.2⟩
 
 variable [StarOrderedRing B]
+
+/-- If `ez → z`, then `τ_*(z⋆z)` is at most every frequent upper bound of `τ((ez)⋆(ez))`. This holds
+for every map `τ : B → [0, ∞]`. -/
+private theorem lowerEnvelope_le_of_frequently_le {l : Filter B} {z : B}
+    (hz : Tendsto (· * z) l (𝓝 z)) {c : ℝ≥0∞} (hc : ∃ᶠ e in l, τ (star (e * z) * (e * z)) ≤ c) :
+    {x : B | 0 ≤ x}.lowerEnvelope τ (star z * z) ≤ c := by
+  have h : Tendsto (fun e ↦ star (e * z) * (e * z)) l (𝓝[{x : B | 0 ≤ x}] (star z * z)) :=
+    tendsto_nhdsWithin_iff.2
+      ⟨hz.star.mul hz, Eventually.of_forall fun _ ↦ star_mul_self_nonneg _⟩
+  rw [Set.lowerEnvelope_def]
+  exact liminf_le_of_frequently_le' (h.frequently hc)
 
 namespace IsTrace
 
@@ -128,36 +135,6 @@ private theorem map_star_mul_mul_mul_le (hτ : IsTrace τ) {e : B} (he : e ∈ s
   simpa [star_mul, mul_assoc] using hτ.map_star_mul_mul_le_lowerEnvelope
     (hτ.star_mem_sqIntegrable he) (by rwa [norm_star]) (z * star z)
 
-/-- If `ez → z`, then `τ_*(z⋆z)` is at most every frequent upper bound of `τ((ez)⋆(ez))`. -/
-private theorem lowerEnvelope_le_of_frequently_le (hτ : IsTrace τ) {l : Filter B} {z : B}
-    (hz : Tendsto (· * z) l (𝓝 z)) {c : ℝ≥0∞} (hc : ∃ᶠ e in l, τ (star (e * z) * (e * z)) ≤ c) :
-    {x : B | 0 ≤ x}.lowerEnvelope τ (star z * z) ≤ c := by
-  rw [hτ.lowerEnvelope_eq_iSup (star_mul_self_nonneg z)]
-  refine iSup₂_le fun ω hω ↦ ?_
-  have h : Tendsto (fun e ↦ ENNReal.ofReal (ω (star (e * z) * (e * z))).re) l
-      (𝓝 (ENNReal.ofReal (ω (star z * z)).re)) :=
-    ENNReal.tendsto_ofReal <| (Complex.continuous_re.comp (map_continuous ω)).continuousAt.tendsto
-      |>.comp (hz.star.mul hz)
-  exact le_of_tendsto_of_frequently h (hc.mono fun i hi ↦ (hω _ (star_mul_self_nonneg _)).trans hi)
-
-/-- The ideal `𝔫_τ` contains contractions `e` with `ez → z` for every `z` in the closed
-domain. -/
-private theorem exists_tendsto_mul_of_mem_closedDomain (hτ : IsTrace τ) :
-    ∃ l : Filter B, l.NeBot ∧ (∀ᶠ e in l, e ∈ sqIntegrable τ) ∧ (∀ᶠ e in l, ‖e‖ ≤ 1) ∧
-      ∀ z ∈ hτ.closedDomain, Tendsto (· * z) l (𝓝 z) := by
-  obtain ⟨l, hl, hmem, -, hnorm, -, hleft⟩ :=
-    hτ.sqIntegrableSubmodule.exists_rightApproximateUnit fun a _ hy ↦
-      hτ.mem_sqIntegrableSubmodule.2
-        (hτ.mul_mem_sqIntegrable_left a (hτ.mem_sqIntegrableSubmodule.1 hy))
-  refine ⟨l, hl, hmem.mono fun e he ↦ hτ.mem_sqIntegrableSubmodule.1 he, hnorm, fun z hz ↦ ?_⟩
-  refine tendsto_of_mem_closure_of_lipschitzWith (K := 1) (f := id) (s := sqIntegrable τ)
-    (hnorm.mono fun e he ↦ LipschitzWith.of_dist_le_mul fun x y ↦ ?_) continuousWithinAt_id
-    (fun y hy ↦ hleft y (hτ.mem_sqIntegrableSubmodule.2 hy)
-      (hτ.mem_sqIntegrableSubmodule.2 (hτ.star_mem_sqIntegrable hy)))
-    (hτ.coe_closedDomain_eq_closure_sqIntegrable ▸ hz)
-  rw [dist_eq_norm, dist_eq_norm, ← mul_sub, NNReal.coe_one]
-  exact (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_right he (norm_nonneg _))
-
 /-- The envelope of `τ` is `∞` outside the closed domain. -/
 theorem lowerEnvelope_eq_top (hτ : IsTrace τ) {x : B} (hxI : x ∉ hτ.closedDomain) :
     {x : B | 0 ≤ x}.lowerEnvelope τ x = ∞ := by
@@ -175,7 +152,7 @@ private theorem lowerEnvelope_star_mul_self (hτ : IsTrace τ) (z : B) :
       {x : B | 0 ≤ x}.lowerEnvelope τ (z * star z) := by
     by_cases hz : z ∈ hτ.closedDomain
     · obtain ⟨l, hl, hmem, hnorm, hleft⟩ := hτ.exists_tendsto_mul_of_mem_closedDomain
-      refine hτ.lowerEnvelope_le_of_frequently_le (hleft z hz) (Eventually.frequently ?_)
+      refine lowerEnvelope_le_of_frequently_le (hleft z hz) (Eventually.frequently ?_)
       filter_upwards [hmem, hnorm] with e he he₁ using hτ.map_star_mul_mul_mul_le he he₁ z
     · rw [hτ.lowerEnvelope_eq_top
         (mt (TwoSidedIdeal.mul_star_self_mem_iff_of_isClosed _).1 hz)]
@@ -192,7 +169,7 @@ theorem tendsto_map_mul_mul_star (hτ : IsTrace τ) {l : Filter B}
   have hz : star z = z := (CFC.sqrt_nonneg x).isSelfAdjoint.star_eq
   have hzz : z * z = x := CFC.sqrt_mul_sqrt_self x
   have hsq : Tendsto (· * z) l (𝓝 z) :=
-    CStarAlgebra.tendsto_mul_of_tendsto_mul_mul_star hnorm (by rwa [hz, hzz])
+    CStarAlgebra.tendsto_mul_of_tendsto_mul_mul_star ⟨1, hnorm⟩ (by rwa [hz, hzz])
   -- `τ(exe⋆) = τ((ez)(ez)⋆) = τ((ez)⋆(ez))`
   have he (e : B) : τ (e * x * star e) = τ (star (e * z) * (e * z)) := by
     rw [hτ.map_star_mul_self, star_mul, hz, ← hzz]
@@ -201,7 +178,7 @@ theorem tendsto_map_mul_mul_star (hτ : IsTrace τ) {l : Filter B}
   refine tendsto_order.2 ⟨fun c hc ↦ ?_, fun c hc ↦ ?_⟩
   · by_contra h
     refine hc.not_ge ?_
-    have h' := hτ.lowerEnvelope_le_of_frequently_le hsq
+    have h' := lowerEnvelope_le_of_frequently_le hsq
       ((not_eventually.1 h).mono fun e he ↦ not_lt.1 he)
     rwa [hz, hzz] at h'
   · filter_upwards [hmem, hnorm] with e he he₁
@@ -232,7 +209,8 @@ protected theorem lowerEnvelope (hτ : IsTrace τ) : IsTrace ({x : B | 0 ≤ x}.
         (le_refl (0 : B)) (by isBoundedDefault)
     by_cases hxI : x ∈ I
     · refine tendsto_nhds_unique
-        (h (smul_nonneg c.coe_nonneg hx) (I.smul_mem_of_isClosed ((c : ℝ) : ℂ) hxI))
+        (h (smul_nonneg c.coe_nonneg hx)
+          (by simpa only [Complex.coe_smul] using I.smul_mem_of_isClosed ((c : ℝ) : ℂ) hxI))
         ((ENNReal.Tendsto.const_mul (h hx hxI) (.inr ENNReal.coe_ne_top)).congr fun e ↦ ?_)
       rw [mul_smul_comm, smul_mul_assoc,
         hτ.map_nnreal_smul_of_nonneg c (star_right_conjugate_nonneg hx e)]
