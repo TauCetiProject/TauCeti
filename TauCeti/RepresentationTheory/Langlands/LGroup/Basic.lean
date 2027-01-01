@@ -86,7 +86,7 @@ trivially, the L-group is the product `G(K) × W`, by `SemidirectProduct.continu
 * `TauCeti.Langlands.LGroup.representation_corestrict`: the pullback of an algebraic representation
   along a homomorphism `G ⋊ Q → G' ⋊ Q'` of affine groups that is given on the groups `G(K) ⋊ Q` and
   `G'(K) ⋊ Q'` by a homomorphism `m`, for example `LGroup.map`
-  (`TauCeti.Langlands.LGroup.mapDomain_restrictActing_comp_mapNormal_semidirectPoint`).
+  (`TauCeti.Langlands.LGroup.mapDomain_restrictActing_comp_mapNormal_semidirectPoint_eq_map`).
 * `TauCeti.Langlands.LGroup.representation_corestrict_mapNormal`: the pullback of an algebraic
   representation along an equivariant homomorphism of affine groups.
 
@@ -563,7 +563,7 @@ theorem mapDomain_mapNormal_semidirectPoint_eq_map {Q K : Type u} [Group Q] [Fin
 /-- Let `f : G → G'` be a homomorphism that is equivariant along a homomorphism `θ : Q → Q'` of
 finite groups. On points, the homomorphism `G ⋊ Q → G' ⋊ Q'` of affine groups given by `f` and `θ`
 is the homomorphism of L-groups given by `f` and `θ`. -/
-theorem mapDomain_restrictActing_comp_mapNormal_semidirectPoint {Q Q' K : Type u} [Group Q]
+theorem mapDomain_restrictActing_comp_mapNormal_semidirectPoint_eq_map {Q Q' K : Type u} [Group Q]
     [Finite Q] [Group Q'] [Finite Q'] [CommRing K] [Algebra k K] {H' : _root_.CommHopfAlgCat.{u} k}
     {ρ : Q →* Aut H} {ρ' : Q' →* Aut H'} {φ : H' ⟶ H} {θ : Q →* Q'}
     (h : ∀ q, (ρ' (θ q)).asIso.hom ≫ φ = φ ≫ (ρ q).asIso.hom) (x : LGroup ρ K) :

@@ -246,7 +246,7 @@ theorem conj [DiscreteTopology Q] (h : IsCompatibleParameter R η S s φ)
     simp only [hw]
     exact hη.fgContinuousOnCompacts_apply
       (F := fun q w ↦ (g * (φ w).left * (pointsAction ρ K q g)⁻¹).ofConv a)
-      fun q ↦ fgContinuousOnCompacts_mul_mul_apply h.fgContinuousOnCompacts_left _ _ a
+      fun q ↦ fgContinuousOnCompacts_const_mul_mul_const_apply h.fgContinuousOnCompacts_left _ _ a
   isSemisimpleHom := (isSemisimpleHom_conj_iff _).2 h.isSemisimpleHom
   apply_eq_one hP _ hi := by simp [h.apply_eq_one hP hi]
   isSemisimplePoint_apply hP Φ hΦ :=
@@ -274,7 +274,7 @@ theorem map {H' : _root_.CommHopfAlgCat.{u} k} {Q' : Type u} [Group Q'] [Finite 
   isSemisimpleHom := h.isSemisimpleHom.map hf
   apply_eq_one hP _ hi := by rw [MonoidHom.comp_apply, h.apply_eq_one hP hi, map_one]
   isSemisimplePoint_apply hP _ hΦ := by
-    rw [MonoidHom.comp_apply, ← mapDomain_restrictActing_comp_mapNormal_semidirectPoint]
+    rw [MonoidHom.comp_apply, ← mapDomain_restrictActing_comp_mapNormal_semidirectPoint_eq_map]
     exact (h.isSemisimplePoint_apply hP hΦ).mapDomain _
   map_eq_mk {P} hP Φ hΦ := by
     obtain ⟨y, hy⟩ := ConjClasses.exists_rep (s P)
