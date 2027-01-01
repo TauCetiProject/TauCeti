@@ -108,16 +108,17 @@ noncomputable def isComplEquivLinearMap :
 /-- The graph map of `W` is minus the projection onto `p` along `W`, restricted to `q`. -/
 @[simp]
 theorem isComplEquivLinearMap_apply (W : {W : Submodule R E // IsCompl p W}) :
-    p.isComplEquivLinearMap q h W = -(p.projectionOnto W W.property).domRestrict q :=
-  (rfl)
+    p.isComplEquivLinearMap q h W = -(p.projectionOnto W W.property).domRestrict q := by
+  simp [isComplEquivLinearMap]
 
 /-- The inverse sends `f` to the image of its graph under addition `q × p → E`. -/
 @[simp]
 theorem coe_isComplEquivLinearMap_symm_apply (f : q →ₗ[R] p) :
     ((p.isComplEquivLinearMap q h).symm f : Submodule R E) =
       f.graph.map (q.prodEquivOfIsCompl p h.symm).toLinearMap := by
-  rw [LinearMap.graph_eq_ker_coprod, map_equiv_eq_comap_symm]
-  exact LinearMap.ker_comp _ _
+  simp only [isComplEquivLinearMap, Equiv.symm_trans_apply, Equiv.coe_fn_symm_mk,
+    coe_isComplEquivProj_symm_apply, LinearMap.ofIsCompl]
+  rw [LinearMap.ker_comp, LinearMap.graph_eq_ker_coprod, map_equiv_eq_comap_symm]
 
 end
 
