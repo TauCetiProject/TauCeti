@@ -18,8 +18,9 @@ For a function `f` that is nonnegative on the quasispectrum of `a` and `ε ≥ 0
 `max (f · - ε) 0` moves `cfcₙ f a` by at most `ε` (`TauCeti.norm_cfcₙ_sub_cfcₙ_max_sub_zero_le`).
 In particular, for a positive element `a` of a (possibly nonunital) C⋆-algebra, the cutdown
 `(a - ε)₊ = cfcₙ (fun t ↦ max (t - ε) 0) a` lies within `ε` of `a`
-(`TauCeti.norm_sub_cfcₙ_max_sub_zero_le`). Hence `a` is a norm limit of elements
-`0 ≤ cfcₙ f a ≤ a` with `f` vanishing near `0` (`TauCeti.mem_closure_cutdown`).
+(`TauCeti.norm_sub_cfcₙ_max_sub_zero_le`).
+Hence `a` is a norm limit of elements `0 ≤ cfcₙ f a ≤ a` with `f` vanishing near `0`
+(`TauCeti.mem_closure_setOf_cfcₙ_of_eventuallyEq_zero`).
 
 For a positive `b` and a function `μ` with `μ 0 = 0`, `0 ≤ μ ≤ 1` on the quasispectrum of `b` and
 `μ = 1` on `[η, ∞)`, the element `m = cfcₙ μ b` acts as a right unit on `b` up to `η`:
@@ -163,7 +164,7 @@ theorem norm_sub_cfcₙ_max_sub_zero_le {a : A} (ha : 0 ≤ a) {ε : ℝ} (hε :
 
 /-- Every positive `a` is a norm limit of elements `0 ≤ cfcₙ f a ≤ a` with `f` vanishing near `0`,
 namely of `cfcₙ (fun t ↦ max (t - ε) 0) a` as `ε → 0`. -/
-theorem mem_closure_cutdown {a : A} (ha : 0 ≤ a) :
+theorem mem_closure_setOf_cfcₙ_of_eventuallyEq_zero {a : A} (ha : 0 ≤ a) :
     a ∈ closure {x : A | ∃ f : ℝ → ℝ, (0 ≤ x ∧ x ≤ a) ∧ f =ᶠ[𝓝 0] 0 ∧ cfcₙ f a = x} := by
   refine Metric.mem_closure_iff.mpr fun ε hε => ?_
   have hf : (fun t : ℝ ↦ max (t - ε / 2) 0) =ᶠ[𝓝 0] 0 := by

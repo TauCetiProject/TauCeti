@@ -5,66 +5,90 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
+public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.Probability.ConditionalProbability
-import Mathlib.MeasureTheory.Constructions.Polish.Basic
-import Mathlib.MeasureTheory.Measure.Haar.Unique
+public import TauCeti.MeasureTheory.Constructions.BorelSpace.AffineEquiv
+import TauCeti.MeasureTheory.Measure.Haar.ContinuousMulEquiv
+import TauCeti.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Probability.ConditionalProbability
 
 /-!
-# Affine images of restricted and uniform Haar measures
+# Haar measure on an affine image
 
-Let `T` be an affine bijection between finite-dimensional real normed spaces with additive Haar
-measures `μ` and `ν`. The image of `μ` under `T` is a positive multiple of `ν`. This factor
-disappears in the uniform probability measure `μ[|s] = (μ s)⁻¹ • μ.restrict s`: `T` carries the
-uniform measure of `s` to the uniform measure of `T '' s`
-(`MeasureTheory.Measure.map_cond_affineEquiv`). Hence, when `ν (T '' s) = μ s` is finite, `T`
-carries `μ.restrict s` to `ν.restrict (T '' s)`
-(`MeasureTheory.Measure.map_restrict_affineEquiv_of_measure_image_eq`). Neither statement needs `s`
-to be measurable. Isotropic position of convex bodies is transported along these identities from
-isotropic position of probability measures.
+An affine bijection `f : F ≃ᵃ[𝕜] G` between finite-dimensional normed spaces over a locally compact
+field `𝕜`, such as `ℝ` or `ℂ`, sends an additive Haar measure `μ` on `F` to a positive finite
+multiple of any additive Haar measure `ν` on `G`
+(`AffineEquiv.exists_map_addHaar_eq_smul_addHaar`). Conditioning on a set removes the constant: `f`
+sends the conditioned measure `μ[|s]` to `ν[|f '' s]` (`AffineEquiv.map_cond_addHaar`). When
+`0 < μ s < ∞` these are the uniform probability measures on `s` and on `f '' s`.
+
+If `f` preserves the measure of a single set of positive finite measure, then the constant is `1`,
+so `f` is measure preserving (`AffineEquiv.measurePreserving_of_addHaar_image_eq`). If
+`ν (f '' s) = μ s` is only assumed finite, then `f` still carries `μ.restrict s` to
+`ν.restrict (f '' s)` (`AffineEquiv.map_restrict_addHaar_of_image_eq`). None of these statements
+needs `s` to be measurable. Isotropic position of convex bodies is transported along these
+identities from isotropic position of probability measures.
 -/
 
 public section
 
-open ProbabilityTheory
+open MeasureTheory ProbabilityTheory Set
 open scoped ENNReal
 
-namespace MeasureTheory.Measure
+namespace AffineEquiv
 
-variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F]
-  [MeasurableSpace F] [BorelSpace F] (μ : Measure E) [μ.IsAddHaarMeasure]
-  (ν : Measure F) [ν.IsAddHaarMeasure]
+variable {𝕜 F G : Type*} [NontriviallyNormedField 𝕜] [LocallyCompactSpace 𝕜]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [FiniteDimensional 𝕜 F] [MeasurableSpace F]
+  [BorelSpace F] [NormedAddCommGroup G] [NormedSpace 𝕜 G] [MeasurableSpace G] [BorelSpace G]
 
-/-- **Affine images of uniform measures.** An affine bijection `T` carries the uniform probability
-measure `μ[|s]` of a set `s` to the uniform probability measure `ν[|T '' s]` of its image, for
-additive Haar measures `μ` and `ν` on the source and the target. No measurability of `s` is
-required. -/
-theorem map_cond_affineEquiv (T : E ≃ᵃ[ℝ] F) (s : Set E) : (μ[|s]).map T = ν[|T '' s] := by
-  have : FiniteDimensional ℝ F := T.linear.finiteDimensional
-  have hT : MeasurableEmbedding T :=
-    T.continuous_of_finiteDimensional.measurableEmbedding T.injective
-  -- `T` is a linear equivalence followed by a translation, so `μ.map T` is a Haar measure.
-  have hfun : ⇑T = (· + T 0) ∘ T.linear.toContinuousLinearEquiv := by
-    funext x
-    simpa using T.map_vadd 0 x
-  have hHaar : (μ.map T).IsAddHaarMeasure := by
-    have := T.linear.toContinuousLinearEquiv.isAddHaarMeasure_map μ
-    rw [hfun, ← map_map (measurable_add_const _)
-      T.linear.toContinuousLinearEquiv.continuous.measurable]
-    infer_instance
-  rw [hT.map_cond, isAddLeftInvariant_eq_smul (μ.map T) ν]
-  exact cond_smul (ENNReal.coe_ne_zero.2 (addHaarScalarFactor_pos_of_isAddHaarMeasure _ _).ne')
-    ENNReal.coe_ne_top ν _
+/-- An affine bijection sends an additive Haar measure to a positive finite multiple of any additive
+Haar measure on the target. -/
+theorem exists_map_addHaar_eq_smul_addHaar (f : F ≃ᵃ[𝕜] G) (μ : Measure F) [μ.IsAddHaarMeasure]
+    (ν : Measure G) [ν.IsAddHaarMeasure] : ∃ c : ℝ≥0∞, c ≠ 0 ∧ c ≠ ∞ ∧ μ.map f = c • ν := by
+  have : ProperSpace 𝕜 := .of_locallyCompactSpace 𝕜
+  have : FiniteDimensional 𝕜 G := f.linear.finiteDimensional
+  have : ProperSpace G := FiniteDimensional.proper 𝕜 G
+  let L : F ≃L[𝕜] G := f.linear.toContinuousLinearEquiv
+  obtain ⟨c, hc, hL⟩ := L.toContinuousAddEquiv.exists_measurePreserving_smul μ ν
+  have hf : ⇑f = fun x ↦ L.toContinuousAddEquiv x + f 0 :=
+    funext fun x ↦ by simpa [L] using f.map_vadd 0 x
+  refine ⟨c, ENNReal.coe_ne_zero.2 hc.ne', ENNReal.coe_ne_top, ?_⟩
+  rw [hf, Measure.coe_nnreal_smul]
+  exact (hL.add_right _ (f 0)).map_eq
 
-/-- An affine bijection `T` that preserves the finite measure of a set `s`, for additive Haar
-measures `μ` and `ν` on the source and the target, carries `μ.restrict s` to `ν.restrict (T '' s)`.
-No measurability of `s` is required. -/
-theorem map_restrict_affineEquiv_of_measure_image_eq {T : E ≃ᵃ[ℝ] F} {s : Set E}
-    (hs : μ s ≠ ∞) (h : ν (T '' s) = μ s) : (μ.restrict s).map T = ν.restrict (T '' s) := by
-  rw [← measure_smul_cond hs,
-    Measure.map_smul _ T.continuous_of_finiteDimensional.aemeasurable,
-    map_cond_affineEquiv μ ν, ← h, measure_smul_cond (h ▸ hs)]
+/-- An affine bijection sends an additive Haar measure conditioned on a set to any additive Haar
+measure of the target conditioned on the image of the set. For a set of positive finite measure,
+these are the uniform probability measures on the set and on its image. -/
+theorem map_cond_addHaar (f : F ≃ᵃ[𝕜] G) (μ : Measure F) [μ.IsAddHaarMeasure]
+    (ν : Measure G) [ν.IsAddHaarMeasure] (s : Set F) : μ[|s].map f = ν[|f '' s] := by
+  have : ProperSpace 𝕜 := .of_locallyCompactSpace 𝕜
+  obtain ⟨c, hc0, hc, hmap⟩ := f.exists_map_addHaar_eq_smul_addHaar μ ν
+  rw [f.measurableEmbedding_of_finiteDimensional.map_cond, hmap, cond_smul hc0 hc]
 
-end MeasureTheory.Measure
+/-- An affine bijection `f` which preserves the finite measure of a set `s`, for additive Haar
+measures `μ` and `ν` on the source and the target, carries `μ.restrict s` to `ν.restrict (f '' s)`.
+The measure of `s` may be `0`. -/
+theorem map_restrict_addHaar_of_image_eq (f : F ≃ᵃ[𝕜] G) {μ : Measure F} [μ.IsAddHaarMeasure]
+    {ν : Measure G} [ν.IsAddHaarMeasure] {s : Set F} (htop : μ s ≠ ∞) (hs : ν (f '' s) = μ s) :
+    (μ.restrict s).map f = ν.restrict (f '' s) := by
+  have : ProperSpace 𝕜 := .of_locallyCompactSpace 𝕜
+  rw [← measure_smul_cond htop,
+    Measure.map_smul _ f.measurableEmbedding_of_finiteDimensional.measurable.aemeasurable,
+    f.map_cond_addHaar μ ν, ← hs, measure_smul_cond (hs ▸ htop)]
+
+/-- An affine bijection which preserves the measure of one set of positive finite measure, for
+additive Haar measures on the source and the target, is measure preserving. -/
+theorem measurePreserving_of_addHaar_image_eq (f : F ≃ᵃ[𝕜] G) {μ : Measure F}
+    [μ.IsAddHaarMeasure] {ν : Measure G} [ν.IsAddHaarMeasure] {s : Set F} (h0 : μ s ≠ 0)
+    (htop : μ s ≠ ∞) (hs : ν (f '' s) = μ s) : MeasurePreserving f μ ν := by
+  have : ProperSpace 𝕜 := .of_locallyCompactSpace 𝕜
+  have : FiniteDimensional 𝕜 G := f.linear.finiteDimensional
+  have : ProperSpace G := FiniteDimensional.proper 𝕜 G
+  have hf := f.measurableEmbedding_of_finiteDimensional
+  obtain ⟨c, hc0, hc, hmap⟩ := f.exists_map_addHaar_eq_smul_addHaar μ ν
+  have : (μ.map f).IsAddHaarMeasure := hmap ▸ Measure.IsAddHaarMeasure.smul ν hc0 hc
+  have hmaps : μ.map f (f '' s) = μ s := by rw [hf.map_apply, preimage_image_eq s f.injective]
+  exact ⟨hf.measurable, Measure.isAddLeftInvariant_eq_of_apply_eq _ _ (hs ▸ h0) (hs ▸ htop)
+    (hmaps.trans hs.symm)⟩
+
+end AffineEquiv

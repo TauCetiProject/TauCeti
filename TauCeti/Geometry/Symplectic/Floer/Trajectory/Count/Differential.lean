@@ -337,16 +337,9 @@ theorem coeff_coordinates_floerDifferential_basis
       (floerDifferential hσ ha hc hH hHper hJ hJper hJt hnd
         (basis (CappedOrbit.hamiltonianAction_vadd_eq_sub hσ ha hH) κ y₁)) y₀).coeff B =
       floerTrajectoryCount hσ hc hH J (κ y₀) (κ y₁) (-B) := by
-  classical
-  have := Fintype.ofFinite
-    (contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1)
-  rw [floerDifferential, novikovKernelMap_apply,
-    coordinates_kernelMap (CappedOrbit.hamiltonianAction_vadd_eq_sub hσ ha hH)
-      (CappedOrbit.hamiltonianAction_vadd_eq_sub hσ ha hH) _ _
-      (fun B x₁ κ₁ x₀ κ₀ ↦ floerDifferentialKernel_vadd_vadd hσ hc hH J x₁ κ₁ x₀ κ₀ B) κ κ,
-    coordinates_basis]
-  simp only [Pi.single_apply, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq', Finset.mem_univ,
-    ite_true, coordinates_coeff]
+  rw [floerDifferential, novikovKernelMap_apply, coordinates_kernelMap_basis _ _ _ _
+    fun B x₁ κ₁ x₀ κ₀ ↦ floerDifferentialKernel_vadd_vadd hσ hc hH J x₁ κ₁ x₀ κ₀ B,
+    coordinates_coeff]
   exact floerDifferentialKernel_vadd_right hσ hc hH J y₁ (κ y₁) y₀ (κ y₀) B
 
 /-- **The differential strictly lowers the action.** Every capped orbit `p₀` in the support of `d f`

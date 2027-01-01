@@ -52,7 +52,6 @@ theorem tendsto_sum_Ioc_zeta_pow_succ_div (k : ℕ) :
   refine h.congr fun X ↦ ?_
   have hI : Icc 1 ⌊X⌋₊ = Ioc 0 ⌊X⌋₊ := by
     simpa only [zero_add] using Finset.Icc_add_one_left_eq_Ioc 0 ⌊X⌋₊
-  rw [TauCeti.summatory_id_eq_sum_Icc (by simp), hI]
-  exact congrArg (· / _) (sum_congr rfl fun n hn ↦ ite_eq_right (mem_Ioc.mp hn).1.ne')
+  rw [TauCeti.summatory_id_ite_eq_sum_Icc, hI]
 
 end ArithmeticFunction

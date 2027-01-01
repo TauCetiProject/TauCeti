@@ -18,9 +18,9 @@ For smooth representations the two actions of the smooth centre on Ext agree by
 In particular `CategoryTheory.CatCenter.sub_smul_ext_eq_zero` applies to any two smooth
 representations on which a smooth central endomorphism acts by scalars.
 
-For an abelian group, each group element gives such an endomorphism on character lines.
-Consequently two smooth characters have vanishing Ext in every degree if their values
-differ by a unit at some element. Over a field it suffices that they be distinct.
+Each central group element gives such an endomorphism on character lines. Consequently two
+smooth characters have vanishing Ext in every degree if their values differ by a unit at some
+central element. For an abelian group over a field it suffices that they be distinct.
 
 ## References
 
@@ -51,28 +51,30 @@ at the character. -/
   exact (ofCenter_app_hom_hom_apply c hχ.smoothRep 1).trans
     (asAlgebraHom_ofLinearCharacter_apply χ c.val 1)
 
+/-- Two smooth characters of a group have vanishing Ext in every degree if their values at some
+central element differ by a unit. -/
+theorem IsSmoothCharacter.subsingleton_ext_of_isUnit_sub [HasExt.{w} (SmoothRep.{u} A G)]
+    {ψ : G →* Aˣ} (hχ : IsSmoothCharacter χ) (hψ : IsSmoothCharacter ψ) {t : G}
+    (htc : t ∈ Subgroup.center G) (ht : IsUnit ((χ t : A) - (ψ t : A))) (n : ℕ) :
+    Subsingleton (Ext.{w} hχ.smoothRep hψ.smoothRep n) := by
+  let c : Subalgebra.center A (MonoidAlgebra A G) :=
+    ⟨MonoidAlgebra.single t 1, Subalgebra.mem_center_iff.mpr fun f ↦
+      (MonoidAlgebra.single_commute (fun s ↦ (Subgroup.mem_center_iff.1 htc s).symm)
+        (fun _ ↦ Commute.one_left _) f).symm⟩
+  apply (SmoothCenter.ofCenter c).subsingleton_ext_of_isUnit_sub _ _ ht n <;> simp [c]
+
 end Group
 
 namespace IsSmoothCharacter
 
 variable {T : Type*} [CommGroup T] [TopologicalSpace T] [SeparatelyContinuousMul T]
 
-/-- Two smooth characters of an abelian group have vanishing Ext in every degree if
-their values at some group element differ by a unit. -/
-theorem subsingleton_ext_of_isUnit_sub {A : Type u} [CommRing A]
-    [HasExt.{w} (SmoothRep.{u} A T)] {χ ψ : T →* Aˣ} (hχ : IsSmoothCharacter χ)
-    (hψ : IsSmoothCharacter ψ) (t : T) (ht : IsUnit ((χ t : A) - (ψ t : A))) (n : ℕ) :
-    Subsingleton (Ext.{w} hχ.smoothRep hψ.smoothRep n) := by
-  let c : Subalgebra.center A (MonoidAlgebra A T) :=
-    ⟨MonoidAlgebra.single t 1, Subalgebra.mem_center_iff.mpr fun _ ↦ mul_comm _ _⟩
-  apply (SmoothCenter.ofCenter c).subsingleton_ext_of_isUnit_sub _ _ ht n <;> simp [c]
-
 /-- Over a field, distinct smooth characters of an abelian group have vanishing Ext. -/
 theorem subsingleton_ext_of_ne {K : Type u} [Field K] [HasExt.{w} (SmoothRep.{u} K T)]
     {χ ψ : T →* Kˣ} (hχ : IsSmoothCharacter χ) (hψ : IsSmoothCharacter ψ)
     (hne : χ ≠ ψ) (n : ℕ) : Subsingleton (Ext.{w} hχ.smoothRep hψ.smoothRep n) := by
   obtain ⟨t, ht⟩ := DFunLike.ne_iff.mp hne
-  exact hχ.subsingleton_ext_of_isUnit_sub hψ t
+  exact hχ.subsingleton_ext_of_isUnit_sub hψ (Subgroup.mem_center_iff.mpr fun _ ↦ mul_comm _ t)
     (isUnit_iff_ne_zero.mpr (sub_ne_zero.mpr (mt Units.ext ht))) n
 
 end IsSmoothCharacter

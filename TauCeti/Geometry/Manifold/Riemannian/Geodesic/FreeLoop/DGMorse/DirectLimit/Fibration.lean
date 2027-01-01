@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.CellChains.DirectMap.Fibration
+public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.Fibration.TotalSpace
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.DGMorse.DirectLimit
 import TauCeti.AlgebraicTopology.DGLocalSystem.FiberHomotopyEquiv
 import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.MooreReplacement
@@ -39,7 +40,8 @@ limit of the DG Morse homologies of the approximations. On `Wₙ` the comparison
 where `Z'` is the Moore-path replacement of `p` by a fibration, `Wₙ` maps to `𝓛M` by closed broken
 geodesics, the first map is the fibration comparison of the DG Morse datum on `Wₙ`
 (`TauCeti.DGMorseRegionDatum.CellChains.homotopyPullbackHomologyMap`) for the chosen cell chains
-(`TauCeti.DGMorseRegionDatum.latourCellChains`), and the second is induced by the projection.
+(`TauCeti.DGMorseRegionDatum.latourCellChains`), and the second is induced by the projection. The
+composite is the map `TauCeti.DGMorseRegionDatum.CellChains.totalSpaceHomologyMap` of the datum.
 The first map is an isomorphism by the fibration theorem for a region of a closed manifold. When `p`
 maps to the component of `γ₀`, the homotopy pullbacks to the `Wₙ` are those to the whole energy
 carriers (`TauCeti.Manifold.freeLoopRegionPullbackIso`), whose homologies have
@@ -58,6 +60,8 @@ geodesics (`TauCeti.Manifold.isColimitMapCoconeCubicalHomologyPullbackCyclicDisc
   the finite approximations.
 * `TauCeti.Manifold.FreeLoopDGMorseSystem.homologyFunctor_map_fibrationHomologyMap`: the comparison
   is natural in maps over `𝓛M`.
+* `TauCeti.Manifold.FreeLoopDGMorseSystem.isIso_homotopyPullbackHomologyMap`: the comparison of a
+  finite approximation with the homotopy pullback of `p` is an isomorphism.
 * `TauCeti.Manifold.FreeLoopDGMorseSystem.isIso_fibrationHomologyMap`: the comparison is an
   isomorphism when `p` maps to the path component of `γ₀`.
 * `TauCeti.Manifold.FreeLoopDGMorseSystem.isIso_homologyFunctor_map_subtypeVal`: the DG Morse
@@ -106,48 +110,39 @@ variable
 
 /-! ### The comparison map -/
 
+open DGMorseRegionDatum in
 open scoped Classical in
-/-- The comparison at the stage `n`: from the DG Morse homology of the region with `n + 1` vertices
-to the homology of the total space `Z`, through the homotopy pullback of `p` along the closed broken
-geodesics. -/
-private def stageHomologyMap (n : ℕ) :
-    ((S.datum n).complexFunctor.obj (fibrationLocalSystem k p γ₀)).homology (-m) ⟶
-      ((normalizedCubicalChainComplex k).obj (TopCat.of Z)).homology m :=
-  (S.datum n).latourCellChains.homotopyPullbackHomologyMap p m ≫
-    homologyMap ((normalizedCubicalChainComplex k).map (TopCat.ofHom ((MooreReplacement.proj p).comp
-      (ContinuousMap.pullbackSnd _ (MooreReplacement.endpoint p))))) m
-
-open scoped Classical in
-/-- The comparisons at the stages are compatible with the direct maps. -/
-private theorem homologyMap_hom_comp_stageHomologyMap (n : ℕ) :
+/-- The maps from the DG Morse homology of the stages to the homology of the total space `Z` are
+compatible with the direct maps. -/
+private theorem homologyMap_hom_comp_totalSpaceHomologyMap (n : ℕ) :
     homologyMap ((S.directMapDatum n).hom.app (fibrationLocalSystem k p γ₀)) (-m) ≫
-      S.stageHomologyMap p m (n + 1) = S.stageHomologyMap p m n := by
-  rw [stageHomologyMap, stageHomologyMap,
-    DGMorseRegionDatum.DirectMapDatum.homologyMap_hom_app_homotopyPullbackHomologyMap_assoc,
-    ← homologyMap_comp, ← Functor.map_comp, ← TopCat.ofHom_comp,
+      (S.datum (n + 1)).latourCellChains.totalSpaceHomologyMap p m =
+        (S.datum n).latourCellChains.totalSpaceHomologyMap p m := by
+  simp only [← CellChains.homotopyPullbackHomologyMap_comp_homologyMap_proj_comp_pullbackSnd]
+  rw [DirectMapDatum.homologyMap_hom_app_homotopyPullbackHomologyMap_assoc,
+    homologyMap_normalizedCubicalChainComplex_map_comp_homologyMap,
     MooreOverMap.proj_comp_pullbackSnd_comp_replacementPullbackMap]
 
+open scoped Classical in
 /-- **The fibration comparison of the free loop space.** For a map `p : Z → 𝓛M`, this is the map
 from the DG Morse homology of the free loop space, with coefficients in the DG local system of `p`
-at `γ₀`, to the homology of `Z`. On a finite approximation `Wₙ` it is the comparison with the
-homology of the homotopy pullback of `p` along the closed broken geodesics, followed by the
-projection to `Z` (`TauCeti.Manifold.FreeLoopDGMorseSystem.toHomology_app_fibrationHomologyMap`). -/
+at `γ₀`, to the homology of `Z`. On a finite approximation `Wₙ` it is the map to the homology of `Z`
+of the DG Morse datum on `Wₙ`
+(`TauCeti.Manifold.FreeLoopDGMorseSystem.toHomology_app_fibrationHomologyMap`). -/
 def fibrationHomologyMap :
     (S.homologyFunctor m).obj (fibrationLocalSystem k p γ₀) ⟶
       ((normalizedCubicalChainComplex k).obj (TopCat.of Z)).homology m :=
-  S.desc (S.stageHomologyMap p m) (S.homologyMap_hom_comp_stageHomologyMap p m)
+  S.desc (fun n ↦ (S.datum n).latourCellChains.totalSpaceHomologyMap p m)
+    (S.homologyMap_hom_comp_totalSpaceHomologyMap p m)
 
 open scoped Classical in
-/-- On a finite approximation, the fibration comparison of the free loop space is the comparison of
-the DG Morse datum with the homology of the homotopy pullback of `p` along the closed broken
-geodesics, followed by the map induced by the projection to `Z`. -/
+/-- On a finite approximation, the fibration comparison of the free loop space is the map from the
+DG Morse homology of the datum to the homology of the total space `Z`
+(`TauCeti.DGMorseRegionDatum.CellChains.totalSpaceHomologyMap`). -/
 @[reassoc (attr := simp)]
 theorem toHomology_app_fibrationHomologyMap (n : ℕ) :
     (S.toHomology n m).app (fibrationLocalSystem k p γ₀) ≫ S.fibrationHomologyMap p m =
-      (S.datum n).latourCellChains.homotopyPullbackHomologyMap p m ≫
-        homologyMap ((normalizedCubicalChainComplex k).map (TopCat.ofHom
-          ((MooreReplacement.proj p).comp
-            (ContinuousMap.pullbackSnd _ (MooreReplacement.endpoint p))))) m :=
+      (S.datum n).latourCellChains.totalSpaceHomologyMap p m :=
   S.toHomology_desc _ _ n
 
 /-- **Naturality in maps over `𝓛M`** of the fibration comparison: for a map `l : Z → Z'` over `𝓛M`,
@@ -165,16 +160,8 @@ theorem homologyFunctor_map_fibrationHomologyMap {Z' : Type} [TopologicalSpace Z
   have h := (S.toHomology n m).naturality_assoc (fibrationLocalSystemMap k (b := γ₀) l hl)
     (S.fibrationHomologyMap q m)
   rw [Functor.comp_map, homologyFunctor_map] at h
-  have hl' : ((MooreReplacement.proj q).comp (ContinuousMap.pullbackSnd _
-      (MooreReplacement.endpoint q))).comp (MooreReplacementPullback.mapOver
-        (freeLoopRegionMap hr S.sqrt_two_mul_cutoff_lt n (pathComponent γ₀)) l hl) =
-      l.comp ((MooreReplacement.proj p).comp
-        (ContinuousMap.pullbackSnd _ (MooreReplacement.endpoint p))) :=
-    ContinuousMap.ext fun y ↦ by simp
   rw [← h, toHomology_app_fibrationHomologyMap, toHomology_app_fibrationHomologyMap_assoc,
-    DGMorseRegionDatum.CellChains.homologyMap_complexFunctor_map_homotopyPullbackHomologyMap_assoc]
-  simp only [← homologyMap_comp, ← Functor.map_comp, ← TopCat.ofHom_comp]
-  rw [hl']
+    DGMorseRegionDatum.CellChains.homologyMap_complexFunctor_map_totalSpaceHomologyMap]
 
 /-! ### The fibration theorem -/
 
@@ -190,6 +177,17 @@ private theorem pathComponent_subset_of_mem (γ : MooreFreeLoopSpace M) (h : γ 
     pathComponent γ ⊆ pathComponent γ₀ :=
   (pathComponent_congr h).subset
 
+variable (p) in
+open scoped Classical in
+/-- **The fibration theorem on a finite approximation**: the comparison of the DG Morse datum of the
+region with `n + 1` vertices with the homology of the homotopy pullback of `p` along the closed
+broken geodesics is an isomorphism, for every `p`. -/
+theorem isIso_homotopyPullbackHomologyMap :
+    IsIso ((S.datum n).latourCellChains.homotopyPullbackHomologyMap p m) :=
+  (S.datum n).latourCellChains.isIso_homotopyPullbackHomologyMap
+    ((S.datum n).isSublevelRegion_freeLoopRegion hr S.sqrt_two_mul_cutoff_lt
+      pathComponent_subset_of_mem (S.setOf_morseFunction_lt_cutoff n)) p m
+
 open scoped Classical in
 /-- The comparison at a stage, as an isomorphism to the homology of the stage of the topological
 colimit. -/
@@ -198,9 +196,7 @@ private def stageHomologyIso (hp : ∀ z, p z ∈ pathComponent γ₀) :
       (((cyclicDiscreteEnergyCocone hr S.sqrt_two_mul_cutoff_lt).pullbackFunctor
         (cyclicDiscreteEnergyCoconeEndpoint hr S.sqrt_two_mul_cutoff_lt p)) ⋙
           cubicalHomology k m).obj n :=
-  have := (S.datum n).latourCellChains.isIso_homotopyPullbackHomologyMap
-    ((S.datum n).isSublevelRegion_freeLoopRegion hr S.sqrt_two_mul_cutoff_lt
-      pathComponent_subset_of_mem (S.setOf_morseFunction_lt_cutoff n)) p m
+  have := S.isIso_homotopyPullbackHomologyMap p m n
   asIso ((S.datum n).latourCellChains.homotopyPullbackHomologyMap p m) ≪≫
     (cubicalHomology k m).mapIso
       (freeLoopRegionPullbackIso hr S.sqrt_two_mul_cutoff_lt n pathComponent_subset_of_mem hp)
@@ -254,6 +250,7 @@ private theorem stageHomologyIso_hom_comp_map (hp : ∀ z, p z ∈ pathComponent
     Category.assoc, ← cubicalHomology_map, Functor.comp_map _ (cubicalHomology k m), h,
     ← Functor.map_comp, ← Functor.map_comp, freeLoopRegionPullbackIso_hom_comp_map]
 
+open DGMorseRegionDatum in
 /-- **The fibration theorem for the free loop space.** Let `p : Z → 𝓛M` map to the path component of
 `γ₀`. Over a ring whose only unit is `1`, the fibration comparison is an isomorphism from the DG
 Morse homology of the free loop space, with coefficients in the DG local system of `p`, to the
@@ -279,8 +276,10 @@ theorem isIso_fibrationHomologyMap (hp : ∀ z, p z ∈ pathComponent γ₀) :
     q fun n ↦ ?_
   have hq : q.hom = homologyMap ((normalizedCubicalChainComplex k).map
       (TopCat.ofHom (MooreReplacement.proj p))) m := isoOfQuasiIsoAt_hom _ _
-  rw [toHomology_app_fibrationHomologyMap, TopCat.ofHom_comp, Functor.map_comp, homologyMap_comp,
-    ← Category.assoc, ← stageHomologyIso_hom_comp_ι, ← hq]
+  rw [toHomology_app_fibrationHomologyMap,
+    ← CellChains.homotopyPullbackHomologyMap_comp_homologyMap_proj_comp_pullbackSnd,
+    TopCat.ofHom_comp, Functor.map_comp, homologyMap_comp, ← Category.assoc,
+    ← stageHomologyIso_hom_comp_ι, ← hq]
   -- The object in the middle is the apex of the cocone in one factor and the homology of the
   -- replacement in the other. They agree by definition only, so `rw [Category.assoc]` fails here.
   exact Category.assoc _ _ _
