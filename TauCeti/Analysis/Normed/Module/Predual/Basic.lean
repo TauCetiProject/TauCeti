@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.CStarAlgebra.Basic
 public import Mathlib.Analysis.Normed.Module.DoubleDual
+import Mathlib.Analysis.Normed.Operator.Completeness
 import TauCeti.Analysis.Normed.Module.Dual.ClusterPt
 import TauCeti.Analysis.Normed.Module.WeakDual.Basic
 import TauCeti.Analysis.Normed.Operator.LinearIsometry
@@ -25,9 +27,17 @@ field, `V` has a predual exactly when it is isometric to the dual of a Banach sp
 (`Submodule.exists_isPredual_iff`).
 
 Over a proper field, closed balls in a space with a predual are weak-* compact. This is stated for
-families of balls (`Submodule.IsPredual.nonempty_iInter_closedBall`) and for bounded nets
+the topology of pointwise convergence on the predual
+(`Submodule.IsPredual.isCompact_image_closedBall`), for families of balls
+(`Submodule.IsPredual.nonempty_iInter_closedBall`) and for bounded nets
 (`Submodule.IsPredual.exists_mapClusterPt`,
-`Submodule.IsPredual.tendsto_nhds_of_unique_mapClusterPt`).
+`Submodule.IsPredual.tendsto_nhds_of_unique_mapClusterPt`). In particular bounded families converge
+weak-* along ultrafilters (`Submodule.IsPredual.exists_norm_le_and_forall_tendsto`).
+
+A subspace `W` of `V` that is the image of a weak-* continuous projection inherits a predual, when
+the projection is `i ∘ r` for an isometry `i : W → V` and a left inverse `r`
+(`Submodule.IsPredual.comap_of_leftInverse`). Linear and conjugate-linear isometric equivalences
+carry preduals to preduals (`Submodule.IsPredual.comap`, `Submodule.IsPredual.comap_star`).
 
 ## References
 
@@ -92,7 +102,30 @@ theorem eq_of_forall_mem_apply_eq (hP : IsPredual P) {v w : V} (h : ∀ φ ∈ P
   hP.linearIsometryEquiv.injective <| ContinuousLinearMap.ext fun φ => by
     simpa only [linearIsometryEquiv_apply] using h φ φ.property
 
+/-- Closed balls are weak-* closed: a pointwise limit on a predual of a net in the closed ball with
+centre `c` and radius `r` lies in that ball. -/
+theorem norm_sub_le_of_tendsto (hP : IsPredual P) {α : Type*} {l : Filter α} [l.NeBot] {v : α → V}
+    {r : ℝ} {c w : V} (hv : ∀ᶠ a in l, ‖v a - c‖ ≤ r)
+    (h : ∀ φ ∈ P, Filter.Tendsto (fun a => φ (v a)) l (𝓝 (φ w))) : ‖w - c‖ ≤ r := by
+  let e := hP.linearIsometryEquiv
+  have hb (u : V) : e u ∈ closedBall (e c) r ↔ ‖u - c‖ ≤ r := by
+    rw [mem_closedBall, e.dist_map, dist_eq_norm]
+  have ht : Filter.Tendsto (fun a => ⇑(e (v a))) l (𝓝 ⇑(e w)) :=
+    tendsto_pi_nhds.2 fun φ => by simpa [e] using h φ φ.property
+  exact (hb w).1 <| ContinuousLinearMap.is_weak_closed_closedBall _ r <|
+    mem_closure_of_tendsto ht <| hv.mono fun a ha => Set.mem_image_of_mem _ ((hb _).2 ha)
+
 variable [ProperSpace 𝕜]
+
+/-- **The Banach–Alaoglu theorem** for a normed space with a predual `P`: closed balls are compact
+for pointwise convergence on `P`. -/
+theorem isCompact_image_closedBall (hP : IsPredual P) (v : V) (r : ℝ) :
+    IsCompact ((fun w (φ : P) => (φ : StrongDual 𝕜 V) w) '' closedBall v r) := by
+  have h := ContinuousLinearMap.isCompact_image_coe_closedBall (hP.linearIsometryEquiv v) r
+  have he : (fun w (φ : P) => (φ : StrongDual 𝕜 V) w) = fun w => ⇑(hP.linearIsometryEquiv w) := by
+    ext
+    simp
+  rwa [← hP.linearIsometryEquiv.image_closedBall, Set.image_image, ← he] at h
 
 /-- Weak-* compactness of balls: in a normed space with a predual, a family of closed balls whose
 finite subfamilies have a common point has a common point. -/
@@ -125,6 +158,19 @@ theorem exists_mapClusterPt (hP : IsPredual P) [l.NeBot] (hv : ∀ᶠ a in l, �
     WeakDual.coeFn_continuous.continuousAt
   simpa only [Function.comp_def, StrongDual.toWeakDual_apply, evalOn_apply] using this
 
+/-- Weak-* compactness of balls, for ultrafilters: a family of vectors that is bounded along an
+ultrafilter converges along it on every functional of a predual, to a vector with the same bound.
+The limit is unique by `eq_of_forall_mem_apply_eq`. -/
+theorem exists_norm_le_and_forall_tendsto (hP : IsPredual P) (U : Ultrafilter α)
+    (hv : ∀ᶠ a in U, ‖v a‖ ≤ r) :
+    ∃ w, ‖w‖ ≤ r ∧ ∀ φ ∈ P, Filter.Tendsto (fun a => φ (v a)) U (𝓝 (φ w)) := by
+  obtain ⟨Φ, hΦ, h⟩ := U.exists_tendsto_toWeakDual (fun a => evalOn P (v a))
+    (hv.mono fun a ha => (hP.norm_evalOn (v a)).trans_le ha)
+  obtain ⟨w, rfl⟩ := hP.evalOn_surjective Φ
+  refine ⟨w, (hP.norm_evalOn w).symm.trans_le hΦ, fun φ hφ => ?_⟩
+  simpa [Function.comp_def] using
+    ((WeakDual.continuous_eval continuous_id (⟨φ, hφ⟩ : P)).tendsto _).comp h
+
 /-- An eventually bounded net with only one possible weak-* cluster point `w` converges to `w`
 weak-*, that is, on every functional of `P`. As in `exists_mapClusterPt`, clustering is joint in
 the functionals. -/
@@ -133,10 +179,9 @@ theorem tendsto_nhds_of_unique_mapClusterPt (hP : IsPredual P) (hv : ∀ᶠ a in
       (fun a (φ : P) => (φ : StrongDual 𝕜 V) (v a)) → w' = w) {φ : StrongDual 𝕜 V} (hφ : φ ∈ P) :
     Filter.Tendsto (fun a => φ (v a)) l (𝓝 (φ w)) := by
   refine Filter.tendsto_iff_ultrafilter _ _ _ |>.2 fun U hU => ?_
-  obtain ⟨w', -, hw'⟩ := hP.exists_mapClusterPt (hv.filter_mono hU)
-  obtain rfl := h w' (hw'.mono hU)
-  rw [mapClusterPt_def, ← Ultrafilter.coe_map, Ultrafilter.clusterPt_iff] at hw'
-  exact tendsto_pi_nhds.1 hw' ⟨φ, hφ⟩
+  obtain ⟨w', -, hw'⟩ := hP.exists_norm_le_and_forall_tendsto U (hv.filter_mono hU)
+  obtain rfl := h w' ((tendsto_pi_nhds.2 fun φ : P => hw' φ φ.property).mapClusterPt.mono hU)
+  exact hw' φ hφ
 
 end Net
 
@@ -186,27 +231,76 @@ end LinearIsometryEquiv
 namespace Submodule
 
 variable {𝕜 : Type u} [NontriviallyNormedField 𝕜] {V : Type v} [NormedAddCommGroup V]
-  [NormedSpace 𝕜 V]
+  [NormedSpace 𝕜 V] {W : Type*} [NormedAddCommGroup W] [NormedSpace 𝕜 W]
+
+/-- The common part of `IsPredual.comap_of_leftInverse` and `IsPredual.comap_star`. The map
+`i : W → V` preserves norms and has the left inverse `r`, and `c` is an isometric semilinear
+equivalence of the scalars. The closed subspace `Q` of the dual of `W` contains `ρ φ = c ∘ φ ∘ i`
+for `φ` in the predual `P`, and every `χ ∈ Q` satisfies `c ∘ φ = χ ∘ r` for some `φ ∈ P`. -/
+private theorem isPredual_of_leftInverse {P : Submodule 𝕜 (StrongDual 𝕜 V)} (hP : IsPredual P)
+    {σ σ' : 𝕜 →+* 𝕜} [RingHomInvPair σ σ'] [RingHomInvPair σ' σ] (c : 𝕜 ≃ₛₗᵢ[σ] 𝕜)
+    {i : W → V} {r : V → W} (hi : ∀ w, ‖i w‖ = ‖w‖) (hr : Function.LeftInverse r i)
+    {Q : Submodule 𝕜 (StrongDual 𝕜 W)} (hQ : IsClosed (Q : Set (StrongDual 𝕜 W)))
+    (ρ : StrongDual 𝕜 V →SL[σ] StrongDual 𝕜 W) (hρ : ∀ φ w, ρ φ w = c (φ (i w)))
+    (hPQ : ∀ φ ∈ P, ρ φ ∈ Q) (hQP : ∀ χ ∈ Q, ∃ φ ∈ P, ∀ v, c (φ v) = χ (r v)) : IsPredual Q := by
+  let ρ' : P →SL[σ] Q := (ρ.comp P.subtypeL).codRestrict Q fun φ => hPQ φ φ.property
+  -- `ρ' φ` is `ρ φ` with a restricted codomain.
+  have hρ' (φ : P) (w : W) : evalOn Q w (ρ' φ) = c (evalOn P (i w) φ) := hρ φ w
+  have hn (φ : P) : ‖(ρ' φ : StrongDual 𝕜 W)‖ ≤ ‖(φ : StrongDual 𝕜 V)‖ :=
+    ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun w => by
+      rw [← evalOn_apply, hρ', c.norm_map, ← hi, evalOn_apply]
+      exact (φ : StrongDual 𝕜 V).le_opNorm (i w)
+  refine ⟨hQ, fun w => (norm_evalOn_le Q w).antisymm ?_, fun Φ => ?_⟩
+  · rw [← hi, ← hP.norm_evalOn]
+    refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg (evalOn Q w)) fun φ => ?_
+    rw [← c.norm_map, ← hρ']
+    exact (evalOn Q w).le_opNorm_of_le (hn φ)
+  · obtain ⟨v, hv⟩ := hP.evalOn_surjective ((c.symm : 𝕜 →SL[σ'] 𝕜).comp (Φ.comp ρ'))
+    refine ⟨r v, ContinuousLinearMap.ext fun χ => ?_⟩
+    obtain ⟨φ, hφ, h⟩ := hQP χ χ.property
+    have hχ : ρ' ⟨φ, hφ⟩ = χ := by
+      ext w
+      rw [← evalOn_apply, hρ', evalOn_apply, h, hr w]
+    have := DFunLike.congr_fun hv ⟨φ, hφ⟩
+    rw [evalOn_apply] at this
+    simp [← h, this, hχ]
+
+/-- **Preduals of retracts.** Let `W` be isometrically embedded in `V` by `i`, with a continuous
+left inverse `r`. If a predual `P` of `V` is stable under composition with the projection `i ∘ r`,
+that is, if this projection is weak-* continuous, then the functionals `χ` on `W` with `χ ∘ r ∈ P`
+form a predual of `W`. -/
+theorem IsPredual.comap_of_leftInverse {P : Submodule 𝕜 (StrongDual 𝕜 V)} (hP : IsPredual P)
+    (i : W →ₗᵢ[𝕜] V) (r : V →L[𝕜] W) (hr : Function.LeftInverse r i)
+    (h : ∀ φ ∈ P, φ.comp (i.toContinuousLinearMap.comp r) ∈ P) :
+    IsPredual (P.comap (r.precomp 𝕜).toLinearMap) :=
+  isPredual_of_leftInverse hP (.refl 𝕜 𝕜) i.norm_map hr
+    (hP.isClosed.preimage (r.precomp 𝕜).continuous) (i.toContinuousLinearMap.precomp 𝕜)
+    (fun _ _ => by simp) h fun _ hχ => ⟨_, hχ, fun _ => by simp⟩
 
 /-- Pulling back functionals along a linear isometric equivalence carries preduals to preduals. -/
-theorem IsPredual.comap {W : Type*} [NormedAddCommGroup W] [NormedSpace 𝕜 W]
-    {P : Submodule 𝕜 (StrongDual 𝕜 W)} (hP : IsPredual P) (e : V ≃ₗᵢ[𝕜] W) :
-    IsPredual (P.comap ((e.symm : W →L[𝕜] V).precomp 𝕜).toLinearMap) := by
-  let e' : P.SubspaceDual ≃ₗᵢ[𝕜] V := hP.linearIsometryEquiv.symm.trans e.symm
-  have h : LinearMap.range e'.functionalOfDual.toLinearMap =
-      P.comap ((e.symm : W →L[𝕜] V).precomp 𝕜).toLinearMap := by
-    ext φ
-    refine ⟨?_, fun hφ => ⟨⟨φ.comp (e.symm : W →L[𝕜] V), hφ⟩, by ext; simp [e']⟩⟩
-    rintro ⟨ψ, rfl⟩
-    rw [mem_comap]
-    convert ψ.property
+theorem IsPredual.comap {P : Submodule 𝕜 (StrongDual 𝕜 W)} (hP : IsPredual P) (e : V ≃ₗᵢ[𝕜] W) :
+    IsPredual (P.comap ((e.symm : W →L[𝕜] V).precomp 𝕜).toLinearMap) :=
+  hP.comap_of_leftInverse e.toLinearIsometry e.symm e.symm_apply_apply fun φ hφ => by
+    convert hφ
     ext
-    simp [e']
-  have hc : IsClosed
-      (P.comap ((e.symm : W →L[𝕜] V).precomp 𝕜).toLinearMap : Set (StrongDual 𝕜 V)) :=
-    hP.isClosed.preimage ((e.symm : W →L[𝕜] V).precomp 𝕜).continuous
-  rw [← hc.submodule_topologicalClosure_eq, ← h]
-  exact e'.isPredual_topologicalClosure_range_functionalOfDual
+    simp
+
+/-- Pulling back functionals along a conjugate-linear isometric equivalence, and conjugating their
+values so that they are linear again, carries preduals to preduals. -/
+theorem IsPredual.comap_star [StarRing 𝕜] [NormedStarGroup 𝕜]
+    {P : Submodule 𝕜 (StrongDual 𝕜 W)} (hP : IsPredual P) (e : V ≃ₗᵢ⋆[𝕜] W) :
+    IsPredual (P.comap
+      (e.toContinuousLinearEquiv.arrowCongrSL (starL 𝕜 : 𝕜 ≃L⋆[𝕜] 𝕜)).toLinearEquiv.toLinearMap) :=
+  isPredual_of_leftInverse hP (starₗᵢ 𝕜) e.norm_map e.symm_apply_apply
+    (hP.isClosed.preimage (ContinuousLinearEquiv.continuous _))
+    (e.toContinuousLinearEquiv.arrowCongrSL (starL 𝕜)).symm.toContinuousLinearMap
+    (fun φ v => by simp)
+    (fun φ hφ => by
+      rw [mem_comap]
+      convert hφ
+      ext
+      simp)
+    fun χ hχ => ⟨_, hχ, fun v => by simp⟩
 
 /-- Over a complete field, a normed space has a predual exactly when it is isometrically isomorphic
 to the dual of some Banach space. The Banach space can be taken in the larger of the universes of

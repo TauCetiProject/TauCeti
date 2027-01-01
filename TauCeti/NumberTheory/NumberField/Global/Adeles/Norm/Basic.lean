@@ -209,12 +209,7 @@ theorem finiteAdeleNorm_comp (M : Type*) [Field M] [NumberField M] [Algebra L M]
   -- whole subtype element instead.
   rw [show e p = ⟨p.2.val, inferInstance⟩ from
     Subtype.ext (HeightOneSpectrum.liesOverTowerEquiv_apply (𝓞 L) v p)]
-  refine @Algebra.norm_norm _ _ _ _ _ _ _ _ _ _ ?_ _ _
-  exact IsScalarTower.of_algebraMap_eq fun y ↦ by
-    rw [HeightOneSpectrum.algebraMap_eq_completionAlgHom (K := K) v p.2.val,
-      HeightOneSpectrum.algebraMap_eq_completionAlgHom (K := L) p.1.val p.2.val,
-      HeightOneSpectrum.algebraMap_eq_completionAlgHom (K := K) v p.1.val]
-    exact (AlgHom.congr_fun (HeightOneSpectrum.completionAlgHom_comp v p.1.val p.2.val) y).symm
+  exact Algebra.norm_norm
 
 /-! ### Infinite adeles -/
 

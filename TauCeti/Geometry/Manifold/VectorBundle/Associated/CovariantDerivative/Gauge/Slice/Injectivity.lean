@@ -13,7 +13,7 @@ import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.Normed.Operator.RelativeBound
 import TauCeti.Geometry.Lie.Tangent.Bracket
 import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne.WeakWhitney
-import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer.LieAlgebra
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer.Lie.Algebra
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Compactness
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Logarithm
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Gauge.Slice.Estimate
