@@ -62,17 +62,12 @@ theorem torusCommHopfAlgProperty.tensorProduct (k : Type u) [Field k]
 /-- The product of a finite family of tori over a field is a torus. -/
 theorem torusCommHopfAlgProperty.iteratedTensorProduct {k : Type u} [Field k] {ι : Type*} [Finite ι]
     {H : ι → FiniteTypeCommHopfAlgCat.{u, u} k} (hH : ∀ i, torusCommHopfAlgProperty k (H i)) :
-    torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.iteratedTensorProduct k H) := by
-  obtain ⟨h, hP⟩ := CommHopfAlgCat.iteratedTensorProduct_induction k (fun i ↦ (H i).obj)
-    (P := fun X ↦ ∃ h, torusCommHopfAlgProperty k ⟨X, h⟩)
-    (fun X e ↦ ⟨(finiteTypeCommHopfAlgProperty_iff X).2 (.equiv inferInstance e.symm),
-      (torusCommHopfAlgProperty k).prop_of_iso
-        (ObjectProperty.isoMk _ (CommHopfAlgCat.isoMk <|
-          Bialgebra.counitBialgEquivOfSurjective fun x ↦ ⟨e x, e.injective (e.commutes _)⟩).symm)
-        (splitTorusCommHopfAlgProperty_trivial k).torus⟩)
-    (fun X Y ⟨hX, hPX⟩ ⟨hY, hPY⟩ ↦ ⟨_, tensorProduct k ⟨X, hX⟩ ⟨Y, hY⟩ hPX hPY⟩)
-    fun i ↦ ⟨(H i).property, hH i⟩
-  rwa [show FiniteTypeCommHopfAlgCat.iteratedTensorProduct k H = ⟨_, h⟩ from
-    ObjectProperty.FullSubcategory.ext (FiniteTypeCommHopfAlgCat.iteratedTensorProduct_obj k H)]
+    torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.iteratedTensorProduct k H) :=
+  FiniteTypeCommHopfAlgCat.iteratedTensorProduct_induction
+    (fun _ e ↦ (torusCommHopfAlgProperty k).prop_of_iso
+      (ObjectProperty.isoMk _ (CommHopfAlgCat.isoMk <|
+        Bialgebra.counitBialgEquivOfSurjective fun x ↦ ⟨e x, e.injective (e.commutes _)⟩).symm)
+      (splitTorusCommHopfAlgProperty_trivial k).torus)
+    (tensorProduct k) hH
 
 end TauCeti

@@ -45,8 +45,8 @@ in terms of `PiTensorProduct`, is `TauCeti.Algebra.WeilRestriction.baseChangeSpl
   natural in the group.
 * `TauCeti.CommHopfAlgCat.conjugateProjection_injective`: over a splitting field their coordinate
   maps are injective.
-* `TauCeti.CommHopfAlgCat.isIso_iteratedTensorProductDesc_conjugateProjection`: over a splitting field
-  they are together an isomorphism.
+* `TauCeti.CommHopfAlgCat.isIso_iteratedTensorProductDesc_conjugateProjection`: together they are an
+  isomorphism over a splitting field.
 * `TauCeti.CommHopfAlgCat.includeFactor_comp_baseChangeWeilRestrictionIso_inv`: the components of
   the splitting are the projections to the conjugates.
 * `TauCeti.CommHopfAlgCat.baseChangeWeilRestrictionIso_inv_includeFactor_conjugateInclude`: the

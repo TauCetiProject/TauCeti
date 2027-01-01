@@ -21,7 +21,8 @@ Let `L/K` be a finite separable extension, let `G` be an affine group of finite 
 let `T` be a torus of `G`. An embedding `σ` of `L` in a separable closure of `K` identifies the
 absolute Galois group of `L` with an open subgroup `U` of the absolute Galois group `Γ` of `K`. The
 characters of the torus `Res_{L/K} T` of `Res_{L/K} G` are the families of characters of `T` indexed
-by `Γ ⧸ U`, and the Galois action on them is the induced one. This file determines the absolute
+by `Γ ⧸ U` (`TauCeti.HopfIdeal.weilRestrictionCharacterEquiv`), and the Galois action on them is the
+induced one. This file determines the absolute
 roots of `Res_{L/K} T` in these terms, and shows that its absolute Weyl group contains the products
 of the absolute Weyl groups of `T`.
 
@@ -29,14 +30,8 @@ Over an algebraic closure `Ω` of `K` the group `Res_{L/K} G` is the product of 
 `G` along the embeddings of `L` in `Ω`, and these embeddings correspond to the cosets of `U`. So the
 roots are the roots of the conjugates of `T`, each of which is the image of a root of `T`.
 
-## Main definitions
-
-* `TauCeti.HopfIdeal.weilRestrictionCharacterEquiv`: the characters of `Res_{L/K} T` as families of
-  characters of `T`.
-
 ## Main results
 
-* `TauCeti.HopfIdeal.weilRestrictionCharacterEquiv_symm_smul`: the Galois action on the characters.
 * `TauCeti.HopfIdeal.weilRestrictionCharacterEquiv_mem_absoluteRoots_iff`: the absolute roots.
 * `TauCeti.HopfIdeal.mem_absoluteWeylGroup_weilRestriction`: elements of the absolute Weyl group.
 
@@ -60,61 +55,6 @@ universe u
 variable {K L : Type u} [Field K] [Field L] [Algebra K L] (σ : L →ₐ[K] SeparableClosure K)
   [FiniteDimensional K L] {U : Subgroup (Field.absoluteGaloisGroup K)}
   (hU : (absoluteGaloisGroupExtend K L σ).range = U)
-
-section Character
-
-variable {H : _root_.CommHopfAlgCat.{u} L} (T : HopfIdeal L H) (s : U.LeftTransversal)
-
-/-- **The characters of `Res_{L/K} T`**, for a closed subgroup `T` of `G`, are the families of
-characters of `T` indexed by the cosets of `U`. This is
-`TauCeti.CommHopfAlgCat.weilRestrictionCharacterEquiv` for the group `T`, where `Res_{L/K} T` is
-regarded as a closed subgroup of `Res_{L/K} G`. -/
-noncomputable def weilRestrictionCharacterEquiv :
-    (Field.absoluteGaloisGroup K ⧸ U →
-        CommHopfAlgCat.additiveCharacterGroup (CommHopfAlgCat.quotient H T)) ≃ₗ[ℤ]
-      CommHopfAlgCat.additiveCharacterGroup (CommHopfAlgCat.quotient
-        (.of K (Algebra.WeilRestriction K L H)) (T.weilRestriction K)) :=
-  (CommHopfAlgCat.weilRestrictionCharacterEquiv σ hU (CommHopfAlgCat.quotient H T) s).trans
-    (CommHopfAlgCat.additiveCharacterLinearEquiv
-      (CommHopfAlgCat.quotientWeilRestrictionIso K H T).symm)
-
-/-- The identification of the characters is
-`TauCeti.CommHopfAlgCat.weilRestrictionCharacterEquiv`, followed by the pullback along the
-isomorphism of `Res_{L/K} T` with the closed subgroup of `Res_{L/K} G`. -/
-theorem weilRestrictionCharacterEquiv_apply (x : Field.absoluteGaloisGroup K ⧸ U →
-    CommHopfAlgCat.additiveCharacterGroup (CommHopfAlgCat.quotient H T)) :
-    weilRestrictionCharacterEquiv σ hU T s x = CommHopfAlgCat.additiveCharacterLinearEquiv
-      (CommHopfAlgCat.quotientWeilRestrictionIso K H T).symm
-        (CommHopfAlgCat.weilRestrictionCharacterEquiv σ hU (CommHopfAlgCat.quotient H T) s x) :=
-  (rfl)
-
-/-- The family of characters of `T` attached to a character `χ` of `Res_{L/K} T` is the one given by
-`TauCeti.CommHopfAlgCat.weilRestrictionCharacterEquiv`, after the pullback along the isomorphism of
-`Res_{L/K} T` with the closed subgroup of `Res_{L/K} G`. -/
-theorem weilRestrictionCharacterEquiv_symm_apply
-    (χ : CommHopfAlgCat.additiveCharacterGroup (CommHopfAlgCat.quotient
-      (.of K (Algebra.WeilRestriction K L H)) (T.weilRestriction K))) :
-    (weilRestrictionCharacterEquiv σ hU T s).symm χ =
-      (CommHopfAlgCat.weilRestrictionCharacterEquiv σ hU (CommHopfAlgCat.quotient H T) s).symm
-        (CommHopfAlgCat.additiveCharacterMap
-          (CommHopfAlgCat.quotientWeilRestrictionIso K H T).hom χ) := by
-  rw [weilRestrictionCharacterEquiv, LinearEquiv.trans_symm, LinearEquiv.trans_apply,
-    CommHopfAlgCat.additiveCharacterLinearEquiv_symm_apply, Iso.symm_inv]
-
-/-- **The characters of `Res_{L/K} T` are the Galois module induced from the characters of `T`.**
-See `TauCeti.CommHopfAlgCat.weilRestrictionCharacterEquiv_symm_smul`. -/
-theorem weilRestrictionCharacterEquiv_symm_smul (γ : Field.absoluteGaloisGroup K)
-    (χ : CommHopfAlgCat.additiveCharacterGroup (CommHopfAlgCat.quotient
-      (.of K (Algebra.WeilRestriction K L H)) (T.weilRestriction K)))
-    (t : Field.absoluteGaloisGroup K ⧸ U) :
-    (weilRestrictionCharacterEquiv σ hU T s).symm (γ • χ) t =
-      (absoluteGaloisGroupExtendEquiv K L σ hU).symm ((U.monomialHom s γ).left t) •
-        (weilRestrictionCharacterEquiv σ hU T s).symm χ (γ⁻¹ • t) := by
-  rw [weilRestrictionCharacterEquiv_symm_apply, weilRestrictionCharacterEquiv_symm_apply,
-    CommHopfAlgCat.additiveCharacterMap_smul,
-    CommHopfAlgCat.weilRestrictionCharacterEquiv_symm_smul]
-
-end Character
 
 section Factor
 
