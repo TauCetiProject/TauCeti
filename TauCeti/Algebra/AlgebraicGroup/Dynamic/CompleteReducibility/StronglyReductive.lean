@@ -127,8 +127,8 @@ theorem isStronglyReductive_iff_forall_cocharacter {Γ : Subgroup (WithConv (H �
 /-- A conjugate of a strongly reductive subgroup is strongly reductive. -/
 theorem IsStronglyReductive.map_conj {Γ : Subgroup (WithConv (H →ₐ[k] k))}
     (h : IsStronglyReductive Γ) (g : WithConv (H →ₐ[k] k)) :
-    IsStronglyReductive (Γ.map (MulAut.conj g).toMonoidHom) := by
-  rw [MulEquiv.toMonoidHom_eq_coe]
+    IsStronglyReductive
+      (Γ.map (MulAut.conj g : WithConv (H →ₐ[k] k) →* WithConv (H →ₐ[k] k))) := by
   rw [isStronglyReductive_iff_forall_cocharacter] at h ⊢
   intro I hI l hl hΓ
   obtain ⟨I, rfl⟩ : ∃ J : HopfIdeal k H, I = J.conjugate g :=
@@ -153,10 +153,10 @@ theorem isStronglyReductive_map_conj_iff (Γ : Subgroup (WithConv (H →ₐ[k] k
     (g : WithConv (H →ₐ[k] k)) :
     IsStronglyReductive (Γ.map (MulAut.conj g : WithConv (H →ₐ[k] k) →* WithConv (H →ₐ[k] k))) ↔
       IsStronglyReductive Γ := by
-  rw [← MulEquiv.toMonoidHom_eq_coe]
   refine ⟨fun h ↦ ?_, fun h ↦ h.map_conj g⟩
   have h' := h.map_conj g⁻¹
-  rw [Subgroup.map_conj_map_conj, inv_mul_cancel, map_one] at h'
+  rw [← MulEquiv.toMonoidHom_eq_coe, ← MulEquiv.toMonoidHom_eq_coe, Subgroup.map_conj_map_conj,
+    inv_mul_cancel, map_one] at h'
   simpa [MulAut.one_def] using h'
 
 /-- Let `S` be a torus that is maximal among those centralized by `Γ`. If `Γ` centralizes a

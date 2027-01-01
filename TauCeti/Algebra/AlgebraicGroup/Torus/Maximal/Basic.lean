@@ -23,6 +23,9 @@ then `I = J`.
 
 * `TauCeti.HopfIdeal.IsMaximalTorus`: maximality among torus Hopf ideals.
 * `TauCeti.HopfIdeal.isMaximalTorus_bot`: a torus is its own maximal torus.
+* `TauCeti.HopfIdeal.isMaximalTorus_iff_minimal_comapOfSurjective` and
+  `TauCeti.HopfIdeal.isMaximalTorus_map_mkBialgHom_iff_minimal`: the maximal tori of a closed
+  subgroup are the tori of `G` that are maximal among those contained in it.
 * `TauCeti.HopfIdeal.isMaximalTorus_of_maximal_points`: maximal commutativity of geometric
   points implies maximality of a torus.
 * `TauCeti.HopfIdeal.isMaximalTorus_of_baseChange`: maximality descends along any
@@ -120,6 +123,49 @@ theorem isMaximalTorus_of_maximal_points {k : Type u} [Field k]
   let _ : Coalgebra.IsCocomm k (CommHopfAlgCat.quotient H I) := hI.isCocomm k _
   exact (eq_of_le_of_isCocomm_of_maximal_points T φ hφ hpoints hmax I hIT).ge
 
+/-- **The maximal tori of a closed subgroup.** Let `f : H ⟶ K` be a surjective morphism of
+coordinate Hopf algebras, so that `K` is the coordinate algebra of a closed subgroup `Z` of the
+group `G` of `H`. The maximal tori of `Z` are the tori of `G` that are maximal among those contained
+in `Z`. -/
+theorem isMaximalTorus_iff_minimal_comapOfSurjective {k : Type u} [Field k]
+    {H K : FiniteTypeCommHopfAlgCat.{u, u} k} (f : H ⟶ K)
+    (hf : Function.Surjective (FiniteTypeCommHopfAlgCat.toBialgHom f)) (J : HopfIdeal k K.obj) :
+    IsMaximalTorus k K.obj J ↔
+      Minimal (fun I : HopfIdeal k H.obj ↦
+        torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H I) ∧
+          kerOfSurjective (FiniteTypeCommHopfAlgCat.toBialgHom f) hf ≤ I)
+        (J.comapOfSurjective (FiniteTypeCommHopfAlgCat.toBialgHom f) hf) := by
+  have hker (I : HopfIdeal k K.obj) : kerOfSurjective (FiniteTypeCommHopfAlgCat.toBialgHom f) hf ≤
+      I.comapOfSurjective (FiniteTypeCommHopfAlgCat.toBialgHom f) hf := by
+    rw [← comapOfSurjective_bot]
+    exact comapOfSurjective_mono _ hf bot_le
+  have htorus := torusCommHopfAlgProperty_quotient_comapOfSurjective_iff f hf
+  rw [isMaximalTorus_iff]
+  refine ⟨fun h ↦ ⟨⟨(htorus J).mpr h.1, hker J⟩, fun I hI hIJ ↦ ?_⟩,
+    fun h ↦ ⟨(htorus J).mp h.prop.1, fun I hI hIJ ↦ ?_⟩⟩
+  · -- A torus of `G` that is contained in `Z` comes from a torus of `Z`.
+    obtain ⟨I, rfl⟩ : ∃ I' : HopfIdeal k K.obj,
+        I = I'.comapOfSurjective (FiniteTypeCommHopfAlgCat.toBialgHom f) hf :=
+      ⟨_, ((comapOfSurjective_map I _ hf).trans (sup_eq_left.mpr hI.2)).symm⟩
+    exact comapOfSurjective_mono _ hf
+      (h.2 I ((htorus I).mp hI.1) ((comapOfSurjective_le_comapOfSurjective_iff _ hf).mp hIJ))
+  · exact (comapOfSurjective_le_comapOfSurjective_iff _ hf).mp
+      (h.le_of_le ⟨(htorus I).mpr hI, hker I⟩ (comapOfSurjective_mono _ hf hIJ))
+
+/-- The maximal tori of the closed subgroup cut out by `Z`, for a torus that is given as a closed
+subgroup of `G`: it is maximal among the tori of `G` contained in that subgroup. -/
+theorem isMaximalTorus_map_mkBialgHom_iff_minimal {k : Type u} [Field k]
+    {H : FiniteTypeCommHopfAlgCat.{u, u} k} {Z I : HopfIdeal k H.obj} (hZI : Z ≤ I) :
+    IsMaximalTorus k (FiniteTypeCommHopfAlgCat.quotient H Z).obj
+        (I.map (Bialgebra.Quotient.mkBialgHom Z.toIdeal)) ↔
+      Minimal (fun J : HopfIdeal k H.obj ↦
+        torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H J) ∧ Z ≤ J) I := by
+  have h := isMaximalTorus_iff_minimal_comapOfSurjective (FiniteTypeCommHopfAlgCat.mkQuotient H Z)
+    (CommHopfAlgCat.mkQuotient_surjective _ _) (I.map (Bialgebra.Quotient.mkBialgHom Z.toIdeal))
+  simpa only [FiniteTypeCommHopfAlgCat.toBialgHom, FiniteTypeCommHopfAlgCat.mkQuotient,
+    ObjectProperty.homMk_hom, CommHopfAlgCat.hom_mkQuotient, kerOfSurjective_mkBialgHom,
+    comapOfSurjective_map_mkBialgHom hZI] using h
+
 namespace IsMaximalTorus
 
 variable {k : Type u} [Field k]
@@ -165,24 +211,19 @@ theorem of_comapOfSurjective (f : H ⟶ K)
     (hf : Function.Surjective (FiniteTypeCommHopfAlgCat.toBialgHom f)) {J : HopfIdeal k K.obj}
     (hJ : IsMaximalTorus k H.obj
       (J.comapOfSurjective (FiniteTypeCommHopfAlgCat.toBialgHom f) hf)) :
-    IsMaximalTorus k K.obj J := by
-  rw [isMaximalTorus_iff] at hJ ⊢
-  refine ⟨(torusCommHopfAlgProperty_quotient_comapOfSurjective_iff f hf J).mp hJ.1,
-    fun I hI hIJ ↦ ?_⟩
-  -- A torus of the closed subgroup containing the one of `J` is a torus of the ambient group.
-  exact (HopfIdeal.comapOfSurjective_le_comapOfSurjective_iff _ hf).mp
-    (hJ.2 _ ((torusCommHopfAlgProperty_quotient_comapOfSurjective_iff f hf I).mpr hI)
-      (HopfIdeal.comapOfSurjective_mono _ hf hIJ))
+    IsMaximalTorus k K.obj J :=
+  (isMaximalTorus_iff_minimal_comapOfSurjective f hf J).mpr <|
+    Minimal.mono hJ (fun _ h ↦ h.1) ⟨hJ.torus, by
+      rw [← comapOfSurjective_bot]
+      exact comapOfSurjective_mono _ hf bot_le⟩
 
 /-- A maximal torus of `G` contained in the closed subgroup cut out by `I` is a maximal torus of
 that closed subgroup. Hopf ideal order reverses inclusion of the represented subgroups. -/
 theorem map_of_le {I J : HopfIdeal k H.obj} (hJ : IsMaximalTorus k H.obj J) (hIJ : I ≤ J) :
     IsMaximalTorus k (FiniteTypeCommHopfAlgCat.quotient H I).obj
-      (J.map (Bialgebra.Quotient.mkBialgHom I.toIdeal)) := by
-  apply of_comapOfSurjective (FiniteTypeCommHopfAlgCat.mkQuotient H I)
-    (CommHopfAlgCat.mkQuotient_surjective _ _)
-  convert hJ using 1
-  exact HopfIdeal.comapOfSurjective_map_mkBialgHom hIJ
+      (J.map (Bialgebra.Quotient.mkBialgHom I.toIdeal)) :=
+  (isMaximalTorus_map_mkBialgHom_iff_minimal hIJ).mpr <|
+    Minimal.mono hJ (fun _ h ↦ h.1) ⟨hJ.torus, hIJ⟩
 
 end IsMaximalTorus
 

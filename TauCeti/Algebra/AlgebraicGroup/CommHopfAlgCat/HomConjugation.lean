@@ -119,11 +119,15 @@ theorem Hom.mem_stabilizer_iff_commute_universal (h : H ⟶ L)
   have hx : BialgHom.mapDomain (A := L) h.hom (WithConv.toConv (AlgHom.id R L)) =
       WithConv.toConv h.hom.toAlgHom := by
     rw [BialgHom.mapDomain_toConv, AlgHom.mapValue_id, MonoidHom.id_apply]
+  -- In coordinates, `g` acts on `h` by precomposition with the conjugation by `g`.
+  have hsmul : (g • h).hom.toAlgHom =
+      h.hom.toAlgHom.comp (HopfAlgebra.pointConjugationAlgHom g) := by
+    rw [smul_hom_def, hom_comp, BialgHom.comp_toAlgHom, innerConjugationIso_hom_toAlgHom]
   rw [hx, HopfAlgebra.extendPoint_apply, ← AlgHom.mapValue_apply,
     HopfAlgebra.commute_mapValue_iff_comp_pointConjugationAlgHom_eq, WithConv.ofConv_toConv,
-    ← innerConjugationIso_hom_toAlgHom, ← BialgHom.comp_toAlgHom,
-    BialgHom.coe_toAlgHom_injective.eq_iff, ← hom_comp, ← CommHopfAlgCat.hom_ext_iff,
-    ← smul_hom_def, MulAction.mem_stabilizer_iff]
+    ← hsmul]
+  exact ⟨fun hg ↦ by rw [MulAction.mem_stabilizer_iff.mp hg],
+    fun hg ↦ hom_ext (BialgHom.coe_toAlgHom_injective hg)⟩
 
 /-- A ground-ring point stabilizes an algebraic homomorphism exactly when its extensions
 commute with the image on every algebra of points. The universal source point already

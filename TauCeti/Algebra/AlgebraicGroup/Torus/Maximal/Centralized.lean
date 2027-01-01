@@ -116,30 +116,13 @@ theorem isMaximalTorusCentralizedBy_iff_isMaximalTorus_map :
         IsMaximalTorus k (FiniteTypeCommHopfAlgCat.quotient H (pointCentralizer Γ)).obj
           (I.map (Bialgebra.Quotient.mkBialgHom (pointCentralizer
             (Γ : Set (WithConv (H →ₐ[k] k)))).toIdeal)) := by
-  let Z := pointCentralizer (Γ : Set (WithConv (H →ₐ[k] k)))
-  let q := Bialgebra.Quotient.mkBialgHom (R := k) Z.toIdeal
-  have hq : Function.Surjective q := Bialgebra.Quotient.mkBialgHom_surjective _
-  have hΓ (J : HopfIdeal k H) : Γ ≤ J.centralizerPoints ↔ Z ≤ J := pointCentralizer_le_iff.symm
-  -- The tori of the centralizer are the tori of `G` that it contains.
-  have htorus (J : HopfIdeal k (H ⧸ Z.toIdeal)) :
-      torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H (J.comapOfSurjective q hq)) ↔
-        torusCommHopfAlgProperty k
-          (FiniteTypeCommHopfAlgCat.quotient (FiniteTypeCommHopfAlgCat.quotient H Z) J) :=
-    torusCommHopfAlgProperty_quotient_comapOfSurjective_iff
-      (FiniteTypeCommHopfAlgCat.mkQuotient H Z) hq J
-  rw [isMaximalTorusCentralizedBy_iff, isMaximalTorus_iff, hΓ, and_left_comm]
-  refine and_congr_right fun hZI ↦ ?_
-  obtain ⟨I', rfl⟩ : ∃ I', I = comapOfSurjective I' q hq :=
-    ⟨_, (comapOfSurjective_map_mkBialgHom hZI).symm⟩
-  rw [map_comapOfSurjective, htorus]
-  refine and_congr_right fun _ ↦ ⟨fun h J hJ hJI ↦ ?_, fun h J hJ hJΓ hJI ↦ ?_⟩
-  · exact (comapOfSurjective_le_comapOfSurjective_iff q hq).mp
-      (h _ ((htorus J).mpr hJ) ((hΓ _).mpr (CommHopfAlgCat.le_comapOfSurjective_mkQuotient J))
-        (comapOfSurjective_mono q hq hJI))
-  · obtain ⟨J', rfl⟩ : ∃ J', J = comapOfSurjective J' q hq :=
-      ⟨_, (comapOfSurjective_map_mkBialgHom ((hΓ J).mp hJΓ)).symm⟩
-    exact comapOfSurjective_mono q hq
-      (h J' ((htorus J').mp hJ) ((comapOfSurjective_le_comapOfSurjective_iff q hq).mp hJI))
+  have hΓ : IsMaximalTorusCentralizedBy Γ I ↔ Minimal (fun J : HopfIdeal k H ↦
+      torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H J) ∧
+        pointCentralizer (Γ : Set (WithConv (H →ₐ[k] k))) ≤ J) I := by
+    simp only [IsMaximalTorusCentralizedBy, pointCentralizer_le_iff, SetLike.coe_subset_coe]
+  rw [hΓ]
+  exact ⟨fun h ↦ ⟨h.prop.2, (isMaximalTorus_map_mkBialgHom_iff_minimal h.prop.2).mpr h⟩,
+    fun h ↦ (isMaximalTorus_map_mkBialgHom_iff_minimal h.1).mp h.2⟩
 
 /-- **Conjugation by `g` maps the maximal tori among those centralized by `Γ` to the maximal tori
 among those centralized by `g Γ g⁻¹`.** -/
