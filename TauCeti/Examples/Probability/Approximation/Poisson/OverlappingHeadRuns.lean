@@ -52,11 +52,12 @@ open scoped Finset
 
 namespace TauCeti.Examples.PoissonOverlappingHeadRuns
 
-/-- The tosses `HHHTHH` have three windows of two heads, and two runs of at least two heads. -/
-example : headWindowCount 2 ![true, true, true, false, true, true] = 3 ∧
-    headRunCount 2 ![true, true, true, false, true, true] = 2 := by
-  rw [headWindowCount_def, headRunCount_def]
-  simp only [isHeadWindow_iff, isHeadRunStart_iff]
+/-- The tosses `HHHTHH` have three windows of two heads: the run `HHH` is counted twice. The number
+of runs of at least two heads in the same tosses is `2`, by the first check of
+`TauCeti.Examples.Probability.Approximation.Poisson.HeadRuns`. -/
+example : headWindowCount 2 ![true, true, true, false, true, true] = 3 := by
+  rw [headWindowCount_def]
+  simp only [isHeadWindow_iff]
   decide
 
 /-! ### Windows of the full length, and tosses that are never heads -/

@@ -26,7 +26,8 @@ of at least `k` heads, where `1 ≤ k ≤ n`, and the Poisson law with the same 
   bound.
 
 The count records each run once, at its start: the tosses `HHHTHH` have two runs of at least two
-heads, although three positions start a window of two heads.
+heads, although three positions start a window of two heads. The windows are counted in
+`TauCeti.Examples.Probability.Approximation.Poisson.OverlappingHeadRuns`.
 -/
 
 public section
@@ -39,13 +40,6 @@ namespace TauCeti.Examples.PoissonHeadRuns
 example : headRunCount 2 ![true, true, true, false, true, true] = 2 := by
   rw [headRunCount_def]
   simp only [isHeadRunStart_iff]
-  decide
-
-/-- In the tosses `HHHTHH`, three positions start a window of two heads: counting windows
-instead of runs counts the run `HHH` twice. -/
-example : (Finset.univ.filter fun i : Fin 5 ↦
-    ![true, true, true, false, true, true] i.castSucc = true ∧
-      ![true, true, true, false, true, true] i.succ = true).card = 3 := by
   decide
 
 variable {n : ℕ} [NeZero n] (p : I)
