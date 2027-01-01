@@ -9,6 +9,8 @@ public import Mathlib.Algebra.Algebra.Equiv
 public import TauCeti.NumberTheory.HeckeRing.Algebra
 public import TauCeti.NumberTheory.HeckeRing.Map.Injective
 
+import TauCeti.NumberTheory.HeckeRing.Map.SubgroupExtension
+
 /-!
 # Transporting Hecke rings along an isomorphism of groups
 
@@ -54,33 +56,40 @@ private theorem map_subgroup_eq : H.map e.toMonoidHom = H' := by
 
 /-- **An isomorphism of Hecke pairs induces an isomorphism of Hecke rings.** If `e : G ≃* K` carries
 `Δ` to `Δ'` and `H` to `H'`, the double coset of `g` corresponds to that of `e g`. -/
-noncomputable def mapMulEquiv : 𝕋 Δ H R ≃ₐ[R] 𝕋 Δ' H' R := by
-  have hΔ' := map_submonoid_eq e hΔ
-  have hH' := map_subgroup_eq e hH
-  subst hΔ' hH'
-  exact AlgEquiv.ofCommutes (mapHomRingEquiv R (toMonoidHom_injective e)) fun a ↦ by
-    rw [algebraMap_eq_single, algebraMap_eq_single, mapHomRingEquiv_single, HeckeCoset.mapHom_one]
+noncomputable def mapMulEquiv : 𝕋 Δ H R ≃ₐ[R] 𝕋 Δ' H' R :=
+  -- push forward to the image pair `(e Δ, e H)`, which is `(Δ', H')`
+  AlgEquiv.ofCommutes
+    ((mapHomRingEquiv R (toMonoidHom_injective e)).trans
+      (mapSubgroupRingEquiv R (P := ⊤) ((map_subgroup_eq e hH).trans (inf_top_eq H').symm)
+        (map_submonoid_eq e hΔ).le le_top
+        (fun x ↦ ⟨1, one_mem _, by
+          rw [_root_.one_mul]
+          exact (map_submonoid_eq e hΔ).ge x.property⟩)
+        fun _ u hu ↦ ⟨u, (map_subgroup_eq e hH).ge hu, by simp⟩)) fun a ↦ by
+    rw [algebraMap_eq_single, algebraMap_eq_single, RingEquiv.trans_apply, mapHomRingEquiv_single,
+      HeckeCoset.mapHom_one, mapSubgroupRingEquiv_single, HeckeCoset.map_one]
 
 /-- `mapMulEquiv` sends the double coset of `g` to that of `e g`. -/
 @[simp]
 theorem mapMulEquiv_single_mk (g : Δ) (a : R) :
     mapMulEquiv R e hΔ hH (single R (HeckeCoset.mk H H g) a) =
       single R (HeckeCoset.mk H' H' ⟨e g, (hΔ g).mpr g.property⟩) a := by
-  obtain rfl := map_submonoid_eq e hΔ
-  obtain rfl := map_subgroup_eq e hH
-  exact (mapHomRingEquiv_single R (toMonoidHom_injective e) (HeckeCoset.mk H H g) a).trans
-    (congrArg (single R · a) (HeckeCoset.mapHom_mk _ g))
+  rw [mapMulEquiv, AlgEquiv.ofCommutes_apply, RingEquiv.trans_apply, mapHomRingEquiv_single,
+    mapSubgroupRingEquiv_single, HeckeCoset.mapHom_mk, HeckeCoset.map_mk]
+  exact congrArg (single R · a) (HeckeCoset.mk_congr_val (Submonoid.coe_inclusion _ _))
 
 /-- The coefficient of the double coset of `e g` in `mapMulEquiv R e hΔ hH f` is that of the double
 coset of `g` in `f`. -/
 theorem mapMulEquiv_apply_mk (f : 𝕋 Δ H R) (g : Δ) :
     mapMulEquiv R e hΔ hH f (HeckeCoset.mk H' H' ⟨e g, (hΔ g).mpr g.property⟩) =
       f (HeckeCoset.mk H H g) := by
-  obtain rfl := map_submonoid_eq e hΔ
-  obtain rfl := map_subgroup_eq e hH
-  exact (congrArg (mapHomRingEquiv R (toMonoidHom_injective e) f)
-    (HeckeCoset.mapHom_mk _ g)).symm.trans
-      (mapHomRingEquiv_apply_mapHom R (toMonoidHom_injective e) f (HeckeCoset.mk H H g))
+  have hg : (HeckeCoset.mapHom e.toMonoidHom (HeckeCoset.mk H H g)).map (map_submonoid_eq e hΔ).le
+      (map_subgroup_eq e hH).le (map_subgroup_eq e hH).le =
+        HeckeCoset.mk H' H' ⟨e g, (hΔ g).mpr g.property⟩ := by
+    rw [HeckeCoset.mapHom_mk, HeckeCoset.map_mk]
+    exact HeckeCoset.mk_congr_val (Submonoid.coe_inclusion _ _)
+  rw [← hg, mapMulEquiv, AlgEquiv.ofCommutes_apply, RingEquiv.trans_apply, coe_mapSubgroupRingEquiv,
+    mapSubgroupLinearEquiv_apply_map, mapHomRingEquiv_apply_mapHom]
 
 /-- The coefficient of the double coset of `x` in `mapMulEquiv R e hΔ hH f` is that of the double
 coset of `e.symm x` in `f`. -/

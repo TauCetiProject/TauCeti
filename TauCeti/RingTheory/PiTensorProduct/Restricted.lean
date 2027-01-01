@@ -10,6 +10,8 @@ public import TauCeti.Algebra.Group.Idempotent
 public import TauCeti.LinearAlgebra.PiTensorProduct.Restricted
 public import TauCeti.RingTheory.PiTensorProduct.Basic
 
+import TauCeti.Data.Set.Finite
+
 /-!
 # Restricted tensor products of algebras stabilized by idempotents
 
@@ -49,6 +51,8 @@ correspond to compatible morphisms out of the finite stages
   finite stage.
 * `TauCeti.RestrictedTensorAlgebra.linearEquiv_ofFinite`: the identification on finite stages.
 * `TauCeti.RestrictedTensorAlgebra.tprod_mul_tprod`: restricted pure tensors multiply factorwise.
+* `Pi.finite_setOf_mulSingle_ne_one`: the family with one entry `x` and identities elsewhere
+  satisfies the finiteness condition of `TauCeti.RestrictedTensorAlgebra.tprod` for `e = 1`.
 
 ## References
 
@@ -59,6 +63,11 @@ correspond to compatible morphisms out of the finite stages
 public noncomputable section
 
 open scoped TensorProduct
+
+/-- The family `Pi.mulSingle i x` differs from the identity at finitely many indices. -/
+theorem Pi.finite_setOf_mulSingle_ne_one {ι : Type*} [DecidableEq ι] {M : ι → Type*}
+    [∀ i, One (M i)] (i : ι) (x : M i) : {j | Pi.mulSingle i x j ≠ 1}.Finite :=
+  Set.Finite.setOf_update_ne (f := 1) (w := 1) (by simp) i x
 
 namespace TauCeti
 

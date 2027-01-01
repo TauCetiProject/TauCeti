@@ -184,7 +184,7 @@ theorem mem_range_ofFiniteAlgHom_iff
   simp [mem_integralSubgroup]
 
 /-- Larger finite sets of indices give larger subrings. -/
-theorem range_ofFiniteAlgHom_mono :
+theorem range_ofFiniteAlgHom_monotone :
     Monotone fun S : Finset ι ↦ (ofFiniteAlgHom (H := H) R S).range := fun S T hST F hF ↦ by
   rw [mem_range_ofFiniteAlgHom_iff] at hF ⊢
   exact fun x ⟨i, hi, hx⟩ ↦ hF x ⟨i, fun h ↦ hi (hST h), hx⟩
@@ -212,8 +212,8 @@ theorem exists_mem_range_ofFiniteAlgHom_and_mem_range
   classical
   obtain ⟨S, hS⟩ := exists_ofFiniteAlgHom_eq R F
   obtain ⟨T, hT⟩ := exists_ofFiniteAlgHom_eq R F'
-  exact ⟨S ∪ T, range_ofFiniteAlgHom_mono R Finset.subset_union_left hS,
-    range_ofFiniteAlgHom_mono R Finset.subset_union_right hT⟩
+  exact ⟨S ∪ T, range_ofFiniteAlgHom_monotone R Finset.subset_union_left hS,
+    range_ofFiniteAlgHom_monotone R Finset.subset_union_right hT⟩
 
 /-- **The Hecke ring of a restricted product is commutative** when those of the factors are. -/
 theorem mul_comm_top_integralSubgroup
@@ -227,6 +227,22 @@ theorem mul_comm_top_integralSubgroup
 end Stage
 
 /-! ### The restricted tensor product -/
+
+/-- A family that is `1` outside a finite set differs from `1` at finitely many indices. -/
+private theorem finite_setOf_ne_one {M : ι → Type*} [∀ i, One (M i)] {S : Finset ι}
+    {f : ∀ i, M i} (hf : ∀ i ∉ S, f i = 1) : {i | f i ≠ 1}.Finite :=
+  S.finite_toSet.subset fun i hi ↦ by_contra fun h ↦ hi (hf i h)
+
+/-- The extension by `1` of a family `f` on a finite set `S` restricts to `f`, is `1` outside `S`,
+and so differs from `1` at finitely many indices. -/
+private theorem updateFinset_one_spec [DecidableEq ι] {M : ι → Type*} [∀ i, One (M i)]
+    {S : Finset ι} (f : ∀ i : S, M i) :
+    (fun i : S ↦ Function.updateFinset (fun _ ↦ 1) S f i) = f ∧
+      (∀ i ∉ S, Function.updateFinset (fun _ ↦ 1) S f i = 1) ∧
+        {i | Function.updateFinset (fun _ ↦ 1) S f i ≠ 1}.Finite :=
+  have h : ∀ i ∉ S, Function.updateFinset (fun _ ↦ 1) S f i = 1 :=
+    fun _ hi ↦ Function.updateFinset_apply_of_notMem hi
+  ⟨Function.restrict_updateFinset _ f, h, finite_setOf_ne_one h⟩
 
 /-- The value at `x` of a pure tensor at a finite stage, for a family `f` extended by identities, is
 the product of the values of the `f i` at the coordinates of `x`. -/
@@ -280,13 +296,11 @@ private theorem ofFiniteAlgHom_piTensor_stageMap {S T : Finset ι} (hST : S ⊆ 
   rw [map_smul, map_smul, map_smul, map_smul, map_smul, RestrictedTensor.stageMap_tprod]
   congr 1
   -- both sides are the pure tensor of the family `f` extended by identities
-  let f' : ∀ i, 𝕋 (⊤ : Submonoid (G i)) (H i) R := Function.updateFinset (fun _ ↦ 1) S f
-  have hf' : ∀ i ∉ S, f' i = 1 := fun i hi ↦ Function.updateFinset_apply_of_notMem hi
-  have hf : (fun i : S ↦ f' i) = f := funext fun i ↦ Function.updateFinset_apply_of_mem i.property
+  obtain ⟨hf, hf', -⟩ := updateFinset_one_spec (M := fun i ↦ 𝕋 (⊤ : Submonoid (G i)) (H i) R) f
   ext D
   induction D using HeckeCoset.induction with | h x =>
-  exact (ofFiniteAlgHom_piTensor_tprod_apply_mk R f' (fun i hi ↦ hf' i fun h ↦ hi (hST h)) x).trans
-    ((ofFiniteAlgHom_piTensor_tprod_apply_mk R f' hf' x).symm.trans (by rw [hf]))
+  exact (ofFiniteAlgHom_piTensor_tprod_apply_mk R _ (fun i hi ↦ hf' i fun h ↦ hi (hST h)) x).trans
+    ((ofFiniteAlgHom_piTensor_tprod_apply_mk R _ hf' x).symm.trans (by rw [hf]))
 
 /-- The map from a finite stage of the restricted tensor product to the Hecke ring of the restricted
 product. -/
@@ -349,7 +363,8 @@ noncomputable def restrictedTensorTopAlgEquiv :
       (restrictedTensorHom_bijective R) with
     map_mul' := map_mul (restrictedTensorHom R) }
 
-/-- On a finite stage, `restrictedTensorTopAlgEquiv` is `piTensorTopAlgEquiv`. -/
+/-- On a finite stage, `restrictedTensorTopAlgEquiv` is `piTensorTopAlgEquiv` followed by the
+embedding `ofFiniteAlgHom` of the finite stage. -/
 @[simp]
 theorem restrictedTensorTopAlgEquiv_ofFinite (S : Finset ι)
     (x : ⨂[R] i : S, 𝕋 (⊤ : Submonoid (G i)) (H i) R) :
@@ -388,18 +403,13 @@ noncomputable def ofFactorAlgHom (i : ι) :
     (PiTensorProduct.singleAlgHom (A := fun j : ({i} : Finset ι) ↦ 𝕋 (⊤ : Submonoid (G j)) (H j) R)
       ⟨i, Finset.mem_singleton_self i⟩))
 
-omit [∀ i, IsHeckeTriple (⊤ : Submonoid (G i)) (H i) (H i)] in
-private theorem finite_mulSingle_ne_one (i : ι) (f : 𝕋 (⊤ : Submonoid (G i)) (H i) R) :
-    {j | (Pi.mulSingle i f : ∀ j, 𝕋 (⊤ : Submonoid (G j)) (H j) R) j ≠ 1}.Finite :=
-  (Set.finite_singleton i).subset fun _ hj ↦ by_contra fun h ↦
-    hj (Pi.mulSingle_eq_of_ne (M := fun j ↦ 𝕋 (⊤ : Submonoid (G j)) (H j) R) h f)
-
 /-- The image of `f` under `ofFactorAlgHom` is the restricted pure tensor with `f` at `i` and the
 identity at every other index. -/
-theorem ofFactorAlgHom_eq_restrictedTensorTopAlgEquiv (i : ι) (f : 𝕋 (⊤ : Submonoid (G i)) (H i) R)
-    (hf : {j | (Pi.mulSingle i f : ∀ j, 𝕋 (⊤ : Submonoid (G j)) (H j) R) j ≠ 1}.Finite) :
-    ofFactorAlgHom R i f =
-      restrictedTensorTopAlgEquiv R (RestrictedTensorTop.tprod R (Pi.mulSingle i f) hf) := by
+theorem ofFactorAlgHom_eq_restrictedTensorTopAlgEquiv (i : ι)
+    (f : 𝕋 (⊤ : Submonoid (G i)) (H i) R) :
+    ofFactorAlgHom R i f = restrictedTensorTopAlgEquiv R (RestrictedTensorTop.tprod R
+      (Pi.mulSingle i f) (Pi.finite_setOf_mulSingle_ne_one
+        (M := fun j ↦ 𝕋 (⊤ : Submonoid (G j)) (H j) R) i f)) := by
   rw [restrictedTensorTopAlgEquiv_tprod_eq R _ _ {i} fun j hj ↦
     Pi.mulSingle_eq_of_ne (M := fun j ↦ 𝕋 (⊤ : Submonoid (G j)) (H j) R)
       (by simpa using hj) f]
@@ -415,7 +425,7 @@ theorem ofFactorAlgHom_apply_mk_of_forall_mem (i : ι) (f : 𝕋 (⊤ : Submonoi
     {x : (⊤ : Submonoid (RestrictedProductGroup H))} (hx : ∀ j ≠ i, x.val j ∈ H j) :
     ofFactorAlgHom R i f (HeckeCoset.mk (integralSubgroup H) (integralSubgroup H) x) =
       f (HeckeCoset.mk (H i) (H i) ⟨x.val i, Submonoid.mem_top _⟩) := by
-  rw [ofFactorAlgHom_eq_restrictedTensorTopAlgEquiv R i f (finite_mulSingle_ne_one R i f),
+  rw [ofFactorAlgHom_eq_restrictedTensorTopAlgEquiv R i f,
     restrictedTensorTopAlgEquiv_tprod_apply_mk, finprod_eq_single _ i fun j hj ↦ ?_,
     Pi.mulSingle_eq_same]
   rw [Pi.mulSingle_eq_of_ne hj, one_apply_mk, Set.indicator_of_mem (hx j hj), Pi.one_apply]
@@ -470,8 +480,8 @@ theorem ofFactorAlgHom_injective (i : ι) : Function.Injective (ofFactorAlgHom (
 theorem commute_ofFactorAlgHom {i j : ι} (hij : i ≠ j) (f : 𝕋 (⊤ : Submonoid (G i)) (H i) R)
     (f' : 𝕋 (⊤ : Submonoid (G j)) (H j) R) :
     Commute (ofFactorAlgHom R i f) (ofFactorAlgHom R j f') := by
-  rw [ofFactorAlgHom_eq_restrictedTensorTopAlgEquiv R i f (finite_mulSingle_ne_one R i f),
-    ofFactorAlgHom_eq_restrictedTensorTopAlgEquiv R j f' (finite_mulSingle_ne_one R j f')]
+  rw [ofFactorAlgHom_eq_restrictedTensorTopAlgEquiv R i f,
+    ofFactorAlgHom_eq_restrictedTensorTopAlgEquiv R j f']
   refine Commute.map (show _ * _ = _ * _ from ?_) (restrictedTensorTopAlgEquiv R)
   rw [RestrictedTensorAlgebra.tprod_mul_tprod, RestrictedTensorAlgebra.tprod_mul_tprod]
   congr 1
@@ -498,10 +508,11 @@ private theorem restrictedTensorTopAlgEquiv_tprod_mem_iSup (S : Finset ι) :
         exact Function.update_self ..
       · rw [Function.update_of_ne hji]
         exact hS j (by simp [hji, hj])
-    have hg' : {j | Function.update f i 1 j ≠ 1}.Finite :=
-      S.finite_toSet.subset fun j hj ↦ not_not.mp fun h ↦ hj (hg j h)
+    have hg' := finite_setOf_ne_one hg
     have hmul : RestrictedTensorTop.tprod R f hf =
-        RestrictedTensorTop.tprod R (Pi.mulSingle i (f i)) (finite_mulSingle_ne_one R i (f i)) *
+        RestrictedTensorTop.tprod R (Pi.mulSingle i (f i))
+            (Pi.finite_setOf_mulSingle_ne_one
+              (M := fun j ↦ 𝕋 (⊤ : Submonoid (G j)) (H j) R) i (f i)) *
           RestrictedTensorTop.tprod R (Function.update f i 1) hg' := by
       rw [RestrictedTensorAlgebra.tprod_mul_tprod]
       congr 1
@@ -525,13 +536,8 @@ theorem iSup_range_ofFactorAlgHom : ⨆ i, (ofFactorAlgHom (H := H) R i).range =
   | smul_tprod r f =>
     rw [map_smul, map_smul]
     refine Subalgebra.smul_mem _ ?_ r
-    let f' : ∀ i, 𝕋 (⊤ : Submonoid (G i)) (H i) R := Function.updateFinset (fun _ ↦ 1) S f
-    have hf' : ∀ i ∉ S, f' i = 1 := fun i hi ↦ Function.updateFinset_apply_of_notMem hi
-    have hf : (fun i : S ↦ f' i) = f :=
-      funext fun i ↦ Function.updateFinset_apply_of_mem i.property
-    have hfin : {i | f' i ≠ 1}.Finite :=
-      S.finite_toSet.subset fun i hi ↦ not_not.mp fun h ↦ hi (hf' i h)
-    rw [← hf, ← restrictedTensorTopAlgEquiv_tprod_eq R f' hfin S hf']
-    exact restrictedTensorTopAlgEquiv_tprod_mem_iSup R S f' hfin hf'
+    obtain ⟨hf, hf', hfin⟩ := updateFinset_one_spec (M := fun i ↦ 𝕋 (⊤ : Submonoid (G i)) (H i) R) f
+    rw [← hf, ← restrictedTensorTopAlgEquiv_tprod_eq R _ hfin S hf']
+    exact restrictedTensorTopAlgEquiv_tprod_mem_iSup R S _ hfin hf'
 
 end HeckeCosetModule

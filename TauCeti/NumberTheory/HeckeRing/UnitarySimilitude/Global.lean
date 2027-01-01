@@ -316,7 +316,8 @@ noncomputable def globalSimilitudeUnit (i : ι) : (GlobalSimilitudeHeckeRing W m
   Units.map (HeckeCosetModule.ofFactorAlgHom (H := fun i ↦ similitudeInt (W i) m (q i)) R i :
     _ →* GlobalSimilitudeHeckeRing W m q R) (similitudeUnit (W i) m (q i) R)
 
-/-- The powers of `U_i` are the images of the powers of the local unit. -/
+/-- `U_i ^ n` is the double coset of the element with coordinate `(1, q i ^ n)` at `i` and `1`
+elsewhere. -/
 theorem val_globalSimilitudeUnit_zpow (i : ι) (n : ℤ) :
     (↑(globalSimilitudeUnit W m q R i ^ n) : GlobalSimilitudeHeckeRing W m q R) =
       HeckeCosetModule.single R (HeckeCoset.mk (globalSimilitudeInt W m q)
@@ -328,7 +329,8 @@ theorem val_globalSimilitudeUnit_zpow (i : ι) (n : ℤ) :
     (val_similitudeUnit_zpow (W i) m (q i) R n)).trans
       (HeckeCosetModule.ofFactorAlgHom_single_mk R i _ 1)
 
-/-- The underlying element of `U_i` is a double coset. -/
+/-- `U_i` is the double coset of the element with coordinate `(1, q i)` at `i` and `1`
+elsewhere. -/
 theorem val_globalSimilitudeUnit (i : ι) :
     (globalSimilitudeUnit W m q R i : GlobalSimilitudeHeckeRing W m q R) =
       HeckeCosetModule.single R (HeckeCoset.mk (globalSimilitudeInt W m q)
