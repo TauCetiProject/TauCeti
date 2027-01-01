@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BinaryForm.Basic
 public import TauCeti.RingTheory.MvPolynomial.FormInvariants
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.LinearlyReductive.Basic
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.PointSeparation
-import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.LinearlyReductive
+import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.GeometricallyReductive.FiniteType
 import TauCeti.RingTheory.TensorProduct.MvPolynomial
 import Mathlib.Algebra.CharZero.Infinite
 import TauCeti.Algebra.Coalgebra.Comodule.Convolution.Separation
@@ -21,8 +21,9 @@ import TauCeti.Algebra.Coalgebra.Comodule.Evaluation
 Over a field `K` of characteristic `0`, the invariants of forms of degree `d` in `n` variables
 under `SLₙ(K)` form a finitely generated algebra (Gordan, Hilbert). The proof identifies them with
 the coinvariants of a comodule algebra over the coordinate Hopf algebra `O(SLₙ)` and applies
-Tau Ceti's theorem of Hilbert and Nagata (`TauCeti.ComoduleAlgebra.finiteType_coinvariants`)
-together with the linear reductivity of `SLₙ` in characteristic `0`
+Nagata's finiteness theorem for geometrically reductive groups
+(`TauCeti.Bialgebra.IsGeometricallyReductive.finiteType_coinvariants`). Its hypothesis follows from
+the linear reductivity of `SLₙ` in characteristic `0`
 (`TauCeti.SpecialLinear.linearlyReductiveCommHopfAlgProperty_coordinateHopfAlgebra`).
 
 * The forms of degree `d` are a subcomodule `TauCeti.SpecialLinear.forms K n d` of the polynomial
@@ -31,9 +32,10 @@ together with the linear reductivity of `SLₙ` in characteristic `0`
   the binary forms are the case `n = 2`). The polynomials in their coefficients are the polynomial
   functions on this comodule, a comodule algebra (`TauCeti.SpecialLinear.formsComoduleAlgebra`),
   on which a point `g` of `SLₙ(K)` acts by the substitution `TauCeti.formAction` of its matrix.
-* Over an infinite field the points of `SLₙ(K)` detect the invariant vectors of a comodule
-  (`TauCeti.Comodule.coact_eq_tmul_one_iff_forall_convolutionAction_eq`).
-  Hence the coinvariants are exactly the polynomials fixed by every point of SLₙ(K), that is,
+* Over an infinite field the points of `SLₙ(K)` separate the elements of `O(SLₙ)`
+  (`TauCeti.SpecialLinear.eq_of_forall_algHom_apply_eq`), so they detect the invariant vectors of a
+  comodule (`TauCeti.Comodule.coact_eq_tmul_one_iff_forall_convolutionAction_eq`).
+  Hence the coinvariants are exactly the polynomials fixed by every point of `SLₙ(K)`, that is,
   the invariants.
 
 ## Main definitions
@@ -171,7 +173,7 @@ theorem formInvariants_eq_coinvariants [Infinite K] :
   ext P
   rw [ComoduleAlgebra.mem_coinvariants,
     Comodule.coact_eq_tmul_one_iff_forall_convolutionAction_eq (p := id)
-      (fun _ ↦ eq_zero_of_forall_point_apply_eq_zero K n),
+      (fun _ hx ↦ eq_of_forall_algHom_apply_eq fun p ↦ (hx (toConv p)).trans (map_zero p).symm),
     mem_formInvariants_iff_formAction]
   simp only [id_eq, ← Comodule.basePointsRepresentation_eq_convolutionAction]
   refine ⟨fun h g ↦ ?_, fun h N ↦ ?_⟩
@@ -190,6 +192,6 @@ theorem fg_formInvariants (K : Type*) [Field K] [CharZero K] (n d : ℕ) :
     (linearlyReductiveCommHopfAlgProperty_iff K _).1
       (SpecialLinear.linearlyReductiveCommHopfAlgProperty_coordinateHopfAlgebra K n)
   rw [SpecialLinear.formInvariants_eq_coinvariants, Subalgebra.fg_iff_finiteType]
-  exact ComoduleAlgebra.finiteType_coinvariants hH
+  exact hH.isGeometricallyReductive.finiteType_coinvariants
 
 end TauCeti
