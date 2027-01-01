@@ -12,10 +12,12 @@ public import TauCeti.Analysis.ODE.LyapunovStability.CompleteOrbit
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Analysis.Normed.Module.FiniteDimension
+import Mathlib.Topology.Maps.Proper.CompactlyGenerated
 import TauCeti.Analysis.ODE.APrioriBound
 import TauCeti.Analysis.ODE.Monotone
 import TauCeti.Analysis.ODE.LyapunovStability.DirectMethod
 import TauCeti.Analysis.ODE.LyapunovStability.InvariancePrinciple
+import TauCeti.Topology.Maps.Proper.LocallyCompact
 
 /-!
 # Lyapunov's direct method: asymptotic stability
@@ -196,11 +198,9 @@ theorem isGloballyAsymptoticallyStable_of_lyapunov_of_neg (hf : ContDiff ℝ 1 f
     · by_contra h
       simpa [fderiv_zero_of_not_differentiableAt h] using hdec x hne
   have : FiniteDimensional ℝ E := by
-    obtain ⟨K, hK, hsub⟩ :=
-      mem_cocompact'.1 (hV_tendsto.eventually (eventually_gt_atTop (V x₀ + 1)))
-    have hKx : K ∈ 𝓝 x₀ :=
-      (hV.continuousAt.eventually_lt_const (lt_add_one _)).mono fun y hy ↦ hsub (not_lt.2 hy.le)
-    have := hK.locallyCompactSpace_of_mem_nhds_of_addGroup hKx
+    have hV_proper : IsProperMap V := isProperMap_iff_tendsto_cocompact.2
+      ⟨hV'.continuous, hV_tendsto.mono_right atTop_le_cocompact⟩
+    have := hV_proper.weaklyLocallyCompactSpace
     exact .of_locallyCompactSpace ℝ
   -- A global minimum of `V` is a zero of its derivative, hence is `x₀`.
   have hmin : ∀ y, (∀ x, V y ≤ V x) → y = x₀ := fun y hy ↦ by_contra fun hne ↦ by
@@ -210,7 +210,7 @@ theorem isGloballyAsymptoticallyStable_of_lyapunov_of_neg (hf : ContDiff ℝ 1 f
   obtain rfl := hmin y hy
   refine isGloballyAsymptoticallyStable_of_lyapunov (V := fun x ↦ V x - V y) hf
     (hV'.sub_const _) (sub_self _) (fun x hx ↦ sub_pos.2 ((hy x).lt_of_ne fun h ↦ ?_))
-    (tendsto_atTop_add_const_right _ _ hV_tendsto)
+    (by simpa only [sub_eq_add_neg] using tendsto_atTop_add_const_right _ (-V y) hV_tendsto)
     (fun x hx ↦ by simpa [fderiv_sub_const] using (hdec x hx).le) fun x hx ↦ by_contra fun hne ↦ ?_
   · exact hx (hmin x (h ▸ hy))
   · exact (hdec x hne).ne (by simpa [fderiv_sub_const] using completeOrbitSet_subset f _ hx)
