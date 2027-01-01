@@ -108,9 +108,10 @@ private theorem exists_one_add_two_mul_eq_mul_sq (hF : IsConicFieldOf (a : ℚ) 
   obtain ⟨g, hg, hcase⟩ := hF.exists_mem_adjoin_simple_sq_eq_mul ha hsd hse
     (by rw [hrange, ← hT]; exact φ.mem_fieldRange.mpr ⟨_, rfl⟩) hr₀E
   obtain ⟨s, rfl⟩ := φ.mem_fieldRange.mp (hrange ▸ hg)
-  rw [← hT, show algebraMap ℚ F x + algebraMap ℚ F y * sd = φ β by simp [hβ, hφ], ← map_pow,
-    ← map_mul, show algebraMap ℚ F b = φ b by simp, ← map_mul, ← map_mul] at hcase
-  replace hcase := hcase.imp (fun h ↦ φ.injective h) (fun h ↦ φ.injective h)
+  replace hcase : 1 + 2 * (T : L) = s ^ 2 * β ∨ 1 + 2 * (T : L) = b * s ^ 2 * β := by
+    have key : φ (1 + 2 * (T : L)) = φ (s ^ 2 * β) ∨ φ (1 + 2 * (T : L)) = φ (b * s ^ 2 * β) := by
+      simpa only [hT, hβ, hφ, map_mul, map_pow, map_add, map_intCast, AlgHom.commutes] using hcase
+    exact key.imp (φ.injective ·) (φ.injective ·)
   refine ⟨T, s, fun hs ↦ hr₀E ?_, hcase⟩
   have hr₀0 : r₀ ^ 2 = 0 := by rw [← hT]; rcases hcase with h | h <;> simp [h, hs]
   rw [(pow_eq_zero_iff two_ne_zero).mp hr₀0]
