@@ -17,6 +17,9 @@ A morphism is quasi-compact if its restrictions to the members of a finite open 
 source are quasi-compact. This allows quasi-compact morphisms to be glued along open subschemes.
 Finiteness is essential: an infinite union of quasi-compact pieces need not be quasi-compact.
 
+The inverse image of an open with quasi-compact inclusion has quasi-compact inclusion
+(`AlgebraicGeometry.Scheme.quasiCompact_preimage_ι`).
+
 Every point of the target of a quasi-compact morphism of schemes has an open neighbourhood whose
 preimage is quasi-compact (`Scheme.Hom.exists_isOpen_mem_isCompact_preimage`): an affine open
 neighbourhood will do.
@@ -80,6 +83,12 @@ instance Scheme.quasiCompact_homOfLE {X : Scheme} {U V : X.Opens} (h : U ≤ V)
     rw [X.homOfLE_ι]
     infer_instance
   exact QuasiCompact.of_comp _ V.ι
+
+/-- If the inclusion of an open `V` is quasi-compact, so is that of its inverse image under any
+morphism. -/
+instance Scheme.quasiCompact_preimage_ι {X Y : Scheme.{u}} (f : X ⟶ Y) (V : Y.Opens)
+    [hV : QuasiCompact V.ι] : QuasiCompact (f ⁻¹ᵁ V).ι :=
+  MorphismProperty.of_isPullback (P := @QuasiCompact) (isPullback_morphismRestrict f V) hV
 
 end AlgebraicGeometry
 

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.MFDeriv.Curve
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Basic
-import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Curve.Chart
 
 /-!
 # Nondegenerate metrics on velocities of curves
@@ -43,11 +43,6 @@ theorem apply_curveVelocity_eq_chartMetric
       g.chartMetric x₀ (extChartAt I x₀ (γ t)) (deriv (extChartAt I x₀ ∘ γ) t)
         (deriv (extChartAt I x₀ ∘ γ) t) := by
   have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
-  have hsrc' : γ t ∈ (chartAt H x₀).source := by rwa [extChartAt_source] at hsrc
-  have hv : (trivializationAt E (TangentSpace I) x₀).continuousLinearMapAt ℝ (γ t)
-      (curveVelocity I γ t) = deriv (extChartAt I x₀ ∘ γ) t := by
-    rw [TangentBundle.continuousLinearMapAt_trivializationAt hsrc', curveVelocity_apply]
-    exact (hc.fderiv_extChartAt_comp_apply hsrc 1).symm.trans fderiv_apply_one_eq_deriv
-  rw [g.apply_eq_chartMetric_continuousLinearMapAt hsrc, hv]
+  rw [g.apply_eq_chartMetric_continuousLinearMapAt hsrc, hc.deriv_extChartAt_comp hsrc]
 
 end TauCeti.Manifold.ContMDiffNondegenerateMetric
