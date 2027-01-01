@@ -62,6 +62,9 @@ morphisms of `a` and `b` to that of `a ⊗ₘ b` (`CategoryTheory.MorphismProper
 
 `CategoryTheory.Over.Hom.left_comp_one_left`: the unit point of a monoid object of `Over S`
 restricts to the unit point along every morphism `q : X ⟶ Y` over `S`.
+Across bases `CategoryTheory.Over.hom_one_left_comp` uses the equation on unit sections.
+For a pullback, `CategoryTheory.Over.baseChange_section_left_fst` applies to the unit and
+`CategoryTheory.Over.pullback_one_left_fst` identifies the projected unit point.
 
 Finally, `CategoryTheory.Over.mapGrpPullbackComp` lifts Mathlib's `Over.pullbackComp` to group
 objects: base change of group objects along `f ≫ g` is base change along `g` followed by base change
@@ -212,6 +215,13 @@ open MonoidalCategory
 variable {S' : C} {f : S' ⟶ S} {G : Over S} {G' : Over S'} {g : G'.left ⟶ G.left}
   (w : g ≫ G.hom = G'.hom ≫ f)
 
+/-- A map carrying the unit section to the unit section over `f` carries the unit point over
+`T` to the unit point over the composite `T.hom ≫ f`. -/
+theorem hom_one_left_comp [MonObj G] [MonObj G']
+    (hη : η[G'].left ≫ g = f ≫ η[G].left) (T : Over S') :
+    (1 : T ⟶ G').left ≫ g = T.hom ≫ f ≫ η[G].left := by
+  rw [Hom.one_def, Over.comp_left, Category.assoc, hη, Over.toUnit_left]
+
 /-- **A multiplicative morphism of monoid objects preserves products of points.** If
 `g : G' ⟶ G` lies over `f : S' ⟶ S` and is compatible with multiplication, then it carries the
 product of two points of `G'` with values in an object `T` over `S'` to the product of their images,
@@ -298,6 +308,16 @@ theorem baseChange_section_left_fst {S' : C} (f : S' ⟶ S) {G : Over S} (g : �
     (Functor.LaxMonoidal.ε (Over.pullback f) ≫ (Over.pullback f).map g).left ≫
       pullback.fst G.hom f = f ≫ g.left := by
   simp
+
+/-- The unit point of the pullback over `t` projects to the unit point over `t ≫ s`. -/
+@[reassoc (attr := simp)]
+theorem pullback_one_left_fst {S' : C} (s : S' ⟶ S) {G : Over S} [MonObj G]
+    {Z : C} {t : Z ⟶ S'} :
+    (1 : Over.mk t ⟶ (Over.pullback s).obj G).left ≫ pullback.fst G.hom s =
+      (1 : Over.mk (t ≫ s) ⟶ G).left := by
+  rw [hom_one_left_comp (baseChange_section_left_fst s η[G]), Hom.one_def, Over.comp_left,
+    Over.toUnit_left]
+  simp only [Over.mk_hom, Category.assoc]
 
 /-- If the base change of `f : X ⊗ Y ⟶ Z` in `Over S` along `y ≫ Y.hom` factors through the second
 projection in `Over R`, then the restriction of `f.left` to the pullback of

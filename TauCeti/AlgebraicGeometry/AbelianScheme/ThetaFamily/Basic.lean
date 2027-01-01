@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AbelianScheme.BaseChange
-public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
 public import TauCeti.AlgebraicGeometry.GroupScheme.LieChart
 public import TauCeti.AlgebraicGeometry.LineBundle.ParallelogramLaw.PELData.BaseChange
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.SeparatesPoints
@@ -14,6 +13,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.SectionLift
 public import TauCeti.AlgebraicGeometry.LineBundle.Theta.Structure
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.Sections
 public import TauCeti.LinearAlgebra.Matrix.SignatureCondition
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
 
 /-!
 # Theta families
@@ -352,19 +352,24 @@ theorem baseHom_specMap_comp {R R' : Type u} [CommRing R] [CommRing R']
 `T` pulls back along `b : T' ⟶ T` to a section of the abelian scheme of the object `b ≫ x`. -/
 noncomputable def pullSection (x : X.Object T) (b : T' ⟶ T) :
     (𝟙_ (Over T) ⟶ x.datum.toOver) →* (𝟙_ (Over T') ⟶ (Object.datum (X := X) (b ≫ x)).toOver) :=
-  let G := Grp.mk X.toThetaDatum.toOver
-  (GroupScheme.baseChangeSectionMulEquiv (b ≫ x) G).symm.toMonoidHom.comp
-    (((yonedaMonObj G.X).map (Over.homMk b : Over.mk (b ≫ x) ⟶ Over.mk x).op).hom.comp
-      (GroupScheme.baseChangeSectionMulEquiv x G).toMonoidHom)
+  let G := X.toThetaDatum.toOver
+  let e := Over.sectionsMulEquivPullback x G
+  let e' := Over.sectionsMulEquivPullback (b ≫ x) G
+  e'.symm.toMonoidHom.comp
+    (((yonedaMonObj G).map (Over.homMk b : Over.mk (b ≫ x) ⟶ Over.mk x).op).hom.comp
+      e.toMonoidHom)
 
-/-- The pull-back of a section `p` of `x` along `b` corresponds, as a section of the base change of
-the family along `b ≫ x`, to `b` followed by the section of the base change along `x` that
-corresponds to `p`: the map of `yonedaMonObj` along `b` is precomposition with `b`. -/
+/-- To pull a section `p` of `x` back along `b`, precompose the corresponding point of the family
+with `b` and take the corresponding section over `b ≫ x`. -/
 theorem pullSection_apply (x : X.Object T) (b : T' ⟶ T) (p : 𝟙_ (Over T) ⟶ x.datum.toOver) :
-    x.pullSection b p = (GroupScheme.baseChangeSectionMulEquiv (b ≫ x)
-      (Grp.mk X.toThetaDatum.toOver)).symm ((Over.homMk b : Over.mk (b ≫ x) ⟶ Over.mk x) ≫
-        GroupScheme.baseChangeSectionMulEquiv x (Grp.mk X.toThetaDatum.toOver) p) :=
-  (rfl)
+    let G := X.toThetaDatum.toOver
+    x.pullSection b p =
+      (Over.sectionsMulEquivPullback (b ≫ x) G).symm
+        ((Over.homMk b : Over.mk (b ≫ x) ⟶ Over.mk x) ≫ Over.sectionsMulEquivPullback x G p) := by
+  let G := X.toThetaDatum.toOver
+  exact congrArg (Over.sectionsMulEquivPullback (b ≫ x) G).symm
+    (yonedaMonObj_map_hom_apply G (Over.homMk b : Over.mk (b ≫ x) ⟶ Over.mk x).op
+      (Over.sectionsMulEquivPullback x G p))
 
 /-- The pull-back of a section of `x` along `b`, followed by the projection to the abelian scheme of
 the family, is `b` followed by the section and the projection. -/
@@ -372,15 +377,14 @@ the family, is `b` followed by the section and the projection. -/
 theorem pullSection_left_fst (x : X.Object T) (b : T' ⟶ T) (p : 𝟙_ (Over T) ⟶ x.datum.toOver) :
     (x.pullSection b p).left ≫ Limits.pullback.fst X.toThetaDatum.toOver.hom (b ≫ x) =
       b ≫ p.left ≫ Limits.pullback.fst X.toThetaDatum.toOver.hom x := by
-  let G := Grp.mk X.toThetaDatum.toOver
-  have h1 := GroupScheme.baseChangeSectionMulEquiv_apply_left (b ≫ x) G (x.pullSection b p)
-  have h2 : GroupScheme.baseChangeSectionMulEquiv (b ≫ x) G (x.pullSection b p) =
-      (Over.homMk b : Over.mk (b ≫ x) ⟶ Over.mk x) ≫
-        GroupScheme.baseChangeSectionMulEquiv x G p := by
-    rw [pullSection_apply, MulEquiv.apply_symm_apply]
-  refine h1.symm.trans ?_
-  rw [h2, Over.comp_left]
-  exact congrArg (b ≫ ·) (GroupScheme.baseChangeSectionMulEquiv_apply_left x G p)
+  let G := X.toThetaDatum.toOver
+  let q : Over.mk (b ≫ x) ⟶ G :=
+    (Over.homMk b : Over.mk (b ≫ x) ⟶ Over.mk x) ≫ Over.sectionsMulEquivPullback x G p
+  rw [pullSection_apply]
+  have hq := Over.sectionsMulEquivOfIsPullback_symm_apply_left_comp
+    (.of_hasPullback G.hom (b ≫ x)) (Over.mul_left_pullback_fst (b ≫ x) G) q
+  exact hq.trans (congrArg (b ≫ ·) (Over.sectionsMulEquivOfIsPullback_apply_left
+    (.of_hasPullback G.hom x) (Over.mul_left_pullback_fst x G) p))
 
 /-- Morphisms to the abelian scheme of an object are determined by their projections to the
 abelian scheme of the family. -/

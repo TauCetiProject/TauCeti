@@ -86,7 +86,8 @@ theorem ComoduleCat.qcohRepresentationOver_obj_action_hom_hom (V : ComoduleCat.{
     (((ComoduleCat.qcohRepresentationOver H s).obj V).action q g).hom.hom =
       (Scheme.Modules.pullbackComp q s).hom.app (tilde (ModuleCat.of R V)) ≫
         Comodule.tildeEnd (H := H) (T := Over.mk (q ≫ s)) V
-            (GroupScheme.baseChangePointMulEquiv s _ (Over.mk q) g) ≫
+            (((Over.mapPullbackAdj s).homEquiv (Over.mk q)
+              ((Spec (.of H)).asOver (Spec (.of R)))).symm g) ≫
           (Scheme.Modules.pullbackComp q s).inv.app (tilde (ModuleCat.of R V)) := by
   -- `qcohRepresentationOver` is this pullback by definition.
   refine (s.representationPullback_obj_action_hom_hom
@@ -101,7 +102,8 @@ theorem ComoduleCat.qcohRepresentationOver_obj_action_inv_hom (V : ComoduleCat.{
     (((ComoduleCat.qcohRepresentationOver H s).obj V).action q g).inv.hom =
       (Scheme.Modules.pullbackComp q s).hom.app (tilde (ModuleCat.of R V)) ≫
         Comodule.tildeEnd (H := H) (T := Over.mk (q ≫ s)) V
-            (GroupScheme.baseChangePointMulEquiv s _ (Over.mk q) g)⁻¹ ≫
+            (((Over.mapPullbackAdj s).homEquiv (Over.mk q)
+              ((Spec (.of H)).asOver (Spec (.of R)))).symm g)⁻¹ ≫
           (Scheme.Modules.pullbackComp q s).inv.app (tilde (ModuleCat.of R V)) := by
   -- `qcohRepresentationOver` is this pullback by definition.
   refine (s.representationPullback_obj_action_inv_hom

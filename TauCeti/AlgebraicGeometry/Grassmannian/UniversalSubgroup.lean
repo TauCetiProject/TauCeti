@@ -7,11 +7,12 @@ module
 
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
 public import TauCeti.AlgebraicGeometry.Grassmannian.FiniteLocallyFree
-public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
 public import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.Criterion
 public import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
 import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Lift
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.MonHom
 
 /-!
 # The universal subgroup over the Hopf-ideal locus
@@ -34,7 +35,7 @@ restrictions of `f` to affine opens `Spec C ⟶ T`. There, `f` is a point `N` of
 locus over `C` together with a `C`-point `x` of `Spec H`, and it factors through `Z` exactly when
 `N.evalIdeal x = ⊥` (`Module.Grassmannian.schemeUniversalIdeal_le_ker_toPullbackHom_iff`). On
 points, the group law of the base change is that of `Spec H`
-(`TauCeti.GroupScheme.baseChangePointMulEquiv`), which is the convolution product of algebra maps
+(`CategoryTheory.Adjunction.homMulEquivOfMonObj`), which is the convolution product of algebra maps
 (`AlgebraicGeometry.Spec.mapMulEquiv`). So the three conditions become the facts that the points
 `x` with `N.evalIdeal x = ⊥` contain the identity and are stable under convolution and the antipode
 (`Module.Grassmannian.evalIdeal_counit_eq_bot`, `Module.Grassmannian.evalIdeal_convMul_eq_bot` and
@@ -82,6 +83,8 @@ is not treated here.
 -/
 
 public section
+
+open scoped CategoryTheory.Obj
 
 universe u
 
@@ -281,7 +284,8 @@ private theorem mul_left_fst {T : Over (schemeHopfIdealLocus R H k).subscheme}
         ((fst_comp_specMap p).trans (fst_comp_specMap q).symm) ≫
         μ[((hopfSpec (CommRingCat.of R)).obj (op (CommHopfAlgCat.of R H))).X].left :=
   -- the structure morphism of `Spec H` over `Spec R` is `Spec` of the algebra map by definition
-  TauCeti.GroupScheme.pullback_mapGrp_mul_left_fst _ _ _ p q
+  Over.mul_left_comp_of_mul_left_comp pullback.condition
+    (Over.mul_left_pullback_fst _ ((hopfSpec (.of R)).obj (op (.of R H))).X) p q
 
 /-- The identity point of `Spec H ×_{Spec R} L` projects to the identity of `Spec H`. -/
 private theorem one_left_fst {T : Over (schemeHopfIdealLocus R H k).subscheme} :
@@ -290,7 +294,9 @@ private theorem one_left_fst {T : Over (schemeHopfIdealLocus R H k).subscheme} :
           ((schemeHopfIdealLocus R H k).subschemeι ≫ toSpec R H k) =
       T.hom ≫ (schemeHopfIdealLocus R H k).subschemeι ≫ toSpec R H k ≫
         Spec.map (CommRingCat.ofHom (Bialgebra.counitAlgHom R H)) :=
-  (TauCeti.GroupScheme.pullback_mapGrp_one_left_fst _ _ T).trans <| by
+  (Over.hom_one_left_comp (Over.baseChange_section_left_fst
+    ((schemeHopfIdealLocus R H k).subschemeι ≫ toSpec R H k)
+    η[((hopfSpec (.of R)).obj (op (.of R H))).X]) T).trans <| by
     simp only [Category.assoc]
     -- the identity of `hopfSpec` is `Spec` of the counit by definition
     rfl
@@ -303,9 +309,13 @@ private theorem inv_left_fst {T : Over (schemeHopfIdealLocus R H k).subscheme}
         ((schemeHopfIdealLocus R H k).subschemeι ≫ toSpec R H k) =
       p.left ≫ pullback.fst (Spec.map (CommRingCat.ofHom (algebraMap R H)))
           ((schemeHopfIdealLocus R H k).subschemeι ≫ toSpec R H k) ≫
-        Spec.map (CommRingCat.ofHom (HopfAlgebra.antipodeAlgHom R H)) :=
-  -- the inverse of `hopfSpec` is `Spec` of the antipode by definition
-  TauCeti.GroupScheme.pullback_mapGrp_inv_left_fst _ _ T p
+        Spec.map (CommRingCat.ofHom (HopfAlgebra.antipodeAlgHom R H)) := by
+  rw [Hom.inv_def, Over.comp_left]
+  refine (Category.assoc _ _ _).trans ?_
+  -- The inverse of `hopfSpec` is `Spec` of the antipode by definition.
+  exact congrArg (p.left ≫ ·) (Over.inv_left_comp_of_mul_left_comp pullback.condition
+    (Over.mul_left_pullback_fst ((schemeHopfIdealLocus R H k).subschemeι ≫ toSpec R H k)
+      ((hopfSpec (.of R)).obj (op (.of R H))).X))
 
 /-- A `C`-point of the universal family over the point `N` of the Hopf-ideal locus is a `C`-point
 `y` of `Spec H` with `N.evalIdeal y = ⊥`. -/

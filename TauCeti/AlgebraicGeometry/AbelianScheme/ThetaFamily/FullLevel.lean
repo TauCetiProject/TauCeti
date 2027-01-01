@@ -178,18 +178,17 @@ theorem FullLevelStructure.pullSection_comp_torsionPoint_injective {R : Type u} 
   · exact congrArg Additive.ofMul key
   · have h2 := pullSection_left_fst x b (e.torsionPoint l).toMul
     rw [h1] at h2
-    have h3 := GroupScheme.pullback_mapGrp_one_left_fst (b ≫ x) (Grp.mk X.toThetaDatum.toOver)
+    have h3 := Over.hom_one_left_comp
+      (Over.baseChange_section_left_fst (b ≫ x) η[X.toThetaDatum.toOver])
       (𝟙_ (Over (Spec (.of K))))
-    have h4 := GroupScheme.pullback_mapGrp_one_left_fst x (Grp.mk X.toThetaDatum.toOver)
-      (Over.mk b)
+    have h4 := Over.hom_one_left_comp
+      (Over.baseChange_section_left_fst x η[X.toThetaDatum.toOver]) (Over.mk b)
     rw [MonObj.comp_one]
     -- `x.datum.toOver.left` is the pullback of `X.toThetaDatum.toOver.left` along `x` only up to
     -- unfolding, so neither the goal nor `h3` is type-correct for `rw`. The steps below use
     -- definitional equalities: `Over.comp_left` and `Over.toUnit_left` on the goal, which make
     -- `Category.assoc` apply; `Over.tensorUnit_hom`, which makes `(𝟙_ (Over _)).hom ≫ f` an
-    -- instance of `Category.id_comp`; `Over.mk_hom` in `h4`; and `Grp.mk X.toThetaDatum.toOver`
-    -- having `X.toThetaDatum.toOver` as underlying object, so that `h3` and `h4` are about the
-    -- pullbacks in `h2` and in the goal.
+    -- instance of `Category.id_comp`, and `Over.mk_hom` in `h4`.
     refine (Category.assoc _ _ _).trans (h2.symm.trans (h3.trans ?_))
     refine (Category.id_comp _).trans ((Category.assoc _ _ _).trans h4.symm)
 

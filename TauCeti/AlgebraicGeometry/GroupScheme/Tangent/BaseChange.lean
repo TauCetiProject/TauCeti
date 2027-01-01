@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.GroupScheme.Tangent.Line
-public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Hom
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
 
 /-!
 # Tangent lines under base change
@@ -15,10 +16,10 @@ Let `G` be a commutative group scheme over `S` with an action `ρ` of `O`, and `
 tangent line of `G` over a point `s ≫ f`, for `s : Spec B ⟶ S'`
 (`TauCeti.GroupScheme.IsTangentLine`), gives a tangent line of the base change of `G` along `f`
 over `s`, with the base-changed action and the same character `χ` and element `b`. The points of
-the base change over `Spec B[ε]` are the points of `G` over the same scheme viewed over `S`
-(`TauCeti.GroupScheme.baseChangePointMulEquivOfIso`); this identification respects the
-tangent vectors, the substitutions `ε ↦ c ε` and the actions, for any action on the base change
-whose endomorphisms are the base changes of those of `ρ`, such as
+the base change over `Spec B[ε]` are identified by the pullback adjunction with the points of `G`
+over the same scheme viewed over `S`. This identification respects the tangent vectors, the
+substitutions `ε ↦ c ε` and the actions, for any action on the base change whose endomorphisms are
+the base changes of those of `ρ`, such as
 `TauCeti.GroupScheme.endBaseChange` for abelian schemes.
 
 For a theta family `X` over `S` and an object `y : T ⟶ S`, this moves the tangent line which the
@@ -49,29 +50,30 @@ variable (G) in
 `G` over `Spec B[ε]` (via `s ≫ f`). -/
 private noncomputable def tangentEquiv :
     (Over.mk (Spec.map (CommRingCat.ofHom (inlHom B B)) ≫ s) ⟶
-        ((Over.pullback f).mapGrp.obj (Grp.mk G)).X) ≃*
+        (Over.pullback f).obj G) ≃*
       (Over.mk (Spec.map (CommRingCat.ofHom (inlHom B B)) ≫ s ≫ f) ⟶ G) :=
-  baseChangePointMulEquivOfIso f (Grp.mk G) (Over.isoMk (Iso.refl _) (by simp))
+  let t := Spec.map (CommRingCat.ofHom (inlHom B B)) ≫ s
+  let e := Over.mapMkIso (p := f)
+    (Z := Over.mk (Spec.map (CommRingCat.ofHom (inlHom B B)) ≫ s ≫ f)) t (Category.assoc _ _ _)
+  ((Over.mapPullbackAdj f).homMulEquivOfMonObj (Over.mk t) G).symm.trans
+    (Hom.mulEquivCongrLeft e G)
 
 omit [IsCommMonObj G] in
 private theorem tangentEquiv_apply_left (p) :
-    (tangentEquiv G f s p).left = p.left ≫ Limits.pullback.fst G.hom f :=
-  (baseChangePointMulEquivOfIso_apply_left _ _ _ p).trans (by simp)
+    (tangentEquiv G f s p).left = p.left ≫ Limits.pullback.fst G.hom f := by
+  simp only [tangentEquiv, MulEquiv.trans_apply, Hom.mulEquivCongrLeft_apply, Over.comp_left,
+    Over.mapMkIso_inv_left, Category.id_comp, Adjunction.homMulEquivOfMonObj_symm_apply,
+    Over.mapPullbackAdj_homEquiv_symm_left]
 
 omit [IsCommMonObj G] in
 /-- `tangentEquiv` is compatible with endomorphisms of `G` and their base changes. -/
 private theorem tangentEquiv_comp_map (p) (φ : G ⟶ G) :
     tangentEquiv G f s (p ≫ (Over.pullback f).map φ) = tangentEquiv G f s p ≫ φ := by
   have hpb : ((Over.pullback f).map φ).left ≫ Limits.pullback.fst G.hom f =
-      Limits.pullback.fst G.hom f ≫ φ.left :=
-    Limits.pullback.lift_fst _ _ _
+      Limits.pullback.fst G.hom f ≫ φ.left := by
+    simp only [Over.pullback_map_left, Limits.pullback.lift_fst]
   ext : 1
-  -- `erw`: the codomain of `p` is `((Over.pullback f).mapGrp.obj (Grp.mk G)).X`, the domain of
-  -- `(Over.pullback f).map φ` is `(Over.pullback f).obj G`; the two agree only up to unfolding.
-  erw [tangentEquiv_apply_left, Over.comp_left, Over.comp_left, tangentEquiv_apply_left]
-  -- the same mismatch in the compositions of `Scheme` keeps `rw [Category.assoc]` from firing
-  exact (Category.assoc _ _ _).trans ((congrArg (p.left ≫ ·) hpb).trans
-    (Category.assoc _ _ _).symm)
+  simp only [tangentEquiv_apply_left, Over.comp_left, Category.assoc, hpb]
 
 omit [IsCommMonObj G] in
 /-- `tangentEquiv` is compatible with the substitutions `ε ↦ c ε`. -/
@@ -80,7 +82,6 @@ private theorem tangentEquiv_dualNumberScale (c : B) (p) :
       dualNumberScale (s ≫ f) c ≫ tangentEquiv G f s p := by
   ext : 1
   simp only [tangentEquiv_apply_left, Over.comp_left, dualNumberScale_left]
-  -- associativity across the two presentations of the base change, as above
   exact Category.assoc _ _ _
 
 omit [IsCommMonObj G] in
@@ -92,19 +93,11 @@ private theorem mem_infinitesimalPoints_iff_tangentEquiv (p) :
       tangentEquiv G f s p ∈ infinitesimalPoints G (Spec.map (CommRingCat.ofHom
         (fstHom B B B : TrivSqZeroExt B B →+* B)))
         (Spec.map (CommRingCat.ofHom (inlHom B B)) ≫ s ≫ f) := by
-  rw [mem_infinitesimalPoints_iff_left, mem_infinitesimalPoints_iff_left,
-    ← map_one (tangentEquiv G f s), tangentEquiv_apply_left, tangentEquiv_apply_left]
-  -- associativity across the two presentations of the base change, as above
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · have := congrArg (· ≫ Limits.pullback.fst G.hom f) h
-    exact (Category.assoc _ _ _).symm.trans (this.trans (Category.assoc _ _ _))
-  · refine Limits.pullback.hom_ext ((Category.assoc _ _ _).trans
-      (h.trans (Category.assoc _ _ _).symm)) ?_
-    have h1 := Over.w p
-    have h2 := Over.w (1 : Over.mk (Spec.map (CommRingCat.ofHom (inlHom B B)) ≫ s) ⟶
-      ((Over.pullback f).mapGrp.obj (Grp.mk G)).X)
-    exact (Category.assoc _ _ _).trans ((congrArg (_ ≫ ·) h1).trans
-      ((congrArg (_ ≫ ·) h2).symm.trans (Category.assoc _ _ _).symm))
+  rw [← homEquiv_symm_mem_infinitesimalPoints_iff f, mem_infinitesimalPoints_iff_left,
+    mem_infinitesimalPoints_iff_left]
+  rw [← map_one (tangentEquiv G f s), ← (Over.mapPullbackAdj f).homEquiv_symm_one
+    (T := Over.mk (Spec.map (CommRingCat.ofHom (inlHom B B)) ≫ s)) (P := G)]
+  simp only [tangentEquiv_apply_left, Over.mapPullbackAdj_homEquiv_symm_left]
 
 /-- **Tangent lines pull back.** A tangent line of `G` over `s ≫ f`, on which `O` acts through
 `χ` and into which `ρ b` maps all tangent vectors, gives one of the base change of `G` along `f`
@@ -115,10 +108,8 @@ theorem IsTangentLine.exists_isTangentLine_baseChange {χ : O → B} {b : O} {L}
     (hρ' : ∀ a, (ρ' a).asHom.hom.hom.hom = (Over.pullback f).map (ρ a).asHom.hom.hom.hom) :
     ∃ L', @IsTangentLine S' ((Over.pullback f).mapCommGrp.obj (CommGrp.mk G)).X _
       ((Over.pullback f).mapCommGrp.obj (CommGrp.mk G)).comm O _ ρ' B s χ b L' := by
-  -- The tangent line over `s` is `e⁻¹ ∘ L` for `e := tangentEquiv G f s`. Here `e` is stated for
-  -- `((Over.pullback f).mapGrp.obj (Grp.mk G)).X` while `IsTangentLine` and `ρ'` use
-  -- `((Over.pullback f).mapCommGrp.obj (CommGrp.mk G)).X`: the same object up to unfolding, which
-  -- the `rfl`s and `erw`s cross.
+  -- Transport the tangent line along the inverse of `tangentEquiv G f s`. The action `ρ'`
+  -- is stated on the bundled pullback, while the equivalence uses its underlying object.
   let L' : Multiplicative B →* infinitesimalPoints
       ((Over.pullback f).mapCommGrp.obj (CommGrp.mk G)).X
       (Spec.map (CommRingCat.ofHom (fstHom B B B : TrivSqZeroExt B B →+* B)))

@@ -8,9 +8,9 @@ module
 public import TauCeti.AlgebraicGeometry.AbelianScheme.Divisibility
 public import TauCeti.AlgebraicGeometry.AbelianScheme.Etale
 import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Pullback
-import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
 import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Point
 import TauCeti.AlgebraicGeometry.ResidueField
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
 
 /-!
 # Saturation of homomorphisms of abelian schemes under specialization
@@ -55,6 +55,8 @@ positive-dimensional fibre is not étale, so `A[p]` is not finite étale over `S
 -/
 
 public section
+
+open scoped CategoryTheory.Obj
 
 open CategoryTheory Limits MonObj
 open _root_.AlgebraicGeometry
@@ -134,19 +136,14 @@ theorem comp_eq_one_of_baseChange [PreconnectedSpace S] (hn : IsUnit (n : Γ(S, 
   -- points of `A_T` with values in `Y` are points of `A` with values in `Y` viewed over `S`
   have hψ' (Y : Over T) (x : (Over.map p).obj Y ⟶ A.toOver) (hx : x ^ n = 1) :
       x ≫ toOverHom ψ = 1 := by
-    let eA := GroupScheme.baseChangePointMulEquiv p (Grp.mk A.toOver) Y
-    have h := GroupScheme.baseChangePointMulEquiv_naturality_right p
-      (G := Grp.mk A.toOver) (H := Grp.mk B.toOver) Y (toOverHom ψ) (eA.symm x)
-    rw [MulEquiv.apply_symm_apply] at h
-    -- `(Over.pullback p).map (toOverHom ψ)` is `toOverHom` of the base change of `ψ`
-    -- (`toGrpFunctor_map_baseChangeFunctor_map`), between group objects which are by
-    -- definition those of `A.baseChange p` and `B.baseChange p` (`grpMk_baseChange_toOver`), so
-    -- the point groups agree and `hψ` applies to `eA.symm x`. Rewriting is blocked by the
-    -- dependent types of the point equivalences, so we `change`.
-    change (GroupScheme.baseChangePointMulEquiv p (Grp.mk B.toOver) Y)
-      (eA.symm x ≫ toOverHom ((baseChangeFunctor p).map ψ)) = x ≫ toOverHom ψ at h
-    rw [← h, MulEquiv.map_eq_one_iff]
-    exact hψ Y _ ((map_zpow _ x n).symm.trans ((congrArg _ hx).trans (map_one _)))
+    let y := (Over.mapPullbackAdj p).homEquiv Y A.toOver x
+    have hy : y ^ n = 1 := by
+      unfold y
+      rw [← Adjunction.homEquiv_zpow, hx, Adjunction.homEquiv_one]
+    have h := (congrArg (y ≫ ·) (toOverHom_baseChangeFunctor_map p ψ).symm).trans (hψ Y y hy)
+    have h' := (Over.comp_pullback_map_eq_one_iff p (toOverHom ψ) y).mp h
+    unfold y at h'
+    rwa [Equiv.symm_apply_apply] at h'
   -- `ψ` kills the inclusion of `A[n]`, since it does so over `T`
   have hι := torsionPoint_comp_eq_one hn p ψ (by
     rw [← Category.assoc]

@@ -34,8 +34,8 @@ The file also provides:
 
 * `AbelianScheme.baseChange`: for `f : T ⟶ S`, the pullback of `A` along `f`, with the group law
   transported by the monoidal pullback functor. Its group object is
-  `(Over.pullback f).mapGrp.obj (Grp.mk A.toOver)` (`grpMk_baseChange_toOver`), so the point-group
-  identification `TauCeti.GroupScheme.baseChangePointMulEquiv` applies to it directly.
+  `(Over.pullback f).mapGrp.obj (Grp.mk A.toOver)` (`grpMk_baseChange_toOver`). The pullback
+  adjunction identifies its point groups with those of `A` on test schemes viewed over `S`.
 * `AbelianScheme.identity`: the base `S ⟶ S` with its trivial group law, the abelian scheme of
   relative dimension zero.
 * the category of abelian schemes over `S`, whose morphisms are morphisms of `Over S` preserving
@@ -142,8 +142,7 @@ lemma baseChange_toScheme (A : AbelianScheme S) (f : T ⟶ S) :
   (rfl)
 
 /-- The group object underlying a base change is the image of the group object of `A` under the
-pullback functor on group objects. In particular the points of the base change are identified
-with points of `A` by `TauCeti.GroupScheme.baseChangePointMulEquiv`. -/
+pullback functor on group objects. -/
 lemma grpMk_baseChange_toOver (A : AbelianScheme S) (f : T ⟶ S) :
     Grp.mk (A.baseChange f).toOver = (Over.pullback f).mapGrp.obj (Grp.mk A.toOver) :=
   (rfl)

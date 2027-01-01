@@ -121,12 +121,11 @@ theorem representedQuotientTorsorModObj_smul_left {T : Over X.left}
     (n • g).left =
       (((Over.map X.hom).map g ≫ (Over.mapMkIso (representedQuotientProjection H I e).left
           (Over.w (representedQuotientProjection H I e))).hom) *
-        (GroupScheme.baseChangePointMulEquiv X.hom (quotientSpec H I) T n ≫
+        (((Over.mapPullbackAdj X.hom).homEquiv T (quotientSpec H I).X).symm n ≫
           (Spec.map (CommRingCat.ofHom (mkQuotient H I).hom.toAlgHom.toRingHom)).asOver
             (Spec (CommRingCat.of R)))⁻¹).left := by
   let := translationAction H I
   refine (Over.modObjMkLeft_smul_left _ (isPullback_translationAction H I e).w n g).trans ?_
-  rw [GroupScheme.baseChangePointMulEquiv_apply]
   exact congrArg Over.Hom.left (translationAction_smul_apply H I _ _)
 
 /-- Let `X` represent the fppf quotient `G/N`. For any topology `J`, `G` over `X` is a torsor under

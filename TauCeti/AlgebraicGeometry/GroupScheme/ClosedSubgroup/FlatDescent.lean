@@ -7,11 +7,11 @@ module
 
 public import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.BaseChange
 public import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
-import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
 import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.Criterion
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.MonHom
 
 /-!
 # Flat descent of closed subgroup schemes
@@ -48,6 +48,8 @@ sources pulled back from `S` (`AlgebraicGeometry.Scheme.Hom.le_ker_of_forall_isP
 -/
 
 public section
+
+open scoped CategoryTheory.Obj
 
 open CategoryTheory Limits AlgebraicGeometry
 open scoped MonObj
@@ -102,13 +104,13 @@ theorem exists_grpObj_isMonHom_iff_of_openCover (D : G.left.IdealSheafData) (�
             pullback.snd G.hom (𝒰.f j)) ⟶ ((Over.pullback (𝒰.f j)).mapGrp.obj (Grp.mk G)).X) := by
   refine ⟨fun h j ↦ exists_grpObj_isMonHom_comap
     (G' := ((Over.pullback (𝒰.f j)).mapGrp.obj (Grp.mk G)).X) pullback.condition
-    (pullback_mul_left_fst (G := G) _) D h, fun h ↦ ?_⟩
+    (Over.mul_left_pullback_fst _ G) D h, fun h ↦ ?_⟩
   -- Each of the three conditions of the criterion for `V(D)` holds on the part of the source of
   -- the corresponding morphism over each member of `𝒰`, which is the source of the corresponding
   -- morphism for the inverse image of `V(D)` in `G ×_S U`.
   have hj := fun j ↦ (exists_grpObj_isMonHom_comap_iff_le
     (G' := ((Over.pullback (𝒰.f j)).mapGrp.obj (Grp.mk G)).X) pullback.condition
-    (pullback_mul_left_fst (G := G) _) D).mp (h j)
+    (Over.mul_left_pullback_fst _ G) D).mp (h j)
   have hD := fun j ↦ D.isPullback_subschemeMap_comap G.hom
     (IsPullback.of_hasPullback G.hom (𝒰.f j))
   rw [exists_grpObj_isMonHom_iff_le]

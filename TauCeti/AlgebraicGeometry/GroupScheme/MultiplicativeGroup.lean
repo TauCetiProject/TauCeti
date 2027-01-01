@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Scheme.Points
-public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
 
 /-!
 # The multiplicative group scheme over an arbitrary base
@@ -22,7 +22,7 @@ Its functor of points is the functor of units of global sections: for every sche
 `Γ(T, 𝒪_T)ˣ`, and restriction along a morphism `T ⟶ T'` over `S` corresponds to the map of
 units induced by `Γ(T', 𝒪) ⟶ Γ(T, 𝒪)`. This is the group-scheme counterpart of the sheaf
 `AlgebraicGeometry.Scheme.Gm` of units on the big site of `S`. The identification composes the
-base-change adjunction (`TauCeti.GroupScheme.baseChangePointMulEquiv`) with the description of
+base-change adjunction (`CategoryTheory.Adjunction.homMulEquivOfMonObj`) with the description of
 points of `𝔾_m` over `Spec ℤ` on arbitrary test schemes
 (`TauCeti.DiagonalizableGroup.multiplicativeGroupSchemePointsAlgΓMulEquiv`).
 
@@ -71,7 +71,7 @@ variable {S : Scheme.{u}}
 sections of `T`: morphisms `T ⟶ 𝔾_{m,S}` over `S`, with their pointwise group law, form a group
 isomorphic to `Γ(T, 𝒪_T)ˣ`. The scheme `T` need not be affine. -/
 noncomputable def pointsMulEquiv (T : Over S) : (T ⟶ (Gm S).X) ≃* Γ(T.left, ⊤)ˣ :=
-  (baseChangePointMulEquiv _ _ T).trans
+  ((Over.mapPullbackAdj _).homMulEquivOfMonObj T _).symm.trans
     (DiagonalizableGroup.multiplicativeGroupSchemePointsAlgΓMulEquiv _)
 
 /-- The unit attached to a point of `𝔾_{m,S}` is the unit attached to the corresponding point
@@ -79,7 +79,10 @@ of `𝔾_m` over `Spec ℤ`, through the base-change adjunction. -/
 theorem pointsMulEquiv_apply (T : Over S) (x : T ⟶ (Gm S).X) :
     pointsMulEquiv T x =
       DiagonalizableGroup.multiplicativeGroupSchemePointsAlgΓMulEquiv _
-        (baseChangePointMulEquiv _ _ T x) := (rfl)
+        (((Over.mapPullbackAdj _).homEquiv T _).symm x) := by
+  unfold pointsMulEquiv
+  exact congrArg (DiagonalizableGroup.multiplicativeGroupSchemePointsAlgΓMulEquiv _)
+    (Adjunction.homMulEquivOfMonObj_symm_apply (Over.mapPullbackAdj _) x)
 
 /-- The identification of points of `𝔾_{m,S}` with units of global sections is natural in the
 test scheme: restricting a point along `f : T ⟶ T'` over `S` maps its unit along
@@ -87,8 +90,10 @@ test scheme: restricting a point along `f : T ⟶ T'` over `S` maps its unit alo
 theorem pointsMulEquiv_naturality {T T' : Over S} (f : T ⟶ T') (x : T' ⟶ (Gm S).X) :
     pointsMulEquiv T (f ≫ x) =
       Units.map f.left.appTop.hom.toMonoidHom (pointsMulEquiv T' x) := by
-  rw [pointsMulEquiv_apply, pointsMulEquiv_apply, baseChangePointMulEquiv_naturality_left,
-    DiagonalizableGroup.multiplicativeGroupSchemePointsAlgΓMulEquiv_precomp, Over.map_map_left]
+  rw [pointsMulEquiv_apply, pointsMulEquiv_apply]
+  refine (congrArg (DiagonalizableGroup.multiplicativeGroupSchemePointsAlgΓMulEquiv _)
+    ((Over.mapPullbackAdj _).homEquiv_naturality_left_symm f x)).trans ?_
+  rw [DiagonalizableGroup.multiplicativeGroupSchemePointsAlgΓMulEquiv_precomp, Over.map_map_left]
 
 end Gm
 

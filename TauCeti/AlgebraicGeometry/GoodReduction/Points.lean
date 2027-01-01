@@ -8,7 +8,8 @@ module
 public import TauCeti.AlgebraicGeometry.AbelianScheme.Basic
 public import TauCeti.AlgebraicGeometry.GoodReduction.AbelianVariety
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
-import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Hom
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
 
 /-!
 # Points of an abelian variety with good reduction
@@ -25,6 +26,8 @@ laws.
 -/
 
 public section
+
+open scoped CategoryTheory.Obj
 
 open CategoryTheory AlgebraicGeometry
 open scoped CategoryTheory.MonObj
@@ -53,23 +56,26 @@ theorem HasGoodModel.exists_mulEquiv_points (h : A.HasGoodModel R) :
   -- the marking as an isomorphism of group objects over `K`; its source and target are those of
   -- `toOverFunctor.mapIso e.symm` by definition, by `AbelianScheme.ofAbelianVariety_toOver` and
   -- `AbelianScheme.grpMk_baseChange_toOver`
-  let g : A.toOver ≅ ((Over.pullback s).mapGrp.obj (Grp.mk 𝒜.toOver)).X :=
+  let g : A.toOver ≅ (Over.pullback s).obj 𝒜.toOver :=
     AbelianScheme.toOverFunctor.mapIso e.symm
   -- the same two lemmas identify the group laws, and `g.hom` is `toOverHom e.inv` by definition of
   -- `Functor.mapIso`
   have : IsMonHom g.hom := inferInstanceAs (IsMonHom (AbelianScheme.toOverHom e.inv))
   let Φ (M : Type u) [CommRing M] [Algebra K M] [Algebra R M] [IsScalarTower R K M] :=
-    (Hom.mulEquivCongrRight g (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K M))))).trans
-      (GroupScheme.baseChangePointMulEquivOfIso s (Grp.mk 𝒜.toOver)
-        (overMapObjOverMkIsoOverMk R K M).symm)
+    let T := Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K M)))
+    let e := ((Over.mapPullbackAdj s).homMulEquivOfMonObj T 𝒜.toOver).symm
+    ((Hom.mulEquivCongrRight g T).trans e).trans
+      (Hom.mulEquivCongrLeft (overMapObjOverMkIsoOverMk R K M) 𝒜.toOver)
   have hΦ (M : Type u) [CommRing M] [Algebra K M] [Algebra R M] [IsScalarTower R K M]
       (p : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K M))) ⟶ A.toOver) :
       (Φ M p).left = p.left ≫ g.hom.left ≫ Limits.pullback.fst 𝒜.toOver.hom s := by
-    -- `Φ M p` is by definition the image of `p ≫ g.hom`, and the isomorphism of test schemes is the
-    -- identity on `Spec M`
-    refine (GroupScheme.baseChangePointMulEquivOfIso_apply_left s (Grp.mk 𝒜.toOver)
-      (overMapObjOverMkIsoOverMk R K M).symm (p ≫ g.hom)).trans ?_
-    rw [Iso.symm_hom, overMapObjOverMkIsoOverMk_inv_left, Over.comp_left]
+    have hg : Hom.mulEquivCongrRight g _ p = p ≫ g.hom :=
+      (Hom.mulEquivCongrRight_apply g _ p).trans <|
+        (DFunLike.congr_fun (MonCat.hom_ofHom _) p).trans (IsMonHom.monoidHom_apply g.hom _ p)
+    simp only [Φ, MulEquiv.trans_apply, hg,
+      Hom.mulEquivCongrLeft_apply, Over.comp_left, overMapObjOverMkIsoOverMk_inv_left,
+      Adjunction.homMulEquivOfMonObj_symm_apply,
+      Over.mapPullbackAdj_homEquiv_symm_left]
     exact (Category.id_comp _).trans (Category.assoc _ _ _)
   refine ⟨𝒜, Φ, fun M M' _ _ _ _ _ _ _ _ σ p ↦ Over.OverMorphism.ext ?_⟩
   rw [hΦ, Over.comp_left, Over.comp_left, hΦ, specOverMap_left, specOverMap_left]

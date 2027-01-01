@@ -12,7 +12,6 @@ public import TauCeti.AlgebraicGeometry.Grassmannian.UniversalSubgroup
 public import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.BaseChange
 
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.GlobalSections
-import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
 import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.Criterion
 import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.FlatDescent
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
@@ -149,6 +148,8 @@ the universal subgroup, with its group structure, is
 -/
 
 public section
+
+open scoped CategoryTheory.Obj
 
 universe u
 
@@ -494,7 +495,7 @@ private theorem ambFst_w : ambFst G k ≫ G.hom = (G.grassmannianHopfIdealLocusG
 private theorem ambFst_mul : μ[(G.grassmannianHopfIdealLocusGrp k).X].left ≫ ambFst G k =
     pullback.map _ _ _ _ (ambFst G k) (ambFst G k) _ (ambFst_w G k).symm (ambFst_w G k).symm ≫
       μ[G].left :=
-  TauCeti.GroupScheme.pullback_mul_left_fst (G := G) _
+  Over.mul_left_pullback_fst (G := G) _
 
 variable (U : X.affineOpens)
 
@@ -519,7 +520,7 @@ private theorem locFst_w : locFst G k U ≫ (G.grassmannianHopfIdealLocusGrp k).
 private theorem locFst_mul : μ[grpU G k U].left ≫ locFst G k U =
     pullback.map _ _ _ _ (locFst G k U) (locFst G k U) _ (locFst_w G k U).symm
       (locFst_w G k U).symm ≫ μ[(G.grassmannianHopfIdealLocusGrp k).X].left :=
-  TauCeti.GroupScheme.pullback_mul_left_fst (G := (G.grassmannianHopfIdealLocusGrp k).X) _
+  Over.mul_left_pullback_fst (G := (G.grassmannianHopfIdealLocusGrp k).X) _
 
 /-- The base change `G ×_X Spec Γ(X, U)` of `G` to the affine open `U`. -/
 private noncomputable abbrev grpSpec : Over (Spec Γ(X, U.val)) :=
@@ -537,7 +538,7 @@ omit [IsAffineHom G.hom] in
 private theorem specFst_mul : μ[grpSpec G U].left ≫ specFst G U =
     pullback.map _ _ _ _ (specFst G U) (specFst G U) _ (specFst_w G U).symm
       (specFst_w G U).symm ≫ μ[G].left :=
-  TauCeti.GroupScheme.pullback_mul_left_fst (G := G) _
+  Over.mul_left_pullback_fst (G := G) _
 
 omit [IsAffineHom G.hom] in
 private theorem grpSpec_hom_ext {T : Scheme.{u}} {a b : T ⟶ (grpSpec G U).left}
@@ -590,7 +591,8 @@ private noncomputable def specIso : (grpSpec G U).left ⟶
 
 private theorem specIso_eq :
     specIso G U = (Limits.pullback G.hom U.property.fromSpec).isoSpec.hom :=
-  CommRingCat.globalSectionsSpecIso_hom_left _ _
+  CommRingCat.globalSectionsSpecIso_hom_left Γ(X, U.val)
+    (Limits.pullback G.hom U.property.fromSpec)
 
 private instance : IsIso (specIso G U) := by
   rw [specIso_eq]
@@ -631,7 +633,7 @@ private theorem affFst_mul : μ[(schemeHopfIdealLocusGrp Γ(X, U.val)
       (affFst_w G k U).symm ≫
       μ[((hopfSpec (CommRingCat.of Γ(X, U.val))).obj (Opposite.op (CommHopfAlgCat.of Γ(X, U.val)
         Γ(Limits.pullback G.hom U.property.fromSpec, ⊤)))).X].left :=
-  TauCeti.GroupScheme.pullback_mul_left_fst
+  Over.mul_left_pullback_fst
     (G := ((hopfSpec (CommRingCat.of Γ(X, U.val))).obj (Opposite.op (CommHopfAlgCat.of Γ(X, U.val)
       Γ(Limits.pullback G.hom U.property.fromSpec, ⊤)))).X) _
 

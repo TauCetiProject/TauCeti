@@ -9,8 +9,8 @@ public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Kernel
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.GlobalSections
 public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange.Coordinate
 
-import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
 import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.BaseChange
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.MonHom
 
 /-!
 # Closed subgroup schemes of affine group schemes are cut out by Hopf ideals
@@ -39,6 +39,8 @@ the coordinate Hopf algebra over `Γ(X, U)`
 -/
 
 public section
+
+open scoped CategoryTheory.Obj
 
 universe u
 
@@ -95,7 +97,7 @@ theorem isHopfIdeal_ideal_comap_pullbackFst {X : Scheme.{u}} {G : Over X} [GrpOb
   have h := TauCeti.GroupScheme.exists_grpObj_isMonHom_comap
     (G' := ((Over.pullback U.property.fromSpec).mapGrp.obj (Grp.mk G)).X)
     (g := Limits.pullback.fst G.hom U.property.fromSpec) Limits.pullback.condition
-    (TauCeti.GroupScheme.pullback_mul_left_fst (G := G) U.property.fromSpec) I hI
+    (Over.mul_left_pullback_fst U.property.fromSpec G) I hI
   exact isHopfIdeal_ideal_top (R := Γ(X, U.val)) _ h
 
 end AlgebraicGeometry.Scheme.IdealSheafData

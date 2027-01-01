@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors, Richard Eager
 module
 
 public import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.Basic
-public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Grp.Adjunction
 public import TauCeti.CategoryTheory.Sites.Descent.Representation.Pullback
 
@@ -34,7 +33,7 @@ public section
 universe u
 
 open CategoryTheory Opposite AlgebraicGeometry Pseudofunctor
-open TauCeti.AlgebraicGeometry.Descent TauCeti.GroupScheme
+open TauCeti.AlgebraicGeometry.Descent
 open scoped MonObj
 
 namespace AlgebraicGeometry.Scheme.Hom
@@ -52,14 +51,11 @@ theorem representationPullback_obj_action_hom_hom :
     (((Representation.pullback s ((Over.mapPullbackAdj s).compYonedaGrpIso.hom.app G)).obj V).action
         q g).hom.hom =
       (Scheme.Modules.pullbackComp q s).hom.app V.obj.obj ≫
-        (V.action (q ≫ s) (baseChangePointMulEquiv s G (Over.mk q) g)).hom.hom ≫
+        (V.action (q ≫ s) (((Over.mapPullbackAdj s).homEquiv (Over.mk q) G.X).symm g)).hom.hom ≫
           (Scheme.Modules.pullbackComp q s).inv.app V.obj.obj := by
-  -- Both descriptions of the point of `G` given by `g` are the transpose under the adjunction.
-  have hg := ((Over.mapPullbackAdj s).compYonedaGrpIso_hom_app_app_apply G (op (Over.mk q)) g).trans
-    (baseChangePointMulEquiv_apply s G (Over.mk q) g).symm
   have h₁ := Representation.pullback_obj_action_hom s
     ((Over.mapPullbackAdj s).compYonedaGrpIso.hom.app G) V q g
-  rw [hg] at h₁
+  rw [(Over.mapPullbackAdj s).compYonedaGrpIso_hom_app_app_apply G (op (Over.mk q)) g] at h₁
   have h₂ := h₁.trans (overMapCompPresheafHomIso_hom_app _ _ _ _ _)
   -- On underlying modules, composition is `ObjectProperty.FullSubcategory.comp_hom` and
   -- the comparison is `Scheme.Modules.pullbackComp`.
@@ -78,14 +74,14 @@ theorem representationPullback_obj_action_inv_hom :
     (((Representation.pullback s ((Over.mapPullbackAdj s).compYonedaGrpIso.hom.app G)).obj V).action
         q g).inv.hom =
       (Scheme.Modules.pullbackComp q s).hom.app V.obj.obj ≫
-        (V.action (q ≫ s) (baseChangePointMulEquiv s G (Over.mk q) g)).inv.hom ≫
+        (V.action (q ≫ s) (((Over.mapPullbackAdj s).homEquiv (Over.mk q) G.X).symm g)).inv.hom ≫
           (Scheme.Modules.pullbackComp q s).inv.app V.obj.obj := by
   have h := congr(($(((Representation.pullback s
     ((Over.mapPullbackAdj s).compYonedaGrpIso.hom.app G)).obj V).action_inv q g)).hom.hom)
   refine h.symm.trans <| (representationPullback_obj_action_hom_hom s V q g⁻¹).trans ?_
   have h' := (congrArg (V.action (q ≫ s))
-    (map_inv (baseChangePointMulEquiv s G (Over.mk q)) g)).trans
-      (V.action_inv (q ≫ s) (baseChangePointMulEquiv s G (Over.mk q) g))
+    ((Over.mapPullbackAdj s).homEquiv_symm_inv (G := G.X) g)).trans
+      (V.action_inv (q ≫ s) (((Over.mapPullbackAdj s).homEquiv (Over.mk q) G.X).symm g))
   exact congr(_ ≫ ($h').hom.hom ≫ _)
 
 end AlgebraicGeometry.Scheme.Hom

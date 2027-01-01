@@ -77,13 +77,12 @@ theorem kernelAction_smul_left {T : Over H.X.left}
     (x : T ⟶ Over.mk f.hom.hom.left) :
     let := kernelAction f
     (m • x).left =
-      ((baseChangePointMulEquiv H.X.hom (kernel f) T m ≫ (kernel.ι f).hom.hom) *
+      ((((Over.mapPullbackAdj H.X.hom).homEquiv T (kernel f).X).symm m ≫ (kernel.ι f).hom.hom) *
         ((Over.map H.X.hom).map x ≫
           (Over.mapMkIso f.hom.hom.left (Over.w f.hom.hom)).hom)).left := by
   let := kernelBaseAction f
   refine (Over.modObjMkLeft_smul_left f.hom.hom (isPullback_kernelBaseAction f).w m x).trans ?_
-  rw [Hom.smul_def, kernelBaseAction_smul, MonObj.comp_mul, lift_fst_assoc, lift_snd,
-    baseChangePointMulEquiv_apply]
+  rw [Hom.smul_def, kernelBaseAction_smul, MonObj.comp_mul, lift_fst_assoc, lift_snd]
 
 /-- For the kernel action, the map `(m, x) ↦ (m • x, x)` from the product of the
 base-changed kernel and the source to the fibre square of `f` is an isomorphism. -/
