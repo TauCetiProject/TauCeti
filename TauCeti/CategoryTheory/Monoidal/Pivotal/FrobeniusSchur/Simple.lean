@@ -18,8 +18,8 @@ identifies the invariant space `𝟙_ C ⟶ tensorPow V 2` with `Vᘁ ⟶ V`
 pivotal transposition `g ↦ φ_V⁻¹ ∘ gᘁ`
 (`TauCeti.frobeniusSchurEnd_homTensorPowTwoLinearEquiv_symm`). So if the endomorphisms of `V`
 are the scalars and transposition multiplies an isomorphism `V ≅ Vᘁ` by a sign, then `ν₂(V)` is
-that sign (`TauCeti.frobeniusSchurIndicator_two_eq_of_pivotalTranspose`); this needs neither
-kernels nor an algebraically closed field.
+that sign (`TauCeti.frobeniusSchurIndicator_two_eq_of_pivotalTranspose`), over any commutative
+ring `k` and without kernels.
 
 In a `k`-linear pivotal category with kernels, Schur's lemma controls this hom space whenever `V`
 and `Vᘁ` are simple (which holds automatically for `Vᘁ` when `C` is abelian, by the instance
@@ -92,11 +92,13 @@ theorem frobeniusSchurEnd_homTensorPowTwoLinearEquiv_symm (k : Type w) [Semiring
 `f ↦ fᘁ ∘ φ_V`, and the endomorphisms of `V` are the scalars `k`, then `ν₂(V) = s`. Through
 Frobenius reciprocity the indicator is the trace of the transposition on the line `Vᘁ ⟶ V`,
 which multiplies `r⁻¹` by `s`. -/
-theorem frobeniusSchurIndicator_two_eq_of_pivotalTranspose {k : Type w} [Field k] [Linear k C]
+theorem frobeniusSchurIndicator_two_eq_of_pivotalTranspose {k : Type w} [CommRing k] [Linear k C]
     [MonoidalLinear k C] {V : C} (r : V ≅ Vᘁ) {s : ℤˣ}
     (h : (pivotalIsoApp V).hom ≫ r.homᘁ = (s : ℤ) • r.hom)
     (hV : Function.Bijective (algebraMap k (End V))) :
     frobeniusSchurIndicator k V 2 = s := by
+  cases subsingleton_or_nontrivial k
+  · exact Subsingleton.elim _ _
   let L := homTensorPowTwoLinearEquiv k V Vᘁ
   -- The transposition sends `r⁻¹` to `s • r⁻¹`.
   have hr : r.invᘁ ≫ (pivotalIsoApp V).inv = (s : ℤ) • r.inv := by
@@ -107,24 +109,25 @@ theorem frobeniusSchurIndicator_two_eq_of_pivotalTranspose {k : Type w} [Field k
       _ = (r.hom ≫ r.inv)ᘁ ≫ ((s : ℤ) • r.inv) := by
           rw [← h, comp_rightAdjointMate]; simp
       _ = (s : ℤ) • r.inv := by simp
-  -- Every morphism `Vᘁ ⟶ V` is a scalar multiple of `r⁻¹`.
-  have hspan (g : Vᘁ ⟶ V) : ∃ a : k, a • r.inv = g := by
-    obtain ⟨a, ha⟩ := End.exists_smul_id_eq_of_surjective hV.2 (r.hom ≫ g)
-    exact ⟨a, by simpa using congrArg (r.inv ≫ ·) ha⟩
-  have hne : r.inv ≠ 0 := fun h0 ↦ by
-    have := (End.bijective_algebraMap_iff.mp hV).2
-    exact this ((IsZero.iff_id_eq_zero V).mpr (by rw [← r.hom_inv_id, h0, Limits.comp_zero]))
-  have hT : L.conj (frobeniusSchurEnd k V 1) = ((s : ℤ) : k) • LinearMap.id := by
-    ext g
-    obtain ⟨a, rfl⟩ := hspan g
-    rw [LinearEquiv.conj_apply_apply, frobeniusSchurEnd_homTensorPowTwoLinearEquiv_symm,
-      LinearEquiv.apply_symm_apply, rightAdjointMate_smul, Linear.smul_comp, hr,
-      LinearMap.smul_apply, LinearMap.id_apply, Int.cast_smul_eq_zsmul, smul_comm]
-  have : Module.Finite k (Vᘁ ⟶ V) := Module.finite_def.mpr <| by
-    rw [← (Submodule.span_singleton_eq_top_iff k r.inv).mpr hspan]
-    exact Submodule.fg_span_singleton _
-  rw [frobeniusSchurIndicator_two, ← LinearMap.trace_conj' _ L, hT, map_smul, LinearMap.trace_id,
-    (finrank_eq_one_iff_of_ne_zero' _ hne).mpr hspan]
+  -- The module `Vᘁ ⟶ V` is free on `r⁻¹`, because `a ↦ a • 𝟙 V` is bijective.
+  have hb : Function.Bijective (LinearMap.toSpanSingleton k (Vᘁ ⟶ V) r.inv) := by
+    refine ⟨fun a b hab ↦ hV.injective <| End.ext ?_, fun g ↦ ?_⟩
+    · simpa using congrArg (r.hom ≫ ·) (hab : a • r.inv = b • r.inv)
+    · obtain ⟨a, ha⟩ := End.exists_smul_id_eq_of_surjective hV.surjective (r.hom ≫ g)
+      exact ⟨a, by simpa using congrArg (r.inv ≫ ·) ha⟩
+  obtain ⟨e, he⟩ : ∃ e : k ≃ₗ[k] (Vᘁ ⟶ V), ∀ a, e a = a • r.inv :=
+    ⟨LinearEquiv.ofBijective _ hb, fun a ↦ by
+      rw [LinearEquiv.ofBijective_apply, LinearMap.toSpanSingleton_apply]⟩
+  have hT : (L.trans e.symm).conj (frobeniusSchurEnd k V 1) = ((s : ℤ) : k) • LinearMap.id := by
+    ext
+    simp only [LinearEquiv.conj_apply_apply, LinearEquiv.trans_symm, LinearEquiv.symm_symm,
+      LinearEquiv.trans_apply]
+    rw [he, one_smul, frobeniusSchurEnd_homTensorPowTwoLinearEquiv_symm,
+      LinearEquiv.apply_symm_apply, hr, ← Int.cast_smul_eq_zsmul k, ← he,
+      LinearEquiv.symm_apply_apply]
+    simp
+  rw [frobeniusSchurIndicator_two, ← LinearMap.trace_conj' _ (L.trans e.symm), hT, map_smul,
+    LinearMap.trace_id, Module.finrank_self]
   simp
 
 end Transpose
