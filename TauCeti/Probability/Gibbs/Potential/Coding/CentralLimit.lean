@@ -7,12 +7,11 @@ module
 
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
-public import TauCeti.Probability.Gibbs.Potential.Coding.Basic
-public import TauCeti.Probability.Moments.Covariance.Basic
+public import TauCeti.Probability.Gibbs.Potential.Coding.Covariance
 import Mathlib.MeasureTheory.Integral.Indicator
 import TauCeti.Analysis.Matrix.EuclideanLin.Measurable
 import TauCeti.Analysis.Matrix.MeasurableSpace
-import TauCeti.MeasureTheory.Measure.Tilted
+import TauCeti.MeasureTheory.Integral.Bochner.ExceptionalSet
 import TauCeti.Probability.CentralLimitTheorem.UniformlyBounded
 
 /-!
@@ -21,19 +20,22 @@ import TauCeti.Probability.CentralLimitTheorem.UniformlyBounded
 Let `Φ` be an admissible nearest-neighbour potential (`TauCeti.Potential.IsNearestNeighbour`) for
 a graph `G` on the sites, with an a priori measure `ρ` on the spin space, and let `μ` be a Gibbs
 probability measure of its specification (`TauCeti.Potential.gibbsSpecificationWith`). On finite
-independent sets `Λ_n` of `G` (*coding sets*), take for each site `i` a bounded measurable vector
+independent sets `Λ_n` of `G` (*coding sets*), take for each site `i` a measurable vector
 function `Y i` of the spin at `i` and of the spins at its neighbours, centred under the single-site
-laws. Given the configuration `ω` off `Λ_n`, the `Y i`, `i ∈ Λ_n`, are independent, and the
+laws. Assume one bound `M` holds almost surely under these laws for all sites and windows
+for `μ`-almost every boundary condition.
+Given the configuration `ω` off `Λ_n`, the `Y i`, `i ∈ Λ_n`, are independent, and the
 covariance matrix of their sum is the sum `V_n(ω)` of the covariance matrices of `y ↦ Y_i(y ω_{-i})`
 under the single-site laws. If the least eigenvalue of `V_n` tends to infinity in probability, then
-`∑_{i ∈ Λ_n} Y i`, normalised by a measurable function of `V_n`, converges in law to a centred
-Gaussian vector under every such `μ`; no uniqueness of the Gibbs measure and no ergodicity is
+`∑_{i ∈ Λ_n} Y i`, normalised by a measurable `N(V_n)` with `N V * V * (N V)ᵀ = S` for every
+positive definite `V`, converges in law to a centred Gaussian vector of covariance `S`.
+Neither uniqueness of the Gibbs measure nor ergodicity is
 needed. This is the limit theorem behind the asymptotic normality of Besag's coding estimator,
 where the `Y i` are the scores of the coding sites and `V_n` is their conditional information.
 
 The matrix `V_n` depends only on the spins off `Λ_n`, so it is constant under the kernel of `Λ_n`
 with a given boundary condition. The central limit theorem for bounded summands, in a form uniform
-over all arrays (`TauCeti.exists_forall_norm_integral_toEuclideanLin_sum_sub_le`), then controls the
+over all arrays (`Matrix.exists_forall_norm_integral_toEuclideanLin_sum_sub_le`), then controls the
 conditional law of the normalised sum uniformly over the boundary conditions at which `V_n` is
 large, and the DLR equations integrate this against `μ`.
 
@@ -49,6 +51,11 @@ large, and the DLR equations integrate this against `μ`.
   in windows `D_n`, when almost surely `V_n` eventually exceeds a positive multiple of
   `#(C ∩ D_n)`, normalised by `(R_nᵀ)⁻¹` for a square root `R_nᵀ R_n = V_n`; the limit is
   `N(0, 1)`.
+
+The locality argument and the passage from kernels to a Gibbs measure follow
+`TauCeti.Potential.gibbsDistributionWith_le_abs_sum_le` and
+`TauCeti.Potential.measure_le_abs_sum_le_of_isGibbs` in
+`TauCeti.Probability.Gibbs.Potential.WeakLaw`.
 
 ## References
 
@@ -76,7 +83,8 @@ variable {I E 𝕜 κ κ' : Type*} [MeasurableSpace E] [DecidableEq I] [Countabl
 an admissible nearest-neighbour potential, `S` a matrix, `M` a bound and `f` a bounded continuous
 function. For every `ε > 0` there is `s > 0` such that the following holds for every finite
 independent set `Λ`, all measurable functions `Y i`, `i ∈ Λ`, of the spin at `i` and its neighbours,
-bounded by `M`, and every boundary condition `ω` under whose single-site laws the `Y i` are centred.
+and every boundary condition `ω` under whose single-site laws the `Y i` are centred and almost
+surely bounded by `M`.
 If the sum `V` of the covariance matrices of the `Y i` under these laws satisfies `s • 1 ≤ V` in the
 Loewner order, and `A * V * Aᵀ = S`, then the integral of `f (A (∑_{i ∈ Λ} Y i))` against the kernel
 `γ_Λ(· | ω)` differs from that of `f` against `N(0, S)` by at most `ε`. -/
@@ -86,7 +94,8 @@ theorem exists_forall_norm_integral_gibbsKernelWith_sub_le (hΦ : Φ.IsAdmissibl
     ∃ s > (0 : ℝ), ∀ {Λ : Finset I} {Y : I → (I → E) → EuclideanSpace ℝ κ}
       {ω : (⊤ : Subshift Γ I E)} {A : Matrix κ' κ ℝ}, G.IsIndepSet (Λ : Set I) →
       (∀ i ∈ Λ, Measurable (Y i)) →
-      (∀ i ∈ Λ, DependsOn (Y i) (insert i (G.neighborSet i))) → (∀ i ∈ Λ, ∀ x, ‖Y i x‖ ≤ M) →
+      (∀ i ∈ Λ, DependsOn (Y i) (insert i (G.neighborSet i))) →
+      (∀ i ∈ Λ, ∀ᵐ y ∂Φ.singleSiteLaw ρ i ω.val, ‖Y i (update ω.val i y)‖ ≤ M) →
       (∀ i ∈ Λ, ∫ y, Y i (update ω.val i y) ∂Φ.singleSiteLaw ρ i ω.val = 0) →
       (∑ i ∈ Λ, covMatrix ((Φ.singleSiteLaw ρ i ω.val).map fun y ↦ Y i (update ω.val i y)) -
         s • (1 : Matrix κ κ ℝ)).PosSemidef →
@@ -94,7 +103,8 @@ theorem exists_forall_norm_integral_gibbsKernelWith_sub_le (hΦ : Φ.IsAdmissibl
         Aᵀ = S →
       ‖∫ x, f (A.toEuclideanLin (∑ i ∈ Λ, Y i x.val)) ∂gibbsKernelWith Γ hΦ Λ ω -
         ∫ x, f x ∂multivariateGaussian 0 S‖ ≤ ε := by
-  obtain ⟨s, hs, h⟩ := exists_forall_norm_integral_toEuclideanLin_sum_sub_le (κ := κ) S M f hε
+  obtain ⟨s, hs, h⟩ :=
+    Matrix.exists_forall_norm_integral_toEuclideanLin_sum_sub_le (κ := κ) S M f hε
   refine ⟨s, hs, fun {Λ Y ω A} hΛ hmeas hloc hbdd hmean hV hA ↦ ?_⟩
   have (i : Λ) : IsProbabilityMeasure (Φ.singleSiteLaw ρ i ω.val) :=
     Φ.isProbabilityMeasure_singleSiteLaw ρ (hΦ.partitionFunctionWith_ne_zero _ _)
@@ -120,108 +130,16 @@ theorem exists_forall_norm_integral_gibbsKernelWith_sub_le (hΦ : Φ.IsAdmissibl
   refine h _ (fun (i : Λ) (ζ : Λ → E) ↦ g i (ζ i)) A
     (fun i ↦ ((hg i).comp (measurable_pi_apply i)).aemeasurable)
     (iIndepFun_pi fun i ↦ (hg i).aemeasurable) (fun i ↦ ?_)
-    (fun i ↦ ae_of_all _ fun ζ ↦ hbdd i i.property _) ?_ ?_
+    (fun i ↦ (Measure.tendsto_eval_ae_ae (i := i)
+      (μ := fun j : Λ ↦ Φ.singleSiteLaw ρ j ω.val)).eventually (hbdd i i.property)) ?_ ?_
   · exact (integral_comp_eval (hg i).aestronglyMeasurable).trans (hmean i i.property)
   · simpa only [hlaw] using hV
   · simpa only [hlaw] using hA
 
-omit [SigmaFinite ρ] [NeZero ρ] in
-/-- On at least one site, the a priori measure of an admissible potential is σ-finite. -/
-private theorem sigmaFinite_of_isAdmissible (hΦ : Φ.IsAdmissible ρ) (i : I) : SigmaFinite ρ := by
-  rcases isEmpty_or_nonempty E with hE | hE
-  · rw [Measure.eq_zero_of_isEmpty ρ]
-    infer_instance
-  let x : I → E := fun _ ↦ hE.some
-  have hZ := hΦ.partitionFunctionWith_ne_top {i} x
-  rw [partitionFunctionWith_singleton] at hZ
-  exact Measure.sigmaFinite_of_integrable_exp
-    ⟨((hΦ.measurable_hamiltonian {i}).neg.exp.comp (measurable_update x)).aestronglyMeasurable,
-      (hasFiniteIntegral_iff_ofReal (.of_forall fun _ ↦ (Real.exp_pos _).le)).2
-        (lt_top_iff_ne_top.2 hZ)⟩
-
-omit [SigmaFinite ρ] [NeZero ρ] in
-/-- The average of a measurable function over the spin at `i` under the single-site law is
-measurable in the boundary condition. -/
-private theorem measurable_integral_singleSiteLaw_update (hΦ : Φ.IsAdmissible ρ) (i : I)
-    {h : (I → E) → ℝ} (hh : Measurable h) :
-    Measurable fun x : I → E ↦ ∫ y, h (update x i y) ∂Φ.singleSiteLaw ρ i x := by
-  have := sigmaFinite_of_isAdmissible ρ hΦ i
-  rcases eq_zero_or_neZero ρ with rfl | hρ
-  · simp [singleSiteLaw_def]
-  suffices Measurable fun ω : (⊤ : Subshift Unit I E) ↦
-      ∫ y, h (update ω.val i y) ∂Φ.singleSiteLaw ρ i ω.val from
-    this.comp (measurable_id.subtype_mk (h := fun x ↦ Subshift.mem_top x))
-  have heq (ω : (⊤ : Subshift Unit I E)) : ∫ y, h (update ω.val i y) ∂Φ.singleSiteLaw ρ i ω.val =
-      ∫ x, h x.val ∂(gibbsSpecificationWith Unit hΦ).kernel {i} ω := by
-    rw [(gibbsSpecificationWith Unit hΦ).integral_kernel_singleton_eq_integral_update i ω
-        (h := fun x ↦ h x.val) (hh.comp measurable_subtypeVal), gibbsSpecificationWith_kernel,
-      ← (map_gibbsKernelWith_singleton Unit hΦ i ω).1]
-    exact integral_map ((measurable_pi_apply i).comp measurable_subtypeVal).aemeasurable
-      (hh.comp (measurable_update _)).aestronglyMeasurable
-  simp_rw [heq]
-  exact ((hh.comp measurable_subtypeVal).stronglyMeasurable.integral_kernel
-    (κ := (gibbsSpecificationWith Unit hΦ).kernel {i})).measurable.mono
-      ((⊤ : Subshift Unit I E).exterior_le _) le_rfl
-
-omit [SigmaFinite ρ] [NeZero ρ] [Fintype κ] [DecidableEq κ] in
-/-- The conditional covariance sum of measurable observables over a finite set is measurable in
-the boundary condition. -/
-private theorem measurable_sum_covMatrix [Finite κ] (hΦ : Φ.IsAdmissible ρ) {Λ : Finset I}
-    {Y : I → (I → E) → EuclideanSpace ℝ κ} (hmeas : ∀ i ∈ Λ, Measurable (Y i)) :
-    Measurable fun ω : (⊤ : Subshift Γ I E) ↦ ∑ i ∈ Λ,
-      covMatrix ((Φ.singleSiteLaw ρ i ω.val).map fun y ↦ Y i (update ω.val i y)) := by
-  have := Fintype.ofFinite κ
-  refine Matrix.measurable_iff.2 fun a b ↦ ?_
-  simp only [Matrix.sum_apply]
-  refine Finset.measurable_sum _ fun i hi ↦ ?_
-  have hY (c : κ) : Measurable fun x ↦ Y i x c := by have := hmeas i hi; fun_prop
-  -- the mean of the coordinate `c`, as a function of the configuration that ignores the spin at `i`
-  let m (c : κ) (x : I → E) : ℝ := ∫ y, Y i (update x i y) c ∂Φ.singleSiteLaw ρ i x
-  have hm (c : κ) : Measurable (m c) := measurable_integral_singleSiteLaw_update ρ hΦ i (hY c)
-  convert (measurable_integral_singleSiteLaw_update ρ hΦ i
-    (((hY a).sub (hm a)).mul ((hY b).sub (hm b)))).comp
-      (measurable_subtypeVal (p := (· ∈ (⊤ : Subshift Γ I E)))) using 1
-  funext ω
-  rw [covMatrix_apply, covariance_map_fun (by fun_prop) (by fun_prop)
-    (Z := fun y ↦ Y i (update ω.val i y)) ((hmeas i hi).comp (measurable_update _)).aemeasurable]
-  simp [covariance, m]
-
-omit [NeZero ρ] [Fintype κ] [DecidableEq κ] in
-/-- Under the kernel of a coding set the conditional covariance sum keeps its value at the boundary
-condition. -/
-private theorem ae_sum_covMatrix_eq [Finite κ] (hΦ : Φ.IsAdmissible ρ)
-    (hnn : Φ.IsNearestNeighbour G) {Λ : Finset I} (hΛ : G.IsIndepSet (Λ : Set I))
-    {Y : I → (I → E) → EuclideanSpace ℝ κ}
-    (hmeas : ∀ i ∈ Λ, Measurable (Y i))
-    (hloc : ∀ i ∈ Λ, DependsOn (Y i) (insert i (G.neighborSet i)))
-    (ω : (⊤ : Subshift Γ I E)) :
-    ∀ᵐ x ∂gibbsKernelWith Γ hΦ Λ ω,
-      ∑ i ∈ Λ, covMatrix ((Φ.singleSiteLaw ρ i x.val).map fun y ↦ Y i (update x.val i y)) =
-        ∑ i ∈ Λ, covMatrix ((Φ.singleSiteLaw ρ i ω.val).map fun y ↦ Y i (update ω.val i y)) := by
-  classical
-  rcases eq_zero_or_neZero ρ with rfl | hρ
-  · simp [singleSiteLaw_def]
-  have hset := measurable_sum_covMatrix ρ Γ hΦ hmeas (measurableSet_singleton
-    (∑ i ∈ Λ, covMatrix ((Φ.singleSiteLaw ρ i ω.val).map fun y ↦ Y i (update ω.val i y))))
-  simp only [preimage, mem_singleton_iff] at hset
-  rw [gibbsKernelWith_eq_map_pi_of_isIndepSet ρ Γ hΦ hnn hΛ,
-    ae_map_iff measurable_updateFinset.subtype_mk.aemeasurable hset]
-  refine ae_of_all _ fun ζ ↦ Finset.sum_congr rfl fun i hi ↦ ?_
-  dsimp only
-  rw [singleSiteLaw_updateFinset_of_isIndepSet ρ hnn hΛ hi]
-  congr 2
-  funext y
-  refine hloc i hi fun j hj ↦ ?_
-  rcases mem_insert_iff.1 hj with rfl | hj
-  · rw [update_self, update_self]
-  · rw [SimpleGraph.mem_neighborSet] at hj
-    rw [update_of_ne hj.ne', update_of_ne hj.ne',
-      updateFinset_apply_of_notMem fun hjΛ ↦ hΛ hi hjΛ hj.ne hj]
-
 omit [SigmaFinite ρ] [NeZero ρ] [Fintype κ] in
 /-- The boundary conditions whose conditional covariance sum is not bounded below by `s` in the
 Loewner order form a measurable set. -/
-private theorem measurableSet_not_posSemidef_sum_covMatrix_sub [Finite κ]
+private theorem measurableSet_not_posSemidef_sum_covMatrix_sub [Countable κ]
     (hΦ : Φ.IsAdmissible ρ) {Λ : Finset I} {Y : I → (I → E) → EuclideanSpace ℝ κ}
     (hmeas : ∀ i ∈ Λ, Measurable (Y i)) (s : ℝ) :
     MeasurableSet {ω : (⊤ : Subshift Γ I E) | ¬ (∑ i ∈ Λ, covMatrix
@@ -251,7 +169,8 @@ private theorem exists_forall_norm_integral_normalizer_sub_le (hΦ : Φ.IsAdmiss
     ∃ s : ℝ, ∀ {Λ : Finset I} {Y : I → (I → E) → EuclideanSpace ℝ κ}
       {μ : Measure (⊤ : Subshift Γ I E)} [IsProbabilityMeasure μ], G.IsIndepSet (Λ : Set I) →
       (∀ i ∈ Λ, Measurable (Y i)) → (∀ i ∈ Λ, DependsOn (Y i) (insert i (G.neighborSet i))) →
-      (∀ i ∈ Λ, ∀ x, ‖Y i x‖ ≤ M) → (gibbsSpecificationWith Γ hΦ).IsGibbs μ →
+      (∀ i ∈ Λ, ∀ᵐ ω ∂μ, ∀ᵐ y ∂Φ.singleSiteLaw ρ i ω.val, ‖Y i (update ω.val i y)‖ ≤ M) →
+      (gibbsSpecificationWith Γ hΦ).IsGibbs μ →
       (∀ i ∈ Λ, ∀ᵐ ω ∂μ, ∫ y, Y i (update ω.val i y) ∂Φ.singleSiteLaw ρ i ω.val = 0) →
       ‖∫ ω, f ((N (∑ i ∈ Λ, covMatrix ((Φ.singleSiteLaw ρ i ω.val).map fun y ↦
           Y i (update ω.val i y)))).toEuclideanLin (∑ i ∈ Λ, Y i ω.val)) ∂μ -
@@ -267,7 +186,6 @@ private theorem exists_forall_norm_integral_normalizer_sub_le (hΦ : Φ.IsAdmiss
   let F (ω : (⊤ : Subshift Γ I E)) : ℝ := f ((N (V ω)).toEuclideanLin (∑ i ∈ Λ, Y i ω.val))
   let φ (ω : (⊤ : Subshift Γ I E)) : ℝ := ∫ x, F x ∂gibbsKernelWith Γ hΦ Λ ω
   set B : Set (⊤ : Subshift Γ I E) := {ω | ¬ (V ω - s • (1 : Matrix κ κ ℝ)).PosSemidef}
-  have hB : MeasurableSet B := measurableSet_not_posSemidef_sum_covMatrix_sub ρ Γ hΦ hmeas s
   have hF : Integrable F μ := .of_bound (f.continuous.measurable.comp
     (measurable_normalizer_sum ρ Γ hΦ hmeas hNm)).aestronglyMeasurable ‖f‖
       (ae_of_all _ fun _ ↦ f.norm_coe_le_norm _)
@@ -284,7 +202,8 @@ private theorem exists_forall_norm_integral_normalizer_sub_le (hΦ : Φ.IsAdmiss
         (ae_of_all _ fun x ↦ f.norm_coe_le_norm x)
     linarith [norm_sub_le (φ ω) c]
   have hgood : ∀ᵐ ω ∂μ, ω ∈ Bᶜ → ‖φ ω - c‖ ≤ ε := by
-    filter_upwards [(ae_ball_iff Λ.countable_toSet).2 hmean] with ω hω hωB
+    filter_upwards [(ae_ball_iff Λ.countable_toSet).2 hmean, (ae_ball_iff Λ.countable_toSet).2 hbdd]
+      with ω hω hb hωB
     have hVω : (V ω - s • (1 : Matrix κ κ ℝ)).PosSemidef := not_not.1 hωB
     have hpos : (V ω).PosDef := by simpa using (Matrix.PosDef.one.smul hs).add_posSemidef hVω
     -- under the kernel, the normalising matrix is constant
@@ -294,21 +213,20 @@ private theorem exists_forall_norm_integral_normalizer_sub_le (hΦ : Φ.IsAdmiss
       filter_upwards [ae_sum_covMatrix_eq ρ Γ hΦ hnn hΛ hmeas hloc ω] with x hx
       simp only [F, V, hx]
     rw [hφω]
-    exact h hΛ hmeas hloc hbdd hω hVω (hN _ hpos)
-  calc ‖∫ ω, F ω ∂μ - c‖ = ‖∫ ω in B, (φ ω - c) ∂μ + ∫ ω in Bᶜ, (φ ω - c) ∂μ‖ := by
-        rw [integral_add_compl (f := fun ω ↦ φ ω - c) hB (hφ.sub (integrable_const c)),
-          integral_sub hφ (integrable_const c), hφμ, integral_const, probReal_univ, one_smul]
-    _ ≤ 2 * ‖f‖ * μ.real B + ε * μ.real Bᶜ := (norm_add_le _ _).trans <| add_le_add
-        (norm_setIntegral_le_of_norm_le_const (measure_lt_top _ _) fun ω _ ↦ hbad ω)
-        (norm_setIntegral_le_of_norm_le_const_ae' (measure_lt_top _ _) hgood)
-    _ ≤ 2 * ‖f‖ * μ.real B + ε := by
-        gcongr
-        exact mul_le_of_le_one_right hε.le measureReal_le_one
+    exact h hΛ hmeas hloc hb hω hVω (hN _ hpos)
+  have heq : (∫ ω, φ ω - c ∂μ) = (∫ ω, F ω ∂μ) - c := by
+    rw [integral_sub hφ (integrable_const c), hφμ, integral_const, probReal_univ, one_smul]
+  rw [← heq, add_comm]
+  exact (norm_integral_le_integral_norm _).trans <|
+    integral_le_add_mul_measureReal (f := fun ω ↦ ‖φ ω - c‖) (E := B)
+      (ae_of_all _ fun _ ↦ norm_nonneg _)
+      (ae_of_all _ fun ω ↦ (hbad ω).trans (le_add_of_nonneg_left hε.le)) hgood
 
 /-- **The conditional central limit theorem on coding sets.** Let `Φ` be an admissible
 nearest-neighbour potential and `μ` a Gibbs probability measure of `Φ`. Let `Λ_n` be finite
 independent sets of the graph, and for their sites `i` let `Y i` be measurable vector functions of
-the spin at `i` and its neighbours, bounded by `M` and centred under the single-site laws with
+the spin at `i` and its neighbours, almost surely bounded by `M` and centred under the
+single-site laws with
 `μ`-almost every boundary condition. Let `V_n(ω)` be the sum over `i ∈ Λ_n` of the covariance
 matrices of the `Y i` under the single-site laws with boundary condition `ω`, and suppose that for
 every `s` the probability that `s • 1 ≤ V_n` fails in the Loewner order tends to `0`. If `N` is a
@@ -319,8 +237,9 @@ theorem tendstoInDistribution_codingSum_of_normalizer (hΦ : Φ.IsAdmissible ρ)
     (hΛ : ∀ n, G.IsIndepSet (Λ n : Set I)) {Y : I → (I → E) → EuclideanSpace ℝ κ}
     (hmeas : ∀ n, ∀ i ∈ Λ n, Measurable (Y i))
     (hloc : ∀ n, ∀ i ∈ Λ n, DependsOn (Y i) (insert i (G.neighborSet i)))
-    {M : ℝ} (hbdd : ∀ n, ∀ i ∈ Λ n, ∀ x, ‖Y i x‖ ≤ M)
     {μ : Measure (⊤ : Subshift Γ I E)} [IsProbabilityMeasure μ]
+    {M : ℝ} (hbdd : ∀ n, ∀ i ∈ Λ n, ∀ᵐ ω ∂μ,
+      ∀ᵐ y ∂Φ.singleSiteLaw ρ i ω.val, ‖Y i (update ω.val i y)‖ ≤ M)
     (hμ : (gibbsSpecificationWith Γ hΦ).IsGibbs μ)
     (hmean : ∀ n, ∀ i ∈ Λ n, ∀ᵐ ω ∂μ,
       ∫ y, Y i (update ω.val i y) ∂Φ.singleSiteLaw ρ i ω.val = 0)
@@ -355,7 +274,8 @@ theorem tendstoInDistribution_codingSum_of_normalizer (hΦ : Φ.IsAdmissible ρ)
 /-- **The conditional central limit theorem for a coding set in growing windows.** Let `Φ` be an
 admissible nearest-neighbour potential, `μ` a Gibbs probability measure of `Φ`, `C` an independent
 set of the graph and `D_n` finite windows with `#(C ∩ D_n) → ∞`. For `i ∈ C` let `Y i` be measurable
-vector functions of the spin at `i` and its neighbours, bounded by `M` and centred under the
+vector functions of the spin at `i` and its neighbours, almost surely bounded by `M` and centred
+under the
 single-site laws with `μ`-almost every boundary condition. Let `V_n(ω)` be the sum over
 `i ∈ C ∩ D_n` of the covariance matrices of the `Y i` under the single-site laws with boundary
 condition `ω`, and suppose that for `μ`-almost every `ω` there is `δ > 0` with
@@ -367,8 +287,9 @@ theorem tendstoInDistribution_codingSum (hΦ : Φ.IsAdmissible ρ) (hnn : Φ.IsN
     (hcard : Tendsto (fun n ↦ #{i ∈ D n | i ∈ C}) atTop atTop)
     {Y : I → (I → E) → EuclideanSpace ℝ κ} (hmeas : ∀ i ∈ C, Measurable (Y i))
     (hloc : ∀ i ∈ C, DependsOn (Y i) (insert i (G.neighborSet i)))
-    {M : ℝ} (hbdd : ∀ i ∈ C, ∀ x, ‖Y i x‖ ≤ M)
     {μ : Measure (⊤ : Subshift Γ I E)} [IsProbabilityMeasure μ]
+    {M : ℝ} (hbdd : ∀ i ∈ C, ∀ᵐ ω ∂μ,
+      ∀ᵐ y ∂Φ.singleSiteLaw ρ i ω.val, ‖Y i (update ω.val i y)‖ ≤ M)
     (hμ : (gibbsSpecificationWith Γ hΦ).IsGibbs μ)
     (hmean : ∀ i ∈ C, ∀ᵐ ω ∂μ, ∫ y, Y i (update ω.val i y) ∂Φ.singleSiteLaw ρ i ω.val = 0)
     {sq : Matrix κ κ ℝ → Matrix κ κ ℝ} (hsqm : Measurable sq)
@@ -388,7 +309,8 @@ theorem tendstoInDistribution_codingSum (hΦ : Φ.IsAdmissible ρ) (hnn : Φ.IsN
     (fun n ↦ hC.mono fun _ hi ↦ hmem hi) (fun _ i hi ↦ hmeas i (hmem hi))
     (fun _ i hi ↦ hloc i (hmem hi)) (fun _ i hi ↦ hbdd i (hmem hi)) hμ
     (fun _ i hi ↦ hmean i (hmem hi)) ?_ (fun V hV ↦ ?_) (fun s ↦ ?_) hZ
-  · exact measurable_matrix_inv.comp (Matrix.measurable_iff.2 fun i j ↦ hsqm.eval_matrix)
+  · exact measurable_matrix_inv.comp (Matrix.measurable_iff.2 fun i j ↦ by
+      simpa only [Matrix.transpose_apply] using hsqm.eval_matrix (i := j) (j := i))
   · have hdet : IsUnit (sq V).det := by
       refine isUnit_iff_ne_zero.2 fun h ↦ hV.det_pos.ne' ?_
       rw [← hsq V hV, Matrix.det_mul, h, mul_zero]

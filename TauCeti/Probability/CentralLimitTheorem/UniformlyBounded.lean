@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import TauCeti.Probability.Moments.Covariance.Basic
-import TauCeti.Analysis.Matrix.EuclideanLin.Congruence
+import TauCeti.Analysis.Matrix.L2OpNorm.Congruence
 import TauCeti.Probability.CentralLimitTheorem.Multivariate
 import TauCeti.Probability.Moments.Covariance.LinearImage
 
@@ -31,9 +31,9 @@ conditionally on a boundary condition.
 
 ## Main results
 
-* `TauCeti.exists_forall_norm_integral_sum_sub_le`: the uniform central limit theorem for small
+* `Matrix.exists_forall_norm_integral_sum_sub_le`: the uniform central limit theorem for small
   summands with covariance sum `S`.
-* `TauCeti.exists_forall_norm_integral_toEuclideanLin_sum_sub_le`: the uniform central limit
+* `Matrix.exists_forall_norm_integral_toEuclideanLin_sum_sub_le`: the uniform central limit
   theorem for normalised sums of bounded summands with a large covariance sum.
 
 ## References
@@ -48,7 +48,9 @@ open scoped Matrix Topology BoundedContinuousFunction
 
 universe u v
 
-namespace TauCeti
+open TauCeti
+
+namespace Matrix
 
 variable {𝕜 κ κ' : Type*} [RCLike 𝕜] [Fintype κ] [DecidableEq κ] [Fintype κ'] [DecidableEq κ']
 
@@ -115,7 +117,7 @@ theorem exists_forall_norm_integral_toEuclideanLin_sum_sub_le (S : Matrix κ' κ
     simpa [hmean i] using this
   · rw [← hA, Matrix.mul_sum, Matrix.sum_mul]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    exact covMatrix_map_toEuclideanLin_comp (hL2 i) A
+    exact (hL2 i).covMatrix_map_toEuclideanLin_comp A
   · filter_upwards [hbdd i] with ω hω
     have hAS := Matrix.mul_l2_opNorm_sq_le_l2_opNorm_mul_mul_conjTranspose hV A
     rw [Matrix.conjTranspose_eq_transpose_of_trivial, hA] at hAS
@@ -123,7 +125,9 @@ theorem exists_forall_norm_integral_toEuclideanLin_sum_sub_le (S : Matrix κ' κ
       rw [div_mul_eq_mul_div, div_le_iff₀ (by positivity)] at hAS
       refine le_of_mul_le_mul_right ?_ (by positivity : 0 < ‖S‖ + 1)
       nlinarith [sq_nonneg η]
-    refine (A.l2_opNorm_mulVec (Y i ω)).trans (abs_le_of_sq_le_sq' ?_ hη.le).2
+    have hbound : ‖A.toEuclideanLin (Y i ω)‖ ≤ ‖A‖ * ‖Y i ω‖ := by
+      simpa only [Matrix.toLpLin_apply, WithLp.toLp_ofLp] using A.l2_opNorm_mulVec (Y i ω).ofLp
+    refine hbound.trans (abs_le_of_sq_le_sq' ?_ hη.le).2
     calc (‖A‖ * ‖Y i ω‖) ^ 2 = ‖A‖ ^ 2 * ‖Y i ω‖ ^ 2 := mul_pow _ _ _
       _ ≤ ‖A‖ ^ 2 * (M ^ 2 + 1) := by
         have : ‖Y i ω‖ ^ 2 ≤ M ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hω 2
@@ -131,4 +135,4 @@ theorem exists_forall_norm_integral_toEuclideanLin_sum_sub_le (S : Matrix κ' κ
         linarith
       _ ≤ η ^ 2 := hAη
 
-end TauCeti
+end Matrix

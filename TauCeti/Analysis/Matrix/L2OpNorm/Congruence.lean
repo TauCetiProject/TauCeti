@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
-import TauCeti.Analysis.InnerProductSpace.Euclidean.Space
+import TauCeti.Analysis.Matrix.Order.SupNorm
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.Analysis.Matrix.EntrywiseOpNorm
 import TauCeti.Analysis.Matrix.L2OpNorm
 
@@ -23,7 +24,7 @@ when `s > 0`.
 
 public section
 
-open scoped Matrix.Norms.L2Operator ComplexOrder
+open scoped Matrix.Norms.L2Operator ComplexOrder MatrixOrder
 
 namespace Matrix
 
@@ -39,18 +40,14 @@ theorem mul_l2_opNorm_sq_le_l2_opNorm_mul_mul_conjTranspose {V : Matrix n n 𝕜
   rw [← le_div_iff₀' hs, ← l2_opNorm_conjTranspose, l2_opNorm_sq_le_iff (by positivity)]
   intro a
   rw [div_mul_eq_mul_div, le_div_iff₀' hs]
-  set b : n → 𝕜 := Aᴴ *ᵥ a
-  have hb : star b ⬝ᵥ (V *ᵥ b) = star a ⬝ᵥ ((A * V * Aᴴ) *ᵥ a) := by
-    simp only [b, star_mulVec, conjTranspose_conjTranspose, ← mulVec_mulVec, dotProduct_mulVec,
-      vecMul_vecMul]
-  have h := (RCLike.le_iff_re_im.1 (hV.dotProduct_mulVec_nonneg b)).1
-  rw [sub_mulVec, smul_mulVec, one_mulVec, dotProduct_sub, dotProduct_smul, map_sub, map_zero,
-    RCLike.smul_re, hb, sub_nonneg,
-    EuclideanSpace.star_dotProduct_self_eq_norm_sq (WithLp.toLp 2 b),
-    RCLike.ofReal_re] at h
-  rw [← EuclideanSpace.norm_sq_eq (WithLp.toLp 2 a), ← EuclideanSpace.norm_sq_eq (WithLp.toLp 2 b)]
+  have hle : (s : 𝕜) • (1 : Matrix n n 𝕜) ≤ V := by
+    rwa [Matrix.le_iff, ← RCLike.real_smul_eq_coe_smul]
+  have h := mul_sum_norm_sq_le_re_star_dotProduct_mulVec hle (Aᴴ *ᵥ a)
+  rw [← star_dotProduct_conjTranspose_mul_mul_mulVec, conjTranspose_conjTranspose] at h
   refine h.trans ((RCLike.re_le_norm _).trans
     ((norm_star_dotProduct_mulVec_le_l2_opNorm _ a a).trans_eq ?_))
-  ring
+  rw [mul_right_comm, ← sq]
+  -- The coordinates of `WithLp.toLp 2 a` reduce to `a i` by `PiLp.toLp_apply`.
+  rw [mul_comm, EuclideanSpace.norm_sq_eq]
 
 end Matrix

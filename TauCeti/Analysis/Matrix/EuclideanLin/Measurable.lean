@@ -42,12 +42,14 @@ theorem aestronglyMeasurable_toEuclideanCLM_iff {𝕜 ι X : Type*} [RCLike 𝕜
 /-- A measurable field of matrices applied to a measurable field of vectors of Euclidean space is
 measurable. -/
 theorem _root_.Measurable.toEuclideanLin_apply {𝕜 ι κ X : Type*} [RCLike 𝕜]
-    [MeasurableSpace 𝕜] [BorelSpace 𝕜] [Fintype ι] [DecidableEq ι] [MeasurableSpace X]
+    [MeasurableSpace 𝕜] [MeasurableAdd₂ 𝕜] [MeasurableMul₂ 𝕜]
+    [Fintype ι] [DecidableEq ι] [MeasurableSpace X]
     {A : X → Matrix κ ι 𝕜} {v : X → EuclideanSpace 𝕜 ι}
     (hA : Measurable A) (hv : Measurable v) :
     Measurable fun x ↦ (A x).toEuclideanLin (v x) := by
-  refine measurable_comap_iff.2 (measurable_pi_iff.2 fun k ↦ ?_)
-  simp only [Function.comp_apply, Matrix.toLpLin_apply, mulVec, dotProduct]
+  simp only [Matrix.toLpLin_apply]
+  refine (WithLp.measurable_toLp 2 _).comp (measurable_pi_iff.2 fun k ↦ ?_)
+  simp only [mulVec, dotProduct]
   exact Finset.measurable_sum _ fun i _ ↦
     hA.eval_matrix.mul ((measurable_pi_apply i).comp ((WithLp.measurable_ofLp 2 _).comp hv))
 

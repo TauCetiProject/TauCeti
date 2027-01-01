@@ -13,8 +13,8 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 # The covariance matrix of a linear image
 
 The covariance matrix of the image of a law `μ` with finite second moment under a matrix `A` is
-`A * covMatrix μ * Aᵀ` (`TauCeti.covMatrix_map_toEuclideanLin`);
-`TauCeti.covMatrix_map_toEuclideanLin_comp` is the same identity for a random vector.
+`A * covMatrix μ * Aᵀ` (`MeasureTheory.MemLp.covMatrix_map_toEuclideanLin`);
+`MeasureTheory.MemLp.covMatrix_map_toEuclideanLin_comp` is the same identity for a random vector.
 -/
 
 public section
@@ -22,7 +22,9 @@ public section
 open MeasureTheory ProbabilityTheory
 open scoped Matrix RealInnerProductSpace
 
-namespace TauCeti
+open TauCeti
+
+namespace MeasureTheory.MemLp
 
 variable {ι κ : Type*} [Fintype ι] [DecidableEq ι]
 
@@ -54,4 +56,4 @@ theorem covMatrix_map_toEuclideanLin_comp {Ω : Type*} [MeasurableSpace Ω] {P :
     AEMeasurable.map_map_of_aemeasurable hA.aemeasurable hX.aestronglyMeasurable.aemeasurable,
     Function.comp_def]
 
-end TauCeti
+end MeasureTheory.MemLp
