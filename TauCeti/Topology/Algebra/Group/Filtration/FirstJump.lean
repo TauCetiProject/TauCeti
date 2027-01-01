@@ -169,19 +169,34 @@ theorem infHerbrandRatio_def :
     F.infHerbrandRatio H = ⨅ u : {u : ℝ // F.firstJump H < u}, F.herbrandRatio H u :=
   (rfl)
 
-/-- The Herbrand ratios above a nonnegative first jump are bounded below by `0`. -/
-private theorem bddBelow_range_herbrandRatio (hi : 0 ≤ F.firstJump H) :
-    BddBelow (Set.range fun u : {u : ℝ // F.firstJump H < u} ↦ F.herbrandRatio H u) :=
-  ⟨0, Set.forall_mem_range.2 fun u ↦ herbrandRatio_nonneg
-    (EReal.coe_nonneg.1 (hi.trans u.property.le))⟩
+/-- The Herbrand ratios above a first jump other than `⊥` are bounded below: at a negative depth
+`u > i(H)` the ratio is at least `i(H) · [G : G(0)·H]`, and at nonnegative depths it is
+nonnegative. -/
+private theorem bddBelow_range_herbrandRatio (hi : F.firstJump H ≠ ⊥) :
+    BddBelow (Set.range fun u : {u : ℝ // F.firstJump H < u} ↦ F.herbrandRatio H u) := by
+  refine ⟨min 0 ((F.firstJump H).toReal * (F 0 ⊔ H).index), Set.forall_mem_range.2 ?_⟩
+  rintro ⟨u, hu⟩
+  rcases le_total 0 u with hu0 | hu0
+  · exact (min_le_left _ _).trans (herbrandRatio_nonneg hu0)
+  refine (min_le_right _ _).trans ?_
+  lift F.firstJump H to ℝ using ⟨(hu.trans (EReal.coe_lt_top u)).ne, hi⟩ with i
+  rw [EReal.coe_lt_coe_iff] at hu
+  rw [EReal.toReal_coe, herbrandRatio_def, herbrandPsi_of_nonpos hu0]
+  have h0 : (0 : ℝ) ≤ (F 0 ⊔ H).index := Nat.cast_nonneg _
+  rcases Nat.eq_zero_or_pos (F u ⊔ H).index with hz | hpos
+  · rw [hz, Nat.cast_zero, div_zero]
+    nlinarith
+  have hpos' : (1 : ℝ) ≤ (F u ⊔ H).index := by exact_mod_cast hpos
+  rw [le_div_iff₀ (by linarith)]
+  nlinarith [mul_nonneg h0 (sub_nonneg.2 hpos'), mul_nonneg h0 (sub_nonneg.2 hu.le)]
 
 /-- Wintenberger's constant is nonnegative when the first jump is. -/
 theorem infHerbrandRatio_nonneg (hi : 0 ≤ F.firstJump H) : 0 ≤ F.infHerbrandRatio H :=
   Real.iInf_nonneg fun u ↦ herbrandRatio_nonneg (EReal.coe_nonneg.1 (hi.trans u.property.le))
 
-/-- **Wintenberger's constant bounds the Herbrand ratio** at every depth above a nonnegative first
-jump. -/
-theorem infHerbrandRatio_le_herbrandRatio (hi : 0 ≤ F.firstJump H)
+/-- **Wintenberger's constant bounds the Herbrand ratio** at every depth above the first jump,
+when the first jump is not `⊥`. -/
+theorem infHerbrandRatio_le_herbrandRatio (hi : F.firstJump H ≠ ⊥)
     (hu : F.firstJump H < u) : F.infHerbrandRatio H ≤ F.herbrandRatio H u :=
   ciInf_le (bddBelow_range_herbrandRatio hi) ⟨u, hu⟩
 
@@ -199,7 +214,8 @@ a tower `K ⊆ M ⊆ N`, `c(N / K) ≤ c(M / K)`. -/
 theorem infHerbrandRatio_mono (h : A ≤ B) (hA : 0 ≤ F.firstJump A)
     (hB : F.firstJump B ≠ ⊤) : F.infHerbrandRatio A ≤ F.infHerbrandRatio B := by
   refine le_infHerbrandRatio hB fun u hu ↦ ?_
-  have hAu := infHerbrandRatio_le_herbrandRatio hA ((firstJump_mono h).trans_lt hu)
+  have hAu := infHerbrandRatio_le_herbrandRatio (EReal.bot_lt_zero.trans_le hA).ne'
+    ((firstJump_mono h).trans_lt hu)
   have hu0 : 0 ≤ u := EReal.coe_nonneg.1 (hA.trans ((firstJump_mono h).trans hu.le))
   by_cases hfin : (F u ⊔ A).FiniteIndex
   · rw [← max_eq_left hu0] at hfin
