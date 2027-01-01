@@ -677,7 +677,7 @@ private theorem contDiffOn_solution_of_ae_eq [CompleteSpace F]
     filter_upwards [ae_restrict_of_ae heq, ae_restrict_mem measurableSet_ball] with z hz hzD
     rwa [indicator_of_mem hzD] at hz
   obtain ⟨h1, h2, h3⟩ := hV.contDiffOn_solution hρR hP0 hP hP'
-    (continuous_cauchyTransform_of_memLp_of_two_lt (by norm_num) hh hs)
+    (continuous_cauchyTransform_of_memLp (by norm_num) hh hs)
     ((Lp.memLp _).wirtingerPartsCLM hh)
     (hasWeakFDerivOn_cauchyTransform_of_memLp hp1 hp_top hh hs _) hg hae
   refine ⟨h1, h2, h3.trans ?_⟩

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.RealCokernel
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Real.Cokernel
 import TauCeti.Geometry.Manifold.DifferentialOperator.FormalAdjoint.SmoothDensity
 import TauCeti.Geometry.Manifold.DifferentialOperator.PrincipalSymbol.BundleMap
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Existence
