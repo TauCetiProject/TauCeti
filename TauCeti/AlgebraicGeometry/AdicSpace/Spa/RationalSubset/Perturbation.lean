@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.Basic
 public import TauCeti.RingTheory.Huber.Basic
+import TauCeti.Algebra.Group.Hom.Defs
 import TauCeti.RingTheory.Huber.OpenIdeal
 import TauCeti.RingTheory.Valuation.Basic
 import TauCeti.RingTheory.Valuation.Continuous.TopologicallyNilpotent
@@ -53,6 +54,11 @@ change. This is the form that approximation lemmas for perfectoid rings provide.
 * `TauCeti.ValuationSpectrum.exists_mem_nhds_forall_rationalSubset_eq_of_sub_mem` : the same
   statement over a Huber ring, with the perturbation measured by a neighbourhood of zero and no
   pair of definition in sight.
+* `TauCeti.ValuationSpectrum.exists_subset_rationalSubset_image_eq_of_denseRange` : approximate
+  a rational presentation along a dense function while retaining prescribed small numerators.
+* `TauCeti.ValuationSpectrum.exists_pow_mem_rationalSubset_image_eq_of_denseRange` : the case of a
+  dense multiplicative map from a monoid, with a power of an element whose image is topologically
+  nilpotent among the numerators. It applies to polynomial subrings of Tate algebras.
 * `TauCeti.ValuationSpectrum.exists_isOpen_span_rationalSubset_union_image_eq` : a rational subset
   is unchanged by adjoining the image of a suitable finite set spanning an open ideal of the
   source of a continuous homomorphism.
@@ -229,6 +235,44 @@ theorem exists_mem_nhds_forall_rationalSubset_eq_of_sub_mem [IsHuberRing A]
     exists_forall_rationalSubset_eq_of_sub_mem_idealImage P Aplus T hT s
   exact ⟨(P.idealImage n : Set A),
     (P.isOpen_idealImage n).mem_nhds (P.idealImage n).zero_mem, hn⟩
+
+open scoped Classical in
+/-- Suppose a function into a Huber ring has dense range and some member of a family of finite
+sets maps into each neighbourhood of zero. Every rational presentation with open numerator ideal
+has an equivalent presentation in the range whose numerators include the image of such a set. -/
+theorem exists_subset_rationalSubset_image_eq_of_denseRange [IsHuberRing A] {R ι : Type*}
+    {φ : R → A} (hφ : DenseRange φ) (S : ι → Finset R)
+    (hS : ∀ V ∈ 𝓝 (0 : A), ∃ i, ∀ x ∈ S i, φ x ∈ V) (Aplus : Subring A)
+    (T : Finset A) (hT : IsOpen (Ideal.span (T : Set A) : Set A)) (s : A) :
+    ∃ (i : ι) (G : Finset R) (p : R), S i ⊆ G ∧
+      rationalSubset Aplus (G.image φ) (φ p) = rationalSubset Aplus T s := by
+  classical
+  obtain ⟨V, hV, hpert⟩ :=
+    exists_mem_nhds_forall_rationalSubset_eq_of_sub_mem Aplus (insert 0 T)
+      (by simpa using hT) s
+  obtain ⟨i, hi⟩ := hS V hV
+  obtain ⟨G, p, hG, hTG, hGT, hs⟩ :=
+    hφ.exists_finset_superset_forall_sub_mem hV (Finset.mem_insert_self 0 T) (S i) hi s
+  refine ⟨i, G, p, hG, ?_⟩
+  rw [hpert (G.image φ) (φ p) (by simpa using hTG) (by simpa using hGT) hs,
+    rationalSubset_insert_of_forall_vle Aplus T s 0 fun v _ ↦ v.toValuativeRel.zero_vle s]
+
+open scoped Classical in
+/-- For a dense multiplicative map from a monoid to a Huber ring, any rational presentation with
+open numerator ideal has an equivalent presentation using images of monoid elements. The numerators
+can include a power of any prescribed element whose image is topologically nilpotent. -/
+theorem exists_pow_mem_rationalSubset_image_eq_of_denseRange [IsHuberRing A] {R F : Type*}
+    [Monoid R] [FunLike F R A] [MulHomClass F R A] (φ : F) (hφ : DenseRange φ) {u : R}
+    (hnu : IsTopologicallyNilpotent (φ u)) (Aplus : Subring A)
+    (T : Finset A) (hT : IsOpen (Ideal.span (T : Set A) : Set A)) (s : A) :
+    ∃ (n : ℕ) (G : Finset R) (p : R), u ^ n ∈ G ∧
+      rationalSubset Aplus (G.image φ) (φ p) = rationalSubset Aplus T s := by
+  obtain ⟨n, G, p, hG, heq⟩ :=
+    exists_subset_rationalSubset_image_eq_of_denseRange hφ (fun n : ℕ ↦ {u ^ (n + 1)}) (by
+      intro V hV
+      obtain ⟨n, hn⟩ := (((tendsto_add_atTop_iff_nat 1).mpr hnu).eventually_mem hV).exists
+      exact ⟨n, by simpa [map_pow_succ] using hn⟩) Aplus T hT s
+  exact ⟨n + 1, G, p, Finset.singleton_subset_iff.mp hG, heq⟩
 
 open scoped Classical in
 /-- **A rational subset absorbs the image of a small enough open-spanning finite set.** Along a

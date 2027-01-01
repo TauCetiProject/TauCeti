@@ -46,6 +46,8 @@ We define the valuation spectrum `Spv A` following Wedhorn, *Adic Spaces*
   the sets of points whose valuation subring contains a finite set form a basis of `Spv K`.
 * `TauCeti.ValuationSpectrum.basicOpenFinset_image_mul_right` : scaling every numerator and the
   denominator by a unit gives the same rational open.
+* `TauCeti.ValuationSpectrum.basicOpenFinset_image_pow` : raising the numerators and denominator
+  to a common positive power preserves the rational open.
 * `TauCeti.ValuationSpectrum.comap_preimage_basicOpenFinset` : a rational open pulls back to the
   rational open presented by the images of its numerators and denominator.
 * `TauCeti.ValuationSpectrum.isClosed_setOfPred_forall_vlt_one` : the sub-unit locus of a set
@@ -955,6 +957,17 @@ lemma basicOpenFinset_image_mul_right (T : Finset A) (s u : A) (hu : IsUnit u) :
     intro t ht
     obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp ht
     exact (hmul v x s).mpr (hT x hx)
+
+open scoped Classical in
+/-- A common positive power preserves the basic open on the valuation spectrum. -/
+@[simp]
+theorem basicOpenFinset_image_pow (T : Finset A) (s : A) {m : ℕ} (hm : m ≠ 0) :
+    basicOpenFinset (T.image (· ^ m)) (s ^ m) = basicOpenFinset T s := by
+  ext v
+  have cmp (x : A) : v.toValuativeRel.vle (x ^ m) (s ^ m) ↔ v.toValuativeRel.vle x s := by
+    rw [← valuation_le_iff, ← valuation_le_iff, map_pow, map_pow]
+    exact pow_le_pow_iff_left₀ zero_le zero_le hm
+  simp only [mem_basicOpenFinset_iff, Finset.forall_mem_image, cmp, vle_pow_zero_iff v s hm]
 
 open scoped Classical in
 /-- The preimage of `Spv(A)(T/s)` under `comap φ` is `Spv(B)(φ(T)/φ(s))`, the finite-numerator
