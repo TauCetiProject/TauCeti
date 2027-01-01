@@ -61,7 +61,8 @@ theorem baseChangeHopfIdeal_identityComponent {K : Type u} [Field K] [Algebra k 
   ext x
   rw [hN, CommHopfAlgCat.baseChangeHopfIdeal_comapOfSurjective,
     CommHopfAlgCat.baseChangeHopfIdeal_identityComponentHopfIdeal, mem_comapOfSurjective,
-    mem_identityComponent, ← CommHopfAlgCat.mkQuotient_comp_quotientBaseChangeIso_hom]
+    mem_identityComponent, ← CommHopfAlgCat.mkQuotient_comp_quotientBaseChangeIso_hom,
+    _root_.CommHopfAlgCat.hom_comp, BialgHom.comp_apply, ← _root_.CommHopfAlgCat.ofIso_apply]
   exact HopfAlgebra.apply_mem_identityComponentHopfIdeal_iff
     (_root_.CommHopfAlgCat.ofIso (CommHopfAlgCat.quotientBaseChangeIso (K := K) I))
 

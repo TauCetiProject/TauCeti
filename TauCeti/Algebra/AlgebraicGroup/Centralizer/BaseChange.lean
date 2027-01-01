@@ -116,10 +116,10 @@ theorem baseChangeHopfIdeal_centralizerHopfIdeal_mkBialgHom {R : Type u} {S : Ty
         (centralizerHopfIdeal (Bialgebra.Quotient.mkBialgHom I.toIdeal)) =
       centralizerHopfIdeal (Bialgebra.Quotient.mkBialgHom
         (CommHopfAlgCat.baseChangeHopfIdeal (K := S) I).toIdeal) := by
-  let π : H →ₐc[R] H ⧸ I.toIdeal := Bialgebra.Quotient.mkBialgHom I.toIdeal
-  have hker := CommHopfAlgCat.kerOfSurjective_baseChangeMap_mkQuotient (K := S) I
-    (CommHopfAlgCat.baseChangeMap_surjective _ (CommHopfAlgCat.mkQuotient_surjective H I))
-  exact (baseChangeHopfIdeal_centralizerHopfIdeal π).trans
-    (centralizerHopfIdeal_mkBialgHom_of_kerOfSurjective_eq hker).symm
+  have hker := CommHopfAlgCat.baseChangeHopfIdeal_kerOfSurjective (K := S) (H := H)
+    (Bialgebra.Quotient.mkBialgHom I.toIdeal) (Bialgebra.Quotient.mkBialgHom_surjective _)
+  rw [kerOfSurjective_mkBialgHom] at hker
+  rw [baseChangeHopfIdeal_centralizerHopfIdeal,
+    centralizerHopfIdeal_mkBialgHom_of_kerOfSurjective_eq hker.symm]
 
 end TauCeti.HopfIdeal
