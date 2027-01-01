@@ -9,9 +9,9 @@ public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.DetKernel
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Basic
 import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.Reductive
 import TauCeti.Algebra.AlgebraicGroup.Reductive.CompleteReducibility
+import TauCeti.LinearAlgebra.QuadraticForm.ExtendScalars
 import TauCeti.LinearAlgebra.QuadraticForm.Radical
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.CompactQuotient.SemiInvariant
-import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 /-!
 # The special orthogonal group of an anisotropic quadratic form has compact adelic quotient
@@ -22,7 +22,7 @@ Let `q` be an anisotropic quadratic form in `n` variables over a number field `K
 torus.
 
 The group is reductive and `q` is an invariant polynomial that vanishes at no nonzero vector of
-`Kⁿ`, so the results on semi-invariant polynomials apply with the trivial character.
+`Kⁿ`, so `TauCeti.AdelicPoints.compactSpace_quotient_range_diagonal_of_aeval` applies.
 
 ## Main results
 
@@ -37,7 +37,7 @@ The group is reductive and `q` is an invariant polynomial that vanishes at no no
 
 public section
 
-open Matrix MvPolynomial NumberField Set TauCeti.PointTopology QuadraticForm
+open Matrix NumberField QuadraticForm TauCeti.PointTopology
 open scoped NumberField.AdeleRing
 
 namespace TauCeti.AdelicPoints
@@ -63,23 +63,14 @@ theorem compactSpace_detKernel_quotient_range_diagonal_of_anisotropic (hq : q.An
     rw [CommHopfAlgCat.coe_quotientPointsHom] at h
     rw [e.onPoints_eq]
     exact h ▸ SetLike.coe_mem _
-  -- the polynomial `f` with `f(v) = q(v)`
-  let f : MvPolynomial (Fin n) K := baseChangeForm q (MvPolynomial (Fin n) K) X
-  have hf (A : Type _) [CommRing A] [Algebra K A] (v : Fin n → A) :
-      aeval v f = baseChangeForm q A v := by
-    rw [← baseChangeForm_algHom_comp]
-    exact congrArg _ (funext fun i ↦ aeval_X v i)
-  have hfK (ξ : Fin n → K) : eval ξ f = q ξ := by
-    rw [← coe_aeval_eq_eval, RingHom.coe_coe, hf, baseChangeForm_self]
-  have hmain := exists_isCompact_subset_range_diagonal_mul_of_aeval (e := e) (S := univ)
-    hred fun ξ hξ ↦ ⟨f, 1, ?_, ?_, by simp, fun y η ↦ ?_⟩
-  · obtain ⟨C, hC, h⟩ := hmain
-    exact QuotientGroup.compactSpace_of_isCompact_subgroup_mul_eq_univ hC (univ_subset_iff.1 h)
-  · rw [← eval_zero, hfK, map_zero]
-  · rw [hfK]
+  -- the coordinate polynomial of `q` is invariant
+  refine compactSpace_quotient_range_diagonal_of_aeval (e := e) hred fun ξ hξ ↦
+    ⟨q.toMvPolynomial, q.constantCoeff_toMvPolynomial, ?_, fun y η ↦ ?_⟩
+  · rw [QuadraticMap.eval_toMvPolynomial]
     exact fun h ↦ hξ (hq ξ h)
-  · rw [GroupLike.characterValue_one, Units.val_one, one_mul, hfK, ← baseChangeForm_algebraMap_comp,
-      hf]
+  · rw [← extendScalars_apply_eq_aeval,
+      ← (eq_extendScalars_iff 𝔸[K]).2 (baseChangeForm_algebraMap_comp q 𝔸[K]),
+      QuadraticMap.eval_toMvPolynomial, ← baseChangeForm_algebraMap_comp]
     exact (mem_pointsSubgroup_iff _).1 ((mem_detKernelPointsSubgroup_iff_det_eq_one _).1
       (hmem y)).1 _
 

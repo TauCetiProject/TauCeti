@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.CompactQuotient.Mahler
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Minkowski.Mahler
+import TauCeti.Topology.Algebra.Group.Quotient.SubgroupOf
 import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 /-!
@@ -36,7 +37,8 @@ the norm form of `D`.
   set `C`.
 * `TauCeti.AdelicPoints.compactSpace_normOne_quotient_of_aeval`: compactness of `G(𝔸_K)¹ / G(K)`.
 * `TauCeti.AdelicPoints.compactSpace_quotient_range_diagonal_of_aeval`: compactness of
-  `G(𝔸_K) / G(K)` if `G` has no nontrivial rational character.
+  `G(𝔸_K) / G(K)` if the polynomials are invariant, as they are if `G` has no nontrivial rational
+  character.
 
 ## References
 
@@ -110,6 +112,23 @@ theorem exists_isCompact_subset_range_diagonal_mul_of_aeval {S : Set (AdelicPoin
     obtain ⟨f, χ, hf0, hfξ, hχ⟩ := he ξ hξ
     exact ⟨f, ⟨hf0, χ, hχ⟩, hfξ⟩
 
+/-- **Compactness of `G(𝔸_K) / G(K)`.** Let `G` be a linearly reductive group over a number field
+`K`, with a closed immersion into `GLₙ`. Suppose that every nonzero `ξ ∈ Kⁿ` has `f(ξ) ≠ 0` for a
+`G`-invariant polynomial `f` without constant term. Then the space `G(𝔸_K) / G(K)` of left cosets is
+compact. If `G` has no nontrivial rational character, then every semi-invariant polynomial is
+invariant. -/
+theorem compactSpace_quotient_range_diagonal_of_aeval
+    (he : ∀ ξ : Fin e.dim → K, ξ ≠ 0 → ∃ f : MvPolynomial (Fin e.dim) K,
+      constantCoeff f = 0 ∧ eval ξ f ≠ 0 ∧ ∀ (y : AdelicPoints (𝓞 K) K H) (η : Fin e.dim → K),
+        aeval ((e.onPoints 𝔸[K] y : Matrix (Fin e.dim) (Fin e.dim) 𝔸[K]) *ᵥ
+          (algebraMap K 𝔸[K] ∘ η)) f = algebraMap K 𝔸[K] (eval η f)) :
+    CompactSpace (AdelicPoints (𝓞 K) K H ⧸ (diagonal (𝓞 K) K H).range) := by
+  obtain ⟨C, hC, h⟩ := exists_isCompact_subset_range_diagonal_mul_of_aeval (e := e) (S := univ) hH
+    fun ξ hξ ↦ by
+      obtain ⟨f, hf0, hfξ, hf⟩ := he ξ hξ
+      exact ⟨f, 1, hf0, hfξ, by simp, fun y η ↦ by simpa using hf y η⟩
+  exact QuotientGroup.compactSpace_of_isCompact_subgroup_mul_eq_univ hC (univ_subset_iff.1 h)
+
 section NormOne
 
 variable
@@ -139,17 +158,8 @@ is compact. -/
 theorem compactSpace_normOne_quotient_of_aeval :
     CompactSpace (normOne K H ⧸ rationalSubgroupOfNormOne K H) := by
   obtain ⟨C, hC, h⟩ := exists_isCompact_normOne_subset_range_diagonal_mul_of_aeval hH he
-  exact compactSpace_normOne_quotient_of_subset hC h
-
-/-- **Compactness of `G(𝔸_K) / G(K)`.** Let `G` be a linearly reductive group over a number field
-`K` without nontrivial rational characters, with a closed immersion into `GLₙ`. Suppose that every
-nonzero `ξ ∈ Kⁿ` has `f(ξ) ≠ 0` for a semi-invariant polynomial `f` without constant term. Then the
-space `G(𝔸_K) / G(K)` of left cosets is compact. -/
-theorem compactSpace_quotient_range_diagonal_of_aeval [Subsingleton (GroupLike K H)] :
-    CompactSpace (AdelicPoints (𝓞 K) K H ⧸ (diagonal (𝓞 K) K H).range) := by
-  obtain ⟨C, hC, h⟩ := exists_isCompact_normOne_subset_range_diagonal_mul_of_aeval hH he
-  rw [normOne_eq_top, Subgroup.coe_top, univ_subset_iff] at h
-  exact QuotientGroup.compactSpace_of_isCompact_subgroup_mul_eq_univ hC h
+  exact Subgroup.compactSpace_quotient_subgroupOf_of_subset_mul (range_diagonal_le_normOne K H)
+    (isClosed_normOne K H) hC h
 
 end NormOne
 

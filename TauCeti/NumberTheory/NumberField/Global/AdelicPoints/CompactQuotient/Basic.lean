@@ -6,22 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive
-public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.NormOne
+public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Discrete
 import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.InvariantTheory
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.LinearlyReductive
 import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.Injective
-import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 /-!
-# Compact quotients of adelic points
+# Linearly reductive subgroups and compact sets of adelic points
 
-Let `G` be an affine group over a number field `K`. This file collects general facts about compact
-subsets and quotients of `G(𝔸_K)` modulo `G(K)`.
-
-The main one is that, for a linearly reductive closed subgroup `G'` of an affine algebraic group
-`G`, the map `G'(K)\G'(𝔸_K) → G(K)\G(𝔸_K)` is proper: if `C` is a compact subset of `G(𝔸_K)`, then
-there is a compact subset `C'` of `G'(𝔸_K)` with `G'(𝔸_K) ∩ G(K) C ⊆ G'(K) C'`
+Let `G` be an affine algebraic group over a number field `K` and `G'` a linearly reductive closed
+subgroup. This file proves that the map `G'(K)\G'(𝔸_K) → G(K)\G(𝔸_K)` is proper: if `C` is a
+compact subset of `G(𝔸_K)`, then there is a compact subset `C'` of `G'(𝔸_K)` with
+`G'(𝔸_K) ∩ G(K) C ⊆ G'(K) C'`
 (`TauCeti.AdelicPoints.exists_isCompact_preimage_range_diagonal_mul_subset`). This fails for other
 subgroups, for instance for a Borel subgroup of `SL₂`. The proof uses the algebra `B` of the
 functions on `G` that are invariant under right translation by `G'`. It is finitely generated, and
@@ -34,8 +31,6 @@ many cosets `γᵢ G'(K)`, and `G'(K) y` meets the compact set `⋃ᵢ γᵢ⁻�
 
 * `TauCeti.AdelicPoints.exists_isCompact_preimage_range_diagonal_mul_subset`: properness of
   `G'(K)\G'(𝔸_K) → G(K)\G(𝔸_K)` for a linearly reductive closed subgroup `G'` of `G`.
-* `TauCeti.AdelicPoints.compactSpace_normOne_quotient_of_subset`: the space `G(𝔸_K)¹ / G(K)` is
-  compact if `G(𝔸_K)¹ ⊆ G(K) C` for a compact subset `C` of `G(𝔸_K)`.
 
 ## References
 
@@ -51,26 +46,6 @@ open NumberField Set TauCeti.PointTopology WithConv
 open scoped NumberField.AdeleRing Pointwise
 
 namespace TauCeti.AdelicPoints
-
-section
-
-variable {K H : Type*} [Field K] [NumberField K] [Semiring H] [HopfAlgebra K H]
-
-/-- If `G(𝔸_K)¹ ⊆ G(K) C` for a compact set `C`, then the space `G(𝔸_K)¹ / G(K)` of left cosets is
-compact. -/
-theorem compactSpace_normOne_quotient_of_subset {C : Set (AdelicPoints (𝓞 K) K H)}
-    (hC : IsCompact C) (h : (normOne K H : Set (AdelicPoints (𝓞 K) K H)) ⊆
-      ((diagonal (𝓞 K) K H).range : Set (AdelicPoints (𝓞 K) K H)) * C) :
-    CompactSpace (normOne K H ⧸ rationalSubgroupOfNormOne K H) := by
-  refine QuotientGroup.compactSpace_of_isCompact_subgroup_mul_eq_univ
-    ((isClosed_normOne K H).isClosedEmbedding_subtypeVal.isCompact_preimage hC)
-    (eq_univ_of_forall fun x ↦ ?_)
-  obtain ⟨_, ⟨γ, rfl⟩, k, hk, hx⟩ := h x.property
-  have hkx : k = (diagonal (𝓞 K) K H γ)⁻¹ * x := by rw [← hx, inv_mul_cancel_left]
-  exact mem_mul.2 ⟨⟨_, diagonal_mem_normOne γ⟩, ⟨γ, rfl⟩,
-    ⟨k, hkx ▸ mul_mem (inv_mem (diagonal_mem_normOne γ)) x.property⟩, hk, Subtype.ext hx⟩
-
-end
 
 universe u v w
 

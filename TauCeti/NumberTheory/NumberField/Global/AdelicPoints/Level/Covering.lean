@@ -230,8 +230,8 @@ theorem stabilizer_quotientGroup_mk_levelSubgroup_eq_bot
     stabilizer (WithConv (H →ₐ[K] K)) (x : AdelicPoints (𝓞 K) K H ⧸ levelSubgroup U Kinf) = ⊥ := by
   have := finite_stabilizer_quotientGroup_mk_levelSubgroup hU hK x
   refine (Subgroup.eq_bot_iff_forall _).2 fun γ hγ ↦ ?_
-  have h := (Subgroup.inclusion (stabilizer_quotientGroup_mk_levelSubgroup_le x)).isOfFinOrder
-    (x := ⟨γ, hγ⟩) (isOfFinOrder_of_finite _)
+  have h := (Subgroup.inclusion (stabilizer_quotientGroup_mk_levelSubgroup_le (U := U) x))
+    |>.isOfFinOrder (x := ⟨γ, hγ⟩) (isOfFinOrder_of_finite _)
   exact congrArg Subtype.val ((isOfFinOrder_iff_eq_one _).1 h)
 
 /-- A rational point `γ` with `x⁻¹ γ x ∈ K_∞U` fixes the coset `x K_∞U`, so it is trivial when

@@ -210,16 +210,17 @@ theorem exists_ne_zero_forall_le_mul_twoInf_zpow_mul_mem {U B : Set 𝔸[K]} (hU
 
 /-- **Small multiples of a compact set of adelic vectors.** For a neighbourhood `U` of `0` and a
 compact set `B` in `𝔸_K ^ ι` there are a nonzero `r ∈ K` and `c ∈ ℤ` with `r 2_∞ ^ e B ⊆ U` for all
-`e ≤ c`. -/
-theorem exists_ne_zero_forall_le_mul_twoInf_zpow_mul_mem_pi {ι : Type*} [Finite ι]
+`e ≤ c`. The index type `ι` may be infinite, as `U` constrains only finitely many coordinates. -/
+theorem exists_ne_zero_forall_le_mul_twoInf_zpow_mul_mem_pi {ι : Type*}
     {U B : Set (ι → 𝔸[K])} (hU : U ∈ 𝓝 0) (hB : IsCompact B) :
     ∃ r : K, r ≠ 0 ∧ ∃ c : ℤ, ∀ e ≤ c, ∀ b ∈ B,
       (fun i ↦ algebraMap K 𝔸[K] r * (((twoInf K ^ e : 𝔸[K]ˣ) : 𝔸[K]) * b i)) ∈ U := by
   rw [nhds_pi, Filter.mem_pi'] at hU
   obtain ⟨I, t, ht, htU⟩ := hU
   obtain ⟨r, hr, c, hc⟩ := exists_ne_zero_forall_le_mul_twoInf_zpow_mul_mem
-    (Filter.iInter_mem.2 ht) (isCompact_iUnion fun i ↦ hB.image (continuous_apply i))
-  exact ⟨r, hr, c, fun e he b hb ↦ htU fun i _ ↦ Set.mem_iInter.1
-    (hc e he _ (Set.mem_iUnion.2 ⟨i, Set.mem_image_of_mem _ hb⟩)) i⟩
+    ((Filter.biInter_finset_mem I).2 fun i _ ↦ ht i)
+    (I.isCompact_biUnion fun i _ ↦ hB.image (continuous_apply i))
+  exact ⟨r, hr, c, fun e he b hb ↦ htU fun i hi ↦ Set.mem_iInter₂.1
+    (hc e he _ (Set.mem_iUnion₂.2 ⟨i, hi, Set.mem_image_of_mem _ hb⟩)) i hi⟩
 
 end TauCeti.GlobalNumberFields

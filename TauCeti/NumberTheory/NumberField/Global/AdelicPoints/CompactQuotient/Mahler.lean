@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.ClosedImmersion
-public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.CompactQuotient.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive
+public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.NormOne
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Minkowski.Mahler
+import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.CompactQuotient.Basic
 
 /-!
 # Mahler's compactness criterion for linearly reductive groups
@@ -42,14 +43,6 @@ open GeneralLinear GlobalNumberFields
 universe u v
 
 variable {K : Type u} [Field K] [NumberField K] {H : Type v} [CommRing H] [HopfAlgebra K H]
-
-/-- For a closed immersion `G → GLₙ`, the determinants of the elements of `G(𝔸_K)¹` have idele norm
-`1`, since the determinant is a rational character of `G`. -/
-theorem ideleNorm_det_onPoints_eq_one (e : ClosedImmersion K H) {y : AdelicPoints (𝓞 K) K H}
-    (hy : y ∈ normOne K H) : ideleNorm (GeneralLinearGroup.det (e.onPoints 𝔸[K] y)) = 1 := by
-  have h := mem_normOne_iff.1 hy (e.coord.mapGroupLike (determinantGroupLike K e.dim))
-  rwa [← GroupLike.characterValue_mapDomain, characterValue_determinantGroupLike,
-    ← e.onPoints_eq] at h
 
 section LinearlyReductive
 

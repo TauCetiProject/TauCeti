@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.CharacterValue
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.ClosedImmersion
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Basic
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Discrete
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
@@ -51,6 +52,8 @@ the principal idele `2` of `ℚ` shows (`TauCeti.AdelicNormOne.norm_diagonal_two
 * `TauCeti.AdelicPoints.rationalSubgroupOfNormOneEquiv` identifies the rational points with
   their image `TauCeti.AdelicPoints.rationalSubgroupOfNormOne` in the norm-one subgroup.
 * `TauCeti.AdelicPoints.le_normOne_of_isCompact`: it contains every compact subgroup.
+* `TauCeti.AdelicPoints.ideleNorm_det_onPoints_eq_one`: under a closed immersion `G → GLₙ`, its
+  elements have determinants of idele norm `1`.
 * `TauCeti.AdelicPoints.commutator_le_normOne`: it contains the commutator subgroup.
 * `TauCeti.AdelicPoints.normOne_eq_top`: it is everything when there is no nontrivial rational
   character.
@@ -166,6 +169,16 @@ theorem le_normOne_of_isCompact {U : Subgroup (AdelicPoints (𝓞 K) K H)}
   refine Units.ext ?_
   exact ((Units.coeHom ℝ≥0).comp (ideleNorm.comp (χ.characterValue _))).eq_one_of_mem_of_isCompact
     (Units.continuous_val.comp (continuous_ideleNorm.comp χ.continuous_characterValue)) hU hx
+
+/-- For a closed immersion `G → GLₙ`, the determinants of the elements of `G(𝔸_K)^1` have idele
+norm `1`, since the determinant is a rational character of `G`. -/
+theorem ideleNorm_det_onPoints_eq_one {H : Type*} [CommRing H] [HopfAlgebra K H]
+    (e : GeneralLinear.ClosedImmersion K H) {y : AdelicPoints (𝓞 K) K H} (hy : y ∈ normOne K H) :
+    ideleNorm (Matrix.GeneralLinearGroup.det (e.onPoints (AdeleRing (𝓞 K) K) y)) = 1 := by
+  have h := mem_normOne_iff.1 hy
+    (e.coord.mapGroupLike (GeneralLinear.determinantGroupLike K e.dim))
+  rwa [← GroupLike.characterValue_mapDomain, GeneralLinear.characterValue_determinantGroupLike,
+    ← e.onPoints_eq] at h
 
 variable (K H)
 
