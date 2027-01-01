@@ -64,6 +64,9 @@ equal (in particular, one is congruent to `1` only if it is `1`):
 * `Valuation.map_mul_sub_one_lt_one`, `Valuation.map_inv_sub_one_lt_one`,
   `Valuation.map_div_sub_one_lt_one`, `Valuation.map_pow_sub_one_lt_one`: closure under products,
   inverses, quotients and powers.
+* `Valuation.map_prod_sub_one_lt_one`: closure under finite products.
+* `Valuation.map_prod_inv_one_sub_inv_pow_sub_one_lt_one`: if `v x > 1`, then the finite products of
+  factors `(1 - x⁻ᵐ)⁻¹` with `m ≠ 0` are such elements.
 * `Valuation.eq_one_of_pow_eq_one_of_sub_one_lt_one`: in a ring without zero divisors, if
   `z ^ m = 1`, `v m = 1` and `v (z - 1) < 1`, then `z = 1`.
 * `Valuation.eq_of_pow_eq_one_of_sub_lt_one`: in a commutative ring without zero divisors, two
@@ -266,6 +269,14 @@ theorem map_pow_sub_one_lt_one {x : R} (hx : v (x - 1) < 1) (n : ℕ) : v (x ^ n
   | zero => simpa using zero_le.trans_lt hx
   | succ n ih => rw [pow_succ]; exact v.map_mul_sub_one_lt_one ih hx
 
+/-- A finite product of elements congruent to `1`, modulo elements of value less than `1`, is
+congruent to `1`. -/
+theorem map_prod_sub_one_lt_one {ι : Type*} {s : Finset ι} {R Γ₀ : Type*} [CommRing R]
+    [LinearOrderedCommMonoidWithZero Γ₀] [Nontrivial Γ₀] (v : Valuation R Γ₀) {f : ι → R}
+    (hf : ∀ i ∈ s, v (f i - 1) < 1) : v (∏ i ∈ s, f i - 1) < 1 :=
+  Finset.prod_induction f (fun x ↦ v (x - 1) < 1) (fun _ _ ↦ v.map_mul_sub_one_lt_one)
+    (by simp) hf
+
 /-- **A root of unity congruent to `1` is `1` when its order is a unit for `v`.** In a ring
 without zero divisors, if `z ^ m = 1` and `v m = 1`, then `v (z - 1) < 1` forces `z = 1`: otherwise
 `1 + z + ⋯ + z ^ (m - 1) = 0`, while every term is congruent to `1`, so `m` would be congruent
@@ -332,6 +343,15 @@ theorem map_inv_sub_one_lt_one {x : K} (hx : v (x - 1) < 1) : v (x⁻¹ - 1) < 1
   have h : x⁻¹ - 1 = -(x⁻¹ * (x - 1)) := by
     rw [mul_sub, inv_mul_cancel₀ hx0, mul_one, neg_sub]
   rwa [h, map_neg, map_mul, map_inv₀, hx1, inv_one, one_mul]
+
+/-- If `x` has value greater than `1`, then a finite product of factors `(1 - x⁻ᵐ)⁻¹` with `m ≠ 0`
+is congruent to `1`, modulo elements of value less than `1`. -/
+theorem map_prod_inv_one_sub_inv_pow_sub_one_lt_one {ι : Type*} {s : Finset ι} {K Γ₀ : Type*}
+    [Field K] [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation K Γ₀) {x : K} (hx : 1 < v x)
+    {m : ι → ℕ} (hm : ∀ i ∈ s, m i ≠ 0) : v (∏ i ∈ s, (1 - (x ^ m i)⁻¹)⁻¹ - 1) < 1 := by
+  refine v.map_prod_sub_one_lt_one fun i hi ↦ v.map_inv_sub_one_lt_one ?_
+  rw [sub_sub_cancel_left, Valuation.map_neg, map_inv₀, map_pow]
+  exact inv_lt_one_of_one_lt₀ (one_lt_pow₀ hx (hm i hi))
 
 /-- Elements congruent to `1` modulo the maximal ideal of `v` are closed under quotients. -/
 theorem map_div_sub_one_lt_one {x y : K} (hx : v (x - 1) < 1) (hy : v (y - 1) < 1) :
