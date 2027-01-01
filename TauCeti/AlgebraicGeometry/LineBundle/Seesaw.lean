@@ -190,18 +190,6 @@ private theorem exists_pullbackSections_comp_ne_zero_of_surjective_cohomologyBas
   apply hv
   simpa only [AddEquiv.apply_symm_apply] using hall ((cohomologyZeroEquiv N).symm v)
 
-private theorem exists_sectionPullbackLinear (L : InvertibleSheaf X) {e : Spec (.of R) ⟶ X}
-    (he : e ≫ (X ↘ Spec (.of R)) = 𝟙 _) :
-    ∃ F : Γ(L.obj, ⊤) →ₗ[R] Γ((Scheme.Modules.pullback e).obj L.obj, ⊤),
-      ∀ s, F s = e.pullbackSections L.obj ⊤ s := by
-  have : e.IsOver (Spec (.of R)) := ⟨by simpa [specOverSpec_over] using he⟩
-  refine ⟨{ toFun := e.pullbackSections L.obj ⊤, map_add' := map_add _, map_smul' := ?_ },
-    fun _ ↦ rfl⟩
-  -- `R` acts on both sides through global functions, which `e` preserves as it lies over `Spec R`.
-  intro r s
-  exact ((e.pullbackSections L.obj ⊤).map_smulₛₗ _ s).trans
-    (congrArg (· • e.pullbackSections L.obj ⊤ s) (e.appTop_baseRingToGlobalSections r))
-
 private theorem exists_residueFieldSectionsEquiv (N : InvertibleSheaf (Spec (.of R)))
     (p : PrimeSpectrum R) :
     let t := residueMap p
@@ -267,18 +255,17 @@ private theorem exists_nonzero_residueEvaluation (L : InvertibleSheaf X)
     ((congrArg _ ((congrArg _ hz').trans h₁)).trans h₂)
 
 private theorem surjective_lTensor_sectionPullbackLinear (L : InvertibleSheaf X)
-    {e : Spec (.of R) ⟶ X} (p : PrimeSpectrum R)
+    {e : Spec (.of R) ⟶ X} [e.IsOver (Spec (.of R))] (p : PrimeSpectrum R)
     (h : ∃ s : Γ(L.obj, ⊤),
       (residueMap p).pullbackSections ((Scheme.Modules.pullback e).obj L.obj) ⊤
         (e.pullbackSections L.obj ⊤ s) ≠ 0) :
-    ∀ (F : Γ(L.obj, ⊤) →ₗ[R] Γ((Scheme.Modules.pullback e).obj L.obj, ⊤)),
-      (∀ s, F s = e.pullbackSections L.obj ⊤ s) →
-      Function.Surjective (F.lTensor p.asIdeal.ResidueField) := by
+    Function.Surjective
+      ((e.pullbackGlobalSectionsBaseLinear R L.obj).lTensor p.asIdeal.ResidueField) := by
   let k := p.asIdeal.ResidueField
   let t := residueMap p
   let N : InvertibleSheaf (Spec (.of R)) := ⟨(Scheme.Modules.pullback e).obj L.obj, inferInstance⟩
   let T : InvertibleSheaf (Spec (.of k)) := ⟨(Scheme.Modules.pullback t).obj N.obj, inferInstance⟩
-  intro F hF
+  let F := e.pullbackGlobalSectionsBaseLinear R L.obj
   obtain ⟨E, hE⟩ := exists_residueFieldSectionsEquiv N p
   obtain ⟨s, hs⟩ := h
   let V := (AlgebraicGeometry.moduleSpecΓFunctor (R := .of k)).obj T.obj
@@ -288,7 +275,7 @@ private theorem surjective_lTensor_sectionPullbackLinear (L : InvertibleSheaf X)
       (Module.Invertible.finrank_eq_one k V)
   have hs' : (E.toLinearMap.comp (F.baseChange k)) (1 ⊗ₜ s) ≠ 0 := by
     rw [LinearMap.comp_apply, LinearMap.baseChange_tmul, LinearEquiv.coe_toLinearMap,
-      hE (F s), hF s]
+      hE (F s), e.pullbackGlobalSectionsBaseLinear_apply R L.obj s]
     exact hs
   have hs'' : E.toLinearMap.comp (F.baseChange k) ≠ 0 :=
     fun hz ↦ hs' (by rw [hz, LinearMap.zero_apply])
@@ -311,17 +298,18 @@ theorem pullbackSections_surjective_of_fiberwise_trivial (L : InvertibleSheaf X)
           (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField)))).toCommSq L.obj 0)) :
     Function.Surjective (e.pullbackSections L.obj ⊤) := by
   let N : InvertibleSheaf (Spec (.of R)) := ⟨(Scheme.Modules.pullback e).obj L.obj, inferInstance⟩
-  obtain ⟨F, hF⟩ := exists_sectionPullbackLinear L he
+  have : e.IsOver (Spec (.of R)) := ⟨by simpa [specOverSpec_over] using he⟩
+  let F := e.pullbackGlobalSectionsBaseLinear R L.obj
   let V := (AlgebraicGeometry.moduleSpecΓFunctor (R := .of R)).obj N.obj
   have : Module.Invertible R V := N.invertible_moduleSpecΓ_of
   have hfin : Module.Finite R Γ(N.obj, ⊤) :=
     Module.Finite.equiv N.obj.globalSectionsModuleSpecΓLinearEquiv.symm
   have hsurj := (F.surjective_iff_forall_surjective_lTensor_residueField).mpr fun p ↦
     surjective_lTensor_sectionPullbackLinear L p
-      (exists_nonzero_residueEvaluation L he p (hL p) (hBC p)) F hF
-  intro y
-  obtain ⟨x, hx⟩ := hsurj y
-  exact ⟨x, (hF x).symm.trans hx⟩
+      (exists_nonzero_residueEvaluation L he p (hL p) (hBC p))
+  intro t
+  obtain ⟨s, hst⟩ := hsurj t
+  exact ⟨s, (e.pullbackGlobalSectionsBaseLinear_apply R L.obj s).symm.trans hst⟩
 
 end
 

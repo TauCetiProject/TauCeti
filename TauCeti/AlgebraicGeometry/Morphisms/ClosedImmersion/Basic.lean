@@ -22,6 +22,9 @@ The factor exists exactly when the ideal vanishes on the source
 (`TauCeti.exists_over_comp_eq_iff_ker_le_ker`).
 Sections over a base with at most one point are also closed immersions.
 
+For a closed immersion `i`, every isomorphism-invariant morphism property of `i ≫ f` passes to
+`i.ker.subschemeι ≫ f` (`AlgebraicGeometry.Scheme.Hom.property_ker_subschemeι_comp_iff`).
+
 A closed immersion `s` that is surjective on global sections stays so when read on the closed
 subscheme `V(ker s)` (`AlgebraicGeometry.Scheme.Hom.ker_subschemeι_appTop_surjective`).
 
@@ -102,6 +105,13 @@ instance AlgebraicGeometry.IsClosedImmersion.isClosedImmersion_lift {X Y Z : Sch
   .of_comp_isClosedImmersion _ f
 
 namespace AlgebraicGeometry.Scheme.Hom
+
+/-- A closed immersion and its kernel subscheme have the same properties over any base,
+provided those properties respect isomorphisms. -/
+theorem property_ker_subschemeι_comp_iff {Z X S : Scheme.{u}} (i : Z ⟶ X) (f : X ⟶ S)
+    [IsClosedImmersion i] (Q : MorphismProperty Scheme.{u}) [Q.RespectsIso] :
+    Q (i.ker.subschemeι ≫ f) ↔ Q (i ≫ f) := by
+  rw [← Q.cancel_left_of_respectsIso i.toImage, i.toImage_imageι_assoc]
 
 open TopologicalSpace
 
