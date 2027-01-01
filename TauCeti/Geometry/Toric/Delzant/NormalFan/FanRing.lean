@@ -31,8 +31,9 @@ common cone exactly when the facets have a common point.
 
 The Stanley–Reisner ring of `Δ` is the ring which presents the equivariant cohomology of the
 toric manifold of `Δ`, while the spectrum of the monoid ring of the normal fan is the union of the
-affine toric charts of its cones, glued along their torus-invariant strata. The isomorphism says
-that both are the Stanley–Reisner ring of the combinatorics of the facets.
+affine toric schemes `Spec R[σ ∩ N]` of the lattice points of its cones `σ`, glued along closed
+toric strata. (These are not the charts `Spec R[σ^∨ ∩ M]` of the toric variety of the fan.) The
+isomorphism says that both are the Stanley–Reisner ring of the combinatorics of the facets.
 
 ## Main results
 
@@ -79,9 +80,9 @@ theorem isNonface_iff_forall_mem_normalFan_cones {s : Finset ι} :
   refine ⟨fun h σ hσ ↦ ?_, fun h x hx ↦ ?_⟩
   · obtain ⟨x, hx, rfl⟩ := (hΔ.mem_normalFan_cones_iff hi).1 hσ
     obtain ⟨j, hj, hjx⟩ := not_subset.1 (h x hx)
-    exact ⟨j, hj, (hΔ.apply_mem_normalCone_iff hi hx).not.2 hjx⟩
+    exact ⟨j, hj, (hΔ.apply_mem_normalCone_iff hx).not.2 hjx⟩
   · obtain ⟨j, hj, hjx⟩ := h _ (hΔ.normalCone_mem_normalFan_cones hi hx)
-    exact not_subset.2 ⟨j, hj, (hΔ.apply_mem_normalCone_iff hi hx).not.1 hjx⟩
+    exact not_subset.2 ⟨j, hj, (hΔ.apply_mem_normalCone_iff hx).not.1 hjx⟩
 
 /-- **The Stanley–Reisner ideal of the normal fan.** For the facet normals of a Delzant polytope
 and the lattice points of the cones of its normal fan, the ideal of the monomials of the sets of
@@ -141,7 +142,7 @@ theorem stanleyReisnerEquiv_symm_monomial (hx : x ∈ facetPolyhedron i u c) {n 
   rw [AlgEquiv.symm_apply_eq, stanleyReisnerEquiv, AlgEquiv.trans_apply,
     Ideal.quotientEquivAlgOfEq_mk, ← FanRing.stanleyReisnerEquiv_symm_monomial
       (hΔ.normalFan hi).meetInFaces (hΔ.freelyGenerated_normalFan hi) hσ fun j hj ↦
-        PointedCone.mem_latticePoints.2 ((hΔ.apply_mem_normalCone_iff hi hx).2 (hn j hj)),
+        PointedCone.mem_latticePoints.2 ((hΔ.apply_mem_normalCone_iff hx).2 (hn j hj)),
     AlgEquiv.apply_symm_apply]
 
 end IsDelzant
