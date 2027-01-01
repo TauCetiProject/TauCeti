@@ -268,7 +268,7 @@ theorem deBoorFix_bSpline {t : ℕ → ℝ} (ht : Monotone t) (k i j : ℕ) {ξ 
   have ht' : Monotone t' := fun a b h => ht (Nat.sub_le_sub_right h k)
   have hshift : (fun m => t' (m + k)) = t := funext fun m => by simp only [t', Nat.add_sub_cancel]
   have hN : bSpline t k j = bSpline t' k (j + k) :=
-    funext fun x => by rw [← bSpline_comp_add_right, hshift]
+    (bSpline_comp_sub_right t k k j).symm
   have hfun : deBoorFix t' k (i + k) ξ = deBoorFix t k i ξ := by
     funext f
     rw [← deBoorFix_shift_knots, hshift]

@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Continuous.Irreducible
 public import TauCeti.RepresentationTheory.Continuous.KFinite
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
 import TauCeti.RepresentationTheory.Continuous.Basic
+import TauCeti.RepresentationTheory.Continuous.Restriction
 
 /-!
 # Twisting a continuous representation by a character
@@ -146,11 +147,8 @@ theorem isKFinite_charTwist_iff {k G V : Type*} [Field k] [Group G] [AddCommGrou
     [TopologicalSpace V] [IsTopologicalAddGroup V] [ContinuousConstSMul k V]
     (χ : G →* kˣ) (π : ContRepresentation k G V) (K : Subgroup G) (v : V) :
     (charTwist χ π).IsKFinite K v ↔ π.IsKFinite K v := by
-  have hK (ρ : ContRepresentation k G V) :
-      (ρ.restrict K.subtype).toRepresentation = ρ.toRepresentation.comp K.subtype := by
-    ext x w
-    rw [toRepresentation_apply, restrict_apply_apply, MonoidHom.comp_apply, toRepresentation_apply]
-  rw [IsKFinite, IsKFinite, hK, hK, toRepresentation_charTwist, Representation.charTwist_comp]
+  rw [IsKFinite, IsKFinite, toRepresentation_restrict, toRepresentation_restrict,
+    toRepresentation_charTwist, Representation.charTwist_comp]
   exact Representation.isGFinite_charTwist_iff _ _ _
 
 section Unitary

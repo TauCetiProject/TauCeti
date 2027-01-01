@@ -85,12 +85,12 @@ theorem mdifferentiableAt_iff_comp_subtypeVal_boundary
     (.of_forall fun y ↦ (boundaryProj_extChartAt (f x) (f y)).symm)
 
 /-- A map `g : ∂M → ∂M'` which agrees near `q` with a map `f : M → M'` differentiable at `q` is
-differentiable at `q`. -/
-theorem _root_.MDifferentiableAt.boundary_of_eventually_coe_eq {M' : Type*} [TopologicalSpace M']
-    [ChartedSpace (EuclideanHalfSpace (n + 1)) M'] {f : M → M'} {q : (𝓡∂ (n + 1)).boundary M}
-    {g : (𝓡∂ (n + 1)).boundary M → (𝓡∂ (n + 1)).boundary M'}
-    (hf : MDifferentiableAt (𝓡∂ (n + 1)) (𝓡∂ (n + 1)) f q) (h : ∀ᶠ p in 𝓝 q, (g p : M') = f p) :
-    MDifferentiableAt (𝓡 n) (𝓡 n) g q :=
+differentiable at `q`. The dimensions of `M` and `M'` may differ. -/
+theorem _root_.MDifferentiableAt.boundary_of_eventually_coe_eq {m : ℕ} {M' : Type*}
+    [TopologicalSpace M'] [ChartedSpace (EuclideanHalfSpace (m + 1)) M'] {f : M → M'}
+    {q : (𝓡∂ (n + 1)).boundary M} {g : (𝓡∂ (n + 1)).boundary M → (𝓡∂ (m + 1)).boundary M'}
+    (hf : MDifferentiableAt (𝓡∂ (n + 1)) (𝓡∂ (m + 1)) f q) (h : ∀ᶠ p in 𝓝 q, (g p : M') = f p) :
+    MDifferentiableAt (𝓡 n) (𝓡 m) g q :=
   mdifferentiableAt_iff_comp_subtypeVal_boundary.2 <|
     (hf.comp q ((contMDiff_subtypeVal_boundary (k := 1)).mdifferentiableAt
       one_ne_zero)).congr_of_eventuallyEq h

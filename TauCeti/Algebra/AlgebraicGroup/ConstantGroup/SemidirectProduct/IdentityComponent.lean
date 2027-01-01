@@ -9,7 +9,8 @@ public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SemidirectProduct.Poi
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Connected.Comultiplication
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
-import TauCeti.RingTheory.Idempotents.Connected.Spectrum
+import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.Connected
+import TauCeti.Algebra.Bialgebra.Augmentation
 
 /-!
 # The identity component of a finite semidirect product
@@ -22,6 +23,11 @@ A homomorphism from a connected affine monoid scheme to the base-changed semidir
 product factors through the normal factor. For this kernel inclusion it suffices that the
 only idempotent of the source coordinate ring killed by the counit is zero. Right exactness
 allows us to change scalars even when the coefficient algebra is not flat.
+
+If the normal factor of a semidirect product of affine groups is connected, then every homomorphism
+to a finite constant group factors uniquely through the projection to the acting factor
+(`TauCeti.ConstantGroup.coordinateRightHom_comp_bijective`). In this sense the acting finite
+constant group `Γ_k` is the component group of `Spec H ⋊ Γ_k`.
 -/
 
 public section
@@ -37,6 +43,21 @@ variable {k : Type u} [CommRing k] {Γ : Type u} [Group Γ] [Finite Γ]
   {H : _root_.CommHopfAlgCat.{u} k} (a : Γ →* Aut H)
 
 open TauCeti.CommHopfAlgCat
+
+/-- **Homomorphisms from a semidirect product to a finite constant group.** Let `0` be the only
+idempotent of `H` with counit `0`. By `IsIdempotentElem.eq_zero_of_counit_eq_zero` this holds if
+`Spec H` is connected. Then every homomorphism from a semidirect product `Spec H ⋊ Spec K` to a
+finite constant group factors uniquely through the projection to `Spec K`. If `Spec K` is a finite
+constant group, then it is in this sense the component group of the semidirect product. -/
+theorem coordinateRightHom_comp_bijective {K : _root_.CommHopfAlgCat.{u} k}
+    (A : GrpObj.Action (CommHopfAlgCat.grpObj K) (CommHopfAlgCat.grpObj H))
+    (hH : ∀ e : H, IsIdempotentElem e → Coalgebra.counit (R := k) e = 0 → e = 0)
+    (Δ : Type*) [Monoid Δ] [Finite Δ] :
+    Function.Bijective fun ψ : coordinateRing k Δ →ₐc[k] K ↦
+      A.coordinateRightHom.hom.comp ψ :=
+  ⟨fun _ _ h ↦ BialgHom.ext fun x ↦ A.coordinateRightHom_injective (DFunLike.congr_fun h x),
+    fun φ ↦ ⟨A.coordinateInr.hom.comp φ,
+      A.coordinateRightHom_comp_coordinateInr_comp (bialgHom_eq_unit_comp_counit Δ hH _)⟩⟩
 
 section Ring
 
@@ -99,12 +120,7 @@ theorem identityComponentHopfIdeal_toIdeal_eq_ker_baseChangeMap_coordinateInl_if
     HopfAlgebra.connectedSpace_quotient_identityComponentHopfIdeal (k := K) (H := S)
   intro x hx
   apply Ideal.Quotient.eq_zero_iff_mem.mp
-  refine ker_baseChangeMap_coordinateInl_le_ker a K ?_
+  exact ker_baseChangeMap_coordinateInl_le_ker a K (fun _ he ↦ he.eq_zero_of_counit_eq_zero)
     (Bialgebra.Quotient.mkBialgHom (R := K) I.toIdeal) hx
-  intro e he h0
-  rcases he.eq_zero_or_eq_one_of_preconnectedSpace with h | h
-  · exact h
-  · rw [h, _root_.Bialgebra.counit_one] at h0
-    exact (one_ne_zero h0).elim
 
 end TauCeti.ConstantGroup

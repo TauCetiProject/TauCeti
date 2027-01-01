@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Category.Ring.Pullback
 public import TauCeti.RingTheory.Node.Basic
 public import TauCeti.RingTheory.Pullback.Equalizer
 import TauCeti.RingTheory.Node.Wedge
+import TauCeti.RingTheory.RingHom.Etale
 import TauCeti.RingTheory.Smooth.Section
 
 /-!
@@ -36,9 +38,26 @@ The proof has three steps.
 * The wedge is étale over `B` (`AlgHom.etale_equalizerToPullback`), because the functions defining
   the neighbourhoods of `p₁` and `p₂` vanish at `p₂` and at `p₁` respectively.
 
+A pinching of schemes gives, over an affine open of its target, a pullback square of rings
+
+```
+  B ──α──▶ A
+  │        │
+  γ        π
+  ▼        ▼
+  C ──δ──▶ D
+```
+
+When two rational points are pinched to one and the open contains the pinched point, `C` is a
+quotient of `R`, and `D` has two augmentations that together detect its elements. Then `α` is an
+isomorphism onto the equalizer of the two induced augmentations of `A`
+(`CategoryTheory.IsPullback.equivEqualizer`), so the local theorem holds for `B`.
+
 ## Main results
 
 * `AlgHom.exists_etale_equalizer_etale_nodeAlgebra`: the local theorem.
+* `CategoryTheory.IsPullback.exists_etale_etale_nodeAlgebra`: the local theorem for the corner of
+  the pullback square of a pinching.
 
 ## References
 
@@ -57,7 +76,7 @@ public section
 
 noncomputable section
 
-universe u v
+universe u v w
 
 namespace AlgHom
 
@@ -107,3 +126,46 @@ theorem exists_etale_equalizer_etale_nodeAlgebra {R A : Type*} {S₁ : Type u} {
   · simpa using RingHom.mem_ker.1 (hk₂.ge (Ideal.mem_span_singleton_self s₂))
 
 end AlgHom
+
+namespace CategoryTheory.IsPullback
+
+/-- **The node of a pinching, from its pullback square.** Let `B` be the fibre product of
+`R`-algebras `A` and `C` over `D`, by `α : B → A` and `π : A → D`, where `R → C` is surjective
+and `D` has two augmentations `ρ₁`, `ρ₂` with no common nonzero element in their kernels. Let
+`S₁` and `S₂` be the localizations of `A` away from `g₁` and `g₂`, both standard smooth of
+relative dimension one over `R`, with augmentations `ε₁`, `ε₂` restricting to `ρ₁ ∘ π` and
+`ρ₂ ∘ π` on `A`, and suppose some `f : A` has `ρ₁ (π f) = 1` and `ρ₂ (π f) = 0`. Then there are an
+`R`-algebra `W` with an augmentation `χ : W →ₐ[R] R`, an étale map `φ : B → W` and an étale map
+`ψ` from the split node `R[u, v] ⧸ (uv)` to `W`, such that `χ ∘ φ = ρ₁ ∘ π ∘ α` and `χ` sends
+`ψ u` and `ψ v` to `0`. -/
+theorem exists_etale_etale_nodeAlgebra {R : Type*} {B A C D : Type w} {S₁ : Type u}
+    {S₂ : Type v} [CommRing R] [CommRing B] [CommRing A] [CommRing C] [CommRing D] [CommRing S₁]
+    [CommRing S₂] [Algebra R B] [Algebra R A] [Algebra R C] [Algebra R D] [Algebra R S₁]
+    [Algebra R S₂] [Algebra A S₁] [Algebra A S₂] [IsScalarTower R A S₁] [IsScalarTower R A S₂]
+    [Algebra.IsStandardSmoothOfRelativeDimension 1 R S₁]
+    [Algebra.IsStandardSmoothOfRelativeDimension 1 R S₂] {α : B →ₐ[R] A} {γ : B →+* C}
+    {π : A →ₐ[R] D} {δ : C →ₐ[R] D}
+    (h : IsPullback (CommRingCat.ofHom α.toRingHom) (CommRingCat.ofHom γ)
+      (CommRingCat.ofHom π.toRingHom) (CommRingCat.ofHom δ.toRingHom))
+    (hC : Function.Surjective (algebraMap R C)) (ρ₁ ρ₂ : D →ₐ[R] R)
+    (hρ : ∀ d, ρ₁ d = 0 → ρ₂ d = 0 → d = 0) (ε₁ : S₁ →ₐ[R] R) (ε₂ : S₂ →ₐ[R] R) {f : A}
+    (g₁ g₂ : A) [IsLocalization.Away g₁ S₁] [IsLocalization.Away g₂ S₂]
+    (hε₁ : ε₁.comp (IsScalarTower.toAlgHom R A S₁) = ρ₁.comp π)
+    (hε₂ : ε₂.comp (IsScalarTower.toAlgHom R A S₂) = ρ₂.comp π)
+    (hf₁ : ρ₁ (π f) = 1) (hf₂ : ρ₂ (π f) = 0) :
+    ∃ (W : Type (max u v)) (_ : CommRing W) (_ : Algebra R W) (φ : B →ₐ[R] W)
+      (ψ : TauCeti.NodeAlgebra R (0 : R) →ₐ[R] W) (χ : W →ₐ[R] R),
+      φ.toRingHom.Etale ∧ ψ.toRingHom.Etale ∧ χ.comp φ = (ρ₁.comp π).comp α ∧
+        χ (ψ (TauCeti.NodeAlgebra.coord 0 0)) = 0 ∧ χ (ψ (TauCeti.NodeAlgebra.coord 0 1)) = 0 := by
+  have hB := AlgHom.exists_etale_equalizer_etale_nodeAlgebra ε₁ ε₂ g₁ g₂
+    (by simpa [hf₁] using DFunLike.congr_fun hε₁ f) (by simpa [hf₂] using DFunLike.congr_fun hε₂ f)
+  rw [hε₁, hε₂] at hB
+  obtain ⟨W, _, _, φ, ψ, χ, hφ, hψ, hχ, hu, hv⟩ := hB
+  let e := h.equivEqualizer hC ρ₁ ρ₂ hρ
+  refine ⟨W, inferInstance, inferInstance, φ.comp e.toAlgHom, ψ, χ, ?_, hψ, ?_, hu, hv⟩
+  · simpa only [AlgHom.toRingHom_eq_coe, AlgHom.comp_toRingHom] using
+      hφ.comp (RingHom.Etale.of_bijective (f := e.toAlgHom.toRingHom) (by simpa using e.bijective))
+  · rw [← AlgHom.comp_assoc, hχ]
+    exact AlgHom.ext fun b ↦ by simp [e]
+
+end CategoryTheory.IsPullback

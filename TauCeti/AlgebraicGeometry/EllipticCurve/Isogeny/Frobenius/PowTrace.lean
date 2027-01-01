@@ -37,8 +37,8 @@ Frobenius endomorphism. This file defines the sequence
 where `a_q = q + 1 - #W(F)` is the Frobenius trace (Silverman V.2.3). For `n ≥ 1`, `t n` is the
 Frobenius trace of `W` over an extension of `F` of degree `n`, so the recurrence determines the
 point counts `#W(𝔽_{qⁿ}) = q ^ n + 1 - t n` over all finite extensions from the single number
-`#W(F)`. Those counts are the coefficients of the logarithm of the zeta function
-`Z(W/F, T) = exp (∑ #W(𝔽_{qⁿ}) Tⁿ / n)`, and the recurrence is what makes `Z` rational.
+`#W(F)`. The count `#W(𝔽_{qⁿ})` is `n` times the coefficient of `Tⁿ` in the logarithm of the zeta
+function `Z(W/F, T) = exp (∑ #W(𝔽_{qⁿ}) Tⁿ / n)`, and the recurrence is what makes `Z` rational.
 
 The sequence is defined through the degree of an endomorphism of `W` over `F` itself, so it needs
 no choice of a field with `q ^ n` elements, and the degree convention `deg 0 = 0` gives `t 0 = 2`.
@@ -61,7 +61,8 @@ The recurrence is then the Cayley–Hamilton theorem for `M`, read modulo every 
 * `WeierstrassCurve.frobeniusPowTrace_eq_degree_baseChange`: `t n` may be computed from the
   base-changed Frobenius over any extension of `F`.
 * `TauCeti.Isogeny.Hom.trace_torsionLinearMap_pow_ofIsogeny_baseChangeFrobenius`: `t n` is the
-  trace of `π ^ n` on `E[N]` modulo `N`, over a separably closed extension.
+  trace of `π ^ n` on `E[N]` modulo `N`, over a separably closed extension in which `N` is
+  invertible.
 
 ## References
 

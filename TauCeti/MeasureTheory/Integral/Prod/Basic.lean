@@ -134,6 +134,15 @@ Small pieces of product-measure theory with no `L²` or inner-product content.
   `MeasureTheory.IntegrableOn.integrable_setIntegral_prodMk_left` is the integrability of the slice
   integrals; `MeasureTheory.integral_measureReal_prodMk_left` integrates the measures of the slices
   of a set of finite measure to its measure.
+* `MeasureTheory.Measure.integrable_measure_prodMk_right` and
+  `MeasureTheory.integral_measureReal_prodMk_right` are the counterparts for the horizontal slices
+  `(·, y) ⁻¹' s`.
+* `MeasureTheory.mul_measureReal_le_measureReal_prod_left` is the Markov inequality for slices: if
+  the vertical slices over the points of a set `t` have measure at least `r`, then
+  `r * μ.real t ≤ (μ.prod ν).real s`; `MeasureTheory.mul_measureReal_le_measureReal_prod_right` is
+  the counterpart for horizontal slices. With the integrals of the slice measures, these are the
+  double-counting steps for a measurable bipartite graph `s ⊆ α × β`, whose slices are the
+  neighbourhoods of its vertices.
 * `MeasureTheory.Integrable.mul_setIntegral_Iic`: the product of an integrable function on the line
   with the cumulative integral `x ↦ ∫ y in Iic x, g y ∂ν` of an integrable `g` is integrable.
 
@@ -1077,6 +1086,49 @@ theorem integral_measureReal_prodMk_left [SFinite ν] {s : Set (α × β)} (hs :
   rw [integral_toReal (measurable_measure_prodMk_left hs).aemeasurable
     (Measure.ae_measure_lt_top hs h2s), Measure.prod_apply hs]
 
+/-- The measures of the horizontal slices `(·, y) ⁻¹' s` of a measurable set of finite measure in a
+product form an integrable function of `y`. -/
+theorem Measure.integrable_measure_prodMk_right [SFinite μ] [SFinite ν] {s : Set (α × β)}
+    (hs : MeasurableSet s) (h2s : μ.prod ν s ≠ ⊤) :
+    Integrable (fun y ↦ μ.real ((·, y) ⁻¹' s)) ν :=
+  integrable_measure_prodMk_left (s := Prod.swap ⁻¹' s) (measurable_swap hs)
+    (by rwa [measurePreserving_swap.measure_preimage hs.nullMeasurableSet])
+
+/-- **Cavalieri's principle** for horizontal slices: the measures of the slices `(·, y) ⁻¹' s` of a
+measurable set of finite measure in a product integrate to its measure. -/
+theorem integral_measureReal_prodMk_right [SFinite μ] [SFinite ν] {s : Set (α × β)}
+    (hs : MeasurableSet s) (h2s : μ.prod ν s ≠ ⊤) :
+    ∫ y, μ.real ((·, y) ⁻¹' s) ∂ν = (μ.prod ν).real s :=
+  (integral_measureReal_prodMk_left (s := Prod.swap ⁻¹' s) (measurable_swap hs)
+    (by rwa [Measure.measurePreserving_swap.measure_preimage hs.nullMeasurableSet])).trans
+      (Measure.measurePreserving_swap.measureReal_preimage hs.nullMeasurableSet)
+
+/-- **Markov's inequality for slices**: if the vertical slices of a measurable set `s` of finite
+measure in a product over the points of `t` have measure at least `r`, then `s` has measure at
+least `r * μ.real t`. The set `t` need not be measurable. -/
+theorem mul_measureReal_le_measureReal_prod_left [SFinite ν] {s : Set (α × β)}
+    (hs : MeasurableSet s) (h2s : μ.prod ν s ≠ ⊤) {t : Set α} {r : ℝ}
+    (h : ∀ x ∈ t, r ≤ ν.real (Prod.mk x ⁻¹' s)) :
+    r * μ.real t ≤ (μ.prod ν).real s := by
+  rcases le_or_gt r 0 with hr | hr
+  · exact (mul_nonpos_of_nonpos_of_nonneg hr measureReal_nonneg).trans measureReal_nonneg
+  have hi := Measure.integrable_measure_prodMk_left hs h2s
+  rw [← integral_measureReal_prodMk_left hs h2s]
+  exact (mul_le_mul_of_nonneg_left
+    (measureReal_mono (fun x hx ↦ h x hx) (hi.measure_ge_lt_top hr).ne) hr.le).trans
+    (mul_meas_ge_le_integral_of_nonneg (.of_forall fun _ ↦ measureReal_nonneg) hi r)
+
+/-- **Markov's inequality for horizontal slices**: if the slices `(·, y) ⁻¹' s` of a measurable set
+`s` of finite measure in a product over the points `y` of `t` have measure at least `r`, then `s`
+has measure at least `r * ν.real t`. The set `t` need not be measurable. -/
+theorem mul_measureReal_le_measureReal_prod_right [SFinite μ] [SFinite ν] {s : Set (α × β)}
+    (hs : MeasurableSet s) (h2s : μ.prod ν s ≠ ⊤) {t : Set β} {r : ℝ}
+    (h : ∀ y ∈ t, r ≤ μ.real ((·, y) ⁻¹' s)) :
+    r * ν.real t ≤ (μ.prod ν).real s :=
+  (mul_measureReal_le_measureReal_prod_left (s := Prod.swap ⁻¹' s) (measurable_swap hs)
+    (by rwa [Measure.measurePreserving_swap.measure_preimage hs.nullMeasurableSet]) h).trans_eq
+      (Measure.measurePreserving_swap.measureReal_preimage hs.nullMeasurableSet)
+
 end MeasureTheory
 
 section WeightedProduct
@@ -1126,3 +1178,44 @@ theorem Integrable.integral_norm_mul_mul_prod_le {𝕜 X Y : Type*} [NonUnitalNo
 end MeasureTheory
 
 end WeightedProduct
+
+namespace MeasureTheory.AEStronglyMeasurable
+
+open Set
+
+variable {X E : Type*} [MeasurableSpace X] {ν : Measure X} [SFinite ν]
+  [NormedAddCommGroup E] {B : ℝ}
+
+/-- Almost every slice of an essentially bounded measurable function on a product is
+locally integrable in the second variable for a locally finite measure. -/
+theorem ae_locallyIntegrable_prodMk_left [TopologicalSpace X] [IsLocallyFiniteMeasure ν]
+    {Y : Type*} [MeasurableSpace Y] {μ : Measure Y} {v : Y → X → E}
+    (hv : AEStronglyMeasurable (Function.uncurry v) (μ.prod ν))
+    (hB : ∀ᵐ z ∂μ.prod ν, ‖v z.1 z.2‖ ≤ B) :
+    ∀ᵐ t ∂μ, LocallyIntegrable (v t) ν := by
+  filter_upwards [hv.prodMk_left, Measure.ae_ae_of_ae_prod hB] with t h1 h2
+  exact (locallyIntegrable_const B).mono h1 (h2.mono fun x hx ↦ hx.trans (le_abs_self B))
+
+variable {Y : Type*} [MeasurableSpace Y] {μ : Measure Y} [IsFiniteMeasure μ] {v : Y → X → E}
+  (hv : AEStronglyMeasurable (Function.uncurry v) (μ.prod ν))
+  (hB : ∀ᵐ z ∂μ.prod ν, ‖v z.1 z.2‖ ≤ B)
+
+include hv hB
+
+omit [SFinite ν] in
+/-- For a finite first measure, weighting an essentially bounded function by an integrable
+function of the second variable gives an integrable function on the product. -/
+theorem integrable_smul_prod {𝕜 : Type*} [NormedRing 𝕜] [Module 𝕜 E] [IsBoundedSMul 𝕜 E]
+    {ψ : X → 𝕜} (hψ : Integrable ψ ν) :
+    Integrable (fun p : Y × X ↦ ψ p.2 • v p.1 p.2) (μ.prod ν) := by
+  have hi : Integrable (fun p : Y × X ↦ ψ p.2) (μ.prod ν) := by
+    simpa only [one_mul] using (integrable_const (μ := μ) (1 : 𝕜)).mul_prod hψ
+  exact hi.smul_bdd B hv hB
+
+/-- Almost every slice of an essentially bounded measurable function is integrable
+in the first variable when the first measure is finite. -/
+theorem ae_integrable_prodMk_right : ∀ᵐ x ∂ν, Integrable (fun y ↦ v y x) μ := by
+  filter_upwards [hv.prodMk_right, Measure.ae_ae_snd_of_ae_prod _ _ hB] with x h1 h2
+  exact .of_bound h1 B h2
+
+end MeasureTheory.AEStronglyMeasurable

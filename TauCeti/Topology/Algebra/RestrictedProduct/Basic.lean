@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Topology.Algebra.RestrictedProduct.TopologicalSpace
 public import Mathlib.Data.Finset.NoncommProd
+public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import TauCeti.Topology.Algebra.RestrictedProduct.Box
 public import TauCeti.Topology.Algebra.RestrictedProduct.Commute
+import TauCeti.Topology.Algebra.RestrictedProduct.ContinuousRng
 import TauCeti.Topology.Constructions.Pi
 
 /-!
@@ -37,7 +39,8 @@ Dividing an element by its coordinates on a finite set of indices trivialises it
 (`RestrictedProduct.div_prod_mulSingle_apply`). The operation `RestrictedProduct.mulIndicator`
 retains a point on a finite set and takes value one elsewhere. Its empty-set and insertion
 formulas describe the finite multiplicative indicators, which are the products of the components in
-the finite set (`RestrictedProduct.mulIndicator_eq_noncommProd`).
+the finite set (`RestrictedProduct.mulIndicator_eq_noncommProd`). In the commutative case a point is
+the unconditional product of its components (`RestrictedProduct.hasProd_mulSingle`).
 
 For open subgroups `U i`, the everywhere-integral subgroup is also available as an open subgroup
 (`integralOpenSubgroup`), the reference level at which test functions and Haar measures on the
@@ -154,6 +157,17 @@ theorem mulSingle_mem_integralSubgroupOf_iff [DecidableEq ι] {U V : ∀ i, Subg
   obtain rfl | hj := eq_or_ne j i
   · simpa using hg
   · simp [RestrictedProduct.mulSingle_eq_of_ne _ _ hj]
+
+/-- The projection to the factor `G i` of the subgroup cut out by a family `V` is `V i`. -/
+@[to_additive (attr := simp) /-- The projection to the factor `G i` of the additive subgroup cut out
+by a family `V` is `V i`. -/]
+theorem map_evalMonoidHom_integralSubgroupOf (U V : ∀ i, Subgroup (G i)) (i : ι) :
+    (integralSubgroupOf U V).map (RestrictedProduct.evalMonoidHom G i) = V i := by
+  classical
+  refine le_antisymm ?_ fun g hg ↦ ⟨RestrictedProduct.mulSingle U i g,
+    mulSingle_mem_integralSubgroupOf_iff.2 hg, by simp⟩
+  rintro _ ⟨x, hx, rfl⟩
+  exact (mem_integralSubgroupOf U V x).1 hx i
 
 /-- An element which is `1` at `i` lies in the subgroup cut out by a family `V` if its components
 at the other indices do. -/
@@ -436,6 +450,35 @@ theorem mulIndicator_eq_noncommProd [∀ i, Monoid (G i)] [∀ i, SubmonoidClass
   | empty => simp
   | insert i S hi ih =>
     rw [mulIndicator_insert x hi, ih, Finset.noncommProd_insert_of_notMem _ _ _ _ hi]
+
+/-- An element of a restricted product is the limit of its multiplicative indicators on finite
+sets. -/
+@[to_additive /-- An element of a restricted product is the limit of its indicators on finite
+sets. -/]
+theorem tendsto_mulIndicator_atTop [∀ i, One (G i)] [∀ i, OneMemClass (A i) (G i)]
+    [∀ i, TopologicalSpace (G i)] (x : Πʳ i, [G i, B i]) :
+    Tendsto (fun S : Finset ι ↦ x.mulIndicator S) atTop (𝓝 x) := by
+  -- The indicators lie in the reference sets wherever `x` does.
+  refine (TauCeti.tendsto_restrictedProduct_iff_of_eventually_mem
+    (le_principal_iff.mpr x.eventually) (.of_forall fun S i hi ↦ ?_)).mpr fun i ↦ ?_
+  · rw [mulIndicator_apply]
+    split_ifs
+    exacts [hi, one_mem _]
+  · refine tendsto_const_nhds.congr' ?_
+    filter_upwards [eventually_ge_atTop {i}] with S hS
+    rw [mulIndicator_apply, ite_eq_left (hS (Finset.mem_singleton_self i))]
+
+/-- **An element of a restricted product is the product of its components**: `x` is the
+unconditional product of the elements `mulSingle B i (x i)` supported at one index. -/
+@[to_additive /-- **An element of a restricted product is the sum of its components**: `x` is the
+unconditional sum of the elements `single B i (x i)` supported at one index. -/]
+theorem hasProd_mulSingle [∀ i, CommMonoid (G i)] [∀ i, SubmonoidClass (A i) (G i)]
+    [∀ i, TopologicalSpace (G i)] (x : Πʳ i, [G i, B i]) :
+    HasProd (fun i ↦ mulSingle B i (x i)) x := by
+  have h (S : Finset ι) : ∏ i ∈ S, mulSingle B i (x i) = x.mulIndicator S := by
+    rw [mulIndicator_eq_noncommProd, Finset.noncommProd_eq_prod]
+  rw [HasProd, SummationFilter.unconditional_filter, funext h]
+  exact tendsto_mulIndicator_atTop x
 
 end MulIndicator
 

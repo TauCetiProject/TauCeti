@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.ExponentialPolynomial.RealPath
-import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.CompactPowers
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Compact.Powers
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!

@@ -16,14 +16,14 @@ import TauCeti.Order.Monotone.FiberCard
 # Gessel's expansion of skew Schur polynomials
 
 The semistandard tableaux of a skew shape `outer / inner` are the P-partitions of its cells,
-ordered componentwise, for any labelling `γ` of the cells that increases along each row and
-decreases down each column (`TauCeti.BoundedSkewSSYT.pPartitionEquiv`). So, for
+ordered componentwise, for any labelling `γ` of the cells that never decreases from left to right
+along a row and decreases down each column (`TauCeti.BoundedSkewSSYT.pPartitionEquiv`). So, for
 `inner ≤ outer`, the skew Schur polynomial in `n` variables is the P-partition enumerator of the
-labelled cell poset (`TauCeti.skewSchurPoly_eq_pPartitionEnumerator`). Since the linear
-extensions of the cell poset are the standard skew tableaux
-(`TauCeti.SkewStandardYoungTableau.linearExtensionEquiv`), the expansion of a P-partition
-enumerator over linear extensions becomes a sum over the standard tableaux `T` of shape
-`outer / inner` (`TauCeti.skewSchurPoly_eq_sum_pPartitionEnumerator`).
+labelled cell poset (`TauCeti.skewSchurPoly_eq_pPartitionEnumerator`). Since the linear extensions
+of the cell poset are the standard skew tableaux
+(`TauCeti.SkewStandardYoungTableau.linearExtensionEquiv`), the expansion of a P-partition enumerator
+over linear extensions becomes a sum over the standard tableaux `T` of shape `outer / inner`
+(`TauCeti.skewSchurPoly_eq_sum_pPartitionEnumerator`).
 
 For the labelling that reads the rows from the bottom up, each from left to right, the chain
 enumerator of `T` is the sum of the monomials `x_(f 0) ⋯ x_(f (m - 1))`, for `m` the number of
@@ -79,13 +79,13 @@ open Finsupp MvPolynomial Function
 variable {n : ℕ} {R : Type*} [CommSemiring R] {inner outer : YoungDiagram}
 
 /-- **A skew Schur polynomial is a P-partition enumerator**: for `inner ≤ outer` and a labelling
-`γ` of the skew cells that increases along each row and decreases down each column, the skew
-Schur polynomial of `outer / inner` in `n` variables is the P-partition enumerator `K_(P,γ)` of
-the skew cells `P`, ordered componentwise. -/
-theorem skewSchurPoly_eq_pPartitionEnumerator (hle : inner ≤ outer) {L : Type*} [Preorder L]
+`γ` of the skew cells that never decreases from left to right along a row and decreases down each
+column, the skew Schur polynomial of `outer / inner` in `n` variables is the P-partition enumerator
+`K_(P,γ)` of the skew cells `P`, ordered componentwise. -/
+theorem skewSchurPoly_eq_pPartitionEnumerator (hle : inner ≤ outer) {L : Type*} [LT L]
     {γ : ↥(outer.cells \ inner.cells) → L}
     (hrow : ∀ a b : ↥(outer.cells \ inner.cells), a.val.1 = b.val.1 → a.val.2 < b.val.2 →
-      γ a < γ b)
+      ¬ γ b < γ a)
     (hcol : ∀ a b : ↥(outer.cells \ inner.cells), a.val.2 = b.val.2 → a.val.1 < b.val.1 →
       γ b < γ a) :
     skewSchurPoly n R inner outer = pPartitionEnumerator (Fin n) R γ := by
@@ -131,7 +131,7 @@ theorem skewSchurPoly_eq_sum_pPartitionEnumerator {L : Type*} [LinearOrder L]
     simp [skewSchurPoly_eq_zero_of_not_le hle]
   have hcard : Fintype.card ↥(outer.cells \ inner.cells) = outer.card - inner.card := by
     rw [Fintype.card_coe, YoungDiagram.card_cells_sdiff hle]
-  rw [skewSchurPoly_eq_pPartitionEnumerator hle hrow hcol,
+  rw [skewSchurPoly_eq_pPartitionEnumerator hle (fun a b h h' => (hrow a b h h').not_gt) hcol,
     pPartitionEnumerator_eq_sum_pPartitionEnumerator_comp hγ,
     sum_linearExtension_eq_sum hcard (SkewStandardYoungTableau.linearExtensionEquiv hle)
       fun _ w => pPartitionEnumerator (Fin n) R (γ ∘ w)]
