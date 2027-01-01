@@ -162,15 +162,10 @@ exponent `log 0 = 0` is even. -/
 private theorem exists_nrdValuation_algebraMap_eq_iff {g : ℤᵐ⁰} :
     (∃ t : K, nrdValuation R c₁ c₂ c₃ (algebraMap K ℍ[K,c₁,c₂,c₃] t) = g) ↔ Even (log g) := by
   simp only [nrdValuation_algebraMap]
-  constructor
-  · rintro ⟨t, rfl⟩
-    rw [log_pow]
-    exact ⟨_, two_nsmul _⟩
-  · rintro ⟨m, hm⟩
-    rcases eq_or_ne g 0 with rfl | hg
-    · exact ⟨0, by simp⟩
-    obtain ⟨t, ht⟩ := (IsDiscreteValuationRing.maximalIdeal R).valuation_surjective K (exp m)
-    exact ⟨t, by rw [ht, ← exp_nsmul, two_nsmul, ← hm, exp_log hg]⟩
+  rw [even_iff_two_dvd, two_dvd_log_iff]
+  exact ⟨fun ⟨_, h⟩ ↦ ⟨_, h.symm⟩, fun ⟨c, hc⟩ ↦
+    ((IsDiscreteValuationRing.maximalIdeal R).valuation_surjective K c).imp fun _ ht ↦ by
+      rw [ht, hc]⟩
 
 /-- An element of `ℤᵐ⁰ˣ` lies in the value group `v(K^{×2})` of the scalars exactly when its
 exponent is even. -/
@@ -263,13 +258,6 @@ theorem mem_integralElements_iff_nrdValuation_le_one {x : ℍ[K,c₁,c₂,c₃]}
     x ∈ integralElements R K ℍ[K,c₁,c₂,c₃] ↔ nrdValuation R c₁ c₂ c₃ x ≤ 1 :=
   (mem_integralElements K).trans (isIntegral_iff_valuation_normForm_le_one (tower := tower))
 
-/-- `K^× O^×` is a normal subgroup of `Bˣ`, as the preimage of a subgroup of the value group of
-`x ↦ v(nrd x)` (`Valuation.scalarUnits_eq_comap`). -/
-instance normal_scalarUnits_integralElements :
-    (scalarUnits K (integralElements R K ℍ[K,c₁,c₂,c₃])).Normal :=
-  (nrdValuation R c₁ c₂ c₃).normal_scalarUnits K fun _ ↦
-    mem_integralElements_iff_nrdValuation_le_one
-
 /-- **The quotient `Bˣ / K^× O^×` is the quotient of the value groups** `v(nrd Bˣ) / v(K^{×2})`, for
 a quaternion division algebra `B` over the fraction field `K` of a henselian discrete valuation
 ring, with valuation ring `O`. This is `Valuation.quotientScalarUnitsEquiv` for the valuation
@@ -301,15 +289,13 @@ theorem card_quotient_scalarUnits_integralElements :
   (nrdValuation R c₁ c₂ c₃).natCard_quotient_scalarUnits K fun _ ↦
     mem_integralElements_iff_nrdValuation_le_one
 
-/-- **`Bˣ / K^× O^×` is cyclic.** Its order is `1` or `2`, by
-`TauCeti.QuaternionAlgebra.card_quotient_scalarUnits_integralElements` and
-`TauCeti.QuaternionAlgebra.ramificationIdx_nrdValuation_eq_one_or_two`. -/
+/-- **`Bˣ / K^× O^×` is cyclic**, as a quotient of the value group of `x ↦ v(nrd x)`, a subgroup of
+the cyclic group `ℤᵐ⁰ˣ` (`Valuation.isCyclic_quotient_scalarUnits`). -/
 instance isCyclic_quotient_scalarUnits_integralElements :
-    IsCyclic (ℍ[K,c₁,c₂,c₃]ˣ ⧸ scalarUnits K (integralElements R K ℍ[K,c₁,c₂,c₃])) := by
-  have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
-  exact isCyclic_of_card_dvd_prime (p := 2) (by
-    rw [card_quotient_scalarUnits_integralElements (alg := alg)]
-    exact ramificationIdx_nrdValuation_dvd_two)
+    IsCyclic (ℍ[K,c₁,c₂,c₃]ˣ ⧸ scalarUnits K (integralElements R K ℍ[K,c₁,c₂,c₃])) :=
+  letI := divisionRingOfFiniteDimensional K ℍ[K,c₁,c₂,c₃]
+  (nrdValuation R c₁ c₂ c₃).isCyclic_quotient_scalarUnits K fun _ ↦
+    mem_integralElements_iff_nrdValuation_le_one
 
 /-- **A unit whose reduced norm is a uniformizer generates `Bˣ / K^× O^×`.** The order of this group
 is then `2`, by `TauCeti.QuaternionAlgebra.card_quotient_scalarUnits_integralElements` and

@@ -31,6 +31,8 @@ over `K`.
 * `Valuation.scalarUnits_eq_comap`: `K^× Λ^×` is the preimage of the value group of the scalars.
 * `Valuation.normal_scalarUnits`: `K^× Λ^×` is normal in `Dˣ`.
 * `Valuation.natCard_quotient_scalarUnits`: the order of `Dˣ / K^× Λ^×` is the ramification index.
+* `Valuation.isCyclic_quotient_scalarUnits`: `Dˣ / K^× Λ^×` is cyclic when the value group of `w`
+  is.
 -/
 
 public section
@@ -141,6 +143,15 @@ theorem natCard_quotient_scalarUnits (hΛ : ∀ x, x ∈ Λ ↔ w x ≤ 1) :
   have := w.normal_scalarUnits K hΛ
   exact (Nat.card_congr (w.quotientScalarUnitsEquiv K hΛ).toEquiv).trans
     w.natCard_quotient_valueGroup_eq_ramificationIdx
+
+/-- **`Dˣ / K^× Λ^×` is cyclic when the value group of `w` is**, for a valuation `w` on a division
+algebra `D` over a field `K`, with ring of integers `Λ`: it is a quotient of the value group,
+through `Valuation.quotientScalarUnitsEquiv`. -/
+theorem isCyclic_quotient_scalarUnits (hΛ : ∀ x, x ∈ Λ ↔ w x ≤ 1) [(scalarUnits K Λ).Normal]
+    [IsCyclic w.valueGroup] : IsCyclic (Dˣ ⧸ scalarUnits K Λ) :=
+  isCyclic_of_surjective ((w.quotientScalarUnitsEquiv K hΛ).symm.toMonoidHom.comp
+    (QuotientGroup.mk' _))
+    ((w.quotientScalarUnitsEquiv K hΛ).symm.surjective.comp (QuotientGroup.mk'_surjective _))
 
 end DivisionRing
 

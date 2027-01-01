@@ -31,6 +31,7 @@ central, every element of `F^× Λ^×` is a scalar times a unit of `Λ`.
   unit scalars and the units of `Λ`.
 * `TauCeti.IntegralOrder.mem_scalarUnits_iff`: the elements of `F^× Λ^×` are the products of a
   unit scalar and a unit of `Λ`.
+* `TauCeti.IntegralOrder.normal_scalarUnits`: `F^× Λ^×` is normal when `Λˣ` is.
 -/
 
 public section
@@ -64,6 +65,10 @@ theorem scalarUnits_le_iff {H : Subgroup Eˣ} : scalarUnits F Λ ≤ H ↔
 /-- A larger subalgebra gives a larger subgroup `F^× Λ^×`. -/
 theorem scalarUnits_mono (h : Λ ≤ Γ) : scalarUnits F Λ ≤ scalarUnits F Γ :=
   sup_le_sup_left (Submonoid.units_mono h) _
+
+/-- `F^× Λ^×` is normal when the unit group of `Λ` is, since the unit scalars are central. -/
+instance normal_scalarUnits [Λ.toSubmonoid.units.Normal] : (scalarUnits F Λ).Normal :=
+  Subgroup.sup_normal _ _
 
 /-- **The elements of `F^× Λ^×`** are the products `t u` of a unit scalar `t` and a unit `u` of
 `Λ`. -/
