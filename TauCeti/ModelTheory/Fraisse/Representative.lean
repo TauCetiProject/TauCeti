@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.ModelTheory.Fraisse
+public import TauCeti.ModelTheory.Basic
 import Mathlib.Data.Set.Finite.Range
 
 /-!
@@ -224,17 +225,14 @@ theorem amalgamation_representativeClass_iff :
   refine ⟨fun h i j k f g => ?_, fun hap => ?_⟩
   · obtain ⟨Q, a, b, ⟨l, ⟨e⟩⟩, hab⟩ := h _ _ _ f g (mem_representativeClass i)
       (mem_representativeClass j) (mem_representativeClass k)
-    refine ⟨l, e.toEmbedding.comp a, e.toEmbedding.comp b, ?_⟩
-    rw [Embedding.comp_assoc, hab, ← Embedding.comp_assoc]
+    exact ⟨l, e.toEmbedding.comp a, e.toEmbedding.comp b,
+      Embedding.comp_comp_eq_of_comp_eq e.toEmbedding hab⟩
   rintro M N P f g ⟨i, ⟨eM⟩⟩ ⟨j, ⟨eN⟩⟩ ⟨k, ⟨eP⟩⟩
   obtain ⟨l, a, b, h⟩ := hap i j k
     (eN.toEmbedding.comp (f.comp eM.symm.toEmbedding))
     (eP.toEmbedding.comp (g.comp eM.symm.toEmbedding))
-  refine ⟨F l, a.comp eN.toEmbedding, b.comp eP.toEmbedding, mem_representativeClass l, ?_⟩
-  ext x
-  have hx := congrArg (fun h : F i ↪[L] F l => h (eM x)) h
-  simpa only [Embedding.comp_apply, Language.Equiv.coe_toEmbedding,
-    Language.Equiv.symm_apply_apply] using hx
+  exact ⟨F l, a.comp eN.toEmbedding, b.comp eP.toEmbedding, mem_representativeClass l,
+    Equiv.comp_toEmbedding_comp_eq_comp_toEmbedding_comp eM eN eP h⟩
 
 variable (F) in
 /-- **Fraïssé classes from representatives.** A countable nonempty family of finitely generated
