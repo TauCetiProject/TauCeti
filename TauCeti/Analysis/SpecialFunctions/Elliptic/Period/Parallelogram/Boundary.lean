@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Parallelogram.Ba
 public import TauCeti.Analysis.Contour.Cycle.Polygon
 public import TauCeti.Analysis.Contour.Residue.Basic
 import TauCeti.Algebra.Module.ZLattice.Basic
+import TauCeti.Analysis.Calculus.CoordinateMap
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair
 import TauCeti.Analysis.Contour.Residue.Cycle
@@ -111,23 +112,15 @@ theorem parallelogramPolygon_three (a : ℂ) : L.parallelogramPolygon a 3 = a + 
 
 variable {L}
 
-/-- The coordinates of `z - a`, as a homeomorphism of `ℂ` with `Fin 2 → ℝ`. -/
-private def coordHomeomorph (L : PeriodPair) (a : ℂ) : ℂ ≃ₜ (Fin 2 → ℝ) :=
-  (Homeomorph.subRight a).trans L.basis.equivFunL.toHomeomorph
-
-private theorem coordHomeomorph_apply (a z : ℂ) (i : Fin 2) :
-    coordHomeomorph L a z i = L.basis.repr (z - a) i := by
-  simp [coordHomeomorph]
-
 private theorem periodParallelogram_eq_preimage (a : ℂ) :
-    L.periodParallelogram a = coordHomeomorph L a ⁻¹' univ.pi fun _ ↦ Ico 0 1 := by
+    L.periodParallelogram a = L.basis.centeredCoords a ⁻¹' univ.pi fun _ ↦ Ico 0 1 := by
   ext z
-  simp [mem_periodParallelogram, coordHomeomorph_apply]
+  simp [mem_periodParallelogram, Module.Basis.centeredCoords_apply]
 
 /-- The points whose coordinates relative to `a` lie in `[c, d]` form a compact set. -/
-private theorem isCompact_preimage_coordHomeomorph (a : ℂ) (c d : ℝ) :
-    IsCompact (coordHomeomorph L a ⁻¹' univ.pi fun _ ↦ Icc c d) :=
-  (coordHomeomorph L a).isCompact_preimage.2 (isCompact_univ_pi fun _ ↦ isCompact_Icc)
+private theorem isCompact_preimage_centeredCoords (a : ℂ) (c d : ℝ) :
+    IsCompact (L.basis.centeredCoords a ⁻¹' univ.pi fun _ ↦ Icc c d) :=
+  (L.basis.centeredCoords a).isCompact_preimage.2 (isCompact_univ_pi fun _ ↦ isCompact_Icc)
 
 /-! ### Topology of the period parallelogram -/
 
@@ -139,7 +132,7 @@ theorem interior_periodParallelogram (a : ℂ) :
   rw [periodParallelogram_eq_preimage, ← Homeomorph.preimage_interior,
     interior_pi_set finite_univ]
   ext z
-  simp [coordHomeomorph_apply]
+  simp [Module.Basis.centeredCoords_apply]
 
 variable (L) in
 /-- The closure of the period parallelogram consists of the points whose coordinates both lie
@@ -148,8 +141,8 @@ theorem closure_periodParallelogram (a : ℂ) :
     closure (L.periodParallelogram a) = {z | ∀ i, L.basis.repr (z - a) i ∈ Icc (0 : ℝ) 1} := by
   rw [periodParallelogram_eq_preimage, ← Homeomorph.preimage_closure, closure_pi_set]
   ext z
-  simp only [mem_preimage, mem_univ_pi, closure_Ico (zero_ne_one' ℝ), coordHomeomorph_apply,
-    mem_ofPred_eq]
+  simp only [mem_preimage, mem_univ_pi, closure_Ico (zero_ne_one' ℝ),
+    Module.Basis.centeredCoords_apply, mem_ofPred_eq]
 
 /-- A point lies on the frontier of the period parallelogram exactly when its coordinates lie in
 `[0, 1]` and not both in `(0, 1)`. -/
@@ -461,19 +454,19 @@ theorem integral_parallelogramPolygon_eq_finsum_residue {g : ℂ → E} {a : ℂ
         ∑ᶠ z ∈ L.periodParallelogram a, residue g z := by
   set P := L.periodParallelogram a
   -- An open neighbourhood `U` of the closed parallelogram, inside a compact set `K`.
-  set K := coordHomeomorph L a ⁻¹' univ.pi fun _ ↦ Icc (-1 : ℝ) 2
-  set U := coordHomeomorph L a ⁻¹' univ.pi fun _ ↦ Ioo (-1 : ℝ) 2
+  set K := L.basis.centeredCoords a ⁻¹' univ.pi fun _ ↦ Icc (-1 : ℝ) 2
+  set U := L.basis.centeredCoords a ⁻¹' univ.pi fun _ ↦ Ioo (-1 : ℝ) 2
   have hU : IsOpen U :=
-    (isOpen_set_pi finite_univ fun _ _ ↦ isOpen_Ioo).preimage (coordHomeomorph L a).continuous
+    (isOpen_set_pi finite_univ fun _ _ ↦ isOpen_Ioo).preimage (L.basis.centeredCoords a).continuous
   have hUK : U ⊆ K := fun z hz i _ ↦ Ioo_subset_Icc_self (hz i trivial)
   have hPU : closure P ⊆ U := by
     intro z hz i _
     rw [closure_periodParallelogram] at hz
-    rw [coordHomeomorph_apply]
+    rw [Module.Basis.centeredCoords_apply]
     exact ⟨by linarith [(hz i).1], by linarith [(hz i).2]⟩
   -- The finitely many points `S` of `K` where `g` is not analytic.
   have hfin : (K \ {z | AnalyticAt ℂ g z}).Finite :=
-    (isCompact_preimage_coordHomeomorph a (-1) 2).finite_sdiff_of_mem_codiscreteWithin
+    (isCompact_preimage_centeredCoords a (-1) 2).finite_sdiff_of_mem_codiscreteWithin
       (codiscreteWithin_mono (subset_univ K) hg)
   set S := hfin.toFinset
   have hS {s : ℂ} : s ∈ S ↔ s ∈ K ∧ ¬ AnalyticAt ℂ g s := by simp [S]
@@ -500,9 +493,9 @@ theorem exists_frontier_periodParallelogram_subset {s : Set ℂ} (hs : s ∈ cod
     ∃ b, frontier (L.periodParallelogram b) ⊆ s := by
   classical
   -- The finitely many points outside `s` whose coordinates lie in `[0, 2]`.
-  set K := coordHomeomorph L 0 ⁻¹' univ.pi fun _ ↦ Icc (0 : ℝ) 2
+  set K := L.basis.centeredCoords 0 ⁻¹' univ.pi fun _ ↦ Icc (0 : ℝ) 2
   have hfin : (K \ s).Finite :=
-    (isCompact_preimage_coordHomeomorph 0 0 2).finite_sdiff_of_mem_codiscreteWithin
+    (isCompact_preimage_centeredCoords 0 0 2).finite_sdiff_of_mem_codiscreteWithin
       (codiscreteWithin_mono (subset_univ K) hs)
   -- A value `r ∈ [0, 1)` that is neither a coordinate of these points nor one less.
   set B : Finset ℝ := (hfin.toFinset ×ˢ Finset.univ).image (fun p : ℂ × Fin 2 ↦
@@ -519,7 +512,7 @@ theorem exists_frontier_periodParallelogram_subset {s : Set ℂ} (hs : s ∈ cod
   have hzK : z ∈ K := fun i _ ↦ by
     have h := hz.1 i
     rw [hcoord] at h
-    rw [coordHomeomorph_apply, sub_zero]
+    rw [Module.Basis.centeredCoords_apply, sub_zero]
     exact ⟨by linarith [h.1, hr.1], by linarith [h.2, hr.2]⟩
   have hzF : z ∈ hfin.toFinset := by simp [hzK, hzs]
   -- Some coordinate of `z` relative to the corner is `0` or `1`, so `r` lies in `B`.
