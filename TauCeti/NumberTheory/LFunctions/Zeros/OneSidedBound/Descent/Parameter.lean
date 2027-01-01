@@ -24,6 +24,8 @@ rank `r` is at most every cutoff weight (`rank_le_cutoffWeight`).
 
 * `TauCeti.OneSidedBound.AdmissibleData.strictAnti_targetRow`: the target row decreases strictly.
 * `TauCeti.OneSidedBound.AdmissibleData.abs_targetRow_le`: `|ς_τ i| ≤ κ_m` for `i < r`.
+* `TauCeti.OneSidedBound.AdmissibleData.targetRow_add_liftWeight_gap`: `ς_τ q + κ_j` is at least
+  `r ^ 8` before the sign cut `k + j - 1` and at most `-r ^ 8` from it on.
 * `TauCeti.OneSidedBound.AdmissibleData.hasGap_paramW`: `paramW` has gap `2 r ^ 8` for the signs
   `signsW j` of `W_j`.
 * `TauCeti.OneSidedBound.AdmissibleData.strictAnti_paramW`: `paramW` decreases strictly.
@@ -77,6 +79,32 @@ theorem abs_targetRow_le (τ : InfinitePlace E) {i : ℕ} (hi : i < 3 ^ D.e') :
   rw [D.liftWeight_eq_cutoffWeight_add]
   push_cast
   nlinarith
+
+/-- The gap between the target row and the negative lift center `-κ_j(τ)` is at least the
+half-gap `r ^ 8`, positive before the sign cut `k + j - 1` and negative from it on. -/
+theorem targetRow_add_liftWeight_gap (τ : InfinitePlace E) (j q : ℕ) :
+    if q < (3 ^ D.e' + 1 - 2 ^ D.e) + j - 1 then
+      (((3 ^ D.e') ^ 8 : ℕ) : ℤ) ≤ D.targetRow τ q + D.liftWeight j (P.hostPlaceEquiv s τ)
+    else
+      D.targetRow τ q + D.liftWeight j (P.hostPlaceEquiv s τ) ≤ -(((3 ^ D.e') ^ 8 : ℕ) : ℤ) := by
+  have hm : 1 ≤ 2 ^ D.e := Nat.one_le_two_pow
+  have hmr : 2 ^ D.e ≤ 3 ^ D.e' := D.chainLength_le_rank
+  have hκ : 3 ^ D.e' ≤ D.cutoffWeight (P.hostPlaceEquiv s τ) :=
+    D.rank_le_cutoffWeight (P.hostPlaceEquiv s τ)
+  rw [targetRow_def, D.liftWeight_eq_cutoffWeight_add]
+  set k := 3 ^ D.e' + 1 - 2 ^ D.e
+  set κ := D.cutoffWeight (P.hostPlaceEquiv s τ)
+  set g := (3 ^ D.e') ^ 8
+  have hcast : ((κ + (2 * j + 1) * g : ℕ) : ℤ) = κ + (2 * (j : ℤ) + 1) * g := by
+    push_cast; ring
+  split_ifs with hq
+  · have habs := abs_targetParameter_le (k := k) (κ := κ) (g := g) (i := q) (j := j)
+      (by omega) (by omega)
+    have hlow := (abs_le.1 habs).1
+    linarith
+  · rw [hcast, targetParameter_add_liftWeight_of_le_succ κ g j (by omega)]
+    have h1 : 2 * ((j : ℤ) - ((q : ℤ) + 2 - k)) + 1 ≤ -1 := by omega
+    simpa only [neg_one_mul] using mul_le_mul_of_nonneg_right h1 (Nat.cast_nonneg g)
 
 /-- The doubled target row `2 ς_τ` of `D` at the infinite place `τ`, on the coordinates of the
 descent spaces: the parameter of the forms on `W_j`. -/
