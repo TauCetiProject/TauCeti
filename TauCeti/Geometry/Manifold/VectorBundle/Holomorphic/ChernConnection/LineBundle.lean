@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Complex.DdbarForm.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.HermitianLine
-public import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.ChernConnection
+public import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.ChernConnection.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.TwistedDifferential
 import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 import TauCeti.Analysis.InnerProductSpace.SkewSymmetric.Basic

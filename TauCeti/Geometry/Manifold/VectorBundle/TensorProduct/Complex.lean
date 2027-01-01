@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.TensorProduct
 public import TauCeti.Topology.VectorBundle.RestrictScalars
+import TauCeti.Geometry.Manifold.VectorBundle.Prod
 import TauCeti.Geometry.Manifold.VectorBundle.RestrictScalars
 
 /-!
@@ -51,7 +52,7 @@ bundle structure on the complex tensor product.
   complex bundles over a real base is a `C^n` vector bundle.
 * `ContMDiffWithinAt.tmul_section_complex`, `ContMDiffAt.tmul_section_complex`,
   `ContMDiffOn.tmul_section_complex`, `ContMDiff.tmul_section_complex`: pure tensors of `C^n`
-  sections are `C^n`.
+  sections are `C^n`. `MDifferentiableAt.tmul_section_complex` is the version for differentiability.
 
 ## References
 
@@ -225,6 +226,23 @@ theorem ContMDiffAt.tmul_section_complex
     ContMDiffAt IM (IB.prod 𝓘(ℝ, PF)) n
       (fun m ↦ TotalSpace.mk' PF (E := TE) (b m) (v m ⊗ₜ[ℂ] w m)) x :=
   ContMDiffWithinAt.tmul_section_complex hv hw
+
+/-- The pointwise pure tensor of two sections along `b` of complex bundles over a real base that
+are differentiable at `x` is differentiable at `x`. -/
+theorem MDifferentiableAt.tmul_section_complex
+    (hv : MDifferentiableAt IM (IB.prod 𝓘(ℝ, F₁)) (fun m ↦ TotalSpace.mk' F₁ (b m) (v m)) x)
+    (hw : MDifferentiableAt IM (IB.prod 𝓘(ℝ, F₂)) (fun m ↦ TotalSpace.mk' F₂ (b m) (w m)) x) :
+    MDifferentiableAt IM (IB.prod 𝓘(ℝ, PF))
+      (fun m ↦ TotalSpace.mk' PF (E := TE) (b m) (v m ⊗ₜ[ℂ] w m)) x := by
+  -- The pure tensor is a smooth map on the total space of the direct sum of the two bundles.
+  have h : ContMDiffAt (IB.prod 𝓘(ℝ, F₁ × F₂)) (IB.prod 𝓘(ℝ, PF)) 1
+      (fun p : TotalSpace (F₁ × F₂) (E₁ ×ᵇ E₂) ↦
+        TotalSpace.mk' PF (E := TE) p.proj (p.snd.1 ⊗ₜ[ℂ] p.snd.2)) ⟨b x, (v x, w x)⟩ :=
+    (Bundle.Prod.contMDiff_fst _).tmul_section_complex (Bundle.Prod.contMDiff_snd _)
+  have hp : MDifferentiableAt IM (IB.prod 𝓘(ℝ, F₁ × F₂))
+      (fun m ↦ (⟨b m, (v m, w m)⟩ : TotalSpace (F₁ × F₂) (E₁ ×ᵇ E₂))) x :=
+    Bundle.mdifferentiableAt_totalSpace_prod_iff.2 ⟨hv, hw⟩
+  exact (h.mdifferentiableAt one_ne_zero).comp x hp
 
 /-- The pointwise pure tensor of two sections along `b` of complex bundles over a real base that
 are `C^n` on `s` is `C^n` on `s`. -/

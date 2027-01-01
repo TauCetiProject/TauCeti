@@ -8,16 +8,16 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.ZeroOne.Quotient
 public import TauCeti.Geometry.Manifold.VectorBundle.Hom.RestrictScalars
 public import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.CauchyRiemann
-import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
-import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.Bilinear
 
 /-!
 # The Cauchy–Riemann operator commutes with holomorphic bundle maps
 
 Let `φ : V₁ → V₂` be a holomorphic map of holomorphic vector bundles over a complex manifold,
 complex linear on the fibres. Then `∂bar (φ σ) = φ ∘ ∂bar σ` for every section `σ` of `V₁`, at every
-point where `σ` is real differentiable (`TauCeti.dbarSection_clm_apply`): in trivializations `φ` is
-a holomorphic family of matrices, which `∂bar` does not differentiate.
+point where `σ` is real differentiable (`MDifferentiableAt.dbarSection_clm_apply_eq_comp`): this is
+the Leibniz rule `∂bar (φ σ) = (∂bar φ) σ + φ (∂bar σ)`
+(`MDifferentiableAt.dbarSection_clm_apply`), with `∂bar φ = 0`.
 
 Over a complex curve this makes `∂bar` on a quotient bundle a quotient of `∂bar` on the bundle: if
 `φ` is onto on every fibre and every smooth `V₁`-valued `(0,1)`-form is `∂bar` of a smooth section,
@@ -27,7 +27,7 @@ this is the implication `H¹(V₁) = 0 → H¹(V₂) = 0`, which holds on curves
 
 ## Main results
 
-* `TauCeti.dbarSection_clm_apply`: `∂bar (φ σ) = φ ∘ ∂bar σ` at a point.
+* `MDifferentiableAt.dbarSection_clm_apply_eq_comp`: `∂bar (φ σ) = φ ∘ ∂bar σ` at a point.
 * `TauCeti.dbarSmoothL_clmApplyLinearMap`: the same on smooth sections over a curve.
 * `TauCeti.dbarSmoothL_surjective_of_bundleMap`: surjectivity of `∂bar` passes to quotient bundles.
 
@@ -75,41 +75,20 @@ local instance instContMDiffVectorBundleRealBundleMap₂ : ContMDiffVectorBundle
 /-- **`∂bar` commutes with holomorphic bundle maps.** Let `φ : V₁ → V₂` be a map of holomorphic
 vector bundles, complex linear on the fibres and complex differentiable at `x`. For a section `σ`
 of `V₁` real differentiable at `x`, `∂bar (φ σ) = φ ∘ ∂bar σ` at `x`. -/
-theorem dbarSection_clm_apply {φ : Π x : M, V₁ x →L[ℂ] V₂ x} {σ : Π x : M, V₁ x} {x : M}
+theorem _root_.MDifferentiableAt.dbarSection_clm_apply_eq_comp {φ : Π x : M, V₁ x →L[ℂ] V₂ x}
+    {σ : Π x : M, V₁ x} {x : M}
     (hφ : MDifferentiableAt 𝓘(ℂ, E) (𝓘(ℂ, E).prod 𝓘(ℂ, F₁ →L[ℂ] F₂))
       (fun y ↦ TotalSpace.mk' (F₁ →L[ℂ] F₂) (E := fun y ↦ V₁ y →L[ℂ] V₂ y) y (φ y)) x)
     (hσ : MDifferentiableAt 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F₁)) (T% σ) x) :
     dbarSection E F₂ (fun y ↦ φ y (σ y)) x =
       ((φ x).restrictScalars ℝ).comp (dbarSection E F₁ σ x) := by
-  set e₁ := trivializationAt F₁ V₁ x
-  set e₂ := trivializationAt F₂ V₂ x
-  have hx₁ : x ∈ e₁.baseSet := FiberBundle.mem_baseSet_trivializationAt' x
-  have hx₂ : x ∈ e₂.baseSet := FiberBundle.mem_baseSet_trivializationAt' x
-  -- In the trivializations at `x`, the bundle map is a holomorphic family `A` of linear maps.
-  set A : M → F₁ →L[ℂ] F₂ := fun y ↦ ContinuousLinearMap.inCoordinates F₁ V₁ F₂ V₂ x y x y (φ y)
-  have hA : MDifferentiableAt 𝓘(ℂ, E) 𝓘(ℂ, F₁ →L[ℂ] F₂) A x :=
-    ((mdifferentiableAt_hom_bundle _).1 hφ).2
-  have hg := (e₁.mdifferentiableAt_section_iff 𝓘(ℝ, E) σ hx₁).1 hσ
-  have hcoord : (fun y ↦ (e₂ ⟨y, φ y (σ y)⟩).2) =ᶠ[𝓝 x] fun y ↦ A y (e₁ ⟨y, σ y⟩).2 := by
-    filter_upwards [e₁.open_baseSet.mem_nhds hx₁, e₂.open_baseSet.mem_nhds hx₂] with y hy₁ hy₂
-    simp only [A]
-    rw [ContinuousLinearMap.inCoordinates_eq hy₁ hy₂]
-    simp [e₁, e₂, Trivialization.continuousLinearEquivAt_apply, Trivialization.symm_apply_apply_mk,
-      hy₁]
-  have hAg : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, F₂) (fun y ↦ A y (e₁ ⟨y, σ y⟩).2) x := by
-    have hAℝ : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, F₁ →L[ℂ] F₂) A x := by
-      simpa only [modelWithCornersSelf_restrictScalars] using hA.restrictScalars ℝ
-    exact ((ContinuousLinearMap.restrictScalarsL ℂ F₁ F₂ ℝ ℝ).mdifferentiableAt.comp x
-      hAℝ).clm_apply hg
-  have hφσ : MDifferentiableAt 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F₂)) (T% fun y ↦ φ y (σ y)) x :=
-    (e₂.mdifferentiableAt_section_iff 𝓘(ℝ, E) _ hx₂).2 (hAg.congr_of_eventuallyEq hcoord)
-  rw [dbarSection_eq_symmL_comp_dbarFunction_trivializationAt hφσ,
-    dbarSection_eq_symmL_comp_dbarFunction_trivializationAt hσ, hcoord.dbarFunction_eq,
-    dbarFunction_ofComplexManifold_clm_apply hA hg]
+  -- The Leibniz rule for the evaluation of `φ`, whose own `∂bar` vanishes.
+  have : VectorBundle ℝ (F₁ →L[ℂ] F₂) (fun x ↦ V₁ x →L[ℂ] V₂ x) :=
+    VectorBundle.restrictScalars ℝ ℂ _ _
   ext v
-  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_restrictScalars', A]
-  rw [ContinuousLinearMap.inCoordinates_eq hx₁ hx₂]
-  simp [e₁, e₂, Trivialization.symmL_apply, hx₁, hx₂]
+  rw [(hφ.restrictScalars_section_modelWithCornersSelf ℝ).dbarSection_clm_apply hσ,
+    hφ.dbarSection_eq_zero, zero_apply, zero_apply, zero_add, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.coe_restrictScalars']
 
 section Curve
 
@@ -156,7 +135,7 @@ theorem dbarSmoothL_clmApplyLinearMap
       ContMDiffSection.clmRestrictScalars_apply, ContinuousLinearMap.coe_restrictScalars']
   rw [ContMDiffSection.dbarSmoothL_apply, smoothZeroOneSectionsMap_apply,
     ContMDiffSection.dbarSmoothL_apply, ContMDiffSection.clmRestrictScalars_apply, hσ,
-    dbarSection_clm_apply ((Φ.contMDiff x).mdifferentiableAt (by simp))
+    ((Φ.contMDiff x).mdifferentiableAt (by simp)).dbarSection_clm_apply_eq_comp
       ((σ.contMDiff x).mdifferentiableAt (by simp))]
   -- Both sides are `Φ x (∂bar σ x v)`: restricting scalars does not change the function.
   rfl
@@ -176,8 +155,8 @@ theorem dbarSmoothL_surjective_of_bundleMap [T2Space X] [SigmaCompactSpace X]
     (fun x v ↦ Φ.clmRestrictScalars_smul ℝ x Complex.I v) _ _ _ _
     (fun x w ↦ (hΦ x w).imp fun v hv ↦ (hΦℝ x v).trans hv) (fun σ x v ↦ ?_) h
   simp only [hΦℝ]
-  exact DFunLike.congr_fun (dbarSection_clm_apply ((Φ.contMDiff x).mdifferentiableAt (by simp))
-    ((σ.contMDiff x).mdifferentiableAt (by simp))) v
+  exact DFunLike.congr_fun (((Φ.contMDiff x).mdifferentiableAt
+    (by simp)).dbarSection_clm_apply_eq_comp ((σ.contMDiff x).mdifferentiableAt (by simp))) v
 
 end Curve
 

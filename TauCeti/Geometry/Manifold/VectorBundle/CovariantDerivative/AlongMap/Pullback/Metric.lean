@@ -7,16 +7,15 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Pullback
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.UnitSection
-public import TauCeti.Geometry.Manifold.VectorBundle.Pullback.Riemannian
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Metric
 
 /-!
 # Metric properties of the pullback connection
 
-Let `∇` be a connection on a Riemannian bundle `V → M` and `f : N → M` a smooth map. The pullback
-bundle `f*V` carries the pulled-back metric (`Bundle.Pullback.isContMDiffRiemannianBundle`) and the
-pullback connection `f^*∇` (`CovariantDerivative.pullback`), which differentiates a section along
-`f`.
+Let `∇` be a connection on a Riemannian bundle `V → M` and `f : N → M` a differentiable map. The
+pullback bundle `f*V` carries the pulled-back metric
+(`Bundle.Pullback.isContMDiffRiemannianBundle`) and the pullback connection `f^*∇`
+(`CovariantDerivative.pullback`), which differentiates a section along `f`.
 
 * **Metric compatibility.** Differentiation along `f` is metric for a metric connection
   (`CovariantDerivative.IsMetricCompatible.mvfderiv_inner_alongMap`), so `f^*∇` is metric
@@ -49,21 +48,24 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
   [∀ x, NormedAddCommGroup (V x)] [∀ x, InnerProductSpace ℝ (V x)]
-  [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
+  [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle 1 F V I]
   {EN : Type*} [NormedAddCommGroup EN] [NormedSpace ℝ EN]
   {HN : Type*} [TopologicalSpace HN] {IN : ModelWithCorners ℝ EN HN}
   {N : Type*} [TopologicalSpace N] [ChartedSpace HN N]
   {cov : CovariantDerivative I F V}
 
-/-- **The pullback of a metric connection is metric.** -/
-theorem IsMetricCompatible.pullback [IsContMDiffRiemannianBundle I ∞ F V] [IsManifold IN ∞ N]
-    (hcov : cov.IsMetricCompatible) (f : C^∞⟮IN, N; I, M⟯) :
-    (cov.pullback (J := IN) (ContinuousMap.ofClass f)).IsMetricCompatible := by
+/-- **The pullback of a metric connection is metric**, for a differentiable map `f` such
+that the bundle `f*V` and its metric are `C^1`. This holds for every `C^1` map `f`
+(`Bundle.Pullback.isContMDiffRiemannianBundle`). -/
+theorem IsMetricCompatible.pullback [IsContMDiffRiemannianBundle I 1 F V] [IsManifold IN 1 N]
+    {f : C(N, M)} [ContMDiffVectorBundle 1 F ((f : N → M) *ᵖ V) IN]
+    [IsContMDiffRiemannianBundle IN 1 F ((f : N → M) *ᵖ V)] (hcov : cov.IsMetricCompatible)
+    (hf : MDifferentiable IN I f) :
+    (cov.pullback (J := IN) f).IsMetricCompatible := by
   rw [isMetricCompatible_iff]
   intro x X σ τ _ hσ hτ
   simp only [pullback_apply]
-  exact hcov.mvfderiv_inner_alongMap (f := ContinuousMap.ofClass f)
-    (f.contMDiff.mdifferentiableAt (by simp))
+  exact hcov.mvfderiv_inner_alongMap (f := f) (hf x)
     (TauCeti.Manifold.mdifferentiableAt_sectionCoord_of_mdifferentiableAt_pullback _ hσ)
     (TauCeti.Manifold.mdifferentiableAt_sectionCoord_of_mdifferentiableAt_pullback _ hτ) (X x)
 

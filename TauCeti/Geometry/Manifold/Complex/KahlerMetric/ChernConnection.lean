@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Complex.KahlerMetric.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ComplexStructure.HolomorphicTangentBundle
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Basic
-public import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.ChernConnection
+public import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.ChernConnection.Basic
 import TauCeti.Geometry.Manifold.Complex.KahlerMetric.Connection
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Pullback.Basic
 

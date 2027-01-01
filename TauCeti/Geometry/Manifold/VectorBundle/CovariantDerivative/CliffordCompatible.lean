@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Hom
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Trivial
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Flat
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 
 /-!
@@ -46,9 +45,8 @@ at every point. This file proves the basic structure theory of this condition.
   `[R(u, v), c(w)] = c(Rᵂ(u, v) w)`
   (`CovariantDerivative.IsCliffordCompatible.curvatureTensor_leibniz`). At a point `x` it only
   needs compatibility and smoothness on an open neighbourhood of `x`
-  (`CovariantDerivative.curvatureTensor_leibniz_of_isCliffordCompatibleAt`). This is the vanishing
-  of the curvature of the induced connection on `Hom(W, End V)` on the parallel section `c`, read
-  through `CovariantDerivative.curvatureTensor_hom_apply`.
+  (`CovariantDerivative.curvatureTensor_leibniz_of_isCliffordCompatibleAt`). This is
+  `CovariantDerivative.curvatureTensor_clm_apply₂_of_leibniz` for the bilinear maps `c`.
 * **Scalar multiplication.** Every connection is compatible with the multiplication of `V` by the
   trivial line, `c(a) = a • id`, for the canonical connection `d` of the trivial line
   (`CovariantDerivative.isCliffordCompatible_trivial_smulRight`); there the Leibniz rule is that
@@ -229,22 +227,8 @@ sections `Y` and `s` differentiable at `x`. -/
 theorem isCliffordCompatibleAt_iff_hom_hom_eq_zero {x : M}
     (hc : MDiffAt (fun y ↦ TotalSpace.mk' (G →L[𝕜] F →L[𝕜] F)
       (E := fun z ↦ W z →L[𝕜] V z →L[𝕜] V z) y (c y)) x) :
-    cov.IsCliffordCompatibleAt covW c x ↔ covW.hom (cov.hom cov) c x = 0 := by
-  constructor
-  · intro h
-    ext v w e
-    have hcY := hom_hom_apply covW cov cov hc (mdifferentiableAt_extend I G w)
-      (mdifferentiableAt_extend I F e) v
-    simp only [extend_apply_self] at hcY
-    rw [hcY, h (mdifferentiableAt_extend I G w) (mdifferentiableAt_extend I F e),
-      extend_apply_self, extend_apply_self]
-    simp
-  · intro h Y s hY hs v
-    have hcY := hom_hom_apply covW cov cov hc hY hs v
-    rw [h] at hcY
-    simp only [zero_apply] at hcY
-    rw [eq_comm, sub_sub, sub_eq_zero] at hcY
-    exact hcY
+    cov.IsCliffordCompatibleAt covW c x ↔ covW.hom (cov.hom cov) c x = 0 :=
+  (hom_hom_eq_zero_iff covW cov cov hc).symm
 
 /-- **Clifford compatibility is parallelism of the multiplication.** For a multiplication `c`
 differentiable as a section of `Hom(W, End V)`, the connection `∇` is Clifford compatible exactly
@@ -287,17 +271,9 @@ theorem curvatureTensor_leibniz_of_isCliffordCompatibleAt {U : Set M} (hU : IsOp
       (G →L[ℝ] F →L[ℝ] F) (E := fun z ↦ W z →L[ℝ] V z →L[ℝ] V z) y (c y)) U)
     (u v : TangentSpace I x) (w : W x) (e : V x) :
     cov.curvatureTensor x u v (c x w e) =
-      c x (covW.curvatureTensor x u v w) e + c x w (cov.curvatureTensor x u v e) := by
-  have hpar (y : M) (hy : y ∈ U) : covW.hom (cov.hom cov) c y = 0 :=
-    (isCliffordCompatibleAt_iff_hom_hom_eq_zero cov covW c
-      (((hc y hy).contMDiffAt (hU.mem_nhds hy)).mdifferentiableAt (by simp))).1 (h y hy)
-  have h₀ := (covW.hom (cov.hom cov)).curvatureTensor_apply_eq_zero_of_cov_eq_zero
-    hU hx hc hpar u v
-  have h₁ := congr($h₀ w e)
-  rw [curvatureTensor_hom_apply, sub_apply,
-    curvatureTensor_hom_apply] at h₁
-  simp only [zero_apply, sub_sub, sub_eq_zero] at h₁
-  rw [h₁, add_comm]
+      c x (covW.curvatureTensor x u v w) e + c x w (cov.curvatureTensor x u v e) :=
+  -- Clifford compatibility on `U` is the product rule for the bilinear maps `c`.
+  covW.curvatureTensor_clm_apply₂_of_leibniz cov cov hU hx hc h u v w e
 
 /-- **Curvature compatibility.** The curvature of a connection compatible with a smooth Clifford
 multiplication `c` acts on `c` as a derivation:
