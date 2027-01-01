@@ -13,8 +13,7 @@ public import TauCeti.RepresentationTheory.GrothendieckGroup.SimpleBasis
 public import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.BaseChange.NoetherDeuring
 import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Universal
-import TauCeti.RepresentationTheory.Induction.BaseChange
-import TauCeti.RepresentationTheory.FDRep.Basic
+import TauCeti.RepresentationTheory.Induction.FiniteDimensional.BaseChange
 
 /-!
 # Scalar extension of group-algebra Grothendieck rings
@@ -33,8 +32,8 @@ scalar towers, extending a reduction class gives the reduction class of the exte
 representation. An exhaustive family of simple representations that stays irreducible after
 extension gives the same Jordan–Hölder coordinates on a class and its scalar extension.
 
-The induction compatibility uses `Rep.indBaseChangeEquiv`, the scalar-extension comparison
-on the finite coset model of induction.
+The induction compatibility uses `FDRep.nonempty_iso_baseChange_indFDRep`, the scalar-extension
+comparison for finite-dimensional representations.
 
 ## References
 
@@ -214,14 +213,8 @@ theorem groupAlgebraBaseChangeK0_comp_indK0 :
     indK0_fdRepK0RingEquiv_of,
     groupAlgebraBaseChangeK0_fdRepK0RingEquiv, baseChangeK0_of]
   apply congrArg (fdRepK0RingEquiv K G)
-  let e : (Representation.baseChange K (indFDRep V).ρ).Equiv
-      (indFDRep (FDRep.of (Representation.baseChange K V.ρ))).ρ :=
-    ((indFDRepForgetEquiv V).baseChange K).trans
-      ((Rep.indBaseChangeEquiv (A := K) ((forget₂ (FDRep k S) (Rep k S)).obj V)).trans
-        (indFDRepForgetEquiv (FDRep.of (Representation.baseChange K V.ρ))).symm)
-  refine ExactK0.of_congr (e.toLinearEquiv.toFDRepIso fun g x => ?_)
-  simpa only [FDRep.of_ρ', _root_.Representation.Equiv.toLinearEquiv_apply] using
-    (_root_.Representation.IntertwiningMap.isIntertwining _ _ e.toIntertwiningMap g x)
+  obtain ⟨e⟩ := V.nonempty_iso_baseChange_indFDRep (L := K)
+  exact ExactK0.of_congr e
 
 /-- Inducing a class and extending scalars gives the induction of its scalar extension. -/
 @[simp]
