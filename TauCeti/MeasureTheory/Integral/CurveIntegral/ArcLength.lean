@@ -347,8 +347,10 @@ theorem sq_lineIntegral_le_mul_lineIntegral_sq (γ : ℝ → E) (ρ : E → ℝ�
 to Lebesgue measure on the length interval. The last point of each level set accommodates
 pauses of the curve. -/
 theorem _root_.BoundedVariationOn.map_variationOnFromTo_restrict_Ioc
-    {X : Type*} [PseudoEMetricSpace X] {γ : ℝ → X} {a b : ℝ}
-    (hbv : BoundedVariationOn γ (Icc a b)) (hc : ContinuousOn γ (Icc a b)) {μ : Measure ℝ}
+    {α X : Type*} [ConditionallyCompleteLinearOrder α] [DenselyOrdered α]
+    [TopologicalSpace α] [OrderTopology α] [MeasurableSpace α] [OpensMeasurableSpace α]
+    [PseudoEMetricSpace X] {γ : α → X} {a b : α}
+    (hbv : BoundedVariationOn γ (Icc a b)) (hc : ContinuousOn γ (Icc a b)) {μ : Measure α}
     (hμ : ∀ t ∈ Icc a b, μ (Ioc a t) = eVariationOn γ (Icc a t)) :
     (μ.restrict (Ioc a b)).map (variationOnFromTo γ (Icc a b) a) =
       volume.restrict (Icc 0 (eVariationOn γ (Icc a b)).toReal) := by

@@ -23,7 +23,9 @@ open Set
 
 namespace BoundedVariationOn
 
-variable {X : Type*} [EMetricSpace X] {γ : ℝ → X} {a b : ℝ}
+variable {α X : Type*} [ConditionallyCompleteLinearOrder α] [DenselyOrdered α]
+  [TopologicalSpace α] [OrderTopology α] [SecondCountableTopology α]
+  [EMetricSpace X] {γ : α → X} {a b : α}
 
 /-- Passing to arclength changes the cardinality of at most countably many fibres. For a
 nonempty parameter interval, any such change occurs at a value taken during a pause. -/
@@ -51,14 +53,14 @@ theorem countable_setOf_encard_ne_naturalParameterization
     variationOnFromTo.monotoneOn hbv.locallyBoundedVariationOn ha
   have hfac : EqOn (p ∘ s) γ (Icc a b) := fun _ ht ↦
     hbv.locallyBoundedVariationOn.naturalParameterization_variationOnFromTo ha ht
-  refine (hm.countable_setOf_eq_comp hfac).mono fun y hy ↦ ?_
+  refine (hm.countable_setOfPred_two_preimages.image p).mono fun y hy ↦ ?_
   by_contra h
   have hinj : InjOn s (Icc a b ∩ γ ⁻¹' {y}) := by
     intro x hx z hz hxz
     rcases lt_trichotomy x z with hlt | heq | hgt
-    · exact (h ⟨x, hx.1, z, hz.1, hlt, hxz, hx.2⟩).elim
+    · exact (h ⟨s x, ⟨x, z, hx.1, hz.1, hlt, rfl, hxz.symm⟩, (hfac hx.1).trans hx.2⟩).elim
     · exact heq
-    · exact (h ⟨z, hz.1, x, hx.1, hgt, hxz.symm, hz.2⟩).elim
+    · exact (h ⟨s x, ⟨z, x, hz.1, hx.1, hgt, hxz.symm, rfl⟩, (hfac hx.1).trans hx.2⟩).elim
   have heq : Icc a b ∩ γ ⁻¹' {y} = Icc a b ∩ s ⁻¹' (p ⁻¹' {y}) := by
     ext t
     simp only [mem_inter_iff, mem_preimage, mem_singleton_iff]

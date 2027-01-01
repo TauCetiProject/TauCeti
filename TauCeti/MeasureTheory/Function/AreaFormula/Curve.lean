@@ -57,12 +57,11 @@ open scoped ENNReal NNReal Topology
 
 /-- Away from the endpoint values, a curve injective on the interior visits each point
 of its trace exactly once. -/
-theorem Set.InjOn.ae_encard_fiber_eq_indicator {V : Type*} [EMetricSpace V]
-    [MeasurableSpace V] [BorelSpace V] {γ : ℝ → V} {a b : ℝ} (hinj : InjOn γ (Ioo a b)) :
-    (fun y ↦ ((Icc a b ∩ γ ⁻¹' {y}).encard : ℝ≥0∞)) =ᵐ[μHE[1]] (γ '' Icc a b).indicator 1 := by
-  rw [Measure.euclideanHausdorffMeasure_one]
-  have := Measure.nullSingletonClass_hausdorff V zero_lt_one
-  filter_upwards [μH[1].ae_ne (γ a), μH[1].ae_ne (γ b)] with y ha hb
+theorem Set.InjOn.ae_encard_fiber_eq_indicator {α V : Type*} [PartialOrder α]
+    [MeasurableSpace V] {μ : Measure V} [NullSingletonClass μ] {γ : α → V} {a b : α}
+    (hinj : InjOn γ (Ioo a b)) :
+    (fun y ↦ ((Icc a b ∩ γ ⁻¹' {y}).encard : ℝ≥0∞)) =ᵐ[μ] (γ '' Icc a b).indicator 1 := by
+  filter_upwards [μ.ae_ne (γ a), μ.ae_ne (γ b)] with y ha hb
   have hf : InjOn γ (Icc a b ∩ γ ⁻¹' {y}) := by
     apply hinj.mono
     rintro t ⟨ht, hty⟩
@@ -218,7 +217,8 @@ of Lebesgue measure on `[a, b]` equals `μHE[1]` restricted to `γ '' Icc a b`. 
 theorem smul_map_restrict_Icc_eq_euclideanHausdorffMeasure_restrict
     (hγ : HasConstantSpeedOnWith γ (Icc a b) l) (hinj : InjOn γ (Ioo a b)) :
     (l : ℝ≥0∞) • (volume.restrict (Icc a b)).map γ = μHE[1].restrict (γ '' Icc a b) := by
-  rw [hγ.smul_map_restrict_Icc_eq_withDensity_encard,
+  have := Measure.nullSingletonClass_hausdorff V zero_lt_one
+  rw [hγ.smul_map_restrict_Icc_eq_withDensity_encard, Measure.euclideanHausdorffMeasure_one,
     withDensity_congr_ae hinj.ae_encard_fiber_eq_indicator,
     withDensity_indicator_one
       (isCompact_Icc.image_of_continuousOn hγ.lipschitzOnWith.continuousOn).measurableSet]

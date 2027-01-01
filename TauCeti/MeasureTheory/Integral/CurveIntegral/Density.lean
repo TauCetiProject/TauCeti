@@ -795,8 +795,9 @@ theorem map_withDensity_metricDerivative_eq_euclideanHausdorffMeasure_restrict
     ((volume.restrict (Icc a b)).withDensity (TauCeti.metricDerivative γ)).map γ =
       μHE[1].restrict (γ '' Icc a b) := by
   have hc := hγ.continuousOn'.mono Icc_subset_uIcc
+  have := Measure.nullSingletonClass_hausdorff X zero_lt_one
   rw [hγ.map_withDensity_metricDerivative_eq_withDensity_encard,
-    withDensity_congr_ae hinj.ae_encard_fiber_eq_indicator,
+    Measure.euclideanHausdorffMeasure_one, withDensity_congr_ae hinj.ae_encard_fiber_eq_indicator,
     withDensity_indicator_one (isCompact_Icc.image_of_continuousOn hc).measurableSet]
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
