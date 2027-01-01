@@ -364,9 +364,10 @@ private theorem sum_max_neg_ite_eq (q : ℚ) :
     ∑ i : Fin q.den, max (-((if (i : ℕ) + 1 = q.den then q.num else 0 : ℤ) : ℚ)) 0 =
       ∑ _i : Fin q.den, max (-q) 0 := by
   obtain ⟨n, hn⟩ := Nat.exists_eq_add_one_of_ne_zero q.den_ne_zero
+  have h : (q.den : ℚ) * max (-q) 0 = max (-(q.num : ℚ)) 0 := by
+    rw [mul_max_of_nonneg _ _ q.den.cast_nonneg, mul_zero, mul_neg, Rat.den_mul_eq_num]
   rw [sum_eq_single (⟨n, by lia⟩ : Fin q.den)]
-  · rw [ite_eq_left (by simp [hn]), sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul,
-      mul_max_of_nonneg _ _ q.den.cast_nonneg, mul_zero, mul_neg, mul_comm, Rat.mul_den_eq_num]
+  · rw [ite_eq_left (by simp [hn]), Fin.sum_const, nsmul_eq_mul, h]
   · intro i _ hi
     rw [ite_eq_right fun h ↦ hi (Fin.ext (by simp; lia))]
     simp

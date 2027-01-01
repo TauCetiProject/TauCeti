@@ -271,7 +271,8 @@ theorem surjOn_sub_id_span_of_apply_eq_smul {E ι : Type*} [AddCommGroup E] [Mod
       map_smul' r a := funext fun i ↦ by simp [mul_left_comm] }
   obtain ⟨a, ha⟩ := surjective_sub_id_of_residue_eq_pow h𝔪 hf hφ Ψ₁ y
   have ha (i : ι) : φ (a i) * c i - a (τ i) = y (τ i) := by
-    simpa [Ψ₁, mul_comm] using congrFun ha (τ i)
+    rw [mul_comm]
+    simpa [Ψ₁] using congrFun ha (τ i)
   -- Outside `s` they solve one for a `φ⁻¹`-semilinear map.
   let Ψ₂ : (ι → O) →ₛₗ[(φ'.symm : O →+* O)] (ι → O) :=
     { toFun a i := φ'.symm (c' (τ i) * a (τ i))

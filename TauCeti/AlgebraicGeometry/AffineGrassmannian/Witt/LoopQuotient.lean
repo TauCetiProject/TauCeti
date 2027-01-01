@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Perfect
+public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Translate
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Perfect.Dimension.Basic
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Perfect.FieldIntersection
 public import TauCeti.RingTheory.AffineGrassmannian.Lattice.Cartan
-import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Translate
 import TauCeti.AlgebraicGeometry.FunctorOfPoints.Perfect.Dimension.Affine
 import TauCeti.AlgebraicGeometry.FunctorOfPoints.Perfect.Dimension.Fiber
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
@@ -45,6 +45,9 @@ coordinate `i`.
 
 ## Main results
 
+* `TauCeti.AffineGrassmannian.wittLoopQuotientFunctor_mk_eq_mk_iff`,
+  `TauCeti.AffineGrassmannian.wittLoopQuotientFunctor_GL_smul_standard_mk_eq_mk_iff`: when two
+  vectors have the same class, for an arbitrary lattice and for `g W(k)^ι`.
 * `TauCeti.AffineGrassmannian.preservesFieldIntersections_wittLoopQuotientFunctor`: a vector
   modulo `Λ` which is defined over two perfect fields is defined over their intersection.
 * `TauCeti.AffineGrassmannian.wittLoopQuotientMap_refl`,
@@ -131,6 +134,25 @@ theorem wittLoopQuotientFunctor_map_mk (f : S ⟶ T) (x : ι → 𝕃 S.obj) :
   simp only [TypeCat.hom_ofHom, TypeCat.Fun.coe_mk, Submodule.mapQ_apply,
     Localization.coe_compLeftSemilinear_awayNatCastSemilinearMap]
 
+/-- Two vectors have the same class in `(𝕃 S)^ι ⧸ Λ_S` exactly when their difference lies in
+`Λ_S`. -/
+theorem wittLoopQuotientFunctor_mk_eq_mk_iff (x y : ι → 𝕃 S.obj) :
+    (Submodule.Quotient.mk x : (wittLoopQuotientFunctor Λ).obj S) = Submodule.Quotient.mk y ↔
+      x - y ∈ Λ.awayNatCastBaseChange (WittVector.map (algebraMap k S.obj)) := by
+  rw [Submodule.Quotient.eq, mem_toSubmodule]
+
+/-- For the lattice `Λ = g W(k)^ι`, two vectors `x` and `y` have the same class in
+`(𝕃 S)^ι ⧸ Λ_S` exactly when `g⁻¹ x` and `g⁻¹ y` differ by an integral vector. -/
+theorem wittLoopQuotientFunctor_GL_smul_standard_mk_eq_mk_iff {ι : Type v} [Fintype ι]
+    [DecidableEq ι] [FaithfulSMul (𝕎 k) (𝕃 k)] (g : GL ι (𝕃 k)) (x y : ι → 𝕃 S.obj) :
+    (Submodule.Quotient.mk x : (wittLoopQuotientFunctor (g • standard (𝕎 k) (𝕃 k) ι)).obj S) =
+        Submodule.Quotient.mk y ↔
+      ∀ i, ((wittMapGL S.obj g⁻¹).val *ᵥ x) i - ((wittMapGL S.obj g⁻¹).val *ᵥ y) i ∈
+        Set.range (algebraMap (𝕎 S.obj) (𝕃 S.obj)) := by
+  rw [wittLoopQuotientFunctor_mk_eq_mk_iff, awayNatCastBaseChange_GL_smul_standard, mem_GL_smul,
+    ← map_inv, mulVec_sub, mem_standard]
+  simp only [Pi.sub_apply]
+
 /-- For `Λ' ≤ Λ`, the projection `(𝕃 S)^ι ⧸ Λ'_S → (𝕃 S)^ι ⧸ Λ_S`. -/
 noncomputable def wittLoopQuotientMap (h : Λ' ≤ Λ) :
     wittLoopQuotientFunctor.{w} Λ' ⟶ wittLoopQuotientFunctor Λ where
@@ -184,10 +206,9 @@ private theorem map_mk_mulVec_eq_mk_iff [Fintype ι] [DecidableEq ι] (g : GL ι
         (Submodule.Quotient.mk ((wittMapGL S.obj g).val *ᵥ z)) = Submodule.Quotient.mk x ↔
       ∀ i, Localization.awayNatCastMap p (WittVector.map (f.hom.hom : S.obj →+* T.obj)) (z i) -
         ((wittMapGL T.obj g⁻¹).val *ᵥ x) i ∈ Set.range (algebraMap (𝕎 T.obj) (𝕃 T.obj)) := by
-  rw [wittLoopQuotientFunctor_map_mk, Submodule.Quotient.eq, mem_toSubmodule,
-    awayNatCastBaseChange_GL_smul_standard, mem_GL_smul, mulVec_sub, compLeft_wittMapGL_mulVec,
-    GeneralLinearGroup.inv_mulVec_mulVec, mem_standard, ← map_inv]
-  simp only [Pi.sub_apply, RingHom.compLeft_apply, Function.comp_apply]
+  rw [wittLoopQuotientFunctor_map_mk, wittLoopQuotientFunctor_GL_smul_standard_mk_eq_mk_iff,
+    compLeft_wittMapGL_mulVec, map_inv, GeneralLinearGroup.inv_mulVec_mulVec]
+  simp only [RingHom.compLeft_apply, Function.comp_apply]
 
 /-- **Vectors modulo a lattice preserve intersections of fields.** Let `Λ` be a lattice in
 `(𝕃 k)^ι` for a field `k`. If a class in `(𝕃 K)^ι ⧸ Λ_K` and one in `(𝕃 L)^ι ⧸ Λ_L`, for perfect
@@ -211,9 +232,8 @@ theorem preservesFieldIntersections_wittLoopQuotientFunctor
     obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ x
     obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ y
     rw [wittLoopQuotientFunctor_map_mk, wittLoopQuotientFunctor_map_mk,
-      Submodule.Quotient.eq, mem_toSubmodule, awayNatCastBaseChange_GL_smul_standard, mem_GL_smul,
-      mulVec_sub, ← map_inv, ← compLeft_wittMapGL_mulVec φ.hom.hom,
-      ← compLeft_wittMapGL_mulVec ψ.hom.hom, mem_standard] at h
+      wittLoopQuotientFunctor_GL_smul_standard_mk_eq_mk_iff,
+      ← compLeft_wittMapGL_mulVec φ.hom.hom, ← compLeft_wittMapGL_mulVec ψ.hom.hom] at h
     choose z hz hz' using fun i ↦ TauCeti.WittVector.exists_awayNatCastMap_sub_mem_range
       (α := α.hom.hom.toRingHom) (β := β.hom.hom.toRingHom) (fun a b ↦ (hmem a b).1) (h i)
     refine ⟨_, hK₀, α, β, Submodule.Quotient.mk ((wittMapGL K₀ g).val *ᵥ z), hαβ.w, ?_, ?_⟩
@@ -379,8 +399,8 @@ private theorem bijOn_fiberMap [Fintype ι] [DecidableEq ι] {g : GL ι (𝕃 k)
         (y : ι → 𝕃 T'.obj) - (Localization.awayNatCastMap p (WittVector.map f)).compLeft ι x ∈
             wittMapGL T'.obj g • standard (𝕎 T'.obj) (𝕃 T'.obj) ι := by
     rw [mem_fiber, wittLoopQuotientFunctor_map_mk]
-    refine (Submodule.Quotient.eq _).trans ?_
-    rw [mem_toSubmodule, awayNatCastBaseChange_GL_smul_standard]
+    refine (wittLoopQuotientFunctor_mk_eq_mk_iff _ _).trans ?_
+    rw [awayNatCastBaseChange_GL_smul_standard]
     -- `T'` is `T` with the scalars restricted to `k`, and `f` is its structure map over `S`
     rfl
   refine ⟨fun (t : (Σ i, Fin (μ i)) → T'.obj) _ ↦ (hfib (fiberPoint g f x t)).2
@@ -389,12 +409,11 @@ private theorem bijOn_fiberMap [Fintype ι] [DecidableEq ι] {g : GL ι (𝕃 k)
   · rw [fiberMap_app_apply, fiberMap_app_apply] at htt'
     refine (existsUnique_sub_fiberPoint_mem g μ f x hp' (fiberPoint_sub_mem g f x t')).unique
       ?_ (by rw [sub_self]; exact zero_mem _)
-    have := (Submodule.Quotient.eq _).1 htt'
-    rwa [mem_toSubmodule, hΛ] at this
+    exact hΛ ▸ (wittLoopQuotientFunctor_mk_eq_mk_iff _ _).1 htt'
   · obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ y
     obtain ⟨t, ht, -⟩ := existsUnique_sub_fiberPoint_mem g μ f x hp' ((hfib y).1 hy)
     refine ⟨t, trivial, (fiberMap_app_apply _ g μ x T t).trans ?_⟩
-    exact (Submodule.Quotient.eq _).2 (by rwa [mem_toSubmodule, hΛ])
+    exact (wittLoopQuotientFunctor_mk_eq_mk_iff _ _).2 (by rwa [hΛ])
 
 /-- **Dimensions and a change of lattice.** Let `k` be a perfect field of characteristic `p` and let
 `Λ' ≤ Λ` be lattices in `(𝕃 k)^ι`. The preimage of a subfunctor `Y` of `S ↦ (𝕃 S)^ι ⧸ Λ_S` in

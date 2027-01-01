@@ -240,8 +240,8 @@ private theorem mem_range_map_of_wittLangMap_mem_range [CharP k p] (hr : r ≠ 0
   let j' := (Localization.awayNatCastMap p (WittVector.map (p := p) (ψ : L →+* M))).compLeft ι
   have hmem : wittFrobeniusMulVec r b M (j' (x - j x₀)) - j' (x - j x₀) ∈
       Λ.awayNatCastBaseChange (WittVector.map (algebraMap k M)) := by
-    rw [wittLoopQuotientFunctor_map_mk, wittLangMap_app_mk, eq_comm, Submodule.Quotient.eq,
-      mem_toSubmodule] at hy
+    rw [wittLoopQuotientFunctor_map_mk, wittLangMap_app_mk, eq_comm,
+      wittLoopQuotientFunctor_mk_eq_mk_iff] at hy
     have := compLeft_mem_awayNatCastBaseChange (WittVector.map (ψ : L →+* M)) hy
     rw [awayNatCastBaseChange_map_algebraMap] at this
     rw [← compLeft_wittFrobeniusMulVec ψ, ← map_sub, map_sub (wittFrobeniusMulVec r b L),
@@ -258,7 +258,7 @@ private theorem mem_range_map_of_wittLangMap_mem_range [CharP k p] (hr : r ≠ 0
   -- `rw` does not see through the coercions of `ψ` as a morphism of algebras
   refine (wittLoopQuotientFunctor_map_mk _ _).trans
     (Eq.trans ?_ (wittLoopQuotientFunctor_map_mk _ _).symm)
-  refine (Submodule.Quotient.eq _).2 ?_
+  refine (wittLoopQuotientFunctor_mk_eq_mk_iff _ _).2 ?_
   have : j' (j (x₀ + c)) - j' x = -(j' (x - j x₀) - j' (j c)) := by
     rw [map_add, map_add, map_sub]
     abel
@@ -333,8 +333,13 @@ private theorem exists_adapted_columns [IsAlgClosed k] [CharP k p] (hr : r ≠ 0
       rw [← zpow_natCast, ← zpow_natCast, ← zpow_add₀ hu.ne_zero]
       congr 1
       lia
-    rw [hg, hg, hpow, hpow, smul_smul, smul_smul, ← pow_add, ← pow_add, map_smulₛₗ, map_pow,
-      map_natCast, hΦ', smul_smul, hexp]
+    have hcol (m : ℕ) (j : ι) : (p : 𝕎 k) ^ m • g.val.col j = (p : 𝕃 k) ^ (m + N) • e j := by
+      rw [hg, hpow, smul_smul, pow_add]
+    calc wittFrobeniusMulVec r b k ((p : 𝕎 k) ^ (-c i).toNat • g.val.col i)
+      _ = (p : 𝕃 k) ^ ((-c i).toNat + N) • wittFrobeniusMulVec r b k (e i) := by
+        rw [hcol, map_smulₛₗ, map_pow, map_natCast]
+      _ = (p : 𝕎 k) ^ (c i).toNat • g.val.col (τ i) := by
+        rw [hΦ', smul_smul, hexp, hcol]
   · simpa [Fin.forall_fin_two] using fun l ↦ hmem l i
 
 /-- For a matrix `g` as in `exists_adapted_columns`, the map `x ↦ b σ(x) - x` sends the lattice

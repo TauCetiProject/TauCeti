@@ -142,10 +142,12 @@ theorem GeneralLinearGroup.twistedConjugate_upperBlockGL_mul_inv (σ : R →+* R
       upperBlockGL (A.val * X.map σ * (D⁻¹).val - X) := by
   rw [mul_inv_eq_iff_eq_mul, MonoidHom.twistedConjugate_apply]
   refine Units.ext ?_
-  -- the upper right blocks of both sides
-  have h : A.val * X.map σ - X * D.val = (A.val * X.map σ * (D⁻¹).val - X) * D.val := by
-    rw [Matrix.sub_mul, Matrix.mul_assoc _ _ D.val, Units.inv_mul, Matrix.mul_one]
-  simpa [fromBlocks_multiply, fromBlocks_map, sub_eq_add_neg, add_comm] using h
+  rw [upperBlockGL_inv, map_upperBlockGL]
+  simp only [Units.val_mul, coe_upperBlockGL, TauCeti.coe_fromBlocksGL, fromBlocks_multiply]
+  refine fromBlocks_inj.2 ⟨by simp, ?_, by simp, by simp⟩
+  -- the upper right blocks are `A σ(X) - X D` and `(A σ(X) D⁻¹ - X) D`
+  simp only [Matrix.mul_zero, Matrix.one_mul, Matrix.mul_one, zero_add, add_zero, Matrix.neg_mul]
+  rw [Matrix.sub_mul, Matrix.mul_assoc _ _ D.val, Units.inv_mul, Matrix.mul_one, ← sub_eq_add_neg]
 
 /-- For a ring homomorphism `f : R →+* S`, translating the block `X` over `S` of a block unipotent
 matrix by the image of a block `T` over `R` is left multiplication by the image of the block
