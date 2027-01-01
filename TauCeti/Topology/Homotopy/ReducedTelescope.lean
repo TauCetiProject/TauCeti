@@ -23,7 +23,8 @@ with pointed homotopies from each to the composite of `f n` with the next.
 
 The quotient is presented as the quotient by the kernel of a normalization, as in
 `TauCeti.MappingCylinder`, so that the fibres of the quotient map are explicit. In particular the
-telescope of a sequence of `T₁` spaces is `T₁`, and contains each `X n` as a closed subspace.
+telescope of a sequence of `T₁` spaces is `T₁`, and the telescope contains each `X n` as a closed
+subspace as soon as the basepoints are closed.
 
 ## Main declarations
 
@@ -129,9 +130,9 @@ theorem cyl_basepoint (n : ℕ) (t : I) :
   · rw [telescopeShift_of_ne_one X f _ _ ht, telescopeCollapse_basepoint]
 
 /-- When two points of the cylinders, the second one not at the end of its cylinder, have the same
-image: both lie over the basepoint, or they are equal, or the first one is the end of a cylinder and
-is glued to the second one. -/
-private theorem cyl_eq_cyl_iff_of_ne_one {p q : Σ n, (X n).carrier × I} (hq : q.2.2 ≠ 1) :
+image in the telescope: both lie over the basepoint, or they are equal, or the first one is the end
+of a cylinder and is glued to the second one. -/
+theorem cyl_eq_cyl_iff_of_ne_one {p q : Σ n, (X n).carrier × I} (hq : q.2.2 ≠ 1) :
     cyl X f p.1 p.2 = cyl X f q.1 q.2 ↔
       (cyl X f p.1 p.2 = (reducedTelescope X f).basepoint ∧ q.2.1 = (X q.1).basepoint) ∨
         p = q ∨ p.2.2 = 1 ∧ ⟨p.1 + 1, f p.1 p.2.1, 0⟩ = q := by
@@ -182,8 +183,9 @@ theorem cyl_eq_basepoint_iff {n : ℕ} {x : (X n).carrier} {t : I} :
     · rw [cyl_one, h, cyl_basepoint]
 
 /-- A closed subset of the disjoint union of the cylinders which avoids their ends has closed image
-in the telescope, when the spaces of the sequence are `T₁`. -/
-private theorem isClosed_image_of_forall_ne_one [∀ n, T1Space (X n).carrier]
+in the telescope, when the basepoints of the sequence are closed. -/
+private theorem isClosed_image_of_forall_ne_one
+    (hX : ∀ n, IsClosed ({(X n).basepoint} : Set (X n).carrier))
     {S : Set (Σ n, (X n).carrier × I)} (hS : IsClosed S) (hS₁ : ∀ p ∈ S, p.2.2 ≠ 1) :
     IsClosed ((fun p : Σ n, (X n).carrier × I ↦ cyl X f p.1 p.2) '' S) := by
   rw [← (isQuotientMap_cyl X f).isClosed_preimage, isClosed_sigma_iff]
@@ -194,9 +196,9 @@ private theorem isClosed_image_of_forall_ne_one [∀ n, T1Space (X n).carrier]
           (Prod.snd ⁻¹' {1} ∩ (f k ∘ Prod.fst) ⁻¹' {(X (k + 1)).basepoint}) :=
       Set.ext fun _ ↦ cyl_eq_basepoint_iff X f
     rw [this]
-    exact (isClosed_singleton.preimage continuous_fst).union
+    exact ((hX k).preimage continuous_fst).union
       ((isClosed_singleton.preimage continuous_snd).inter
-        (isClosed_singleton.preimage ((map_continuous (f k)).comp continuous_fst)))
+        ((hX (k + 1)).preimage ((map_continuous (f k)).comp continuous_fst)))
   -- The preimage in the `k`-th cylinder consists of the points of `S`, the ends which are glued to
   -- points of `S`, and, if `S` contains a point over a basepoint, those sent to the basepoint.
   have : Sigma.mk (β := fun n ↦ (X n).carrier × I) k ⁻¹'
@@ -235,14 +237,17 @@ instance [∀ n, T1Space (X n).carrier] : T1Space (reducedTelescope X f).carrier
     · exact ⟨n, x, t, ht, rfl⟩
   refine ⟨fun z ↦ ?_⟩
   obtain ⟨n, x, t, ht, rfl⟩ := h z
-  simpa using isClosed_image_of_forall_ne_one X f (S := {⟨n, x, t⟩}) isClosed_singleton
+  simpa using isClosed_image_of_forall_ne_one X f (fun _ ↦ isClosed_singleton)
+    (S := {⟨n, x, t⟩}) isClosed_singleton
     (by simpa using ht)
 
 /-- The inclusion of the `n`-th space, as the beginning of the `n`-th cylinder. -/
 def ι (n : ℕ) : Hom (X n) (reducedTelescope X f) :=
   ⟨(cyl X f n).comp ⟨fun x ↦ (x, 0), by fun_prop⟩, cyl_basepoint X f n 0⟩
 
-/-- The inclusion of the `n`-th space sends `x` to the point `(x, 0)` of the `n`-th cylinder. -/
+/-- The inclusion of the `n`-th space sends `x` to the point `(x, 0)` of the `n`-th cylinder, which
+is the normal form for `simp`. -/
+@[simp]
 theorem ι_apply (n : ℕ) (x : (X n).carrier) :
     ι X f n x = cyl X f n (x, 0) :=
   (rfl)
@@ -250,6 +255,7 @@ theorem ι_apply (n : ℕ) (x : (X n).carrier) :
 /-- The inclusions of the stages are injective. -/
 theorem ι_injective (n : ℕ) : Function.Injective (ι X f n) := by
   intro x y h
+  rw [ι_apply, ι_apply] at h
   rcases (cyl_eq_cyl_iff_of_ne_one X f (p := ⟨n, x, 0⟩) (q := ⟨n, y, 0⟩) zero_ne_one).1 h with
     h | h | h
   · rcases (cyl_eq_basepoint_iff X f).1 h.1 with h' | h'
@@ -258,33 +264,32 @@ theorem ι_injective (n : ℕ) : Function.Injective (ι X f n) := by
   · simpa using h
   · exact (zero_ne_one h.1).elim
 
-/-- The stages of the telescope of a sequence of `T₁` spaces are closed subspaces. -/
-theorem isClosedEmbedding_ι [∀ n, T1Space (X n).carrier] (n : ℕ) :
+/-- The stages of the telescope are closed subspaces, if the basepoints of the sequence are
+closed. -/
+theorem isClosedEmbedding_ι (hX : ∀ n, IsClosed ({(X n).basepoint} : Set (X n).carrier)) (n : ℕ) :
     IsClosedEmbedding (ι X f n) := by
   refine .of_continuous_injective_isClosedMap (map_continuous _) (ι_injective X f n) fun C hC ↦ ?_
   have hS : IsClosed (Sigma.mk (β := fun n ↦ (X n).carrier × I) n '' (C ×ˢ {0})) :=
     isClosedMap_sigmaMk _ (hC.prod isClosed_singleton)
-  convert isClosed_image_of_forall_ne_one X f hS (by
+  convert isClosed_image_of_forall_ne_one X f hX hS (by
     rintro _ ⟨p, hp, rfl⟩ h
     exact zero_ne_one (hp.2.symm.trans h)) using 1
   ext z
   constructor
   · rintro ⟨x, hx, rfl⟩
-    exact ⟨_, ⟨(x, 0), ⟨hx, rfl⟩, rfl⟩, rfl⟩
+    exact ⟨_, ⟨(x, 0), ⟨hx, rfl⟩, rfl⟩, (ι_apply X f n x).symm⟩
   · rintro ⟨_, ⟨⟨x, _⟩, ⟨hx, rfl⟩, rfl⟩, rfl⟩
-    exact ⟨x, hx, rfl⟩
+    exact ⟨x, hx, ι_apply X f n x⟩
 
 /-- The inclusion of a stage is pointed homotopic to `f n` followed by the inclusion of the next
 stage. -/
-theorem homotopicRel_ι_comp_ι (n : ℕ) :
+theorem homotopicRel_ι_ι_comp (n : ℕ) :
     (ι X f n).toContinuousMap.HomotopicRel
       ((ι X f (n + 1)).toContinuousMap.comp (f n).toContinuousMap) {(X n).basepoint} :=
   ⟨{ toFun p := cyl X f n (p.2, p.1)
-     map_zero_left _ := rfl
-     map_one_left x := cyl_one X f n x
-     prop' t x hx := by
-       rw [Set.mem_singleton_iff.1 hx]
-       exact (cyl_basepoint X f n t).trans (cyl_basepoint X f n 0).symm }⟩
+     map_zero_left x := by simp
+     map_one_left x := by simp
+     prop' t x hx := by simp [Set.mem_singleton_iff.1 hx] }⟩
 
 section Desc
 
@@ -323,9 +328,8 @@ theorem desc_cyl (n : ℕ) (p : (X n).carrier × I) :
     desc H h₁ h₀ (cyl X f n p) = H n p :=
   (rfl)
 
-@[simp]
-theorem desc_ι (n : ℕ) (x : (X n).carrier) : desc H h₁ h₀ (ι X f n x) = H n (x, 0) :=
-  (rfl)
+theorem desc_ι (n : ℕ) (x : (X n).carrier) : desc H h₁ h₀ (ι X f n x) = H n (x, 0) := by
+  rw [ι_apply, desc_cyl]
 
 /-- Two based maps out of the telescope agree if they agree on the cylinders. -/
 @[ext]
@@ -345,7 +349,7 @@ theorem exists_comp_ι_eq_iff (h : ∀ n, Hom (X n) Z) :
   constructor
   · rintro ⟨d, hd⟩ n
     simpa [← hd, ContinuousMap.comp_assoc] using
-      (homotopicRel_ι_comp_ι X f n).comp_continuousMap d.toContinuousMap
+      (homotopicRel_ι_ι_comp X f n).comp_continuousMap d.toContinuousMap
   · intro H
     refine ⟨desc (fun n ↦ (H n).some.toContinuousMap.comp .prodSwap) (fun n x ↦ by simp)
       fun n t ↦ ((H n).some.eq_fst t rfl).trans (h n).map_basepoint, fun n ↦
@@ -409,26 +413,40 @@ private def tailProjCyl : ∀ n, C((X n).carrier × I,
 private def tailProj :
     Hom (reducedTelescope X f) (reducedTelescope (fun n ↦ X (n + 1)) fun n ↦ f (n + 1)) :=
   desc (tailProjCyl X f)
-    (fun | 0, _ => rfl | n + 1, x => cyl_one (fun n ↦ X (n + 1)) (fun n ↦ f (n + 1)) n x)
+    (fun
+      -- On the first cylinder `tailProjCyl` is, by definition, `f 0` followed by the first stage.
+      | 0, x => (ι_apply (fun n ↦ X (n + 1)) (fun n ↦ f (n + 1)) 0 (f 0 x))
+      | n + 1, x => cyl_one (fun n ↦ X (n + 1)) (fun n ↦ f (n + 1)) n x)
     (fun
       | 0, _ => (congrArg _ (f 0).map_basepoint).trans
           (ι (fun n ↦ X (n + 1)) (fun n ↦ f (n + 1)) 0).map_basepoint
       | n + 1, t => cyl_basepoint (fun n ↦ X (n + 1)) (fun n ↦ f (n + 1)) n t)
+
+private theorem tailProj_cyl_zero (p : (X 0).carrier × I) :
+    tailProj X f (cyl X f 0 p) = ι (fun n ↦ X (n + 1)) (fun n ↦ f (n + 1)) 0 (f 0 p.1) := by
+  rw [tailProj, desc_cyl]
+  -- The definition of `tailProjCyl` on the first cylinder.
+  rfl
+
+private theorem tailProj_cyl_succ (k : ℕ) (p : (X (k + 1)).carrier × I) :
+    tailProj X f (cyl X f (k + 1) p) = cyl (fun n ↦ X (n + 1)) (fun n ↦ f (n + 1)) k p := by
+  rw [tailProj, desc_cyl, tailProjCyl]
 
 private theorem tailProj_mem_initialPart {N : ℕ} {z : (reducedTelescope X f).carrier}
     (hz : z ∈ initialPart X f (N + 1)) :
     tailProj X f z ∈ initialPart (fun n ↦ X (n + 1)) (fun n ↦ f (n + 1)) N := by
   have h₀ (p) : tailProj X f (cyl X f 0 p) ∈
       initialPart (fun n ↦ X (n + 1)) (fun n ↦ f (n + 1)) N :=
-    Or.inl ⟨f 0 p.1, by rw [tailProj, desc_cyl]; rfl⟩
+    Or.inl ⟨f 0 p.1, (tailProj_cyl_zero X f p).symm⟩
   rcases hz with ⟨x, rfl⟩ | hz
-  · exact h₀ (x, 0)
+  · rw [ι_apply]
+    exact h₀ (x, 0)
   · simp only [mem_iUnion] at hz
     obtain ⟨k, hk, p, rfl⟩ := hz
     cases k with
     | zero => exact h₀ p
     | succ k =>
-      rw [tailProj, desc_cyl]
+      rw [tailProj_cyl_succ]
       exact cyl_mem_initialPart (fun n ↦ X (n + 1)) (fun n ↦ f (n + 1))
         (Nat.lt_of_succ_lt_succ hk) p
 
@@ -480,7 +498,8 @@ private theorem exists_homotopicRel_ι_comp_of_forall_mem (N : ℕ) :
     intro X f _ K g hg
     -- The first stage is a closed subspace, so `g` factors through it.
     choose g' hg' using fun x ↦ (by simpa [initialPart] using hg x : ∃ y, ι X f 0 y = g x)
-    have hc : Continuous g' := (isClosedEmbedding_ι X f 0).isInducing.continuous_iff.2 <| by
+    have hι := isClosedEmbedding_ι X f (fun _ ↦ isClosed_singleton) 0
+    have hc : Continuous g' := hι.isInducing.continuous_iff.2 <| by
       simpa only [Function.comp_def, hg'] using map_continuous g
     refine ⟨0, ⟨⟨g', hc⟩, ι_injective X f 0 ?_⟩, ?_⟩
     · simp [hg']
