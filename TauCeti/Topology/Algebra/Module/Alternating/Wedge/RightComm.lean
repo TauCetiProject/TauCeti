@@ -28,8 +28,8 @@ With the other bracketing the first two factors are exchanged in the same way:
 
 * `ContinuousAlternatingMap.pairedWedge_pairedWedge_right_comm`: the exchange of the last two
   factors.
-* `ContinuousAlternatingMap.pairedWedge_pairedWedge_left_comm`: the exchange of the first two
-  factors.
+* `ContinuousAlternatingMap.pairedWedge_pairedWedge_eq_smul_pairedWedge_pairedWedge_swap`: the exchange
+  of the first two factors.
 
 ## References
 
@@ -137,7 +137,7 @@ theorem pairedWedge_pairedWedge_right_comm (mu₁₂ : F₁ →L[ℝ] F₂ →L[
 /-- **Exchanging the first two factors of an iterated wedge**:
 `ψ ∧ (φ ∧ χ) = (-1) ^ (n * a) (φ ∧ ψ) ∧ χ` for `φ` of degree `n` and `ψ` of degree `a`, along
 pairings with the same trilinear composite `nu y (mu₁₃ x z) = mu (mu₁₂ x y) z`. -/
-theorem pairedWedge_pairedWedge_left_comm (mu₁₂ : F₁ →L[ℝ] F₂ →L[ℝ] F₁₂)
+theorem pairedWedge_pairedWedge_eq_smul_pairedWedge_pairedWedge_swap (mu₁₂ : F₁ →L[ℝ] F₂ →L[ℝ] F₁₂)
     (mu : F₁₂ →L[ℝ] F₃ →L[ℝ] G) (mu₁₃ : F₁ →L[ℝ] F₃ →L[ℝ] F₁₃) (nu : F₂ →L[ℝ] F₁₃ →L[ℝ] G)
     (h₁₂ : Continuous (Function.uncurry fun x y ↦ mu₁₂ x y))
     (hmu : Continuous (Function.uncurry fun x y ↦ mu x y))

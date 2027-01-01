@@ -209,8 +209,8 @@ theorem exists_coe_eq_bilin_of_contDiffOn {𝕜 F₂ F₃ : Type*} [Nontrivially
     [NormedAlgebra ℝ 𝕜] [NormedSpace 𝕜 F] [NormedAddCommGroup F₂] [NormedSpace ℝ F₂]
     [NormedSpace 𝕜 F₂] [NormedAddCommGroup F₃] [NormedSpace ℝ F₃] [NormedSpace 𝕜 F₃]
     (B : F →L[𝕜] F₂ →L[𝕜] F₃) {g : E → F₂} (hg : ContDiffOn ℝ n g Ω) (φ : 𝓓^{n}(Ω, F)) :
-    ∃ ψ : 𝓓^{n}(Ω, F₃), ⇑ψ = fun x ↦ B (φ x) (g x) :=
-  exists_coe_eq_clm_apply_of_tsupport_inter_subset (𝕜 := ℝ)
+    ∃ ψ : 𝓓^{n}(Ω, F₃), ⇑ψ = fun x ↦ B (φ x) (g x) := by
+  simpa using exists_coe_eq_clm_apply_of_tsupport_inter_subset (𝕜 := ℝ)
     (hg.continuousLinearMap_comp (B.bilinearRestrictScalars ℝ ℝ).flip) Set.inter_subset_right φ
 
 /-- **A test function times a function `C^n` on `Ω` is a test function.** If `g` is `C^n` on

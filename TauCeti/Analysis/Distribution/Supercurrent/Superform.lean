@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Calculus.Superform.Integral
 public import TauCeti.Analysis.Distribution.Supercurrent.Basic
 import TauCeti.Algebra.Ring.NegOnePow
 import TauCeti.Analysis.Distribution.TestFunction.Integral
-import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.Topology.Algebra.Module.Alternating.Wedge.RightComm
 
@@ -124,56 +123,37 @@ theorem superformCurrent_comp_monoCLM (hn : n ≤ n') (hΩ : Ω' ≤ Ω)
     (b.superformCurrent h B Ω α : 𝓓^{n}(Ω, (E × E) [⋀^Fin l]→L[ℝ] F₂) →L[ℝ] G) ∘L
         (monoCLM ℝ : 𝓓^{n'}(Ω', (E × E) [⋀^Fin l]→L[ℝ] F₂) →L[ℝ] _) =
       b.superformCurrent h B Ω' α := by
-  ext η
-  rw [ContinuousLinearMap.comp_apply, superformCurrent_apply b h B hα,
-    superformCurrent_apply b h B (hα.mono_set hΩ), coe_monoCLM_of_le hn hΩ]
+  unfold superformCurrent
+  exact integralAgainstBilinCLM_comp_monoCLM _ hn hΩ hα
 
 @[simp]
 theorem superformCurrent_zero :
     (b.superformCurrent h B Ω (0 : E → (E × E) [⋀^Fin k]→L[ℝ] F₁) :
       𝓓^{n}(Ω, (E × E) [⋀^Fin l]→L[ℝ] F₂) →L[ℝ] G) = 0 := by
-  have h0 : LocallyIntegrableOn (0 : E → (E × E) [⋀^Fin k]→L[ℝ] F₁) Ω b.addHaar :=
-    fun _ _ ↦ integrableAtFilter_zero
-  ext η
-  rw [superformCurrent_apply b h B h0]
-  simp [superformIntegral_def]
+  unfold superformCurrent
+  exact integralAgainstBilinCLM_zero _ _
 
 /-- The supercurrent of a sum of locally integrable superforms is the sum of the supercurrents. -/
 theorem superformCurrent_add (hα : LocallyIntegrableOn α Ω b.addHaar)
     (hβ : LocallyIntegrableOn β Ω b.addHaar) :
     (b.superformCurrent h B Ω (α + β) : 𝓓^{n}(Ω, (E × E) [⋀^Fin l]→L[ℝ] F₂) →L[ℝ] G) =
       b.superformCurrent h B Ω α + b.superformCurrent h B Ω β := by
-  ext η
-  rw [_root_.add_apply, superformCurrent_apply b h B (hα.add hβ), superformCurrent_apply b h B hα,
-    superformCurrent_apply b h B hβ, ← superformIntegral_add b h
-      (b.integrable_pairedWedge_apply_interleave h B hα η)
-      (b.integrable_pairedWedge_apply_interleave h B hβ η)]
-  congr 1
-  ext x v
-  simp [pairedWedge_add_left]
+  unfold superformCurrent
+  exact integralAgainstBilinCLM_add _ hα hβ
 
 @[simp]
 theorem superformCurrent_smul (c : ℝ) (α : E → (E × E) [⋀^Fin k]→L[ℝ] F₁) :
     (b.superformCurrent h B Ω (c • α) : 𝓓^{n}(Ω, (E × E) [⋀^Fin l]→L[ℝ] F₂) →L[ℝ] G) =
       c • b.superformCurrent h B Ω α := by
-  by_cases hα : LocallyIntegrableOn α Ω b.addHaar
-  · ext η
-    rw [_root_.smul_apply, superformCurrent_apply b h B (hα.smul c),
-      superformCurrent_apply b h B hα, ← superformIntegral_smul]
-    congr 1
-    ext x v
-    simp [pairedWedge_smul_left]
-  · rcases eq_or_ne c 0 with rfl | hc
-    · simp
-    · rw [superformCurrent_of_not_locallyIntegrableOn b h B hα,
-        superformCurrent_of_not_locallyIntegrableOn b h B fun hcα ↦
-          hα (((locallyIntegrableOn_smul_iff c).1 hcα).resolve_left hc), smul_zero]
+  unfold superformCurrent
+  exact integralAgainstBilinCLM_smul _ _ c α
 
 @[simp]
 theorem superformCurrent_neg (α : E → (E × E) [⋀^Fin k]→L[ℝ] F₁) :
     (b.superformCurrent h B Ω (-α) : 𝓓^{n}(Ω, (E × E) [⋀^Fin l]→L[ℝ] F₂) →L[ℝ] G) =
       -b.superformCurrent h B Ω α := by
-  rw [← neg_one_smul ℝ α, superformCurrent_smul, neg_one_smul]
+  unfold superformCurrent
+  exact integralAgainstBilinCLM_neg _ _ α
 
 /-- The supercurrent of a superform depends on the basis only through its Haar measure: for another
 basis `b'` it is multiplied by the absolute value of the determinant of `b'` in the basis `b`. -/
@@ -246,19 +226,16 @@ theorem supercurrentWedge_superformCurrent {F₃ F₁₂ F₁₃ : Type*} [Norme
   have : FiniteDimensional ℝ E := b.finiteDimensional_of_finite
   have hαγ : LocallyIntegrableOn (fun x ↦ pairedWedge μ' μ'.continuous₂ (α x) (γ x)) Ω
       b.addHaar := by
-    refine (locallyIntegrableOn_iff Ω.isOpen.isLocallyClosed).2 fun K hK hKc ↦ ?_
-    simpa using (ContinuousAlternatingMap.pairedWedgeCLM
-      μ').flip.integrableOn_of_bilin_of_continuousOn_of_ae_mem
-        (hγ.integrableOn_compact_subset hK hKc) (hα.continuousOn.mono hK) hKc
-        (ae_restrict_mem hKc.measurableSet)
+    simpa using hγ.continuousOn_clm_apply Ω.isOpen.isLocallyClosed
+      ((ContinuousAlternatingMap.pairedWedgeCLM μ').continuous.comp_continuousOn hα.continuousOn)
   ext η
   rw [ContinuousLinearMap.supercurrentWedge_apply, superformCurrent_apply b h ν hγ,
     superformCurrent_apply b _ ν' hαγ, ← superformIntegral_smul, superformIntegral_def,
     superformIntegral_def]
   congr 1
   ext x
-  have key := pairedWedge_pairedWedge_left_comm μ' ν' μ ν μ'.continuous₂ ν'.continuous₂
-    μ.continuous₂ ν.continuous₂ hμ (α x) (γ x) (η x) (b.interleave h)
+  have key := pairedWedge_pairedWedge_eq_smul_pairedWedge_pairedWedge_swap μ' ν' μ ν
+    μ'.continuous₂ ν'.continuous₂ μ.continuous₂ ν.continuous₂ hμ (α x) (γ x) (η x) (b.interleave h)
   rw [interleave_comp_cast] at key
   rw [Pi.smul_apply, _root_.smul_apply, pairedWedgeCLM_rfl_apply, key, smul_smul, ← pow_add,
     Even.neg_one_pow (by grind), one_smul]

@@ -52,6 +52,10 @@ supercurrents whose degrees are equal only propositionally can be added and comp
 
 ## Main results
 
+* `ContinuousLinearMap.supercurrentDerivAlong_comp_monoCLM`,
+  `ContinuousLinearMap.supercurrentWedge_comp_monoCLM`,
+  `TauCeti.comp_monoCLM_mem_supercurrentBidegree`: the derivatives, the product with a superform and
+  the bidegree are compatible with the restriction to an open subset.
 * `ContinuousLinearMap.supercurrentDerivFst_supercurrentDerivFst`,
   `ContinuousLinearMap.supercurrentDerivSnd_supercurrentDerivSnd`,
   `ContinuousLinearMap.supercurrentDerivFst_supercurrentDerivSnd`: `d'` and `d''` square to zero and
@@ -261,7 +265,7 @@ theorem supercurrentWedge_supercurrentWedge {F₁₂ F₁₃ F' : Type*} [Normed
       (-1 : ℝ) ^ (k * j) • TestFunction.pairedWedgeCLM ν' (by omega)
         (ContDiffOn.pairedWedge (contDiffOn_const (c := μ')) hα hγ) η := by
     ext x v
-    simpa using pairedWedge_pairedWedge_left_comm μ' ν' μ ν
+    simpa using pairedWedge_pairedWedge_eq_smul_pairedWedge_pairedWedge_swap μ' ν' μ ν
       μ'.continuous₂ ν'.continuous₂ μ.continuous₂ ν.continuous₂ hμ (α x) (γ x) (η x) v
   simp only [supercurrentWedge_apply, key, _root_.map_smul, smul_smul, ← pow_add]
   rw [neg_one_pow_congr (show Even _ ↔ Even ((k + j) * (j + (k + l))) by grind)]
@@ -297,12 +301,27 @@ theorem mem_supercurrentBidegree_iff : T ∈ supercurrentBidegree F G Ω m p q �
       (∀ x, η x ∈ bidegree ℝ E E F (Fin m) a b) → T η = 0 :=
   Iff.rfl
 
+/-- The restriction of a supercurrent of bidegree `(p, q)` to an open subset has bidegree `(p, q)`.
+For `Ω' ⊄ Ω` it is zero. -/
+theorem comp_monoCLM_mem_supercurrentBidegree (hT : T ∈ supercurrentBidegree F G Ω m p q) :
+    T ∘L (monoCLM ℝ : 𝓓(Ω', (E × E) [⋀^Fin m]→L[ℝ] F) →L[ℝ] _) ∈
+      supercurrentBidegree F G Ω' m p q := by
+  rw [mem_supercurrentBidegree_iff] at hT ⊢
+  intro a b h η hη
+  rw [ContinuousLinearMap.comp_apply]
+  refine hT a b h _ fun x ↦ ?_
+  rw [monoCLM_apply]
+  split_ifs
+  · exact hη x
+  · exact Submodule.zero_mem _
+
 /-- For `p + a = r`, `q + b = r` and `a + b = m`, where `r` is the dimension of `E`, a supercurrent
 on test superforms of degree `m` has bidegree `(p, q)` if and only if its value on a test superform
 depends only on the component of bidegree `(a, b)` of the latter. -/
 theorem mem_supercurrentBidegree_iff_forall_apply_eq {a b : ℕ} (hp : p + a = finrank ℝ E)
     (hq : q + b = finrank ℝ E) (hm : a + b = m) : T ∈ supercurrentBidegree F G Ω m p q ↔
       ∀ η, T (postcompCLM (bidegreeComponentCLM a) η) = T η := by
+  rw [mem_supercurrentBidegree_iff]
   refine ⟨fun hT η ↦ ?_, fun hT a' b' h η hη ↦ ?_⟩
   · conv_rhs => rw [← sum_postcompCLM_bidegreeComponentCLM η, _root_.map_sum]
     symm
@@ -325,7 +344,8 @@ theorem supercurrentBidegree_eq_bot (h : p + q + m ≠ 2 * finrank ℝ E) :
     supercurrentBidegree F G Ω m p q = (⊥ : Submodule ℝ _) := by
   refine (Submodule.eq_bot_iff _).2 fun T hT ↦ ContinuousLinearMap.ext fun η ↦ ?_
   rw [← sum_postcompCLM_bidegreeComponentCLM η, _root_.map_sum, _root_.zero_apply]
-  refine Finset.sum_eq_zero fun i hi ↦ hT i (m - i) (by simp at hi; omega) _ fun x ↦ ?_
+  refine Finset.sum_eq_zero fun i hi ↦
+    mem_supercurrentBidegree_iff.1 hT i (m - i) (by simp at hi; omega) _ fun x ↦ ?_
   simpa using bidegreeComponent_mem_bidegree (by simp at hi ⊢; omega) (η x)
 
 variable (F G Ω) in
@@ -381,6 +401,7 @@ theorem supercurrentDerivFst_mem_supercurrentBidegree
     {T : 𝓓(Ω, (E × E) [⋀^Fin (l + 1)]→L[ℝ] F) →L[ℝ] G}
     (hT : T ∈ supercurrentBidegree F G Ω (l + 1) p q) :
     supercurrentDerivFst T ∈ supercurrentBidegree F G Ω l (p + 1) q := by
+  rw [mem_supercurrentBidegree_iff] at hT ⊢
   intro a b h η hη
   have hη' : IsSuperformOn a b η Set.univ := ⟨η.contDiff.contDiffOn, fun x _ ↦ hη x⟩
   rw [supercurrentDerivAlong_apply, hT (a + 1) b (by omega) _ fun x ↦ by
@@ -391,6 +412,7 @@ theorem supercurrentDerivSnd_mem_supercurrentBidegree
     {T : 𝓓(Ω, (E × E) [⋀^Fin (l + 1)]→L[ℝ] F) →L[ℝ] G}
     (hT : T ∈ supercurrentBidegree F G Ω (l + 1) p q) :
     supercurrentDerivSnd T ∈ supercurrentBidegree F G Ω l p (q + 1) := by
+  rw [mem_supercurrentBidegree_iff] at hT ⊢
   intro a b h η hη
   have hη' : IsSuperformOn a b η Set.univ := ⟨η.contDiff.contDiffOn, fun x _ ↦ hη x⟩
   rw [supercurrentDerivAlong_apply, hT a (b + 1) (by omega) _ fun x ↦ by
@@ -405,6 +427,7 @@ theorem supercurrentWedge_mem_supercurrentBidegree {F₁ F₂ F₃ : Type*} [Nor
     supercurrentWedge μ h hα.contDiffOn T ∈
       supercurrentBidegree F₂ G Ω l (p' + p) (q' + q) := by
   subst h
+  rw [mem_supercurrentBidegree_iff] at hT ⊢
   intro a b hab η hη
   rw [supercurrentWedge_apply, hT (p' + a) (q' + b) (by omega) _ fun x ↦ ?_, smul_zero]
   by_cases hx : x ∈ (Ω : Set E)
