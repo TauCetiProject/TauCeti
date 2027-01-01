@@ -117,7 +117,7 @@ private theorem whittakerCoefficient_leftCornerGL_map_zero_mul_eq_of_mk_eq_lastR
   rw [UpperUnitriangularQuotient.apply_leftCornerGL_map_zero_mul_eq_of_mk_eq
     (whittakerCoefficient_upperUnitriangularGroupMap_mul hK hφ) (δ := leftCornerGL p.out 0 * s ξ)
     (by rw [h, ← UpperUnitriangularQuotient.lastRowEquiv_mk s hs, Quotient.out_eq]), ← mul_assoc]
-  simp [Function.comp_def, ← Pi.zero_def]
+  simp
 
 /-- **The Fourier expansion of a cuspidal function on `GLₙ(𝔸)`.** Let `ψ` be a nontrivial
 continuous character of `𝔸` trivial on `K`, and let `φ` be a continuous function on `GL (n + 1)`

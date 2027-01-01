@@ -57,7 +57,7 @@ the reciprocals of a large power of the affine height are summable over `K^d`.
 * `TauCeti.finite_setOf_mulHeightAff_le`: the `d`-tuples of affine height at most `R` form a finite
   set with at most the `d`-th power of that number of elements.
 * `TauCeti.exists_ncard_setOf_mulHeightAff_le`: the resulting polynomial bound for `R ≥ 1`.
-* `TauCeti.exists_summable_inv_mulHeightAff_pow`: the reciprocals of some power of the affine height
+* `TauCeti.exists_summable_mulHeightAff_pow_inv`: the reciprocals of some power of the affine height
   are summable over `K^ι`.
 
 ## References
@@ -250,7 +250,7 @@ theorem exists_ncard_setOf_mulHeightAff_le [Finite ι] :
 omit [Fintype ι] in
 /-- For a number field `K` and a finite type `ι`, the reciprocals of some power of the affine height
 are summable over `K^ι`. -/
-theorem exists_summable_inv_mulHeightAff_pow [Finite ι] :
+theorem exists_summable_mulHeightAff_pow_inv [Finite ι] :
     ∃ r : ℕ, Summable fun x : ι → K ↦ (mulHeightAff x ^ r)⁻¹ := by
   obtain ⟨C, N, h⟩ := exists_ncard_setOf_mulHeightAff_le K ι
   have hfin (R : ℝ) : {x : ι → K | mulHeightAff x ≤ R}.Finite :=

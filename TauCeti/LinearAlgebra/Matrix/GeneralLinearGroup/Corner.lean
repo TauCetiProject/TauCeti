@@ -55,12 +55,10 @@ and `y` has entries in `I` (`TauCeti.unitsMap_mapMatrix_leftCornerGL_eq_one_iff`
 * `TauCeti.leftCornerGL_zero`: `L(a, 0)` is the stabilization `a ⊕ 1`, and
   `TauCeti.rightCornerGL_zero`: `R(b, 0)` is the extension `1 ⊕ b`.
 * `TauCeti.transvectionUnit_succ_eq_rightCornerGL`,
-  `TauCeti.transvectionUnit_castSucc_eq_leftCornerGL`,
   `TauCeti.transvectionUnit_castSucc_last_eq_leftCornerGL`,
   `TauCeti.transvectionUnit_zero_succ_eq_rightCornerGL`: an elementary matrix whose two indices
-  avoid `0` is `R(e, 0)` for an elementary matrix `e` of size `n`, one whose two indices avoid the
-  last index is `L(e, 0)`, one of the last column is `L(1, y)`, and one of the first row is
-  `R(1, p)`.
+  avoid `0` is `R(e, 0)` for an elementary matrix `e` of size `n`, one of the last column is
+  `L(1, y)`, and one of the first row is `R(1, p)`.
 * `TauCeti.transvectionWeylElement_succ_eq_rightCornerGL`: the same for the signed Weyl word
   exchanging two indices other than `0`.
 * `TauCeti.leftCornerGL_mem_elementarySubgroup`, `TauCeti.rightCornerGL_mem_elementarySubgroup`:
@@ -75,7 +73,9 @@ and `y` has entries in `I` (`TauCeti.unitsMap_mapMatrix_leftCornerGL_eq_one_iff`
   matrices `L(1, y)`, respectively `R(1, p)`.
 * `TauCeti.leftCornerGL_map`, `TauCeti.rightCornerGL_map`,
   `TauCeti.generalLinearGroupMap_leftCornerGL`,
-  `TauCeti.generalLinearGroupMap_rightCornerGL`: compatibility with ring homomorphisms, and
+  `TauCeti.generalLinearGroupMap_rightCornerGL`: compatibility with ring homomorphisms, with
+  `TauCeti.generalLinearGroupMap_leftCornerGL_zero` and
+  `TauCeti.generalLinearGroupMap_rightCornerGL_zero` for a zero column or row, and
   `TauCeti.unitsMap_mapMatrix_leftCornerGL_eq_one_iff`,
   `TauCeti.unitsMap_mapMatrix_rightCornerGL_eq_one_iff`,
   `TauCeti.unitsMap_mapMatrix_leftCornerGL_mul_transvectionUnit_eq_one_iff`: the congruence
@@ -406,16 +406,6 @@ theorem transvectionUnit_succ_eq_rightCornerGL {i j : Fin n} (hij : i ≠ j) (t 
     simp [coe_transvectionUnit_eq_one_add_single, Matrix.one_apply, Matrix.single_apply,
       Fin.succ_ne_zero, (Fin.succ_ne_zero _).symm]
 
-/-- An elementary matrix at two of the first `n` indices is the left corner matrix of the
-elementary matrix of size `n` at those indices. -/
-theorem transvectionUnit_castSucc_eq_leftCornerGL {i j : Fin n} (hij : i ≠ j) (t : A) :
-    transvectionUnit (Fin.castSucc_injective n |>.ne hij) t =
-      leftCornerGL (transvectionUnit hij t) 0 := by
-  ext k l
-  induction k using Fin.lastCases <;> induction l using Fin.lastCases <;>
-    simp [coe_transvectionUnit_eq_one_add_single, Matrix.one_apply, Matrix.single_apply,
-      Fin.castSucc_ne_last, (Fin.castSucc_ne_last _).symm]
-
 /-- The signed Weyl word at two of the last `n` indices is the right corner matrix of the signed
 Weyl word of size `n` at those indices. -/
 theorem transvectionWeylElement_succ_eq_rightCornerGL {i j : Fin n} (hij : i ≠ j) :
@@ -573,6 +563,13 @@ theorem generalLinearGroupMap_leftCornerGL {R S : Type*} [CommRing R] [CommRing 
       leftCornerGL (GeneralLinearGroup.map f a) (f ∘ y) :=
   (leftCornerGL_map f a y).symm
 
+/-- The image of `L(a, 0)` under `Matrix.GeneralLinearGroup.map f` is `L(f a, 0)`. -/
+@[simp]
+theorem generalLinearGroupMap_leftCornerGL_zero {R S : Type*} [CommRing R] [CommRing S]
+    (f : R →+* S) (a : GL (Fin n) R) :
+    GeneralLinearGroup.map f (leftCornerGL a 0) = leftCornerGL (GeneralLinearGroup.map f a) 0 := by
+  rw [generalLinearGroupMap_leftCornerGL, Pi.comp_zero, map_zero, Function.const_zero]
+
 /-- Applying a ring homomorphism to the entries of `R(b, p)` gives `R(f b, f p)`. -/
 theorem rightCornerGL_map (f : A →+* B) (b : GL (Fin n) A) (p : Fin n → A) :
     rightCornerGL (Units.map (f.mapMatrix (m := Fin n)).toMonoidHom b) (f ∘ p) =
@@ -589,6 +586,13 @@ theorem generalLinearGroupMap_rightCornerGL {R S : Type*} [CommRing R] [CommRing
     GeneralLinearGroup.map f (rightCornerGL b p) =
       rightCornerGL (GeneralLinearGroup.map f b) (f ∘ p) :=
   (rightCornerGL_map f b p).symm
+
+/-- The image of `R(b, 0)` under `Matrix.GeneralLinearGroup.map f` is `R(f b, 0)`. -/
+@[simp]
+theorem generalLinearGroupMap_rightCornerGL_zero {R S : Type*} [CommRing R] [CommRing S]
+    (f : R →+* S) (b : GL (Fin n) R) :
+    GeneralLinearGroup.map f (rightCornerGL b 0) = rightCornerGL (GeneralLinearGroup.map f b) 0 := by
+  rw [generalLinearGroupMap_rightCornerGL, Pi.comp_zero, map_zero, Function.const_zero]
 
 /-- `L(a, y)` is sent to the identity by a ring homomorphism `f` exactly when `a` is and `f`
 kills the entries of `y`. For the quotient map by an ideal `I`, this says that `L(a, y)` is

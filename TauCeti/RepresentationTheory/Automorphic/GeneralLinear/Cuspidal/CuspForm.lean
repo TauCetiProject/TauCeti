@@ -7,9 +7,9 @@ module
 
 public import TauCeti.RepresentationTheory.Automorphic.CuspForm
 public import TauCeti.RepresentationTheory.Automorphic.GeneralLinear.Cuspidal.Convergence
-import Mathlib.Topology.Algebra.Group.OpenMapping
 import Mathlib.Topology.Baire.LocallyCompactRegular
 import TauCeti.NumberTheory.NumberField.Global.Adeles.BlockUnipotent
+import TauCeti.Topology.Algebra.Group.Strict
 
 /-!
 # The Fourier expansion of cusp forms on `GLₙ`
@@ -20,8 +20,9 @@ topological rings from `Mₙ(K_∞)` to a finite-dimensional normed real algebra
 which automorphic forms and the spaces `TauCeti.adelicSmoothFunctions.cuspForms` are defined. This
 file translates cuspidality along the unipotent radicals of the standard maximal parabolic
 subgroups, in the sense of those spaces, into `TauCeti.GlobalNumberFields.HasVanishingConstantTerms`
-for the pullback to `GLₙ(𝔸)`. So the Fourier expansion of Piatetski-Shapiro and Shalika holds for
-cusp forms of uniform moderate growth, with locally uniform convergence.
+for the pullback to `GLₙ(𝔸)`. So the Fourier expansion of Piatetski-Shapiro and Shalika holds, with
+locally uniform convergence, for invariant functions of uniform moderate growth whose constant terms
+vanish, and in particular for cusp forms of uniform moderate growth.
 
 Automorphic forms are only assumed to have moderate growth, so uniform moderate growth, with one
 exponent for all derivatives, is a separate hypothesis. For functions finite under a maximal compact
@@ -32,13 +33,17 @@ subgroup and the centre of the enveloping algebra it follows from
 
 * `TauCeti.GlobalNumberFields.hasVanishingConstantTerms_comp_adelicGLToUnitsProd_iff`: the
   comparison of the two notions of vanishing constant terms.
+* `TauCeti.GlobalNumberFields.hasSumLocallyUniformly_whittakerCoefficient_of_constantTerm_eq_zero`:
+  the Fourier expansion of an invariant function of uniform moderate growth with vanishing constant
+  terms.
 * `TauCeti.GlobalNumberFields.hasSumLocallyUniformly_whittakerCoefficient_of_mem_cuspForms`: the
-  Fourier expansion of a cusp form of uniform moderate growth.
+  case of a cusp form.
 
 ## References
 
 * J. W. Cogdell, *Lectures on L-functions, converse theorems, and functoriality for `GLₙ`*, in
   *Lectures on Automorphic L-functions*, Fields Institute Monographs 20 (2004), Lecture 4, §1.
+* J. A. Shalika, *The multiplicity one theorem for `GLₙ`*, Ann. of Math. 100 (1974), 171–193, §5.
 -/
 
 public section
@@ -107,36 +112,55 @@ theorem hasVanishingConstantTerms_comp_adelicGLToUnitsProd_iff (he : Continuous 
 
 end Comparison
 
-/-- A continuous ring isomorphism from the matrices over `K_∞` to a finite-dimensional normed real
-algebra is a homeomorphism, by the open mapping theorem for `σ`-compact groups. -/
-private theorem continuous_symm_of_continuous {ι R : Type*} [Fintype ι] [NormedRing R]
-    [NormedAlgebra ℝ R] [FiniteDimensional ℝ R]
-    {e : Matrix ι ι (InfiniteAdeleRing K) ≃+* R} (he : Continuous e) : Continuous e.symm := by
-  have : ProperSpace R := FiniteDimensional.proper ℝ R
-  have : SigmaCompactSpace (Matrix ι ι (InfiniteAdeleRing K)) :=
-    inferInstanceAs (SigmaCompactSpace (ι → ι → InfiniteAdeleRing K))
-  exact e.toEquiv.continuous_symm_iff.2
-    (AddMonoidHom.isOpenMap_of_sigmaCompact e.toAddEquiv.toAddMonoidHom e.surjective he)
-
 variable {ψ : AddChar 𝔸[K] Circle}
   {R : Type*} [NormedRing R] [NormedAlgebra ℝ R] [FiniteDimensional ℝ R]
   {e : Matrix (Fin (n + 1)) (Fin (n + 1)) (InfiniteAdeleRing K) ≃+* R}
   {H : Rˣ × GL (Fin (n + 1)) 𝔸ᶠ[K] → ℝ}
   {f : adelicSmoothFunctions 𝓘(ℝ, R) Rˣ (GL (Fin (n + 1)) 𝔸ᶠ[K])} {r : ℝ}
-  {Γ : Subgroup (Rˣ × GL (Fin (n + 1)) 𝔸ᶠ[K])} {C : Subgroup Rˣ}
-  {N : Fin n → Subgroup (Rˣ × GL (Fin (n + 1)) 𝔸ᶠ[K])}
-  [∀ k, LocallyCompactSpace (N k)] [∀ k, SecondCountableTopology (N k)] [∀ k, T2Space (N k)]
-  [∀ k, DiscreteTopology (Γ.subgroupOf (N k))] [∀ k, CompactSpace (N k ⧸ Γ.subgroupOf (N k))]
+  {Γ : Subgroup (Rˣ × GL (Fin (n + 1)) 𝔸ᶠ[K])}
+  {N : Fin n → Subgroup (Rˣ × GL (Fin (n + 1)) 𝔸ᶠ[K])} [∀ k, LocallyCompactSpace (N k)]
 
-/-- **The Fourier expansion of a cusp form on `GLₙ₊₁`.** Let `e` be a continuous ring isomorphism
-from the matrices over `K_∞` to a finite-dimensional normed real algebra `R`, and let `H ≥ 1` be a
-height on `Rˣ × GLₙ₊₁(𝔸_f)` whose pullback to `GLₙ₊₁(𝔸)` has moderate growth. Let `f` be a cusp
-form on `Rˣ × GLₙ₊₁(𝔸_f)` for the image `Γ` of `GLₙ₊₁(K)` and the images `N k` of the unipotent
-radicals of the standard maximal parabolic subgroups, all of whose derivatives are `O(Hʳ)` for one
-real `r`, and let `φ` be its pullback to `GLₙ₊₁(𝔸)`. Then `φ(g) = ∑_q W_φ([[σ q, 0], [0, 1]] g)`,
-locally uniformly in `g`, where `σ q` runs over representatives of `Nₙ(K) \ GLₙ(K)`. -/
-theorem hasSumLocallyUniformly_whittakerCoefficient_of_mem_cuspForms (he : Continuous e)
-    {hH1 : ∀ x, 1 ≤ H x}
+/-- **The Fourier expansion of a cuspidal function on `Rˣ × GLₙ₊₁(𝔸_f)`.** Let `e` be a continuous
+ring isomorphism from the matrices over `K_∞` to a finite-dimensional normed real algebra `R`, and
+let `H ≥ 1` be a height on `Rˣ × GLₙ₊₁(𝔸_f)` whose pullback to `GLₙ₊₁(𝔸)` has moderate growth. Let
+`Γ` be the image of `GLₙ₊₁(K)`, and `N k` the images of the unipotent radicals of the standard
+maximal parabolic subgroups. Let `f` be a left `Γ`-invariant smooth function of finite level whose
+constant terms along the `N k` vanish and all of whose derivatives are `O(Hʳ)` for one real `r`, and
+let `φ` be its pullback to `GLₙ₊₁(𝔸)`. Then `φ(g) = ∑_q W_φ([[σ q, 0], [0, 1]] g)`, locally
+uniformly in `g`, where `σ q` runs over representatives of `Nₙ(K) \ GLₙ(K)`. -/
+theorem hasSumLocallyUniformly_whittakerCoefficient_of_constantTerm_eq_zero (he : Continuous e)
+    (hH1 : ∀ x, 1 ≤ H x)
+    (hH : HasModerateGrowth dualAugmentedHeight fun g ↦
+      H (adelicGLToUnitsProd (e : Matrix _ _ (InfiniteAdeleRing K) →+* R) g))
+    (hΓ : (GeneralLinearGroup.map (algebraMap K 𝔸[K])).range.map
+      (adelicGLToUnitsProd (e : Matrix _ _ (InfiniteAdeleRing K) →+* R)) = Γ)
+    (hN : ∀ k, (unitriangularSubgroup (fun i ↦ decide (¬ i ≤ k.castSucc)) 𝔸[K]).map
+      (adelicGLToUnitsProd (e : Matrix _ _ (InfiniteAdeleRing K) →+* R)) = N k)
+    (hf : ∀ γ ∈ Γ, ∀ x, f.val (γ * x) = f.val x) (hcusp : ∀ k, Γ.constantTerm (N k) f.val = 0)
+    (hfr : f ∈ adelicSmoothFunctions.uniformGrowth 𝓘(ℝ, R) H r)
+    (hψ : Continuous ψ) (h1 : ψ ≠ 1) (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1)
+    {σ : UpperUnitriangularQuotient (Fin n) K → GL (Fin n) K} (hσ : ∀ q, Quotient.mk _ (σ q) = q) :
+    HasSumLocallyUniformly (fun q g ↦ whittakerCoefficient ψ
+        (fun x ↦ f.val (adelicGLToUnitsProd (e : Matrix _ _ (InfiniteAdeleRing K) →+* R) x))
+        (leftCornerGL (map (algebraMap K 𝔸[K]) (σ q)) 0 * g))
+      fun g ↦ f.val (adelicGLToUnitsProd (e : Matrix _ _ (InfiniteAdeleRing K) →+* R) g) := by
+  have : ProperSpace R := FiniteDimensional.proper ℝ R
+  have : SigmaCompactSpace (Matrix (Fin (n + 1)) (Fin (n + 1)) (InfiniteAdeleRing K)) :=
+    inferInstanceAs (SigmaCompactSpace (Fin (n + 1) → Fin (n + 1) → InfiniteAdeleRing K))
+  have he' : Continuous e.symm := e.toAddEquiv.continuous_symm_of_sigmaCompact he
+  exact hasSumLocallyUniformly_whittakerCoefficient he hH1 hH hfr hψ h1 hK
+    (isLeftMirabolicInvariant_comp_adelicGLToUnitsProd hΓ.le hf)
+    ((hasVanishingConstantTerms_comp_adelicGLToUnitsProd_iff he he' hΓ hN
+      (adelicSmoothFunctions.continuous f) hf).2 hcusp) hσ
+
+/-- **The Fourier expansion of a cusp form on `GLₙ₊₁`.** This is
+`hasSumLocallyUniformly_whittakerCoefficient_of_constantTerm_eq_zero` for a cusp form `f` on
+`Rˣ × GLₙ₊₁(𝔸_f)`, for the image `Γ` of `GLₙ₊₁(K)` and the images `N k` of the unipotent radicals of
+the standard maximal parabolic subgroups, all of whose derivatives are `O(Hʳ)` for one real `r`. -/
+theorem hasSumLocallyUniformly_whittakerCoefficient_of_mem_cuspForms {C : Subgroup Rˣ}
+    [∀ k, SecondCountableTopology (N k)] [∀ k, T2Space (N k)]
+    [∀ k, DiscreteTopology (Γ.subgroupOf (N k))] [∀ k, CompactSpace (N k ⧸ Γ.subgroupOf (N k))]
+    (he : Continuous e) {hH1 : ∀ x, 1 ≤ H x}
     (hH : HasModerateGrowth dualAugmentedHeight fun g ↦
       H (adelicGLToUnitsProd (e : Matrix _ _ (InfiniteAdeleRing K) →+* R) g))
     (hΓ : (GeneralLinearGroup.map (algebraMap K 𝔸[K])).range.map
@@ -150,13 +174,9 @@ theorem hasSumLocallyUniformly_whittakerCoefficient_of_mem_cuspForms (he : Conti
     HasSumLocallyUniformly (fun q g ↦ whittakerCoefficient ψ
         (fun x ↦ f.val (adelicGLToUnitsProd (e : Matrix _ _ (InfiniteAdeleRing K) →+* R) x))
         (leftCornerGL (map (algebraMap K 𝔸[K]) (σ q)) 0 * g))
-      fun g ↦ f.val (adelicGLToUnitsProd (e : Matrix _ _ (InfiniteAdeleRing K) →+* R) g) := by
-  obtain ⟨hfa, hcusp⟩ := adelicSmoothFunctions.mem_cuspForms.1 hf
-  have hinv := adelicSmoothFunctions.mem_leftInvariant_iff.1 hfa.left
-  exact hasSumLocallyUniformly_whittakerCoefficient he hH1 hH hfr hψ h1 hK
-    (isLeftMirabolicInvariant_comp_adelicGLToUnitsProd hΓ.le hinv)
-    ((hasVanishingConstantTerms_comp_adelicGLToUnitsProd_iff he
-      (continuous_symm_of_continuous he) hΓ hN
-      (adelicSmoothFunctions.continuous f) hinv).2 hcusp) hσ
+      fun g ↦ f.val (adelicGLToUnitsProd (e : Matrix _ _ (InfiniteAdeleRing K) →+* R) g) :=
+  have h := adelicSmoothFunctions.mem_cuspForms.1 hf
+  hasSumLocallyUniformly_whittakerCoefficient_of_constantTerm_eq_zero he hH1 hH hΓ hN
+    (adelicSmoothFunctions.mem_leftInvariant_iff.1 h.1.left) h.2 hfr hψ h1 hK hσ
 
 end TauCeti.GlobalNumberFields

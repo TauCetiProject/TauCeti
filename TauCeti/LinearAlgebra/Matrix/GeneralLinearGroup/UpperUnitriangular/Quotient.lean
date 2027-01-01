@@ -86,7 +86,7 @@ theorem apply_leftCornerGL_map_zero_mul_eq_of_mk_eq {R S X : Type*} [CommRing R]
   obtain ⟨u, hu, rfl⟩ := mk_eq_mk_iff.1 h
   rw [← hF (UpperUnitriangularGroup.lastColumnEquiv (⟨u, hu⟩, 0))
     (leftCornerGL (GeneralLinearGroup.map f δ) 0 * g), ← mul_assoc]
-  simp [Function.comp_def, ← Pi.zero_def]
+  simp
 
 variable {n : ℕ} {K : Type*} [DivisionRing K]
 

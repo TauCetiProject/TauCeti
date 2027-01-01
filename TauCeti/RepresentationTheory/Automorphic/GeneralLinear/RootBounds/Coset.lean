@@ -44,6 +44,7 @@ it decays rapidly in the height of `ξ`, up to powers of the heights of `g` and 
 
 * J. W. Cogdell, *Lectures on L-functions, converse theorems, and functoriality for `GLₙ`*, in
   *Lectures on Automorphic L-functions*, Fields Institute Monographs 20 (2004), Lecture 4, §1.
+* J. A. Shalika, *The multiplicity one theorem for `GLₙ`*, Ann. of Math. 100 (1974), 171–193, §5.
 -/
 
 public section
@@ -104,7 +105,7 @@ private theorem hasModerateGrowth_leftCornerGL_zero_mul {m : ℕ}
     abs_dualAugmentedHeight, abs_of_nonneg (zero_le_one.trans hC)]
   refine (dualAugmentedHeight_mul_le _ _).trans (mul_le_mul_of_nonneg_right ?_
     (dualAugmentedHeight_pos _).le)
-  simpa [Function.comp_def, ← Pi.zero_def] using h (map (algebraMap K 𝔸[K]) (σ p.1))
+  simpa using h (map (algebraMap K 𝔸[K]) (σ p.1))
 
 /-- If `E` raises the height at most polynomially, then so does `x ↦ E [[x, 0], [0, 1]]`. -/
 private theorem hasModerateGrowth_comp_leftCornerGL_zero {m : ℕ}
@@ -151,10 +152,8 @@ private theorem IsWhittakerEmbedding.comp_stabilizeGL {m : ℕ}
     simpa [← leftCornerGL_zero] using this
   exists_map_transvectionUnit hab := by
     obtain ⟨a', b', hab', h⟩ :=
-      hE.exists_map_transvectionUnit ((Fin.castSucc_injective _).ne hab)
-    exact ⟨a', b', hab', fun t ↦ by
-      rw [MonoidHom.comp_apply, ← leftCornerGL_zero, ← transvectionUnit_castSucc_eq_leftCornerGL,
-        h]⟩
+      hE.exists_map_transvectionUnit ((Fin.castLE_injective (Nat.le_succ (m + 1))).ne hab)
+    exact ⟨a', b', hab', fun t ↦ by rw [MonoidHom.comp_apply, stabilizeGL_transvectionUnit, h]⟩
 
 /-- **Decay in the last row.** The values of `F` at `E([[γ, 0], [0, 1]]) g` decay rapidly in the
 height of the last row of `γ`, up to powers of the heights of `g` and `E([[γ, 0], [0, 1]]) g`. -/
@@ -233,7 +232,7 @@ private theorem HasRootBounds.exists_norm_mul_pow_le_step (hF : HasRootBounds F 
           E (leftCornerGL (leftCornerGL (map (algebraMap K 𝔸[K]) (σ t.1.1)) 0) 0) *
             (E (leftCornerGL (map (algebraMap K 𝔸[K]) (s t.1.2)) 0) * t.2) := by
       rw [← mul_assoc, ← map_mul E]
-      simp [Function.comp_def, ← Pi.zero_def]
+      simp
     rw [hsplit]
     refine (h t.1.1 _).trans ?_
     rw [mul_assoc, pow_mul, ← mul_pow]
@@ -286,7 +285,7 @@ private theorem HasRootBounds.exists_repr_norm_mul_pow_le (hF : HasRootBounds F 
     obtain ⟨s, hs, hsH⟩ := exists_row_eq_hasModerateGrowth K (Fin.last m)
     have hsH' : HasModerateGrowth (fun ξ ↦ mulHeightAff ((s ξ).val.row (Fin.last m)))
         fun ξ ↦ dualAugmentedHeight (map (algebraMap K 𝔸[K]) (s ξ)) := by simpa only [hs] using hsH
-    obtain ⟨r', hr'⟩ := exists_summable_inv_mulHeightAff_pow K (Fin (m + 1))
+    obtain ⟨r', hr'⟩ := exists_summable_mulHeightAff_pow_inv K (Fin (m + 1))
     set e := UpperUnitriangularQuotient.lastRowEquiv s hs
     refine ⟨fun q ↦ leftCornerGL (σ (e.symm q).1) 0 * s (e.symm q).2,
       fun q ↦ w (e.symm q).1 * mulHeightAff (e.symm q).2.val, fun q ↦ ?_,

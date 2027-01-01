@@ -684,20 +684,6 @@ section RowCompletion
 
 variable {K n : Type*} [Field K] [Fintype n] [DecidableEq n]
 
-/-- The product of two matrices that differ from the identity in the row `j` only. -/
-private theorem updateRow_one_mul_updateRow_one {j : n} {ξ η : n → K}
-    (h : ξ + ξ j • (η - Pi.single j 1) = Pi.single j 1) :
-    (1 : Matrix n n K).updateRow j ξ * (1 : Matrix n n K).updateRow j η = 1 := by
-  have h1 (a : n → K) : (1 : Matrix n n K).updateRow j a =
-      1 + vecMulVec (Pi.single j 1) (a - Pi.single j 1) := by
-    ext k l
-    rcases eq_or_ne k j with rfl | hk
-    · simp [vecMulVec_apply, Matrix.one_apply, Pi.single_apply, eq_comm]
-    · simp [vecMulVec_apply, hk]
-  have h2 : ξ ᵥ* (1 : Matrix n n K).updateRow j η = Pi.single j 1 := by
-    rw [h1, vecMul_add, vecMul_one, vecMul_vecMulVec, dotProduct_single_one, h]
-  rw [updateRow_mul, h2, one_mul, updateRow_idem, h1, sub_self, vecMulVec_zero, add_zero]
-
 /-- **Completing a row with controlled height.** A nonzero vector `ξ` is the `i`-th row of an
 invertible matrix `γ` such that every entry of `γ` and of `γ⁻¹` has height at most the square of the
 affine height of `ξ`. -/
@@ -709,12 +695,16 @@ theorem GeneralLinearGroup.exists_row_eq_mulHeight₁_entriesAndInv_le [Admissib
   let σ : n ≃ n := Equiv.swap i j
   -- the identity matrix with row `j` replaced by `ξ`, and its inverse, before permuting the rows
   let η (l : n) : K := if l = j then (ξ j)⁻¹ else -((ξ j)⁻¹ * ξ l)
-  have hmul : (1 : Matrix n n K).updateRow j ξ * (1 : Matrix n n K).updateRow j η = 1 :=
-    updateRow_one_mul_updateRow_one <| by
-      ext l
-      rcases eq_or_ne l j with rfl | h
-      · simp [η, hj, mul_sub]
-      · simp [η, h, hj]
+  have hmul : (1 : Matrix n n K).updateRow j ξ * (1 : Matrix n n K).updateRow j η = 1 := by
+    ext k l
+    rcases eq_or_ne k j with rfl | hk
+    · rw [updateRow_mul, updateRow_self, vecMul, dotProduct]
+      rcases eq_or_ne l k with rfl | hl
+      · rw [Fintype.sum_eq_single l fun x hx ↦ by simp [hx]]
+        simp [η, hj]
+      · rw [Fintype.sum_eq_add k l hl.symm fun x hx ↦ by simp [hx.1, hx.2]]
+        simp [η, hj, hl, hl.symm]
+    · simp [updateRow_mul, hk]
   have hH := one_le_mulHeightAff ξ
   have hent (k : n) : mulHeight₁ (ξ k) ≤ mulHeightAff ξ := mulHeight₁_le_mulHeightAff ξ k
   have hent2 (k : n) : mulHeight₁ (ξ k) ≤ mulHeightAff ξ ^ 2 :=
