@@ -124,11 +124,6 @@ theorem ExtendedCompletedEnveloping.one_limSmul (m : M) :
   rw [← map_one (toExtendedCompletedEnveloping Φ hΦ hΦs a), limSmul_toExtendedCompletedEnveloping,
     one_smul]
 
-/-- On a smooth module, a scalar of `R` acts through `Û'` as it does through `U'`. -/
-theorem ExtendedCompletedEnveloping.algebraMap_limSmul (r : R) (m : M) :
-    ModuleTower.limSmul hM (algebraMap R Û' r) m = algebraMap R UK' r • m :=
-  ModuleTower.limSmul_algebraMap _ hM r m
-
 /-- **Central elements of `Û'` act on smooth modules by `U'`-linear maps.** -/
 theorem ExtendedCompletedEnveloping.limSmul_smul_of_mem_center {z : Û'}
     (hz : z ∈ Subalgebra.center R Û') (b : UK') (m : M) :

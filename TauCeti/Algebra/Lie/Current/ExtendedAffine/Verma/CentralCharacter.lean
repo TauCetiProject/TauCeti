@@ -53,8 +53,8 @@ Casimir operator of `ĝ'` on `M(λ, δ)`.
 
 * `TauCeti.CurrentAlgebra.mem_span_extendedVermaGenerator`: the vectors of `M(λ, δ)` with the
   eigenvalues of the generator under `d` and `H ⊗ 1` are its multiples.
-* `TauCeti.CurrentAlgebra.limSmul_extendedVermaModule_of_mem_center`: the center acts on `M(λ, δ)`
-  through the central character.
+* `TauCeti.CurrentAlgebra.limSmul_eq_extendedVermaCentralCharacter_smul`: the center acts on
+  `M(λ, δ)` through the central character.
 * `TauCeti.CurrentAlgebra.smoothCentralCharacterModules_extendedVermaModule`: so `M(λ, δ)` is an
   object of the category of smooth modules with this central character.
 * `TauCeti.CurrentAlgebra.limSmul_completedToExtended_sugawaraMode_zero_extendedVermaGenerator`:
@@ -219,7 +219,7 @@ private theorem extendedVermaCentralCharacter_apply (z : Subalgebra.center K Û'
 
 /-- **The center of `Û'` acts on `M(λ, δ)` through the central character.** -/
 @[simp]
-theorem limSmul_extendedVermaModule_of_mem_center (z : Subalgebra.center K Û') (w : M) :
+theorem limSmul_eq_extendedVermaCentralCharacter_smul (z : Subalgebra.center K Û') (w : M) :
     ModuleTower.limSmul hM (z : Û') w =
       extendedVermaCentralCharacter Φ hΦ hΦs a b lam δ z • w := by
   obtain ⟨u, rfl⟩ := exists_smul_extendedVermaGenerator_eq w
@@ -233,16 +233,16 @@ theorem smoothCentralCharacterModules_extendedVermaModule :
       (exists_forall_mul_mem_extendedOrderLeftIdeal_natCast Φ hΦ hΦs a)
       (extendedVermaCentralCharacter Φ hΦ hΦs a b lam δ) (ModuleCat.of UK' M) :=
   (ModuleTower.smoothCentralCharacterModules_iff _ _).2 ⟨hM, fun z w ↦
-    (limSmul_extendedVermaModule_of_mem_center Φ hΦ hΦs a b lam δ z w).trans
+    (limSmul_eq_extendedVermaCentralCharacter_smul Φ hΦ hΦs a b lam δ z w).trans
       (algebraMap_smul UK' _ w).symm⟩
 
 /-- The central character takes the value `r` at `z` as soon as `z` maps the generator `v` to
 `r v`. -/
-theorem extendedVermaCentralCharacter_eq_of_limSmul_eq {z : Subalgebra.center K Û'} {r : K}
+theorem extendedVermaCentralCharacter_eq_of_limSmul_eq_smul {z : Subalgebra.center K Û'} {r : K}
     (h : ModuleTower.limSmul hM (z : Û') v = r • v) :
     extendedVermaCentralCharacter Φ hΦ hΦs a b lam δ z = r :=
   smul_left_injective K extendedVermaGenerator_ne_zero <|
-    (limSmul_extendedVermaModule_of_mem_center Φ hΦ hΦs a b lam δ z v).symm.trans h
+    (limSmul_eq_extendedVermaCentralCharacter_smul Φ hΦ hΦs a b lam δ z v).symm.trans h
 
 /-! ### The value on the shifted degree element -/
 
@@ -297,7 +297,7 @@ theorem extendedVermaCentralCharacter_shiftedDegreeElement {k : K} (h : Φ = k �
         ⟨shiftedDegreeElement Φ hΦ hΦs a (sugawaraDegree Φ hΦ hΦs a k),
           shiftedDegreeElement_mem_center (sugawaraDegree_mul_sub_mul h hk)⟩ =
       δ + (1 - 2 * a * k)⁻¹ * casimirScalar b lam := by
-  refine extendedVermaCentralCharacter_eq_of_limSmul_eq Φ hΦ hΦs a b lam δ ?_
+  refine extendedVermaCentralCharacter_eq_of_limSmul_eq_smul Φ hΦ hΦs a b lam δ ?_
   have h0 : shiftedDegreeElement Φ hΦ hΦs a (sugawaraDegree Φ hΦ hΦs a k) =
       completedDegreeElement Φ hΦ hΦs a +
         (1 - 2 * a * k)⁻¹ • completedToExtended Φ hΦ hΦs a (sugawaraMode Φ hΦ hΦs a 0) := by

@@ -354,14 +354,6 @@ theorem extendedVermaGenerator_ne_zero : extendedVermaGenerator Φ hΦ hΦs a χ
   rw [h, Submodule.span_zero_singleton] at hspan
   exact bot_ne_top hspan
 
-/-- The generator is an eigenvector of `d` for the eigenvalue `δ`, over a field. -/
-theorem hasEigenvector_extendedVermaGenerator : Module.End.HasEigenvector
-    (Algebra.lsmul K K (ExtendedVermaModule Φ hΦ hΦs a χ δ)
-      (CentralQuotient.ι (toExtendedResidueExtension Φ hΦ hΦs
-        (centralElement (twoCocycleOfBilinear K L Φ hΦ hΦs))) a (degreeElement Φ hΦ hΦs))) δ
-    (extendedVermaGenerator Φ hΦ hΦs a χ δ) :=
-  ⟨Module.End.mem_eigenspace_iff.2 (by simp), extendedVermaGenerator_ne_zero⟩
-
 end Field
 
 end TauCeti.CurrentAlgebra
