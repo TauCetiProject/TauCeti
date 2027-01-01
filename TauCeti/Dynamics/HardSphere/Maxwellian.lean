@@ -9,6 +9,7 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 public import TauCeti.Analysis.PDE.HeatKernel.Basic
 public import TauCeti.Dynamics.HardSphere.Scattering
 public import TauCeti.Probability.Distributions.Gaussian.Density
+import TauCeti.Analysis.InnerProductSpace.SquaredDistance
 import TauCeti.Analysis.PDE.HeatKernel.CauchyPotential.Gaussian
 import TauCeti.Dynamics.HardSphere.Scattering.Reflection
 import TauCeti.Probability.Distributions.Gaussian.HeatKernel
@@ -113,6 +114,19 @@ theorem maxwellian_pos {β : ℝ} (hβ : 0 < β) (u v : E) : 0 < maxwellian β u
 theorem continuous_maxwellian (β : ℝ) (u : E) : Continuous (maxwellian β u) := by
   simp only [funext (maxwellian_apply β u)]
   fun_prop
+
+open scoped RealInnerProductSpace in
+/-- Directional derivative of a Maxwellian with arbitrary mass factor. -/
+theorem fderiv_const_mul_maxwellian (m β : ℝ) (u v x : E) :
+    fderiv ℝ (fun y => m * maxwellian β u y) v x =
+      -β * (m * maxwellian β u v) * ⟪v - u, x⟫ := by
+  have h := (hasFDerivAt_exp_neg_mul_norm_sub_sq (β / 2) u v).const_mul
+    ((β / (2 * π)) ^ ((Module.finrank ℝ E : ℝ) / 2))
+  have he (y : E) : -β * ‖y - u‖ ^ 2 / 2 = -(β / 2) * ‖y - u‖ ^ 2 := by ring
+  simp only [maxwellian_apply, he]
+  rw [(h.const_mul m).fderiv]
+  simp [inner_sub_left]
+  ring
 
 /-- **Collision invariance**: scattering with a unit normal does not change the product of a
 Maxwellian at the two velocities. -/
