@@ -35,6 +35,8 @@ Theorem C.1.10.
   `ContinuousLinearMap.IsFredholm.restrictEigenspace_neg_one`: these restrictions of a Fredholm
   operator are Fredholm, and `ContinuousLinearMap.IsFredholm.finiteDimensional_restrictEigenspace`:
   they have finite-dimensional kernels and cokernels.
+* `ContinuousLinearMap.IsFredholm.index_eq_index_restrictEigenspace_add`: the index is the sum of
+  the indices of the two restrictions.
 * `ContinuousLinearMap.isFredholm_iff_isFredholm_restrictEigenspace`: Fredholmness is detected on
   the `1`-eigenspaces.
 -/
@@ -88,6 +90,15 @@ theorem IsFredholm.finiteDimensional_restrictEigenspace {T : X →L[𝕜] Y} (hT
   have := hTF.finite_ker
   have := hTF.finite_coker
   T.finiteDimensional_restrictEigenspace hσX hσY hT
+
+/-- The index of a Fredholm operator commuting with the involutions `σ` is the sum of the indices of
+its restrictions to the `1`- and `-1`-eigenspaces. -/
+theorem IsFredholm.index_eq_index_restrictEigenspace_add {T : X →L[𝕜] Y} (hTF : IsFredholm T)
+    (hσX : Function.Involutive σX) (hσY : Function.Involutive σY) (hT : T.comp σX = σY.comp T) :
+    T.index = (T.restrictEigenspace hT 1).index + (T.restrictEigenspace hT (-1)).index :=
+  have := hTF.finite_ker
+  have := hTF.finite_coker
+  T.index_eq_index_restrictEigenspace_add hσX hσY hT
 
 /-- An operator commuting with the involutions `σ` and the anticommuting maps `J` is Fredholm if
 and only if its restriction to the `1`-eigenspaces is. -/

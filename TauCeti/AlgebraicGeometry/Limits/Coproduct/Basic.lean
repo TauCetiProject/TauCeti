@@ -11,6 +11,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.Topology.ContinuousMap.Sigma
 import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
+import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 /-!
 # The summands of a coproduct of schemes
@@ -29,6 +30,8 @@ used to work one summand at a time:
   so are the inclusions of the two summands of a binary coproduct
   (`TauCeti.AlgebraicGeometry.isClosedImmersion_coprodInl`,
   `TauCeti.AlgebraicGeometry.isClosedImmersion_coprodInr`);
+* `TauCeti.AlgebraicGeometry.exists_basicOpen_eq_opensRange_sigmaι`: each summand is the basic open
+  of a global function;
 * `TauCeti.AlgebraicGeometry.sigmaIndex`: the locally constant summand index of a point, whose
   fibres are the summands (`TauCeti.AlgebraicGeometry.sigmaIndex_fiber`);
 * `TauCeti.AlgebraicGeometry.exists_range_subset_range_sigmaι`: a morphism from a connected scheme
@@ -86,6 +89,15 @@ theorem isClopen_range_sigmaι (i : σ) : IsClopen (Set.range (Sigma.ι X i)) :=
   refine ⟨isOpen_compl_iff.mp ?_, (Sigma.ι X i).isOpenEmbedding.isOpen_range⟩
   rw [h]
   exact isOpen_iUnion fun j ↦ isOpen_iUnion fun _ ↦ (Sigma.ι X j).isOpenEmbedding.isOpen_range
+
+/-- **Each summand of a coproduct of schemes is a basic open**: it is the nonvanishing locus of some
+global function on the coproduct. -/
+theorem exists_basicOpen_eq_opensRange_sigmaι (i : σ) :
+    ∃ g : Γ(∐ X, ⊤), (∐ X).basicOpen g = (Sigma.ι X i).opensRange :=
+  (∐ X).exists_basicOpen_eq_of_isCompl
+    (W := ⟨(Set.range (Sigma.ι X i))ᶜ, (isClopen_range_sigmaι X i).compl.isOpen⟩)
+    (IsCompl.of_eq (TopologicalSpace.Opens.ext (Set.inter_compl_self _))
+      (TopologicalSpace.Opens.ext (Set.union_compl_self _)))
 
 /-- The summand chosen for a point of a summand is that summand. -/
 private theorem choose_sigmaι_jointly_surjective (i : σ) (x : X i) :

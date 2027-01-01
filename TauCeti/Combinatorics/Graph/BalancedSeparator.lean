@@ -31,7 +31,7 @@ depend only on which vertices are adjacent.
 
 * N. Alon, P. Seymour and R. Thomas, *A separator theorem for nonplanar graphs*,
   J. Amer. Math. Soc. 3 (1990), 801-808, <https://doi.org/10.1090/S0894-0347-1990-1065053-0>,
-  Theorem 1.2 and Proposition 1.3.
+  items (1.2) and (1.4).
 -/
 
 public section

@@ -6,7 +6,7 @@ Authors: Wentao Li
 module
 
 public import Mathlib.Algebra.Field.Defs
-public import Mathlib.Algebra.Order.Ring.Defs
+public import Mathlib.Algebra.Order.Ring.Abs
 
 import Mathlib.Tactic.Linarith
 
@@ -31,6 +31,13 @@ theorem quarter_le_cast_add_half_sq {K : Type*} [Field K] [LinearOrder K]
     nlinarith
   · have hq : (0 : K) ≤ z := by exact_mod_cast hz
     nlinarith
+
+/-- Every half-integer has absolute value at least one half. -/
+theorem half_le_abs_cast_add_half {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] (z : ℤ) : (1 / 2 : K) ≤ |(z : K) + 1 / 2| := by
+  have h := quarter_le_cast_add_half_sq (K := K) z
+  rw [← sq_abs] at h
+  nlinarith [abs_nonneg ((z : K) + 1 / 2)]
 
 end Int
 

@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.RelativeSpec.Counit
 public import TauCeti.AlgebraicGeometry.RelativeSpec.PullbackAlgebra
 public import TauCeti.AlgebraicGeometry.RelativeSpec.Unit
-public import TauCeti.AlgebraicGeometry.Sites.SmallAffineZariski
+import TauCeti.AlgebraicGeometry.RelativeSpec.GluingLift
 
 /-!
 # The universal property of relative Spec
@@ -24,7 +24,8 @@ A morphism `t : T ⟶ Spec_X A` over `X` pulls back regular functions, which giv
 each affine open `U` of `X`, a ring map `Γ(A.X, U) ⟶ Γ(T, q⁻¹ U)` and hence a morphism
 `q⁻¹ U ⟶ Spec Γ(A.X, U)` into the chart of `Spec_X A` over `U`. These charts are compatible with
 restriction and glue to `CommMon.relativeSpecLift φ`, along the cover of `T` by the inverse images
-of the affine opens of `X`. Both constructions are natural in `T` and in `A`.
+of the affine opens of `X` (`Scheme.AffineZariskiSite.relativeGluingDataLift`). Both constructions
+are natural in `T` and in `A`.
 
 Composing with the adjunction between pullback and pushforward of algebras gives the universal
 property in pullback form: morphisms `T ⟶ Spec_X A` over `X` correspond to morphisms of
@@ -51,8 +52,6 @@ property in pullback form: morphisms `T ⟶ Spec_X A` over `X` correspond to mor
 ## References
 
 * The Stacks Project, Tag 01LQ (relative spectrum as a functor).
-* The gluing of the charts follows Mathlib's `AlgebraicGeometry.Scheme.Hom.toNormalization`, which
-  glues maps into the relative normalization along the same pulled-back directed affine cover.
 -/
 
 public section
@@ -79,76 +78,20 @@ private def liftSections (φ : A ⟶ q.pushforwardStructureAlgebra) (U : X.Affin
     CommRingCat.of Γ(A.X, U.toOpens) ⟶ Γ(T, q ⁻¹ᵁ U.toOpens) :=
   (sectionsToPreimage φ).app (op U.toOpens)
 
-/-- The chart `Spec Γ(A.X, U) ⟶ Spec_X A` over an affine open `U`, with its source stated as the
-spectrum of the section ring. -/
-private def chart (A : CommMon X.Modules) [A.X.IsQuasicoherent] (U : X.AffineZariskiSite) :
-    Spec (CommRingCat.of Γ(A.X, U.toOpens)) ⟶ A.relativeSpec :=
-  A.relativeSpecCover.f U
-
-/-- The chart of the lift over an affine open `U` of `X`. -/
-private def liftChart (φ : A ⟶ q.pushforwardStructureAlgebra) (U : X.AffineZariskiSite) :
-    (q ⁻¹ᵁ U.toOpens).toScheme ⟶ A.relativeSpec :=
-  (q ⁻¹ᵁ U.toOpens).toSpecΓ ≫ Spec.map (liftSections φ U) ≫ chart A U
-
-private lemma liftChart_compat (φ : A ⟶ q.pushforwardStructureAlgebra)
-    {U V : X.AffineZariskiSite} (i : U ⟶ V) (hle : q ⁻¹ᵁ U.toOpens ≤ q ⁻¹ᵁ V.toOpens) :
-    T.homOfLE hle ≫ liftChart φ V = liftChart φ U := by
-  let r : CommRingCat.of Γ(A.X, V.toOpens) ⟶ CommRingCat.of Γ(A.X, U.toOpens) :=
-    A.sectionsPresheaf.map ((toOpensFunctor X).map i).op
-  let ψU := liftSections φ U
-  let ψV := liftSections φ V
-  let s : Γ(T, q ⁻¹ᵁ V.toOpens) ⟶ Γ(T, q ⁻¹ᵁ U.toOpens) := T.presheaf.map (homOfLE hle).op
-  let fU := chart A U
-  let fV := chart A V
-  -- The charts of `Spec_X A` are glued along the spectra of the restriction maps of `A`.
-  have hι : Spec.map r ≫ fV = fU := by
-    have := colimit.w A.relativeSpecGluingData.functor i
-    rw [A.relativeSpecGluingData_functor_map] at this
-    exact this
-  -- Naturality is elaborated at the explicit inclusion before matching the typed endpoints.
-  have hring : ψV ≫ s = r ≫ ψU := by
-    have := (sectionsToPreimage φ).naturality ((toOpensFunctor X).map i).op
-    exact this.symm
-  have hspec : (q ⁻¹ᵁ U.toOpens).toSpecΓ ≫ Spec.map s =
-      T.homOfLE hle ≫ (q ⁻¹ᵁ V.toOpens).toSpecΓ :=
-    Scheme.Opens.toSpecΓ_SpecMap_presheaf_map _ _ hle
-  calc T.homOfLE hle ≫ (q ⁻¹ᵁ V.toOpens).toSpecΓ ≫ Spec.map ψV ≫ fV
-      = ((q ⁻¹ᵁ U.toOpens).toSpecΓ ≫ Spec.map s) ≫ Spec.map ψV ≫ fV := by
-        rw [hspec, Category.assoc]
-    _ = (q ⁻¹ᵁ U.toOpens).toSpecΓ ≫ Spec.map (ψV ≫ s) ≫ fV := by
-        rw [Spec.map_comp, Category.assoc, Category.assoc]
-    _ = (q ⁻¹ᵁ U.toOpens).toSpecΓ ≫ Spec.map ψU ≫ Spec.map r ≫ fV := by
-        rw [hring, Spec.map_comp, Category.assoc]
-    _ = (q ⁻¹ᵁ U.toOpens).toSpecΓ ≫ Spec.map ψU ≫ fU := by rw [hι]
-
-open TauCeti.AlgebraicGeometry.Scheme.AffineZariskiSite in
-private lemma glue_compat (φ : A ⟶ q.pushforwardStructureAlgebra)
-    {U V : ((directedCover X).pullback₁ q).I₀} (i : U ⟶ V) :
-    Scheme.Cover.trans ((directedCover X).pullback₁ q) i ≫
-        (pullbackRestrictIsoRestrict q (toOpens V)).hom ≫ liftChart φ V =
-      (pullbackRestrictIsoRestrict q (toOpens U)).hom ≫ liftChart φ U := by
-  have hle := q.preimage_mono ((toOpensFunctor X).map i).le
-  have hc := liftChart_compat φ (U := U) (V := V) i hle
-  exact (directedCover_pullback₁_trans_pullbackRestrictIsoRestrict_hom_assoc q i
-    (liftChart φ V)).trans ((Category.assoc _ _ _).trans (congrArg _ hc))
+omit [A.X.IsQuasicoherent] in
+private lemma liftSections_naturality (φ : A ⟶ q.pushforwardStructureAlgebra)
+    ⦃U V : X.AffineZariskiSite⦄ (i : U ⟶ V) :
+    liftSections φ V ≫ T.presheaf.map (homOfLE (q.preimage_mono (toOpens_mono i.le))).op =
+      A.sectionsPresheaf.map ((toOpensFunctor X).map i).op ≫ liftSections φ U :=
+  ((sectionsToPreimage φ).naturality ((toOpensFunctor X).map i).op).symm
 
 /-- The morphism `T ⟶ Spec_X A` over `X` induced by a morphism of `𝒪_X`-algebras
 `φ : A ⟶ q_* 𝒪_T`. Over an affine open `U` of `X`, it maps `q⁻¹ U` to the chart `Spec Γ(A.X, U)`
 by the spectrum of the ring map `Γ(A.X, U) ⟶ Γ(T, q⁻¹ U)` induced by `φ`
 (`CommMon.ι_relativeSpecLift`). -/
 def relativeSpecLift (φ : A ⟶ q.pushforwardStructureAlgebra) : T ⟶ A.relativeSpec :=
-  Scheme.OpenCover.glueMorphismsOfLocallyDirected ((directedCover X).pullback₁ q)
-    (fun U ↦ (pullbackRestrictIsoRestrict q U.toOpens).hom ≫ liftChart φ U)
-    (glue_compat φ)
-
-@[reassoc]
-private lemma ι_relativeSpecLift_liftChart (φ : A ⟶ q.pushforwardStructureAlgebra)
-    (U : X.AffineZariskiSite) :
-    (q ⁻¹ᵁ U.toOpens).ι ≫ relativeSpecLift φ = liftChart φ U := by
-  rw [← cancel_epi (pullbackRestrictIsoRestrict q U.toOpens).hom, ← Category.assoc,
-    pullbackRestrictIsoRestrict_hom_ι]
-  exact Scheme.OpenCover.map_glueMorphismsOfLocallyDirected ((directedCover X).pullback₁ q) _
-    (glue_compat φ) (U : ((directedCover X).pullback₁ q).I₀)
+  relativeGluingDataLift A.coequifibered_toSectionsPresheaf q (liftSections φ)
+    (liftSections_naturality φ)
 
 omit [A.X.IsQuasicoherent] in
 private lemma sectionsToPreimage_structure (φ : A ⟶ q.pushforwardStructureAlgebra)
@@ -159,42 +102,22 @@ private lemma sectionsToPreimage_structure (φ : A ⟶ q.pushforwardStructureAlg
   rw [NatTrans.comp_app] at h h2
   rw [NatTrans.comp_app, ← Category.assoc, h, h2]
 
-private lemma liftChart_relativeSpecToBase (φ : A ⟶ q.pushforwardStructureAlgebra)
-    (U : X.AffineZariskiSite) :
-    liftChart φ U ≫ A.relativeSpecToBase = (q ⁻¹ᵁ U.toOpens).ι ≫ q := by
-  -- Explicit section-ring endpoints keep the rewrites below type-correct.
-  let ι := chart A U
-  let a : Γ(X, U.toOpens) ⟶ CommRingCat.of Γ(A.X, U.toOpens) :=
-    A.toSectionsPresheaf.app (op U.toOpens)
-  have hU : IsAffineOpen U.toOpens := U.property
-  have hι : ι ≫ A.relativeSpecToBase = Spec.map a ≫ hU.fromSpec :=
-    A.relativeSpecCover_f_relativeSpecToBase U
-  have hring : a ≫ liftSections φ U = q.app U.toOpens :=
-    sectionsToPreimage_structure φ U.toOpens
-  calc (q ⁻¹ᵁ U.toOpens).toSpecΓ ≫ Spec.map (liftSections φ U) ≫ ι ≫ A.relativeSpecToBase
-      = (q ⁻¹ᵁ U.toOpens).toSpecΓ ≫ Spec.map (a ≫ liftSections φ U) ≫ hU.fromSpec := by
-        rw [hι, Spec.map_comp_assoc]
-    _ = (q ⁻¹ᵁ U.toOpens).ι ≫ q := by
-        rw [hring, Scheme.Opens.toSpecΓ_naturality_assoc, IsAffineOpen.toSpecΓ_fromSpec,
-          morphismRestrict_ι]
-
 /-- The lift is a morphism over `X`. -/
 @[reassoc (attr := simp)]
 lemma relativeSpecLift_relativeSpecToBase (φ : A ⟶ q.pushforwardStructureAlgebra) :
-    relativeSpecLift φ ≫ A.relativeSpecToBase = q := by
-  refine Scheme.Cover.hom_ext (T.openCoverOfIsOpenCover (fun U : X.AffineZariskiSite ↦
-    q ⁻¹ᵁ U.toOpens) (q.iSup_preimage_eq_top (iSup_affineOpens_eq_top X))) _ _ fun U ↦ ?_
-  exact (ι_relativeSpecLift_liftChart_assoc φ U _).trans (liftChart_relativeSpecToBase φ U)
+    relativeSpecLift φ ≫ A.relativeSpecToBase = q :=
+  relativeGluingDataLift_toBase A.coequifibered_toSectionsPresheaf q (liftSections φ)
+    (liftSections_naturality φ) fun U ↦ sectionsToPreimage_structure φ U.toOpens
 
 private lemma relativeSpecLift_appLE (φ : A ⟶ q.pushforwardStructureAlgebra)
     (U : X.AffineZariskiSite)
     (e : q ⁻¹ᵁ U.toOpens ≤ relativeSpecLift φ ⁻¹ᵁ (A.relativeSpecToBase ⁻¹ᵁ U.toOpens)) :
     (relativeSpecLift φ).appLE (A.relativeSpecToBase ⁻¹ᵁ U.toOpens) (q ⁻¹ᵁ U.toOpens) e =
-      (chart A U).appLE _ ⊤ (A.top_le_preimage_relativeSpecToBase U) ≫
+      (A.relativeSpecCover.f U).appLE _ ⊤ (A.top_le_preimage_relativeSpecToBase U) ≫
         (Scheme.ΓSpecIso (CommRingCat.of Γ(A.X, U.toOpens))).hom ≫ liftSections φ U := by
   let W := q ⁻¹ᵁ U.toOpens
   let P := A.relativeSpecToBase ⁻¹ᵁ U.toOpens
-  let ι := chart A U
+  let ι : Spec (CommRingCat.of Γ(A.X, U.toOpens)) ⟶ A.relativeSpec := A.relativeSpecCover.f U
   have hι : ⊤ ≤ ι ⁻¹ᵁ P := A.top_le_preimage_relativeSpecToBase U
   have hcomp : ∀ {Z : Scheme.{u}} (f : Z ⟶ Spec (CommRingCat.of Γ(A.X, U.toOpens))),
       ⊤ ≤ (f ≫ ι) ⁻¹ᵁ P :=
@@ -213,14 +136,19 @@ private lemma relativeSpecLift_appLE (φ : A ⟶ q.pushforwardStructureAlgebra)
     Scheme.Hom.appLE_ΓSpecIso_hom_naturality ι (liftSections φ U) rfl hι _
   have htop : W.toSpecΓ.appLE ⊤ ⊤ le_top = (Scheme.ΓSpecIso Γ(T, W)).hom ≫ W.topIso.inv :=
     (Scheme.Hom.appLE_eq_app W.toSpecΓ (U := ⊤)).trans (Scheme.Opens.toSpecΓ_appTop W)
+  have hlift : W.ι ≫ relativeSpecLift φ = W.toSpecΓ ≫ Spec.map (liftSections φ U) ≫ ι :=
+    (ι_relativeGluingDataLift A.coequifibered_toSectionsPresheaf q (liftSections φ)
+      (liftSections_naturality φ) U).trans
+        (congrArg (W.toSpecΓ ≫ Spec.map (liftSections φ U) ≫ ·) (A.relativeSpecCover_f U).symm)
   -- Compose with the inclusion `q⁻¹ U ⟶ T`, where the lift is the chart map.
   rw [← cancel_mono W.topIso.inv, ← hW, Scheme.Hom.appLE_comp_appLE,
-    hcongr _ _ (ι_relativeSpecLift_liftChart φ U) _
-      (hcomp (W.toSpecΓ ≫ Spec.map (liftSections φ U)))]
-  have h1 : (liftChart φ U).appLE P ⊤ (hcomp (W.toSpecΓ ≫ Spec.map (liftSections φ U))) =
+    hcongr (W.ι ≫ relativeSpecLift φ) _ hlift _ (hcomp (W.toSpecΓ ≫ Spec.map (liftSections φ U)))]
+  have h1 : (W.toSpecΓ ≫ Spec.map (liftSections φ U) ≫ ι).appLE P ⊤
+      (hcomp (W.toSpecΓ ≫ Spec.map (liftSections φ U))) =
       (Spec.map (liftSections φ U) ≫ ι).appLE P ⊤ (hcomp _) ≫ W.toSpecΓ.appLE ⊤ ⊤ le_top :=
     (Scheme.Hom.appLE_comp_appLE _ _ _ _ _ _ _).symm
-  rw [h1, htop, hW, reassoc_of% hspec]
+  refine h1.trans ?_
+  rw [htop, hW, reassoc_of% hspec]
   exact congrArg (ι.appLE P ⊤ hι ≫ ·) (Category.assoc _ _ _).symm
 
 omit [A.X.IsQuasicoherent] in
@@ -256,8 +184,9 @@ lemma ι_relativeSpecLift (φ : A ⟶ q.pushforwardStructureAlgebra) (U : X.Affi
       U.toOpens).toRingHom.comp (sectionsAlgHom φ U.toOpens).toRingHom) := by
     ext x
     exact liftSections_apply φ U x
-  rw [ι_relativeSpecLift_liftChart, liftChart, h]
-  rfl
+  rw [← h, relativeSpecCover_f]
+  exact ι_relativeGluingDataLift A.coequifibered_toSectionsPresheaf q (liftSections φ)
+    (liftSections_naturality φ) U
 
 variable {T' : Scheme.{u}} {q' : T' ⟶ X}
 
@@ -268,17 +197,22 @@ lemma relativeSpecLift_comp_pushforwardStructureAlgebraMap (g : T' ⟶ T) (hg : 
     relativeSpecLift (φ ≫ Scheme.Hom.pushforwardStructureAlgebraMap g hg) =
       g ≫ relativeSpecLift φ := by
   subst hg
-  refine Scheme.Cover.hom_ext (T'.openCoverOfIsOpenCover (fun U : X.AffineZariskiSite ↦
-    (g ≫ q) ⁻¹ᵁ U.toOpens) ((g ≫ q).iSup_preimage_eq_top (iSup_affineOpens_eq_top X))) _ _
-    fun (U : X.AffineZariskiSite) ↦ ?_
+  refine (eq_relativeGluingDataLift A.coequifibered_toSectionsPresheaf (g ≫ q)
+    (liftSections (φ ≫ Scheme.Hom.pushforwardStructureAlgebraMap g rfl))
+    (liftSections_naturality _) fun U ↦ ?_).symm
   let r := g.resLE (q ⁻¹ᵁ U.toOpens) ((g ≫ q) ⁻¹ᵁ U.toOpens) (Scheme.Hom.comp_preimage g q _).le
-  have h1 : liftChart (φ ≫ Scheme.Hom.pushforwardStructureAlgebraMap g rfl) U =
-      r ≫ liftChart φ U := by
-    unfold liftChart
-    rw [liftSections_comp, Spec.map_comp_assoc, Scheme.Opens.toSpecΓ_SpecMap_appLE_assoc]
-  have h2 : r ≫ liftChart φ U = ((g ≫ q) ⁻¹ᵁ U.toOpens).ι ≫ g ≫ relativeSpecLift φ := by
-    rw [← ι_relativeSpecLift_liftChart, Scheme.Hom.resLE_comp_ι_assoc]
-  exact (ι_relativeSpecLift_liftChart _ U).trans (h1.trans h2)
+  have h : ((g ≫ q) ⁻¹ᵁ U.toOpens).toSpecΓ ≫
+      Spec.map (liftSections (φ ≫ Scheme.Hom.pushforwardStructureAlgebraMap g rfl) U) =
+        r ≫ (q ⁻¹ᵁ U.toOpens).toSpecΓ ≫ Spec.map (liftSections φ U) := by
+    rw [liftSections_comp, Spec.map_comp, Scheme.Opens.toSpecΓ_SpecMap_appLE_assoc]
+  have h₂ := ι_relativeGluingDataLift A.coequifibered_toSectionsPresheaf q (liftSections φ)
+    (liftSections_naturality φ) U
+  -- Composed as terms, since the source of the chart over `U` is the spectrum of `Γ(A.X, U)` only
+  -- after unfolding `A.sectionsPresheaf`, which `rw` does not do.
+  exact Eq.symm <| (Category.assoc _ _ _).symm.trans <|
+    (congrArg (· ≫ relativeGluingDataChart A.coequifibered_toSectionsPresheaf U) h).trans <|
+    (Category.assoc _ _ _).trans <| (congrArg (r ≫ ·)
+      ((Category.assoc _ _ _).trans h₂.symm)).trans (Scheme.Hom.resLE_comp_ι_assoc _ _ _)
 
 /-- On sections over the inverse image of an affine open `U` of `X`, the lift sends a function
 on `Spec_X A`, read as a section of `A` over `U` through its chart, to its image under `φ`. -/

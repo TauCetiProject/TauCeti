@@ -29,6 +29,8 @@ eigenspace.
 
 * `TauCeti.funLeft_add_one_pow_apply`: `(T ^ i g) n = g (n + i)` for the shift `T`.
 * `Polynomial.aeval_funLeft_add_one_apply`: `(p(T) g) n = ∑ pᵢ • g (n + i)` for the shift `T`.
+* `Polynomial.aeval_funLeft_add_one_reflect_apply`: for `p` of degree at most `d`, the reflection
+  `p.reflect d`, evaluated at the shift, sends `g` to `n ↦ ∑_{i ≤ d} pᵢ • g (n + d - i)`.
 * `TauCeti.funLeft_add_one_sub_smul_pow_apply`: the formula
   `((T - c) ^ m g) k = c ^ (k + m) * (Δ ^ m (j ↦ c ^ (-j) * g j)) k`.
 * `Polynomial.eval_intCast_mul_zpow_mem_genEigenspace`: `(T - c) ^ n` annihilates
@@ -71,6 +73,20 @@ theorem Polynomial.aeval_funLeft_add_one_apply {R M : Type*} [CommSemiring R] [A
     aeval (LinearMap.funLeft R M fun j : ℤ ↦ j + 1) p g n =
       ∑ i ∈ Finset.range (p.natDegree + 1), p.coeff i • g (n + i) := by
   simp [aeval_funLeft_apply]
+
+/-- Let `p` be a polynomial of degree at most `d`. The reflection `p.reflect d`, evaluated at the
+shift of functions on `ℤ`, sends `g` to `n ↦ ∑_{i ≤ d} pᵢ • g (n + d - i)`. So it annihilates `g` if
+and only if `g` satisfies the recurrence read off from `p` at every integer. -/
+theorem Polynomial.aeval_funLeft_add_one_reflect_apply {R M : Type*} [CommSemiring R]
+    [AddCommMonoid M] [Module R M] {p : R[X]} {d : ℕ} (hp : p.natDegree ≤ d) (g : ℤ → M) (n : ℤ) :
+    aeval (LinearMap.funLeft R M fun j : ℤ ↦ j + 1) (p.reflect d) g n =
+      ∑ i ∈ Finset.range (d + 1), p.coeff i • g (n + d - i) := by
+  have hd : (p.reflect d).natDegree < d + 1 :=
+    Nat.lt_succ_of_le (natDegree_reflect_le.trans (max_le le_rfl hp))
+  rw [aeval_eq_sum_range' hd, ← Finset.sum_range_reflect, LinearMap.sum_apply, Finset.sum_apply]
+  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  have hi : i ≤ d := Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)
+  simp [coeff_reflect, Nat.sub_sub_self hi, Nat.cast_sub hi, add_sub_assoc]
 
 namespace TauCeti
 
