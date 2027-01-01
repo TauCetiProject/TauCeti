@@ -10,9 +10,17 @@ public import TauCeti.Algebra.Lie.UniversalEnveloping.Abelian
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Prod
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Functoriality
 import Mathlib.RingTheory.Flat.Basic
+import TauCeti.Algebra.Central.TensorProduct
 
 /-!
-# The enveloping algebra and center of a product with an abelian factor
+# The enveloping algebra of a product and its center
+
+Let `L` and `M` be Lie algebras over a commutative ring. Under the isomorphism
+`U(L × M) ≃ U(L) ⊗ U(M)` the centers of the two factors map into the center of `U(L × M)`. If `U(M)`
+and the center of `U(L)` are free modules, for instance over a field, the center of `U(L × M)` is
+`Z(U(L)) ⊗ Z(U(M))`.
+
+## An abelian factor
 
 Let `Z` be an abelian Lie algebra and `S` any Lie algebra over a commutative ring `R`. The
 enveloping algebra of `Z × S` is `Sym(Z) ⊗ U(S)`: compose the product comparison
@@ -38,6 +46,10 @@ power elements, and they are retained.
 
 ## Main results
 
+* `TauCeti.UniversalEnvelopingAlgebra.map_inl_mem_center`, `map_inr_mem_center`: the inclusions of
+  the factors map centers into the center.
+* `TauCeti.UniversalEnvelopingAlgebra.map_center_prodEquivTensor`: the center of `U(L × M)` is
+  `Z(U(L)) ⊗ Z(U(M))`.
 * `TauCeti.UniversalEnvelopingAlgebra.productEnveloping_ι`: the value `z ⊗ 1 + 1 ⊗ s` on a
   canonical generator `(z, s)`.
 * `TauCeti.UniversalEnvelopingAlgebra.productEnveloping_symm_tmul`: the inverse on a pure tensor
@@ -67,6 +79,43 @@ open scoped TensorProduct
 namespace TauCeti.UniversalEnvelopingAlgebra
 
 universe u v w
+
+section GeneralCenter
+
+variable {R L M : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] [LieRing M] [LieAlgebra R M]
+
+/-- The inclusion of the first factor maps the center of `U(L)` into the center of `U(L × M)`. -/
+theorem map_inl_mem_center {z : _root_.UniversalEnvelopingAlgebra R L}
+    (hz : z ∈ Subalgebra.center R (_root_.UniversalEnvelopingAlgebra R L)) :
+    map R (LieHom.inl R L M) z ∈
+      Subalgebra.center R (_root_.UniversalEnvelopingAlgebra R (L × M)) := by
+  rw [← Subalgebra.map_center_eq (prodEquivTensor R L M).symm]
+  exact ⟨z ⊗ₜ 1, Algebra.TensorProduct.tmul_mem_center hz (one_mem _),
+    (prodEquivTensor R L M).symm_apply_eq.2 (prodEquivTensor_map_inl R L M z).symm⟩
+
+/-- The inclusion of the second factor maps the center of `U(M)` into the center of `U(L × M)`. -/
+theorem map_inr_mem_center {z : _root_.UniversalEnvelopingAlgebra R M}
+    (hz : z ∈ Subalgebra.center R (_root_.UniversalEnvelopingAlgebra R M)) :
+    map R (LieHom.inr R L M) z ∈
+      Subalgebra.center R (_root_.UniversalEnvelopingAlgebra R (L × M)) := by
+  rw [← Subalgebra.map_center_eq (prodEquivTensor R L M).symm]
+  exact ⟨1 ⊗ₜ z, Algebra.TensorProduct.tmul_mem_center (one_mem _) hz,
+    (prodEquivTensor R L M).symm_apply_eq.2 (prodEquivTensor_map_inr R L M z).symm⟩
+
+variable (R L M) in
+/-- **The center of the enveloping algebra of a product** of two Lie algebras is the tensor product
+of the centers, if `U(M)` and the center of `U(L)` are free modules, as they always are over a
+field. -/
+theorem map_center_prodEquivTensor [Module.Free R (_root_.UniversalEnvelopingAlgebra R M)]
+    [Module.Free R (Subalgebra.center R (_root_.UniversalEnvelopingAlgebra R L))] :
+    (Subalgebra.center R (_root_.UniversalEnvelopingAlgebra R (L × M))).map
+        (prodEquivTensor R L M : _ →ₐ[R] _) =
+      (Algebra.TensorProduct.map
+        (Subalgebra.center R (_root_.UniversalEnvelopingAlgebra R L)).val
+        (Subalgebra.center R (_root_.UniversalEnvelopingAlgebra R M)).val).range := by
+  rw [Subalgebra.map_center_eq, Subalgebra.center_tensorProduct_eq_range]
+
+end GeneralCenter
 
 section Product
 

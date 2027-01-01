@@ -32,6 +32,9 @@ import TauCeti.Algebra.TensorProduct.MapLinear
   equals the centralizer of `Set.range f`.
 * `Subalgebra.center_tensorProduct_eq_range_of_free`: for a commutative algebra `A` that is free as
   a module, the center of `A ⊗ B` is the range of `id ⊗ (Z(B) ↪ B)`.
+* `Subalgebra.center_tensorProduct_eq_range`: for algebras `A` and `B` over a commutative semiring,
+  with `B` and the center of `A` free as modules, the center of `A ⊗ B` is the range of
+  `Z(A) ⊗ Z(B)`. Over a field there is no condition on `A` and `B`.
 * `Subalgebra.centralizer_range_tensorProductMap`: centralizers commute with extension of scalars to
   a free algebra. In particular (`Subalgebra.centralizer_range_tensorProductMap_of_eq`) a subalgebra
   which is its own centralizer keeps this property.
@@ -84,6 +87,33 @@ theorem center_tensorProduct_eq_range_of_free (R A B : Type*) [CommSemiring R] [
     exact centralizer_le R _ _ (Set.subset_univ _)
   · rw [Algebra.TensorProduct.map_range, AlgHom.range_comp, AlgHom.range_comp, Algebra.range_id,
       range_val, ← center_eq_top R A]
+    exact sup_le (Algebra.TensorProduct.includeLeft_map_center_le R A B)
+      (Algebra.TensorProduct.includeRight_map_center_le R A B)
+
+/-- **The center of a tensor product is the tensor product of the centers.** If `B` and the center
+of `A` are free modules, as they always are over a field, then the center of `A ⊗ B` is the range
+of `Z(A) ⊗ Z(B)`. -/
+theorem center_tensorProduct_eq_range (R A B : Type*) [CommSemiring R] [Semiring A] [Algebra R A]
+    [Semiring B] [Algebra R B] [Module.Free R B] [Module.Free R (Subalgebra.center R A)] :
+    Subalgebra.center R (A ⊗[R] B) =
+      (Algebra.TensorProduct.map (Subalgebra.center R A).val
+        (Subalgebra.center R B).val).range := by
+  let j := Algebra.TensorProduct.map (Subalgebra.center R A).val (AlgHom.id R B)
+  have hj : Function.Injective j :=
+    Module.Flat.rTensor_preserves_injective_linearMap (M := B)
+      (Subalgebra.center R A).val.toLinearMap Subtype.val_injective
+  refine le_antisymm (fun x hx ↦ ?_) ?_
+  · -- `x` commutes with `A ⊗ 1`, so it comes from a central element of `Z(A) ⊗ B`.
+    have hx' : x ∈ j.range := by
+      rw [← centralizer_coe_range_includeLeft_eq_center_tensorProduct, ← centralizer_univ] at *
+      exact centralizer_le R _ _ (Set.subset_univ _) hx
+    obtain ⟨y, rfl⟩ := hx'
+    have hy : y ∈ Subalgebra.center R (Subalgebra.center R A ⊗[R] B) :=
+      mem_center_iff.2 fun z ↦ hj (by simpa using mem_center_iff.1 hx (j z))
+    rw [center_tensorProduct_eq_range_of_free] at hy
+    obtain ⟨w, rfl⟩ := hy
+    exact ⟨w, by simp [j, ← AlgHom.comp_apply, ← Algebra.TensorProduct.map_comp]⟩
+  · rw [Algebra.TensorProduct.map_range, AlgHom.range_comp, AlgHom.range_comp, range_val, range_val]
     exact sup_le (Algebra.TensorProduct.includeLeft_map_center_le R A B)
       (Algebra.TensorProduct.includeRight_map_center_le R A B)
 

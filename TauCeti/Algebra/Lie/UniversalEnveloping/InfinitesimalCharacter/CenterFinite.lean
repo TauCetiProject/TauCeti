@@ -28,7 +28,9 @@ the vector under the centre.
 For automorphic forms this is a condition on one function at a time. The ideal
 may depend on the function. The result on intertwining the centre allows the
 action on the centre itself to be nontrivial, as can happen for translations
-by elements outside the identity component.
+by elements outside the identity component. Over a Noetherian ring the condition also
+passes to a module over another Lie algebra along a homomorphism that maps centre to centre
+(`IsCenterFinite.map_of_lieHom`).
 
 For a finite-dimensional Lie algebra over a field of positive characteristic, a finite-dimensional
 space of such vectors generates a finite-dimensional Lie submodule
@@ -159,6 +161,24 @@ theorem map_of_map_lie (hm : IsCenterFinite R L m) (e : L ≃ₗ⁅R⁆ L) (f : 
     (hf : ∀ x v, f ⁅x, v⁆ = ⁅e x, f v⁆) : IsCenterFinite R L (f m) :=
   hm.map_of_intertwining f (Subalgebra.centerCongr (mapEquiv R e)).surjective
     fun z ↦ map_centralAction_of_map_lie e f hf z m
+
+/-- **Restriction along a homomorphism that preserves the centre.** Let `j : L' → L` be a
+homomorphism of Lie algebras over a Noetherian ring such that `U(j)` maps the centre of `U(L')` into
+the centre of `U(L)`, for instance the inclusion of a factor of a product. A linear map `f` from an
+`L`-module to an `L'`-module that intertwines the actions along `j` preserves finiteness under the
+centre. -/
+theorem map_of_lieHom [IsNoetherianRing R] {L' N : Type*} [LieRing L'] [LieAlgebra R L']
+    [AddCommGroup N] [Module R N] [LieRingModule L' N] [LieModule R L' N]
+    (hm : IsCenterFinite R L m) (j : L' →ₗ⁅R⁆ L)
+    (hj : ∀ z ∈ Subalgebra.center R (_root_.UniversalEnvelopingAlgebra R L'),
+      UniversalEnvelopingAlgebra.map R j z ∈ Z) (f : M →ₗ[R] N)
+    (hf : ∀ x v, f ⁅j x, v⁆ = ⁅x, f v⁆) : IsCenterFinite R L' (f m) := by
+  rw [isCenterFinite_iff_fg_range] at hm ⊢
+  refine (hm.map f).of_le ?_
+  rintro _ ⟨z, rfl⟩
+  refine ⟨_, ⟨⟨_, hj z z.property⟩, rfl⟩, ?_⟩
+  simp only [LinearMap.flip_apply, AlgHom.toLinearMap_apply, centralAction_apply]
+  exact _root_.UniversalEnvelopingAlgebra.map_representation_map_of_map_lie j f hf z m
 
 /-- If a finitely generated submodule `W` consists of vectors finite under the centre `Z`, then the
 submodule `Z W` is finitely generated. -/

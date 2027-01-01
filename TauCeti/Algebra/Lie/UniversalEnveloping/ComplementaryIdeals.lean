@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Prod
-public import TauCeti.Algebra.Lie.UniversalEnveloping.Product.Center
+public import TauCeti.Algebra.Lie.UniversalEnveloping.Product.Center.Basic
 
 /-!
 # The enveloping algebra of a Lie algebra with complementary ideals
