@@ -248,7 +248,8 @@ theorem integral_twistedDifferential_wedge_eq_of_contDiff [MeasurableSpace E] [B
   have hg' : ContDiff ℝ 1 fun x ↦ constOfIsEmpty ℝ E (Fin 0) (g x) :=
     (constOfIsEmptyLIE ℝ E ℝ (Fin 0)).contDiff.comp hg
   -- Integrate by parts the degree-zero form `g` against `η'`.
-  have hibp := b.integral_extDeriv_wedge_eq_integral_wedge_extDeriv (by omega) hg' hη' hcη'
+  have hibp := b.integral_extDeriv_wedge_eq_integral_wedge_extDeriv (by omega)
+    (fun _ _ ↦ hg'.contDiffAt) hη' hcη'
   simp only [extDeriv_constOfIsEmpty, wedge_def, pairedWedge_apply_zero_left] at hibp
   -- The index casts produced by the two wedges are the identity, up to the cast `m + 1 = 1 + m`.
   have e₁ : ⇑b ∘ Fin.cast (show 0 + 1 + m = 1 + m by omega) = ⇑b := rfl

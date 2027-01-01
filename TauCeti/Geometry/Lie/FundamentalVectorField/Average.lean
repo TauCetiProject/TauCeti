@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.FundamentalVectorField
-import TauCeti.MeasureTheory.Group.TranslationDeriv
+import TauCeti.MeasureTheory.Group.Translation.Deriv
 
 /-!
 # Averages of derivatives along the orbits of a compact Lie group

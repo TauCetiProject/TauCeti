@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Representation.Differential
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.GroupFunctor
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.TensorDerivation
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.CounitPoints
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Basic
 
 /-!
 # The tangent space at the identity from the fiber functor
@@ -32,10 +34,15 @@ extension `ω_B : M ↦ B ⊗[k] M` on the finitely generated `H`-comodules.
   (`TauCeti.Tannaka.tensorDerivationsLinearEquivDerivation`). The tensor derivation of a
   derivation `x` acts on `1 ⊗ m` by `∑ x(m₁) ⊗ m₀`, where `m ↦ ∑ m₀ ⊗ m₁` is the coaction
   (`TauCeti.Tannaka.tensorDerivationsLinearEquivDerivation_symm_apply_one_tmul`).
+* The commutator of tensor derivations corresponds to the Lie bracket of derivations at the
+  identity, the convolution commutator `x ⋆ y - y ⋆ x`, so the isomorphism is one of Lie algebras
+  over `B` (`TauCeti.Tannaka.tensorDerivationsLieEquivDerivation`). The tensor derivation of `x`
+  composed with that of `y` sends `1 ⊗ m` to `∑ (x ⋆ y)(m₁) ⊗ m₀`, by coassociativity of the
+  coaction.
 
-So the Lie algebra of `G`, as a module, is recovered from its finitely generated representations
-over a noetherian base. Over a field this recovers the classical description of `Lie G` by
-tensor derivations of the forgetful functor.
+So the Lie algebra of `G`, with its bracket, is recovered from its finitely generated
+representations over a noetherian base. Over a field this recovers the classical description of
+`Lie G` by tensor derivations of the forgetful functor.
 
 ## Main declarations
 
@@ -45,8 +52,15 @@ tensor derivations of the forgetful functor.
   derivations at the identity, as `B`-modules.
 * `TauCeti.Tannaka.tensorDerivationsLinearEquivDerivation_symm_apply_one_tmul`: the tensor
   derivation of a derivation, on `1 ⊗ m`.
+* `TauCeti.Tannaka.lid_comp_tensorDerivationsLinearEquivDerivation_symm`: for `B = k`, the tensor
+  derivation of a derivation acts on `M` by the differential of the representation.
 * `TauCeti.Tannaka.dualNumberPoint_tensorDerivationsLinearEquivDerivation_apply`: the derivation
   of a tensor derivation `D`, through the point reconstructed from `1 + ε D`.
+* `TauCeti.Tannaka.tensorDerivationsLinearEquivDerivation_lie` and
+  `TauCeti.Tannaka.tensorDerivationsLinearEquivDerivation_symm_lie`: this isomorphism and its
+  inverse preserve brackets.
+* `TauCeti.Tannaka.tensorDerivationsLieEquivDerivation`: the tensor derivations are the Lie
+  algebra of derivations at the identity.
 
 ## References
 
@@ -235,5 +249,111 @@ theorem dualNumberPoint_tensorDerivationsLinearEquivDerivation_apply
   rw [tensorDerivationsLinearEquivDerivation_apply, tensorDerivationsAddEquivDerivation_apply,
     dualNumberPoint_tensorAutDualNumberKerMulEquivDerivation_apply,
     coe_tensorDerivationsMulEquivKer_apply, toAdd_ofAdd]
+
+/-- The tensor derivation of a derivation `x` sends `∑ ψ(m₁) ⊗ m₀` to `∑ (x ⋆ ψ)(m₁) ⊗ m₀`, where
+`x ⋆ ψ` is the convolution product of `x`, read in `B`, with the linear map `ψ : H → B`. This is
+coassociativity of the coaction. -/
+private theorem tensorDerivationsLinearEquivDerivation_symm_apply_comm_lTensor_coact
+    (x : Derivation k H (Bialgebra.CounitAlgebra k H B)) (ψ : H →ₗ[k] B)
+    (M : FGComoduleCat.{u, u, u} k H) (m : M) :
+    ((tensorDerivationsLinearEquivDerivation k H B).symm x).val M
+        (TensorProduct.comm k M B (LinearMap.lTensor M ψ (Comodule.coact (R := k) (C := H) m))) =
+      TensorProduct.comm k M B (LinearMap.lTensor M
+        (WithConv.toConv ((Bialgebra.CounitAlgebra.algEquivSelf k H B).toLinearMap ∘ₗ
+          x.toLinearMap) * WithConv.toConv ψ).ofConv
+        (Comodule.coact (R := k) (C := H) m)) := by
+  have hx : ((tensorDerivationsLinearEquivDerivation k H B).symm x).val M =
+      LinearMap.liftBaseChange B ((TensorProduct.comm k M B).toLinearMap ∘ₗ
+        ((Bialgebra.CounitAlgebra.algEquivSelf k H B).toLinearMap ∘ₗ x.toLinearMap).lTensor M ∘ₗ
+          Comodule.coact (R := k) (C := H)) :=
+    LinearMap.ext_one_tmul fun m ↦ by
+      rw [tensorDerivationsLinearEquivDerivation_symm_apply_one_tmul,
+        LinearMap.liftBaseChange_tmul, one_smul, LinearMap.comp_apply, LinearMap.comp_apply,
+        LinearEquiv.coe_toLinearMap]
+  rw [hx, Comodule.liftBaseChange_lTensor_coact_comm_lTensor_coact, LinearMap.convMul_def]
+
+/-- The tensor derivation of the bracket `⁅x, y⁆` of two derivations at the identity is the
+commutator of the tensor derivations of `x` and `y`. -/
+@[simp]
+theorem tensorDerivationsLinearEquivDerivation_symm_lie
+    (x y : Derivation k H (Bialgebra.CounitAlgebra k H B)) :
+    (tensorDerivationsLinearEquivDerivation k H B).symm ⁅x, y⁆ =
+      ⁅(tensorDerivationsLinearEquivDerivation k H B).symm x,
+        (tensorDerivationsLinearEquivDerivation k H B).symm y⁆ := by
+  refine Subtype.ext <| funext fun M ↦ LinearMap.ext_one_tmul fun m ↦ ?_
+  have hlie := congrArg WithConv.ofConv (Derivation.toConv_algEquivSelf_comp_lie x y)
+  rw [WithConv.ofConv_toConv, WithConv.ofConv_sub] at hlie
+  rw [tensorDerivations_bracket_apply, LinearMap.sub_apply, mul_apply_eq_comp, mul_apply_eq_comp,
+    tensorDerivationsLinearEquivDerivation_symm_apply_one_tmul,
+    tensorDerivationsLinearEquivDerivation_symm_apply_one_tmul,
+    tensorDerivationsLinearEquivDerivation_symm_apply_one_tmul,
+    tensorDerivationsLinearEquivDerivation_symm_apply_comm_lTensor_coact,
+    tensorDerivationsLinearEquivDerivation_symm_apply_comm_lTensor_coact]
+  rw [hlie]
+  induction Comodule.coact (R := k) (C := H) m using TensorProduct.inductionOn with
+  | add y z hy hz => simp only [map_add, hy, hz]; abel
+  | tmul n h => simp
+
+/-- The derivation of the commutator `⁅D, D'⁆` of two tensor derivations is the bracket of the
+derivations of `D` and `D'`. -/
+@[simp]
+theorem tensorDerivationsLinearEquivDerivation_lie (D D' : tensorDerivations k H B) :
+    tensorDerivationsLinearEquivDerivation k H B ⁅D, D'⁆ =
+      ⁅tensorDerivationsLinearEquivDerivation k H B D,
+        tensorDerivationsLinearEquivDerivation k H B D'⁆ :=
+  (tensorDerivationsLinearEquivDerivation k H B).symm.injective <| by
+    simp only [LinearEquiv.symm_apply_apply, tensorDerivationsLinearEquivDerivation_symm_lie]
+
+variable (k H B)
+
+/-- **Tensor derivations are the Lie algebra of the group.** For a flat commutative Hopf algebra
+`H` over a noetherian ring `k` and a commutative `k`-algebra `B`, the tensor derivations of scalar
+extension to `B` on the finitely generated `H`-comodules, with the commutator bracket, form a Lie
+algebra over `B` isomorphic to the Lie algebra of derivations of `H` at the identity `B`-point,
+whose bracket is the convolution commutator. The underlying linear isomorphism is
+`tensorDerivationsLinearEquivDerivation`: the commutator of the tensor derivations of `x` and `y`
+is the tensor derivation of `⁅x, y⁆`. -/
+noncomputable def tensorDerivationsLieEquivDerivation :
+    tensorDerivations k H B ≃ₗ⁅B⁆ Derivation k H (Bialgebra.CounitAlgebra k H B) where
+  __ := tensorDerivationsLinearEquivDerivation k H B
+  map_lie' {D D'} := tensorDerivationsLinearEquivDerivation_lie D D'
+
+variable {k H B}
+
+/-- `tensorDerivationsLieEquivDerivation` has the underlying map of
+`tensorDerivationsLinearEquivDerivation`. -/
+@[simp]
+theorem tensorDerivationsLieEquivDerivation_apply (D : tensorDerivations k H B) :
+    tensorDerivationsLieEquivDerivation k H B D = tensorDerivationsLinearEquivDerivation k H B D :=
+  (rfl)
+
+/-- The inverse of `tensorDerivationsLieEquivDerivation` has the underlying map of the inverse of
+`tensorDerivationsLinearEquivDerivation`. -/
+@[simp]
+theorem tensorDerivationsLieEquivDerivation_symm_apply
+    (x : Derivation k H (Bialgebra.CounitAlgebra k H B)) :
+    (tensorDerivationsLieEquivDerivation k H B).symm x =
+      (tensorDerivationsLinearEquivDerivation k H B).symm x :=
+  (rfl)
+
+/-- **Tensor derivations over the base ring are differentials of representations.** Under the
+isomorphism `k ⊗ M ≃ M`, the tensor derivation of a tangent vector `x` at the identity acts on a
+finitely generated comodule `M` by the differential of `M` at `x`. -/
+theorem lid_comp_tensorDerivationsLinearEquivDerivation_symm
+    (x : Derivation k H (Bialgebra.CounitAlgebra k H k)) (M : Type u) [AddCommGroup M] [Module k M]
+    [Module.Finite k M] [Comodule k H M] :
+    (TensorProduct.lid k M).toLinearMap ∘ₗ
+        ((tensorDerivationsLinearEquivDerivation k H k).symm x).val (.of (R := k) (C := H) M) =
+      Comodule.differential (R := k) (H := H) (M := M) x ∘ₗ
+        (TensorProduct.lid k M).toLinearMap := by
+  refine LinearMap.ext_one_tmul fun m ↦ ?_
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, TensorProduct.lid_tmul, one_smul]
+  refine (congrArg (TensorProduct.lid k M)
+    (tensorDerivationsLinearEquivDerivation_symm_apply_one_tmul x (.of (R := k) (C := H) M)
+      m)).trans ?_
+  rw [Comodule.differential_apply]
+  induction Comodule.coact (R := k) (C := H) m using TensorProduct.inductionOn with
+  | tmul n a => simp [-Bialgebra.CounitAlgebra.algEquivSelf_apply]
+  | add y z hy hz => simp only [map_add, hy, hz]
 
 end TauCeti.Tannaka

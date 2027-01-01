@@ -9,6 +9,7 @@ public import Mathlib.Algebra.MvPolynomial.Funext
 public import Mathlib.Algebra.Polynomial.Laurent
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.FundamentalTheorem
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.FundamentalEsymm
+import TauCeti.Algebra.Polynomial.Laurent.Adjoin
 
 /-!
 # The flip-invariant and Weyl-invariant Laurent polynomials of `GSp₂g` as polynomial rings
@@ -110,12 +111,10 @@ theorem multiplierHom_C (r : ℤ) : multiplierHom g (C r) = r := by
 /-- **The multiplier coefficients are Weyl invariant**: every Weyl element fixes `t`. -/
 theorem multiplierHom_mem_invariantSubring (a : ℤ[T;T⁻¹]) :
     multiplierHom g a ∈ invariantSubring g := by
-  induction a using LaurentPolynomial.induction_on' with
-  | add p q hp hq => simpa using add_mem hp hq
-  | C_mul_T n r =>
-    rw [map_mul, multiplierHom_C, multiplierHom_T]
-    exact mul_mem (intCast_mem _ r) <|
-      monomial_mem_invariantSubring_iff.mpr fun w ↦ by rw [map_zsmul, weylWeight_multiplierWeight]
+  have h (n : ℤ) : multiplierHom g (T n) ∈ invariantSubring g := by
+    rw [multiplierHom_T, monomial_mem_invariantSubring_iff]
+    exact fun w ↦ by rw [map_zsmul, weylWeight_multiplierWeight]
+  exact RingHom.map_mem_of_map_T_mem _ (h 1) (h (-1)) a
 
 /-! ### Polynomials in the pair sums -/
 

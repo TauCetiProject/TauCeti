@@ -14,6 +14,7 @@ import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Geometry.Symplectic.Complex.Module.Basic
 import TauCeti.LinearAlgebra.Complex.Module
 import TauCeti.LinearAlgebra.TotallyReal.Frame
+import TauCeti.Topology.Algebra.Module.Equiv.RestrictScalars
 
 /-!
 # Real-linear complex structures are conjugate to multiplication by `i`
@@ -36,8 +37,14 @@ close to `i`.
   real-linear automorphism `Φ₁`.
 * `ContinuousLinearMap.exists_continuousLinearEquiv_euclideanSpace_comp_eq_comp_I_smul`:
   `A Φ = Φ i` for some real-linear isomorphism `Φ : ℂⁿ → E`, on a real normed space `E`.
+* `ContinuousLinearMap.exists_continuousLinearEquiv_comp_eq_comp_I_smul_of_finrank_eq`:
+  `A Φ = Φ i` for some real-linear isomorphism `Φ : V → E`, for any complex normed space `V` of
+  the real dimension of `E`.
 * `ContinuousLinearEquiv.symm_apply_eq_I_smul_symm_of_comp_eq`: in such a frame,
   `Φ⁻¹ A = i Φ⁻¹`.
+* `ContinuousLinearEquiv.apply_smul_symm_apply_one`: in such a frame, a real-linear `D : ℂ → E`
+  with `D 1 + A (D i) = 0` is `w ↦ w v` for the vector `v = Φ⁻¹ (D 1)`, which is nonzero if `D` is
+  (`ContinuousLinearEquiv.symm_apply_one_ne_zero`).
 * `TauCeti.exists_euclideanSpace_bijective_coprod`: complex frames of a complement of a complex
   line `D (ℂ)`, for `D : ℂ → E` real-linear with `D 1 + A (D i) = 0`.
 * `TauCeti.IsMaximalTotallyReal.exists_continuousLinearEquiv_pi_comp_eq_comp_I_smul_and_mem_iff`:
@@ -111,6 +118,26 @@ theorem exists_continuousLinearEquiv_euclideanSpace_comp_eq_comp_I_smul {E : Typ
   have h := congr(Ψ ($hΦ₁ v))
   simpa [B] using h
 
+/-- **Complex frames modelled on a given complex space.** A real-linear `A` with `A² = -1` on a
+finite-dimensional real normed space `E` is multiplication by `i` in a frame modelled on any
+finite-dimensional complex normed space `V` of the same real dimension: some real-linear
+isomorphism `Φ : V → E` satisfies `A Φ = Φ i`. -/
+theorem exists_continuousLinearEquiv_comp_eq_comp_I_smul_of_finrank_eq {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] (A : E →L[ℝ] E)
+    (hA : A ∘L A = -ContinuousLinearMap.id ℝ E)
+    (hV : Module.finrank ℝ V = Module.finrank ℝ E) :
+    ∃ Φ : V ≃L[ℝ] E,
+      A ∘L (Φ : V →L[ℝ] E) = (Φ : V →L[ℝ] E) ∘L (I • ContinuousLinearMap.id ℝ V) := by
+  obtain ⟨n, Ψ, hΨ⟩ := A.exists_continuousLinearEquiv_euclideanSpace_comp_eq_comp_I_smul hA
+  -- `V` and `ℂⁿ` have the same complex dimension, so they are complex-linearly isomorphic.
+  have hn : Module.finrank ℂ V = Module.finrank ℂ (EuclideanSpace ℂ (Fin n)) := by
+    have h := hV.trans Ψ.toLinearEquiv.finrank_eq.symm
+    rw [finrank_real_of_complex, finrank_real_of_complex] at h
+    omega
+  let Θ : V ≃L[ℂ] EuclideanSpace ℂ (Fin n) := ContinuousLinearEquiv.ofFinrankEq hn
+  refine ⟨(Θ.restrictScalars' ℝ).trans Ψ, ContinuousLinearMap.ext fun v ↦ ?_⟩
+  simpa using congr($hΨ (Θ v))
+
 end ContinuousLinearMap
 
 namespace ContinuousLinearEquiv
@@ -127,6 +154,28 @@ theorem symm_apply_eq_I_smul_symm_of_comp_eq (Φ : V ≃L[ℝ] E) {A : E →L[�
   simp only [ContinuousLinearMap.comp_apply, coe_coe, apply_symm_apply,
     _root_.smul_apply, ContinuousLinearMap.id_apply] at h
   rw [h, symm_apply_apply]
+
+variable {A : E →L[ℝ] E} {D : ℂ →L[ℝ] E}
+
+/-- **Complex-linear maps `ℂ → E` in a complex frame.** Let the real-linear isomorphism `Φ : V → E`
+turn `A` into multiplication by `i`. A real-linear `D : ℂ → E` satisfying the Cauchy–Riemann
+equation `D 1 + A (D i) = 0` is, in the frame `Φ`, the map `w ↦ w v` for the vector
+`v = Φ⁻¹ (D 1)`. -/
+theorem apply_smul_symm_apply_one (Φ : V ≃L[ℝ] E) (hΦ : ∀ v, Φ (I • v) = A (Φ v))
+    (hD : D 1 + A (D I) = 0) (w : ℂ) : Φ (w • Φ.symm (D 1)) = D w := by
+  have hA (x : E) : A (A x) = -x := by
+    obtain ⟨v, rfl⟩ := Φ.surjective x
+    rw [← hΦ, ← hΦ, smul_smul, I_mul_I, neg_one_smul, _root_.map_neg]
+  have hDI : D I = A (D 1) := by rw [eq_neg_of_add_eq_zero_left hD, _root_.map_neg, hA, neg_neg]
+  rw [← re_smul_add_im_smul, map_add, map_smul, map_smul, hΦ, apply_symm_apply, ← hDI]
+  exact (LinearMap.apply_eq_re_smul_one_add_im_smul_I (D : ℂ →ₗ[ℝ] E) w).symm
+
+/-- In a complex frame `Φ`, the vector `Φ⁻¹ (D 1)` that represents a nonzero solution `D : ℂ → E` of
+the Cauchy–Riemann equation `D 1 + A (D i) = 0` is nonzero. -/
+theorem symm_apply_one_ne_zero (Φ : V ≃L[ℝ] E) (hΦ : ∀ v, Φ (I • v) = A (Φ v))
+    (hD : D 1 + A (D I) = 0) (hD0 : D ≠ 0) : Φ.symm (D 1) ≠ 0 := fun h ↦
+  hD0 (ContinuousLinearMap.ext fun w ↦ by
+    rw [← Φ.apply_smul_symm_apply_one hΦ hD, h, smul_zero, map_zero, zero_apply])
 
 end ContinuousLinearEquiv
 
@@ -147,16 +196,11 @@ theorem exists_euclideanSpace_bijective_coprod {A : V →L[ℝ] V}
       (∀ w, A (W w) = W (I • w)) ∧ Function.Bijective (D.coprod W) := by
   obtain ⟨m, Ψ, hΨ⟩ := A.exists_continuousLinearEquiv_euclideanSpace_comp_eq_comp_I_smul hA
   have hΨI (x : EuclideanSpace ℂ (Fin m)) : A (Ψ x) = Ψ (I • x) := by simpa using congr($hΨ x)
-  have hA' (v : V) : A (A v) = -v := by simpa using congr($hA v)
   -- in the frame `Ψ`, the map `D` is `α ↦ α v`
-  set v := Ψ.symm (D 1) with hv
-  have hDI : D I = A (D 1) := by
-    rw [eq_neg_of_add_eq_zero_left hD, map_neg, hA', neg_neg]
-  have hDα (α : ℂ) : D α = Ψ (α • v) := by
-    rw [← re_smul_add_im_smul, map_add, map_smul, map_smul, ← hΨI, hv,
-      ContinuousLinearEquiv.apply_symm_apply, ← hDI]
-    exact LinearMap.apply_eq_re_smul_one_add_im_smul_I (D : ℂ →ₗ[ℝ] V) α
-  have hv0 : v ≠ 0 := fun h ↦ hD0 (ContinuousLinearMap.ext fun α ↦ by simp [hDα, h])
+  set v := Ψ.symm (D 1)
+  have hDα (α : ℂ) : D α = Ψ (α • v) :=
+    (Ψ.apply_smul_symm_apply_one (fun x ↦ (hΨI x).symm) hD α).symm
+  have hv0 : v ≠ 0 := Ψ.symm_apply_one_ne_zero (fun x ↦ (hΨI x).symm) hD hD0
   -- the frame is an orthonormal frame of the orthogonal complement of the line `ℂ v`, and
   -- `(α, w) ↦ α v + w` is the decomposition of `ℂᵐ` as that line plus its complement
   set P := ℂ ∙ v

@@ -221,7 +221,7 @@ theorem forall_dom_eval_entryCode_iff (O : ℕ → ℕ) (c : Code) :
     (∀ n, (eval (O : ℕ →. ℕ) c.entryCode n).Dom) ↔ (eval (O : ℕ →. ℕ) c).Dom.Infinite := by
   simp only [dom_eval_entryCode_iff]
   rw [← stageLimit_domStage_total O c, ← stageLimit_serializedStage (c.domStage _),
-    stageLimit_infinite_iff (monotone_serializedStage _)]
+    stageLimit_infinite_iff (monotone_serializedStage _).directed_le]
   exact ⟨fun h n => (h n).imp fun _ hs => hs.le,
     fun h n => (h (n + 1)).imp fun _ hs => hs⟩
 

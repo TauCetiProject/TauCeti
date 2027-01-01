@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Birational.AlgHom
 public import TauCeti.AlgebraicGeometry.Curves.Category
+import TauCeti.Algebra.Algebra.Hom.CodRestrictOfInjective
 
 /-!
 # Morphisms of regular proper curves from function-field embeddings
@@ -19,8 +20,10 @@ are valuation rings and `Y` is proper, so the morphism through the generic point
 as `AlgebraicGeometry.Scheme.homOfFunctionFieldAlgHom`.
 The lemmas `functionFieldAlgHom_homOfAlgHom` and `homOfAlgHom_functionFieldAlgHom` show that this
 construction and pullback of rational functions are inverse. An isomorphism of function fields gives
-an isomorphism of curves, `RegularProperCurveCat.isoOfAlgEquiv`. The two-chart model construction
-and anti-equivalence are in `TauCeti.AlgebraicGeometry.Curves.TwoChartModel.AntiEquivalence`.
+an isomorphism of curves, `RegularProperCurveCat.isoOfAlgEquiv`. Pullback of rational functions is
+injective, so every dominant `k`-morphism of regular proper curves is an epimorphism in
+`RegularProperCurveCat k` (`RegularProperCurveCat.epi`). The two-chart model construction and
+anti-equivalence are in `TauCeti.AlgebraicGeometry.Curves.TwoChartModel.AntiEquivalence`.
 
 ## References
 
@@ -73,6 +76,14 @@ theorem functionFieldAlgHom_injective :
   rw [← homOfAlgHom_functionFieldAlgHom f, ← homOfAlgHom_functionFieldAlgHom g]
   exact congrArg homOfAlgHom h
 
+/-- **Every dominant `k`-morphism of regular proper curves is an epimorphism** in
+`RegularProperCurveCat k`, since pullback of rational functions along it is injective. -/
+instance epi (f : X ⟶ Y) : Epi f where
+  left_cancellation a b h := by
+    refine functionFieldAlgHom_injective <| AlgHom.ext fun x ↦
+      (f.hom.functionFieldAlgHom k).injective ?_
+    simpa [Scheme.Hom.functionFieldAlgHom_comp] using congr($(h).hom.functionFieldAlgHom k x)
+
 /-- The identity of `k(X)` induces the identity of `X`. -/
 @[simp]
 theorem homOfAlgHom_id : homOfAlgHom (AlgHom.id k X.toScheme.functionField) = 𝟙 X :=
@@ -84,6 +95,35 @@ theorem homOfAlgHom_comp (φ : Y.toScheme.functionField →ₐ[k] X.toScheme.fun
     (ψ : Z.toScheme.functionField →ₐ[k] Y.toScheme.functionField) :
     homOfAlgHom φ ≫ homOfAlgHom ψ = homOfAlgHom (φ.comp ψ) :=
   hom_ext (Scheme.homOfFunctionFieldAlgHom_comp ..)
+
+/-- If pullback along `q` identifies the function field of `Y` with the rational functions on
+`X` fixed by `r`, a dominant morphism from `X` factors uniquely through `q` exactly when it is
+invariant under `r`. -/
+theorem existsUnique_comp_eq_iff_comp_eq_of_mem_range_iff (q : X ⟶ Y) (r : X ⟶ X)
+    (hr : ∀ a, a ∈ (q.hom.functionFieldAlgHom k).range ↔ r.hom.functionFieldMap a = a)
+    (f : X ⟶ Z) : (∃! g : Y ⟶ Z, q ≫ g = f) ↔ r ≫ f = f := by
+  let i := q.hom.functionFieldAlgHom k
+  constructor
+  · rintro ⟨g, rfl, _⟩
+    apply functionFieldAlgHom_injective
+    refine AlgHom.ext fun a ↦ ?_
+    simp only [comp_hom, Scheme.Hom.functionFieldAlgHom_comp, AlgHom.comp_apply]
+    rw [Scheme.Hom.functionFieldAlgHom_apply, ← hr]
+    exact ⟨_, rfl⟩
+  · intro hf
+    have h (a) : f.hom.functionFieldAlgHom k a ∈ i.range := by
+      rw [hr]
+      simpa using DFunLike.congr_fun
+        (congrArg (fun g ↦ (Hom.hom g).functionFieldAlgHom k) hf) a
+    refine ⟨homOfAlgHom ((f.hom.functionFieldAlgHom k).codRestrictOfInjective i i.injective h),
+      functionFieldAlgHom_injective ?_, fun g hg ↦ functionFieldAlgHom_injective ?_⟩
+    · simp only [comp_hom, Scheme.Hom.functionFieldAlgHom_comp, functionFieldAlgHom_homOfAlgHom]
+      exact AlgHom.codRestrictOfInjective_comp _ i i.injective h
+    · dsimp only
+      rw [functionFieldAlgHom_homOfAlgHom]
+      apply AlgHom.eq_codRestrictOfInjective
+      simp only [← hg, comp_hom, Scheme.Hom.functionFieldAlgHom_comp]
+      rfl
 
 /-- **The isomorphism of regular proper curves induced by a `k`-isomorphism** `k(Y) ≃ k(X)` of
 function fields. -/

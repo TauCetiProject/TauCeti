@@ -42,6 +42,8 @@ Gram matrix `LieAlgebra.Orthogonal.JB ι R`.
   conjugate transpose over a star additive monoid.
 * `LieAlgebra.Orthogonal.apply_swap_of_mem_so`: the entries of an element of `so n R` satisfy
   `X j i = -X i j`.
+* `LieAlgebra.Orthogonal.mul_indefiniteDiagonal_mem_so_iff`: `X ∈ 𝔰𝔬(p, q)` exactly when `X J` is
+  skew-symmetric, for the Gram matrix `J = diag(1_p, -1_q)`.
 * `LieAlgebra.Orthogonal.indefiniteDiagonal_of_isEmpty` and
   `LieAlgebra.Orthogonal.indefiniteDiagonal_eq_neg_one_of_isEmpty`: with no negative (respectively
   positive) coordinates the Gram matrix of the indefinite form is `1` (respectively `-1`).
@@ -302,6 +304,18 @@ theorem transpose_mem_so' {X : Matrix (p ⊕ q) (p ⊕ q) R} (hX : X ∈ so' p q
   calc Xᵀᵀ * J = J * (J * X) * J := by
         rw [transpose_transpose, ← Matrix.mul_assoc, hJ, Matrix.one_mul]
     _ = J * -Xᵀ := by rw [h1]; simp [Matrix.mul_assoc, hJ]
+
+/-- Multiplying by the Gram matrix `J = diag(1_p, -1_q)` identifies `𝔰𝔬(p, q)` with the
+skew-symmetric matrices: `X ∈ 𝔰𝔬(p, q)` exactly when `X J` is skew-symmetric. -/
+theorem mul_indefiniteDiagonal_mem_so_iff {X : Matrix (p ⊕ q) (p ⊕ q) R} :
+    X * indefiniteDiagonal p q R ∈ so (p ⊕ q) R ↔ X ∈ so' p q R := by
+  have hJ : (indefiniteDiagonal p q R)ᵀ = indefiniteDiagonal p q R := by
+    rw [indefiniteDiagonal, diagonal_transpose]
+  -- skew-symmetry of `X J` is the defining equation of `𝔰𝔬(p, q)` for `Xᵀ`
+  have h : X * indefiniteDiagonal p q R ∈ so (p ⊕ q) R ↔ Xᵀ ∈ so' p q R := by
+    rw [mem_so, mem_so', transpose_mul, hJ, transpose_transpose, Matrix.mul_neg, eq_comm,
+      neg_eq_iff_eq_neg]
+  exact h.trans ⟨fun hX ↦ by simpa using transpose_mem_so' hX, transpose_mem_so'⟩
 
 /-- The indefinite orthogonal Lie algebra `𝔰𝔬(p, q)` is closed under conjugate transpose over a
 commutative ring with a compatible additive star operation. -/

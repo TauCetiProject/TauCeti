@@ -916,8 +916,7 @@ theorem isClosed_range_floerConformalSobolevOperator_preglueAffineEnd_of_associa
   -- The end orbits of `w_R` are `y` on the end `i` and those of `u` elsewhere.
   have hxin' : ∀ j t, HasDerivAt (update xin i y j)
       (ω.hamiltonianVectorField (H j t) (update xin i y j t)) t :=
-    (forall_update_iff xin fun j xj ↦ ∀ t, HasDerivAt xj
-      (ω.hamiltonianVectorField (H j t) (xj t)) t).2 ⟨hy, hxin⟩
+    ω.hasDerivAt_update_hamiltonianVectorField hxin hy
   have hnd' : ∀ j, IsNondegenerateFixedPt 𝓘(ℝ, V)
       (ω.timeDependentHamiltonianFlow (H j) (hX j) 0 1) (update xin i y j 0) :=
     (forall_update_iff xin fun j xj ↦ IsNondegenerateFixedPt 𝓘(ℝ, V)

@@ -9,6 +9,7 @@ public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.Algebra.AlgebraicGroup.CondensedFamily
 public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.ClosedOrbit
 import TauCeti.GroupTheory.CrossedCocycle.Continuous
+import TauCeti.Topology.LocallyConstant.Basic
 
 /-!
 # Locally constant lifts and locally constant invariants
@@ -31,8 +32,8 @@ homomorphism from `Γ` to the additive group of `k` gives a unipotent representa
 
 The condition here is that there is a tuple `δ` in `Γ` such that `c ∘ δ` has a closed orbit, and
 such that each gauge transformation that fixes the values of `c` at `δ` fixes `c`. The theorem
-`TauCeti.crossedCocycleFunctor.exists_hasClosedGaugeOrbit_and_forall_smul_eq` gives such a tuple if
-each tuple is a part of a tuple with a closed orbit.
+`TauCeti.crossedCocycleFunctor.exists_hasClosedGaugeOrbit_and_determinesStabilizer` gives such a
+tuple if each tuple is a part of a tuple with a closed orbit.
 
 If translations of `Γ` are continuous, then for the converse it is sufficient to know the invariants
 of the tuples `(δ, σ)` for `σ` near `1`, because finitely many of them detect the kernel of the
@@ -82,11 +83,8 @@ theorem _root_.IsLocallyConstant.evalCocycle_ι {k : Type u} [CommRing k] {Q : T
     {c : CrossedCocycle ((φ R).comp q)} (h : IsLocallyConstant c.toSemidirectHom) {m : ℕ}
     (f : invariants N φ hφ m) :
     IsLocallyConstant fun γ : Fin m → Γ ↦ evalCocycle c (ι N φ hφ q γ f) := by
-  let t (i : Fin m) : LocallyConstant (Fin m → Γ) ((points N φ hφ).obj R) :=
-    ⟨_, h.comp_continuous (continuous_apply i)⟩
   simp only [InvariantWordAlgebra.evalCocycle_ι]
-  -- The value of `LocallyConstant.unflip t` at `γ` is the tuple of the `t i γ` by definition.
-  exact (LocallyConstant.unflip t).isLocallyConstant.comp (f.val R)
+  exact h.comp_left.comp (f.val R)
 
 /-- The functor of points of the affine group `Spec H`, on commutative `k`-algebras. -/
 local notation "𝐏[" k ", " H "]" => HopfAlgebra.pointsFunctor (R := k) (H := H)

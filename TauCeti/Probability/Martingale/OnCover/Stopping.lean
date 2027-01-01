@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.Martingale.OnCover
 public import TauCeti.Probability.Martingale.LeafDistribution
-public import TauCeti.Probability.Process.StoppedValue
+public import TauCeti.Probability.Process.StoppedValue.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.MeasureTheory.Function.LpSeminorm.Norm
 import TauCeti.Probability.Martingale.Basic
@@ -140,10 +140,10 @@ theorem indicator_sub_min [CompleteSpace E] [SuccOrder ι] [IsSuccArchimedean ι
         fun n ↦ A.indicator (f (min n b) - f (min n k)) := by
     funext n ω
     by_cases hω : ω ∈ A
-    · simp [Set.indicator_of_mem hω, hval (fun _ ↦ (b : WithTop ι)) (t := b) n (ω := ω) rfl,
+    · simp [Set.indicator_of_mem hω,
         hval (A.piecewise (fun _ ↦ (k : WithTop ι)) fun _ ↦ b) (t := k) n
           (Set.piecewise_eq_of_mem A (fun _ ↦ (k : WithTop ι)) (fun _ ↦ (b : WithTop ι)) hω)]
-    · simp [Set.indicator_of_notMem hω, hval (fun _ ↦ (b : WithTop ι)) (t := b) n (ω := ω) rfl,
+    · simp [Set.indicator_of_notMem hω,
         hval (A.piecewise (fun _ ↦ (k : WithTop ι)) fun _ ↦ b) (t := b) n
           (Set.piecewise_eq_of_notMem A (fun _ ↦ (k : WithTop ι)) (fun _ ↦ (b : WithTop ι)) hω)]
   exact heq ▸ (hf.stoppedProcess (isStoppingTime_const ℱ b)).sub

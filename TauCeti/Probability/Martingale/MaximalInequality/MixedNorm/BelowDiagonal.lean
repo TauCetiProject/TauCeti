@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Martingale.OnCover
+public import TauCeti.Probability.Martingale.OnCover.Submartingale
 import TauCeti.Analysis.MeanInequalities.Holder
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Function.ConditionalLExpectation
@@ -41,9 +41,14 @@ measure may be infinite, the past before `n` unbounded, and no integrability is 
   maxima `⨆ j ≤ n, E[g k | ℱ j]` of a countable family.
 * `TauCeti.eLpNorm_tsum_biSup_rpow_rpow_inv_le_of_le_exponent`: the same for processes dominated
   by their values at time `n` in set integrals.
+* `TauCeti.eLpNorm_tsum_biSup_ofReal_rpow_rpow_inv_le_of_le_exponent`: the same for real
+  submartingales on a cover, through their positive parts.
 * `TauCeti.eLpNorm_tsum_biSup_eNorm_rpow_rpow_inv_le_of_le_exponent`: the same for the norms of
   Banach-valued martingales on a cover.
-* `TauCeti.eLpNorm_tsum_biSup_rpow_rpow_inv_le_max`: both ranges together, for `1 < p, q < ∞`.
+* `TauCeti.eLpNorm_tsum_biSup_rpow_rpow_inv_le_max`,
+  `TauCeti.eLpNorm_tsum_biSup_ofReal_rpow_rpow_inv_le_max`: both ranges together, for
+  `1 < p, q < ∞`, for processes dominated by their values at time `n` in set integrals and for real
+  submartingales on a cover.
 
 ## Implementation notes
 
@@ -381,6 +386,24 @@ theorem eLpNorm_tsum_biSup_rpow_rpow_inv_le_of_le_exponent [Countable ι] [Count
   exact ENNReal.rpow_le_rpow (tsum_le_tsum fun i ↦ ENNReal.rpow_le_rpow
     (iSup₂_mono fun j hj ↦ hω i j hj) hq0.le) (inv_nonneg.2 hq0.le)
 
+/-- **Doob's inequality in `Lᵖ(ℓ^q)` below the diagonal for submartingales.** For a countable
+family of real submartingales on a cover over a σ-finite filtration indexed by a countable linear
+order and `1 < p ≤ q < ∞`, the `Lᵖ` seminorm of the `ℓ^q` norm of the running maxima up to `n` of
+the positive parts is at most `p / (p - 1)` times the `Lᵖ` seminorm of the `ℓ^q` norm of the
+positive parts at time `n`. The range `q ≤ p` is
+`TauCeti.eLpNorm_tsum_biSup_ofReal_rpow_rpow_inv_le`. -/
+theorem eLpNorm_tsum_biSup_ofReal_rpow_rpow_inv_le_of_le_exponent [Countable ι] [Countable κ]
+    {u : κ → ι → Ω → ℝ} (hu : ∀ i, SubmartingaleOnCover (u i) ℱ μ) {n : ι} {p q : ℝ}
+    (hp : 1 < p) (hpq : p ≤ q) :
+    eLpNorm (fun ω ↦ (∑' i, (⨆ j ≤ n, ENNReal.ofReal (u i j ω)) ^ q) ^ q⁻¹)
+        (ENNReal.ofReal p) μ ≤
+      ENNReal.ofReal (p / (p - 1)) *
+        eLpNorm (fun ω ↦ (∑' i, ENNReal.ofReal (u i n ω) ^ q) ^ q⁻¹) (ENNReal.ofReal p) μ :=
+  eLpNorm_tsum_biSup_rpow_rpow_inv_le_of_le_exponent
+    (u := fun i j ω ↦ ENNReal.ofReal (u i j ω))
+    (fun i j _ ↦ ((hu i).stronglyAdapted j).measurable.ennreal_ofReal)
+    (fun i _ hj _ hs ↦ (hu i).setLIntegral_ofReal_le hj hs) hp hpq
+
 /-- **Doob's inequality in `Lᵖ(ℓ^q)` below the diagonal for Banach-valued martingales.** For a
 countable family of martingales on a cover over a σ-finite filtration indexed by a countable linear
 order and `1 < p ≤ q < ∞`, the `Lᵖ` seminorm of the `ℓ^q` norm of the running maxima up to `n` of
@@ -420,5 +443,22 @@ theorem eLpNorm_tsum_biSup_rpow_rpow_inv_le_max [Countable ι] [Countable κ]
   · refine (eLpNorm_tsum_biSup_rpow_rpow_inv_le hu hsub hq hqp).trans ?_
     gcongr
     exact le_max_right _ _
+
+/-- **Doob's inequality in `Lᵖ(ℓ^q)` for submartingales, for all finite exponents.** For a countable
+family of real submartingales on a cover over a σ-finite filtration indexed by a countable linear
+order and `1 < p, q < ∞`, the `Lᵖ` seminorm of the `ℓ^q` norm of the running maxima up to `n` of the
+positive parts is at most `max (p / (p - 1)) (q / (q - 1) · (p / q) ^ (1 / q))` times that of the
+`ℓ^q` norm of the positive parts at time `n`. For nonnegative submartingales the positive parts are
+the submartingales themselves. -/
+theorem eLpNorm_tsum_biSup_ofReal_rpow_rpow_inv_le_max [Countable ι] [Countable κ]
+    {u : κ → ι → Ω → ℝ} (hu : ∀ i, SubmartingaleOnCover (u i) ℱ μ) {n : ι} {p q : ℝ}
+    (hp : 1 < p) (hq : 1 < q) :
+    eLpNorm (fun ω ↦ (∑' i, (⨆ j ≤ n, ENNReal.ofReal (u i j ω)) ^ q) ^ q⁻¹)
+        (ENNReal.ofReal p) μ ≤
+      ENNReal.ofReal (max (p / (p - 1)) (q / (q - 1) * (p / q) ^ q⁻¹)) *
+        eLpNorm (fun ω ↦ (∑' i, ENNReal.ofReal (u i n ω) ^ q) ^ q⁻¹) (ENNReal.ofReal p) μ :=
+  eLpNorm_tsum_biSup_rpow_rpow_inv_le_max (u := fun i j ω ↦ ENNReal.ofReal (u i j ω))
+    (fun i j _ ↦ ((hu i).stronglyAdapted j).measurable.ennreal_ofReal)
+    (fun i _ hj _ hs ↦ (hu i).setLIntegral_ofReal_le hj hs) hp hq
 
 end TauCeti

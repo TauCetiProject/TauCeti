@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.Algebra.Polynomial.Module.AEval
 public import Mathlib.GroupTheory.GroupAction.ConjAct
 public import Mathlib.LinearAlgebra.Dimension.Finrank
+public import Mathlib.LinearAlgebra.Prod
 public import Mathlib.RingTheory.AdjoinRoot
 import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
 import TauCeti.GroupTheory.GroupAction.ConjAct
@@ -41,6 +42,9 @@ torsion modules over a power series ring `κ⟦t⟧` are described by nilpotent 
 
 An `R`-linear map from an `R[X]`-module into `M` turning multiplication by `X` into `f` is
 `R[X]`-linear as a map into `AEval' f` (`LinearMap.toAEval'`).
+
+For a componentwise product `f.prodMap g`, the module `AEval' (f.prodMap g)` is the product of
+`AEval' f` and `AEval' g` (`Module.AEval'.prodMapEquiv`).
 
 If `P(φ) = 0` for a polynomial `P`, then `AEval' φ` is killed by `P`
 (`Module.AEval'.isTorsionBy_of_aeval_eq_zero`), so it is a module over `AdjoinRoot P = R[X]/(P)`
@@ -141,6 +145,32 @@ theorem _root_.LinearMap.toAEval'_apply (g : N →ₗ[R] M) {f : Module.End R M}
   (rfl)
 
 end ToAEval'
+
+section ProdMap
+
+variable {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N]
+  [Module R N] (f : Module.End R M) (g : Module.End R N)
+
+/-- **The polynomial evaluation module of a componentwise product** `f.prodMap g` is the product of
+those of `f` and `g`. -/
+noncomputable def prodMapEquiv : AEval' (f.prodMap g) ≃ₗ[R[X]] AEval' f × AEval' g :=
+  LinearEquiv.ofAEval _ ((AEval'.of f).prodCongr (AEval'.of g)) fun p ↦ by
+    ext <;> simp [AEval'.X_smul_of]
+
+/-- `Module.AEval'.prodMapEquiv` is the identity of `M × N` on underlying vectors. -/
+@[simp]
+theorem prodMapEquiv_of (p : M × N) :
+    prodMapEquiv f g (AEval'.of (f.prodMap g) p) = (AEval'.of f p.1, AEval'.of g p.2) := by
+  simp [prodMapEquiv]
+
+/-- The inverse of `Module.AEval'.prodMapEquiv` is the identity of `M × N` on underlying
+vectors. -/
+@[simp]
+theorem prodMapEquiv_symm_of (m : M) (n : N) :
+    (prodMapEquiv f g).symm (AEval'.of f m, AEval'.of g n) = AEval'.of (f.prodMap g) (m, n) := by
+  rw [LinearEquiv.symm_apply_eq, prodMapEquiv_of]
+
+end ProdMap
 
 section AdjoinRoot
 

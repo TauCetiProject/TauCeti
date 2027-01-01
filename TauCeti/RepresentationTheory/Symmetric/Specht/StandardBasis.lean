@@ -68,6 +68,8 @@ polytabloids span `S^μ`.
 * `TauCeti.standardPolytabloidCoords`: a linear map on the ambient tabloid module that recovers
   the coordinates of a Specht vector in the standard basis
   (`TauCeti.standardPolytabloidCoords_coe_apply`).
+* `TauCeti.exists_tabloidForm_eq`: every linear functional on the Specht module is the pairing with
+  a vector of the ambient tabloid module.
 * `TauCeti.linearIndependent_polytabloid`: the standard polytabloids are linearly independent over
   any commutative ring.
 * `TauCeti.standardPolytabloidBasis`: **the standard basis** of the Specht module, with
@@ -337,6 +339,30 @@ theorem standardPolytabloidCoords_coe_apply (μ : YoungDiagram)
   intro S
   simp only [f, LinearMap.comp_apply, Submodule.subtype_apply, coe_standardPolytabloidBasis,
     standardPolytabloidCoords_polytabloid, Finsupp.coe_single]
+
+/-- **Every linear functional on the Specht module `S^μ` is the pairing with a vector of `M^μ`**
+for the tabloid form, over every commutative ring. The form on `S^μ` itself need not be perfect, so
+the vector cannot always be taken in `S^μ`. -/
+theorem exists_tabloidForm_eq (μ : YoungDiagram)
+    (φ : Module.Dual R (spechtSubrepresentation (R := R) μ).toSubmodule) :
+    ∃ x : (permutationModule (R := R) (shapePartition μ)).V,
+      ∀ w : (spechtSubrepresentation (R := R) μ).toSubmodule,
+        tabloidForm (R := R) (shapePartition μ) x w = φ w := by
+  classical
+  let ψ : Module.Dual R (MonoidAlgebra R (Equiv.Perm (Fin μ.card) ⧸
+      youngSubgroup (shapePartition μ))) :=
+    φ ∘ₗ (standardPolytabloidBasis (R := R) μ).equivFun.symm.toLinearMap ∘ₗ
+      standardPolytabloidCoords R μ
+  let x := (MonoidAlgebra.basis _ R).toDualEquiv.symm ψ
+  have hx : tabloidForm (R := R) (shapePartition μ) x = ψ :=
+    (MonoidAlgebra.basis _ R).ext fun q => by
+      rw [MonoidAlgebra.basis_apply, permutationForm_single_right, mul_one,
+        Module.Dual.coeff_basis_toDualEquiv_symm_apply]
+  refine ⟨x, fun w => ?_⟩
+  have hw : standardPolytabloidCoords R μ w = (standardPolytabloidBasis (R := R) μ).equivFun w :=
+    funext fun T => standardPolytabloidCoords_coe_apply μ w T
+  simp only [hx, ψ, LinearMap.comp_apply, hw, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.symm_apply_apply]
 
 /-- The Specht module is free on the standard tableaux, even over the zero ring. -/
 instance (μ : YoungDiagram) :

@@ -58,7 +58,9 @@ relative `Proj` recovers a polarised scheme (SGA 1, Exposé VIII, §7).
   `L^{⊗n} ≅ Symⁿ L`, natural in `L` (`objTensorPowIsoSymmetricPower_hom_hom_naturality`).
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.pullbackGradedSymmetricAlgebraToQuasicoherentIso`:
   the isomorphism `g'^* Sym L ≅ Sym (g'^* L)` of graded symmetric algebras, natural in `L`
-  (`pullbackGradedSymmetricAlgebraToQuasicoherentIso_hom_naturality`).
+  (`pullbackGradedSymmetricAlgebraToQuasicoherentIso_hom_naturality`) and compatible with
+  composition of pullbacks
+  (`pullbackComp_hom_app_comp_pullbackGradedSymmetricAlgebraToQuasicoherentIso_hom`).
 
 ## References
 
@@ -200,6 +202,30 @@ theorem pullbackGradedSymmetricAlgebraToQuasicoherentIso_hom_naturality (g' : X'
     ← Functor.map_comp]
   exact congrArg (_ ≫ (gradedSymmetricAlgebra X').map ·)
     ((pullbackToQuasicoherentIso g').inv.naturality φ)
+
+/-- The comparison `g'^* Sym L ≅ Sym (g'^* L)` is compatible with composition: for
+`g'' : X'' ⟶ X'`, the comparison along `g'' ≫ g'`, preceded by `g''^* g'^* ≅ (g'' ≫ g')^*`, is
+the pullback along `g''` of the comparison along `g'`, followed by the comparison along `g''` for
+`g'^* L` and by the symmetric algebra of `g''^* g'^* L ≅ (g'' ≫ g')^* L`. -/
+theorem pullbackComp_hom_app_comp_pullbackGradedSymmetricAlgebraToQuasicoherentIso_hom
+    {X'' : Scheme.{u}} (g'' : X'' ⟶ X') (g' : X' ⟶ X) (L : InvertibleSheaf X) :
+    (GradedQuasicoherentAlgebra.pullbackComp g'' g').hom.app _ ≫
+        (pullbackGradedSymmetricAlgebraToQuasicoherentIso (g'' ≫ g') L).hom =
+      (GradedQuasicoherentAlgebra.pullback g'').map
+          (pullbackGradedSymmetricAlgebraToQuasicoherentIso g' L).hom ≫
+        (pullbackGradedSymmetricAlgebraToQuasicoherentIso g'' ((pullback g').obj L)).hom ≫
+          (gradedSymmetricAlgebra X'').map
+            ((toQuasicoherent X'').map ((pullbackComp g'' g').hom.app L)) := by
+  rw [pullbackGradedSymmetricAlgebraToQuasicoherentIso_hom,
+    pullbackGradedSymmetricAlgebraToQuasicoherentIso_hom,
+    pullbackGradedSymmetricAlgebraToQuasicoherentIso_hom,
+    reassoc_of% pullbackComp_hom_app_comp_pullbackGradedSymmetricAlgebraIso_hom, Functor.map_comp,
+    Category.assoc, Category.assoc]
+  have nat := pullbackGradedSymmetricAlgebraIso_hom_naturality g'' _
+    ((pullbackToQuasicoherentIso g').inv.app L)
+  dsimp only [Functor.comp_obj] at nat
+  rw [reassoc_of% nat, ← Functor.map_comp, ← Functor.map_comp, ← Functor.map_comp,
+    pullbackComp_hom_app_comp_pullbackToQuasicoherentIso_inv_app]
 
 end InvertibleSheaf
 
