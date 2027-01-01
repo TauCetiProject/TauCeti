@@ -57,8 +57,8 @@ namespace TauCeti
 variable {𝕜 E E' M M' : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [FiniteDimensional 𝕜 E] [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [FiniteDimensional 𝕜 E']
   [TopologicalSpace M] [ChartedSpace E M] [TopologicalSpace M'] [ChartedSpace E' M']
-  {n : ℕ∞ω} [IsManifold 𝓘(𝕜, E) n M] {F : M → M'} {s : Set M} {t : Set M'}
-  {y : M} {ψ : OpenPartialHomeomorph M' E'} {L' : Submodule 𝕜 E'}
+  {n : ℕ∞ω} {F : M → M'} {s : Set M} {t : Set M'} {y : M}
+  {ψ : OpenPartialHomeomorph M' E'} {L' : Submodule 𝕜 E'}
 
 omit [FiniteDimensional 𝕜 E] in
 /-- **The cut is transverse.** Let `ψ` be a slice chart of `t` at `x ∈ t` and `P` a surjection
@@ -231,7 +231,6 @@ theorem exists_isSliceChart_inter_preimage_and_span_mtangentConeAt_eq_prod {F : 
             ((mfderiv (𝓘(𝕜, F).prod 𝓘(𝕜, E)) 𝓘(𝕜, E') G x).toLinearMap : F × E →ₗ[𝕜] E') := by
   -- Read `F × M` as a manifold modelled on the vector space `F × E`, as the cutting theorems need.
   let _ := chartedSpaceProd F E F M
-  have : IsManifold 𝓘(𝕜, F × E) n (F × M) := isManifold_chartedSpaceProd
   rw [← modelWithCornersSelf_prod] at hq hG htr ⊢
   exact ⟨exists_isSliceChart_inter_preimage_of_map_sup_eq_top hn hG hq hs hxq hψ ht hxψ hxt htr,
     span_mtangentConeAt_inter_preimage_of_map_sup_eq_top hn hG hq hs hxq hxs hψ ht hxψ hxt htr⟩

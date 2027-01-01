@@ -114,7 +114,7 @@ private theorem eventually_lt_comp_symm_iff (hn : n ≠ 0)
 be real functions differentiable at `z` whose derivatives are positive on a tangent vector `τ` of
 `s` at `z`. Then, near `z`, a point `w` of `s` lies above `z` for `g` exactly when it lies above `z`
 for `g'`. -/
-theorem IsSliceChart.eventually_lt_iff_lt_of_mvfderiv_pos [IsManifold 𝓘(ℝ, E) n M] (hn : n ≠ 0)
+theorem IsSliceChart.eventually_lt_iff_lt_of_mvfderiv_pos (hn : n ≠ 0)
     (hq : q ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) n M) {L : Submodule ℝ E} {s : Set M}
     (hs : IsSliceChart q (L : Set E) s) (hL : Module.finrank ℝ L = 1) (hz : z ∈ q.source)
     (hzs : z ∈ s) {g g' : M → ℝ} (hg : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ) g z)
@@ -126,7 +126,7 @@ theorem IsSliceChart.eventually_lt_iff_lt_of_mvfderiv_pos [IsManifold 𝓘(ℝ, 
   obtain ⟨u, hu⟩ : ∃ u : E, mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) q z τ = u := ⟨_, rfl⟩
   -- The image `u` of `τ` in the chart is a nonzero vector of the line `L`.
   have huL : u ∈ L :=
-    hu ▸ hs.mfderiv_mem_of_mem_span hn hq (Submodule.isClosed_of_finiteDimensional L) hz hzs hτ
+    hu ▸ hs.mfderiv_mem_of_mem_span (Submodule.isClosed_of_finiteDimensional L) hz hzs hτ
   have hu0 : u ≠ 0 := by
     rintro rfl
     rw [mvfderiv_apply_eq_fderiv_comp_symm
@@ -153,8 +153,8 @@ theorem IsSliceChart.eventually_lt_iff_lt_of_mvfderiv_pos [IsManifold 𝓘(ℝ, 
 `L` near a point `z` of `s`, and `τ` a tangent vector of `s` at `z` along which a function `g'`
 increases and `ε G` increases, `ε = ± 1`. If near `z` the function `κ` orders `s` as `G` does, then
 near `z`, `ε κ` orders `s` as `g'` does, on both sides of `z`. -/
-theorem IsSliceChart.eventually_mul_lt_iff_and_of_mvfderiv_pos [IsManifold 𝓘(ℝ, E) n M]
-    (hn : n ≠ 0) (hq : q ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) n M) {L : Submodule ℝ E} {s : Set M}
+theorem IsSliceChart.eventually_mul_lt_iff_and_of_mvfderiv_pos (hn : n ≠ 0)
+    (hq : q ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) n M) {L : Submodule ℝ E} {s : Set M}
     (hs : IsSliceChart q (L : Set E) s) (hL : Module.finrank ℝ L = 1) (hz : z ∈ q.source)
     (hzs : z ∈ s) {G g' κ : M → ℝ} (hG : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ) G z)
     (hg' : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ) g' z) {τ : TangentSpace 𝓘(ℝ, E) z}
@@ -195,7 +195,7 @@ theorem IsSliceChart.eventually_mul_lt_iff_and_of_mvfderiv_pos [IsManifold 𝓘(
 maximal atlas flatten `s` onto a line `L` near a point `z` of `s`, and let `τ` be a nonzero tangent
 vector of `s` at `z`. Then some continuous linear form `ℓ` makes `ℓ ∘ q` injective along `s` on the
 source of `q`, with positive derivative along `τ`. -/
-theorem IsSliceChart.exists_injOn_comp_mvfderiv_pos [IsManifold 𝓘(ℝ, E) n M] (hn : n ≠ 0)
+theorem IsSliceChart.exists_injOn_comp_mvfderiv_pos (hn : n ≠ 0)
     (hq : q ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) n M) {L : Submodule ℝ E} {s : Set M}
     (hs : IsSliceChart q (L : Set E) s) (hL : Module.finrank ℝ L = 1) (hz : z ∈ q.source)
     (hzs : z ∈ s) {τ : TangentSpace 𝓘(ℝ, E) z}
@@ -206,7 +206,7 @@ theorem IsSliceChart.exists_injOn_comp_mvfderiv_pos [IsManifold 𝓘(ℝ, E) n M
   -- Read in the chart, `τ` is a nonzero vector `u` of the line `L`.
   obtain ⟨u, hu⟩ : ∃ u : E, mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) q z τ = u := ⟨_, rfl⟩
   have huL : u ∈ L :=
-    hu ▸ hs.mfderiv_mem_of_mem_span hn hq (Submodule.isClosed_of_finiteDimensional L) hz hzs hτ
+    hu ▸ hs.mfderiv_mem_of_mem_span (Submodule.isClosed_of_finiteDimensional L) hz hzs hτ
   have hu0 : u ≠ 0 := hu ▸ (map_ne_zero_iff _ (isInvertible_mfderiv_chart hq₁ hz).injective).2 hτ0
   obtain ⟨ℓ, hℓ⟩ := SeparatingDual.exists_eq_one (R := ℝ) hu0
   refine ⟨ℓ, ContinuousLinearMap.coe_coe ℓ ▸ hs.injOn_comp (ℓ := (ℓ : E →ₗ[ℝ] ℝ)) hL huL
@@ -242,8 +242,8 @@ maximal atlas flatten `s` onto a line `L` near a point `z` of `s`, and let `g` b
 points of `s` are parametrized by their values under `g`: there are an open neighbourhood `U` of
 `z`, an open set `T` of reals containing `g z` and a map `c`, continuous on `T` with `g (c t) = t`
 for `t ∈ T`, such that `s ∩ U` is the image of `T` under `c`. -/
-theorem IsSliceChart.exists_inter_eq_image_of_mvfderiv_ne_zero [IsManifold 𝓘(ℝ, E) n M]
-    (hn : n ≠ 0) (hq : q ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) n M) {L : Submodule ℝ E} {s : Set M}
+theorem IsSliceChart.exists_inter_eq_image_of_mvfderiv_ne_zero (hn : n ≠ 0)
+    (hq : q ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) n M) {L : Submodule ℝ E} {s : Set M}
     (hs : IsSliceChart q (L : Set E) s) (hL : Module.finrank ℝ L = 1) (hz : z ∈ q.source)
     (hzs : z ∈ s) {g : M → ℝ} (hg : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) 1 g z)
     {τ : TangentSpace 𝓘(ℝ, E) z} (hτ : τ ∈ Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) s z))
@@ -254,7 +254,7 @@ theorem IsSliceChart.exists_inter_eq_image_of_mvfderiv_ne_zero [IsManifold 𝓘(
   -- Read in the chart, `τ` is a vector `u` of the line `L`, nonzero since `g` varies along it.
   obtain ⟨u, hu⟩ : ∃ u : E, mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) q z τ = u := ⟨_, rfl⟩
   have huL : u ∈ L :=
-    hu ▸ hs.mfderiv_mem_of_mem_span hn hq (Submodule.isClosed_of_finiteDimensional L) hz hzs hτ
+    hu ▸ hs.mfderiv_mem_of_mem_span (Submodule.isClosed_of_finiteDimensional L) hz hzs hτ
   have hh := hasStrictDerivAt_comp_symm hn hq hz hg hu
   have hu0 : u ≠ 0 := by
     rintro rfl
@@ -297,7 +297,7 @@ atlas, as the part `0 ≤ λ ≤ 1` of a curve transverse to the levels of `λ`.
 there. If at each point `z` of `s` some tangent vector `τ` of `t` at `z` has positive derivative
 under every `g x` defined at `z`, then the functions `g x` orient `s` by local coordinates
 (`TauCeti.IsOrientingCoordinates`). -/
-theorem isOrientingCoordinates_of_mvfderiv_pos_of_subset [IsManifold 𝓘(ℝ, E) n M] (hn : n ≠ 0)
+theorem isOrientingCoordinates_of_mvfderiv_pos_of_subset (hn : n ≠ 0)
     {s t : Set M} (hst : s ⊆ t)
     (ht : ∀ z ∈ s, ∃ q ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) n M, z ∈ q.source ∧
       ∃ L : Submodule ℝ E, IsSliceChart q (L : Set E) t ∧ Module.finrank ℝ L = 1)
@@ -325,7 +325,7 @@ onto a line near each of its points by a chart of the maximal atlas, and for eac
 there. If at each point `z` of `s` some tangent vector `τ` of `s` at `z` has positive derivative
 under every `g x` defined at `z`, then the functions `g x` orient `s` by local coordinates
 (`TauCeti.IsOrientingCoordinates`). -/
-theorem isOrientingCoordinates_of_mvfderiv_pos [IsManifold 𝓘(ℝ, E) n M] (hn : n ≠ 0)
+theorem isOrientingCoordinates_of_mvfderiv_pos (hn : n ≠ 0)
     {s : Set M} (hs : ∀ z ∈ s, ∃ q ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) n M, z ∈ q.source ∧
       ∃ L : Submodule ℝ E, IsSliceChart q (L : Set E) s ∧ Module.finrank ℝ L = 1)
     {V : s → Set M} {g : s → M → ℝ} (hV : ∀ x, IsOpen (V x)) (hxV : ∀ x : s, (x : M) ∈ V x)
@@ -345,8 +345,7 @@ The product manifold `M' × M` is modelled on `E' × E` by `𝓘(ℝ, E').prod �
 section Prod
 
 variable {E' M' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace M']
-  [ChartedSpace E' M'] [IsManifold 𝓘(ℝ, E') n M'] [IsManifold 𝓘(ℝ, E) n M]
-  {Q : OpenPartialHomeomorph (M' × M) (E' × E)} {x : M' × M}
+  [ChartedSpace E' M'] {Q : OpenPartialHomeomorph (M' × M) (E' × E)} {x : M' × M}
 
 /-- **Functions with positive derivative along a tangent vector order a curve of `M' × M` alike**:
 `TauCeti.IsSliceChart.eventually_lt_iff_lt_of_mvfderiv_pos` for the product model
@@ -364,7 +363,6 @@ theorem IsSliceChart.eventually_lt_iff_lt_of_mvfderiv_pos_prod (hn : n ≠ 0)
     (hg'τ : 0 < mvfderiv (𝓘(ℝ, E').prod 𝓘(ℝ, E)) g' x τ) :
     ∀ᶠ w in 𝓝[s] x, (g x < g w ↔ g' x < g' w) := by
   let _ := chartedSpaceProd E' E M' M
-  have : IsManifold 𝓘(ℝ, E' × E) n (M' × M) := isManifold_chartedSpaceProd
   rw [← modelWithCornersSelf_prod] at hQ hg hg' hτ hgτ hg'τ
   exact hs.eventually_lt_iff_lt_of_mvfderiv_pos hn hQ hL hx hxs hg hg' hτ hgτ hg'τ
 
@@ -385,7 +383,6 @@ theorem IsSliceChart.eventually_mul_lt_iff_and_of_mvfderiv_pos_prod (hn : n ≠ 
     ∀ᶠ w in 𝓝[s] x,
       ((ε : ℝ) * κ x < ε * κ w ↔ g' x < g' w) ∧ ((ε : ℝ) * κ w < ε * κ x ↔ g' w < g' x) := by
   let _ := chartedSpaceProd E' E M' M
-  have : IsManifold 𝓘(ℝ, E' × E) n (M' × M) := isManifold_chartedSpaceProd
   rw [← modelWithCornersSelf_prod] at hQ hG hg' hτ hGτ hg'τ
   exact hs.eventually_mul_lt_iff_and_of_mvfderiv_pos hn hQ hL hx hxs hG hg' hτ hε hGτ hg'τ hκ
 
@@ -403,7 +400,6 @@ theorem IsSliceChart.exists_injOn_comp_mvfderiv_pos_prod (hn : n ≠ 0)
       0 < mvfderiv (𝓘(ℝ, E').prod 𝓘(ℝ, E)) (ℓ ∘ Q) x τ ∧
       ∀ y ∈ Q.source, ContMDiffAt (𝓘(ℝ, E').prod 𝓘(ℝ, E)) 𝓘(ℝ) n (ℓ ∘ Q) y := by
   let _ := chartedSpaceProd E' E M' M
-  have : IsManifold 𝓘(ℝ, E' × E) n (M' × M) := isManifold_chartedSpaceProd
   rw [← modelWithCornersSelf_prod] at hQ hτ
   obtain ⟨ℓ, hinj, hpos⟩ := hs.exists_injOn_comp_mvfderiv_pos hn hQ hL hx hxs hτ hτ0
   have hG (y : M' × M) (hy : y ∈ Q.source) : ContMDiffAt 𝓘(ℝ, E' × E) 𝓘(ℝ) n (ℓ ∘ Q) y :=
