@@ -182,8 +182,7 @@ theorem injectivityRadius_pos : 0 < injectivityRadius L := by
   rw [injectivityRadius_def]
   split
   · exact ENNReal.ofReal_pos.mpr
-      (half_pos (ZLattice.successiveMin_pos L
-        (ConvexBody.zero_mem_interior_of_coe_eq_closedBall ConvexBody.coe_closedUnitBall) _))
+      (half_pos (ZLattice.successiveMin_pos L ConvexBody.zero_mem_interior_closedUnitBall _))
   · exact ENNReal.zero_lt_top
 
 instance : FlatPositionSpace d (LatticeTorus L) :=

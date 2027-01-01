@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Smooth.Center.Basic
+import TauCeti.CategoryTheory.Center.Separator
 import TauCeti.RepresentationTheory.Smooth.Grothendieck
 
 /-!
@@ -49,24 +50,25 @@ theorem app_eq_map_iff_ofMulAction_quotient [SeparatelyContinuousMul M]
   refine ⟨fun h _ _ ↦ h _, fun h V ↦ ?_⟩
   let P := ObjectProperty.ofObj fun K : 𝒦 ↦
     SmoothRep.of.{max u v} (ofMulAction A M (M ⧸ (K.val : Subgroup M)))
-  have hX (X : SmoothRep.{max u v} A M) (h' : P X) : z.app (F.obj X) = F.map (y.app X) := by
-    obtain ⟨K⟩ := h'
-    exact h K.val K.property
-  let I := CostructuredArrow P.ι V
   have hP : P.IsSeparating := SmoothRep.isSeparating_ofMulAction_quotient A h𝒦
-  have : HasCoproductsOfShape I (SmoothRep.{max u v} A M) :=
-    hasCoproductsOfShape_of_small.{max u v} _ _
-  have : PreservesColimitsOfShape (Discrete I) F :=
-    preservesColimitsOfShape_of_equiv (Discrete.equivalence (equivShrink.{max u v} I)).symm F
-  have := hP.epi_coproductFrom V
-  have compat {B C : SmoothRep.{max u v} A M} (f : B ⟶ C)
-      (e : z.app (F.obj B) = F.map (y.app B)) :
-      F.map f ≫ z.app (F.obj C) = F.map f ≫ F.map (y.app C) := by
-    rw [z.naturality, ← F.map_comp, y.naturality, F.map_comp, e]
-  refine (cancel_epi (F.map (P.coproductFrom V))).1 (compat _ ?_)
-  refine (isColimitOfPreserves F (coproductIsCoproduct (P.coproductFromFamily V))).hom_ext ?_
-  rintro ⟨i⟩
-  simp only [Functor.mapCocone_ι_app, Cofan.mk_ι_app]
-  exact compat (Sigma.ι (P.coproductFromFamily V) i) (hX _ i.left.property)
+  have hasCoproduct (W : SmoothRep.{max u v} A M) :
+      HasCoproduct (P.coproductFromFamily W) :=
+    have := hasCoproductsOfShape_of_small.{max u v} (SmoothRep.{max u v} A M)
+      (CostructuredArrow P.ι W)
+    inferInstance
+  have preservesCoproduct (W : SmoothRep.{max u v} A M) :
+      PreservesColimit (Discrete.functor (P.coproductFromFamily W)) F :=
+    have := preservesColimitsOfShape_of_equiv
+      (Discrete.equivalence (equivShrink.{max u v} (CostructuredArrow P.ι W))).symm F
+    inferInstance
+  -- Both actions are natural endomorphisms of `F`.
+  let α : F ⟶ F := { app W := z.app (F.obj W), naturality _ _ f := z.naturality (F.map f) }
+  let β : F ⟶ F :=
+    { app W := F.map (y.app W)
+      naturality _ _ f := by simp only [← F.map_comp, y.naturality] }
+  have hαβ : α = β := hP.natTrans_ext fun X hX ↦ by
+    obtain ⟨K⟩ := hX
+    exact h K.val K.property
+  exact congr_app hαβ V
 
 end TauCeti.SmoothCenter
