@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.SecondOrderArithmetic.Coding.Sequence.Total
-import TauCeti.SecondOrderArithmetic.Coding.Function.PrimRec
 
 /-!
 # Coded trees and paths in models of `RCA₀`
@@ -47,10 +46,6 @@ alone does not imply infiniteness for general coded trees.
 * `TauCeti.SecondOrder.CodedSet.IsNatPath.isInfiniteNatTree`, `IsPath.isInfiniteBinaryTree`, and
   `IsNatPath.isPath`: a tree with a coded infinite path is infinite, and every path through a
   binary tree is a binary path.
-* `TauCeti.SecondOrder.CodedSet.exists_extendableSet`: arithmetical comprehension codes
-  the extendable nodes of any coded set.
-* `TauCeti.SecondOrder.CodedSet.exists_branch_of_closed`: in `RCA₀`, primitive recursion follows
-  a coded choice of successors that preserves a family containing the root.
 * `TauCeti.SecondOrder.CodedSet.exists_fullNatTree`, `exists_fullBinaryTree`, and
   `exists_prefixTree_of_isNatSeq`: concrete witnesses in any model of `basicAxioms`, `Σ⁰₁`
   induction, and `Σ⁰₀` comprehension.
@@ -308,8 +303,7 @@ section Extendable
 variable {N : Type w} [L2.Structure N] {M : Model N} {T : CodedSet M}
 
 /-- A node is extendable if it has extensions in the tree of arbitrarily large internal length.
-This is the internal analogue of `TauCeti.SecondOrderArithmetic.IsExtendable` for lists.
-Using unbounded lengths lets us split at a binary fork without first coding truncations. -/
+This is the internal analogue of `TauCeti.SecondOrderArithmetic.IsExtendable` for lists. -/
 def IsExtendable (T : CodedSet M) (s : N) : Prop :=
   ∀ k : N, ∃ t ∈ T, L2.IsSeqPrefix s t ∧ ∃ l : N, L2.IsSeqCode t l ∧ L2.le k l
 
@@ -348,167 +342,7 @@ theorem IsNatPath.isExtendable (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0
   exact (L2.isSeqPrefix_def s t).mpr ⟨n, _, hn, htm, hnm, fun i j hi =>
     (ha i j hi).symm.trans (hb i j (L2.lt_of_lt_of_le hB hI hi hnm))⟩
 
-/-- In a binary tree at least one of the two children of an extendable node is extendable.
-The two children are supplied as sequence codes, without assuming either lies in the tree. -/
-theorem IsBinaryTree.isExtendable_or (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
-    (hT : T.IsBinaryTree) {s n u v : N} (hs : T.IsExtendable s)
-    (hu : L2.ExtendsSeq s n L2.zero u) (hv : L2.ExtendsSeq s n L2.one v) :
-    T.IsExtendable u ∨ T.IsExtendable v := by
-  by_contra! h
-  obtain ⟨a, ha⟩ := not_forall.mp ((isExtendable_iff T u).not.mp h.1)
-  obtain ⟨b, hb⟩ := not_forall.mp ((isExtendable_iff T v).not.mp h.2)
-  -- Take a single extension past the fork and meeting both proposed height bounds.
-  obtain ⟨t, ht, hp, m, htm, hm⟩ := hs (L2.add (L2.add n L2.one) (L2.add a b))
-  have hnm := (L2.add_one_le_iff hB hI).mp (L2.le_trans hB hI (L2.le_add_right hB hI _ _) hm)
-  have hab := L2.le_trans hB hI (L2.le_add_left hB hI _ _) hm
-  obtain ⟨l, hl⟩ := hT.exists_isBinarySeqCode ht
-  obtain rfl := hl.isSeqCode.unique_length hB hI htm
-  obtain ⟨j, hj, -⟩ := htm.existsUnique_seqAt hB hI hnm
-  rcases ((L2.isBinarySeqCode_def _ _).mp hl).2 n j hnm hj with rfl | rfl
-  · exact ha ⟨t, ht, hu.isSeqPrefix_of_seqAt hB hI hp hj, _, htm,
-      L2.le_trans hB hI (L2.le_add_right hB hI a b) hab⟩
-  · exact hb ⟨t, ht, hv.isSeqPrefix_of_seqAt hB hI hp hj, _, htm,
-      L2.le_trans hB hI (L2.le_add_left hB hI a b) hab⟩
-
-/-- Arithmetical comprehension codes the extendable nodes of `T`, even without a tree hypothesis. -/
-theorem exists_extendableSet (hA : M ⊨ arithCA) (hB : M ⊨ basicAxioms)
-    (hI : M ⊨ sigma0kInd 0) (T : CodedSet M) :
-    ∃ E : CodedSet M, ∀ s : N, s ∈ E ↔ T.IsExtendable s := by
-  let φ : BareFormula L2 1 1 :=
-    ∀ⁿ ∃ⁿ (.bdMem (&2) 0 ⊓ L2.isSeqPrefixFormula (&0) (&2) ⊓
-      ∃ⁿ (L2.isSeqCodeFormula (&2) (&3) ⊓ L2.leFormula (&1) (&3)))
-  have hφ : φ.IsArithmetical := by simp [φ, BoundedFormula.IsSigma00.isSetQF]
-  obtain ⟨E, hE⟩ := (M.satisfies_caInstance φ).mp (models_arithCA_iff.mp hA 0 1 φ hφ)
-    Fin.elim0 ![T]
-  refine ⟨E, fun s => (hE s).trans ?_⟩
-  simp [φ, isExtendable_iff, L2.realize_isSeqPrefixFormula hB hI,
-    L2.realize_isSeqCodeFormula hB hI, Fin.snoc, and_assoc]
-
 end Extendable
-
-section Branch
-
-variable {N : Type w} [L2.Structure N] {M : Model N}
-
-open Classical in
-/-- The direction chosen at a node, with `L` recording where to go left. -/
-private noncomputable def branchBit (L : CodedSet M) (s : N) : N :=
-  if s ∈ L then L2.zero else L2.one
-
-/-- Follow a coded choice of directions by primitive recursion. The step function returns
-zero on inputs that do not encode a sequence of the given length. -/
-private theorem exists_branchPrefixes (hR : M ⊨ RCA0) (L : CodedSet M) :
-    ∃ p : N → N, M.IsCodedFun (codedUniv (models_sigma0kCA_zero_of_models_RCA0 hR)) p ∧
-      p L2.zero = L2.zero ∧ ∀ n, L2.IsSeqCode (p n) n →
-        L2.ExtendsSeq (p n) n (branchBit L (p n)) (p (L2.add n L2.one)) := by
-  have hB := (models_RCA0_iff.mp hR).1
-  have hI := (models_RCA0_iff.mp hR).2.1
-  have hI0 := models_sigma0kInd_zero_of_models_RCA0 hR
-  have hCA := models_sigma0kCA_zero_of_models_RCA0 hR
-  have step : ∀ s n : N, ∃ g : N,
-      (L2.IsSeqCode s n → L2.ExtendsSeq s n (branchBit L s) g) ∧
-      (¬ L2.IsSeqCode s n → g = L2.zero) := by
-    intro s n
-    by_cases hs : L2.IsSeqCode s n
-    · obtain ⟨t, ht, -⟩ := L2.existsUnique_extendsSeq hB hI hs (branchBit L s)
-      exact ⟨t, fun _ => ht, fun h => absurd hs h⟩
-    · exact ⟨L2.zero, fun h => absurd h hs, fun _ => rfl⟩
-  choose g hg using step
-  let φ : BareFormula L2 3 1 :=
-    (L2.isSeqCodeFormula (&0) (&1) ⟹
-      ((.bdMem (&0) 0 ⟹ L2.extendsSeqFormula (&0) (&1) 0 (&2)) ⊓
-        (∼(.bdMem (&0) 0) ⟹ L2.extendsSeqFormula (&0) (&1) 1 (&2)))) ⊓
-    (∼(L2.isSeqCodeFormula (&0) (&1)) ⟹ (&2 =' 0))
-  have hstep : M.IsCodedFun2 (codedUniv hCA) (codedUniv hCA) g := by
-    refine Model.isCodedFun2_of_sigma00_graph hB hI0 hCA φ (by simp [φ]) Fin.elim0 ![L] ?_
-    intro s _ n _ t
-    by_cases hs : L2.IsSeqCode s n
-    · have hiff : L2.ExtendsSeq s n (branchBit L s) t ↔ t = g s n :=
-        ⟨fun h => h.unique hB hI0 ((hg s n).1 hs), fun h => h ▸ (hg s n).1 hs⟩
-      rw [← hiff]
-      by_cases h : s ∈ L <;>
-        simp [φ, Fin.snoc, L2.realize_isSeqCodeFormula hB hI0,
-          L2.realize_extendsSeqFormula hB hI0, hs, branchBit, h]
-    · rw [(hg s n).2 hs]
-      simp [φ, Fin.snoc, L2.realize_isSeqCodeFormula hB hI0, hs]
-  obtain ⟨p, hp, h0, hrec⟩ :=
-    exists_primrec_unary hR _ (mem_codedUniv hCA) L2.zero g hstep
-  exact ⟨p, hp, h0, fun n hn => (hrec n).symm ▸ (hg (p n) n).1 hn⟩
-
-/-- For a fixed coordinate and value, agreement is a `Σ⁰₁` invariant. The sole unbounded
-witness is the current node, read from the graph of the recursion. -/
-private theorem branchPrefix_spec (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 1)
-    {E P f : CodedSet M} {p : N → N}
-    (hP : ∀ n s, L2.pair n s ∈ P ↔ s = p n)
-    (h0 : p L2.zero ∈ E) (hz : L2.IsSeqCode (p L2.zero) L2.zero)
-    (hs : ∀ n, p n ∈ E → L2.IsSeqCode (p n) n →
-      p (L2.add n L2.one) ∈ E ∧
-        ∃ k, (∀ j, L2.pair n j ∈ f ↔ j = k) ∧ L2.ExtendsSeq (p n) n k (p (L2.add n L2.one)))
-    (i j : N) :
-    ∀ n, p n ∈ E ∧ L2.IsSeqCode (p n) n ∧
-      (L2.lt i n → (L2.pair i j ∈ f ↔ L2.SeqAt (p n) i j)) := by
-  have hI0 := hI.mono (sigma0kInd_mono (k := 0) zero_le_one)
-  let φ : BareFormula L2 3 3 :=
-    ∃ⁿ (.bdMem (L2.pairTerm (&2) (&3)) 0 ⊓ (.bdMem (&3) 1 ⊓
-      (L2.isSeqCodeFormula (&3) (&2) ⊓ (L2.ltFormula (&0) (&2) ⟹
-        (.bdMem (L2.pairTerm (&0) (&1)) 2 ⇔ L2.seqAtFormula (&3) (&0) (&1))))))
-  refine induction_of_models_sigma0kInd hI φ (.exN (.of_isSigma00 (by simp)))
-    ![i, j] ![P, E, f] ?_ ⟨h0, hz, fun hi => absurd hi (L2.not_lt_zero hB i)⟩ ?_
-  · intro n
-    simp [φ, hP, L2.realize_isSeqCodeFormula hB hI0, L2.realize_seqAtFormula hB hI0]
-  · rintro n ⟨hn, hlen, ih⟩
-    obtain ⟨ht, k, hk, he⟩ := hs n hn hlen
-    obtain ⟨_, hlen', ha, hat⟩ := (L2.extendsSeq_def _ _ _ _).mp he
-    refine ⟨ht, hlen', fun hi => ?_⟩
-    rcases (L2.le_def _ _).mp ((L2.lt_add_one_iff hB).mp hi) with hlt | rfl
-    · exact (ih hlt).trans (ha i j hlt)
-    · rw [hk]
-      exact ⟨fun h => h.symm ▸ hat, fun h => hlen'.eq_of_seqAt hB hI0 h hat⟩
-
-open Classical in
-/-- A coded choice of children that preserves `E` gives a coded branch through `E`.
-At each prefix the branch goes left exactly when that prefix belongs to `L`. -/
-theorem exists_branch_of_closed (hR : M ⊨ RCA0) {E L : CodedSet M}
-    (h0 : L2.zero ∈ E)
-    (hclosed : ∀ s ∈ E, ∀ n t, L2.ExtendsSeq s n (if s ∈ L then L2.zero else L2.one) t → t ∈ E) :
-    ∃ f : CodedSet M, f.IsPath E ∧ ∀ n s, L2.IsSeqCode s n →
-      (∀ i j, L2.lt i n → (L2.pair i j ∈ f ↔ L2.SeqAt s i j)) →
-      (L2.pair n L2.zero ∈ f ↔ s ∈ L) := by
-  have hB := (models_RCA0_iff.mp hR).1
-  have hI := (models_RCA0_iff.mp hR).2.1
-  have hI0 := models_sigma0kInd_zero_of_models_RCA0 hR
-  have hCA := models_sigma0kCA_zero_of_models_RCA0 hR
-  obtain ⟨p, hp, hz, hs⟩ := exists_branchPrefixes hR L
-  have hb : M.IsCodedFun (codedUniv hCA) (branchBit L) := by
-    let φ : BareFormula L2 2 1 :=
-      (.bdMem (&0) 0 ⟹ (&1 =' 0)) ⊓ (∼(.bdMem (&0) 0) ⟹ (&1 =' 1))
-    refine Model.isCodedFun_of_sigma00_graph hB hI0 hCA φ (by simp [φ]) Fin.elim0 ![L] ?_
-    intro s _ j
-    by_cases h : s ∈ L <;> simp [φ, Fin.snoc, branchBit, h]
-  have hf := hp.comp hB hI0 (models_RCA0_iff.mp hR).2.2 hb (fun _ _ => mem_codedUniv hCA _)
-  have hpair : ∀ i j, L2.pair i j ∈ hf.graph ↔ j = branchBit L (p i) :=
-    fun i _ => hf.pair_mem_graph_iff hB hI0 (mem_codedUniv hCA i)
-  have spec := branchPrefix_spec (p := p) (P := hp.graph) (f := hf.graph) (E := E) hB hI
-    (fun n _ => hp.pair_mem_graph_iff hB hI0 (mem_codedUniv hCA n))
-    (hz.symm ▸ h0) (hz.symm ▸ L2.isSeqCode_zero_zero hB)
-    (fun n hn hlen => ⟨hclosed _ hn n _ (hs n hlen), _, hpair n, hs n hlen⟩)
-  refine ⟨hf.graph, ⟨(isNatPath_iff_pair_and_prefixes hB hI0).mpr ⟨?_, ?_⟩, ?_⟩, ?_⟩
-  · intro x hx
-    obtain ⟨i, _, hi⟩ := hf.mem_graph.mp hx
-    exact ⟨i, _, hi⟩
-  · intro n
-    obtain ⟨hn, hlen, _⟩ := spec L2.zero L2.zero n
-    exact ⟨p n, hn, hlen, fun i j => (spec i j n).2.2⟩
-  · intro i j hij
-    rw [(hpair i j).mp hij]
-    by_cases h : p i ∈ L <;> simp [branchBit, h]
-  · intro n s hn ha
-    have heq : s = p n := hn.ext hB hI0 (spec L2.zero L2.zero n).2.1 fun i j hi =>
-      (ha i j hi).symm.trans ((spec i j n).2.2 hi)
-    rw [heq, hpair]
-    by_cases h : p n ∈ L <;> simp [branchBit, h, (L2.one_ne_zero hB).symm]
-
-end Branch
 
 section Witnesses
 
