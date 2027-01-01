@@ -41,7 +41,8 @@ trace of the Cayley--Hamilton theorem.
   column determinant of a Manin matrix is alternating in the columns. In particular this holds for a
   matrix with pairwise-commuting entries (`Matrix.isManin_of_forall_commute`).
 * `Matrix.IsManin.columnAdjugate_mul`: Cramer's rule for Manin matrices.
-* `Matrix.IsManin.sum_coeff_smul_pow_eq_zero`: the Cayley--Hamilton theorem for Manin matrices.
+* `Matrix.IsManin.sum_coeff_columnDet_smul_pow_eq_zero`: the Cayley--Hamilton theorem for
+  Manin matrices.
 * `Matrix.IsManin.nsmul_coeff_columnDet_eq_sum`: the Newton identities for Manin matrices.
 
 ## References
@@ -300,7 +301,7 @@ private theorem sum_coeff_smul_pow (hM : M.IsManin) (j : ℕ) :
 
 /-- **The Cayley--Hamilton theorem for Manin matrices**: if `det (X + M) = ∑ᵢ Pᵢ Xⁱ`, then
 `∑ᵢ (-1)ⁱ Pᵢ Mⁱ = 0`. -/
-theorem sum_coeff_smul_pow_eq_zero (hM : M.IsManin) :
+theorem sum_coeff_columnDet_smul_pow_eq_zero (hM : M.IsManin) :
     ∑ i ∈ range (n + 1), (-1 : ℤ) ^ i • ((P).coeff i • M ^ i) = 0 := by
   simpa [adjugateCoeff] using hM.sum_coeff_smul_pow 0
 
