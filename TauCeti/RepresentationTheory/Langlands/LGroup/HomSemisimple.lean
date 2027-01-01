@@ -10,8 +10,8 @@ public import TauCeti.RepresentationTheory.Langlands.LGroup.Basic
 public import TauCeti.Topology.Algebra.Module.FGContinuous.Compacts
 import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SemidirectProduct.Topology
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.FGContinuous
+import TauCeti.RepresentationTheory.Intertwining.Conj
 import TauCeti.RepresentationTheory.Semisimple.Range
-import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 
 /-!
 # Semisimple homomorphisms to an L-group
@@ -157,26 +157,15 @@ theorem isSemisimpleHom_iff {φ : Γ →* LGroup ρ K} : IsSemisimpleHom φ ↔
       (algebraicComp φ V).IsSemisimpleRepresentation :=
   .rfl
 
-/-- **Conjugation preserves semisimple homomorphisms**: a conjugate homomorphism gives equivalent
-representations. -/
-theorem IsSemisimpleHom.conj {φ : Γ →* LGroup ρ K} (hφ : IsSemisimpleHom φ) (x : LGroup ρ K) :
-    IsSemisimpleHom ((MulAut.conj x : LGroup ρ K →* LGroup ρ K).comp φ) := fun V _ _ _ _ ↦ by
-  have := hφ V
-  let f : (algebraicComp φ V).IntertwiningMap
-      (algebraicComp ((MulAut.conj x : LGroup ρ K →* LGroup ρ K).comp φ) V) :=
-    ⟨representation ρ K V x, fun γ ↦ by
-      simp only [algebraicComp_apply, MonoidHom.comp_apply, MonoidHom.coe_ofClass,
-        MulAut.conj_apply, ← Module.End.mul_eq_comp, ← map_mul, inv_mul_cancel_right]⟩
-  exact f.isSemisimpleRepresentation_of_surjective ((representation ρ K V).apply_bijective x).2
-
-/-- A homomorphism is semisimple exactly when a conjugate is. -/
+/-- **Conjugation preserves and reflects semisimple homomorphisms**: a conjugate homomorphism gives
+equivalent representations. -/
 @[simp]
 theorem isSemisimpleHom_conj_iff {φ : Γ →* LGroup ρ K} (x : LGroup ρ K) :
     IsSemisimpleHom ((MulAut.conj x : LGroup ρ K →* LGroup ρ K).comp φ) ↔ IsSemisimpleHom φ := by
-  refine ⟨fun h ↦ ?_, (.conj · x)⟩
-  convert h.conj x⁻¹
-  ext1 γ
-  simp [mul_assoc]
+  simp only [isSemisimpleHom_iff, algebraicComp]
+  exact forall₅_congr fun V _ _ _ _ ↦ by
+    simpa only [MulEquiv.toMonoidHom_eq_coe] using
+      φ.isSemisimpleRepresentation_comp_conj_iff x (representation ρ K V)
 
 /-- **Homomorphisms of L-groups preserve semisimple homomorphisms**: a representation of the target
 pulls back to one of the source. -/

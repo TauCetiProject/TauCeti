@@ -251,13 +251,13 @@ theorem conj [DiscreteTopology Q] (h : IsCompatibleParameter R η S s φ)
     exact hη.fgContinuousOnCompacts_apply
       (F := fun q w ↦ (g * (φ w).left * (pointsAction ρ K q g)⁻¹).ofConv a)
       fun q ↦ fgContinuousOnCompacts_mul_mul_apply h.fgContinuousOnCompacts_left _ _ a
-  isSemisimpleHom := h.isSemisimpleHom.conj _
+  isSemisimpleHom := (isSemisimpleHom_conj_iff _).2 h.isSemisimpleHom
   apply_eq_one hP _ hi := by simp [h.apply_eq_one hP hi]
   isSemisimplePoint_apply hP Φ hΦ :=
-    (isSemisimplePoint_semidirectPoint_iff_of_isConj (isConj_iff.2 ⟨inl g, rfl⟩)).1
+    (isSemisimplePoint_semidirectPoint_iff_of_isConj (isConj_iff.2 ⟨inl g, by simp⟩)).1
       (h.isSemisimplePoint_apply hP hΦ)
   map_eq_mk hP Φ hΦ := (h.map_eq_mk hP hΦ).trans <|
-    ConjClasses.mk_eq_mk_iff_isConj.2 (isConj_iff.2 ⟨inl g, rfl⟩)
+    ConjClasses.mk_eq_mk_iff_isConj.2 (isConj_iff.2 ⟨inl g, by simp⟩)
 
 /-! ### Functoriality -/
 
