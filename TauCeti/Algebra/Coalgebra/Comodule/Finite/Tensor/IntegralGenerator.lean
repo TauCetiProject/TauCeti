@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.StrongMonoidal
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.LeftResolution.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.ThickClosure.Basic
+import TauCeti.Algebra.Bialgebra.BaseChange
 import TauCeti.Algebra.Bialgebra.Tensor.Product
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Comp
 
@@ -201,9 +202,15 @@ theorem baseChange (hU : IsIntegralTensorGenerator U) (A : Type u) [CommRing A] 
     let := Algebra.compHom A' (algebraMap R A)
     have : IsScalarTower R A A' := .of_algebraMap_eq' rfl
     let t := TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R A C A'
-    exact BialgHom.exists_isLeftResolution_of_comp_eq_id t.toBialgHom t.symm.toBialgHom t.symm_comp
-      (hU.exists_isLeftResolution_of_tensorThickHull A' ((tensorThickHull _).prop_of_iso
-        ((baseChangeTowerIso R C A A').symm.app U) (tensorThickHull_self _)))
+    have ht : t.toBialgHom.toCoalgHom =
+        (Coalgebra.TensorProduct.cancelBaseChange R A A' A' C).toCoalgHom :=
+      congrArg CoalgEquiv.toCoalgHom
+        (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv_toCoalgEquiv R A C A')
+    refine BialgHom.exists_isLeftResolution_of_comp_eq_id t.toBialgHom t.symm.toBialgHom t.symm_comp
+      (hU.exists_isLeftResolution_of_tensorThickHull A' ?_)
+    rw [ht]
+    exact (tensorThickHull _).prop_of_iso ((baseChangeTowerIso R C A A').symm.app U)
+      (tensorThickHull_self _)
 
 end IsIntegralTensorGenerator
 
