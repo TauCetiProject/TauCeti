@@ -167,10 +167,9 @@ theorem mapAffine_drift : (T.mapAffine ha d).drift = a * T.drift + d +
 /-- For a triplet carried by `[0, ∞)` with integrable tail on `(1, ∞)`, the drift of the affine
 image by `x ↦ a x + d` is
 `a * (T.drift + ∫_{(1, ∞)} r dν - ∫_{(|a|⁻¹, ∞)} r dν) + d`. -/
-theorem mapAffine_drift_eq_tail (hν : ∀ᵐ r ∂T.levyMeasure, 0 ≤ r)
-    (hint : IntegrableOn (fun r : ℝ => r) (Ioi (1 : ℝ)) T.levyMeasure) : (T.mapAffine ha d).drift =
-      a * (T.drift + ∫ r in Ioi (1 : ℝ), r ∂T.levyMeasure -
-        ∫ r in Ioi |a|⁻¹, r ∂T.levyMeasure) + d := by
+theorem mapAffine_drift_eq_tail (hν : ∀ᵐ r ∂T.levyMeasure, 0 ≤ r) (hint : IntegrableOn (fun r : ℝ =>
+  r) (Ioi (1 : ℝ)) T.levyMeasure) : (T.mapAffine ha d).drift = a * (T.drift + ∫ r in Ioi (1 : ℝ), r
+  ∂T.levyMeasure - ∫ r in Ioi |a|⁻¹, r ∂T.levyMeasure) + d := by
   have hI1 : Integrable ((Ioi (1 : ℝ)).indicator (fun r : ℝ => r)) T.levyMeasure :=
     (integrable_indicator_iff measurableSet_Ioi).2 hint
   have hIa : Integrable ((Ioi |a|⁻¹).indicator (fun r : ℝ => r)) T.levyMeasure :=
@@ -189,16 +188,14 @@ theorem mapAffine_drift_eq_tail (hν : ∀ᵐ r ∂T.levyMeasure, 0 ≤ r)
     have hc_id := Real.truncate_add_indicator_Ioi_eq_self_of_nonneg |a|⁻¹ hx
     have h1_id := Real.truncate_add_indicator_Ioi_eq_self_of_nonneg 1 hx
     have hsub := Real.truncate_sub_truncate |a|⁻¹ 1 x
-    rw [← hsub]
-    linarith
+    rw [← hsub]; linarith
   -- Stage 3: integrate over the Lévy measure.
   have hint_eq : (∫ x, x * ((Icc (-|a|⁻¹) |a|⁻¹).indicator (1 : ℝ → ℝ) x -
       (Icc (-1 : ℝ) 1).indicator (1 : ℝ → ℝ) x) ∂T.levyMeasure) =
       ∫ r in Ioi (1 : ℝ), r ∂T.levyMeasure - ∫ r in Ioi |a|⁻¹, r ∂T.levyMeasure := by
     rw [integral_congr_ae hae, integral_sub hI1 hIa]
     simp only [integral_indicator measurableSet_Ioi]
-  rw [hformula, hint_eq]
-  ring
+  rw [hformula, hint_eq]; ring
 /-- The Gaussian variance of `T.mapAffine ha d` is `a² σ²`, with `a²` as a nonnegative real. -/
 theorem mapAffine_gaussVar :
     (T.mapAffine ha d).gaussVar = (a ^ 2).toNNReal * T.gaussVar :=
@@ -227,7 +224,6 @@ theorem mapAffine_levyMeasure_setOf_abs_eq (T : LevyTriplet) {a : ℝ} (ha : a �
   constructor
   · intro h; rw [eq_div_iff hapos.ne', mul_comm]; exact h
   · intro h; rw [h]; field_simp [hapos.ne']
-
 /-- The exponent of the affine-image triplet: `ψ'(t) = ψ(a t) + i d t`. -/
 @[simp]
 theorem exponent_mapAffine (t : ℝ) :

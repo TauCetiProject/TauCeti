@@ -47,9 +47,9 @@ may be infinite. Without that hypothesis it still tends to the second moment whe
 * `TauCeti.truncSecondMoment_add_sq_mul_measureReal`: the layer-cake formula, for a finite measure,
   `L₀ x + x² μ {|y| > x} = ∫_0^x 2 t μ {|y| > t} dt`.
 * `TauCeti.truncSecondMoment_map_sub`: the truncated second moment of a translate.
-* `TauCeti.truncSecondMoment_map_mul`: the truncated second moment of a dilation.
-* `TauCeti.tendsto_truncSecondMoment_nhdsGT_zero`: it tends to `0` at `0⁺` if `y²` is integrable
-  on some symmetric interval `[-r, r]` with `r > 0`.
+* `MeasureTheory.Measure.truncSecondMoment_map_mul`: the truncated second moment of a dilation.
+* `MeasureTheory.Measure.tendsto_truncSecondMoment_nhdsGT_zero`: it tends to `0` at `0⁺` if `y²`
+  is integrable on some symmetric interval `[-r, r]` with `r > 0`.
 -/
 
 public section
@@ -297,6 +297,9 @@ theorem truncSecondMoment_map_sub (μ : Measure ℝ) (c x : ℝ) :
   rw [truncSecondMoment_def, he.setIntegral_map, preimage_sub_const_Icc, neg_add_eq_sub,
     add_comm x c]
 
+end TauCeti
+namespace MeasureTheory.Measure
+open Set MeasureTheory TauCeti
 /-- The truncated second moment of a dilation: the image of `μ` under `y ↦ a y` has truncated
 second moment `a²` times that of `μ` at level `|a|⁻¹ * x`. -/
 theorem truncSecondMoment_map_mul (μ : Measure ℝ) (a x : ℝ) :
@@ -306,8 +309,7 @@ theorem truncSecondMoment_map_mul (μ : Measure ℝ) (a x : ℝ) :
     have h1 : μ.map ((0 : ℝ) * ·) = μ.map fun _ : ℝ => 0 := by simp
     have h2 : (0 : ℝ) ^ 2 * truncSecondMoment μ (|(0 : ℝ)|⁻¹ * x) = 0 := by
       rw [sq, zero_mul, zero_mul]
-    rw [h1, h2, truncSecondMoment_def]
-    by_cases hx : x < 0
+    rw [h1, h2, truncSecondMoment_def]; by_cases hx : x < 0
     · rw [Icc_eq_empty_of_lt (by linarith), Measure.restrict_empty, integral_zero_measure]
     · have h0mem : (0 : ℝ) ∈ Icc (-x) x := ⟨by linarith, by linarith⟩
       rw [setIntegral_map measurableSet_Icc (by fun_prop) measurable_const.aemeasurable,
@@ -326,7 +328,6 @@ theorem truncSecondMoment_map_mul (μ : Measure ℝ) (a x : ℝ) :
         rwa [← mul_assoc, mul_inv_cancel₀ hapos.ne', one_mul] at h2
     rw [hpre, show (fun y : ℝ => (a * y) ^ 2) = fun y => a ^ 2 * y ^ 2 by funext y; ring,
       integral_const_mul]
-
 /-- The truncated second moment tends to `0` at `0⁺` when `y²` is integrable on `[-r, r]` for
 some `r > 0`. -/
 theorem tendsto_truncSecondMoment_nhdsGT_zero (μ : Measure ℝ) {r : ℝ} (hr : 0 < r)
@@ -334,8 +335,7 @@ theorem tendsto_truncSecondMoment_nhdsGT_zero (μ : Measure ℝ) {r : ℝ} (hr :
     Tendsto (fun c : ℝ => truncSecondMoment μ c) (𝓝[>] (0 : ℝ)) (𝓝 0) := by
   simp_rw [truncSecondMoment_def]
   have hmem : ∀ᵐ x ∂μ, ∀ᶠ c : ℝ in 𝓝[>] (0 : ℝ), x ∈ Icc (-c) c ↔ x ∈ ({0} : Set ℝ) := by
-    refine .of_forall fun x => ?_
-    by_cases hx : x = 0
+    refine .of_forall fun x => ?_; by_cases hx : x = 0
     · subst hx; filter_upwards [self_mem_nhdsWithin] with c hc; simp [hc.le]
     · have hpos : 0 < |x| := abs_pos.mpr hx
       filter_upwards [(tendsto_id.mono_left nhdsWithin_le_nhds).eventually
@@ -353,5 +353,4 @@ theorem tendsto_truncSecondMoment_nhdsGT_zero (μ : Measure ℝ) {r : ℝ} (hr :
     measurableSet_Icc (Eventually.of_forall fun _ => measurableSet_Icc)
     (measurableSet_singleton 0) hmem hsub
   simpa only [integral_singleton, sq, zero_mul, smul_zero] using h
-
-end TauCeti
+end MeasureTheory.Measure

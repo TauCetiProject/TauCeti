@@ -16,7 +16,6 @@ import TauCeti.MeasureTheory.Measure.LevyConvergence
 import TauCeti.MeasureTheory.Measure.Portmanteau
 import TauCeti.MeasureTheory.Measure.WithDensity
 public import TauCeti.Probability.InfinitelyDivisible.Affine
-public import TauCeti.MeasureTheory.Integral.TruncatedMoment
 import TauCeti.Probability.InfinitelyDivisible.Existence
 
 /-!
@@ -391,10 +390,8 @@ theorem mapAffine_truncVar {a : ℝ} (ha : a ≠ 0) (d : ℝ) : (T.mapAffine ha 
   rw [LevyTriplet.truncVar_def, LevyTriplet.coe_mapAffine_gaussVar,
     LevyTriplet.mapAffine_levyMeasure]
   have hval : (∫ x in Icc (-1 : ℝ) 1, x ^ 2 ∂T.levyMeasure.map (a * ·)) =
-      truncSecondMoment (T.levyMeasure.map (a * ·)) 1 := by
-    rw [truncSecondMoment_def]
-  rw [hval, truncSecondMoment_map_mul T.levyMeasure a 1, mul_one]
-  ring
+      truncSecondMoment (T.levyMeasure.map (a * ·)) 1 := by rw [truncSecondMoment_def]
+  rw [hval, (T.levyMeasure).truncSecondMoment_map_mul a 1, mul_one]; ring
 private theorem integrable_indicator_one_of_subset {s : Set ℝ} (hs : MeasurableSet s)
     (hs1 : s ⊆ {x | 1 < |x|}) : Integrable (s.indicator (1 : ℝ → ℝ)) T.levyMeasure :=
   (integrable_indicator_iff hs).2 (integrableOn_const ((measure_mono (hs1.trans

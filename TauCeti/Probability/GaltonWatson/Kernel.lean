@@ -377,7 +377,6 @@ one. -/
 theorem _root_.TauCeti.Probability.one_sub_iterate_pgf_zero_le_one [IsProbabilityMeasure ν]
     (j : ℕ) : 1 - (pgf id ν)^[j] 0 ≤ 1 := by
   have h := (iterate_pgf_zero_mem_Icc (ν := ν) j).1; linarith
-
 /-- The generation kernel of the Galton–Watson process with offspring law `ν`: from a generation
 of `n` individuals, each of whom has offspring independently with law `ν`, the next generation has
 the law of the `n`-fold convolution power of `ν`. -/

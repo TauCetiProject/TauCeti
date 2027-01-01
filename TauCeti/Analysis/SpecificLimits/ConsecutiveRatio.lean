@@ -63,8 +63,7 @@ theorem apply_add_div_apply (hu : Tendsto (fun k ↦ u (k + 1) / u k) atTop (�
 theorem apply_sub_div_apply [T1Space 𝕜] [ContinuousInv₀ 𝕜]
     (hu : Tendsto (fun k ↦ u (k + 1) / u k) atTop (𝓝 l)) (hl : l ≠ 0) (m : ℕ) :
     Tendsto (fun k ↦ u (k - m) / u k) atTop (𝓝 (l ^ m)⁻¹) := by
-  have hne : ∀ᶠ k in atTop, u k ≠ 0 :=
-    (hu.eventually_ne hl).mono fun k hk h0 ↦ hk (by simp [h0])
+  have hne : ∀ᶠ k in atTop, u k ≠ 0 := (hu.eventually_ne hl).mono fun k hk h0 ↦ hk (by simp [h0])
   refine (((apply_add_div_apply hu hne m).comp (tendsto_sub_atTop_nat m)).inv₀
     (pow_ne_zero m hl)).congr' ?_
   filter_upwards [eventually_ge_atTop m] with k hk

@@ -350,7 +350,7 @@ theorem stableDensity_one_zero (hα : α ∈ Ioc 1 2) :
   field_simp at hrefl ⊢
   linear_combination hrefl
 
-/-! ### The density at time `t` -/
+/-! ### The density at time `t`-/
 
 /-- For `t ≥ 0`, the `S₁` location of the law of `m + t ^ (1 / α) X`, where `X` has law
 `S₀(α, 1, s_α, m_α)`, is `m`, for every `α`. -/
@@ -417,6 +417,5 @@ theorem stablePDFReal_one_skew (hα : 1 < α) (s : ℝ≥0) (m y : ℝ) :
 theorem isStableLawWithIndex_stableMeasure_stableScale {α : ℝ} (hα : α ∈ Ioc 1 2) :
     IsStableLawWithIndex α (stableMeasure α 1 (stableScale α) (stableLocation α)) := by
   have hα0 : α ∈ Ioc (0 : ℝ) 2 := ⟨by linarith [hα.1], hα.2⟩
-  exact isStableLawWithIndex_stableMeasure hα0 (by simp)
-    (stableScale_pos hα) (stableLocation α)
+  exact isStableLawWithIndex_stableMeasure hα0 (by simp) (stableScale_pos hα) (stableLocation α)
 end TauCeti.Probability

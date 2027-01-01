@@ -209,7 +209,6 @@ theorem integrableOn_id_stableLevyMeasure_Ioi {α β c : ℝ} (hα : α ∈ Ioo 
     (integrable_id_paretoMeasure_iff hc (by linarith [hα.1])).2 hα.1
   rw [IntegrableOn, stableLevyMeasure_restrict_Ioi hα0 hβ hc]
   exact hpar.smul_measure ENNReal.ofReal_ne_top
-
 /-- Below a negative cutoff, the stable Lévy measure is a finite multiple of a reflected Pareto law.
 This includes zero negative-tail mass at skewness `1`. -/
 theorem stableLevyMeasure_restrict_Iio (hα : α ∈ Ioo 0 2) (hβ : |β| ≤ 1)

@@ -4,19 +4,18 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
 module
-public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.Analysis.SpecialFunctions.Exp
 /-!
 # The second-order exponential remainder
-For real `y, r`, `expNegRemainder y r = exp (-y r) - 1 + y r`. We record its defining equation,
-nonnegativity, one-sided linear bound, quadratic bound on `|y r| ≤ 1`, symmetry, scaling identity
-`expNegRemainder (B * y) (r / B) = expNegRemainder y r` for `B ≠ 0`, joint continuity and
-monotonicity in `y` on `[0, ∞)`. -/
+For real `y, r`, `Real.expNegRemainder y r = exp (-y r) - 1 + y r`. We record its defining
+equation, nonnegativity, one-sided linear bound, quadratic bound on `|y r| ≤ 1`, symmetry, scaling
+identity `Real.expNegRemainder (B * y) (r / B) = Real.expNegRemainder y r` for `B ≠ 0`, joint
+continuity and monotonicity in `y` on `[0, ∞)`. -/
 public section
 noncomputable section
 open Set
 open scoped Topology
-namespace TauCeti
+namespace Real
 /-- The second-order exponential remainder `exp (-y r) - 1 + y r`. -/
 def expNegRemainder (y r : ℝ) : ℝ := Real.exp ((-y) * r) - 1 + y * r
 /-- The defining equation of the exponential remainder. -/
@@ -45,17 +44,15 @@ theorem abs_expNegRemainder_le {y r : ℝ} (h : |y * r| ≤ 1) :
   rw [expNegRemainder_def, heq]; exact h'.trans_eq (by ring)
 /-- The exponential remainder is symmetric in its two arguments. -/
 theorem expNegRemainder_comm (y r : ℝ) : expNegRemainder y r = expNegRemainder r y := by
-  simp only [expNegRemainder_def]; rw [show (-y) * r = (-r) * y by ring]
-  ring
+  simp only [expNegRemainder_def]; rw [show (-y) * r = (-r) * y by ring]; ring
 /-- Multiplying `y` by a nonzero `B` and dividing `r` by `B` leaves the remainder unchanged. -/
 theorem expNegRemainder_mul_div (y r B : ℝ) (hB : B ≠ 0) :
     expNegRemainder (B * y) (r / B) = expNegRemainder y r := by
   simp only [expNegRemainder_def]; congr 1 <;> field_simp [hB]
 /-- The exponential remainder is continuous jointly in its two arguments. -/
 @[fun_prop]
-theorem _root_.Continuous.expNegRemainder {X : Type*} [TopologicalSpace X] {f g : X → ℝ}
-    (hf : Continuous f) (hg : Continuous g) :
-    Continuous (fun x => expNegRemainder (f x) (g x)) := by
+theorem _root_.Continuous.expNegRemainder {X : Type*} [TopologicalSpace X] {f g : X → ℝ} (hf :
+  Continuous f) (hg : Continuous g) : Continuous (fun x => expNegRemainder (f x) (g x)) := by
   simp_rw [expNegRemainder_def]
   fun_prop
 /-- The exponential remainder is monotone in its first argument on `[0, ∞)`. -/
@@ -78,11 +75,10 @@ theorem monotoneOn_expNegRemainder_left (r : ℝ) :
       exact mul_nonneg (mul_nonneg hzy hr) (by linarith)
     · have hprod : 0 ≤ -y * r := by nlinarith [mul_nonpos_of_nonneg_of_nonpos hy0 hr]
       have hge : 1 ≤ Real.exp ((-y) * r) := Real.one_le_exp hprod
-      exact mul_nonneg_of_nonpos_of_nonpos (mul_nonpos_of_nonneg_of_nonpos hzy hr)
-        (by linarith)
+      exact mul_nonneg_of_nonpos_of_nonpos (mul_nonpos_of_nonneg_of_nonpos hzy hr) (by linarith)
   have hdiff : Real.exp ((-z) * r) - Real.exp ((-y) * r) + (z - y) * r =
       (Real.exp ((-z) * r) - Real.exp ((-y) * r) * (1 + (-(z - y)) * r)) +
         (z - y) * r * (1 - Real.exp ((-y) * r)) := by ring
   have hnonneg : 0 ≤ Real.exp ((-z) * r) - Real.exp ((-y) * r) * (1 + (-(z - y)) * r) := by linarith
   linarith [hdiff, hnonneg, hsign]
-end TauCeti
+end Real

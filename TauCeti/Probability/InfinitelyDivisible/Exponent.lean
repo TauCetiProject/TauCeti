@@ -310,7 +310,7 @@ theorem integrable_indicator_sq (T : LevyTriplet) :
 truncation shrinks. -/
 theorem tendsto_truncSecondMoment_levyMeasure_nhdsGT_zero (T : LevyTriplet) :
     Tendsto (fun c : ℝ => truncSecondMoment T.levyMeasure c) (𝓝[>] (0 : ℝ)) (𝓝 0) :=
-  tendsto_truncSecondMoment_nhdsGT_zero T.levyMeasure one_pos
+  (T.levyMeasure).tendsto_truncSecondMoment_nhdsGT_zero one_pos
     ((integrable_indicator_iff measurableSet_Icc).1 T.integrable_indicator_sq)
 /-- For a Lévy measure `ν`, `r² ν {x | r < |x|} → 0` as `r → 0+`. -/
 theorem tendsto_sq_mul_measureReal_abs_gt (T : LevyTriplet) :

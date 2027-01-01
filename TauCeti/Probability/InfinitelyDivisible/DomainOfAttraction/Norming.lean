@@ -379,18 +379,16 @@ theorem _root_.ProbabilityTheory.iIndepFun.tendsto_norming_div (hindep : iIndepF
 `(X 0 + ⋯ + X (n - 1) - b n) / a n` of independent identically distributed random variables, with
 `a n > 0` for large `n`, converge in distribution to a stable law with index `α`, then
 `a (n + 1) / a n → 1`. -/
-theorem _root_.ProbabilityTheory.iIndepFun.tendsto_norming_succ_div (hindep : iIndepFun X P)
-    (hident : ∀ i, IdentDistrib (X i) (X 0) P P) (ha : ∀ᶠ n in atTop, 0 < a n)
-    (hν : IsStableLawWithIndex α ν)
-    (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, X i ω - b n) / a n) atTop id
-      (fun _ ↦ P) ν) : Tendsto (fun n : ℕ => a (n + 1) / a n) atTop (𝓝 1) := by
+theorem _root_.ProbabilityTheory.iIndepFun.tendsto_norming_succ_div (hindep : iIndepFun X P) (hident
+  : ∀ i, IdentDistrib (X i) (X 0) P P) (ha : ∀ᶠ n in atTop, 0 < a n) (hν : IsStableLawWithIndex α ν)
+  (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, X i ω - b n) / a n) atTop id (fun
+  _ ↦ P) ν) : Tendsto (fun n : ℕ => a (n + 1) / a n) atTop (𝓝 1) := by
   have hratio : Tendsto (fun n : ℕ => ((n + 1 : ℕ) : ℝ) / (n : ℝ)) atTop (𝓝 1) := by
     simpa only [Function.comp_def, inv_div, Nat.cast_add, Nat.cast_one, inv_one] using
       (tendsto_natCast_div_add_atTop (1 : ℝ)).inv₀ one_ne_zero
   simpa only [Function.comp_apply, id_eq, Real.one_rpow] using
     hindep.tendsto_norming_div hident ha hν hconv (m := fun n : ℕ => n + 1) (n := id) (r := 1)
       tendsto_id hratio
-
 /-- **Potter's bounds for norming constants.** If the normalized sums
 `(X 0 + ⋯ + X (n - 1) - b n) / a n` of independent identically distributed random variables converge
 in distribution to a stable law with index `α`, then for every `ε > 0` some constant `C > 0`

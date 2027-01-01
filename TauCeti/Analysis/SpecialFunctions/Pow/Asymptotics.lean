@@ -214,7 +214,6 @@ to infinity: if `x ≤ C (r / b)^α` for every `b ≥ r`, then `x ≤ 0`
 finite-energy solution has no energy on a ball. Letting the inner radius `r` tend to zero: for
 every `δ > 0` some `r ∈ (0, b]` has `C (r / b)^α < δ` (`Real.exists_mem_Ioc_mul_div_rpow_lt`);
 this is how energy is shown not to concentrate at a point.
-
 -/
 
 public section
@@ -576,7 +575,7 @@ theorem isBigO_rpow_atTop_of_forall_isBigO_rpow_mul_one_add_rpow_add_rpow {F : T
     (h : ∀ (N : ℕ) (τ : ℝ), 0 < τ → τ ≤ τ₀ →
       g =O[atTop] fun x ↦ x ^ a * (1 + x ^ τ) ^ A + x ^ (B - N * τ)) :
     g =O[atTop] fun x ↦ x ^ b := by
-  -- First the height exponent `τ`, so that the loss `x ^ (τ * A)` stays below `x ^ (b - a)` ...
+  -- First the height exponent `τ`, so that the loss `x ^ (τ * A)` stays below `x ^ (b - a)`...
   set τ := min τ₀ ((b - a) / (|A| + 1))
   have hτ : 0 < τ := lt_min hτ₀ (div_pos (sub_pos.2 hab) (by positivity))
   have hτA : a + τ * A ≤ b := by

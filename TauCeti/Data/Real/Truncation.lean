@@ -106,19 +106,16 @@ theorem truncate_eq_indicator_Ioc_of_nonneg (c : ℝ) {x : ℝ} (hx : 0 ≤ x) :
 /-- A nonnegative number is its truncation at `c` plus the tail indicator over `(c, ∞)`. -/
 theorem truncate_add_indicator_Ioi_eq_self_of_nonneg (c : ℝ) {x : ℝ} (hx : 0 ≤ x) :
     truncate c x + (Ioi c).indicator (fun y : ℝ => y) x = x := by
-  rw [truncate_eq_indicator_Ioc_of_nonneg c hx]
-  rcases hx.eq_or_lt with rfl | hx0
+  rw [truncate_eq_indicator_Ioc_of_nonneg c hx]; rcases hx.eq_or_lt with rfl | hx0
   · simp
   · by_cases hxc : c < x
     · have hnot : x ∉ Ioc 0 c := fun h => not_lt_of_ge h.2 hxc
       have hmem : x ∈ Ioi c := mem_Ioi.mpr hxc
-      rw [indicator_of_notMem hnot, indicator_of_mem hmem]
-      simp
+      rw [indicator_of_notMem hnot, indicator_of_mem hmem]; simp
     · have hle : x ≤ c := le_of_not_gt hxc
       have hmem : x ∈ Ioc 0 c := mem_Ioc.mpr ⟨hx0, hle⟩
       have hnot : x ∉ Ioi c := not_lt.mpr hle
-      rw [indicator_of_mem hmem, indicator_of_notMem hnot]
-      simp
+      rw [indicator_of_mem hmem, indicator_of_notMem hnot]; simp
 /-- Truncation is an odd function of the observation. -/
 @[simp] theorem truncate_neg (c x : ℝ) : truncate c (-x) = -truncate c x := by
   simp only [truncate_apply, abs_neg]
@@ -132,15 +129,12 @@ theorem truncate_mul (c a x : ℝ) : truncate c (a * x) = a * truncate (c / |a|)
   · simp only [truncate_apply, abs_mul, le_div_iff₀' (abs_pos.2 ha), mul_ite, mul_zero]
 
 /-- Dividing a truncation by a level: `truncate (c * |B|) x / B = truncate c (x / B)`. -/
-theorem truncate_mul_abs_div (c B x : ℝ) :
-    truncate (c * |B|) x / B = truncate c (x / B) := by
+theorem truncate_mul_abs_div (c B x : ℝ) : truncate (c * |B|) x / B = truncate c (x / B) := by
   rcases eq_or_ne B 0 with rfl | hB
   · simp
   · have hBabs : |B| ≠ 0 := (abs_pos.mpr hB).ne'
     have hX : x = B * (x / B) := by field_simp [hB]
-    rw [hX, truncate_mul, show c * |B| / |B| = c by field_simp [hBabs]]
-    field_simp [hB]
-
+    rw [hX, truncate_mul, show c * |B| / |B| = c by field_simp [hBabs]]; field_simp [hB]
 /-- The difference of the truncations at two levels, as the product of `x` with a difference of
 indicators. -/
 theorem truncate_sub_truncate (c d x : ℝ) : truncate c x - truncate d x =

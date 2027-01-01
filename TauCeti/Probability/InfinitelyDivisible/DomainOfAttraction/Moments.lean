@@ -304,11 +304,10 @@ theorem exists_eLpNorm_le_of_tendstoInDistribution (hindep : iIndepFun X P)
 `S n`, norming constants `a n` and centering constants `b n`. If `(S n - b n) / a n` converges in
 distribution to a stable law of index `α > 1` (with arbitrary centering `b n`), then each summand
 `X i` is integrable. -/
-theorem integrable_of_tendstoInDistribution
-    (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
-    (hν : IsStableLawWithIndex α ν) (hα : 1 < α)
-    (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, X i ω - b n) / a n) atTop id
-      (fun _ ↦ P) ν) (i : ℕ) : Integrable (X i) P := memLp_one_iff_integrable.mp <| by
+theorem integrable_of_tendstoInDistribution (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X
+  i) (X 0) P P) (hν : IsStableLawWithIndex α ν) (hα : 1 < α) (hconv : TendstoInDistribution (fun n ω
+  ↦ (∑ i ∈ Finset.range n, X i ω - b n) / a n) atTop id (fun _ ↦ P) ν) (i : ℕ) : Integrable (X i) P
+  := memLp_one_iff_integrable.mp <| by
     simpa using hindep.memLp_of_tendstoInDistribution hident hν hconv hα i
 /-- **Convergence of the normalized means.** Let `X 0, X 1, …` be independent
 identically distributed real random variables with sums `S n`. If `(S n - b n) / a n` converges in
@@ -409,16 +408,14 @@ theorem _root_.Pairwise.tendsto_norming_div_natCast_of_integrable
 `X 0, X 1, …` be pairwise independent identically distributed integrable random variables with
 sums `S n`, with `a n > 0` for large `n`. If `(S n - b n) / a n` converges in distribution to a law
 that is not a point mass, then `n / a n → ∞`. -/
-theorem _root_.Pairwise.tendsto_natCast_div_norming_atTop
-    (hindep : Pairwise fun i j ↦ IndepFun (X i) (X j) P)
-    (hident : ∀ i, IdentDistrib (X i) (X 0) P P) (hint : Integrable (X 0) P)
-    (ha : ∀ᶠ n : ℕ in atTop, 0 < a n) (hν : ¬ IsDegenerate ν)
-    (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, X i ω - b n) / a n) atTop id
-      (fun _ ↦ P) ν) : Tendsto (fun n : ℕ ↦ (n : ℝ) / a n) atTop atTop := by
+theorem _root_.Pairwise.tendsto_natCast_div_norming_atTop (hindep : Pairwise fun i j ↦ IndepFun (X
+  i) (X j) P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P) (hint : Integrable (X 0) P) (ha : ∀ᶠ n :
+  ℕ in atTop, 0 < a n) (hν : ¬ IsDegenerate ν) (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈
+  Finset.range n, X i ω - b n) / a n) atTop id (fun _ ↦ P) ν) : Tendsto (fun n : ℕ ↦ (n : ℝ) / a n)
+  atTop atTop := by
   refine (hindep.tendsto_abs_natCast_div_norming_atTop hident hint hν hconv).congr' ?_
   filter_upwards [eventually_gt_atTop 0, ha] with n hn hAn
   rw [abs_of_pos (div_pos (Nat.cast_pos.mpr hn) hAn)]
-
 /-- **The centering constants of integrable summands.** Let `X 0, X 1, …` be pairwise independent
 identically distributed integrable random variables with sums `S n`. If `(S n - b n) / a n`
 converges in distribution to a law that is not a point mass, then `b n / n → E X 0`. In particular,
@@ -483,12 +480,10 @@ theorem one_le_index_of_integrable (hindep : iIndepFun X P)
 distributed integrable real random variables with sums `S n` and norming constants `a n`. If
 `S n / a n` converges in distribution to a law `ν` that is not a point mass, then
 `E[X 0] = 0`. -/
-theorem _root_.Pairwise.integral_eq_zero_of_tendstoInDistribution
-    (hindep : Pairwise fun i j ↦ IndepFun (X i) (X j) P)
-    (hident : ∀ i, IdentDistrib (X i) (X 0) P P) (hint : Integrable (X 0) P)
-    (hν : ¬ IsDegenerate ν) {a : ℕ → ℝ}
-    (hconv : TendstoInDistribution (fun n ω => (∑ i ∈ Finset.range n, X i ω) / a n) atTop id
-      (fun _ : ℕ => P) ν) : ∫ ω, X 0 ω ∂P = 0 := by
+theorem _root_.Pairwise.integral_eq_zero_of_tendstoInDistribution (hindep : Pairwise fun i j ↦
+  IndepFun (X i) (X j) P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P) (hint : Integrable (X 0) P)
+  (hν : ¬ IsDegenerate ν) {a : ℕ → ℝ} (hconv : TendstoInDistribution (fun n ω => (∑ i ∈ Finset.range
+  n, X i ω) / a n) atTop id (fun _ : ℕ => P) ν) : ∫ ω, X 0 ω ∂P = 0 := by
   have hconv0 : TendstoInDistribution
       (fun n ω => (∑ i ∈ Finset.range n, X i ω - (0 : ℝ)) / a n) atTop id (fun _ : ℕ => P) ν :=
     by simpa only [sub_zero] using hconv

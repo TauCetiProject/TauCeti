@@ -6,10 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Stable.SpectrallyPositive
-public import TauCeti.Probability.Distributions.Stable.Tails
-public import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Basic
 import TauCeti.MeasureTheory.Function.TendstoInDistribution
-import TauCeti.Probability.Distributions.Stable.Classification
 import TauCeti.Probability.Distributions.Stable.Mean
 import TauCeti.Probability.Distributions.Stable.Operations
 import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Norming
@@ -117,8 +114,7 @@ theorem tendsto_natCast_mul_measureReal_mul_norming_lt (hindep : iIndepFun X P)
     continuousAt_const.mul ((continuousAt_const.div continuousAt_id hx.ne').rpow_const
       (Or.inr hα.1.le))
   have hlim := tendsto_comp_nhds_of_antitoneOn (t := x) (g := fun y : ℝ =>
-      stableTailConstant α * (1 + β) * (s / y) ^ α)
-    (F := fun y n ↦ n * (ρ n).real (Ioi y)) univ_mem
+      stableTailConstant α * (1 + β) * (s / y) ^ α) (F := fun y n ↦ n * (ρ n).real (Ioi y)) univ_mem
     (Eventually.of_forall fun n y _ z _ hyz ↦ by dsimp only; gcongr; finiteness) hG
     ((eventually_gt_nhds hx).mono fun y hy ↦ hrow y hy) hshift tendsto_id
   refine hlim.congr' ?_

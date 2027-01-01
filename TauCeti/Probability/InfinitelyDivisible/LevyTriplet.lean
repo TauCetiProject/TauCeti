@@ -238,12 +238,10 @@ theorem integrableOn_id_Ioi (T : LevyTriplet)
   · have hIoc : IntegrableOn (fun r : ℝ => r) (Set.Ioc c 1) T.levyMeasure := by
       refine Measure.integrableOn_of_bounded (f := fun r : ℝ => r) (s := Set.Ioc c 1)
         (μ := T.levyMeasure) (M := 1) ?_ ?_ ?_
-      · exact (lt_of_le_of_lt (measure_mono Set.Ioc_subset_Ioi_self)
-          (T.measure_Ioi_lt_top hc)).ne
+      · exact (lt_of_le_of_lt (measure_mono Set.Ioc_subset_Ioi_self) (T.measure_Ioi_lt_top hc)).ne
       · exact (measurable_id : Measurable fun r : ℝ => r).aestronglyMeasurable
       · filter_upwards [ae_restrict_mem measurableSet_Ioc] with r hr
-        rw [Real.norm_eq_abs, abs_of_pos (lt_trans hc hr.1)]
-        exact hr.2
+        rw [Real.norm_eq_abs, abs_of_pos (lt_trans hc hr.1)]; exact hr.2
     have hunion : IntegrableOn (fun r : ℝ => r) (Set.Ioc c 1 ∪ Set.Ioi 1) T.levyMeasure :=
       hIoc.union hint
     rwa [Set.Ioc_union_Ioi_eq_Ioi hc1.le] at hunion
