@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.RingTheory.WittVector.Teichmuller
 public import TauCeti.RingTheory.WittVector.Ramified.Verschiebung
 
@@ -33,6 +34,9 @@ is not injective.
 
 * `TauCeti.RamifiedWittVector.ghostComponent_teichmuller`: `w_n([a]) = a ^ (q ^ n)`.
 * `TauCeti.RamifiedWittVector.map_teichmuller`: `[a]` is natural in `A`.
+* `TauCeti.RamifiedWittVector.algebraMap_teichmuller_eq_of_algebraMap_pow_eq`: if `π = 0` in `A`,
+  then in a `W_π(A)`-algebra where `π` and `[ϖ]` are regular, `[a]` depends only on the image of
+  `a ^ (q ^ n)` in `A[1/ϖ]`, for every `n`.
 * `TauCeti.RamifiedWittVector.frobenius_teichmuller`: `F([a]) = [a ^ q]`.
 * `TauCeti.RamifiedWittVector.ringEquivWittVector_teichmuller`: for `π = q = p`, the coordinate
   comparison with Mathlib's Witt vectors sends `[a]` to `[a]`.
@@ -41,6 +45,9 @@ is not injective.
 * `TauCeti.RamifiedWittVector.teichmuller_coeff_zero_add`: `x = [x_0] + V (x_1, x_2, …)`.
 * `TauCeti.RamifiedWittVector.sum_verschiebung_pow_teichmuller_add`: the expansion
   `x = ∑_{i < n} V ^ i [x_i] + V ^ n (x_n, x_{n+1}, …)`.
+* `TauCeti.RamifiedWittVector.exists_sum_algebraMap_self_pow_mul_teichmuller_add_eq`: if `π = 0` in
+  `A` and every element of `A` is a `q`-th power, the expansion
+  `x = ∑_{i < n} π ^ i [b_i] + π ^ n z`.
 * `TauCeti.RamifiedWittVector.teichmuller_mul_verschiebung_pow`: the projection formula
   `[a] V ^ n x = V ^ n ([a ^ q ^ n] x)`.
 * `TauCeti.RamifiedWittVector.add_coeff_one_of_coeff_zero_eq_zero` and
@@ -225,6 +232,64 @@ theorem sum_verschiebung_pow_teichmuller_add (x : W A) (n : ℕ) :
     refine Eq.trans ?_ ih
     rw [← h, map_add, ← mul_apply_eq_comp, ← pow_succ, Finset.sum_range_succ, add_assoc]
     simp [add_assoc, add_comm 1]
+
+/-- If `π = 0` in `A`, then in a `W_π(A)`-algebra `S` in which `π` can be cancelled, `[a]` depends
+only on `a ^ (q ^ n)`, because `π ^ n [a] = V ^ n [a ^ (q ^ n)]`. -/
+theorem algebraMap_teichmuller_eq_of_pow_eq (hπ : algebraMap O A π = 0) {S : Type*} [Semiring S]
+    [Algebra (W A) S] (hπS : IsLeftRegular (algebraMap (W A) S (algebraMap O (W A) π))) {a b : A}
+    (n : ℕ) (h : a ^ q ^ n = b ^ q ^ n) :
+    algebraMap (W A) S (teichmuller a) = algebraMap (W A) S (teichmuller b) := by
+  refine hπS.pow n ?_
+  beta_reduce
+  rw [← map_pow, ← map_mul, ← map_mul, ← verschiebung_pow_frobenius_pow hπ,
+    ← verschiebung_pow_frobenius_pow hπ, frobenius_pow_teichmuller, frobenius_pow_teichmuller, h]
+
+/-- If `π = 0` in `A`, then in a `W_π(A)`-algebra `S` in which `π` and `[u]` can be cancelled, the
+elements `[a]` and `[b]` agree if `u a ^ (q ^ n) = u b ^ (q ^ n)` for some `n`. -/
+theorem algebraMap_teichmuller_eq_of_mul_pow_eq (hπ : algebraMap O A π = 0) {S : Type*}
+    [Semiring S] [Algebra (W A) S]
+    (hπS : IsLeftRegular (algebraMap (W A) S (algebraMap O (W A) π))) {u a b : A}
+    (hu : IsLeftRegular (algebraMap (W A) S (teichmuller u))) (n : ℕ)
+    (h : u * a ^ q ^ n = u * b ^ q ^ n) :
+    algebraMap (W A) S (teichmuller a) = algebraMap (W A) S (teichmuller b) := by
+  obtain ⟨m, hm⟩ := Nat.exists_eq_add_one.2 (pow_pos (Nat.card_pos (α := ResidueField O)) n)
+  -- `u a` and `u b` have the same `q ^ n`-th power
+  have := algebraMap_teichmuller_eq_of_pow_eq hπ hπS (a := u * a) (b := u * b) n <| by
+    rw [hm] at h ⊢
+    linear_combination u ^ m * h
+  exact hu (by simpa only [map_mul] using this)
+
+/-- **The Teichmüller map where `π` and `[ϖ]` can be cancelled**, for instance where they are units:
+if `π = 0` in `A`, then in a `W_π(A)`-algebra `S` in which `π` and `[ϖ]` are regular, the elements
+`[a]` and `[b]` agree if `a ^ (q ^ n)` and `b ^ (q ^ n)` agree in the localization `A'` of `A` away
+from `ϖ`, for some `n`. -/
+theorem algebraMap_teichmuller_eq_of_algebraMap_pow_eq (hπ : algebraMap O A π = 0) {ϖ : A}
+    (A' : Type*) [CommSemiring A'] [Algebra A A'] [IsLocalization.Away ϖ A'] {S : Type*}
+    [Semiring S] [Algebra (W A) S]
+    (hπS : IsLeftRegular (algebraMap (W A) S (algebraMap O (W A) π)))
+    (hϖ : IsLeftRegular (algebraMap (W A) S (teichmuller ϖ))) {a b : A} (n : ℕ)
+    (h : algebraMap A A' a ^ q ^ n = algebraMap A A' b ^ q ^ n) :
+    algebraMap (W A) S (teichmuller a) = algebraMap (W A) S (teichmuller b) := by
+  rw [← map_pow, ← map_pow] at h
+  obtain ⟨⟨_, k, rfl⟩, hk⟩ := IsLocalization.exists_of_eq (M := .powers ϖ) h
+  exact algebraMap_teichmuller_eq_of_mul_pow_eq hπ hπS
+    (by simpa only [map_pow] using hϖ.pow k) n hk
+
+/-- **The `π`-adic Teichmüller expansion with remainder.** If `π = 0` in `A` and every element
+of `A` is a `q`-th power, for instance if `A` is perfect, every ramified Witt vector is a sum
+`∑_{i < n} π ^ i [b_i] + π ^ n z`. -/
+theorem exists_sum_algebraMap_self_pow_mul_teichmuller_add_eq (hπ : algebraMap O A π = 0)
+    (hA : Function.Surjective fun a : A ↦ a ^ q) (x : W A) (n : ℕ) :
+    ∃ (b : ℕ → A) (z : W A), ∑ i ∈ Finset.range n, algebraMap O (W A) π ^ i * teichmuller (b i) +
+      algebraMap O (W A) π ^ n * z = x := by
+  choose b hb using fun i : ℕ ↦ hA.iterate i (x.coeff i)
+  obtain ⟨z, hz⟩ : algebraMap O (W A) π ^ n ∣ (verschiebung ^ n) (mk fun i ↦ x.coeff (n + i)) := by
+    rw [pow_dvd_iff_truncate_eq_zero hπ hA, truncate_verschiebung_pow]
+  refine ⟨b, z, ?_⟩
+  rw [← hz]
+  refine Eq.trans (congrArg (· + _) (Finset.sum_congr rfl fun i _ ↦ ?_))
+    (sum_verschiebung_pow_teichmuller_add x n)
+  rw [← hb i, pow_iterate, ← frobenius_pow_teichmuller, verschiebung_pow_frobenius_pow hπ]
 
 /-- The coordinates of a finite sum `∑ V ^ i [y_i]` for `i < m` are `y_0, …, y_{m-1}, 0, 0, …`. -/
 @[simp]

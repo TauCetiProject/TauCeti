@@ -57,7 +57,6 @@ sheaf (`isSheaf_spaYPresheaf`).
   integers of a valuation on a field.
 * `TauCeti.FarguesFontaine.isAdic_spaYPreAdicSpace_iff`: `𝒴` is an adic space exactly when `𝒪_𝒴`
   is a sheaf.
-* `TauCeti.FarguesFontaine.isLocallyAffinoid_spaXPreAdicSpace`: `𝒳` is locally affinoid.
 * `TauCeti.FarguesFontaine.isAdic_spaXPreAdicSpace`: `𝒳` is an adic space.
 * `TauCeti.FarguesFontaine.isAnalytic_spaYAdicSpace` and
   `TauCeti.FarguesFontaine.isAnalytic_spaXAdicSpace`: `𝒴` and `𝒳` are analytic when `𝒪_𝒴` is a
@@ -145,14 +144,10 @@ variable {P} in
 /-- The adic space `𝒴` is analytic whenever `𝒪_𝒴` is a sheaf. -/
 theorem isAnalytic_spaYAdicSpace (h : (spaYPresheaf P ϖ).IsSheaf) :
     (spaYAdicSpace P hI h).IsAnalytic := by
-  rw [AdicSpace.isAnalytic_iff_analyticPoints_eq_univ, spaYAdicSpace_obj, Set.eq_univ_iff_forall]
-  intro y
-  have hy : spaYInclusion p ϖ y ∈ (spaPreAdicSpace P hI).analyticPoints := by
-    rw [analyticPoints_presentationLimitPreAdicSpace]
-    exact Set.mem_preimage.mpr ((spaYInclusion_apply_val ϖ y).symm ▸
-      spaY_subset_spaAnalytic hI y.property)
-  exact PreAdicSpace.preimage_analyticPoints_subset
-    ((spaPreAdicSpace P hI).ofRestrict (isOpenEmbedding_spaYInclusion p ϖ)) hy
+  rw [AdicSpace.isAnalytic_iff_analyticPoints_eq_univ, spaYAdicSpace_obj]
+  -- `spaYPreAdicSpace` is by definition the restriction of `Spa` along the inclusion of `𝒴`
+  exact analyticPoints_presentationLimitPreAdicSpace_restrict_eq_univ P _ _ _ _ fun y ↦
+    (spaYInclusion_apply_val ϖ y).symm ▸ spaY_subset_spaAnalytic hI y.property
 
 /-! ### Sheafiness of `𝒪_𝒴` -/
 
@@ -193,27 +188,13 @@ end IntervalRing
 
 variable [CharP R p] [PerfectRing R p] {P hI}
 
-/-- **`𝒳` is locally affinoid** when `𝒪_𝒴` is a sheaf: every point of `𝒳` lies in the image of an
-open affinoid subspace of `𝒴` contained in a wandering open, and that image is an open affinoid
-subspace of `𝒳`, since the chart on a wandering open is an open immersion. -/
-theorem isLocallyAffinoid_spaXPreAdicSpace (h : (spaYPresheaf P ϖ).IsSheaf) :
-    PreAdicSpace.isLocallyAffinoid (spaXPreAdicSpace P hI h) := by
-  choose V y himm hbase using exists_isOpenImmersion_ofRestrict_comp_quotientPreAdicHom h
-  let U (x : spaXPreAdicSpace P hI h) :=
-    (spaYPreAdicSpace P hI).restrict (V x).isOpenEmbedding
-  let f (x : spaXPreAdicSpace P hI h) : U x ⟶ spaXPreAdicSpace P hI h :=
-    (spaYPreAdicSpace P hI).ofRestrict (V x).isOpenEmbedding ≫ quotientPreAdicHom P hI h
-  let (x : spaXPreAdicSpace P hI h) : PreAdicSpace.IsOpenImmersion (f x) := himm x
-  exact PreAdicSpace.isLocallyAffinoid_of_jointly_surjective f
-    (fun x ↦ PreAdicSpace.isLocallyAffinoid_restrict (V x).isOpenEmbedding
-      (isLocallyAffinoid_spaYPreAdicSpace P hI))
-    (fun x ↦ ⟨x, y x, hbase x⟩)
-
-/-- **`𝒳 = 𝒴 / φ^ℤ` is an adic space** when `𝒪_𝒴` is a sheaf: it is sheafy
-(`isSheafy_spaXPreAdicSpace`) and locally affinoid (`isLocallyAffinoid_spaXPreAdicSpace`). -/
+/-- **`𝒳 = 𝒴 / φ^ℤ` is an adic space** when `𝒪_𝒴` is a sheaf, since `𝒴` is locally
+affinoid (`isLocallyAffinoid_spaYPreAdicSpace`). -/
 theorem isAdic_spaXPreAdicSpace (h : (spaYPresheaf P ϖ).IsSheaf) :
     PreAdicSpace.isAdic (spaXPreAdicSpace P hI h) :=
-  PreAdicSpace.isAdic_iff.mpr ⟨isSheafy_spaXPreAdicSpace h, isLocallyAffinoid_spaXPreAdicSpace h⟩
+  -- `spaXPreAdicSpace` is by definition the `cyclicQuotient` of `spaYPreAdicSpace` by Frobenius
+  PreAdicSpace.isAdic_cyclicQuotient _ (X := spaYPreAdicSpace P hI) h _
+    (isLocallyAffinoid_spaYPreAdicSpace P hI)
 
 /-! ### The quotient in `(Adic)` -/
 
@@ -237,19 +218,10 @@ theorem spaXAdicSpace_obj (h : (spaYPresheaf P ϖ).IsSheaf) :
 /-- The quotient `𝒳` is analytic when `𝒪_𝒴` is a sheaf and `R` is perfect of characteristic `p`. -/
 theorem isAnalytic_spaXAdicSpace (h : (spaYPresheaf P ϖ).IsSheaf) :
     (spaXAdicSpace P hI h).IsAnalytic := by
-  classical
-  choose V y himm hbase using exists_isOpenImmersion_ofRestrict_comp_quotientPreAdicHom h
-  let U (x : spaXPreAdicSpace P hI h) := (spaYAdicSpace P hI h).restrict (V x)
-  let f (x : spaXPreAdicSpace P hI h) : U x ⟶ spaXAdicSpace P hI h :=
-    ObjectProperty.homMk
-      ((spaYPreAdicSpace P hI).ofRestrict (V x).isOpenEmbedding ≫ quotientPreAdicHom P hI h)
-  let (x : spaXPreAdicSpace P hI h) : PreAdicSpace.IsOpenImmersion (f x).hom := himm x
-  exact AdicSpace.IsAnalytic.of_jointly_surjective f
-    (fun x ↦ by
-      let W : TopologicalSpace.Opens (spaYAdicSpace P hI h).obj := V x
-      exact AdicSpace.IsAnalytic.of_hom
-        ((spaYAdicSpace P hI h).ofRestrict W) (isAnalytic_spaYAdicSpace hI h))
-    (fun x ↦ ⟨x, y x, hbase x⟩)
+  rw [AdicSpace.isAnalytic_iff_analyticPoints_eq_univ, spaXAdicSpace_obj]
+  -- `spaXPreAdicSpace` is by definition the `cyclicQuotient` of `spaYPreAdicSpace` by Frobenius
+  exact (PreAdicSpace.analyticPoints_cyclicQuotient_eq_univ_iff (X := spaYPreAdicSpace P hI) _ h
+    _).mpr (isAnalytic_spaYAdicSpace hI h).analyticPoints_eq_univ
 
 variable (P hI) in
 /-- **Witt Frobenius as an endomorphism of the adic space `𝒴`**: the morphism of pre-adic spaces
@@ -263,7 +235,8 @@ variable (P hI) in
 `quotientPreAdicHom`, read in the full subcategory `(Adic)`. -/
 def quotientAdicHom (h : (spaYPresheaf P ϖ).IsSheaf) :
     spaYAdicSpace P hI h ⟶ spaXAdicSpace P hI h :=
-  ObjectProperty.homMk (quotientPreAdicHom P hI h)
+  PreAdicSpace.toCyclicQuotientAdicHom (isColimitQuotientPresheafedCofork P hI) h
+    (nonwanderingSet_spaYFrobenius_base P hI) (isLocallyAffinoid_spaYPreAdicSpace P hI)
 
 /-- The morphism of pre-adic spaces underlying Frobenius on the adic space `𝒴` is
 `spaYFrobenius`. -/
@@ -277,13 +250,18 @@ theorem spaYAdicFrobenius_hom (h : (spaYPresheaf P ϖ).IsSheaf) :
 @[simp]
 theorem quotientAdicHom_hom (h : (spaYPresheaf P ϖ).IsSheaf) :
     (quotientAdicHom P hI h).hom = quotientPreAdicHom P hI h :=
-  (rfl)
+  -- `quotientAdicHom` and `spaXPreAdicSpace` are by definition the general constructions for `𝒴`
+  (PreAdicSpace.toCyclicQuotientAdicHom_hom ..).trans <| PreAdicSpace.Hom.ext' <|
+    (PreAdicSpace.toCyclicQuotient_toHom (isColimitQuotientPresheafedCofork P hI) h
+      (nonwanderingSet_spaYFrobenius_base P hI)).trans (quotientPreAdicHom_toHom h).symm
 
 /-- **The projection to `𝒳` is Frobenius-invariant** as a morphism of adic spaces. -/
 @[reassoc (attr := simp)]
 theorem spaYAdicFrobenius_comp_quotientAdicHom (h : (spaYPresheaf P ϖ).IsSheaf) :
     spaYAdicFrobenius P hI h ≫ quotientAdicHom P hI h = quotientAdicHom P hI h :=
-  ObjectProperty.hom_ext _ (spaYFrobenius_comp_quotientPreAdicHom h)
+  ObjectProperty.hom_ext _ <| by
+    rw [ObjectProperty.FullSubcategory.comp_hom, spaYAdicFrobenius_hom, quotientAdicHom_hom]
+    exact spaYFrobenius_comp_quotientPreAdicHom h
 
 variable (P hI) in
 /-- **`𝒳 = 𝒴 / φ^ℤ` is the quotient of `𝒴` by Frobenius in `(Adic)`**: when `𝒪_𝒴` is a sheaf, the
@@ -294,15 +272,9 @@ adic spaces. -/
 def isColimitQuotientAdicCofork (h : (spaYPresheaf P ϖ).IsSheaf) :
     IsColimit (Cofork.ofπ (f := 𝟙 _) (g := spaYAdicFrobenius P hI h) (quotientAdicHom P hI h)
       ((Category.id_comp _).trans (spaYAdicFrobenius_comp_quotientAdicHom h).symm)) :=
-  Cofork.IsColimit.mk _
-    (fun s ↦ ObjectProperty.homMk (quotientPreAdicDesc s.π.hom h (by
-      have hs := congrArg InducedCategory.Hom.hom s.condition
-      rw [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.comp_hom,
-        ObjectProperty.FullSubcategory.id_hom, Category.id_comp, spaYAdicFrobenius_hom] at hs
-      exact hs.symm)))
-    (fun s ↦ ObjectProperty.hom_ext _ (quotientPreAdicHom_comp_quotientPreAdicDesc h _))
-    (fun s m hm ↦ ObjectProperty.hom_ext _ (quotientPreAdicHom_hom_ext
-      ((congrArg InducedCategory.Hom.hom hm).trans
-        (quotientPreAdicHom_comp_quotientPreAdicDesc h _).symm)))
+  -- `spaYAdicFrobenius` and `quotientAdicHom` are by definition Frobenius and
+  -- `toCyclicQuotientAdicHom` in `(Adic)`
+  PreAdicSpace.isColimitCyclicQuotientAdicCofork (isColimitQuotientPresheafedCofork P hI) h
+    (nonwanderingSet_spaYFrobenius_base P hI) (isLocallyAffinoid_spaYPreAdicSpace P hI)
 
 end TauCeti.FarguesFontaine

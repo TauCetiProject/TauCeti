@@ -82,14 +82,13 @@ variable {O : Type w} [CommRing O] [IsLocalRing O] [Finite (ResidueField O)] {π
   (hI : IsAdic (Ideal.span {algebraMap O (RamifiedWittVector π R) π, teichmuller ϖ}))
   (hπ : algebraMap O R π = 0)
   (hR : Function.Bijective fun a : R ↦ a ^ Nat.card (ResidueField O))
-  (h : PreAdicSpace.isSheafy (ramifiedSpaYPreAdicSpace P hI))
 
 local notation "W" => RamifiedWittVector π
 
 /-! ### The functor -/
 
 variable {E : Type*} [CommRing E] {L : Type v} [Field L] [Algebra E L] {σ : L ≃ₐ[E] L}
-  (c : L →+* (pushforwardSheaf (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h)).obj.obj (op ⊤))
+  (c : L →+* (pushforwardSheaf (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR)).obj.obj (op ⊤))
 
 variable (σ) in
 /-- **The functor from isocrystals to vector bundles** on the Fargues–Fontaine curve `X`, for
@@ -99,9 +98,10 @@ coefficients `c : L →+* 𝒪_𝒴(𝒴)`. The sections over `U` of the sheaf a
 coordinates by `TauCeti.SheafOfModules.isocrystalSheafSectionsEquiv`, and the sheaf is a vector
 bundle by `TauCeti.FarguesFontaine.isFiniteLocallyFree_ramifiedIsocrystalBundle`. -/
 abbrev ramifiedIsocrystalBundle : FiniteIsocrystal.{v} σ ⥤ _root_.SheafOfModules.{v} (ringCatSheaf
-    (ramifiedSpaXRingSheafedSpace P hI hπ hR h).sheaf) :=
+    (ramifiedSpaXRingSheafedSpace P hI hπ hR).sheaf) :=
   quotientIsocrystalSheaf σ (PreAdicSpace.toCyclicQuotientRingSheafedSpaceHom_condition
-    (isColimitRamifiedQuotientPresheafedCofork P hI hπ hR) h _) c
+    (isColimitRamifiedQuotientPresheafedCofork P hI hπ hR)
+    (isSheafy_ramifiedSpaYPreAdicSpace P hI hπ hR.surjective) _) c
 
 section Bundle
 
@@ -110,33 +110,33 @@ variable {c}
 /-- **The sheaf attached to an isocrystal is a vector bundle** on the Fargues–Fontaine curve, if
 Frobenius acts on the coefficients through `σ`. -/
 theorem isFiniteLocallyFree_ramifiedIsocrystalBundle
-    (hc : ∀ x, (ramifiedPushforwardFrobenius P hI hπ hR h).hom.app (op ⊤) (c x) = c (σ x))
+    (hc : ∀ x, (ramifiedPushforwardFrobenius P hI hπ hR).hom.app (op ⊤) (c x) = c (σ x))
     (D : FiniteIsocrystal.{v} σ) :
     _root_.SheafOfModules.isFiniteLocallyFree
-      (ringCatSheaf (ramifiedSpaXRingSheafedSpace P hI hπ hR h).sheaf)
-      ((ramifiedIsocrystalBundle P hI hπ hR h σ c).obj D) :=
+      (ringCatSheaf (ramifiedSpaXRingSheafedSpace P hI hπ hR).sheaf)
+      ((ramifiedIsocrystalBundle P hI hπ hR σ c).obj D) :=
   isFiniteLocallyFree_quotientIsocrystalSheaf
-    (isColimitRamifiedQuotientRingSheafedSpaceCofork P hI hπ hR h) hc
-    (nonwanderingSet_ramifiedSpaYFrobeniusRingSheafedSpaceIso_hom_hom_base P hI hπ hR h) D
+    (isColimitRamifiedQuotientRingSheafedSpaceCofork P hI hπ hR) hc
+    (nonwanderingSet_ramifiedSpaYFrobeniusRingSheafedSpaceIso_hom_hom_base P hI hπ hR) D
 
 /-- **The functor from isocrystals to sheaves of modules on the curve is exact**: it carries short
 exact sequences to short exact sequences. This holds for all coefficients. -/
 theorem shortExact_map_ramifiedIsocrystalBundle {S : ShortComplex (FiniteIsocrystal.{v} σ)}
-    (hS : S.ShortExact) : (S.map (ramifiedIsocrystalBundle P hI hπ hR h σ c)).ShortExact :=
+    (hS : S.ShortExact) : (S.map (ramifiedIsocrystalBundle P hI hπ hR σ c)).ShortExact :=
   shortExact_map_quotientIsocrystalSheaf
     (isColimitCoforkMapOfIsColimit (PresheafedSpace.forget _) _
-      (isColimitRamifiedQuotientRingSheafedSpaceCofork P hI hπ hR h))
-    (nonwanderingSet_ramifiedSpaYFrobeniusRingSheafedSpaceIso_hom_hom_base P hI hπ hR h) hS
+      (isColimitRamifiedQuotientRingSheafedSpaceCofork P hI hπ hR))
+    (nonwanderingSet_ramifiedSpaYFrobeniusRingSheafedSpaceIso_hom_hom_base P hI hπ hR) hS
 
 /-- **The functor from isocrystals to sheaves of modules on the curve is right exact**, for all
 coefficients. That it is left exact is
 `TauCeti.SheafOfModules.preservesFiniteLimits_isocrystalSheaf`. -/
 theorem preservesFiniteColimits_ramifiedIsocrystalBundle :
-    PreservesFiniteColimits (ramifiedIsocrystalBundle P hI hπ hR h σ c) :=
+    PreservesFiniteColimits (ramifiedIsocrystalBundle P hI hπ hR σ c) :=
   preservesFiniteColimits_quotientIsocrystalSheaf
     (isColimitCoforkMapOfIsColimit (PresheafedSpace.forget _) _
-      (isColimitRamifiedQuotientRingSheafedSpaceCofork P hI hπ hR h))
-    (nonwanderingSet_ramifiedSpaYFrobeniusRingSheafedSpaceIso_hom_hom_base P hI hπ hR h)
+      (isColimitRamifiedQuotientRingSheafedSpaceCofork P hI hπ hR))
+    (nonwanderingSet_ramifiedSpaYFrobeniusRingSheafedSpaceIso_hom_hom_base P hI hπ hR)
 
 end Bundle
 
@@ -152,25 +152,25 @@ isocrystal `D(-d, h)`, with Frobenius `e₀ ↦ e₁ ↦ ⋯ ↦ e_{h-1} ↦ ϖL
 argument `r`. If `φ ∘ c = c ∘ σ` and `c ϖL = π`, this is the bundle `𝒪(d/h)` for coprime `d` and
 `h > 0`. The definition makes sense for all `c`, `d` and `h` and every nonzero `ϖL ∈ L`. -/
 abbrev ramifiedStandardBundle (d : ℤ) (r : ℕ) : _root_.SheafOfModules.{v} (ringCatSheaf
-    (ramifiedSpaXRingSheafedSpace P hI hπ hR h).sheaf) :=
-  (ramifiedIsocrystalBundle P hI hπ hR h σ c).obj (.standardBlock σ hϖ (-d) r)
+    (ramifiedSpaXRingSheafedSpace P hI hπ hR).sheaf) :=
+  (ramifiedIsocrystalBundle P hI hπ hR σ c).obj (.standardBlock σ hϖ (-d) r)
 
 variable {c}
 
 /-- **`𝒪(n/1)` is the Frobenius twist `𝒪(n)`** if `φ ∘ c = c ∘ σ` and `c ϖL = π`: both consist of
 the functions `f` on `𝒴` with `φ f = πⁿ f`. -/
 def ramifiedStandardBundleOneIso
-    (hc : ∀ x, (ramifiedPushforwardFrobenius P hI hπ hR h).hom.app (op ⊤) (c x) = c (σ x))
-    (hcϖ : c ϖL = ramifiedPushforwardStructureHom P hI hπ hR h (op ⊤) (algebraMap O (W R) π))
+    (hc : ∀ x, (ramifiedPushforwardFrobenius P hI hπ hR).hom.app (op ⊤) (c x) = c (σ x))
+    (hcϖ : c ϖL = ramifiedPushforwardStructureHom P hI hπ hR (op ⊤) (algebraMap O (W R) π))
     (n : ℤ) :
-    ramifiedStandardBundle P hI hπ hR h σ c hϖ n 1 ≅ ramifiedTwist P hI hπ hR h n :=
+    ramifiedStandardBundle P hI hπ hR σ c hϖ n 1 ≅ ramifiedTwist P hI hπ hR n :=
   equivariantHomSheafIsoEigensheaf.{v} isTerminalTop _ (Pi.basisFun L (Fin 1)).dualBasis hc
     (a' := ϖL ^ n) (by
       have hu : c (Units.mk0 ϖL hϖ).val =
-          ramifiedPushforwardStructureHom P hI hπ hR h (op ⊤) (algebraMap O (W R) π) := by
+          ramifiedPushforwardStructureHom P hI hπ hR (op ⊤) (algebraMap O (W R) π) := by
         rwa [Units.val_mk0]
       simpa only [Units.val_zpow_eq_zpow_val, Units.val_mk0] using
-        sheafMap_hom_app_ramifiedSpaXUniformizer_zpow P hI hπ hR h hu n)
+        sheafMap_hom_app_ramifiedSpaXUniformizer_zpow P hI hπ hR hu n)
     (by
       rw [FiniteIsocrystal.dualFrobenius_standardBlock_dualBasis, neg_neg,
         Subsingleton.elim (finRotate 1 default) default]
@@ -178,15 +178,15 @@ def ramifiedStandardBundleOneIso
 
 section
 
-variable (hc : ∀ x, (ramifiedPushforwardFrobenius P hI hπ hR h).hom.app (op ⊤) (c x) = c (σ x))
-  (hcϖ : c ϖL = ramifiedPushforwardStructureHom P hI hπ hR h (op ⊤)
+variable (hc : ∀ x, (ramifiedPushforwardFrobenius P hI hπ hR).hom.app (op ⊤) (c x) = c (σ x))
+  (hcϖ : c ϖL = ramifiedPushforwardStructureHom P hI hπ hR (op ⊤)
     (algebraMap O (RamifiedWittVector π R) π))
-  (n : ℤ) {U : (Opens (ramifiedSpaXRingSheafedSpace P hI hπ hR h))ᵒᵖ}
+  (n : ℤ) {U : (Opens (ramifiedSpaXRingSheafedSpace P hI hπ hR))ᵒᵖ}
 
 /-- `ramifiedStandardBundleOneIso` evaluates a section at the coordinate function of `D(-n, 1)`. -/
 theorem coe_ramifiedStandardBundleOneIso_hom_app
-    (g : (ramifiedStandardBundle P hI hπ hR h σ c hϖ n 1).val.obj U) :
-    eigensheaf.coe.{v} ((ramifiedStandardBundleOneIso P hI hπ hR h hϖ hc hcϖ n).hom.val.app U g) =
+    (g : (ramifiedStandardBundle P hI hπ hR σ c hϖ n 1).val.obj U) :
+    eigensheaf.coe.{v} ((ramifiedStandardBundleOneIso P hI hπ hR hϖ hc hcϖ n).hom.val.app U g) =
       equivariantHomSheaf.coe.{v} g ((Pi.basisFun L (Fin 1)).dualBasis default) :=
   -- `ramifiedStandardBundleOneIso` is by definition `equivariantHomSheafIsoEigensheaf` for the
   -- basis dual to the standard basis
@@ -194,10 +194,10 @@ theorem coe_ramifiedStandardBundleOneIso_hom_app
 
 /-- The inverse of `ramifiedStandardBundleOneIso` sends a function `f` to `ℓ ↦ ℓ e₀ * f`. -/
 theorem coe_ramifiedStandardBundleOneIso_inv_app_apply
-    (s : (ramifiedTwist P hI hπ hR h n).val.obj U)
+    (s : (ramifiedTwist P hI hπ hR n).val.obj U)
     (ℓ : Module.Dual L (FiniteIsocrystal.standardBlock σ hϖ (-n) 1)) :
     equivariantHomSheaf.coe.{v}
-        ((ramifiedStandardBundleOneIso P hI hπ hR h hϖ hc hcϖ n).inv.val.app U s) ℓ =
+        ((ramifiedStandardBundleOneIso P hI hπ hR hϖ hc hcϖ n).inv.val.app U s) ℓ =
       (pushforwardSheaf _).obj.coefficientHom isTerminalTop c U (ℓ (Pi.single 0 1)) *
         eigensheaf.coe.{v} s := by
   -- as above, by definition of `ramifiedStandardBundleOneIso`

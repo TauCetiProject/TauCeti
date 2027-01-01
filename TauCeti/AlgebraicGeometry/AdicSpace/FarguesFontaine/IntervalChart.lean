@@ -58,8 +58,6 @@ Fargues–Fontaine curve `𝒳 = 𝒴 / φ^ℤ`, is assembled from these charts.
 
 ## Main results
 
-* `TauCeti.FarguesFontaine.rationalSubset_windowNumerators` : the window `{q ≤ κ ≤ q'}` is the
-  rational subset `R(T/s)`.
 * `TauCeti.FarguesFontaine.range_spaComapLoc_windowNumerators` : the open embedding
   `j : Spa(𝕎 O⟨T/s⟩, A_U⁺) → Spa(𝕎 O, 𝕎 O)` has image the window.
 * `TauCeti.FarguesFontaine.spaYInclusion_mem_range_spaComapLocHom` : a point of `𝒴` in the window
@@ -102,45 +100,6 @@ variable {p : ℕ} [Fact p.Prime]
 section Rational
 
 variable {R : Type u} [CommRing R] [TopologicalSpace (WittVector p R)] {ϖ : R} {q q' : ℚ≥0}
-
-/-- **The window `{v ∈ 𝒴 : q ≤ κ(v) ≤ q'}` is the rational subset `R(T/s)`**, for `q ≠ 0`, where
-`T = {[ϖ] ^ (b + b'), p ^ (a + a')}` and `s = p ^ a [ϖ] ^ b'` for `q = a / b` and `q' = a' / b'` in
-lowest terms. Off the support of `s`, the inequalities `v([ϖ] ^ (b + b')) ≤ v(s)` and
-`v(p ^ (a + a')) ≤ v(s)` are the radius bounds `v([ϖ]) ^ b ≤ v(p) ^ a` and
-`v(p) ^ a' ≤ v([ϖ]) ^ b'`. -/
-theorem rationalSubset_windowNumerators (hq : q ≠ 0) :
-    rationalSubset (⊤ : Subring (WittVector p R)) (windowNumerators p ϖ q q')
-        (windowDenominator p ϖ q q') =
-      {v | v ∈ spaY p ϖ ∧ IsRadiusLowerBound p ϖ q v ∧ IsRadiusUpperBound p ϖ q' v} := by
-  ext v
-  let _ := v.toValuativeRel
-  have ha := NNRat.num_ne_zero.mpr hq
-  -- a positive power of `x` has positive valuation exactly when `x` is off the support
-  have hpos {x : WittVector p R} {k : ℕ} (hk : k ≠ 0) : 0 <ᵥ x ^ k ↔ x ∉ v.supp := by
-    rw [← ValuativeRel.not_vle, vle_pow_zero_iff v x hk, mem_supp_iff]
-  -- `s = p ^ a [ϖ] ^ b'` has positive valuation exactly when both factors do
-  have hs : 0 <ᵥ windowDenominator p ϖ q q' ↔
-      0 <ᵥ (p : WittVector p R) ^ q.num ∧ 0 <ᵥ teichmuller p ϖ ^ q'.den := by
-    rw [windowDenominator_def, ← not_iff_not, ValuativeRel.not_vlt, not_and_or,
-      ValuativeRel.not_vlt, ValuativeRel.not_vlt, ← mem_supp_iff, ← mem_supp_iff, ← mem_supp_iff]
-    exact Ideal.IsPrime.mul_mem_iff_mem_or_mem inferInstance
-  rw [mem_rationalSubset_iff]
-  simp only [Set.mem_ofPred_eq]
-  rw [mem_spaY_iff,
-    isRadiusLowerBound_iff_of_eq_div q.den_ne_zero (NNRat.num_div_den q).symm,
-    isRadiusUpperBound_iff_of_eq_div q'.den_ne_zero (NNRat.num_div_den q').symm,
-    ValuativeRel.not_vle, hs, hpos ha, hpos q'.den_ne_zero]
-  simp only [mem_windowNumerators_iff, forall_eq_or_imp, forall_eq]
-  refine ⟨fun ⟨hv, ⟨h₁, h₂⟩, hp, hϖ⟩ ↦ ⟨⟨hv, hp, hϖ⟩, ?_, ?_⟩,
-    fun ⟨⟨hv, hp, hϖ⟩, h₁, h₂⟩ ↦ ⟨hv, ⟨?_, ?_⟩, hp, hϖ⟩⟩
-  · rwa [pow_add, windowDenominator_def,
-      ValuativeRel.mul_vle_mul_iff_left ((hpos q'.den_ne_zero).mpr hϖ)] at h₁
-  · rwa [pow_add, windowDenominator_def,
-      ValuativeRel.mul_vle_mul_iff_right ((hpos ha).mpr hp)] at h₂
-  · rwa [pow_add, windowDenominator_def,
-      ValuativeRel.mul_vle_mul_iff_left ((hpos q'.den_ne_zero).mpr hϖ)]
-  · rwa [pow_add, windowDenominator_def,
-      ValuativeRel.mul_vle_mul_iff_right ((hpos ha).mpr hp)]
 
 /-- **The rational localisation at the window has image the window**: for `q ≠ 0`, the open
 embedding `j : Spa(𝕎 R⟨T/s⟩, A_U⁺) → Spa(𝕎 R, 𝕎 R)` induced by the structure map has image
@@ -374,9 +333,8 @@ include hv hϖ hϖ' hρ₁ hρ₂ in
 /-- **`𝒪_𝒴` is a sheaf over every open contained in a window**: let `q = a / b` and `q' = a' / b'`
 in lowest terms, with radii `ρ₁ ^ a = v(ϖ) ^ b`, `ρ₂ ^ a' = v(ϖ) ^ b'` and `ρ₁ ≤ ρ₂`. Then the
 restriction of the pre-adic space `𝒴` along any open embedding whose image lies in the window
-`{q ≤ κ ≤ q'}` is sheafy. The window is an adic space
-(`isAdic_spaPreAdicSpace_restrict_windowNumerators`), and sheafiness passes to its open
-subspaces. -/
+`{q ≤ κ ≤ q'}` is sheafy. The window is a rational subset of `Spa(𝕎 O, 𝕎 O)`
+(`rationalSubset_windowNumerators`) whose coordinate ring is the sheafy ring `B^I`. -/
 theorem isSheafy_spaYPreAdicSpace_restrict {U : TopCat.{u}}
     {f : U ⟶ (spaYPreAdicSpace P hI).toTopCat} (hf : IsOpenEmbedding f)
     (h₁ : ρ₁ ^ q.num = v (algebraMap O K ϖ) ^ q.den)
@@ -392,30 +350,30 @@ theorem isSheafy_spaYPreAdicSpace_restrict {U : TopCat.{u}}
     (IntervalLocalization p hv hϖ hϖ' hρ₁ hρ₂) hq
   have hden := hasDenominatorPower_windowNumerators (q := q) (q' := q')
     (B := IntervalLocalization p hv hϖ hϖ' hρ₁ hρ₂) hI P
+  -- the image of `f`, as an open of `𝒴`, lies in the window
+  let W : Opens (spaYPreAdicSpace P hI) := ⟨Set.range f, hf.isOpenMap.isOpen_range⟩
+  refine PreAdicSpace.isSheafy_restrict_of_range_subset hf W.isOpenEmbedding
+    (Opens.set_range_inclusion' W).ge (ObjectProperty.prop_of_iso PreAdicSpace.isSheafy
+      (PreAdicSpace.restrictRestrictIso _ (isOpenEmbedding_spaYInclusion p ϖ) W).symm ?_)
+  -- the coordinate ring `𝕎 O⟨T/s⟩` of the window is the interval ring `B^I`, which is sheafy
   let _ := P.locUniformSpace (windowNumerators p ϖ q q') (windowDenominator p ϖ q q') _ hden
   have _ := P.isUniformAddGroup_locUniformSpace (windowNumerators p ϖ q q')
     (windowDenominator p ϖ q q') _ hden
   have _ := P.isTopologicalRing_locUniformSpace (windowNumerators p ϖ q q')
     (windowDenominator p ϖ q q') _ hden
-  have hj := isOpenEmbedding_spaComapLocHom P ⊤ le_top (windowNumerators p ϖ q q')
+  have _ := P.isHuberRing_completion_locTopology (windowNumerators p ϖ q q')
     (windowDenominator p ϖ q q') _ hden
-  have hW := (isAdic_spaPreAdicSpace_restrict_windowNumerators hv hϖ hϖ' hρ₁ hρ₂ hI P hden h₁ h₂
-    h₁₂).isSheafy
-  -- the window, as an open of `𝒴`, is the preimage of the image of `j`
-  let W : Opens (spaYPreAdicSpace P hI) :=
-    ⟨spaYInclusion p ϖ ⁻¹' Set.range (spaComapLocHom P ⊤ (windowNumerators p ϖ q q')
-      (windowDenominator p ϖ q q') _ hden), hj.isOpenMap.isOpen_range.preimage
-        (spaYInclusion p ϖ).hom.continuous_toFun⟩
-  refine PreAdicSpace.isSheafy_restrict_of_range_subset hf W.isOpenEmbedding ?_
-    (ObjectProperty.prop_of_iso PreAdicSpace.isSheafy
-      (PreAdicSpace.restrictRestrictIso _ (isOpenEmbedding_spaYInclusion p ϖ) W).symm
-      (PreAdicSpace.isSheafy_restrict_of_range_subset _ hj ?_ hW))
-  · rintro _ ⟨x, rfl⟩
-    rw [Opens.set_range_inclusion']
-    exact spaYInclusion_mem_range_spaComapLocHom P _ hden hq (hfW x)
-  · rw [Opens.set_range_inclusion']
-    rintro _ ⟨y, hy, rfl⟩
-    exact hy
+  refine isSheafy_presentationLimitPreAdicSpace_restrict_of_isSheafyRing_completion P _ le_top _
+    hden (isOpen_span_windowNumerators hI) ((isSheafyRing_iff_of_ringEquiv
+      (completionLocRingEquivIntervalRing hv hϖ hϖ' hρ₁ hρ₂ hI P hden h₁ h₂ h₁₂)
+      (continuous_completionLocRingEquivIntervalRing ..)
+      (continuous_completionLocRingEquivIntervalRing_symm ..)).2
+        (isStablySheafyRing_intervalRing p hv hϖ hϖ' hρ₁ hρ₂ h₁₂).isSheafyRing) _ ?_
+  -- by definition, a point of the restriction to `W` is a point `f x` of `𝒴`, which is mapped to
+  -- `Spa` by the inclusion of `𝒴`
+  rintro ⟨_, _, ⟨x, rfl⟩, rfl⟩
+  rw [rationalSubset_windowNumerators hq]
+  exact Set.mem_of_eq_of_mem (spaYInclusion_apply_val ϖ (f x)) ⟨(f x).property, hfW x⟩
 
 end Sheafy
 

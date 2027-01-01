@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.Basic
 public import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.Fractional.Bound
+public import TauCeti.RingTheory.Huber.LocalizationTopology.Annulus
 
 /-!
 # Fractional valuation bounds on the adic spectrum
@@ -22,6 +23,16 @@ subsets when `g` is a unit: writing `q = a / b` in lowest terms,
 
 This is the shape of the Hasse domains `{|Ha| ≥ |p| ^ ε}` and of the discs `{|T| ≤ |ϖ| ^ q}`.
 
+If `f` and `g` are not units, the two bounds together still cut out a rational subset of the open
+where neither vanishes: for `q = a / b ≠ 0` and `q' = a' / b'`,
+
+```text
+{|g| ^ q' ≤ |f| ≤ |g| ^ q, f ≠ 0, g ≠ 0} ∩ Spa(A, A⁺)
+  = R({f ^ (b + b'), g ^ (a + a')} / g ^ a f ^ b').
+```
+
+This is the shape of the windows of the Fargues–Fontaine curve, with `f = [ϖ]` and `g = p`.
+
 When the threshold `|g| ^ q` is realised by an element, the fractional bound is an ordinary one:
 if `c ^ b = g ^ a u` for a unit `u` with `u, u⁻¹ ∈ A⁺`, then `v(u) = 1` on `Spa(A, A⁺)`, and there
 `|f| ≤ |g| ^ q` is `v(f) ≤ v(c)` and `|f| ≥ |g| ^ q` is `v(c) ≤ v(f)`. For instance
@@ -33,6 +44,12 @@ same reason the bounds do not change when `f` is multiplied by such a unit.
 
 * `TauCeti.ValuationSpectrum.fracPowLE_inter_spa`, `TauCeti.ValuationSpectrum.fracPowGE_inter_spa`:
   for a unit `g`, the fractional bounds cut out rational subsets of `Spa(A, A⁺)`.
+* `TauCeti.ValuationSpectrum.rationalSubset_annulusNumerators`: for positive `a` and `b'`, the
+  bounds `|f ^ b| ≤ |g ^ a|` and `|g ^ a'| ≤ |f ^ b'|` cut out a rational subset of the locus where
+  neither `f` nor `g` vanishes.
+* `TauCeti.ValuationSpectrum.rationalSubset_annulusNumerators_num_den`: for `q ≠ 0`, the bounds
+  `|g| ^ q' ≤ |f| ≤ |g| ^ q` cut out a rational subset of the locus where neither `f` nor `g`
+  vanishes.
 * `TauCeti.ValuationSpectrum.mem_fracPowLE_iff_vle_of_pow_eq`,
   `TauCeti.ValuationSpectrum.mem_fracPowGE_iff_vle_of_pow_eq`: on `Spa(A, A⁺)`, a fractional bound
   whose threshold is realised by an element up to a unit of `A⁺` is an ordinary bound.
@@ -51,6 +68,7 @@ same reason the bounds do not change when `f` is multiplied by such a unit.
 public section
 
 open scoped NNRat
+open TauCeti.Huber
 
 namespace TauCeti.ValuationSpectrum
 
@@ -84,6 +102,42 @@ theorem fracPowGE_inter_spa [DecidableEq A] (Aplus : Subring A) (f : A) {g : A} 
     v.toValuativeRel.vle_refl, and_true]
   exact ⟨fun ⟨hv, hspa⟩ ↦ ⟨hspa, hv, fun h ↦ hg' v (v.toValuativeRel.vle_trans hv h)⟩,
     fun ⟨hspa, hv, _⟩ ↦ ⟨hv, hspa⟩⟩
+
+/-- **An annulus is a rational subset**: for `a` and `b'` positive, the numerators `f ^ (b + b')`,
+`g ^ (a + a')` and the denominator `g ^ a f ^ b'` cut out the points of `Spa(A, A⁺)` at which
+neither `f` nor `g` vanishes and `v(f ^ b) ≤ v(g ^ a)`, `v(g ^ a') ≤ v(f ^ b')`. -/
+theorem rationalSubset_annulusNumerators (Aplus : Subring A) (f g : A) {a b' : ℕ} (ha : a ≠ 0)
+    (hb' : b' ≠ 0) (b a' : ℕ) :
+    rationalSubset Aplus (annulusNumerators f g a b a' b') (annulusDenominator f g a b') =
+      {v | v ∈ spa Aplus ∧ (g ∉ v.supp ∧ f ∉ v.supp) ∧
+        v.toValuativeRel.vle (f ^ b) (g ^ a) ∧ v.toValuativeRel.vle (g ^ a') (f ^ b')} := by
+  ext v
+  let _ := v.toValuativeRel
+  -- a positive power of `x` has positive valuation exactly when `x` is off the support
+  have hpos {x : A} {k : ℕ} (hk : k ≠ 0) : 0 <ᵥ x ^ k ↔ x ∉ v.supp := by
+    rw [← ValuativeRel.not_vle, vle_pow_zero_iff v x hk, mem_supp_iff]
+  have hs : ¬ g ^ a * f ^ b' ≤ᵥ 0 ↔ g ∉ v.supp ∧ f ∉ v.supp := by
+    rw [← mem_supp_iff, Ideal.IsPrime.mul_mem_iff_mem_or_mem inferInstance, not_or,
+      Ideal.IsPrime.pow_mem_iff_mem inferInstance _ (Nat.pos_of_ne_zero ha),
+      Ideal.IsPrime.pow_mem_iff_mem inferInstance _ (Nat.pos_of_ne_zero hb')]
+  simp only [mem_rationalSubset_iff, mem_annulusNumerators_iff, annulusDenominator_def,
+    forall_eq_or_imp, forall_eq, Set.mem_ofPred_eq]
+  rw [hs, and_comm (a := _ ∧ _) (b := g ∉ v.supp ∧ f ∉ v.supp)]
+  refine and_congr_right fun _ ↦ and_congr_right fun ⟨hg, hf⟩ ↦ and_congr ?_ ?_
+  · rw [pow_add, ValuativeRel.mul_vle_mul_iff_left ((hpos hb').mpr hf)]
+  · rw [pow_add, ValuativeRel.mul_vle_mul_iff_right ((hpos ha).mpr hg)]
+
+/-- **Two fractional bounds cut out a rational subset** of the locus where neither `f` nor `g`
+vanishes: this is the annulus with exponents `a, b, a', b'`, for `q = a / b ≠ 0` and `q' = a' / b'`
+in lowest terms, on which `|g| ^ q' ≤ |f| ≤ |g| ^ q`. -/
+theorem rationalSubset_annulusNumerators_num_den (Aplus : Subring A) (f g : A) {q : ℚ≥0}
+    (hq : q ≠ 0) (q' : ℚ≥0) :
+    rationalSubset Aplus (annulusNumerators f g q.num q.den q'.num q'.den)
+        (annulusDenominator f g q.num q'.den) =
+      {v | v ∈ spa Aplus ∧ (g ∉ v.supp ∧ f ∉ v.supp) ∧
+        v ∈ fracPowLE f g q ∧ v ∈ fracPowGE f g q'} := by
+  simp only [mem_fracPowLE, mem_fracPowGE]
+  exact rationalSubset_annulusNumerators Aplus f g (NNRat.num_ne_zero.mpr hq) q'.den_ne_zero _ _
 
 variable {Aplus : Subring A} {v : Spv A} {f g c : A} {q : ℚ≥0} {a b : ℕ}
 

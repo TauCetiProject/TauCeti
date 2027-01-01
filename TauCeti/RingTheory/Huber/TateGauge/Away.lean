@@ -8,6 +8,8 @@ module
 public import TauCeti.RingTheory.Huber.LocalizationTopology.Away
 public import TauCeti.RingTheory.Huber.TateGauge.Normed
 
+import TauCeti.Algebra.Group.Basic
+
 /-!
 # Tate gauges on the away localisation `A₀[1/π]`
 
@@ -24,6 +26,13 @@ When `A₀` is additionally `π`-adically precomplete, `awayNormedCommRing` is c
 nontrivial, it is a normalised normed Tate ring in which `π` is a multiplicative pseudo-uniformiser
 of norm `α`. None of these structures are registered as global instances.
 
+More generally, a *gauge* on `A = A₀[1/π]` relative to `A₀`, with constant `θ`, is a function
+`f : A → ℝ` which multiplication by `π` scales by `θ`, which is at most `1` on the image of `A₀`,
+and such that all large powers of every `x` with `f x < 1` lie in the image of `A₀`. This is the
+predicate `TauCeti.Huber.IsAwayGauge`, for an arbitrary commutative semiring `A₀` and `π ∈ A₀`. If
+`(A, A⁺)` is a perfectoid Tate pair of characteristic `p` with pseudouniformiser `ϖ`, the spectral
+norm of `A` for `ϖ` and the radius `θ` is such a gauge relative to `A⁺`.
+
 ## Main definitions
 
 * `TauCeti.Huber.awayTateNormDatum`: the `TateNormDatum A` attached to `(algebraMap A₀ A).range`,
@@ -33,6 +42,7 @@ of norm `α`. None of these structures are registered as global instances.
   `π`-adic Tate gauge of radius `α ∈ (0, 1)`.
 * `TauCeti.Huber.awayNormedPseudoUniformizer`: `π` as a multiplicative pseudo-uniformiser for
   `awayNormedCommRing`.
+* `TauCeti.Huber.IsAwayGauge`: the predicate that `f` is a gauge relative to `A₀` with constant `θ`.
 
 ## Main results
 
@@ -45,14 +55,19 @@ of norm `α`. None of these structures are registered as global instances.
 * `TauCeti.Huber.norm_pseudoUniformizer_zpow_mul_awayNormedCommRing`,
   `TauCeti.Huber.norm_pseudoUniformizer_mul_awayNormedCommRing`,
   `TauCeti.Huber.norm_pseudoUniformizer_awayNormedCommRing`: scaling and norm of `π`.
+* `TauCeti.Huber.IsAwayGauge.eventually_exists_mul_pow_eq`: if `f x ≤ θ ^ n` for `x ∈ A₀[1/π]` and a
+  gauge `f` with constant `θ < 1`, then `(π x) ^ m` is a multiple of `(π ^ n) ^ m` in `A₀` for all
+  large `m`.
 -/
 
-public noncomputable section
+public section
 
 open Filter Topology
 open scoped nonZeroDivisors
 
 namespace TauCeti.Huber
+
+noncomputable section
 
 section AwayDatum
 
@@ -252,5 +267,71 @@ theorem norm_pseudoUniformizer_awayNormedCommRing [Nontrivial A] :
     (hasBasis_nhds_zero_awayNormedCommRing π A hπ hα₀ hα₁) hπ hα₀ hα₁
 
 end AwayNormedCommRing
+
+end
+
+/-! ### Gauges relative to `A₀` -/
+
+section IsAwayGauge
+
+variable {R A : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+
+/-- A **gauge** on `A = R[1/ϖ]` relative to `R`, with constant `θ`: multiplication by `ϖ` scales `f`
+by `θ`, the image of `R` lies in `{f ≤ 1}`, and all large powers of an element of `{f < 1}` lie in
+the image of `R`. The last condition holds in particular if `{f < 1}` lies in the image of `R`. -/
+structure IsAwayGauge (f : A → ℝ) (θ : ℝ) (ϖ : R) : Prop where
+  /-- Multiplication by `ϖ` scales the gauge by `θ`. -/
+  map_algebraMap_mul : ∀ x, f (algebraMap R A ϖ * x) = θ * f x
+  /-- The gauge is at most `1` on the image of `R`. -/
+  map_algebraMap_le_one : ∀ a, f (algebraMap R A a) ≤ 1
+  /-- The image of `R` contains all large powers of an element of the open unit ball. -/
+  eventually_pow_mem_range : ∀ x, f x < 1 → ∀ᶠ n in atTop, x ^ n ∈ (algebraMap R A).rangeS
+
+namespace IsAwayGauge
+
+variable {f : A → ℝ} {θ : ℝ} {ϖ : R}
+
+/-- Multiplication by `ϖ ^ n` scales the gauge by `θ ^ n`. -/
+theorem map_algebraMap_pow_mul (h : IsAwayGauge f θ ϖ) (n : ℕ) (x : A) :
+    f (algebraMap R A ϖ ^ n * x) = θ ^ n * f x :=
+  apply_pow_mul_eq_pow_mul h.map_algebraMap_mul n x
+
+/-- The gauge of `ϖ ^ n` is at most `θ ^ n`, if `0 ≤ θ`. -/
+theorem map_algebraMap_pow_le (h : IsAwayGauge f θ ϖ) (hθ : 0 ≤ θ) (n : ℕ) :
+    f (algebraMap R A ϖ ^ n) ≤ θ ^ n := by
+  rw [← mul_one (algebraMap R A ϖ ^ n), h.map_algebraMap_pow_mul]
+  exact mul_le_of_le_one_right (pow_nonneg hθ n) (by simpa using h.map_algebraMap_le_one 1)
+
+/-- The gauge of `ϖ` is less than `1`, if `0 ≤ θ < 1`. -/
+theorem map_algebraMap_lt_one (h : IsAwayGauge f θ ϖ) (hθ : θ ∈ Set.Ico 0 1) :
+    f (algebraMap R A ϖ) < 1 := by
+  simpa using (h.map_algebraMap_pow_le hθ.1 1).trans_lt (by simpa using hθ.2)
+
+/-- **Small elements are almost divisible, up to taking powers**: if `θ < 1` and `f x ≤ θ ^ n` for
+`x ∈ R[1/ϖ]`, then `(ϖ x) ^ m = (ϖ ^ n) ^ m b` with `b ∈ R`, for all large `m`. -/
+theorem eventually_exists_mul_pow_eq (h : IsAwayGauge f θ ϖ) (hϖ : IsUnit (algebraMap R A ϖ))
+    (hθ : θ < 1) {x : A} {n : ℕ} (hx : f x ≤ θ ^ n) :
+    ∀ᶠ m in atTop, ∃ b,
+      (algebraMap R A ϖ * x) ^ m = (algebraMap R A ϖ ^ n) ^ m * algebraMap R A b := by
+  obtain ⟨y, rfl⟩ := (hϖ.pow n).dvd (a := x)
+  rw [h.map_algebraMap_pow_mul] at hx
+  -- either `y = ϖ ^ (-n) x` or `ϖ y` lies in the open unit ball
+  have hy : ∀ᶠ m in atTop, (algebraMap R A ϖ * y) ^ m ∈ (algebraMap R A).rangeS := by
+    rcases lt_or_ge (f y) 1 with hy | hy
+    · filter_upwards [h.eventually_pow_mem_range y hy] with m hm
+      rw [mul_pow]
+      exact (algebraMap R A).rangeS.mul_mem ((algebraMap R A).rangeS.pow_mem ⟨ϖ, rfl⟩ m) hm
+    refine h.eventually_pow_mem_range _ ?_
+    rw [h.map_algebraMap_mul]
+    rcases le_or_gt θ 0 with hθ0 | hθ0
+    · exact (mul_nonpos_of_nonpos_of_nonneg hθ0 (zero_le_one.trans hy)).trans_lt one_pos
+    · exact (mul_le_of_le_one_right hθ0.le
+        ((mul_le_iff_le_one_right (pow_pos hθ0 n)).1 hx)).trans_lt hθ
+  filter_upwards [hy] with m ⟨b, hb⟩
+  exact ⟨b, by rw [hb, mul_left_comm, mul_pow]⟩
+
+end IsAwayGauge
+
+end IsAwayGauge
 
 end TauCeti.Huber

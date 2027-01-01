@@ -80,6 +80,10 @@ uniform and its power-bounded elements form the unit ball.
   maximum norm of a vector `v` over `B_[r,s]`.
 * `TauCeti.RamifiedWittVector.norm_verschiebung_pow_teichmuller_intervalRing`: the norm of
   `V ^ n [a]`.
+* `TauCeti.RamifiedWittVector.norm_le_one_of_algebraMap_self_pow_mul_eq_teichmuller`,
+  `TauCeti.RamifiedWittVector.norm_le_one_of_teichmuller_mul_eq_algebraMap_self_pow`: conditions
+  at the exponent `r`, respectively `s`, for the fractions `[a] / π ^ n` and `π ^ n / [a]` to have
+  norm at most `1`, if `r ≤ s`.
 * `TauCeti.RamifiedWittVector.subsingleton_intervalRing`: `B_[r,s]` is zero if `f(1) = 0`.
 * `TauCeti.RamifiedWittVector.isPseudoUniformizer_algebraMap_self_intervalRing`,
   `TauCeti.RamifiedWittVector.isPseudoUniformizer_teichmuller_intervalRing`: `π` and `[a]` are
@@ -348,7 +352,6 @@ theorem exists_norm_algebraMap_self_pow_mul_sub_sum_lt (b : B) {ε : ℝ} (hε :
 theorem isPowMul_norm_intervalRing : IsPowMul (‖·‖ : B → ℝ) :=
   (IntervalLocalization.isPowMul_norm hpow hπ hc hr hs).completion
 
-variable {hpow hπ hc hr hs} in
 /-- Multiplication by `π` multiplies the maximum norm of a vector over `B_[r,s]` by `c`. -/
 @[simp]
 theorem norm_self_smul_pi_intervalRing {κ : Type*} [Fintype κ] (v : κ → B) :
@@ -505,6 +508,18 @@ theorem norm_intervalRingUniformizer_inv_pow_mul (n : ℕ) (x : B) :
 theorem norm_teichmuller_intervalRing (a : A) :
     ‖algebraMap Wᵇ B (boundedTeichmuller _ _ hπ a)‖ = max (f a ^ r) (f a ^ s) := by
   simp [hr, hs]
+
+/-- **The fraction `[a] / π ^ n` has norm at most `1`** in `B_[r,s]`, for `r ≤ s`, if
+`f(a) ^ r ≤ c ^ n`. For `r ≤ s`, this condition at `r` implies the one at `s`. -/
+theorem norm_le_one_of_algebraMap_self_pow_mul_eq_teichmuller (hrs : r ≤ s) {a : A} {n : ℕ}
+    (ha : f a ^ r ≤ c ^ n) {z : IntervalRing hpow hπ hc hr (hr.trans_le hrs)}
+    (hz : algebraMap O _ π ^ n * z = algebraMap Wᵇ _ (boundedTeichmuller _ _ hπ a)) : ‖z‖ ≤ 1 := by
+  have h0 := apply_nonneg f a
+  have h1 : f a ≤ 1 := not_lt.1 fun h ↦ (Real.one_lt_rpow h hr).not_ge
+    (ha.trans (pow_le_one₀ hc.1.le hc.2.le))
+  refine le_of_mul_le_mul_left ?_ (pow_pos hc.1 n)
+  rw [← norm_algebraMap_self_pow_mul_intervalRing, hz, norm_teichmuller_intervalRing, mul_one]
+  exact max_le ha ((Real.rpow_le_rpow_of_exponent_ge' h0 h1 hr.le hrs).trans ha)
 
 /-- If `f(1) = 0`, that is `f = 0`, the interval ring is zero. -/
 theorem subsingleton_intervalRing (h : f 1 = 0) : Subsingleton B := by
@@ -775,5 +790,33 @@ theorem min_gaussTerm_mul_norm_le_intervalRing (ξ : Wᵇ) {m : ℕ}
     rw [mul_left_comm, ← norm_algebraMap_self_pow_mul_intervalRing hpow hπ hc hr hs,
       ← norm_algebraMap_self_pow_mul_intervalRing hpow hπ hc hr hs, mul_left_comm, hy]
     exact hW y
+
+/-- **The fraction `π ^ n / [a]` has norm at most `1`** in `B_[r,s]`, for `r ≤ s`, if multiplication
+by `a` scales `f` by `y`, and `c ^ n ≤ y ^ s`. For `r ≤ s`, this condition at `s` implies the one at
+`r`. Here `a` need not be a unit of `A`. -/
+theorem norm_le_one_of_teichmuller_mul_eq_algebraMap_self_pow (hrs : r ≤ s) {a : A} {y : ℝ}
+    (hay : ∀ x, f (a * x) = y * f x) {n : ℕ} (hyn : c ^ n ≤ y ^ s)
+    {z : IntervalRing hpow hπ hc hr (hr.trans_le hrs)}
+    (hz : algebraMap Wᵇ _ (boundedTeichmuller _ _ hπ a) * z = algebraMap O _ π ^ n) :
+    ‖z‖ ≤ 1 := by
+  have hs := hr.trans_le hrs
+  rcases hpow.map_one_eq_zero_or_one with h0 | h1
+  · have := subsingleton_intervalRing hpow hπ hc hr hs h0
+    simp [Subsingleton.elim z 0]
+  obtain rfl : f a = y := by simpa [h1] using hay 1
+  have ha0 := apply_nonneg f a
+  -- both terms of the Gauss norms of `[a]` at the coordinate `0` are at least `c ^ n`
+  have hmin : c ^ n ≤ min (f a ^ r) (f a ^ s) := by
+    refine le_min ?_ hyn
+    rcases le_total (f a) 1 with ha1 | ha1
+    · exact hyn.trans (Real.rpow_le_rpow_of_exponent_ge' ha0 ha1 hr.le hrs)
+    · exact (pow_le_one₀ hc.1.le hc.2.le).trans (Real.one_le_rpow ha1 hr.le)
+  have h := min_gaussTerm_mul_norm_le_intervalRing hpow hπ hc hr hs (boundedTeichmuller _ _ hπ a)
+    (m := 0) (by simpa using hay) z
+  simp only [gaussTerm_zero_right, coe_boundedTeichmuller, coeff_zero_teichmuller] at h
+  rw [hz, ← mul_one (algebraMap O _ π ^ n), norm_algebraMap_self_pow_mul_intervalRing] at h
+  exact (le_of_mul_le_mul_left ((mul_le_mul_of_nonneg_right hmin (norm_nonneg z)).trans h)
+    (pow_pos hc.1 n)).trans
+    (isPowMul_norm_intervalRing hpow hπ hc hr hs).map_one_le_one
 
 end TauCeti.RamifiedWittVector
