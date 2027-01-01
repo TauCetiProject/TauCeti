@@ -10,6 +10,7 @@ public import Mathlib.Analysis.ODE.Basic
 public import Mathlib.Analysis.SpecialFunctions.Exp
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Analysis.Calculus.Deriv.Growth
+import TauCeti.Analysis.Calculus.MeanValue.Exp
 import TauCeti.Analysis.Normed.Algebra.Exponential.UniformDecay
 import TauCeti.Analysis.ODE.Gronwall.Bootstrap
 
@@ -67,18 +68,11 @@ private theorem norm_le_of_forall_norm_sub_apply_le {B : F →L[ℝ] F} {z z' : 
         (NormedSpace.exp ((t - σ) • B) (z' σ - B (z σ))) (Ici σ) σ :=
     ((hE σ).hasDerivWithinAt.clm_apply (hz σ hσ.1)).congr_deriv (by
       rw [map_sub, neg_apply, mul_apply_eq_comp]; abel)
-  have hG (σ : ℝ) : HasDerivAt (fun σ : ℝ ↦ C * ‖z S‖ * Real.exp (-c * (t - S)) +
-        M / 2 * Real.exp (-c * (t - S)) * Real.exp (-c * (t - σ)))
-      (M / 2 * Real.exp (-c * (t - S)) * (Real.exp (-c * (t - σ)) * c)) σ := by
-    simpa using ((((hasDerivAt_id σ).const_sub t).const_mul (-c)).exp.const_mul
-      (M / 2 * Real.exp (-c * (t - S)))).const_add (C * ‖z S‖ * Real.exp (-c * (t - S)))
-  have hexp {r : ℝ} (hr : 0 ≤ r) : Real.exp (-(2 * c) * r) ≤ Real.exp (-c * r) :=
-    Real.exp_le_exp.2 (by nlinarith)
   have hbound (σ : ℝ) (hσ : σ ∈ Ico S t) :
       ‖NormedSpace.exp ((t - σ) • B) (z' σ - B (z σ))‖ ≤
-        M / 2 * Real.exp (-c * (t - S)) * (Real.exp (-c * (t - σ)) * c) := by
+        c * (M / 2) * Real.exp (-(2 * c) * (t - S)) * Real.exp (c * (σ - S)) := by
     have hsplit : Real.exp (-(2 * c) * (t - σ)) * Real.exp (-c * (σ - S)) =
-        Real.exp (-c * (t - S)) * Real.exp (-c * (t - σ)) := by
+        Real.exp (-(2 * c) * (t - S)) * Real.exp (c * (σ - S)) := by
       rw [← Real.exp_add, ← Real.exp_add]; congr 1; ring
     calc _ ≤ C * Real.exp (-(2 * c) * (t - σ)) *
           (c / (2 * C) * (M * Real.exp (-c * (σ - S)))) := by
@@ -89,15 +83,18 @@ private theorem norm_le_of_forall_norm_sub_apply_le {B : F →L[ℝ] F} {z z' : 
       _ = C * (c / (2 * C)) * M *
           (Real.exp (-(2 * c) * (t - σ)) * Real.exp (-c * (σ - S))) := by ring
       _ = _ := by rw [hsplit]; field_simp
-  have hstart : ‖NormedSpace.exp ((t - S) • B) (z S)‖ ≤ C * ‖z S‖ * Real.exp (-c * (t - S)) +
-      M / 2 * Real.exp (-c * (t - S)) * Real.exp (-c * (t - S)) := by
-    refine ((ContinuousLinearMap.le_of_opNorm_le _ ((hB _ (sub_nonneg.2 hSt)).trans
-      (mul_le_mul_of_nonneg_left (hexp (sub_nonneg.2 hSt)) hC.le)) _).trans_eq
-        (mul_right_comm _ _ _)).trans (le_add_of_nonneg_right (by positivity))
-  have h := image_norm_le_of_norm_deriv_right_le_deriv_boundary
+  have h := norm_le_mul_exp_of_hasDerivWithinAt hc
+    (M := c * (M / 2) * Real.exp (-(2 * c) * (t - S))) (by positivity) hSt
     (((continuous_iff_continuousAt.2 fun σ ↦ (hE σ).continuousAt).continuousOn).clm_apply hzc)
-    hφ hstart hG hbound (right_mem_Icc.2 hSt)
-  simpa [add_mul] using h
+    hφ hbound
+  simp only [sub_self, zero_smul, NormedSpace.exp_zero] at h
+  refine h.trans ((mul_le_mul_of_nonneg_right (add_le_add_left
+    (ContinuousLinearMap.le_of_opNorm_le _ (hB _ (sub_nonneg.2 hSt)) _) _)
+    (Real.exp_pos _).le).trans_eq ?_)
+  rw [mul_right_comm C, mul_assoc c, mul_div_cancel_left₀ _ hc.ne', ← add_mul, mul_assoc,
+    ← Real.exp_add]
+  congr 2
+  ring
 
 /-- **Exponential convergence to a linearly stable equilibrium.** Let `v` have derivative `B` at
 `y₀`, where `exp (s B) → 0` as `s → ∞`. If a solution `Y` of `Y' = v Y` on `[a, ∞)` tends to `y₀`,

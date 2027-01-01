@@ -172,8 +172,8 @@ theorem holderOnWith_differenceQuotient {U S : Set E}
     intro x _ y _
     simp
   · refine HolderOnWith.of_dist_le fun x hx y hy ↦ ?_
-    have h := hconv.norm_image_sub_sub_sub_le_of_holderOnWith hf hDf
-      (hS hx) (hS hy) (hshift x hx) (hshift y hy)
+    have h := hDf.norm_image_sub_sub_sub_le hf
+      (hconv.segment_subset (hS hx) (hshift x hx)) (hconv.segment_subset (hS hy) (hshift y hy))
     have heq : differenceQuotient f e t x - differenceQuotient f e t y =
         t⁻¹ • ((f (x + t • e) - f (y + t • e)) - (f x - f y)) := by
       simp only [differenceQuotient_apply, smul_sub]

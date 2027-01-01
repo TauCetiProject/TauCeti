@@ -213,8 +213,8 @@ mean value inequality `Convex.norm_image_sub_le_of_norm_hasFDerivWithin_le`. Thi
 that makes a nonlinear coefficient `x ↦ J(u(x))` Lipschitz in the map `u` for Hölder norms.
 
 The Hölder counterpart for a common increment is
-`Convex.norm_image_sub_sub_sub_le_of_holderOnWith`: the bound is
-`K * dist x y ^ α * ‖v‖` on a convex set.
+`HolderOnWith.norm_image_sub_sub_sub_le`: the bound is
+`K * dist x y ^ α * ‖v‖` when both translation segments lie in the domain.
 
 ## The descent lemma
 
@@ -1253,19 +1253,18 @@ theorem Convex.norm_image_sub_sub_sub_le_of_norm_fderiv_le (hs : Convex ℝ s)
     _ ≤ _ := (norm_add_le _ _).trans (add_le_add hfirst hsecond)
 
 open scoped NNReal in
-/-- On a convex set, a Hölder bound on the derivative controls the second difference
-obtained by translating two base points by the same vector. -/
-theorem Convex.norm_image_sub_sub_sub_le_of_holderOnWith {U : Set E}
-    (hconv : Convex ℝ U) {f : E → G} (hf : ∀ z ∈ U, DifferentiableAt ℝ f z)
-    {K α : ℝ≥0} (hDf : HolderOnWith K α (fderiv ℝ f) U) {x y v : E}
-    (hx : x ∈ U) (hy : y ∈ U) (hxv : x + v ∈ U) (hyv : y + v ∈ U) :
+/-- A Hölder bound on the derivative controls the second difference for two translations
+by the same vector, provided both translation segments stay in the domain. -/
+theorem HolderOnWith.norm_image_sub_sub_sub_le {U : Set E} {f : E → G} {K α : ℝ≥0}
+    (hDf : HolderOnWith K α (fderiv ℝ f) U) (hf : ∀ z ∈ U, DifferentiableAt ℝ f z)
+    {x y v : E} (hx : segment ℝ x (x + v) ⊆ U) (hy : segment ℝ y (y + v) ⊆ U) :
     ‖(f (x + v) - f (y + v)) - (f x - f y)‖ ≤
       (K : ℝ) * dist x y ^ (α : ℝ) * ‖v‖ := by
   have hmem (z : E) (hz : z ∈ segment ℝ 0 v) : x + z ∈ U ∧ y + z ∈ U := by
     constructor
-    · apply hconv.segment_subset hx hxv
+    · apply hx
       simpa only [add_zero] using (mem_segment_translate ℝ x).2 hz
-    · apply hconv.segment_subset hy hyv
+    · apply hy
       simpa only [add_zero] using (mem_segment_translate ℝ y).2 hz
   have hder (z : E) (hz : z ∈ segment ℝ 0 v) :
       HasFDerivWithinAt (fun w ↦ f (x + w) - f (y + w))

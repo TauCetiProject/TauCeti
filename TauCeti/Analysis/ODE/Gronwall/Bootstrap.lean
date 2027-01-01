@@ -84,7 +84,7 @@ theorem norm_le_of_norm_deriv_le_of_past_sup_le {u u' : ℝ → E} {φ β J : �
     {a b L K P D : ℝ} (hL : 0 ≤ L) (hP : 0 ≤ P)
     (hu : ∀ t ∈ Icc a b, HasDerivWithinAt u (u' t) (Icc a b) t)
     (hu' : ∀ t ∈ Icc a b, ‖u' t‖ ≤ L * (‖u t‖ + φ t) + β t)
-    (hJ : ∀ t, HasDerivAt J (β t) t) (hJD : ∀ t ∈ Icc a b, J t - J a ≤ D)
+    (hJ : ∀ t ∈ Icc a b, HasDerivWithinAt J (β t) (Icc a b) t) (hJD : ∀ t ∈ Icc a b, J t - J a ≤ D)
     (hφ : ∀ t ∈ Icc a b, ∀ B : ℝ, (∀ σ ∈ Icc a t, ‖u σ‖ ≤ B) → φ t ≤ K * (B + P)) :
     ∀ t ∈ Icc a b, ‖u t‖ ≤ 2 * (‖u a‖ + L * K * P * (b - a) + D) *
       Real.exp ((2 * L * (1 + K) + 1) * (t - a)) := by
@@ -109,14 +109,14 @@ theorem norm_le_of_norm_deriv_le_of_past_sup_le {u u' : ℝ → E} {φ β J : �
   · simpa using h
   simp only [neg_neg, add_zero] at huM ⊢
   have hsub : Icc a τ ⊆ Icc a b := Icc_subset_Icc_right (hτ.2.trans ht.2)
-  have hB (σ : ℝ) : HasDerivAt (fun σ ↦ ‖u a‖ + M / 2 * Real.exp (Λ * (σ - a)) +
-      L * K * P * (σ - a) + (J σ - J a))
-      (M / 2 * (Real.exp (Λ * (σ - a)) * Λ) + L * K * P + β σ) σ := by
+  have hB (σ : ℝ) (hσ : σ ∈ Icc a τ) : HasDerivWithinAt
+      (fun σ ↦ ‖u a‖ + M / 2 * Real.exp (Λ * (σ - a)) + L * K * P * (σ - a) + (J σ - J a))
+      (M / 2 * (Real.exp (Λ * (σ - a)) * Λ) + L * K * P + β σ) (Icc a τ) σ := by
     have h1 := (((hasDerivAt_id σ).sub_const a).const_mul Λ).exp.const_mul (M / 2)
     have h2 := ((hasDerivAt_id σ).sub_const a).const_mul (L * K * P)
-    simpa using ((h1.const_add ‖u a‖).fun_add h2).fun_add ((hJ σ).sub_const (J a))
-  have hexp {σ : ℝ} (hσ : a ≤ σ) : 1 ≤ Real.exp (Λ * (σ - a)) :=
-    Real.one_le_exp (mul_nonneg hΛ0.le (sub_nonneg.2 hσ))
+    simpa using ((h1.const_add ‖u a‖).fun_add h2).hasDerivWithinAt.fun_add
+      (((hJ σ (hsub hσ)).mono hsub).sub_const (J a))
+  have hexp := Real.one_le_exp (mul_nonneg hΛ0.le (sub_nonneg.2 hτ.1))
   have hbound (σ : ℝ) (hσ : σ ∈ Ico a τ) :
       ‖u' σ‖ ≤ M / 2 * (Real.exp (Λ * (σ - a)) * Λ) + L * K * P + β σ := by
     have hσ' := Ico_subset_Icc_self hσ
@@ -124,18 +124,18 @@ theorem norm_le_of_norm_deriv_le_of_past_sup_le {u u' : ℝ → E} {φ β J : �
       (huM σ' ⟨hσ''.1, hσ''.2.trans hσ'.2⟩).trans (by gcongr; exact hσ''.2)
     calc ‖u' σ‖ ≤ L * (‖u σ‖ + φ σ) + β σ := hu' σ (hsub hσ')
       _ ≤ L * (M * Real.exp (Λ * (σ - a)) + K * (M * Real.exp (Λ * (σ - a)) + P)) + β σ := by
-          gcongr
-          exact huM σ hσ'
+          gcongr; exact huM σ hσ'
       _ = M / 2 * (Real.exp (Λ * (σ - a)) * (2 * L * (1 + K))) + L * K * P + β σ := by ring
       _ ≤ _ := by gcongr; linarith
-  have hmain := image_norm_le_of_norm_deriv_right_le_deriv_boundary (huc.mono hsub)
+  have hmain := image_norm_le_of_norm_deriv_right_le_deriv_boundary' (huc.mono hsub)
     (fun σ hσ ↦ (hu σ (hsub (Ico_subset_Icc_self hσ))).mono_of_mem_nhdsWithin
       (Icc_mem_nhdsGE_of_mem ⟨hσ.1, hσ.2.trans_le (hτ.2.trans ht.2)⟩))
-    (by simpa using div_nonneg hM zero_le_two) hB hbound (right_mem_Icc.2 hτ.1)
-  have h1 : L * K * P * (τ - a) ≤ L * K * P * (b - a) := by
-    gcongr; exact hτ.2.trans ht.2
+    (by simpa using div_nonneg hM zero_le_two) (fun σ hσ ↦ (hB σ hσ).continuousWithinAt)
+    (fun σ hσ ↦ (hB σ (Ico_subset_Icc_self hσ)).mono_of_mem_nhdsWithin
+      (Icc_mem_nhdsGE_of_mem hσ)) hbound (right_mem_Icc.2 hτ.1)
+  have h1 : L * K * P * (τ - a) ≤ L * K * P * (b - a) := by gcongr; exact hτ.2.trans ht.2
   calc ‖u τ‖ ≤ (‖u a‖ + L * K * P * (b - a) + D) * 1 + M / 2 * Real.exp (Λ * (τ - a)) := by
         linarith [hJD τ (hsub (right_mem_Icc.2 hτ.1))]
-    _ ≤ _ := by rw [add_mul _ (M / 2)]; gcongr; exact hexp hτ.1
+    _ ≤ _ := by rw [add_mul _ (M / 2)]; gcongr
 
 end TauCeti

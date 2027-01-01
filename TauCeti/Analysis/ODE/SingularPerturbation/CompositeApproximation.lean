@@ -310,12 +310,13 @@ private theorem exists_eventually_norm_fast_error_le [CompleteSpace F] (hf : Con
   obtain ⟨C, ω, hC, hω, hdecay⟩ := isCompact_Icc.exists_norm_exp_smul_le hAc
     fun t ht ↦ hstab _ (hx₀U t ht)
   obtain ⟨μ, hμ, rfl⟩ : ∃ μ > 0, ω = 2 * μ := ⟨ω / 2, half_pos hω, by ring⟩
-  obtain ⟨q, hq⟩ := exists_norm_fastJacobian_sub_le hgT hP
+  obtain ⟨q, hq, hJ⟩ := exists_norm_fastJacobian_sub_le hgT (isCompact_Icc.image_of_continuousOn
+    (hx₀c.prodMk ((hh.continuousOn.comp hx₀c hx₀U).prodMk continuousOn_const)))
   obtain ⟨G, hG, hfast⟩ := exists_norm_fast_sub_le hgT (fun t ht ↦ hroot _ (hx₀U t ht)) hP
   obtain ⟨R, hR, hfast⟩ := hfast (μ / (4 * C)) (by positivity)
   refine ⟨4 * C + 4 * C / μ * (G * (1 + M / c) + N), by positivity, R, hR, ?_⟩
-  have hsmall_ev : ∀ᶠ ε in 𝓝[>] (0 : ℝ), ε * C * q < μ ^ 2 / 2 :=
-    ((continuous_mul_const C).mul_const q).continuousWithinAt.eventually_lt_const (by
+  have hsmall_ev : ∀ᶠ ε in 𝓝[>] (0 : ℝ), ε * C * (q * N) < μ ^ 2 / 2 :=
+    ((continuous_mul_const C).mul_const (q * N)).continuousWithinAt.eventually_lt_const (by
       simpa using pow_pos hμ 2)
   filter_upwards [Ioo_mem_nhdsGT hR, hsmall_ev] with ε ⟨hε, hεR⟩ hεq s hs γ hγ hsmall t ht B hB
   have hsub : Icc s t ⊆ Icc 0 T := Icc_subset_Icc hs.1 ht.2
@@ -337,7 +338,9 @@ private theorem exists_eventually_norm_fast_error_le [CompleteSpace F] (hf : Con
       (hYM _ (div_nonneg (hs.1.trans hσ.1) hε.le)) (hk σ (hsub hσ)).2 (hmax hσ) (hB σ hσ)
   have hslow := norm_le_of_slowlyVarying hμ hε
     (fun σ hσ ↦ by simpa only [neg_mul] using hdecay σ (hsub hσ))
-    (fun σ hσ σ' hσ' ↦ hq σ (hsub hσ) σ' (hsub hσ')) hεq.le hrc hr hvd s
+    (fun σ hσ σ' hσ' ↦ (hJ σ (hsub hσ) σ' (hsub hσ')).trans
+      ((mul_le_mul_of_nonneg_left (hP σ' (hsub hσ') σ (hsub hσ)) hq).trans_eq
+        (mul_assoc _ _ _).symm)) hεq.le hrc hr hvd s
     (left_mem_Icc.2 ht.1) τ hτ
   refine (hmax (right_mem_Icc.2 ht.1)).trans (le_mul_of_le_exp_mul_add hC hμ hM hc hG hN hε
     ((norm_nonneg _).trans (hB s (left_mem_Icc.2 ht.1))) (norm_nonneg _) ?_ hslow)
@@ -422,7 +425,8 @@ private theorem exists_eventually_norm_error_le [CompleteSpace F] (hf : LocallyL
   have hu := norm_le_of_norm_deriv_le_of_past_sup_le (u := fun t ↦ (γ t).1 - x₀ t) hL
     (add_nonneg hv₀ hε.le)
     (fun t ht ↦ (((hγ.hasDerivWithinAt_fst_slowFastField (hsub ht)).sub
-      (hx₀ t (hsub ht))).mono hsub)) (fun t ht ↦ ?_) (fun t ↦ (hJ t).const_mul L)
+      (hx₀ t (hsub ht))).mono hsub)) (fun t ht ↦ ?_)
+    (fun t _ ↦ ((hJ t).const_mul L).hasDerivWithinAt)
     (D := L * ((M / c + T) * ε)) (fun t ht ↦ ?_) hφ
   · have hu' (t : ℝ) (ht : t ∈ Icc s T) : ‖(γ t).1 - x₀ t‖ ≤ K₂ * (u₀ + v₀ + ε) := by
       exact (hu t ht).trans (two_mul_mul_exp_le (D := M / c + T) hT hL hK₁ (by positivity)

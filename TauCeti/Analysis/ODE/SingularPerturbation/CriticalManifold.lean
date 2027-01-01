@@ -137,33 +137,29 @@ theorem continuousOn_fastJacobian {g : E × F × ℝ → F} {h : E → F} {s : S
   · exact fastJacobian_eq_fderiv_comp ((hg x hx).differentiableAt one_ne_zero)
 
 open Metric in
-/-- For a C² fast field, the fast Jacobian is Lipschitz along a Lipschitz curve in the graph. -/
-theorem exists_norm_fastJacobian_sub_le {g : E × F × ℝ → F} {h : E → F} {x₀ : ℝ → E} {a b : ℝ}
-    (hg : ∀ t ∈ Icc a b, ContDiffAt ℝ 2 g (x₀ t, h (x₀ t), 0)) {N : ℝ}
-    (hP : ∀ s ∈ Icc a b, ∀ t ∈ Icc a b,
-      ‖((x₀ t, h (x₀ t), 0) : E × F × ℝ) - (x₀ s, h (x₀ s), 0)‖ ≤ N * |t - s|) :
-    ∃ q : ℝ, ∀ t ∈ Icc a b, ∀ t' ∈ Icc a b,
-      ‖fastJacobian g h (x₀ t) - fastJacobian g h (x₀ t')‖ ≤ q * |t - t'| := by
-  have hPc := (LipschitzOnWith.of_dist_le' (s := Icc a b) (K := N)
-      (f := fun t ↦ (x₀ t, h (x₀ t), (0 : ℝ)))
-      fun t ht a ha ↦ by
-        simpa only [dist_eq_norm, Real.norm_eq_abs] using hP a ha t ht).continuousOn
-  obtain ⟨K, δ, -, hK⟩ :=
-    (isCompact_Icc.image_of_continuousOn hPc).exists_lipschitzOnWith_cthickening
+/-- For a C² fast field, the fast Jacobian is Lipschitz on any compact part of the graph,
+with distances measured in the ambient product space. -/
+theorem exists_norm_fastJacobian_sub_le {ι : Type*} {s : Set ι} {x₀ : ι → E}
+    {g : E × F × ℝ → F} {h : E → F}
+    (hg : ∀ t ∈ s, ContDiffAt ℝ 2 g (x₀ t, h (x₀ t), 0))
+    (hQ : IsCompact ((fun t ↦ (x₀ t, h (x₀ t), (0 : ℝ))) '' s)) :
+    ∃ q ≥ (0 : ℝ), ∀ t ∈ s, ∀ t' ∈ s,
+      ‖fastJacobian g h (x₀ t) - fastJacobian g h (x₀ t')‖ ≤
+        q * ‖((x₀ t, h (x₀ t), 0) : E × F × ℝ) - (x₀ t', h (x₀ t'), 0)‖ := by
+  obtain ⟨K, δ, -, hK⟩ := hQ.exists_lipschitzOnWith_cthickening
     (f := fderiv ℝ g)
     (forall_mem_image.2 fun t ht ↦
       ((hg t ht).fderiv_right (m := 1) (by norm_num)).exists_lipschitzOnWith)
   let J := ContinuousLinearMap.inr ℝ E (F × ℝ) ∘L ContinuousLinearMap.inl ℝ F ℝ
-  have hmem (t : ℝ) (ht : t ∈ Icc a b) := self_subset_cthickening (δ := δ) _
+  have hmem (t : ι) (ht : t ∈ s) := self_subset_cthickening (δ := δ) _
     (mem_image_of_mem (fun t ↦ ((x₀ t, h (x₀ t), 0) : E × F × ℝ)) ht)
-  refine ⟨K * N * ‖J‖, fun t ht t' ht' ↦ ?_⟩
+  refine ⟨K * ‖J‖, by positivity, fun t ht t' ht' ↦ ?_⟩
   rw [fastJacobian_eq_fderiv_comp ((hg t ht).differentiableAt two_ne_zero),
     fastJacobian_eq_fderiv_comp ((hg t' ht').differentiableAt two_ne_zero),
     ← ContinuousLinearMap.sub_comp]
-  calc _ ≤ K * (N * |t - t'|) * ‖J‖ := (ContinuousLinearMap.opNorm_comp_le _ _).trans (by
-        gcongr
-        exact (hK.norm_sub_le (hmem t ht) (hmem t' ht')).trans (by gcongr; exact hP t' ht' t ht))
-    _ = _ := by ring
+  rw [mul_right_comm (K : ℝ)]
+  exact (ContinuousLinearMap.opNorm_comp_le _ _).trans
+    (mul_le_mul_of_nonneg_right (hK.norm_sub_le (hmem t ht) (hmem t' ht')) (norm_nonneg J))
 
 open Metric in
 /-- Uniform two-point linearization near a compact part of the critical graph. The error
