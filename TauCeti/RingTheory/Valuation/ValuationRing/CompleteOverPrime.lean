@@ -22,7 +22,6 @@ import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.AdicCompletion.Regular.Basic
 import TauCeti.RingTheory.AdicCompletion.ValuationRing
 import TauCeti.RingTheory.Valuation.AbsolutelyIntegrallyClosed
-import TauCeti.RingTheory.Valuation.AdicSeparated
 
 /-!
 # Complete absolutely integrally closed valuation rings over primes

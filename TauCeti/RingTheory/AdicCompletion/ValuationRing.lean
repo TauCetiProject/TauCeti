@@ -222,7 +222,7 @@ private theorem exists_pow_dvd_sub_and_pow_dvd_eval [IsAbsolutelyIntegrallyClose
   classical
   set τ := algebraMap R (AdicCompletion (span {t}) R) t
   set d := P.natDegree
-  obtain ⟨Q, hQm, hQd, hQ⟩ := exists_monic_eval_sub_dvd hP (d * (k + 1))
+  obtain ⟨Q, hQm, hQd, hQ⟩ := exists_monic_algebraMap_pow_dvd_eval_sub hP (d * (k + 1))
   -- The image `Q'` of `Q` in the completion splits, with `d` roots.
   set Q' := Q.map (algebraMap R (AdicCompletion (span {t}) R))
   have hQ's : Q'.Splits := (IsAbsolutelyIntegrallyClosed.splits hQm).map _
