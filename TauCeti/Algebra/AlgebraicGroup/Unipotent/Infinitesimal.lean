@@ -10,7 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.AdditiveFrobeniusKernel.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Exact
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Comodule
 public import TauCeti.Algebra.HopfAlgebra.FiniteDual.Basic
-import TauCeti.Algebra.AlgebraicGroup.AdditiveFrobeniusKernel.Distribution
+import TauCeti.Algebra.AlgebraicGroup.AdditiveFrobeniusKernel.Augmentation
 import TauCeti.Algebra.AlgebraicGroup.AdditiveFrobeniusKernel.Primitive
 import TauCeti.Algebra.AlgebraicGroup.AdditiveFrobeniusKernel.Unipotent
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Augmentation
@@ -45,19 +45,19 @@ ideal of `H` is nilpotent, and a chain of closed subgroups is a sequence of Hopf
 If `G` is unipotent and not trivial, then `H` has a nonzero primitive element `x`. If `G` is also
 infinitesimal, then `x` is nilpotent, and the last nonzero power `x ^ p ^ n` is a primitive element
 `y` with `y ^ p = 0`. It gives a short exact sequence `1 → V(y) → G → αₚ → 1`
-(`TauCeti.AlphaP.isShortExact_ofPrimitiveElem`). The closed subgroup `V(y)` is again unipotent and
-infinitesimal, so the argument can be repeated. It stops because the order of nilpotency of the
-augmentation ideal drops from `G` to `V(y)`: if `z` is killed by `y`, then `z` is a multiple of `y`
-(`Bialgebra.IsPrimitiveElem.mul_eq_zero_iff_pow_sub_one_dvd`), so it vanishes on `V(y)`. Conversely,
-`αₚ` is unipotent and infinitesimal, and both properties pass to extensions.
+(`Bialgebra.IsPrimitiveElem.isShortExact_alphaPBialgHom`). The closed subgroup `V(y)` is again
+unipotent and infinitesimal, so the argument can be repeated. It stops because the order of
+nilpotency of the augmentation ideal drops from `G` to `V(y)`: if `z` is killed by `y`, then `z` is
+a multiple of `y` (`Bialgebra.IsPrimitiveElem.pow_mul_eq_zero_iff_pow_sub_dvd`), so it vanishes on
+`V(y)`. Conversely, `αₚ` is unipotent and infinitesimal, and both properties pass to extensions.
 
 ## Main declarations
 
 * `TauCeti.HopfIdeal.IsAlphaPFiltration`: chains of closed subgroups with successive quotients
   `αₚ`.
 * `TauCeti.unipotentCommHopfAlgProperty.exists_isPrimitiveElem_pow_eq_zero`: the coordinate algebra
-  of a nontrivial infinitesimal unipotent group has a nonzero primitive element `x` with
-  `x ^ p = 0`.
+  of a nontrivial unipotent group has a nonzero primitive element `x` with `x ^ p = 0` if its
+  augmentation ideal is nil, as for an infinitesimal group.
 * `TauCeti.unipotentCommHopfAlgProperty.exists_isAlphaPFiltration`: infinitesimal unipotent groups
   have an `αₚ`-filtration.
 * `TauCeti.HopfIdeal.IsAlphaPFiltration.finrank_eq`: a group with an `αₚ`-filtration of length `r`
@@ -109,26 +109,36 @@ end HopfIdeal
 
 section Existence
 
-/-- **A nontrivial infinitesimal unipotent group has a nonzero primitive element with vanishing
-`p`-th power.** Here `H` is the coordinate algebra of a unipotent group over a field of
-characteristic `p`, with nilpotent augmentation ideal, and `H` is not just the scalars. By
-`TauCeti.AlphaP.isShortExact_ofPrimitiveElem` such an element gives an epimorphism onto `αₚ`. -/
+omit [Fact p.Prime] in
+/-- **A nontrivial unipotent group with nil augmentation ideal has a nonzero primitive element with
+vanishing `p`-th power.** Here `H` is the coordinate algebra of a unipotent group over a field of
+characteristic `p`, every element of the augmentation ideal of `H` is nilpotent, and `H` is not just
+the scalars. By `Bialgebra.IsPrimitiveElem.isShortExact_alphaPBialgHom` such an element gives an
+epimorphism onto `αₚ`. -/
 theorem unipotentCommHopfAlgProperty.exists_isPrimitiveElem_pow_eq_zero {H : Type u} [CommRing H]
     [HopfAlgebra k H] (hH : unipotentCommHopfAlgProperty k (.of k H))
-    (hnil : IsNilpotent (HopfIdeal.augmentation k H).toIdeal)
+    (hnil : (HopfIdeal.augmentation k H).toIdeal ≤ nilradical H)
     (h : ¬Function.Surjective (algebraMap k H)) :
     ∃ x : H, Bialgebra.IsPrimitiveElem k x ∧ x ≠ 0 ∧ x ^ p = 0 := by
   obtain ⟨x, hx, hx0⟩ := hH.exists_isPrimitiveElem_ne_zero h
+  have hxnil : IsNilpotent x := hnil (HopfIdeal.mem_toIdeal.mpr
+    ((HopfIdeal.mem_augmentation k H).mpr hx.counit_eq_zero))
+  -- The order of nilpotency of `x` is positive and vanishes in `k`, so `p` is not zero.
+  have : Nontrivial H := ⟨x, 0, hx0⟩
+  have hp : p.Prime := CharP.char_prime_of_ne_zero k <| by
+    rintro rfl
+    exact (pos_nilpotencyClass_iff.mpr hxnil).ne'
+      (Nat.zero_dvd.mp ((CharP.cast_eq_zero_iff k 0 _).mp (hx.natCast_nilpotencyClass_eq_zero hx0)))
+  have : Fact p.Prime := ⟨hp⟩
   have : ExpChar H p := expChar_of_bialgebra k p
   have hfrob (n : ℕ) : frobenius H p ^ n • x = x ^ p ^ n := by
     rw [RingHom.smul_def, RingHom.coe_pow, iterate_frobenius]
   -- Take the last nonzero `p ^ n`-th power of `x`.
   obtain ⟨n, hn0, hn⟩ := exists_pow_smul_ne_zero_and_smul_eq_zero (x := frobenius H p) hx0 <| by
-    obtain ⟨n, hxn⟩ := Ideal.le_nilradical_of_isNilpotent hnil (HopfIdeal.mem_toIdeal.mpr
-      ((HopfIdeal.mem_augmentation k H).mpr hx.counit_eq_zero))
-    exact ⟨n, (hfrob n).trans
-      (pow_eq_zero_of_le (Nat.lt_pow_self (Fact.out : p.Prime).one_lt).le hxn)⟩
-  rw [hfrob] at hn0 hn
+    obtain ⟨n, hxn⟩ := hxnil
+    exact ⟨n, (hfrob n).trans (pow_eq_zero_of_le (Nat.lt_pow_self hp.one_lt).le hxn)⟩
+  rw [hfrob] at hn0
+  rw [hfrob, RingHom.smul_def, frobenius_def] at hn
   exact ⟨x ^ p ^ n, hx.pow_expChar_pow p n, hn0, hn⟩
 
 variable {H : _root_.CommHopfAlgCat.{u} k}
@@ -147,14 +157,15 @@ private theorem exists_isShortExact_quotientMapOfLe (hH : unipotentCommHopfAlgPr
   have hK : unipotentCommHopfAlgProperty k (quotient H I) :=
     hH.of_surjective (mkQuotient H I).hom (mkQuotient_surjective H I)
   obtain ⟨x, hx, hx0, hxp⟩ := hK.exists_isPrimitiveElem_pow_eq_zero p
-    ((mkQuotient H I).isNilpotent_augmentation_of_surjective (mkQuotient_surjective H I) hnil)
+    (Ideal.le_nilradical_of_isNilpotent <|
+      (mkQuotient H I).isNilpotent_augmentation_of_surjective (mkQuotient_surjective H I) hnil)
     fun hsurj ↦ hI <| (HopfIdeal.augmentation_quotient_eq_bot_iff I).mp <|
       HopfIdeal.augmentation_eq_bot_iff_algebraMap_surjective.mpr hsurj
   -- Take for `J` the inverse image of the Hopf ideal `(x)` of `H ⧸ I`.
   have hIJ : I ≤ (HopfIdeal.ofPrimitive hx).comapOfSurjective (mkQuotient H I).hom
       (mkQuotient_surjective H I) :=
     CommHopfAlgCat.le_comapOfSurjective_mkQuotient ..
-  have h := AlphaP.isShortExact_ofPrimitiveElem hx hxp hx0
+  have h := hx.isShortExact_alphaPBialgHom hxp hx0
   refine ⟨_, hIJ, _, ⟨h.faithfullyFlat, quotientMapOfLe_surjective H hIJ, ?_⟩, fun n hn y hy ↦ ?_⟩
   · rw [← h.ker_eq, mkQuotient_ker, quotientMapOfLe_ker, HopfIdeal.map_comapOfSurjective]
   · -- If `y` is in the `n`-th power, then `x` kills the class of `y`, which is thus in `(x)`.
@@ -168,7 +179,7 @@ private theorem exists_isShortExact_quotientMapOfLe (hH : unipotentCommHopfAlgPr
     rw [HopfIdeal.mem_toIdeal, HopfIdeal.mem_comapOfSurjective, HopfIdeal.mem_ofPrimitive,
       Ideal.mem_span_singleton]
     exact (dvd_pow_self _ (Nat.sub_ne_zero_of_lt (Fact.out : p.Prime).one_lt)).trans
-      ((hx.mul_eq_zero_iff_pow_sub_one_dvd hxp hx0).mp hzy)
+      ((hx.pow_mul_eq_zero_iff_pow_sub_dvd (i := 1) hxp hx0).mp (by rwa [pow_one]))
 
 /-- The filtration below a closed subgroup `V(I)` of an infinitesimal unipotent group, by induction
 on a bound `n` for the order of nilpotency of the augmentation ideal of `V(I)`. -/
