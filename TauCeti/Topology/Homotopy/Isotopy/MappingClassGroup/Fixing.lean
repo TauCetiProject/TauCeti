@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.GroupAction.FixingSubgroup
 public import TauCeti.Topology.Homeomorph.PreservingSet
 public import TauCeti.Topology.Homotopy.Isotopy.MappingClassGroup.Ambient
+import Mathlib.GroupTheory.GroupAction.SubMulAction.OfFixingSubgroup
 import TauCeti.Topology.Homotopy.AmbientIsotopyConj
 
 /-!
@@ -83,13 +84,10 @@ theorem mem_ambientIsotopicToIdFixingSubgroup {B : Set X}
         ∀ t, EqOn (fun x ↦ Φ.toContinuousMap (t, x)) id B :=
   mem_ambientIsotopicToIdFixing
 
-instance {B : Set X} : (ambientIsotopicToIdFixingSubgroup B).Normal := by
-  apply Subgroup.normal_subgroupOf_of_le_normalizer
-  apply le_trans _ (homeomorphPreservingSet_le_normalizer_ambientIsotopicToIdFixing B)
-  intro g hg
-  apply mem_homeomorphPreservingSet.mpr
-  exact EqOn.image_eq_self (by
-    simpa only [mem_fixingSubgroup_iff, Homeomorph.smul_def, EqOn, id_eq] using hg)
+instance {B : Set X} : (ambientIsotopicToIdFixingSubgroup B).Normal :=
+  Subgroup.normal_subgroupOf_of_le_normalizer
+    ((MulAction.fixingSubgroup_le_stabilizer (X ≃ₜ X) B).trans
+      (homeomorphPreservingSet_le_normalizer_ambientIsotopicToIdFixing B))
 
 /-- Ambient mapping classes fixing a subset pointwise, with isotopies relative to it. -/
 abbrev AmbientMappingClassGroupFixing (B : Set X) :=
