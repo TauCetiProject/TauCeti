@@ -222,17 +222,11 @@ variable {ι : Type v} [Preorder ι] [IsDirectedOrder ι] [Nonempty ι] {G : ι 
   [∀ i, Group (G i)] {f : ∀ i j, i ≤ j → G i →* G j} [DirectedSystem G (f · · ·)]
   (k V : Type (max u v)) [CommRing k] [AddCommGroup V] [Module k V]
 
-variable (G f) in
-/-- The images of the components in a direct limit of groups increase with the index. -/
-private theorem monotone_range_of : Monotone fun i ↦ (DirectLimit.Monoid.of G f i).range :=
-  -- the legs of `directLimitCocone` are, by definition, the canonical maps
-  fun _ _ hij ↦ GrpCat.range_le_range (GrpCat.directLimitCocone.{u, v} G f) (homOfLE hij)
-
 /-- For injective transition maps, the homology of a component of a directed system of groups is
 that of its image in the direct limit, naturally in the index. -/
 private noncomputable def directLimitHomologyIso (hf : ∀ i j h, Function.Injective (f i j h))
     (n : ℕ) : GrpCat.directLimitDiagram.{u, v} G f ⋙ trivialFunctor k V n ≅
-      (monotone_range_of.{u, v} G f).functor ⋙
+      (DirectLimit.Monoid.monotone_range_of.{u, v} G f).functor ⋙
         Rep.subgroupHomologyFunctor (Rep.trivial k (_root_.DirectLimit G f) V) n :=
   NatIso.ofComponents (fun i ↦ mapIso (A := Rep.trivial k (G i) V)
       (B := Rep.res (DirectLimit.Monoid.of G f i).range.subtype
@@ -251,7 +245,7 @@ private noncomputable def directLimitHomologyIso (hf : ∀ i j h, Function.Injec
     ext x
     -- all the coefficient maps are the identity of `V`
     exact (Rep.resInclusionHom_hom_apply (Rep.trivial k (_root_.DirectLimit G f) V)
-      (monotone_range_of.{u, v} G f (leOfHom g)) x).symm
+      (DirectLimit.Monoid.monotone_range_of.{u, v} G f (leOfHom g)) x).symm
 
 /-- **Group homology commutes with direct limits along injective homomorphisms.** For a directed
 system of groups `G i` with injective transition maps and trivial coefficients in a `k`-module `V`,
@@ -260,10 +254,10 @@ with the colimit of the `Hₙ(G i, V)`. -/
 noncomputable def isColimitMapCoconeDirectLimitCocone
     (hf : ∀ i j h, Function.Injective (f i j h)) (n : ℕ) :
     IsColimit ((trivialFunctor k V n).mapCocone (GrpCat.directLimitCocone.{u, v} G f)) :=
-  -- as in `monotone_range_of`, the legs of `directLimitCocone` are the canonical maps by definition
+  -- the legs of `directLimitCocone` are, by definition, the canonical maps
   .ofIsoColimit ((IsColimit.precomposeHomEquiv (directLimitHomologyIso k V hf n) _).symm
     (Rep.isColimitSubgroupHomologyCocone (Rep.trivial k (_root_.DirectLimit G f) V) n
-      (monotone_range_of.{u, v} G f)
+      (DirectLimit.Monoid.monotone_range_of.{u, v} G f)
       (GrpCat.iSup_range_eq_top_of_isColimit (GrpCat.directLimitIsColimit.{u, v} G f)))) <|
     Cocone.ext (Iso.refl _) fun i ↦ by
       simp only [Iso.refl_hom, Cocone.precompose_obj_ι, NatTrans.comp_app, Cocone.whisker_ι,
