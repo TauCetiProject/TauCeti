@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SemidirectProduct.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Points
-public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
+public import TauCeti.Algebra.AlgebraicGroup.LinearlyReductive
 public import TauCeti.GroupTheory.Subgroup.Elliptic
 public import TauCeti.RepresentationTheory.Invariants.Quotient
 public import TauCeti.RepresentationTheory.Langlands.LGroup.GeneralLinear
@@ -20,9 +20,7 @@ import TauCeti.Algebra.AlgebraicGroup.EllipticSubgroup.Lie
 import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.SemidirectProduct
 import TauCeti.Algebra.AlgebraicGroup.Parabolic.Invariant
-import TauCeti.Algebra.AlgebraicGroup.Reductive.CompleteReducibility
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Fixed
-import TauCeti.RepresentationTheory.Intertwining.Transport
 import TauCeti.RepresentationTheory.Irreducible.Elliptic
 import TauCeti.RingTheory.LocalRing.Card
 
@@ -41,12 +39,12 @@ Suppose that `W` acts through a finite quotient. This file proves the following 
 be elliptic.
 
 * The L-group fixes each vector of the Lie algebra of `G` that `Γ` fixes.
-* If `G` is reductive and `Γ` surjects onto `W`, then the quotient `Ad⁰` of the Lie algebra by the
-  vectors fixed by `G(k)` has no nonzero vector fixed by `Γ`.
-* If `G` is reductive and the adjoint action of `Γ` on the Lie algebra is semisimple, then `Γ` lies
-  in no proper subgroup of the L-group that is the centralizer of a cocharacter of `G`. Classically,
-  the centralizers that surject onto `W` are the Levi subgroups of the L-group, see Borel, §3. This
-  is not formalized here.
+* If `G` is linearly reductive, for example reductive, and `Γ` surjects onto `W`, then the quotient
+  `Ad⁰` of the Lie algebra by the vectors fixed by `G(k)` has no nonzero vector fixed by `Γ`.
+* If `G` is linearly reductive and the adjoint action of `Γ` on the Lie algebra is semisimple, then
+  `Γ` lies in no proper subgroup of the L-group that is the centralizer of a cocharacter of `G`.
+  Classically, for connected reductive `G`, the centralizers that surject onto `W` are the Levi
+  subgroups of the L-group, see Borel, §3. This is not formalized here.
 
 If `G` is connected and the adjoint action of `Γ` is semisimple, then an elliptic `Γ` lies in no
 proper parabolic subgroup of the L-group.
@@ -239,15 +237,14 @@ private theorem isSemisimpleRepresentation_normalFactor_iff (hI : (normalFactor 
   exact LinearMap.ext fun z ↦ Subtype.ext <| ((hI.coe_adjointRepresentation_apply _ _).trans
     (adjointRepresentation_toFiniteForm_semidirectLieEquiv h (γ : LGroup σ k) z)).symm
 
-/-- If `G` is reductive, then so is the normal factor of `G ⋊ Q`, which is linearly reductive in
-characteristic zero. -/
-private theorem linearlyReductive_normalFactor [CharZero k]
-    (hH : reductiveCommHopfAlgProperty k H) :
+/-- If `G` is linearly reductive, then so is the normal factor of `G ⋊ Q`. -/
+private theorem linearlyReductive_normalFactor
+    (hH : linearlyReductiveCommHopfAlgProperty k H.obj) :
     linearlyReductiveCommHopfAlgProperty k
       (FiniteTypeCommHopfAlgCat.quotient (finiteForm ρ) (normalFactor ρ)).obj :=
   (linearlyReductiveCommHopfAlgProperty k).prop_of_iso
     (CommHopfAlgCat.Hom.quotientKerOfSurjectiveIso _
-      (ConstantGroup.action ρ).coordinateInl_surjective).symm hH.linearlyReductive
+      (ConstantGroup.action ρ).coordinateInl_surjective).symm hH
 
 /-- The cocharacters of `G ⋊ Q` are those of its normal factor `G`. -/
 private theorem forall_cocharacter_finiteForm_iff
@@ -304,16 +301,11 @@ theorem IsParabolic.eq_top_of_invariants_le [CharZero k] (hP : IsParabolic H P)
       Representation.invariants (semidirectAdjoint σ k)) : P = ⊤ := by
   have := hP.isAlgClosed
   obtain ⟨I, hI, hIP, hmem, -⟩ := isParabolic_iff.mp hP
-  have htransport : Representation.transport ((semidirectAdjoint σ k).comp Γ.subtype)
-      Derivation.tangentScalarExtensionEquiv =
-        (semidirectAdjointDerivation k σ).comp Γ.subtype := by
-    ext1 γ
-    ext1 d
-    rw [Representation.transport_apply, MonoidHom.comp_apply, MonoidHom.comp_apply,
-      ← semidirectAdjointDerivation_tangentScalarExtensionEquiv, LinearEquiv.apply_symm_apply]
-  have : Representation.IsSemisimpleRepresentation
+  let e : Representation.Equiv ((semidirectAdjoint σ k).comp Γ.subtype)
       ((semidirectAdjointDerivation k σ).comp Γ.subtype) :=
-    htransport ▸ (Representation.transportEquiv _ _).isSemisimpleRepresentation_iff.mp hΓ
+    .mk (semidirectAdjointDerivationEquiv k σ).toLinearEquiv fun γ ↦
+      (semidirectAdjointDerivationEquiv k σ).isIntertwining' γ
+  have := e.isSemisimpleRepresentation_iff.mp hΓ
   have hbot : I = ⊥ := hI.eq_bot_of_forall_mem_center
     (ρ := (semidirectAdjointDerivation k σ).comp Γ.subtype) hH
     (fun γ ↦ semidirectAdjointDerivation_lie σ (γ : LGroup σ k))
@@ -356,12 +348,13 @@ theorem isEllipticIn_ker_rightHom_iff_invariants_le :
   exact imp_congr (Set.forall_mem_image.trans (forall₂_congr fun x _ ↦ key x z))
     ((toFiniteForm_surjective hσ hη).forall.trans (forall_congr' fun x ↦ key x z))
 
-/-- **Ellipticity and the adjoint representation modulo the centre.** Let `G` be reductive, and let
-`Γ` be a subgroup of the L-group that surjects onto `W`. Then `Γ` is elliptic exactly when the
-quotient `Ad⁰` of the Lie algebra of `G` by the vectors fixed by `G(k)` has no nonzero vector fixed
-by `Γ`. For the image of a parameter `φ` this is `H⁰(φ, Ad⁰) = 0`. -/
-theorem isEllipticIn_ker_rightHom_iff_invariants_eq_bot (hH : reductiveCommHopfAlgProperty k H)
-    (hΓ : Γ.map rightHom = ⊤) :
+/-- **Ellipticity and the adjoint representation modulo the centre.** Let `G` be linearly
+reductive, for example reductive. It need not be connected. Let `Γ` be a subgroup of the L-group
+that surjects onto `W`. Then `Γ` is elliptic exactly when the quotient `Ad⁰` of the Lie algebra of
+`G` by the vectors fixed by `G(k)` has no nonzero vector fixed by `Γ`. For the image of a parameter
+`φ` this is `H⁰(φ, Ad⁰) = 0`. -/
+theorem isEllipticIn_ker_rightHom_iff_invariants_eq_bot
+    (hH : linearlyReductiveCommHopfAlgProperty k H.obj) (hΓ : Γ.map rightHom = ⊤) :
     IsEllipticIn Γ (rightHom : LGroup σ k →* W).ker ↔
       Representation.invariants (((semidirectAdjoint σ k).modInvariants
         (rightHom : LGroup σ k →* W).ker).comp Γ.subtype) = ⊥ := by
@@ -377,12 +370,12 @@ theorem isEllipticIn_ker_rightHom_iff_invariants_eq_bot (hH : reductiveCommHopfA
   rw [isEllipticIn_ker_rightHom_iff_invariants_le,
     Representation.invariants_modInvariants_eq_bot_iff (by rw [← comap_map_eq, hΓ, comap_top])]
 
-/-- **Ellipticity and centralizers of cocharacters.** Let `G` be reductive, and let `Γ` be a
-subgroup of the L-group that acts semisimply on the Lie algebra of `G`. Then `Γ` is elliptic exactly
-when it lies in no proper subgroup of the L-group that is the centralizer of a cocharacter of
-`G`. -/
+/-- **Ellipticity and centralizers of cocharacters.** Let `G` be linearly reductive, for example
+reductive. It need not be connected. Let `Γ` be a subgroup of the L-group that acts
+semisimply on the Lie algebra of `G`. Then `Γ` is elliptic exactly when it lies in no proper
+subgroup of the L-group that is the centralizer of a cocharacter of `G`. -/
 theorem isEllipticIn_ker_rightHom_iff_forall_centralizer_eq_top
-    (hH : reductiveCommHopfAlgProperty k H)
+    (hH : linearlyReductiveCommHopfAlgProperty k H.obj)
     (hΓ : Representation.IsSemisimpleRepresentation ((semidirectAdjoint σ k).comp Γ.subtype)) :
     IsEllipticIn Γ (rightHom : LGroup σ k →* W).ker ↔ ∀ l : H →ₐc[k] LaurentPolynomial k,
       Γ ≤ centralizer ((Cocharacter.pointsHom k l).range.map (inl : _ →* LGroup σ k) :
@@ -400,6 +393,7 @@ theorem isEllipticIn_ker_rightHom_iff_forall_centralizer_eq_top
   rw [← comap_toFiniteForm_levi hσ, map_le_iff_le_comap, ← comap_top (toFiniteForm hσ),
     (comap_injective hsurj).eq_iff]
 
+omit [IsAlgClosed k] in
 /-- **An elliptic subgroup lies in no proper parabolic subgroup of the L-group.** Let `G` be
 connected, and let `Γ` be a subgroup of the L-group that acts semisimply on the Lie algebra of `G`.
 If `Γ` is elliptic, then the only parabolic subgroup of the L-group that contains `Γ` is the whole
@@ -408,6 +402,7 @@ theorem IsParabolic.eq_top_of_isEllipticIn (hP : IsParabolic H P)
     (hH : geometricallyConnectedCommHopfAlgProperty k H.obj) (hΓP : Γ ≤ P)
     (hΓ : Representation.IsSemisimpleRepresentation ((semidirectAdjoint σ k).comp Γ.subtype))
     (h : IsEllipticIn Γ (rightHom : LGroup σ k →* W).ker) : P = ⊤ :=
+  have := hP.isAlgClosed
   hP.eq_top_of_invariants_le hH hΓP hΓ (isEllipticIn_ker_rightHom_iff_invariants_le.mp h)
 
 end Criteria

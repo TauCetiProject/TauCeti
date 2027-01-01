@@ -168,19 +168,12 @@ noncomputable def centralizerModCenterMapEquiv (hf : Function.Surjective f)
     rw [mem_subgroupOf, mem_subgroupOf, mem_inf, mem_inf,
       and_iff_left (mem_inf.mp z.property).2, and_iff_left (mem_inf.mp (p z).property).2]
     exact map_mem_center_iff_of_disjoint hf h (mem_inf.mp z.property).2
-  MulEquiv.ofBijective (QuotientGroup.map ((center J ⊓ N).subgroupOf _)
-    ((center J' ⊓ N.map f).subgroupOf _) p
-      (IsMemLE.le_iff_mem_imp_mem.mpr fun {z} hz ↦ mem_comap.mpr ((hp z).mpr hz))) <| by
-    constructor
-    · refine (injective_iff_map_eq_one _).mpr fun z ↦ ?_
-      induction z using QuotientGroup.induction_on with
-      | H z =>
-        rw [QuotientGroup.map_mk, QuotientGroup.eq_one_iff, QuotientGroup.eq_one_iff]
-        exact (hp z).mp
-    · refine QuotientGroup.map_surjective_of_surjective _ _ _
-        ((QuotientGroup.mk'_surjective _).comp fun y ↦ ?_) _
-      obtain ⟨z, hz, hzy⟩ := (map_centralizer_inf_eq_of_disjoint le_top h).ge y.property
-      exact ⟨⟨z, hz⟩, Subtype.ext hzy⟩
+  have hps : Function.Surjective p := fun y ↦
+    let ⟨z, hz, hzy⟩ := (map_centralizer_inf_eq_of_disjoint le_top h).ge y.property
+    ⟨⟨z, hz⟩, Subtype.ext hzy⟩
+  QuotientGroup.liftEquiv _ (φ := (QuotientGroup.mk' _).comp p)
+    ((QuotientGroup.mk'_surjective _).comp hps) <| Subgroup.ext fun z ↦
+      (hp z).symm.trans (QuotientGroup.eq_one_iff (p z)).symm
 
 /-- The isomorphism `Subgroup.centralizerModCenterMapEquiv` is induced by `f`. -/
 @[simp]

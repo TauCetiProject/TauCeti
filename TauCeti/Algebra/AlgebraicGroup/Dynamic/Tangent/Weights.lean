@@ -570,11 +570,12 @@ theorem iSup_eigenspace_ad_derivationComp_eq_top (l : H →ₐc[R] LaurentPolyno
   have h := Derivation.lie_derivationComp_cotangentLinearEquiv_of_mem_adjointWeightSpace
     (derivationComp (B := R) e.symm.toBialgHom
       ((MultiplicativeGroup.tangentLinearEquiv (R := R) (B := R)).symm 1)) hx
+  have hα : e.symm (MonoidAlgebra.single α 1) = LaurentPolynomial.T α.toAdd :=
+    AddMonoidAlgebra.toMultiplicativeBialgEquiv_symm_single α 1
   rw [derivationComp_comp, LinearMap.comp_apply,
-    derivationComp_derivationComp_eq_self_of_comp_eq_id _ _ (BialgHom.ext e.symm_apply_apply),
-    algEquivSelf_derivationComp_apply, BialgHom.coe_toAlgHom, BialgEquiv.coe_toBialgHom,
-    AddMonoidAlgebra.toMultiplicativeBialgEquiv_symm_single, ← LaurentPolynomial.T,
-    MultiplicativeGroup.tangentLinearEquiv_symm_apply_T, zsmul_one] at h
+    derivationComp_derivationComp_eq_self_of_comp_eq_id _ _ (BialgHom.ext e.symm_apply_apply)] at h
+  simp only [algEquivSelf_derivationComp_apply, BialgHom.coe_toAlgHom, BialgEquiv.coe_toBialgHom,
+    hα, MultiplicativeGroup.tangentLinearEquiv_symm_apply_T, zsmul_one] at h
   exact Module.End.mem_eigenspace_iff.mpr h
 
 /-- Over a characteristic-zero domain `R`, the underlying submodule of `Lie(P_G(l))` is the

@@ -617,6 +617,8 @@ theorem trace_toEnd_quotient_ofSubalgebras (h : H.map e = K) (x : H) :
     rfl
   let q : (L₁ ⧸ H.toLieSubmodule) ≃ₗ[R] L₂ ⧸ K.toLieSubmodule :=
     Submodule.Quotient.equiv _ _ e.toLinearEquiv hHK
+  -- A quotient by a Lie submodule is by definition the quotient by the underlying submodule, but
+  -- the two carry different `HasQuotient` instances, which `mapQ_apply` has to unfold.
   have hq (y : L₁) : q (mk' H.toLieSubmodule y) = mk' K.toLieSubmodule (e y) :=
     Submodule.mapQ_apply _ _ _ (h := Submodule.map_le_iff_le_comap.mp hHK.le) y
   rw [← LinearMap.trace_conj' _ q, LinearEquiv.conj_apply]

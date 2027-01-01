@@ -34,7 +34,8 @@ representation of the L-group. Weil–Deligne parameters are defined with this r
 * `TauCeti.CommHopfAlgCat.tangentAction`: the action of `Θ` on the Lie algebra of `G`.
 * `TauCeti.CommHopfAlgCat.semidirectAdjoint`: the representation of `G(A) ⋊ Θ` on `A ⊗ 𝔤`.
 * `TauCeti.CommHopfAlgCat.semidirectAdjointDerivation`: the same representation, on the space of
-  derivations.
+  derivations, and `TauCeti.CommHopfAlgCat.semidirectAdjointDerivationEquiv`: the equivalence of the
+  two.
 
 ## Main results
 
@@ -226,6 +227,19 @@ theorem semidirectAdjointDerivation_tangentScalarExtensionEquiv (ρ : Θ →* Au
       tangentScalarExtensionEquiv (semidirectAdjoint ρ A x z) := by
   simp [semidirectAdjointDerivation]
 
+variable (A) in
+/-- The isomorphism of `A ⊗ 𝔤` with the space of derivations, as an equivalence of representations
+from `semidirectAdjoint` to `semidirectAdjointDerivation`. -/
+noncomputable def semidirectAdjointDerivationEquiv (ρ : Θ →* Aut H) :
+    (semidirectAdjoint ρ A).Equiv (semidirectAdjointDerivation A ρ) :=
+  Representation.transportEquiv _ tangentScalarExtensionEquiv
+
+/-- The equivalence `semidirectAdjointDerivationEquiv` acts by `tangentScalarExtensionEquiv`. -/
+@[simp]
+theorem semidirectAdjointDerivationEquiv_apply (ρ : Θ →* Aut H) (z : A ⊗[R] 𝔤) :
+    semidirectAdjointDerivationEquiv A ρ z = tangentScalarExtensionEquiv z :=
+  Representation.transportEquiv_apply _ _ z
+
 /-- The element `(g, θ)` acts on derivations as the composite of `Ad(g)` and the differential of the
 automorphism `θ` of the group. -/
 theorem semidirectAdjointDerivation_apply (ρ : Θ →* Aut H)
@@ -246,6 +260,14 @@ theorem semidirectAdjointDerivation_inl (ρ : Θ →* Aut H) (g : WithConv (H �
   rw [semidirectAdjointDerivation_tangentScalarExtensionEquiv, semidirectAdjoint_inl,
     adjointRepresentation_apply, pointInCounitAlgebra_eq_pointsMulEquiv_symm,
     adDerivation_pointsMulEquiv_symm_tangentScalarExtensionEquiv]
+
+/-- The group `Θ` acts on derivations through the differentials of its automorphisms of the group.
+-/
+@[simp]
+theorem semidirectAdjointDerivation_inr (ρ : Θ →* Aut H) (θ : Θ)
+    (d : Derivation R H (Bialgebra.CounitAlgebra R H A)) :
+    semidirectAdjointDerivation A ρ (inr θ) d = derivationComp ((ρ θ)⁻¹).asIso.hom.hom d := by
+  rw [semidirectAdjointDerivation_apply, left_inr, right_inr, map_one, one_apply_eq_self]
 
 /-- The semidirect product acts on the Lie algebra by automorphisms of Lie algebras. -/
 theorem semidirectAdjointDerivation_lie (ρ : Θ →* Aut H)
