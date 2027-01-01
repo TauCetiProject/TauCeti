@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.KrullDimension.Basic
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 
 import TauCeti.RingTheory.Ideal.MinimalPrime.Localization
+import TauCeti.RingTheory.Spectrum.Prime.Topology
 
 /-!
 # Units and injective homomorphisms out of zero-dimensional rings
@@ -122,11 +123,7 @@ theorem _root_.RingHom.ker_le_nilradical_of_krullDimLE_zero {A S : Type*} [CommS
       (PrimeSpectrum.basicOpen x).isOpen⟩
   rcases isClopen_iff.mp hclopen with h0 | h1
   · exact (PrimeSpectrum.basicOpen_eq_bot_iff x).mp (TopologicalSpace.Opens.ext h0)
-  · -- If `D(x)` is everything, then `c` is nilpotent, but `f c = 1`.
-    rw [h1, Set.compl_univ] at hcompl
-    have hnil := (PrimeSpectrum.basicOpen_eq_bot_iff c).mp (TopologicalSpace.Opens.ext hcompl.symm)
-    have hfy : f y = 0 := (Ideal.span_singleton_le_iff_mem _).mpr hx hy
-    have hfc : f c = 1 := by rw [← map_one f, ← h, map_add, hfy, zero_add]
-    exact absurd (hfc ▸ hnil.map f) not_isNilpotent_one
+  · have hu : IsUnit x := (PrimeSpectrum.basicOpen_eq_top_iff x).mp (TopologicalSpace.Opens.ext h1)
+    exact absurd (RingHom.mem_ker.mp hx ▸ hu.map f) not_isUnit_zero
 
 end TauCeti

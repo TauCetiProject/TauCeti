@@ -44,29 +44,29 @@ open scoped TensorProduct
 
 universe u v
 
-/-- **A finite connected affine monoid is infinitesimal**: in a commutative bialgebra with connected
-prime spectrum which is integral over a ring of Krull dimension at most zero, for instance finite
-over a field, every element of the augmentation ideal is nilpotent. -/
+/-- **A finite connected affine monoid is infinitesimal**: in a commutative bialgebra with
+preconnected prime spectrum which is integral over a ring of Krull dimension at most zero, for
+instance finite over a field, every element of the augmentation ideal is nilpotent. -/
 theorem TauCeti.Bialgebra.isNilpotent_of_counit_eq_zero {k : Type u} {H : Type v} [CommRing k]
     [Ring.KrullDimLE 0 k] [CommRing H] [Bialgebra k H] [Algebra.IsIntegral k H]
-    [ConnectedSpace (PrimeSpectrum H)] {x : H} (hx : Coalgebra.counit (R := k) x = 0) :
+    [PreconnectedSpace (PrimeSpectrum H)] {x : H} (hx : Coalgebra.counit (R := k) x = 0) :
     IsNilpotent x := by
   have : Ring.KrullDimLE 0 H :=
     .mk₀ fun I _ ↦ Ideal.isMaximal_of_isIntegral_of_isMaximal_under (R := k) I inferInstance
-  have : Nontrivial H := PrimeSpectrum.nonempty_iff_nontrivial.mp inferInstance
+  nontriviality H
   have : Nontrivial k := Module.nontrivial k H
   refine mem_nilradical.mp <|
     (Bialgebra.counitAlgHom k H).toRingHom.ker_le_nilradical_of_krullDimLE_zero ?_
   rwa [RingHom.mem_ker, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, Bialgebra.counitAlgHom_apply]
 
 /-- **The reduced factor of a product is its reduction.** Over a ring of Krull dimension at most
-zero, for instance a field, let `N` be an integral commutative bialgebra with connected prime
-spectrum, and let `E` be a reduced commutative bialgebra. If an algebra `H` embeds into `N ⊗ E`, for
-instance if it is isomorphic to it, then the nilradical of `H` is the kernel of the projection to
-`E`. -/
+zero, for instance a field, let `N` be an integral commutative bialgebra with preconnected
+prime spectrum, and let `E` be a reduced commutative bialgebra. If an algebra `H` embeds into
+`N ⊗ E`, for instance if it is isomorphic to it, then the nilradical of `H` is the kernel of the
+projection to `E`. -/
 theorem AlgHom.nilradical_eq_ker_projectRight_comp {k H N E : Type*} [CommRing k]
     [Ring.KrullDimLE 0 k] [CommRing H] [Algebra k H] [CommRing N] [Bialgebra k N]
-    [Algebra.IsIntegral k N] [ConnectedSpace (PrimeSpectrum N)] [CommRing E] [Bialgebra k E]
+    [Algebra.IsIntegral k N] [PreconnectedSpace (PrimeSpectrum N)] [CommRing E] [Bialgebra k E]
     [IsReduced E] (e : H →ₐ[k] N ⊗[k] E) (he : Function.Injective e) :
     nilradical H =
       RingHom.ker ((TauCeti.Bialgebra.TensorProduct.projectRight

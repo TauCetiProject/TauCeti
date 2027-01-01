@@ -240,7 +240,7 @@ connected factor is the identity component of `G`. The isomorphism has to preser
 it need not be compatible with multiplication. -/
 theorem AlgEquiv.identityComponentHopfIdeal_toIdeal_eq_ker {k H N E : Type*} [Field k] [CommRing H]
     [HopfAlgebra k H] [Algebra.FiniteType k H] [CommRing N] [Bialgebra k N]
-    [ConnectedSpace (PrimeSpectrum N)] [CommRing E] [Bialgebra k E] [Algebra.IsIntegral k E]
+    [PreconnectedSpace (PrimeSpectrum N)] [CommRing E] [Bialgebra k E] [Algebra.IsIntegral k E]
     [IsReduced E] (e : H ≃ₐ[k] N ⊗[k] E)
     (he : ∀ x, Coalgebra.counit (R := k) (e x) = Coalgebra.counit x) :
     (TauCeti.HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H)).toIdeal =

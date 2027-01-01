@@ -44,11 +44,11 @@ namespace TauCeti
 universe u v
 
 /-- **A finite connected reduced affine group is trivial**: a reduced commutative Hopf algebra with
-connected prime spectrum which is integral over a ring of Krull dimension at most zero, for instance
-finite over a field, has zero augmentation ideal. -/
+preconnected prime spectrum which is integral over a ring of Krull dimension at most zero, for
+instance finite over a field, has zero augmentation ideal. -/
 theorem HopfIdeal.augmentation_eq_bot_of_isIntegral {k : Type u} {H : Type v} [CommRing k]
     [Ring.KrullDimLE 0 k] [CommRing H] [HopfAlgebra k H] [Algebra.IsIntegral k H] [IsReduced H]
-    [ConnectedSpace (PrimeSpectrum H)] : augmentation k H = ⊥ :=
+    [PreconnectedSpace (PrimeSpectrum H)] : augmentation k H = ⊥ :=
   eq_bot_iff.mpr fun _ hx ↦ mem_bot.mpr
     (Bialgebra.isNilpotent_of_counit_eq_zero ((mem_augmentation k H).mp hx)).eq_zero
 

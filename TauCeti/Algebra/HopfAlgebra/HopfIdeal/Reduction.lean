@@ -127,7 +127,7 @@ isomorphism need not be compatible with multiplication. -/
 theorem AlgEquiv.reduction_toIdeal_eq_ker {k H N E : Type*} [CommRing k] [IsReduced k]
     [Ring.KrullDimLE 0 k] [CommRing H] [HopfAlgebra k H]
     [IsReduced ((H ⧸ nilradical H) ⊗[k] (H ⧸ nilradical H))] [CommRing N] [Bialgebra k N]
-    [Algebra.IsIntegral k N] [ConnectedSpace (PrimeSpectrum N)] [CommRing E] [Bialgebra k E]
+    [Algebra.IsIntegral k N] [PreconnectedSpace (PrimeSpectrum N)] [CommRing E] [Bialgebra k E]
     [IsReduced E] (e : H ≃ₐ[k] N ⊗[k] E) :
     (TauCeti.HopfIdeal.reduction k H).toIdeal =
       RingHom.ker ((TauCeti.Bialgebra.TensorProduct.projectRight
