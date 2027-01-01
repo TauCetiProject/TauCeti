@@ -21,6 +21,7 @@ import TauCeti.Algebra.Group.Subgroup.Pointwise
 import TauCeti.Algebra.MonoidAlgebra.MapDomain
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.GroupTheory.DoubleCoset.Cover
+import TauCeti.GroupTheory.QuotientGroup.Subquotient
 
 /-!
 # Relative traces in a group algebra
@@ -97,8 +98,8 @@ are described through them.
   `R[G]^{f(D)}`.
 * `MonoidHom.mapDomainRingHom_relTrace`:
   `f(Tr_Q^P(a)) = |f.ker ⊓ P : Q ⊓ f.ker| Tr_{f(Q)}^{f(P)}(f(a))` for `Q ≤ P`.
-* `Function.Surjective.mapDomainRingHom_relTrace_top`: for a surjective homomorphism `f`, the
-  pushforward of `Tr_Q^G(a)`.
+* `Function.Surjective.mapDomainRingHom_relTrace_top`: for a surjective homomorphism `f : H →* G`,
+  `f(Tr_Q^H(a)) = |f.ker : Q ⊓ f.ker| Tr_{f(Q)}^G(f(a))`.
 * `MonoidHom.mapDomainRingHom_mem_relTraceIdeal_map`,
   `Function.Surjective.mapDomainRingHom_mem_relTraceIdeal_map_top`: pushforward of trace-ideal
   membership along any homomorphism and along a surjection onto the whole group.
@@ -374,6 +375,14 @@ theorem coe_relTrace (a : conjInvariants R Q) :
       ∑ q : P ⧸ Q.subgroupOf P, conjRepresentation R G (q.out : G) a :=
   Representation.relNorm_apply _
 
+/-- The underlying element of `relTrace R Q P a` is the relative norm of `a` for the conjugation
+representation restricted to `P`. -/
+theorem coe_relTrace_eq_relNorm (a : conjInvariants R Q) :
+    (relTrace R Q P a : MonoidAlgebra R G) =
+      Representation.relNorm ((conjRepresentation R G).comp P.subtype) (Q.subgroupOf P) a := by
+  rw [coe_relTrace, Representation.relNorm_apply]
+  simp only [MonoidHom.comp_apply, Subgroup.subtype_apply]
+
 /-- The relative trace multiplies the augmentation by the index: `ε(Tr_Q^P(a)) = |P : Q| ε(a)`. -/
 @[simp]
 theorem augmentation_relTrace (a : conjInvariants R Q) :
@@ -623,13 +632,22 @@ theorem conjInvariantsEquiv_relTrace (g : G) {Q P : Subgroup G} [(Q.subgroupOf P
     ((conjRepresentation R G).relNorm_apply_conj (g := g) rfl rfl fun u =>
       mem_conjInvariants_iff.1 a.property u u.property).symm
 
+/-- The relative trace `Tr_Q^P(a)` depends on `Q`, `P`, and `a` only through their values in `G`
+and `R[G]`. -/
+theorem coe_relTrace_congr {Q Q' P P' : Subgroup G} (hQ : Q = Q') (hP : P = P')
+    [(Q.subgroupOf P).FiniteIndex] [(Q'.subgroupOf P').FiniteIndex]
+    {a : conjInvariants R Q} {a' : conjInvariants R Q'}
+    (ha : (a : MonoidAlgebra R G) = a') :
+    (relTrace R Q P a : MonoidAlgebra R G) = relTrace R Q' P' a' := by
+  subst hQ hP
+  rw [Subtype.ext ha]
+
 /-- The relative trace into `P` depends on `P` only through its value: for `P = P'`, `Tr_Q^P` and
 `Tr_Q^{P'}` agree in `R[G]`. -/
 theorem coe_relTrace_of_eq {Q P P' : Subgroup G} (h : P = P') [(Q.subgroupOf P).FiniteIndex]
     [(Q.subgroupOf P').FiniteIndex] (a : conjInvariants R Q) :
-    (relTrace R Q P a : MonoidAlgebra R G) = relTrace R Q P' a := by
-  subst h
-  rfl
+    (relTrace R Q P a : MonoidAlgebra R G) = relTrace R Q P' a :=
+  coe_relTrace_congr rfl h rfl
 
 /-- **Traces from conjugate subgroups.** A central element that is a trace from `P` is a trace
 from every conjugate `gPg⁻¹`, since `g Tr_P^G(a) g⁻¹ = Tr_{gPg⁻¹}^G(g a g⁻¹)`. Applied to `g⁻¹`,
@@ -703,26 +721,6 @@ theorem mapDomainRingHom_mem_conjInvariants_map (f : H →* G) {D : Subgroup H}
   rintro _ ⟨d, hd, rfl⟩
   rw [← mapDomainRingHom_conjRepresentation, hx d hd]
 
-private theorem bijective_mk_subgroupMap_out (f : H →* G) {Q P : Subgroup H} (hQP : Q ≤ P) :
-    Function.Bijective fun q : P ⧸ (Q ⊔ (f.ker ⊓ P)).subgroupOf P ↦
-      (f.subgroupMap P q.out : P.map f ⧸ (Q.map f).subgroupOf (P.map f)) := by
-  let ψ := f.subgroupMap P
-  let B := (Q.map f).subgroupOf (P.map f)
-  have hcomap : (Q ⊔ (f.ker ⊓ P)).subgroupOf P = B.comap ψ := by
-    rw [← Subgroup.sup_inf_assoc_of_le_of_normal f.ker hQP, Subgroup.inf_subgroupOf_right,
-      ← Subgroup.comap_map_eq, ← Subgroup.comap_subtype, Subgroup.comap_comap]
-    rfl
-  let e : P ⧸ (Q ⊔ (f.ker ⊓ P)).subgroupOf P ≃ P.map f ⧸ B :=
-    (Subgroup.quotientEquivOfEq hcomap).trans
-      (QuotientGroup.congrComapOfSurjectiveMk ψ B
-        (QuotientGroup.mk_surjective.comp (f.subgroupMap_surjective P)))
-  convert e.bijective using 1
-  ext q
-  conv_rhs => rw [← QuotientGroup.out_eq' q]
-  simp only [e, Equiv.trans_apply, Subgroup.quotientEquivOfEq_mk,
-    QuotientGroup.congrComapOfSurjectiveMk_mk]
-  rfl
-
 attribute [local instance] Subgroup.fintypeQuotientOfFiniteIndex in
 /-- **Pushing a relative trace forward along a group homomorphism.** For `f : H →* G`, subgroups
 `Q ≤ P` of `H`, and `a ∈ R[H]^Q`, the image of `Tr_Q^P(a)` is
@@ -756,28 +754,30 @@ theorem _root_.MonoidHom.mapDomainRingHom_relTrace (f : H →* G) {Q P : Subgrou
     have h := Representation.map_relNorm_of_forall_apply_eq
       ((conjRepresentation R H).comp M.subtype) (H := Q.subgroupOf M)
       (mapDomainAlgHom R R f).toLinearMap (x := (a : MonoidAlgebra R H)) fun m ↦ by
-        change mapDomainRingHom R f (conjRepresentation R H (m : H) a) =
-          mapDomainRingHom R f (a : MonoidAlgebra R H)
-        rw [mapDomainRingHom_conjRepresentation,
+        simp only [MonoidHom.comp_apply, Subgroup.subtype_apply, AlgHom.toLinearMap_apply,
+          mapDomainAlgHom_apply, ← mapDomainRingHom_apply, mapDomainRingHom_conjRepresentation,
           mem_conjInvariants_iff.1 hfa _ (hM_map _ m.property)]
-    change mapDomainRingHom R f
-      (Representation.relNorm ((conjRepresentation R H).comp M.subtype) (Q.subgroupOf M) a) = _
-    rw [show (mapDomainRingHom R f
-      (Representation.relNorm ((conjRepresentation R H).comp M.subtype) (Q.subgroupOf M) a)) =
-      (mapDomainAlgHom R R f).toLinearMap
-        (Representation.relNorm ((conjRepresentation R H).comp M.subtype) (Q.subgroupOf M) a)
-      from rfl, h]
-    change (Q.subgroupOf M).index • mapDomainRingHom R f (a : MonoidAlgebra R H) = _
-    rw [← Subgroup.relIndex, Subgroup.relIndex_sup_of_le_normalizer hnorm]
+    simp only [← coe_relTrace_eq_relNorm, AlgHom.toLinearMap_apply, mapDomainAlgHom_apply,
+      ← mapDomainRingHom_apply] at h
+    rwa [← Subgroup.relIndex, Subgroup.relIndex_sup_of_le_normalizer hnorm] at h
+  have hMP_eq : M.subgroupOf P = (Q ⊔ f.ker).subgroupOf P := by
+    rw [← Subgroup.inf_subgroupOf_right (Q ⊔ f.ker) P,
+      Subgroup.sup_inf_assoc_of_le_of_normal f.ker hQP]
+  have hbij : Function.Bijective fun q : P ⧸ M.subgroupOf P ↦
+      (f.subgroupMap P q.out : P.map f ⧸ (Q.map f).subgroupOf (P.map f)) := by
+    convert ((Subgroup.quotientEquivOfEq hMP_eq).trans (f.mapSubquotientEquiv Q P)).bijective
+      using 1
+    ext q
+    conv_rhs => rw [← QuotientGroup.out_eq' q]
+    simp only [Equiv.trans_apply, Subgroup.quotientEquivOfEq_mk, MonoidHom.mapSubquotientEquiv_mk]
   rw [← relTrace_relTrace hQM hMP a, coe_relTrace, map_sum,
     Finset.sum_congr rfl fun q _ ↦ by rw [mapDomainRingHom_conjRepresentation, hinner, map_nsmul],
     ← Finset.smul_sum,
-    relTrace_apply_eq_sum_of_bijective (fun q : P ⧸ M.subgroupOf P ↦ f.subgroupMap P q.out)
-      (bijective_mk_subgroupMap_out f hQP)]
-  rfl
+    relTrace_apply_eq_sum_of_bijective (fun q : P ⧸ M.subgroupOf P ↦ f.subgroupMap P q.out) hbij]
+  simp only [MonoidHom.subgroupMap_apply_coe]
 
-/-- **Pushing a relative trace to `G` forward along a surjection.** For a surjective homomorphism
-`f : H →* G`, a subgroup `Q` of `H`, and `a ∈ R[H]^Q`, the image of `Tr_Q^H(a)` is
+/-- **Pushing a relative trace to the whole group forward along a surjection.** For a surjective
+homomorphism `f : H →* G`, a subgroup `Q` of `H`, and `a ∈ R[H]^Q`, the image of `Tr_Q^H(a)` is
 `|ker f : Q ⊓ ker f| • Tr_{f(Q)}^G(f(a))`. -/
 theorem _root_.Function.Surjective.mapDomainRingHom_relTrace_top {f : H →* G}
     (hf : Function.Surjective f) {Q : Subgroup H} [(Q.subgroupOf ⊤).FiniteIndex]
@@ -867,28 +867,15 @@ theorem mapDomainRingHom_centralizer_subtype_mem_conjInvariants {P : Subgroup G}
 /-- **Pushing a trace forward along `N ≤ G`.** For `D ≤ N`, the image in `R[G]` of the trace
 `Tr_{D ∩ N}^N(a)` computed in `R[N]` is the trace `Tr_D^N` of the image of `a`, computed in
 `R[G]`. -/
-theorem mapDomainRingHom_subtype_relTrace_top [Finite N] {D : Subgroup G} (hDN : D ≤ N)
-    (a : conjInvariants R (D.subgroupOf N)) :
+theorem mapDomainRingHom_subtype_relTrace_top {D : Subgroup G} (hDN : D ≤ N)
+    [(D.subgroupOf N).FiniteIndex] (a : conjInvariants R (D.subgroupOf N)) :
     mapDomainRingHom R N.subtype (relTrace R (D.subgroupOf N) ⊤ a : MonoidAlgebra R N) =
       (relTrace R D N ⟨mapDomainRingHom R N.subtype a,
         mapDomainRingHom_subtype_mem_conjInvariants hDN a.property⟩ : MonoidAlgebra R G) := by
-  classical
-  have := Fintype.ofFinite (N ⧸ D.subgroupOf N)
-  rw [relTrace_apply_eq_sum_of_bijective (fun q : N ⧸ D.subgroupOf N ↦ q.out)
-      ⟨fun q r h ↦ by simpa using h, fun q ↦ ⟨q, by simp⟩⟩,
-    relTrace_apply_eq_sum_of_bijective
-      (fun q : N ⧸ D.subgroupOf N ↦ (⟨q.out, Subgroup.mem_top _⟩ : (⊤ : Subgroup N))) ?_, map_sum]
-  · exact Finset.sum_congr rfl fun q _ ↦
-      mapDomainRingHom_conjRepresentation N.subtype q.out (a : MonoidAlgebra R N)
-  refine ⟨fun q r h ↦ ?_, fun x ↦ ?_⟩
-  · rw [← q.out_eq', ← r.out_eq', QuotientGroup.eq]
-    simpa [QuotientGroup.eq, Subgroup.mem_subgroupOf] using h
-  · induction x using QuotientGroup.induction_on with
-    | H y =>
-      refine ⟨QuotientGroup.mk (y : N), ?_⟩
-      rw [QuotientGroup.eq, Subgroup.mem_subgroupOf]
-      exact QuotientGroup.eq.1 (QuotientGroup.out_eq' (QuotientGroup.mk (s := D.subgroupOf N)
-        (y : N)))
+  have h := N.subtype.mapDomainRingHom_relTrace (le_top : D.subgroupOf N ≤ ⊤) a
+  rw [Subgroup.ker_subtype, bot_inf_eq, Subgroup.relIndex_bot_right, one_smul] at h
+  refine h.trans (coe_relTrace_congr (Subgroup.map_subgroupOf_eq_of_le hDN) ?_ rfl)
+  rw [← MonoidHom.range_eq_map, Subgroup.range_subtype]
 
 end MapDomain
 
