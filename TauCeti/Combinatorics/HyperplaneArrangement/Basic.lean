@@ -306,9 +306,8 @@ theorem vectorSpan_flat {B : Finset ι} (hB : (A.flat B).Nonempty) :
       ((⨅ i ∈ B, LinearMap.ker (dotProductBilin K K (A.normal i)) : Submodule K (d → K)) :
         Set (d → K)) := by
     ext v
-    simp only [Set.mem_image, vsub_eq_sub, SetLike.mem_coe, Submodule.mem_iInf, LinearMap.mem_ker]
-    -- `dotProductBilin K K` applied to a normal is the dot product with that normal.
-    change (∃ x ∈ A.flat B, x - x₀ = v) ↔ ∀ i ∈ B, A.normal i ⬝ᵥ v = 0
+    simp only [Set.mem_image, vsub_eq_sub, SetLike.mem_coe, Submodule.mem_iInf, LinearMap.mem_ker,
+      dotProductBilin_apply_apply]
     rw [mem_flat] at hx₀
     constructor
     · rintro ⟨x, hx, rfl⟩ i hi

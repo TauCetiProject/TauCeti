@@ -14,6 +14,7 @@ import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.Algebra.Order.Star.Real
 import TauCeti.LinearAlgebra.Dimension.RankNullity
 import TauCeti.LinearAlgebra.Matrix.Rank
+import TauCeti.Analysis.Convex.Polyhedron.Basic
 import TauCeti.Analysis.Convex.Recession.Basic
 import Mathlib.Analysis.Normed.Affine.AsymptoticCone
 import TauCeti.Topology.Algebra.Module.Matrix
@@ -736,31 +737,6 @@ private theorem sum_ind_cell_rec [FiniteDimensional ℝ V] (s : Finset ι) :
 
 end Counting
 
-section LinearInequalities
-
-variable {δ κ : Type*}
-
-/-- A family of weak linear inequalities defines a convex set. -/
-private lemma convex_setOf_linear_le (f : κ → Dual ℝ (δ → ℝ)) (k : κ → ℝ) :
-    Convex ℝ {x : δ → ℝ | ∀ i, f i x - k i ≤ 0} := by
-  intro x hx y hy a b ha hb hab i
-  have hx' := sub_nonpos.1 (hx i)
-  have hy' := sub_nonpos.1 (hy i)
-  rw [sub_nonpos]
-  simp only [map_add, map_smul, smul_eq_mul]
-  calc a * f i x + b * f i y ≤ a * k i + b * k i :=
-        add_le_add (mul_le_mul_of_nonneg_left hx' ha) (mul_le_mul_of_nonneg_left hy' hb)
-    _ = k i := by rw [← add_mul, hab, one_mul]
-
-/-- A family of weak linear inequalities on a finite-dimensional space defines a closed set. -/
-private lemma isClosed_setOf_linear_le [Finite δ] (f : κ → Dual ℝ (δ → ℝ)) (k : κ → ℝ) :
-    IsClosed {x : δ → ℝ | ∀ i, f i x - k i ≤ 0} := by
-  simp only [Set.ofPred_forall]
-  exact isClosed_iInter fun i ↦
-    isClosed_le ((f i).continuous_of_finiteDimensional.sub continuous_const) continuous_const
-
-end LinearInequalities
-
 section Regions
 
 variable {ι d : Type*} [Fintype d] (A : Arrangement ℝ ι d)
@@ -962,8 +938,10 @@ private lemma isBounded_of_rec [Fintype ι] {T : Finset ι} (hR : Rec A.normalFo
     rw [hg, map_zero, zero_sub]
     exact neg_nonpos.2 (abs_nonneg _)
   have hP0 : (0 : d → ℝ) ∈ P := ⟨hQ0, N.zero_mem⟩
-  have hQconv : Convex ℝ Q := convex_setOf_linear_le f fun i ↦ |A.offset i|
-  have hQclosed : IsClosed Q := isClosed_setOf_linear_le f fun i ↦ |A.offset i|
+  have hQconv : Convex ℝ Q := TauCeti.convex_setOf_forall_le g
+  have hQclosed : IsClosed Q :=
+    (TauCeti.isConvexPolyhedron_setOf_forall
+      fun i ↦ (⟨g i, (g i).continuous_of_finiteDimensional⟩ : (d → ℝ) →ᴬ[ℝ] ℝ)).isClosed
   have hrec (v : d → ℝ) (hv : v ∈ Set.recessionCone ℝ P) : v = 0 := by
     have hv' := Set.mem_recessionCone.1 hv 0 hP0
     have hvN : v ∈ N := by

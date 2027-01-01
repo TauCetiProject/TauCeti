@@ -1205,9 +1205,9 @@ theorem _root_.TauCeti.isCompl_span_range_iInf_ker_dotProductBilin [TrivialStar 
   have hker : LinearMap.ker (of v).mulVecLin =
       ⨅ i, LinearMap.ker (dotProductBilin R R (v i)) := by
     ext x
-    simp only [LinearMap.mem_ker, Submodule.mem_iInf]
-    change (of v) *ᵥ x = 0 ↔ ∀ i, v i ⬝ᵥ x = 0
-    exact funext_iff
+    simp only [LinearMap.mem_ker, Submodule.mem_iInf, mulVecLin_apply,
+      dotProductBilin_apply_apply, funext_iff, mulVec_apply, Pi.zero_apply]
+    rfl
   -- The rows of `of v` are, by definition, the vectors `v i`.
   have hrange : LinearMap.range (of v)ᴴ.mulVecLin = Submodule.span R (Set.range v) := by
     rw [conjTranspose_eq_transpose_of_trivial, range_mulVecLin, col_transpose]
