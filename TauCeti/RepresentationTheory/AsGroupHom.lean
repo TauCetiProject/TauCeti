@@ -80,6 +80,7 @@ theorem coe_matrixHom (g : G) : (ρ.matrixHom b g : Matrix ι ι k) = LinearMap.
   (LinearMap.coe_unitsMap_toMatrixAlgEquiv b _).trans (by rw [asGroupHom_apply])
 
 /-- Taking the matrix form commutes with restriction along a group homomorphism. -/
+@[simp]
 theorem matrixHom_comp {H : Type*} [Group H] (f : H →* G) :
     matrixHom (ρ.comp f) b = (ρ.matrixHom b).comp f :=
   MonoidHom.ext fun _ ↦ Units.ext <| by simp
