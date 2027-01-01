@@ -11,7 +11,6 @@ import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Normed.Group.Quotient
 import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Quotient
 import TauCeti.Analysis.Calculus.TangentCone.LevelSet
-import TauCeti.Topology.Algebra.Module.Complement
 
 /-!
 # Transverse intersections of flattened sets
@@ -32,10 +31,10 @@ of a flattened set by a transverse regular level set `g⁻¹ {0}` of a map `g` s
 at `y`.
 
 Over `ℝ` or `ℂ`, when the charts are `C^n` (`n ≥ 1`) with inverses differentiable at the images of
-`y`, and the model subspaces and the intersection of the tangent spaces are complemented, a `C^n`
-chart with `C^n` inverse flattens `S₁ ∩ S₂` near `y` onto that intersection of subspaces. All
-complementation hypotheses are automatic in finite dimensions, where the dimension of the
-intersection is therefore `dim T₁ + dim T₂ - dim E`.
+`y`, and the intersection of the tangent spaces is complemented, a `C^n` chart with `C^n` inverse
+flattens `S₁ ∩ S₂` near `y` onto that intersection. The model subspaces need only be closed. In
+finite dimensions every subspace is closed and complemented, and the dimension of the intersection
+is `dim T₁ + dim T₂ - dim E`.
 
 ## Main results
 
@@ -47,7 +46,8 @@ intersection is therefore `dim T₁ + dim T₂ - dim E`.
   transverse intersection of flattened sets is the intersection of their tangent spaces.
 * `TauCeti.exists_isSliceChart_inter_of_span_tangentConeAt_sup_eq_top` and
   `TauCeti.exists_isSliceChart_inter_preimage_zero`: `C^n` flattening charts for a transverse
-  intersection and for a transverse regular-level cut when the subspaces are complemented.
+  intersection and for a transverse regular-level cut, when the intersection of the tangent spaces
+  is complemented.
 
 ## References
 
@@ -67,10 +67,58 @@ variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F] [CompleteSpace F]
 
-/-- The tangent cone of a transverse regular-level cut of a flattened set in a Banach space is
-exactly the intersection of its tangent space with the derivative's kernel. This requires only
-closedness of the model subspace and strict differentiability of the chart and of `g` at `y`, with
-no complementation hypothesis. -/
+/-- **The normal equation of a flattened set.** Let a chart `e₁` with invertible strict derivative
+`A₁` at a point `y ∈ S` of its source flatten `S` onto the closed subspace `L`. On the source of
+`e₁` the set `S` is the zero set of `z ↦ L.mkQL (e₁ z)`, whose strict derivative at `y` is onto the
+Banach space `E' ⧸ L`, with kernel the tangent space of `S` at `y`. -/
+private theorem mkQL_comp_chart_spec {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
+    {S : Set E} {L : Submodule 𝕜 E'} [hL : IsClosed (L : Set E')]
+    {e₁ : OpenPartialHomeomorph E E'} {y : E} {A₁ : E ≃L[𝕜] E'}
+    (h₁ : IsSliceChart e₁ (L : Set E') S) (hy₁ : y ∈ e₁.source) (hyS : y ∈ S)
+    (hA₁ : HasStrictFDerivAt e₁ (A₁ : E →L[𝕜] E') y) :
+    CompleteSpace (E' ⧸ L) ∧
+      HasStrictFDerivAt (fun z ↦ L.mkQL (e₁ z)) (L.mkQL.comp (A₁ : E →L[𝕜] E')) y ∧
+      (L.mkQL.comp (A₁ : E →L[𝕜] E')).range = ⊤ ∧
+      (L.mkQL.comp (A₁ : E →L[𝕜] E')).ker = Submodule.span 𝕜 (tangentConeAt 𝕜 S y) ∧
+      ∀ z ∈ e₁.source, L.mkQL (e₁ z) = 0 ↔ z ∈ S := by
+  have : CompleteSpace E' :=
+    (completeSpace_congr (e := A₁.toEquiv) A₁.isUniformEmbedding).1 inferInstance
+  exact ⟨inferInstance, L.mkQL.hasStrictFDerivAt.comp y hA₁,
+    LinearMap.range_eq_top.2 (L.mkQ_surjective.comp A₁.surjective),
+    h₁.ker_comp_eq_span_tangentConeAt hL hy₁ hyS hA₁.hasFDerivAt (Submodule.ker_mkQ L),
+    fun z hz ↦ h₁.map_apply_eq_zero_iff (Submodule.ker_mkQ L) hz⟩
+
+omit [CompleteSpace F] in
+/-- **The combined normal equation of a transverse regular-level cut.** In the situation of
+`mkQL_comp_chart_spec`, let `g` have surjective strict derivative `g'` at `y`, whose kernel spans
+`E` together with the tangent space of `S`. On the source of `e₁` the cut `S ∩ g⁻¹ {0}` is the zero
+set of `z ↦ (L.mkQL (e₁ z), g z)`, whose strict derivative at `y` is surjective, with kernel the
+intersection of the tangent space of `S` with `ker g'`. -/
+private theorem mkQL_comp_chart_prod_spec {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
+    {S : Set E} {L : Submodule 𝕜 E'} [IsClosed (L : Set E')]
+    {e₁ : OpenPartialHomeomorph E E'} {y : E} {A₁ : E ≃L[𝕜] E'}
+    (h₁ : IsSliceChart e₁ (L : Set E') S) (hy₁ : y ∈ e₁.source) (hyS : y ∈ S)
+    (hA₁ : HasStrictFDerivAt e₁ (A₁ : E →L[𝕜] E') y)
+    {g : E → F} {g' : E →L[𝕜] F} (hg : HasStrictFDerivAt g g' y) (hg' : g'.range = ⊤)
+    (htr : Submodule.span 𝕜 (tangentConeAt 𝕜 S y) ⊔ g'.ker = ⊤) :
+    HasStrictFDerivAt (fun z ↦ (L.mkQL (e₁ z), g z))
+        ((L.mkQL.comp (A₁ : E →L[𝕜] E')).prod g') y ∧
+      ((L.mkQL.comp (A₁ : E →L[𝕜] E')).prod g').range = ⊤ ∧
+      ((L.mkQL.comp (A₁ : E →L[𝕜] E')).prod g').ker =
+        Submodule.span 𝕜 (tangentConeAt 𝕜 S y) ⊓ g'.ker ∧
+      ∀ z ∈ e₁.source, (L.mkQL (e₁ z), g z) = 0 ↔ z ∈ S ∩ g ⁻¹' {0} := by
+  obtain ⟨-, hq, hsurj, hker, hzero⟩ := mkQL_comp_chart_spec h₁ hy₁ hyS hA₁
+  refine ⟨hq.prodMk hg, ?_, ?_, fun z hz ↦ ?_⟩
+  · rw [ContinuousLinearMap.range_prod_eq (by rw [hker]; exact htr), hsurj, hg',
+      Submodule.prod_top]
+  · rw [ContinuousLinearMap.ker_prod, hker]
+  · rw [Prod.mk_eq_zero, hzero z hz, mem_inter_iff, mem_preimage, mem_singleton_iff]
+
+/-- The tangent cone of a transverse regular-level cut in a Banach space. Let a chart with
+invertible strict derivative at `y ∈ S` flatten `S` onto a closed subspace, and let `g` have
+surjective strict derivative `g'` at `y`, with `g y = 0`. If the tangent space of `S` at `y` and
+`ker g'` span the whole space, then the tangent cone of `S ∩ g⁻¹ {0}` at `y` is their intersection.
+No subspace is assumed to be complemented. -/
 theorem tangentConeAt_inter_preimage_zero {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
     {S : Set E} {L : Submodule 𝕜 E'} {e₁ : OpenPartialHomeomorph E E'} {y : E} {A₁ : E ≃L[𝕜] E'}
     (h₁ : IsSliceChart e₁ (L : Set E') S) (hL : IsClosed (L : Set E')) (hy₁ : y ∈ e₁.source)
@@ -80,37 +128,20 @@ theorem tangentConeAt_inter_preimage_zero {E' : Type*} [NormedAddCommGroup E'] [
     tangentConeAt 𝕜 (S ∩ g ⁻¹' {0}) y =
       ((Submodule.span 𝕜 (tangentConeAt 𝕜 S y) ⊓ g'.ker : Submodule 𝕜 E) : Set E) := by
   have : IsClosed (L : Set E') := hL
-  have : CompleteSpace E' :=
-    (completeSpace_congr (e := A₁.toEquiv) A₁.isUniformEmbedding).1 inferInstance
-  let q : E' →L[𝕜] E' ⧸ L := L.mkQL
-  let D : E →L[𝕜] E' ⧸ L := q.comp (A₁ : E →L[𝕜] E')
-  have hker₁ : D.ker = Submodule.span 𝕜 (tangentConeAt 𝕜 S y) :=
-    h₁.ker_comp_eq_span_tangentConeAt hL hy₁ hyS hA₁.hasFDerivAt (Submodule.ker_mkQ L)
-  have hsurj₁ : D.range = ⊤ :=
-    LinearMap.range_eq_top.2 (L.mkQ_surjective.comp A₁.surjective)
-  have hzero : ∀ z ∈ e₁.source, q (e₁ z) = 0 ↔ z ∈ S := fun z hz ↦
-    h₁.map_apply_eq_zero_iff (Submodule.ker_mkQ L) hz
-  let Φ : E → (E' ⧸ L) × F := fun z ↦ (q (e₁ z), g z)
-  have hΦ : HasStrictFDerivAt Φ (D.prod g') y := (q.hasStrictFDerivAt.comp y hA₁).prodMk hg
-  have hrange : (D.prod g').range = ⊤ := by
-    rw [ContinuousLinearMap.range_prod_eq (by rw [hker₁]; exact htr), hsurj₁, hg',
-      Submodule.prod_top]
-  have hker : (D.prod g').ker = Submodule.span 𝕜 (tangentConeAt 𝕜 S y) ⊓ g'.ker := by
-    rw [ContinuousLinearMap.ker_prod, hker₁]
-  have hΦy : Φ y = 0 := Prod.ext ((hzero y hy₁).2 hyS) hgy
-  have hsets : (S ∩ g ⁻¹' {0}) ∩ e₁.source = (Φ ⁻¹' {0}) ∩ e₁.source := by
-    ext z
-    by_cases hz : z ∈ e₁.source
-    · simp [Φ, hz, Prod.ext_iff, hzero z hz]
-    · simp [hz]
-  rw [← tangentConeAt_inter_nhds (e₁.open_source.mem_nhds hy₁), hsets,
-    tangentConeAt_inter_nhds (e₁.open_source.mem_nhds hy₁)]
-  simpa only [hΦy, hker] using hΦ.tangentConeAt_preimage_singleton hrange
+  obtain ⟨_, -⟩ := mkQL_comp_chart_spec h₁ hy₁ hyS hA₁
+  obtain ⟨hΦ, hrange, hker, hzero⟩ := mkQL_comp_chart_prod_spec h₁ hy₁ hyS hA₁ hg hg' htr
+  have hcone := hΦ.tangentConeAt_preimage_singleton hrange
+  rw [(hzero y hy₁).2 ⟨hyS, hgy⟩, hker] at hcone
+  rw [← hcone]
+  refine tangentConeAt_congr (nhdsWithin_eq_iff_eventuallyEqSet.2 ?_)
+  filter_upwards [e₁.open_source.mem_nhds hy₁] with z hz
+  exact (hzero z hz).symm
 
-/-- The tangent space of a transverse regular-level cut, expressed as the span of its tangent
-cone, is the intersection of the original tangent space with the derivative's kernel. This requires
-only closedness of the model subspace and strict differentiability of the chart and of `g` at `y`,
-with no complementation hypothesis. -/
+/-- The tangent space of a transverse regular-level cut in a Banach space. Let a chart with
+invertible strict derivative at `y` flatten `S` onto a closed subspace, and let `g` have surjective
+strict derivative `g'` at `y`, with `g y = 0`. If the tangent space of `S` at `y` and `ker g'` span
+the whole space, then the tangent space of `S ∩ g⁻¹ {0}` at `y`, expressed as the span of its
+tangent cone, is their intersection. No subspace is assumed to be complemented. -/
 theorem span_tangentConeAt_inter_preimage_zero {E' : Type*} [NormedAddCommGroup E']
     [NormedSpace 𝕜 E'] {S : Set E} {L : Submodule 𝕜 E'} {e₁ : OpenPartialHomeomorph E E'} {y : E}
     {A₁ : E ≃L[𝕜] E'} (h₁ : IsSliceChart e₁ (L : Set E') S) (hL : IsClosed (L : Set E'))
@@ -125,9 +156,10 @@ theorem span_tangentConeAt_inter_preimage_zero {E' : Type*} [NormedAddCommGroup 
   rw [h0, Set.eq_empty_of_subset_empty ((tangentConeAt_mono Set.inter_subset_left).trans h0.le)]
   simp
 
-/-- The tangent cone of a transverse intersection of sets flattened onto closed subspaces in a
-Banach space is exactly the intersection of their tangent spaces, with no complementation
-hypothesis. -/
+/-- The tangent cone of a transverse intersection in a Banach space. Let charts with invertible
+strict derivatives at a common point `y ∈ S₁ ∩ S₂` flatten `S₁` and `S₂` onto closed subspaces. If
+the tangent spaces of `S₁` and `S₂` at `y` span the whole space, then the tangent cone of `S₁ ∩ S₂`
+at `y` is their intersection. No subspace is assumed to be complemented. -/
 theorem tangentConeAt_inter_of_span_tangentConeAt_sup_eq_top {E₁ E₂ : Type*}
     [NormedAddCommGroup E₁] [NormedSpace 𝕜 E₁] [NormedAddCommGroup E₂] [NormedSpace 𝕜 E₂]
     {S₁ S₂ : Set E} {L₁ : Submodule 𝕜 E₁} {L₂ : Submodule 𝕜 E₂}
@@ -144,30 +176,18 @@ theorem tangentConeAt_inter_of_span_tangentConeAt_sup_eq_top {E₁ E₂ : Type*}
       ((Submodule.span 𝕜 (tangentConeAt 𝕜 S₁ y) ⊓
         Submodule.span 𝕜 (tangentConeAt 𝕜 S₂ y) : Submodule 𝕜 E) : Set E) := by
   have : IsClosed (L₂ : Set E₂) := hL₂
-  have : CompleteSpace E₂ :=
-    (completeSpace_congr (e := A₂.toEquiv) A₂.isUniformEmbedding).1 inferInstance
-  let q₂ : E₂ →L[𝕜] E₂ ⧸ L₂ := L₂.mkQL
-  let D₂ : E →L[𝕜] E₂ ⧸ L₂ := q₂.comp (A₂ : E →L[𝕜] E₂)
-  have hker₂ : D₂.ker = Submodule.span 𝕜 (tangentConeAt 𝕜 S₂ y) :=
-    h₂.ker_comp_eq_span_tangentConeAt hL₂ hy₂ hyS₂ hA₂.hasFDerivAt (Submodule.ker_mkQ L₂)
-  have hsurj₂ : D₂.range = ⊤ :=
-    LinearMap.range_eq_top.2 (L₂.mkQ_surjective.comp A₂.surjective)
-  have hzero : ∀ z ∈ e₂.source, q₂ (e₂ z) = 0 ↔ z ∈ S₂ := fun z hz ↦
-    h₂.map_apply_eq_zero_iff (Submodule.ker_mkQ L₂) hz
-  have hsets : (S₁ ∩ S₂) ∩ e₂.source = (S₁ ∩ (fun z ↦ q₂ (e₂ z)) ⁻¹' {0}) ∩ e₂.source := by
-    ext z
-    by_cases hz : z ∈ e₂.source
-    · simp [hz, hzero z hz]
-    · simp [hz]
-  rw [← tangentConeAt_inter_nhds (e₂.open_source.mem_nhds hy₂), hsets,
-    tangentConeAt_inter_nhds (e₂.open_source.mem_nhds hy₂), ← hker₂]
-  exact tangentConeAt_inter_preimage_zero h₁ hL₁ hy₁ hyS₁ hA₁ (q₂.hasStrictFDerivAt.comp y hA₂)
-    hsurj₂ ((hzero y hy₂).2 hyS₂) (by rwa [hker₂])
+  obtain ⟨_, hq, hsurj, hker, hzero⟩ := mkQL_comp_chart_spec h₂ hy₂ hyS₂ hA₂
+  rw [← hker] at htr ⊢
+  rw [← tangentConeAt_inter_preimage_zero h₁ hL₁ hy₁ hyS₁ hA₁ hq hsurj ((hzero y hy₂).2 hyS₂) htr]
+  refine tangentConeAt_congr (nhdsWithin_eq_iff_eventuallyEqSet.2 ?_)
+  filter_upwards [e₂.open_source.mem_nhds hy₂] with z hz
+  exact and_congr_right fun _ ↦ (hzero z hz).symm
 
-/-- **The tangent space of a transverse intersection.** For two transverse sets flattened onto
-closed subspaces in a Banach space, the tangent space of `S₁ ∩ S₂` at `y`, taken intrinsically as
-the span of its tangent cone, is the intersection of the tangent spaces of `S₁` and `S₂` at `y`,
-with no complementation hypothesis. -/
+/-- **The tangent space of a transverse intersection.** Let charts with invertible strict
+derivatives at `y` flatten the subsets `S₁` and `S₂` of a Banach space onto closed subspaces. If the
+tangent spaces of `S₁` and `S₂` at `y` span the whole space, then the tangent space of `S₁ ∩ S₂` at
+`y`, taken intrinsically as the span of its tangent cone, is their intersection. No subspace is
+assumed to be complemented. -/
 theorem span_tangentConeAt_inter_of_span_tangentConeAt_sup_eq_top {E₁ E₂ : Type*}
     [NormedAddCommGroup E₁] [NormedSpace 𝕜 E₁] [NormedAddCommGroup E₂] [NormedSpace 𝕜 E₂]
     {S₁ S₂ : Set E} {L₁ : Submodule 𝕜 E₁} {L₂ : Submodule 𝕜 E₂}
@@ -203,11 +223,12 @@ variable {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace �
   [CompleteSpace E] [NormedAddCommGroup F] [NormedSpace 𝕜 F] [CompleteSpace F]
 
 omit [CompleteSpace E] in
-/-- At a point of the chart's source outside `S`, a transverse intersection `S ∩ T` is flattened
-onto the zero subspace near that point by a `C^n` chart with `C^n` inverse. -/
-private theorem exists_isSliceChart_inter_of_notMem {n : ℕ∞ω} {S T : Set E} {L : Submodule 𝕜 E}
-    {e : OpenPartialHomeomorph E E} {y : E} (h : IsSliceChart e (L : Set E) S)
-    (hL : IsClosed (L : Set E)) (hy : y ∈ e.source) (hyS : y ∉ S) :
+/-- At a point of the chart's source outside `S`, the intersection `S ∩ T` is flattened onto the
+zero subspace near that point by a `C^n` chart with `C^n` inverse. -/
+private theorem exists_isSliceChart_inter_of_notMem {E' : Type*} [NormedAddCommGroup E']
+    [NormedSpace 𝕜 E'] {n : ℕ∞ω} {S T : Set E} {L : Submodule 𝕜 E'}
+    {e : OpenPartialHomeomorph E E'} {y : E} (A : E ≃L[𝕜] E') (h : IsSliceChart e (L : Set E') S)
+    (hL : IsClosed (L : Set E')) (hy : y ∈ e.source) (hyS : y ∉ S) :
     ∃ e' : OpenPartialHomeomorph E E, y ∈ e'.source ∧
       (∀ z ∈ e'.source, ContDiffAt 𝕜 n e' z) ∧
       (∀ z ∈ e'.target, ContDiffAt 𝕜 n e'.symm z) ∧
@@ -216,84 +237,59 @@ private theorem exists_isSliceChart_inter_of_notMem {n : ℕ∞ω} {S T : Set E}
   have : Nontrivial E := by
     by_contra h'
     rw [not_nontrivial_iff_subsingleton] at h'
+    have : Subsingleton E' := A.symm.injective.subsingleton
     exact hyS ((h.mem_iff hy).2 (by rw [Subsingleton.elim (e y) 0]; exact L.zero_mem))
   exact exists_isSliceChart_bot_of_disjoint hU (hdisj.mono_right inter_subset_left)
 
-/-- At a common point `y ∈ S₁ ∩ S₂`, the combined normal equation of two transverse slice charts
-supplies a `C^n` flattening chart for `S₁ ∩ S₂`. -/
-private theorem exists_isSliceChart_inter_of_mem {n : ℕ∞ω} (hn : n ≠ 0)
-    {S₁ S₂ : Set E} {L₁ L₂ : Submodule 𝕜 E} {e₁ e₂ : OpenPartialHomeomorph E E} {y : E}
-    (h₁ : IsSliceChart e₁ (L₁ : Set E) S₁) (h₂ : IsSliceChart e₂ (L₂ : Set E) S₂)
-    (hy₁ : y ∈ e₁.source) (hy₂ : y ∈ e₂.source) (hyS₁ : y ∈ S₁) (hyS₂ : y ∈ S₂)
-    (hc₁ : ∀ z ∈ e₁.source, ContDiffAt 𝕜 n e₁ z) (hc₂ : ∀ z ∈ e₂.source, ContDiffAt 𝕜 n e₂ z)
-    (hs₁ : DifferentiableAt 𝕜 e₁.symm (e₁ y)) (hs₂ : DifferentiableAt 𝕜 e₂.symm (e₂ y))
-    (htr : Submodule.span 𝕜 (tangentConeAt 𝕜 S₁ y) ⊔
-      Submodule.span 𝕜 (tangentConeAt 𝕜 S₂ y) = ⊤)
-    (hL₁ : L₁.ClosedComplemented) (hL₂ : L₂.ClosedComplemented)
-    (hI : (Submodule.span 𝕜 (tangentConeAt 𝕜 S₁ y) ⊓
-      Submodule.span 𝕜 (tangentConeAt 𝕜 S₂ y)).ClosedComplemented) :
+/-- At a point `y ∈ S`, the combined normal equation of a slice chart of `S` and a transverse level
+set of `g` supplies a `C^n` flattening chart for any set `Z` which agrees with `S ∩ g⁻¹ {0}` near
+`y`. -/
+private theorem exists_isSliceChart_of_eventually_mem_iff {E' : Type*} [NormedAddCommGroup E']
+    [NormedSpace 𝕜 E'] {n : ℕ∞ω} (hn : n ≠ 0) {S Z : Set E} {L : Submodule 𝕜 E'}
+    {e₁ : OpenPartialHomeomorph E E'} {y : E} {A₁ : E ≃L[𝕜] E'}
+    (h₁ : IsSliceChart e₁ (L : Set E') S) (hL : IsClosed (L : Set E')) (hy₁ : y ∈ e₁.source)
+    (hyS : y ∈ S) (hA₁ : HasStrictFDerivAt e₁ (A₁ : E →L[𝕜] E') y)
+    (hc₁ : ∀ z ∈ e₁.source, ContDiffAt 𝕜 n e₁ z)
+    {g : E → F} {g' : E →L[𝕜] F} (hg : HasStrictFDerivAt g g' y) (hg' : g'.range = ⊤)
+    (hC : ∀ᶠ z in 𝓝 y, ContDiffAt 𝕜 n g z)
+    (htr : Submodule.span 𝕜 (tangentConeAt 𝕜 S y) ⊔ g'.ker = ⊤)
+    (hI : (Submodule.span 𝕜 (tangentConeAt 𝕜 S y) ⊓ g'.ker).ClosedComplemented)
+    (hZ : ∀ᶠ z in 𝓝 y, z ∈ S ∩ g ⁻¹' {0} ↔ z ∈ Z) :
     ∃ e : OpenPartialHomeomorph E E, y ∈ e.source ∧
       (∀ z ∈ e.source, ContDiffAt 𝕜 n e z) ∧
       (∀ z ∈ e.target, ContDiffAt 𝕜 n e.symm z) ∧
-      IsSliceChart e ((Submodule.span 𝕜 (tangentConeAt 𝕜 S₁ y) ⊓
-        Submodule.span 𝕜 (tangentConeAt 𝕜 S₂ y) : Submodule 𝕜 E) : Set E) (S₁ ∩ S₂) := by
-  obtain ⟨C₁, hC₁⟩ := hL₁.exists_isTopCompl
-  obtain ⟨C₂, hC₂⟩ := hL₂.exists_isTopCompl
-  have : CompleteSpace C₁ := hC₁.isClosed'.completeSpace_coe
-  have : CompleteSpace C₂ := hC₂.isClosed'.completeSpace_coe
-  let P₁ : E →L[𝕜] C₁ := C₁.projectionOntoL L₁ hC₁.symm
-  let P₂ : E →L[𝕜] C₂ := C₂.projectionOntoL L₂ hC₂.symm
-  obtain ⟨A₁, hA₁⟩ := e₁.exists_hasStrictFDerivAt_of_chart hn hy₁ (hc₁ y hy₁) hs₁
-  obtain ⟨A₂, hA₂⟩ := e₂.exists_hasStrictFDerivAt_of_chart hn hy₂ (hc₂ y hy₂) hs₂
-  let D₁ : E →L[𝕜] C₁ := P₁.comp (A₁ : E →L[𝕜] E)
-  let D₂ : E →L[𝕜] C₂ := P₂.comp (A₂ : E →L[𝕜] E)
-  have hker₁ : D₁.ker = Submodule.span 𝕜 (tangentConeAt 𝕜 S₁ y) :=
-    h₁.ker_comp_eq_span_tangentConeAt hL₁.isClosed hy₁ hyS₁ hA₁.hasFDerivAt
-      (Submodule.ker_projectionOntoL hC₁.symm)
-  have hker₂ : D₂.ker = Submodule.span 𝕜 (tangentConeAt 𝕜 S₂ y) :=
-    h₂.ker_comp_eq_span_tangentConeAt hL₂.isClosed hy₂ hyS₂ hA₂.hasFDerivAt
-      (Submodule.ker_projectionOntoL hC₂.symm)
-  have hsurj₁ : D₁.range = ⊤ :=
-    LinearMap.range_eq_top.2 <| (Submodule.projectionOntoL_surjective hC₁.symm).comp A₁.surjective
-  have hsurj₂ : D₂.range = ⊤ :=
-    LinearMap.range_eq_top.2 <| (Submodule.projectionOntoL_surjective hC₂.symm).comp A₂.surjective
-  let g : E → C₁ × C₂ := fun z ↦ (P₁ (e₁ z), P₂ (e₂ z))
-  have hgC : ∀ z ∈ e₁.source ∩ e₂.source, ContDiffAt 𝕜 n g z := fun z hz ↦
-    (P₁.contDiff.contDiffAt.comp z (hc₁ z hz.1)).prodMk
-      (P₂.contDiff.contDiffAt.comp z (hc₂ z hz.2))
-  have hrange : (D₁.prod D₂).range = ⊤ := by
-    rw [ContinuousLinearMap.range_prod_eq (by rw [hker₁, hker₂]; exact htr), hsurj₁, hsurj₂,
-      Submodule.prod_top]
-  have hker : (D₁.prod D₂).ker =
-      Submodule.span 𝕜 (tangentConeAt 𝕜 S₁ y) ⊓ Submodule.span 𝕜 (tangentConeAt 𝕜 S₂ y) := by
-    rw [ContinuousLinearMap.ker_prod, hker₁, hker₂]
-  have hg : HasStrictFDerivAt g (D₁.prod D₂) y :=
-    (P₁.hasStrictFDerivAt.comp y hA₁).prodMk (P₂.hasStrictFDerivAt.comp y hA₂)
-  obtain ⟨e, hye, hes, hC, hCs, he⟩ := hg.exists_isSliceChart_preimage_zero hrange
-    (by rwa [hker]) (e₁.open_source.inter e₂.open_source) ⟨hy₁, hy₂⟩ hgC
-  refine ⟨e, hye, hC, hCs, isSliceChart_iff.2 fun z hz ↦ ?_⟩
-  rw [← hker, ← he.mem_iff hz]
-  have hz₁ : P₁ (e₁ z) = 0 ↔ z ∈ S₁ :=
-    h₁.map_apply_eq_zero_iff (Submodule.ker_projectionOntoL hC₁.symm) (hes hz).1
-  have hz₂ : P₂ (e₂ z) = 0 ↔ z ∈ S₂ :=
-    h₂.map_apply_eq_zero_iff (Submodule.ker_projectionOntoL hC₂.symm) (hes hz).2
-  simp [g, hz₁, hz₂]
+      IsSliceChart e ((Submodule.span 𝕜 (tangentConeAt 𝕜 S y) ⊓ g'.ker : Submodule 𝕜 E) : Set E)
+        Z := by
+  have : IsClosed (L : Set E') := hL
+  obtain ⟨_, -⟩ := mkQL_comp_chart_spec h₁ hy₁ hyS hA₁
+  obtain ⟨hΦ, hrange, hker, hzero⟩ := mkQL_comp_chart_prod_spec h₁ hy₁ hyS hA₁ hg hg' htr
+  have hsource := e₁.open_source.mem_nhds hy₁
+  have hΦC : ∀ᶠ z in 𝓝 y, ContDiffAt 𝕜 n (fun z ↦ (L.mkQL (e₁ z), g z)) z := by
+    filter_upwards [hsource, hC] with z hz hgz
+    exact (L.mkQL.contDiff.contDiffAt.comp z (hc₁ z hz)).prodMk hgz
+  obtain ⟨e, hye, -, hCe, hCs, he⟩ := hΦ.hasFDerivAt.exists_isSliceChart_ker_of_eventually hn hΦC
+    hrange (hker ▸ hI) (Q := fun _ ↦ True) (Eventually.of_forall fun _ ↦ trivial)
+    (by filter_upwards [hsource, hZ] with z hz hzZ using (hzero z hz).trans hzZ)
+  rw [hker] at he
+  exact ⟨e, hye, fun z hz ↦ hCe.contDiffAt (e.open_source.mem_nhds hz),
+    fun z hz ↦ hCs.contDiffAt (e.open_target.mem_nhds hz), he⟩
 
 /-- **A transverse intersection of embedded submanifolds is an embedded submanifold.** Let
 `C^n` charts `e₁` and `e₂` (`n ≠ 0`), with inverses differentiable at the images of `y`, flatten
-`S₁` and `S₂` onto linear subspaces near a common point `y`. If the tangent spaces of `S₁` and `S₂`
-at `y` span the whole space, then a `C^n` chart with `C^n` inverse flattens `S₁ ∩ S₂` near `y`
-onto the intersection of those tangent spaces. The model subspaces and the intersection of the
-tangent spaces must be complemented. -/
-theorem exists_isSliceChart_inter_of_span_tangentConeAt_sup_eq_top {n : ℕ∞ω} (hn : n ≠ 0)
-    {S₁ S₂ : Set E} {L₁ L₂ : Submodule 𝕜 E} {e₁ e₂ : OpenPartialHomeomorph E E} {y : E}
-    (h₁ : IsSliceChart e₁ (L₁ : Set E) S₁) (h₂ : IsSliceChart e₂ (L₂ : Set E) S₂)
+`S₁` and `S₂` onto closed subspaces near `y`. If the tangent spaces of `S₁` and `S₂` at `y` span the
+whole space and their intersection is complemented, then a `C^n` chart with `C^n` inverse flattens
+`S₁ ∩ S₂` near `y` onto that intersection. -/
+theorem exists_isSliceChart_inter_of_span_tangentConeAt_sup_eq_top {E₁ E₂ : Type*}
+    [NormedAddCommGroup E₁] [NormedSpace 𝕜 E₁] [NormedAddCommGroup E₂] [NormedSpace 𝕜 E₂]
+    {n : ℕ∞ω} (hn : n ≠ 0) {S₁ S₂ : Set E} {L₁ : Submodule 𝕜 E₁} {L₂ : Submodule 𝕜 E₂}
+    {e₁ : OpenPartialHomeomorph E E₁} {e₂ : OpenPartialHomeomorph E E₂} {y : E}
+    (h₁ : IsSliceChart e₁ (L₁ : Set E₁) S₁) (h₂ : IsSliceChart e₂ (L₂ : Set E₂) S₂)
     (hy₁ : y ∈ e₁.source) (hy₂ : y ∈ e₂.source)
     (hc₁ : ∀ z ∈ e₁.source, ContDiffAt 𝕜 n e₁ z) (hc₂ : ∀ z ∈ e₂.source, ContDiffAt 𝕜 n e₂ z)
     (hs₁ : DifferentiableAt 𝕜 e₁.symm (e₁ y)) (hs₂ : DifferentiableAt 𝕜 e₂.symm (e₂ y))
     (htr : Submodule.span 𝕜 (tangentConeAt 𝕜 S₁ y) ⊔
       Submodule.span 𝕜 (tangentConeAt 𝕜 S₂ y) = ⊤)
-    (hL₁ : L₁.ClosedComplemented) (hL₂ : L₂.ClosedComplemented)
+    (hL₁ : IsClosed (L₁ : Set E₁)) (hL₂ : IsClosed (L₂ : Set E₂))
     (hI : (Submodule.span 𝕜 (tangentConeAt 𝕜 S₁ y) ⊓
       Submodule.span 𝕜 (tangentConeAt 𝕜 S₂ y)).ClosedComplemented) :
     ∃ e : OpenPartialHomeomorph E E, y ∈ e.source ∧
@@ -301,46 +297,54 @@ theorem exists_isSliceChart_inter_of_span_tangentConeAt_sup_eq_top {n : ℕ∞ω
       (∀ z ∈ e.target, ContDiffAt 𝕜 n e.symm z) ∧
       IsSliceChart e ((Submodule.span 𝕜 (tangentConeAt 𝕜 S₁ y) ⊓
         Submodule.span 𝕜 (tangentConeAt 𝕜 S₂ y) : Submodule 𝕜 E) : Set E) (S₁ ∩ S₂) := by
+  obtain ⟨A₁, hA₁⟩ := e₁.exists_hasStrictFDerivAt_of_chart hn hy₁ (hc₁ y hy₁) hs₁
+  obtain ⟨A₂, hA₂⟩ := e₂.exists_hasStrictFDerivAt_of_chart hn hy₂ (hc₂ y hy₂) hs₂
   by_cases hyS₁ : y ∈ S₁
   swap
   · -- Near `y` the set `S₁` is empty, so the target subspace is zero.
-    rw [h₁.tangentConeAt_eq_empty hL₁.isClosed hy₁ hyS₁, Submodule.span_empty, bot_inf_eq]
-    exact exists_isSliceChart_inter_of_notMem (n := n) (T := S₂) h₁ hL₁.isClosed hy₁ hyS₁
+    rw [h₁.tangentConeAt_eq_empty hL₁ hy₁ hyS₁, Submodule.span_empty, bot_inf_eq]
+    exact exists_isSliceChart_inter_of_notMem A₁ h₁ hL₁ hy₁ hyS₁
   by_cases hyS₂ : y ∈ S₂
   swap
-  · rw [h₂.tangentConeAt_eq_empty hL₂.isClosed hy₂ hyS₂, Submodule.span_empty, inf_bot_eq,
-      inter_comm]
-    exact exists_isSliceChart_inter_of_notMem (n := n) (T := S₁) h₂ hL₂.isClosed hy₂ hyS₂
-  exact exists_isSliceChart_inter_of_mem hn h₁ h₂ hy₁ hy₂ hyS₁ hyS₂ hc₁ hc₂ hs₁
-    hs₂ htr hL₁ hL₂ hI
+  · rw [h₂.tangentConeAt_eq_empty hL₂ hy₂ hyS₂, Submodule.span_empty, inf_bot_eq, inter_comm]
+    exact exists_isSliceChart_inter_of_notMem A₂ h₂ hL₂ hy₂ hyS₂
+  -- The normal equation of `S₂` turns the intersection into a level cut of `S₁`.
+  have : IsClosed (L₂ : Set E₂) := hL₂
+  obtain ⟨_, hq, hsurj, hker, hzero⟩ := mkQL_comp_chart_spec h₂ hy₂ hyS₂ hA₂
+  have hsource := e₂.open_source.mem_nhds hy₂
+  rw [← hker] at htr hI ⊢
+  refine exists_isSliceChart_of_eventually_mem_iff hn h₁ hL₁ hy₁ hyS₁ hA₁ hc₁ hq hsurj ?_ htr hI ?_
+  · filter_upwards [hsource] with z hz
+    exact L₂.mkQL.contDiff.contDiffAt.comp z (hc₂ z hz)
+  · filter_upwards [hsource] with z hz
+    exact and_congr_right fun _ ↦ hzero z hz
 
 /-- **Cutting by a transverse regular level set.** Let a `C^n` chart `e₁` (`n ≠ 0`), whose inverse
-is differentiable at `e₁ y`, flatten `S` onto a linear subspace near `y`, and let `g` be `C^n`
-on an open set around `y`, with `g y = 0` and surjective strict derivative `g'` at `y`. If the
-tangent space of `S` at `y` and `ker g'` span the whole space, then a `C^n` chart with `C^n` inverse
-flattens `S ∩ g⁻¹ {0}` near `y` onto the intersection of the tangent space of `S` with `ker g'`.
-The model subspace, the derivative kernel, and that intersection must be complemented. -/
-theorem exists_isSliceChart_inter_preimage_zero {n : ℕ∞ω} (hn : n ≠ 0) {S : Set E}
-    {L : Submodule 𝕜 E} {e₁ : OpenPartialHomeomorph E E} {y : E}
-    (h₁ : IsSliceChart e₁ (L : Set E) S) (hy₁ : y ∈ e₁.source)
+is differentiable at `e₁ y`, flatten `S` onto a closed subspace near `y`, and let `g` be `C^n`
+on an open set around `y`, with surjective derivative `g'` at `y`. If the tangent space of
+`S` at `y` and `ker g'` span the whole space and their intersection is complemented, then a `C^n`
+chart with `C^n` inverse flattens `S ∩ g⁻¹ {0}` near `y` onto that intersection. -/
+theorem exists_isSliceChart_inter_preimage_zero {E' : Type*} [NormedAddCommGroup E']
+    [NormedSpace 𝕜 E'] {n : ℕ∞ω} (hn : n ≠ 0) {S : Set E} {L : Submodule 𝕜 E'}
+    {e₁ : OpenPartialHomeomorph E E'} {y : E}
+    (h₁ : IsSliceChart e₁ (L : Set E') S) (hy₁ : y ∈ e₁.source)
     (hc₁ : ∀ z ∈ e₁.source, ContDiffAt 𝕜 n e₁ z) (hs₁ : DifferentiableAt 𝕜 e₁.symm (e₁ y))
-    {g : E → F} {g' : E →L[𝕜] F} (hg : HasStrictFDerivAt g g' y) (hg' : g'.range = ⊤)
-    (hgy : g y = 0) {U : Set E} (hU : IsOpen U) (hyU : y ∈ U) (hC : ∀ z ∈ U, ContDiffAt 𝕜 n g z)
-    (htr : Submodule.span 𝕜 (tangentConeAt 𝕜 S y) ⊔ g'.ker = ⊤)
-    (hL : L.ClosedComplemented) (hker : g'.ker.ClosedComplemented)
+    {g : E → F} {g' : E →L[𝕜] F} (hg : HasFDerivAt g g' y) (hg' : g'.range = ⊤)
+    {U : Set E} (hU : IsOpen U) (hyU : y ∈ U) (hC : ∀ z ∈ U, ContDiffAt 𝕜 n g z)
+    (htr : Submodule.span 𝕜 (tangentConeAt 𝕜 S y) ⊔ g'.ker = ⊤) (hL : IsClosed (L : Set E'))
     (hI : (Submodule.span 𝕜 (tangentConeAt 𝕜 S y) ⊓ g'.ker).ClosedComplemented) :
     ∃ e : OpenPartialHomeomorph E E, y ∈ e.source ∧
       (∀ z ∈ e.source, ContDiffAt 𝕜 n e z) ∧
       (∀ z ∈ e.target, ContDiffAt 𝕜 n e.symm z) ∧
       IsSliceChart e ((Submodule.span 𝕜 (tangentConeAt 𝕜 S y) ⊓ g'.ker : Submodule 𝕜 E) : Set E)
         (S ∩ g ⁻¹' {0}) := by
-  obtain ⟨e₂, hy₂, -, hc₂, hs₂, h₂⟩ :=
-    hg.exists_isSliceChart_preimage_zero hg' hker hU hyU hC
-  have hlevel := hg.span_tangentConeAt_preimage_singleton hg'
-  rw [hgy] at hlevel
-  rw [← hlevel] at htr hI ⊢
-  exact exists_isSliceChart_inter_of_span_tangentConeAt_sup_eq_top hn h₁ h₂ hy₁ hy₂ hc₁
-    hc₂ hs₁ ((hs₂ _ (e₂.map_source hy₂)).differentiableAt hn) htr hL hker hI
+  obtain ⟨A₁, hA₁⟩ := e₁.exists_hasStrictFDerivAt_of_chart hn hy₁ (hc₁ y hy₁) hs₁
+  by_cases hyS : y ∈ S
+  · exact exists_isSliceChart_of_eventually_mem_iff hn h₁ hL hy₁ hyS hA₁ hc₁
+      ((hC y hyU).hasStrictFDerivAt hg hn) hg' (eventually_of_mem (hU.mem_nhds hyU) hC) htr hI
+      (Eventually.of_forall fun _ ↦ Iff.rfl)
+  · rw [h₁.tangentConeAt_eq_empty hL hy₁ hyS, Submodule.span_empty, bot_inf_eq]
+    exact exists_isSliceChart_inter_of_notMem A₁ h₁ hL hy₁ hyS
 
 end SliceChart
 

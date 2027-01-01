@@ -228,13 +228,12 @@ private theorem inter_level_of_isInvariant (hye : f y = e) :
   have hlevel : {x | f x = e} = f ⁻¹' {e} := by
     ext
     simp
-  -- Subspaces of the tangent space at `y`, such as `ker df_y`, are read as subspaces of `E`.
-  have hcc (V : Submodule ℝ E) : V.ClosedComplemented := .of_finiteDimensional V
   have hrange := range_mvfderiv_eq_top_of_mfderiv_ne_zero hy
   have htr := hX.span_mtangentConeAt_sup_ker_eq_top_of_isInvariant hT hyT
   rw [hlevel]
   exact ⟨exists_isSliceChart_inter_preimage_of_span_mtangentConeAt_sup_ker_eq_top (by simp) hψ hs
-      hyψ isOpen_univ (mem_univ y) hfs.contMDiffOn hye hrange htr (hcc _) (hcc _) (hcc _),
+      hyψ isOpen_univ (mem_univ y) hfs.contMDiffOn hrange htr
+      (Submodule.isClosed_of_finiteDimensional _) (.of_finiteDimensional (F := E) _),
     span_mtangentConeAt_inter_preimage_of_span_mtangentConeAt_sup_ker_eq_top (by simp) hψ hs
       hyψ hfs.contMDiffAt hye hrange htr (Submodule.isClosed_of_finiteDimensional _)⟩
 

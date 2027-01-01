@@ -32,7 +32,7 @@ charts used to verify it.
 * `OpenPartialHomeomorph.exists_hasFDerivAt_of_chart`: a chart that is differentiable at a
   point, with inverse differentiable at the image point, has a derivative there represented by a
   continuous linear equivalence, and `OpenPartialHomeomorph.exists_hasStrictFDerivAt_of_chart`
-  upgrades this to a strict derivative when the chart is `C^n` (`n ≠ 0`).
+  upgrades this to a strict derivative when the chart is `C^n` (`n ≠ 0`) over `ℝ` or `ℂ`.
 * `TauCeti.image_tangentConeAt_eq_tangentConeAt_preimage_symm`: the invertible derivative `A` of a
   chart at a point carries the tangent cone of a set there onto the tangent cone of its image.
 * `TauCeti.image_tangentConeAt_eq_of_preimage_eq`: the same for a homeomorphism carrying one set
@@ -88,8 +88,9 @@ theorem exists_hasFDerivAt_of_chart (e : OpenPartialHomeomorph E F) {y : E} (hy 
   obtain ⟨A, hA⟩ := e.isInvertible_fderiv hy he hes
   exact ⟨A, hA ▸ he.hasFDerivAt⟩
 
-/-- A chart which is `C^n` (`n ≠ 0`) at a point of its source, and whose inverse is differentiable
-at the image point, has a strict derivative there represented by a continuous linear equivalence. -/
+/-- Over `ℝ` or `ℂ`, a chart which is `C^n` (`n ≠ 0`) at a point of its source, and whose inverse is
+differentiable at the image point, has a strict derivative there represented by a continuous linear
+equivalence. -/
 theorem exists_hasStrictFDerivAt_of_chart {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
     [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F] (e : OpenPartialHomeomorph E F)
     {n : WithTop ℕ∞} (hn : n ≠ 0) {y : E} (hy : y ∈ e.source) (he : ContDiffAt 𝕜 n e y)

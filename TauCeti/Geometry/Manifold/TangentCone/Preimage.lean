@@ -146,18 +146,14 @@ theorem exists_isSliceChart_inter_preimage_of_map_sup_eq_top (hn : 1 ≤ n)
       (Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E') t (F y))).comap
         ((mfderiv 𝓘(𝕜, E) 𝓘(𝕜, E') F y).toLinearMap : E →ₗ[𝕜] E') :=
     (congrArg LinearMap.ker hlin).trans hker
-  have hgy : g y = 0 := by
-    simp only [g, LinearMap.coe_toContinuousLinearMap']
-    rw [← LinearMap.mem_ker, Submodule.ker_projectionOnto]
-    exact (ht.mem_iff hyψ).1 hyt
-  have hc (K : Submodule 𝕜 E) : K.ClosedComplemented :=
-    .of_finiteDimensional_quotient (Submodule.isClosed_of_finiteDimensional _)
   have := FiniteDimensional.completeSpace 𝕜 E
   have := FiniteDimensional.completeSpace 𝕜 C
   obtain ⟨q', hyq', hq', hsq⟩ :=
-    exists_isSliceChart_inter_preimage_of_span_mtangentConeAt_sup_ker_eq_top
-      (zero_lt_one.trans_le hn).ne' hq hs hyq hU hyψ hgs hgy (by rw [hlin]; exact hrange)
-      (by rw [hkerg]; exact hsup) (hc _) (hc _) (hc _)
+    exists_isSliceChart_inter_preimage_of_span_mtangentConeAt_sup_ker_eq_top (c := 0)
+      (zero_lt_one.trans_le hn).ne' hq hs hyq hU hyψ hgs (by rw [hlin]; exact hrange)
+      (by rw [hkerg]; exact hsup)
+      (Submodule.isClosed_of_finiteDimensional _)
+      (.of_finiteDimensional_quotient (Submodule.isClosed_of_finiteDimensional _))
   rw [hkerg] at hsq
   -- Where `F` lands in the source of `ψ`, the cut is `s ∩ F⁻¹ t`.
   refine ⟨q'.restr (F ⁻¹' ψ.source), by rw [q'.restr_source' _ hU]; exact ⟨hyq', hyψ⟩,

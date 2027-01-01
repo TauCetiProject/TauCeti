@@ -153,10 +153,7 @@ theorem exists_unstableSet_inter_stableSet_chart (hp : IsNondegenerateCriticalPo
     hn0 (isSliceChart_iff.2 hS₁) (isSliceChart_iff.2 hS₂) hy₁ hy₂ he₁ he₂
     ((hes₁ _ (e₁.map_source hy₁)).differentiableAt hn0)
     ((hes₂ _ (e₂.map_source hy₂)).differentiableAt hn0) htr
-    (Submodule.ClosedComplemented.of_finiteDimensional_quotient
-      (Submodule.isClosed_of_finiteDimensional _))
-    (Submodule.ClosedComplemented.of_finiteDimensional_quotient
-      (Submodule.isClosed_of_finiteDimensional _))
+    (Submodule.isClosed_of_finiteDimensional _) (Submodule.isClosed_of_finiteDimensional _)
     (Submodule.ClosedComplemented.of_finiteDimensional_quotient
       (Submodule.isClosed_of_finiteDimensional _))
   exact ⟨e, hye, he, hes, isSliceChart_iff.1 hS⟩

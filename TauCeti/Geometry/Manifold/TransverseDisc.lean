@@ -194,9 +194,6 @@ private theorem exists_isSliceChart_inter_preimage_of_mvfderiv_ne_zero [FiniteDi
   -- The differential of `g` at `y`, as a linear form on the model space.
   set dg : E →L[𝕜] 𝕜 := mvfderiv 𝓘(𝕜, E) g y
   replace hgv : dg v ≠ 0 := hgv
-  -- In finite dimensions every subspace is complemented.
-  have hcc (p : Submodule 𝕜 E) : p.ClosedComplemented :=
-    .of_finiteDimensional_quotient (Submodule.isClosed_of_finiteDimensional _)
   have hrange : dg.range = ⊤ :=
     LinearMap.range_eq_top_of_surjective _ (LinearMap.surjective_of_ne_zero fun h ↦
       hgv (by simpa using LinearMap.congr_fun h v))
@@ -207,7 +204,8 @@ private theorem exists_isSliceChart_inter_preimage_of_mvfderiv_ne_zero [FiniteDi
   -- also its tangent space.
   obtain ⟨q', hyq', hq', hs₀⟩ :=
     exists_isSliceChart_inter_preimage_of_span_mtangentConeAt_sup_ker_eq_top hn hq hs hy hU
-      hyU hg rfl hrange htrK (hcc _) (hcc _) (hcc _)
+      hyU hg hrange htrK (Submodule.isClosed_of_finiteDimensional _)
+      (.of_finiteDimensional_quotient (Submodule.isClosed_of_finiteDimensional _))
   have hmT := mtangentConeAt_inter_preimage_of_span_mtangentConeAt_sup_ker_eq_top hn hq hs hy hys
     (hg.contMDiffAt (hU.mem_nhds hyU)) rfl hrange htrK (Submodule.isClosed_of_finiteDimensional _)
   set F : Submodule 𝕜 E := T ⊓ dg.ker
