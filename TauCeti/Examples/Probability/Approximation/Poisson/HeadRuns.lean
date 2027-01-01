@@ -9,7 +9,7 @@ public import TauCeti.Probability.Approximation.Poisson.HeadRuns
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 import TauCeti.Probability.Approximation.Poisson.LeCam
-import TauCeti.Probability.Distributions.Bernoulli.Basic
+import TauCeti.Probability.Approximation.Poisson.OverlappingHeadRuns
 
 /-!
 # Checks for the Poisson approximation of the number of head runs
@@ -55,13 +55,10 @@ probability `p^n`. -/
 theorem map_headRunCount_self :
     (Measure.pi fun _ : Fin n ↦ bernoulliMeasure true false p).map (headRunCount n) =
       bernoulliMeasure (1 : ℕ) 0 (p ^ n) := by
-  have hcount : (headRunCount n : (Fin n → Bool) → ℕ) = Set.indicator {fun _ ↦ true} 1 := by
+  have hcount : (headRunCount n : (Fin n → Bool) → ℕ) = headWindowCount n := by
     funext y
-    simp [headRunCount_self, Set.indicator_apply, funext_iff]
-  rw [hcount, (hasLaw_indicator_one_bernoulliMeasure (M := ℕ)
-    (MeasurableSet.of_discrete).nullMeasurableSet).map_eq]
-  congr 1
-  exact Subtype.ext (by simp)
+    rw [headRunCount_self, headWindowCount_self]
+  rw [hcount, map_headWindowCount_self]
 
 /-- **Runs of the full length.** For `k = n` the mean of the number of runs is `λ = p^n`, and its
 law is at distance exactly `2 p^n (1 - e^(-p^n))` from the Poisson law with this mean. -/

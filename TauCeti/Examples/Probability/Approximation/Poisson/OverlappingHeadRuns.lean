@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.Approximation.Poisson.OverlappingHeadRuns
 import TauCeti.Analysis.SpecialFunctions.Gaussian.DecimalBounds
-import TauCeti.MeasureTheory.Constructions.Pi.Real
 import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
 import TauCeti.Probability.Approximation.Poisson.LeCam
 import TauCeti.Probability.Distributions.Bernoulli.Basic
@@ -24,8 +23,8 @@ with the distance itself.
   `2 p^n (1 - e^(-p^n))`, which is the bound. So the bound is attained for every `n` and `p`.
 * `p = 0` and `w ≠ 0`: here `W = 0` and `λ = 0`, and both sides are `0`.
 * Three fair tosses and `w = 2`: here `W` is `0`, `1`, `2` with probabilities `5/8`, `1/4`, `1/8`
-  and `λ = 1/2`. The distance is `3/2 - (9/4) e^(-1/2) = 0.1353`, and the bound is
-  `2 (1 - e^(-1/2)) = 0.7869`.
+  and `λ = 1/2`. The distance is `3/2 - (9/4) e^(-1/2) ≈ 0.1353`, and the bound is
+  `2 (1 - e^(-1/2)) ≈ 0.7869`.
 
 The tosses `HHHTHH` have three windows of two heads and only two runs of at least two heads.
 
@@ -37,6 +36,13 @@ The tosses `HHHTHH` have three windows of two heads and only two runs of at leas
   law of `W` for three fair tosses and `w = 2`.
 * `TauCeti.Examples.PoissonOverlappingHeadRuns.tvDist_headWindowCount_two`: its distance from
   `Po(1/2)`.
+
+## References
+
+The check on `HHHTHH` and the distance for `w = n` are adapted from the checks for runs counted
+once, in `TauCeti.Examples.Probability.Approximation.Poisson.HeadRuns`: see
+`TauCeti.Examples.PoissonHeadRuns.map_headRunCount_self` and
+`TauCeti.Examples.PoissonHeadRuns.tvDist_headRunCount_self` there.
 -/
 
 public section
@@ -62,16 +68,7 @@ theorem tvDist_headWindowCount_self (n : ℕ) (p : I) :
     tvDist ((Measure.pi fun _ : Fin n ↦ bernoulliMeasure true false p).map (headWindowCount n))
         (poissonMeasure (unitInterval.toNNReal (p ^ n))) =
       2 * ((p : ℝ) ^ n * (1 - Real.exp (-(p : ℝ) ^ n))) := by
-  have hcount : (headWindowCount n : (Fin n → Bool) → ℕ) = Set.indicator {fun _ ↦ true} 1 := by
-    funext y
-    simp [Set.indicator_apply, funext_iff]
-  have hlaw : (Measure.pi fun _ : Fin n ↦ bernoulliMeasure true false p).map (headWindowCount n) =
-      bernoulliMeasure (1 : ℕ) 0 (p ^ n) := by
-    rw [hcount, (hasLaw_indicator_one_bernoulliMeasure (M := ℕ)
-      (MeasurableSet.of_discrete).nullMeasurableSet).map_eq]
-    congr 1
-    exact Subtype.ext (by simp)
-  rw [hlaw, tvDist_bernoulliMeasure_poissonMeasure, Set.Icc.coe_pow]
+  rw [map_headWindowCount_self, tvDist_bernoulliMeasure_poissonMeasure, Set.Icc.coe_pow]
 
 /-- For `w = n` the bound of `TauCeti.Probability.tvDist_headWindowCount_le`, with `λ = p^n`, is
 attained. -/
@@ -120,10 +117,8 @@ theorem measureReal_map_headWindowCount_two_singleton (hp : (p : ℝ) = 1 / 2) (
   -- each of the eight outcomes has probability `1/8`
   have hy (y : Fin 3 → Bool) :
       (Measure.pi fun _ : Fin 3 ↦ bernoulliMeasure true false p).real {y} = 1 / 8 := by
-    have hb (b : Bool) : (bernoulliMeasure true false p).real {b} = 1 / 2 := by
-      cases b <;> norm_num [hp]
-    rw [← Set.univ_pi_singleton, measureReal_pi_pi, Finset.prod_congr rfl fun j _ ↦ hb (y j)]
-    norm_num
+    rw [measureReal_pi_bernoulliMeasure_singleton]
+    norm_num [hp]
   have hcard : ((Measure.pi fun _ : Fin 3 ↦ bernoulliMeasure true false p).map
       (headWindowCount 2)).real {k} =
       #{y : Fin 3 → Bool | headWindowCount 2 y = k} * (1 / 8 : ℝ) := by

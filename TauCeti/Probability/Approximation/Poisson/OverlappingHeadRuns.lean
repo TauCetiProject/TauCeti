@@ -7,10 +7,10 @@ module
 
 public import TauCeti.Probability.Approximation.Poisson.HeadRuns
 import Mathlib.Algebra.Order.Field.GeomSum
+import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Data.Fin.PrefixCount
 import TauCeti.MeasureTheory.Constructions.Cylinder.Events
-import TauCeti.MeasureTheory.Constructions.Pi.Real
 import TauCeti.Probability.Independence.DependencyGraph
 import TauCeti.Probability.Independence.Map
 
@@ -23,12 +23,12 @@ head windows counts the runs of `w` heads with overlaps: a run of `w + 2` heads 
 windows. For independent tosses with head probability `p`, this file bounds the distance between
 the law of `W` and the Poisson law with the same mean `λ = (n + 1 - w) p^w`.
 
-Head windows come in clumps: a window at `i` is followed by one at `i + 1` with conditional
-probability `p`. So the bound tends to `0` with `p`, uniformly in `w ≠ 0` and `n`, but for a fixed
-`p` it does not tend to `0` as `w` grows with `λ` bounded away from `0`. By contrast,
-`TauCeti.Probability.headRunCount` counts each run once, at its start, and the bound of
-`TauCeti.Probability.tvDist_headRunCount_le` tends to `0` as the length grows, for every fixed
-`p < 1`.
+Head windows come in clumps: for `w ≠ 0` and `p > 0`, given a window at a position `i` with
+`i + w < n`, there is one at `i + 1` with conditional probability `p`. So the bound tends to `0`
+with `p`, uniformly in `w ≠ 0` and `n`, but for a fixed `p` it does not tend to `0` as `w` grows
+with `λ` bounded away from `0`. By contrast, `TauCeti.Probability.headRunCount` counts each run
+once, at its start, and the bound of `TauCeti.Probability.tvDist_headRunCount_le` tends to `0` as
+the length grows, for every fixed `p < 1`.
 
 ## Main definitions
 
@@ -42,6 +42,10 @@ probability `p`. So the bound tends to `0` with `p`, uniformly in `w ≠ 0` and 
 * `TauCeti.Probability.headRunCount_le_headWindowCount` and
   `TauCeti.Probability.headWindowCount_eq_zero_iff`: there are at least as many head windows as
   runs of at least `w` heads, and for `w ≠ 0` there is no window exactly when there is no run.
+* `TauCeti.Probability.measureReal_isHeadWindow`: for independent tosses, a head window occurs at a
+  position where it fits with probability `p^w`.
+* `TauCeti.Probability.map_headWindowCount_self`: for `w = n`, the law of `W` is the Bernoulli law
+  with success probability `p^n`.
 * `TauCeti.Probability.tvDist_headWindowCount_le`: the law of `W` is within
   `2 (1 - e^(-λ)) / λ · (m p^(2w) + 2 ∑_{0 < d < w} (m - d) (p^(2w) + p^(w + d)))` of `Po(λ)`,
   where `m = n + 1 - w` is the number of positions.
@@ -170,16 +174,12 @@ private def headWindows (w : ℕ) (y : Fin n → Bool) : Fin (n + 1 - w) → Boo
 
 private theorem occurrences_headWindows (w : ℕ) (y : Fin n → Bool) :
     occurrences (headWindows w y) = headWindowCount w y := by
-  rw [occurrences_def, headWindowCount_def, ← Finset.card_map Fin.valEmbedding]
+  simp only [occurrences_def, headWindows, decide_eq_true_eq, headWindowCount_def]
+  rw [Fin.card_filter_univ_eq_card_filter_range (IsHeadWindow w y)]
   congr 1
   ext i
-  simp only [headWindows, decide_eq_true_eq, Finset.mem_map, Finset.mem_filter, Finset.mem_univ,
-    true_and, Fin.valEmbedding_apply, Finset.mem_range]
-  refine ⟨?_, fun ⟨_, hi⟩ ↦ ⟨⟨i, ?_⟩, hi, rfl⟩⟩
-  · rintro ⟨j, hj, rfl⟩
-    exact ⟨by omega, hj⟩
-  · have := hi.1
-    omega
+  simp only [Finset.mem_filter, Finset.mem_range]
+  exact and_congr_left fun h ↦ by have := h.1; omega
 
 /-- The tosses read by the indicator of a window of length `w` at `i`. -/
 private def windowTosses (w i : ℕ) : Finset (Fin n) :=
@@ -234,29 +234,38 @@ private theorem indepFun_headWindows (w : ℕ) (p : unitInterval) (i : Fin (n + 
     (Measurable.of_eval fun j ↦ hm.comp (measurable_pi_apply j) :
       Measurable fun (z : {j // j ∉ windowNbhd w i} → ℝ) j ↦ decide (z j = 1))
 
-/-! ### The terms of the local dependence theorem -/
+/-! ### The probability of a head window -/
 
-/-- A head window of length `w` occurs at a position where it fits with probability `p^w`. -/
-private theorem measureReal_isHeadWindow {w i : ℕ} (hi : i + w ≤ n) (p : unitInterval) :
+/-- Under independent tosses with head probability `p`, a head window of length `w` occurs at a
+position where it fits with probability `p^w`. -/
+theorem measureReal_isHeadWindow {w i : ℕ} (hi : i + w ≤ n) (p : unitInterval) :
     (Measure.pi fun _ : Fin n ↦ bernoulliMeasure true false p).real {y | IsHeadWindow w y i} =
       (p : ℝ) ^ w := by
-  have hset : {y : Fin n → Bool | IsHeadWindow w y i} = Set.univ.pi fun j : Fin n ↦
-      if i ≤ (j : ℕ) ∧ (j : ℕ) < i + w then {true} else Set.univ := by
+  have hset : {y : Fin n → Bool | IsHeadWindow w y i} =
+      (windowTosses (n := n) w i : Set (Fin n)).pi fun _ ↦ {true} := by
     ext y
-    simp only [Set.mem_ofPred_eq, isHeadWindow_iff, hi, true_and, Set.mem_pi, Set.mem_univ,
-      true_imp_iff]
-    refine forall_congr' fun j ↦ ?_
-    split_ifs with h
-    · simp [h]
-    · simpa using fun h₁ h₂ ↦ absurd ⟨h₁, h₂⟩ h
-  have hprob (j : Fin n) : (bernoulliMeasure true false p).real
-      (if i ≤ (j : ℕ) ∧ (j : ℕ) < i + w then {true} else Set.univ) =
-      if i ≤ (j : ℕ) ∧ (j : ℕ) < i + w then (p : ℝ) else 1 := by
-    split_ifs <;> simp
-  rw [hset, measureReal_pi_pi, Finset.prod_congr rfl fun j _ ↦ hprob j, Finset.prod_ite,
-    Finset.prod_const, Finset.prod_const_one, mul_one, Fin.card_filter_le_val_lt]
+    simp [isHeadWindow_iff, hi, windowTosses, Set.mem_pi]
+  rw [hset, measureReal_def, Measure.pi_pi_finset, ENNReal.toReal_prod]
+  simp only [← measureReal_def, Finset.prod_const, windowTosses, Fin.card_filter_le_val_lt,
+    bernoulliMeasure_real_apply_singleton_left p Bool.false_ne_true.symm]
   congr 1
   omega
+
+/-- The number of head windows of length `n` in `n` independent tosses with head probability `p` is
+a Bernoulli variable with success probability `p^n`. -/
+theorem map_headWindowCount_self (n : ℕ) (p : unitInterval) :
+    (Measure.pi fun _ : Fin n ↦ bernoulliMeasure true false p).map (headWindowCount n) =
+      bernoulliMeasure (1 : ℕ) 0 (p ^ n) := by
+  have hcount : (headWindowCount n : (Fin n → Bool) → ℕ) =
+      Set.indicator {y | IsHeadWindow n y 0} 1 := by
+    funext y
+    simp [Set.indicator_apply, isHeadWindow_iff]
+  rw [hcount, (hasLaw_indicator_one_bernoulliMeasure (M := ℕ)
+    (MeasurableSet.of_discrete).nullMeasurableSet).map_eq]
+  congr 1
+  exact Subtype.ext (by simpa using measureReal_isHeadWindow (zero_add n).le p)
+
+/-! ### The terms of the local dependence theorem -/
 
 /-- The probability of the `i`-th indicator of a head window. -/
 private theorem map_headWindows_real (w : ℕ) (p : unitInterval) (i : Fin (n + 1 - w)) :
