@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Foliation.Chart
+public import TauCeti.Geometry.Manifold.Foliation.Transversal
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 
 /-!
@@ -19,6 +19,11 @@ overlap is disconnected. This lets one follow a chain of plaques along a leafwis
 * `TauCeti.Foliation.IsGoodFoliationCover` states the conditions on a family of charts.
 * `TauCeti.Foliation.exists_isGoodFoliationCover` gives a countable good cover with relatively
   compact chart domains on a Hausdorff, σ-compact, finite-dimensional manifold without boundary.
+* `TauCeti.Foliation.IsTransversal.exists_isGoodFoliationCover` uses the model of a nonempty
+  transversal of class at least C¹ as the transverse model. The charts may have any finite
+  or smooth regularity from one up to that of the foliation.
+* A countable good cover makes every transversal with finite-dimensional model second countable
+  by `TauCeti.Foliation.IsTransversal.secondCountableTopology_of_iUnion_source`.
 * `TauCeti.Foliation.IsGoodFoliationCover.transition` is the partial diffeomorphism between
   transverse coordinates determined by the intersection of plaques. These maps are inverse in
   opposite directions and satisfy the cocycle identity near points of triple overlaps.
@@ -125,6 +130,23 @@ theorem exists_isGoodFoliationCover [T2Space M] [SigmaCompactSpace M]
   rw [hcoe i, hcoe j]
   exact he (c i) (a (c j)) x ⟨(hres i hx.1).1, hsmall j hx.2⟩
     y ⟨(hres i hy.1).1, hsmall j hy.2⟩
+
+variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+  {HN : Type*} [TopologicalSpace HN] {J : ModelWithCorners ℝ G HN}
+  {N : Type*} [TopologicalSpace N] [ChartedSpace HN N] {ι : N → M} in
+/-- A nonempty transversal of class at least C¹ in a Hausdorff σ-compact finite-dimensional
+manifold without boundary has finite-dimensional model `G`. The foliation admits a countable
+good cover with transverse model `G` and relatively compact domains. The charts can have any
+finite or smooth regularity from one up to that of the foliation. -/
+theorem IsTransversal.exists_isGoodFoliationCover [T2Space M] [SigmaCompactSpace M]
+    [FiniteDimensional ℝ E] [I.Boundaryless] (hι : F.IsTransversal J m ι) (hm : m ≠ 0) (z : N)
+    {r : ℕ∞} (hr : 1 ≤ r) (hrn : (r : ℕ∞ω) ≤ n) :
+    ∃ (_ : FiniteDimensional ℝ G) (α : Type u) (_ : Countable α)
+      (φ : α → PartialDiffeomorph I 𝓘(ℝ, (Fin k → ℝ) × G) M ((Fin k → ℝ) × G) r),
+      F.IsGoodFoliationCover φ ∧ ∀ i, IsCompact (closure (φ i).source) := by
+  have hG := hι.finiteDimensional hm z
+  exact ⟨hG, F.exists_isGoodFoliationCover hr hrn
+    (finrank_fin_fun ℝ) (hι.finrank_fin_fun_add_eq hm z)⟩
 
 namespace IsGoodFoliationCover
 
