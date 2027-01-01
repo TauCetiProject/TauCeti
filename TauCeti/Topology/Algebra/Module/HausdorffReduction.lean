@@ -139,8 +139,9 @@ variable (I M) in
 /-- The Hausdorff reduction is annihilated by `I`. -/
 theorem isTorsionBySet_hausdorffReduction :
     Module.IsTorsionBySet A (HausdorffReduction I M) I :=
-  (Module.isTorsionBySet_quotient_iff _ _).2 fun _ _ ha ↦
-    Submodule.le_topologicalClosure _ (Submodule.smul_mem_smul ha trivial)
+  I.toHausdorffReduction_surjective.forall.2 fun _ a ↦ by
+    rw [← map_smul, toHausdorffReduction_eq_zero_iff]
+    exact subset_closure (Submodule.smul_mem_smul a.property trivial)
 
 namespace HausdorffReduction
 
@@ -193,6 +194,8 @@ structure of its topological additive group. -/
 theorem completeSpace_hausdorffReduction {M : Type*} [AddCommGroup M] [Module A M] [UniformSpace M]
     [IsUniformAddGroup M] [ContinuousConstSMul A M] [FirstCountableTopology M] [CompleteSpace M] :
     @CompleteSpace (HausdorffReduction I M) (IsTopologicalAddGroup.rightUniformSpace _) :=
+  -- by definition, the Hausdorff reduction is the quotient of `M` by this submodule, and a quotient
+  -- by a submodule is the quotient of the additive group by the underlying subgroup
   QuotientAddGroup.completeSpace_right M (I • (⊤ : Submodule A M)).topologicalClosure.toAddSubgroup
 
 /-- If `s` generates the module `M` topologically, then the classes of its elements generate the
@@ -208,7 +211,7 @@ theorem dense_span_image_toHausdorffReduction {s : Set M}
     (Submodule.apply_mem_span_image_of_mem_span I.toHausdorffReduction.toLinearMap hx)
 
 /-- Continuous linear maps out of the Hausdorff reduction are equal if they agree on classes. -/
-@[ext]
+@[ext high] -- increased priority, so that it applies before `ContinuousLinearMap.ext`
 theorem HausdorffReduction.hom_ext {N : Type*} [AddCommGroup N] [Module (A ⧸ I) N]
     [TopologicalSpace N] {φ ψ : HausdorffReduction I M →L[A ⧸ I] N}
     (h : ∀ x, φ (I.toHausdorffReduction x) = ψ (I.toHausdorffReduction x)) : φ = ψ :=
@@ -233,6 +236,7 @@ private theorem topologicalClosure_smul_top_le_ker (φ : M →L[A] N) :
 topological `A ⧸ I`-module with closed points factors through the Hausdorff reduction. The
 factorization is unique by `Ideal.HausdorffReduction.hom_ext`. -/
 def liftHausdorffReduction (φ : M →L[A] N) : I.HausdorffReduction M →L[A ⧸ I] N :=
+  -- by definition, the Hausdorff reduction is this quotient
   let g : I.HausdorffReduction M →L[A] N :=
     (I • (⊤ : Submodule A M)).topologicalClosure.liftQL φ (φ.topologicalClosure_smul_top_le_ker I)
   ⟨g.toLinearMap.extendScalarsOfSurjective Ideal.Quotient.mk_surjective,

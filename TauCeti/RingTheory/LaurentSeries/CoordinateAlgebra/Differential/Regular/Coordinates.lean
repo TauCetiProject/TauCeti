@@ -110,7 +110,7 @@ def conormalCoeff (p : ι × ℤ) : (regularIdeal ι k).HausdorffConormal →L[�
 
 /-- The coefficient at `q_(i,j)` of the class of `f` is the restriction of `∂f/∂q_(i,j)`. -/
 @[simp]
-theorem conormalCoeff_mk (p : ι × ℤ) (f : regularIdeal ι k) :
+theorem conormalCoeff_toHausdorffReduction (p : ι × ℤ) (f : regularIdeal ι k) :
     conormalCoeff k p (toHausdorffReduction _ f) =
       Ideal.Quotient.mk _ (coeff p (d ι k (f : 𝒜))) := by
   rw [conormalCoeff, Derivation.liftHausdorffConormal_toHausdorffReduction,
@@ -120,8 +120,8 @@ theorem conormalCoeff_mk (p : ι × ℤ) (f : regularIdeal ι k) :
 `q_(i,j)` of a function in the ideal of regular tuples then lies in the ideal. -/
 @[simp]
 theorem conormalCoeff_of_nonneg {p : ι × ℤ} (hp : 0 ≤ p.2) : conormalCoeff k p = 0 := by
-  refine Ideal.HausdorffReduction.hom_ext fun f ↦ ?_
-  rw [conormalCoeff_mk, zero_apply, Ideal.Quotient.eq_zero_iff_mem,
+  ext f
+  rw [conormalCoeff_toHausdorffReduction, zero_apply, Ideal.Quotient.eq_zero_iff_mem,
     mem_regularIdeal_iff, proj_coeff_d (N := 0) ⟨p, by simpa using hp⟩,
     mem_regularIdeal_iff.1 f.property, map_zero]
 
@@ -129,7 +129,7 @@ theorem conormalCoeff_of_nonneg {p : ι × ℤ} (hp : 0 ≤ p.2) : conormalCoeff
 @[simp]
 theorem conormalCoeff_conormalCoord [DecidableEq ι] (p : ι × ℤ) (q : {p : ι × ℤ // p.2 < 0}) :
     conormalCoeff k p (conormalCoord k q) = if p = q then 1 else 0 := by
-  rw [conormalCoord_def, conormalCoeff_mk, coeff_d_coord]
+  rw [conormalCoord_def, conormalCoeff_toHausdorffReduction, coeff_d_coord]
   split_ifs <;> simp
 
 /-- **The expansion of an element of the conormal module** in the classes of the negative
@@ -148,7 +148,7 @@ theorem hasSum_conormalCoeff_smul_conormalCoord (c : (regularIdeal ι k).Hausdor
   refine ((hasSum_subtype_iff_of_support_subset (s := {p : ι × ℤ | p.2 < 0}) fun p hp ↦
     by_contra fun h0 ↦ hp ?_).2 h).congr_fun fun p ↦ ?_
   · rw [regularRetraction_d_coord_of_nonneg p.1 (not_lt.1 h0), smul_zero]
-  · rw [Function.comp_apply, conormalCoeff_mk, quotient_mk_smul_of_isScalarTower,
+  · rw [Function.comp_apply, conormalCoeff_toHausdorffReduction, quotient_mk_smul_of_isScalarTower,
       regularRetraction_d_coord_of_neg p.val.1 p.property, conormalCoord_def]
 
 /-- An element of the conormal module is determined by its coefficients at the negative
@@ -166,7 +166,7 @@ theorem mem_closure_regularIdeal_sq_iff {f : 𝒜} :
   have key (hf : f ∈ regularIdeal ι k) (p : ι × ℤ) :
       conormalCoeff k p (toHausdorffReduction (regularIdeal ι k) ⟨f, hf⟩) = 0 ↔
         coeff p (d ι k f) ∈ regularIdeal ι k := by
-    rw [conormalCoeff_mk, Ideal.Quotient.eq_zero_iff_mem]
+    rw [conormalCoeff_toHausdorffReduction, Ideal.Quotient.eq_zero_iff_mem]
   refine ⟨fun h ↦ ?_, fun ⟨hf, h⟩ ↦ ?_⟩
   · have hf : f ∈ regularIdeal ι k :=
       closure_minimal (Ideal.pow_le_self two_ne_zero) (isClosed_regularIdeal ι k) h

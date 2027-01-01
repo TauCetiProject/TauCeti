@@ -35,15 +35,16 @@ restricts to the projection on `I`.
 * `Derivation.liftHausdorffConormal`: the functional on the Hausdorff conormal module defined
   by a continuous derivation.
 * `AlgHom.sectionDerivation`: the derivation `a ↦ [a - σ (a mod I)]`.
-* `TauCeti.continuousDerivationSubmodule.compAlgebraMap`,
-  `TauCeti.continuousDerivationSubmodule.toNormal`: the maps of the normal sequence.
+* `TauCeti.continuousDerivationSubmodule.toNormal`: the second map of the normal sequence. The first
+  one is the composition with the projection `A → A ⧸ I`, a case of
+  `TauCeti.continuousDerivationSubmodule.compAlgebraMap`.
 
 ## Main results
 
-* `TauCeti.continuousDerivationSubmodule.compAlgebraMap_injective`,
-  `TauCeti.continuousDerivationSubmodule.exact_compAlgebraMap_toNormal`,
-  `TauCeti.continuousDerivationSubmodule.toNormal_surjective`: the normal sequence is exact, on the
-  right if there is a continuous section.
+* `TauCeti.continuousDerivationSubmodule.exact_compAlgebraMap_toNormal`,
+  `TauCeti.continuousDerivationSubmodule.toNormal_surjective`: the normal sequence is exact in the
+  middle, and on the right if there is a continuous section. Exactness on the left is the case
+  `A → A ⧸ I` of `TauCeti.continuousDerivationSubmodule.compAlgebraMap_injective`.
 -/
 
 public section
@@ -81,9 +82,10 @@ theorem liftHausdorffConormal_toHausdorffReduction (D : Derivation k A N) (hD : 
 /-- The functional defined by `D` vanishes exactly when `D` vanishes on `I`. -/
 theorem liftHausdorffConormal_eq_zero_iff {D : Derivation k A N} {hD : Continuous D} :
     D.liftHausdorffConormal (I := I) hD = 0 ↔ ∀ a ∈ I, D a = 0 := by
-  refine ⟨fun h a ha ↦ ?_, fun h ↦ Ideal.HausdorffReduction.hom_ext fun x ↦ ?_⟩
+  refine ⟨fun h a ha ↦ ?_, fun h ↦ ?_⟩
   · simpa using congr($h (I.toHausdorffReduction ⟨a, ha⟩))
-  · simpa using h x x.property
+  · ext x
+    simpa using h x x.property
 
 end Derivation
 
@@ -175,8 +177,8 @@ conormal module. -/
 def toNormal :
     continuousDerivationSubmodule k A N →ₗ[A] (I.HausdorffConormal →L[A ⧸ I] N) where
   toFun D := D.val.liftHausdorffConormal (mem_continuousDerivationSubmodule.1 D.property)
-  map_add' _ _ := Ideal.HausdorffReduction.hom_ext fun _ ↦ by simp
-  map_smul' _ _ := Ideal.HausdorffReduction.hom_ext fun _ ↦ by simp
+  map_add' _ _ := by ext; simp
+  map_smul' _ _ := by ext; simp
 
 /-- The normal component of `D` is the functional on the conormal module defined by `D`. -/
 theorem toNormal_apply (D : continuousDerivationSubmodule k A N) :
@@ -186,7 +188,7 @@ theorem toNormal_apply (D : continuousDerivationSubmodule k A N) :
 
 /-- The normal component of `D` sends the class of `x` to `D x`. -/
 @[simp]
-theorem toNormal_apply_mk (D : continuousDerivationSubmodule k A N) (x : I) :
+theorem toNormal_toHausdorffReduction (D : continuousDerivationSubmodule k A N) (x : I) :
     toNormal k I N D (I.toHausdorffReduction x) = D.val x := by
   rw [toNormal_apply, Derivation.liftHausdorffConormal_toHausdorffReduction]
 
@@ -201,50 +203,20 @@ theorem toNormal_surjective {σ : A ⧸ I →ₐ[k] A} (hσ : ∀ x, Ideal.Quoti
     φ.continuous.comp (σ.continuous_sectionDerivation hσ hcont)
   refine ⟨⟨(φ.toLinearMap.restrictScalars A).compDer (σ.sectionDerivation hσ),
     mem_continuousDerivationSubmodule.2 <| h.congr fun a ↦ by simp⟩, ?_⟩
-  refine Ideal.HausdorffReduction.hom_ext fun x ↦ ?_
+  ext x
   simp
 
 end Normal
 
-variable [IsScalarTower k (A ⧸ I) N] [ContinuousConstSMul (A ⧸ I) N]
-
-omit [IsSemitopologicalRing A] in
-/-- The composition of continuous derivations of `A ⧸ I` with the projection `A → A ⧸ I`, the
-restriction of Mathlib's `Derivation.compAlgebraMapL`. It is the inclusion of the vector fields on
-the subspace `Y` defined by `I` into the vector fields on `X` along `Y`. -/
-def compAlgebraMap :
-    continuousDerivationSubmodule k (A ⧸ I) N →ₗ[A] continuousDerivationSubmodule k A N :=
-  ((Derivation.compAlgebraMapL k A (A ⧸ I) N).restrictScalars A).restrict
-      (p := (continuousDerivationSubmodule k (A ⧸ I) N).restrictScalars A) (fun D hD ↦
-    have h : Continuous fun a ↦ D (Ideal.Quotient.mk I a) :=
-      (mem_continuousDerivationSubmodule.1 ((Submodule.restrictScalars_mem _ _ _).1 hD)).comp
-        continuous_quot_mk
-    mem_continuousDerivationSubmodule.2 <| h.congr fun a ↦ by simp) ∘ₗ
-  ((continuousDerivationSubmodule k (A ⧸ I) N).restrictScalarsEquiv
-    A).symm.toLinearMap.restrictScalars A
-
-omit [IsSemitopologicalRing A] in
-/-- The composition of `D` with the projection sends `a` to the value of `D` at the class of `a`. -/
-@[simp]
-theorem compAlgebraMap_apply (D : continuousDerivationSubmodule k (A ⧸ I) N) (a : A) :
-    (compAlgebraMap k I N D).val a = D.val (Ideal.Quotient.mk I a) := by
-  rw [compAlgebraMap, LinearMap.comp_apply, LinearMap.restrict_apply]
-  simp
-
-omit [IsSemitopologicalRing A] in
-/-- Exactness of the normal sequence on the left. -/
-theorem compAlgebraMap_injective : Function.Injective (compAlgebraMap k I N) := by
-  intro D E h
-  refine Subtype.ext (Derivation.ext (Ideal.Quotient.mk_surjective.forall.2 fun a ↦ ?_))
-  rw [← compAlgebraMap_apply, h, compAlgebraMap_apply]
-
-variable [T1Space N]
+variable [IsScalarTower k (A ⧸ I) N] [ContinuousConstSMul (A ⧸ I) N] [T1Space N]
 
 /-- **Exactness of the normal sequence in the middle**: a continuous derivation of `A` with values
 in a topological `A ⧸ I`-module with closed points has the normal component zero exactly when it
-comes from a continuous derivation of `A ⧸ I`. -/
+comes from a continuous derivation of `A ⧸ I`. The first map is the composition with the projection
+`A → A ⧸ I`, which is the algebra map of `A ⧸ I` by definition. -/
 theorem exact_compAlgebraMap_toNormal :
-    Function.Exact (compAlgebraMap k I N) (toNormal k I N) := by
+    Function.Exact
+      (compAlgebraMap k N (C := A ⧸ I) (I.continuous_mkQ.congr fun _ ↦ rfl)) (toNormal k I N) := by
   intro D
   rw [toNormal_apply, Derivation.liftHausdorffConormal_eq_zero_iff]
   refine ⟨fun h ↦ ?_, ?_⟩
@@ -253,9 +225,10 @@ theorem exact_compAlgebraMap_toNormal :
         (mem_continuousDerivationSubmodule.1 D.property).congr fun a ↦
           (Derivation.liftQuotient_mk I D.val h a).symm⟩, ?_⟩
     ext a
-    rw [compAlgebraMap_apply, Derivation.liftQuotient_mk]
+    rw [compAlgebraMap_apply, Ideal.Quotient.algebraMap_eq, Derivation.liftQuotient_mk]
   · rintro ⟨E, rfl⟩ a ha
-    rw [compAlgebraMap_apply, Ideal.Quotient.eq_zero_iff_mem.2 ha, map_zero]
+    rw [compAlgebraMap_apply, Ideal.Quotient.algebraMap_eq, Ideal.Quotient.eq_zero_iff_mem.2 ha,
+      map_zero]
 
 end NormalSequence
 

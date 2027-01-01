@@ -53,7 +53,8 @@ derivation of `A` with values in Hausdorff topological modules over `A ⧸ I`.
   `TauCeti.LaurentCoordinateAlgebra.regularRestriction_surjective`: the conormal sequence is exact.
 * `TauCeti.LaurentCoordinateAlgebra.toNormal_regularIdeal_surjective`: the normal sequence is exact
   on the right.
-* `TauCeti.LaurentCoordinateAlgebra.completeSpace_regularConormal`: the conormal module is complete.
+* `TauCeti.LaurentCoordinateAlgebra.completeSpace_hausdorffConormal_regularIdeal`: the conormal
+  module is complete.
 
 ## References
 
@@ -119,7 +120,7 @@ end CompleteLift
 variable (ι k) in
 /-- The conormal module of the regular tuples is complete, for the uniform structure of its
 topological additive group. -/
-theorem completeSpace_regularConormal :
+theorem completeSpace_hausdorffConormal_regularIdeal :
     @CompleteSpace ((regularIdeal ι k).HausdorffConormal)
       (IsTopologicalAddGroup.rightUniformSpace _) := by
   have : IsUniformAddGroup (regularIdeal ι k) :=
@@ -141,7 +142,7 @@ private theorem exists_regularRetraction :
   haveI : IsUniformAddGroup ((regularIdeal ι k).HausdorffConormal) :=
     isUniformAddGroup_of_addCommGroup
   haveI : CompleteSpace ((regularIdeal ι k).HausdorffConormal) :=
-    completeSpace_regularConormal ι k
+    completeSpace_hausdorffConormal_regularIdeal ι k
   exists_forall_apply_d_eq _ <|
     AlgHom.continuous_sectionDerivation _ _ continuous_of_discreteTopology
 
@@ -265,7 +266,7 @@ theorem hausdorffReduction_regularIdeal_hom_ext {M : Type*} [AddCommGroup M]
       ψ (toHausdorffReduction _ (d ι k (coord i j)))) : φ = ψ := by
   let : Module 𝒜 M := .restrictScalars 𝒜 𝒜₀ M
   have : IsScalarTower 𝒜 𝒜₀ M := .restrictScalars 𝒜 𝒜₀ M
-  refine Ideal.HausdorffReduction.hom_ext fun ξ ↦ ?_
+  ext ξ
   let π : Ω →L[𝒜] (regularIdeal ι k).HausdorffReduction Ω :=
     toHausdorffReduction (regularIdeal ι k)
   have hπ := CompletedDifferential.linearMap_ext_of_continuous
@@ -310,7 +311,8 @@ variable (ι k) in
 /-- **Exactness of the normal sequence of the regular tuples on the right**: every continuous
 functional on the conormal module with values in a topological `A ⧸ I`-module `N` with closed points
 is the normal component of a continuous derivation `A → N`. Exactness on the left and in the middle
-holds for every ideal (`TauCeti.continuousDerivationSubmodule.compAlgebraMap_injective`,
+holds for every ideal (`TauCeti.continuousDerivationSubmodule.compAlgebraMap_injective`, for the
+surjective algebra map `A → A ⧸ I`, and
 `TauCeti.continuousDerivationSubmodule.exact_compAlgebraMap_toNormal`). -/
 theorem toNormal_regularIdeal_surjective (N : Type*) [AddCommGroup N] [Module k N]
     [Module (LaurentCoordinateAlgebra ι k) N]
