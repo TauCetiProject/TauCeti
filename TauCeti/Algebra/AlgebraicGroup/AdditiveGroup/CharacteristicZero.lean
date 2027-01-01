@@ -12,6 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.AdjointWeight
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Unipotent
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Convolution
+import TauCeti.LinearAlgebra.SymmetricAlgebra.Basic
 
 /-!
 # Homomorphisms from the additive group in characteristic zero
@@ -65,6 +66,22 @@ theorem factorial_smul_convPrecomp_coeff (x : H →ₐc[R] SymmetricAlgebra R R)
     n.factorial • x.toCoalgHom.convPrecomp (toConv (coeff R n)) =
       x.toCoalgHom.convPrecomp (toConv (coeff R 1)) ^ n := by
   rw [← map_pow, toConv_coeff_one_pow, map_nsmul]
+
+/-- **The functions on `𝔾ₐ` that extend to `G` are stable under divided derivatives**: for a
+homomorphism `x : 𝔾ₐ → G` and a function `a` on `G`, the divided derivative of order `d` of the
+polynomial `a ∘ x` is again of the form `b ∘ x`. -/
+theorem exists_coeff_eq_choose_smul (x : H →ₐc[R] SymmetricAlgebra R R) (a : H) (d : ℕ) :
+    ∃ b : H, ∀ m, coeff R m (x b) = (m + d).choose m • coeff R (m + d) (x a) := by
+  refine ⟨TensorProduct.rid R H ((coeff R d ∘ₗ x.toCoalgHom.toLinearMap).lTensor H
+    (Coalgebra.comul (R := R) a)), fun m ↦ ?_⟩
+  have h := congrArg (fun z ↦ (x.toCoalgHom.convPrecomp z).ofConv a)
+    (toConv_coeff_mul_toConv_coeff R m d)
+  simp only [map_mul, map_nsmul, ofConv_smul, LinearMap.smul_apply] at h
+  refine .trans ?_ h
+  rw [LinearMap.convMul_apply]
+  induction Coalgebra.comul (R := R) a with
+  | add c d hc hd => simp only [map_add, hc, hd]
+  | tmul c d => simp [mul_comm]
 
 /-- A homomorphism `𝔾ₐ → G` is determined by its linear coefficient, if the additive group of the
 base ring has no torsion. -/
@@ -160,17 +177,7 @@ theorem surjective_of_coeff_ne_zero [Semiring H] [Bialgebra k H]
     have := S.le_max' m ((hS m).mpr h)
     lia
   -- The `d`-th divided derivative of `a ∘ x` is linear, and it is the restriction of a translate.
-  obtain ⟨b, hb⟩ : ∃ b : H, ∀ m, coeff k m (x b) = (m + d).choose m • coeff k (m + d) (x a) := by
-    refine ⟨TensorProduct.rid k H ((coeff k d ∘ₗ x.toCoalgHom.toLinearMap).lTensor H
-      (Coalgebra.comul (R := k) a)), fun m ↦ ?_⟩
-    have h := congrArg (fun z ↦ (x.toCoalgHom.convPrecomp z).ofConv a)
-      (toConv_coeff_mul_toConv_coeff k m d)
-    simp only [map_mul, map_nsmul, ofConv_smul, LinearMap.smul_apply] at h
-    refine .trans ?_ h
-    rw [LinearMap.convMul_apply]
-    induction Coalgebra.comul (R := k) a with
-    | add c d hc hd => simp only [map_add, hc, hd]
-    | tmul c d => simp [mul_comm]
+  obtain ⟨b, hb⟩ := x.exists_coeff_eq_choose_smul a d
   have h₁ : coeff k 1 (x b) ≠ 0 := by
     rw [hb, add_comm 1 d, add_comm d 1, Nat.choose_one_right, add_comm 1 d, nsmul_eq_mul]
     exact mul_ne_zero (Nat.cast_ne_zero.mpr d.succ_ne_zero) hc
@@ -191,13 +198,11 @@ theorem surjective_of_coeff_ne_zero [Semiring H] [Bialgebra k H]
     have h : coeff k 1 (x b) • ι k k 1 ∈ x.toAlgHom.range :=
       hx ▸ sub_mem ⟨b, rfl⟩ (algebraMap_mem _ _)
     simpa [h₁] using Subalgebra.smul_mem _ h (coeff k 1 (x b))⁻¹
-  have h : Submodule.span k (Set.range (monomialBasis k)) ≤ x.toAlgHom.range.toSubmodule := by
-    rw [Submodule.span_le]
-    rintro _ ⟨m, rfl⟩
-    rw [monomialBasis_apply]
-    exact pow_mem hι m
-  rw [(monomialBasis k).span_eq] at h
-  exact fun c ↦ h (Submodule.mem_top (x := c))
+  have h : x.toAlgHom.range = ⊤ := by
+    rw [eq_top_iff, ← adjoin_range_ι, Algebra.adjoin_le_iff]
+    rintro _ ⟨c, rfl⟩
+    simpa [← map_smul] using Subalgebra.smul_mem _ hι c
+  exact (AlgHom.range_eq_top _).mp h
 
 /-- **A nontrivial homomorphism from `𝔾ₐ` is a closed immersion** over a field of characteristic
 zero. -/
