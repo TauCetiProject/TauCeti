@@ -40,7 +40,8 @@ noncomputable def compactMatrixCoefficient :
     IntertwiningMap (ρ.smoothDual.externalTensor ρ) (compactlySupportedTwoSidedRep A G A) where
   toLinearMap := TensorProduct.lift <| LinearMap.mk₂ A
     (fun l v ↦ ⟨⟨fun g ↦ (l : Dual A V) (ρ g⁻¹ v),
-        ((ρ.isLocallyConstant_orbit v).comp_continuous continuous_inv).comp _⟩,
+        by simpa [Function.comp_def, matrixCoefficient_apply] using
+          (ρ.isLocallyConstant_matrixCoefficient l v).comp_continuous continuous_inv⟩,
       mem_compactlySupported.2 <| by
         simpa [Function.comp_def, matrixCoefficient_apply] using
           (HasCompactMatrixCoefficients.hasCompactSupport_matrixCoefficient l.property

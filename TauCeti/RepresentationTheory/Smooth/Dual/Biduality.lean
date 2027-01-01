@@ -135,8 +135,8 @@ theorem smoothDualEval_injective [Module.Projective A V] (hG : TauCeti.HasCofina
     Function.Injective ρ.smoothDualEval := by
   obtain ⟨_, hU₀, hA, -⟩ := hG.exists_le ⊤
   refine (injective_iff_map_eq_zero _).2 fun v hv ↦ by_contra fun h ↦ ?_
-  obtain ⟨l, hl⟩ := ρ.exists_smoothDual_apply_ne_zero hU₀ hA h
-  exact hl (by simpa using LinearMap.congr_fun (congrArg Subtype.val hv) l)
+  obtain ⟨l, hl, hlv⟩ := ρ.exists_mem_smoothVectors_dual_apply_ne_zero hU₀ hA h
+  exact hlv (by simpa using LinearMap.congr_fun (congrArg Subtype.val hv) ⟨l, hl⟩)
 
 /-- A smooth representation over a commutative ring is isomorphic to its smooth bidual by
 evaluation exactly when its fixed module under each compact open subgroup of invertible pro-order

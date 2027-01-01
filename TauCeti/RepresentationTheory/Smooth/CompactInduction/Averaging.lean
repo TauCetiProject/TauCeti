@@ -225,9 +225,8 @@ theorem averageToCompactInduction_smul {U₁ : OpenSubgroup H} (hU₁ : IsCompac
         CompactOpens.mem_smul_iff_inv_smul_mem, smul_eq_mul, Subgroup.coe_mul, mul_inv_rev,
         mul_assoc]
   rw [Units.smul_def, Submodule.coe_smul, Submodule.coe_smul, Pi.smul_apply,
-    averageToCompactInduction_val, averageToCompactInduction_val, averageFun, averageFun, hf,
-    integratedAction_compactlySupportedRightRep, rightTranslation_apply_eq_smul hU₁ h₁,
-    integratedAction_smul_measure, map_inv]
+    averageToCompactInduction_val, averageToCompactInduction_val, ← Units.smul_def, averageFun, hf,
+    integratedAction_compactlySupportedRightRep_eq_smul μ σ hU₁ h₁, averageFun]
 
 /-- For compact open subgroups `K' ≤ K` of `G`, the average over `g K` is the sum of the averages
 over the sets `g K' r⁻¹`, where `r` runs through representatives of the left cosets `K / K'`. -/

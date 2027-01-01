@@ -454,10 +454,10 @@ theorem HasFormalDegree.isIrreducible [Nontrivial ρ.dual.smoothVectors.toSubmod
     exact hN (eq_bot_iff.2 fun w hw ↦ by simpa using h0 w hw)
   -- For a smooth `l` with `l(w) ≠ 0`, Schur orthogonality writes every vector `v` as the action of
   -- a test function on `w`.
-  obtain ⟨l, hl⟩ := ρ.exists_smoothDual_apply_ne_zero hU₀ hA hw
+  obtain ⟨l, hls, hl⟩ := ρ.exists_mem_smoothVectors_dual_apply_ne_zero hU₀ hA hw
   have hv := N.toSubmodule.smul_mem d <| integratedAction_mem μ ρ
-    (fun g _ hx ↦ N.apply_mem_toSubmodule g hx) (ρ.compactMatrixCoefficient (l ⊗ₜ v)) hwN
-  rw [h l v w] at hv
+    (fun g _ hx ↦ N.apply_mem_toSubmodule g hx) (ρ.compactMatrixCoefficient (⟨l, hls⟩ ⊗ₜ v)) hwN
+  rw [h ⟨l, hls⟩ v w] at hv
   exact (N.toSubmodule.smul_mem_iff hl).1 hv
 
 /-- A representation with a formal degree is admissible, over a field if `G` has a compact open
@@ -540,11 +540,12 @@ theorem hasFormalDegree_formalDegree : ρ.HasFormalDegree μ (ρ.formalDegree μ
   obtain ⟨c, hc⟩ := exists_integratedAction_compactMatrixCoefficient_eq_smul hEnd hμr
   obtain ⟨U₀, hU₀, hA⟩ := exists_hasUnitProOrder_of_ne_zero hμ
   obtain ⟨v, hv⟩ := exists_ne (0 : V)
-  obtain ⟨l, hl⟩ := ρ.exists_smoothDual_apply_ne_zero hU₀ hA hv
-  obtain ⟨U, hU⟩ := mem_smoothVectors_iff_exists_openSubgroup.1 l.property
+  obtain ⟨l, hls, hl⟩ := ρ.exists_mem_smoothVectors_dual_apply_ne_zero hU₀ hA hv
+  obtain ⟨U, hU⟩ := mem_smoothVectors_iff_exists_openSubgroup.1 hls
   obtain ⟨hK, w, hw⟩ :=
     exists_isCompact_and_integratedAction_compactMatrixCoefficient_eq_apply_smul (μ := μ) (U₀ ⊓ U)
-      (fun _ hx ↦ hU hx.2) (by rintro rfl; simp at hl)
+      (l := ⟨l, hls⟩) (fun _ hx ↦ hU hx.2)
+      (fun h ↦ hl (by simpa using LinearMap.congr_fun (congrArg Subtype.val h) v))
   have hc0 : c ≠ 0 := by
     rintro rfl
     exact smul_ne_zero

@@ -20,7 +20,7 @@ equivalence commutes with smooth transposes for compact open subgroups of invert
 In particular, a fixed smooth functional is determined by its values on the fixed vectors. Every
 smooth functional is fixed by such a subgroup as soon as one exists, and then the smooth functionals
 on a projective module also separate nonzero vectors from zero
-(`Representation.exists_smoothDual_apply_ne_zero`).
+(`Representation.exists_mem_smoothVectors_dual_apply_ne_zero`).
 The general restriction square for every subgroup is proved in `RepresentationTheory.Invariants`.
 
 Over a field, fixed smooth functionals lift along an injective map into a smooth representation
@@ -199,9 +199,9 @@ end Invariants
 /-- **The smooth dual separates a nonzero vector from zero**: if `V` is projective and some compact
 open subgroup has invertible pro-order, then for every `v ≠ 0` there is a smooth linear form `l`
 with `l v ≠ 0`. -/
-theorem exists_smoothDual_apply_ne_zero [Module.Projective A V] {U₀ : OpenSubgroup G}
+theorem exists_mem_smoothVectors_dual_apply_ne_zero [Module.Projective A V] {U₀ : OpenSubgroup G}
     (hU₀ : IsCompact (U₀ : Set G)) (hA : TauCeti.HasUnitProOrder A U₀) {v : V} (hv : v ≠ 0) :
-    ∃ l : ρ.dual.smoothVectors.toSubmodule, (l : Dual A V) v ≠ 0 := by
+    ∃ l ∈ ρ.dual.smoothVectors, l v ≠ 0 := by
   obtain ⟨U, hUc, hU, hUv⟩ :=
     exists_openSubgroup_forall_apply_eq_self_of_mem_smoothVectors ρ hU₀ hA (v := v)
       (by simp [smoothVectors_eq_top])
@@ -209,7 +209,7 @@ theorem exists_smoothDual_apply_ne_zero [Module.Projective A V] {U₀ : OpenSubg
   have : IsSmooth (ρ.comp U.toSubgroup.subtype) := IsSmooth.comp (ρ := ρ) continuous_subtypeVal
   -- Average a linear form that does not vanish at `v` over a subgroup `U` fixing `v`.
   obtain ⟨l, hl⟩ := Module.Projective.exists_dual_ne_zero A hv
-  refine ⟨⟨_, ρ.comp_smoothAverage_mem_smoothVectors_dual U hU l⟩, ?_⟩
+  refine ⟨_, ρ.comp_smoothAverage_mem_smoothVectors_dual U hU l, ?_⟩
   rwa [LinearMap.comp_apply, smoothAverage_apply_of_mem_invariants _ hU fun u ↦ hUv u u.property]
 
 /-- The smooth dual of a nonzero smooth representation on a projective module is nonzero if some
@@ -218,8 +218,8 @@ theorem nontrivial_smoothDual [Module.Projective A V] [Nontrivial V] {U₀ : Ope
     (hU₀ : IsCompact (U₀ : Set G)) (hA : TauCeti.HasUnitProOrder A U₀) :
     Nontrivial ρ.dual.smoothVectors.toSubmodule := by
   obtain ⟨v, hv⟩ := exists_ne (0 : V)
-  obtain ⟨l, hl⟩ := ρ.exists_smoothDual_apply_ne_zero hU₀ hA hv
-  exact ⟨l, 0, by rintro rfl; simp at hl⟩
+  obtain ⟨l, hl, hlv⟩ := ρ.exists_mem_smoothVectors_dual_apply_ne_zero hU₀ hA hv
+  exact ⟨⟨l, hl⟩, 0, fun h ↦ hlv (by simpa using LinearMap.congr_fun (congrArg Subtype.val h) v)⟩
 
 section Field
 
