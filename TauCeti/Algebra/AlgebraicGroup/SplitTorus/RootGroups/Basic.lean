@@ -103,6 +103,15 @@ namespace RootGroups
 
 variable {T : SplitMaximalTorus R H r} {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y}
   (D : T.RootGroups P)
+
+/-- Transport of a system of root groups along an equality of split maximal tori does not change the
+root groups. -/
+@[simp]
+theorem rootHom_eqRec {T' : SplitMaximalTorus R H r} (h : T = T') (i : ι) :
+    (h ▸ D : T'.RootGroups P).rootHom i = D.rootHom i := by
+  subst h
+  rfl
+
 variable {A : Type*} [CommRing A] [Algebra R A]
 
 /-- The root group `x_i : 𝔾ₐ → G` on `A`-points. -/

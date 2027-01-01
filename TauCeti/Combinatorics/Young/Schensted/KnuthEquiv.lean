@@ -53,6 +53,10 @@ related by a Knuth relation. Hence:
   inserting the other entries of the first row into the lower rows
   (`TauCeti.robinsonSchensted_filter_gt_fst`).
 
+Knuth equivalence of words of natural numbers also preserves the ballot condition of the
+Littlewood--Richardson rule, which is imposed on the word read backwards
+(`List.KnuthEquiv.isLatticeWord_reverse_iff`).
+
 ## Main definitions
 
 * `List.rowsKnuthReadingWord`: the Knuth reading word of a list of rows.
@@ -167,6 +171,30 @@ theorem rowsKnuthReadingWord_map_filter (p : α → Bool) (rows : List (List α)
 theorem rowsKnuthReadingWord_filter_not_isEmpty (rows : List (List α)) :
     rowsKnuthReadingWord (rows.filter (!·.isEmpty)) = rows.rowsKnuthReadingWord := by
   simp [rowsKnuthReadingWord_def, ← filter_reverse, flatten_filter_not_isEmpty]
+
+/-- **The ballot condition read from the right is invariant under Knuth equivalence**: if two words
+of natural numbers are Knuth equivalent and one of them read backwards is a lattice word, then so is
+the other read backwards. -/
+theorem KnuthEquiv.isLatticeWord_reverse_iff {u v : List ℕ} (h : KnuthEquiv u v) :
+    u.reverse.IsLatticeWord ↔ v.reverse.IsLatticeWord := by
+  refine Relation.eqvGen_le (r' := InvImage (· ↔ ·) fun w : List ℕ => w.reverse.IsLatticeWord)
+    (fun u v h => ?_) _ _ (knuthEquiv_iff_eqvGen.mp h)
+  -- Read backwards, only the prefixes that end in one of the three exchanged letters matter.
+  cases h with
+  | @xzy u v x y z hxy hyz =>
+    simp only [InvImage, reverse_append, reverse_cons, reverse_nil, nil_append, ← append_assoc]
+    refine Perm.isLatticeWord_append_congr_left (by simp [perm_append_left_iff, Perm.swap]) ?_ _
+    simp only [isLatticeWord_append_singleton, and_assoc, count_append, count_singleton, beq_iff_eq]
+    refine and_congr_right fun hv => and_congr_right fun hy => ?_
+    have hc := hv.count_succ_le
+    obtain - | x := x <;> obtain - | y := y <;> obtain - | z := z <;> grind
+  | @yxz u v x y z hxy hyz =>
+    simp only [InvImage, reverse_append, reverse_cons, reverse_nil, nil_append, ← append_assoc]
+    refine Perm.isLatticeWord_append_congr_left (by simp [perm_append_left_iff, Perm.swap]) ?_ _
+    simp only [isLatticeWord_append_singleton, and_assoc, count_append, count_singleton, beq_iff_eq]
+    refine and_congr_right fun hv => ?_
+    have hc := hv.count_succ_le
+    obtain - | x := x <;> obtain - | y := y <;> obtain - | z := z <;> grind
 
 end List
 

@@ -37,6 +37,8 @@ hence distinct.
 * `TauCeti.exists_finsetSum_color_eq_of_min_eq`: the min-colour form, with total at most
   `mpcRowMonoNumber m 1 1 κ`.
 * `TauCeti.isFolkmanBound_iff_folkmanNumber_le`, `TauCeti.folkmanNumber_le_mpcNumber`.
+* `TauCeti.isFolkmanBound_two_iff`: for `m = 2`, a Folkman bound asks for positive `y < x` with
+  `x`, `y` and `x + y` of one colour.
 * `TauCeti.exists_injective_finsetProd_mono`: the product form, with powers of `2`.
 * Checks: `TauCeti.folkmanNumber_one`, `TauCeti.folkmanNumber_two_fin_one`,
   `TauCeti.eq_two_of_one_lt_of_prod_le_two_pow_folkmanNumber_one`.
@@ -238,6 +240,34 @@ theorem folkmanNumber_le_mpcNumber (m : ℕ) : folkmanNumber m κ ≤ mpcNumber 
       Set.eq_empty_of_forall_notMem (not_isFolkmanBound_add_two m)
     rw [folkmanNumber_eq_sInf, h, Nat.sInf_empty]
     exact Nat.zero_le _
+
+/-- The Folkman bounds for `m = 2`: a natural `n` is one exactly when every colouring has positive
+integers `y < x` with `x + y ≤ n` such that `x`, `y` and `x + y` have one colour. These are the
+three nonempty subset sums of the generators `x, y`. -/
+theorem isFolkmanBound_two_iff : IsFolkmanBound 2 κ n ↔ ∀ χ : ℕ → κ, ∃ x y : ℕ,
+    0 < y ∧ y < x ∧ x + y ≤ n ∧ χ y = χ x ∧ χ (x + y) = χ x := by
+  refine forall_congr' fun χ ↦
+    ⟨fun ⟨x, hx, hpos, hsum, hχ⟩ ↦ ?_, fun ⟨x, y, hy, hyx, hxy, h₁, h₂⟩ ↦ ?_⟩
+  · -- The singletons and `univ` give the three subset sums `x 0`, `x 1`, `x 0 + x 1`.
+    have h₀ := hχ {1} {0} (singleton_nonempty _) (singleton_nonempty _)
+    have hu₀ := hχ univ {0} univ_nonempty (singleton_nonempty _)
+    have hu₁ := hχ univ {1} univ_nonempty (singleton_nonempty _)
+    simp only [sum_singleton, Fin.sum_univ_two] at h₀ hu₀ hu₁ hsum
+    have h01 : x 0 ≠ x 1 := fun h ↦ absurd (hx h) (by decide)
+    have := hpos 0
+    have := hpos 1
+    rcases Nat.lt_or_gt_of_ne h01 with h | h
+    · exact ⟨x 1, x 0, by omega, h, by omega, h₀.symm, by rwa [add_comm]⟩
+    · exact ⟨x 0, x 1, by omega, h, by omega, h₀, hu₀⟩
+  · -- Every nonempty subset sum of `![x, y]` is `x`, `y` or `x + y`, all of the colour of `x`.
+    have hsum (I : Finset (Fin 2)) (hI : I.Nonempty) : χ (∑ i ∈ I, ![x, y] i) = χ x := by
+      have : ∀ I : Finset (Fin 2), I.Nonempty → I = {0} ∨ I = {1} ∨ I = univ := by decide
+      rcases this I hI with rfl | rfl | rfl <;> simp [Fin.sum_univ_two, h₁, h₂]
+    refine ⟨![x, y], ?_, ?_, by simpa [Fin.sum_univ_two] using hxy, fun I J hI hJ ↦
+      (hsum I hI).trans (hsum J hJ).symm⟩
+    · simp [Function.Injective, Fin.forall_fin_two, hyx.ne, hyx.ne']
+    · simp only [Fin.forall_fin_two, Matrix.cons_val_zero, Matrix.cons_val_one]
+      omega
 
 /-- Check: with one colour and `m = 2`, the Folkman number is `3`, attained by the generators
 `2, 1`. -/

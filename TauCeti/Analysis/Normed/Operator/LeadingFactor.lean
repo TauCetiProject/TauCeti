@@ -19,7 +19,7 @@ point of order `k`.
 
 Off `a`, the exponent `k` and the leading value `F a` of such a factorization are unique
 (`ContinuousAt.eq_and_eq_of_eventuallyEq_comp_lsmul_sub_pow`); this is the analogue for
-precomposition of `ContinuousAt.eq_and_eq_of_eventuallyEq_sub_zpow_smul`. The proof cancels
+precomposition of `ContinuousAt.eq_and_eq_of_frequently_sub_zpow_smul_eq`. The proof cancels
 nonzero multipliers (`ContinuousLinearMap.eq_comp_lsmul_of_comp_lsmul_eq`), and precomposing with a
 nonzero multiplier does not change the range (`ContinuousLinearMap.range_comp_lsmul`) or
 injectivity (`ContinuousLinearMap.injective_comp_lsmul_iff`). Off `a`,
