@@ -57,7 +57,8 @@ distance to `⊥`, both for sets and for classes (`TauCeti.FiniteMeasuredSets.ed
 `TauCeti.FiniteMeasuredSets.dist_mk_bot`). For a finite measure the whole space has finite
 measure, so the sets and their classes also have complements and form Boolean algebras
 (`TauCeti.FiniteMeasuredSets.instBooleanAlgebra`,
-`TauCeti.FiniteMeasuredSets.instBooleanAlgebraSeparationQuotient`).
+`TauCeti.FiniteMeasuredSets.instBooleanAlgebraSeparationQuotient`), and complement preserves the
+distance between classes (`TauCeti.FiniteMeasuredSets.dist_compl_compl`).
 
 Separability of this metric space is separability of the measure
 (`TauCeti.FiniteMeasuredSets.separableSpace_separationQuotient_iff`). This is the condition on
@@ -405,6 +406,15 @@ theorem dist_sdiff_sdiff_le : ∀ a b a' b' : SeparationQuotient (FiniteMeasured
   surjective_mk.forall₂.2 fun s t ↦ surjective_mk.forall₂.2 fun s' t' ↦ by
     simpa only [← mk_sdiff, dist_edist, edist_mk] using
       ENNReal.toReal_le_add (edist_sdiff_sdiff_le s t s' t') (edist_ne_top _ _) (edist_ne_top _ _)
+
+/-- For a finite measure, complement preserves the distance between classes of sets modulo null
+sets. -/
+@[simp]
+theorem dist_compl_compl [IsFiniteMeasure μ] (a b : SeparationQuotient (FiniteMeasuredSets μ)) :
+    dist aᶜ bᶜ = dist a b := by
+  obtain ⟨s, rfl⟩ := surjective_mk a
+  obtain ⟨t, rfl⟩ := surjective_mk b
+  rw [← mk_compl, ← mk_compl, dist_mk_mk, dist_mk_mk, coe_compl, coe_compl, compl_symmDiff_compl]
 
 /-- A measure is separable exactly when the metric space of its finite-measure sets modulo null
 sets is separable. -/

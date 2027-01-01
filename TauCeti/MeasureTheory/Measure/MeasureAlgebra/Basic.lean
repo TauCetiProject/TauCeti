@@ -61,7 +61,9 @@ nonseparable `L∞`.
   algebra of a finite measure.
 * `TauCeti.MeasureAlgebra.completionIsometryEquiv`: completing `μ` does not change its measure
   algebra; the equivalence preserves the distance, the order
-  (`TauCeti.MeasureAlgebra.completionIsometryEquiv_le_iff`) and the measure
+  (`TauCeti.MeasureAlgebra.completionIsometryEquiv_le_iff`), the Boolean operations
+  (`TauCeti.MeasureAlgebra.completionIsometryEquiv_sup`, `completionIsometryEquiv_inf`,
+  `completionIsometryEquiv_sdiff` and `completionIsometryEquiv_compl`) and the measure
   (`TauCeti.MeasureAlgebra.measure_completionIsometryEquiv`).
 
 ## References
@@ -524,6 +526,51 @@ theorem completionIsometryEquiv_le_iff (a b : MeasureAlgebra μ) :
   -- `NullMeasurableSpace α μ` is a type synonym of `α`, so the two sides are the same almost
   -- everywhere inclusion, stated for sets in `NullMeasurableSpace α μ` and for sets in `α`.
   rfl
+
+/-- The completion equivalence as an order isomorphism, which therefore preserves the Boolean
+operations. -/
+private def completionOrderIso : MeasureAlgebra μ ≃o MeasureAlgebra μ.completion where
+  toEquiv := (completionIsometryEquiv μ).toEquiv
+  map_rel_iff' := completionIsometryEquiv_le_iff _ _
+
+/-- The completion equivalence preserves unions. As a simp lemma it applies before `mk_sup_mk`
+combines two explicit classes. -/
+@[simp↓]
+theorem completionIsometryEquiv_sup (a b : MeasureAlgebra μ) :
+    completionIsometryEquiv μ (a ⊔ b) =
+      completionIsometryEquiv μ a ⊔ completionIsometryEquiv μ b :=
+  map_sup completionOrderIso a b
+
+/-- The completion equivalence preserves intersections. As a simp lemma it applies before
+`mk_inf_mk` combines two explicit classes. -/
+@[simp↓]
+theorem completionIsometryEquiv_inf (a b : MeasureAlgebra μ) :
+    completionIsometryEquiv μ (a ⊓ b) =
+      completionIsometryEquiv μ a ⊓ completionIsometryEquiv μ b :=
+  map_inf completionOrderIso a b
+
+/-- The completion equivalence preserves differences. As a simp lemma it applies before
+`mk_sdiff_mk` combines two explicit classes. -/
+@[simp↓]
+theorem completionIsometryEquiv_sdiff (a b : MeasureAlgebra μ) :
+    completionIsometryEquiv μ (a \ b) =
+      completionIsometryEquiv μ a \ completionIsometryEquiv μ b :=
+  map_sdiff' completionOrderIso a b
+
+/-- The completion equivalence preserves complements. As a simp lemma it applies before `compl_mk`
+rewrites the complement of an explicit class. -/
+@[simp↓]
+theorem completionIsometryEquiv_compl (a : MeasureAlgebra μ) :
+    completionIsometryEquiv μ aᶜ = (completionIsometryEquiv μ a)ᶜ :=
+  map_compl' completionOrderIso a
+
+@[simp]
+theorem completionIsometryEquiv_bot : completionIsometryEquiv μ ⊥ = ⊥ :=
+  map_bot completionOrderIso
+
+@[simp]
+theorem completionIsometryEquiv_top : completionIsometryEquiv μ ⊤ = ⊤ :=
+  map_top completionOrderIso
 
 /-- The completion equivalence preserves the measure of a class. As a simp lemma it applies before
 `completionIsometryEquiv_mk` rewrites the class. -/

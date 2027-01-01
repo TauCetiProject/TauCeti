@@ -20,9 +20,8 @@ class of `s` to the class of `s` is an isometric equivalence
 preserves union, intersection, difference, complement and the bottom and top elements, and
 preserves the measure of a class, which is its distance to `⊥`.
 
-So for finite `μ` results about either space apply to the other. For instance, complement is an
-isometry of the finite-measure classes (`TauCeti.FiniteMeasuredSets.dist_compl_compl`), and the two
-separability criteria
+So for finite `μ` results about either space apply to the other. For instance, the two separability
+criteria
 `TauCeti.FiniteMeasuredSets.separableSpace_separationQuotient_iff_separableSpace_Lp` and
 `TauCeti.MeasureAlgebra.separableSpace_iff_separableSpace_Lp`, by separability of `Lᵖ(μ; E)`,
 concern the same metric space.
@@ -147,14 +146,5 @@ theorem measure_measureAlgebraIsometryEquiv (a : SeparationQuotient (FiniteMeasu
     (measureAlgebraIsometryEquiv μ a).measure = edist a ⊥ := by
   rw [← MeasureAlgebra.edist_bot_right, ← measureAlgebraIsometryEquiv_bot,
     (measureAlgebraIsometryEquiv μ).edist_eq]
-
-/-- For a finite measure, complement preserves the distance between classes of sets modulo null
-sets. -/
-@[simp]
-theorem dist_compl_compl (a b : SeparationQuotient (FiniteMeasuredSets μ)) :
-    dist aᶜ bᶜ = dist a b := by
-  rw [← (measureAlgebraIsometryEquiv μ).dist_eq, measureAlgebraIsometryEquiv_compl,
-    measureAlgebraIsometryEquiv_compl, MeasureAlgebra.isometry_compl.dist_eq,
-    (measureAlgebraIsometryEquiv μ).dist_eq]
 
 end TauCeti.FiniteMeasuredSets
