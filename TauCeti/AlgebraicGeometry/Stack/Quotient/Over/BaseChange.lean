@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Stack.ActionQuotient
+public import TauCeti.AlgebraicGeometry.Stack.Quotient.Over
 public import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Quotient.Precomposition
 public import TauCeti.CategoryTheory.Sites.Descent.Over
 public import TauCeti.CategoryTheory.Sites.GroupoidObject.AddAction.Precomposition

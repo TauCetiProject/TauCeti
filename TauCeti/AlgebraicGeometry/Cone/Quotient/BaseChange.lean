@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Cone.Quotient
 public import TauCeti.AlgebraicGeometry.RelativeSpec.SymmetricAlgebra.Module.BaseChange
-public import TauCeti.AlgebraicGeometry.Stack.ActionQuotient.BaseChange
+public import TauCeti.AlgebraicGeometry.Stack.Quotient.Over.BaseChange
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Basic
 
 /-!
