@@ -72,18 +72,17 @@ theorem constantFamily_apply (r : P.alg) (n : ℕ+) :
   congrArg (fun x ↦ PowerSeries.C (AdjoinRoot.of _ x)) (TensorAlong.includeRightRingHom_apply r)
 
 /-- The gluing equation at `p` for the orders `m` and `n = p * m` holds for the constant family of
-`r` exactly when the images of `r` and of `φ_p r` in the completed twist `(R^(m))^_p` agree. -/
+`r` exactly when `φ_p` fixes the image of `r` in `R^_p`. -/
 private theorem taylorExtend_constantFamily_eq_taylorFrobenius_iff (p : ℕ) [Fact p.Prime]
     {m n : ℕ+} (h : (n : ℕ) = p * m) (r : P.alg) :
     P.taylorExtend p h (P.constantFamily r m) = P.taylorFrobenius p h (P.constantFamily r n) ↔
-      P.twistCompletionInclude p m (algebraMap P.alg _ r) =
-        P.twistCompletionInclude p m
-          ((P.isFrobeniusLift_adams_base p).completedEtaleFrobenius P.alg
-            (algebraMap P.alg _ r)) := by
+      (P.isFrobeniusLift_adams_base p).completedEtaleFrobenius P.alg (algebraMap P.alg _ r) =
+        algebraMap P.alg _ r := by
   rw [constantFamily_apply, constantFamily_apply, taylorExtend_C, taylorFrobenius_C,
     AdjoinRoot.map_of, AdjoinRoot.map_of, cyclotomicTransition_of, PowerSeries.C_injective.eq_iff,
     RingHom.coe_coe, twistFrobenius_one_tmul, ← twistCompletionInclude_algebraMap,
-    ← twistCompletionInclude_eq_completion_map]
+    ← twistCompletionInclude_eq_completion_map, eq_comm (b := algebraMap P.alg _ r),
+    ← (twistCompletionInclude_injective P p m).eq_iff]
   -- `AdjoinRoot.of` is injective, as `Φ_n` is monic of positive degree over a nonzero ring.
   rcases subsingleton_or_nontrivial (P.TwistCompletion p m) with hT | hT
   · exact ⟨fun _ ↦ Subsingleton.elim _ _, congrArg _⟩
@@ -98,10 +97,7 @@ theorem constantFamily_mem_taylorEqualizer_iff (r : P.alg) :
       (P.isFrobeniusLift_adams_base p).completedEtaleFrobenius P.alg (algebraMap P.alg _ r) =
         algebraMap P.alg _ r := by
   simp only [mem_taylorEqualizer_iff, taylorExtend_constantFamily_eq_taylorFrobenius_iff]
-  refine ⟨fun H p _ ↦ ?_, fun H p _ m n _ ↦ by rw [H p]⟩
-  -- The gluing equation for the orders `1` and `p` involves the completed inclusion of order `1`,
-  -- which is injective.
-  exact (twistCompletionInclude_one_injective P p (H p (m := 1) (n := ⟨p, (Fact.out :
-    p.Prime).pos⟩) (mul_one p).symm)).symm
+  exact ⟨fun H p _ ↦ H p (m := 1) (n := ⟨p, (Fact.out : p.Prime).pos⟩) (mul_one p).symm,
+    fun H p _ _ _ _ ↦ H p⟩
 
 end TauCeti.EtaleLambdaPair
