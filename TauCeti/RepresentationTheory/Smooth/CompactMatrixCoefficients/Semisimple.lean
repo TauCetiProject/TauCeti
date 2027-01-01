@@ -88,9 +88,8 @@ theorem HasCompactMatrixCoefficients.isSemisimpleRepresentation [HasCompactMatri
   obtain ⟨N, rfl⟩ := e.surjective N'
   suffices ∃ C, IsCompl N C from this.imp' e fun C hC ↦ e.isCompl hC
   -- The quotient by a maximal subrepresentation is irreducible and compact, so it splits off.
-  obtain ⟨U₀, hU₀, hA⟩ := hG.exists_openSubgroup
   have : HasCompactMatrixCoefficients U.toRepresentation :=
-    .of_injective hU₀ hA U.subtype U.subtype_injective
+    .of_injective hG U.subtype U.subtype_injective
   have : HasCompactMatrixCoefficients N.quotient := .of_surjective N.mkQ N.mkQ_surjective
   have : N.quotient.IsIrreducible :=
     Subrepresentation.isIrreducible_quotient_iff_isCoatom.2 ((e.isCoatom_iff N).1 hN')
@@ -116,9 +115,8 @@ theorem HasCompactMatrixCoefficients.exists_comp_eq_of_surjective [HasCompactMat
   -- `ρ` is a direct sum of irreducible representations, and `f` lifts on each summand.
   obtain ⟨s, e, -, hs⟩ := IsSemisimpleModule.exists_linearEquiv_dfinsupp 𝕜[G] ρ.asModule
   obtain ⟨S, hS, ⟨E⟩⟩ := exists_nonempty_equiv_directSum_isIrreducible_of_linearEquiv e hs
-  obtain ⟨U₀, hU₀, hA⟩ := hG.exists_openSubgroup
   have hSc (m) : HasCompactMatrixCoefficients (S m).toRepresentation :=
-    .of_injective hU₀ hA (S m).subtype (S m).subtype_injective
+    .of_injective hG (S m).subtype (S m).subtype_injective
   choose g hg using fun m ↦ exists_comp_eq_of_surjective_of_isIrreducible hG p hp
     ((f.comp E.symm.toIntertwiningMap).comp (IntertwiningMap.lof _ m))
   have h : p.comp (IntertwiningMap.directSumToModule g) = f.comp E.symm.toIntertwiningMap :=
@@ -139,15 +137,14 @@ theorem HasCompactMatrixCoefficients.exists_comp_eq_of_injective [HasCompactMatr
     {σ : Representation 𝕜 G U} {τ : Representation 𝕜 G U'} [IsSmooth σ]
     (i : τ.IntertwiningMap σ) (hi : Injective i) (f : τ.IntertwiningMap ρ) :
     ∃ g : σ.IntertwiningMap ρ, g.comp i = f := by
-  obtain ⟨U₀, hU₀, hA⟩ := hG.exists_openSubgroup
   have : IsSmooth τ := .of_injective i hi
   have : HasCompactMatrixCoefficients (V := ρ.dual.smoothVectors.toSubmodule) ρ.smoothDual :=
-    smoothDual hU₀ hA
+    smoothDual hG
   -- Lift the transpose of `f` along the transpose of `i`, and transpose back.
   obtain ⟨g, hg⟩ := exists_comp_eq_of_surjective
     (V := ρ.dual.smoothVectors.toSubmodule) (U := σ.dual.smoothVectors.toSubmodule)
     (U' := τ.dual.smoothVectors.toSubmodule) (ρ := ρ.smoothDual) hG i.smoothDualMap
-    (i.smoothDualMap_surjective_of_injective hi hU₀ hA) f.smoothDualMap
+    (i.smoothDualMap_surjective_of_injective hi hG) f.smoothDualMap
   refine ⟨(ρ.smoothBidualEquiv hG).symm.toIntertwiningMap.comp (smoothDualHomEquiv _ _ g),
     IntertwiningMap.ext <| LinearMap.ext fun v ↦ (ρ.smoothBidualEquiv hG).injective ?_⟩
   refine Subtype.ext <| LinearMap.ext fun l ↦ ?_

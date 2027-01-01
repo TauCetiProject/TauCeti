@@ -22,8 +22,8 @@ The general restriction square for every subgroup is proved in `RepresentationTh
 
 Over a field, fixed smooth functionals lift along an injective map into a smooth representation
 at a prescribed compact open subgroup of invertible pro-order. For two smooth representations,
-injectivity only on that subgroup's fixed vectors suffices. As every smooth functional is fixed by
-such a subgroup as soon as one exists, the smooth transpose is then surjective
+injectivity only on that subgroup's fixed vectors suffices. Cofinality of these subgroups turns
+prescribed-subgroup lifting into surjectivity of the smooth transpose
 (`Representation.IntertwiningMap.smoothDualMap_surjective_of_injective`, and
 `Representation.IntertwiningMap.exists_dualMap_eq_of_injective` for the unbundled transpose).
 
@@ -250,10 +250,11 @@ theorem IntertwiningMap.smoothDualMap_invariantsMap_surjective_of_injective
 
 omit [IsSmooth ρ] in
 /-- Over a field, the smooth transpose of an injective map into a smooth representation is
-surjective as soon as some compact open subgroup has invertible pro-order. -/
+surjective when compact open subgroups of invertible pro-order form a neighbourhood basis. -/
 theorem IntertwiningMap.smoothDualMap_surjective_of_injective (f : IntertwiningMap ρ σ)
-    (hf : Function.Injective f) {U₀ : OpenSubgroup G} (hU₀ : IsCompact (U₀ : Set G))
-    (hA : TauCeti.HasUnitProOrder k U₀) : Function.Surjective f.smoothDualMap :=
+    (hf : Function.Injective f) (hG : TauCeti.HasCofinalUnitProOrder k G) :
+    Function.Surjective f.smoothDualMap :=
+  have ⟨_, hU₀, hA⟩ := hG.exists_openSubgroup
   IntertwiningMap.surjective_of_forall_invariantsMap (V := σ.dual.smoothVectors.toSubmodule)
     (W := ρ.dual.smoothVectors.toSubmodule) (U := fun U : OpenSubgroup G ↦ U.toSubgroup)
     (hA.exists_openSubgroup_le hU₀) f.smoothDualMap fun U ⟨hUc, hU⟩ ↦
@@ -261,15 +262,14 @@ theorem IntertwiningMap.smoothDualMap_surjective_of_injective (f : IntertwiningM
       f.smoothDualMap_invariantsMap_surjective_of_injective hf U hU
 
 omit [IsSmooth ρ] in
-/-- Over a field in which some compact open subgroup has invertible pro-order, every smooth linear
-form on the source of an injective map into a smooth representation is the transpose of a smooth
-linear form on the target. This is
+/-- Over a field in which the compact open subgroups of invertible pro-order form a neighbourhood
+basis, every smooth linear form on the source of an injective map into a smooth representation is
+the transpose of a smooth linear form on the target. This is
 `IntertwiningMap.smoothDualMap_surjective_of_injective` for the unbundled transpose. -/
 theorem IntertwiningMap.exists_dualMap_eq_of_injective (f : IntertwiningMap ρ σ)
-    (hf : Function.Injective f) {U₀ : OpenSubgroup G} (hU₀ : IsCompact (U₀ : Set G))
-    (hA : TauCeti.HasUnitProOrder k U₀) {l : Dual k V} (hl : l ∈ ρ.dual.smoothVectors) :
-    ∃ m ∈ σ.dual.smoothVectors, f.dualMap m = l := by
-  obtain ⟨m, hm⟩ := f.smoothDualMap_surjective_of_injective hf hU₀ hA ⟨l, hl⟩
+    (hf : Function.Injective f) (hG : TauCeti.HasCofinalUnitProOrder k G) {l : Dual k V}
+    (hl : l ∈ ρ.dual.smoothVectors) : ∃ m ∈ σ.dual.smoothVectors, f.dualMap m = l := by
+  obtain ⟨m, hm⟩ := f.smoothDualMap_surjective_of_injective hf hG ⟨l, hl⟩
   exact ⟨m.val, m.property, LinearMap.ext fun w ↦ by
     simpa using LinearMap.congr_fun (congrArg Subtype.val hm) w⟩
 

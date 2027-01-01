@@ -14,10 +14,10 @@ public import Mathlib.CategoryTheory.Adjunction.Limits
 # Exactness of the smooth dual
 
 This file contains categorical short-exactness, `PreservesHomology` and `PreservesFiniteLimits`
-results for the smooth dual functor over a field, when some compact open subgroup has invertible
-pro-order. Over a commutative ring the functor preserves finite colimits.
+results for the smooth dual functor over a field, when compact open subgroups of invertible
+pro-order are cofinal. Over a commutative ring the functor preserves finite colimits.
 The smooth-dual adjunction supplies exactness and preservation of epimorphisms through its
-left-adjoint finite-colimit interface. Averaging over compact open subgroups supplies the remaining
+left-adjoint finite-colimit interface. Cofinal compact-open averaging supplies the remaining
 monomorphism condition in the opposite category. `Smooth.Dual.LeftExact` separately treats
 unbundled right exact pairs whose original representations need not be smooth.
 
@@ -56,9 +56,9 @@ variable {k : Type u} [Field k] {G : Type v} [Group G] [TopologicalSpace G]
   [SeparatelyContinuousMul G]
 
 /-- Over a field, the contravariant smooth dual functor carries short exact sequences to short exact
-sequences when some compact open subgroup has invertible pro-order. -/
-theorem shortExact_map_smoothDualFunctor {U₀ : OpenSubgroup G} (hU₀ : IsCompact (U₀ : Set G))
-    (hA : HasUnitProOrder k U₀) {S : ShortComplex (SmoothRep.{max u w} k G)} (hS : S.ShortExact) :
+sequences when compact open subgroups of invertible pro-order are cofinal. -/
+theorem shortExact_map_smoothDualFunctor (hG : HasCofinalUnitProOrder k G)
+    {S : ShortComplex (SmoothRep.{max u w} k G)} (hS : S.ShortExact) :
     (S.map (smoothDualFunctor k G)).ShortExact := by
   obtain ⟨hExact, hEpi⟩ :=
     (Functor.preservesFiniteColimits_iff_forall_exact_map_and_epi
@@ -76,39 +76,28 @@ theorem shortExact_map_smoothDualFunctor {U₀ : OpenSubgroup G} (hU₀ : IsComp
       (inferInstance : Mono ((smoothDualFunctor k G).map S.g).unop)
   · rw [hg]
     exact S.f.hom.hom.smoothDualMap_surjective_of_injective
-      ((mono_iff_injective S.f).mp hS.mono_f) hU₀ hA
+      ((mono_iff_injective S.f).mp hS.mono_f) hG
 
-/-- Over a field, the smooth dual preserves homology when some compact open subgroup has invertible
-pro-order. This supplies the standard exact-functor interface. -/
-theorem preservesHomology_smoothDualFunctor {U₀ : OpenSubgroup G} (hU₀ : IsCompact (U₀ : Set G))
-    (hA : HasUnitProOrder k U₀) :
+/-- Over a field, the smooth dual preserves homology when compact open subgroups of invertible
+pro-order are cofinal. This supplies the standard exact-functor interface. -/
+theorem preservesHomology_smoothDualFunctor (hG : HasCofinalUnitProOrder k G) :
     (smoothDualFunctor.{w} k G).PreservesHomology :=
   ((Functor.exact_tfae (smoothDualFunctor.{w} k G)).out 1 3).mp
-    (fun _ hS ↦ shortExact_map_smoothDualFunctor hU₀ hA hS)
+    (fun _ hS ↦ shortExact_map_smoothDualFunctor hG hS)
 
-/-- Over a field, the smooth dual functor preserves finite limits when some compact open subgroup
-has invertible pro-order. -/
-theorem preservesFiniteLimits_smoothDualFunctor {U₀ : OpenSubgroup G} (hU₀ : IsCompact (U₀ : Set G))
-    (hA : HasUnitProOrder k U₀) :
+/-- Over a field, the smooth dual functor preserves finite limits when compact open subgroups of
+invertible pro-order are cofinal. -/
+theorem preservesFiniteLimits_smoothDualFunctor (hG : HasCofinalUnitProOrder k G) :
     Limits.PreservesFiniteLimits (smoothDualFunctor.{w} k G) :=
-  have := preservesHomology_smoothDualFunctor.{w} hU₀ hA
+  have := preservesHomology_smoothDualFunctor.{w} hG
   (smoothDualFunctor.{w} k G).preservesFiniteLimits_of_preservesHomology
 
-/-- Over a field, the smooth dual functor preserves finite limits when the compact open subgroups of
-invertible pro-order form a neighbourhood basis of `1`. A definition that uses this form depends on
-a proposition only, not on the choice of a compact open subgroup. -/
-theorem _root_.TauCeti.HasCofinalUnitProOrder.preservesFiniteLimits_smoothDualFunctor
-    (hG : HasCofinalUnitProOrder k G) :
-    Limits.PreservesFiniteLimits (smoothDualFunctor.{w} k G) :=
-  have ⟨_, hU₀, hA⟩ := hG.exists_openSubgroup
-  SmoothRep.preservesFiniteLimits_smoothDualFunctor hU₀ hA
 
-/-- Over a field, the smooth dual of a projective object is injective when some compact open
-subgroup has invertible pro-order. -/
-theorem injective_smoothDualObj {U₀ : OpenSubgroup G} (hU₀ : IsCompact (U₀ : Set G))
-    (hA : HasUnitProOrder k U₀) (P : SmoothRep.{max u w} k G)
+/-- Over a field, the smooth dual of a projective object is injective when compact open subgroups of
+invertible pro-order are cofinal. -/
+theorem injective_smoothDualObj (hG : HasCofinalUnitProOrder k G) (P : SmoothRep.{max u w} k G)
     [CategoryTheory.Projective P] : CategoryTheory.Injective (smoothDualObj.{w} P) := by
-  have := preservesHomology_smoothDualFunctor.{w} hU₀ hA
+  have := preservesHomology_smoothDualFunctor.{w} hG
   have h : CategoryTheory.Injective ((smoothDualFunctor.{w} k G).leftOp.obj (.op P)) :=
     Injective.injective_of_adjoint (smoothDualAdjunction.{w} k G) (.op P)
   simpa only [Functor.leftOp_obj, Opposite.unop_op] using h

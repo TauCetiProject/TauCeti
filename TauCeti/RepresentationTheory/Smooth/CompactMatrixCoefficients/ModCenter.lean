@@ -21,7 +21,8 @@ vectors fixed by such a subgroup `K`. This file compares two conditions: the mat
 (`Representation.HasCompactMatrixCoefficientsModCenter`), and so are all the functions
 `g ↦ e_K (ρ(g) v)`. The second condition always implies the first, and over a field they are
 equivalent. For representations that are compact, not only modulo the centre, the equivalence is
-`Representation.hasCompactMatrixCoefficients_iff_hasCompactSupport_smoothAverage`.
+`Representation.hasCompactMatrixCoefficients_iff_hasCompactSupport_smoothAverage`, which assumes
+that the compact open subgroups of invertible pro-order form a neighbourhood basis of `1`.
 
 The kernel of `e_K` is the span `V(K)` of the vectors `k w - w` with `k ∈ K`, so `e_K (ρ(g) v)` is
 zero exactly when the class of `ρ(g) v` in the coinvariants `V_K = V / V(K)` is. There are two
