@@ -25,6 +25,8 @@ for the spectral analysis of the transfer operators on `C¹(Δ; ℂ)`.
 
 ## Main results
 
+* `TauCeti.contDiffOn_transferOp_iterate`: for `Re s > 1`, every iterate of the transfer operator
+  preserves continuously differentiable functions on the ordered simplex.
 * `TauCeti.norm_fderivWithin_transferOp_iterate_le`: for `Re s > 1`, the derivative of `L_s^m f`
   satisfies the two-norm inequality with explicit constants.
 * `TauCeti.exists_norm_fderivWithin_transferOp_iterate_le`: for `Re s > 1`, the iterates preserve
@@ -206,6 +208,13 @@ private theorem transferOp_iterate_derivative {s : ℂ} (hs : 1 < s.re)
   · rw [contDiffOn_zero]
     exact hcont.congr fun w hw => hfd w hw
 
+/-- For `1 < Re s`, every iterate of the transfer operator preserves continuously differentiable
+functions on the ordered simplex. -/
+theorem contDiffOn_transferOp_iterate {s : ℂ} (hs : 1 < s.re)
+    {f : (Fin d → ℝ) → ℂ} (hf : ContDiffOn ℝ 1 f (orderedSimplex d)) (m : ℕ) :
+    ContDiffOn ℝ 1 ((transferOp d s)^[m] f) (orderedSimplex d) :=
+  (transferOp_iterate_derivative hs hf m).1
+
 /-- For `1 < Re s`, on the ordered simplex, the derivative of an iterate of the transfer operator
 satisfies the two-norm inequality with explicit constants. -/
 theorem norm_fderivWithin_transferOp_iterate_le {s : ℂ} (hs : 1 < s.re)
@@ -296,7 +305,7 @@ theorem exists_norm_fderivWithin_transferOp_iterate_le (d : ℕ) :
   have hC : 0 ≤ C := contractionBound_nonneg d
   refine ⟨C, D, ρ, hC, hD, hρ0, hρ1, fun s hs f hf m => ?_⟩
   obtain ⟨K₀, hK₀⟩ := (isCompact_orderedSimplex d).exists_bound_of_continuousOn hf.continuousOn
-  exact ⟨(transferOp_iterate_derivative hs hf m).1, fun w hw =>
+  exact ⟨contDiffOn_transferOp_iterate hs hf m, fun w hw =>
     ⟨norm_transferOp_iterate_le hs hK₀ m hw, norm_fderivWithin_transferOp_iterate_le hs hf m hw⟩⟩
 
 end TauCeti
