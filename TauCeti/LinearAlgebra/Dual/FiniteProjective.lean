@@ -69,13 +69,12 @@ theorem exists_sum_dual_smul_eq_of_span_eq_top [Module.Projective R M] {s : Set 
       (∀ j, b j ∈ s) ∧ ∀ x, ∑ j, φ j x • b j = x := by
   obtain ⟨t, hts, ht⟩ := (Submodule.fg_span_iff_fg_span_finset_subset s).1
     (hs ▸ Module.Finite.fg_top)
-  let b (j : Fin t.card) : M := t.equivFin.symm j
-  have hb : Submodule.span R (Set.range b) = ⊤ := by
-    rw [← hs, ht, show Set.range b = Set.range ((↑) : t → M) from
-      t.equivFin.symm.surjective.range_comp _, Subtype.range_coe]
-  obtain ⟨φ, hφ⟩ := Module.projective_lifting_property (Fintype.linearCombination R b) .id
+  have hb : Submodule.span R (Set.range ((↑) ∘ t.equivFin.symm : Fin t.card → M)) = ⊤ := by
+    rw [t.equivFin.symm.surjective.range_comp, Subtype.range_coe, ← ht, hs]
+  obtain ⟨φ, hφ⟩ := Module.projective_lifting_property
+    (Fintype.linearCombination R ((↑) ∘ t.equivFin.symm : Fin t.card → M)) .id
     (LinearMap.range_eq_top.1 (by rw [Fintype.range_linearCombination, hb]))
-  exact ⟨_, b, fun j ↦ LinearMap.proj j ∘ₗ φ, fun j ↦ hts (t.equivFin.symm j).property,
+  exact ⟨_, _, fun j ↦ LinearMap.proj j ∘ₗ φ, fun j ↦ hts (t.equivFin.symm j).property,
     fun x ↦ LinearMap.congr_fun hφ x⟩
 
 /-- **Dual basis for a finite projective module.** There are finitely many elements `bⱼ` and

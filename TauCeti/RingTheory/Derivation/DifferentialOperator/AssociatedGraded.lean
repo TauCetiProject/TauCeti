@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.SymmetricAlgebra.Basic
 public import TauCeti.RingTheory.Derivation.PrincipalSymbol
 public import TauCeti.RingTheory.FilteredAlgebra.AssociatedGraded.AlmostCommutative
 import TauCeti.LinearAlgebra.Graded.ExtendByZero
@@ -40,9 +39,10 @@ over its part `A` of degree zero.
 * `TauCeti.orderFiltration.symbol R A p`: the symbol of degree `p`.
 * `TauCeti.orderFiltration.gradedPiece R A p`: the symbols of degree `p`, which grade the associated
   graded algebra over `A`.
-* `TauCeti.orderFiltration.symmetricAlgebraMap R A`: the canonical map from the symmetric algebra of
-  the derivations of `A`. It is an isomorphism in characteristic zero when `Ω[A⁄R]` is finite and
-  projective, see `TauCeti.Algebra.LieRinehartAlgebra.EnvelopingAlgebra.DifferentialOperator`.
+* `TauCeti.orderFiltration.symmetricAlgebraToAssociatedGraded R A`: the canonical map from the
+  symmetric algebra of the derivations of `A`. It is an isomorphism when `A` is a `ℚ`-algebra and
+  `Ω[A⁄R]` is finite and projective, see
+  `TauCeti.Algebra.LieRinehartAlgebra.EnvelopingAlgebra.DifferentialOperator`.
 
 ## Implementation notes
 
@@ -238,7 +238,7 @@ theorem smul_symbol (a : A) {p : ℤ} (P : orderFiltration R A A A p) :
 variable (R A) in
 /-- **The canonical map `Sym_A(Der_R(A)) → gr D_{A/R}`** of commutative `A`-algebras, which sends a
 derivation to its symbol of degree `1`. -/
-def symmetricAlgebraMap :
+def symmetricAlgebraToAssociatedGraded :
     SymmetricAlgebra A (Derivation R A A) →ₐ[A] AssociatedGraded R A :=
   SymmetricAlgebra.lift
     { toFun δ := symbol R A 1 ⟨δ, by simpa using δ.mem_differentialOperators_one⟩
@@ -246,8 +246,8 @@ def symmetricAlgebraMap :
       map_smul' a δ := by simp [smul_symbol] }
 
 @[simp]
-theorem symmetricAlgebraMap_ι (δ : Derivation R A A) :
-    symmetricAlgebraMap R A (SymmetricAlgebra.ι A _ δ) =
+theorem symmetricAlgebraToAssociatedGraded_ι (δ : Derivation R A A) :
+    symmetricAlgebraToAssociatedGraded R A (SymmetricAlgebra.ι A _ δ) =
       symbol R A 1 ⟨δ, by simpa using δ.mem_differentialOperators_one⟩ :=
   SymmetricAlgebra.lift_ι_apply _ δ
 
@@ -257,6 +257,25 @@ theorem prod_map_derivation_mem_orderFiltration (l : List (Derivation R A A)) :
       orderFiltration R A A A l.length := by
   simpa using SetLike.list_prod_map_mem_graded (A := orderFiltration R A A A) l (fun _ ↦ 1)
     (fun δ ↦ δ.toLinearMap) fun δ _ ↦ by simpa using δ.mem_differentialOperators_one
+
+/-- The canonical map sends the product of `n` derivations to the symbol of degree `n` of their
+composite. -/
+theorem symmetricAlgebraToAssociatedGraded_prod_map_ι (l : List (Derivation R A A)) :
+    symmetricAlgebraToAssociatedGraded R A (l.map (SymmetricAlgebra.ι A _)).prod =
+      symbol R A l.length ⟨(l.map fun δ : Derivation R A A ↦ (δ.toLinearMap : Module.End R A)).prod,
+        prod_map_derivation_mem_orderFiltration l⟩ := by
+  rw [map_list_prod, List.map_map]
+  simp only [Function.comp_def, symmetricAlgebraToAssociatedGraded_ι]
+  rw [IsAlmostCommutative.prod_map_symbol l (fun _ ↦ 1) fun δ : Derivation R A A ↦
+    ⟨δ.toLinearMap, by simpa using δ.mem_differentialOperators_one⟩]
+  exact IsAlmostCommutative.symbol_congr (by simp) rfl
+
+/-- The canonical map sends forms of degree `n` to homogeneous elements of degree `n`. -/
+theorem symmetricAlgebraToAssociatedGraded_mem_gradedPiece {n : ℕ}
+    {s : SymmetricAlgebra A (Derivation R A A)}
+    (hs : s ∈ TauCeti.SymmetricAlgebra.homogeneousSubmodule A (Derivation R A A) n) :
+    symmetricAlgebraToAssociatedGraded R A s ∈ gradedPiece R A n :=
+  IsAlmostCommutative.apply_mem_gradedPiece_of_mem_homogeneousSubmodule (fun δ ↦ by simp) hs
 
 end orderFiltration
 

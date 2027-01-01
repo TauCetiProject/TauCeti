@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Projective
+public import Mathlib.RingTheory.Derivation.Lie
 public import Mathlib.RingTheory.Kaehler.Basic
 public import TauCeti.RingTheory.Derivation.DerivationIdeal
 import TauCeti.LinearAlgebra.Dual.FiniteProjective
@@ -48,13 +49,27 @@ In the statements on derivative ideals the projectivity of `Ω[R⁄k]` cannot be
 
 * `Derivation.apply_mem_derivativeIdeal_smul_top`: if `Ω[R⁄k]` is projective, every
   `k`-derivation `d : R → M` maps `I` into `D(I) • M`.
-* `Derivation.exists_forall_D_eq_sum_smul`: if `Ω[R⁄k]` is moreover finite, the universal
-  derivation is `d r = ∑ᵢ Xᵢ r • d fᵢ` for finitely many fixed `fᵢ : R` and derivations `Xᵢ` of `R`.
+* `TauCeti.KaehlerDifferential.exists_forall_D_eq_sum_smul`: if `Ω[R⁄k]` is moreover finite, the
+  universal derivation is `d r = ∑ᵢ Xᵢ r • d fᵢ` for finitely many fixed `fᵢ : R` and derivations
+  `Xᵢ` of `R`.
 * `Ideal.derivativeIdeal_map_le`: `D(I·S) ≤ D(I)·S` for every `k`-algebra map `R → S`.
 * `Ideal.iterate_derivativeIdeal_map_le`: `D^n(I·S) ≤ D^n(I)·S`.
 -/
 
 public section
+
+/-- If `Ω[R⁄k]` is finite and projective over `R`, for instance if `R` is a smooth `k`-algebra,
+there are finitely many elements `fᵢ` of `R` and derivations `Xᵢ` of `R` into itself such that
+`d r = ∑ᵢ Xᵢ r • d fᵢ` in `Ω[R⁄k]` for every `r`. By the universal property the same formula holds
+for every derivation of `R`, see `Derivation.apply_eq_sum_smul_of_forall_D_eq_sum_smul`. -/
+theorem TauCeti.KaehlerDifferential.exists_forall_D_eq_sum_smul (k R : Type*) [CommRing k]
+    [CommRing R] [Algebra k R] [Module.Finite R Ω[R⁄k]] [Module.Projective R Ω[R⁄k]] :
+    ∃ (n : ℕ) (f : Fin n → R) (X : Fin n → Derivation k R R),
+      ∀ r, KaehlerDifferential.D k R r = ∑ i, X i r • KaehlerDifferential.D k R (f i) := by
+  obtain ⟨n, b, φ, hb, h⟩ := TauCeti.exists_sum_dual_smul_eq_of_span_eq_top
+    (KaehlerDifferential.span_range_derivation k R)
+  choose f hf using hb
+  exact ⟨n, f, fun i ↦ (φ i).compDer (KaehlerDifferential.D k R), fun r ↦ by simp [hf, h]⟩
 
 namespace Derivation
 
@@ -73,28 +88,15 @@ theorem apply_mem_derivativeIdeal_smul_top (d : Derivation k R M) {I : Ideal R} 
   rw [← d.liftKaehlerDifferential_comp_D r]
   exact Submodule.smul_top_le_comap_smul_top _ d.liftKaehlerDifferential h
 
-/-- If `Ω[R⁄k]` is finite and projective over `R`, so are the derivations of `R` into itself, which
-are its dual. -/
+/-- If `Ω[R⁄k]` is finite and projective over `R`, the derivations of `R` into itself, which are its
+dual, form a projective module. -/
 instance [Module.Finite R Ω[R⁄k]] : Module.Projective R (Derivation k R R) :=
   .of_equiv (KaehlerDifferential.linearMapEquivDerivation k R)
 
-/-- If `Ω[R⁄k]` is finite and projective over `R`, so are the derivations of `R` into itself, which
-are its dual. -/
+/-- If `Ω[R⁄k]` is finite and projective over `R`, the derivations of `R` into itself, which are its
+dual, form a finite module. -/
 instance [Module.Finite R Ω[R⁄k]] : Module.Finite R (Derivation k R R) :=
   .equiv (KaehlerDifferential.linearMapEquivDerivation k R)
-
-variable (k R) in
-/-- If `Ω[R⁄k]` is finite and projective over `R`, for instance if `R` is a smooth `k`-algebra,
-there are finitely many elements `fᵢ` of `R` and derivations `Xᵢ` of `R` into itself such that
-`d r = ∑ᵢ Xᵢ r • d fᵢ` in `Ω[R⁄k]` for every `r`. By the universal property the same formula holds
-for every derivation of `R`, see `Derivation.apply_eq_sum_smul_of_forall_D_eq_sum_smul`. -/
-theorem exists_forall_D_eq_sum_smul [Module.Finite R Ω[R⁄k]] :
-    ∃ (n : ℕ) (f : Fin n → R) (X : Fin n → Derivation k R R),
-      ∀ r, KaehlerDifferential.D k R r = ∑ i, X i r • KaehlerDifferential.D k R (f i) := by
-  obtain ⟨n, b, φ, hb, h⟩ := TauCeti.exists_sum_dual_smul_eq_of_span_eq_top
-    (KaehlerDifferential.span_range_derivation k R)
-  choose f hf using hb
-  exact ⟨n, f, fun i ↦ (φ i).compDer (KaehlerDifferential.D k R), fun r ↦ by simp [hf, h]⟩
 
 omit [Module.Projective R Ω[R⁄k]] in
 /-- A formula `d r = ∑ᵢ Xᵢ r • d fᵢ` for the universal derivation holds for every derivation `δ` of
@@ -104,6 +106,16 @@ theorem apply_eq_sum_smul_of_forall_D_eq_sum_smul {ι : Type*} [Fintype ι] {f :
     (h : ∀ r, KaehlerDifferential.D k R r = ∑ i, X i r • KaehlerDifferential.D k R (f i))
     (δ : Derivation k R M) (r : R) : δ r = ∑ i, X i r • δ (f i) := by
   simpa using congrArg δ.liftKaehlerDifferential (h r)
+
+omit [Module.Projective R Ω[R⁄k]] in
+/-- A formula `d r = ∑ᵢ Xᵢ r • d fᵢ` for the universal derivation exhibits every derivation `δ` of
+`R` into itself as the combination of the `Xᵢ` with coefficients `⁅δ, fᵢ⁆ = δ fᵢ`. -/
+theorem sum_lie_smul_eq_of_forall_D_eq_sum_smul {ι : Type*} [Fintype ι] {f : ι → R}
+    {X : ι → Derivation k R R}
+    (h : ∀ r, KaehlerDifferential.D k R r = ∑ i, X i r • KaehlerDifferential.D k R (f i))
+    (δ : Derivation k R R) : ∑ i, ⁅δ, f i⁆ • X i = δ := by
+  ext r
+  simp [δ.apply_eq_sum_smul_of_forall_D_eq_sum_smul h r, mul_comm]
 
 end Derivation
 

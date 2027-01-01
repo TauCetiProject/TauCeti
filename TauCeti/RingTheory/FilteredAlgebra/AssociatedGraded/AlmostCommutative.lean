@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.SymmetricAlgebra.Homogeneous
 public import TauCeti.RingTheory.FilteredAlgebra.AssociatedGraded.Map
 
 /-!
@@ -23,6 +24,8 @@ order.
 
 ## Main definitions and results
 
+* `TauCeti.laurentCoeffSubalgebra.AssociatedGraded.forall_mul_comm_iff`: the associated graded
+  algebra is commutative exactly when commutators lose one degree.
 * `TauCeti.IsAlmostCommutative F φ`: the filtration `F` is almost commutative over `φ`.
 * `TauCeti.IsAlmostCommutative.AssociatedGraded`: the associated graded algebra, a commutative
   `A`-algebra.
@@ -48,6 +51,28 @@ noncomputable section
 namespace TauCeti
 
 variable {R A B : Type*} [CommRing R] [CommSemiring A] [Algebra R A] [Ring B] [Algebra R B]
+
+/-- The associated graded algebra is commutative exactly when commutators lose one degree. -/
+theorem laurentCoeffSubalgebra.AssociatedGraded.forall_mul_comm_iff {F : ℤ → Submodule R B}
+    [SetLike.GradedMonoid F] (h1 : (1 : B) ∈ F 1) :
+    (∀ x y : laurentCoeffSubalgebra.AssociatedGraded F h1, x * y = y * x) ↔
+      ∀ p q, ∀ a ∈ F p, ∀ b ∈ F q, a * b - b * a ∈ F (p + q - 1) := by
+  have key {p q : ℤ} (a : F p) (b : F q) :
+      laurentCoeffSubalgebra.symbol F h1 p a * laurentCoeffSubalgebra.symbol F h1 q b =
+        laurentCoeffSubalgebra.symbol F h1 q b * laurentCoeffSubalgebra.symbol F h1 p a ↔
+          (a * b - b * a : B) ∈ F (p + q - 1) := by
+    have hba : (b * a : B) ∈ F (p + q) :=
+      add_comm q p ▸ SetLike.mul_mem_graded b.property a.property
+    rw [laurentCoeffSubalgebra.symbol_mul_symbol, laurentCoeffSubalgebra.symbol_mul_symbol,
+      laurentCoeffSubalgebra.symbol_congr (add_comm q p) (b := ⟨_, hba⟩) rfl,
+      laurentCoeffSubalgebra.symbol_eq_symbol_iff]
+  refine ⟨fun h p q a ha b hb ↦ (key ⟨a, ha⟩ ⟨b, hb⟩).1 (h _ _), fun h x y ↦ ?_⟩
+  induction x using laurentCoeffSubalgebra.AssociatedGraded.induction with
+  | add x x' hx hx' => rw [add_mul, mul_add, hx, hx']
+  | symbol p a =>
+    induction y using laurentCoeffSubalgebra.AssociatedGraded.induction with
+    | add y y' hy hy' => rw [add_mul, mul_add, hy, hy']
+    | symbol q b => exact (key a b).2 (h p q a a.property b b.property)
 
 /-- A family `F` of submodules of an `R`-algebra `B` indexed by `ℤ`, typically an increasing
 multiplicative filtration, is *almost commutative* over an algebra map `φ : A →ₐ[R] B` if `φ` takes
@@ -140,6 +165,18 @@ theorem symbol_mul_symbol {p q : ℤ} (v : F p) (w : F q) :
 theorem symbol_zero_one : h.symbol 0 ⟨1, SetLike.GradedOne.one_mem⟩ = 1 :=
   h.equivRees.injective <| by simp
 
+/-- The product of the symbols of finitely many elements is the symbol of their product, in the sum
+of the degrees. -/
+theorem prod_map_symbol {ι : Type*} (l : List ι) (d : ι → ℤ) (v : ∀ i, F (d i)) :
+    (l.map fun i ↦ h.symbol (d i) (v i)).prod =
+      h.symbol (l.map d).sum ⟨(l.map fun i ↦ (v i : B)).prod,
+        SetLike.list_prod_map_mem_graded l d _ fun i _ ↦ (v i).property⟩ := by
+  induction l with
+  | nil => simp
+  | cons i l ih =>
+    rw [List.map_cons, List.prod_cons, ih, symbol_mul_symbol]
+    exact symbol_congr (by simp) (by simp)
+
 /-- The structure map of the `A`-algebra `gr^F B` sends `a : A` to the symbol of degree `0` of
 `φ a`. -/
 instance : Algebra A h.AssociatedGraded :=
@@ -216,7 +253,8 @@ theorem symbol_mem_gradedPiece (p : ℤ) (v : F p) : h.symbol p v ∈ h.gradedPi
 theorem gradedPiece_eq_bot {p : ℤ} (hp : F p = ⊥) : h.gradedPiece p = ⊥ := by
   refine eq_bot_iff.2 fun u hu ↦ ?_
   obtain ⟨v, rfl⟩ := mem_gradedPiece_iff.1 hu
-  exact (symbol_eq_zero_iff v).2 (hp.trans_le bot_le v.property)
+  rw [Submodule.mem_bot, symbol_eq_zero_iff]
+  exact hp.trans_le bot_le v.property
 
 instance : SetLike.GradedMonoid h.gradedPiece where
   one_mem := symbol_zero_one (h := h) ▸ symbol_mem_gradedPiece 0 _
@@ -236,6 +274,18 @@ theorem isInternal_gradedPiece : DirectSum.IsInternal h.gradedPiece := by
 
 instance : GradedAlgebra h.gradedPiece :=
   (isInternal_gradedPiece h).gradedAlgebra
+
+/-- A map from a symmetric algebra which sends the generators to symbols of degree `1` sends forms
+of degree `n` to symbols of degree `n`. -/
+theorem apply_mem_gradedPiece_of_mem_homogeneousSubmodule {M : Type*} [AddCommMonoid M] [Module A M]
+    {g : SymmetricAlgebra A M →ₐ[A] h.AssociatedGraded}
+    (hg : ∀ x, g (SymmetricAlgebra.ι A M x) ∈ h.gradedPiece 1) {n : ℕ} {s : SymmetricAlgebra A M}
+    (hs : s ∈ SymmetricAlgebra.homogeneousSubmodule A M n) : g s ∈ h.gradedPiece n := by
+  rw [SymmetricAlgebra.homogeneousSubmodule_eq_span] at hs
+  refine (Submodule.span_le (p := (h.gradedPiece n).comap g.toLinearMap)).2 ?_ hs
+  rintro _ ⟨l, rfl, rfl⟩
+  simpa [map_list_prod, Function.comp_def] using
+    SetLike.list_prod_map_mem_graded (A := h.gradedPiece) l (fun _ ↦ 1) _ fun x _ ↦ hg x
 
 /-! ### Functoriality -/
 

@@ -273,24 +273,16 @@ product in the enveloping algebra. -/
 theorem pbwAssociatedGradedMap_prod_map_ι (l : List L) :
     pbwAssociatedGradedMap R A L (l.map (SymmetricAlgebra.ι A L)).prod =
       symbol R A L l.length ⟨(l.map (ιLie R A L)).prod, prod_map_ιLie_mem_filtration le_rfl⟩ := by
-  refine (isAlmostCommutative_filtration R A L).equivRees.injective ?_
-  rw [equivRees_symbol, ← totalSymbol_of_mem, totalSymbol_prod_map_ιLie, map_list_prod,
-    map_list_prod, List.map_map, List.map_map]
-  refine congrArg List.prod (List.map_congr_left fun x _ ↦ ?_)
-  rw [Function.comp_apply, Function.comp_apply, pbwAssociatedGradedMap_ι, equivRees_symbol,
-    totalSymbol_of_mem]
+  rw [map_list_prod, List.map_map]
+  simp only [Function.comp_def, pbwAssociatedGradedMap_ι]
+  rw [prod_map_symbol l (fun _ ↦ 1) fun x ↦ ⟨ιLie R A L x, ιLie_mem_filtration_one x⟩]
+  exact symbol_congr (by simp) rfl
 
 /-- The canonical map sends forms of degree `n` to homogeneous elements of degree `n`. -/
 theorem pbwAssociatedGradedMap_mem_gradedPiece {n : ℕ} {s : SymmetricAlgebra A L}
     (hs : s ∈ TauCeti.SymmetricAlgebra.homogeneousSubmodule A L n) :
-    pbwAssociatedGradedMap R A L s ∈ gradedPiece R A L n := by
-  rw [TauCeti.SymmetricAlgebra.homogeneousSubmodule_eq_span] at hs
-  refine (Submodule.span_le (p := (gradedPiece R A L n).comap
-    (pbwAssociatedGradedMap R A L).toLinearMap)).2 ?_ hs
-  rintro _ ⟨l, rfl, rfl⟩
-  rw [SetLike.mem_coe, Submodule.mem_comap, AlgHom.toLinearMap_apply,
-    pbwAssociatedGradedMap_prod_map_ι]
-  exact symbol_mem_gradedPiece _ _
+    pbwAssociatedGradedMap R A L s ∈ gradedPiece R A L n :=
+  apply_mem_gradedPiece_of_mem_homogeneousSubmodule (fun x ↦ by simp) hs
 
 variable (R A L) in
 /-- The homogeneous part of degree `n` of `gr V(A, L)` is the image of the forms of degree `n`, for
