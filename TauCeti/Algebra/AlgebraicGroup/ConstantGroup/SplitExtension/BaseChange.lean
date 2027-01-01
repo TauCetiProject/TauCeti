@@ -65,11 +65,7 @@ theorem HasSplitOrbitWeight.monoidAlgebraBaseChange [HopfAlgebra R C]
   refine hasSplitOrbitWeight_iff.mpr ⟨1 ⊗ₜ v, ?_, φ.baseChange A, by simp [hφ], fun γ hγ ↦ ?_⟩
   · rw [DiagonalizableGroup.weightSpace_baseChange M f.toCoalgHom _ fun c x ↦ by simp]
     exact Submodule.tmul_mem_baseChange_of_mem 1 hv
-  · have hσ : basePointsRepresentation (H := A ⊗[R] C) (A ⊗[R] M) (AlgHom.pointsBaseChange A (s γ))
-        (1 ⊗ₜ v) = 1 ⊗ₜ basePointsRepresentation (H := C) M (s γ) v := by
-      rw [AlgHom.pointsBaseChange_def, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-        basePointsRepresentation_baseChangePointsMulEquiv, endOfPoint_mapValue_algebraOfId_tmul]
-    rw [MonoidHom.comp_apply, hσ]
+  · rw [MonoidHom.comp_apply, basePointsRepresentation_pointsBaseChange]
     simp [hφ' γ hγ]
 
 end TauCeti.ConstantGroup

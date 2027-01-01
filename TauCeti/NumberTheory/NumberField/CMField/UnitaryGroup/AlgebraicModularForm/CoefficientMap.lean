@@ -26,6 +26,8 @@ property.
 * `TauCeti.FramedHermitianSpace.algebraicModularFormsMap_injective`: injective when `f` is.
 * `TauCeti.FramedHermitianSpace.coindMap_mem_algebraicModularFormsOfLevel`: `f ∘ ψ` has level
   `(K, χ)` when `ψ` has.
+* `TauCeti.FramedHermitianSpace.algebraicModularFormsOfLevelEquiv`: an equivalence of
+  coefficients induces a linear equivalence of spaces of level forms.
 * `TauCeti.FramedHermitianSpace.isSphericalOff_algebraicModularFormsMap`: for injective `f`, `f ∘ ψ`
   is spherical off `S` with the Hecke polynomials of `ψ`.
 
@@ -95,6 +97,38 @@ theorem coindMap_mem_algebraicModularFormsOfLevel (f : ρ.IntertwiningMap ρ')
   rw [mem_algebraicModularFormsOfLevel_iff] at hψ ⊢
   exact ⟨V.algebraicModularFormsMap_apply_val f ⟨ψ, hψ.1⟩ ▸ Subtype.property _,
     fun k g ↦ by simp [hψ.2 k g]⟩
+
+/-- **Forms of a level along an equivalence of coefficients**: an equivalence `e : ρ ≃ ρ'` of
+representations of `G_∞` induces a linear equivalence between the algebraic modular forms of level
+`(K, χ)` with coefficients `ρ` and those with coefficients `ρ'`, acting pointwise by `e`. -/
+def algebraicModularFormsOfLevelEquiv (e : ρ.Equiv ρ')
+    (K : Subgroup (finiteAdelicUnitaryGroup E ι)) (χ : K →* A) :
+    V.algebraicModularFormsOfLevel ρ K χ ≃ₗ[A] V.algebraicModularFormsOfLevel ρ' K χ where
+  toFun φ := ⟨coindMap V.finiteRationalEmbedding (V.coefficientRepMap e.toIntertwiningMap) φ.val,
+    V.coindMap_mem_algebraicModularFormsOfLevel e.toIntertwiningMap φ.property⟩
+  invFun φ := ⟨coindMap V.finiteRationalEmbedding (V.coefficientRepMap e.symm.toIntertwiningMap)
+    φ.val, V.coindMap_mem_algebraicModularFormsOfLevel e.symm.toIntertwiningMap φ.property⟩
+  map_add' _ _ := Subtype.ext (map_add _ _ _)
+  map_smul' _ _ := Subtype.ext (map_smul _ _ _)
+  left_inv φ := Subtype.ext (Subtype.ext (funext fun g ↦ by simp))
+  right_inv φ := Subtype.ext (Subtype.ext (funext fun g ↦ by simp))
+
+/-- The image of a form `φ` under `algebraicModularFormsOfLevelEquiv e` evaluates at `g` to
+`e (φ g)`. -/
+@[simp]
+theorem algebraicModularFormsOfLevelEquiv_apply_val_val (e : ρ.Equiv ρ')
+    {K : Subgroup (finiteAdelicUnitaryGroup E ι)} {χ : K →* A}
+    (φ : V.algebraicModularFormsOfLevel ρ K χ) (g : finiteAdelicUnitaryGroup E ι) :
+    (V.algebraicModularFormsOfLevelEquiv e K χ φ).val.val g = e (φ.val.val g) := by
+  simp [algebraicModularFormsOfLevelEquiv]
+
+/-- The inverse of `algebraicModularFormsOfLevelEquiv e` evaluates at `g` to `e.symm (φ g)`. -/
+@[simp]
+theorem algebraicModularFormsOfLevelEquiv_symm_apply_val_val (e : ρ.Equiv ρ')
+    {K : Subgroup (finiteAdelicUnitaryGroup E ι)} {χ : K →* A}
+    (φ : V.algebraicModularFormsOfLevel ρ' K χ) (g : finiteAdelicUnitaryGroup E ι) :
+    ((V.algebraicModularFormsOfLevelEquiv e K χ).symm φ).val.val g = e.symm (φ.val.val g) := by
+  simp [algebraicModularFormsOfLevelEquiv]
 
 end Map
 

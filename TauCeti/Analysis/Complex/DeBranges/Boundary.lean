@@ -5,11 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.MeasureTheory.Measure.WithDensity
 public import TauCeti.Analysis.Complex.DeBranges.Basic
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Analysis.Complex.CauchyIntegral
 import TauCeti.Analysis.Complex.IsolatedZero
 import TauCeti.Analysis.Complex.UpperHalfPlane.Hardy.Boundary.Basic
+import TauCeti.Analysis.Complex.UpperHalfPlane.Hardy.Product
+import TauCeti.MeasureTheory.Function.WeightL2Isometry
 
 /-!
 # The de Branges norm on the real line, and point evaluations
@@ -26,6 +30,11 @@ factor `|z² - r²| = 2 r |Im z|` absorbs the singularity.
 ## Main results
 
 * `TauCeti.MemDeBranges.deBrangesNorm_eq_eLpNorm`: `‖F‖_E = ‖F / E‖_{L²(ℝ)}`.
+* `TauCeti.MemDeBranges.eLpNorm_withDensity_inv_norm_sq`: `‖F‖_{L²(dx / |E(x)|²)} = ‖F‖_E`.
+* `TauCeti.MemDeBranges.integral_mul_conj_div_sq_eq_zero`: the integral of
+  `F(x) conj(G(x)) / E(x)²` vanishes for any two members of the space.
+* `TauCeti.MemDeBranges.integral_norm_sq_mul_re_div_sq_eq_zero`: the integral of
+  `|F(x)|² Re(c / E(x)²)` vanishes for every complex constant `c`.
 * `TauCeti.MemDeBranges.deBrangesNorm_conj`: Schwarz reflection is isometric.
 * `TauCeti.exists_forall_norm_apply_le_mul_deBrangesNorm`: the locally uniform bound for point
   evaluations.
@@ -72,6 +81,23 @@ theorem deBrangesNorm_eq_eLpNorm (hF : MemDeBranges E F) (hE : Differentiable �
     hF.memUpperHalfPlaneHardy_div.upperHalfPlaneHardyNorm_eq_eLpNorm_of_ae_tendsto_slice
       (by norm_num) ENNReal.ofNat_ne_top (hF.ae_tendsto_div hE)]
 
+/-- The de Branges norm, as an extended nonnegative real, is the `L²` seminorm of `F / E` on the
+real line. -/
+theorem ofReal_deBrangesNorm_eq_eLpNorm (hF : MemDeBranges E F) (hE : Differentiable ℂ E) :
+    ENNReal.ofReal (deBrangesNorm E F) = eLpNorm (fun x : ℝ ↦ F x / E x) 2 volume := by
+  rw [hF.deBrangesNorm_eq_eLpNorm hE, ENNReal.ofReal_toReal (hF.memLp_div_ofReal hE).eLpNorm_ne_top]
+
+/-- **The de Branges norm is the norm of `L²(dx / |E(x)|²)`**: for `F` in the de Branges space of
+an entire function `E`, `‖F‖_{L²(dx / |E(x)|²)} = ‖F‖_E`. -/
+theorem eLpNorm_withDensity_inv_norm_sq (hF : MemDeBranges E F) (hE : Differentiable ℂ E) :
+    eLpNorm (fun x : ℝ ↦ F x) 2
+        (volume.withDensity fun x : ℝ ↦ ENNReal.ofReal (‖E x‖ ^ 2)⁻¹) =
+      ENNReal.ofReal (deBrangesNorm E F) := by
+  rw [TauCeti.eLpNorm_withDensity_inv_norm_sq (f := fun x : ℝ ↦ F x) (e := fun x : ℝ ↦ E x)
+    (hF.differentiable.continuous.comp continuous_ofReal).aestronglyMeasurable
+    (hE.continuous.comp continuous_ofReal).aestronglyMeasurable,
+    hF.ofReal_deBrangesNorm_eq_eLpNorm hE]
+
 /-- Schwarz reflection preserves the de Branges norm. -/
 theorem deBrangesNorm_conj (hF : MemDeBranges E F) (hE : Differentiable ℂ E) :
     deBrangesNorm E (fun z ↦ conj (F (conj z))) = deBrangesNorm E F := by
@@ -86,6 +112,36 @@ theorem norm_apply_sq_le_of_im_neg (hF : MemDeBranges E F) (hE : Differentiable 
   have h := hF.conj.norm_apply_sq_le hEz (by simpa using hz)
   rw [hF.deBrangesNorm_conj hE] at h
   simpa using h
+
+/-- For `F` and `G` in the de Branges space of an entire function `E`, the integral of
+`F(x) conj(G(x)) / E(x)²` over the real line is zero. -/
+theorem integral_mul_conj_div_sq_eq_zero {G : ℂ → ℂ}
+    (hF : MemDeBranges E F) (hG : MemDeBranges E G) (hE : Differentiable ℂ E) :
+    ∫ x : ℝ, F x * conj (G x) / E x ^ 2 = 0 := by
+  simpa only [conj_ofReal, div_mul_div_comm, sq] using
+    hF.memUpperHalfPlaneHardy_div.integral_mul_eq_zero hG.conj.memUpperHalfPlaneHardy_div
+      (hF.ae_tendsto_div hE) (hG.conj.ae_tendsto_div hE)
+
+/-- For `F` in the de Branges space of an entire function `E` and any complex constant `c`,
+the integral of `|F(x)|² Re(c / E(x)²)` over the real line is zero. -/
+theorem integral_norm_sq_mul_re_div_sq_eq_zero
+    (hF : MemDeBranges E F) (hE : Differentiable ℂ E) (c : ℂ) :
+    ∫ x : ℝ, ‖F x‖ ^ 2 * (c / E x ^ 2).re = 0 := by
+  let G := fun x : ℝ ↦ F x * conj (F x) / E x ^ 2
+  have hG : Integrable G := by
+    simpa only [G, Pi.mul_def, conj_ofReal, div_mul_div_comm, sq] using
+      (hF.memLp_div_ofReal hE).integrable_mul (hF.conj.memLp_div_ofReal hE)
+  have hzero : ∫ x, G x = 0 := hF.integral_mul_conj_div_sq_eq_zero hF hE
+  calc
+    _ = ∫ x, reCLM (c * G x) := by
+      refine integral_congr_ae (.of_forall fun x ↦ ?_)
+      have h : c * G x = (↑(‖F x‖ ^ 2) : ℂ) * (c / E x ^ 2) := by
+        unfold G
+        rw [mul_conj', ofReal_pow, ← mul_div_assoc, mul_comm c, mul_div_assoc]
+      dsimp only
+      rw [h, reCLM_apply, Complex.re_ofReal_mul]
+    _ = 0 := by rw [reCLM.integral_comp_comm (hG.const_mul c), integral_const_mul, hzero,
+      mul_zero, map_zero]
 
 end MemDeBranges
 

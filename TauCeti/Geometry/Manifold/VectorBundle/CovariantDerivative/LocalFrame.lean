@@ -71,6 +71,8 @@ they give the classical coordinate formula for `∇ σ` along a frame direction.
 * `TauCeti.Manifold.covariantDerivative_eq_of_localFrame_eq`: two covariant derivatives which
   agree on the frame sections at a point agree at that point on every section differentiable
   there.
+* `TauCeti.Manifold.snd_covariantDerivative_eq_mvfderiv_of_parallel`: at a point where the frame
+  sections are parallel, a covariant derivative differentiates the coordinates of a section.
 * `TauCeti.Manifold.christoffelForm`: the Christoffel form of a covariant derivative in a local
   frame, with `TauCeti.Manifold.christoffelForm_apply` computing it,
   `TauCeti.Manifold.covariantDerivative_eq_add_christoffelForm` expressing the covariant
@@ -439,6 +441,41 @@ theorem christoffelForm_apply (hcov : IsCovariantDerivativeOn F cov e.baseSet)
   rw [covariantDerivative_eq_add_christoffelForm b hcov hx hext, hv] at h
   exact add_right_injective _ h
 
+/-- In a trivialization, the coordinate of `∇_v σ` is the derivative of the coordinates of `σ`
+plus the coordinate of the Christoffel form evaluated on `σ x` and `v`. -/
+theorem snd_covariantDerivative_eq_mvfderiv_add_christoffelForm
+    (hcov : IsCovariantDerivativeOn F cov e.baseSet) (hx : x ∈ e.baseSet)
+    (hσ : MDiffAt (T% σ) x) (v : TangentSpace I x) :
+    (e ⟨x, cov σ x v⟩).2 = mvfderiv I (fun y ↦ (e ⟨y, σ y⟩).2) x v +
+      (e ⟨x, christoffelForm b hcov x (σ x) v⟩).2 := by
+  -- `mvfderiv` has values in `F`, `mfderiv` in the definitionally equal tangent space of `F`.
+  have hg : HasMFDerivAt I 𝓘(𝕜, F) (fun y ↦ (e ⟨y, σ y⟩).2) x
+      (mvfderiv I (fun y ↦ (e ⟨y, σ y⟩).2) x) :=
+    ((e.mdifferentiableAt_section_iff I σ hx).1 hσ).hasMFDerivAt
+  have hcoeff (i : ι) : (fun y ↦ e.localFrameCoeff I b i y (σ y)) =ᶠ[𝓝 x]
+      fun y ↦ b.coord i (e ⟨y, σ y⟩).2 := by
+    filter_upwards [e.open_baseSet.mem_nhds hx] with y hy
+    rw [e.localFrameCoeff_eq_coeff (b := b) (s := σ) hy, Basis.coord_apply]
+  simp only [← e.continuousLinearMapAt_apply_of_mem 𝕜 hx]
+  rw [covariantDerivative_eq_add_christoffelForm b hcov hx hσ, add_apply, map_add,
+    frameCovariantDerivative_eq_symmL_comp b hg hcoeff, ContinuousLinearMap.comp_apply,
+    e.continuousLinearMapAt_symmL hx]
+
+omit [Fintype ι] [FiniteDimensional 𝕜 F] in
+/-- A covariant derivative over the base set of a trivialization, for which the frame sections are
+parallel at a point, is there the derivative of the coordinates: the coordinate of `∇_v σ` is the
+derivative along `v` of the coordinate of `σ`. -/
+theorem snd_covariantDerivative_eq_mvfderiv_of_parallel [Finite ι]
+    (hcov : IsCovariantDerivativeOn F cov e.baseSet) (hx : x ∈ e.baseSet)
+    (hσ : MDiffAt (T% σ) x) (hframe : ∀ i, cov (e.localFrame b i) x = 0)
+    (v : TangentSpace I x) :
+    (e ⟨x, cov σ x v⟩).2 = mvfderiv I (fun y ↦ (e ⟨y, σ y⟩).2) x v := by
+  have : Fintype ι := Fintype.ofFinite ι
+  have : FiniteDimensional 𝕜 F := Module.Finite.of_basis b
+  rw [snd_covariantDerivative_eq_mvfderiv_add_christoffelForm b hcov hx hσ,
+    christoffelForm_apply b hcov hx, ← e.continuousLinearMapAt_apply_of_mem 𝕜 hx]
+  simp [hframe]
+
 /-- **Christoffel forms of two connections differ by their difference tensor.** In the same local
 frame, the Christoffel forms of two covariant derivatives differ by
 `CovariantDerivative.difference`. -/
@@ -574,30 +611,14 @@ theorem covariantDerivative_symm_comp_apply_symm_bundle
     {g : M → F} (hg : MDifferentiableAt I 𝓘(𝕜, F) g x) (u : E) :
     cov (fun y ↦ e.symm y (g y)) x (eT.symm x u) =
       e.symm x (mvfderiv I g x (eT.symm x u) + bundleChristoffelMap b eT hcov x (g x) u) := by
-  have hread : ∀ᶠ y in 𝓝 x, (e ⟨y, e.symm y (g y)⟩).2 = g y :=
+  have hread : (fun y ↦ (e ⟨y, e.symm y (g y)⟩).2) =ᶠ[𝓝 x] g :=
     e.snd_apply_symm_eventuallyEq hx g
   have hσ : MDiffAt (T% (fun y ↦ e.symm y (g y))) x :=
     (e.mdifferentiableAt_section_iff I _ hx).2 (hg.congr_of_eventuallyEq hread)
-  have hcoeff (i : ι) :
-      (fun y ↦ e.localFrameCoeff I b i y (e.symm y (g y))) =ᶠ[𝓝 x] fun y ↦ b.coord i (g y) := by
-    filter_upwards [hread, e.open_baseSet.mem_nhds hx] with y hy hyb
-    simp [e.localFrameCoeff_eq_coeff (I := I) (b := b) (s := fun y ↦ e.symm y (g y)) hyb, hy]
-  -- `frameCovariantDerivative_eq_symmL_comp` takes the derivative with codomain `F`, which is
-  -- definitionally `TangentSpace 𝓘(𝕜, F) (g x)`, where `mvfderiv` and `mfderiv` coincide.
-  have hg' : HasMFDerivAt I 𝓘(𝕜, F) g x (mvfderiv I g x) := hg.hasMFDerivAt
-  have hframe : frameCovariantDerivative I b e (fun y ↦ e.symm y (g y)) x (eT.symm x u) =
-      e.symm x (mvfderiv I g x (eT.symm x u)) := by
-    rw [frameCovariantDerivative_eq_symmL_comp b hg' hcoeff,
-      ContinuousLinearMap.comp_apply, e.symmL_apply (R := 𝕜) hx]
-  have hchris : christoffelForm b hcov x (e.symm x (g x)) (eT.symm x u) =
-      e.symm x (bundleChristoffelMap b eT hcov x (g x) u) := by
-    rw [bundleChristoffelMap_apply b eT hcov, e.symmL_apply (R := 𝕜) hx,
-      eT.symmL_apply (R := 𝕜) hxT,
-      Bundle.Trivialization.continuousLinearMapAt_apply_of_mem 𝕜 e hx,
-      e.symm_apply_apply_mk hx]
-  rw [covariantDerivative_eq_add_christoffelForm b hcov hx hσ, add_apply, hframe, hchris,
-    ← e.symmL_apply (R := 𝕜) hx, ← e.symmL_apply (R := 𝕜) hx, ← e.symmL_apply (R := 𝕜) hx,
-    map_add]
+  rw [← e.symm_apply_apply_mk hx (cov _ x _),
+    snd_covariantDerivative_eq_mvfderiv_add_christoffelForm b hcov hx hσ, hread.mvfderiv_eq,
+    bundleChristoffelMap_apply b eT hcov, e.symmL_apply (R := 𝕜) hx,
+    eT.symmL_apply (R := 𝕜) hxT, e.continuousLinearMapAt_apply_of_mem 𝕜 hx]
 
 /-- The bundle Christoffel map of a `C^n` covariant derivative is `C^n` on the intersection of the
 base sets of `e` and `eT`. -/

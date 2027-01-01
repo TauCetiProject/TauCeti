@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Analytic.OfScalars
 public import TauCeti.RingTheory.Robba.Derivative
 
 /-!
@@ -146,6 +147,40 @@ abbrev LaurentOn (R : Type*) [SeminormedRing R] (I : Set ℝ) : Type _ :=
 namespace LaurentOn
 
 open IsConvolutionRing
+
+section Radius
+
+open scoped ENNReal NNReal
+
+variable {K L : Type*} [NormedField K] [NontriviallyNormedField L] [NormedAlgebra K L]
+  {I : Set ℝ}
+
+/-- A positive convergence radius of a Laurent series is a lower bound for the radius of its
+power series of nonnegative powers. -/
+theorem radius_posPart (f : LaurentOn K I) {r : ℝ≥0} (hr : (r : ℝ) ∈ I)
+    (h : 0 < r) :
+    (r : ℝ≥0∞) ≤
+      (FormalMultilinearSeries.ofScalars L (fun n : ℕ ↦ algebraMap K L (f.val n))).radius := by
+  have hb := (mem_laurentOnCoeff.1 f.property r hr h).bddAbove
+  refine FormalMultilinearSeries.le_radius_of_bound _
+    (laurentGaussNorm r f.val) fun n ↦ ?_
+  simpa only [FormalMultilinearSeries.ofScalars_norm, norm_algebraMap', zpow_natCast]
+    using le_laurentGaussNorm hb (n : ℤ)
+
+/-- The inverse of a positive convergence radius of a Laurent series is a lower bound for the
+radius of its power series of nonpositive powers in the inverse coordinate. This series includes
+the constant coefficient. -/
+theorem radius_negPart (f : LaurentOn K I) {r : ℝ≥0} (hr : (r : ℝ) ∈ I)
+    (h : 0 < r) :
+    ((r⁻¹ : ℝ≥0) : ℝ≥0∞) ≤
+      (FormalMultilinearSeries.ofScalars L (fun n : ℕ ↦ algebraMap K L (f.val (-n)))).radius := by
+  have hb := (mem_laurentOnCoeff.1 f.property r hr h).bddAbove
+  refine FormalMultilinearSeries.le_radius_of_bound _
+    (laurentGaussNorm r f.val) fun n ↦ ?_
+  simpa only [FormalMultilinearSeries.ofScalars_norm, norm_algebraMap', zpow_neg, zpow_natCast,
+    NNReal.coe_inv, inv_pow] using le_laurentGaussNorm hb (-(n : ℤ))
+
+end Radius
 
 /-! ### Residues and extension of coefficients -/
 

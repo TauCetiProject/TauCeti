@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.NoZeroSMulDivisors.Defs
 public import Mathlib.RingTheory.HahnSeries.Addition
 
 /-!
@@ -18,6 +19,11 @@ polynomial loops, to monomials.
 The coefficientwise scalar action also commutes with formation of a monomial, truncation keeps the
 monomials below the cutoff, and Hahn series over coefficients without additive torsion have no
 additive torsion.
+
+## Main results
+
+* `HahnSeries.support_smul_of_ne_zero`: a nonzero scalar preserves support.
+* `HahnSeries.orderTop_smul_of_ne_zero`: a nonzero scalar preserves order.
 -/
 
 public section
@@ -46,6 +52,33 @@ namespace HahnSeries
 theorem single.addMonoidHom_apply {Γ R : Type*} [PartialOrder Γ] [AddMonoid R] (a : Γ) (r : R) :
     single.addMonoidHom a r = single a r := by
   simp [single.addMonoidHom]
+
+/-- Multiplication by a nonzero scalar preserves the support of a Hahn series. -/
+@[simp]
+theorem support_smul_of_ne_zero {Γ R V : Type*} [PartialOrder Γ] [Zero R] [Zero V]
+    [SMulZeroClass R V] [NoZeroSMulDivisors R V] {c : R} (hc : c ≠ 0) (x : HahnSeries Γ V) :
+    (c • x).support = x.support := by
+  ext g
+  simp only [mem_support, coeff_smul, ne_eq]
+  constructor
+  · intro h hx
+    exact h (by rw [hx, smul_zero])
+  · intro hx hcx
+    exact hx ((eq_zero_or_eq_zero_of_smul_eq_zero hcx).resolve_left hc)
+
+/-- Multiplication by a nonzero scalar preserves the order of a Hahn series. -/
+@[simp]
+theorem orderTop_smul_of_ne_zero {Γ R V : Type*} [PartialOrder Γ] [Zero R] [Zero V]
+    [SMulZeroClass R V] [NoZeroSMulDivisors R V] {c : R} (hc : c ≠ 0)
+    (x : HahnSeries Γ V) :
+    (c • x).orderTop = x.orderTop := by
+  have hs := support_smul_of_ne_zero hc x
+  have hcx : c • x = 0 ↔ x = 0 := by
+    rw [← support_eq_empty_iff, hs, support_eq_empty_iff]
+  by_cases hx : x = 0
+  · simp [hx]
+  · rw [orderTop_of_ne_zero (hcx.not.mpr hx), orderTop_of_ne_zero hx]
+    simp_rw [hs]
 
 /-- Truncating below `c` leaves a monomial of exponent less than `c` unchanged. -/
 theorem truncLT_single_of_lt {Γ R : Type*} [PartialOrder Γ] [DecidableLT Γ] [Zero R] {c i : Γ}

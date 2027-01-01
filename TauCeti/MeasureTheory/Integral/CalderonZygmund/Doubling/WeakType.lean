@@ -1,0 +1,327 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.MeasureTheory.Covering.DyadicCubes.Exists
+public import TauCeti.MeasureTheory.Integral.CalderonZygmund.DyadicSystem
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.MeasureTheory.Function.Lp.InfiniteSum
+import TauCeti.MeasureTheory.Function.LpSeminorm.ChebyshevMarkov
+import TauCeti.MeasureTheory.Integral.CalderonZygmund.Doubling.Hormander
+import TauCeti.MeasureTheory.Integral.CalderonZygmund.Hormander
+
+/-!
+# Singular integral operators of weak type `(1, 1)` on doubling spaces
+
+Let `μ` be a locally finite doubling measure with constant `D` on a pseudometric space `X`
+(`TauCeti.IsDoubling`), and `T` a bounded linear operator on `L²(μ)` satisfying the
+**cancellation condition**: for every closed ball `closedBall y r` and every `b ∈ L²` vanishing
+off that ball with integral zero,
+
+`∫_{X \ closedBall y (2r)} ‖T b‖ ≤ B ‖b‖₁`.
+
+The **Calderón–Zygmund theorem** of Coifman and Weiss says that, for `B < ∞`, `T` is then of weak
+type `(1, 1)`, with a constant depending only on `D`, `‖T‖` and `B`. With the dyadic system of
+`TauCeti.exists_dyadicSystem` (`δ = 1 / 7`, `c₀ = 1 / 3`, `C₀ = 2`) the bound reads
+
+`t μ{‖T f‖ > t} ≤ (4 A ‖T‖² + A' + 4 A B) ‖f‖₁`, `A = D · 84 ^ log₂ D`, `A' = D² (D · 6 ^ log₂ D)`
+
+for every `f ∈ L²(μ)` and every `t`
+(`ContinuousLinearMap.mul_measure_lt_enorm_le_of_setLIntegral_compl_closedBall_le`). By
+`TauCeti.setLIntegral_compl_closedBall_enorm_le_of_hormander`, the cancellation condition holds
+for an operator given off closed balls by a kernel satisfying **Hörmander's condition**
+`∫_{dist x y' > 2 dist y y'} ‖K x y - K x y'‖ dμ(x) ≤ B`, so for `B < ∞` such operators are of
+weak type `(1, 1)` (`ContinuousLinearMap.mul_measure_lt_enorm_le_of_hormander`). Hörmander's
+condition in turn follows from the Calderón–Zygmund smoothness estimate measured against
+`μ(B(x, d(x, y)))`
+(`TauCeti.IsDoubling.setLIntegral_enorm_sub_le_of_enorm_sub_mul_measure_ball_le`), with a finite
+constant when the smoothness constant `C` is finite and its exponent `ε` positive.
+This gives the weak type `(1, 1)` bound for Calderón–Zygmund operators on doubling spaces
+(`ContinuousLinearMap.mul_measure_lt_enorm_le_of_enorm_sub_mul_measure_ball_le`).
+
+## The proof
+
+The argument is that of the Euclidean theorem
+`ContinuousLinearMap.mul_volume_lt_enorm_le_of_setLIntegral_compl_closedBall_le`, with dyadic cubes
+replaced by the cubes of a dyadic system `𝒟` (`TauCeti.DyadicSystem`). If `t` is at most the
+global average of `‖f‖`, then `t μ(X) ≤ ‖f‖₁`. Otherwise decompose
+`f = g + ∑_Q b_Q` at height `t` along `𝒟` (`TauCeti.DyadicSystem.calderonZygmundGood`). The good
+part satisfies `‖g‖₂² ≤ A t ‖f‖₁`, so Chebyshev's inequality and the `L²` bound handle `T g`
+(`ContinuousLinearMap.mul_measure_half_lt_enorm_le_of_sq_eLpNorm_le`). Each
+stopping cube `Q` with centre `z` at level `k` lies in `closedBall z (C₀ δᵏ)`; the union `Ω` of the
+balls `closedBall z (2 C₀ δᵏ)` has `t μ(Ω) ≤ A' ‖f‖₁` by doubling. Off `Ω`, the cancellation
+condition applied to each `b_Q` gives `∫_{X \ Ω} ‖T b‖ ≤ ∑_Q B ‖b_Q‖₁ ≤ 2 A B ‖f‖₁`, where
+`‖T b‖ ≤ ∑_Q ‖T b_Q‖` almost everywhere because the `b_Q` sum to `b` in `L²`
+(`HasSum.setLIntegral_compl_iUnion_enorm_le_tsum`). The three bounds combine along
+`T f = T g + T b` as in the Euclidean case
+(`Filter.EventuallyEq.mul_measure_lt_enorm_le_of_ae_eq_add`).
+
+## Main declarations
+
+* `TauCeti.DyadicSystem.mul_measure_lt_enorm_le_of_setLIntegral_compl_closedBall_le`: the weak type
+  bound along a given dyadic system, built for any measure, with constants in terms of its
+  parameters.
+* `ContinuousLinearMap.mul_measure_lt_enorm_le_of_setLIntegral_compl_closedBall_le`: the weak type
+  bound on a doubling space, with constants depending only on `D`, `‖T‖` and `B`.
+* `ContinuousLinearMap.mul_measure_lt_enorm_le_of_hormander`: the weak type bound for an operator
+  given by a kernel satisfying Hörmander's condition.
+* `ContinuousLinearMap.mul_measure_lt_enorm_le_of_enorm_sub_mul_measure_ball_le`: the weak type
+  bound for an operator given by a kernel satisfying the Calderón–Zygmund smoothness estimate in
+  the second variable, measured against `μ(B(x, d(x, y)))`.
+
+## References
+
+* R. R. Coifman and G. Weiss, *Analyse harmonique non-commutative sur certains espaces
+  homogènes*, Lecture Notes in Math. 242, Springer, 1971, Chapter III.
+* E. Stein, *Harmonic Analysis*, Princeton University Press, 1993, Chapter I.
+-/
+
+public section
+
+open MeasureTheory Metric Set
+open scoped ENNReal NNReal
+
+namespace TauCeti.DyadicSystem
+
+variable {X E F : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [BorelSpace X]
+  {μ ν : Measure X} [IsLocallyFiniteMeasure ν] {D : ℝ≥0} (𝒟 : DyadicSystem X μ)
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+/-- Off the closed balls of radius `2 C₀ δᵏ` about the centres of the stopping cubes, the
+cancellation condition bounds the image of the sum of the bad parts in `L¹` by `2 A B ‖f‖₁`. -/
+private theorem setLIntegral_compl_enorm_sub_calderonZygmundGood_le (hD : IsDoubling ν D)
+    (T : Lp E 2 ν →L[ℝ] Lp F 2 ν) {B : ℝ≥0∞}
+    (hT : ∀ (b : Lp E 2 ν) (y : X) (r : ℝ), (∀ᵐ x ∂ν, x ∉ closedBall y r → b x = 0) →
+      ∫ x, b x ∂ν = 0 → ∫⁻ x in (closedBall y (2 * r))ᶜ, ‖T b x‖ₑ ∂ν ≤ B * ∫⁻ x, ‖b x‖ₑ ∂ν)
+    (f : Lp E 2 ν) (hf : Integrable f ν) {t : ℝ≥0∞} (ht : (⨍⁻ y, ‖f y‖ₑ ∂ν) < t)
+    (ht' : t ≠ ∞) :
+    ∫⁻ x in (⋃ q ∈ 𝒟.calderonZygmundCubes ν (‖f ·‖ₑ) t univ,
+        closedBall (q.2 : X) (2 * 𝒟.C₀ * 𝒟.δ ^ q.1))ᶜ,
+        ‖T (((Lp.memLp f).sub (𝒟.memLp_two_calderonZygmundGood hD hf ht ht')).toLp _) x‖ₑ ∂ν ≤
+      2 * ENNReal.ofReal (D * (2 * 𝒟.C₀ / (𝒟.c₀ * 𝒟.δ)) ^ Real.logb 2 D) * B *
+        ∫⁻ x, ‖f x‖ₑ ∂ν := by
+  set A := ENNReal.ofReal (D * (2 * 𝒟.C₀ / (𝒟.c₀ * 𝒟.δ)) ^ Real.logb 2 D)
+  set 𝒬 := 𝒟.calderonZygmundCubes ν (‖f ·‖ₑ) t univ
+  set Ω := ⋃ q ∈ 𝒬, closedBall (q.2 : X) (2 * 𝒟.C₀ * 𝒟.δ ^ q.1)
+  have hfg := (Lp.memLp f).sub (𝒟.memLp_two_calderonZygmundGood hD hf ht ht')
+  set b : 𝒬 → Lp E 2 ν := fun q ↦
+    (hfg.indicator (𝒟.measurableSet_cube q.val.1 q.val.2).nullMeasurableSet).toLp _
+  -- Each bad part vanishes off the closed ball about its cube and has integral zero.
+  have hb (q : 𝒬) : ∫⁻ x in (closedBall (q.val.2 : X) (2 * 𝒟.C₀ * 𝒟.δ ^ q.val.1))ᶜ,
+      ‖T (b q) x‖ₑ ∂ν ≤ B * (2 * A * t * ν (𝒟.cube q.val.1 q.val.2)) := by
+    have hcoe := (hfg.indicator (𝒟.measurableSet_cube q.val.1 q.val.2).nullMeasurableSet).coeFn_toLp
+    have hq := hT (b q) q.val.2 (𝒟.C₀ * 𝒟.δ ^ q.val.1) ?_ ?_
+    · rw [← mul_assoc] at hq
+      refine hq.trans (mul_le_mul_right ?_ _)
+      rw [lintegral_congr_ae (hcoe.mono fun x hx ↦ congrArg eNorm hx)]
+      exact 𝒟.lintegral_enorm_indicator_sub_calderonZygmundGood_le hD q.property
+    · filter_upwards [hcoe] with x hx hxb
+      rw [hx]
+      exact indicator_of_notMem
+        (fun hxc ↦ hxb (ball_subset_closedBall (𝒟.cube_subset_ball _ _ hxc))) _
+    · rw [integral_congr_ae hcoe]
+      exact integral_indicator_sub_calderonZygmundGood q.property
+  rw [show Ω = _ from biUnion_eq_iUnion _ _]
+  calc ∫⁻ x in (⋃ q : 𝒬, closedBall (q.val.2 : X) (2 * 𝒟.C₀ * 𝒟.δ ^ q.val.1))ᶜ,
+        ‖T (((Lp.memLp f).sub (𝒟.memLp_two_calderonZygmundGood hD hf ht ht')).toLp _) x‖ₑ ∂ν
+      ≤ ∑' q : 𝒬, B * (2 * A * t * ν (𝒟.cube q.val.1 q.val.2)) :=
+        (T.hasSum <| 𝒟.hasSum_toLp_indicator_sub_calderonZygmundGood ENNReal.ofNat_ne_top
+          hfg).setLIntegral_compl_iUnion_enorm_le_tsum hb
+    _ = 2 * A * B * (t * ∑' q : 𝒬, ν (𝒟.cube q.val.1 q.val.2)) := by
+        rw [ENNReal.tsum_mul_left, ENNReal.tsum_mul_left]
+        ring
+    _ ≤ 2 * A * B * ∫⁻ x, ‖f x‖ₑ ∂ν :=
+        mul_le_mul_right (𝒟.mul_tsum_measure_calderonZygmundCubes_le ν _ t univ) _
+
+/-- The weak type bound above the global average of `‖f‖`, by the Calderón–Zygmund
+decomposition at height `t`. -/
+private theorem mul_measure_lt_enorm_le_of_laverage_lt (hD : IsDoubling ν D)
+    (T : Lp E 2 ν →L[ℝ] Lp F 2 ν) {B : ℝ≥0∞}
+    (hT : ∀ (b : Lp E 2 ν) (y : X) (r : ℝ), (∀ᵐ x ∂ν, x ∉ closedBall y r → b x = 0) →
+      ∫ x, b x ∂ν = 0 → ∫⁻ x in (closedBall y (2 * r))ᶜ, ‖T b x‖ₑ ∂ν ≤ B * ∫⁻ x, ‖b x‖ₑ ∂ν)
+    (f : Lp E 2 ν) (hf : Integrable f ν) {t : ℝ≥0∞} (ht : (⨍⁻ y, ‖f y‖ₑ ∂ν) < t)
+    (ht' : t ≠ ∞) :
+    t * ν {x | t < ‖T f x‖ₑ} ≤
+      (4 * ENNReal.ofReal (D * (2 * 𝒟.C₀ / (𝒟.c₀ * 𝒟.δ)) ^ Real.logb 2 D) * ‖T‖ₑ ^ 2 +
+        D ^ 2 * ENNReal.ofReal (D * (𝒟.C₀ / 𝒟.c₀) ^ Real.logb 2 D) +
+        4 * ENNReal.ofReal (D * (2 * 𝒟.C₀ / (𝒟.c₀ * 𝒟.δ)) ^ Real.logb 2 D) * B) *
+        ∫⁻ x, ‖f x‖ₑ ∂ν := by
+  set A := ENNReal.ofReal (D * (2 * 𝒟.C₀ / (𝒟.c₀ * 𝒟.δ)) ^ Real.logb 2 D)
+  set A' := (D : ℝ≥0∞) ^ 2 * ENNReal.ofReal (D * (𝒟.C₀ / 𝒟.c₀) ^ Real.logb 2 D)
+  have hg := 𝒟.memLp_two_calderonZygmundGood hD hf ht ht'
+  set g := hg.toLp _
+  set b := ((Lp.memLp f).sub hg).toLp _
+  set Ω := ⋃ q ∈ 𝒟.calderonZygmundCubes ν (‖f ·‖ₑ) t univ,
+    closedBall (q.2 : X) (2 * 𝒟.C₀ * 𝒟.δ ^ q.1)
+  have hfgb : f = g + b := eq_add_of_sub_eq' <| by
+    rw [← Lp.toLp_coeFn f (Lp.memLp f)]
+    exact (MemLp.toLp_sub _ _).symm
+  calc t * ν {x | t < ‖T f x‖ₑ}
+      ≤ t * ν {x | t / 2 < ‖T g x‖ₑ} + t * ν Ω + 2 * ∫⁻ x in Ωᶜ, ‖T b x‖ₑ ∂ν :=
+        Filter.EventuallyEq.mul_measure_lt_enorm_le_of_ae_eq_add
+          (by rw [hfgb, map_add]; exact Lp.coeFn_add _ _) (Lp.aestronglyMeasurable _).eNorm Ω t
+    _ ≤ 4 * A * ‖T‖ₑ ^ 2 * (∫⁻ x, ‖f x‖ₑ ∂ν) + A' * (∫⁻ x, ‖f x‖ₑ ∂ν) +
+          2 * (2 * A * B * ∫⁻ x, ‖f x‖ₑ ∂ν) :=
+        add_le_add (add_le_add (T.mul_measure_half_lt_enorm_le_of_sq_eLpNorm_le hg
+          (𝒟.sq_eLpNorm_calderonZygmundGood_le hD hf ht))
+          (𝒟.mul_measure_biUnion_closedBall_calderonZygmundCubes_le hD))
+          (mul_le_mul_right
+            (𝒟.setLIntegral_compl_enorm_sub_calderonZygmundGood_le hD T hT f hf ht ht') _)
+    _ = (4 * A * ‖T‖ₑ ^ 2 + A' + 4 * A * B) * ∫⁻ x, ‖f x‖ₑ ∂ν := by ring
+
+omit [BorelSpace X] in
+/-- For a nonzero locally finite doubling measure, the constant of
+`TauCeti.DyadicSystem.mul_measure_biUnion_closedBall_calderonZygmundCubes_le` is at least `1`. -/
+private theorem one_le_sq_mul_ofReal_mul_rpow (hD : IsDoubling ν D)
+    (hν : ν ≠ 0) :
+    1 ≤ (D : ℝ≥0∞) ^ 2 * ENNReal.ofReal (D * (𝒟.C₀ / 𝒟.c₀) ^ Real.logb 2 D) := by
+  have hD1 : 1 ≤ (D : ℝ) := by exact_mod_cast hD.one_le hν
+  have hr : 1 ≤ 𝒟.C₀ / 𝒟.c₀ := (one_le_div 𝒟.c₀_pos).2 𝒟.c₀_le_C₀
+  exact one_le_mul_of_one_le_of_one_le (one_le_pow₀ (by exact_mod_cast hD.one_le hν))
+    (ENNReal.one_le_ofReal.2 (one_le_mul_of_one_le_of_one_le hD1
+      (Real.one_le_rpow hr (Real.logb_nonneg one_lt_two hD1))))
+
+/-- **The Calderón–Zygmund theorem on a doubling space**, weak type `(1, 1)`, along a dyadic
+system `𝒟`, built for any measure `μ`. Let `ν` be a locally finite doubling measure with constant
+`D` and `T` a bounded linear operator on `L²(ν)` satisfying the cancellation condition: for every
+`b ∈ L²` vanishing off a closed ball `closedBall y r` with integral zero,
+`∫_{X \ closedBall y (2 r)} ‖T b‖ ≤ B ‖b‖₁`. Then for every `f ∈ L²` and every `t`,
+
+`t ν{‖T f‖ > t} ≤ (4 A ‖T‖² + A' + 4 A B) ‖f‖₁`,
+
+where `A = D (2 C₀ / (c₀ δ)) ^ log₂ D` bounds the good part of the Calderón–Zygmund
+decomposition along `𝒟` and `A' = D² (D (C₀ / c₀) ^ log₂ D)` bounds the measure of the enlarged
+balls about its cubes. The bound is vacuous unless `f` is also integrable. -/
+theorem mul_measure_lt_enorm_le_of_setLIntegral_compl_closedBall_le (hD : IsDoubling ν D)
+    (T : Lp E 2 ν →L[ℝ] Lp F 2 ν) {B : ℝ≥0∞}
+    (hT : ∀ (b : Lp E 2 ν) (y : X) (r : ℝ), (∀ᵐ x ∂ν, x ∉ closedBall y r → b x = 0) →
+      ∫ x, b x ∂ν = 0 → ∫⁻ x in (closedBall y (2 * r))ᶜ, ‖T b x‖ₑ ∂ν ≤ B * ∫⁻ x, ‖b x‖ₑ ∂ν)
+    (f : Lp E 2 ν) (t : ℝ≥0∞) :
+    t * ν {x | t < ‖T f x‖ₑ} ≤
+      (4 * ENNReal.ofReal (D * (2 * 𝒟.C₀ / (𝒟.c₀ * 𝒟.δ)) ^ Real.logb 2 D) * ‖T‖ₑ ^ 2 +
+        D ^ 2 * ENNReal.ofReal (D * (𝒟.C₀ / 𝒟.c₀) ^ Real.logb 2 D) +
+        4 * ENNReal.ofReal (D * (2 * 𝒟.C₀ / (𝒟.c₀ * 𝒟.δ)) ^ Real.logb 2 D) * B) *
+        ∫⁻ x, ‖f x‖ₑ ∂ν := by
+  set A := ENNReal.ofReal (D * (2 * 𝒟.C₀ / (𝒟.c₀ * 𝒟.δ)) ^ Real.logb 2 D)
+  set A' := (D : ℝ≥0∞) ^ 2 * ENNReal.ofReal (D * (𝒟.C₀ / 𝒟.c₀) ^ Real.logb 2 D)
+  rcases eq_or_ne ν 0 with rfl | hν
+  · simp
+  have hC : 1 ≤ 4 * A * ‖T‖ₑ ^ 2 + A' + 4 * A * B :=
+    (𝒟.one_le_sq_mul_ofReal_mul_rpow hD hν).trans (le_add_right le_add_self)
+  rcases eq_or_ne (∫⁻ x, ‖f x‖ₑ ∂ν) ∞ with hI | hI
+  · rw [hI, ENNReal.mul_top (one_pos.trans_le hC).ne']
+    exact le_top
+  rcases eq_or_ne t ∞ with rfl | ht'
+  · simp
+  have hf : Integrable f ν :=
+    ⟨Lp.aestronglyMeasurable f, hasFiniteIntegral_iff_eNorm.2 hI.lt_top⟩
+  rcases le_or_gt t (⨍⁻ y, ‖f y‖ₑ ∂ν) with ht | ht
+  · -- At heights up to the global average, `t ν(X) ≤ ‖f‖₁`.
+    rw [laverage_eq, ENNReal.le_div_iff_mul_le (.inl (Measure.measure_univ_ne_zero.2 hν))
+      (.inr hI)] at ht
+    exact (mul_le_mul_right (measure_mono (subset_univ _)) _).trans
+      (ht.trans (le_mul_of_one_le_left zero_le hC))
+  exact 𝒟.mul_measure_lt_enorm_le_of_laverage_lt hD T hT f hf ht ht'
+
+end TauCeti.DyadicSystem
+
+namespace ContinuousLinearMap
+
+open TauCeti
+
+variable {X E F : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [BorelSpace X]
+  {μ : Measure X} [IsLocallyFiniteMeasure μ] {D : ℝ≥0}
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+/-- **The Calderón–Zygmund theorem on a doubling space**, weak type `(1, 1)` (Coifman–Weiss). Let
+`μ` be a locally finite doubling measure with constant `D` and `T` a bounded linear operator on
+`L²(μ)` satisfying the cancellation condition: for every `b ∈ L²` vanishing off a closed ball
+`closedBall y r` with integral zero, `∫_{X \ closedBall y (2 r)} ‖T b‖ ≤ B ‖b‖₁`. Then for every
+`f ∈ L²` and every `t`,
+
+`t μ{‖T f‖ > t} ≤ (4 A ‖T‖² + A' + 4 A B) ‖f‖₁`, `A = D · 84 ^ log₂ D`, `A' = D² (D · 6 ^ log₂ D)`.
+
+The constant depends only on `D`, `‖T‖` and `B`. The bound is vacuous unless `f` is also
+integrable. -/
+theorem mul_measure_lt_enorm_le_of_setLIntegral_compl_closedBall_le (hD : IsDoubling μ D)
+    (T : Lp E 2 μ →L[ℝ] Lp F 2 μ) {B : ℝ≥0∞}
+    (hT : ∀ (b : Lp E 2 μ) (y : X) (r : ℝ), (∀ᵐ x ∂μ, x ∉ closedBall y r → b x = 0) →
+      ∫ x, b x ∂μ = 0 → ∫⁻ x in (closedBall y (2 * r))ᶜ, ‖T b x‖ₑ ∂μ ≤ B * ∫⁻ x, ‖b x‖ₑ ∂μ)
+    (f : Lp E 2 μ) (t : ℝ≥0∞) :
+    t * μ {x | t < ‖T f x‖ₑ} ≤
+      (4 * ENNReal.ofReal (D * 84 ^ Real.logb 2 D) * ‖T‖ₑ ^ 2 +
+        D ^ 2 * ENNReal.ofReal (D * 6 ^ Real.logb 2 D) +
+        4 * ENNReal.ofReal (D * 84 ^ Real.logb 2 D) * B) * ∫⁻ x, ‖f x‖ₑ ∂μ := by
+  rcases eq_or_ne μ 0 with rfl | hμ
+  · simp
+  have := hD.isOpenPosMeasure hμ
+  obtain ⟨𝒟, hδ, hc₀, hC₀, -, -⟩ := exists_dyadicSystem hD (δ := 1 / 7) (by norm_num) le_rfl
+  have h := 𝒟.mul_measure_lt_enorm_le_of_setLIntegral_compl_closedBall_le hD T hT f t
+  have h84 : 2 * 𝒟.C₀ / (𝒟.c₀ * 𝒟.δ) = 84 := by rw [hδ, hc₀, hC₀]; norm_num
+  have h6 : 𝒟.C₀ / 𝒟.c₀ = 6 := by rw [hc₀, hC₀]; norm_num
+  rwa [h84, h6] at h
+
+/-- **The Calderón–Zygmund theorem on a doubling space** for an operator given by a kernel. Let
+`μ` be a locally finite doubling measure with constant `D` and `T` a bounded linear operator on
+`L²(μ)` such that `T b x = ∫ K x y (b y) dμ(y)` for almost every `x` off any closed ball outside
+which `b` vanishes, where the strongly measurable kernel `K` satisfies Hörmander's condition
+`∫_{dist x y' > 2 dist y y'} ‖K x y - K x y'‖ dμ(x) ≤ B` for all `y`, `y'`. Then for every `f ∈ L²`
+and every `t`,
+
+`t μ{‖T f‖ > t} ≤ (4 A ‖T‖² + A' + 4 A B) ‖f‖₁`,
+
+where `A = D · 84 ^ log₂ D` and `A' = D² (D · 6 ^ log₂ D)`. -/
+theorem mul_measure_lt_enorm_le_of_hormander [CompleteSpace E] (hD : IsDoubling μ D)
+    (T : Lp E 2 μ →L[ℝ] Lp F 2 μ) {K : X → X → E →L[ℝ] F}
+    (hK : StronglyMeasurable (Function.uncurry K)) {B : ℝ≥0∞}
+    (hB : ∀ y y', ∫⁻ x in {x | 2 * dist y y' < dist x y'}, ‖K x y - K x y'‖ₑ ∂μ ≤ B)
+    (hrep : ∀ (b : Lp E 2 μ) (y : X) (r : ℝ), (∀ᵐ x ∂μ, x ∉ closedBall y r → b x = 0) →
+      ∀ᵐ x ∂μ, x ∉ closedBall y r → T b x = ∫ z, K x z (b z) ∂μ)
+    (f : Lp E 2 μ) (t : ℝ≥0∞) :
+    t * μ {x | t < ‖T f x‖ₑ} ≤
+      (4 * ENNReal.ofReal (D * 84 ^ Real.logb 2 D) * ‖T‖ₑ ^ 2 +
+        D ^ 2 * ENNReal.ofReal (D * 6 ^ Real.logb 2 D) +
+        4 * ENNReal.ofReal (D * 84 ^ Real.logb 2 D) * B) * ∫⁻ x, ‖f x‖ₑ ∂μ := by
+  refine T.mul_measure_lt_enorm_le_of_setLIntegral_compl_closedBall_le hD
+    (fun b y r hsupp hmean ↦ ?_) f t
+  have : SigmaFinite μ := hD.sigmaFinite_of_measure_ball_ne_top one_pos (hD.measure_ball_ne_top y 1)
+  -- A function in `L²` vanishing off a closed ball is integrable.
+  have hb : Integrable b μ := (Lp.memLp b).integrable_of_ae_notMem_eq_zero one_le_two
+    (measure_ne_top_of_subset (closedBall_subset_ball (lt_add_one r))
+      (hD.measure_ball_ne_top y (r + 1))) hsupp
+  exact setLIntegral_compl_closedBall_enorm_le_of_hormander hK hB hb hsupp hmean (hrep b y r hsupp)
+
+/-- **Calderón–Zygmund operators on a doubling space are of weak type `(1, 1)`** (Coifman–Weiss).
+Let `μ` be a locally finite doubling measure with constant `D` and `T` a bounded linear operator on
+`L²(μ)` such that `T b x = ∫ K x y (b y) dμ(y)` for almost every `x` off any closed ball outside
+which `b` vanishes, where the strongly measurable kernel `K` satisfies the smoothness estimate
+
+`‖K x y - K x y'‖ μ(B(x, d(x, y))) ≤ C (d(y, y') / d(x, y)) ^ ε` whenever `2 d(y, y') ≤ d(x, y)`.
+
+Then for every `f ∈ L²` and every `t`,
+
+`t μ{‖T f‖ > t} ≤ (4 A ‖T‖² + A' + 4 A B) ‖f‖₁`, `A = D · 84 ^ log₂ D`, `A' = D² (D · 6 ^ log₂ D)`,
+
+where `B = D² C / (1 - 2 ^ (-ε))` is the Hörmander constant of
+`TauCeti.IsDoubling.setLIntegral_enorm_sub_le_of_enorm_sub_mul_measure_ball_le`, finite when
+`C < ∞` and `ε > 0`. No size estimate on `K` is needed for this bound. -/
+theorem mul_measure_lt_enorm_le_of_enorm_sub_mul_measure_ball_le [CompleteSpace E]
+    (hD : IsDoubling μ D) (T : Lp E 2 μ →L[ℝ] Lp F 2 μ) {K : X → X → E →L[ℝ] F}
+    (hKm : StronglyMeasurable (Function.uncurry K)) {C : ℝ≥0∞} {ε : ℝ}
+    (hK : ∀ x y y', 2 * dist y y' ≤ dist x y →
+      ‖K x y - K x y'‖ₑ * μ (ball x (dist x y)) ≤ C * ENNReal.ofReal ((dist y y' / dist x y) ^ ε))
+    (hrep : ∀ (b : Lp E 2 μ) (y : X) (r : ℝ), (∀ᵐ x ∂μ, x ∉ closedBall y r → b x = 0) →
+      ∀ᵐ x ∂μ, x ∉ closedBall y r → T b x = ∫ z, K x z (b z) ∂μ)
+    (f : Lp E 2 μ) (t : ℝ≥0∞) :
+    t * μ {x | t < ‖T f x‖ₑ} ≤
+      (4 * ENNReal.ofReal (D * 84 ^ Real.logb 2 D) * ‖T‖ₑ ^ 2 +
+        D ^ 2 * ENNReal.ofReal (D * 6 ^ Real.logb 2 D) +
+        4 * ENNReal.ofReal (D * 84 ^ Real.logb 2 D) *
+          (D ^ 2 * C * (1 - ENNReal.ofReal (2 ^ (-ε)))⁻¹)) * ∫⁻ x, ‖f x‖ₑ ∂μ :=
+  T.mul_measure_lt_enorm_le_of_hormander hD hKm
+    (hD.setLIntegral_enorm_sub_le_of_enorm_sub_mul_measure_ball_le hK) hrep f t
+
+end ContinuousLinearMap

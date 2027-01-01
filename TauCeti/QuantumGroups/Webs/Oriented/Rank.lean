@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.KnotTheory.Foam.WebExpr.EraseZero
+public import TauCeti.KnotTheory.Foam.WebExpr.Symmetry
 public import Mathlib.GroupTheory.FreeGroup.Basic
 import Mathlib.Algebra.Ring.Int.Defs
 
@@ -23,9 +24,9 @@ This file states these rank conditions on the syntax `WebBoundary ℕ` and `WebE
   closed under concatenation and duality, and are fixed by zero-label erasure; they come from
   words with labels in `ℕ+` (`WebBoundary.IsRank.map_coeAddHom_toPNat`).
 * `WebExpr.IsRank N f`: every edge label of `f` is at most `N`. The rank condition is checked
-  generator by generator, is preserved by reflection, and holds for an expression exactly when it
-  holds for its zero-label erasure (`WebExpr.isRank_eraseZero`). The boundary words of a web of
-  rank `N` have labels at most `N`.
+  generator by generator, is preserved by reflections and rotations, and holds for an expression
+  exactly when it holds for its zero-label erasure (`WebExpr.isRank_eraseZero`). The boundary
+  words of a web of rank `N` have labels at most `N`.
 
 The conventions are those of S. Cautis, J. Kamnitzer and S. Morrison, *Webs and quantum skew Howe
 duality*, Math. Ann. 360 (2014), §2.1, and of D. Tubbenhauer, P. Vaz and P. Wedrich,
@@ -116,6 +117,19 @@ theorem isRank_iff (f : WebExpr ℕ s t) : f.IsRank N ↔ ∀ a ∈ f.labels, a 
   simp [IsRank]
 
 @[simp] theorem isRank_flip (f : WebExpr ℕ s t) : f.flip.IsRank N ↔ f.IsRank N := by
+  simp [IsRank]
+
+/-- The mirror image has the same rank. -/
+@[simp] theorem isRank_mirror (f : WebExpr ℕ s t) : f.mirror.IsRank N ↔ f.IsRank N := by
+  simp [IsRank]
+
+/-- Rotation by a half turn preserves the rank: the added cups and caps carry boundary labels of
+the expression. -/
+@[simp] theorem isRank_rotate (f : WebExpr ℕ s t) : f.rotate.IsRank N ↔ f.IsRank N := by
+  simp [IsRank]
+
+/-- The full turn preserves the rank. -/
+@[simp] theorem isRank_fullTurn (f : WebExpr ℕ s t) : f.fullTurn.IsRank N ↔ f.IsRank N := by
   simp [IsRank]
 
 theorem IsRank.mono {M : ℕ} {f : WebExpr ℕ s t} (h : f.IsRank M) (hMN : M ≤ N) :
