@@ -8,11 +8,11 @@ module
 public import TauCeti.Analysis.Asymptotics.RegularVariation.Basic
 
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
-import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Metrizable
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import Mathlib.MeasureTheory.Group.Arithmetic
 import TauCeti.Analysis.Asymptotics.RegularVariation.Potter
+import TauCeti.Analysis.SpecialFunctions.Integrals.RpowPrimitive
 import TauCeti.MeasureTheory.Function.MeasurableLogarithm
 
 /-!
@@ -29,7 +29,8 @@ not identically zero is of this form after a nonzero rescaling of the auxiliary.
 
 ## Main definitions
 
-* `TauCeti.secondOrderRate`: the comparison function `K_ρ`.
+* `TauCeti.secondOrderRate`: the comparison function `K_ρ`, defined as
+  `TauCeti.resonantPowerPrimitive (ρ - 1)`.
 * `TauCeti.IsSignedNull`: a measurable auxiliary that tends to zero and is eventually of one strict
   sign.
 * `TauCeti.IsSecondOrderRegularlyVarying`: the second-order expansion above.
@@ -72,9 +73,9 @@ open Filter Set Topology
 namespace TauCeti
 
 /-- For second index `ρ` and multiplier `x`, this is `(x ^ ρ - 1) / ρ` if `ρ ≠ 0`,
-and `Real.log x` if `ρ = 0`. -/
+and `Real.log x` if `ρ = 0`. It is the normalized primitive `resonantPowerPrimitive (ρ - 1)`. -/
 noncomputable def secondOrderRate (ρ x : ℝ) : ℝ :=
-  if ρ = 0 then Real.log x else (x ^ ρ - 1) / ρ
+  resonantPowerPrimitive (ρ - 1) x
 
 /-- For second index zero, `K_0(x) = log x`. -/
 @[simp] theorem secondOrderRate_zero_left (x : ℝ) : secondOrderRate 0 x = Real.log x := by
@@ -83,16 +84,12 @@ noncomputable def secondOrderRate (ρ x : ℝ) : ℝ :=
 /-- For a nonzero second index `ρ`, `K_ρ(x) = (x ^ ρ - 1) / ρ`. -/
 theorem secondOrderRate_of_ne {ρ : ℝ} (hρ : ρ ≠ 0) (x : ℝ) :
     secondOrderRate ρ x = (x ^ ρ - 1) / ρ := by
-  simp [secondOrderRate, hρ]
+  rw [secondOrderRate, resonantPowerPrimitive_of_ne (fun h ↦ hρ (by linarith)), sub_add_cancel]
 
 /-- `K_ρ` is continuous on the positive half-line. -/
-theorem continuousOn_secondOrderRate (ρ : ℝ) : ContinuousOn (secondOrderRate ρ) (Ioi 0) := by
-  by_cases hρ : ρ = 0
-  · subst hρ
-    exact (Real.continuousOn_log.mono fun x hx ↦ ne_of_gt hx).congr fun x _ ↦
-      secondOrderRate_zero_left x
-  · exact (((continuousOn_id.rpow_const fun x hx ↦ Or.inl (ne_of_gt hx)).sub
-      continuousOn_const).div_const _).congr fun x _ ↦ secondOrderRate_of_ne hρ x
+theorem continuousOn_secondOrderRate (ρ : ℝ) : ContinuousOn (secondOrderRate ρ) (Ioi 0) :=
+  fun x hx ↦ (hasDerivAt_resonantPowerPrimitive (ρ - 1) (y := x)
+    (ne_of_gt hx)).continuousAt.continuousWithinAt
 
 /-- For `x > 0` and `y > 0`, `K_ρ(x y) = K_ρ(x) + x ^ ρ * K_ρ(y)`. -/
 theorem secondOrderRate_mul {ρ x y : ℝ} (hx : 0 < x) (hy : 0 < y) :
@@ -104,8 +101,8 @@ theorem secondOrderRate_mul {ρ x y : ℝ} (hx : 0 < x) (hy : 0 < y) :
     field_simp; ring
 
 /-- The comparison function vanishes at `1`. -/
-@[simp] theorem secondOrderRate_one (ρ : ℝ) : secondOrderRate ρ 1 = 0 := by
-  by_cases hρ : ρ = 0 <;> simp [secondOrderRate, hρ]
+@[simp] theorem secondOrderRate_one (ρ : ℝ) : secondOrderRate ρ 1 = 0 :=
+  resonantPowerPrimitive_one _
 
 /-- `K_ρ(x)` is positive for every `x > 1`. -/
 theorem secondOrderRate_pos_of_one_lt {ρ x : ℝ} (hx : 1 < x) : 0 < secondOrderRate ρ x := by
