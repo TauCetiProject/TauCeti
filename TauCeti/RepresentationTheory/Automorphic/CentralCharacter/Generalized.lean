@@ -8,13 +8,9 @@ module
 public import Mathlib.Topology.Algebra.Field
 public import TauCeti.RepresentationTheory.Automorphic.CentralCharacter
 public import TauCeti.RepresentationTheory.GFinite
-import Mathlib.Algebra.Ring.Semiconj
-import Mathlib.RingTheory.Finiteness.Nilpotent
 import TauCeti.Algebra.Algebra.Pi
 import TauCeti.LinearAlgebra.Eigenspace.AlgHom
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
-import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Kolchin
-import TauCeti.RepresentationTheory.Character.Twist
 import TauCeti.LinearAlgebra.Eigenspace.JointGenEigenspace
 
 /-!
@@ -176,22 +172,6 @@ theorem rightTranslate_of_mem_centralizer (hf : HasGeneralizedCentralCharacter Z
   rwa [show Representation.rightRegular k G k y f = fun g ↦ f (g * y) from
     funext (Representation.rightRegular_apply y f)] at this
 
-/-- Right translation by an element of `Z` keeps the generalized central character, for any subgroup
-`Z`. -/
-theorem rightRegular (hf : HasGeneralizedCentralCharacter Z χ f) (z : Z) :
-    HasGeneralizedCentralCharacter Z χ (Representation.rightRegular k G k z f) := fun w ↦ by
-  obtain ⟨n, hn⟩ := hf (z⁻¹ * w * z)
-  have hχ : χ (z⁻¹ * w * z) = χ w := by
-    rw [map_mul, map_mul, mul_right_comm, map_inv, inv_mul_cancel, one_mul]
-  have h : SemiconjBy (Representation.rightRegular k G k z)
-      (Representation.rightRegular k G k (z⁻¹ * w * z : Z) - (χ w : k) • 1)
-      (Representation.rightRegular k G k w - (χ w : k) • 1) := by
-    refine .sub_right ?_ (.smul_right (.one_right _) _)
-    rw [SemiconjBy, ← map_mul, ← map_mul]
-    simp [mul_assoc]
-  refine ⟨n, ?_⟩
-  rw [← mul_apply_eq_comp, ← (h.pow_right n).eq, mul_apply_eq_comp, ← hχ, hn, map_zero]
-
 /-- If `Z` is central, then right translation by every element keeps the generalized central
 character. -/
 theorem rightTranslate (hf : HasGeneralizedCentralCharacter Z χ f) (hZ : Z ≤ Subgroup.center G)
@@ -306,38 +286,12 @@ theorem HasGeneralizedCentralCharacter.exists_hasCentralCharacter
     (hfin : Representation.IsGFinite ((Representation.rightRegular k G k).comp Z.subtype) f) :
     ∃ φ ∈ Submodule.span k (Set.range fun z : Z ↦ Representation.rightRegular k G k z f),
       φ ≠ 0 ∧ HasCentralCharacter Z χ φ := by
-  let ρ : Representation k Z (G → k) := (Representation.rightRegular k G k).comp Z.subtype
-  let W := ρ.cyclicSubrepresentation f
-  have hW : W.toSubmodule = Submodule.span k (Set.range fun z : Z ↦
-    Representation.rightRegular k G k z f) := ρ.toSubmodule_cyclicSubrepresentation f
-  have : FiniteDimensional k W.toSubmodule := hW ▸ (ρ.isGFinite_iff f).1 hfin
-  have : Nontrivial W.toSubmodule :=
-    ⟨⟨f, ρ.mem_cyclicSubrepresentation_self f⟩, 0, fun h ↦ h0 (congrArg Subtype.val h)⟩
-  -- Every function in `W` has generalized central character `χ`.
-  have hle : W.toSubmodule ≤ generalizedCentralCharacterSubmodule Z χ := by
-    rw [hW, Submodule.span_le]
-    rintro _ ⟨z, rfl⟩
-    exact mem_generalizedCentralCharacterSubmodule.2 (hf.rightRegular z)
-  -- Twisting `W` by `χ⁻¹` gives a unipotent representation, which has a fixed vector
-  -- by Kolchin's theorem.
-  obtain ⟨v, hv, hσv⟩ := (Representation.charTwist χ⁻¹ W.toRepresentation
-    ).exists_common_fixed_vector_of_isUnipotent fun z ↦ by
-      refine Module.End.isNilpotent_iff_of_finite.2 fun v ↦ ?_
-      obtain ⟨n, hn⟩ := mem_generalizedCentralCharacterSubmodule.1 (hle v.property) z
-      let S := ρ z - (χ z : k) • 1
-      have hS : ∀ w ∈ W.toSubmodule, S w ∈ W.toSubmodule := fun w hw ↦
-        sub_mem (W.apply_mem_toSubmodule z hw) (W.toSubmodule.smul_mem _ hw)
-      have h : Representation.charTwist χ⁻¹ W.toRepresentation z - 1 =
-          ((χ z)⁻¹ : kˣ) • S.restrict hS := by
-        ext w g
-        simp [S, Units.smul_def, mul_sub]
-      refine ⟨n, ?_⟩
-      have hv : (S ^ n).restrict (Module.End.pow_apply_mem_of_forall_mem n hS) v = 0 :=
-        Subtype.ext ((LinearMap.coe_restrict_apply _ _).trans hn)
-      rw [h, smul_pow, Module.End.pow_restrict, LinearMap.smul_apply, hv, smul_zero]
-  refine ⟨v, hW ▸ v.property, by simpa using hv, hasCentralCharacter_iff.2 fun z g ↦ ?_⟩
-  have h := congrArg (fun w : W.toSubmodule ↦ (χ z : k) * w.val g) (hσv z)
-  simpa [ρ, Units.smul_def] using h
+  rw [← mem_generalizedCentralCharacterSubmodule,
+    generalizedCentralCharacterSubmodule_eq_iInf_maxGenEigenspace] at hf
+  obtain ⟨φ, hφ, hφ0, h⟩ := hfin.exists_apply_eq_smul h0 hf
+  rw [← Subrepresentation.mem_toSubmodule,
+    Representation.toSubmodule_cyclicSubrepresentation] at hφ
+  exact ⟨φ, hφ, hφ0, hasCentralCharacter_iff.2 fun z g ↦ by simpa using congrFun (h z) g⟩
 
 /-- **Continuity of a generalized central character.** Let `f` be a nonzero continuous function with
 generalized central character `χ` whose translates by `Z` span a finite-dimensional space. Then `χ`

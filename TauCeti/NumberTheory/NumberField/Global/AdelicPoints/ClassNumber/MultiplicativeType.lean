@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.DoubleCoset
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Basic
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Basic
+import Mathlib.GroupTheory.FiniteAbelian.Basic
 import Mathlib.NumberTheory.NumberField.ClassNumber
 import Mathlib.NumberTheory.NumberField.Units.DirichletTheorem
 import TauCeti.Algebra.Group.Subgroup.Ker
@@ -15,7 +16,6 @@ import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Finite
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Splitting
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Topology
 import TauCeti.GroupTheory.DoubleCoset.Finite
-import TauCeti.GroupTheory.Finiteness
 import TauCeti.GroupTheory.Index.MonoidHom
 import TauCeti.GroupTheory.Index.Sup.Basic
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.GaloisDescent

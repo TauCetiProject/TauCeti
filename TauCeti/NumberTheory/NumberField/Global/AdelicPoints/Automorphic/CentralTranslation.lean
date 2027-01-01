@@ -241,33 +241,27 @@ namespace AutomorphicData
 variable (d : AutomorphicData K G) {f : smoothFunctions K G}
 
 omit [Algebra.Smooth K G] in
-/-- Conjugation by the archimedean component of an element of `Z(𝔸_K)` does not change the maximal
-compact subgroups. -/
-private theorem conj_centerPoints_smul_compactSubgroup (z : centerPoints (𝓞 K) K G.obj)
-    (w : InfinitePlace K) :
-    d.compactSubgroup w = MulAut.conj ((φ z).1 w) • d.compactSubgroup w := by
-  classical
-  have h : MulAut.conj ((φ z).1 w) = 1 := MulEquiv.ext fun b ↦ by
-    -- The element `b` of `G(K_w)` is the component at `w` of a point `x` of `G(𝔸_K)`.
-    obtain ⟨x, hx⟩ := (infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K G).surjective
-      (Pi.mulSingle w b, 1)
-    have := congrArg (fun y ↦ (φ y).1 w)
-      (Subgroup.mem_center_iff.1 (centerPoints_le_center _ _ _ z.property) x)
-    simp only [map_mul, hx, Prod.fst_mul, Pi.mul_apply, Pi.mulSingle_eq_same] at this
-    rw [MulAut.conj_apply, ← this, mul_inv_cancel_right, MulAut.one_apply]
-  rw [h, one_smul]
+/-- The archimedean component of an element of `Z(𝔸_K)` normalizes every subgroup. -/
+private theorem fst_centerPoints_mem_normalizer (z : centerPoints (𝓞 K) K G.obj)
+    (U : Subgroup (∀ w, InfiniteLocalPoints K G w)) :
+    (φ z).1 ∈ Subgroup.normalizer (U : Set (∀ w, InfiniteLocalPoints K G w)) := by
+  have h := MulEquivClass.apply_mem_center φ (centerPoints_le_center _ _ _ z.property)
+  rw [← Subgroup.coe_center, SetLike.mem_coe, Subgroup.center_prod] at h
+  exact Subgroup.center_le_normalizer _ h.1
 
 /-- Right translation by `Z(𝔸_K)` preserves the space of automorphic forms. -/
 theorem centerPointsRightTranslate_mem_automorphicForms (z : centerPoints (𝓞 K) K G.obj)
-    (hf : f ∈ d.automorphicForms) : centerPointsRightTranslate G z f ∈ d.automorphicForms :=
-  (map_rightTranslate_automorphicForms (φ z) (d.conj_centerPoints_smul_compactSubgroup z)).le
-    (Submodule.mem_map_of_mem hf)
+    (hf : f ∈ d.automorphicForms) : centerPointsRightTranslate G z f ∈ d.automorphicForms := by
+  rw [← mem_automorphicFormsSubrepresentation] at hf ⊢
+  exact d.automorphicFormsSubrepresentation.apply_mem_toSubmodule
+    (⟨(φ z).1, fst_centerPoints_mem_normalizer z _⟩, (φ z).2) hf
 
 /-- Right translation by `Z(𝔸_K)` preserves the space of cusp forms. -/
 theorem centerPointsRightTranslate_mem_cuspForms (z : centerPoints (𝓞 K) K G.obj)
-    (hf : f ∈ d.cuspForms) : centerPointsRightTranslate G z f ∈ d.cuspForms :=
-  (map_rightTranslate_cuspForms (φ z) (d.conj_centerPoints_smul_compactSubgroup z)).le
-    (Submodule.mem_map_of_mem hf)
+    (hf : f ∈ d.cuspForms) : centerPointsRightTranslate G z f ∈ d.cuspForms := by
+  rw [← mem_cuspFormsSubrepresentation] at hf ⊢
+  exact d.cuspFormsSubrepresentation.apply_mem_toSubmodule
+    (⟨(φ z).1, fst_centerPoints_mem_normalizer z _⟩, (φ z).2) hf
 
 variable {d}
 
