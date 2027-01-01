@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.Curve.Endpoint.Basic
 public import TauCeti.Geometry.Manifold.Lorentzian.Causal.Subset.Field
 public import TauCeti.Geometry.Manifold.Lorentzian.Curve.Interval
-import TauCeti.Geometry.Manifold.Curve.IntervalReparametrization
 import TauCeti.Geometry.Manifold.PiecewisePath.Endpoint
 import TauCeti.Order.Interval.Set.OrdConnected
 import TauCeti.Order.Interval.Set.Piecewise
@@ -47,7 +46,7 @@ In the same namespace:
 * `isFutureCausalCurveIn_ofTimelikeVectorField_iff`: the comparison with the causal curves of a
   time-oriented Lorentzian metric.
 * `isFutureCausalCurveIn_comp_iff` and `isPastInextendibleIn_comp_iff`: changes of parameter.
-* `IsFutureCausalCurveIn.ite_le` and `IsPastInextendibleIn.ite_le`: concatenation.
+* `IsFutureCausalCurveIn.if_le` and `IsPastInextendibleIn.if_le`: concatenation.
 * `isPastInextendibleIn_congr_of_eqOn`: past-inextendibility depends only on an initial part of the
   curve.
 * `isFutureCausalCurveIn_congr_field` and `isPastInextendibleIn_congr_field`: fields with the same
@@ -148,15 +147,15 @@ theorem isFutureCausalCurveIn_congr_field
 
 /-- The future causal curves of the restriction of a field to `D' ⊆ D` are the future causal curves
 in `D` with values in `D'`. -/
-theorem isFutureCausalCurveIn_mono_iff (h : D' ⊆ D) :
-    (𝔤.mono h).IsFutureCausalCurveIn γ J ↔ MapsTo γ J D' ∧ 𝔤.IsFutureCausalCurveIn γ J := by
+theorem isFutureCausalCurveIn_restrict_iff (h : D' ⊆ D) :
+    (𝔤.restrict h).IsFutureCausalCurveIn γ J ↔ MapsTo γ J D' ∧ 𝔤.IsFutureCausalCurveIn γ J := by
   refine ⟨fun hγ ↦ ⟨hγ.mapsTo, hγ.ordConnected, hγ.mapsTo.mono_right h,
     hγ.isLocallyLipschitzCurveOn, hγ.ae_isFutureCausal_curveVelocity.mono fun x hx ↦
-      ⟨hx.1, ((isFutureCausal_mono_iff h).1 hx.2).2⟩⟩, fun ⟨hm, hγ⟩ ↦ ⟨hγ.ordConnected, hm,
+      ⟨hx.1, ((isFutureCausal_restrict_iff h).1 hx.2).2⟩⟩, fun ⟨hm, hγ⟩ ↦ ⟨hγ.ordConnected, hm,
     hγ.isLocallyLipschitzCurveOn, ?_⟩⟩
   filter_upwards [hγ.ae_isFutureCausal_curveVelocity,
     ae_restrict_mem hγ.ordConnected.measurableSet] with x hx hxJ
-  exact ⟨hx.1, (isFutureCausal_mono_iff h).2 ⟨hm hxJ, hx.2⟩⟩
+  exact ⟨hx.1, (isFutureCausal_restrict_iff h).2 ⟨hm hxJ, hx.2⟩⟩
 
 namespace IsFutureCausalCurveIn
 
@@ -185,7 +184,7 @@ theorem congr (h : 𝔤.IsFutureCausalCurveIn γ J) (he : EqOn δ γ J) :
 
 /-- **Concatenation** of a future causal curve in `D` on an interval ending at `b` with one on an
 interval beginning at `b`. -/
-theorem ite_le (hγ : 𝔤.IsFutureCausalCurveIn γ s) (hδ : 𝔤.IsFutureCausalCurveIn δ t)
+theorem if_le (hγ : 𝔤.IsFutureCausalCurveIn γ s) (hδ : 𝔤.IsFutureCausalCurveIn δ t)
     (hs : IsGreatest s b) (ht : IsLeast t b) (hb : γ b = δ b) :
     𝔤.IsFutureCausalCurveIn (fun x ↦ if x ≤ b then γ x else δ x) (s ∪ t) := by
   rw [isFutureCausalCurveIn_iff_forall_Icc] at hγ hδ ⊢
@@ -223,14 +222,14 @@ theorem isFutureCausalCurveIn_comp_add_right_iff (c : ℝ) :
 parameter `b`, and another one `δ` begins at the parameter `c` with `γ b = δ c`, then following `γ`
 up to `b` and then `δ`, with its parameter translated by `c - b`, is a future causal curve in `D`.
 -/
-theorem IsFutureCausalCurveIn.ite_le_add (hγ : 𝔤.IsFutureCausalCurveIn γ s)
+theorem IsFutureCausalCurveIn.if_le_add (hγ : 𝔤.IsFutureCausalCurveIn γ s)
     (hδ : 𝔤.IsFutureCausalCurveIn δ t) (hs : IsGreatest s b) (ht : IsLeast t c)
     (hb : γ b = δ c) :
     𝔤.IsFutureCausalCurveIn (fun x ↦ if x ≤ b then γ x else δ (x + (c - b)))
       (s ∪ (fun x ↦ x + (b - c)) '' t) := by
   have himage : (fun x ↦ x + (c - b)) '' ((fun x ↦ x + (b - c)) '' t) = t := by
     simp only [image_image, add_assoc, sub_add_sub_cancel', sub_self, add_zero, image_id']
-  refine hγ.ite_le ((isFutureCausalCurveIn_comp_add_right_iff (c - b)).2 ?_) hs ?_ (by simpa)
+  refine hγ.if_le ((isFutureCausalCurveIn_comp_add_right_iff (c - b)).2 ?_) hs ?_ (by simpa)
   · rwa [himage]
   · have hmono : MonotoneOn (fun x ↦ x + (b - c)) t := fun x _ y _ hxy ↦ by simpa using hxy
     simpa using hmono.map_isLeast ht
@@ -343,7 +342,7 @@ theorem isPastInextendibleIn_inter_Iic_iff (hc : c ∈ J) :
 
 /-- **Concatenation.** Continuing a past-inextendible curve in `D` beyond the final parameter `b` of
 its interval gives a past-inextendible curve in `D`. -/
-theorem IsPastInextendibleIn.ite_le (h : 𝔤.IsPastInextendibleIn γ s) (hs : IsGreatest s b)
+theorem IsPastInextendibleIn.if_le (h : 𝔤.IsPastInextendibleIn γ s) (hs : IsGreatest s b)
     (ht : t ⊆ Ici b) : 𝔤.IsPastInextendibleIn (fun x ↦ if x ≤ b then γ x else δ x) (s ∪ t) := by
   refine (isPastInextendibleIn_congr_of_eqOn hs.1 ?_ fun x hx ↦ (ite_eq_left hx.2).symm).1 h
   refine (inter_subset_inter_left _ subset_union_left).antisymm ?_
@@ -374,13 +373,13 @@ is the endpoint of a future causal curve in `D` on a nontrivial interval `[a, b]
 `b`. -/
 theorem exists_isFutureCausalCurveIn_Icc_of_mem_interior [I.Boundaryless] (hp : p ∈ interior D)
     (b : ℝ) : ∃ (γ : ℝ → M) (a : ℝ), a < b ∧ 𝔤.IsFutureCausalCurveIn γ (Icc a b) ∧ γ b = p := by
-  let 𝔤' := 𝔤.mono interior_subset
+  let 𝔤' := 𝔤.restrict interior_subset
   obtain ⟨γ, a, hγ, hb⟩ := exists_isPiecewiseC1CurveWithVelocityIn_of_mem
     (𝔤'.isOpen_setOf_isFutureTimelike isOpen_interior)
     (𝔤'.isFutureTimelike_timeField ⟨p, hp⟩) b
   refine ⟨γ, a, hγ.lt, (isFutureCausalCurveIn_Icc_iff hγ.lt).2 ⟨fun x hx ↦ ?_,
     hγ.isLipschitzCurveWithVelocityIn.mono_set fun q hq ↦
-      ((isFutureTimelike_mono_iff interior_subset).1 hq).2.isFutureCausal⟩, hb⟩
+      ((isFutureTimelike_restrict_iff interior_subset).1 hq).2.isFutureCausal⟩, hb⟩
   rcases hx.2.eq_or_lt with rfl | hxb
   · exact hb ▸ interior_subset hp
   · have h := hγ.right_mem x ⟨hx.1, hxb⟩
@@ -402,13 +401,7 @@ theorem isPastInextendibleIn_iff_of_isOpen [I.Boundaryless] (hD : IsOpen D) :
     refine ⟨fun h q hq hγ ↦ h.notMem_interior_of_isLeast ha ?_, fun h ↦ ?_⟩
     · -- The past endpoint of a curve that starts at `γ a` is `γ a`.
       have : T1Space M := I.t1Space M
-      have : Nonempty J := ⟨⟨a, ha.1⟩⟩
-      have hqa : γ a = q := by
-        by_contra hne
-        obtain ⟨b, hb⟩ := eventually_atBot.1 <|
-          (hasPastEndpoint_iff.1 hγ).eventually (isOpen_ne.mem_nhds (Ne.symm hne))
-        exact hb ⟨a, ha.1⟩ (ha.2 b.property) rfl
-      rwa [hqa, hD.interior_eq]
+      rwa [(hasPastEndpoint_iff_eq ha).1 hγ, hD.interior_eq]
     · rw [isPastInextendibleIn_iff_of_isLeast ha]
       rintro ⟨δ, a', haa', hδ, hδa⟩
       exact h _ (hδa ▸ hδ.mapsTo (right_mem_Icc.2 haa'.le)) (hasPastEndpoint_of_isLeast γ ha)
@@ -442,7 +435,8 @@ theorem isFutureCausalCurveIn_ofTimelikeVectorField_iff :
     simp [isFutureCausalCurveIn_iff_forall_Icc,
       LorentzianMetric.TimeOrientation.isFutureCausalCurveOn_iff,
       LorentzianMetric.TimeOrientation.isFutureCausalCurve_iff_isLipschitzCurveWithVelocityIn]
-  rw [← ofTimelikeVectorField_mono T (subset_univ D), isFutureCausalCurveIn_mono_iff, huniv]
+  rw [← ofTimelikeVectorField_restrict T (subset_univ D), isFutureCausalCurveIn_restrict_iff,
+    huniv]
   exact and_left_comm
 
 /-- On `[a, b]`, `a < b`, the future causal curves in the whole manifold, for a Lorentzian metric

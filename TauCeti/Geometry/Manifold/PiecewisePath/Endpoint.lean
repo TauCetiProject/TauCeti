@@ -27,7 +27,7 @@ the chronological future of a point in a spacetime with a continuous metric.
 ## Main results
 
 * `TauCeti.Manifold.exists_isPiecewiseC1CurveWithVelocityIn_of_mem`: every point with a tangent
-  vector in `C` is the endpoint of a curve with velocities in `C`.
+  vector in an open set `C` is the endpoint of a curve with velocities in `C`.
 * `TauCeti.Manifold.IsPiecewiseC1CurveWithVelocityIn.eventually_exists_endpoint_eq`: the points
   near `γ b` are endpoints of curves on `[a, b]` from `γ a` with velocities in `C`.
 * `TauCeti.Manifold.isOpen_setOf_exists_isPiecewiseC1CurveWithVelocityIn`: the endpoints of the
@@ -120,10 +120,10 @@ private theorem isPiecewiseC1CurveWithVelocityIn_extChartAt_symm_segment {x : M}
   rw [curveVelocityLiftWithin_apply]
   exact hv ▸ (hseg t ht).2
 
-/-- **Every vector of an open set is the final velocity of a curve.** On a manifold without
-boundary, if a tangent vector at `x` lies in an open set `C` of tangent vectors, then `x` is the
-endpoint of a piecewise `C¹` curve with one-sided velocities in `C`, on an interval `[a, b]` with
-any given `b`. -/
+/-- **Points with a tangent vector in an open set `C` are endpoints of curves with velocities in
+`C`.** On a manifold without boundary, if a tangent vector at `x` lies in an open set `C` of tangent
+vectors, then `x` is the endpoint of a piecewise `C¹` curve with one-sided velocities in `C`, on an
+interval `[a, b]` with any given `b`. -/
 theorem exists_isPiecewiseC1CurveWithVelocityIn_of_mem (hC : IsOpen C) {x : M}
     {v : TangentSpace I x} (hv : TotalSpace.mk' E x v ∈ C) (b : ℝ) :
     ∃ γ a, IsPiecewiseC1CurveWithVelocityIn C γ a b ∧ γ b = x := by

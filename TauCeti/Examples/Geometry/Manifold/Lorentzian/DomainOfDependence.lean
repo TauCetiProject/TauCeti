@@ -108,12 +108,13 @@ theorem not_lipschitzOnWith_sqrt (K : ℝ≥0) :
   have hu₀ : 0 < u := by positivity
   have huK : u * (4 * (K + 1)) = 1 := by rw [hu]; field_simp
   have hu₁ : 2 * u ≤ 1 := by nlinarith
+  have hsq : 0 ≤ (2 * u) ^ 2 - u ^ 2 := by nlinarith
   have hd := h.dist_le_mul ((2 * u) ^ 2) ⟨by positivity, by nlinarith⟩ (u ^ 2)
     ⟨by positivity, by nlinarith⟩
-  rw [Real.sqrt_sq hu₀.le, Real.sqrt_sq (by positivity), Prod.dist_eq, dist_self,
-    max_eq_left dist_nonneg, Real.dist_eq, Real.dist_eq, abs_of_nonneg (by linarith),
-    abs_of_nonneg (by nlinarith)] at hd
-  have hd' : u ≤ 3 * (K * u) * u := by linarith
+  have hd' : u ≤ 3 * (K * u) * u := by
+    simp only [Prod.dist_eq, Real.dist_eq, dist_self, abs_nonneg, sup_of_le_left,
+      Real.sqrt_sq hu₀.le, Real.sqrt_sq (mul_pos two_pos hu₀).le, abs_of_nonneg hsq] at hd
+    linarith [le_abs_self (2 * u - u)]
   have hlt : 3 * (K * u) < 1 := by linarith
   exact (mul_lt_of_lt_one_left hu₀ hlt).not_ge hd'
 

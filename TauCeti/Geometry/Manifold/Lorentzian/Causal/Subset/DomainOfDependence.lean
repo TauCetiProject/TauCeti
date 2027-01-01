@@ -16,7 +16,7 @@ future causal curve in `D` that ends at `p` and is past-inextendible in `D` meet
 domain of dependence is the future one for the opposite field, and the domain of dependence is their
 union. All of them depend on `S` only through `S ∩ D`.
 
-The future domain of dependence contains `S ∩ D`, is monotone in `S`, and is a closure operation:
+The future domain of dependence contains `S ∩ D`, is monotone in `S`, and is idempotent:
 `D⁺_D(D⁺_D(S)) = D⁺_D(S)`. It is stable under going back along future causal curves in `D` that miss
 `S`. Only the future-directed causal vectors of the field enter, so it does not change if the form
 is multiplied by a positive function or the time field is replaced by one in the same time cones.
@@ -130,6 +130,10 @@ theorem inter_subset_futureDomainOfDependenceIn : S ∩ D ⊆ 𝔤.futureDomainO
 theorem inter_subset_pastDomainOfDependenceIn : S ∩ D ⊆ 𝔤.pastDomainOfDependenceIn S :=
   inter_subset_futureDomainOfDependenceIn
 
+/-- The points of `S` in `D` lie in the domain of dependence of `S`. -/
+theorem inter_subset_domainOfDependenceIn : S ∩ D ⊆ 𝔤.domainOfDependenceIn S :=
+  inter_subset_futureDomainOfDependenceIn.trans subset_union_left
+
 variable (𝔤) in
 /-- **The future domain of dependence is monotone** in the set. -/
 theorem futureDomainOfDependenceIn_mono : Monotone 𝔤.futureDomainOfDependenceIn :=
@@ -173,6 +177,16 @@ theorem futureDomainOfDependenceIn_eq_self : 𝔤.futureDomainOfDependenceIn D =
   futureDomainOfDependenceIn_subset.antisymm fun _ hp ↦
     inter_subset_futureDomainOfDependenceIn ⟨hp, hp⟩
 
+/-- The past domain of dependence of `D` in `D` is `D`. -/
+@[simp]
+theorem pastDomainOfDependenceIn_eq_self : 𝔤.pastDomainOfDependenceIn D = D :=
+  futureDomainOfDependenceIn_eq_self
+
+/-- The domain of dependence of `D` in `D` is `D`. -/
+@[simp]
+theorem domainOfDependenceIn_eq_self : 𝔤.domainOfDependenceIn D = D :=
+  domainOfDependenceIn_subset.antisymm fun _ hp ↦ inter_subset_domainOfDependenceIn ⟨hp, hp⟩
+
 /-- **The future domain of dependence is idempotent**: `D⁺_D(D⁺_D(S)) = D⁺_D(S)`. -/
 @[simp]
 theorem futureDomainOfDependenceIn_idem :
@@ -213,8 +227,8 @@ theorem IsFutureCausalCurveIn.mem_futureDomainOfDependenceIn
   have hstart : (fun x ↦ x + (c - a)) '' Icc a b ⊆ Ici c := by
     rintro _ ⟨y, hy, rfl⟩
     exact mem_Ici.2 (by linarith [hy.1])
-  obtain ⟨x, hx, hxS⟩ := hb.2 _ _ _ hgreatest hend (hcurve.ite_le_add h hc ha hδ)
-    (hinext.ite_le hc hstart)
+  obtain ⟨x, hx, hxS⟩ := hb.2 _ _ _ hgreatest hend (hcurve.if_le_add h hc ha hδ)
+    (hinext.if_le hc hstart)
   by_cases hxc : x ≤ c
   · rw [ite_eq_left hxc] at hxS
     refine ⟨x, hx.resolve_right fun ⟨y, hy, hyx⟩ ↦ ?_, hxS⟩
@@ -243,6 +257,13 @@ theorem pastDomainOfDependenceIn_congr_field
   futureDomainOfDependenceIn_congr_field fun x hx v ↦ by
     rw [isFutureCausal_neg_iff, isFutureCausal_neg_iff, h x hx]
 
+/-- The domain of dependence depends only on the future-directed causal vectors of the field. -/
+theorem domainOfDependenceIn_congr_field
+    (h : ∀ x ∈ D, ∀ v : TangentSpace I x, 𝔤.IsFutureCausal v ↔ 𝔥.IsFutureCausal v) :
+    𝔤.domainOfDependenceIn S = 𝔥.domainOfDependenceIn S :=
+  congrArg₂ (· ∪ ·) (futureDomainOfDependenceIn_congr_field h)
+    (pastDomainOfDependenceIn_congr_field h)
+
 /-- **Conformal invariance, and independence of the time field.** The future domain of dependence
 does not change if the form is multiplied by a positive function and the time field is replaced by
 one that pairs negatively with it. -/
@@ -267,8 +288,8 @@ theorem domainOfDependenceIn_eq_of_form_eq_smul {c : D → ℝ} (hc : ∀ x, 0 <
     (hform : ∀ x, 𝔥.form x = c x • 𝔤.form x)
     (hT : ∀ x, 𝔤.form x (𝔤.timeField x) (𝔥.timeField x) < 0) :
     𝔥.domainOfDependenceIn S = 𝔤.domainOfDependenceIn S :=
-  congrArg₂ (· ∪ ·) (futureDomainOfDependenceIn_eq_of_form_eq_smul hc hform hT)
-    (pastDomainOfDependenceIn_eq_of_form_eq_smul hc hform hT)
+  domainOfDependenceIn_congr_field fun _ hx _ ↦
+    isFutureCausal_iff_of_form_eq_smul hx (hc _) (hform _) (hT _)
 
 /-- **The past domain of dependence, by future causal curves.** A point `p ∈ D` lies in the past
 domain of dependence of `S` iff every future causal curve in `D` that starts at `p`, and whose

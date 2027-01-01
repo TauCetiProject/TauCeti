@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Lorentzian.Curve.Interval
 public import TauCeti.Geometry.Manifold.Lorentzian.Model.Minkowski
 import TauCeti.Analysis.Calculus.Rademacher
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
 # Displacements along causal curves in Minkowski space
@@ -106,18 +107,14 @@ theorem fst_lt_fst_of_isFutureCausalCurve_minkowskiTimeOrientation
   obtain ⟨hab, hγ, hv⟩ := isFutureCausalCurve_iff.1 h
   obtain ⟨hi, -, h₁, -⟩ :=
     displacement_of_locallyLipschitzOn hab.le (isLocallyLipschitzCurveOn_modelSpace_iff.1 hγ)
-  have hpos : ∀ᵐ t ∂volume.restrict (Ioc a b), 0 < (deriv γ t).1 := by
-    filter_upwards [ae_restrict_of_ae_restrict_of_subset Ioc_subset_Icc_self hv] with t ht
+  have hpos : ∀ᵐ t ∂volume.restrict (Ioo a b), 0 < (deriv γ t).1 := by
+    filter_upwards [ae_restrict_of_ae_restrict_of_subset Ioo_subset_Icc_self hv] with t ht
     rw [curveVelocity_eq_deriv] at ht
     obtain ⟨hle, hne⟩ := (isFutureCausal_minkowskiTimeOrientation_iff (E := E) _).1 ht
     refine ((norm_nonneg _).trans hle).lt_of_ne fun h0 ↦ hne (Prod.ext h0.symm ?_)
     exact norm_le_zero_iff.1 (hle.trans_eq h0.symm)
-  rw [← sub_pos, ← h₁, intervalIntegral.integral_pos_iff_support_of_nonneg_ae'
-    (by rw [uIoc_of_le hab.le]; exact hpos.mono fun _ ht ↦ ht.le) hi]
-  refine ⟨hab, pos_iff_ne_zero.2 fun h0 ↦ ?_⟩
-  have : (ae (volume.restrict (Ioc a b))).NeBot := ae_restrict_neBot.2 (by simpa using hab)
-  refine frequently_ae_iff.1 (hpos.mono fun _ ht ↦ ht.ne').frequently ?_
-  rwa [Measure.restrict_apply' measurableSet_Ioc]
+  rw [← sub_pos, ← h₁]
+  exact TauCeti.intervalIntegral.integral_pos_of_ae_pos (by simpa using hab) hi hpos
 
 /-- **Timelike curves in Minkowski space are slower than light**: along a future-directed timelike
 Lipschitz curve, the displacement in space is strictly smaller than the displacement in time. -/

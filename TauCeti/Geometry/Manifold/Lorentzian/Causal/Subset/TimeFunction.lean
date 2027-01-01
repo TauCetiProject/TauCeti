@@ -54,10 +54,10 @@ structure IsTimeFunction (𝔤 : TimeOrientedLorentzianFieldOn I D) (f : M → �
     StrictMonoOn (f ∘ γ) J
 
 /-- A time function on `D` is a time function on every subset of `D`. -/
-theorem IsTimeFunction.mono {D' : Set M} (hf : 𝔤.IsTimeFunction f) (h : D' ⊆ D) :
-    (𝔤.mono h).IsTimeFunction f :=
+theorem IsTimeFunction.restrict {D' : Set M} (hf : 𝔤.IsTimeFunction f) (h : D' ⊆ D) :
+    (𝔤.restrict h).IsTimeFunction f :=
   ⟨hf.continuousOn.mono h, fun _ _ hγ ↦
-    hf.strictMonoOn_comp ((isFutureCausalCurveIn_mono_iff h).1 hγ).2⟩
+    hf.strictMonoOn_comp ((isFutureCausalCurveIn_restrict_iff h).1 hγ).2⟩
 
 /-- **Curves from a minimum of a time function are past-inextendible.** If a time function on `D`
 attains its minimum over `D` at the starting point of a curve, the curve is past-inextendible in

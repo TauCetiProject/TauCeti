@@ -225,7 +225,7 @@ theorem isFutureTimelike_neg_iff : (-𝔤).IsFutureTimelike v ↔ 𝔤.IsFutureT
 
 variable (𝔤) in
 /-- The restriction of a time-oriented Lorentzian field on `D` to a subset `D' ⊆ D`. -/
-def mono (h : D' ⊆ D) : TimeOrientedLorentzianFieldOn I D' where
+def restrict (h : D' ⊆ D) : TimeOrientedLorentzianFieldOn I D' where
   form x := 𝔤.form (inclusion h x)
   continuous_form := 𝔤.continuous_form.comp (continuous_inclusion h)
   isLorentzian x := 𝔤.isLorentzian (inclusion h x)
@@ -235,46 +235,46 @@ def mono (h : D' ⊆ D) : TimeOrientedLorentzianFieldOn I D' where
 
 variable (𝔤) in
 @[simp]
-theorem mono_form (h : D' ⊆ D) (x : D') : (𝔤.mono h).form x = 𝔤.form (inclusion h x) :=
+theorem restrict_form (h : D' ⊆ D) (x : D') : (𝔤.restrict h).form x = 𝔤.form (inclusion h x) :=
   (rfl)
 
 variable (𝔤) in
 @[simp]
-theorem mono_timeField (h : D' ⊆ D) (x : D') :
-    (𝔤.mono h).timeField x = 𝔤.timeField (inclusion h x) :=
+theorem restrict_timeField (h : D' ⊆ D) (x : D') :
+    (𝔤.restrict h).timeField x = 𝔤.timeField (inclusion h x) :=
   (rfl)
 
 variable (𝔤) in
 /-- Restricting a time-oriented Lorentzian field on `D` to `D` does not change it. -/
 @[simp]
-theorem mono_self (h : D ⊆ D) : 𝔤.mono h = 𝔤 :=
+theorem restrict_self (h : D ⊆ D) : 𝔤.restrict h = 𝔤 :=
   (rfl)
 
 variable (𝔤) in
 /-- Restricting twice is restricting once. -/
 @[simp]
-theorem mono_mono {D'' : Set M} (h : D' ⊆ D) (h' : D'' ⊆ D') :
-    (𝔤.mono h).mono h' = 𝔤.mono (h'.trans h) :=
+theorem restrict_restrict {D'' : Set M} (h : D' ⊆ D) (h' : D'' ⊆ D') :
+    (𝔤.restrict h).restrict h' = 𝔤.restrict (h'.trans h) :=
   (rfl)
 
 variable (𝔤) in
 /-- Restriction commutes with reversing the time field. -/
 @[simp]
-theorem mono_neg (h : D' ⊆ D) : (-𝔤).mono h = -𝔤.mono h :=
+theorem restrict_neg (h : D' ⊆ D) : (-𝔤).restrict h = -𝔤.restrict h :=
   (rfl)
 
 /-- The future-directed causal vectors of a restriction are those at the points of the smaller
 subset. -/
 @[simp]
-theorem isFutureCausal_mono_iff (h : D' ⊆ D) :
-    (𝔤.mono h).IsFutureCausal v ↔ x ∈ D' ∧ 𝔤.IsFutureCausal v :=
+theorem isFutureCausal_restrict_iff (h : D' ⊆ D) :
+    (𝔤.restrict h).IsFutureCausal v ↔ x ∈ D' ∧ 𝔤.IsFutureCausal v :=
   ⟨fun ⟨hx, hv⟩ ↦ ⟨hx, h hx, hv⟩, fun ⟨hx, _, hv⟩ ↦ ⟨hx, hv⟩⟩
 
 /-- The future-directed timelike vectors of a restriction are those at the points of the smaller
 subset. -/
 @[simp]
-theorem isFutureTimelike_mono_iff (h : D' ⊆ D) :
-    (𝔤.mono h).IsFutureTimelike v ↔ x ∈ D' ∧ 𝔤.IsFutureTimelike v :=
+theorem isFutureTimelike_restrict_iff (h : D' ⊆ D) :
+    (𝔤.restrict h).IsFutureTimelike v ↔ x ∈ D' ∧ 𝔤.IsFutureTimelike v :=
   ⟨fun ⟨hx, hv⟩ ↦ ⟨hx, h hx, hv⟩, fun ⟨hx, _, hv⟩ ↦ ⟨hx, hv⟩⟩
 
 /-! ### Openness of the future-directed timelike vectors -/
@@ -340,8 +340,8 @@ theorem ofTimelikeVectorField_timeField (x : D) :
 /-- Restricting a metric with a timelike vector field to `D`, and then to `D' ⊆ D`, is restricting
 it to `D'`. -/
 @[simp]
-theorem ofTimelikeVectorField_mono (h : D' ⊆ D) :
-    (ofTimelikeVectorField T D).mono h = ofTimelikeVectorField T D' :=
+theorem ofTimelikeVectorField_restrict (h : D' ⊆ D) :
+    (ofTimelikeVectorField T D).restrict h = ofTimelikeVectorField T D' :=
   (rfl)
 
 /-- The opposite of the restriction of `(g, T)` is the restriction of `(g, -T)`. -/
