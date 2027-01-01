@@ -44,6 +44,8 @@ injective when the action is faithful.
 * `TauCeti.Matrix.indefiniteUnitaryGroup.projectiveOfSiegelAction_smul_siegelPole`: the image of a
   group acting by homeomorphisms of the ambient space fixes the pole.
 * `TauCeti.exists_siegelPole_eq`: every boundary point is the pole of a unitary splitting.
+* `TauCeti.finiteDimensional_of_unitarySplitting`, `TauCeti.finrank_add_one_of_unitarySplitting`:
+  the dimension of the horizontal space of a unitary splitting.
 -/
 
 public section
@@ -281,6 +283,23 @@ theorem Matrix.indefiniteUnitaryGroup.projectiveOfSiegelAction_smul_siegelPole [
   by_contra hne
   rw [siegelCayleyOnePoint_of_ne fun h' ↦ hne (e.injective (by rw [h', apply_siegelPole]))] at h
   exact OnePoint.coe_ne_infty _ h
+
+include e in
+/-- The horizontal space of a unitary splitting of the coordinates of the ball is
+finite-dimensional. -/
+theorem finiteDimensional_of_unitarySplitting : FiniteDimensional ℂ E :=
+  have : FiniteDimensional ℂ (E × ℂ) :=
+    (e.toLinearEquiv.trans (prodContinuousLinearEquiv 2 ℂ E ℂ).toLinearEquiv).finiteDimensional
+  Module.Finite.of_surjective (LinearMap.fst ℂ E ℂ) LinearMap.fst_surjective
+
+include e in
+/-- The horizontal space of a unitary splitting of the coordinates of the ball has dimension one
+less than the ball. -/
+theorem finrank_add_one_of_unitarySplitting : Module.finrank ℂ E + 1 = Fintype.card q := by
+  have := finiteDimensional_of_unitarySplitting e
+  rw [← finrank_euclideanSpace (𝕜 := ℂ),
+    (e.toLinearEquiv.trans (prodContinuousLinearEquiv 2 ℂ E ℂ).toLinearEquiv).finrank_eq,
+    Module.finrank_prod, Module.finrank_self]
 
 /-- **Every boundary point is the pole of a unitary splitting** of the coordinates of the ball,
 with horizontal space the orthogonal complement of its span. -/

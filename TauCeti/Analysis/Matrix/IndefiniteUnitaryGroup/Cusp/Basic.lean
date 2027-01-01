@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.Commensurable
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Classification.Basic
+public import TauCeti.GroupTheory.GroupAction.ConjAct
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Classification.Displacement.Ray
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Classification.Powers
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Displacement
@@ -26,8 +27,19 @@ must leave every compact part of the quotient. In particular a radius towards a 
 escapes in the quotient, so a cocompact discrete subgroup has no cusp points. The argument
 allows torsion, since small displacement over a compact set only forces a fixed point.
 
+The cusp classes of `Γ` are the `Γ`-orbits of its cusp points. Translation by `g` carries the cusp
+points and cusp classes of `Γ` onto those of `g Γ g⁻¹`, as for Fuchsian groups in
+`TauCeti/Analysis/Complex/Fuchsian/Cusp/Conj.lean`.
+
+## Main definitions
+
+* `Subgroup.IsBallCuspPoint`, `Subgroup.ballCuspPoints`: the cusp points.
+* `Subgroup.BallCuspOrbit`: the cusp classes.
+* `Subgroup.ballCuspOrbitConjEquiv`: the bijection of cusp classes of conjugate subgroups.
+
 ## Main results
 
+* `Subgroup.isBallCuspPoint_smul_iff_of_conjAct_smul_eq`
 * `Subgroup.isBallCuspPoint_iff_of_isFiniteRelIndex`
 * `Subgroup.IsBallCuspPoint.tendsto_quotientMk_cocompact`
 * `Subgroup.not_isBallCuspPoint_of_compactSpace_quotient`
@@ -43,6 +55,7 @@ public section
 open Filter Matrix Metric MulAction Real Set Topology
 open Matrix.GeneralLinearGroup TauCeti TauCeti.Matrix
 open TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup
+open scoped Pointwise
 
 namespace Subgroup
 
@@ -92,6 +105,74 @@ theorem isBallCuspPoint_smul_iff (g : Γ) :
     Γ.IsBallCuspPoint (g • b) ↔ Γ.IsBallCuspPoint b :=
   ⟨fun hb ↦ by simpa using hb.smul g⁻¹, fun hb ↦ hb.smul g⟩
 
+/-- The cusp points of `Γ`, as an invariant subset of the unit sphere. -/
+def ballCuspPoints (Γ : Subgroup (ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜)) :
+    SubMulAction Γ (sphere (0 : EuclideanSpace 𝕜 q) 1) where
+  carrier := {b | Γ.IsBallCuspPoint b}
+  smul_mem' g _ hb := hb.smul g
+
+@[simp]
+theorem mem_ballCuspPoints : b ∈ Γ.ballCuspPoints ↔ Γ.IsBallCuspPoint b :=
+  Iff.rfl
+
+/-- The **cusp classes** of `Γ`: the `Γ`-orbits of its cusp points. -/
+abbrev BallCuspOrbit (Γ : Subgroup (ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜)) :=
+  orbitRel.Quotient Γ Γ.ballCuspPoints
+
+/-! ### Conjugate subgroups -/
+
+section Conj
+
+variable {Γ' : Subgroup (ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜)}
+  {g : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜}
+
+/-- **Cusp points of conjugate subgroups correspond.** If `Γ' = g Γ g⁻¹`, then `g • b` is a cusp
+point of `Γ'` exactly when `b` is a cusp point of `Γ`. -/
+theorem isBallCuspPoint_smul_iff_of_conjAct_smul_eq (h : ConjAct.toConjAct g • Γ = Γ')
+    (b : sphere (0 : EuclideanSpace 𝕜 q) 1) :
+    Γ'.IsBallCuspPoint (g • b) ↔ Γ.IsBallCuspPoint b := by
+  have hmem := eq_conjAct_smul_iff.1 h.symm
+  constructor
+  · rintro ⟨γ, hγ, hp, hfix⟩
+    have hconj : g * (g⁻¹ * γ * g⁻¹⁻¹) * g⁻¹ = γ := by group
+    refine ⟨g⁻¹ * γ * g⁻¹⁻¹, (hmem _).1 (by rwa [hconj]), isParabolic_conj_iff.2 hp, ?_⟩
+    rw [inv_inv, mul_smul, mul_smul, hfix, inv_smul_smul]
+  · rintro ⟨γ, hγ, hp, hfix⟩
+    refine ⟨g * γ * g⁻¹, (hmem γ).2 hγ, isParabolic_conj_iff.2 hp, ?_⟩
+    rw [mul_smul, mul_smul, inv_smul_smul, hfix]
+
+/-- **The cusp classes of conjugate subgroups correspond**: if `Γ' = g Γ g⁻¹`, translation by `g`
+sends the class of `b` under `Γ` to the class of `g • b` under `Γ'`. -/
+noncomputable def ballCuspOrbitConjEquiv (h : ConjAct.toConjAct g • Γ = Γ') :
+    Γ.BallCuspOrbit ≃ Γ'.BallCuspOrbit :=
+  Quotient.congr ((toPerm g).subtypeEquiv fun b ↦
+    (isBallCuspPoint_smul_iff_of_conjAct_smul_eq h b).symm) fun b c ↦ by
+      rw [SubMulAction.orbitRel_of_subMul, SubMulAction.orbitRel_of_subMul]
+      exact (TauCeti.MulAction.orbitRel_smul_smul_iff_of_conjAct_smul_eq h b.val c.val).symm
+
+@[simp]
+theorem ballCuspOrbitConjEquiv_mk (h : ConjAct.toConjAct g • Γ = Γ') (b : Γ.ballCuspPoints) :
+    ballCuspOrbitConjEquiv h (Quotient.mk'' b) =
+      Quotient.mk'' ⟨g • b.val, mem_ballCuspPoints.2
+        ((isBallCuspPoint_smul_iff_of_conjAct_smul_eq h b.val).2
+          (mem_ballCuspPoints.1 b.property))⟩ :=
+  (rfl)
+
+@[simp]
+theorem ballCuspOrbitConjEquiv_symm_mk (h : ConjAct.toConjAct g • Γ = Γ')
+    (b : Γ'.ballCuspPoints) :
+    (ballCuspOrbitConjEquiv h).symm (Quotient.mk'' b) =
+      Quotient.mk'' ⟨g⁻¹ • b.val, mem_ballCuspPoints.2
+        ((isBallCuspPoint_smul_iff_of_conjAct_smul_eq h _).1 (by
+          rw [smul_inv_smul]
+          exact mem_ballCuspPoints.1 b.property))⟩ := by
+  rw [Equiv.symm_apply_eq, ballCuspOrbitConjEquiv_mk]
+  simp
+
+end Conj
+
+/-! ### Finite index -/
+
 /-- Finite relative index suffices to transfer a cusp, even without inclusion. -/
 theorem IsBallCuspPoint.of_isFiniteRelIndex [Δ.IsFiniteRelIndex Γ] (hb : Γ.IsBallCuspPoint b) :
     Δ.IsBallCuspPoint b := by
@@ -111,6 +192,8 @@ theorem Commensurable.isBallCuspPoint_iff (h : Γ.Commensurable Δ) :
     Γ.IsBallCuspPoint b ↔ Δ.IsBallCuspPoint b := by
   obtain ⟨h₁, h₂⟩ := h
   exact ⟨IsBallCuspPoint.of_isFiniteRelIndex, IsBallCuspPoint.of_isFiniteRelIndex⟩
+
+/-! ### Discrete subgroups -/
 
 variable [DiscreteTopology Γ]
 

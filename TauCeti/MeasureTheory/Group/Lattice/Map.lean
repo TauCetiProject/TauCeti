@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Group.Lattice
 import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Measure.Haar.ContinuousMulEquiv
+import TauCeti.Topology.Algebra.Group.ContinuousAut.ClosedSubgroup
 
 /-!
 # Images of lattices under isomorphisms
@@ -18,6 +19,9 @@ lattices do not depend on the Haar measure, so `Γ` is a lattice exactly when `e
 two Haar measures. In particular automorphisms of `G` preserve lattices. The same holds for uniform
 lattices.
 
+Conjugation by `g` is an isomorphism from a subgroup `H` of a topological group to `g H g⁻¹`. So
+`Γ ∩ H` is a lattice in `H` exactly when `g Γ g⁻¹ ∩ g H g⁻¹` is a lattice in `g H g⁻¹`.
+
 ## Main results
 
 * `Subgroup.IsLattice.map`: the image of a lattice, for the image measure.
@@ -25,6 +29,9 @@ lattices.
 * `ContinuousMulEquiv.isLattice_map_iff`: `e(Γ)` is a lattice exactly when `Γ` is, for arbitrary
   Haar measures on the two groups.
 * `ContinuousMulEquiv.isUniformLattice_map_iff`: the same for uniform lattices.
+* `Subgroup.isLattice_subgroupOf_iff_of_conjAct_smul_eq`: the lattice condition on the intersection
+  with a subgroup, for conjugate pairs of subgroups.
+* `Subgroup.isUniformLattice_subgroupOf_iff_of_conjAct_smul_eq`: the same for uniform lattices.
 -/
 
 public section
@@ -89,3 +96,34 @@ theorem isUniformLattice_map_iff [LocallyCompactSpace G] [SecondCountableTopolog
     fun h ↦ h.of_isHaarMeasure
 
 end ContinuousMulEquiv
+
+namespace Subgroup
+
+/-! ### Intersections with conjugate subgroups -/
+
+variable {L : Type*} [Group L] [TopologicalSpace L] [IsTopologicalGroup L]
+  {H H' Δ Δ' : Subgroup L} {g : L} [LocallyCompactSpace H] [SecondCountableTopology H]
+  [MeasurableSpace H] [BorelSpace H] [MeasurableSpace H'] [BorelSpace H']
+  {μH : Measure H} [μH.IsHaarMeasure] {ν : Measure H'} [ν.IsHaarMeasure]
+
+/-- **Lattices in conjugate subgroups.** If `Δ' = g Δ g⁻¹` and `H' = g H g⁻¹`, then `Δ' ∩ H'` is a
+lattice in `H'` exactly when `Δ ∩ H` is a lattice in `H`. The Haar measures on `H` and `H'` are
+arbitrary. -/
+theorem isLattice_subgroupOf_iff_of_conjAct_smul_eq (hΔ : ConjAct.toConjAct g • Δ = Δ')
+    (hH : ConjAct.toConjAct g • H = H') :
+    (Δ'.subgroupOf H').IsLattice ν ↔ (Δ.subgroupOf H).IsLattice μH := by
+  have hmem (x : L) : x ∈ H' ↔ g⁻¹ * x * g ∈ H := by rw [← hH, mem_conjAct_smul_iff]
+  rw [← TauCeti.ContinuousAut.map_conjOfSubgroups_subgroupOf hmem hΔ]
+  exact (TauCeti.ContinuousAut.conjOfSubgroups g hmem).isLattice_map_iff
+
+/-- **Uniform lattices in conjugate subgroups.** If `Δ' = g Δ g⁻¹` and `H' = g H g⁻¹`, then
+`Δ' ∩ H'` is a uniform lattice in `H'` exactly when `Δ ∩ H` is a uniform lattice in `H`. The Haar
+measures on `H` and `H'` are arbitrary. -/
+theorem isUniformLattice_subgroupOf_iff_of_conjAct_smul_eq (hΔ : ConjAct.toConjAct g • Δ = Δ')
+    (hH : ConjAct.toConjAct g • H = H') :
+    (Δ'.subgroupOf H').IsUniformLattice ν ↔ (Δ.subgroupOf H).IsUniformLattice μH := by
+  have hmem (x : L) : x ∈ H' ↔ g⁻¹ * x * g ∈ H := by rw [← hH, mem_conjAct_smul_iff]
+  rw [← TauCeti.ContinuousAut.map_conjOfSubgroups_subgroupOf hmem hΔ]
+  exact (TauCeti.ContinuousAut.conjOfSubgroups g hmem).isUniformLattice_map_iff
+
+end Subgroup

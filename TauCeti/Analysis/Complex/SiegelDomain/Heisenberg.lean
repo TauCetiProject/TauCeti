@@ -55,6 +55,15 @@ instance : IsTopologicalGroup (SiegelHeisenberg E) := by
   simp only [LinearMap.smul_apply, smul_eq_mul, imInnerSymplecticForm_apply]
   fun_prop
 
+/-- The Heisenberg group of the Siegel domain is not compact: the vertical coordinate takes all real
+values. -/
+instance instNoncompactSpace : NoncompactSpace (SiegelHeisenberg E) := by
+  refine not_compactSpace_iff.1 fun _ ↦ not_compactSpace_iff.2 (inferInstance :
+    NoncompactSpace ℝ) ?_
+  have hsurj : Function.Surjective fun n : SiegelHeisenberg E ↦ n.left.toAdd :=
+    fun t ↦ ⟨⟨ofAdd t, 1⟩, toAdd_ofAdd t⟩
+  exact hsurj.compactSpace (continuous_toAdd.comp FactorSet.Extension.continuous_left)
+
 variable {E}
 
 /-- Translation by `a` horizontally with real vertical parameter `t`. -/
