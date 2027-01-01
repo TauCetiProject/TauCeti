@@ -7,10 +7,13 @@ module
 
 public import Mathlib.LinearAlgebra.Projectivization.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import Mathlib.Order.Interval.Set.Nat
 import Mathlib.RingTheory.SimpleModule.Rank
 import TauCeti.Algebra.Module.Submodule.Quotient.Ioo
 import TauCeti.LinearAlgebra.Dimension.ProperSubspace
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
+import TauCeti.Order.Chain
 import TauCeti.Order.Hom.Set
 import TauCeti.Order.Interval.Set.OrdConnected
 
@@ -40,6 +43,9 @@ neighbours of the class of `L` in the tree of lattice classes.
 
 ## Main results
 
+* `IsChain.finite_and_ncard_inter_Ioc_maximalIdeal_smul_le_finrank_residueField`:
+  a chain of submodules meets `(𝔪 L, L]` in a finite set of size at most the dimension of
+  `κ ⊗[R] L`, if that dimension is finite.
 * `LinearEquiv.iccOrderIsoResidueSubmodule_map`: a linear equivalence taking `L` to `L'` transports
   the subspaces of the residue space by its induced equivalence on reductions.
 * `Submodule.maximalIdeal_smul_le_of_covBy`: if `N ⋖ L`, then `𝔪 L ≤ N`.
@@ -132,6 +138,49 @@ theorem iccOrderIsoResidueSubmodule_left (L : Submodule R V)
 theorem iccOrderIsoResidueSubmodule_right (L : Submodule R V)
     (h : L ∈ Set.Icc (maximalIdeal R • L) L) : iccOrderIsoResidueSubmodule L ⟨L, h⟩ = ⊤ :=
   (iccOrderIsoResidueSubmodule L).map_top' (fun N ↦ N.property.2) fun _ ↦ le_top
+
+/-- For a chain `C` of submodules over a local ring and a submodule `L` with finite-dimensional
+reduction, the members in `(maximalIdeal R • L, L]` form a finite set of size at most the
+residue dimension. The size is positive if the dimension is positive and `L` belongs to `C`. -/
+theorem _root_.IsChain.finite_and_ncard_inter_Ioc_maximalIdeal_smul_le_finrank_residueField
+    {C : Set (Submodule R V)} (hC : IsChain (· ≤ ·) C) (L : Submodule R V)
+    [FiniteDimensional (ResidueField R) (ResidueField R ⊗[R] L)] :
+    (C ∩ Set.Ioc (maximalIdeal R • L) L).Finite ∧
+      (C ∩ Set.Ioc (maximalIdeal R • L) L).ncard ≤
+        finrank (ResidueField R) (ResidueField R ⊗[R] L) ∧
+      (L ∈ C → 0 < finrank (ResidueField R) (ResidueField R ⊗[R] L) →
+        0 < (C ∩ Set.Ioc (maximalIdeal R • L) L).ncard) := by
+  -- One dimension map gives both counting assertions and the endpoint comparison.
+  let S := C ∩ Set.Ioc (maximalIdeal R • L) L
+  let e := iccOrderIsoResidueSubmodule L
+  let j : S ↪o Set.Icc (maximalIdeal R • L) L :=
+    Subtype.orderEmbedding fun _ h ↦ Set.Ioc_subset_Icc_self h.2
+  let f (N : S) := finrank (ResidueField R) (e (j N))
+  have hle : maximalIdeal R • L ≤ L := smul_le_right
+  have hleft : e ⟨maximalIdeal R • L, le_rfl, hle⟩ = ⊥ := iccOrderIsoResidueSubmodule_left L _
+  have hmaps : Set.MapsTo f Set.univ
+      (Set.Ioc 0 (finrank (ResidueField R) (ResidueField R ⊗[R] L))) := by
+    intro N _
+    refine ⟨?_, Submodule.finrank_le _⟩
+    rw [← finrank_bot (ResidueField R) (ResidueField R ⊗[R] L), ← hleft]
+    have hlt : (⟨maximalIdeal R • L, le_rfl, hle⟩ : Set.Icc (maximalIdeal R • L) L) < j N :=
+      N.property.2.1
+    exact Submodule.finrank_strictMono (e.strictMono hlt)
+  have hmono : StrictMono f := Submodule.finrank_strictMono.comp (e.strictMono.comp j.strictMono)
+  have hs : IsChain (· ≤ ·) S := hC.mono Set.inter_subset_left
+  have hinj := (isChain_coe_univ_iff.mpr hs).injOn_of_strictMonoOn (hmono.strictMonoOn _)
+  have hfinite : S.Finite :=
+    Set.finite_coe_iff.mp <| Set.finite_univ_iff.mp <|
+      Set.Finite.of_injOn hmaps hinj (Set.finite_Ioc ..)
+  refine ⟨hfinite, ?_, fun hL hn ↦ (Set.ncard_pos hfinite).mpr ⟨L, hL, ?_, le_rfl⟩⟩
+  · rw [← Set.ncard_coe S]
+    simpa only [Set.ncard_Ioc_nat, Nat.sub_zero] using
+      Set.ncard_le_ncard_of_injOn f hmaps hinj (Set.finite_Ioc ..)
+  · have := Module.nontrivial_of_finrank_pos hn
+    have h : e ⟨maximalIdeal R • L, le_rfl, hle⟩ < e ⟨L, hle, le_rfl⟩ := by
+      rw [hleft, iccOrderIsoResidueSubmodule_right]
+      exact bot_lt_top
+    exact e.lt_iff_lt.mp h
 
 /-- The submodules strictly between `𝔪 L` and `L` are the proper nonzero subspaces of the residue
 space `κ ⊗[R] L ≅ L ⧸ 𝔪 L`. -/

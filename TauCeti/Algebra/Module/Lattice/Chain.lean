@@ -6,10 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.Lattice.ValuationRing
-import TauCeti.Order.Chain
 import TauCeti.RingTheory.LocalRing.CovBy
-import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
-import Mathlib.Order.Interval.Set.Nat
 
 /-!
 # Counting a chain in a lattice interval
@@ -20,14 +17,10 @@ dimension, the count in `(𝔪 L, L]` equals the period (the number of homothety
 
 ## Main results
 
-* `IsChain.finite_and_ncard_inter_Ioc_maximalIdeal_smul_residueField`: over a local ring with
-  finite-dimensional reduction of `L`, the count is finite and at most the residue dimension.
-  It is positive if the chain contains `L` and the residue dimension is positive.
-
-* `IsChain.finite_and_ncard_inter_Ioc_maximalIdeal_smul`: for a full lattice `L` over a valuation
-  ring, in a finite-dimensional vector space over the fraction field, the interval `(𝔪 L, L]`
-  meets a chain of submodules in a finite set of size at most the dimension. The size is positive
-  if the dimension is positive and the chain contains `L`.
+* `IsChain.finite_and_ncard_inter_Ioc_maximalIdeal_smul_le_finrank`: for a full lattice `L` over a
+  valuation ring, in a finite-dimensional vector space over the fraction field, the interval
+  `(𝔪 L, L]` meets a chain of submodules in a finite set of size at most the dimension. The size
+  is positive if the dimension is positive and the chain contains `L`.
 
 ## References
 
@@ -46,54 +39,11 @@ open scoped TensorProduct
 
 variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
 
-/-- For a chain `C` of submodules over a local ring and a submodule `L` with finite-dimensional
-reduction, the members in `(maximalIdeal R • L, L]` form a finite set of size at most the
-residue dimension. The size is positive if the dimension is positive and `L` belongs to `C`. -/
-theorem IsChain.finite_and_ncard_inter_Ioc_maximalIdeal_smul_residueField
-    [IsLocalRing R] {C : Set (Submodule R V)} (hC : IsChain (· ≤ ·) C) (L : Submodule R V)
-    [FiniteDimensional (ResidueField R) (ResidueField R ⊗[R] L)] :
-    (C ∩ Set.Ioc (maximalIdeal R • L) L).Finite ∧
-      (C ∩ Set.Ioc (maximalIdeal R • L) L).ncard ≤
-        finrank (ResidueField R) (ResidueField R ⊗[R] L) ∧
-      (L ∈ C → 0 < finrank (ResidueField R) (ResidueField R ⊗[R] L) →
-        0 < (C ∩ Set.Ioc (maximalIdeal R • L) L).ncard) := by
-  -- One dimension map gives both counting assertions and the endpoint comparison.
-  let S := C ∩ Set.Ioc (maximalIdeal R • L) L
-  let e := iccOrderIsoResidueSubmodule L
-  let j : S ↪o Set.Icc (maximalIdeal R • L) L :=
-    Subtype.orderEmbedding fun _ h ↦ Set.Ioc_subset_Icc_self h.2
-  let f (N : S) := finrank (ResidueField R) (e (j N))
-  have hle : maximalIdeal R • L ≤ L := smul_le_right
-  have hleft : e ⟨maximalIdeal R • L, le_rfl, hle⟩ = ⊥ := iccOrderIsoResidueSubmodule_left L _
-  have hmaps : Set.MapsTo f Set.univ
-      (Set.Ioc 0 (finrank (ResidueField R) (ResidueField R ⊗[R] L))) := by
-    intro N _
-    refine ⟨?_, Submodule.finrank_le _⟩
-    rw [← finrank_bot (ResidueField R) (ResidueField R ⊗[R] L), ← hleft]
-    have hlt : (⟨maximalIdeal R • L, le_rfl, hle⟩ : Set.Icc (maximalIdeal R • L) L) < j N :=
-      N.property.2.1
-    exact Submodule.finrank_strictMono (e.strictMono hlt)
-  have hmono : StrictMono f := Submodule.finrank_strictMono.comp (e.strictMono.comp j.strictMono)
-  have hs : IsChain (· ≤ ·) S := hC.mono Set.inter_subset_left
-  have hinj := (isChain_coe_univ_iff.mpr hs).injOn_of_strictMonoOn (hmono.strictMonoOn _)
-  have hfinite : S.Finite :=
-    Set.finite_coe_iff.mp <| Set.finite_univ_iff.mp <|
-      Set.Finite.of_injOn hmaps hinj (Set.finite_Ioc ..)
-  refine ⟨hfinite, ?_, fun hL hn ↦ (Set.ncard_pos hfinite).mpr ⟨L, hL, ?_, le_rfl⟩⟩
-  · rw [← Set.ncard_coe S]
-    simpa only [Set.ncard_Ioc_nat, Nat.sub_zero] using
-      Set.ncard_le_ncard_of_injOn f hmaps hinj (Set.finite_Ioc ..)
-  · have := Module.nontrivial_of_finrank_pos hn
-    have h : e ⟨maximalIdeal R • L, le_rfl, hle⟩ < e ⟨L, hle, le_rfl⟩ := by
-      rw [hleft, iccOrderIsoResidueSubmodule_right]
-      exact bot_lt_top
-    exact e.lt_iff_lt.mp h
-
 /-- For a chain `C` of submodules and a full lattice `L` over a valuation ring in a
 finite-dimensional vector space over its fraction field, the members strictly above
 `maximalIdeal R • L` and contained in `L` form a finite set. Its cardinality is at most the
 dimension, and is positive if the dimension is positive and `L` belongs to `C`. -/
-theorem IsChain.finite_and_ncard_inter_Ioc_maximalIdeal_smul
+theorem IsChain.finite_and_ncard_inter_Ioc_maximalIdeal_smul_le_finrank
     [IsDomain R] [ValuationRing R] (K : Type*) [Field K] [Algebra R K]
     [IsFractionRing R K] [Module K V] [IsScalarTower R K V]
     {C : Set (Submodule R V)} (hC : IsChain (· ≤ ·) C) (L : Submodule R V) [L.IsFullLattice K] :
@@ -102,4 +52,4 @@ theorem IsChain.finite_and_ncard_inter_Ioc_maximalIdeal_smul
       (L ∈ C → 0 < finrank K V → 0 < (C ∩ Set.Ioc (maximalIdeal R • L) L).ncard) := by
   have := IsLattice.finite K L
   simpa only [IsFullLattice.finrank_residueField_tensorProduct K L] using
-    hC.finite_and_ncard_inter_Ioc_maximalIdeal_smul_residueField L
+    hC.finite_and_ncard_inter_Ioc_maximalIdeal_smul_le_finrank_residueField L
