@@ -20,11 +20,12 @@ Let `λ` be a cocharacter of an affine group `G = Spec H` over a commutative sem
 `A` be a commutative `R`-algebra with a topology. If `A` is a topological semiring, the homomorphism
 `Aˣ → G(A)` given by `λ` is continuous.
 
-A point of `G(A)` lies in the dynamic parabolic subgroup `P(λ)` if its values at the coefficients of universal conjugation of negative degree are
-zero, and in the dynamic unipotent subgroup `U(λ)` if moreover those at the constant coefficients
-are given by the counit. These values depend continuously on the point, so `P(λ)(A)` and `U(λ)(A)`
-are closed in `G(A)` if `A` is T1. Over rings, `U(λ)` is a closed subgroup
-scheme, and `U(λ)(A)` is locally compact if the space of `A`-points of this scheme is.
+A point of `G(A)` lies in the dynamic parabolic subgroup `P(λ)` if its values at the coefficients of
+universal conjugation of negative degree are zero, and in the dynamic unipotent subgroup `U(λ)` if
+moreover those at the constant coefficients are given by the counit. These values depend
+continuously on the point, so `P(λ)(A)` and `U(λ)(A)` are closed in `G(A)` if `A` is T1. Over rings,
+`U(λ)` is a closed subgroup scheme, and `U(λ)(A)` is locally compact if the space of `A`-points of
+this scheme is.
 
 The limit homomorphism `P(λ)(A) → Z(λ)(A)` evaluates points at the constant coefficients of
 universal conjugation, so it is continuous, and the inclusion of `Z(λ)(A)` is a continuous section.
