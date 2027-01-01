@@ -12,19 +12,21 @@ import TauCeti.Analysis.InnerProductSpace.Triangle
 /-!
 # Inscribed polygon perimeter bounds on spheres
 
-This file proves sharp upper bounds and equality characterizations for the perimeter
+This file proves upper bounds and equality characterizations for the perimeter
 `TauCeti.inscribedPerimeter χ s = ∑ₖ ‖χ(s_(k+1)) - χ(s_k)‖` of closed polygons whose vertices lie
 on a sphere `Metric.sphere c R` in a real inner product space `F`.
 
-* **General `N`-gon diameter bound.** In any normed group, if every vertex lies at distance at most
-  `R` from `c`, then `inscribedPerimeter χ s ≤ 2 N R`
+* **General `N`-gon diameter bound.** In a normed abelian group, if every vertex lies at distance at
+  most `R` from `c`, then `inscribedPerimeter χ s ≤ 2 N R`
   (`TauCeti.inscribedPerimeter_le_two_mul_of_dist_le`). In a real inner product space, a polygon on
   `Metric.sphere c R` attains `2 N R` if and only if consecutive vertices are antipodal across `c`,
   `χ(s_(k+1)) - c = -(χ(s_k) - c)` (`TauCeti.inscribedPerimeter_eq_two_mul_iff_of_mem_sphere`), in
   which case the vertices repeat with period `2`, `χ(s_(k+2)) = χ(s_k)`
-  (`TauCeti.apply_add_two_eq_of_inscribedPerimeter_eq_two_mul`). Specializing to `N = 2` and
+  (`TauCeti.apply_add_two_eq_of_inscribedPerimeter_eq_two_mul`). For odd `N` and `R > 0` no polygon
+  attains `2 N R`, and the bound is not the maximal perimeter. Specializing to `N = 2` and
   `N = 4` gives the bounds `4 R` and `8 R` and their antipodal equality cases.
-* **Triangles (`N = 3`).** Every triangle on `Metric.sphere c R` has perimeter at most `3 √3 R`
+* **Triangles (`N = 3`).** In a real inner product space, every triangle on `Metric.sphere c R` has
+  perimeter at most `3 √3 R`
   (`TauCeti.inscribedPerimeter_zmod_three_le_of_mem_sphere`), with exact quadratic deficit
   `(3 √3 R)² - P² = 3 ‖(p₀ - c) + (p₁ - c) + (p₂ - c)‖² + ∑ (side length differences)²`
   (`TauCeti.three_sqrt_three_sq_sub_inscribedPerimeter_sq`). Equality holds if and only if every
@@ -89,8 +91,9 @@ section InnerProduct
 
 variable [NormedAddCommGroup F] [InnerProductSpace ℝ F]
 
-/-- An `N`-gon on the sphere of center `c` and radius `R` has maximal chordwise perimeter `2 N R`
-if and only if every pair of consecutive vertices is antipodal across `c`. -/
+/-- An `N`-gon on the sphere of center `c` and radius `R` in a real inner product space attains the
+diameter bound `2 N R` for the perimeter if and only if every pair of consecutive vertices is
+antipodal across `c`. For odd `N` and `R > 0` this does not happen. -/
 theorem inscribedPerimeter_eq_two_mul_iff_of_mem_sphere {N : ℕ} [NeZero N] {χ : α → F}
     {s : ZMod N → α} {c : F} {R : ℝ} (hs : ∀ k, χ (s k) ∈ Metric.sphere c R) :
     inscribedPerimeter χ s = 2 * (N : ℝ) * R ↔ ∀ k, χ (s (k + 1)) - c = -(χ (s k) - c) := by
@@ -106,7 +109,7 @@ theorem inscribedPerimeter_eq_two_mul_iff_of_mem_sphere {N : ℕ} [NeZero N] {χ
   simp only [Finset.mem_univ, forall_true_left]
   exact forall_congr' fun k ↦ norm_sub_eq_two_mul_iff_of_mem_sphere (hs k) (hs (k + 1))
 
-/-- Any polygon on a sphere whose consecutive vertices are antipodal repeats every two steps:
+/-- Any `N`-gon on a sphere of radius `R` with perimeter `2 N R` repeats every two steps:
 `χ(s_(k+2)) = χ(s_k)`. -/
 theorem apply_add_two_eq_of_inscribedPerimeter_eq_two_mul {N : ℕ} [NeZero N] {χ : α → F}
     {s : ZMod N → α} {c : F} {R : ℝ} (hs : ∀ k, χ (s k) ∈ Metric.sphere c R)
@@ -188,7 +191,7 @@ theorem inscribedPerimeter_zmod_three_le_of_mem_sphere {χ : α → F} {s : ZMod
       sq_nonneg (‖χ (s 0) - χ (s 2)‖ - ‖χ (s 1) - χ (s 0)‖)]
   exact (pow_le_pow_iff_left₀ hper_nonneg (by positivity) two_ne_zero).1 hsq
 
-/-- **Equilateral characterization of maximal inscribed triangles.** A triangle on the sphere of
+/-- **Equality in the triangle bound: equal sides.** A triangle on the sphere of
 center `c` and radius `R` has perimeter `3 √3 R` if and only if each of its sides has length
 `√3 R`. -/
 theorem inscribedPerimeter_zmod_three_eq_iff_norm_sub_eq {χ : α → F} {s : ZMod 3 → α} {c : F}
@@ -231,7 +234,7 @@ theorem inscribedPerimeter_zmod_three_eq_iff_norm_sub_eq {χ : α → F} {s : ZM
     rw [hper, h0, h1, h2]
     ring
 
-/-- **Centroid characterization of maximal inscribed triangles.** A triangle on the sphere of
+/-- **Equality in the triangle bound: the centroid.** A triangle on the sphere of
 center `c` and radius `R` has perimeter `3 √3 R` if and only if the centroid of its vertices is
 `c`: `∑ₖ (χ(s_k) - c) = 0`. -/
 theorem inscribedPerimeter_zmod_three_eq_iff_sum_sub_eq_zero {χ : α → F} {s : ZMod 3 → α} {c : F}
