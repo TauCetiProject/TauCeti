@@ -222,6 +222,21 @@ theorem coe_blockDiagonalHom (g : (a : α) → GL {i // b i = a} R) :
         (blockDiagonal' fun a => (g a : Matrix {i // b i = a} {i // b i = a} R)) := by
   rfl
 
+/-- The entry `(i, j)` of `blockDiagonalHom R b g` is the corresponding entry of the block of `i` if
+`i` and `j` lie in the same block, and zero otherwise. -/
+theorem coe_blockDiagonalHom_apply (g : (a : α) → GL {i // b i = a} R) (i j : m) :
+    (blockDiagonalHom R b g : GL m R) i j =
+      if h : b j = b i then g (b i) ⟨i, rfl⟩ ⟨j, h⟩ else 0 := by
+  have hsymm (i : m) : (Equiv.sigmaFiberEquiv b).symm i = ⟨b i, i, rfl⟩ := rfl
+  rw [coe_blockDiagonalHom, reindex_apply, submatrix_apply, hsymm, hsymm, blockDiagonal'_apply]
+  have hcast (a : α) (h : b j = a) :
+      cast (congrArg (fun a ↦ {i // b i = a}) h) ⟨j, rfl⟩ = (⟨j, h⟩ : {i // b i = a}) := by
+    subst h; rfl
+  by_cases h : b j = b i
+  · rw [dite_eq_left h, dite_eq_left h.symm]
+    exact congrArg (g (b i) ⟨i, rfl⟩) (hcast (b i) h)
+  · rw [dite_eq_right h, dite_eq_right (Ne.symm h)]
+
 /-- The block diagonal embedding is a section of the diagonal blocks. -/
 @[simp]
 theorem diagBlocks_blockDiagonalHom (g : (a : α) → GL {i // b i = a} R) :

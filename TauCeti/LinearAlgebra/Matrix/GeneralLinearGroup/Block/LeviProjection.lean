@@ -37,6 +37,8 @@ The target is a subgroup of `GL m R`. The same projection with values in the pro
   `TauCeti.leviProjection_mem_unitriangularSubgroup_iff`: for a finer ranking `b'`, a block
   triangular matrix lies in the parabolic subgroup of `b'`, or in its unipotent radical, exactly
   when its projection does.
+* `TauCeti.BlockTriangularGroup.blockDiagonalHom_mem_leviSubgroup`: the block diagonal matrices with
+  invertible blocks lie in the Levi subgroup.
 * `TauCeti.leviProjection_comp_blockDiagonalHom_surjective`: every element of the Levi subgroup is
   block diagonal with invertible blocks.
 * `TauCeti.monoidHom_leviSubgroup_eq_one_of_center`: over a commutative ring where the
@@ -150,6 +152,11 @@ theorem ker_leviProjection :
 section Blocks
 
 open BlockTriangularGroup
+
+/-- The block diagonal matrix of a family of invertible blocks lies in the Levi subgroup. -/
+theorem BlockTriangularGroup.blockDiagonalHom_mem_leviSubgroup [Fintype α]
+    (g : (a : α) → GL {i // b i = a} R) : (blockDiagonalHom R b g : GL m R) ∈ leviSubgroup b R :=
+  (mem_leviSubgroup b).2 fun i j hij ↦ by rw [coe_blockDiagonalHom_apply, dite_eq_right hij.symm]
 
 /-- **Every element of the Levi subgroup is block diagonal with invertible blocks**: the
 homomorphism from `∏ₐ GL {i // b i = a} R` to the Levi subgroup that sends a family of blocks to the
