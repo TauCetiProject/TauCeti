@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.HermitianLine
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.HermitianLine.AddCircleProd
+public import TauCeti.Topology.VectorBundle.Associated.Circle.Character
+public import TauCeti.Topology.VectorBundle.Associated.Circle.Character.Orientation
+import TauCeti.Analysis.Complex.Inner
 
 /-!
 # Lines of characters over `(ℝ / pℤ) × Y` whose curvature has no circle component
@@ -49,11 +52,11 @@ variable {E H : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensio
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   {Y : Type} [TopologicalSpace Y] [ChartedSpace H Y] [T2Space Y] [IsManifold I ∞ Y]
   [PathConnectedSpace Y] {p : ℝ} [Fact (0 < p)]
-  {G : Type} {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] [FiniteDimensional ℝ EG]
+  {G : Type*} {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] [FiniteDimensional ℝ EG]
   {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG} [IG.Boundaryless]
   [Group G] [TopologicalSpace G] [ChartedSpace HG G] [LieGroup IG ∞ G]
   {β : EG →L[ℝ] EG →L[ℝ] EG}
-  {P : AddCircle p × Y → Type} [TopologicalSpace (TotalSpace G P)] [∀ x, TopologicalSpace (P x)]
+  {P : AddCircle p × Y → Type*} [TopologicalSpace (TotalSpace G P)] [∀ x, TopologicalSpace (P x)]
   [FiberBundle G P] [∀ x, MulAction Gᵐᵒᵖ (P x)] [PrincipalBundle G P]
   [ContMDiffFiberBundle ∞ G P (𝓘(ℝ).prod I) IG]
   {A : SmoothForm ((𝓘(ℝ).prod I).prod IG) (ManifoldTotalSpace G P) EG 1}
@@ -75,25 +78,27 @@ theorem uliftIntegralCohomologyEquiv_characterFirstChernClass_mem_range_snd_of_i
       LinearMap.range (TopCat.singularCohomologyMap (R := 𝟙_ (ModuleCat.{0} ℤ)) (k := ℤ)
         (M := 𝟙_ (ModuleCat.{0} ℤ))
         (CartesianMonoidalCategory.snd (TopCat.of (AddCircle p)) (TopCat.of Y)) 2).hom := by
-  have : ContMDiffVectorBundle ∞ (CharacterLine χ) (AssociatedBundle G P (CharacterLine χ))
-    (𝓘(ℝ).prod I) := contMDiffVectorBundle IG
-  have := contMDiffCovariantDerivative_covariantDerivative (F := CharacterLine χ) hA ⊤
+  let _ := χ.distribMulActionComplex
+  have : ContMDiffVectorBundle ∞ ℂ (CharacterLineBundle P χ) (𝓘(ℝ).prod I) :=
+    contMDiffVectorBundle IG
+  have := contMDiffCovariantDerivative_covariantDerivative (F := ℂ) hA ⊤
   -- Multiplication by `i` on `P ×_χ ℂ` is induced by multiplication by `i` on the model `ℂ`.
-  have hJ₀ := lsmul_apply_smul (G := G) (F₁ := CharacterLine χ) ℝ Complex.I
-  have hsq (a : CharacterLine χ) : ContinuousLinearMap.lsmul ℝ ℂ Complex.I
-      (ContinuousLinearMap.lsmul ℝ ℂ Complex.I a) = -a := by simp [smul_smul]
-  have hL := isHermitianLine_covariantDerivative hJ₀ (CharacterLine.finrank_real_eq_two χ)
-    CharacterLine.real_inner_I_smul_left hsq hA
-  have hf := lineCurvatureForm_covariantDerivative hJ₀ (CharacterLine.finrank_real_eq_two χ)
-    CharacterLine.real_inner_I_smul_left hsq hβ hA
-    fun ξ w ↦ fundamentalLinearMap_characterLine_apply ξ w
+  have hJ₀ := lsmul_apply_smul (G := G) (F₁ := ℂ) ℝ Complex.I
+  have hsq (a : ℂ) : ContinuousLinearMap.lsmul ℝ ℂ Complex.I
+      (ContinuousLinearMap.lsmul ℝ ℂ Complex.I a) = -a := by simp [← mul_assoc]
+  have hL := isHermitianLine_covariantDerivative hJ₀ Complex.finrank_real_complex
+    Complex.real_inner_I_mul_left hsq hA
+  have hf := lineCurvatureForm_covariantDerivative hJ₀ Complex.finrank_real_complex
+    Complex.real_inner_I_mul_left hsq hβ hA
+    fun ξ w ↦ χ.fundamentalLinearMap_apply_eq_groupLieAlgebraWeight_smul
+      χ.distribMulActionComplex_smul_eq_circle_smul ξ w
   rw [PrincipalBundle.characterFirstChernClass_def, lineFirstChernClass_def, complexEulerClass_def]
   open CovariantDerivative.IsHermitianLine in
   refine
     uliftIntegralCohomologyEquiv_eulerClass_mem_range_singularCohomologyMap_snd_of_interior_eq_zero
       hL _ (fun x ↦ ?_) (hf ▸ hι)
-  obtain ⟨b, hb, hb'⟩ := exists_orthonormalBasis_orientation_eq_complex_characterLine (P := P)
-    (χ := χ) (by rw [CharacterLine.finrank_eq_one]) x
+  obtain ⟨b, hb, hb'⟩ := exists_orthonormalBasis_orientation_eq_complex_characterLineBundle (P := P)
+    (χ := χ) (by rw [finrank_self]) x
   exact ⟨b, hb, by rw [hb', continuousLinearMap_lsmul]⟩
 
 end TauCeti.AssociatedBundle
