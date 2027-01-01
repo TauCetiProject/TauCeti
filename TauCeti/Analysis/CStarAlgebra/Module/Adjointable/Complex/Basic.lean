@@ -29,6 +29,8 @@ together with compatibility with adjoints, operator norm, and the Loewner / spec
   `AdjointableMap ℂ H H ≃⋆ₐ[ℂ] (H →L[ℂ] H)`, isometric via
   `norm_starAlgEquivContinuousLinearMapComplex` and order-preserving via
   `starAlgEquivContinuousLinearMapComplex_le_iff`.
+* `NonUnitalStarAlgHom.toAdjointableAction`: a representation on a Hilbert space as a left action
+  by adjointable operators.
 
 ## References
 
@@ -114,6 +116,20 @@ theorem starAlgEquivContinuousLinearMapComplex_apply (T : AdjointableMap ℂ H H
 @[simp]
 theorem starAlgEquivContinuousLinearMapComplex_symm_apply (f : H →L[ℂ] H) (x : H) :
     starAlgEquivContinuousLinearMapComplex.symm f x = f x := (rfl)
+
+/-- A representation of `B` on a Hilbert space `H`, as a left action of `B` on the Hilbert
+`ℂ`-module `H` by adjointable operators. -/
+noncomputable def _root_.NonUnitalStarAlgHom.toAdjointableAction {B : Type*}
+    [NonUnitalNonAssocSemiring B] [DistribMulAction ℂ B] [Star B]
+    (π : B →⋆ₙₐ[ℂ] (H →L[ℂ] H)) : B →⋆ₙₐ[ℂ] AdjointableMap ℂ H H :=
+  (NonUnitalStarAlgHom.ofClass (starAlgEquivContinuousLinearMapComplex (H := H)).symm).comp π
+
+@[simp]
+theorem _root_.NonUnitalStarAlgHom.toAdjointableAction_apply_apply {B : Type*}
+    [NonUnitalNonAssocSemiring B] [DistribMulAction ℂ B] [Star B]
+    (π : B →⋆ₙₐ[ℂ] (H →L[ℂ] H)) (b : B) (x : H) :
+    π.toAdjointableAction b x = π b x :=
+  starAlgEquivContinuousLinearMapComplex_symm_apply (π b) x
 
 theorem norm_starAlgEquivContinuousLinearMapComplex (T : AdjointableMap ℂ H H) :
     ‖starAlgEquivContinuousLinearMapComplex T‖ = ‖T‖ := by
