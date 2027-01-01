@@ -43,6 +43,9 @@ subgroup is a continuous section.
 
 * `TauCeti.isOpenQuotientMap_continuousLeviProjection`: the projection is an open quotient map.
 * `TauCeti.leviProjection_leviProdUnitriangularHomeomorph`: the Levi projection of `m * n` is `m`.
+* `TauCeti.leviProdUnitriangularHomeomorph_symm_apply_fst`,
+  `TauCeti.coe_leviProdUnitriangularHomeomorph_symm_apply_snd`: the factors of `p` in the Levi
+  decomposition are `φ p` and `(φ p)⁻¹ * p`, for the Levi projection `φ`.
 * `TauCeti.leviSubgroupLeviProjection_leviSubgroupLeviInclusion`,
   `TauCeti.ker_leviSubgroupLeviProjection`: the inclusion of the Levi subgroup of `b'` is a section
   of the projection onto it, and the kernel is the block upper unitriangular subgroup.
@@ -159,37 +162,43 @@ theorem leviProjection_leviProdUnitriangularHomeomorph [IsTopologicalRing R]
     leviProjection b R (leviProdUnitriangularHomeomorph b R p) = p.1 :=
   congrArg Prod.fst ((leviProdUnitriangularHomeomorph b R).symm_apply_apply p)
 
-omit [LinearOrder α] [TopologicalSpace R] in
-private theorem leviSubgroup_apply_self_mul_apply_self (hb : Function.Injective b)
-    {g g' : leviSubgroup b R} (hg : g * g' = 1) (i : m) :
-    (g : GL m R).val i i * (g' : GL m R).val i i = 1 := by
-  have := congr(($hg : GL m R).val i i)
-  rwa [Subgroup.coe_mul, Units.val_mul, Matrix.mul_apply, Finset.sum_eq_single i (fun j _ hj ↦ by
-    rw [(mem_leviSubgroup b).1 g.property i j (hb.ne hj.symm), zero_mul]) (by simp),
-    Subgroup.coe_one, Units.val_one, one_apply_eq] at this
+/-- The block diagonal factor of `p` in the Levi decomposition is the Levi projection of `p`. -/
+@[simp]
+theorem leviProdUnitriangularHomeomorph_symm_apply_fst [IsTopologicalRing R]
+    (p : blockTriangularGroup R b) :
+    ((leviProdUnitriangularHomeomorph b R).symm p).1 = leviProjection b R p :=
+  (rfl)
+
+/-- The block upper unitriangular factor of `p` in the Levi decomposition is `(φ p)⁻¹ * p`, for the
+Levi projection `φ`. -/
+@[simp]
+theorem coe_leviProdUnitriangularHomeomorph_symm_apply_snd [IsTopologicalRing R]
+    (p : blockTriangularGroup R b) :
+    (((leviProdUnitriangularHomeomorph b R).symm p).2 : GL m R) =
+      (leviProjection b R p : GL m R)⁻¹ * p :=
+  (rfl)
 
 omit [LinearOrder α] in
 /-- **The Levi subgroup of an injective ranking is the diagonal torus**: the diagonal matrices give
 an isomorphism of topological groups from the product of the unit groups. The inverse reads off the
 diagonal entries. -/
-def piUnitsEquivLeviSubgroup (hb : Function.Injective b) : (m → Rˣ) ≃ₜ* leviSubgroup b R where
-  toFun t := ⟨GeneralLinearGroup.diagonal t, diagGL_mem_leviSubgroup b t⟩
-  invFun g i :=
-    ⟨(g : GL m R).val i i, (g⁻¹ : GL m R).val i i,
-      leviSubgroup_apply_self_mul_apply_self hb (mul_inv_cancel g) i,
-      leviSubgroup_apply_self_mul_apply_self hb (inv_mul_cancel g) i⟩
-  left_inv t := by ext i; simp
-  right_inv g := by
-    ext i j
-    obtain rfl | hij := eq_or_ne i j
-    · simp
-    · simp [hij, (mem_leviSubgroup b).1 g.property i j (hb.ne hij)]
-  map_mul' _ _ := Subtype.ext (map_mul _ _ _)
-  continuous_toFun := continuous_induced_rng.2 continuous_diagGL
-  continuous_invFun := by
-    refine continuous_pi fun i ↦ Units.continuous_iff.2 ⟨?_, ?_⟩
-    · exact (Units.continuous_val.comp continuous_subtypeVal).matrix_elem i i
-    · exact (Units.continuous_coe_inv.comp continuous_subtypeVal).matrix_elem i i
+noncomputable def piUnitsEquivLeviSubgroup (hb : Function.Injective b) :
+    (m → Rˣ) ≃ₜ* leviSubgroup b R :=
+  have hd (g : leviSubgroup b R) : (g : GL m R).val.IsDiag := fun i j hij ↦
+    (mem_leviSubgroup b).1 g.property i j (hb.ne hij)
+  have hr (g : leviSubgroup b R) :
+      GeneralLinearGroup.diagonal (fun i ↦ (isUnit_apply_of_isDiag (hd g) i).unit) = g := by
+    ext1
+    simp only [GeneralLinearGroup.coe_diagonal_apply, IsUnit.unit_spec]
+    exact (hd g).diagonal_diag
+  { toFun t := ⟨GeneralLinearGroup.diagonal t, diagGL_mem_leviSubgroup b t⟩
+    invFun g i := (isUnit_apply_of_isDiag (hd g) i).unit
+    left_inv t := by ext i; simp
+    right_inv g := Subtype.ext (hr g)
+    map_mul' _ _ := Subtype.ext (map_mul _ _ _)
+    continuous_toFun := continuous_induced_rng.2 continuous_diagGL
+    continuous_invFun := isEmbedding_diagGL.continuous_iff.2 <|
+      continuous_subtypeVal.congr fun g ↦ (hr g).symm }
 
 omit [LinearOrder α] in
 /-- The isomorphism sends `t` to the diagonal matrix with entries `t`. -/

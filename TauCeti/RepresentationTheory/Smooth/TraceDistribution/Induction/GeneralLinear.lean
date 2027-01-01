@@ -39,6 +39,8 @@ every `σ` if the averaged constant term `a ↦ ∫_K ∫_N f(k⁻¹ a n k) dn d
 
 ## References
 
+* H. Jacquet and R. P. Langlands, *Automorphic Forms on GL(2)*, Lecture Notes in Mathematics 114,
+  Springer (1970), §16, equation (16.1.7).
 * G. van Dijk, *Computation of certain induced characters of `𝔭`-adic groups*, Math. Ann. 199
   (1972), 229–240.
 -/
@@ -89,13 +91,32 @@ private theorem inflation_obj_ρ_apply {A : Type u} [CommRing A] (r : Aˣ)
     ((continuousLeviProjection_apply _).trans
       (leviProjection_leviProdUnitriangularHomeomorph (a, n)))
 
+/-- The unipotent radical `N` acts trivially on `δ_P^{1/2} ⊗ σ`. -/
+private theorem inflation_obj_ρ_apply_one {A : Type u} [CommRing A] (r : Aˣ)
+    (W : SmoothRep.{max v v' w} A (leviSubgroup b F)) (n : unitriangularSubgroup b F) :
+    (inflation.{u, v, v', w} r W).obj.ρ (leviProdUnitriangularHomeomorph b F (1, n)) = 1 := by
+  -- Restriction and twisting only change the action, so `v` is a vector of the module `W.obj`.
+  have h (v : W.obj) : ((blockModulusChar F b r
+      (Subgroup.inclusion leviSubgroup_le_blockTriangularGroup 1) : A) • W.obj.ρ 1) v = v := by
+    simp
+  refine LinearMap.ext fun v ↦ ?_
+  rw [one_apply_eq_self]
+  exact (LinearMap.congr_fun (inflation_obj_ρ_apply r W 1 n) v).trans (h v)
+
+/-- The representation `δ_P^{1/2} ⊗ σ` is finite-dimensional if `σ` is. -/
+private theorem finiteDimensional_inflation {A : Type u} [Field A] (r : Aˣ)
+    (W : SmoothRep.{max v v' w} A (leviSubgroup b F)) [FiniteDimensional A W.obj] :
+    FiniteDimensional A (inflation.{u, v, v', w} r W).obj :=
+  -- Restriction and twisting only change the action: both representations have the module `W.obj`.
+  inferInstanceAs (FiniteDimensional A W.obj)
+
 /-- Over a field, the normalized parabolic induction of a finite-dimensional smooth representation
 of a standard Levi subgroup of `GL m F` has finite projective invariants, so its trace distribution
 is defined. -/
 instance hasFiniteProjectiveInvariants_normalizedParabolicIndGL_obj {A : Type u} [Field A] (r : Aˣ)
     (W : SmoothRep.{max v v' w} A (leviSubgroup b F)) [FiniteDimensional A W.obj] :
     ((normalizedParabolicIndGL.{u, v, v', w} A b r).obj W).obj.ρ.HasFiniteProjectiveInvariants :=
-  have : FiniteDimensional A (inflation.{u, v, v', w} r W).obj := ‹FiniteDimensional A W.obj›
+  have := finiteDimensional_inflation.{u, v, v', w} r W
   hasFiniteProjectiveInvariants_indFunctor_obj.{u, max v v', w} (inflation r W)
     (isClosed_blockTriangularGroup F b)
 
@@ -123,7 +144,7 @@ theorem traceDistribution_normalizedParabolicIndGL_obj (hG : HasCofinalUnitProOr
             W.obj.ρ.character a *
           ∫ k : integralGL 𝒪[F] F m, ∫ n : unitriangularSubgroup b F,
             (f : LocallyConstant (GL m F) 𝕜) ((k : GL m F)⁻¹ * (a * n) * k) ∂μN ∂κ ∂μM := by
-  have : FiniteDimensional 𝕜 (inflation.{u, v, v', w} r W).obj := ‹FiniteDimensional 𝕜 W.obj›
+  have := finiteDimensional_inflation.{u, v, v', w} r W
   have : CompactSpace (integralGL 𝒪[F] F m) := compactSpace_integralGL_integer F m
   have hPK : (blockTriangularGroup F b : Set (GL m F)) * (integralGL 𝒪[F] F m : Set (GL m F)) =
       univ := by
@@ -136,14 +157,13 @@ theorem traceDistribution_normalizedParabolicIndGL_obj (hG : HasCofinalUnitProOr
   refine (traceDistribution_indFunctor_obj_of_homeomorph.{u, max v v', w}
     (K := integralGL 𝒪[F] F m) (inflation r W) hG (isClosed_blockTriangularGroup F b)
     (leviSubgroup_le_normalizer_unitriangularSubgroup F b) (leviProdUnitriangularHomeomorph b F)
-    coe_leviProdUnitriangularHomeomorph_apply (fun n ↦
-      (inflation_obj_ρ_apply.{u, v, v', w} r W 1 n).trans
-        (by simp only [map_one, Units.val_one, one_smul]; rfl))
+    coe_leviProdUnitriangularHomeomorph_apply (inflation_obj_ρ_apply_one.{u, v, v', w} r W)
     (isOpen_integralGL_integer F m) hPK (fun a n h ↦ ?_) μ μM μN κ f).trans ?_
   · have := leviProjection_mem_integralGL_integer
       (p := leviProdUnitriangularHomeomorph b F (a, n)) (by simpa using h)
     rwa [leviProjection_leviProdUnitriangularHomeomorph] at this
-  · exact congrArg (_ * ·) (integral_congr_ae (.of_forall fun a ↦ congrArg (· * _)
+  · -- Restriction and twisting only change the action, so the trace is that on the module `W.obj`.
+    exact congrArg (_ * ·) (integral_congr_ae (.of_forall fun a ↦ congrArg (· * _)
       ((congrArg (LinearMap.trace 𝕜 W.obj) (inflation_obj_ρ_apply.{u, v, v', w} r W a 1)).trans
         (map_smul _ _ _))))
 

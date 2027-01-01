@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.LocalField.QuasiCharacter
 public import TauCeti.RepresentationTheory.Smooth.TraceDistribution.Induction.GeneralLinear
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.StrictlyTriangular
 import TauCeti.NumberTheory.LocalField.Haar.ParabolicModulus
 
 /-!
@@ -29,8 +28,11 @@ this is `TauCeti.SmoothRep.traceDistribution_normalizedParabolicIndGL_obj_eq_zer
 
 ## References
 
+* H. Jacquet and R. P. Langlands, *Automorphic Forms on GL(2)*, Lecture Notes in Mathematics 114,
+  Springer (1970), §16, equation (16.1.7).
 * R. P. Langlands, *Base change for GL(2)*, Annals of Mathematics Studies 96, Princeton University
-  Press, 1980.
+  Press, 1980, §7, the computation of the trace before Lemma 7.2 (pp. 61–62 of the edition of the
+  Institute for Advanced Study).
 * G. van Dijk, *Computation of certain induced characters of `𝔭`-adic groups*, Math. Ann. 199
   (1972), 229–240.
 -/
@@ -47,34 +49,6 @@ namespace TauCeti
 universe v w
 
 variable {F : Type v} [Field F] [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F]
-
-/-- **The square root of the modulus character of the upper triangular subgroup of `GL₂(F)`** is
-`diag(α, β) ↦ |α/β|^{1/2}` on the diagonal subgroup, for the positive square root `r` of the order
-of the residue field. -/
-theorem blockModulusChar_fin_two_apply_inclusion {r : ℂˣ}
-    (hr : (r : ℂ) = (Nat.card 𝓀[F] : ℂ) ^ (1 / 2 : ℂ)) (a : leviSubgroup (id : Fin 2 → Fin 2) F) :
-    blockModulusChar F (id : Fin 2 → Fin 2) r
-        (Subgroup.inclusion leviSubgroup_le_blockTriangularGroup a) =
-      normalizedAbsCpowCharacter F (1 / 2)
-        ((piUnitsEquivLeviSubgroup Function.injective_id).symm a 0 /
-          (piUnitsEquivLeviSubgroup Function.injective_id).symm a 1) := by
-  set t := (piUnitsEquivLeviSubgroup (R := F) Function.injective_id).symm a with ht
-  have ha : (a : GL (Fin 2) F) ∈ upperTriangularGroup (Fin 2) F := by
-    rw [← blockTriangularGroup_eq_upperTriangularGroup_of_strictMono strictMono_id]
-    exact leviSubgroup_le_blockTriangularGroup a.property
-  have hd : UpperTriangularGroup.diag ⟨a, ha⟩ = t := by
-    ext i
-    simp [ht]
-  have h : blockRadicalAdDet F (id : Fin 2 → Fin 2)
-      (Subgroup.inclusion leviSubgroup_le_blockTriangularGroup a) = t 0 / t 1 := by
-    refine (blockRadicalAdDet_id (R := F) (m := Fin 2) ⟨a, ha⟩).trans ?_
-    have h₀ : (Finset.univ : Finset (Fin 2 × Fin 2)).filter (fun x ↦ x.1 < x.2) = {(0, 1)} := by
-      decide
-    rw [hd, borelModulusChar_apply, h₀, Finset.prod_singleton, div_eq_mul_inv]
-    rfl
-  ext
-  rw [Units.blockModulusChar_apply, h, coe_normalizedAbsCpowCharacter_apply_eq_zpow,
-    Units.val_zpow_eq_zpow_val, hr, _root_.zpow_neg, Complex.cpow_neg, _root_.inv_zpow]
 
 namespace SmoothRep
 

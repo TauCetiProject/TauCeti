@@ -12,6 +12,7 @@ import TauCeti.MeasureTheory.Group.OrbitCutoff.Iwasawa
 import TauCeti.MeasureTheory.Integral.Bochner.LocallyConstant
 import TauCeti.MeasureTheory.Measure.Haar.SemidirectGraph
 import TauCeti.RepresentationTheory.Smooth.Averaging
+import TauCeti.RepresentationTheory.Smooth.FiniteDimensional
 import TauCeti.RepresentationTheory.Smooth.Induction.Admissible
 import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.Topology.LocallyConstant.CompactSupport.OpenClosed
@@ -192,11 +193,6 @@ private theorem integrable_conj_mul (hH : IsClosed (H : Set G)) (g : G) (ν : Me
       simp [mul_assoc]⟩
   simp [this]
 
-omit [IsTopologicalGroup G] [SecondCountableTopology G] [MeasurableSpace G] [BorelSpace G] in
-private theorem continuous_character [SeparatelyContinuousMul G] (X : SmoothRep.{max v w} 𝕜 H)
-    [FiniteDimensional 𝕜 X.obj] : Continuous X.obj.ρ.character :=
-  (X.obj.ρ.isLocallyConstant_of_isSmooth.comp (LinearMap.trace 𝕜 X.obj)).continuous
-
 omit [IsTopologicalGroup G] [CompactSpace K] in
 /-- In the coordinates `H = M N` the measure of `H ∩ K` is the product of the measures of `M ∩ K`
 and `N ∩ K`, if `m n ∈ K` implies `m ∈ K`. -/
@@ -347,7 +343,8 @@ private theorem mul_traceDistribution_indFunctor_obj (hG : HasCofinalUnitProOrde
   obtain ⟨_, _, htr⟩ := ρ.traceDistribution_eq_projectiveTrace_of_isCompact hG hK₀ hu₀ hf₁
     (ofMeasureRCLike 𝕜 μ)
   rw [htr, integral_eq_measureReal_mul_sum κ hJ fun y k hk ↦ ?_]
-  · let S (q : K ⧸ (K₀ : Subgroup G).subgroupOf K) : X.obj →ₗ[𝕜]
+  · simp_rw [← evalInvariants_comp_spread hH X (ofMeasureRCLike 𝕜 ν) K₀ hf₁]
+    let S (q : K ⧸ (K₀ : Subgroup G).subgroupOf K) : X.obj →ₗ[𝕜]
         invariants (ρ.comp (K₀ : Subgroup G).subtype) :=
       spread hH X (ofMeasureRCLike 𝕜 ν) K₀ hf₁ (q.out : K)
     let E (q : K ⧸ (K₀ : Subgroup G).subgroupOf K) :
@@ -355,6 +352,7 @@ private theorem mul_traceDistribution_indFunctor_obj (hG : HasCofinalUnitProOrde
       evalInvariants X K₀ (q.out : K)
     refine mul_projectiveTrace_eq_sum (S := S) (E := E) fun w ↦ ?_
     refine Subtype.ext (indFunctor_obj_ext fun x ↦ ?_)
+    -- By definition the linear map `ev` sends `w` to its value at `x`.
     let ev := evalInvariants X K₀ x
     refine (ev.map_smul _ _).trans (.trans ?_ (ev.map_smul _ _).symm)
     rw [_root_.map_sum]
@@ -400,7 +398,7 @@ theorem traceDistribution_indFunctor_obj (hG : HasCofinalUnitProOrder 𝕜 G)
       ∫ k : K, ∫ h : H, (f : LocallyConstant G 𝕜) ((k : G)⁻¹ * h * k) * X.obj.ρ.character h
         ∂ν ∂κ := by
     have := integrable_conj_mul hH 1 ν κ f (θ := X.obj.ρ.character)
-      (continuous_character X)
+      X.obj.ρ.isLocallyConstant_character.continuous
     simp only [one_mul] at this
     rw [integral_integral_swap this]
     simp_rw [mul_comm _ (X.obj.ρ.character _), integral_const_mul]
@@ -459,7 +457,7 @@ theorem traceDistribution_indFunctor_obj_of_homeomorph {M N : Subgroup G}
   congr 1
   -- Fubini on `M × N`, and then on `K × N` for fixed `m`.
   have hint := (integrable_conj_mul hH 1 ((μM.prod μN).map e) κ f (θ := X.obj.ρ.character)
-    (continuous_character X))
+    X.obj.ρ.isLocallyConstant_character.continuous)
       |>.integral_prod_right
   simp only [one_mul, integral_mul_const] at hint
   rw [e.isClosedEmbedding.measurableEmbedding.integrable_map_iff, Function.comp_def] at hint

@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LocalField.NormalizedValuation
+public import TauCeti.NumberTheory.LocalField.QuasiCharacter
 public import TauCeti.NumberTheory.LocalField.Topology
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.Modulus.Character
 public import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
 public import TauCeti.Topology.Algebra.Group.Units.TotallyDisconnected
+public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.LeviProjection
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UnipotentRadical
 public import TauCeti.Topology.Algebra.Nonarchimedean.Basic
 public import TauCeti.Topology.Instances.Matrix
@@ -54,6 +56,8 @@ For the upper triangular subgroup of `GL₂` this gives `δ_P(p) = |p₀| / |p�
   of `δ_P`.
 * `Units.blockModulusChar_id`: for the upper triangular subgroup the character is
   `TauCeti.borelModulusChar` of the diagonal entries.
+* `TauCeti.blockModulusChar_fin_two_apply_inclusion`: for `GL₂` the character for the positive
+  square root of `q` is `diag(α, β) ↦ |α/β|^{1/2}` on the diagonal subgroup.
 * `Units.isSmoothCharacter_blockModulusChar`: the character is smooth.
 
 ## References
@@ -266,5 +270,28 @@ theorem val_blockModulusChar_eq_normalizedAbsoluteValue {K : Type*} [DivisionSem
       (normalizedAbsoluteValue F (blockRadicalAdDet F b p : F) : K) :=
   (Subgroup.val_modulusChar_eq_conjModulus _ _ _ hu p).trans <|
     congrArg _ (conjModulus_unitriangularSubgroup p)
+
+/-- **The square root of the modulus character of the upper triangular subgroup of `GL₂(F)`** is
+`diag(α, β) ↦ |α/β|^{1/2}` on the diagonal subgroup, for the positive square root `r` of the order
+of the residue field. -/
+theorem blockModulusChar_fin_two_apply_inclusion {r : ℂˣ}
+    (hr : (r : ℂ) = (Nat.card 𝓀[F] : ℂ) ^ (1 / 2 : ℂ)) (a : leviSubgroup (id : Fin 2 → Fin 2) F) :
+    blockModulusChar F (id : Fin 2 → Fin 2) r
+        (Subgroup.inclusion leviSubgroup_le_blockTriangularGroup a) =
+      normalizedAbsCpowCharacter F (1 / 2)
+        ((piUnitsEquivLeviSubgroup Function.injective_id).symm a 0 /
+          (piUnitsEquivLeviSubgroup Function.injective_id).symm a 1) := by
+  obtain ⟨t, rfl⟩ := (piUnitsEquivLeviSubgroup (R := F) Function.injective_id).surjective a
+  have h : Subgroup.inclusion leviSubgroup_le_blockTriangularGroup
+      (piUnitsEquivLeviSubgroup Function.injective_id t) =
+        Subgroup.inclusion (upperTriangularGroup_le_blockTriangularGroup monotone_id)
+          (UpperTriangularGroup.diagonalHom t) := Subtype.ext (by simp)
+  have ht : borelModulusChar (MonoidHom.id Fˣ) t = t 0 / t 1 := by
+    simp [borelModulusChar_eq_prod_zpow_fin, div_eq_mul_inv]
+  rw [ContinuousMulEquiv.symm_apply_apply, h, Units.blockModulusChar_apply, blockRadicalAdDet_id,
+    UpperTriangularGroup.diag_diagonalHom, ht]
+  ext
+  rw [coe_normalizedAbsCpowCharacter_apply_eq_zpow]
+  simp [hr, Complex.cpow_neg]
 
 end TauCeti
