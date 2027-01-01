@@ -123,6 +123,11 @@ instance nonempty_pointSet_ofScheme [Nonempty U] :
     Nonempty (ofScheme U).toSchPseudofunctor.pointSet :=
   (schemeEquivPointSet U).symm.nonempty
 
+/-- The stack of a scheme with at most one point has at most one point. -/
+instance subsingleton_pointSet_ofScheme [Subsingleton U] :
+    Subsingleton (ofScheme U).toSchPseudofunctor.pointSet :=
+  (schemeEquivPointSet U).symm.subsingleton
+
 theorem ofStackEquiv_schemeEquivPointSet (u : U) :
     Spaces.pointSet.ofStackEquiv (Scheme.fppfTopology.yoneda.obj U) (schemeEquivPointSet U u) =
       Spaces.pointSet.ofHom (𝟙 (yoneda.obj U)) u :=

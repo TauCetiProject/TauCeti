@@ -35,13 +35,6 @@ variable (K : Type u) [Field K]
 example : IsReducedNoetherianSingleton (ofScheme (Spec (.of K))).toSchPseudofunctor :=
   isReducedNoetherianSingleton_ofScheme_Spec K
 
-/-- The stack of `Spec K[ε]` has at most one point. -/
-theorem subsingleton_pointSet_ofScheme_dualNumber :
-    Subsingleton (ofScheme (Spec (.of (DualNumber K)))).toSchPseudofunctor.pointSet :=
-  have : Subsingleton (Spec (.of (DualNumber K))) :=
-    Ring.KrullDimLE.subsingleton_primeSpectrum (DualNumber K)
-  (schemeEquivPointSet _).symm.subsingleton
-
 /-- The stack of `Spec K[ε]` is not a reduced singleton, as it is not reduced. -/
 theorem not_isReducedSingleton_ofScheme_dualNumber :
     ¬ IsReducedSingleton (ofScheme (Spec (.of (DualNumber K)))).toSchPseudofunctor :=
@@ -51,7 +44,8 @@ theorem not_isReducedSingleton_ofScheme_dualNumber :
 theorem surjectiveOnPoints_ofSheafMap_residuePoint :
     RepresentableProperty Spaces.SurjectiveOnPoints
       (ofSheafMap (Scheme.fppfTopology.yoneda.map (RegularImmersionExample.residuePoint K))) :=
-  have := subsingleton_pointSet_ofScheme_dualNumber K
+  have : Subsingleton (Spec (.of (DualNumber K))) :=
+    Ring.KrullDimLE.subsingleton_primeSpectrum (DualNumber K)
   IsRepresentableBySpaces.surjectiveOnPoints_of_subsingleton
     (X := (ofScheme (Spec (.of K))).toSchPseudofunctor)
     (Y := (ofScheme (Spec (.of (DualNumber K)))).toSchPseudofunctor)

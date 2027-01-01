@@ -44,22 +44,21 @@ The results are stated for pseudofunctors on schemes with a smooth atlas, as for
 
 ## Main declarations
 
-* `TauCeti.AlgebraicGeometry.IsReducedSingleton`,
-  `TauCeti.AlgebraicGeometry.IsReducedNoetherianSingleton`: the definitions.
-* `TauCeti.AlgebraicGeometry.IsRepresentableBySpaces.flatSpace_of_flatSpace_inf_surjectiveOnPoints`,
-  `TauCeti.AlgebraicGeometry.IsRepresentableBySpaces.flatSpace_inf_surjectiveOnPoints`: Stacks,
-  Lemma 100.11.1.
-* `TauCeti.AlgebraicGeometry.isReducedSingleton_iff_exists_flat`,
-  `TauCeti.AlgebraicGeometry.isReducedSingleton_iff_exists_flat_locallyOfFiniteType`: Stacks,
-  Lemma 100.11.2.
-* `TauCeti.AlgebraicGeometry.isReducedNoetherianSingleton_iff_exists_flat`: Stacks, Lemma 100.11.3.
-* `TauCeti.AlgebraicGeometry.IsReducedNoetherianSingleton.isRegularStack`: reduced Noetherian
-  singletons are regular.
-* `TauCeti.AlgebraicGeometry.isReducedSingleton_iff_of_isEquivalence`,
-  `TauCeti.AlgebraicGeometry.isReducedNoetherianSingleton_iff_of_isEquivalence`: invariance under
-  equivalence.
-* `TauCeti.AlgebraicGeometry.isReducedNoetherianSingleton_ofScheme_iff`: for schemes, these are the
-  spectra of fields.
+All are in the namespace `TauCeti.AlgebraicGeometry`.
+
+* `IsReducedSingleton`, `IsReducedNoetherianSingleton`: the definitions.
+* `IsRepresentableBySpaces.flatSpace_of_flatSpace_inf_surjectiveOnPoints`,
+  `IsRepresentableBySpaces.flatSpace_inf_surjectiveOnPoints`: Stacks, Lemma 100.11.1.
+* `isReducedSingleton_iff_exists_flat`, `isReducedSingleton_iff_exists_flat_locallyOfFiniteType`:
+  Stacks, Lemma 100.11.2.
+* `isReducedNoetherianSingleton_iff_exists_flat_locallyOfFinitePresentation`: Stacks,
+  Lemma 100.11.3.
+* `IsReducedNoetherianSingleton.isRegularStack`: reduced Noetherian singletons are regular.
+* `isReducedSingleton_iff_of_isEquivalence`, `isReducedNoetherianSingleton_iff_of_isEquivalence`:
+  invariance under equivalence.
+* `isReducedSingleton_ofScheme_iff_exists_iso`,
+  `isReducedNoetherianSingleton_ofScheme_iff_exists_iso`: for schemes, both are the spectra of
+  fields.
 
 ## References
 
@@ -242,7 +241,7 @@ theorem IsReducedNoetherianSingleton.exists_flat_locallyOfFinitePresentation
 /-- **Reduced Noetherian singletons and flat points** (Stacks, Lemma 100.11.3). A stack with a
 smooth atlas is reduced and locally Noetherian with exactly one point if and only if there is a flat
 surjective morphism to it from the spectrum of a field which is locally of finite presentation. -/
-theorem isReducedNoetherianSingleton_iff_exists_flat
+theorem isReducedNoetherianSingleton_iff_exists_flat_locallyOfFinitePresentation
     (hZ : ∃ (U : Scheme.{u}) (a : (ofScheme U).toSchPseudofunctor ⟶ Z), SmoothAtlas a) :
     IsReducedNoetherianSingleton Z ↔
       ∃ (K : Type u) (_ : Field K) (p : (ofScheme (Spec (.of K))).toSchPseudofunctor ⟶ Z),
@@ -292,9 +291,7 @@ theorem isReducedSingleton_ofScheme_iff :
   ⟨fun ⟨h, h', h''⟩ ↦ ⟨isReducedStack_ofScheme_iff.1 h,
       (schemeEquivPointSet U).subsingleton_congr.2 h',
       (schemeEquivPointSet U).nonempty_congr.2 h''⟩,
-    fun h ↦ ⟨isReducedStack_ofScheme_iff.2 h.1,
-      (schemeEquivPointSet U).subsingleton_congr.1 h.2.1,
-      (schemeEquivPointSet U).nonempty_congr.1 h.2.2⟩⟩
+    fun ⟨h, _, _⟩ ↦ ⟨isReducedStack_ofScheme_iff.2 h, inferInstance, inferInstance⟩⟩
 
 /-- The stack of the spectrum of a field is a reduced Noetherian singleton. -/
 theorem isReducedNoetherianSingleton_ofScheme_Spec (K : Type u) [Field K] :
@@ -320,7 +317,7 @@ theorem isReducedSingleton_ofScheme_iff_exists_iso :
 of a field. So by `isReducedSingleton_ofScheme_iff_exists_iso` a reduced singleton which is the
 stack of a scheme is locally Noetherian; this fails for algebraic spaces (Stacks, Section
 100.11). -/
-theorem isReducedNoetherianSingleton_ofScheme_iff :
+theorem isReducedNoetherianSingleton_ofScheme_iff_exists_iso :
     IsReducedNoetherianSingleton (ofScheme U).toSchPseudofunctor ↔
       ∃ (K : Type u) (_ : Field K), Nonempty (U ≅ Spec (.of K)) := by
   refine ⟨fun h ↦ isReducedSingleton_ofScheme_iff_exists_iso.1 h.toIsReducedSingleton, fun h ↦
