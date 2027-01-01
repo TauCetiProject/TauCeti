@@ -60,7 +60,7 @@ Suppose that the zero sets of the sections `s k` consist of pseudoholomorphic di
 pseudoholomorphic disc that meets its zeros in a nonempty compact set. Then the limit zero charge is
 positive on every `C¹` pseudoholomorphic disc that meets `Z` in a nonempty compact set. No bound on
 the area of the zero sets is assumed. -/
-theorem IsSectionZeroChargeLimit.limitSectionZeroCharge_pos [T2Space X] [SigmaCompactSpace X]
+theorem IsSectionZeroChargeLimit.limitSectionZeroCharge_pos [T2Space X] [ParacompactSpace X]
     (hE : finrank ℝ E ≤ 4) {ι : Type*} {l : Filter ι} [l.NeBot] {s : ι → C(X, TotalSpace ℂ L)}
     {Z : Set X} (h : IsSectionZeroChargeLimit l s Z)
     (hZ : IsKuratowskiLimit l (fun k ↦ {y | (s k y).snd = 0}) Z)

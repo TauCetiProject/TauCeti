@@ -11,6 +11,7 @@ public import TauCeti.Topology.Sets.KuratowskiLimit
 import Mathlib.Analysis.InnerProductSpace.EuclideanDist
 import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 import TauCeti.Analysis.Calculus.Bilinear
+import TauCeti.Geometry.Manifold.ContMDiff.Atlas
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Vanishing
 import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
@@ -244,11 +245,7 @@ private theorem contDiffAt_extChartAt_comp_of_eventually
   have h1 : ContMDiffOn 𝓘(ℝ, ℂ) I ∞ u s := IsPseudoholomorphicOn.contMDiffOn
     (isPseudoholomorphicOn_iff.2 fun ζ hζ ↦ (hs ζ hζ).2.isPseudoholomorphicWithinAt) hso
     fun ζ hζ ↦ (hs ζ hζ).1.contMDiffWithinAt
-  have h2 : ContMDiffAt 𝓘(ℝ, ℂ) I 2 u z :=
-    (h1.contMDiffAt (hso.mem_nhds hzs)).of_le (by simp)
-  have h3 : ContMDiffAt I 𝓘(ℝ, E) 2 (extChartAt I y) (u z) :=
-    (contMDiffAt_extChartAt' (I := I) (n := ∞) (by simpa using hy)).of_le (by simp)
-  exact (h3.comp z h2).contDiffAt
+  exact ((h1.contMDiffAt (hso.mem_nhds hzs)).contDiffAt_extChartAt_comp hy).of_le (by simp)
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] in
 /-- The Cauchy-Riemann equation of a pseudoholomorphic map in a chart, in terms of `fderiv`. -/
@@ -441,7 +438,7 @@ at interior points of `D`, then eventually `u` meets `C n` on `D`. No bound on t
 `C n` is assumed. -/
 theorem IsPseudoholomorphicOn.eventually_exists_mem_of_isKuratowskiLimit [TopologicalSpace X]
     [ChartedSpace H X] [IsManifold I ∞ X] {J : SmoothAlmostComplexStructure I X}
-    [T2Space X] [SigmaCompactSpace X]
+    [T2Space X] [ParacompactSpace X]
     {u : ℂ → X} {U D : Set ℂ}
     (hJu : IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J u U)
     (hE : finrank ℝ E ≤ 4) {ι : Type*} {l : Filter ι} {C : ι → Set X} {Z : Set X}
