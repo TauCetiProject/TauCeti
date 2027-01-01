@@ -89,27 +89,33 @@ private theorem iUnion_range_pairFamily (hij : Set.range j ∪ Set.range i = .un
   · exact Set.mem_iUnion.mpr ⟨true, hx⟩
   · exact Set.mem_iUnion.mpr ⟨false, hx⟩
 
-variable (hij : Set.range j ∪ Set.range i = .univ) {A : Type*} [Category.{u} A]
-  {FA : A → A → Type*} {CD : A → Type u}
-  [∀ M N, FunLike (FA M N) (CD M) (CD N)] [ConcreteCategory.{u} A FA]
-  [(CategoryTheory.forget A).ReflectsIsomorphisms]
-  [PreservesFilteredColimitsOfSize.{u, u} (CategoryTheory.forget A)]
-
-include hij in
 /-- If the images of `j` and `i` cover `X`, then a morphism of étale sheaves on `X` is an
 isomorphism if and only if its inverse images along `j` and `i` are isomorphisms. -/
-theorem isIso_iff_isIso_smallEtalePullback_map [HasLimits A] [HasColimits A]
-    [PreservesLimits (CategoryTheory.forget A)]
+theorem isIso_iff_isIso_smallEtalePullback_map
+    (hij : Set.range j ∪ Set.range i = .univ) {A : Type*} [Category* A]
+    [(j.smallEtalePushforward A).IsRightAdjoint] [(i.smallEtalePushforward A).IsRightAdjoint]
+    [HasProducts.{u} A] [HasColimitsOfSize.{u, u} A]
+    {FA : A → A → Type*} {CD : A → Type u}
+    [∀ M N, FunLike (FA M N) (CD M) (CD N)] [ConcreteCategory.{u} A FA]
+    [(CategoryTheory.forget A).ReflectsIsomorphisms]
+    [PreservesFilteredColimitsOfSize.{u, u} (CategoryTheory.forget A)]
     [(smallEtaleTopology X).HasSheafCompose (CategoryTheory.forget A)]
     {F G : Sheaf (smallEtaleTopology X) A} (φ : F ⟶ G) :
     IsIso φ ↔ IsIso ((j.smallEtalePullback A).map φ) ∧ IsIso ((i.smallEtalePullback A).map φ) :=
+  have : ∀ b, ((pairFamily j i b).smallEtalePushforward A).IsRightAdjoint
+    | true => ‹(j.smallEtalePushforward A).IsRightAdjoint›
+    | false => ‹(i.smallEtalePushforward A).IsRightAdjoint›
   ((jointlyReflectIsomorphisms_smallEtalePullback_of_jointly_surjective (pairFamily j i)
     (iUnion_range_pairFamily j i hij) A).isIso_iff φ).trans (Bool.forall_bool.trans and_comm)
 
-include hij in
 /-- If the images of `j` and `i` cover `X`, then a short complex of étale sheaves on `X` is short
 exact if and only if its inverse images along `j` and `i` are short exact. -/
-theorem shortExact_iff_shortExact_map_smallEtalePullback [Abelian A] [IsGrothendieckAbelian.{u} A]
+theorem shortExact_iff_shortExact_map_smallEtalePullback
+    (hij : Set.range j ∪ Set.range i = .univ) {A : Type*} [Category.{u} A] [Abelian A]
+    [IsGrothendieckAbelian.{u} A] {FA : A → A → Type*} {CD : A → Type u}
+    [∀ M N, FunLike (FA M N) (CD M) (CD N)] [ConcreteCategory.{u} A FA]
+    [(CategoryTheory.forget A).ReflectsIsomorphisms]
+    [PreservesFilteredColimitsOfSize.{u, u} (CategoryTheory.forget A)]
     [PreservesLimits (CategoryTheory.forget A)]
     [∀ S : Scheme.{u}, (smallEtaleTopology S).HasSheafCompose (CategoryTheory.forget A)]
     (T : ShortComplex (Sheaf (smallEtaleTopology X) A)) :
