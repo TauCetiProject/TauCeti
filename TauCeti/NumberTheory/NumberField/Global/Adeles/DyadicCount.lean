@@ -8,6 +8,8 @@ module
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Basic
 import TauCeti.Algebra.Order.Floor.Semifield
 import TauCeti.NumberTheory.NumberField.Global.Adeles.CompactCount
+import TauCeti.NumberTheory.NumberField.Global.Adeles.Denominator
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
 import TauCeti.Topology.Order.Compact
 
 /-!
@@ -39,6 +41,10 @@ of adelic vectors by diagonal dyadic matrices, an input to the reduction theory 
   is the previous bound.
 * `TauCeti.GlobalNumberFields.exists_forall_lt_eq_zero_of_twoInf_zpow_mul_mem`: for small `e` no
   nonzero element of `K` lies in `2_∞ ^ e B`.
+* `TauCeti.GlobalNumberFields.exists_ne_zero_forall_le_mul_twoInf_zpow_mul_mem`: for some nonzero
+  `r ∈ K` and all small `e`, the set `r 2_∞ ^ e B` lies in a given neighbourhood of `0`;
+  `TauCeti.GlobalNumberFields.exists_ne_zero_forall_le_mul_twoInf_zpow_mul_mem_pi` is the same for
+  vectors.
 
 ## References
 
@@ -55,7 +61,7 @@ of adelic vectors by diagonal dyadic matrices, an input to the reduction theory 
 
 public section
 
-open IsDedekindDomain Module NumberField
+open IsDedekindDomain Module NumberField Topology
 open scoped NumberField.AdeleRing
 
 namespace TauCeti.GlobalNumberFields
@@ -159,5 +165,61 @@ theorem exists_forall_lt_eq_zero_of_twoInf_zpow_mul_mem {B : Set 𝔸[K]} (hB : 
   · exact (snd_twoInf_zpow_mul _ _).trans (AdeleRing.algebraMap_snd_def _ _ _)
   · rw [map_zero]
     exact (apply_nonneg w a).trans (hw w)
+
+/-- **Small multiples of a compact set of adeles.** For a neighbourhood `U` of `0` and a compact set
+`B` of adeles of `K` there are a nonzero `r ∈ K` and `c ∈ ℤ` with `r 2_∞ ^ e B ⊆ U` for all `e ≤ c`.
+The factor `r` takes care of the finite places, where `2_∞` is `1`. -/
+theorem exists_ne_zero_forall_le_mul_twoInf_zpow_mul_mem {U B : Set 𝔸[K]} (hU : U ∈ 𝓝 0)
+    (hB : IsCompact B) :
+    ∃ r : K, r ≠ 0 ∧ ∃ c : ℤ, ∀ e ≤ c, ∀ b ∈ B,
+      algebraMap K 𝔸[K] r * (((twoInf K ^ e : 𝔸[K]ˣ) : 𝔸[K]) * b) ∈ U := by
+  obtain ⟨V, hV, W, hW, hVW⟩ := mem_nhds_prod_iff.1 hU
+  -- a nonzero `r ∈ K` carries the finite parts of the elements of `B` into `W`
+  obtain ⟨m, hm, hmB⟩ := FiniteAdeleRing.exists_natCast_mul_mem_integralAdeles_of_isCompact
+    (hB.image continuous_snd)
+  obtain ⟨s, hs, hsW⟩ := FiniteAdeleRing.exists_ne_zero_forall_algebraMap_mul_mem (R := 𝓞 K) hW
+  set r : K := algebraMap (𝓞 K) K s * m
+  have hr : r ≠ 0 := mul_ne_zero (by simpa using hs) (Nat.cast_ne_zero.2 hm)
+  -- `V` contains a product of balls of radii `ε w` around `0`
+  -- `nhds_pi` does not fire through the type synonym `InfiniteAdeleRing`, so state it explicitly
+  rw [show 𝓝 (0 : InfiniteAdeleRing K) = Filter.pi fun w ↦ 𝓝 ((0 : InfiniteAdeleRing K) w) from
+    nhds_pi] at hV
+  obtain ⟨I, -, t, ht, htV⟩ := Filter.mem_pi.1 hV
+  choose ε hε hεt using fun w ↦ Metric.mem_nhds_iff.1 (ht w)
+  -- the infinite parts of the elements of `B` are bounded, so a power of `2_∞` carries those of the
+  -- elements of `r B` into that product
+  obtain ⟨R, hR⟩ := hB.exists_forall_le_of_finite_continuousOn
+    (f := fun w : InfinitePlace K ↦ fun b ↦ ‖b.1 w‖) (by fun_prop)
+  obtain ⟨M, hM⟩ := Finite.exists_le fun w : InfinitePlace K ↦ w r * R / ε w
+  obtain ⟨N, hN⟩ := pow_unbounded_of_one_lt M one_lt_two
+  refine ⟨r, hr, -N, fun e he b hb ↦ hVW ⟨htV fun w _ ↦ hεt w ?_, ?_⟩⟩
+  · rw [Metric.mem_ball, InfiniteAdeleRing.zero_apply, dist_zero_right,
+      Prod.fst_mul, InfiniteAdeleRing.mul_apply, norm_mul, norm_fst_twoInf_zpow_mul_apply,
+      AdeleRing.algebraMap_fst_def, InfiniteAdeleRing.norm_algebraMap_apply]
+    have h2 : (2 : ℝ) ^ e ≤ (2 ^ N)⁻¹ := by
+      rw [← zpow_natCast, ← zpow_neg]
+      exact zpow_le_zpow_right₀ one_le_two he
+    have hlt : w r * R < 2 ^ N * ε w := (div_lt_iff₀ (hε w)).1 ((hM w).trans_lt hN)
+    calc w r * (2 ^ e * ‖b.1 w‖) ≤ w r * ((2 ^ N)⁻¹ * R) := by gcongr; exact hR b hb w
+      _ = (2 ^ N)⁻¹ * (w r * R) := by ring
+      _ < ε w := (inv_mul_lt_iff₀ (by positivity)).2 hlt
+  · rw [Prod.snd_mul, snd_twoInf_zpow_mul, AdeleRing.algebraMap_snd_def]
+    have h := hsW _ (hmB _ (Set.mem_image_of_mem _ hb))
+    rwa [← mul_assoc, ← map_natCast (algebraMap K 𝔸ᶠ[K]), IsScalarTower.algebraMap_apply (𝓞 K) K,
+      ← map_mul] at h
+
+/-- **Small multiples of a compact set of adelic vectors.** For a neighbourhood `U` of `0` and a
+compact set `B` in `𝔸_K ^ ι` there are a nonzero `r ∈ K` and `c ∈ ℤ` with `r 2_∞ ^ e B ⊆ U` for all
+`e ≤ c`. -/
+theorem exists_ne_zero_forall_le_mul_twoInf_zpow_mul_mem_pi {ι : Type*} [Finite ι]
+    {U B : Set (ι → 𝔸[K])} (hU : U ∈ 𝓝 0) (hB : IsCompact B) :
+    ∃ r : K, r ≠ 0 ∧ ∃ c : ℤ, ∀ e ≤ c, ∀ b ∈ B,
+      (fun i ↦ algebraMap K 𝔸[K] r * (((twoInf K ^ e : 𝔸[K]ˣ) : 𝔸[K]) * b i)) ∈ U := by
+  rw [nhds_pi, Filter.mem_pi'] at hU
+  obtain ⟨I, t, ht, htU⟩ := hU
+  obtain ⟨r, hr, c, hc⟩ := exists_ne_zero_forall_le_mul_twoInf_zpow_mul_mem
+    (Filter.iInter_mem.2 ht) (isCompact_iUnion fun i ↦ hB.image (continuous_apply i))
+  exact ⟨r, hr, c, fun e he b hb ↦ htU fun i _ ↦ Set.mem_iInter.1
+    (hc e he _ (Set.mem_iUnion.2 ⟨i, Set.mem_image_of_mem _ hb⟩)) i⟩
 
 end TauCeti.GlobalNumberFields
