@@ -28,6 +28,9 @@ The proof is the elliptic bootstrap. Above half the dimension, `H^r` sections ar
 smooth fibrewise bilinear maps, so for `u ∈ H^r` with `r ≥ s` the term `R (Q (u, u))` is `H^(r - k)`
 and hence `u ∈ H^(r - k + l)` by elliptic regularity: each step gains `l - k ≥ 1` derivatives.
 
+The same steps, with the elliptic estimate applied to differences of solutions, show that all the
+Sobolev topologies of order above `n / 2` agree on the set of smooth solutions.
+
 The operator `R` accommodates systems of first-order equations. If `D u + Q (u, u) = f₁` and
 `D' u = f₂` for first-order operators `D`, `D'`, neither of them elliptic, and `L = R ∘ D + R' ∘ D'`
 is elliptic of order two for some first-order `R`, `R'`, then `L u + R (Q (u, u)) = R f₁ + R' f₂`.
@@ -43,6 +46,8 @@ extension to Sobolev spaces.
   spaces above half the dimension the linearization is `v ↦ L v - (Q (u, v) + Q (v, u))`.
 * `TauCeti.IsSectionElliptic.exists_ofContMDiffSection_eq_of_add_bilin`: solutions `u ∈ H^s`,
   `n < 2 s`, of `L u + R (Q (u, u)) = f` with `f` smooth are smooth.
+* `TauCeti.IsSectionElliptic.continuous_ofContMDiffSection_of_add_bilin`: a family of smooth
+  solutions which is continuous in `H^s`, `n < 2 s`, is continuous in every `H^q`.
 
 ## References
 
@@ -204,6 +209,67 @@ theorem exists_ofContMDiffSection_eq_of_add_bilin (hLe : IsSectionElliptic ⟨L,
       exact (hstep j).mono (by linarith)
   exact ⟨v, A.toDistribution_injective s
     ((A.toDistribution_ofContMDiffSection s v).trans (hv.symm.trans hwu))⟩
+
+include B in
+/-- One step of the continuity of the bootstrap: a family of smooth solutions of
+`L u + R (Q (u, u)) = f` which is continuous in `H^r`, `n < 2 r`, is continuous in
+`H^(r - k + l)`, where `l` is the order of `L` and `k` that of `R`. -/
+private theorem continuous_ofContMDiffSection_step (hLe : IsSectionElliptic ⟨L, hL⟩)
+    (hR : R ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; G, W⟯ Cₛ^∞⟮I₀; K, U⟯ k) (hkl : k ≤ l)
+    (hr : finrank ℝ (CoordinateSpace n) < 2 * r) {X : Type*} [TopologicalSpace X]
+    {u : X → Cₛ^∞⟮I₀; F, V⟯} {f : Cₛ^∞⟮I₀; K, U⟯}
+    (hu : ∀ x, L (u x) + R ((Q.clmApply (u x)).clmApply (u x)) = f)
+    (hc : Continuous fun x ↦ A.ofContMDiffSection r (u x)) :
+    Continuous fun x ↦ A.ofContMDiffSection (r - k + l) (u x) := by
+  obtain ⟨_, ⟨C⟩⟩ := exists_squareChartPartition (I := I₀) (F := K →L[ℝ] ℝ)
+    (V := fun x ↦ U x →L[ℝ] DensityBundle I₀ M x)
+  have hkl' : (k : ℝ) ≤ l := Nat.cast_le.2 hkl
+  have hLu (x : X) : C.ofContMDiffSection (r - k) (L (u x)) = C.ofContMDiffSection (r - k) f -
+      B.sobolevDifferentialOperatorCLM C hR (sub_add_cancel r (k : ℝ)).le
+        (A.sobolevBilinOfFinrankLtTwoMulL A B Q hr (A.ofContMDiffSection r (u x))
+          (A.ofContMDiffSection r (u x))) := by
+    simp [← hu x]
+  have hLc : Continuous fun x ↦ C.ofContMDiffSection (r - k) (L (u x)) := by
+    simp only [hLu]
+    exact continuous_const.sub <| (B.sobolevDifferentialOperatorCLM C hR _).continuous.comp <|
+      (A.sobolevBilinOfFinrankLtTwoMulL A B Q hr).continuous₂.comp (hc.prodMk hc)
+  obtain ⟨c, hcb⟩ := hLe.exists_norm_le_mul_norm_sobolevDifferentialOperatorCLM_add A C
+    (t := r - k) (r := r) rfl (by linarith)
+  -- Apply the elliptic estimate to the differences `u x - u x₀`.
+  refine continuous_iff_continuousAt.2 fun x₀ ↦ tendsto_iff_norm_sub_tendsto_zero.2 <|
+    squeeze_zero (fun _ ↦ norm_nonneg _) (fun x ↦ by
+      simpa only [← map_sub] using hcb (A.ofContMDiffSection _ (u x - u x₀))) ?_
+  simpa using ((tendsto_iff_norm_sub_tendsto_zero.1 (hLc.tendsto x₀)).add
+    (tendsto_iff_norm_sub_tendsto_zero.1 (hc.tendsto x₀))).const_mul c
+
+/-- **The elliptic bootstrap is continuous.** Let `L` be an elliptic operator of order at most `l`,
+`R` a differential operator of order at most `k < l`, and `Q : V × V → W` a smooth fibrewise
+bilinear map, on a compact manifold of dimension `n`. If a family `u x` of smooth solutions of
+`L u + R (Q (u, u)) = f`, with `f` a fixed smooth section, is continuous in `H^s`, `n < 2 s`, then
+it is continuous in `H^q` for every `q`. So on the set of smooth solutions the topologies of all the
+Sobolev spaces above half the dimension agree. -/
+theorem continuous_ofContMDiffSection_of_add_bilin (hLe : IsSectionElliptic ⟨L, hL⟩)
+    (hR : R ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; G, W⟯ Cₛ^∞⟮I₀; K, U⟯ k) (hkl : k < l)
+    (hs : finrank ℝ (CoordinateSpace n) < 2 * s) {X : Type*} [TopologicalSpace X]
+    {u : X → Cₛ^∞⟮I₀; F, V⟯} {f : Cₛ^∞⟮I₀; K, U⟯}
+    (hu : ∀ x, L (u x) + R ((Q.clmApply (u x)).clmApply (u x)) = f)
+    (hc : Continuous fun x ↦ A.ofContMDiffSection s (u x)) (q : ℝ) :
+    Continuous fun x ↦ A.ofContMDiffSection q (u x) := by
+  obtain ⟨_, ⟨B⟩⟩ := exists_squareChartPartition (I := I₀) (F := G →L[ℝ] ℝ)
+    (V := fun x ↦ W x →L[ℝ] DensityBundle I₀ M x)
+  have hmono {p r : ℝ} (hpr : p ≤ r) (h : Continuous fun x ↦ A.ofContMDiffSection r (u x)) :
+      Continuous fun x ↦ A.ofContMDiffSection p (u x) :=
+    ((A.inclusion hpr).continuous.comp h).congr fun x ↦ A.inclusion_ofContMDiffSection hpr (u x)
+  -- Each step of the bootstrap gains at least one derivative.
+  have hstep (j : ℕ) : Continuous fun x ↦ A.ofContMDiffSection (s + j) (u x) := by
+    induction j with
+    | zero => rwa [Nat.cast_zero, add_zero]
+    | succ j ih =>
+      have hkl' : (k : ℝ) + 1 ≤ l := by exact_mod_cast hkl
+      exact hmono (by push_cast; linarith) <| continuous_ofContMDiffSection_step A B Q hLe hR
+        hkl.le (by linarith [j.cast_nonneg (α := ℝ)]) hu ih
+  obtain ⟨j, hj⟩ := exists_nat_ge (q - s)
+  exact hmono (by linarith) (hstep j)
 
 end IsSectionElliptic
 

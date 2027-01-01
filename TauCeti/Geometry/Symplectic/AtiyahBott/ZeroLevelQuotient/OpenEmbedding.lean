@@ -21,14 +21,15 @@ of the zero level of the moment map in a suitable neighbourhood of `0` in `H^s`,
 
 The file `ZeroLevelQuotient` compares the points of `Z / Z_Θ` with gauge equivalence classes. This
 file compares the topologies: `η ↦ [Θ + η]` induces an open embedding of `Z / Z_Θ` into the quotient
-of the connections of class `H^s` with the curvature of `Θ` by Sobolev gauge transformations. If `Θ`
-is flat and `Σ` is connected, it induces an open embedding of `Z / Z_Θ` into the moduli space of
-smooth flat connections with the `C^∞` topology. So near the class of `Θ`, also if `Θ` is reducible,
-the moduli space is homeomorphic to the finite-dimensional singular symplectic quotient `Z / Z_Θ`.
+of the connections of class `H^s` with the curvature of `Θ` by Sobolev gauge transformations, and
+also into the moduli space of smooth connections with the curvature of `Θ` modulo smooth gauge
+transformations, with the `C^∞` topology. So near the class of `Θ`, also if `Θ` is reducible, the
+moduli space is homeomorphic to the finite-dimensional singular symplectic quotient `Z / Z_Θ`. For
+flat `Θ` this is the moduli space of flat connections.
 
-For the first statement the curvature form of `Θ` has to be fixed by all gauge transformations, so
-that the curvature equation is gauge invariant. For connected `G` this means that its values are
-central in the Lie algebra
+The curvature form of `Θ` has to be fixed by all gauge transformations, so that the curvature
+equation is gauge invariant. For connected `G` this means that its values are central in the Lie
+algebra
 (`TauCeti.PrincipalBundle.forall_gaugePullback_eq_self_iff_forall_apply_mem_center`). For every
 compact `G`, connected or not, it holds if the curvature is the harmonic representative of the
 central curvature class of `P`
@@ -39,6 +40,9 @@ central curvature class of `P`
 * `exists_isSliceIn_sobolevCurvatureLevel_stabilizerMoment_eq_zero`, in the namespace
   `TauCeti.AssociatedBundle`: the comparison for connections of class `H^s` with gauge-invariant
   curvature.
+* `exists_isOpenEmbedding_curvatureModuli_stabilizerMoment_eq_zero`, in the namespace
+  `TauCeti.AssociatedBundle`: the comparison with the moduli space of smooth connections with the
+  same gauge-invariant curvature.
 * `exists_isOpenEmbedding_flatModuli_stabilizerMoment_eq_zero`, in the namespace
   `TauCeti.AssociatedBundle`: the comparison with the moduli space of flat connections.
 
@@ -135,10 +139,63 @@ theorem exists_isSliceIn_sobolevCurvatureLevel_stabilizerMoment_eq_zero [Compact
   exact exists_isSliceIn_smoothFormalAdjoint_eq_zero_and_gaugeCurvature_eq hβ hΘ A B C hs ht fun a ↦
     mem_sobolevCurvatureLevel_iff hβ hΘ A B C hs ht hF
 
-open TauCeti.ManifoldWeakWhitney TauCeti.PointwiseTopology in
+open TauCeti.ManifoldWeakWhitney in
+/-- **The moduli space of connections with fixed central curvature on a surface is locally a
+finite-dimensional singular symplectic quotient.** Let `ζ` be a two-form fixed by all gauge
+transformations and `Θ` a connection form with curvature `ζ` on a principal bundle with compact
+structure group over a closed oriented surface. There is an open neighbourhood `U` of `0` in `H^s`,
+`dim M < 2 s`, such that the set `Z` of the smooth `η` in `U` which lie in Kuranishi's thickening
+and at which the moment map of the stabilizer of `Θ` vanishes is invariant under this stabilizer,
+only elements of this stabilizer carry points of `Z` into `Z`, and `η ↦ [Θ + η]` induces an open
+embedding of its quotient, with the topology of `H^s`, into the moduli space of smooth connections
+with curvature `ζ`, with the `C^∞` topology. Since `0 ∈ Z`, the image is an open neighbourhood of
+the class of `Θ`. -/
+theorem exists_isOpenEmbedding_curvatureModuli_stabilizerMoment_eq_zero [CompactSpace G]
+    (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0)
+    {ζ : SmoothForm (𝓘(ℝ, CoordinateSpace n).prod IG) (ManifoldTotalSpace G P) EG 2}
+    (hζ : ∀ u : gaugeGroup G P I₀ IG, u • ζ = ζ) (hF : gaugeCurvature β Θ = ζ)
+    (A : SquareChartPartition ι I₀ (AdjointModule IG G →L[ℝ] ℝ)
+      (fun x ↦ AdjointBundle IG G P x →L[ℝ] DensityBundle I₀ M x))
+    (B : SquareChartPartition μ I₀ ((CoordinateSpace n →L[ℝ] AdjointModule IG G) →L[ℝ] ℝ)
+      (fun x : M ↦ (TangentSpace I₀ x →L[ℝ] AdjointBundle IG G P x) →L[ℝ] DensityBundle I₀ M x))
+    {s : ℝ} (hs : finrank ℝ (CoordinateSpace n) < 2 * s) :
+    haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+    ∃ U : Set (B.sobolevSpace s), IsOpen U ∧ 0 ∈ U ∧
+      ∃ Z : SubMulAction (MulAction.stabilizer (sobolevGaugeTransformationGroup hΘ A B hs)
+          (0 : B.sobolevSpace s)) (B.sobolevSpace s),
+        (Z : Set (B.sobolevSpace s)) = U ∩ (fun η : adTensorialForms G P I₀ IG 1 ↦
+          B.ofContMDiffSection s (adTensorialOneFormsEquivSection η)) ''
+            {η | adTensorialOneFormsEquivSection η ∈
+                (covariantDerivative (F := AdjointModule IG G) Θ).kuranishiThickening
+                  (wedgeOneSection ((2⁻¹ : ℝ) • AdjointBundle.lieSection IG G P I₀))
+                    (leviCivitaConnection I₀ M) ∧
+              stabilizerMoment hβ hΘ hκ o hκs η = 0} ∧
+        (∀ g : sobolevGaugeTransformationGroup hΘ A B hs, ∀ y ∈ Z, g • y ∈ Z →
+          g ∈ MulAction.stabilizer (sobolevGaugeTransformationGroup hΘ A B hs)
+            (0 : B.sobolevSpace s)) ∧
+        ∃ φ : MulAction.orbitRel.Quotient (MulAction.stabilizer
+            (sobolevGaugeTransformationGroup hΘ A B hs) (0 : B.sobolevSpace s)) Z →
+              curvatureModuli G P I₀ IG β hζ,
+          IsOpenEmbedding φ ∧ ∀ (a : Z) (α : curvatureLevel G P I₀ IG β hζ)
+            (η : adTensorialForms G P I₀ IG 1), α.val = Θ + η.val →
+            B.ofContMDiffSection s (adTensorialOneFormsEquivSection η) = a →
+            φ (Quotient.mk'' a) = Quotient.mk'' α := by
+  have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+  have hc (p v z) : β ((gaugeCurvature β Θ).val p v) z = 0 := by
+    rw [← coe_adCurvature hβ hΘ]
+    exact (Lie.mem_center_iff_of_eq_lie hβ).1 (apply_mem_center_of_forall_gaugePullback_eq_self
+      (forall_smul_eq_self_iff_forall_gaugePullback_eq_self.1 (by rwa [coe_adCurvature, hF])) p v) z
+  have h (η : adTensorialForms G P I₀ IG 1) :=
+    smoothFormalAdjoint_eq_zero_and_gaugeCurvature_add_eq_iff_stabilizerMoment
+      (P := P) hβ hΘ hκ o hκs hκ' hc η
+  rw [hF] at h
+  simp_rw [← h]
+  exact exists_isOpenEmbedding_curvatureModuli_smoothFormalAdjoint_eq_zero hβ hΘ A B hs hζ hF
+
+open TauCeti.ManifoldWeakWhitney in
 /-- **The moduli space of flat connections on a surface is locally a finite-dimensional singular
 symplectic quotient.** Let `Θ` be a flat connection form on a principal bundle with compact
-structure group over a closed connected oriented surface. There is an open neighbourhood `U` of `0`
+structure group over a closed oriented surface. There is an open neighbourhood `U` of `0`
 in `H^s`, `dim M < 2 s`, such that the set `Z` of the smooth `η` in `U` which lie in Kuranishi's
 thickening and at which the moment map of the stabilizer of `Θ` vanishes is invariant under this
 stabilizer, only elements of this stabilizer carry points of `Z` into `Z`, and `η ↦ [Θ + η]` induces
@@ -146,7 +203,7 @@ an open embedding of its quotient, with the topology of `H^s`, into the moduli s
 connections with the `C^∞` topology. Since `0 ∈ Z`, the image is an open neighbourhood of the class
 of `Θ`. -/
 theorem exists_isOpenEmbedding_flatModuli_stabilizerMoment_eq_zero [CompactSpace G]
-    [PathConnectedSpace M] (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0) (hF : gaugeCurvature β Θ = 0)
+    (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0) (hF : gaugeCurvature β Θ = 0)
     (A : SquareChartPartition ι I₀ (AdjointModule IG G →L[ℝ] ℝ)
       (fun x ↦ AdjointBundle IG G P x →L[ℝ] DensityBundle I₀ M x))
     (B : SquareChartPartition μ I₀ ((CoordinateSpace n →L[ℝ] AdjointModule IG G) →L[ℝ] ℝ)
@@ -173,12 +230,11 @@ theorem exists_isOpenEmbedding_flatModuli_stabilizerMoment_eq_zero [CompactSpace
             (η : adTensorialForms G P I₀ IG 1), α.val = Θ + η.val →
             B.ofContMDiffSection s (adTensorialOneFormsEquivSection η) = a →
             φ (Quotient.mk'' a) = Quotient.mk'' α := by
-  have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
-  have h (η : adTensorialForms G P I₀ IG 1) :=
-    smoothFormalAdjoint_eq_zero_and_gaugeCurvature_add_eq_iff_stabilizerMoment
-      (P := P) hβ hΘ hκ o hκs hκ' (fun p v z ↦ by simp [hF]) η
-  rw [hF] at h
-  simp_rw [← h]
-  exact exists_isOpenEmbedding_flatModuli_smoothFormalAdjoint_eq_zero hβ hΘ A B hs hF
+  have h := curvatureLevel_eq_flatConnectionForms (P := P) (IB := I₀) (IG := IG) hβ
+    (fun _ ↦ smul_zero _) rfl
+  unfold flatModuli
+  rw [← h]
+  exact exists_isOpenEmbedding_curvatureModuli_stabilizerMoment_eq_zero hβ hΘ hκ o hκs hκ' _ hF A B
+    hs
 
 end TauCeti.AssociatedBundle

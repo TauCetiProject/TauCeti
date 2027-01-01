@@ -22,7 +22,9 @@ Let `P → B` be a smooth principal `G`-bundle with gauge group `𝒢`
 moduli spaces of smooth flat connections on the fixed bundle `P`.
 
 * The **moduli space of flat connections** (`TauCeti.PrincipalBundle.flatModuli`) is the orbit
-  space of the flat connection forms under `𝒢`.
+  space of the flat connection forms under `𝒢`. More generally, for a two-form `ζ` on the total
+  space fixed by `𝒢`, the connection forms with curvature `ζ` have an orbit space
+  (`TauCeti.PrincipalBundle.curvatureModuli`).
 * Fix a point `x₀` of the total space. The **based gauge group**
   (`TauCeti.PrincipalBundle.basedGaugeGroup x₀`) is the normal subgroup of the gauge functions with
   `u(x₀) = 1`, the kernel of evaluation at `x₀` (`TauCeti.PrincipalBundle.evalGauge x₀`). Since
@@ -51,6 +53,8 @@ or `G`, no irreducibility of `A`, and no topology on the moduli spaces is involv
 
 ## Main definitions
 
+* `TauCeti.PrincipalBundle.curvatureModuli`: connection forms with a prescribed gauge-invariant
+  curvature modulo the gauge group.
 * `TauCeti.PrincipalBundle.flatModuli`: flat connection forms modulo the gauge group.
 * `TauCeti.PrincipalBundle.framedFlatModuli x₀`: flat connection forms modulo the based gauge group.
 * `TauCeti.PrincipalBundle.framedFlatModuliQuotientEquiv`: the unbased moduli space is the framed
@@ -123,6 +127,15 @@ theorem stabilizer_basedGaugeGroup_eq_bot (hA : IsConnectionForm A) (x₀ : Mani
 end IsConnectionForm
 
 /-! ### The moduli spaces -/
+
+variable (G P IB IG) in
+/-- The **moduli space of connections with curvature `ζ`** on `P`, for a two-form `ζ` fixed by the
+gauge group: the connection forms with curvature `ζ` modulo the gauge group. Over a surface `ζ` can
+be the harmonic representative of the central curvature class of `P`. -/
+abbrev curvatureModuli (β : EG →L[ℝ] EG →L[ℝ] EG)
+    {ζ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 2}
+    (hζ : ∀ u : gaugeGroup G P IB IG, u • ζ = ζ) :=
+  MulAction.orbitRel.Quotient (gaugeGroup G P IB IG) (curvatureLevel G P IB IG β hζ)
 
 variable [FiniteDimensional ℝ EG] [IB.Boundaryless] [IG.Boundaryless] {β : EG →L[ℝ] EG →L[ℝ] EG}
 

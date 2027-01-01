@@ -30,8 +30,11 @@ The connection forms are invariant (`TauCeti.PrincipalBundle.connectionForms`), 
 transforms by the adjoint action, `F_{u • A} = Ad(u) F_A`
 (`TauCeti.PrincipalBundle.IsConnectionForm.gaugeCurvature_smul_apply`). Hence the flat connection
 forms, the connection forms with `F_A = 0`, are invariant as well
-(`TauCeti.PrincipalBundle.flatConnectionForms`). Their orbit spaces, the moduli spaces of flat
-connections, are constructed in `TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.FlatModuli`.
+(`TauCeti.PrincipalBundle.flatConnectionForms`). More generally the connection forms with `F_A = ζ`
+are invariant if the two-form `ζ` is fixed by the gauge group
+(`TauCeti.PrincipalBundle.curvatureLevel`). The orbit spaces, the moduli spaces of flat connections
+and of connections with curvature `ζ`, are constructed in
+`TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.FlatModuli`.
 
 ## Main definitions
 
@@ -39,6 +42,8 @@ connections, are constructed in `TauCeti.Geometry.Manifold.FiberBundle.Principal
   forms on the total space by `u • φ = (Φ_{u⁻¹})^* φ`
   (`TauCeti.PrincipalBundle.gaugeGroup_smul_def`).
 * `TauCeti.PrincipalBundle.connectionForms`: the connection forms, as a sub-action.
+* `TauCeti.PrincipalBundle.curvatureLevel`: the connection forms with a prescribed gauge-invariant
+  curvature, as a sub-action.
 * `TauCeti.PrincipalBundle.flatConnectionForms`: the flat connection forms, as a sub-action.
 
 ## Main results
@@ -46,6 +51,7 @@ connections, are constructed in `TauCeti.Geometry.Manifold.FiberBundle.Principal
 * `TauCeti.PrincipalBundle.inv_smul_eq_mpullback`: `u⁻¹ • φ = Φ_u^* φ`.
 * `TauCeti.PrincipalBundle.stabilizer_eq_gaugeStabilizer`: the stabilizer of a form for this action
   is its stabilizer under pullback.
+* `TauCeti.PrincipalBundle.gaugeCurvature_smul`: `F_{u • A} = u • F_A`.
 * `TauCeti.PrincipalBundle.IsConnectionForm.gaugeCurvature_smul_apply`: `F_{u • A} = Ad(u) F_A`.
 * `TauCeti.PrincipalBundle.IsConnectionForm.gaugeCurvature_smul_eq_zero_iff`: flatness is gauge
   invariant.
@@ -134,6 +140,12 @@ theorem stabilizer_eq_gaugeStabilizer (φ : SmoothForm (IB.prod IG) (ManifoldTot
   ext u
   rw [← inv_mem_iff, MulAction.mem_stabilizer_iff, inv_smul_eq_mpullback, mem_gaugeStabilizer_iff]
 
+/-- **The curvature is equivariant for the gauge action**: `F_{u • A} = u • F_A`. -/
+theorem gaugeCurvature_smul (β : EG →L[ℝ] EG →L[ℝ] EG) (u : gaugeGroup G P IB IG)
+    (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) :
+    gaugeCurvature β (u • A) = u • gaugeCurvature β A := by
+  rw [gaugeGroup_smul_def, gaugeGroup_smul_def, mpullback_gaugeCurvature]
+
 /-! ### Connection forms -/
 
 variable (G P IB IG) in
@@ -149,6 +161,31 @@ def connectionForms :
 @[simp]
 theorem mem_connectionForms_iff {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} :
     A ∈ connectionForms G P IB IG ↔ IsConnectionForm A :=
+  Iff.rfl
+
+variable (G P IB IG) in
+/-- The **connection forms with curvature `ζ`** on the total space, the connection forms `A` with
+`dA + ½ [A ∧ A] = ζ`, for a two-form `ζ` fixed by the gauge group, as a sub-action of the gauge
+action on `𝔤`-valued `1`-forms. For a connected group the tensorial two-forms fixed by the gauge
+group are those with values in the centre of `𝔤`
+(`TauCeti.PrincipalBundle.forall_gaugePullback_eq_self_iff_forall_apply_mem_center`), so these are
+the connections with a prescribed central curvature. -/
+def curvatureLevel (β : EG →L[ℝ] EG →L[ℝ] EG)
+    {ζ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 2}
+    (hζ : ∀ u : gaugeGroup G P IB IG, u • ζ = ζ) :
+    SubMulAction (gaugeGroup G P IB IG) (SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1)
+    where
+  carrier := {A | IsConnectionForm A ∧ gaugeCurvature β A = ζ}
+  smul_mem' u A hA := ⟨(connectionForms G P IB IG).smul_mem u hA.1, by
+    rw [gaugeCurvature_smul, hA.2, hζ]⟩
+
+/-- `A` belongs to the level of `ζ` if and only if it is a connection form with curvature `ζ`. -/
+@[simp]
+theorem mem_curvatureLevel_iff {β : EG →L[ℝ] EG →L[ℝ] EG}
+    {ζ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 2}
+    (hζ : ∀ u : gaugeGroup G P IB IG, u • ζ = ζ)
+    {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} :
+    A ∈ curvatureLevel G P IB IG β hζ ↔ IsConnectionForm A ∧ gaugeCurvature β A = ζ :=
   Iff.rfl
 
 namespace IsConnectionForm
@@ -203,6 +240,14 @@ theorem mem_flatConnectionForms_iff (hβ : ∀ a b : GroupLieAlgebra IG G, β a 
     {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} :
     A ∈ flatConnectionForms G P IB IG hβ ↔ IsConnectionForm A ∧ gaugeCurvature β A = 0 :=
   Iff.rfl
+
+/-- The connection forms with curvature `0` are the flat connection forms. -/
+theorem curvatureLevel_eq_flatConnectionForms (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
+    {ζ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 2}
+    (hζ : ∀ u : gaugeGroup G P IB IG, u • ζ = ζ) (h0 : ζ = 0) :
+    curvatureLevel G P IB IG β hζ = flatConnectionForms G P IB IG hβ := by
+  subst h0
+  rfl
 
 /-- **Pulling back a flat connection form along an equivariant map.** For a smooth map `f` from the
 total space of `P` to that of a principal `G`-bundle `Q` over a manifold `B'`, with
