@@ -155,6 +155,10 @@ theorem locallyConstantDualExternalProduct_naturality {S S' T T' : Profinite.{u}
   simp only [CategoryTheory.comp_apply]
   rw [ModuleCat.MonoidalCategory.tensorHom_tmul]
   refine locallyConstantDualSections_prod_ext R fun a b ↦ ?_
+  -- The Künneth lemma is about `LocallyConstant.comap` on the bare product. Here `trans` unfolds,
+  -- by definition, `LocallyConstant.comapₗ` to `comap`, `(CompHausLike.ofHom _ φ).hom.hom` to `φ`,
+  -- and the carriers of `Profinite.of (S × T)` and `Profinite.of (S' × T')` to the bare products.
+  -- `simp only` does not reduce the `ofHom` term at these carriers.
   have h : LocallyConstant.comapₗ R (CompHausLike.ofHom _ (f.hom.hom.prodMap g.hom.hom) :
         Profinite.of (S × T) ⟶ Profinite.of (S' × T')).hom.hom
       (locallyConstantTensorAlgEquiv R S' T' (a ⊗ₜ[R] b)) =
@@ -181,11 +185,21 @@ theorem braiding_hom_comp_locallyConstantDualExternalProduct (S T : Profinite.{u
   ext X : 2
   simp only [NatTrans.comp_app]
   refine ModuleCat.MonoidalCategory.tensor_ext fun L M ↦ ?_
+  -- The presheaf category is a functor category, so its braiding is computed objectwise:
+  -- this holds by the definition of `CategoryTheory.Monoidal.functorCategoryBraided`.
+  have hcomp :
+      (β_ ((locallyConstantDual R).obj S).obj ((locallyConstantDual R).obj T).obj).hom.app X =
+        (β_ (((locallyConstantDual R).obj S).obj.obj X)
+          (((locallyConstantDual R).obj T).obj.obj X)).hom := rfl
   have hβ : (β_ ((locallyConstantDual R).obj S).obj ((locallyConstantDual R).obj T).obj).hom.app X
-      (L ⊗ₜ[R] M) = M ⊗ₜ[R] L :=
-    ModuleCat.MonoidalCategory.braiding_hom_apply L M
+      (L ⊗ₜ[R] M) = M ⊗ₜ[R] L := by
+    rw [hcomp]
+    exact ModuleCat.MonoidalCategory.braiding_hom_apply L M
   simp only [CategoryTheory.comp_apply, hβ]
   refine locallyConstantDualSections_prod_ext R fun a b ↦ ?_
+  -- As in `locallyConstantDualExternalProduct_naturality`, `trans` unfolds by definition
+  -- `LocallyConstant.comapₗ` to `comap`, `(CompHausLike.ofHom _ φ).hom.hom` to `φ`, and the
+  -- carriers of `Profinite.of (S × T)` and `Profinite.of (T × S)` to the bare products.
   have h : LocallyConstant.comapₗ R (CompHausLike.ofHom _ ContinuousMap.prodSwap :
         Profinite.of (S × T) ⟶ Profinite.of (T × S)).hom.hom
       (locallyConstantTensorAlgEquiv R T S (a ⊗ₜ[R] b)) =
