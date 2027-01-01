@@ -449,4 +449,47 @@ theorem degree_coeff_prod_add_le_of_le {R ι : Type*} [CommSemiring R] (s : Fins
     exact degree_coeff_mul_add_le_of_le (hP i (s.mem_insert_self i))
       (ih fun j hj ↦ hP j (Finset.mem_insert_of_mem hj)) n
 
+/-- If `deg A` and `deg B` are coprime, then `A` satisfies no nontrivial polynomial relation of
+degree less than `deg B` with coefficients in `L[B]`: the terms have distinct degrees. -/
+theorem eq_zero_of_eval₂_compRingHom_eq_zero {L : Type*} [CommSemiring L] [NoZeroDivisors L]
+    {A B : L[X]}
+    (hcop : A.natDegree.Coprime B.natDegree) {D : L[X][X]} (hD : D.natDegree < B.natDegree)
+    (h : D.eval₂ (compRingHom B) A = 0) : D = 0 := by
+  nontriviality L
+  have hdeg {i : ℕ} (hi : (D.coeff i).comp B * A ^ i ≠ 0) :
+      ((D.coeff i).comp B * A ^ i).degree =
+        ((D.coeff i).natDegree * B.natDegree + i * A.natDegree : ℕ) := by
+    rw [degree_eq_natDegree hi, natDegree_mul (left_ne_zero_of_mul hi) (right_ne_zero_of_mul hi),
+      natDegree_comp, natDegree_pow]
+  rw [eval₂_eq_sum_range] at h
+  simp only [coe_compRingHom_apply] at h
+  have hsup := degree_sum_eq_of_disjoint (fun i ↦ (D.coeff i).comp B * A ^ i)
+    (Finset.range (D.natDegree + 1)) fun i hi j hj hij heq ↦ hij ?_
+  · rw [h, degree_zero, eq_comm, Finset.sup_eq_bot_iff] at hsup
+    by_contra hD0
+    have hi : D.coeff D.natDegree ≠ 0 := leadingCoeff_ne_zero.2 hD0
+    have hiD := hsup _ (Finset.self_mem_range_succ _)
+    rw [degree_eq_bot, mul_eq_zero] at hiD
+    have hBC (b : L) : B ≠ C b := by
+      rintro rfl
+      simp at hD
+    rcases hiD with h0 | h0
+    · rcases comp_eq_zero_iff.1 h0 with h0 | h0
+      · exact hi h0
+      · exact hBC _ h0.2
+    · obtain ⟨rfl, hi0⟩ := pow_eq_zero_iff'.1 h0
+      rw [natDegree_zero, Nat.coprime_zero_left] at hcop
+      lia
+  · obtain ⟨hiD, hi0⟩ := hi
+    obtain ⟨hjD, hj0⟩ := hj
+    have hiD := Finset.mem_range_succ_iff.1 hiD
+    have hjD := Finset.mem_range_succ_iff.1 hjD
+    have heq : (D.coeff i).natDegree * B.natDegree + i * A.natDegree =
+        (D.coeff j).natDegree * B.natDegree + j * A.natDegree := by
+      exact_mod_cast (hdeg hi0).symm.trans (heq.trans (hdeg hj0))
+    have hmod : i * A.natDegree ≡ j * A.natDegree [MOD B.natDegree] := by
+      simpa [Nat.ModEq] using congrArg (· % B.natDegree) heq
+    exact (Nat.ModEq.cancel_right_of_coprime hcop.symm hmod).eq_of_lt_of_lt
+      (hiD.trans_lt hD) (hjD.trans_lt hD)
+
 end Polynomial

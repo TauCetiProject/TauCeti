@@ -19,6 +19,11 @@ import TauCeti.Data.Multiset.Filter
 /-!
 # Multiplicities of labelled roots
 
+The proof of `Polynomial.rootMultiplicity_mul_eq_of_comp_eq` adapts the centered composition
+formula `rootMultiplicity_comp_sub_C` from B. Braams,
+[lean-POLY](https://github.com/bjbraams/lean-POLY),
+`POLY/Composition/FibreProduct.lean`.
+
 If a finite family enumerates a polynomial's roots with multiplicity, the multiplicity
 at each label depends only on which labels coincide
 (`TauCeti.rootMultiplicity_eq_of_roots_eq_map`). Consequently an eventually constant
@@ -475,6 +480,44 @@ theorem Monic.eq_prod_X_sub_C_add_C (hm : p.Monic) (hp : 0 < p.natDegree)
 
 end EvalEq
 
+/-- **Multiplicities over a point of `G(y) = H(x)`**: if `G ∘ A = H ∘ B`, then for every `t` the
+multiplicity of `A(t)` as a root of `G - G(A(t))` times that of `t` as a root of `A - A(t)` equals
+the multiplicity of `B(t)` as a root of `H - H(B(t))` times that of `t` as a root of
+`B - B(t)`. -/
+theorem rootMultiplicity_mul_eq_of_comp_eq {G A H B : R[X]} (hcomp : G.comp A = H.comp B) (t : R) :
+    (G - C (G.eval (A.eval t))).rootMultiplicity (A.eval t) *
+        (A - C (A.eval t)).rootMultiplicity t =
+      (H - C (H.eval (B.eval t))).rootMultiplicity (B.eval t) *
+        (B - C (B.eval t)).rootMultiplicity t := by
+  have centered (P Q : R[X]) :
+      (P.comp Q - C (P.eval (Q.eval t))).rootMultiplicity t =
+        (P - C (P.eval (Q.eval t))).rootMultiplicity (Q.eval t) *
+          (Q - C (Q.eval t)).rootMultiplicity t := by
+    set c := P.eval (Q.eval t)
+    have hcomp' : P.comp Q - C c = (P - C c).comp Q := by simp
+    rw [hcomp']
+    by_cases hP : P - C c = 0
+    · simp [hP]
+    by_cases hQ : Q - C (Q.eval t) = 0
+    · rw [hQ, rootMultiplicity_zero, mul_zero, sub_eq_zero.mp hQ, comp_C]
+      exact rootMultiplicity_C _ _
+    obtain ⟨g, hg, hgy⟩ := exists_eq_pow_rootMultiplicity_mul_and_not_dvd _ hP (Q.eval t)
+    obtain ⟨h, hh, hht⟩ := exists_eq_pow_rootMultiplicity_mul_and_not_dvd _ hQ t
+    set r := (P - C c).rootMultiplicity (Q.eval t)
+    set k := (Q - C (Q.eval t)).rootMultiplicity t
+    have hu : (h ^ r * g.comp Q).eval t ≠ 0 := by
+      simp only [eval_mul, eval_pow, eval_comp]
+      exact mul_ne_zero (pow_ne_zero _ fun h0 ↦ hht (dvd_iff_isRoot.2 h0))
+        fun h0 ↦ hgy (dvd_iff_isRoot.2 h0)
+    have hfac : (P - C c).comp Q = (h ^ r * g.comp Q) * (X - C t) ^ (r * k) := by
+      rw [hg]
+      simp only [mul_comp, pow_comp, sub_comp, X_comp, C_comp, hh, mul_pow, ← pow_mul]
+      ring
+    rw [hfac, rootMultiplicity_mul_X_sub_C_pow (fun h0 ↦ hu (by rw [h0, eval_zero])),
+      rootMultiplicity_eq_zero hu, zero_add]
+  have heval : G.eval (A.eval t) = H.eval (B.eval t) := by rw [← eval_comp, hcomp, eval_comp]
+  rw [← centered, ← centered, hcomp, heval]
+
 end NoZeroDivisors
 
 /-- Under an injective ring homomorphism `ι` of integral domains, the roots of `f` satisfying
@@ -496,6 +539,15 @@ theorem map_eq_of_multiset_prod_X_sub_C_eq {R K : Type*} [CommRing R] [CommRing 
 section IsDomain
 
 variable {R : Type*} [CommRing R] [IsDomain R]
+
+/-- The number of times that `y` occurs among the values of `A` at the roots of `P`. -/
+theorem count_map_eval_roots [DecidableEq R] (P A : R[X]) (y : R) :
+    (P.roots.map A.eval).count y =
+      ∑ t ∈ P.roots.toFinset with A.eval t = y, P.rootMultiplicity t := by
+  rw [Multiset.count_map, ← Multiset.toFinset_sum_count_eq, Multiset.toFinset_filter]
+  refine Finset.sum_congr (by simp only [eq_comm]) fun t ht ↦ ?_
+  rw [Multiset.count_filter_of_pos (p := fun a ↦ y = A.eval a) (Finset.mem_filter.1 ht).2.symm,
+    count_roots]
 
 /-- Equal cross products give the same signed root count on any set.
 Nonvanishing of one cross product ensures all four factors are nonzero. -/

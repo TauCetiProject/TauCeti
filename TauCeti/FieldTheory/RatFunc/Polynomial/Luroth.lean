@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: Bastiaan Braams, Claude
 -/
 module
 
@@ -61,6 +61,8 @@ The statements, and the deduction of the correspondence from the polynomial gene
 from B. Braams, `lean-POLY` (<https://github.com/bjbraams/lean-POLY>), file
 `POLY/Composition/Luroth.lean`. The proofs of `TauCeti.RatFunc.exists_polynomial_eq_adjoin` and
 `TauCeti.RatFunc.mem_adjoin_polynomial_iff` are different.
+The statement of `TauCeti.RatFunc.adjoin_algebraMap_pair_eq_top` adapts
+`adjoin_pair_eq_top_of_coprime` from Braams's `POLY/Composition/RittWildFibre.lean`.
 -/
 
 public section
