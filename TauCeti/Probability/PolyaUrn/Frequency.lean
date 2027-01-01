@@ -19,9 +19,9 @@ import TauCeti.Probability.PolyaUrn.TwoColours
 # Pólya urns: limiting frequencies and the failure of the zero-one law
 
 Let `s` be a set of colours of a Pólya urn with initial weights `a`, such that `s` and its
-complement are nonempty. The draws are exchangeable, hence stationary, so the frequency
-`#{i < n | X i ∈ s} / n` of draws with colour in `s` converges almost surely
-(`MeasureTheory.MeasurePreserving.ae_tendsto_card_filter_mem_div`). Its limit has the law
+complement are nonempty. Grouping the colours into `s` and its complement gives a two-colour urn, so
+the frequency `#{i < n | X i ∈ s} / n` of draws with colour in `s` converges almost surely
+(`TauCeti.Probability.IsPolyaUrn.exists_tendsto_betaMeasure`). Its limit has the law
 `Beta(∑ c ∈ s, a c, ∑ c ∈ sᶜ, a c)`.
 
 The upper limit of these frequencies is a shift-invariant function of the sequence of draws, so it
