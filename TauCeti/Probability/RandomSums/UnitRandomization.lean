@@ -190,7 +190,7 @@ end MeasureTheory.Measure
 namespace ProbabilityTheory.iIndepFun
 
 variable {𝕜 Ω E ι : Type*} [RCLike 𝕜] [MeasurableSpace Ω]
-  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [MeasurableSpace E] [BorelSpace E]
+  [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [MeasurableSpace E] [OpensMeasurableSpace E]
   [Fintype ι] {μ : Measure Ω} {Z : ι → Ω → E}
   {u : Measure 𝕜} [IsProbabilityMeasure u] {p : ℝ≥0∞}
 

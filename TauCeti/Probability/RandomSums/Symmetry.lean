@@ -94,11 +94,11 @@ theorem SymmetricLaw.of_identDistrib [MeasurableConstSMul 𝕜 E] {Ω' : Type*} 
   ((h.comp (measurable_const_smul a)).trans (h' a ha)).trans h.symm
 
 /-- The coordinates are field-symmetric under the product of copies of a field-symmetric law. -/
-theorem SymmetricLaw.eval_pi [Fintype ι] [MeasurableConstSMul 𝕜 E] {ν : Measure E}
-    [IsProbabilityMeasure ν] (hν : SymmetricLaw 𝕜 (id : E → E) ν) (i : ι) :
-    SymmetricLaw 𝕜 (fun z : ι → E ↦ z i) (Measure.pi fun _ : ι ↦ ν) :=
-  hν.of_identDistrib ((measurePreserving_eval (fun _ : ι ↦ ν) i).hasLaw.identDistrib
-    (MeasurePreserving.id ν).hasLaw)
+theorem SymmetricLaw.eval_pi [Fintype ι] {ν : Measure E} [IsProbabilityMeasure ν]
+    (hν : SymmetricLaw 𝕜 (id : E → E) ν) (i : ι) :
+    SymmetricLaw 𝕜 (fun z : ι → E ↦ z i) (Measure.pi fun _ : ι ↦ ν) := fun a ha ↦
+  have h := (measurePreserving_eval (fun _ : ι ↦ ν) i).hasLaw
+  (((hν a ha).symm.hasLaw (MeasurePreserving.id ν).hasLaw).comp h).identDistrib h
 
 /-- The multiples of a fixed vector by a field-symmetric random scalar are field-symmetric. -/
 theorem SymmetricLaw.smul_const [MeasurableSMul 𝕜 E] {Z : Ω → 𝕜} (hZ : SymmetricLaw 𝕜 Z P)
