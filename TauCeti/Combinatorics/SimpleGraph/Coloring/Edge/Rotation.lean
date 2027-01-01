@@ -41,8 +41,10 @@ variable {V : Type*} {G : SimpleGraph V} {β : Type*}
 
 namespace EdgeColoring
 
-/-- `d` is obtained from `c` by giving each edge `s(x, z)` the colour of `s(x, σ z)`, where `σ`
-permutes the neighbours of `x`, and keeping every edge away from `x`. -/
+/-- `d` is obtained from `c` by giving each edge `s(x, z)` the colour of `s(x, σ z)`, where `σ` is a
+permutation of the vertices that sends neighbours of `x` to neighbours of `x`, and keeping the
+colour of every edge away from `x`. If `x` has infinitely many neighbours, one of them need not be
+the image of a neighbour, and then the colour of its edge can be lost at `x`. -/
 structure IsRotation (c d : G.EdgeColoring β) (x : V) (σ : Equiv.Perm V) : Prop where
   /-- `σ` sends neighbours of `x` to neighbours of `x`. -/
   adj : ∀ z, G.Adj x z → G.Adj x (σ z)
@@ -112,7 +114,8 @@ theorem mem_missingColors_self (hd : IsRotation c d x σ) {p : β}
   rw [hd.apply_mk z he' (hd.adj z he')] at he
   exact mem_missingColors.1 hp _ (Sym2.mem_mk_left _ _) he
 
-/-- A colour missing at `z ≠ x` stays missing after a rotation at `x`, unless `s(x, z)` takes it. -/
+/-- A colour missing at `z ≠ x` stays missing after a rotation at `x` by `σ`, provided that
+`s(x, σ z)`, if it is an edge, does not have this colour before the rotation. -/
 theorem mem_missingColors_of_ne (hd : IsRotation c d x σ) {z : V} (hzx : z ≠ x) {p : β}
     (hp : p ∈ missingColors c z) (hσz : ∀ h : G.Adj x (σ z), c ⟨s(x, σ z), h⟩ ≠ p) :
     p ∈ missingColors d z := by

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Function.Lp.OfMeasureLE
+public import TauCeti.MeasureTheory.Function.Lp.Operator.LpMultiplication
 public import TauCeti.Probability.Process.Predictable.Basic
 import Mathlib.MeasureTheory.Function.LpSeminorm.Trim
 import TauCeti.MeasureTheory.Function.Lp.SetLIntegral
@@ -31,6 +32,7 @@ so operator-valued integrands are covered.
 * `TauCeti.L2Predictable E 𝓕 ν`: the `L²` space of predictable processes for `ν`.
 * `TauCeti.L2Predictable.ofMeasureLE`: the contraction to a smaller measure, preserving
   representatives and compatible with successive changes of measure.
+* `MeasurableSet.predictableIndicatorCLM`: multiplication by the indicator of a predictable set.
 * `MeasureTheory.IsStronglyPredictable.toL2Predictable`: the class of a square-integrable
   predictable process.
 
@@ -44,6 +46,8 @@ so operator-valued integrands are covered.
   process.
 * `TauCeti.L2Predictable.continuous_setLIntegral_eNorm_sq`: the integral of `‖V‖²` over a
   predictable set is a continuous function of `V`.
+* `TauCeti.L2Predictable.tendsto_predictableIndicatorCLM`: the cut-offs of `V` to a converging
+  sequence of predictable sets converge in `L²(ν)`.
 
 ## References
 
@@ -60,8 +64,8 @@ Adapted from brownian-motion (https://github.com/RemyDegenne/brownian-motion), c
 
 public section
 
-open MeasureTheory Function
-open scoped ENNReal
+open Filter MeasureTheory Function
+open scoped ENNReal Topology
 
 variable {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι]
   [OrderClosedTopology ι] [MeasurableSpace ι] [OpensMeasurableSpace ι] {mΩ : MeasurableSpace Ω}
@@ -103,6 +107,15 @@ theorem toL2Predictable_def (hV : IsStronglyPredictable 𝓕 V) (hV_mem : MemLp 
 theorem coeFn_toL2Predictable (hV : IsStronglyPredictable 𝓕 V) (hV_mem : MemLp (uncurry V) 2 ν) :
     hV.toL2Predictable hV_mem =ᵐ[ν.trim 𝓕.predictable_le_prod] uncurry V :=
   MemLp.coeFn_toLp _
+
+/-- In the integral of the squared norm over a set, the class of a square-integrable predictable
+process can be replaced by the process. The set need not be measurable. -/
+theorem setLIntegral_eNorm_toL2Predictable_sq (hV : IsStronglyPredictable 𝓕 V)
+    (hV_mem : MemLp (uncurry V) 2 ν) (S : Set (ι × Ω)) :
+    ∫⁻ p in S, ‖hV.toL2Predictable hV_mem p‖ₑ ^ 2 ∂ν = ∫⁻ p in S, ‖V p.1 p.2‖ₑ ^ 2 ∂ν :=
+  lintegral_congr_ae <| ae_restrict_of_ae <|
+    (ae_eq_of_ae_eq_trim (hV.coeFn_toL2Predictable hV_mem)).mono fun p hp ↦ by
+      simp only [hp, uncurry]
 
 /-- Two square-integrable predictable processes have the same class exactly when they are equal
 `ν`-almost everywhere. -/
@@ -203,6 +216,58 @@ theorem continuous_setLIntegral_eNorm_sq {S : Set (ι × Ω)} (hS : MeasurableSe
   exact Lp.continuous_setLIntegral_eNorm_sq S
 
 variable [NormedSpace ℝ E] {μ : Measure (ι × Ω)}
+
+/-- Multiply a predictable process by the indicator of a predictable set, as a continuous linear map
+of `L²(ν)`. For the stochastic interval `⟦⊥, τ⟧` of a stopping time `τ` this cuts an integrand off
+after `τ`. -/
+noncomputable abbrev _root_.MeasurableSet.predictableIndicatorCLM {S : Set (ι × Ω)}
+    (hS : MeasurableSet[𝓕.predictable] S) :
+    L2Predictable E 𝓕 ν →L[ℝ] L2Predictable E 𝓕 ν :=
+  letI := 𝓕.predictable
+  Lp.indicatorMultiplication ℝ 2 hS
+
+/-- The product of a predictable process by the indicator of a predictable set is represented by
+the pointwise product. -/
+theorem _root_.MeasurableSet.coeFn_predictableIndicatorCLM {S : Set (ι × Ω)}
+    (hS : MeasurableSet[𝓕.predictable] S) (V : L2Predictable E 𝓕 ν) :
+    hS.predictableIndicatorCLM V =ᵐ[ν.trim 𝓕.predictable_le_prod] S.indicator V := by
+  let := 𝓕.predictable
+  exact Lp.indicatorMultiplication_ae hS V
+
+/-- Multiplication by the indicator of a predictable set commutes with forming the class of a
+predictable process: if `W` is `ν`-almost everywhere the product of `V` by the indicator of `S`,
+then the class of `W` is the product of the class of `V` by the indicator of `S`. -/
+theorem _root_.MeasurableSet.predictableIndicatorCLM_toL2Predictable {S : Set (ι × Ω)}
+    (hS : MeasurableSet[𝓕.predictable] S)
+    (hV : IsStronglyPredictable 𝓕 V) (hV_mem : MemLp (uncurry V) 2 ν)
+    (hW : IsStronglyPredictable 𝓕 W) (hW_mem : MemLp (uncurry W) 2 ν)
+    (h : uncurry W =ᵐ[ν] S.indicator (uncurry V)) :
+    hS.predictableIndicatorCLM (hV.toL2Predictable hV_mem) = hW.toL2Predictable hW_mem := by
+  refine Lp.ext ((hS.coeFn_predictableIndicatorCLM _).trans ?_)
+  exact (hV.coeFn_toL2Predictable hV_mem).indicator.trans
+    ((((hW.stronglyMeasurable_uncurry.ae_eq_trim_iff _
+      (hV.stronglyMeasurable_uncurry.indicator hS)).2 h).symm).trans
+        (hW.coeFn_toL2Predictable hW_mem).symm)
+
+/-- The cut-offs of a predictable process to a predictable set and to its complement add up to the
+process. -/
+@[simp]
+theorem _root_.MeasurableSet.predictableIndicatorCLM_add_compl {S : Set (ι × Ω)}
+    (hS : MeasurableSet[𝓕.predictable] S) (V : L2Predictable E 𝓕 ν) :
+    hS.predictableIndicatorCLM V + hS.compl.predictableIndicatorCLM V = V := by
+  let := 𝓕.predictable
+  exact Lp.indicatorMultiplication_add_compl hS V
+
+/-- If almost every point eventually belongs to `S n` exactly when it belongs to `T`, then the
+cut-offs of `V ∈ L²(ν)` to the predictable sets `S n` converge in `L²(ν)` to the cut-off to `T`. -/
+theorem tendsto_predictableIndicatorCLM {κ : Type*} {l : Filter κ} [l.IsCountablyGenerated]
+    {S : κ → Set (ι × Ω)} {T : Set (ι × Ω)} (hS : ∀ n, MeasurableSet[𝓕.predictable] (S n))
+    (hT : MeasurableSet[𝓕.predictable] T)
+    (h : ∀ᵐ q ∂ν.trim 𝓕.predictable_le_prod, ∀ᶠ n in l, q ∈ S n ↔ q ∈ T)
+    (V : L2Predictable E 𝓕 ν) :
+    Tendsto (fun n ↦ (hS n).predictableIndicatorCLM V) l (𝓝 (hT.predictableIndicatorCLM V)) := by
+  let := 𝓕.predictable
+  exact Lp.tendsto_indicatorMultiplication ENNReal.ofNat_ne_top hS hT h V
 
 variable (E 𝓕) in
 /-- Pass to a smaller measure on time × sample space, keeping the same predictable process.

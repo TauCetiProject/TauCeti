@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import TauCeti.Algebra.Module.LinearMap.Polynomial
 public import TauCeti.Algebra.MvPolynomial.Affine
+public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Anisotropic
 public import TauCeti.RingTheory.Norm.NonZeroDivisors
 public import TauCeti.RingTheory.NormTrace.BaseChange
 
@@ -29,6 +30,7 @@ basis elements, and over an algebra without zero divisors its only zero is `0`.
 * `Module.Basis.isHomogeneous_normForm`: the norm form is homogeneous of degree `Nat.card ι`.
 * `Module.Basis.eval_normForm_eq_zero_iff`: if the algebra is a domain, the only zero of the norm
   form is `0`.
+* `Module.Basis.anisotropic_normForm`: the norm form of a domain is anisotropic.
 
 ## References
 
@@ -137,5 +139,9 @@ theorem eval_normForm_eq_zero_iff [IsDomain A] (x : ι → R) :
   have := Function.Injective.isDomain (algebraMap R A) (FaithfulSMul.algebraMap_injective R A)
   rw [eval_normForm, Algebra.norm_eq_zero_iff, ← equivFun_symm_apply,
     LinearEquiv.map_eq_zero_iff]
+
+/-- The norm form of a domain is anisotropic. -/
+theorem anisotropic_normForm [IsDomain A] : b.normForm.Anisotropic :=
+  anisotropic_iff.mpr fun x hx ↦ (b.eval_normForm_eq_zero_iff x).mp hx
 
 end Module.Basis

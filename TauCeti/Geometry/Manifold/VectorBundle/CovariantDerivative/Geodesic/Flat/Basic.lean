@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Geodesic
 import TauCeti.Geometry.Manifold.Flow.NormedSpace
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.IntegralCurve
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Flat
 
 /-!
 # Geodesics of the flat connection on a normed space
@@ -53,9 +54,7 @@ theorem isGeodesicOn_add_smul_of_eq_fderiv
     (isMIntegralCurve_translation v p).isMIntegralCurveOn univ
   refine isGeodesicOn_of_isMIntegralCurveOn hX uniqueDiffOn_univ
     (fun _ _ ↦ contMDiffAt_vectorSpace_iff_contDiffAt.2 contDiffAt_const) fun t _ ↦ ?_
-  rw [hcov X _ _ (differentiableAt_const v)]
-  -- All tangent spaces of `E` are `E`.
-  exact congrArg (· v) (fderiv_const_apply (𝕜 := ℝ) (x := p + t • v) v)
+  rw [apply_const_eq_zero_of_eq_fderiv hcov v, Pi.zero_apply, zero_apply]
 
 end CovariantDerivative
 

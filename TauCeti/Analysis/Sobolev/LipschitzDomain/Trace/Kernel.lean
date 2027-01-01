@@ -73,16 +73,16 @@ variable {L : ℝ≥0} {e : WithLp 2 (ℝ × E) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × 
 `ψ u ∈ W^{1,p}_0(Ω)`. -/
 theorem W1p.contDiffSMul_mem_w1p0Submodule_of_lipschitzChartTrace_eq_zero (hp : p ≠ (∞ : ℝ≥0∞))
     (h : (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzChartWith L e φ a b)
-    (hψ : ContDiff ℝ ∞ ψ) (hM : 0 ≤ M)
+    (hψ : ContDiff ℝ ∞ ψ)
     (hψM : ∀ x ∈ Ω, |ψ x| ≤ M) (hgM : ∀ x ∈ Ω, ‖∇ ψ x‖ ≤ M)
     (hs : tsupport ψ ⊆ e ⁻¹' normalCylinder a b) {u : W1p volume Ω p}
-    (hu : W1p.lipschitzChartTrace hp h ψ hψ hM hψM hgM hs u = 0) :
-    W1p.contDiffSMul ψ hψ hM hψM hgM u ∈ w1p0Submodule volume Ω p := by
+    (hu : W1p.lipschitzChartTrace hp h ψ hψ hψM hgM hs u = 0) :
+    W1p.contDiffSMul ψ hψ hψM hgM u ∈ w1p0Submodule volume Ω p := by
   -- In chart coordinates the localized function has zero graph trace, so it lies in `W^{1,p}_0`.
   have hw := (W1p.mem_w1p0Submodule_iff_normalEpigraphTrace_eq_zero hp _ _).2
     (by rwa [W1p.lipschitzChartTrace_apply] at hu)
   rw [← w1pVanishingOnSubmodule_frontier] at hw ⊢
-  refine W1p.contDiffSMul_mem_w1pVanishingOnSubmodule_of_lipschitzChartLocalizeL_mem h hψ hM hψM
+  refine W1p.contDiffSMul_mem_w1pVanishingOnSubmodule_of_lipschitzChartLocalizeL_mem h hψ hψM
     hgM hs (fun x hx => ?_) hw
   -- Inside the chart cylinder the frontier of `Ω` is the graph, the frontier of the epigraph.
   simp only [mem_preimage, coe_normalEpigraph, ContinuousMap.coe_mk,
@@ -104,35 +104,35 @@ supported in the cylinder of a Lipschitz boundary chart, with `ψ₀ + ∑ i, ψ
 theorem W1p.mem_w1p0Submodule_iff_forall_lipschitzChartTrace_eq_zero (hp : p ≠ (∞ : ℝ≥0∞))
     (h : ∀ i, (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzChartWith (L i) (e i) (φ i) (a i) (b i))
     (hψ₀ : ContDiff ℝ ∞ ψ₀) (hψ₀c : HasCompactSupport ψ₀) (hψ₀Ω : tsupport ψ₀ ⊆ Ω)
-    (hψ : ∀ i, ContDiff ℝ ∞ (ψ i)) (hM : ∀ i, 0 ≤ M i)
+    (hψ : ∀ i, ContDiff ℝ ∞ (ψ i))
     (hψM : ∀ i, ∀ x ∈ Ω, |ψ i x| ≤ M i) (hgM : ∀ i, ∀ x ∈ Ω, ‖∇ (ψ i) x‖ ≤ M i)
     (hs : ∀ i, tsupport (ψ i) ⊆ e i ⁻¹' normalCylinder (a i) (b i))
     (hsum : ∀ x ∈ Ω, ψ₀ x + ∑ i, ψ i x = 1) (u : W1p volume Ω p) :
     u ∈ w1p0Submodule volume Ω p ↔
-      ∀ i, W1p.lipschitzChartTrace hp (h i) (ψ i) (hψ i) (hM i) (hψM i) (hgM i) (hs i) u = 0 := by
-  refine ⟨fun hu i => W1p.lipschitzChartTrace_eq_zero_of_mem_w1p0Submodule hp (h i) (hψ i) (hM i)
+      ∀ i, W1p.lipschitzChartTrace hp (h i) (ψ i) (hψ i) (hψM i) (hgM i) (hs i) u = 0 := by
+  refine ⟨fun hu i => W1p.lipschitzChartTrace_eq_zero_of_mem_w1p0Submodule hp (h i) (hψ i)
     (hψM i) (hgM i) (hs i) hu, fun hu => ?_⟩
-  obtain ⟨M₀, hM₀, hψ₀M, hgM₀⟩ :=
+  obtain ⟨M₀, -, hψ₀M, hgM₀⟩ :=
     (hψ₀.of_le (by simp)).exists_abs_le_and_norm_gradient_le hψ₀c
   -- Split `u` by the partition of unity; every piece has zero boundary values.
-  have hsplit : u = W1p.contDiffSMul ψ₀ hψ₀ hM₀ (fun x _ => hψ₀M x) (fun x _ => hgM₀ x) u +
-      ∑ i, W1p.contDiffSMul (ψ i) (hψ i) (hM i) (hψM i) (hgM i) u := by
+  have hsplit : u = W1p.contDiffSMul ψ₀ hψ₀ (fun x _ => hψ₀M x) (fun x _ => hgM₀ x) u +
+      ∑ i, W1p.contDiffSMul (ψ i) (hψ i) (hψM i) (hgM i) u := by
     apply W1p.ext_value
     apply Lp.ext
     filter_upwards [W1p.value_add_ae
-        (W1p.contDiffSMul ψ₀ hψ₀ hM₀ (fun x _ => hψ₀M x) (fun x _ => hgM₀ x) u)
-        (∑ i, W1p.contDiffSMul (ψ i) (hψ i) (hM i) (hψM i) (hgM i) u),
-      W1p.value_contDiffSMul_ae hψ₀ hM₀ (fun x _ => hψ₀M x) (fun x _ => hgM₀ x) u,
+        (W1p.contDiffSMul ψ₀ hψ₀ (fun x _ => hψ₀M x) (fun x _ => hgM₀ x) u)
+        (∑ i, W1p.contDiffSMul (ψ i) (hψ i) (hψM i) (hgM i) u),
+      W1p.value_contDiffSMul_ae hψ₀ (fun x _ => hψ₀M x) (fun x _ => hgM₀ x) u,
       W1p.value_finsetSum_ae Finset.univ
-        (fun i => W1p.contDiffSMul (ψ i) (hψ i) (hM i) (hψM i) (hgM i) u),
-      ae_all_iff.2 fun i => W1p.value_contDiffSMul_ae (hψ i) (hM i) (hψM i) (hgM i) u,
+        (fun i => W1p.contDiffSMul (ψ i) (hψ i) (hψM i) (hgM i) u),
+      ae_all_iff.2 fun i => W1p.value_contDiffSMul_ae (hψ i) (hψM i) (hgM i) u,
       ae_restrict_mem Ω.isOpen.measurableSet] with x hadd h₀ hsumx hi hxΩ
     rw [hadd, Pi.add_apply, h₀, hsumx]
     simp only [hi, smul_eq_mul, ← Finset.sum_mul, ← add_mul, hsum x hxΩ, one_mul]
   rw [hsplit]
   exact add_mem (W1p.contDiffSMul_mem_w1p0Submodule_of_hasCompactSupport hp
-    hψ₀ hM₀ _ _ hψ₀c hψ₀Ω u) (Submodule.sum_mem _ fun i _ =>
-      W1p.contDiffSMul_mem_w1p0Submodule_of_lipschitzChartTrace_eq_zero hp (h i) (hψ i) (hM i)
+    hψ₀ _ _ hψ₀c hψ₀Ω u) (Submodule.sum_mem _ fun i _ =>
+      W1p.contDiffSMul_mem_w1p0Submodule_of_lipschitzChartTrace_eq_zero hp (h i) (hψ i)
         (hψM i) (hgM i) (hs i) (hu i))
 
 /-- **The common kernel of the local traces is `W^{1,p}_0`.** For `1 ≤ p < ∞` and the charts of
@@ -141,17 +141,17 @@ the local traces `W^{1,p}(Ω) → Lᵖ(E)` vanish simultaneously exactly on `W^{
 theorem W1p.iInf_ker_lipschitzChartTrace (hp : p ≠ (∞ : ℝ≥0∞))
     (h : ∀ i, (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzChartWith (L i) (e i) (φ i) (a i) (b i))
     (hψ₀ : ContDiff ℝ ∞ ψ₀) (hψ₀c : HasCompactSupport ψ₀) (hψ₀Ω : tsupport ψ₀ ⊆ Ω)
-    (hψ : ∀ i, ContDiff ℝ ∞ (ψ i)) (hM : ∀ i, 0 ≤ M i)
+    (hψ : ∀ i, ContDiff ℝ ∞ (ψ i))
     (hψM : ∀ i, ∀ x ∈ Ω, |ψ i x| ≤ M i) (hgM : ∀ i, ∀ x ∈ Ω, ‖∇ (ψ i) x‖ ≤ M i)
     (hs : ∀ i, tsupport (ψ i) ⊆ e i ⁻¹' normalCylinder (a i) (b i))
     (hsum : ∀ x ∈ Ω, ψ₀ x + ∑ i, ψ i x = 1) :
     ⨅ i, LinearMap.ker
-        (W1p.lipschitzChartTrace hp (h i) (ψ i) (hψ i) (hM i) (hψM i) (hgM i)
+        (W1p.lipschitzChartTrace hp (h i) (ψ i) (hψ i) (hψM i) (hgM i)
           (hs i)).toLinearMap =
       w1p0Submodule volume Ω p := by
   ext u
   simp only [Submodule.mem_iInf, LinearMap.mem_ker, ContinuousLinearMap.coe_coe]
-  exact (W1p.mem_w1p0Submodule_iff_forall_lipschitzChartTrace_eq_zero hp h hψ₀ hψ₀c hψ₀Ω hψ hM
+  exact (W1p.mem_w1p0Submodule_iff_forall_lipschitzChartTrace_eq_zero hp h hψ₀ hψ₀c hψ₀Ω hψ
     hψM hgM hs hsum u).symm
 
 end Partition
@@ -166,12 +166,12 @@ theorem W1p.exists_iInf_ker_lipschitzChartTrace_eq_of_isLipschitzDomainWith {L :
       (φ : t → E → ℝ) (a b : t → ℝ)
       (h : ∀ i, (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzChartWith L (e i) (φ i) (a i) (b i))
       (ψ : t → WithLp 2 (ℝ × E) → ℝ) (hψ : ∀ i, ContDiff ℝ ∞ (ψ i)) (M : t → ℝ)
-      (hM : ∀ i, 0 ≤ M i) (hψM : ∀ i, ∀ x ∈ Ω, |ψ i x| ≤ M i)
+      (_ : ∀ i, 0 ≤ M i) (hψM : ∀ i, ∀ x ∈ Ω, |ψ i x| ≤ M i)
       (hgM : ∀ i, ∀ x ∈ Ω, ‖∇ (ψ i) x‖ ≤ M i)
       (hs : ∀ i, tsupport (ψ i) ⊆ e i ⁻¹' normalCylinder (a i) (b i)),
       ∀ (q : ℝ≥0∞) [Fact (1 ≤ q)] (hq : q ≠ (∞ : ℝ≥0∞)),
         ⨅ i, LinearMap.ker
-            (W1p.lipschitzChartTrace hq (h i) (ψ i) (hψ i) (hM i) (hψM i) (hgM i)
+            (W1p.lipschitzChartTrace hq (h i) (ψ i) (hψ i) (hψM i) (hgM i)
               (hs i)).toLinearMap =
           w1p0Submodule volume Ω q := by
   obtain ⟨t, e, φ, a, b, ψ₀, ψ, M, hchart, ⟨hψ₀, hψ₀c, hψ₀Ω⟩, hψ, hsum⟩ :=
@@ -179,7 +179,7 @@ theorem W1p.exists_iInf_ker_lipschitzChartTrace_eq_of_isLipschitzDomainWith {L :
   choose hψ hM hψM hgM hs using hψ
   refine ⟨t, e, φ, a, b, hchart, ψ, hψ, M, hM, fun i x _ => hψM i x, fun i x _ => hgM i x, hs,
     fun q _ hq => ?_⟩
-  exact W1p.iInf_ker_lipschitzChartTrace hq _ hψ₀ hψ₀c hψ₀Ω _ _ _ _ _
+  exact W1p.iInf_ker_lipschitzChartTrace hq _ hψ₀ hψ₀c hψ₀Ω _ _ _ _
     fun x hx => hsum x (subset_closure hx)
 
 end TauCeti

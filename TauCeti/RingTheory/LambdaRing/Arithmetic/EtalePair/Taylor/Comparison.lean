@@ -117,8 +117,6 @@ the family of Taylor expansions of exactly one element of the completion of `A[q
 polynomials. -/
 theorem ofCycloCompletion_bijective (hP : Function.Bijective (algebraMap P.base P.alg)) :
     Function.Bijective (ofCycloCompletion P) := by
-  have : Module.IsTorsionFree ℤ P.base :=
-    Module.isTorsionFree_int_iff_hasUniqueDiv.mpr P.isPerfectlyCovered.hasUniqueDiv
   let e (n : ℕ+) : P.base ≃+* P.Twist n :=
     .ofBijective _ (TensorAlong.algebraMap_bijective ((P.base.adams n).hom : P.base →+* P.base) hP)
   have he_apply (n : ℕ+) (a : P.base) : e n a = algebraMap P.base (P.Twist n) a :=
@@ -244,6 +242,14 @@ theorem taylor_arithmeticHabiroRingEquiv (n : ℕ+) (f : arithmeticHabiroRing R)
   rw [taylor_apply, coe_arithmeticHabiroRingEquiv, ofUntwisted_apply,
     arithmeticHabiroRing.taylor_apply]
   simp only [coe_twistEquivOfInt]
+
+/-- The identification of the arithmetic Habiro ring with the Taylor equalizer sends `q` to `q`. -/
+@[simp]
+theorem arithmeticHabiroRingEquiv_q : arithmeticHabiroRingEquiv R (arithmeticHabiroRing.q R) =
+    q (of ArithmeticLambdaStructure.isPerfectlyCovered_int R) :=
+  ext fun n ↦ by
+    rw [taylor_arithmeticHabiroRingEquiv, taylor_q]
+    simp [arithmeticHabiroRing.taylor_apply]
 
 variable {R S} in
 /-- The identification of the arithmetic Habiro ring with the Taylor equalizer is natural in the

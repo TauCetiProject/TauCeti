@@ -11,6 +11,8 @@ public import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Basic
 import TauCeti.Analysis.InnerProductSpace.Comass
 import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.Hermitian
 import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Curvature
+import TauCeti.Geometry.Manifold.Riemannian.FormMetric
+import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Norm
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmallBalls
 
 /-!
@@ -59,6 +61,11 @@ Only the norms of `α` and `β` enter, so for sections of a bundle one takes the
 ## Main results
 
 * `TauCeti.SeibergWitten.IsCoarselyBounded.mono`: the constant can be enlarged.
+* `TauCeti.SeibergWitten.exists_forall_isCoarselyBounded_add`: a fixed closed form can be added to
+  the curvature.
+* `TauCeti.SeibergWitten.IsCoarselyBounded.add`: the coarse estimates are stable under a bounded
+  change of the curvature form.
+* `TauCeti.SeibergWitten.IsCoarselyBounded.norm_le`: the curvature is bounded by the vacuum defect.
 * `TauCeti.SeibergWitten.IsCoarselyBounded.isCurvatureDensity`: the defect density is a curvature
   density.
 * `TauCeti.SeibergWitten.IsCoarselyBounded.abs_apply_le_mul`: the curvature is `O(r)`.
@@ -144,19 +151,86 @@ theorem IsCoarselyBounded.mono {K' : ℝ} (h : IsCoarselyBounded hJo F α β r K
   sqrt_alternatingFormInner_antiSelfDualPart_le y :=
     (h.sqrt_alternatingFormInner_antiSelfDualPart_le y).trans (by gcongr)
 
-/-- **The norm of the curvature is bounded by the defect density**: `|F| ≤ |F⁺| + |F⁻|`, and
-`r w₊ / 4 ≤ δ + K / 4`. -/
-private theorem IsCoarselyBounded.abs_apply_le (h : IsCoarselyBounded hJo F α β r K) (hr : 1 ≤ r)
-    (hK : 0 ≤ K) (y : M) (u v : TangentSpace I y) :
-    |F.val y ![u, v]| ≤ ((2 + K) * (r / 4 * |1 - ‖α y‖ ^ 2 - ‖β y‖ ^ 2|) + K * (K + 4)) *
-      ‖u‖ * ‖v‖ := by
-  have hr0 : 0 < r := by linarith
-  have hdefect := div_mul_max_le_div_mul_abs_add (s := ‖α y‖ ^ 2) hr0.le (sq_nonneg ‖β y‖)
-  set δ := r / 4 * |1 - ‖α y‖ ^ 2 - ‖β y‖ ^ 2|
-  have : 0 ≤ δ := by positivity
+/-- **Taubes's coarse estimates do not see a fixed closed form.** On a compact manifold, adding a
+closed two-form `Φ` to `F` keeps Taubes's coarse estimates, with a constant that is larger by an
+amount which depends only on `Φ`. -/
+theorem exists_forall_isCoarselyBounded_add [CompactSpace M] (hJo : J.IsCompatibleOrientation o)
+    {Φ : SmoothForm I M ℝ 2} (hΦ : Φ.IsClosed) :
+    ∃ B ≥ 0, ∀ {F : SmoothForm I M ℝ 2} {α : M → G} {β : M → G'} {r K : ℝ}, 0 ≤ r →
+      IsCoarselyBounded hJo F α β r K → IsCoarselyBounded hJo (F + Φ) α β r (K + B) := by
+  have hbdd (Φ₁ Φ₂ : SmoothForm I M ℝ 2) : ∃ B, ∀ y,
+      |alternatingFormInner (TangentSpace I y) 2 (Φ₁.val y) (Φ₂.val y)| ≤ B := by
+    obtain ⟨B, hB⟩ := isCompact_univ.exists_bound_of_continuousOn
+      (Φ₁.isSmoothForm.contMDiff_alternatingFormInner Φ₂.isSmoothForm).continuous.continuousOn
+    exact ⟨B, fun y ↦ hB y (Set.mem_univ y)⟩
+  obtain ⟨B₀, h₀⟩ := hbdd (J.kahlerTwoForm hJo.inner_apply_apply) Φ
+  obtain ⟨B₁, h₁⟩ := hbdd (SmoothForm.selfDualPart o Φ) (SmoothForm.selfDualPart o Φ)
+  obtain ⟨B₂, h₂⟩ := hbdd (SmoothForm.antiSelfDualPart o Φ) (SmoothForm.antiSelfDualPart o Φ)
+  refine ⟨|B₀| + √B₁ + √B₂, by positivity, fun {F α β r K} hr h ↦ ?_⟩
+  have hs₁ := Real.sqrt_nonneg B₁
+  have hs₂ := Real.sqrt_nonneg B₂
+  have hK : K ≤ K + (|B₀| + √B₁ + √B₂) := le_add_of_nonneg_right (by positivity)
+  have hm := h.mono hr hK
+  refine ⟨h.isClosed.add hΦ, h.continuous_left, h.continuous_right, fun y ↦ ?_,
+    hm.norm_sq_add_norm_sq_le, hm.mul_norm_sq_le, fun y ↦ ?_, fun y ↦ ?_⟩
+  · have h₃ := abs_le.1 (h.abs_inner_div_two_sub_le y)
+    have h₄ := abs_le.1 ((h₀ y).trans (le_abs_self B₀))
+    rw [Submodule.coe_add, Pi.add_apply, map_add, abs_le]
+    constructor <;> linarith [abs_nonneg B₀]
+  · rw [map_add, Submodule.coe_add, Pi.add_apply]
+    refine (ContinuousAlternatingMap.sqrt_alternatingFormInner_add_self_le _ _).trans ?_
+    linarith [h.sqrt_alternatingFormInner_selfDualPart_le y, abs_nonneg B₀,
+      Real.sqrt_le_sqrt ((le_abs_self _).trans (h₁ y))]
+  · rw [map_add, Submodule.coe_add, Pi.add_apply]
+    refine (ContinuousAlternatingMap.sqrt_alternatingFormInner_add_self_le _ _).trans
+      ((add_le_add (h.sqrt_alternatingFormInner_antiSelfDualPart_le y)
+        (Real.sqrt_le_sqrt ((le_abs_self _).trans (h₂ y)))).trans ?_)
+    have : r / (4 * √2) * (1 + K / √r) * max (1 - ‖α y‖ ^ 2) 0 ≤
+        r / (4 * √2) * (1 + (K + (|B₀| + √B₁ + √B₂)) / √r) * max (1 - ‖α y‖ ^ 2) 0 := by gcongr
+    linarith [abs_nonneg B₀]
+
+/-- **Taubes's coarse estimates are stable under a bounded change of the curvature form.** If `F`
+satisfies them with constant `K` and `F'` is a closed two-form with `|F'| ≤ B`, then `F + F'`
+satisfies them with constant `K + B`. -/
+theorem IsCoarselyBounded.add {F' : SmoothForm I M ℝ 2} {B : ℝ}
+    (h : IsCoarselyBounded hJo F α β r K) (hr : 0 ≤ r) (hF' : F'.IsClosed)
+    (hB : ∀ y, √(alternatingFormInner (TangentSpace I y) 2 (F'.val y) (F'.val y)) ≤ B) :
+    IsCoarselyBounded hJo (F + F') α β r (K + B) := by
+  have hB₀ (y : M) : K ≤ K + B := le_add_of_nonneg_right ((Real.sqrt_nonneg _).trans (hB y))
+  refine ⟨h.isClosed.add hF', h.continuous_left, h.continuous_right, fun y ↦ ?_,
+    fun y ↦ (h.norm_sq_add_norm_sq_le y).trans (by gcongr; exact hB₀ y),
+    fun y ↦ (h.mul_norm_sq_le y).trans (hB₀ y),
+    fun y ↦ (SmoothForm.sqrt_alternatingFormInner_selfDualPart_add_le o F F' y).trans ?_,
+    fun y ↦ (SmoothForm.sqrt_alternatingFormInner_antiSelfDualPart_add_le o F F' y).trans ?_⟩
+  · -- `|⟨ω, F'⟩| ≤ √2 |F'| ≤ 2 B`.
+    have hω : √(alternatingFormInner (TangentSpace I y) 2
+        ((J.kahlerTwoForm hJo.inner_apply_apply).val y)
+        ((J.kahlerTwoForm hJo.inner_apply_apply).val y)) ≤ 2 := by
+      have : Fact (finrank ℝ (TangentSpace I y) = 4) := o.fact_finrank_tangentSpace y
+      rw [J.alternatingFormInner_kahlerTwoForm_self_eq_two]
+      exact Real.sqrt_le_iff.2 ⟨by norm_num, by norm_num⟩
+    have hωF' := (ContinuousAlternatingMap.abs_alternatingFormInner_le_sqrt_mul_sqrt
+      ((J.kahlerTwoForm hJo.inner_apply_apply).val y) (F'.val y)).trans
+        (mul_le_mul hω (hB y) (Real.sqrt_nonneg _) zero_le_two)
+    have hF := h.abs_inner_div_two_sub_le y
+    rw [SmoothForm.add_toRoughForm, Pi.add_apply, map_add]
+    rw [abs_le] at hωF' hF ⊢
+    constructor <;> linarith
+  · linarith [h.sqrt_alternatingFormInner_selfDualPart_le y, hB y]
+  · have h₁ : r / (4 * √2) * (1 + K / √r) * max (1 - ‖α y‖ ^ 2) 0 ≤
+        r / (4 * √2) * (1 + (K + B) / √r) * max (1 - ‖α y‖ ^ 2) 0 := by
+      gcongr
+      exact hB₀ y
+    linarith [h.sqrt_alternatingFormInner_antiSelfDualPart_le y, hB y]
+
+/-- **The norm of the curvature is bounded by the vacuum defect**: under Taubes's coarse estimates
+with constant `K` at parameter `r ≥ 1`, `|F| ≤ |F⁺| + |F⁻| ≤ (2 + K) (r / 4) w₊ + 2 K` for
+`w₊ = max (1 - |α|²) 0`, where `|F|` is the comass. -/
+theorem IsCoarselyBounded.norm_le (h : IsCoarselyBounded hJo F α β r K) (hr : 1 ≤ r)
+    (hK : 0 ≤ K) (y : M) :
+    ‖F.val y‖ ≤ (2 + K) * (r / 4 * max (1 - ‖α y‖ ^ 2) 0) + 2 * K := by
   set w := max (1 - ‖α y‖ ^ 2) 0
   have : 0 ≤ w := le_max_right _ _
-  have hrw : r / 4 * w ≤ δ + K / 4 := by linarith [h.mul_norm_sq_le y]
   have hn : ‖F.val y‖ ≤ ‖(SmoothForm.selfDualPart o F).val y‖ +
       ‖(SmoothForm.antiSelfDualPart o F).val y‖ := by
     conv_lhs => rw [← SmoothForm.selfDualPart_add_antiSelfDualPart o F, SmoothForm.add_toRoughForm,
@@ -171,9 +245,22 @@ private theorem IsCoarselyBounded.abs_apply_le (h : IsCoarselyBounded hJo F α �
   have hcoef : r / (4 * √2) * w ≤ r / 4 * w := by
     gcongr
     linarith [Real.one_lt_sqrt_two]
+  calc ‖F.val y‖ ≤ (2 + K / √r) * (r / (4 * √2) * w) + 2 * K := by linarith
+    _ ≤ (2 + K) * (r / 4 * w) + 2 * K := by gcongr
+
+/-- **The norm of the curvature is bounded by the defect density**: `|F| ≤ |F⁺| + |F⁻|`, and
+`r w₊ / 4 ≤ δ + K / 4`. -/
+private theorem IsCoarselyBounded.abs_apply_le (h : IsCoarselyBounded hJo F α β r K) (hr : 1 ≤ r)
+    (hK : 0 ≤ K) (y : M) (u v : TangentSpace I y) :
+    |F.val y ![u, v]| ≤ ((2 + K) * (r / 4 * |1 - ‖α y‖ ^ 2 - ‖β y‖ ^ 2|) + K * (K + 4)) *
+      ‖u‖ * ‖v‖ := by
+  have hr0 : 0 < r := by linarith
+  have hdefect := div_mul_max_le_div_mul_abs_add (s := ‖α y‖ ^ 2) hr0.le (sq_nonneg ‖β y‖)
+  set δ := r / 4 * |1 - ‖α y‖ ^ 2 - ‖β y‖ ^ 2|
+  have : 0 ≤ δ := by positivity
+  have hrw : r / 4 * max (1 - ‖α y‖ ^ 2) 0 ≤ δ + K / 4 := by linarith [h.mul_norm_sq_le y]
   have hsum : ‖F.val y‖ ≤ (2 + K) * δ + K * (K + 4) := by
-    calc ‖F.val y‖ ≤ (2 + K / √r) * (r / (4 * √2) * w) + 2 * K := by linarith
-      _ ≤ (2 + K) * (r / 4 * w) + 2 * K := by gcongr
+    calc ‖F.val y‖ ≤ (2 + K) * (r / 4 * max (1 - ‖α y‖ ^ 2) 0) + 2 * K := h.norm_le hr hK y
       _ ≤ (2 + K) * (δ + K / 4) + 2 * K := by gcongr
       _ ≤ _ := by nlinarith
   have hle := (F.val y).le_opNorm ![u, v]

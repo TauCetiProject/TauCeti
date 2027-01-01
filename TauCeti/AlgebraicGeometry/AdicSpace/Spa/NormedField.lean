@@ -38,8 +38,13 @@ into `O`.
 
 ## Main results
 
+* `TauCeti.ValuationSpectrum.valuation_le_valuation_iff_norm_le_of_mem_spa`: every point of
+  `Spa (A, A⁺)` compares constants by their norms, along a continuous ring homomorphism `K →+* A`
+  carrying the closed unit ball into `A⁺`.
 * `TauCeti.ValuationSpectrum.vle_iff_norm_le_of_mem_spa`: every point of `Spa (K, K°)` compares
   elements of `K` by their norms.
+* `TauCeti.ValuationSpectrum.valuation_algebraMap_le_iff_norm_le_of_mem_spa`: every point of
+  `Spa (A, A°)`, for a topological `K`-algebra `A`, compares constants by their norms.
 * `TauCeti.ValuationSpectrum.ofValuation_valuation_mem_spa_iff`: the points of `Spa (K, K⁺)` are
   the valuation subrings `O` with `K⁺ ⊆ O ≠ K`.
 * `TauCeti.ValuationSpectrum.eq_normSpaPoint`: every point of `Spa (K, K°)` equals `normSpaPoint K`.
@@ -56,35 +61,55 @@ namespace TauCeti.ValuationSpectrum
 
 open TauCeti.Huber
 
+section RingHom
+
+variable {K : Type*} [NormedField K] {A : Type*} [CommRing A] [TopologicalSpace A]
+
+/-- **Points of an adic spectrum compare constants by their norms.** Let `φ : K →+* A` be a
+continuous ring homomorphism from a normed field `K` that carries the closed unit ball of `K` into
+a subring `A⁺` of `A`. Then every point `v` of `Spa (A, A⁺)` has `v(φ c) ≤ v(φ d)` exactly when
+`‖c‖ ≤ ‖d‖`. -/
+theorem valuation_le_valuation_iff_norm_le_of_mem_spa {φ : K →+* A} (hφ : Continuous φ)
+    {Aplus : Subring A} (hplus : ∀ c : K, ‖c‖ ≤ 1 → φ c ∈ Aplus) {v : Spv A}
+    (hv : v ∈ spa Aplus) (c d : K) :
+    v.valuation (φ c) ≤ v.valuation (φ d) ↔ ‖c‖ ≤ ‖d‖ := by
+  -- `v ∘ φ` is a valuation on the field `K`.
+  set w := v.valuation.comap φ
+  change w c ≤ w d ↔ _
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · -- If `‖d‖ < ‖c‖`, then `d / c` is topologically nilpotent, so `w (d / c) < 1`.
+    by_contra! hlt
+    have hc : c ≠ 0 := norm_pos_iff.mp ((norm_nonneg d).trans_lt hlt)
+    have hnil : IsTopologicallyNilpotent (d / c) :=
+      tendsto_pow_atTop_nhds_zero_of_norm_lt_one (by
+        rwa [norm_div, div_lt_one (norm_pos_iff.mpr hc)])
+    have hlt' : w (d / c) < 1 := ((isContinuous_def v).mp ((mem_spa_iff _ v).mp hv).1
+      ).lt_one_of_isTopologicallyNilpotent (hnil.map hφ)
+    rw [map_div₀, div_lt_one₀ (pos_iff_ne_zero.mpr ((Valuation.ne_zero_iff _).mpr hc))] at hlt'
+    exact hlt'.not_ge h
+  · -- If `‖c‖ ≤ ‖d‖` with `d ≠ 0`, then `φ (c / d) ∈ A⁺`, so `w (c / d) ≤ 1`.
+    rcases eq_or_ne d 0 with rfl | hd
+    · rw [norm_zero, norm_le_zero_iff] at h
+      rw [h]
+    have hle : w (c / d) ≤ 1 := valuation_le_one_of_mem_spa hv (hplus _ (by
+      rw [norm_div]
+      exact div_le_one_of_le₀ h (norm_nonneg d)))
+    rwa [map_div₀, div_le_one₀ (pos_iff_ne_zero.mpr ((Valuation.ne_zero_iff _).mpr hd))] at hle
+
+end RingHom
+
 section Ultrametric
 
 variable {K : Type*} [NormedField K] [IsUltrametricDist K]
 
-/-- **Every point of `Spa (K, K°)` compares elements of `K` by their norms.** If `‖x‖ ≤ ‖y‖`
-then `x / y` is power-bounded, so `v(x / y) ≤ 1`. If `‖y‖ < ‖x‖` then `y / x` is topologically
-nilpotent, so `v(y / x) < 1` by continuity. -/
+/-- **Every point of `Spa (K, K°)` compares elements of `K` by their norms.** This is
+`TauCeti.ValuationSpectrum.valuation_le_valuation_iff_norm_le_of_mem_spa` for the identity of `K`,
+since `K°` is the closed unit ball. -/
 theorem vle_iff_norm_le_of_mem_spa {v : Spv K} (hv : v ∈ spa (powerBoundedSubring K))
     (x y : K) : v.toValuativeRel.vle x y ↔ ‖x‖ ≤ ‖y‖ := by
   rw [← valuation_le_iff]
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · by_contra! hlt
-    have hx : x ≠ 0 := norm_pos_iff.mp ((norm_nonneg y).trans_lt hlt)
-    have hnil : IsTopologicallyNilpotent (y / x) :=
-      tendsto_pow_atTop_nhds_zero_of_norm_lt_one (by
-        rwa [norm_div, div_lt_one (norm_pos_iff.mpr hx)])
-    have hlt' := ((isContinuous_def v).mp ((mem_spa_iff _ v).mp hv).1
-      ).lt_one_of_isTopologicallyNilpotent hnil
-    have hvx : v.valuation x ≠ 0 := (Valuation.ne_zero_iff _).mpr hx
-    rw [map_div₀, div_lt_one₀ (pos_iff_ne_zero.mpr hvx)] at hlt'
-    exact hlt'.not_ge h
-  · rcases eq_or_ne y 0 with rfl | hy
-    · rw [norm_zero, norm_le_zero_iff] at h
-      rw [h]
-    have hxy : x / y ∈ powerBoundedSubring K := by
-      rw [mem_powerBoundedSubring, isPowerBounded_iff_norm_le_one, norm_div]
-      exact div_le_one_of_le₀ h (norm_nonneg y)
-    have hle := valuation_le_one_of_mem_spa hv hxy
-    rwa [map_div₀, div_le_one₀ (pos_iff_ne_zero.mpr ((Valuation.ne_zero_iff _).mpr hy))] at hle
+  exact valuation_le_valuation_iff_norm_le_of_mem_spa (φ := RingHom.id K) continuous_id
+    (fun _ hc ↦ mem_powerBoundedSubring.mpr (isPowerBounded_iff_norm_le_one.mpr hc)) hv x y
 
 /-- **The canonical point of `Spa (K, K°)`** attached to the defining norm of an ultrametric
 normed field `K`. -/
@@ -116,6 +141,24 @@ noncomputable instance : Unique (spa (powerBoundedSubring K)) where
   uniq := eq_normSpaPoint
 
 end Ultrametric
+
+section Algebra
+
+variable {K : Type*} [NontriviallyNormedField K]
+  {A : Type*} [CommRing A] [TopologicalSpace A] [NonarchimedeanAddGroup A] [Algebra K A]
+  [ContinuousSMul K A]
+
+/-- **Every point of `Spa (A, A°)` compares constants by their norms.** For a topological
+`K`-algebra `A` and a point `v` of `Spa (A, A°)`, `v(c) ≤ v(d)` for constants `c d : K` exactly
+when `‖c‖ ≤ ‖d‖`. Thus values at a point of `Spa (A, A°)` can be compared with constants through
+the norm of `K`. -/
+theorem valuation_algebraMap_le_iff_norm_le_of_mem_spa {v : Spv A}
+    (hv : v ∈ spa (powerBoundedSubring A)) (c d : K) :
+    v.valuation (algebraMap K A c) ≤ v.valuation (algebraMap K A d) ↔ ‖c‖ ≤ ‖d‖ :=
+  valuation_le_valuation_iff_norm_le_of_mem_spa (continuous_algebraMap K A)
+    (fun _ hc ↦ mem_powerBoundedSubring.mpr (isPowerBounded_algebraMap_of_norm_le_one hc)) hv c d
+
+end Algebra
 
 section Nonarchimedean
 

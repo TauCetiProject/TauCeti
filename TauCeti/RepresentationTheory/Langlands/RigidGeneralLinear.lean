@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SpecialLinear
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 public import Mathlib.Topology.Algebra.Group.Matrix
 public import Mathlib.GroupTheory.QuotientGroup.Basic
+public import TauCeti.RepresentationTheory.Langlands.LiftedComponentGroup
 public import TauCeti.Topology.Algebra.Group.Connected
 import Mathlib.Analysis.Complex.Convex
 
@@ -19,7 +20,8 @@ import Mathlib.Analysis.Complex.Convex
 For a parameter whose centralizer in GLₙ is the centre, the rigid centralizer for
 the central subgroup μₙ is the inverse image of the centre under scalar
 multiplication from SLₙ × ℂˣ. Its identity component is the second factor.
-Thus `rigidScalarCentralizer` models Kaletha’s S⁺_φ for Z = μₙ in the scalar case.
+Thus `rigidScalarCentralizer` models Kaletha’s S⁺_φ for Z = μₙ in the scalar case: it is then the
+lifted centralizer `MonoidHom.liftedCentralizer`, by `liftedCentralizer_scalarCover`.
 In particular the rigid component group in rank two has order two.
 
 ## References
@@ -42,6 +44,13 @@ variable (ι R : Type*) [Fintype ι] [DecidableEq ι] [CommRing R]
 /-- The inverse image of the scalar centralizer under the multiplication map. -/
 def rigidScalarCentralizer :=
   (Subgroup.center _).comap (GeneralLinearGroup.scalarCover ι R)
+
+/-- If the centralizer of a homomorphism to `GL ι R` is the centre, its lifted centralizer along the
+multiplication map is `rigidScalarCentralizer`. -/
+theorem liftedCentralizer_scalarCover {D : Type*} [Group D] {ψ : D →* GL ι R}
+    (hψ : Subgroup.centralizer (Set.range ψ) = Subgroup.center _) :
+    ψ.liftedCentralizer (GeneralLinearGroup.scalarCover ι R) = rigidScalarCentralizer ι R :=
+  ψ.liftedCentralizer_eq_comap_center _ hψ
 
 /-- Membership depends only on the special linear coordinate. -/
 @[simp]

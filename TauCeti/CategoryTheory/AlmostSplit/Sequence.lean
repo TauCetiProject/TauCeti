@@ -63,8 +63,8 @@ almost-split sequence is an epimorphism onto a nonzero object and so is never ze
 The lifting quantifiers of `TauCeti.IsLeftAlmostSplit` and `TauCeti.IsRightAlmostSplit` range over
 all objects of the ambient category, and the ambient category intended for Auslander-Reiten theory
 is the finite-dimensional one; see the implementation notes of
-`TauCeti/CategoryTheory/AlmostSplit/Basic.lean`, where the failure of the unrestricted form is
-recorded.  Nothing in this file constrains `C` beyond what each statement needs, so instantiating it
+`TauCeti/CategoryTheory/AlmostSplit/Basic.lean` on the role of the ambient category.  Nothing in
+this file constrains `C` beyond what each statement needs, so instantiating it
 at the finite-dimensional subcategory of representations of a finite-dimensional algebra recovers
 the intended notion.
 
@@ -129,11 +129,11 @@ clauses (`TauCeti.isEmpty_splitting_of_isRightAlmostSplit`,
 structure IsAlmostSplit (S : ShortComplex C) : Prop where
   /-- An almost-split sequence is a short exact sequence. -/
   shortExact : S.ShortExact
-  /-- Its first map is left almost split: every morphism out of the left-hand end that is not a
-  split monomorphism factors through the middle term. -/
+  /-- Its first map is left almost split: it is not a split monomorphism, and every morphism out of
+  the left-hand end that is not a split monomorphism factors through the middle term. -/
   isLeftAlmostSplit_f : IsLeftAlmostSplit S.f
-  /-- Its second map is right almost split: every morphism into the right-hand end that is not a
-  split epimorphism factors through the middle term. -/
+  /-- Its second map is right almost split: it is not a split epimorphism, and every morphism into
+  the right-hand end that is not a split epimorphism factors through the middle term. -/
   isRightAlmostSplit_g : IsRightAlmostSplit S.g
 
 namespace IsAlmostSplit

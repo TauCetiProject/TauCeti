@@ -41,7 +41,8 @@ is a cycle.
   (`instDecompositionRowFiniteTotalGrading`), and homogeneity of `A`-linear maps out of it
   (`isHomogeneous_linearCombination`).
 * `rowFiniteSignedMap`: the Koszul-signed extension of images of the generators out of the
-  free module, with `rowFiniteSignedMap_congr`, `LinearMap.map_rowFiniteSignedMap` and
+  free module, with `rowFiniteSignedMap_congr`, `LinearMap.map_rowFiniteSignedMap`,
+  `rowFiniteSignedMap_comp_of_map_smul` and
   `rowFiniteSignedMap_mem_of_mem_rowFiniteTotalGrading`, which gives it degree `-1` when each
   generator `x` is sent into degree `-ind x - 1`.
 * `rowFiniteTwistedDifferential`: the twisted differential on the free module, characterized on
@@ -418,23 +419,32 @@ theorem rowFiniteSignedMap_smul [SetLike.GradedMul 𝒜] (h : P → M) {q : ℤ}
       simp [Int.negOnePow_add, mul_smul, smul_comm a p.negOnePow]
     | add b c hb hc => simp only [Finsupp.single_add, smul_add, map_add, hb, hc]
 
-/-- Substituting finite rows `ν` and then applying a signed extension is the signed extension of
-the images of the rows. -/
-theorem rowFiniteSignedMap_linearCombination [SetLike.GradedMul 𝒜] {Q : Type uQ} (k : Q → M)
-    (ν : P → Q →₀ A) (f : P →₀ A) :
-    rowFiniteSignedMap (𝒜 := 𝒜) (fun x ↦ rowFiniteSignedMap (𝒜 := 𝒜) k (ν x)) f =
-      rowFiniteSignedMap (𝒜 := 𝒜) k (Finsupp.linearCombination A ν f) := by
-  classical
+/-- An `R`-linear map `T` that commutes with homogeneous coefficients up to the Koszul sign carries
+the linear combination of a family to the signed extension of its image. -/
+theorem rowFiniteSignedMap_comp_of_map_smul {L : Type*} [AddCommMonoid L] [Module R L]
+    [Module A L] {T : L →ₗ[R] M}
+    (hT : ∀ {q : ℤ} {a : A}, a ∈ 𝒜 q → ∀ l, T (a • l) = q.negOnePow • (a • T l)) (h : P → L)
+    (f : P →₀ A) :
+    rowFiniteSignedMap (𝒜 := 𝒜) (T ∘ h) f = T (Finsupp.linearCombination A h f) := by
   induction f using Finsupp.induction_linear with
   | zero => simp
   | add f g hf hg => simp only [map_add, hf, hg]
   | single x b =>
     induction b using DirectSum.Decomposition.inductionOn 𝒜 with
     | zero => simp
-    | @homogeneous p b =>
+    | homogeneous b =>
       rw [rowFiniteSignedMap_single _ x b.property, Finsupp.linearCombination_single,
-        rowFiniteSignedMap_smul k b.property]
+        hT b.property, Function.comp_apply]
     | add b c hb hc => simp only [Finsupp.single_add, map_add, hb, hc]
+
+/-- Substituting finite rows `ν` and then applying a signed extension is the signed extension of
+the images of the rows. -/
+theorem rowFiniteSignedMap_linearCombination [SetLike.GradedMul 𝒜] {Q : Type uQ} (k : Q → M)
+    (ν : P → Q →₀ A) (f : P →₀ A) :
+    rowFiniteSignedMap (𝒜 := 𝒜) (fun x ↦ rowFiniteSignedMap (𝒜 := 𝒜) k (ν x)) f =
+      rowFiniteSignedMap (𝒜 := 𝒜) k (Finsupp.linearCombination A ν f) :=
+  rowFiniteSignedMap_comp_of_map_smul (T := rowFiniteSignedMap (𝒜 := 𝒜) k)
+    (fun ha f ↦ rowFiniteSignedMap_smul k ha f) ν f
 
 end AddCommGroup
 
