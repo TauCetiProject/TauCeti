@@ -70,10 +70,12 @@ open scoped MatrixGroups
 
 namespace TauCeti
 
-variable {A F : Type*} [CommSemiring A] [Field F] [ValuativeRel F] [TopologicalSpace F]
-  [IsNonarchimedeanLocalField F]
-
 /-! ### The inducing character -/
+
+section InducingCharacter
+
+variable {A F : Type*} [CommMonoid A] [Field F] [ValuativeRel F] [TopologicalSpace F]
+  [IsNonarchimedeanLocalField F]
 
 /-- The character `!![a, b; 0, d] ↦ χ₁(a) χ₂(d) r ^ (v(d) - v(a))` of the Borel subgroup of
 `GL₂(F)`: the product of `χ₁ ⊗ χ₂` on the diagonal and the modulus character for the unit `r`. -/
@@ -125,7 +127,30 @@ theorem isSmoothCharacter_gl2InducingChar (h₁ : IsSmoothCharacter χ₁) (h₂
   (h₁.coprod_comp_diag h₂).mul
     ((Units.isSmoothCharacter_blockModulusChar r).comp (continuous_subtypeVal.subtype_mk _))
 
+/-- If `χ₁` and `χ₂` are unramified, then the inducing character is trivial on the upper triangular
+matrices in `GL₂(𝒪[F])`. -/
+theorem gl2InducingChar_eq_one_of_mem_integralGL (h₁ : unitFiltration F 0 ≤ χ₁.ker)
+    (h₂ : unitFiltration F 0 ≤ χ₂.ker) {p : GL2Borel F}
+    (hp : (p : GL (Fin 2) F) ∈ integralGL 𝒪[F] F (Fin 2)) : gl2InducingChar r χ₁ χ₂ p = 1 := by
+  obtain ⟨p, hpB⟩ := p
+  obtain ⟨a, d, b, rfl⟩ := GL2Borel.mem_iff_exists_mk.1 hpB
+  have ha : valuation F (a : F) = 1 := by
+    simpa using
+      map_apply_self_eq_one_of_mem_upperTriangularGroup_of_mem_integralGL_integer hpB hp 0
+  have hd : valuation F (d : F) = 1 := by
+    simpa using
+      map_apply_self_eq_one_of_mem_upperTriangularGroup_of_mem_integralGL_integer hpB hp 1
+  rw [gl2InducingChar_mk, h₁ ((mem_unitFiltration_zero a).2 ha),
+    h₂ ((mem_unitFiltration_zero d).2 hd), (normalizedValuation_eq_one_iff a).2 ha,
+    (normalizedValuation_eq_one_iff d).2 hd]
+  simp
+
+end InducingCharacter
+
 /-! ### The principal series -/
+
+variable {A F : Type*} [CommSemiring A] [Field F] [ValuativeRel F] [TopologicalSpace F]
+  [IsNonarchimedeanLocalField F] {r : Aˣ} {χ₁ χ₂ : Fˣ →* Aˣ}
 
 variable (r χ₁ χ₂) in
 /-- The space of the principal series `I(χ₁, χ₂)`: the smooth functions `φ` on `GL₂(F)` with
@@ -192,24 +217,6 @@ theorem isLocallyConstant_gl2SmoothPrincipalSeries
   isLocallyConstant_coindV_of_mem_smoothVectors φ.property
 
 /-! ### The spherical vector -/
-
-/-- If `χ₁` and `χ₂` are unramified, then the inducing character is trivial on the upper triangular
-matrices in `GL₂(𝒪[F])`. -/
-theorem gl2InducingChar_eq_one_of_mem_integralGL (h₁ : unitFiltration F 0 ≤ χ₁.ker)
-    (h₂ : unitFiltration F 0 ≤ χ₂.ker) {p : GL2Borel F}
-    (hp : (p : GL (Fin 2) F) ∈ integralGL 𝒪[F] F (Fin 2)) : gl2InducingChar r χ₁ χ₂ p = 1 := by
-  obtain ⟨p, hpB⟩ := p
-  obtain ⟨a, d, b, rfl⟩ := GL2Borel.mem_iff_exists_mk.1 hpB
-  have ha : valuation F (a : F) = 1 := by
-    simpa using
-      map_apply_self_eq_one_of_mem_upperTriangularGroup_of_mem_integralGL_integer hpB hp 0
-  have hd : valuation F (d : F) = 1 := by
-    simpa using
-      map_apply_self_eq_one_of_mem_upperTriangularGroup_of_mem_integralGL_integer hpB hp 1
-  rw [gl2InducingChar_mk, h₁ ((mem_unitFiltration_zero a).2 ha),
-    h₂ ((mem_unitFiltration_zero d).2 hd), (normalizedValuation_eq_one_iff a).2 ha,
-    (normalizedValuation_eq_one_iff d).2 hd]
-  simp
 
 /-- **The spherical vector of an unramified principal series.** If `χ₁` and `χ₂` are trivial on
 `𝒪[F]ˣ`, then for every `a` there is exactly one vector of `I(χ₁, χ₂)` which is fixed by `GL₂(𝒪[F])`
@@ -279,6 +286,10 @@ theorem unitFiltration_zero_le_ker_of_gl2SmoothPrincipalSeries_spherical [IsRigh
 
 /-! ### Comparison with normalized parabolic induction -/
 
+section LeviCharacter
+
+variable {A : Type*} [CommMonoid A]
+
 /-- The character `χ₁ ⊗ χ₂` of the diagonal torus of `GL₂(F)`, written as the Levi subgroup of the
 upper triangular Borel subgroup. -/
 def gl2LeviChar {F : Type*} [CommRing F] (χ₁ χ₂ : Fˣ →* Aˣ) :
@@ -306,7 +317,8 @@ theorem gl2LeviChar_leviProjection {F : Type*} [CommRing F] {χ₁ χ₂ : Fˣ �
 
 /-- The inducing character of the principal series is the modulus character times the inflation of
 the character of the Levi subgroup. -/
-theorem gl2InducingChar_inclusion (p : blockTriangularGroup F (id : Fin 2 → Fin 2)) :
+theorem gl2InducingChar_inclusion {r : Aˣ} {χ₁ χ₂ : Fˣ →* Aˣ}
+    (p : blockTriangularGroup F (id : Fin 2 → Fin 2)) :
     gl2InducingChar r χ₁ χ₂ (Subgroup.inclusion
         (blockTriangularGroup_eq_upperTriangularGroup_of_strictMono strictMono_id).le p) =
       blockModulusChar F id r p * gl2LeviChar χ₁ χ₂ (leviProjection id F p) := by
@@ -315,6 +327,8 @@ theorem gl2InducingChar_inclusion (p : blockTriangularGroup F (id : Fin 2 → Fi
         strictMono_id).le p) = p :=
     Subtype.ext (by rw [Subgroup.coe_inclusion, Subgroup.coe_inclusion])
   rw [gl2InducingChar_apply, gl2LeviChar_leviProjection, MonoidHom.coprod_apply, hp, mul_comm]
+
+end LeviCharacter
 
 /-- The action of `!![a, b; 0, d]` on the coefficients of normalized parabolic induction is
 multiplication by the value of the inducing character. -/

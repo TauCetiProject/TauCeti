@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LocalField.Haar.Character
 public import TauCeti.Topology.Algebra.Group.SmoothCharacter
+import TauCeti.Algebra.Field.Basic
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.RingTheory.Valuation.Continuous.TopologicallyNilpotent
 import TauCeti.Topology.Algebra.Group.NoSmallSubgroups.Nonarchimedean
@@ -318,12 +319,6 @@ def regularizedIntegral (ψ : Kˣ →* ℂˣ) (μ : Measure K) (f : K → E) : E
 
 variable {ψ : Kˣ →* ℂˣ} {c d : E} {f g : K → E} {μ : Measure K}
 
-omit [MeasurableSpace K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K] in
-/-- The factor `1 - ψ(a)⁻¹` is nonzero if `ψ(a) ≠ 1`. -/
-private theorem one_sub_inv_ne_zero {a : Kˣ} (ha : ψ a ≠ 1) : 1 - (ψ a : ℂ)⁻¹ ≠ 0 := by
-  rw [sub_ne_zero, ne_comm, inv_ne_one]
-  simpa using ha
-
 /-- For the trivial character the regularized integral is zero by convention. -/
 @[simp]
 theorem regularizedIntegral_one : regularizedIntegral (1 : Kˣ →* ℂˣ) μ f = 0 := by
@@ -347,8 +342,8 @@ theorem HasCharacterTail.regularizedIntegral_eq (hf : HasCharacterTail ψ c f) (
     regularizedIntegral ψ μ f = (1 - (ψ a : ℂ)⁻¹)⁻¹ • ∫ x, dilationSub ψ a f x ∂μ := by
   have hb : ψ (Classical.epsilon fun a : Kˣ ↦ ψ a ≠ 1) ≠ 1 :=
     Classical.epsilon_spec (p := fun a : Kˣ ↦ ψ a ≠ 1) ⟨a, ha⟩
-  rw [regularizedIntegral, inv_smul_eq_iff₀ (one_sub_inv_ne_zero hb), smul_comm,
-    eq_inv_smul_iff₀ (one_sub_inv_ne_zero ha)]
+  rw [regularizedIntegral, inv_smul_eq_iff₀ (one_sub_inv_ne_zero (mt Units.val_eq_one.1 hb)),
+    smul_comm, eq_inv_smul_iff₀ (one_sub_inv_ne_zero (mt Units.val_eq_one.1 ha))]
   exact hf.smul_integral_dilationSub_comm hfc _ a
 
 /-- The regularized integral of an integrable function is its integral, for every `ψ ≠ 1`. -/
@@ -358,7 +353,7 @@ theorem regularizedIntegral_eq_integral (hψ : ψ ≠ 1) (hf : Integrable f μ) 
   have hb : ψ (Classical.epsilon fun a : Kˣ ↦ ψ a ≠ 1) ≠ 1 :=
     Classical.epsilon_spec (p := fun a : Kˣ ↦ ψ a ≠ 1) ⟨a, ha⟩
   simp only [regularizedIntegral]
-  rw [integral_dilationSub hf, inv_smul_smul₀ (one_sub_inv_ne_zero hb)]
+  rw [integral_dilationSub hf, inv_smul_smul₀ (one_sub_inv_ne_zero (mt Units.val_eq_one.1 hb))]
 
 /-- The regularized integral is additive on continuous functions with tail `ψ`. -/
 theorem HasCharacterTail.regularizedIntegral_add (hf : HasCharacterTail ψ c f)
