@@ -161,6 +161,20 @@ theorem hellingerAffinity_eq_toReal_hellingerIntegral (P Q : Measure X) [SigmaFi
     (P.measurable_rnDeriv _).aemeasurable (Q.measurable_rnDeriv _).aemeasurable
     (P.rnDeriv_lt_top _) (Q.rnDeriv_lt_top _)]
 
+/-- The Hellinger affinity is the integral of the square root of the density of the
+absolutely continuous part of `P` with respect to `Q`. -/
+theorem hellingerAffinity_eq_integral_sqrt_rnDeriv (P Q : Measure X) [SigmaFinite P]
+    [SigmaFinite Q] : hellingerAffinity P Q = ∫ x, √(P.rnDeriv Q x).toReal ∂Q := by
+  rw [hellingerAffinity_eq_toReal_hellingerIntegral,
+    hellingerIntegral_eq_lintegral_rnDeriv_rpow (.inl (by norm_num)),
+    integral_eq_lintegral_of_nonneg_ae (ae_of_all _ fun _ ↦ Real.sqrt_nonneg _)
+      (Measure.measurable_sqrt_toReal_rnDeriv P Q).aestronglyMeasurable]
+  congr 1
+  refine lintegral_congr_ae ?_
+  filter_upwards [P.rnDeriv_lt_top Q] with x hx
+  rw [Real.sqrt_eq_rpow, ENNReal.toReal_rpow,
+    ENNReal.ofReal_toReal (ENNReal.rpow_ne_top_of_nonneg (by norm_num) hx.ne)]
+
 /-- At order `1/2`, the Hellinger integral of finite measures is the Hellinger affinity. -/
 theorem hellingerIntegral_one_half (P Q : Measure X) [IsFiniteMeasure P] [IsFiniteMeasure Q] :
     hellingerIntegral (1 / 2) P Q = ENNReal.ofReal (hellingerAffinity P Q) := by

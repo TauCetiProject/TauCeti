@@ -343,13 +343,11 @@ theorem ae_sqrt_toReal_rnDeriv_eq_zero_iff (ν κ : Measure α) [SigmaFinite ν]
   filter_upwards [rnDeriv_lt_top ν κ] with x hx
   rw [Real.sqrt_eq_zero ENNReal.toReal_nonneg, ENNReal.toReal_eq_zero_iff, or_iff_left hx.ne]
 
-/-- **Chain rule for square-root densities.** For σ-finite measures `μ`, `ν` and `κ`, the identity
-`√(dν/dκ) √(dμ/dν) = √(dμ/dκ)` holds at `κ`-almost every point where the density `dν/dκ` does not
-vanish. No absolute continuity is assumed: where `dν/dκ ≠ 0`, the singular parts do not count. -/
-theorem ae_sqrt_toReal_rnDeriv_mul_sqrt_toReal_rnDeriv (μ ν κ : Measure α) [SigmaFinite μ]
+/-- The density chain rule holds wherever the intermediate density is nonzero, even
+without absolute continuity of the measures. -/
+theorem ae_rnDeriv_mul_rnDeriv_of_ne_zero (μ ν κ : Measure α) [SigmaFinite μ]
     [SigmaFinite ν] [SigmaFinite κ] :
-    ∀ᵐ x ∂κ, ν.rnDeriv κ x ≠ 0 →
-      √(ν.rnDeriv κ x).toReal * √(μ.rnDeriv ν x).toReal = √(μ.rnDeriv κ x).toReal := by
+    ∀ᵐ x ∂κ, ν.rnDeriv κ x ≠ 0 → μ.rnDeriv ν x * ν.rnDeriv κ x = μ.rnDeriv κ x := by
   -- With `ν' = (dν/dκ) κ` the absolutely continuous part of `ν`, `dμ/dν = dμ/dν'` holds
   -- `ν'`-almost everywhere, and `ν' ≪ κ`.
   set ν' := κ.withDensity (ν.rnDeriv κ)
@@ -360,8 +358,17 @@ theorem ae_sqrt_toReal_rnDeriv_mul_sqrt_toReal_rnDeriv (μ ν κ : Measure α) [
   have hmul := rnDeriv_mul_rnDeriv' (μ := μ) (withDensity_absolutelyContinuous κ (ν.rnDeriv κ))
   filter_upwards [(ae_withDensity_iff (measurable_rnDeriv ν κ)).1 (hadd.and hmul),
     rnDeriv_withDensity κ (measurable_rnDeriv ν κ)] with x hx hκ h0
-  rw [← (hx h0).2, (hx h0).1, Pi.mul_apply, hκ, ENNReal.toReal_mul, mul_comm,
-    Real.sqrt_mul ENNReal.toReal_nonneg]
+  rw [← (hx h0).2, (hx h0).1, Pi.mul_apply, hκ]
+
+/-- **Chain rule for square-root densities.** For σ-finite measures `μ`, `ν` and `κ`, the identity
+`√(dν/dκ) √(dμ/dν) = √(dμ/dκ)` holds at `κ`-almost every point where the density `dν/dκ` does not
+vanish. No absolute continuity is assumed: where `dν/dκ ≠ 0`, the singular parts do not count. -/
+theorem ae_sqrt_toReal_rnDeriv_mul_sqrt_toReal_rnDeriv (μ ν κ : Measure α) [SigmaFinite μ]
+    [SigmaFinite ν] [SigmaFinite κ] :
+    ∀ᵐ x ∂κ, ν.rnDeriv κ x ≠ 0 →
+      √(ν.rnDeriv κ x).toReal * √(μ.rnDeriv ν x).toReal = √(μ.rnDeriv κ x).toReal := by
+  filter_upwards [ae_rnDeriv_mul_rnDeriv_of_ne_zero μ ν κ] with x hx h0
+  rw [← hx h0, ENNReal.toReal_mul, mul_comm, Real.sqrt_mul ENNReal.toReal_nonneg]
 
 /-- For `ν ≪ κ`, multiplication by `√(dν/dκ)` takes functions that agree `ν`-almost everywhere to
 functions that agree `κ`-almost everywhere. -/

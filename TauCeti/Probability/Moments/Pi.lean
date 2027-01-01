@@ -55,7 +55,7 @@ mean by at least `t` with probability at most `Var[f] / (n t²)`.
   `[a, b]`, whose variance is at most `((b - a) / 2) ^ 2`.
 * `TauCeti.measure_pi_le_abs_sum_sub_integral_le` — Chebyshev's inequality for the sum of the
   centred variables `g (u i) - ∫ g dν`, with the variance bounded by `‖g‖²` in `L²(ν)`.
-* `TauCeti.measure_pi_le_abs_sum_le_eLpNorm_one` — Markov's inequality for the sum of the variables
+* `TauCeti.measure_pi_le_norm_sum_le_eLpNorm_one` — Markov's inequality for the sum of the variables
   `f (u i)`, in terms of the norm of `f` in `L¹(ν)`.
 -/
 
@@ -207,11 +207,12 @@ theorem measure_pi_le_abs_sum_sub_integral_le (g : Ω → ℝ) {ε : ℝ} (hε :
   exact h.trans (by gcongr)
 
 /-- **Markov's inequality for a sum of coordinates.** Under the product of copies of a probability
-measure `ν`, the sum `∑ i, f (u i)` over `m` coordinates is at least `ε` in absolute value with
+measure `ν`, the sum `∑ i, f (u i)` over `m` coordinates is at least `ε` in norm with
 probability at most `m ‖f‖_{L¹(ν)} / ε`. The norm is infinite if `f` is not almost everywhere
 strongly measurable, and then the bound is trivial. -/
-theorem measure_pi_le_abs_sum_le_eLpNorm_one (f : Ω → ℝ) {ε : ℝ} (hε : 0 < ε) :
-    (Measure.pi fun _ : ι ↦ ν) {u | ε ≤ |∑ i, f (u i)|} ≤
+theorem measure_pi_le_norm_sum_le_eLpNorm_one {F : Type*} [NormedAddCommGroup F]
+    (f : Ω → F) {ε : ℝ} (hε : 0 < ε) :
+    (Measure.pi fun _ : ι ↦ ν) {u | ε ≤ ‖∑ i, f (u i)‖} ≤
       Fintype.card ι * eLpNorm f 1 ν / ENNReal.ofReal ε := by
   rcases isEmpty_or_nonempty ι with hι | hι
   · simp [hε.not_ge]
@@ -232,8 +233,8 @@ theorem measure_pi_le_abs_sum_le_eLpNorm_one (f : Ω → ℝ) {ε : ℝ} (hε : 
   refine le_trans ?_ hsum
   have h := mul_meas_ge_le_pow_eLpNorm' (Measure.pi fun _ : ι ↦ ν) one_ne_zero ENNReal.one_ne_top
     (f := fun u : ι → Ω ↦ ∑ i, f (u i)) (ENNReal.ofReal ε)
-  simpa only [ENNReal.toReal_one, ENNReal.rpow_one, Real.eNorm_eq_ofReal_abs,
-    ENNReal.ofReal_le_ofReal_iff (abs_nonneg _)] using h
+  simpa only [ENNReal.toReal_one, ENNReal.rpow_one, ← ofReal_norm,
+    ENNReal.ofReal_le_ofReal_iff (norm_nonneg _)] using h
 
 end WeakLaw
 

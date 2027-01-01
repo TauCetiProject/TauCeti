@@ -8,6 +8,8 @@ module
 public import TauCeti.MeasureTheory.Group.Convolution.Tail
 public import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import Mathlib.MeasureTheory.Function.L2Space
+import Mathlib.MeasureTheory.Function.LpSeminorm.ChebyshevMarkov
 
 /-!
 # Power-law tails under integrable perturbations
@@ -242,3 +244,79 @@ theorem tendsto_rpow_mul_conv_real_Iio_neg (hα : 0 < α)
     (measurable_fst.add measurable_snd) measurableSet_Iio, hpre] using ht
 
 end MeasureTheory.Measure
+
+open scoped ENNReal
+
+namespace MeasureTheory.MemLp
+
+variable {X : Type*} [MeasurableSpace X] {P : Measure X} {W : ℕ → X → ℝ} {g : X → ℝ}
+
+/-- If `|w| > δ`, then `r w` is far from `y` or `y` is large. -/
+private theorem le_abs_sub_or_lt_sq {δ r w y : ℝ} (hr : 0 ≤ r) (hw : δ < |w|) :
+    δ / 2 * r ≤ |r * w - y| ∨ δ ^ 2 / 4 * r ^ 2 < y ^ 2 := by
+  by_contra! hcon
+  have hpos := (abs_nonneg _).trans_lt hcon.1
+  have h1 : |y| ≤ δ / 2 * r :=
+    abs_le_of_sq_le_sq (hcon.2.trans_eq (by ring)) hpos.le
+  have h2 : |r| * |w| ≤ |r * w - y| + |y| := by
+    rw [← abs_mul]
+    simpa using abs_add_le (r * w - y) y
+  rw [abs_of_nonneg hr] at h2
+  nlinarith [mul_le_mul_of_nonneg_left hw.le hr]
+
+/-- If `√n W n → g` in `L²(P)`, then for any fixed positive threshold `δ`,
+`n P(|W n| > δ) → 0`. -/
+theorem tendsto_mul_measure_lt_abs (hg : MemLp g 2 P)
+    (hlim : Tendsto (fun n : ℕ ↦ eLpNorm ((fun x ↦ √n * W n x) - g) 2 P) atTop (𝓝 0))
+    {δ : ℝ} (hδ : 0 < δ) :
+    Tendsto (fun n : ℕ ↦ (n : ℝ≥0∞) * P {x | δ < |W n x|}) atTop (𝓝 0) := by
+  set a : ℝ := δ ^ 2 / 4 with ha
+  have ha0 : 0 < a := by positivity
+  have hA : ENNReal.ofReal a ≠ 0 := (ENNReal.ofReal_pos.2 ha0).ne'
+  -- the tail of `g ^ 2` is `o(1 / t)`
+  have htail : Tendsto (fun n : ℕ ↦ ENNReal.ofReal (a * n * P.real {x | a * n < g x ^ 2})) atTop
+      (𝓝 0) := by
+    have h := hg.integrable_sq.tendsto_mul_measureReal_gt.comp
+      (tendsto_natCast_atTop_atTop.const_mul_atTop ha0)
+    simpa using ENNReal.tendsto_ofReal h
+  have hb := ENNReal.Tendsto.div_const ((ENNReal.Tendsto.pow (n := 2) hlim).add htail)
+    (b := ENNReal.ofReal a) (.inr hA)
+  simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, add_zero,
+    ENNReal.zero_div] at hb
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hb
+    (.of_forall fun _ ↦ zero_le) ?_
+  filter_upwards [eventually_gt_atTop 0] with n hn
+  have hfin : P {x | a * n < g x ^ 2} ≠ ∞ := by
+    have h := (memLp_one_iff_integrable.2 hg.integrable_sq).meas_ge_lt_top'_eNorm
+      one_ne_zero ENNReal.one_ne_top
+      (ε := ENNReal.ofReal (a * n)) (by positivity) (by simp)
+    exact ((measure_mono fun x hx ↦ show ENNReal.ofReal (a * n) ≤ ‖g x ^ 2‖ₑ by
+      rw [← ofReal_norm, Real.norm_of_nonneg (sq_nonneg _)]
+      exact ENNReal.ofReal_le_ofReal (le_of_lt hx)).trans_lt h).ne
+  have hV := mul_meas_ge_le_pow_eLpNorm' P two_ne_zero ENNReal.ofNat_ne_top
+    (f := (fun x ↦ √n * W n x) - g) (ENNReal.ofReal (δ / 2 * √n))
+  have hpow : ENNReal.ofReal (δ / 2 * √n) ^ (2 : ℝ≥0∞).toReal = ENNReal.ofReal a * n := by
+    rw [ENNReal.toReal_ofNat, ENNReal.rpow_two, ← ENNReal.ofReal_pow (by positivity), mul_pow,
+      Real.sq_sqrt n.cast_nonneg, ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_natCast, ha]
+    congr 2
+    ring
+  rw [hpow, ENNReal.toReal_ofNat, ENNReal.rpow_two] at hV
+  rw [ENNReal.le_div_iff_mul_le (.inl hA) (.inl ENNReal.ofReal_ne_top), mul_comm, ← mul_assoc]
+  have hsub : {x | δ < |W n x|} ⊆
+      {x | ENNReal.ofReal (δ / 2 * √n) ≤ ‖((fun x ↦ √n * W n x) - g) x‖ₑ} ∪
+        {x | a * n < g x ^ 2} := fun x hx ↦ by
+    simp only [mem_union, mem_ofPred_eq, Real.eNorm_eq_ofReal_abs, Pi.sub_apply,
+      ENNReal.ofReal_le_ofReal_iff (abs_nonneg _)]
+    simpa only [ha, Real.sq_sqrt n.cast_nonneg] using
+      le_abs_sub_or_lt_sq (Real.sqrt_nonneg n) hx (y := g x)
+  calc ENNReal.ofReal a * n * P {x | δ < |W n x|}
+      ≤ ENNReal.ofReal a * n * (P _ + P _) := by
+        gcongr
+        exact (measure_mono hsub).trans (measure_union_le _ _)
+    _ ≤ _ := by
+        rw [mul_add]
+        refine add_le_add hV (le_of_eq ?_)
+        rw [ENNReal.ofReal_mul (by positivity), ofReal_measureReal hfin,
+          ENNReal.ofReal_mul ha0.le, ENNReal.ofReal_natCast]
+
+end MeasureTheory.MemLp
