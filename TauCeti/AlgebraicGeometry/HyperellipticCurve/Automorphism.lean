@@ -376,6 +376,13 @@ theorem toPGL_mk (γ : stabilizer (CoordChange R g) W) :
 theorem toPGL_involution : toPGL (AutomorphismGroup.involution W) = 1 := by
   simp [AutomorphismGroup.involution]
 
+/-- The Möbius part commutes with base change along a ring homomorphism. -/
+@[simp]
+theorem toPGL_map (φ : R →+* S) (σ : W.AutomorphismGroup) :
+    toPGL (AutomorphismGroup.map φ σ) = Matrix.ProjGenLinGroup.map φ (toPGL σ) := by
+  induction σ with
+  | mk γ => simp [map_mk]
+
 /-- **An automorphism has trivial Möbius part exactly when it is the identity or the hyperelliptic
 involution**, over a domain where the Weierstrass form `4f + h²` is nonzero. -/
 theorem mem_ker_toPGL_iff [IsDomain R] (hG : W.weierstrassForm ≠ 0) {σ : W.AutomorphismGroup} :
@@ -425,6 +432,17 @@ the Weierstrass form is nonzero it is the quotient of the automorphism group by 
 involution (`Model.AutomorphismGroup.quotientInvolutionEquiv`). -/
 noncomputable def reducedAutomorphismGroup : Subgroup PGL(2, R) :=
   (toPGL : W.AutomorphismGroup →* _).range
+
+/-- The reduced automorphism group is the range of the Möbius part. -/
+theorem reducedAutomorphismGroup_def :
+    W.reducedAutomorphismGroup = (toPGL : W.AutomorphismGroup →* _).range :=
+  (rfl)
+
+/-- The Möbius part of an automorphism lies in the reduced automorphism group. -/
+@[simp]
+theorem toPGL_mem_reducedAutomorphismGroup (σ : W.AutomorphismGroup) :
+    toPGL σ ∈ W.reducedAutomorphismGroup :=
+  ⟨σ, rfl⟩
 
 /-- A Möbius transformation lies in the reduced automorphism group exactly when it is the Möbius
 part of a change of coordinates fixing the model. -/
