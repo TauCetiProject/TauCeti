@@ -24,6 +24,12 @@ entries to the representation of the same kind over `A`. This follows from the s
 * `TauCeti.SpecialLinear.homogeneousComoduleBaseChangeIso`: the value of `extendScalars` on
   `TauCeti.SpecialLinear.homogeneousComodule R n d`.
 
+## Main results
+
+* `TauCeti.SpecialLinear.lTensor_coalgHomDesc_homogeneousCoalgHom_window_injective`: the
+  restrictions to `SLₙ` of homogeneous polynomials with degrees in a window of length `n` inject
+  into the coordinate ring of `SLₙ` over `R` also after the tensor product with `A`.
+
 ## References
 
 * J. A. Green, *Polynomial Representations of GLₙ*, §§1–2.
@@ -37,7 +43,48 @@ open scoped TensorProduct
 
 namespace TauCeti.SpecialLinear
 
-universe u
+universe u v
+
+section Coordinate
+
+variable (R : Type u) (A : Type max u v) [CommRing R] [CommRing A] [Algebra R A] (n : ℕ)
+
+/-- The identification of `A ⊗ O` with the coordinate ring of `SLₙ` over `A` carries the restriction
+`a ⊗ p` of a homogeneous polynomial `p` over `R` to the restriction of `a • p`. -/
+theorem coordinateHopfAlgebraBaseChangeIso_hom_tmul_homogeneousCoalgHom (d : ℕ) (a : A)
+    (p : (MatrixMonoid.homogeneousSubcoalgebra R (Fin n) d).toSubmodule) :
+    (coordinateHopfAlgebraBaseChangeIso R A n).hom.hom (a ⊗ₜ[R] homogeneousCoalgHom R n d p) =
+      homogeneousCoalgHom A n d
+        (MatrixMonoid.homogeneousSubcoalgebraBaseChangeEquiv R A (Fin n) d (a ⊗ₜ[R] p)) := by
+  rw [← coordinateMap_comp_twistedPolynomialCoalgHom R n d 0,
+    ← coordinateMap_comp_twistedPolynomialCoalgHom A n d 0, CoalgHom.comp_apply,
+    CoalgHom.comp_apply, BialgHom.toCoalgHom_apply, BialgHom.toCoalgHom_apply,
+    coordinateHopfAlgebraBaseChangeIso_hom_tmul_coordinateMap,
+    GeneralLinear.coordinateHopfAlgebraBaseChangeIso_hom_eq_bialgEquiv,
+    GeneralLinear.coordinateHopfAlgebraBaseChangeBialgEquiv_tmul_twistedPolynomialCoalgHom]
+
+/-- The joint restriction to `SLₙ` of the homogeneous polynomials over `R` with degrees `d` in a
+window `N - n < d ≤ N` (all `d ≤ N` for `n = 0`) stays injective after the tensor product with every
+`R`-algebra `A`, because it becomes the same map over `A`. -/
+theorem lTensor_coalgHomDesc_homogeneousCoalgHom_window_injective (N : ℕ) :
+    Function.Injective ((Pi.coalgHomDesc fun d : {d : Fin (N + 1) // n = 0 ∨ N < d + n} ↦
+      homogeneousCoalgHom R n d).toLinearMap.lTensor A) := by
+  let ε := TensorProduct.piRight R A A (fun d : {d : Fin (N + 1) // n = 0 ∨ N < d + n} ↦
+      (MatrixMonoid.homogeneousSubcoalgebra R (Fin n) (d : ℕ)).toSubmodule) ≪≫ₗ
+    LinearEquiv.piCongrRight fun d : {d : Fin (N + 1) // n = 0 ∨ N < d + n} ↦
+      (MatrixMonoid.homogeneousSubcoalgebraBaseChangeEquiv R A (Fin n) d).toLinearEquiv
+  refine .of_comp (f := (coordinateHopfAlgebraBaseChangeIso R A n).hom.hom) ?_
+  convert (coalgHomDesc_homogeneousCoalgHom_window_injective A n N).comp ε.injective using 1
+  ext z
+  dsimp only [Function.comp_apply]
+  induction z with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul a p =>
+    simpa [ε, TensorProduct.tmul_sum, -homogeneousCoalgHom_apply] using
+      Finset.sum_congr rfl fun (d : {d : Fin (N + 1) // n = 0 ∨ N < d + n}) _ ↦
+        coordinateHopfAlgebraBaseChangeIso_hom_tmul_homogeneousCoalgHom R A n d a (p d)
+
+end Coordinate
 
 variable (R A : Type u) [CommRing R] [CommRing A] [Algebra R A] (n : ℕ)
 

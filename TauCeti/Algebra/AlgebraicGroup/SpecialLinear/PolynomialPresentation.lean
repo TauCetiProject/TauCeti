@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.Polynomial
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Basic
+import TauCeti.RingTheory.MvPolynomial.DeterminantalIdeal
 
 /-!
 # The polynomial presentation of the special linear coordinate algebra
@@ -27,6 +28,7 @@ generate that algebra.
 * `TauCeti.SpecialLinear.polynomialPresentation`: the polynomial presentation of `O(SLₙ)`.
 * `TauCeti.SpecialLinear.polynomialPresentation_genericMatrix`: its value on a matrix entry.
 * `TauCeti.SpecialLinear.polynomialPresentation_symm_mk`: its inverse on a polynomial class.
+* `TauCeti.SpecialLinear.free_coordinateHopfAlgebra`: `O(SLₙ)` is a free module.
 * `TauCeti.SpecialLinear.coordinateMap_polynomialCoordinateBialgHom_eq_zero_iff`: the polynomial
   functions which vanish on `SLₙ` are the multiples of `det X - 1`.
 
@@ -137,6 +139,11 @@ theorem polynomialPresentation_symm_mk (p : MvPolynomial (Fin n × Fin n) R) :
       MvPolynomial.aeval (fun ij : Fin n × Fin n ↦
         (GeneralLinear.genericMatrix R n).map (coordinateMap R n).hom ij.1 ij.2) p :=
   fromPolynomialQuotient_mk R n p
+
+/-- The coordinate Hopf algebra of `SLₙ` is a free module over every commutative ring, because
+`det X - 1` is monic for a lexicographic monomial order. -/
+instance free_coordinateHopfAlgebra : Module.Free R (coordinateHopfAlgebra R n) :=
+  .of_equiv (polynomialPresentation R n).symm.toLinearEquiv
 
 /-- A polynomial in the matrix entries, as a function on `GLₙ`, vanishes on `SLₙ` if and only if it
 is divisible by `det X - 1`. -/

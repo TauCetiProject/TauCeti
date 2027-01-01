@@ -35,7 +35,8 @@ the variables transposes it (`Matrix.rename_swap_mvPolynomialMinor`).
 
 Since the generic determinant is monic for a monomial order, the coordinate ring of the matrices of
 determinant zero is a free module over the base ring
-(`Matrix.free_quotient_span_det_mvPolynomialX`).
+(`Matrix.free_quotient_span_det_mvPolynomialX`), and so is the coordinate ring of the matrices of
+determinant one (`Matrix.free_quotient_span_det_mvPolynomialX_sub_one`).
 -/
 
 public section
@@ -230,6 +231,41 @@ instance free_quotient_span_det_mvPolynomialX (R : Type*) [CommRing R] (n : Type
     (strictMono_id (α := n))).free_quotient_span_singleton
   refine .of_equiv (Ideal.quotientEquivAlg (Ideal.span {(mvPolynomialX n n R).det})
     (Ideal.span {rename toLex ((mvPolynomialX n n R).submatrix id id).det})
+    (renameEquiv R (toLex : n × n ≃ n ×ₗ n)) ?_).symm.toLinearEquiv
+  simp [Ideal.map_span]
+
+/-- The quotient of the ring of polynomials in the entries of a square matrix by `det X - 1`, the
+coordinate ring of the matrices of determinant one, is a free module over the coefficient ring. A
+basis is given by the monomials which are not divisible by the product of the diagonal entries. -/
+instance free_quotient_span_det_mvPolynomialX_sub_one (R : Type*) [CommRing R] (n : Type*)
+    [Fintype n] [hn : DecidableEq n] :
+    Module.Free R (MvPolynomial (n × n) R ⧸ Ideal.span {(mvPolynomialX n n R).det - 1}) := by
+  rcases isEmpty_or_nonempty n with hn' | ⟨⟨i⟩⟩
+  · -- The determinant of the empty matrix is `1`.
+    rw [det_isEmpty, sub_self, Ideal.span_singleton_eq_bot.mpr rfl]
+    exact .of_equiv (AlgEquiv.quotientBot R _).symm.toLinearEquiv
+  cases subsingleton_or_nontrivial R
+  · exact .of_subsingleton' R _
+  -- Order `n`. The determinant is then monic for the lexicographic order of the variables, with a
+  -- nonconstant leading monomial, so subtracting `1` keeps it monic.
+  let : LinearOrder n := .lift' _ (Fintype.equivFin n).injective
+  obtain rfl : hn = this.toDecidableEq := Subsingleton.elim _ _
+  have hf := monic_rename_toLex_det_submatrix_mvPolynomialX (R := R) (strictMono_id (α := n))
+    (strictMono_id (α := n))
+  have hlt : MonomialOrder.lex.toSyn (MonomialOrder.lex.degree (1 : MvPolynomial (n ×ₗ n) R)) <
+      MonomialOrder.lex.toSyn
+        (MonomialOrder.lex.degree (rename toLex ((mvPolynomialX n n R).submatrix id id).det)) := by
+    rw [MonomialOrder.degree_one, map_zero, degree_rename_toLex_det_submatrix_mvPolynomialX
+      (strictMono_id (α := n)) (strictMono_id (α := n)), ← MonomialOrder.bot_eq_zero,
+      bot_lt_iff_ne_bot, MonomialOrder.bot_eq_zero, ← map_zero MonomialOrder.lex.toSyn, Ne,
+      EmbeddingLike.apply_eq_iff_eq, Finset.sum_eq_zero_iff]
+    exact fun h ↦ Finsupp.single_ne_zero.mpr one_ne_zero (h i (Finset.mem_univ i))
+  have hg : MonomialOrder.lex.Monic
+      (rename toLex ((mvPolynomialX n n R).submatrix id id).det - 1) := by
+    rw [MonomialOrder.Monic, MonomialOrder.leadingCoeff_sub_of_lt hlt, hf.leadingCoeff_eq_one]
+  have := hg.free_quotient_span_singleton
+  refine .of_equiv (Ideal.quotientEquivAlg (Ideal.span {(mvPolynomialX n n R).det - 1})
+    (Ideal.span {rename toLex ((mvPolynomialX n n R).submatrix id id).det - 1})
     (renameEquiv R (toLex : n × n ≃ n ×ₗ n)) ?_).symm.toLinearEquiv
   simp [Ideal.map_span]
 
