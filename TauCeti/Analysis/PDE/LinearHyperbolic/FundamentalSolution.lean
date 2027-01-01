@@ -288,8 +288,12 @@ private theorem continuous_weightedFourierInv : Continuous (weightedFourierInv �
     simp only [weightedTestFunction_apply]
     have := ψ.contDiff
     fun_prop
-  exact (fourierInvCLM ℝ 𝓢(CoordinateSpace d, ℂ)).continuous.comp
-    ((TestFunction.toSchwartzMapCLM ℝ).continuous.comp hw)
+  have heq : weightedFourierInv θ ψ = fun t ↦ fourierInvCLM ℝ 𝓢(CoordinateSpace d, ℂ)
+      (TestFunction.toSchwartzMapCLM ℝ (weightedTestFunction θ ψ t)) := by
+    funext t
+    rw [weightedFourierInv, fourierInvCLM_apply]
+  rw [heq]
+  fun_prop
 
 variable (θ) in
 /-- The entire function `z ↦ ∫ e^{izℓ(x)} 𝐞(⟨x, ξ⟫) ψ(x) dx`, with `ℓ(x) = ⟨x, θ⟩`. At `z = it` it
@@ -300,6 +304,7 @@ private def fourierLaplace (ψ : 𝓓((⊤ : Opens (CoordinateSpace d)), ℂ)) (
 
 private theorem differentiable_fourierLaplace (ξ : CoordinateSpace d) :
     Differentiable ℂ (fourierLaplace θ ψ ξ) := by
+  unfold fourierLaplace
   have hc : Continuous fun x : CoordinateSpace d ↦ 𝐞 ⟪x, ξ⟫ • ψ x :=
     (Real.continuous_fourierChar.comp (continuous_id.inner continuous_const)).smul ψ.continuous
   have hs : HasCompactSupport fun x : CoordinateSpace d ↦ 𝐞 ⟪x, ξ⟫ • ψ x :=
@@ -353,8 +358,16 @@ private theorem shiftedSymbol_add_mul_I (ξ : CoordinateSpace d) (s t : ℝ) :
   ring
 
 private theorem continuous_shiftedSymbol_mul_I :
-    Continuous fun p : CoordinateSpace d × ℝ ↦ shiftedSymbol P θ p.1 (p.2 * I) :=
-  (MvPolynomial.continuous_eval P).comp (by fun_prop)
+    Continuous fun p : CoordinateSpace d × ℝ ↦ shiftedSymbol P θ p.1 (p.2 * I) := by
+  simp only [shiftedSymbol]
+  exact (MvPolynomial.continuous_eval P).comp (by fun_prop)
+
+private theorem differentiable_shiftedSymbol (ξ : CoordinateSpace d) :
+    Differentiable ℂ (shiftedSymbol P θ ξ) := by
+  have hP : Differentiable ℂ fun w : Fin d → ℂ ↦ eval w P := fun w ↦
+    (AnalyticOnNhd.eval_mvPolynomial P w (Set.mem_univ w)).differentiableAt
+  unfold shiftedSymbol
+  exact hP.comp (by fun_prop)
 
 variable (P θ) in
 /-- The integrand `F(ξ, z) = G(ξ, z) / P(2πξ + zθ)` of the contour shift. -/
@@ -376,6 +389,7 @@ private theorem measurable_lineIntegrand_uncurry :
     Measurable fun p : CoordinateSpace d × ℝ ↦ lineIntegrand P θ ψ p.2 p.1 := by
   have h1 : Measurable fun p : CoordinateSpace d × ℝ ↦ (shiftedSymbol P θ p.1 (p.2 * I))⁻¹ :=
     measurable_inv.comp continuous_shiftedSymbol_mul_I.measurable
+  simp only [lineIntegrand]
   exact h1.mul
     ((continuous_weightedFourierInv.comp continuous_snd).eval continuous_fst).measurable
 
@@ -383,6 +397,7 @@ private theorem measurable_lineIntegrand (t : ℝ) : Measurable (lineIntegrand P
   have h1 : Measurable fun ξ : CoordinateSpace d ↦ (shiftedSymbol P θ ξ (t * I))⁻¹ :=
     measurable_inv.comp
       (continuous_shiftedSymbol_mul_I.comp (continuous_id.prodMk continuous_const)).measurable
+  unfold lineIntegrand
   exact h1.mul (weightedFourierInv θ ψ t).continuous.measurable
 
 namespace IsHyperbolicWrt
@@ -404,10 +419,13 @@ private theorem exists_norm_lineIntegrand_le (hP : IsHyperbolicWrt P θ)
   refine ⟨κ⁻¹ * C, fun t ht ξ ↦ ?_⟩
   -- Gårding's lower bound, `|P(2πξ + itθ)| ≥ |P_m(θ)| (-t - τ₀)^m ≥ κ`.
   have hsym : κ ≤ ‖shiftedSymbol P θ ξ (t * I)‖ := by
-    refine (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (a := -b - τ₀) (b := -t - τ₀)
-      (by linarith) (by linarith [ht.2]) _) (norm_nonneg _)).trans ?_
-    simpa [shiftedSymbol] using norm_eval_homogeneousComponent_mul_pow_le h (fun j ↦ 2 * π * ξ j)
-      (z := t * I) (by simpa using ht.2.trans_lt hb)
+    have him : ((t : ℂ) * I).im = t := by rw [im_ofReal_mul, I_im, mul_one]
+    have hG := norm_eval_homogeneousComponent_mul_pow_le h (fun j ↦ 2 * π * ξ j) (z := t * I)
+      (him.trans_lt (ht.2.trans_lt hb))
+    rw [him] at hG
+    rw [shiftedSymbol]
+    exact (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by linarith) (by linarith [ht.2]) _)
+      (norm_nonneg _)).trans hG
   have hfl := hC t ht ξ
   rw [pow_zero, one_mul] at hfl
   rw [lineIntegrand, norm_mul, norm_inv, mul_assoc]
@@ -478,14 +496,11 @@ private theorem integral_boundary_rect_contourIntegrand_eq_zero
   · rw [e1, e2, e3, e4] at H
     simpa only [contourIntegrand_add_mul_I, one_smul, zero_smul, add_zero] using H
   · rw [e1, e2, e3, e4, mem_reProdIm, Set.uIcc_of_le hle] at hz
-    have hsym : Differentiable ℂ (shiftedSymbol P θ ξ) := fun z ↦ by
-      have := (AnalyticAt.aeval_mvPolynomial (𝕜 := ℂ) (A := ℂ)
-        (f := fun z : ℂ ↦ fun j ↦ ((2 * π * ξ j : ℝ) : ℂ) + z * θ j) (z := z)
-        (fun i ↦ by fun_prop) P).differentiableAt
-      simp only at this
-      exact this
-    exact (((hsym z).inv (by simpa [shiftedSymbol] using
-      eval_add_mul_ne_zero_of_im_lt h (fun j ↦ 2 * π * ξ j) (hz.2.2.trans_lt hτ'))).mul
+    have hne : shiftedSymbol P θ ξ z ≠ 0 := by
+      rw [shiftedSymbol]
+      exact eval_add_mul_ne_zero_of_im_lt h (fun j ↦ 2 * π * ξ j) (hz.2.2.trans_lt hτ')
+    unfold contourIntegrand
+    exact (((differentiable_shiftedSymbol ξ z).inv hne).mul
       (differentiable_fourierLaplace ξ z)).differentiableWithinAt
 
 private theorem integral_integral_lineIntegrand_translate (hP : IsHyperbolicWrt P θ)
@@ -532,9 +547,13 @@ private theorem complexPairing_forwardFundamentalSolution_eq_integral_lineIntegr
     (h : ∀ (ξ : Fin d → ℝ) (τ : ℝ), τ < -τ₀ →
       eval (fun i ↦ (ξ i : ℂ) + τ * Complex.I * θ i) P ≠ 0)
     (hτ : τ < -τ₀) :
-    (forwardFundamentalSolution P θ τ).complexPairing ψ = ∫ ξ, lineIntegrand P θ ψ τ ξ :=
-  hP.complexPairing_forwardFundamentalSolution h hτ ψ _ fun x ↦ by
+    (forwardFundamentalSolution P θ τ).complexPairing ψ = ∫ ξ, lineIntegrand P θ ψ τ ξ := by
+  have hw (x : CoordinateSpace d) :
+      TestFunction.toSchwartzMapCLM ℝ (weightedTestFunction θ ψ τ) x =
+        Real.exp (-(τ * ∑ i, x i * θ i)) • ψ x := by
     rw [TestFunction.toSchwartzMapCLM_apply, weightedTestFunction_apply]
+  rw [hP.complexPairing_forwardFundamentalSolution h hτ ψ _ hw]
+  simp only [lineIntegrand, shiftedSymbol, weightedFourierInv]
 
 /-- **The forward fundamental solution does not depend on the weight.** If `P` is hyperbolic with
 respect to `θ` and `P(ξ + iτθ) ≠ 0` for all real `ξ` and `τ < -τ₀`, then the distributions
