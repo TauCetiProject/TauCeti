@@ -15,8 +15,8 @@ import Mathlib.Order.Bounds.OrderIso
 
 This file records preservation of compact elements by order isomorphisms, lattice consequences
 of independence that involve compact elements and compact generation, and irredundant finite
-families realizing a compact element. It also defines countably generated elements, the suprema
-of countable sets of compact elements.
+families realizing a compact element. It shows that compactly generated lattices are weakly atomic.
+It also defines countably generated elements, the suprema of countable sets of compact elements.
 
 ## Main declarations
 
@@ -38,6 +38,8 @@ of countable sets of compact elements.
   of preorders transfers compact generation in both directions.
 * `IsCompactElement.exists_fin_iSup_eq_of_sSup_eq`: a compact element that is the supremum of a set
   is the supremum of an irredundant finite family of its members.
+* `TauCeti.exists_le_covBy_le_of_isCompactlyGenerated`: a compactly generated lattice is weakly
+  atomic, that is, between `a < b` there is a covering pair.
 * `TauCeti.IsCountablyGeneratedElement`: the supremum of a countable set of compact elements. In
   the lattice of submodules of a module, these are the countably generated submodules.
 * `TauCeti.IsCountablyGeneratedElement.exists_countable_le_iSup`: a countably generated element
@@ -152,6 +154,23 @@ theorem IsCompactElement.exists_fin_iSup_eq_of_sSup_eq {α : Type*} [CompleteLat
 namespace TauCeti
 
 variable {α : Type*} [CompleteLattice α]
+
+/-- **A compactly generated lattice is weakly atomic**: between any two elements `a < b` there is a
+covering pair `a ≤ x ⋖ y ≤ b`. -/
+theorem exists_le_covBy_le_of_isCompactlyGenerated [IsCompactlyGenerated α] {a b : α}
+    (h : a < b) : ∃ x y, a ≤ x ∧ x ⋖ y ∧ y ≤ b := by
+  obtain ⟨c, hc, hcb, hca⟩ : ∃ c, IsCompactElement c ∧ c ≤ b ∧ ¬ c ≤ a := by
+    simpa using le_iff_forall_isCompactElement.not.1 h.not_ge
+  obtain ⟨x, hax, ⟨hxb, hcx⟩, hmax⟩ := zorn_le_nonempty₀ {x | x ≤ b ∧ ¬ c ≤ x}
+    (fun s hs hchain y hy ↦ ⟨sSup s, ⟨sSup_le fun z hz ↦ (hs hz).1, fun hle ↦ by
+      obtain ⟨z, hz, hcz⟩ := (isCompactElement_iff_le_of_directed_sSup_le c).1 hc s ⟨y, hy⟩
+        hchain.directedOn hle
+      exact (hs hz).2 hcz⟩, fun _ ↦ le_sSup⟩) a ⟨h.le, hca⟩
+  -- By maximality of `x`, every `z` with `x < z ≤ b` is above `c`, so `x ⊔ c` covers `x`.
+  refine ⟨x, x ⊔ c, hax, ⟨left_lt_sup.2 hcx, fun z hxz hz ↦ hz.not_ge (sup_le hxz.le ?_)⟩,
+    sup_le hxb hcb⟩
+  by_contra hcz
+  exact hxz.not_ge (hmax ⟨hz.le.trans (sup_le hxb hcb), hcz⟩ hxz.le)
 
 /-- An element of a complete lattice is *countably generated* if it is the supremum of a countable
 set of compact elements. In a lattice of submodules, these are the countably generated

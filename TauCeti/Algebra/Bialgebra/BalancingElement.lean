@@ -39,6 +39,8 @@ elements are the central group-like units.
 ## Main statements
 
 * `TauCeti.RMatrix.BalancingElement.counit_v`: `ε(v) = 1`.
+* `TauCeti.RMatrix.comul_inv_eq_monodromy_mul_tmul_iff`: for a unit `v`, the identity
+  `Δ(v⁻¹) = (R₂₁ R) (v⁻¹ ⊗ v⁻¹)` is equivalent to `Δ(v) = (v ⊗ v) (R₂₁ R)⁻¹`.
 * `TauCeti.RMatrix.BalancingElement.comul_v_inv`: `Δ(v⁻¹) = (R₂₁ R) (v⁻¹ ⊗ v⁻¹)`.
 * `TauCeti.RMatrix.BalancingElement.isGroupLikeElem_v_iff`: `v` is group-like if and only if
   `R₂₁ R = 1`.
@@ -59,6 +61,23 @@ namespace TauCeti.RMatrix
 
 variable {k H H' : Type*} [CommSemiring k] [Semiring H] [Bialgebra k H] [Semiring H']
   [Bialgebra k H']
+
+/-- For a unit `v` of a bialgebra `H` with an R-matrix `R`, the identity
+`Δ(v⁻¹) = (R₂₁ R) (v⁻¹ ⊗ v⁻¹)` is equivalent to `Δ(v) = (v ⊗ v) (R₂₁ R)⁻¹`. -/
+theorem comul_inv_eq_monodromy_mul_tmul_iff (r : RMatrix k H) (v : Hˣ) :
+    Coalgebra.comul (R := k) (↑v⁻¹ : H) =
+        (r.monodromy : H ⊗[k] H) * ((↑v⁻¹ : H) ⊗ₜ[k] (↑v⁻¹ : H)) ↔
+      Coalgebra.comul (R := k) (v : H) = ((v : H) ⊗ₜ[k] (v : H)) * ↑r.monodromy⁻¹ := by
+  -- In each direction, both sides are inverse to the comultiplication in the hypothesis.
+  constructor <;> intro h
+  · refine left_inv_eq_right_inv (a := Coalgebra.comul (R := k) (↑v⁻¹ : H)) ?_ ?_
+    · rw [← Bialgebra.comul_mul, Units.mul_inv, Bialgebra.comul_one]
+    · rw [h, mul_assoc, ← mul_assoc (_ ⊗ₜ[k] _), Algebra.TensorProduct.tmul_mul_tmul,
+        Units.inv_mul, ← Algebra.TensorProduct.one_def, one_mul, Units.mul_inv]
+  · refine left_inv_eq_right_inv (a := Coalgebra.comul (R := k) (v : H)) ?_ ?_
+    · rw [← Bialgebra.comul_mul, Units.inv_mul, Bialgebra.comul_one]
+    · rw [h, mul_assoc, Units.inv_mul_cancel_left, Algebra.TensorProduct.tmul_mul_tmul,
+        Units.mul_inv, Algebra.TensorProduct.one_def]
 
 /-- A balancing element of an R-matrix `R` of a bialgebra `H`: a central unit `v` of `H` with
 `Δ(v) = (v ⊗ v) (R₂₁ R)⁻¹`, where `R₂₁ R` is the monodromy of `R`. -/
@@ -88,11 +107,8 @@ theorem comul_v_eq_monodromy_inv_mul :
 `Δ(v⁻¹) = (R₂₁ R) (v⁻¹ ⊗ v⁻¹)`. -/
 theorem comul_v_inv :
     Coalgebra.comul (R := k) (↑b.v⁻¹ : H) =
-      (r.monodromy : H ⊗[k] H) * ((↑b.v⁻¹ : H) ⊗ₜ[k] (↑b.v⁻¹ : H)) := by
-  refine left_inv_eq_right_inv (a := Coalgebra.comul (R := k) (b.v : H)) ?_ ?_
-  · rw [← Bialgebra.comul_mul, Units.inv_mul, Bialgebra.comul_one]
-  · rw [b.comul_v, mul_assoc, Units.inv_mul_cancel_left, Algebra.TensorProduct.tmul_mul_tmul,
-      Units.mul_inv, Algebra.TensorProduct.one_def]
+      (r.monodromy : H ⊗[k] H) * ((↑b.v⁻¹ : H) ⊗ₜ[k] (↑b.v⁻¹ : H)) :=
+  (r.comul_inv_eq_monodromy_mul_tmul_iff b.v).2 b.comul_v
 
 /-- The counit sends a balancing element to `1`. -/
 @[simp]

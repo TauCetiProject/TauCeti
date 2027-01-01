@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.Topology.Algebra.Group.ChartExponential
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
-import TauCeti.Topology.Algebra.Group.ChartExponential.Lattice
+import TauCeti.Topology.Algebra.Group.ChartExponential.FiniteDimension
 
 /-!
 # The exponential of a compact group with one analytic chart is analytic in the chart
@@ -85,10 +85,9 @@ the chart is `C²` at `0` over `ℝ`, it holds by
 theorem analyticAt_φ_chartExp [NormedSpace ℂ V]
     (hma : AnalyticAt ℂ (fun x : V × V ↦ φ (ψ x.1 + ψ x.2)) 0) :
     AnalyticAt ℂ (fun v ↦ φ (chartExp ψ v)) 0 := by
-  -- `V` is finite-dimensional over `ℝ`, hence proper, complete and locally compact, and therefore
-  -- finite-dimensional over `ℂ`
-  have := finiteDimensional_of_chart hφ0 hψφ hφ hψ hm
-  have := FiniteDimensional.of_locallyCompactSpace (𝕜 := ℂ) (E := V)
+  have hψ0 : ψ 0 = 0 := by simpa only [hφ0] using hψφ.self_of_nhds
+  have := finiteDimensional_of_chart ℂ hψ0 hφ hψ hm
+  have : CompleteSpace V := FiniteDimensional.completeSpace ℂ V
   -- it is enough that `φ ∘ e` is complex differentiable near `0`
   refine analyticAt_iff_eventually_differentiableAt_of_finiteDimensional.2 ?_
   have hc : Tendsto (fun u ↦ (φ (chartExp ψ u), (0 : V))) (𝓝 0) (𝓝 0) := by

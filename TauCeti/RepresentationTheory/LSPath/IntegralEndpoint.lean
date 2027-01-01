@@ -18,6 +18,7 @@ vertices of the path can be anywhere in `V`.
 ## Main definitions
 
 * `TauCeti.PLPath.integralEndpointPaths`: the monoid of paths with endpoint in the image of `r`.
+* `TauCeti.PLPath.latticeStraight`: the straight path to an element of the image of `r`.
 
 ## References
 
@@ -45,5 +46,20 @@ def integralEndpointPaths (r : X →+ V) : Submonoid (PLPath 𝕜 V) where
 theorem mem_integralEndpointPaths {r : X →+ V} {π : PLPath 𝕜 V} :
     π ∈ integralEndpointPaths 𝕜 r ↔ ∃ x, r x = π.endpoint :=
   Iff.rfl
+
+variable (𝕜) in
+/-- The straight path from `0` to `r x`, as an element of the monoid of paths with endpoint in the
+image of `r`. -/
+noncomputable def latticeStraight (r : X →+ V) (x : X) : integralEndpointPaths 𝕜 r :=
+  ⟨straight 𝕜 (r x), mem_integralEndpointPaths.2 ⟨x, (endpoint_straight _).symm⟩⟩
+
+@[simp]
+theorem val_latticeStraight (r : X →+ V) (x : X) :
+    (latticeStraight 𝕜 r x).val = straight 𝕜 (r x) := (rfl)
+
+/-- The straight path to `r 0` is the constant path. -/
+@[simp]
+theorem latticeStraight_zero (r : X →+ V) : latticeStraight 𝕜 r 0 = 1 :=
+  Subtype.ext (by simp)
 
 end TauCeti.PLPath

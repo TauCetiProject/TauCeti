@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.Derivation.Basic
 public import TauCeti.Algebra.OreExtension.Basic
+import TauCeti.Algebra.Algebra.Tower
 
 /-!
 # Differential operator rings
@@ -106,6 +107,11 @@ theorem OperatorRing.X_mul_C (a : A) :
     (X : D.OperatorRing) * C a = C a * X + C (D a) := by
   simp [OreExtension.X_mul_C]
 
+/-- The commutation rule for the shifted variable: `(X + w) * a = a * (X + w) + D a`. -/
+theorem OperatorRing.X_add_C_mul_C (w a : A) :
+    (X + C w : D.OperatorRing) * C a = C a * (X + C w) + C (D a) := by
+  rw [add_mul, OperatorRing.X_mul_C, mul_add, ← C_mul, ← C_mul, mul_comm w, add_right_comm]
+
 /-- The product `X * (a • P)` of the variable with a multiple of a differential operator. -/
 theorem OperatorRing.X_mul_smul (a : A) (P : D.OperatorRing) :
     X * a • P = a • (X * P) + D a • P := by
@@ -188,6 +194,19 @@ instance instIsScalarTower : IsScalarTower A D.OperatorRing A where
   smul_assoc a P b := by
     simp [smul_eq_operatorRingEnd, smul_eq_C_mul]
 
+/-- The action of the differential operators is compatible with the action of the scalars `R`. -/
+instance instIsScalarTowerBase : IsScalarTower R D.OperatorRing A :=
+  D.operatorRingEnd.isScalarTower_compHom (M := A)
+
+/-- The differential operators of an `S`-linear derivation `D`, regarded as a derivation over `R`,
+act `S`-linearly. -/
+instance instSMulCommClassRestrictScalars {S : Type*} [CommSemiring S] [Algebra S A]
+    (D : Derivation S A A) [LinearMap.CompatibleSMul A A R S] :
+    SMulCommClass (D.restrictScalars R).OperatorRing S A where
+  smul_comm P s a :=
+    (map_smul_of_map_C_smul_of_map_X_smul (DistribSMul.toAddMonoidHom A s) (RingHom.id _)
+      (fun b c ↦ by simp [C_smul]) (fun b ↦ by simp) P a).symm
+
 /-- The differential operator `b Xⁿ` acts by `a ↦ b D^[n] a`. -/
 @[simp]
 theorem monomial_smul (n : ℕ) (b a : A) :
@@ -237,6 +256,12 @@ theorem toFinsupp_map (P : D.OperatorRing) :
     (map φ hφ P).toFinsupp = P.toFinsupp.mapRange φ (map_zero φ) :=
   Finsupp.ext fun n ↦ by simpa [coeff_def] using coeff_map φ hφ P n
 
+/-- An operator comes from `D.OperatorRing` along `φ` exactly when its coefficients are in the range
+of `φ`. -/
+theorem mem_range_map {P : D'.OperatorRing} :
+    P ∈ Set.range (map φ hφ) ↔ ∀ k, coeff P k ∈ Set.range φ :=
+  mem_range_mapRingHom ..
+
 /-- The identity of `A` induces the identity of the ring of differential operators. -/
 @[simp]
 theorem map_id : map (D := D) (RingHom.id A) (fun _ ↦ rfl) = RingHom.id D.OperatorRing :=
@@ -250,12 +275,9 @@ theorem map_comp {R'' A'' : Type*} [CommSemiring R''] [CommSemiring A''] [Algebr
 
 /-- The actions of the differential operators on `A` and on `A'` are compatible: a homomorphism `φ`
 which commutes with the derivations carries `P • a` to the action of the image of `P` on `φ a`. -/
-theorem map_smul_map (P : D.OperatorRing) (a : A) : map φ hφ P • φ a = φ (P • a) := by
-  induction P using induction_on_mul generalizing a with
-  | C b => simp [C_smul]
-  | X => simp [hφ]
-  | add P Q hP hQ => simp [add_smul, hP, hQ]
-  | mul P Q hP hQ => rw [map_mul, mul_smul, hQ, hP, mul_smul]
+theorem map_smul_map (P : D.OperatorRing) (a : A) : map φ hφ P • φ a = φ (P • a) :=
+  (map_smul_of_map_C_smul_of_map_X_smul φ (map φ hφ) (fun b c ↦ by simp [C_smul])
+    (fun b ↦ by simp [hφ]) P a).symm
 
 end Map
 

@@ -8,13 +8,14 @@ module
 public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 import Mathlib.Analysis.Complex.TaylorSeries
 import TauCeti.Analysis.Analytic.OfScalars
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 
 /-!
-# The lowering relation of the entire regularized hypergeometric series
+# The lowering relation of the regularized hypergeometric series
 
-When there are at most as many upper as lower parameters, the regularized hypergeometric series
-`𝐅(𝐚; 𝐛; z) = Complex.regularizedHGFun a b z` is entire, and a first-order relation lowers each of
-its lower parameters:
+Inside the disk of convergence of the regularized hypergeometric series
+`𝐅(𝐚; 𝐛; z) = Complex.regularizedHGFun a b z`, a first-order relation lowers each lower parameter:
 
 ```text
 (z d/dz + u − 1) 𝐅(𝐚; u, 𝐛′; z) = 𝐅(𝐚; u − 1, 𝐛′; z)                (u a lower parameter)
@@ -77,6 +78,20 @@ theorem hasSum_mul_deriv_regularizedHGFun {a b : Multiset ℂ} {z : ℂ}
       (z * deriv (regularizedHGFun a b) z) :=
   (hasFPowerSeriesOnBall_regularizedHGFun (bot_le.trans_lt hz)).hasSum_mul_deriv_ofScalars hz
 
+/-- Lower a parameter `u` inside the open disk of convergence of the original series.
+The coefficient identity gives convergence of the lowered series at the same point. -/
+theorem sub_one_mul_regularizedHGFun_add_mul_deriv_of_mem_right_of_mem_ball
+    {a b : Multiset ℂ} {u z : ℂ} (hu : u ∈ b) (hz : ‖z‖ₑ < (regularizedHGFunSeries a b).radius) :
+    (u - 1) * regularizedHGFun a b z + z * deriv (regularizedHGFun a b) z =
+      regularizedHGFun a ((u - 1) ::ₘ b.erase u) z := by
+  have h := hasSum_regularizedHGFun_of_mem_eball (a := a) (b := b) (z := z)
+    (by simpa [Metric.mem_eball] using hz)
+  rw [regularizedHGFun_eq_tsum a ((u - 1) ::ₘ b.erase u)]
+  refine (HasSum.tsum_eq (((h.mul_left (u - 1)).add
+    (hasSum_mul_deriv_regularizedHGFun hz)).congr_fun fun n => ?_)).symm
+  rw [← mul_regularizedHGFunCoeff_of_mem_right a n hu]
+  ring
+
 /-- The lowering relation for a lower parameter `u` of the entire regularized hypergeometric
 series: `(u − 1) 𝐅(𝐚; 𝐛; z) + z 𝐅′(𝐚; 𝐛; z) = 𝐅(𝐚; 𝐛 with u replaced by u − 1; z)`, for all
 parameters and every `z`, when there are at most as many upper as lower parameters. -/
@@ -84,13 +99,8 @@ theorem sub_one_mul_regularizedHGFun_add_mul_deriv_of_mem_right {a b : Multiset 
     (h : a.card ≤ b.card) {u : ℂ} (hu : u ∈ b) (z : ℂ) :
     (u - 1) * regularizedHGFun a b z + z * deriv (regularizedHGFun a b) z =
       regularizedHGFun a ((u - 1) ::ₘ b.erase u) z := by
-  have hcard : a.card ≤ ((u - 1) ::ₘ b.erase u).card := by
-    rwa [Multiset.card_cons, ← Multiset.card_cons u, Multiset.cons_erase hu]
-  refine (((hasSum_regularizedHGFun h z).mul_left (u - 1)).add
-    (hasSum_mul_deriv_regularizedHGFun (by simp [radius_regularizedHGFunSeries_eq_top h]))).unique
-    ((hasSum_regularizedHGFun hcard z).congr_fun fun n => ?_)
-  rw [← mul_regularizedHGFunCoeff_of_mem_right a n hu]
-  ring
+  exact sub_one_mul_regularizedHGFun_add_mul_deriv_of_mem_right_of_mem_ball hu
+    (by simp [radius_regularizedHGFunSeries_eq_top h])
 
 /-- The iterated derivatives of the entire series: for multisets `𝐚`, `𝐛` of complex parameters
 with `𝐚.card ≤ 𝐛.card`, the `n`-th derivative of `𝐅(𝐚; 𝐛; z)` is `∏ᵢ (aᵢ)ₙ 𝐅(𝐚 + n; 𝐛 + n; z)`,
@@ -140,5 +150,18 @@ theorem hasSum_regularizedHGFun_zero_singleton_add (b x y : ℂ) :
 theorem hasSum_neg_pow_mul_regularizedHGFun_zero_singleton (b x : ℂ) :
     HasSum (fun j : ℕ => (-x) ^ j / j ! * regularizedHGFun 0 {b + j} x) (Gamma b)⁻¹ := by
   simpa using hasSum_regularizedHGFun_zero_singleton_add b x (-x)
+
+/-- The derivative of `z^{γ-1} 𝐅(𝐚; γ, 𝐛; z)` on the slit plane inside the convergence disk. -/
+theorem hasDerivAt_cpow_mul_regularizedHGFun {a b : Multiset ℂ} {γ z : ℂ}
+    (hz : z ∈ slitPlane) (hr : ‖z‖ₑ < (regularizedHGFunSeries a (γ ::ₘ b)).radius) :
+    HasDerivAt (fun w => w ^ (γ - 1) * regularizedHGFun a (γ ::ₘ b) w)
+      (z ^ (γ - 1 - 1) * regularizedHGFun a ((γ - 1) ::ₘ b) z) z := by
+  have h := sub_one_mul_regularizedHGFun_add_mul_deriv_of_mem_right_of_mem_ball
+    (Multiset.mem_cons_self γ b) hr
+  rw [Multiset.erase_cons_head] at h
+  refine (((hasDerivAt_id z).cpow_const hz).mul
+    (hasDerivAt_regularizedHGFun hr).differentiableAt.hasDerivAt).congr_deriv ?_
+  rw [id, ← h, ← mul_cpow_sub_one (slitPlane_ne_zero hz) (γ - 1)]
+  ring
 
 end Complex

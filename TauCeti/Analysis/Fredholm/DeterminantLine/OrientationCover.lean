@@ -61,6 +61,8 @@ compares the two.
 
 * `TauCeti.IsDetLineCoherentOn.continuous_mk_orientationOfNeZero`: a coherent family is a
   continuous map to the orientation double cover.
+* `TauCeti.isDetLineCoherentOn_of_continuous_mk_orientationOfNeZero`: conversely, a family whose
+  orientations form a continuous map to the orientation double cover is coherent.
 * `TauCeti.isDetLineCoherentOn_of_continuousOn`: a nowhere-vanishing continuous section of the
   determinant line bundle is coherent.
 * `TauCeti.detLineOrientationTransport_rayOfNeZero_of_continuousOn`: orientation transport follows
@@ -148,6 +150,22 @@ theorem orientationOfNeZero_eq_iff {T : {T : E →L[ℝ] F // T.IsFredholm}}
     FiniteDimensional.basisSingleton_apply, FiniteDimensional.basisSingleton_apply]
   exact SameRay.sameRay_map_iff _
 
+omit [CompleteSpace E] [CompleteSpace F] in
+/-- Every orientation of a fibre of the determinant line bundle is given by a nonzero element of the
+determinant line. -/
+theorem exists_orientationOfNeZero_eq {T : {T : E →L[ℝ] F // T.IsFredholm}}
+    (o : Orientation ℝ (FredholmDetLine ℝ E F T) (Fin 1)) :
+    ∃ (u : (T.val : E →ₗ[ℝ] F).detLine) (hu : u ≠ 0), orientationOfNeZero u hu = o := by
+  have := nontrivial_of_finrank_pos (R := ℝ) (M := (T.val : E →ₗ[ℝ] F).detLine)
+    (by rw [LinearMap.finrank_detLine]; exact one_pos)
+  obtain ⟨u, hu⟩ := exists_ne (0 : (T.val : E →ₗ[ℝ] F).detLine)
+  have hrank : finrank ℝ (FredholmDetLine ℝ E F T) = 1 := finrank_eq_one
+  have := Module.finite_of_finrank_pos (hrank ▸ one_pos)
+  rcases o.eq_or_eq_neg (orientationOfNeZero u hu) (by simp [hrank]) with h | h
+  · exact ⟨u, hu, h.symm⟩
+  · have hu' : -u ≠ 0 := neg_ne_zero (a := u).2 hu
+    exact ⟨-u, hu', (orientationOfNeZero_neg hu').trans h.symm⟩
+
 /-- In a kernel chart, the orientations of the fibres of the determinant line bundle given by two
 nonzero elements `u` and `u₀` of determinant lines are read as the same orientation of `ℝ` exactly
 when the readings of `u` and `u₀` in the kernel chart `ContinuousLinearMap.detLineChartEquiv` lie on
@@ -215,30 +233,24 @@ theorem IsDetLineCoherentOn.continuous_mk_orientationOfNeZero (hS : ContinuousOn
   exact (mapOrientation_orientationOfNeZero_eq_iff h hi₀ hxe h₀ (hv.ne_zero x.property)
     (hv.ne_zero x₀.property)).2 hx
 
-/-- **Continuous sections are coherent.** Let `S` be a family of Fredholm operators. A family `v` of
-elements of their determinant lines which is continuous on `s` as a map to the determinant line
-bundle and nonzero at every point of `s` is coherent on `s`. -/
-theorem isDetLineCoherentOn_of_continuousOn
-    (hv : ContinuousOn (fun x ↦ (⟨S x, (linearEquiv (S x)).symm (v x)⟩ :
-      TotalSpace ℝ (FredholmDetLine ℝ E F))) s)
-    (hv0 : ∀ x ∈ s, v x ≠ 0) : IsDetLineCoherentOn (fun x ↦ (S x).val) v s := by
-  -- The family of operators is continuous, as the projection of the section.
-  have hS : ContinuousOn S s := (FiberBundle.continuous_proj ℝ _).comp_continuousOn hv
+/-- **Lifts to the orientation double cover are coherent.** Let `S` be a family of Fredholm
+operators continuous on `s`, and `v` a family of elements of their determinant lines, nonzero at
+every point of `s`. If the orientations of the fibres given by `v x`, for `x ∈ s`, form a continuous
+map from `s` to the orientation double cover of the determinant line bundle, then `v` is coherent on
+`s`. This is the converse of `TauCeti.IsDetLineCoherentOn.continuous_mk_orientationOfNeZero`. -/
+theorem isDetLineCoherentOn_of_continuous_mk_orientationOfNeZero (hS : ContinuousOn S s)
+    (hv0 : ∀ x ∈ s, v x ≠ 0)
+    (hc : Continuous fun x : s ↦ (⟨S x, orientationOfNeZero (v x) (hv0 x x.property)⟩ :
+      VectorBundleOrientationCover ℝ (FredholmDetLine ℝ E F) (Fin 1))) :
+    IsDetLineCoherentOn (fun x ↦ (S x).val) v s := by
   refine isDetLineCoherentOn_iff.2 fun x₀ hx₀ ↦ ?_
   obtain ⟨n, m, D₂, q, he⟩ := exists_trivializationAt_eq_trivialization (S x₀)
   have h₀ : S x₀ ∈ (trivialization D₂ q).baseSet :=
     he ▸ mem_baseSet_trivializationAt ℝ (FredholmDetLine ℝ E F) (S x₀)
   have hi₀ : (((S x₀).val.coprod D₂).prod q).IsInvertible := by
     simpa using h₀
-  -- The orientations given by `v x` form a continuous map from `s` to the orientation double
-  -- cover, so near `x₀` they stay in the sheet of the kernel chart through the orientation given by
-  -- `v x₀`.
-  have hc : Continuous fun x : s ↦ (⟨S x, orientationOfNeZero (v x) (hv0 x x.property)⟩ :
-      VectorBundleOrientationCover ℝ (FredholmDetLine ℝ E F) (Fin 1)) :=
-    ((zeroSectionComplOrientation (finrank_self ℝ)).continuous.comp
-      (hv.domRestrict.subtype_mk fun x ↦ mem_zeroSectionCompl.2
-        ((LinearEquiv.map_ne_zero_iff _).2 (hv0 x x.property)))).congr fun x ↦
-        zeroSectionComplOrientation_eq_mk_orientationOfNeZero _ _
+  -- Near `x₀` the orientations given by `v x` stay in the sheet of the kernel chart through the
+  -- orientation given by `v x₀`.
   have hev := (hc.continuousAt (x := ⟨x₀, hx₀⟩)).preimage_mem_nhds
     ((VectorBundleOrientationCover.isOpen_sheet (by simp) (trivialization D₂ q)
       ((trivialization D₂ q).mapOrientation (Fin 1) h₀
@@ -254,6 +266,22 @@ theorem isDetLineCoherentOn_of_continuousOn
     simpa using hxe
   exact ⟨hix, (mapOrientation_orientationOfNeZero_eq_iff hix hi₀ hxe h₀ (hv0 x x.property)
     (hv0 x₀ hx₀)).1 hxo⟩
+
+/-- **Continuous sections are coherent.** Let `S` be a family of Fredholm operators. A family `v` of
+elements of their determinant lines which is continuous on `s` as a map to the determinant line
+bundle and nonzero at every point of `s` is coherent on `s`. -/
+theorem isDetLineCoherentOn_of_continuousOn
+    (hv : ContinuousOn (fun x ↦ (⟨S x, (linearEquiv (S x)).symm (v x)⟩ :
+      TotalSpace ℝ (FredholmDetLine ℝ E F))) s)
+    (hv0 : ∀ x ∈ s, v x ≠ 0) : IsDetLineCoherentOn (fun x ↦ (S x).val) v s :=
+  -- The family of operators is continuous, as the projection of the section, and the orientations
+  -- given by `v x` are the image of the section in the orientation double cover.
+  isDetLineCoherentOn_of_continuous_mk_orientationOfNeZero
+    ((FiberBundle.continuous_proj ℝ _).comp_continuousOn hv) hv0
+    (((zeroSectionComplOrientation (finrank_self ℝ)).continuous.comp
+      (hv.domRestrict.subtype_mk fun x ↦ mem_zeroSectionCompl.2
+        ((LinearEquiv.map_ne_zero_iff _).2 (hv0 x x.property)))).congr fun _ ↦
+        zeroSectionComplOrientation_eq_mk_orientationOfNeZero _ _)
 
 /-- **Transport along a continuous section.** If `v` is a continuous section of the determinant
 line bundle along a family `S` of Fredholm operators, continuous on `[[a, b]]` and nonzero at every

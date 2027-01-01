@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Euclidean
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Metric
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Flat
 
 /-!
 # Euclidean space is flat
@@ -49,27 +50,9 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDim
 finite-dimensional real inner-product space vanishes. -/
 @[simp]
 theorem curvatureTensor_leviCivitaConnection_model_space (x : F) :
-    (leviCivitaConnection (modelWithCornersSelf ℝ F) F).curvatureTensor x = 0 := by
-  -- Extend the three tangent vectors to constant vector fields, which are smooth and parallel.
-  let X (a : F) (y : F) : TangentSpace (modelWithCornersSelf ℝ F) y :=
-    (tangentSpaceCastModel (modelWithCornersSelf ℝ F) y).symm a
-  have hX (a : F) : CMDiff ∞ (T% (X a)) :=
-    (contMDiff_vectorSpace_iff_contDiff (n := ∞)).2 contDiff_const
-  have hX₀ (v : TangentSpace (modelWithCornersSelf ℝ F) x) :
-      X (tangentSpaceCastModel (modelWithCornersSelf ℝ F) x v) x = v := by
-    simp [X]
-  have hpar (a : F) : leviCivitaConnection (modelWithCornersSelf ℝ F) F (X a) = 0 :=
-    funext (leviCivitaConnection_const_model_space a)
-  have h0 : (fun y : F ↦ (0 : TangentSpace (modelWithCornersSelf ℝ F) y)) = X 0 := by
-    funext y
-    simp only [X, map_zero]
-  ext u v w
-  rw [← hX₀ u, ← hX₀ v, ← hX₀ w,
-    (leviCivitaConnection (modelWithCornersSelf ℝ F) F).curvatureTensor_apply x
-      (hX _) (hX _) (hX _), curvatureOperator_apply]
-  simp only [hpar, Pi.zero_apply, zero_apply]
-  rw [h0, hpar]
-  simp
+    (leviCivitaConnection (modelWithCornersSelf ℝ F) F).curvatureTensor x = 0 :=
+  curvatureTensor_eq_zero_of_eq_fderiv
+    (fun _ _ v hV ↦ leviCivitaConnection_eq_fderiv_model_space hV v) x
 
 /-- The Ricci tensor of the standard Riemannian metric on a finite-dimensional real
 inner-product space vanishes. -/

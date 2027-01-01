@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Infinite
 
+import TauCeti.Algebra.Algebra.Basic
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 
 /-!
@@ -163,11 +164,7 @@ theorem T_mul_self (i : Fin (n - 1)) : T q i * T q i = ((q : R) - ↑q⁻¹) •
 roots `q` and `-q⁻¹`. -/
 theorem T_sub_algebraMap_mul_T_add_algebraMap_eq_zero (i : Fin (n - 1)) :
     (T q i - algebraMap R _ (q : R)) * (T q i + algebraMap R _ (↑q⁻¹ : R)) = 0 := by
-  have hq : algebraMap R (TypeAHeckeAlgebra R q n) (q : R) * algebraMap R _ (↑q⁻¹ : R) = 1 := by
-    simp [← map_mul]
-  simp only [sub_mul, mul_add, T_mul_self, ← Algebra.commutes _ (T q i), hq,
-    Algebra.smul_def, map_sub]
-  abel
+  rw [TauCeti.sub_algebraMap_mul_add_algebraMap_eq_zero_iff, Units.mul_inv, map_one, T_mul_self]
 
 /-- The element `T i + q⁻¹` is idempotent up to `q + q⁻¹`. -/
 theorem T_add_algebraMap_mul_self (i : Fin (n - 1)) :

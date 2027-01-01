@@ -10,6 +10,8 @@ public import Mathlib.Topology.Instances.ENat
 public import TauCeti.MeasureTheory.Measure.IntegerValued.Atomic
 public import TauCeti.MeasureTheory.Measure.LocallyFiniteMeasure.Basic
 
+import TauCeti.Data.ENat.ENNReal
+
 /-!
 # Point measures and their counts
 
@@ -47,6 +49,8 @@ finite measures are additive.
 ## Main results
 
 * `TauCeti.PointMeasure.coe_count`: the count is the mass.
+* `TauCeti.PointMeasure.natCast_toNat_count_eq_toReal`: the count, read as a real number, is the
+  real mass.
 * `TauCeti.PointMeasure.isSimple_dirac_add_dirac_iff`: `δ_a + δ_b` is simple exactly when
   `a ≠ b`.
 * `TauCeti.PointMeasure.factorialCountMoment_const`: with every index assigned to one window,
@@ -373,6 +377,14 @@ natural-number value, are the powers of the count in `ℝ≥0∞`. -/
 theorem ofReal_toNat_count_pow (ξ : PointMeasure S) {A : Set S} (hA : IsCompact (closure A))
     (n : ℕ) : ENNReal.ofReal (((ξ.count A).toNat : ℝ) ^ n) = (ξ.count A : ℝ≥0∞) ^ n := by
   rw [← ξ.natCast_toNat_count hA, ← Nat.cast_pow, ENNReal.ofReal_natCast, Nat.cast_pow]
+
+/-- The count of any set, read as a real number through its natural-number value, is the real
+mass of the set. When the mass is infinite both sides are `0`, the junk values of `ENat.toNat ⊤`
+and `ENNReal.toReal ∞`. -/
+@[simp]
+theorem natCast_toNat_count_eq_toReal (ξ : PointMeasure S) (A : Set S) :
+    ((ξ.count A).toNat : ℝ) = ((ξ : Measure S) A).toReal := by
+  rw [← coe_count, ENat.toReal_toENNReal]
 
 /-- Counting occurrences in a measurable set is a measurable operation. -/
 @[fun_prop]
