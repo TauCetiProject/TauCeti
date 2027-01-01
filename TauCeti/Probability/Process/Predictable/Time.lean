@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Probability.Process.Filtration.Completion
 public import TauCeti.Probability.Process.Predictable.StrictPast
 import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.Topology.Order.OrderClosed
@@ -34,6 +35,11 @@ time `τ` can also be restricted to any event of its strict past `𝓕_{τ−}`
   is second countable, `{σ = τ}` is also in `𝓕_{τ−}`;
 * if the order topology is second countable, a stopping time is predictable if and only if its graph
   is a predictable set (`MeasureTheory.isPredictableTime_iff_measurableSet_stochGraph`).
+
+Predictability of a time does not depend on the ambient σ-algebra of `Ω`
+(`MeasureTheory.isPredictableTime_monoAmbient_iff`), and it is preserved when the filtration is
+enlarged (`MeasureTheory.IsPredictableTime.mono_filtration`), in particular when the null sets are
+adjoined to it (`MeasureTheory.IsPredictableTime.nullAugment`).
 
 The following stochastic intervals are predictable: `[[σ, τ[[` for two predictable times and, if the
 order topology is second countable, `[[σ, τ]]` for a predictable time `σ` and a stopping time `τ`,
@@ -91,6 +97,12 @@ theorem measurableSet_predictable_le (hτ : IsPredictableTime 𝓕 τ) :
     MeasurableSet[𝓕.predictable] {p : ι × Ω | τ p.2 ≤ p.1} :=
   isPredictableTime_iff.1 hτ
 
+/-- A random time which is predictable for a filtration is predictable for every larger
+filtration. -/
+theorem mono_filtration {𝓖 : Filtration ι m} (hτ : IsPredictableTime 𝓕 τ) (h : 𝓕 ≤ 𝓖) :
+    IsPredictableTime 𝓖 τ :=
+  Filtration.predictable_mono h _ hτ
+
 /-- A predictable time is a stopping time. -/
 theorem isStoppingTime (hτ : IsPredictableTime 𝓕 τ) : IsStoppingTime 𝓕 τ :=
   fun t ↦ 𝓕.measurable_prodMk_predictable t hτ.measurableSet_predictable_le
@@ -106,6 +118,18 @@ theorem top (𝓕 : Filtration ι m) : IsPredictableTime 𝓕 fun _ ↦ ⊤ := b
   simp [isPredictableTime_iff]
 
 end IsPredictableTime
+
+/-- Enlarging the ambient measurable space does not change the predictable times. -/
+@[simp]
+theorem isPredictableTime_monoAmbient_iff {m' : MeasurableSpace Ω} (h : m ≤ m') :
+    IsPredictableTime (𝓕.monoAmbient h) τ ↔ IsPredictableTime 𝓕 τ := by
+  rw [isPredictableTime_iff, isPredictableTime_iff, Filtration.predictable_monoAmbient]
+
+/-- A predictable time stays predictable when the null sets are adjoined to the filtration. -/
+theorem IsPredictableTime.nullAugment (hτ : IsPredictableTime 𝓕 τ) (P : Measure Ω) :
+    IsPredictableTime (𝓕.nullAugment P) τ :=
+  ((isPredictableTime_monoAmbient_iff le_eventuallyMeasurableSpace).2 hτ).mono_filtration
+    (𝓕.le_nullAugment P)
 
 end Preorder
 
