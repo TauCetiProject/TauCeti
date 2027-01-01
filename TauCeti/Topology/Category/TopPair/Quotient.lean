@@ -219,6 +219,27 @@ lemma ordinaryPairQuotientDesc_basepoint (P : TopPair.{u}) {Y : TopCat.{u}}
   ConcreteCategory.congr_hom (pushout.inr_desc f
     (TopCat.ofHom ⟨fun _ : PUnit.{u + 1} ↦ y, continuous_const⟩) _) PUnit.unit
 
+/-- A continuous map out of the ambient space that sends the subspace to a chosen point descends to
+the pointed quotient, with the added point going to the chosen one. In contrast to
+`TopPair.ordinaryPairQuotientDesc`, the target may lie in any universe. -/
+lemma exists_continuousMap_comp_ordinaryPairQuotientπ (P : TopPair.{u}) {Y : Type v}
+    [TopologicalSpace Y] (f : C(P.fst, Y)) (y : Y) (h : ∀ b : P.snd, f (P.map b) = y) :
+    ∃ g : C(P.ordinaryPairQuotient, Y), g.comp P.ordinaryPairQuotientπ.hom = f ∧
+      g P.ordinaryPairQuotientBasepoint = y := by
+  have hf : Function.FactorsThrough f P.ordinaryPairQuotientπ := fun x x' hx ↦ by
+    obtain rfl | ⟨⟨b, rfl⟩, ⟨b', rfl⟩⟩ := (P.ordinaryPairQuotientπ_eq_iff x x').1 hx
+    exacts [rfl, (h b).trans (h b').symm]
+  have hg := hf.extend_comp (fun _ ↦ y)
+  refine ⟨⟨Function.extend P.ordinaryPairQuotientπ f fun _ ↦ y,
+    (P.continuous_ordinaryPairQuotient_iff _).2 (by rw [hg]; exact f.continuous)⟩,
+    ContinuousMap.ext (congrFun hg), ?_⟩
+  rw [ContinuousMap.coe_mk]
+  by_cases hx : ∃ x, P.ordinaryPairQuotientπ x = P.ordinaryPairQuotientBasepoint
+  · obtain ⟨x, hx⟩ := hx
+    obtain ⟨b, rfl⟩ := (P.ordinaryPairQuotientπ_eq_basepoint_iff x).1 hx
+    rw [← hx, hf.extend_apply, h]
+  · rw [Function.extend_apply' _ _ _ hx]
+
 /-- An ambient map sending the subspace to a chosen point has a unique descent taking the
 quotient basepoint to that point. -/
 lemma existsUnique_ordinaryPairQuotientDesc (P : TopPair.{u}) {Y : TopCat.{u}}

@@ -10,6 +10,7 @@ public import TauCeti.Topology.KTheory.Relative.Triple
 public import TauCeti.Topology.Homotopy.RelativeCylinder
 
 import TauCeti.Data.Set.Function
+import TauCeti.Topology.KTheory.Relative.Excision
 import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.ClosedExtension
 
 /-!
@@ -62,6 +63,9 @@ on `X` and an isomorphism `σ` over `Z × [0, 1] ∪ Y × {0, 1}` between their 
   `K(X, Y)` and at the source of `δ`.
 * `TauCeti.RelativeTopologicalKZero.connecting_naturality`: naturality of the connecting map.
 * `TauCeti.RelativeTopologicalKZero.connecting_pullback_prodMap_symm`: reversing the parameter.
+* `TauCeti.RelativeTopologicalKZero.mapOfSubset_union_injective_of_retraction`:
+  `K(X, Y ∪ Z) → K(X, Y)` is injective if `Z` is a retract of `X` by a retraction that
+  preserves `Y`.
 
 ## References
 
@@ -462,6 +466,41 @@ theorem connecting_pullback_prodMap_symm (hY : IsClosed Y) (hZ : IsClosed Z) (hZ
   exact congrArg₂ (fun σ σ' ↦ of ⟨A, A, σ⟩ - of ⟨A, A, σ'⟩)
     (key 1 0 (.inr rfl) (.inl rfl) unitInterval.symm_one)
     (key 0 1 (.inl rfl) (.inr rfl) unitInterval.symm_zero)
+
+/-- Let `X` be a compact Hausdorff space, `Y` a closed subspace of `X`, and `r : X → Z` a retraction
+onto a subspace with `r(Y) ⊆ Y`. Then `K(X, Y ∪ Z) → K(X, Y)` is injective: the connecting map of
+the triple `(X, Y ∪ Z, Y)` vanishes, as `r` extends the classes of `K⁻¹(Y ∪ Z, Y)` to `(X, Y)`. -/
+theorem mapOfSubset_union_injective_of_retraction (hY : IsClosed Y) (r : C(X, Z))
+    (hr : r.comp (.subtypeVal Z) = .id Z) (hrY : ∀ y ∈ Y, (r y : X) ∈ Y) :
+    Function.Injective (mapOfSubset 𝕜 (Set.subset_union_left : Y ⊆ Y ∪ Z)) := by
+  have hZ : IsClosed Z := Subtype.range_val (s := Z) ▸
+    Function.LeftInverse.isClosed_range (DFunLike.congr_fun hr) r.continuous continuous_subtypeVal
+  have hW := hY.union hZ
+  have := isCompact_iff_compactSpace.1 hW.isCompact
+  have := isCompact_iff_compactSpace.1 hZ.isCompact
+  refine (injective_iff_map_eq_zero _).2 fun z hz ↦ ?_
+  obtain ⟨w, rfl⟩ := (exact_connecting_mapOfSubset hW hY Set.subset_union_left z).1 hz
+  let i : C(Z, (Y ∪ Z : Set X)) := .inclusion Set.subset_union_right
+  have hi : Set.MapsTo i (Subtype.val ⁻¹' Y) (Subtype.val ⁻¹' Y) := fun _ h ↦ h
+  have hir : Set.MapsTo (i.comp r) Y (Subtype.val ⁻¹' Y) := hrY
+  refine (exact_pullback_subsetCylinderInclusion_connecting hW hY Set.subset_union_left _).2
+    ⟨pullback 𝕜 _ (mapsTo_prodMap_relativeCylinderBoundary hir) w, ?_⟩
+  -- By excision it is enough to compare the two classes on the cylinder over `Z`, which `r` fixes.
+  refine (pullback_bijective_of_bijOn (𝕜 := 𝕜) (i.prodMap (.id unitInterval))
+    (mapsTo_prodMap_relativeCylinderBoundary hi)
+    (isClosed_relativeCylinderBoundary (hY.preimage continuous_subtypeVal)) ?_).1 ?_
+  · have hmem (p : Z × unitInterval) : i.prodMap (.id unitInterval) p ∈
+        relativeCylinderBoundary (Subtype.val ⁻¹' Y) ↔
+          p ∈ relativeCylinderBoundary (Subtype.val ⁻¹' Y) := by
+      simp [i]
+    refine ⟨fun p hp h ↦ hp ((hmem p).1 h), ((Set.inclusion_injective
+      Set.subset_union_right).prodMap Function.injective_id).injOn, fun p hp ↦ ?_⟩
+    have hp' : (p.1 : X) ∈ Z := p.1.property.resolve_left fun h ↦
+      hp (mem_relativeCylinderBoundary.2 (.inr (.inr h)))
+    exact ⟨(⟨p.1, hp'⟩, p.2), fun h ↦ hp ((hmem _).2 h), rfl⟩
+  · rw [pullback_pullback, pullback_pullback]
+    refine DFunLike.congr_fun (pullback_congr (ContinuousMap.ext fun p ↦ ?_) _ _) w
+    exact Prod.ext (congrArg i (DFunLike.congr_fun hr p.1)) rfl
 
 end Connecting
 
