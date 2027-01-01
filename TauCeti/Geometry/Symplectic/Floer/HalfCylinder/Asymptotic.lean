@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Symplectic.Floer.Cylinder.Neck.Basic
 public import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Basic
 import TauCeti.Geometry.Symplectic.Floer.CylindricalEnd
 import TauCeti.Geometry.Symplectic.Floer.Energy
-import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
 import TauCeti.Topology.UniformSpace.UniformConvergence.Shift
 
 /-!
@@ -18,8 +18,9 @@ Let `H` be a `C¹` one-periodic Hamiltonian on a symplectic vector space `(V, ω
 continuous one-periodic family of almost complex structures, tamed by `ω` on a compact set `K`. This
 file introduces the solutions `u` of the Floer equation on a half-cylinder `(a, ∞) × ℝ`, with values
 in `K` and energy at most `E`, whose loops `u(s, ·)` converge uniformly to a loop `x` as `s → ∞`
-(`TauCeti.SymplecticForm.IsFloerHalfCylinder`). These are the ends of solutions on a punctured
-surface, such as a pair of pants, read in a cylindrical chart.
+(`TauCeti.SymplecticForm.IsFloerHalfCylinder`). They are the Floer necks over the heights `(a, ∞)`
+(`TauCeti.SymplecticForm.IsFloerNeck`) with a uniform limit at the end. These are the ends of
+solutions on a punctured surface, such as a pair of pants, read in a cylindrical chart.
 
 The loop `x` is then a one-periodic orbit of `H`, and the actions of the loops of `u` increase to
 its action. This is the input of the breaking analysis of
@@ -60,24 +61,12 @@ namespace TauCeti.SymplecticForm
 /-- `ω.IsFloerHalfCylinder H J K E a x u` says that on the half-cylinder `(a, ∞) × ℝ` the map `u` is
 a smooth solution of the Floer equation `∂_s u + J_t(u) (∂_t u - X_{H_t}(u)) = 0`, of period one in
 `t`, with values in `K` and with energy at most `E`, whose loops `u(s, ·)` converge uniformly to `x`
-as `s → ∞`. Nothing is asked of the values of `u` off the half-cylinder. -/
+as `s → ∞`. In other words, `u` is a Floer neck over the heights `(a, ∞)` whose loops converge
+uniformly to `x`. Nothing is asked of the values of `u` off the half-cylinder. -/
 structure IsFloerHalfCylinder {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
     [FiniteDimensional ℝ V] (ω : SymplecticForm V) (H : ℝ → V → ℝ)
     (J : ℝ → V → AlmostComplexStructure V) (K : Set V) (E a : ℝ) (x : ℝ → V) (u : ℝ × ℝ → V) :
-    Prop where
-  /-- The half-cylinder is smooth. -/
-  contDiffOn : ContDiffOn ℝ (⊤ : ℕ∞) u (Ioi a ×ˢ univ)
-  /-- The loops of the half-cylinder have period one. -/
-  periodic : ∀ s, a < s → Periodic (fun t ↦ u (s, t)) 1
-  /-- The half-cylinder takes values in `K`. -/
-  mem : ∀ s, a < s → ∀ t, u (s, t) ∈ K
-  /-- The half-cylinder solves the Floer equation, in the form `(du - X_H ⊗ dt)^{0,1} = 0`. -/
-  isComplexLinearMap : ∀ z ∈ Ioi a ×ˢ (univ : Set ℝ),
-    IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (u z))
-      (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z : ℝ × ℝ →ₗ[ℝ] V)
-  /-- The half-cylinder has energy at most `E`. -/
-  setLIntegral_floerEnergyDensity_le : ∫⁻ z in Ioi a ×ˢ Icc 0 1,
-    ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) ≤ ENNReal.ofReal E
+    Prop extends ω.IsFloerNeck H J K E (Ioi a) u where
   /-- The loops converge uniformly to `x` at the end. -/
   tendstoUniformly : TendstoUniformly (fun s t ↦ u (s, t)) x atTop
 
@@ -88,11 +77,6 @@ section NormedSpace
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {ω : SymplecticForm V} {H : ℝ → V → ℝ} {J : ℝ → V → AlmostComplexStructure V} {K : Set V}
   {E a : ℝ} {x : ℝ → V} {u : ℝ × ℝ → V}
-
-/-- A half-cylinder is of class `C^n` for every natural number `n`. -/
-theorem contDiffOn_nat (h : ω.IsFloerHalfCylinder H J K E a x u) (n : ℕ) :
-    ContDiffOn ℝ n u (Ioi a ×ˢ univ) :=
-  h.contDiffOn.of_le (mod_cast le_top)
 
 /-- The end of a half-cylinder in a closed set `K` lies in `K`. -/
 theorem end_mem (h : ω.IsFloerHalfCylinder H J K E a x u) (hK : IsClosed K) (t : ℝ) : x t ∈ K :=
@@ -109,60 +93,23 @@ theorem end_periodic (h : ω.IsFloerHalfCylinder H J K E a x u) : Periodic x 1 :
 bound. -/
 theorem mono (h : ω.IsFloerHalfCylinder H J K E a x u) {K' : Set V} {E' a' : ℝ} (hK : K ⊆ K')
     (hE : E ≤ E') (ha : a ≤ a') : ω.IsFloerHalfCylinder H J K' E' a' x u where
-  contDiffOn := h.contDiffOn.mono (prod_mono (Ioi_subset_Ioi ha) subset_rfl)
-  periodic s hs := h.periodic s (ha.trans_lt hs)
-  mem s hs t := hK (h.mem s (ha.trans_lt hs) t)
-  isComplexLinearMap z hz := h.isComplexLinearMap z ⟨ha.trans_lt hz.1, mem_univ _⟩
-  setLIntegral_floerEnergyDensity_le :=
-    (lintegral_mono_set (prod_mono (Ioi_subset_Ioi ha) subset_rfl)).trans
-      (h.setLIntegral_floerEnergyDensity_le.trans (ENNReal.ofReal_le_ofReal hE))
+  toIsFloerNeck := h.toIsFloerNeck.mono hK hE (Ioi_subset_Ioi ha)
   tendstoUniformly := h.tendstoUniformly
 
 /-- Being a half-cylinder over `(a, ∞) × ℝ` only depends on the values there. -/
 theorem congr (h : ω.IsFloerHalfCylinder H J K E a x u) {v : ℝ × ℝ → V}
-    (huv : EqOn u v (Ioi a ×ˢ univ)) : ω.IsFloerHalfCylinder H J K E a x v := by
-  have ho : IsOpen (Ioi a ×ˢ (univ : Set ℝ)) := isOpen_Ioi.prod isOpen_univ
-  have hgerm (z : ℝ × ℝ) (hz : z ∈ Ioi a ×ˢ (univ : Set ℝ)) : u =ᶠ[𝓝 z] v :=
-    eventuallyEq_of_mem (ho.mem_nhds hz) huv
-  have hs (s : ℝ) (hs : a < s) (t : ℝ) : u (s, t) = v (s, t) := huv ⟨hs, mem_univ t⟩
-  refine ⟨h.contDiffOn.congr huv.symm, fun s hs' t ↦ ?_, fun s hs' t ↦ hs s hs' t ▸ h.mem s hs' t,
-    fun z hz ↦ ?_, ?_, ?_⟩
-  · simpa [hs s hs'] using h.periodic s hs' t
-  · rw [← huv hz, ← ω.perturbedFDeriv_congr_of_eventuallyEq _ _ (hgerm z hz)]
-    exact h.isComplexLinearMap z hz
-  · refine (setLIntegral_congr_fun (measurableSet_Ioi.prod measurableSet_Icc)
-      fun z hz ↦ ?_).trans_le h.setLIntegral_floerEnergyDensity_le
-    rw [ω.floerEnergyDensity_congr_of_eventuallyEq _ _ (hgerm z ⟨hz.1, mem_univ _⟩)]
-  · exact tendstoUniformlyOn_univ.1 ((tendstoUniformlyOn_univ.2 h.tendstoUniformly).congr
-      ((eventually_gt_atTop a).mono fun s hs' t _ ↦ hs s hs' t))
+    (huv : EqOn u v (Ioi a ×ˢ univ)) : ω.IsFloerHalfCylinder H J K E a x v where
+  toIsFloerNeck := h.toIsFloerNeck.congr isOpen_Ioi huv
+  tendstoUniformly := tendstoUniformlyOn_univ.1 ((tendstoUniformlyOn_univ.2
+    h.tendstoUniformly).congr ((eventually_gt_atTop a).mono fun _ hs t _ ↦ huv ⟨hs, mem_univ t⟩))
 
 /-- **Translates of half-cylinders are half-cylinders**, with the same end. -/
 theorem comp_add_right (h : ω.IsFloerHalfCylinder H J K E a x u) (c : ℝ) :
     ω.IsFloerHalfCylinder H J K E (a - c) x fun z ↦ u (z + (c, 0)) where
-  contDiffOn := h.contDiffOn.comp (contDiff_id.add contDiff_const).contDiffOn
-    fun z hz ↦ ⟨by simpa [sub_lt_iff_lt_add] using hz.1, mem_univ _⟩
-  periodic s hs t := by simpa using h.periodic (s + c) (sub_lt_iff_lt_add.1 hs) t
-  mem s hs t := by simpa using h.mem (s + c) (sub_lt_iff_lt_add.1 hs) t
-  isComplexLinearMap z hz := isComplexLinearMap_perturbedFDeriv_comp_add_right c z
-    (h.isComplexLinearMap _ ⟨by simpa [sub_lt_iff_lt_add] using hz.1, mem_univ _⟩)
-  setLIntegral_floerEnergyDensity_le := by
-    have hpre : (· + ((c, 0) : ℝ × ℝ)) ⁻¹' (Ioi a ×ˢ Icc (0 : ℝ) 1) =
-        Ioi (a - c) ×ˢ Icc 0 1 := by ext; simp [sub_lt_iff_lt_add]
-    have hE := ω.constSmooth.lintegral_floerEnergyDensity_comp_add_right (fun _ _ ↦ 0)
-      (fun w ↦ H w.2) u (c, 0) (Ioi a ×ˢ Icc 0 1)
-    simp only [floerEnergyDensity_constSmooth, hpre, Prod.snd_add, add_zero] at hE
-    exact hE.trans_le h.setLIntegral_floerEnergyDensity_le
+  toIsFloerNeck := preimage_add_const_Ioi c a ▸ h.toIsFloerNeck.comp_add_right c
   tendstoUniformly := by
     simpa [tendstoUniformlyOn_univ] using (tendstoUniformlyOn_atTop_comp_add_const_iff c).2
       (tendstoUniformlyOn_univ.2 h.tendstoUniformly)
-
-/-- The action increases along a half-cylinder. -/
-theorem monotoneOn_hamiltonianAction (h : ω.IsFloerHalfCylinder H J K E a x u)
-    (hH : ContDiff ℝ 1 (uncurry H)) (hJt : ∀ t, ∀ x ∈ K, ω.Tames (J t x)) :
-    MonotoneOn (fun s ↦ ω.hamiltonianAction H (fun t ↦ u (s, t))) (Ioi a) :=
-  ω.monotoneOn_hamiltonianAction_of_floer (J := fun z ↦ J z.2 (u z)) isOpen_Ioi hH
-    (h.contDiffOn_nat 2) h.periodic (fun z hz ↦ hJt _ _ (h.mem z.1 hz.1 z.2))
-    fun z hz ↦ h.isComplexLinearMap z ⟨hz.1, mem_univ _⟩
 
 end NormedSpace
 

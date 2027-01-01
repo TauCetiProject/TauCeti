@@ -12,7 +12,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import Mathlib.Analysis.Normed.Module.RCLike.Basic
 import Mathlib.Analysis.RCLike.Lemmas
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
-import TauCeti.Probability.RandomSums.Norm
+import TauCeti.Probability.RandomSums.Norm.Index
 
 /-!
 # Moment multipliers for random sums
@@ -24,8 +24,12 @@ probability measure, the coordinates `z i` are independent random coefficients w
 
 `TauCeti.MomentBound ν E q p K` says that, for every finite family in `E`, the `q`-th moment norm
 of this sum is at most `K` times its `p`-th moment norm. The definition quantifies over families
-indexed by `Fin n`; for σ-finite `ν`, `TauCeti.MomentBound.eLpNorm_sum_smul_le` applies it to any
-finite index type. Larger multipliers are admissible as well (`TauCeti.MomentBound.mono`).
+indexed by `Fin n`; `TauCeti.MomentBound.eLpNorm_sum_smul_le` applies it to any finite index type,
+for every measure `ν`. Larger multipliers are admissible as well (`TauCeti.MomentBound.mono`).
+
+On a complex space, a real coefficient law and its image in `ℂ` have the same moment multipliers
+(`TauCeti.momentBound_map_ofReal_iff`), so comparisons for real signs hold for signs viewed as
+complex coefficients.
 
 A nonzero normed space contains an isometric copy of the scalar field, so its admissible
 multipliers are admissible for scalar-valued sums, in which the fixed vectors are replaced by
@@ -72,11 +76,31 @@ theorem momentBound_iff {E : Type*} [SeminormedAddCommGroup E] [NormedSpace 𝕜
         K * eLpNorm (fun z : Fin n → 𝕜 ↦ ∑ i, z i • x i) p (Measure.pi fun _ ↦ ν) :=
   Iff.rfl
 
+/-- Pushing a real coefficient law into `ℂ` does not change its moment multipliers in a complex
+seminormed space. -/
+@[simp]
+theorem momentBound_map_ofReal_iff {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℂ E]
+    {ν : Measure ℝ} [SigmaFinite ν] {p q : ℝ≥0∞} {K : ℝ≥0} :
+    MomentBound (ν.map Complex.ofReal) E q p K ↔ MomentBound ν E q p K := by
+  have h (r : ℝ≥0∞) {n : ℕ} (x : Fin n → E) :
+      (ν.map Complex.ofReal).lawNorm r x = ν.lawNorm r x := Measure.lawNorm_map_ofReal ν x
+  simp only [Measure.lawNorm_def] at h
+  simp only [momentBound_iff, h]
+
 /-- A multiplier larger than an admissible one is admissible. -/
 theorem MomentBound.mono {E : Type*} [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
     {q p : ℝ≥0∞} {K L : ℝ≥0} (h : MomentBound ν E q p K) (hKL : K ≤ L) :
     MomentBound ν E q p L :=
   fun n x ↦ (h n x).trans (by gcongr)
+
+/-- A moment multiplier applies to families indexed by any finite type. -/
+theorem MomentBound.eLpNorm_sum_smul_le [OpensMeasurableSpace 𝕜] {E : Type*}
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] {q p : ℝ≥0∞} {K : ℝ≥0}
+    (h : MomentBound ν E q p K) {ι : Type*} [Fintype ι] (x : ι → E) :
+    eLpNorm (fun z : ι → 𝕜 ↦ ∑ i, z i • x i) q (Measure.pi fun _ ↦ ν) ≤
+      K * eLpNorm (fun z : ι → 𝕜 ↦ ∑ i, z i • x i) p (Measure.pi fun _ ↦ ν) := by
+  simpa only [Measure.lawNorm_def] using Measure.lawNorm_le_mul_of_forall_fin
+    (fun n y ↦ by simpa only [Measure.lawNorm_def] using momentBound_iff.1 h n y) x
 
 variable [BorelSpace 𝕜]
 
@@ -97,32 +121,6 @@ theorem MomentBound.of_separationQuotient {E : Type*} [SeminormedAddCommGroup E]
     rw [← hz, ← ofReal_norm, ← ofReal_norm, SeparationQuotient.norm_mk]
   rw [heq, heq]
   exact momentBound_iff.1 h n _
-
-/-- A moment multiplier applies to families indexed by any finite type. -/
-theorem MomentBound.eLpNorm_sum_smul_le [SigmaFinite ν] {E : Type*} [SeminormedAddCommGroup E]
-    [NormedSpace 𝕜 E] {q p : ℝ≥0∞} {K : ℝ≥0} (h : MomentBound ν E q p K) {ι : Type*}
-    [Fintype ι] (x : ι → E) :
-    eLpNorm (fun z : ι → 𝕜 ↦ ∑ i, z i • x i) q (Measure.pi fun _ ↦ ν) ≤
-      K * eLpNorm (fun z : ι → 𝕜 ↦ ∑ i, z i • x i) p (Measure.pi fun _ ↦ ν) := by
-  -- Reindex the coefficients along `ι ≃ Fin (card ι)`; the product measure is preserved.
-  let e := Fintype.equivFin ι
-  let T : (ι → 𝕜) ≃ᵐ (Fin (Fintype.card ι) → 𝕜) :=
-    MeasurableEquiv.arrowCongr' e (MeasurableEquiv.refl 𝕜)
-  have hT : MeasurePreserving T (Measure.pi fun _ ↦ ν) (Measure.pi fun _ ↦ ν) :=
-    measurePreserving_arrowCongr' _ _ e (MeasurableEquiv.refl 𝕜) fun _ ↦ MeasurePreserving.id ν
-  -- `T` moves the coordinates along `e`.
-  have hT_apply (z : ι → 𝕜) (j : Fin (Fintype.card ι)) : T z j = z (e.symm j) := by
-    simp [T, MeasurableEquiv.arrowCongr', Equiv.arrowCongr']
-  have heq (r : ℝ≥0∞) : eLpNorm (fun z : ι → 𝕜 ↦ ∑ i, z i • x i) r (Measure.pi fun _ ↦ ν) =
-      eLpNorm (fun w : Fin (Fintype.card ι) → 𝕜 ↦ ∑ j, w j • x (e.symm j)) r
-        (Measure.pi fun _ ↦ ν) := by
-    rw [← eLpNorm_comp_measurePreserving (by fun_prop : Continuous _).aestronglyMeasurable hT]
-    congr 1
-    ext z
-    simp only [Function.comp_apply, hT_apply]
-    exact (e.symm.sum_comp fun i ↦ z i • x i).symm
-  rw [heq, heq]
-  exact h _ _
 
 /-- A moment multiplier admissible on a nonzero normed space is admissible for scalar-valued
 sums: replacing the fixed vectors by scalars, with the same coefficient measure `ν`, amounts to
@@ -147,8 +145,9 @@ theorem MomentBound.eLpNorm_id_le {E : Type*} [NormedAddCommGroup E] [NormedSpac
     [Nontrivial E] {q p : ℝ≥0∞} {K : ℝ≥0} (h : MomentBound ν E q p K) :
     eLpNorm (id : 𝕜 → 𝕜) q ν ≤ K * eLpNorm (id : 𝕜 → 𝕜) p ν := by
   have h₁ := h.scalar 1 fun _ ↦ 1
-  rw [← Measure.lawNorm_def, ← Measure.lawNorm_def, Measure.lawNorm_of_subsingleton 0,
-    Measure.lawNorm_of_subsingleton 0] at h₁
+  rw [← Measure.lawNorm_def, ← Measure.lawNorm_def,
+    aestronglyMeasurable_id.lawNorm_of_subsingleton 0,
+    aestronglyMeasurable_id.lawNorm_of_subsingleton 0] at h₁
   simpa using h₁
 
 end TauCeti

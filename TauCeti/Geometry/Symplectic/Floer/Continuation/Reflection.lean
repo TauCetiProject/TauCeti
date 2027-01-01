@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet
+import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Reflection
 
 /-!
@@ -35,6 +36,15 @@ namespace TauCeti
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {J : ℝ × ℝ → V → AlmostComplexStructure V} {Ks Kt : ℝ × ℝ → V → ℝ}
+
+/-- If a family `J` of almost complex structures is `Cⁿ`, then so is its reflection `J(-z)`. -/
+theorem Floer.contDiff_almostComplex_comp_neg {n : WithTop ℕ∞}
+    (hJ : ContDiff ℝ n
+      fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap) :
+    ContDiff ℝ n
+      fun p : (ℝ × ℝ) × V ↦ (J (-p.1) p.2).toLinearMap.toContinuousLinearMap :=
+  hJ.comp (g := fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (contDiff_fst.neg.prodMk contDiff_snd)
 
 /-- **The reflection exchanges the ends of Floer data.** If `(J, K_s, K_t)` are cylindrical near the
 ends along `u`, with end data `(J₋, H₋)` and `(J₊, H₊)`, then the reflected data `J(-z)`,
@@ -82,7 +92,7 @@ theorem SymplecticForm.comp_neg_mem_floerCylinderSet {ω : SymplecticForm V} {B 
   refine mem_floerCylinderSet.2 ⟨hs.comp contDiff_neg, fun s t ↦ ?_, fun z ↦ hB (-z),
     fun z ↦ (ω.isComplexLinearMap_perturbedFDeriv_comp_neg_iff u z _ (fun _ _ ↦ rfl)
       fun _ _ ↦ rfl).2 (hF (-z)), ?_⟩
-  · simpa [neg_add_eq_sub] using (hper (-s) (-t - 1)).symm
+  · exact Periodic.comp_neg (f := fun t ↦ u (-s, t)) (hper (-s)) t
   · rwa [ω.setLIntegral_floerEnergyDensity_comp_neg_univ_prod_Icc u (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)
       hper hKs hKt]
 

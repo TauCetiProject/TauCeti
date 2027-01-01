@@ -14,6 +14,7 @@ import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.Normed.Module.Alternating.Uncurry.Fin
 import TauCeti.Analysis.Sobolev.DifferentialForm.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
 
 /-!
 # Weak exterior derivatives
@@ -287,6 +288,29 @@ theorem hasWeakExtDerivOn_zero_iff {f : V → ℝ} {U : V → V →L[ℝ] ℝ} :
     · intro φ v
       have hh := (h.hasWeakLineDerivOn (v 0)).integral_lineDeriv_smul_eq_neg_integral_smul φ
       simpa [Nat.zero_add, Fin.sum_univ_one] using (congrArg Neg.neg hh).symm
+
+/-- Every locally integrable form in or above top degree has weak exterior derivative zero. -/
+theorem _root_.MeasureTheory.LocallyIntegrableOn.hasWeakExtDerivOn_zero_of_finrank_le
+    (hu : LocallyIntegrableOn u Ω μ) (hk : Module.finrank ℝ V ≤ k) : HasWeakExtDerivOn μ Ω u 0 := by
+  refine hasWeakExtDerivOn_iff_testFunction.mpr ⟨hu, locallyIntegrableOn_zero, ?_⟩
+  intro φ v
+  -- The signed integrand is the evaluation of an alternating (k + 1)-form.
+  have hzero (x : V) : ∑ i : Fin (k + 1), (-1 : ℝ) ^ (i : ℕ) •
+      (lineDeriv ℝ (φ : V → ℝ) x (v i) • (u x).ofCovector (i.removeNth v)) = 0 := by
+    have h := ContinuousAlternatingMap.eq_zero_of_finrank_lt
+      (ContinuousAlternatingMap.alternatizeUncurryFin
+        ((fderiv ℝ (φ : V → ℝ) x).smulRight (u x).ofCovector))
+      (by simpa using Nat.lt_succ_of_le hk)
+    simpa [ContinuousAlternatingMap.alternatizeUncurryFin_apply, ← Int.cast_smul_eq_zsmul ℝ,
+      (φ.contDiff.differentiable (by simp) _).lineDeriv_eq_fderiv] using DFunLike.congr_fun h v
+  have hI (i : Fin (k + 1)) : Integrable (fun x ↦ (-1 : ℝ) ^ (i : ℕ) •
+      (lineDeriv ℝ (φ : V → ℝ) x (v i) • (u x).ofCovector (i.removeNth v))) μ :=
+    (integrable_lineDeriv_smul_of_locallyIntegrableOn
+      (hu.covector_coefficient (i.removeNth v)) φ (v i)).smul ((-1 : ℝ) ^ (i : ℕ))
+  have h := integral_finsetSum Finset.univ fun i _ ↦ hI i
+  simp only [hzero, integral_zero, integral_smul] at h
+  rw [← h]
+  simp
 
 end Measurable
 

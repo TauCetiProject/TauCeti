@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.Scheme.Opens
 import Mathlib.Algebra.Category.ModuleCat.Presheaf.EpiMono
 import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Basic
+import TauCeti.Algebra.Module.LinearMap.CompHom
 import TauCeti.CategoryTheory.Thin
 import Mathlib.Topology.Sheaves.SheafCondition.UniqueGluing
 
@@ -73,7 +74,10 @@ The morphism out of a free module defined by a family of global sections sends t
 these sections (`Scheme.Modules.app_freeHomEquiv_symm_freeSection`).
 Over an open `V`, the image of a morphism `φ : F ⟶ M` is closed under taking spans
 (`Scheme.Modules.Hom.exists_app_eq_of_mem_span`), and a morphism killing a set of sections kills
-its span (`Scheme.Modules.Hom.app_eq_zero_of_mem_span`). On an irreducible scheme, a morphism
+its span (`Scheme.Modules.Hom.app_eq_zero_of_mem_span`). A morphism that is an isomorphism on
+sections over `V` carries generating sets of sections over `V` to generating sets
+(`Scheme.Modules.Hom.span_image_app_eq_top_iff`).
+On an irreducible scheme, a morphism
 which is injective on sections near the generic point, out of a module whose restriction maps to
 opens containing the generic point are injective, is a monomorphism
 (`Scheme.Modules.Hom.mono_of_injective_app_of_genericPoint_mem`). Conversely, on every scheme a
@@ -806,6 +810,31 @@ theorem Hom.app_eq_zero_of_mem_span {F M : X.Modules} (φ : F ⟶ M) {V : X.Open
   have h := LinearMap.eqOn_span (f := φ.appₗ V) (g := 0)
     (fun x hx ↦ by rw [Hom.appₗ_apply, hs x hx, LinearMap.zero_apply]) hy
   rwa [Hom.appₗ_apply, LinearMap.zero_apply] at h
+
+/-- Let `K` act on the sections of `M` and `N` over an open `U` such that linear maps over the
+functions on `U` are `K`-linear. If `φ : M ⟶ N` is an isomorphism on sections over `U`, then a set
+generates the `K`-module of sections of `M` over `U` if and only if its image generates that of `N`.
+-/
+@[simp]
+theorem Hom.span_image_app_eq_top_iff (K : Type*) [Semiring K] {M N : X.Modules} (φ : M ⟶ N)
+    {U : X.Opens} [IsIso (φ.app U)] [Module K Γ(M, U)] [Module K Γ(N, U)]
+    [LinearMap.CompatibleSMul Γ(M, U) Γ(N, U) K Γ(X, U)] (s : Set Γ(M, U)) :
+    Submodule.span K (φ.app U '' s) = ⊤ ↔ Submodule.span K s = ⊤ := by
+  let e := (LinearEquiv.ofBijective (φ.appₗ U)
+    (ConcreteCategory.bijective_of_isIso (φ.app U))).restrictScalars K
+  have he (x) : e x = φ.app U x := φ.appₗ_apply U x
+  rw [← Set.image_congr fun x _ ↦ he x, Submodule.span_image_linearEquiv, Submodule.map_eq_top_iff]
+
+/-- For `X` over `Spec K` and `φ : M ⟶ N` that is an isomorphism on global sections, a set generates
+the `K`-module of global sections of `M` if and only if its image generates that of `N`. -/
+@[simp]
+theorem Hom.span_image_app_top_eq_top_iff {K : Type u} [CommRing K] [X.Over (Spec (.of K))]
+    {M N : X.Modules} (φ : M ⟶ N) [IsIso (φ.app ⊤)] (s : Set Γ(M, ⊤)) :
+    Submodule.span K (M := Γ(N, ⊤)) (φ.app ⊤ '' s) = ⊤ ↔ Submodule.span K s = ⊤ := by
+  have := LinearMap.CompatibleSMul.of_compHom (M := Γ(M, ⊤)) (N := Γ(N, ⊤))
+    (σ := baseRingToGlobalSections K X) (base_smul_globalSections K X _)
+    (base_smul_globalSections K X _)
+  exact φ.span_image_app_eq_top_iff K s
 
 end Span
 

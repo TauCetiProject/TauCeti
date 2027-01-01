@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Monoidal.Mod.Map
+public import TauCeti.CategoryTheory.Monoidal.Mod.Map.Basic
 public import TauCeti.CategoryTheory.Monoidal.Mod.ModuleCat
 public import TauCeti.RingTheory.Almost.Algebra
 import Mathlib.CategoryTheory.Adjunction.Unique

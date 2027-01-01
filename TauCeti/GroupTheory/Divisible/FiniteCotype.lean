@@ -11,9 +11,12 @@ public import Mathlib.NumberTheory.Padics.PadicIntegers
 
 import Mathlib.FieldTheory.Finiteness
 import TauCeti.Algebra.Group.PowMonoidHom
+import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.Algebra.Module.Torsion.Powers
+import TauCeti.Algebra.Module.Torsion.Snake
 import TauCeti.Algebra.Module.Torsion.Subgroup
 import TauCeti.GroupTheory.Divisible.Padic
+import TauCeti.GroupTheory.Index.Exact
 import TauCeti.GroupTheory.PGroup.TorsionBy
 
 /-!
@@ -28,6 +31,8 @@ sum of copies of `ℚ_p/ℤ_p` and a finite group.
   subgroup of `A`.
 * `IsAddPGroup.finite_quotient_maxDivisible`: the quotient of `A` by its maximal divisible
   subgroup is finite.
+* `AddMonoidHom.finite_torsionBy_of_surjective`: the quotient of an abelian group with finite
+  `p`-torsion by a subgroup which is a `p`-group has finite `p`-torsion.
 * `IsAddPGroup.nonempty_addEquiv_pi_padicQuotient`: a divisible `p`-group with finite
   `p`-torsion is `(ℚ_p/ℤ_p) ^ r`, where `r` is the dimension of `A[p]` over `ZMod p`.
 * `IsAddPGroup.exists_addEquiv_pi_padicQuotient_prod_quotient`: `A` is isomorphic to
@@ -44,7 +49,7 @@ sum of copies of `ℚ_p/ℤ_p` and a finite group.
 
 public section
 
-open scoped AddSubgroup
+open scoped AddSubgroup Pointwise
 
 namespace TauCeti
 
@@ -87,9 +92,8 @@ theorem _root_.IsAddPGroup.exists_range_nsmul_pow_eq_maxDivisible
     ∃ M : ℕ, (nsmulAddMonoidHom (α := A) (p ^ M)).range = maxDivisible A := by
   by_cases hp : p = 0
   · subst p
-    have : Finite A := Finite.of_surjective (A[(0 : ℕ)]).subtype fun x ↦
-      ⟨⟨x, AddSubgroup.torsionBy.nsmul_iff.mpr (zero_smul ℕ x)⟩, rfl⟩
-    exact ⟨1, by ext x; simp [maxDivisible_eq_bot_of_finite, eq_comm]⟩
+    have := AddSubgroup.finite_of_finite_torsionBy_zero A
+    exact ⟨1, by ext x; simp [maxDivisible_eq_bot_of_residuallyFinite, eq_comm]⟩
   obtain ⟨M, hM⟩ := exists_forall_range_nsmul_pow_le hA
   set D := (nsmulAddMonoidHom (α := A) (p ^ M)).range
   refine ⟨M, le_antisymm (AddSubgroup.IsDivisible.le_maxDivisible ?_)
@@ -120,6 +124,28 @@ theorem _root_.IsAddPGroup.finite_quotient_maxDivisible (hA : IsAddPGroup p A)
     rw [AddSubgroup.torsionBy.nsmul_iff, ← map_nsmul, hpair, map_zero]
   exact Finite.of_injective (fun q ↦ (⟨_, hmem q⟩ : A[(p ^ M : ℕ)]))
     fun q q' h ↦ (Prod.ext_iff.mp (e.symm.injective (congrArg Subtype.val h))).2
+
+/-- **Finite `p`-torsion passes to quotients by `p`-groups.** If `f : A → B` is a surjective
+homomorphism of abelian groups whose kernel is a `p`-group and `A` has finite `p`-torsion, then `B`
+has finite `p`-torsion. -/
+theorem _root_.AddMonoidHom.finite_torsionBy_of_surjective {B : Type*} [AddCommGroup B]
+    (f : A →+ B) (hf : Function.Surjective f) (hK : IsAddPGroup p f.ker) [Finite A[p]] :
+    Finite B[p] := by
+  by_cases hp : p = 0
+  · subst p
+    have := AddSubgroup.finite_of_finite_torsionBy_zero A
+    have := Finite.of_surjective f hf
+    infer_instance
+  have : Finite f.ker[p] := f.ker.subtype.finite_torsionBy_of_injective f.ker.subtype_injective
+  -- `K / pK` is a quotient of the finite group `K / Div(K)`, for `K = ker f`.
+  have : Finite (f.ker ⧸ (maxDivisible f.ker).toIntSubmodule) := hK.finite_quotient_maxDivisible
+  have hle : (maxDivisible f.ker).toIntSubmodule ≤ (p : ℤ) • ⊤ := fun x hx ↦ by
+    obtain ⟨y, rfl⟩ := maxDivisible_le_range_nsmul hp hx
+    exact ⟨y, trivial, by simp⟩
+  have : Finite (QuotSMulTop (p : ℤ) f.toIntLinearMap.ker) :=
+    Finite.of_surjective _ (Submodule.factor_surjective hle)
+  exact (exact_torsionByMap_torsionByδ (r := (p : ℤ)) f.toIntLinearMap.exact_subtype_ker_map
+    f.ker.subtype_injective hf).finite
 
 /-- **Divisible groups of finite cotype.** A divisible `p`-primary abelian group `A` with finite
 `p`-torsion is `(ℚ_p/ℤ_p) ^ r`, where `r` is the dimension of `A[p]` over `ZMod p`. The

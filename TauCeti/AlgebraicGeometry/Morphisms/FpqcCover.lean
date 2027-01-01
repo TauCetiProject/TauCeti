@@ -7,6 +7,8 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.FlatDescent
 public import Mathlib.AlgebraicGeometry.Sites.Fpqc
+public import Mathlib.CategoryTheory.Sites.Over
+import TauCeti.AlgebraicGeometry.Cover.Open
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
 import TauCeti.AlgebraicGeometry.Cover.Sigma
 import TauCeti.AlgebraicGeometry.Scheme.Basic
@@ -40,6 +42,8 @@ families of flat quasi-compact morphisms are examples.
   morphisms which by themselves are coverings for Mathlib's fpqc precoverage.
 * `TauCeti.AlgebraicGeometry.isFpqcCover_iff_flat_and_generate_singleton_mem_fpqcTopology`: fpqc
   covers are the flat morphisms which generate a covering sieve of the fpqc topology.
+* `TauCeti.AlgebraicGeometry.IsFpqcCover.generate_singleton_mem_fpqcTopology_over`: an fpqc cover
+  over `S` generates a covering sieve of the big fpqc site of `S`.
 * `TauCeti.AlgebraicGeometry.IsFpqcCover.sigmaDesc_of_mem_fpqcTopology`: the coproduct map of a
   small flat family generating an fpqc covering sieve is an fpqc cover.
 * `CategoryTheory.MorphismProperty.iff_of_isPullback_of_mem_fpqcTopology`: a property
@@ -211,6 +215,14 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.generate_singleton_mem_fpqcTopology_
     rw [Sieve.generate_le_iff, Presieve.singleton_le_iff, Sieve.generateSingleton_eq]
     exact ⟨g, rfl⟩
 
+/-- A morphism of schemes over `S` that is an fpqc cover generates a covering sieve of the big fpqc
+site of `S`. -/
+theorem generate_singleton_mem_fpqcTopology_over {S : Scheme.{u}} {U V : Over S} (d : U ⟶ V)
+    [IsFpqcCover d.left] :
+    Sieve.generate (Presieve.singleton d) ∈ Scheme.fpqcTopology.over S V :=
+  (Scheme.fpqcTopology.generate_singleton_mem_over_iff d).2
+    ((isFpqcCover_iff_flat_and_generate_singleton_mem_fpqcTopology d.left).1 ‹_›).2
+
 /-- Fpqc covers are effective epimorphisms. -/
 instance effectiveEpi (f : X ⟶ Y) [IsFpqcCover f] : EffectiveEpi f :=
   Scheme.fpqcTopology.effectiveEpi_of_generate_singleton_mem f
@@ -260,12 +272,9 @@ theorem isQuotientMap (f : X ⟶ Y) [IsFpqcCover f] : Topology.IsQuotientMap f :
   refine ⟨.of_isOpen_preimage_iff_isOpen fun s ↦
     ⟨fun hs ↦ ?_, fun hs ↦ hs.preimage f.continuous⟩, f.surjective⟩
   -- Over an affine open of `Y`, compose with a surjective, flat, quasi-compact restriction.
-  rw [Y.affineCover.isOpenCover_opensRange.isOpen_iff_inter]
-  intro i
+  refine Y.affineCover.isOpen_iff.2 fun i ↦ ?_
   let g := pullback.fst (Y.affineCover.f i) f
   obtain ⟨V, _, _, _⟩ := exists_opens_quasiCompact g
-  rw [Scheme.Hom.coe_opensRange, ← Set.image_preimage_eq_inter_range]
-  refine (Y.affineCover.f i).isOpenEmbedding.isOpenMap _ ?_
   -- The preimage of `s` in `V` through `g` is its preimage through `f`, by `pullback.condition`.
   have hV : (V.ι ≫ g) ⁻¹' (Y.affineCover.f i ⁻¹' s) = (V.ι ≫ pullback.snd _ f) ⁻¹' (f ⁻¹' s) :=
     Scheme.Hom.preimage_preimage_eq_of_comp_eq (by simp [g, pullback.condition]) s

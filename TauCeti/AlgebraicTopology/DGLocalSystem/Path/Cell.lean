@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Cellular.CharacteristicCube
 public import TauCeti.AlgebraicTopology.Cellular.CharacteristicMap
-public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.Pullback
+public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.Pullback.Basic
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Relative.Additivity
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Relative.FiberHomotopy.Cube
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Bimodule

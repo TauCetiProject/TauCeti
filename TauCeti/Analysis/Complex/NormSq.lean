@@ -38,6 +38,7 @@ integer `D` has norm `√|D|` (`RingHom.norm_apply_eq_sqrt_abs_of_sq_eq_intCast`
 * `Complex.sq_norm_add_mul_conj`: the squared norm of `z + μ * conj z` in real coordinates.
 * `Complex.norm_add_ofReal_sq`: the squared norm of a real translate, from `Complex.normSq_add`.
 * `Complex.norm_one_add_ofReal_mul_sq`: `‖1 + t z‖ ^ 2 = 1 + 2 t Re z + t ^ 2 ‖z‖ ^ 2` for real `t`.
+* `Complex.norm_ofReal_sq_add_one`: `‖t ^ 2 + 1‖ = 1 + t ^ 2` for real `t`.
 * `Complex.normSq_sub_ofReal`: the squared distance to a real point, in coordinates.
 * `Complex.sub_mul_sub_conj`: the monic quadratic with roots `r` and `conj r` is
   `w ^ 2 - 2 (re r) w + normSq r`, with real coefficients.
@@ -54,9 +55,11 @@ integer `D` has norm `√|D|` (`RingHom.norm_apply_eq_sqrt_abs_of_sq_eq_intCast`
 * `Complex.norm_div_sub_one_lt_one_of_re_lt_half`: the corresponding bound in the left half-plane.
 * `Real.norm_div_sub_one_lt_one_of_lt_half`: the same bound for a real argument.
 * `Complex.re_inv_one_sub_sub_one_half`, `Complex.one_half_le_re_inv_one_sub_iff`,
-  `Complex.re_inv_one_sub_eq_one_half_iff`: for `z ≠ 1`, the point `(1 - z)⁻¹` lies in the
-  half-plane `re w ≥ 1 / 2` exactly when `‖z‖ ≤ 1`, and on its boundary line exactly when
-  `‖z‖ = 1`.
+  `Complex.re_inv_one_sub_eq_one_half_iff`, `Complex.one_half_lt_re_inv_one_sub_iff`: for `z ≠ 1`,
+  the point `(1 - z)⁻¹` lies in the half-plane `re w ≥ 1 / 2` exactly when `‖z‖ ≤ 1`, on its
+  boundary line exactly when `‖z‖ = 1`, and in its interior exactly when `‖z‖ < 1`.
+* `Complex.one_add_sub_one_mul_ne_zero`: the function `1 + (z - 1) ν = z ν + (1 - ν)` does not
+  vanish for `‖z‖ ≤ 1` and `re ν < 1 / 2`.
 * `Complex.card_div_two_le_sum_re_inv_one_sub`: summed over `k` points `z ≠ 1` of the closed unit
   disc, `re (1 - z)⁻¹` is at least `k / 2`.
 * `Complex.normSq_sub_ofReal_sub_normSq_sub_ofReal`: the radical-line identity.
@@ -117,6 +120,11 @@ theorem norm_one_add_ofReal_mul_sq (z : ℂ) (t : ℝ) :
   rw [add_comm, ← ofReal_one, norm_add_ofReal_sq, norm_mul, norm_real, Real.norm_eq_abs,
     mul_pow, sq_abs, re_ofReal_mul]
   ring
+
+/-- The norm of `z ^ 2 + 1` on the real axis. -/
+theorem norm_ofReal_sq_add_one (t : ℝ) : ‖(t : ℂ) ^ 2 + 1‖ = 1 + t ^ 2 := by
+  rw [show (t : ℂ) ^ 2 + 1 = ((1 + t ^ 2 : ℝ) : ℂ) by push_cast; ring, norm_real,
+    Real.norm_of_nonneg (by positivity)]
 
 /-- The squared distance from `z` to a real point `c`, in coordinates. -/
 theorem normSq_sub_ofReal (z : ℂ) (c : ℝ) : normSq (z - c) = (z.re - c) ^ 2 + z.im ^ 2 := by
@@ -249,6 +257,26 @@ theorem re_inv_one_sub_eq_one_half_iff {z : ℂ} (hz : z ≠ 1) :
     positivity
   rw [← sub_eq_zero, re_inv_one_sub_sub_one_half hz, div_eq_zero_iff, or_iff_left hpos.ne',
     sub_eq_zero, eq_comm, pow_eq_one_iff_of_nonneg (norm_nonneg z) two_ne_zero]
+
+/-- The points that `z ↦ (1 - z)⁻¹` sends into the open half-plane `re w > 1 / 2` are exactly those
+of the open unit disc: `1 / 2 < re (1 - z)⁻¹` if and only if `‖z‖ < 1`. This includes `z = 1`, where
+both sides are false. -/
+theorem one_half_lt_re_inv_one_sub_iff {z : ℂ} : 1 / 2 < ((1 - z)⁻¹).re ↔ ‖z‖ < 1 := by
+  rcases eq_or_ne z 1 with rfl | hz
+  · norm_num
+  rw [lt_iff_le_and_ne, lt_iff_le_and_ne, one_half_le_re_inv_one_sub_iff hz, ne_comm, Ne, Ne,
+    re_inv_one_sub_eq_one_half_iff hz]
+
+/-- If `z` lies in the closed unit disc and `re ν < 1 / 2`, then `1 + (z - 1) ν = z ν + (1 - ν)`
+does not vanish. -/
+theorem one_add_sub_one_mul_ne_zero {z ν : ℂ} (hz : ‖z‖ ≤ 1) (hν : ν.re < 1 / 2) :
+    1 + (z - 1) * ν ≠ 0 := by
+  intro h
+  have h1 : z ≠ 1 := by
+    rintro rfl
+    simp at h
+  obtain rfl : ν = (1 - z)⁻¹ := eq_inv_of_mul_eq_one_right (by linear_combination -h)
+  exact hν.not_ge ((one_half_le_re_inv_one_sub_iff h1).2 hz)
 
 /-- The "radical line" identity: for real centres `c₁` and `c₂`, the difference of the two power
 functions `|z - c|² - |C - c|²` of `z` is affine in `z.re` and vanishes at `C.re`. -/

@@ -47,6 +47,9 @@ composition.
   right t-exact.
 * `CategoryTheory.Functor.preservesFiniteLimits_heartFunctor`: `pT` is left exact if `T` is left
   t-exact.
+* `CategoryTheory.Adjunction.heartFunctor_unit_app`,
+  `CategoryTheory.Adjunction.heartFunctor_counit_app`: the unit and counit of `pL ⊣ pR` are `H⁰`
+  of the unit and counit of `L ⊣ R`, composed with the canonical morphisms to and from `H⁰`.
 * `Adjunction.Triple.heartFunctor_map_standardToCostandard_app_costandardRestriction_hom_app`:
   for a triple with `F` fully faithful and `G` triangulated and t-exact, the restriction
   isomorphisms identify the image of the comparison under `pG` with the identity.
@@ -346,6 +349,36 @@ lemma toHomologyZero_heartFunctor_counit_app_hom (B : t₂.heart.FullSubcategory
       L.map (t₁.fromHomologyZero (R.obj B.obj)) ≫ adj.counit.app B.obj := by
   simpa [homEquiv_counit] using adj.toHomologyZero_heartFunctor_homEquiv_symm_hom t₁ t₂
     (t₁.homologyZero.obj (R.obj B.obj)) B (𝟙 _)
+
+/-- The unit of `pL ⊣ pR` is `H⁰` of the composite `A ⟶ R (L A) ⟶ R (H⁰ (L A))`, through the
+identification `A ≅ H⁰ A` on the heart. -/
+lemma heartFunctor_unit_app (A : t₁.heart.FullSubcategory) :
+    haveI := L.isLE_obj t₁ t₂ A.obj 0
+    (adj.heartFunctor t₁ t₂).unit.app A =
+      t₁.heartιCompHomologyZeroIso.inv.app A ≫
+        t₁.homologyZero.map (adj.unit.app A.obj ≫ R.map (t₂.toHomologyZero (L.obj A.obj))) := by
+  have := adj.isGE_obj_of_rightTExact t₁ t₂ (t₂.homologyZero.obj (L.obj A.obj)).obj 0
+  refine (t₁.homologyZeroHomEquivOfIsGE A
+    (R.obj (t₂.homologyZero.obj (L.obj A.obj)).obj)).injective ?_
+  simp only [TStructure.homologyZeroHomEquivOfIsGE_apply, ObjectProperty.FullSubcategory.comp_hom,
+    TStructure.heartιCompHomologyZeroIso_inv_app_hom, Category.assoc,
+    TStructure.toHomologyZero_map_fromHomologyZero]
+  exact adj.heartFunctor_unit_app_hom_fromHomologyZero t₁ t₂ A
+
+/-- The counit of `pL ⊣ pR` is `H⁰` of the composite `L (H⁰ (R B)) ⟶ L (R B) ⟶ B`, through the
+identification `H⁰ B ≅ B` on the heart. -/
+lemma heartFunctor_counit_app (B : t₂.heart.FullSubcategory) :
+    haveI := adj.isGE_obj_of_rightTExact t₁ t₂ B.obj 0
+    (adj.heartFunctor t₁ t₂).counit.app B =
+      t₂.homologyZero.map (L.map (t₁.fromHomologyZero (R.obj B.obj)) ≫ adj.counit.app B.obj) ≫
+        t₂.heartιCompHomologyZeroIso.hom.app B := by
+  have := L.isLE_obj t₁ t₂ (t₁.homologyZero.obj (R.obj B.obj)).obj 0
+  refine (t₂.homologyZeroHomEquivOfIsLE (L.obj (t₁.homologyZero.obj (R.obj B.obj)).obj)
+    B).injective ?_
+  simp only [TStructure.homologyZeroHomEquivOfIsLE_apply, ObjectProperty.FullSubcategory.comp_hom,
+    TStructure.heartιCompHomologyZeroIso_hom_app_hom,
+    TStructure.toHomologyZero_map_fromHomologyZero]
+  exact adj.toHomologyZero_heartFunctor_counit_app_hom t₁ t₂ B
 
 end CategoryTheory.Adjunction
 

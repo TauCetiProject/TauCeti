@@ -250,6 +250,15 @@ theorem tprod_mul_tprod (f g : ∀ i, A i) (hf : {i | f i ≠ e i}.Finite)
     ofFinite_tprod_mul_ofFinite_tprod]
   simp only [Pi.mul_apply]
 
+/-- Two linear maps out of the restricted tensor product algebra agreeing on restricted pure tensors
+are equal. -/
+theorem linearMap_ext_tprod {P : Type*} [AddCommMonoid P] [Module R P]
+    {g₁ g₂ : RestrictedTensorAlgebra R A e he →ₗ[R] P}
+    (h : ∀ f hf, g₁ (tprod R he f hf) = g₂ (tprod R he f hf)) : g₁ = g₂ := by
+  have H : g₁ ∘ₗ (linearEquiv he).symm.toLinearMap = g₂ ∘ₗ (linearEquiv he).symm.toLinearMap :=
+    RestrictedTensor.hom_ext_tprod fun f hf ↦ by simpa using h f hf
+  exact LinearMap.ext fun x ↦ by simpa using LinearMap.congr_fun H (linearEquiv he x)
+
 section lift
 
 variable {P : Type*} [NonUnitalNonAssocSemiring P] [DistribMulAction R P]

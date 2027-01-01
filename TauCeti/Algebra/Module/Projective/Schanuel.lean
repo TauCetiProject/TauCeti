@@ -37,10 +37,13 @@ instance — independent of the presentation up to summands built from projectiv
   projective presentations.
 * `TauCeti.exists_linearEquiv_comp_fst_eq_comp_snd_comp`: two maps from projective modules with
   equal ranges differ, after stabilisation, by an automorphism.
-* `TauCeti.exists_linearEquiv_comp_prodMap_comp_fst_eq`: two projective presentations of the same
-  module are stably isomorphic as arrows.
-* `LinearMap.projective_ker_of_projective_ker`: whether the kernel of a surjection from a
-  projective module is projective does not depend on the surjection.
+* `TauCeti.nonempty_ker_prod_linearEquiv_of_range_eq`: Schanuel's lemma `ker a × B ≃ₗ[R] A × ker b`
+  for two maps from projective modules with equal ranges.
+* `TauCeti.exists_linearEquiv_comp_prodMap_comp_fst_eq`: two exact pairs ending in maps with equal
+  ranges (in particular, two projective presentations of the same module) are stably isomorphic as
+  arrows.
+* `LinearMap.projective_ker_of_range_eq`: whether the kernel of a map from a projective module is
+  projective depends only on its range.
 * `LinearMap.projective_ker_of_surjective`: the kernel of a surjection between projective modules
   is projective.
 
@@ -77,17 +80,24 @@ theorem exists_comp_eq_of_range_le [AddCommMonoid A] [Module R A] [AddCommMonoid
 projective modules with the same range, then `a ∘ fst` and `b ∘ snd`, as maps `A × B → E`, differ by
 an automorphism of `A × B`.
 
-For surjective `a` and `b` this is Schanuel's lemma: the automorphism carries
+For surjective `a` and `b` this yields Schanuel's lemma
+(`TauCeti.nonempty_ker_prod_linearEquiv_of_range_eq`): the automorphism carries
 `ker (a ∘ fst) = ker a × B` onto `ker (b ∘ snd) = A × ker b`. -/
-theorem exists_linearEquiv_comp_fst_eq_comp_snd_comp [AddCommGroup A] [Module R A] [AddCommGroup B]
-    [Module R B] [Module.Projective R A]
-    [Module.Projective R B] {a : A →ₗ[R] E} {b : B →ₗ[R] E} (h : range a = range b) :
+theorem exists_linearEquiv_comp_fst_eq_comp_snd_comp [AddCommGroup A] [Module R A]
+    [AddCommMonoid B] [Module R B] [Module.Projective R A] [Module.Projective R B]
+    {a : A →ₗ[R] E} {b : B →ₗ[R] E} (h : range a = range b) :
     ∃ e : (A × B) ≃ₗ[R] (A × B), a ∘ₗ fst R A B = b ∘ₗ snd R A B ∘ₗ e.toLinearMap := by
   obtain ⟨α, hα⟩ := exists_comp_eq_of_range_le h.le
   obtain ⟨β, hβ⟩ := exists_comp_eq_of_range_le h.ge
-  -- The shears `(x, y) ↦ (x, y + α x)` and `(x, y) ↦ (x + β y, y)` both turn the two maps
-  -- into `a.coprod b`.
-  let θ₁ : (A × B) ≃ₗ[R] (A × B) := (LinearEquiv.refl R A).skewProd (.refl R B) α
+  -- The shears `(x, y) ↦ (x, y + α x)` (inverted using `α (-x)`) and `(x, y) ↦ (x + β y, y)`
+  -- both turn the two maps into `a.coprod b`.
+  let θ₁ : (A × B) ≃ₗ[R] (A × B) :=
+    { toFun := fun p => (p.1, p.2 + α p.1)
+      map_add' := fun p q => Prod.ext rfl (by simp [add_add_add_comm])
+      map_smul' := fun r p => Prod.ext rfl (by simp [smul_add])
+      invFun := fun p => (p.1, p.2 + α (-p.1))
+      left_inv := fun p => Prod.ext rfl (by simp [add_assoc, ← map_add])
+      right_inv := fun p => Prod.ext rfl (by simp [add_assoc, ← map_add]) }
   let θ₂ : (A × B) ≃ₗ[R] (A × B) :=
     ((LinearEquiv.prodComm R A B).trans ((LinearEquiv.refl R B).skewProd (.refl R A) β)).trans
       (LinearEquiv.prodComm R B A)
@@ -98,6 +108,22 @@ theorem exists_linearEquiv_comp_fst_eq_comp_snd_comp [AddCommGroup A] [Module R 
   refine ⟨θ₂.symm.trans θ₁, LinearMap.ext fun x => ?_⟩
   have := LinearMap.congr_fun (h₂.trans h₁.symm) (θ₂.symm x)
   simpa using this
+
+/-- **Schanuel's lemma.** If `a : A → E` and `b : B → E` are maps from projective modules with the
+same range, then `ker a × B ≃ₗ[R] A × ker b`. -/
+theorem nonempty_ker_prod_linearEquiv_of_range_eq [AddCommGroup A] [Module R A]
+    [AddCommMonoid B] [Module R B] [Module.Projective R A] [Module.Projective R B]
+    {a : A →ₗ[R] E} {b : B →ₗ[R] E} (h : range a = range b) :
+    Nonempty ((ker a × B) ≃ₗ[R] (A × ker b)) := by
+  obtain ⟨e, he⟩ := exists_linearEquiv_comp_fst_eq_comp_snd_comp h
+  have he' (x : A × B) : a x.1 = b (e x).2 := LinearMap.congr_fun he x
+  refine ⟨{
+    toFun := fun p => ((e (p.1, p.2)).1, ⟨(e (p.1, p.2)).2, by simp [← he']⟩)
+    invFun := fun q => (⟨(e.symm (q.1, q.2)).1, by simp [he']⟩, (e.symm (q.1, q.2)).2)
+    map_add' := fun p q => by ext <;> simp [← Prod.mk_add_mk]
+    map_smul' := fun r p => by ext <;> simp [← Prod.smul_mk]
+    left_inv := fun p => by simp
+    right_inv := fun q => by simp }⟩
 
 end EqualRange
 
@@ -132,85 +158,66 @@ end LiftPresentation
 section Presentation
 
 variable {M P₀ P₁ Q₀ Q₁ : Type*} [AddCommMonoid M] [Module R M]
-  [AddCommGroup P₀] [Module R P₀] [AddCommGroup P₁] [Module R P₁]
-  [AddCommGroup Q₀] [Module R Q₀] [AddCommGroup Q₁] [Module R Q₁]
+  [AddCommGroup P₀] [Module R P₀] [AddCommMonoid P₁] [Module R P₁]
+  [AddCommMonoid Q₀] [Module R Q₀] [AddCommGroup Q₁] [Module R Q₁]
   [Module.Projective R P₀] [Module.Projective R P₁]
   [Module.Projective R Q₀] [Module.Projective R Q₁]
 
-/-- **Two projective presentations are stably isomorphic arrows.** Let `P₁ → P₀ → M → 0` and
-`Q₁ → Q₀ → M → 0` be projective presentations of the same module, with first maps `f` and `g`.
-Enlarge `f` to `(f ⊕ id_{Q₀}) ∘ fst : (P₁ × Q₀) × (P₀ × Q₁) → P₀ × Q₀` and `g` to
-`(id_{P₀} ⊕ g) ∘ snd`, on the same source and target. These two arrows are isomorphic: there are
-automorphisms `e₀` of the target and `e₁` of the source with `e₀ ∘ (f ⊕ id) ∘ fst =
-(id ⊕ g) ∘ snd ∘ e₁`.
+/-- **Two projective presentations are stably isomorphic arrows.** Let `P₁ → P₀ → M` and
+`Q₁ → Q₀ → M` be exact pairs of maps from projective modules whose second maps have the same range
+(for instance, two projective presentations of `M`), with first maps `f` and `g`. Enlarge `f` to
+`(f ⊕ id_{Q₀}) ∘ fst : (P₁ × Q₀) × (P₀ × Q₁) → P₀ × Q₀` and `g` to `(id_{P₀} ⊕ g) ∘ snd`, on the
+same source and target. These two arrows are isomorphic: there are automorphisms `e₀` of the target
+and `e₁` of the source with `e₀ ∘ (f ⊕ id) ∘ fst = (id ⊕ g) ∘ snd ∘ e₁`.
 
-The presentations need not be finite, and the presented module is arbitrary. -/
+The presentations need not be finite, and the target module is arbitrary. -/
 theorem exists_linearEquiv_comp_prodMap_comp_fst_eq {f : P₁ →ₗ[R] P₀} {π : P₀ →ₗ[R] M}
-    {g : Q₁ →ₗ[R] Q₀} {ρ : Q₀ →ₗ[R] M} (hf : Function.Exact f π) (hπ : Function.Surjective π)
-    (hg : Function.Exact g ρ) (hρ : Function.Surjective ρ) :
+    {g : Q₁ →ₗ[R] Q₀} {ρ : Q₀ →ₗ[R] M} (hf : Function.Exact f π) (hg : Function.Exact g ρ)
+    (h : range π = range ρ) :
     ∃ (e₀ : (P₀ × Q₀) ≃ₗ[R] (P₀ × Q₀))
       (e₁ : ((P₁ × Q₀) × (P₀ × Q₁)) ≃ₗ[R] ((P₁ × Q₀) × (P₀ × Q₁))),
       e₀.toLinearMap ∘ₗ f.prodMap id ∘ₗ fst R (P₁ × Q₀) (P₀ × Q₁) =
         (id : P₀ →ₗ[R] P₀).prodMap g ∘ₗ snd R (P₁ × Q₀) (P₀ × Q₁) ∘ₗ e₁.toLinearMap := by
-  -- Schanuel's lemma on the two surjections onto `M`.
-  obtain ⟨e₀, he₀⟩ := exists_linearEquiv_comp_fst_eq_comp_snd_comp
-    (a := π) (b := ρ) (by rw [range_eq_top.mpr hπ, range_eq_top.mpr hρ])
-  -- It carries `ker (π ∘ fst) = range f × Q₀` onto `ker (ρ ∘ snd) = P₀ × range g`.
-  have hker : ∀ x : P₀ × Q₀, x ∈ range (f.prodMap (id : Q₀ →ₗ[R] Q₀)) ↔
-      e₀ x ∈ range ((id : P₀ →ₗ[R] P₀).prodMap g) := by
-    intro x
-    have hx := LinearMap.congr_fun he₀ x
-    simp only [coe_comp, Function.comp_apply, coe_fst, coe_snd, LinearEquiv.coe_toLinearMap] at hx
-    rw [range_prodMap, range_prodMap, range_id, range_id, Submodule.mem_prod,
-      Submodule.mem_prod, ← hf.linearMap_ker_eq, ← hg.linearMap_ker_eq, mem_ker, mem_ker, hx]
-    simp
-  -- Schanuel's lemma again, on the two first maps, which now have the same range.
-  obtain ⟨e₁, he₁⟩ := exists_linearEquiv_comp_fst_eq_comp_snd_comp
-    (a := e₀.toLinearMap ∘ₗ f.prodMap (id : Q₀ →ₗ[R] Q₀))
-    (b := (id : P₀ →ₗ[R] P₀).prodMap g) <| by
-      ext y
-      refine ⟨?_, fun hy => ?_⟩
-      · rintro ⟨x, rfl⟩
-        exact (hker _).mp (mem_range_self _ x)
-      · obtain ⟨x, hx⟩ := (hker (e₀.symm y)).mpr (by simpa using hy)
-        exact ⟨x, by simp [hx]⟩
-  exact ⟨e₀, e₁, he₁⟩
+  -- Schanuel's lemma on `π` and `ρ`.
+  obtain ⟨e₀, he₀⟩ := exists_linearEquiv_comp_fst_eq_comp_snd_comp h
+  -- `e₀` carries `ker (π ∘ fst) = range f × Q₀` onto `ker (ρ ∘ snd) = P₀ × range g`.
+  have hrange : range ((id : P₀ →ₗ[R] P₀).prodMap g) =
+      range (e₀.toLinearMap ∘ₗ f.prodMap (id : Q₀ →ₗ[R] Q₀)) := by
+    ext y
+    obtain ⟨x, rfl⟩ := e₀.surjective y
+    have hx : π x.1 = ρ (e₀ x).2 := LinearMap.congr_fun he₀ x
+    simp [range_comp, Submodule.mem_map_equiv, range_prodMap,
+      ← hf.linearMap_ker_eq, ← hg.linearMap_ker_eq, hx]
+  -- Schanuel's lemma again on the two first maps, which now have the same range.
+  obtain ⟨e₁', he₁'⟩ := exists_linearEquiv_comp_fst_eq_comp_snd_comp hrange
+  let c := LinearEquiv.prodComm R (P₁ × Q₀) (P₀ × Q₁)
+  refine ⟨e₀, (c.trans e₁'.symm).trans c.symm, LinearMap.ext fun x => ?_⟩
+  simpa [c] using (LinearMap.congr_fun he₁' (e₁'.symm (c x))).symm
 
 end Presentation
 
 section Kernel
 
-variable {R : Type*} [Semiring R] {M P Q : Type*} [AddCommMonoid M] [Module R M]
-  [AddCommGroup P] [Module R P] [AddCommGroup Q] [Module R Q]
+variable {M P Q : Type*} [AddCommMonoid M] [Module R M]
+  [AddCommGroup P] [Module R P] [AddCommMonoid Q] [Module R Q]
   [Module.Projective R P] [Module.Projective R Q]
 
-/-- **Projectivity of the kernel does not depend on the projective presentation.** If `f : P → M`
-and `g : Q → M` are surjections from projective modules and `ker g` is projective, then so is
-`ker f`: by Schanuel's lemma `ker f × Q ≃ P × ker g`, of which `ker f` is a direct summand. -/
-theorem _root_.LinearMap.projective_ker_of_projective_ker (f : P →ₗ[R] M)
-    (hf : Function.Surjective f) (g : Q →ₗ[R] M) (hg : Function.Surjective g)
-    [Module.Projective R (ker g)] : Module.Projective R (ker f) := by
-  obtain ⟨e, he⟩ := exists_linearEquiv_comp_fst_eq_comp_snd_comp (a := f) (b := g)
-    (by rw [range_eq_top.mpr hf, range_eq_top.mpr hg])
-  have he' (x : P × Q) : f x.1 = g (e x).2 := congr($he x)
-  -- `e` carries `ker f × Q` onto `P × ker g`; restrict it to `ker f × 0` and invert it.
-  let a : ker f →ₗ[R] P × Q := e.toLinearMap ∘ₗ inl R P Q ∘ₗ (ker f).subtype
-  let b : P × ker g →ₗ[R] P := fst R P Q ∘ₗ e.symm.toLinearMap ∘ₗ id.prodMap (ker g).subtype
-  have ha (x : ker f) : snd R P Q (a x) ∈ ker g := by simp [a, ← he']
-  have hb (y : P × ker g) : b y ∈ ker f := by simp [b, he']
-  let i : ker f →ₗ[R] P × ker g := (fst R P Q ∘ₗ a).prod ((snd R P Q ∘ₗ a).codRestrict _ ha)
-  refine .of_split i (b.codRestrict _ hb) (LinearMap.ext fun x ↦ Subtype.ext ?_)
-  simp [i, a, b]
+/-- **Projectivity of the kernel depends only on the range.** If `f : P → M` and `g : Q → M` are
+maps from projective modules with the same range and `ker g` is projective, then so is `ker f`. -/
+theorem _root_.LinearMap.projective_ker_of_range_eq (f : P →ₗ[R] M) (g : Q →ₗ[R] M)
+    (h : range f = range g) [Module.Projective R (ker g)] : Module.Projective R (ker f) := by
+  obtain ⟨e⟩ := nonempty_ker_prod_linearEquiv_of_range_eq h
+  exact .of_split (e.toLinearMap ∘ₗ inl R (ker f) Q)
+    (fst R (ker f) Q ∘ₗ e.symm.toLinearMap) (by ext; simp)
 
-/-- **The kernel of a surjection between projective modules is projective.** This is the case
-`g = id` of `LinearMap.projective_ker_of_projective_ker`, since `ker id` is zero. -/
-theorem _root_.LinearMap.projective_ker_of_surjective {N : Type*} [AddCommGroup N] [Module R N]
+/-- **The kernel of a surjection between projective modules is projective.** -/
+theorem _root_.LinearMap.projective_ker_of_surjective {N : Type*} [AddCommMonoid N] [Module R N]
     [Module.Projective R N] (f : P →ₗ[R] N) (hf : Function.Surjective f) :
     Module.Projective R (ker f) :=
   have : Module.Projective R (ker (id : N →ₗ[R] N)) :=
     .of_split (0 : _ →ₗ[R] PUnit.{1}) 0 (LinearMap.ext fun x ↦ Subtype.ext
         (mem_ker.mp x.property).symm)
-  f.projective_ker_of_projective_ker hf id Function.surjective_id
+  f.projective_ker_of_range_eq id (by rw [range_eq_top.mpr hf, range_id])
 
 end Kernel
 

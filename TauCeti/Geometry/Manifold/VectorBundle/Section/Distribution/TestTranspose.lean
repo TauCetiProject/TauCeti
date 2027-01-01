@@ -56,13 +56,17 @@ a cutoff: for each `g` as above the map `φ ↦ g Aᵗ φ` between the dual-dens
 * `LinearMap.cutoffTestDensityTranspose`: the continuous linear map `φ ↦ g Aᵗ φ`.
 * `LinearMap.extendCompactlySupportedBundleDistribution`: the action of `A` on compactly supported
   distributional sections, computed by any cutoff
-  (`LinearMap.extendCompactlySupportedBundleDistribution_apply`). It is continuous on the
-  distributional sections supported in a fixed compact set
+  (`LinearMap.extendCompactlySupportedBundleDistribution_apply`). After a cutoff it is the
+  transpose of `φ ↦ g Aᵗ φ`
+  (`LinearMap.extendCompactlySupportedBundleDistribution_cutoffDualCLM_apply`), so it is continuous
+  on the distributional sections supported in a fixed compact set
   (`LinearMap.exists_forall_extendCompactlySupportedBundleDistribution_eq`). When `A` has a
   density transpose, it extends `A`
-  (`LinearMap.extendCompactlySupportedBundleDistribution_ofSection`). It is additive in operators
-  with density transposes and homogeneous in all operators
+  (`LinearMap.extendCompactlySupportedBundleDistribution_ofSection`); when it has none, the action
+  is `0` (`LinearMap.extendCompactlySupportedBundleDistribution_eq_zero_of_not_exists`). It is
+  additive in operators with density transposes and homogeneous in all operators
   (`LinearMap.extendCompactlySupportedBundleDistribution_add`,
+  `LinearMap.extendCompactlySupportedBundleDistribution_sub`,
   `LinearMap.extendCompactlySupportedBundleDistribution_smul`).
 * `LinearMap.extendCompactlySupportedBundleDistribution_eq_extendBundleDistributionCLM`: for a map
   between bundle tests this is `ContinuousLinearMap.extendBundleDistributionCLM`.
@@ -499,6 +503,37 @@ theorem extendCompactlySupportedBundleDistribution_apply
       T.val (A.cutoffTestDensityTranspose g hg φ) :=
   extendAux_apply T hg hg1 φ
 
+/-- **The action after a cutoff.** For a compactly supported smooth function `g` and a
+distributional section `T`, compactly supported or not, `(A (g T)) φ = T (g Aᵗ φ)`. In particular
+`(A (g T)) φ` depends continuously on `T`. -/
+theorem extendCompactlySupportedBundleDistribution_cutoffDualCLM_apply
+    {g : C^∞⟮J, N; 𝓘(ℝ, ℝ), ℝ⟯} (hg : HasCompactSupport g) (T : BundleDistribution J N F' W)
+    (φ : DualDensityTest I M F V) :
+    A.extendCompactlySupportedBundleDistribution (BundleTest.cutoffDualCLM g hg T) φ =
+      T (A.cutoffTestDensityTranspose g hg φ) := by
+  -- Compute with a cutoff `h` equal to `1` near the support of `g`; then `g h = g`.
+  obtain ⟨h, hh, hh1⟩ := hg.isCompact.exists_contMDiffMap_one_nhds_hasCompactSupport J
+  rw [extendCompactlySupportedBundleDistribution_apply _ hh (hh1.filter_mono (nhdsSet_mono
+    (BundleTest.dsupport_cutoffDualCLM_subset hg T))), BundleTest.coe_cutoffDualCLM,
+    BundleTest.smulLeftDualCLM_apply]
+  refine congrArg T (BundleTest.ext fun y ↦ ?_)
+  simp only [BundleTest.smulLeftCLM_apply, cutoffTestDensityTranspose_apply]
+  by_cases hy : y ∈ tsupport g
+  · rw [hh1.self_of_nhdsSet y hy, one_smul]
+  · rw [image_eq_zero_of_notMem_tsupport hy, zero_smul, zero_smul]
+
+/-- The action of an operator without a density transpose is `0` by convention. -/
+theorem extendCompactlySupportedBundleDistribution_eq_zero_of_not_exists
+    (h : ¬∃ B, A.IsTestDensityTranspose B) :
+    A.extendCompactlySupportedBundleDistribution = 0 := by
+  refine LinearMap.ext fun T ↦ DFunLike.ext _ _ fun φ ↦ ?_
+  obtain ⟨g, hg, hg1⟩ := (BundleTest.mem_compactlySupportedDual.1
+    T.property).exists_contMDiffMap_one_nhds_hasCompactSupport J
+  have h0 : A.cutoffTestDensityTranspose g hg φ = 0 :=
+    BundleTest.ext fun y ↦ by simp [testDensityTranspose_eq_zero_of_not_exists h]
+  rw [extendCompactlySupportedBundleDistribution_apply T hg hg1, h0, map_zero,
+    LinearMap.zero_apply, _root_.zero_apply]
+
 /-- **The action of a sum** of operators with density transposes is the sum of their actions. -/
 theorem extendCompactlySupportedBundleDistribution_add
     {A' : BundleTest J F' W →ₗ[ℝ] Cₛ^∞⟮I; F, V⟯} (hA : ∃ B, A.IsTestDensityTranspose B)
@@ -527,6 +562,19 @@ theorem extendCompactlySupportedBundleDistribution_smul (c : ℝ)
     extendCompactlySupportedBundleDistribution_apply T hg hg1,
     extendCompactlySupportedBundleDistribution_apply T hg hg1, ← map_smul]
   exact congrArg _ (BundleTest.ext fun y ↦ by simp [smul_comm c (g y)])
+
+/-- **The action of a difference** of operators with density transposes is the difference of their
+actions. -/
+theorem extendCompactlySupportedBundleDistribution_sub
+    {A' : BundleTest J F' W →ₗ[ℝ] Cₛ^∞⟮I; F, V⟯} (hA : ∃ B, A.IsTestDensityTranspose B)
+    (hA' : ∃ B, A'.IsTestDensityTranspose B) :
+    (A - A').extendCompactlySupportedBundleDistribution =
+      A.extendCompactlySupportedBundleDistribution -
+        A'.extendCompactlySupportedBundleDistribution := by
+  obtain ⟨B', hB'⟩ := hA'
+  rw [sub_eq_add_neg, ← neg_one_smul ℝ A',
+    extendCompactlySupportedBundleDistribution_add hA ⟨_, hB'.smul (-1)⟩,
+    extendCompactlySupportedBundleDistribution_smul, neg_one_smul, ← sub_eq_add_neg]
 
 variable (A) in
 /-- **Continuity of the action on the distributional sections supported in a fixed compact set.**

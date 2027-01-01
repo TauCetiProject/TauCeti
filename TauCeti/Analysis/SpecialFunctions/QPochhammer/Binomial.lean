@@ -152,16 +152,9 @@ where `(q ^ k; q)_m / (q; q)_m = [m + k - 1, m]_q`. -/
 theorem hasSum_gaussianBinomial_mul_pow {q z : 𝕜} (hq : ‖q‖ < 1) (hz : ‖z‖ < 1) (k : ℕ) :
     HasSum (fun m ↦ gaussianBinomial q (m + k - 1) m * z ^ m) (qPochhammer z q k)⁻¹ := by
   -- The factor `(z q ^ k; q)_∞`, common to the two infinite products, does not vanish.
-  have hne : ∏' n : ℕ, (1 - z * q ^ k * q ^ n) ≠ 0 := by
-    simp only [sub_eq_add_neg]
-    refine tprod_one_add_ne_zero_of_summable (fun n ↦ ?_) ?_
-    · rw [← sub_eq_add_neg, mul_assoc, ← pow_add]
-      refine one_sub_ne_zero_of_norm_lt_one ?_
-      rw [norm_mul, norm_pow]
-      exact (mul_le_of_le_one_right (norm_nonneg _)
-        (pow_le_one₀ (norm_nonneg _) hq.le)).trans_lt hz
-    · simpa [norm_pow] using
-        (summable_geometric_of_lt_one (norm_nonneg q) hq).mul_left ‖z * q ^ k‖
+  have hzk := (norm_mul_pow_le_of_norm_le_one z hq.le k).trans_lt hz
+  have hne := (tprod_one_sub_mul_pow_ne_zero_iff hq _).2
+    (qPochhammer_ne_zero_of_norm_lt_one hzk hq.le)
   have h := hasSum_qPochhammer_mul_pow_div_qPochhammer (q ^ k) hq hz
   rw [tprod_one_sub_mul_pow_eq_qPochhammer_mul hq z k, mul_comm (q ^ k) z,
     div_mul_cancel_right₀ hne] at h

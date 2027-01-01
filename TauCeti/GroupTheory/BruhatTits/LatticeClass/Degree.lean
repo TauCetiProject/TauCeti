@@ -37,6 +37,8 @@ elements, every vertex of the tree of `SL₂(K)` therefore has exactly `q + 1` n
 * `TauCeti.LatticeClass.eq_of_mem_neighborEquiv`: for `dim_K V ≤ 2`, a neighbour of the class of
   `L` is determined by one vector of its representative outside `𝔪 L`.
 * `TauCeti.LatticeClass.neighborSet_nonempty`: if `dim_K V ≥ 2`, every vertex has a neighbour.
+* `TauCeti.LatticeClass.finite_neighborSet`: if the residue field is finite, every vertex has
+  finitely many neighbours.
 * `TauCeti.LatticeClass.neighborProjectivizationEquiv`: for `dim_K V = 2`, the neighbours of the
   class of `L` are the points of the projective line `ℙ(κ ⊗[O] L)`;
   `submodule_neighborProjectivizationEquiv` identifies the point of a neighbour with its line.
@@ -109,6 +111,14 @@ theorem neighborSet_nonempty (hV : 2 ≤ finrank K V) (x : LatticeClass O K V) :
   obtain ⟨W, hW⟩ := Submodule.exists_ne_bot_and_ne_top_of_two_le_finrank
     ((Submodule.IsFullLattice.finrank_residueField_tensorProduct K (L : Submodule O V)).symm ▸ hV)
   exact ⟨_, ((neighborSubspaceEquiv L).symm ⟨W, hW⟩).property⟩
+
+/-- If the residue field of `O` is finite, every lattice class has finitely many neighbours. -/
+instance finite_neighborSet [Finite (ResidueField O)] (x : LatticeClass O K V) :
+    Finite ((graph O K V).neighborSet x) := by
+  induction x using ind with | h L => ?_
+  have := Submodule.IsLattice.finite K (L : Submodule O V)
+  have : Finite (ResidueField O ⊗[O] L) := Module.finite_of_finite (ResidueField O)
+  exact .of_equiv _ (neighborSubspaceEquiv L).symm
 
 /-- **The neighbours of a vertex of the tree.** When `V` is a plane, the classes adjacent to the
 class of a full lattice `L` correspond to the points of the projective line `ℙ(κ ⊗[O] L)` over

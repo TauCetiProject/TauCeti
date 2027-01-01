@@ -302,6 +302,19 @@ theorem finiteSubextensionSpecOverCone_π_app_left (E : FiniteSubextension K L) 
   rw [← finiteSubextensionSpecCone_π_app K L E, Category.assoc, Category.assoc, eqToHom_trans,
     eqToHom_refl, Category.comp_id]
 
+/-- The projections of `finiteSubextensionSpecOverCone` are morphisms over `Spec K`. -/
+@[reassoc]
+theorem finiteSubextensionSpecOverCone_π_app_left_comp_toBase_app
+    (E : (FiniteSubextension K L)ᵒᵖ) :
+    ((finiteSubextensionSpecOverCone K L g).π.app E).left ≫
+      (finiteSubextensionSpecToBase K L).app E = Spec.algebraMap K L := by
+  -- By definition the scheme morphism underlying the projection does not depend on `g`, so this is
+  -- the compatibility of the cone over `𝟙 (Spec K)` with the structure morphisms.
+  have h : ((finiteSubextensionSpecOverCone K L g).π.app E).left ≫
+      (finiteSubextensionSpecToBase K L).app E ≫ 𝟙 _ = Spec.algebraMap K L ≫ 𝟙 _ :=
+    Over.w ((finiteSubextensionSpecOverCone K L (𝟙 _)).π.app E)
+  simpa only [Category.comp_id] using h
+
 end Over
 
 variable [Algebra.IsAlgebraic K L]

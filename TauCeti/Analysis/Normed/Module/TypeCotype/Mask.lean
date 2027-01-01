@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Module.TypeCotype.ProductRandomization
 public import TauCeti.Probability.RandomSums.CoefficientLaw
 public import TauCeti.Probability.RandomSums.MomentBound.Double
+import TauCeti.Data.ENNReal.Inv
 import TauCeti.Data.ENNReal.Mul
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Function.Lp.Indicator
@@ -15,6 +16,7 @@ import TauCeti.Order.Fin.Embedding
 import TauCeti.Probability.RandomSums.Bochner
 import TauCeti.Probability.RandomSums.MomentBound.Complex
 import TauCeti.Probability.RandomSums.Norm.Index
+import TauCeti.Probability.RandomSums.Norm.Sign
 import TauCeti.Probability.RandomSums.UnitRandomization
 
 /-!
@@ -40,7 +42,8 @@ at most their product:
 * `TauCeti.TypeCotype.maskConst_le_maskConst_full`: `Δₛ ≤ αₛ`;
 * `TauCeti.TypeCotype.alphaPlus_le_maskConst_full`: `αₛ⁺ ≤ αₛ`;
 * `TauCeti.TypeCotype.alphaMinus_le_maskConst_full`: `αₛ⁻ ≤ αₛ`;
-* `TauCeti.TypeCotype.maskConst_full_le_alphaPlus_mul_alphaMinus`: `αₛ ≤ αₛ⁺ αₛ⁻`.
+* `TauCeti.TypeCotype.maskConst_full_le_alphaPlus_mul_alphaMinus`: `αₛ ≤ αₛ⁺ αₛ⁻`. This upper
+  bound holds for every symmetric probability law, including a standard Gaussian law.
 
 The two lower bounds average over independent entry multipliers: by
 `MeasureTheory.Measure.lawNorm_eq_eLpNorm_doubleNorm_smul`, the random norm with independent entry
@@ -54,6 +57,12 @@ The triangular constant also controls every threshold multiplier on a rectangula
 keeps the entries `(i, j)` with `c j ≤ r i` for arbitrary labels of the rows and columns in a
 linear order (`TauCeti.TypeCotype.doubleNorm_ite_le_maskConst_lower_mul`): sorting rows and
 columns together by their labels makes the kept entries lower triangular.
+
+Rotating the rows and columns of an array compares different coefficient laws: for a σ-finite law
+`g` invariant under every scalar of norm one, both mask constants are at most those of any
+unimodular probability law, symmetric or not
+(`TauCeti.TypeCotype.maskConst_le_maskConst_of_symmetricLaw`). On complex spaces the constants for
+uniform phases are therefore at most those for real signs.
 
 For every coefficient law the mask constants are stable under embeddings, and for a σ-finite
 law under passage to Bochner spaces:
@@ -182,6 +191,12 @@ theorem maskConst_le_maskConst_full : maskConst E M ν s ≤ maskConst E .full �
   exact iSup_le fun k ↦ iSup_le fun x ↦ iSup_le fun a ↦ iSup_le fun ha ↦
     div_le_maskConst x ha.full
 
+/-- The triangular truncation constant `Δₛ` is at most the mask constant of either class. -/
+theorem maskConst_lower_le : maskConst E .lower ν s ≤ maskConst E M ν s := by
+  cases M with
+  | full => exact maskConst_le_maskConst_full
+  | lower => exact le_rfl
+
 /-- Two-sided comparisons of double random norms along a linear map transport either mask
 constant with the product of the comparison multipliers. The coefficient laws and moments may
 differ. The multiplier `A` may be infinite, but `B` must be finite to control the double norm of
@@ -196,27 +211,15 @@ theorem _root_.LinearMap.maskConst_le_mul_of_doubleNorm_le
     maskConst E M μ q ≤ A * B * maskConst F M ν p := by
   rw [maskConst_def]
   refine iSup_le fun n ↦ iSup_le fun x ↦ iSup_le fun a ↦ iSup_le fun ha ↦ ?_
-  rcases eq_or_ne B 0 with rfl | hB₀
-  · have hp : doubleNorm ν p (fun ij ↦ f ((a • x) ij)) = 0 := by simpa using hqp n (a • x)
-    have hq := hpq n (a • x)
-    rw [hp, mul_zero] at hq
-    simp [le_antisymm hq zero_le]
   let y := fun ij ↦ f (x ij)
   have hmap : (fun ij ↦ f ((a • x) ij)) = a • y := by
     funext ij
     simp only [y, Pi.smul_apply', map_smul]
-  have h := hpq n (a • x)
-  rw [hmap] at h
-  calc doubleNorm μ q (a • x) / doubleNorm μ q x
-      ≤ A * doubleNorm ν p (a • y) / doubleNorm μ q x := ENNReal.div_le_div_right h _
-    _ = A * B * (doubleNorm ν p (a • y) / (B * doubleNorm μ q x)) := by
-        rw [mul_div_assoc, ← ENNReal.mul_div_mul_left _ _ hB₀ hB, mul_div_assoc, mul_assoc]
-    _ ≤ A * B * (doubleNorm ν p (a • y) / doubleNorm ν p y) := by
-        gcongr
-        exact hqp n x
-    _ ≤ A * B * maskConst F M ν p := by
-        gcongr
-        exact div_le_maskConst y ha
+  refine ENNReal.div_le_mul_mul_of_le_mul (hpq n (a • x)) (hqp n x) ?_ hB ?_
+  · rw [hmap]
+    exact div_le_maskConst y ha
+  · intro hB₀
+    simpa [hB₀] using hqp n (a • x)
 
 end NormedField
 
@@ -309,6 +312,28 @@ theorem maskConst_le_iff [ν.IsNegInvariant] (hν : ∀ᵐ z ∂ν, ‖z‖ = 1)
   ⟨fun h _ x _ ha ↦ (doubleNorm_smul_le_maskConst_mul hν x ha).trans (mul_le_mul_left h _),
     maskConst_le_of_forall⟩
 
+/-- **Changing the coefficient law.** Both mask constants for a sigma-finite law invariant under
+every scalar of norm one are at most those for any unimodular probability law, which need not be
+symmetric. This holds at every moment, including infinity. -/
+theorem maskConst_le_maskConst_of_symmetricLaw {E : Type*} [SeminormedAddCommGroup E]
+    [NormedSpace 𝕜 E] {g : Measure 𝕜} [SigmaFinite g] (hg : SymmetricLaw 𝕜 id g)
+    (hν : ∀ᵐ z ∂ν, ‖z‖ = 1) : maskConst E M g s ≤ maskConst E M ν s := by
+  rcases eq_or_ne (maskConst E M ν s) ∞ with hC | hC
+  · exact hC ▸ le_top
+  refine maskConst_le_of_forall fun k x a ha ↦ ?_
+  have hm (y : Fin k × Fin k → E) : Measurable fun w : (Fin k → 𝕜) × (Fin k → 𝕜) ↦
+      doubleNorm ν s ((fun ij : Fin k × Fin k ↦ w.1 ij.1 * w.2 ij.2) • y) :=
+    (measurable_doubleNorm_smul y).comp (by fun_prop :
+      Measurable fun (w : (Fin k → 𝕜) × (Fin k → 𝕜)) (ij : Fin k × Fin k) ↦ w.1 ij.1 * w.2 ij.2)
+  rw [doubleNorm_eq_eLpNorm_doubleNorm_smul hg hν, doubleNorm_eq_eLpNorm_doubleNorm_smul hg hν]
+  refine eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' s (hm _).aestronglyMeasurable
+    (.of_forall fun w ↦ ?_)
+  rw [smul_comm]
+  -- The finite test holds for each rotated array because the constant for `ν` is finite.
+  simpa only [eNorm_eq_self] using (ENNReal.div_le_iff_le_mul (.inr hC)
+    (.inl (doubleNorm_ne_top_of_ae_norm_le_one (hν.mono fun _ hz ↦ hz.le) _))).1
+    (div_le_maskConst _ ha)
+
 /-- For a unimodular probability law and a nonzero moment, every mask constant of a nontrivial
 space is at least one, by arrays with a single entry. The law need not be symmetric. -/
 theorem one_le_maskConst [Nontrivial E] (hν : ∀ᵐ z ∂ν, ‖z‖ = 1) (hs : s ≠ 0) :
@@ -400,22 +425,40 @@ theorem alphaMinus_le_maskConst_full (hν : IsUnitLaw ν) :
     rw [← hl, ← hd]
     exact doubleNorm_le_maskConst_full_mul hν y
 
-/-- For a unit probability law and `1 ≤ s ≤ ∞`, the full mask constant `αₛ` is at most the
-product of the comparison constants `αₛ⁺` and `αₛ⁻`: pass to independent entry coefficients,
-contract there, and return to products of row and column coefficients. -/
-theorem maskConst_full_le_alphaPlus_mul_alphaMinus (hν : IsUnitLaw ν) (hs : 1 ≤ s) :
+/-- **The upper bound `αₛ ≤ αₛ⁺ αₛ⁻` for symmetric laws.** For `1 ≤ s ≤ ∞` and a probability law
+invariant under every scalar of norm one, possibly with infinite `s`-th moment, the full mask
+constant is at most the product of the two comparison constants. -/
+theorem maskConst_full_le_alphaPlus_mul_alphaMinus (hν : SymmetricLaw 𝕜 id ν) (hs : 1 ≤ s) :
     maskConst E .full ν s ≤ alphaPlus E ν s * alphaMinus E ν s := by
-  have := hν.symmetricLaw.isNegInvariant
-  refine maskConst_le_of_forall fun k x a ha ↦ ?_
-  calc doubleNorm ν s (a • x) ≤ alphaMinus E ν s * lawNorm ν s (a • x) :=
-        doubleNorm_le_alphaMinus_mul hν.ae_norm_eq_one _
-    _ ≤ alphaMinus E ν s * lawNorm ν s x := by
-        gcongr
-        simpa using lawNorm_smul_le_of_forall_norm_le hν.symmetricLaw hs (M := 1) ha x
-    _ ≤ alphaMinus E ν s * (alphaPlus E ν s * doubleNorm ν s x) := by
-        gcongr
-        exact lawNorm_le_alphaPlus_mul hν.ae_norm_eq_one x
-    _ = alphaPlus E ν s * alphaMinus E ν s * doubleNorm ν s x := by ring
+  have := hν.isNegInvariant
+  rw [maskConst_def]
+  refine iSup_le fun k ↦ iSup_le fun x ↦ iSup_le fun a ↦ iSup_le fun ha ↦ ?_
+  rcases eq_or_ne (doubleNorm ν s (a • x)) 0 with hz | hz
+  · simp [hz]
+  rcases eq_or_ne (doubleNorm ν s x) ∞ with ht | ht
+  · simp [ht]
+  -- A nontrivial ratio forces a positive finite scalar moment.
+  have hax : a • x ≠ 0 := fun h ↦ hz (by rw [h, doubleNorm_zero])
+  have hx : x ≠ 0 := fun h ↦ hax (by rw [h, smul_zero])
+  have hm : MemLp id s ν :=
+    memLp_iff_eLpNorm_of_isFiniteMeasure.2 <|
+      lt_top_iff_ne_top.2 fun h ↦ ht (doubleNorm_eq_top h hx)
+  have h₀ : eLpNorm id s ν ≠ 0 := by
+    intro h
+    apply hz
+    rw [doubleNorm_eq_eLpNorm_lawNorm_left]
+    simp_rw [lawNorm_eq_zero_of_eLpNorm_eq_zero (one_pos.trans_le hs).ne' h]
+    simp
+  -- The original and masked arrays witness positivity of the two comparison constants.
+  have hA := (ENNReal.div_pos ((lawNorm_eq_zero_iff h₀).not.2 hx) ht).trans_le (div_le_alphaPlus x)
+  have hB := (ENNReal.div_pos hz (hm.lawNorm_ne_top (a • x))).trans_le (div_le_alphaMinus _)
+  refine ENNReal.le_mul_of_ne_top_imp_le (fun h ↦ (hA.ne' h).elim) (fun h ↦ (hB.ne' h).elim)
+    fun hA' hB' ↦ ENNReal.div_le_of_le_mul ?_
+  have hsmul : lawNorm ν s (a • x) ≤ lawNorm ν s x := by
+    simpa using lawNorm_smul_le_of_forall_norm_le hν hs (M := 1) ha x
+  rw [mul_comm (alphaPlus E ν s), mul_assoc]
+  exact (doubleNorm_le_mul_of_alphaMinus_le le_rfl hB.ne' hB' _).trans
+    (mul_le_mul_right (hsmul.trans (lawNorm_le_mul_of_alphaPlus_le le_rfl hA.ne' hA' x)) _)
 
 end UnitLaw
 

@@ -213,7 +213,8 @@ theorem exists_nonempty_isColimit_cofan_singularHomologyMap_morseLatourCellPullb
   -- Each leg is the projection `TopCat.pullbackPreimagePairMap` from the pullback to a Latour cell.
   simp only [morseLatourCellPullbackPairMap]
   refine TopCat.nonempty_isColimit_cofan_singularHomologyMap_pullbackPreimagePairMap (p := p)
-    (cellFrontier_morseRelCWComplex_subset hfc φ hdisj ind hk hε hdisc fun x ↦ (h x).1) hCA hp R
+    (fun m j ↦ (cellFrontier_morseRelCWComplex_subset hfc φ hdisj ind hk hε hdisc
+      (fun x ↦ (h x).1) m j).trans fun _ ↦ le_of_eq) hCA hp R
     (fun m ↦ TopCat.isZero_singularHomology_preimage_of_homotopyRel hp hCA G.symm
       (fun y ↦ (r y).property.2) (ModuleCat.of R R) m) e
     (fun x ↦ hX.morseLatourCellEndpoint c x) _ (fun _ _ hw ↦ hw) (fun x ↦ ?_) k

@@ -21,6 +21,7 @@ label `l`. The labels of the basepoints play no role.
 
 * `Pointed.wedgeSummand ℓ hℓ l`: the summand of `X` with label `l`.
 * `Pointed.wedgeSummandι ℓ hℓ l`: its inclusion into `X`.
+* `Pointed.wedgeSummandπ ℓ hℓ l`: the projection of `X` onto it, a retraction of the inclusion.
 * `Pointed.isColimitWedgeSummand ℓ hℓ`: `X` is the coproduct of the summands.
 -/
 
@@ -145,5 +146,48 @@ def isColimitWedgeSummand : IsColimit (Cofan.mk X (wedgeSummandι ℓ hℓ)) :=
       simp only [cofan_mk_inj, NatTrans.comp_app, Hom.comp_toFun', Function.comp_apply,
         wedgeSummandι_app_toFun] at h
       exact h (ℓ c a) ⟨a, .inr rfl⟩
+
+/-! ### The projections onto the summands -/
+
+open scoped Classical in
+/-- The components of `wedgeSummandπ`: the identity of the summand with label `l`, and the constant
+maps to the basepoint on the other summands. -/
+private noncomputable def wedgeSummandπComponent (l : L) :
+    ∀ l', wedgeSummand ℓ hℓ l' ⟶ wedgeSummand ℓ hℓ l :=
+  Function.update
+    (fun _ ↦
+      { app c := ⟨fun _ ↦ ((wedgeSummand ℓ hℓ l).obj c).point, rfl⟩
+        naturality _ _ f := Hom.ext (funext fun _ ↦ ((wedgeSummand ℓ hℓ l).map f).map_point.symm) })
+    l (𝟙 _)
+
+/-- The projection onto the summand with label `l`, which sends the elements of the other labels to
+the basepoint. -/
+noncomputable def wedgeSummandπ (l : L) : X ⟶ wedgeSummand ℓ hℓ l :=
+  Cofan.IsColimit.desc (isColimitWedgeSummand ℓ hℓ) (wedgeSummandπComponent ℓ hℓ l)
+
+private lemma wedgeSummandι_comp_wedgeSummandπ_eq_component (l l' : L) :
+    wedgeSummandι ℓ hℓ l' ≫ wedgeSummandπ ℓ hℓ l = wedgeSummandπComponent ℓ hℓ l l' :=
+  Cofan.IsColimit.fac (isColimitWedgeSummand ℓ hℓ) (wedgeSummandπComponent ℓ hℓ l) l'
+
+/-- The projection onto a summand is a retraction of its inclusion. -/
+@[reassoc (attr := simp)]
+lemma wedgeSummandι_comp_wedgeSummandπ (l : L) :
+    wedgeSummandι ℓ hℓ l ≫ wedgeSummandπ ℓ hℓ l = 𝟙 _ := by
+  classical
+  exact (wedgeSummandι_comp_wedgeSummandπ_eq_component ℓ hℓ l l).trans (Function.update_self ..)
+
+/-- The projection onto the summand with label `l` is the identity on the elements of label `l`. -/
+lemma wedgeSummandπ_app_toFun_of_eq {l : L} {c : C} {a : X.obj c} (h : ℓ c a = l) :
+    ((wedgeSummandπ ℓ hℓ l).app c).toFun a = ⟨a, .inr h⟩ :=
+  congrArg (fun f ↦ (f.app c).toFun ⟨a, .inr h⟩) (wedgeSummandι_comp_wedgeSummandπ ℓ hℓ l)
+
+/-- The projection onto the summand with label `l` sends the elements of other labels to the
+basepoint. -/
+lemma wedgeSummandπ_app_toFun_of_ne {l : L} {c : C} {a : X.obj c} (h : ℓ c a ≠ l) :
+    ((wedgeSummandπ ℓ hℓ l).app c).toFun a = ((wedgeSummand ℓ hℓ l).obj c).point := by
+  classical
+  exact congrArg (fun f ↦ (f.app c).toFun ⟨a, .inr rfl⟩)
+    ((wedgeSummandι_comp_wedgeSummandπ_eq_component ℓ hℓ l (ℓ c a)).trans
+      (Function.update_of_ne h ..))
 
 end Pointed

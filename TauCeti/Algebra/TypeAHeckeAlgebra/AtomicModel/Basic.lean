@@ -581,4 +581,43 @@ theorem atomicTrace_negGeometric_eq {r : ℕ} {c : R}
 
 end TypeAHeckeAlgebra
 
+namespace InfiniteTypeAHeckeAlgebra
+
+open TypeAHeckeAlgebra (toInfinite atomicTrace)
+
+/-- At `q² = 1`, a uniform alphabet of `|d|` letters with the sign of `d` realizes the
+Ocneanu trace when its total weight is one and its signed weight is `q * z`. -/
+theorem ocneanuTrace_toInfinite_eq_atomicTrace_of_uniform
+    {q : Rˣ} {z c : R} (hQ : (q : R) ^ 2 = 1)
+    {d : ℤ} (hc : (d.natAbs : R) * c = 1) (hz : (q : R) * z = if 0 < d then c else -c)
+    (x : TypeAHeckeAlgebra R q n) :
+    ocneanuTrace R q z (toInfinite R q n x) =
+      atomicTrace (fun _ : Fin d.natAbs ↦ 0 < d) q (fun _ ↦ c) n x := by
+  symm
+  apply TypeAHeckeAlgebra.atomicTrace_eq_ocneanuTrace
+  · simpa [nsmul_eq_mul] using hc
+  · intro b
+    rw [hQ, hz]
+    split <;> simp
+
+/-- The uniform signed atomic trace for the discrete parameter indexed by `d`, over any
+field in which the alphabet size is invertible. -/
+theorem ocneanuTrace_toInfinite_eq_atomicTrace_of_sq_eq_one
+    {K : Type*} [Field K] {q : Kˣ} {z : K} (hQ : (q : K) ^ 2 = 1)
+    {d : ℤ} (hd : (d : K) ≠ 0) (hz : (q : K) * z = (d : K)⁻¹)
+    {n : ℕ} (x : TypeAHeckeAlgebra K q n) :
+    ocneanuTrace K q z (toInfinite K q n x) =
+      atomicTrace (fun _ : Fin d.natAbs ↦ 0 < d) q (fun _ ↦ (d.natAbs : K)⁻¹) n x := by
+  apply ocneanuTrace_toInfinite_eq_atomicTrace_of_uniform hQ
+  · apply mul_inv_cancel₀
+    rcases le_total 0 d with h | h
+    · simpa [abs_of_nonneg h] using hd
+    · simpa [abs_of_nonpos h] using hd
+  · rw [hz]
+    split <;> rename_i h
+    · simp [abs_of_pos h]
+    · simp [abs_of_nonpos (not_lt.mp h)]
+
+end InfiniteTypeAHeckeAlgebra
+
 end TauCeti

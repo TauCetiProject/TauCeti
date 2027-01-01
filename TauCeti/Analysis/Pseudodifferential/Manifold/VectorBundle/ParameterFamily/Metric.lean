@@ -192,29 +192,16 @@ theorem continuous_of_toSectionChartSobolevSpace_eq_of_toLp_eq_negPow_withInduce
       (G y).conj (P y) (G' y u) = G' y ((S y).conj (P y) u) := by
     simp only [G', LinearEquiv.conj_apply_apply, LinearEquiv.trans_apply,
       LinearEquiv.symm_apply_apply]
-  -- The realizations `B y` of the `Q y` in `L²(E, h)` inherit the hypotheses on the `A y`.
-  have hB (y : X) := isSelfAdjoint_sectionChartSobolevRealization_of_apply_toLp_eq (U y) (G' y)
-    (hG'' y) (hG''' y) (hU y) (hP' y) (hQ y) (hPQ y) (hA y)
-    (hμ₂ := hμ) (he' := he) (φ := ψ) (t' := t) (hχ := hρ) (b' := b) (hφ := hψ) (hχφ := hρψ)
-  have h' (y : X) := hasCompactResolvent_sectionChartSobolevRealization_of_apply_toLp_eq
-    (U y).toContinuousLinearEquiv (G' y) (hG'' y) (hG''' y) (hU y) (hP' y) (hQ y) (hPQ y) (h y)
-    (hμ₂ := hμ) (he' := he) (φ := ψ) (t' := t) (hχ := hρ) (b' := b) (hφ := hψ) (hχφ := hρψ)
-  have hpos' (y : X) := re_inner_sectionChartSobolevRealization_nonneg_of_apply_toLp_eq (U y)
-    (G' y) (hG'' y) (hG''' y) (hU y) (hP' y) (hQ y) (hPQ y) (hpos y)
-    (hμ₂ := hμ) (he' := he) (φ := ψ) (t' := t) (hχ := hρ) (b' := b) (hφ := hψ) (hχφ := hρψ)
-  have hker' (y : X) := ker_sectionChartSobolevRealization_eq_bot_of_apply_toLp_eq
-    (U y).toContinuousLinearEquiv (G' y) (hG'' y) (hG''' y) (hU y) (hP' y) (hQ y) (hPQ y) (hker y)
-    (hμ₂ := hμ) (he' := he) (φ := ψ) (t' := t) (hχ := hρ) (b' := b) (hφ := hψ) (hχφ := hρψ)
-  -- An extension of `A_y^{-s}` extends `(G y)⁻¹ B_y^{-s} G y`, as `U y` carries the one power to
-  -- the other.
+  -- The realizations `B y` of the `Q y` in `L²(E, h)` inherit the hypotheses on the `A y`, and
+  -- `U y` carries the power of `B y` back to that of `A y`.
+  have hB (y : X) :=
+    exists_isSelfAdjoint_sectionChartSobolevRealization_and_toLp_eq_negPow_of_apply_toLp_eq (U y)
+      (G' y) (hG'' y) (hG''' y) (hU y) (hP' y) (hQ y) (hPQ y) (hA y) (h y) (hpos y) (hker y) s
+      (hμ₂ := hμ) (he' := he) (φ := ψ) (t' := t) (hχ := hρ) (b' := b) (hφ := hψ) (hχφ := hρψ)
+  choose hB h' hpos' hker' hneg using hB
+  -- An extension of `A_y^{-s}` extends `(G y)⁻¹ B_y^{-s} G y`.
   refine continuous_of_toSectionChartSobolevSpace_eq_of_toLp_apply_eq_negPow_conj hm hG hG' hB h'
-    hpos' hker' hP hPe hc hcG s r L fun y u v huv ↦ hL y u v ((U y).injective ?_)
-  have hcomm := congr($(comp_negPow_sectionChartSobolevRealization_of_apply_toLp_eq (U y) (G' y)
-    (hG'' y) (hG''' y) (hU y) (hP' y) (hQ y) (hPQ y) (hA := hA y) (h := h y) (hB := hB y)
-    (h' := h' y) s) (ContMDiffSection.toLp 2 μ (S y u)))
-  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
-    LinearIsometryEquiv.coe_toContinuousLinearEquiv] at hcomm
-  rw [hcomm, hU, hU]
+    hpos' hker' hP hPe hc hcG s r L fun y u v huv ↦ hL y u v (hneg y _ _ ?_)
   simpa only [G', S, LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply] using huv
 
 end IsSectionClassicalElliptic
