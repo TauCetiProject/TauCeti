@@ -56,6 +56,14 @@ theorem eMartingaleHardyNorm_def (ℱ : Filtration ι m) [SigmaFiniteFiltration 
       eLpNorm (fun ω ↦ ⨆ i, ‖relativeCondExpLpCLM ℝ p (ℱ.le i) f ω‖ₑ) p μ :=
   (rfl)
 
+@[simp]
+theorem eMartingaleHardyNorm_zero : eMartingaleHardyNorm ℱ (0 : Lp E p μ) = 0 := by
+  simp only [eMartingaleHardyNorm_def, map_zero]
+  apply eLpNorm_zero_of_ae_eNorm_zero
+  filter_upwards [Lp.coeFn_zero E p μ] with ω hω
+  simp_rw [hω]
+  simp
+
 /-- If a class is almost everywhere strongly measurable for every level of a filtration with a
 nonempty index set, then its martingale Hardy norm is its `Lᵖ` norm. -/
 theorem eMartingaleHardyNorm_of_forall_aestronglyMeasurable [Nonempty ι] {f : Lp E p μ}
@@ -94,12 +102,6 @@ theorem eMartingaleHardyNorm_one_eq_lintegral (f : Lp E 1 μ) :
   rw [eMartingaleHardyNorm_eq_eLpNorm_of_isRelativeCondExp fun i ↦
     (L1.integrable_coeFn f).isRelativeCondExp_condExp]
   simp only [eLpNorm_one_eq_lintegral_eNorm hm.aestronglyMeasurable, eNorm_eq_self]
-
-@[simp]
-theorem eMartingaleHardyNorm_zero : eMartingaleHardyNorm ℱ (0 : Lp E p μ) = 0 := by
-  have h : ∀ i, IsRelativeCondExp (ℱ.le i) μ (0 : Lp E p μ) (0 : Ω → E) := fun i ↦
-    isRelativeCondExp_zero.congr_left (Lp.coeFn_zero E p μ).symm
-  simp [eMartingaleHardyNorm_eq_eLpNorm_of_isRelativeCondExp h]
 
 /-- The maximal function of the relative conditional expectations of an `Lᵖ` class is almost
 everywhere measurable on a countable filtration. -/
