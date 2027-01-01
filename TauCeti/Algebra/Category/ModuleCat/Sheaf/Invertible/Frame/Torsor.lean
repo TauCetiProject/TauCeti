@@ -69,7 +69,10 @@ def frameSheaf : Sheaf J (Type u) where
   property := (isSheaf_iff_isSheaf_of_type _ _).2 <| (Subfunctor.isSheaf_iff _
     ((isSheaf_iff_isSheaf_of_type _ _).1 ((sheafCompose J
       (CategoryTheory.forget AddCommGrpCat.{u})).obj ((toSheaf _).obj M)).property)).2
-        fun _ _ h ↦ isFrame_of_mem_sieve h fun _ _ hg ↦ hg
+        fun _ s h ↦ isFrame_of_mem_sieve h fun _ g hg ↦
+          -- the sections and restriction maps of the sheaf of sets underlying `M` are those of `M`,
+          -- by definition
+          (Subfunctor.sieveOfSection_apply _ s _ g).mp hg
 
 /-- The sections of `frameSheaf M` over `U` are the frames of `M` over `U`. -/
 def frameSheafObjEquiv (U : Cᵒᵖ) : (frameSheaf M).obj.obj U ≃ {s : M.val.obj U // IsFrame s} :=

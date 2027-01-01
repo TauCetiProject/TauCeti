@@ -142,6 +142,8 @@ private lemma isSheaf_equivariantHom : Presieve.IsSheaf J P.equivariantHom.toFun
   refine (((isSheaf_iff_isSheaf_of_type _ _).1 hR).isSeparated _
     (J.pullback_stable V.hom hφ)).ext fun Y k hk ↦ ?_
   let ψ := (presheafHom P.sheaf.obj (R.obj ⋙ forget CommRingCat)).map (k ≫ V.hom).op φ
+  have hψ : ψ ∈ P.equivariantHom.obj (op Y) := by
+    rwa [Sieve.pullback_apply, Subfunctor.sieveOfSection_apply] at hk
   -- the restriction of `φ` along `k` is `ψ` over `Y`, here with values in the ring `R(Y)`
   let c (q : P.sheaf.obj.obj (op Y)) : R.obj.obj (op Y) := homApp ψ (Over.mk (𝟙 Y)) q
   have hc (q : P.sheaf.obj.obj (op V.left)) :
@@ -154,7 +156,8 @@ private lemma isSheaf_equivariantHom : Presieve.IsSheaf J P.equivariantHom.toFun
     _ = ((unitsGrpSheafObjEquiv R _).symm ((unitsGrpSheaf R).obj.map k.op g)).val *
           c ((unitsGrpSheaf R).obj.map k.op g • P.sheaf.obj.map k.op p) := by
         rw [hc, P.map_smul, val_unitsGrpSheafObjEquiv_symm_map]
-    _ = c (P.sheaf.obj.map k.op p) := hk (Over.mk (𝟙 Y)) _ _
+    -- the condition on `ψ` in the definition of `equivariantHom`, at the identity of `Y`
+    _ = c (P.sheaf.obj.map k.op p) := hψ (Over.mk (𝟙 Y)) _ _
     _ = R.obj.map k.op (homApp φ V p) := (hc p).symm
 
 /-- A coordinate function over `U` is an equivariant morphism from `P` to `R` over `U`: both are
@@ -635,7 +638,7 @@ lemma toSheafOfModulesIso_hom_val_app_frame (p : P.sheaf.obj.obj U) :
 
 /-- The inverse of the isomorphism defined by `φ` sends the frame `φ p` to `frame p`. -/
 @[simp]
-lemma toSheafOfModulesIso_inv_val_app (p : P.sheaf.obj.obj U) :
+lemma toSheafOfModulesIso_inv_val_app_frameSheafObjEquiv (p : P.sheaf.obj.obj U) :
     dsimp% only [sheafCompose_obj_obj, Functor.comp_obj, CommRingCat.forgetToRingCat_obj]
       ((toSheafOfModulesIso φ).inv.val.app U
         (SheafOfModules.frameSheafObjEquiv.{u, u, u} U (φ.hom.hom.app U p)).val) = frame p := by
