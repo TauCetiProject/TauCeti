@@ -17,13 +17,12 @@ import TauCeti.Topology.Algebra.GroupAction.Quotient
   `[x, a]_U = [y, b]_U` exactly when `y = γ_∞ x` and `b = γ_f a u` for some `γ ∈ G(K)` and `u ∈ U`.
 * For the trivial group, `X_U` is the archimedean factor `E`. In particular it is a point when `E`
   is.
-* For `GL₁` over `ℚ` at the level `GL₁(Ô) = Ô^×`, for `Ô` the integral finite adeles of `ℚ`, with a point as archimedean factor, `X_U` is a
-  point.
+* Let `Ô` be the ring of integral finite adeles of `ℚ`. For `GL₁` over `ℚ` at the level
+  `GL₁(Ô) = Ô^×`, with a point as archimedean factor, `X_U` is a point.
 * For `GL₂` over `ℚ` at the level `GL₂(Ô)`, with the upper half-plane `ℍ` as archimedean factor,
   `X_U` is `GL₂(ℤ)\ℍ`. Here a matrix of negative determinant acts on `ℍ` by
   `z ↦ (a w + b) / (c w + d)`, for `w` the complex conjugate of `z`, so `GL₂(ℤ)\ℍ` is the quotient
-  of `SL₂(ℤ)\ℍ` by `z ↦ -w`. The class
-  set `GL₂(ℚ)\GL₂(𝔸_f)/GL₂(Ô)` is a point.
+  of `SL₂(ℤ)\ℍ` by `z ↦ -w`. The class set `GL₂(ℚ)\GL₂(𝔸_f)/GL₂(Ô)` is a point.
 -/
 
 public section
