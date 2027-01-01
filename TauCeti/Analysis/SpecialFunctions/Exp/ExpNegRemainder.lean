@@ -11,9 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Exp
 For real `y, r`, `expNegRemainder y r = exp (-y r) - 1 + y r`. We record its defining equation,
 nonnegativity, one-sided linear bound, quadratic bound on `|y r| ≤ 1`, symmetry, scaling identity
 `expNegRemainder (B * y) (r / B) = expNegRemainder y r` for `B ≠ 0`, joint continuity and
-monotonicity in `y` on `[0, ∞)`. For an offspring law of mean one and `0 < u < 1`, the integral of
-`expNegRemainder (-log (1 - u)) (k - 1)` under the law is the generating-function defect
-`f (1 - u) - (1 - u)` divided by `1 - u`, where `f` is the offspring generating function. -/
+monotonicity in `y` on `[0, ∞)`. -/
 public section
 noncomputable section
 open Set
@@ -55,8 +53,9 @@ theorem expNegRemainder_mul_div (y r B : ℝ) (hB : B ≠ 0) :
   simp only [expNegRemainder_def]; congr 1 <;> field_simp [hB]
 /-- The exponential remainder is continuous jointly in its two arguments. -/
 @[fun_prop]
-theorem _root_.Continuous.expNegRemainder {X : Type*} [TopologicalSpace X] {f g : X → ℝ} (hf :
-    Continuous f) (hg : Continuous g) : Continuous (fun x => expNegRemainder (f x) (g x)) := by
+theorem _root_.Continuous.expNegRemainder {X : Type*} [TopologicalSpace X] {f g : X → ℝ}
+    (hf : Continuous f) (hg : Continuous g) :
+    Continuous (fun x => expNegRemainder (f x) (g x)) := by
   simp_rw [expNegRemainder_def]
   fun_prop
 /-- The exponential remainder is monotone in its first argument on `[0, ∞)`. -/
@@ -70,7 +69,8 @@ theorem monotoneOn_expNegRemainder_left (r : ℝ) :
     simpa only [add_comm] using Real.add_one_le_exp ((-(z - y)) * r)
   have hstep : Real.exp ((-y) * r) * (1 + (-(z - y)) * r) ≤ Real.exp ((-z) * r) := by
     rw [hexp]; exact mul_le_mul_of_nonneg_left hineq (le_of_lt (Real.exp_pos _))
-  have hy0 : 0 ≤ y := hy; have hzy : 0 ≤ z - y := by linarith
+  have hy0 : 0 ≤ y := hy
+  have hzy : 0 ≤ z - y := by linarith
   have hsign : 0 ≤ (z - y) * r * (1 - Real.exp ((-y) * r)) := by
     rcases le_total 0 r with hr | hr
     · have hprod : -y * r ≤ 0 := by nlinarith [mul_nonneg hy0 hr]

@@ -23,12 +23,14 @@ private theorem abs_levyLaplaceIntegrand_div_le_of_nonneg {r y : ℝ} (hr : 0 �
   by_cases hr1 : r ≤ 1
   · have htr : Real.truncate 1 r = r := by
       rw [Real.truncate_of_abs_le (by rwa [abs_of_nonneg hr])]
-    rw [levyLaplaceIntegrand_def, htr, abs_div, abs_of_pos hy0]; have hyabs : |y * r| ≤ 1 := by
+    rw [levyLaplaceIntegrand_def, htr, abs_div, abs_of_pos hy0]
+    have hyabs : |y * r| ≤ 1 := by
       rw [abs_mul, abs_of_pos hy0, abs_of_nonneg hr]; nlinarith [hy1, hr, hy0]
     have hmain : |Real.exp ((-y) * r) - 1 + y * r| ≤ y ^ 2 * r ^ 2 := by
       simpa only [expNegRemainder_def] using abs_expNegRemainder_le (y := y) (r := r) hyabs
     have hdiv : |Real.exp ((-y) * r) - 1 + y * r| / y ≤ y * r ^ 2 := by
-      rw [div_le_iff₀ hy0]; have : y * r ^ 2 * y = y ^ 2 * r ^ 2 := by ring
+      rw [div_le_iff₀ hy0]
+      have : y * r ^ 2 * y = y ^ 2 * r ^ 2 := by ring
       rw [this]; exact hmain
     have hyr : y * r ^ 2 ≤ min 1 (r ^ 2) := by
       rw [min_eq_right (by nlinarith [hr, hr1] : r ^ 2 ≤ 1)]; nlinarith [hy1, sq_nonneg r]
@@ -44,8 +46,10 @@ private theorem abs_levyLaplaceIntegrand_div_le_of_nonneg {r y : ℝ} (hr : 0 �
     have hpos : 0 ≤ 1 - Real.exp ((-y) * r) := by
       have := Real.exp_le_one_iff.2 hneg; linarith
     have heq : Real.exp ((-y) * r) - 1 = -(1 - Real.exp ((-y) * r)) := by ring
-    rw [heq, abs_neg, abs_of_nonneg hpos]; have hineq : 1 - Real.exp ((-y) * r) ≤ y * r := by
-      have h := Real.one_sub_le_exp_neg (y * r); have harg : -(y * r) = (-y) * r := by ring
+    rw [heq, abs_neg, abs_of_nonneg hpos]
+    have hineq : 1 - Real.exp ((-y) * r) ≤ y * r := by
+      have h := Real.one_sub_le_exp_neg (y * r)
+      have harg : -(y * r) = (-y) * r := by ring
       rw [harg] at h; linarith
     have hdiv : (1 - Real.exp ((-y) * r)) / y ≤ r := by
       rw [div_le_iff₀ hy0]; nlinarith [hineq]
@@ -66,9 +70,11 @@ private theorem tendsto_levyLaplaceIntegrand_div_of_nonneg {r : ℝ} (hr : 0 ≤
     filter_upwards [self_mem_nhdsWithin] with y _; simp [div_eq_inv_mul]
   have hf_eq : -((Ioi (1 : ℝ)).indicator (fun r : ℝ => r) r) = -r + Real.truncate 1 r := by
     have h := Real.truncate_add_indicator_Ioi_eq_self_of_nonneg 1 hr; linarith
-  rw [hf_eq]; have hsum := hlim_quot.add (tendsto_const_nhds (x := Real.truncate 1 r))
+  rw [hf_eq]
+  have hsum := hlim_quot.add (tendsto_const_nhds (x := Real.truncate 1 r))
   refine hsum.congr' ?_
-  filter_upwards [self_mem_nhdsWithin] with y hypos; have hy0 : 0 < y := hypos
+  filter_upwards [self_mem_nhdsWithin] with y hypos
+  have hy0 : 0 < y := hypos
   rw [levyLaplaceIntegrand_def]; field_simp [hy0.ne']
 /-- For `r ≥ 0`, `expNegRemainder y r = levyLaplaceIntegrand y r + y r 1_{r > 1}`. -/
 theorem expNegRemainder_eq_levyLaplaceIntegrand_add {r : ℝ} (hr : 0 ≤ r) (y : ℝ) :
@@ -100,7 +106,8 @@ theorem tendsto_tripletLogLaplace_div (T : LevyTriplet) (hν : ∀ᵐ r ∂T.lev
       (eventually_lt_nhds zero_lt_one)] with y hypos hy1
     filter_upwards [hν] with r hr; exact abs_levyLaplaceIntegrand_div_le_of_nonneg hr hypos hy1
   -- Stage 2: pointwise limit and dominated convergence for the integral.
-  let f : ℝ → ℝ := -((Ioi (1 : ℝ)).indicator (fun r => r)); have hlim : ∀ᵐ r ∂T.levyMeasure,
+  let f : ℝ → ℝ := -((Ioi (1 : ℝ)).indicator (fun r => r))
+  have hlim : ∀ᵐ r ∂T.levyMeasure,
       Tendsto (fun y : ℝ => levyLaplaceIntegrand y r / y) (𝓝[>] (0 : ℝ))
         (𝓝 (f r)) := by
     filter_upwards [hν] with r hr; exact tendsto_levyLaplaceIntegrand_div_of_nonneg hr
@@ -123,7 +130,8 @@ theorem tendsto_tripletLogLaplace_div (T : LevyTriplet) (hν : ∀ᵐ r ∂T.lev
     simpa using (h.const_mul (T.gaussVar : ℝ)).div_const 2
   have htriplet : ∀ᶠ y : ℝ in 𝓝[>] (0 : ℝ), tripletLogLaplace T y / y =
       -T.drift + (T.gaussVar : ℝ) * y / 2 + ∫ r, levyLaplaceIntegrand y r / y ∂T.levyMeasure := by
-    filter_upwards [self_mem_nhdsWithin] with y hypos; have hy0 : 0 < y := hypos
+    filter_upwards [self_mem_nhdsWithin] with y hypos
+    have hy0 : 0 < y := hypos
     rw [tripletLogLaplace_def, add_div, add_div]
     have h1 : (-T.drift * y) / y = -T.drift := by field_simp [hy0.ne']
     have h2 : ((T.gaussVar : ℝ) * y ^ 2 / 2) / y = (T.gaussVar : ℝ) * y / 2 := by

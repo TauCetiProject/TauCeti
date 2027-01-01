@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 public import TauCeti.Probability.GaltonWatson.Defect
-public import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 public import TauCeti.Probability.GaltonWatson.OffspringSum.Stable
 public import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Laplace
 public import TauCeti.Analysis.SpecialFunctions.Log.Limits
@@ -47,8 +46,8 @@ private theorem pgfDefect_eq_mul_integral_infinitePi {ν : Measure ℕ} [IsProba
     filter_upwards with ω; rw [show -B * Real.log (1 - u) = B * (-Real.log (1 - u)) by ring,
       expNegRemainder_mul_div _ _ B hB]
   rw [hD, hscale]
-private theorem monotoneOn_integral_expNegRemainder_div {Ω : Type*} [MeasurableSpace Ω] {P : Measure
-    Ω} [IsProbabilityMeasure P] {X : ℕ → Ω → ℝ}
+private theorem monotoneOn_integral_expNegRemainder_div {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} [IsProbabilityMeasure P] {X : ℕ → Ω → ℝ}
     (hX0int : Integrable (X 0) P) {b : ℝ} (hb : 0 < b) (hlower : ∀ᵐ ω ∂P, -1 ≤ X 0 ω) :
     MonotoneOn (fun z : ℝ => ∫ ω, expNegRemainder z (X 0 ω / b) ∂P) (Set.Ioi (0 : ℝ)) := by
   have hlower_div : ∀ᵐ ω ∂P, (-1) / b ≤ X 0 ω / b :=
@@ -90,7 +89,8 @@ theorem tendsto_natCast_mul_pgfDefect_div {ν : Measure ℕ} [IsProbabilityMeasu
   have hcrit : ν.offspringMean = 1 :=
     offspringMean_eq_one_of_tendstoInDistribution hQstable hα.1 hconv
   have hlower : ∀ᵐ ω ∂P, -1 ≤ X 0 ω := ae_of_all _ fun ω => by
-      simp only [X]; have : (0 : ℝ) ≤ (ω 0 : ℝ) := Nat.cast_nonneg _
+      simp only [X]
+      have : (0 : ℝ) ≤ (ω 0 : ℝ) := Nat.cast_nonneg _
       linarith
   -- Stage 2: truncated Laplace integral and its monotonicity in the scale variable.
   let T : ℕ → ℝ → ℝ := fun n z => (n : ℝ) * ∫ ω, expNegRemainder z (X 0 ω / B n) ∂P
@@ -106,7 +106,8 @@ theorem tendsto_natCast_mul_pgfDefect_div {ν : Measure ℕ} [IsProbabilityMeasu
       (monotoneOn_integral_expNegRemainder_div hX0int hBn hlower hz hw hzw) (Nat.cast_nonneg n)
   -- Stage 3: change variable to z n = -B n log (1 - y / B n) and use the moving-point limit.
   have hu_event : ∀ᶠ n : ℕ in atTop, 0 < y / B n ∧ y / B n < 1 := by
-    filter_upwards [hBtop.eventually_gt_atTop y] with n hn; have hBn : 0 < B n := lt_trans hy hn
+    filter_upwards [hBtop.eventually_gt_atTop y] with n hn
+    have hBn : 0 < B n := lt_trans hy hn
     exact ⟨div_pos hy hBn, (div_lt_one hBn).2 hn⟩
   have hu0 : Tendsto (fun n : ℕ => y / B n) atTop (𝓝 0) := tendsto_const_nhds.div_atTop hBtop
   let z : ℕ → ℝ := fun n => -B n * Real.log (1 - y / B n)

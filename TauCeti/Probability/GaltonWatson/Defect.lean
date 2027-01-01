@@ -13,8 +13,8 @@ import Mathlib.Analysis.Calculus.Deriv.Slope
 /-!
 # The generating-function defect
 The defect is `D u = f (1 - u) - (1 - u)` with `f = pgf id ν`. This module gives its continuity,
-convexity, nonnegativity and monotonicity under `ν.offspringMean ≤ 1`, positivity on `(0, 1]`
-when `ν ≠ δ₁`, interval integrability of its reciprocal, the small-argument limits
+convexity, nonnegativity and monotonicity under `ν.offspringMean ≤ 1` (with positivity on `(0, 1]`
+when moreover `ν ≠ δ₁`), interval integrability of its reciprocal, the small-argument limits
 `D u / u → 1 - m` for finite mean and `D u < 0` near `0⁺` when `m > 1`, the critical Laplace
 expansion, and the iterate recurrence. -/
 public section
@@ -88,7 +88,8 @@ theorem monotoneOn_pgfDefect (ν : Measure ℕ) [IsProbabilityMeasure ν]
 theorem pgfDefect_pos (ν : Measure ℕ) [IsProbabilityMeasure ν] (hmean : ν.offspringMean ≤ 1)
     (h1 : ν {1} ≠ 1) {u : ℝ} (hu : u ∈ Ioc (0 : ℝ) 1) : 0 < pgfDefect ν u := by
   have hs0 : 0 ≤ 1 - u := by linarith [hu.2]
-  have hs1 : 1 - u < 1 := sub_lt_self 1 hu.1; have hle : 1 - u ≤ pgf id ν (1 - u) :=
+  have hs1 : 1 - u < 1 := sub_lt_self 1 hu.1
+  have hle : 1 - u ≤ pgf id ν (1 - u) :=
     self_le_pgf_of_offspringMean_le_one hmean ⟨by linarith, hs1.le⟩
   rcases hle.lt_or_eq with hlt | heq
   · simpa only [pgfDefect] using sub_pos.mpr hlt
@@ -97,8 +98,9 @@ theorem pgfDefect_pos (ν : Measure ℕ) [IsProbabilityMeasure ν] (hmean : ν.o
     rw [hext] at hfix; linarith
 /-- For an offspring law with mean at most one and `ν ≠ δ₁`, the reciprocal defect is interval
 integrable on `[a, b] ⊆ (0, 1]`. -/
-theorem intervalIntegrable_inv_pgfDefect {ν : Measure ℕ} [IsProbabilityMeasure ν] (hmean :
-    ν.offspringMean ≤ 1) (h1 : ν {1} ≠ 1) {a b : ℝ} (ha : 0 < a) (hb : b ≤ 1) (hab : a ≤ b) :
+theorem intervalIntegrable_inv_pgfDefect {ν : Measure ℕ} [IsProbabilityMeasure ν]
+    (hmean : ν.offspringMean ≤ 1) (h1 : ν {1} ≠ 1) {a b : ℝ} (ha : 0 < a) (hb : b ≤ 1)
+    (hab : a ≤ b) :
     IntervalIntegrable (fun u : ℝ => (ν.pgfDefect u)⁻¹) volume a b := by
   have hcont : ContinuousOn (fun u : ℝ => (ν.pgfDefect u)⁻¹) (uIcc a b) := by
     rw [uIcc_of_le hab]; refine ((ν.continuousOn_pgfDefect).mono ?_).inv₀ ?_
@@ -126,7 +128,8 @@ theorem pgfDefect_eq_mul_integral (ν : Measure ℕ) [IsProbabilityMeasure ν]
     (hcrit : ν.offspringMean = 1) {u : ℝ} (hu0 : 0 < u) (hu1 : u < 1) :
     pgfDefect ν u = (1 - u) * ∫ k : ℕ, expNegRemainder (-Real.log (1 - u)) ((k : ℝ) - 1) ∂ν := by
   -- Stage 1: change variable to `t = -log (1 - u)` and record integrability.
-  set t : ℝ := -Real.log (1 - u) with ht_def; have h1u : 0 < 1 - u := by linarith
+  set t : ℝ := -Real.log (1 - u) with ht_def
+  have h1u : 0 < 1 - u := by linarith
   have htu : Real.exp (-t) = 1 - u := by rw [ht_def, neg_neg, Real.exp_log h1u]
   have hintk : Integrable (fun k : ℕ => (k : ℝ)) ν :=
     MeasureTheory.Measure.integrable_natCast_of_offspringMean_eq_one hcrit
@@ -180,7 +183,7 @@ theorem monotoneOn_pgfDefect_div (ν : Measure ℕ) [IsProbabilityMeasure ν] :
     simpa only [MeasureTheory.Measure.pgfDefect_zero, sub_zero] using hsec
 
 /-- If the offspring mean is finite, then `D u / u → 1 - m` as `u → 0⁺`. -/
-theorem tendsto_pgfDefect_div_zero {ν : Measure ℕ} [IsProbabilityMeasure ν]
+theorem tendsto_pgfDefect_div_nhdsGT_zero {ν : Measure ℕ} [IsProbabilityMeasure ν]
     (hfin : ν.offspringMean ≠ ∞) :
     Tendsto (fun u : ℝ => ν.pgfDefect u / u) (𝓝[>] (0 : ℝ))
       (𝓝 (1 - ν.offspringMean.toReal)) := by
@@ -208,8 +211,9 @@ theorem tendsto_pgfDefect_div_zero {ν : Measure ℕ} [IsProbabilityMeasure ν]
   refine hcomp.congr' ?_
   filter_upwards [self_mem_nhdsWithin] with u hu
   have h1 : pgf id ν 1 = 1 := by rw [pgf_one, probReal_univ]
-  rw [MeasureTheory.Measure.pgfDefect_def, h1]; field_simp [ne_of_gt hu]
-  ring_nf
+  rw [MeasureTheory.Measure.pgfDefect_def, h1]
+  field_simp [ne_of_gt hu]
+  ring
 
 /-- If the offspring mean is strictly above one, then the defect is negative near `0⁺`. -/
 theorem eventually_pgfDefect_neg_of_one_lt_offspringMean {ν : Measure ℕ}
@@ -239,7 +243,9 @@ namespace TauCeti.Probability
 /-- The recurrence satisfied by the iterates of an offspring generating function at `0`. -/
 theorem one_sub_iterate_pgf_zero_succ (ν : Measure ℕ) (j : ℕ) : 1 - (pgf id ν)^[j + 1] 0 =
       (1 - (pgf id ν)^[j] 0) - ν.pgfDefect (1 - (pgf id ν)^[j] 0) := by
-  rw [Function.iterate_succ_apply', MeasureTheory.Measure.pgfDefect_def]; ring_nf
+  rw [Function.iterate_succ_apply', MeasureTheory.Measure.pgfDefect_def]
+  simp only [sub_sub_cancel]
+  ring
 
 /-- For an offspring law of nonzero mean at most one, other than the point mass at one, the
 survival probabilities `s j = 1 - f^[j] 0` strictly decrease. -/
