@@ -112,7 +112,7 @@ private noncomputable def slice (f : V →L[ℝ] ℝ) (e : V) (t : ℝ) (C : Set
 private theorem slice_nonempty_iff (f : V →L[ℝ] ℝ) {e : V} (he : f e = 1) (t : ℝ)
     (C : Set V) : (slice f e t C).Nonempty ↔ t ∈ f '' C := by
   rw [slice, Set.nonempty_preimage_iff, range_sliceMap f he t]
-  rfl
+  simp only [Set.Nonempty, Set.mem_inter_iff, Set.mem_ofPred_eq, Set.mem_image]
 
 /-- Slicing an affine subspace that the slice meets keeps its dimension if `f` vanishes on its
 direction and lowers it by one otherwise. Only finite-dimensional directions are needed
@@ -163,21 +163,26 @@ private theorem IsCell.image_eq_Ioo {C : Set V} {A : AffineSubspace ℝ V} (hC :
       intro v hv
       simpa [g] using DFunLike.congr_fun h ⟨v, hv⟩
     let φ := f.toLinearMap.toAffineMap.comp A.subtype
-    -- The linear part of the restriction acts on the direction by the same restriction.
-    have hφ : IsOpenMap φ := AffineMap.isOpenMap_linear_iff.mp
-      (show IsOpenMap g from g.isOpenMap_of_ne_zero hg)
+    have hlinear : φ.linear = g.toLinearMap := by
+      simp only [φ, g, AffineMap.comp_linear, LinearMap.toAffineMap_linear,
+        AffineSubspace.subtype_linear, ContinuousLinearMap.toLinearMap_comp,
+        Submodule.toLinearMap_subtypeL]
+    have hφ : IsOpenMap φ := by
+      apply AffineMap.isOpenMap_linear_iff.mp
+      rw [hlinear]
+      exact g.isOpenMap_of_ne_zero hg
     have hpre : IsOpen (((↑) : A → V) ⁻¹' C) := by
       rw [isOpen_iff_mem_nhds]
       intro x hx
-      exact preimage_coe_mem_nhds_subtype.mpr (hC.mem_nhdsWithin x hx)
+      exact preimage_coe_mem_nhds_subtype.mpr (hC.mem_nhdsWithin x (Set.mem_preimage.mp hx))
     have himage : φ '' (((↑) : A → V) ⁻¹' C) = f '' C := by
-      let incl : ↥(A : Set V) → V := Subtype.val
-      -- The restricted affine map is the composite with subtype inclusion.
-      change ((f : V → ℝ) ∘ incl) '' (incl ⁻¹' C) = f '' C
-      have hcoe : incl '' (incl ⁻¹' C) = C :=
+      simp only [φ, AffineMap.coe_comp, LinearMap.coe_toAffineMap, AffineSubspace.coe_subtype,
+        ContinuousLinearMap.coe_coe]
+      have hcoe : (Subtype.val : A → V) '' ((Subtype.val : A → V) ⁻¹' C) = C :=
         (Subtype.image_preimage_coe (A : Set V) C).trans (inter_eq_right.mpr hC.subset)
       calc
-        _ = f '' (incl '' (incl ⁻¹' C)) := (Set.image_image f incl _).symm
+        _ = f '' (Subtype.val '' ((Subtype.val : A → V) ⁻¹' C)) :=
+          (Set.image_image (f : V → ℝ) (Subtype.val : A → V) _).symm
         _ = f '' C := congrArg (fun s : Set V => f '' s) hcoe
     rw [← himage]
     exact hφ _ hpre
@@ -275,10 +280,7 @@ private theorem jump_indicator_of_isCompact_preconnected (hε0 : 0 < ε)
     rw [heq]
     exact jump_indicator_Icc hε0 hε ha hb hle
   · rw [ite_eq_right hK, not_nonempty_iff_eq_empty.1 hK]
-    simp only [Set.indicator_empty]
-    -- The empty indicator is the zero function.
-    change jump T ε 0 = 0
-    exact map_zero _
+    simpa only [Set.indicator_empty, Pi.zero_def] using (jump T ε).map_zero
 
 end OneVariable
 
@@ -297,15 +299,14 @@ private theorem IsCell.preimage_of_nonempty [FiniteDimensional ℝ W]
     IsCell (φ ⁻¹' C) (A.comap φ) := by
   refine ⟨?_, hne, hC.convex.affine_preimage φ, ?_, ?_⟩
   · intro w hw
-    have : φ w ∈ A := hC.subset hw
     rw [AffineSubspace.coe_comap]
-    exact this
+    exact Set.mem_preimage.mpr (hC.subset (Set.mem_preimage.mp hw))
   · obtain ⟨K, hK⟩ := AffineMap.antilipschitzWith_of_finiteDimensional hφ
     exact hK.isBounded_preimage hC.bounded
   · intro w hw
     rw [AffineSubspace.coe_comap]
     exact φ.continuous_of_finiteDimensional.continuousWithinAt.preimage_mem_nhdsWithin''
-      (hC.mem_nhdsWithin (φ w) hw) rfl
+      (hC.mem_nhdsWithin (φ w) (Set.mem_preimage.mp hw)) rfl
 
 end PreimageCell
 
@@ -393,7 +394,8 @@ private theorem sum_indicator_slice {V : Type*} [NormedAddCommGroup V] [NormedSp
   refine Finset.sum_congr_set {i | (slice f e t (C i)).Nonempty} _ _ (fun i _ => ?_) ?_
   · rw [hind (C i)]
   · intro i hi
-    have hn : sliceMap f e t y ∉ C i := fun h => hi ⟨y, h⟩
+    have hn : sliceMap f e t y ∉ C i := fun h =>
+      hi ⟨y, by simpa only [slice] using Set.mem_preimage.mpr h⟩
     simp [Set.indicator_of_notMem hn]
 
 open Classical in
@@ -496,8 +498,7 @@ private theorem euler_cells_aux : ∀ m : ℕ,
     let W := LinearMap.ker (f : V →ₗ[ℝ] ℝ)
     have hW : finrank ℝ W = m := by
       have h := Module.Dual.finrank_ker_add_one_of_ne_zero hf
-      -- `W` is by definition the kernel of `f`
-      change finrank ℝ (LinearMap.ker (f : V →ₗ[ℝ] ℝ)) = m
+      dsimp only [W]
       omega
     let p : ι → V := fun i => (hcell i).nonempty.choose
     have hp : ∀ i, p i ∈ C i := fun i => (hcell i).nonempty.choose_spec
@@ -667,7 +668,8 @@ private theorem sum_exposed_eq_one {K : Set E} (hK : IsConvexPolytope K) (hne : 
     intro F hF
     exact (hInv.mono (hF.trans hKS)).image_image' Subset.rfl
   have hK' : IsConvexPolytope (P '' K) := by
-    exact hK.image (P : E →ₗ[ℝ] S).toAffineMap
+    simpa only [LinearMap.coe_toAffineMap, ContinuousLinearMap.coe_coe] using
+      hK.image (P : E →ₗ[ℝ] S).toAffineMap
   refine Eq.trans ?_ (sum_exposed_eq_one_of_finiteDimensional hK' (hne.image P))
   -- `F ↦ P '' F` is a bijection from the faces of `K` onto those of `P '' K`, with inverse
   -- `G ↦ (↑) '' G`, and it keeps the dimension.
@@ -685,11 +687,11 @@ private theorem sum_exposed_eq_one {K : Set E} (hK : IsConvexPolytope K) (hne : 
     exact (hP.leftInvOn G).image_image' Subset.rfl
   · intro F hF
     simp only [Set.Finite.mem_toFinset, nonemptyExposedFaces, Set.mem_ofPred_eq] at hF
-    have hdim := S.subtype.toAffineMap.finrank_vectorSpan_image_of_injective
-      (show Function.Injective S.subtype.toAffineMap from Subtype.val_injective) (P '' F)
-    -- The subtype affine map has the same underlying function as the inclusion.
-    change Module.finrank ℝ (vectorSpan ℝ ((↑) '' (P '' F) : Set E)) = _ at hdim
-    rw [hleft F hF.1.subset] at hdim
+    have hinj : Function.Injective S.subtype.toAffineMap := by
+      simpa only [LinearMap.coe_toAffineMap, Submodule.coe_subtype] using
+        (Subtype.val_injective : Function.Injective (Subtype.val : S → E))
+    have hdim := S.subtype.toAffineMap.finrank_vectorSpan_image_of_injective hinj (P '' F)
+    rw [LinearMap.coe_toAffineMap, Submodule.coe_subtype, hleft F hF.1.subset] at hdim
     rw [hdim]
 
 /-- The **Euler relation** for a nonempty compact convex polytope `K` in a real normed

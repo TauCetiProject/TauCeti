@@ -22,7 +22,7 @@ For a linear surjection `A : V → V'` and a nonempty set `S ⊆ V'`, the differ
 direction of the affine span of `S`. Taking the product with a fixed nonempty set preserves and
 reflects equality of affine spans, and for nonempty sets also equality of their directions.
 
-An injective affine map preserves the finrank of the vector span of a set.
+An affine equivalence preserves the dimension of the vector span of a set.
 
 The complement of an affine subspace through a point `p` is the translate by `p` of the complement
 of its direction.
@@ -103,8 +103,8 @@ theorem finrank_vectorSpan_image {k V₁ V₂ P₁ P₂ : Type*} [Ring k] [AddCo
     [AddTorsor V₁ P₁] [AddCommGroup V₂] [Module k V₂] [AddTorsor V₂ P₂] (e : P₁ ≃ᵃ[k] P₂)
     (s : Set P₁) :
     Module.finrank k (vectorSpan k (e '' s)) = Module.finrank k (vectorSpan k s) := by
-  rw [← e.coe_toAffineMap]
-  exact e.toAffineMap.finrank_vectorSpan_image_of_injective e.injective s
+  rw [← e.coe_toAffineMap, ← AffineMap.map_vectorSpan, linear_toAffineMap]
+  exact e.linear.finrank_map_eq _
 
 end AffineEquiv
 

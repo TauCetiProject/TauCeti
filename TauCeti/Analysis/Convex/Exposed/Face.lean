@@ -192,16 +192,31 @@ theorem minExposedFace_eq_univ_of_notMem {K : Set X} {x : X} (hx : x ∉ K) :
   exact (hx (hl ▸ hxF).1).elim
 
 /-- If only finitely many exposed subsets of `P` contain a point `x` of `P`, its minimal
-exposed face is itself exposed. The ordered ring structure and continuity of scalar addition
+exposed face is itself exposed. Ordered cancellation and continuity of scalar addition
 allow finite nonempty intersections of exposed sets. -/
-theorem Finite.isExposed_minExposedFace {𝕜 X : Type*} [Ring 𝕜] [PartialOrder 𝕜]
-    [IsOrderedRing 𝕜] [TopologicalSpace 𝕜] [ContinuousAdd 𝕜] [AddCommMonoid X]
+theorem Finite.isExposed_minExposedFace {𝕜 X : Type*} [Semiring 𝕜] [Preorder 𝕜]
+    [IsOrderedCancelAddMonoid 𝕜] [TopologicalSpace 𝕜] [ContinuousAdd 𝕜] [AddCommMonoid X]
     [Module 𝕜 X] [TopologicalSpace X] {P : Set X} {x : X}
     (hfin : {F | IsExposed 𝕜 P F ∧ x ∈ F}.Finite) (hx : x ∈ P) :
     IsExposed 𝕜 P (P.minExposedFace 𝕜 x) := by
+  classical
+  have hP : IsExposed 𝕜 P P := by
+    intro _
+    exact ⟨0, by ext x; simp⟩
+  have hPmem : P ∈ (↑hfin.toFinset : Set (Set X)) :=
+    hfin.mem_toFinset.mpr ⟨hP, hx⟩
   rw [minExposedFace_def, ← hfin.coe_toFinset, ← sInter_eq_biInter]
-  exact IsExposed.sInter ⟨P, hfin.mem_toFinset.2 ⟨IsExposed.refl _, hx⟩⟩
-    fun G hG => (hfin.mem_toFinset.1 hG).1
+  suffices h : IsExposed 𝕜 P (P ∩ ⋂₀ (hfin.toFinset : Set (Set X))) by
+    simpa only [inter_eq_right.mpr (sInter_subset_of_mem hPmem)] using h
+  have hs : ∀ F ∈ hfin.toFinset, IsExposed 𝕜 P F := fun _ hF => (hfin.mem_toFinset.mp hF).1
+  generalize hfin.toFinset = s at hs ⊢
+  induction s using Finset.induction_on with
+  | empty => simpa using hP
+  | insert F s _ ih =>
+    have hF := hs F (Finset.mem_insert_self _ _)
+    have hi := ih fun G hG => hs G (Finset.mem_insert_of_mem hG)
+    rw [Finset.coe_insert, Set.sInter_insert, Set.inter_left_comm P F]
+    simpa only [inter_self] using hF.inter_inter hi
 
 end MinExposedFace
 
