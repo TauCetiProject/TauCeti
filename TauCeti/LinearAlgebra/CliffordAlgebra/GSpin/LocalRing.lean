@@ -78,9 +78,14 @@ theorem exists_mem_specialCliffordGroup_forall_ι_eq_conj_of_det_eq_one [IsLocal
   -- the automorphism of the even algebra induced by `g` is conjugation by an even unit `u`
   obtain ⟨u₀, hu₀⟩ := φ.exists_units_forall_eq_mul_mul_inv (evenEquivOfIsometry g)
   let u : (CliffordAlgebra Q)ˣ := Units.map ((even Q).val : even Q →* CliffordAlgebra Q) u₀
-  have hu : (u : CliffordAlgebra Q) ∈ even Q := (u₀ : even Q).property
-  have hσ (x : CliffordAlgebra Q) (hx : x ∈ even Q) : equivOfIsometry g x = u * x * ↑u⁻¹ :=
-    (coe_evenEquivOfIsometry_apply g ⟨x, hx⟩).symm.trans (congrArg Subtype.val (hu₀ ⟨x, hx⟩))
+  have hu : (u : CliffordAlgebra Q) ∈ even Q := by
+    rw [Units.coe_map, MonoidHom.coe_ofClass, Subalgebra.coe_val]
+    exact (u₀ : even Q).property
+  have hσ (x : CliffordAlgebra Q) (hx : x ∈ even Q) : equivOfIsometry g x = u * x * ↑u⁻¹ := by
+    have h := congrArg (even Q).val (hu₀ ⟨x, hx⟩)
+    rw [map_mul, map_mul, Subalgebra.coe_val, coe_evenEquivOfIsometry_apply] at h
+    rw [Units.coe_map, Units.coe_map_inv, MonoidHom.coe_ofClass, Subalgebra.coe_val]
+    exact h
   have : Algebra.IsCentral R (even Q) := ⟨fun x hx ↦ by
     obtain ⟨c, hc⟩ := (Algebra.IsCentral.mem_center_iff R).mp (MulEquivClass.apply_mem_center φ hx)
     exact Algebra.mem_bot.mpr ⟨c, φ.injective (by rw [hc, AlgEquiv.commutes])⟩⟩
@@ -139,9 +144,10 @@ theorem exists_mem_specialCliffordGroup_forall_ι_eq_conj_of_splitEvenDickson_eq
         rw [mul_assoc, (ι_mul_one_sub_splitEvenCentralIdempotent w).eq, ← mul_assoc,
           ι_mul_splitEvenCentralIdempotent, mul_assoc]
       rw [mul_assoc, hx, ← mul_assoc, hvw, mul_assoc]
-  have heven (y : CliffordAlgebra q) (hy : y ∈ even q) : y * z = z * y :=
-    congrArg Subtype.val
+  have heven (y : CliffordAlgebra q) (hy : y ∈ even q) : y * z = z * y := by
+    have h := congrArg Subtype.val
       (Subalgebra.mem_center_iff.mp splitEvenCentralIdempotent_mem_center ⟨y, hy⟩)
+    rwa [Subalgebra.coe_mul, Subalgebra.coe_mul] at h
   obtain ⟨a, ha, b, hb, hab⟩ := Submodule.mem_sup.mp
     ((evenOdd_isCompl q).sup_eq_top.symm ▸ Submodule.mem_top : (u : CliffordAlgebra q) ∈ _)
   have hzz : z * z = z := isIdempotentElem_coe_splitEvenCentralIdempotent
