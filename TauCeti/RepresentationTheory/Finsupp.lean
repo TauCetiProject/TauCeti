@@ -80,7 +80,7 @@ section Perm
 
 open Finsupp
 
-variable {S : Type*}
+variable {k G V S : Type*} [Semiring k] [Monoid G] [AddCommMonoid V] [Module k V]
 
 section Monoid
 
@@ -105,11 +105,8 @@ end Monoid
 /-- The values of a translate under the action of a group. -/
 @[simp]
 theorem permFinsupp_apply {G : Type*} [Group G] [MulAction G S] (ρ : Representation k G V) (g : G)
-    (x : S →₀ V) (w : S) : permFinsupp S ρ g x w = ρ g (x (g⁻¹ • w)) := by
-  have h : permFinsupp S ρ g = (lcongr (MulAction.toPerm g)
-      (LinearMap.GeneralLinearGroup.toLinearEquiv (ρ.asGroupHom g))).toLinearMap :=
-    lhom_ext fun w y ↦ by simp [asGroupHom_apply]
-  simp [h, asGroupHom_apply]
+    (x : S →₀ V) (w : S) : permFinsupp S ρ g x w = ρ g (x (g⁻¹ • w)) :=
+  (mapDomain_equiv_apply (f := MulAction.toPerm g) (mapRange.linearMap (ρ g) x) w).trans (by simp)
 
 end Perm
 

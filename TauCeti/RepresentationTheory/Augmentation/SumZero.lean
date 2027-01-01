@@ -27,19 +27,19 @@ open Finsupp
 
 namespace Representation
 
-variable {k G S Y : Type*} [CommSemiring k] [Monoid G] [MulAction G S] [AddCommMonoid Y]
+variable {k G S Y : Type*} [Semiring k] [Monoid G] [MulAction G S] [AddCommMonoid Y]
   [Module k Y] (ρ : Representation k G Y)
 
 variable (S) in
 /-- The sum of the coefficients, as an intertwining map from `S →₀ Y` to `Y`. -/
 noncomputable def permFinsuppSum : IntertwiningMap (permFinsupp S ρ) ρ where
-  toLinearMap := lsum k fun _ : S ↦ LinearMap.id
+  toLinearMap := lsum ℕ fun _ : S ↦ LinearMap.id
   isIntertwining' g := lhom_ext fun w y ↦ by simp
 
 /-- The value of the sum of the coefficients. -/
 @[simp]
 theorem permFinsuppSum_apply (x : S →₀ Y) : permFinsuppSum S ρ x = x.sum fun _ y ↦ y :=
-  lsum_apply k (fun _ : S ↦ (LinearMap.id : Y →ₗ[k] Y)) x
+  lsum_apply ℕ (fun _ : S ↦ (LinearMap.id : Y →ₗ[k] Y)) x
 
 variable (S) in
 /-- The subrepresentation of `S →₀ Y` formed by the elements whose coefficients sum to zero. -/
