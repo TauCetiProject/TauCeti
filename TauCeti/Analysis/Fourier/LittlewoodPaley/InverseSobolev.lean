@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Fourier.LittlewoodPaley.FourierInv
 public import TauCeti.Analysis.Sobolev.Homogeneous.Basic
-import TauCeti.Analysis.SpecificLimits.DyadicInterpolation
 import TauCeti.Analysis.SpecificLimits.DyadicSum
 import TauCeti.Basic.ENNReal.Real
 import TauCeti.Analysis.Fourier.Bernstein
