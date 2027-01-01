@@ -64,59 +64,6 @@ private theorem repr_nil_single_of_ne {v : Q} {x : Quiver.TotalPath Q}
     (pathAlgebraBasis k Q).repr (single x c) ⟨v, v, Quiver.Path.nil⟩ = 0 := by
   rw [pathAlgebraBasis_repr_single, Finsupp.single_eq_of_ne' hx]
 
-variable {k Q} in
-/-- Multiplicativity of the trivial coordinates on two basis paths: concatenation adds lengths, so
-the concatenation is trivial exactly when both factors are. -/
-private theorem repr_nil_single_mul_single (v : Q) (x y : Quiver.TotalPath Q) (a b : k) :
-    (pathAlgebraBasis k Q).repr (single x a * single y b : pathAlgebra k Q)
-        ⟨v, v, Quiver.Path.nil⟩ =
-      (pathAlgebraBasis k Q).repr (single x a : pathAlgebra k Q) ⟨v, v, Quiver.Path.nil⟩ *
-        (pathAlgebraBasis k Q).repr (single y b : pathAlgebra k Q) ⟨v, v, Quiver.Path.nil⟩ := by
-  by_cases hx : x = (⟨v, v, Quiver.Path.nil⟩ : Quiver.TotalPath Q)
-  · subst hx
-    by_cases hy : y = (⟨v, v, Quiver.Path.nil⟩ : Quiver.TotalPath Q)
-    · subst hy
-      rw [single_mul_single_of_comp Quiver.Path.nil Quiver.Path.nil, Quiver.Path.nil_comp,
-        repr_nil_single_self, repr_nil_single_self, repr_nil_single_self]
-    · rw [repr_nil_single_of_ne hy, mul_zero]
-      -- the product is either zero or the second factor again, and the second factor is not
-      -- the trivial path at `v`
-      by_cases hcomp : y.2.1 = v
-      · obtain ⟨c, d, q⟩ := y
-        subst hcomp
-        rw [single_mul_single_of_comp Quiver.Path.nil q, Quiver.Path.comp_nil]
-        exact repr_nil_single_of_ne hy _
-      · rw [single_mul_single_of_not_composable hcomp, map_zero, zero_apply]
-  · rw [repr_nil_single_of_ne hx, zero_mul]
-    by_cases hcomp : y.2.1 = x.1
-    · obtain ⟨s, t, p⟩ := x
-      obtain ⟨c, d, q⟩ := y
-      subst hcomp
-      rw [single_mul_single_of_comp p q]
-      refine repr_nil_single_of_ne (fun hz => hx ?_) _
-      obtain ⟨hc, hlen⟩ := Quiver.TotalPath.eq_nil_iff.1 hz
-      rw [Quiver.Path.length_comp, Nat.add_eq_zero_iff] at hlen
-      refine Quiver.TotalPath.eq_nil_iff.2 ⟨?_, hlen.2⟩
-      exact (q.eq_of_length_zero hlen.1).symm.trans hc
-    · rw [single_mul_single_of_not_composable hcomp, map_zero, zero_apply]
-
-variable {k Q} in
-/-- Multiplicativity of the trivial coordinates. -/
-private theorem repr_nil_mul (v : Q) (f g : pathAlgebra k Q) :
-    (pathAlgebraBasis k Q).repr (f * g) ⟨v, v, Quiver.Path.nil⟩ =
-      (pathAlgebraBasis k Q).repr f ⟨v, v, Quiver.Path.nil⟩ *
-        (pathAlgebraBasis k Q).repr g ⟨v, v, Quiver.Path.nil⟩ := by
-  induction f using induction_linear with
-  | zero => simp
-  | add f₁ f₂ ih₁ ih₂ =>
-    rw [add_mul, map_add, add_apply, ih₁, ih₂, map_add, add_apply, add_mul]
-  | single x a =>
-    induction g using induction_linear with
-    | zero => simp
-    | add g₁ g₂ ih₁ ih₂ =>
-      rw [mul_add, map_add, add_apply, ih₁, ih₂, map_add, add_apply, mul_add]
-    | single y b => exact repr_nil_single_mul_single v x y a b
-
 variable [Finite Q]
 
 variable {k Q} in
@@ -146,7 +93,7 @@ with `Q → k` constructed in `TauCeti.RepresentationTheory.Quiver.SemisimpleQuo
 noncomputable def trivialCoeff : pathAlgebra k Q →ₐ[k] (Q → k) where
   toFun f v := (pathAlgebraBasis k Q).repr f ⟨v, v, Quiver.Path.nil⟩
   map_one' := funext fun v => repr_nil_one v
-  map_mul' f g := funext fun v => repr_nil_mul v f g
+  map_mul' f g := funext fun v => pathAlgebraBasis_repr_mul_nil v f g
   map_zero' := funext fun _ => by simp
   map_add' f g := funext fun _ => by simp
   commutes' r := funext fun v => by
