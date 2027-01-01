@@ -30,7 +30,8 @@ exactly the adjointable compact operators. On a single Hilbert space this is an 
   operator belongs to `K_ℂ(H, F)`.
 * `TauCeti.AdjointableMap.mem_compactOperator_iff_isCompactOperator`: for complete `F`,
   `T ∈ K_ℂ(H, F)` if and only if `T` is a compact operator.
-* `TauCeti.AdjointableMap.compactOperatorStarAlgEquivComplex`: `K_ℂ(H) ≃⋆ₐ[ℂ] K(H)`.
+* `TauCeti.AdjointableMap.compactOperatorStarAlgEquivComplex`: `K_ℂ(H) ≃⋆ₐ[ℂ] K(H)`,
+  preserving operator norms by `norm_compactOperatorStarAlgEquivComplex`.
 * `TauCeti.AdjointableMap.compactOperator_eq_top_iff_finiteDimensional`: `K_ℂ(H) = L_ℂ(H)` if and
   only if `H` is finite-dimensional.
 
@@ -109,12 +110,11 @@ Hilbert space and its compact operators. It is the restriction of
 `starAlgEquivContinuousLinearMapComplex`. -/
 noncomputable def compactOperatorStarAlgEquivComplex :
     compactOperatorIdeal ℂ H ≃⋆ₐ[ℂ] TauCeti.compactOperatorIdeal ℂ H where
-  toEquiv := starAlgEquivContinuousLinearMapComplex.toEquiv.subtypeEquiv fun T ↦ by
+  toEquiv := (starAlgEquivContinuousLinearMapComplex (H := H) :
+    AdjointableMap ℂ H H ≃ (H →L[ℂ] H)).subtypeEquiv fun T ↦ by
     rw [mem_compactOperatorIdeal, mem_compactOperator_iff_isCompactOperator,
-      TauCeti.mem_compactOperatorIdeal]
-    -- Forgetting the algebra structure leaves the same underlying map.
-    change IsCompactOperator T ↔ IsCompactOperator (starAlgEquivContinuousLinearMapComplex T)
-    rw [starAlgEquivContinuousLinearMapComplex_apply, coe_toContinuousLinearMap]
+      TauCeti.mem_compactOperatorIdeal, EquivLike.coe_coe,
+      starAlgEquivContinuousLinearMapComplex_apply, coe_toContinuousLinearMap]
   map_mul' _ _ := Subtype.ext (map_mul starAlgEquivContinuousLinearMapComplex _ _)
   map_add' _ _ := Subtype.ext (map_add starAlgEquivContinuousLinearMapComplex _ _)
   map_smul' _ _ := Subtype.ext (map_smul starAlgEquivContinuousLinearMapComplex _ _)
@@ -132,6 +132,12 @@ theorem coe_compactOperatorStarAlgEquivComplex_symm_apply
     (compactOperatorStarAlgEquivComplex.symm K : AdjointableMap ℂ H H) =
       starAlgEquivContinuousLinearMapComplex.symm (K : H →L[ℂ] H) :=
   (rfl)
+
+/-- The identification of the two compact-operator algebras preserves operator norms. -/
+theorem norm_compactOperatorStarAlgEquivComplex (k : compactOperatorIdeal ℂ H) :
+    ‖compactOperatorStarAlgEquivComplex k‖ = ‖k‖ :=
+  (congrArg norm (coe_compactOperatorStarAlgEquivComplex_apply k)).trans
+    (norm_starAlgEquivContinuousLinearMapComplex _)
 
 /-- The compact-operator isomorphism identifies the two bundled rank-one operators. -/
 @[simp]
