@@ -219,6 +219,38 @@ end FullyFaithful
 
 section EssImage
 
+section ModuleIso
+
+variable {X Y : (extendScalarsFiniteProjective f' hf') ⊡ (extendScalarsFiniteProjective j hj)}
+
+/-- The isomorphism of underlying modules over `R₂` of an isomorphism in the categorical
+pullback. -/
+private noncomputable def fstModuleIso (e : X ≅ Y) : X.fst.obj.carrier ≅ Y.fst.obj.carrier :=
+  (π₁ _ _ ⋙ (isFiniteProjective σ₂).ι ⋙ forget σ₂).mapIso e
+
+/-- The isomorphism of underlying modules over `R₃` of an isomorphism in the categorical
+pullback. -/
+private noncomputable def sndModuleIso (e : X ≅ Y) : X.snd.obj.carrier ≅ Y.snd.obj.carrier :=
+  (π₂ _ _ ⋙ (isFiniteProjective σ₃).ι ⋙ forget σ₃).mapIso e
+
+private theorem fstModuleIso_hom (e : X ≅ Y) : (fstModuleIso e).hom = e.hom.fst.hom.hom.f := by
+  rw [fstModuleIso, Functor.mapIso_hom, Functor.comp_map, Functor.comp_map, forget_map,
+    ObjectProperty.ι_map, π₁_map]
+
+private theorem fstModuleIso_inv (e : X ≅ Y) : (fstModuleIso e).inv = e.inv.fst.hom.hom.f := by
+  rw [fstModuleIso, Functor.mapIso_inv, Functor.comp_map, Functor.comp_map, forget_map,
+    ObjectProperty.ι_map, π₁_map]
+
+private theorem sndModuleIso_hom (e : X ≅ Y) : (sndModuleIso e).hom = e.hom.snd.hom.hom.f := by
+  rw [sndModuleIso, Functor.mapIso_hom, Functor.comp_map, Functor.comp_map, forget_map,
+    ObjectProperty.ι_map, π₂_map]
+
+private theorem sndModuleIso_inv (e : X ≅ Y) : (sndModuleIso e).inv = e.inv.snd.hom.hom.f := by
+  rw [sndModuleIso, Functor.mapIso_inv, Functor.comp_map, Functor.comp_map, forget_map,
+    ObjectProperty.ι_map, π₂_map]
+
+end ModuleIso
+
 section Reconstruction
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -311,27 +343,16 @@ theorem exists_finiteProjectivePatchingFunctor_iso_of_mul_toMatrix_eq
   obtain ⟨c', hc'⟩ := c.exists_toMatrix_eq G
   obtain ⟨M, d, e, hB, hC, hb, hc⟩ := exists_finiteProjectivePatchingFunctor_iso_of_basis hsq hcart
     b' c' ((forall_iso_hom_eq_iff_mul_toMatrix_eq b b' c c').mpr (by rw [hb', hc', h]))
-  -- The underlying linear maps of the two components of `e` and `e⁻¹` are inverse to each other.
-  let e₂ := (π₁ _ _ ⋙ (isFiniteProjective σ₂).ι ⋙ forget σ₂).mapIso e
-  let e₃ := (π₂ _ _ ⋙ (isFiniteProjective σ₃).ι ⋙ forget σ₃).mapIso e
-  have h₂ := e₂.hom_inv_id_apply
-  have h₃ := e₃.hom_inv_id_apply
-  rw [Functor.mapIso_hom, Functor.mapIso_inv, Functor.comp_map, Functor.comp_map, Functor.comp_map,
-    Functor.comp_map, forget_map, forget_map, ObjectProperty.ι_map, ObjectProperty.ι_map, π₁_map,
-    π₁_map] at h₂
-  rw [Functor.mapIso_hom, Functor.mapIso_inv, Functor.comp_map, Functor.comp_map, Functor.comp_map,
-    Functor.comp_map, forget_map, forget_map, ObjectProperty.ι_map, ObjectProperty.ι_map, π₂_map,
-    π₂_map] at h₃
   refine ⟨M, d, e, hB.trans (systemMatrix_eq_map_mul_mul_inv b b' hb'),
     hC.trans (systemMatrix_eq_map_mul_mul_inv c c' hc'), ?_, ?_⟩
   · rw [← hb']
     refine LinearMap.toMatrix_eq_basisToMatrix_of_forall_apply_eq b b' _ fun k ↦ ?_
-    rw [← hb k, extendScalarsBasis_apply]
-    exact h₂ _
+    rw [← hb k, extendScalarsBasis_apply, ← fstModuleIso_hom, ← fstModuleIso_inv]
+    exact (fstModuleIso e).hom_inv_id_apply _
   · rw [← hc']
     refine LinearMap.toMatrix_eq_basisToMatrix_of_forall_apply_eq c c' _ fun k ↦ ?_
-    rw [← hc k, extendScalarsBasis_apply]
-    exact h₃ _
+    rw [← hc k, extendScalarsBasis_apply, ← sndModuleIso_hom, ← sndModuleIso_inv]
+    exact (sndModuleIso e).hom_inv_id_apply _
 
 end Reconstruction
 
@@ -342,24 +363,18 @@ private theorem exists_basis_of_iso {ι : Type*} {M : (isFiniteProjective σ₁)
     (d : Basis ι R₁ M.obj.carrier) :
     ∃ (b : Basis ι R₂ T.fst.obj.carrier) (c : Basis ι R₃ T.snd.obj.carrier),
       ∀ k, T.iso.hom.hom.hom.f.hom (oneTmul f' _ (b k)) = oneTmul j _ (c k) := by
-  let e₂ := (π₁ _ _ ⋙ (isFiniteProjective σ₂).ι ⋙ forget σ₂).mapIso e
-  let e₃ := (π₂ _ _ ⋙ (isFiniteProjective σ₃).ι ⋙ forget σ₃).mapIso e
   have hw := (map_comp_eq_extendScalarsSquareIso_hom_app_comp_map_iff d hsq T.iso.hom.hom _ _).mp
     ((finiteProjectivePatchingFunctor_map_comp_iso_hom_eq_iff hsq e.hom.fst e.hom.snd).mp e.hom.w)
-  have he₂ : e₂.hom = e.hom.fst.hom.hom.f := by
-    rw [Functor.mapIso_hom, Functor.comp_map, Functor.comp_map, forget_map, ObjectProperty.ι_map,
-      π₁_map]
-  have he₃ : e₃.hom = e.hom.snd.hom.hom.f := by
-    rw [Functor.mapIso_hom, Functor.comp_map, Functor.comp_map, forget_map, ObjectProperty.ι_map,
-      π₂_map]
-  let b : Basis ι R₂ T.fst.obj.carrier := (extendScalarsBasis i hi d).map e₂.toLinearEquiv
-  let c : Basis ι R₃ T.snd.obj.carrier := (extendScalarsBasis f hf d).map e₃.toLinearEquiv
+  let b : Basis ι R₂ T.fst.obj.carrier :=
+    (extendScalarsBasis i hi d).map (fstModuleIso e).toLinearEquiv
+  let c : Basis ι R₃ T.snd.obj.carrier :=
+    (extendScalarsBasis f hf d).map (sndModuleIso e).toLinearEquiv
   have hb (k : ι) : b k = e.hom.fst.hom.hom.f.hom (oneTmul i M.obj.carrier (d k)) := by
     refine (Basis.map_apply _ _ _).trans ((congrArg _ (extendScalarsBasis_apply i hi d k)).trans ?_)
-    exact (Iso.toLinearEquiv_apply e₂ _).trans congr(($he₂).hom _)
+    exact (Iso.toLinearEquiv_apply _ _).trans congr($(fstModuleIso_hom e).hom _)
   have hc (k : ι) : c k = e.hom.snd.hom.hom.f.hom (oneTmul f M.obj.carrier (d k)) := by
     refine (Basis.map_apply _ _ _).trans ((congrArg _ (extendScalarsBasis_apply f hf d k)).trans ?_)
-    exact (Iso.toLinearEquiv_apply e₃ _).trans congr(($he₃).hom _)
+    exact (Iso.toLinearEquiv_apply _ _).trans congr($(sndModuleIso_hom e).hom _)
   refine ⟨b, c, fun k ↦ ?_⟩
   rw [hb, hc]
   exact hw k
