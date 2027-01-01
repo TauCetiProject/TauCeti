@@ -101,7 +101,7 @@ theorem smallEtaleExtensionByZeroCoefficientMap_app_counit (G : Sheaf (smallEtal
     (j.smallEtaleExtensionByZeroAdjunction B) _ G).symm
 
 /-- For an étale monomorphism `j`, the map `j_! (R F) ⟶ R (j_! F)` is an isomorphism over `X`. -/
-theorem isIso_smallEtalePullback_map_smallEtaleExtensionByZeroCoefficientMap_app [Mono j]
+instance isIso_smallEtalePullback_map_smallEtaleExtensionByZeroCoefficientMap_app [Mono j]
     (F : Sheaf (smallEtaleTopology X) A) :
     IsIso ((j.smallEtalePullback B).map
       ((j.smallEtaleExtensionByZeroCoefficientMap R).app F)) := by
@@ -114,7 +114,7 @@ sends étale sheaves to étale sheaves. Let `A` and `B` have zero morphisms, pro
 and let `B` be a concrete category whose forgetful functor reflects isomorphisms, preserves filtered
 colimits and sends étale sheaves to sheaves of sets, as for abelian groups or modules. Then
 `j_! (R F) ⟶ R (j_! F)` is an isomorphism. -/
-theorem isIso_smallEtaleExtensionByZeroCoefficientMap [Mono j]
+instance isIso_smallEtaleExtensionByZeroCoefficientMap [Mono j]
     {A B : Type*} [Category* A] [Category.{u} B] (R : A ⥤ B)
     [(smallEtaleTopology X).HasSheafCompose R] [(smallEtaleTopology Y).HasSheafCompose R]
     [(j.smallEtaleMap.sheafPushforwardContinuous A (smallEtaleTopology X)
@@ -148,7 +148,6 @@ theorem isIso_smallEtaleExtensionByZeroCoefficientMap [Mono j]
     have hs := IsOpenImmersion.lift_fac j _ hl
     generalize IsOpenImmersion.lift j _ hl = t at hs
     rw [← hs]
-    have := j.isIso_smallEtalePullback_map_smallEtaleExtensionByZeroCoefficientMap_app R F
     exact (NatIso.isIso_map_iff (j.smallEtalePullbackCompSheafFiberIso B t) _).1
       (by rw [Functor.comp_map]; infer_instance)
   · have hy' : (GeometricPoint.ofPoint y).hom default ∉ Set.range j := by
@@ -171,8 +170,6 @@ noncomputable def smallEtaleExtensionByZeroForgetIso [Mono j] (Λ : Type u) [Rin
         j.smallEtaleExtensionByZero AddCommGrpCat.{u} ≅
       j.smallEtaleExtensionByZero (ModuleCat.{u} Λ) ⋙
         sheafCompose (smallEtaleTopology Y) (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}) :=
-  have := j.isIso_smallEtaleExtensionByZeroCoefficientMap
-    (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u})
   asIso (j.smallEtaleExtensionByZeroCoefficientMap (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}))
 
 /-- The isomorphism `smallEtaleExtensionByZeroForgetIso` is the natural map. -/
@@ -180,6 +177,14 @@ noncomputable def smallEtaleExtensionByZeroForgetIso [Mono j] (Λ : Type u) [Rin
 theorem smallEtaleExtensionByZeroForgetIso_hom [Mono j] (Λ : Type u) [Ring Λ] :
     (j.smallEtaleExtensionByZeroForgetIso Λ).hom =
       j.smallEtaleExtensionByZeroCoefficientMap (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}) :=
+  (rfl)
+
+/-- The inverse of `smallEtaleExtensionByZeroForgetIso` is the inverse of the natural map. -/
+@[simp]
+theorem smallEtaleExtensionByZeroForgetIso_inv [Mono j] (Λ : Type u) [Ring Λ] :
+    (j.smallEtaleExtensionByZeroForgetIso Λ).inv =
+      inv (j.smallEtaleExtensionByZeroCoefficientMap
+        (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u})) :=
   (rfl)
 
 end AlgebraicGeometry.Scheme.Hom

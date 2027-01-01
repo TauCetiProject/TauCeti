@@ -14,8 +14,8 @@ public import Mathlib.CategoryTheory.Sites.Whiskering
 If an object `U` of a site is covered by the empty sieve, such as the empty scheme or the empty open
 subset, then the value of every sheaf on `U` is terminal
 (`CategoryTheory.Sheaf.isTerminalOfBotCover`). Hence a functor between coefficient categories which
-sends sheaves on this site to sheaves preserves terminal objects. In particular it sends zero
-objects to zero objects.
+sends sheaves on this site to sheaves preserves terminal objects. In particular, if the target
+category has zero morphisms, it sends zero objects to zero objects.
 
 ## Main results
 
