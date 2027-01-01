@@ -38,7 +38,7 @@ All in the namespace `TauCeti.SymplecticForm`:
 
 * The long cylinder solves the Floer equation of the homotopy:
   `isComplexLinearMap_perturbedFDeriv_comp_add_of_mem_floerPairsOfPants_endConcat`
-* Its energy is at most that of the pair of pants:
+* Its energy is at most the energy bound `E` of the pair of pants:
   `setLIntegral_floerEnergyDensity_comp_add_le_of_mem_floerPairsOfPants_endConcat`
 * It is a Floer neck over the heights at which the homotopy is stationary:
   `isFloerNeck_comp_positiveEndChart_add_of_mem_floerPairsOfPants_endConcat`
@@ -113,7 +113,7 @@ theorem isComplexLinearMap_perturbedFDeriv_comp_add_of_mem_floerPairsOfPants_end
   exact h
 
 /-- The energy of the long cylinder, for the homotopy `D`, over a band of heights lying on the end
-is at most that of the pair of pants. -/
+is at most the energy bound `E` of the pair of pants. -/
 theorem setLIntegral_floerEnergyDensity_comp_add_le_of_mem_floerPairsOfPants_endConcat
     (hP : ∀ z ∈ thricePuncturedSphereReal, ∀ x v, DifferentiableAt ℝ
       (fun x ↦ endConcatPerturbation q K D R (Complex.equivRealProdCLM.symm z) x v) x)
@@ -184,7 +184,7 @@ include hKG hKs hKt hD hDper hDm
 
 omit [FiniteDimensional ℝ V] in
 /-- The concatenated perturbation is differentiable in the target point. -/
-private theorem differentiableAt_endConcatPerturbation {R : ℝ} (hT : max T₀ 0 < R) (hS : S < R)
+private theorem differentiableAt_endConcatPerturbation {R : ℝ} (hT : max T₀ 0 < R) (hS : S ≤ R)
     (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) (x : V) (v : ℂ) : DifferentiableAt ℝ
       (fun x ↦ endConcatPerturbation q K D R (Complex.equivRealProdCLM.symm z) x v) x := by
   have hTR := (max_lt_iff.1 hT).1
@@ -200,7 +200,7 @@ include hJe hJ hJc hJcper hJcm
 
 /-- Floer pairs of pants for the concatenated data are smooth on the pair of pants `Σ`. -/
 theorem contDiffOn_of_mem_floerPairsOfPants_endConcat {R : ℝ} (hT : max T₀ 0 < R)
-    (hS : S < R) {E : ℝ} {a : Puncture → ℝ} {u : ℝ × ℝ → V}
+    (hS : S ≤ R) {E : ℝ} {a : Puncture → ℝ} {u : ℝ × ℝ → V}
     (hu : u ∈ ω.floerPairsOfPants (endConcatPerturbation q K D R) (endConcat q J Jc R) H B E a) :
     ContDiffOn ℝ (⊤ : ℕ∞) u thricePuncturedSphereReal := by
   have hTR := (max_lt_iff.1 hT).1
@@ -213,7 +213,7 @@ theorem contDiffOn_of_mem_floerPairsOfPants_endConcat {R : ℝ} (hT : max T₀ 0
 heights of the long cylinder at which the homotopy is a constant datum `(H₁, J₁)`, a Floer pair of
 pants for the concatenated data is a Floer neck for `(H₁, J₁)`. -/
 theorem isFloerNeck_comp_positiveEndChart_add_of_mem_floerPairsOfPants_endConcat {R : ℝ}
-    (hRT : max T₀ 0 < R) (hRS : S < R) {E : ℝ} {a : Puncture → ℝ} {u : ℝ × ℝ → V}
+    (hRT : max T₀ 0 < R) (hRS : S ≤ R) {E : ℝ} {a : Puncture → ℝ} {u : ℝ × ℝ → V}
     (hu : u ∈ ω.floerPairsOfPants (endConcatPerturbation q K D R) (endConcat q J Jc R) H B E a)
     {T : Set ℝ} (hTo : IsOpen T) (hT : ∀ s ∈ T, max T₀ 0 < s + 2 * R) {H₁ : ℝ → V → ℝ}
     {J₁ : ℝ → V → AlmostComplexStructure V} (hD₁ : ∀ ζ : ℝ × ℝ, ζ.1 ∈ T → D ζ = H₁ ζ.2)
@@ -230,13 +230,13 @@ theorem isFloerNeck_comp_positiveEndChart_add_of_mem_floerPairsOfPants_endConcat
     fun s _ t ↦ by simp [positiveEndChart_add_one],
     fun s hs t ↦ mapsTo_of_mem_floerPairsOfPants hu (hmem (s, t) hs), fun ζ hζ ↦ ?_, ?_⟩
   · have h := isComplexLinearMap_perturbedFDeriv_comp_add_of_mem_floerPairsOfPants_endConcat hKG
-      hDm hDper hRS.le hu hJe hJcm hJcper (hT _ hζ.1) (hP _ (hmem ζ hζ.1) _)
+      hDm hDper hRS hu hJe hJcm hJcper (hT _ hζ.1) (hP _ (hmem ζ hζ.1) _)
     rwa [hJ₁ ζ hζ.1, ω.perturbedFDeriv_congr _ (Ks' := fun _ _ ↦ 0)
       (Kt' := fun ζ ↦ H₁ ζ.2) rfl (hD₁ ζ hζ.1)] at h
   · refine (setLIntegral_congr_fun (hTo.measurableSet.prod measurableSet_Icc)
       fun ζ hζ ↦ ?_).trans_le
       (setLIntegral_floerEnergyDensity_comp_add_le_of_mem_floerPairsOfPants_endConcat hKG
-        hDm hDper hRS.le hu hP hTo.measurableSet hT)
+        hDm hDper hRS hu hP hTo.measurableSet hT)
     rw [ω.floerEnergyDensity_congr_perturbation _ (Ks' := fun _ _ ↦ 0) (Kt' := D) rfl
       (hD₁ ζ hζ.1).symm]
 
@@ -352,7 +352,7 @@ theorem exists_subseq_tendstoLocallyUniformly_comp_add_of_mem_floerPairsOfPants_
     (w := fun n ζ ↦ u n (positiveEndChart q (ζ + (2 * R n, 0)))) contDiff_const hD hJc hB hJct
     (fun _ _ ↦ rfl) hDper fun j ↦ ?_
   filter_upwards [hR.eventually_ge_atTop (j : ℝ), hR.eventually_gt_atTop (max T₀ 0),
-    hR.eventually_gt_atTop S] with n hn hRT hRS
+    hR.eventually_ge_atTop S] with n hn hRT hRS
   have hP := differentiableAt_endConcatPerturbation hKG hKs hKt hD hDper hDm hRT hRS
   have hlong (s : ℝ) (hs : s ∈ Ioo (-(j : ℝ)) j) : max T₀ 0 < s + 2 * R n := by
     linarith [hs.1]
@@ -362,8 +362,8 @@ theorem exists_subseq_tendstoLocallyUniformly_comp_add_of_mem_floerPairsOfPants_
     fun s _ t ↦ by simp [positiveEndChart_add_one],
     fun ζ hζ ↦ mapsTo_of_mem_floerPairsOfPants (hu n) (hmem (hlong _ hζ.1)),
     fun ζ hζ ↦ isComplexLinearMap_perturbedFDeriv_comp_add_of_mem_floerPairsOfPants_endConcat hKG
-      hDm hDper hRS.le (hu n) hJe hJcm hJcper (hlong _ hζ.1) (hP _ (hmem (hlong _ hζ.1)) _),
+      hDm hDper hRS (hu n) hJe hJcm hJcper (hlong _ hζ.1) (hP _ (hmem (hlong _ hζ.1)) _),
     setLIntegral_floerEnergyDensity_comp_add_le_of_mem_floerPairsOfPants_endConcat hKG hDm hDper
-      hRS.le (hu n) hP measurableSet_Ioo hlong⟩
+      hRS (hu n) hP measurableSet_Ioo hlong⟩
 
 end TauCeti.SymplecticForm

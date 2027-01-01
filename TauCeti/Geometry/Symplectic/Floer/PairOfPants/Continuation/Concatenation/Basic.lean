@@ -420,17 +420,17 @@ private theorem contDiffOn_of_eq_of_eq {f g₁ g₂ : (ℝ × ℝ) × E → F} {
 /-- **The concatenation at an end is smooth.** Let `D₁` be `Cⁿ` on the pair of pants and `D₂`
 `Cⁿ` on the cylinder, of period one in `t`, jointly with the point of `E`. If `D₁` is the end datum
 `D` beyond the height `T₀` of the end `q`, and `D₂` is `D` for `s ≤ -S`, then their concatenation is
-`Cⁿ` for `R` larger than `T₀`, `0` and `S`. -/
+`Cⁿ` for `R` larger than `T₀` and `0`, and at least `S`. -/
 theorem contDiffOn_uncurry_endConcat {D₁ D₂ : ℝ × ℝ → E → F} {D : ℝ → E → F}
     (hD₁ : ContDiffOn ℝ n (uncurry D₁) (thricePuncturedSphereReal ×ˢ univ))
     (hD₂ : ContDiff ℝ n (uncurry D₂)) (hper : ∀ s t, D₂ (s, t + 1) = D₂ (s, t))
     (h₁ : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → D₁ (positiveEndChart q ζ) = D ζ.2)
-    (h₂ : ∀ ζ : ℝ × ℝ, ζ.1 ≤ -S → D₂ ζ = D ζ.2) (hR : max T₀ 0 < R) (hS : S < R) :
+    (h₂ : ∀ ζ : ℝ × ℝ, ζ.1 ≤ -S → D₂ ζ = D ζ.2) (hR : max T₀ 0 < R) (hS : S ≤ R) :
     ContDiffOn ℝ n (uncurry (endConcat q D₁ D₂ R)) (thricePuncturedSphereReal ×ˢ univ) :=
   -- The open sets `s < 2R - S` and `s > max T₀ 0` cover the pair of pants.
   contDiffOn_of_eq_of_eq (q := q) (a := max T₀ 0) (b := 2 * R - S) (by linarith)
     (fun p hp ↦ congrFun (endConcat_of_le_sub h₁ h₂ hR hp.le) p.2)
-    (fun p hp ↦ congrFun (endConcat_eq_comp_positiveEndCoord h₁ h₂ hS.le hp) p.2) hD₁
+    (fun p hp ↦ congrFun (endConcat_eq_comp_positiveEndCoord h₁ h₂ hS hp) p.2) hD₁
     fun z hz x ↦ contDiffAt_uncurry_comp_positiveEndCoord_sub hD₂ hper R hz x
 
 /-- **The concatenation of smooth almost complex structures is smooth**, under the hypotheses of
@@ -442,7 +442,7 @@ theorem contDiffOn_toContinuousLinearMap_endConcat [FiniteDimensional ℝ E]
     (hJc : ContDiff ℝ n fun p : (ℝ × ℝ) × E ↦ (Jc p.1 p.2).toLinearMap.toContinuousLinearMap)
     (hper : ∀ s t, Jc (s, t + 1) = Jc (s, t))
     (h₁ : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (positiveEndChart q ζ) = Je ζ.2)
-    (h₂ : ∀ ζ : ℝ × ℝ, ζ.1 ≤ -S → Jc ζ = Je ζ.2) (hR : max T₀ 0 < R) (hS : S < R) :
+    (h₂ : ∀ ζ : ℝ × ℝ, ζ.1 ≤ -S → Jc ζ = Je ζ.2) (hR : max T₀ 0 < R) (hS : S ≤ R) :
     ContDiffOn ℝ n (fun p : (ℝ × ℝ) × E ↦
       (endConcat q J Jc R p.1 p.2).toLinearMap.toContinuousLinearMap)
       (thricePuncturedSphereReal ×ˢ univ) := by
@@ -460,7 +460,7 @@ theorem contDiffOn_toContinuousLinearMap_endConcat [FiniteDimensional ℝ E]
 direction `v` be `Cⁿ` on the pair of pants and `D` be `Cⁿ` on the cylinder, of period one in `t`,
 jointly with the point of `E`. If `K` is `G_q(t) dt` beyond the height `T₀` of the end `q`, and `D`
 is the end datum of `G_q` for `s ≤ -S`, then the component of the concatenated perturbation in the
-direction `v` is `Cⁿ` for `R` larger than `T₀` and `S`. -/
+direction `v` is `Cⁿ` for `R` larger than `T₀` and at least `S`. -/
 theorem contDiffOn_uncurry_endConcatPerturbation {K : ℂ → E → ℂ →L[ℝ] ℝ} {D : ℝ × ℝ → E → ℝ}
     {G : Puncture → ℝ → E → ℝ} {v : ℂ}
     (hKs : ContDiffOn ℝ n (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x v)
@@ -469,7 +469,7 @@ theorem contDiffOn_uncurry_endConcatPerturbation {K : ℂ → E → ℂ →L[ℝ
     (hK : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
       K w x = G q (q.endCoord w).im x • q.endAngularForm w)
     (hD : ∀ ζ : ℝ × ℝ, ζ.1 ≤ -S → D ζ = positiveEndHamiltonian G q ζ.2) (hR : T₀ < R)
-    (hS : S < R) :
+    (hS : S ≤ R) :
     ContDiffOn ℝ n
       (uncurry fun z x ↦ endConcatPerturbation q K D R (Complex.equivRealProdCLM.symm z) x v)
       (thricePuncturedSphereReal ×ˢ univ) := by
@@ -483,7 +483,7 @@ theorem contDiffOn_uncurry_endConcatPerturbation {K : ℂ → E → ℂ →L[ℝ
       (((q.contDiffAt_endAngularForm (ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz)
         q)).comp (z, x) (Complex.equivRealProdCLM.symm.contDiff.contDiffAt.comp (z, x)
           contDiffAt_fst)).clm_apply contDiffAt_const)
-  simp only [uncurry, endConcatPerturbation_eq_smul_endAngularForm hK hD hS.le
+  simp only [uncurry, endConcatPerturbation_eq_smul_endAngularForm hK hD hS
     (by rw [← fst_positiveEndCoord]; exact hp.le), ContinuousLinearEquiv.apply_symm_apply,
     smul_apply, smul_eq_mul]
 

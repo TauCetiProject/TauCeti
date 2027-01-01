@@ -224,8 +224,8 @@ theorem exists_neg_setIntegral_hamiltonianCurvature_endConcatPerturbation_le
   obtain ⟨hTR, h0⟩ := max_lt_iff.1 hT
   obtain ⟨hRS, hSR⟩ := abs_lt.1 hS
   -- The concatenated perturbation is `C¹` and cylindrical at the ends.
-  have hPs := contDiffOn_uncurry_endConcatPerturbation hKs hD hDper (hKG q) hDm hTR hSR
-  have hPt := contDiffOn_uncurry_endConcatPerturbation hKt hD hDper (hKG q) hDm hTR hSR
+  have hPs := contDiffOn_uncurry_endConcatPerturbation hKs hD hDper (hKG q) hDm hTR hSR.le
+  have hPt := contDiffOn_uncurry_endConcatPerturbation hKt hD hDper (hKG q) hDm hTR hSR.le
   have hPd := contDiffAt_uncurry_perturbation hPs hPt
   have hPH (r : Puncture) (w : ℂ) (x : V) := endConcatPerturbation_eq_smul_endAngularForm_of_le
     hKG hDp hGH h0 hRS.le r (w := w) x
@@ -281,9 +281,9 @@ theorem exists_forall_floerPairsOfPants_endConcat_subset
       ∀ x ∈ B, ω.Tames (j x)) hJt hJct q R hz
   obtain ⟨hi, hE⟩ := integrableOn_and_setIntegral_floerEnergyDensity_eq_of_mem_floerPairsOfPants
     (fun r w x ↦ endConcatPerturbation_eq_smul_endAngularForm_of_le hKG hDp hGH h0 hRS.le r x)
-    hHper hPt (contDiffOn_uncurry_endConcatPerturbation hKs hD hDper (hKG q) hDm hTR hSR)
-    (contDiffOn_uncurry_endConcatPerturbation hKt hD hDper (hKG q) hDm hTR hSR)
-    (contDiffOn_toContinuousLinearMap_endConcat hJ hJc hJcper hJe hJcm hT hSR) hu
+    hHper hPt (contDiffOn_uncurry_endConcatPerturbation hKs hD hDper (hKG q) hDm hTR hSR.le)
+    (contDiffOn_uncurry_endConcatPerturbation hKt hD hDper (hKG q) hDm hTR hSR.le)
+    (contDiffOn_toContinuousLinearMap_endConcat hJ hJc hJcper hJe hJcm hT hSR.le) hu
   refine mem_floerPairsOfPants.2 ⟨contDiffOn_one_of_mem_floerPairsOfPants hu,
     mapsTo_of_mem_floerPairsOfPants hu, fun _ ↦ isComplexLinearMap_of_mem_floerPairsOfPants hu, ?_,
     tendsto_hamiltonianAction_of_mem_floerPairsOfPants hu⟩

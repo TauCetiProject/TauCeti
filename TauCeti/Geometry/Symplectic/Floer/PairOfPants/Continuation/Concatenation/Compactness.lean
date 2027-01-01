@@ -456,7 +456,7 @@ theorem exists_subseq_tendsto_of_mem_floerPairsOfPantsWithEnds_endConcat
     hGH hD hJc hDper hJcper hcyl hJct hR hu
   choose hRT hRS huE using hE
   have hR' : Tendsto (fun n ↦ R (n + N)) atTop atTop := hR.comp (tendsto_add_atTop_nat N)
-  have hS (n : ℕ) : S < R (n + N) := (abs_lt.1 (hRS n)).2
+  have hS (n : ℕ) : S ≤ R (n + N) := (abs_lt.1 (hRS n)).2.le
   have hus (n : ℕ) := contDiffOn_of_mem_floerPairsOfPants_endConcat (hKG q) (hJe q) hKs hKt hJ hD
     hJc hDper hJcper hDm hJcm (hRT n) (hS n) (huE n)
   -- The limits on the pair of pants and on the cylinder, and the ends of the first.
