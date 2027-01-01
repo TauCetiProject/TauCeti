@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Count.Differential
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Index
+public import TauCeti.AlgebraicTopology.ThricePuncturedSphere.PuncturedNeighborhoods
 import TauCeti.SetTheory.Cardinal.Finite
+import TauCeti.SetTheory.Cardinal.NatCard
 
 /-!
 # Once-broken solutions on the pair of pants
@@ -31,8 +32,9 @@ actions of the capped orbits.
   the operation with the Floer differentials at the ends
   (`TauCeti.SmoothTwoForm.natCast_card_onceBrokenSolution`).
 * There are finitely many once-broken solutions if the sets of solutions are finite and satisfy the
-  energy bound and the finiteness condition of an operation on completed chains, although the
-  breaking orbit runs over infinitely many capped orbits
+  energy bound and the finiteness condition of an operation on completed chains, and the sets of
+  Floer trajectories of index one, up to translation, at the ends are finite, although the breaking
+  orbit runs over infinitely many capped orbits
   (`TauCeti.SmoothTwoForm.finite_onceBrokenSolution`).
 
 ## References
@@ -116,9 +118,8 @@ theorem hamiltonianGrading_eq_of_nonempty_onceBrokenSolution {e : ℤ}
 
 /-- **The number of once-broken solutions modulo two** is the sum of three composite kernels, if it
 is finite. Here `n(p_0, p_1, p_∞)` is the number of elements of `N(p_0, p_1, p_∞)` modulo two, and
-it is composed with the kernels of the Floer differentials at the output and at the two inputs. By
-`TauCeti.SmoothTwoForm.finite_onceBrokenSolution` the number is finite if the sets of solutions
-are finite and bounded in action. -/
+it is composed with the kernels of the Floer differentials at the output and at the two inputs. The
+number is finite under the hypotheses of `TauCeti.SmoothTwoForm.finite_onceBrokenSolution`. -/
 theorem natCast_card_onceBrokenSolution
     {n : CappedOrbit a c (fun t ↦ σ.hamiltonianVectorField (H .zero t)) →
       CappedOrbit a c (fun t ↦ σ.hamiltonianVectorField (H .one t)) →
@@ -130,10 +131,7 @@ theorem natCast_card_onceBrokenSolution
         (kernelComp (floerDifferentialKernel hσ hc (hHs .zero) (Jq .zero)) (fun p ↦ n p p₁) p₀ p₂ +
           kernelComp (floerDifferentialKernel hσ hc (hHs .one) (Jq .one)) (n p₀) p₁ p₂) := by
   have h : Finite (OnceBrokenSolution hσ hc hHs Jq N p₀ p₁ p₂) := inferInstance
-  have := @Finite.sum_left _ _ h
-  have h' := @Finite.sum_right _ _ h
-  have := @Finite.sum_left _ _ h'
-  have := @Finite.sum_right _ _ h'
+  obtain ⟨_, _, _⟩ := (finite_sum_iff.1 h).imp_right finite_sum_iff.1
   simp only [Nat.card_sum, Nat.cast_add, Nat.cast_card_sigma_eq_finsum, Nat.card_prod, Nat.cast_mul,
     Nat.card_coe_set_eq, kernelComp_apply, hn, floerDifferentialKernel_def,
     floerTrajectoryCount_def]

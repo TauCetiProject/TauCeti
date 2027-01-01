@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.NovikovModule.Grading
 public import TauCeti.Algebra.Ring.NegOnePow
+import TauCeti.RingTheory.NovikovModule.Tensor.Basic
 
 /-!
 # Homotopies between supported products
@@ -85,45 +86,26 @@ theorem kernelProduct_sub_kernelProduct_eq_add
       kernelMap hδ₀ hδ₀fin (kernelProduct hk hkfin a b) +
         (kernelProduct hk hkfin (kernelMap hδ₁ hδ₁fin a) b +
           negOnePowCast R i • kernelProduct hk hkfin a (kernelMap hδ₂ hδ₂fin b)) := by
-  -- The potential bound of `k`, regrouped with one input generator fixed.
-  have hk₁ (p₂ : S₂) (p : S₁) (p₀ : S₀) (hp : k p p₂ p₀ ≠ 0) : F₀ p₀ ≤ F₁ p + (F₂ p₂ + D) := by
-    linarith [hk p p₂ p₀ hp]
-  have hk₂ (p₁ : S₁) (p : S₂) (p₀ : S₀) (hp : k p₁ p p₀ ≠ 0) : F₀ p₀ ≤ F₂ p + (F₁ p₁ + D) := by
-    linarith [hk p₁ p p₀ hp]
-  -- The three composite kernels are supported, so each term is a product of a composite kernel.
-  have h₀ (p₁ : S₁) (p₂ : S₂) (p₀ : S₀) (h : kernelComp (k p₁) δ₀ p₂ p₀ ≠ 0) :
-      F₀ p₀ ≤ F₁ p₁ + F₂ p₂ + (D + C₀) := by
-    linarith [potential_le_of_kernelComp_ne_zero (hk p₁ p₂) (hδ₀ · p₀) h]
-  have h₁ (p₃ : S₁) (p₂ : S₂) (p₀ : S₀) (h : kernelComp δ₁ (fun p ↦ k p p₂) p₃ p₀ ≠ 0) :
-      F₀ p₀ ≤ F₁ p₃ + F₂ p₂ + (C₁ + D) := by
-    linarith [potential_le_of_kernelComp_ne_zero (hδ₁ p₃) (fun p hp ↦ hk₁ p₂ p p₀ hp) h]
-  have h₂ (p₁ : S₁) (p₃ : S₂) (p₀ : S₀) (h : kernelComp δ₂ (k p₁) p₃ p₀ ≠ 0) :
-      F₀ p₀ ≤ F₁ p₁ + F₂ p₃ + (C₂ + D) := by
-    linarith [potential_le_of_kernelComp_ne_zero (hδ₂ p₃) (fun p hp ↦ hk₂ p₁ p p₀ hp) h]
-  rw [kernelMap_kernelProduct hk hkfin hδ₀ hδ₀fin h₀
-      fun p₁ p₂ ↦ kernelComp_mem hδ₀ hδ₀fin (hkfin p₁ p₂),
-    kernelProduct_kernelMap_left hk hkfin hδ₁ hδ₁fin h₁
-      fun p₃ p₂ ↦ kernelComp_mem (hk₁ p₂) (hkfin · p₂) (hδ₁fin p₃),
-    kernelProduct_kernelMap_right hk hkfin hδ₂ hδ₂fin h₂
-      fun p₁ p₃ ↦ kernelComp_mem (hk₂ p₁) (hkfin p₁) (hδ₂fin p₃)]
-  ext p₀
-  -- Compare the sums over pairs of generators term by term.
-  have hs : (Function.support fun q : S₁ × S₂ ↦ negOnePowCast R i •
-      (a.val q.1 * b.val q.2 * kernelComp δ₂ (k q.1) q.2 p₀)).Finite :=
-    (finite_support_mul_kernel h₂ a b p₀).subset fun _ hq ↦ right_ne_zero_of_smul hq
-  have hs' := ((finite_support_mul_kernel h₁ a b p₀).union hs).subset (Function.support_add _ _)
-  simp only [Submodule.coe_sub, Submodule.coe_add, Submodule.coe_smul, Pi.sub_apply, Pi.add_apply,
-    Pi.smul_apply, kernelProduct_apply_val]
-  rw [← finsum_sub_distrib (finite_support_mul_kernel hn' a b p₀)
-      (finite_support_mul_kernel hn a b p₀),
-    smul_finsum' _ (finite_support_mul_kernel h₂ a b p₀),
-    ← finsum_add_distrib (finite_support_mul_kernel h₁ a b p₀) hs,
-    ← finsum_add_distrib (finite_support_mul_kernel h₀ a b p₀) hs']
-  refine finsum_congr fun q ↦ ?_
-  by_cases hq : a.val q.1 = 0
-  · simp [hq]
-  · rw [← mul_sub, hL, mem_gradeBy_iff.1 ha q.1 hq, smul_eq_mul]
-    ring
+  classical
+  -- All terms are kernel maps out of the completed tensor product, where the last two are `K (D x)`
+  -- for the tensor differential `D`, so this is a homotopy between kernel maps.
+  have hD (p q : S₁ × S₂) (h : tensorDifferential d₁ δ₁ δ₂ p q ≠ 0) :=
+    potential_le_of_tensorDifferential_ne_zero hδ₁ hδ₂ h
+  have hDfin := tensorDifferential_mem (d₁ := d₁) hδ₁fin hδ₂fin
+  have key := kernelMap_sub_kernelMap (m := fun q : S₁ × S₂ ↦ n' q.1 q.2)
+    (m' := fun q : S₁ × S₂ ↦ n q.1 q.2) (k := fun q : S₁ × S₂ ↦ k q.1 q.2)
+    (fun q ↦ hn' q.1 q.2) (fun q ↦ hfin' q.1 q.2) (fun q ↦ hn q.1 q.2) (fun q ↦ hfin q.1 q.2)
+    (fun q ↦ hk q.1 q.2) (fun q ↦ hkfin q.1 q.2) hD hDfin hδ₀ hδ₀fin (fun q p₀ ↦ by
+      rw [kernelComp_tensorDifferential (fun q : S₁ × S₂ ↦ k q.1 q.2) q.1 q.2 p₀
+        (finite_support_mul (T := F₀ p₀ - F₂ q.2 - D) (fun p hp ↦ by linarith [hk p q.2 p₀ hp])
+          ⟨δ₁ q.1, hδ₁fin q.1⟩)
+        (finite_support_mul (T := F₀ p₀ - F₁ q.1 - D) (fun p hp ↦ by linarith [hk q.1 p p₀ hp])
+          ⟨δ₂ q.2, hδ₂fin q.2⟩), ← negOnePowCast_eq_intCast]
+      simpa only [kernelComp_apply] using hL q.1 q.2 p₀) (tensor a b)
+  rwa [kernelMap_tensorDifferential_tensor hδ₁ hδ₁fin hδ₂ hδ₂fin hD hDfin ha, map_add, map_smul,
+    ← kernelProduct_eq_kernelMap_tensor hn' hfin', ← kernelProduct_eq_kernelMap_tensor hn hfin,
+    ← kernelProduct_eq_kernelMap_tensor hk hkfin, ← kernelProduct_eq_kernelMap_tensor hk hkfin,
+    ← kernelProduct_eq_kernelMap_tensor hk hkfin, ← negOnePowCast_eq_intCast] at key
 
 /-- **The homotopy equation between two products is an identity between kernels.** The equation
 `a ⋆' b - a ⋆ b = δ₀ h(a, b) + h(δ₁ a, b) + (-1)^i h(a, δ₂ b)` holds for all completed combinations

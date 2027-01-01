@@ -9,9 +9,8 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Count.On
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Count.Product
 import Mathlib.Algebra.CharP.Two
 import TauCeti.Algebra.CharP.NegOnePow
-import TauCeti.Geometry.Manifold.ContMDiff.Prod
-import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 import TauCeti.RingTheory.NovikovModule.Homotopy
+import TauCeti.SetTheory.Cardinal.NatCard
 
 /-!
 # The homotopy between pair-of-pants products and boundary points of a path of data
@@ -50,8 +49,11 @@ product on homology whenever both products satisfy the Leibniz rule.
 That the numbers are even is not proved here. For a regular path it is expected from the
 compactification of the one-dimensional space of solutions to a compact one-manifold with boundary.
 For monotone manifolds the finiteness of the rigid spaces is
-`TauCeti.SmoothTwoForm.finite_rigidFloerPairOfPantsFamilySpace`, under hypotheses on the indices of
-the solutions. For chains in a symplectic vector space, without caps, the corresponding statement is
+`TauCeti.SmoothTwoForm.finite_rigidFloerPairOfPantsSpace` for the pairs of pants at `p = 0` and
+`p = 1`, `TauCeti.SmoothTwoForm.finite_rigidFloerPairOfPantsFamilySpace` for the solutions of the
+path and `TauCeti.SmoothTwoForm.finite_rigidFloerTrajectorySpace` for the trajectories at the ends.
+These theorems have hypotheses on the indices of the solutions, and assume that the solutions are
+isolated. For chains in a symplectic vector space, without caps, the corresponding statement is
 `TauCeti.SymplecticForm.forall_pairOfPantsProduct_add_eq_iff`.
 
 The once-broken solutions are defined and counted for families over any compact set of parameters.
@@ -220,10 +222,7 @@ theorem natCast_card_pairOfPantsHomotopyBoundary
               kernelComp (floerDifferentialKernel hσ hc (hHs .one) (Jq .one))
                 (pairOfPantsFamilyKernel hσ hc hHs K J (Icc 0 1) p₀) p₁ p₂))) := by
   have h : Finite (PairOfPantsHomotopyBoundary hσ hc hHs K J Jq p₀ p₁ p₂) := inferInstance
-  have := @Finite.sum_left _ _ h
-  have h' := @Finite.sum_right _ _ h
-  have := @Finite.sum_left _ _ h'
-  have := @Finite.sum_right _ _ h'
+  obtain ⟨_, _, _⟩ := (finite_sum_iff.1 h).imp_right finite_sum_iff.1
   rw [Nat.card_sum, Nat.card_sum, Nat.cast_add, Nat.cast_add,
     natCast_card_onceBrokenPairOfPantsFamily, Nat.card_coe_set_eq, Nat.card_coe_set_eq,
     ← pairOfPantsKernel_eq_ncard, ← pairOfPantsKernel_eq_ncard]
@@ -248,12 +247,8 @@ theorem pairOfPantsKernel_sub_pairOfPantsKernel_eq_add_iff
             CappedOrbit.hamiltonianGrading hσ hc (hHs .one) p₁ - (Module.finrank ℝ E / 2 : ℕ) →
         Even (Nat.card (PairOfPantsHomotopyBoundary hσ hc hHs K J Jq p₀ p₁ p₂))) := by
   rw [← CharTwo.add_eq_zero, CharTwo.sub_eq_add, add_comm (pairOfPantsKernel _ _ _ _ _ _ _ _),
-    add_assoc, ← natCast_card_pairOfPantsHomotopyBoundary, ZMod.natCast_eq_zero_iff_even]
-  refine ⟨fun h _ ↦ h, fun h ↦ ?_⟩
-  by_cases hne : Nonempty (PairOfPantsHomotopyBoundary hσ hc hHs K J Jq p₀ p₁ p₂)
-  · exact h (hamiltonianGrading_eq_of_nonempty_pairOfPantsHomotopyBoundary hne)
-  · have := not_nonempty_iff.1 hne
-    simp
+    add_assoc, ← natCast_card_pairOfPantsHomotopyBoundary, ZMod.natCast_eq_zero_iff_even,
+    imp_even_natCard_iff hamiltonianGrading_eq_of_nonempty_pairOfPantsHomotopyBoundary]
 
 end Path
 
@@ -315,12 +310,9 @@ theorem finite_onceBrokenPairOfPantsFamily {P : Type*} [NormedAddCommGroup P] [N
     (p₂ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .inf t)) :
     Finite (OnceBrokenPairOfPantsFamily hσ hc hHs K J C Jq p₀ p₁ p₂) := by
   have := fun p₀ p₁ p₂ ↦ (hfam p₀ p₁ p₂).to_subtype
-  have hiso (q y hy) := hσ.isNondegenerate
-    |>.eventually_forall_mem_periodicSolutions_hamiltonianVectorField_eq
-      ((hHs q).of_le (by simp)) hy (hnd q y hy)
+  have hiso := hσ.eventually_forall_mem_periodicSolutions_eq hHs hnd
   obtain ⟨D, hD⟩ := exists_hamiltonianAction_le_of_nonempty_rigidCappedPairOfPantsFamilySpace hσ hc
-    hHs ha hKH hH (fun _ hp α ↦ contDiffOn_almostComplexInChartAt_of_uncurry (hJ α)
-      fun _ h ↦ ⟨⟨hp, h.1⟩, h.2⟩) hJt hJe hO hC hCO hK
+    hHs ha hKH hH (contDiffOn_almostComplexInChartAt_of_family hJ) hJt hJe hO hC hCO hK
   refine finite_onceBrokenSolution hσ ha hc hH hHs hJq hJqper hJqt hnd htraj
     (fun _ _ _ h ↦ hD _ _ _ (nonempty_coe_sort.1 h)) (fun p₀ p₁ T ↦ ?_) p₀ p₁ p₂
   simpa only [nonempty_coe_sort] using
@@ -405,17 +397,9 @@ hypotheses since the differentials take them as arguments. -/
 theorem forall_pairOfPantsProduct_sub_pairOfPantsProduct_eq_add_iff :
     -- The products take the isolation of the orbits, which follows from their nondegeneracy, and
     -- the smoothness of the data at a parameter, which follows from that of the path.
-    haveI hiso (q : Puncture) (y : ℝ → M)
-        (hy : y ∈ periodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1) :=
-      hσ.isNondegenerate
-        |>.eventually_forall_mem_periodicSolutions_hamiltonianVectorField_eq
-          ((hHs q).of_le (by simp)) hy (hnd q y hy)
-    haveI hKp (p : ℝ) (hp : p ∈ Icc (0 : ℝ) 1) (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal)
-        (x : M) (v : ℂ) := (hK p (hIO hp) z hz x v).contMDiffAt_prod_prod_slice_right
-    haveI hJp (p : ℝ) (hp : p ∈ Icc (0 : ℝ) 1) (α : M) :=
-      contDiffOn_almostComplexInChartAt_of_uncurry (hJ α)
-        (S := thricePuncturedSphereReal ×ˢ (extChartAt I α).target) (p := p)
-        fun _ h ↦ ⟨⟨hp, h.1⟩, h.2⟩
+    haveI hiso := hσ.eventually_forall_mem_periodicSolutions_eq hHs hnd
+    haveI hKp := contMDiffAt_perturbation_of_family hIO hK
+    haveI hJp := contDiffOn_almostComplexInChartAt_of_family hJ
     haveI h0 : (0 : ℝ) ∈ Icc (0 : ℝ) 1 := left_mem_Icc.2 zero_le_one
     haveI h1 : (1 : ℝ) ∈ Icc (0 : ℝ) 1 := right_mem_Icc.2 zero_le_one
     (∀ (f : NovikovModule (ZMod 2) (CappedOrbit.hamiltonianAction (c := c) hσ ha (hHs .zero)))
@@ -440,14 +424,9 @@ theorem forall_pairOfPantsProduct_sub_pairOfPantsProduct_eq_add_iff :
           CappedOrbit.hamiltonianGrading hσ hc (hHs .zero) p₀ +
             CappedOrbit.hamiltonianGrading hσ hc (hHs .one) p₁ - (Module.finrank ℝ E / 2 : ℕ) →
         Even (Nat.card (PairOfPantsHomotopyBoundary hσ hc hHs K J Jq p₀ p₁ p₂)) := by
-  have hiso (q y hy) := hσ.isNondegenerate
-    |>.eventually_forall_mem_periodicSolutions_hamiltonianVectorField_eq
-      ((hHs q).of_le (by simp)) hy (hnd q y hy)
-  have hKp (p) (hp : p ∈ Icc (0 : ℝ) 1) (z) (hz : z ∈ thricePuncturedSphereReal) (x : M) (v : ℂ) :=
-    (hK p (hIO hp) z hz x v).contMDiffAt_prod_prod_slice_right
-  have hJp (p) (hp : p ∈ Icc (0 : ℝ) 1) (α : M) := contDiffOn_almostComplexInChartAt_of_uncurry
-    (hJ α) (S := thricePuncturedSphereReal ×ˢ (extChartAt I α).target) (p := p)
-      fun _ h ↦ ⟨⟨hp, h.1⟩, h.2⟩
+  have hiso := hσ.eventually_forall_mem_periodicSolutions_eq hHs hnd
+  have hKp := contMDiffAt_perturbation_of_family hIO hK
+  have hJp := contDiffOn_almostComplexInChartAt_of_family hJ
   have h0 : (0 : ℝ) ∈ Icc (0 : ℝ) 1 := left_mem_Icc.2 zero_le_one
   have h1 : (1 : ℝ) ∈ Icc (0 : ℝ) 1 := right_mem_Icc.2 zero_le_one
   have hbd (p) (hp : p ∈ Icc (0 : ℝ) 1) := exists_hamiltonianAction_le_of_pairOfPantsKernel_ne_zero
@@ -457,12 +436,8 @@ theorem forall_pairOfPantsProduct_sub_pairOfPantsProduct_eq_add_iff :
   obtain ⟨⟨C₀, hn⟩, C₁, hn'⟩ := And.intro (hbd 0 h0) (hbd 1 h1)
   obtain ⟨D, hk⟩ := exists_hamiltonianAction_le_of_pairOfPantsFamilyKernel_ne_zero hσ hc hHs ha hKH
     hH hJp hJt hJe hO isCompact_Icc hIO hK
-  have hδ (q p p') (h : floerDifferentialKernel hσ hc (hHs q) (Jq q) p p' ≠ 0) :
-      CappedOrbit.hamiltonianAction hσ ha (hHs q) p' ≤
-        CappedOrbit.hamiltonianAction hσ ha (hHs q) p + 0 := by
-    rw [add_zero]
-    exact (hamiltonianAction_lt_of_floerDifferentialKernel_ne_zero ha (hH q) (hJq q) (hJqper q)
-      (hJqt q) h).le
+  have hδ (q) := hamiltonianAction_le_add_zero_of_floerDifferentialKernel_ne_zero (hσ := hσ)
+    (hc := hc) (hH := hHs q) ha (hH q) (hJq q) (hJqper q) (hJqt q)
   have hδfin (q) := floerDifferentialKernel_mem_novikovModule hσ ha hc (hHs q) (hH q) (hJq q)
     (hJqper q) (hJqt q) (hnd q)
   have hfin := finite_pairOfPantsHomotopyBoundary hσ ha hc hO hIO hK hKH hH hHs hJ hJt hJe hJq
@@ -507,17 +482,9 @@ theorem pairOfPantsProduct_sub_pairOfPantsProduct_eq_floerDifferential_of_even
       (hJqt .zero) (hnd .zero) f = 0)
     (hg : floerDifferential hσ ha hc (hHs .one) (hH .one) (hJq .one) (hJqper .one)
       (hJqt .one) (hnd .one) g = 0) :
-    haveI hiso (q : Puncture) (y : ℝ → M)
-        (hy : y ∈ periodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1) :=
-      hσ.isNondegenerate
-        |>.eventually_forall_mem_periodicSolutions_hamiltonianVectorField_eq
-          ((hHs q).of_le (by simp)) hy (hnd q y hy)
-    haveI hKp (p : ℝ) (hp : p ∈ Icc (0 : ℝ) 1) (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal)
-        (x : M) (v : ℂ) := (hK p (hIO hp) z hz x v).contMDiffAt_prod_prod_slice_right
-    haveI hJp (p : ℝ) (hp : p ∈ Icc (0 : ℝ) 1) (α : M) :=
-      contDiffOn_almostComplexInChartAt_of_uncurry (hJ α)
-        (S := thricePuncturedSphereReal ×ˢ (extChartAt I α).target) (p := p)
-        fun _ h ↦ ⟨⟨hp, h.1⟩, h.2⟩
+    haveI hiso := hσ.eventually_forall_mem_periodicSolutions_eq hHs hnd
+    haveI hKp := contMDiffAt_perturbation_of_family hIO hK
+    haveI hJp := contDiffOn_almostComplexInChartAt_of_family hJ
     haveI h0 : (0 : ℝ) ∈ Icc (0 : ℝ) 1 := left_mem_Icc.2 zero_le_one
     haveI h1 : (1 : ℝ) ∈ Icc (0 : ℝ) 1 := right_mem_Icc.2 zero_le_one
     pairOfPantsProduct (K := K 1) hσ ha hc (hKp 1 h1) (hKH 1 h1) hH hHs (hJp 1 h1) (hJt 1 h1)

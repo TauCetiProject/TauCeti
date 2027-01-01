@@ -9,8 +9,8 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Count.On
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Count.Product
 import Mathlib.Algebra.CharP.Two
 import TauCeti.Algebra.CharP.NegOnePow
-import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 import TauCeti.RingTheory.NovikovModule.Leibniz
+import TauCeti.SetTheory.Cardinal.NatCard
 
 /-!
 # The Leibniz rule for the pair-of-pants product and once-broken pairs of pants
@@ -208,9 +208,7 @@ theorem finite_onceBrokenPairOfPants
     (p₂ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .inf t)) :
     Finite (OnceBrokenPairOfPants hσ hc hHs K J Jq p₀ p₁ p₂) := by
   have := fun p₀ p₁ p₂ ↦ (hpants p₀ p₁ p₂).to_subtype
-  have hiso (q y hy) := hσ.isNondegenerate
-    |>.eventually_forall_mem_periodicSolutions_hamiltonianVectorField_eq
-      ((hHs q).of_le (by simp)) hy (hnd q y hy)
+  have hiso := hσ.eventually_forall_mem_periodicSolutions_eq hHs hnd
   obtain ⟨C, hC⟩ := exists_hamiltonianAction_le_of_nonempty_rigidCappedPairOfPantsSpace hσ hc hHs ha
     hK hKH hH hJ hJt hJe
   refine finite_onceBrokenSolution hσ ha hc hH hHs hJq hJqper hJqt hnd htraj
@@ -238,11 +236,7 @@ applied to the families `t ↦ J_q(q.endSign * t)`, gives them for these familie
 them as arguments. -/
 theorem forall_floerDifferential_pairOfPantsProduct_eq_add_iff :
     -- The product takes the isolation of the orbits, which follows from their nondegeneracy.
-    haveI hiso (q : Puncture) (y : ℝ → M)
-        (hy : y ∈ periodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1) :=
-      hσ.isNondegenerate
-        |>.eventually_forall_mem_periodicSolutions_hamiltonianVectorField_eq
-          ((hHs q).of_le (by simp)) hy (hnd q y hy)
+    haveI hiso := hσ.eventually_forall_mem_periodicSolutions_eq hHs hnd
     (∀ (f : NovikovModule (ZMod 2) (CappedOrbit.hamiltonianAction (c := c) hσ ha (hHs .zero)))
         (g : NovikovModule (ZMod 2) (CappedOrbit.hamiltonianAction (c := c) hσ ha (hHs .one))),
       floerDifferential hσ ha hc (hHs .inf) (hH .inf) (hJq .inf) (hJqper .inf) (hJqt .inf)
@@ -261,17 +255,11 @@ theorem forall_floerDifferential_pairOfPantsProduct_eq_add_iff :
             CappedOrbit.hamiltonianGrading hσ hc (hHs .one) p₁ -
               (Module.finrank ℝ E / 2 : ℕ) - 1 →
         Even (Nat.card (OnceBrokenPairOfPants hσ hc hHs K J Jq p₀ p₁ p₂)) := by
-  have hiso (q y hy) := hσ.isNondegenerate
-    |>.eventually_forall_mem_periodicSolutions_hamiltonianVectorField_eq
-      ((hHs q).of_le (by simp)) hy (hnd q y hy)
+  have hiso := hσ.eventually_forall_mem_periodicSolutions_eq hHs hnd
   obtain ⟨C, hn⟩ :=
     exists_hamiltonianAction_le_of_pairOfPantsKernel_ne_zero hσ hc hHs ha hK hKH hH hJ hJt hJe
-  have hδ (q p p') (h : floerDifferentialKernel hσ hc (hHs q) (Jq q) p p' ≠ 0) :
-      CappedOrbit.hamiltonianAction hσ ha (hHs q) p' ≤
-        CappedOrbit.hamiltonianAction hσ ha (hHs q) p + 0 := by
-    rw [add_zero]
-    exact (hamiltonianAction_lt_of_floerDifferentialKernel_ne_zero ha (hH q) (hJq q) (hJqper q)
-      (hJqt q) h).le
+  have hδ (q) := hamiltonianAction_le_add_zero_of_floerDifferentialKernel_ne_zero (hσ := hσ)
+    (hc := hc) (hH := hHs q) ha (hH q) (hJq q) (hJqper q) (hJqt q)
   have hfin := finite_onceBrokenPairOfPants hσ ha hc hK hKH hH hHs hJ hJt hJe hJq hJqper hJqt hnd
     hpants htraj
   -- All chains have degree `0` for the zero grading, so there are no signs in the Leibniz rule.
@@ -291,12 +279,8 @@ theorem forall_floerDifferential_pairOfPantsProduct_eq_add_iff :
     negOnePowCast_zero, one_mul] at key
   refine Iff.trans ⟨fun h _ f _ g ↦ h f g, fun h f g ↦ h 0 f (mem_gradeBy_iff.2 fun _ _ ↦ rfl) g⟩
     (key.trans (forall₃_congr fun p₀ p₁ p₂ ↦ ?_))
-  rw [← CharTwo.add_eq_zero, ← natCast_card_onceBrokenPairOfPants, ZMod.natCast_eq_zero_iff_even]
-  refine ⟨fun h _ ↦ h, fun h ↦ ?_⟩
-  by_cases hne : Nonempty (OnceBrokenPairOfPants hσ hc hHs K J Jq p₀ p₁ p₂)
-  · exact h (hamiltonianGrading_eq_of_nonempty_onceBrokenPairOfPants hne)
-  · have := not_nonempty_iff.1 hne
-    simp
+  rw [← CharTwo.add_eq_zero, ← natCast_card_onceBrokenPairOfPants, ZMod.natCast_eq_zero_iff_even,
+    imp_even_natCard_iff hamiltonianGrading_eq_of_nonempty_onceBrokenPairOfPants]
 
 end Closed
 

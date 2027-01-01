@@ -78,6 +78,9 @@ In the namespace `TauCeti.SmoothTwoForm`:
 
 In the namespace `TauCeti.SmoothTwoForm`:
 
+* `rigidCappedPairOfPantsFamilySpace_mono`, `rigidCappedPairOfPantsFamilySpace_union`,
+  `rigidCappedPairOfPantsFamilySpace_empty`: the dependence of the rigid solutions with given capped
+  orbits on the parameter set.
 * `pairOfPantsFamilyKernel_def`, `pairOfPantsFamilyKernel_mk`: the coefficients as a kernel of
   `TauCeti.Floer.classCountKernel` and as counts.
 * `pairOfPantsFamilyKernel_eq_ncard`: the coefficients as numbers of elements of
@@ -91,6 +94,9 @@ In the namespace `TauCeti.SmoothTwoForm`:
   the curvature, for data which are smooth at each parameter.
 * `exists_hamiltonianAction_le_of_pairOfPantsFamilyKernel_ne_zero`: the action bound, uniform over
   the family.
+* `IsSymplectic.eventually_forall_mem_periodicSolutions_eq`, `contMDiffAt_perturbation_of_family`,
+  `contDiffOn_almostComplexInChartAt_of_family`: nondegenerate orbits are isolated, and the data at
+  one parameter of a smooth family are smooth.
 * `pairOfPantsFamilyKernel_mem_novikovModule`: the operation on two capped orbits is a completed
   combination.
 * `pairOfPantsFamilyKernel_vadd`: the recapping law of the coefficients, with
@@ -192,6 +198,25 @@ theorem rigidCappedPairOfPantsFamilySpace_mk
   rw [rigidCappedPairOfPantsFamilySpace_def]
   exact key _ h
 
+/-- The rigid solutions of a family with given capped orbits over a union of parameter sets. -/
+theorem rigidCappedPairOfPantsFamilySpace_union (C' : Set P)
+    (p₀ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .zero t))
+    (p₁ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .one t))
+    (p₂ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .inf t)) :
+    rigidCappedPairOfPantsFamilySpace hσ hc hHs K J (C ∪ C') p₀ p₁ p₂ =
+      rigidCappedPairOfPantsFamilySpace hσ hc hHs K J C p₀ p₁ p₂ ∪
+        rigidCappedPairOfPantsFamilySpace hσ hc hHs K J C' p₀ p₁ p₂ := by
+  simp only [rigidCappedPairOfPantsFamilySpace_def, rigidFloerPairOfPantsFamilySpace_union]
+
+/-- There are no rigid solutions with given capped orbits over the empty set of parameters. -/
+@[simp]
+theorem rigidCappedPairOfPantsFamilySpace_empty
+    (p₀ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .zero t))
+    (p₁ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .one t))
+    (p₂ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .inf t)) :
+    rigidCappedPairOfPantsFamilySpace hσ hc hHs K J ∅ p₀ p₁ p₂ = ∅ := by
+  rw [rigidCappedPairOfPantsFamilySpace_def, rigidFloerPairOfPantsFamilySpace_empty]
+
 /-- **The coefficients of the operation of a family of data.** The coefficient of the capped orbit
 `p_∞` of `H_∞` in the operation on the capped orbits `p_0` of `H_0` and `p_1` of `H_1` is the number
 modulo two of the rigid solutions `(p, u)` of the family over `C` with these orbits whose class
@@ -259,6 +284,17 @@ theorem mem_rigidCappedPairOfPantsFamilySpace
             ∀ z, r.2 z = u z := by
   rw [rigidCappedPairOfPantsFamilySpace_def, mem_rigidFloerPairOfPantsFamilySpace]
 
+/-- The rigid solutions with given capped orbits over a smaller set of parameters are rigid
+solutions with these capped orbits. -/
+theorem rigidCappedPairOfPantsFamilySpace_mono {C' : Set P} (h : C ⊆ C')
+    (p₀ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .zero t))
+    (p₁ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .one t))
+    (p₂ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .inf t)) :
+    rigidCappedPairOfPantsFamilySpace hσ hc hHs K J C p₀ p₁ p₂ ⊆
+      rigidCappedPairOfPantsFamilySpace hσ hc hHs K J C' p₀ p₁ p₂ := by
+  simpa only [rigidCappedPairOfPantsFamilySpace_def] using
+    rigidFloerPairOfPantsFamilySpace_mono h
+
 /-- **The coefficients of the operation of a family are additive in the parameter set**, if for all
 capped orbits there are finitely many rigid solutions of class `0` over each of the two parameter
 sets, and none over their intersection. -/
@@ -279,18 +315,6 @@ theorem pairOfPantsFamilyKernel_union {C' : Set P}
   have h (C : Set P) := pairOfPantsFamilyKernel_mk hσ hc hHs K J C fun q ↦ (p q).2
   refine (h _).trans (Eq.trans ?_ (congrArg₂ (· + ·) (h C) (h C')).symm)
   rw [pairOfPantsFamilyCount_union (hd _ _) (hC _ _) (hC' _ _), Nat.cast_add]
-
-/-- If a coefficient of the operation of a family is nonzero, there is a rigid solution of the
-family with the three orbits, of class `0` relative to the three caps. -/
-theorem nonempty_rigidFloerPairOfPantsFamilySpace_of_pairOfPantsFamilyKernel_ne_zero
-    {x : ∀ q, contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1}
-    {κ : ∀ q, OrbitCapClass a c (x q)}
-    (h : pairOfPantsFamilyKernel hσ hc hHs K J C ⟨x .zero, κ .zero⟩ ⟨x .one, κ .one⟩
-      ⟨x .inf, κ .inf⟩ ≠ 0) :
-    (rigidFloerPairOfPantsFamilySpace hσ hc hHs K J C κ 0).Nonempty := by
-  rw [pairOfPantsFamilyKernel_mk] at h
-  exact nonempty_rigidFloerPairOfPantsFamilySpace_of_pairOfPantsFamilyCount_ne_zero
-    fun h₀ ↦ h (by simp [h₀])
 
 /-- If a coefficient of the operation of a family is nonzero, there is a rigid solution of the
 family with the three capped orbits. -/
@@ -525,7 +549,9 @@ theorem exists_hamiltonianAction_le_of_nonempty_rigidCappedPairOfPantsFamilySpac
     hJ hJt hJe (fun p hp z hz x v ↦ (hK p (hCO hp) z hz x v).contMDiffAt_prod_prod_slice_right)
     fun p hp u _ ↦ (abs_le.1 (hD p hp u (mapsTo_univ _ _))).1⟩
 
-/-- The coefficients of the operation of a compact family satisfy the action bound of
+/-- The coefficients of the operation of a family whose perturbations are smooth jointly in the
+parameter over an open set `O ⊇ C`, with `C` compact, and whose almost complex structures `J_p` are
+smooth for each `p ∈ C`, satisfy the action bound of
 `TauCeti.SmoothTwoForm.hamiltonianAction_le_of_pairOfPantsFamilyKernel_ne_zero` for some
 constant. -/
 theorem exists_hamiltonianAction_le_of_pairOfPantsFamilyKernel_ne_zero {O : Set P}
@@ -546,6 +572,53 @@ theorem exists_hamiltonianAction_le_of_pairOfPantsFamilyKernel_ne_zero {O : Set 
     hD p₀ p₁ p₂ (nonempty_rigidCappedPairOfPantsFamilySpace_of_pairOfPantsFamilyKernel_ne_zero h)⟩
 
 end Action
+
+section Slices
+
+/-! ### The data at one parameter
+
+The operation of a family takes the isolation of the one-periodic orbits, and the data at one
+parameter are smooth. Both follow from the usual hypotheses on the family. -/
+
+omit [I.Boundaryless] [CompactSpace M] in
+/-- If all one-periodic orbits of the Hamiltonians `H_q` are nondegenerate, then they are isolated,
+in the form in which `TauCeti.SmoothTwoForm.pairOfPantsFamilyProduct` takes it. -/
+theorem IsSymplectic.eventually_forall_mem_periodicSolutions_eq (hσ : σ.IsSymplectic)
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) ((⊤ : ℕ∞) : WithTop ℕ∞) (uncurry (H q)))
+    (hnd : ∀ q, ∀ y ∈ periodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1,
+      IsNondegenerateFixedPt I
+        (timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H q t)) 0 1) (y 0)) :
+    ∀ q, ∀ y ∈ periodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1,
+      ∀ᶠ z in 𝓝 (y 0), ∀ y' ∈ periodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1,
+        y' 0 = z → y' = y :=
+  fun q y hy ↦ hσ.isNondegenerate
+    |>.eventually_forall_mem_periodicSolutions_hamiltonianVectorField_eq
+      ((hHs q).of_le (by simp)) hy (hnd q y hy)
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M]
+  [CompactSpace M] [T2Space M] in
+/-- If the perturbations `K_p` of a family are smooth jointly in the parameter over `O ⊇ C`, then
+`K_p` is smooth for each `p ∈ C`. -/
+theorem contMDiffAt_perturbation_of_family {O : Set P} (hCO : C ⊆ O)
+    (hK : ∀ p ∈ O, ∀ z ∈ thricePuncturedSphereReal, ∀ (x : M) (v : ℂ),
+      ContMDiffAt ((𝓘(ℝ, P).prod 𝓘(ℝ, ℝ × ℝ)).prod I) 𝓘(ℝ) (⊤ : ℕ∞)
+        (fun r : (P × (ℝ × ℝ)) × M ↦ K r.1.1 (equivRealProdCLM.symm r.1.2) r.2 v) ((p, z), x)) :
+    ∀ p ∈ C, ∀ z ∈ thricePuncturedSphereReal, ∀ (x : M) (v : ℂ),
+      ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (⊤ : ℕ∞)
+        (uncurry fun z x ↦ K p (equivRealProdCLM.symm z) x v) (z, x) :=
+  fun p hp z hz x v ↦ (hK p (hCO hp) z hz x v).contMDiffAt_prod_prod_slice_right
+
+omit [I.Boundaryless] [CompactSpace M] [T2Space M] in
+/-- If the almost complex structures `J_p` of a family are smooth jointly in the parameter over `C`,
+then `J_p` is smooth for each `p ∈ C`. -/
+theorem contDiffOn_almostComplexInChartAt_of_family
+    (hJ : ∀ α, ContDiffOn ℝ (⊤ : ℕ∞) (almostComplexInChartAt I α (uncurry J))
+      ((C ×ˢ thricePuncturedSphereReal) ×ˢ (extChartAt I α).target)) :
+    ∀ p ∈ C, ∀ α, ContDiffOn ℝ (⊤ : ℕ∞) (almostComplexInChartAt I α (J p))
+      (thricePuncturedSphereReal ×ˢ (extChartAt I α).target) :=
+  fun _ hp α ↦ contDiffOn_almostComplexInChartAt_of_uncurry (hJ α) fun _ h ↦ ⟨⟨hp, h.1⟩, h.2⟩
+
+end Slices
 
 end Kernel
 
