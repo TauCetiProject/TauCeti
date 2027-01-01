@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.Topology.Sequences
 import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.PiProd
 import TauCeti.Topology.Constructions.Pi
+import TauCeti.Topology.Separation.Hausdorff
 import TauCeti.Topology.Sequences.Basic
 
 /-!
@@ -87,10 +88,10 @@ theorem _root_.IsCompact.closure_toWeakSpace_image {F : Type*} [AddCommMonoid F]
     [TopologicalSpace F] [R1Space (WeakSpace 𝕜 F)] {S : Set E}
     (hS : IsCompact (closure (toWeakSpace 𝕜 E '' S))) (L : E →L[𝕜] F) :
     IsCompact (closure (toWeakSpace 𝕜 F '' (L '' S))) := by
-  refine (hS.image (WeakSpace.map L).continuous).closure_of_subset ?_
-  rintro _ ⟨_, ⟨x, hx, rfl⟩, rfl⟩
-  exact ⟨_, subset_closure (Set.mem_image_of_mem _ hx),
-    (WeakSpace.map_apply L _).trans (by rw [LinearEquiv.symm_apply_apply])⟩
+  have h (x : E) : WeakSpace.map L (toWeakSpace 𝕜 E x) = toWeakSpace 𝕜 F (L x) :=
+    (WeakSpace.map_apply L _).trans (by rw [LinearEquiv.symm_apply_apply])
+  simpa only [Set.image_image, h] using
+    hS.closure_image (WeakSpace.map L).continuous.continuousOn
 
 /-- Weak convergence in a product of topological modules implies coordinatewise weak convergence. -/
 theorem tendsto_toWeakSpace_pi_apply {ι α : Type*} {F : ι → Type*}

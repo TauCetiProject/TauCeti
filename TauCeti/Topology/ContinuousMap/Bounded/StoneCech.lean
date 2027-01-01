@@ -148,18 +148,23 @@ def stoneCechStarAlgEquiv : (α →ᵇ A) ≃⋆ₐ[𝕜] C(StoneCech α, A) whe
   map_mul' f g := ContinuousMap.ext_stoneCechUnit fun t ↦ by simp
   map_star' f := ContinuousMap.ext_stoneCechUnit fun t ↦ by simp
 
-/-- The star algebra equivalence and the linear isometric equivalence are the same map. -/
-@[simp]
+/-- The star algebra equivalence and the linear isometric equivalence are the same map. This is not
+a simp lemma, because `map_mul` and `map_star` apply only to the star algebra equivalence. -/
 theorem coe_stoneCechStarAlgEquiv :
     ⇑(stoneCechStarAlgEquiv α 𝕜 A) = stoneCechLinearIsometryEquiv α 𝕜 A :=
   (rfl)
+
+/-- The extension of `f` to the Stone–Čech compactification restricts to `f`. -/
+@[simp]
+theorem stoneCechStarAlgEquiv_apply_stoneCechUnit (f : α →ᵇ A) (t : α) :
+    stoneCechStarAlgEquiv α 𝕜 A f (stoneCechUnit t) = f t :=
+  stoneCechLinearIsometryEquiv_apply_stoneCechUnit f t
 
 /-- The inverse of `stoneCechStarAlgEquiv` is restriction to `α`. -/
 @[simp]
 theorem stoneCechStarAlgEquiv_symm_apply (G : C(StoneCech α, A)) (t : α) :
     (stoneCechStarAlgEquiv α 𝕜 A).symm G t = G (stoneCechUnit t) := by
-  rw [← stoneCechLinearIsometryEquiv_apply_stoneCechUnit (𝕜 := 𝕜), ← coe_stoneCechStarAlgEquiv,
-    StarAlgEquiv.apply_symm_apply]
+  rw [← stoneCechStarAlgEquiv_apply_stoneCechUnit (𝕜 := 𝕜), StarAlgEquiv.apply_symm_apply]
 
 end StarAlgebra
 
