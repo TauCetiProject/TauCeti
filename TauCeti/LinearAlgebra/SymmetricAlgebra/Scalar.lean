@@ -8,6 +8,8 @@ module
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.GradedMap
 public import TauCeti.RingTheory.GradedAlgebra.Polynomial
 public import Mathlib.Algebra.Polynomial.AlgebraMap
+public import Mathlib.RingTheory.Spectrum.Prime.Topology
+import TauCeti.RingTheory.Idempotents.Connected.Polynomial
 
 /-!
 # Scalar-equivariant morphisms of symmetric algebras
@@ -21,6 +23,9 @@ preserves the grading, and if and only if it is induced by a unique linear map `
 This is the affine algebraic recognition of linear morphisms between linear schemes. No
 freeness, finiteness, or characteristic assumption is needed. Equivariance is an identity in a
 polynomial ring; testing only the scalars in `R` would not suffice over finite rings.
+
+Specializing the universal scalar to `0` contracts `Spec (Sym M)` to `Spec R`. So `Spec (Sym M)` is
+connected if `Spec R` is (`SymmetricAlgebra.instConnectedSpacePrimeSpectrum`).
 
 The construction uses the universal property of `SymmetricAlgebra.lift` and the identification
 `TauCeti.SymmetricAlgebra.homogeneousSubmoduleOneEquiv` of the degree-one part with the module.
@@ -84,6 +89,24 @@ theorem eval₂_scalarCoaction {S : Type*} [CommSemiring S] [Algebra R S]
     ext m
     simp [mul_comm]
   exact AlgHom.congr_fun h a
+
+/-- The symmetric algebra of any module over a ring with connected spectrum has connected spectrum:
+scalar multiplication contracts it to the base ring. -/
+instance instConnectedSpacePrimeSpectrum {R M : Type*} [CommRing R]
+    [ConnectedSpace (PrimeSpectrum R)] [AddCommMonoid M] [Module R M] :
+    ConnectedSpace (PrimeSpectrum (SymmetricAlgebra R M)) := by
+  have h₁ : lift ((1 : SymmetricAlgebra R M) • ι R M) = AlgHom.id R _ :=
+    algHom_ext <| LinearMap.ext fun m ↦ by simp
+  have h₀ : lift ((0 : SymmetricAlgebra R M) • ι R M) = (Algebra.ofId R _).comp algebraMapInv :=
+    algHom_ext <| LinearMap.ext fun m ↦ by simp [algebraMapInv_ι]
+  have h (c a) : (scalarCoaction R M a).eval c = lift (c • ι R M) a := by
+    simpa only [AlgHom.id_toRingHom, Polynomial.eval₂_id, AlgHom.toLinearMap_id,
+      LinearMap.id_comp] using eval₂_scalarCoaction R M (AlgHom.id R _) c a
+  refine (scalarCoaction R M).toRingHom.connectedSpace_primeSpectrum_of_polynomial_contraction
+    algebraMapInv.toRingHom (algebraMap R _) (fun a ↦ ?_) fun a ↦ ?_ <;>
+    simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
+  · rw [h, h₁, AlgHom.id_apply]
+  · rw [h, h₀, AlgHom.comp_apply, Algebra.ofId_apply]
 
 variable {M} {N : Type*} [AddCommMonoid N] [Module R N]
 

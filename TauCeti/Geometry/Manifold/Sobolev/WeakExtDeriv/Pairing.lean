@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.TopForm
 public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Basic
 public import TauCeti.Geometry.Manifold.Measure.DifferentialForm
 import TauCeti.Analysis.Sobolev.DifferentialForm.WedgePairing
-import TauCeti.Analysis.Calculus.DifferentialForm.Integral
 import TauCeti.Geometry.Manifold.Current.ChartPullback
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Chart.Support
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Chart
@@ -19,6 +18,7 @@ import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
 import TauCeti.Geometry.Manifold.DifferentialForm.SmoothPartition
 import TauCeti.Geometry.Manifold.DifferentialForm.Support
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
+import TauCeti.MeasureTheory.Integral.Bochner.Alternating
 
 /-!
 # Testing a weak exterior derivative against forms on an oriented manifold
