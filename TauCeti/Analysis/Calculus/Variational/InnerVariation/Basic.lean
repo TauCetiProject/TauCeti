@@ -21,6 +21,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Lipschitz.Compact
 import TauCeti.Geometry.Manifold.Diffeomorph.Perturbation
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
+import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.Topology.Algebra.Module.Determinant
 
 /-!
@@ -54,14 +55,14 @@ integral sign.
 * `TauCeti.hasDerivAt_integral_pullback_innerVariation`: the variational formula for a measurable
   field `M` of linear maps, bounded on the support of `ξ`, in place of `Du`, and with a real
   weight transported by `Ψ_t`.
-* `TauCeti.hasDerivAt_setIntegral_comp_add_smul`: the derivative of `∫_D h(Ψ_t x) dx` at `t = 0` is
-  `-∫_D h div ξ`, for every `h` integrable on `D`.
+* `MeasureTheory.IntegrableOn.hasDerivAt_setIntegral_comp_add_smul`: the derivative of
+  `∫_D h(Ψ_t x) dx` at `t = 0` is `-∫_D h div ξ`, for every `h` integrable on `D`.
 * `TauCeti.hasDerivAt_integral_comp_innerVariation_of_integrableOn`: the first inner variation for
   a locally Lipschitz `u` of finite energy.
 * `TauCeti.hasDerivAt_integral_comp_innerVariation`: the first inner variation for a Lipschitz `u`
   on an open set of finite measure.
 * `TauCeti.eventually_integrableOn_pullback_innerVariation`,
-  `TauCeti.eventually_integrableOn_comp_add_smul`,
+  `MeasureTheory.IntegrableOn.eventually_comp_add_smul`,
   `TauCeti.eventually_integrableOn_comp_innerVariation`: under the same hypotheses, the integrands
   above are integrable for all small `t`.
 
@@ -152,6 +153,13 @@ private noncomputable def density (F : (E →L[ℝ] G) → ℝ) (M : E →L[ℝ]
 
 private theorem density_zero (M : E →L[ℝ] G) : density F M 0 = F M := by
   simp [density, ContinuousLinearMap.one_def]
+
+/-- Off the support of `ξ` the inner variation is the identity, and the density does not move. -/
+private theorem density_smul_fderiv_of_notMem_tsupport {M : E →L[ℝ] G} {t : ℝ} {y z : E}
+    (hy : y ∉ tsupport ξ) (hz : ξ y = 0 → z = y) :
+    density F M (t • fderiv ℝ ξ z) = F M := by
+  rw [hz (image_eq_zero_of_notMem_tsupport hy), fderiv_of_notMem_tsupport ℝ hy, smul_zero,
+    density_zero]
 
 private theorem contDiff_det_one_add :
     ContDiff ℝ 1 fun A : E →L[ℝ] E ↦ (1 + A).det :=
@@ -290,9 +298,7 @@ private theorem exists_norm_mul_density_sub_le (hF : ContDiff ℝ 1 F) (hξ : Co
           gcongr
           exact hS z
       _ = C * S * ‖w y‖ * |t| := by ring
-  · -- Off the support of `ξ` the variation is the identity, so the integrand does not move.
-    simp [hz (image_eq_zero_of_notMem_tsupport hyξ), fderiv_of_notMem_tsupport ℝ hyξ, hyξ,
-      density_zero]
+  · simp [density_smul_fderiv_of_notMem_tsupport hyξ hz, hyξ]
 
 omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] [μ.IsAddHaarMeasure] in
 private theorem integrable_indicator_const_mul_norm (hw : IntegrableOn w (D ∩ tsupport ξ) μ)
@@ -301,19 +307,22 @@ private theorem integrable_indicator_const_mul_norm (hw : IntegrableOn w (D ∩ 
     Measure.restrict_restrict (isClosed_tsupport ξ).measurableSet, inter_comm]
   exact hw.norm.const_mul C
 
-omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] [μ.IsAddHaarMeasure] in
-/-- A function which agrees off the support of `ξ` with a function measurable on `D` is measurable
-on `D` if it is so on the part of `D` in the support. -/
-private theorem aestronglyMeasurable_of_eq_off_tsupport {f g : E → ℝ}
-    (hg : AEStronglyMeasurable g (μ.restrict (D ∩ tsupport ξ)))
-    (hf : AEStronglyMeasurable f (μ.restrict D)) (h : ∀ y ∉ tsupport ξ, f y = g y) :
-    AEStronglyMeasurable g (μ.restrict D) := by
-  rw [← inter_union_sdiff D (tsupport ξ), aestronglyMeasurable_union_iff]
-  exact ⟨hg, (hf.mono_set sdiff_subset).congr
-    (by
-      have hT := (isClosed_tsupport ξ).measurableSet.compl
-      rw [sdiff_eq, inter_comm, ← Measure.restrict_restrict hT]
-      exact ae_restrict_of_forall_mem hT h)⟩
+omit [FiniteDimensional ℝ G] [μ.IsAddHaarMeasure] in
+/-- The transformed integrand is measurable on `D`: off the support of `ξ` it is the original one,
+so the weight `w` has to be measurable only on the support. -/
+private theorem aestronglyMeasurable_mul_density (hF : Continuous F)
+    (hM : AEStronglyMeasurable M (μ.restrict D))
+    (hw : AEStronglyMeasurable w (μ.restrict (D ∩ tsupport ξ)))
+    (hwF : AEStronglyMeasurable (fun x ↦ w x * F (M x)) (μ.restrict D))
+    (hξ : Continuous (fderiv ℝ ξ)) {σ : E → E} (hσ : Continuous σ)
+    (hσξ : ∀ y, ξ y = 0 → σ y = y) (t : ℝ) :
+    AEStronglyMeasurable (fun y ↦ w y * density F (M y) (t • fderiv ℝ ξ (σ y)))
+      (μ.restrict D) := by
+  refine .of_restrict_of_ae_compl_eq (s := tsupport ξ) ?_ hwF (Eventually.of_forall fun y hy ↦ ?_)
+  · rw [Measure.restrict_restrict (isClosed_tsupport ξ).measurableSet, inter_comm]
+    exact hw.mul (aestronglyMeasurable_density hF (hM.mono_set inter_subset_left)
+      ((hξ.comp hσ).const_smul t))
+  · rw [density_smul_fderiv_of_notMem_tsupport hy (hσξ y)]
 
 /-- **Inner variations preserve finiteness of the energy.** Under the hypotheses of
 `TauCeti.hasDerivAt_integral_pullback_innerVariation`, the energy density of the pullback by
@@ -332,12 +341,8 @@ theorem eventually_integrableOn_pullback_innerVariation (hF : ContDiff ℝ 1 F)
   filter_upwards [Metric.ball_mem_nhds (0 : ℝ) hε] with t ht
   obtain ⟨hlip, hΦt⟩ := hΦ t (by simpa using ht)
   rw [integrableOn_pullback_iff_integrableOn_density hξ hξD w (Φ t) hlip hΦt]
-  have hmeas := aestronglyMeasurable_of_eq_off_tsupport (hw.aestronglyMeasurable.mul
-    (aestronglyMeasurable_density hF.continuous (hM.mono_set inter_subset_left)
-      (((hξ.continuous_fderiv one_ne_zero).comp (Φ t).symm.continuous).const_smul t)))
-    hint.aestronglyMeasurable fun y hy ↦ by
-      simp [hΦfix t y (image_eq_zero_of_notMem_tsupport hy), fderiv_of_notMem_tsupport ℝ hy,
-        density_zero]
+  have hmeas := aestronglyMeasurable_mul_density hF.continuous hM hw.aestronglyMeasurable
+    hint.aestronglyMeasurable (hξ.continuous_fderiv one_ne_zero) (Φ t).symm.continuous (hΦfix t) t
   refine (((integrable_indicator_const_mul_norm hw C).mul_const |t|).mono'
     (hmeas.sub hint.aestronglyMeasurable) ?_).add hint |>.congr (Eventually.of_forall fun y ↦ ?_)
   · filter_upwards [hC] with y hy using hy t _ hlip (hΦfix t y)
@@ -383,19 +388,16 @@ theorem hasDerivAt_integral_pullback_innerVariation (hF : ContDiff ℝ 1 F)
         fderiv ℝ F p.1 (p.1.comp p.2) - F p.1 * traceCLM ℝ E p.2 := by
       have := hF.continuous_fderiv one_ne_zero
       fun_prop
-    refine aestronglyMeasurable_of_eq_off_tsupport (ξ := ξ) (f := 0) ?_
-      aestronglyMeasurable_const fun y hy ↦ by simp [g', fderiv_of_notMem_tsupport ℝ hy]
+    refine .of_restrict_of_ae_compl_eq (v := 0) (s := tsupport ξ) ?_ aestronglyMeasurable_const
+      (Eventually.of_forall fun y hy ↦ by simp [g', fderiv_of_notMem_tsupport ℝ hy])
+    rw [Measure.restrict_restrict (isClosed_tsupport ξ).measurableSet, inter_comm]
     simpa only [g', traceCLM_apply, Pi.mul_def] using hw.aestronglyMeasurable.mul
       (h.comp_aestronglyMeasurable
         ((hM.mono_set inter_subset_left).prodMk hξ'.aestronglyMeasurable))
   obtain ⟨hint', hderiv⟩ := hasFDerivAt_integral_of_dominated_loc_of_lip' (F := g)
     (Metric.ball_mem_nhds (0 : ℝ) hε)
-    (fun t _ ↦ aestronglyMeasurable_of_eq_off_tsupport (hw.aestronglyMeasurable.mul
-      (aestronglyMeasurable_density hF.continuous (hM.mono_set inter_subset_left)
-        ((hξ'.comp (hΦc.comp (Continuous.prodMk_right t))).const_smul t)))
-      hint.aestronglyMeasurable fun y hy ↦ by
-        simp [g, hΦfix t y (image_eq_zero_of_notMem_tsupport hy), fderiv_of_notMem_tsupport ℝ hy,
-          density_zero])
+    (fun t _ ↦ aestronglyMeasurable_mul_density hF.continuous hM hw.aestronglyMeasurable
+      hint.aestronglyMeasurable hξ' (Φ t).symm.continuous (hΦfix t) t)
     (hg0 ▸ hint)
     (ContinuousLinearMap.toSpanSingletonCLE.continuous.comp_aestronglyMeasurable hmeas') hdom
     (integrable_indicator_const_mul_norm hw C)
@@ -415,7 +417,7 @@ variable {h : E → ℝ}
 
 /-- If `h` is integrable on a set `D` containing the support of a compactly supported
 `C¹` vector field `ξ`, then so is `x ↦ h (x + t • ξ x)`, for all small `t`. -/
-theorem eventually_integrableOn_comp_add_smul (hint : IntegrableOn h D μ)
+theorem _root_.MeasureTheory.IntegrableOn.eventually_comp_add_smul (hint : IntegrableOn h D μ)
     (hξ : ContDiff ℝ 1 ξ) (hξc : HasCompactSupport ξ) (hξD : support ξ ⊆ D) :
     ∀ᶠ t : ℝ in 𝓝 0, IntegrableOn (fun x ↦ h (x + t • ξ x)) D μ := by
   simpa using eventually_integrableOn_pullback_innerVariation (F := fun _ : E →L[ℝ] ℝ ↦ (1 : ℝ))
@@ -428,7 +430,8 @@ on a set `D` and `ξ` a compactly supported `C¹` vector field with support in `
 `t ↦ ∫_D h (x + t • ξ x) dx` is differentiable at `0`, with derivative `-∫_D h div ξ`. No
 regularity of `h` is assumed; for the indicator function of a set `A` this is the first variation
 of the volume of the preimages of `A`. -/
-theorem hasDerivAt_setIntegral_comp_add_smul (hint : IntegrableOn h D μ)
+theorem _root_.MeasureTheory.IntegrableOn.hasDerivAt_setIntegral_comp_add_smul
+    (hint : IntegrableOn h D μ)
     (hξ : ContDiff ℝ 1 ξ) (hξc : HasCompactSupport ξ) (hξD : support ξ ⊆ D) :
     HasDerivAt (fun t : ℝ ↦ ∫ x in D, h (x + t • ξ x) ∂μ)
       (-∫ x in D, h x * LinearMap.trace ℝ E (fderiv ℝ ξ x).toLinearMap ∂μ) 0 := by

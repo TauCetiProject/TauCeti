@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Calculus.MeanValue
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Topology.Instances.ENNReal.Lemmas
-import TauCeti.Analysis.Calculus.FDeriv.Lipschitz.Compact
 import TauCeti.Topology.MetricSpace.Holder
 
 /-!
@@ -73,9 +72,16 @@ theorem exists_forall_norm_fderiv_le_of_tendsto [l.NeBot] (hΩ : IsOpen Ω)
     (hu : ∀ᶠ i in l, DifferentiableOn ℝ (u i) Ω)
     (hbd : ∀ K, IsCompact K → K ⊆ Ω → ∃ C, ∀ᶠ i in l, ∀ x ∈ K, ‖fderiv ℝ (u i) x‖ ≤ C)
     (hlim : ∀ x ∈ Ω, Tendsto (fun i ↦ u i x) l (𝓝 (v x))) {K : Set E} (hK : IsCompact K)
-    (hKΩ : K ⊆ Ω) : ∃ C, ∀ x ∈ K, ‖fderiv ℝ v x‖ ≤ C :=
-  let ⟨C, hC⟩ := (locallyLipschitzOn_of_tendsto hΩ hu hbd hlim)
-    |>.exists_forall_norm_fderiv_le_of_isCompact (𝕜 := ℝ) hΩ hK hKΩ
-  ⟨C, hC⟩
+    (hKΩ : K ⊆ Ω) : ∃ C, ∀ x ∈ K, ‖fderiv ℝ v x‖ ≤ C := by
+  obtain ⟨δ, hδ, hδΩ⟩ := hK.exists_cthickening_subset_open hΩ hKΩ
+  obtain ⟨C, hC⟩ := hbd _ hK.cthickening hδΩ
+  refine ⟨max C 0, fun x hx ↦ ?_⟩
+  have hball : ball x δ ⊆ cthickening δ K :=
+    (ball_subset_thickening hx δ).trans (thickening_subset_cthickening δ K)
+  have hlip := lipschitzOnWith_ball_of_tendsto (x := x) (r := δ) (C := C) ?_
+    fun y hy ↦ hlim y (hδΩ (hball hy))
+  · simpa [Real.coe_toNNReal'] using norm_fderiv_le_of_lipschitzOn ℝ (ball_mem_nhds x hδ) hlip
+  filter_upwards [hu, hC] with i hui hCi
+  exact fun y hy ↦ ⟨hui.differentiableAt (hΩ.mem_nhds (hδΩ (hball hy))), hCi y (hball hy)⟩
 
 end TauCeti
