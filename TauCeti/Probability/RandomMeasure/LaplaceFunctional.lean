@@ -9,7 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.Exp.Negative
 public import Mathlib.MeasureTheory.Measure.GiryMonad
 public import Mathlib.Probability.IdentDistrib
 import Mathlib.Probability.Independence.Integration
-import Mathlib.MeasureTheory.Integral.Lebesgue.DominatedConvergence
+import TauCeti.MeasureTheory.Integral.Lebesgue.ConvergenceFromAbove
 
 /-!
 # Laplace functionals of random measures
@@ -171,16 +171,6 @@ theorem tendsto_laplaceFunctional_iSup
   let F (n : ℕ) (ω : Ω) : ℝ≥0∞ := ENNReal.expNeg (∫⁻ x, f n x ∂N ω)
   have hF : Antitone F := fun _ _ h ω ↦
     ENNReal.coe_le_coe.mpr (ENNReal.antitone_expNeg (lintegral_mono (hmono h)))
-  -- Tail suprema of measurable minorants preserve each integral even for nonmeasurable N.
-  choose g hg hle heq using fun n ↦ exists_measurable_le_lintegral_eq P (F n)
-  let G (n : ℕ) (ω : Ω) := ⨆ m ≥ n, g m ω
-  have hG : Antitone G := fun _ _ h ω ↦
-    iSup₂_le fun m hm ↦ le_iSup₂_of_le m (h.trans hm) le_rfl
-  have hGF (n : ℕ) : G n ≤ F n := fun ω ↦
-    iSup₂_le fun m hm ↦ (hle m ω).trans (hF hm ω)
-  have hInt (n : ℕ) : P.laplaceFunctional N (f n) = ∫⁻ ω, G n ω ∂P :=
-    le_antisymm ((heq n).le.trans (lintegral_mono fun ω ↦ le_iSup₂_of_le n le_rfl le_rfl))
-      (lintegral_mono (hGF n))
   have hlim (ω : Ω) : (⨅ n, F n ω) = ENNReal.expNeg (∫⁻ x, ⨆ n, f n x ∂N ω) := by
     apply iInf_eq_of_tendsto (fun _ _ h ↦ hF h ω)
     apply ENNReal.continuous_coe.continuousAt.tendsto.comp
@@ -190,10 +180,7 @@ theorem tendsto_laplaceFunctional_iSup
   have hsup : P.laplaceFunctional N (fun x ↦ ⨆ n, f n x) = ⨅ n, P.laplaceFunctional N (f n) := by
     rw [laplaceFunctional_def]
     simp_rw [← hlim]
-    refine le_antisymm (le_iInf_lintegral F) ?_
-    simp_rw [hInt]
-    rw [← lintegral_iInf (fun n ↦ by unfold G; fun_prop) hG ((hInt 0).symm.trans_ne hfin)]
-    exact lintegral_mono fun ω ↦ iInf_mono fun n ↦ hGF n ω
+    exact lintegral_iInf_of_antitone hF hfin
   rw [hsup]
   exact tendsto_atTop_iInf fun _ _ h ↦ lintegral_mono (hF h)
 

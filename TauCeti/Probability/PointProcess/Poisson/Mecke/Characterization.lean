@@ -131,11 +131,12 @@ private theorem laplaceFunctional_eq_of_mecke [IsProbabilityMeasure P] (hN : Mea
     have := (Measure.isProbabilityMeasure_map_iff (μ := P) hgN.aemeasurable).2 inferInstance
     have h := lintegral_expNeg_eq_expNeg_of_forall_lintegral_mul_expNeg_eq
       (π := P.map fun ω ↦ ∫⁻ x, min (f x) n ∂N ω)
-      (ν := Λ.map fun x ↦ min (f x) n)
-      (by rw [lintegral_map measurable_id' (hg n)]; exact hgΛ n) fun T ↦ by
+      (ν := Λ.map fun x ↦ min (f x) n) 1
+      (by rw [lintegral_map measurable_id' (hg n)]; exact hgΛ n) fun T _ ↦ by
         rw [lintegral_map (by fun_prop) hgN, lintegral_map (by fun_prop) (hg n),
           lintegral_map (by fun_prop) hgN]
         exact lintegral_mul_expNeg_of_mecke hM (hg n) T
+    simp only [ENNReal.coe_one, one_mul] at h
     rwa [lintegral_map (by fun_prop) hgN, lintegral_map (by fun_prop) (hg n),
       ← Measure.laplaceFunctional_def] at h
   have hmono : Monotone fun (n : ℕ) x ↦ min (f x) n := fun m n hmn x ↦

@@ -7,33 +7,34 @@ module
 
 public import TauCeti.MeasureTheory.Integral.Lebesgue.ExpNeg
 import TauCeti.MeasureTheory.Integral.Bochner.ExpNeg
-import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 
 /-!
 # Compound Poisson Laplace transform
 
-A size-bias identity determines the Laplace transform at one by a differential equation
+A size-bias identity determines the Laplace transform on a finite interval via an ODE
 with initial value one. The jump measure may have infinite mass but must have finite first moment.
 -/
 
 public section
 
 open MeasureTheory Set
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace TauCeti.Probability
 
 /-- Let `π` be a probability measure and `ν` a measure with finite mean on `[0, ∞]`. If
-`∫ y exp (-T y) dπ = ∫ y exp (-T y) dν * ∫ exp (-T y) dπ` for every `T`, then
-`∫ exp (-y) dπ = exp (-∫ (1 - exp (-y)) dν)`. -/
+`∫ y exp (-T y) dπ = ∫ y exp (-T y) dν * ∫ exp (-T y) dπ` for every `T ∈ [0, s]`, then
+`∫ exp (-s y) dπ = exp (-∫ (1 - exp (-s y)) dν)`. -/
 theorem lintegral_expNeg_eq_expNeg_of_forall_lintegral_mul_expNeg_eq
     {π ν : Measure ℝ≥0∞} [IsProbabilityMeasure π]
-    (hν : ∫⁻ y, y ∂ν ≠ ∞)
-    (h : ∀ T : ℝ≥0∞, ∫⁻ y, y * ENNReal.expNeg (T * y) ∂π =
+    (s : ℝ≥0) (hν : ∫⁻ y, y ∂ν ≠ ∞)
+    (h : ∀ T : ℝ≥0∞, T ≤ s → ∫⁻ y, y * ENNReal.expNeg (T * y) ∂π =
       (∫⁻ y, y * ENNReal.expNeg (T * y) ∂ν) * ∫⁻ y, ENNReal.expNeg (T * y) ∂π) :
-    ∫⁻ y, ENNReal.expNeg y ∂π = ENNReal.expNeg (∫⁻ y, 1 - (ENNReal.expNeg y : ℝ≥0∞) ∂ν) := by
-  have hπ : ∫⁻ y, y ∂π ≠ ∞ := by simpa [h 0] using (h 0).trans_ne (by simpa using hν)
+    ∫⁻ y, ENNReal.expNeg (s * y) ∂π =
+      ENNReal.expNeg (∫⁻ y, 1 - (ENNReal.expNeg (s * y) : ℝ≥0∞) ∂ν) := by
+  have hπ : ∫⁻ y, y ∂π ≠ ∞ := by
+    simpa using (h 0 bot_le).trans_ne (by simpa using hν)
   have hπfin : ∀ᵐ y ∂π, y ≠ ∞ := (ae_lt_top measurable_id hπ).mono fun _ h ↦ h.ne
   have hνfin : ∀ᵐ y ∂ν, y ≠ ∞ := (ae_lt_top measurable_id hν).mono fun _ h ↦ h.ne
   have hY := integrable_toReal_of_lintegral_ne_top aemeasurable_id' hπ
@@ -50,25 +51,31 @@ theorem lintegral_expNeg_eq_expNeg_of_forall_lintegral_mul_expNeg_eq
       (hπfin.mono fun y ↦ ENNReal.mul_ne_top ENNReal.ofReal_ne_top)]
     simp only [D, integral_sub (integrable_const (1 : ℝ)) hi, integral_const, probReal_univ,
       one_smul, sub_sub_cancel, ENNReal.toReal_mul, ENNReal.toReal_ofReal ht]
-  -- `(1 - D t) * exp (C t)` has derivative `0` on `[0, ∞)`.
-  have hderiv (t : ℝ) (ht : 0 ≤ t) :
+  -- `(1 - D t) * exp (C t)` has derivative `0` on `[0, s]`.
+  have hderiv (t : ℝ) (ht : t ∈ Icc 0 (s : ℝ)) :
       HasDerivWithinAt (fun t ↦ (1 - D t) * Real.exp (C t)) 0 (Ici 0) t := by
     convert ((hY.hasDerivWithinAt_integral_one_sub_exp_neg_mul hY0 t).const_sub 1).mul
       (hF.hasDerivWithinAt_integral_one_sub_exp_neg_mul hF0 t).exp using 1
-    rw [integral_toReal_mul_exp_neg aemeasurable_id' hπfin ht, h, ENNReal.toReal_mul, ← hD ht,
-      integral_toReal_mul_exp_neg aemeasurable_id' hνfin ht]
+    rw [integral_toReal_mul_exp_neg aemeasurable_id' hπfin ht.1,
+      h _ (ENNReal.ofReal_le_ofReal ht.2 |>.trans_eq ENNReal.ofReal_coe_nnreal),
+      ENNReal.toReal_mul, ← hD ht.1,
+      integral_toReal_mul_exp_neg aemeasurable_id' hνfin ht.1]
     ring
   have h1 := constant_of_has_deriv_right_zero
-    (fun t ht ↦ ((hderiv t ht.1).mono Icc_subset_Ici_self).continuousWithinAt)
-    (fun t ht ↦ (hderiv t ht.1).mono (Ici_subset_Ici.2 ht.1)) 1 (right_mem_Icc.2 zero_le_one)
-  have hI : ∫⁻ y, 1 - (ENNReal.expNeg y : ℝ≥0∞) ∂ν ≠ ∞ :=
-    ne_top_of_le_ne_top hν (lintegral_mono ENNReal.one_sub_expNeg_le)
-  have hC : C 1 = (∫⁻ y, 1 - (ENNReal.expNeg y : ℝ≥0∞) ∂ν).toReal := by
-    simpa [C] using integral_one_sub_exp_neg_toReal aemeasurable_id' hνfin
-  have h2 : (∫⁻ y, ENNReal.expNeg y ∂π).toReal * Real.exp (C 1) = 1 := by
-    have h0 := hD zero_le_one
-    rw [ENNReal.ofReal_one] at h0
-    simp only [one_mul] at h0
+    (fun t ht ↦ ((hderiv t ht).mono Icc_subset_Ici_self).continuousWithinAt)
+    (fun t ht ↦ (hderiv t (Ico_subset_Icc_self ht)).mono (Ici_subset_Ici.2 ht.1))
+      s (right_mem_Icc.2 s.coe_nonneg)
+  have hI : ∫⁻ y, 1 - (ENNReal.expNeg (s * y) : ℝ≥0∞) ∂ν ≠ ∞ :=
+    ne_top_of_le_ne_top (ENNReal.mul_ne_top ENNReal.coe_ne_top hν) <|
+      (lintegral_mono fun y ↦ ENNReal.one_sub_expNeg_le (s * y)).trans_eq
+        (lintegral_const_mul _ measurable_id')
+  have hC : C s = (∫⁻ y, 1 - (ENNReal.expNeg (s * y) : ℝ≥0∞) ∂ν).toReal := by
+    simpa [C, ENNReal.toReal_mul] using integral_one_sub_exp_neg_toReal
+      (f := fun y : ℝ≥0∞ ↦ s * y) (by fun_prop)
+      (hνfin.mono fun y ↦ ENNReal.mul_ne_top ENNReal.coe_ne_top)
+  have h2 : (∫⁻ y, ENNReal.expNeg (s * y) ∂π).toReal * Real.exp (C s) = 1 := by
+    have h0 := hD s.coe_nonneg
+    rw [ENNReal.ofReal_coe_nnreal] at h0
     rw [← h0, h1]
     simp [C, D]
   rw [ENNReal.coe_expNeg_eq_ofReal hI, ← hC, Real.exp_neg, ← eq_inv_of_mul_eq_one_left h2]
