@@ -5,15 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Lie.BaseChange
-public import Mathlib.Algebra.Lie.UniversalEnveloping
-public import Mathlib.RingTheory.Binomial
 public import TauCeti.Algebra.Lie.Chevalley.Presentation
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Functoriality
-public import TauCeti.Algebra.Module.Rat
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.AtOne.ClassicalMap
-public import TauCeti.RingTheory.DividedPowers.Associative
 
+import TauCeti.Algebra.Lie.UniversalEnveloping.Composition
 import TauCeti.Algebra.Polynomial.Laurent.AlgebraMap
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Classical.Rational
 
@@ -57,6 +53,8 @@ Poincaré--Birkhoff--Witt type.
   `IntegralFormAtOne.envelopingHom_comp_map_presentedLieEquiv`: for every basis of `Y`, the
   homomorphisms from the presented Lie algebra and from its enveloping algebra are the ones for `𝔤`
   after the isomorphism.
+  `IntegralFormAtOne.envelopingBaseChangeHom_comp_map_presentedLieEquiv` is the same for the
+  `R`-linear extensions.
 * `IntegralFormAtOne.envelopingHom_dividedPower_root`,
   `IntegralFormAtOne.envelopingHom_dividedPower_root_reflectionPerm`,
   `IntegralFormAtOne.envelopingHom_ringChoose_cartan`: the values on divided powers and binomials.
@@ -133,7 +131,7 @@ theorem chevalleyHom_root_reflectionPerm (i : ι) :
 basis of `Y`, the first is the second after the isomorphism of the two Lie algebras. -/
 theorem chevalleyHom_comp_presentedLieEquiv {κ' : Type*} [Finite κ'] (bY : Basis κ' ℤ Y) :
     (chevalleyHom σ c hR).comp (σ.presentedLieEquiv c bY).toLieHom = classicalHom D bY hR :=
-  CartanDatum.presented_hom_ext bY (L := IntegralFormAtOne D R) (fun y => by simp)
+  D.presented_hom_ext bY (L := IntegralFormAtOne D R) (fun y => by simp)
     (fun i => by simp) fun i => by simp
 
 /-- **The homomorphism from the classical enveloping algebra to the integral form at `v = 1`**: the
@@ -161,11 +159,8 @@ theorem envelopingHom_comp_map_presentedLieEquiv {κ' : Type*} [Finite κ'] (bY 
     (envelopingHom σ c hR).comp
         (UniversalEnvelopingAlgebra.map ℚ (σ.presentedLieEquiv c bY).toLieHom) =
       classicalEnvelopingHom D bY hR := by
-  refine _root_.UniversalEnvelopingAlgebra.hom_ext ℚ (A := IntegralFormAtOne D R)
-    (LieHom.ext fun x ↦ ?_)
-  simp only [LieHom.comp_apply, AlgHom.coe_toLieHom, AlgHom.comp_apply]
-  rw [UniversalEnvelopingAlgebra.map_ι, envelopingHom_ι, classicalEnvelopingHom_ι,
-    ← chevalleyHom_comp_presentedLieEquiv σ c hR bY, LieHom.comp_apply]
+  rw [envelopingHom, UniversalEnvelopingAlgebra.lift_comp_map ℚ (A := IntegralFormAtOne D R),
+    chevalleyHom_comp_presentedLieEquiv, classicalEnvelopingHom_eq_lift]
 
 /-- The `n`-th divided power of the root vector of `αᵢ` goes to `Eᵢ^(n)`. -/
 -- A pre-simplification rule, since `UniversalEnvelopingAlgebra.ι_apply` rewrites the subterm `ι x`.
@@ -186,14 +181,23 @@ theorem envelopingHom_dividedPower_root_reflectionPerm (i : ι) (n : ℕ) :
   rw [map_dividedPower, envelopingHom_ι, chevalleyHom_root_reflectionPerm,
     dividedF_eq_dividedPower i (algebraMap_T_eq_one hR _) n]
 
+/-- The binomial coefficient `binom(H_y + a, n)` goes to `[K_y; a choose n]`, for `a ∈ ℤ`. -/
+-- A pre-simplification rule, since `UniversalEnvelopingAlgebra.ι_apply` rewrites the subterm `ι x`.
+@[simp↓]
+theorem envelopingHom_ringChoose_cartan_add_intCast (y : Y) (a : ℤ) (n : ℕ) :
+    envelopingHom σ c hR (Ring.choose (ιU (1 ⊗ₜ ChevalleyLieAlgebra.cartan c y : 𝔤) + a) n) =
+      mk D R (specializedToralBinomial D R y a n) := by
+  rw [Ring.map_choose, map_add, map_intCast, envelopingHom_ι, chevalleyHom_cartan,
+    mk_specializedToralBinomial_eq_ringChoose hR]
+
 /-- The binomial coefficient `binom(H_y, n)` goes to `[K_y; 0 choose n]`. -/
 -- A pre-simplification rule, since `UniversalEnvelopingAlgebra.ι_apply` rewrites the subterm `ι x`.
 @[simp↓]
 theorem envelopingHom_ringChoose_cartan (y : Y) (n : ℕ) :
     envelopingHom σ c hR (Ring.choose (ιU (1 ⊗ₜ ChevalleyLieAlgebra.cartan c y)) n) =
       mk D R (specializedToralBinomial D R y 0 n) := by
-  rw [Ring.map_choose, envelopingHom_ι, chevalleyHom_cartan,
-    mk_specializedToralBinomial_eq_ringChoose hR, Int.cast_zero, add_zero]
+  simpa only [Int.cast_zero, add_zero] using
+    envelopingHom_ringChoose_cartan_add_intCast σ c hR y 0 n
 
 section Map
 
@@ -202,16 +206,23 @@ variable (S : Type*) [CommRing S] [Algebra ℤ[T;T⁻¹] S] [Algebra ℚ S] [Alg
 
 /-- **Change of the coefficient ring**: for an `R`-algebra `S`, the homomorphism to the integral
 form at `v = 1` over `S` is the one over `R` followed by the map from `R` to `S`. -/
+@[simp]
 theorem map_chevalleyHom (x : 𝔤) :
     map D R S (chevalleyHom σ c hR x) = chevalleyHom σ c
       (by rw [IsScalarTower.algebraMap_apply ℤ[T;T⁻¹] R S, hR, map_one]) x := by
   rw [chevalleyHom, chevalleyHom, LieHom.comp_apply, LieHom.comp_apply, map_classicalHom]
 
 /-- The homomorphism from the enveloping algebra is compatible with a change of `R`. -/
+@[simp]
 theorem map_envelopingHom (x : _root_.UniversalEnvelopingAlgebra ℚ 𝔤) :
     map D R S (envelopingHom σ c hR x) = envelopingHom σ c
-      (by rw [IsScalarTower.algebraMap_apply ℤ[T;T⁻¹] R S, hR, map_one]) x :=
-  map_universalEnvelopingAlgebra_lift (map_chevalleyHom σ c hR S) x
+      (by rw [IsScalarTower.algebraMap_apply ℤ[T;T⁻¹] R S, hR, map_one]) x := by
+  have h := UniversalEnvelopingAlgebra.comp_lift ℚ (A := IntegralFormAtOne D R)
+    (B := IntegralFormAtOne D S) ((map D R S).restrictScalars ℚ) (chevalleyHom σ c hR)
+  refine (DFunLike.congr_fun h x).trans ?_
+  rw [envelopingHom]
+  congr 2
+  exact LieHom.ext (map_chevalleyHom σ c hR S)
 
 end Map
 
@@ -225,16 +236,24 @@ theorem envelopingBaseChangeHom_tmul (r : R) (x : _root_.UniversalEnvelopingAlge
     envelopingBaseChangeHom σ c hR (r ⊗ₜ x) = r • envelopingHom σ c hR x :=
   AlgHom.liftEquiv_tmul ..
 
+/-- The `R`-linear extensions of the maps from the enveloping algebras of the presented and of the
+Chevalley Lie algebra agree, for every basis of `Y`. -/
+theorem envelopingBaseChangeHom_comp_map_presentedLieEquiv {κ' : Type*} [Finite κ']
+    (bY : Basis κ' ℤ Y) :
+    (envelopingBaseChangeHom σ c hR).comp (Algebra.TensorProduct.map (AlgHom.id R R)
+        (UniversalEnvelopingAlgebra.map ℚ (σ.presentedLieEquiv c bY).toLieHom)) =
+      classicalEnvelopingBaseChangeHom D bY hR := by
+  refine Algebra.TensorProduct.ext' fun r x ↦ ?_
+  rw [AlgHom.comp_apply, Algebra.TensorProduct.map_tmul, AlgHom.id_apply,
+    envelopingBaseChangeHom_tmul, classicalEnvelopingBaseChangeHom_tmul,
+    ← envelopingHom_comp_map_presentedLieEquiv σ c hR bY, AlgHom.comp_apply]
+
 /-- **The classical enveloping algebra maps onto the integral form at `v = 1`**: if `R` contains `ℚ`
 and `v = 1` in `R`, then `R ⊗ U(𝔤)` maps onto the quotient of `U_R` by the relations `K_y = 1`. -/
 theorem envelopingBaseChangeHom_surjective :
     Function.Surjective (envelopingBaseChangeHom σ c hR) := by
-  have h (x : 𝔤) : chevalleyHom σ c hR x ∈ (envelopingBaseChangeHom σ c hR).range :=
-    ⟨1 ⊗ₜ ιU x, (envelopingBaseChangeHom_tmul ..).trans <| by rw [one_smul, envelopingHom_ι]⟩
-  rw [← AlgHom.range_eq_top, eq_top_iff, ← adjoin_eq_top D hR, Algebra.adjoin_le_iff]
-  rintro _ ((⟨i, rfl⟩ | ⟨i, rfl⟩) | ⟨y, rfl⟩)
-  · simpa using h (1 ⊗ₜ ChevalleyLieAlgebra.root c (σ i))
-  · simpa using h (1 ⊗ₜ ChevalleyLieAlgebra.root c (P.reflectionPerm (σ i) (σ i)))
-  · simpa using h (1 ⊗ₜ ChevalleyLieAlgebra.cartan c y)
+  have h := classicalEnvelopingBaseChangeHom_surjective D (coweightBasis P) hR
+  rw [← envelopingBaseChangeHom_comp_map_presentedLieEquiv σ c hR, AlgHom.coe_comp] at h
+  exact h.of_comp
 
 end TauCeti.QuantizedEnvelopingAlgebra.IntegralFormAtOne

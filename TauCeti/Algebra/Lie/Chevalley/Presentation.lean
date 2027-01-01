@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Lie.BaseChange
 public import TauCeti.Algebra.Lie.Chevalley.Basic
 public import TauCeti.Algebra.Lie.KacMoody.CoweightLattice
 public import TauCeti.Algebra.Lie.KacMoody.Pinning
@@ -20,11 +19,11 @@ import TauCeti.Algebra.Lie.Reductive.Pinning
 # The Chevalley Lie algebra is the Kac--Moody algebra of its Cartan datum
 
 Let `P` be a finite root datum with base, identified with a Cartan datum `D` on the same lattices
-`X` and `Y`, and let `b` be a `ℤ`-basis of the coweight lattice `Y`. The Lie algebra presented by
-the Chevalley and Serre relations on the rational realization `D.realization b`, with Cartan space
-`ℚ^κ = ℚ ⊗ Y`, is isomorphic to the rational Chevalley Lie algebra `ℚ ⊗ ChevalleyLieAlgebra c` of
-`P`, for every table `c` of Chevalley constants. Both have the whole of `ℚ ⊗ Y` as Cartan
-subalgebra, so they are reductive and in general not semisimple.
+`X` and `Y`, and let `bY` be a finite `ℤ`-basis of the coweight lattice `Y`, indexed by `κ'`. The
+Lie algebra presented by the Chevalley and Serre relations on the rational realization
+`D.realization bY`, with Cartan space `ℚ^κ' ≃ ℚ ⊗ Y`, is isomorphic to the rational Chevalley Lie
+algebra `ℚ ⊗ ChevalleyLieAlgebra c` of `P`, for every table `c` of Chevalley constants. Both have
+the whole of `ℚ ⊗ Y` as Cartan subalgebra, so they are reductive and in general not semisimple.
 
 The Cartan vectors and the root vectors of the simple roots and their negatives are a pinning of the
 Chevalley Lie algebra along the realization of `D`, and `D` is of finite type because the Chevalley
@@ -41,7 +40,8 @@ finite type, `TauCeti.KacMoody.IsPinning.presentationEquiv`.
 * `TauCeti.CartanDatum.BaseEquiv.presentedLieEquiv_coweightElement`,
   `TauCeti.CartanDatum.BaseEquiv.presentedLieEquiv_positiveGenerator`,
   `TauCeti.CartanDatum.BaseEquiv.presentedLieEquiv_negativeGenerator`: its values on the
-  generators, and the same for its inverse.
+  generators, and `TauCeti.CartanDatum.BaseEquiv.presentedLieEquiv_cartanElement` on the whole
+  Cartan space. The first three have versions for the inverse.
 
 ## References
 
@@ -62,20 +62,21 @@ variable {ι κ κ' X Y : Type*} [Finite κ] [Finite κ'] [AddCommGroup X] [AddC
 
 local notation "𝔤" => ℚ ⊗[ℤ] ChevalleyLieAlgebra c
 
-/-- The Cartan vectors of the Chevalley Lie algebra, as an additive map on the coweights. -/
-local notation "cartanHom" =>
-  LinearMap.toAddMonoidHom (TensorProduct.mk ℤ ℚ (ChevalleyLieAlgebra c) 1 ∘ₗ
-    ChevalleyLieAlgebra.cartan c)
+/-- The Cartan vectors of the Chevalley Lie algebra, as a linear map on the coweights. -/
+local notation "cartanMap" =>
+  TensorProduct.mk ℤ ℚ (ChevalleyLieAlgebra c) 1 ∘ₗ ChevalleyLieAlgebra.cartan c
 
-private theorem cartanHom_apply (y : Y) :
-    cartanHom y = 1 ⊗ₜ ChevalleyLieAlgebra.cartan c y := (rfl)
+private theorem cartanMap_apply (y : Y) :
+    cartanMap y = 1 ⊗ₜ ChevalleyLieAlgebra.cartan c y := by
+  rw [LinearMap.comp_apply, TensorProduct.mk_apply]
 
 include σ in
 private theorem satisfiesRelations_chevalley :
-    KacMoody.SatisfiesRelations (D.realization bY) (bY.ratExtend cartanHom)
+    KacMoody.SatisfiesRelations (D.realization bY)
+      ((bY.isBaseChange_coordinateMap ℚ).lift cartanMap)
       (fun i ↦ 1 ⊗ₜ ChevalleyLieAlgebra.root c (σ i))
       (fun i ↦ 1 ⊗ₜ ChevalleyLieAlgebra.root c (P.reflectionPerm (σ i) (σ i))) := by
-  refine satisfiesRelations_ratExtend bY
+  refine D.satisfiesRelations_lift bY
     (fun y z ↦ ChevalleyLieAlgebra.tmul_cartan_lie_tmul_cartan c y z) ?_ (fun y i ↦ ?_)
     fun y i ↦ ?_
   · have h := (b.isSerreSystem_tmul_root c ℚ).submatrix (f := σ) σ.injective
@@ -83,36 +84,35 @@ private theorem satisfiesRelations_chevalley :
     · ext i j
       simp
     · ext i
-      simp [cartanHom_apply]
+      simp
     · rfl
     · rfl
-  · rw [cartanHom_apply, ChevalleyLieAlgebra.tmul_cartan_lie_tmul_root]
+  · rw [cartanMap_apply, ChevalleyLieAlgebra.tmul_cartan_lie_tmul_root]
     simp [σ.toLinearMap_eq, Int.cast_smul_eq_zsmul]
-  · rw [cartanHom_apply, ChevalleyLieAlgebra.tmul_cartan_lie_tmul_root_reflectionPerm]
+  · rw [cartanMap_apply, ChevalleyLieAlgebra.tmul_cartan_lie_tmul_root_reflectionPerm]
     simp [σ.toLinearMap_eq, Int.cast_smul_eq_zsmul]
 
 /-- **The pinning of the Chevalley Lie algebra** along the rational realization of the Cartan datum:
 the `ℚ`-linear extension of the Cartan vectors of the coweights, and the root vectors of the simple
 roots and of their negatives. -/
 theorem isPinning_chevalley :
-    KacMoody.IsPinning (D.realization bY) (bY.ratExtend cartanHom)
+    KacMoody.IsPinning (D.realization bY)
+      ((bY.isBaseChange_coordinateMap ℚ).lift cartanMap)
       (fun i ↦ 1 ⊗ₜ ChevalleyLieAlgebra.root c (σ i))
       (fun i ↦ 1 ⊗ₜ ChevalleyLieAlgebra.root c (P.reflectionPerm (σ i) (σ i))) where
   toSatisfiesRelations := σ.satisfiesRelations_chevalley c bY
   injective := by
-    have := Fintype.ofFinite κ'
     have h : LinearIndependent ℚ fun k ↦ (1 : ℚ) ⊗ₜ[ℤ] ChevalleyLieAlgebra.cartan c (bY k) :=
       Module.Flat.linearIndependent_one_tmul <| bY.linearIndependent.map'
         (ChevalleyLieAlgebra.cartan c)
         (LinearMap.ker_eq_bot.2 (ChevalleyLieAlgebra.cartan_injective c))
-    refine (injective_iff_map_eq_zero _).2 fun x hx ↦
-      funext (Fintype.linearIndependent_iff.1 h x ?_)
-    simpa only [bY.ratExtend_apply, cartanHom_apply] using hx
+    rw [bY.isBaseChange_coordinateMap_lift]
+    exact (Pi.basisFun ℚ κ').injective_constr_of_linearIndependent h
   lieSpan_eq_top := by
     rw [eq_top_iff, ← b.lieSpan_cartan_union_root_eq_top c ℚ, LieSubalgebra.lieSpan_le]
     rintro _ ((⟨y, rfl⟩ | ⟨i, rfl⟩) | ⟨i, rfl⟩)
-    · exact LieSubalgebra.subset_lieSpan (.inl (.inl ⟨fun k ↦ (bY.repr y k : ℚ),
-        (bY.ratExtend_repr cartanHom y).trans (cartanHom_apply c y)⟩))
+    · exact LieSubalgebra.subset_lieSpan (.inl (.inl ⟨bY.coordinateMap ℚ y,
+        (IsBaseChange.lift_eq _ _ y).trans (cartanMap_apply c y)⟩))
     · obtain ⟨j, rfl⟩ := σ.surjective i
       exact LieSubalgebra.subset_lieSpan (.inl (.inr ⟨j, rfl⟩))
     · obtain ⟨j, rfl⟩ := σ.surjective i
@@ -128,8 +128,9 @@ private theorem isFiniteCartan [Fintype ι] [DecidableEq ι] : D.cartan.IsFinite
   (σ.isPinning_chevalley c bY).isFiniteCartan D.cartan_apply_self
 
 /-- **The Lie algebra presented by the rational realization of a Cartan datum is the rational
-Chevalley Lie algebra** of a finite root datum identified with it, for every `ℤ`-basis of the
-coweight lattice and every table of Chevalley constants. -/
+Chevalley Lie algebra** of a finite root datum identified with it, for every finite `ℤ`-basis `bY`
+of the coweight lattice and every table of Chevalley constants. If `bY` is indexed by `κ'`, the
+Cartan space of the realization is `ℚ^κ' ≃ ℚ ⊗ Y`. -/
 noncomputable def presentedLieEquiv :
     KacMoody.PresentedLieAlgebra (D.realization bY) ≃ₗ⁅ℚ⁆ 𝔤 :=
   let : Fintype ι := @Fintype.ofFinite ι σ.finite_index
@@ -142,13 +143,21 @@ private theorem presentedLieEquiv_apply (x : KacMoody.PresentedLieAlgebra (D.rea
   let : DecidableEq ι := Classical.decEq ι
   exact congrFun ((σ.isPinning_chevalley c bY).coe_presentationEquiv (σ.isFiniteCartan c bY)) x
 
+/-- On the Cartan space the isomorphism is the `ℚ`-linear extension of the Cartan vectors of the
+coweights. -/
+@[simp]
+theorem presentedLieEquiv_cartanElement (x : κ' → ℚ) :
+    σ.presentedLieEquiv c bY (KacMoody.cartanElement (D.realization bY) x) =
+      (bY.isBaseChange_coordinateMap ℚ).lift cartanMap x := by
+  rw [presentedLieEquiv_apply, KacMoody.lift_cartanElement]
+
 /-- The Cartan element of a coweight goes to its Cartan vector. -/
 @[simp]
 theorem presentedLieEquiv_coweightElement (y : Y) :
     σ.presentedLieEquiv c bY (D.coweightElement bY y) =
       1 ⊗ₜ ChevalleyLieAlgebra.cartan c y := by
-  rw [presentedLieEquiv_apply, coweightElement_apply, KacMoody.lift_cartanElement,
-    bY.ratExtend_repr, cartanHom_apply]
+  rw [← cartanElement_coordinateMap, presentedLieEquiv_cartanElement, IsBaseChange.lift_eq,
+    cartanMap_apply]
 
 /-- The raising generator `eᵢ` goes to the root vector of `αᵢ`. -/
 @[simp]
@@ -164,18 +173,21 @@ theorem presentedLieEquiv_negativeGenerator (i : ι) :
       1 ⊗ₜ ChevalleyLieAlgebra.root c (P.reflectionPerm (σ i) (σ i)) := by
   rw [presentedLieEquiv_apply, KacMoody.lift_negativeGenerator]
 
+/-- The inverse sends the Cartan vector of a coweight to its Cartan element. -/
 @[simp]
 theorem presentedLieEquiv_symm_cartan (y : Y) :
     (σ.presentedLieEquiv c bY).symm (1 ⊗ₜ ChevalleyLieAlgebra.cartan c y) =
       D.coweightElement bY y := by
   rw [LieEquiv.symm_apply_eq, presentedLieEquiv_coweightElement]
 
+/-- The inverse sends the root vector of `αᵢ` to the raising generator `eᵢ`. -/
 @[simp]
 theorem presentedLieEquiv_symm_root (i : ι) :
     (σ.presentedLieEquiv c bY).symm (1 ⊗ₜ ChevalleyLieAlgebra.root c (σ i)) =
       KacMoody.positiveGenerator (D.realization bY) i := by
   rw [LieEquiv.symm_apply_eq, presentedLieEquiv_positiveGenerator]
 
+/-- The inverse sends the root vector of `-αᵢ` to the lowering generator `fᵢ`. -/
 @[simp]
 theorem presentedLieEquiv_symm_root_reflectionPerm (i : ι) :
     (σ.presentedLieEquiv c bY).symm

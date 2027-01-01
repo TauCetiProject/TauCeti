@@ -267,21 +267,18 @@ theorem lieSpan_cartan_union_root_eq_top :
   have hD : ⊤ ≤ S.comap (derivedSeries A A₀ 1).incl := by
     rw [← b.lieSpan_derivedRoot_eq_top c A, LieSubalgebra.lieSpan_le]
     rintro _ (⟨i, rfl⟩ | ⟨i, rfl⟩)
-    · exact LieSubalgebra.subset_lieSpan (.inl (.inr ⟨i, rfl⟩))
-    · exact LieSubalgebra.subset_lieSpan (.inr ⟨i, rfl⟩)
+    · rw [SetLike.mem_coe, LieSubalgebra.mem_comap, LieIdeal.incl_apply,
+        c.coe_derivedRoot A i]
+      exact LieSubalgebra.subset_lieSpan (.inl (.inr ⟨i, rfl⟩))
+    · rw [SetLike.mem_coe, LieSubalgebra.mem_comap, LieIdeal.incl_apply,
+        c.coe_derivedRoot A (P.reflectionPerm i i)]
+      exact LieSubalgebra.subset_lieSpan (.inr ⟨i, rfl⟩)
   rw [← LieSubalgebra.toSubmodule_inj, LieSubalgebra.top_toSubmodule, eq_top_iff,
     ← range_baseChange_cartan_sup_derivedSeries_one c A]
   refine sup_le ?_ fun x hx ↦ hD (LieSubalgebra.mem_top (⟨x, hx⟩ : derivedSeries A A₀ 1))
-  rintro _ ⟨t, rfl⟩
-  induction t using TensorProduct.inductionOn with
-  | tmul a y =>
-    have h : a ⊗ₜ[ℤ] cartan c y = a • (1 : A) ⊗ₜ[ℤ] cartan c y := by
-      rw [smul_tmul', smul_eq_mul, mul_one]
-    rw [LinearMap.baseChange_tmul, h]
-    exact S.smul_mem a (LieSubalgebra.subset_lieSpan (.inl (.inl ⟨y, rfl⟩)))
-  | add s t hs ht =>
-    rw [map_add]
-    exact S.add_mem hs ht
+  rw [LinearMap.range_baseChange, Submodule.baseChange_le_iff_le_comap]
+  rintro _ ⟨y, rfl⟩
+  exact LieSubalgebra.subset_lieSpan (.inl (.inl ⟨y, rfl⟩))
 
 omit [Invertible (2 : A)] in
 private theorem linearIndependent_derivedCoroot :
