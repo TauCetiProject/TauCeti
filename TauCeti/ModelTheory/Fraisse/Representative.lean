@@ -216,7 +216,7 @@ theorem jointEmbedding_representativeClass_iff :
   exact ⟨F k, mem_representativeClass k, ⟨g.comp e.toEmbedding⟩, ⟨h.comp f.toEmbedding⟩⟩
 
 /-- Postcomposing both sides of a commuting square with an embedding preserves commutation. -/
-theorem comp_comp_eq_comp_comp_of_comp_eq {M N P Q Q' : Type*}
+theorem Embedding.comp_comp_eq_of_comp_eq {M N P Q Q' : Type*}
     [L.Structure M] [L.Structure N] [L.Structure P] [L.Structure Q] [L.Structure Q']
     {f : M ↪[L] N} {g : M ↪[L] P} {a : N ↪[L] Q} {b : P ↪[L] Q}
     (e : Q ↪[L] Q') (h : a.comp f = b.comp g) :
@@ -225,7 +225,7 @@ theorem comp_comp_eq_comp_comp_of_comp_eq {M N P Q Q' : Type*}
 
 /-- A commuting square between isomorphic copies of structures pulls back along the
 isomorphisms to a commuting square between the original structures. -/
-theorem comp_toEmbedding_comp_eq_comp_toEmbedding_comp
+theorem Equiv.comp_toEmbedding_comp_eq_comp_toEmbedding_comp
     {M N P M' N' P' Q : Type*}
     [L.Structure M] [L.Structure N] [L.Structure P] [L.Structure M'] [L.Structure N']
     [L.Structure P'] [L.Structure Q]
@@ -249,13 +249,13 @@ theorem amalgamation_representativeClass_iff :
   · obtain ⟨Q, a, b, ⟨l, ⟨e⟩⟩, hab⟩ := h _ _ _ f g (mem_representativeClass i)
       (mem_representativeClass j) (mem_representativeClass k)
     exact ⟨l, e.toEmbedding.comp a, e.toEmbedding.comp b,
-      comp_comp_eq_comp_comp_of_comp_eq e.toEmbedding hab⟩
+      Embedding.comp_comp_eq_of_comp_eq e.toEmbedding hab⟩
   rintro M N P f g ⟨i, ⟨eM⟩⟩ ⟨j, ⟨eN⟩⟩ ⟨k, ⟨eP⟩⟩
   obtain ⟨l, a, b, h⟩ := hap i j k
     (eN.toEmbedding.comp (f.comp eM.symm.toEmbedding))
     (eP.toEmbedding.comp (g.comp eM.symm.toEmbedding))
   exact ⟨F l, a.comp eN.toEmbedding, b.comp eP.toEmbedding, mem_representativeClass l,
-    comp_toEmbedding_comp_eq_comp_toEmbedding_comp eM eN eP h⟩
+    Equiv.comp_toEmbedding_comp_eq_comp_toEmbedding_comp eM eN eP h⟩
 
 variable (F) in
 /-- **Fraïssé classes from representatives.** A countable nonempty family of finitely generated

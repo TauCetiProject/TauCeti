@@ -40,7 +40,7 @@ private theorem graphRoot_apply (x : Fin 1) :
   let := (⊥ : SimpleGraph (Fin 1)).structure
   let := (⊤ : SimpleGraph (Fin 2)).structure
   simp only [graphRoot, SimpleGraph.Embedding.toLanguageEmbedding_apply, RelEmbedding.coe_mk]
-  simp [DFunLike.coe]
+  exact congrFun (Function.Embedding.coeFn_mk _ _) x
 
 private theorem graphRoot_range :
     letI := (⊥ : SimpleGraph (Fin 1)).structure
@@ -111,38 +111,35 @@ def orderRoot : Fin 1 ↪[Language.order] Fin 2 :=
 
 private theorem orderRoot_apply (x : Fin 1) : orderRoot x = 0 := by
   simp only [orderRoot, StrongHomClass.toEmbedding_toFun, RelEmbedding.coe_mk]
-  simp [DFunLike.coe]
+  exact congrFun (Function.Embedding.coeFn_mk _ _) x
 
 -- The extensions `a < b` and `a < c` of the root `a` amalgamate as `a < b < c`, with
 -- distinct `b` and `c`.
 /-- Two chains extending a single root amalgamate into a three-element chain. -/
 theorem linearOrder_check :
     let o : Fin 1 ↪o Fin 2 := OrderEmbedding.ofStrictMono orderRoot (HomClass.strictMono orderRoot)
-    let b : linearOrderAmalgamCarrier o o := .inl 1
+    let b : linearOrderAmalgamCarrier o o := linearOrderAmalgamInl o o 1
     let c : linearOrderAmalgamCarrier o o :=
       linearOrderAmalgamGlue o o 1
-    let a : linearOrderAmalgamCarrier o o := .inl 0
-    linearOrderAmalgamLE o o a b ∧
-      linearOrderAmalgamLE o o b c ∧ a ≠ b ∧ b ≠ c := by
+    let a : linearOrderAmalgamCarrier o o := linearOrderAmalgamInl o o 0
+    a ≤ b ∧ b ≤ c ∧ a ≠ b ∧ b ≠ c := by
   intro o b c a
   have h1 : (1 : Fin 2) ∉ range orderRoot := by
     rintro ⟨x, hx⟩
     rw [orderRoot_apply] at hx
     exact (by decide : (0 : Fin 2) ≠ 1) hx
-  have hc : c = .inr ⟨1, h1⟩ := linearOrderAmalgamGlue_of_notMem o o h1
-  have hcut : linearOrderAmalgamCut o o (.inl 1) =
-      linearOrderAmalgamCut o o (.inr ⟨1, h1⟩) := by
+  have hc : c = linearOrderAmalgamInr o o ⟨1, h1⟩ := linearOrderAmalgamGlue_of_notMem o o h1
+  have hcut : linearOrderAmalgamCut o o (linearOrderAmalgamInl o o 1) =
+      linearOrderAmalgamCut o o (linearOrderAmalgamInr o o ⟨1, h1⟩) := by
     rw [linearOrderAmalgamCut_inl, linearOrderAmalgamCut_inr]
   refine ⟨?_, ?_, ?_, ?_⟩
-  · exact (linearOrderAmalgamLE_inl_inl o o 0 1).2 (by decide)
+  · exact (linearOrderAmalgamInl_le_linearOrderAmalgamInl_iff o o 0 1).2 (by decide)
   · rw [hc]
-    exact (linearOrderAmalgamLE_inl_inr_of_cut_eq o o hcut).1
+    exact linearOrderAmalgamInl_le_linearOrderAmalgamInr_of_cut_eq o o hcut
   · intro h
-    have hh : (Sum.inl 0 : linearOrderAmalgamCarrier o o) = .inl 1 := h
-    exact (by decide : (0 : Fin 2) ≠ 1) (Sum.inl_injective hh)
+    have hh : linearOrderAmalgamInl o o 0 = linearOrderAmalgamInl o o 1 := h
+    exact (by decide : (0 : Fin 2) ≠ 1) (linearOrderAmalgamInl_injective o o hh)
   · intro h
-    have hh : (Sum.inl 1 : linearOrderAmalgamCarrier o o) = .inr ⟨1, h1⟩ :=
-      h.trans hc
-    cases hh
+    exact linearOrderAmalgamInl_ne_linearOrderAmalgamInr o o 1 ⟨1, h1⟩ (h.trans hc)
 
 end TauCeti.StrongAmalgamationExamples

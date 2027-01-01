@@ -75,7 +75,7 @@ variable {K}
 
 /-- In a commuting square, the image of the base is contained in the intersection of the two
 factor images. -/
-theorem range_comp_subset_inter_range {M N P Q : Type*} [L.Structure M] [L.Structure N]
+theorem Embedding.range_comp_subset_inter_range {M N P Q : Type*} [L.Structure M] [L.Structure N]
     [L.Structure P] [L.Structure Q] (MN : M ↪[L] N) (MP : M ↪[L] P) (NQ : N ↪[L] Q)
     (PQ : P ↪[L] Q) (h : NQ.comp MN = PQ.comp MP) :
     range (NQ.comp MN) ⊆ range NQ ∩ range PQ := by
@@ -107,7 +107,7 @@ theorem strongAmalgamation_representativeClass_iff :
         (mem_representativeClass k)
     obtain ⟨l, ⟨e⟩⟩ := mem_representativeClass_iff.mp hQ
     refine ⟨l, e.toEmbedding.comp a, e.toEmbedding.comp b, ?_, ?_⟩
-    · exact comp_comp_eq_comp_comp_of_comp_eq e.toEmbedding hab
+    · exact Embedding.comp_comp_eq_of_comp_eq e.toEmbedding hab
     · have hco : ∀ (X : Bundled.{w} L.Structure) (c : X ↪[L] Q),
           (⇑(e.toEmbedding.comp c) : X → F l) = ⇑e ∘ ⇑c := by
         intro X c
@@ -124,7 +124,7 @@ theorem strongAmalgamation_representativeClass_iff :
       (eP.toEmbedding.comp (g.comp eM.symm.toEmbedding))
     refine ⟨F l, a.comp eN.toEmbedding, b.comp eP.toEmbedding,
       mem_representativeClass l, ?_, ?_⟩
-    · exact comp_toEmbedding_comp_eq_comp_toEmbedding_comp eM eN eP hcomp
+    · exact Equiv.comp_toEmbedding_comp_eq_comp_toEmbedding_comp eM eN eP hcomp
     · have hbase : range ((a.comp eN.toEmbedding).comp f) =
           range (a.comp (eN.toEmbedding.comp (f.comp eM.symm.toEmbedding))) := by
         have heq : a.comp (eN.toEmbedding.comp (f.comp eM.symm.toEmbedding)) =
@@ -142,58 +142,84 @@ theorem strongAmalgamation_representativeClass_iff :
 
 namespace empty
 
+/-- In the empty language, given two embeddings into finite sets, the embedding into the larger
+set extends along the embedding into the smaller set. -/
+theorem exists_comp_eq_of_natCard_le {M N P : Type*}
+    [Language.empty.Structure M] [Language.empty.Structure N] [Language.empty.Structure P]
+    (f : M ↪[Language.empty] N) (g : M ↪[Language.empty] P)
+    (hNf : Finite N) (hPf : Finite P) (hcard : Nat.card P ≤ Nat.card N) :
+    ∃ h : P ↪[Language.empty] N, h.comp g = f := by
+  classical
+  have hcomp : Nat.card ↥(range g)ᶜ ≤ Nat.card ↥(range f)ᶜ := by
+    have hP := Nat.card_congr (Equiv.Set.sumCompl (range g))
+    have hN := Nat.card_congr (Equiv.Set.sumCompl (range f))
+    rw [Nat.card_sum, Nat.card_range_of_injective g.injective] at hP
+    rw [Nat.card_sum, Nat.card_range_of_injective f.injective] at hN
+    omega
+  let _ := Fintype.ofFinite ↥(range g)ᶜ
+  let _ := Fintype.ofFinite ↥(range f)ᶜ
+  have hc : Fintype.card ↥(range g)ᶜ ≤ Fintype.card ↥(range f)ᶜ := by
+    simpa only [← Nat.card_eq_fintype_card] using hcomp
+  let k : ↥(range g)ᶜ ↪ ↥(range f)ᶜ :=
+    (Fintype.equivFin _).toEmbedding.trans
+      ((Fin.castLEEmb hc).trans (Fintype.equivFin _).symm.toEmbedding)
+  let l : range g → range f :=
+    fun x => ⟨f ((Equiv.ofInjective g g.injective).symm x), mem_range_self _⟩
+  have hl : Function.Injective l := by
+    intro x y hxy
+    apply (Equiv.ofInjective g g.injective).symm.injective
+    exact f.injective (congrArg Subtype.val hxy)
+  let h₀ : P → N :=
+    Equiv.Set.sumCompl (range f) ∘ Sum.map l k ∘ (Equiv.Set.sumCompl (range g)).symm
+  have hh₀ : Function.Injective h₀ :=
+    (Equiv.Set.sumCompl (range f)).injective.comp
+      ((Sum.map_injective.2 ⟨hl, k.injective⟩).comp
+        (Equiv.Set.sumCompl (range g)).symm.injective)
+  refine ⟨StrongHomClass.toEmbedding (⟨h₀, hh₀⟩ : P ↪ N), ?_⟩
+  apply Embedding.ext
+  intro x
+  have hg : g x ∈ range g := mem_range_self x
+  simp only [Embedding.comp_apply, StrongHomClass.toEmbedding_toFun,
+    Function.Embedding.coeFn_mk]
+  simp only [h₀, Function.comp_apply, Equiv.Set.sumCompl_symm_apply_of_mem hg,
+    Sum.map_inl, Equiv.Set.sumCompl_apply_inl, l, Equiv.ofInjective_symm_apply]
+
+/-- The bundled structure of the empty language on `ULift (Fin k)` has exactly `k` elements. -/
+@[simp]
+theorem natCard_of_ulift_fin (k : ℕ) :
+    Nat.card (@Bundled.of _ (ULift.{w} (Fin k)) Language.emptyStructure :
+      Bundled.{w} Language.empty.Structure) = k := by
+  change Nat.card (ULift.{w} (Fin k)) = k
+  simp
+
+/-- The bundled structure of the empty language on `ULift (Fin k)` is finite. -/
+theorem finite_of_ulift_fin (k : ℕ) :
+    Finite (@Bundled.of _ (ULift.{w} (Fin k)) Language.emptyStructure :
+      Bundled.{w} Language.empty.Structure) :=
+  inferInstanceAs (Finite (ULift.{w} (Fin k)))
+
+/-- In the empty language, the structure with `k` elements belongs to the class of finite
+structures with at most `m` elements when `k ≤ m`. -/
+theorem of_ulift_fin_mem_card_le {k m : ℕ} (h : k ≤ m) :
+    (@Bundled.of _ (ULift.{w} (Fin k)) Language.emptyStructure :
+      Bundled.{w} Language.empty.Structure) ∈
+      {M : Bundled.{w} Language.empty.Structure | Finite M ∧ Nat.card M ≤ m} :=
+  ⟨finite_of_ulift_fin k, (natCard_of_ulift_fin k).trans_le h⟩
+
 /-- In the empty language, for every natural number `m`, the class of finite sets with at most
 `m` elements has the amalgamation property. -/
 theorem amalgamation_card_le (m : ℕ) :
     Amalgamation {M : Bundled.{w} Language.empty.Structure | Finite M ∧ Nat.card M ≤ m} := by
   classical
-  have extend : ∀ (M N P : Bundled.{w} Language.empty.Structure)
-      (f : M ↪[Language.empty] N) (g : M ↪[Language.empty] P),
-      Finite N → Finite P → Nat.card P ≤ Nat.card N →
-      ∃ h : P ↪[Language.empty] N, h.comp g = f := by
-    intro M N P f g hNf hPf hcard
-    have hcomp : Nat.card ↥(range g)ᶜ ≤ Nat.card ↥(range f)ᶜ := by
-      have hP := Nat.card_congr (Equiv.Set.sumCompl (range g))
-      have hN := Nat.card_congr (Equiv.Set.sumCompl (range f))
-      rw [Nat.card_sum, Nat.card_range_of_injective g.injective] at hP
-      rw [Nat.card_sum, Nat.card_range_of_injective f.injective] at hN
-      omega
-    let _ := Fintype.ofFinite ↥(range g)ᶜ
-    let _ := Fintype.ofFinite ↥(range f)ᶜ
-    have hc : Fintype.card ↥(range g)ᶜ ≤ Fintype.card ↥(range f)ᶜ := by
-      simpa only [← Nat.card_eq_fintype_card] using hcomp
-    let k : ↥(range g)ᶜ ↪ ↥(range f)ᶜ :=
-      (Fintype.equivFin _).toEmbedding.trans
-        ((Fin.castLEEmb hc).trans (Fintype.equivFin _).symm.toEmbedding)
-    let l : range g → range f :=
-      fun x => ⟨f ((Equiv.ofInjective g g.injective).symm x), mem_range_self _⟩
-    have hl : Function.Injective l := by
-      intro x y hxy
-      apply (Equiv.ofInjective g g.injective).symm.injective
-      exact f.injective (congrArg Subtype.val hxy)
-    let h₀ : P → N :=
-      Equiv.Set.sumCompl (range f) ∘ Sum.map l k ∘ (Equiv.Set.sumCompl (range g)).symm
-    have hh₀ : Function.Injective h₀ :=
-      (Equiv.Set.sumCompl (range f)).injective.comp
-        ((Sum.map_injective.2 ⟨hl, k.injective⟩).comp
-          (Equiv.Set.sumCompl (range g)).symm.injective)
-    refine ⟨StrongHomClass.toEmbedding (⟨h₀, hh₀⟩ : P ↪ N), ?_⟩
-    apply Embedding.ext
-    intro x
-    have hg : g x ∈ range g := mem_range_self x
-    simp only [Embedding.comp_apply, StrongHomClass.toEmbedding_toFun]
-    change h₀ (g x) = f x
-    simp only [h₀, Function.comp_apply, Equiv.Set.sumCompl_symm_apply_of_mem hg,
-      Sum.map_inl, Equiv.Set.sumCompl_apply_inl, l, Equiv.ofInjective_symm_apply]
   unfold Amalgamation
   intro M N P f g _ hN hP
   have hN0 := hN
   have hP0 := hP
   rw [mem_ofPred_eq] at hN hP
   rcases le_total (Nat.card P) (Nat.card N) with hPN | hNP
-  · obtain ⟨h, hh⟩ := extend M N P f g hN.1 hP.1 hPN
+  · obtain ⟨h, hh⟩ := exists_comp_eq_of_natCard_le f g hN.1 hP.1 hPN
     exact ⟨N, Embedding.refl _ _, h, hN0, hh.symm⟩
-  · obtain ⟨h, hh⟩ := extend M P N g f hP.1 hN.1 hNP
+  · obtain ⟨h, hh⟩ := exists_comp_eq_of_natCard_le g f hP.1 hN.1 hNP
     exact ⟨P, h, Embedding.refl _ _, hP0, hh⟩
 
 /-- In the empty language, for every `m ≥ 1`, the class of finite sets with at most `m` elements
@@ -203,6 +229,7 @@ theorem not_strongAmalgamation_card_le {m : ℕ} (hm : 1 ≤ m) :
     ¬ StrongAmalgamation
       {M : Bundled.{w} Language.empty.Structure | Finite M ∧ Nat.card M ≤ m} := by
   obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt hm)
+  -- Embed a set with n elements into a set with n + 1 elements in two copies.
   let R := ULift.{w} (Fin n)
   let U := ULift.{w} (Fin (n + 1))
   let : Language.empty.Structure R := Language.emptyStructure
@@ -214,21 +241,14 @@ theorem not_strongAmalgamation_card_le {m : ℕ} (hm : 1 ≤ m) :
       have h' : x.down.castSucc = y.down.castSucc := congrArg ULift.down h
       exact ULift.ext (Fin.castSucc_injective n h')⟩
   let e' : RB ↪[Language.empty] UB := StrongHomClass.toEmbedding e
-  have hR : RB ∈ {M : Bundled.{w} Language.empty.Structure | Finite M ∧ Nat.card M ≤ n + 1} := by
-    rw [mem_ofPred_eq]
-    refine ⟨inferInstanceAs (Finite R), ?_⟩
-    change Nat.card R ≤ n + 1
-    simp [R]
-  have hU : UB ∈ {M : Bundled.{w} Language.empty.Structure | Finite M ∧ Nat.card M ≤ n + 1} := by
-    rw [mem_ofPred_eq]
-    refine ⟨inferInstanceAs (Finite U), ?_⟩
-    change Nat.card U ≤ n + 1
-    simp [U]
+  have hR := of_ulift_fin_mem_card_le.{w} (k := n) (m := n + 1) (Nat.le_succ n)
+  have hU := of_ulift_fin_mem_card_le.{w} (k := n + 1) (m := n + 1) le_rfl
   rw [strongAmalgamation_iff]
   intro h
   obtain ⟨Q, a, b, hQ, _, hinter⟩ := h RB UB UB e' e' hR hU hU
   rw [mem_ofPred_eq] at hQ
   obtain ⟨hQf, hQc⟩ := hQ
+  -- In any amalgam, the last element of the first copy is outside the image of the second copy.
   let top : UB := (⟨Fin.last n⟩ : ULift.{w} (Fin (n + 1)))
   have hnot : a top ∉ range b := by
     intro hb
@@ -240,6 +260,7 @@ theorem not_strongAmalgamation_card_le {m : ℕ} (hm : 1 ≤ m) :
     simp only [e', StrongHomClass.toEmbedding_toFun] at he
     have hv := congrArg (fun y : ULift.{w} (Fin (n + 1)) => y.down) he
     exact Fin.castSucc_ne_last _ hv
+  -- Adjoining that element injects a set with n + 2 elements into the amalgam.
   let s : UB ⊕ Unit → Q := Sum.elim b (fun _ => a top)
   have hs : Function.Injective s := by
     rintro (x | x) (y | y) hxy
@@ -249,12 +270,10 @@ theorem not_strongAmalgamation_card_le {m : ℕ} (hm : 1 ≤ m) :
     · cases x
       cases y
       rfl
-  have : Finite UB := inferInstanceAs (Finite U)
+  have : Finite UB := finite_of_ulift_fin (n + 1)
   have hle := Nat.card_le_card_of_injective s hs
   rw [Nat.card_sum] at hle
-  have hUc : Nat.card UB = n + 1 := by
-    change Nat.card U = n + 1
-    simp [U]
+  have hUc : Nat.card UB = n + 1 := natCard_of_ulift_fin (n + 1)
   rw [hUc, Nat.card_unique (α := Unit)] at hle
   omega
 

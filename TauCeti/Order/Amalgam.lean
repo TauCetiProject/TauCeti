@@ -8,8 +8,11 @@ module
 public import Mathlib.Logic.Equiv.Set
 public import Mathlib.Order.Hom.Basic
 public import Mathlib.Order.Sum.Order
-import Mathlib.Order.Prod.Lex.Basic
-import Mathlib.Order.UpperLower.CompleteLattice
+import TauCeti.Data.Set.Image
+import TauCeti.Order.Monotone.Basic
+public import Mathlib.Order.Prod.Lex.Basic
+public import Mathlib.Order.UpperLower.CompleteLattice
+public import Mathlib.Basic.Finite.Sum
 
 /-!
 # Amalgams of linear orders
@@ -22,14 +25,17 @@ construction data.
 ## Main definitions
 
 * `TauCeti.linearOrderAmalgamCarrier`: the carrier of the amalgam.
-* `TauCeti.linearOrderAmalgamGlue`: the map of the second factor into the amalgam.
-* `TauCeti.linearOrderAmalgamLE` and `TauCeti.linearOrderAmalgam`: the linear order on the amalgam.
+* `TauCeti.linearOrderAmalgamInl` and `TauCeti.linearOrderAmalgamGlue`: the maps of the two factors
+  into the amalgam.
+* `TauCeti.linearOrderAmalgam`: the linear order on the amalgam.
 
 ## Main results
 
-* `TauCeti.linearOrderAmalgamLE_inl_inl` and `TauCeti.linearOrderAmalgamLE_glue_glue`: the amalgam
-  restricts to the given orders.
-* `TauCeti.range_inl_inter_range_linearOrderAmalgamGlue`: the factors meet exactly in the base.
+* `TauCeti.linearOrderAmalgamInl_le_linearOrderAmalgamInl_iff` and
+  `TauCeti.linearOrderAmalgamGlue_le_linearOrderAmalgamGlue_iff`: the amalgam restricts to the given
+  orders.
+* `TauCeti.range_linearOrderAmalgamInl_inter_range_linearOrderAmalgamGlue`:
+  the factors meet exactly in the base.
 -/
 
 public section
@@ -43,65 +49,93 @@ namespace TauCeti
 variable {A B C : Type w} [LinearOrder A] [LinearOrder B] [LinearOrder C]
 
 /-- The carrier of the strong amalgam of two linear orders over a common base: the first factor
-together with the points of the second factor outside the base. -/
-abbrev linearOrderAmalgamCarrier (_f : A ↪o B) (g : A ↪o C) : Type w :=
+together with the points of the second factor outside the base. It is a distinct type, carrying
+the amalgam order rather than the disjoint-sum order. -/
+-- Expose the type synonym for compilation; it remains a non-reducible definition.
+@[expose]
+def linearOrderAmalgamCarrier (_f : A ↪o B) (g : A ↪o C) : Type w :=
   B ⊕ {c : C // c ∉ range g}
 
-/-- The carrier of the strong amalgam is the sum of the first factor and the new points of the
-second. -/
-theorem linearOrderAmalgamCarrier_def (f : A ↪o B) (g : A ↪o C) :
-    linearOrderAmalgamCarrier f g = (B ⊕ {c : C // c ∉ range g}) :=
+variable (f : A ↪o B) (g : A ↪o C)
+
+/-- The equivalence between the amalgam carrier and the sum of the first factor and the new points
+of the second factor. -/
+def linearOrderAmalgamEquiv :
+    linearOrderAmalgamCarrier f g ≃ (B ⊕ {c : C // c ∉ range g}) :=
+  Equiv.refl _
+
+/-- The inclusion of the first factor into the amalgam carrier. -/
+def linearOrderAmalgamInl (b : B) : linearOrderAmalgamCarrier f g :=
+  (linearOrderAmalgamEquiv f g).symm (.inl b)
+
+/-- The inclusion into the amalgam carrier of the points of the second factor outside the base. -/
+def linearOrderAmalgamInr (c : {c : C // c ∉ range g}) : linearOrderAmalgamCarrier f g :=
+  (linearOrderAmalgamEquiv f g).symm (.inr c)
+
+@[simp]
+theorem linearOrderAmalgamEquiv_linearOrderAmalgamInl (b : B) :
+    linearOrderAmalgamEquiv f g (linearOrderAmalgamInl f g b) = .inl b :=
   (rfl)
 
-variable (f : A ↪o B) (g : A ↪o C)
+@[simp]
+theorem linearOrderAmalgamEquiv_linearOrderAmalgamInr (c : {c : C // c ∉ range g}) :
+    linearOrderAmalgamEquiv f g (linearOrderAmalgamInr f g c) = .inr c :=
+  (rfl)
+
+/-- The inclusion of the first factor into the amalgam is injective. -/
+theorem linearOrderAmalgamInl_injective : Function.Injective (linearOrderAmalgamInl f g) := by
+  intro b b' h
+  simpa using congrArg (linearOrderAmalgamEquiv f g) h
+
+@[simp]
+theorem linearOrderAmalgamInl_ne_linearOrderAmalgamInr (b : B)
+    (c : {c : C // c ∉ range g}) :
+    linearOrderAmalgamInl f g b ≠ linearOrderAmalgamInr f g c := by
+  intro h
+  simpa using congrArg (linearOrderAmalgamEquiv f g) h
+
+/-- The amalgam of finite linear orders is finite. -/
+instance instFiniteLinearOrderAmalgamCarrier {α β γ : Type w}
+    [LinearOrder α] [LinearOrder β] [LinearOrder γ] {f : α ↪o β} {g : α ↪o γ}
+    [Finite β] [Finite γ] : Finite (linearOrderAmalgamCarrier f g) :=
+  Finite.of_equiv _ (linearOrderAmalgamEquiv f g).symm
 
 open Classical in
 /-- The image of a point of the second factor in the amalgam carrier: base points are sent to the
 corresponding points of the first factor, and all other points are kept. -/
 noncomputable def linearOrderAmalgamGlue (c : C) : linearOrderAmalgamCarrier f g :=
-  (Sum.map (fun x : range g => f ((Equiv.ofInjective g g.injective).symm x))
-    (id : ↥(range g)ᶜ → ↥(range g)ᶜ) ∘ (Equiv.Set.sumCompl (range g)).symm) c
+  (linearOrderAmalgamEquiv f g).symm
+    ((Sum.map (fun x : range g => f ((Equiv.ofInjective g g.injective).symm x))
+      (id : ↥(range g)ᶜ → ↥(range g)ᶜ) ∘ (Equiv.Set.sumCompl (range g)).symm) c)
 
 /-- The base elements weakly below a point of the amalgam, read in the factor that contains it. -/
 def linearOrderAmalgamCut (q : linearOrderAmalgamCarrier f g) : Set A :=
-  match q with
+  match linearOrderAmalgamEquiv f g q with
   | .inl b => {a | f a ≤ b}
   | .inr c => {a | g a ≤ (c : C)}
 
-/-- Comparison of two amalgam points by cuts of the base. Within one factor the original order is
-used when the cuts agree; between different factors the first factor precedes the second. -/
-def linearOrderAmalgamLE (q r : linearOrderAmalgamCarrier f g) : Prop :=
-  linearOrderAmalgamCut f g q ⊂ linearOrderAmalgamCut f g r ∨
-    linearOrderAmalgamCut f g q = linearOrderAmalgamCut f g r ∧ toLex q ≤ toLex r
-
-/-- The amalgam comparison: strictly nested cuts, or equal cuts compared within the factor. -/
-theorem linearOrderAmalgamLE_def (q r : linearOrderAmalgamCarrier f g) :
-    linearOrderAmalgamLE f g q r ↔
-      linearOrderAmalgamCut f g q ⊂ linearOrderAmalgamCut f g r ∨
-        linearOrderAmalgamCut f g q = linearOrderAmalgamCut f g r ∧ toLex q ≤ toLex r :=
-  Iff.rfl
-
 @[simp]
 theorem linearOrderAmalgamCut_inl (b : B) :
-    linearOrderAmalgamCut f g (.inl b) = {a | f a ≤ b} := by
-  rw [linearOrderAmalgamCut]
+    linearOrderAmalgamCut f g (linearOrderAmalgamInl f g b) = {a | f a ≤ b} := by
+  rw [linearOrderAmalgamCut, linearOrderAmalgamEquiv_linearOrderAmalgamInl]
 
 @[simp]
 theorem linearOrderAmalgamCut_inr (c : {c : C // c ∉ range g}) :
-    linearOrderAmalgamCut f g (.inr c) = {a | g a ≤ (c : C)} := by
-  rw [linearOrderAmalgamCut]
+    linearOrderAmalgamCut f g (linearOrderAmalgamInr f g c) = {a | g a ≤ (c : C)} := by
+  rw [linearOrderAmalgamCut, linearOrderAmalgamEquiv_linearOrderAmalgamInr]
 
 @[simp]
 theorem linearOrderAmalgamGlue_apply_self (a : A) :
-    linearOrderAmalgamGlue f g (g a) = .inl (f a) := by
+    linearOrderAmalgamGlue f g (g a) = linearOrderAmalgamInl f g (f a) := by
   classical
   rw [linearOrderAmalgamGlue, Function.comp_apply,
     Equiv.Set.sumCompl_symm_apply_of_mem (mem_range_self a), Sum.map_inl]
-  exact congrArg Sum.inl (congrArg f (Equiv.ofInjective_symm_apply g.injective a))
+  exact congrArg (linearOrderAmalgamInl f g)
+    (congrArg f (Equiv.ofInjective_symm_apply g.injective a))
 
 @[simp]
 theorem linearOrderAmalgamGlue_of_notMem {c : C} (hc : c ∉ range g) :
-    linearOrderAmalgamGlue f g c = .inr ⟨c, hc⟩ := by
+    linearOrderAmalgamGlue f g c = linearOrderAmalgamInr f g ⟨c, hc⟩ := by
   classical
   rw [linearOrderAmalgamGlue, Function.comp_apply,
     Equiv.Set.sumCompl_symm_apply_of_notMem hc, Sum.map_inr]
@@ -110,35 +144,29 @@ theorem linearOrderAmalgamGlue_of_notMem {c : C} (hc : c ∉ range g) :
 theorem linearOrderAmalgamGlue_injective :
     Function.Injective (linearOrderAmalgamGlue f g) := by
   classical
-  exact (Sum.map_injective.2
-    ⟨f.injective.comp (Equiv.ofInjective g g.injective).symm.injective,
-      Function.injective_id (α := ↥(range g)ᶜ)⟩).comp
-        (Equiv.Set.sumCompl (range g)).symm.injective
+  exact (linearOrderAmalgamEquiv f g).symm.injective.comp
+    ((Sum.map_injective.2
+      ⟨f.injective.comp (Equiv.ofInjective g g.injective).symm.injective,
+        Function.injective_id (α := ↥(range g)ᶜ)⟩).comp
+          (Equiv.Set.sumCompl (range g)).symm.injective)
 
 /-- The first factor and the image of the second factor meet exactly in the image of the base. -/
-theorem range_inl_inter_range_linearOrderAmalgamGlue :
-    range (Sum.inl : B → linearOrderAmalgamCarrier f g) ∩
-        range (linearOrderAmalgamGlue f g) =
-      range (fun a => (Sum.inl (f a) : linearOrderAmalgamCarrier f g)) := by
+theorem range_linearOrderAmalgamInl_inter_range_linearOrderAmalgamGlue :
+    range (linearOrderAmalgamInl f g) ∩ range (linearOrderAmalgamGlue f g) =
+      range (fun a => linearOrderAmalgamInl f g (f a)) := by
   classical
-  have hr : range (linearOrderAmalgamGlue f g) =
-      range (Sum.map (fun x : range g => f ((Equiv.ofInjective g g.injective).symm x))
-        (id : ↥(range g)ᶜ → ↥(range g)ᶜ)) :=
-    EquivLike.range_comp _ _
-  have hi : range (Sum.inl : B → linearOrderAmalgamCarrier f g) ∩
-      range (linearOrderAmalgamGlue f g) =
-      range (fun x : range g =>
-        (Sum.inl (f ((Equiv.ofInjective g g.injective).symm x)) :
-          linearOrderAmalgamCarrier f g)) := by
-    rw [hr]
-    ext z
-    constructor
-    · rintro ⟨⟨b, rfl⟩, ⟨x | x, hx⟩⟩
-      · exact ⟨x, hx⟩
-      · cases hx
-    · rintro ⟨x, rfl⟩
-      exact ⟨⟨_, rfl⟩, ⟨.inl x, rfl⟩⟩
-  rw [hi, ← (rangeFactorization_surjective (f := ⇑g)).range_comp]
+  let φ : range g → B := fun x => f ((Equiv.ofInjective g g.injective).symm x)
+  let e := linearOrderAmalgamEquiv f g
+  have hglue : e ∘ linearOrderAmalgamGlue f g =
+      Sum.map φ (id : ↥(range g)ᶜ → ↥(range g)ᶜ) ∘ (Equiv.Set.sumCompl (range g)).symm := rfl
+  apply e.injective.image_injective
+  rw [image_inter e.injective, ← range_comp, ← range_comp, ← range_comp, hglue,
+    EquivLike.range_comp]
+  change range (Sum.inl : B → B ⊕ {c : C // c ∉ range g}) ∩
+      range (Sum.map φ (id : ↥(range g)ᶜ → ↥(range g)ᶜ)) =
+      range (fun a => (Sum.inl (f a) : B ⊕ {c : C // c ∉ range g}))
+  rw [Set.range_inl_inter_range_map,
+    ← (rangeFactorization_surjective (f := ⇑g)).range_comp]
   congr 1
   funext a
   exact congrArg Sum.inl (congrArg f (Equiv.ofInjective_symm_apply g.injective a))
@@ -154,28 +182,50 @@ theorem linearOrderAmalgamCut_linearOrderAmalgamGlue (c : C) :
     exact f.le_iff_le.trans g.le_iff_le.symm
   · rw [linearOrderAmalgamGlue_of_notMem f g hc, linearOrderAmalgamCut_inr]
 
-/-- Comparing values of a monotone map first, and then using a tie-breaking relation that agrees
-with the original order on equal values, recovers the original linear order. -/
-theorem _root_.Monotone.lt_or_eq_and_iff {X T : Type*} [LinearOrder X] [PartialOrder T]
-    {p : X → T} (hp : Monotone p) {x y : X} {R : Prop}
-    (hR : p x = p y → (R ↔ x ≤ y)) :
-    (p x < p y ∨ p x = p y ∧ R) ↔ x ≤ y := by
-  constructor
-  · rintro (h | ⟨he, hr⟩)
-    · by_contra hxy
-      exact h.not_ge (hp (le_of_not_ge hxy))
-    · exact (hR he).1 hr
-  · intro h
-    rcases (hp h).eq_or_lt with he | hl
-    · exact .inr ⟨he, (hR he).2 h⟩
-    · exact .inl hl
+/-- The cut determined by an amalgam point, bundled as a lower set. -/
+def linearOrderAmalgamCutLowerSet (q : linearOrderAmalgamCarrier f g) : LowerSet A where
+  carrier := linearOrderAmalgamCut f g q
+  lower' := by
+    intro a b hab hb
+    rcases h : linearOrderAmalgamEquiv f g q with q' | q'
+    · simp only [linearOrderAmalgamCut, h, mem_ofPred_eq] at hb ⊢
+      exact le_trans (f.monotone hab) hb
+    · simp only [linearOrderAmalgamCut, h, mem_ofPred_eq] at hb ⊢
+      exact le_trans (g.monotone hab) hb
+
+/-- The linear order on the amalgam of the linear orders `B` and `C` along embeddings of the
+linear order `A` into both. -/
+noncomputable instance linearOrderAmalgam :
+    LinearOrder (linearOrderAmalgamCarrier f g) :=
+  LinearOrder.lift'
+    (fun q : linearOrderAmalgamCarrier f g =>
+      toLex (linearOrderAmalgamCutLowerSet f g q, toLex (linearOrderAmalgamEquiv f g q)))
+    (fun q r h => by
+      have h' := toLex.injective h
+      exact (linearOrderAmalgamEquiv f g).injective
+        (toLex.injective (congrArg Prod.snd h')))
+
+/-- Amalgam points are compared first by the cuts they determine and then lexicographically. -/
+theorem linearOrderAmalgam_le_iff (q r : linearOrderAmalgamCarrier f g) :
+    q ≤ r ↔
+      linearOrderAmalgamCut f g q ⊂ linearOrderAmalgamCut f g r ∨
+        linearOrderAmalgamCut f g q = linearOrderAmalgamCut f g r ∧
+          toLex (linearOrderAmalgamEquiv f g q) ≤ toLex (linearOrderAmalgamEquiv f g r) := by
+  -- The lifted order compares the lexicographic pairs consisting of the cut and the point.
+  change toLex (linearOrderAmalgamCutLowerSet f g q, toLex (linearOrderAmalgamEquiv f g q)) ≤
+    toLex (linearOrderAmalgamCutLowerSet f g r, toLex (linearOrderAmalgamEquiv f g r)) ↔ _
+  rw [Prod.Lex.toLex_le_toLex]
+  exact or_congr Iff.rfl (and_congr_left' ⟨fun h => congrArg (fun t : LowerSet A => (t : Set A)) h,
+    fun h => LowerSet.ext h⟩)
 
 /-- The order of the amalgam restricts to the order of the first factor. -/
 @[simp]
-theorem linearOrderAmalgamLE_inl_inl (b b' : B) :
-    linearOrderAmalgamLE f g (.inl b) (.inl b') ↔ b ≤ b' := by
-  rw [linearOrderAmalgamLE_def, Sum.Lex.inl_le_inl_iff]
-  refine Monotone.lt_or_eq_and_iff (p := fun b : B => linearOrderAmalgamCut f g (.inl b))
+theorem linearOrderAmalgamInl_le_linearOrderAmalgamInl_iff (b b' : B) :
+    linearOrderAmalgamInl f g b ≤ linearOrderAmalgamInl f g b' ↔ b ≤ b' := by
+  rw [linearOrderAmalgam_le_iff, linearOrderAmalgamEquiv_linearOrderAmalgamInl,
+    linearOrderAmalgamEquiv_linearOrderAmalgamInl, Sum.Lex.inl_le_inl_iff]
+  refine Monotone.lt_or_eq_and_iff
+    (p := fun b : B => linearOrderAmalgamCut f g (linearOrderAmalgamInl f g b))
     ?_ (fun _ => Iff.rfl)
   intro x y h a ha
   simp only [linearOrderAmalgamCut_inl, mem_ofPred_eq] at ha ⊢
@@ -183,10 +233,9 @@ theorem linearOrderAmalgamLE_inl_inl (b b' : B) :
 
 /-- The order of the amalgam restricts to the order of the second factor. -/
 @[simp]
-theorem linearOrderAmalgamLE_glue_glue (c c' : C) :
-    linearOrderAmalgamLE f g (linearOrderAmalgamGlue f g c) (linearOrderAmalgamGlue f g c') ↔
-      c ≤ c' := by
-  rw [linearOrderAmalgamLE_def, linearOrderAmalgamCut_linearOrderAmalgamGlue,
+theorem linearOrderAmalgamGlue_le_linearOrderAmalgamGlue_iff (c c' : C) :
+    linearOrderAmalgamGlue f g c ≤ linearOrderAmalgamGlue f g c' ↔ c ≤ c' := by
+  rw [linearOrderAmalgam_le_iff, linearOrderAmalgamCut_linearOrderAmalgamGlue,
     linearOrderAmalgamCut_linearOrderAmalgamGlue]
   refine Monotone.lt_or_eq_and_iff (p := fun c : C => {a | g a ≤ c})
     (fun _ _ h _ ha => le_trans ha h) ?_
@@ -194,16 +243,21 @@ theorem linearOrderAmalgamLE_glue_glue (c c' : C) :
   by_cases hc : c ∈ range g <;> by_cases hc' : c' ∈ range g
   · obtain ⟨a, rfl⟩ := hc
     obtain ⟨a', rfl⟩ := hc'
-    simp only [linearOrderAmalgamGlue_apply_self, Sum.Lex.inl_le_inl_iff]
+    simp only [linearOrderAmalgamGlue_apply_self,
+      linearOrderAmalgamEquiv_linearOrderAmalgamInl, Sum.Lex.inl_le_inl_iff]
     exact f.le_iff_le.trans g.le_iff_le.symm
   · obtain ⟨a, rfl⟩ := hc
-    rw [linearOrderAmalgamGlue_apply_self, linearOrderAmalgamGlue_of_notMem f g hc']
+    rw [linearOrderAmalgamGlue_apply_self, linearOrderAmalgamGlue_of_notMem f g hc',
+      linearOrderAmalgamEquiv_linearOrderAmalgamInl,
+      linearOrderAmalgamEquiv_linearOrderAmalgamInr]
     have ha : a ∈ {z | g z ≤ c'} := by
       rw [← he]
       exact le_refl (g a)
     exact iff_of_true (Sum.Lex.inl_le_inr _ _) ha
   · obtain ⟨a', rfl⟩ := hc'
-    rw [linearOrderAmalgamGlue_apply_self, linearOrderAmalgamGlue_of_notMem f g hc]
+    rw [linearOrderAmalgamGlue_apply_self, linearOrderAmalgamGlue_of_notMem f g hc,
+      linearOrderAmalgamEquiv_linearOrderAmalgamInl,
+      linearOrderAmalgamEquiv_linearOrderAmalgamInr]
     refine iff_of_false (fun h => Sum.Lex.not_inr_le_inl h) ?_
     intro h
     have ha : a' ∈ {z | g z ≤ c} := by
@@ -211,47 +265,28 @@ theorem linearOrderAmalgamLE_glue_glue (c c' : C) :
       exact le_refl (g a')
     exact hc ⟨a', le_antisymm ha h⟩
   · rw [linearOrderAmalgamGlue_of_notMem f g hc, linearOrderAmalgamGlue_of_notMem f g hc',
-      Sum.Lex.inr_le_inr_iff]
+      linearOrderAmalgamEquiv_linearOrderAmalgamInr,
+      linearOrderAmalgamEquiv_linearOrderAmalgamInr, Sum.Lex.inr_le_inr_iff]
     exact Iff.rfl
 
 /-- When two points from different factors outside the base determine the same cut, the point of
 the first factor precedes the point of the second. -/
-theorem linearOrderAmalgamLE_inl_inr_of_cut_eq {b : B} {c : {c : C // c ∉ range g}}
-    (h : linearOrderAmalgamCut f g (.inl b) = linearOrderAmalgamCut f g (.inr c)) :
-    linearOrderAmalgamLE f g (.inl b) (.inr c) ∧
-      ¬ linearOrderAmalgamLE f g (.inr c) (.inl b) := by
-  rw [linearOrderAmalgamLE_def, linearOrderAmalgamLE_def, h]
-  exact ⟨.inr ⟨rfl, Sum.Lex.inl_le_inr _ _⟩, fun h => h.elim (lt_irrefl _)
-    (fun h' => Sum.Lex.not_inr_le_inl h'.2)⟩
+theorem linearOrderAmalgamInl_le_linearOrderAmalgamInr_of_cut_eq {b : B}
+    {c : {c : C // c ∉ range g}}
+    (h : linearOrderAmalgamCut f g (linearOrderAmalgamInl f g b) =
+      linearOrderAmalgamCut f g (linearOrderAmalgamInr f g c)) :
+    linearOrderAmalgamInl f g b ≤ linearOrderAmalgamInr f g c := by
+  rw [linearOrderAmalgam_le_iff, h]
+  exact .inr ⟨rfl, Sum.Lex.inl_le_inr _ _⟩
 
-/-- The cut determined by an amalgam point, bundled as a lower set. -/
-private def cut (q : linearOrderAmalgamCarrier f g) : LowerSet A where
-  carrier := linearOrderAmalgamCut f g q
-  lower' := by
-    intro a b hab hb
-    rcases q with q | q
-    · exact le_trans (f.monotone hab) hb
-    · exact le_trans (g.monotone hab) hb
-
-/-- The linear order on the amalgam of the linear orders `B` and `C` along embeddings of the
-linear order `A` into both. The relation is `linearOrderAmalgamLE`. -/
-@[instance_reducible]
-noncomputable def linearOrderAmalgam :
-    LinearOrder (linearOrderAmalgamCarrier f g) :=
-  LinearOrder.lift'
-    (fun q : linearOrderAmalgamCarrier f g => toLex (cut f g q, toLex q))
-    (fun q r h => by
-      have h' := toLex.injective h
-      exact toLex.injective (congrArg Prod.snd h'))
-
-@[simp]
-theorem linearOrderAmalgam_le (q r : linearOrderAmalgamCarrier f g) :
-    @LE.le _ (linearOrderAmalgam f g).toLE q r ↔ linearOrderAmalgamLE f g q r := by
-  -- The lifted order compares the lexicographic pairs consisting of the cut and the point.
-  change toLex (cut f g q, toLex q) ≤ toLex (cut f g r, toLex r) ↔ _
-  rw [Prod.Lex.toLex_le_toLex, linearOrderAmalgamLE_def]
-  exact or_congr Iff.rfl (and_congr_left' ⟨fun h => congrArg (fun t : LowerSet A => (t : Set A)) h,
-    fun h => LowerSet.ext h⟩)
-
+/-- When two points from different factors outside the base determine the same cut, the point of
+the second factor does not precede the point of the first. -/
+theorem not_linearOrderAmalgamInr_le_linearOrderAmalgamInl_of_cut_eq {b : B}
+    {c : {c : C // c ∉ range g}}
+    (h : linearOrderAmalgamCut f g (linearOrderAmalgamInl f g b) =
+      linearOrderAmalgamCut f g (linearOrderAmalgamInr f g c)) :
+    ¬ linearOrderAmalgamInr f g c ≤ linearOrderAmalgamInl f g b := by
+  rw [linearOrderAmalgam_le_iff, h]
+  exact fun h => h.elim (lt_irrefl _) (fun h' => Sum.Lex.not_inr_le_inl h'.2)
 
 end TauCeti

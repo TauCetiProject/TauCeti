@@ -182,13 +182,43 @@ theorem freeAmalgamGraph_adj_inl_inl (x y : N) :
 
 /-- The second factor preserves and reflects adjacency in the free amalgam. -/
 @[simp]
-theorem freeAmalgamGraph_adj_inr_inr (x y : P) :
+theorem freeAmalgamGraph_adj_freeAmalgamInrEmbedding_freeAmalgamInrEmbedding (x y : P) :
     letI := (freeAmalgamGraph f g).structure
     (freeAmalgamGraph f g).Adj (freeAmalgamInrEmbedding f g x)
       (freeAmalgamInrEmbedding f g y) ↔ (simpleGraphOfStructure P).Adj x y := by
   let := (freeAmalgamGraph f g).structure
   rw [freeAmalgamInrEmbedding_eq_glue, freeAmalgamInrEmbedding_eq_glue, freeAmalgamGraph]
   exact freeAmalgam_adj_glue_glue _
+
+/-- The neighbours of a new vertex of the second factor lie in the second factor. -/
+@[simp]
+theorem freeAmalgamGraph_adj_inr (x : ↥(range g)ᶜ)
+    (y : N ⊕ Σ _ : Unit, ↥(range g)ᶜ) :
+    letI := (freeAmalgamGraph f g).structure
+    (freeAmalgamGraph f g).Adj (.inr ⟨(), x⟩) y ↔
+      ∃ w, (simpleGraphOfStructure P).Adj x w ∧ y = freeAmalgamInrEmbedding f g w := by
+  let := (freeAmalgamGraph f g).structure
+  simp only [freeAmalgamInrEmbedding_eq_glue]
+  rw [freeAmalgamGraph]
+  exact freeAmalgam_adj_inr _
+
+/-- A vertex of the first factor is adjacent to a new vertex of the second factor exactly when it
+is the image of a base point whose image in the second factor is adjacent to that vertex. -/
+@[simp]
+theorem freeAmalgamGraph_adj_inl_inr (x : N) (y : ↥(range g)ᶜ) :
+    (freeAmalgamGraph f g).Adj (.inl x) (.inr ⟨(), y⟩) ↔
+      ∃ m : M, f m = x ∧ (simpleGraphOfStructure P).Adj y (g m) := by
+  let := (freeAmalgamGraph f g).structure
+  rw [SimpleGraph.adj_comm, freeAmalgamGraph_adj_inr]
+  constructor
+  · rintro ⟨w, hw, he⟩
+    rw [freeAmalgamInrEmbedding_eq_glue] at he
+    obtain ⟨hmem, hm⟩ := (freeAmalgamGlue_eq_inl_iff _).1 he.symm
+    obtain ⟨m, rfl⟩ := hmem
+    rw [freeAmalgamRoot_apply_self] at hm
+    exact ⟨m, hm, hw⟩
+  · rintro ⟨m, rfl, hm⟩
+    exact ⟨g m, hm, (freeAmalgamInrEmbedding_apply_self f g m).symm⟩
 
 /-- There is no edge in the free amalgam between a vertex of the first factor outside the base
 and a vertex of the second factor outside the base. -/

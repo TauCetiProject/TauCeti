@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Clique
 public import Mathlib.Logic.Equiv.Set
+import TauCeti.Data.Set.Image
 
 /-!
 # Free amalgams of graphs
@@ -106,13 +107,7 @@ theorem range_inl_inter_range_freeAmalgamGlue (i : ι) :
         Set.range (Sum.map (F i) (fun x : ↥(S i)ᶜ => (⟨i, x⟩ : Σ i, ↥(S i)ᶜ))) :=
       EquivLike.range_comp _ _
     rw [hr]
-    ext z
-    constructor
-    · rintro ⟨⟨u, rfl⟩, ⟨x | x, hx⟩⟩
-      · exact ⟨x, hx⟩
-      · cases hx
-    · rintro ⟨x, rfl⟩
-      exact ⟨⟨F i x, rfl⟩, ⟨.inl x, rfl⟩⟩
+    exact Set.range_inl_inter_range_map _ _
 
 /-- The *free amalgam* of a graph `E` and graphs `G i` along embeddings `F i` in `E` of the parts
 of `G i` on `S i`: the union of `E` and the graphs `G i`, which are disjoint outside `E`. -/
