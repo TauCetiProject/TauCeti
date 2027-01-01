@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.LinearAlgebra.Span.Singleton
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Derivation.Basic
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
@@ -43,11 +42,10 @@ and the linear equivalence allows a noncommutative coefficient semiring `B`.
 * `TauCeti.AdditiveGroup.dualNumberPoint_gaTangentLinearEquiv_symm`: the dual-number point of the
   tangent vector with parameter `b` is the point `ε b` of `𝔾ₐ`.
 * `TauCeti.AdditiveGroup.tangent_bracket_eq_zero`: the tangent Lie bracket is zero.
-* `TauCeti.AdditiveGroup.span_range_cotangentMap_ι_eq_top`: the classes of the generators span the
-  cotangent space of a vector group at the identity.
-* `TauCeti.AdditiveGroup.span_singleton_cotangentMap_ι_one_eq_top`,
-  `TauCeti.AdditiveGroup.finrank_cotangentSpace`: the cotangent space of `𝔾ₐ` at the identity has
-  rank one and is spanned by the class of the coordinate.
+* `TauCeti.AdditiveGroup.cotangentSpaceEquiv`: the cotangent space at the identity of the vector
+  group of `M` is `M`, by the classes of the generators; so it has the rank of `M`
+  (`TauCeti.AdditiveGroup.finrank_cotangentSpace`), which is one for `𝔾ₐ`
+  (`TauCeti.AdditiveGroup.finrank_gaCotangentSpace`).
 * `TauCeti.AdditiveGroup.leftInvariantDerivation_eq_pderiv`: the left-invariant derivations are the
   directional derivatives.
 -/
@@ -214,37 +212,58 @@ theorem span_range_cotangentMap_ι_eq_top (M : Type v) [AddCommMonoid M] [Module
     exact Submodule.add_mem _ (Submodule.smul_mem _ _ ‹_›) (Submodule.smul_mem _ _ ‹_›)
   | add a b ha hb => simpa only [map_add] using Submodule.add_mem _ ha hb
 
-/-- The cotangent class of the coordinate `ι(1)` spans the cotangent space of `𝔾ₐ`. -/
-theorem span_singleton_cotangentMap_ι_one_eq_top :
-    Submodule.span R {cotangentMap R (SymmetricAlgebra R R) (SymmetricAlgebra.ι R R 1)} = ⊤ := by
-  rw [eq_top_iff, ← span_range_cotangentMap_ι_eq_top R R, Submodule.span_le]
-  rintro _ ⟨r, rfl⟩
-  refine Submodule.mem_span_singleton.2 ⟨r, ?_⟩
-  rw [← map_smul, ← map_smul, smul_eq_mul, mul_one]
+variable (M : Type v) [AddCommGroup M] [Module R M]
 
-/-- Some linear functional on the cotangent space of `𝔾ₐ` takes the value one on the class of the
-coordinate: the one which belongs to the tangent vector with parameter one. -/
-private theorem exists_apply_cotangentMap_ι_one_eq_one :
-    ∃ φ : CotangentSpace R (SymmetricAlgebra R R) →ₗ[R] R,
-      φ (cotangentMap R (SymmetricAlgebra R R) (SymmetricAlgebra.ι R R 1)) = 1 :=
-  ⟨Derivation.cotangentLinearEquiv.symm (gaTangentLinearEquiv.symm 1), by
-    rw [← Derivation.algEquivSelf_cotangentLinearEquiv_apply, LinearEquiv.apply_symm_apply,
-      ← gaTangentLinearEquiv_apply, LinearEquiv.apply_symm_apply]⟩
+/-- The **cotangent space of a vector group**: `x ↦ [ι(x)]` is a linear equivalence of `M` with the
+cotangent space at the identity of the vector group of `M`. -/
+noncomputable def cotangentSpaceEquiv : M ≃ₗ[R] CotangentSpace R (SymmetricAlgebra R M) :=
+  LinearEquiv.ofBijective (cotangentMap R (SymmetricAlgebra R M) ∘ₗ SymmetricAlgebra.ι R M) <| by
+    refine ⟨?_, LinearMap.range_eq_top.1 ?_⟩
+    · -- the functional with values in `R ⊕ M` of the tangent vector `x ↦ (0, x)` is a left inverse
+      let _ : Module Rᵐᵒᵖ M := Module.compHom _ ((RingHom.id R).fromOpposite mul_comm)
+      have : IsCentralScalar R M := ⟨fun _ _ ↦ rfl⟩
+      let φ : CotangentSpace R (SymmetricAlgebra R M) →ₗ[R] TrivSqZeroExt R M :=
+        Derivation.cotangentLinearEquiv.symm (tangentLinearEquiv.symm (TrivSqZeroExt.inrHom R M))
+      have hφ (x : M) : φ (cotangentMap R _ (SymmetricAlgebra.ι R M x)) = TrivSqZeroExt.inr x := by
+        rw [← Derivation.algEquivSelf_cotangentLinearEquiv_apply, LinearEquiv.apply_symm_apply,
+          ← tangentLinearEquiv_apply, LinearEquiv.apply_symm_apply, TrivSqZeroExt.inrHom_apply]
+      exact fun x y hxy ↦ TrivSqZeroExt.inr_injective <| by
+        rw [← hφ, ← hφ]
+        exact congrArg φ hxy
+    · rw [← Submodule.span_eq (LinearMap.range _), LinearMap.coe_range]
+      exact span_range_cotangentMap_ι_eq_top R M
+
+/-- The equivalence sends `x` to the cotangent class of the generator `ι(x)`. -/
+@[simp]
+theorem cotangentSpaceEquiv_apply (x : M) :
+    cotangentSpaceEquiv R M x =
+      cotangentMap R (SymmetricAlgebra R M) (SymmetricAlgebra.ι R M x) :=
+  (rfl)
+
+/-- The inverse equivalence sends the cotangent class of the generator `ι(x)` to `x`. -/
+@[simp]
+theorem cotangentSpaceEquiv_symm_cotangentMap_ι (x : M) :
+    (cotangentSpaceEquiv R M).symm
+      (cotangentMap R (SymmetricAlgebra R M) (SymmetricAlgebra.ι R M x)) = x := by
+  rw [← cotangentSpaceEquiv_apply, LinearEquiv.symm_apply_apply]
+
+variable {M} in
+/-- The cotangent class of a generator `ι(x)` is zero only for `x = 0`. -/
+@[simp]
+theorem cotangentMap_ι_eq_zero_iff {x : M} :
+    cotangentMap R (SymmetricAlgebra R M) (SymmetricAlgebra.ι R M x) = 0 ↔ x = 0 := by
+  rw [← cotangentSpaceEquiv_apply, LinearEquiv.map_eq_zero_iff]
+
+/-- The cotangent space at the identity of the vector group of `M` has the rank of `M`. -/
+@[simp]
+theorem finrank_cotangentSpace :
+    Module.finrank R (CotangentSpace R (SymmetricAlgebra R M)) = Module.finrank R M :=
+  (cotangentSpaceEquiv R M).finrank_eq.symm
 
 /-- The cotangent space of `𝔾ₐ` at the identity has rank one. -/
-@[simp]
-theorem finrank_cotangentSpace [Nontrivial R] :
+theorem finrank_gaCotangentSpace [Nontrivial R] :
     Module.finrank R (CotangentSpace R (SymmetricAlgebra R R)) = 1 := by
-  obtain ⟨φ, hφ⟩ := exists_apply_cotangentMap_ι_one_eq_one R
-  exact Module.finrank_of_bijective_toSpanSingleton <|
-    Submodule.toSpanSingleton_bijective_of_apply_eq_one
-      (span_singleton_cotangentMap_ι_one_eq_top R) hφ
-
-/-- The cotangent class of the coordinate `ι(1)` of `𝔾ₐ` is not zero. -/
-theorem cotangentMap_ι_one_ne_zero [Nontrivial R] :
-    cotangentMap R (SymmetricAlgebra R R) (SymmetricAlgebra.ι R R 1) ≠ 0 := fun h ↦ by
-  obtain ⟨φ, hφ⟩ := exists_apply_cotangentMap_ι_one_eq_one R
-  simp [h] at hφ
+  rw [finrank_cotangentSpace, Module.finrank_self]
 
 end Cotangent
 

@@ -98,7 +98,7 @@ variable (k K) in
 /-- **The gauge measure of the additive group**: the coordinate `T` on `𝔾ₐ(K)` takes the measure of
 the invariant form `dT` to the additive Haar measure of `K` for which `𝒪[K]` has volume one. -/
 theorem map_gaugeMeasure_additiveGroup :
-    (gaugeMeasure K (detLineEquivOfFinrankEqOne (AdditiveGroup.finrank_cotangentSpace k)
+    (gaugeMeasure K (detLineEquivOfFinrankEqOne (AdditiveGroup.finrank_gaCotangentSpace k)
       (cotangentMap k _ (SymmetricAlgebra.ι k k 1)))).map
         (fun x ↦ x.ofConv (SymmetricAlgebra.ι k k 1)) = localAddHaar K := by
   have hΦ (x : WithConv (SymmetricAlgebra k k →ₐ[k] K)) :
@@ -109,7 +109,7 @@ theorem map_gaugeMeasure_additiveGroup :
   -- `TauCeti.MeasureTheory.Group.TypeTags` make `localAddHaar K` a Haar measure on it; the map
   -- `Multiplicative.toAdd` is the identity
   exact map_gaugeMeasure_eq_of_finrank_eq_one (ν := (localAddHaar K : Measure (Multiplicative K)))
-    (AdditiveGroup.finrank_cotangentSpace k) (AdditiveGroup.cotangentMap_ι_one_ne_zero k)
+    (AdditiveGroup.finrank_gaCotangentSpace k) (by simp)
     (AdditiveGroup.gaPointsContinuousMulEquiv k K) (j := Multiplicative.toAdd) hΦ univ_mem
     fun s _ _ ↦ congrArg (localAddHaar K) (image_id s).symm
 
