@@ -34,41 +34,7 @@ section
 
 variable {R : Type u} {H : Type v} {A : Type w} [CommSemiring R] [Semiring H]
   [HopfAlgebra R H] [CommSemiring A] [Algebra R A] {l : H →ₐc[R] LaurentPolynomial R}
-  {m : H →ₐc[R] LaurentPolynomial R} {K : Subgroup (WithConv (H →ₐ[R] A))}
-
-/-- The inverse image of a subgroup under the limit is the product of its intersection
-with the Levi and the dynamic unipotent subgroup. -/
-theorem limit_mem_iff_mem_levi_inf_sup_unipotent (g : parabolic A l) :
-    limit A l g ∈ K ↔ g.val ∈ (levi A l ⊓ K) ⊔ unipotent A l := by
-  constructor
-  · intro hg
-    have hz : limit A l g ∈ levi A l ⊓ K := ⟨limit_mem_levi g, hg⟩
-    simpa only [mul_inv_cancel_left] using mul_mem (Subgroup.mem_sup_left hz)
-      (Subgroup.mem_sup_right (limit_inv_mul_mem_unipotent g.property))
-  · intro hg
-    rw [← SetLike.mem_coe, Subgroup.coe_mul_of_left_le_normalizer_right _ _
-      (inf_le_left.trans (levi_le_parabolic.trans parabolic_le_normalizer_unipotent))] at hg
-    obtain ⟨z, hz, u, hu, hzu⟩ := hg
-    obtain ⟨huP, hu1⟩ := mem_unipotent_iff.mp hu
-    have he : g = (⟨z, levi_le_parabolic hz.1⟩ : parabolic A l) * ⟨u, huP⟩ :=
-      Subtype.ext hzu.symm
-    rw [he, map_mul, limit_of_mem_levi hz.1, hu1, mul_one]
-    exact hz.2
-
-/-- Replacing the Levi by the whole parabolic in the product formula is valid exactly
-when the limit preserves the subgroup inside the parabolic. -/
-theorem parabolic_inf_sup_unipotent_eq_iff :
-    (parabolic A l ⊓ K) ⊔ unipotent A l = (levi A l ⊓ K) ⊔ unipotent A l ↔
-      ∀ g : parabolic A l, g.val ∈ K → limit A l g ∈ K := by
-  constructor
-  · intro he g hg
-    rw [limit_mem_iff_mem_levi_inf_sup_unipotent, ← he]
-    exact Subgroup.mem_sup_left (Subgroup.mem_inf.mpr ⟨g.property, hg⟩)
-  · intro h
-    refine le_antisymm (sup_le ?_ le_sup_right)
-      (sup_le_sup (inf_le_inf_right _ levi_le_parabolic) le_rfl)
-    exact fun g hg ↦ (limit_mem_iff_mem_levi_inf_sup_unipotent ⟨g, hg.1⟩).mp
-      (h ⟨g, hg.1⟩ hg.2)
+  {m : H →ₐc[R] LaurentPolynomial R}
 
 /-- The common Levi embeds in the refinement. -/
 theorem levi_inf_le_parabolic_inf_sup_unipotent :
