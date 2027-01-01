@@ -43,8 +43,8 @@ Automorphisms of `G` are written on the coordinate Hopf algebra, as in `TauCeti.
 
 ## Main results
 
-* `TauCeti.Pinning.IsChevalleyInvolution.unique`: over a domain of characteristic zero there is at most
-  one Chevalley involution.
+* `TauCeti.Pinning.IsChevalleyInvolution.unique`: over a domain of characteristic zero there is at
+  most one Chevalley involution.
 * `TauCeti.Pinning.IsChevalleyInvolution.symm_eq`: it is an involution.
 * `TauCeti.Pinning.IsChevalleyInvolution.trans_eq_trans` and
   `TauCeti.Pinning.IsChevalleyInvolution.trans_pinnedAut_eq_pinnedAut_trans`: isomorphisms of
