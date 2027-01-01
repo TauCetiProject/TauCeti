@@ -21,8 +21,10 @@ plane, equal to `H(t) dt` and `J_e(t)` far out on the end, with `J` tamed by `σ
 one-periodic orbits of `H`, as nondegenerate orbits are. A Floer plane `u` is **nondegenerate** if
 its linearized Floer operator is an isomorphism `W^{1,q}(ℂ, F) → L^q(ℂ, F)` for the cylindrical
 metric of the plane, in a chart along `u` with uniform coefficients
-(`TauCeti.SmoothTwoForm.HasBijectiveFloerLinearization`). For `J` compatible with `σ` and a
-plane of index `0`, it is enough that the operator is onto, as for regular data
+(`TauCeti.SmoothTwoForm.HasBijectiveFloerLinearization`). If `J` is compatible with `σ`, then a
+plane of index `0` whose asymptotic orbit is nondegenerate, not only isolated, has a chart with
+uniform coefficients in which, for a smooth torsion-free connection and `2 ≤ q < ∞`, it is enough
+that the operator is onto, as for regular data
 (`exists_isFloerChart_hasBijectiveFloerLinearization_of_surjective_of_index_eq_zero`, in the
 namespace `TauCeti.SmoothTwoForm.IsFloerPlane`).
 

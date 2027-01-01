@@ -42,7 +42,8 @@ In the namespace `TauCeti.SmoothTwoForm.IsFloerPlane`:
 * `index_positive_eq_add_grading_add_chern`, `index_negative_eq_sub_grading_add_chern`,
   `cast_index_eq_endSign_mul_grading_add_chern`: the index read at any cap class of the orbit.
 * `capClass_eq_of_index_eq`: if the first Chern number determines the classes of the period group,
-  then the orbit and the index of a Floer plane determine its cap class.
+  then, for a fixed PSS plane sign, the orbit and the index of a Floer plane determine its cap
+  class.
 * `index_eq_index`: the index does not depend on the homomorphisms on `H₂(M; ℤ)` defining the cap
   classes.
 * `even_index_sub`: the parity of the index.
@@ -167,9 +168,9 @@ theorem cast_index_eq_endSign_mul_grading_add_chern (κ : OrbitCapClass a c x) :
   ring
 
 /-- **The index of a Floer plane determines its cap class** if the first Chern number determines the
-classes of the period group, for instance in a spherically monotone manifold: two Floer planes with
-the same orbit and the same index sweep out the same cap class. Their perturbations and almost
-complex structures may be different. -/
+classes of the period group, for instance in a spherically monotone manifold: for a fixed PSS plane
+sign, two Floer planes with the same orbit and the same index sweep out the same cap class. Their
+perturbations and almost complex structures may be different. -/
 theorem capClass_eq_of_index_eq
     (hinj : Injective (PeriodGroup.chern _ _ : SphericalPeriodGroup a c → ℤ))
     {K' : ℂ → M → ℂ →L[ℝ] ℝ} {J' : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
