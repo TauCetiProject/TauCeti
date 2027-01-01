@@ -9,6 +9,7 @@ public import TauCeti.ModelTheory.Algebra.ValuedField.Theory
 public import Mathlib.ModelTheory.Algebra.Ring.FreeCommRing
 public import Mathlib.RingTheory.Henselian
 public import Mathlib.RingTheory.Valuation.ValuationRing
+public import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Basic
 
 /-!
 # The first-order theory of henselian valued fields
@@ -57,49 +58,20 @@ Ax–Kochen–Ershov principle compares henselian valued fields through such ext
 public section
 
 open FirstOrder FirstOrder.Language FirstOrder.Language.Structure FirstOrder.Ring Polynomial
-open IsLocalRing
+open IsLocalRing TauCeti.Polynomial
 
 namespace TauCeti
-
-section Polynomial
-
-variable {R : Type*} [CommRing R]
-
-/-- The monic polynomial `X ^ n + ∑ i < n, c i * X ^ i` with lower coefficients `c`. -/
-private noncomputable def monicOfCoeffs {n : ℕ} (c : Fin n → R) : R[X] :=
-  X ^ n + ∑ i : Fin n, C (c i) * X ^ (i : ℕ)
-
-private theorem monic_monicOfCoeffs {n : ℕ} (c : Fin n → R) : (monicOfCoeffs c).Monic :=
-  monic_X_pow_add (degree_sum_fin_lt c)
-
-private theorem natDegree_monicOfCoeffs [Nontrivial R] {n : ℕ} (c : Fin n → R) :
-    (monicOfCoeffs c).natDegree = n := by
-  rw [monicOfCoeffs, natDegree_add_eq_left_of_degree_lt, natDegree_X_pow]
-  rw [degree_X_pow]
-  exact degree_sum_fin_lt c
-
-private theorem map_monicOfCoeffs {S : Type*} [CommRing S] (φ : R →+* S) {n : ℕ}
-    (c : Fin n → R) : (monicOfCoeffs c).map φ = monicOfCoeffs (φ ∘ c) := by
-  simp [monicOfCoeffs, Polynomial.map_sum]
-
-/-- A monic polynomial of degree `n` is `monicOfCoeffs` of its lower coefficients. -/
-private theorem monicOfCoeffs_coeff {f : R[X]} (hf : f.Monic) :
-    monicOfCoeffs (fun i : Fin f.natDegree ↦ f.coeff i) = f := by
-  rw [monicOfCoeffs, Fin.sum_univ_eq_sum_range (fun i ↦ C (f.coeff i) * X ^ i)]
-  exact hf.as_sum.symm
-
-end Polynomial
 
 /-- The generic monic polynomial of degree `n`, over the free commutative ring on `n + 1`
 variables, whose lower coefficients are the first `n` variables. The last variable is reserved
 for the point at which it is evaluated. -/
 private noncomputable def henselPoly (n : ℕ) : (FreeCommRing (Fin (n + 1)))[X] :=
-  monicOfCoeffs (FreeCommRing.of ∘ Fin.castSucc)
+  monicOfCoeff (FreeCommRing.of ∘ Fin.castSucc)
 
 private theorem lift_eval_henselPoly {R : Type*} [CommRing R] {n : ℕ} (d : Fin (n + 1) → R) :
     FreeCommRing.lift d ((henselPoly n).eval (FreeCommRing.of (Fin.last n))) =
-      (monicOfCoeffs (d ∘ Fin.castSucc)).eval (d (Fin.last n)) := by
-  rw [← eval_map_apply, henselPoly, map_monicOfCoeffs, FreeCommRing.lift_of]
+      (monicOfCoeff (d ∘ Fin.castSucc)).eval (d (Fin.last n)) := by
+  rw [← eval_map_apply, henselPoly, map_monicOfCoeff, FreeCommRing.lift_of]
   congr 2
   ext i
   simp
@@ -107,8 +79,8 @@ private theorem lift_eval_henselPoly {R : Type*} [CommRing R] {n : ℕ} (d : Fin
 private theorem lift_eval_derivative_henselPoly {R : Type*} [CommRing R] {n : ℕ}
     (d : Fin (n + 1) → R) :
     FreeCommRing.lift d ((henselPoly n).derivative.eval (FreeCommRing.of (Fin.last n))) =
-      (monicOfCoeffs (d ∘ Fin.castSucc)).derivative.eval (d (Fin.last n)) := by
-  rw [← eval_map_apply, ← derivative_map, henselPoly, map_monicOfCoeffs, FreeCommRing.lift_of]
+      (monicOfCoeff (d ∘ Fin.castSucc)).derivative.eval (d (Fin.last n)) := by
+  rw [← eval_map_apply, ← derivative_map, henselPoly, map_monicOfCoeff, FreeCommRing.lift_of]
   congr 3
   ext i
   simp
@@ -160,17 +132,17 @@ section Realize
 
 variable {K : Type*} [Field K]
 
-/-- For elements of a valuation subring `V`, the polynomial `monicOfCoeffs` evaluates in `K` as
-it does in `V`. -/
-private theorem coe_eval_monicOfCoeffs (V : ValuationSubring K) {n : ℕ} (c : Fin n → V) (x : V) :
-    (monicOfCoeffs (fun i ↦ (c i : K))).eval (x : K) = ((monicOfCoeffs c).eval x : V) := by
-  rw [← V.coe_subtype, ← eval_map_apply, map_monicOfCoeffs, Function.comp_def]
+/-- For elements of a valuation subring `V`, the polynomial `TauCeti.Polynomial.monicOfCoeff`
+evaluates in `K` as it does in `V`. -/
+private theorem coe_eval_monicOfCoeff (V : ValuationSubring K) {n : ℕ} (c : Fin n → V) (x : V) :
+    (monicOfCoeff (fun i ↦ (c i : K))).eval (x : K) = ((monicOfCoeff c).eval x : V) := by
+  rw [← V.coe_subtype, ← eval_map_apply, map_monicOfCoeff]
 
-private theorem coe_eval_derivative_monicOfCoeffs (V : ValuationSubring K) {n : ℕ}
+private theorem coe_eval_derivative_monicOfCoeff (V : ValuationSubring K) {n : ℕ}
     (c : Fin n → V) (x : V) :
-    (monicOfCoeffs (fun i ↦ (c i : K))).derivative.eval (x : K) =
-      ((monicOfCoeffs c).derivative.eval x : V) := by
-  rw [← V.coe_subtype, ← eval_map_apply, ← derivative_map, map_monicOfCoeffs, Function.comp_def]
+    (monicOfCoeff (fun i ↦ (c i : K))).derivative.eval (x : K) =
+      ((monicOfCoeff c).derivative.eval x : V) := by
+  rw [← V.coe_subtype, ← eval_map_apply, ← derivative_map, map_monicOfCoeff]
 
 /-- For an element `u` of a valuation subring `V`, a multiple of `u` by an element of `V` equals
 `1` exactly when `u` is a unit of `V`, that is, when `u` is not in the maximal ideal. -/
@@ -204,22 +176,22 @@ private theorem realize_henselSentence_iff_of_relMap (V : ValuationSubring K)
     subst hn
     obtain ⟨b, ⟨hb, hfb⟩, hba⟩ := H (Fin.snoc (fun i ↦ ((f.coeff i : V) : K)) (a₀ : K))
       (Fin.lastCases (by simp) (by simp))
-      (by simpa [coe_eval_monicOfCoeffs, monicOfCoeffs_coeff hf, exists_mem_mul_eq_one_iff])
-      (by simpa [coe_eval_derivative_monicOfCoeffs, monicOfCoeffs_coeff hf,
+      (by simpa [coe_eval_monicOfCoeff, monicOfCoeff_coeff hf rfl, exists_mem_mul_eq_one_iff])
+      (by simpa [coe_eval_derivative_monicOfCoeff, monicOfCoeff_coeff hf rfl,
         exists_mem_mul_eq_one_iff, notMem_maximalIdeal])
     lift b to V using hb
     rw [Fin.snoc_last, hsub, exists_mem_mul_eq_one_iff, not_not] at hba
     refine ⟨b, ?_, hba⟩
-    simpa [coe_eval_monicOfCoeffs, monicOfCoeffs_coeff hf] using hfb
+    simpa [coe_eval_monicOfCoeff, monicOfCoeff_coeff hf rfl] using hfb
   · intro H xs hxs h₁ h₂
     lift xs to Fin (n + 1) → V using hxs
-    obtain ⟨b, hfb, hba⟩ := H _ (monic_monicOfCoeffs (fun i ↦ xs i.castSucc))
-      (natDegree_monicOfCoeffs _) (xs (Fin.last n))
-      (by simpa [coe_eval_monicOfCoeffs, exists_mem_mul_eq_one_iff] using h₁)
-      (by simpa [coe_eval_derivative_monicOfCoeffs, exists_mem_mul_eq_one_iff,
+    obtain ⟨b, hfb, hba⟩ := H _ (monic_monicOfCoeff (fun i ↦ xs i.castSucc))
+      (natDegree_monicOfCoeff _) (xs (Fin.last n))
+      (by simpa [coe_eval_monicOfCoeff, exists_mem_mul_eq_one_iff] using h₁)
+      (by simpa [coe_eval_derivative_monicOfCoeff, exists_mem_mul_eq_one_iff,
         notMem_maximalIdeal] using h₂)
     refine ⟨b, ⟨b.property, ?_⟩, ?_⟩
-    · simpa [coe_eval_monicOfCoeffs] using hfb
+    · simpa [coe_eval_monicOfCoeff] using hfb
     · rwa [hsub, exists_mem_mul_eq_one_iff, not_not]
 
 /-- Hensel's lemma for monic polynomials of degree `n` holds in the valuation ring recovered from a
