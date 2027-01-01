@@ -101,7 +101,7 @@ variable (k : Type*) [DivisionRing k] [Module k B] [IsScalarTower k B B]
 /-- The dimension of a finite-dimensional module over a division ring is the sum of its
 local lengths over the intermediate commutative ring, weighted by the dimensions of the
 residue fields. Only finitely many local lengths are nonzero. -/
-theorem Module.finrank_eq_finsum_length_localizedModule :
+theorem TauCeti.Module.finrank_eq_finsum_length_localizedModule :
     Module.finrank k M = ∑ᶠ m : MaximalSpectrum B,
       (Module.length (Localization.AtPrime m.asIdeal)
         (LocalizedModule.AtPrime m.asIdeal M)).toNat * Module.finrank k (B ⧸ m.asIdeal) := by

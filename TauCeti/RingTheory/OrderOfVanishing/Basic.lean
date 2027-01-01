@@ -203,7 +203,7 @@ theorem finrank_quotient_span_singleton_eq_finsum_ord (k : Type*) [Field k]
     Module.finrank k (B ⧸ Ideal.span {b}) =
       ∑ᶠ m : MaximalSpectrum B, (Ring.ord (Localization.AtPrime m.asIdeal)
         (algebraMap B _ b)).toNat * Module.finrank k (B ⧸ m.asIdeal) := by
-  rw [Module.finrank_eq_finsum_length_localizedModule (B := B)]
+  rw [TauCeti.Module.finrank_eq_finsum_length_localizedModule (B := B)]
   exact finsum_congr fun m ↦ by
     rw [m.asIdeal.primeCompl.ord_algebraMap_eq_length_localizedModule_quotient]
 
