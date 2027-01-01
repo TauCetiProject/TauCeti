@@ -94,7 +94,7 @@ variable [∀ i j : Q, Finite (i ⟶ j)]
 
 /-- Suppose all paths of length at least `n > 0` vanish and there are `m` oriented
 strings of length `n`. Every string of length at least `(m + 1) * n` contains a band. -/
-theorem IsString.exists_isBand_of_length_ge {p : Path a b} (h : IsString I p)
+theorem IsString.exists_isBand_of_le_length {p : Path a b} (h : IsString I p)
     {n : ℕ} (hn : 0 < n)
     (hI : ∀ x : Quiver.TotalPath Q, n ≤ x.2.2.length → ofPath x ∈ I)
     (hl : ({x : Quiver.TotalPath (Symmetrify Q) | IsString I x.2.2 ∧ x.2.2.length = n}.ncard + 1)
@@ -143,7 +143,7 @@ theorem finite_stringClass_iff_isEmpty_bandClass
   rw [Set.mem_ofPred_eq, StringClass.length_mk]
   apply lt_of_not_ge
   intro hl
-  obtain ⟨i, q, hq, -⟩ := h.exists_isBand_of_length_ge (Nat.succ_pos n)
+  obtain ⟨i, q, hq, -⟩ := h.exists_isBand_of_le_length (Nat.succ_pos n)
     (fun x hx => hn x (Nat.le_of_succ_le hx)) hl
   exact he.false (BandClass.mk ⟨i, q, hq⟩)
 
