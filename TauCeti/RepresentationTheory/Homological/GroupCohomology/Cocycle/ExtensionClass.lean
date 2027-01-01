@@ -10,7 +10,7 @@ public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.R
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Extension
 
 import TauCeti.RepresentationTheory.Intertwining
-import TauCeti.RepresentationTheory.Rep.TensorShortExact
+import TauCeti.RepresentationTheory.Rep.Tensor.ShortExact
 
 /-!
 # Ribet classes are the classes of extensions

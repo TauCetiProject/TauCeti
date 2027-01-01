@@ -174,8 +174,9 @@ theorem hochschildBimoduleCoboundary_hochschildCupProduct {p q n : ℕ} (h : p +
   have hX₀ : a (Fin.cast (Nat.add_right_comm p 1 q) (Fin.castAdd q 0)) = a 0 :=
     congrArg a (Fin.ext (by simp))
   have hYl : a (Fin.cast (Nat.add_assoc p q 1).symm (Fin.natAdd p (Fin.last q))) =
-      a (Fin.last (p + q)) :=
-    congrArg a (Fin.ext (by simp))
+      a (Fin.last (p + q)) := by
+    rw [Fin.natAdd_last]
+    rfl
   simp only [hX₀, hYl, Fin.tail_comp_castAdd, Fin.tail_comp_natAdd, Fin.init_comp_castAdd,
     Fin.init_comp_natAdd, Fin.init_comp_cast_castAdd, Fin.tail_comp_cast_natAdd,
     Fin.apply_cast_castAdd_last, smul_eq_mul, op_smul_eq_mul,

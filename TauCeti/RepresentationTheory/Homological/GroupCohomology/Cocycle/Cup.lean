@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.LongExactSequence
-public import TauCeti.RepresentationTheory.Rep.TensorInvariant
+public import TauCeti.RepresentationTheory.Rep.Tensor.Invariant
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
 
 /-!

@@ -16,7 +16,7 @@ import TauCeti.RepresentationTheory.Invariants
 import TauCeti.RepresentationTheory.NormSplit.PGroup
 import TauCeti.RepresentationTheory.Homological.TateCohomology.HomologySequence
 import TauCeti.RepresentationTheory.Rep.Projective
-import TauCeti.RepresentationTheory.Rep.TensorShortExact
+import TauCeti.RepresentationTheory.Rep.Tensor.ShortExact
 
 /-!
 # Projectivity and cohomological triviality

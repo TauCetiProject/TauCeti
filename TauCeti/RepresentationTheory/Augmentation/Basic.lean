@@ -11,7 +11,7 @@ public import TauCeti.LinearAlgebra.Charpoly.Quotient
 public import TauCeti.RepresentationTheory.FDRep.Basic
 public import TauCeti.RepresentationTheory.Rep.OfMulAction
 public import TauCeti.RepresentationTheory.Subrepresentation
-public import TauCeti.RepresentationTheory.Rep.TensorShortExact
+public import TauCeti.RepresentationTheory.Rep.Tensor.ShortExact
 import TauCeti.LinearAlgebra.Charpoly.Trace
 import TauCeti.RepresentationTheory.Rep.Ihom
 

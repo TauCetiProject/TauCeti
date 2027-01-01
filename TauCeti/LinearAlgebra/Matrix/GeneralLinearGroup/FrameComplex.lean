@@ -14,7 +14,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Basic
 public import TauCeti.LinearAlgebra.Matrix.RowCol
 public import TauCeti.RepresentationTheory.Rep.OfMulAction
-public import TauCeti.RepresentationTheory.Rep.TensorShortExact
+public import TauCeti.RepresentationTheory.Rep.Tensor.ShortExact
 import TauCeti.Algebra.Homology.ChainComplex.Exact
 import TauCeti.Data.List.OfFn
 import TauCeti.LinearAlgebra.Finsupp.Supported

@@ -6,12 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.Functoriality
-public import TauCeti.RepresentationTheory.Homological.GroupCohomology.LowDegree
 public import TauCeti.Algebra.Homology.ModuleCat.Bilinear
 import Mathlib.Tactic.Module
 import TauCeti.Algebra.BigOperators.Group.List
 import TauCeti.Data.Fin.Tuple.Basic
-import TauCeti.RepresentationTheory.Rep.Tensor
+import TauCeti.Data.List.ProdOfFn
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.LowDegree
+import TauCeti.RepresentationTheory.Rep.Tensor.Basic
 
 /-!
 # The cup product on inhomogeneous cochains of a group
@@ -22,8 +23,7 @@ inhomogeneous cochains `φ` and `ψ` of degrees `p` and `q` is
 `μ (φ(g₁, …, g_p) ⊗ (g₁ ⋯ g_p) • ψ(g_{p+1}, …, g_{p+q}))`.
 It satisfies the graded Leibniz rule
 `d (φ ∪ ψ) = d φ ∪ ψ + (-1) ^ p • φ ∪ d ψ`, and therefore induces a
-`k`-bilinear product on group cohomology. This product gives the multiplicative
-structure of the cohomology of a group.
+`k`-bilinear pairing on group cohomology.
 
 ## Main definitions
 
@@ -46,16 +46,16 @@ structure of the cohomology of a group.
 
 public noncomputable section
 
-universe u
+universe u v
 
 open CategoryTheory MonoidalCategory Finset
 open scoped TensorProduct
 
 namespace TauCeti.groupCohomology
 
-section Monoid
+section Cochains
 
-variable {k G : Type u} [CommRing k] [Monoid G] {M N P P' : Rep.{u} k G}
+variable {k : Type u} {G : Type v} [CommRing k] [Monoid G] {M N P P' : Rep.{u} k G}
 
 /-- The cup product of inhomogeneous cochains along `μ : M ⊗ N ⟶ P`. On a tuple of length
 `n = p + q`, the first `p` entries are given to the first cochain, the last `q` entries to the
@@ -72,7 +72,8 @@ def cupCochain (μ : M ⊗ N ⟶ P) {p q n : ℕ} (h : p + q = n) :
     (fun φ ψ ψ' ↦ by ext g; simp [TensorProduct.tmul_add])
     (fun c φ ψ ↦ by ext g; simp [TensorProduct.tmul_smul])
 
-/-- Evaluation of the cup product splits the tuple into its first `p` and last `q` entries. -/
+/-- For `p + q = n`, evaluate the cup product along `μ` by splitting the tuple into its first
+`p` and last `q` entries. The ordered product of the first block acts on the second value. -/
 theorem cupCochain_apply (μ : M ⊗ N ⟶ P) {p q n : ℕ} (h : p + q = n)
     (φ : (Fin p → G) → M) (ψ : (Fin q → G) → N) (g : Fin n → G) :
     cupCochain μ h φ ψ g =
@@ -89,14 +90,21 @@ theorem cupCochain_append (μ : M ⊗ N ⟶ P) {p q : ℕ}
       μ.hom (φ x ⊗ₜ[k] N.ρ (List.ofFn x).prod (ψ y)) := by
   simp only [cupCochain_apply, Fin.cast_refl, id, Fin.append_left, Fin.append_right]
 
-/-- The cup product of cochains is natural in the pairing. -/
+/-- In total degree `n = p + q`, the cup product commutes with postcomposition of the pairing
+`μ : M ⊗ N ⟶ P` by `f : P ⟶ P'`. -/
 theorem cupCochain_comp (μ : M ⊗ N ⟶ P) (f : P ⟶ P') {p q n : ℕ} (h : p + q = n)
     (φ : (Fin p → G) → M) (ψ : (Fin q → G) → N) :
     cupCochain (μ ≫ f) h φ ψ = fun g ↦ f.hom (cupCochain μ h φ ψ g) := by
   funext g
   simp [cupCochain_apply]
 
+end Cochains
+
 /-! ### The differential -/
+
+section Monoid
+
+variable {k G : Type u} [CommRing k] [Monoid G] {M N P : Rep.{u} k G}
 
 -- The last term of d φ ∪ ψ and the leading term of (-1) ^ p • φ ∪ d ψ cancel.
 private theorem d_cupCochain_boundary {p q : ℕ} (μ : M ⊗ N ⟶ P)
@@ -118,8 +126,7 @@ private theorem d_cupCochain_boundary {p q : ℕ} (μ : M ⊗ N ⟶ P)
       (List.ofFn (Fin.init fun i : Fin (p + 1) ↦
         g (Fin.cast (Nat.add_right_comm p 1 q) (Fin.castAdd q i)))).prod *
       g (Fin.cast (Nat.add_right_comm p 1 q) (Fin.castAdd q (Fin.last p))) := by
-    rw [List.ofFn_succ']
-    simp only [List.concat_eq_append, List.prod_append, List.prod_singleton]
+    rw [List.ofFn_succ', List.prod_concat]
     rfl
   rw [hprod, Fin.init_comp_cast_castAdd (p := p) (q := q) g,
     Fin.tail_comp_cast_natAdd (p := p) (q := q) g,
@@ -148,7 +155,8 @@ theorem d_cupCochain (μ : M ⊗ N ⟶ P) {p q n : ℕ} (h : p + q = n)
       g (Fin.cast (Nat.add_right_comm p 1 q) (Fin.castAdd q i))).prod =
       g 0 * (List.ofFn fun i : Fin p ↦
         g (Fin.cast (Nat.add_right_comm p 1 q) (Fin.castAdd q i.succ))).prod := by
-    rw [List.ofFn_succ, List.prod_cons, e0]
+    rw [List.prod_ofFn_succ, e0]
+    rfl
   -- Evaluate both sides on g and split g into the blocks read by the right-hand side.
   rw [Pi.add_apply, Pi.smul_apply, hsign]
   simp only [cupCochain_apply, Fin.cast_refl, id]
@@ -177,9 +185,7 @@ theorem d_cupCochain (μ : M ⊗ N ⟶ P) {p q n : ℕ} (h : p + q = n)
   rw [Rep.ρ_hom_tmul, ← mul_apply_eq_comp, ← map_mul, ← hp, ← e0]
   -- Collect the signs of the terms in φ ∪ d ψ.
   simp only [smul_add, Finset.smul_sum, smul_smul, ← pow_add]
-  have hs₁ (j : Fin q) : p + ((j : ℕ) + 1) = p + (j : ℕ) + 1 := by omega
-  have hs₂ : p + (q + 1) = p + q + 1 := by omega
-  simp only [hs₁, hs₂]
+  simp only [← Nat.add_assoc]
   -- Cancel the two remaining boundary terms: the last term of d φ ∪ ψ and the leading term
   -- of (-1) ^ p • φ ∪ d ψ.
   have hboundary := d_cupCochain_boundary μ φ ψ g
@@ -228,7 +234,7 @@ theorem d_cupCochainFamily (μ : M ⊗ N ⟶ P) :
 
 open _root_.groupCohomology
 
-/-- The cup product of two cocycles, as a cocycle. -/
+/-- The cup product of two cocycles along `μ`, as a cocycle of total degree `n = p + q`. -/
 def cupCycles (μ : M ⊗ N ⟶ P) (p q n : ℕ) (h : p + q = n) :
     cocycles M p →ₗ[k] cocycles N q →ₗ[k] cocycles P n :=
   TauCeti.CochainComplex.moduleCatCyclesMap₂ (cupCochainFamily μ) (d_cupCochainFamily μ) p q n h
@@ -257,7 +263,7 @@ open TauCeti.groupCohomology
 variable {k G : Type u} [CommRing k] [Group G] {M N P P' : Rep.{u} k G}
 
 /-- The cup product `Hᵖ(G, M) × H^q(G, N) → Hⁿ(G, P)` induced by a pairing
-`μ : M ⊗ N ⟶ P`. -/
+`μ : M ⊗ N ⟶ P` when `p + q = n`. -/
 def cup (μ : M ⊗ N ⟶ P) (p q n : ℕ) (h : p + q = n) :
     groupCohomology M p →ₗ[k] groupCohomology N q →ₗ[k] groupCohomology P n :=
   TauCeti.CochainComplex.moduleCatHomologyMap₂ (cupCochainFamily μ) (d_cupCochainFamily μ) p q n
@@ -277,7 +283,8 @@ theorem cup_π (μ : M ⊗ N ⟶ P) {p q n : ℕ} (h : p + q = n)
     cup μ p q n h (π M p a) (π N q b) = π P n (cupCycles μ p q n h a b) :=
   TauCeti.CochainComplex.moduleCatHomologyMap₂_homologyπ _ _ p q n h a b
 
-/-- The cup product on cohomology is natural in the pairing. -/
+/-- In total degree `n = p + q`, the cup product on cohomology commutes with
+postcomposition of the pairing `μ : M ⊗ N ⟶ P` by `f : P ⟶ P'`. -/
 theorem cup_comp (μ : M ⊗ N ⟶ P) (f : P ⟶ P') {p q n : ℕ} (h : p + q = n)
     (x : groupCohomology M p) (y : groupCohomology N q) :
     cup (μ ≫ f) p q n h x y = map (MonoidHom.id G) f n (cup μ p q n h x y) := by
@@ -314,4 +321,3 @@ theorem H0Iso_hom_cup (μ : M ⊗ N ⟶ P) (x : groupCohomology M 0) (y : groupC
         he (fun j : Fin 0 ↦ Fin.elim0 (Fin.cast rfl (Fin.natAdd 0 j))) Fin.elim0]
 
 end groupCohomology
-

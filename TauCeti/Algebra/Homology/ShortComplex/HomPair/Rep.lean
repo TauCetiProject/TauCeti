@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.ShortComplex.HomPair.Action
 public import TauCeti.RepresentationTheory.Intertwining
-public import TauCeti.RepresentationTheory.Rep.TensorShortExact
+public import TauCeti.RepresentationTheory.Rep.Tensor.ShortExact
 
 /-!
 # The short exact sequence of representations for compatible triples

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.GaloisAction
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.HerbrandQuotient
-public import TauCeti.RepresentationTheory.Rep.TensorShortExact
+public import TauCeti.RepresentationTheory.Rep.Tensor.ShortExact
 
 /-!
 # The idele classes as `S`-ideles modulo `S`-units
