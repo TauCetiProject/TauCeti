@@ -525,6 +525,28 @@ end RightTranslationMul
 
 end Translations
 
+section MapMul
+
+variable {G 𝕜 E : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+  [MeasurableSpace G] [BorelSpace G] {μ : Measure G} [μ.IsMulLeftInvariant]
+  [IsLocallyFiniteMeasure μ] [μ.InnerRegularCompactLTTop] [RCLike 𝕜]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedSpace ℝ E] [CompleteSpace E]
+
+/-- A continuous linear image of a convolution is a weighted integral over a translation
+orbit. The integrand lives in the target, with no choice of pointwise convolution. -/
+theorem map_mul_eq_integral (f h : L1GroupAlgebra 𝕜 μ) (L : L1GroupAlgebra 𝕜 μ →L[𝕜] E) :
+    L (f * h) = ∫ x, f.ofConv x • L (leftTranslation 𝕜 μ x h) ∂μ := by
+  let T := L.comp (linearIsometryEquiv 𝕜 𝕜 μ).symm.toContinuousLinearEquiv.toContinuousLinearMap
+  have hi := Lp.integrable_smul_leftTranslation ENNReal.one_ne_top
+    (L1.integrable_coeFn f.ofConv) h.ofConv
+  have he := T.integral_comp_comm hi
+  rw [← Lp.convolutionL_apply (hp := ENNReal.one_ne_top)] at he
+  simpa only [T, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+    LinearIsometryEquiv.coe_toContinuousLinearEquiv, linearIsometryEquiv_symm_apply,
+    toConv_convolutionL, toConv_ofConv, ← ofConv_leftTranslation, map_smul] using he.symm
+
+end MapMul
+
 /-! ### Modular involution (`⋆`-algebra structure) -/
 
 section Star
