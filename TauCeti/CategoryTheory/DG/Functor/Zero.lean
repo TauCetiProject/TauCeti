@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.DG.CochainComplex.Basic
-public import TauCeti.CategoryTheory.DG.HomotopyCategory
 public import TauCeti.CategoryTheory.DG.Functor.Category
 
 /-!

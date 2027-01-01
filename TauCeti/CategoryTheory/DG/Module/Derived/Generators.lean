@@ -56,7 +56,9 @@ open DGHomotopyCategory
 
 attribute [local instance] HasDerivedCategory.standard
 
-private theorem representableShiftHomEquiv_apply (X : C)
+/-- On any derived morphism, the shifted comparison applies derived Yoneda, then identifies
+the cohomology of the evaluation using the homology shift isomorphism. -/
+theorem representableShiftHomEquiv_apply (X : C)
     (M : DGFunctor R Cᵒᵖ (CochainComplex (ModuleCat.{v} R) ℤ)) (n : ℤ)
     (g : (yoneda R).obj (of R X) ⟶ (Q R C).obj (of R (shift R M n))) :
     representableShiftHomEquiv R X M n g =
