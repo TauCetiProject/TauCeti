@@ -21,10 +21,10 @@ The group of matrices `[[1, a, b], [0, exp τ, d], [0, 0, 1]]` is unimodular.
 Its Haar measure in these coordinates is `exp (-τ) da db dd dτ`, with the conventions of
 Vilenkin–Klimyk, *Representation of Lie Groups and Special Functions*, vol. 1, §5.1.1.
 
-Under left translation by `g`, the `d)-coordinate scales by `exp g.τ`. The two entries
-`a` and `b` are translated on each fibre over `(τ, d)`. The density compensates for the
-scaling as `τ` increases by `g.τ`. Reflection across the anti-diagonal exchanges `a` and `d`,
-preserves the density, and converts left translations to right translations.
+Under left translation by `g`, the `d`-coordinate transforms as `d ↦ g.d + exp g.τ * d`.
+The two entries `a` and `b` are translated on each fibre over `(τ, d)`. The density
+compensates for the scaling as `τ` increases by `g.τ`. Reflection across the anti-diagonal
+exchanges `a` and `d`, preserves the density, and converts left translations to right translations.
 -/
 
 public section
@@ -44,13 +44,18 @@ noncomputable def haar : Measure TriangularGroup :=
   (volume.withDensity fun p : (ℝ × ℝ) × (ℝ × ℝ) ↦
     ENNReal.ofReal (Real.exp (-p.1.1))).map coordsHomeomorph.symm
 
+/-- Haar measure is the pushforward of weighted Lebesgue measure by the inverse coordinate map. -/
+theorem haar_def : haar =
+    (volume.withDensity fun p ↦ ENNReal.ofReal (Real.exp (-p.1.1))).map coordsHomeomorph.symm :=
+  (rfl)
+
 /-- Haar measure expressed as a weighted product Lebesgue measure in the matrix coordinates. -/
 @[simp]
 theorem map_coordsHomeomorph_haar :
     haar.map coordsHomeomorph =
       volume.withDensity (fun p ↦ ENNReal.ofReal (Real.exp (-p.1.1))) := by
-  rw [haar, Measure.map_map coordsHomeomorph.continuous.measurable
-    coordsHomeomorph.symm.continuous.measurable, coordsHomeomorph.self_comp_symm, Measure.map_id]
+  rw [haar_def]
+  exact coordsHomeomorph.toMeasurableEquiv.map_map_symm
 
 private theorem measurePreserving_leftCoordinates (g : TriangularGroup) :
     MeasurePreserving
@@ -74,8 +79,7 @@ private theorem measurePreserving_leftCoordinates (g : TriangularGroup) :
     (g := fun q z ↦ z + (g.a * Real.exp q.1, g.b + g.a * q.2))
     (by fun_prop) (Filter.Eventually.of_forall fun q ↦ by
       rw [Measure.volume_eq_prod]
-      exact ((measurePreserving_add_right volume (g.a * Real.exp q.1)).prod
-        (measurePreserving_add_right volume (g.b + g.a * q.2))).map_eq)
+      exact map_add_right_eq_self (volume.prod volume) (g.a * Real.exp q.1, g.b + g.a * q.2))
   dsimp only [Prod.map] at hskew
   simp only [Measure.prod_smul_left, ← Measure.volume_eq_prod (ℝ × ℝ) (ℝ × ℝ)] at hskew
   have hw : Measurable
@@ -86,8 +90,9 @@ private theorem measurePreserving_leftCoordinates (g : TriangularGroup) :
     (jac := fun _ ↦ ENNReal.ofReal (Real.exp g.τ)) hskew.measurable.aemeasurable
     aemeasurable_const hw.aemeasurable ?_ ?_⟩
   · rw [withDensity_const, Measure.map_smul _ hskew.measurable.aemeasurable,
-      hskew.map_eq, smul_smul, ← ENNReal.ofReal_mul (Real.exp_pos _).le,
-      ← Real.exp_add, add_neg_cancel, Real.exp_zero, ENNReal.ofReal_one, one_smul]
+      hskew.map_eq, smul_smul]
+    rw [← ENNReal.ofReal_mul (Real.exp_pos _).le, ← Real.exp_add]
+    simp
   · exact Filter.Eventually.of_forall fun p ↦ by
       rw [← ENNReal.ofReal_mul (Real.exp_pos _).le, ← Real.exp_add]
       congr 2
@@ -101,12 +106,6 @@ instance : haar.IsMulLeftInvariant := by
   exact (hcoords.of_semiconj (measurePreserving_leftCoordinates g) (fun p ↦ by
     ext <;> simp [add_comm, add_left_comm, add_assoc]) (measurable_const_mul g)).map_eq
 
-private def reflect (g : TriangularGroup) : TriangularGroup := ⟨g.d, g.b, g.a, g.τ⟩
-
-private theorem reflect_mul (g h : TriangularGroup) :
-    reflect (g * h) = reflect h * reflect g := by
-  ext <;> simp [reflect, add_comm, mul_comm]
-
 private theorem measurePreserving_reflect : MeasurePreserving reflect haar haar := by
   let e := Equiv.prodProdProdComm ℝ ℝ ℝ ℝ
   have he : MeasurePreserving e volume volume := by
@@ -118,42 +117,37 @@ private theorem measurePreserving_reflect : MeasurePreserving reflect haar haar 
   have hweighted : MeasurePreserving e
       (volume.withDensity fun p ↦ ENNReal.ofReal (Real.exp (-p.1.1)))
       (volume.withDensity fun p ↦ ENNReal.ofReal (Real.exp (-p.1.1))) := by
-    refine ⟨he.measurable, ?_⟩
-    simpa only [he.map_eq, Function.comp_def, e, Equiv.prodProdProdComm_apply] using
-      Measure.map_withDensity_comp (μ := volume) he.measurable.aemeasurable hw.aemeasurable
-  have hcoords := coordsHomeomorph.symm.continuous.measurable.measurePreserving
-    (volume.withDensity fun p : (ℝ × ℝ) × (ℝ × ℝ) ↦ ENNReal.ofReal (Real.exp (-p.1.1)))
-  have hr : Measurable reflect := by
-    unfold reflect
-    simpa only [Function.comp_def, e, Equiv.prodProdProdComm_apply, coordsHomeomorph_apply,
-      coordsHomeomorph_symm_apply] using
-      coordsHomeomorph.symm.continuous.measurable.comp
-        (he.measurable.comp coordsHomeomorph.continuous.measurable)
-  exact hcoords.of_semiconj hweighted
-    (fun p ↦ by simp [e, Equiv.prodProdProdComm_apply, reflect]) hr
+    simpa only [Function.comp_def, e, Equiv.prodProdProdComm_apply] using
+      he.withDensity_comp hw.aemeasurable
+  have hcoords : MeasurePreserving coordsHomeomorph.symm _ haar :=
+    ⟨coordsHomeomorph.symm.measurable, haar_def.symm⟩
+  have hforward : MeasurePreserving coordsHomeomorph haar _ :=
+    ⟨coordsHomeomorph.measurable, map_coordsHomeomorph_haar⟩
+  convert hcoords.comp (hweighted.comp hforward) using 1
+  funext g
+  simp only [Function.comp_apply, e, Equiv.prodProdProdComm_apply, coordsHomeomorph_apply,
+    coordsHomeomorph_symm_apply, reflect_apply]
 
 /-- Right translations preserve the same Haar density, so the triangular group is unimodular. -/
 instance : haar.IsMulRightInvariant := by
   refine ⟨fun g ↦ ?_⟩
   exact (measurePreserving_reflect.of_semiconj (measurePreserving_mul_left haar (reflect g))
-    (fun h ↦ by rw [reflect_mul]; rfl) (measurable_mul_const g)).map_eq
+    (fun h ↦ by rw [reflect_mul]; simp only [reflect_apply]) (measurable_mul_const g)).map_eq
 
 /-- The measure with density `exp (-τ)` is a Haar measure of the triangular group. -/
 instance : haar.IsHaarMeasure where
   toIsFiniteMeasureOnCompacts := by
-    rw [haar]
+    rw [haar_def]
     let := IsLocallyFiniteMeasure.withDensity_ofReal
       (μ := (volume : Measure ((ℝ × ℝ) × (ℝ × ℝ))))
       (f := fun p ↦ Real.exp (-p.1.1)) (by fun_prop)
     exact Measure.IsFiniteMeasureOnCompacts.map _ coordsHomeomorph.symm
   toIsOpenPosMeasure := by
-    rw [haar]
-    have hpos : (volume.withDensity fun p : (ℝ × ℝ) × (ℝ × ℝ) ↦
-        ENNReal.ofReal (Real.exp (-p.1.1))).IsOpenPosMeasure :=
-      (withDensity_absolutelyContinuous' (μ := (volume : Measure ((ℝ × ℝ) × (ℝ × ℝ))))
-        (by fun_prop)
-        (Filter.Eventually.of_forall fun p ↦
-          (ENNReal.ofReal_pos.mpr (Real.exp_pos (-p.1.1))).ne')).isOpenPosMeasure
+    rw [haar_def]
+    have hpos := (absolutelyContinuous_withDensity_ofReal
+      (μ := (volume : Measure ((ℝ × ℝ) × (ℝ × ℝ))))
+      (w := fun p ↦ Real.exp (-p.1.1)) (by fun_prop)
+      (Filter.Eventually.of_forall fun p ↦ Real.exp_pos (-p.1.1))).isOpenPosMeasure
     exact coordsHomeomorph.symm.continuous.isOpenPosMeasure_map coordsHomeomorph.symm.surjective
 
 end TauCeti.TriangularGroup

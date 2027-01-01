@@ -117,6 +117,17 @@ instance : Group TriangularGroup where
   inv_mul_cancel g := by
     ext <;> simp [Real.exp_neg] <;> field_simp <;> ring
 
+/-- Anti-diagonal reflection of a triangular matrix, exchanging `a` and `d`. -/
+def reflect (g : TriangularGroup) : TriangularGroup := ⟨g.d, g.b, g.a, g.τ⟩
+
+/-- The reflected coordinates in the order `(a, b, d, τ)`. -/
+theorem reflect_apply (g : TriangularGroup) : reflect g = ⟨g.d, g.b, g.a, g.τ⟩ := (rfl)
+
+/-- Anti-diagonal reflection reverses multiplication. -/
+theorem reflect_mul (g h : TriangularGroup) :
+    reflect (g * h) = reflect h * reflect g := by
+  ext <;> simp [reflect, add_comm, mul_comm]
+
 /-- The matrix `[[1, a, b], [0, e^τ, d], [0, 0, 1]]` of `(a, b, d, τ)`. -/
 def toMatrix (g : TriangularGroup) : Matrix (Fin 3) (Fin 3) ℝ :=
   !![1, g.a, g.b; 0, Real.exp g.τ, g.d; 0, 0, 1]
