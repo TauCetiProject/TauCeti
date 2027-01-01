@@ -26,6 +26,8 @@ dilations of normed spaces is `TauCeti.Radial.productStop`.
 
 * `TauCeti.IsLiouvilleCompletion.relativeLiouvilleSkeleton_empty_prod_inter_frontier_eq_empty`:
   two empty stops give an empty product stop.
+* `TauCeti.IsLiouvilleCompletion.relativeLiouvilleSkeleton_prod_inter_frontier_eq_iff`:
+  the product stop determines both factor stops.
 * `TauCeti.IsLiouvilleCompletion.relativeLiouvilleSkeleton_prod_inter_frontier_eq_empty_iff`:
   the product stop is empty exactly when both stops are.
 * `TauCeti.IsLiouvilleCompletion.isClosed_relativeLiouvilleSkeleton_prod_inter_frontier_iff`:
@@ -89,23 +91,31 @@ variable (hM : IsLiouvilleCompletion ω α W) (hX : RoughForm.interior X ω.val 
 
 include hM hX hN hY hS hT
 
-/-- For nonempty completions the product stop is empty exactly when both stops are empty. -/
-theorem relativeLiouvilleSkeleton_prod_inter_frontier_eq_empty_iff [Nonempty M] [Nonempty N] :
-    (relativeLiouvilleSkeleton X S ×ˢ relativeLiouvilleSkeleton Y T) ∩ frontier U = ∅ ↔
-      S = ∅ ∧ T = ∅ := by
-  have h₀ := h.relativeLiouvilleSkeleton_empty_prod_inter_frontier_eq_empty hXY
-  refine ⟨fun he ↦ ?_, fun ⟨hs, ht⟩ ↦ by rwa [hs, ht]⟩
-  have hp :=
-    congrArg (relativeLiouvilleSkeleton (Manifold.prodVectorField X Y)) (he.trans h₀.symm)
+/-- For nonempty completions the product stop determines both factor stops. -/
+theorem relativeLiouvilleSkeleton_prod_inter_frontier_eq_iff [Nonempty M] [Nonempty N]
+    {S' : Set M} {T' : Set N} (hS' : S' ⊆ frontier W) (hT' : T' ⊆ frontier V) :
+    (relativeLiouvilleSkeleton X S ×ˢ relativeLiouvilleSkeleton Y T) ∩ frontier U =
+      (relativeLiouvilleSkeleton X S' ×ˢ relativeLiouvilleSkeleton Y T') ∩ frontier U ↔
+      S = S' ∧ T = T' := by
+  refine ⟨fun he ↦ ?_, fun ⟨hs, ht⟩ ↦ by rw [hs, ht]⟩
+  have hp := congrArg (relativeLiouvilleSkeleton (Manifold.prodVectorField X Y)) he
   rw [h.relativeLiouvilleSkeleton_prodVectorField_prod_inter_frontier hXY,
     h.relativeLiouvilleSkeleton_prodVectorField_prod_inter_frontier hXY,
     prod_eq_prod_iff_of_nonempty ((hM.relativeLiouvilleSkeleton_nonempty hX S).prod
       (hN.relativeLiouvilleSkeleton_nonempty hY T))] at hp
   rw [← hM.relativeLiouvilleSkeleton_inter_frontier hX hS,
     ← hN.relativeLiouvilleSkeleton_inter_frontier hY hT, hp.1, hp.2,
-    hM.relativeLiouvilleSkeleton_inter_frontier hX (empty_subset _),
-    hN.relativeLiouvilleSkeleton_inter_frontier hY (empty_subset _)]
+    hM.relativeLiouvilleSkeleton_inter_frontier hX hS',
+    hN.relativeLiouvilleSkeleton_inter_frontier hY hT']
   exact ⟨rfl, rfl⟩
+
+/-- For nonempty completions the product stop is empty exactly when both stops are empty. -/
+theorem relativeLiouvilleSkeleton_prod_inter_frontier_eq_empty_iff [Nonempty M] [Nonempty N] :
+    (relativeLiouvilleSkeleton X S ×ˢ relativeLiouvilleSkeleton Y T) ∩ frontier U = ∅ ↔
+      S = ∅ ∧ T = ∅ := by
+  rw [← h.relativeLiouvilleSkeleton_empty_prod_inter_frontier_eq_empty hXY]
+  exact h.relativeLiouvilleSkeleton_prod_inter_frontier_eq_iff hXY hM hX hN hY hS hT
+    (empty_subset _) (empty_subset _)
 
 /-- For nonempty completions the product stop is closed exactly when both stops are closed. -/
 theorem isClosed_relativeLiouvilleSkeleton_prod_inter_frontier_iff [Nonempty M] [Nonempty N] :
