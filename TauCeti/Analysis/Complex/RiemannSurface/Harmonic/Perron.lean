@@ -40,6 +40,8 @@ problem with the boundary values of `v`, whose solution is unique by the maximum
 ## References
 
 * O. Perron, *Eine neue Behandlung der ersten Randwertaufgabe für Δu = 0*, Math. Z. 18 (1923).
+* C. Anghel and R. Stan, *Uniformization of Riemann surfaces revisited*, arXiv:2008.12189v2,
+  Theorem 6 and Appendix A (the surface Perron theorem).
 * O. Forster, *Lectures on Riemann Surfaces*, Graduate Texts in Mathematics 81, Springer, 1981,
   §22, Theorem 22.4 (Perron families on Riemann surfaces).
 * L. V. Ahlfors, *Complex Analysis*, third edition, Chapter 6, Section 4.2 (Perron families).

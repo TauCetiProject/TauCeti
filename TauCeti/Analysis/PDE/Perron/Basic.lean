@@ -366,6 +366,14 @@ section Lift
 
 omit [MeasurableSpace E] [BorelSpace E]
 
+omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
+/-- If `F` is bounded above at each point of `ball c r` and `L` sends members of `F` to members of
+`F`, the lifts of a sequence of members of `F` are bounded above at each point of the ball. -/
+private lemma bddAbove_range_lift (hbdd : ∀ x ∈ ball c r, BddAbove ((fun v ↦ v x) '' F))
+    (hLF : ∀ v ∈ F, L v ∈ F) {w : ℕ → E → ℝ} (hw : ∀ n, w n ∈ F) :
+    ∀ x ∈ ball c r, BddAbove (range fun n ↦ L (w n) x) := fun x hx ↦
+  (hbdd x hx).mono (range_subset_iff.2 fun n ↦ mem_image_of_mem (fun v ↦ v x) (hLF _ (hw n)))
+
 /-- Let `L` send members of `F` to members of `F` harmonic in `ball c r`, monotonically on the
 ball. Lifting a monotone sequence of members of `F` by `L` gives a monotone sequence of harmonic
 functions in the ball, bounded above at each point of the ball; its supremum is harmonic in the
@@ -375,22 +383,19 @@ private lemma harmonicOnNhd_iSup_lift (hr : 0 < r)
     (hLh : ∀ v ∈ F, HarmonicOnNhd (L v) (ball c r))
     (hLmono : ∀ v ∈ F, ∀ w ∈ F, v ≤ w → ∀ x ∈ ball c r, L v x ≤ L w x)
     {w : ℕ → E → ℝ} (hw : ∀ n, w n ∈ F) (hmono : Monotone w) :
-    HarmonicOnNhd (fun x ↦ ⨆ n, L (w n) x) (ball c r) ∧
-      ∀ x ∈ ball c r, BddAbove (range fun n ↦ L (w n) x) := by
-  have hb : ∀ x ∈ ball c r, BddAbove (range fun n ↦ L (w n) x) := fun x hx ↦
-    (hbdd x hx).mono (range_subset_iff.2 fun n ↦ mem_image_of_mem (fun v ↦ v x) (hLF _ (hw n)))
-  exact ⟨harmonicOnNhd_iSup_of_monotone isOpen_ball (convex_ball c r).isPreconnected
+    HarmonicOnNhd (fun x ↦ ⨆ n, L (w n) x) (ball c r) :=
+  harmonicOnNhd_iSup_of_monotone isOpen_ball (convex_ball c r).isPreconnected
     (fun n ↦ hLh _ (hw n)) (fun x hx m n hmn ↦ hLmono _ (hw m) _ (hw n) (hmono hmn) x hx)
-    (mem_ball_self hr) (hb c (mem_ball_self hr)), hb⟩
+    (mem_ball_self hr) (bddAbove_range_lift hbdd hLF hw c (mem_ball_self hr))
 
-/-- If moreover `F` is nonempty and closed under pointwise maxima, and `L` lies above the identity
-on the ball, there is a monotone sequence of members of `F` whose lifts have supremum at the centre
-at least the supremum of `F` there. -/
+omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
+/-- Let `F` be nonempty, closed under pointwise maxima and bounded above at each point of
+`ball c r`, and let `L` send members of `F` to members of `F` lying above them on the ball. Then
+there is a monotone sequence of members of `F` whose lifts have supremum at the centre at least the
+supremum of `F` there. -/
 private lemma exists_monotone_sSup_le_iSup_lift (hr : 0 < r) (hne : F.Nonempty)
     (hsup : ∀ v ∈ F, ∀ w ∈ F, v ⊔ w ∈ F) (hbdd : ∀ x ∈ ball c r, BddAbove ((fun v ↦ v x) '' F))
-    (hLF : ∀ v ∈ F, L v ∈ F) (hLh : ∀ v ∈ F, HarmonicOnNhd (L v) (ball c r))
-    (hLmono : ∀ v ∈ F, ∀ w ∈ F, v ≤ w → ∀ x ∈ ball c r, L v x ≤ L w x)
-    (hle : ∀ v ∈ F, ∀ x ∈ ball c r, v x ≤ L v x) :
+    (hLF : ∀ v ∈ F, L v ∈ F) (hle : ∀ v ∈ F, ∀ x ∈ ball c r, v x ≤ L v x) :
     ∃ w : ℕ → E → ℝ, (∀ n, w n ∈ F) ∧ Monotone w ∧
       sSup ((fun v ↦ v c) '' F) ≤ ⨆ n, L (w n) c := by
   have hc : c ∈ ball c r := mem_ball_self hr
@@ -401,13 +406,13 @@ private lemma exists_monotone_sSup_le_iSup_lift (hr : 0 < r) (hne : F.Nonempty)
   have hw : ∀ n, partialSups v n ∈ F := fun n ↦ by
     rw [partialSups_apply]
     exact Finset.sup'_induction _ _ (fun a ha b hb ↦ hsup a ha b hb) fun i _ ↦ hv i
-  obtain ⟨-, hWbdd⟩ :=
-    harmonicOnNhd_iSup_lift hr hbdd hLF hLh hLmono hw (partialSups v).monotone
   refine ⟨partialSups v, hw, (partialSups v).monotone, le_of_tendsto' hs fun n ↦ ?_⟩
   rw [← hvc n]
-  exact (le_partialSups v n c).trans ((hle _ (hw n) c hc).trans (le_ciSup (hWbdd c hc) n))
+  exact (le_partialSups v n c).trans ((hle _ (hw n) c hc).trans
+    (le_ciSup (bddAbove_range_lift hbdd hLF hw c hc) n))
 
-/-- Under the same hypotheses, the supremum of `F` agrees on the ball with a harmonic function. -/
+/-- If moreover the lifts are harmonic in the ball and `L` is monotone there, the supremum of `F`
+agrees on the ball with a harmonic function. -/
 private lemma exists_harmonicOnNhd_eqOn_sSup (hr : 0 < r) (hne : F.Nonempty)
     (hsup : ∀ v ∈ F, ∀ w ∈ F, v ⊔ w ∈ F) (hbdd : ∀ x ∈ ball c r, BddAbove ((fun v ↦ v x) '' F))
     (hLF : ∀ v ∈ F, L v ∈ F) (hLh : ∀ v ∈ F, HarmonicOnNhd (L v) (ball c r))
@@ -417,9 +422,8 @@ private lemma exists_harmonicOnNhd_eqOn_sSup (hr : 0 < r) (hne : F.Nonempty)
   have hc : c ∈ ball c r := mem_ball_self hr
   have hLu : ∀ v ∈ F, ∀ x ∈ ball c r, L v x ≤ sSup ((fun v ↦ v x) '' F) := fun v hv x hx ↦
     le_csSup (hbdd x hx) (mem_image_of_mem (fun v ↦ v x) (hLF v hv))
-  obtain ⟨w, hw, hmono, hcw⟩ :=
-    exists_monotone_sSup_le_iSup_lift hr hne hsup hbdd hLF hLh hLmono hle
-  obtain ⟨hW, _⟩ := harmonicOnNhd_iSup_lift hr hbdd hLF hLh hLmono hw hmono
+  obtain ⟨w, hw, hmono, hcw⟩ := exists_monotone_sSup_le_iSup_lift hr hne hsup hbdd hLF hle
+  have hW := harmonicOnNhd_iSup_lift hr hbdd hLF hLh hLmono hw hmono
   -- `W`, the limit of the lifts of the monotone sequence, lies below the supremum of `F` on the
   -- ball and agrees with it at `c`.
   set W := fun x ↦ ⨆ n, L (w n) x
@@ -431,7 +435,8 @@ private lemma exists_harmonicOnNhd_eqOn_sSup (hr : 0 < r) (hne : F.Nonempty)
   obtain ⟨_, ⟨v', hv', rfl⟩, hv'z⟩ :=
     exists_lt_of_lt_csSup (hne.image _) (lt_of_le_of_ne (hWu z hz) (Ne.symm hzne))
   have hw' : ∀ n, w n ⊔ v' ∈ F := fun n ↦ hsup _ (hw n) _ hv'
-  obtain ⟨hW', hW'bdd⟩ := harmonicOnNhd_iSup_lift hr hbdd hLF hLh hLmono hw'
+  have hW'bdd := bddAbove_range_lift hbdd hLF hw'
+  have hW' := harmonicOnNhd_iSup_lift hr hbdd hLF hLh hLmono hw'
     fun m n hmn ↦ sup_le_sup_right (hmono hmn) v'
   set W' := fun x ↦ ⨆ n, L (w n ⊔ v') x
   have hWW' : ∀ x ∈ ball c r, W x ≤ W' x := fun x hx ↦

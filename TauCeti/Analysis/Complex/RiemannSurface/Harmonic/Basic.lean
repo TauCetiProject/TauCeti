@@ -19,7 +19,7 @@ import TauCeti.Geometry.Manifold.Complex.Chart
 Let `X` be a Riemann surface, a complex manifold modelled on `ℂ`. Harmonicity of a function of one
 complex variable is preserved by holomorphic changes of variable
 (`InnerProductSpace.HarmonicAt.comp_analyticAt`), and so is subharmonicity of a continuous real
-function (`TauCeti.SubharmonicOn.comp_openPartialHomeomorph`). So both notions make sense on `X`,
+function (`TauCeti.SubharmonicOn.comp_analyticOnNhd`). So both notions make sense on `X`,
 read in its holomorphic charts. This is the local potential theory on which the harmonic
 constructions on Riemann surfaces rest: Perron's method
 (`TauCeti.RiemannSurface.harmonicOnNhd_sSup_of_forall_exists_harmonicOnNhd`), and through it
@@ -33,10 +33,12 @@ Dirichlet problems and Green functions on subsurfaces.
   in every chart `e` of the maximal atlas its representative `u ∘ e.symm` is a continuous
   subharmonic function (`TauCeti.SubharmonicOn`) on the part `e.target ∩ e.symm ⁻¹' s` of the
   chart lying over `s`. For open `s` it suffices to check the preferred charts at the points of
-  `s` (`TauCeti.RiemannSurface.subharmonicOn_iff_forall_chartAt`).
+  `s` (`TauCeti.RiemannSurface.subharmonicOn_iff_forall_chartAt`), or a single chart if `s` lies in
+  its source (`TauCeti.RiemannSurface.subharmonicOn_iff_of_mem_maximalAtlas`).
 
-On the model space `ℂ` both notions are the planar ones
+On the model space `ℂ` harmonicity is the planar notion, and so is subharmonicity on open sets
 (`TauCeti.RiemannSurface.harmonicAt_iff_harmonicAt`,
+`TauCeti.RiemannSurface.harmonicOnNhd_iff_harmonicOnNhd`,
 `TauCeti.RiemannSurface.subharmonicOn_iff_subharmonicOn`).
 
 ## Main declarations
@@ -51,14 +53,23 @@ On the model space `ℂ` both notions are the planar ones
   and `TauCeti.RiemannSurface.harmonicAt_congr_nhds`: harmonicity is an open condition, implies
   continuity, and depends only on the germ.
 * `TauCeti.RiemannSurface.harmonicAt_const`, `TauCeti.RiemannSurface.HarmonicAt.add`, `.neg`,
-  `.sub` and `.const_smul`: harmonic functions form a vector space.
+  `.sub` and `.const_smul`: harmonic functions form a vector space. The same operations are
+  provided for `TauCeti.RiemannSurface.HarmonicOnNhd`.
 * `TauCeti.RiemannSurface.SubharmonicOn`: continuous subharmonic functions on a Riemann surface.
 * `TauCeti.RiemannSurface.subharmonicOn_iff_forall_chartAt`: on an open set, subharmonicity may
   be tested in the preferred charts.
+* `TauCeti.RiemannSurface.subharmonicOn_iff_of_mem_maximalAtlas`: on an open subset of the source
+  of a chart, subharmonicity may be tested in that chart.
+* `TauCeti.RiemannSurface.subharmonicOn_of_locally_subharmonicOn`,
+  `TauCeti.RiemannSurface.SubharmonicOn.congr`: subharmonicity is local, and on an open set it
+  depends only on the values there.
 * `TauCeti.RiemannSurface.SubharmonicOn.continuousOn`: subharmonic functions are continuous.
 * `TauCeti.RiemannSurface.HarmonicOnNhd.subharmonicOn`: harmonic functions are subharmonic.
 * `TauCeti.RiemannSurface.SubharmonicOn.sup`: the maximum of two subharmonic functions is
   subharmonic.
+* `TauCeti.RiemannSurface.SubharmonicOn.const_smul`,
+  `TauCeti.RiemannSurface.SubharmonicOn.sub_harmonicOnNhd`: nonnegative multiples of subharmonic
+  functions, and differences of a subharmonic and a harmonic function, are subharmonic.
 
 ## References
 
@@ -120,10 +131,33 @@ theorem HarmonicAt.sub (hf : HarmonicAt f x) (hg : HarmonicAt g x) : HarmonicAt 
 theorem HarmonicAt.const_smul (hf : HarmonicAt f x) (c : ℝ) : HarmonicAt (c • f) x :=
   InnerProductSpace.HarmonicAt.const_smul hf
 
+@[simp]
+theorem harmonicOnNhd_const (c : F) (s : Set X) : HarmonicOnNhd (fun _ ↦ c) s :=
+  fun x _ ↦ harmonicAt_const c x
+
+theorem HarmonicOnNhd.add (hf : HarmonicOnNhd f s) (hg : HarmonicOnNhd g s) :
+    HarmonicOnNhd (f + g) s :=
+  fun x hx ↦ (hf x hx).add (hg x hx)
+
+theorem HarmonicOnNhd.neg (hf : HarmonicOnNhd f s) : HarmonicOnNhd (-f) s :=
+  fun x hx ↦ (hf x hx).neg
+
+theorem HarmonicOnNhd.sub (hf : HarmonicOnNhd f s) (hg : HarmonicOnNhd g s) :
+    HarmonicOnNhd (f - g) s :=
+  fun x hx ↦ (hf x hx).sub (hg x hx)
+
+theorem HarmonicOnNhd.const_smul (hf : HarmonicOnNhd f s) (c : ℝ) : HarmonicOnNhd (c • f) s :=
+  fun x hx ↦ (hf x hx).const_smul c
+
 /-- On the model space `ℂ`, harmonicity is the planar notion. -/
 theorem harmonicAt_iff_harmonicAt {f : ℂ → F} {z : ℂ} :
-    HarmonicAt f z ↔ InnerProductSpace.HarmonicAt f z :=
-  Iff.rfl
+    HarmonicAt f z ↔ InnerProductSpace.HarmonicAt f z := by
+  simp only [harmonicAt_def, chartAt_self_eq, OpenPartialHomeomorph.refl_symm, mfld_simps]
+
+/-- On the model space `ℂ`, harmonicity on a neighbourhood of a set is the planar notion. -/
+theorem harmonicOnNhd_iff_harmonicOnNhd {f : ℂ → F} {s : Set ℂ} :
+    HarmonicOnNhd f s ↔ InnerProductSpace.HarmonicOnNhd f s :=
+  forall₂_congr fun _ _ ↦ harmonicAt_iff_harmonicAt
 
 /-- Harmonicity of the representative in one chart at `x` passes to any other chart at `x`, since
 the transition map is holomorphic. -/
@@ -139,17 +173,23 @@ private theorem harmonicAt_comp_symm_of_mem_maximalAtlas (he : e ∈ maximalAtla
   simpa [e'.left_inv hx'] using h
 
 /-- A harmonic function is continuous. -/
-theorem HarmonicAt.continuousAt (hf : HarmonicAt f x) : ContinuousAt f x := by
-  have hc : ContinuousAt ((f ∘ (chartAt ℂ x).symm) ∘ chartAt ℂ x) x :=
-    (harmonicAt_def.1 hf).1.continuousAt.comp ((chartAt ℂ x).continuousAt (mem_chart_source ℂ x))
-  refine hc.congr ?_
-  filter_upwards [chart_source_mem_nhds ℂ x] with y hy
-  simp [(chartAt ℂ x).left_inv hy]
+theorem HarmonicAt.continuousAt (hf : HarmonicAt f x) : ContinuousAt f x :=
+  ((chartAt ℂ x).symm.continuousAt_iff_continuousAt_comp_right (mem_chart_source ℂ x)).2
+    (harmonicAt_def.1 hf).1.continuousAt
+
+/-- A function harmonic on a neighbourhood of `s` is continuous on `s`. -/
+theorem HarmonicOnNhd.continuousOn (hf : HarmonicOnNhd f s) : ContinuousOn f s :=
+  fun x hx ↦ (hf x hx).continuousAt.continuousWithinAt
 
 /-- Harmonicity at `x` depends only on the germ at `x`. -/
 theorem harmonicAt_congr_nhds (h : f =ᶠ[𝓝 x] g) : HarmonicAt f x ↔ HarmonicAt g x :=
   InnerProductSpace.harmonicAt_congr_nhds
     (h.comp_tendsto ((chartAt ℂ x).tendsto_symm (mem_chart_source ℂ x)))
+
+/-- On an open set, a function equal to a harmonic function is harmonic. -/
+theorem HarmonicOnNhd.congr (hf : HarmonicOnNhd f s) (hs : IsOpen s) (h : EqOn g f s) :
+    HarmonicOnNhd g s :=
+  fun x hx ↦ (harmonicAt_congr_nhds (h.eventuallyEq_of_mem (hs.mem_nhds hx))).2 (hf x hx)
 
 section IsManifold
 
@@ -177,6 +217,10 @@ theorem HarmonicAt.eventually (hf : HarmonicAt f x) : ∀ᶠ y in 𝓝 x, Harmon
   filter_upwards [(chartAt ℂ x).continuousAt (mem_chart_source ℂ x) |>.eventually
     (harmonicAt_def.1 hf).eventually, chart_source_mem_nhds ℂ x] with y hy hyx
   exact (harmonicAt_iff_of_mem_maximalAtlas (chart_mem_maximalAtlas x) hyx).2 hy
+
+/-- The set of points at which a function is harmonic is open. -/
+theorem isOpen_setOfPred_harmonicAt (f : X → F) : IsOpen {x | HarmonicAt f x} :=
+  isOpen_iff_mem_nhds.2 fun _ hx ↦ hx.eventually
 
 end IsManifold
 
@@ -207,32 +251,50 @@ theorem SubharmonicOn.sup (hu : SubharmonicOn u s) (hv : SubharmonicOn v s) (hs 
     SubharmonicOn (u ⊔ v) s :=
   fun e he ↦ (hu e he).sup (hv e he) (e.isOpen_inter_preimage_symm hs)
 
+/-- On an open set, a function equal to a subharmonic function is subharmonic. -/
+theorem SubharmonicOn.congr (hu : SubharmonicOn u s) (hs : IsOpen s) (h : EqOn v u s) :
+    SubharmonicOn v s :=
+  fun e he ↦ (hu e he).congr (e.isOpen_inter_preimage_symm hs) fun _ hz ↦ h hz.2
+
+/-- Subharmonicity is a local property: a function subharmonic on `s ∩ t` for an open
+neighbourhood `t` of each point of `s` is subharmonic on `s`. -/
+theorem subharmonicOn_of_locally_subharmonicOn
+    (h : ∀ x ∈ s, ∃ t, IsOpen t ∧ x ∈ t ∧ SubharmonicOn u (s ∩ t)) : SubharmonicOn u s := by
+  refine fun e he ↦ TauCeti.subharmonicOn_of_locally_subharmonicOn fun z hz ↦ ?_
+  obtain ⟨t, ht, hzt, hu⟩ := h _ hz.2
+  exact ⟨e.target ∩ e.symm ⁻¹' t, e.isOpen_inter_preimage_symm ht, ⟨hz.1, hzt⟩,
+    (hu e he).mono fun w hw ↦ ⟨hw.1.1, hw.1.2, hw.2.2⟩⟩
+
+/-- A nonnegative multiple of a subharmonic function is subharmonic. -/
+theorem SubharmonicOn.const_smul (hu : SubharmonicOn u s) {c : ℝ} (hc : 0 ≤ c) :
+    SubharmonicOn (c • u) s :=
+  fun e he ↦ (hu e he).const_smul hc
+
 /-- Subharmonicity of the representative in one chart passes to any other chart, on the part of
 its target lying over the source of the first chart. -/
 private theorem subharmonicOn_comp_symm_of_mem_maximalAtlas (hs : IsOpen s)
     (he : e ∈ maximalAtlas 𝓘(ℂ) 1 X) (he' : e' ∈ maximalAtlas 𝓘(ℂ) 1 X)
     (hu : TauCeti.SubharmonicOn (u ∘ e.symm) (e.target ∩ e.symm ⁻¹' s)) :
     TauCeti.SubharmonicOn (u ∘ e'.symm) (e'.target ∩ e'.symm ⁻¹' (e.source ∩ s)) := by
-  -- The change of coordinates from `e'` to `e`, with holomorphic inverse.
-  set T := e'.symm ≫ₕ e
-  have hT : AnalyticOnNhd ℂ T.symm T.target := by
-    rw [← T.symm_source, OpenPartialHomeomorph.trans_symm_eq_symm_trans_symm,
-      OpenPartialHomeomorph.symm_symm, OpenPartialHomeomorph.coe_trans]
-    exact (differentiableOn_symm_trans he he').analyticOnNhd (e.symm ≫ₕ e').open_source
-  have hT' := hu.comp_openPartialHomeomorph (e.isOpen_inter_preimage_symm hs) T hT
-  have hset : T.source ∩ T ⁻¹' (e.target ∩ e.symm ⁻¹' s) =
-      e'.target ∩ e'.symm ⁻¹' (e.source ∩ s) := by
-    ext z
-    simp only [T, OpenPartialHomeomorph.trans_source, OpenPartialHomeomorph.symm_source,
-      OpenPartialHomeomorph.coe_trans, mem_inter_iff, mem_preimage, Function.comp_apply]
-    constructor
-    · rintro ⟨⟨hz, hze⟩, -, hzs⟩
-      exact ⟨hz, hze, by rwa [e.left_inv hze] at hzs⟩
-    · rintro ⟨hz, hze, hzs⟩
-      exact ⟨⟨hz, hze⟩, e.map_source hze, by rwa [e.left_inv hze]⟩
-  rw [hset] at hT'
-  refine hT'.congr (e'.isOpen_inter_preimage_symm (e.open_source.inter hs)) fun z hz ↦ ?_
-  simp [T, e.left_inv hz.2.1]
+  -- Pull back along the change of coordinates `e ∘ e'.symm`, which is holomorphic.
+  have h := hu.comp_analyticOnNhd (m := e ∘ e'.symm) (V := e'.target ∩ e'.symm ⁻¹' (e.source ∩ s))
+    (e.isOpen_inter_preimage_symm hs)
+    (fun z hz ↦ by
+      simpa only [e'.right_inv hz.1] using
+        analyticAt_symm_trans he' he (e'.map_target hz.1) hz.2.1)
+    fun z hz ↦ ⟨e.map_source hz.2.1, by simpa [e.left_inv hz.2.1] using hz.2.2⟩
+  refine h.congr (e'.isOpen_inter_preimage_symm (e.open_source.inter hs)) fun z hz ↦ ?_
+  simp [e.left_inv hz.2.1]
+
+/-- **Subharmonicity in one chart.** On an open subset `s` of the source of a chart `e` of the
+maximal atlas, a function is subharmonic exactly when its representative in `e` is subharmonic on
+the part of the chart's target lying over `s`. -/
+theorem subharmonicOn_iff_of_mem_maximalAtlas (he : e ∈ maximalAtlas 𝓘(ℂ) 1 X) (hs : IsOpen s)
+    (hse : s ⊆ e.source) :
+    SubharmonicOn u s ↔ TauCeti.SubharmonicOn (u ∘ e.symm) (e.target ∩ e.symm ⁻¹' s) := by
+  refine ⟨fun hu ↦ hu e he, fun hu e' he' ↦ ?_⟩
+  simpa only [inter_eq_right.2 hse] using
+    subharmonicOn_comp_symm_of_mem_maximalAtlas hs he he' hu
 
 section IsManifold
 
@@ -242,6 +304,12 @@ variable [IsManifold 𝓘(ℂ) 1 X]
 theorem HarmonicOnNhd.subharmonicOn (hu : HarmonicOnNhd u s) : SubharmonicOn u s :=
   fun _ he ↦ (hu.comp_symm he).subharmonicOn
 
+/-- Subtracting a harmonic function from a subharmonic function on an open set gives a subharmonic
+function. -/
+theorem SubharmonicOn.sub_harmonicOnNhd (hu : SubharmonicOn u s) (hv : HarmonicOnNhd v s)
+    (hs : IsOpen s) : SubharmonicOn (u - v) s :=
+  fun e he ↦ (hu e he).sub_harmonicOnNhd (hv.comp_symm he) (e.isOpen_inter_preimage_symm hs)
+
 /-- **Subharmonicity in the preferred charts.** On an open set, a function is subharmonic exactly
 when its representative in the preferred chart at each point of the set is subharmonic on the part
 of the chart's target lying over the set. -/
@@ -249,7 +317,7 @@ theorem subharmonicOn_iff_forall_chartAt (hs : IsOpen s) :
     SubharmonicOn u s ↔ ∀ x ∈ s, TauCeti.SubharmonicOn (u ∘ (chartAt ℂ x).symm)
       ((chartAt ℂ x).target ∩ (chartAt ℂ x).symm ⁻¹' s) := by
   refine ⟨fun hu x _ ↦ hu _ (chart_mem_maximalAtlas x), fun h e he ↦ ?_⟩
-  refine subharmonicOn_of_locally_subharmonicOn fun z hz ↦ ?_
+  refine TauCeti.subharmonicOn_of_locally_subharmonicOn fun z hz ↦ ?_
   set c := chartAt ℂ (e.symm z)
   refine ⟨e.target ∩ e.symm ⁻¹' c.source, e.isOpen_inter_preimage_symm c.open_source,
     ⟨hz.1, mem_chart_source ℂ _⟩, ?_⟩
@@ -263,21 +331,17 @@ theorem SubharmonicOn.continuousOn (hu : SubharmonicOn u s) : ContinuousOn u s :
   intro x hx
   set c := chartAt ℂ x
   have hxc : x ∈ c.source := mem_chart_source ℂ x
-  have hcx : c x ∈ c.target ∩ c.symm ⁻¹' s := ⟨c.map_source hxc, by simpa [c.left_inv hxc] using hx⟩
-  have hc : ContinuousWithinAt ((u ∘ c.symm) ∘ c) (s ∩ c.source) x :=
-    ((hu c (chart_mem_maximalAtlas x)).continuousOn _ hcx).comp
-      (c.continuousAt hxc).continuousWithinAt
-      fun y hy ↦ ⟨c.map_source hy.2, by simpa [c.left_inv hy.2] using hy.1⟩
-  refine (continuousWithinAt_inter (chart_source_mem_nhds ℂ x)).1 (hc.congr (fun y hy ↦ ?_) ?_)
-  · simp [c.left_inv hy.2]
-  · simp [c.left_inv hxc]
+  rw [c.symm.continuousWithinAt_iff_continuousWithinAt_comp_right hxc, c.symm_symm,
+    ContinuousWithinAt, ← c.nhdsWithin_target_inter (c.map_source hxc)]
+  exact (hu c (chart_mem_maximalAtlas x)).continuousOn _
+    ⟨c.map_source hxc, by simpa [c.left_inv hxc] using hx⟩
 
 /-- On the model space `ℂ`, subharmonicity on an open set is the planar notion. -/
 theorem subharmonicOn_iff_subharmonicOn {u : ℂ → ℝ} {s : Set ℂ} (hs : IsOpen s) :
     SubharmonicOn u s ↔ TauCeti.SubharmonicOn u s := by
   rw [subharmonicOn_iff_forall_chartAt hs]
   simp only [chartAt_self_eq, OpenPartialHomeomorph.refl_symm, mfld_simps]
-  exact ⟨fun h ↦ subharmonicOn_of_locally_subharmonicOn fun x hx ↦
+  exact ⟨fun h ↦ TauCeti.subharmonicOn_of_locally_subharmonicOn fun x hx ↦
     ⟨s, hs, hx, (h x hx).mono inter_subset_left⟩, fun h _ _ ↦ h⟩
 
 end IsManifold
