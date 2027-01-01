@@ -362,7 +362,7 @@ end IsDedekindDomain
 
 variable [NumberField K]
 
-/-- **Only the `S`-part/`P`-part pair survives.**  Where `A` is `P ^ n` times an ideal `B` prime to
+/-- **Only the `S`-part/`P`-part pair can contribute.**  Where `A` is `P ^ n` times an ideal `B` prime to
 `Sᶜ`, and `C` is that power of `P`, every pair of the antidiagonal of `A` other than `(B, C)`
 contributes zero to the convolution. -/
 private theorem supportedPart_mul_eq_zero_of_ne {P : HeightOneSpectrum (𝓞 K)} (hPS : P ∈ Sᶜ)
@@ -404,8 +404,8 @@ private theorem isPrimeTo_compl_insert_of_supportedPart_mul_ne_zero
 
 /-- **Splitting off one prime.** For a multiplicative `f`, adjoining a prime `P ∉ S` to the support
 convolves the restriction to `S` with the restriction to the powers of `P`; the factorization of an
-ideal supported on `insert P S` into its `P`-part and its `S`-part is unique, so exactly one
-summand of the convolution survives. -/
+ideal supported on `insert P S` into its `P`-part and its `S`-part is unique, so at most one
+summand of the convolution, the one at that factorization, can be nonzero. -/
 theorem supportedPart_insert (hf : f.IsMultiplicative) {P : HeightOneSpectrum (𝓞 K)}
     (hP : P ∉ S) :
     supportedPart f (insert P S) = convolution (supportedPart f S) (supportedPart f {P}) := by

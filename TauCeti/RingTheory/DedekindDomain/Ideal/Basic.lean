@@ -74,9 +74,10 @@ It also collects how an isomorphism `e : R ≃+* R'` moves ideals: `Ideal.map e`
 factorisation multiplicities (`Ideal.count_factors_map_of_ringEquiv`,
 `Ideal.count_normalizedFactors_map_of_ringEquiv`), and Mathlib's transport `equivOfRingEquiv e` of
 nonzero prime ideals is `Ideal.map e` on underlying ideals
-(`IsDedekindDomain.HeightOneSpectrum.asIdeal_equivOfRingEquiv`). Those are the ideal-level
-input to the adic-valuation transport in
-`TauCeti/RingTheory/DedekindDomain/AdicValuation/Transport.lean`; they are adapted from
+(`IsDedekindDomain.HeightOneSpectrum.asIdeal_equivOfRingEquiv`). The ideal-level input to the
+adic-valuation transport in `TauCeti/RingTheory/DedekindDomain/AdicValuation/Transport.lean` is
+`Ideal.count_factors_map_of_ringEquiv` and
+`IsDedekindDomain.HeightOneSpectrum.asIdeal_equivOfRingEquiv`; these two are adapted from
 [AINTLIB](https://github.com/CBirkbeck/AINTLIB) (Apache-2.0), commit `513e83879e2f`,
 `projects/HasseWeil/HasseWeil/WeilPairing/DivisorGalois.lean`. The inverse transport
 `(equivOfRingEquiv e).symm` is `Ideal.comap e` on underlying ideals
@@ -158,24 +159,17 @@ theorem count_factors_map_of_ringEquiv (e : R ≃+* R') {p I : Ideal R} :
     (Associates.mk (Ideal.map (e : R →+* R') p)).count
         (Associates.mk (Ideal.map (e : R →+* R') I)).factors =
       (Associates.mk p).count (Associates.mk I).factors := by
-  classical
-  rcases eq_or_ne I ⊥ with rfl | hI
-  · rw [Ideal.map_bot]
-    simp only [← zero_eq_bot, Associates.mk_zero, Associates.factors_zero, Associates.count_top]
-  by_cases hp : Prime p
-  · have hpmap : Prime (Ideal.map (e : R →+* R') p) := by
-      rwa [← e.idealMapMulEquiv_apply, MulEquiv.prime_iff]
-    have hImap : Ideal.map (e : R →+* R') I ≠ 0 := by
-      simpa only [ne_eq, zero_eq_bot,
-        map_eq_bot_iff_of_injective (f := (e : R →+* R')) e.injective] using hI
-    rw [count_associates_factors_eq hImap (isPrime_of_prime hpmap) hpmap.ne_zero,
-      count_associates_factors_eq hI (isPrime_of_prime hp) hp.ne_zero,
-      count_normalizedFactors_map_of_ringEquiv]
-  · have hp' : ¬ Prime (Ideal.map (e : R →+* R') p) := by
+  by_cases hp : p.IsPrime
+  · have : (Ideal.map (e : R →+* R') p).IsPrime := map_isPrime_of_equiv e
+    rw [count_associates_factors_eq_multiplicity, count_associates_factors_eq_multiplicity,
+      ← e.idealMapMulEquiv_apply, ← e.idealMapMulEquiv_apply, multiplicity_map_eq]
+  · have hp₀ : ¬ Prime p := mt isPrime_of_prime hp
+    have hp' : ¬ Prime (Ideal.map (e : R →+* R') p) := by
       rwa [← e.idealMapMulEquiv_apply, MulEquiv.prime_iff]
     rw [Associates.count_reducible (mt Associates.irreducible_mk.mp
         (mt irreducible_iff_prime.mp hp')),
-      Associates.count_reducible (mt Associates.irreducible_mk.mp (mt irreducible_iff_prime.mp hp))]
+      Associates.count_reducible (mt Associates.irreducible_mk.mp
+        (mt irreducible_iff_prime.mp hp₀))]
     rfl
 
 end RingEquivDedekind
@@ -324,7 +318,7 @@ theorem primeIdealPow_one_injective :
 commutative ring without zero divisors. -/
 theorem primeIdealPow_injective (P : HeightOneSpectrum R) (hP : P.asIdeal.FG) :
     Function.Injective (primeIdealPow P) := fun _ _ h ↦
-  (Ideal.pow_strictAnti hP P.ne_bot P.isPrime.ne_top).injective
+  (hP.pow_right_strictAnti P.ne_bot P.isPrime.ne_top).injective
     (by simpa only [coe_primeIdealPow] using congrArg Subtype.val h)
 
 end PrimeIdealPow
@@ -338,7 +332,7 @@ theorem multiplicity_primeIdealPow_self {R : Type*} [CommRing R] [NoZeroDivisors
     multiplicity P.asIdeal (P.primeIdealPow n : Ideal R) = n := by
   rw [coe_primeIdealPow]
   exact multiplicity_eq_of_dvd_of_not_dvd dvd_rfl fun hdvd ↦
-    (Ideal.pow_strictAnti hP P.ne_bot P.isPrime.ne_top n.lt_succ_self).not_ge
+    (hP.pow_right_strictAnti P.ne_bot P.isPrime.ne_top n.lt_succ_self).not_ge
       (Ideal.le_of_dvd hdvd)
 
 /-- A nonzero prime ideal `Q` does not occur in a power of a different maximal nonzero prime ideal

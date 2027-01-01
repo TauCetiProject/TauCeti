@@ -22,7 +22,8 @@ A criterion for the powers of an ideal `I` to become constant: if some `i ∈ I`
 be commutative.
 
 In the opposite direction, in a commutative ring without zero divisors, the powers of any finitely
-generated nonzero proper ideal strictly decrease (`Ideal.pow_strictAnti`), by Nakayama's lemma.
+generated nonzero proper ideal strictly decrease (`Ideal.FG.pow_right_strictAnti`), by Nakayama's
+lemma.
 
 In Wedhorn's proof of Proposition 7.49(2) such an `i` is produced from a finitely generated `I` by
 localizing at `1 + I`; that step is not part of this file.
@@ -34,8 +35,8 @@ The powers of an ideal of a commutative Artinian ring always stabilize, so some 
 * `Ideal.pow_succ_eq_pow_of_forall_mul_eq_zero`: an `i ∈ I` whose `1 + i` annihilates `I ^ n`
   gives `I ^ (n + 1) = I ^ n`.
 * `Ideal.pow_eq_pow_of_forall_mul_eq_zero`: hence `I ^ k = I ^ n` for all `k ≥ n`.
-* `Ideal.pow_strictAnti`: in a commutative ring without zero divisors, the powers of a finitely
-  generated nonzero proper ideal strictly decrease.
+* `Ideal.FG.pow_right_strictAnti`: in a commutative ring without zero divisors, the powers of a
+  finitely generated nonzero proper ideal strictly decrease.
 * `Ideal.exists_isIdempotentElem_pow`: in a commutative Artinian ring, some power `I ^ (n + 2)` is
   idempotent.
 
@@ -74,7 +75,7 @@ theorem pow_eq_pow_of_forall_mul_eq_zero (hi : i ∈ I) (h : ∀ x ∈ I ^ n, (1
 /-- **Powers of a finitely generated nonzero proper ideal strictly decrease.** In a commutative
 ring without zero divisors, if `I` is finitely generated, nonzero, and proper, then `I ^ (n + 1)`
 is strictly contained in `I ^ n` for every `n`, so `n ↦ I ^ n` is strictly antitone. -/
-theorem pow_strictAnti {R : Type*} [CommRing R] [NoZeroDivisors R] {I : Ideal R}
+theorem FG.pow_right_strictAnti {R : Type*} [CommRing R] [NoZeroDivisors R] {I : Ideal R}
     (hfg : I.FG) (h0 : I ≠ ⊥) (htop : I ≠ ⊤) : StrictAnti (I ^ ·) := by
   refine strictAnti_nat_of_succ_lt fun n ↦ lt_of_le_not_ge (Ideal.pow_le_pow_right n.le_succ) ?_
   intro hle
