@@ -9,13 +9,14 @@ public import Mathlib.Algebra.Group.Subgroup.Ker
 public import Mathlib.Algebra.Module.Torsion.Free
 public import Mathlib.GroupTheory.GroupAction.FixingSubgroup
 public import Mathlib.LinearAlgebra.Dimension.Finrank
+public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 public import TauCeti.Algebra.Group.Subgroup.Map
 public import TauCeti.Algebra.Module.Equiv.AutCongr
 public import TauCeti.Algebra.Ring.Involution
 import Mathlib.LinearAlgebra.Dimension.Finite
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
-import Mathlib.Tactic.LinearCombination
+import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.LinearAlgebra.Dimension.FinrankOne
 
@@ -66,7 +67,9 @@ similitude group `GU(0)` is `Sˣ` rather than trivial.
   multiplication by the units `c` with `σ c * c = 1` (`TauCeti.normOneSubgroup σ`), as a
   homomorphism into the isometry group.
 * `LinearMap.normOneSubgroupEquivIsometryGroup`: for a left-separating form on a line, the
-  isomorphism from the norm-one units onto the isometry group.
+  isomorphism from the norm-one units onto the isometry group. Over a commutative ring, every
+  isometry of a right-separating form on a free line is such a scalar
+  (`LinearMap.exists_normOneSubgroupToIsometryGroup_eq_of_finrank_eq_one`).
 * `LinearMap.skewAdjointAddSubgroup`: the endomorphisms `X` with `B (X x) y = -B x (X y)`, the
   infinitesimal counterpart of the isometry group.
 
@@ -554,6 +557,30 @@ namespace LinearMap
 
 open Module
 
+/-- **The isometries of a free line are scalars.** On a free module of rank one over a commutative
+ring, every isometry of a right-separating `σ`-sesquilinear form is multiplication by a unit `z`
+with `σ z * z = 1`. -/
+theorem exists_normOneSubgroupToIsometryGroup_eq_of_finrank_eq_one {R M N : Type*} [CommRing R]
+    [AddCommGroup M] [Module R M] [Module.Free R M] [AddCommGroup N] [Module R N] {σ : R →+* R}
+    {B : M →ₛₗ[σ] M →ₗ[R] N} (hB : B.SeparatingRight) (hM : finrank R M = 1)
+    (g : B.isometryGroup) : ∃ z, B.normOneSubgroupToIsometryGroup z = g := by
+  cases subsingleton_or_nontrivial R
+  · -- Over the zero ring `M` is zero, so the isometry group is trivial.
+    have : Subsingleton M := Module.subsingleton R M
+    exact ⟨1, Subtype.ext <| LinearEquiv.ext fun _ ↦ Subsingleton.elim _ _⟩
+  obtain ⟨u, hu⟩ := LinearEquiv.exists_eq_smulOfUnit_of_finrank_eq_one hM (g : M ≃ₗ[R] M)
+  have hg (w : M) : (g : M ≃ₗ[R] M) w = (u : R) • w := by
+    rw [hu, LinearEquiv.smulOfUnit_apply]
+  -- Scalars act faithfully on `M`, and `B` separates `(σ u * u) • y` from `y` unless they agree.
+  have hnorm : σ u * u = 1 :=
+    (LinearEquiv.smul_id_of_finrank_eq_one hM).injective <| LinearMap.ext fun y ↦ by
+      refine sub_eq_zero.1 <| hB _ fun x ↦ ?_
+      have h := mem_isometryGroup_iff.1 g.property x y
+      rw [hg, hg, map_smulₛₗ₂, map_smul, smul_smul] at h
+      simp [h]
+  exact ⟨⟨u, TauCeti.mem_normOneSubgroup.2 hnorm⟩, Subtype.ext <| LinearEquiv.ext fun w ↦ by
+    rw [coe_normOneSubgroupToIsometryGroup_apply, hg]⟩
+
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] {σ : K →+* K}
 
 /-- On a line, a left-separating sesquilinear form does not vanish on a nonzero vector. -/
@@ -572,25 +599,11 @@ noncomputable def normOneSubgroupEquivIsometryGroup (hB : B.SeparatingLeft)
   MulEquiv.ofBijective B.normOneSubgroupToIsometryGroup <| by
     have : Nontrivial V := Module.nontrivial_of_finrank_eq_succ hV
     obtain ⟨v, hv⟩ := exists_ne (0 : V)
-    refine ⟨fun a b hab ↦ ?_, fun e ↦ ?_⟩
-    · have := congrArg (fun e : B.isometryGroup ↦ (e : V ≃ₗ[K] V) v) hab
-      simp only [coe_normOneSubgroupToIsometryGroup_apply] at this
-      exact Subtype.ext (Units.ext (smul_left_injective K hv this))
-    obtain ⟨c, hc, -⟩ := existsUnique_eq_smul_id_of_finrank_eq_one hV
-      (e : V ≃ₗ[K] V).toLinearMap
-    have he (w : V) : (e : V ≃ₗ[K] V) w = c • w := by simpa using LinearMap.congr_fun hc w
-    have hc₀ : c ≠ 0 := by
-      rintro rfl
-      exact hv ((e : V ≃ₗ[K] V).map_eq_zero_iff.1 (by rw [he, zero_smul]))
-    have hnorm : σ c * c = 1 := by
-      have h := mem_isometryGroup_iff.1 e.property v v
-      simp only [he, map_smulₛₗ, LinearMap.smul_apply, RingHom.id_apply, smul_eq_mul] at h
-      have h2 : (σ c * c - 1) * B v v = 0 := by linear_combination h
-      exact sub_eq_zero.1 ((mul_eq_zero.1 h2).resolve_right
-        (hB.apply_self_ne_zero_of_finrank_eq_one hV hv))
-    refine ⟨⟨Units.mk0 c hc₀, TauCeti.mem_normOneSubgroup.2 hnorm⟩,
-      Subtype.ext (LinearEquiv.ext fun w ↦ ?_)⟩
-    rw [coe_normOneSubgroupToIsometryGroup_apply, he, Units.val_mk0]
+    refine ⟨fun a b hab ↦ ?_, exists_normOneSubgroupToIsometryGroup_eq_of_finrank_eq_one
+      (fun w hw ↦ by_contra fun h ↦ hB.apply_self_ne_zero_of_finrank_eq_one hV h (hw w)) hV⟩
+    have := congrArg (fun e : B.isometryGroup ↦ (e : V ≃ₗ[K] V) v) hab
+    simp only [coe_normOneSubgroupToIsometryGroup_apply] at this
+    exact Subtype.ext (Units.ext (smul_left_injective K hv this))
 
 /-- `normOneSubgroupEquivIsometryGroup` is scalar multiplication by the norm-one unit. -/
 @[simp]

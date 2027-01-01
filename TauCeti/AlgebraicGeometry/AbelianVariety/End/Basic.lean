@@ -27,8 +27,9 @@ is the additive reindexing `Additive (A ⟶ A)` of that group rather than the ho
 keeps the multiplicative convention on all hom-sets intact while giving the endomorphism ring its
 additive notation. The multiplicative monoid transports Mathlib's `CategoryTheory.End A`, and
 conjugation by an isomorphism transports Mathlib's `CategoryTheory.Iso.conj`.
-`AbelianVariety.End.toHom` and `AbelianVariety.End.ofHom` translate between the two views, and the
-`toHom_*` lemmas turn every ring operation into a group or categorical operation on morphisms.
+`AbelianVariety.End.toHom` and `AbelianVariety.End.ofHom` translate between the two views,
+`AbelianVariety.End.ofHomAddEquiv` is the resulting additive equivalence, and the `toHom_*` lemmas
+turn every ring operation into a group or categorical operation on morphisms.
 
 * `AbelianVariety.End A`: the endomorphism ring, with `AbelianVariety.End.instRing`, and
   `AbelianVariety.End.instUnique` recognizing it as the zero ring when `A` has one endomorphism;
@@ -132,6 +133,21 @@ lemma toHom_nsmul (n : ℕ) (x : End A) : toHom (n • x) = toHom x ^ n :=
 
 lemma toHom_zsmul (n : ℤ) (x : End A) : toHom (n • x) = toHom x ^ n :=
   _root_.toMul_zsmul n x
+
+/-- The additive group of homomorphisms `A ⟶ A` is the additive group of the endomorphism ring
+`End A`. -/
+def ofHomAddEquiv (A : AbelianVariety K) : Additive (A ⟶ A) ≃+ End A where
+  toFun f := ofHom f.toMul
+  invFun x := .ofMul (toHom x)
+  left_inv f := by simp
+  right_inv x := by simp
+  map_add' f g := toHom_injective (by simp)
+
+@[simp] lemma ofHomAddEquiv_apply (f : Additive (A ⟶ A)) :
+    ofHomAddEquiv A f = ofHom f.toMul := (rfl)
+
+@[simp] lemma ofHomAddEquiv_symm_apply (x : End A) :
+    (ofHomAddEquiv A).symm x = .ofMul (toHom x) := (rfl)
 
 /-! ### The multiplicative monoid
 

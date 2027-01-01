@@ -7,10 +7,11 @@ module
 
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.LowDegree
 public import TauCeti.Algebra.Group.Hom.Lift.Cocycle
+import TauCeti.GroupTheory.CrossedCocycle.Lift
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
 
 /-!
-# One-cocycles of a representation as crossed cocycles and as lifts
+# Crossed cocycles and lifts from the cohomology of a representation
 
 Let `M` be a representation of a group `Γ`, and let `e` be an equivariant isomorphism from `M`,
 written multiplicatively, to a group `N` on which `Γ` acts. Then the `1`-cocycles of `M` are the
@@ -20,9 +21,16 @@ If `N` is the kernel of `π : E →* G` and `Γ` acts on it by conjugation throu
 `φ : Γ →* G`, then the `1`-cocycles of `M` are the lifts of `φ` through `π`. This is the common form
 of the description of the lifts to the dual numbers for `GL_n` and for an affine group.
 
+Let `f : H → H'` be an equivariant homomorphism, and let `c` be a crossed cocycle with values in
+`H'` that are in the range of `f`. If the kernel of `f`, with the action of `Γ` through `c`, comes
+from `M`, then the obstruction to a lift of `c` to `H` is in `H²(Γ, M)`. So `c` has a lift if
+`H²(Γ, M) = 0`.
+
 ## Main declarations
 
 * `groupCohomology.cocycles₁EquivCrossedCocycle`: `1`-cocycles are crossed cocycles.
+* `groupCohomology.exists_crossedCocycle_map_eq_of_subsingleton_H2`: crossed cocycles lift if `H²`
+  is zero.
 * `MonoidHom.LiftThrough.cocycles₁Equiv`: `1`-cocycles are lifts.
 * `MonoidHom.LiftThrough.coe_cocycles₁Equiv_symm_smul`: conjugation subtracts a coboundary.
 -/
@@ -72,6 +80,35 @@ theorem coe_cocycles₁EquivCrossedCocycle_symm_smul (C : CrossedCocycle α) (m 
   rw [Pi.sub_apply, d₀₁_hom_apply, cocycles₁EquivCrossedCocycle_symm_apply,
     cocycles₁EquivCrossedCocycle_symm_apply, CrossedCocycle.smul_apply, ← he]
   simp only [map_mul, map_inv, MulEquiv.symm_apply_apply, toAdd_mul, toAdd_inv, toAdd_ofAdd]
+  abel
+
+/-- **`H²` obstructs lifts of crossed cocycles.** Let `f : H → H'` be an equivariant homomorphism,
+and let `c` be a crossed cocycle such that each value `c γ` has a lift `s γ`. Let `e` be an
+isomorphism from a representation `M`, written multiplicatively, to the kernel of `f`, such that the
+action of `γ` on `M` becomes `m ↦ s γ * γ m * (s γ)⁻¹`. If `H²(Γ, M) = 0`, then `c` is
+the image of a crossed cocycle with values in `H`. -/
+theorem exists_crossedCocycle_map_eq_of_subsingleton_H2 {H H' : Type*} [Group H] [Group H']
+    {α : Γ →* MulAut H} {α' : Γ →* MulAut H'} {f : H →* H'} (hf : ∀ γ x, f (α γ x) = α' γ (f x))
+    (c : CrossedCocycle α') {s : Γ → H} (hs : ∀ γ, f (s γ) = c γ) (e : Multiplicative M ≃* f.ker)
+    (he : ∀ γ m, e (.ofAdd (M.ρ γ m)) = MonoidHom.kerConj f hf γ (s γ) (e (.ofAdd m)))
+    [Subsingleton (H2 M)] : ∃ c' : CrossedCocycle α, c'.map f hf = c := by
+  refine CrossedCocycle.exists_map_eq_of_forall_factorSystem hf c hs fun F _ hF ↦ ?_
+  have he' (γ : Γ) (x : f.ker) :
+      (e.symm (MonoidHom.kerConj f hf γ (s γ) x)).toAdd = M.ρ γ (e.symm x).toAdd := by
+    obtain ⟨m, rfl⟩ := (Multiplicative.ofAdd.trans e.toEquiv).surjective x
+    simpa using congrArg (fun y ↦ (e.symm y).toAdd) (he γ m).symm
+  -- In `M` the factor system is a two-cocycle, so it is the coboundary of a function `x`.
+  have hF' : (fun g : Γ × Γ ↦ (e.symm (F g.1 g.2)).toAdd) ∈ cocycles₂ M :=
+    (mem_cocycles₂_iff _).2 fun γ δ ε ↦ by
+      have h := congrArg (fun y ↦ (e.symm y).toAdd) (hF γ δ ε)
+      simp only [map_mul, toAdd_mul, he'] at h
+      rw [h, add_comm]
+  obtain ⟨x, hx⟩ := (H2π_eq_zero_iff (⟨_, hF'⟩ : cocycles₂ M)).1 (Subsingleton.elim _ _)
+  refine ⟨fun γ ↦ e (.ofAdd (-x γ)), fun γ δ ↦ ?_⟩
+  have h : M.ρ γ (x δ) - x (γ * δ) + x γ = (e.symm (F γ δ)).toAdd := by
+    simpa only [d₁₂_hom_apply, cocycles₂.coe_mk] using congrFun hx (γ, δ)
+  refine e.symm.injective (Multiplicative.toAdd.injective ?_)
+  simp only [map_mul, toAdd_mul, he', MulEquiv.symm_apply_apply, toAdd_ofAdd, map_neg, ← h]
   abel
 
 end groupCohomology

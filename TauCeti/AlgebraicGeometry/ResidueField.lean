@@ -59,6 +59,8 @@ give residue-field generators even after restricting the source to an open subsc
   determined by their spectra composed with `Spec κ(x) ⟶ X`, since this morphism is a monomorphism.
 * `AlgebraicGeometry.Scheme.exists_specField_apply_eq`: every point is the image of the point of
   the spectrum of a field.
+* `AlgebraicGeometry.Scheme.exists_mem_range_of_forall_field`: a family of morphisms covers a scheme
+  if every field-valued point factors through a member of the family.
 * `AlgebraicGeometry.Scheme.fromSpecResidueField_closedPoint_mem`: the closed point of
   `Spec κ(x)` lies over every open containing `x`.
 * `AlgebraicGeometry.Scheme.exists_isAffineOpen_natCast_residueField_ne_zero`: a point where `N` is
@@ -756,6 +758,18 @@ lemma Scheme.exists_specField_apply_eq :
     ∃ (K : Type u) (_ : Field K) (p : Spec (.of K) ⟶ X) (s : Spec (.of K)), p s = x :=
   ⟨X.residueField x, inferInstance, X.fromSpecResidueField x, IsLocalRing.closedPoint _,
     X.fromSpecResidueField_apply x _⟩
+
+omit x in
+/-- **A family of morphisms covers a scheme if every field-valued point factors through a member**
+of the family. -/
+theorem Scheme.exists_mem_range_of_forall_field {ι : Type*} {Y : ι → Scheme.{u}}
+    (f : ∀ i, Y i ⟶ X)
+    (h : ∀ (K : Type u) [Field K] (p : Spec (.of K) ⟶ X), ∃ i, ∃ q : Spec (.of K) ⟶ Y i,
+      q ≫ f i = p) (x : X) :
+    ∃ i, x ∈ Set.range (f i) := by
+  obtain ⟨K, _, p, s, rfl⟩ := exists_specField_apply_eq x
+  obtain ⟨i, q, rfl⟩ := h K p
+  exact ⟨i, q s, (Scheme.Hom.comp_apply q (f i) s).symm⟩
 
 /-- The closed point of `Spec κ(x)` maps to `x`, so it lies over every open containing `x`. -/
 lemma Scheme.fromSpecResidueField_closedPoint_mem {V : X.Opens} (hx : x ∈ V) :

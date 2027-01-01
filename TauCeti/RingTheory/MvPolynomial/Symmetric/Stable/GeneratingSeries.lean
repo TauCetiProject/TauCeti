@@ -51,7 +51,8 @@ substituted into a series over the `R`-algebra `Λ_R`.
 * `TauCeti.SymmetricFunction.hsymmSeries_mul_rescale_esymmSeries`: `H(t) E(-t) = 1`, and
   `TauCeti.SymmetricFunction.rescale_hsymmSeries_mul_esymmSeries`: `H(-t) E(t) = 1`.
 * `TauCeti.SymmetricFunction.derivative_hsymmSeries`: `H'(t) = P(t) H(t)`, and its coefficients
-  `TauCeti.SymmetricFunction.mul_of_stableHsymm_eq_sum`, **Newton's identities** for the `hₙ`.
+  `TauCeti.SymmetricFunction.mul_of_stableHsymm_eq_sum`, **Newton's identities** for the `hₙ`. In
+  degree two this is `2 h₂ = p₁² + p₂` (`TauCeti.SymmetricFunction.two_mul_of_stableHsymm_two`).
 * `TauCeti.SymmetricFunction.derivative_esymmSeries`: `E'(t) = P(-t) E(t)`.
 * `TauCeti.SymmetricFunction.hsymmSeries_eq_subst_exp`,
   `TauCeti.SymmetricFunction.esymmSeries_eq_subst_exp`: over a `ℚ`-algebra,
@@ -159,6 +160,17 @@ theorem mul_of_stableHsymm_eq_sum (n : ℕ) :
   rw [mul_comm, h, ← Nat.sum_antidiagonal_swap]
   refine sum_congr rfl fun x _ => ?_
   rw [Prod.fst_swap, Prod.snd_swap, coeff_psumSeries, coeff_hsymmSeries, mul_comm]
+
+variable (R) in
+/-- **Newton's identity in degree two**: `2 h₂ = p₁² + p₂`. -/
+theorem two_mul_of_stableHsymm_two :
+    2 * (of _ 2 (stableHsymm R 2) : SymmetricFunction R) =
+      of _ 1 (stablePsum R one_ne_zero) ^ 2 + of _ 2 (stablePsum R two_ne_zero) := by
+  have h : 2 * (of _ 2 (stableHsymm R 2) : SymmetricFunction R) =
+      of _ 2 (stablePsum R two_ne_zero) +
+        of _ 1 (stableHsymm R 1) * of _ 1 (stablePsum R one_ne_zero) := by
+    simpa [Finset.Nat.antidiagonal_succ, one_add_one_eq_two] using mul_of_stableHsymm_eq_sum R 1
+  rw [h, ← stablePsum_one, sq, add_comm]
 
 end CommSemiring
 

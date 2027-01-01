@@ -12,32 +12,37 @@ import TauCeti.Analysis.CStarAlgebra.MinTensor.CrossNorm
 import TauCeti.Analysis.CStarAlgebra.Representation.Domination
 import TauCeti.Analysis.CStarAlgebra.Representation.VectorFunctional
 import TauCeti.Analysis.CStarAlgebra.State.Excision
+import TauCeti.Analysis.CStarAlgebra.State.Unitization
 import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
 import TauCeti.Topology.Algebra.Module.Spaces.WeakDual
 
 /-!
 # The minimal norm is the least C*-norm
 
-Let `A` and `B` be unital C*-algebras. A C*-norm on the algebraic tensor product `A ⊗[ℂ] B` is
-presented as `y ↦ ‖Ψ y‖` for an injective star homomorphism `Ψ : A ⊗[ℂ] B → D` into a C*-algebra
-`D`. This file proves Takesaki's theorem that the minimal norm is the least of them,
-`‖y‖_min ≤ ‖Ψ y‖` (`TauCeti.minTensorNorm_le_norm_apply_of_injective`). Together with
-`‖Ψ y‖ ≤ ‖y‖_max` (`NonUnitalStarAlgHom.norm_apply_le_maxTensorNorm`) and the cross-norm property
-(`TauCeti.norm_apply_tmul_of_injective`), this is the comparison of C*-norms on `A ⊗[ℂ] B`.
+Let `A` and `B` be C*-algebras, unital or not. A C*-norm on the algebraic tensor product
+`A ⊗[ℂ] B` is presented as `y ↦ ‖Ψ y‖` for an injective star homomorphism `Ψ : A ⊗[ℂ] B → D` into a
+normed star algebra `D` with the C*-identity, which need not be complete. This file proves
+Takesaki's theorem that the minimal norm is the least of them,
+`‖y‖_min ≤ ‖Ψ y‖` (`TauCeti.minTensorNorm_le_norm_apply_of_injective`). Together with the cross-norm
+property (`TauCeti.norm_apply_tmul_of_injective`) and, for unital `A` and `B`, the bound
+`‖Ψ y‖ ≤ ‖y‖_max` (`NonUnitalStarAlgHom.norm_apply_le_maxTensorNorm`), this is the comparison of
+C*-norms on `A ⊗[ℂ] B`.
 
 ## The proof
 
 For functionals `φ` of `A` and `ψ` of `B`, the product functional `φ ⊗ ψ` sends `a ⊗ b` to
 `φ a * ψ b`.
 
-* **Pure states.** Let `g` and `h` run through nets excising the pure states `φ` and `ψ`
-  (`TauCeti.exists_tendsto_excision_of_mem_extremePoints_stateSpace`). Then
+* **Pure states.** Let `φ` and `ψ` be the restrictions to `A` and `B` of pure states of the
+  unitizations, both nonzero. There is a net `g ≥ 0` in `A` with `‖g‖ → 1` that excises `φ`
+  (`TauCeti.exists_tendsto_excision_of_apply_inr_ne_zero`); let `h` be such a net for `ψ`. Then
   `(g ⊗ h) * y * (g ⊗ h) - (φ ⊗ ψ) y • (g * g ⊗ h * h)` tends to `0` in the C*-norm, and
   `‖Ψ (g * g ⊗ h * h)‖ = ‖g‖ ^ 2 * ‖h‖ ^ 2` tends to `1` because every C*-norm is a cross norm. So
   `|(φ ⊗ ψ) y| ≤ ‖Ψ y‖`.
 * **States.** The bound passes to convex combinations and weak-* limits, so by the Krein–Milman
-  theorem it holds for all states (`TauCeti.norm_dualDistrib_le_of_mem_stateSpace`), and it scales
-  to positive functionals (`TauCeti.norm_dualDistrib_toContinuousLinearMap_le`).
+  theorem it holds for the restrictions of all states of the unitizations. These include all states
+  of `A` and `B` (`TauCeti.norm_dualDistrib_le_of_mem_stateSpace`), and the bound scales to positive
+  functionals (`TauCeti.norm_dualDistrib_toContinuousLinearMap_le`).
 * **Representations.** For representations `π` and `ρ`, the functional `z ↦ ⟪ζ, (π ⊗ ρ) z ζ⟫` of a
   pure tensor `ζ = ξ ⊗ η` is the product of the vector functionals of `ξ` and `η`, so
   `‖(π ⊗ ρ) z ζ‖ ≤ ‖ξ‖ ‖η‖ ‖Ψ z‖`. Pure tensors span a dense subspace, and
@@ -64,42 +69,48 @@ universe u v w
 
 namespace TauCeti
 
-variable {A : Type u} {B : Type v} {D : Type w} [CStarAlgebra A] [CStarAlgebra B]
-  [NonUnitalCStarAlgebra D]
+variable {A : Type u} {B : Type v} {D : Type w} [NonUnitalCStarAlgebra A]
+  [NonUnitalCStarAlgebra B] [NonUnitalNormedRing D] [StarRing D] [CStarRing D] [NormedSpace ℂ D]
 
 section StateSpace
 
-/-- A bound for product functionals in the first variable passes from the pure states to all
-states. -/
-private theorem norm_dualDistrib_le_of_forall_mem_extremePoints [PartialOrder A]
-    [StarOrderedRing A] (ψ : Module.Dual ℂ B) (y : A ⊗[ℂ] B) {r : ℝ}
-    (h : ∀ φ ∈ (stateSpace A).extremePoints ℝ,
-      ‖dualDistrib ℂ A B ((toStrongDual φ : A →ₗ[ℂ] ℂ) ⊗ₜ ψ) y‖ ≤ r)
+variable [PartialOrder A] [StarOrderedRing A]
+
+/-- A bound for product functionals in the first variable passes from the restrictions to `A` of the
+pure states of `Unitization ℂ A` to all states of `A`. -/
+private theorem norm_dualDistrib_le_of_forall_mem_extremePoints (ψ : Module.Dual ℂ B) (y : A ⊗[ℂ] B)
+    {r : ℝ} (h : ∀ χ ∈ (stateSpace (Unitization ℂ A)).extremePoints ℝ,
+      ‖dualDistrib ℂ A B ((toStrongDual (pullbackFunctional A
+        (Unitization.inrNonUnitalStarAlgHom ℂ A) χ) : A →ₗ[ℂ] ℂ) ⊗ₜ ψ) y‖ ≤ r)
     {φ : WeakDual ℂ A} (hφ : φ ∈ stateSpace A) :
     ‖dualDistrib ℂ A B ((toStrongDual φ : A →ₗ[ℂ] ℂ) ⊗ₜ ψ) y‖ ≤ r := by
-  set S : Set (WeakDual ℂ A) :=
-    {φ | ‖dualDistrib ℂ A B ((toStrongDual φ : A →ₗ[ℂ] ℂ) ⊗ₜ ψ) y‖ ≤ r} with hS
-  have hlin : IsLinearMap ℝ fun φ : WeakDual ℂ A ↦
-      dualDistrib ℂ A B ((toStrongDual φ : A →ₗ[ℂ] ℂ) ⊗ₜ ψ) y :=
-    { map_add φ₁ φ₂ := by
-        rw [map_add, ContinuousLinearMap.toLinearMap_add, add_tmul, map_add, LinearMap.add_apply]
-      map_smul c φ := by
-        have h : (toStrongDual (c • φ) : A →ₗ[ℂ] ℂ) = (c : ℂ) • (toStrongDual φ : A →ₗ[ℂ] ℂ) := by
+  let T : WeakDual ℂ (Unitization ℂ A) →L[ℂ] WeakDual ℂ A :=
+    pullbackFunctional A (Unitization.inrNonUnitalStarAlgHom ℂ A)
+  set S : Set (WeakDual ℂ (Unitization ℂ A)) :=
+    {χ | ‖dualDistrib ℂ A B ((toStrongDual (T χ) : A →ₗ[ℂ] ℂ) ⊗ₜ ψ) y‖ ≤ r} with hS
+  have hlin : IsLinearMap ℝ fun χ : WeakDual ℂ (Unitization ℂ A) ↦
+      dualDistrib ℂ A B ((toStrongDual (T χ) : A →ₗ[ℂ] ℂ) ⊗ₜ ψ) y :=
+    { map_add χ₁ χ₂ := by
+        rw [map_add T, map_add, ContinuousLinearMap.toLinearMap_add, add_tmul, map_add,
+          LinearMap.add_apply]
+      map_smul c χ := by
+        have h : (toStrongDual (T (c • χ)) : A →ₗ[ℂ] ℂ) =
+            (c : ℂ) • (toStrongDual (T χ) : A →ₗ[ℂ] ℂ) := by
           ext a
-          simp
+          simp [T]
         rw [h, ← smul_tmul', map_smul, LinearMap.smul_apply, Complex.coe_smul] }
   have hconv : Convex ℝ S := by
     convert (convex_closedBall (0 : ℂ) r).is_linear_preimage hlin using 1
     ext φ
     simp [hS]
   have hclosed : IsClosed S :=
-    isClosed_le (continuous_dualDistrib_toStrongDual_tmul ψ y).norm continuous_const
-  -- by the Krein–Milman theorem, `S` contains all states
-  have hsub : (stateSpace A).extremePoints ℝ ⊆ S := h
-  have hle : stateSpace A ⊆ S := by
+    isClosed_le ((continuous_dualDistrib_toStrongDual_tmul ψ y).comp T.continuous).norm
+      continuous_const
+  have hle : stateSpace (Unitization ℂ A) ⊆ S := by
     rw [← closure_convexHull_extremePoints_stateSpace]
-    exact closure_minimal (convexHull_min hsub hconv) hclosed
-  exact hle hφ
+    exact closure_minimal (convexHull_min h hconv) hclosed
+  obtain ⟨χ, hχ, rfl⟩ := surjOn_pullbackFunctional_inr_stateSpace hφ
+  exact hle hχ
 
 end StateSpace
 
@@ -151,6 +162,7 @@ private theorem tendsto_compress_sub (Ψ : A ⊗[ℂ] B →⋆ₙₐ[ℂ] D) (φ
       (fun i ↦ norm_apply_compress_tmul_sub_le Ψ (hg₁ i) (hh₁ i) a b (φ a) (ψ b)) ?_
     simpa using ((hg a).norm.mul_const ‖b‖).add ((hh b).norm.const_mul ‖φ a‖)
 
+omit [CStarRing D] in
 /-- If compression by a contraction `G` replaces `y` by `c • (G * G)` up to an error, then `‖c‖` is
 controlled by `‖Ψ y‖` and the error. -/
 private theorem norm_mul_norm_apply_mul_self_le (Ψ : A ⊗[ℂ] B →⋆ₙₐ[ℂ] D) {G : A ⊗[ℂ] B}
@@ -168,50 +180,63 @@ section Order
 
 variable [PartialOrder A] [StarOrderedRing A] [PartialOrder B] [StarOrderedRing B]
 
-/-- The norm of the terms of a net excising a state tends to `1`. -/
-private theorem tendsto_norm_of_tendsto_apply {A : Type*} [CStarAlgebra A] [PartialOrder A]
-    {φ : WeakDual ℂ A} (hφ : φ ∈ stateSpace A)
-    {ι : Type*} {l : Filter ι} {g : ι → A} (hg₁ : ∀ i, ‖g i‖ ≤ 1)
-    (hg : Tendsto (fun i ↦ φ (g i)) l (𝓝 1)) : Tendsto (fun i ↦ ‖g i‖) l (𝓝 1) :=
-  tendsto_of_tendsto_of_tendsto_of_le_of_le (by simpa using hg.norm) tendsto_const_nhds
-    (fun i ↦ norm_apply_le_of_mem_stateSpace hφ (g i)) hg₁
-
-/-- Product functionals of pure states are contractive for every C*-norm. -/
+/-- The product functional of the restrictions of two pure states of the unitizations is contractive
+for every C*-norm. -/
 private theorem norm_dualDistrib_le_of_mem_extremePoints {Ψ : A ⊗[ℂ] B →⋆ₙₐ[ℂ] D}
-    (hΨ : Function.Injective Ψ) {φ : WeakDual ℂ A} {ψ : WeakDual ℂ B}
-    (hφ : φ ∈ (stateSpace A).extremePoints ℝ) (hψ : ψ ∈ (stateSpace B).extremePoints ℝ)
-    (y : A ⊗[ℂ] B) :
+    (hΨ : Function.Injective Ψ) {χ : WeakDual ℂ (Unitization ℂ A)}
+    {ω : WeakDual ℂ (Unitization ℂ B)}
+    (hχ : χ ∈ (stateSpace (Unitization ℂ A)).extremePoints ℝ)
+    (hω : ω ∈ (stateSpace (Unitization ℂ B)).extremePoints ℝ) (y : A ⊗[ℂ] B) :
     ‖dualDistrib ℂ A B
-      ((toStrongDual φ : A →ₗ[ℂ] ℂ) ⊗ₜ (toStrongDual ψ : B →ₗ[ℂ] ℂ)) y‖ ≤ ‖Ψ y‖ := by
+      ((toStrongDual (pullbackFunctional A (Unitization.inrNonUnitalStarAlgHom ℂ A) χ) :
+          A →ₗ[ℂ] ℂ) ⊗ₜ
+        (toStrongDual (pullbackFunctional B (Unitization.inrNonUnitalStarAlgHom ℂ B) ω) :
+          B →ₗ[ℂ] ℂ)) y‖ ≤ ‖Ψ y‖ := by
   classical
-  obtain ⟨g, hg₀, hg₁, hgφ, hg⟩ := exists_tendsto_excision_of_mem_extremePoints_stateSpace hφ
-  obtain ⟨h, hh₀, hh₁, hhψ, hh⟩ := exists_tendsto_excision_of_mem_extremePoints_stateSpace hψ
-  have hl₁ : Tendsto Prod.fst ((atTop : Filter (Finset A × ℕ)) ×ˢ (atTop : Filter (Finset B × ℕ)))
-    atTop := tendsto_fst
-  have hl₂ : Tendsto Prod.snd ((atTop : Filter (Finset A × ℕ)) ×ˢ (atTop : Filter (Finset B × ℕ)))
-    atTop := tendsto_snd
-  have hexc := tendsto_compress_sub Ψ φ ψ
-    (fun i : (Finset A × ℕ) × (Finset B × ℕ) ↦ hg₁ i.1) (fun i ↦ hh₁ i.2)
-    (fun a ↦ (hg a).comp hl₁) (fun b ↦ (hh b).comp hl₂) y
+  set φ := pullbackFunctional A (Unitization.inrNonUnitalStarAlgHom ℂ A) χ with hφ
+  set ψ := pullbackFunctional B (Unitization.inrNonUnitalStarAlgHom ℂ B) ω with hψ
+  -- a functional that vanishes makes the product functional vanish
+  by_cases hφ₀ : ∃ a : A, χ (a : Unitization ℂ A) ≠ 0
+  swap
+  · have h : (toStrongDual φ : A →ₗ[ℂ] ℂ) = 0 :=
+      LinearMap.ext fun a ↦ by simpa [hφ] using not_not.1 fun h ↦ hφ₀ ⟨a, h⟩
+    simp [h]
+  by_cases hψ₀ : ∃ b : B, ω (b : Unitization ℂ B) ≠ 0
+  swap
+  · have h : (toStrongDual ψ : B →ₗ[ℂ] ℂ) = 0 :=
+      LinearMap.ext fun b ↦ by simpa [hψ] using not_not.1 fun h ↦ hψ₀ ⟨b, h⟩
+    simp [h]
+  obtain ⟨g, hg₀, hg₁, hgn, hg⟩ :=
+    exists_tendsto_excision_of_apply_inr_ne_zero hχ hφ₀.choose_spec
+  obtain ⟨h, hh₀, hh₁, hhn, hh⟩ :=
+    exists_tendsto_excision_of_apply_inr_ne_zero hω hψ₀.choose_spec
+  have hl₁ : Tendsto Prod.fst ((atTop : Filter (Finset (Unitization ℂ A) × ℕ)) ×ˢ
+    (atTop : Filter (Finset (Unitization ℂ B) × ℕ))) atTop := tendsto_fst
+  have hl₂ : Tendsto Prod.snd ((atTop : Filter (Finset (Unitization ℂ A) × ℕ)) ×ˢ
+    (atTop : Filter (Finset (Unitization ℂ B) × ℕ))) atTop := tendsto_snd
+  have hexc := tendsto_compress_sub Ψ φ ψ (fun i ↦ hg₁ (Prod.fst i)) (fun i ↦ hh₁ (Prod.snd i))
+    (fun a ↦ (show Tendsto (fun i ↦ g i * a * g i - φ a • (g i * g i)) atTop (𝓝 0) by
+      simpa [hφ] using hg a).comp hl₁)
+    (fun b ↦ (show Tendsto (fun i ↦ h i * b * h i - ψ b • (h i * h i)) atTop (𝓝 0) by
+      simpa [hψ] using hh b).comp hl₂) y
   -- compare norms, and let the net run
-  have hnorm (i : (Finset A × ℕ) × (Finset B × ℕ)) :
-      ‖Ψ (g i.1 ⊗ₜ h i.2 * g i.1 ⊗ₜ h i.2)‖ = ‖g i.1‖ ^ 2 * ‖h i.2‖ ^ 2 := by
+  have hnorm i : ‖Ψ (g (Prod.fst i) ⊗ₜ h (Prod.snd i) * g (Prod.fst i) ⊗ₜ h (Prod.snd i))‖ =
+      ‖g i.1‖ ^ 2 * ‖h i.2‖ ^ 2 := by
     rw [Algebra.TensorProduct.tmul_mul_tmul, norm_apply_tmul_of_injective hΨ,
       (IsSelfAdjoint.of_nonneg (hg₀ i.1)).norm_mul_self,
       (IsSelfAdjoint.of_nonneg (hh₀ i.2)).norm_mul_self]
-  have hG (i : (Finset A × ℕ) × (Finset B × ℕ)) : ‖Ψ (g i.1 ⊗ₜ h i.2)‖ ≤ 1 :=
+  have hG i : ‖Ψ (g (Prod.fst i) ⊗ₜ h (Prod.snd i))‖ ≤ 1 :=
     (Ψ.norm_apply_tmul_le _ _).trans
       ((mul_le_of_le_one_left (norm_nonneg _) (hg₁ i.1)).trans (hh₁ i.2))
   have hle := fun i ↦ norm_mul_norm_apply_mul_self_le Ψ (hG i) y (dualDistrib ℂ A B
     ((toStrongDual φ : A →ₗ[ℂ] ℂ) ⊗ₜ (toStrongDual ψ : B →ₗ[ℂ] ℂ)) y)
   simp only [hnorm] at hle
-  have hg₂ := (tendsto_norm_of_tendsto_apply hφ.1 hg₁ hgφ).comp hl₁
-  have hh₂ := (tendsto_norm_of_tendsto_apply hψ.1 hh₁ hhψ).comp hl₂
-  simpa using le_of_tendsto_of_tendsto' (((hg₂.pow 2).mul (hh₂.pow 2)).const_mul _)
-    (hexc.norm.const_add ‖Ψ y‖) hle
+  simpa using le_of_tendsto_of_tendsto' ((((hgn.comp hl₁).pow 2).mul
+    ((hhn.comp hl₂).pow 2)).const_mul _) (hexc.norm.const_add ‖Ψ y‖) hle
 
 /-- **Products of states are contractive for every C*-norm.** For an injective star homomorphism
-`Ψ` from `A ⊗[ℂ] B` into a C*-algebra and states `φ` of `A` and `ψ` of `B`, the functional
+`Ψ` from `A ⊗[ℂ] B` into a normed star algebra with the C*-identity and states `φ` of `A` and `ψ`
+of `B`, the functional
 `a ⊗ b ↦ φ a * ψ b` is bounded by `y ↦ ‖Ψ y‖`. -/
 theorem norm_dualDistrib_le_of_mem_stateSpace {Ψ : A ⊗[ℂ] B →⋆ₙₐ[ℂ] D}
     (hΨ : Function.Injective Ψ) {φ : WeakDual ℂ A} {ψ : WeakDual ℂ B} (hφ : φ ∈ stateSpace A)
@@ -221,15 +246,15 @@ theorem norm_dualDistrib_le_of_mem_stateSpace {Ψ : A ⊗[ℂ] B →⋆ₙₐ[�
   have hcomm (φ : Module.Dual ℂ A) (ψ : Module.Dual ℂ B) :
       dualDistrib ℂ B A (ψ ⊗ₜ φ) (TensorProduct.comm ℂ A B y) = dualDistrib ℂ A B (φ ⊗ₜ ψ) y := by
     rw [dualDistrib_apply_comm, TensorProduct.comm_tmul]
-  refine norm_dualDistrib_le_of_forall_mem_extremePoints _ y (fun φ hφ ↦ ?_) hφ
+  refine norm_dualDistrib_le_of_forall_mem_extremePoints _ y (fun χ hχ ↦ ?_) hφ
   rw [← hcomm]
-  refine norm_dualDistrib_le_of_forall_mem_extremePoints _ _ (fun ψ hψ ↦ ?_) hψ
+  refine norm_dualDistrib_le_of_forall_mem_extremePoints _ _ (fun ω hω ↦ ?_) hψ
   rw [hcomm]
-  exact norm_dualDistrib_le_of_mem_extremePoints hΨ hφ hψ y
+  exact norm_dualDistrib_le_of_mem_extremePoints hΨ hχ hω y
 
 /-- **Products of positive functionals are bounded for every C*-norm**, by the product of their
 norms: `‖(φ ⊗ ψ) y‖ ≤ ‖φ‖ * ‖ψ‖ * ‖Ψ y‖` for an injective star homomorphism `Ψ` from `A ⊗[ℂ] B`
-into a C*-algebra. -/
+into a normed star algebra with the C*-identity. -/
 theorem norm_dualDistrib_toContinuousLinearMap_le {Ψ : A ⊗[ℂ] B →⋆ₙₐ[ℂ] D}
     (hΨ : Function.Injective Ψ) (φ : A →P[ℂ] ℂ) (ψ : B →P[ℂ] ℂ) (y : A ⊗[ℂ] B) :
     ‖dualDistrib ℂ A B
@@ -299,9 +324,9 @@ private theorem norm_spatialTensorHom_le_of_injective {E F : Type*} [NormedAddCo
         rw [map_mul, map_star, CStarRing.norm_star_mul_self]
         ring
 
-/-- **The minimal norm is the least C*-norm** (Takesaki). For unital C*-algebras `A` and `B`, every
-C*-norm on `A ⊗[ℂ] B`, given by an injective star homomorphism `Ψ` into a C*-algebra, dominates the
-minimal norm. -/
+/-- **The minimal norm is the least C*-norm** (Takesaki). For C*-algebras `A` and `B`, unital or
+not, every C*-norm on `A ⊗[ℂ] B`, given by an injective star homomorphism `Ψ` into a normed star
+algebra with the C*-identity, dominates the minimal norm. -/
 theorem minTensorNorm_le_norm_apply_of_injective {Ψ : A ⊗[ℂ] B →⋆ₙₐ[ℂ] D}
     (hΨ : Function.Injective Ψ) (y : A ⊗[ℂ] B) : minTensorNorm A B y ≤ ‖Ψ y‖ :=
   minTensorNorm_le_of_forall fun p ↦

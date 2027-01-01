@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.CoordVolume
-import TauCeti.Analysis.Matrix.PosDef.Measurable
 
 /-!
 # Matrix Gamma measures on the positive definite cone
@@ -30,7 +29,6 @@ public section
 noncomputable section
 
 open MeasureTheory Module
-open _root_.Matrix (measurableSet_setOf_posDef_selfAdjoint)
 open scoped ComplexOrder TauCeti.SelfAdjointMatrix
 
 namespace TauCeti.SelfAdjointMatrix
@@ -69,15 +67,15 @@ theorem ae_posDef_detExpMeasure (a θ : ℝ) :
 /-- The measure `detExpMeasure 𝕜 m a θ` has the density `(det A) ^ (a - h) * exp (-θ tr A)` with
 respect to the coordinate measure on the cone, where `h = dimDivRank 𝕜 m`. -/
 theorem detExpMeasure_eq_withDensity_coordVolume (a θ : ℝ) : detExpMeasure 𝕜 m a θ =
-      ((coordVolume 𝕜 m).restrict {A | (A : Matrix (Fin m) (Fin m) 𝕜).PosDef}).withDensity
+      ((coordVolume 𝕜 m).restrict (posCone 𝕜 (Fin m))).withDensity
         fun A ↦ ENNReal.ofReal (RCLike.re (A : Matrix (Fin m) (Fin m) 𝕜).det ^
           (a - dimDivRank 𝕜 m) *
             Real.exp (-(θ * RCLike.re (A : Matrix (Fin m) (Fin m) 𝕜).trace))) := by
   rw [detExpMeasure_def, invMeasure_def, ← withDensity_mul _ (by fun_prop) (by fun_prop)]
   refine withDensity_congr_ae ?_
-  filter_upwards [ae_restrict_mem measurableSet_setOf_posDef_selfAdjoint] with A hA
+  filter_upwards [ae_restrict_mem isOpen_posCone.measurableSet] with A hA
   have hA0 : 0 < RCLike.re (A : Matrix (Fin m) (Fin m) 𝕜).det :=
-    (RCLike.pos_iff.1 (Matrix.PosDef.det_pos hA)).1
+    (RCLike.pos_iff.1 (Matrix.PosDef.det_pos ((mem_posCone A).mp hA))).1
   rw [Pi.mul_apply, ← ENNReal.ofReal_mul (Real.rpow_nonneg hA0.le _), ← mul_assoc,
     ← Real.rpow_add hA0, neg_add_eq_sub]
 

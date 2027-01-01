@@ -9,7 +9,9 @@ public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Stabilizer
 public import TauCeti.Geometry.Diffeomorphism.FixingSubgroup.CompactSupport
 public import TauCeti.Geometry.Symplectic.Flux.DiagonalChart
 public import TauCeti.Geometry.Symplectic.Lagrangian.Embedding.DiagonalChart.WeakWhitney
+public import Mathlib.Topology.Homotopy.LocallyContractible
 import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
+import TauCeti.Geometry.Symplectic.Lagrangian.Embedding.DiagonalChart.LocallyContractible
 
 /-!
 # The endpoint flux of symplectomorphisms near the identity
@@ -62,7 +64,10 @@ subgroup of the stabilizer of `σ`
 identity path component `Symp₀(M, σ)` of the stabilizer of `σ` for its weak Whitney topology: the
 symplectomorphisms joined to the identity by a continuous path of symplectomorphisms are exactly
 the endpoints of smooth symplectic isotopies
-(`TauCeti.SmoothTwoForm.IsSymplectic.stabilizerPathComponentOne_eq_isotopyStabilizer`).
+(`TauCeti.SmoothTwoForm.IsSymplectic.stabilizerPathComponentOne_eq_isotopyStabilizer`). As an open
+subgroup of the strongly locally contractible group `Symp(M, σ)`, it is strongly locally
+contractible
+(`TauCeti.SmoothTwoForm.IsSymplectic.stronglyLocallyContractibleSpace_isotopyStabilizer`).
 
 ## Main results
 
@@ -84,6 +89,10 @@ the endpoints of smooth symplectic isotopies
   symplectic manifold, `G_σ` is a neighbourhood of the identity in `Symp(M, σ)`.
 * `TauCeti.SmoothTwoForm.IsSymplectic.stabilizerPathComponentOne_eq_isotopyStabilizer`: on a
   compact symplectic manifold, `Symp₀(M, σ) = G_σ`.
+* `TauCeti.SmoothTwoForm.IsSymplectic.isOpenEmbedding_inclusion_isotopyStabilizer`: on a compact
+  symplectic manifold, the inclusion of `G_σ` into `Symp(M, σ)` is an open embedding.
+* `TauCeti.SmoothTwoForm.IsSymplectic.stronglyLocallyContractibleSpace_isotopyStabilizer`: on a
+  compact symplectic manifold, `G_σ` is strongly locally contractible.
 
 ## References
 
@@ -318,5 +327,27 @@ theorem stabilizerPathComponentOne_eq_isotopyStabilizer (hσ : σ.IsSymplectic) 
     SmoothForm.stabilizerPathComponentOne σ = SmoothForm.isotopyStabilizer σ :=
   SmoothForm.stabilizerPathComponentOne_eq_isotopyStabilizer_of_mem_nhds
     hσ.isotopyStabilizer_subgroupOf_mem_nhds_one
+
+/-- **`Symp₀(M, σ)` is an open subgroup of `Symp(M, σ)`.** On a compact symplectic manifold, the
+inclusion of the endpoints of smooth symplectic isotopies into the group of symplectomorphisms is an
+open embedding for the weak Whitney topology. -/
+theorem isOpenEmbedding_inclusion_isotopyStabilizer (hσ : σ.IsSymplectic) :
+    Topology.IsOpenEmbedding
+      (Subgroup.inclusion (SmoothForm.isotopyStabilizer_le_diffeomorphStabilizer (σ := σ))) :=
+  -- Mathlib's lemma is about subsets. By definition `Subgroup.inclusion` is `Set.inclusion` on the
+  -- underlying sets, and the set of `K.subgroupOf L` is the preimage of `K` under `L → G`.
+  Topology.IsOpenEmbedding.inclusion SmoothForm.isotopyStabilizer_le_diffeomorphStabilizer
+    (((SmoothForm.isotopyStabilizer σ).subgroupOf
+      (SmoothForm.diffeomorphStabilizer σ)).isOpen_of_mem_nhds
+        hσ.isotopyStabilizer_subgroupOf_mem_nhds_one)
+
+/-- **`Symp₀(M, σ)` is strongly locally contractible.** On a compact symplectic manifold the
+identity component of the group of symplectomorphisms, with the weak Whitney (`C^∞`) topology, has
+a basis of contractible neighbourhoods at every point. In particular it is locally path-connected
+and semilocally simply connected, so its universal cover is a covering group. -/
+theorem stronglyLocallyContractibleSpace_isotopyStabilizer (hσ : σ.IsSymplectic) :
+    StronglyLocallyContractibleSpace (SmoothForm.isotopyStabilizer σ) :=
+  have := hσ.stronglyLocallyContractibleSpace_diffeomorphStabilizer
+  hσ.isOpenEmbedding_inclusion_isotopyStabilizer.stronglyLocallyContractibleSpace
 
 end TauCeti.SmoothTwoForm.IsSymplectic
