@@ -51,6 +51,8 @@ normed algebra, the same statements are `TauCeti.mgaugeAction_eq_self_iff` and
   covariant derivative on sections of the adjoint bundle.
 * `TauCeti.PrincipalBundle.IsConnectionForm.mulInvariantExp_mem_gaugeStabilizer`: in particular
   `exp ρ` fixes `A` for every parallel section `ρ`.
+* `TauCeti.PrincipalBundle.IsConnectionForm.ker_adCovariantDeriv_le_of_gaugeStabilizer_le`: if the
+  stabilizer of `A` fixes `A'`, then `A`-parallel sections are `A'`-parallel.
 * `TauCeti.PrincipalBundle.IsConnectionForm.ker_adCovariantDeriv_eq_bot_of_finite_gaugeStabilizer`:
   if the stabilizer of `A` is finite, then `H⁰_A(ad P) = 0`.
 * `hasDerivAt_mpullback_gaugeMap_inv_mulInvariantExp_smul_of_mem_ker_adCovariantDeriv`, in the
@@ -154,6 +156,20 @@ theorem mulInvariantExp_mem_gaugeStabilizer
     ρ).2 hρ 1
   simp only [one_smul] at h
   exact h
+
+omit [IB.Boundaryless] in
+/-- **The Lie algebra of the stabilizer is monotone**: if every gauge transformation fixing `A`
+fixes `A'`, then every section of the adjoint bundle which is parallel for `A` is parallel for
+`A'`. -/
+theorem ker_adCovariantDeriv_le_of_gaugeStabilizer_le
+    {A' : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
+    (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hA : IsConnectionForm A)
+    (hA' : IsConnectionForm A') (h : gaugeStabilizer A ≤ gaugeStabilizer A') :
+    LinearMap.ker (adCovariantDeriv hβ hA) ≤ LinearMap.ker (adCovariantDeriv hβ hA') :=
+  fun ξ hξ ↦
+    (forall_mulInvariantExp_smul_mem_gaugeStabilizer_iff_mem_ker_adCovariantDeriv hβ hA' ξ).1
+      fun t ↦ h ((forall_mulInvariantExp_smul_mem_gaugeStabilizer_iff_mem_ker_adCovariantDeriv
+        hβ hA ξ).2 hξ t)
 
 omit [IB.Boundaryless] in
 /-- **A connection with finite stabilizer has no parallel sections**: if only finitely many gauge
