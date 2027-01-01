@@ -152,15 +152,9 @@ variable [Group G] {ρ : G →* GL (Fin 2) K} {p : ℕ}
 normal `p`-subgroup has an invariant line: the vectors fixed by that subgroup form one. -/
 theorem hasInvariantLine_of_isPGroup [ExpChar K p] {N : Subgroup G} [N.Normal]
     (hN : IsPGroup p N) (hne : ¬ N ≤ ρ.ker) : ρ.HasInvariantLine := by
-  have hcomp : Representation.ofGL ρ =
-      ((toLinAlgEquiv' (R := K) (n := Fin 2)).toMonoidHom.comp (Units.coeHom _)).comp ρ :=
-    ext fun g ↦ LinearMap.ext fun v ↦ by simp [toLinAlgEquiv'_apply]
-  have hker : (Representation.ofGL ρ).ker = ρ.ker := by
-    rw [hcomp]
-    exact ker_comp_of_injective ρ _ (toLinAlgEquiv'.injective.comp Units.coeHom_injective)
   obtain ⟨L, ⟨hL, hs⟩, -⟩ :=
     (Representation.ofGL ρ).existsUnique_stable_line_normalizer_of_isPGroup (by simp) hN
-      (by rwa [ne_eq, Representation.comp_subtype_eq_trivial_iff, hker])
+      (by rwa [ne_eq, Representation.comp_subtype_eq_trivial_iff, Representation.ker_ofGL])
   rw [Subgroup.normalizer_eq_top] at hs
   exact hasInvariantLine_iff.2 ⟨L, hL, fun g v hv ↦ by simpa using hs g (Subgroup.mem_top g) hv⟩
 

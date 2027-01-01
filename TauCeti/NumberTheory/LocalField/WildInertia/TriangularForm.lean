@@ -38,14 +38,14 @@ triangular.
 
 ## Main results
 
-* `TauCeti.LocalFieldsRamification.exists_conj_GL2Borel_of_lowerRamificationGroup_one_ne_bot`: the
-  triangular form.
-* `TauCeti.LocalFieldsRamification.isMulCommutative_and_pow_eq_one_lowerRamificationGroup_one`:
-  wild inertia is elementary abelian.
-* `TauCeti.LocalFieldsRamification.relIndex_lowerRamificationGroup_one_dvd_of_injOn`: the bound on
-  the index of wild inertia in inertia.
-* `TauCeti.LocalFieldsRamification.lowerRamificationGroup_zero_eq_one_of_injOn`: inertia is wild
-  when the residue field of the base has two elements.
+These are in the namespace `TauCeti.LocalFieldsRamification`.
+
+* `exists_conj_GL2Borel_of_lowerRamificationGroup_one_ne_bot`: the triangular form.
+* `isMulCommutative_and_pow_eq_one_lowerRamificationGroup_one`: wild inertia is elementary abelian.
+* `relIndex_lowerRamificationGroup_one_dvd_of_injOn`: the bound on the index of wild inertia in
+  inertia.
+* `lowerRamificationGroup_zero_eq_lowerRamificationGroup_one_of_injOn`: inertia is wild when the
+  residue field of the base has two elements.
 
 ## References
 
@@ -75,10 +75,10 @@ theorem isMulCommutative_and_pow_eq_one_lowerRamificationGroup_one
     IsMulCommutative (lowerRamificationGroup K L 1) ∧
       ∀ τ : lowerRamificationGroup K L 1, τ ^ p = 1 := by
   have : Fact p.Prime := ⟨CharP.char_is_prime 𝓀[L] p⟩
-  refine (Representation.ofGL (ρ.comp (lowerRamificationGroup K L 1).subtype)
-    ).isMulCommutative_and_pow_eq_one_of_isPGroup (by simp) (fun σ τ h ↦ ?_)
+  exact (Representation.ofGL (ρ.comp (lowerRamificationGroup K L 1).subtype)
+    ).isMulCommutative_and_pow_eq_one_of_isPGroup (by simp)
+      (Representation.injective_ofGL_iff.2 hρ.injective)
       (isPGroup_lowerRamificationGroup K L p one_pos)
-  exact Subtype.ext (hρ σ.property τ.property (Units.ext (toLin'.injective (by simpa using h))))
 
 include p in
 /-- **Triangular form of a representation faithful on wildly ramified inertia.** Let `ρ` be a
@@ -133,8 +133,8 @@ theorem relIndex_lowerRamificationGroup_one_dvd_of_injOn
 /-- If the residue field of the base has two elements, the Galois group has a two-dimensional
 representation in characteristic two that is faithful on inertia, and wild inertia is nontrivial,
 then all of inertia is wild. -/
-theorem lowerRamificationGroup_zero_eq_one_of_injOn {k : Type*} [Field k] [CharP k 2]
-    {ρ : (L ≃ₐ[K] L) →* GL (Fin 2) k} (hK : Nat.card 𝓀[K] = 2)
+theorem lowerRamificationGroup_zero_eq_lowerRamificationGroup_one_of_injOn
+    {k : Type*} [Field k] [CharP k 2] {ρ : (L ≃ₐ[K] L) →* GL (Fin 2) k} (hK : Nat.card 𝓀[K] = 2)
     (hρ : Set.InjOn ρ (lowerRamificationGroup K L 0))
     (hw : lowerRamificationGroup K L 1 ≠ ⊥) :
     lowerRamificationGroup K L 0 = lowerRamificationGroup K L 1 := by
