@@ -16,9 +16,9 @@ import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.MultiplicativeDomain
 
 For a subgroup `H` of `Γ`, truncating the Fourier coefficients of `x ∈ L(Γ)` to `H` defines the
 canonical conditional expectation `E : L(Γ) → L(H)`. It is the Fourier multiplier of the indicator
-function of `H`, which is positive definite. It preserves the canonical trace, is faithful and
-normal. The results below assume that singletons in `Γ` are measurable, for instance that `Γ` is
-discrete.
+function of `H`, which is positive definite. It is the unique conditional expectation that preserves
+the canonical trace, and it is faithful and normal. The results below assume that singletons in `Γ`
+are measurable, for instance that `Γ` is discrete.
 
 The **Pimsner–Popa constant** of `E` is the largest `c ≥ 0` with `E(x) ≥ c x` for all `x ≥ 0`. We
 bound it above: if some subgroup of `Γ` of order `n` meets `H` trivially, then `c ≤ n⁻¹`. In
@@ -34,6 +34,8 @@ For an inclusion of II₁ factors this is the criterion of Pimsner and Popa for 
   `Subgroup.vonNeumannExpectation_star_mul_self_eq_zero_iff` and
   `Subgroup.isNormalFunctional_comp_vonNeumannExpectation`: it is trace-preserving, faithful and
   normal.
+* `Subgroup.eq_vonNeumannExpectation_iff`: it is the only trace-preserving conditional expectation
+  `L(Γ) → L(H)`.
 * `Subgroup.mul_natCard_le_one_of_forall_smul_le_vonNeumannExpectation`: the bound on the
   Pimsner–Popa constant.
 
@@ -148,6 +150,20 @@ theorem groupVonNeumannTrace_vonNeumannExpectation :
   classical
   rw [vonNeumannInclusion_vonNeumannExpectation,
     groupVonNeumannTrace_groupVonNeumannFourierMultiplier, ite_eq_left H.one_mem, one_mul]
+
+variable {H} in
+/-- **Uniqueness of the trace-preserving conditional expectation.** A conditional expectation
+`L(Γ) → L(H)` is the canonical one if and only if it preserves the canonical trace. -/
+theorem eq_vonNeumannExpectation_iff {E : CStarConditionalExpectation H.vonNeumannInclusion} :
+    E = H.vonNeumannExpectation ↔
+      ∀ x, groupVonNeumannTrace Γ (H.vonNeumannInclusion (E x)) = groupVonNeumannTrace Γ x := by
+  refine ⟨fun h x ↦ by rw [h, groupVonNeumannTrace_vonNeumannExpectation], fun h ↦ ?_⟩
+  let τ := (groupVonNeumannTrace Γ ∘ₗ H.vonNeumannInclusion.toLinearMap).toAddMonoidHom
+  have hτ (b) : τ b = groupVonNeumannTrace Γ (H.vonNeumannInclusion b) := by simp [τ]
+  refine CStarConditionalExpectation.eq_of_forall_map_apply_eq τ
+    (fun b hb ↦ H.vonNeumannInclusion_injective ?_) fun x ↦ by
+      rw [hτ, hτ, h, groupVonNeumannTrace_vonNeumannExpectation]
+  rwa [map_zero, ← groupVonNeumannTrace_star_mul_self_eq_zero_iff, ← map_star, ← map_mul, ← hτ]
 
 /-- The conditional expectation onto `L(H)` is faithful. -/
 @[simp]

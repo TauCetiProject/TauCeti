@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.TypeAHeckeAlgebra.GNS.Tail
 public import TauCeti.Algebra.TypeAHeckeAlgebra.OcneanuTrace.Regular
+public import TauCeti.Algebra.TypeAHeckeAlgebra.Star.Basic
 public import TauCeti.Analysis.VonNeumannAlgebra.Group.FinitaryPerm
 public import TauCeti.MeasureTheory.Constructions.BorelSpace.Perm
 
@@ -15,8 +16,8 @@ public import TauCeti.MeasureTheory.Constructions.BorelSpace.Perm
 
 When `q = q⁻¹`, the algebra map `T i ↦ (i i+1)` from the infinite type-A Hecke algebra to the group
 algebra of the group `S_∞` of finitely supported permutations of `ℕ`, constructed in
-`TauCeti.Algebra.TypeAHeckeAlgebra.OcneanuTrace.Regular`, pulls back the coefficient of the identity
-to the Ocneanu trace with parameter `0`, the **regular trace**.
+`TauCeti.Algebra.TypeAHeckeAlgebra.GroupAlgebra`, pulls back the coefficient of the identity to the
+Ocneanu trace with parameter `0`, the **regular trace**.
 
 Over `ℂ` this trace is the restriction of the canonical trace of the group von Neumann algebra
 `L(S_∞)` along the left regular representation. In this representation the von Neumann tail
@@ -34,7 +35,7 @@ starting at the generator `T m` is `L(S_{≥ m})`, where `S_{≥ m}` is the grou
 ## Main declarations
 
 * `TauCeti.InfiniteTypeAHeckeAlgebra.finitaryRegularRep`: the left regular representation on
-  `ℓ²(S_∞)`.
+  `ℓ²(S_∞)`; it preserves the involution (`finitaryRegularRep_star`).
 * `TauCeti.InfiniteTypeAHeckeAlgebra.tailVonNeumannAlgebra_finitaryRegularRep`: its von Neumann
   tails.
 * `TauCeti.InfiniteTypeAHeckeAlgebra.isFactor_tailVonNeumannAlgebra_finitaryRegularRep`: the tails
@@ -75,6 +76,14 @@ theorem finitaryRegularRep_T (i : ℕ) :
     finitaryRegularRep hq (T q i) =
       (Measure.count : Measure (finitary ℕ)).leftRegular ℂ ℂ 2 (finitarySwap i (i + 1)) := by
   simp [finitaryRegularRep_apply]
+
+/-- The left regular representation is a star representation, for the involution of the Hecke
+algebra with self-adjoint generators. -/
+@[simp]
+theorem finitaryRegularRep_star [Fact (IsSelfAdjoint (q : ℂ))]
+    (x : InfiniteTypeAHeckeAlgebra ℂ q) :
+    finitaryRegularRep hq (star x) = star (finitaryRegularRep hq x) :=
+  map_star_iff.2 (fun i ↦ by simp [isSelfAdjoint_iff]) x
 
 /-- **The tails of the left regular representation.** The von Neumann tail starting at the
 generator `T m` is the von Neumann algebra of the finitely supported permutations fixing

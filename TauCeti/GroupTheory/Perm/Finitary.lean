@@ -64,6 +64,10 @@ theorem coe_finitarySwap (a b : α) : (finitarySwap a b : Perm α) = swap a b :=
 theorem finitarySwap_self (a : α) : finitarySwap a a = 1 :=
   Subtype.ext (by rw [coe_finitarySwap, swap_self, Subgroup.coe_one, one_def])
 
+/-- The transposition of `a` and `b` does not depend on the order of the two points. -/
+theorem finitarySwap_comm (a b : α) : finitarySwap a b = finitarySwap b a :=
+  Subtype.ext (by rw [coe_finitarySwap, coe_finitarySwap, swap_comm])
+
 @[simp]
 theorem finitarySwap_eq_one_iff {a b : α} : finitarySwap a b = 1 ↔ a = b := by
   rw [Subtype.ext_iff, coe_finitarySwap, Subgroup.coe_one, swap_eq_one_iff]
