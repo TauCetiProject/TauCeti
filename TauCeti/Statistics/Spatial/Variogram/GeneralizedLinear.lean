@@ -9,7 +9,6 @@ public import TauCeti.Probability.RandomField.Stationary
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.Probability.Moments.CondVar
-import TauCeti.Probability.RandomField.StrictlyStationary
 
 /-!
 # The variogram of a generalized linear geostatistical model
@@ -29,6 +28,8 @@ the model has a nugget effect.
 
 * `TauCeti.half_integral_sq_sub_of_condExp`: the half mean square difference of two conditionally
   uncorrelated observations.
+* `TauCeti.half_integral_sq_sub_of_isStrictlyStationary`: the semivariogram plus a constant
+  nugget when the conditional means form a strictly stationary field.
 * `TauCeti.half_integral_sq_sub_glgm`: the semivariogram plus nugget of the generalized linear
   geostatistical model.
 
@@ -71,6 +72,39 @@ theorem half_integral_sq_sub_of_condExp [IsFiniteMeasure P] (hm : m ≤ m₀) {�
     integral_congr_ae ((condVar_ae_eq_condExp_sub_sq_of_condExp_ae_eq hYmean).trans hYvar)]
   ring
 
+/-- For conditionally uncorrelated observations with means from a strictly stationary field
+`Z` and conditional variances given by the same function `v` of those means, the half mean
+square difference is the semivariogram of `Z` plus the constant `E v(Z 0)`. This constant is
+positive for a nonzero measure when `v` is everywhere positive. -/
+theorem half_integral_sq_sub_of_isStrictlyStationary [IsFiniteMeasure P] (hm : m ≤ m₀)
+    {E : Type*} [AddCommGroup E] {Z : E → Ω → ℝ} (hZ : IsStrictlyStationary Z P)
+    (hZm : ∀ t, AEMeasurable (Z t) P) {v : ℝ → ℝ} (hv : Measurable v) {s t : E}
+    (hX : MemLp X 2 P) (hY : MemLp Y 2 P)
+    (hXmean : P[X | m] =ᵐ[P] Z s) (hYmean : P[Y | m] =ᵐ[P] Z t)
+    (hXvar : P[fun ω ↦ (X ω - Z s ω) ^ 2 | m] =ᵐ[P] fun ω ↦ v (Z s ω))
+    (hYvar : P[fun ω ↦ (Y ω - Z t ω) ^ 2 | m] =ᵐ[P] fun ω ↦ v (Z t ω))
+    (hcorr : P[fun ω ↦ (X ω - Z s ω) * (Y ω - Z t ω) | m] =ᵐ[P] 0) :
+    (1 / 2) * ∫ ω, (X ω - Y ω) ^ 2 ∂P =
+        semivariogram Z P (s - t) + ∫ ω, v (Z 0 ω) ∂P ∧
+      (P ≠ 0 → (∀ y, 0 < v y) → 0 < ∫ ω, v (Z 0 ω) ∂P) := by
+  have hlaw (u w : E) := hZ.identDistrib (hZm u) (hZm w)
+  -- Transfer square integrability of the mean and integrability of the variance from site `s`.
+  have hL2 : IsSecondOrderField Z P :=
+    isSecondOrderField_iff.2 fun u ↦ (hlaw s u).memLp_iff.1
+      ((memLp_congr_ae hXmean).1 (hX.condExp one_le_two))
+  have hnugget (u : E) : ∫ ω, v (Z u ω) ∂P = ∫ ω, v (Z 0 ω) ∂P :=
+    ((hlaw u 0).comp hv).integral_eq
+  refine ⟨?_, fun hP hpos ↦ ?_⟩
+  · rw [half_integral_sq_sub_of_condExp hm hX hY hXmean hYmean hXvar hYvar hcorr,
+      (hZ.isSecondOrderStationary hL2).isIntrinsicallyStationary.1.integral_sq_sub,
+      hnugget s, hnugget t]
+    ring
+  · have hint : Integrable (fun ω ↦ v (Z 0 ω)) P :=
+      ((hlaw s 0).comp hv).integrable_iff.1 (integrable_condExp.congr hXvar)
+    rw [integral_pos_iff_support_of_nonneg (fun ω ↦ (hpos _).le) hint,
+      Function.support_eq_univ fun ω ↦ (hpos _).ne']
+    exact Measure.measure_univ_pos.mpr hP
+
 /-- **The generalized linear geostatistical model.** Let `S` be a stationary Gaussian field and,
 given `S`, let the square-integrable observations `Yᵢ` have means `g(α + S(xᵢ))` and variances
 `v(g(α + S(xᵢ)))`. For `Yᵢ` and `Yⱼ` conditionally uncorrelated given `S`, `½ E(Yᵢ - Yⱼ)²` is the
@@ -99,25 +133,9 @@ theorem half_integral_sq_sub_glgm {E ι : Type*} [AddCommGroup E] {S : E → Ω 
   -- The conditional means `Z t = g (α + S t)` form a strictly stationary field.
   have hZ : IsStrictlyStationary (fun t ω ↦ g (α + S t ω)) P :=
     hstat.comp (fun t ↦ (hSm t).aemeasurable) hgα
-  have hlaw (s t : E) :
-      IdentDistrib (fun ω ↦ g (α + S s ω)) (fun ω ↦ g (α + S t ω)) P P :=
-    hZ.identDistrib (hgα.comp (hSm s)).aemeasurable (hgα.comp (hSm t)).aemeasurable
-  -- They are square integrable and `v (Z t)` is integrable, since this holds at the site `x i`.
-  have hL2 : IsSecondOrderField (fun t ω ↦ g (α + S t ω)) P :=
-    isSecondOrderField_iff.2 fun t ↦ (hlaw (x i) t).memLp_iff.1
-      ((memLp_congr_ae (hmean i)).1 ((hY i).condExp one_le_two))
-  have hint : Integrable (fun ω ↦ v (g (α + S 0 ω))) P :=
-    ((hlaw (x i) 0).comp hv).integrable_iff.1 (integrable_condExp.congr (hvar i))
-  have hnugget (t : E) : ∫ ω, v (g (α + S t ω)) ∂P = ∫ ω, v (g (α + S 0 ω)) ∂P :=
-    ((hlaw t 0).comp hv).integral_eq
-  refine ⟨?_, fun hpos ↦ ?_⟩
-  · rw [half_integral_sq_sub_of_condExp (Measurable.of_eval hSm).comap_le (hY i) (hY j) (hmean i)
-        (hmean j) (hvar i) (hvar j) hcorr,
-      (hZ.isSecondOrderStationary hL2).isIntrinsicallyStationary.1.integral_sq_sub, hnugget (x i),
-      hnugget (x j)]
-    ring
-  · rw [integral_pos_iff_support_of_nonneg (fun ω ↦ (hpos _).le) hint,
-      Function.support_eq_univ fun ω ↦ (hpos _).ne', measure_univ]
-    exact zero_lt_one
+  obtain ⟨heq, hpos⟩ := half_integral_sq_sub_of_isStrictlyStationary
+    (Measurable.of_eval hSm).comap_le hZ (fun t ↦ (hgα.comp (hSm t)).aemeasurable) hv
+    (s := x i) (t := x j) (hY i) (hY j) (hmean i) (hmean j) (hvar i) (hvar j) hcorr
+  exact ⟨heq, hpos (IsProbabilityMeasure.ne_zero P)⟩
 
 end TauCeti
