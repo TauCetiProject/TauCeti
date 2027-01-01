@@ -17,9 +17,10 @@ measurable compact set. By Markov's inequality, a set of measures is tight if th
 `∫⁻ x, V x ∂μ` of a coercive function have a common finite bound. The function `V` need not be
 measurable.
 
-Conversely, for every tight set of measures on an `R₁` space there is one coercive function `V` such
-that `∫⁻ x, exp (V x) ∂μ ≤ μ univ + 1` for all measures `μ` of the set. In this converse `V` is
-lower semicontinuous with compact sublevel sets.
+In the other direction, for every tight set of measures on an `R₁` space there is one lower
+semicontinuous function `V` with compact sublevel sets `{V ≤ r}`, for finite `r`, such that
+`∫⁻ x, exp (V x) ∂μ ≤ μ univ + 1` for all measures `μ` of the set. If the open sets of the space are
+measurable, then so are the sublevel sets, and `V` is coercive.
 
 ## Main results
 
@@ -61,11 +62,12 @@ theorem TauCeti.isTightMeasureSet_of_lintegral_le {S : Set (Measure X)} {V : X �
   refine (lintegral_mono fun x ↦ indicator_le (fun x hx ↦ ?_) x).trans (h μ hμ)
   exact (not_le.1 fun hle ↦ hx (hVK (by simpa using hle))).le
 
-/-- **The measures of a tight set on an `R₁` space have a common coercive function with bounded
-exponential moments.** There is a lower semicontinuous function `V` with compact sublevel sets
-`{V ≤ r}` for finite `r`, such that the integral of `exp V` is at most `μ univ + 1` for every
-measure `μ` of the set. The function may take the value `∞`. Open sets need not be measurable, and
-then the sublevel sets need not be either. -/
+/-- **For a tight set of measures on an `R₁` space there is a common function with compact sublevel
+sets and bounded exponential moments.** There is a lower semicontinuous function `V` with compact
+sublevel sets `{V ≤ r}` for finite `r`, such that the integral of `exp V` is at most `μ univ + 1`
+for every measure `μ` of the set. The function may take the value `∞`. If open sets are measurable,
+so are the sublevel sets, and `V` satisfies the hypothesis of
+`TauCeti.isTightMeasureSet_of_lintegral_le`. -/
 theorem MeasureTheory.IsTightMeasureSet.exists_lintegral_exp_le [R1Space X]
     {S : Set (Measure X)} (h : IsTightMeasureSet S) :
     ∃ V : X → ℝ≥0∞, LowerSemicontinuous V ∧ (∀ r : ℝ≥0, IsCompact {x | V x ≤ r}) ∧
