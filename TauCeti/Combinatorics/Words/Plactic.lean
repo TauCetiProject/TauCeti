@@ -9,6 +9,7 @@ public import Mathlib.Algebra.PresentedMonoid.Basic
 public import Mathlib.Data.List.Perm.Basic
 public import Mathlib.Order.Interval.Set.OrdConnected
 import Mathlib.Order.Cover
+public import TauCeti.Data.List.Standardize
 
 /-!
 # Knuth equivalence and the plactic monoid
@@ -37,6 +38,7 @@ the **plactic monoid** `TauCeti.Plactic α` of Lascoux and Schützenberger.
 
 * `List.KnuthEquiv.append`: Knuth equivalence is compatible with concatenation.
 * `List.KnuthEquiv.map`: it is preserved by a strictly monotone relabelling of the letters.
+* `List.KnuthEquiv.stdWord`: it is preserved by standardization.
 * `List.KnuthEquiv.filter`: it is preserved by keeping only the letters in an order-connected set,
   in particular the letters below a bound (`List.KnuthEquiv.filter_lt`) or those from a bound on
   (`List.KnuthEquiv.filter_le`).
@@ -52,7 +54,7 @@ the **plactic monoid** `TauCeti.Plactic α` of Lascoux and Schützenberger.
 * A. Lascoux, M.-P. Schützenberger, *Le monoïde plaxique*, Quad. Ric. Sci. 109 (1981).
 * W. Fulton, *Young Tableaux*, Cambridge University Press (1997), Section 2.1.
 * R. P. Stanley, *Enumerative Combinatorics*, vol. 2, Cambridge University Press (1999),
-  Definition A1.1.3.
+  Lemma 7.11.6, pp. 321--322, and Definition A1.1.3.
 * C. Defant, AxiomMath/EnumerativeCombinatorics,
   https://github.com/AxiomMath/EnumerativeCombinatorics, commit
   21382f1a5df31de0b713e59fd2bd0f8318cd6bfa, Apache-2.0. The definitions follow
@@ -236,6 +238,63 @@ theorem KnuthEquiv.pair_sublist_iff [PartialOrder α] {u v : List α} {a b : α}
   have hf := h.filter (p := (· ∈ Set.Icc a b)) <| by
     simpa only [decide_eq_true_eq, Set.ofPred_mem_eq] using Set.ordConnected_Icc
   rw [key, key, hf.pairwise_not_gt_iff]
+
+/-- The ranks of three consecutive letters compare as the letters themselves do. -/
+private theorem exists_stdWord_append_triple [LinearOrder α] (p q : List α) (a b c : α) :
+    ∃ (P Q : List ℕ) (A B C : ℕ), P.length = p.length ∧
+      (p ++ a :: b :: c :: q).stdWord = P ++ A :: B :: C :: Q ∧
+      (B < A ↔ b < a) ∧ (A ≤ C ↔ a ≤ c) ∧ (C < B ↔ c < b) := by
+  set w := p ++ a :: b :: c :: q
+  have hlen : w.length = p.length + 3 + q.length := by simp [w]; omega
+  have h₀ : p.length < w.stdWord.length := by simp; omega
+  have h₁ : p.length + 1 < w.stdWord.length := by simp; omega
+  have h₂ : p.length + 2 < w.stdWord.length := by simp; omega
+  let P := w.stdWord.take p.length
+  let Q := w.stdWord.drop (p.length + 3)
+  have hP : P.length = p.length := by simp [P]; omega
+  have hsplit : w.stdWord =
+      P ++ w.stdWord[p.length] :: w.stdWord[p.length + 1] :: w.stdWord[p.length + 2] :: Q := by
+    dsimp only [P, Q]
+    rw [← drop_eq_getElem_cons h₂, ← drop_eq_getElem_cons h₁,
+      ← drop_eq_getElem_cons h₀, take_append_drop]
+  have ha : w[p.length]'(by omega) = a := by simp [w]
+  have hb : w[p.length + 1]'(by omega) = b := by simp [w]
+  have hc : w[p.length + 2]'(by omega) = c := by simp [w]
+  refine ⟨P, Q, _, _, _, hP, hsplit, ?_, ?_, ?_⟩
+  · simpa only [ha, hb] using
+      (getElem_stdWord_lt_getElem_stdWord_iff_of_lt (w := w) (i := p.length)
+        (j := p.length + 1) (by omega) (by omega))
+  · simpa only [ha, hc] using
+      (getElem_stdWord_le_getElem_stdWord_iff (w := w) (i := p.length)
+        (j := p.length + 2) (by omega) (by omega))
+  · simpa only [hb, hc] using
+      (getElem_stdWord_lt_getElem_stdWord_iff_of_lt (w := w) (i := p.length + 1)
+        (j := p.length + 2) (by omega) (by omega))
+
+/-- **Standardization preserves Knuth equivalence.** If two words `u` and `v` over a linearly
+ordered alphabet are Knuth equivalent, then their standardizations are Knuth equivalent. Each
+Knuth relation exchanges two distinct adjacent letters, and their ranks satisfy the same
+inequalities as the letters themselves. -/
+theorem KnuthEquiv.stdWord [LinearOrder α] {u v : List α} (h : KnuthEquiv u v) :
+    KnuthEquiv u.stdWord v.stdWord := by
+  refine h.lift List.stdWord fun u v hmove => ?_
+  cases hmove with
+  | @xzy p q x y z hxy hyz =>
+    obtain ⟨P, Q, X, Z, Y, hP, h₁, -, hXY, hYZ⟩ := exists_stdWord_append_triple p q x z y
+    have h₂ := stdWord_append_cons_cons_swap (q := y :: q) (hxy.trans_lt hyz).ne hP h₁
+    simp only [append_assoc, cons_append, nil_append]
+    rw [h₁, h₂]
+    simpa only [append_assoc, cons_append, nil_append] using
+      (KnuthMove.xzy P Q (hXY.mpr hxy) (hYZ.mpr hyz)).knuthEquiv
+  | @yxz p q x y z hxy hyz =>
+    obtain ⟨P, Q, Y, X, Z, hP, h₁, hXY, hYZ, -⟩ := exists_stdWord_append_triple p q y x z
+    have h₁' : ((p ++ [y]) ++ x :: z :: q).stdWord = (P ++ [Y]) ++ X :: Z :: Q := by
+      simpa only [append_assoc, cons_append, nil_append] using h₁
+    have h₂ := stdWord_append_cons_cons_swap (hxy.trans_le hyz).ne (by simp [hP]) h₁'
+    simp only [append_assoc, cons_append, nil_append] at h₂ ⊢
+    rw [h₁, h₂]
+    simpa only [append_assoc, cons_append, nil_append] using
+      (KnuthMove.yxz P Q (hXY.mpr hxy) (hYZ.mpr hyz)).knuthEquiv
 
 end List
 

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Fin.Tuple.Sort
 public import TauCeti.Data.Finset.Inversions
+import TauCeti.Data.Fin.Tuple.Sort
 import TauCeti.Order.Monotone.Basic
 
 /-!
@@ -38,6 +39,8 @@ are ranked from left to right. It is the inverse of Mathlib's stable sort `Tuple
   weak inequalities between their letters agree at all pairs of positions `x < y`.
 * `Tuple.standardize_comp_of_strictMono`: a strictly monotone relabelling of the letters does not
   change the standardization.
+* `Tuple.standardize_comp_swap`: exchanging two adjacent entries of different values composes
+  the standardization with their transposition.
 * `Tuple.standardize_mul_standardize`: the product of the standardizations of `i` and `j` is the
   standardization of the word `x ↦ (i (standardize j x), j x)` in the lexicographic order.
 
@@ -183,5 +186,12 @@ theorem standardize_mul_standardize (i : Fin n → α) (j : Fin n → β) :
   simp only [Equiv.Perm.mul_apply, standardize_lt_standardize_iff, Prod.Lex.toLex_lt_toLex,
     toLex_inj, Prod.mk.injEq] at hxy ⊢
   tauto
+
+/-- Exchanging two adjacent entries of different values composes the standardization with their
+transposition. -/
+theorem standardize_comp_swap {v : Fin n → α} {i j : Fin n} (hij : (j : ℕ) = i + 1)
+    (hv : v i ≠ v j) :
+    standardize (v ∘ Equiv.swap i j) = standardize v * Equiv.swap i j := by
+  rw [standardize_def, sort_comp_swap hij hv, mul_inv_rev, Equiv.swap_inv, ← standardize_def]
 
 end Tuple
