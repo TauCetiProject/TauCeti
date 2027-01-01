@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.GradedModuleCat.Idempotent.Induction
-public import TauCeti.RingTheory.Morita.Corner.Induction.BaseModule
 
 /-!
 # Graded dimensions of induced modules
@@ -68,15 +67,6 @@ instance finite_gradedInductionObj (N : GradedModuleCat.{v} 𝒜)
     Module.Finite k (he.gradedInductionObj he₀ φ hφ N) :=
   Induction.finite_baseModule
 
-/-- Insertion `n ↦ be ⊗ n` of an element `b` of degree `s` raises degrees by `s`. -/
-private theorem isHomogeneous_tmulLinearMap (N : GradedModuleCat.{v} 𝒜) {x : B} {s : ℤ}
-    (hx : x ∈ ℬ s) :
-    LinearMap.IsHomogeneous (tmulLinearMap (k := k) (N := N) he φ x) N.grading.piece
-      (he.gradedInductionObj he₀ φ hφ N).grading.piece s :=
-  LinearMap.isHomogeneous_def.2 fun p n hn ↦ by
-    rw [tmulLinearMap_apply, add_comm]
-    exact he.tmul_mem_gradedInductionObj_piece he₀ φ hφ N hx hn
-
 variable {κ : Type*} [Fintype κ] (x : κ → he.InductionBimodule (RingHomClass.toRingHom φ))
   {c : B} {f : κ → A} {d : κ → ℤ} (N : GradedModuleCat.{v} 𝒜)
   (hcx : ∀ u, c * (x u).val = (x u).val * (φ (f u)).val)
@@ -118,6 +108,7 @@ private theorem finrank_smul_gradedInductionObj_piece [Module.Finite k N] (p : �
     Module.finrank k ↥(c • (he.gradedInductionObj he₀ φ hφ N).grading.piece p) =
       ∑ u, Module.finrank k ↥(f u • N.grading.piece (p - d u)) := by
   let M := he.gradedInductionObj he₀ φ hφ N
+  have := M.gradedSMul
   rw [← Module.finrank_pi_fintype k]
   let Ψ : (∀ u, ↥(f u • N.grading.piece (p - d u))) →ₗ[k] M :=
     sumTmul he φ b ∘ₗ LinearMap.piMap fun u ↦ (f u • N.grading.piece (p - d u)).subtype
@@ -134,7 +125,7 @@ private theorem finrank_smul_gradedInductionObj_piece [Module.Finite k N] (p : �
     · rintro _ ⟨n, rfl⟩
       choose m hm hmn using fun u ↦ (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 (n u).property
       have h := (decompose_smul_sumTmul he he₀ φ hφ b N hcb hd m p).symm.trans
-        (smul_coe_decompose hc₀ M _ p).symm
+        (DirectSum.coe_decompose_smul_of_left_mem_zero ℬ M.grading.piece hc₀)
       simp only [DirectSum.decompose_of_mem_same _ (hm _), hmn] at h
       rw [hΨ_apply, h]
       exact Submodule.smul_mem_pointwise_smul _ _ _ (SetLike.coe_mem _)
@@ -143,7 +134,8 @@ private theorem finrank_smul_gradedInductionObj_piece [Module.Finite k N] (p : �
       refine ⟨fun u ↦ ⟨f u • (DirectSum.decompose N.grading.piece (n u) (p - d u) : N),
         Submodule.smul_mem_pointwise_smul _ _ _ (SetLike.coe_mem _)⟩, ?_⟩
       rw [hΨ_apply, ← decompose_smul_sumTmul he he₀ φ hφ b N hcb hd n p, hn,
-        ← smul_coe_decompose hc₀ M, DirectSum.decompose_of_mem_same _ hz]
+        DirectSum.coe_decompose_smul_of_left_mem_zero ℬ M.grading.piece hc₀,
+        DirectSum.decompose_of_mem_same _ hz]
   rw [← hrange, LinearMap.finrank_range_of_inj hΨ]
 
 include hc₀ hcb hd in

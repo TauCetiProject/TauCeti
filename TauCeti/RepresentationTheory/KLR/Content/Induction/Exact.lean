@@ -83,9 +83,7 @@ private theorem val_val_shuffleVector
     (shuffleVector (P := P) (β := β) (ν := ν) ω u).val.val =
       ((ω u).map psi).prod * concatIdempotent P n m β ν := by
   rw [shuffleVector, IsIdempotentElem.InductionBimodule.val_mk,
-    IsIdempotentElem.Corner.val_mul, val_compress_contentIdempotent,
-    val_contentConcatIdempotent, (isMulCentral_contentIdempotent (β + ν)).comm, mul_assoc,
-    contentIdempotent_add_mul_concatIdempotent]
+    val_compress_mul_corner, val_contentConcatIdempotent]
 
 open scoped Classical in
 /-- A right linear combination of the shuffle crossings, read in `Rₙ₊ₘ`, is the shuffle expansion

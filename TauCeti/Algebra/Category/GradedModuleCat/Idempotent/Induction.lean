@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Category.GradedModuleCat.Idempotent.Corner
 public import TauCeti.Algebra.Category.GradedModuleCat.RestrictScalars
 public import TauCeti.Algebra.Module.GradedModule.ChangeScalars
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Grading.Basic
+public import TauCeti.RingTheory.Morita.Corner.Induction.BaseModule
 public import TauCeti.RingTheory.Morita.Corner.Induction.Decomposition
 import TauCeti.Algebra.DirectSum.DecompositionPi
 import TauCeti.Algebra.DirectSum.Internal
@@ -61,6 +62,8 @@ The shift comparison and its component lemmas are adapted from
 ## Main results
 
 * `IsIdempotentElem.tmul_mem_gradedInductionObj_piece`: `be ⊗ n` has degree `|b| + |n|`.
+* `IsIdempotentElem.isHomogeneous_tmulLinearMap`: insertion `n ↦ be ⊗ n` of a homogeneous `b`
+  raises degrees by `|b|`.
 * `IsIdempotentElem.gradedInductionObj_isHomogeneous_of_tmul`: a linear map out of the induced
   module is homogeneous once it is so on the tensors of homogeneous elements.
 * `IsIdempotentElem.isHomogeneous_mapCorner`: right multiplication by a homogeneous
@@ -240,6 +243,15 @@ theorem tmul_mem_gradedInductionObj_piece (N : GradedModuleCat.{v} 𝒜) {p q : 
     (Induction.tmul he (RingHomClass.toRingHom φ) b n : he.gradedInductionObj he₀ φ hφ N) ∈
       (he.gradedInductionObj he₀ φ hφ N).grading.piece (p + q) :=
   (mem_inductionGrading_piece he he₀ φ hφ N).2 (tmul_mem_intInductionGrading he he₀ φ hφ N hb hn)
+
+/-- Insertion `n ↦ be ⊗ n` of an element `b` of degree `s` raises degrees by `s`. -/
+theorem isHomogeneous_tmulLinearMap (N : GradedModuleCat.{v} 𝒜) {b : B} {s : ℤ}
+    (hb : b ∈ ℬ s) :
+    LinearMap.IsHomogeneous (Induction.tmulLinearMap (k := k) (N := N) he φ b) N.grading.piece
+      (he.gradedInductionObj he₀ φ hφ N).grading.piece s :=
+  LinearMap.isHomogeneous_def.2 fun p n hn ↦ by
+    rw [Induction.tmulLinearMap_apply, add_comm]
+    exact he.tmul_mem_gradedInductionObj_piece he₀ φ hφ N hb hn
 
 /-- A `B`-linear map out of the graded induced module is homogeneous of degree `s` once it raises
 degrees by `s` on the tensors `be ⊗ n` of homogeneous elements. -/

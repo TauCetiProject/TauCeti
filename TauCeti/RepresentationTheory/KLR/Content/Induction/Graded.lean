@@ -27,6 +27,7 @@ set is finite, as for the ungraded functor `TauCeti.KLR.QuiverHeckeAlgebra.induc
 
 ## Main definitions
 
+* `TauCeti.KLR.QuiverHeckeAlgebra.contentTensorGrading`: the total-degree grading of `R(β) ⊗ R(ν)`.
 * `TauCeti.KLR.QuiverHeckeAlgebra.gradedInductionObj`: the graded induced module `Ind_{β,ν} N`.
 * `TauCeti.KLR.QuiverHeckeAlgebra.inductionProduct`: the induction product `M ∘ N`.
 
@@ -34,6 +35,8 @@ set is finite, as for the ungraded functor `TauCeti.KLR.QuiverHeckeAlgebra.induc
 
 * `TauCeti.KLR.QuiverHeckeAlgebra.contentConcat_mem_grading`: concatenation of fixed-content
   algebras preserves degrees.
+* `TauCeti.KLR.QuiverHeckeAlgebra.psi_prod_mul_concatIdempotent_mul_e_mem_gradedPiece`: the degree
+  of a crossing `ψ_ω e(β, ν) e(q)` for a reduced word `ω`.
 
 ## References
 
@@ -46,7 +49,7 @@ public section
 noncomputable section
 
 open TauCeti.GradedModuleCat
-open scoped TensorProduct
+open scoped TensorProduct TauCeti.OuterGrading
 
 namespace TauCeti.KLR.QuiverHeckeAlgebra
 
@@ -68,7 +71,58 @@ theorem contentConcatIdempotent_mem_contentGradedPiece :
   rw [mem_contentGradedPiece_iff, val_contentConcatIdempotent]
   exact concatIdempotent_mem_gradedPiece P n m β ν
 
+section Crossings
+
+variable {P n m β ν}
+
+/-- The sequence idempotent `e(q)` moves through a shuffle crossing `ψ_ω e(β, ν)`. -/
+theorem e_mul_psi_prod_mul_concatIdempotent (ω : List (Fin (n + m - 1)))
+    (q : Fin (n + m) → I) :
+    e q * ((ω.map psi).prod * concatIdempotent P n m β ν) =
+      (ω.map psi).prod * concatIdempotent P n m β ν *
+        (concatIdempotent P n m β ν * e (q ∘ (permCoxeterSystem (n + m)).wordProd ω)) := by
+  rw [← mul_assoc, e_mul_psi_prod_wordProd, mul_assoc,
+    ← (commute_concatIdempotent_e P n m β ν _).eq, mul_assoc,
+    ← mul_assoc (concatIdempotent P n m β ν), (isIdempotentElem_concatIdempotent P n m β ν).eq]
+
+/-- The crossing `ψ_ω e(β, ν) e(q)` of a reduced word `ω` is homogeneous, of the degree of the
+permutation of `ω` at the colours `q`. -/
+theorem psi_prod_mul_concatIdempotent_mul_e_mem_gradedPiece
+    {ω : List (Fin (n + m - 1))} (hω : (permCoxeterSystem (n + m)).IsReduced ω)
+    (q : Fin (n + m) → I) :
+    (ω.map psi).prod * concatIdempotent P n m β ν * (concatIdempotent P n m β ν * e q) ∈
+      gradedPiece P (n + m) (A.permutationDegree ((permCoxeterSystem (n + m)).wordProd ω) q) := by
+  rw [mul_assoc, ← mul_assoc (concatIdempotent P n m β ν),
+    (isIdempotentElem_concatIdempotent P n m β ν).eq, ← A.wordDegree_eq_permutationDegree ω hω]
+  have h := psi_prod_mul_e_mem_gradedPiece P ω q
+  rw [← Fin.append_castAdd_natAdd (f := q)] at h ⊢
+  rw [concatIdempotent_mul_e_append]
+  split_ifs
+  · exact h
+  · simp
+
+end Crossings
+
 variable [Fact P.IsHomogeneous]
+
+/-- The total-degree grading of `R(β) ⊗ R(ν)`. -/
+-- The semiring structures of the factors are taken from their ring structures, since that is the
+-- grading over which outer tensor products of graded modules are formed; instance search finds
+-- others, which agree with these only after unfolding. The type is left to be inferred for the
+-- same reason.
+abbrev contentTensorGrading :=
+  @outerGrading k _ _ _ _ Ring.toSemiring Ring.toSemiring _ _ _ _ (contentGradedPiece P (n := n) β)
+    (contentGradedPiece P (n := m) ν) _ _
+
+variable {P n m β ν} in
+/-- The tensor `x ⊗ y` of elements of `R(β)` and `R(ν)` of degrees `p` and `q` has degree
+`p + q`. -/
+theorem tmul_mem_contentTensorGrading {p q : ℤ}
+    {x : (isIdempotentElem_contentIdempotent (P := P) (n := n) β).Corner}
+    {y : (isIdempotentElem_contentIdempotent (P := P) (n := m) ν).Corner}
+    (hx : x ∈ contentGradedPiece P β p) (hy : y ∈ contentGradedPiece P ν q) :
+    x ⊗ₜ[k] y ∈ contentTensorGrading P n m β ν (p + q) :=
+  InternalGrading.tmul_mem_tensorProduct_ofDecomposition _ _ hx hy
 
 variable {n m β ν} in
 /-- **Concatenation of fixed-content algebras is graded**: `ι : R(β) ⊗ R(ν) → R(β + ν)` preserves
@@ -76,8 +130,7 @@ total degree. -/
 theorem contentConcat_mem_grading ⦃d : ℤ⦄
     ⦃z : (isIdempotentElem_contentIdempotent (P := P) (n := n) β).Corner ⊗[k]
       (isIdempotentElem_contentIdempotent (P := P) (n := m) ν).Corner⦄
-    (hz : z ∈ outerGrading (contentGradedPiece P (n := n) β)
-      (contentGradedPiece P (n := m) ν) d) :
+    (hz : z ∈ contentTensorGrading P n m β ν d) :
     contentConcat P n m β ν z ∈ (isIdempotentElem_contentConcatIdempotent P n m β ν).grading
       (contentGradedPiece P (β + ν)) d := by
   refine InternalGrading.tensorProduct_piece_le_of_add_eq
@@ -95,30 +148,28 @@ variable {P n m β ν}
 over `R(β) ⊗ R(ν)` to graded modules over `R(β + ν)`. -/
 -- This is a definition rather than an abbreviation so that the base ring action on the carrier
 -- is found from the graded module, without unfolding the induced module.
-def gradedInductionObj (N : GradedModuleCat.{v}
-      (outerGrading (contentGradedPiece P (n := n) β) (contentGradedPiece P (n := m) ν))) :
+def gradedInductionObj (N : GradedModuleCat.{v} (contentTensorGrading P n m β ν)) :
     GradedModuleCat.{max u₁ u₂ v} (contentGradedPiece P (n := n + m) (β + ν)) :=
   (isIdempotentElem_contentConcatIdempotent P n m β ν).gradedInductionObj
-    (𝒜 := outerGrading (contentGradedPiece P (n := n) β) (contentGradedPiece P (n := m) ν))
+    (𝒜 := contentTensorGrading P n m β ν)
     (contentConcatIdempotent_mem_contentGradedPiece P n m β ν) (contentConcat P n m β ν)
     (contentConcat_mem_grading P) N
 
 /-- The graded induced module `Ind_{β,ν} N` is the graded module induced along `ι` from the corner
 of `e(β, ν)`. -/
-theorem gradedInductionObj_def (N : GradedModuleCat.{v}
-      (outerGrading (contentGradedPiece P (n := n) β) (contentGradedPiece P (n := m) ν))) :
+theorem gradedInductionObj_def (N : GradedModuleCat.{v} (contentTensorGrading P n m β ν)) :
     gradedInductionObj N =
       (isIdempotentElem_contentConcatIdempotent P n m β ν).gradedInductionObj
-        (𝒜 := outerGrading (contentGradedPiece P (n := n) β) (contentGradedPiece P (n := m) ν))
+        (𝒜 := contentTensorGrading P n m β ν)
         (contentConcatIdempotent_mem_contentGradedPiece P n m β ν) (contentConcat P n m β ν)
         (contentConcat_mem_grading P) N :=
   (rfl)
 
 /-- Graded induction preserves finiteness over the base ring. -/
-instance finite_gradedInductionObj (N : GradedModuleCat.{v}
-      (outerGrading (contentGradedPiece P (n := n) β) (contentGradedPiece P (n := m) ν)))
-    [Module.Finite k N] : Module.Finite k (gradedInductionObj N) :=
-  IsIdempotentElem.finite_gradedInductionObj _ _ _ _ N
+instance finite_gradedInductionObj (N : GradedModuleCat.{v} (contentTensorGrading P n m β ν))
+    [Module.Finite k N] : Module.Finite k (gradedInductionObj N) := by
+  rw [gradedInductionObj_def]
+  exact IsIdempotentElem.finite_gradedInductionObj _ _ _ _ N
 
 /-- **The induction product** `M ∘ N = Ind_{β,ν} (M ⊠ N)` of a graded `R(β)`-module and a graded
 `R(ν)`-module. -/
@@ -126,5 +177,10 @@ abbrev inductionProduct (M : GradedModuleCat.{v} (contentGradedPiece P (n := n) 
     (N : GradedModuleCat.{w} (contentGradedPiece P (n := m) ν)) :
     GradedModuleCat.{max u₁ u₂ v w} (contentGradedPiece P (n := n + m) (β + ν)) :=
   gradedInductionObj (outerTensorObj M N)
+
+/-- The induction product is the graded induction of the outer tensor product. -/
+theorem inductionProduct_def (M : GradedModuleCat.{v} (contentGradedPiece P (n := n) β))
+    (N : GradedModuleCat.{w} (contentGradedPiece P (n := m) ν)) :
+    inductionProduct M N = gradedInductionObj (outerTensorObj M N) := (rfl)
 
 end TauCeti.KLR.QuiverHeckeAlgebra

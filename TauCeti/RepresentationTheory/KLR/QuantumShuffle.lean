@@ -7,9 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.Laurent
 public import TauCeti.RepresentationTheory.KLR.Content.Basic
-public import TauCeti.RepresentationTheory.KLR.CrossingDegree
 import TauCeti.Data.Fin.Tuple.Basic
-import TauCeti.GroupTheory.Perm.Fin
 
 /-!
 # The quantum shuffle product

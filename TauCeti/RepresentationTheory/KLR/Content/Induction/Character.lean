@@ -12,8 +12,9 @@ public import TauCeti.RepresentationTheory.KLR.QuantumShuffle
 /-!
 # Characters of induction products
 
-Let `k` be a field, and let `M` and `N` be finite-dimensional graded modules over the fixed-content
-quiver Hecke algebras `R(β)` and `R(ν)`. Their induction product `M ∘ N = Ind_{β,ν} (M ⊠ N)` is a
+Let `k` be a field, let the parameters of the quiver Hecke algebras be homogeneous, so that the
+fixed-content algebras `R(β)` are graded, and let `M` and `N` be finite-dimensional graded modules
+over `R(β)` and `R(ν)`. Their induction product `M ∘ N = Ind_{β,ν} (M ⊠ N)` is a
 finite-dimensional graded `R(β + ν)`-module. This file proves that its character is the quantum
 shuffle product of the characters of `M` and `N`:
 
@@ -47,7 +48,7 @@ public section
 noncomputable section
 
 open CategoryTheory LaurentPolynomial TauCeti.GradedModuleCat
-open scoped TensorProduct
+open scoped TensorProduct TauCeti.OuterGrading
 
 namespace TauCeti.KLR.QuiverHeckeAlgebra
 
@@ -60,43 +61,6 @@ section CommRing
 
 variable [CommRing k] {P : Parameters A k}
 
-/-- Concatenation sends `e(i) ⊗ e(j)`, taken in `R(β) ⊗ R(ν)`, to `e(β, ν) e(ij)`, for sequences `i`
-and `j` of any content. Here `ij` is given by its two blocks. -/
-private theorem val_val_contentConcat_compress_e_tmul_compress_e (q : Fin (n + m) → I) :
-    (contentConcat P n m β ν
-      ((isIdempotentElem_contentIdempotent (P := P) β).compress (e (q ∘ Fin.castAdd m)) ⊗ₜ[k]
-        (isIdempotentElem_contentIdempotent (P := P) ν).compress
-          (e (q ∘ Fin.natAdd n)))).val.val = concatIdempotent P n m β ν * e q := by
-  rw [val_val_contentConcat_tmul, val_compress_contentIdempotent, val_compress_contentIdempotent,
-    ← Algebra.TensorProduct.tmul_mul_tmul, map_mul, ← concatIdempotent_def,
-    concat_e_comp_castAdd_tmul_e_comp_natAdd]
-
-/-- The sequence idempotent `e(q)` moves through a shuffle crossing `ψ_ω e(β, ν)`. -/
-private theorem e_mul_psi_prod_mul_concatIdempotent (ω : List (Fin (n + m - 1)))
-    (q : Fin (n + m) → I) :
-    e q * ((ω.map psi).prod * concatIdempotent P n m β ν) =
-      (ω.map psi).prod * concatIdempotent P n m β ν *
-        (concatIdempotent P n m β ν * e (q ∘ (permCoxeterSystem (n + m)).wordProd ω)) := by
-  rw [← mul_assoc, e_mul_psi_prod_wordProd, mul_assoc,
-    ← (commute_concatIdempotent_e P n m β ν _).eq, mul_assoc,
-    ← mul_assoc (concatIdempotent P n m β ν), (isIdempotentElem_concatIdempotent P n m β ν).eq]
-
-/-- The crossing `ψ_ω e(β, ν) e(q)` of a reduced word `ω` is homogeneous, of the degree of the
-permutation of `ω` at the colours `q`. -/
-private theorem psi_prod_mul_concatIdempotent_mul_e_mem_gradedPiece
-    {ω : List (Fin (n + m - 1))} (hω : (permCoxeterSystem (n + m)).IsReduced ω)
-    (q : Fin (n + m) → I) :
-    (ω.map psi).prod * concatIdempotent P n m β ν * (concatIdempotent P n m β ν * e q) ∈
-      gradedPiece P (n + m) (A.permutationDegree ((permCoxeterSystem (n + m)).wordProd ω) q) := by
-  rw [mul_assoc, ← mul_assoc (concatIdempotent P n m β ν),
-    (isIdempotentElem_concatIdempotent P n m β ν).eq, ← A.wordDegree_eq_permutationDegree ω hω]
-  have h := psi_prod_mul_e_mem_gradedPiece P ω q
-  rw [← Fin.append_castAdd_natAdd (f := q)] at h ⊢
-  rw [concatIdempotent_mul_e_append]
-  split_ifs
-  · exact h
-  · simp
-
 variable [Fact P.IsHomogeneous]
 
 /-- The induction product `M ∘ N` of graded modules that are finite over the base ring, as a graded
@@ -106,6 +70,13 @@ abbrev inductionProductBaseFinite
     (N : (gradedBaseFiniteModules (contentGradedPiece P (n := m) ν)).FullSubcategory) :
     (gradedBaseFiniteModules (contentGradedPiece P (n := n + m) (β + ν))).FullSubcategory :=
   ⟨inductionProduct M.obj N.obj, gradedBaseFiniteModules_iff.2 inferInstance⟩
+
+/-- The graded module underlying `inductionProductBaseFinite M N` is the induction product. -/
+@[simp]
+theorem inductionProductBaseFinite_obj
+    (M : (gradedBaseFiniteModules (contentGradedPiece P (n := n) β)).FullSubcategory)
+    (N : (gradedBaseFiniteModules (contentGradedPiece P (n := m) ν)).FullSubcategory) :
+    (inductionProductBaseFinite M N).obj = inductionProduct M.obj N.obj := (rfl)
 
 end CommRing
 
@@ -117,8 +88,7 @@ open scoped Classical in
 `(n, m)`-shuffles `u` of `q^(deg(u, q ∘ u))` times the graded dimension of `(e(i) ⊗ e(j)) N`, where
 `ij = q ∘ u`. -/
 theorem smulGradedDimension_gradedInductionObj
-    (N : GradedModuleCat.{v}
-      (outerGrading (contentGradedPiece P (n := n) β) (contentGradedPiece P (n := m) ν)))
+    (N : GradedModuleCat.{v} (contentTensorGrading P n m β ν))
     [Module.Finite k N] (q : Fin (n + m) → I) :
     (gradedInductionObj N).smulGradedDimension
         ((isIdempotentElem_contentIdempotent (P := P) (β + ν)).compress (e q)) =
@@ -135,10 +105,7 @@ theorem smulGradedDimension_gradedInductionObj
     (fun u _ ↦ (permCoxeterSystem (n + m)).wordProd_reducedWord u)) N
     (compress_e_mem_contentGradedPiece P _ q) (fun u ↦ ?_) (fun u ↦ ?_)
   · refine Subtype.ext ?_
-    rw [IsIdempotentElem.Corner.val_mul, IsIdempotentElem.Corner.val_mul,
-      val_compress_contentIdempotent,
-      ((isMulCentral_contentIdempotent (β + ν)).comm (e q)).eq, mul_assoc,
-      IsIdempotentElem.mul_corner_val,
+    rw [val_compress_mul_corner, IsIdempotentElem.Corner.val_mul,
       val_val_inductionBimoduleShuffleBasis, e_mul_psi_prod_mul_concatIdempotent,
       CoxeterSystem.wordProd_reducedWord]
     exact congrArg (_ * ·) (val_val_contentConcat_compress_e_tmul_compress_e (q ∘ u.val)).symm
@@ -164,9 +131,10 @@ theorem contentCharacter_inductionProductBaseFinite
         (contentCharacter P ν (LaurentK0.of.{max u₁ u₂}
           (gradedBaseFiniteModulesExactStructure (contentGradedPiece P (n := m) ν)) N)) := by
   funext q
-  rw [contentCharacter_of_apply, SymmetrizableDatum.quantumShuffle_apply]
-  refine (smulGradedDimension_gradedInductionObj _ q).trans (Finset.sum_congr rfl fun u _ ↦ ?_)
-  rw [contentCharacter_of_apply, contentCharacter_of_apply, smulGradedDimension_outerTensorObj _ _
-    (compress_e_mem_contentGradedPiece P _ _) (compress_e_mem_contentGradedPiece P _ _)]
+  simp only [contentCharacter_of_apply, SymmetrizableDatum.quantumShuffle_apply,
+    inductionProduct_def, smulGradedDimension_gradedInductionObj]
+  refine Finset.sum_congr rfl fun u _ ↦ ?_
+  rw [smulGradedDimension_outerTensorObj _ _ (compress_e_mem_contentGradedPiece P _ _)
+    (compress_e_mem_contentGradedPiece P _ _)]
 
 end TauCeti.KLR.QuiverHeckeAlgebra

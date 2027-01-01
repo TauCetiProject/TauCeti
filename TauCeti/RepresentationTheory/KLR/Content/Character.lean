@@ -30,6 +30,8 @@ the sequences of content `ν` contribute.
 
 ## Main results
 
+* `TauCeti.KLR.QuiverHeckeAlgebra.contentCharacter_apply`: the coefficient of `i` is the idempotent
+  coordinate at `e(i)`.
 * `TauCeti.KLR.QuiverHeckeAlgebra.contentCharacter_of_apply`: the coefficient of `i` in `ch M` is
   `gdim(e(i) M)`.
 * `TauCeti.KLR.QuiverHeckeAlgebra.contentCharacter_apply_eq_zero`: sequences of content other than
@@ -64,6 +66,17 @@ def contentCharacter :
   LinearMap.pi fun i ↦ gradedBaseFiniteIdempotentCoordinate (isIdempotentElem_compress_e ν i)
     (compress_e_mem_contentGradedPiece P ν i)
 
+/-- The coefficient of `i` in the character of a class `x` is its idempotent coordinate at
+`e(i)`. -/
+theorem contentCharacter_apply
+    (x : LaurentK0.{max u₁ u₂}
+      (gradedBaseFiniteModulesExactStructure (contentGradedPiece P (n := n) ν)))
+    (i : Fin n → I) :
+    contentCharacter P ν x i =
+      gradedBaseFiniteIdempotentCoordinate (isIdempotentElem_compress_e ν i)
+        (compress_e_mem_contentGradedPiece P ν i) x :=
+  (rfl)
+
 /-- The coefficient of `i` in the character of `M` is the graded dimension of `e(i) M`. -/
 @[simp]
 theorem contentCharacter_of_apply
@@ -73,14 +86,16 @@ theorem contentCharacter_of_apply
         (gradedBaseFiniteModulesExactStructure (contentGradedPiece P (n := n) ν)) M) i =
       M.obj.smulGradedDimension
         ((isIdempotentElem_contentIdempotent (P := P) ν).compress (e i)) := by
-  rw [contentCharacter, LinearMap.pi_apply, gradedBaseFiniteIdempotentCoordinate_of]
+  rw [contentCharacter_apply, gradedBaseFiniteIdempotentCoordinate_of]
 
 /-- **Characters of `R(ν)`-modules are combinations of sequences of content `ν`.** -/
+@[simp]
 theorem contentCharacter_apply_eq_zero {i : Fin n → I} (hi : content i ≠ ν)
     (x : LaurentK0.{max u₁ u₂}
       (gradedBaseFiniteModulesExactStructure (contentGradedPiece P (n := n) ν))) :
     contentCharacter P ν x i = 0 := by
   have h : LinearMap.proj i ∘ₗ contentCharacter P ν = 0 := LaurentK0.hom_ext _ fun M ↦ by simp [hi]
-  exact LinearMap.congr_fun h x
+  simpa only [LinearMap.comp_apply, LinearMap.proj_apply, LinearMap.zero_apply] using
+    LinearMap.congr_fun h x
 
 end TauCeti.KLR.QuiverHeckeAlgebra
