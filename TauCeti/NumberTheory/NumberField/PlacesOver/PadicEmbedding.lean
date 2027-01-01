@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.AbsoluteValue.Place
-public import TauCeti.Analysis.AbsoluteValue.ValuationSubring
 public import TauCeti.NumberTheory.Padics.Complex.Basic
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Embedding
 import TauCeti.NumberTheory.NumberField.PlacesOver.ValuationSubring
@@ -22,8 +21,6 @@ about a subfield of `ℚ_pᵃˡᵍ`.
 
 ## Main results
 
-* `AbsoluteValue.valuationSubring_eq_comap_integerValuationSubring`: the valuation subring of
-  `x ↦ ‖e x‖` is the preimage of the ring of integers of `ℚ_pᵃˡᵍ`.
 * `AbsoluteValue.Place.exists_forall_apply_eq_norm_padicAlgCl`: every finite place of `L` over `p`
   is given by an embedding in `ℚ_pᵃˡᵍ`.
 
@@ -34,19 +31,7 @@ about a subfield of `ℚ_pᵃˡᵍ`.
 
 public section
 
-namespace AbsoluteValue
-
-/-- The valuation subring of a nonarchimedean absolute value `x ↦ ‖e x‖`, for an embedding `e` in
-`ℚ_pᵃˡᵍ`, is the preimage under `e` of the ring of integers of `ℚ_pᵃˡᵍ`. -/
-theorem valuationSubring_eq_comap_integerValuationSubring {L : Type*} [Field L] {p : ℕ}
-    [Fact p.Prime] {w : AbsoluteValue L ℝ} (hw : IsNonarchimedean w) {e : L →+* PadicAlgCl p}
-    (he : ∀ x, w x = ‖e x‖) :
-    w.valuationSubring hw = (PadicAlgCl.integerValuationSubring p).comap e := by
-  ext x
-  rw [ValuationSubring.mem_comap, PadicAlgCl.mem_integerValuationSubring,
-    mem_valuationSubring_iff, he]
-
-namespace Place
+namespace AbsoluteValue.Place
 
 variable {L : Type*} [Field L] [CharZero L] [Algebra.IsAlgebraic ℚ L] {p : ℕ} [Fact p.Prime]
 
@@ -72,6 +57,4 @@ theorem exists_forall_apply_eq_norm_padicAlgCl {w : Place L}
     rw [← he, valuationSubring_eq_comap_integerValuationSubring hun (NumberField.place_apply e)]
   exact ⟨e, NumberField.place_apply e⟩
 
-end Place
-
-end AbsoluteValue
+end AbsoluteValue.Place

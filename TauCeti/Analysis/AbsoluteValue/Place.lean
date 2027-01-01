@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Tower
 public import Mathlib.RingTheory.Algebraic.Defs
 public import TauCeti.Analysis.AbsoluteValue.Action
 public import TauCeti.Analysis.AbsoluteValue.Equivalence
 
 import Mathlib.Analysis.Normed.Field.Ultra
+import TauCeti.Algebra.Algebra.Tower
 import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
 import TauCeti.Analysis.AbsoluteValue.Rpow
 
@@ -79,6 +81,8 @@ The comparisons with Mathlib's `NumberField.InfinitePlace` and `NumberField.Fini
   some prime number.
 * `AbsoluteValue.Place.under_smul`: the action does not change the restriction to a subfield that
   the group fixes pointwise.
+* `AbsoluteValue.Place.restrictScalars_smul`: the action of an automorphism over a subfield does not
+  depend on the subfield.
 * `AbsoluteValue.Place.mem_stabilizer_of_forall_apply_smul_sub_pow_lt_one`: an element satisfying
   the congruences `w (σ • x - x ^ q) < 1` whenever `w x ≤ 1` fixes the place `w`.
 * `AbsoluteValue.Place.existsUnique_isEquiv_of_isNontrivial_under`,
@@ -395,6 +399,17 @@ theorem mem_stabilizer_of_forall_apply_smul_sub_pow_lt_one (w : Place L) {σ : G
 theorem under_smul (K : Type*) [Field K] [CharZero K] [Algebra K L] [SMulCommClass G K L]
     (g : G) (w : Place L) : (g • w).under K = w.under K :=
   Subtype.ext <| AbsoluteValue.under_smul g w.val
+
+/-- An automorphism of `L` over `M` acts on places in the same way as an automorphism over a smaller
+field `k`. -/
+@[simp]
+theorem restrictScalars_smul {k M : Type*} [Field k] [Field M] [Algebra k M] [Algebra k L]
+    [Algebra M L] [IsScalarTower k M L] (σ : L ≃ₐ[M] L) (w : Place L) :
+    σ.restrictScalars k • w = σ • w :=
+  ext fun x ↦ by
+    have h : (σ.restrictScalars k)⁻¹ • x = σ⁻¹ • x := by
+      rw [inv_smul_eq_iff, AlgEquiv.restrictScalars_smul, smul_inv_smul]
+    rw [smul_apply, smul_apply, h]
 
 end MulAction
 

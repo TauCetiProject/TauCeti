@@ -9,7 +9,7 @@ public import Mathlib.FieldTheory.AbsoluteGaloisGroup
 public import TauCeti.FieldTheory.SolvablyClosed
 public import TauCeti.NumberTheory.NumberField.PlacesOver.Place
 import TauCeti.Analysis.AbsoluteValue.RamificationComparison
-import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.ArtinMap
+import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.AdicCompletion
 import TauCeti.NumberTheory.NumberField.ComplexEmbedding.IsReal
 import TauCeti.NumberTheory.NumberField.PlacesOver.DecompositionGroup
 import TauCeti.NumberTheory.NumberField.PlacesOver.InfinitePlace.Comparison

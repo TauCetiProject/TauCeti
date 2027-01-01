@@ -272,17 +272,8 @@ theorem exists_mem_norm_sub_lt_of_mem_adjoin (p : ℕ) [Fact p.Prime]
     (K : IntermediateField ℚ (AlgebraicClosure ℚ_[p])) {y : AlgebraicClosure ℚ_[p]}
     (hy : y ∈ IntermediateField.adjoin ℚ_[p] (K : Set (AlgebraicClosure ℚ_[p])))
     {ε : ℝ} (hε : 0 < ε) : ∃ y₀ ∈ K, ‖y - y₀‖ < ε := by
-  have hy' : y ∈ Algebra.adjoin ℚ_[p] (K : Set (AlgebraicClosure ℚ_[p])) := by
-    rwa [← IntermediateField.adjoin_toSubalgebra_of_isAlgebraic
-      fun x _ ↦ Algebra.IsAlgebraic.isAlgebraic x]
-  rw [Algebra.mem_adjoin_iff] at hy'
-  have hle : Subring.closure (Set.range (algebraMap ℚ_[p] _) ∪ K) ≤
-      K.toSubfield.toSubring.topologicalClosure := by
-    refine Subring.closure_le.2 ?_
-    rintro x (⟨c, rfl⟩ | hx)
-    · exact K.toSubfield.algebraMap_padic_mem_topologicalClosure c
-    · exact subset_closure hx
-  obtain ⟨y₀, hy₀, h⟩ := Metric.mem_closure_iff.1 (hle hy') ε hε
+  obtain ⟨y₀, hy₀, h⟩ :=
+    Metric.mem_closure_iff.1 (K.toSubfield.adjoin_padic_le_topologicalClosure hy) ε hε
   exact ⟨y₀, hy₀, by rwa [← dist_eq_norm]⟩
 
 end TauCeti

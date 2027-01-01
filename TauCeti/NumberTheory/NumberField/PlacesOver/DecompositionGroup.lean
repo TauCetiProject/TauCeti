@@ -7,7 +7,6 @@ module
 
 public import Mathlib.FieldTheory.KrullTopology
 public import TauCeti.Analysis.AbsoluteValue.Place
-import TauCeti.Algebra.Algebra.Tower
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.NumberTheory.NumberField.PlacesOver.ValuationSubring
@@ -63,15 +62,6 @@ instance compactSpace_stabilizer [Normal k L] (w : Place L) :
   refine isCompact_iff_compactSpace.mp (IsClosed.isCompact ?_)
   rw [stabilizer_eq]
   exact isClosed_stabilizer w.val
-
-/-- An automorphism over `M` acts on places in the same way as an automorphism over `k`. -/
-@[simp]
-theorem restrictScalars_smul {M : Type*} [Field M] [Algebra M L] [Algebra k M] [IsScalarTower k M L]
-    (σ : L ≃ₐ[M] L) (w : Place L) : σ.restrictScalars k • w = σ • w :=
-  ext fun x ↦ by
-    have h : (σ.restrictScalars k)⁻¹ • x = σ⁻¹ • x := by
-      rw [inv_smul_eq_iff, AlgEquiv.restrictScalars_smul, smul_inv_smul]
-    rw [smul_apply, smul_apply, h]
 
 variable (M : Type*) [Field M] [CharZero M] [Algebra M L] [Algebra k M] [IsScalarTower k M L]
   [Normal k M]
