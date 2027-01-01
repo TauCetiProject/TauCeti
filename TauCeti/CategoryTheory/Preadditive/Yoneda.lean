@@ -19,6 +19,7 @@ public import Mathlib.CategoryTheory.Yoneda
 
 import Mathlib.Algebra.Category.Grp.Limits
 import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
+import Mathlib.CategoryTheory.Limits.Yoneda
 
 /-!
 # The preadditive Yoneda and coYoneda functors
@@ -86,6 +87,8 @@ which is moreover additive.
   transformation `(-, X) ⟶ (G -, G X)` kills `(-, f)` exactly when `G` kills `f`.
 * `CategoryTheory.exact_preadditiveYoneda_map_iff`: exactness at a representable functor.
 * `CategoryTheory.preservesLimitsOfShape_preadditiveYoneda`: the embedding preserves small limits.
+* `CategoryTheory.preservesLimitsOfSize_preadditiveCoyoneda_obj`: the functor `Hom(X, -)` to
+  abelian groups preserves limits of every size.
 * `CategoryTheory.Functor.CorepresentableBy.homEquiv_zero` and
   `CategoryTheory.Functor.CorepresentableBy.homEquiv_symm_zero`: the corepresentation and its
   inverse preserve zero.
@@ -100,7 +103,7 @@ which is moreover additive.
 
 public section
 
-universe t v u u'
+universe w' w t v u u'
 
 open Opposite CategoryTheory.Limits
 
@@ -400,6 +403,15 @@ instance preservesLimitsOfShape_preadditiveYoneda (J : Type*) [Category* J] [Sma
     infer_instance
   exact preservesLimitsOfShape_of_reflects_of_preserves _
     ((Functor.whiskeringRight Cᵒᵖ AddCommGrpCat (Type v)).obj (forget AddCommGrpCat))
+
+/-- The functor `Hom(X, -)` from a preadditive category to abelian groups preserves limits of every
+size. Mathlib's `CategoryTheory.preservesLimits_preadditiveCoyoneda_obj` is the case of limits
+indexed by categories in the universe of the morphisms. -/
+instance preservesLimitsOfSize_preadditiveCoyoneda_obj (X : Cᵒᵖ) :
+    PreservesLimitsOfSize.{w', w} (preadditiveCoyoneda.obj X) where
+  preservesLimitsOfShape := ⟨⟨fun hc ↦
+    -- the underlying functor to types is `coyoneda.obj X`, by definition
+    ⟨isLimitOfReflects (forget AddCommGrpCat) (isLimitOfPreserves (coyoneda.obj X) hc)⟩⟩⟩
 
 namespace Functor.CorepresentableBy
 

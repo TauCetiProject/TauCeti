@@ -14,7 +14,7 @@ public import Mathlib.CategoryTheory.Preadditive.Yoneda.Basic
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Basic
 import TauCeti.Algebra.Homology.HomologicalComplex.Separating
 import TauCeti.CategoryTheory.Limits.Shapes.ZeroMorphisms
-import TauCeti.CategoryTheory.Preadditive.Yoneda.Limits
+import TauCeti.CategoryTheory.Preadditive.Yoneda
 
 /-!
 # Čech complexes under a change of coefficients
