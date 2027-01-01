@@ -126,4 +126,11 @@ lemma eRank_eq_zero_iff_eq_emptyOn [M.Loopless] : M.eRank = 0 ↔ M = emptyOn α
   rw [eRank_eq_zero_iff, eq_loopyOn_iff_loops, loops_eq_empty, and_iff_left rfl, eq_comm,
     ground_eq_empty_iff]
 
+/-- A loopless matroid of finite rank with a nonempty ground set has positive rank. -/
+lemma toNat_eRank_pos_of_ground_nonempty [M.RankFinite] [M.Loopless] (hE : M.E.Nonempty) :
+    0 < M.eRank.toNat := by
+  refine (toNat_eRank_pos_iff M).2 (pos_iff_ne_zero.2 fun h ↦ ?_)
+  rw [eRank_eq_zero_iff_eq_emptyOn.1 h] at hE
+  simp at hE
+
 end Matroid

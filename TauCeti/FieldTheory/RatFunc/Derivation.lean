@@ -136,6 +136,17 @@ theorem ratFuncD_div_eq_sum {K : Type*} [Field K] (f : RatFunc K) (hf : f ≠ 0)
   simp only [Differential.logDeriv, num_div_denom] at e
   exact e
 
+/-- The formal derivative of a rational function, expressed through its numerator and
+denominator by the quotient rule. -/
+theorem ratFuncD_eq_div {K : Type*} [Field K] (f : RatFunc K) :
+    ratFuncD K f =
+      algebraMap K[X] (RatFunc K)
+          (Polynomial.derivative f.num * f.denom - f.num * Polynomial.derivative f.denom) /
+        algebraMap K[X] (RatFunc K) (f.denom ^ 2) := by
+  conv_lhs => rw [← RatFunc.num_div_denom f]
+  rw [Derivation.leibniz_div]
+  simp only [Polynomial.ratFuncD_algebraMap, smul_eq_mul, map_sub, map_mul, map_pow]
+  ring
 end RatFunc
 
 namespace Finset
