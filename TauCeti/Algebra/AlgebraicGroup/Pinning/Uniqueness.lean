@@ -27,13 +27,12 @@ for split reductive groups, over a domain of characteristic zero.
 
 The proof is a computation in `Lie G`. Over a field `k` of characteristic zero, let two
 homomorphisms of Lie algebras from `Lie G` to a finite-dimensional Lie algebra agree on `Lie T` and
-on the simple root spaces. If `β`, `γ` and `β + γ` are positive roots, then the line `𝔤_{β + γ}` is
-spanned by a bracket of root vectors of `β` and `γ`, so by induction the two homomorphisms agree on
-all positive root spaces. If `(h, x, y)` is an `sl₂`-triple with `h ∈ Lie T` and `x` a positive root
-vector, then the images of `h` and `x` determine the image of `y`, so they agree on the negative
-root spaces too. Homomorphisms from the connected group `G` are determined by their differentials in
-characteristic zero, and the statement over `R` follows from the one over its fraction field,
-because the coordinate ring of `G` is flat over `R`.
+on the simple root spaces. If `(h, x, y)` is an `sl₂`-triple with `h ∈ Lie T` and `x` a simple root
+vector, then the images of `h` and `x` determine the image of `y`, so the two homomorphisms agree on
+the root spaces of the negatives of the simple roots too. These spaces and `Lie T` generate `Lie G`
+(`TauCeti.SplitMaximalTorus.eq_top_of_adjointWeightSpace_le`). Homomorphisms from the connected
+group `G` are determined by their differentials in characteristic zero, and the statement over `R`
+follows from the one over its fraction field, because the coordinate ring of `G` is flat over `R`.
 
 Homomorphisms are written contravariantly on coordinate Hopf algebras: `f : L ⟶ H` represents a
 homomorphism `Spec H → Spec L`, and `Derivation.dualCotangentMap f.hom` is its differential.
@@ -74,39 +73,6 @@ variable {k : Type u} [Field k] [CharZero k] {H : CommHopfAlgCat.{u} k}
 variable {M : Type*} [LieRing M] [LieAlgebra k M]
   {φ ψ : Dual k (Bialgebra.CotangentSpace k H) →ₗ⁅k⁆ M}
 
-/-- Two homomorphisms which agree at one nonzero vector of a root space agree on the root space. -/
-private theorem eq_on_adjointWeightSpace_of_mem
-    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
-    (T : SplitMaximalTorus k H r) {α : ULift.{u} (Fin r) →₀ ℤ} (hα : α ≠ 0)
-    {x : Dual k (Bialgebra.CotangentSpace k H)}
-    (hx : x ∈ Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd α))
-    (hx₀ : x ≠ 0) (h : φ x = ψ x) :
-    ∀ y ∈ Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd α),
-      φ y = ψ y := fun y hy ↦ by
-  obtain ⟨c, rfl⟩ := T.exists_smul_eq_of_mem_adjointWeightSpace hH hα hx hx₀ hy
-  rw [map_smul, map_smul, h]
-
-/-- Two homomorphisms which agree on the simple root spaces agree on the positive root spaces. -/
-private theorem IsPositiveRoot.eq_on_adjointWeightSpace
-    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
-    {T : SplitMaximalTorus k H r} {B : HopfIdeal k H} (hB : B.IsBorelOver k H)
-    (hBT : B ≤ T.definingIdeal)
-    (hsimple : ∀ α, T.IsSimpleRoot B α →
-      ∀ x ∈ Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd α),
-        φ x = ψ x)
-    {α : ULift.{u} (Fin r) →₀ ℤ} (hα : T.IsPositiveRoot B α) :
-    ∀ x ∈ Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd α),
-      φ x = ψ x := by
-  refine hα.induction (reductiveCommHopfAlgPropertyOver_iff_reductiveCommHopfAlgProperty.mpr hH)
-    hB hBT hsimple fun β γ hβ hγ hβγ h₁ h₂ ↦ ?_
-  obtain ⟨u, hu, hu₀⟩ := hβ.exists_mem_ne_zero
-  obtain ⟨v, hv, hv₀⟩ := hγ.exists_mem_ne_zero
-  refine T.eq_on_adjointWeightSpace_of_mem hH hβγ.ne_zero
-    (Derivation.lie_mem_adjointWeightSpace_ofAdd (A := ULift.{u} (Fin r) →₀ ℤ) rfl hu hv)
-    (T.lie_ne_zero_of_mem_adjointWeightSpace hH hβ.ne_zero hγ.ne_zero ?_ hu hu₀ hv hv₀) ?_
-  · exact (Submodule.ne_bot_iff _).mpr hβγ.exists_mem_ne_zero
-  · rw [LieHom.map_lie, LieHom.map_lie, h₁ u hu, h₂ v hv]
-
 /-- **Homomorphisms from the Lie algebra of a reductive group are determined on the torus and the
 simple root spaces.** Let `T` be a split maximal torus of a reductive group over a field of
 characteristic zero and `B` a Borel subgroup containing `T`. Two homomorphisms from the Lie algebra
@@ -120,26 +86,25 @@ theorem lieHom_ext [IsNoetherian k M]
     (hsimple : ∀ α, T.IsSimpleRoot B α →
       ∀ x ∈ Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd α),
         φ x = ψ x) : φ = ψ := by
-  have hH' := reductiveCommHopfAlgPropertyOver_iff_reductiveCommHopfAlgProperty.mpr hH
-  -- In a triple `(h, x, y)` with `x` a positive root vector, `h` and `x` determine `y`.
-  have hneg {α : ULift.{u} (Fin r) →₀ ℤ} (hα : T.IsPositiveRoot B α) :
-      ∀ x ∈ Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd (-α)),
-        φ x = ψ x := by
-    obtain ⟨x, hx, hx₀⟩ := hα.exists_mem_ne_zero
-    obtain ⟨h, hh, y, hy, t⟩ :=
-      T.exists_isSl2Triple_of_mem_adjointWeightSpace hH hα.ne_zero hx hx₀
-    refine T.eq_on_adjointWeightSpace_of_mem hH (neg_ne_zero.mpr hα.ne_zero) hy t.f_ne_zero
-      (IsSl2TripleOrZero.f_eq_of_isSl2TripleOrZero k (t.isSl2TripleOrZero.map φ) ?_)
-    rw [htorus h hh, hα.eq_on_adjointWeightSpace hH hB hBT hsimple x hx]
-    exact t.isSl2TripleOrZero.map ψ
-  suffices h : LinearMap.eqLocus (φ : _ →ₗ[k] M) (ψ : _ →ₗ[k] M) = ⊤ from
-    LieHom.ext fun x ↦ LinearMap.mem_eqLocus.mp (h.ge (Submodule.mem_top (x := x)))
-  rw [eq_top_iff, ← Derivation.sup_iSup_adjointWeightSpace_eq_top T.coordinateMap.hom]
-  refine sup_le htorus (iSup₂_le fun χ hχ x hx ↦ ?_)
-  obtain ⟨(α : ULift.{u} (Fin r) →₀ ℤ), rfl⟩ := Multiplicative.ofAdd.surjective χ
-  by_cases hα : T.IsPositiveRoot B α
-  · exact hα.eq_on_adjointWeightSpace hH hB hBT hsimple x hx
-  · exact hneg ((T.isPositiveRoot_neg_iff hH' hB hBT hχ).mpr hα) x (by rwa [neg_neg α])
+  -- The Lie subalgebra on which `φ` and `ψ` agree.
+  let S : LieSubalgebra k (Dual k (Bialgebra.CotangentSpace k H)) :=
+    { LinearMap.eqLocus (φ : _ →ₗ[k] M) (ψ : _ →ₗ[k] M) with
+      lie_mem' := fun hx hy ↦ LinearMap.mem_eqLocus.mpr <| by
+        rw [LieHom.coe_toLinearMap, LieHom.coe_toLinearMap, LieHom.map_lie, LieHom.map_lie]
+        exact congrArg₂ _ (LinearMap.mem_eqLocus.mp hx) (LinearMap.mem_eqLocus.mp hy) }
+  suffices h : S = ⊤ from
+    LieHom.ext fun x ↦ LinearMap.mem_eqLocus.mp (h.ge (LieSubalgebra.mem_top x))
+  refine T.eq_top_of_adjointWeightSpace_le hH hB hBT htorus
+    fun α hα ↦ ⟨hsimple α hα, fun z hz ↦ ?_⟩
+  -- In a triple `(h, x, y)` with `x` a simple root vector, `h` and `x` determine `y`.
+  have hα₀ := hα.isPositiveRoot.ne_zero
+  obtain ⟨x, hx, hx₀⟩ := hα.isPositiveRoot.exists_mem_ne_zero
+  obtain ⟨h, hh, y, hy, t⟩ := T.exists_isSl2Triple_of_mem_adjointWeightSpace hH hα₀ hx hx₀
+  obtain ⟨c, rfl⟩ :=
+    T.exists_smul_eq_of_mem_adjointWeightSpace hH (neg_ne_zero.mpr hα₀) hy t.f_ne_zero hz
+  refine S.smul_mem c (IsSl2TripleOrZero.f_eq_of_isSl2TripleOrZero k (t.isSl2TripleOrZero.map φ) ?_)
+  rw [htorus h hh, hsimple α hα x hx]
+  exact t.isSl2TripleOrZero.map ψ
 
 /-- `hom_ext_of_isBorelOver` over a field, for a target of finite type. -/
 private theorem hom_ext_of_finiteType {L : CommHopfAlgCat.{u} k} [Algebra.FiniteType k L]

@@ -57,6 +57,8 @@ e-variable to maximize an expected utility.
   real number, then the derivative vanishes at `∞`.
 * `TauCeti.EVarUtility.deriv_top_mul_sub_top_ne_bot_iff`: the derivative vanishes at `∞` if and only
   if the product `U.deriv ∞ * (x - ∞)` is not `-∞`.
+* `TauCeti.EVarUtility.deriv_eq_zero_of_apply_eq_apply_top`: the derivative vanishes at the points
+  `x < ∞` for which `U x = U ∞`.
 
 ## Provenance
 
@@ -440,6 +442,33 @@ theorem le_add_deriv_mul_sub {x y : ℝ≥0∞}
           rw [sub_zero]
           exact_mod_cast this) x
   · exact U.le_add_deriv_mul_sub_of_ne h0 htop
+
+/-- The derivative of a utility vanishes at the points `x < ∞` where the utility has already
+reached its greatest value `U ∞`. -/
+theorem deriv_eq_zero_of_apply_eq_apply_top {x : ℝ≥0∞} (hx : x ≠ ∞) (h : U x = U ∞) :
+    U.deriv x = 0 := by
+  have hclosed : IsClosed {y | U.deriv y = 0} := isClosed_eq U.continuous_deriv continuous_const
+  -- The derivative vanishes on `(x, ∞)`, by the tangent inequality at a point of this interval.
+  suffices hsub : Ioo x ∞ ⊆ {y | U.deriv y = 0} by
+    have hmem : x ∈ closure (Ioo x ∞) := by
+      rw [closure_Ioo hx]
+      exact left_mem_Icc.2 le_top
+    exact hclosed.closure_subset_iff.2 hsub hmem
+  rintro y ⟨hxy, hy⟩
+  have hy0 : y ≠ 0 := hxy.ne_bot
+  have hUy : U y = U x :=
+    ((OrderHomClass.mono U le_top).trans_eq h.symm).antisymm (OrderHomClass.mono U hxy.le)
+  have ht := U.le_add_deriv_mul_sub_of_ne hy0 hy.ne (x := x)
+  obtain ⟨u, hu⟩ : ∃ u : ℝ, U x = u :=
+    ⟨_, (EReal.coe_toReal (U.ne_top hx) (hUy ▸ U.ne_bot hy0)).symm⟩
+  obtain ⟨d, hd⟩ : ∃ d : ℝ, U.deriv y = d :=
+    ⟨_, (EReal.coe_toReal (U.deriv_ne_top hy0) (U.deriv_ne_bot y)).symm⟩
+  have hd0 : 0 ≤ d := EReal.coe_nonneg.1 (hd ▸ U.deriv_nonneg y)
+  have hlt : x.toReal < y.toReal := (ENNReal.toReal_lt_toReal hx hy.ne).2 hxy
+  rw [hUy, hu, hd, ← EReal.coe_ennreal_toReal hx, ← EReal.coe_ennreal_toReal hy.ne] at ht
+  norm_cast at ht
+  have hd' : d = 0 := by nlinarith
+  simp [hd, hd']
 
 /-! ### Monotonicity of the derivative -/
 

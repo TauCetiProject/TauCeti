@@ -41,6 +41,8 @@ system of lattices, and their extension of scalars is the polarization of the st
   `Λ × Λ* → O` identifies a reflexive lattice `Λ` with the dual of `Λ*`.
 * `TauCeti.PELDatum.PolarizedModuleChain.congrLineIso`: changing the line, for instance changing the
   trivialization of a trivial line, does not change the isomorphism class.
+* `TauCeti.PELDatum.PolarizedModuleChain.baseChangeSelfIso`: extension of scalars along the
+  identity.
 * `TauCeti.PELDatum.PolarizedModuleChain.baseChangeTowerIso`: extension of scalars in two steps.
 * `TauCeti.PELDatum.PolarizedModuleChain.standardBaseChangeIso`: the standard polarized chain is
   stable under extension of scalars.
@@ -301,6 +303,25 @@ noncomputable def Iso.baseChange {M : PolarizedModuleChain.{u, w, x} D R}
       (g := ((M.polarization.pairing Λ).baseChange₂ S).compr₂
         (e.lineEquiv.baseChange R S _ _).toLinearMap) <| by
     ext m n
+    simp
+
+/-- Extension of scalars of a polarized chain along the identity of `R` does not change it. -/
+@[expose, simps toIso lineEquiv]
+noncomputable def baseChangeSelfIso (M : PolarizedModuleChain.{u, w, x} D R) :
+    (M.baseChange R).Iso M where
+  toIso := M.toPeriodicSystem.baseChangeSelfIso
+  lineEquiv := TensorProduct.lid R M.line
+  -- As in `Iso.baseChange`, the equation is one of bilinear maps, checked on `1 ⊗ₜ m`.
+  pairing_equiv Λ := LinearMap.congr_fun₂
+      (f := (M.polarization.pairing Λ).compl₁₂ (Qₗ := R ⊗[R] M.obj Λ)
+        (Qₗ' := R ⊗[R] M.obj (D.dual Λ)) (M.toPeriodicSystem.baseChangeSelfIso.equiv Λ).toLinearMap
+        (M.toPeriodicSystem.baseChangeSelfIso.equiv (D.dual Λ)).toLinearMap)
+      (g := ((M.polarization.pairing Λ).baseChange₂ R).compr₂
+        (TensorProduct.lid R M.line).toLinearMap) <| by
+    ext m n
+    refine (congrArg₂ (fun x y ↦ M.polarization.pairing Λ x y)
+      (M.toPeriodicSystem.baseChangeSelfIso_equiv_tmul Λ 1 m)
+      (M.toPeriodicSystem.baseChangeSelfIso_equiv_tmul (D.dual Λ) 1 n)).trans ?_
     simp
 
 /-- Extension of scalars of a polarized chain in two steps `R → S → T` is extension of scalars along

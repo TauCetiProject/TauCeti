@@ -9,9 +9,9 @@ public import TauCeti.AlgebraicGeometry.Curves.DualGraph.Basic
 public import TauCeti.AlgebraicGeometry.Curves.Node.Normalization.Basic
 public import TauCeti.AlgebraicGeometry.Curves.Normalization
 public import TauCeti.AlgebraicGeometry.IrreducibleOfConnectedDomainStalk
+import TauCeti.AlgebraicGeometry.Cohomology.Clopen
 import TauCeti.AlgebraicGeometry.Curves.Smooth.Basic
 import TauCeti.AlgebraicGeometry.Geometrically.SepClosed
-import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.Composition
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Dense
 
@@ -82,6 +82,8 @@ The arithmetic genus formula `pₐ(X) = Σ_v g_v + b₁` relating this graph to 
   structure.
 * `AlgebraicGeometry.Scheme.exists_isClosed_mem_smoothLocus_blowupComponent`: each component of the
   blowup contains a point over a closed point of the smooth locus of the curve.
+* `AlgebraicGeometry.Scheme.subsingleton_cohomology_blowup_of_blowupComponent`: a sheaf of modules
+  on the blowup has no `Hⁱ` if its restrictions to the components have none.
 * `AlgebraicGeometry.Scheme.dualGraphVertexEquiv_endpoint` and
   `AlgebraicGeometry.Scheme.dualGraphVertexEquiv_endpoint_eq_iff`: the endpoints of an edge are
   the components carrying the two points over the node.
@@ -158,6 +160,13 @@ theorem blowupComponent_over (v : irreducibleComponents (X.singularLocus K).blow
     (X.blowupComponent v).toScheme ↘ Spec (.of K) =
       (X.blowupComponent v).ι ≫ (X.singularLocus K).blowupToBase ≫ X ↘ Spec (.of K) :=
   (rfl)
+
+/-- The morphism to a prestable curve `X` over a field `K` from a component of the blowup of `X`
+along its singular subscheme is a morphism over `K`. -/
+instance isOver_blowupComponent_ι_comp_blowupToBase
+    (v : irreducibleComponents (X.singularLocus K).blowup) :
+    ((X.blowupComponent v).ι ≫ (X.singularLocus K).blowupToBase).IsOver (Spec (.of K)) :=
+  ⟨by rw [Category.assoc, X.blowupComponent_over]⟩
 
 /-- A component of the blowup is an integral scheme: it is irreducible, and reduced as an open
 subscheme of a regular scheme. -/
@@ -301,6 +310,25 @@ private theorem finite_irreducibleComponents_blowup :
       ((X.singularLocus K).blowupToBase ≫ X ↘ Spec (.of K))).mp inferInstance
   have : IsNoetherian (X.singularLocus K).blowup := {}
   exact TopologicalSpace.NoetherianSpace.finite_irreducibleComponents
+
+open TauCeti.AlgebraicGeometry.Scheme.Modules in
+omit [IsSepClosed K] in
+/-- Let `X` be a prestable curve over a field with normalization `X^ν`, and `N` a sheaf of modules
+on `X^ν`. If the restriction of `N` to every component of `X^ν` has no `Hⁱ`, then
+`Hⁱ(X^ν, N) = 0`. -/
+theorem subsingleton_cohomology_blowup_of_blowupComponent (N : (X.singularLocus K).blowup.Modules)
+    (i : ℕ) (h : ∀ v : irreducibleComponents (X.singularLocus K).blowup,
+      Subsingleton (Cohomology ((Modules.pullback (X.blowupComponent v).ι).obj N) i)) :
+    Subsingleton (Cohomology N i) := by
+  let := X.singularLocusBlowupOver K
+  -- `X^ν` is the disjoint union of its components, of which there are finitely many.
+  have := (X.finite_irreducibleComponents_blowup (K := K)).fintype
+  rw [(cohomologyClopenCoverLinearEquiv _ K (X.iSup_blowupComponent_eq_top K)
+    (X.pairwise_disjoint_blowupComponent K) N i).toEquiv.subsingleton_congr]
+  have (v : irreducibleComponents (X.singularLocus K).blowup) :=
+    (Modules.subsingleton_cohomology_congr
+      ((Modules.restrictFunctorIsoPullback (X.blowupComponent v).ι).app N) i).mpr (h v)
+  infer_instance
 
 omit [IsSepClosed K] in
 private theorem nonempty_irreducibleComponents_blowup :

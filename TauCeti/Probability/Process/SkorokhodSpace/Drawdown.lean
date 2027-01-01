@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.MeasureTheory.Measure.NNReal
 public import TauCeti.Probability.Process.SkorokhodSpace.Concat
 public import TauCeti.Probability.Process.SkorokhodSpace.RunningSup
 import TauCeti.Probability.Process.SkorokhodSpace.Reflected
@@ -31,6 +32,11 @@ The infimum cannot be replaced by the values of the drawdown at rational times, 
 in `[r, r']` can be irrational. On a path with a negative jump, the infimum can be `0` without being
 attained.
 
+The zeros of the drawdown differ from the times at which the left limits of the path and of its
+running supremum agree only at the countably many times at which one of them jumps. So if the zero
+set is Lebesgue-null, so is the set of these times
+(`TauCeti.Cadlag.nnvolume_setOf_leftLim_eq_leftLim_runningSup`).
+
 ## References
 
 * T. Duquesne and J.-F. Le Gall, *Random trees, Lévy processes and spatial branching
@@ -40,7 +46,7 @@ attained.
 
 public section
 
-open Function Set
+open Function MeasureTheory Set
 open scoped NNReal
 
 namespace TauCeti.Cadlag
@@ -64,5 +70,20 @@ theorem exists_measurableSet_stop_iff_exists_runningSup_eq (r r' : ℝ≥0) :
     refine congrArg sInf (image_congr fun u hu ↦ ?_)
     rw [reflected_negPath_apply, runningSup_stop, stop_apply, stop_apply, min_eq_left hu.2]
   rw [exists_runningSup_eq_iff_sInf_eq_zero hx hr, mem_preimage, hstop, mem_singleton_iff]
+
+/-- If a càdlàg path is at its running supremum only on a Lebesgue-null set of times, then so are
+the times at which the left limits of the path and of its running supremum agree: the two sets
+differ only at the countably many times at which the path or its running supremum jumps. -/
+theorem nnvolume_setOf_leftLim_eq_leftLim_runningSup {x : Cadlag ℝ}
+    (hx : nnvolume {s | x.runningSup s = x s} = 0) :
+    nnvolume {s | leftLim x s = leftLim x.runningSup s} = 0 := by
+  refine measure_mono_null (fun s hs ↦ ?_) (measure_union_null hx
+    ((x.countable_setOf_not_continuousAt.union
+      x.runningSup.countable_setOf_not_continuousAt).measure_zero nnvolume))
+  by_cases hc : ContinuousAt x s ∧ ContinuousAt x.runningSup s
+  · left
+    rw [mem_ofPred_eq, ← hc.1.continuousWithinAt.leftLim_eq,
+      ← hc.2.continuousWithinAt.leftLim_eq, hs.symm]
+  · exact .inr (not_and_or.1 hc)
 
 end TauCeti.Cadlag

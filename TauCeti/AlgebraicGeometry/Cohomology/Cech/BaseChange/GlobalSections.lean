@@ -1,0 +1,229 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.Cohomology.Cech.BaseChange.Basic
+public import TauCeti.AlgebraicGeometry.Cohomology.Cech.Linear
+public import TauCeti.AlgebraicGeometry.Cohomology.Module.Base
+public import TauCeti.AlgebraicGeometry.Cohomology.Pullback
+public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
+
+/-!
+# Global sections of the base changes of a sheaf as cocycles
+
+Let `X` be a scheme over a commutative ring `R`, `M` a quasi-coherent sheaf on `X` and `U` a finite
+open cover of `X` with affine finite intersections. Write `d : K⁰ → K¹` for the first differential
+of the Čech complex of `R`-modules of `M` for `U`. For every base change `g : Y = X ×_R A ⟶ X` to
+an `R`-algebra `A`, the group `H⁰(Y, g^* M)` is the kernel of `A ⊗ K⁰ → A ⊗ K¹`
+(`TauCeti.AlgebraicGeometry.cohomologyZeroPullbackEquivKer`): by `cechComplexBaseChangeIso`, the
+Čech complex of `g^* M` for `g⁻¹ U` is `A ⊗ K`, and global sections are the Čech cocycles of
+degree zero. The kernel element attached to a class is described by the Čech augmentation in
+`TauCeti.AlgebraicGeometry.cechComplexBaseChangeIso_hom_f_cohomologyZeroPullbackEquivKer`.
+
+These identifications are natural in `A`
+(`TauCeti.AlgebraicGeometry.cohomologyZeroPullbackEquivKer_cohomologyPullback`): for a map
+`A → B` of `R`-algebras and the corresponding morphism `h : X ×_R B ⟶ X ×_R A`, pullback of
+cohomology along `h` corresponds to the map `A ⊗ K⁰ → B ⊗ K⁰`. So the functor of global sections of
+the base changes of `M` is described by the single map `d` of `R`-modules, without flatness
+hypotheses.
+
+## References
+
+* A. Grothendieck, *Éléments de géométrie algébrique* III, 7.7.6.
+* D. Mumford, *Abelian Varieties*, §5.
+-/
+
+public section
+
+noncomputable section
+
+open CategoryTheory Limits TopologicalSpace AlgebraicGeometry Opposite TensorProduct
+open TauCeti.CategoryTheory TauCeti.AlgebraicGeometry.Scheme.Modules
+open AlgebraicGeometry.Scheme.Modules
+
+universe u
+
+namespace TauCeti.AlgebraicGeometry
+
+variable {R : Type u} [CommRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))]
+
+/-- The presheaf of `A`-modules of sections of `g^* M`, for a scheme `Y` over `A`. -/
+private abbrev pullbackSectionsPresheaf (A : Type u) [CommRing A] {Y : Scheme.{u}}
+    [Y.Over (Spec (.of A))] (g : Y ⟶ X) (M : X.Modules) : Y.Opensᵒᵖ ⥤ ModuleCat.{u} A :=
+  (sectionsBasePresheafFunctor A).obj ((Scheme.Modules.pullback g).obj M)
+
+/-- The coordinate of a degree-zero Čech cochain at an open of the cover. -/
+private def cochainCoord {A : Type u} [CommRing A] {Y : Scheme.{u}} {ι : Type u} (V : ι → Y.Opens)
+    (P : Y.Opensᵒᵖ ⥤ ModuleCat.{u} A) (i : Fin 1 → ι) :
+    ((cechComplexFunctor V).obj P).X 0 →ₗ[A] P.obj (op (∏ᶜ fun j ↦ V (i j))) :=
+  (Pi.π (fun i : Fin 1 → ι ↦ P.obj (op (∏ᶜ fun j ↦ V (i j)))) i).hom
+
+/-- The coordinates of the Čech augmentation of the global section of a class of degree zero are its
+restrictions to the opens of the cover. -/
+private lemma cochainCoord_cechAugmentation₀ {A : Type u} [CommRing A] {Y : Scheme.{u}}
+    [Y.Over (Spec (.of A))] {ι : Type u} (V : ι → Y.Opens) (N : Y.Modules) (i : Fin 1 → ι)
+    (x : Cohomology N 0) :
+    cochainCoord V _ i (cechAugmentation₀ V isTerminalTop ((sectionsBasePresheafFunctor A).obj N)
+        (globalSectionsLinearEquivSectionsBaseTop A N (cohomologyZeroBaseLinearEquiv A Y N x))) =
+      ((sectionsBasePresheafFunctor A).obj N).map (isTerminalTop.from (∏ᶜ fun j ↦ V (i j))).op
+        (cohomologyZeroEquiv N x) := by
+  refine (ConcreteCategory.congr_hom (cechAugmentation₀_comp_π V isTerminalTop
+    ((sectionsBasePresheafFunctor A).obj N) i) _).trans (congrArg _ ?_)
+  exact (globalSectionsLinearEquivSectionsBaseTop_apply A N _).trans
+    (cohomologyZeroBaseLinearEquiv_apply A Y N x)
+
+variable {A : Type u} [CommRing A] [Algebra R A] {Y : Scheme.{u}} [Y.Over (Spec (.of A))]
+  {g : Y ⟶ X}
+  (H : IsPullback g (Y ↘ Spec (.of A)) (X ↘ Spec (.of R))
+    (Spec.map (CommRingCat.ofHom (algebraMap R A))))
+  {ι : Type u} [Finite ι] (U : ι → X.Opens) (M : X.Modules) [M.IsQuasicoherent]
+  (hU : ∀ s : Finset ι, s.Nonempty → IsAffineOpen (s.inf U))
+
+/-- Degree zero of `cechComplexBaseChangeIso`, as a linear equivalence from the tensor product
+`A ⊗[R] K⁰` to the Čech cochains of `g^* M`. -/
+private def cechZeroBaseChange :
+    A ⊗[R] ((cechComplexFunctor U).obj ((sectionsBasePresheafFunctor R).obj M)).X 0 ≃ₗ[A]
+      ((cechComplexFunctor fun i ↦ g ⁻¹ᵁ U i).obj (pullbackSectionsPresheaf A g M)).X 0 :=
+  ((ModuleCat.extendScalarsAlgebraMapIso (S := A) _).symm ≪≫
+    HomologicalComplex.Hom.isoApp (cechComplexBaseChangeIso H U M hU) 0).toLinearEquiv
+
+private lemma cechZeroBaseChange_apply
+    (w : A ⊗[R] ((cechComplexFunctor U).obj ((sectionsBasePresheafFunctor R).obj M)).X 0) :
+    cechZeroBaseChange H U M hU w = (cechComplexBaseChangeIso H U M hU).hom.f 0
+      ((ModuleCat.extendScalarsAlgebraMapIso (S := A) _).inv w) := rfl
+
+/-- The coordinates of the cochain of `a ⊗ x` are the multiples by `a` of the pullbacks along `g` of
+the coordinates of `x`. -/
+private lemma cochainCoord_cechZeroBaseChange_tmul (i : Fin 1 → ι) (a : A)
+    (x : ((cechComplexFunctor U).obj ((sectionsBasePresheafFunctor R).obj M)).X 0) :
+    cochainCoord _ _ i (cechZeroBaseChange H U M hU (a ⊗ₜ x)) =
+      a • (pullbackSectionsPresheaf A g M).map
+        (homOfLE (g.preimage_finite_product fun j ↦ U (i j)).ge).op
+          (g.pullbackSections M _ (cochainCoord _ _ i x)) := by
+  have ha : a ⊗ₜ[R] x = a • (1 : A) ⊗ₜ[R] x := by
+    rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one]
+  rw [ha, _root_.map_smul, _root_.map_smul, cechZeroBaseChange_apply,
+    ModuleCat.extendScalarsAlgebraMapIso_inv_tmul]
+  refine congrArg (a • ·) (Eq.trans ?_ (cechComplexBaseChangeIso_hom_f_π_oneTmul H U M hU 0 i x))
+  rw [ModuleCat.ExtendScalars.oneTmul_apply]
+  rfl
+
+/-- On coordinates of degree-zero Čech cochains, the map `A ⊗ K⁰ → B ⊗ K⁰` given by `f : A → B` is
+pullback of sections along the corresponding morphism `h : Z ⟶ Y`. -/
+private lemma cochainCoord_cechZeroBaseChange_map {B : Type u} [CommRing B] [Algebra R B]
+    {Z : Scheme.{u}} [Z.Over (Spec (.of B))] {f : A →ₐ[R] B} {h : Z ⟶ Y}
+    (hh : h ≫ (Y ↘ Spec (.of A)) =
+      (Z ↘ Spec (.of B)) ≫ Spec.map (CommRingCat.ofHom f.toRingHom))
+    (H' : IsPullback (h ≫ g) (Z ↘ Spec (.of B)) (X ↘ Spec (.of R))
+      (Spec.map (CommRingCat.ofHom (algebraMap R B)))) (i : Fin 1 → ι)
+    (hi : (∏ᶜ fun j ↦ (h ≫ g) ⁻¹ᵁ U (i j)) ≤ h ⁻¹ᵁ ∏ᶜ fun j ↦ g ⁻¹ᵁ U (i j))
+    (w : A ⊗[R] ((cechComplexFunctor U).obj ((sectionsBasePresheafFunctor R).obj M)).X 0) :
+    cochainCoord _ _ i (cechZeroBaseChange H' U M hU (f.toLinearMap.rTensor _ w)) =
+      pullbackCompSections hh g M hi (cochainCoord _ _ i (cechZeroBaseChange H U M hU w)) := by
+  induction w using TensorProduct.inductionOn with
+  | add x y hx hy =>
+    simp only [_root_.map_add, hx, hy]
+  | tmul a x =>
+    rw [LinearMap.rTensor_tmul, cochainCoord_cechZeroBaseChange_tmul,
+      cochainCoord_cechZeroBaseChange_tmul, map_smulₛₗ]
+    refine congrArg (f a • ·) ?_
+    refine Eq.trans ?_ (pullbackCompSections_map hh g M (le_refl ((h ≫ g) ⁻¹ᵁ _)) hi _
+      (homOfLE ((h ≫ g).preimage_finite_product fun j ↦ U (i j)).ge) _).symm
+    exact congrArg _ ((pullbackCompSections_pullbackSections hh g M le_rfl _).trans
+      ((h ≫ g).pullbackSectionsLE_self M _ _)).symm
+
+/-- The cochain of `w : A ⊗[R] K⁰` is a cocycle exactly when `A ⊗ d` vanishes at `w`. -/
+private lemma d_cechZeroBaseChange_eq_zero_iff
+    (w : A ⊗[R] ((cechComplexFunctor U).obj ((sectionsBasePresheafFunctor R).obj M)).X 0) :
+    ((cechComplexFunctor fun i ↦ g ⁻¹ᵁ U i).obj (pullbackSectionsPresheaf A g M)).d 0 1
+        (cechZeroBaseChange H U M hU w) = 0 ↔
+      (((cechComplexFunctor U).obj ((sectionsBasePresheafFunctor R).obj M)).d 0 1).hom.baseChange A
+        w = 0 := by
+  let K := (cechComplexFunctor U).obj ((sectionsBasePresheafFunctor R).obj M)
+  let e := cechComplexBaseChangeIso H U M hU
+  let a := (ModuleCat.extendScalarsAlgebraMapIso (S := A) (K.X 1)).symm ≪≫
+    HomologicalComplex.Hom.isoApp e 1
+  have h₁ := ConcreteCategory.congr_hom (e.hom.comm 0 1)
+    ((ModuleCat.extendScalarsAlgebraMapIso (S := A) (K.X 0)).inv w)
+  have h₂ := congrArg (e.hom.f 1) (ConcreteCategory.congr_hom
+    (ModuleCat.extendScalarsAlgebraMapIso_inv_naturality (S := A) (K.d 0 1)) w)
+  exact (h₁.trans h₂.symm).congr_left.trans (LinearEquiv.map_eq_zero_iff a.toLinearEquiv)
+
+/-- **Global sections of a base change as a kernel.** Let `d : K⁰ → K¹` be the first differential of
+the Čech complex of `M` for a finite cover `U` of `X` with affine finite intersections. For a base
+change `g : Y = X ×_R A ⟶ X`, the zeroth cohomology of `g^* M` is the kernel of
+`A ⊗ K⁰ → A ⊗ K¹`: a class corresponds to the element whose Čech cochain, through
+`cechComplexBaseChangeIso`, is the family of restrictions of the global section. -/
+def cohomologyZeroPullbackEquivKer (hcover : ⨆ i, U i = ⊤) :
+    Cohomology ((Scheme.Modules.pullback g).obj M) 0 ≃ₗ[A]
+      LinearMap.ker ((((cechComplexFunctor U).obj
+        ((sectionsBasePresheafFunctor R).obj M)).d 0 1).hom.baseChange A) :=
+  cohomologyZeroEquivCocycles (fun i ↦ g ⁻¹ᵁ U i)
+      (by rw [← Scheme.Hom.preimage_iSup, hcover, Scheme.Hom.preimage_top]) _ ≪≫ₗ
+    ((cechZeroBaseChange H U M hU).ofSubmodules _ _ (by
+      ext y
+      obtain ⟨w, rfl⟩ := (cechZeroBaseChange H U M hU).surjective y
+      simpa [Submodule.mem_map_equiv] using
+        (d_cechZeroBaseChange_eq_zero_iff H U M hU w).symm)).symm
+
+/-- The cochain of the kernel element attached to a class is the Čech augmentation of its global
+section. -/
+private lemma cechZeroBaseChange_cohomologyZeroPullbackEquivKer (hcover : ⨆ i, U i = ⊤)
+    (x : Cohomology ((Scheme.Modules.pullback g).obj M) 0) :
+    cechZeroBaseChange H U M hU (cohomologyZeroPullbackEquivKer H U M hU hcover x) =
+      cechAugmentation₀ (fun i ↦ g ⁻¹ᵁ U i) isTerminalTop (pullbackSectionsPresheaf A g M)
+        (globalSectionsLinearEquivSectionsBaseTop A _ (cohomologyZeroBaseLinearEquiv A Y _ x)) :=
+  ((cechZeroBaseChange H U M hU).apply_symm_apply _).trans <| coe_cohomologyZeroEquivCocycles _
+    (by rw [← Scheme.Hom.preimage_iSup, hcover, Scheme.Hom.preimage_top]) _ x
+
+/-- **The value of `cohomologyZeroPullbackEquivKer`.** The kernel element attached to a class `x`
+corresponds, through `cechComplexBaseChangeIso`, to the Čech cochain of `x`: the image under the
+Čech augmentation of the global section of `g^* M` given by `x`. -/
+theorem cechComplexBaseChangeIso_hom_f_cohomologyZeroPullbackEquivKer (hcover : ⨆ i, U i = ⊤)
+    (x : Cohomology ((Scheme.Modules.pullback g).obj M) 0) :
+    (cechComplexBaseChangeIso H U M hU).hom.f 0
+        ((ModuleCat.extendScalarsAlgebraMapIso (S := A) _).inv
+          (cohomologyZeroPullbackEquivKer H U M hU hcover x : A ⊗[R] _)) =
+      cechAugmentation₀ (fun i ↦ g ⁻¹ᵁ U i) isTerminalTop
+        ((sectionsBasePresheafFunctor A).obj ((Scheme.Modules.pullback g).obj M))
+        (globalSectionsLinearEquivSectionsBaseTop A _ (cohomologyZeroBaseLinearEquiv A Y _ x)) := by
+  rw [← cechZeroBaseChange_apply, cechZeroBaseChange_cohomologyZeroPullbackEquivKer]
+
+/-- **Naturality in the algebra.** For a map `f : A → B` of `R`-algebras and the corresponding
+morphism `h : Z = X ×_R B ⟶ Y = X ×_R A` of base changes, `cohomologyZeroPullbackEquivKer` carries
+pullback of cohomology along `h`, followed by the identification `h^* g^* M ≅ (h ≫ g)^* M`, to the
+map `A ⊗ K⁰ → B ⊗ K⁰` given by `f`. -/
+theorem cohomologyZeroPullbackEquivKer_cohomologyPullback (hcover : ⨆ i, U i = ⊤)
+    {B : Type u} [CommRing B] [Algebra R B]
+    {Z : Scheme.{u}} [Z.Over (Spec (.of B))] (f : A →ₐ[R] B) {h : Z ⟶ Y}
+    (hh : h ≫ (Y ↘ Spec (.of A)) =
+      (Z ↘ Spec (.of B)) ≫ Spec.map (CommRingCat.ofHom f.toRingHom))
+    (H' : IsPullback (h ≫ g) (Z ↘ Spec (.of B)) (X ↘ Spec (.of R))
+      (Spec.map (CommRingCat.ofHom (algebraMap R B))))
+    (x : Cohomology ((Scheme.Modules.pullback g).obj M) 0) :
+    (cohomologyZeroPullbackEquivKer H' U M hU hcover
+        (cohomologyMap ((pullbackComp h g).hom.app M) 0 (h.cohomologyPullback _ 0 x)) :
+          B ⊗[R] ((cechComplexFunctor U).obj ((sectionsBasePresheafFunctor R).obj M)).X 0) =
+      f.toLinearMap.rTensor _ (cohomologyZeroPullbackEquivKer H U M hU hcover x : A ⊗[R] _) := by
+  apply (cechZeroBaseChange H' U M hU).injective
+  have hπ := cechXIso_hom_π_apply (fun i ↦ (h ≫ g) ⁻¹ᵁ U i) (pullbackSectionsPresheaf B (h ≫ g) M) 0
+  refine cechComplexFunctor_obj_X_ext _ _ fun i ↦ (hπ i _).trans (Eq.trans ?_ (hπ i _).symm)
+  -- `cochainCoord` is by definition the product projection.
+  change cochainCoord _ _ i _ = cochainCoord _ _ i _
+  have hi : (∏ᶜ fun j ↦ (h ≫ g) ⁻¹ᵁ U (i j)) ≤ h ⁻¹ᵁ ∏ᶜ fun j ↦ g ⁻¹ᵁ U (i j) :=
+    (h.preimage_finite_product fun j ↦ g ⁻¹ᵁ U (i j)).ge
+  rw [cochainCoord_cechZeroBaseChange_map H U M hU hh H' i hi,
+    cechZeroBaseChange_cohomologyZeroPullbackEquivKer,
+    cechZeroBaseChange_cohomologyZeroPullbackEquivKer, cochainCoord_cechAugmentation₀,
+    cochainCoord_cechAugmentation₀]
+  refine Eq.trans (congrArg _ ?_) (pullbackCompSections_map hh g M (V := ⊤) (W := ⊤) le_top hi
+    _ (isTerminalTop.from _) _).symm
+  refine (cohomologyZeroEquiv_cohomologyMap ((pullbackComp h g).hom.app M) _).trans <|
+    (congrArg (((pullbackComp h g).hom.app M).app ⊤) ?_).trans
+      (pullbackCompSections_apply hh g M _ _).symm
+  exact (h.cohomologyZeroEquiv_cohomologyPullback _ x).trans (h.pullbackSectionsLE_top _ _).symm
+
+end TauCeti.AlgebraicGeometry

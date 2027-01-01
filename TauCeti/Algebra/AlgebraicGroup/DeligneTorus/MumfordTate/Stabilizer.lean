@@ -49,7 +49,8 @@ stabilizes `W`, so does `h(S)`, which factors through the real extension of `MT(
 
 ## References
 
-* J. S. Milne, *Introduction to Shimura varieties*, §2, p. 31 (the aside after Definition 2.16).
+* J. S. Milne, *Introduction to Shimura varieties*, §2, p. 31 (the unnumbered aside on Mumford–Tate
+  groups after Aside 2.16).
 * P. Deligne, *Hodge cycles on abelian varieties* (notes by J. S. Milne), §3, pp. 24–25.
 -/
 

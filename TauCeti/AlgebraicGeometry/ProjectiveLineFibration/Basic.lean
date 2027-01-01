@@ -32,12 +32,16 @@ A module `L` on `X` has *fibre degree* `d` if `p` has charts that cover `Y` and 
 `𝒪(d)` (`TauCeti.AlgebraicGeometry.HasFiberDegree`). In particular `p` is then a fibration by
 projective lines. On an empty base every degree is allowed.
 
-The chart construction adapts Richard Eager's unpublished Lean formalization of Grassmannians.
+The construction of charts, their restriction to basic opens and the resulting refinement of
+covers are adapted from Richard Eager's unpublished Lean formalization of Grassmannians.
 Here an arbitrary flat map from an affine scheme replaces an affine open immersion, and the
 condition on the twisting sheaf is separate from the chart.
 
 ## Main results
 
+* `TauCeti.AlgebraicGeometry.ProjectiveLineChart.ofArrows_localizationAway_mem_fpqcTopology`:
+  restricting the charts of an fpqc cover to basic open neighbourhoods of all their points
+  gives another fpqc cover.
 * `TauCeti.AlgebraicGeometry.IsProjectiveLineFibration.isProper` and
   `TauCeti.AlgebraicGeometry.IsProjectiveLineFibration.smoothOfRelativeDimension`: a fibration by
   projective lines is proper and smooth of relative dimension one.
@@ -127,6 +131,57 @@ private lemma ofIsPullback_total {X' Y' : Scheme.{u}} {p' : X' ⟶ Y'} {a : X' �
     (c : ProjectiveLineChart p') (H : IsPullback a p' p g) [Flat g] :
     (c.ofIsPullback H).total = c.total ≫ a :=
   rfl
+
+-- Both projection statements require the ring to reduce to `Localization.Away a`.
+/-- The restriction of a chart `Spec R ⟶ Y` to the open subset `D(a)` of `Spec R`. -/
+@[expose]
+def localizationAway (c : ProjectiveLineChart p) (a : c.R) : ProjectiveLineChart p where
+  R := Localization.Away a
+  base := Spec.map (CommRingCat.ofHom (algebraMap c.R (Localization.Away a))) ≫ c.base
+  flat :=
+    have : IsOpenImmersion (Spec.map (CommRingCat.ofHom (algebraMap c.R (Localization.Away a)))) :=
+      Scheme.isOpenImmersion_SpecMap_localizationAway (R := .of c.R) a
+    inferInstance
+  total := projectiveLine.baseChangeProjection c.R (Localization.Away a) ≫ c.total
+  isPullback := (projectiveLine.isPullback_baseChangeProjection _ _).paste_horiz c.isPullback
+
+/-- The ring of a chart restricted to `D(a)` is the localization away from `a`. -/
+@[simp]
+lemma localizationAway_R (c : ProjectiveLineChart p) (a : c.R) :
+    (c.localizationAway a).R = Localization.Away a :=
+  rfl
+
+/-- The base map of the restricted chart factors through the basic open immersion. -/
+@[simp]
+lemma localizationAway_base (c : ProjectiveLineChart p) (a : c.R) :
+    (c.localizationAway a).base =
+      Spec.map (CommRingCat.ofHom (algebraMap c.R (Localization.Away a))) ≫ c.base :=
+  rfl
+
+/-- The total map of the restricted chart factors through base change of the projective line. -/
+@[simp]
+lemma localizationAway_total (c : ProjectiveLineChart p) (a : c.R) :
+    (c.localizationAway a).total =
+      projectiveLine.baseChangeProjection c.R (Localization.Away a) ≫ c.total :=
+  rfl
+
+/-- Restricting each chart of an fpqc covering family to a family of principal opens whose
+defining elements generate the unit ideal gives another fpqc covering family. -/
+lemma ofArrows_localizationAway_mem_fpqcTopology {ι : Type v} {c : ι → ProjectiveLineChart p}
+    (hc : Sieve.ofArrows (fun i ↦ Spec (.of (c i).R)) (fun i ↦ (c i).base) ∈ Scheme.fpqcTopology Y)
+    {κ : ι → Type*} {a : ∀ i, κ i → (c i).R} (ha : ∀ i, Ideal.span (Set.range (a i)) = ⊤) :
+    Sieve.ofArrows
+        (fun k : Σ i, κ i ↦ Spec (.of ((c k.1).localizationAway (a k.1 k.2)).R))
+        (fun k ↦ ((c k.1).localizationAway (a k.1 k.2)).base) ∈ Scheme.fpqcTopology Y := by
+  simp only [localizationAway_base]
+  unfold Sieve.ofArrows at hc ⊢
+  rw [← GrothendieckTopology.mem_toPrecoverage_iff] at hc ⊢
+  refine Scheme.fpqcTopology.toPrecoverage.comp_mem_coverings _ hc
+    (fun i j ↦ Spec.map (CommRingCat.ofHom (algebraMap (c i).R (Localization.Away (a i j))))) ?_
+  intro i
+  rw [GrothendieckTopology.mem_toPrecoverage_iff]
+  exact Scheme.zariskiTopology_le_fpqcTopology _ (Scheme.affineOpenCoverOfSpanRangeEqTop
+    (R := .of (c i).R) (a i) (ha i)).openCover.mem_grothendieckTopology
 
 end ProjectiveLineChart
 

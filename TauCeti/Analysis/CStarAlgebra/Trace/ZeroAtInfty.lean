@@ -24,9 +24,9 @@ import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Star
 
 A measure `μ` on the Borel sets of a topological space `X` defines the map `τ_μ(f) = ∫ f dμ` on
 the positive functions of `C₀(X, ℂ)`, with values in `[0, ∞]`. It is a trace on the commutative
-C⋆-algebra `C₀(X, ℂ)` (`TauCeti.IsTrace`), in general unbounded, and the first example of a lower
-semicontinuous one. This file defines it as `MeasureTheory.Measure.integralTrace` and computes its
-domains and regularity properties in terms of `μ`:
+C⋆-algebra `C₀(X, ℂ)` (`TauCeti.IsTrace`), in general unbounded, and it is lower semicontinuous.
+This file defines it as `MeasureTheory.Measure.integralTrace` and computes its domains and
+regularity properties in terms of `μ`:
 
 * the finite `p`-th moments are given by `L^p`: `τ_μ(|f|^p)^(1/p)` is the `L^p` norm of `f`, so
   `{f : τ_μ(|f|^p) < ∞}` is `C₀(X, ℂ) ∩ L^p(μ)`, the square-integrable ideal `𝔫` is

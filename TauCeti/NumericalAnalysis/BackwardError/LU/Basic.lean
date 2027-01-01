@@ -153,9 +153,7 @@ theorem IsRoundedLU.abs_mul_abs_le {rnd : ℝ → ℝ} {u : ℝ} {m n : ℕ} {hn
     (hL : ∀ i j, 0 ≤ L i j) (hU : ∀ i j, 0 ≤ U i j) (hu : 0 ≤ u) (hn : (n : ℝ) * u < 1 / 2) :
     ∀ i j, (L.map abs * U.map abs) i j ≤ |A i j| / (1 - roundingGamma u n) := by
   intro i j
-  have hγ : roundingGamma u n < 1 := by
-    rw [roundingGamma_def, div_lt_one (by linarith)]
-    linarith
+  have hγ : roundingGamma u n < 1 := roundingGamma_lt_one hn
   have habs : L.map abs * U.map abs = L * U := by
     ext i j
     simp only [Matrix.mul_apply, Matrix.map_apply, abs_of_nonneg (hL _ _), abs_of_nonneg (hU _ _)]
