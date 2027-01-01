@@ -77,12 +77,12 @@ namespace TauCeti.SplitMaximalTorus.RootModel
 
 universe u
 
-section CharZero
+section Domain
 
-variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {k : Type u} [Field k] [CharZero k]
-  {H L : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H] [Algebra.Smooth k H]
-  [Algebra.FiniteType k L] [Algebra.Smooth k L] {r : ℕ}
-  {P : RootDatum ι X Y} {b : P.Base} {p : Pinning k H r} {q : Pinning k L r}
+variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {R : Type u} [CommRing R] [IsDomain R]
+  [CharZero R] {H L : _root_.CommHopfAlgCat.{u} R} [Algebra.FiniteType R H] [Algebra.Smooth R H]
+  [Algebra.FiniteType R L] [Algebra.Smooth R L] {r : ℕ}
+  {P : RootDatum ι X Y} {b : P.Base} {p : Pinning R H r} {q : Pinning R L r}
   (M : p.torus.RootModel p.borel b) (N : q.torus.RootModel q.borel b)
 
 /-- Homomorphisms which match the pinnings in opposite directions are inverse to each other. -/
@@ -99,6 +99,16 @@ private theorem comp_eq_id {φ : H ⟶ L} {ψ : L ⟶ H}
     rw [← M.simpleRootVector_eq_rootVector ⟨i, hi⟩, _root_.CommHopfAlgCat.hom_comp,
       Derivation.dualCotangentMap_comp, LinearMap.comp_apply, hψ', hφ']
     simp
+
+end Domain
+
+section CharZero
+
+variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {k : Type u} [Field k] [CharZero k]
+  {H L : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H] [Algebra.Smooth k H]
+  [Algebra.FiniteType k L] [Algebra.Smooth k L] {r : ℕ}
+  {P : RootDatum ι X Y} {b : P.Base} {p : Pinning k H r} {q : Pinning k L r}
+  (M : p.torus.RootModel p.borel b) (N : q.torus.RootModel q.borel b)
 
 /-- The isomorphism with prescribed values on the simple root vectors and prescribed restriction to
 the torus. -/

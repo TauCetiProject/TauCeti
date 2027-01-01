@@ -57,8 +57,8 @@ homomorphism of groups is a central isogeny.
   that is given on the torus by a map of character lattices integrates to a homomorphism of groups.
 * `TauCeti.SplitMaximalTorus.RootModel.existsUnique_hom`: the pinned homomorphism given by a map of
   character lattices which matches simple roots and simple coroots.
-* `TauCeti.SplitMaximalTorus.RootModel.hom_mem_borel`: it maps the Borel subgroup of one pinning
-  into that of the other.
+* `TauCeti.SplitMaximalTorus.RootModel.hom_mem_borel`: a pinned homomorphism maps the Borel subgroup
+  of one pinning into that of the other, over any domain of characteristic zero.
 * `TauCeti.SplitMaximalTorus.RootModel.exists_isCentralIsogeny`: it is a central isogeny if the
   simple roots correspond bijectively and the map of character lattices is injective with image of
   finite index.
@@ -82,26 +82,31 @@ universe u
 
 variable {ι X Y ι' X' Y' : Type*} [AddCommGroup X] [AddCommGroup Y] [AddCommGroup X']
   [AddCommGroup Y'] {P : RootDatum ι X Y} {P' : RootDatum ι' X' Y'} {b : P.Base} {b' : P'.Base}
-  {k : Type u} [Field k] [CharZero k] {H H' : _root_.CommHopfAlgCat.{u} k}
-  [Algebra.FiniteType k H] [Algebra.FiniteType k H'] {r r' : ℕ}
+  {r r' : ℕ}
 
-omit [CharZero k] in
+section Ring
+
+variable {R : Type u} [CommRing R] [ConnectedSpace (PrimeSpectrum R)]
+  {H H' : _root_.CommHopfAlgCat.{u} R} [Algebra.FiniteType R H] [Algebra.FiniteType R H']
+
 /-- A homomorphism `θ` of Lie algebras which is given on the torus vectors by `u` restricts to the
 Lie algebra of the torus as the differential of the homomorphism of tori given by `u`. -/
-private theorem comp_derivationCompLieHom_coordinateMap {T : SplitMaximalTorus k H r}
-    {T' : SplitMaximalTorus k H' r'} {B : HopfIdeal k H} {B' : HopfIdeal k H'}
+private theorem comp_derivationCompLieHom_coordinateMap
+    [Module.Projective R (Bialgebra.CotangentSpace R H)]
+    [Module.Projective R (Bialgebra.CotangentSpace R H')] {T : SplitMaximalTorus R H r}
+    {T' : SplitMaximalTorus R H' r'} {B : HopfIdeal R H} {B' : HopfIdeal R H'}
     (M : T.RootModel B b) (M' : T'.RootModel B' b')
-    (θ : Dual k (Bialgebra.CotangentSpace k H') →ₗ⁅k⁆ Dual k (Bialgebra.CotangentSpace k H))
+    (θ : Dual R (Bialgebra.CotangentSpace R H') →ₗ⁅R⁆ Dual R (Bialgebra.CotangentSpace R H))
     (u : X →ₗ[ℤ] X') (hθ : ∀ v, θ (M'.torusVector v) = M.torusVector (v ∘ₗ u)) :
     (Derivation.cotangentDualLieEquiv.toLieHom.comp
         (θ.comp Derivation.cotangentDualLieEquiv.symm.toLieHom)).comp
-          (derivationCompLieHom (B := k) T'.coordinateMap.hom) =
-      derivationCompLieHom (B := k) (T.coordinateMap ≫ M.torusHom M' u).hom := by
+          (derivationCompLieHom (B := R) T'.coordinateMap.hom) =
+      derivationCompLieHom (B := R) (T.coordinateMap ≫ M.torusHom M' u).hom := by
   set f := (M'.characterEquiv.toLinearMap ∘ₗ u ∘ₗ M.characterEquiv.symm.toLinearMap).toAddMonoidHom
   refine LieHom.ext fun d ↦ ?_
-  obtain ⟨c, rfl⟩ := (DiagonalizableGroup.tangentLinearEquiv k
-    (ULift.{u} (Fin r') →₀ ℤ) k).symm.surjective d
-  have h := congrArg (Derivation.cotangentLinearEquiv (B := k))
+  obtain ⟨c, rfl⟩ := (DiagonalizableGroup.tangentLinearEquiv R
+    (ULift.{u} (Fin r') →₀ ℤ) R).symm.surjective d
+  have h := congrArg (Derivation.cotangentLinearEquiv (B := R))
     (hθ (c ∘ₗ M'.characterEquiv.toLinearMap))
   have hc : ((c ∘ₗ M'.characterEquiv.toLinearMap) ∘ₗ u) ∘ₗ M.characterEquiv.symm.toLinearMap =
       c ∘ₗ f.toIntLinearMap := by ext; simp [f]
@@ -116,6 +121,55 @@ private theorem comp_derivationCompLieHom_coordinateMap {T : SplitMaximalTorus k
     (BialgHom.cotangentLinearEquiv_tangentVector (X := ULift.{u} (Fin r') →₀ ℤ)
       T'.coordinateMap.hom c).symm
   simp [hd]
+
+variable [Algebra.Smooth R H] [Algebra.Smooth R H'] {p : Pinning R H r} {p' : Pinning R H' r'}
+  (M : p.torus.RootModel p.borel b) (M' : p'.torus.RootModel p'.borel b')
+
+/-- The condition on simple root vectors in terms of the bijection of all roots. -/
+private theorem forall_supportEquiv_iff (f : P.Hom P')
+    (hf : ∀ i ∈ b.support, f.indexEquiv i ∈ b'.support) {φ : H ⟶ H'} :
+    (∀ j, Derivation.dualCotangentMap φ.hom (M'.simpleRootVector j) =
+        M.simpleRootVector ((f.supportEquiv hf).symm j)) ↔
+      ∀ (i : b.support) (j : b'.support), f.indexEquiv i = j →
+        Derivation.dualCotangentMap φ.hom (M'.simpleRootVector j) = M.simpleRootVector i := by
+  refine ⟨fun h i j hij ↦ ?_, fun h j ↦ h _ _ (by simp)⟩
+  rw [h, show (f.supportEquiv hf).symm j = i from Subtype.ext (by simp [← hij])]
+
+end Ring
+
+section Domain
+
+variable {R : Type u} [CommRing R] [IsDomain R] [CharZero R] {H H' : _root_.CommHopfAlgCat.{u} R}
+  [Algebra.FiniteType R H] [Algebra.FiniteType R H'] [Algebra.Smooth R H] [Algebra.Smooth R H']
+  {p : Pinning R H r} {p' : Pinning R H' r'} {M : p.torus.RootModel p.borel b}
+  {M' : p'.torus.RootModel p'.borel b'} {u : X →ₗ[ℤ] X'} {σ : b'.support → b.support} {φ : H ⟶ H'}
+
+/-- **Pinned homomorphisms respect the Borel subgroups.** A homomorphism `G' → G` of pinned groups
+over a domain of characteristic zero maps the Borel subgroup of `G'` into that of `G` if it
+restricts to a homomorphism of the tori and carries simple root vectors to simple root vectors. -/
+theorem hom_mem_borel
+    (hφ : φ ≫ p'.torus.coordinateMap = p.torus.coordinateMap ≫ M.torusHom M' u)
+    (hφ' : ∀ j, Derivation.dualCotangentMap φ.hom (M'.simpleRootVector j) =
+      M.simpleRootVector (σ j)) {x : H} (hx : x ∈ p.borel) : φ.hom x ∈ p'.borel := by
+  refine p'.torus.hom_mem_of_isSimpleRoot p'.reductive p'.isBorel p'.borel_le_torus
+    (fun x hx ↦ ?_) (fun α hα y hy ↦ ?_) hx
+  · rw [mem_definingIdeal, ← BialgHom.comp_apply, ← _root_.CommHopfAlgCat.hom_comp, hφ,
+      _root_.CommHopfAlgCat.hom_comp, BialgHom.comp_apply,
+      (p.torus.mem_definingIdeal x).mp (p.borel_le_torus hx), map_zero]
+  · obtain ⟨c, hc⟩ := (p'.rootSpaceEquiv ⟨α, hα⟩).surjective ⟨y, hy⟩
+    obtain rfl : c • p'.rootVector ⟨α, hα⟩ = y := by rw [← Pinning.coe_rootSpaceEquiv_apply, hc]
+    obtain ⟨j, hj, rfl⟩ := (M'.isSimpleRoot_iff α).mp hα
+    rw [← M'.simpleRootVector_eq_rootVector ⟨j, hj⟩, map_smul, hφ', map_smul]
+    have hσ := ((M.isSimpleRoot_root_iff _).mpr (σ ⟨j, hj⟩).property).isPositiveRoot
+    exact Submodule.smul_mem _ c <|
+      ((p.torus.isPositiveRoot_iff p.borel _).mp hσ).2 _ (M.simpleRootVector_mem _)
+
+end Domain
+
+section Field
+
+variable {k : Type u} [Field k] [CharZero k] {H H' : _root_.CommHopfAlgCat.{u} k}
+  [Algebra.FiniteType k H] [Algebra.FiniteType k H']
 
 /-- **Integrating a homomorphism of Lie algebras which comes from the tori.** Let `G` and `G'` be
 groups over a field of characteristic zero with root models `M` and `M'` on split maximal tori, and
@@ -163,30 +217,6 @@ theorem existsUnique_hom (u : X →ₗ[ℤ] X') (σ : b'.support → b.support)
   obtain ⟨j, hj, rfl⟩ := (M'.isSimpleRoot_iff α).mp hα
   rw [← M'.simpleRootVector_eq_rootVector ⟨j, hj⟩, hψ', hφ', h']
 
-variable {M M'} {u : X →ₗ[ℤ] X'} {σ : b'.support → b.support} {φ : H ⟶ H'}
-
-/-- **Pinned homomorphisms respect the Borel subgroups.** A homomorphism `G' → G` of pinned groups
-over a field of characteristic zero maps the Borel subgroup of `G'` into that of `G` if it restricts
-to a homomorphism of the tori and carries simple root vectors to simple root vectors. -/
-theorem hom_mem_borel
-    (hφ : φ ≫ p'.torus.coordinateMap = p.torus.coordinateMap ≫ M.torusHom M' u)
-    (hφ' : ∀ j, Derivation.dualCotangentMap φ.hom (M'.simpleRootVector j) =
-      M.simpleRootVector (σ j)) {x : H} (hx : x ∈ p.borel) : φ.hom x ∈ p'.borel := by
-  refine p'.torus.hom_mem_of_isSimpleRoot p'.reductive p'.isBorel p'.borel_le_torus
-    (fun x hx ↦ ?_) (fun α hα y hy ↦ ?_) hx
-  · rw [mem_definingIdeal, ← BialgHom.comp_apply, ← _root_.CommHopfAlgCat.hom_comp, hφ,
-      _root_.CommHopfAlgCat.hom_comp, BialgHom.comp_apply,
-      (p.torus.mem_definingIdeal x).mp (p.borel_le_torus hx), map_zero]
-  · obtain ⟨c, hc⟩ := (p'.rootSpaceEquiv ⟨α, hα⟩).surjective ⟨y, hy⟩
-    obtain rfl : c • p'.rootVector ⟨α, hα⟩ = y := by rw [← Pinning.coe_rootSpaceEquiv_apply, hc]
-    obtain ⟨j, hj, rfl⟩ := (M'.isSimpleRoot_iff α).mp hα
-    rw [← M'.simpleRootVector_eq_rootVector ⟨j, hj⟩, map_smul, hφ', map_smul]
-    have hσ := ((M.isSimpleRoot_root_iff _).mpr (σ ⟨j, hj⟩).property).isPositiveRoot
-    exact Submodule.smul_mem _ c <|
-      ((p.torus.isPositiveRoot_iff p.borel _).mp hσ).2 _ (M.simpleRootVector_mem _)
-
-variable (M M')
-
 /-- **Pinned central isogenies from matching simple roots and coroots.** In the situation of
 `TauCeti.SplitMaximalTorus.RootModel.existsUnique_hom`, suppose that the simple roots of the two
 groups correspond bijectively and that `u` is injective with image of finite index. Then the
@@ -224,16 +254,6 @@ theorem exists_isCentralIsogeny (u : X →ₗ[ℤ] X') (σ : b'.support ≃ b.su
 section RootDatum
 
 variable (f : P.Hom P') (hf : ∀ i ∈ b.support, f.indexEquiv i ∈ b'.support)
-
-omit [CharZero k] in
-/-- The condition on simple root vectors in terms of the bijection of all roots. -/
-private theorem forall_supportEquiv_iff {φ : H ⟶ H'} :
-    (∀ j, Derivation.dualCotangentMap φ.hom (M'.simpleRootVector j) =
-        M.simpleRootVector ((f.supportEquiv hf).symm j)) ↔
-      ∀ (i : b.support) (j : b'.support), f.indexEquiv i = j →
-        Derivation.dualCotangentMap φ.hom (M'.simpleRootVector j) = M.simpleRootVector i := by
-  refine ⟨fun h i j hij ↦ ?_, fun h j ↦ h _ _ (by simp)⟩
-  rw [h, show (f.supportEquiv hf).symm j = i from Subtype.ext (by simp [← hij])]
 
 include hf in
 /-- **Every morphism of based root data is induced by a unique homomorphism of pinned groups.** Let
@@ -274,5 +294,7 @@ theorem exists_isCentralIsogeny_of_rootPairingHom (hw : Function.Injective f.wei
   exact ⟨φ, hcentral, h, fun _ ↦ hom_mem_borel h h', (M.forall_supportEquiv_iff M' f hf).mp h'⟩
 
 end RootDatum
+
+end Field
 
 end TauCeti.SplitMaximalTorus.RootModel
