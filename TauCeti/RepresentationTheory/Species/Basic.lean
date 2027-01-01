@@ -68,9 +68,23 @@ abbrev arrowAt (i j : ι) : Arrow.{u} where
   right := S.D i
   carrier := S.M i j
 
+/-- Every bimodule of a species is finite-dimensional over the ring at its target. -/
+theorem finiteLeft_arrowAt (i j : ι) : (S.arrowAt i j).FiniteLeft :=
+  (S.arrowAt i j).finiteLeft_def.mpr (S.finiteLeft i j)
+
+/-- Every bimodule of a species is finite-dimensional over the ring at its source. -/
+theorem finiteRight_arrowAt (i j : ι) : (S.arrowAt i j).FiniteRight :=
+  (S.arrowAt i j).finiteRight_def.mpr (S.finiteRight i j)
+
 /-- Balanced tensor product along the arrow from `i` to `j`. -/
 abbrev tensor (i j : ι) : FGModuleCat.{u} (S.D i) ⥤ FGModuleCat.{u} (S.D j) :=
-  (S.arrowAt i j).tensorFunctor ((S.arrowAt i j).finiteLeft_def.mpr (S.finiteLeft i j))
+  (S.arrowAt i j).tensorFunctor (S.finiteLeft_arrowAt i j)
+
+/-- Tensoring along an arrow multiplies the dimension by the left dimension of its bimodule. -/
+theorem finrank_tensor_obj (i j : ι) (X : FGModuleCat.{u} (S.D i)) :
+    Module.finrank (S.D j) ((S.tensor i j).obj X) =
+      Module.finrank (S.D j) (S.M i j) * Module.finrank (S.D i) X :=
+  (S.arrowAt i j).finrank_tensorFunctor_obj _ X
 
 /-- Send a family of vertex spaces to the domains of the structure maps. -/
 abbrev tensorSources : ((i : ι) → FGModuleCat.{u} (S.D i)) ⥤

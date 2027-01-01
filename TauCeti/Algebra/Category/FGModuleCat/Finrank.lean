@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.FGModuleCat.Abelian
 public import TauCeti.Algebra.Category.ModuleCat.Finrank
 public import TauCeti.CategoryTheory.GrothendieckGroup.Abelian
+import TauCeti.Algebra.Category.FGModuleCat.Basic
 
 /-!
 # Finrank as an additive invariant
@@ -30,7 +31,7 @@ everything else goes through it.
 
 public section
 
-open CategoryTheory
+open CategoryTheory Limits
 
 universe u v
 
@@ -43,6 +44,20 @@ variable {R : Type u} [Ring R]
 theorem finrank_forget₂_obj (X : FGModuleCat.{v} R) :
     Module.finrank R ((forget₂ (FGModuleCat.{v} R) (ModuleCat.{v} R)).obj X) =
       Module.finrank R X := (rfl)
+
+/-- The finrank of a finite biproduct of finitely generated modules is the sum of their
+finranks, over a ring satisfying the strong rank condition and the rank-nullity theorem. The
+modules need not be free. -/
+theorem finrank_biproduct [StrongRankCondition R] [HasRankNullity.{v} R] {ι : Type*} [Fintype ι]
+    (V : ι → FGModuleCat.{v} R) [HasBiproduct V] :
+    Module.finrank R (⨁ V : FGModuleCat.{v} R) = ∑ i, Module.finrank R (V i) := by
+  let F := forget₂ (FGModuleCat.{v} R) (ModuleCat.{v} R)
+  have (i : ι) : Module.Finite R (F.obj (V i)) := inferInstanceAs (Module.Finite R (V i))
+  calc
+    _ = Module.finrank R (F.obj (⨁ V)) := (finrank_forget₂_obj _).symm
+    _ = Module.finrank R (⨁ fun i ↦ F.obj (V i) : ModuleCat.{v} R) :=
+      (F.mapBiproduct V).toLinearEquiv.finrank_eq
+    _ = _ := ModuleCat.finrank_biproduct _
 
 end FGModuleCat
 
