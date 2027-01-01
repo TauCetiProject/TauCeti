@@ -125,9 +125,9 @@ private theorem dualMap_baseChange_cotangentSpaceFamilyMap_injective
   refine LinearMap.ext_baseChange_prod_pi ?_ fun i ↦ ?_ <;>
     refine (LinearMap.cancel_right (cotangentSpaceBaseChangeEquiv R S _).symm.surjective).mp ?_ <;>
     rw [LinearMap.zero_comp, LinearMap.zero_comp]
-  · exact π.dualCotangentMap_baseChange_injective_of_surjective S hπ
+  · exact π.dualCotangentMap_baseChange_injective_of_cotangentSpaceMap_surjective S hπ
       (h₁.trans (map_zero _).symm)
-  · exact (x i).dualCotangentMap_baseChange_injective_of_surjective S (hxs i)
+  · exact (x i).dualCotangentMap_baseChange_injective_of_cotangentSpaceMap_surjective S (hxs i)
       ((h₂ i).trans (map_zero _).symm)
 
 end BaseChange

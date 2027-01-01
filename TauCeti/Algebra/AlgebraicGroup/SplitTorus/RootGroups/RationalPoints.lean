@@ -208,8 +208,7 @@ include D
 
 /-- **The fibres of a group with a split maximal torus and root groups are smooth.** Let `G` be of
 finite type over `R` with projective cotangent space, and let `k` be a field over `R`. Then `G_k` is
-smooth: over an algebraic closure the closed subgroup that the torus and the root groups generate is
-smooth and has the Lie algebra of `G_k`. The fibre need not be connected. -/
+smooth. The fibre need not be connected. -/
 theorem algebraSmooth_baseChange : Algebra.Smooth k (k ⊗[R] H) := by
   let E := AlgebraicClosure k
   have : Algebra.Smooth E (CommHopfAlgCat.baseChange (K := E) H) :=

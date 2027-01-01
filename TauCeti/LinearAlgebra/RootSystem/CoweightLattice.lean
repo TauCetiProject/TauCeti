@@ -110,8 +110,9 @@ every `t` in the coroot lattice, in the coroot form (`RootPairing.abs_two_mul_co
 * `RootPairing.finite_quotient_rootSpan_iff_finite_quotient_corootSpan`: the root lattice has finite
   index in the character lattice exactly when the coroot lattice has finite index in the
   cocharacter lattice.
-* `RootPairing.finite_quotient_rootSpan_of_corootKer_eq_bot`: if only the character `0` pairs to
-  zero with all coroots, then the root lattice has finite index in the character lattice.
+* `RootPairing.finite_quotient_rootSpan_of_corootKer_eq_bot`: for a root datum with finitely
+  many roots, if only the character `0` pairs to zero with all coroots, then the root lattice has
+  finite index in the character lattice.
 * `RootPairing.Hom.injective_weightMap_of_finite_quotient_rootSpan`: then a morphism to this root
   datum from one of the same rank is injective on characters.
 * `RootPairing.finite_quotient_corootSpan` and `RootPairing.finiteIndex_toAddSubgroup_corootSpan`:

@@ -58,8 +58,8 @@ If the group algebra of a commutative group over a nonzero ring is a quotient of
 finite type, then the group is finitely generated
 (`TauCeti.MonoidAlgebra.finite_additive_of_surjective`).
 
-For abelian groups of the same rank, with `M` free of finite rank, a homomorphism `p` for which
-`R[N]` is finite over `R[M]` is injective
+Over a nonzero ring, for abelian groups of the same rank, with `M` free of finite rank, a
+homomorphism `p` for which `R[N]` is finite over `R[M]` is injective
 (`TauCeti.MonoidAlgebra.injective_of_mapDomainRingHom_finite`). So a finite homomorphism of split
 tori of the same rank is an isogeny.
 -/
@@ -168,7 +168,7 @@ theorem mapDomainRingHom_moduleFinite_of_finite {R : Type*} [Semiring R] {M N : 
 
 /-- Let `p : X' → X` be a homomorphism of abelian groups of the same rank, where `X'` is free of
 finite rank. If `R[X]` is finite over `R[X']` through `p`, for a nonzero commutative ring `R`, then
-`p` is injective: its cokernel is finite. -/
+`p` is injective. -/
 theorem injective_of_mapDomainRingHom_finite (R : Type*) [CommRing R] [Nontrivial R]
     {X X' : Type*} [AddCommGroup X] [AddCommGroup X'] [Module.Free ℤ X'] [Module.Finite ℤ X']
     (hrank : Module.finrank ℤ X' = Module.finrank ℤ X) {p : Multiplicative X' →* Multiplicative X}
