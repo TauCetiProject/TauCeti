@@ -157,7 +157,7 @@ theorem _root_.ContIntertwiningMap.fromCompletion_apply_coe (f : π →ⁱL ρ) 
 /-- Two intertwining maps from the completion of `π` to a Hausdorff representation are equal if
 they agree on the image of `π`. -/
 @[ext]
-theorem _root_.ContIntertwiningMap.completion_ext {U : Type*} [AddCommGroup U] [TopologicalSpace U]
+theorem _root_.ContIntertwiningMap.ext_completion {U : Type*} [AddCommGroup U] [TopologicalSpace U]
     [IsTopologicalAddGroup U] [T2Space U] [Module R U] {σ : ContRepresentation R G U}
     {f f' : π.completion →ⁱL σ} (h : ∀ v : V, f v = f' v) : f = f' :=
   ContIntertwiningMap.ext <| ContinuousLinearMap.ext_completion fun v ↦ by simpa using h v

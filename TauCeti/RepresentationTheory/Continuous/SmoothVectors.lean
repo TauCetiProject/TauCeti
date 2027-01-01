@@ -60,6 +60,9 @@ Hence a dense admissible subrepresentation contains every smooth vector.
   admissible representation are the vectors of the representation.
 * `ContRepresentation.dense_smoothVectors`: the smooth vectors of a strongly continuous
   representation on a Banach space are dense.
+* `ContRepresentation.unitarilyEquivalent_completion_smoothVectors`: a strongly continuous
+  representation of a locally profinite group on a Hilbert space is the completion of its smooth
+  vectors.
 * `ContRepresentation.isTopologicallyIrreducible_iff_of_denseRange`: a representation with a dense
   admissible subrepresentation `σ` is topologically irreducible exactly when `σ` is irreducible.
 * `ContRepresentation.isTopologicallyIrreducible_iff_isIrreducible_smoothVectors`: a strongly
@@ -216,7 +219,8 @@ theorem _root_.Representation.IntertwiningMap.range_eq_smoothVectors
     Representation.mem_smoothVectors_iff_exists_isCompact_openSubgroup.1 hv
   have := Representation.IsAdmissible.finite_invariants (ρ := σ) K hK
   have hv' : v ∈ (π.restrict (K : Subgroup G).subtype).invariants :=
-    mem_invariants_restrict.2 fun k hk ↦ Representation.mem_stabilizer.1 (hKv hk)
+    mem_invariants_restrict.2 fun k hk ↦
+      (toRepresentation_apply π k v).symm.trans (Representation.mem_stabilizer.1 (hKv hk))
   rw [← f.map_invariants_eq_of_denseRange hf hK] at hv'
   obtain ⟨u, -, hu⟩ := hv'
   exact (mem_range _ _ f v).2 ⟨u, hu⟩
@@ -261,7 +265,18 @@ theorem dense_smoothVectors (hπ : ∀ v, Continuous fun g ↦ π g v) :
   refine (dense_setOf_exists_isCompact_mem_invariants_restrict π hπ).mono ?_
   rintro v ⟨J, -, hJ⟩
   exact Representation.mem_smoothVectors_iff_exists_openSubgroup.2
-    ⟨J, fun g hg ↦ Representation.mem_stabilizer.2 (mem_invariants_restrict.1 hJ g hg)⟩
+    ⟨J, fun g hg ↦ Representation.mem_stabilizer.2
+      ((toRepresentation_apply π g v).trans (mem_invariants_restrict.1 hJ g hg))⟩
+
+/-- **A representation on a Hilbert space is the completion of its smooth vectors**, if it is a
+strongly continuous representation of a locally profinite group. -/
+theorem unitarilyEquivalent_completion_smoothVectors {H : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace 𝕜 H] [CompleteSpace H] {π : ContRepresentation 𝕜 G H}
+    (hπ : ∀ v, Continuous fun g ↦ π g v) :
+    (π.subrepresentation π.toRepresentation.smoothVectors.toSubmodule
+      π.toRepresentation.smoothVectors.contRepresentation_apply_mem_toSubmodule
+        ).completion.UnitarilyEquivalent π :=
+  unitarilyEquivalent_completion_subrepresentation _ (dense_smoothVectors hπ)
 
 /-- **Irreducible smooth vectors force topological irreducibility.** A strongly continuous
 representation of a locally profinite group on a Banach space is topologically irreducible if its

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.PairingSpace
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
 public import TauCeti.RepresentationTheory.InvariantForm.Hermitian
+import TauCeti.RepresentationTheory.Continuous.Basic
 
 /-!
 # The inner product of a unitary representation as an invariant form
@@ -29,6 +30,8 @@ unitary.
 
 ## Main results
 
+* `ContinuousLinearMap.isInvariantSesqForm_toLinearMap₁₂`: a bounded form preserved by bounded
+  operators is an invariant sesquilinear form.
 * `ContRepresentation.IsUnitary.isInvariantSesqForm_innerₛₗ`: the inner product of a unitary
   representation is an invariant sesquilinear form.
 * `Representation.IsInvariantSesqForm.isUnitary_contRepresentation`: the representation on
@@ -40,6 +43,15 @@ public section
 namespace ContRepresentation
 
 variable {𝕜 G V : Type*} [RCLike 𝕜] [Monoid G] [NormedAddCommGroup V] [InnerProductSpace 𝕜 V]
+
+/-- A bounded sesquilinear form preserved by a representation `π` by bounded operators is an
+invariant sesquilinear form of the underlying algebraic representation. -/
+theorem _root_.ContinuousLinearMap.isInvariantSesqForm_toLinearMap₁₂ {X : Type*}
+    [NormedAddCommGroup X] [NormedSpace 𝕜 X] {B : X →L⋆[𝕜] X →L[𝕜] 𝕜}
+    {π : ContRepresentation 𝕜 G X} (hπ : ∀ g x y, B (π g x) (π g y) = B x y) :
+    π.toRepresentation.IsInvariantSesqForm B.toLinearMap₁₂ :=
+  Representation.isInvariantSesqForm_iff.2 fun g x y ↦ by
+    simpa [toRepresentation_apply] using hπ g x y
 
 /-- **The inner product of a unitary representation is an invariant sesquilinear form.** -/
 theorem IsUnitary.isInvariantSesqForm_innerₛₗ {π : ContRepresentation 𝕜 G V} (hπ : IsUnitary π) :

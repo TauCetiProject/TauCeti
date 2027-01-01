@@ -45,9 +45,6 @@ Hilbert completions are unitarily equivalent.
 * `Representation.IsInvariantSesqForm.unitarilyEquivalent_hilbertCompletion_iff`: for complex
   representations `ρ`, irreducible and admissible, and `σ`, smooth, of a locally profinite group,
   the Hilbert completions are unitarily equivalent exactly when `ρ` and `σ` are equivalent.
-* `ContRepresentation.unitarilyEquivalent_completion_smoothVectors`: a strongly continuous
-  representation of a locally profinite group on a Hilbert space is the completion of its smooth
-  vectors.
 
 ## References
 
@@ -169,18 +166,3 @@ theorem unitarilyEquivalent_hilbertCompletion_iff (hB : IsInvariantSesqForm ρ B
 end Complex
 
 end Representation.IsInvariantSesqForm
-
-namespace ContRepresentation
-
-/-- **A representation on a Hilbert space is the completion of its smooth vectors**, if it is a
-strongly continuous representation of a locally profinite group. -/
-theorem unitarilyEquivalent_completion_smoothVectors {𝕜 G H : Type*} [RCLike 𝕜]
-    [Group G] [TopologicalSpace G] [NonarchimedeanGroup G] [WeaklyLocallyCompactSpace G]
-    [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [CompleteSpace H] {π : ContRepresentation 𝕜 G H}
-    (hπ : ∀ v, Continuous fun g ↦ π g v) :
-    (π.subrepresentation π.toRepresentation.smoothVectors.toSubmodule
-      π.toRepresentation.smoothVectors.contRepresentation_apply_mem_toSubmodule
-        ).completion.UnitarilyEquivalent π :=
-  unitarilyEquivalent_completion_subrepresentation _ (dense_smoothVectors hπ)
-
-end ContRepresentation

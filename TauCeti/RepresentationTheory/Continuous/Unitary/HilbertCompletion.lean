@@ -126,7 +126,8 @@ theorem existsUnique_hilbertCompletion_equiv {W : Type*} [NormedAddCommGroup W]
     using this
 
 /- The carrier `ContinuousLinearMap.HilbertCompletion` does not unfold outside its module, so the
-two representations can only be compared through an equivalence, not by an equality. -/
+two representations can only be compared through an equivalence, not by an equality. The operators
+of `ContRepresentation.ofMonoidHom π` are those of `π` by definition, so `hπ` applies to it. -/
 /-- **Comparison with the Hilbert completion of a bounded form.** For a bounded positive definite
 form `B` on a normed space and a representation `π` by bounded operators preserving `B`, the
 representation `ContinuousLinearMap.hilbertCompletionHom` is unitarily equivalent to the Hilbert
@@ -137,12 +138,11 @@ theorem _root_.ContinuousLinearMap.unitarilyEquivalent_hilbertCompletionHom {X :
     {π : G →* X →L[𝕜] X} (hπ : ∀ g x y, B (π g x) (π g y) = B x y) :
     haveI := B.isPosDef_toLinearMap₁₂ hB hpos
     (ContRepresentation.ofMonoidHom (B.hilbertCompletionHom hB hpos π hπ)).UnitarilyEquivalent
-      (isInvariantSesqForm_iff.2 hπ : IsInvariantSesqForm
-        (ContRepresentation.ofMonoidHom π).toRepresentation B.toLinearMap₁₂).hilbertCompletion := by
+      (ContinuousLinearMap.isInvariantSesqForm_toLinearMap₁₂ (π := .ofMonoidHom π)
+        hπ).hilbertCompletion := by
   have := B.isPosDef_toLinearMap₁₂ hB hpos
   obtain ⟨e, ⟨-, he⟩, -⟩ := existsUnique_hilbertCompletion_equiv
-    (isInvariantSesqForm_iff.2 hπ : IsInvariantSesqForm
-      (ContRepresentation.ofMonoidHom π).toRepresentation B.toLinearMap₁₂)
+    (ContinuousLinearMap.isInvariantSesqForm_toLinearMap₁₂ (π := .ofMonoidHom π) hπ)
     (B.toHilbertCompletion hB hpos).toLinearMap ContinuousLinearMap.denseRange_toHilbertCompletion
     ContinuousLinearMap.inner_toHilbertCompletion
     (σ := .ofMonoidHom (B.hilbertCompletionHom hB hpos π hπ)) fun g x ↦ by

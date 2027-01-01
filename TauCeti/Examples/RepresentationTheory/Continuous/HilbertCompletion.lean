@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Continuous.Unitary.SmoothVectors.HilbertCompletion
+import TauCeti.RepresentationTheory.Continuous.Basic
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 
 /-!
@@ -58,7 +59,8 @@ variable {G V : Type*} [Group G] [TopologicalSpace G] [NonarchimedeanGroup G] [C
 /-- The trivial representation on an incomplete space is not admissible. -/
 example (hV : ¬ CompleteSpace V) :
     ¬ (ContRepresentation.trivial ℂ G V).toRepresentation.IsAdmissible := fun h ↦ by
-  have : (ContRepresentation.trivial ℂ G V).toRepresentation.IsTrivial := ⟨fun _ ↦ rfl⟩
+  have : (ContRepresentation.trivial ℂ G V).toRepresentation.IsTrivial :=
+    ⟨fun g ↦ LinearMap.ext fun v ↦ by simp [ContRepresentation.toRepresentation_apply]⟩
   have := (Representation.isAdmissible_iff_finite_of_isTrivial
     ⟨(⊤ : OpenSubgroup G), isCompact_univ⟩).1 h
   exact hV (FiniteDimensional.completeSpace ℂ V)
@@ -68,7 +70,8 @@ example : (ContRepresentation.trivial ℂ G V).completion.toRepresentation.smoot
   rw [← ContRepresentation.eq_completion_of_apply_coe
     (σ := ContRepresentation.trivial ℂ G (Completion V)) fun _ v ↦ by simp]
   exact Representation.smoothVectors_eq_top_iff.2
-    (Representation.isSmooth_of_isOpen_of_forall_apply_eq (N := ⊤) isOpen_univ fun _ _ _ ↦ rfl)
+    (Representation.isSmooth_of_isOpen_of_forall_apply_eq (N := ⊤) isOpen_univ fun _ _ _ ↦ by
+      simp [ContRepresentation.toRepresentation_apply])
 
 /-- The embedding of an incomplete space into its completion is not surjective. -/
 example (hV : ¬ CompleteSpace V) :
