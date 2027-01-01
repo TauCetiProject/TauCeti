@@ -17,7 +17,7 @@ import TauCeti.LinearAlgebra.Pi.Map
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Semilinear
 import TauCeti.RingTheory.ReesAlgebra.Map
 import TauCeti.RingTheory.Regular.AssociatedGraded
-import TauCeti.RingTheory.TensorProduct.MvPolynomial
+import TauCeti.RingTheory.TensorProduct.Generators
 
 /-!
 # Fibres of a blowup through a regular slice
