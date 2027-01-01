@@ -10,13 +10,16 @@ public import Mathlib.Algebra.Algebra.Subalgebra.Tower
 public import TauCeti.Algebra.Algebra.Subalgebra.Basic
 
 /-!
-# Ranges of algebra maps: intersections with images and induced maps
+# Ranges of algebra maps, images of subalgebras and induced maps
 
 Let `φ : A → B` be a map of algebras and `e` an automorphism of `B`. This file describes the
 intersection of `φ(A)` with `e(φ(A))` as the image of a subalgebra of `A`.
 
 Let `ψ : A' → B'` be a map of algebras over an `R`-algebra `S`, and suppose that `φ` is injective. A
 map `κ : A → A'` of `R`-algebras then induces a map `φ(A) → ψ(A')`, which sends `φ x` to `ψ (κ x)`.
+
+If a group acts on `A` by automorphisms, the image of a subalgebra `S` under the action of `g`
+consists of the `x` with `g⁻¹ • x ∈ S`. An example is conjugation by a unit of `A`.
 
 ## Main definitions and results
 
@@ -28,9 +31,19 @@ map `κ : A → A'` of `R`-algebras then induces a map `φ(A) → ψ(A')`, which
   `P' = ψ(A')`.
 * `AlgHom.coe_mapOfRangeEq_eq`: a map on `P` that sends `φ x` to `ψ (κ x)` for all `x` agrees with
   it.
+* `Subalgebra.mem_map_toAlgHom_iff`: `x ∈ g(S)` exactly when `g⁻¹ • x ∈ S`, for an element `g` of a
+  group acting on `A`.
 -/
 
 public section
+
+/-- If a group acts on an algebra by automorphisms, then `x` lies in the image of a subalgebra `S`
+under the action of `g` exactly when `g⁻¹ • x` lies in `S`. -/
+@[simp]
+theorem Subalgebra.mem_map_toAlgHom_iff {R A G : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    [Group G] [MulSemiringAction G A] [SMulCommClass G R A] {g : G} {S : Subalgebra R A} {x : A} :
+    x ∈ S.map (MulSemiringAction.toAlgHom R A g) ↔ g⁻¹ • x ∈ S := by
+  simp [mem_map, ← eq_inv_smul_iff]
 
 namespace AlgHom
 

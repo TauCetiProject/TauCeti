@@ -8,10 +8,11 @@ module
 public import Mathlib.Algebra.Ring.Action.ConjAct
 public import Mathlib.FieldTheory.Separable
 public import TauCeti.Algebra.CentralSimple.ReducedCharpoly
+import Mathlib.LinearAlgebra.FiniteDimensional.Basic
+import TauCeti.Algebra.Algebra.Subalgebra.Range
 import TauCeti.Algebra.CentralSimple.MaximalEtale.Embedding
 import TauCeti.Algebra.CentralSimple.ReducedCharpoly.Separable
 import TauCeti.FieldTheory.Separable.Adjoin
-import TauCeti.RingTheory.Adjoin.Polynomial.Basic
 
 /-!
 # Maximal étale subalgebras of a central simple algebra
@@ -41,11 +42,11 @@ separable maximal subfield (`TauCeti.Algebra.exists_subalgebra_isField_isSeparab
 * `Subalgebra.IsMaximalEtale.centralizer_eq`: a maximal étale subalgebra is its own centralizer.
 * `Subalgebra.IsMaximalEtale.nonempty_algEquiv_iff`: two maximal étale subalgebras are isomorphic
   exactly when they are conjugate.
-* `Subalgebra.isMaximalEtale_adjoin_singleton`: `K[a]` is maximal étale if the reduced
+* `TauCeti.Algebra.isMaximalEtale_adjoin_singleton`: `K[a]` is maximal étale if the reduced
   characteristic polynomial of `a` is separable.
-* `Subalgebra.IsMaximalEtale.eq_adjoin_singleton`: then `K[a]` is the only maximal étale subalgebra
-  that contains `a`.
-* `Subalgebra.exists_isMaximalEtale`: existence of a maximal étale subalgebra.
+* `Subalgebra.IsMaximalEtale.eq_adjoin_singleton`: a maximal étale subalgebra that contains `a` is
+  `K[a]` if the reduced characteristic polynomial of `a` is squarefree.
+* `TauCeti.Algebra.exists_isMaximalEtale`: existence of a maximal étale subalgebra.
 -/
 
 public section
@@ -61,7 +62,7 @@ section Def
 variable {K A : Type*} [Field K] [Ring A] [Algebra K A]
 
 /-- A **maximal étale subalgebra** of a central simple algebra `A` over a field `K`: a commutative
-separable subalgebra whose dimension is the degree of `A`, the largest dimension possible. -/
+separable subalgebra whose dimension is the degree of `A`. -/
 structure IsMaximalEtale (E : Subalgebra K A) : Prop where
   /-- The subalgebra is commutative. -/
   isMulCommutative : IsMulCommutative E
@@ -108,9 +109,10 @@ theorem IsMaximalEtale.centralizer_eq (h : E.IsMaximalEtale) :
 
 /-- A maximal étale subalgebra is maximal among all commutative subalgebras, reduced or not. -/
 theorem IsMaximalEtale.eq_of_le (h : E.IsMaximalEtale) [IsMulCommutative F] (hEF : E ≤ F) :
-    E = F :=
-  le_antisymm hEF fun _ ha ↦ h.centralizer_eq ▸
-    (mem_centralizer_iff K).2 fun _ hb ↦ setLike_mul_comm (hEF hb) ha
+    E = F := by
+  refine le_antisymm hEF fun a ha ↦ ?_
+  rw [← h.centralizer_eq]
+  exact (mem_centralizer_iff K).2 fun b hb ↦ setLike_mul_comm (hEF hb) ha
 
 /-- **Isomorphic maximal étale subalgebras are conjugate.** A maximal étale subalgebra of a central
 simple algebra `A` is isomorphic to another subalgebra exactly when a unit of `A` conjugates the
@@ -127,29 +129,39 @@ theorem IsMaximalEtale.nonempty_algEquiv_iff (hE : E.IsMaximalEtale) :
     have hu (x : E) : ConjAct.toConjAct u • (x : A) = e x := by
       rw [ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct]
       exact (hu x).symm
-    refine ⟨ConjAct.toConjAct u, ext fun x ↦ ?_⟩
-    simp only [mem_map, MulSemiringAction.toAlgHom_apply]
-    exact ⟨fun ⟨y, hy, hyx⟩ ↦ hyx ▸ hu ⟨y, hy⟩ ▸ (e ⟨y, hy⟩).property,
-      fun hx ↦ ⟨e.symm ⟨x, hx⟩, (e.symm ⟨x, hx⟩).property, by simp [hu]⟩⟩
+    refine ⟨ConjAct.toConjAct u, le_antisymm (fun x hx ↦ ?_) fun x hx ↦ ?_⟩
+    · have hx := hu ⟨_, mem_map_toAlgHom_iff.1 hx⟩
+      rw [smul_inv_smul] at hx
+      rw [hx]
+      exact (e _).property
+    · have hx' : ConjAct.toConjAct u • (e.symm ⟨x, hx⟩ : A) = x := by simp [hu]
+      rw [← hx', mem_map_toAlgHom_iff, inv_smul_smul]
+      exact (e.symm _).property
   · rintro ⟨u, rfl⟩
     exact ⟨E.equivMapOfInjective _ (MulAction.injective u)⟩
+
+/-- If the reduced characteristic polynomial of `a` is squarefree, for example separable, then no
+maximal étale subalgebra other than `K[a]` contains `a`. -/
+theorem IsMaximalEtale.eq_adjoin_singleton (hE : E.IsMaximalEtale) {a : A} (ha : a ∈ E)
+    (h : Squarefree (reducedCharpoly K A a)) : E = Algebra.adjoin K {a} :=
+  (eq_of_le_of_finrank_eq (Algebra.adjoin_singleton_le ha)
+    ((finrank_adjoin_singleton_eq_deg h).trans hE.finrank_eq.symm)).symm
+
+end Subalgebra
+
+namespace TauCeti.Algebra
+
+variable {K A : Type*} [Field K] [Ring A] [Algebra K A] [Algebra.IsCentral K A] [IsSimpleRing A]
+  [FiniteDimensional K A]
 
 /-- If the reduced characteristic polynomial of `a` is separable, then `K[a]` is a maximal étale
 subalgebra. -/
 theorem isMaximalEtale_adjoin_singleton {a : A} (h : (reducedCharpoly K A a).Separable) :
-    (Algebra.adjoin K {a}).IsMaximalEtale := by
-  have hmin := minpoly_eq_reducedCharpoly h.squarefree
-  refine ⟨Algebra.isMulCommutative_adjoin K (Set.pairwise_singleton _ _),
-    isSeparable_adjoin_singleton_iff.2 (by rwa [IsSeparable, hmin]), ?_⟩
-  rw [finrank_adjoin_singleton_eq_natDegree_minpoly (.of_finite K a), hmin,
-    natDegree_reducedCharpoly]
-
-/-- If the reduced characteristic polynomial of `a` is separable, then `K[a]` is the only maximal
-étale subalgebra that contains `a`. -/
-theorem IsMaximalEtale.eq_adjoin_singleton (hE : E.IsMaximalEtale) {a : A} (ha : a ∈ E)
-    (h : (reducedCharpoly K A a).Separable) : E = Algebra.adjoin K {a} :=
-  have := hE.isMulCommutative
-  ((isMaximalEtale_adjoin_singleton h).eq_of_le (Algebra.adjoin_singleton_le ha)).symm
+    (Algebra.adjoin K {a}).IsMaximalEtale :=
+  ⟨Algebra.isMulCommutative_adjoin K (Set.pairwise_singleton _ _),
+    isSeparable_adjoin_singleton_iff.2
+      (by rwa [IsSeparable, minpoly_eq_reducedCharpoly h.squarefree]),
+    finrank_adjoin_singleton_eq_deg h.squarefree⟩
 
 variable (K A) in
 /-- Every central simple algebra, over any field, has a maximal étale subalgebra. -/
@@ -157,4 +169,4 @@ theorem exists_isMaximalEtale : ∃ E : Subalgebra K A, E.IsMaximalEtale :=
   let ⟨_, ha⟩ := exists_separable_reducedCharpoly K A
   ⟨_, isMaximalEtale_adjoin_singleton ha⟩
 
-end Subalgebra
+end TauCeti.Algebra

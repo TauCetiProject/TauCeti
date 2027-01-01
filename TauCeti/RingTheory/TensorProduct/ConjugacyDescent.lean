@@ -74,8 +74,8 @@ theorem exists_units_forall_mul_eq_mul_of_baseChange [FiniteDimensional K A] (L 
     induction w using FreeMonoid.inductionOn' with
     | one => simp [← Algebra.TensorProduct.one_def]
     | of_mul i w ih =>
-      rw [map_mul, map_mul, FreeMonoid.lift_eval_of, FreeMonoid.lift_eval_of, hmul, hmul,
-        ← mul_assoc, hu, mul_assoc, ih, mul_assoc]
+      simp only [map_mul, FreeMonoid.lift_eval_of, hmul]
+      rw [← mul_assoc, hu, mul_assoc, ih, mul_assoc]
   -- Left multiplication by `u` is an equivalence of the representations after base change.
   let e : (L ⊗[K] A) ≃ₗ[L] (L ⊗[K] A) := LinearEquiv.ofBijective (LinearMap.mulLeft L u.val)
     ⟨u.isUnit.mul_right_injective, fun y ↦ ⟨↑u⁻¹ * y, by simp⟩⟩

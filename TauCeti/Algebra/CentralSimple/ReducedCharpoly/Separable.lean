@@ -13,6 +13,7 @@ import Mathlib.FieldTheory.Perfect
 import TauCeti.FieldTheory.Finite.Irreducible
 import TauCeti.LinearAlgebra.Charpoly.Aeval.Comp
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Companion
+import TauCeti.RingTheory.Adjoin.Polynomial.Basic
 
 /-!
 # Elements with separable reduced characteristic polynomial
@@ -34,6 +35,7 @@ irreducible polynomial of degree `deg K A` is such an element.
   divides `q ^ deg K A` for every polynomial `q` such that `q(a)` is nilpotent.
 * `TauCeti.Algebra.minpoly_eq_reducedCharpoly`: a squarefree reduced characteristic polynomial is
   the minimal polynomial.
+* `TauCeti.Algebra.finrank_adjoin_singleton_eq_deg`: then `K[a]` has dimension `deg K A`.
 * `TauCeti.Algebra.discr_ne_zero_iff_separable_reducedCharpoly`: the reduced characteristic
   polynomial of `a` is separable exactly when the matrix of `a` in a splitting has nonzero
   discriminant.
@@ -71,9 +73,18 @@ theorem reducedCharpoly_dvd_pow_deg (a : A) {q : K[X]} (hq : IsNilpotent (aeval 
 is the minimal polynomial of `a`. -/
 theorem minpoly_eq_reducedCharpoly {a : A} (h : Squarefree (reducedCharpoly K A a)) :
     minpoly K a = reducedCharpoly K A a := by
-  have hd := reducedCharpoly_dvd_pow_deg a (minpoly.aeval K a ▸ IsNilpotent.zero)
+  have hd := reducedCharpoly_dvd_pow_deg a (q := minpoly K a) (by
+    rw [minpoly.aeval]
+    exact .zero)
   exact eq_of_monic_of_associated (minpoly.monic (.of_finite K a)) (monic_reducedCharpoly a)
     (associated_of_dvd_dvd (minpoly.dvd K a (aeval_self_reducedCharpoly a)) (h.isRadical _ _ hd))
+
+/-- If the reduced characteristic polynomial of `a` is squarefree, for example separable, then
+`K[a]` has dimension `deg K A`. -/
+theorem finrank_adjoin_singleton_eq_deg {a : A} (h : Squarefree (reducedCharpoly K A a)) :
+    finrank K (Algebra.adjoin K {a}) = deg K A := by
+  rw [finrank_adjoin_singleton_eq_natDegree_minpoly (.of_finite K a), minpoly_eq_reducedCharpoly h,
+    natDegree_reducedCharpoly]
 
 /-- The matrix of `a` in a splitting of `A` has nonzero discriminant exactly when the reduced
 characteristic polynomial of `a` is separable. -/

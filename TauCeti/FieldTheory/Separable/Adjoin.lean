@@ -71,7 +71,7 @@ theorem isSeparable_adjoin_singleton_iff {K A : Type*} [Field K] [Ring A] [Algeb
   let f : AdjoinRoot (minpoly K a) →ₐ[K] adjoin K {a} := AdjoinRoot.liftAlgHom _ (ofId K _) x hx
   have hf : Function.Surjective f := by
     rintro ⟨y, hy⟩
-    obtain ⟨q, rfl⟩ := (adjoin_singleton_eq_range_aeval K a ▸ hy :)
+    obtain ⟨q, rfl⟩ := (AlgHom.mem_range _).1 ((adjoin_singleton_eq_range_aeval K a).le hy)
     refine ⟨AdjoinRoot.mk _ q, Subtype.val_injective ?_⟩
     have hq : f (AdjoinRoot.mk _ q) = Polynomial.aeval x q := AdjoinRoot.liftAlgHom_mk ..
     rw [hq]

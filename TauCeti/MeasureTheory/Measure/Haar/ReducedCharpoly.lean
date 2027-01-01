@@ -21,7 +21,7 @@ simple algebra over `K`. For additive Haar measure, almost every `a : A` has sep
 characteristic polynomial (`MeasureTheory.Measure.ae_separable_reducedCharpoly`). In other words,
 the elements of `A` that are not regular semisimple are a null set. It follows that almost every
 element of `A` is conjugate into exactly one member of a set of representatives of the conjugacy
-classes of maximal étale subalgebras (`Subalgebra.IsMaximalEtaleTransversal.ae_existsUnique`).
+classes of maximal étale subalgebras (`TauCeti.Algebra.IsMaximalEtaleTransversal.ae_existsUnique`).
 
 The elements whose reduced characteristic polynomial is not separable are those at which the
 discriminant of the matrix in a splitting of `A` vanishes. A `K`-linear functional of this
@@ -89,7 +89,7 @@ end MeasureTheory.Measure
 /-- Let `S` be a transversal for the maximal étale subalgebras of a central simple algebra `A` over
 a nondiscrete locally compact field. Almost every element of `A`, for additive Haar measure, is
 conjugate, by a unit of `A`, to an element of exactly one member of `S`. -/
-theorem Subalgebra.IsMaximalEtaleTransversal.ae_existsUnique {S : Set (Subalgebra K A)}
+theorem TauCeti.Algebra.IsMaximalEtaleTransversal.ae_existsUnique {S : Set (Subalgebra K A)}
     (hS : IsMaximalEtaleTransversal S) (μ : Measure A) [μ.IsAddHaarMeasure] :
     ∀ᵐ a ∂μ, ∃! F, F ∈ S ∧ ∃ u : ConjAct Aˣ, u • a ∈ F :=
   (Measure.ae_separable_reducedCharpoly K μ).mono fun _ ha ↦ hS.existsUnique_smul_mem ha

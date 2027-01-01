@@ -15,9 +15,9 @@ import TauCeti.NumberTheory.LocalField.EtaleMassFormula.Finite
 Let `A` be a central simple algebra of degree `n` over a nonarchimedean local field `K`, and suppose
 that `n!` is nonzero in `K`, which always holds in characteristic zero. Then the maximal étale
 subalgebras of `A` fall into finitely many conjugacy classes under the units of `A`
-(`Subalgebra.exists_finite_isMaximalEtaleTransversal`). Their unit groups are the maximal tori of
-`Aˣ`, so `Aˣ` has finitely many conjugacy classes of maximal tori. This applies to `GL_n(K)` and to
-the unit groups of division algebras.
+(`TauCeti.Algebra.exists_finite_isMaximalEtaleTransversal`). Their unit groups are the maximal tori
+of `Aˣ`, so `Aˣ` has finitely many conjugacy classes of maximal tori. This applies to `GL_n(K)` and
+to the unit groups of division algebras.
 
 Maximal étale subalgebras are conjugate exactly when they are isomorphic, so the finiteness follows
 from the finiteness of the set of extensions of `K` of each degree at most `n`. In equal
@@ -26,7 +26,7 @@ algebra of degree `n` embeds into it, and there are infinitely many of them
 (`TauCeti.infinite_galoisSet_iff`).
 
 Almost every element of `A` is conjugate into exactly one member of a set of representatives, by
-`Subalgebra.IsMaximalEtaleTransversal.ae_existsUnique`. The two facts are inputs of the Weyl
+`TauCeti.Algebra.IsMaximalEtaleTransversal.ae_existsUnique`. The two facts are inputs of the Weyl
 integration formula for `Aˣ`, which writes an integral over `Aˣ` as a finite sum over the conjugacy
 classes of maximal tori.
 
@@ -38,9 +38,7 @@ classes of maximal tori.
 
 public section
 
-open TauCeti TauCeti.Algebra
-
-namespace Subalgebra
+namespace TauCeti.Algebra
 
 variable {K A : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K] [Ring A] [Algebra K A] [Algebra.IsCentral K A] [IsSimpleRing A]
@@ -63,4 +61,4 @@ theorem exists_finite_isMaximalEtaleTransversal (hn : ((deg K A).factorial : K) 
   let ⟨S, hS⟩ := exists_isMaximalEtaleTransversal K A
   ⟨S, hS.finite_of_factorial_ne_zero hn, hS⟩
 
-end Subalgebra
+end TauCeti.Algebra
