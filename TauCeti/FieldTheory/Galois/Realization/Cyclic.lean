@@ -13,6 +13,8 @@ import Mathlib.RingTheory.Polynomial.Cyclotomic.Expand
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 import TauCeti.FieldTheory.Galois.Cyclic.Basic
 import TauCeti.FieldTheory.GaloisGroups.Cubic
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Basic
+import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
 # Cyclic groups of order two, three and four as Galois groups
@@ -169,8 +171,7 @@ generator `Multiplicative.ofAdd 1` is the automorphism of `K(√a)` negating the
 def polynomialRealizationXSqSubC (ha : ¬IsSquare a) (h2 : (2 : K) ≠ 0) :
     PolynomialRealization (X ^ 2 - C a) (Multiplicative (ZMod 2)) :=
   polynomialRealizationXPowSubC (irreducible_X_sq_sub_C_iff_not_isSquare.mpr ha)
-    -- `-1` is a primitive square root of unity, since the characteristic is not `2`.
-    (.neg_one (ringChar K) fun h ↦ h2 (by simpa [h] using ringChar.Nat.cast_ringChar (R := K)))
+    (IsPrimitiveRoot.neg_one_iff.2 h2)
 
 /-- The generator of the realization `TauCeti.polynomialRealizationXSqSubC` negates each root of
 `Y² - a`. -/
@@ -181,11 +182,12 @@ theorem polynomialRealizationXSqSubC_mulEquiv_symm_ofAdd_one_apply (ha : ¬IsSqu
   (polynomialRealizationXPowSubC_mulEquiv_symm_ofAdd_one_apply _ _ hx).trans (neg_one_smul K x)
 
 /-- The splitting field `K(√a)` of `Y² - a` has degree two over `K`, when `a` is not a square and
-`2 ≠ 0`. -/
+`2 ≠ 0`: the case `n = 2` of Mathlib's `finrank_of_isSplittingField_X_pow_sub_C`. -/
 theorem finrank_splittingField_X_sq_sub_C (ha : ¬IsSquare a) (h2 : (2 : K) ≠ 0) :
-    Module.finrank K (X ^ 2 - C a).SplittingField = 2 := by
-  rw [(polynomialRealizationXSqSubC ha h2).finrank_splittingField_eq_card,
-    Nat.card_eq_fintype_card, Fintype.card_multiplicative, ZMod.card]
+    Module.finrank K (X ^ 2 - C a).SplittingField = 2 :=
+  finrank_of_isSplittingField_X_pow_sub_C
+    ⟨-1, (mem_primitiveRoots two_pos).mpr (IsPrimitiveRoot.neg_one_iff.2 h2)⟩
+    (irreducible_X_sq_sub_C_iff_not_isSquare.mpr ha) _
 
 end Quadratic
 
@@ -266,23 +268,13 @@ theorem fieldRealization_mulEquiv_squaring :
   haveI : IsGalois K L := IsCyclotomicExtension.isGalois {5} K L
   FieldRealization.ofGenerator_mulEquiv_self ..
 
-omit [IsCyclotomicExtension {5} K L] in
-include h in
-/-- `5 ≠ 0` in `K` when `Φ₅` is irreducible over `K`: in characteristic `5`, `Φ₅ = (Y - 1) ^ 4`. -/
-private theorem neZero_five : NeZero ((5 : ℕ) : K) := by
-  refine ⟨fun h5 ↦ ?_⟩
-  have : Fact (Nat.Prime 5) := ⟨Nat.prime_five⟩
-  have : CharP K 5 := (CharP.charP_iff_prime_eq_zero Nat.prime_five).mpr (by exact_mod_cast h5)
-  have h' := cyclotomic_mul_prime_eq_pow_of_not_dvd K (p := 5) (n := 1) (by norm_num)
-  rw [one_mul, cyclotomic_one] at h'
-  exact not_irreducible_pow (by norm_num) (h' ▸ h)
-
 /-- **`Φ₅ = Y⁴ + Y³ + Y² + Y + 1` realizes the cyclic group of order four** when it is irreducible
 over `K` (for instance over `ℚ`, by `cyclotomic.irreducible_rat`). Its splitting field is a fifth
 cyclotomic extension of `K`, realized by `TauCeti.CyclotomicFive.fieldRealization`. -/
 def polynomialRealization :
     PolynomialRealization (cyclotomic 5 K) (Multiplicative (ZMod 4)) :=
-  have := neZero_five h
+  have : Fact (Nat.Prime 5) := ⟨Nat.prime_five⟩
+  have : NeZero ((5 : ℕ) : K) := ⟨natCast_ne_zero_of_irreducible_cyclotomic (by norm_num) h⟩
   have : IsCyclotomicExtension {5} K (cyclotomic 5 K).SplittingField :=
     CyclotomicField.isCyclotomicExtension 5 K
   ⟨separable_cyclotomic 5 K, (fieldRealization _ h).mulEquiv⟩
@@ -293,7 +285,8 @@ theorem polynomialRealization_mulEquiv_symm_ofAdd_one_apply
     {x : (cyclotomic 5 K).SplittingField}
     (hx : x ∈ (cyclotomic 5 K).rootSet (cyclotomic 5 K).SplittingField) :
     (polynomialRealization h).mulEquiv.symm (.ofAdd 1) x = x ^ 2 := by
-  have := neZero_five h
+  have : Fact (Nat.Prime 5) := ⟨Nat.prime_five⟩
+  have : NeZero ((5 : ℕ) : K) := ⟨natCast_ne_zero_of_irreducible_cyclotomic (by norm_num) h⟩
   have : IsCyclotomicExtension {5} K (cyclotomic 5 K).SplittingField :=
     CyclotomicField.isCyclotomicExtension 5 K
   have := NeZero.of_faithfulSMul K (cyclotomic 5 K).SplittingField 5
