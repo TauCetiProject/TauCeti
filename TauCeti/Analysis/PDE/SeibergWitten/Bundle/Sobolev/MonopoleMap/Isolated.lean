@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Sobolev.Configuration.GaugeOrbit
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Configuration.Linearization
+public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Sobolev.MonopoleMap.Basic
+public import TauCeti.Analysis.PDE.SeibergWitten.GaugeAction.Circle
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperator.OneForm
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Sobolev.GaugeFixedLinearization.Slice
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Sobolev.MonopoleMap.SmoothData
 import TauCeti.Analysis.PDE.SeibergWitten.GaugeLaplacian.IsolatedOrbit
@@ -33,12 +36,17 @@ its derivative at `c₀` is bounded below on the slice, since `ℒ` is elliptic 
 is `TauCeti.SeibergWitten.eventually_exists_sobolevCircleTransform_circleExp_eq_of_equiv`.
 
 Only the injectivity of `ℒ` is used, and the spinor `ψ₀` may vanish. If `ψ₀ = 0`, the first
-component `2 div θ♯` of `ℒ` has integral zero, so `ℒ` is not surjective, but it can be injective. If
-the equations are cut out transversally at `c₀` modulo gauge and the expected dimension is zero,
-then `ℒ` is bijective.
+component `2 div θ♯` of `ℒ` has integral zero, so `ℒ` is not surjective; it can then be injective
+only if its index, the expected dimension, is negative. If `ψ₀` is not identically zero, the
+equations are cut out transversally at `c₀` modulo gauge and the expected dimension is zero, then
+`ℒ` is bijective.
 
 ## Main results
 
+* `TauCeti.SpinCStructure.MonopoleConfiguration.sobolevCircleTransform_sobolevCoordinates`: the
+  action of a gauge transformation on the `H^r` coordinates of a configuration.
+* `TauCeti.SpinCStructure.MonopoleConfiguration.sobolevMonopoleMap_sobolevCoordinates_eq_zero_iff`:
+  the solutions are the zeros of the Seiberg–Witten map in `H^r` coordinates.
 * `TauCeti.SpinCStructure.eventually_exists_smul_eq_of_injective`: the solutions near `c₀` are gauge
   equivalent to `c₀`.
 * `TauCeti.SpinCStructure.eventually_eq_gaugeOrbit_of_injective`: the same for gauge orbits.
@@ -137,7 +145,7 @@ omit [IsContMDiffRiemannianBundle I₀ ∞ (CoordinateSpace n) (fun x : X ↦ Ta
   [Fact (finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ (CoordinateSpace n))] in
 /-- A gauge transformation acts on the `H^r` coordinates, with one-forms as sections of the
 cotangent bundle, by the formula `(a, ψ) ↦ (a - 2 λ_u, u ψ)`. -/
-private theorem sobolevCircleTransform_sobolevCoordinates
+theorem sobolevCircleTransform_sobolevCoordinates
     {κ : Type*} [Fintype κ]
     (B : SquareChartPartition κ I₀ ((CoordinateSpace n →L[ℝ] ℝ) →L[ℝ] ℝ)
       fun x : X ↦ (TangentSpace I₀ x →L[ℝ] Trivial X ℝ x) →L[ℝ] DensityBundle I₀ X x)
@@ -176,29 +184,31 @@ private theorem sobolevOneFormEquiv_sobolevCoordinates_mem_range
   rw [sobolevCoordinates_fst, SquareChartPartition.sobolevOneFormEquiv_ofContMDiffSection]
   exact Set.mem_range_self _
 
-/-- The Seiberg–Witten map on Sobolev spaces vanishes at the coordinates of a solution. -/
-private theorem sobolevMonopoleMap_sobolevCoordinates_eq_zero
+/-- **Solutions are the zeros of the Seiberg–Witten map in Sobolev coordinates**: a smooth
+configuration solves the equations with perturbation `η` exactly when the Seiberg–Witten map on
+Sobolev spaces vanishes at its `H^r` coordinates and at the class of `η⁺`. -/
+theorem sobolevMonopoleMap_sobolevCoordinates_eq_zero_iff
     {κ₃ κ₄ : Type*} [Fintype κ₃] [Fintype κ₄]
     (P₃ : SquareChartPartition κ₃ I₀ (Λ⁺ →L[ℝ] ℝ)
       fun x ↦ s.selfDualTwoFormBundle o hQ b x →L[ℝ] DensityBundle I₀ X x)
     (P₄ : SquareChartPartition κ₄ I₀ (o.HalfSpinModel hQ b ρ hρ (-1) →L[ℝ] ℝ)
       fun x ↦ s.halfSpinorBundle o hQ b ρ hρ (-1) x →L[ℝ] DensityBundle I₀ X x)
     (hr : finrank ℝ (CoordinateSpace n) < 2 * r) (h' : r - 1 + 1 ≤ r) (A₀ : s.DetConnection I₀)
-    {c : s.MonopoleConfiguration o hQ b ρ hρ I₀} (hc : c.IsSolution hs hLC η) :
+    (c : s.MonopoleConfiguration o hQ b ρ hρ I₀) :
     sobolevMonopoleMap hs P₁ P₃ hr h' (leviCivitaConnection I₀ X) hLC A₀.isConnectionForm rfl P₂ P₄
       (sobolevCoordinates P₁ P₂ r A₀ c, P₃.ofContMDiffSection (r - 1)
-        (s.selfDualPartSection o hQ b hs (SmoothBundleForm.toContMDiffSection η))) = 0 := by
+        (s.selfDualPartSection o hQ b hs (SmoothBundleForm.toContMDiffSection η))) = 0 ↔
+      c.IsSolution hs hLC η := by
+  have hA := coe_eq_add_mpullback_relativeOneForm (A₀ := A₀) (A := c.connection)
   have h : sobolevCoordinates P₁ P₂ r A₀ c = (P₁.ofContMDiffSection r
       (SmoothBundleForm.toContMDiffSection (relativeOneForm A₀ c.connection)),
       P₂.ofContMDiffSection r c.spinor) :=
     Prod.ext (sobolevCoordinates_fst ..) (sobolevCoordinates_snd ..)
-  rw [h]
-  exact (sobolevMonopoleMap_ofContMDiffSection_eq_zero_iff hs P₁ P₃ hr h' _ hLC A₀.isConnectionForm
-    (relativeOneForm A₀ c.connection)
-    (coe_eq_add_mpullback_relativeOneForm (A₀ := A₀) (A := c.connection) ▸
-      c.connection.isConnectionForm) rfl P₂ P₄ c.spinor _).2 (by
-    convert MonopoleConfiguration.isSolution_def.1 hc using 2
-    exact (coe_eq_add_mpullback_relativeOneForm (A₀ := A₀) (A := c.connection)).symm)
+  rw [h, sobolevMonopoleMap_ofContMDiffSection_eq_zero_iff hs P₁ P₃ hr h' _ hLC A₀.isConnectionForm
+    (relativeOneForm A₀ c.connection) (hA ▸ c.connection.isConnectionForm) rfl P₂ P₄ c.spinor _,
+    isSolution_def]
+  congr! 2
+  exact hA.symm
 
 omit [IsContMDiffRiemannianBundle I₀ ∞ (CoordinateSpace n) (fun x : X ↦ TangentSpace I₀ x)]
   [Fact (finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ (CoordinateSpace n))] in
@@ -322,7 +332,7 @@ theorem eventually_exists_smul_eq_of_injective (hr : 2 < r)
       c₀.connection.isConnectionForm rfl P₂ P₄ (p, P₃.ofContMDiffSection (r - 1)
         (s.selfDualPartSection o hQ b hs (SmoothBundleForm.toContMDiffSection η))) = 0)
     (fun u _ h ↦ (isSolution_smul_iff u).2 h)
-    (fun _ h ↦ sobolevMonopoleMap_sobolevCoordinates_eq_zero P₁ P₂ P₃ P₄ hr' h' _ h)
+    (fun _ h ↦ (sobolevMonopoleMap_sobolevCoordinates_eq_zero_iff P₁ P₂ P₃ P₄ hr' h' _ _).2 h)
     (eventually_exists_sobolevCircleTransform_eq_of_injective P₁ P₂ P₀ B P₃ P₄ hr' h' _ c₀.spinor _
       hinj)
 

@@ -83,69 +83,8 @@ private theorem exists_antilipschitzWith_prod_of_components {Y Y₀ Y₁ Y₃ Y�
   have h := ((e.prodCongr (.refl ℝ Y₄)).trans (.prodAssoc ℝ _ _ _)).antilipschitzWith.comp hK
   have heq : (fun q ↦ (S q, D q)) =
       ⇑((e.prodCongr (.refl ℝ Y₄)).trans (.prodAssoc ℝ _ _ _)) ∘ ⇑L :=
-    funext fun q ↦ by rw [hD, ← hS]; rfl
+    funext fun q ↦ by simp [hD, ← hS]
   exact ⟨_, heq ▸ h⟩
-
-section Injective
-
-variable {ι κ ι' κ' : Type*} [Fintype ι] [Fintype κ] [Fintype ι'] [Fintype κ']
-  {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
-  [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space M] [CompactSpace M]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
-  [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)]
-  [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, CoordinateSpace n)]
-  {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
-  {W : M → Type*} [TopologicalSpace (TotalSpace G W)]
-  [∀ x, AddCommGroup (W x)] [∀ x, Module ℝ (W x)] [∀ x, TopologicalSpace (W x)]
-  [FiberBundle G W] [VectorBundle ℝ G W] [ContMDiffVectorBundle ∞ G W 𝓘(ℝ, CoordinateSpace n)]
-  {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F'] [FiniteDimensional ℝ F']
-  {V' : M → Type*} [TopologicalSpace (TotalSpace F' V')]
-  [∀ x, AddCommGroup (V' x)] [∀ x, Module ℝ (V' x)] [∀ x, TopologicalSpace (V' x)]
-  [FiberBundle F' V'] [VectorBundle ℝ F' V']
-  [ContMDiffVectorBundle ∞ F' V' 𝓘(ℝ, CoordinateSpace n)]
-  {G' : Type*} [NormedAddCommGroup G'] [NormedSpace ℝ G'] [FiniteDimensional ℝ G']
-  {W' : M → Type*} [TopologicalSpace (TotalSpace G' W')]
-  [∀ x, AddCommGroup (W' x)] [∀ x, Module ℝ (W' x)] [∀ x, TopologicalSpace (W' x)]
-  [FiberBundle G' W'] [VectorBundle ℝ G' W']
-  [ContMDiffVectorBundle ∞ G' W' 𝓘(ℝ, CoordinateSpace n)]
-
-/-- An elliptic operator between direct sums which is injective on smooth sections is bounded below
-on pairs of Sobolev sections: its kernel consists of smooth sections, and its range is closed. -/
-private theorem exists_antilipschitzWith_sobolevDifferentialOperatorProdCLM
-    (A : SquareChartPartition ι 𝓘(ℝ, CoordinateSpace n) (F →L[ℝ] ℝ)
-      (fun x ↦ V x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x))
-    (B : SquareChartPartition κ 𝓘(ℝ, CoordinateSpace n) (G →L[ℝ] ℝ)
-      (fun x ↦ W x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x))
-    (A' : SquareChartPartition ι' 𝓘(ℝ, CoordinateSpace n) (F' →L[ℝ] ℝ)
-      (fun x ↦ V' x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x))
-    (B' : SquareChartPartition κ' 𝓘(ℝ, CoordinateSpace n) (G' →L[ℝ] ℝ)
-      (fun x ↦ W' x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x)) {m : ℕ} {s t : ℝ}
-    {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F × G, V ×ᵇ W⟯ →ₗ[ℝ]
-      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F' × G', V' ×ᵇ W'⟯}
-    {hP : P ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯ _ _ m}
-    (hPe : IsSectionElliptic ⟨P, hP⟩) (h : t + m = s) (hinj : Function.Injective P) :
-    ∃ K, AntilipschitzWith K (A.sobolevDifferentialOperatorProdCLM B A' B' hP h.le) := by
-  obtain ⟨_, ⟨C⟩⟩ := exists_squareChartPartition (I := 𝓘(ℝ, CoordinateSpace n))
-    (F := F × G →L[ℝ] ℝ)
-    (V := fun x : M ↦ (V ×ᵇ W) x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x)
-  obtain ⟨_, ⟨C'⟩⟩ := exists_squareChartPartition (I := 𝓘(ℝ, CoordinateSpace n))
-    (F := F' × G' →L[ℝ] ℝ)
-    (V := fun x : M ↦ (V' ×ᵇ W') x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x)
-  refine ContinuousLinearMap.antilipschitz_of_injective_of_isClosed_range _ ?_
-    (hPe.isFredholm_sobolevDifferentialOperatorProdCLM A B A' B' h).isClosed_range
-  refine (injective_iff_map_eq_zero _).2 fun q hq ↦ ?_
-  have hu : (A.sobolevSpaceProdEquiv B C s).symm q ∈
-      (C.sobolevDifferentialOperatorCLM C' hP h.le).ker := by
-    refine (A'.sobolevSpaceProdEquiv B' C' t).injective ?_
-    rw [map_zero, ContinuousLinearMap.coe_coe,
-      A.sobolevSpaceProdEquiv_sobolevDifferentialOperatorCLM B C A' B' C',
-      ContinuousLinearEquiv.apply_symm_apply, hq]
-  rw [hPe.ker_sobolevDifferentialOperatorCLM C C' h.le, LinearMap.ker_eq_bot.2 hinj,
-    Submodule.map_bot, Submodule.mem_bot] at hu
-  exact (A.sobolevSpaceProdEquiv B C s).symm.map_eq_zero_iff.1 hu
-
-end Injective
 
 /-- The proof that the standard form on `ℝ⁴` is nonzero, on which `Spinᶜ(4)` depends. -/
 local notation "hpos" => QuadraticMap.Nondegenerate.ne_zero (nondegenerate_realCliffordForm 4 0)
@@ -182,15 +121,11 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Fact (fin
 
 local notation "I₀" => 𝓘(ℝ, CoordinateSpace n)
 
--- The Levi-Civita connection is defined for a continuous metric, which the smooth one is.
-local instance instIsContinuousRiemannianBundleTangentSpaceSobolevSlice :
-    IsContinuousRiemannianBundle (CoordinateSpace n) (fun x : X ↦ TangentSpace I₀ x) :=
-  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I₀) (n := ∞)
-
 -- Metric compatibility of a connection is stated for a `C¹` metric, which the smooth one is.
-local instance instIsContMDiffRiemannianBundleOneTangentSpaceSobolevSlice :
-    IsContMDiffRiemannianBundle I₀ 1 (CoordinateSpace n) (fun x : X ↦ TangentSpace I₀ x) :=
-  IsContMDiffRiemannianBundle.of_le (n := ∞) (by exact_mod_cast le_top)
+attribute [local instance] IsContMDiffRiemannianBundle.tangentOneOfInfty
+
+-- The Levi-Civita connection is defined for a continuous metric, which the smooth one is.
+attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
 
 /-- The dimension `Fact` makes the model four-space finite-dimensional. -/
 local instance finiteDimensional_sobolevSliceModel : FiniteDimensional ℝ V :=
@@ -271,11 +206,10 @@ private theorem fst_fst_gaugeFixedLinearizationSection (ψ φ : Γ(W⁺))
     rwa [ContMDiffSection.fstLinearMap_apply, SmoothBundleForm.toContMDiffSection_apply] at h
   have hφ x : (σ x).2 = φ x := by rw [← hσ₂, ContMDiffSection.sndLinearMap_apply]
   refine ContMDiffSection.ext fun x ↦ ?_
-  rw [ContMDiffSection.fstLinearMap_apply, ContMDiffSection.fstLinearMap_apply,
-    gaugeFixedLinearizationSection_apply, ContMDiffSection.coe_add, Pi.add_apply,
-    ContMDiffSection.coe_smul, Pi.smul_apply, CovariantDerivative.smoothFormalAdjoint_apply,
-    SmoothForm.formalAdjoint_trivial_degreeOneEquiv]
-  simp only [hθ, hφ, smul_eq_mul, neg_mul_neg]
+  simp only [ContMDiffSection.fstLinearMap_apply, gaugeFixedLinearizationSection_apply,
+    ContMDiffSection.coe_add, Pi.add_apply, ContMDiffSection.coe_smul, Pi.smul_apply,
+    CovariantDerivative.smoothFormalAdjoint_apply, SmoothForm.formalAdjoint_trivial_degreeOneEquiv,
+    hθ, hφ, smul_eq_mul, neg_mul_neg]
   refine congrArg₂ (· + ·) rfl ?_
   simp only [ContMDiffSection.clmApply_apply, ContMDiffRiemannianMetric.toBilinearSection_apply,
     ContMDiffRiemannianMetric.ofInnerProductSpace_inner, ContMDiffSection.coeFn_mk,
@@ -330,7 +264,8 @@ private theorem fst_sobolevGaugeFixedLinearizationL_ofContMDiffSection (ψ φ : 
             P₂.ofContMDiffSection r φ)).1).1 =
       SeibergWitten.sobolevGaugeAdjoint P₀ P₁' P₂ hr (P₂.ofContMDiffSection r ψ)
         (P₁'.ofContMDiffSection r (SmoothForm.degreeOneEquiv θ), P₂.ofContMDiffSection r φ) := by
-  rw [sobolevGaugeFixedLinearizationL_ofContMDiffSection, sobolevSpaceProdEquiv_ofContMDiffSection,
+  simp only [sobolevGaugeFixedLinearizationL_ofContMDiffSection,
+    sobolevSpaceProdEquiv_ofContMDiffSection,
     fst_fst_gaugeFixedLinearizationSection s hs hA' ψ φ θ rfl, map_add, _root_.map_smul,
     SeibergWitten.sobolevGaugeAdjoint_apply, sobolevComplexStructureL_ofContMDiffSection,
     sobolevInnerL_ofContMDiffSection,
@@ -371,14 +306,13 @@ private theorem sobolevMonopoleMapDeriv_zero_ofContMDiffSection (h' : r - 1 + 1 
         (s.sobolevGaugeFixedLinearizationL hs P₁ P₂ P₃ P₄ hA' ψ h
           (P₁.ofContMDiffSection r (SmoothBundleForm.toContMDiffSection θ),
             P₂.ofContMDiffSection r φ)).2) := by
-  rw [sobolevGaugeFixedLinearizationL_ofContMDiffSection, sobolevSpaceProdEquiv_ofContMDiffSection,
-    sobolevMonopoleMapDeriv_apply]
-  dsimp only
-  rw [ContinuousLinearMap.map_zero₂, zero_add, sub_zero,
+  simp only [sobolevGaugeFixedLinearizationL_ofContMDiffSection,
+    sobolevSpaceProdEquiv_ofContMDiffSection, sobolevMonopoleMapDeriv_apply,
+    ContinuousLinearMap.map_zero₂, zero_add, sub_zero,
     sobolevQuadraticTwoFormSelfDualPolarL_ofContMDiffSection,
     sobolevSelfDualDerivL_ofContMDiffSection, sobolevDiracL_ofContMDiffSection,
-    sobolevHalfCliffordOneFormL_ofContMDiffSection, inclusion_ofContMDiffSection,
-    inclusion_ofContMDiffSection, ← map_sub, ← map_add]
+    sobolevHalfCliffordOneFormL_ofContMDiffSection, inclusion_ofContMDiffSection]
+  rw [← map_sub, ← map_add]
   refine congrArg₂ Prod.mk (congrArg _ ?_) (congrArg _ ?_)
   · exact (snd_fst_gaugeFixedLinearizationSection s hs hA' ψ φ θ rfl fun x ↦ by
       rw [ContMDiffSection.clmApply_apply, ContMDiffSection.clmApply_apply,
@@ -413,8 +347,8 @@ private theorem exists_antilipschitzWith_sobolevGaugeFixedLinearizationL (ψ : �
     (hinj : Function.Injective (s.gaugeFixedLinearizationSection hs hA' ψ)) :
     ∃ K, AntilipschitzWith K (s.sobolevGaugeFixedLinearizationL hs P₁ P₂ P₃ P₄ hA' ψ ht.le) := by
   rw [sobolevGaugeFixedLinearizationL_def]
-  exact exists_antilipschitzWith_sobolevDifferentialOperatorProdCLM P₁ P₂ P₃ P₄
-    (s.isSectionElliptic_gaugeFixedLinearizationSection hs hA' ψ) ht hinj
+  exact (s.isSectionElliptic_gaugeFixedLinearizationSection hs hA' ψ
+    ).exists_antilipschitzWith_sobolevDifferentialOperatorProdCLM P₁ P₂ P₃ P₄ ht hinj
 
 /-- **The gauge-fixed derivative is bounded below.** Suppose that `ℒ_ψ` is injective on smooth
 sections. Then the operator `(θ, φ) ↦ (d₀*(θ, φ), (d⁺θ - q'(ψ, φ), D_A φ + (i / 2) c(θ♯) ψ))` on

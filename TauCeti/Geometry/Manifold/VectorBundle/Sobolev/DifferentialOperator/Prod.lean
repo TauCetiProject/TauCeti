@@ -61,6 +61,9 @@ sections given by finite bundle atlases.
   intertwining relations extend from smooth sections to pairs of Sobolev sections.
 * `TauCeti.IsSectionElliptic.isFredholm_sobolevDifferentialOperatorProdCLM`: an elliptic operator
   between direct sums is Fredholm on pairs of Sobolev sections.
+* `TauCeti.IsSectionElliptic.exists_antilipschitzWith_sobolevDifferentialOperatorProdCLM`: an
+  elliptic operator between direct sums which is injective on smooth sections is bounded below on
+  pairs of Sobolev sections.
 
 ## References
 
@@ -414,5 +417,30 @@ theorem isFredholm_sobolevDifferentialOperatorProdCLM (hPe : IsSectionElliptic �
   exact (ContinuousLinearEquiv.isFredholm _).comp
     ((hPe.isFredholm_sobolevDifferentialOperatorCLM C C' h).comp
       (ContinuousLinearEquiv.isFredholm _))
+
+/-- **Injective elliptic operators between direct sums are bounded below** on pairs of Sobolev
+sections, as operators `H^(t + m)(V) × H^(t + m)(W) → H^t(V') × H^t(W')`, if they are injective on
+smooth sections: their kernel consists of smooth sections, and their range is closed. -/
+theorem exists_antilipschitzWith_sobolevDifferentialOperatorProdCLM
+    (hPe : IsSectionElliptic ⟨P, hP⟩) (h : t + m = s) (hinj : Function.Injective P) :
+    ∃ K, AntilipschitzWith K (A.sobolevDifferentialOperatorProdCLM B A' B' hP h.le) := by
+  obtain ⟨_, ⟨C⟩⟩ := exists_squareChartPartition (I := 𝓘(ℝ, CoordinateSpace n))
+    (F := F × G →L[ℝ] ℝ)
+    (V := fun x : M ↦ (V ×ᵇ W) x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x)
+  obtain ⟨_, ⟨C'⟩⟩ := exists_squareChartPartition (I := 𝓘(ℝ, CoordinateSpace n))
+    (F := F' × G' →L[ℝ] ℝ)
+    (V := fun x : M ↦ (V' ×ᵇ W') x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x)
+  refine ContinuousLinearMap.antilipschitz_of_injective_of_isClosed_range _ ?_
+    (hPe.isFredholm_sobolevDifferentialOperatorProdCLM A B A' B' h).isClosed_range
+  refine (injective_iff_map_eq_zero _).2 fun q hq ↦ ?_
+  have hu : (A.sobolevSpaceProdEquiv B C s).symm q ∈
+      (C.sobolevDifferentialOperatorCLM C' hP h.le).ker := by
+    refine (A'.sobolevSpaceProdEquiv B' C' t).injective ?_
+    rw [map_zero, ContinuousLinearMap.coe_coe,
+      A.sobolevSpaceProdEquiv_sobolevDifferentialOperatorCLM B C A' B' C',
+      ContinuousLinearEquiv.apply_symm_apply, hq]
+  rw [hPe.ker_sobolevDifferentialOperatorCLM C C' h.le, LinearMap.ker_eq_bot.2 hinj,
+    Submodule.map_bot, Submodule.mem_bot] at hu
+  exact (A.sobolevSpaceProdEquiv B C s).symm.map_eq_zero_iff.1 hu
 
 end TauCeti.IsSectionElliptic

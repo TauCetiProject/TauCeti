@@ -17,7 +17,9 @@ maps in one variable, as for forms of any degree, or as a section of the bundle 
 `T_x M → ℝ`, as for the covariant derivative `∇f` of a function. On smooth forms the two readings
 are identified by `TauCeti.SmoothForm.degreeOneEquiv`. This file extends the identification to an
 isomorphism `H^s(Λ¹ T*M) ≃ H^s(T*M)` of Sobolev spaces on a compact manifold
-(`TauCeti.SquareChartPartition.sobolevOneFormEquiv`).
+(`TauCeti.SquareChartPartition.sobolevOneFormEquiv`), whose values on smooth forms are given by
+`TauCeti.SquareChartPartition.sobolevOneFormEquiv_ofContMDiffSection` and
+`TauCeti.SquareChartPartition.sobolevOneFormEquiv_symm_ofContMDiffSection`.
 
 ## References
 
@@ -66,5 +68,13 @@ theorem sobolevOneFormEquiv_ofContMDiffSection (θ : SmoothForm 𝓘(ℝ, E) M �
   rw [SmoothForm.degreeOneEquiv_apply_apply]
   exact (ContMDiffSection.ofSubsingletonEquiv_symm_apply (I := 𝓘(ℝ, E)) (n := ∞) 0 _ x v).trans
     (DFunLike.congr_fun (SmoothBundleForm.toContMDiffSection_apply θ x) _)
+
+/-- On smooth one-forms, the inverse of `TauCeti.SquareChartPartition.sobolevOneFormEquiv` is the
+inverse of `TauCeti.SmoothForm.degreeOneEquiv`. -/
+@[simp]
+theorem sobolevOneFormEquiv_symm_ofContMDiffSection (θ : SmoothForm 𝓘(ℝ, E) M ℝ 1) :
+    (A.sobolevOneFormEquiv B s).symm (B.ofContMDiffSection s (SmoothForm.degreeOneEquiv θ)) =
+      A.ofContMDiffSection s (SmoothBundleForm.toContMDiffSection θ) := by
+  rw [ContinuousLinearEquiv.symm_apply_eq, sobolevOneFormEquiv_ofContMDiffSection]
 
 end TauCeti.SquareChartPartition

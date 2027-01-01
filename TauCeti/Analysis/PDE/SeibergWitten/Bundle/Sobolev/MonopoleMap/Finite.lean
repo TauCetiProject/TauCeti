@@ -20,8 +20,9 @@ connection have only finitely many smooth solutions modulo gauge if the gauge-fi
 
 This is the case of expected dimension zero of the statement that the moduli space for a regular
 parameter is a closed manifold of the expected dimension. In expected dimension zero `ℒ` has index
-zero, so it is injective exactly when it is surjective, that is, when the equations are cut out
-transversally modulo gauge.
+zero, so it is injective exactly when it is surjective. At an irreducible solution, one whose spinor
+is not identically zero, this means that the equations are cut out transversally modulo gauge. At a
+reducible solution `ℒ` is never surjective, so the hypothesis excludes reducible solutions.
 
 **Proof.** In the `H^r` topology, `r > 2`, the solutions modulo gauge form a compact set
 (`TauCeti.SpinCStructure.isCompact_solutionOrbits`), and a discrete one
