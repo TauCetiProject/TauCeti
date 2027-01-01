@@ -61,6 +61,10 @@ projective module `V`, the trace distribution is `∫ f dμ` times the rank func
 
 * `Representation.HasFiniteProjectiveInvariants.of_forall_exists_le`: finite projectivity of the
   invariants can be checked on arbitrarily small open subgroups.
+* `Representation.HasFiniteProjectiveInvariants.isAdmissible`: over a `ℚ`-algebra, a smooth
+  representation with finite projective invariants is admissible.
+* `Representation.HasFiniteProjectiveInvariants.of_isAdmissible`: over a field, an admissible
+  representation has finite projective invariants.
 * `Representation.HasFiniteProjectiveInvariants.charTwist`: twists by smooth characters keep finite
   projective invariants.
 * `Representation.projectiveTrace_integratedActionInvariants_of_le`: the trace of `I_{f,μ}` on
@@ -162,9 +166,19 @@ instance of_finite [ρ.IsSmooth] [Module.Finite A V]
     rw [h]
     exact ⟨inferInstance, .of_equiv (LinearEquiv.ofTop _ rfl).symm⟩
 
-/-- An admissible representation over a field has finite projective invariants. -/
-instance of_isAdmissible {k V : Type*} [Field k] [AddCommGroup V] [Module k V]
-    {ρ : Representation k G V} [IsAdmissible ρ] : ρ.HasFiniteProjectiveInvariants :=
+/-- A smooth representation with finite projective invariants over a `ℚ`-algebra is admissible:
+every compact open subgroup has invertible pro-order. -/
+instance isAdmissible [Algebra ℚ A] [ρ.IsSmooth] [ρ.HasFiniteProjectiveInvariants] :
+    IsAdmissible ρ :=
+  ⟨fun K hK ↦
+    have : CompactSpace K := isCompact_iff_compactSpace.1 hK
+    finite_invariants K hK (hasUnitProOrder_of_algebra ℚ)⟩
+
+omit [SeparatelyContinuousMul G] in
+/-- An admissible representation over a field has finite projective invariants, since every vector
+space is projective. -/
+instance of_isAdmissible {𝕜 : Type*} [Field 𝕜] [Module 𝕜 V] {ρ : Representation 𝕜 G V}
+    [IsAdmissible ρ] : ρ.HasFiniteProjectiveInvariants :=
   ⟨fun K hK _ ↦ IsAdmissible.finite_invariants K hK, fun _ _ _ ↦ inferInstance⟩
 
 /-- The twist by a smooth character has finite projective invariants: it has the same invariants
