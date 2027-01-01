@@ -256,10 +256,11 @@ private theorem abs_sum_prod_one_add_sub_card_le (hF : ringChar F ≠ 2) (A : Fi
     norm_num
   · exact abs_sum_prod_quadraticChar_sub_le hF (ne_empty_iff_nonempty.mp (mem_erase.mp hT).1)
 
-/-- **Prescribed quadratic-character patterns, sharp form.** Let `F` be a finite field of odd
-characteristic with `q` elements, `A ⊆ F` a finite set, and `ε : F → ℤ` with `ε a = 1` or
-`ε a = -1` for every `a ∈ A`. The number `N` of points `x ∉ A` with `quadraticChar F (x - a) = ε a`
-for every `a ∈ A` satisfies `|2 ^ #A * N - q| ≤ quadraticPatternError q #A`. -/
+/-- **Prescribed quadratic-character patterns, with the exact value for pairs of shifts.** Let `F`
+be a finite field of odd characteristic with `q` elements, `A ⊆ F` a finite set, and `ε : F → ℤ`
+with `ε a = 1` or `ε a = -1` for every `a ∈ A`. The number `N` of points `x ∉ A` with
+`quadraticChar F (x - a) = ε a` for every `a ∈ A` satisfies
+`|2 ^ #A * N - q| ≤ quadraticPatternError q #A`. -/
 theorem abs_two_pow_mul_card_filter_quadraticChar_eq_sub_le_quadraticPatternError
     (hF : ringChar F ≠ 2) (A : Finset F) (ε : F → ℤ) (hε : ∀ a ∈ A, ε a = 1 ∨ ε a = -1) :
     |(2 : ℝ) ^ #A * #{x | x ∉ A ∧ ∀ a ∈ A, quadraticChar F (x - a) = ε a} - Nat.card F| ≤

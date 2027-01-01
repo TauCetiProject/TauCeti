@@ -139,11 +139,11 @@ theorem paleyTournament_exists_adj_forall_of_card_le [Ring F] [IsDomain F] {n : 
       ∀ b ∈ B, (paleyTournament F).Adj b z :=
   paleyTournament_exists_adj_forall (quadraticPatternError_lt hn) hAB hcard
 
-/-- To choose arc directions for at most three vertices of the Paley tournament of a finite domain,
-it is enough to do so for three distinct vertices `0`, `1`, `c`: for two vertices `a`, `b` one of
-`b - a`, `a - b` is a square, so translations and multiplications by nonzero squares move one of the
-pairs `(a, b)`, `(b, a)` to `(0, 1)`. The arcs are certified by a set `Q` of nonzero squares:
-`z → x` when `x - z ∈ Q`, and `x → z` when `z - x ∈ Q`. -/
+/-- Let `F` be a finite domain of order `q ≡ 3 (mod 4)` and `Q` a set of nonzero squares of `F`.
+Suppose that for every `c ≠ 0, 1` and every choice of directions at the vertices `0`, `1`, `c` some
+`z` realizes it with differences in `Q`: `x - z ∈ Q` for an arc `z → x`, and `z - x ∈ Q` for an arc
+`x → z`. Then for any disjoint `A`, `B` with `#A + #B ≤ 3` the Paley tournament of `F` has a vertex
+outside both sets with arcs to all of `A` and from all of `B`. -/
 theorem paleyTournament_exists_adj_forall_three [Ring F] [IsDomain F]
     (hF : Nat.card F % 4 = 3) (Q : Finset F) (hQ : ∀ x ∈ Q, x ≠ 0 ∧ IsSquare x)
     (h : ∀ c : F, c ≠ 0 ∧ c ≠ 1 → ∀ r s t : Bool, ∃ z : F,
@@ -153,6 +153,8 @@ theorem paleyTournament_exists_adj_forall_three [Ring F] [IsDomain F]
     ∃ z, z ∉ A ∧ z ∉ B ∧ (∀ a ∈ A, (paleyTournament F).Adj z a) ∧
       ∀ b ∈ B, (paleyTournament F).Adj b z := by
   classical
+  -- For two vertices `a`, `b` one of `b - a`, `a - b` is a square, so translations and
+  -- multiplications by nonzero squares move one of the pairs `(a, b)`, `(b, a)` to `(0, 1)`.
   have : Finite F := Nat.finite_of_card_ne_zero (by omega)
   let := (Finite.isDomain_to_isField F).toField
   have := Fintype.ofFinite F

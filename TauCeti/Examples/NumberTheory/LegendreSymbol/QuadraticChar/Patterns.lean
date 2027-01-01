@@ -21,7 +21,8 @@ character of `x - a` is a prescribed sign for every `a ∈ A`. In odd characteri
 * With two signs the error `5` is attained in every field with `q ≡ 1 (mod 4)` elements, by the
   common neighbours of two adjacent vertices of the Paley graph.
 * With three signs the error `2 √q + 15` is attained for `q = 25`, where it equals `q`.
-* The bound fails if a prescribed value is `0`, and in characteristic two.
+* The bound can fail if a prescribed value is `0` (one point over `𝔽₅`) and in characteristic two
+  (the sign `-1` over `𝔽₄`), so both hypotheses are needed.
 -/
 
 open Finset TauCeti TauCeti.PaleyExample
