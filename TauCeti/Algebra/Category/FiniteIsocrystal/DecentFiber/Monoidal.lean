@@ -198,10 +198,9 @@ private theorem tensorComparison_natural
         tensorComparison K Y Y' =
       tensorComparison K X X' ≫ (decentFiberFunctor σ π r K).map (f ⊗ₘ g) := by
   refine ModuleCat.hom_ext (LinearMap.ext fun z => decentFiberι_injective K _ ?_)
-  rw [ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply, LinearMap.comp_apply,
-    decentFiberι_map, decentFiberι_tensorComparison, decentFiberι_tensorComparison,
-    ObjectProperty.tensorHom_def, ObjectProperty.homMk_hom, hom_tensorHom,
-    ModuleCat.hom_tensorHom]
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply, decentFiberι_map,
+    decentFiberι_tensorComparison, ObjectProperty.tensorHom_def, ObjectProperty.homMk_hom,
+    hom_tensorHom, ModuleCat.hom_tensorHom]
   -- `(decentFiberFunctor σ π r K).map f` is `LinearMap.decentFiberMap` of `f.hom.hom` by
   -- definition.
   exact (LinearMap.map_decentFiberTensorMap f.hom.hom_frobenius g.hom.hom_frobenius z).symm
@@ -229,12 +228,14 @@ instance decentFiberFunctor.laxMonoidal : (decentFiberFunctor σ π r K).LaxMono
     rwa [CategoryTheory.Functor.map_id, id_tensorHom, id_tensorHom] at h
   associativity X Y Z := by
     refine ModuleCat.hom_ext (LinearMap.ext fun z => decentFiberι_injective K _ ?_)
-    rw [ModuleCat.hom_comp, ModuleCat.hom_comp, ModuleCat.hom_comp, ModuleCat.hom_comp,
-      LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.comp_apply,
-      decentFiberι_map, decentFiberι_tensorComparison, decentFiberι_tensorComparison,
-      ObjectProperty.associator_def, ObjectProperty.isoMk_hom, ObjectProperty.homMk_hom,
-      hom_hom_associator, ModuleCat.hom_whiskerRight, ModuleCat.hom_whiskerLeft,
-      ModuleCat.hom_hom_associator, hom_tensorComparison, hom_tensorComparison]
+    simp only [ModuleCat.hom_comp, LinearMap.comp_apply, decentFiberι_map,
+      decentFiberι_tensorComparison, ObjectProperty.associator_def, ObjectProperty.isoMk_hom,
+      ObjectProperty.homMk_hom, hom_hom_associator]
+    -- A second pass: turning `tensorComparison` into `LinearMap.decentFiberTensorMap` before the
+    -- composites are evaluated changes the `K`-structure on the tensor product in their types,
+    -- and `LinearMap.comp_apply` then no longer matches.
+    simp only [ModuleCat.hom_whiskerRight, ModuleCat.hom_whiskerLeft,
+      ModuleCat.hom_hom_associator, hom_tensorComparison]
     exact LinearMap.assoc_decentFiberTensorMap z
   left_unitality X := by
     refine tensor_ext fun k x => decentFiberι_injective K _ ?_
@@ -292,8 +293,7 @@ symmetries `x ⊗ y ↦ y ⊗ x`, by `LinearMap.comm_decentFiberTensorMap`. -/
 instance decentFiberFunctor.laxBraided : (decentFiberFunctor σ π r K).LaxBraided where
   braided X Y := by
     refine ModuleCat.hom_ext (LinearMap.ext fun z => decentFiberι_injective K _ ?_)
-    rw [ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply, LinearMap.comp_apply,
-      decentFiberι_map, decentFiberι_μ_apply, decentFiberι_μ_apply]
+    simp only [ModuleCat.hom_comp, LinearMap.comp_apply, decentFiberι_map, decentFiberι_μ_apply]
     -- Mathlib has no rewrite lemma for `(β_ M N).hom.hom` in `ModuleCat K`; it is
     -- `TensorProduct.comm K M N` by definition, which `LinearMap.comm_decentFiberTensorMap` uses.
     exact (LinearMap.congr_fun (hom_hom_braiding X.obj Y.obj) _).trans
