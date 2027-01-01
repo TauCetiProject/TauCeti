@@ -261,15 +261,6 @@ theorem mapBaseChangeHopfIdeal_le_mapBaseChangeHopfIdeal_iff
     mapBaseChangeHopfIdeal e I ≤ mapBaseChangeHopfIdeal e J ↔ I ≤ J :=
   (mapBaseChangeHopfIdealOrderIso (H := H) e).le_iff_le
 
-/-- Transport along a `k`-algebra equivalence preserves suprema of Hopf ideals, that is,
-intersections of closed subgroups. -/
-@[simp]
-theorem mapBaseChangeHopfIdeal_sup
-    {K₁ : Type w} {K₂ : Type x} [CommRing K₁] [CommRing K₂] [Algebra k K₁] [Algebra k K₂]
-    (e : K₁ ≃ₐ[k] K₂) (I J : HopfIdeal K₁ (baseChange (K := K₁) H)) :
-    mapBaseChangeHopfIdeal e (I ⊔ J) = mapBaseChangeHopfIdeal e I ⊔ mapBaseChangeHopfIdeal e J :=
-  (mapBaseChangeHopfIdealOrderIso (H := H) e).map_sup I J
-
 /-- The inverse of `mapBaseChangeHopfIdealOrderIso` is transport along `e.symm`. -/
 @[simp]
 theorem mapBaseChangeHopfIdealOrderIso_symm

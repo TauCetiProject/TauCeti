@@ -71,8 +71,9 @@ so a split torus whose Lie algebra contains `𝔤_1` contains every central subg
 * `BialgHom.leviDefiningHopfIdeal_cocharacter_le_iff`: the inclusion between the centralizers of two
   cocharacters, in terms of the adjoint weights that they kill.
 * `BialgHom.parabolicDefiningHopfIdeal_cocharacter_prod_eq` and
-  `BialgHom.leviDefiningHopfIdeal_cocharacter_prod_eq`: cocharacters with the same dynamic parabolic
-  subgroup (and the same centralizer) can be multiplied without changing it.
+  `BialgHom.leviDefiningHopfIdeal_cocharacter_prod_eq`: if the cocharacters in a nonempty finite
+  family of cocharacters of one diagonalizable group `D(X)` with a homomorphism `D(X) → G` all have
+  the same dynamic parabolic subgroup of `G` (and the same centralizer), then so has their product.
 * `BialgHom.leviDefiningHopfIdeal_cocharacter_eq_centralizerHopfIdeal`: for regular `ψ`, `Z(λ)` is
   the centralizer of `D(X)`.
 * `BialgHom.leviDefiningHopfIdeal_cocharacter_eq_kerOfSurjective`: for regular `ψ`, `Z(λ) = D(X)` if

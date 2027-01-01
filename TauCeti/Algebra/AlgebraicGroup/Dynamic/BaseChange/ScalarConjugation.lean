@@ -19,14 +19,21 @@ Let `G = Spec H` be an affine group over a commutative ring `R`, let `S` be a co
 `BialgHom.scalarConjCocharacter`. This file proves that the formation of the dynamic subgroups
 `P(λ)`, `Z(λ)` and `U(λ)` is equivariant: `σ(P(λ)) = P(σ λ)`, and likewise for the other two.
 
+More generally, an isomorphism `e : K₁ ≃ₐ[R] K₂` of base rings carries `P(λ)` to `P(λ')` if `λ'`
+arises from `λ` by applying `e` to the coefficients, and likewise for `Z(λ)` and `U(λ)`.
+
 In particular, if `P(λ)` is defined over `R`, then all the conjugates `σ λ` have the same dynamic
 parabolic subgroup.
 
 ## Main results
 
-* `TauCeti.Cocharacter.mapBaseChangeHopfIdeal_parabolicDefiningHopfIdeal`: `σ(P(λ)) = P(σ λ)`.
-* `TauCeti.Cocharacter.mapBaseChangeHopfIdeal_leviDefiningHopfIdeal`: `σ(Z(λ)) = Z(σ λ)`.
-* `TauCeti.Cocharacter.mapBaseChangeHopfIdeal_unipotentDefiningHopfIdeal`: `σ(U(λ)) = U(σ λ)`.
+* `AlgEquiv.mapBaseChangeHopfIdeal_parabolicDefiningHopfIdeal`: `σ(P(λ)) = P(σ λ)`.
+* `AlgEquiv.mapBaseChangeHopfIdeal_leviDefiningHopfIdeal`: `σ(Z(λ)) = Z(σ λ)`.
+* `AlgEquiv.mapBaseChangeHopfIdeal_unipotentDefiningHopfIdeal`: `σ(U(λ)) = U(σ λ)`.
+* `AlgEquiv.mapBaseChangeHopfIdeal_parabolicDefiningHopfIdeal_of_apply_one_tmul`,
+  `AlgEquiv.mapBaseChangeHopfIdeal_leviDefiningHopfIdeal_of_apply_one_tmul` and
+  `AlgEquiv.mapBaseChangeHopfIdeal_unipotentDefiningHopfIdeal_of_apply_one_tmul`: the same for an
+  isomorphism of base rings.
 
 ## References
 
@@ -63,7 +70,10 @@ private theorem baseChangeCocharacter_comp_eq [Algebra K₁ K₂] [IsScalarTower
   ext n
   simp [h, Algebra.ofId_apply, he]
 
-private theorem mapBaseChangeHopfIdeal_parabolicDefiningHopfIdeal_of_equiv
+/-- If the cocharacter `l'` over `K₂` arises from `l` over `K₁` by applying `e : K₁ ≃ₐ[R] K₂` to
+the coefficients, then transport along `e` carries the dynamic parabolic subgroup of `l` to that of
+`l'`. -/
+theorem _root_.AlgEquiv.mapBaseChangeHopfIdeal_parabolicDefiningHopfIdeal_of_apply_one_tmul
     (e : K₁ ≃ₐ[R] K₂)
     (h : ∀ x, l' (1 ⊗ₜ x) = AddMonoidAlgebra.mapRingEquiv ℤ e.toRingEquiv (l (1 ⊗ₜ x))) :
     CommHopfAlgCat.mapBaseChangeHopfIdeal (H := .of R H) e (parabolicDefiningHopfIdeal l) =
@@ -77,7 +87,10 @@ private theorem mapBaseChangeHopfIdeal_parabolicDefiningHopfIdeal_of_equiv
     BialgHom.comapOfSurjective_parabolicDefiningHopfIdeal_of_injective _ _
       (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R K₁ H K₂).symm.injective]
 
-private theorem mapBaseChangeHopfIdeal_unipotentDefiningHopfIdeal_of_equiv
+/-- If the cocharacter `l'` over `K₂` arises from `l` over `K₁` by applying `e : K₁ ≃ₐ[R] K₂` to
+the coefficients, then transport along `e` carries the dynamic unipotent subgroup of `l` to that of
+`l'`. -/
+theorem _root_.AlgEquiv.mapBaseChangeHopfIdeal_unipotentDefiningHopfIdeal_of_apply_one_tmul
     (e : K₁ ≃ₐ[R] K₂)
     (h : ∀ x, l' (1 ⊗ₜ x) = AddMonoidAlgebra.mapRingEquiv ℤ e.toRingEquiv (l (1 ⊗ₜ x))) :
     CommHopfAlgCat.mapBaseChangeHopfIdeal (H := .of R H) e l.unipotentDefiningHopfIdeal =
@@ -91,6 +104,23 @@ private theorem mapBaseChangeHopfIdeal_unipotentDefiningHopfIdeal_of_equiv
     BialgHom.comapOfSurjective_unipotentDefiningHopfIdeal_of_injective _ _
       (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R K₁ H K₂).symm.injective]
 
+/-- If the cocharacter `l'` over `K₂` arises from `l` over `K₁` by applying `e : K₁ ≃ₐ[R] K₂` to
+the coefficients, then transport along `e` carries the dynamic Levi subgroup of `l` to that of
+`l'`. -/
+theorem _root_.AlgEquiv.mapBaseChangeHopfIdeal_leviDefiningHopfIdeal_of_apply_one_tmul
+    (e : K₁ ≃ₐ[R] K₂)
+    (h : ∀ x, l' (1 ⊗ₜ x) = AddMonoidAlgebra.mapRingEquiv ℤ e.toRingEquiv (l (1 ⊗ₜ x))) :
+    CommHopfAlgCat.mapBaseChangeHopfIdeal (H := .of R H) e (leviDefiningHopfIdeal l) =
+      leviDefiningHopfIdeal l' := by
+  let _ : Algebra K₁ K₂ := e.toRingEquiv.toRingHom.toAlgebra
+  have : IsScalarTower R K₁ K₂ := .of_algebraMap_eq fun c ↦ (e.commutes c).symm
+  -- The structure map of `K₂` over `K₁` is `e` by definition.
+  rw [CommHopfAlgCat.mapBaseChangeHopfIdeal_eq_comapOfSurjective_baseChangeTowerBialgEquiv e
+    fun _ ↦ rfl, ← baseChangeCocharacter_comp_eq e (fun _ ↦ rfl) h,
+    baseChangeHopfIdeal_leviDefiningHopfIdeal,
+    BialgHom.comapOfSurjective_leviDefiningHopfIdeal_of_injective _ _
+      (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R K₁ H K₂).symm.injective]
+
 end Equiv
 
 variable {S : Type w} [CommRing S] [Algebra R S]
@@ -98,33 +128,31 @@ variable {S : Type w} [CommRing S] [Algebra R S]
 /-- **Equivariance of the dynamic parabolic subgroup**: `σ(P(λ)) = P(σ λ)` for a cocharacter `λ` of
 `G_S` and an automorphism `σ` of `S` over `R`. -/
 @[simp]
-theorem mapBaseChangeHopfIdeal_parabolicDefiningHopfIdeal (σ : S ≃ₐ[R] S)
+theorem _root_.AlgEquiv.mapBaseChangeHopfIdeal_parabolicDefiningHopfIdeal (σ : S ≃ₐ[R] S)
     (l : S ⊗[R] H →ₐc[S] LaurentPolynomial S) :
     CommHopfAlgCat.mapBaseChangeHopfIdeal (H := .of R H) σ (parabolicDefiningHopfIdeal l) =
       parabolicDefiningHopfIdeal (l.scalarConjCocharacter σ) :=
-  mapBaseChangeHopfIdeal_parabolicDefiningHopfIdeal_of_equiv σ
+  σ.mapBaseChangeHopfIdeal_parabolicDefiningHopfIdeal_of_apply_one_tmul
     fun x ↦ BialgHom.scalarConjCocharacter_one_tmul σ l x
 
 /-- **Equivariance of the dynamic unipotent subgroup**: `σ(U(λ)) = U(σ λ)` for a cocharacter `λ` of
 `G_S` and an automorphism `σ` of `S` over `R`. -/
 @[simp]
-theorem mapBaseChangeHopfIdeal_unipotentDefiningHopfIdeal (σ : S ≃ₐ[R] S)
+theorem _root_.AlgEquiv.mapBaseChangeHopfIdeal_unipotentDefiningHopfIdeal (σ : S ≃ₐ[R] S)
     (l : S ⊗[R] H →ₐc[S] LaurentPolynomial S) :
     CommHopfAlgCat.mapBaseChangeHopfIdeal (H := .of R H) σ l.unipotentDefiningHopfIdeal =
       (l.scalarConjCocharacter σ).unipotentDefiningHopfIdeal :=
-  mapBaseChangeHopfIdeal_unipotentDefiningHopfIdeal_of_equiv σ
+  σ.mapBaseChangeHopfIdeal_unipotentDefiningHopfIdeal_of_apply_one_tmul
     fun x ↦ BialgHom.scalarConjCocharacter_one_tmul σ l x
 
 /-- **Equivariance of the dynamic Levi subgroup**: `σ(Z(λ)) = Z(σ λ)` for a cocharacter `λ` of
 `G_S` and an automorphism `σ` of `S` over `R`. -/
 @[simp]
-theorem mapBaseChangeHopfIdeal_leviDefiningHopfIdeal (σ : S ≃ₐ[R] S)
+theorem _root_.AlgEquiv.mapBaseChangeHopfIdeal_leviDefiningHopfIdeal (σ : S ≃ₐ[R] S)
     (l : S ⊗[R] H →ₐc[S] LaurentPolynomial S) :
     CommHopfAlgCat.mapBaseChangeHopfIdeal (H := .of R H) σ (leviDefiningHopfIdeal l) =
-      leviDefiningHopfIdeal (l.scalarConjCocharacter σ) := by
-  rw [leviDefiningHopfIdeal_def, leviDefiningHopfIdeal_def,
-    CommHopfAlgCat.mapBaseChangeHopfIdeal_sup, mapBaseChangeHopfIdeal_parabolicDefiningHopfIdeal,
-    mapBaseChangeHopfIdeal_parabolicDefiningHopfIdeal,
-    BialgHom.scalarConjCocharacter_oppositeCocharacter]
+      leviDefiningHopfIdeal (l.scalarConjCocharacter σ) :=
+  σ.mapBaseChangeHopfIdeal_leviDefiningHopfIdeal_of_apply_one_tmul
+    fun x ↦ BialgHom.scalarConjCocharacter_one_tmul σ l x
 
 end TauCeti.Cocharacter

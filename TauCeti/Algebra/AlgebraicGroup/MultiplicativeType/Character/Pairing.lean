@@ -53,8 +53,9 @@ weight `χ` gives a vector of `K ⊗[k] V` whose weight for `l` is the pairing o
 * `TauCeti.MultiplicativeType.cocharacterOfBialgHom_powCocharacter`,
   `TauCeti.MultiplicativeType.cocharacterOfBialgHom_oppositeCocharacter`,
   `TauCeti.MultiplicativeType.cocharacterOfBialgHom_convMul`: powers, the opposite and products.
-* `TauCeti.MultiplicativeType.cocharacterOfBialgHom_cocharacter`: for a group which splits over `L`,
-  the cocharacter of the diagonalizable group `Spec (L ⊗[k] H)` defined by a homomorphism `X → ℤ`.
+* `TauCeti.MultiplicativeType.cocharacterOfBialgHom_cocharacter`: if `L` is a domain, `L ⊗[k] H` is
+  torsion-free over `L` and the group splits over `L`, then `Spec (L ⊗[k] H)` is diagonalizable, and
+  a homomorphism `X → ℤ` is attached to the cocharacter that it defines on this group.
 * `TauCeti.MultiplicativeType.cocharacterOfBialgHom_injective`,
   `TauCeti.MultiplicativeType.cocharacterOfBialgHom_surjective`: injectivity and surjectivity for
   groups which split over `L`; surjectivity also needs that `L` has no zero divisors and that
@@ -209,8 +210,10 @@ theorem cocharacterOfBialgHom_injective (hsplit : SplitsOver k L H) :
   refine BialgHom.coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext fun x ↦ ?_))
   simpa [F] using DFunLike.congr_fun hext (1 ⊗ₜ x)
 
-/-- If `Spec H` splits over `L`, a homomorphism `ψ` from the characters over `L` to `ℤ` is attached
-to the cocharacter that `ψ` defines on the diagonalizable group `Spec (L ⊗[k] H)`. -/
+/-- Let `L` be a domain such that `L ⊗[k] H` is torsion-free over `L` and `Spec H` splits over `L`,
+so that `Spec (L ⊗[k] H)` is the diagonalizable group of the characters over `L`. A homomorphism `ψ`
+from the characters over `L` to `ℤ` is attached to the cocharacter that `ψ` defines on this
+group. -/
 @[simp]
 theorem cocharacterOfBialgHom_cocharacter {L : Type*} [CommRing L] [IsDomain L] [Algebra k L]
     [Module.IsTorsionFree L (L ⊗[k] H)] (hsplit : SplitsOver k L H)

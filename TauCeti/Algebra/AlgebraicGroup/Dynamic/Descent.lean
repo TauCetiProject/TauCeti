@@ -10,17 +10,16 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Basic
 import Mathlib.FieldTheory.Galois.IsGaloisGroup
-import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.MaximalTorus
 import TauCeti.Algebra.AlgebraicGroup.Connected.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BaseChange.ScalarConjugation
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.BaseChange.Tower
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Ideals
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.MaximalTorus
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Smooth
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Character.GaloisPoints
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Splitting
 import TauCeti.Algebra.AlgebraicGroup.Torus.Cocharacter.Descent
-import TauCeti.Algebra.AlgebraicGroup.Torus.Cocharacter.Image
 import TauCeti.Algebra.AlgebraicGroup.Torus.Conjugation
-import TauCeti.Algebra.AlgebraicGroup.Torus.Existence
 import TauCeti.Algebra.AlgebraicGroup.Torus.Splitting
 
 /-!
@@ -31,8 +30,9 @@ and let `P` be a closed subgroup of `G`. This file proves that `P` is the dynami
 a cocharacter `λ` over `k` as soon as it is one over an extension of `k`, provided that the
 cocharacter over the extension factors through a group of multiplicative type over `k`. This is
 the case if `P` contains a torus over `k` which is a maximal torus of `G` over an algebraic closure:
-a cocharacter `μ` with `P(μ) = P` can be conjugated into this torus by a point of `P`, and this does
-not change `P(μ)`.
+a cocharacter `μ` with `P(μ) = P` can be conjugated into this torus by a point of `P`
+(`TauCeti.HopfIdeal.IsMaximalTorus.exists_mem_parabolic_le_ker_conjCocharacter`), and this does not
+change `P(μ)`.
 
 The proof is an averaging argument. Let `T` be a group of multiplicative type over `k` with a
 homomorphism `T → G`, and let `L` be a finite Galois extension of `k` over which `T` splits. All
@@ -50,11 +50,9 @@ sum `λ` of the conjugates of `μ` has the same set of weights with `⟨χ, λ�
 
 * `TauCeti.multiplicativeTypeCommHopfAlgProperty.exists_parabolicDefiningHopfIdeal_comp_eq`: the
   descent from any extension field for a cocharacter of a group of multiplicative type.
-* `TauCeti.HopfIdeal.IsMaximalTorus.exists_mem_parabolic_le_ker_conjCocharacter`: over an
-  algebraically closed field, a cocharacter `λ` can be conjugated into every maximal torus of `G`
-  contained in `P(λ)` by a point of `P(λ)`.
 * `TauCeti.HopfIdeal.IsMaximalTorus.exists_parabolicDefiningHopfIdeal_eq`: the descent from the
-  algebraic closure for a closed subgroup which contains a maximal torus.
+  algebraic closure for a closed subgroup which contains a torus over `k` that is a maximal torus
+  over the algebraic closure.
 
 ## References
 
@@ -112,7 +110,7 @@ private theorem exists_parabolicDefiningHopfIdeal_comp_eq_aux
   have hP (σ : L ≃ₐ[k] L) : parabolicDefiningHopfIdeal
       ((ε.comp πL).cocharacter (ψ (l.scalarConjCocharacter σ))) =
         CommHopfAlgCat.baseChangeHopfIdeal (K := L) I := by
-    rw [hc, ← mapBaseChangeHopfIdeal_parabolicDefiningHopfIdeal, ← hI]
+    rw [hc, ← AlgEquiv.mapBaseChangeHopfIdeal_parabolicDefiningHopfIdeal, ← hI]
     exact CommHopfAlgCat.mapBaseChangeHopfIdeal_baseChangeHopfIdeal σ I
   have hl : (l₀.comp π).baseChangeCocharacter L = (ε.comp πL).cocharacter
       (∏ σ : L ≃ₐ[k] L, ψ (l.scalarConjCocharacter σ)) := by
@@ -132,64 +130,8 @@ private theorem exists_parabolicDefiningHopfIdeal_comp_eq_aux
     refine leviDefiningHopfIdeal_cocharacter_prod_eq
       (H := FiniteTypeCommHopfAlgCat.baseChange (K := L) H) Finset.univ_nonempty
       (fun σ _ ↦ hP σ) fun σ _ ↦ ?_
-    rw [hc, ← mapBaseChangeHopfIdeal_leviDefiningHopfIdeal, ← hM]
+    rw [hc, ← AlgEquiv.mapBaseChangeHopfIdeal_leviDefiningHopfIdeal, ← hM]
     exact CommHopfAlgCat.mapBaseChangeHopfIdeal_baseChangeHopfIdeal σ M
-
-section Tower
-
-variable {K : Type u} [Field K] [Algebra k K] [Algebra L K] [IsScalarTower k L K]
-
-/-- The base change to `K` of a cocharacter over `L` of `Spec A`, composed with the base change of
-`π`, in the two possible orders. -/
-private theorem comp_map_comp_baseChangeTowerIso (π : H →ₐc[k] A)
-    (l : L ⊗[k] A →ₐc[L] LaurentPolynomial L) :
-    ((((l.baseChangeCocharacter K).comp
-      (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k L A K).symm.toBialgHom).comp
-        (_root_.Bialgebra.TensorProduct.map (.id K K) π)).comp
-          (CommHopfAlgCat.baseChangeTowerIso (E := L) k K H.obj).hom.hom) =
-      (l.comp (_root_.Bialgebra.TensorProduct.map (.id L L) π)).baseChangeCocharacter K := by
-  rw [CommHopfAlgCat.hom_baseChangeTowerIso_hom]
-  refine BialgHom.coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring
-    (Algebra.TensorProduct.ext_ring (AlgHom.ext fun x ↦ ?_)))
-  simp
-
-/-- A closed subgroup of `G` over `k` becomes the dynamic parabolic subgroup of the image of `l`
-over `L` if and only if it becomes that of the base change of `l` over `K`. -/
-private theorem baseChangeHopfIdeal_eq_parabolicDefiningHopfIdeal_iff (π : H →ₐc[k] A)
-    (l : L ⊗[k] A →ₐc[L] LaurentPolynomial L) (I : HopfIdeal k H) :
-    CommHopfAlgCat.baseChangeHopfIdeal (K := K) I =
-        parabolicDefiningHopfIdeal (((l.baseChangeCocharacter K).comp
-          (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k L A K).symm.toBialgHom).comp
-            (_root_.Bialgebra.TensorProduct.map (.id K K) π)) ↔
-      CommHopfAlgCat.baseChangeHopfIdeal (K := L) I =
-        parabolicDefiningHopfIdeal (l.comp (_root_.Bialgebra.TensorProduct.map (.id L L) π)) := by
-  have he := ConcreteCategory.bijective_of_isIso
-    (CommHopfAlgCat.baseChangeTowerIso (E := L) k K H.obj).hom
-  rw [← HopfIdeal.comapOfSurjective_eq_comapOfSurjective_iff _ he.2,
-    ← CommHopfAlgCat.baseChangeHopfIdeal_baseChangeHopfIdeal,
-    comapOfSurjective_parabolicDefiningHopfIdeal_of_injective _ _ he.1,
-    comp_map_comp_baseChangeTowerIso, ← baseChangeHopfIdeal_parabolicDefiningHopfIdeal]
-  exact CommHopfAlgCat.baseChangeHopfIdeal_injective.eq_iff
-
-/-- A closed subgroup of `G` over `k` becomes the centralizer of the image of `l` over `L` if
-and only if it becomes that of the base change of `l` over `K`. -/
-private theorem baseChangeHopfIdeal_eq_leviDefiningHopfIdeal_iff (π : H →ₐc[k] A)
-    (l : L ⊗[k] A →ₐc[L] LaurentPolynomial L) (I : HopfIdeal k H) :
-    CommHopfAlgCat.baseChangeHopfIdeal (K := K) I =
-        leviDefiningHopfIdeal (((l.baseChangeCocharacter K).comp
-          (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k L A K).symm.toBialgHom).comp
-            (_root_.Bialgebra.TensorProduct.map (.id K K) π)) ↔
-      CommHopfAlgCat.baseChangeHopfIdeal (K := L) I =
-        leviDefiningHopfIdeal (l.comp (_root_.Bialgebra.TensorProduct.map (.id L L) π)) := by
-  have he := ConcreteCategory.bijective_of_isIso
-    (CommHopfAlgCat.baseChangeTowerIso (E := L) k K H.obj).hom
-  rw [← HopfIdeal.comapOfSurjective_eq_comapOfSurjective_iff _ he.2,
-    ← CommHopfAlgCat.baseChangeHopfIdeal_baseChangeHopfIdeal,
-    comapOfSurjective_leviDefiningHopfIdeal_of_injective _ _ he.1,
-    comp_map_comp_baseChangeTowerIso, ← baseChangeHopfIdeal_leviDefiningHopfIdeal]
-  exact CommHopfAlgCat.baseChangeHopfIdeal_injective.eq_iff
-
-end Tower
 
 end BialgHom
 
@@ -234,46 +176,19 @@ theorem multiplicativeTypeCommHopfAlgProperty.exists_parabolicDefiningHopfIdeal_
     rw [hl₁]
     ext x
     simp
-  -- So a subgroup defined over `k` is that of `l` if and only if it is that of `l₁`.
-  have hP (I) :=
-    BialgHom.baseChangeHopfIdeal_eq_parabolicDefiningHopfIdeal_iff (K := Ω) (H := H) π l₁ I
-  have hZ (M) := BialgHom.baseChangeHopfIdeal_eq_leviDefiningHopfIdeal_iff (K := Ω) (H := H) π l₁ M
-  simp only [hl] at hP hZ
-  obtain ⟨l₀, h₀, hM₀⟩ := BialgHom.exists_parabolicDefiningHopfIdeal_comp_eq_aux hA π l₁ <|
-    (hP I).mp ((BialgHom.baseChangeHopfIdeal_eq_parabolicDefiningHopfIdeal_iff π l I).mpr hI)
-  exact ⟨l₀, h₀, fun M hM ↦ hM₀ M <|
-    (hZ M).mp ((BialgHom.baseChangeHopfIdeal_eq_leviDefiningHopfIdeal_iff π l M).mpr hM)⟩
-
-/-- **Conjugating a cocharacter into a maximal torus.** Over an algebraically closed field, let `λ`
-be a cocharacter of an affine group of finite type, and let `J` cut out a maximal torus contained in
-the dynamic parabolic subgroup `P(λ)`. Then a rational point `p` of `P(λ)` conjugates `λ` into this
-torus. By `BialgHom.parabolicDefiningHopfIdeal_conjCocharacter_of_mem_parabolic` the conjugate has
-the same dynamic parabolic subgroup as `λ`. -/
-theorem HopfIdeal.IsMaximalTorus.exists_mem_parabolic_le_ker_conjCocharacter [IsAlgClosed k]
-    {J : HopfIdeal k H} (hJ : IsMaximalTorus k H.obj J) (l : H →ₐc[k] LaurentPolynomial k)
-    (hl : parabolicDefiningHopfIdeal l ≤ J) :
-    ∃ p ∈ parabolic k l, J ≤ HopfIdeal.ker (l.conjCocharacter p) := by
-  let P := FiniteTypeCommHopfAlgCat.quotient H (parabolicDefiningHopfIdeal l)
-  let mk := Bialgebra.Quotient.mkBialgHom (R := k) (parabolicDefiningHopfIdeal l).toIdeal
-  -- The image of `l` is a torus in `P(l)`, so it lies in a maximal torus of `P(l)`.
-  obtain ⟨M, hMl, hM⟩ := HopfIdeal.exists_isMaximalTorus_le P
-    (HopfIdeal.torusCommHopfAlgProperty_quotient_ker
-      (H := P) (CommHopfAlgCat.ofHom l.parabolicCocharacter))
-  -- The maximal tori of `P(l)` are conjugate.
-  obtain ⟨g, hg⟩ := hM.exists_conjugate_eq (hJ.map_of_le hl)
-  refine ⟨mk.mapDomain g, ?_, fun x hx ↦ ?_⟩
-  · rw [l.mem_parabolic_iff_toIdeal_le_ker]
-    intro x hx
-    rw [RingHom.mem_ker]
-    have h : mk x = 0 := Ideal.Quotient.eq_zero_iff_mem.mpr hx
-    refine (BialgHom.mapDomain_apply_apply mk g x).trans ?_
-    rw [h, map_zero]
-  · have h : mk x ∈ M.conjugate g := hg ▸ HopfIdeal.mem_map_of_mem _ hx
-    have hconj : (l.parabolicCocharacter.conjCocharacter g).comp mk =
-        l.conjCocharacter (mk.mapDomain g) := by
-      rw [BialgHom.conjCocharacter_comp, BialgHom.parabolicCocharacter_comp_mkBialgHom]
-    rw [HopfIdeal.mem_ker, ← hconj, BialgHom.comp_apply, BialgHom.conjCocharacter_apply]
-    exact (HopfIdeal.mem_ker _).mp (hMl (HopfIdeal.mem_conjugate.mp h))
+  -- The images of `l` and `l₁` in `G` have the same base change to `Ω`, so a subgroup defined over
+  -- `k` is the dynamic subgroup of one if and only if it is that of the other.
+  have hπ : ((l₁.comp (_root_.Bialgebra.TensorProduct.map (.id L L) π)).baseChangeCocharacter Ω).comp
+        (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k L H Ω).symm.toBialgHom =
+      ((l.comp (_root_.Bialgebra.TensorProduct.map (.id K K) π)).baseChangeCocharacter Ω).comp
+        (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k K H Ω).symm.toBialgHom := by
+    simp only [← BialgHom.baseChangeCocharacter_comp_baseChangeTowerBialgEquiv_symm_comp_map, hl, l']
+  obtain ⟨l₀, h₀, hM₀⟩ := BialgHom.exists_parabolicDefiningHopfIdeal_comp_eq_aux hA π l₁ <| by
+    rwa [← BialgHom.baseChangeHopfIdeal_eq_parabolicDefiningHopfIdeal_iff (K := Ω), hπ,
+      BialgHom.baseChangeHopfIdeal_eq_parabolicDefiningHopfIdeal_iff]
+  refine ⟨l₀, h₀, fun M hM ↦ hM₀ M ?_⟩
+  rwa [← BialgHom.baseChangeHopfIdeal_eq_leviDefiningHopfIdeal_iff (K := Ω), hπ,
+    BialgHom.baseChangeHopfIdeal_eq_leviDefiningHopfIdeal_iff]
 
 /-- **A closed subgroup which is dynamic over the algebraic closure is dynamic**, if it contains a
 maximal torus defined over the base field. Let `G = Spec H` be a smooth connected affine group of
@@ -307,9 +222,9 @@ theorem HopfIdeal.IsMaximalTorus.exists_parabolicDefiningHopfIdeal_eq [Algebra.S
   obtain ⟨l₀, h₀, hM₀⟩ := (hT.multiplicativeType k _).exists_parabolicDefiningHopfIdeal_comp_eq
     π μ.hom (I := I) (by
       rw [hμ, BialgHom.parabolicDefiningHopfIdeal_conjCocharacter_of_mem_parabolic l hp, hI])
-  refine ⟨l₀.comp π, fun x hx ↦ ?_, h₀, fun hl ↦ hM₀ J ?_⟩
-  · have h : π x = 0 := Ideal.Quotient.eq_zero_iff_mem.mpr hx
-    rw [HopfIdeal.mem_ker, BialgHom.comp_apply, h, map_zero]
+  have hker : HopfIdeal.ker π = J := by
+    simp only [π, CommHopfAlgCat.hom_mkQuotient, HopfIdeal.ker_mkBialgHom]
+  refine ⟨l₀.comp π, hker.ge.trans (HopfIdeal.ker_le_ker_comp π l₀), h₀, fun hl ↦ hM₀ J ?_⟩
   · rw [hμ]
     -- Both `Z(p l p⁻¹)` and `J` are maximal tori, and the first contains the second.
     have := hJ.torus.isCocomm

@@ -27,8 +27,10 @@ give the same points `ν(u) = λ(u)` of `T(L)`, for `u ∈ Lˣ`.
 ## Main results
 
 * `TauCeti.MultiplicativeType.cocharacterOfBialgHom_scalarConjCocharacter`: equivariance.
-* `TauCeti.MultiplicativeType.forall_cocharacterAut_eq_self_iff_exists`: the homomorphisms `X → ℤ`
-  fixed by the automorphisms are those attached to the cocharacters over `k`.
+* `TauCeti.MultiplicativeType.forall_cocharacterAut_eq_self_iff_exists`: if moreover `k → L` is
+  injective and its image is the ring of invariants of the automorphisms of `L` over `k`, then the
+  homomorphisms `X → ℤ` fixed by these automorphisms are those attached to the cocharacters over
+  `k`.
 * `TauCeti.MultiplicativeType.ofCocharacter_eq_equiv_pointOfCocharacter`: the values.
 * `TauCeti.MultiplicativeType.smul_equiv_pointOfCocharacter`: the Galois action on the values.
 -/
@@ -61,11 +63,12 @@ theorem cocharacterOfBialgHom_scalarConjCocharacter [CommSemiring k] [CommRing L
   -- `T n` is by definition the monomial `single n 1`
   exact (AddMonoidAlgebra.mapRingEquiv_single ..).trans (congrArg _ (map_one σ))
 
-/-- **Galois descent of cocharacters.** Let the automorphisms of the domain `L` over `k` have the
-ring of invariants `k`, and let `Spec H` split over `L`. A homomorphism `c : X → ℤ` is attached to a
-cocharacter over `k` if and only if it is fixed by all the automorphisms. -/
-theorem forall_cocharacterAut_eq_self_iff_exists [CommRing k] [CommRing L] [IsDomain L]
-    [Algebra k L] [Algebra.IsInvariant k L (L ≃ₐ[k] L)] [CommRing H] [HopfAlgebra k H]
+/-- **Galois descent of cocharacters.** Let `L` be a domain which contains `k` as the ring of
+invariants of its automorphisms over `k`, let `L ⊗[k] H` be torsion-free over `L`, and let `Spec H`
+split over `L`. A homomorphism `c : X → ℤ` is attached to a cocharacter over `k` if and only if it
+is fixed by all the automorphisms. -/
+theorem forall_cocharacterAut_eq_self_iff_exists [CommSemiring k] [CommRing L] [IsDomain L]
+    [Algebra k L] [Algebra.IsInvariant k L (L ≃ₐ[k] L)] [CommSemiring H] [HopfAlgebra k H]
     [Module.IsTorsionFree L (L ⊗[k] H)] (hk : Function.Injective (algebraMap k L))
     (hsplit : SplitsOver k L H) (c : CocharacterGroup k L H) :
     (∀ σ : L ≃ₐ[k] L, cocharacterAut H σ c = c) ↔

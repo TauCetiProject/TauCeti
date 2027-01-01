@@ -220,17 +220,19 @@ theorem forall_scalarConjCocharacter_eq_self_iff_exists_baseChangeCocharacter
   refine ⟨fun hl ↦ ?_, ?_⟩
   · have hinv : ∀ s : S, (∀ σ : S ≃ₐ[R] S, σ • s = s) → ∃ r, algebraMap R S r = s :=
       Algebra.IsInvariant.isInvariant
+    have hfun : ⇑(AddMonoidAlgebra.mapAlgHom ℤ (Algebra.ofId R S)) =
+        AddMonoidAlgebra.map (algebraMap R S : R →+ S) := by
+      ext p n
+      simp [Algebra.ofId_apply]
     have hι : Function.Injective (AddMonoidAlgebra.mapAlgHom ℤ (Algebra.ofId R S)) :=
-      AddMonoidAlgebra.map_injective _ hR
+      hfun ▸ AddMonoidAlgebra.map_injective _ hR
     -- The coefficients of `l` on `H` are invariant, so they come from `R`.
     have hr (h : H) : l (1 ⊗ₜ h) ∈ (AddMonoidAlgebra.mapAlgHom ℤ (Algebra.ofId R S)).range := by
-      have : l (1 ⊗ₜ h) ∈ Set.range (AddMonoidAlgebra.map (M := ℤ) (algebraMap R S : R →+ S)) := by
-        rw [AddMonoidAlgebra.range_map]
-        intro n
-        refine hinv ((l (1 ⊗ₜ h)).coeff n) fun σ ↦ ?_
-        have := congrArg (fun p ↦ p.coeff n) (scalarConjCocharacter_one_tmul σ l h)
-        simpa [hl σ] using this.symm
-      exact this
+      rw [← SetLike.mem_coe, AlgHom.coe_range, hfun, AddMonoidAlgebra.range_map]
+      intro n
+      refine hinv ((l (1 ⊗ₜ h)).coeff n) fun σ ↦ ?_
+      have := congrArg (fun p ↦ p.coeff n) (scalarConjCocharacter_one_tmul σ l h)
+      simpa [hl σ] using this.symm
     obtain ⟨f, hf⟩ := (AlgHom.mem_mrange_mapValue_iff (H := H) hι (f := toConv
       ((l.toAlgHom.restrictScalars R).comp Algebra.TensorProduct.includeRight))).mpr hr
     obtain ⟨l₁, hl₁⟩ := exists_baseChangeCocharacter_comp_eq hR l f.ofConv fun h ↦ by
