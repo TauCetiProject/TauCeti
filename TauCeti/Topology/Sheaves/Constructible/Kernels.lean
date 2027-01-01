@@ -33,6 +33,8 @@ be noetherian, since a kernel of finitely generated modules has to be finitely g
 ## References
 
 * P. Scholze, *Étale cohomology of diamonds*, arXiv:1709.07343, Remark 20.3.
+* The formal template of the three proofs is the treatment of cokernels in
+  `TauCeti.Topology.Sheaves.Constructible.Colimits`.
 -/
 
 public section

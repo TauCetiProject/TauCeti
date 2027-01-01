@@ -195,6 +195,16 @@ theorem HasConjugationWeight.comp {H' : Type*} [Semiring H'] [Bialgebra R H']
     MonoidHom.comp_apply, MonoidHom.comp_apply, ← map_mul, ← map_mul,
     hasConjugationWeight_iff.mp h]
 
+/-- Normalization through a character can be checked after a closed immersion `G → G'`: if `D(X)`
+normalizes the composite `𝔾ₐ → G → G'` through `α`, then it normalizes `𝔾ₐ → G` through `α`. This is
+the converse of `BialgHom.HasConjugationWeight.comp` for a surjective coordinate morphism `f`. -/
+theorem HasConjugationWeight.of_comp {H' : Type*} [Semiring H'] [Bialgebra R H']
+    {f : H' →ₐc[R] H} (hf : Function.Surjective f)
+    (h : (x.comp f).HasConjugationWeight (π.comp f) α) : x.HasConjugationWeight π α := by
+  rw [hasConjugationWeight_iff] at h ⊢
+  apply mapDomain_injective_of_surjective f hf
+  simpa only [mapDomain_comp, MonoidHom.comp_apply, ← map_mul] using h
+
 /-- Normalization through a character is preserved by a homomorphism `D(Y) → D(X)`: if `D(X)`
 normalizes `x : 𝔾ₐ → G` through `α`, then `D(Y)` normalizes `x` through the pullback of `α`.
 Here `f : X → Y` is the homomorphism of character monoids. -/

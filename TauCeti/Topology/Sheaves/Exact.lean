@@ -49,9 +49,12 @@ is an epimorphism (`TopCat.Sheaf.epi_of_isBasis`).
 
 For sheaves valued in a preadditive category with colimits, the stalk at `x` of the cokernel of a
 map is zero exactly when the map is an epimorphism on the stalks at `x`
-(`TopCat.Sheaf.isZero_stalk_cokernel_iff_epi`). So a map of sheaves is an epimorphism if its
-inverse images along a jointly surjective family of continuous maps are epimorphisms
-(`TopCat.Sheaf.epi_of_forall_epi_pullback_map`).
+(`TopCat.Sheaf.isZero_stalk_cokernel_iff_epi`).
+
+Let `A` be a concrete category with limits and colimits whose forgetful functor preserves limits and
+filtered colimits and reflects isomorphisms, such as sets, abelian groups or modules. A map of
+sheaves valued in `A` is an epimorphism if its inverse images along a jointly surjective family of
+continuous maps are epimorphisms (`TopCat.Sheaf.epi_of_forall_epi_pullback_map`).
 
 For sheaves of modules, a map `F ⟶ G` which is injective over every open, with image the kernel
 of `G ⟶ H` over every open, is a kernel of `G ⟶ H` (`TopCat.Sheaf.isLimitKernelForkOfApp`).
@@ -115,10 +118,12 @@ theorem isZero_stalk_cokernel_iff_epi {C : Type u'} [Category.{u} C] [Preadditiv
   have : Φ.PreservesZeroMorphisms := Functor.preservesZeroMorphisms_of_isLeftAdjoint Φ
   (PreservesCokernel.iso Φ φ).isZero_iff.trans (Preadditive.epi_iff_isZero_cokernel (Φ.map φ)).symm
 
-/-- A map of sheaves is an epimorphism if its inverse images along a jointly surjective family of
-continuous maps, for example the inclusions of the members of a cover by subsets, are
+/-- Let `A` be a concrete category with limits and colimits whose forgetful functor preserves limits
+and filtered colimits and reflects isomorphisms, for example sets, abelian groups or modules. A map
+of sheaves valued in `A` is an epimorphism if its inverse images along a jointly surjective family
+of continuous maps, for example the inclusions of the members of a cover by subsets, are
 epimorphisms. -/
-theorem epi_of_forall_epi_pullback_map {A : Type*} [Category.{u} A] [Abelian A]
+theorem epi_of_forall_epi_pullback_map {A : Type*} [Category.{u} A]
     {FA : A → A → Type*} {CA : A → Type u} [∀ M N, FunLike (FA M N) (CA M) (CA N)]
     [ConcreteCategory.{u} A FA] [HasColimits A] [HasLimits A]
     [PreservesLimits (CategoryTheory.forget A)]
@@ -126,14 +131,19 @@ theorem epi_of_forall_epi_pullback_map {A : Type*} [Category.{u} A] [Abelian A]
     [(CategoryTheory.forget A).ReflectsIsomorphisms] {X : TopCat.{u}} {ι : Type*}
     {Y : ι → TopCat.{u}} (p : ∀ i, Y i ⟶ X) (hp : ∀ x, ∃ i y, p i y = x) {F G : X.Sheaf A}
     {φ : F ⟶ G} (h : ∀ i, Epi ((pullback A (p i)).map φ)) : Epi φ := by
-  refine Preadditive.epi_of_isZero_cokernel _ ((isZero_iff_forall_isZero_stalk _).2
-    fun x ↦ (isZero_stalk_cokernel_iff_epi _ x).2 ?_)
-  obtain ⟨i, y, rfl⟩ := hp x
-  have := h i
-  let Ψ := forget A (Y i) ⋙ TopCat.Presheaf.stalkFunctor A y
-  have : Ψ.IsLeftAdjoint := by classical exact (stalkSkyscraperSheafAdjunction y).isLeftAdjoint
-  exact ((MorphismProperty.epimorphisms _).arrow_mk_iso_iff (Arrow.isoOfNatIso
-    (pullbackCompStalkFunctorIso A (p i) y) (Arrow.mk φ))).1 (Ψ.map_epi ((pullback A (p i)).map φ))
+  have adj {Z : TopCat.{u}} (z : Z) :
+      (forget A Z ⋙ TopCat.Presheaf.stalkFunctor A z).IsLeftAdjoint := by
+    classical exact (stalkSkyscraperSheafAdjunction z).isLeftAdjoint
+  have hΦ : JointlyReflectIsomorphisms
+      fun x : X ↦ forget A X ⋙ TopCat.Presheaf.stalkFunctor A x :=
+    ⟨fun f hf ↦ (TopCat.Presheaf.isIso_iff_stalkFunctor_map_iso f).2 hf⟩
+  have hφ (x : X) : Epi ((forget A X ⋙ TopCat.Presheaf.stalkFunctor A x).map φ) := by
+    obtain ⟨i, y, rfl⟩ := hp x
+    have := h i
+    exact ((MorphismProperty.epimorphisms _).arrow_mk_iso_iff (Arrow.isoOfNatIso
+      (pullbackCompStalkFunctorIso A (p i) y) (Arrow.mk φ))).1
+        ((forget A (Y i) ⋙ TopCat.Presheaf.stalkFunctor A y).map_epi ((pullback A (p i)).map φ))
+  exact hΦ.epi φ
 
 section LocallyExact
 

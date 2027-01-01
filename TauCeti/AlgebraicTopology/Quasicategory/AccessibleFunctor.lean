@@ -21,8 +21,9 @@ adjoint exactly when it is accessible and preserves small limits.
 
 As preserving `κ`-filtered colimits is monotone in `κ`, an accessible map preserves `κ`-filtered
 colimits for arbitrarily large regular cardinals `κ`
-(`SSet.IsAccessibleFunctor.exists_isRegular_gt`), so finitely many accessible maps preserve
-`κ`-filtered colimits for a common `κ`. In particular accessible maps compose.
+(`SSet.IsAccessibleFunctor.exists_isRegular_gt`), and a `w`-small family of accessible maps
+preserves `κ`-filtered colimits for a common regular cardinal above any given bound
+(`SSet.IsAccessibleFunctor.exists_isRegular_gt_forall`). In particular accessible maps compose.
 
 For nerves of preorders accessibility is automatic when the source is small: every map from the
 nerve of a preorder with fewer than `κ` elements to the nerve of a preorder preserves `κ`-filtered
@@ -39,6 +40,8 @@ nerve of the countable preorder `WithTop ℕ` that does not.
   colimits for some cardinal `κ`, regular or not, is accessible.
 * `SSet.IsAccessibleFunctor.exists_isRegular_gt`: an accessible map preserves `κ`-filtered colimits
   for some regular `κ` above any given cardinal.
+* `SSet.IsAccessibleFunctor.exists_isRegular_gt_forall`: a `w`-small family of accessible maps
+  preserves filtered colimits at a common regular cardinal above any given bound.
 * `SSet.IsAccessibleFunctor.of_isIso`, `SSet.IsAccessibleFunctor.comp`,
   `SSet.IsAccessibleFunctor.of_isTerminal`: isomorphisms, composites of accessible maps, and maps to
   a terminal simplicial set are accessible.
@@ -47,7 +50,8 @@ nerve of the countable preorder `WithTop ℕ` that does not.
 
 ## References
 
-* J. Lurie, *Higher Topos Theory*, Definition 5.4.2.5, Remark 5.4.2.6 and Corollary 5.5.2.9.
+* J. Lurie, *Higher Topos Theory*, Definition 5.4.2.5, Remark 5.4.2.6, Corollary 5.5.2.9
+  and Theorem 5.5.3.18.
 -/
 
 public section
@@ -76,14 +80,31 @@ lemma PreservesCardinalFilteredColimits.isAccessibleFunctor (f : C ⟶ D) (κ : 
 
 namespace IsAccessibleFunctor
 
+/-- For a `w`-small family of accessible maps of simplicial sets and a cardinal `μ` in universe
+`w`, there is a regular cardinal `κ > μ` such that every map in the family preserves
+`κ`-filtered colimits. -/
+theorem exists_isRegular_gt_forall {ι : Type*} [Small.{w} ι] {X Y : ι → SSet.{u}}
+    (f : ∀ i, X i ⟶ Y i) [∀ i, IsAccessibleFunctor.{w} (f i)] (μ : Cardinal.{w}) :
+    ∃ κ : Cardinal.{w}, μ < κ ∧ κ.IsRegular ∧
+      ∀ i, PreservesCardinalFilteredColimits (f i) κ := by
+  obtain ⟨κ, hκ⟩ := Classical.axiomOfChoice fun i ↦ exists_cardinal.{w} (f i)
+  obtain ⟨b, hb⟩ := Cardinal.bddAbove_of_small (s := Set.range κ)
+  refine ⟨Order.succ (μ ⊔ b ⊔ ℵ₀), Order.lt_succ_of_le (le_sup_left.trans le_sup_left),
+    isRegular_succ le_sup_right, fun i ↦ ?_⟩
+  have := (hκ i).2
+  refine PreservesCardinalFilteredColimits.of_le (κ := κ i) (f i) ?_
+  calc
+    κ i ≤ b := hb (Set.mem_range_self i)
+    _ ≤ μ ⊔ b := le_sup_right
+    _ ≤ μ ⊔ b ⊔ ℵ₀ := le_sup_left
+    _ ≤ Order.succ (μ ⊔ b ⊔ ℵ₀) := Order.le_succ _
+
 /-- An accessible map preserves `κ`-filtered colimits for some regular cardinal `κ` above any given
 cardinal `μ`. -/
 theorem exists_isRegular_gt (f : C ⟶ D) [IsAccessibleFunctor.{w} f] (μ : Cardinal.{w}) :
     ∃ κ : Cardinal.{w}, μ < κ ∧ κ.IsRegular ∧ PreservesCardinalFilteredColimits f κ := by
-  obtain ⟨κ, hκ, _⟩ := exists_cardinal.{w} f
-  exact ⟨Order.succ (μ ⊔ κ), Order.lt_succ_of_le le_sup_left,
-    isRegular_succ (hκ.aleph0_le.trans le_sup_right),
-    .of_le f (le_sup_right.trans (Order.le_succ (μ ⊔ κ)))⟩
+  obtain ⟨κ, hμ, hκ, h⟩ := exists_isRegular_gt_forall (fun _ : PUnit ↦ f) μ
+  exact ⟨κ, hμ, hκ, h ⟨⟩⟩
 
 /-- Isomorphisms are accessible. -/
 instance of_isIso (f : C ⟶ D) [IsIso f] : IsAccessibleFunctor.{w} f :=

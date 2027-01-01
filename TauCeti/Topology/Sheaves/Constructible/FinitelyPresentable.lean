@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Noetherian.Defs
 public import TauCeti.Topology.Sheaves.Constructible.Colimits
 public import TauCeti.Topology.Sheaves.FreeOnOpen
 import TauCeti.CategoryTheory.Limits.ConcreteCategory.Basic
+import TauCeti.CategoryTheory.Presentable.FinitelyAccessible
 import TauCeti.Data.Set.Lattice
 import TauCeti.Topology.Constructible.Basic
 import TauCeti.Topology.Sheaves.Cohomology.FilteredColimit
@@ -106,21 +107,11 @@ theorem isFinitelyPresentable_le_isConstructible :
   · rintro _ ⟨U⟩
     exact isConstructible_freeOnOpen Λ (U.property.isConstructible U.val.isOpen)
 
-omit [CompactSpace X] in
-/-- On a quasi-separated space with a basis of quasi-compact open sets, every sheaf of modules is a
-filtered colimit of finitely presentable ones. -/
-private lemma ind_isFinitelyPresentable (F : X.Sheaf (ModuleCat.{u} Λ)) :
-    ObjectProperty.ind.{u} (ObjectProperty.isFinitelyPresentable.{u} _) F := by
-  obtain ⟨J, _, _, ⟨p⟩⟩ := (isCardinalFilteredGenerator_isCardinalPresentable
-    (X.Sheaf (ModuleCat.{u} Λ)) Cardinal.aleph0.{u}).exists_colimitsOfShape F
-  exact ⟨J, inferInstance, isFiltered_of_isCardinalFiltered J Cardinal.aleph0.{u},
-    p.toColimitPresentation, p.prop_diag_obj⟩
-
 /-- On a quasi-compact and quasi-separated space with a basis of quasi-compact open sets, every
 sheaf of modules is a filtered colimit of constructible sheaves. -/
 theorem ind_isConstructible (F : X.Sheaf (ModuleCat.{u} Λ)) :
     ObjectProperty.ind.{u} IsConstructible F :=
-  let ⟨J, _, _, p, hp⟩ := ind_isFinitelyPresentable Λ F
+  let ⟨J, _, _, p, hp⟩ := ObjectProperty.ind_isFinitelyPresentable.{u} F
   ⟨J, inferInstance, inferInstance, p, fun j ↦ isFinitelyPresentable_le_isConstructible Λ _ (hp j)⟩
 
 section Converse
@@ -163,15 +154,15 @@ noetherian. -/
 theorem IsConstructible.exists_isFinitelyPresentable_epi {F : X.Sheaf (ModuleCat.{u} Λ)}
     (hF : F.IsConstructible) :
     ∃ (G : X.Sheaf (ModuleCat.{u} Λ)) (f : G ⟶ F), IsFinitelyPresentable.{u} G ∧ Epi f := by
-  obtain ⟨J, _, _, p, hp⟩ := ind_isFinitelyPresentable Λ F
+  obtain ⟨J, _, _, p, hp⟩ := ObjectProperty.ind_isFinitelyPresentable.{u} F
   obtain ⟨n, Z, hZ, -, hU, h⟩ := isConstructible_iff.1 hF
   let Φ (i : Fin n) := TopCat.Sheaf.pullback (ModuleCat.{u} Λ) (subsetInclusion (Z i))
   have hj (i : Fin n) : ∃ j, Epi ((Φ i).map (p.ι.app j)) := by
     have := (pullbackPushforwardAdjunction (ModuleCat.{u} Λ)
       (subsetInclusion (Z i))).isLeftAdjoint
-    have := (hZ i).1.compactSpace
-    have := (hZ i).1.quasiSeparatedSpace
-    have := (hZ i).1.prespectralSpace
+    have := (hZ i).1.isRetrocompact.compactSpace
+    have := (hZ i).1.isRetrocompact.quasiSeparatedSpace
+    have := (hZ i).1.isRetrocompact.prespectralSpace
     exact ((h i).isFiniteConstant_pullback (subsetInclusion (Z i))
       fun z ↦ z.property).exists_epi_ι_app (p.map (Φ i))
   choose j hj using hj
