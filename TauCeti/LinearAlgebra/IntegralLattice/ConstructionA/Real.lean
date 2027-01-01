@@ -16,6 +16,7 @@ public import Mathlib.Algebra.Module.Submodule.Pointwise
 
 import TauCeti.Algebra.Module.ZLattice.Scaling
 import TauCeti.LinearAlgebra.Basis.IntSpan
+import TauCeti.LinearAlgebra.IntegralLattice.ConstructionA.Discriminant
 
 /-!
 # The real normalization of Construction A
@@ -193,8 +194,35 @@ theorem unscaledRealLattice_le_unscaledRealLattice_iff {C D : AddSubgroup (ι �
     (f := ((Algebra.linearMap ℚ ℝ).compLeft ι).restrictScalars ℤ)
     (Function.Injective.piMap fun _ ↦ Rat.cast_injective), lattice_le_lattice_iff]
 
-/-- The unscaled carrier of the full code is the standard lattice `ℤ^ι`. -/
+/-- The relative index of the unscaled carrier of `C` in that of `D` is the relative index of
+`C` in `D`. -/
 @[simp]
+theorem relIndex_unscaledRealLattice (C D : AddSubgroup (ι → ZMod m)) :
+    (unscaledRealLattice m C).toAddSubgroup.relIndex (unscaledRealLattice m D).toAddSubgroup =
+      C.relIndex D := by
+  have hinj : Function.Injective (((Algebra.linearMap ℚ ℝ).compLeft ι).restrictScalars ℤ) :=
+    Function.Injective.piMap fun _ ↦ Rat.cast_injective
+  simp only [unscaledRealLattice, Submodule.map_toAddSubgroup]
+  rw [AddSubgroup.relIndex_map_map_of_injective _ _ hinj, relIndex_lattice]
+
+/-- The unscaled carrier of the zero code is the lattice `m ℤ^ι`. -/
+theorem unscaledRealLattice_bot [Finite ι] :
+    unscaledRealLattice m (⊥ : AddSubgroup (ι → ZMod m)) =
+      (m : ℝ) • Submodule.span ℤ (Set.range (Pi.basisFun ℝ ι)) := by
+  ext x
+  simp only [mem_unscaledRealLattice, Submodule.mem_smul_pointwise_iff_exists,
+    ← SetLike.mem_coe (p := Submodule.span ℤ _), Pi.coe_span_int_basisFun]
+  constructor
+  · rintro ⟨z, hz, rfl⟩
+    have h (i : ι) : (m : ℤ) ∣ z i :=
+      (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp (congrFun (AddSubgroup.mem_bot.mp hz) i)
+    choose w hw using h
+    exact ⟨_, ⟨w, rfl⟩, funext fun i ↦ by simp [hw i]⟩
+  · rintro ⟨_, ⟨w, rfl⟩, rfl⟩
+    exact ⟨fun i ↦ m * w i, AddSubgroup.mem_bot.mpr (funext fun i ↦ by simp),
+      funext fun i ↦ by simp⟩
+
+/-- The unscaled carrier of the full code is the standard lattice `ℤ^ι`. -/
 theorem unscaledRealLattice_top [Finite ι] :
     unscaledRealLattice m (⊤ : AddSubgroup (ι → ZMod m)) =
       Submodule.span ℤ (Set.range (Pi.basisFun ℝ ι)) := by

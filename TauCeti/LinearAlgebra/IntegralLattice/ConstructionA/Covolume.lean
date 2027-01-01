@@ -13,7 +13,6 @@ public import Mathlib.Algebra.Field.ZMod
 import TauCeti.Algebra.Module.ZLattice.Covolume
 import TauCeti.Algebra.Module.ZLattice.Scaling
 import TauCeti.LinearAlgebra.FiniteDimensional.Fiber
-import TauCeti.LinearAlgebra.IntegralLattice.ConstructionA.Discriminant
 
 /-!
 # The covolume of a Construction A lattice
@@ -51,24 +50,18 @@ theorem covolume_unscaledRealLattice (C : AddSubgroup (ι → ZMod m)) :
     ZLattice.covolume (unscaledRealLattice m C) = C.index := by
   have hle : unscaledRealLattice m C ≤ unscaledRealLattice m (⊤ : AddSubgroup (ι → ZMod m)) :=
     (unscaledRealLattice_le_unscaledRealLattice_iff m).mpr le_top
-  have hinj : Function.Injective
-      (((Algebra.linearMap ℚ ℝ).compLeft ι).restrictScalars ℤ) :=
-    Function.Injective.piMap fun _ ↦ Rat.cast_injective
   have htop :
       ZLattice.covolume (unscaledRealLattice m (⊤ : AddSubgroup (ι → ZMod m))) = 1 := by
     rw [unscaledRealLattice_top, ZLattice.covolume_span_int_basisFun]
   refine (ZLattice.covolume_eq_relIndex_mul_covolume hle).trans ?_
-  rw [htop, mul_one, unscaledRealLattice_eq_map,
-    unscaledRealLattice_eq_map, Submodule.map_toAddSubgroup, Submodule.map_toAddSubgroup,
-    AddSubgroup.relIndex_map_map_of_injective _ _ hinj, relIndex_lattice,
-    AddSubgroup.relIndex_top_right]
+  rw [htop, mul_one, relIndex_unscaledRealLattice, AddSubgroup.relIndex_top_right]
 
 /-- The covolume of the unscaled Construction A lattice times the number of codewords is
 `m ^ #ι`. -/
 theorem covolume_unscaledRealLattice_mul_natCard (C : AddSubgroup (ι → ZMod m)) :
     ZLattice.covolume (unscaledRealLattice m C) * Nat.card C = (m : ℝ) ^ Fintype.card ι := by
-  rw [covolume_unscaledRealLattice, ← Nat.cast_mul, C.index_mul_card, Nat.card_fun,
-    Nat.card_zmod, Nat.card_eq_fintype_card, Nat.cast_pow]
+  rw [covolume_unscaledRealLattice, ← Nat.cast_mul, C.index_mul_card]
+  simp [Nat.card_fun]
 
 /-- **The covolume of the normalized Construction A lattice** is the index of the code divided
 by `(√m) ^ #ι`. -/
@@ -77,8 +70,8 @@ theorem covolume_realLattice (C : AddSubgroup (ι → ZMod m)) :
     ZLattice.covolume (realLattice m C) = C.index / Real.sqrt (m : ℝ) ^ Fintype.card ι := by
   rw [realLattice_eq_inv_sqrt_smul,
     ZLattice.covolume_smul (unscaledRealLattice m C) MeasureTheory.volume,
-    covolume_unscaledRealLattice, finrank_fintype_fun_eq_card, abs_inv,
-    abs_of_nonneg (Real.sqrt_nonneg _), inv_pow, inv_mul_eq_div]
+    covolume_unscaledRealLattice]
+  simp [abs_of_nonneg, inv_mul_eq_div]
 
 section Prime
 
@@ -90,8 +83,8 @@ theorem covolume_unscaledRealLattice_of_prime (C : Submodule (ZMod p) (ι → ZM
     ZLattice.covolume (unscaledRealLattice p C.toAddSubgroup) =
       (p : ℝ) ^ (Fintype.card ι - finrank (ZMod p) C) := by
   have : NeZero p := ⟨(Fact.out : p.Prime).ne_zero⟩
-  rw [covolume_unscaledRealLattice, Submodule.toAddSubgroup_index_eq_pow_finrank_sub,
-    finrank_fintype_fun_eq_card, Nat.card_zmod, Nat.cast_pow]
+  rw [covolume_unscaledRealLattice, Submodule.toAddSubgroup_index_eq_pow_finrank_sub]
+  simp
 
 /-- For a linear code of dimension `k` and length `n` over `ZMod p`, the normalized
 Construction A lattice has covolume `p ^ (n / 2 - k)`. -/
