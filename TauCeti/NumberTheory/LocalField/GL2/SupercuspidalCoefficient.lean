@@ -15,11 +15,12 @@ import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UnipotentRadical
 # Supercuspidal matrix coefficients on `GL₂` of a local field
 
 Let `F` be a nonarchimedean local field, `G = GL₂(F)` with centre `Z`, and `N` the group of upper
-unitriangular matrices. Let `ρ` be a smooth representation of `G` whose matrix coefficients are
-compactly supported modulo `Z` and whose coinvariants under `N` vanish; an irreducible smooth
-representation with one of these two properties has both, and is then called supercuspidal. This
-file computes the terms of the trace formula for `GL₂` at a matrix coefficient `f` of `ρ` that
-involve only the averaged constant term of `f`. They all vanish:
+unitriangular matrices. In this file a matrix coefficient of a smooth representation `ρ` of `G` is a
+function `g ↦ l(ρ(g) v)` with `v` a vector and `l` a smooth linear form. Let `ρ` be such that its
+matrix coefficients are compactly supported modulo `Z` and its coinvariants under `N` vanish; an
+irreducible smooth representation with one of these two properties has both, and is then called
+supercuspidal. This file computes the terms of the trace formula for `GL₂` at a matrix coefficient
+`f` of `ρ` that involve only the averaged constant term of `f`. They all vanish:
 
 * `f` is strongly cuspidal: `∫_N f(x n y) dn = 0` for all `x` and `y`;
 * the orbital integrals of `f` at `diag(t₀, t₁)` with `t₀ ≠ t₁` are zero;
@@ -76,8 +77,10 @@ theorem isStronglyCuspidal_matrixCoefficient
   exact HasCompactMatrixCoefficientsModCenter.isStronglyCuspidal_matrixCoefficient
     (isClosedEmbedding_mk_upperUnitriangularGroup (Fin 2)).isProperMap hρ hl v
 
-/-- **The split orbital integrals of a supercuspidal matrix coefficient vanish**: for
-`γ = diag(t₀, t₁)` with `t₀ ≠ t₁`, the integral of `l(ρ(g⁻¹ γ g) v)` over `T \ GL₂(F)` is zero. -/
+/-- **The split orbital integrals of a supercuspidal matrix coefficient vanish.** Let `ρ` be compact
+modulo the centre and without coinvariants under `N`, let `l` be a smooth linear form and `v` a
+vector. For `γ = diag(t₀, t₁)` with `t₀ ≠ t₁`, the integral of `l(ρ(g⁻¹ γ g) v)` over `T \ GL₂(F)`
+is zero. -/
 theorem integral_orbitalMeasure_diagonal_matrixCoefficient_eq_zero
     (ν : Measure (diagonalTorus F 2)) [ν.IsHaarMeasure] (η : Measure (GL (Fin 2) F))
     [η.IsHaarMeasure]
@@ -95,7 +98,9 @@ theorem integral_orbitalMeasure_diagonal_matrixCoefficient_eq_zero
 
 end MatrixCoefficient
 
-/-- **The unipotent integral of a supercuspidal matrix coefficient vanishes** at `s = 0`. -/
+/-- **The unipotent integral of a supercuspidal matrix coefficient vanishes** at `s = 0`. Here `ρ` is
+compact modulo the centre and without coinvariants under `N`, and the coefficient is
+`g ↦ l(ρ(g) v)` for a smooth linear form `l` and a vector `v`. -/
 theorem unipotentIntegral_matrixCoefficient_apply_zero_eq_zero
     (κ : Measure (integralGL 𝒪[F] F (Fin 2))) [IsFiniteMeasure κ] {V : Type*} [AddCommGroup V]
     [Module ℂ V] {ρ : Representation ℂ (GL (Fin 2) F) V} [HasCompactMatrixCoefficientsModCenter ρ]

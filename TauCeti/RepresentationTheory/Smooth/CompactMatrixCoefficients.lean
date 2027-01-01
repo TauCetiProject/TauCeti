@@ -71,7 +71,8 @@ admissible.
   `Representation.HasCompactMatrixCoefficientsModCenter.of_injective`: the same for compactness
   modulo the centre.
 * `Representation.HasCompactMatrixCoefficientsModCenter.exists_isCompact_support_matrixCoefficient_subset`:
-  if `G` is locally compact, such coefficients are supported in `C * Z(G)` with `C` compact.
+  if `G` is locally compact, the matrix coefficients of smooth linear forms for such a
+  representation are supported in sets `C * Z(G)` with `C` compact.
 * `Representation.hasCompactMatrixCoefficients_iff_compactSpace_of_isTrivial`: a nonzero trivial
   representation on a projective module (for instance over a field) is compact exactly when the
   group is compact.
@@ -170,8 +171,9 @@ instance HasCompactMatrixCoefficients.hasCompactMatrixCoefficientsModCenter
       QuotientGroup.continuous_mk).closure_of_subset (image_mono subset_closure)⟩
 
 variable {ρ} in
-/-- The matrix coefficients of a representation of a locally compact group that is compact modulo
-the centre are supported in sets `C * Z(G)` with `C` compact. -/
+/-- Let `ρ` be a representation of a locally compact group `G` that is compact modulo the centre.
+The matrix coefficients `g ↦ l(ρ(g) v)` with `l` a smooth linear form are supported in sets
+`C * Z(G)` with `C` compact. -/
 theorem HasCompactMatrixCoefficientsModCenter.exists_isCompact_support_matrixCoefficient_subset
     [WeaklyLocallyCompactSpace G] [HasCompactMatrixCoefficientsModCenter ρ] {l : Dual A V}
     (hl : l ∈ ρ.dual.smoothVectors) (v : V) : ∃ C : Set G, IsCompact C ∧

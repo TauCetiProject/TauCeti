@@ -41,8 +41,9 @@ of `N`, as in an Iwasawa decomposition, it is enough to take `g = 1`.
 * `Representation.integral_eq_zero_of_mem_coinvariantsKer`: equivariant families of functions on a
   group have integral zero at the vectors that die in the coinvariants.
 * `Representation.HasCompactMatrixCoefficientsModCenter.isStronglyCuspidal_matrixCoefficient`:
-  matrix coefficients of a representation that is compact modulo the centre and has no coinvariants
-  under `N` are strongly cuspidal along `N`, if `N` maps properly to the quotient by the centre.
+  the matrix coefficients `g ↦ l(ρ(g) v)`, with `l` smooth, of a representation `ρ` that is compact
+  modulo the centre and has no coinvariants under `N` are strongly cuspidal along `N`, if `N` maps
+  properly to the quotient by the centre.
 * `Representation.isStronglyCuspidal_extend_matrixCoefficient`,
   `Representation.isStronglyCuspidal_extend_matrixCoefficient_of_forall_exists_mul`: the
   corresponding statements, for the same `N`, for matrix coefficients of an open subgroup, extended
