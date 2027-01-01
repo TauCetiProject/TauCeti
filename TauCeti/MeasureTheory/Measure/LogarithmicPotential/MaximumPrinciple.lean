@@ -67,7 +67,7 @@ theorem logPotential_le_of_forall_mem_le (hK : IsBounded K) (hμ : (μ : Measure
   have hzV : z ∈ Vᶜ := fun h ↦ hcz.not_ge (hbound z h)
   have hoff := compl_subset_compl.2 hKV
   have hharm := (harmonicOnNhd_toReal_logPotential hcomp hnull).mono hoff
-  rw [logPotential_eq_coe_toReal hcomp hnull (hoff hzV), EReal.coe_lt_coe_iff] at hcz
+  rw [logPotential_eq_coe_toReal_of_notMem hcomp hnull (hoff hzV), EReal.coe_lt_coe_iff] at hcz
   refine hcz.not_ge (TauCeti.le_of_laplacian_nonneg_of_eventually_le_add_mul
     (u := fun w ↦ (μ.logPotential w).toReal) (h := fun _ ↦ 0) hV.isClosed_compl
     (fun w hw ↦ (hharm w hw).1.continuousAt.continuousWithinAt) continuousOn_const
@@ -80,7 +80,7 @@ theorem logPotential_le_of_forall_mem_le (hK : IsBounded K) (hμ : (μ : Measure
     have hclosure : closure V ⊆ {w | μ.logPotential w ≤ c} :=
       closure_minimal hbound ((lowerSemicontinuous_logPotential hK hμ).isClosed_preimage c)
     have hle : μ.logPotential w ≤ c := hclosure hw.1
-    rwa [logPotential_eq_coe_toReal hcomp hnull (hoff hwV), EReal.coe_le_coe_iff] at hle
+    rwa [logPotential_eq_coe_toReal_of_notMem hcomp hnull (hoff hwV), EReal.coe_le_coe_iff] at hle
   · intro ε _
     rw [← Metric.cobounded_eq_cocompact]
     simpa using ((tendsto_toReal_logPotential_atBot hK hμ).eventually_le_atBot c).filter_mono
