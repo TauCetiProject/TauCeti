@@ -51,6 +51,9 @@ the submodule of a factor is not.
   `TauCeti.SplitMaximalTorus.cartanCurveTangentSpan_le_adTangentValuedIn`: the torus `T` acts
   trivially on `C^cur_{y,μ}`, and `C^cur_{y,μ}` is contained in
   `Ad(t^y) Lie(G)(t⁻¹k[t⁻¹])`, the tangent space of `Gr_G` at `t^y`.
+* `cartanCurveTangentSpan_sup_tangentTensor_inf_tangentTensor_principalPartSubmodule`, in the
+  namespace `TauCeti.SplitMaximalTorus`: the part of `C^cur_{y,μ} + k⟦t⟧ ⊗ 𝔤_1` in
+  `t⁻¹k[t⁻¹] ⊗ 𝔤_1` is `C^cur_{y,μ}`, for the weight space `𝔤_1` of weight `1`.
 * `TauCeti.SplitMaximalTorus.cartanCurveTangentSpan_self`: `C^cur_{μ,μ} = 0`.
 * `TauCeti.SplitMaximalTorus.cartanCurveTangentSpan_eq_bot_of_notMem_saturatedSet`: if `y` is
   dominant, then `C^cur_{y,μ} = 0` unless `y` lies in the saturated set of `μ`.
@@ -198,6 +201,22 @@ theorem cartanCurveTangentSpan_le_adTangentValuedIn :
   refine cartanCurveTangentSpan_le_iff.mpr fun i _ n hn _ ↦ ?_
   exact T.smul_mapValue_corootVector_mem_adTangentValuedIn P y i <|
     LaurentSeries.single_mem_principalPartSubmodule_iff.mpr (.inr (by omega))
+
+/-- The part of `C^cur_{y,μ} + k⟦t⟧ ⊗ 𝔤_1` in `t⁻¹k[t⁻¹] ⊗ 𝔤_1` is `C^cur_{y,μ}`. -/
+theorem cartanCurveTangentSpan_sup_tangentTensor_inf_tangentTensor_principalPartSubmodule
+    [Module.Projective k (Bialgebra.CotangentSpace k H)] :
+    (T.cartanCurveTangentSpan b μ y ⊔ Bialgebra.tangentTensor (LaurentSeries.lattice k k 0)
+        (Derivation.adjointWeightSpace T.coordinateMap.hom 1)) ⊓
+      Bialgebra.tangentTensor (LaurentSeries.principalPartSubmodule k k 0)
+        (Derivation.adjointWeightSpace T.coordinateMap.hom 1) =
+          T.cartanCurveTangentSpan b μ y := by
+  have hle (V : Submodule k k⸨X⸩) :
+      Bialgebra.tangentTensor V (Derivation.adjointWeightSpace T.coordinateMap.hom 1) ≤
+        Bialgebra.tangentValuedIn k H V :=
+    (Bialgebra.tangentTensor_mono le_rfl le_top).trans_eq (Bialgebra.tangentTensor_top V)
+  have h := eq_bot_mono (inf_le_inf (hle _) (hle _)) (Bialgebra.isCompl_tangentValuedIn
+    (LaurentSeries.isCompl_lattice_principalPartSubmodule (R := k) (V := k) 0)).inf_eq_bot
+  rw [sup_inf_assoc_of_le _ cartanCurveTangentSpan_le_tangentTensor, h, sup_bot_eq]
 
 /-- For `y = μ` there are no Cartan directions. -/
 @[simp]

@@ -8,10 +8,14 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.CorootTangent
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.RepresentationBound.FinkelbergMirkovic
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Tangent.Subfunctor.Basic
+public import TauCeti.LinearAlgebra.RootSystem.ModPAbelian.TestWeight
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cotangent
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Basis
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.ExteriorPower
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.GroupLike
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.HighestWeight.Existence
 import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Tangent.Weight
+import TauCeti.LinearAlgebra.RootSystem.ModPAbelian.CartanBound
 
 /-!
 # Cartan tangent vectors in a representation bound
@@ -34,10 +38,26 @@ poles on these tangent vectors.
 For `d = f η` with `η = ∑ᵢ cᵢ ⊗ αᵢ^∨` in the span of the simple coroots, the differential of a
 weight `χ` is `dχ(η) f`. If `dχ(η) ≠ 0`, this bounds the pole order of `f` by the gap
 `m - ⟨χ, lam⟩`. For `m = ⟨ωᵢ, μ⟩` and `χ` in the Weyl orbit of a minuscule test weight `ωᵢ`, the
-least such gap is `RootPairing.Base.ModPAbelianLabelling.cartanTangentBound`. That there are
-representations of `G` with highest weight `ωᵢ` is not proved here, and the bound by this least gap
-is not stated. There is no statement in the other direction, on the existence of tangent vectors to
-the affine Schubert variety.
+least such gap is `RootPairing.Base.ModPAbelianLabelling.cartanTangentBound`.
+
+The Finkelberg–Mirković bound involves the representations `∇(ν)` of all dominant weights `ν`. Let
+`M` be the character lattice of a reduced root datum `P` with base `b`, let `G` be smooth and
+connected, let `D(M) → G` be a closed immersion whose nontrivial adjoint weights are roots of `P`,
+and let the cocharacter `ψ` of `D(M)` which defines the bound be positive on the simple roots.
+Suppose that `D(M)` contains the centralizer of `ψ` in `G`, and that the simple reflections are
+induced by elements of the Weyl group of `D(M)` in `G`. Then the representations `∇(ν)` are not
+zero, and all weights in the Weyl orbit of `ν` occur in them. Under the same hypotheses let `μ` be a
+mod-`p` abelian coweight, let `lam ≤ μ` be a dominant coweight, and let a family of minuscule test
+weights be given. In every block of type `D^ℍ` let `2 ≠ 0` in `k` and let `lam` vanish at one of the
+two simple roots at the fork. Let `d` be a tangent vector of `D(M)` such that the deformation
+`(1 + ε d) t^lam` satisfies the Finkelberg–Mirković bound of `μ`. The conditions for the test
+weights and for the characters orthogonal to all coroots show that every polar coefficient of `d`
+lies in the span of the simple coroots, and the coefficient of `t⁻ⁿ` involves only the coroots
+`αᵢ^∨` for which `lam + n αᵢ^∨` lies in the saturated set of `μ`.
+
+There is no statement here in the other direction, on the existence of tangent vectors to the affine
+Schubert variety. The equality is proved in
+`TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.SchubertVariety.CartanTangent`.
 
 ## Main results
 
@@ -57,6 +77,13 @@ In the namespace `TauCeti.HopfAlgebra`:
 * `loopGrassmannianDeformation_loopPoint_derivationComp_mem_finkelbergMirkovicBound_iff` and
   `mem_lattice_of_loopGrassmannianDeformation_corootTangent_mem_finkelbergMirkovicBound`: the same
   for the Finkelberg–Mirković bound.
+* `algEquivSelf_mem_lattice_of_loopGrassmannianDeformation_mem_finkelbergMirkovicBound`: the bound
+  given by the weights in the Weyl orbit of a dominant weight, under the hypotheses on `G`, `D(M)`
+  and `ψ` given above.
+* `exists_mapValueLinear_coeff_eq_corootTangent_of_mem_finkelbergMirkovicBound`: the polar
+  coefficients of the tangent vectors lie in the span of the simple coroots with long strings, under
+  the same hypotheses on `G`, `D(M)` and `ψ` and the conditions on `μ`, `lam`, the test weights and
+  the blocks of type `D^ℍ` given above.
 
 ## References
 
@@ -324,6 +351,94 @@ theorem mem_lattice_of_loopGrassmannianDeformation_corootTangent_mem_finkelbergM
   (algEquivSelf_corootTangent_mem_lattice_iff hyc).mp
     ((loopGrassmannianDeformation_loopPoint_derivationComp_mem_finkelbergMirkovicBound_iff.mp h).2
       ν hν χ hχ y hy).2
+
+section Orbit
+
+/-! The next two theorems use the standing hypotheses of
+`TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.RepresentationBound.FinkelbergMirkovic`: the
+group `G` is smooth and connected, `D(M) → G` is a closed immersion (`hπ`), the nontrivial adjoint
+weights are roots (`hroot`), `ψ` is positive on the simple roots (`hψ`), and the simple reflections
+are induced by elements of the Weyl group of `D(M)` in `G` (`hW`). Moreover `D(M)` contains the
+centralizer of `ψ` (`hlevi`), so that every dominant weight `ν` extends to the opposite Borel
+subgroup and `∇(ν) ≠ 0`. -/
+
+variable [Algebra.Smooth k H] [ConnectedSpace (PrimeSpectrum H)] {hπ : Function.Surjective π}
+  (hroot : ∀ α ∈ Derivation.nontrivialAdjointWeights π, ∃ i, α = .ofAdd (P.root i))
+  (hψ : ∀ i ∈ b.support, 0 < pairing (.ofAdd (P.root i)) ψ)
+  (hlevi : ∀ h, π h = 0 → h ∈ leviDefiningHopfIdeal (π.cocharacter ψ))
+  (hW : ∀ i ∈ b.support, ∃ σ ∈ BialgHom.weylGroup π hπ,
+    ∀ x : M, σ (.ofAdd x) = .ofAdd (P.reflection i x))
+  {d : Derivation k (MonoidAlgebra k (Multiplicative M))
+    (Bialgebra.CounitAlgebra k (MonoidAlgebra k (Multiplicative M)) R⸨X⸩)}
+  (h : loopGrassmannianDeformation
+    (loopGrassmannianClass (loopPoint R (π.cocharacter (P.coweightCocharacter lam))))
+      (derivationComp π d) ∈ (finkelbergMirkovicBound b π ψ μ).obj (op (op (.of k R[ε]))))
+
+include hroot hψ hlevi hW h
+
+/-- **The Weyl orbits of dominant weights bound the diagonalizable part of the Finkelberg–Mirković
+bound.** Under the standing hypotheses of this section, let the deformation `(1 + ε d) t^lam` of the
+class of `t^lam` satisfy the Finkelberg–Mirković bound of `μ`. Then
+`d(y) ∈ t^(⟨y, lam⟩ - ⟨ν, μ⟩) R⟦t⟧` for every dominant weight `ν` and every weight `y` in its Weyl
+orbit. -/
+theorem algEquivSelf_mem_lattice_of_loopGrassmannianDeformation_mem_finkelbergMirkovicBound
+    {ν y : M} (hν : ν ∈ dominantChamber P b) (hy : y ∈ MulAction.orbit P.weylGroup ν) :
+    Bialgebra.CounitAlgebra.algEquivSelf k (MonoidAlgebra k (Multiplicative M)) R⸨X⸩
+      (d (MonoidAlgebra.single (.ofAdd y) 1)) ∈
+        lattice k R (P.toLinearMap y lam - P.toLinearMap ν μ) := by
+  obtain ⟨χ, hχ, -⟩ := BialgHom.existsUnique_groupLike_liftBialgHom_eq_single (ψ := ψ⁻¹) hπ
+    (by rwa [BialgHom.cocharacter_inv, leviDefiningHopfIdeal_oppositeCocharacter]) (.ofAdd ν)
+  exact ((loopGrassmannianDeformation_loopPoint_derivationComp_mem_finkelbergMirkovicBound_iff.mp
+    h).2 ν hν χ hχ y (BialgHom.weightSpace_oppositeParabolicInduced_ne_bot_of_mem_orbit hπ hW hχ
+      ((BialgHom.oppositeParabolicInduced_ne_bot_iff_mem_dominantChamber hroot hψ hπ hlevi hW
+        hχ).mpr hν) hy)).2
+
+/-- **The polar coefficients of Cartan tangent vectors lie in the span of the coroots with long
+strings.** Under the standing hypotheses of this section, let `μ` be a mod-`p` abelian coweight for
+the labelling `L`, let `ω` be a family of minuscule test weights, and let `lam ≤ μ` be dominant. In
+every block of type `D^ℍ` let `2 ≠ 0` in `k` and let `lam` vanish at one of the two simple roots at
+the fork. If the deformation `(1 + ε d) t^lam` of the class of `t^lam` satisfies the
+Finkelberg–Mirković bound of `μ`, then for every `m < 0` the coefficient of `tᵐ` in `d` has the form
+`∑ᵢ cᵢ ⊗ αᵢ^∨` with `-m ≤ k_(-αᵢ)` whenever `cᵢ ≠ 0`. Here `k_(-αᵢ)` is the largest `n` for which
+`lam + n αᵢ^∨` lies in the saturated set of `μ`. -/
+theorem exists_mapValueLinear_coeff_eq_corootTangent_of_mem_finkelbergMirkovicBound
+    {κ : Type*} {L : b.ModPAbelianLabelling κ} {ω : b.support → M} (hω : L.IsMinusculeTestFamily ω)
+    (hμ : μ ∈ L.modPAbelianCoweights) (hlam : lam ∈ dominantChamber P.flip b.flip)
+    (hle : P.flip.rootLE b.flip lam μ)
+    (hD : ∀ j n, L.type j = .DH n → (2 : k) ≠ 0 ∧
+      ∃ i : Fin (L.type j).dynkinType.rank, (i : ℕ) < 2 ∧ P.root' (L.node.symm ⟨j, i⟩) lam = 0)
+    {m : ℤ} (hm : m < 0) :
+    ∃ c : b.support → R, Derivation.mapValueLinear (HahnSeries.coeff.linearMap m) d =
+        b.corootTangent k c ∧
+      ∀ i, c i ≠ 0 → -m ≤ P.flip.saturatedStringLength b.flip μ lam (P.reflectionPerm i i) := by
+  have hcoeff {ν y : M} (hν : ν ∈ dominantChamber P b) (hy : y ∈ MulAction.orbit P.weylGroup ν)
+      (hgap : P.toLinearMap ν μ - P.toLinearMap y lam < -m) :
+      tangentLinearEquiv k M R (Derivation.mapValueLinear (HahnSeries.coeff.linearMap m) d) y =
+        0 := by
+    rw [tangentLinearEquiv_apply, Derivation.algEquivSelf_mapValueLinear_coeff_apply]
+    exact mem_lattice_iff.mp
+      (algEquivSelf_mem_lattice_of_loopGrassmannianDeformation_mem_finkelbergMirkovicBound
+        hroot hψ hlevi hW h hν hy) m (by omega)
+  have h₀ (χ : M) (hχ : ∀ i ∈ b.support, P.coroot' i χ = 0) :
+      tangentLinearEquiv k M R (Derivation.mapValueLinear (HahnSeries.coeff.linearMap m) d) χ =
+        0 := by
+    -- A character orthogonal to the coroots is dominant, and pairs equally with `lam` and `μ`.
+    refine hcoeff ((mem_dominantChamber P b χ).mpr fun i hi ↦ (hχ i hi).ge)
+      (MulAction.mem_orbit_self χ) ?_
+    have := P.flip.map_le_map_of_rootLE b.flip (-(P.toLinearMap χ).toAddMonoidHom)
+      (fun i hi ↦ by simpa using (hχ i hi).le) hle
+    simp only [neg_apply, LinearMap.toAddMonoidHom_coe, neg_le_neg_iff] at this
+    omega
+  have h₂ (h2 : (2 : k) ≠ 0) (x : R) (hx : 2 • x = 0) : x = 0 :=
+    (smul_eq_zero_iff_right h2).mp (by rwa [ofNat_smul_eq_nsmul])
+  obtain ⟨c, hc, hck⟩ := hω.exists_cartanDifferential_eq_and_le_saturatedStringLength
+    hμ hlam hle (fun j n hj ↦ (hD j n hj).imp_left h₂) h₀ (n := -m) <|
+      Base.ModPAbelianLabelling.forall_mem_testGaps.mpr fun i hi χ hχ hne ↦
+        not_lt.mp fun hlt ↦ hne (hcoeff (hω.mem_dominantChamber hi) hχ hlt)
+  refine ⟨c, (tangentLinearEquiv k M R).injective (hc.symm.trans (LinearMap.ext fun χ ↦ ?_)), hck⟩
+  rw [tangentLinearEquiv_apply, Base.algEquivSelf_corootTangent_single, toAdd_ofAdd]
+
+end Orbit
 
 end FinkelbergMirkovic
 

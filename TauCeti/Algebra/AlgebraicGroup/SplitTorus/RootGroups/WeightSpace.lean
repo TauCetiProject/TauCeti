@@ -9,10 +9,12 @@ public import Mathlib.LinearAlgebra.RootSystem.Reduced
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.BaseChange
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Values
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Tangent
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.AdjointWeight
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Differential
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.RootDatum
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cotangent
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Smooth
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Commutative
 import TauCeti.LinearAlgebra.RootSystem.Basic
@@ -46,6 +48,9 @@ central subgroup of `G` is contained in `T`.
   Lie algebra of the closed subgroup `T`.
 * `TauCeti.SplitMaximalTorus.RootGroups.adjointWeightSpace_root_eq_span`: the weight space of `α_i`
   is spanned by one vector.
+* `TauCeti.SplitMaximalTorus.RootGroups.mem_tangentTensor_adjointWeightSpace_one_iff`: the tangent
+  vectors in `V ⊗ 𝔤_1`, for the weight space `𝔤_1` of weight `1`, are those of `T` with values in
+  `V`.
 * `TauCeti.SplitMaximalTorus.RootGroups.tangentScalarExtensionEquiv_tmul_rootSpaceEquiv`: the
   tangent vectors with values in the weight space of `α_i`, over an `R`-algebra.
 * `TauCeti.SplitMaximalTorus.RootGroups.nontrivialAdjointWeights_subset_range_root`: every
@@ -123,6 +128,20 @@ theorem mem_adjointWeightSpace_one_iff {x : Module.Dual R (Bialgebra.CotangentSp
     ← (Derivation.cotangentLinearEquiv (R := R) (B := R)).toEquiv.exists_congr_right]
   simp_rw [LinearEquiv.coe_toEquiv, derivationCompLieHom_apply,
     ← Derivation.cotangentLinearEquiv_dualCotangentMap, EmbeddingLike.apply_eq_iff_eq]
+
+include D in
+/-- **The tangent vectors of weight `1` come from the torus.** For a submodule `V` of the
+coefficients, the tangent vectors in `V ⊗ 𝔤_1` are the images of the tangent vectors of `T` with
+values in `V`. -/
+theorem mem_tangentTensor_adjointWeightSpace_one_iff {B : Type*} [CommRing B] [Algebra R B]
+    {V : Submodule R B} {x : Derivation R H (Bialgebra.CounitAlgebra R H B)} :
+    x ∈ Bialgebra.tangentTensor V (Derivation.adjointWeightSpace T.coordinateMap.hom 1) ↔
+      ∃ d ∈ Bialgebra.tangentValuedIn R _ V, derivationComp T.coordinateMap.hom d = x := by
+  have : Module.Projective R (Bialgebra.CotangentSpace R
+      (MonoidAlgebra R (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)))) :=
+    .of_equiv (DiagonalizableGroup.cotangentSpaceEquiv R _)
+  rw [D.adjointWeightSpace_one, Bialgebra.tangentTensor_range_dualCotangentMap]
+  exact Submodule.mem_map
 
 /-- **Central subgroups lie in the torus.** In a smooth connected group over a field with a system
 of root groups for a split maximal torus `T`, every closed central subgroup is contained in `T`. -/
