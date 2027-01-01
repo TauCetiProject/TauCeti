@@ -77,7 +77,7 @@ soon as its integrals against all compactly supported continuous functions vanis
   determines the measures that are finite on compact sets.
 * `TauCeti.exists_seq_compactlySupported_integral_approx`: the same sequence also controls masses
   of compact sets and approximates the integrals of all compactly supported continuous functions.
-* `CompactlySupportedContinuousMap.abs_integral_sub_integral_le`: a bound on the difference of
+* `CompactlySupportedContinuousMap.norm_integral_sub_integral_le`: a bound on the difference of
   two integrals of compactly supported continuous functions that agree off a compact set.
 * `TauCeti.integrable_smul_of_eqOn_compact`: `p • a` is integrable when `a` is continuous and
   vanishes off a compact set `K` on which `p` agrees with a continuous function; `p` itself need
@@ -191,15 +191,15 @@ section IntegralSub
 variable {Y : Type*} [TopologicalSpace Y] [MeasurableSpace Y] [OpensMeasurableSpace Y]
 /-- If two compactly supported continuous functions differ by at most `C` and agree off a compact
 set `K`, their integrals differ by at most `C` times the mass of `K`. -/
-theorem abs_integral_sub_integral_le {μ : Measure Y} [IsFiniteMeasureOnCompacts μ]
-    {f g : C_c(Y, ℝ)} {C : ℝ} {K : Set Y} (hK : IsCompact K)
-    (hC : ∀ x, |f x - g x| ≤ C) (hfg : ∀ x ∉ K, f x = g x) :
-    |∫ x, f x ∂μ - ∫ x, g x ∂μ| ≤ C * μ.real K := by
+theorem norm_integral_sub_integral_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (f g : C_c(Y, E)) {μ : Measure Y} [IsFiniteMeasureOnCompacts μ]
+    {C : ℝ} {K : Set Y} (hK : IsCompact K) (hC : ∀ x, ‖f x - g x‖ ≤ C)
+    (hfg : ∀ x ∉ K, f x = g x) :
+    ‖∫ x, f x ∂μ - ∫ x, g x ∂μ‖ ≤ C * μ.real K := by
   rw [← integral_sub f.integrable g.integrable,
     ← setIntegral_eq_integral_of_forall_compl_eq_zero (s := K)
-      (fun x hx ↦ sub_eq_zero.2 (hfg x hx)), ← Real.norm_eq_abs]
-  exact norm_setIntegral_le_of_norm_le_const hK.measure_lt_top
-    (fun x _ ↦ by simpa only [Real.norm_eq_abs] using hC x)
+      (fun x hx ↦ sub_eq_zero.2 (hfg x hx))]
+  exact norm_setIntegral_le_of_norm_le_const hK.measure_lt_top (fun x _ ↦ hC x)
 
 end IntegralSub
 
@@ -476,9 +476,10 @@ theorem exists_seq_compactlySupported_integral_approx (S : Type*) [TopologicalSp
       f.hasCompactSupport.isCompact
     refine ⟨tsupport (cutoff (S := S) m), isCompact_tsupport_cutoff m, fun δ hδ ↦ ?_⟩
     obtain ⟨j, happrox, hfg⟩ := exists_vagueTestSeq_approx f hm hδ
-    exact ⟨Nat.pair m (j + 1), fun μ _ ↦
-      CompactlySupportedContinuousMap.abs_integral_sub_integral_le
-        (isCompact_tsupport_cutoff m) happrox hfg⟩
+    refine ⟨Nat.pair m (j + 1), fun μ _ ↦ ?_⟩
+    rw [← Real.norm_eq_abs]
+    exact f.norm_integral_sub_integral_le _ (isCompact_tsupport_cutoff m)
+      (fun x ↦ by simpa only [Real.norm_eq_abs] using happrox x) hfg
 
 end CompactTestSeqDefs
 
