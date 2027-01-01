@@ -9,7 +9,6 @@ public import Mathlib.CategoryTheory.Adjunction.Limits
 public import TauCeti.CategoryTheory.Monoidal.Center.Induction.End
 public import TauCeti.CategoryTheory.Monoidal.Center.Preadditive
 public import TauCeti.CategoryTheory.Monoidal.Rigid.DualFunctor
-import TauCeti.CategoryTheory.Monoidal.Rigid.Linear
 
 /-!
 # The right adjunction for induction into the Drinfeld centre
@@ -79,6 +78,26 @@ private def reassocRight (U Y X Z : C) :
     (U ⊗ Y) ⊗ X ⊗ (Z ⊗ Uᘁ) ⟶ (U ⊗ Y ⊗ X ⊗ Z) ⊗ Uᘁ :=
   (U ⊗ Y) ◁ (α_ X Z Uᘁ).inv ≫ (α_ (U ⊗ Y) (X ⊗ Z) Uᘁ).inv ≫ (α_ U Y (X ⊗ Z)).hom ▷ Uᘁ
 
+/-- Transposing `inductionMate k U g : Aᘁ ⊗ U ⟶ Bᘁ` along `tensorRightHomEquiv` recovers the right
+adjoint mate `gᘁ` followed by `(rightDualTensorIso U B).hom`. -/
+private theorem tensorRightHomEquiv_inductionMate {U A B : C} (g : U ⊗ B ⟶ A) :
+    tensorRightHomEquiv Aᘁ U Uᘁ Bᘁ (inductionMate k U g) =
+      gᘁ ≫ (rightDualTensorIso U B).hom := by
+  apply (tensorRightHomEquiv Aᘁ U Uᘁ Bᘁ).symm.injective
+  rw [Equiv.symm_apply_apply]
+  refine ExactPairing.rightHom_ext (X := B) ?_
+  rw [inductionMate_whiskerRight_evaluation]
+  symm
+  dsimp only [tensorRightHomEquiv, Equiv.coe_fn_symm_mk]
+  calc _ = (α_ Aᘁ U B).hom ≫
+            ((gᘁ ≫ (rightDualTensorIso U B).hom) ▷ (U ⊗ B) ≫ ε_ (U ⊗ B) (Bᘁ ⊗ Uᘁ)) := by
+          rw [ExactPairing.tensor_evaluation]
+          simp only [comp_whiskerRight, Category.assoc]
+          monoidal
+    _ = (α_ Aᘁ U B).hom ≫ Aᘁ ◁ g ≫ ε_ A Aᘁ := by
+          rw [comp_whiskerRight_assoc, rightDualTensorIso_hom_whiskerRight_evaluation,
+            rightAdjointMate_comp_evaluation]
+
 /-- Transposing `inductionTerm k X g f` along `tensorRightHomEquiv` applies `f` on the left factor
 and `gᘁ ≫ (rightDualTensorIso U B).hom` on the right factor. -/
 private theorem tensorRightHomEquiv_inductionTerm (X : C) {U A B : C}
@@ -86,9 +105,9 @@ private theorem tensorRightHomEquiv_inductionTerm (X : C) {U A B : C}
     tensorRightHomEquiv (A ⊗ X ⊗ Aᘁ) U Uᘁ (U ⊗ B ⊗ X ⊗ Bᘁ) (inductionTerm k X g f) =
       f ▷ (X ⊗ Aᘁ) ≫ (U ⊗ B) ◁ X ◁ (gᘁ ≫ (rightDualTensorIso U B).hom) ≫
         reassocRight U B X Bᘁ := by
-  have hmate : tensorHomMateLinearEquiv k U A B g =
+  have hmate : inductionMate k U g =
       (tensorRightHomEquiv Aᘁ U Uᘁ Bᘁ).symm (gᘁ ≫ (rightDualTensorIso U B).hom) := by
-    rw [← tensorRightHomEquiv_tensorHomMateLinearEquiv k g, Equiv.symm_apply_apply]
+    rw [← tensorRightHomEquiv_inductionMate k g, Equiv.symm_apply_apply]
   set φ : Aᘁ ⟶ Bᘁ ⊗ Uᘁ := gᘁ ≫ (rightDualTensorIso U B).hom
   rw [inductionTerm_apply, hmate]
   dsimp only [tensorRightHomEquiv, Equiv.coe_fn_mk, Equiv.coe_fn_symm_mk, reassocRight]

@@ -33,18 +33,18 @@ up to associators,
 
 where `bᵢ` runs over a basis of `S ⟶ Y ⊗ T`, `bᵢ*` over the dual basis of `Y ⊗ T ⟶ S`, and
 `m(g) : Sᘁ ⊗ Y ⟶ Tᘁ` is the mate of `g : Y ⊗ T ⟶ S`, obtained by inserting the coevaluation of
-`T` and evaluating against `Sᘁ` (`TauCeti.tensorHomMateLinearEquiv`). This element does not depend
-on the basis. Naturality in `Y` is the naturality of the canonical element `∑ i, bᵢ* ⊗ bᵢ`, and
-compatibility with tensor products of `Y` follows by computing the canonical element of
-`S ⟶ Y ⊗ Z ⊗ R` through the simple constituents `T` of `Z ⊗ R`; both are supplied by
-`TauCeti.CategoryTheory.Semisimple.DualBasis`.
+`T` and evaluating against `Sᘁ`. This element does not depend on the basis. Naturality in `Y`
+is the naturality of the canonical element `∑ i, bᵢ* ⊗ bᵢ`, and compatibility with tensor
+products of `Y` follows by computing the canonical element of `S ⟶ Y ⊗ Z ⊗ R` through the simple
+constituents `T` of `Z ⊗ R`; both are supplied by `TauCeti.CategoryTheory.Semisimple.DualBasis`.
 At the unit object the components are the unitors, so `HalfBraiding.ofHom` turns this natural
 monoidal family into a half-braiding, with inverses built from left duals.
 
 ## Main declarations
 
-* `CategoryTheory.Center.inductionTerm`: the `k`-bilinear building block of the half-braiding, with
-  its naturality, tensor and unit identities;
+* `CategoryTheory.Center.inductionMate` and `CategoryTheory.Center.inductionTerm`: the mate
+  `m(g)` and the `k`-bilinear building block of the half-braiding, with their naturality,
+  tensor and unit identities;
 * `CategoryTheory.Center.inductionβComponent`: the components of the half-braiding, independent
   of the chosen basis by `CategoryTheory.Center.inductionβComponent_eq`;
 * `CategoryTheory.Center.inductionObj` and `CategoryTheory.Center.inductionβHom`: the object
@@ -81,6 +81,87 @@ variable (k : Type w) [Field k]
 variable {C : Type u} [Category.{v} C] [Preadditive C] [Linear k C] [MonoidalCategory C]
   [MonoidalPreadditive C] [MonoidalLinear k C] [RightRigidCategory C]
 
+/-- The mate `Aᘁ ⊗ Y ⟶ Bᘁ` of a morphism `g : Y ⊗ B ⟶ A`: insert the coevaluation of `B`, apply
+`g`, and evaluate against `Aᘁ`. It is the composite of the two Frobenius reciprocities
+`(Y ⊗ B ⟶ A) ≃ (Y ⟶ A ⊗ Bᘁ) ≃ (Aᘁ ⊗ Y ⟶ Bᘁ)`. -/
+def inductionMate (Y : C) {A B : C} : (Y ⊗ B ⟶ A) →ₗ[k] (Aᘁ ⊗ Y ⟶ Bᘁ) :=
+  ((tensorRightHomLinearEquiv k Y B Bᘁ A).trans (tensorLeftHomLinearEquiv k Y A Aᘁ Bᘁ).symm)
+
+/-- The mate of `g : Y ⊗ B ⟶ A` inserts the coevaluation of `B`, applies `g`, and evaluates
+against `Aᘁ`. -/
+theorem inductionMate_apply {Y A B : C} (g : Y ⊗ B ⟶ A) :
+    inductionMate k Y g =
+      𝟙 _ ⊗≫ (Aᘁ : C) ◁ Y ◁ η_ B Bᘁ ⊗≫ Aᘁ ◁ g ▷ Bᘁ ⊗≫ ε_ A Aᘁ ▷ Bᘁ ⊗≫ 𝟙 _ := by
+  simp only [inductionMate, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
+    tensorRightHomLinearEquiv_apply, tensorLeftHomLinearEquiv_symm_apply, tensorRightHomEquiv,
+    tensorLeftHomEquiv, Equiv.coe_fn_mk, Equiv.coe_fn_symm_mk]
+  monoidal
+
+/-- The mate is natural in `Y`. -/
+theorem whiskerLeft_comp_inductionMate {Y Y' A B : C} (h : Y ⟶ Y') (g : Y' ⊗ B ⟶ A) :
+    (Aᘁ : C) ◁ h ≫ inductionMate k Y' g = inductionMate k Y (h ▷ B ≫ g) := by
+  rw [inductionMate_apply, inductionMate_apply]
+  calc
+    _ = 𝟙 _ ⊗≫ (Aᘁ : C) ◁ (h ▷ 𝟙_ C ≫ Y' ◁ η_ B Bᘁ) ⊗≫ Aᘁ ◁ g ▷ Bᘁ ⊗≫
+          ε_ A Aᘁ ▷ Bᘁ ⊗≫ 𝟙 _ := by
+      monoidal
+    _ = _ := by rw [← whisker_exchange]; monoidal
+
+/-- Evaluating the mate of `g` against `B` is evaluating `g` against `Aᘁ`. -/
+theorem inductionMate_whiskerRight_evaluation {Y A B : C} (g : Y ⊗ B ⟶ A) :
+    inductionMate k Y g ▷ B ≫ ε_ B Bᘁ = (α_ _ _ _).hom ≫ (Aᘁ : C) ◁ g ≫ ε_ A Aᘁ := by
+  rw [inductionMate_apply]
+  calc
+    _ = 𝟙 _ ⊗≫ (Aᘁ : C) ◁ Y ◁ η_ B Bᘁ ▷ B ⊗≫ (Aᘁ ◁ g) ▷ (Bᘁ ⊗ B) ⊗≫
+          (ε_ A Aᘁ ▷ (Bᘁ ⊗ B) ≫ 𝟙_ C ◁ ε_ B Bᘁ) ⊗≫ 𝟙 _ := by
+      monoidal
+    _ = 𝟙 _ ⊗≫ (Aᘁ : C) ◁ Y ◁ η_ B Bᘁ ▷ B ⊗≫ ((Aᘁ ◁ g) ▷ (Bᘁ ⊗ B) ≫ (Aᘁ ⊗ A) ◁ ε_ B Bᘁ) ⊗≫
+          ε_ A Aᘁ ⊗≫ 𝟙 _ := by
+      rw [← whisker_exchange]; monoidal
+    _ = 𝟙 _ ⊗≫ (Aᘁ : C) ◁ Y ◁ (η_ B Bᘁ ▷ B ⊗≫ B ◁ ε_ B Bᘁ) ⊗≫ Aᘁ ◁ g ⊗≫ ε_ A Aᘁ ⊗≫ 𝟙 _ := by
+      rw [← whisker_exchange]; monoidal
+    _ = _ := by rw [ExactPairing.evaluation_coevaluation'']; monoidal
+
+/-- Inserting the coevaluation of `A` and applying the mate of `g : Y ⊗ B ⟶ A` to `Aᘁ ⊗ Y` is
+inserting the coevaluation of `B` and applying `g`. -/
+theorem coevaluation_whiskerRight_comp_whiskerLeft_inductionMate {Y A B : C}
+    (g : Y ⊗ B ⟶ A) :
+    η_ A Aᘁ ▷ Y ≫ (α_ _ _ _).hom ≫ A ◁ inductionMate k Y g =
+      (λ_ Y).hom ≫ (ρ_ Y).inv ≫ Y ◁ η_ B Bᘁ ≫ (α_ _ _ _).inv ≫ g ▷ Bᘁ := by
+  -- `inductionMate` is defined as `(tensorLeftHomEquiv ..).symm ∘ tensorRightHomEquiv ..`.
+  have h : tensorLeftHomEquiv Y A Aᘁ Bᘁ (inductionMate k Y g) =
+      tensorRightHomEquiv Y B Bᘁ A g := by
+    simp only [inductionMate, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
+      tensorRightHomLinearEquiv_apply, tensorLeftHomLinearEquiv_symm_apply, Equiv.apply_symm_apply]
+  simp only [tensorLeftHomEquiv, tensorRightHomEquiv, Equiv.coe_fn_mk] at h
+  rw [← cancel_epi (λ_ Y).inv, Iso.inv_hom_id_assoc, h]
+
+/-- The mate of a composite `(Y ⊗ Z) ⊗ R ⟶ Y ⊗ T ⟶ S` is the composite of the mates. -/
+theorem inductionMate_tensor {Y Z S T R : C} (g : Y ⊗ T ⟶ S) (g' : Z ⊗ R ⟶ T) :
+    inductionMate k (Y ⊗ Z) ((α_ Y Z R).hom ≫ Y ◁ g' ≫ g) =
+      (α_ _ _ _).inv ≫ inductionMate k Y g ▷ Z ≫ inductionMate k Z g' := by
+  symm
+  rw [inductionMate_apply k g']
+  calc
+    _ = 𝟙 _ ⊗≫ (inductionMate k Y g ▷ Z ▷ 𝟙_ C ≫ (Tᘁ ⊗ Z) ◁ η_ R Rᘁ) ⊗≫ Tᘁ ◁ g' ▷ Rᘁ ⊗≫
+          ε_ T Tᘁ ▷ Rᘁ ⊗≫ 𝟙 _ := by
+      monoidal
+    _ = 𝟙 _ ⊗≫ (Sᘁ : C) ◁ Y ◁ Z ◁ η_ R Rᘁ ⊗≫
+          (inductionMate k Y g ▷ ((Z ⊗ R) ⊗ Rᘁ) ≫ Tᘁ ◁ (g' ▷ Rᘁ)) ⊗≫ ε_ T Tᘁ ▷ Rᘁ ⊗≫ 𝟙 _ := by
+      rw [← whisker_exchange]; monoidal
+    _ = 𝟙 _ ⊗≫ (Sᘁ : C) ◁ Y ◁ Z ◁ η_ R Rᘁ ⊗≫ Sᘁ ◁ Y ◁ g' ▷ Rᘁ ⊗≫
+          (inductionMate k Y g ▷ T ≫ ε_ T Tᘁ) ▷ Rᘁ ⊗≫ 𝟙 _ := by
+      rw [← whisker_exchange]; monoidal
+    _ = _ := by rw [inductionMate_whiskerRight_evaluation, inductionMate_apply]; monoidal
+
+/-- The mate of the left unitor `𝟙_ C ⊗ A ⟶ A` is the right unitor of `Aᘁ`. -/
+@[simp]
+theorem inductionMate_leftUnitor (A : C) : inductionMate k (𝟙_ C) (λ_ A).hom = (ρ_ _).hom := by
+  rw [inductionMate_apply]
+  calc
+    _ = 𝟙 _ ⊗≫ ((Aᘁ : C) ◁ η_ A Aᘁ ⊗≫ ε_ A Aᘁ ▷ Aᘁ) ⊗≫ 𝟙 _ := by monoidal
+    _ = _ := by rw [ExactPairing.coevaluation_evaluation'']; monoidal
+
 variable (X : C)
 
 /-- The building block of the half-braiding of the induced object: for `g : Y ⊗ B ⟶ A` and
@@ -88,8 +169,7 @@ variable (X : C)
 and the mate `Aᘁ ⊗ Y ⟶ Bᘁ` of `g` to the remaining factors. It is `k`-bilinear in `g` and `f`. -/
 def inductionTerm {A B Y Y' : C} :
     (Y ⊗ B ⟶ A) →ₗ[k] (A ⟶ Y' ⊗ B) →ₗ[k] ((A ⊗ X ⊗ Aᘁ) ⊗ Y ⟶ Y' ⊗ B ⊗ X ⊗ Bᘁ) :=
-  LinearMap.mk₂ k
-    (fun g f ↦ 𝟙 _ ⊗≫ f ▷ X ▷ Aᘁ ▷ Y ⊗≫ Y' ◁ B ◁ X ◁ tensorHomMateLinearEquiv k Y A B g)
+  LinearMap.mk₂ k (fun g f ↦ 𝟙 _ ⊗≫ f ▷ X ▷ Aᘁ ▷ Y ⊗≫ Y' ◁ B ◁ X ◁ inductionMate k Y g)
     (fun g₁ g₂ f ↦ by simp [monoidalComp])
     (fun c g f ↦ by simp [monoidalComp])
     (fun g f₁ f₂ ↦ by simp [monoidalComp])
@@ -97,19 +177,17 @@ def inductionTerm {A B Y Y' : C} :
 
 /-- `inductionTerm` applies `f` to `A` and the mate of `g` to `Aᘁ ⊗ Y`. -/
 theorem inductionTerm_apply {A B Y Y' : C} (g : Y ⊗ B ⟶ A) (f : A ⟶ Y' ⊗ B) :
-    inductionTerm k X g f =
-      𝟙 _ ⊗≫ f ▷ X ▷ Aᘁ ▷ Y ⊗≫ Y' ◁ B ◁ X ◁ tensorHomMateLinearEquiv k Y A B g :=
+    inductionTerm k X g f = 𝟙 _ ⊗≫ f ▷ X ▷ Aᘁ ▷ Y ⊗≫ Y' ◁ B ◁ X ◁ inductionMate k Y g :=
   (rfl)
 
 /-- `inductionTerm` is natural in the object braided past from the left. -/
 theorem whiskerLeft_comp_inductionTerm {A B Y Y₁ Y' : C} (h : Y ⟶ Y₁) (g : Y₁ ⊗ B ⟶ A)
     (f : A ⟶ Y' ⊗ B) :
     (A ⊗ X ⊗ Aᘁ) ◁ h ≫ inductionTerm k X g f = inductionTerm k X (h ▷ B ≫ g) f := by
-  rw [inductionTerm_apply, inductionTerm_apply, ← whiskerLeft_comp_tensorHomMateLinearEquiv]
+  rw [inductionTerm_apply, inductionTerm_apply, ← whiskerLeft_comp_inductionMate]
   calc
-    _ = 𝟙 _ ⊗≫ ((A ⊗ X ⊗ Aᘁ) ◁ h ≫ (f ▷ (X ⊗ Aᘁ)) ▷ Y₁) ⊗≫
-          Y' ◁ B ◁ X ◁ tensorHomMateLinearEquiv k Y₁ A B g := by
-      monoidal
+    _ = 𝟙 _ ⊗≫ ((A ⊗ X ⊗ Aᘁ) ◁ h ≫ (f ▷ (X ⊗ Aᘁ)) ▷ Y₁) ⊗≫ Y' ◁ B ◁ X ◁ inductionMate k Y₁ g :=
+      by monoidal
     _ = _ := by rw [whisker_exchange]; monoidal
 
 /-- `inductionTerm` is natural in the object braided past to the right. -/
@@ -118,9 +196,8 @@ theorem inductionTerm_comp_whiskerRight {A B Y Y' Y'' : C} (g : Y ⊗ B ⟶ A) (
     inductionTerm k X g f ≫ h ▷ (B ⊗ X ⊗ Bᘁ) = inductionTerm k X g (f ≫ h ▷ B) := by
   rw [inductionTerm_apply, inductionTerm_apply]
   calc
-    _ = 𝟙 _ ⊗≫ f ▷ X ▷ Aᘁ ▷ Y ⊗≫
-          (Y' ◁ (B ◁ X ◁ tensorHomMateLinearEquiv k Y A B g) ≫ h ▷ (B ⊗ X ⊗ Bᘁ)) := by
-      monoidal
+    _ = 𝟙 _ ⊗≫ f ▷ X ▷ Aᘁ ▷ Y ⊗≫ (Y' ◁ (B ◁ X ◁ inductionMate k Y g) ≫ h ▷ (B ⊗ X ⊗ Bᘁ)) :=
+      by monoidal
     _ = _ := by rw [whisker_exchange]; monoidal
 
 /-- `inductionTerm` is natural in `X`. -/
@@ -131,10 +208,9 @@ theorem whiskerRight_comp_inductionTerm {X' A B Y Y' : C} (h : X ⟶ X') (g : Y 
   rw [inductionTerm_apply, inductionTerm_apply]
   calc
     _ = 𝟙 _ ⊗≫ (A ◁ (h ▷ (Aᘁ ⊗ Y)) ≫ f ▷ (X' ⊗ Aᘁ ⊗ Y)) ⊗≫
-          Y' ◁ B ◁ X' ◁ tensorHomMateLinearEquiv k Y A B g ⊗≫ 𝟙 _ := by
+          Y' ◁ B ◁ X' ◁ inductionMate k Y g ⊗≫ 𝟙 _ := by
       monoidal
-    _ = 𝟙 _ ⊗≫ f ▷ X ▷ Aᘁ ▷ Y ⊗≫
-          Y' ◁ B ◁ (h ▷ (Aᘁ ⊗ Y) ≫ X' ◁ tensorHomMateLinearEquiv k Y A B g) ⊗≫ 𝟙 _ := by
+    _ = 𝟙 _ ⊗≫ f ▷ X ▷ Aᘁ ▷ Y ⊗≫ Y' ◁ B ◁ (h ▷ (Aᘁ ⊗ Y) ≫ X' ◁ inductionMate k Y g) ⊗≫ 𝟙 _ := by
       rw [whisker_exchange]; monoidal
     _ = _ := by rw [← whisker_exchange]; monoidal
 
@@ -145,13 +221,12 @@ theorem inductionTerm_tensor {Y Z S T R : C} (g : Y ⊗ T ⟶ S) (f : S ⟶ Y �
     inductionTerm k X ((α_ Y Z R).hom ≫ Y ◁ g' ≫ g) (f ≫ Y ◁ f' ≫ (α_ Y Z R).inv) =
       (α_ _ _ _).inv ≫ inductionTerm k X g f ▷ Z ≫ (α_ _ _ _).hom ≫
         Y ◁ inductionTerm k X g' f' ≫ (α_ _ _ _).inv := by
-  rw [inductionTerm_apply, inductionTerm_apply, inductionTerm_apply,
-    tensorHomMateLinearEquiv_tensor]
+  rw [inductionTerm_apply, inductionTerm_apply, inductionTerm_apply, inductionMate_tensor]
   symm
   calc
     _ = 𝟙 _ ⊗≫ f ▷ X ▷ Sᘁ ▷ Y ▷ Z ⊗≫
-          Y ◁ (T ◁ (X ◁ tensorHomMateLinearEquiv k Y S T g ▷ Z) ≫ f' ▷ (X ⊗ Tᘁ ⊗ Z)) ⊗≫
-            Y ◁ Z ◁ R ◁ X ◁ tensorHomMateLinearEquiv k Z T R g' ⊗≫ 𝟙 _ := by
+          Y ◁ (T ◁ (X ◁ inductionMate k Y g ▷ Z) ≫ f' ▷ (X ⊗ Tᘁ ⊗ Z)) ⊗≫
+            Y ◁ Z ◁ R ◁ X ◁ inductionMate k Z g' ⊗≫ 𝟙 _ := by
       monoidal
     _ = _ := by rw [whisker_exchange]; monoidal
 
@@ -159,7 +234,7 @@ theorem inductionTerm_tensor {Y Z S T R : C} (g : Y ⊗ T ⟶ S) (f : S ⟶ Y �
 unitors. -/
 theorem inductionTerm_leftUnitor (A : C) :
     inductionTerm k X (λ_ A).hom (λ_ A).inv = (ρ_ _).hom ≫ (λ_ _).inv := by
-  rw [inductionTerm_apply, tensorHomMateLinearEquiv_leftUnitor]
+  rw [inductionTerm_apply, inductionMate_leftUnitor]
   monoidal
 
 end Term

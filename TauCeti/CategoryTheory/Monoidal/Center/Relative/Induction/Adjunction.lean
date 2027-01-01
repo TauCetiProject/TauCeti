@@ -181,28 +181,34 @@ variable {F : C ⥤ D} [F.Monoidal]
 
 /-- The mate of `A ◁ u.hom ≫ ρ : A ⊗ R ⟶ A`, followed by the right adjoint mate
 `(u.inv)ᘁ : Rᘁ ⟶ 𝟙_ C`, is the evaluation of `A`. -/
-private theorem mate_comp_rightAdjointMate {A R : C} (u : R ≅ 𝟙_ C) :
-    tensorHomMateLinearEquiv k A A R (A ◁ u.hom ≫ (ρ_ A).hom) ≫ (u.inv)ᘁ = ε_ A Aᘁ := by
-  rw [tensorHomMateLinearEquiv_comp_rightAdjointMate, whiskerLeft_inv_hom_assoc,
-    tensorHomMateLinearEquiv_rightUnitor]
+private theorem inductionMate_comp_rightAdjointMate {A R : C} (u : R ≅ 𝟙_ C) :
+    Center.inductionMate k A (A ◁ u.hom ≫ (ρ_ A).hom) ≫ (u.inv)ᘁ = ε_ A Aᘁ := by
+  have hε : (u.inv)ᘁ = (ρ_ _).inv ≫ (Rᘁ : C) ◁ u.inv ≫ ε_ R Rᘁ := by
+    rw [← rightAdjointMate_comp_evaluation]
+    exact (Iso.eq_inv_comp _).2 (rightUnitor_naturality _).symm
+  rw [hε, rightUnitor_inv_naturality_assoc, ← whisker_exchange_assoc,
+    Center.inductionMate_whiskerRight_evaluation]
+  calc
+    _ = 𝟙 _ ⊗≫ (Aᘁ : C) ◁ A ◁ (u.inv ≫ u.hom) ⊗≫ ε_ A Aᘁ := by monoidal
+    _ = _ := by rw [Iso.inv_hom_id]; monoidal
 
 omit [Preadditive D] [CategoryTheory.Linear k D] [MonoidalPreadditive D] [MonoidalLinear k D] in
-/-- The image under `F` of `coevaluation_whiskerRight_comp_whiskerLeft_tensorHomMateLinearEquiv`. -/
-private theorem coevaluation_whiskerRight_comp_whiskerLeft_map_mate {U A T : C}
+/-- The image under `F` of `Center.coevaluation_whiskerRight_comp_whiskerLeft_inductionMate`. -/
+private theorem coevaluation_whiskerRight_comp_whiskerLeft_map_inductionMate {U A T : C}
     (g : U ⊗ T ⟶ A) :
     (ε F ≫ F.map (η_ A Aᘁ) ≫ δ F A Aᘁ) ▷ F.obj U ≫ (α_ _ _ _).hom ≫
-        F.obj A ◁ (μ F Aᘁ U ≫ F.map (tensorHomMateLinearEquiv k U A T g)) =
+        F.obj A ◁ (μ F Aᘁ U ≫ F.map (Center.inductionMate k U g)) =
       (λ_ _).hom ≫ (ρ_ _).inv ≫ F.obj U ◁ (ε F ≫ F.map (η_ T Tᘁ) ≫ δ F T Tᘁ) ≫
         (α_ _ _ _).inv ≫ μ F U T ▷ F.obj Tᘁ ≫ F.map g ▷ F.obj Tᘁ := by
   calc
     _ = (λ_ _).hom ≫ F.map ((λ_ U).inv ≫ η_ A Aᘁ ▷ U ≫ (α_ _ _ _).hom ≫
-          A ◁ tensorHomMateLinearEquiv k U A T g) ≫ δ F A Tᘁ := by
+          A ◁ Center.inductionMate k U g) ≫ δ F A Tᘁ := by
       simp only [Functor.map_comp, map_leftUnitor_inv, map_whiskerRight, map_associator,
         map_whiskerLeft, Category.assoc, μ_δ_assoc, μ_δ, Iso.hom_inv_id_assoc, Category.comp_id,
         comp_whiskerRight, MonoidalCategory.whiskerLeft_comp]
     _ = (λ_ _).hom ≫ F.map ((ρ_ U).inv ≫ U ◁ η_ T Tᘁ ≫ (α_ _ _ _).inv ≫ g ▷ Tᘁ) ≫
           δ F A Tᘁ := by
-      rw [coevaluation_whiskerRight_comp_whiskerLeft_tensorHomMateLinearEquiv, Iso.inv_hom_id_assoc]
+      rw [Center.coevaluation_whiskerRight_comp_whiskerLeft_inductionMate, Iso.inv_hom_id_assoc]
     _ = _ := by
       simp only [Functor.map_comp, map_rightUnitor_inv, map_whiskerRight, map_associator_inv,
         map_whiskerLeft, Category.assoc, μ_δ_assoc, μ_δ, Category.comp_id,
@@ -219,34 +225,33 @@ private theorem unitWedge_whiskerRight_comp_inductionTerm {X : D} (b : F.Relativ
   calc
     _ = 𝟙 _ ⊗≫ X ◁ (ε F ≫ F.map (η_ A Aᘁ) ≫ δ F A Aᘁ) ▷ F.obj U ⊗≫
           ((b.β A).hom ≫ F.map f ▷ X) ▷ F.obj Aᘁ ▷ F.obj U ⊗≫ δ F U T ▷ X ▷ F.obj Aᘁ ▷ F.obj U ⊗≫
-          F.obj U ◁ F.obj T ◁ X ◁
-            (μ F Aᘁ U ≫ F.map (tensorHomMateLinearEquiv k U A T g)) ⊗≫ 𝟙 _ := by
+          F.obj U ◁ F.obj T ◁ X ◁ (μ F Aᘁ U ≫ F.map (Center.inductionMate k U g)) ⊗≫ 𝟙 _ := by
       monoidal
     _ = 𝟙 _ ⊗≫ X ◁ (ε F ≫ F.map (η_ A Aᘁ) ≫ δ F A Aᘁ) ▷ F.obj U ⊗≫
           (X ◁ F.map f ≫ (b.β (U ⊗ T)).hom) ▷ F.obj Aᘁ ▷ F.obj U ⊗≫
           (δ F U T ▷ (X ⊗ F.obj Aᘁ ⊗ F.obj U) ≫ (F.obj U ⊗ F.obj T) ◁ X ◁
-            (μ F Aᘁ U ≫ F.map (tensorHomMateLinearEquiv k U A T g))) ⊗≫ 𝟙 _ := by
+            (μ F Aᘁ U ≫ F.map (Center.inductionMate k U g))) ⊗≫ 𝟙 _ := by
       rw [b.naturality]; monoidal
     _ = 𝟙 _ ⊗≫ X ◁ (ε F ≫ F.map (η_ A Aᘁ) ≫ δ F A Aᘁ) ▷ F.obj U ⊗≫
           X ◁ F.map f ▷ F.obj Aᘁ ▷ F.obj U ⊗≫
           ((b.β (U ⊗ T)).hom ▷ (F.obj Aᘁ ⊗ F.obj U) ≫ (F.obj (U ⊗ T) ⊗ X) ◁
-            (μ F Aᘁ U ≫ F.map (tensorHomMateLinearEquiv k U A T g))) ⊗≫
+            (μ F Aᘁ U ≫ F.map (Center.inductionMate k U g))) ⊗≫
           δ F U T ▷ (X ⊗ F.obj Tᘁ) ⊗≫ 𝟙 _ := by
       rw [← whisker_exchange]; monoidal
     _ = 𝟙 _ ⊗≫ X ◁ (ε F ≫ F.map (η_ A Aᘁ) ≫ δ F A Aᘁ) ▷ F.obj U ⊗≫
           ((X ◁ F.map f) ▷ (F.obj Aᘁ ⊗ F.obj U) ≫ (X ⊗ F.obj (U ⊗ T)) ◁
-            (μ F Aᘁ U ≫ F.map (tensorHomMateLinearEquiv k U A T g))) ⊗≫
+            (μ F Aᘁ U ≫ F.map (Center.inductionMate k U g))) ⊗≫
           (b.β (U ⊗ T)).hom ▷ F.obj Tᘁ ⊗≫ δ F U T ▷ (X ⊗ F.obj Tᘁ) ⊗≫ 𝟙 _ := by
       rw [← whisker_exchange (b.β (U ⊗ T)).hom
-        (μ F Aᘁ U ≫ F.map (tensorHomMateLinearEquiv k U A T g))]
+        (μ F Aᘁ U ≫ F.map (Center.inductionMate k U g))]
       monoidal
     _ = 𝟙 _ ⊗≫ X ◁ ((ε F ≫ F.map (η_ A Aᘁ) ≫ δ F A Aᘁ) ▷ F.obj U ≫ (α_ _ _ _).hom ≫
-            F.obj A ◁ (μ F Aᘁ U ≫ F.map (tensorHomMateLinearEquiv k U A T g))) ⊗≫
+            F.obj A ◁ (μ F Aᘁ U ≫ F.map (Center.inductionMate k U g))) ⊗≫
           X ◁ F.map f ▷ F.obj Tᘁ ⊗≫ (b.β (U ⊗ T)).hom ▷ F.obj Tᘁ ⊗≫
           δ F U T ▷ (X ⊗ F.obj Tᘁ) ⊗≫ 𝟙 _ := by
       rw [← whisker_exchange]; monoidal
     _ = _ := by
-      rw [coevaluation_whiskerRight_comp_whiskerLeft_map_mate]
+      rw [coevaluation_whiskerRight_comp_whiskerLeft_map_inductionMate]
       simp only [Functor.map_comp, comp_whiskerRight, MonoidalCategory.whiskerLeft_comp]
       monoidal
 
@@ -271,9 +276,9 @@ private theorem coevaluation_comp_inductionTerm_comp_counitSummand {S R : C} (u 
       (ρ_ (F.obj S)).inv := by
     simp
   have hQ : F.obj Sᘁ ◁ (ε F ≫ F.map (η_ S Sᘁ) ≫ δ F S Sᘁ) ≫ (α_ _ _ _).inv ≫
-      ((μ F Sᘁ S ≫ F.map (tensorHomMateLinearEquiv k S S R (S ◁ u.hom ≫ (ρ_ S).hom))) ≫
+      ((μ F Sᘁ S ≫ F.map (Center.inductionMate k S (S ◁ u.hom ≫ (ρ_ S).hom))) ≫
         F.map ((u.inv)ᘁ) ≫ η F) ▷ F.obj Sᘁ = (ρ_ _).hom ≫ (λ_ _).inv := by
-    rw [Category.assoc, ← F.map_comp_assoc, mate_comp_rightAdjointMate]
+    rw [Category.assoc, ← F.map_comp_assoc, inductionMate_comp_rightAdjointMate]
     -- The zigzag identity of the image pairing `(F S, F Sᘁ)`, with its coevaluation and
     -- evaluation unfolded to the comparisons of `F`.
     let := F.mapExactPairing S Sᘁ
@@ -284,8 +289,7 @@ private theorem coevaluation_comp_inductionTerm_comp_counitSummand {S R : C} (u 
     _ = 𝟙 _ ⊗≫ (F.obj S ⊗ V ⊗ F.obj Sᘁ) ◁ (ε F ≫ F.map (η_ S Sᘁ) ≫ δ F S Sᘁ) ⊗≫
           (F.map ((ρ_ S).inv ≫ S ◁ u.inv) ≫ δ F S R) ▷ V ▷ F.obj Sᘁ ▷ F.obj S ▷ F.obj Sᘁ ⊗≫
           ((F.obj S ⊗ F.obj R) ◁ V ◁
-              (μ F Sᘁ S ≫
-                F.map (tensorHomMateLinearEquiv k S S R (S ◁ u.hom ≫ (ρ_ S).hom))) ▷ F.obj Sᘁ ≫
+              (μ F Sᘁ S ≫ F.map (Center.inductionMate k S (S ◁ u.hom ≫ (ρ_ S).hom))) ▷ F.obj Sᘁ ≫
             (F.obj S ◁ (F.map u.hom ≫ η F)) ▷ (V ⊗ F.obj Rᘁ ⊗ F.obj Sᘁ)) ⊗≫
           F.obj S ◁ V ◁ (F.map ((u.inv)ᘁ) ≫ η F) ▷ F.obj Sᘁ ⊗≫ 𝟙 _ := by
       simp only [inductionTerm_apply, counitSummand]; monoidal
@@ -293,13 +297,12 @@ private theorem coevaluation_comp_inductionTerm_comp_counitSummand {S R : C} (u 
           ((F.map ((ρ_ S).inv ≫ S ◁ u.inv) ≫ δ F S R) ≫ F.obj S ◁ (F.map u.hom ≫ η F)) ▷ V ▷
             F.obj Sᘁ ▷ F.obj S ▷ F.obj Sᘁ ⊗≫
           F.obj S ◁ V ◁
-            (μ F Sᘁ S ≫
-              F.map (tensorHomMateLinearEquiv k S S R (S ◁ u.hom ≫ (ρ_ S).hom))) ▷ F.obj Sᘁ ⊗≫
+            (μ F Sᘁ S ≫ F.map (Center.inductionMate k S (S ◁ u.hom ≫ (ρ_ S).hom))) ▷ F.obj Sᘁ ⊗≫
           F.obj S ◁ V ◁ (F.map ((u.inv)ᘁ) ≫ η F) ▷ F.obj Sᘁ ⊗≫ 𝟙 _ := by
       rw [whisker_exchange]; monoidal
     _ = 𝟙 _ ⊗≫ F.obj S ◁ V ◁ (F.obj Sᘁ ◁ (ε F ≫ F.map (η_ S Sᘁ) ≫ δ F S Sᘁ) ≫
           (α_ _ _ _).inv ≫ ((μ F Sᘁ S ≫
-            F.map (tensorHomMateLinearEquiv k S S R (S ◁ u.hom ≫ (ρ_ S).hom))) ≫
+            F.map (Center.inductionMate k S (S ◁ u.hom ≫ (ρ_ S).hom))) ≫
               F.map ((u.inv)ᘁ) ≫ η F) ▷ F.obj Sᘁ) ⊗≫ 𝟙 _ := by
       rw [hP]; monoidal
     _ = _ := by rw [hQ]; monoidal

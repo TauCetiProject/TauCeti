@@ -17,10 +17,6 @@ linear over the ground semiring of a linear monoidal category. Rescaling a doubl
 by `r` therefore rescales its composite with its double dual by `r ^ 2`. This turns normalization
 into a square-root problem and allows the two signed lifts to be classified for objects with scalar
 endomorphisms over an algebraically closed field of characteristic different from two.
-
-The linear mate `(U ⊗ B ⟶ A) ≃ (Aᘁ ⊗ U ⟶ Bᘁ)` is related to the right adjoint mate and the
-comparison `(U ⊗ B)ᘁ ≅ Bᘁ ⊗ Uᘁ` by `TauCeti.tensorRightHomEquiv_tensorHomMateLinearEquiv`.
-
 The instances use
 `TauCeti.doubleRightDualFunctor_map`, `TauCeti.rightAdjointMate_add` and
 `TauCeti.rightAdjointMate_smul`.
@@ -31,36 +27,6 @@ public section
 open CategoryTheory MonoidalCategory
 
 namespace TauCeti
-
-section Mate
-
-open ExactPairing
-
-variable {D : Type*} [Category* D] [MonoidalCategory D] [Preadditive D] [MonoidalPreadditive D]
-
-/-- Transposing `tensorHomMateLinearEquiv k U A B g : Aᘁ ⊗ U ⟶ Bᘁ` along `tensorRightHomEquiv`
-recovers the right adjoint mate `gᘁ` followed by `(rightDualTensorIso U B).hom`. -/
-theorem tensorRightHomEquiv_tensorHomMateLinearEquiv (k : Type*) [Semiring k] [Linear k D]
-    [MonoidalLinear k D] {U A B : D} [HasRightDual U] [HasRightDual A] [HasRightDual B]
-    [HasRightDual (U ⊗ B)] (g : U ⊗ B ⟶ A) :
-    tensorRightHomEquiv Aᘁ U Uᘁ Bᘁ (tensorHomMateLinearEquiv k U A B g) =
-      gᘁ ≫ (rightDualTensorIso U B).hom := by
-  apply (tensorRightHomEquiv Aᘁ U Uᘁ Bᘁ).symm.injective
-  rw [Equiv.symm_apply_apply]
-  refine ExactPairing.rightHom_ext (X := B) ?_
-  rw [tensorHomMateLinearEquiv_whiskerRight_evaluation]
-  symm
-  dsimp only [tensorRightHomEquiv, Equiv.coe_fn_symm_mk]
-  calc _ = (α_ (Aᘁ : D) U B).hom ≫
-            ((gᘁ ≫ (rightDualTensorIso U B).hom) ▷ (U ⊗ B) ≫ ε_ (U ⊗ B) (Bᘁ ⊗ Uᘁ)) := by
-          rw [ExactPairing.tensor_evaluation]
-          simp only [comp_whiskerRight, Category.assoc]
-          monoidal
-    _ = (α_ (Aᘁ : D) U B).hom ≫ Aᘁ ◁ g ≫ ε_ A Aᘁ := by
-          rw [comp_whiskerRight_assoc, rightDualTensorIso_hom_whiskerRight_evaluation,
-            rightAdjointMate_comp_evaluation]
-
-end Mate
 
 variable {C : Type*} [Category* C] [MonoidalCategory C] [RightRigidCategory C]
 
