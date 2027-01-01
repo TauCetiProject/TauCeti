@@ -121,22 +121,36 @@ theorem isEmpty_iff_torus {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
   rw [D.reductive.torus_iff_absoluteRoots_eq_empty D.torus D.isMaximalTorus_baseChange,
     ← D.image_range_root, Set.image_eq_empty, Set.range_eq_empty_iff]
 
+section TorusObjIso
+
+variable {T : TorusCommHopfAlgCat k} {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
+  (D : AbsoluteRootData T.obj ι X Y)
+
 /-- For a root datum of a torus, the inclusion of the maximal torus is an isomorphism. -/
-noncomputable def torusObjIso {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
-    (D : AbsoluteRootData H ι X Y) (hH : torusCommHopfAlgProperty k H) :
-    (⟨H, hH⟩ : TorusCommHopfAlgCat k) ≅ D.torusObj :=
-  have : IsIso (CommHopfAlgCat.mkQuotient H.obj D.torus) := by
-    rw [D.isMaximalTorus.eq_bot hH, ← CommHopfAlgCat.quotientBotIso_inv]
+noncomputable def torusObjIso : T ≅ D.torusObj :=
+  have : IsIso (CommHopfAlgCat.mkQuotient T.obj.obj D.torus) := by
+    rw [D.isMaximalTorus.eq_bot T.property, ← CommHopfAlgCat.quotientBotIso_inv]
     infer_instance
-  let e : H.obj ≅ CommHopfAlgCat.quotient H.obj D.torus :=
-    asIso (CommHopfAlgCat.mkQuotient H.obj D.torus)
+  let e : T.obj.obj ≅ CommHopfAlgCat.quotient T.obj.obj D.torus :=
+    asIso (CommHopfAlgCat.mkQuotient T.obj.obj D.torus)
   ObjectProperty.isoMk _ (ObjectProperty.isoMk _ e)
 
 /-- The isomorphism of a torus with the maximal torus of its root datum is the quotient map of
 coordinate rings. -/
--- Not `@[simp]`: it would keep `simp` from cancelling the isomorphism with its inverse.
-theorem torusObjIso_hom_hom_hom {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
-    (D : AbsoluteRootData H ι X Y) (hH : torusCommHopfAlgProperty k H) :
-    (D.torusObjIso hH).hom.hom.hom = CommHopfAlgCat.mkQuotient H.obj D.torus := (rfl)
+-- Not `@[simp]`, and neither is the formula for the inverse: they would keep `simp` from cancelling
+-- the isomorphism with its inverse.
+theorem torusObjIso_hom_hom_hom :
+    D.torusObjIso.hom.hom.hom = CommHopfAlgCat.mkQuotient T.obj.obj D.torus := (rfl)
+
+/-- The inverse of the isomorphism of a torus with the maximal torus of its root datum is the map
+from the quotient which the identity of the coordinate ring of the torus induces. -/
+theorem torusObjIso_inv_hom_hom :
+    D.torusObjIso.inv.hom.hom = CommHopfAlgCat.liftQuotient D.torus (𝟙 T.obj.obj)
+      (by rw [D.isMaximalTorus.eq_bot T.property]; exact bot_le) :=
+  -- By `torusObjIso_hom_hom_hom` the quotient map is the isomorphism, up to unfolding `torusObj`.
+  CommHopfAlgCat.liftQuotient_unique _ _ _ _ <|
+    congrArg (fun f ↦ f.hom.hom) D.torusObjIso.hom_inv_id
+
+end TorusObjIso
 
 end TauCeti.AbsoluteRootData

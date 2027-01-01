@@ -29,6 +29,9 @@ dual based root datum is the Galois action on `X_*(T)`.
 
 * `TauCeti.AbsoluteRootData.coordinate_hom_comp_dualGroupIsoOfIsEmpty_hom`: the action on the dual
   group is the action on the cocharacters.
+* `TauCeti.AbsoluteRootData.mapDomain_dualGroupIsoOfIsEmpty_hom`,
+  `TauCeti.AbsoluteRootData.mapDomain_dualGroupIsoOfIsEmpty_inv`: the isomorphism with the
+  diagonalizable group and its inverse on points.
 
 ## References
 
@@ -87,6 +90,67 @@ theorem dualGroupIsoOfIsEmpty_hom :
   refine congrArg (p.torus.coordinateMap ≫ ·) ?_
   ext x
   simp
+
+/-- The inverse isomorphism identifies the cocharacters with the characters of the maximal torus and
+then uses that the torus is the whole dual group. -/
+theorem dualGroupIsoOfIsEmpty_inv :
+    (D.dualGroupIsoOfIsEmpty N).inv = _root_.CommHopfAlgCat.ofHom
+      (MonoidAlgebra.mapDomainBialgHom R (D.dualCharacterMulEquiv N).symm.toMonoidHom) ≫
+        (p.torus.isoOfDefiningIdealEqBot (N.definingIdeal_eq_bot p.reductive)).inv := by
+  refine Iso.inv_ext ?_
+  have h : _root_.CommHopfAlgCat.ofHom (MonoidAlgebra.mapDomainBialgHom R
+      (D.dualCharacterMulEquiv N).toMonoidHom) ≫ _root_.CommHopfAlgCat.ofHom
+        (MonoidAlgebra.mapDomainBialgHom R (D.dualCharacterMulEquiv N).symm.toMonoidHom) = 𝟙 _ := by
+    ext x
+    simp
+  rw [dualGroupIsoOfIsEmpty_hom, Category.assoc, reassoc_of% h]
+  simp
+
+section Points
+
+variable {A : Type*} [CommRing A] [Algebra R A]
+
+/-- On points, the isomorphism sends a homomorphism `χ` on the cocharacters to the point of the
+maximal torus of the dual group given by `χ`. -/
+theorem mapDomain_dualGroupIsoOfIsEmpty_hom (χ : Multiplicative
+    (MultiplicativeTypeCommHopfAlgCat.cocharacterLattice
+      (toMultiplicativeTypeCommHopfAlgCat D.torusObj)) →* Aˣ) :
+    BialgHom.mapDomain (D.dualGroupIsoOfIsEmpty N).hom.hom
+        ((DiagonalizableGroup.pointsMulEquiv (R := R)).symm χ) =
+      N.torusPoints (χ.comp D.cocharacterEquiv.toAddMonoidHom.toMultiplicative) := by
+  have hχ : DiagonalizableGroup.pointsMap (D.dualCharacterMulEquiv N).toMonoidHom
+      ((DiagonalizableGroup.pointsMulEquiv (R := R)).symm χ) =
+        N.torusPointsMulEquiv (χ.comp D.cocharacterEquiv.toAddMonoidHom.toMultiplicative) := by
+    refine DiagonalizableGroup.pointsMulEquiv.injective (MonoidHom.ext fun x ↦ ?_)
+    obtain ⟨x, rfl⟩ := Multiplicative.ofAdd.surjective x
+    rw [DiagonalizableGroup.pointsMulEquiv_pointsMap, MulEquiv.apply_symm_apply,
+      N.pointsMulEquiv_torusPointsMulEquiv]
+    simp [dualCharacterMulEquiv]
+  refine WithConv.ofConv_injective (AlgHom.ext fun h ↦ ?_)
+  rw [N.torusPoints_apply, ← hχ, dualGroupIsoOfIsEmpty_hom]
+  simp
+
+/-- On points, the inverse isomorphism sends a point of the dual group, which is a homomorphism on
+`Y`, to the corresponding homomorphism on the cocharacters. -/
+theorem mapDomain_dualGroupIsoOfIsEmpty_inv (g : WithConv (H →ₐ[R] A)) :
+    BialgHom.mapDomain (D.dualGroupIsoOfIsEmpty N).inv.hom g =
+      (DiagonalizableGroup.pointsMulEquiv (R := R)).symm
+        (((N.pointsMulEquivOfIsEmpty A).symm g).comp
+          D.cocharacterEquiv.symm.toAddMonoidHom.toMultiplicative) := by
+  have hg : g = BialgHom.mapDomain (D.dualGroupIsoOfIsEmpty N).hom.hom
+      ((DiagonalizableGroup.pointsMulEquiv (R := R)).symm
+        (((N.pointsMulEquivOfIsEmpty A).symm g).comp
+          D.cocharacterEquiv.symm.toAddMonoidHom.toMultiplicative)) := by
+    rw [mapDomain_dualGroupIsoOfIsEmpty_hom, MonoidHom.comp_assoc]
+    conv_lhs => rw [← N.torusPoints_pointsMulEquivOfIsEmpty_symm g]
+    congr 1
+    ext
+    simp
+  conv_lhs => rw [hg, ← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp,
+    ← _root_.CommHopfAlgCat.hom_comp, Iso.inv_hom_id]
+  simp
+
+end Points
 
 variable {N} (L : N.PinnedAction ((D.base.dualGaloisAction D.basedGaloisAction).comp f))
 

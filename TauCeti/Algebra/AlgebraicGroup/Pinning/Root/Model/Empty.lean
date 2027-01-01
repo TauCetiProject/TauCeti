@@ -73,21 +73,7 @@ section RootModel
 variable [Module.Projective k (Bialgebra.CotangentSpace k H)]
   {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
   {P : RootDatum ι X Y} {b : P.Base} {T : SplitMaximalTorus k H r} {B : HopfIdeal k H}
-
-/-- The inclusion of the torus is bijective on points if the torus is the whole group. -/
-theorem torusPoints_bijective (M : T.RootModel B b) (hT : T.definingIdeal = ⊥) (R : Type*)
-    [CommSemiring R] [Algebra k R] : Function.Bijective (M.torusPoints (R := R)) := by
-  let e := BialgEquiv.ofBijective T.coordinateMap.hom (T.bijective_coordinateMap_iff.mpr hT)
-  refine ⟨M.torusPoints_injective, MonoidHom.range_eq_top.mp ?_⟩
-  rw [range_torusPoints, MonoidHom.range_eq_top]
-  intro g
-  obtain ⟨f, hf⟩ := (e.mapDomainMulEquiv (A := R)).surjective g
-  refine ⟨f, ?_⟩
-  rw [← hf, BialgEquiv.mapDomainMulEquiv_apply]
-  -- Both sides are `f` composed with the coordinate map, since `e` is that map by definition.
-  rfl
-
-variable [IsEmpty ι]
+  [IsEmpty ι]
 
 /-- **The root model of a split torus** for a root datum without roots: an identification of the
 weights with the characters of the torus. -/
@@ -136,7 +122,7 @@ to the units. For the dual group of a torus `T` the weight lattice is `X_*(T)`, 
 dual group in `R` are `Hom(X_*(T), Rˣ)`. -/
 def pointsMulEquivOfIsEmpty (R : Type*) [CommSemiring R] [Algebra k R] :
     (Multiplicative X →* Rˣ) ≃* WithConv (H →ₐ[k] R) :=
-  .ofBijective M.torusPoints (M.torusPoints_bijective (M.definingIdeal_eq_bot p.reductive) R)
+  .ofBijective M.torusPoints (M.torusPoints_bijective (M.definingIdeal_eq_bot p.reductive))
 
 /-- The point of a homomorphism on the weights is its image under the inclusion of the torus. -/
 @[simp]

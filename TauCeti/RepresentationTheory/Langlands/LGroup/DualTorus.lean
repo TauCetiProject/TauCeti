@@ -33,6 +33,13 @@ the pinned group and its root model, nor on the choice of the lift.
 * `TauCeti.AbsoluteRootData.lGroupMulEquivOfTorus`: the L-group of a torus, as a reductive group, is
   its L-group as a torus.
 
+## Main results
+
+* `TauCeti.AbsoluteRootData.continuous_lGroupMulEquivOfTorus`,
+  `TauCeti.AbsoluteRootData.continuous_lGroupMulEquivOfTorus_symm`: this is also an isomorphism of
+  topological groups if `W` and the coefficient ring have topologies. The same holds for
+  `lGroupMulEquivOfIsEmpty`.
+
 ## References
 
 * A. Borel, *Automorphic L-functions*, §2.
@@ -98,21 +105,148 @@ variable {k : Type u} [Field k] {G : FiniteTypeCommHopfAlgCat.{u, u} k}
   {N : p.torus.RootModel p.borel D.base.flip}
   (L : N.PinnedAction ((D.base.dualGaloisAction D.basedGaloisAction).comp f))
 
+section IsEmpty
+
+variable [IsEmpty ι] (A : Type*) [CommRing A] [Algebra R A]
+
 /-- **The L-group of a reductive group without roots is the L-group of its torus.** -/
-abbrev lGroupMulEquivOfIsEmpty [IsEmpty ι] (A : Type*) [CommRing A] [Algebra R A] :
+def lGroupMulEquivOfIsEmpty :
     Langlands.LGroup L.coordinate A ≃* Langlands.LGroup ((D.torusObj.dualAction R).comp f) A :=
   Langlands.LGroup.congr (D.dualGroupIsoOfIsEmpty N) (.refl W)
-    (D.coordinate_hom_comp_dualGroupIsoOfIsEmpty_hom L) A
+    (fun w ↦ by
+      rw [MonoidHom.comp_apply, MulEquiv.refl_apply]
+      exact D.coordinate_hom_comp_dualGroupIsoOfIsEmpty_hom L w) A
+
+/-- On the dual group the isomorphism reads a point as a homomorphism on `Y`, and identifies `Y`
+with the cocharacters of the torus. -/
+@[simp]
+theorem lGroupMulEquivOfIsEmpty_left (x : Langlands.LGroup L.coordinate A) :
+    (D.lGroupMulEquivOfIsEmpty L A x).left = (DiagonalizableGroup.pointsMulEquiv (R := R)).symm
+      (((N.pointsMulEquivOfIsEmpty A).symm x.left).comp
+        D.cocharacterEquiv.symm.toAddMonoidHom.toMultiplicative) :=
+  (Langlands.LGroup.congr_left ..).trans (D.mapDomain_dualGroupIsoOfIsEmpty_inv N x.left)
+
+@[simp]
+theorem lGroupMulEquivOfIsEmpty_right (x : Langlands.LGroup L.coordinate A) :
+    (D.lGroupMulEquivOfIsEmpty L A x).right = x.right :=
+  Langlands.LGroup.congr_right ..
+
+/-- On the dual group the inverse isomorphism is the inclusion of the maximal torus, after the
+identification of `Y` with the cocharacters. -/
+@[simp]
+theorem lGroupMulEquivOfIsEmpty_symm_left
+    (x : Langlands.LGroup ((D.torusObj.dualAction R).comp f) A) :
+    ((D.lGroupMulEquivOfIsEmpty L A).symm x).left =
+      N.torusPoints ((DiagonalizableGroup.pointsMulEquiv x.left).comp
+        D.cocharacterEquiv.toAddMonoidHom.toMultiplicative) := by
+  rw [lGroupMulEquivOfIsEmpty, Langlands.LGroup.congr_symm, Langlands.LGroup.congr_left,
+    Iso.symm_inv, ← mapDomain_dualGroupIsoOfIsEmpty_hom, MulEquiv.symm_apply_apply]
+
+@[simp]
+theorem lGroupMulEquivOfIsEmpty_symm_right
+    (x : Langlands.LGroup ((D.torusObj.dualAction R).comp f) A) :
+    ((D.lGroupMulEquivOfIsEmpty L A).symm x).right = x.right := by
+  rw [lGroupMulEquivOfIsEmpty, Langlands.LGroup.congr_symm, Langlands.LGroup.congr_right,
+    MulEquiv.refl_symm, MulEquiv.refl_apply]
+
+variable [TopologicalSpace W] [TopologicalSpace A]
+
+/-- The isomorphism `lGroupMulEquivOfIsEmpty` is continuous. -/
+@[fun_prop]
+theorem continuous_lGroupMulEquivOfIsEmpty : Continuous (D.lGroupMulEquivOfIsEmpty L A) :=
+  Langlands.LGroup.continuous_congr _ _ _ A continuous_id
+
+/-- The inverse of the isomorphism `lGroupMulEquivOfIsEmpty` is continuous. -/
+@[fun_prop]
+theorem continuous_lGroupMulEquivOfIsEmpty_symm :
+    Continuous (D.lGroupMulEquivOfIsEmpty L A).symm := by
+  rw [lGroupMulEquivOfIsEmpty, Langlands.LGroup.congr_symm]
+  exact Langlands.LGroup.continuous_congr _ _ _ A continuous_id
+
+end IsEmpty
+
+section Torus
+
+variable {T : TorusCommHopfAlgCat k} (D : AbsoluteRootData T.obj ι X Y)
+  {N : p.torus.RootModel p.borel D.base.flip}
+  (L : N.PinnedAction ((D.base.dualGaloisAction D.basedGaloisAction).comp f))
+  (A : Type*) [CommRing A] [Algebra R A]
 
 /-- **The L-group of a torus, as a reductive group, is its L-group as a torus**, for every choice of
 the root datum `D`, of the pinned dual group with its root model `N`, and of the lift `L`. -/
-abbrev lGroupMulEquivOfTorus (hG : torusCommHopfAlgProperty k G) (A : Type*) [CommRing A]
-    [Algebra R A] : Langlands.LGroup L.coordinate A ≃*
-      Langlands.LGroup ((dualAction (⟨G, hG⟩ : TorusCommHopfAlgCat k) R).comp f) A :=
-  have := D.isEmpty_iff_torus.mpr hG
+def lGroupMulEquivOfTorus : Langlands.LGroup L.coordinate A ≃*
+    Langlands.LGroup ((T.dualAction R).comp f) A :=
+  have := D.isEmpty_iff_torus.mpr T.property
   (D.lGroupMulEquivOfIsEmpty L A).trans <| Langlands.LGroup.congr
-    (TorusCommHopfAlgCat.dualGroupIso R (D.torusObjIso hG)) (.refl W)
-    (fun w ↦ dualAction_hom_comp_dualGroupIso_hom R (D.torusObjIso hG) (f w)) A
+    (TorusCommHopfAlgCat.dualGroupIso R D.torusObjIso) (.refl W)
+    (fun w ↦ by
+      rw [MonoidHom.comp_apply, MonoidHom.comp_apply, MulEquiv.refl_apply]
+      exact dualAction_hom_comp_dualGroupIso_hom R D.torusObjIso (f w)) A
+
+/-- On the dual group the isomorphism reads a point as a homomorphism on `Y`, and identifies `Y`
+with the cocharacters of `T`. -/
+@[simp]
+theorem lGroupMulEquivOfTorus_left (x : Langlands.LGroup L.coordinate A) :
+    haveI := D.isEmpty_iff_torus.mpr T.property
+    (D.lGroupMulEquivOfTorus L A x).left = (DiagonalizableGroup.pointsMulEquiv (R := R)).symm
+      ((((N.pointsMulEquivOfIsEmpty A).symm x.left).comp
+        D.cocharacterEquiv.symm.toAddMonoidHom.toMultiplicative).comp
+          (MultiplicativeTypeCommHopfAlgCat.cocharacterMap
+            (toMultiplicativeTypeMap D.torusObjIso.inv)).toAddMonoidHom.toMultiplicative) := by
+  have := D.isEmpty_iff_torus.mpr T.property
+  rw [lGroupMulEquivOfTorus, MulEquiv.trans_apply, Langlands.LGroup.congr_left,
+    lGroupMulEquivOfIsEmpty_left, dualGroupIso_inv, _root_.CommHopfAlgCat.hom_ofHom,
+    ← DiagonalizableGroup.pointsMap, DiagonalizableGroup.pointsMap_pointsMulEquiv_symm_apply]
+
+@[simp]
+theorem lGroupMulEquivOfTorus_right (x : Langlands.LGroup L.coordinate A) :
+    (D.lGroupMulEquivOfTorus L A x).right = x.right := by
+  have := D.isEmpty_iff_torus.mpr T.property
+  rw [lGroupMulEquivOfTorus, MulEquiv.trans_apply, Langlands.LGroup.congr_right,
+    MulEquiv.refl_apply, lGroupMulEquivOfIsEmpty_right]
+
+/-- On the dual group the inverse isomorphism is the inclusion of the maximal torus, after the
+identification of `Y` with the cocharacters of `T`. -/
+@[simp]
+theorem lGroupMulEquivOfTorus_symm_left (x : Langlands.LGroup ((T.dualAction R).comp f) A) :
+    ((D.lGroupMulEquivOfTorus L A).symm x).left =
+      N.torusPoints (((DiagonalizableGroup.pointsMulEquiv x.left).comp
+        (MultiplicativeTypeCommHopfAlgCat.cocharacterMap
+          (toMultiplicativeTypeMap D.torusObjIso.hom)).toAddMonoidHom.toMultiplicative).comp
+            D.cocharacterEquiv.toAddMonoidHom.toMultiplicative) := by
+  have := D.isEmpty_iff_torus.mpr T.property
+  rw [lGroupMulEquivOfTorus, MulEquiv.symm_trans_apply, lGroupMulEquivOfIsEmpty_symm_left,
+    Langlands.LGroup.congr_symm, Langlands.LGroup.congr_left, Iso.symm_inv, dualGroupIso_hom,
+    _root_.CommHopfAlgCat.hom_ofHom, ← DiagonalizableGroup.pointsMap,
+    DiagonalizableGroup.pointsMulEquiv_pointsMap]
+
+@[simp]
+theorem lGroupMulEquivOfTorus_symm_right (x : Langlands.LGroup ((T.dualAction R).comp f) A) :
+    ((D.lGroupMulEquivOfTorus L A).symm x).right = x.right := by
+  have := D.isEmpty_iff_torus.mpr T.property
+  rw [lGroupMulEquivOfTorus, MulEquiv.symm_trans_apply, lGroupMulEquivOfIsEmpty_symm_right,
+    Langlands.LGroup.congr_symm, Langlands.LGroup.congr_right, MulEquiv.refl_symm,
+    MulEquiv.refl_apply]
+
+variable [TopologicalSpace W] [TopologicalSpace A]
+
+/-- The isomorphism `lGroupMulEquivOfTorus` is continuous. -/
+@[fun_prop]
+theorem continuous_lGroupMulEquivOfTorus : Continuous (D.lGroupMulEquivOfTorus L A) := by
+  have := D.isEmpty_iff_torus.mpr T.property
+  rw [lGroupMulEquivOfTorus, MulEquiv.coe_trans]
+  exact (Langlands.LGroup.continuous_congr _ _ _ A continuous_id).comp (by fun_prop)
+
+/-- The inverse of the isomorphism `lGroupMulEquivOfTorus` is continuous. -/
+@[fun_prop]
+theorem continuous_lGroupMulEquivOfTorus_symm :
+    Continuous (D.lGroupMulEquivOfTorus L A).symm := by
+  have := D.isEmpty_iff_torus.mpr T.property
+  rw [lGroupMulEquivOfTorus, MulEquiv.symm_trans, MulEquiv.coe_trans, Langlands.LGroup.congr_symm]
+  exact (D.continuous_lGroupMulEquivOfIsEmpty_symm L A).comp
+    (Langlands.LGroup.continuous_congr _ _ _ A continuous_id)
+
+end Torus
 
 end AbsoluteRootData
 
