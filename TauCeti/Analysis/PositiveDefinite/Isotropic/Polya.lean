@@ -20,10 +20,10 @@ correlation function on the line, `φ ∈ Φ_1 = TauCeti.isotropicClass 1`
 the limit `0`. It is sufficient and not necessary: `t ↦ exp (-t) * cos t` lies in `Φ_1` and is not
 convex.
 
-Such a function is a mixture of the triangular functions `t ↦ (1 - t / a)₊`. Positive definiteness
-only concerns the values of `f` at finitely many points `0 ≤ t₁ < ⋯ < tₘ`, and there no integral is
-needed: `f` agrees at these points with the sum of a nonnegative constant and nonnegative multiples
-of the triangular functions with ranges `t₂, …, tₘ`. The multiples are found from the largest point
+Each test of positive definiteness uses the values of `f` at finitely many points
+`0 ≤ t₁ < ⋯ < tₘ`. At these points `f` agrees with a nonnegative constant plus nonnegative
+multiples of the triangular functions `t ↦ (1 - t / a)₊` with ranges `a = t₂, …, tₘ`.
+The multiples are found from the largest point
 downwards. By convexity, `f` lies above the line through its values at two consecutive points to the
 left of them, so that each multiple is nonnegative.
 
@@ -60,16 +60,16 @@ private theorem exists_isPositiveDefiniteSub_eqOn {f : ℝ → ℝ} (hf : Convex
       fun u _ ↦ by simpa using h0 u u.coe_nonneg⟩
   | insert s S hsS ih =>
     rcases S.eq_empty_or_nonempty with rfl | hne
-    · -- The largest point: a constant.
-      refine ⟨fun _ ↦ f s, isPositiveDefiniteSub_const (by exact_mod_cast h0 s s.coe_nonneg),
+    · refine ⟨fun _ ↦ f s, isPositiveDefiniteSub_const (by exact_mod_cast h0 s s.coe_nonneg),
         by simp, f s, 0, fun u hus ↦ ?_⟩
       simpa using hanti u.coe_nonneg s.coe_nonneg (NNReal.coe_le_coe.2 (hus s (by simp)))
     obtain ⟨g, hg, hgS, a, b, hab⟩ := ih
     -- `t` is the point next to `s`; the new triangular function has range `t`.
     set t := S.min' hne
-    have hst : (s : ℝ) < t := hsS t (S.min'_mem hne)
+    have hst : (s : ℝ) < t := NNReal.coe_lt_coe.2 (hsS t (S.min'_mem hne))
     have ht : (0 : ℝ) < t := s.coe_nonneg.trans_lt hst
-    have hle (u : ℝ≥0) (hu : (u : ℝ) ≤ t) : ∀ r ∈ S, u ≤ r := fun r hr ↦ hu.trans (S.min'_le r hr)
+    have hle (u : ℝ≥0) (hu : (u : ℝ) ≤ t) : ∀ r ∈ S, u ≤ r :=
+      fun r hr ↦ (NNReal.coe_le_coe.1 hu).trans (S.min'_le r hr)
     have hgt : a + b * t = f t := by rw [← (hab t (hle t le_rfl)).1, hgS t (S.min'_mem hne)]
     set w := (f s - (a + b * s)) / (1 - s / t)
     have hst' : 0 < 1 - (s : ℝ) / t := sub_pos.2 ((div_lt_one ht).2 hst)
@@ -87,7 +87,7 @@ private theorem exists_isPositiveDefiniteSub_eqOn {f : ℝ → ℝ} (hf : Convex
       · have h1 : 1 ≤ |(r : ℝ)| / t := (one_le_div ht).2 <|
           (NNReal.coe_le_coe.2 (S.min'_le r hr)).trans (le_abs_self _)
         rw [max_eq_right (sub_nonpos.2 h1), mul_zero, add_zero, hgS r hr]
-    · have hus' : (u : ℝ) ≤ s := hus s (Finset.mem_insert_self s S)
+    · have hus' : (u : ℝ) ≤ s := NNReal.coe_le_coe.2 (hus s (Finset.mem_insert_self s S))
       have hut : (u : ℝ) < t := hus'.trans_lt hst
       refine ⟨?_, ?_⟩
       · beta_reduce
@@ -129,9 +129,6 @@ theorem mem_isotropicClass_one_of_convexOn {φ : ℝ → ℝ} {c : ℝ} (hcont :
     hconv.antitoneOn_of_isBoundedUnder (IsUpperSet.Ici 0) hlim.isBoundedUnder_le
   have hnonneg (t : ℝ) (ht : 0 ≤ t) : 0 ≤ φ t := hc.trans <| le_of_tendsto hlim <| by
     filter_upwards [eventually_ge_atTop t] with u hu using hanti ht (ht.trans hu) hu
-  refine mem_isotropicClass.2 ⟨hcont, h0, ?_⟩
-  convert (hconv.isPositiveDefiniteSub_comp_abs hanti hnonneg).comp_addMonoidHom
-    (EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 1)).toLinearMap.toAddMonoidHom using 3 with x
-  simp [EuclideanSpace.norm_eq, Real.sqrt_sq_eq_abs]
+  exact mem_isotropicClass_one.2 ⟨hcont, h0, hconv.isPositiveDefiniteSub_comp_abs hanti hnonneg⟩
 
 end TauCeti
