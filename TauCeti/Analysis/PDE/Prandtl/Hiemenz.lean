@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.PDE.Incompressible.Planar.Hiemenz
 public import TauCeti.Analysis.PDE.Prandtl.Stationary
-import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 
 /-!
