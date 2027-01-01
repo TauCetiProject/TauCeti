@@ -202,22 +202,22 @@ lemma toAugmentedSimplexCategory_obj_ofLength (Y : _root_.AugmentedSimplexCatego
 
 instance : toAugmentedSimplexCategory.Faithful where
   map_injective {X Y} f g h := by
-    let e := TauCeti.AugmentedSimplexCategory.homEquivOrderHom (length X.obj) (length Y.obj)
-    have key (k : X ⟶ Y) : e (toAugmentedSimplexCategory.map k) = singOrderHom k := by
-      rw [toAugmentedSimplexCategory_map,
-        ← TauCeti.AugmentedSimplexCategory.homEquivOrderHom_symm_apply]
-      exact e.apply_symm_apply _
     have hfg : singOrderHom f = singOrderHom g := by
-      rw [← key f, ← key g, h]
+      simpa only [toAugmentedSimplexCategory_map,
+        TauCeti.AugmentedSimplexCategory.homEquivOrderHom_homOfOrderHom] using
+        congrArg (TauCeti.AugmentedSimplexCategory.homEquivOrderHom
+          (length X.obj) (length Y.obj)) h
     rw [← homOfSingOrderHom_singOrderHom f, ← homOfSingOrderHom_singOrderHom g, hfg]
 
 instance : toAugmentedSimplexCategory.Full where
   map_surjective {X Y} φ := by
     let e := TauCeti.AugmentedSimplexCategory.homEquivOrderHom (length X.obj) (length Y.obj)
     refine ⟨homOfSingOrderHom (e φ), ?_⟩
-    rw [toAugmentedSimplexCategory_map, singOrderHom_homOfSingOrderHom,
-      ← TauCeti.AugmentedSimplexCategory.homEquivOrderHom_symm_apply]
-    exact e.symm_apply_apply φ
+    have hφ : TauCeti.AugmentedSimplexCategory.homOfOrderHom (e φ) = φ := by
+      simpa only [e, TauCeti.AugmentedSimplexCategory.homEquivOrderHom_symm_apply] using
+        e.symm_apply_apply φ
+    rw [toAugmentedSimplexCategory_map, singOrderHom_homOfSingOrderHom]
+    exact hφ
 
 instance : toAugmentedSimplexCategory.EssSurj where
   mem_essImage Y :=

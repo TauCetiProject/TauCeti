@@ -219,6 +219,12 @@ lemma homEquivOrderHom_symm_apply (n m : ℕ) (g : Fin n →o Fin m) :
     (homEquivOrderHom n m).symm g = homOfOrderHom g :=
   (rfl)
 
+/-- The morphism given by a monotone map corresponds to that map under `homEquivOrderHom`. -/
+@[simp]
+lemma homEquivOrderHom_homOfOrderHom {n m : ℕ} (g : Fin n →o Fin m) :
+    homEquivOrderHom n m (homOfOrderHom g) = g := by
+  simpa only [homEquivOrderHom_symm_apply] using (homEquivOrderHom n m).apply_symm_apply g
+
 end TauCeti.AugmentedSimplexCategory
 
 namespace AugmentedSimplexCategory
