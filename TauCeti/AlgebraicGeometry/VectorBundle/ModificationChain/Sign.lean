@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.VectorBundle.ElementaryModification.Degree
-public import TauCeti.AlgebraicGeometry.VectorBundle.ModificationChain.Basic
+public import TauCeti.AlgebraicGeometry.VectorBundle.ModificationChain.LineBundleAction
 
 /-!
 # Chains of elementary modifications with signs
@@ -30,6 +30,7 @@ the signs of the steps before `j`.
   modifications of given signs;
 * `TauCeti.AlgebraicGeometry.ModificationChain.isElementaryOfSign.pullback`: stability under base
   change;
+* the instance that `isElementaryOfSign` is stable under the action of line bundles;
 * `TauCeti.AlgebraicGeometry.ModificationChain.isElementaryOfSign.fiberDegree_bundle`: the degrees
   of the bundles.
 
@@ -72,6 +73,13 @@ instance : (isElementaryOfSign n U c γ μ).IsClosedUnderIsomorphisms where
       ((bundleFunctor n U _ ⋙ FiniteLocallyFreeSheaf.FixedRank.toFiniteLocallyFree Z n).mapIso e)
       ((bundleFunctor n U _ ⋙ FiniteLocallyFreeSheaf.FixedRank.toFiniteLocallyFree Z n).mapIso e)
       (e.hom.comm (c i))).mp (isElementaryOfSign_iff.mp h i)
+
+/-- Tensoring with a line bundle does not change the signs. -/
+instance : (isElementaryOfSign n U c γ μ).IsStableUnderLeftAction (InvertibleSheaf Z) where
+  prop_actionObj L _ hC := isElementaryOfSign_iff.mpr fun i ↦
+    -- The modifications of `L ⊙ₗ C` are those of `C`, tensored with `L`, by definition
+    -- (`actionObj_modification`).
+    (isElementaryOfSign_iff.mp hC i).tensorOpenIso L
 
 /-- Restricting the modifications to smaller opens does not change the signs. -/
 theorem isElementaryOfSign.restrict {C : ModificationChain n U}
