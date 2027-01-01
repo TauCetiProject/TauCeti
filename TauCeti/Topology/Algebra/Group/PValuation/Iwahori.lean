@@ -51,6 +51,8 @@ is not greater than `1 / (p - 1)`.
   saturated.
 * `TauCeti.natCast_div_le_iwahoriPValuation_iff`, `TauCeti.natCast_div_le_iwahoriPValuationSL_iff`:
   the filtration of `ω` at the weights `k / m` is the Iwahori filtration.
+* `TauCeti.natCast_div_lt_iwahoriPValuation_iff`, `TauCeti.natCast_div_lt_iwahoriPValuationSL_iff`:
+  the strict filtration of `ω` at the weight `k / m` is the step `k + 1` of the Iwahori filtration.
 * `TauCeti.iwahoriPValuation_conj`, `TauCeti.iwahoriPValuationSL_conj`: `ω` is invariant under
   conjugation by the matrices in `GL_m(R)` which are upper triangular modulo `p`, in particular by
   the diagonal torus.
@@ -91,6 +93,11 @@ private theorem natCast_div_le_iwahoriDepth_div_iff {k : ℕ} :
     rw [ENNReal.div_le_iff hm' (ENNReal.natCast_ne_top m),
       ENNReal.div_mul_cancel hm' (ENNReal.natCast_ne_top m), ← ENat.toENNReal_coe,
       ENat.toENNReal_le]
+
+private theorem natCast_div_lt_iwahoriDepth_div_iff (hm : m ≠ 0) {k : ℕ} :
+    (k : ℝ≥0∞) / m < (iwahoriDepth I A : ℝ≥0∞) / m ↔ (k : ℕ∞) < iwahoriDepth I A := by
+  rw [ENNReal.div_lt_div_iff_left (by exact_mod_cast hm) (ENNReal.natCast_ne_top m),
+    ← ENat.toENNReal_coe, ENat.toENNReal_lt]
 
 private theorem iwahoriDepth_div_eq_top_iff :
     (iwahoriDepth I A : ℝ≥0∞) / m = ⊤ ↔ iwahoriDepth I A = ⊤ := by
@@ -276,6 +283,18 @@ theorem natCast_div_le_iwahoriPValuation_iff {k : ℕ}
     natCast_le_iwahoriDepth_sub_one_iff
       (upperUnitriangularCongruenceSubgroup_le_upperTriangularCongruenceSubgroup g.property)]
 
+/-- The strict filtration of the `p`-valuation at the weight `k / m` is the next step `k + 1` of the
+Iwahori filtration. So, for `k ≥ 1`, the graded piece of the `p`-valuation at this weight is the
+quotient of the step `k` by the step `k + 1`. -/
+theorem natCast_div_lt_iwahoriPValuation_iff (hm : m ≠ 0) {k : ℕ}
+    (g : upperUnitriangularCongruenceSubgroup (Fin m) I) :
+    (k : ℝ≥0∞) / m < iwahoriPValuation hI hadic hp0 hmp g ↔
+      g.val ∈ iwahoriFiltration m I (k + 1) := by
+  rw [iwahoriPValuation_apply, natCast_div_lt_iwahoriDepth_div_iff _ hm,
+    ← ENat.add_one_le_iff (ENat.natCast_ne_top k), ← Nat.cast_add_one,
+    natCast_le_iwahoriDepth_sub_one_iff
+      (upperUnitriangularCongruenceSubgroup_le_upperTriangularCongruenceSubgroup g.property)]
+
 /-- The `p`-valuation is invariant under conjugation by the matrices which are upper triangular
 modulo `I`, in particular by diagonal matrices with unit entries. -/
 theorem iwahoriPValuation_conj {t : GL (Fin m) R}
@@ -291,19 +310,16 @@ theorem isSaturated_iwahoriPValuation :
   subst hI
   rw [PValuation.isSaturated_iff]
   intro x hx
-  -- the depth of `x - 1` is greater than `m`
-  have hmx : ((1 + m : ℕ) : ℕ∞) ≤ iwahoriDepth (span {(p : R)}) (x.val.val - 1) := by
-    rw [add_comm, Nat.cast_add, Nat.cast_one, ENat.add_one_le_iff (ENat.natCast_ne_top m)]
-    by_contra! hle
-    refine hx.not_ge (le_trans (b := 1) ?_ ?_)
-    · rw [iwahoriPValuation_apply]
-      refine ENNReal.div_le_of_le_mul ?_
-      rw [one_mul, ← ENat.toENNReal_coe]
-      exact ENat.toENNReal_le.mpr hle
-    · rw [ENNReal.le_div_iff_mul_le (.inl (by exact_mod_cast (by omega : p - 1 ≠ 0)))
-        (.inl (ENNReal.natCast_ne_top _)), one_mul]
-      exact_mod_cast Nat.sub_le p 1
-  rw [natCast_le_iwahoriDepth_iff (by omega), ← mem_iwahoriFiltration_iff_sub_one_mem] at hmx
+  -- the value of `x` is greater than `1 = m / m`
+  have hmx : x.val ∈ iwahoriFiltration m (span {(p : R)}) (1 + m) := by
+    rcases eq_or_ne m 0 with rfl | hm
+    · rw [Subsingleton.elim x.val 1]
+      exact one_mem _
+    rw [add_comm, ← natCast_div_lt_iwahoriPValuation_iff rfl hadic hp0 hmp hm]
+    refine lt_of_le_of_lt (ENNReal.div_self_le_one.trans ?_) hx
+    rw [ENNReal.le_div_iff_mul_le (.inl (by exact_mod_cast (by omega : p - 1 ≠ 0)))
+      (.inl (ENNReal.natCast_ne_top _)), one_mul]
+    exact_mod_cast Nat.sub_le p 1
   -- The approximate roots lie in the double centralizer of `x`, which is commutative. Membership in
   -- `Subgroup.centralizer` is by definition membership in `Set.centralizer`.
   refine (iwahoriPValuation rfl hadic hp0 hmp).exists_pow_eq_of_forall_exists_le
@@ -350,6 +366,14 @@ theorem natCast_div_le_iwahoriPValuationSL_iff {k : ℕ}
     (k : ℝ≥0∞) / m ≤ iwahoriPValuationSL hI hadic hp0 hmp g ↔
       SpecialLinearGroup.toGL g.val ∈ iwahoriFiltration m I k := by
   rw [iwahoriPValuationSL_apply, natCast_div_le_iwahoriPValuation_iff]
+
+/-- The strict filtration of the `p`-valuation on the matrices of determinant one at the weight
+`k / m` is the next step `k + 1` of the Iwahori filtration. -/
+theorem natCast_div_lt_iwahoriPValuationSL_iff (hm : m ≠ 0) {k : ℕ}
+    (g : (upperUnitriangularCongruenceSubgroup (Fin m) I).comap SpecialLinearGroup.toGL) :
+    (k : ℝ≥0∞) / m < iwahoriPValuationSL hI hadic hp0 hmp g ↔
+      SpecialLinearGroup.toGL g.val ∈ iwahoriFiltration m I (k + 1) := by
+  rw [iwahoriPValuationSL_apply, natCast_div_lt_iwahoriPValuation_iff _ _ _ _ hm]
 
 /-- The `p`-valuation on the matrices of determinant one is invariant under conjugation by the
 matrices in `GL_m(R)` which are upper triangular modulo `I`, in particular by diagonal matrices with
