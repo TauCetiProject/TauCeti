@@ -6,11 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.DifferentialForm.Pullback.Lp
-public import TauCeti.Analysis.Sobolev.DifferentialForm.Zero
+public import TauCeti.Analysis.Sobolev.DifferentialForm.ClosedOperator
 public import TauCeti.Topology.EMetricSpace.Lipschitz
 import TauCeti.Analysis.Calculus.BumpFunction.SmoothApprox.FDeriv
 import TauCeti.Analysis.Calculus.DifferentialForm.Regularity
-import TauCeti.Analysis.Sobolev.DifferentialForm.ClosedOperator
 import TauCeti.Analysis.Sobolev.DifferentialForm.Local
 import TauCeti.Analysis.Sobolev.DifferentialForm.MeyersSerrin
 
@@ -33,7 +32,8 @@ on equivalence classes and gives the estimate needed for this second limit.
 * `TauCeti.WpForm.pullback` is the bounded operator for 1 ≤ p ≤ ∞ when the derivative is
   essentially bounded. Its estimate uses the comparison of Gram and operator norms.
 * `OpenPartialHomeomorph.wpFormEquiv` implements bi-Lipschitz changes of variables.
-  It preserves the zero-boundary subspace for p < ∞.
+  It preserves the zero-boundary subspace for p < ∞. In particular, the pullback
+  equivalences on consecutive Lᵖ spaces identify the minimal differential graphs.
 
 The bi-Lipschitz result extends the p = 2 setting of R. Picard, *An elementary proof
 for a compact imbedding result in generalized electromagnetic theory*, Math. Z. 187
@@ -410,5 +410,40 @@ theorem wpFormEquiv_mem_wpForm0Submodule_iff (hp : p ≠ ⊤)
   refine ⟨fun hv ↦ ?_, e.wpFormEquiv_mem he hi hp⟩
   rw [← e.wpFormEquiv_symm_wpFormEquiv he hi v]
   exact e.symm.wpFormEquiv_mem hi he hp hv
+
+/-- Sobolev pullback induces the ambient Lᵖ pullback on values. -/
+@[simp↓]
+theorem value_wpFormEquiv (v : WpForm volume ⟨e.target, e.open_target⟩ p k) :
+    value (e.wpFormEquiv he hi p k v) = e.lpFormEquiv he hi p k (value v) := by
+  rw [wpFormEquiv_apply, value_pullback, lpFormEquiv_apply]
+
+/-- Sobolev pullback induces the next ambient Lᵖ pullback on weak derivatives. -/
+@[simp↓]
+theorem extDeriv_wpFormEquiv (v : WpForm volume ⟨e.target, e.open_target⟩ p k) :
+    extDeriv (e.wpFormEquiv he hi p k v) = e.lpFormEquiv he hi p (k + 1) (extDeriv v) := by
+  rw [wpFormEquiv_apply, WpForm.extDeriv_pullback, lpFormEquiv_apply]
+
+/-- In consecutive degrees the Lᵖ pullbacks identify the graphs of the minimal
+exterior derivatives, including the boundary condition on the input. -/
+@[simp↓]
+theorem lpFormEquiv_mem_graph_weakExtDerivPMap₀_iff (hp : p ≠ ⊤)
+    {u : Lp (Covector E k) p (volume.restrict e.target)}
+    {w : Lp (Covector E (k + 1)) p (volume.restrict e.target)} :
+    (e.lpFormEquiv he hi p k u, e.lpFormEquiv he hi p (k + 1) w) ∈
+        (weakExtDerivPMap₀ volume ⟨e.source, e.open_source⟩ p k).graph ↔
+      (u, w) ∈ (weakExtDerivPMap₀ volume ⟨e.target, e.open_target⟩ p k).graph := by
+  rw [mem_graph_weakExtDerivPMap₀_iff, mem_graph_weakExtDerivPMap₀_iff]
+  constructor
+  · rintro ⟨v, hv, hd⟩
+    obtain ⟨z, hz⟩ := (e.wpFormEquiv he hi p k).surjective v.val
+    have hmem := (e.wpFormEquiv_mem_wpForm0Submodule_iff he hi hp z).mp (hz ▸ v.property)
+    refine ⟨⟨z, hmem⟩, (e.lpFormEquiv he hi p k).injective ?_,
+      (e.lpFormEquiv he hi p (k + 1)).injective ?_⟩
+    · rwa [← value_wpFormEquiv, hz]
+    · rwa [← extDeriv_wpFormEquiv, hz]
+  · rintro ⟨v, hv, hd⟩
+    refine ⟨⟨_, e.wpFormEquiv_mem he hi hp v.property⟩, ?_, ?_⟩
+    · rw [value_wpFormEquiv, hv]
+    · rw [extDeriv_wpFormEquiv, hd]
 
 end OpenPartialHomeomorph
