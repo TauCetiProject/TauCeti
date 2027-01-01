@@ -131,11 +131,11 @@ variable {R A M : Type*} [CommSemiring R] [CommRing A] [Algebra R A] [AddCommGro
 
 /-- **A primitive of the logarithmic derivative of a unit congruent to `1` modulo a nilpotent
 integer.** Let `n` be a natural number that is nilpotent in `A`, and let `u = 1 + n a` be a unit.
-Then the logarithmic derivative of `u` is a value of the derivation `D`. The proof takes the value
-at a finite polynomial `∑_{i ≥ 1} (-1) ^ (i - 1) cᵢ a ^ i`, which resembles the logarithm series of
-`1 + n a`: its coefficients are chosen integers `cᵢ` with `i cᵢ = n ^ i` in `A`. -/
+Then the logarithmic derivative of `u` is a value of the derivation `D`. -/
 theorem exists_apply_eq_logDeriv {n : ℕ} (hn : IsNilpotent (n : A)) {u : Aˣ}
     (hu : (n : A) ∣ u - 1) : ∃ y, D y = D.logDeriv (.ofMul u) := by
+  -- The primitive is a finite polynomial `∑_{i ≥ 1} (-1) ^ (i - 1) cᵢ a ^ i`, which resembles the
+  -- logarithm series of `1 + n a`. Its coefficients are integers `cᵢ` with `i cᵢ = n ^ i` in `A`.
   obtain ⟨N, hN⟩ := hn
   obtain ⟨a, ha⟩ := hu
   choose c b hc using fun i : ℕ ↦ Int.exists_mul_eq_pow_add_pow_mul n N i.succ_ne_zero

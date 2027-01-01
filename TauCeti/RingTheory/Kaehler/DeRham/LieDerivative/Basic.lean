@@ -551,8 +551,7 @@ theorem deRhamLieDeriv_pPow (p : ℕ) [ExpChar S p] (δ : Derivation k S S)
   · rw [pow_apply_eq_iterate, pPow_apply]
     exact (Function.Semiconj.iterate_right
       (fun s ↦ (δ.deRhamLieDeriv_algebraMap hδ s).symm) p s).symm
-  · rw [pow_apply_eq_iterate, pow_apply_eq_iterate]
-    exact Function.Semiconj.iterate_right (δ.extDeriv_deRhamLieDeriv hδ) p _
+  · exact δ.extDeriv_deRhamLieDeriv_pow hδ p _
 
 /-- **Commuting derivations lift to commuting Lie derivatives** on the algebraic de Rham complex. -/
 theorem commute_deRhamLieDeriv_of_lie_eq_zero {δ₁ δ₂ : Derivation k S S}

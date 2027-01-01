@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Defs
 public import Mathlib.FieldTheory.Separable
+public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
-public import TauCeti.RingTheory.MvPolynomial.EvalKernel
+import TauCeti.Algebra.Field.Subfield.Basic
 import TauCeti.Algebra.MvPolynomial.Eval
 import TauCeti.RingTheory.LocalRing.ResidueField.Ideal
 
@@ -37,6 +39,9 @@ namespace MvPolynomial
 
 variable {R k F σ : Type*} [CommRing R] [Field k] [Field F] [Algebra R k] [Algebra k F]
   [Algebra R F] [IsScalarTower R k F]
+
+-- The kernel of an evaluation with values in a field is prime, so it has a residue field.
+attribute [local instance] RingHom.ker_isPrime
 
 /-- The embedding in `F` of the residue field of `R[X]` at the kernel of the evaluation at `x`. -/
 private noncomputable def residueHom (x : σ → F) :
@@ -74,8 +79,9 @@ noncomputable def residueFieldKerAevalEquiv
 @[simp]
 theorem coe_residueFieldKerAevalEquiv_algebraMap
     (h : Subfield.closure (Set.range (algebraMap R k)) = ⊤) (x : σ → F) (a : MvPolynomial σ R) :
-    (residueFieldKerAevalEquiv h x (algebraMap _ _ a) : F) = aeval x a :=
-  residueHom_algebraMap x a
+    (residueFieldKerAevalEquiv h x (algebraMap _ _ a) : F) = aeval x a := by
+  rw [residueFieldKerAevalEquiv, RingEquiv.trans_apply, RingEquiv.coe_subfieldCongr_apply,
+    RingHom.rangeRestrictFieldEquiv_apply_coe, residueHom_algebraMap]
 
 /-- **Transfer of finiteness and separability to the residue field.** Let `F / k` be a field
 extension and `R` a ring whose image in `k` generates `k` as a field. If `F` is finite and separable

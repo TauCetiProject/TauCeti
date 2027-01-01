@@ -80,9 +80,8 @@ theorem deRhamLieDeriv_pow_sub_one_contractLeft_mul_sub_mem_range_extDeriv {p : 
   set u := contractLeft (Q := (0 : QuadraticForm S Ω[S⁄R])) ε.liftKaehlerDifferential x
   set v := contractLeft (Q := (0 : QuadraticForm S Ω[S⁄R])) ε.liftKaehlerDifferential y
   -- Powers of `L` commute with `d` and with the grade involution.
-  have hd (n : ℕ) (z) : (L ^ n) (extDeriv R S z) = extDeriv R S ((L ^ n) z) := by
-    simpa only [pow_apply_eq_iterate] using (Function.Semiconj.iterate_right
-      (f := extDeriv R S) (ga := L) (gb := L) (P.extDeriv_deRhamLieDeriv hP) n z).symm
+  have hd (n : ℕ) (z) : (L ^ n) (extDeriv R S z) = extDeriv R S ((L ^ n) z) :=
+    (P.extDeriv_deRhamLieDeriv_pow hP n z).symm
   have hinv (n : ℕ) (z) : (L ^ n) (involute z) = involute ((L ^ n) z) := by
     simpa only [pow_apply_eq_iterate] using Function.Commute.iterate_left
       (f := L) (g := involute) (P.deRhamLieDeriv_involute hP) n z

@@ -113,6 +113,14 @@ private theorem quotMk_ofUnit_eq_of_residue_eq {u w : v.valuationSubring.unitGro
     simp
   rw [hu, ofUnit_mul, map_add, hJ, add_zero]
 
+/-- A unit of the valuation ring, viewed in `Fˣ`, is the element of the unit group it corresponds
+to. -/
+private theorem units_map_subtype_eq (c : v.valuationSubringˣ) :
+    Units.map (v.valuationSubring.subtype : _ →* F) c =
+      (v.valuationSubring.unitGroupMulEquiv.symm c : Fˣ) := by
+  ext
+  simp
+
 /-- The ring homomorphism `K_*ᴹ(k) → K_*ᴹ(F) / J`, `{ū} ↦ {u}`. -/
 private noncomputable def residueHom :
     MilnorK (IsLocalRing.ResidueField v.valuationSubring) →+*
@@ -122,16 +130,16 @@ private noncomputable def residueHom :
       have := v.quotMk_ofUnit_eq_of_residue_eq (u := v.valuationSubring.unitGroupMulEquiv.symm a)
         (w := v.valuationSubring.unitGroupMulEquiv.symm b)
           (Units.ext (by simpa [IsLocalRing.residue_def] using h))
-      have hcoe (c : v.valuationSubringˣ) : Units.map (v.valuationSubring.subtype : _ →* F) c =
-          (v.valuationSubring.unitGroupMulEquiv.symm c : Fˣ) := Units.ext rfl
-      simpa only [RingHom.comp_apply, map_ofUnit, hcoe] using this
+      simpa only [RingHom.comp_apply, map_ofUnit, units_map_subtype_eq] using this
 
 private theorem residueHom_ofUnit_residue (u : v.valuationSubring.unitGroup) :
     v.residueHom (ofUnit (v.valuationSubring.unitGroupToResidueFieldUnits u)) =
       v.quotMk (ofUnit (u : Fˣ)) := by
-  refine (MilnorK.descend_ofUnit _ _ _ (u := v.valuationSubring.unitGroupMulEquiv u) rfl).trans ?_
-  rw [RingHom.comp_apply, map_ofUnit]
-  exact congrArg _ (congrArg _ (Units.ext rfl))
+  have h : IsLocalRing.residue v.valuationSubring (v.valuationSubring.unitGroupMulEquiv u) =
+      v.valuationSubring.unitGroupToResidueFieldUnits u := by
+    rw [ValuationSubring.coe_unitGroupToResidueFieldUnits_apply, IsLocalRing.residue_def]
+  rw [residueHom, MilnorK.descend_ofUnit _ _ _ h, RingHom.comp_apply, map_ofUnit,
+    units_map_subtype_eq, MulEquiv.symm_apply_apply]
 
 private theorem residueHom_ofUnit_neg_one :
     v.residueHom (ofUnit (-1)) = v.quotMk (ofUnit (-1)) := by

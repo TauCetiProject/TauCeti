@@ -20,7 +20,7 @@ import TauCeti.RingTheory.LocalRing.ResidueField.MvPolynomial
 # Lifting finitely generated fields of characteristic `p` to characteristic zero
 
 Let `F` be a finitely generated field extension of `𝔽_p`. This file constructs a flat, formally
-smooth `ℤ`-algebra `R` with `R / p ≅ F`. It is a local ring, essentially of finite type over `ℤ`.
+smooth `ℤ`-algebra `R` with `R / p ≅ F`.
 
 As `𝔽_p` is perfect, `F` is finite and separable over `𝔽_p(s)` for some transcendence basis `s`.
 The localization `R₀` of the polynomial ring `ℤ[s]` at the prime ideal `(p)` has residue field
@@ -56,7 +56,7 @@ theorem exists_formallySmooth_int_ker_eq_span [Algebra.EssFiniteType (ZMod p) F]
   let P := MvPolynomial s ℤ
   let x : s → F := Subtype.val
   let I : Ideal P := RingHom.ker (aeval (R := ℤ) x : P →+* F)
-  have : I.IsPrime := isPrime_ker_aeval x
+  have : I.IsPrime := RingHom.ker_isPrime _
   have hI : I = Ideal.span {(p : P)} := by
     have hZ : RingHom.ker (algebraMap ℤ (ZMod p)) = Ideal.span {(p : ℤ)} :=
       ZMod.ker_intCastRingHom p

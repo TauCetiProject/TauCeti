@@ -38,8 +38,8 @@ of a polynomial primitive of `dlog (1 + n a)` when `n` is nilpotent
   `c' = g c₁'`, the congruence holds for some `j` exactly when `gcd(g, m) ∣ c₁ d' - c₁' d`
   (the converse needing `c₁` and `c₁'` prime to `m`).
 
-Their consumers are the cusp counts of `Γ₀(N)` and `Γ₁(N)` in
-`TauCeti/NumberTheory/ModularForms/CongruenceSubgroups/Cusp/`.
+The consumers of the results on `n ∣ c d' - c' d + j c c'` are the cusp counts of `Γ₀(N)` and
+`Γ₁(N)` in `TauCeti/NumberTheory/ModularForms/CongruenceSubgroups/Cusp/`.
 -/
 
 public section

@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.TensorAlgebra.Grading
 public import Mathlib.RingTheory.Congruence.Basic
 public import Mathlib.RingTheory.Congruence.Hom
 public import Mathlib.RingTheory.Ideal.Maps
+public import Mathlib.RingTheory.LocalRing.RingHom.Basic
 public import Mathlib.RingTheory.TwoSidedIdeal.Operations
 public import TauCeti.RingTheory.MilnorK.SteinbergPairing
 import Mathlib.Tactic.FieldSimp
@@ -94,7 +95,8 @@ Permutation-sign rules and general repeated-entry torsion live in
 * `TauCeti.MilnorK.map_surjective`: a ring homomorphism that is surjective on units is surjective
   on Milnor K-theory.
 * `TauCeti.MilnorK.descend`: a ring homomorphism out of `MilnorK R` whose value on `{u}` depends
-  only on `f u` factors through `MilnorK S`, for a surjective local homomorphism `f : R → S`.
+  only on `f u` factors through `MilnorK S`, for a surjective local homomorphism `f : R → S`
+  (`TauCeti.MilnorK.descend_comp_map`), in a unique way (`TauCeti.MilnorK.descend_unique`).
 * `TauCeti.MilnorK.instGradedMonoidDegree`: the degree submodules make `MilnorK R` a graded monoid.
 * `TauCeti.MilnorK.instCharZero`, `TauCeti.MilnorK.ofUnit_injective`: `ℤ` and `Rˣ` embed.
 * `TauCeti.MilnorK.mem_degree_one_iff`: the degree-one elements are exactly the classes `{a}`
@@ -634,44 +636,60 @@ variable {S A : Type*} [CommRing S] [Ring A] {f : R →+* S} [IsLocalHom f]
   (hf : Function.Surjective f) (φ : MilnorK R →+* A)
   (hφ : ∀ u v : Rˣ, f u = f v → φ (ofUnit u) = φ (ofUnit v))
 
-include hf in
-private theorem exists_units_apply_eq (a : Sˣ) : ∃ u : Rˣ, f u = a := by
-  obtain ⟨x, hx⟩ := hf a
-  obtain ⟨u, rfl⟩ := isUnit_of_map_unit f x (hx ▸ a.isUnit)
-  exact ⟨u, hx⟩
-
 /-- **Descent along a surjective local homomorphism.** Let `f : R → S` be a surjective local ring
 homomorphism. A ring homomorphism `φ` out of `K_*ᴹ(R)` whose value on `{u}` depends only on `f u`
 factors through `K_*ᴹ(S)`. -/
 noncomputable def descend : MilnorK S →+* A :=
-  lift (.mk' (fun a ↦ φ (ofUnit (exists_units_apply_eq hf a.toMul).choose)) fun a b ↦ by
+  lift (.mk' (fun a ↦ φ (ofUnit (Function.surjInv
+      (IsLocalRing.surjective_units_map_of_local_ringHom f hf ‹_›) a.toMul))) fun a b ↦ by
+    have hs (c : Sˣ) := congrArg Units.val (Function.surjInv_eq
+      (IsLocalRing.surjective_units_map_of_local_ringHom f hf ‹_›) c)
+    simp only [RingHom.toMonoidHom_eq_coe, Units.coe_map, MonoidHom.coe_ofClass] at hs
     rw [← _root_.map_add, ← ofUnit_mul]
     refine hφ _ _ ?_
-    rw [Units.val_mul, _root_.map_mul, (exists_units_apply_eq hf _).choose_spec,
-      (exists_units_apply_eq hf _).choose_spec, (exists_units_apply_eq hf _).choose_spec,
-      toMul_add, Units.val_mul]) fun a b hab ↦ by
+    rw [Units.val_mul, _root_.map_mul, hs, hs, hs, toMul_add, Units.val_mul]) fun a b hab ↦ by
+    have hs (c : Sˣ) := congrArg Units.val (Function.surjInv_eq
+      (IsLocalRing.surjective_units_map_of_local_ringHom f hf ‹_›) c)
+    simp only [RingHom.toMonoidHom_eq_coe, Units.coe_map, MonoidHom.coe_ofClass] at hs
     -- Lift the Steinberg relation: if `u` lifts `a`, then `1 - u` is a unit that lifts `b`.
-    obtain ⟨u, hu⟩ := exists_units_apply_eq hf a
+    obtain ⟨u, hu⟩ : ∃ u : Rˣ, f u = a := ⟨_, hs a⟩
     have hb : f (1 - u) = b := by rw [map_sub, _root_.map_one, hu, ← hab, add_sub_cancel_left]
     obtain ⟨v, hv⟩ := isUnit_of_map_unit f _ (hb ▸ b.isUnit)
     simp only [AddMonoidHom.mk'_apply, toMul_ofMul]
-    rw [hφ _ u ((exists_units_apply_eq hf a).choose_spec.trans hu.symm),
-      hφ _ v ((exists_units_apply_eq hf b).choose_spec.trans (by rw [hv, hb])), ← _root_.map_mul,
+    rw [hφ _ u ((hs a).trans hu.symm), hφ _ v ((hs b).trans (by rw [hv, hb])), ← _root_.map_mul,
       ofUnit_mul_ofUnit_of_add_eq_one (by rw [hv, add_sub_cancel]), _root_.map_zero]
 
-/-- The descent of `φ` takes the value `φ {u}` on `{f u}`. -/
+/-- The descent of `φ` takes the value `φ {u}` on `{a}`, for any lift `u` of `a`. -/
 theorem descend_ofUnit {a : Sˣ} {u : Rˣ} (h : f u = a) :
     descend hf φ hφ (ofUnit a) = φ (ofUnit u) := by
   rw [descend, lift_ofUnit]
-  exact hφ _ _ ((exists_units_apply_eq hf a).choose_spec.trans h.symm)
+  refine hφ _ _ (Eq.trans ?_ h.symm)
+  simpa using congrArg Units.val (Function.surjInv_eq
+    (IsLocalRing.surjective_units_map_of_local_ringHom f hf ‹_›) a)
+
+/-- The descent of `φ` takes the value `φ {u}` on `{f u}`. -/
+@[simp]
+theorem descend_ofUnit_map (u : Rˣ) :
+    descend hf φ hφ (ofUnit (Units.map (f : R →* S) u)) = φ (ofUnit u) :=
+  descend_ofUnit hf φ hφ (Units.coe_map _ u).symm
 
 /-- The descent of `φ` composed with the map induced by `f` is `φ`. -/
 @[simp]
-theorem descend_map (x : MilnorK R) : descend hf φ hφ (map f x) = φ x := by
-  have h : (descend hf φ hφ).comp (map f) = φ := ringHom_ext fun u ↦ by
-    rw [RingHom.comp_apply, map_ofUnit]
-    exact descend_ofUnit hf φ hφ rfl
-  exact RingHom.congr_fun h x
+theorem descend_comp_map : (descend hf φ hφ).comp (map f) = φ :=
+  ringHom_ext fun u ↦ by rw [RingHom.comp_apply, map_ofUnit, descend_ofUnit_map]
+
+/-- The descent of `φ` takes the value `φ x` on the image of `x` under the map induced by `f`. -/
+@[simp]
+theorem descend_map (x : MilnorK R) : descend hf φ hφ (map f x) = φ x :=
+  RingHom.congr_fun (descend_comp_map hf φ hφ) x
+
+/-- The descent of `φ` is the only ring homomorphism whose composite with the map induced by `f` is
+`φ`. -/
+theorem descend_unique {ψ : MilnorK S →+* A} (h : ψ.comp (map f) = φ) :
+    ψ = descend hf φ hφ :=
+  (RingHom.cancel_right (map_surjective
+    (IsLocalRing.surjective_units_map_of_local_ringHom f hf ‹_›))).mp
+      (h.trans (descend_comp_map hf φ hφ).symm)
 
 end Descend
 
