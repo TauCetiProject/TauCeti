@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Regular.RegularSequence
-public import TauCeti.RingTheory.Perfectoid.PeriodRing.AMax
+public import TauCeti.RingTheory.Perfectoid.PeriodRing.AMax.Basic
 import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Divisibility
 import TauCeti.RingTheory.Perfectoid.FontaineTheta
 
