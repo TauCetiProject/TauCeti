@@ -17,16 +17,13 @@ form an ideal of `ℤ`, hence are the multiples of a single natural number `d`. 
 vectors of a sublattice of `ℤ^m` supported on one coordinate are the multiples of `d • eᵢ`.
 
 The saturation of `L` by the nonzero integers consists of the vectors with a positive natural
-multiple in `L`. The range of an additive map of additive groups is the same submonoid whether it is
-taken as a `ℤ`-submodule or directly.
+multiple in `L`.
 
 ## Main results
 
 * `Submodule.exists_smul_mem_iff_dvd`: `a • x ∈ L` exactly when `d ∣ a`, for some `d : ℕ`.
 * `Submodule.toAddSubmonoid_saturation_nonZeroDivisors_int`: the saturation of `L` by the nonzero
   integers is `L.toAddSubmonoid.nsmulSaturation`.
-* `AddMonoidHom.toAddSubmonoid_range_toIntLinearMap`: the additive submonoid of the range of
-  `f.toIntLinearMap` is `AddMonoidHom.mrange f`.
 -/
 
 public section
@@ -59,11 +56,3 @@ theorem toAddSubmonoid_saturation_nonZeroDivisors_int {X : Type*} [AddCommGroup 
     exact ⟨n, by exact_mod_cast hn.ne', by rwa [natCast_zsmul]⟩
 
 end Submodule
-
-/-- The range of an additive map, as a `ℤ`-submodule, has the range of the map as its additive
-submonoid. -/
-theorem AddMonoidHom.toAddSubmonoid_range_toIntLinearMap {M N : Type*} [AddCommGroup M]
-    [AddCommGroup N] (f : M →+ N) :
-    (LinearMap.range f.toIntLinearMap).toAddSubmonoid = AddMonoidHom.mrange f := by
-  ext x
-  simp [-coe_toIntLinearMap_range]

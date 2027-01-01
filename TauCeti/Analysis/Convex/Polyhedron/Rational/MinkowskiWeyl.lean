@@ -143,7 +143,7 @@ theorem isRationalPolyhedron_iff_exists_eq_add :
       have hk : 0 < k := by simpa using hpos
       lift k to ℕ using hk.le
       have hk' : (k : ℝ) ≠ 0 := by simpa using hk.ne'
-      rw [AddMonoidHom.toAddSubmonoid_range_toIntLinearMap]
+      rw [LinearMap.range_toAddSubmonoid]
       exact AddSubmonoid.mem_nsmulSaturation.2
         ⟨k, by simpa using hk, n, by simp [← Nat.cast_smul_eq_nsmul ℝ, smul_smul, hk']⟩
     · intro x hx
@@ -156,7 +156,7 @@ theorem isRationalPolyhedron_iff_exists_eq_add :
       exact (hP'.convex.mem_homogenization_one_iff hP'.isClosed).symm
   · rintro ⟨_, _, hQ, hC, rfl⟩
     obtain ⟨S, hS, rfl⟩ := Submodule.isRationalPolytope_iff.1 hQ
-    rw [AddMonoidHom.toAddSubmonoid_range_toIntLinearMap] at hS
+    rw [LinearMap.range_toAddSubmonoid] at hS
     obtain ⟨D, rfl⟩ := isLatticeRational_iff.1 hC
     have hfin : ((·, (1 : ℝ)) '' (S : Set V) ∪ (·, (0 : ℝ)) '' (i '' D)).Finite := toFinite _
     rw [← PointedCone.setOf_prod_one_mem_hull_image_union_image_eq, ← hfin.coe_toFinset]
@@ -181,7 +181,7 @@ theorem isRationalPolyhedron_singleton_iff {x : V} :
   refine ⟨fun hx => ?_, fun hx => ?_⟩
   · obtain ⟨Q, C, hQ, -, hQC⟩ := isRationalPolyhedron_iff_exists_eq_add.1 hx
     obtain ⟨S, hS, rfl⟩ := Submodule.isRationalPolytope_iff.1 hQ
-    rw [AddMonoidHom.toAddSubmonoid_range_toIntLinearMap] at hS
+    rw [LinearMap.range_toAddSubmonoid] at hS
     obtain ⟨p, hp⟩ : (S : Set V).Nonempty := by
       have hne := hQC ▸ singleton_nonempty x
       exact (convexHull_nonempty_iff (𝕜 := ℝ)).1 hne.of_add_left
@@ -189,9 +189,9 @@ theorem isRationalPolyhedron_singleton_iff {x : V} :
     rw [add_zero, mem_singleton_iff] at hpx
     exact hpx ▸ hS hp
   · rw [← convexHull_singleton (𝕜 := ℝ) x]
-    rw [← AddMonoidHom.toAddSubmonoid_range_toIntLinearMap] at hx
-    exact ((finite_singleton x).isRationalPolytope_convexHull ℝ
-      (singleton_subset_iff.2 hx)).isRationalPolyhedron h
+    refine ((finite_singleton x).isRationalPolytope_convexHull ℝ ?_).isRationalPolyhedron h
+    rw [LinearMap.range_toAddSubmonoid]
+    exact singleton_subset_iff.2 hx
 
 /-- The vertices of a rational polyhedron are rational points. -/
 theorem IsRationalPolyhedron.extremePoints_subset (hP : IsRationalPolyhedron h P) :
@@ -212,7 +212,7 @@ theorem _root_.Submodule.isRationalPolytope_iff_isRationalPolyhedron_and_isBound
     fun ⟨hP, hb⟩ => Submodule.isRationalPolytope_iff_extremePoints_subset.2 ⟨?_, ?_⟩⟩
   · exact isConvexPolytope_iff_isConvexPolyhedron_and_isBounded.2
       ⟨hP.isRationalNormalPolyhedron.isConvexPolyhedron, hb⟩
-  · rw [AddMonoidHom.toAddSubmonoid_range_toIntLinearMap]
+  · rw [LinearMap.range_toAddSubmonoid]
     exact hP.extremePoints_subset
 
 end TauCeti

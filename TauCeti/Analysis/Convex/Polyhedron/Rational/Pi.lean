@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Convex.Polyhedron.Rational.MinkowskiWeyl
+import TauCeti.Topology.Algebra.Module.Matrix
 
 /-!
 # Rational polyhedra and polytopes in coordinates
@@ -63,16 +64,16 @@ theorem isRationalPolyhedron_pi_iff {P : Set (ι → ℝ)} :
     simp [← le_neg_iff_add_nonpos_right]
   · rintro ⟨n, δ, a, rfl⟩
     let g (k : Fin n) : (ι → ℝ) →ᴬ[ℝ] ℝ :=
-      (∑ j, (δ k j : ℝ) • ContinuousLinearMap.proj j).toContinuousAffineMap -
+      (dotProductCLM fun j => (δ k j : ℝ)).toContinuousAffineMap -
         ContinuousAffineMap.const ℝ _ (a k : ℝ)
     have hg (k) : Toric.IsRationalFunctional (Toric.isIntegralLattice_intCast_compLeft ι)
         (g k).toAffineMap.linear := by
       refine Toric.isRationalFunctional_intCast_compLeft_iff.2 ⟨δ k, fun x => ?_⟩
       rw [← ContinuousAffineMap.coe_contLinear_eq_linear]
-      simp [g, dotProduct, -ContinuousAffineMap.coe_contLinear]
+      simp [g, -ContinuousAffineMap.coe_contLinear]
     convert isRationalPolyhedron_setOf_forall g hg fun k => ⟨-a k, by simp [g]⟩ using 1
     ext x
-    simp [g, dotProduct]
+    simp [g]
 
 end TauCeti
 
@@ -88,7 +89,7 @@ theorem isRationalPolytope_pi_iff {ι : Type*} [Finite ι] {P : Set (ι → ℝ)
       ((Int.castAddHom ℝ).compLeft ι).toIntLinearMap).toAddSubmonoid.nsmulSaturation :
         Set (ι → ℝ)) = range fun (q : ι → ℚ) j => (q j : ℝ) :=
     Set.ext fun x => by
-      rw [AddMonoidHom.toAddSubmonoid_range_toIntLinearMap]
+      rw [LinearMap.range_toAddSubmonoid]
       exact TauCeti.Toric.mem_nsmulSaturation_mrange_intCast_compLeft_iff
   simp only [isRationalPolytope_iff, hsat, ← image_univ, Finset.subset_set_image_iff]
   constructor

@@ -8,6 +8,10 @@ module
 public import TauCeti.Algebra.Group.Submonoid.NSMulSaturation
 public import TauCeti.Geometry.Toric.Algebraic.Lattice.Basic
 public import Mathlib.Data.Rat.Cast.Order
+import Mathlib.LinearAlgebra.Matrix.Dual
+import TauCeti.Algebra.Group.AddSubgroup.RationalSpan
+import TauCeti.LinearAlgebra.Basis.IntSpan
+import TauCeti.LinearAlgebra.Basis.RangeSpan
 
 /-!
 # Rational functionals of an integral lattice
@@ -179,24 +183,11 @@ end IsRationalFunctional
 theorem mem_nsmulSaturation_mrange_intCast_compLeft_iff {ι : Type*} [Finite ι] {x : ι → ℝ} :
     x ∈ (AddMonoidHom.mrange ((Int.castAddHom ℝ).compLeft ι)).nsmulSaturation ↔
       ∃ q : ι → ℚ, (fun j => (q j : ℝ)) = x := by
-  classical
-  have := Fintype.ofFinite ι
-  constructor
-  · intro hx
-    obtain ⟨n, hn, z, hz⟩ := AddSubmonoid.mem_nsmulSaturation.1 hx
-    refine ⟨fun j => z j / n, funext fun j => ?_⟩
-    have hj : (z j : ℝ) = n * x j := by simpa using congrFun hz j
-    have hn' : (n : ℝ) ≠ 0 := by exact_mod_cast hn.ne'
-    simp [hj, hn']
-  · rintro ⟨q, rfl⟩
-    rw [← Finset.univ_sum_single fun j => (q j : ℝ)]
-    refine sum_mem fun j _ => AddSubmonoid.mem_nsmulSaturation.2
-      ⟨(q j).den, (q j).den_pos, Pi.single j (q j).num, ?_⟩
-    have hq : ((q j).den : ℝ) * q j = (q j).num := by exact_mod_cast (q j).den_mul_eq_num
-    ext k
-    obtain rfl | hk := eq_or_ne k j
-    · simp [hq]
-    · simp [hk]
+  simp only [AddSubmonoid.mem_nsmulSaturation, AddMonoidHom.mem_mrange, ← AddMonoidHom.mem_range]
+  rw [← AddSubgroup.mem_rat_span_iff_exists_nsmul_mem,
+    TauCeti.range_intCast_compLeft_eq_span_int_basisFun, Submodule.coe_toAddSubgroup,
+    Submodule.span_span_of_tower]
+  simp [(Pi.basisFun ℝ ι).mem_span_range_iff_forall_repr_mem, Classical.skolem, funext_iff]
 
 /-- The rational functionals for `ℤ^ι` are the dot products with rational vectors. -/
 theorem isRationalFunctional_intCast_compLeft_iff {ι : Type*} [Fintype ι]
@@ -211,10 +202,10 @@ theorem isRationalFunctional_intCast_compLeft_iff {ι : Type*} [Fintype ι]
         (Int.castAddHom ℝ).compLeft ι (Pi.single j 1) = Pi.single j (1 : ℝ) := by
       ext k
       simp [Pi.single_apply, apply_ite]
-    have hf' : f = ∑ j, (δ j : ℝ) • LinearMap.proj j :=
-      LinearMap.pi_ext' fun j => LinearMap.ext_ring <| by
-        simpa [hsingle, Pi.single_apply] using hδ j
-    exact ⟨δ, fun x => by simp [hf', dotProduct]⟩
+    obtain ⟨v, rfl⟩ := (dotProductEquiv ℝ ι).surjective f
+    obtain rfl : v = fun j => (δ j : ℝ) :=
+      funext fun j => by simpa [hsingle] using hδ j
+    exact ⟨δ, fun x => dotProductEquiv_apply_apply ℝ ι _ x⟩
   · rintro ⟨δ, hδ⟩
     exact IsRationalFunctional.iff_forall_exists_rat_apply.2 fun n =>
       ⟨∑ j, δ j * n j, by simp [hδ, dotProduct]⟩
