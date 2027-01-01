@@ -50,7 +50,9 @@ For a family that is jointly `C²` at the graph of `x` the remainder is quadrati
 `K`, in the two-point form
 `‖F p (x p + a) - F p (x p + b) - fderiv ℝ (F p) (x p) (a - b)‖ ≤ L max ‖a‖ ‖b‖ ‖a - b‖`
 (`IsCompact.exists_pos_forall_norm_sub_sub_fderiv_sub_le_mul`). This is the bound on the nonlinear
-part of a map that a Newton iteration needs.
+part of a map that a Newton iteration needs. For a single map that is `C²` at the points of a
+compact set `K`, the remainder truncated at `1` is at most `C ‖v‖²` for all base points in `K` and
+increments `v` of any size (`IsCompact.exists_min_eNorm_add_sub_sub_fderiv_le`).
 
 All of these compact-family results assume regularity only at the points `(p, x p)`, `p ∈ K`.
 Since `C^k` regularity at a point holds near it, it then holds on a neighbourhood of uniform radius
@@ -82,7 +84,8 @@ for `‖w‖ ≤ ‖b‖`, with `M` continuous linear and `φ` monotone on `[0, 
 bounds the increment `‖g (a + b) - g a‖`. A map with differentiable derivative and second
 derivative bounded by `C` has a `C`-Lipschitz derivative
 (`TauCeti.lipschitzWith_fderiv_of_norm_iteratedFDeriv_le`; `ContDiff.exists_lipschitzWith_fderiv`
-is the case of a `C²` map). If
+is the case of a `C²` map, and `ContDiff.norm_fderiv_le_and_lipschitzWith_fderiv` that of a `C²`
+map whose first derivative is bounded by `C` as well). If
 `g` is `C²` with `L`-Lipschitz second derivative, the remainder `p ↦ g (p + b) - g p - Dg(p) b` is
 `L ‖b‖²`-Lipschitz, because the second derivative is symmetric
 (`LipschitzWith.norm_add_sub_sub_fderiv_sub_add_sub_sub_fderiv_le`).
@@ -333,6 +336,32 @@ theorem ContDiffAt.exists_pos_forall_norm_sub_sub_fderiv_sub_le_mul {f : E → G
     continuousOn_const
   exact ⟨δ, hδ, L, hL 0 (mem_singleton 0)⟩
 
+/-- Let `f` be `C²` at every point of a compact set `K`. For base points in `K`, the first-order
+Taylor remainder of `f`, truncated at `1`, is at most a constant multiple of the squared increment,
+for increments of any size. -/
+theorem IsCompact.exists_min_eNorm_add_sub_sub_fderiv_le {f : E → G} {K : Set E} (hK : IsCompact K)
+    (hf : ∀ x ∈ K, ContDiffAt ℝ 2 f x) :
+    ∃ C : ℝ≥0, ∀ x ∈ K, ∀ v, min ‖f (x + v) - f x - fderiv ℝ f x v‖ₑ 1 ≤ C * ‖v‖ₑ ^ 2 := by
+  -- The constant family `fun _ ↦ f`, with base points given by the identity of `K`.
+  obtain ⟨δ, hδ, L, hL⟩ := hK.exists_pos_forall_norm_sub_sub_fderiv_sub_le_mul
+    (F := fun _ : E ↦ f) (x := id) (fun p hp ↦ (hf p hp).comp (p, p) contDiffAt_snd)
+    continuousOn_id
+  refine ⟨max L.toNNReal (δ⁻¹ ^ 2).toNNReal, fun x hx v ↦ ?_⟩
+  have key {c : ℝ} (hc : min ‖f (x + v) - f x - fderiv ℝ f x v‖ 1 ≤ c * ‖v‖ ^ 2) :
+      min ‖f (x + v) - f x - fderiv ℝ f x v‖ₑ 1 ≤ c.toNNReal * ‖v‖ₑ ^ 2 := by
+    rw [← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_one, ← ENNReal.ofReal_min,
+      ← ENNReal.ofReal_pow (norm_nonneg v), ← ENNReal.ofReal, ← ENNReal.ofReal_mul' (by positivity)]
+    exact ENNReal.ofReal_le_ofReal hc
+  rcases le_total ‖v‖ δ with hv | hv
+  · -- Small increments: the quadratic bound at the points of `K`.
+    refine (key (c := L) ((min_le_left _ _).trans ?_)).trans (by gcongr; exact le_max_left _ _)
+    simpa [mul_assoc, sq] using hL x hx v 0 hv (by simpa using hδ.le)
+  · -- Large increments: `1 ≤ (‖v‖ / δ)²`.
+    refine (key (c := δ⁻¹ ^ 2) ((min_le_right _ _).trans ?_)).trans
+      (by gcongr; exact le_max_right _ _)
+    rw [← mul_pow]
+    exact one_le_pow₀ (by rwa [inv_mul_eq_div, one_le_div hδ])
+
 end CompactFamily
 
 section LipschitzDerivative
@@ -499,6 +528,15 @@ theorem ContDiff.exists_lipschitzWith_fderiv (hg : ContDiff ℝ 2 g)
     (hb : ∃ C, ∀ y, ‖iteratedFDeriv ℝ 2 g y‖ ≤ C) : ∃ L : ℝ≥0, LipschitzWith L (fderiv ℝ g) :=
   hb.elim fun C hC ↦ ⟨C.toNNReal, TauCeti.lipschitzWith_fderiv_of_norm_iteratedFDeriv_le
     ((hg.fderiv_right (m := 1) (by norm_num)).differentiable (by simp)) hC⟩
+
+/-- If the first two iterated derivatives of a `C²` map are bounded by `C`, then its derivative is
+bounded by `C` and `C`-Lipschitz. -/
+theorem ContDiff.norm_fderiv_le_and_lipschitzWith_fderiv {C : ℝ≥0} (hg : ContDiff ℝ 2 g)
+    (h₁ : ∀ y, ‖iteratedFDeriv ℝ 1 g y‖ ≤ C) (h₂ : ∀ y, ‖iteratedFDeriv ℝ 2 g y‖ ≤ C) :
+    (∀ y, ‖fderiv ℝ g y‖ ≤ C) ∧ LipschitzWith C (fderiv ℝ g) :=
+  ⟨fun y ↦ norm_iteratedFDeriv_one (𝕜 := ℝ) g ▸ h₁ y, by
+    simpa only [Real.toNNReal_coe] using TauCeti.lipschitzWith_fderiv_of_norm_iteratedFDeriv_le
+      ((hg.fderiv_right (m := 1) (by norm_num)).differentiable one_ne_zero) h₂⟩
 
 /-- For a `C²` map whose second derivative is `L`-Lipschitz, the first-order Taylor remainder
 `p ↦ g (p + b) - g p - Dg(p) b` is `L ‖b‖²`-Lipschitz. -/

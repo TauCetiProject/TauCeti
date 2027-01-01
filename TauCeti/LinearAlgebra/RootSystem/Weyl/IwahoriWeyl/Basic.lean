@@ -155,6 +155,17 @@ theorem coe_componentAlcoveStabilizerMulEquiv_apply
     (P.componentAlcoveStabilizerMulEquiv b x : N ≃ᵃ[ℤ] N) = x.left * x.right :=
   SemidirectProduct.coe_mulEquivSup_apply _ _ x
 
+/-- Multiplication on the left by an element `v` of the affine Weyl group acts on the affine factor:
+`v (w ω) = (v w) ω`. -/
+theorem inclusion_mul_componentAlcoveStabilizerMulEquiv (v : P.affineWeylGroup)
+    (x : P.affineWeylGroup ⋊[(P.affineWeylGroup.normalizerMonoidHom).comp
+      (Subgroup.inclusion (componentAlcoveStabilizer_le_normalizer_affineWeylGroup b))]
+      P.componentAlcoveStabilizer b) :
+    Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup v *
+        P.componentAlcoveStabilizerMulEquiv b x =
+      P.componentAlcoveStabilizerMulEquiv b ⟨v * x.left, x.right⟩ :=
+  Subtype.ext (by simp [mul_assoc])
+
 /-- The affine Weyl component of `f = wω` is `fω⁻¹`. -/
 theorem coe_componentAlcoveStabilizerMulEquiv_symm_apply_left
     (f : P.extendedAffineWeylGroup) :

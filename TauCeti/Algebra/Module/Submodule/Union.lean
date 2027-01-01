@@ -9,8 +9,7 @@ public import Mathlib.Algebra.Module.Submodule.Union
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.Nakayama
-import Mathlib.Data.Fintype.Pigeonhole
-import Mathlib.Data.Nat.Factorial.Basic
+import TauCeti.Algebra.Group.Hom.Avoidance
 
 /-!
 # Avoiding finite families of submodules
@@ -53,16 +52,9 @@ of `L` whose image avoids these finitely many subspaces avoids every `pᵢ`.
 * `Submodule.exists_forall_notMem_of_smul_top_le`: an element avoids finitely many proper
   submodules `pᵢ` as soon as each `pᵢ` contains `𝔪ᵢ M` for a maximal ideal `𝔪ᵢ` with infinite
   residue field.
-* `AddMonoidHom.exists_forall_apply_ne_zero_of_nsmul_ne_zero` avoids the kernels of finitely
-  many additive maps, none annihilated by a positive integer.
-* `AddMonoidHom.exists_forall_apply_ne_zero` gives the special case of nonzero maps to
-  torsion-free commutative monoids.
-* `AddMonoidHom.exists_forall_apply_notMem_of_span_eq_top`: an additive subgroup spanning a
+* `AddMonoidHom.exists_forall_apply_notMem_of_span_eq_top`: an additive submonoid spanning a
   vector space in characteristic zero contains one vector outside a finite family of proper
   subspaces. This supplies a transverse direction in an integral lattice.
-* `Set.Finite.exists_injOn_apply_of_injective` separates finitely many linear forms by
-  evaluation when their indexing monoid has injective positive multiples and embeds
-  additively into the dual.
 * `Set.Finite.exists_injOn_sum_smul`: over an infinite field, a linear combination of the
   coordinates is injective on a given finite set of families `σ → M`.
 
@@ -175,89 +167,10 @@ noncomputable section
 
 namespace AddMonoidHom
 
-section
-
-variable {N ι : Type*} [AddMonoid N]
-
-/-- Add one more map to a family of size `k` once the old values survive multiplication
-by `k!`. This step does not require the target monoids to be commutative. -/
-private theorem exists_forall_apply_ne_zero_insert [DecidableEq ι]
-    {A : ι → Type*} [∀ j, AddMonoid (A j)] (f : ∀ j, N →+ A j)
-    {i : ι} {s : Finset ι} (hi : f i ≠ 0)
-    {x : N} (hx : ∀ j ∈ s, s.card.factorial • f j x ≠ 0) :
-    ∃ z, ∀ j ∈ insert i s, f j z ≠ 0 := by
-  classical
-  by_cases hix : f i x = 0
-  · obtain ⟨y, hy⟩ := DFunLike.ne_iff.mp hi
-    rw [_root_.zero_apply] at hy
-    -- Each old map rules out at most one of y + n • x, and the new map rules out none.
-    by_contra! h
-    have bad (n : Fin (s.card + 1)) : ∃ j : s, f j (y + n.val • x) = 0 := by
-      obtain ⟨j, hj, he⟩ := h (y + n.val • x)
-      rcases Finset.mem_insert.mp hj with rfl | hj
-      · simp [hix, hy] at he
-      exact ⟨⟨j, hj⟩, he⟩
-    choose j hj using bad
-    obtain ⟨a, b, hne, he⟩ := Fintype.exists_ne_map_eq_of_card_lt j (by simp)
-    wlog hab : a.val < b.val generalizing a b
-    · exact this b a hne.symm he.symm (by omega)
-    have ha := hj a
-    rw [he] at ha
-    have hb := hj b
-    generalize j b = u at ha hb
-    rw [map_add, map_nsmul] at ha hb
-    rw [← Nat.add_sub_of_le hab.le, add_nsmul, ← add_assoc, ha, zero_add] at hb
-    apply hx u u.prop
-    obtain ⟨k, hk⟩ := Nat.dvd_factorial (show 0 < b.val - a.val by omega)
-      (show b.val - a.val ≤ s.card by omega)
-    rw [hk, mul_nsmul, hb, smul_zero]
-  · refine ⟨x, fun j hj ↦ ?_⟩
-    rcases Finset.mem_insert.mp hj with rfl | hj
-    · exact hix
-    exact fun h ↦ hx j hj (by rw [h, smul_zero])
-
-/-- A finite family of additive homomorphisms of infinite additive order has a
-common point at which none vanishes. The target monoids may have torsion. -/
-theorem exists_forall_apply_ne_zero_of_nsmul_ne_zero [Finite ι]
-    {A : ι → Type*} [∀ j, AddCommMonoid (A j)] (f : ∀ j, N →+ A j)
-    (hf : ∀ j, ∀ n : ℕ, n ≠ 0 → n • f j ≠ 0) :
-    ∃ x, ∀ j, f j x ≠ 0 := by
-  classical
-  let := Fintype.ofFinite ι
-  suffices ∀ s : Finset ι, ∃ x, ∀ j ∈ s, f j x ≠ 0 by simpa using this Finset.univ
-  intro s
-  induction s using Finset.induction_on generalizing f with
-  | empty => exact ⟨0, by simp⟩
-  | @insert i s _ ih =>
-    obtain ⟨x, hx⟩ := ih (fun j ↦ s.card.factorial • f j) fun j n hn ↦ by
-      rw [← mul_smul]
-      exact hf j _ (mul_ne_zero hn (Nat.factorial_ne_zero _))
-    apply exists_forall_apply_ne_zero_insert f (by simpa using hf i 1 one_ne_zero) (x := x)
-    simpa only [AddMonoidHom.smul_apply] using hx
-
-/-- A finite family of nonzero additive homomorphisms into torsion-free monoids has a
-common point at which none vanishes. The targets may vary with the index and need
-not be commutative. -/
-theorem exists_forall_apply_ne_zero [Finite ι] {A : ι → Type*} [∀ j, AddMonoid (A j)]
-    [∀ j, IsAddTorsionFree (A j)] (f : ∀ j, N →+ A j) (hf : ∀ j, f j ≠ 0) :
-    ∃ n, ∀ j, f j n ≠ 0 := by
-  classical
-  let := Fintype.ofFinite ι
-  suffices ∀ s : Finset ι, ∃ x, ∀ j ∈ s, f j x ≠ 0 by simpa using this Finset.univ
-  intro s
-  induction s using Finset.induction_on with
-  | empty => exact ⟨0, by simp⟩
-  | @insert i s _ ih =>
-    obtain ⟨x, hx⟩ := ih
-    refine exists_forall_apply_ne_zero_insert f (hf i) (x := x) fun j hj ↦ ?_
-    exact mt (nsmul_eq_zero_iff_right (Nat.factorial_ne_zero _)).mp (hx j hj)
-
-end
-
-variable {N K V ι : Type*} [AddCommGroup N] [DivisionRing K] [CharZero K]
+variable {N K V ι : Type*} [AddMonoid N] [DivisionRing K] [CharZero K]
   [AddCommGroup V] [Module K V]
 
-/-- A spanning additive subgroup of a vector space in characteristic zero contains
+/-- A spanning additive submonoid of a vector space in characteristic zero contains
 a vector outside any finite family of proper subspaces. The additive homomorphism
 need not be injective, and the vector space need not be finite-dimensional. -/
 theorem exists_forall_apply_notMem_of_span_eq_top (i : N →+ V)
@@ -277,33 +190,6 @@ end AddMonoidHom
 end
 
 namespace Set.Finite
-
-/-- Suppose the linear form `ev x` depends additively and injectively on the index `x`,
-and multiplication by every positive integer is injective on the indexing monoid.
-Then a single vector distinguishes the forms in any finite subfamily.
-The coefficient ring may have torsion. -/
-theorem exists_injOn_apply_of_injective {X V B : Type*} [AddMonoid X] [HasUniqueDiv X]
-    [Ring B] [AddCommMonoid V] [Module B V] {s : Set X} (hs : s.Finite)
-    (ev : X →+ Module.Dual B V) (he : Function.Injective ev) :
-    ∃ v : V, s.InjOn fun x ↦ ev x v := by
-  classical
-  let _ : AddCommGroup V := Module.addCommMonoidToAddCommGroup B
-  let P := {p : s × s // p.1 ≠ p.2}
-  let := hs.to_subtype
-  let f (p : P) := (ev p.val.1 - ev p.val.2).toAddMonoidHom
-  have hf (p : P) (n : ℕ) (hn : n ≠ 0) : n • f p ≠ 0 := by
-    intro h
-    apply p.prop
-    refine Subtype.ext (nsmul_right_injective hn (he ?_))
-    rw [map_nsmul, map_nsmul]
-    ext v
-    simpa only [f, AddMonoidHom.smul_apply, _root_.zero_apply,
-      LinearMap.toAddMonoidHom_coe, LinearMap.sub_apply, smul_sub, sub_eq_zero,
-      LinearMap.smul_apply] using DFunLike.congr_fun h v
-  obtain ⟨v, hv⟩ := AddMonoidHom.exists_forall_apply_ne_zero_of_nsmul_ne_zero f hf
-  refine ⟨v, fun x hx y hy hxy ↦ by_contra fun hne ↦ ?_⟩
-  apply hv ⟨(⟨x, hx⟩, ⟨y, hy⟩), fun h ↦ hne (congrArg Subtype.val h)⟩
-  simpa only [f, LinearMap.toAddMonoidHom_coe, LinearMap.sub_apply, sub_eq_zero] using hxy
 
 variable {σ k M : Type*} [Fintype σ] [Field k] [Infinite k] [AddCommGroup M] [Module k M]
 

@@ -5,18 +5,31 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
-public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Tangent
-public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Map
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Differential
+public import Mathlib.RingTheory.Bialgebra.MonoidAlgebra
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.DerivationMap
+import Mathlib.Algebra.MonoidAlgebra.Module
+import TauCeti.Algebra.Module.Equiv.AddMonoidHom
 
 /-!
 # Tangent vectors at the counit of a monoid algebra
 
-The dual numbers identify tangent derivations with additive functions on the
-monoid of exponents. The differential of a character evaluates such a function.
-On the tangent vector induced by a cocharacter the differential is the value
-of the integral character-cocharacter pairing in the coefficient algebra.
+A tangent derivation of the monoid algebra of a commutative monoid is determined by
+its values on coefficient-one monomials. These values form an additive function on
+the exponents. Differentiation sends each exponent to the corresponding evaluation
+functional on the tangent module.
+
+The differential of characters is additive: `Derivation.algEquivSelf_apply_single_mul`,
+`Derivation.algEquivSelf_apply_single_inv` and `Derivation.algEquivSelf_apply_single_prod` give the
+values of a tangent vector at products and inverses.
+
+The inverse of `tangentAddHomEquiv` generalizes the rank-one construction from
+`TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Tangent`. It applies
+`derivationToTrivSqZeroExtEquivLift` to the lift sending a monomial of exponent
+`m` to `1 + ε f(m)`. The rank-one case now follows from this equivalence.
+
+For an additive character group `X` and a coefficient ring `B`, `tangentLinearEquiv`
+expresses the same correspondence using `ℤ`-linear maps on `X`. Changing the character
+group by an additive map acts by precomposition on these maps.
 -/
 
 public section
@@ -24,6 +37,59 @@ public section
 namespace TauCeti.DiagonalizableGroup
 
 open TauCeti.Bialgebra
+
+/-- The differential of the trivial character is zero. -/
+@[simp↓]
+theorem _root_.Derivation.algEquivSelf_apply_single_one {R B X : Type*} [CommSemiring R]
+    [Semiring B] [Algebra R B] [CommMonoid X]
+    (d : Derivation R (MonoidAlgebra R X) (Bialgebra.CounitAlgebra R (MonoidAlgebra R X) B)) :
+    Bialgebra.CounitAlgebra.algEquivSelf R (MonoidAlgebra R X) B
+      (d (MonoidAlgebra.single 1 1)) = 0 := by
+  rw [← MonoidAlgebra.one_def, d.map_one_eq_zero, map_zero]
+
+/-- The differential of a product of characters is the sum of their differentials. -/
+theorem _root_.Derivation.algEquivSelf_apply_single_mul {R B X : Type*} [CommSemiring R]
+    [Semiring B] [Algebra R B] [CommMonoid X]
+    (d : Derivation R (MonoidAlgebra R X) (Bialgebra.CounitAlgebra R (MonoidAlgebra R X) B))
+    (x y : X) :
+    Bialgebra.CounitAlgebra.algEquivSelf R (MonoidAlgebra R X) B
+        (d (MonoidAlgebra.single (x * y) 1)) =
+      Bialgebra.CounitAlgebra.algEquivSelf R (MonoidAlgebra R X) B
+          (d (MonoidAlgebra.single x 1)) +
+        Bialgebra.CounitAlgebra.algEquivSelf R (MonoidAlgebra R X) B
+          (d (MonoidAlgebra.single y 1)) := by
+  have h : MonoidAlgebra.single (x * y) (1 : R) =
+      MonoidAlgebra.single x 1 * MonoidAlgebra.single y 1 := by
+    rw [MonoidAlgebra.single_mul_single, mul_one]
+  rw [h, Bialgebra.CounitAlgebra.algEquivSelf_apply_mul, add_comm]
+  simp only [MonoidAlgebra.counit_single, CommSemiring.counit_apply, map_one, one_mul]
+
+/-- The differential of an inverse character is the negative of its differential. -/
+theorem _root_.Derivation.algEquivSelf_apply_single_inv {R B X : Type*} [CommSemiring R]
+    [Ring B] [Algebra R B] [CommGroup X]
+    (d : Derivation R (MonoidAlgebra R X) (Bialgebra.CounitAlgebra R (MonoidAlgebra R X) B))
+    (x : X) :
+    Bialgebra.CounitAlgebra.algEquivSelf R (MonoidAlgebra R X) B
+        (d (MonoidAlgebra.single x⁻¹ 1)) =
+      -Bialgebra.CounitAlgebra.algEquivSelf R (MonoidAlgebra R X) B
+        (d (MonoidAlgebra.single x 1)) := by
+  rw [eq_neg_iff_add_eq_zero, ← d.algEquivSelf_apply_single_mul, inv_mul_cancel,
+    d.algEquivSelf_apply_single_one]
+
+/-- The differential of a finite product of characters is the sum of their differentials. -/
+theorem _root_.Derivation.algEquivSelf_apply_single_prod {R B X ι : Type*} [CommSemiring R]
+    [Semiring B] [Algebra R B] [CommMonoid X]
+    (d : Derivation R (MonoidAlgebra R X) (Bialgebra.CounitAlgebra R (MonoidAlgebra R X) B))
+    (s : Finset ι) (x : ι → X) :
+    Bialgebra.CounitAlgebra.algEquivSelf R (MonoidAlgebra R X) B
+        (d (MonoidAlgebra.single (∏ i ∈ s, x i) 1)) =
+      ∑ i ∈ s, Bialgebra.CounitAlgebra.algEquivSelf R (MonoidAlgebra R X) B
+        (d (MonoidAlgebra.single (x i) 1)) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => rw [Finset.prod_empty, Finset.sum_empty, d.algEquivSelf_apply_single_one]
+  | insert i s hi ih =>
+    rw [Finset.prod_insert hi, Finset.sum_insert hi, d.algEquivSelf_apply_single_mul, ih]
 
 noncomputable section
 
@@ -55,6 +121,8 @@ def characterToTangentDual : Additive X →+ Module.Dual B (Derivation R A C) wh
     simp only [LinearMap.coe_mk, AddHom.coe_mk, LinearMap.add_apply]
     rw [toMul_add, d.algEquivSelf_apply_single_mul]
 
+/-- The character differential evaluates a derivation on the coefficient-one monomial
+of its exponent and transports the value to `B`. -/
 @[simp]
 theorem characterToTangentDual_apply (m : Additive X) (d : Derivation R A C) :
     characterToTangentDual R B m d = CounitAlgebra.algEquivSelf R A B
@@ -83,19 +151,15 @@ private theorem monomialValues_apply (d : Derivation R A C) (m : Additive X) :
 private theorem monomialValues_injective :
     Function.Injective (monomialValues (R := R) (B := B) (X := X)) := by
   intro d e h
-  apply Derivation.ext
-  intro a
-  induction a using MonoidAlgebra.induction_linear with
-  | zero => simp only [map_zero]
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | single m r =>
-    have hm : d (MonoidAlgebra.single m 1) = e (MonoidAlgebra.single m 1) := by
-      apply (CounitAlgebra.algEquivSelf R A B).injective
-      simpa only [monomialValues_apply, characterToTangentDual_apply, toMul_ofMul] using
-        DFunLike.congr_fun h (Additive.ofMul m)
-    have hs : MonoidAlgebra.single m r = r • MonoidAlgebra.single m (1 : R) := by
-      rw [MonoidAlgebra.smul_single, smul_eq_mul, mul_one]
-    rw [hs, Derivation.map_smul, Derivation.map_smul, hm]
+  suffices he : d.toLinearMap = e.toLinearMap from
+    Derivation.ext fun x ↦ LinearMap.congr_fun he x
+  apply (MonoidAlgebra.basis X R).ext
+  intro m
+  rw [MonoidAlgebra.basis_apply]
+  apply (CounitAlgebra.algEquivSelf R A B).injective
+  simpa only [monomialValues_apply, characterToTangentDual_apply, toMul_ofMul,
+    Derivation.coeFn_coe] using
+    DFunLike.congr_fun h (Additive.ofMul m)
 
 open TrivSqZeroExt in
 private theorem monomialValues_surjective :
@@ -110,11 +174,13 @@ private theorem monomialValues_surjective :
         intro m n
         ext <;> simp [add_comm] }
   let q : A →ₐ[R] DualNumber C := MonoidAlgebra.lift R _ _ v
+  have hsingle (m : X) :
+      q (MonoidAlgebra.single m 1) = 1 + inr (c (f (Additive.ofMul m))) := by
+    simp only [q, MonoidAlgebra.lift_single, one_smul, v, MonoidHom.coe_mk, OneHom.coe_mk]
   have hq : (fstHom R C C).comp q = IsScalarTower.toAlgHom R A C := by
     apply MonoidAlgebra.algHom_ext
     · intro m
-      simp only [q, AlgHom.comp_apply, MonoidAlgebra.lift_single, one_smul, v, MonoidHom.coe_mk,
-        OneHom.coe_mk, fstHom_apply, fst_add, fst_one, fst_inr, add_zero,
+      simp only [AlgHom.comp_apply, hsingle, fstHom_apply, fst_add, fst_one, fst_inr, add_zero,
         IsScalarTower.toAlgHom_apply, CounitAlgebra.algebraMap_apply,
         MonoidAlgebra.counit_single, _root_.Bialgebra.counit_one,
         ← CounitAlgebra.algebraMap_base R A B, map_one]
@@ -124,8 +190,8 @@ private theorem monomialValues_surjective :
   intro m
   rw [monomialValues_apply, characterToTangentDual_apply,
     derivationToTrivSqZeroExtEquivLift_symm_apply]
-  simp only [q, MonoidAlgebra.lift_single, one_smul, v, MonoidHom.coe_mk, OneHom.coe_mk,
-    snd_add, snd_one, snd_inr, zero_add, ofMul_toMul, c, AlgEquiv.apply_symm_apply]
+  simp only [hsingle, snd_add, snd_one, snd_inr, zero_add, ofMul_toMul, c,
+    AlgEquiv.apply_symm_apply]
 
 /-- At the counit of a monoid algebra, a tangent derivation is the same as an additive
 function on the exponents. This applies to commutative monoids with no chosen generators. -/
@@ -136,8 +202,9 @@ def tangentAddHomEquiv : Derivation R A C ≃ₗ[B] (Additive X →+ B) :=
 @[simp]
 theorem tangentAddHomEquiv_apply (d : Derivation R A C) (m : Additive X) :
     tangentAddHomEquiv d m = characterToTangentDual R B m d := by
-  exact monomialValues_apply d m
-
+  have h := LinearEquiv.ofBijective_apply monomialValues
+    (hf := ⟨monomialValues_injective, monomialValues_surjective⟩) d
+  exact (DFunLike.congr_fun h m).trans (monomialValues_apply d m)
 
 /-- The tangent vector associated to an additive function differentiates each
 monomial to the value of that function on its exponent. -/
@@ -150,42 +217,63 @@ theorem tangentAddHomEquiv_symm_apply_single (f : Additive X →+ B) (x : X) :
 
 end
 
-section
-
-variable {X : Type*} [CommMonoid X]
-
-local notation "A" => MonoidAlgebra R X
-
-variable (R B) in
-/-- Pairing a character differential with a cocharacter differential gives the integral
-character–cocharacter pairing in the coefficient algebra. -/
-@[simp↓]
-theorem characterToTangentDual_cocharacter [CommSemiring R] [Ring B] [Algebra R B]
-    (m : Additive X) (ψ : X →* Multiplicative ℤ) :
-    characterToTangentDual R B m (derivationComp
-      ((BialgHom.id R A).cocharacter ψ)
-      ((MultiplicativeGroup.tangentLinearEquiv (R := R) (B := B)).symm 1)) =
-        ((ψ m.toMul).toAdd : B) := by
-  rw [characterToTangentDual_apply, algEquivSelf_derivationComp_apply, BialgHom.coe_toAlgHom,
-    BialgHom.cocharacter_id_single, ← LaurentPolynomial.T,
-    MultiplicativeGroup.tangentLinearEquiv_symm_apply_T]
-  simp
-
-variable (R B) in
-/-- Pairing a character differential with the image of the Laurent tangent vector
-under the Lie algebra homomorphism of a cocharacter gives the integral pairing in B. -/
--- Apply before the simplifier expands the character differential.
-@[simp↓]
-theorem characterToTangentDual_derivationCompLieHom_cocharacter
-    [CommRing R] [CommRing B] [Algebra R B] (m : Additive X) (ψ : X →* Multiplicative ℤ) :
-    characterToTangentDual R B m (derivationCompLieHom
-      ((BialgHom.id R A).cocharacter ψ)
-      ((MultiplicativeGroup.tangentLinearEquiv (R := R) (B := B)).symm 1)) =
-        ((ψ m.toMul).toAdd : B) := by
-  rw [derivationCompLieHom_apply, characterToTangentDual_cocharacter]
-
 end
 
-end
+section Tangent
+
+variable (R : Type*) [CommSemiring R] (X : Type*) [AddCommGroup X]
+  (B : Type*) [Ring B] [Algebra R B]
+
+/-- **The tangent space at the identity of a diagonalizable group** `D(X)`, with coefficients in an
+algebra `B`, is the group of additive maps `X → B`: a tangent vector `d` corresponds to the map
+`x ↦ d x` that differentiates the characters. For a free group `X`,
+`TauCeti.SplitTorus.tangentLinearEquiv` describes it by the values on a basis. -/
+noncomputable def tangentLinearEquiv :
+    Derivation R (MonoidAlgebra R (Multiplicative X))
+      (CounitAlgebra R (MonoidAlgebra R (Multiplicative X)) B) ≃ₗ[B] (X →ₗ[ℤ] B) :=
+  (tangentAddHomEquiv.trans
+    ((AddEquiv.additiveMultiplicative X).addMonoidHomCongrLeftLinearEquiv B (B := B))).trans
+      (addMonoidHomLequivInt B)
+
+variable {R X B}
+
+/-- The additive map of a tangent vector consists of the derivatives of the characters. -/
+@[simp]
+theorem tangentLinearEquiv_apply
+    (d : Derivation R (MonoidAlgebra R (Multiplicative X))
+      (CounitAlgebra R (MonoidAlgebra R (Multiplicative X)) B)) (x : X) :
+    tangentLinearEquiv R X B d x =
+      CounitAlgebra.algEquivSelf R (MonoidAlgebra R (Multiplicative X)) B
+        (d (MonoidAlgebra.single (.ofAdd x) 1)) := by
+  rw [tangentLinearEquiv, LinearEquiv.trans_apply]
+  -- Comparing the additive instances on X and Additive (Multiplicative X) needs unfolding.
+  erw [LinearEquiv.trans_apply, addMonoidHomLequivInt_apply, AddMonoidHom.coe_toIntLinearMap,
+    AddEquiv.addMonoidHomCongrLeftLinearEquiv_apply,
+    AddEquiv.additiveMultiplicative_symm_apply, tangentAddHomEquiv_apply,
+    characterToTangentDual_apply, toMul_ofMul]
+
+/-- The tangent vector of an additive map `c` differentiates the character `x` to `c x`. -/
+-- Apply before the underlying algebra equivalence is unfolded.
+@[simp↓]
+theorem algEquivSelf_tangentLinearEquiv_symm_single (c : X →ₗ[ℤ] B) (x : X) :
+    CounitAlgebra.algEquivSelf R (MonoidAlgebra R (Multiplicative X)) B
+      ((tangentLinearEquiv R X B).symm c (MonoidAlgebra.single (.ofAdd x) 1)) = c x := by
+  rw [← tangentLinearEquiv_apply, LinearEquiv.apply_symm_apply]
+
+/-- **Naturality in the character group.** The differential of the homomorphism `D(Y) → D(X)` given
+by `f : X →+ Y` restricts the additive maps on `Y` along `f`. -/
+theorem tangentLinearEquiv_derivationComp_mapDomainBialgHom {Y : Type*} [AddCommGroup Y]
+    (f : X →+ Y) (d : Derivation R (MonoidAlgebra R (Multiplicative Y))
+      (CounitAlgebra R (MonoidAlgebra R (Multiplicative Y)) B)) :
+    tangentLinearEquiv R X B
+        (derivationComp (MonoidAlgebra.mapDomainBialgHom R f.toMultiplicative) d) =
+      tangentLinearEquiv R Y B d ∘ₗ f.toIntLinearMap := by
+  ext x
+  -- `simp` alone would unfold `CounitAlgebra.algEquivSelf`.
+  simp only [tangentLinearEquiv_apply, algEquivSelf_derivationComp_apply, LinearMap.comp_apply,
+    AddMonoidHom.coe_toIntLinearMap, BialgHom.coe_toAlgHom, MonoidAlgebra.mapDomainBialgHom_single,
+    AddMonoidHom.toMultiplicative_apply_apply, toAdd_ofAdd]
+
+end Tangent
 
 end TauCeti.DiagonalizableGroup

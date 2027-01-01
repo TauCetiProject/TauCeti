@@ -45,6 +45,11 @@ abbrev inverseImageStructurePresheaf : TopCat.Presheaf CommRingCat.{u} X :=
 def inverseImageStructurePresheafHom : f.inverseImageStructurePresheaf ⟶ X.presheaf :=
   ((TopCat.Presheaf.pullbackPushforwardAdjunction CommRingCat f.base).homEquiv _ _).symm f.c
 
+/-- The inverse-image structure sheaf, realized by sheafifying the inverse-image
+presheaf of commutative rings. -/
+abbrev inverseImageStructureSheaf : TopCat.Sheaf CommRingCat.{u} X :=
+  (presheafToSheaf _ CommRingCat.{u}).obj f.inverseImageStructurePresheaf
+
 /-- The adjunction unit followed by the pushforward of the structural morphism is `f.c`. -/
 @[reassoc (attr := simp)]
 lemma unit_app_comp_pushforward_map_inverseImageStructurePresheafHom :

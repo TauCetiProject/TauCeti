@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.TietzeExtension
+import Mathlib.Topology.Compactification.OnePoint.Basic
 
 /-!
-# Tietze extension with prescribed constant values
+# Variants of the Tietze extension theorem
 
 Let `e : X₁ → X` be a closed embedding into a normal space and let `s` and `t` be disjoint closed
 subsets of `X`. A continuous function `f` on `X₁` with values in a space satisfying the Tietze
@@ -31,6 +32,10 @@ injective, a continuous map `f` from `K` to a space with the Tietze extension pr
 for a continuous `χ` on `X` exactly when it is constant on the fibres of `p`
 (`ContinuousMap.exists_comp_eq_iff_factorsThrough`).
 
+In a locally compact Hausdorff space, a map continuous on a compact set `K`, with values in a
+topological real module that has the Tietze extension property, agrees on `K` with a continuous map
+of compact support (`ContinuousOn.exists_continuous_hasCompactSupport_eqOn`).
+
 ## References
 
 * J. R. Munkres, *Topology*, 2nd ed., Prentice Hall (2000), §35, Theorem 35.1.
@@ -48,9 +53,9 @@ public section
 
 open Set
 
-namespace ContinuousMap
-
 universe u₁ u v
+
+namespace ContinuousMap
 
 variable {X₁ : Type u₁} [TopologicalSpace X₁] {X : Type u} [TopologicalSpace X] [NormalSpace X]
   {Y : Type v} [TopologicalSpace Y] [TietzeExtension.{u, v} Y] {e : X₁ → X}
@@ -127,3 +132,24 @@ theorem surjective_compRightAlgHom_of_isClosedEmbedding (R : Type*) {A : Type v}
   simpa [compRightAlgHom_apply] using surjective_comp_of_isClosedEmbedding he f
 
 end ContinuousMap
+
+/-- **Compactly supported extension.** In a locally compact Hausdorff space, a map continuous on a
+compact set `K`, with values in a topological real module that has the Tietze extension property,
+agrees on `K` with a continuous map of compact support: extend it to the one-point compactification,
+which is normal, and multiply by a compactly supported Urysohn cutoff equal to `1` on `K`. -/
+theorem ContinuousOn.exists_continuous_hasCompactSupport_eqOn {X : Type u} {E : Type v}
+    [TopologicalSpace X] [T2Space X] [LocallyCompactSpace X] [TopologicalSpace E] [AddCommMonoid E]
+    [Module ℝ E] [ContinuousSMul ℝ E] [TietzeExtension.{u, v} E] {u : X → E} {K : Set X}
+    (hu : ContinuousOn u K) (hK : IsCompact K) :
+    ∃ g : X → E, Continuous g ∧ HasCompactSupport g ∧ EqOn g u K := by
+  have : CompactSpace K := isCompact_iff_compactSpace.1 hK
+  have he : Topology.IsClosedEmbedding fun x : K ↦ ((x : X) : OnePoint X) :=
+    (OnePoint.continuous_coe.comp continuous_subtypeVal).isClosedEmbedding
+      (OnePoint.coe_injective.comp Subtype.val_injective)
+  obtain ⟨g, hg⟩ := ContinuousMap.exists_extension' he ⟨_, hu.domRestrict⟩
+  obtain ⟨χ, hχ, -, hχc, -⟩ :=
+    exists_continuous_one_zero_of_isCompact hK isClosed_empty (disjoint_empty _)
+  refine ⟨fun x ↦ χ x • g x, χ.continuous.smul (g.continuous.comp OnePoint.continuous_coe),
+    hχc.smul_right, fun x hx ↦ ?_⟩
+  have h : g x = u x := congrFun hg ⟨x, hx⟩
+  simp only [hχ hx, Pi.one_apply, one_smul, h]

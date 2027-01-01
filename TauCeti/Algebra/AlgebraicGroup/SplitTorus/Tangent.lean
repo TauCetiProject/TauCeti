@@ -5,12 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Basis.Defs
-public import Mathlib.LinearAlgebra.FreeModule.Basic
-public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Tangent
-import Mathlib.Algebra.Module.Equiv.Basic
-import Mathlib.LinearAlgebra.Finsupp.LSum
-import TauCeti.Algebra.Module.Submodule.Union
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Tangent.Cocharacter
+import TauCeti.Algebra.Group.Hom.Avoidance
+import TauCeti.Algebra.Module.Equiv.AddMonoidHom
 
 /-!
 # Tangent coordinates of a split torus
@@ -18,23 +15,37 @@ import TauCeti.Algebra.Module.Submodule.Union
 For the standard character lattice `I →₀ ℤ` of any rank and a coefficient ring B,
 evaluation on coordinate monomials identifies the tangent space with `I → B`.
 The coordinate vectors are the differentials of the coordinate cocharacters.
-The injectivity and separation results hold for any free character lattice.
+For any free character lattice and coefficients in a ring `B` of characteristic zero,
+the character differential is injective and each finite set of characters admits
+a separating tangent vector. In finite rank, evaluation on the tangent basis tests
+whether a linear functional is the differential of a character.
 
 ## Main declarations
 
 * `derivation_ext`: coordinate monomials determine tangent derivations, even in infinite rank.
 * `tangentLinearEquiv`: the coordinate equivalence over any ring of coefficients.
-* `tangentBasis_apply`: the basis vectors are the coordinate-cocharacter differentials.
+* `tangentLinearEquiv_derivationComp_cocharacter`: coordinates of a cocharacter differential.
+* `tangentBasis_apply`: in finite rank the basis vectors are coordinate-cocharacter differentials.
+* `existsUnique_characterToTangentDual_eq_iff`: in finite rank and characteristic zero
+  a functional is a character differential precisely when all its basis values are integers.
 * `algEquivSelf_tangentBasis_single`: a basis vector differentiates a character to its exponent.
-* `algEquivSelf_apply_single`: the value of a tangent vector on a character in coordinates.
-* `exists_derivation_ne_zero` and `Set.Finite.exists_splitTorus_derivation_injOn`: in
+* `Derivation.algEquivSelf_apply_single`: differentiation of a character in coordinates.
+* `exists_derivation_apply_single_ne_zero` and `Set.Finite.exists_splitTorus_derivation_injOn`: in
   characteristic zero some tangent vector does not kill a given nontrivial character, or separates
   a given finite set of characters.
 * `tangentLinearEquiv_symm_apply`: the finite coordinate decomposition.
 * `algEquivSelf_tangentLinearEquiv_symm_single`: the value on a character of the tangent vector with
   given coordinates.
-* `range_derivationCompLieHom`: the tangent image is spanned by the cocharacter differentials.
+* `range_derivationCompLieHom`: in finite rank the cocharacter differentials span the image.
 * `linearIndependent_derivationCompLieHom_cocharacter`: independence under injective differentials.
+
+## References
+
+The inverse coordinate formula generalizes the symplectic similitude computation
+(Forgejo PR #23468, commit 91e17ee9cf11c055b5f1652af50eef99e3660c1a).
+The finite sum formula for `Derivation.algEquivSelf_apply_single` adapts the
+general linear weight computation (Forgejo PR #23639, commit
+302e254ffe4bdecdaa1ac7cfdb38ef58cb6794a1).
 -/
 
 public section
@@ -76,10 +87,10 @@ theorem characterToTangentDual_injective [CharZero B] :
 
 /-- Every nontrivial character of a split torus has nonzero differential on some tangent vector,
 when the coefficients have characteristic zero. -/
-theorem exists_derivation_ne_zero [CharZero B] {x : X} (hx : x ≠ 1) :
+theorem exists_derivation_apply_single_ne_zero [CharZero B] {x : X} (hx : x ≠ 1) :
     ∃ d : Derivation R A C,
       CounitAlgebra.algEquivSelf R A B (d (MonoidAlgebra.single x 1)) ≠ 0 := by
-  have hx' : Additive.ofMul x ≠ 0 := fun h ↦ hx (Additive.ofMul.injective h)
+  have hx' : Additive.ofMul x ≠ 0 := mt ofMul_eq_zero.mp hx
   have hd := (characterToTangentDual_injective R B).ne hx'
   rw [map_zero] at hd
   obtain ⟨d, hd⟩ := DFunLike.ne_iff.mp hd
@@ -88,8 +99,8 @@ theorem exists_derivation_ne_zero [CharZero B] {x : X} (hx : x ≠ 1) :
 
 end
 
-/-- **Some tangent vector of a split torus separates any finite set of characters** in
-characteristic zero. -/
+/-- If the coefficient ring `B` has characteristic zero, **each finite set of characters** of a
+split torus admits a tangent vector separating its elements. -/
 theorem _root_.Set.Finite.exists_splitTorus_derivation_injOn
     [CommSemiring R] [Ring B] [Algebra R B] [CharZero B]
     {s : Set X} (hs : s.Finite) :
@@ -97,31 +108,18 @@ theorem _root_.Set.Finite.exists_splitTorus_derivation_injOn
       s.InjOn fun x ↦ CounitAlgebra.algEquivSelf R A B (d (MonoidAlgebra.single x 1)) := by
   have : HasUniqueDiv (Additive X) := .of_isTorsionFree ℤ _
   obtain ⟨d, hd⟩ := (hs.image Additive.ofMul).exists_injOn_apply_of_injective
-    (characterToTangentDual R B (X := X)) (characterToTangentDual_injective R B)
+    (LinearMap.toAddMonoidHom'.comp (characterToTangentDual R B (X := X)))
+    (LinearMap.toAddMonoidHom_injective.comp (characterToTangentDual_injective R B))
   refine ⟨d, fun x hx y hy h ↦ Additive.ofMul.injective (hd ?_ ?_ ?_)⟩
   · exact Set.mem_image_of_mem Additive.ofMul hx
   · exact Set.mem_image_of_mem Additive.ofMul hy
-  · simpa only [characterToTangentDual_apply, toMul_ofMul] using h
+  · simpa only [AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom'_apply,
+      LinearMap.toAddMonoidHom_coe, characterToTangentDual_apply, toMul_ofMul] using h
 
 end
 
 local notation "A" => MonoidAlgebra R (Multiplicative (I →₀ ℤ))
 local notation "C" => CounitAlgebra R A B
-
--- A character of the standard torus is written multiplicatively, but its
--- exponent is a vector in an additive lattice. Precompose to remove both tags.
-private def exponentHomEquiv {X : Type*} [AddMonoid X] [Semiring B] :
-    (Additive (Multiplicative X) →+ B) ≃ₗ[B] (X →+ B) :=
-  ((AddEquiv.additiveMultiplicative X).addMonoidHomCongrLeft (N := B)).toLinearEquiv
-    fun _ _ ↦ rfl
-
-private theorem exponentHomEquiv_apply {X : Type*} [AddMonoid X] [Semiring B]
-    (f : Additive (Multiplicative X) →+ B) (x : X) :
-    exponentHomEquiv f x = f (.ofMul (.ofAdd x)) := rfl
-
-private theorem exponentHomEquiv_symm_apply {X : Type*} [AddMonoid X] [Semiring B]
-    (f : X →+ B) (x : Multiplicative X) :
-    exponentHomEquiv.symm f (.ofMul x) = f x.toAdd := rfl
 
 section
 
@@ -134,11 +132,13 @@ theorem derivation_ext {d e : Derivation R A C}
     (h : ∀ i, d (MonoidAlgebra.single (Multiplicative.ofAdd (Finsupp.single i 1)) 1) =
       e (MonoidAlgebra.single (Multiplicative.ofAdd (Finsupp.single i 1)) 1)) : d = e := by
   apply tangentAddHomEquiv.injective
-  apply (exponentHomEquiv (X := I →₀ ℤ) (B := B)).injective
+  apply ((AddEquiv.additiveMultiplicative (I →₀ ℤ)).addMonoidHomCongrLeftLinearEquiv
+    B (B := B)).injective
   apply Finsupp.addHom_ext'
   intro i
   apply AddMonoidHom.ext_int
-  simp only [AddMonoidHom.comp_apply, Finsupp.singleAddHom_apply, exponentHomEquiv_apply,
+  simp only [AddMonoidHom.comp_apply, Finsupp.singleAddHom_apply,
+    AddEquiv.addMonoidHomCongrLeftLinearEquiv_apply, AddEquiv.additiveMultiplicative_symm_apply,
     tangentAddHomEquiv_apply, characterToTangentDual_apply, toMul_ofMul, h i]
 
 end
@@ -150,8 +150,7 @@ variable [CommSemiring R] [Ring B] [Algebra R B]
 /-- Evaluation on the coordinate monomials identifies the tangent space of a split
 torus with the corresponding power of any coefficient ring. -/
 def tangentLinearEquiv : Derivation R A C ≃ₗ[B] (I → B) :=
-  tangentAddHomEquiv.trans <| exponentHomEquiv.trans <|
-    (addMonoidHomLequivInt B).trans (Finsupp.llift B ℤ B I).symm
+  DiagonalizableGroup.tangentLinearEquiv R (I →₀ ℤ) B ≪≫ₗ (Finsupp.llift B ℤ B I).symm
 
 /-- The tangent coordinates are the values on the standard character monomials. -/
 @[simp]
@@ -159,9 +158,8 @@ theorem tangentLinearEquiv_apply (d : Derivation R A C) (i : I) :
     tangentLinearEquiv d i =
       CounitAlgebra.algEquivSelf R A B
         (d (MonoidAlgebra.single (Multiplicative.ofAdd (Finsupp.single i 1)) 1)) := by
-  simp only [tangentLinearEquiv, LinearEquiv.trans_apply, Finsupp.llift_symm_apply,
-    addMonoidHomLequivInt_apply, AddMonoidHom.coe_toIntLinearMap, exponentHomEquiv_apply,
-    tangentAddHomEquiv_apply, characterToTangentDual_apply, toMul_ofMul]
+  rw [tangentLinearEquiv, LinearEquiv.trans_apply, Finsupp.llift_symm_apply,
+    DiagonalizableGroup.tangentLinearEquiv_apply]
 
 /-- The tangent vector of a split torus with coordinates `v` takes the character `x` to
 `∑ᵢ xᵢ vᵢ`. -/
@@ -171,14 +169,17 @@ theorem algEquivSelf_tangentLinearEquiv_symm_single (v : I → B)
     CounitAlgebra.algEquivSelf R A B
       ((tangentLinearEquiv (R := R) (B := B)).symm v (MonoidAlgebra.single x 1)) =
         x.toAdd.sum fun i c ↦ c • v i := by
-  simp only [tangentLinearEquiv, LinearEquiv.trans_symm, LinearEquiv.trans_apply,
-    tangentAddHomEquiv_symm_apply_single, exponentHomEquiv_symm_apply,
-    addMonoidHomLequivInt_symm_apply, LinearMap.toAddMonoidHom_coe,
-    LinearEquiv.symm_symm, Finsupp.llift_apply, Finsupp.lift_apply]
+  obtain ⟨x, rfl⟩ := Multiplicative.ofAdd.surjective x
+  have h : (tangentLinearEquiv (R := R) (B := B)).symm v =
+      (DiagonalizableGroup.tangentLinearEquiv R (I →₀ ℤ) B).symm (Finsupp.llift B ℤ B I v) := by
+    simp [tangentLinearEquiv]
+  -- `simp` alone would unfold `CounitAlgebra.algEquivSelf` before it finds this value.
+  rw [h, DiagonalizableGroup.algEquivSelf_tangentLinearEquiv_symm_single]
+  simp [Finsupp.lift_apply]
 
 /-- A tangent vector of a split torus differentiates the character `x` to the combination of its
 coordinates whose coefficients are the exponents of `x`. -/
-theorem algEquivSelf_apply_single [Fintype I] (d : Derivation R A C)
+theorem _root_.Derivation.algEquivSelf_apply_single [Fintype I] (d : Derivation R A C)
     (x : Multiplicative (I →₀ ℤ)) :
     CounitAlgebra.algEquivSelf R A B (d (MonoidAlgebra.single x 1)) =
       ∑ i, (x.toAdd i : B) * tangentLinearEquiv d i := by
@@ -195,16 +196,21 @@ private def coordinateDerivation (i : I) : Derivation R A C :=
 private theorem algEquivSelf_coordinateDerivation_single (i : I) (x : Multiplicative (I →₀ ℤ)) :
     CounitAlgebra.algEquivSelf R A B
       (coordinateDerivation (R := R) (B := B) i (MonoidAlgebra.single x 1)) = (x.toAdd i : B) := by
-  simpa only [coordinateDerivation, characterToTangentDual_apply,
+  simpa only [coordinateDerivation, characterToTangentDual_apply, zsmul_one,
     toMul_ofMul, AddMonoidHom.coe_toMultiplicative, Function.comp_apply, toAdd_ofAdd,
     FunLike.evalAddMonoidHom_apply] using characterToTangentDual_cocharacter R B
-      (Additive.ofMul x) (FunLike.evalAddMonoidHom (I →₀ ℤ) i).toMultiplicative
+      (Additive.ofMul x) (FunLike.evalAddMonoidHom (I →₀ ℤ) i).toMultiplicative 1
 
-private theorem tangentLinearEquiv_coordinateDerivation [DecidableEq I] (i j : I) :
-    tangentLinearEquiv (coordinateDerivation (R := R) (B := B) i) j =
-      if i = j then 1 else 0 := by
-  rw [tangentLinearEquiv_apply, algEquivSelf_coordinateDerivation_single, toAdd_ofAdd,
-    Finsupp.single_apply]
+/-- The coordinate cocharacter differential is one on its own coordinate and zero on
+the others. The index type may be infinite. -/
+@[simp↓]
+theorem tangentLinearEquiv_derivationComp_cocharacter [DecidableEq I] (i j : I) :
+    tangentLinearEquiv (derivationComp
+      ((BialgHom.id R A).cocharacter (FunLike.evalAddMonoidHom (I →₀ ℤ) i).toMultiplicative)
+      ((MultiplicativeGroup.tangentLinearEquiv (R := R) (B := B)).symm 1)) j =
+        if i = j then 1 else 0 := by
+  rw [tangentLinearEquiv_apply, ← coordinateDerivation, algEquivSelf_coordinateDerivation_single,
+    toAdd_ofAdd, Finsupp.single_apply]
   simp only [Int.cast_ite, Int.cast_one, Int.cast_zero]
 
 /-- The tangent basis of a split torus, indexed by its coordinate cocharacters. -/
@@ -236,9 +242,7 @@ theorem tangentBasis_apply [Finite I] (i : I) :
   apply (tangentLinearEquiv (R := R) (B := B) (I := I)).injective
   simp only [tangentBasis, Module.Basis.coe_ofEquivFun, LinearEquiv.apply_symm_apply]
   ext j
-  rw [tangentLinearEquiv_apply]
-  simpa only [coordinateDerivation, tangentLinearEquiv_apply, Pi.single_apply, eq_comm] using
-    (tangentLinearEquiv_coordinateDerivation (R := R) (B := B) i j).symm
+  simp only [tangentLinearEquiv_derivationComp_cocharacter, Pi.single_apply, eq_comm]
 
 /-- The tangent basis vector of index `i` of a split torus differentiates the character `x` to its
 `i`-th exponent. -/
@@ -248,6 +252,30 @@ theorem algEquivSelf_tangentBasis_single [Finite I] (i : I) (x : Multiplicative 
       (tangentBasis (R := R) (B := B) i (MonoidAlgebra.single x 1)) = (x.toAdd i : B) := by
   rw [tangentBasis_apply]
   exact algEquivSelf_coordinateDerivation_single i x
+
+/-- In finite rank and characteristic zero the values on the coordinate cocharacters
+determine whether a functional is the differential of a character. The integer values
+reconstruct its unique exponent vector. -/
+theorem existsUnique_characterToTangentDual_eq_iff [Finite I] [CharZero B]
+    (φ : Module.Dual B (Derivation R A C)) :
+    (∃! m, characterToTangentDual R B m = φ) ↔
+      ∀ i, ∃ n : ℤ, φ (tangentBasis i) = (n : B) := by
+  constructor
+  · rintro ⟨m, rfl, _⟩ i
+    exact ⟨m.toMul.toAdd i, by
+      rw [characterToTangentDual_apply, algEquivSelf_tangentBasis_single]⟩
+  · intro h
+    choose n hn using h
+    let x := Finsupp.equivFunOnFinite.symm n
+    let m := Additive.ofMul (Multiplicative.ofAdd x)
+    have hm : characterToTangentDual R B m = φ := by
+      apply (tangentBasis (R := R) (B := B) (I := I)).ext
+      intro i
+      rw [characterToTangentDual_apply, algEquivSelf_tangentBasis_single, hn]
+      simp only [m, toMul_ofMul, toAdd_ofAdd, x, Finsupp.coe_equivFunOnFinite_symm]
+    have : Module.Free ℤ (Additive (Multiplicative (I →₀ ℤ))) :=
+      inferInstanceAs (Module.Free ℤ (I →₀ ℤ))
+    exact ⟨m, hm, fun k hk ↦ characterToTangentDual_injective R B (hk.trans hm.symm)⟩
 
 /-- Every tangent vector is the sum of its coordinate values times the coordinate
 cocharacter differentials. -/
@@ -308,7 +336,7 @@ theorem linearIndependent_derivationCompLieHom_cocharacter (π : H →ₐc[R] A)
     convert Pi.linearIndependent_single_one I B using 1
     ext i j
     simp only [Function.comp_apply, LinearEquiv.coe_toLinearMap,
-      tangentLinearEquiv_coordinateDerivation, Pi.single_apply, eq_comm]
+      coordinateDerivation, tangentLinearEquiv_derivationComp_cocharacter, Pi.single_apply, eq_comm]
   simpa only [Function.comp_def, LieHom.coe_toLinearMap,
     derivationCompLieHom_coordinateDerivation] using
     hw.map' (derivationCompLieHom (B := B) π).toLinearMap (LinearMap.ker_eq_bot.mpr hπ)

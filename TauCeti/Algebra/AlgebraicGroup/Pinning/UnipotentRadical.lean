@@ -140,7 +140,7 @@ theorem IsPositiveRoot.cotangentLinearEquiv_mem_lieSubalgebra_unipotentRadical
         (B := k) := by
   obtain ⟨hw, hαB⟩ := (T.isPositiveRoot_iff B α).mp hα
   -- A tangent vector `τ` of the torus on which the root `α` does not vanish.
-  obtain ⟨e, he⟩ := SplitTorus.exists_derivation_ne_zero (R := k) (B := k)
+  obtain ⟨e, he⟩ := SplitTorus.exists_derivation_apply_single_ne_zero (R := k) (B := k)
     ((Derivation.mem_nontrivialAdjointWeights ..).mp hw).1
   obtain ⟨c, hc, hbr⟩ : ∃ c : k, c ≠ 0 ∧ ⁅derivationComp (B := k) T.coordinateMap.hom e,
       Derivation.cotangentLinearEquiv (B := k) x⁆ =

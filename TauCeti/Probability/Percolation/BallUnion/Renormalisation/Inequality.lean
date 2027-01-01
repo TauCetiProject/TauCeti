@@ -14,7 +14,7 @@ import TauCeti.Analysis.Normed.Module.CoveringNumber
 import TauCeti.MeasureTheory.Measure.Haar.Cube
 import TauCeti.MeasureTheory.Measure.Haar.Prod.Ball
 import TauCeti.Probability.PointProcess.Poisson.Independence
-import TauCeti.Probability.PointProcess.Poisson.Laplace
+import TauCeti.Probability.PointProcess.Poisson.Superposition.Law
 
 /-!
 # The renormalisation inequality for the Poisson Boolean model
@@ -53,6 +53,7 @@ the sphere of radius `10` and one of the sphere of radius `80`, each at scale `1
   probability that a ball centred outside `B(x, 10 α)` meets `B(x, 9 α)`.
 * `TauCeti.Probability.IsPoissonRandomMeasure.measure_le_clusterDiam_le`: the bound on the diameter.
 * `MeasureTheory.Measure.renormProb_le`: the bound at a fixed scale.
+* `MeasureTheory.Measure.renormProb_add_le`: the effect of raising the intensity, at a fixed scale.
 * `MeasureTheory.Measure.renormProb_volume_ten_mul_le`,
   `TauCeti.Probability.IsPoissonRandomMeasure.measure_le_clusterDiam_volume_le`,
   `MeasureTheory.Measure.renormProb_volume_le`: the three bounds for Lebesgue measure on a
@@ -118,6 +119,38 @@ theorem renormProb_le (m : Measure E) [SigmaFinite m] (γ : ℝ≥0)
         (isPoissonRandomMeasure_poissonLaw _).measure_apply_ne_zero_le _
     _ = γ * m (ball 0 (10 * α)) * ν (Ioi 0) := by
         rw [smul_apply, prod_prod, ENNReal.smul_def, smul_eq_mul, mul_assoc]
+
+/-- **Changing the intensity.** At a fixed scale, raising the intensity from `γ` to `γ + η` raises
+the renormalisation probability by at most the mean number of new balls of positive radius centred
+in `ball 0 (10 * α)`. -/
+theorem renormProb_add_le [LocallyConnectedSpace E] [SecondCountableTopology E]
+    [OpensMeasurableSpace E] (m : Measure E) [SigmaFinite m] (γ η : ℝ≥0) (ν : Measure ℝ)
+    [SigmaFinite ν] (α : ℝ) :
+    m.renormProb (γ + η) ν α ≤ m.renormProb γ ν α + η * m (ball 0 (10 * α)) * ν (Ioi 0) := by
+  have hη := isPoissonRandomMeasure_poissonLaw (η • m.prod ν)
+  have := (isPoissonRandomMeasure_poissonLaw (γ • m.prod ν)).isProbabilityMeasure
+  have := hη.isProbabilityMeasure
+  let A : Set (Measure (E × ℝ)) := {μ | μ.RenormEvent 0 α}
+  let B : Set (Measure (E × ℝ)) := {μ | μ (ball 0 (10 * α) ×ˢ Ioi 0) ≠ 0}
+  calc m.renormProb (γ + η) ν α
+      = ((γ • m.prod ν).poissonLaw.prod (η • m.prod ν).poissonLaw)
+          ((fun q ↦ q.1 + q.2) ⁻¹' A) := by
+        simp only [renormProb_def, add_smul, poissonLaw_add]
+        exact map_apply (by fun_prop) (measurableSet_setOf_renormEvent 0 α)
+    _ ≤ ((γ • m.prod ν).poissonLaw.prod (η • m.prod ν).poissonLaw) (A ×ˢ univ ∪ univ ×ˢ B) := by
+        -- The event at `γ + η` needs either the event at `γ` or a new ball near the origin.
+        refine measure_mono fun q hq ↦ or_iff_not_imp_right.2 fun hB ↦ ⟨?_, mem_univ _⟩
+        have h0 : q.2 (ball 0 (10 * α) ×ˢ Ioi 0) = 0 := by
+          by_contra h0
+          exact hB ⟨mem_univ _, h0⟩
+        exact (renormEvent_add_iff_of_measure_eq_zero h0).1 hq
+    _ ≤ m.renormProb γ ν α + (η • m.prod ν).poissonLaw B := by
+        refine (measure_union_le _ _).trans_eq ?_
+        rw [prod_prod, prod_prod, measure_univ, measure_univ, mul_one, one_mul, renormProb_def]
+    _ ≤ m.renormProb γ ν α + (η • m.prod ν) (ball 0 (10 * α) ×ˢ Ioi 0) := by
+        gcongr
+        exact hη.measure_apply_ne_zero_le _
+    _ = _ := by rw [smul_apply, prod_prod, ENNReal.smul_def, smul_eq_mul, mul_assoc (η : ℝ≥0∞)]
 
 end Prob
 

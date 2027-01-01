@@ -13,7 +13,7 @@ public import TauCeti.GroupTheory.GroupAction.Quotient.Equiv
 public import TauCeti.GroupTheory.Subgroup.PartialGraph
 public import TauCeti.GroupTheory.Subgroup.RightMulAction
 import TauCeti.GroupTheory.GroupAction.Free
-import TauCeti.GroupTheory.GroupAction.Quotient.Basic
+import TauCeti.GroupTheory.GroupAction.Orbit.Sigma
 import TauCeti.GroupTheory.GroupAction.Transitive
 import TauCeti.GroupTheory.QuotientGroup.Basic
 
@@ -141,13 +141,12 @@ theorem exists_equiv_sigma_quotient_partialGraph (G H : Type*) [Group G] [Group 
   have he : ∃ e : (Σ i, (G × H) ⧸ S i) ≃ X,
       (∀ i a, e ⟨i, QuotientGroup.mk a⟩ = a • r i) ∧
         ∀ (a : G × H) q, e (a • q) = a • e q := by
-    refine ⟨(selfEquivSigmaOrbitsQuotientStabilizer' (G × H) X hr).symm,
-      selfEquivSigmaOrbitsQuotientStabilizer'_symm_mk hr, ?_⟩
-    rintro a ⟨i, q⟩
-    obtain ⟨b, rfl⟩ := QuotientGroup.mk_surjective q
-    rw [Sigma.smul_mk, MulAction.Quotient.smul_mk, smul_eq_mul,
-      selfEquivSigmaOrbitsQuotientStabilizer'_symm_mk,
-      selfEquivSigmaOrbitsQuotientStabilizer'_symm_mk, mul_smul]
+    have hb : Function.Bijective fun i ↦ (Quotient.mk'' (r i) : orbitRel.Quotient (G × H) X) := by
+      rw [funext hr]
+      exact Function.bijective_id
+    exact ⟨MulAction.sigmaQuotientStabilizerEquiv _ hb,
+      MulAction.sigmaQuotientStabilizerEquiv_mk _ hb,
+      MulAction.sigmaQuotientStabilizerEquiv_smul _ hb⟩
   have hs : S = fun i ↦ (φ i).partialGraph := funext hφ
   rw [hs] at he
   exact ⟨K, φ, he⟩

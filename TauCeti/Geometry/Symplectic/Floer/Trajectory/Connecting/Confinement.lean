@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Differential
+public import TauCeti.Geometry.Symplectic.Hamiltonian.NormSq.PeriodicOrbit
+import TauCeti.Analysis.Calculus.FDeriv.AffineNormSq
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Chart
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Finite
-import TauCeti.Geometry.Symplectic.Hamiltonian.NormSq.PeriodicOrbit
 import TauCeti.Geometry.Symplectic.Liouville.Radial.Basic
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.ContMDiff
 import TauCeti.Geometry.Symplectic.Manifold.FloerMaximumPrinciple
@@ -58,6 +59,12 @@ additional assumption, not implied by those of the a priori bound.
   `TauCeti.SymplecticForm.floerMatrix_submatrix_inclusion`: the connecting trajectories between
   orbits in the ball, and the entries of the Floer matrix between them, are the same in every set
   that contains the ball.
+* `TauCeti.SymplecticForm.floerMatrix_submatrix_periodicOrbitsInClosedBallEquiv`,
+  `TauCeti.SymplecticForm.hamiltonianAction_lt_of_floerMatrix_ne_zero_of_closedBall_subset`: if
+  moreover `ω(v, J₀ w) = ⟪v, w⟫` and the slope is a constant that is not an integer multiple of `π`,
+  the Floer matrix of every set containing the ball is that of the ball. If `H` is also one-periodic
+  in time and `J` is tamed by `ω` everywhere, its nonzero entries raise the action, also when the
+  set is not compact.
 * `TauCeti.SymplecticForm.nonempty_chartedSpace_connectingModuliSpace_univ`,
   `TauCeti.SymplecticForm.finite_connectingModuliSpace_univ_of_orbitConleyZehnderIndex_eq`: the
   moduli space of all connecting trajectories between two orbits in the ball, without a condition
@@ -280,22 +287,8 @@ private theorem exists_differentiable_eq_mul_norm_sq_add (hH₁ : Differentiable
     ∃ a' b' : ℝ → ℝ, Differentiable ℝ a' ∧ ∀ t x, R < ‖x‖ → H t x = a' t * ‖x‖ ^ 2 + b' t := by
   rcases subsingleton_or_nontrivial V with hV | hV
   · exact ⟨0, fun t ↦ H t 0, differentiable_const _, fun t x _ ↦ by simp [Subsingleton.elim x 0]⟩
-  obtain ⟨x₁, hx₁⟩ := exists_norm_eq V (show 0 ≤ |R| + 1 by positivity)
-  obtain ⟨x₂, hx₂⟩ := exists_norm_eq V (show 0 ≤ |R| + 2 by positivity)
-  have hR₁ : R < ‖x₁‖ := by rw [hx₁]; linarith [le_abs_self R]
-  have hR₂ : R < ‖x₂‖ := by rw [hx₂]; linarith [le_abs_self R]
-  have hne : ‖x₂‖ ^ 2 - ‖x₁‖ ^ 2 ≠ 0 := by
-    rw [hx₁, hx₂]
-    nlinarith [abs_nonneg R]
-  have hd (x : V) : Differentiable ℝ fun t ↦ H t x :=
-    hH₁.comp (differentiable_id.prodMk (differentiable_const x))
-  refine ⟨a, b, ?_, hH⟩
-  have ha : a = fun t ↦ (H t x₂ - H t x₁) / (‖x₂‖ ^ 2 - ‖x₁‖ ^ 2) := by
-    funext t
-    rw [hH t x₂ hR₂, hH t x₁ hR₁, eq_div_iff hne]
-    ring
-  rw [ha]
-  exact ((hd x₂).sub (hd x₁)).div_const _
+  exact ⟨a, b, differentiable_of_eq_mul_norm_sq_add
+    (fun x _ ↦ hH₁.comp (differentiable_id.prodMk (differentiable_const x))) hH, hH⟩
 
 /-- **The Floer matrix does not depend on the set containing the ball.** Under the assumptions of
 `TauCeti.SymplecticForm.IsConnectingTrajectory.norm_le`, the matrix of the Floer differential for
@@ -323,6 +316,63 @@ theorem floerMatrix_submatrix_inclusion {hH₂ : ContDiff ℝ 2 (uncurry H)}
   simp only [floerDegree_def]
 
 end Trajectories
+
+section ClosedBall
+
+variable {H : ℝ → V → ℝ} {J : ℝ → V → AlmostComplexStructure V} {K : Set V}
+  {J₀ : AlmostComplexStructure V} {a : ℝ} {b : ℝ → ℝ} (hg : ∀ v w, ω v (J₀ w) = ⟪v, w⟫)
+  (hR : 0 ≤ R) (ha : ∀ k : ℤ, a ≠ k * Real.pi) (hHR : ∀ t x, R < ‖x‖ → H t x = a * ‖x‖ ^ 2 + b t)
+  (hK : closedBall 0 R ⊆ K) {hH₂ : ContDiff ℝ 2 (uncurry H)}
+
+include hg hR ha hHR hK
+
+/-- An orbit has the same degree as an orbit in the ball and in `K`. -/
+@[simp]
+theorem floerDegree_periodicOrbitsInClosedBallEquiv (hH : ContDiff ℝ 2 (uncurry H))
+    (x : ω.periodicOrbitsIn H (closedBall 0 R)) :
+    floerDegree hH (periodicOrbitsInClosedBallEquiv hg hR ha hHR hK x) = floerDegree hH x := by
+  simp only [floerDegree_def, coe_periodicOrbitsInClosedBallEquiv]
+
+/-- Let `ω(v, J₀ w) = ⟪v, w⟫` for an almost complex structure `J₀`. For a Hamiltonian which is
+`a ‖x‖² + b(t)` outside the ball of radius `R`, with `a` not an integer multiple of `π`, and almost
+complex structures of contact type with `ω(v, J v) ≥ 0` there, the Floer matrix of the ball is that
+of every set `K` containing the ball, along the bijection of their orbits. -/
+theorem floerMatrix_submatrix_periodicOrbitsInClosedBallEquiv
+    (hJ : ∀ t, ContDiff ℝ (⊤ : ℕ∞) fun x ↦ (J t x).toLinearMap.toContinuousLinearMap)
+    (hJx : ∀ t x, R < ‖x‖ → ∀ v, ⟪x, J t x v⟫ = -ω x v)
+    (hJt : ∀ t x, R < ‖x‖ → ∀ v, 0 ≤ ω v (J t x v)) :
+    (ω.floerMatrix J K hH₂).submatrix (periodicOrbitsInClosedBallEquiv hg hR ha hHR hK)
+        (periodicOrbitsInClosedBallEquiv hg hR ha hHR hK) =
+      ω.floerMatrix J (closedBall 0 R) hH₂ := by
+  have he : ⇑(periodicOrbitsInClosedBallEquiv hg hR ha hHR hK) =
+      inclusion (periodicOrbitsIn_mono hK) :=
+    funext fun x ↦ Subtype.ext ((coe_periodicOrbitsInClosedBallEquiv hg hR ha hHR hK x).trans
+      (coe_inclusion (periodicOrbitsIn_mono hK) x).symm)
+  rw [he]
+  exact floerMatrix_submatrix_inclusion (a := fun _ ↦ a) hHR hJ hJx hJt hK
+
+/-- **The Floer differential raises the action.** Let `ω(v, J₀ w) = ⟪v, w⟫` for an almost complex
+structure `J₀`. For a Hamiltonian which is one-periodic in time and equal to `a ‖x‖² + b(t)` outside
+the ball of radius `R`, with `a` not an integer multiple of `π`, and almost complex structures which
+are tamed by `ω` everywhere and of contact type outside the ball, a nonzero entry of the Floer
+matrix of a set `K` containing the ball raises the action. The set `K` need not be compact; it can
+be all of `V`. -/
+theorem hamiltonianAction_lt_of_floerMatrix_ne_zero_of_closedBall_subset (hHper : Periodic H 1)
+    (hJ : ContDiff ℝ (⊤ : ℕ∞) (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
+    (hJx : ∀ t x, R < ‖x‖ → ∀ v, ⟪x, J t x v⟫ = -ω x v) (hJt : ∀ t x, ω.Tames (J t x))
+    {x y : ω.periodicOrbitsIn H K} (h : ω.floerMatrix J K hH₂ x y ≠ 0) :
+    ω.hamiltonianAction H x < ω.hamiltonianAction H y := by
+  let e := periodicOrbitsInClosedBallEquiv hg hR ha hHR hK
+  have h' : ω.floerMatrix J (closedBall 0 R) hH₂ (e.symm x) (e.symm y) ≠ 0 := by
+    rwa [← floerMatrix_submatrix_periodicOrbitsInClosedBallEquiv hg hR ha hHR hK
+      (fun t ↦ hJ.comp (contDiff_prodMk_right t)) hJx
+      (fun t x _ ↦ (hJt t x).symplecticForm_apply_apply_self_nonneg), Matrix.submatrix_apply,
+      e.apply_symm_apply, e.apply_symm_apply]
+  have hlt := hamiltonianAction_lt_of_floerMatrix_ne_zero hHper (hJ.of_le (by simp))
+    (isCompact_closedBall 0 R) (fun t x _ ↦ hJt t x) h'
+  rwa [coe_periodicOrbitsInClosedBallEquiv_symm, coe_periodicOrbitsInClosedBallEquiv_symm] at hlt
+
+end ClosedBall
 
 section Global
 

@@ -100,7 +100,7 @@ private theorem exists_smul_mem_derivedSeries_of_mem_range_rootSubgroupCoordinat
     ∃ n : ℤ, n ≠ 0 ∧ n • x ∈ LieAlgebra.derivedSeries ℤ _ 1 := by
   have hγ : SplitTorus.weightCharacter (D.coordinateRoot γ) ≠ 1 := by
     simp
-  obtain ⟨d, hd⟩ := SplitTorus.exists_derivation_ne_zero (R := ℤ) (B := ℤ) hγ
+  obtain ⟨d, hd⟩ := SplitTorus.exists_derivation_apply_single_ne_zero (R := ℤ) (B := ℤ) hγ
   refine ⟨_, hd, ?_⟩
   rw [← lie_cotangentDualLieEquiv_symm_derivationComp_of_mem_adjointWeightSpace d
     ((D.hasConjugationWeight_rootSubgroupCoordinateMap γ).range_dualCotangentMap_le hx)]
@@ -172,11 +172,7 @@ theorem derivedSeries_dual_cotangentSpace_one_eq_top (K : Type*) [CommRing K] [A
         obtain ⟨n, hn, h⟩ :=
           D.exists_smul_mem_derivedSeries_of_mem_range_rootSubgroupCoordinateMap hγ
         exact ⟨n, hunit hn, h⟩
-  let e : K ⊗[ℤ] L ≃ₗ⁅K⁆
-      Module.Dual K (Bialgebra.CotangentSpace K (K ⊗[ℤ] D.coordinateHopfAlgebra)) :=
-    (tangentScalarExtensionLieEquiv (R := ℤ) (H := D.coordinateHopfAlgebra) (B := K)).trans
-      ((tangentBaseChangeLieEquiv (R := ℤ) (K := K) (H := D.coordinateHopfAlgebra)).trans
-        cotangentDualLieEquiv.symm)
+  let e := cotangentDualBaseChangeLieEquiv ℤ K D.coordinateHopfAlgebra
   exact LieHom.derivedSeries_eq_top_of_surjective e.toLieHom e.surjective hK
 
 end TauCeti.DynkinType.ChevalleyDatum

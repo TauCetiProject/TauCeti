@@ -188,7 +188,7 @@ theorem tangentMatrix_derivationComp_of_weightTorus {R B σ H : Type*} [CommRing
   simp only [BialgHom.coe_toAlgHom]
   rw [← BialgHom.comp_apply π q, hπ, weightTorusCoordinateBialgHom_X, Matrix.diagonal_apply]
   split_ifs with hab
-  · rw [SplitTorus.algEquivSelf_apply_single]
+  · rw [Derivation.algEquivSelf_apply_single]
     simp only [toAdd_ofAdd, Finsupp.coe_equivFunOnFinite_symm]
   · simp only [map_zero]
 

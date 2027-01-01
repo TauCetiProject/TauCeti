@@ -36,6 +36,8 @@ notions agree.
   `x`, with `n ≠ 0`, is continuous at `x`.
 * `ContDiffOn.differentiableOn_iteratedFDeriv_of_isOpen`: a map `C^n` on an open set has
   differentiable iterated derivatives of order `m < n` there.
+* `ContDiffOn.differentiableWithinAt_of_inter`: a `C^n` map on `s ∩ O`, with `n ≠ 0` and `O` open,
+  is differentiable within `s` at the points of `s ∩ O`.
 * `ContDiffOn.continuousOn_fderivWithin_of_inter`: the derivative within a set of unique
   differentiability `s` of a `C¹` map on `s ∩ O`, for `O` open, is continuous on `s ∩ O`.
 * `ContDiffOn.exists_ball_norm_fderivWithin_sub_lt`: a `C^n` map on `s ∩ O`, with `n ≠ 0`, is
@@ -88,6 +90,12 @@ theorem ContDiffOn.differentiableOn_iteratedFDeriv_of_isOpen {m : ℕ} (hf : Con
   (hf.differentiableOn_iteratedFDerivWithin hmn hs.uniqueDiffOn).congr fun _ hx ↦
     (iteratedFDerivWithin_of_isOpen m hs hx).symm
 
+/-- If `f` is `C^n`, `n ≠ 0`, on the part `s ∩ O` of a set `s` in an open set `O`, it is
+differentiable within `s`, and not only within `s ∩ O`, at the points of `s ∩ O`. -/
+theorem ContDiffOn.differentiableWithinAt_of_inter {O : Set E} (hf : ContDiffOn 𝕜 n f (s ∩ O))
+    (hn : n ≠ 0) (hO : IsOpen O) (hx : x ∈ s ∩ O) : DifferentiableWithinAt 𝕜 f s x :=
+  (differentiableWithinAt_inter (hO.mem_nhds hx.2)).1 (hf.differentiableOn hn x hx)
+
 /-- If `f` is `C¹` on the part `s ∩ O` of a set of unique differentiability `s` in an open set `O`,
 its derivative within `s` is continuous on `s ∩ O`. -/
 theorem ContDiffOn.continuousOn_fderivWithin_of_inter {O : Set E} (hf : ContDiffOn 𝕜 n f (s ∩ O))
@@ -115,7 +123,7 @@ theorem ContDiffOn.exists_ball_norm_fderivWithin_sub_lt {O : Set E} {A : E →L[
   have hle := (Metric.ball_subset_ball (min_le_right δ₁ δ₂)).trans hballO
   refine ⟨min δ₁ δ₂, lt_min hδ₁ hδ₂, hle, fun y hy ↦ ⟨?_, ?_⟩⟩
   · simpa [dist_eq_norm] using hball₁ ⟨Metric.ball_subset_ball (min_le_left _ _) hy.2, hy.1⟩
-  · exact (hf.differentiableOn hn y ⟨hy.1, hle hy.2⟩).mono_of_mem_nhdsWithin (hmem (hle hy.2))
+  · exact hf.differentiableWithinAt_of_inter hn hO ⟨hy.1, hle hy.2⟩
 
 /-- A map `C^n` (`1 ≤ n`) on a set of unique differentiability `s` is, near each point of `s`,
 differentiable with a uniformly bounded derivative at the interior points of `s`. -/

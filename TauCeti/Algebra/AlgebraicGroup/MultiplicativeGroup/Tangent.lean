@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Points
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.CounitPoints
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.DerivationMap
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Naturality
+public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
 public import TauCeti.Algebra.DualNumber.Basic
 public import TauCeti.Algebra.Polynomial.Laurent.Basic
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Map
@@ -43,11 +46,9 @@ even when `B` is noncommutative. For commutative `B`, the tangent Lie bracket va
 
 ## References
 
-The construction follows the formal pattern of
-`TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Tangent`.
-Laurent evaluation at a unit and the dual-number derivation dictionary construct the inverse
-equivalence. Laurent-polynomial induction and the counit formula for `T` come from Mathlib's
-`Mathlib.Algebra.Polynomial.Laurent` and `Mathlib.RingTheory.Bialgebra.MonoidAlgebra`.
+The equivalence specializes `TauCeti.DiagonalizableGroup.tangentAddHomEquiv` to the integers
+via `AddMonoidAlgebra.toMultiplicativeBialgEquiv` and evaluates the resulting additive map
+at one. The dual-number description uses Laurent evaluation at a unit.
 -/
 
 public section
@@ -58,7 +59,7 @@ namespace TauCeti
 
 namespace MultiplicativeGroup
 
-open TauCeti.Bialgebra TrivSqZeroExt
+open TauCeti.Bialgebra _root_.TrivSqZeroExt
 
 universe u w
 
@@ -74,38 +75,32 @@ section Semiring
 
 variable [Semiring B] [Algebra R B]
 
-private lemma derivation_T_add (d : Derivation R H C) (m n : ℤ) :
-    d (LaurentPolynomial.T (m + n)) =
-      d (LaurentPolynomial.T m) + d (LaurentPolynomial.T n) := by
-  rw [LaurentPolynomial.T_add, Derivation.leibniz]
-  apply (CounitAlgebra.algEquivSelf R H B).injective
-  simp only [map_add, CounitAlgebra.algEquivSelf_smul, LaurentPolynomial.counit_T,
-    map_one, one_mul, add_comm]
-
-private def monomialValues (d : Derivation R H C) : ℤ →+ C where
-  toFun n := d (LaurentPolynomial.T n)
-  map_zero' := by simp
-  map_add' := derivation_T_add d
+private def monomialValues (d : Derivation R H C) : ℤ →+ B :=
+  (AddEquiv.additiveMultiplicative ℤ).addMonoidHomCongrLeft
+    (DiagonalizableGroup.tangentAddHomEquiv
+      (derivationComp (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).symm.toBialgHom d))
 
 private lemma monomialValues_apply (d : Derivation R H C) (n : ℤ) :
-    monomialValues d n = d (LaurentPolynomial.T n) :=
-  rfl
+    monomialValues d n = CounitAlgebra.algEquivSelf R H B (d (LaurentPolynomial.T n)) := by
+  rw [monomialValues, AddEquiv.addMonoidHomCongrLeft_apply, AddMonoidHom.comp_apply,
+    AddMonoidHom.coe_ofClass, AddEquiv.additiveMultiplicative_symm_apply,
+    DiagonalizableGroup.tangentAddHomEquiv_apply,
+    DiagonalizableGroup.characterToTangentDual_apply, toMul_ofMul,
+    algEquivSelf_derivationComp_apply, BialgHom.coe_toAlgHom, BialgEquiv.toBialgHom_eq_ofClass,
+    BialgHom.coe_ofClass, AddMonoidAlgebra.toMultiplicativeBialgEquiv_symm_single,
+    toAdd_ofAdd, LaurentPolynomial.T]
 
 /-- Two tangent derivations of the Laurent polynomial algebra are equal if they agree on `T`. -/
 @[ext]
 theorem derivation_ext {d e : Derivation R H C}
     (h : d (LaurentPolynomial.T 1) = e (LaurentPolynomial.T 1)) : d = e := by
-  have hT (n : ℤ) : d (LaurentPolynomial.T n) = e (LaurentPolynomial.T n) :=
-    DFunLike.congr_fun
-      (AddMonoidHom.ext_int (f := monomialValues d) (g := monomialValues e) h) n
-  apply Derivation.ext
-  intro p
-  induction p using LaurentPolynomial.induction_on' with
-  | add p q hp hq => simp only [map_add, hp, hq]
-  | C_mul_T n a =>
-      rw [Derivation.leibniz, Derivation.leibniz, hT]
-      rw [LaurentPolynomial.C_eq_algebraMap, Derivation.map_algebraMap,
-        Derivation.map_algebraMap]
+  suffices hm : monomialValues d = monomialValues e by
+    let f := AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ
+    apply derivationComp_injective_of_surjective f.symm.toBialgHom f.symm.surjective
+    apply DiagonalizableGroup.tangentAddHomEquiv.injective
+    exact ((AddEquiv.additiveMultiplicative ℤ).addMonoidHomCongrLeft (N := B)).injective hm
+  apply AddMonoidHom.ext_int
+  rw [monomialValues_apply, monomialValues_apply, h]
 
 private noncomputable def tangentCoordinate : Derivation R H C →ₗ[B] B where
   toFun d := CounitAlgebra.algEquivSelf R H B (d (LaurentPolynomial.T 1))
@@ -126,28 +121,24 @@ variable [Ring B] [Algebra R B]
 /-- A tangent derivation takes `Tⁿ` to the integer multiple `n • d(T)` of its value on `T`. -/
 theorem derivation_T_zsmul (d : Derivation R H C) (n : ℤ) :
     d (LaurentPolynomial.T n) = n • d (LaurentPolynomial.T 1) := by
+  apply (CounitAlgebra.algEquivSelf R H B).injective
+  rw [map_zsmul]
   simpa only [zsmul_one, Int.cast_id, monomialValues_apply] using
     map_zsmul (monomialValues d) n (1 : ℤ)
 
 private theorem tangentCoordinate_surjective :
     Function.Surjective (tangentCoordinate (R := R) (B := B)) := by
   intro b
-  let c : C := (CounitAlgebra.algEquivSelf R H B).symm b
-  let q : H →ₐ[R] DualNumber C := laurentEval (dualNumberUnit c)
-  have hq : (fstHom R C C).comp q = IsScalarTower.toAlgHom R H C := by
-    simp only [q, comp_laurentEval, map_fstHom_dualNumberUnit]
-    apply (laurentEval_unique 1 _ ?_).symm
-    simp only [IsScalarTower.toAlgHom_apply, CounitAlgebra.algebraMap_apply,
-      LaurentPolynomial.counit_T, ← CounitAlgebra.algebraMap_base R H B, map_one,
-      Units.val_one]
-  let d : Derivation R H C :=
-    (derivationToTrivSqZeroExtEquivLift R H C).symm ⟨q, hq⟩
-  refine ⟨d, ?_⟩
-  rw [tangentCoordinate_apply]
-  dsimp only [d]
-  rw [derivationToTrivSqZeroExtEquivLift_symm_apply]
-  simp only [q, laurentEval_T_one, coe_dualNumberUnit, snd_add, snd_one,
-    snd_inr, zero_add, c, AlgEquiv.apply_symm_apply]
+  let f := (zmultiplesHom B b).comp (AddEquiv.additiveMultiplicative ℤ).toAddMonoidHom
+  refine ⟨derivationComp (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom
+    (DiagonalizableGroup.tangentAddHomEquiv.symm f), ?_⟩
+  rw [tangentCoordinate_apply, algEquivSelf_derivationComp_apply, BialgHom.coe_toAlgHom,
+    BialgEquiv.toBialgHom_eq_ofClass, BialgHom.coe_ofClass, LaurentPolynomial.T,
+    AddMonoidAlgebra.toMultiplicativeBialgEquiv_single,
+    DiagonalizableGroup.tangentAddHomEquiv_symm_apply_single]
+  simp only [f, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom,
+    AddEquiv.additiveMultiplicative_apply, toMul_ofMul, toAdd_ofAdd, zmultiplesHom_apply,
+    one_zsmul]
 
 /-- **The tangent module at the identity of `𝔾ₘ` is free of rank one.** The equivalence sends
 a counit-valued derivation to its value on the Laurent generator `T`. -/
@@ -161,7 +152,10 @@ noncomputable def tangentLinearEquiv : Derivation R H C ≃ₗ[B] B :=
 theorem tangentLinearEquiv_apply (d : Derivation R H C) :
     tangentLinearEquiv d =
       CounitAlgebra.algEquivSelf R H B (d (LaurentPolynomial.T 1)) := by
-  rfl
+  have h := LinearEquiv.ofBijective_apply tangentCoordinate
+    (hf := ⟨fun _ _ h => derivation_ext ((CounitAlgebra.algEquivSelf R H B).injective h),
+      tangentCoordinate_surjective⟩) d
+  exact h.trans (tangentCoordinate_apply d)
 
 /-- The derivation corresponding to `b : B` takes the Laurent monomial `Tⁿ` to `n • b`.
 Values are transported to `B` through `CounitAlgebra.algEquivSelf`; in particular, the values
@@ -239,6 +233,16 @@ theorem derivationMulEquivTangentKer_tangentLinearEquiv_symm (b : B) :
     rw [derivationMulEquivTangentKer_apply_ofConv, WithConv.ofConv_toConv, toAdd_ofAdd]
     exact derivationToTrivSqZeroExtEquivLift_tangentLinearEquiv_symm b
 
+/-- The dual-number point `1 + ε d` of the tangent vector `d = tangentLinearEquiv.symm b` of `𝔾ₘ`
+is the dual-number unit `1 + ε b`. -/
+@[simp]
+theorem dualNumberPoint_tangentLinearEquiv_symm {R : Type u} [CommRing R] [Algebra R B] (b : B) :
+    ((tangentLinearEquiv (R := R) (B := B)).symm b).dualNumberPoint =
+      WithConv.toConv (laurentEval (dualNumberUnit b)) := by
+  refine WithConv.ofConv_injective (laurentEval_unique _ _ ?_)
+  rw [Derivation.dualNumberPoint_apply, tangentLinearEquiv_symm_apply_T, coe_dualNumberUnit,
+    LaurentPolynomial.counit_T, map_one, inl_one, one_zsmul]
+
 /-- **The tangent Lie algebra of `𝔾ₘ` is abelian.** -/
 @[simp]
 theorem tangent_bracket_eq_zero (d e : Derivation R H C) : ⁅d, e⁆ = 0 :=
@@ -282,5 +286,17 @@ theorem derivationMulEquivTangentKer_derivationComp_tangentLinearEquiv_symm
   exact (congrArg
     (BialgHom.mapDomain (A := DualNumber (Bialgebra.CounitAlgebra R H B)) l) hgm).trans
     (by rw [hb]; rfl)
+
+/-- The dual-number point `1 + ε dl(b)` attached to the differential of a cocharacter `l` on the
+tangent vector `b` of `𝔾ₘ` is the image of the dual-number unit `1 + ε b` under `l`. -/
+@[simp]
+theorem dualNumberPoint_derivationComp_tangentLinearEquiv_symm {R H B : Type*} [CommRing R]
+    [CommRing H] [HopfAlgebra R H] [CommRing B] [Algebra R B] (l : H →ₐc[R] LaurentPolynomial R)
+    (b : B) :
+    (derivationComp (B := B) l
+        ((MultiplicativeGroup.tangentLinearEquiv (R := R) (B := B)).symm b)).dualNumberPoint =
+      Cocharacter.pointsHom (DualNumber B) l (dualNumberUnit b) := by
+  rw [← Derivation.mapDomain_dualNumberPoint,
+    MultiplicativeGroup.dualNumberPoint_tangentLinearEquiv_symm, Cocharacter.pointsHom_apply]
 
 end BialgHom
