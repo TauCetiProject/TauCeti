@@ -169,14 +169,33 @@ theorem indFDRepLinearCharacterStabilizerEquiv_apply_mk (σ : Equiv.Perm α) (r 
         ((indFDRepForgetEquiv A).symm
           (Representation.IndV.mk (H).subtype ((forget₂ (FDRep k H) (Rep k H)).obj A).ρ σ r)) =
       MonoidAlgebra.single (σ⁻¹ a) ((ε σ⁻¹ : k) * r) := by
-  dsimp only [indFDRepLinearCharacterStabilizerEquiv]
-  -- `FDRep` and its image in `Rep` present the same scalar and module instances through
-  -- different projections. Use `erw` across this boundary, then compute on the ordinary line.
-  repeat erw [Representation.Equiv.trans_apply]
-  erw [Representation.Equiv.ofEq_apply, Representation.Equiv.apply_symm_apply]
-  erw [Representation.Equiv.ind_mk, Representation.Equiv.ofEq_apply,
-    Representation.Equiv.charTwist_apply, indCharTwistEquiv_mk]
-  rw [map_smul, indTrivialStabilizerEquiv_apply_mk, MonoidAlgebra.smul_single']
+  -- Cancel the small-carrier comparison before passing the generator through induction.
+  let x := Representation.IndV.mk (H).subtype ((forget₂ (FDRep k H) (Rep k H)).obj A).ρ σ r
+  let e := indFDRepForgetEquiv A
+  have hforget := Representation.Equiv.ofEq_apply (FDRep.forget₂_ρ (indFDRep A)).symm (e.symm x)
+  have hx := (congrArg e hforget).trans (e.apply_symm_apply x)
+  let ρ := Representation.trivial k H k
+  let τ := Representation.charTwist (ε.comp (H).subtype) ρ
+  have hA : ((forget₂ (FDRep k H) (Rep k H)).obj A).ρ = τ :=
+    (FDRep.forget₂_ρ A).trans ((FDRep.of_ρ' _).trans
+      (Representation.charTwist_trivial (ε.comp (H).subtype)).symm)
+  let i := Representation.Equiv.ofEq hA
+  have hind := (congrArg (i.ind (H).subtype) hx).trans
+    (Representation.Equiv.ind_mk (H).subtype i σ r)
+  have hgen := hind.trans (congrArg (Representation.IndV.mk (H).subtype τ σ)
+    (Representation.Equiv.ofEq_apply hA r))
+  have htwist := (congrArg (indCharTwistEquiv (H).subtype ε ρ) hgen).trans
+    (indCharTwistEquiv_mk (H).subtype ε ρ σ r)
+  let p := indTrivialStabilizerEquiv k a
+  let y := Representation.IndV.mk (H).subtype ρ σ r
+  let z : k := ε σ⁻¹
+  have hpoint := (map_smul p z y).trans (congrArg (fun v : MonoidAlgebra k α => z • v)
+    (indTrivialStabilizerEquiv_apply_mk k a σ r))
+  -- `Equiv.trans` acts by composition on vectors. Compose the pointwise equalities rather
+  -- than searching the whole composite for rewrites through the `FDRep` and `Rep` carriers.
+  exact (congrArg (p.charTwist ε) htwist).trans
+    ((Representation.Equiv.charTwist_apply p ε (z • y)).trans
+      (hpoint.trans (MonoidAlgebra.smul_single' z (σ⁻¹ a) r)))
 
 end TwistedPoints
 
