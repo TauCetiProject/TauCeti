@@ -287,6 +287,20 @@ lemma pullbackObjMkIdIso_hom_left [P.ContainsIdentities] (f : X ⟶ Y) [P.HasPul
     haveI : HasPullback (𝟙 Y) f := HasPullbacksAlong.hasPullback (𝟙 Y) (P.id_mem Y)
     (pullbackObjMkIdIso (P := P) (Q := Q) f).hom.left = pullback.snd (𝟙 Y) f := (rfl)
 
+/-- The comparison `X ≅ Y ×_Y X` followed by the projection to `Y` is `f`. -/
+@[simp, reassoc]
+lemma pullbackObjMkIdIso_inv_left_fst [P.ContainsIdentities] (f : X ⟶ Y) [P.HasPullbacksAlong f]
+    [P.IsStableUnderBaseChangeAlong f] :
+    haveI : HasPullback (𝟙 Y) f := HasPullbacksAlong.hasPullback (𝟙 Y) (P.id_mem Y)
+    dsimp% (pullbackObjMkIdIso (P := P) (Q := Q) f).inv.left ≫ pullback.fst (𝟙 Y) f = f := by
+  have : HasPullback (𝟙 Y) f := HasPullbacksAlong.hasPullback (𝟙 Y) (P.id_mem Y)
+  have h : pullback.fst (𝟙 Y) f = pullback.snd (𝟙 Y) f ≫ f := by
+    rw [← pullback.condition, Category.comp_id]
+  rw [h]
+  exact (Category.assoc _ _ _).symm.trans
+    ((congrArg (· ≫ f) (Over.w (pullbackObjMkIdIso (P := P) (Q := Q) f).inv)).trans
+      (Category.id_comp f))
+
 end PullbackFunctoriality
 
 section Equalizer

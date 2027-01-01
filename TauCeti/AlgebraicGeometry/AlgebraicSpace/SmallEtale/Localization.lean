@@ -85,27 +85,6 @@ instance isDenseSubsite_iteratedSliceEquiv_inverse :
     -- differently: as `W.left` and as `((iteratedSliceBackward V).obj W).left.left`.
     exact Iff.rfl
 
-/-- For `V` étale over `F`, composition with `V ⟶ F` is continuous. -/
-instance isContinuous_compose_hom :
-    (compose V.hom V.prop).IsContinuous (smallEtaleTopology V.left) (smallEtaleTopology F) :=
-  have := Functor.isContinuous_comp (MorphismProperty.Over.iteratedSliceEquiv V).inverse
-    (CategoryTheory.Over.forget V) (smallEtaleTopology V.left) ((smallEtaleTopology F).over V)
-    (smallEtaleTopology F)
-  Functor.isContinuous_of_iso
-    (F₁ := (MorphismProperty.Over.iteratedSliceEquiv V).inverse ⋙ CategoryTheory.Over.forget V)
-    (MorphismProperty.Over.iteratedSliceBackwardCompForgetIso V)
-    (smallEtaleTopology V.left) (smallEtaleTopology F)
-
-/-- For `V` étale over `F`, composition with `V ⟶ F` is cocontinuous. -/
-instance isCocontinuous_compose_hom :
-    (compose V.hom V.prop).IsCocontinuous (smallEtaleTopology V.left) (smallEtaleTopology F) :=
-  have := isCocontinuous_comp (L := smallEtaleTopology F)
-    (MorphismProperty.Over.iteratedSliceEquiv V).inverse (CategoryTheory.Over.forget V)
-    (smallEtaleTopology V.left) ((smallEtaleTopology F).over V)
-  Functor.IsCocontinuous.of_iso
-    (F := (MorphismProperty.Over.iteratedSliceEquiv V).inverse ⋙ CategoryTheory.Over.forget V)
-    (MorphismProperty.Over.iteratedSliceBackwardCompForgetIso V)
-
 end Slice
 
 section Compose
@@ -117,7 +96,14 @@ variable (f : F ⟶ G) (hf : IsEtaleSpace f.hom)
 @[stacks 03LP]
 instance isContinuous_compose :
     (compose f hf).IsContinuous (smallEtaleTopology F) (smallEtaleTopology G) :=
-  isContinuous_compose_hom (.mk f hf)
+  let V : SmallEtale G := .mk f hf
+  have := Functor.isContinuous_comp (MorphismProperty.Over.iteratedSliceEquiv V).inverse
+    (CategoryTheory.Over.forget V) (smallEtaleTopology V.left) ((smallEtaleTopology G).over V)
+    (smallEtaleTopology G)
+  Functor.isContinuous_of_iso
+    (F₁ := (MorphismProperty.Over.iteratedSliceEquiv V).inverse ⋙ CategoryTheory.Over.forget V)
+    (MorphismProperty.Over.iteratedSliceBackwardCompForgetIso V)
+    (smallEtaleTopology V.left) (smallEtaleTopology G)
 
 /-- **Composition with an étale morphism is cocontinuous**: a covering of `U ⟶ F ⟶ G` in the small
 étale site of `G` is refined by the image of a covering of `U ⟶ F` in the small étale site of `F`
@@ -125,7 +111,15 @@ instance isContinuous_compose :
 @[stacks 03LP]
 instance isCocontinuous_compose :
     (compose f hf).IsCocontinuous (smallEtaleTopology F) (smallEtaleTopology G) :=
-  isCocontinuous_compose_hom (.mk f hf)
+  ((composeBaseChangeAdj f hf).isCocontinuous_iff_coverPreserving _ _).2
+    (coverPreserving_baseChange f)
+
+/-- The case of `isContinuous_compose` for the structure morphism of an object `V` of the small
+étale site. Instance search does not find it from `isContinuous_compose`, because the target of
+`V.hom` is `(Functor.fromPUnit F).obj V.right`, which it does not unfold to `F`. -/
+instance isContinuous_compose_hom (V : SmallEtale F) :
+    (compose V.hom V.prop).IsContinuous (smallEtaleTopology V.left) (smallEtaleTopology F) :=
+  isContinuous_compose V.hom V.prop
 
 end Compose
 
@@ -352,8 +346,13 @@ theorem isIso_iff_isIso_etaleRestrict (h : SurjectiveOnPoints a.hom)
     (smallEtaleSchemeTopology (ofScheme.obj U)) (ofEtale U)
   have := Functor.IsDenseSubsite.isLocallyFull U.smallEtaleTopology
     (smallEtaleSchemeTopology (ofScheme.obj U)) (ofEtale U)
-  have hψ' : IsIso ψ' := Functor.IsCoverDense.iso_of_restrict_iso (G := ofEtale U) ψ'
-    (@Functor.map_isIso _ _ _ _ _ _ (sheafToPresheaf _ A) _ hφ)
+  -- By the definition of `etaleRestrict`, the restriction of `ψ'` to schemes étale over `U` is the
+  -- restriction of `φ` along `etaleRestrict a ha`.
+  have hφ' : IsIso (Functor.whiskerLeft (ofEtale U).op ψ'.hom) :=
+    inferInstanceAs (IsIso ((sheafToPresheaf _ A).map
+      (((etaleRestrict a ha).sheafPushforwardContinuous A U.smallEtaleTopology
+        (smallEtaleTopology F)).map φ)))
+  have hψ' : IsIso ψ' := Functor.IsCoverDense.iso_of_restrict_iso (G := ofEtale U) ψ' hφ'
   exact Functor.IsCoverDense.iso_of_restrict_iso (G := toSmallEtale (ofScheme.obj U)) ψ
     (Functor.map_isIso (sheafToPresheaf _ A) ψ')
 

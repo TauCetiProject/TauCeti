@@ -237,11 +237,12 @@ instance faithful_compose : (compose f hf).Faithful where
 noncomputable def composeBaseChangeAdj : compose f hf ⊣ baseChange f :=
   MorphismProperty.Over.mapPullbackAdj _ ⊤ f hf trivial
 
-@[simp]
-theorem composeBaseChangeAdj_unit_app_left (U : SmallEtale F) :
-    ((composeBaseChangeAdj f hf).unit.app U).left =
-      pullback.lift (𝟙 U.left) U.hom (Category.id_comp _) :=
-  (rfl)
+/-- The unit `U ⟶ U ×_G F` is a section of the projection to `U`. -/
+@[reassoc (attr := simp)]
+theorem composeBaseChangeAdj_unit_app_left_fst (U : SmallEtale F) :
+    ((composeBaseChangeAdj f hf).unit.app U).left ≫ baseChangeFst f ((compose f hf).obj U) =
+      𝟙 U.left :=
+  pullback.lift_fst _ _ _
 
 @[simp]
 theorem composeBaseChangeAdj_counit_app_left (V : SmallEtale G) :
@@ -355,5 +356,14 @@ theorem baseChangeObjIdIso_hom_left (f : F ⟶ G) :
   haveI : (IsEtaleSpace.inverseImage toPresheaf.{u}).ContainsIdentities :=
     ⟨fun F ↦ .id F.property.exists_etaleAtlas⟩
   MorphismProperty.Over.pullbackObjMkIdIso_hom_left f
+
+/-- The comparison `F ≅ G ×_G F` followed by the projection to `G` is `f`. -/
+@[reassoc (attr := simp)]
+theorem baseChangeObjIdIso_inv_left_fst (f : F ⟶ G) :
+    (baseChangeObjIdIso f).inv.left ≫
+      baseChangeFst f (.mk (𝟙 G) (.id G.property.exists_etaleAtlas)) = f :=
+  haveI : (IsEtaleSpace.inverseImage toPresheaf.{u}).ContainsIdentities :=
+    ⟨fun F ↦ .id F.property.exists_etaleAtlas⟩
+  MorphismProperty.Over.pullbackObjMkIdIso_inv_left_fst f
 
 end TauCeti.AlgebraicGeometry.Spaces.AlgSpace.SmallEtale
