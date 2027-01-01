@@ -67,10 +67,8 @@ theorem discreteCentralCharacterModules_centralCharacter_iff
       (s i j : Û) • x = algebraMap K Û ((q i).coeff j) • x := by
   let _ : TopologicalSpace K := ⊥
   have : DiscreteTopology K := ⟨rfl⟩
-  rw [discreteCentralCharacterModules_iff, and_iff_right hM,
-    centralCharacterModules_iff_of_dense_adjoin (h.continuous_centralCharacter hP hs q)
-      (h.dense_adjoin_range hs.denseRange) hM, Set.forall_mem_range, Prod.forall]
-  simp
+  simpa using discreteCentralCharacterModules_iff_of_dense_adjoin_range
+    (h.continuous_centralCharacter hP hs q) (h.dense_adjoin_range hs.denseRange) hM
 
 /-- **The modes of central states on the fibre of a central character.** If the center acts on `M`
 through the character of `q`, then the mode of index `n` of the central state `Q(z)`, for a
@@ -86,7 +84,6 @@ theorem vacuumMode_lift_smul_of_centralCharacter [HasUniqueDiv (VacuumModule Φ 
         (vacuumFormalVertexAxioms Φ hΦ hΦs a).centerDerivation z Q : VacuumModule Φ hΦ hΦs a) • x =
       algebraMap K Û ((DifferentialPolynomial.lift (relativeLaurentSeriesDerivation K K) q Q).coeff
         (-1 - n)) • x := by
-  rw [← h.centralCharacter_mode_lift hP hs, ← (centralCharacterModules_iff _ M).1 hM,
-    coe_centerModeFamily_mode]
+  rw [vacuumMode_smul_of_centralCharacterModules hM, centralCharacter_mode_lift]
 
 end TauCeti.CurrentAlgebra.HasJetSymbols

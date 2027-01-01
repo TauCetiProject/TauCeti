@@ -67,10 +67,8 @@ theorem discreteCentralCharacterModules_slCentralCharacter_iff {q : Fin m → K�
         algebraMap K Û ((q i).coeff (-r - 1)) • x := by
   let _ : TopologicalSpace K := ⊥
   have : DiscreteTopology K := ⟨rfl⟩
-  rw [discreteCentralCharacterModules_iff, and_iff_right hM,
-    centralCharacterModules_iff_of_dense_adjoin (continuous_slCentralCharacter h q)
-      (dense_adjoin_range_slCriticalTraceMode h) hM, Set.forall_mem_range, Prod.forall]
-  simp
+  simpa using discreteCentralCharacterModules_iff_of_dense_adjoin_range
+    (continuous_slCentralCharacter h q) (dense_adjoin_range_slCriticalTraceMode h) hM
 
 /-- **The modes of all central states on a critical fibre of `sl n`**, for `n = m + 1`. If the
 center acts on `M` through the character of `q`, then the mode of index `r` of the central state
@@ -83,7 +81,6 @@ theorem vacuumMode_lift_smul_of_slCentralCharacter {q : Fin m → K⸨X⸩} {M :
         (fun i : Fin m ↦ slCriticalState hΦ hΦs h (i + 2)) Q : VacuumModule Φ hΦ hΦs a) • x =
       algebraMap K Û ((DifferentialPolynomial.lift (relativeLaurentSeriesDerivation K K) q Q).coeff
         (-1 - r)) • x := by
-  rw [← slCentralCharacter_mode_lift h, ← (centralCharacterModules_iff _ M).1 hM,
-    coe_centerModeFamily_mode]
+  rw [vacuumMode_smul_of_centralCharacterModules hM, slCentralCharacter_mode_lift]
 
 end TauCeti.CurrentAlgebra

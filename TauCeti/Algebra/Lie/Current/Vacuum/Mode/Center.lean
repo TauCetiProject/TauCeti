@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Category.ModuleCat.CentralCharacter.Basic
 public import TauCeti.Algebra.Lie.Current.Vacuum.Mode.Basic
 public import TauCeti.RingTheory.Derivation.ModeAlgebra.Basic
 
@@ -29,8 +30,9 @@ isomorphism see `TauCeti.Algebra.Lie.Current.JetSymbol.CentralMode`.
 
 The last relation holds more generally for the product `z₍₋₁₎ v` of a central state `z` and any
 state `v` (`TauCeti.CurrentAlgebra.hasSum_vacuumMode_center_smul`). On a smooth module the modes of
-`z` commute with those of `v`, so that the normally ordered product of the two fields is their naive
-product, and it is the field of `z₍₋₁₎ v` (`TauCeti.CurrentAlgebra.vacuumStateField_center_smul`).
+`z` commute with those of `v` (`TauCeti.CurrentAlgebra.isLocalOfOrder_vacuumStateField_center`), so
+that the normally ordered product of the two fields is their naive product, and it is the field of
+`z₍₋₁₎ v` (`TauCeti.CurrentAlgebra.vacuumStateField_center_smul`).
 
 ## Main definitions
 
@@ -41,9 +43,13 @@ product, and it is the field of `z₍₋₁₎ v` (`TauCeti.CurrentAlgebra.vacuu
 
 ## Main results
 
+* `TauCeti.CurrentAlgebra.isLocalOfOrder_vacuumStateField_center`: on a smooth module the modes of a
+  central state commute with those of every state.
 * `TauCeti.CurrentAlgebra.vacuumStateField_center_smul`: the field of `z₍₋₁₎ v` on a smooth module
   is the normally ordered product of the fields of `z` and `v`.
 * `TauCeti.CurrentAlgebra.hasSum_vacuumMode_center_smul`: the modes of `z₍₋₁₎ v`.
+* `TauCeti.CurrentAlgebra.vacuumMode_smul_of_centralCharacterModules`: the modes of the central
+  states on the modules with a central character.
 
 ## References
 
@@ -65,6 +71,8 @@ open LieAlgebra.ofTwoCocycle (centralElement)
 attribute [local instance 1100] HahnSeries.instAlgebra
 
 namespace TauCeti.CurrentAlgebra
+
+universe w
 
 variable {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
   {Φ : LinearMap.BilinForm R L} {hΦ : Φ.lieInvariant L} {hΦs : Φ.IsSymm} {a : R}
@@ -94,6 +102,14 @@ theorem isLocalOfOrder_currentField_vacuumStateField_center (x : L) (z : 𝔷) :
   rw [lie_ncoeff_currentField_vacuumStateField hΦ hΦs hσ hσc x (N := 0) fun j _ ↦
     (mem_center_vacuumFormalVertexAxioms_iff_forall_ncoeff_currentField_apply_eq_zero ..).1
       z.property x j (Int.natCast_nonneg j), Finset.range_zero, Finset.sum_empty]
+
+/-- **The field of a central state commutes with all fields.** On a smooth module the modes of a
+central state commute with the modes of every state. -/
+theorem isLocalOfOrder_vacuumStateField_center (z : 𝔷) (v : VacuumModule Φ hΦ hΦs a) :
+    (Y z).IsLocalOfOrder (Y v) 0 :=
+  isLocalOfOrder_zero_iff.2 fun m n ↦ comp_ncoeff_vacuumStateField hΦ hΦs hσ hσc hσ hσc
+    (fun x k ↦ (isLocalOfOrder_zero_iff.1
+      (isLocalOfOrder_currentField_vacuumStateField_center hσ hσc x z) k m).symm) v n
 
 /-- **The field of `z₍₋₁₎ v` for a central state `z`.** On a smooth module it is the normally
 ordered product of the fields of `z` and `v`. -/
@@ -137,11 +153,7 @@ theorem hasSum_vacuumMode_center_smul (n : ℤ) (z : 𝔷) (v : VacuumModule Φ 
     (envelopingAction_mul_sub_mul Φ hΦ hΦs a)
   have hF (k : ℤ) (v : VacuumModule Φ hΦ hΦs a) (m : Q.obj (.op N)) :
       ModuleTower.limSmul hM (vacuumMode k v) m = ((F v)[[k]]) m := limSmul_vacuumMode hM k v m
-  have hcomm : (F z).IsLocalOfOrder (F v) 0 := isLocalOfOrder_zero_iff.2 fun j k ↦
-    LinearMap.ext fun m ↦ by
-      rw [mul_apply_eq_comp, mul_apply_eq_comp, ← hF, ← hF, ← hF, ← hF, ← mul_limSmul,
-        ← mul_limSmul, Subalgebra.mem_center_iff.1
-          (mem_center_vacuumFormalVertexAxioms_iff_forall_vacuumMode_mem_center.1 z.property j)]
+  have hcomm : (F z).IsLocalOfOrder (F v) 0 := isLocalOfOrder_vacuumStateField_center _ _ z v
   have hfin := hcomm.finite_support_ncoeff_apply_ncoeff_apply n (Q.limπ N 1)
   have hmode (k : ℤ) (v : VacuumModule Φ hΦ hΦs a) :
       Q.limπ N (vacuumMode k v) = ((F v)[[k]]) (Q.limπ N 1) := by
@@ -193,6 +205,15 @@ theorem coe_centerModeFamily_mode (n : ℤ) (z : 𝔷) :
     ((centerModeFamily Φ hΦ hΦs a).mode n z : Û) =
       vacuumMode n (z : VacuumModule Φ hΦ hΦs a) :=
   coe_centerMode n z
+
+/-- **The modes of central states on the modules with a central character.** If the center of `Û`
+acts on `M` through the character `χ`, then the mode `z₍ₙ₎` of a central state `z` acts by the
+scalar `χ(z₍ₙ₎)`. -/
+theorem vacuumMode_smul_of_centralCharacterModules {χ : Z →ₐ[R] R} {M : ModuleCat.{w} Û}
+    (hM : centralCharacterModules χ M) (n : ℤ) (z : 𝔷) (x : M) :
+    vacuumMode n (z : VacuumModule Φ hΦ hΦs a) • x =
+      algebraMap R Û (χ ((centerModeFamily Φ hΦ hΦs a).mode n z)) • x := by
+  rw [← (centralCharacterModules_iff χ M).1 hM, coe_centerModeFamily_mode]
 
 /-- A central state is determined by its mode of index `-1`. -/
 theorem centerModeFamily_mode_neg_one_injective :

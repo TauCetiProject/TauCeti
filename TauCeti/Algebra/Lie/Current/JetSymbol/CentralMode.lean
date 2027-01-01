@@ -33,7 +33,7 @@ completed mode algebra of `𝔷` (`TauCeti.CurrentAlgebra.HasJetSymbols.modeAlge
 relation between the modes of central states follows from the rules for the modes of `1`, of a
 translate and of a product. For a discrete commutative `K`-algebra `R`, the continuous characters
 `χ : Z → R` are then the homomorphisms of differential algebras `𝔷 → R((t))`, by
-`v ↦ ∑ₙ χ(v₍ₙ₎) t^(-n-1)` (`TauCeti.CurrentAlgebra.HasJetSymbols.bijective_laurentEquiv_map`).
+`v ↦ ∑ₙ χ(v₍ₙ₎) t^(-n-1)` (`TauCeti.CurrentAlgebra.HasJetSymbols.laurentEquiv_map_bijective`).
 
 If `L` is split semisimple and the `Pᵢ` are polynomial generators of `S(L)^L`, then these
 assumptions hold, by `LieSubalgebra.algebraicIndependent_jetCoord` and
@@ -58,7 +58,7 @@ the higher Segal--Sugawara states, see `TauCeti.CurrentAlgebra.slCriticalModeAlg
 * `TauCeti.CurrentAlgebra.HasJetSymbols.centralCharacter_mode_lift`,
   `TauCeti.CurrentAlgebra.HasJetSymbols.centralCharacter_mode`: the values of the central characters
   at the modes of central states.
-* `TauCeti.CurrentAlgebra.HasJetSymbols.bijective_laurentEquiv_map`: the continuous characters of
+* `TauCeti.CurrentAlgebra.HasJetSymbols.laurentEquiv_map_bijective`: the continuous characters of
   `Z` as homomorphisms of differential algebras from `𝔷` to Laurent series.
 
 ## References
@@ -137,6 +137,14 @@ theorem centerEquiv_symm_mode_lift (n : ℤ) (Q : DifferentialPolynomial K ι) :
       DifferentialPolynomial.mode n Q := by
   rw [← h.centerHom_mode, centerEquiv_symm_centerHom]
 
+/-- The isomorphism from the center to the functions on tuples of Laurent series sends the mode
+`(zᵢ)₍ₙ₎` to the coordinate `q_(i,-n-1)`. -/
+@[simp]
+theorem centerEquiv_symm_mode_generator (n : ℤ) (i : ι) :
+    (h.centerEquiv hP hs).symm ((centerModeFamily Φ hΦ hΦs a).mode n (z i)) =
+      LaurentCoordinateAlgebra.coord i (-1 - n) := by
+  simpa using h.centerEquiv_symm_mode_lift hP hs n (MvPolynomial.X (i, 0))
+
 /-- **The values of `χ_q` at the modes of differential polynomials in the `zᵢ`**:
 `χ_q (Q(z)₍ₙ₎) = Res tⁿ Q(q) dt`. -/
 @[simp]
@@ -146,6 +154,14 @@ theorem centralCharacter_mode_lift {R : Type*} [CommRing R] [Algebra K R] (q : �
         ((centerModeFamily Φ hΦ hΦs a).mode n (DifferentialPolynomial.lift T z Q)) =
       (DifferentialPolynomial.lift (relativeLaurentSeriesDerivation K R) q Q).coeff (-1 - n) := by
   rw [centralCharacter_apply, centerEquiv_symm_mode_lift, DifferentialPolynomial.eval_mode]
+
+/-- The value of `χ_q` at the mode `(zᵢ)₍ₙ₎` is the coefficient of `q i` in degree `-1 - n`. -/
+@[simp]
+theorem centralCharacter_mode_generator {R : Type*} [CommRing R] [Algebra K R] (q : ι → R⸨X⸩)
+    (n : ℤ) (i : ι) :
+    h.centralCharacter hP hs q ((centerModeFamily Φ hΦ hΦs a).mode n (z i)) =
+      (q i).coeff (-1 - n) := by
+  simpa using h.centralCharacter_mode_lift hP hs q n (MvPolynomial.X (i, 0))
 
 include h hP hs in
 /-- **Topologically free generators of the center of `Û` are free generators of the center of the
@@ -222,11 +238,11 @@ the functions on tuples of Laurent series to the center is surjective. For a dis
 `K`-algebra `R` the continuous characters `χ` of the center of `Û` with values in `R` correspond to
 the homomorphisms of differential algebras from the center of the vertex algebra to `R((t))`, by
 `v ↦ ∑ₙ χ(v₍ₙ₎) t^(-n-1)`. -/
-theorem bijective_laurentEquiv_map (R : Type*) [CommRing R] [Algebra K R] [TopologicalSpace R]
+theorem laurentEquiv_map_bijective (R : Type*) [CommRing R] [Algebra K R] [TopologicalSpace R]
     [DiscreteTopology R] :
     Function.Bijective fun χ : Z →A[K] R ↦
       ModeFamily.laurentEquiv ((centerModeFamily Φ hΦ hΦs a).map χ) :=
-  ModeAlgebra.bijective_laurentEquiv_map (h.modeAlgebraEquiv hP hs) (h.modeAlgebraEquiv_mode hP hs)
+  ModeAlgebra.laurentEquiv_map_bijective (h.modeAlgebraEquiv hP hs) (h.modeAlgebraEquiv_mode hP hs)
     R
 
 end Equiv

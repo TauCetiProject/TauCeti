@@ -93,7 +93,7 @@ algebra of `sl n` is `TauCeti.CurrentAlgebra.lift_slCriticalState_bijective`.
 * `TauCeti.CurrentAlgebra.slCriticalCenterEquiv_mode_lift`,
   `TauCeti.CurrentAlgebra.slCentralCharacter_mode_lift`: the isomorphism and the central characters
   on the modes of all central states.
-* `TauCeti.CurrentAlgebra.bijective_laurentEquiv_map_sl`: the continuous characters as homomorphisms
+* `TauCeti.CurrentAlgebra.laurentEquiv_map_bijective_sl`: the continuous characters as homomorphisms
   of differential algebras from the center of the vertex algebra to Laurent series.
 * `TauCeti.CurrentAlgebra.slCentralCharacter_homothety`,
   `TauCeti.CurrentAlgebra.operCoordChange_of_slCentralCharacter_comp`: the central characters under
@@ -428,8 +428,8 @@ theorem slCentralCharacter_mode_lift (q : Fin m → R⸨X⸩) (r : ℤ)
     slCentralCharacter h q
         ((centerModeFamily Φ hΦ hΦs a).mode r (DifferentialPolynomial.lift T
           (fun i : Fin m ↦ slCriticalState hΦ hΦs h (i + 2)) Q)) =
-      (DifferentialPolynomial.lift (relativeLaurentSeriesDerivation K R) q Q).coeff (-1 - r) := by
-  rw [slCentralCharacter_apply, slCriticalCenterEquiv_mode_lift, DifferentialPolynomial.eval_mode]
+      (DifferentialPolynomial.lift (relativeLaurentSeriesDerivation K R) q Q).coeff (-1 - r) :=
+  HasJetSymbols.centralCharacter_mode_lift ..
 
 /-- **The central character of a homomorphism of differential algebras.** Let `φ` be a homomorphism
 of differential algebras from the center of the affine vertex algebra at the critical level to the
@@ -449,10 +449,10 @@ include h in
 algebra over Laurent series.** For a commutative `K`-algebra `R` with the discrete topology, the
 continuous characters `χ` of `Z` with values in `R` correspond to the homomorphisms of differential
 algebras `φ : 𝔷 → R((t))`, by `φ(v) = ∑ᵣ χ(v₍ᵣ₎) t^(-r-1)`. -/
-theorem bijective_laurentEquiv_map_sl [TopologicalSpace R] [DiscreteTopology R] :
+theorem laurentEquiv_map_bijective_sl [TopologicalSpace R] [DiscreteTopology R] :
     Function.Bijective fun χ : Z →A[K] R ↦
       Derivation.ModeFamily.laurentEquiv ((centerModeFamily Φ hΦ hΦs a).map χ) :=
-  (hasJetSymbols_sl h).bijective_laurentEquiv_map (algebraicIndependent_trace K m)
+  (hasJetSymbols_sl h).laurentEquiv_map_bijective (algebraicIndependent_trace K m)
     (centerHom_bijective h).2 R
 
 /-- The central character `χ_q` is continuous, for every topology on `R`. -/

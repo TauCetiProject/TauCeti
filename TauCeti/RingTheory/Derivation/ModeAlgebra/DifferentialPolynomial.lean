@@ -245,6 +245,12 @@ theorem modeAlgebraEquivOfBijective_mode_lift (m : ℤ) (P : DifferentialPolynom
   rw [modeAlgebraEquivOfBijective, ContinuousAlgEquiv.trans_apply, ModeAlgebra.mapEquiv_symm_mode,
     hP, modeAlgebraEquiv_mode]
 
+/-- The mode `y_i[m]` corresponds to the coordinate `q_(i,-m-1)`. -/
+@[simp]
+theorem modeAlgebraEquivOfBijective_mode_generator (m : ℤ) (i : ι) :
+    modeAlgebraEquivOfBijective hy ((ModeAlgebra.modes D).mode m (y i)) = coord i (-1 - m) := by
+  simpa using modeAlgebraEquivOfBijective_mode_lift hy m (X (i, 0))
+
 /-- The function `q ↦ Res tᵐ P(q) dt` corresponds to the mode `P(y)[m]`. -/
 @[simp]
 theorem modeAlgebraEquivOfBijective_symm_mode (m : ℤ) (P : DifferentialPolynomial k ι) :
