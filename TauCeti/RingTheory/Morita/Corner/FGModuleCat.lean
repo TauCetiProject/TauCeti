@@ -7,22 +7,23 @@ module
 
 public import Mathlib.Algebra.Category.FGModuleCat.Abelian
 public import TauCeti.RingTheory.Morita.Corner.Support
-import Mathlib.CategoryTheory.Adjunction.Restrict
 import TauCeti.Algebra.Category.FGModuleCat.Basic
 import TauCeti.Algebra.Subalgebra.Center.Basic
+import TauCeti.CategoryTheory.Adjunction.Restrict
 import TauCeti.RingTheory.Noetherian.LinearMap
 
 /-!
 # The corner localization on finitely generated modules
 
-Let `e` be an idempotent of an algebra `A` over a commutative semiring `R`. If `A` is Noetherian
-as an `R`-module, the functor `M ↦ eM` exhibits finitely generated left `eAe`-modules as the
-Serre quotient of finitely generated left `A`-modules by those killed by `e`. With labelled
-projective covers, these are precisely the modules supported on the simple labels killed by `e`.
+Let `A` be a ring with an algebra structure over a commutative semiring `R`, and let `e` be
+an idempotent in `A`. If `A` is Noetherian as an `R`-module, the functor `M ↦ eM` exhibits
+finitely generated left `eAe`-modules as the Serre quotient of finitely generated left
+`A`-modules by those killed by `e`. With labelled projective covers, these are precisely the
+modules supported on the simple labels killed by `e`.
 
 The point of the finiteness hypothesis is that coinduction `N ↦ Hom_{eAe}(eA, N)` stays
 finitely generated. We restrict `IsIdempotentElem.cornerCoindAdjunction` along the two full
-inclusions using `CategoryTheory.Adjunction.restrictFullyFaithful`, then apply
+inclusions using `CategoryTheory.Adjunction.fullSubcategory`, then apply
 `CategoryTheory.Abelian.isLocalization_isoModSerre_kernel_of_leftAdjoint`.
 
 Both lifted functors are exposed so that their underlying maps can be applied directly to
@@ -62,9 +63,8 @@ theorem fgCornerFunctor_obj_obj (M : FGModuleCat.{v} A) :
 theorem fgCornerFunctor_map_hom {M M' : FGModuleCat.{v} A} (f : M ⟶ M') :
     ((he.fgCornerFunctor R).map f).hom = he.cornerFunctor.map f.hom := (rfl)
 
-instance : (he.fgCornerFunctor.{v} R).Additive where
-  map_add {_ _ f g} := ObjectProperty.hom_ext _
-    (he.cornerFunctor.map_add (f := f.hom) (g := g.hom))
+instance : (he.fgCornerFunctor.{v} R).Additive :=
+  inferInstanceAs (ObjectProperty.lift _ _ _).Additive
 
 /-- Taking the corner preserves finite colimits of finitely generated modules. -/
 instance : PreservesFiniteColimits (he.fgCornerFunctor.{v} R) := by
@@ -83,6 +83,13 @@ theorem kernel_fgCornerFunctor :
   ext M
   let G := (ModuleCat.isFG.{v} he.Corner).ι
   exact ⟨G.map_isZero, IsZero.of_full_of_faithful_of_isZero G ((he.fgCornerFunctor R).obj M)⟩
+
+/-- A finitely generated module belongs to the kernel precisely when `e` annihilates it. -/
+@[simp high]
+theorem kernel_fgCornerFunctor_iff (M : FGModuleCat.{v} A) :
+    (he.fgCornerFunctor R).kernel M ↔ ∀ m : M, e • m = 0 := by
+  rw [kernel_fgCornerFunctor]
+  exact he.kernel_cornerFunctor_iff M.obj
 
 /-- The kernel consists of modules supported on the simple labels annihilated by `e`. -/
 theorem kernel_fgCornerFunctor_eq_supportedOn {I : Type w} (D : LabelledCovers.{u, v} A I) :
@@ -137,36 +144,29 @@ theorem fgCornerCoindFunctor_map_hom {N N' : FGModuleCat.{max u v} he.Corner} (g
     ((he.fgCornerCoindFunctor R).map g).hom = he.cornerCoindFunctor.map g.hom := (rfl)
 
 instance : (he.fgCornerCoindFunctor.{v} R).Full :=
-  Functor.Full.of_comp_faithful_iso ((ModuleCat.isFG A).liftCompιIso _ _)
+  inferInstanceAs (ObjectProperty.lift _ _ _).Full
 
 instance : (he.fgCornerCoindFunctor.{v} R).Faithful :=
-  Functor.Faithful.of_comp_iso ((ModuleCat.isFG A).liftCompιIso _ _)
+  inferInstanceAs (ObjectProperty.lift _ _ _).Faithful
 
 /-- The corner–coinduction adjunction restricted to finitely generated modules. -/
 noncomputable def fgCornerCoindAdjunction :
     he.fgCornerFunctor R ⊣ he.fgCornerCoindFunctor.{v} R :=
-  he.cornerCoindAdjunction.restrictFullyFaithful
-    (ModuleCat.isFG A).fullyFaithfulι (ModuleCat.isFG he.Corner).fullyFaithfulι
-    (Iso.refl _) (Iso.refl _)
+  he.cornerCoindAdjunction.fullSubcategory _ _
 
 /-- The unit is the action map on `eA`. -/
 @[simp]
 theorem fgCornerCoindAdjunction_unit_app_hom (M : FGModuleCat.{max u v} A) :
     ((he.fgCornerCoindAdjunction R).unit.app M).hom = he.cornerUnit.app M.obj := by
-  rw [fgCornerCoindAdjunction, ← ObjectProperty.ι_map,
-    Adjunction.map_restrictFullyFaithful_unit_app]
-  simp
+  rw [fgCornerCoindAdjunction, Adjunction.fullSubcategory_unit_app_hom,
+    cornerCoindAdjunction_unit]
 
 /-- The counit is evaluation at `e`. -/
 @[simp]
 theorem fgCornerCoindAdjunction_counit_app_hom (N : FGModuleCat.{max u v} he.Corner) :
     ((he.fgCornerCoindAdjunction R).counit.app N).hom = he.cornerCounitIso.hom.app N.obj := by
-  rw [fgCornerCoindAdjunction, ← ObjectProperty.ι_map,
-    Adjunction.map_restrictFullyFaithful_counit_app]
-  -- The restricted and ambient functors give definitionally equal objects here.
-  simp only [Iso.refl_inv, NatTrans.id_app]
-  erw [he.cornerFunctor.map_id, Category.id_comp, Category.id_comp]
-  exact NatTrans.congr_app he.cornerCoindAdjunction_counit N.obj
+  rw [fgCornerCoindAdjunction, Adjunction.fullSubcategory_counit_app_hom,
+    cornerCoindAdjunction_counit]
 
 instance : (he.fgCornerFunctor.{max u v} R).IsLeftAdjoint :=
   (he.fgCornerCoindAdjunction R).isLeftAdjoint
