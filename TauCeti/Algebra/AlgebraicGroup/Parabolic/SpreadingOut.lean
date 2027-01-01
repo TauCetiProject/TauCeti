@@ -103,11 +103,14 @@ private theorem exists_ne_zero_forall_separatingLeft_baseChangeCocharacter {R H 
     ext n
     simpa [πS, π, Algebra.ofId_apply] using
       l.coeff_toMultiplicativeBialgEquiv_baseChangeCocharacter_one_tmul S h n
-  obtain ⟨a, ha, hκ⟩ := Derivation.exists_ne_zero_forall_separatingLeft_killingForm π
+  obtain ⟨a, ha, hκ⟩ := Derivation.exists_ne_zero_forall_separatingLeft_domRestrict₁₂_killingForm π
     (Multiplicative.ofAdd '' {n | n < 0}) (by
       rintro _ ⟨n, hn, rfl⟩
-      exact Derivation.separatingLeft_killingForm_of_baseChange π (πS L) (hπ L) (hL n hn))
-  exact ⟨a, ha, fun S _ _ hS n hn ↦ hκ S hS (πS S) (hπ S) _ ⟨n, hn, rfl⟩⟩
+      rw [← ofAdd_neg]
+      exact Derivation.separatingLeft_domRestrict₁₂_killingForm_of_baseChange π (πS L) (hπ L) (hL n hn))
+  refine ⟨a, ha, fun S _ _ hS n hn ↦ ?_⟩
+  rw [ofAdd_neg]
+  exact hκ S hS (πS S) (hπ S) _ ⟨n, hn, rfl⟩
 
 /-- Let `G = Spec H` be a reductive group scheme over a domain `R` with a fraction field of
 characteristic zero, and let `l` be a cocharacter of `G` with commutative centralizer. Outside a
@@ -123,7 +126,7 @@ private theorem exists_ne_zero_forall_isBorelOverAlgClosed_parabolicDefiningHopf
         (CommHopfAlgCat.baseChangeHopfIdeal (K := k) (parabolicDefiningHopfIdeal l)) := by
   obtain ⟨_, hfib⟩ := (reductiveCommHopfAlgPropertyOver_iff R H).mp hH
   obtain ⟨a, ha, hκ⟩ := exists_ne_zero_forall_separatingLeft_baseChangeCocharacter (H := H) l L
-    fun n hn ↦ reductiveCommHopfAlgProperty.separatingLeft_killingForm
+    fun n hn ↦ reductiveCommHopfAlgProperty.separatingLeft_domRestrict₁₂_killingForm
       (H := (FiniteTypeCommHopfAlgCat.baseChange (K := L) H).obj) (hfib L) _
         (not_isOfFinAddOrder_of_isAddTorsionFree hn.ne)
   refine ⟨a, ha, fun k _ _ _ hk ↦ ?_⟩

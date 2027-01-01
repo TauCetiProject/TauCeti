@@ -9,8 +9,9 @@ public import Mathlib.Algebra.Lie.BaseChange
 public import TauCeti.Algebra.Lie.Killing.Basic
 public import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 import Mathlib.Algebra.Ring.Hom.InjSurj
-import TauCeti.LinearAlgebra.TensorProduct.Finiteness
+import TauCeti.LinearAlgebra.Trace.BaseChange
 import TauCeti.LinearAlgebra.Trace.Basic
+import TauCeti.RingTheory.TensorProduct.Finite
 
 /-!
 # The Killing property under base change
@@ -95,15 +96,12 @@ theorem killingForm_baseChange [Module.Free R L] :
     -- representation. `rw [traceForm_baseChange]` matches up to instances only, so it does not
     -- identify the action of `A ⊗[R] L` on itself with the base change of the action of `L`.
     exact traceForm_baseChange R L L A
-  -- If `L` is not finite, then both traces are zero by convention, unless `A` is trivial.
-  rcases subsingleton_or_nontrivial A with _ | _
-  · exact LinearMap.ext₂ fun _ _ ↦ Subsingleton.elim _ _
-  have hA : ¬ Module.Finite A (A ⊗[R] L) := fun _ ↦ hL (.of_finite_tensorProduct_of_free A)
+  -- If `L` is not finite, then both traces are zero by convention.
   have h : killingForm R L = 0 := LinearMap.ext₂ fun x y ↦ by
     rw [killingForm_apply_apply, TauCeti.LinearMap.trace_eq_zero_of_not_finite hL]
     simp only [LinearMap.zero_apply]
   have h' : killingForm A (A ⊗[R] L) = 0 := LinearMap.ext₂ fun x y ↦ by
-    rw [killingForm_apply_apply, TauCeti.LinearMap.trace_eq_zero_of_not_finite hA]
+    rw [killingForm_apply_apply, TauCeti.LinearMap.trace_tensorProduct_eq_zero_of_not_finite A hL]
     simp only [LinearMap.zero_apply]
   rw [h, h', LinearMap.BilinForm.baseChange_zero]
 
@@ -121,8 +119,7 @@ variable [Module.Free R L] [IsDomain A]
 /-- A free Lie algebra with a Killing base change into an integral domain is finite: the base
 change is finite over `A` by `TauCeti.finite_of_isKilling`. -/
 private theorem finite_of_isKilling_baseChange [IsKilling A (A ⊗[R] L)] : Module.Finite R L :=
-  have : Module.Finite A (A ⊗[R] L) := finite_of_isKilling
-  .of_finite_tensorProduct_of_free A
+  .of_baseChange (S := A) finite_of_isKilling
 
 /-- **Descent of the Killing property.** A free Lie algebra over an integral domain is
 Killing as soon as some base change of it into an integral domain is; the structure map is

@@ -30,7 +30,7 @@ the unipotent subgroup `U(λ)`, which is the sum of the `𝔤_n` with `n > 0`. S
 nonzero vector of negative weight, hence `Lie B = Lie P(λ)` and `B = P(λ)`.
 
 The hypothesis on the Killing form holds for every cocharacter of a reductive group in
-characteristic zero, by `TauCeti.reductiveCommHopfAlgProperty.separatingLeft_killingForm`. Unlike a
+characteristic zero, by `TauCeti.reductiveCommHopfAlgProperty.separatingLeft_domRestrict₁₂_killingForm`. Unlike a
 description of `P(λ)` by roots, it is a condition on finitely many pairings of finite modules, so it
 can be transported to almost all positive characteristics.
 

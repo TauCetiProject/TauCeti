@@ -105,9 +105,7 @@ theorem differential_mem_weightSpace_of_mem_adjointWeightSpace_one
 
 section Bracket
 
-universe u
-
-variable {R H : Type u} [CommRing R] [CommRing H] [HopfAlgebra R H]
+variable {R H : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H]
 variable [Module.Finite R (Bialgebra.CotangentSpace R H)]
 variable [Module.Projective R (Bialgebra.CotangentSpace R H)]
 variable {M : Type*} [CommGroup M]

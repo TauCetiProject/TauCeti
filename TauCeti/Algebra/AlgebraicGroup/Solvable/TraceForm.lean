@@ -48,9 +48,10 @@ namespace TauCeti
 universe u v
 
 /-- **The Lie algebras of a connected solvable group and of a unipotent subgroup are orthogonal**
-for the trace form of every representation. More generally this holds for the
-image of `Lie U` under any homomorphism `f` from a unipotent group `U` to a connected solvable
-group. -/
+for trace forms. Let `B` be a reduced connected solvable affine group of finite type over an
+algebraically closed field, let `U` be a unipotent group and let `f : U → B` be a homomorphism. Then
+`Lie B` and the image of `Lie U` are orthogonal for the trace form of every representation of `B`.
+In particular this holds for a unipotent closed subgroup `U` of `B`. -/
 theorem Comodule.trace_differential_mul_differential_eq_zero {k : Type u} [Field k]
     [IsAlgClosed k] {H : Type v} [CommRing H] [HopfAlgebra k H] [Algebra.FiniteType k H]
     [IsReduced H] {M : Type*} [AddCommGroup M] [Module k M] [Comodule k H M]
@@ -93,8 +94,8 @@ form.** Let `B` and `U` be closed subgroups of `G` with `U ⊆ B`, where `B` is 
 solvable and `U` is unipotent. Then `Lie B` and `Lie U` are orthogonal for the Killing form of
 `Lie G`. In the order on Hopf ideals the inclusion `U ⊆ B` is `J ≤ I`, where `J` cuts out `B` and
 `I` cuts out `U`. -/
-theorem HopfIdeal.killingForm_eq_zero_of_mem_lieSubalgebra {k H : Type u} [Field k]
-    [IsAlgClosed k] [CommRing H] [HopfAlgebra k H] [Algebra.FiniteType k H]
+theorem HopfIdeal.killingForm_eq_zero_of_mem_lieSubalgebra {k : Type u} [Field k]
+    [IsAlgClosed k] {H : Type v} [CommRing H] [HopfAlgebra k H] [Algebra.FiniteType k H]
     {J I : HopfIdeal k H} [IsReduced (H ⧸ J.toIdeal)]
     (hconn : geometricallyConnectedCommHopfAlgProperty k
       (_root_.CommHopfAlgCat.of k (H ⧸ J.toIdeal)))

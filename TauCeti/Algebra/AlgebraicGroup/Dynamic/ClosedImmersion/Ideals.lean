@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Parabolic
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Representability
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Representability
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
-import TauCeti.Algebra.Coalgebra.Cocommutative
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Cocommutative
 
 /-!
 # Defining ideals of dynamic subgroups under closed immersions
@@ -78,15 +78,10 @@ theorem isCocomm_quotient_leviDefiningHopfIdeal_of_comp
     (φ : H →ₐc[R] K) (hφ : Function.Surjective φ) (l : K →ₐc[R] LaurentPolynomial R)
     [Coalgebra.IsCocomm R (H ⧸ (leviDefiningHopfIdeal (l.comp φ)).toIdeal)] :
     Coalgebra.IsCocomm R (K ⧸ (leviDefiningHopfIdeal l).toIdeal) := by
-  refine TauCeti.Coalgebra.IsCocomm.of_surjective (Bialgebra.Quotient.liftBialgHom
-    (leviDefiningHopfIdeal (l.comp φ)).toIdeal
-    ((Bialgebra.Quotient.mkBialgHom (R := R) (leviDefiningHopfIdeal l).toIdeal).comp φ)
-    fun x hx ↦ Ideal.Quotient.eq_zero_iff_mem.mpr ?_) fun y ↦ ?_
-  · rw [leviDefiningHopfIdeal_eq_map_of_surjective φ hφ l]
-    exact HopfIdeal.mem_map_of_mem φ hx
-  · obtain ⟨y, rfl⟩ := Bialgebra.Quotient.mkBialgHom_surjective (R := R) _ y
-    obtain ⟨x, rfl⟩ := hφ y
-    exact ⟨_, Bialgebra.Quotient.liftBialgHom_mk ..⟩
+  refine HopfIdeal.isCocomm_quotient_of_surjective (I := leviDefiningHopfIdeal (l.comp φ)) φ hφ
+    fun x hx ↦ ?_
+  rw [leviDefiningHopfIdeal_eq_map_of_surjective φ hφ l]
+  exact HopfIdeal.mem_map_of_mem φ hx
 
 /-- The dynamic unipotent subgroup of a closed subgroup is the scheme-theoretic inverse
 image of the ambient dynamic unipotent subgroup. -/

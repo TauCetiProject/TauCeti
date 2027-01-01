@@ -35,11 +35,11 @@ positive characteristics.
   not inverse to each other are orthogonal for the Killing form.
 * `Derivation.killingForm_cotangentDualBaseChangeEquiv_tmul`: the Killing form of `G_S` is the base
   change of the Killing form of `G`.
-* `Derivation.separatingLeft_killingForm_baseChange_iff`: the same for the pairing of two weight
+* `Derivation.separatingLeft_domRestrict₁₂_killingForm_baseChange_iff`: the same for the pairing of two weight
   spaces, stated for left separation.
-* `Derivation.separatingLeft_killingForm_of_baseChange`: left separation descends along an injective
+* `Derivation.separatingLeft_domRestrict₁₂_killingForm_of_baseChange`: left separation descends along an injective
   base change.
-* `Derivation.exists_ne_zero_forall_separatingLeft_killingForm`: left separation of the pairings
+* `Derivation.exists_ne_zero_forall_separatingLeft_domRestrict₁₂_killingForm`: left separation of the pairings
   `𝔤_α × 𝔤_{-α}` spreads out from the generic fibre.
 
 ## References
@@ -125,7 +125,7 @@ theorem killingForm_adjointWeightSpaceBaseChangeEquiv (α β : M) (x : S ⊗[R] 
 
 /-- No nonzero vector of `𝔤_{S,α}` is orthogonal to `𝔤_{S,β}` exactly when the base change of the
 Killing pairing of `𝔤_α` and `𝔤_β` to `S` separates points on the left. -/
-theorem separatingLeft_killingForm_baseChange_iff (α β : M) :
+theorem separatingLeft_domRestrict₁₂_killingForm_baseChange_iff (α β : M) :
     ((killingForm S (Dual S (Bialgebra.CotangentSpace S (S ⊗[R] H)))).domRestrict₁₂
       (adjointWeightSpace πS α) (adjointWeightSpace πS β)).SeparatingLeft ↔
     (((killingForm R (Dual R (Bialgebra.CotangentSpace R H))).domRestrict₁₂
@@ -143,12 +143,12 @@ theorem separatingLeft_killingForm_baseChange_iff (α β : M) :
 /-- **Separation by the Killing form descends** along an injective map `R → S`: if no nonzero vector
 of `𝔤_{S,α}` is orthogonal to `𝔤_{S,β}`, then no nonzero vector of `𝔤_α` is orthogonal to
 `𝔤_β`. -/
-theorem separatingLeft_killingForm_of_baseChange [FaithfulSMul R S] {α β : M}
+theorem separatingLeft_domRestrict₁₂_killingForm_of_baseChange [FaithfulSMul R S] {α β : M}
     (h : ((killingForm S (Dual S (Bialgebra.CotangentSpace S (S ⊗[R] H)))).domRestrict₁₂
       (adjointWeightSpace πS α) (adjointWeightSpace πS β)).SeparatingLeft) :
     ((killingForm R (Dual R (Bialgebra.CotangentSpace R H))).domRestrict₁₂
       (adjointWeightSpace π α) (adjointWeightSpace π β)).SeparatingLeft := by
-  rw [separatingLeft_killingForm_baseChange_iff π πS hπ] at h
+  rw [separatingLeft_domRestrict₁₂_killingForm_baseChange_iff π πS hπ] at h
   refine fun x hx ↦ (map_eq_zero_iff _ (Module.Flat.tensorProduct_mk_injective R
     (adjointWeightSpace π α) S)).mp (h _ fun y ↦ ?_)
   have hx0 : (killingForm R (Dual R (Bialgebra.CotangentSpace R H))).domRestrict₁₂
@@ -162,7 +162,7 @@ end BaseChange
 characters such that, for `α` in `T`, no nonzero vector of `𝔤_α` is orthogonal to `𝔤_{-α}`. There is
 a nonzero `a` in `R` such that this remains true over every `R`-algebra `S` in which `a` is
 invertible. Here `πS` is any homomorphism over `S` that extends `π`. -/
-theorem exists_ne_zero_forall_separatingLeft_killingForm [IsDomain R]
+theorem exists_ne_zero_forall_separatingLeft_domRestrict₁₂_killingForm [IsDomain R]
     (π : H →ₐc[R] MonoidAlgebra R M) (T : Set M)
     (h : ∀ α ∈ T, ((killingForm R (Dual R (Bialgebra.CotangentSpace R H))).domRestrict₁₂
       (adjointWeightSpace π α) (adjointWeightSpace π α⁻¹)).SeparatingLeft) :
@@ -181,7 +181,7 @@ theorem exists_ne_zero_forall_separatingLeft_killingForm [IsDomain R]
   · rintro ⟨x, hx⟩ -
     rw [adjointWeightSpace_baseChange π πS hπ, hW] at hx
     exact Subtype.ext (by simpa using hx)
-  · refine (separatingLeft_killingForm_baseChange_iff π πS hπ α α⁻¹).mpr (hS α hα S ?_)
+  · refine (separatingLeft_domRestrict₁₂_killingForm_baseChange_iff π πS hπ α α⁻¹).mpr (hS α hα S ?_)
     rw [map_prod, IsUnit.prod_iff] at hu
     refine hu α (Finset.mem_filter.mpr ⟨?_, hα⟩)
     rw [Set.Finite.mem_toFinset, Set.mem_insert_iff, mem_nontrivialAdjointWeights]

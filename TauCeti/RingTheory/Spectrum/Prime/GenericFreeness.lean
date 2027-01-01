@@ -20,6 +20,7 @@ import Mathlib.LinearAlgebra.Dimension.Torsion.Finite
 import Mathlib.RingTheory.Flat.Equalizer
 import Mathlib.RingTheory.Ideal.Quotient.Noetherian
 import Mathlib.RingTheory.Localization.BaseChange
+import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 import Mathlib.RingTheory.TensorProduct.MvPolynomial
 import TauCeti.Algebra.Module.LocalizedModule.Away.Basic
 import TauCeti.Algebra.Module.LocalizedModule.BaseChange
@@ -500,7 +501,10 @@ theorem exists_ne_zero_forall_free_tensorProduct (A : Type*) [CommRing A] [IsDom
   obtain ⟨a, ha, hinj⟩ := LinearMap.exists_ne_zero_forall_lTensor_injective (A := A) (B := A) f hf
   refine ⟨a * c, mul_ne_zero ha (nonZeroDivisors.ne_zero hc), fun R _ _ hR ↦ ?_⟩
   rw [map_mul, IsUnit.mul_iff] at hR
-  refine Module.Free.of_equiv (LinearEquiv.ofBijective (f.baseChange R) ⟨hinj R hR.1, fun z ↦ ?_⟩)
+  have hfR : Function.Injective (f.baseChange R) := by
+    rw [LinearMap.baseChange_eq_lTensor]
+    exact hinj R hR.1
+  refine Module.Free.of_equiv (LinearEquiv.ofBijective (f.baseChange R) ⟨hfR, fun z ↦ ?_⟩)
   induction z using TensorProduct.inductionOn with
   | add z w hz hw =>
     obtain ⟨x, rfl⟩ := hz
@@ -530,13 +534,11 @@ theorem _root_.LinearMap.SeparatingLeft.exists_ne_zero_forall_baseChange₂ {A :
   have hf : Function.Injective f := (injective_iff_map_eq_zero f).mpr fun x hx ↦ hB x <|
     LinearMap.congr_fun (LinearMap.ext_on_range (g := 0) hv (congrFun hx))
   obtain ⟨a, ha, hinj⟩ := LinearMap.exists_ne_zero_forall_lTensor_injective (A := A) (B := A) f hf
-  refine ⟨a, ha, fun R _ _ hR z hz ↦ (injective_iff_map_eq_zero (f.lTensor R)).mp (hinj R hR) z
-    ((TensorProduct.piRight A A R fun _ : Fin m ↦ L).injective (funext fun j ↦ ?_))⟩
-  have hev (z : R ⊗[A] M) : TensorProduct.piRight A A R (fun _ : Fin m ↦ L) (f.lTensor R z) j =
-      B.baseChange₂ R z (1 ⊗ₜ v j) := by
-    induction z using TensorProduct.inductionOn with
-    | add z w hz hw => simp only [map_add, Pi.add_apply, hz, hw, LinearMap.add_apply]
-    | tmul s z => simp [f]
-  rw [hev, hz, map_zero, Pi.zero_apply]
+  refine ⟨a, ha, fun R _ _ hR z hz ↦ ?_⟩
+  have hfR : Function.Injective (LinearMap.pi fun j ↦ (B.flip (v j)).lTensor R) :=
+    (TensorProduct.pi_lTensor_injective_iff fun j ↦ B.flip (v j)).mpr (hinj R hR)
+  refine (map_eq_zero_iff _ hfR).mp (funext fun j ↦ ?_)
+  rw [LinearMap.pi_apply, ← LinearMap.baseChange_eq_lTensor, ← LinearMap.baseChange₂_tmul_one, hz,
+    Pi.zero_apply]
 
 end Module

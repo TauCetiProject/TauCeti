@@ -80,7 +80,7 @@ theorem exists_mem_adjointWeightSpace_neg_lie_ne_zero
   obtain ⟨⟨y, hy⟩, hxy⟩ : ∃ y : Derivation.adjointWeightSpace T.coordinateMap.hom
       (Multiplicative.ofAdd (-α)), κ x y ≠ 0 := by
     by_contra! h
-    exact hx₀ (congrArg Subtype.val (hH.separatingLeft_killingForm (A := ULift.{u} (Fin r) →₀ ℤ)
+    exact hx₀ (congrArg Subtype.val (hH.separatingLeft_domRestrict₁₂_killingForm (A := ULift.{u} (Fin r) →₀ ℤ)
       T.coordinateMap.hom hα' ⟨x, hx⟩ h))
   -- Some vector `t` of `Lie G` acts on the weight space of `α` as the identity.
   obtain ⟨c, t, hc, ht⟩ := Derivation.exists_apply_eq_and_forall_lie_eq_apply_smul

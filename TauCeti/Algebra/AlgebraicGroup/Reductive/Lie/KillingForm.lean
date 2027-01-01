@@ -27,7 +27,7 @@ closure.
 
 ## Main results
 
-* `TauCeti.reductiveCommHopfAlgProperty.separatingLeft_killingForm`: no nonzero vector of a weight
+* `TauCeti.reductiveCommHopfAlgProperty.separatingLeft_domRestrict₁₂_killingForm`: no nonzero vector of a weight
   `α` of infinite order is orthogonal to the vectors of weight `-α` for the Killing form.
 
 ## References
@@ -49,7 +49,7 @@ characteristic zero, let `x` be a tangent vector of weight `α` for a homomorphi
 diagonalizable group, where `α` has infinite order. If `x` is orthogonal to all vectors of weight
 `-α` for the Killing form, then `x = 0`. This applies to all nonzero weights of split tori and of
 cocharacters, as their character groups are torsion-free. -/
-theorem reductiveCommHopfAlgProperty.separatingLeft_killingForm
+theorem reductiveCommHopfAlgProperty.separatingLeft_domRestrict₁₂_killingForm
     {k : Type u} [Field k] [CharZero k] {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
     (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
     {A : Type*} [AddCommGroup A] (π : H →ₐc[k] MonoidAlgebra k (Multiplicative A)) {α : A}

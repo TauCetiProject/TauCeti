@@ -10,9 +10,8 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Representability
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Representability
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Ideals
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Cocommutative
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
-import TauCeti.Algebra.Coalgebra.BaseChange
-import TauCeti.Algebra.Coalgebra.Cocommutative
 
 /-!
 # Base change of the defining ideals of dynamic subgroups
@@ -187,12 +186,7 @@ theorem isCocomm_quotient_leviDefiningHopfIdeal_baseChangeCocharacter
     Coalgebra.IsCocomm S (CommHopfAlgCat.quotient (CommHopfAlgCat.baseChange (K := S) H)
       (leviDefiningHopfIdeal (l.baseChangeCocharacter S))) := by
   rw [← baseChangeHopfIdeal_leviDefiningHopfIdeal]
-  let e := CommHopfAlgCat.quotientBaseChangeIso (K := S) (leviDefiningHopfIdeal l)
-  have : Coalgebra.IsCocomm S (CommHopfAlgCat.baseChange (K := S)
-      (CommHopfAlgCat.quotient H (leviDefiningHopfIdeal l))) :=
-    inferInstanceAs (Coalgebra.IsCocomm S
-      (S ⊗[R] CommHopfAlgCat.quotient H (leviDefiningHopfIdeal l)))
-  exact Coalgebra.IsCocomm.of_surjective e.inv.hom (ConcreteCategory.bijective_of_isIso e.inv).2
+  exact CommHopfAlgCat.isCocomm_quotient_baseChangeHopfIdeal (leviDefiningHopfIdeal l) S
 
 /-- **Commutativity of the dynamic Levi subgroup descends** along an injective map `R → S` if
 `Z(l)` is flat over `R`. -/
@@ -202,10 +196,7 @@ theorem isCocomm_quotient_leviDefiningHopfIdeal_of_baseChangeCocharacter [Faithf
       (leviDefiningHopfIdeal (l.baseChangeCocharacter S)))] :
     Coalgebra.IsCocomm R (CommHopfAlgCat.quotient H (leviDefiningHopfIdeal l)) := by
   rw [← baseChangeHopfIdeal_leviDefiningHopfIdeal] at h
-  let e := CommHopfAlgCat.quotientBaseChangeIso (K := S) (leviDefiningHopfIdeal l)
-  have : Coalgebra.IsCocomm S (S ⊗[R] CommHopfAlgCat.quotient H (leviDefiningHopfIdeal l)) :=
-    Coalgebra.IsCocomm.of_surjective e.hom.hom (ConcreteCategory.bijective_of_isIso e.hom).2
-  exact Coalgebra.IsCocomm.of_baseChange_of_flat (K := S)
+  exact CommHopfAlgCat.isCocomm_quotient_of_baseChangeHopfIdeal (leviDefiningHopfIdeal l) S
 
 /-- **Descent of commutativity in a tower.** Let `l` be a cocharacter of `Spec (S ⊗[R] H)` and let
 `S → T` be injective. If the dynamic Levi subgroup of the cocharacter of `Spec (T ⊗[R] H)` given by
