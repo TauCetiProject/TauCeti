@@ -23,8 +23,9 @@ up to isomorphism.
 
 ## Main results
 
-* `SimpleGraph.exists_iso_sum_sup_edge_iff`: two joined graphs are isomorphic, compatibly with the
-  oriented joining edges, exactly when the summands with their distinguished vertices are.
+* `SimpleGraph.exists_iso_sum_sup_edge_iff`: if the left summands are preconnected, two joined
+  graphs are isomorphic, compatibly with the oriented joining edges, exactly when the summands with
+  their distinguished vertices are.
 * `SimpleGraph.IsBridge.exists_iso_sum_sup_edge`: a connected graph with a bridge is obtained by
   joining the two sides of the bridge.
 -/

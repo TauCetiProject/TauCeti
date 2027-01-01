@@ -74,8 +74,9 @@ two sides. The supremum of the two graphs is the join of `G` and `H`.
   have no other neighbours splits off as a copy of `K₂`.
 * `SimpleGraph.Iso.exists_eq_sumCongr` — an isomorphism of disjoint sums that preserves the sides
   is the sum of two isomorphisms.
-* `SimpleGraph.Preconnected.reachable_sum_inl_iff` — a preconnected left summand is the set of
-  vertices reachable from any one of its vertices.
+* `SimpleGraph.Preconnected.reachable_sum_inl_iff`,
+  `SimpleGraph.Preconnected.reachable_sum_inr_iff` — a preconnected summand is the set of vertices
+  reachable from any one of its vertices.
 * `SimpleGraph.Preconnected.nonempty_iso_top_fin_two_of_adj` — a preconnected graph with an edge
   whose ends have no other neighbours is `K₂`.
 -/
@@ -323,6 +324,14 @@ theorem Preconnected.reachable_sum_inl_iff {G : SimpleGraph V} {H : SimpleGraph 
   rcases x with x | x
   · simpa using (hG v x).map (Embedding.sumInl (H := H)).toHom
   · simpa using not_reachable_sum_inl_inr v x
+
+/-- If `H` is preconnected, the vertices of the disjoint sum `G ⊕g H` that can be reached from a
+vertex of `H` are those of `H`. -/
+theorem Preconnected.reachable_sum_inr_iff {G : SimpleGraph V} {H : SimpleGraph W}
+    (hH : H.Preconnected) {w : W} {x : V ⊕ W} :
+    (G ⊕g H).Reachable (.inr w) x ↔ x.isRight := by
+  rw [← Iso.sumComm.reachable_iff]
+  simpa using hH.reachable_sum_inl_iff (H := G) (v := w) (x := x.swap)
 
 /-- If `a` and `b` are adjacent and have no other neighbours, then `G` is the disjoint union of
 the edge `⊤` on `Fin 2` and the subgraph induced on the other vertices. -/

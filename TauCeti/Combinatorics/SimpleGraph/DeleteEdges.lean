@@ -16,7 +16,7 @@ This file supplements `Mathlib.Combinatorics.SimpleGraph.DeleteEdges` with the e
 of a graph: it makes `v` isolated, it isolates exactly the vertices whose only neighbour is `v`,
 and it changes nothing when `v` is already isolated. Deleting a single edge does not change the
 subgraph induced on a set that misses one of its endpoints. An edge added between distinct vertices
-joins them, and deleting an added edge restores the graph.
+joins them, and deleting an edge added between nonadjacent vertices restores the graph.
 
 ## Main results
 

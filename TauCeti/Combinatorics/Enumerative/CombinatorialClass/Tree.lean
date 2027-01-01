@@ -30,17 +30,21 @@ commutes with isomorphisms, so it passes to the isomorphism classes.
 * `TauCeti.CombinatorialClass.freeTrees`: trees.
 * `TauCeti.CombinatorialClass.edgeRootedTrees`: trees with a distinguished edge.
 * `TauCeti.CombinatorialClass.arcRootedTrees`: trees with a distinguished oriented edge.
-* `TauCeti.CombinatorialClass.mkRootedTree`, `TauCeti.CombinatorialClass.mkEdgeRootedTree` and
-  `TauCeti.CombinatorialClass.mkArcRootedTree`: the object given by a tree on any finite type with a
-  distinguished vertex, edge or oriented edge.
+* `TauCeti.CombinatorialClass.mkRootedTree`, `TauCeti.CombinatorialClass.mkFreeTree`,
+  `TauCeti.CombinatorialClass.mkEdgeRootedTree` and `TauCeti.CombinatorialClass.mkArcRootedTree`:
+  the object given by a tree on any finite type with a distinguished vertex, with nothing
+  distinguished, with a distinguished edge or with a distinguished oriented edge.
 
 ## Main results
 
 * `TauCeti.CombinatorialClass.finiteSizes_rootedTrees` and its three analogues: each of the four
   classes has finitely many objects of each size.
-* `TauCeti.CombinatorialClass.mkRootedTree_eq_iff` and its analogues for `mkEdgeRootedTree` and
-  `mkArcRootedTree`: two trees give the same object exactly when an isomorphism takes one
-  distinguished element to the other.
+* `TauCeti.CombinatorialClass.mkRootedTree_eq_iff` and its analogues for `mkFreeTree`,
+  `mkEdgeRootedTree` and `mkArcRootedTree`: two trees give the same object exactly when they are
+  isomorphic by a map that takes one distinguished element, if there is one, to the other.
+* `TauCeti.CombinatorialClass.mk_eq_mkRootedTree_iff` and its three analogues: the same criterion
+  for the class of a tree on `Fin n`, written as an element of the sigma type, and the object given
+  by a tree on any finite type.
 * `TauCeti.CombinatorialClass.count_rootedTrees_add_count_edgeRootedTrees`: the dissymmetry theorem.
 * `TauCeti.CombinatorialClass.ogf_rootedTrees_add_ogf_edgeRootedTrees`: the dissymmetry theorem for
   the ordinary generating functions.
@@ -259,12 +263,15 @@ theorem size_mkRootedTree (hG : G.IsTree) (v : V) :
     rootedTrees.size (mkRootedTree G hG v) = Nat.card V :=
   (rfl)
 
-private theorem mk_eq_mkRootedTree_iff {n : ℕ} {K : SimpleGraph (Fin n)} (hK : K.IsTree)
+/-- The isomorphism class of a tree `K` on `Fin n` with root `k` is the rooted tree given by `G` and
+`v` exactly when an isomorphism takes `k` to `v`. -/
+theorem mk_eq_mkRootedTree_iff {n : ℕ} {K : SimpleGraph (Fin n)} (hK : K.IsTree)
     (k : Fin n) (hG : G.IsTree) (v : V) :
     (⟨n, Quot.mk _ ⟨(K, k), hK⟩⟩ : rootedTrees.Carrier) = mkRootedTree G hG v ↔
       ∃ φ : K ≃g G, φ k = v := by
   let e := Iso.map (Finite.equivFin V) G
-  -- the right-hand side is `⟨Nat.card V, Quot.mk _ _⟩` by the definition of `mkRootedTree`
+  -- the right-hand side is `⟨Nat.card V, Quot.mk _ _⟩` by the definition of `mkRootedTree`, and
+  -- `RootedTreeRel` is by definition the existence of an isomorphism
   refine (sigmaMk_quotMk_eq_iff equivalence_rootedTreeRel).trans ⟨?_, fun ⟨φ, h⟩ ↦ ?_⟩
   · rintro ⟨rfl, φ, h⟩
     exact ⟨φ.trans e.symm, by simp [e, h]⟩
@@ -286,6 +293,43 @@ theorem mkRootedTree_eq_iff {hG : G.IsTree} {hH : H.IsTree} {v : V} {w : W} :
   exact (mk_eq_mkRootedTree_iff _ _ hH w).trans
     ((RelIso.relIsoCongr e.symm (.refl _)).exists_congr fun φ ↦ by simp [e])
 
+/-- The free tree given by a tree `G` on any finite type: the isomorphism class of a copy of `G` on
+`Fin n`, for `n` the number of vertices. -/
+noncomputable def mkFreeTree (G : SimpleGraph V) (hG : G.IsTree) : freeTrees.Carrier :=
+  ⟨Nat.card V, Quot.mk _ ⟨G.map (Finite.equivFin V),
+    (Iso.map (Finite.equivFin V) G).isTree_iff.1 hG⟩⟩
+
+/-- The size of `mkFreeTree G hG` is the number of vertices of `G`. -/
+@[simp]
+theorem size_mkFreeTree (hG : G.IsTree) : freeTrees.size (mkFreeTree G hG) = Nat.card V :=
+  (rfl)
+
+/-- The isomorphism class of a tree `K` on `Fin n` is the free tree given by `G` exactly when `K`
+and `G` are isomorphic. -/
+theorem mk_eq_mkFreeTree_iff {n : ℕ} {K : SimpleGraph (Fin n)} (hK : K.IsTree) (hG : G.IsTree) :
+    (⟨n, Quot.mk _ ⟨K, hK⟩⟩ : freeTrees.Carrier) = mkFreeTree G hG ↔ Nonempty (K ≃g G) := by
+  let e := Iso.map (Finite.equivFin V) G
+  -- the right-hand side is `⟨Nat.card V, Quot.mk _ _⟩` by the definition of `mkFreeTree`, and
+  -- `FreeTreeRel` is by definition the existence of an isomorphism
+  refine (sigmaMk_quotMk_eq_iff equivalence_freeTreeRel).trans ⟨?_, fun ⟨φ⟩ ↦ ?_⟩
+  · rintro ⟨rfl, ⟨φ⟩⟩
+    exact ⟨φ.trans e.symm⟩
+  · obtain rfl : n = Nat.card V := by simpa using Nat.card_congr φ.toEquiv
+    exact ⟨rfl, ⟨φ.trans e⟩⟩
+
+/-- Every free tree is given by a tree on some `Fin n`. -/
+theorem exists_mkFreeTree_eq (t : freeTrees.Carrier) :
+    ∃ (n : ℕ) (G : SimpleGraph (Fin n)) (hG : G.IsTree), mkFreeTree G hG = t := by
+  obtain ⟨n, ⟨⟨G, hG⟩⟩⟩ := t
+  exact ⟨n, G, hG, ((mk_eq_mkFreeTree_iff hG hG).2 ⟨Iso.refl⟩).symm⟩
+
+/-- Two trees give the same free tree exactly when they are isomorphic. -/
+theorem mkFreeTree_eq_iff {hG : G.IsTree} {hH : H.IsTree} :
+    mkFreeTree G hG = mkFreeTree H hH ↔ Nonempty (G ≃g H) :=
+  -- the left-hand side is `⟨Nat.card V, Quot.mk _ _⟩` by the definition of `mkFreeTree`
+  (mk_eq_mkFreeTree_iff _ hH).trans
+    (RelIso.relIsoCongr (Iso.map (Finite.equivFin V) G).symm (.refl _)).nonempty_congr
+
 /-- The edge-rooted tree given by a tree `G` on any finite type and an edge `x` of `G`: the
 isomorphism class of a copy of `G` on `Fin n`, for `n` the number of vertices. -/
 noncomputable def mkEdgeRootedTree (G : SimpleGraph V) (hG : G.IsTree) (x : Sym2 V)
@@ -300,12 +344,15 @@ theorem size_mkEdgeRootedTree (hG : G.IsTree) {x : Sym2 V} (hx : x ∈ G.edgeSet
     edgeRootedTrees.size (mkEdgeRootedTree G hG x hx) = Nat.card V :=
   (rfl)
 
-private theorem mk_eq_mkEdgeRootedTree_iff {n : ℕ} {K : SimpleGraph (Fin n)} (hK : K.IsTree)
+/-- The isomorphism class of a tree `K` on `Fin n` with distinguished edge `k` is the edge-rooted
+tree given by `G` and `x` exactly when an isomorphism takes `k` to `x`. -/
+theorem mk_eq_mkEdgeRootedTree_iff {n : ℕ} {K : SimpleGraph (Fin n)} (hK : K.IsTree)
     {k : Sym2 (Fin n)} (hk : k ∈ K.edgeSet) (hG : G.IsTree) {x : Sym2 V} (hx : x ∈ G.edgeSet) :
     (⟨n, Quot.mk _ ⟨(K, k), hK, hk⟩⟩ : edgeRootedTrees.Carrier) = mkEdgeRootedTree G hG x hx ↔
       ∃ φ : K ≃g G, k.map φ = x := by
   let e := Iso.map (Finite.equivFin V) G
-  -- the right-hand side is `⟨Nat.card V, Quot.mk _ _⟩` by the definition of `mkEdgeRootedTree`
+  -- the right-hand side is `⟨Nat.card V, Quot.mk _ _⟩` by the definition of `mkEdgeRootedTree`, and
+  -- `EdgeRootedTreeRel` is by definition the existence of an isomorphism
   refine (sigmaMk_quotMk_eq_iff equivalence_edgeRootedTreeRel).trans ⟨?_, fun ⟨φ, h⟩ ↦ ?_⟩
   · rintro ⟨rfl, φ, h⟩
     exact ⟨φ.trans e.symm, by
@@ -347,12 +394,16 @@ theorem size_mkArcRootedTree (hG : G.IsTree) {a b : V} (hab : G.Adj a b) :
     arcRootedTrees.size (mkArcRootedTree G hG a b hab) = Nat.card V :=
   (rfl)
 
-private theorem mk_eq_mkArcRootedTree_iff {n : ℕ} {K : SimpleGraph (Fin n)} (hK : K.IsTree)
+/-- The isomorphism class of a tree `K` on `Fin n` with an edge oriented from `k` to `l` is the
+arc-rooted tree given by `G` and its edge from `a` to `b` exactly when an isomorphism takes `k` to
+`a` and `l` to `b`. -/
+theorem mk_eq_mkArcRootedTree_iff {n : ℕ} {K : SimpleGraph (Fin n)} (hK : K.IsTree)
     {k l : Fin n} (hkl : K.Adj k l) (hG : G.IsTree) {a b : V} (hab : G.Adj a b) :
     (⟨n, Quot.mk _ ⟨(K, k, l), hK, hkl⟩⟩ : arcRootedTrees.Carrier) =
       mkArcRootedTree G hG a b hab ↔ ∃ φ : K ≃g G, φ k = a ∧ φ l = b := by
   let e := Iso.map (Finite.equivFin V) G
-  -- the right-hand side is `⟨Nat.card V, Quot.mk _ _⟩` by the definition of `mkArcRootedTree`
+  -- the right-hand side is `⟨Nat.card V, Quot.mk _ _⟩` by the definition of `mkArcRootedTree`, and
+  -- `ArcRootedTreeRel` is by definition the existence of an isomorphism
   refine (sigmaMk_quotMk_eq_iff equivalence_arcRootedTreeRel).trans ⟨?_, fun ⟨φ, h, h'⟩ ↦ ?_⟩
   · rintro ⟨rfl, φ, h, h'⟩
     exact ⟨φ.trans e.symm, by simp [e, h], by simp [e, h']⟩
