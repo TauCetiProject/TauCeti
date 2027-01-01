@@ -263,6 +263,26 @@ theorem valuation_det_eq_one_of_mem_integralGL_integer {m F Γ₀ : Type*} [Fint
   rw [hu]
   exact (Valuation.integer.integers v).valuation_unit u
 
+/-- For a valuation with ring of integers `𝒪`, an element of `GL_m(𝒪)` lies in the Iwahori subgroup
+exactly when its entries below the diagonal lie in the maximal ideal. -/
+theorem mem_map_iwahori_integer_iff_of_mem_integralGL {m F Γ₀ : Type*} [Fintype m] [LinearOrder m]
+    [Field F] [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation F Γ₀} {g : GL m F}
+    (hg : g ∈ integralGL v.integer F m) :
+    g ∈ (iwahori m v.integer).map (GeneralLinearGroup.map (algebraMap v.integer F)) ↔
+      ∀ ⦃i j⦄, j < i → v (g i j) < 1 := by
+  rw [v.mem_map_iwahori_integer_iff]
+  exact ⟨fun h ↦ h.2.1, fun h ↦ ⟨(mem_integralGL_integer_iff.1 hg).1, h,
+    valuation_det_eq_one_of_mem_integralGL_integer hg⟩⟩
+
+/-- For a valuation with ring of integers `𝒪`, an element of `GL₂(𝒪)` lies in the Iwahori subgroup
+exactly when its lower left entry lies in the maximal ideal. -/
+theorem mem_map_iwahori_integer_fin_two_iff_of_mem_integralGL {F Γ₀ : Type*} [Field F]
+    [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation F Γ₀} {g : GL (Fin 2) F}
+    (hg : g ∈ integralGL v.integer F (Fin 2)) :
+    g ∈ (iwahori (Fin 2) v.integer).map (GeneralLinearGroup.map (algebraMap v.integer F)) ↔
+      v (g 1 0) < 1 := by
+  simp [mem_map_iwahori_integer_iff_of_mem_integralGL hg, Fin.forall_fin_two]
+
 /-- The matrix `!![1, x; 0, 1]` lies in `GL₂(𝒪)`, for the ring of integers `𝒪` of a valuation,
 exactly when `x ∈ 𝒪`. -/
 theorem upperRightHom_mem_integralGL_integer_iff {F Γ₀ : Type*} [Field F]
@@ -295,7 +315,6 @@ theorem diagGL_mul_upperRightHom_mem_center_sup_integralGL_integer_iff {F Γ₀ 
     obtain ⟨z, hz, i, hi, h⟩ := Subgroup.mem_sup_of_normal_left.1 h
     rw [GeneralLinearGroup.center_eq_range_scalar] at hz
     obtain ⟨c, rfl⟩ := hz
-    have hK (a b) : v (i a b) ≤ 1 := (mem_integralGL_integer_iff.1 hi).1 a b
     have e (a b) : (c : F) * i a b =
         (GeneralLinearGroup.diagonal t * GeneralLinearGroup.upperRightHom x :
           GL (Fin 2) F) a b := by
@@ -305,15 +324,13 @@ theorem diagGL_mul_upperRightHom_mem_center_sup_integralGL_integer_iff {F Γ₀ 
     have e01 : (c : F) * i 0 1 = t 0 * x := by simpa [Matrix.mul_apply] using e 0 1
     have e10 : i 1 0 = 0 := by simpa [Matrix.mul_apply] using e 1 0
     have e11 : (c : F) * i 1 1 = t 1 := by simpa [Matrix.mul_apply] using e 1 1
-    have hdet : v (i 0 0) * v (i 1 1) = 1 := by
-      have := valuation_det_eq_one_of_mem_integralGL_integer hi
-      rwa [Matrix.det_fin_two, e10, mul_zero, sub_zero, map_mul] at this
-    have h0 : v (i 0 0) = 1 := (hK 0 0).antisymm (hdet ▸ mul_le_of_le_one_right' (hK 1 1))
-    have h1 : v (i 1 1) = 1 := by rwa [h0, one_mul] at hdet
+    -- As `i` is upper triangular, it lies in the Iwahori subgroup, so `i₀₀` and `i₁₁` are units.
+    obtain ⟨h0, h01, -, h1⟩ := v.mem_map_iwahori_integer_fin_two_iff.1
+      ((mem_map_iwahori_integer_fin_two_iff_of_mem_integralGL hi).2 (by simp [e10]))
     have hx : x * i 0 0 = i 0 1 :=
       mul_left_cancel₀ c.ne_zero (by linear_combination x * e00 - e01)
     refine ⟨by rw [← e00, ← e11, map_mul, map_mul, h0, h1], ?_⟩
-    simpa [h0] using (congr_arg v hx).trans_le (hK 0 1)
+    simpa [h0] using (congr_arg v hx).trans_le h01
   · rintro ⟨ht, hx⟩
     rw [diagGL_mul_upperRightHom_eq_scalar_mul]
     exact Subgroup.mul_mem_sup (scalar_mem_center _)
@@ -331,26 +348,6 @@ theorem inv_mul_mul_mem_center_sup_integralGL_integer_iff {F Γ₀ : Type*} [Fie
   have hk' := Subgroup.mem_sup_right (S := Subgroup.center (GL (Fin 2) F)) hk
   rw [Subgroup.mul_mem_cancel_right _ hk', Subgroup.mul_mem_cancel_left _ (inv_mem hk'),
     diagGL_mul_upperRightHom_mem_center_sup_integralGL_integer_iff]
-
-/-- For a valuation with ring of integers `𝒪`, an element of `GL_m(𝒪)` lies in the Iwahori subgroup
-exactly when its entries below the diagonal lie in the maximal ideal. -/
-theorem mem_map_iwahori_integer_iff_of_mem_integralGL {m F Γ₀ : Type*} [Fintype m] [LinearOrder m]
-    [Field F] [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation F Γ₀} {g : GL m F}
-    (hg : g ∈ integralGL v.integer F m) :
-    g ∈ (iwahori m v.integer).map (GeneralLinearGroup.map (algebraMap v.integer F)) ↔
-      ∀ ⦃i j⦄, j < i → v (g i j) < 1 := by
-  rw [v.mem_map_iwahori_integer_iff]
-  exact ⟨fun h ↦ h.2.1, fun h ↦ ⟨(mem_integralGL_integer_iff.1 hg).1, h,
-    valuation_det_eq_one_of_mem_integralGL_integer hg⟩⟩
-
-/-- For a valuation with ring of integers `𝒪`, an element of `GL₂(𝒪)` lies in the Iwahori subgroup
-exactly when its lower left entry lies in the maximal ideal. -/
-theorem mem_map_iwahori_integer_fin_two_iff_of_mem_integralGL {F Γ₀ : Type*} [Field F]
-    [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation F Γ₀} {g : GL (Fin 2) F}
-    (hg : g ∈ integralGL v.integer F (Fin 2)) :
-    g ∈ (iwahori (Fin 2) v.integer).map (GeneralLinearGroup.map (algebraMap v.integer F)) ↔
-      v (g 1 0) < 1 := by
-  simp [mem_map_iwahori_integer_iff_of_mem_integralGL hg, Fin.forall_fin_two]
 
 /-- For a valuation with ring of integers `𝒪` and the centre `Z` of `GL_m(F)`, an element of
 `GL_m(𝒪)` lies in `Z I` exactly when it lies in the Iwahori subgroup `I`. -/

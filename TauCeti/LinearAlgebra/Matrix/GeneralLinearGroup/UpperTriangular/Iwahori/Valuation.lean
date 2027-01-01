@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Basic
 
 import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
+import TauCeti.LinearAlgebra.Matrix.Determinant.Valuation
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Parahoric.Conj
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Transvection
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
@@ -547,24 +548,19 @@ left entry has valuation less than `1`. -/
 theorem _root_.Valuation.mem_map_iwahori_integer_fin_two_iff {g : GL (Fin 2) K} :
     g ∈ (iwahori (Fin 2) v.integer).map (GeneralLinearGroup.map (algebraMap v.integer K)) ↔
       v (g 0 0) = 1 ∧ v (g 0 1) ≤ 1 ∧ v (g 1 0) < 1 ∧ v (g 1 1) = 1 := by
-  rw [v.mem_map_iwahori_integer_iff, det_fin_two]
-  simp only [Fin.forall_fin_two]
   constructor
-  · rintro ⟨⟨⟨h00, h01⟩, _h10, h11⟩, ⟨-, h, -⟩, hdet⟩
-    have h1 : v (g 0 1 * g 1 0) < 1 := by
-      rw [map_mul, mul_comm]
-      exact mul_lt_one_of_lt_of_le (h Fin.zero_lt_one) h01
-    have h2 : v (g 0 0) * v (g 1 1) = 1 := by
-      rw [← map_mul, ← sub_add_cancel (g 0 0 * g 1 1) (g 0 1 * g 1 0),
-        v.map_add_eq_of_lt_left (hdet.symm ▸ h1), hdet]
-    exact ⟨h00.antisymm (h2.symm.trans_le (mul_le_of_le_one_right' h11)), h01, h Fin.zero_lt_one,
-      h11.antisymm (h2.symm.trans_le (mul_le_of_le_one_left' h00))⟩
+  · intro h
+    obtain ⟨hle, hlt, -⟩ := v.mem_map_iwahori_integer_iff.1 h
+    obtain ⟨g, hg, rfl⟩ := h
+    have hdiag (i) := (Valuation.integer.integers v).one_of_isUnit
+      (isUnit_diag_of_mem_upperTriangularCongruenceSubgroup
+        (IsLocalRing.ringJacobson_eq_maximalIdeal v.integer).ge hg i)
+    exact ⟨hdiag 0, hle 0 1, hlt Fin.zero_lt_one, hdiag 1⟩
   · rintro ⟨h00, h01, h10, h11⟩
-    have h1 : v (g 0 1 * g 1 0) < v (g 0 0 * g 1 1) := by
-      rw [map_mul, map_mul, h00, h11, one_mul, mul_comm]
-      exact mul_lt_one_of_lt_of_le h10 h01
-    refine ⟨⟨⟨h00.le, h01⟩, h10.le, h11.le⟩, by simp [h10], ?_⟩
-    rw [v.map_sub_eq_of_lt_left h1, map_mul, h00, h11, one_mul]
+    refine v.mem_map_iwahori_integer_iff.2 ⟨by simp [Fin.forall_fin_two, h00, h01, h10.le, h11],
+      by simp [Fin.forall_fin_two, h10], ?_⟩
+    rw [valuation_det_eq_prod_diag_of_col _ v (by simp [Fin.forall_fin_two, h01, h11])
+      (by simp [Fin.forall_fin_two, h00, h10]), Fin.prod_univ_two, h00, h11, one_mul]
 
 end Integer
 

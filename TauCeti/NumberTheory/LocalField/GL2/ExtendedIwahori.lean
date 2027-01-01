@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iw
 public import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
 public import TauCeti.NumberTheory.LocalField.Uniformizer
 import Mathlib.Topology.Algebra.Group.Matrix
+import TauCeti.GroupTheory.Subgroup.CyclicExtension
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Valuation
@@ -111,20 +112,6 @@ theorem extendedIwahori_le_normalizer_map_iwahori :
     (Subgroup.closure_le _).2 fun _ ⟨_, hϖ, hw⟩ ↦
       hw ▸ atkinLehnerUnitGL_mem_normalizer_map_iwahori_of_isUniformizer hϖ
 
-private theorem atkinLehner_mul_mul_mem {ϖ : Fˣ} (hϖ : IsUniformizer F ϖ) {g : GL (Fin 2) F}
-    (hg : g ∈ 𝓩 ⊔ 𝓘) : atkinLehnerUnitGL ϖ * g * atkinLehnerUnitGL ϖ ∈ 𝓩 ⊔ 𝓘 := by
-  obtain ⟨z, hz, i, hi, rfl⟩ := Subgroup.mem_sup_of_normal_left.1 hg
-  have hi' : (atkinLehnerUnitGL ϖ)⁻¹ * i * atkinLehnerUnitGL ϖ ∈ 𝓘 :=
-    (Subgroup.mem_normalizer_iff''.1
-      (atkinLehnerUnitGL_mem_normalizer_map_iwahori_of_isUniformizer hϖ) i).1 hi
-  have : atkinLehnerUnitGL ϖ * (z * i) * atkinLehnerUnitGL ϖ =
-      z * (atkinLehnerUnitGL ϖ * atkinLehnerUnitGL ϖ) *
-        ((atkinLehnerUnitGL ϖ)⁻¹ * i * atkinLehnerUnitGL ϖ) := by
-    simp only [← mul_assoc, ← Subgroup.mem_center_iff.1 hz (atkinLehnerUnitGL ϖ)]
-    group
-  rw [this]
-  exact Subgroup.mul_mem_sup (mul_mem hz (atkinLehnerUnitGL_mul_self_mem_center ϖ)) hi'
-
 private theorem atkinLehner_mul_atkinLehner_mem {ϖ ϖ' : Fˣ} (hϖ : IsUniformizer F ϖ)
     (hϖ' : IsUniformizer F ϖ') : atkinLehnerUnitGL ϖ' * atkinLehnerUnitGL ϖ ∈ 𝓩 ⊔ 𝓘 := by
   have h : atkinLehnerUnitGL ϖ' * atkinLehnerUnitGL ϖ =
@@ -142,36 +129,24 @@ private theorem atkinLehner_mul_atkinLehner_mem {ϖ ϖ' : Fˣ} (hϖ : IsUniformi
 subgroup is the union of the cosets `Z I` and `Z I w_ϖ⁻¹`. -/
 theorem mem_extendedIwahori_iff {ϖ : Fˣ} (hϖ : IsUniformizer F ϖ) {g : GL (Fin 2) F} :
     g ∈ extendedIwahori F ↔ g ∈ 𝓩 ⊔ 𝓘 ∨ g * atkinLehnerUnitGL ϖ ∈ 𝓩 ⊔ 𝓘 := by
-  have hw := atkinLehnerUnitGL_mem_extendedIwahori hϖ
-  refine ⟨fun hg ↦ ?_, fun hg ↦ hg.elim (Subgroup.mem_sup_left ·) fun h ↦
-    ((extendedIwahori F).mul_mem_cancel_right hw).1 (Subgroup.mem_sup_left h)⟩
-  have hww := Subgroup.mem_sup_left (T := 𝓘) (atkinLehnerUnitGL_mul_self_mem_center ϖ)
-  have hP {x : GL (Fin 2) F} := atkinLehner_mul_mul_mem hϖ (g := x)
-  set w := atkinLehnerUnitGL ϖ
-  -- The union on the right hand side is a subgroup, as `w` normalizes `Z I` and `w² ∈ Z`.
-  let S : Subgroup (GL (Fin 2) F) :=
-    { carrier := {x | x ∈ 𝓩 ⊔ 𝓘 ∨ x * w ∈ 𝓩 ⊔ 𝓘}
-      one_mem' := .inl (one_mem _)
-      mul_mem' := by
-        rintro a b (ha | ha) (hb | hb)
-        · exact .inl (mul_mem ha hb)
-        · exact .inr (mul_assoc a b w ▸ mul_mem ha hb)
-        · refine .inr ?_
-          rw [show a * b * w = a * w * (w * w)⁻¹ * (w * b * w) by group]
-          exact mul_mem (mul_mem ha (inv_mem hww)) (hP hb)
-        · refine .inl ?_
-          rw [show a * b = a * w * (w * w)⁻¹ * (w * (b * w) * w) * (w * w)⁻¹ by group]
-          exact mul_mem (mul_mem (mul_mem ha (inv_mem hww)) (hP hb)) (inv_mem hww)
-      inv_mem' := by
-        rintro a (ha | ha)
-        · exact .inl (inv_mem ha)
-        · refine .inr ?_
-          rw [show a⁻¹ * w = w * (a * w)⁻¹ * w by group]
-          exact hP (inv_mem ha) }
-  have hS : extendedIwahori F ≤ S := sup_le (fun _ ↦ .inl) <| (Subgroup.closure_le _).2 <| by
+  have hw : atkinLehnerUnitGL ϖ ∈
+      Subgroup.normalizer ((𝓩 ⊔ 𝓘 : Subgroup (GL (Fin 2) F)) : Set (GL (Fin 2) F)) :=
+    Subgroup.inf_normalizer_le_normalizer_sup _ _
+      ⟨Subgroup.le_normalizer_of_normal (Subgroup.mem_top _),
+        atkinLehnerUnitGL_mem_normalizer_map_iwahori_of_isUniformizer hϖ⟩
+  have hsq : atkinLehnerUnitGL ϖ ^ 2 ∈ 𝓩 ⊔ 𝓘 :=
+    sq (atkinLehnerUnitGL ϖ) ▸ Subgroup.mem_sup_left (atkinLehnerUnitGL_mul_self_mem_center ϖ)
+  -- As `w_ϖ' w_ϖ ∈ Z I`, the element `w_ϖ` generates `H` over `Z I`.
+  have h : extendedIwahori F = 𝓩 ⊔ 𝓘 ⊔ Subgroup.zpowers (atkinLehnerUnitGL ϖ) := by
+    refine le_antisymm (sup_le le_sup_left ((Subgroup.closure_le _).2 ?_))
+      (sup_le center_sup_map_iwahori_le_extendedIwahori
+        (Subgroup.zpowers_le.2 (atkinLehnerUnitGL_mem_extendedIwahori hϖ)))
     rintro _ ⟨ϖ', hϖ', rfl⟩
-    exact .inr (atkinLehner_mul_atkinLehner_mem hϖ hϖ')
-  exact hS hg
+    exact (Subgroup.mul_mem_cancel_right _
+      (Subgroup.mem_sup_right (Subgroup.mem_zpowers (atkinLehnerUnitGL ϖ)))).1
+        (Subgroup.mem_sup_left (atkinLehner_mul_atkinLehner_mem hϖ hϖ'))
+  rw [h, Subgroup.mem_sup_zpowers_iff_of_sq_mem _ hw hsq,
+    Subgroup.mem_normalizer_iff.1 hw (g * atkinLehnerUnitGL ϖ), ← mul_assoc, mul_inv_cancel_right]
 
 /-- The determinant of an element of `Z I` has even valuation. -/
 theorem even_normalizedValuation_det_of_mem_center_sup_map_iwahori {g : GL (Fin 2) F}
@@ -228,17 +203,13 @@ theorem inv_mul_mul_mem_extendedIwahori_iff_mem_center_sup_map_iwahori {k g : GL
     have := congr_arg Matrix.trace h''
     rw [trace_units_conj', trace_fin_two] at this
     rw [this]
-    simp only [scalar_apply, trace_fin_two, Fin.isValue, Matrix.mul_apply, Fin.sum_univ_two,
-      diagonal_apply_eq, ne_eq, zero_ne_one, not_false_eq_true, diagonal_apply_ne, zero_mul,
-      add_zero, of_apply, cons_val', cons_val_zero, cons_val_fin_one, mul_zero, cons_val_one,
-      mul_one, zero_add, one_ne_zero]
+    simp [Matrix.mul_apply, trace_fin_two]
     field
   have hd : g 0 0 * g 1 1 = (c / ϖ) ^ 2 * -(ϖ * i.val.det) := by
     have := congr_arg Matrix.det h''
     rw [det_units_conj', det_fin_two, hg, mul_zero, sub_zero] at this
     rw [this, det_mul, det_mul, det_fin_two_of]
-    simp only [scalar_apply, det_diagonal, Finset.prod_const, Finset.card_univ, Fintype.card_fin,
-      mul_zero, mul_one, zero_sub, mul_neg, neg_inj]
+    simp
     field
   have hc : (c / ϖ : F) ≠ 0 := div_ne_zero c.ne_zero ϖ.ne_zero
   refine valuation_mul_ne_uniformizer (a := g 0 0 / (c / ϖ)) (b := g 1 1 / (c / ϖ)) ?_ ?_
@@ -277,12 +248,7 @@ theorem inv_mul_mul_mem_extendedIwahori_iff_of_mem_integralGL {k : GL (Fin 2) F}
       ext i j
       fin_cases i <;> fin_cases j <;> simp [hm, Matrix.mul_apply]
     rw [Units.val_mul, Units.val_mul, coe_units_inv, inv_def, adjugate_fin_two, hmval]
-    simp only [Ring.inverse_eq_inv', Fin.isValue, smul_of, smul_cons, smul_eq_mul, mul_neg,
-      smul_empty, cons_mul, Nat.succ_eq_add_one, Nat.reduceAdd, vecMul_cons, head_cons, mul_one,
-      tail_cons, neg_smul, mul_zero, neg_cons, neg_zero, neg_empty, empty_vecMul, add_zero,
-      add_cons, empty_add_empty, Matrix.symm_of, empty_mul, coe_rowEquiv, row_of, Matrix.mul_apply,
-      of_apply, cons_val', cons_val_fin_one, cons_val_one, Fin.sum_univ_two, cons_val_zero,
-      neg_mul]
+    simp [Matrix.mul_apply, Fin.sum_univ_two]
     ring
   rw [diagGL_mul_upperRightHom_eq_scalar_mul, ← hm,
     show k⁻¹ * (GeneralLinearGroup.scalar (Fin 2) (t 0) * m) * k =
