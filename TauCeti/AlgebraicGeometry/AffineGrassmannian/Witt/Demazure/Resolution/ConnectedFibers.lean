@@ -25,7 +25,8 @@ Grassmannian, and let `f : Z ⟶ Y` be a morphism of `k`-schemes which represent
 The fibre of `f` over a geometric point `Λ` is the Demazure functor of `W(K)ⁿ ⧸ Λ`. This functor is
 connected, so `f` is geometrically connected
 (`geometricallyConnected_of_isPullback_perfectAlgebraWittDemazureResolution`). It is also
-universally closed. If `p = 0` on `Y`, it follows that its perfection satisfies `f_* 𝒪_Z = 𝒪_Y`
+universally closed (`universallyClosed_of_isPullback_perfectAlgebraWittDemazureResolution`). If
+`p = 0` on `Y`, it follows that its perfection satisfies `f_* 𝒪_Z = 𝒪_Y`
 (`isIso_app_perfection_of_isPullback_perfectAlgebraWittDemazureResolution`).
 There is always such an `f`, which can be chosen projective, by
 `exists_isProjective_surjective_isPullback_perfectAlgebraWittDemazureResolution`.
@@ -92,10 +93,11 @@ theorem isIso_app_perfection_of_isPullback_perfectAlgebraWittDemazureResolution
       (perfectAlgebraWittDemazureResolutionToSchubert p n μ k) y)
     (U : (Y.left.perfection p hY).Opens) :
     IsIso ((f.left.perfection p (Scheme.natCast_eq_zero_of_hom f.left hY) hY).app U) := by
-  have hY' (t : Y.left) : (p : Y.left.residueField t) = 0 := by
-    simpa using congrArg (Y.left.Γevaluation t) hY
-  have := geometricallyConnected_of_isPullback_perfectAlgebraWittDemazureResolution hY' h
-  have := universallyClosed_of_isPullback_perfectAlgebraWittDemazureResolution hY' h
+  have hres {X : Scheme.{u}} (hX : (p : Γ(X, ⊤)) = 0) (t : X) : (p : X.residueField t) = 0 := by
+    simpa using congrArg (X.Γevaluation t) hX
+  have := geometricallyConnected_of_isPullback_perfectAlgebraWittDemazureResolution (hres hY) h
+  have := universallyClosed_of_isPullback_perfectAlgebraWittDemazureResolution
+    (hres (Scheme.natCast_eq_zero_of_hom f.left hY)) h
   exact f.left.isIso_app_perfection_of_geometricallyConnected p _ hY U
 
 end TauCeti.AffineGrassmannian

@@ -44,7 +44,7 @@ change of `X → Spec k`.
   `p = 0` in all residue fields of `Y`, every morphism of schemes `Z ⟶ Y` which represents the base
   change is surjective.
 * `TauCeti.AffineGrassmannian.universallyClosed_of_isPullback_perfectAlgebraWittDemazureResolution`:
-  under the same condition on `Y`, every such morphism is universally closed.
+  if `p = 0` in all residue fields of `Z`, every such morphism `Z ⟶ Y` is universally closed.
 * `isIso_perfection_perfectAlgebraWittDemazureResolution_of_mem_schubertCellWittLatticeSubfunctor`:
   if `Y` maps to `Gr_μ` and `p = 0` on `Y`, the perfection of every such morphism is an isomorphism.
 
@@ -122,17 +122,17 @@ theorem surjective_of_isPullback_perfectAlgebraWittDemazureResolution
   surjective_left_of_isPullback hY h fun K _ _ _ _ ↦
     (Field.toIsField K).perfectAlgebraWittDemazureResolutionToSchubert_app_surjective
 
-/-- If `p = 0` in all residue fields of `Y`, every morphism of `k`-schemes `f : Z ⟶ Y` whose points
+/-- If `p = 0` in all residue fields of `Z`, every morphism of `k`-schemes `f : Z ⟶ Y` whose points
 are the base change of `D_μ → Gr_{≤μ}` along a map `Y → Gr_{≤μ}` is universally closed, because one
 such morphism is projective. -/
 theorem universallyClosed_of_isPullback_perfectAlgebraWittDemazureResolution
-    (hY : ∀ t : Y.left, (p : Y.left.residueField t) = 0)
+    (hZ : ∀ t : Z.left, (p : Z.left.residueField t) = 0)
     (h : IsPullback x ((perfectPointsFunctor p k).map f)
       (perfectAlgebraWittDemazureResolutionToSchubert p n μ k) y) : UniversallyClosed f.left := by
   obtain ⟨Z', f', x', _, h'⟩ := exists_isProjective_isPullback
     exists_ideal_perfectAlgebraSchubertWittLattice_map_eq_iff
       (perfectAlgebraWittDemazureResolutionToSchubert p n μ k) y
-  exact f.universallyClosed_left_of_perfectPointsFunctor_iso hY (h.isoIsPullback _ _ h')
+  exact f.universallyClosed_left_of_perfectPointsFunctor_iso hZ (h.isoIsPullback _ _ h')
     (h.isoIsPullback_hom_snd _ _ h')
 
 /-- **The Demazure resolution `D_μ → Gr_{≤μ}` is relatively projective and surjective.** Let `Y` be

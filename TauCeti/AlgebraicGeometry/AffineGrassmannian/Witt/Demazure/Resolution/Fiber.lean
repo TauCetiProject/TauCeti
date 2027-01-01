@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Module.ProjectiveLattice.Demazure.Fiber
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Demazure.Basic
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Demazure.Resolution.Basic
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Perfect.Fibration
-import TauCeti.Algebra.Category.CommAlgCat.Perfect.WittVector
 
 /-!
 # The fibres of the Demazure resolution are Demazure functors

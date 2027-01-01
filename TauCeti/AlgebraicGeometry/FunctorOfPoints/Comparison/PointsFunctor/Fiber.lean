@@ -68,13 +68,22 @@ private theorem comp_fst_comp_hom (g : Spec (.of T.obj) ⟶ pullback f.left q)
   rw [← Over.w f, Category.assoc, pullback.condition_assoc, ← Category.assoc, hg]
   exact (Category.assoc ..).symm.trans hT
 
+/-- The projection to `Spec S` of a point `z` of `X ×_Y Spec S` with values in `T` is the structure
+morphism. -/
+private theorem left_comp_snd
+    (z : ((perfectPointsFunctor p S.obj).obj (Over.mk (pullback.snd f.left q))).obj T) :
+    (Over.Hom.left z : Spec (.of T.obj) ⟶ pullback f.left q) ≫ pullback.snd f.left q =
+      Spec.map (CommRingCat.ofHom (algebraMap S.obj T.obj)) :=
+  -- By definition of `algSpec` the right side is the structure morphism of `Spec T` over `Spec S`.
+  Over.w z
+
 /-- The projection to `X` of a point `z` of `X ×_Y Spec S` with values in `T`. -/
 private noncomputable def fiberPoint
     (z : ((perfectPointsFunctor p S.obj).obj (Over.mk (pullback.snd f.left q))).obj T) :
     ((perfectPointsFunctor p R).obj X).obj
       ((perfectRestrictScalars (algebraMap R S.obj)).obj T) :=
   let g : Spec (.of T.obj) ⟶ pullback f.left q := Over.Hom.left z
-  Over.homMk (g ≫ pullback.fst f.left q) (comp_fst_comp_hom f hq g (Over.w z))
+  Over.homMk (g ≫ pullback.fst f.left q) (comp_fst_comp_hom f hq g (left_comp_snd f z))
 
 /-- The morphism underlying `fiberPoint`. The morphism underlying `z` is given by an equation, since
 unifying the types of points over different algebras is slow. -/
@@ -128,17 +137,19 @@ theorem _root_.CategoryTheory.Over.Hom.exists_isFiber_perfectPointsFunctor_map :
     fun T z ↦ left_fiberPoint f hq rfl⟩
   · have h' := (left_fiberPoint f hq rfl).symm.trans <|
       (congrArg Over.Hom.left h).trans (left_fiberPoint f hq rfl)
-    exact pullback.hom_ext h' ((Over.w z).trans (Over.w z').symm)
+    exact pullback.hom_ext h' ((left_comp_snd f z).trans (left_comp_snd f z').symm)
   · rintro ⟨z, rfl⟩
     refine Over.OverMorphism.ext <| (perfectPointsFunctor_map_app_apply_left f _).trans ?_
     refine Eq.trans ?_ ((perfectPointsFunctor_obj_map_perfectStructureMap_left T s).trans
       (congrArg (_ ≫ ·) hq)).symm
     refine (congrArg (· ≫ f.left) (left_fiberPoint f hq rfl)).trans ?_
-    exact (key (Over.Hom.left z)).trans (congrArg (· ≫ q) (Over.w z))
+    exact (key (Over.Hom.left z)).trans (congrArg (· ≫ q) (left_comp_snd f z))
   · have h := (perfectPointsFunctor_map_app_apply_left f x).symm.trans <|
       (congrArg Over.Hom.left hx).trans <|
         (perfectPointsFunctor_obj_map_perfectStructureMap_left T s).trans (congrArg (_ ≫ ·) hq)
     let g : Spec (.of T.obj) ⟶ pullback f.left q := pullback.lift (Over.Hom.left x) _ h
+    -- By definition of `algSpec` the structure morphism of `Spec T` over `Spec S` is the map of
+    -- spectra of `S → T`.
     let z : ((perfectPointsFunctor p S.obj).obj (Over.mk (pullback.snd f.left q))).obj T :=
       Over.homMk g (pullback.lift_snd ..)
     exact ⟨z, Over.OverMorphism.ext ((left_fiberPoint f hq rfl).trans (pullback.lift_fst ..))⟩
@@ -158,7 +169,10 @@ theorem connectedSpace_left_of_existsUnique_app_eq_const
         forget₂ (CommAlgCat R) CommRingCat ⋙ PrimeSpectrum.locallyConstantFunctor T,
       ∃! t : T, ∀ (A : PerfectFpAlgCat.{u} p R) (x : ((perfectPointsFunctor p R).obj X).obj A),
         g.app A x = LocallyConstant.const _ t) : ConnectedSpace X.left := by
-  -- A locally constant function `φ` on `X` gives a natural map by composition with points.
+  -- A locally constant function `φ` on `X` gives a natural map by composition with points. By
+  -- definition `locallyConstantFunctor` acts on functions by composition with the map of spectra
+  -- (`PrimeSpectrum.locallyConstantFunctor_map_apply_apply`), so naturality is the action of maps
+  -- of algebras on points.
   let g (φ : LocallyConstant X.left T) : (perfectPointsFunctor p R).obj X ⟶ ObjectProperty.ι _ ⋙
       forget₂ (CommAlgCat R) CommRingCat ⋙ PrimeSpectrum.locallyConstantFunctor T :=
     { app A := ↾fun x ↦ φ.comap ⟨Over.Hom.left x, (Over.Hom.left x).continuous⟩

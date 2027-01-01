@@ -14,7 +14,6 @@ import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.OpenSubfunctor
 import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor.Sheaf
 import TauCeti.AlgebraicGeometry.Morphisms.Immersion
 import TauCeti.AlgebraicGeometry.ResidueField
-import TauCeti.AlgebraicGeometry.Scheme.Characteristic
 import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
 import TauCeti.AlgebraicGeometry.Scheme.ToSpecZMod
 import TauCeti.CategoryTheory.Comma.Over
@@ -89,8 +88,8 @@ equality is a closed condition is represented by a closed subscheme of their pro
 * `CategoryTheory.Over.Hom.isIso_of_isIso_perfectPointsFunctor_map`: a morphism of perfect schemes
   which is bijective on points over perfect algebras is an isomorphism.
 * `CategoryTheory.Over.Hom.universallyClosed_left_of_perfectPointsFunctor_iso`: whether a morphism
-  to a scheme with `p = 0` in all residue fields is universally closed depends only on its points
-  over perfect algebras.
+  from a scheme with `p = 0` in all residue fields is universally closed can be checked on another
+  morphism with the same points over perfect algebras.
 * `TauCeti.CommAlgCat.isIso_perfectPointsFunctor_map_specMap_quotientMk`,
   `TauCeti.CommAlgCat.exists_isClosedImmersion_isIso_perfectPointsFunctor_map`: `Spec R` has the
   same points over perfect algebras as `Spec (R ⧸ p)`, and every scheme has the same points as a
@@ -855,11 +854,11 @@ theorem isIso_perfectPointsFunctor_map_iff {X Y : Over (Spec (CommRingCat.of R))
     infer_instance
 
 /-- **Universally closed morphisms are detected on points.** Let `f : X ⟶ Y` and `f' : X' ⟶ Y` be
-morphisms of schemes over `R` with `p = 0` in all residue fields of `Y`. If `X` and `X'` have the
+morphisms of schemes over `R` with `p = 0` in all residue fields of `X`. If `X` and `X'` have the
 same points over perfect algebras, compatibly with the maps to the points of `Y`, and `f'` is
 universally closed, then so is `f`. -/
 theorem universallyClosed_left_of_perfectPointsFunctor_iso {X X' Y : Over (Spec (CommRingCat.of R))}
-    (f : X ⟶ Y) {f' : X' ⟶ Y} (hY : ∀ t : Y.left, (p : Y.left.residueField t) = 0)
+    (f : X ⟶ Y) {f' : X' ⟶ Y} (hX : ∀ t : X.left, (p : X.left.residueField t) = 0)
     (e : (perfectPointsFunctor p R).obj X ≅ (perfectPointsFunctor p R).obj X')
     (he : e.hom ≫ (perfectPointsFunctor p R).map f' = (perfectPointsFunctor p R).map f)
     [UniversallyClosed f'.left] : UniversallyClosed f.left := by
@@ -881,8 +880,6 @@ theorem universallyClosed_left_of_perfectPointsFunctor_iso {X X' Y : Over (Spec 
   simp only [Over.comp_left] at h
   have : UniversallyClosed (π.left ≫ f.left) := h ▸ inferInstance
   -- The points of `X` over algebraically closed fields lift to `P`.
-  have hX (t : X.left) : (p : X.left.residueField t) = 0 :=
-    not_ne_iff.1 fun ht ↦ f.left.natCast_residueField_ne_zero_iff.1 ht (hY _)
   have : Surjective π.left := surjective_left_of_isPullback hX (.id_horiz _)
     fun _ _ _ _ _ ↦ (ConcreteCategory.bijective_of_isIso _).2
   exact .of_comp_surjective π.left f.left

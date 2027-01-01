@@ -139,7 +139,7 @@ theorem comp_isPullback (hj : IsFiber π g j) {F₀ G₀ : PerfectFpAlgCat.{w} p
     refine ⟨?_, fun hy ↦ ?_⟩
     · rintro ⟨z, rfl⟩
       rw [← NatTrans.naturality_apply, ← hj.app_app z]
-      exact (congr($(h.w).app _ (j.app T z)) :)
+      simpa using congr($(h.w).app _ (j.app T z))
     · obtain ⟨z, hz, hz'⟩ := Limits.Types.exists_of_isPullback (h.app _) y
         (G.map (perfectStructureMap T) g) (hy.trans (NatTrans.naturality_apply ..).symm)
       obtain ⟨w, rfl⟩ := hj.mem_range_iff.2 hz'
