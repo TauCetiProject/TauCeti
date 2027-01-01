@@ -292,11 +292,7 @@ theorem legendre_eq_sum_sphericalHarmonic (l : ℕ) {x y : EuclideanSpace ℝ (F
           conj (sphericalHarmonic l i x) * sphericalHarmonic l i y := by
   obtain ⟨θ₁, -, φ₁, rfl⟩ := exists_spherePoint_eq hx
   obtain ⟨θ₂, -, φ₂, rfl⟩ := exists_spherePoint_eq hy
-  have hinner : ⟪spherePoint θ₁ φ₁, spherePoint θ₂ φ₂⟫_ℝ =
-      Real.cos θ₁ * Real.cos θ₂ + Real.sin θ₁ * Real.sin θ₂ * Real.cos (φ₁ - φ₂) := by
-    simp [PiLp.inner_apply, Fin.sum_univ_three, Real.cos_sub]
-    ring
-  rw [hinner]
+  rw [inner_spherePoint_spherePoint]
   exact jacobi_zero_zero_eval_cos_eq_sum_sphericalHarmonic l θ₁ θ₂ φ₁ φ₂
 
 /-- **Unsöld's identity.** The sum of the squared norms of the spherical harmonics of degree `l`
