@@ -55,7 +55,7 @@ private theorem exists_bounded_radical_monomial_basis [HenselianLocalRing V] [Fi
   obtain ⟨ι, _, n, hn, ⟨e⟩⟩ := CommGroup.equiv_prod_multiplicative_zmod_of_finite (T ⧸ H)
   let (i : ι) : NeZero (n i) := ⟨(zero_lt_one.trans (hn i)).ne'⟩
   let g := e.toMonoidHom.comp (QuotientGroup.mk' H)
-  obtain ⟨t, c, ht, hx⟩ := exists_radical_generator_lifts e
+  obtain ⟨t, c, ht, hx⟩ := e.exists_radical_generator_lifts
   have htp (i : ι) (k : ℕ) :
       g (t i ^ k) = Pi.mulSingle i (Multiplicative.ofAdd (k : ZMod (n i))) := ht i k
   have hdegree : (∏ i, n i) = Module.finrank K L := by

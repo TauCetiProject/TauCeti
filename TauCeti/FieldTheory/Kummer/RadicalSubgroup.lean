@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Defs
-public import Mathlib.Data.ZMod.Basic
 public import Mathlib.GroupTheory.Torsion
 import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.Data.ZMod.MonoidHomEquiv
@@ -54,7 +53,7 @@ theorem range_unitsMap_le_radicalSubgroup :
 /-- A cyclic decomposition of the radical quotient lifts to radicals whose powers represent
 the corresponding cyclic coordinates. Each chosen radical raised to `n i` lies in the image
 of the base field. -/
-theorem exists_radical_generator_lifts {ι : Type*} [DecidableEq ι] {n : ι → ℕ}
+theorem _root_.MulEquiv.exists_radical_generator_lifts {ι : Type*} [DecidableEq ι] {n : ι → ℕ}
     (e : (radicalSubgroup K L ⧸
         (Units.map (algebraMap K L : K →* L)).range.subgroupOf (radicalSubgroup K L)) ≃*
       ((i : ι) → Multiplicative (ZMod (n i)))) :
@@ -72,14 +71,13 @@ theorem exists_radical_generator_lifts {ι : Type*} [DecidableEq ι] {n : ι →
     rw [map_pow, ht, ← Pi.mulSingle_pow, Multiplicative.ofAdd_natCast]
   have hbase (i : ι) : t i ^ n i ∈ H := by
     apply (QuotientGroup.eq_one_iff _).mp
-    apply e.injective
-    rw [map_one]
+    apply e.map_eq_one_iff.mp
     simpa [g, ZMod.natCast_self, QuotientGroup.mk'_apply] using htp i (n i)
-  choose u hu using fun i ↦ (Subgroup.mem_subgroupOf.mp (hbase i) :
-    ((t i ^ n i : T) : Lˣ) ∈ (Units.map (algebraMap K L : K →* L)).range)
-  let x (i : ι) : L := (t i).val
-  have hx (i : ι) : x i ^ n i = algebraMap K L (u i : K) := by
-    simpa [x] using (congrArg Units.val (hu i)).symm
-  exact ⟨t, fun i ↦ (u i : K), htp, hx⟩
+  have hx (i : ι) : ∃ c : K, ((t i).val : L) ^ n i = algebraMap K L c := by
+    simpa only [Set.mem_range, Subgroup.coe_pow, Units.val_pow_eq_pow_val, eq_comm] using
+      (mem_range_iff_exists_units_map_eq (algebraMap K L) ((t i ^ n i : T) : Lˣ)).mpr
+        (Subgroup.mem_subgroupOf.mp (hbase i))
+  choose c hc using hx
+  exact ⟨t, c, htp, hc⟩
 
 end TauCeti

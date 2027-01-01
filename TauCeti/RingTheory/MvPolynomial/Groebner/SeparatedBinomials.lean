@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPolynomial.Groebner.NormalForm
+import TauCeti.RingTheory.Extension.Presentation.Basic
 import TauCeti.RingTheory.MvPolynomial.Groebner.ProductCriterion
 
 /-!
@@ -47,8 +48,7 @@ theorem isGroebnerBasis_range_X_pow_sub_C :
   refine m.isGroebnerBasis_span_of_pairwise_degree_inf_degree_eq_zero
     (m.isUnit_leadingCoeff_X_pow_sub_C hn c) ?_
   rcases subsingleton_or_nontrivial R with hR | hR
-  · intro f _ g _ hfg
-    exact (hfg (Subsingleton.elim f g)).elim
+  · exact Set.subsingleton_of_subsingleton.pairwise _
   · apply Pairwise.range_pairwise
     intro i j hij
     dsimp only [Function.onFun]
@@ -130,28 +130,21 @@ theorem exists_algEquiv_quotient_span_range_X_pow_sub_C
     (hb : ∀ d, b d = (d : ι →₀ ℕ).prod (fun i k ↦ x i ^ k)) :
     ∃ e : (MvPolynomial ι R ⧸ Ideal.span (Set.range (fun i ↦ X i ^ n i - C (c i)))) ≃ₐ[R] A,
       ∀ i, e (Ideal.Quotient.mk _ (X i)) = x i := by
-  let I : Ideal (MvPolynomial ι R) := Ideal.span (Set.range (fun i ↦ X i ^ n i - C (c i)))
-  have hI : I ≤ RingHom.ker (↑(aeval (R := R) x) : MvPolynomial ι R →+* A) := by
-    refine Ideal.span_le.mpr ?_
-    rintro _ ⟨i, rfl⟩
-    simp [RingHom.mem_ker, hx]
-  have hzero : ∀ q ∈ I, aeval x q = 0 := fun _ hq ↦ RingHom.mem_ker.mp (hI hq)
-  let f : (MvPolynomial ι R ⧸ I) →ₐ[R] A := Ideal.Quotient.liftₐ I (aeval x) hzero
-  have heval (q : MvPolynomial ι R) : f (Ideal.Quotient.mk I q) = aeval x q := by
-    dsimp only [f]
-    rw [Ideal.Quotient.liftₐ_apply]
-    exact Ideal.Quotient.lift_mk I (aeval x).toRingHom hzero
+  let P := Algebra.Presentation.naive (v := fun i ↦ X i ^ n i - C (c i))
+  have hrel (i : ι) : aeval x (P.relation i) = 0 := by simp [P, hx]
+  let f := P.lift x hrel
+  have hval (i : ι) : f (Ideal.Quotient.mk _ (X i)) = x i := P.lift_val x hrel i
   let b₀ := basisQuotientSpanRangeXPowSubC hn c
   have he : f.toLinearMap ∘ b₀ = b := by
     funext d
     rw [Function.comp_apply, AlgHom.toLinearMap_apply, basisQuotientSpanRangeXPowSubC_apply,
-      heval, hb]
-    simp [aeval_monomial]
+      hb, ← prod_X_pow_eq_monomial, map_prod, map_prod]
+    exact Finset.prod_congr rfl fun i _ ↦ by rw [map_pow, map_pow, hval]
   have hbij : Function.Bijective f := by
     refine LinearMap.bijective_of_linearIndependent_of_span_eq_top (f := f.toLinearMap) b₀.span_eq
       ?_ ?_ <;> rw [he]
     · exact b.linearIndependent
     · exact b.span_eq
-  exact ⟨AlgEquiv.ofBijective f hbij, fun i ↦ (heval (X i)).trans (aeval_X x i)⟩
+  exact ⟨AlgEquiv.ofBijective f hbij, hval⟩
 
 end TauCeti
