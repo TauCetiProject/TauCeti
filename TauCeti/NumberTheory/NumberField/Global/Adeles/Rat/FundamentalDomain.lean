@@ -205,6 +205,7 @@ every measure on the adeles. -/
 theorem isAddFundamentalDomain_ratFundamentalDomain {m : ℤ} (hm : 0 < m)
     (μ : Measure (AdeleRing R ℚ)) :
     IsAddFundamentalDomain (AdeleRing.principalSubgroup R ℚ) (ratFundamentalDomain m) μ :=
+  -- The principal subgroup is by definition the range of `algebraMap ℚ (AdeleRing R ℚ)`.
   .of_existsUnique_sub (algebraMap ℚ (AdeleRing R ℚ)) (fun _ ↦ Iff.rfl)
     (measurableSet_ratFundamentalDomain m).nullMeasurableSet
     (existsUnique_sub_algebraMap_mem_ratFundamentalDomain hm)

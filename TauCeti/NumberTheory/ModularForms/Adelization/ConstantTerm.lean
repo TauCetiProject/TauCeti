@@ -59,8 +59,8 @@ trivial finite part. This uses the fundamental domain `[0, m) × m Ô` for `ℚ`
   `a ∈ [0, m) × m Ô` are a fundamental domain for `N(ℚ)` in `N(𝔸)`.
 * `TauCeti.AdelicGL2.exists_constantTerm_eq_intervalAverage`: the constant term as a mean over an
   interval.
-* `TauCeti.AdelicGL2.constantTerm_ofRat_mul`: it is left invariant under each element of `B(ℚ)` under
-  which `φ` is.
+* `TauCeti.AdelicGL2.constantTerm_ofRat_mul`: it is left invariant under each element of `B(ℚ)`
+  under which `φ` is.
 * `TauCeti.AdelicGL2.constantTerm_eq_zero_of_forall_det_pos`: it vanishes if it does so on
   `GL₂⁺(ℝ) × GL₂(𝔸_f)`.
 

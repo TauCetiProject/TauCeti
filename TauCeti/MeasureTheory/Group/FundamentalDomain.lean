@@ -55,8 +55,8 @@ translates overlap only within the translates of a fixed null set.
   as a fundamental polygon, becomes a measurable fundamental domain.
 * `MeasureTheory.IsFundamentalDomain.of_existsUnique_inv_mul`,
   `MeasureTheory.IsAddFundamentalDomain.of_existsUnique_neg_add`: in any group, a null-measurable
-  set containing exactly one translate `(φ x)⁻¹ * a` (`-φ x + a`) of each `a` is a fundamental domain
-  for left multiplication by the subgroup swept out by the map `φ`.
+  set containing exactly one translate `(φ x)⁻¹ * a` (`-φ x + a`) of each `a` is a fundamental
+  domain for left multiplication by the subgroup swept out by the map `φ`.
   `MeasureTheory.IsFundamentalDomain.of_existsUnique_div` and
   `MeasureTheory.IsAddFundamentalDomain.of_existsUnique_sub` are the forms for commutative groups,
   with `a / φ x` (`a - φ x`).
