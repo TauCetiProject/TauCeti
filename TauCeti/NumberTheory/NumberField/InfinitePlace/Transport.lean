@@ -32,6 +32,8 @@ in another universe, such as `Shrink K`.
 
 ## Main results
 
+* `RingEquiv.nrRealPlaces_eq` and `RingEquiv.nrComplexPlaces_eq` give invariance of the
+  signature under ring isomorphisms of number fields.
 * `NumberField.InfinitePlace.equivOfRingEquiv_apply`,
   `NumberField.InfinitePlace.equivOfRingEquiv_mk`: evaluation of the transported place and
   compatibility with `InfinitePlace.mk`.
@@ -175,6 +177,12 @@ theorem embedding_of_isReal_equivOfRingEquiv (e : K ≃+* L) {w : InfinitePlace 
 def realEquivOfRingEquiv (e : K ≃+* L) :
     {w : InfinitePlace K // w.IsReal} ≃ {w : InfinitePlace L // w.IsReal} :=
   (equivOfRingEquiv e).subtypeEquiv fun w ↦ (isReal_equivOfRingEquiv_iff e w).symm
+
+/-- Isomorphic number fields have the same number of real places. -/
+theorem _root_.RingEquiv.nrRealPlaces_eq [NumberField K] [NumberField L] (e : K ≃+* L) :
+    nrRealPlaces K = nrRealPlaces L := by
+  classical
+  exact Fintype.card_congr (realEquivOfRingEquiv e)
 
 /-- The underlying infinite place of `realEquivOfRingEquiv e w` is `equivOfRingEquiv e w`. -/
 @[simp]

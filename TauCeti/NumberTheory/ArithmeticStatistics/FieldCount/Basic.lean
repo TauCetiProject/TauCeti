@@ -139,45 +139,45 @@ theorem countDiscr_eq_countLT :
   ext c
   simp only [mem_discrClasses, mem_ofPred_eq, height_isoFamily, abs_lt, and_assoc]
 
-/-- The positive half of the absolute count selects even numbers of complex places. -/
-theorem countDiscr_pos_eq_countLT :
-    countDiscr n S 0 X =
-      isoFamily.countLT {c ∈ S | c.finrank = n ∧ Even c.nrComplexPlaces} X := by
-  rw [countDiscr_eq_ncard, ArithmeticFamily.countLT_eq_ncard]
-  congr 1
+/-- Positive discriminants select precisely the even signatures in the symmetric interval. -/
+theorem discrClasses_pos_eq_discrClasses_even :
+    discrClasses n S 0 X = discrClasses n {c ∈ S | Even c.nrComplexPlaces} (-X) X := by
   ext c
-  simp only [mem_discrClasses, mem_ofPred_eq, height_isoFamily, abs_lt,
-    FiniteExtensionClass.even_nrComplexPlaces_iff, ← Int.cast_pos (R := ℝ)]
+  simp only [mem_discrClasses, mem_ofPred_eq, FiniteExtensionClass.even_nrComplexPlaces_iff,
+    ← Int.cast_pos (R := ℝ)]
   grind
 
-/-- The negative half of the absolute count selects odd numbers of complex places. -/
-theorem countDiscr_neg_eq_countLT :
-    countDiscr n S (-X) 0 =
-      isoFamily.countLT {c ∈ S | c.finrank = n ∧ Odd c.nrComplexPlaces} X := by
-  rw [countDiscr_eq_ncard, ArithmeticFamily.countLT_eq_ncard]
-  congr 1
+/-- Negative discriminants select precisely the odd signatures in the symmetric interval. -/
+theorem discrClasses_neg_eq_discrClasses_odd :
+    discrClasses n S (-X) 0 = discrClasses n {c ∈ S | Odd c.nrComplexPlaces} (-X) X := by
   ext c
-  simp only [mem_discrClasses, mem_ofPred_eq, height_isoFamily, abs_lt,
-    FiniteExtensionClass.odd_nrComplexPlaces_iff, ← Int.cast_lt_zero (R := ℝ)]
+  simp only [mem_discrClasses, mem_ofPred_eq, FiniteExtensionClass.odd_nrComplexPlaces_iff,
+    ← Int.cast_lt_zero (R := ℝ)]
   grind
 
 /-- Restricting to even signatures in the symmetric interval recovers the positive count. -/
 theorem countDiscr_pos_eq_countDiscr_even :
     countDiscr n S 0 X = countDiscr n {c ∈ S | Even c.nrComplexPlaces} (-X) X := by
-  rw [countDiscr_pos_eq_countLT, countDiscr_eq_countLT]
-  congr 1
-  ext c
-  simp only [mem_ofPred_eq]
-  tauto
+  simp only [countDiscr_eq_ncard, discrClasses_pos_eq_discrClasses_even]
 
 /-- Restricting to odd signatures in the symmetric interval recovers the negative count. -/
 theorem countDiscr_neg_eq_countDiscr_odd :
     countDiscr n S (-X) 0 = countDiscr n {c ∈ S | Odd c.nrComplexPlaces} (-X) X := by
-  rw [countDiscr_neg_eq_countLT, countDiscr_eq_countLT]
-  congr 1
-  ext c
-  simp only [mem_ofPred_eq]
-  tauto
+  simp only [countDiscr_eq_ncard, discrClasses_neg_eq_discrClasses_odd]
+
+/-- The positive half of the absolute count selects even numbers of complex places. -/
+theorem countDiscr_pos_eq_countLT :
+    countDiscr n S 0 X =
+      isoFamily.countLT {c ∈ S | c.finrank = n ∧ Even c.nrComplexPlaces} X := by
+  rw [countDiscr_pos_eq_countDiscr_even, countDiscr_eq_countLT]
+  simp only [mem_ofPred_eq, and_left_comm, and_comm]
+
+/-- The negative half of the absolute count selects odd numbers of complex places. -/
+theorem countDiscr_neg_eq_countLT :
+    countDiscr n S (-X) 0 =
+      isoFamily.countLT {c ∈ S | c.finrank = n ∧ Odd c.nrComplexPlaces} X := by
+  rw [countDiscr_neg_eq_countDiscr_odd, countDiscr_eq_countLT]
+  simp only [mem_ofPred_eq, and_left_comm, and_comm]
 
 /-- Splitting the absolute count by sign loses no field at zero. -/
 theorem countDiscr_eq_add :
@@ -224,6 +224,11 @@ theorem autCountDiscr_zero : autCountDiscr 0 S a b = 0 := by
 theorem autCountDiscr_empty : autCountDiscr n ∅ a b = 0 := by
   simp [autCountDiscr, Finset.sum_eq_zero, mem_discrClasses]
 
+/-- A sum of reciprocal automorphism counts is nonnegative. -/
+theorem autCountDiscr_nonneg : 0 ≤ autCountDiscr n S a b := by
+  rw [autCountDiscr_eq_sum]
+  exact Finset.sum_nonneg fun _ _ ↦ by positivity
+
 /-- Enlarging the family and the interval can only increase the weighted count. -/
 theorem autCountDiscr_mono {S T : Set (FiniteExtensionClass ℚ)} {a b a' b' : ℝ}
     (hST : S ⊆ T) (h : Ioo a b ⊆ Ioo a' b') :
@@ -232,12 +237,18 @@ theorem autCountDiscr_mono {S T : Set (FiniteExtensionClass ℚ)} {a b a' b' : �
   exact Finset.sum_le_sum_of_subset_of_nonneg
     (Finite.toFinset_mono (discrClasses_mono n hST h)) (fun _ _ _ ↦ by positivity)
 
+/-- Equal selections of classes have the same automorphism-weighted count. -/
+theorem autCountDiscr_eq_of_discrClasses_eq {m : ℕ} {S T : Set (FiniteExtensionClass ℚ)}
+    {a b a' b' : ℝ} (h : discrClasses n S a b = discrClasses m T a' b') :
+    autCountDiscr n S a b = autCountDiscr m T a' b' := by
+  unfold autCountDiscr
+  exact Finset.sum_congr (Finite.toFinset_inj.mpr h) fun _ _ ↦ rfl
+
 /-- Only agreement in degree `n` matters for the weighted count. -/
 theorem autCountDiscr_congr {S T : Set (FiniteExtensionClass ℚ)}
     (h : ∀ c : FiniteExtensionClass ℚ, c.finrank = n → (c ∈ S ↔ c ∈ T)) :
-    autCountDiscr n S a b = autCountDiscr n T a b := by
-  unfold autCountDiscr
-  exact Finset.sum_congr (Finite.toFinset_inj.mpr (discrClasses_congr n a b h)) fun _ _ ↦ rfl
+    autCountDiscr n S a b = autCountDiscr n T a b :=
+  autCountDiscr_eq_of_discrClasses_eq n (discrClasses_congr n a b h)
 
 /-- Reciprocal-automorphism weights add over disjoint restrictions. -/
 theorem autCountDiscr_union_of_disjoint {S T : Set (FiniteExtensionClass ℚ)} (h : Disjoint S T) :
@@ -249,6 +260,50 @@ theorem autCountDiscr_union_of_disjoint {S T : Set (FiniteExtensionClass ℚ)} (
   rw [← Finset.sum_union (Finite.disjoint_toFinset.mpr hd)]
   refine Finset.sum_congr (Finset.coe_injective ?_) fun _ _ ↦ rfl
   simp only [Finite.coe_toFinset, Finset.coe_union, discrClasses_union]
+
+/-- Partition the weighted count by the number of complex places. -/
+theorem autCountDiscr_eq_sum_nrComplexPlaces :
+    autCountDiscr n S a b = ∑ r ∈ Finset.range (n / 2 + 1),
+      autCountDiscr n (S ∩ {c | c.nrComplexPlaces = r}) a b := by
+  have h : ∀ c ∈ (finite_discrClasses n S a b).toFinset,
+      c.nrComplexPlaces ∈ Finset.range (n / 2 + 1) := by
+    intro c hc
+    have hn := ((finite_discrClasses n S a b).mem_toFinset.mp hc).2.1
+    simpa [hn] using c.nrComplexPlaces_le
+  unfold autCountDiscr
+  rw [← Finset.sum_fiberwise_of_maps_to h]
+  refine Finset.sum_congr rfl fun r _ ↦ Finset.sum_congr ?_ fun _ _ ↦ rfl
+  ext c
+  simp [and_assoc, and_left_comm, and_comm]
+
+/-- Even signatures give the positive part of the weighted count. -/
+theorem autCountDiscr_pos_eq_autCountDiscr_even :
+    autCountDiscr n S 0 X = autCountDiscr n {c ∈ S | Even c.nrComplexPlaces} (-X) X :=
+  autCountDiscr_eq_of_discrClasses_eq n (discrClasses_pos_eq_discrClasses_even n S X)
+
+/-- Odd signatures give the negative part of the weighted count. -/
+theorem autCountDiscr_neg_eq_autCountDiscr_odd :
+    autCountDiscr n S (-X) 0 = autCountDiscr n {c ∈ S | Odd c.nrComplexPlaces} (-X) X :=
+  autCountDiscr_eq_of_discrClasses_eq n (discrClasses_neg_eq_discrClasses_odd n S X)
+
+/-- Splitting the weighted absolute count by discriminant sign preserves the total weight. -/
+theorem autCountDiscr_eq_add :
+    autCountDiscr n S (-X) X = autCountDiscr n S 0 X + autCountDiscr n S (-X) 0 := by
+  rw [autCountDiscr_pos_eq_autCountDiscr_even, autCountDiscr_neg_eq_autCountDiscr_odd,
+    ← autCountDiscr_union_of_disjoint, ← sep_or,
+    sep_eq_self_iff_mem_true.mpr (fun _ _ ↦ Nat.even_or_odd _)]
+  exact disjoint_left.mpr fun _ he ho ↦ Nat.not_even_iff_odd.mpr ho.2 he.2
+
+open scoped Classical in
+/-- The rational field has weight one and is the only possible contribution in degree one. -/
+theorem autCountDiscr_one :
+    autCountDiscr 1 S a b =
+      if FiniteExtensionClass.self ℚ ∈ S ∧ a < 1 ∧ 1 < b then 1 else 0 := by
+  rw [autCountDiscr_eq_sum, Finset.sum_eq_ite (FiniteExtensionClass.self ℚ)]
+  · simp
+  · intro c hc hne
+    exact (hne (FiniteExtensionClass.finrank_eq_one_iff.mp
+      ((finite_discrClasses 1 S a b).mem_toFinset.mp hc).2.1)).elim
 
 /-- Multiplication by the degree replaces each reciprocal weight by the number of
 embedded copies. -/

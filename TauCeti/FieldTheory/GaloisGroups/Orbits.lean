@@ -10,7 +10,7 @@ public import Mathlib.FieldTheory.PolynomialGaloisGroup
 public import TauCeti.RingTheory.Polynomial.Factors
 public import TauCeti.Algebra.GroupAction.AlgHom
 import TauCeti.Algebra.Group.Subgroup.Ker
-import TauCeti.GroupTheory.Perm.PermCongr
+import TauCeti.Algebra.GroupAction.PermutationRepresentation
 import TauCeti.GroupTheory.Perm.Recognition
 
 /-!
@@ -164,15 +164,13 @@ theorem _root_.PowerBasis.map_range_toPermHom_liftEquiv {K : Type*} [Ring K] [Al
       (Gal.galActionHom (minpoly F pb.gen) E).range := by
   intro f
   let q := minpoly F pb.gen
-  have hcomp : f.permCongrHom.toMonoidHom.comp (toPermHom Gal(E/F) _) =
+  have hcomp : permutationRepresentation (G := Gal(E/F)) f =
       (Gal.galActionHom q E).comp (Gal.restrict q E) := by
-    refine MonoidHom.ext fun σ ↦ Equiv.ext fun x ↦ ?_
-    obtain ⟨φ, rfl⟩ := f.surjective x
+    refine f.permutationRepresentation_eq_of_map_smul fun σ φ ↦ ?_
     apply Subtype.ext
-    simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, permCongrHom_coe,
-      permCongr_apply, symm_apply_apply, Gal.galActionHom_restrict]
+    rw [MonoidHom.comp_apply, Gal.galActionHom_restrict]
     simp [f, AlgEquiv.smul_algHom_apply]
-  rw [MonoidHom.map_range, hcomp, MonoidHom.range_comp_of_surjective _ _
+  rw [← range_permutationRepresentation, hcomp, MonoidHom.range_comp_of_surjective _ _
     (Gal.restrict_surjective q E)]
 
 /-- Two roots of `p` lie in the same Galois orbit exactly when their minimal polynomials over the

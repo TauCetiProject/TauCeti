@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.ArithmeticStatistics.FieldCount.Basic
 public import TauCeti.FieldTheory.GaloisGroups.Label
 public import TauCeti.FieldTheory.Normal.Embeddings
 public import TauCeti.RingTheory.TensorProduct.BaseChange.Equiv
-import TauCeti.Algebra.GroupAction.AlgHom.Permutation
+public import TauCeti.Algebra.GroupAction.PermutationRepresentation
 
 /-!
 # Galois and local restrictions on field counts
@@ -19,7 +19,8 @@ of isomorphism classes, as in M. M. Wood, *Asymptotics for number fields and cla
 §1.1, and M. Bhargava, A. Shankar and X. Wang, *Geometry-of-numbers methods over global
 fields I*, Theorem 1.
 
-* `withGaloisGroup` prescribes the permutation image on embeddings in any degree.
+* `withGaloisGroup` prescribes the image of `Equiv.permutationRepresentation` on embeddings
+  in any degree. Non-conjugate subgroups give disjoint restrictions.
   For a reference subgroup the test reduces to `HasGaloisLabel` on the minimal polynomial
   of any primitive element.
 * `localSpecification` prescribes the allowed isomorphism types after extension of scalars
@@ -40,12 +41,19 @@ variable {n : ℕ} (Γ : Subgroup (Perm (Fin n)))
 private theorem galoisImage_congr {K L : Type*} [Field K] [Field L] [Algebra ℚ K] [Algebra ℚ L]
     (e : K ≃ₐ[ℚ] L) :
     (∃ i : (K →ₐ[ℚ] AlgebraicClosure ℚ) ≃ Fin n,
-      (toPermHom Gal(AlgebraicClosure ℚ/ℚ) _).range.map i.permCongrHom.toMonoidHom = Γ) ↔
+      (permutationRepresentation (G := Gal(AlgebraicClosure ℚ/ℚ)) i).range = Γ) ↔
     ∃ i : (L →ₐ[ℚ] AlgebraicClosure ℚ) ≃ Fin n,
-      (toPermHom Gal(AlgebraicClosure ℚ/ℚ) _).range.map i.permCongrHom.toMonoidHom = Γ := by
-  rw [Equiv.exists_map_permCongrHom_eq_iff
-      (e.arrowCongr (AlgEquiv.refl : AlgebraicClosure ℚ ≃ₐ[ℚ] AlgebraicClosure ℚ)),
-    e.map_range_toPermHom_arrowCongr]
+      (permutationRepresentation (G := Gal(AlgebraicClosure ℚ/ℚ)) i).range = Γ := by
+  let f := e.arrowCongr (AlgEquiv.refl : AlgebraicClosure ℚ ≃ₐ[ℚ] AlgebraicClosure ℚ)
+  refine (f.equivCongr (Equiv.refl (Fin n))).exists_congr' fun i ↦ ?_
+  rw [permutationRepresentation_eq_of_map_smul _ (ρ := i.permutationRepresentation
+    (G := Gal(AlgebraicClosure ℚ/ℚ)))]
+  intro σ φ
+  simp only [permutationRepresentation_apply, equivCongr_symm, equivCongr_apply_apply,
+    symm_symm, refl_symm, refl_apply, symm_apply_apply]
+  apply congrArg i
+  ext x
+  simp [f, AlgEquiv.arrowCongr]
 
 /-- The classes for which some numbering of the embeddings identifies the absolute
 Galois image with `Γ`. The numbering is existential, so conjugate subgroups give the
@@ -53,8 +61,7 @@ same restriction, even in degrees without a table of labels. -/
 def withGaloisGroup : Set (FiniteExtensionClass ℚ) :=
   {c | c.lift (fun K _ _ _ ↦
     ∃ i : (K →ₐ[ℚ] AlgebraicClosure ℚ) ≃ Fin n,
-      (toPermHom Gal(AlgebraicClosure ℚ/ℚ) (K →ₐ[ℚ] AlgebraicClosure ℚ)).range.map
-        i.permCongrHom.toMonoidHom = Γ)
+      (permutationRepresentation (G := Gal(AlgebraicClosure ℚ/ℚ)) i).range = Γ)
     fun _ _ _ _ _ _ _ _ e ↦ propext (galoisImage_congr Γ e)}
 
 /-- Test the Galois restriction on the embeddings of any representative. -/
@@ -62,7 +69,7 @@ def withGaloisGroup : Set (FiniteExtensionClass ℚ) :=
 theorem mk_mem_withGaloisGroup_iff (K : Type*) [Field K] [NumberField K] :
     FiniteExtensionClass.mk ℚ K ∈ withGaloisGroup Γ ↔
       ∃ i : (K →ₐ[ℚ] AlgebraicClosure ℚ) ≃ Fin n,
-        (toPermHom Gal(AlgebraicClosure ℚ/ℚ) _).range.map i.permCongrHom.toMonoidHom = Γ := by
+        (permutationRepresentation (G := Gal(AlgebraicClosure ℚ/ℚ)) i).range = Γ := by
   obtain ⟨L, _, _, _, hL⟩ := FiniteExtensionClass.exists_mk (FiniteExtensionClass.mk ℚ K)
   obtain ⟨e⟩ := (FiniteExtensionClass.mk_eq_mk_iff K L).mp hL
   rw [hL, withGaloisGroup, Set.mem_ofPred_eq, FiniteExtensionClass.lift_mk]
@@ -76,14 +83,29 @@ theorem withGaloisGroup_map_conj (τ : Perm (Fin n)) :
   induction c using FiniteExtensionClass.induction_on_intermediateField with
   | h K =>
     have := NumberField.of_module_finite ℚ K
-    rw [mk_mem_withGaloisGroup_iff, mk_mem_withGaloisGroup_iff, Equiv.conj_eq_permCongrHom]
-    have hinj : Function.Injective (Subgroup.map τ.permCongrHom.toMonoidHom) :=
-      Subgroup.map_injective τ.permCongrHom.injective
+    rw [mk_mem_withGaloisGroup_iff, mk_mem_withGaloisGroup_iff]
     symm
     refine ((Equiv.refl _).equivCongr τ).exists_congr fun i ↦ ?_
-    rw [← hinj.eq_iff (b := Γ), Subgroup.map_map, Equiv.equivCongr_refl_left]
-    simp only [MulEquiv.toMonoidHom_eq_coe, ← MulEquiv.toMonoidHom_trans,
-      Equiv.permCongrHom_trans]
+    have hτ : i.symm.trans (i.trans τ) = τ := by ext; simp
+    rw [equivCongr_refl_left, ← map_permutationRepresentation_range_conj i (i.trans τ), hτ]
+    exact (Subgroup.map_injective (MulAut.conj τ).injective).eq_iff.symm
+
+/-- Two permutation images of the same field differ by conjugation. -/
+theorem exists_map_conj_eq_of_mem_withGaloisGroup {Γ Γ' : Subgroup (Perm (Fin n))}
+    {c : FiniteExtensionClass ℚ} (h : c ∈ withGaloisGroup Γ) (h' : c ∈ withGaloisGroup Γ') :
+    ∃ τ : Perm (Fin n), Γ.map (MulAut.conj τ) = Γ' := by
+  induction c using FiniteExtensionClass.induction_on_intermediateField with
+  | h K =>
+    have := NumberField.of_module_finite ℚ K
+    obtain ⟨i, rfl⟩ := (mk_mem_withGaloisGroup_iff Γ K).mp h
+    obtain ⟨j, rfl⟩ := (mk_mem_withGaloisGroup_iff Γ' K).mp h'
+    exact ⟨i.symm.trans j, map_permutationRepresentation_range_conj i j⟩
+
+/-- Non-conjugate permutation groups select disjoint sets of fields. -/
+theorem disjoint_withGaloisGroup {Γ Γ' : Subgroup (Perm (Fin n))}
+    (h : ¬ ∃ τ : Perm (Fin n), Γ.map (MulAut.conj τ) = Γ') :
+    Disjoint (withGaloisGroup Γ) (withGaloisGroup Γ') :=
+  Set.disjoint_left.mpr fun _ hc hc' ↦ h (exists_map_conj_eq_of_mem_withGaloisGroup hc hc')
 
 /-- The size of the permutation domain fixes the degree of every selected class. -/
 theorem finrank_eq_of_mem_withGaloisGroup {c : FiniteExtensionClass ℚ}
@@ -102,7 +124,7 @@ theorem isPretransitive_of_mem_withGaloisGroup {c : FiniteExtensionClass ℚ}
   | h K =>
     have := NumberField.of_module_finite ℚ K
     obtain ⟨i, rfl⟩ := (mk_mem_withGaloisGroup_iff Γ K).mp h
-    rw [Equiv.isPretransitive_map_permCongrHom_iff, isPretransitive_range_toPermHom_iff]
+    rw [isPretransitive_range_permutationRepresentation_iff]
     infer_instance
 
 variable {K : Type*} [Field K] [NumberField K]
@@ -119,7 +141,8 @@ theorem mk_mem_withGaloisGroup_iff_roots (pb : PowerBasis ℚ K) :
   let E := AlgebraicClosure ℚ
   have : Fact ((p.map (algebraMap ℚ p.SplittingField)).Splits) := ⟨SplittingField.splits p⟩
   have : Fact ((p.map (algebraMap ℚ E)).Splits) := ⟨IsAlgClosed.splits _⟩
-  rw [mk_mem_withGaloisGroup_iff, ← Gal.map_range_galActionHom p E p.SplittingField,
+  simp only [mk_mem_withGaloisGroup_iff, range_permutationRepresentation]
+  rw [← Gal.map_range_galActionHom p E p.SplittingField,
     ← Equiv.exists_map_permCongrHom_eq_iff, ← pb.map_range_toPermHom_liftEquiv E,
     ← Equiv.exists_map_permCongrHom_eq_iff]
 
