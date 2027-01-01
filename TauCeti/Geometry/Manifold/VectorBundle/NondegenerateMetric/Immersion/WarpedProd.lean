@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Gradient
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Immersion.Expansion
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.WarpedProd
-import TauCeti.Geometry.Manifold.MFDeriv.Prod
+import TauCeti.Geometry.Manifold.MFDeriv.Prod.Map
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.WarpedProd
 import TauCeti.Geometry.Manifold.VectorField.Prod
 import TauCeti.LinearAlgebra.BilinearForm.Basic
@@ -19,8 +19,8 @@ import TauCeti.LinearAlgebra.BilinearForm.Basic
 Let `g₁ + f² g₂` be a warped product on `M × N`, of semi-Riemannian manifolds `(M, g₁)` and
 `(N, g₂)` with a warping function `f` on `M`. The fibre over `x` is the map `y ↦ (x, y)` from `N`.
 The form it induces on `N` is `f(x)² g₂`, and its normal vectors are the horizontal vectors
-`(u, 0)`. The fibres are totally umbilic: for the Levi-Civita connection and `n = dim N`, the
-expansion in the direction of `(u, 0)` is
+`(u, 0)`. For the Levi-Civita connection and `n = dim N`, the expansion in the direction of `(u, 0)`
+is
 
 `θ(u, 0) = n df_x(u) / f(x)`,
 
@@ -31,6 +31,7 @@ and the trace of the second fundamental form is the horizontal vector `-(n / f(x
 In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 
 * `inducedForm_warpedProdTangentSpace_prodMk`: the induced form.
+* `posDef_inducedForm_warpedProdTangentSpace_prodMk`: it is positive definite if `g₂` is Riemannian.
 * `mem_orthogonalNormalSpace_warpedProdTangentSpace_prodMk_iff`: the normal vectors.
 * `normalExpansion_warpedProdTangentSpace_prodMk`: the expansion.
 * `traceSecondFundamentalForm_warpedProdTangentSpace_prodMk`: the trace of the second fundamental
@@ -62,20 +63,13 @@ variable
   (g₂ : ContMDiffNondegenerateMetric (I := J) (M := N) k)
   {f : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) k f) (hf₀ : ∀ x, f x ≠ 0) (x : M) (y : N)
 
-omit [IsManifold I ∞ M] [IsManifold J ∞ N] in
-/-- The differential of the inclusion of a fibre is `v ↦ (0, v)`. -/
-private theorem tangentSpaceProdEquiv_mfderiv_prodMk (v : TangentSpace J y) :
-    tangentSpaceProdEquiv (x, y) (mfderiv J (I.prod J) (fun z ↦ (x, z)) y v) =
-      ((0 : TangentSpace I x), v) := by
-  rw [tangentSpaceProdEquiv_apply, mfderiv_prod_right_apply]
-
 /-- The form induced on the fibre over `x` is `f(x)² g₂`. -/
 theorem inducedForm_warpedProdTangentSpace_prodMk :
     (g₁.warpedProdTangentSpace f hf hf₀ g₂).inducedForm J (fun z ↦ (x, z)) y =
       f x ^ 2 • (g₂ y).toBilinForm := by
   ext v w
-  rw [inducedForm_apply, warpedProdTangentSpace_apply, tangentSpaceProdEquiv_mfderiv_prodMk,
-    tangentSpaceProdEquiv_mfderiv_prodMk]
+  rw [inducedForm_apply, warpedProdTangentSpace_apply,
+    tangentSpaceProdEquiv_mfderiv_prod_right_apply, tangentSpaceProdEquiv_mfderiv_prod_right_apply]
   simp
 
 /-- The form induced on a fibre is nondegenerate. -/
@@ -84,6 +78,19 @@ theorem nondegenerate_inducedForm_warpedProdTangentSpace_prodMk :
   rw [inducedForm_warpedProdTangentSpace_prodMk]
   exact (TauCeti.BilinForm.nondegenerate_smul_iff
     (IsRegular.of_ne_zero (pow_ne_zero 2 (hf₀ x)))).2 (g₂.nondegenerate y)
+
+omit g₂ in
+/-- The form induced on a fibre is positive definite if the metric of the fibre is Riemannian. The
+metric of the base may have any signature. -/
+theorem posDef_inducedForm_warpedProdTangentSpace_prodMk
+    (h : ContMDiffRiemannianMetric J k F (fun y : N ↦ TangentSpace J y)) :
+    ((g₁.warpedProdTangentSpace f hf hf₀ h.toNondegenerateMetric).inducedForm J
+      (fun z ↦ (x, z)) y).toQuadraticMap.PosDef := by
+  intro v hv
+  rw [inducedForm_warpedProdTangentSpace_prodMk, LinearMap.BilinMap.toQuadraticMap_apply,
+    LinearMap.smul_apply, LinearMap.smul_apply, ContinuousLinearMap.toBilinForm_apply,
+    ContMDiffRiemannianMetric.toNondegenerateMetric_apply, smul_eq_mul]
+  exact mul_pos (pow_two_pos_of_ne_zero (hf₀ x)) (h.pos y v hv)
 
 variable {x y} in
 /-- The normal vectors of a fibre are the horizontal vectors. -/
@@ -94,7 +101,8 @@ theorem mem_orthogonalNormalSpace_warpedProdTangentSpace_prodMk_iff
   have key (v : TangentSpace J y) : g₁.warpedProdTangentSpace f hf hf₀ g₂ (x, y) n
       (mfderiv J (I.prod J) (fun z ↦ (x, z)) y v) =
         f x ^ 2 * g₂ y (tangentSpaceProdEquiv (x, y) n).2 v := by
-    rw [warpedProdTangentSpace_apply, tangentSpaceProdEquiv_mfderiv_prodMk, map_zero, zero_add]
+    rw [warpedProdTangentSpace_apply, tangentSpaceProdEquiv_mfderiv_prod_right_apply, map_zero,
+      zero_add]
   rw [mem_orthogonalNormalSpace_iff]
   refine ⟨fun h ↦ (g₂.nondegenerate y).1 _ fun v ↦ ?_, fun h v ↦ ?_⟩
   · exact (mul_eq_zero.1 ((key v).symm.trans (h v))).resolve_left (pow_ne_zero 2 (hf₀ x))
@@ -119,7 +127,7 @@ private theorem apply_cov_prodVectorField_zero {X : Π z : M, TangentSpace I z}
       prodVectorField (0 : Π z : M, TangentSpace I z)
         (extend F u : Π z : N, TangentSpace J z) (x, y) := by
     apply (tangentSpaceProdEquiv (x, y)).injective
-    rw [tangentSpaceProdEquiv_mfderiv_prodMk, tangentSpaceProdEquiv_prodVectorField,
+    rw [tangentSpaceProdEquiv_mfderiv_prod_right_apply, tangentSpaceProdEquiv_prodVectorField,
       extend_apply_self, Pi.zero_apply]
   have hK := hcov.two_apply_eq_koszul (x := (x, y)) (mdifferentiableAt_prodVectorField h0 (hd v))
     (mdifferentiableAt_prodVectorField hX h0') (mdifferentiableAt_prodVectorField h0 (hd w))
@@ -130,8 +138,8 @@ private theorem apply_cov_prodVectorField_zero {X : Π z : M, TangentSpace I z}
   rw [g₂.apply_comm y w v] at hK
   linarith
 
-/-- **The fibres of a warped product are umbilic**: the expansion of the fibre over `x` in the
-direction of a horizontal vector `(u, 0)` is `dim N df_x(u) / f(x)`. -/
+/-- **The expansion of the fibres of a warped product**: in the direction of a horizontal vector
+`(u, 0)` the expansion of the fibre over `x` is `dim N df_x(u) / f(x)`. -/
 theorem normalExpansion_warpedProdTangentSpace_prodMk {n : TangentSpace (I.prod J) (x, y)}
     (hn : (tangentSpaceProdEquiv (x, y) n).2 = 0) :
     (g₁.warpedProdTangentSpace f hf hf₀ g₂).normalExpansion J cov (fun z ↦ (x, z)) y n =
@@ -157,8 +165,8 @@ theorem normalExpansion_warpedProdTangentSpace_prodMk {n : TangentSpace (I.prod 
       rw [cov.alongMap_pullback (fun z : N ↦ (x, z)) hi1 hX', ContinuousLinearMap.comp_apply,
         g₁.apply_cov_prodVectorField_zero g₂ hf hf₀ x y hcov hk hX,
         inducedForm_warpedProdTangentSpace_prodMk, extend_apply_self]
+      simp only [LinearMap.smul_apply, ContinuousLinearMap.toBilinForm_apply, smul_eq_mul]
       have := hf₀ x
-      simp
       field_simp
   rwa [← hnval] at h
 

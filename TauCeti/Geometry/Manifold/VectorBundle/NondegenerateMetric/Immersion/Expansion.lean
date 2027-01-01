@@ -37,6 +37,9 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 
 ## Main results
 
+* `traceSecondFundamentalForm_of_not_nondegenerate`,
+  `traceSecondFundamentalForm_of_not_contMDiffAt`: the cases in which the trace is zero by
+  convention.
 * `traceSecondFundamentalForm_eq_sum_inv_smul`: the trace in an orthogonal basis.
 * `traceSecondFundamentalForm_mem`: the trace is a normal vector.
 * `normalExpansion_eq_traceOf`, `normalExpansion_eq_neg_trace_shapeOperator`: the expansion in the
@@ -90,6 +93,14 @@ theorem traceSecondFundamentalForm_eq_traceOf (h : (g.inducedForm I f x).Nondege
 theorem traceSecondFundamentalForm_of_not_nondegenerate
     (h : ¬(g.inducedForm I f x).Nondegenerate) : g.traceSecondFundamentalForm I cov f x = 0 := by
   rw [traceSecondFundamentalForm, dite_eq_right h]
+
+/-- The trace of the second fundamental form is zero at a point where the map is not `C²`. -/
+theorem traceSecondFundamentalForm_of_not_contMDiffAt (hf : ¬ContMDiffAt I J 2 f x) :
+    g.traceSecondFundamentalForm I cov f x = 0 := by
+  by_cases h : (g.inducedForm I f x).Nondegenerate
+  · rw [traceSecondFundamentalForm_eq_traceOf h, secondFundamentalForm_of_not_contMDiffAt hf]
+    simp
+  · exact traceSecondFundamentalForm_of_not_nondegenerate h
 
 /-- In an orthogonal basis `e` for the induced form `h`, the trace of the second fundamental form is
 `∑ i, h(e_i, e_i)⁻¹ B(e_i, e_i)`. -/

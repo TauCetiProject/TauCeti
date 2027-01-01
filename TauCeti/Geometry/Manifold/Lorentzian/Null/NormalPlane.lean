@@ -11,7 +11,6 @@ import Mathlib.Geometry.Manifold.Algebra.Structures
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
-import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.NullPair
 import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Subspace
 import TauCeti.LinearAlgebra.BilinearForm.Null.Pair
@@ -26,8 +25,9 @@ a Lorentzian plane. It contains exactly two rays of future-directed null vectors
 `p`, `q` of the two rays can be normalized by `g(p, q) = -2`; the pair `(p, q)` is then unique up to
 the changes `(c p, c⁻¹ q)` with `c > 0` and the exchange of `p` and `q`.
 
-Such a pair at one point extends to a pair of fields near that point. For a metric of class `C^k`
-and a map of class `C^m` the fields are of class `C^n` for all `n ≤ k` with `n + 1 ≤ m`. No
+Such a pair at one point extends to fields along `F` that form such pairs near that point. For a
+metric of class `C^k` and a map that is `C^m` at the point, the fields are `C^n` at the point, for
+all `n ≤ k` with `n + 1 ≤ m`. For this it is enough that the induced form is nondegenerate there. No
 orientation of the normal planes is used: the order of the two rays is that of the given pair.
 
 ## Main definitions
@@ -45,8 +45,9 @@ In the namespace `TauCeti.Manifold.LorentzianMetric.TimeOrientation`:
 * `exists_isNullNormalPair`: normalized pairs exist.
 * `IsNullNormalPair.isFutureNullNormal_iff`: the future-directed null normal vectors are the
   positive multiples of `p` and of `q`.
-* `IsNullNormalPair.eq_smul_or_eq_smul`: uniqueness of the pair.
+* `IsNullNormalPair.exists_pos_eq_smul_or_eq_smul`: uniqueness of the pair.
 * `IsNullNormalPair.exists_contMDiffAt`: local fields of normalized pairs.
+* `isFutureNullNormal_neg_iff` and `isNullNormalPair_neg_iff`: the opposite time orientation.
 
 ## References
 
@@ -80,12 +81,6 @@ structure IsSpacelikeCodimTwo : Prop where
   finrank_add_two : finrank ℝ E' + 2 = finrank ℝ E
   /-- The induced form is positive definite. -/
   posDef (y : S) : (g.val.inducedForm J F y).toQuadraticMap.PosDef
-
-/-- A positive definite induced form is nondegenerate. -/
-theorem nondegenerate_inducedForm_of_posDef
-    (h : (g.val.inducedForm J F y).toQuadraticMap.PosDef) :
-    (g.val.inducedForm J F y).Nondegenerate :=
-  LinearMap.BilinForm.nondegenerate_of_anisotropic _ h.anisotropic
 
 section NormalPlane
 
@@ -124,12 +119,10 @@ include hdim
 /-- The normal space of a spacelike immersion of codimension two is a plane. -/
 theorem finrank_orthogonalNormalSpace_eq_two :
     finrank ℝ (g.val.orthogonalNormalSpace J F y) = 2 := by
-  have : FiniteDimensional ℝ (TangentSpace I (F y)) := (g.isLorentzian (F y)).finiteDimensional
-  have hinj := g.val.injective_mfderiv_of_nondegenerate_inducedForm
-    (nondegenerate_inducedForm_of_posDef hpos)
-  rw [ContMDiffNondegenerateMetric.orthogonalNormalSpace_def, val_apply,
-    LinearMap.BilinForm.finrank_orthogonal (g.isLorentzian (F y)).nondegenerate,
-    LinearMap.finrank_range_of_inj hinj, finrank_tangentSpace, finrank_tangentSpace]
+  have : FiniteDimensional ℝ E := (g.isLorentzian (F y)).finiteDimensional
+  have h := g.val.finrank_orthogonalNormalSpace_add_finrank
+    (g.val.injective_mfderiv_of_nondegenerate_inducedForm
+      (g.val.nondegenerate_inducedForm_of_posDef hpos))
   omega
 
 end NormalPlane
@@ -162,6 +155,21 @@ variable {τ} {p q v : TangentSpace I (F y)}
 theorem isFutureNullNormal_iff : τ.IsFutureNullNormal J F y v ↔
     v ∈ g.val.orthogonalNormalSpace J F y ∧ g (F y) v v = 0 ∧ τ.IsFutureCausal v :=
   Iff.rfl
+
+/-- A vector is a future-directed null normal vector for the opposite time orientation exactly when
+its negative is one for the given time orientation. -/
+theorem isFutureNullNormal_neg_iff :
+    (-τ).IsFutureNullNormal J F y v ↔ τ.IsFutureNullNormal J F y (-v) := by
+  simp [isFutureNullNormal_iff, isFutureCausal_neg_iff]
+
+/-- Two vectors are a normalized pair of null normals for the opposite time orientation exactly when
+their negatives are one for the given time orientation. -/
+theorem isNullNormalPair_neg_iff :
+    (-τ).IsNullNormalPair J F y p q ↔ τ.IsNullNormalPair J F y (-p) (-q) :=
+  ⟨fun h ↦ ⟨isFutureNullNormal_neg_iff.1 h.left, isFutureNullNormal_neg_iff.1 h.right,
+      by simpa using h.apply_eq⟩,
+    fun h ↦ ⟨isFutureNullNormal_neg_iff.2 h.left, isFutureNullNormal_neg_iff.2 h.right,
+      by simpa using h.apply_eq⟩⟩
 
 namespace IsFutureNullNormal
 
@@ -211,7 +219,7 @@ theorem exists_isNullNormalPair : ∃ p q, τ.IsNullNormalPair J F y p q := by
   obtain ⟨t, ht, htt⟩ := exists_isFutureTimelike_mem hpos τ
   obtain ⟨p, q, hp, hq, hpq, htp, htq⟩ :=
     (isLorentzian_restrict_orthogonalNormalSpace hpos).exists_null_pair
-      (finrank_orthogonalNormalSpace_eq_two hdim hpos) (t := ⟨t, ht⟩)
+      (finrank_orthogonalNormalSpace_eq_two hdim hpos).ge (t := ⟨t, ht⟩)
       (LinearMap.BilinForm.isTimelike_restrict.2 htt.isTimelike)
   simp only [LinearMap.BilinForm.restrict_apply, LinearMap.domRestrict_apply,
     ContinuousLinearMap.toBilinForm_apply] at hp hq hpq htp htq
@@ -245,8 +253,10 @@ theorem isFutureNullNormal_iff :
   refine ⟨fun hv ↦ ?_, ?_⟩
   · have ht := h.isFutureTimelike_add
     have hneg {w : TangentSpace I (F y)} (hw : τ.IsFutureNullNormal J F y w) :
-        g (F y) (p + q) w < 0 := by
-      rw [g.apply_comm]
+        (g (F y)).toBilinForm.restrict (g.val.orthogonalNormalSpace J F y)
+          ⟨p + q, add_mem h.left.mem h.right.mem⟩ ⟨w, hw.mem⟩ < 0 := by
+      rw [LinearMap.BilinForm.restrict_apply, LinearMap.domRestrict_apply,
+        ContinuousLinearMap.toBilinForm_apply, g.apply_comm]
       exact hw.isFutureCausal.apply_neg ht
     obtain ⟨c, hc, hcv⟩ := LinearMap.BilinForm.exists_pos_eq_smul_of_null
       ((g.isLorentzian (F y)).isSymm.restrict (g.val.orthogonalNormalSpace J F y))
@@ -260,7 +270,8 @@ theorem isFutureNullNormal_iff :
 
 /-- **Uniqueness of normalized pairs of null normals**, up to multiplying one vector by `c > 0` and
 the other by `c⁻¹`, and up to their order. -/
-theorem eq_smul_or_eq_smul {p' q' : TangentSpace I (F y)} (h' : τ.IsNullNormalPair J F y p' q') :
+theorem exists_pos_eq_smul_or_eq_smul {p' q' : TangentSpace I (F y)}
+    (h' : τ.IsNullNormalPair J F y p' q') :
     ∃ c : ℝ, 0 < c ∧ (p' = c • p ∧ q' = c⁻¹ • q ∨ p' = c • q ∧ q' = c⁻¹ • p) := by
   obtain ⟨c, hc, hp⟩ := (h.isFutureNullNormal_iff hdim hpos).1 h'.left
   obtain ⟨d, hd, hq⟩ := (h.isFutureNullNormal_iff hdim hpos).1 h'.right
@@ -302,20 +313,19 @@ private theorem isNullNormalPair_of_orthonormalize {u w : TangentSpace I (F y)}
     ⟨sub_mem (Submodule.smul_mem _ _ hu) (Submodule.smul_mem _ _ hw), hq,
       hut.isFutureCausal_iff_apply_self_nonpos.2 ⟨hq.le, huq⟩⟩, hpq⟩
 
-/-- **Local fields of null normals.** Let `F` be `C^m` at `y` with positive definite induced form
-there, and let `p`, `q` be a normalized pair of null normals at `y`. Then there are fields `P`, `Q`
+/-- **Local fields of null normals.** Let `F` be `C^m` at `y` with nondegenerate induced form there,
+and let `p`, `q` be a normalized pair of null normals at `y`. Then there are fields `P`, `Q`
 along `F` with values `p`, `q` at `y` that form a normalized pair of null normals at every point
 near `y` and are `C^n` at `y`, for a metric of class `C^k`, `n ≤ k` and `n + 1 ≤ m`. -/
 theorem IsNullNormalPair.exists_contMDiffAt [IsManifold J 1 S] (h : τ.IsNullNormalPair J F y p q)
     (hF : ContMDiffAt J I m F y) (hnk : n ≤ k) (hnm : n + 1 ≤ m)
-    (hpos : (g.val.inducedForm J F y).toQuadraticMap.PosDef) :
+    (hnd : (g.val.inducedForm J F y).Nondegenerate) :
     ∃ P Q : (z : S) → TangentSpace I (F z), P y = p ∧ Q y = q ∧
       ContMDiffAt J I.tangent n (fun z ↦ TotalSpace.mk' E (F z) (P z)) y ∧
       ContMDiffAt J I.tangent n (fun z ↦ TotalSpace.mk' E (F z) (Q z)) y ∧
       ∀ᶠ z in 𝓝 y, τ.IsNullNormalPair J F z (P z) (Q z) := by
   have : FiniteDimensional ℝ E := (g.isLorentzian (F y)).finiteDimensional
-  have hinv := ContMDiffNondegenerateMetric.isInvertible_inducedFormL_of_nondegenerate
-    (nondegenerate_inducedForm_of_posDef hpos)
+  have hinv := ContMDiffNondegenerateMetric.isInvertible_inducedFormL_of_nondegenerate hnd
   -- Normal fields `U`, `W` with values `(p + q) / 2` and `(p - q) / 2` at `y`.
   obtain ⟨U, hUy, hU, hUn⟩ :=
     g.val.exists_contMDiffAt_eventually_mem_orthogonalNormalSpace J F hF hnk hnm hinv
@@ -334,11 +344,11 @@ theorem IsNullNormalPair.exists_contMDiffAt [IsManifold J 1 S] (h : τ.IsNullNor
   have hey : e y = 1 := by
     simp [e, hdy, hWy, h.left.apply_self, h.right.apply_self, h.apply_eq, hqp]; norm_num
   have ha : ContMDiffAt J 𝓘(ℝ) n a y :=
-    (g.val.contMDiffWithinAt_apply_along hnk hU hU).neg
-  have hd : ContMDiffAt J 𝓘(ℝ) n d y := g.val.contMDiffWithinAt_apply_along hnk hU hW
+    (g.val.contMDiffAt_apply_along hnk hU hU).neg
+  have hd : ContMDiffAt J 𝓘(ℝ) n d y := g.val.contMDiffAt_apply_along hnk hU hW
   have hda : ContMDiffAt J 𝓘(ℝ) n (fun z ↦ d z / a z) y := hd.div₀ ha (by simp [hay])
   have he : ContMDiffAt J 𝓘(ℝ) n e y :=
-    (g.val.contMDiffWithinAt_apply_along hnk hW hW).add ((hd.pow 2).div₀ ha (by simp [hay]))
+    (g.val.contMDiffAt_apply_along hnk hW hW).add ((hd.pow 2).div₀ ha (by simp [hay]))
   have hr {c : S → ℝ} (hc : ContMDiffAt J 𝓘(ℝ) n c y) (hcy : c y = 1) :
       ContMDiffAt J 𝓘(ℝ) n (fun z ↦ (√(c z))⁻¹) y := by
     have hs : ContDiffAt ℝ n (fun t : ℝ ↦ (√t)⁻¹) (c y) := by

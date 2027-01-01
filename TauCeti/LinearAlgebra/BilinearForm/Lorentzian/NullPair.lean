@@ -10,12 +10,13 @@ public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 
 /-!
-# Null pairs in a Lorentzian plane
+# Null pairs of a Lorentzian form
 
-In a plane with a Lorentzian form `b` and a timelike vector `t`, there are null vectors `p` and `q`
-with `b t p < 0`, `b t q < 0` and `b p q = -2`. In an orthonormal basis `u`, `e` with `u` a positive
-multiple of `t` they are `u + e` and `u - e`. By `LinearMap.BilinForm.exists_pos_eq_smul_of_null`
-the null vectors `w` with `b t w < 0` are the positive multiples of `p` and of `q`.
+For a Lorentzian form `b` on a space of dimension at least two and a timelike vector `t`, there are
+null vectors `p` and `q` with `b t p < 0`, `b t q < 0` and `b p q = -2`. For orthonormal vectors
+`u`, `e` with `u` a positive multiple of `t` they are `u + e` and `u - e`. In a plane, by
+`LinearMap.BilinForm.exists_pos_eq_smul_of_null`, the null vectors `w` with `b t w < 0` are the
+positive multiples of `p` and of `q`.
 
 ## Main results
 
@@ -68,9 +69,10 @@ theorem IsTimelike.null_pair_of_orthonormalize (hb : b.IsSymm) {t w p q : V} (ht
   · linarith
   · linarith
 
-/-- **Null pairs in a Lorentzian plane.** For a Lorentzian form on a plane and a timelike vector
-`t`, there are null vectors `p`, `q` with `b p q = -2` that both pair negatively with `t`. -/
-theorem IsLorentzian.exists_null_pair (hb : b.IsLorentzian) (hV : finrank ℝ V = 2) {t : V}
+/-- **Null pairs of a Lorentzian form.** For a Lorentzian form on a space of dimension at least two
+and a timelike vector `t`, there are null vectors `p`, `q` with `b p q = -2` that both pair
+negatively with `t`. -/
+theorem IsLorentzian.exists_null_pair (hb : b.IsLorentzian) (hV : 2 ≤ finrank ℝ V) {t : V}
     (ht : b.IsTimelike t) :
     ∃ p q, b p p = 0 ∧ b q q = 0 ∧ b p q = -2 ∧ b t p < 0 ∧ b t q < 0 := by
   have := hb.finiteDimensional

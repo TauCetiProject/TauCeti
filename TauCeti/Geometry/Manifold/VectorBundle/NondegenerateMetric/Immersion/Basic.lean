@@ -51,8 +51,9 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 * `nondegenerate_restrict_orthogonalNormalSpace`: the normal space is nondegenerate.
 * `contMDiffAt_tangentialPart_apply`, `contMDiffAt_normalPart_apply`: regularity of the two parts of
   a field along `f`.
-* `exists_contMDiffAt_eventually_mem_orthogonalNormalSpace`: every normal vector extends to a
-  regular normal field near its point.
+* `exists_contMDiffAt_eventually_mem_orthogonalNormalSpace`: every normal vector extends to a field
+  along `f` that is normal near its point and `C^n` at it.
+* `finrank_orthogonalNormalSpace_add_finrank`: the dimension of the normal space.
 * `signature_eq_add`: additivity of signatures.
 
 ## References
@@ -65,7 +66,7 @@ public section
 
 noncomputable section
 
-open Bundle Filter
+open Bundle Filter Module
 open scoped ContDiff Manifold Topology
 
 namespace TauCeti.Manifold.ContMDiffNondegenerateMetric
@@ -216,6 +217,18 @@ theorem apply_normalPart_of_mem {u : TangentSpace J (f x)}
     g (f x) (g.normalPart I f x w) u = g (f x) w u :=
   ContinuousLinearMap.apply_orthogonalComplementProjection_of_orthogonal (g.symm (f x)).isRefl
     (mem_orthogonalNormalSpace_iff.1 hu) w
+
+/-- Where the differential is injective, the dimension of the normal space is `dim N - dim M`. The
+induced form may be degenerate there. -/
+theorem finrank_orthogonalNormalSpace_add_finrank [FiniteDimensional ℝ F]
+    (hinj : Function.Injective (mfderiv I J f x)) :
+    finrank ℝ (g.orthogonalNormalSpace I f x) + finrank ℝ E = finrank ℝ F := by
+  have : FiniteDimensional ℝ (TangentSpace J (f x)) := inferInstanceAs (FiniteDimensional ℝ F)
+  have h := (mfderiv I J f x).range.finrank_le
+  rw [LinearMap.finrank_range_of_inj hinj] at h
+  rw [orthogonalNormalSpace_def, LinearMap.BilinForm.finrank_orthogonal (g.nondegenerate (f x)),
+    LinearMap.finrank_range_of_inj hinj]
+  exact Nat.sub_add_cancel h
 
 /-! ### Regularity -/
 

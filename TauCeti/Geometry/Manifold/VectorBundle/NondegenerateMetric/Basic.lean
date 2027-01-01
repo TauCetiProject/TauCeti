@@ -150,13 +150,26 @@ theorem contMDiffWithinAt_apply_along (g : ContMDiffNondegenerateMetric (I := I)
     ((g.contMDiff.contMDiffAt.of_le hn).comp_contMDiffWithinAt y hF) hY hZ
   simpa using (contMDiffWithinAt_totalSpace_iff.1 h).2
 
+/-- Pairing two sections of the tangent bundle along a map `F`, `C^n` at a point, with a metric of
+class `C^k`, `n ≤ k`, gives a function that is `C^n` there. -/
+theorem contMDiffAt_apply_along (g : ContMDiffNondegenerateMetric (I := I) (M := M) k)
+    {n : ℕ∞ω} (hn : n ≤ k) {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+    {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'}
+    {X : Type*} [TopologicalSpace X] [ChartedSpace H' X] {F : X → M}
+    {Y Z : (y : X) → TangentSpace I (F y)} {y : X}
+    (hY : ContMDiffAt J I.tangent n (fun y ↦ TotalSpace.mk' E (F y) (Y y)) y)
+    (hZ : ContMDiffAt J I.tangent n (fun y ↦ TotalSpace.mk' E (F y) (Z y)) y) :
+    ContMDiffAt J 𝓘(ℝ) n (fun y ↦ g (F y) (Y y) (Z y)) y :=
+  contMDiffWithinAt_univ.1 <| g.contMDiffWithinAt_apply_along hn
+    (contMDiffWithinAt_univ.2 hY) (contMDiffWithinAt_univ.2 hZ)
+
 /-- Pairing two `C^n` vector fields with a metric of class `C^k`, `n ≤ k`, gives a `C^n`
 function. -/
 theorem contMDiffAt_apply (g : ContMDiffNondegenerateMetric (I := I) (M := M) k) {n : ℕ∞ω}
     (hn : n ≤ k) {Y Z : Π x : M, TangentSpace I x} {x : M}
     (hY : CMDiffAt n (T% Y) x) (hZ : CMDiffAt n (T% Z) x) :
     CMDiffAt n (fun y ↦ g y (Y y) (Z y)) x :=
-  g.contMDiffWithinAt_apply_along hn (F := id) hY hZ
+  g.contMDiffAt_apply_along hn (F := fun y ↦ y) hY hZ
 
 /-- Pairing two sections of the tangent bundle along a map `F`, continuous at a point within a set,
 with a nondegenerate metric of any class `C^k`, continuous metrics included, gives a function

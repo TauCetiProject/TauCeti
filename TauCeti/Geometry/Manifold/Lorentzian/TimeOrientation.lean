@@ -447,6 +447,12 @@ theorem IsFutureCausal.smul {c : ℝ} (hc : 0 < c) (hv : τ.IsFutureCausal v) :
   rw [map_smul, smul_apply, smul_eq_mul]
   exact mul_neg_of_pos_of_neg hc hv.2
 
+/-- A positive multiple of a vector is future-directed causal exactly when the vector is. -/
+theorem isFutureCausal_smul_iff {c : ℝ} (hc : 0 < c) :
+    τ.IsFutureCausal (c • v) ↔ τ.IsFutureCausal v := by
+  refine ⟨fun hv ↦ ?_, fun hv ↦ hv.smul hc⟩
+  simpa only [inv_smul_smul₀ hc.ne'] using hv.smul (inv_pos.2 hc)
+
 /-- Positive multiples of future-directed timelike vectors are future-directed timelike. -/
 theorem IsFutureTimelike.smul {c : ℝ} (hc : 0 < c) (hv : τ.IsFutureTimelike v) :
     τ.IsFutureTimelike (c • v) :=

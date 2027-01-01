@@ -60,22 +60,22 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 namespace LorentzianMetric
 
+omit [FiniteDimensional ℝ F] in
+private theorem sq_finrank_div_pos {r : ℝ} (hF : finrank ℝ F ≠ 0) (hr : r ≠ 0) :
+    0 < (finrank ℝ F / r) ^ 2 :=
+  pow_two_pos_of_ne_zero (div_ne_zero (Nat.cast_ne_zero.2 hF) hr)
+
 variable (g : LorentzianMetric I M k) {f : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) k f)
   (hf₀ : ∀ x, f x ≠ 0) (h : ContMDiffRiemannianMetric J k F (fun y : N ↦ TangentSpace J y))
   (x : M) (y : N)
 
 omit [FiniteDimensional ℝ E] in
-/-- The form induced on a fibre of a Lorentzian warped product is positive definite. -/
-theorem posDef_inducedForm_warpedProdTangentSpace_prodMk :
+/-- The general statement for the fibres of a warped product, read for the Lorentzian one. -/
+private theorem posDef_inducedForm_warpedProdTangentSpace_prodMk :
     ((g.warpedProdTangentSpace f hf hf₀ h).val.inducedForm J
       (fun z ↦ (x, z)) y).toQuadraticMap.PosDef := by
-  intro v hv
-  rw [val_warpedProdTangentSpace,
-    ContMDiffNondegenerateMetric.inducedForm_warpedProdTangentSpace_prodMk,
-    LinearMap.BilinMap.toQuadraticMap_apply, LinearMap.smul_apply, LinearMap.smul_apply,
-    ContinuousLinearMap.toBilinForm_apply, ContMDiffRiemannianMetric.toNondegenerateMetric_apply,
-    smul_eq_mul]
-  exact mul_pos (pow_pos (abs_pos.2 (hf₀ x)) 2 |>.trans_eq (sq_abs _)) (h.pos y v hv)
+  rw [val_warpedProdTangentSpace]
+  exact g.val.posDef_inducedForm_warpedProdTangentSpace_prodMk hf hf₀ x y h
 
 variable (hE : finrank ℝ E = 2)
 include hE
@@ -120,6 +120,17 @@ private theorem apply_neg_traceSecondFundamentalForm_self :
   simp only [map_smul, smul_apply, smul_eq_mul, map_zero, mul_zero, add_zero]
   ring
 
+omit hE in
+private theorem apply_traceSecondFundamentalForm_self :
+    g.warpedProdTangentSpace f hf hf₀ h (x, y)
+        ((g.warpedProdTangentSpace f hf hf₀ h).val.traceSecondFundamentalForm J cov
+          (fun z ↦ (x, z)) y)
+        ((g.warpedProdTangentSpace f hf hf₀ h).val.traceSecondFundamentalForm J cov
+          (fun z ↦ (x, z)) y) =
+      (finrank ℝ F / f x) ^ 2 * g x (g.val.gradient f x) (g.val.gradient f x) := by
+  have hself := apply_neg_traceSecondFundamentalForm_self hf hf₀ h x y hcov hk
+  rwa [map_neg, map_neg, neg_apply, neg_neg] at hself
+
 /-- **Untrapped fibres.** A fibre of a Lorentzian warped product over a surface is untrapped, for
 any time orientation, exactly where the gradient of the warping function is spacelike and
 nonzero. -/
@@ -127,12 +138,10 @@ theorem isUntrappedAt_warpedProdTangentSpace_prodMk_iff
     (σ : (g.warpedProdTangentSpace f hf hf₀ h).TimeOrientation) (hF : finrank ℝ F ≠ 0) :
     σ.IsUntrappedAt J cov (fun z ↦ (x, z)) y ↔
       0 < g x (g.val.gradient f x) (g.val.gradient f x) := by
-  have hself := apply_neg_traceSecondFundamentalForm_self hf hf₀ h x y hcov hk
-  rw [map_neg, map_neg, neg_apply, neg_neg] at hself
   rw [isUntrappedAt_iff_apply_self_pos (by rw [finrank_prod, hE, add_comm])
-    (g.posDef_inducedForm_warpedProdTangentSpace_prodMk hf hf₀ h x y), hself]
-  exact mul_pos_iff_of_pos_left (pow_two_pos_of_ne_zero
-    (div_ne_zero (Nat.cast_ne_zero.2 hF) (hf₀ x)))
+    (g.posDef_inducedForm_warpedProdTangentSpace_prodMk hf hf₀ h x y),
+    apply_traceSecondFundamentalForm_self hf hf₀ h x y hcov hk,
+    mul_pos_iff_of_pos_left (sq_finrank_div_pos hF (hf₀ x))]
 
 /-- A fibre of a Lorentzian warped product over a surface is trapped for one of two opposite time
 orientations exactly where the gradient of the warping function is timelike. -/
@@ -140,13 +149,10 @@ theorem isTrappedAt_or_isTrappedAt_neg_warpedProdTangentSpace_prodMk_iff
     (σ : (g.warpedProdTangentSpace f hf hf₀ h).TimeOrientation) (hF : finrank ℝ F ≠ 0) :
     σ.IsTrappedAt J cov (fun z ↦ (x, z)) y ∨ (-σ).IsTrappedAt J cov (fun z ↦ (x, z)) y ↔
       g x (g.val.gradient f x) (g.val.gradient f x) < 0 := by
-  have hc : 0 < (finrank ℝ F / f x) ^ 2 :=
-    pow_two_pos_of_ne_zero (div_ne_zero (Nat.cast_ne_zero.2 hF) (hf₀ x))
-  have hself := apply_neg_traceSecondFundamentalForm_self hf hf₀ h x y hcov hk
-  rw [map_neg, map_neg, neg_apply, neg_neg] at hself
   rw [isTrappedAt_or_isTrappedAt_neg_iff (by rw [finrank_prod, hE, add_comm])
-    (g.posDef_inducedForm_warpedProdTangentSpace_prodMk hf hf₀ h x y), hself, mul_neg_iff,
-    or_iff_left fun h' ↦ hc.not_gt h'.1, and_iff_right hc]
+    (g.posDef_inducedForm_warpedProdTangentSpace_prodMk hf hf₀ h x y),
+    apply_traceSecondFundamentalForm_self hf hf₀ h x y hcov hk,
+    ← smul_eq_mul, smul_neg_iff_of_pos_left (sq_finrank_div_pos hF (hf₀ x))]
 
 variable (τ : g.TimeOrientation) (hfx : 0 < f x) (hF : finrank ℝ F ≠ 0)
 include hfx hF
@@ -159,14 +165,9 @@ private theorem isFutureCausal_neg_traceSecondFundamentalForm_iff :
         (-(g.warpedProdTangentSpace f hf hf₀ h).val.traceSecondFundamentalForm J cov
           (fun z ↦ (x, z)) y) ↔ τ.IsFutureCausal (g.val.gradient f x) := by
   have hc : 0 < finrank ℝ F / f x := div_pos (Nat.cast_pos.2 (Nat.pos_of_ne_zero hF)) hfx
-  have hsmul : τ.IsFutureCausal ((finrank ℝ F / f x) • g.val.gradient f x) ↔
-      τ.IsFutureCausal (g.val.gradient f x) := by
-    refine ⟨fun hv ↦ ?_, fun hv ↦ hv.smul hc⟩
-    have hv' := IsFutureCausal.smul (inv_pos.2 hc) hv
-    rwa [smul_smul, inv_mul_cancel₀ hc.ne', one_smul] at hv'
   have hfst := congrArg Prod.fst
     (tangentSpaceProdEquiv_neg_traceSecondFundamentalForm hf hf₀ h x y hcov hk)
-  rw [isFutureCausal_warpedProd_iff, hfst, hsmul, and_iff_right_iff_imp]
+  rw [isFutureCausal_warpedProd_iff, hfst, isFutureCausal_smul_iff hc, and_iff_right_iff_imp]
   intro hv
   have hv' := LinearMap.BilinForm.isCausal_iff.1 hv.isCausal
   rw [ContinuousLinearMap.toBilinForm_apply] at hv'
@@ -181,16 +182,14 @@ exactly when the gradient of the warping function is future-directed timelike at
 theorem isTrappedAt_warpedProd_prodMk_iff :
     (τ.warpedProd hf hf₀ h).IsTrappedAt J cov (fun z ↦ (x, z)) y ↔
       τ.IsFutureTimelike (g.val.gradient f x) := by
-  have hc : 0 < (finrank ℝ F / f x) ^ 2 :=
-    pow_two_pos_of_ne_zero (div_ne_zero (Nat.cast_ne_zero.2 hF) (hf₀ x))
   rw [isTrappedAt_iff_isFutureTimelike (by rw [finrank_prod, hE, add_comm])
     (g.posDef_inducedForm_warpedProdTangentSpace_prodMk hf hf₀ h x y), isFutureTimelike_iff,
     isFutureTimelike_iff,
     isFutureCausal_neg_traceSecondFundamentalForm_iff hf hf₀ h x y hcov hk τ hfx hF,
     LinearMap.BilinForm.isTimelike_iff, LinearMap.BilinForm.isTimelike_iff,
     ContinuousLinearMap.toBilinForm_apply, ContinuousLinearMap.toBilinForm_apply,
-    apply_neg_traceSecondFundamentalForm_self hf hf₀ h x y hcov hk, mul_neg_iff,
-    or_iff_left fun h' ↦ hc.not_gt h'.1, and_iff_right hc]
+    apply_neg_traceSecondFundamentalForm_self hf hf₀ h x y hcov hk,
+    ← smul_eq_mul, smul_neg_iff_of_pos_left (sq_finrank_div_pos hF (hf₀ x))]
 
 /-- **Marginally trapped fibres.** The fibre over `x` of a Lorentzian warped product over a surface
 is marginally trapped exactly when the gradient of the warping function is future-directed null at
@@ -203,7 +202,7 @@ theorem isMarginallyTrappedAt_warpedProd_prodMk_iff :
     (g.posDef_inducedForm_warpedProdTangentSpace_prodMk hf hf₀ h x y), isFutureNullNormal_iff,
     isFutureCausal_neg_traceSecondFundamentalForm_iff hf hf₀ h x y hcov hk τ hfx hF,
     apply_neg_traceSecondFundamentalForm_self hf hf₀ h x y hcov hk, mul_eq_zero,
-    or_iff_right (pow_ne_zero 2 (div_ne_zero (Nat.cast_ne_zero.2 hF) (hf₀ x)))]
+    or_iff_right (sq_finrank_div_pos hF (hf₀ x)).ne']
   exact and_iff_right (neg_mem (ContMDiffNondegenerateMetric.traceSecondFundamentalForm_mem ..))
 
 end TimeOrientation

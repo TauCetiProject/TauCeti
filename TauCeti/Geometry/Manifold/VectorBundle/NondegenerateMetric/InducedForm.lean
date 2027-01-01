@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Basic
+import TauCeti.LinearAlgebra.BilinearForm.Basic
 
 /-!
 # The form induced by a nondegenerate metric along a map
@@ -25,6 +26,8 @@ hypersurface, so it is a bilinear form at each point and not a nondegenerate met
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.isSymm_inducedForm`: it is symmetric.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.mem_ker_inducedForm_iff`: its radical consists of
   the tangent vectors whose image is orthogonal to the tangent image.
+* `TauCeti.Manifold.ContMDiffNondegenerateMetric.nondegenerate_inducedForm_of_posDef`: a positive
+  definite induced form is nondegenerate.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.injective_mfderiv_of_nondegenerate_inducedForm`:
   where the induced form is nondegenerate, the differential is injective.
 -/
@@ -66,6 +69,12 @@ theorem mem_ker_inducedForm_iff {v : TangentSpace J y} :
     v ∈ LinearMap.ker (g.inducedForm J F y) ↔
       ∀ w : TangentSpace J y, g (F y) (mfderiv J I F y v) (mfderiv J I F y w) = 0 := by
   simp [LinearMap.ext_iff]
+
+variable {g F y} in
+/-- A positive definite induced form is nondegenerate. -/
+theorem nondegenerate_inducedForm_of_posDef (h : (g.inducedForm J F y).toQuadraticMap.PosDef) :
+    (g.inducedForm J F y).Nondegenerate :=
+  LinearMap.BilinForm.nondegenerate_of_anisotropic _ h.anisotropic
 
 variable {g F y} in
 /-- Where the induced form is nondegenerate, the differential is injective. -/
