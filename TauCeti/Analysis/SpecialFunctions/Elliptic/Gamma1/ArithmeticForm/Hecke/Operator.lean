@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.ArithmeticForm.CharZero
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Velu.HeckeSum.Basic
-public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.Diamond
-public import TauCeti.NumberTheory.ModularForms.HeckeSlash.Operators
+public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.ArithmeticForm.Diamond
+public import TauCeti.NumberTheory.ModularForms.HeckeSlash.Nebentypus.DirectSum
 import Mathlib.Algebra.Algebra.Hom.Rat
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.IsSepClosed
@@ -16,16 +16,22 @@ import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.AuxiliaryLevel
 import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.HeckeSum
 import TauCeti.Analysis.Complex.FieldEmbedding
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.ArithmeticForm.Cusps
+import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.ArithmeticForm.DefinedOver
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.ArithmeticForm.Hecke.Basic
-import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.Diamond
-import TauCeti.NumberTheory.ModularForms.HeckeSlash.Recurrence
 
 /-!
 # Hecke operators on arithmetic modular forms in characteristic zero
 
-Let `K` be a field of characteristic zero and `N ≥ 1`. For a prime `p` this file defines the Hecke
-operator `T_p` on the arithmetic modular forms of weight `k` on `Γ₁(N)` over `K`
-(`TauCeti.arithmeticHecke`), and shows that it has the moduli-theoretic values
+Let `K` be a field of characteristic zero and `N ≥ 1`. For every `n ≥ 1` this file defines the Hecke
+operator `T_n` on the arithmetic modular forms of weight `k` on `Γ₁(N)` over `K`
+(`TauCeti.arithmeticHecke`), and computes the canonical Tate expansion of `T_n f`:
+
+`a_m(T_n f) = ∑ d ∣ gcd(m,n), d^{k-1} a_{mn/d²}(⟨d⟩ f)`,
+
+the sum over the `d` prime to `N`. There is no condition relating `n` to `N`. If a prime `p` divides
+`N`, then `T_p` is the operator usually written `U_p`.
+
+For a prime `p` the operator `T_p` has the moduli-theoretic values
 
 `(T_p f)(E, P) = p⁻¹ ∑ f(E / Φ, π(P))`
 
@@ -34,39 +40,43 @@ order `N` (`TauCeti.arithmeticHecke_apply_ofPoint`). Here `Φ` runs over the sub
 order `p` which meet the multiples of `P` trivially, `E / Φ` is in Vélu's normalization
 (`TauCeti.PointedWeierstrassCurve.heckeSum`), and a primitive `N`-th root of unity in `L` turns
 points into markings `μ_N ↪ E[N]`. These values characterize `T_p f`
-(`TauCeti.eq_arithmeticHecke_iff`). The prime `p` may divide `N`; then `T_p` is the operator usually
-written `U_p`.
+(`TauCeti.eq_arithmeticHecke_iff`).
+
+The relations between the operators `T_n` and the diamond operators are in
+`TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.ArithmeticForm.Hecke.Relations`.
 
 ## The construction
 
-Over `ℂ` the arithmetic modular forms are the modular forms on `Γ₁(N)`, and `T_p` is the classical
-operator. By the formula for the coefficients of `T_p f` it preserves the forms with rational
-expansions, which are the forms over `ℚ`. This gives `T_p` over `ℚ`, and over every `K` by extension
-of scalars.
+Over `ℂ` the arithmetic modular forms are the modular forms on `Γ₁(N)`, on which the Hecke ring of
+`Γ₀(N)` acts (`HeckeRing.GL2.heckeRingHomModularForm`), and `T_n` is the action of its element
+`HeckeRing.GL2.heckeTCompositeGamma0 N n`. By the formula for the coefficients of `T_n f` it
+preserves the forms with rational expansions, which are the forms over `ℚ`. This gives `T_n` over
+`ℚ`, and over every `K` by extension of scalars.
 
-For the values, by linearity `f` may be taken over `ℚ`, and `L` algebraically closed. The pair
-`(E, P)` is defined over a countable algebraically closed subfield of `L`. This subfield embeds into
-`ℂ`, where the values are known, and the Hecke sums commute with homomorphisms of fields.
+For the values of `T_p f`, by linearity `f` may be taken over `ℚ`, and `L` algebraically closed. The
+pair `(E, P)` is defined over a countable algebraically closed subfield of `L`. This subfield embeds
+into `ℂ`, where the values are known, and the Hecke sums commute with homomorphisms of fields.
 
 ## Main definitions
 
-* `TauCeti.arithmeticHecke`: the Hecke operator `T_p` on arithmetic modular forms over `K`.
+* `TauCeti.arithmeticHecke`: the Hecke operator `T_n` on arithmetic modular forms over `K`.
 
 ## Main results
 
-* `TauCeti.arithmeticHecke_extendScalars`: `T_p` commutes with extension of the base field.
+* `TauCeti.arithmeticForms.extendScalars_arithmeticHecke`,
+  `TauCeti.arithmeticForms.baseChangeEquiv_arithmeticHecke`: `T_n` commutes with extension of the
+  base field.
 * `TauCeti.arithmeticFormsEquivModularForm_arithmeticHecke`,
   `TauCeti.analyticAvatar_arithmeticHecke`, `TauCeti.analyticAvatar_arithmeticHecke_cuspForm`: over
-  `ℂ`, the operator `T_p` is the classical one.
-* `TauCeti.coeff_canonicalTateExpansion_arithmeticHecke`: the coefficients of the canonical Tate
-  expansion of `T_p f`.
-* `TauCeti.arithmeticHecke_mem_arithmeticCuspForms`: `T_p` preserves the cusp forms.
+  `ℂ`, the operator `T_n` is the classical one.
+* `TauCeti.coeff_canonicalTateExpansion_arithmeticHecke`,
+  `TauCeti.coeff_canonicalTateExpansion_arithmeticHecke_prime`: the coefficients of the canonical
+  Tate expansion of `T_n f`, and the special case of `T_p f`.
+* `TauCeti.arithmeticHecke_mem_arithmeticCuspForms`: `T_n` preserves the cusp forms.
 * `TauCeti.arithmeticHecke_apply_ofPoint_of_natCard_torsionBy`,
   `TauCeti.arithmeticHecke_apply_ofPoint`: the values of `T_p f` are the Hecke sums of `f`.
 * `TauCeti.eq_arithmeticHecke_iff`: `T_p f` is the only arithmetic modular form with these values
   over a given algebraically closed field.
-* `TauCeti.inclusion_arithmeticHecke_eq_weakArithmeticDiamond`: `T_p` commutes with the diamond
-  operators.
 
 ## References
 
@@ -91,215 +101,246 @@ variable {K : Type} [Field K] [CharZero K] {N : ℕ} [NeZero N] {k : ℤ} {p : �
 
 /-! ### The operator over `ℂ` and its rationality -/
 
-/-- The classical operator `T_p`, transported to the arithmetic modular forms over `ℂ`. It is an
-auxiliary construction, equal to `arithmeticHecke ℂ N k hp`. -/
-private noncomputable def complexHecke (hp : p.Prime) : Module.End ℂ (arithmeticForms ℂ N k) :=
-  (arithmeticFormsEquivModularForm N k).symm.conj (heckeTNat k p (_hn := ⟨hp.ne_zero⟩))
+/-- The classical operator `T_n`, transported to the arithmetic modular forms over `ℂ`. It is an
+auxiliary construction, equal to `arithmeticHecke ℂ N k n`. -/
+private noncomputable def complexHecke (n : ℕ) : Module.End ℂ (arithmeticForms ℂ N k) :=
+  (arithmeticFormsEquivModularForm N k).symm.conj
+    (heckeRingHomModularForm k (heckeTCompositeGamma0 N n))
 
-private theorem arithmeticFormsEquivModularForm_complexHecke (hp : p.Prime)
-    (f : arithmeticForms ℂ N k) :
-    arithmeticFormsEquivModularForm N k (complexHecke hp f) =
-      heckeTNat k p (_hn := ⟨hp.ne_zero⟩) (arithmeticFormsEquivModularForm N k f) := by
+private theorem arithmeticFormsEquivModularForm_complexHecke (n : ℕ) (f : arithmeticForms ℂ N k) :
+    arithmeticFormsEquivModularForm N k (complexHecke n f) =
+      heckeRingHomModularForm k (heckeTCompositeGamma0 N n)
+        (arithmeticFormsEquivModularForm N k f) := by
   rw [complexHecke, LinearEquiv.conj_apply_apply, LinearEquiv.apply_symm_apply,
     LinearEquiv.symm_symm]
 
-/-- The coefficient of `X ^ n` in the canonical Tate expansion of `T_p f`, in terms of the
-expansions of `f` and `⟨p⟩ f`. -/
-private noncomputable def heckeCoeff (p : ℕ) (n : ℤ) (f : weakArithmeticForms K N k) : K :=
-  (canonicalTateExpansion K N k f).coeff (p * n) +
-    if h : p.Coprime N ∧ (p : ℤ) ∣ n then (p : K) ^ (k - 1) *
-      (canonicalTateExpansion K N k
-        (weakArithmeticDiamond K N k (ZMod.unitOfCoprime p h.1) f)).coeff (n / p) else 0
+/-- The coefficient of `X ^ m` in the canonical Tate expansion of `T_n f`, in terms of the
+expansions of the forms `⟨d⟩ f`. -/
+private noncomputable def heckeCoeff (n : ℕ) (m : ℤ) (f : arithmeticForms K N k) : K :=
+  ∑ d ∈ (m.gcd n).divisors, if h : d.Coprime N then (d : K) ^ (k - 1) *
+    (canonicalTateExpansion K N k (Submodule.inclusion arithmeticForms_le_weakArithmeticForms
+      (arithmeticDiamond K N k (ZMod.unitOfCoprime d h) f))).coeff (m * n / d ^ 2) else 0
 
-/-- The coefficients of `T_p f` over `ℂ`. -/
-private theorem coeff_complexHecke (hp : p.Prime) (f : arithmeticForms ℂ N k) (n : ℤ) :
+/-- The coefficients of `T_n f` over `ℂ`. -/
+private theorem coeff_complexHecke {n : ℕ} (hn : n ≠ 0) (f : arithmeticForms ℂ N k) (m : ℤ) :
     (canonicalTateExpansion ℂ N k (Submodule.inclusion arithmeticForms_le_weakArithmeticForms
-      (complexHecke hp f))).coeff n =
-        heckeCoeff p n (Submodule.inclusion arithmeticForms_le_weakArithmeticForms f) := by
-  have : NeZero p := ⟨hp.ne_zero⟩
-  have hp0 : (0 : ℤ) < p := mod_cast hp.pos
-  have hf := (coe_arithmeticFormsEquivModularForm_apply f).symm
-  have hT := (coe_arithmeticFormsEquivModularForm_apply (complexHecke hp f)).symm
-  rw [arithmeticFormsEquivModularForm_complexHecke] at hT
-  rw [heckeCoeff, canonicalTateExpansion_complex_eq_qExpansion (f := Submodule.inclusion _ f) hf,
-    canonicalTateExpansion_complex_eq_qExpansion (f := Submodule.inclusion _ (complexHecke hp f))
-      hT, PowerSeries.coeff_coe, PowerSeries.coeff_coe]
-  have hd (h : p.Coprime N) (l : ℤ) :
-      (canonicalTateExpansion ℂ N k (weakArithmeticDiamond ℂ N k (ZMod.unitOfCoprime p h)
-        (Submodule.inclusion arithmeticForms_le_weakArithmeticForms f))).coeff l =
-          if l < 0 then 0 else (qExpansion 1 (diamondOpNat k p
-            (arithmeticFormsEquivModularForm N k f))).coeff l.natAbs := by
-    rw [diamondOpNat_of_coprime k h, canonicalTateExpansion_complex_eq_qExpansion
-      (analyticAvatar_weakArithmeticDiamond _ _ hf), PowerSeries.coeff_coe]
-  simp only [hd]
-  obtain hn | hn := lt_or_ge n 0
-  · rw [ite_eq_left hn, ite_eq_left (mul_neg_of_pos_of_neg hp0 hn), zero_add]
-    split_ifs with h h' <;> try rfl
-    · rw [mul_zero]
-    · exact absurd (Int.ediv_lt_of_lt_mul hp0 (by simpa using hn)) h'
-  obtain ⟨m, rfl⟩ := Int.eq_ofNat_of_zero_le hn
-  rw [ite_eq_right hn.not_gt, ite_eq_right (mul_nonneg hp0.le hn).not_gt, heckeTNat_def,
-    Int.natAbs_natCast,
-    qExpansion_coeff_heckeSlashGamma1ModularFormEnd_diagCosetGamma1_of_prime k hp]
-  congr 1
-  by_cases hpN : p.Coprime N
-  · by_cases hm : p ∣ m
-    · rw [ite_eq_left hm, dite_eq_left ⟨hpN, mod_cast hm⟩,
-        ite_eq_right (Int.ediv_nonneg hn hp0.le).not_gt]
-      norm_cast
-    · rw [ite_eq_right hm, dite_eq_right fun h ↦ hm (Int.natCast_dvd_natCast.mp h.2)]
-  · rw [diamondOpNat_of_not_coprime k hpN, dite_eq_right fun h ↦ hpN h.1]
+      (complexHecke n f))).coeff m = heckeCoeff n m f := by
+  simp only [heckeCoeff, arithmeticForms.coeff_canonicalTateExpansion_complex,
+    arithmeticFormsEquivModularForm_complexHecke, arithmeticFormsEquivModularForm_arithmeticDiamond]
+  obtain hm | hm := lt_or_ge m 0
+  · rw [ite_eq_left hm]
+    refine (Finset.sum_eq_zero fun d hd ↦ ?_).symm
+    have hneg : m * n / d ^ 2 < 0 := Int.ediv_neg_of_neg_of_pos
+      (mul_neg_of_neg_of_pos hm (mod_cast Nat.pos_of_ne_zero hn))
+      (mod_cast pow_pos (Nat.pos_of_mem_divisors hd) 2)
+    simp [hneg]
+  obtain ⟨m, rfl⟩ := Int.eq_ofNat_of_zero_le hm
+  rw [ite_eq_right hm.not_gt, Int.natAbs_natCast,
+    qExpansion_coeff_heckeRingHomModularForm_heckeTCompositeGamma0 hn, Int.gcd_natCast_natCast]
+  refine Finset.sum_congr rfl fun d _ ↦ ?_
+  have hnonneg : ¬ (m * n / d ^ 2 : ℤ) < 0 := not_lt.mpr (by positivity)
+  simp only [hnonneg, ↓reduceIte]
+  split_ifs with h
+  · rw [diamondOpNat_of_coprime k h]
+    norm_cast
+  · rw [diamondOpNat_of_not_coprime k h]
     simp [qExpansion_zero]
 
 private theorem heckeCoeff_extendScalars (K' : Type) [Field K'] [CharZero K'] [Algebra K K']
-    (n : ℤ) (f : weakArithmeticForms K N k) :
-    heckeCoeff p n (weakArithmeticForms.extendScalars K' k f) =
-      algebraMap K K' (heckeCoeff p n f) := by
-  simp only [heckeCoeff, ← weakArithmeticForms.extendScalars_weakArithmeticDiamond,
-    canonicalTateExpansion_extendScalars, HahnSeries.coeff_mapRingHom]
+    (n : ℕ) (m : ℤ) (f : arithmeticForms K N k) :
+    heckeCoeff n m (arithmeticForms.extendScalars K' k f) =
+      algebraMap K K' (heckeCoeff n m f) := by
+  simp only [heckeCoeff, ← arithmeticForms.extendScalars_arithmeticDiamond,
+    arithmeticForms.inclusion_extendScalars, canonicalTateExpansion_extendScalars,
+    HahnSeries.coeff_mapRingHom, map_sum]
+  refine Finset.sum_congr rfl fun d _ ↦ ?_
   split_ifs <;> simp
 
-private theorem heckeCoeff_add (n : ℤ) (f g : weakArithmeticForms K N k) :
-    heckeCoeff p n (f + g) = heckeCoeff p n f + heckeCoeff p n g := by
-  simp only [heckeCoeff, map_add, HahnSeries.coeff_add]
+private theorem heckeCoeff_add (n : ℕ) (m : ℤ) (f g : arithmeticForms K N k) :
+    heckeCoeff n m (f + g) = heckeCoeff n m f + heckeCoeff n m g := by
+  simp only [heckeCoeff, map_add, HahnSeries.coeff_add, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun d _ ↦ ?_
   split_ifs <;> ring
 
-private theorem heckeCoeff_smul (n : ℤ) (a : K) (f : weakArithmeticForms K N k) :
-    heckeCoeff p n (a • f) = a * heckeCoeff p n f := by
-  simp only [heckeCoeff, map_smul, HahnSeries.coeff_smul, smul_eq_mul]
+private theorem heckeCoeff_smul (n : ℕ) (m : ℤ) (a : K) (f : arithmeticForms K N k) :
+    heckeCoeff n m (a • f) = a * heckeCoeff n m f := by
+  simp only [heckeCoeff, map_smul, HahnSeries.coeff_smul, smul_eq_mul, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun d _ ↦ ?_
   split_ifs <;> ring
 
-/-- `T_p` over `ℂ` preserves the forms defined over `ℚ`, because their expansions are rational. -/
-private theorem exists_extendScalars_eq_complexHecke (hp : p.Prime) (f : arithmeticForms ℚ N k) :
+/-- `T_n` over `ℂ` preserves the forms defined over `ℚ`, because their expansions are rational. -/
+private theorem exists_extendScalars_eq_complexHecke (n : ℕ) (f : arithmeticForms ℚ N k) :
     ∃ g : arithmeticForms ℚ N k, arithmeticForms.extendScalars ℂ k g =
-      complexHecke hp (arithmeticForms.extendScalars ℂ k f) :=
-  (arithmeticForms.mem_range_extendScalars_iff_coeff
-    (canonicalTateExpansion_injective ℚ) _).mpr fun n ↦
-      ⟨heckeCoeff p n (Submodule.inclusion arithmeticForms_le_weakArithmeticForms f), by
-        rw [← heckeCoeff_extendScalars, ← arithmeticForms.inclusion_extendScalars]
-        exact (coeff_complexHecke hp _ n).symm⟩
+      complexHecke n (arithmeticForms.extendScalars ℂ k f) := by
+  obtain rfl | hn := eq_or_ne n 0
+  · exact ⟨f, (arithmeticFormsEquivModularForm N k).injective <| by
+      rw [arithmeticFormsEquivModularForm_complexHecke, heckeTCompositeGamma0_zero, map_one,
+        one_apply_eq_self]⟩
+  exact (arithmeticForms.mem_range_extendScalars_iff_coeff
+    (canonicalTateExpansion_injective ℚ) _).mpr fun m ↦
+      ⟨heckeCoeff n m f, by
+        rw [← heckeCoeff_extendScalars]
+        exact (coeff_complexHecke hn _ m).symm⟩
 
-/-- `T_p` on the arithmetic modular forms over `ℚ`. It is an auxiliary construction, equal to
-`arithmeticHecke ℚ N k hp`. -/
-private noncomputable def ratHecke (hp : p.Prime) : Module.End ℚ (arithmeticForms ℚ N k) where
-  toFun f := (exists_extendScalars_eq_complexHecke hp f).choose
+/-- `T_n` on the arithmetic modular forms over `ℚ`. It is an auxiliary construction, equal to
+`arithmeticHecke ℚ N k n`. -/
+private noncomputable def ratHecke (n : ℕ) : Module.End ℚ (arithmeticForms ℚ N k) where
+  toFun f := (exists_extendScalars_eq_complexHecke n f).choose
   map_add' f g := arithmeticForms.extendScalars_injective ℂ <|
-    (exists_extendScalars_eq_complexHecke hp (f + g)).choose_spec.trans <| by
-      simp only [map_add, (exists_extendScalars_eq_complexHecke hp _).choose_spec]
+    (exists_extendScalars_eq_complexHecke n (f + g)).choose_spec.trans <| by
+      simp only [map_add, (exists_extendScalars_eq_complexHecke n _).choose_spec]
   map_smul' a f := arithmeticForms.extendScalars_injective ℂ <|
-    (exists_extendScalars_eq_complexHecke hp (a • f)).choose_spec.trans <| by
+    (exists_extendScalars_eq_complexHecke n (a • f)).choose_spec.trans <| by
       simp only [LinearMap.map_smulₛₗ, RingHom.id_apply,
-        (exists_extendScalars_eq_complexHecke hp _).choose_spec]
+        (exists_extendScalars_eq_complexHecke n _).choose_spec]
 
-private theorem extendScalars_ratHecke (hp : p.Prime) (f : arithmeticForms ℚ N k) :
-    arithmeticForms.extendScalars ℂ k (ratHecke hp f) =
-      complexHecke hp (arithmeticForms.extendScalars ℂ k f) :=
-  (exists_extendScalars_eq_complexHecke hp f).choose_spec
+private theorem extendScalars_ratHecke (n : ℕ) (f : arithmeticForms ℚ N k) :
+    arithmeticForms.extendScalars ℂ k (ratHecke n f) =
+      complexHecke n (arithmeticForms.extendScalars ℂ k f) :=
+  (exists_extendScalars_eq_complexHecke n f).choose_spec
 
 /-! ### The operator -/
 
 variable (K N k) in
-/-- **The Hecke operator `T_p` on arithmetic modular forms over a field `K` of characteristic
-zero**, for a prime `p`: the extension of scalars to `K` of the operator over `ℚ` which becomes the
-classical operator `HeckeRing.GL2.heckeTNat` over `ℂ`. The form `T_p f` is the one with values
+/-- **The Hecke operator `T_n` on arithmetic modular forms over a field `K` of characteristic
+zero**: the extension of scalars to `K` of the operator over `ℚ` which becomes the classical `T_n`
+over `ℂ`, the action of the Hecke-ring element `HeckeRing.GL2.heckeTCompositeGamma0 N n`. For
+`n = 0` it is the identity, a junk value. For a prime `p` the form `T_p f` is the one with values
 `p⁻¹ ∑ f(E / Φ, π(P))` over algebraically closed fields, see `TauCeti.arithmeticHecke_apply_ofPoint`
 and `TauCeti.eq_arithmeticHecke_iff`. -/
-noncomputable def arithmeticHecke (hp : p.Prime) : Module.End K (arithmeticForms K N k) :=
-  (arithmeticForms.baseChangeEquiv K k).conj ((ratHecke hp).baseChange K)
+noncomputable def arithmeticHecke (n : ℕ) : Module.End K (arithmeticForms K N k) :=
+  (arithmeticForms.baseChangeEquiv K k).conj ((ratHecke n).baseChange K)
 
-private theorem arithmeticHecke_extendScalars_rat (hp : p.Prime) (f : arithmeticForms ℚ N k) :
-    arithmeticHecke K N k hp (arithmeticForms.extendScalars K k f) =
-      arithmeticForms.extendScalars K k (ratHecke hp f) := by
+private theorem arithmeticHecke_extendScalars_rat (n : ℕ) (f : arithmeticForms ℚ N k) :
+    arithmeticHecke K N k n (arithmeticForms.extendScalars K k f) =
+      arithmeticForms.extendScalars K k (ratHecke n f) := by
   simp [arithmeticHecke, LinearEquiv.conj_apply]
 
-/-- **The Hecke operator commutes with extension of the base field.** -/
+/-- **The Hecke operators commute with extension of the base field.** -/
 @[simp]
-theorem arithmeticHecke_extendScalars (K' : Type) [Field K'] [CharZero K'] [Algebra K K']
-    (hp : p.Prime) (f : arithmeticForms K N k) :
-    arithmeticHecke K' N k hp (arithmeticForms.extendScalars K' k f) =
-      arithmeticForms.extendScalars K' k (arithmeticHecke K N k hp f) := by
+theorem arithmeticForms.extendScalars_arithmeticHecke (K' : Type) [Field K'] [CharZero K']
+    [Algebra K K'] (n : ℕ) (f : arithmeticForms K N k) :
+    extendScalars K' k (arithmeticHecke K N k n f) =
+      arithmeticHecke K' N k n (extendScalars K' k f) := by
   induction f using arithmeticForms.extendScalars_induction (K' := K) (N := N) ℚ with
   | extendScalars f =>
-    rw [arithmeticForms.extendScalars_extendScalars, arithmeticHecke_extendScalars_rat,
-      arithmeticHecke_extendScalars_rat, arithmeticForms.extendScalars_extendScalars]
+    rw [arithmeticHecke_extendScalars_rat, extendScalars_extendScalars,
+      extendScalars_extendScalars, arithmeticHecke_extendScalars_rat]
   | add f g hf hg => simp only [map_add, hf, hg]
   | smul a f hf => simp only [LinearMap.map_smulₛₗ, RingHom.id_apply, hf]
 
-private theorem arithmeticHecke_complex (hp : p.Prime) (f : arithmeticForms ℂ N k) :
-    arithmeticHecke ℂ N k hp f = complexHecke hp f := by
+/-- **The isomorphism `K' ⊗ M(N, K) ≃ M(N, K')` commutes with the Hecke operators.** -/
+theorem arithmeticForms.baseChangeEquiv_arithmeticHecke (K' : Type) [Field K'] [CharZero K']
+    [Algebra K K'] (n : ℕ) (t : K' ⊗[K] arithmeticForms K N k) :
+    baseChangeEquiv K' k ((arithmeticHecke K N k n).baseChange K' t) =
+      arithmeticHecke K' N k n (baseChangeEquiv K' k t) := by
+  induction t with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul a f => simp
+
+private theorem arithmeticHecke_complex (n : ℕ) (f : arithmeticForms ℂ N k) :
+    arithmeticHecke ℂ N k n f = complexHecke n f := by
   induction f using arithmeticForms.extendScalars_induction (K' := ℂ) (N := N) ℚ with
   | extendScalars f => rw [arithmeticHecke_extendScalars_rat, extendScalars_ratHecke]
   | add f g hf hg => rw [map_add, map_add, hf, hg]
   | smul a f hf => rw [map_smul, map_smul, hf]
 
-/-- **Over `ℂ` the operator is the classical one**: the identification of arithmetic modular forms
-with modular forms commutes with the Hecke operators. -/
+/-- **Over `ℂ` the operators are the classical ones**: the identification of arithmetic modular
+forms with modular forms commutes with the Hecke operators. -/
 @[simp]
-theorem arithmeticFormsEquivModularForm_arithmeticHecke (hp : p.Prime) (f : arithmeticForms ℂ N k) :
-    arithmeticFormsEquivModularForm N k (arithmeticHecke ℂ N k hp f) =
-      heckeTNat k p (_hn := ⟨hp.ne_zero⟩) (arithmeticFormsEquivModularForm N k f) := by
+theorem arithmeticFormsEquivModularForm_arithmeticHecke (n : ℕ) (f : arithmeticForms ℂ N k) :
+    arithmeticFormsEquivModularForm N k (arithmeticHecke ℂ N k n f) =
+      heckeRingHomModularForm k (heckeTCompositeGamma0 N n)
+        (arithmeticFormsEquivModularForm N k f) := by
   rw [arithmeticHecke_complex, arithmeticFormsEquivModularForm_complexHecke]
 
-/-- If the avatar of `f` is the modular form `F`, the avatar of `T_p f` is `T_p F`. -/
-theorem analyticAvatar_arithmeticHecke (hp : p.Prime) (f : arithmeticForms ℂ N k)
+/-- Over `ℂ`, at a prime `p`, the operator `T_p` is the one of the double coset of `diag(1, p)`. -/
+theorem arithmeticFormsEquivModularForm_arithmeticHecke_prime (hp : p.Prime)
+    (f : arithmeticForms ℂ N k) :
+    arithmeticFormsEquivModularForm N k (arithmeticHecke ℂ N k p f) =
+      heckeTNat k p (_hn := ⟨hp.ne_zero⟩) (arithmeticFormsEquivModularForm N k f) := by
+  rw [arithmeticFormsEquivModularForm_arithmeticHecke,
+    heckeRingHomModularForm_heckeTCompositeGamma0_prime k hp]
+
+/-- If the avatar of `f` is the modular form `F`, the avatar of `T_n f` is `T_n F`. -/
+theorem analyticAvatar_arithmeticHecke (n : ℕ) (f : arithmeticForms ℂ N k)
     {F : ModularForm ((Gamma1 N).map (mapGL ℝ)) k} (hF : analyticAvatar k f.val = F) :
-    analyticAvatar k (arithmeticHecke ℂ N k hp f).val = heckeTNat k p (_hn := ⟨hp.ne_zero⟩) F := by
+    analyticAvatar k (arithmeticHecke ℂ N k n f).val =
+      heckeRingHomModularForm k (heckeTCompositeGamma0 N n) F := by
   rw [← coe_arithmeticFormsEquivModularForm_apply] at hF ⊢
   rw [arithmeticFormsEquivModularForm_arithmeticHecke, DFunLike.coe_injective hF]
 
-/-- If the avatar of `f` is the cusp form `F`, the avatar of `T_p f` is `T_p F`. -/
-theorem analyticAvatar_arithmeticHecke_cuspForm (hp : p.Prime) (f : arithmeticForms ℂ N k)
+/-- If the avatar of `f` is the cusp form `F`, the avatar of `T_n f` is `T_n F`. -/
+theorem analyticAvatar_arithmeticHecke_cuspForm (n : ℕ) (f : arithmeticForms ℂ N k)
     {F : CuspForm ((Gamma1 N).map (mapGL ℝ)) k} (hF : analyticAvatar k f.val = F) :
-    analyticAvatar k (arithmeticHecke ℂ N k hp f).val =
-      heckeTCuspNat k p (_hn := ⟨hp.ne_zero⟩) F := by
-  have : NeZero p := ⟨hp.ne_zero⟩
-  have h := analyticAvatar_arithmeticHecke hp f
+    analyticAvatar k (arithmeticHecke ℂ N k n f).val =
+      heckeRingHomCuspForm k (heckeTCompositeGamma0 N n) F := by
+  have h := analyticAvatar_arithmeticHecke n f
     (F := (F : ModularForm ((Gamma1 N).map (mapGL ℝ)) k)) (by
       rw [ModularFormClass.coe_modularForm, hF])
-  rwa [heckeTNat_coe_cuspForm, ModularFormClass.coe_modularForm] at h
+  rwa [heckeRingHomModularForm_coe_cuspForm, ModularFormClass.coe_modularForm] at h
 
 /-! ### Expansions and cusp forms -/
 
-/-- **The canonical Tate expansion of `T_p f`.** If `f` has the coefficients `a_n(f)`, then
-`a_n(T_p f) = a_{p n}(f) + p^{k-1} a_{n/p}(⟨p⟩ f)`. The second term is present only if `p` divides
-`n` and does not divide `N`. -/
-theorem coeff_canonicalTateExpansion_arithmeticHecke (hp : p.Prime) (f : arithmeticForms K N k)
-    (n : ℤ) :
+/-- **The canonical Tate expansion of `T_n f`** for `n ≠ 0`:
+`a_m(T_n f) = ∑ d ∣ gcd(m,n), d^{k-1} a_{mn/d²}(⟨d⟩ f)`, the sum over the `d` prime to `N`. -/
+theorem coeff_canonicalTateExpansion_arithmeticHecke {n : ℕ} (hn : n ≠ 0)
+    (f : arithmeticForms K N k) (m : ℤ) :
     (canonicalTateExpansion K N k (Submodule.inclusion arithmeticForms_le_weakArithmeticForms
-      (arithmeticHecke K N k hp f))).coeff n =
-      (canonicalTateExpansion K N k
-        (Submodule.inclusion arithmeticForms_le_weakArithmeticForms f)).coeff (p * n) +
-      if h : p.Coprime N ∧ (p : ℤ) ∣ n then (p : K) ^ (k - 1) *
-        (canonicalTateExpansion K N k (weakArithmeticDiamond K N k (ZMod.unitOfCoprime p h.1)
-          (Submodule.inclusion arithmeticForms_le_weakArithmeticForms f))).coeff (n / p)
-      else 0 := by
+      (arithmeticHecke K N k n f))).coeff m =
+      ∑ d ∈ (m.gcd n).divisors, if h : d.Coprime N then (d : K) ^ (k - 1) *
+        (canonicalTateExpansion K N k (Submodule.inclusion arithmeticForms_le_weakArithmeticForms
+          (arithmeticDiamond K N k (ZMod.unitOfCoprime d h) f))).coeff (m * n / d ^ 2) else 0 := by
   rw [← heckeCoeff]
   induction f using arithmeticForms.extendScalars_induction (K' := K) (N := N) ℚ with
   | extendScalars f =>
     rw [arithmeticHecke_extendScalars_rat, arithmeticForms.inclusion_extendScalars,
-      arithmeticForms.inclusion_extendScalars, heckeCoeff_extendScalars,
-      canonicalTateExpansion_extendScalars, HahnSeries.coeff_mapRingHom]
+      heckeCoeff_extendScalars, canonicalTateExpansion_extendScalars, HahnSeries.coeff_mapRingHom]
     -- the identity over `ℚ` may be checked over `ℂ`
     refine congrArg _ ((algebraMap ℚ ℂ).injective ?_)
-    rw [← heckeCoeff_extendScalars, ← arithmeticForms.inclusion_extendScalars,
-      ← coeff_complexHecke hp, ← extendScalars_ratHecke, arithmeticForms.inclusion_extendScalars,
-      canonicalTateExpansion_extendScalars, HahnSeries.coeff_mapRingHom]
+    rw [← heckeCoeff_extendScalars, ← coeff_complexHecke hn, ← extendScalars_ratHecke,
+      arithmeticForms.inclusion_extendScalars, canonicalTateExpansion_extendScalars,
+      HahnSeries.coeff_mapRingHom]
   | add f g hf hg => simp only [map_add, HahnSeries.coeff_add, heckeCoeff_add, hf, hg]
   | smul a f hf => simp only [map_smul, HahnSeries.coeff_smul, heckeCoeff_smul, smul_eq_mul, hf]
 
-private theorem arithmeticHecke_complex_mem_arithmeticCuspForms (hp : p.Prime)
+/-- **The canonical Tate expansion of `T_p f`** for a prime `p`:
+`a_m(T_p f) = a_{mp}(f) + p^{k-1} a_{m/p}(⟨p⟩ f)`. The second term is present only if `p` divides
+`m` and does not divide `N`. -/
+theorem coeff_canonicalTateExpansion_arithmeticHecke_prime (hp : p.Prime)
+    (f : arithmeticForms K N k) (m : ℤ) :
+    (canonicalTateExpansion K N k (Submodule.inclusion arithmeticForms_le_weakArithmeticForms
+      (arithmeticHecke K N k p f))).coeff m =
+      (canonicalTateExpansion K N k
+        (Submodule.inclusion arithmeticForms_le_weakArithmeticForms f)).coeff (m * p) +
+      if h : p.Coprime N ∧ (p : ℤ) ∣ m then (p : K) ^ (k - 1) *
+        (canonicalTateExpansion K N k (Submodule.inclusion arithmeticForms_le_weakArithmeticForms
+          (arithmeticDiamond K N k (ZMod.unitOfCoprime p h.1) f))).coeff (m / p)
+      else 0 := by
+  have h1 : ZMod.unitOfCoprime 1 (Nat.coprime_one_left N) = 1 := Units.ext (by simp)
+  rw [coeff_canonicalTateExpansion_arithmeticHecke hp.ne_zero]
+  by_cases hpm : (p : ℤ) ∣ m
+  · have hdiv : m * p / p ^ 2 = m / p := by
+      rw [pow_two, Int.mul_ediv_mul_of_pos_left _ _ (mod_cast hp.pos)]
+    rw [Int.gcd_eq_natAbs_right hpm, Int.natAbs_natCast, hp.sum_divisors, add_comm]
+    simp [h1, hdiv, hpm]
+  · have hgcd : m.gcd p = 1 := (Int.gcd_comm _ _).trans <|
+      Int.isCoprime_iff_gcd_eq_one.mp ((Nat.prime_iff_prime_int.mp hp).coprime_iff_not_dvd.mpr hpm)
+    simp [hgcd, h1, hpm]
+
+private theorem arithmeticHecke_complex_mem_arithmeticCuspForms (n : ℕ)
     {f : arithmeticForms ℂ N k} (hf : f.val ∈ arithmeticCuspForms ℂ N k) :
-    (arithmeticHecke ℂ N k hp f).val ∈ arithmeticCuspForms ℂ N k := by
+    (arithmeticHecke ℂ N k n f).val ∈ arithmeticCuspForms ℂ N k := by
   have hf' := mem_arithmeticCuspForms.mp hf
-  have hg := (mem_arithmeticForms.mp (arithmeticHecke ℂ N k hp f).property).toIsWeakArithmeticForm
+  have hg := (mem_arithmeticForms.mp (arithmeticHecke ℂ N k n f).property).toIsWeakArithmeticForm
   obtain ⟨F, hF⟩ := hf'.toIsWeakArithmeticForm.isArithmeticCuspForm_iff_exists_cuspForm.mp hf'
   exact mem_arithmeticCuspForms.mpr (hg.isArithmeticCuspForm_iff_exists_cuspForm.mpr
-    ⟨_, (analyticAvatar_arithmeticHecke_cuspForm hp f hF.symm).symm⟩)
+    ⟨_, (analyticAvatar_arithmeticHecke_cuspForm n f hF.symm).symm⟩)
 
-/-- **The Hecke operator `T_p` preserves the arithmetic cusp forms.** -/
-theorem arithmeticHecke_mem_arithmeticCuspForms (hp : p.Prime) {f : arithmeticForms K N k}
+/-- **The Hecke operators `T_n` preserve the arithmetic cusp forms.** -/
+theorem arithmeticHecke_mem_arithmeticCuspForms (n : ℕ) {f : arithmeticForms K N k}
     (hf : f.val ∈ arithmeticCuspForms K N k) :
-    (arithmeticHecke K N k hp f).val ∈ arithmeticCuspForms K N k := by
+    (arithmeticHecke K N k n f).val ∈ arithmeticCuspForms K N k := by
   obtain ⟨f, rfl⟩ : f ∈ Set.range (Submodule.inclusion arithmeticCuspForms_le_arithmeticForms) :=
     ⟨⟨f.val, hf⟩, Subtype.ext (by simp)⟩
   clear hf
@@ -307,15 +348,16 @@ theorem arithmeticHecke_mem_arithmeticCuspForms (hp : p.Prime) {f : arithmeticFo
   | add f g hf hg => simpa only [map_add, Submodule.coe_add] using add_mem hf hg
   | smul a f hf => simpa only [map_smul, Submodule.coe_smul] using Submodule.smul_mem _ a hf
   | extendScalars f =>
-    rw [arithmeticCuspForms.inclusion_extendScalars, arithmeticHecke_extendScalars]
+    rw [arithmeticCuspForms.inclusion_extendScalars,
+      ← arithmeticForms.extendScalars_arithmeticHecke]
     -- the condition at the cusps may be checked over `ℚ`, and then over `ℂ`
-    have hg := (mem_arithmeticForms.mp (arithmeticHecke ℚ N k hp (Submodule.inclusion
+    have hg := (mem_arithmeticForms.mp (arithmeticHecke ℚ N k n (Submodule.inclusion
       arithmeticCuspForms_le_arithmeticForms f)).property).toIsWeakArithmeticForm
     rw [arithmeticForms.coe_extendScalars, mem_arithmeticCuspForms,
       hg.isArithmeticCuspForm_extendScalarsRule_iff,
       ← hg.isArithmeticCuspForm_extendScalarsRule_iff (K' := ℂ), ← mem_arithmeticCuspForms,
-      ← arithmeticForms.coe_extendScalars, ← arithmeticHecke_extendScalars]
-    refine arithmeticHecke_complex_mem_arithmeticCuspForms hp ?_
+      ← arithmeticForms.coe_extendScalars, arithmeticForms.extendScalars_arithmeticHecke]
+    refine arithmeticHecke_complex_mem_arithmeticCuspForms n ?_
     rw [arithmeticForms.coe_extendScalars, mem_arithmeticCuspForms]
     exact (mem_arithmeticCuspForms.mp f.property).extendScalars ℂ
 
@@ -326,21 +368,21 @@ private theorem arithmeticHecke_rat_apply_ofPoint (hp : p.Prime) (f : arithmetic
     {L : Type} [Field L] [CharZero L] [IsAlgClosed L] [DecidableEq L]
     {ζ : 𝟙_ (Over (Spec (.of L))) ⟶ (mu (Spec (.of L)) N).X} (hζ : IsPrimitiveSection ζ)
     (X : exactOrder L N) :
-    (arithmeticHecke ℚ N k hp f).val (.of ℚ L) (ofPoint hζ X) =
+    (arithmeticHecke ℚ N k p f).val (.of ℚ L) (ofPoint hζ X) =
       heckeSum p (_hn := ⟨hp.ne_zero⟩) (fun Y ↦ f.val (.of ℚ L) (ofPoint hζ Y)) X := by
   have : NeZero p := ⟨hp.ne_zero⟩
   have hf := (mem_arithmeticForms.mp f.property).toIsWeakArithmeticForm
-  have hg := (mem_arithmeticForms.mp (arithmeticHecke ℚ N k hp f).property).toIsWeakArithmeticForm
+  have hg := (mem_arithmeticForms.mp (arithmeticHecke ℚ N k p f).property).toIsWeakArithmeticForm
   -- transfer between a countable algebraically closed field `E` and its extensions
   have transfer {E M : Type} [Field E] [DecidableEq E] [IsAlgClosed E] [CharZero E] [Field M]
       [CharZero M] [DecidableEq M] (φ : E →ₐ[ℚ] M)
       {ξ : 𝟙_ (Over (Spec (.of E))) ⟶ (mu (Spec (.of E)) N).X} (hξ : IsPrimitiveSection ξ)
       (Y : exactOrder E N) :
-      (arithmeticHecke ℚ N k hp f).val (.of ℚ M) (ofPoint (hξ.pullback (Spec.map
+      (arithmeticHecke ℚ N k p f).val (.of ℚ M) (ofPoint (hξ.pullback (Spec.map
         (CommRingCat.ofHom (φ : E →+* M)))) (mapExactOrder (φ : E →+* M) Y)) =
           heckeSum p (fun Z ↦ f.val (.of ℚ M) (ofPoint (hξ.pullback (Spec.map
             (CommRingCat.ofHom (φ : E →+* M)))) Z)) (mapExactOrder (φ : E →+* M) Y) ↔
-      (arithmeticHecke ℚ N k hp f).val (.of ℚ E) (ofPoint hξ Y) =
+      (arithmeticHecke ℚ N k p f).val (.of ℚ E) (ofPoint hξ Y) =
         heckeSum p (fun Z ↦ f.val (.of ℚ E) (ofPoint hξ Z)) Y := by
     have hY := Y.val.curve.natCard_torsionBy (n := p) (mod_cast hp.ne_zero)
     rw [hg.apply_ofPoint_mapExactOrder hξ φ, hf.heckeSum_ofPoint_mapExactOrder hξ p φ Y
@@ -358,10 +400,10 @@ private theorem arithmeticHecke_rat_apply_ofPoint (hp : p.Prime) (f : arithmetic
   rw [← heckeSum_units_smul p (fun Y ↦ f.val (.of ℚ L) (ofPoint _ Y)) d, ← mapExactOrder_units_smul]
   refine (transfer i hξ (d • X₀)).mpr ((transfer j hξ (d • X₀)).mp ?_)
   have h := (arithmeticFormsEquivModularForm_eq_heckeTNat_iff (.inl hp)).mp
-    (arithmeticFormsEquivModularForm_arithmeticHecke hp (arithmeticForms.extendScalars ℂ k f))
+    (arithmeticFormsEquivModularForm_arithmeticHecke_prime hp (arithmeticForms.extendScalars ℂ k f))
     (hξ.pullback (Spec.map (CommRingCat.ofHom (j : E →+* ℂ))))
     (mapExactOrder (j : E →+* ℂ) (d • X₀))
-  simpa only [arithmeticHecke_extendScalars, arithmeticForms.coe_extendScalars,
+  simpa only [← arithmeticForms.extendScalars_arithmeticHecke, arithmeticForms.coe_extendScalars,
     hf.extendScalarsRule_of, hg.extendScalarsRule_of] using h
 
 /-- The Hecke sums over an algebraically closed field `L`. -/
@@ -369,15 +411,15 @@ private theorem arithmeticHecke_apply_ofPoint_of_isAlgClosed (hp : p.Prime)
     (f : arithmeticForms K N k) {L : Type} [Field L] [Algebra K L] [IsAlgClosed L] [DecidableEq L]
     {ζ : 𝟙_ (Over (Spec (.of L))) ⟶ (mu (Spec (.of L)) N).X} (hζ : IsPrimitiveSection ζ)
     (X : exactOrder L N) :
-    (arithmeticHecke K N k hp f).val (.of K L) (ofPoint hζ X) =
+    (arithmeticHecke K N k p f).val (.of K L) (ofPoint hζ X) =
       heckeSum p (_hn := ⟨hp.ne_zero⟩) (fun Y ↦ f.val (.of K L) (ofPoint hζ Y)) X := by
   have : NeZero p := ⟨hp.ne_zero⟩
   have : CharZero L := charZero_of_injective_algebraMap (algebraMap K L).injective
   induction f using arithmeticForms.extendScalars_induction (K' := K) (N := N) ℚ with
   | extendScalars f =>
     have hf := (mem_arithmeticForms.mp f.property).toIsWeakArithmeticForm
-    have hg := (mem_arithmeticForms.mp (arithmeticHecke ℚ N k hp f).property).toIsWeakArithmeticForm
-    simp only [arithmeticHecke_extendScalars, arithmeticForms.coe_extendScalars,
+    have hg := (mem_arithmeticForms.mp (arithmeticHecke ℚ N k p f).property).toIsWeakArithmeticForm
+    simp only [← arithmeticForms.extendScalars_arithmeticHecke, arithmeticForms.coe_extendScalars,
       hf.extendScalarsRule_of, hg.extendScalarsRule_of]
     exact arithmeticHecke_rat_apply_ofPoint hp f hζ X
   | add f g hf hg =>
@@ -399,12 +441,12 @@ theorem arithmeticHecke_apply_ofPoint_of_natCard_torsionBy (hp : p.Prime)
     {ζ : 𝟙_ (Over (Spec (.of L))) ⟶ (mu (Spec (.of L)) N).X} (hζ : IsPrimitiveSection ζ)
     (X : exactOrder L N)
     (hX : Nat.card (AddSubgroup.torsionBy X.val.curve.toAffine.Point (p : ℤ)) = p ^ 2) :
-    (arithmeticHecke K N k hp f).val (.of K L) (ofPoint hζ X) =
+    (arithmeticHecke K N k p f).val (.of K L) (ofPoint hζ X) =
       heckeSum p (_hn := ⟨hp.ne_zero⟩) (fun Y ↦ f.val (.of K L) (ofPoint hζ Y)) X := by
   classical
   have : NeZero p := ⟨hp.ne_zero⟩
   have hf := (mem_arithmeticForms.mp f.property).toIsWeakArithmeticForm
-  have hg := (mem_arithmeticForms.mp (arithmeticHecke K N k hp f).property).toIsWeakArithmeticForm
+  have hg := (mem_arithmeticForms.mp (arithmeticHecke K N k p f).property).toIsWeakArithmeticForm
   let i : L →ₐ[K] AlgebraicClosure L := IsScalarTower.toAlgHom K L _
   exact i.injective <| (hg.apply_ofPoint_mapExactOrder hζ i X).symm.trans <|
     (arithmeticHecke_apply_ofPoint_of_isAlgClosed hp f _ _).trans
@@ -417,7 +459,7 @@ theorem arithmeticHecke_apply_ofPoint (hp : p.Prime) (f : arithmeticForms K N k)
     [Field L] [Algebra K L] [IsSepClosed L] [DecidableEq L]
     {ζ : 𝟙_ (Over (Spec (.of L))) ⟶ (mu (Spec (.of L)) N).X} (hζ : IsPrimitiveSection ζ)
     (X : exactOrder L N) :
-    (arithmeticHecke K N k hp f).val (.of K L) (ofPoint hζ X) =
+    (arithmeticHecke K N k p f).val (.of K L) (ofPoint hζ X) =
       heckeSum p (_hn := ⟨hp.ne_zero⟩) (fun Y ↦ f.val (.of K L) (ofPoint hζ Y)) X := by
   have : CharZero L := charZero_of_injective_algebraMap (algebraMap K L).injective
   exact arithmeticHecke_apply_ofPoint_of_natCard_torsionBy hp f hζ X
@@ -429,34 +471,13 @@ is `T_p f` exactly when its values over `L` are the Hecke sums `p⁻¹ ∑ f(E /
 theorem eq_arithmeticHecke_iff (hp : p.Prime) {f g : arithmeticForms K N k} {L : Type} [Field L]
     [Algebra K L] [IsAlgClosed L] [DecidableEq L]
     {ζ : 𝟙_ (Over (Spec (.of L))) ⟶ (mu (Spec (.of L)) N).X} (hζ : IsPrimitiveSection ζ) :
-    g = arithmeticHecke K N k hp f ↔
+    g = arithmeticHecke K N k p f ↔
       ∀ X : exactOrder L N, g.val (.of K L) (ofPoint hζ X) =
         heckeSum p (_hn := ⟨hp.ne_zero⟩) (fun Y ↦ f.val (.of K L) (ofPoint hζ Y)) X := by
   refine ⟨fun h X ↦ h ▸ arithmeticHecke_apply_ofPoint hp f hζ X, fun h ↦ Subtype.ext ?_⟩
   exact (mem_arithmeticForms.mp g.property).toIsWeakArithmeticForm.eq_of_forall_ofPoint_eq hζ
-    (mem_arithmeticForms.mp (arithmeticHecke K N k hp f).property).toIsWeakArithmeticForm
+    (mem_arithmeticForms.mp (arithmeticHecke K N k p f).property).toIsWeakArithmeticForm
       fun X ↦ (h X).trans (arithmeticHecke_apply_ofPoint hp f hζ X).symm
-
-/-- **The Hecke operators commute with the diamond operators**: if `g = ⟨d⟩ f`, then
-`T_p g = ⟨d⟩ (T_p f)`. -/
-theorem inclusion_arithmeticHecke_eq_weakArithmeticDiamond (hp : p.Prime) (d : (ZMod N)ˣ)
-    {f g : arithmeticForms K N k}
-    (h : Submodule.inclusion arithmeticForms_le_weakArithmeticForms g =
-      weakArithmeticDiamond K N k d
-        (Submodule.inclusion arithmeticForms_le_weakArithmeticForms f)) :
-    Submodule.inclusion arithmeticForms_le_weakArithmeticForms (arithmeticHecke K N k hp g) =
-      weakArithmeticDiamond K N k d (Submodule.inclusion arithmeticForms_le_weakArithmeticForms
-        (arithmeticHecke K N k hp f)) := by
-  classical
-  have : NeZero p := ⟨hp.ne_zero⟩
-  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot (AlgebraicClosure K) N
-  have hd (A : CommAlgCat.{0} K) (X : MuMarkedWeierstrassCurve A N) :
-      g.val A X = f.val A (d • X) := by
-    simpa using congrFun₂ (congrArg (fun h ↦ h.val) h) A X
-  refine Subtype.ext ((mem_weakArithmeticForms.mp (Subtype.property _)).eq_of_forall_ofPoint_eq
-    hζ.isPrimitiveSection (mem_weakArithmeticForms.mp (Subtype.property _)) fun X ↦ ?_)
-  simp only [weakArithmeticDiamond_apply, Submodule.coe_inclusion, ← ofPoint_units_smul,
-    arithmeticHecke_apply_ofPoint, hd, heckeSum_units_smul]
 
 end TauCeti
 

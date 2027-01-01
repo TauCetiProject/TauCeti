@@ -236,7 +236,8 @@ theorem isGFinite_rightTranslate_of_mem_automorphicForms_multiplicativeGroup
   · rw [Subgroup.range_subtype]
     exact connectedComponentOfOne_sup_eq_top_of_maximal_isCompact
       d.maximal_isCompact_compactSubgroupAtInfinity
-  · rw [map_snd_rationalSubgroupOfInfinitePlacesFinite]
+  · rw [← (rationalSubgroupOfInfinitePlacesFinite (𝓞 K) K K[T;T⁻¹]).range_subtype,
+      ← MonoidHom.range_comp, range_snd_comp_subtype_rationalSubgroupOfInfinitePlacesFinite]
     exact finiteIndex_range_finiteDiagonal_sup (𝓞 K)
       (splitTorusCommHopfAlgProperty_laurentPolynomial K).torus J.isOpen
 
