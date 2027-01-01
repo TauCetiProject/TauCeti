@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.InformationTheory.Coding.TernaryGolay
+public import TauCeti.InformationTheory.Coding.Ternary.Golay
 public import TauCeti.InformationTheory.Coding.Tetracode
 public import TauCeti.LinearAlgebra.FiniteBilinearModule.CoordinatePower
 public import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.TypeA.Basic

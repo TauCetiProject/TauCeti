@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.InformationTheory.Coding.GeneratorParityCheck
-public import TauCeti.InformationTheory.Coding.TernarySelfDual
+public import TauCeti.InformationTheory.Coding.Ternary.SelfDual
 public import TauCeti.LinearAlgebra.Matrix.Rank
+
+import TauCeti.Data.Matrix.Append
 
 /-!
 # The extended ternary Golay code
@@ -98,11 +100,10 @@ theorem block_mul_self : block * block = -1 := by decide
 /-- Encoding a message appends its product with the block of the generator. -/
 theorem vecMul_generator_eq_append (a : Fin 6 → ZMod 3) :
     a ᵥ* generator = Fin.append a (a ᵥ* block) := by
-  ext i
-  refine Fin.addCases (m := 6) (n := 6) (fun i ↦ ?_) (fun i ↦ ?_) i
-  · rw [vecMul_generator_castAdd, Fin.append_left]
-  · rw [Fin.append_right, block_def]
-    simp only [Matrix.vecMul, dotProduct, Matrix.submatrix_apply, id_eq]
+  have h : generator = of fun i ↦
+      Fin.append ((1 : Matrix (Fin 6) (Fin 6) (ZMod 3)) i) (block i) := by decide
+  rw [h]
+  exact (vecMul_of_append a 1 block).trans (by rw [vecMul_one])
 
 /-- Encoding is injective because the generator is systematic. -/
 theorem vecMul_generator_injective : Function.Injective (fun a ↦ a ᵥ* generator) := by
@@ -170,30 +171,28 @@ private theorem hammingNorm_smul_row_ne_three :
     ∀ (c : ZMod 3) (i : Fin 6), hammingNorm (c • generator.row i) ≠ 3 := by
   decide
 
-/-- The encoding of a message of weight at most one is a multiple of a row of the generator, so its
-weight is not three. -/
-private theorem hammingNorm_append_ne_three {a : Fin 6 → ZMod 3} (ha : hammingNorm a ≤ 1) :
-    hammingNorm (Fin.append a (a ᵥ* block)) ≠ 3 := by
-  obtain ha | ha := Nat.le_one_iff_eq_zero_or_eq_one.mp ha
-  · rw [hammingNorm_eq_zero.mp ha, Matrix.zero_vecMul, hammingNorm_append, hammingNorm_zero]
-    decide
-  · obtain ⟨i, c, -, rfl⟩ := hammingNorm_eq_one_iff_exists_eq_single.mp ha
-    rw [← vecMul_generator_eq_append, Matrix.single_vecMul]
-    exact hammingNorm_smul_row_ne_three c i
-
 /-- No codeword has weight three: one of its halves would have weight at most one, and exchanging
 the halves and negating one of them gives a codeword again, because the square of `block` is
 `-1`. -/
 private theorem hammingNorm_ne_three {x : Fin 12 → ZMod 3} (hx : x ∈ code) :
     hammingNorm x ≠ 3 := by
+  -- A message of weight at most one is encoded as a multiple of a row of the generator.
+  have hsmall {a : Fin 6 → ZMod 3} (ha : hammingNorm a ≤ 1) :
+      hammingNorm (Fin.append a (a ᵥ* block)) ≠ 3 := by
+    obtain ha | ha := Nat.le_one_iff_eq_zero_or_eq_one.mp ha
+    · rw [hammingNorm_eq_zero.mp ha, Matrix.zero_vecMul, hammingNorm_append, hammingNorm_zero]
+      decide
+    · obtain ⟨i, c, -, rfl⟩ := hammingNorm_eq_one_iff_exists_eq_single.mp ha
+      rw [← vecMul_generator_eq_append, Matrix.single_vecMul]
+      exact hammingNorm_smul_row_ne_three c i
   obtain ⟨a, rfl⟩ := mem_code_iff.mp hx
   rw [vecMul_generator_eq_append]
   intro h
   have hadd := h
   rw [hammingNorm_append] at hadd
   by_cases ha : hammingNorm a ≤ 1
-  · exact hammingNorm_append_ne_three ha h
-  · refine hammingNorm_append_ne_three (a := a ᵥ* block) (by omega) ?_
+  · exact hsmall ha h
+  · refine hsmall (a := a ᵥ* block) (by omega) ?_
     rw [Matrix.vecMul_vecMul, block_mul_self, Matrix.vecMul_neg, Matrix.vecMul_one,
       hammingNorm_append, hammingNorm_neg]
     omega
