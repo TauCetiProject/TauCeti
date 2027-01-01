@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NahmSeries.AnalyticSum.Saddle.Summand
 import Mathlib.RingTheory.RootsOfUnity.Complex
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Analysis.Asymptotics.Lemmas
+import TauCeti.Analysis.Normed.Group.InfiniteSum
 import TauCeti.Analysis.SpecialFunctions.Gaussian.PolynomialLatticeSum
 import TauCeti.Logic.Equiv.Fin.Basic
 import TauCeti.NumberTheory.Nahm.GaussFactor
@@ -361,19 +362,6 @@ private theorem isBigO_sum_nahmSummand_sub (D : NahmDatum ℝ ι) {θ : ℝ}
   push_cast [mul_pow, div_pow]
   field_simp
 
-omit [Fintype ι] [DecidableEq ι] in
-/-- The terms of a residue class outside a finite set, as a sum over a set of indices. -/
-private theorem norm_tsum_sub_sum_le {f : (ι → ℕ) → ℂ} (hf : Summable fun n ↦ ‖f n‖) {M : ℕ}
-    (hM : M ≠ 0) (r : ι → ℕ) (S : Finset (ι → ℕ)) :
-    ‖∑' l, f (r + M • l) - ∑ l ∈ S, f (r + M • l)‖ ≤
-      ∑' n : (fun l ↦ r + M • l) '' ((S : Set (ι → ℕ))ᶜ), ‖f n‖ := by
-  have hinj : Function.Injective fun l : ι → ℕ ↦ r + M • l :=
-    (add_right_injective r).comp (nsmul_right_injective hM)
-  have hs := hf.comp_injective hinj
-  rw [← hs.of_norm.sum_add_tsum_compl (s := S), add_sub_cancel_left,
-    tsum_image (fun n ↦ ‖f n‖) hinj.injOn]
-  exact norm_tsum_le_tsum_norm (hs.comp_injective Subtype.val_injective)
-
 /-- **The radial expansion of the terms in a residue class, without their phases.** Let `ζ = e(θ)`
 be a primitive `m`-th root of unity and let `M ≠ 0` be a multiple of `m`. Then, for every `K`,
 
@@ -420,8 +408,9 @@ theorem isBigO_exp_neg_mul_tsum_cexp_mul_nahmSummand_sub (D : NahmDatum ℝ ι) 
       rw [hτ, add_im, ofReal_im, I_mul_im, ofReal_re, zero_add]
     have hre : τ.re = θ := by rw [hτ, add_re, ofReal_re, I_mul_re, ofReal_im, neg_zero, add_zero]
     have hτ₀ : 0 < τ.im := him ▸ by positivity
-    have h := norm_tsum_sub_sum_le (f := f ε)
-      (by simpa only [hf] using summable_norm_nahmSummand D hτ₀) hM r (S ε)
+    have hs : Summable fun n ↦ ‖f ε n‖ := by
+      simpa only [hf] using summable_norm_nahmSummand D hτ₀
+    have h := norm_tsum_comp_sub_sum_le hinj (hs.comp_injective hinj) (S ε)
     simp only [hf] at h
     replace h := h.trans (hC ε hε τ him (by rwa [hre]) _ fun n hn ↦ by
       obtain ⟨l, hl, rfl⟩ := hn
@@ -459,10 +448,13 @@ theorem isBigO_exp_neg_mul_tsum_nahmSummand_sub (D : NahmDatum ℝ ι) {θ : ℝ
   refine ((isBigO_exp_neg_mul_tsum_cexp_mul_nahmSummand_sub D hζ hM hmM r K).const_mul_left
     (cexp (2 * π * I * (quadraticExponent D.A D.B D.C fun i ↦ (r i : ℝ) : ℝ) * θ))).congr_left
       fun ε ↦ ?_
+  -- The constant phase `e` cancels against the inverse phase of the terms.
+  set e := cexp (2 * π * I * (quadraticExponent D.A D.B D.C fun i ↦ (r i : ℝ) : ℝ) * θ)
+  have he : e * e⁻¹ = 1 := mul_inv_cancel₀ (Complex.exp_ne_zero _)
   simp only [Complex.exp_neg, hr, tsum_mul_left]
-  simp only [mul_assoc, ← mul_sum]
-  rw [mul_sub, mul_left_comm, mul_inv_cancel_left₀ (Complex.exp_ne_zero _),
-    mul_left_comm (cexp _) (_ ^ _)⁻¹]
+  simp only [mul_assoc e, ← mul_sum]
+  linear_combination (Real.exp (-(nahmRogersValue D.A / (m * ε))) : ℂ) *
+    (∑' l : ι → ℕ, nahmSummand D (r + M • l) (θ + I * ((ε / (2 * π * m) : ℝ) : ℂ))) * he
 
 omit [DecidableEq ι] in
 /-- **Refining a residue class.** Let `ζ = e(θ)` be a primitive `m`-th root of unity, let `M ≠ 0` be

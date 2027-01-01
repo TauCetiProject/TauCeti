@@ -55,8 +55,10 @@ is that the factor does not depend on `D`. The factor can be zero; for instance 
 * `TauCeti.IsQuadraticDenominator.exp_quadraticExponent_mul_div`: if `m` is prime to a denominator,
   then the phase `e(Q(n) a / m)` is the product of a term of the Gauss factor and a power of
   `e(a / m)`.
-* `TauCeti.NahmDatum.exp_quadraticExponent_toReal_mul_div`: for odd `m`, the first of these factors
-  depends only on `n` modulo `D`, and the second only on `n` modulo `m`.
+* `TauCeti.NahmDatum.exp_quadraticExponent_toReal_mul_div`: for a rational Nahm datum, if `d` is a
+  denominator and a strong period of `½ nᵀ A n + B ⬝ᵥ n`, and `m` is odd and prime to `d`, then the
+  phase is the product of `e(C a / m)`, of a term of the Gauss factor which depends only on `n`
+  modulo `d`, and of a power of `e(a / m)` which depends only on `n` modulo `m`.
 
 ## References
 

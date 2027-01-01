@@ -134,20 +134,23 @@ private theorem sqrt_mul_cexp_div_eq (hζ : IsPrimitiveRoot ζ m) (hm : m ≠ 0)
   have hP : qPochhammer (ζ * θ) ζ k =
       cexp (∑ j ∈ range k, log (1 - ζ ^ j * θ) - log (1 - θ)) * (1 - ζ ^ k * θ) := by
     have h₀ : 1 - θ ≠ 0 := by simpa using hne 0
-    rw [Complex.exp_sub, Complex.exp_log h₀, Complex.exp_sum,
-      prod_congr rfl fun j _ ↦ Complex.exp_log (hne j), div_mul_eq_mul_div, ← prod_range_succ,
-      prod_range_succ', eq_div_iff h₀, qPochhammer_def, pow_zero, one_mul]
-    exact congrArg (· * _) (prod_congr rfl fun j _ ↦ by ring)
+    have hexp : cexp (∑ j ∈ range k, log (1 - ζ ^ j * θ)) = qPochhammer θ ζ k := by
+      simp only [Complex.exp_sum, Complex.exp_log (hne _), qPochhammer_def, mul_comm θ]
+    have hshift : (1 - θ) * qPochhammer (ζ * θ) ζ k = qPochhammer θ ζ k * (1 - θ * ζ ^ k) := by
+      rw [mul_comm ζ, ← qPochhammer_succ', qPochhammer_succ]
+    rw [Complex.exp_sub, Complex.exp_log h₀, hexp]
+    field_simp
+    linear_combination hshift
   have hL : log (1 - θ ^ m) = (Real.log (1 - x) : ℝ) := by
     rw [hθ, Complex.ofReal_log hlt.le, Complex.ofReal_sub, Complex.ofReal_one]
-  rw [hζ.sum_mul_log_one_sub_pow_mul_pow_mul hθ₁, hζ.sum_mul_log_one_sub_pow_mul_mul hθ₁, hL, hP,
-    Real.sqrt_eq_rpow, Real.rpow_def_of_pos hlt, Real.rpow_def_of_pos hlt,
-    Real.rpow_def_of_pos hlt, div_eq_iff (hne _), ← div_div, mul_assoc _ (_ / _),
-    div_mul_cancel₀ _ (hne _)]
-  simp only [Complex.ofReal_exp, ← Complex.exp_add, ← Complex.exp_sub]
-  congr 1
+  rw [hζ.sum_mul_log_one_sub_pow_mul_pow_mul hθ₁, hζ.sum_mul_log_one_sub_pow_mul_mul hθ₁, hL, hP]
+  simp only [Real.sqrt_eq_rpow, Real.rpow_def_of_pos hlt, Complex.ofReal_exp]
+  have hk := hne k
   generalize ∑ r ∈ range m, (r : ℂ) * log (1 - ζ ^ r * θ) = S,
     ∑ j ∈ range k, log (1 - ζ ^ j * θ) = T
+  field_simp
+  simp only [← Complex.exp_add]
+  congr 1
   push_cast
   field_simp
   ring
