@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.CliffordAlgebra.GSpin.CliffordGroup
 public import TauCeti.RepresentationTheory.Spin.Polarization.Split.Odd
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.RingTheory.LocalRing.Defs
+import TauCeti.Algebra.Subalgebra.Center.Basic
 import TauCeti.LinearAlgebra.CliffordAlgebra.Even.Determinant
 import TauCeti.LinearAlgebra.CliffordAlgebra.Even.Split.Odd
 import TauCeti.LinearAlgebra.CliffordAlgebra.GSpin.IsometryEquiv
@@ -86,9 +87,7 @@ theorem exists_mem_specialCliffordGroup_forall_ι_eq_conj_of_det_eq_one [IsLocal
     rw [map_mul, map_mul, Subalgebra.coe_val, coe_evenEquivOfIsometry_apply] at h
     rw [Units.coe_map, Units.coe_map_inv, MonoidHom.coe_ofClass, Subalgebra.coe_val]
     exact h
-  have : Algebra.IsCentral R (even Q) := ⟨fun x hx ↦ by
-    obtain ⟨c, hc⟩ := (Algebra.IsCentral.mem_center_iff R).mp (MulEquivClass.apply_mem_center φ hx)
-    exact Algebra.mem_bot.mpr ⟨c, φ.injective (by rw [hc, AlgEquiv.commutes])⟩⟩
+  have : Algebra.IsCentral R (even Q) := .of_algEquiv' R φ.symm
   obtain ⟨r, hr2, hr⟩ := exists_forall_ι_eq_smul_conj_of_forall_mem_even he g hu hσ
   -- comparing determinants, `r` to the odd rank is `1`, so `r = 1`
   have hr1 : r = 1 := by
