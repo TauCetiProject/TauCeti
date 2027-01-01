@@ -32,8 +32,8 @@ of the two different actions needs the homomorphisms as arguments.
 
 * `AlgHom.Pushout.inl_mul_inr`: the pure tensors in terms of the two maps.
 * `AlgHom.Pushout.hom_ext`: a homomorphism from the pushout is determined by its two restrictions.
-* `AlgHom.Pushout.finite_inl`: the first map to the pushout is finite if the second homomorphism
-  is.
+* `AlgHom.Pushout.finite_inl`, `AlgHom.Pushout.finite_inr`: the first (second) map to the pushout
+  is finite if the second (first) homomorphism is.
 -/
 
 public section
@@ -130,6 +130,21 @@ theorem finite_inl (hg : g.Finite) : (inl f g).Finite := by
   have : Module.Finite B A₂ := hg
   -- `inl f g` is the algebra map of the base change `A₁ ⊗[B] A₂` of `A₂` to `A₁`.
   exact RingHom.finite_algebraMap.mpr (inferInstance : Module.Finite A₁ (A₁ ⊗[B] A₂))
+
+/-- **Finiteness is stable under pushout.** If `f : B → A₁` is finite, then so is the second map
+`A₂ → A₁ ⊗[B] A₂` to the pushout. -/
+theorem finite_inr (hf : f.Finite) : (inr f g).Finite := by
+  let := f.toRingHom.toAlgebra
+  let := g.toRingHom.toAlgebra
+  have : Module.Finite B A₁ := hf
+  -- `inr f g` is the algebra map of the base change `A₂ ⊗[B] A₁` of `A₁` to `A₂`, followed by
+  -- swapping the two factors.
+  have h : (inr f g).toRingHom = (Algebra.TensorProduct.comm B A₂ A₁).toRingHom.comp
+      (algebraMap A₂ (A₂ ⊗[B] A₁)) := rfl
+  change RingHom.Finite _
+  rw [h]
+  exact (Algebra.TensorProduct.comm B A₂ A₁).toRingEquiv.finite.comp
+    (RingHom.finite_algebraMap.mpr inferInstance)
 
 /-- The homomorphism from the pushout that a pair of homomorphisms defines, if they agree on `B`. -/
 def lift (u : A₁ →ₐ[k] R) (v : A₂ →ₐ[k] R) (h : u.comp f = v.comp g) : Pushout f g →ₐ[k] R :=
