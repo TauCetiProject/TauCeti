@@ -77,7 +77,8 @@ def unitType (k : Fin 3 → IntermediateField ℚ K) : Set (Fin 3 → ZMod 2) :=
 
 variable {K}
 
-/-- Membership in Kubota's unit type. -/
+/-- A vector is in Kubota's unit type exactly when a square of an ambient unit factors
+into subfield units that are squares up to sign exactly in its zero coordinates. -/
 theorem mem_unitType_iff {k : Fin 3 → IntermediateField ℚ K} {a : Fin 3 → ZMod 2} :
     a ∈ unitType K k ↔ ∃ (u : (𝓞 K)ˣ) (η : (i : Fin 3) → (𝓞 (k i))ˣ),
       u ^ 2 = ∏ i, Units.map (algebraMap (𝓞 (k i)) (𝓞 K)).toMonoidHom (η i) ∧
@@ -394,8 +395,9 @@ private theorem mem_of_signed_squares [IsSemireal K]
       simp [P, Finset.prod_pow]
     rw [hps]
     exact prod_inc_eq_prod_inc_or_eq_neg_prod k hv
-  have hw : (u * P⁻¹) ^ 2 = 1 ∨ (u * P⁻¹) ^ 2 = -1 :=
-    mul_inv_sq_eq_or_eq_neg u P 1 (by simpa only [mul_one] using hprod)
+  have hw : (u * P⁻¹) ^ 2 = 1 ∨ (u * P⁻¹) ^ 2 = -1 := by
+    rw [mul_pow, inv_pow]
+    exact mul_inv_eq_or_eq_neg (by simpa only [one_mul] using hprod)
   have : IsSemireal (𝓞 K) := .of_ringHom (algebraMap (𝓞 K) K)
   have hval : ((u * P⁻¹ : (𝓞 K)ˣ) : 𝓞 K) ^ 2 = 1 ∨
       ((u * P⁻¹ : (𝓞 K)ˣ) : 𝓞 K) ^ 2 = -1 := by
@@ -534,7 +536,8 @@ noncomputable def unitTypeAddSubgroup (k : Fin 3 → IntermediateField ℚ K) :
 
 variable {K}
 
-/-- Membership in the image subgroup of the unit-type homomorphism. -/
+/-- A vector belongs to the unit-type subgroup exactly when it is the image of an ambient
+unit under the unit-type homomorphism. -/
 theorem mem_unitTypeAddSubgroup_iff {k : Fin 3 → IntermediateField ℚ K}
     {a : Fin 3 → ZMod 2} :
     a ∈ unitTypeAddSubgroup K k ↔
@@ -764,8 +767,9 @@ theorem mem_unitType_iff_exists_sq_eq_prod_or_eq_neg_prod (ε : (i : Fin 3) → 
       rw [hu]
       exact prod_inc_eq_prod_inc_or_eq_neg_prod k hsign
     refine ⟨u * P⁻¹, ?_⟩
-    rw [hfactor] at hs
-    exact mul_inv_sq_eq_or_eq_neg u P _ hs
+    rw [hfactor, mul_comm (P ^ 2)] at hs
+    rw [mul_pow, inv_pow]
+    exact mul_inv_eq_or_eq_neg hs
   · intro h
     simpa only [inc_eq] using mem_unitType_iff.mp (mem_unitType_of_fundamental hk ε hε a h)
 

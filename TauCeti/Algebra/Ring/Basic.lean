@@ -23,7 +23,7 @@ product vanishes, and the sums force the other entries.
 * `TauCeti.four_pow_eq_two_pow_two_mul`: `4 ^ n = 2 ^ (2 * n)`.
 * `TauCeti.eq_one_and_eq_zero_or_eq_zero_and_eq_one_of_mul_eq_zero`: the two solutions above.
 * `TauCeti.mul_eq_mul_or_eq_neg_mul`: products of elements that agree up to sign agree up to sign.
-* `TauCeti.mul_inv_sq_eq_or_eq_neg`: cancelling a square in a signed square relation.
+* `TauCeti.mul_inv_eq_or_eq_neg`: cancelling a factor in an equality up to sign.
 -/
 
 public section
@@ -59,16 +59,12 @@ theorem mul_eq_mul_or_eq_neg_mul {M : Type*} [Mul M] [HasDistribNeg M]
   · exact Or.inr (neg_mul _ _)
   · exact Or.inl (neg_mul_neg _ _)
 
-/-- Cancelling a square from a signed equality preserves the two possible signs. -/
-theorem mul_inv_sq_eq_or_eq_neg {G : Type*} [CommGroup G] [HasDistribNeg G] (u P y : G)
-    (hs : u ^ 2 = P ^ 2 * y ∨ u ^ 2 = -(P ^ 2 * y)) :
-    (u * P⁻¹) ^ 2 = y ∨ (u * P⁻¹) ^ 2 = -y := by
-  have hcalc : P ^ 2 * y * (P ^ 2)⁻¹ = y := by
-    rw [mul_right_comm, mul_inv_cancel, one_mul]
-  rw [mul_pow, inv_pow]
-  rcases hs with h | h
-  · left; rw [h, hcalc]
-  · right
-    rw [h, neg_mul, hcalc]
+/-- In a group with distributive negation, if `a` agrees with `y * p` up to sign, then
+`a * p⁻¹` agrees with `y` up to sign. -/
+theorem mul_inv_eq_or_eq_neg {G : Type*} [Group G] [HasDistribNeg G] {a p y : G}
+    (h : a = y * p ∨ a = -(y * p)) : a * p⁻¹ = y ∨ a * p⁻¹ = -y := by
+  rcases h with h | h
+  · exact Or.inl (mul_inv_eq_iff_eq_mul.mpr h)
+  · exact Or.inr (mul_inv_eq_iff_eq_mul.mpr (by simpa only [neg_mul] using h))
 
 end TauCeti

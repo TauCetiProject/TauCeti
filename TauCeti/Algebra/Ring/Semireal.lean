@@ -13,7 +13,7 @@ import Mathlib.Algebra.Ring.Commute
 Semireality excludes `-1` from the squares. The `Fact` instance supplies this obstruction
 when constructing a field by adjoining a square root of `-1`.
 
-Consequently, in a semireal ring without zero divisors, an element whose square is
+When the square obstruction holds in a ring without zero divisors, an element whose square is
 `1` or `-1` is itself `1` or `-1`
 (`TauCeti.eq_one_or_neg_one_of_sq_eq_one_or_neg_one`).
 
@@ -32,14 +32,14 @@ instance {R : Type*} [AddGroup R] [One R] [Mul R] [IsSemireal R] :
     Fact (¬ IsSquare (-1 : R)) :=
   ⟨fun h => IsSemireal.not_isSumSq_neg_one R h.isSumSq⟩
 
-/-- In a semireal ring without zero divisors, an element whose square is `1` or `-1`
-is itself `1` or `-1`. -/
+/-- In a ring without zero divisors where `-1` is not a square, an element whose square is
+`1` or `-1` is itself `1` or `-1`. -/
 theorem eq_one_or_neg_one_of_sq_eq_one_or_neg_one {R : Type*} [Ring R] [NoZeroDivisors R]
-    [IsSemireal R] {w : R} (hw : w ^ 2 = 1 ∨ w ^ 2 = -1) : w = 1 ∨ w = -1 := by
+    [Fact (¬ IsSquare (-1 : R))] {w : R} (hw : w ^ 2 = 1 ∨ w ^ 2 = -1) : w = 1 ∨ w = -1 := by
   rcases hw with h | h
   · exact sq_eq_one_iff.mp h
   · have hs : IsSquare (-1 : R) := ⟨w, by simpa only [sq] using h.symm⟩
-    exact (IsSemireal.not_isSumSq_neg_one R hs.isSumSq).elim
+    exact ((Fact.out : ¬ IsSquare (-1 : R)) hs).elim
 
 end TauCeti
 
