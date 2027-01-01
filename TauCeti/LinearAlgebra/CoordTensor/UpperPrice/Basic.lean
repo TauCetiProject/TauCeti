@@ -25,8 +25,8 @@ costing its length times `log₂` of the size of its alphabet.
   wire (`TauCeti.Wire.cost`) is `d(a, b) · log₂ q`.
 * A *wire system* on `S` (`TauCeti.WireSystem`) is a finite list of wires. Its tensor is the
   Kronecker product of the tensors of its wires, and its cost the sum of their costs. Its
-  coordinate where all indices are `0` is `1` (`TauCeti.WireSystem.exists_coeff_tensor_eq_one`),
-  so over a nontrivial semiring its Kronecker powers are not zero
+  tensor has a coordinate `1` (`TauCeti.WireSystem.exists_coeff_tensor_eq_one`), so over a
+  nontrivial semiring the Kronecker powers of its tensor are not zero
   (`TauCeti.WireSystem.coeff_npowRec_tensor_ne_zero`).
 * `T` has an *exact supply* of cost `p` (`TauCeti.HasExactSupply`) if, on some finite `S' ⊇ S`,
   the padding of `T` is a restriction of the tensor of a wire system on `S'` of cost at most `p`.
@@ -192,7 +192,7 @@ theorem coeff_tensor [DecidableEq X] (K : Type*) [CommSemiring K] (w : Wire S)
     · obtain rfl := Finset.mem_singleton.1 hv
       simpa using h.symm
 
-/-- The tensor of a wire has a coordinate `1`: the one where all indices are `0`. -/
+/-- The tensor of a wire has a coordinate `1`. -/
 theorem exists_coeff_tensor_eq_one [DecidableEq X] (K : Type*) [CommSemiring K] (w : Wire S) :
     ∃ x, (w.tensor K).coeff x = 1 := by
   have hpos (u : S) : 0 < (w.tensor K).dim u := by
@@ -322,7 +322,7 @@ theorem cost_mk_cons [PseudoMetricSpace X] (w : Wire S) (ws : List (Wire S)) :
     (⟨w :: ws⟩ : WireSystem S).cost = w.cost + (⟨ws⟩ : WireSystem S).cost := by
   rw [cost_def, cost_def, List.map_cons, List.sum_cons]
 
-/-- The tensor of a wire system has a coordinate `1`: the one where all indices are `0`. -/
+/-- The tensor of a wire system has a coordinate `1`. -/
 theorem exists_coeff_tensor_eq_one [DecidableEq X] (K : Type*) [CommSemiring K]
     (𝒲 : WireSystem S) : ∃ x, (𝒲.tensor K).coeff x = 1 := by
   obtain ⟨ws⟩ := 𝒲
