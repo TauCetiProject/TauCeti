@@ -28,7 +28,6 @@ import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Translation.Basic
 import TauCeti.AlgebraicGeometry.LineBundle.Cube.Theorem
 import TauCeti.AlgebraicGeometry.LineBundle.FieldExtension
 import TauCeti.AlgebraicGeometry.LineBundle.TrivialLocus.Basic
-import TauCeti.AlgebraicGeometry.RationalPoint.Finite.Fiber
 import TauCeti.AlgebraicGeometry.RationalPoint.Image
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.Slice
 
@@ -186,32 +185,24 @@ section Sum
 variable {A B C : AbelianVariety K} (i : B ⟶ A) (j : C ⟶ A) [IsAlgClosed K]
 
 /-- Over an algebraically closed field, the addition map `B × C ⟶ A`, `(b, c) ↦ i b + j c`, is
-finite if `j` is finite, for instance a closed immersion, and only finitely many rational points `b`
-of `B` satisfy `i b ∈ j (C(K))`. -/
-theorem isFinite_toSchemeHom_fst_comp_mul_snd_comp [IsFinite (Hom.toSchemeHom j)]
+finite if `j` is a monomorphism and only finitely many rational points `b` of `B` satisfy
+`i b ∈ j (C(K))`. -/
+theorem isFinite_toSchemeHom_fst_comp_mul_snd_comp [Mono (Hom.toOverHom j)]
     (h : {b : 𝟙_ (Over (Spec (.of K))) ⟶ B.toOver |
       ∃ c : 𝟙_ (Over (Spec (.of K))) ⟶ C.toOver,
         c ≫ Hom.toOverHom j = b ≫ Hom.toOverHom i}.Finite) :
     IsFinite (Hom.toSchemeHom ((prod.fst B C ≫ i) * (prod.snd B C ≫ j))) := by
-  let T := 𝟙_ (Over (Spec (.of K)))
-  have : IsFinite (Hom.toOverHom j).left := ‹IsFinite (Hom.toSchemeHom j)›
-  have := h.to_subtype
-  have hbc (x : {x : T ⟶ (B.prod C).toOver |
-      x ≫ Hom.toOverHom ((prod.fst B C ≫ i) * (prod.snd B C ≫ j)) = 1}) :
-      (x.val ≫ Hom.toOverHom (prod.snd B C)) ≫ Hom.toOverHom j =
-        ((x.val ≫ Hom.toOverHom (prod.fst B C)) ≫ Hom.toOverHom i)⁻¹ :=
-    eq_inv_of_mul_eq_one_right <|
-      (comp_toOverHom_fst_comp_mul_snd_comp i j x.val).symm.trans x.property
-  -- If `i b + j c = 0`, then `b` is one of finitely many points, and `c` lies in the fibre of `j`
-  -- over `-i b`, which is finite.
-  refine isFinite_toSchemeHom_of_finite_setOf_comp_eq_one _ (Set.finite_coe_iff.mp ?_)
-  refine Finite.of_injective (β := Σ b : {b : T ⟶ B.toOver |
-      ∃ c : T ⟶ C.toOver, c ≫ Hom.toOverHom j = b ≫ Hom.toOverHom i},
-      {c : T ⟶ C.toOver // c ≫ Hom.toOverHom j = (b.val ≫ Hom.toOverHom i)⁻¹})
-    (fun x ↦ ⟨⟨x.val ≫ Hom.toOverHom (prod.fst B C), (x.val ≫ Hom.toOverHom (prod.snd B C))⁻¹, ?_⟩,
-      x.val ≫ Hom.toOverHom (prod.snd B C), hbc x⟩) fun x y hxy ↦ Subtype.ext ?_
-  · rw [GrpObj.inv_comp, hbc x, inv_inv]
-  · exact prod.toOver_hom_ext congr(($hxy).1.val) congr(($hxy).2.val)
+  -- A point `x = (b, c)` with `i b + j c = 0` is determined by `b`, as `j` is a monomorphism.
+  refine isFinite_toSchemeHom_of_finite_setOf_comp_eq_one _ (Set.Finite.of_injOn
+    (f := fun x ↦ x ≫ Hom.toOverHom (prod.fst B C)) (fun x hx ↦ ?_) (fun x hx y hy hxy ↦ ?_) h)
+  · rw [Set.mem_ofPred_eq, comp_toOverHom_fst_comp_mul_snd_comp] at hx
+    exact ⟨(x ≫ Hom.toOverHom (prod.snd B C))⁻¹, by
+      rw [GrpObj.inv_comp, ← eq_inv_of_mul_eq_one_left hx]⟩
+  · rw [Set.mem_ofPred_eq, comp_toOverHom_fst_comp_mul_snd_comp] at hx hy
+    have h₁ : x ≫ Hom.toOverHom (prod.fst B C) = y ≫ Hom.toOverHom (prod.fst B C) := hxy
+    refine prod.toOver_hom_ext h₁ ?_
+    rw [← cancel_mono (Hom.toOverHom j)]
+    exact mul_left_cancel ((h₁ ▸ hx).trans hy.symm)
 
 /-- Over an algebraically closed field, the addition map `B × C ⟶ A`, `(b, c) ↦ i b + j c`, is
 surjective if for some `n ≠ 0` it takes the value `n a` for every rational point `a` of `A`: the
@@ -249,6 +240,8 @@ private theorem exists_isClosedImmersion_isIsogeny_prod_of_isAlgClosed [IsAlgClo
   let Z := orthogonalPoints i c
   let j := A.pointSubgroupClosureIdentityComponentι Z
   have hj : IsClosedImmersion (Hom.toSchemeHom j) := inferInstance
+  have : Mono (Hom.toOverHom j) :=
+    Over.mono_of_mono_left (hk := inferInstanceAs (Mono (Hom.toSchemeHom j))) _
   refine ⟨_, j, hj, (isIsogeny_iff _).mpr ⟨?_, ?_⟩⟩
   · -- The points of `B` which `i` maps to `C(K) ⊆ Z` lie in the finite group `K(i^* c)`.
     have : IsFinite (Hom.toOverHom i).left := hi

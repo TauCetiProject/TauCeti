@@ -10,6 +10,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 import TauCeti.AlgebraicGeometry.AbelianVariety.PointSubgroupClosure
 import TauCeti.AlgebraicGeometry.GroupScheme.Kernel.Finite
 import TauCeti.AlgebraicGeometry.RationalPoint.AlgClosed
+import TauCeti.AlgebraicGeometry.RationalPoint.Finite.AlgClosed
 
 /-!
 # Rational points of the kernel of a homomorphism of abelian varieties
@@ -28,7 +29,7 @@ The zero homomorphism is written `1`, as the group law on homomorphisms is writt
 
 public section
 
-open CategoryTheory MonoidalCategory CartesianMonoidalCategory MonObj AlgebraicGeometry
+open CategoryTheory Limits MonoidalCategory CartesianMonoidalCategory MonObj AlgebraicGeometry
 open scoped TauCeti.AlgebraicGeometry.AbelianVariety.Hom
 
 universe u
@@ -44,9 +45,21 @@ theorem isFinite_toSchemeHom_of_finite_setOf_comp_eq_one
     IsFinite (Hom.toSchemeHom f) := by
   have hproper := isProper_toSchemeHom f
   rw [toSchemeHom_eq_hom_hom_hom_hom_left] at hproper ⊢
-  refine Grp.isFinite_of_finite_ker f.hom.hom (h.subset fun a ha ↦ ?_).to_subtype
-  rw [Set.mem_ofPred_eq, toOverHom_eq_forget₂Grp_map, CommGrp.forget₂Grp_map_hom]
-  exact MonoidHom.mem_ker.mp ha
+  -- It suffices that the kernel of `f` has finitely many points.
+  refine (Grp.isFinite_iff_isFinite_kernel f.hom.hom).mpr ?_
+  have : IsProper (kernel f.hom.hom).X.hom :=
+    MorphismProperty.of_isPullback (GroupScheme.isPullback_kernel_left f.hom.hom) hproper
+  have := h.to_subtype
+  have : Finite (𝟙_ (Over (Spec (.of K))) ⟶ Over.mk (kernel f.hom.hom).X.hom) := by
+    -- `Over.mk X.hom` is `X` by eta; `isFinite_of_finite_points` needs the instance for `Over.mk`.
+    change Finite (𝟙_ (Over (Spec (.of K))) ⟶ (kernel f.hom.hom).X)
+    refine Finite.of_injective
+      (β := {a : 𝟙_ (Over (Spec (.of K))) ⟶ A.toOver | a ≫ Hom.toOverHom f = 1})
+      (fun y ↦ ⟨y ≫ (kernel.ι f.hom.hom).hom.hom, ?_⟩)
+      fun y y' hy ↦ (cancel_mono (kernel.ι f.hom.hom).hom.hom).mp (congrArg Subtype.val hy)
+    rw [Set.mem_ofPred_eq, toOverHom_eq_forget₂Grp_map, CommGrp.forget₂Grp_map_hom, Category.assoc,
+      GroupScheme.kernel_ι_comp_hom, MonObj.comp_one]
+  exact Scheme.Hom.isFinite_of_finite_points _
 
 /-- The rational points which `f` maps to zero contain every rational point of their Zariski
 closure. -/

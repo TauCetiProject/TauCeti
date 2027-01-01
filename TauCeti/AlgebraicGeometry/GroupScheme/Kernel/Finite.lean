@@ -11,7 +11,6 @@ public import TauCeti.AlgebraicGeometry.GroupScheme.Kernel.Basic
 import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
 import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 import TauCeti.AlgebraicGeometry.Morphisms.RelativeDimension
-import TauCeti.AlgebraicGeometry.RationalPoint.Finite.AlgClosed
 import TauCeti.CategoryTheory.Monoidal.Grp.KernelPair
 
 /-!
@@ -20,8 +19,7 @@ import TauCeti.CategoryTheory.Monoidal.Grp.KernelPair
 A homomorphism of group schemes locally of finite type is locally quasi-finite exactly when its
 scheme-theoretic kernel is locally quasi-finite over the base. A proper homomorphism is finite
 exactly when its kernel is finite. This criterion is used to characterize isogenies of abelian
-varieties. Over an algebraically closed field, a proper homomorphism is finite as soon as its kernel
-has finitely many rational points.
+varieties.
 
 ## References
 
@@ -72,19 +70,5 @@ theorem isFinite_iff_isFinite_kernel {S : Scheme.{u}} {G H : Grp (Over S)} (f : 
   refine ⟨fun _ ↦ inferInstance, fun _ ↦ ?_⟩
   have := (locallyQuasiFinite_iff_locallyQuasiFinite_kernel f).mpr inferInstance
   exact IsFinite.of_isProper_of_locallyQuasiFinite _
-
-/-- Over an algebraically closed field, a proper homomorphism of group schemes whose kernel has
-finitely many rational points is finite. -/
-theorem isFinite_of_finite_ker {K : Type u} [Field K] [IsAlgClosed K]
-    {G H : Grp (Over (Spec (.of K)))} (f : G ⟶ H) [IsProper f.hom.hom.left]
-    (h : Finite (IsMonHom.monoidHom f.hom.hom (𝟙_ (Over (Spec (.of K))))).ker) :
-    IsFinite f.hom.hom.left := by
-  refine (isFinite_iff_isFinite_kernel f).mpr ?_
-  have : IsProper (kernel f).X.hom :=
-    MorphismProperty.of_isPullback (TauCeti.GroupScheme.isPullback_kernel_left f) ‹_›
-  -- `Over.mk X.hom` is `X` by eta; `isFinite_of_finite_points` needs the instance for `Over.mk`.
-  have : Finite (𝟙_ (Over (Spec (.of K))) ⟶ Over.mk (kernel f).X.hom) :=
-    (TauCeti.GroupScheme.kernelPointsMulEquiv f _).toEquiv.finite_iff.mpr h
-  exact Scheme.Hom.isFinite_of_finite_points _
 
 end CategoryTheory.Grp

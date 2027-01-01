@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.BaseChange
+public import TauCeti.AlgebraicGeometry.AbelianVariety.MorphismGroup
 import TauCeti.AlgebraicGeometry.AbelianVariety.Image
 import TauCeti.AlgebraicGeometry.AbelianVariety.PoincareReducibility
 
@@ -18,16 +18,10 @@ algebra of an abelian variety semisimple. To construct `g`, factor `f` through i
 Poincaré reducibility the surjection `A ⟶ I` has a section up to isogeny and the inclusion `I ⟶ B`
 has a retraction up to isogeny, and `g` is their composition.
 
-As inner inverses are defined over the ground field, factorizations of homomorphisms descend, up to
-multiples, along every extension of fields.
-
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.AbelianVariety.exists_comp_comp_eq_zpow`: every homomorphism has an
   inner inverse up to isogeny.
-* `TauCeti.AlgebraicGeometry.AbelianVariety.exists_comp_comp_eq_pow_of_baseChange_comp_comp_eq`:
-  if a homomorphism over `K` factors as `i ≫ r ≫ p` over an extension field, with `i` and `p`
-  defined over `K`, then so does a positive multiple of it over `K`.
 
 ## References
 
@@ -37,7 +31,7 @@ multiples, along every extension of fields.
 
 public section
 
-open CategoryTheory AlgebraicGeometry
+open CategoryTheory
 
 open scoped TauCeti.AlgebraicGeometry.AbelianVariety.Hom
 
@@ -58,34 +52,5 @@ theorem exists_comp_comp_eq_zpow (f : A ⟶ B) :
   refine ⟨r ≫ s, n * m, mul_ne_zero hn hm, ?_⟩
   calc f ≫ (r ≫ s) ≫ f = toImage f ≫ (imageι f ≫ r) ≫ (s ≫ toImage f) ≫ imageι f := by simp
     _ = f ^ (n * m) := by simp [hr, hs, mulBy_eq_zpow, zpow_mul]
-
-/-- Let `L / K` be any field extension, and let `i : C ⟶ A`, `p : B ⟶ D` and `g : C ⟶ D` be
-homomorphisms of abelian varieties over `K`. If `g` is of the form `i ≫ r ≫ p` for a homomorphism
-`r : A_L ⟶ B_L` over `L`, then a positive multiple of `g`, in this multiplicative notation a power
-`g ^ n` with `n ≠ 0`, is of the form `i ≫ r₀ ≫ p` for a homomorphism `r₀ : A ⟶ B` over `K`.
-
-If `L / K` is algebraic, `exists_forall_comp_eq_pow_of_baseChange` gives an `r₀` which works for all
-equations `i ≫ r = g` and `r ≫ p = g` satisfied by a given `r`. -/
-theorem exists_comp_comp_eq_pow_of_baseChange_comp_comp_eq {C D : AbelianVariety K}
-    {L : Type u} [Field L] [Algebra K L] {i : C ⟶ A} {p : B ⟶ D} {g : C ⟶ D}
-    {r : A.baseChange L ⟶ B.baseChange L}
-    (hr : Hom.baseChange i L ≫ r ≫ Hom.baseChange p L = Hom.baseChange g L) :
-    ∃ (r₀ : A ⟶ B) (n : ℕ), n ≠ 0 ∧ i ≫ r₀ ≫ p = g ^ n := by
-  -- Sandwich `g` between inner inverses up to isogeny of `i` and `p`, which are defined over `K`.
-  obtain ⟨i', m, hm, hi⟩ := exists_comp_comp_eq_zpow i
-  obtain ⟨p', n, hn, hp⟩ := exists_comp_comp_eq_zpow p
-  have h : i ≫ (i' ≫ g ≫ p') ≫ p = g ^ (m * n) := by
-    refine Hom.baseChange_injective _ _ L ?_
-    have hi := congrArg (Hom.baseChange · L) hi
-    have hp := congrArg (Hom.baseChange · L) hp
-    simp only [Hom.baseChange_comp, Hom.baseChange_zpow] at hi hp ⊢
-    rw [← hr]
-    calc _ = (Hom.baseChange i L ≫ Hom.baseChange i' L ≫ Hom.baseChange i L) ≫ r ≫
-          (Hom.baseChange p L ≫ Hom.baseChange p' L ≫ Hom.baseChange p L) := by
-          simp only [Category.assoc]
-      _ = _ := by simp [hi, hp, Hom.comp_zpow, Hom.zpow_comp, zpow_mul]
-  -- Change the sign of `i' ≫ g ≫ p'` if `m * n` is negative.
-  refine ⟨(i' ≫ g ≫ p') ^ (m * n).sign, (m * n).natAbs, by simp [hm, hn], ?_⟩
-  rw [Hom.zpow_comp, Hom.comp_zpow, h, ← zpow_mul, Int.mul_sign_self, zpow_natCast]
 
 end TauCeti.AlgebraicGeometry.AbelianVariety
