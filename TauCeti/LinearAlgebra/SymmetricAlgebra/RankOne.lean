@@ -29,6 +29,8 @@ a basis and lands in `MvPolynomial`.
 * `SymmetricAlgebra.equivPolynomial_ι_one`: `ι R R 1` corresponds to `X`.
 * `SymmetricAlgebra.equivPolynomial_ι` sends `ι R R r` to `C r * X`.
 * `SymmetricAlgebra.aeval_equivPolynomial` evaluates a polynomial at the image of the generator.
+* `SymmetricAlgebra.equivPolynomial_algHom_apply`: an algebra endomorphism acts on polynomials by
+  substitution.
 * `SymmetricAlgebra.equivPolynomial_symm_apply`: a polynomial `f` corresponds to `f(ι R R 1)`.
 * `SymmetricAlgebra.tensorEquivBivariate_tmul`: `a ⊗ b` corresponds to `a(X) * b(Y)`.
 -/
@@ -69,6 +71,14 @@ theorem aeval_equivPolynomial {A : Type*} [Semiring A] [Algebra R A]
     (φ : SymmetricAlgebra R R →ₐ[R] A) (x : SymmetricAlgebra R R) :
     aeval (φ (ι R R 1)) (equivPolynomial x) = φ x := by
   rw [aeval_algHom_apply, ← equivPolynomial_symm_apply, AlgEquiv.symm_apply_apply]
+
+/-- Under `equivPolynomial`, an algebra endomorphism `f` of the rank-one symmetric algebra
+substitutes the polynomial of `f (ι R R 1)` for the variable. -/
+theorem equivPolynomial_algHom_apply (f : SymmetricAlgebra R R →ₐ[R] SymmetricAlgebra R R)
+    (x : SymmetricAlgebra R R) :
+    equivPolynomial (f x) = (equivPolynomial x).comp (equivPolynomial (f (ι R R 1))) := by
+  rw [comp_eq_aeval]
+  exact (aeval_equivPolynomial (equivPolynomial.toAlgHom.comp f) x).symm
 
 /-- Evaluation at the image of the generator recovers the given map to the base semiring. -/
 theorem eval_equivPolynomial (φ : SymmetricAlgebra R R →ₐ[R] R) (x : SymmetricAlgebra R R) :

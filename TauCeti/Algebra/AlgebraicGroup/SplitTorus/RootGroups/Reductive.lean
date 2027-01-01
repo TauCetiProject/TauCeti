@@ -19,7 +19,6 @@ import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Commutative
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Smooth
 import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Diagonalizable
-import TauCeti.Algebra.Group.OneParameterGauss
 import TauCeti.Algebra.Ring.Card
 import TauCeti.LinearAlgebra.RootSystem.Basic
 import TauCeti.LinearAlgebra.Submodule.Independent
@@ -182,11 +181,7 @@ private theorem baseChange_rootHom_comp_ne (i : ι) {Q : CommHopfAlgCat.{u} k}
       ← MonoidHom.comp_assoc, ← BialgHom.mapDomain_comp, MonoidHom.coe_comp]
     exact (BialgHom.mapDomain_injective_of_surjective _ hT').comp (MulEquiv.injective _)
   have hc (c : Eˣ) : T.corootPoints P i c = 1 := by
-    have h1 : q (T.corootPoints P i c) = 1 :=
-      apply_eq_one_of_map_ofAdd_mul_map_ofAdd_eq (y := q.comp (D.rootPoints (P.reflectionPerm i i)))
-        (t := fun c ↦ q (T.corootPoints P i c)) (fun a b c hc ↦ by
-          simpa only [map_mul, MonoidHom.comp_apply] using
-            congrArg q (D.rootPoints_mul_opposite i a b c hc)) hx c
+    have h1 := D.map_corootPoints_eq_one hx c
     obtain ⟨t, ht⟩ : ∃ t, T.corootPoints P i c = T.coordinateMap.hom.mapDomain t :=
       ⟨_, by rw [T.corootPoints_def, T.cocharacter_def, BialgHom.pointsHom_cocharacter]⟩
     rw [ht] at h1 ⊢

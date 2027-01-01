@@ -102,12 +102,10 @@ theorem coeff_iterateFrobeniusBialgHom (n m : ℕ) (a : SymmetricAlgebra R R) :
     coeff R m (iterateFrobeniusBialgHom R p n a) =
       if p ^ n ∣ m then coeff R (m / p ^ n) a else 0 := by
   -- In polynomials this is the substitution `X ↦ X ^ p ^ n`.
-  have h := aeval_equivPolynomial
-    ((equivPolynomial (R := R)).toAlgHom.comp (iterateFrobeniusBialgHom R p n : _ →ₐ[R] _)) a
-  simp only [AlgHom.comp_apply, BialgHom.coe_toAlgHom, AlgEquiv.coe_toAlgHom, map_pow,
-    iterateFrobeniusBialgHom_ι_one, equivPolynomial_ι_one, ← Polynomial.comp_eq_aeval,
+  have h := equivPolynomial_algHom_apply (iterateFrobeniusBialgHom R p n : _ →ₐ[R] _) a
+  rw [BialgHom.coe_toAlgHom, iterateFrobeniusBialgHom_ι_one, map_pow, equivPolynomial_ι_one,
     ← Polynomial.expand_eq_comp_X_pow] at h
-  rw [← coeff_equivPolynomial, ← h, Polynomial.coeff_expand (pow_pos (expChar_pos R p) n),
+  rw [← coeff_equivPolynomial, h, Polynomial.coeff_expand (pow_pos (expChar_pos R p) n),
     coeff_equivPolynomial]
 
 variable {R} {H : Type*} [Semiring H] [Bialgebra R H]

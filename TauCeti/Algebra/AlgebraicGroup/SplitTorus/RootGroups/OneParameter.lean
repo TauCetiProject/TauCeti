@@ -7,12 +7,9 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.IteratedFrobenius
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Scale
-public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Parabolic
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.AdjointWeight
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Differential
-import TauCeti.Algebra.AlgebraicGroup.Dynamic.Diagonalizable
-import TauCeti.Algebra.AlgebraicGroup.Dynamic.Opposite
 import TauCeti.LinearAlgebra.RootSystem.Reduced
 
 /-!
@@ -33,15 +30,8 @@ vector of weight `χ ^ p ^ n`, so it is a multiple of a root vector, and this gi
 sides of the equation have the weight `χ` and the same coefficients up to degree `p ^ n`. They are
 equal because no higher power of `χ` is a weight of `Lie G`, as the root datum is reduced.
 
-The file also proves that the three factors of a product `x_{-i}(b) t x_i(a)` with `t` in `T` are
-unique.
-
 ## Main results
 
-* `TauCeti.SplitMaximalTorus.RootGroups.rootPoints_mem_unipotent`: the coroot `α_i^∨` contracts the
-  root group of `α_i`.
-* `TauCeti.SplitMaximalTorus.RootGroups.rootPoints_mul_mapDomain_mul_rootPoints_inj`: **uniqueness
-  of the factors in `U₋ᵢ T Uᵢ`**.
 * `TauCeti.SplitMaximalTorus.RootGroups.exists_eq_iterateFrobeniusBialgHom_comp`: **a homomorphism
   `𝔾ₐ → G` normalized by the torus is a root group composed with a scaling and a power of the
   Frobenius endomorphism**.
@@ -60,50 +50,6 @@ open TauCeti.AdditiveGroup WithConv
 universe u v w
 
 namespace TauCeti.SplitMaximalTorus.RootGroups
-
-section Ring
-
-variable {R : Type u} [CommRing R] {H : CommHopfAlgCat.{u} R} [Algebra.FiniteType R H] {r : ℕ}
-  {ι : Type v} {Y : Type w} [AddCommGroup Y] {T : SplitMaximalTorus R H r}
-  {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y} (D : T.RootGroups P)
-  {A : Type*} [CommRing A] [Algebra R A]
-
-variable (A) in
-/-- The coroot `α_i^∨` contracts the root group of `α_i`. -/
-theorem rootPoints_mem_unipotent (i : ι) (a : A) :
-    D.rootPoints i (.ofAdd a) ∈ Cocharacter.unipotent A (T.cocharacter P (P.coroot i)) := by
-  rw [rootPoints_ofAdd, cocharacter_def]
-  refine (D.hasConjugationWeight i).mapDomain_mem_unipotent_cocharacter ?_ a
-  have h := P.toLinearMap.pairing_coweightCocharacter (.ofAdd (P.root i)) (P.coroot i)
-  rw [toAdd_ofAdd, P.root_coroot_eq_pairing, P.pairing_same] at h
-  exact two_pos.trans_eq h.symm
-
-/-- **The factors of a product in `U₋ᵢ T Uᵢ` are unique**: the point `x_{-i}(b) t x_i(a)` determines
-`a`, `b` and the point `t` of the torus. -/
-theorem rootPoints_mul_mapDomain_mul_rootPoints_inj (i : ι) {a a' b b' : A}
-    {t t' : WithConv (MonoidAlgebra R (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) →ₐ[R] A)} :
-    D.rootPoints (P.reflectionPerm i i) (.ofAdd b) * T.coordinateMap.hom.mapDomain t *
-        D.rootPoints i (.ofAdd a) =
-      D.rootPoints (P.reflectionPerm i i) (.ofAdd b') * T.coordinateMap.hom.mapDomain t' *
-        D.rootPoints i (.ofAdd a') ↔ b = b' ∧ t = t' ∧ a = a' := by
-  refine ⟨fun h ↦ ?_, by rintro ⟨rfl, rfl, rfl⟩; rfl⟩
-  have hneg (b : A) : D.rootPoints (P.reflectionPerm i i) (.ofAdd b) ∈
-      Cocharacter.unipotent A (T.cocharacter P (P.coroot i)).oppositeCocharacter := by
-    rw [← cocharacter_neg, ← P.coreflection_apply_self, ← P.coroot_reflectionPerm]
-    exact D.rootPoints_mem_unipotent A _ b
-  have hlevi (t : WithConv (MonoidAlgebra R (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) →ₐ[R] A)) :
-      T.coordinateMap.hom.mapDomain t ∈ Cocharacter.levi A (T.cocharacter P (P.coroot i)) := by
-    rw [cocharacter_def]
-    exact T.coordinateMap.hom.mapDomain_mem_levi_cocharacter _ t
-  obtain ⟨hb, ht, ha⟩ := Cocharacter.eq_of_unipotent_mul_levi_mul_unipotent_eq (hneg b) (hneg b')
-    (hlevi t) (hlevi t') (D.rootPoints_mem_unipotent A i a) (D.rootPoints_mem_unipotent A i a') h
-  exact ⟨Multiplicative.ofAdd.injective (D.rootPoints_injective _ hb),
-    BialgHom.mapDomain_injective_of_surjective _ T.surjective ht,
-    Multiplicative.ofAdd.injective (D.rootPoints_injective _ ha)⟩
-
-end Ring
-
-section Domain
 
 variable {R : Type u} [CommRing R] [IsDomain R] {H : CommHopfAlgCat.{u} R} [Algebra.FiniteType R H]
   [Module.Projective R (Bialgebra.CotangentSpace R H)] {r : ℕ}
@@ -143,7 +89,7 @@ theorem exists_eq_iterateFrobeniusBialgHom_comp [P.IsReduced] (p : ℕ) [ExpChar
   have hc' (b : H) : coeff R (p ^ n) (y b) = c * coeff R 1 ((D.rootHom i).hom b) := by
     rw [← hv, ← show (D.rootSpaceEquiv i c : Module.Dual R _) = v from congrArg Subtype.val hc,
       rootSpaceEquiv_apply_cotangentMap, smul_eq_mul, mul_comm]
-  refine ⟨i, n, c, ?_, hi, hy.eq_of_forall_coeff_le (N := p ^ n) ?_ (fun m hm ↦ ?_) fun m hm b ↦ ?_⟩
+  refine ⟨i, n, c, ?_, hi, hy.eq_of_forall_le_coeff_eq (N := p ^ n) ?_ (fun m hm ↦ ?_) fun m hm b ↦ ?_⟩
   · rintro rfl
     exact ha (by rw [hc', zero_mul])
   · refine .iterateFrobeniusBialgHom_comp p (.scale ?_ c)
@@ -164,7 +110,5 @@ theorem exists_eq_iterateFrobeniusBialgHom_comp [P.IsReduced] (p : ℕ) [ExpChar
     · obtain rfl | hlt' := hm.eq_or_lt
       · rw [hc', ite_eq_left dvd_rfl, Nat.div_self hp, pow_one]
       · rw [hlt m hm0 hlt', ite_eq_right (Nat.not_dvd_of_pos_of_lt (Nat.pos_of_ne_zero hm0) hlt')]
-
-end Domain
 
 end TauCeti.SplitMaximalTorus.RootGroups

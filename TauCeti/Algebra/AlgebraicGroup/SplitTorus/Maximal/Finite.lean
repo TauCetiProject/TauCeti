@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
 public import Mathlib.GroupTheory.Index
+import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
 import TauCeti.Algebra.MonoidAlgebra.Finite
 
 /-!
@@ -40,9 +41,9 @@ theorem finiteIndex_range_of_finite {R : Type u} [CommRing R] [Nontrivial R]
     (hfin : φ.hom.toAlgHom.Finite) : u.range.toAddSubgroup.FiniteIndex := by
   have h := (AlgHom.Finite.of_surjective T'.coordinateMap.hom.toAlgHom T'.surjective).comp hfin
   rw [← BialgHom.comp_toAlgHom, hφ, BialgHom.comp_toAlgHom] at h
-  have h1 : (MonoidAlgebra.mapDomainRingHom R u.toAddMonoidHom.toMultiplicative).Finite :=
-    RingHom.Finite.of_comp_finite h
-  rw [MonoidAlgebra.mapDomainRingHom_finite_iff_finite_quotient,
+  have h1 := AlgHom.Finite.of_comp_finite h
+  rw [AlgHom.Finite, AlgHom.toRingHom_eq_coe, MonoidAlgebra.mapDomainBialgHom_toRingHom,
+    MonoidAlgebra.mapDomainRingHom_finite_iff_finite_quotient,
     ← Subgroup.finiteIndex_iff_finite_quotient, MonoidHom.coe_toMultiplicative_range,
     AddSubgroup.finiteIndex_toSubgroup_iff] at h1
   rwa [LinearMap.range_toAddSubgroup]

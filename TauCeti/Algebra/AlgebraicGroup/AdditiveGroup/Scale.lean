@@ -68,11 +68,9 @@ theorem scaleBialgHom_comp_scaleBialgHom (c d : R) :
 theorem coeff_scaleBialgHom (c : R) (n : ℕ) (a : SymmetricAlgebra R R) :
     coeff R n (scaleBialgHom c a) = c ^ n * coeff R n a := by
   -- In polynomials this is the substitution `X ↦ c X`.
-  have h := aeval_equivPolynomial
-    ((equivPolynomial (R := R)).toAlgHom.comp (scaleBialgHom c : _ →ₐ[R] _)) a
-  simp only [AlgHom.comp_apply, BialgHom.coe_toAlgHom, AlgEquiv.coe_toAlgHom, scaleBialgHom_ι,
-    mul_one, equivPolynomial_ι, ← Polynomial.comp_eq_aeval] at h
-  rw [← coeff_equivPolynomial, ← h, Polynomial.comp_C_mul_X_coeff, coeff_equivPolynomial, mul_comm]
+  have h := equivPolynomial_algHom_apply (scaleBialgHom c : _ →ₐ[R] _) a
+  rw [BialgHom.coe_toAlgHom, scaleBialgHom_ι, mul_one, equivPolynomial_ι] at h
+  rw [← coeff_equivPolynomial, h, Polynomial.comp_C_mul_X_coeff, coeff_equivPolynomial, mul_comm]
 
 /-- Multiplication by a unit is an automorphism, so it is surjective on functions. -/
 theorem scaleBialgHom_surjective {c : R} (hc : IsUnit c) :
