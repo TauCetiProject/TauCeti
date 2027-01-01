@@ -108,7 +108,7 @@ instance isPosDef_sesqForm {𝕜 : Type*} [RCLike 𝕜] {V : ι → Type*} [∀ 
   have := Fintype.ofFinite ι
   refine ⟨isSymm_sesqForm fun i ↦ LinearMap.IsPosDef.isSymm, fun x hx ↦ ?_⟩
   -- Put `x` in a tensor product of finite-dimensional subspaces, and choose orthonormal bases.
-  obtain ⟨S, hS, y, rfl⟩ := TauCeti.PiTensorProduct.exists_fg_mem_range_map_subtype x
+  obtain ⟨S, hS, y, rfl⟩ := exists_fg_mem_range_map_subtype x
   have (i : ι) : FiniteDimensional 𝕜 (S i) := .of_fg (hS i)
   choose b hb using fun i ↦ LinearMap.IsPosDef.exists_basis_apply_eq_ite (B i) (S i)
   let c := Basis.piTensorProduct b

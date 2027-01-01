@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 public import TauCeti.RepresentationTheory.Tensor.Pi.External
-public import TauCeti.RepresentationTheory.Whittaker.Model
 import Mathlib.LinearAlgebra.PiTensorProduct.Dual
 
 /-!
@@ -24,12 +24,7 @@ with fixed entries in all slots but one.
 
 For the unipotent radicals of Borel subgroups of quasi-split groups and generic characters `χ i`,
 these are Whittaker functionals, and the result says that an external tensor product is generic for
-the product of the Whittaker data exactly when each factor is generic. For products of general
-linear groups this is
-`Representation.nontrivial_intertwiningMap_piExternalTensor_iff_isWhittakerGeneric`. All factors
-have to be generic: a trivial representation of `GL₂`, which is not generic for a nontrivial
-character (`Representation.not_isWhittakerGeneric_of_forall_apply_eq_self`), spoils the genericity
-of its external tensor product with any representation.
+the product of the Whittaker data exactly when each factor is generic.
 
 ## Main definitions
 
@@ -40,9 +35,9 @@ of its external tensor product with any representation.
 * `Representation.nontrivial_intertwiningMap_piExternalTensor_ofLinearCharacter_iff`: nonzero
   equivariant functionals exist on an external tensor product exactly when they exist on the
   factors.
-* `Representation.nontrivial_intertwiningMap_piExternalTensor_iff_isWhittakerGeneric`: genericity
-  for a finite product of general linear groups, possibly of different ranks and over different
-  rings.
+* `Representation.Equiv.nontrivial_intertwiningMap_comp_piMap_iff`: the same for a representation
+  which is equivalent to an external tensor product, and for monoids `N i` acting through
+  homomorphisms `N i →* G i`.
 -/
 
 public section
@@ -114,25 +109,23 @@ theorem nontrivial_intertwiningMap_piExternalTensor_ofLinearCharacter_iff [Finty
     refine ⟨piExternalTensorFunctional ℓ, DFunLike.ne_iff.2 ⟨PiTensorProduct.tprod k v, ?_⟩⟩
     simpa [Finset.prod_eq_zero_iff] using hv
 
-end Monoid
+/-- **Genericity is tested on the tensor factors.** Let `τ` be equivalent to the external tensor
+product of a finite family of representations `ρ i` of `G i`, and let `χ i` be characters of monoids
+`N i` which act through homomorphisms `φ i : N i →* G i`. Then `τ` has a nonzero functional
+transforming under `∏ i, N i` by the product of the `χ i` exactly when each `ρ i` has a nonzero
+functional transforming under `N i` by `χ i`. If the `(N i, χ i)` are Whittaker data, this says that
+`τ` is generic exactly when each `ρ i` is. -/
+theorem Equiv.nontrivial_intertwiningMap_comp_piMap_iff [Fintype ι] [NoZeroDivisors k]
+    [Nontrivial k] {W : Type*} [AddCommMonoid W] [Module k W] {τ : Representation k (∀ i, G i) W}
+    (e : τ.Equiv (Representation.piExternalTensor ρ)) {N : ι → Type*} [∀ i, Monoid (N i)]
+    (φ : ∀ i, N i →* G i) (χ : ∀ i, N i →* kˣ) :
+    Nontrivial (IntertwiningMap (τ.comp (MonoidHom.piMap φ))
+      (ofLinearCharacter (∏ i, (χ i).comp (Pi.evalMonoidHom N i)))) ↔
+      ∀ i, Nontrivial (IntertwiningMap ((ρ i).comp (φ i)) (ofLinearCharacter (χ i))) := by
+  rw [(Equiv.intertwiningMapCongr (e.res (MonoidHom.piMap φ))
+    (.refl _)).toEquiv.nontrivial_congr, piExternalTensor_comp_piMap,
+    nontrivial_intertwiningMap_piExternalTensor_ofLinearCharacter_iff]
 
-open TauCeti Matrix TauCeti.UpperUnitriangularGroup in
-/-- **Genericity for a finite product of general linear groups**: the external tensor product of
-representations `ρ i` of `GL_{n i + 1}(R i)` has a nonzero Whittaker functional, for the product of
-the characters of the unitriangular groups given by the `ψ i`, exactly when each `ρ i` is generic
-for `ψ i`. -/
-theorem nontrivial_intertwiningMap_piExternalTensor_iff_isWhittakerGeneric [Fintype ι]
-    {k : Type*} [CommRing k] [IsDomain k] {V : ι → Type*} [∀ i, AddCommGroup (V i)]
-    [∀ i, Module k (V i)] {n : ι → ℕ} {R : ι → Type*} [∀ i, CommRing (R i)]
-    (ρ : ∀ i, Representation k (GL (Fin (n i + 1)) (R i)) (V i)) (ψ : ∀ i, AddChar (R i) kˣ) :
-    Nontrivial (IntertwiningMap
-      ((piExternalTensor ρ).comp (MonoidHom.piMap fun i ↦
-        (upperUnitriangularGroup (Fin (n i + 1)) (R i)).subtype))
-      (ofLinearCharacter (∏ i, (adjacentChar (ψ i) 1).comp (Pi.evalMonoidHom _ i)))) ↔
-      ∀ i, (ρ i).IsWhittakerGeneric (ψ i) := by
-  simp only [piExternalTensor_comp_piMap, isWhittakerGeneric_iff_ne_bot,
-    nontrivial_intertwiningMap_piExternalTensor_ofLinearCharacter_iff,
-    ← Submodule.nontrivial_iff_ne_bot,
-    (whittakerFunctionalsIntertwiningMapEquiv _ _).toEquiv.nontrivial_congr]
+end Monoid
 
 end Representation

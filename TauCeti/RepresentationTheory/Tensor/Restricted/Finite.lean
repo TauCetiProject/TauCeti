@@ -6,44 +6,38 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Smooth.Admissible
-public import TauCeti.RepresentationTheory.Tensor.Pi.LinearCharacter
-public import TauCeti.RepresentationTheory.Tensor.Pi.Unitarizable
-public import TauCeti.RepresentationTheory.Tensor.Restricted
+public import TauCeti.RepresentationTheory.Tensor.Pi.External
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
-public import TauCeti.Topology.Algebra.RestrictedProduct.Finite
-import TauCeti.RepresentationTheory.Invariants
-import TauCeti.RepresentationTheory.Tensor.Pi.Invariants
+import TauCeti.RepresentationTheory.Smooth.Admissible.IntertwiningMap
+import TauCeti.RepresentationTheory.Tensor.Pi.Cyclic
 import TauCeti.RepresentationTheory.Tensor.Restricted.Flath
+import TauCeti.Topology.Algebra.RestrictedProduct.Finite
 
 /-!
 # Irreducible admissible representations of a finite product of groups
 
-Over a finite index type a restricted product of groups is the plain product, and a restricted
-tensor product of representations is their external tensor product
-(`Representation.restrictedTensorFiniteEquiv`). So Flath's theorem for restricted products
-(`Representation.localTensorEquiv`) gives the factorization of irreducible admissible
+Over a finite index type a restricted product of groups is the plain product. So the main step of
+Flath's theorem for restricted products, the existence of factorizable vectors
+(`Representation.exists_isFactorizableVector`), gives the factorization of irreducible admissible
 representations of a finite product `∏ i, G i` of topological groups with compact open subgroups.
 The factors are irreducible and admissible, and they are unique up to equivalence
 (`Representation.nonempty_equiv_piExternalTensor_iff`).
 
-Over `ℂ`, such a representation has a nonzero vector fixed by a product `∏ i, H i` of subgroups
-exactly when each factor has one fixed by `H i`. It is unitarizable exactly when its factors are,
-and it has a nonzero functional transforming by a product of characters, for instance a Whittaker
-functional, exactly when its factors do. This reduces questions about spherical representations of
-a product of groups, such as an adjoint group, to its factors.
+Questions about such a representation `τ` then reduce to its factors, for instance for spherical
+representations of a product of groups such as an adjoint group:
 
-## Main definitions
-
-* `Representation.restrictedTensorFiniteEquiv`: a restricted tensor product over a finite index type
-  is the external tensor product.
+* `τ` has a nonzero vector fixed by a product of subgroups exactly when each factor has one
+  (`Representation.Equiv.invariants_comp_piMap_ne_bot_iff`), so the factors of a spherical
+  representation are spherical;
+* over `ℂ`, `τ` is unitarizable exactly when each factor is
+  (`Representation.Equiv.isUnitarizable_iff_forall`);
+* `τ` is generic, for a product of Whittaker data, exactly when each factor is
+  (`Representation.Equiv.nontrivial_intertwiningMap_comp_piMap_iff`).
 
 ## Main results
 
 * `Representation.IsIrreducible.exists_equiv_piExternalTensor_of_isAdmissible`: irreducible
   admissible representations of a finite product are external tensor products.
-* `Representation.IsIrreducible.exists_equiv_piExternalTensor_isUnitarizable_iff`: for a complex
-  representation, the factors detect fixed vectors of products of subgroups, unitarizability and
-  equivariant functionals.
 
 ## References
 
@@ -53,55 +47,28 @@ a product of groups, such as an adjoint group, to its factors.
 
 public section
 
-noncomputable section
-
-universe w
-
-open Filter TauCeti
-open scoped RestrictedProduct TensorProduct
+open TauCeti
+open scoped RestrictedProduct
 
 namespace Representation
 
-variable {ι : Type*} {G : ι → Type*} [∀ i, Group (G i)]
-
-/-- **A restricted tensor product over a finite index type is the external tensor product**, as a
-representation of the restricted product, which is then the plain product. The reference vectors
-`w i` play no role. -/
-def restrictedTensorFiniteEquiv [Fintype ι] [DecidableEq ι] {R : Type*} [CommSemiring R]
-    {K : ∀ i, Subgroup (G i)} {W : ι → Type*} [∀ i, AddCommMonoid (W i)] [∀ i, Module R (W i)]
-    (ρ : ∀ i, Representation R (G i) (W i)) (w : ∀ i, W i)
-    (hw : ∀ᶠ i in cofinite, ∀ g ∈ K i, ρ i g (w i) = w i) :
-    (restrictedTensor ρ w hw).Equiv
-      ((piExternalTensor ρ).comp (restrictedProductOfFinite K).toMonoidHom) :=
-  .mk (RestrictedTensor.finiteEquiv R W w) fun g ↦ RestrictedTensor.hom_ext_tprod fun f hf ↦ by
-    simp
-
-/-- The identification with the external tensor product sends pure tensors to pure tensors. -/
-@[simp]
-theorem restrictedTensorFiniteEquiv_tprod [Fintype ι] [DecidableEq ι] {R : Type*} [CommSemiring R]
-    {K : ∀ i, Subgroup (G i)} {W : ι → Type*} [∀ i, AddCommMonoid (W i)] [∀ i, Module R (W i)]
-    (ρ : ∀ i, Representation R (G i) (W i)) (w : ∀ i, W i)
-    (hw : ∀ᶠ i in cofinite, ∀ g ∈ K i, ρ i g (w i) = w i) (f : ∀ i, W i)
-    (hf : {i | f i ≠ w i}.Finite) :
-    restrictedTensorFiniteEquiv ρ w hw (RestrictedTensor.tprod R w f hf) =
-      PiTensorProduct.tprod R f :=
-  RestrictedTensor.finiteEquiv_tprod ..
-
-variable [∀ i, TopologicalSpace (G i)] [∀ i, IsTopologicalGroup (G i)]
+variable {ι : Type*} [DecidableEq ι] {G : ι → Type*} [∀ i, Group (G i)]
+  [∀ i, TopologicalSpace (G i)] [∀ i, IsTopologicalGroup (G i)]
 
 /-- **Factorization of irreducible admissible representations of a finite product of groups.** Let
 `K i` be compact open subgroups of `G i` of pro-order invertible in the algebraically closed field
-`k`. Every irreducible admissible representation of `∏ i, G i` over `k` is the external tensor
-product of irreducible admissible representations of the `G i`. -/
+`k`. Every irreducible admissible representation `τ` of `∏ i, G i` over `k` is the external tensor
+product of irreducible admissible subrepresentations of its restrictions to the factors. For
+finite-dimensional representations see `Representation.IsIrreducible.exists_equiv_piExternalTensor`,
+which needs no topology. -/
 theorem IsIrreducible.exists_equiv_piExternalTensor_of_isAdmissible [Finite ι] {k V : Type*}
     [Field k] [IsAlgClosed k] [AddCommGroup V] [Module k V] {τ : Representation k (∀ i, G i) V}
     (hτ : τ.IsIrreducible) [IsAdmissible τ] {K : ∀ i, Subgroup (G i)}
     (hKo : ∀ i, IsOpen (K i : Set (G i))) (hKc : ∀ i, IsCompact (K i : Set (G i)))
     (hK : ∀ i, HasUnitProOrder k (K i)) :
-    ∃ (W : ι → Submodule k V) (σ : ∀ i, Representation k (G i) (W i)),
-      (∀ i, (σ i).IsIrreducible ∧ IsAdmissible (σ i)) ∧
-        Nonempty (τ.Equiv (piExternalTensor σ)) := by
-  classical
+    ∃ U : ∀ i, Subrepresentation (τ.comp (MonoidHom.mulSingle G i)),
+      (∀ i, (U i).toRepresentation.IsIrreducible ∧ IsAdmissible (U i).toRepresentation) ∧
+        Nonempty ((piExternalTensor fun i ↦ (U i).toRepresentation).Equiv τ) := by
   have := Fintype.ofFinite ι
   let e : (Πʳ i, [G i, K i]) ≃ₜ* (∀ i, G i) :=
     { restrictedProductOfFinite K with
@@ -111,51 +78,20 @@ theorem IsIrreducible.exists_equiv_piExternalTensor_of_isAdmissible [Finite ι] 
     τ.comp (restrictedProductOfFinite K).toMonoidHom
   have : IsAdmissible τ' := (isAdmissible_comp_continuousMulEquiv_iff e).2 ‹_›
   have : τ'.IsIrreducible := ((restrictedProductOfFinite K).isIrreducible_comp_equiv_iff τ).2 hτ
-  let E := (localTensorEquiv τ' hKo hKc hK).symm.trans (restrictedTensorFiniteEquiv _ _ _)
-  refine ⟨fun i ↦ (localFactor τ' i).toSubmodule, fun i ↦ (localFactor τ' i).toRepresentation,
-    fun i ↦ ⟨isIrreducible_localFactor τ' hKo hKc hK i, isAdmissible_localFactor τ' hKo hKc i⟩,
-    ⟨.mk E.toLinearEquiv fun g ↦ ?_⟩⟩
-  obtain ⟨g, rfl⟩ := e.surjective g
-  exact E.toIntertwiningMap.isIntertwining' g
-
-/-- **Unitarity, genericity and fixed vectors are tested on the tensor factors.** Let `τ` be an
-irreducible admissible complex representation of `∏ i, G i`, where the `G i` have compact open
-subgroups. Then `τ` is the external tensor product of irreducible admissible representations `σ i`
-of the `G i`, with the following properties.
-
-* For subgroups `H i` of `G i`, there is a nonzero vector of `τ` fixed by `∏ i, H i` exactly when
-  each `σ i` has a nonzero vector fixed by `H i`. So if `τ` is spherical, then so are the `σ i`.
-* `τ` is unitarizable exactly when each `σ i` is.
-* For homomorphisms `φ i : N i →* G i` and characters `χ i` of `N i`, there is a nonzero functional
-  on `τ` transforming under `∏ i, N i` by the product of the `χ i` exactly when each `σ i` has a
-  nonzero functional transforming under `N i` by `χ i`. If the `(N i, χ i)` are Whittaker data, this
-  says that `τ` is generic exactly when each `σ i` is. -/
-theorem IsIrreducible.exists_equiv_piExternalTensor_isUnitarizable_iff [Fintype ι] {V : Type*}
-    [AddCommGroup V] [Module ℂ V] {τ : Representation ℂ (∀ i, G i) V} (hτ : τ.IsIrreducible)
-    [IsAdmissible τ] {K : ∀ i, Subgroup (G i)} (hKo : ∀ i, IsOpen (K i : Set (G i)))
-    (hKc : ∀ i, IsCompact (K i : Set (G i))) :
-    ∃ (W : ι → Submodule ℂ V) (σ : ∀ i, Representation ℂ (G i) (W i)),
-      (∀ i, (σ i).IsIrreducible ∧ IsAdmissible (σ i)) ∧ Nonempty (τ.Equiv (piExternalTensor σ)) ∧
-      (∀ H : ∀ i, Subgroup (G i),
-        invariants (τ.comp (MonoidHom.piMap fun i ↦ (H i).subtype)) ≠ ⊥ ↔
-          ∀ i, invariants ((σ i).comp (H i).subtype) ≠ ⊥) ∧
-      (τ.IsUnitarizable ↔ ∀ i, (σ i).IsUnitarizable) ∧
-      ∀ {N : ι → Type w} [∀ i, Monoid (N i)] (φ : ∀ i, N i →* G i) (χ : ∀ i, N i →* ℂˣ),
-        Nontrivial (IntertwiningMap (τ.comp (MonoidHom.piMap φ))
-          (ofLinearCharacter (∏ i, (χ i).comp (Pi.evalMonoidHom N i)))) ↔
-        ∀ i, Nontrivial (IntertwiningMap ((σ i).comp (φ i)) (ofLinearCharacter (χ i))) := by
-  have (i : ι) : CompactSpace (K i) := isCompact_iff_compactSpace.1 (hKc i)
-  obtain ⟨W, σ, hσ, ⟨e⟩⟩ := hτ.exists_equiv_piExternalTensor_of_isAdmissible hKo hKc
-    fun i ↦ hasUnitProOrder_of_algebra ℚ
-  have (i : ι) : Nontrivial (W i) := (hσ i).1.nontrivial
-  refine ⟨W, σ, hσ, ⟨e⟩, fun H ↦ ?_, e.isUnitarizable_iff.trans isUnitarizable_piExternalTensor_iff,
-    fun φ χ ↦ ?_⟩
-  · have e' := (e.res (MonoidHom.piMap fun i ↦ (H i).subtype)).invariantsLinearEquiv
-    rw [← invariants_piExternalTensor_ne_bot_iff, ← piExternalTensor_comp_piMap,
-      ← Submodule.nontrivial_iff_ne_bot, ← Submodule.nontrivial_iff_ne_bot,
-      e'.toEquiv.nontrivial_congr]
-  · rw [(Equiv.intertwiningMapCongr (e.res (MonoidHom.piMap φ))
-      (.refl _)).toEquiv.nontrivial_congr, piExternalTensor_comp_piMap,
-      nontrivial_intertwiningMap_piExternalTensor_ofLinearCharacter_iff]
+  obtain ⟨u, hu⟩ := exists_isFactorizableVector τ' hKo hKc hK
+  -- The factors generated by `u` are the same for `τ` and for `τ'`.
+  have hres (i : ι) : τ'.comp (RestrictedProduct.mulSingleMonoidHom K i) =
+      τ.comp (MonoidHom.mulSingle G i) :=
+    MonoidHom.ext fun g ↦ congrArg τ (funext fun j ↦ by simp)
+  have hU (i : ι) : (piCyclicFactor τ u i).toRepresentation.IsIrreducible ∧
+      IsAdmissible (piCyclicFactor τ u i).toRepresentation := by
+    rw [piCyclicFactor_def, ← hres, ← cyclicFactor_def]
+    exact ⟨hu.isIrreducible i, isAdmissible_toRepresentation_cyclicFactor τ' hKo hKc u i⟩
+  refine ⟨piCyclicFactor τ u, hU, ⟨(piCyclicFactorsMap τ u).ofBijective
+    (piCyclicFactorsMap_bijective hu.ne_zero (fun i ↦ (hU i).1) fun i hi ↦ absurd ?_ hi)⟩⟩
+  have := (hU i).1
+  have := (hU i).2
+  exact (IsIrreducible.algebraMap_intertwiningMap_bijective_of_isAdmissible
+    ⟨⟨K i, hKo i⟩, hKc i⟩).surjective
 
 end Representation

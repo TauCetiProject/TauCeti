@@ -10,6 +10,8 @@ public import TauCeti.RepresentationTheory.Tensor.Pi.External
 import TauCeti.LinearAlgebra.PiTensorProduct.Dual
 import TauCeti.LinearAlgebra.PiTensorProduct.Map
 import TauCeti.LinearAlgebra.PiTensorProduct.Slot.Basic
+import TauCeti.RepresentationTheory.Intertwining
+import TauCeti.RepresentationTheory.Invariants
 
 /-!
 # Invariants of external tensor products
@@ -29,6 +31,9 @@ tensor product of given subspaces (`TauCeti.PiTensorProduct.mem_range_map_subtyp
 * `Representation.piTensorProductInvariantsEquiv`: the same as a linear equivalence.
 * `Representation.invariants_piExternalTensor_ne_bot_iff`: an external tensor product has nonzero
   invariants exactly when each factor does.
+* `Representation.Equiv.invariants_comp_piMap_ne_bot_iff`: a representation which is equivalent to
+  an external tensor product has a nonzero vector fixed by a product of groups `H i`, acting through
+  homomorphisms `H i →* G i`, exactly when each factor has one fixed by `H i`.
 -/
 
 public section
@@ -87,5 +92,20 @@ theorem invariants_piExternalTensor_ne_bot_iff :
     (piExternalTensor ρ).invariants ≠ ⊥ ↔ ∀ i, (ρ i).invariants ≠ ⊥ := by
   simp only [← Submodule.nontrivial_iff_ne_bot, ← PiTensorProduct.nontrivial_iff (R := k),
     (piTensorProductInvariantsEquiv ρ).toEquiv.nontrivial_congr]
+
+/-- **Fixed vectors are tested on the tensor factors.** Let `τ` be equivalent to the external tensor
+product of a finite family of representations `σ i` of monoids `M i` over a field, and let groups
+`G i` act through homomorphisms `φ i : G i →* M i`. Then `τ` has a nonzero vector fixed by
+`∏ i, G i` exactly when each `σ i` has a nonzero vector fixed by `G i`. If the `φ i` are the
+inclusions of hyperspecial subgroups, this says that `τ` is spherical exactly when each `σ i` is. -/
+theorem Equiv.invariants_comp_piMap_ne_bot_iff {M : ι → Type*} [∀ i, Monoid (M i)] {W : Type*}
+    [AddCommGroup W] [Module k W] {τ : Representation k (∀ i, M i) W}
+    {σ : ∀ i, Representation k (M i) (V i)} (e : τ.Equiv (Representation.piExternalTensor σ))
+    (φ : ∀ i, G i →* M i) :
+    invariants (τ.comp (MonoidHom.piMap φ)) ≠ ⊥ ↔ ∀ i, invariants ((σ i).comp (φ i)) ≠ ⊥ := by
+  have e' := (e.res (MonoidHom.piMap φ)).invariantsLinearEquiv
+  rw [← invariants_piExternalTensor_ne_bot_iff, ← piExternalTensor_comp_piMap,
+    ← Submodule.nontrivial_iff_ne_bot, ← Submodule.nontrivial_iff_ne_bot,
+    e'.toEquiv.nontrivial_congr]
 
 end Representation

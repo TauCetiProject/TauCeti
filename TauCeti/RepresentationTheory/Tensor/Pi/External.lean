@@ -87,6 +87,7 @@ theorem piExternalTensor_apply_tprod (ρ : ∀ i, Representation R (G i) (V i))
 
 /-- The restriction of an external tensor product along a product of homomorphisms is the external
 tensor product of the restrictions. -/
+@[simp]
 theorem piExternalTensor_comp_piMap {H : ι → Type*} [∀ i, Monoid (H i)]
     (ρ : ∀ i, Representation R (G i) (V i)) (φ : ∀ i, H i →* G i) :
     (piExternalTensor ρ).comp (MonoidHom.piMap φ) = piExternalTensor fun i ↦ (ρ i).comp (φ i) :=
@@ -296,8 +297,11 @@ section Factors
 
 variable [Finite ι]
 
-/-- The slot map at `j` is injective if the vectors in the other slots are nonzero. -/
-theorem piExternalTensorSlot_injective [DecidableEq ι] (ρ : ∀ i, Representation k (G i) (V i))
+/-- The slot map at `j` is injective if the vectors in the other slots are nonzero, for projective
+modules over an integral domain. -/
+theorem piExternalTensorSlot_injective [DecidableEq ι] {R : Type*} [CommRing R] [IsDomain R]
+    {V : ι → Type*} [∀ i, AddCommGroup (V i)] [∀ i, Module R (V i)]
+    [∀ i, Module.Projective R (V i)] (ρ : ∀ i, Representation R (G i) (V i))
     {v : ∀ i, V i} {j : ι} (hv : ∀ i ≠ j, v i ≠ 0) :
     Function.Injective (piExternalTensorSlot ρ v j) := by
   refine (injective_iff_map_eq_zero _).2 fun w hw ↦ ?_

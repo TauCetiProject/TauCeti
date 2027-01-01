@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.PairingSpace
-public import TauCeti.RepresentationTheory.Continuous.Unitary.InvariantForm
+public import TauCeti.RepresentationTheory.InvariantForm.Hermitian
 
 /-!
 # Unitarizable representations
@@ -34,7 +34,6 @@ form. For smooth representations of reductive groups over local fields this is t
   when its values have absolute value `1`.
 * `Representation.isUnitarizable_charTwist_iff`: twists by such characters preserve and reflect
   unitarizability.
-* `ContRepresentation.IsUnitary.isUnitarizable`: unitary representations are unitarizable.
 * `Representation.isUnitarizable_of_finite`: complex representations of finite groups are
   unitarizable.
 -/
@@ -114,16 +113,6 @@ theorem isUnitarizable_charTwist_iff {χ : G →* 𝕜ˣ} (hχ : ∀ g, ‖(χ g
   simpa using h.charTwist (χ := χ⁻¹) (by simpa using hχ)
 
 end Monoid
-
-end Representation
-
-/-- A unitary representation is unitarizable, by its inner product. -/
-theorem ContRepresentation.IsUnitary.isUnitarizable {𝕜 G V : Type*} [RCLike 𝕜] [Monoid G]
-    [NormedAddCommGroup V] [InnerProductSpace 𝕜 V] {π : ContRepresentation 𝕜 G V}
-    (hπ : IsUnitary π) : π.toRepresentation.IsUnitarizable :=
-  ⟨innerₛₗ 𝕜, inferInstance, hπ.isInvariantSesqForm_innerₛₗ⟩
-
-namespace Representation
 
 /-- A linear character is unitarizable exactly when its values have absolute value `1`. -/
 theorem isUnitarizable_ofLinearCharacter_iff {𝕜 G : Type*} [RCLike 𝕜] [Monoid G] {χ : G →* 𝕜ˣ} :

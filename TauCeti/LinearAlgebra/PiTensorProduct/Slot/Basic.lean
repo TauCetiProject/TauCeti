@@ -21,7 +21,7 @@ tensor product `⨂ i, V i` in the slot `j`, as
 this action. The stability result and the contractions need a finite index type.
 
 * Every tensor lies in the tensor product of finitely generated submodules of the factors
-  (`TauCeti.PiTensorProduct.exists_fg_mem_range_map_subtype`).
+  (`PiTensorProduct.exists_fg_mem_range_map_subtype`).
 * The families of endomorphisms whose tensor map preserves a set of tensors form a submonoid
   (`TauCeti.PiTensorProduct.mapStabilizer`), and so do the endomorphisms of `V i` which preserve it
   when they act in the slot `i` (`TauCeti.PiTensorProduct.slotStabilizer`).
@@ -45,9 +45,7 @@ public section
 
 open scoped TensorProduct
 
-namespace TauCeti.PiTensorProduct
-
-open Function Module _root_.PiTensorProduct
+namespace PiTensorProduct
 
 variable {ι R : Type*} [CommSemiring R] {V : ι → Type*}
   [∀ i, AddCommMonoid (V i)] [∀ i, Module R (V i)]
@@ -71,6 +69,15 @@ theorem exists_fg_mem_range_map_subtype (x : ⨂[R] i, V i) :
     obtain ⟨Q, hQ, hy⟩ := hy
     exact ⟨fun i ↦ P i ⊔ Q i, fun i ↦ (hP i).sup (hQ i),
       add_mem (hle (fun _ ↦ le_sup_left) hx) (hle (fun _ ↦ le_sup_right) hy)⟩
+
+end PiTensorProduct
+
+namespace TauCeti.PiTensorProduct
+
+open Function Module _root_.PiTensorProduct
+
+variable {ι R : Type*} [CommSemiring R] {V : ι → Type*}
+  [∀ i, AddCommMonoid (V i)] [∀ i, Module R (V i)]
 
 /-- The families of endomorphisms of the `V i` whose tensor map preserves a set `P` of tensors. -/
 def mapStabilizer (P : Set (⨂[R] i, V i)) : Submonoid (∀ i, Module.End R (V i)) where

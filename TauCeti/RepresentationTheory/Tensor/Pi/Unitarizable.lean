@@ -24,6 +24,8 @@ is zero, then so is the tensor product, and nothing can be said about the others
 * `Representation.IsInvariantSesqForm.piExternalTensor`: products of invariant forms are invariant.
 * `Representation.isUnitarizable_piExternalTensor_iff`: an external tensor product of a finite
   family of nonzero representations is unitarizable exactly when each factor is.
+* `Representation.Equiv.isUnitarizable_iff_forall`: the same for a representation which is
+  equivalent to such an external tensor product.
 -/
 
 public section
@@ -64,5 +66,14 @@ theorem isUnitarizable_piExternalTensor_iff [∀ i, Nontrivial (V i)] :
   choose v hv using fun i ↦ exists_ne (0 : V i)
   exact (h.comp (MonoidHom.mulSingle G j)).of_injective (piExternalTensorSlot ρ v j)
     (piExternalTensorSlot_injective ρ fun i _ ↦ hv i)
+
+/-- **Unitarizability is tested on the tensor factors**: a representation which is equivalent to the
+external tensor product of a finite family of nonzero representations is unitarizable exactly when
+each of them is. -/
+theorem Equiv.isUnitarizable_iff_forall [∀ i, Nontrivial (V i)] {W : Type*} [AddCommMonoid W]
+    [Module 𝕜 W] {τ : Representation 𝕜 (∀ i, G i) W}
+    (e : τ.Equiv (Representation.piExternalTensor ρ)) :
+    τ.IsUnitarizable ↔ ∀ i, (ρ i).IsUnitarizable :=
+  e.isUnitarizable_iff.trans isUnitarizable_piExternalTensor_iff
 
 end Representation
