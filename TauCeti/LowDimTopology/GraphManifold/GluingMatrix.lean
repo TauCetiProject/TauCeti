@@ -48,6 +48,8 @@ matrix is `!![0, -ε; -ε, 0]` and it reverses orientation.
   `φ s₁ = a s₂ + b h₂` and `φ h₁ = c s₂ + d h₂`.
 * `Orientation.gluingMatrix_add_smul_left`, `Orientation.gluingMatrix_add_smul_right`: change of
   section classes.
+* `Orientation.gluingMatrix_map`, `Orientation.gluingMatrix_comp_symm`: naturality under linear
+  equivalences of the target and of the source.
 * `Orientation.gluingMatrix_comp`, `Orientation.gluingMatrix_symm`: composites and inverses.
 * `Orientation.det_gluingMatrix_eq_neg_one_iff`: the determinant is `-1` exactly when `φ` reverses
   orientation.
@@ -175,6 +177,24 @@ theorem gluingMatrix_neg_orientation :
   ext i j
   fin_cases i <;> fin_cases j <;> simp
 
+/-- **Naturality in the target.** Transporting the target lattice, its orientation and the classes
+`s₂`, `h₂` along a linear equivalence `f` does not change the gluing matrix. -/
+@[simp]
+theorem gluingMatrix_map (f : N ≃ₗ[ℤ] P) :
+    (o.map (Fin 2) f).gluingMatrix (f.toLinearMap ∘ₗ φ) s₁ h₁ (f s₂) (f h₂) =
+      o.gluingMatrix φ s₁ h₁ s₂ h₂ := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp
+
+/-- **Naturality in the source.** Transporting the source lattice and the classes `s₁`, `h₁` along a
+linear equivalence `e` does not change the gluing matrix. -/
+@[simp]
+theorem gluingMatrix_comp_symm (e : M ≃ₗ[ℤ] P) :
+    o.gluingMatrix (φ ∘ₗ e.symm.toLinearMap) (e s₁) (e h₁) s₂ h₂ =
+      o.gluingMatrix φ s₁ h₁ s₂ h₂ := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp
+
 variable {o φ s₁ h₁ s₂ h₂}
 
 /-- **The gluing matrix is the transposed matrix of the map** in the bases `(s₁, h₁)` and
@@ -288,9 +308,11 @@ variable (o₁ : Orientation ℤ M (Fin 2)) (o₂ : Orientation ℤ N (Fin 2)) {
   (hs₁ : o₁.intersectionForm s₁ h₁ = 1) (hs₂ : o₂.intersectionForm s₂ h₂ = 1) (ε : ℤˣ)
 
 /-- The homology gluing of a **plumbing edge** of sign `ε = ±1`: the linear equivalence with
-`s₁ ↦ -ε h₂` and `h₁ ↦ -ε s₂`, exchanging the roles of section and fibre classes. In product
-coordinates `D² × S¹` of the two pieces, in which the section class is `-μ` and the fibre class is
-`λ`, it is induced by Neumann's gluing `(x, y) ↦ (y, x)` for `ε = 1` and
+`s₁ ↦ -ε h₂` and `h₁ ↦ -ε s₂`, exchanging the roles of section and fibre classes. Let `D² × S¹`
+be product coordinates on the fibred solid torus removed from each circle bundle, with
+`μ = ∂D² × {1}` and `λ = {1} × S¹`. The glued torus is oriented as the boundary of the piece, that
+is opposite to `∂(D² × S¹)`, so `μ · λ = -1`, and `s = -μ`, `h = λ` satisfy `s · h = 1`. In these
+coordinates the gluing is induced by Neumann's map `(x, y) ↦ (y, x)` for `ε = 1` and by
 `(x, y) ↦ (conj y, conj x)` for `ε = -1`. -/
 def plumbingEquiv : M ≃ₗ[ℤ] N :=
   (sectionBasis hs₁).equiv ((sectionBasis hs₂).unitsSMul fun _ ↦ -ε) (Equiv.swap 0 1)
@@ -315,11 +337,13 @@ theorem plumbingEquiv_apply_fiber : o₁.plumbingEquiv o₂ hs₁ hs₂ ε h₁ 
 
 /-- **The gluing matrix of a plumbing edge** of sign `ε` is `!![0, -ε; -ε, 0]`: its fibre
 intersection number is one. -/
+@[simp]
 theorem gluingMatrix_plumbingEquiv :
     o₂.gluingMatrix (o₁.plumbingEquiv o₂ hs₁ hs₂ ε) s₁ h₁ s₂ h₂ = !![0, -(ε : ℤ); -(ε : ℤ), 0] :=
   (gluingMatrix_eq_iff hs₂).2 ⟨by simp, by simp⟩
 
 /-- **A plumbing gluing reverses orientation.** -/
+@[simp]
 theorem map_plumbingEquiv : o₁.map (Fin 2) (o₁.plumbingEquiv o₂ hs₁ hs₂ ε) = -o₂ := by
   rw [← det_gluingMatrix_eq_neg_one_iff o₁ _ hs₁ hs₂, gluingMatrix_plumbingEquiv,
     Matrix.det_fin_two_of]
@@ -327,6 +351,7 @@ theorem map_plumbingEquiv : o₁.map (Fin 2) (o₁.plumbingEquiv o₂ hs₁ hs�
 
 /-- **The reversed plumbing edge.** The inverse of the plumbing gluing of sign `ε` is the
 plumbing gluing of the same sign from the other torus. -/
+@[simp]
 theorem plumbingEquiv_symm :
     (o₁.plumbingEquiv o₂ hs₁ hs₂ ε).symm = o₂.plumbingEquiv o₁ hs₂ hs₁ ε := by
   refine (sectionBasis hs₂).ext' fun i ↦ ?_

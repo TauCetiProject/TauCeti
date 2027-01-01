@@ -45,16 +45,14 @@ it the Seifert pair `(α, β)` of the meridian `μ` becomes `(α, -β)`.
 ## Main definitions
 
 * `Orientation.seifertPair o m s h`: the pair `(m · h, s · m)`.
-* `Orientation.sectionBasis`: for `s · h = 1`, the positively oriented basis `(s, h)`, in which
-  the coordinates of a class are its Seifert pair.
 
 ## Main results
 
 * `Orientation.seifertPair_eq_iff`: for `s · h = 1`, the Seifert pair of `m` is `(α, β)` exactly
   when `m = α s + β h`.
+* `Orientation.sectionBasis_repr_apply`: for `s · h = 1`, the coordinates of a class in the basis
+  `(s, h)` (`Orientation.sectionBasis`) are its Seifert pair.
 * `Orientation.seifertPair_add_smul`: the change of section class.
-* `Orientation.map_eq_iff_intersectionForm_eq_one`: a linear equivalence carries `o` to `o'`
-  exactly when it carries a pair with `s · h = 1` to a pair with intersection number one for `o'`.
 * `Orientation.seifertPair_neg_neg_neg`: reversing the fibre, and with it the signs of `m` and `s`,
   does not change the pair.
 * `Orientation.seifertPair_neg_orientation_neg_neg`: reversing the orientation and simultaneously
@@ -133,39 +131,9 @@ theorem seifertPair_eq_iff {m s h : M} (hsh : o.intersectionForm s h = 1) {α β
   · subst H
     simp [seifertPair, hsh]
 
-variable {o} in
-/-- **The basis of a section class and the fibre.** If `s · h = 1`, then `(s, h)` is a basis of
-`M`. The coordinates of a class `m` in it are its Seifert pair relative to `s`
-(`Orientation.sectionBasis_repr_zero`, `Orientation.sectionBasis_repr_one`), and its orientation
-is `o` (`Orientation.orientation_sectionBasis`). -/
-def sectionBasis {s h : M} (hsh : o.intersectionForm s h = 1) : Module.Basis (Fin 2) ℤ M :=
-  .mk (v := ![s, h])
-    (LinearIndependent.pair_iff.2 fun a b hab ↦ by
-      have ha := congrArg (fun x ↦ o.intersectionForm x h) hab
-      have hb := congrArg (o.intersectionForm s) hab
-      simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, hsh,
-        intersectionForm_self, smul_eq_mul, mul_one, mul_zero, add_zero, zero_add, map_zero,
-        LinearMap.zero_apply] at ha hb
-      exact ⟨ha, hb⟩)
-    fun m _ ↦ by
-      -- The Seifert pair decomposition is stated for the canonical `ℤ`-module structure.
-      obtain rfl : ‹Module ℤ M› = AddCommGroup.toIntModule M := Subsingleton.elim _ _
-      rw [Matrix.range_cons_cons_empty, Submodule.mem_span_pair]
-      exact ⟨_, _, (o.eq_seifertPair_smul_add_smul hsh m).symm⟩
-
 section sectionBasis
 
 variable {o} {s h : M} (hsh : o.intersectionForm s h = 1)
-
-/-- The first vector of the basis of a section class and the fibre is the section class. -/
-@[simp]
-theorem sectionBasis_zero : sectionBasis hsh 0 = s := by
-  simp [sectionBasis]
-
-/-- The second vector of the basis of a section class and the fibre is the fibre class. -/
-@[simp]
-theorem sectionBasis_one : sectionBasis hsh 1 = h := by
-  simp [sectionBasis]
 
 /-- The coordinates of `m` in the basis `(s, h)` are its Seifert pair `(m · h, s · m)`. -/
 theorem sectionBasis_repr_apply (m : M) (i : Fin 2) :
@@ -188,22 +156,7 @@ theorem sectionBasis_repr_one (m : M) :
     (sectionBasis hsh).repr m 1 = (o.seifertPair m s h).2 := by
   simp [sectionBasis_repr_apply]
 
-/-- The basis of a section class and the fibre is positively oriented. -/
-@[simp]
-theorem orientation_sectionBasis : (sectionBasis hsh).orientation = o :=
-  (o.orientation_eq_iff_intersectionForm_basis_eq_one _).2 (by simpa using hsh)
-
 end sectionBasis
-
-/-- **An orientation is detected by a section class.** If `s · h = 1` for `o`, a linear
-equivalence `f : M ≃ N` carries `o` to an orientation `o'` of `N` exactly when `f s · f h = 1` for
-`o'`. -/
-theorem map_eq_iff_intersectionForm_eq_one (f : M ≃ₗ[ℤ] N) {s h : M}
-    (hsh : o.intersectionForm s h = 1) (o' : Orientation ℤ N (Fin 2)) :
-    o.map (Fin 2) f = o' ↔ o'.intersectionForm (f s) (f h) = 1 := by
-  rw [← orientation_sectionBasis hsh, ← Module.Basis.orientation_map,
-    o'.orientation_eq_iff_intersectionForm_basis_eq_one]
-  simp
 
 /-- **Change of section class.** Replacing the section class `s` by `s + n h` keeps `α` and
 replaces `β` by `β - n α`. -/
