@@ -6,11 +6,13 @@ Authors: Claude
 module
 
 public import Mathlib.Algebra.BigOperators.Expect
+public import Mathlib.Analysis.InnerProductSpace.LinearMap
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
 public import TauCeti.Statistics.Estimation.Unbiased
 import Mathlib.Data.Fin.Tuple.Embedding
 import Mathlib.Data.Fintype.CardEmbedding
+import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.WithDensityFinite
 import Mathlib.Probability.HasLaw
 import TauCeti.Data.Fintype.Card.Embedding
@@ -62,8 +64,10 @@ the U-statistic is `0`; for `m = 0` it is the constant value of `h` at the empty
   kernel is `Pⁿ`-integrable.
 * `TauCeti.integral_uStatistic`: for a probability measure `P`, `m ≤ n` and `h` integrable under
   `Pᵐ`, the mean of the U-statistic under `Pⁿ` is `∫ h d(Pᵐ)`.
-* `TauCeti.isUnbiasedEstimator_uStatistic`: the same statement for a parametric family, in terms
-  of `TauCeti.IsUnbiasedEstimator`.
+* `MeasureTheory.Integrable.integral_uStatistic_inner`: for integrable `ψ` and `n ≥ 2`, the
+  U-statistic of `⟪ψ x, ψ y⟫` has mean `‖∫ x, ψ x ∂P‖ ^ 2`.
+* `TauCeti.isUnbiasedEstimator_uStatistic`: the general mean identity for a parametric
+  family in terms of `TauCeti.IsUnbiasedEstimator`.
 
 The definition is adapted from the lean-CKSD project (<https://github.com/bjbraams/lean-CKSD>),
 file `CKSD/Asymptotics/Basic.lean`, and the measure-preservation argument for unbiasedness from
@@ -331,6 +335,24 @@ theorem integral_uStatistic (P : Measure E) [IsProbabilityMeasure P] (hmn : m �
   -- average of that constant is the constant, as in `uStatistic_const`.
   have : Nonempty (Fin m ↪ Fin n) := Fin.nonempty_embedding_iff.2 hmn
   simp_rw [uStatistic_eq_expect, integral_expect fun f _ ↦ hint f, hmean, Fintype.expect_const]
+
+open scoped InnerProductSpace in
+/-- **Unbiasedness.** If `ψ` is integrable with mean `m`, then the U-statistic of `⟪ψ x, ψ y⟫` for
+a sample of size `n ≥ 2` has mean `‖m‖ ^ 2`. -/
+theorem _root_.MeasureTheory.Integrable.integral_uStatistic_inner
+    {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+    {P : Measure E} [IsProbabilityMeasure P] {ψ : E → H} (hψ : Integrable ψ P) (hn : 2 ≤ n) :
+    ∫ x, uStatistic 2 n (fun w ↦ ⟪ψ (w 0), ψ (w 1)⟫_ℝ) x ∂(Measure.pi fun _ : Fin n ↦ P) =
+      ‖∫ x, ψ x ∂P‖ ^ 2 := by
+  -- Move the kernel to `E × E` and use Fubini's theorem.
+  have h := measurePreserving_finTwoArrow P
+  have hint : Integrable (fun z : E × E ↦ ⟪ψ z.1, ψ z.2⟫_ℝ) (P.prod P) :=
+    hψ.op_fst_snd (op := fun a b ↦ ⟪a, b⟫_ℝ) (by fun_prop)
+      ⟨1, fun a b ↦ by simpa using norm_inner_le_norm (𝕜 := ℝ) a b⟩ hψ
+  refine (integral_uStatistic P hn (h.integrable_comp_of_integrable hint)).trans ?_
+  rw [← real_inner_self_eq_norm_sq]
+  exact (h.integral_comp (MeasurableEquiv.measurableEmbedding _)
+    fun z : E × E ↦ ⟪ψ z.1, ψ z.2⟫_ℝ).trans (integral_prod_bilin (innerSL ℝ) hψ hψ)
 
 /-- **Unbiasedness in a parametric family.** For a family of laws `P θ` on `E` and a measurable
 kernel `h` that is integrable under every `(P θ)ᵐ`, the U-statistic with `n ≥ m` observations is

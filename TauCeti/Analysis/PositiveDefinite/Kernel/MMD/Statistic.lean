@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PositiveDefinite.Kernel.MaximumMeanDiscrepancy
 public import TauCeti.Probability.Process.EmpiricalMeasure
 public import TauCeti.Statistics.Samples.UStatistic
+import TauCeti.Analysis.PositiveDefinite.Kernel.MMD.Bounds
 
 /-!
 # The MMD statistics
@@ -36,6 +37,9 @@ there are no pairs of distinct indices, and `mmdU = 0`.
 ## Main results
 
 * `Matrix.PosSemidef.mmdKernel_eq_inner`: `h(z, z') = ⟪Φ x - Φ y, Φ x' - Φ y'⟫`.
+* `Matrix.PosSemidef.mmdU_eq_uStatistic_inner`: the U-statistic of the feature differences.
+* `Matrix.PosSemidef.integral_mmdU`: for integrable features and `n ≥ 2`, the mean of `mmdU`
+  is the squared MMD.
 * `Matrix.PosSemidef.kernelMeanEmbedding_empiricalFiniteMeasure`: the mean embedding of an
   empirical law is the average of the feature vectors.
 * `Matrix.PosSemidef.mmdV_eq_norm_sq`, `Matrix.PosSemidef.mmdV_nonneg`: the biased statistic is
@@ -169,7 +173,27 @@ theorem mmdV_nonneg (hk : Matrix.PosSemidef k) {n : ℕ} (z : Fin n → X × X) 
   rw [hk.mmdV_eq_norm_sq]
   positivity
 
-variable [MeasurableSpace X] [MeasurableSingletonClass X]
+/-- For a positive-definite kernel with canonical feature map `Φ`, the unbiased MMD statistic is
+the U-statistic of the inner products of the feature differences `Φ x - Φ y`. -/
+theorem mmdU_eq_uStatistic_inner (hk : Matrix.PosSemidef k) (n : ℕ) (z : Fin n → X × X) :
+    mmdU k n z = uStatistic 2 n (fun w ↦
+      ⟪hk.kolmogorovFeature (w 0).1 - hk.kolmogorovFeature (w 0).2,
+        hk.kolmogorovFeature (w 1).1 - hk.kolmogorovFeature (w 1).2⟫_ℝ) z := by
+  simp only [mmdU_def, hk.mmdKernel_eq_inner]
+
+variable [MeasurableSpace X] {P Q : Measure X} [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
+
+/-- **The unbiased MMD statistic is unbiased.** For `n ≥ 2` pairs with law `P ⊗ Q` its mean is
+`MMD(P, Q) ^ 2`. -/
+theorem integral_mmdU (hk : Matrix.PosSemidef k) (hP : Integrable hk.kolmogorovFeature P)
+    (hQ : Integrable hk.kolmogorovFeature Q) {n : ℕ} (hn : 2 ≤ n) :
+    ∫ z, mmdU k n z ∂(Measure.pi fun _ : Fin n ↦ P.prod Q) = hk.mmd P Q ^ 2 := by
+  have hψ : Integrable (fun z : X × X ↦ hk.kolmogorovFeature z.1 - hk.kolmogorovFeature z.2)
+      (P.prod Q) := (hP.comp_fst Q).sub (hQ.comp_snd P)
+  simp only [hk.mmdU_eq_uStatistic_inner, hψ.integral_uStatistic_inner hn,
+    (hk.kernelMeanEmbedding_sub_eq_integral (isCoupling_prod P Q) hP hQ).symm, mmd_def]
+
+variable [MeasurableSingletonClass X]
 
 /-- The mean embedding of the empirical law of a finite family is the average of the feature
 vectors of its members (the zero vector for an empty family). -/

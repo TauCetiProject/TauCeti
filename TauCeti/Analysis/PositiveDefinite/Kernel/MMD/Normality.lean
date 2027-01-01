@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PositiveDefinite.Kernel.MMD.Statistic
 public import TauCeti.Statistics.Asymptotic.UStatistics.InnerKernel
+import TauCeti.Analysis.PositiveDefinite.Kernel.MMD.Bounds
 
 /-!
 # The limit law of the unbiased MMD statistic
@@ -26,9 +27,6 @@ statistic is then of order `1 / n`, and its limit law on that scale is not treat
 
 ## Main results
 
-* `Matrix.PosSemidef.mmdU_eq_uStatistic_inner`: the statistic as a U-statistic of inner products.
-* `Matrix.PosSemidef.integral_kolmogorovFeature_sub_prod`: the mean of `Φ x - Φ y` is `m_P - m_Q`.
-* `Matrix.PosSemidef.integral_mmdU`: the statistic is unbiased.
 * `Matrix.PosSemidef.tendstoInDistribution_mmdU_alternative`: the limit law for square integrable
   `Φ`, in particular for a continuous kernel on a second countable space that is bounded on the
   diagonal.
@@ -50,33 +48,7 @@ namespace Matrix.PosSemidef
 
 variable {X : Type*} {k : X → X → ℝ}
 
-/-- For a positive-definite kernel with canonical feature map `Φ`, the unbiased MMD statistic is
-the U-statistic of the inner products of the feature differences `Φ x - Φ y`. -/
-theorem mmdU_eq_uStatistic_inner (hk : Matrix.PosSemidef k) (n : ℕ) (z : Fin n → X × X) :
-    mmdU k n z = uStatistic 2 n (fun w ↦
-      ⟪hk.kolmogorovFeature (w 0).1 - hk.kolmogorovFeature (w 0).2,
-        hk.kolmogorovFeature (w 1).1 - hk.kolmogorovFeature (w 1).2⟫_ℝ) z := by
-  simp only [mmdU_def, hk.mmdKernel_eq_inner]
-
 variable [MeasurableSpace X] {P Q : Measure X} [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
-
-/-- The feature difference `Φ x - Φ y` of a pair with law `P ⊗ Q` has mean `m_P - m_Q`. -/
-theorem integral_kolmogorovFeature_sub_prod (hk : Matrix.PosSemidef k)
-    (hP : Integrable hk.kolmogorovFeature P) (hQ : Integrable hk.kolmogorovFeature Q) :
-    ∫ z, (hk.kolmogorovFeature z.1 - hk.kolmogorovFeature z.2) ∂(P.prod Q) =
-      hk.kernelMeanEmbedding P - hk.kernelMeanEmbedding Q := by
-  rw [integral_sub (hP.comp_fst Q) (hQ.comp_snd P), integral_fun_fst, integral_fun_snd]
-  simp [kernelMeanEmbedding_def]
-
-/-- **The unbiased MMD statistic is unbiased.** For `n ≥ 2` pairs with law `P ⊗ Q` its mean is
-`MMD(P, Q) ^ 2`. -/
-theorem integral_mmdU (hk : Matrix.PosSemidef k) (hP : Integrable hk.kolmogorovFeature P)
-    (hQ : Integrable hk.kolmogorovFeature Q) {n : ℕ} (hn : 2 ≤ n) :
-    ∫ z, mmdU k n z ∂(Measure.pi fun _ : Fin n ↦ P.prod Q) = hk.mmd P Q ^ 2 := by
-  have hψ : Integrable (fun z : X × X ↦ hk.kolmogorovFeature z.1 - hk.kolmogorovFeature z.2)
-      (P.prod Q) := (hP.comp_fst Q).sub (hQ.comp_snd P)
-  simp only [hk.mmdU_eq_uStatistic_inner, hψ.integral_uStatistic_inner hn,
-    hk.integral_kolmogorovFeature_sub_prod hP hQ, mmd_def]
 
 /-- **The limit law of the unbiased MMD statistic.** Let the feature map `Φ` be square integrable
 under `P` and `Q`, and let `Δ = m_P - m_Q`. For `n` independent pairs with law `P ⊗ Q`,
@@ -96,8 +68,8 @@ theorem tendstoInDistribution_mmdU_alternative (hk : Matrix.PosSemidef k)
           hk.kernelMeanEmbedding P - hk.kernelMeanEmbedding Q⟫_ℝ; Q])).toNNReal) μ) :
     TendstoInDistribution (fun (n : ℕ) z ↦ √n * (mmdU k n z - hk.mmd P Q ^ 2)) atTop Z
       (fun n ↦ Measure.pi fun _ : Fin n ↦ P.prod Q) μ := by
-  have hmean := hk.integral_kolmogorovFeature_sub_prod (hP.integrable one_le_two)
-    (hQ.integrable one_le_two)
+  have hmean := (hk.kernelMeanEmbedding_sub_eq_integral (isCoupling_prod P Q)
+    (hP.integrable one_le_two) (hQ.integrable one_le_two)).symm
   have hψ : MemLp (fun z : X × X ↦ hk.kolmogorovFeature z.1 - hk.kolmogorovFeature z.2) 2
       (P.prod Q) := (hP.comp_fst Q).sub (hQ.comp_snd P)
   have hvar (f : hk.KolmogorovSpace) :
