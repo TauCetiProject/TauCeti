@@ -13,10 +13,13 @@ import TauCeti.RingTheory.Spectrum.Prime.RingHom
 /-!
 # Parametric reduced Gröbner bases on locally closed sets
 
-A parametric set for an ideal of `A[σ]` carries reduced monic bases locally on its reduced
-closure, with a common set of leading exponents. This is the basic-chart description of a
-family with regular coefficients in Michael Wibmer, *Gröbner bases for families of affine or
-projective schemes* (arXiv:math/0608019v1), Definition 1 and Theorems 2–3.
+Let `a` be the vanishing ideal of a set `S` of primes of `A`. If `S` is parametric for an
+ideal `I` of `A[σ]` with leading exponents `D`, then for every `p ∈ S` there is an `s ∈ A`
+such that `p ∈ V(a) ∩ D(s) ⊆ S`. Over the coordinate ring of this basic chart,
+`(A ⧸ a)[1/s]`, the extension of `I` has a reduced monic Gröbner basis with leading exponents
+`D`. This is the basic-chart description of a family with regular coefficients in Michael
+Wibmer, *Gröbner bases for families of affine or projective schemes* (arXiv:math/0608019v1),
+Definition 1 and Theorems 2–3.
 
 One can evaluate this local family over a nonempty reduced affine test scheme mapping into
 the set, even when its image meets several charts. Pull back the charts
@@ -119,7 +122,9 @@ theorem IsParametric.existsUnique_isReducedGroebnerBasis_map_of_le_ker
   have := hnt q
   exact (hH.image_degree_eq_of_map _ (hG q)).symm.trans (hD q)
 
-/-- Over a nonzero reduced affine test ring, containment of the image on spectra suffices. -/
+/-- Let `B` be a nonzero reduced ring. If the image of `Spec B` under the map induced by
+`φ : A →+* B` lies in the parametric set `S`, then the extension of `I` to `B[σ]` has a
+unique reduced monic Gröbner basis with leading exponents `D`. -/
 theorem IsParametric.existsUnique_isReducedGroebnerBasis_map
     (h : m.IsParametric I S D) (φ : A →+* B) [Nontrivial B] [IsReduced B]
     (hs : Set.range (comap φ) ⊆ S) :
@@ -162,8 +167,9 @@ theorem IsParametric.mono (h : m.IsParametric I S D) (hT : IsLocallyClosed T) (h
   rw [isParametric_iff_forall_basicCondition] at h ⊢
   exact ⟨hT, fun c hc hne hs ↦ h.2 c hc hne (hs.trans ht)⟩
 
-/-- Evaluation at a field-valued point gives the unique reduced basis with these exponents,
-including when the field is larger than the residue field. -/
+/-- At a field-valued point `φ : A →+* K` whose kernel lies in the parametric set `S`,
+the extension of `I` to `K[σ]` has a unique reduced monic Gröbner basis with leading
+exponents `D`, even when `K` is larger than the residue field. -/
 theorem IsParametric.existsUnique_isReducedGroebnerBasis_of_ker_mem
     (h : m.IsParametric I S D) {K : Type*} [Field K] (φ : A →+* K)
     (hp : (⟨RingHom.ker φ, RingHom.ker_isPrime φ⟩ : PrimeSpectrum A) ∈ S) :
