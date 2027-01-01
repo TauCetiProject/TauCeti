@@ -35,11 +35,11 @@ of the linearized operator along `w` are within `δ` of `M₀`, and the defect
 (`TauCeti.SymplecticForm.`
 `exists_pos_forall_exists_forall_ae_floer_add_continuousValueIccExtend_iff_eq`). The constants do
 not depend on the data, so there is one strip near `w₀` for all small perturbations at once.
-The proof is the Newton iteration
-(`TauCeti.SymplecticForm.`
-`exists_mem_range_forall_ae_floer_add_continuousValueIccExtend_iff_eq`) with the inverse of the
-linearized operator along `w` in place of a right inverse, so that the uniqueness holds among all
-small `ξ`.
+It is the strip case of a statement on any complete space of `Lᵖ` jets with continuous
+representatives (`TauCeti.SymplecticForm.`
+`exists_pos_forall_exists_forall_ae_floer_add_iff_eq_of_isInvertible_jetOperator`), proved by the
+Newton iteration with the inverse of the linearized operator along `w` in place of a right inverse,
+so that the uniqueness holds among all small `ξ`.
 
 **Transverse intersection points.** Let `L₀` and `L₁` be transverse Lagrangian subspaces. The
 constant strip at a point `x` is a strip with boundary on `x + L₀` and `x + L₁`. If there is no
@@ -81,7 +81,8 @@ open scoped ENNReal NNReal RealInnerProductSpace
 
 namespace TauCeti.SymplecticForm
 
-open StripSobolev (stripMeasure W1p continuousValueIccExtend cauchyRiemannJetCoeff)
+open StripSobolev (stripMeasure W1p continuousValueIccExtend cauchyRiemannJetCoeff
+  fst_ae_eq_continuousValueIccExtend)
 
 section General
 
@@ -126,51 +127,8 @@ theorem exists_pos_forall_exists_forall_ae_floer_add_continuousValueIccExtend_if
                 (fderiv ℝ w z (0, 1) + ((η : Lp (V × V × V) p stripMeasure) z).2.2 -
                   ω.hamiltonianVectorField (Kt z)
                     (w z + continuousValueIccExtend F₀ F₁ p η z)) = 0) ↔ η = ξ) := by
-  -- `a` bounds the inverses of the linearized operators, and `Λ` is the constant of the iteration.
-  set D₀ := (jetOperator p stripMeasure M₀).comp (W1p F₀ F₁ p).subtypeL
-  obtain ⟨a, ha⟩ : ∃ a, a = 2 * ‖D₀.inverse‖ + 1 := ⟨_, rfl⟩
-  obtain ⟨Λ, hΛ⟩ : ∃ Λ, Λ = ‖continuousValueIccExtend F₀ F₁ p‖ * (2 * K + M * |B| + N) := ⟨_, rfl⟩
-  have hinv : 0 ≤ ‖D₀.inverse‖ := ContinuousLinearMap.opNorm_nonneg _
-  have ha0 : 0 < a := by linarith
-  have hΛ0 : 0 ≤ Λ := hΛ ▸ mul_nonneg (ContinuousLinearMap.opNorm_nonneg _) (by positivity)
-  obtain ⟨r, hr⟩ : ∃ r, r = 1 / (a * Λ + 1) := ⟨_, rfl⟩
-  have hr0 : 0 < r := hr ▸ by positivity
-  have hr1 : a * Λ * r < 1 := by
-    rw [hr, mul_one_div, div_lt_one (by positivity)]
-    linarith
-  refine ⟨2 * a, by positivity, min (1 / (2 * a)) (r / (2 * a)), by positivity, r, hr0, ?_⟩
-  intro J Ks Kt w C L hJ hKs hKt hw hwB hJC hJ'K hJ'M hG'L hG'N hδ hF hFδ
-  have hB : |B| = B := abs_of_nonneg ((norm_nonneg _).trans (hwB 0))
-  rw [hB] at hΛ
-  -- The linearized operator along `w` is a small perturbation of `D₀`, hence invertible.
-  obtain ⟨hJd, hGd, ⟨hJc, -, hJ'c, hG'c⟩, hX⟩ := ω.floerData_of_contDiff_uncurry hJ hKs hKt
-  have hM := ω.memLp_top_floerJetCoeff (μ := stripMeasure) hJc hJ'c hG'c hw hJC hJ'K hG'L
-    (fun z ↦ hJd z _) (fun z ↦ hGd z _) (fun z ↦ (hX z _).1) (fun z ↦ (hX z _).2) (.of_forall hwB)
-  have hP : MemLp (ω.floerJetCoeff J Ks Kt w - M₀) ∞ stripMeasure :=
-    memLp_top_of_bound (hM.aestronglyMeasurable.sub hM₀m) _ hδ
-  obtain ⟨hDw, hQa⟩ := isInvertible_jetOperator_add_comp_subtypeL_and_norm_inverse_le
-    (by simpa only [sub_sub_cancel] using hM.sub hP) hP hM₀ (ε := 1 / (2 * a)) (by positivity)
-    (hδ.mono fun z hz ↦ hz.trans (min_le_left _ _)) (by
-      rw [mul_one_div, div_le_iff₀ (by positivity)]
-      linarith)
-  rw [add_sub_cancel, ← floerStripSobolevOperator_def] at hDw hQa
-  replace hQa := hQa.trans (show 2 * ‖D₀.inverse‖ ≤ a by linarith)
-  -- The defect is small enough for the Newton iteration, whose range condition is vacuous.
-  have hc : 2 * a * (eLpNorm (ω.floerOperator J Ks Kt w) p stripMeasure).toReal ≤ r := by
-    have h := hFδ.trans (min_le_right _ _)
-    rwa [le_div_iff₀' (by positivity)] at h
-  obtain ⟨ξ, -, hξ, hξη⟩ := exists_mem_range_forall_ae_floer_add_continuousValueIccExtend_iff_eq
-    hp hpt hJ hKs hKt hw hwB hJC hJ'K hJ'M hG'L hG'N hDw.self_comp_inverse hQa hF le_rfl
-    (by
-      rw [← hΛ]
-      calc 2 * a ^ 2 * Λ * (eLpNorm (ω.floerOperator J Ks Kt w) p stripMeasure).toReal
-          = a * Λ * (2 * a * (eLpNorm (ω.floerOperator J Ks Kt w) p stripMeasure).toReal) := by
-            ring
-        _ ≤ a * Λ * r := by gcongr
-        _ < 1 := hr1) (r := r) (by rwa [← hΛ])
-  refine ⟨ξ, hξ, hξ.trans hc, fun η hη ↦ ?_⟩
-  rw [← ae_floer_add_iff]
-  exact hξη η ⟨_, DFunLike.congr_fun hDw.inverse_comp_self η⟩ hη
+  exact ω.exists_pos_forall_exists_forall_ae_floer_add_iff_eq_of_isInvertible_jetOperator
+    (fst_ae_eq_continuousValueIccExtend hp hpt) hM₀m hM₀ B K M N
 
 end General
 
