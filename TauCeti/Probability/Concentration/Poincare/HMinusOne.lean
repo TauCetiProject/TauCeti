@@ -191,8 +191,10 @@ theorem hMinusOneNorm_add_le (hf : LocallyIntegrable f μ) (hf' : LocallyIntegra
     (ofReal_integral_mul_le_hMinusOneNorm hg hc he))
 
 /-- **Variational formula** for the `H⁻¹(μ)` norm:
-`‖f‖²_{H⁻¹(μ)} = sup_{g ∈ C_c^∞(E)} (2 ∫ f g dμ - ∫ ‖∇g‖² dμ)`, in `[0, ∞]`. When `f g` is
-integrable, the expression under the supremum is `∫ (2 f g - ‖∇g‖²) dμ`. -/
+`‖f‖²_{H⁻¹(μ)} = sup_{g ∈ C_c^∞(E)} (2 ∫ f g dμ - ∫ ‖∇g‖² dμ)`, in `[0, ∞]`. When `f g` and
+`‖∇g‖²` are integrable, the expression under the supremum is `∫ (2 f g - ‖∇g‖²) dμ`. For a Borel
+measure `μ` that is finite on compact sets and a locally integrable `f`, this holds for every
+`g ∈ C_c^∞(E)`. -/
 theorem hMinusOneNorm_sq_eq_iSup :
     μ.hMinusOneNorm f ^ 2 = ⨆ (g : E → ℝ) (_ : ContDiff ℝ ∞ g) (_ : HasCompactSupport g),
       ENNReal.ofReal (2 * ∫ x, f x * g x ∂μ - ∫ x, ‖fderiv ℝ g x‖ ^ 2 ∂μ) := by
