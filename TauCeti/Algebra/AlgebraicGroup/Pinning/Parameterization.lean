@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.ConjugationWeight
-public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Tangent
+public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Scale
+public import TauCeti.Algebra.AlgebraicGroup.Pinning.Isomorphism
+public import TauCeti.Algebra.AlgebraicGroup.Pinning.Reindex
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Groups
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.CharacteristicZero
 import TauCeti.Algebra.AlgebraicGroup.Pinning.Existence
@@ -35,6 +36,9 @@ a parameterization of each simple root group.
   vector to `X_α`.
 * `TauCeti.Pinning.eq_simpleRootHom_iff`: the characterization of `x_α`.
 * `TauCeti.Pinning.ext_simpleRootHom`: a pinning is determined by `T`, `B` and the `x_α`.
+* `TauCeti.Pinning.rescale_simpleRootHom`, `TauCeti.Pinning.reindex_simpleRootHom` and
+  `TauCeti.Pinning.comapOfIso_simpleRootHom`: the parameterizations of a pinning after a change of
+  the root vectors, of the coordinates on the torus, and of the group.
 * `TauCeti.SplitMaximalTorus.existsUnique_pinning_simpleRootHom_eq`: every family of
   parameterizations of the simple root groups comes from a unique pinning.
 * `TauCeti.SplitMaximalTorus.RootGroups.pinning_simpleRootHom`: the pinning given by a system of
@@ -105,7 +109,8 @@ theorem simpleRootHom_surjective : Function.Surjective (p.simpleRootHom α).hom 
     exact (LinearEquiv.map_ne_zero_iff _).mpr (p.rootVector_ne_zero α)
 
 /-- **A pinning is determined by its torus, its Borel subgroup and its parameterizations `x_α`.**
-The simple roots that index the parameterizations are read off from the torus and the Borel subgroup. -/
+The simple roots that index the parameterizations are read off from the torus and the Borel
+subgroup. -/
 theorem ext_simpleRootHom {P Q : Pinning k H r} (htorus : P.torus = Q.torus)
     (hborel : P.borel = Q.borel)
     (hroot : ∀ α (hP : P.torus.IsSimpleRoot P.borel α) (hQ : Q.torus.IsSimpleRoot Q.borel α),
@@ -114,6 +119,37 @@ theorem ext_simpleRootHom {P Q : Pinning k H r} (htorus : P.torus = Q.torus)
   ext_rootVector htorus hborel fun α hP hQ ↦
     (Derivation.cotangentLinearEquiv (R := k) (B := k)).injective <| by
       rw [← derivationComp_simpleRootHom, hroot α hP hQ, derivationComp_simpleRootHom]
+
+/-- **Rescaling a pinning rescales the parameterizations**: for the pinning with root vectors
+`c_α X_α` the parameterization of the root group of `α` is `a ↦ x_α(c_α a)`. -/
+theorem rescale_simpleRootHom (c : (ULift.{u} (Fin r) →₀ ℤ) → kˣ)
+    (α : {α // (p.rescale c).torus.IsSimpleRoot (p.rescale c).borel α}) :
+    (p.rescale c).simpleRootHom α =
+      p.simpleRootHom ⟨α.val, (p.isSimpleRoot_rescale_iff c _).mp α.property⟩ ≫
+        CommHopfAlgCat.ofHom (scaleBialgHom (c α.val : k)) := by
+  rw [eq_comm, eq_simpleRootHom_iff, rescale_rootVector, CommHopfAlgCat.hom_comp,
+    CommHopfAlgCat.hom_ofHom, derivationComp_scaleBialgHom_comp, derivationComp_simpleRootHom,
+    Units.smul_def, map_smul]
+
+/-- **The parameterizations of a reindexed pinning**: for an automorphism `φ` of the character
+lattice, the parameterization at `α` is the original one at `φ.symm α`. -/
+theorem reindex_simpleRootHom
+    (φ : (ULift.{u} (Fin r) →₀ ℤ) ≃+ (ULift.{u} (Fin r) →₀ ℤ))
+    (α : {α // (p.reindex φ).torus.IsSimpleRoot (p.reindex φ).borel α}) :
+    (p.reindex φ).simpleRootHom α =
+      p.simpleRootHom ⟨φ.symm α.val, (p.isSimpleRoot_reindex_iff φ _).mp α.property⟩ := by
+  rw [eq_comm, eq_simpleRootHom_iff, reindex_rootVector, derivationComp_simpleRootHom]
+
+/-- **The parameterizations of a transported pinning** are the original ones followed by the
+isomorphism of groups. -/
+theorem comapOfIso_simpleRootHom {L : CommHopfAlgCat.{u} k} [Algebra.FiniteType k L]
+    [Algebra.Smooth k L] (q : Pinning k L r) (e : H ≅ L)
+    (α : {α // (q.comapOfIso e).torus.IsSimpleRoot (q.comapOfIso e).borel α}) :
+    (q.comapOfIso e).simpleRootHom α =
+      e.hom ≫ q.simpleRootHom ⟨α.val, (q.isSimpleRoot_comapOfIso_iff e _).mp α.property⟩ := by
+  rw [eq_comm, eq_simpleRootHom_iff, comapOfIso_rootVector, CommHopfAlgCat.hom_comp,
+    derivationComp_comp, LinearMap.comp_apply, derivationComp_simpleRootHom]
+  exact (Derivation.cotangentLinearEquiv_dualCotangentMap _ _).symm
 
 end Pinning
 

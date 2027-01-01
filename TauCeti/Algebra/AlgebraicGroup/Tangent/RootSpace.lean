@@ -68,8 +68,6 @@ which `Φ` is read off.
 * `Derivation.endOfPoint_tmul_of_mem_adjointWeightSpace`: a point of `D(M)` acts on the
   `α`-weight submodule by the value of `α` at that point; for the adjoint action on derivations this
   is `Derivation.adDerivation_tmul_of_mem_adjointWeightSpace`.
-* `Derivation.adDerivation_mapDomain_of_mem_adjointWeightSpace`: a rational point `t` of `D(M)` acts
-  on the derivations of weight `α` by `α(t)`.
 * `Derivation.basePointsRepresentation_mapDomain_of_mem_adjointWeightSpace`: a rational point `t` of
   `D(M)` acts on `𝔤_α` itself by the unit `α(t)`.
 * `BialgHom.mem_adjointWeightSpace_iff_adDerivation`: weight-space membership can be tested
@@ -454,22 +452,6 @@ theorem adDerivation_tmul_of_mem_adjointWeightSpace {A : Type*} [CommRing A] [Al
       tangentScalarExtensionEquiv ((a * p.ofConv (MonoidAlgebra.single α (1 : R))) ⊗ₜ[R] x) := by
   rw [adDerivation_pointsMulEquiv_symm_tangentScalarExtensionEquiv, BialgHom.mapDomain_apply,
     WithConv.ofConv_toConv, endOfPoint_tmul_of_mem_adjointWeightSpace π p.ofConv a hx]
-
-/-- **A rational point `t` of `D(M)` acts on the derivations of weight `α` by `α(t)`**, for the
-adjoint action on derivations with values in the base ring. -/
-theorem adDerivation_mapDomain_of_mem_adjointWeightSpace (π : H →ₐc[R] MonoidAlgebra R M)
-    (t : WithConv (MonoidAlgebra R M →ₐ[R] R)) {α : M}
-    {d : Derivation R H (Bialgebra.CounitAlgebra R H R)}
-    (hd : cotangentLinearEquiv.symm d ∈ adjointWeightSpace π α) :
-    adDerivation R ((Bialgebra.CounitAlgebra.pointsMulEquiv R H R).symm (BialgHom.mapDomain π t))
-        d = t.ofConv (MonoidAlgebra.single α (1 : R)) • d := by
-  have h := adDerivation_tmul_of_mem_adjointWeightSpace π t 1 hd
-  have hone (c : R) (x : Module.Dual R (Bialgebra.CotangentSpace R H)) :
-      tangentScalarExtensionEquiv (c ⊗ₜ[R] x) = c • cotangentLinearEquiv (B := R) x := by
-    rw [tangentScalarExtensionEquiv_tmul, Algebra.ofId_self, mapValue_id, LinearMap.id_apply]
-    -- The two sides use the action on values and the action on derivations of the same scalar.
-    rfl
-  rwa [hone, hone, LinearEquiv.apply_symm_apply, one_mul, one_smul] at h
 
 /-- **A rational point `t` of `D(M)` acts on `𝔤_α` by the unit `α(t)`**, for the adjoint action on
 the Lie algebra itself, without scalar extension. -/

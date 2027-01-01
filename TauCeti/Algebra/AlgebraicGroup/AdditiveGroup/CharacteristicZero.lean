@@ -15,6 +15,7 @@ import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Defs
 import TauCeti.Algebra.AlgebraicGroup.OneParameter.Exponential
 import TauCeti.Algebra.AlgebraicGroup.Representation.Tangent
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Convolution
+import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Values
 import TauCeti.LinearAlgebra.SymmetricAlgebra.RankOne
 
 /-!
@@ -171,7 +172,7 @@ theorem surjective_of_coeff_ne_zero [Semiring H] [Bialgebra k H]
 
 /-- **A nontrivial homomorphism from `𝔾ₐ` is a closed immersion** over a field of characteristic
 zero. -/
-theorem surjective_of_ne_unitBialgHom_comp_counitBialgHom [Ring H] [Bialgebra k H]
+theorem surjective_of_ne_unitBialgHom_comp_counitBialgHom [Semiring H] [Bialgebra k H]
     {x : H →ₐc[k] SymmetricAlgebra k k}
     (hx : x ≠ (Bialgebra.unitBialgHom k _).comp (Bialgebra.counitBialgHom k H)) :
     Function.Surjective x := by

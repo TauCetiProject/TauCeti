@@ -19,17 +19,18 @@ import TauCeti.GroupTheory.OrderOfElement.InfiniteOrder
 Let `G` be an affine group of finite type over a field of characteristic zero, with a split maximal
 torus `T`. A vector `X` of `Lie G` of nonzero weight `α` for `T` acts nilpotently on every
 finite-dimensional representation of `G`, hence locally nilpotently on the coordinate ring, because
-a rational point of `T` multiplies it by a scalar that is not a root of unity. So `X` integrates to a
-homomorphism `x(a) = exp(a X)` from `𝔾ₐ` to `G`, and this is the only homomorphism of weight `α`
+a rational point of `T` multiplies it by a scalar that is not a root of unity. So `X` integrates to
+a homomorphism `x(a) = exp(a X)` from `𝔾ₐ` to `G`, and this is the only homomorphism of weight `α`
 whose differential sends the unit tangent vector to `X`.
 
 This determines the systems of root groups `x_i : 𝔾ₐ → G` for a root datum `P` on the characters of
 `T` (`TauCeti.SplitMaximalTorus.RootGroups`) through their root vectors `X_i`. A system is
-determined by the `X_i` (`TauCeti.SplitMaximalTorus.RootGroups.rootVector_injective`). Vectors `X_i` belong to a system exactly when `X_i` has weight `α_i`, the
-bracket `[X_i, X_{-i}]` is the coroot vector `H_i`, and the `X_i` span `Lie G` together with
-`Lie T`. The relation between `x_i`, `x_{-i}` and the coroot `α_i^∨` follows from the bracket, since
-the three vectors form an `sl₂`-triple. If `G` is reductive and every nontrivial weight of `T` on
-`Lie G` is a root of `P`, the last condition is automatic.
+determined by the `X_i` (`TauCeti.SplitMaximalTorus.RootGroups.rootVector_injective`). Vectors
+`X_i` belong to a system exactly when `X_i` has weight `α_i`, the bracket `[X_i, X_{-i}]` is the
+coroot vector `H_i`, and the `X_i` span `Lie G` together with `Lie T`. The
+relation between `x_i`, `x_{-i}` and the coroot `α_i^∨` follows from the bracket, since the three
+vectors form an `sl₂`-triple. If `G` is reductive and every nontrivial weight of `T` on `Lie G` is a
+root of `P`, the last condition is automatic.
 
 ## Main results
 

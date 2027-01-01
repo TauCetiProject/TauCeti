@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.ConjugationWeight
+public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Tangent
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Map
 public import TauCeti.Algebra.Bialgebra.SymmetricAlgebra.Lift
 
 /-!
@@ -21,6 +23,7 @@ through the same character.
 
 * `TauCeti.AdditiveGroup.scaleBialgHom`: the bialgebra endomorphism `x ↦ c x`.
 * `TauCeti.AdditiveGroup.mapDomain_scaleBialgHom_gaPointsMulEquiv_symm`: on points it is `a ↦ c a`.
+* `TauCeti.AdditiveGroup.derivationComp_scaleBialgHom`: its differential is multiplication by `c`.
 * `TauCeti.AdditiveGroup.scaleBialgHom_surjective`: it is surjective for a unit `c`.
 * `BialgHom.HasConjugationWeight.scale`: scaling preserves the weight of a torus action.
 -/
@@ -91,6 +94,28 @@ theorem mapDomain_scaleBialgHom_comp {H : Type*} [Semiring H] [Bialgebra R H]
   rw [BialgHom.mapDomain_comp, MonoidHom.comp_apply, mapDomain_scaleBialgHom_gaPointsMulEquiv_symm]
 
 end Hom
+
+section Tangent
+
+variable {R : Type u} [CommRing R] {B : Type v} [CommRing B] [Algebra R B]
+
+/-- **The differential of multiplication by `c` on `𝔾ₐ`** is multiplication by `c`. -/
+@[simp]
+theorem derivationComp_scaleBialgHom (c : R) (b : B) :
+    derivationComp (B := B) (scaleBialgHom c) (gaTangentLinearEquiv.symm b) =
+      gaTangentLinearEquiv.symm (c • b) := by
+  rw [LinearEquiv.eq_symm_apply, gaTangentLinearEquiv_apply, algEquivSelf_derivationComp_apply,
+    BialgHom.coe_toAlgHom, scaleBialgHom_ι, ← smul_eq_mul, map_smul, Derivation.map_smul, map_smul,
+    ← gaTangentLinearEquiv_apply, LinearEquiv.apply_symm_apply]
+
+/-- Scaling the parameter of `x : 𝔾ₐ → G` by `c` multiplies its tangent vectors by `c`. -/
+theorem derivationComp_scaleBialgHom_comp {H : Type*} [CommRing H] [Bialgebra R H]
+    (x : H →ₐc[R] SymmetricAlgebra R R) (c : R) (b : B) :
+    derivationComp (B := B) ((scaleBialgHom c).comp x) (gaTangentLinearEquiv.symm b) =
+      c • derivationComp (B := B) x (gaTangentLinearEquiv.symm b) := by
+  rw [derivationComp_comp, LinearMap.comp_apply, derivationComp_scaleBialgHom, map_smul, map_smul]
+
+end Tangent
 
 end TauCeti.AdditiveGroup
 
