@@ -173,6 +173,23 @@ theorem le_toReal_iSup₂ {α : Type*} {C : Set α} {f : α → ℝ}
     f a ≤ (⨆ a ∈ C, ENNReal.ofReal (f a)).toReal :=
   (ofReal_le_iff_le_toReal hS).1 (le_iSup₂ (f := fun a _ ↦ ENNReal.ofReal (f a)) a ha)
 
+/-- Some entry of a double family is at least half of its finite positive supremum. -/
+theorem exists_half_toReal_iSup_iSup_le {ι κ : Type*} {u : ι → κ → ℝ}
+    (hu : ∀ i k, 0 ≤ u i k)
+    (hBt : (⨆ i, ⨆ k, ENNReal.ofReal (u i k)) ≠ ∞)
+    (hB0 : 0 < (⨆ i, ⨆ k, ENNReal.ofReal (u i k)).toReal) :
+    ∃ i k, (⨆ i, ⨆ k, ENNReal.ofReal (u i k)).toReal / 2 ≤ u i k := by
+  set B := ⨆ i, ⨆ k, ENNReal.ofReal (u i k)
+  have hhalf : ENNReal.ofReal (B.toReal / 2) < B := by
+    calc ENNReal.ofReal (B.toReal / 2) < ENNReal.ofReal B.toReal :=
+          (ENNReal.ofReal_lt_ofReal_iff hB0).2 (half_lt_self hB0)
+      _ = B := ENNReal.ofReal_toReal hBt
+  obtain ⟨i, hi⟩ := exists_lt_of_lt_ciSup' hhalf
+  obtain ⟨k, hk⟩ := exists_lt_of_lt_ciSup' hi
+  have hval := ENNReal.toReal_mono ENNReal.ofReal_ne_top hk.le
+  rw [ENNReal.toReal_ofReal (by positivity), ENNReal.toReal_ofReal (hu i k)] at hval
+  exact ⟨i, k, hval⟩
+
 end ENNReal
 
 namespace TauCeti

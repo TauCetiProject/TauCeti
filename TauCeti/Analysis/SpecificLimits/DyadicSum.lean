@@ -625,6 +625,13 @@ theorem ofReal_zpow_add_rpow {b : ℝ} (hb : 0 < b) (s : ℝ) (j k : ℤ) :
   rw [zpow_add₀ hb.ne', Real.mul_rpow (by positivity) (by positivity),
     ENNReal.ofReal_mul (by positivity)]
 
+/-- Express the extended nonnegative value of a real dyadic weight as an extended power of two. -/
+theorem _root_.ENNReal.ofReal_two_zpow_rpow (j : ℤ) (a : ℝ) :
+    ENNReal.ofReal (((2 : ℝ) ^ j) ^ a) = (2 : ℝ≥0∞) ^ ((j : ℝ) * a) := by
+  rw [← Real.rpow_intCast, ← Real.rpow_mul (by norm_num),
+    ← ENNReal.ofReal_rpow_of_pos (by norm_num)]
+  norm_num
+
 /-- **Shifting a dyadic weight.** Shifting the index of the weight `2^{lσ}` of a term `y` by `d`
 costs the factor `2^{dσ}`: `∑_{d ∈ S} 2^{(d + l)σ} y = (∑_{d ∈ S} 2^{dσ}) 2^{lσ} y`. -/
 theorem sum_ofReal_two_zpow_add_rpow_mul (σ : ℝ) (S : Finset ℤ) (l : ℤ) (y : ℝ≥0∞) :
