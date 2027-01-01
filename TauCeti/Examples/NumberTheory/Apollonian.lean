@@ -17,6 +17,7 @@ import Mathlib.Tactic.FinCases
   does not satisfy the Descartes equation and `(1, -2, -2, -3)` satisfies it with negative sum.
 * The swaps carry `(-1, 2, 2, 3)` to `(15, 2, 2, 3)`, and to `(-1, 2, 6, 11)` in two steps. So
   `(-1, 2, 2, 3)` is the root quadruple of the orbit of `(-1, 2, 6, 11)`.
+* The bends in this orbit have exactly the residues 2, 3, 6, 11, 14, 15, 18 and 23 modulo 24.
 * The orbits are orbits for swaps in place: the permuted quadruple `(2, -1, 2, 3)` is not in the
   orbit of `(-1, 2, 2, 3)`.
 * The quadruple `(-2, 4, 4, 6)` is integral but not primitive, and nor is any quadruple in its
@@ -93,5 +94,55 @@ example {b : Fin 4 → ℝ} (hb : b ∈ apollonianOrbit (Int.cast ∘ ![(-1 : �
   rw [apollonianOrbit_intCast_comp] at hb
   obtain ⟨c, -, rfl⟩ := hb
   exact ⟨c i, Function.comp_apply⟩
+
+/-! ## Bend residues modulo 24 -/
+
+private theorem sum_emod_and_apply_emod_of_mem_apollonianOrbit {a : Fin 4 → ℤ}
+    (ha : a ∈ apollonianOrbit ![(-1 : ℤ), 2, 2, 3]) :
+    (∑ j, a j) % 2 = 0 ∧ (∑ j, a j) % 3 ≠ 2 ∧
+      ∀ i, a i % 3 ≠ 1 ∧ 2 ≤ a i % 4 := by
+  induction ha using apollonianOrbit_induction with
+  | self => decide
+  | swap i b _ ih =>
+    obtain ⟨he, hs, hb⟩ := ih
+    have hi := hb i
+    rw [sum_descartesSwap]
+    refine ⟨by omega, by omega, fun j => ?_⟩
+    by_cases h : j = i
+    · subst j
+      rw [descartesSwap_apply_self_eq]
+      refine ⟨by omega, ?_⟩
+      rw [show 2 * (∑ j, b j) - 3 * b i =
+        b i + ((∑ j, b j) / 2 - b i) * 4 by omega, Int.add_mul_emod_self_right]
+      exact hi.2
+    · rw [descartesSwap_apply_of_ne h]
+      exact hb j
+
+/-- For the unit disc packing with root quadruple `(-1, 2, 2, 3)`, the bends in its orbit
+have exactly the residues 2, 3, 6, 11, 14, 15, 18 and 23 modulo 24. -/
+theorem setOf_emod_twentyFour_apollonianOrbit_neg_one_two_two_three :
+    {r : ℤ | ∃ a ∈ apollonianOrbit ![(-1 : ℤ), 2, 2, 3], ∃ i, a i % 24 = r} =
+      {2, 3, 6, 11, 14, 15, 18, 23} := by
+  ext r
+  simp only [Set.mem_ofPred_eq, Set.mem_insert_iff, Set.mem_singleton_iff]
+  constructor
+  · rintro ⟨a, ha, i, rfl⟩
+    have hi := (sum_emod_and_apply_emod_of_mem_apollonianOrbit ha).2.2 i
+    omega
+  · let a := ![(-1 : ℤ), 2, 2, 3]
+    rintro (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl)
+    · exact ⟨a, by simp [a], 1, by decide⟩
+    · exact ⟨a, by simp [a], 3, by decide⟩
+    · exact ⟨descartesSwap 1 a, by simp [a], 1, by
+        simp [a, descartesSwap_apply_self_eq, Fin.sum_univ_four]⟩
+    · exact ⟨descartesSwap 3 (descartesSwap 0 a), by simp [a], 3, by
+        simp [a, descartesSwap_apply_self_eq, Fin.sum_univ_four]⟩
+    · exact ⟨descartesSwap 1 (descartesSwap 0 a), by simp [a], 1, by
+        simp [a, descartesSwap_apply_self_eq, Fin.sum_univ_four]⟩
+    · exact ⟨descartesSwap 0 a, by simp [a], 0, by
+        simp [a, descartesSwap_apply_self_eq, Fin.sum_univ_four]⟩
+    · exact ⟨descartesSwap 1 (descartesSwap 3 (descartesSwap 1 a)), by simp [a], 1, by
+        simp [a, descartesSwap_apply_self_eq, Fin.sum_univ_four]⟩
+    · exact ⟨a, by simp [a], 0, by decide⟩
 
 end TauCeti.Examples.NumberTheory.Apollonian
