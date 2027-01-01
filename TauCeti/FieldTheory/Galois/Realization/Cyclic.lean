@@ -9,7 +9,6 @@ public import Mathlib.GroupTheory.SpecificGroups.Cyclic
 public import Mathlib.NumberTheory.Cyclotomic.Gal
 public import TauCeti.FieldTheory.Galois.Realization
 import Mathlib.FieldTheory.KummerExtension
-import Mathlib.RingTheory.Polynomial.Cyclotomic.Expand
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 import TauCeti.FieldTheory.Galois.Cyclic.Basic
 import TauCeti.FieldTheory.GaloisGroups.Cubic
@@ -268,16 +267,32 @@ theorem fieldRealization_mulEquiv_squaring :
   haveI : IsGalois K L := IsCyclotomicExtension.isGalois {5} K L
   FieldRealization.ofGenerator_mulEquiv_self ..
 
+include h in
+/-- The splitting field of `Φ₅` is a fifth cyclotomic extension of `K`, when `Φ₅` is irreducible. -/
+private theorem isCyclotomicExtension_splittingField :
+    IsCyclotomicExtension {5} K (cyclotomic 5 K).SplittingField :=
+  have : Fact (Nat.Prime 5) := ⟨Nat.prime_five⟩
+  have : NeZero ((5 : ℕ) : K) := ⟨natCast_ne_zero_of_irreducible_cyclotomic (by norm_num) h⟩
+  -- `CyclotomicField n K` is by definition `(cyclotomic n K).SplittingField`.
+  CyclotomicField.isCyclotomicExtension 5 K
+
 /-- **`Φ₅ = Y⁴ + Y³ + Y² + Y + 1` realizes the cyclic group of order four** when it is irreducible
 over `K` (for instance over `ℚ`, by `cyclotomic.irreducible_rat`). Its splitting field is a fifth
 cyclotomic extension of `K`, realized by `TauCeti.CyclotomicFive.fieldRealization`. -/
 def polynomialRealization :
     PolynomialRealization (cyclotomic 5 K) (Multiplicative (ZMod 4)) :=
-  have : Fact (Nat.Prime 5) := ⟨Nat.prime_five⟩
-  have : NeZero ((5 : ℕ) : K) := ⟨natCast_ne_zero_of_irreducible_cyclotomic (by norm_num) h⟩
-  have : IsCyclotomicExtension {5} K (cyclotomic 5 K).SplittingField :=
-    CyclotomicField.isCyclotomicExtension 5 K
-  ⟨separable_cyclotomic 5 K, (fieldRealization _ h).mulEquiv⟩
+  have := isCyclotomicExtension_splittingField h
+  ⟨separable_cyclotomic_of_irreducible h, (fieldRealization _ h).mulEquiv⟩
+
+/-- The automorphisms of the splitting field of `Φ₅` given by
+`TauCeti.CyclotomicFive.polynomialRealization` are those given by
+`TauCeti.CyclotomicFive.fieldRealization`. -/
+theorem polynomialRealization_mulEquiv_symm_apply
+    [IsCyclotomicExtension {5} K (cyclotomic 5 K).SplittingField] (g : Multiplicative (ZMod 4))
+    (x : (cyclotomic 5 K).SplittingField) :
+    (polynomialRealization h).mulEquiv.symm g x = (fieldRealization _ h).mulEquiv.symm g x :=
+  -- `Polynomial.Gal` is by definition the group of automorphisms of the splitting field.
+  (rfl)
 
 /-- The generator of the realization `TauCeti.CyclotomicFive.polynomialRealization` squares each
 root of `Φ₅`. -/
@@ -285,17 +300,13 @@ theorem polynomialRealization_mulEquiv_symm_ofAdd_one_apply
     {x : (cyclotomic 5 K).SplittingField}
     (hx : x ∈ (cyclotomic 5 K).rootSet (cyclotomic 5 K).SplittingField) :
     (polynomialRealization h).mulEquiv.symm (.ofAdd 1) x = x ^ 2 := by
-  have : Fact (Nat.Prime 5) := ⟨Nat.prime_five⟩
-  have : NeZero ((5 : ℕ) : K) := ⟨natCast_ne_zero_of_irreducible_cyclotomic (by norm_num) h⟩
-  have : IsCyclotomicExtension {5} K (cyclotomic 5 K).SplittingField :=
-    CyclotomicField.isCyclotomicExtension 5 K
-  have := NeZero.of_faithfulSMul K (cyclotomic 5 K).SplittingField 5
+  have := isCyclotomicExtension_splittingField h
   have hx5 : x ^ 5 = 1 := by
     obtain ⟨-, hx⟩ := mem_rootSet'.mp hx
-    rw [aeval_def, eval₂_eq_eval_map, map_cyclotomic, ← IsRoot.def, isRoot_cyclotomic_iff] at hx
-    exact hx.pow_eq_one
-  exact (DFunLike.congr_fun (fieldRealization_mulEquiv_symm_ofAdd_one _ h) x).trans
-    (squaring_apply_of_pow_eq_one _ h hx5)
+    rw [aeval_def, eval₂_eq_eval_map, map_cyclotomic] at hx
+    exact isRoot_of_unity_of_root_cyclotomic (by simp) hx
+  rw [polynomialRealization_mulEquiv_symm_apply, fieldRealization_mulEquiv_symm_ofAdd_one,
+    squaring_apply_of_pow_eq_one _ h hx5]
 
 end CyclotomicFive
 
