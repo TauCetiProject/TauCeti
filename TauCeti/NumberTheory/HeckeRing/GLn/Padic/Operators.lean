@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.HeckeRing.AntiInvolution
 public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Minuscule
 public import TauCeti.NumberTheory.HeckeRing.GLn.Padic.PolynomialRing
 
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
 import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Inversion
 
 /-!
@@ -23,7 +23,8 @@ spherical Hecke ring as its localization away from `T_n`, the spherical Hecke ri
 generated as a ring by `T_1, …, T_n` and `T_n' = T_n⁻¹`. The operators `T_1, …, T_n` alone do not
 generate it for `n > 0`, as their double cosets have entries in `ℤ_p`.
 
-The operators are defined for every `r`; for `r ≥ n` they are equal to `T_n`.
+The operators are defined for every `r`; for `r ≥ n` they are equal to `T_n` and `T_n'`
+respectively.
 
 ## Main definitions
 
@@ -32,9 +33,9 @@ The operators are defined for every `r`; for `r ≥ n` they are equal to `T_n`.
 
 ## Main results
 
-* `HeckeRing.GLn.mk_diagonal_comp_perm`: the double coset of a diagonal matrix does not depend on
-  the order of its entries.
-* `HeckeRing.GLn.padicHeckeOperatorInv_mul_padicHeckeOperator`: `T_r' T_n = T_{n-r}`.
+* `HeckeRing.GLn.padicHeckeOperatorInv_mul_padicHeckeOperator_self`,
+  `HeckeRing.GLn.padicHeckeOperatorInv_eq`: `T_r' T_n = T_{n-r}`, that is `T_r' = T_n' T_{n-r}`.
+* `HeckeRing.GLn.heckeLinearEquiv_inv_padicHeckeOperator`: inversion sends `T_r` to `T_r'`.
 * `HeckeRing.GLn.closure_padicHeckeOperator`: generation of the spherical Hecke ring over `ℤ`.
 
 ## References
@@ -54,19 +55,6 @@ open scoped HeckeCosetModule
 namespace HeckeRing.GLn
 
 variable (n p : ℕ) [Fact p.Prime]
-
-variable {n p} in
-/-- **The double coset of a diagonal matrix does not depend on the order of its entries.** -/
-theorem mk_diagonal_comp_perm (t : Fin n → ℚ_[p]ˣ) (σ : Equiv.Perm (Fin n)) :
-    HeckeCoset.mk (GLPadicInt (Fin n) p) (GLPadicInt (Fin n) p)
-        (⟨GeneralLinearGroup.diagonal (t ∘ σ), Submonoid.mem_top _⟩ :
-          (⊤ : Submonoid (GL (Fin n) ℚ_[p]))) =
-      HeckeCoset.mk (GLPadicInt (Fin n) p) (GLPadicInt (Fin n) p)
-        ⟨GeneralLinearGroup.diagonal t, Submonoid.mem_top _⟩ := by
-  refine HeckeCoset.mk_eq_mk_of_mem ?_
-  rw [glPadicInt_eq_integralGL]
-  exact doubleCoset_diagGL_comp_perm (algebraMap ℤ_[p] ℚ_[p]) t σ ▸
-    DoubleCoset.mem_doubleCoset_self _ _ _
 
 variable {n p} in
 /-- The matrix `diag(p, …, p)` with all `n` entries `p` is the scalar matrix `p I`. -/
@@ -108,6 +96,42 @@ theorem padicHeckeOperator_zero : padicHeckeOperator n p S 0 = 1 := by
   exact congrArg (HeckeCosetModule.single S · 1)
     (HeckeCoset.mk_congr_val (minusculeDiag_zero (padicPrimeUnit p) n))
 
+/-- `T_0' = 1`. -/
+@[simp]
+theorem padicHeckeOperatorInv_zero : padicHeckeOperatorInv n p S 0 = 1 := by
+  rw [padicHeckeOperatorInv, HeckeCosetModule.one_def, HeckeCoset.one_def]
+  exact congrArg (HeckeCosetModule.single S · 1)
+    (HeckeCoset.mk_congr_val (by rw [minusculeDiag_zero, inv_one]))
+
+variable {n} in
+/-- `T_r = T_n` for `r ≥ n`. -/
+theorem padicHeckeOperator_of_le {r : ℕ} (hr : n ≤ r) :
+    padicHeckeOperator n p S r = padicHeckeOperator n p S n := by
+  simp only [padicHeckeOperator, minusculeDiag_of_le _ hr, minusculeDiag_of_le _ le_rfl]
+
+variable {n} in
+/-- `T_r' = T_n'` for `r ≥ n`. -/
+theorem padicHeckeOperatorInv_of_le {r : ℕ} (hr : n ≤ r) :
+    padicHeckeOperatorInv n p S r = padicHeckeOperatorInv n p S n := by
+  simp only [padicHeckeOperatorInv, minusculeDiag_of_le _ hr, minusculeDiag_of_le _ le_rfl]
+
+open HeckeAntiInvolution in
+/-- **Inversion sends `T_r` to `T_r'`.** -/
+@[simp]
+theorem heckeLinearEquiv_inv_padicHeckeOperator (r : ℕ) :
+    (HeckeAntiInvolution.inv (GLPadicInt (Fin n) p)).heckeLinearEquiv S
+        (padicHeckeOperator n p S r) = padicHeckeOperatorInv n p S r := by
+  rw [padicHeckeOperator, heckeLinearEquiv_single, onHeckeCoset_mk]
+  exact congrArg (HeckeCosetModule.single S · 1) (HeckeCoset.mk_congr_val (inv_bar _ _))
+
+/-- **Inversion sends `T_r'` to `T_r`.** -/
+@[simp]
+theorem heckeLinearEquiv_inv_padicHeckeOperatorInv (r : ℕ) :
+    (HeckeAntiInvolution.inv (GLPadicInt (Fin n) p)).heckeLinearEquiv S
+        (padicHeckeOperatorInv n p S r) = padicHeckeOperator n p S r := by
+  rw [← heckeLinearEquiv_inv_padicHeckeOperator,
+    HeckeAntiInvolution.heckeLinearEquiv_heckeLinearEquiv]
+
 /-- `T_n` is the central unit `[K (p I) K]`. -/
 theorem padicHeckeOperator_self : padicHeckeOperator n p S n = padicScalarUnit n p S := by
   rw [padicHeckeOperator, val_padicScalarUnit_eq_single]
@@ -121,10 +145,23 @@ theorem padicHeckeOperatorInv_self :
   exact congrArg (HeckeCosetModule.single S · 1)
     (HeckeCoset.mk_congr_val (congrArg (·⁻¹) minusculeDiag_padicPrimeUnit_self))
 
+/-- `T_n' T_n = 1`. -/
+@[simp]
+theorem padicHeckeOperatorInv_self_mul_padicHeckeOperator_self :
+    padicHeckeOperatorInv n p S n * padicHeckeOperator n p S n = 1 := by
+  rw [padicHeckeOperatorInv_self, padicHeckeOperator_self, Units.inv_mul]
+
+/-- `T_n T_n' = 1`. -/
+@[simp]
+theorem padicHeckeOperator_self_mul_padicHeckeOperatorInv_self :
+    padicHeckeOperator n p S n * padicHeckeOperatorInv n p S n = 1 := by
+  rw [padicHeckeOperatorInv_self, padicHeckeOperator_self, Units.mul_inv]
+
 variable {n} in
-/-- **The double coset of an inverse Hecke matrix**: `T_r' T_n = T_{n-r}`, that is
-`T_r' = T_n⁻¹ T_{n-r}`. For `r ≥ n` both sides are the identity, with `n - r = 0`. -/
-theorem padicHeckeOperatorInv_mul_padicHeckeOperator (r : ℕ) :
+/-- **The double coset of an inverse Hecke matrix**: `T_r' T_n = T_{n-r}`; see
+`padicHeckeOperatorInv_eq` for the form `T_r' = T_n' T_{n-r}`. For `r ≥ n` both sides are the
+identity, with `n - r = 0`. -/
+theorem padicHeckeOperatorInv_mul_padicHeckeOperator_self (r : ℕ) :
     padicHeckeOperatorInv n p S r * padicHeckeOperator n p S n =
       padicHeckeOperator n p S (n - r) := by
   have hc := minusculeDiag_self_mem_center (padicPrimeUnit p) n
@@ -137,6 +174,26 @@ theorem padicHeckeOperatorInv_mul_padicHeckeOperator (r : ℕ) :
   rw [glPadicInt_eq_integralGL]
   exact h
 
+variable {n} in
+/-- **The double coset of an inverse Hecke matrix through the operators `T_r`**:
+`T_r' = T_n' T_{n-r}`, where `T_n' = T_n⁻¹`. -/
+theorem padicHeckeOperatorInv_eq (r : ℕ) :
+    padicHeckeOperatorInv n p S r =
+      padicHeckeOperatorInv n p S n * padicHeckeOperator n p S (n - r) := by
+  have hc := minusculeDiag_self_mem_center (padicPrimeUnit p) n
+  have hmul : (minusculeDiag (padicPrimeUnit p) n r)⁻¹ * minusculeDiag (padicPrimeUnit p) n n =
+      minusculeDiag (padicPrimeUnit p) n n * (minusculeDiag (padicPrimeUnit p) n r)⁻¹ :=
+    mem_center_iff.mp hc _
+  -- `T_n` is central, as the double coset of a central matrix
+  have hcomm : padicHeckeOperatorInv n p S r * padicHeckeOperator n p S n =
+      padicHeckeOperator n p S n * padicHeckeOperatorInv n p S r := by
+    rw [padicHeckeOperatorInv, padicHeckeOperator,
+      HeckeCosetModule.single_mul_single_of_mem_normalizer_right S (center_le_normalizer _ hc),
+      HeckeCosetModule.single_mul_single_of_mem_normalizer S (center_le_normalizer _ hc)]
+    exact congrArg (HeckeCosetModule.single S · 1) (HeckeCoset.mk_congr_val hmul)
+  rw [← padicHeckeOperatorInv_mul_padicHeckeOperator_self, hcomm, ← _root_.mul_assoc,
+    padicHeckeOperatorInv_self_mul_padicHeckeOperator_self, _root_.one_mul]
+
 /-- The integral inclusion and the polynomial presentation send the variable `X k` to
 `T_{k+1}`. -/
 theorem padicIntegralToRationalRingHom_polynomialRingPadicEquiv_X (k : Fin n) :
@@ -144,9 +201,15 @@ theorem padicIntegralToRationalRingHom_polynomialRingPadicEquiv_X (k : Fin n) :
       padicHeckeOperator n p ℤ (k + 1) := by
   rw [polynomialRingPadicEquiv_X, padicIntegralToRationalRingHom_single, HeckeCoset.map_mk,
     padicHeckeOperator, minusculeDiag_def]
-  refine congrArg (HeckeCosetModule.single ℤ · 1) (Eq.trans (HeckeCoset.mk_congr_val ?_)
-    (mk_diagonal_comp_perm (fun i : Fin n ↦ if (i : ℕ) < k + 1 then padicPrimeUnit p else 1)
-      Fin.revPerm))
+  have hperm : HeckeCoset.mk (GLPadicInt (Fin n) p) (GLPadicInt (Fin n) p)
+      (⟨GeneralLinearGroup.diagonal ((fun i : Fin n ↦ if (i : ℕ) < k + 1 then padicPrimeUnit p
+        else 1) ∘ Fin.revPerm), Submonoid.mem_top _⟩ : (⊤ : Submonoid (GL (Fin n) ℚ_[p]))) =
+      HeckeCoset.mk (GLPadicInt (Fin n) p) (GLPadicInt (Fin n) p)
+        ⟨GeneralLinearGroup.diagonal fun i : Fin n ↦ if (i : ℕ) < k + 1 then padicPrimeUnit p
+          else 1, Submonoid.mem_top _⟩ := by
+    rw [glPadicInt_eq_integralGL]
+    exact mk_diagonal_comp_perm _ _
+  refine congrArg (HeckeCosetModule.single ℤ · 1) (Eq.trans (HeckeCoset.mk_congr_val ?_) hperm)
   rw [Submonoid.coe_inclusion]
   refine congrArg GeneralLinearGroup.diagonal (funext fun i ↦ ?_)
   have hi : (Fin.rev i : ℕ) < k + 1 ↔ ¬ (i : ℕ) < n - 1 - k := by
