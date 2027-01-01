@@ -18,7 +18,7 @@ import TauCeti.RingTheory.AdicCompletion.Pi
 import TauCeti.RingTheory.AdicCompletion.Principal
 import TauCeti.RingTheory.AdicCompletion.Regular.Basic
 import TauCeti.RingTheory.Ideal.Operations
-import TauCeti.RingTheory.KrullDimension.Basic
+import TauCeti.RingTheory.KrullDimension.LocalRing
 import TauCeti.RingTheory.Valuation.FinsetDvd
 import TauCeti.RingTheory.Valuation.AdicSeparated
 
@@ -197,8 +197,10 @@ theorem ringKrullDim_span_singleton_eq_one (ht0 : t ≠ 0) (ht : ¬IsUnit t) :
     have ⟨_, hb⟩ := h.mul_inv_cancel hτ0
     hτ (IsUnit.of_mul_eq_one _ hb)
   refine ringKrullDim_eq_one_iff_of_isLocalRing_isDomain.mpr
-    ⟨hfield, fun x hx ↦ Ring.KrullDimLE.maximalIdeal_le_radical ?_⟩
-  rwa [ne_eq, span_singleton_eq_bot]
+    ⟨hfield, fun x hx y hy ↦ ?_⟩
+  obtain ⟨n, hn⟩ := TauCeti.IsLocalRing.exists_dvd_pow_of_ringKrullDim_le_one
+    (Ring.krullDimLE_iff.mp inferInstance) (mem_nonZeroDivisors_of_ne_zero hx) hy
+  exact ⟨n, mem_span_singleton.mpr hn⟩
 
 end RankOne
 

@@ -42,8 +42,6 @@ all maximal when `R ⧸ q` has dimension at most one.
   Krull dimension is injective if and only if its target has at least the same dimension.
 * `FiniteMultiplicity.of_not_isUnit_of_krullDimLE_one`: in a domain of dimension at most one, a
   nonunit has finite multiplicity in every nonzero element.
-* `Ring.KrullDimLE.maximalIdeal_le_radical`: in a local domain of dimension at most one, the
-  radical of every nonzero ideal contains the maximal ideal.
 * `Ideal.isMaximal_of_lt_of_krullDimLE_one`: if `R ⧸ q` has dimension at most one, every prime
   strictly containing the prime `q` is maximal.
 -/
@@ -144,16 +142,6 @@ theorem FiniteMultiplicity.of_not_isUnit_of_krullDimLE_one {R : Type*} [CommRing
   have ht0 : t ^ k ≠ 0 := pow_ne_zero k fun ht0 => ha (zero_dvd_iff.mp (by simpa [ht0] using h 1))
   have hs' : s = t * (d * c) := mul_right_cancel₀ ht0 (by rw [← hc, hd]; ring)
   exact hs (hs' ▸ m.mul_mem_right _ htm)
-
-/-- In a local domain of dimension at most one, the radical of every nonzero ideal contains the
-maximal ideal, since the maximal ideal is the only nonzero prime. -/
-theorem Ring.KrullDimLE.maximalIdeal_le_radical {R : Type*} [CommRing R] [IsLocalRing R]
-    [NoZeroDivisors R] [Ring.KrullDimLE 1 R] {I : Ideal R} (hI : I ≠ ⊥) :
-    IsLocalRing.maximalIdeal R ≤ I.radical := by
-  rw [Ideal.radical_eq_sInf]
-  refine le_sInf fun J ⟨hIJ, hJ⟩ ↦ ?_
-  have hJ0 : J ≠ ⊥ := fun h ↦ hI (le_bot_iff.mp (h ▸ hIJ))
-  exact (IsLocalRing.eq_maximalIdeal (hJ.isMaximal_of_ne_bot hJ0)).ge
 
 /-- If `R ⧸ q` has dimension at most one, every prime strictly containing the prime `q` is
 maximal. -/

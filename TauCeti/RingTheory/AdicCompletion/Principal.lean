@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.KrullDimension.Basic
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 public import TauCeti.RingTheory.AdicCompletion.Pow
 
-import TauCeti.RingTheory.KrullDimension.Basic
+import TauCeti.RingTheory.KrullDimension.LocalRing
 
 /-!
 # Completeness for a principal subideal
@@ -111,9 +111,10 @@ completeness along every nonunit `s`. -/
 theorem IsAdicComplete.span_singleton_of_krullDimLE_one [IsLocalRing R] [IsDomain R]
     [Ring.KrullDimLE 1 R] {s t : R} [IsAdicComplete (Ideal.span {t}) M] (hs : ¬IsUnit s)
     (ht : t ≠ 0) : IsAdicComplete (Ideal.span {s}) M :=
-  have ⟨_, hk⟩ := Ring.KrullDimLE.maximalIdeal_le_radical (I := Ideal.span {t})
-    (by rwa [ne_eq, Ideal.span_singleton_eq_bot]) ((IsLocalRing.mem_maximalIdeal s).mpr hs)
-  .span_singleton_of_pow_mem hk
+  have ⟨_, hk⟩ := TauCeti.IsLocalRing.exists_dvd_pow_of_ringKrullDim_le_one
+    (Ring.krullDimLE_iff.mp ‹_›) (mem_nonZeroDivisors_of_ne_zero ht)
+    ((IsLocalRing.mem_maximalIdeal s).mpr hs)
+  .span_singleton_of_pow_mem (Ideal.mem_span_singleton.mpr hk)
 
 /-- In a local domain of dimension at most one, for instance a valuation ring of rank one, all
 nonzero nonunits define the same notion of adic completeness. -/
