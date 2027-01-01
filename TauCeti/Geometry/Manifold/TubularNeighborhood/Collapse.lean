@@ -81,7 +81,8 @@ def normalCollapse (f : SmoothEmbedding I J ∞ M N)
   have : IsContinuousRiemannianBundle P ν :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := 0)
   have := compactSpace_discBundle ℝ P ν
-  exact (f.isOpenEmbedding_tube hdim).continuous_thomSpaceCollapse_onePoint
+  exact IsOpenEmbedding.continuous_thomSpaceCollapse_onePoint (E := ν)
+    (f.isOpenEmbedding_tube hdim)
 
 /-- The collapse onto the Thom space of the normal bundle is the general Thom collapse along the
 tube. -/
