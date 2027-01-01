@@ -40,6 +40,8 @@ so that the statements are symmetric in the two rulings.
 
 * `TauCeti.comp_ne_of_mk_mem_bidegreeMarkedSphereModuli`: a sphere of one ruling class does not
   factor through one of the other.
+* `TauCeti.abs_intersectionForm_mapFundamentalClass_eq_of_mk_mem_bidegreeMarkedSphereModuli`:
+  spheres of bidegrees `(m, n)` and `(p, q)` have intersection number `±(m q + n p)`.
 * `TauCeti.abs_intersectionForm_mapFundamentalClass_eq_one_of_mk_mem_bidegreeMarkedSphereModuli`:
   spheres of the two ruling classes have intersection number `±1`.
 * `TauCeti.existsUnique_mem_range_inter_range_of_mk_mem_bidegreeMarkedSphereModuli`: embedded
@@ -122,19 +124,19 @@ theorem comp_ne_of_mk_mem_bidegreeMarkedSphereModuli (hmn : m * n = 0) (hadd : m
   · have := hu₁.symm.trans (key _ contMDiff_fst hv₁)
     omega
 
-/-- **The two ruling classes have intersection number one.** For any almost complex structure on
-`S² × S²`, pseudoholomorphic spheres `u` and `v` of bidegrees `(m, n)` and `(n, m)`, where `(m, n)`
-is `(1, 0)` or `(0, 1)`, satisfy `|u_*[S²] · v_*[S²]| = 1` for either orientation of `S² × S²`. The
-spheres need not be embedded. -/
-theorem abs_intersectionForm_mapFundamentalClass_eq_one_of_mk_mem_bidegreeMarkedSphereModuli
-    (o : HomologicalOrientation (OnePoint ℂ × OnePoint ℂ) (ℂ × ℂ) 4) (hmn : m * n = 0)
-    (hadd : m + n = 1) (hu : Quotient.mk _ (u, z) ∈ bidegreeMarkedSphereModuli J m n)
-    (hv : Quotient.mk _ (v, w) ∈ bidegreeMarkedSphereModuli J n m) :
+/-- **The intersection number of two spheres of given bidegrees.** For any almost complex structure
+on `S² × S²`, pseudoholomorphic spheres `u` and `v` of bidegrees `(m, n)` and `(p, q)` satisfy
+`|u_*[S²] · v_*[S²]| = |m q + n p|` for either orientation of `S² × S²`. The spheres need not be
+embedded. -/
+theorem abs_intersectionForm_mapFundamentalClass_eq_of_mk_mem_bidegreeMarkedSphereModuli
+    (o : HomologicalOrientation (OnePoint ℂ × OnePoint ℂ) (ℂ × ℂ) 4) {p q : ℤ}
+    (hu : Quotient.mk _ (u, z) ∈ bidegreeMarkedSphereModuli J m n)
+    (hv : Quotient.mk _ (v, w) ∈ bidegreeMarkedSphereModuli J p q) :
     |o.intersectionForm finrank_real_complex_prod rfl
       ((complexHomologicalOrientation (OnePoint ℂ)).mapFundamentalClass
         Complex.finrank_real_complex u.toContinuousMap)
       ((complexHomologicalOrientation (OnePoint ℂ)).mapFundamentalClass
-        Complex.finrank_real_complex v.toContinuousMap)| = 1 := by
+        Complex.finrank_real_complex v.toContinuousMap)| = |m * q + n * p| := by
   have hus := (mk_mem_bidegreeMarkedSphereModuli_iff.1 hu).1.of_le (m := 1) (by simp)
   have hvs := (mk_mem_bidegreeMarkedSphereModuli_iff.1 hv).1.of_le (m := 1) (by simp)
   obtain ⟨hu₁, hu₂⟩ := degree_comp_toContinuousMap_of_mk_mem hu
@@ -154,6 +156,21 @@ theorem abs_intersectionForm_mapFundamentalClass_eq_one_of_mk_mem_bidegreeMarked
     v.toContinuousMap)).trans ?_
   rw [hd _ (contMDiff_fst.comp hus), hd _ (contMDiff_snd.comp hvs),
     hd _ (contMDiff_snd.comp hus), hd _ (contMDiff_fst.comp hvs), hu₁, hu₂, hv₁, hv₂]
+
+/-- **The two ruling classes have intersection number one.** For any almost complex structure on
+`S² × S²`, pseudoholomorphic spheres `u` and `v` of bidegrees `(m, n)` and `(n, m)`, where `(m, n)`
+is `(1, 0)` or `(0, 1)`, satisfy `|u_*[S²] · v_*[S²]| = 1` for either orientation of `S² × S²`. The
+spheres need not be embedded. -/
+theorem abs_intersectionForm_mapFundamentalClass_eq_one_of_mk_mem_bidegreeMarkedSphereModuli
+    (o : HomologicalOrientation (OnePoint ℂ × OnePoint ℂ) (ℂ × ℂ) 4) (hmn : m * n = 0)
+    (hadd : m + n = 1) (hu : Quotient.mk _ (u, z) ∈ bidegreeMarkedSphereModuli J m n)
+    (hv : Quotient.mk _ (v, w) ∈ bidegreeMarkedSphereModuli J n m) :
+    |o.intersectionForm finrank_real_complex_prod rfl
+      ((complexHomologicalOrientation (OnePoint ℂ)).mapFundamentalClass
+        Complex.finrank_real_complex u.toContinuousMap)
+      ((complexHomologicalOrientation (OnePoint ℂ)).mapFundamentalClass
+        Complex.finrank_real_complex v.toContinuousMap)| = 1 := by
+  rw [abs_intersectionForm_mapFundamentalClass_eq_of_mk_mem_bidegreeMarkedSphereModuli o hu hv]
   rcases mul_eq_zero.1 hmn with rfl | rfl
   · obtain rfl : n = 1 := by omega
     norm_num

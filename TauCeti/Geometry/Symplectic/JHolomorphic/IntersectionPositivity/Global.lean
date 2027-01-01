@@ -22,6 +22,7 @@ import TauCeti.Geometry.Symplectic.JHolomorphic.IntersectionPositivity.CriticalB
 import TauCeti.Geometry.Symplectic.JHolomorphic.RiemannSurface
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.LocalIndex
 import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Regularity
+import TauCeti.Topology.DerivedSet
 import TauCeti.Topology.OpenPartialHomeomorph.Continuity
 
 /-!
@@ -511,9 +512,9 @@ theorem eventually_ne_of_eventually_isolated_of_isPseudoholomorphic (hE : finran
     rw [frameCurve, frameCurve, h₁, h₂, Φ.symm.injective.eq_iff]
     exact ⟨hq, (extChartAt I (f a)).injOn.eq_iff hq₁ hq₂⟩
   have hsymm := e.tendsto_symm_nhdsNE heab
-  have key := eventually_ne_of_eventually_isolated_of_cauchyRiemann h.structure_contDiffAt
-    h.structure_center h.sq_eq h.contDiffAt_left h.cauchyRiemann_left h.contDiffAt_right
-    h.cauchyRiemann_right h.apply_eq (by
+  have key := eventually_ne_of_eventually_isolated_of_cauchyRiemann
+    (by simp [finrank_real_of_complex]) h.structure_contDiffAt h.sq_eq h.contDiffAt_left
+    h.cauchyRiemann_left h.contDiffAt_right h.cauchyRiemann_right h.apply_eq (by
       filter_upwards [hsymm.eventually (hiso.and (hs.eventually_nhds.filter_mono
         nhdsWithin_le_nhds)), mem_nhdsWithin_of_mem_nhds (e.open_target.mem_nhds
           (e.map_source heab))] with q hq hqt heq
@@ -540,11 +541,7 @@ private theorem accPt_of_germFactorsThrough {a : S₁} {b : S₂}
   have : PerfectSpace S₂ := ChartedSpace.perfectSpace (H := ℂ)
   have : (𝓝[≠] b).NeBot := perfectSpace_iff_forall_not_isolated.1 this b
   obtain ⟨φ, rfl, hφ, hφg⟩ := RiemannSurface.germFactorsThrough_iff.1 h
-  have ht : Tendsto (fun y ↦ (φ y, y)) (𝓝[≠] b) (𝓝[≠] (φ b, b)) := tendsto_nhdsWithin_iff.2
-    ⟨(hφ.self_of_nhds.continuousAt.prodMk continuousAt_id).tendsto.mono_left nhdsWithin_le_nhds,
-      eventually_mem_nhdsWithin.mono fun _ h h' ↦ h (congrArg Prod.snd h')⟩
-  exact accPt_iff_frequently_nhdsNE.2 (ht.frequently
-    ((hφg.mono fun y hy ↦ hy.symm).filter_mono nhdsWithin_le_nhds).frequently)
+  exact accPt_prodMk_of_eventually_mem hφ.self_of_nhds.continuousAt (hφg.mono fun y hy ↦ hy.symm)
 
 /-- At an accumulation point `(a, b)` of coincidences where `f` is immersed, all points near `b` are
 second coordinates of accumulation points. -/
@@ -557,18 +554,11 @@ private theorem eventually_mem_image_snd_derivedSet [T2Space X] (hf : ContMDiff 
   have : T1Space S₁ := ChartedSpace.t1Space ℂ S₁
   have hgerm : RiemannSurface.GermFactorsThrough g b f a := by
     refine germFactorsThrough_of_frequently_mem_image ((hJf.contMDiff hf).of_le (by simp)) hJf hg
-      hJg hdf fun s hs ↦ ?_
+      hJg hdf fun s hs ↦ frequently_mem_image_of_accPt (fun _ h ↦ h) hacc ?_ hs
     -- Coincidences near `(a, b)` have second coordinate `b` only at `(a, b)`.
-    have hfib' : ∀ᶠ x in 𝓝 a, f x = g b → x = a := by
-      filter_upwards [(hfib.subset (sdiff_subset (t := {a}))).isClosed.isOpen_compl.mem_nhds
-        (x := a) fun h ↦ h.2 rfl] with x hx hxb
-      exact by_contra fun hne ↦ hx ⟨hxb, hne⟩
-    have hev : ∀ᶠ q in 𝓝[≠] (a, b), f q.1 = g q.2 → g q.2 ∈ f '' s ∧ q.2 ∈ ({b}ᶜ : Set S₂) := by
-      filter_upwards [((continuousAt_fst (p := (a, b))).eventually (hfib'.and hs)).filter_mono
-        nhdsWithin_le_nhds, self_mem_nhdsWithin] with q hq hqab heq
-      exact ⟨⟨q.1, hq.2, heq⟩, fun hqb ↦ hqab (Prod.ext (hq.1 (hqb ▸ heq)) hqb)⟩
-    exact frequently_nhdsWithin_iff.2 ((continuousAt_snd (p := (a, b))).tendsto.frequently
-      (((accPt_iff_frequently_nhdsNE.1 hacc).mp hev).filter_mono nhdsWithin_le_nhds))
+    filter_upwards [(hfib.subset (sdiff_subset (t := {a}))).isClosed.isOpen_compl.mem_nhds
+      (x := a) fun h ↦ h.2 rfl] with x hx hxb
+    exact by_contra fun hne ↦ hx ⟨hxb, hne⟩
   filter_upwards [hgerm.eventually_exists_germFactorsThrough univ_mem] with y hy
   obtain ⟨x, -, hx⟩ := hy
   exact ⟨(x, y), accPt_of_germFactorsThrough hx, rfl⟩

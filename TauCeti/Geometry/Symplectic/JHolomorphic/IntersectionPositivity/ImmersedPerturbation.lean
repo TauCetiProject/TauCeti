@@ -224,33 +224,18 @@ private theorem eventually_exists_apply_eq (h : IsInjectivePerturbation ℓ J u 
     (hq₀ : q₀ ∈ (ball a R).offDiag) (heq : Φ v₀ q₀.1 = Φ v₀ q₀.2)
     (hiso : ∀ᶠ q in 𝓝[≠] q₀, Φ v₀ q.1 ≠ Φ v₀ q.2) :
     ∀ᶠ v in 𝓝 v₀, ∃ q ∈ (ball a R).offDiag, Φ v q.1 = Φ v q.2 := by
-  have : FiniteDimensional ℝ V := .of_finrank_pos (by lia)
-  have hRsub : ball a R ⊆ ball a r := ball_subset_ball hRr
-  have hsm {z : ℂ} (hz : z ∈ ball a R) : ContDiffAt ℝ 4 (Φ v₀) z :=
-    ((h.contDiffOn_apply hv₀).contDiffAt (isOpen_ball.mem_nhds (hRsub hz))).of_le h.four_le
-  have hCR {z : ℂ} (hz : z ∈ ball a R) :
-      ∀ᶠ z in 𝓝 z, fderiv ℝ (Φ v₀) z 1 + J (Φ v₀ z) (fderiv ℝ (Φ v₀) z I) = 0 :=
-    eventually_of_mem (isOpen_ball.mem_nhds hz) fun z hz ↦ h.cauchyRiemann v₀ hv₀ z (hRsub hz)
-  have hΩ : Ω ∈ 𝓝 (Φ v₀ q₀.1) := h.isOpen.mem_nhds (h.mapsTo v₀ hv₀ (hRsub hq₀.1))
-  obtain ⟨s, -, hsW, β, hβ, hpers⟩ := exists_pos_forall_exists_eq_zero_of_cauchyRiemann hV
-    ((h.contDiffOn_structure.contDiffAt hΩ).of_le (le_trans (by norm_num) h.four_le))
-    (eventually_of_mem hΩ h.sq_eq)
-    (hsm hq₀.1) (hCR hq₀.1) (hsm hq₀.2.1) (hCR hq₀.2.1) heq hiso
-    (isOpen_ball.offDiag.mem_nhds hq₀)
-  have hdiff {v : V} (hv : v ∈ ball 0 r) {q : ℂ × ℂ} (hq : q ∈ closedBall q₀ s) :
-      ContinuousAt (fun p : V × ℂ × ℂ ↦ Φ p.1 p.2.1 - Φ p.1 p.2.2) (v, q) :=
-    ((h.contDiffAt hv (hRsub (hsW hq).1)).continuousAt.comp (x := (v, q))
-      (f := fun p : V × ℂ × ℂ ↦ (p.1, p.2.1)) (by fun_prop)).sub
-    ((h.contDiffAt hv (hRsub (hsW hq).2.1)).continuousAt.comp (x := (v, q))
-      (f := fun p : V × ℂ × ℂ ↦ (p.1, p.2.2)) (by fun_prop))
-  have hclose := Metric.tendstoUniformlyOn_iff.1
-    ((isCompact_closedBall q₀ s).tendstoUniformlyOn_of_continuousAt
-      (Φ := fun v (q : ℂ × ℂ) ↦ Φ v q.1 - Φ v q.2) (q := v₀) fun q hq ↦ hdiff hv₀ hq) β hβ
-  filter_upwards [hclose, isOpen_ball.mem_nhds hv₀] with v hv hvr
-  obtain ⟨q, hq, hq0⟩ := hpers (fun q ↦ Φ v q.1 - Φ v q.2)
-    (fun q hq ↦ ((hdiff hvr hq).comp (x := q) (f := fun q : ℂ × ℂ ↦ (v, q))
-      (by fun_prop)).continuousWithinAt) fun q hq ↦ by simpa only [dist_eq_norm'] using hv q hq
-  exact ⟨q, hsW (ball_subset_closedBall hq), sub_eq_zero.1 hq0⟩
+  -- A double point of `Φ v` is an intersection of the pair of discs `(Φ v, Φ v)`.
+  have hv : (v₀, v₀) ∈ ball (0 : V × V) r := by
+    rw [← Prod.mk_zero_zero, ← ball_prod_same]
+    exact ⟨hv₀, hv₀⟩
+  have hq : q₀ ∈ ball (a, a) r := by
+    rw [← ball_prod_same]
+    exact ⟨ball_subset_ball hRr hq₀.1, ball_subset_ball hRr hq₀.2.1⟩
+  have hP := h.toIsCauchyRiemannPerturbation
+  exact ((continuous_id.prodMk continuous_id).tendsto v₀).eventually
+    (hP.eventually_exists_mem_apply_eq hV hP h.isOpen (h.contDiffOn_structure.of_le h.four_le)
+      h.sq_eq hv (h.mapsTo v₀ hv₀) (h.mapsTo v₀ hv₀) hq heq hiso
+      (isOpen_ball.offDiag.mem_nhds hq₀))
 
 /-- **The perturbations of a critical disc have double points.** If `dim V = 4` and `u` is critical
 at `a`, then arbitrarily small perturbations, forming a nonempty open set, have double points. -/

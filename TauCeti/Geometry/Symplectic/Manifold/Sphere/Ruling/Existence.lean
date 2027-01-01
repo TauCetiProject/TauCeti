@@ -209,7 +209,8 @@ private theorem eventually_forall_isSmoothEmbedding
     obtain ⟨g, hg⟩ := MarkedUnparametrizedMap.exists_coe_eq_comp_smul_of_mk_eq_mk hu'.symm
     rw [hg]
     exact isSmoothEmbedding_comp_diffeomorph (f := v)
-      ⟨MulAction.toPerm g, contMDiff_const_smul g, contMDiff_const_smul g⁻¹⟩ (hv hvs hvh)
+      ⟨MulAction.toPerm g, contMDiff_const_smul g, contMDiff_const_smul g⁻¹⟩
+      (hv (hvs.of_le (by simp)) hvh)
   -- Outside the interior of `G`, the total space over a ball projects to a closed set which does
   -- not contain `τ₀`.
   have hc := ((isCompact_total J hJ hadd (isCompact_closedBall τ₀ 1)).diff
@@ -307,7 +308,8 @@ theorem isSmoothEmbedding_of_mk_mem_bidegreeMarkedSphereModuli
     Manifold.IsSmoothEmbedding 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞ u :=
   isSmoothEmbedding_of_forall_exists_mk_mem_bidegreeMarkedSphereModuli hJ hmn hadd
     (exists_mk_mem_bidegreeMarkedSphereModuli_apply_eq_of_pos
-      (pos_of_mk_mem_bidegreeMarkedSphereModuli hJ hadd hu) hJ ((mul_comm n m).trans hmn)
+      (by simpa only [hadd, Int.cast_one, one_mul] using
+        pos_of_mk_mem_bidegreeMarkedSphereModuli hJ hu) hJ ((mul_comm n m).trans hmn)
       ((add_comm n m).trans hadd)) hu
 
 /-- **The spheres of a ruling class partition `S² × S²`.** Let `J` be an almost complex structure on

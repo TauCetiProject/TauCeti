@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.LocalIndex
+public import TauCeti.Geometry.Symplectic.JHolomorphic.Disc.Perturbation
 import Mathlib.Analysis.Complex.Tietze
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.Isolating
@@ -19,7 +20,6 @@ import TauCeti.Analysis.Normed.Module.GeneralPosition
 import TauCeti.Analysis.Normed.Operator.Determinant
 import TauCeti.Geometry.Symplectic.Complex.Module.Conjugacy
 import TauCeti.Geometry.Symplectic.JHolomorphic.Coincidence
-import TauCeti.Geometry.Symplectic.JHolomorphic.Disc.Perturbation
 import TauCeti.LinearAlgebra.Complex.Coprod
 import TauCeti.LinearAlgebra.Complex.Module
 import TauCeti.LinearAlgebra.LinearMap.Coprod
@@ -45,12 +45,15 @@ possibly critical, persists under every uniformly small perturbation of the diff
 (`TauCeti.exists_pos_forall_exists_eq_zero_of_cauchyRiemann`), because an isolated zero of nonzero
 local index does
 (`TauCeti.HomologicalOrientation.exists_pos_forall_exists_mem_ball_apply_eq_of_localIndex_ne_zero`).
+In particular an isolated intersection of two perturbed discs persists when the parameters of the
+perturbations move a little (`TauCeti.IsCauchyRiemannPerturbation.eventually_exists_mem_apply_eq`).
 
 If `J` is of class `C⁴` near `x₀`, two refinements hold. The local index at an isolated intersection
 is at least two if one of the two discs is critical there
 (`TauCeti.one_lt_localIndex_of_eventually_eq_sub_of_cauchyRiemann`). Further, if all other
-intersections near `(a, b)` are isolated, then so is `(a, b)`
-(`TauCeti.eventually_ne_of_eventually_isolated_of_cauchyRiemann`), even if both discs are critical.
+intersections near `(a, b)` are isolated, then so is `(a, b)`, even if both discs are critical; in
+a frame as above this holds for discs in any real four-dimensional space `V`
+(`TauCeti.eventually_ne_of_eventually_isolated_of_cauchyRiemann`).
 
 ## Proof
 
@@ -82,10 +85,12 @@ zeros and the local index is at least two. If isolated zeros of `u₁(z) - u₂(
 * `TauCeti.exists_pos_forall_exists_eq_zero_of_cauchyRiemann`: in dimension four, an isolated
   intersection of two pseudoholomorphic discs, possibly critical, persists under every uniformly
   small perturbation.
+* `TauCeti.IsCauchyRiemannPerturbation.eventually_exists_mem_apply_eq`: an isolated intersection of
+  two perturbed discs persists under a small change of the parameters.
 * `TauCeti.one_lt_localIndex_of_eventually_eq_sub_of_cauchyRiemann`: the local index is at least two
   if the second disc is critical at the intersection.
-* `TauCeti.eventually_ne_of_eventually_isolated_of_cauchyRiemann`: isolated intersections do not
-  accumulate at an intersection.
+* `TauCeti.eventually_ne_of_eventually_isolated_of_cauchyRiemann`: in dimension four, isolated
+  intersections of two pseudoholomorphic discs do not accumulate at an intersection.
 
 ## References
 
@@ -178,6 +183,22 @@ private theorem surjective_fderiv_perturbedDiff [FiniteDimensional ℝ V] (hc₁
     obtain ⟨x, hx⟩ := h₂.surjective_fderiv hc₂ hv.2 hq.2 hw (-y)
     exact ⟨x, by rw [neg_apply, hx, neg_neg]⟩
 
+/-- Near every parameter, the perturbed difference is uniformly close on a compact set to the one at
+this parameter. -/
+private theorem eventually_forall_norm_perturbedDiff_sub_lt
+    (h₁ : IsCauchyRiemannPerturbation J u₁ a r c₁ Φ₁)
+    (h₂ : IsCauchyRiemannPerturbation J u₂ b r c₂ Φ₂) {K : Set (ℂ × ℂ)}
+    (hK : IsCompact K) (hKr : K ⊆ ball (a, b) r) {v₀ : V × V} (hv₀ : v₀ ∈ ball 0 r)
+    {β : ℝ} (hβ : 0 < β) :
+    ∀ᶠ v in 𝓝 v₀, ∀ q ∈ K, ‖perturbedDiff Φ₁ Φ₂ (q, v) - perturbedDiff Φ₁ Φ₂ (q, v₀)‖ < β := by
+  have hc (q) (hq : q ∈ K) :
+      ContinuousAt (uncurry fun v q ↦ perturbedDiff Φ₁ Φ₂ (q, v)) (v₀, q) :=
+    (contDiffAt_perturbedDiff h₁ h₂ (hKr hq) hv₀).continuousAt.comp_of_eq
+      continuous_swap.continuousAt rfl
+  filter_upwards [Metric.tendstoUniformlyOn_iff.1 (hK.tendstoUniformlyOn_of_continuousAt hc) β hβ]
+    with v hv q hq
+  simpa [dist_eq_norm'] using hv q hq
+
 end PerturbedDiff
 
 /-! ### Counting the intersections of a perturbation -/
@@ -258,22 +279,6 @@ private theorem localIndex_perturbedDiff_eq_one {n : ℕ} (hn : finrank ℝ (ℂ
     exact (LinearMap.injective_iff_surjective
       (f := ((fderiv ℝ (Φ₁ v.1) q.1).coprod (-fderiv ℝ (Φ₂ v.2) q.2) : ℂ × ℂ →ₗ[ℝ] ℂ × ℂ))).2 hs
 
-/-- Near every parameter, the perturbed difference is uniformly close on a compact set to the one at
-this parameter. -/
-private theorem eventually_forall_norm_perturbedDiff_sub_lt
-    (h₁ : IsCauchyRiemannPerturbation J u₁ a r c₁ Φ₁)
-    (h₂ : IsCauchyRiemannPerturbation J u₂ b r c₂ Φ₂) {K : Set (ℂ × ℂ)}
-    (hK : IsCompact K) (hKr : K ⊆ ball (a, b) r) {v₀ : (ℂ × ℂ) × ℂ × ℂ} (hv₀ : v₀ ∈ ball 0 r)
-    {β : ℝ} (hβ : 0 < β) :
-    ∀ᶠ v in 𝓝 v₀, ∀ q ∈ K, ‖perturbedDiff Φ₁ Φ₂ (q, v) - perturbedDiff Φ₁ Φ₂ (q, v₀)‖ < β := by
-  have hc (q) (hq : q ∈ K) :
-      ContinuousAt (uncurry fun v q ↦ perturbedDiff Φ₁ Φ₂ (q, v)) (v₀, q) :=
-    (contDiffAt_perturbedDiff h₁ h₂ (hKr hq) hv₀).continuousAt.comp_of_eq
-      continuous_swap.continuousAt rfl
-  filter_upwards [Metric.tendstoUniformlyOn_iff.1 (hK.tendstoUniformlyOn_of_continuousAt hc) β hβ]
-    with v hv q hq
-  simpa [dist_eq_norm'] using hv q hq
-
 /-- The unperturbed difference. -/
 private theorem perturbedDiff_zero (h₁ : IsCauchyRiemannPerturbation J u₁ a r c₁ Φ₁)
     (h₂ : IsCauchyRiemannPerturbation J u₂ b r c₂ Φ₂) (q : ℂ × ℂ) :
@@ -332,6 +337,79 @@ private theorem exists_mem_localIndex_eq_one {n : ℕ} (hn : finrank ℝ (ℂ ×
 
 end Pair
 
+/-! ### Perturbed pairs of discs -/
+
+/-- Two pseudoholomorphic discs in `ℂ²` through a point where `J = i`, each with a family of
+perturbations, all with values in an open set where `J` is of class `C^ℓ` and close to `i`. -/
+private structure IsPerturbedPair (ℓ : ℕ) (J : ℂ × ℂ → ℂ × ℂ →L[ℝ] ℂ × ℂ) (u₁ u₂ : ℂ → ℂ × ℂ)
+    (a b : ℂ) (r c₁ c₂ : ℝ) (Φ₁ Φ₂ : ℂ × ℂ → ℂ → ℂ × ℂ) (Ω : Set (ℂ × ℂ)) : Prop where
+  left : IsCauchyRiemannPerturbation J u₁ a r c₁ Φ₁
+  right : IsCauchyRiemannPerturbation J u₂ b r c₂ Φ₂
+  pos : 0 < r
+  pos_left : 0 < c₁
+  pos_right : 0 < c₂
+  apply_eq : u₁ a = u₂ b
+  structure_center (v : ℂ × ℂ) : J (u₁ a) v = I • v
+  isOpen : IsOpen Ω
+  contDiffOn_structure : ContDiffOn ℝ ℓ J Ω
+  sq_eq (x : ℂ × ℂ) (hx : x ∈ Ω) (v : ℂ × ℂ) : J x (J x v) = -v
+  det_pos (x : ℂ × ℂ) (hx : x ∈ Ω) (D : ℂ × ℂ →L[ℝ] ℂ × ℂ) (hD : ∀ w, D (I • w) = J x (D w))
+    (hinj : Injective D) : 0 < D.det
+  mapsTo_left (v : ℂ × ℂ) (hv : v ∈ ball 0 r) : MapsTo (Φ₁ v) (ball a r) Ω
+  mapsTo_right (v : ℂ × ℂ) (hv : v ∈ ball 0 r) : MapsTo (Φ₂ v) (ball b r) Ω
+
+/-- Two pseudoholomorphic discs in `ℂ²` through a point where `J = i` have perturbations. -/
+private theorem exists_isPerturbedPair {ℓ : ℕ} (hℓ : 3 ≤ ℓ) {J : ℂ × ℂ → ℂ × ℂ →L[ℝ] ℂ × ℂ}
+    {u₁ u₂ : ℂ → ℂ × ℂ} {a b : ℂ} (hJ : ContDiffAt ℝ ℓ J (u₁ a))
+    (hJi : ∀ v, J (u₁ a) v = I • v) (hJJ : ∀ᶠ x in 𝓝 (u₁ a), ∀ v, J x (J x v) = -v)
+    (hu₁ : ContDiffAt ℝ 4 u₁ a)
+    (hCR₁ : ∀ᶠ z in 𝓝 a, fderiv ℝ u₁ z 1 + J (u₁ z) (fderiv ℝ u₁ z I) = 0)
+    (hu₂ : ContDiffAt ℝ 4 u₂ b)
+    (hCR₂ : ∀ᶠ z in 𝓝 b, fderiv ℝ u₂ z 1 + J (u₂ z) (fderiv ℝ u₂ z I) = 0)
+    (hab : u₁ a = u₂ b) :
+    ∃ r c₁ c₂ Φ₁ Φ₂ Ω, IsPerturbedPair ℓ J u₁ u₂ a b r c₁ c₂ Φ₁ Φ₂ Ω := by
+  have hJ3 : ContDiffAt ℝ 3 J (u₁ a) := hJ.of_le (by exact_mod_cast hℓ)
+  obtain ⟨r₁, hr₁, c₁, hc₁, Φ₁, h₁⟩ := exists_isCauchyRiemannPerturbation hJ3 hJJ hu₁ hCR₁
+  obtain ⟨r₂, hr₂, c₂, hc₂, Φ₂, h₂⟩ := exists_isCauchyRiemannPerturbation (hab ▸ hJ3)
+    (hab ▸ hJJ) hu₂ hCR₂
+  have hJi' : J (u₁ a) = I • ContinuousLinearMap.id ℝ (ℂ × ℂ) :=
+    ContinuousLinearMap.ext fun v ↦ by simpa using hJi v
+  have hdet := hJ.continuousAt.eventually (hJi' ▸
+    ContinuousLinearMap.eventually_forall_det_pos_of_apply_I_smul (F := ℂ × ℂ))
+  obtain ⟨Ω, hΩ, hΩo, hΩa⟩ := _root_.eventually_nhds_iff.1
+    ((hJ.eventually (by simp)).and (hJJ.and hdet))
+  obtain ⟨δ₁, hδ₁, hm₁⟩ := h₁.exists_pos_forall_mem hr₁ (hΩo.mem_nhds hΩa)
+  obtain ⟨δ₂, hδ₂, hm₂⟩ := h₂.exists_pos_forall_mem hr₂ (hΩo.mem_nhds (hab ▸ hΩa))
+  have hle₁ : min (min r₁ r₂) (min δ₁ δ₂) ≤ δ₁ := (min_le_right _ _).trans (min_le_left _ _)
+  have hle₂ : min (min r₁ r₂) (min δ₁ δ₂) ≤ δ₂ := (min_le_right _ _).trans (min_le_right _ _)
+  exact ⟨min (min r₁ r₂) (min δ₁ δ₂), c₁, c₂, Φ₁, Φ₂, Ω,
+    { left := h₁.mono ((min_le_left _ _).trans (min_le_left _ _))
+      right := h₂.mono ((min_le_left _ _).trans (min_le_right _ _))
+      pos := lt_min (lt_min hr₁ hr₂) (lt_min hδ₁ hδ₂)
+      pos_left := hc₁
+      pos_right := hc₂
+      apply_eq := hab
+      structure_center := hJi
+      isOpen := hΩo
+      contDiffOn_structure := fun x hx ↦ (hΩ x hx).1.contDiffWithinAt
+      sq_eq := fun x hx ↦ (hΩ x hx).2.1
+      det_pos := fun x hx ↦ (hΩ x hx).2.2
+      mapsTo_left := fun v hv z hz ↦ hm₁ v (ball_subset_ball hle₁ hv) z (ball_subset_ball hle₁ hz)
+      mapsTo_right := fun v hv z hz ↦
+        hm₂ v (ball_subset_ball hle₂ hv) z (ball_subset_ball hle₂ hz) }⟩
+
+/-- A closed ball about an isolated zero `(a, b)` of `F`, of radius less than `r`, on which `F` is
+the difference of two discs. -/
+private theorem exists_closedBall_isolating {F : C(ℂ × ℂ, ℂ × ℂ)} {u₁ u₂ : ℂ → ℂ × ℂ} {a b : ℂ}
+    {r : ℝ} (hr : 0 < r) (hF : ∀ᶠ q in 𝓝 (a, b), F q = u₁ q.1 - u₂ q.2)
+    (hiso : ∀ᶠ q in 𝓝[≠] (a, b), F q ≠ 0) :
+    ∃ s > 0, s < r ∧ ∀ q ∈ closedBall (a, b) s, F q = u₁ q.1 - u₂ q.2 ∧ (q ≠ (a, b) → F q ≠ 0) := by
+  obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff_ball.1
+    (hF.and (eventually_nhdsWithin_iff.1 hiso))
+  obtain ⟨s, hs, hs'⟩ := exists_between (lt_min hr hε)
+  exact ⟨s, hs, hs'.trans_le (min_le_left _ _),
+    fun q hq ↦ hball q (closedBall_subset_ball (hs'.trans_le (min_le_right _ _)) hq)⟩
+
 /-- **Positivity of the local intersection index of two pseudoholomorphic discs.** Let `J` be a
 field of real endomorphisms of `ℂ²`, of class `C³` near a point `x₀`, with `J(x)² = -1` near `x₀`
 and `J(x₀) = i`. Let `u₁` and `u₂` be `J`-holomorphic discs of class `C⁴` near `a` and near `b`,
@@ -348,57 +426,64 @@ theorem localIndex_pos_of_eventually_eq_sub_of_cauchyRiemann {n : ℕ} (hn : fin
     (hCR₂ : ∀ᶠ z in 𝓝 b, fderiv ℝ u₂ z 1 + J (u₂ z) (fderiv ℝ u₂ z I) = 0)
     (hab : u₁ a = u₂ b) {F : C(ℂ × ℂ, ℂ × ℂ)} (hF : ∀ᶠ q in 𝓝 (a, b), F q = u₁ q.1 - u₂ q.2)
     (hiso : ∀ᶠ q in 𝓝[≠] (a, b), F q ≠ 0) : 0 < o.localIndex o F (a, b) := by
-  obtain ⟨r₁, hr₁, c₁, hc₁, Φ₁, h₁⟩ := exists_isCauchyRiemannPerturbation hJ hJJ hu₁ hCR₁
-  obtain ⟨r₂, hr₂, c₂, hc₂, Φ₂, h₂⟩ := exists_isCauchyRiemannPerturbation (hab ▸ hJ)
-    (hab ▸ hJJ) hu₂ hCR₂
-  have hr : 0 < min r₁ r₂ := lt_min hr₁ hr₂
-  have hP₁ := h₁.mono (min_le_left r₁ r₂)
-  have hP₂ := h₂.mono (min_le_right r₁ r₂)
-  -- Near the intersection point, `J` is close to `i`.
-  have hJi' : J (u₁ a) = I • ContinuousLinearMap.id ℝ (ℂ × ℂ) :=
-    ContinuousLinearMap.ext fun v ↦ by simpa using hJi v
-  have hdet := hJ.continuousAt.eventually (hJi' ▸
-    ContinuousLinearMap.eventually_forall_det_pos_of_apply_I_smul (F := ℂ × ℂ))
-  have hN₀ : {x | (∀ w, J x (J x w) = -w) ∧ ∀ D : ℂ × ℂ →L[ℝ] ℂ × ℂ,
-      (∀ w, D (I • w) = J x (D w)) → Injective D → 0 < D.det} ∈ 𝓝 (u₁ a) := by
-    filter_upwards [hJJ, hdet] with x hx hx' using ⟨hx, hx'⟩
-  obtain ⟨δ, hδ, hN⟩ := hP₁.exists_pos_forall_mem hr hN₀
+  obtain ⟨r, c₁, c₂, Φ₁, Φ₂, Ω, h⟩ := exists_isPerturbedPair le_rfl hJ hJi hJJ hu₁ hCR₁ hu₂ hCR₂ hab
   -- A closed ball on which `F` is the difference of the discs, with no other intersection.
-  obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff_ball.1
-    (hF.and (eventually_nhdsWithin_iff.1 hiso))
-  obtain ⟨s, hs, hsr, hsδ, hsε⟩ : ∃ s > 0, s < min r₁ r₂ ∧ s < δ ∧ s < ε := by
-    obtain ⟨s, hs, hs'⟩ := exists_between (lt_min hr (lt_min hδ hε))
-    exact ⟨s, hs, hs'.trans_le (min_le_left _ _),
-      hs'.trans_le ((min_le_right _ _).trans (min_le_left _ _)),
-      hs'.trans_le ((min_le_right _ _).trans (min_le_right _ _))⟩
-  have hsub : closedBall (a, b) s ⊆ ball (a, b) ε := closedBall_subset_ball hsε
+  obtain ⟨s, hs, hsr, hball⟩ := exists_closedBall_isolating h.pos hF hiso
   have hcl : closure (ball (a, b) s) = closedBall (a, b) s := closure_ball _ hs.ne'
   refine o.localIndex_pos_of_forall_exists o hn (U := ⟨ball (a, b) s, isOpen_ball⟩) (y := 0)
     (hcl ▸ isCompact_closedBall _ _) (mem_ball_self hs) (fun q hq hFq ↦ ?_) fun β hβ ↦ ?_
-  · by_contra h
-    exact (hball q (hsub (hcl ▸ hq))).2 h hFq
-  · have h₀ : (0 : (ℂ × ℂ) × ℂ × ℂ) ∈ ball 0 (min r₁ r₂) := mem_ball_self hr
-    have hev := eventually_forall_norm_perturbedDiff_sub_lt hP₁ hP₂ (isCompact_closedBall (a, b) s)
-      (closedBall_subset_ball hsr) h₀ hβ
-    obtain ⟨v, ⟨⟨hv, hvr⟩, -⟩, g, hg, h⟩ := exists_mem_localIndex_eq_one hn o hc₁ hc₂ hP₁ hP₂ hJi
-      hsr (fun v hv z hz ↦ hN v hv z (ball_subset_ball hsδ.le hz))
-      ((isOpen_interior.inter isOpen_ball).inter isOpen_ball)
-      ⟨0, ⟨mem_interior_iff_mem_nhds.2 hev, h₀⟩, mem_ball_self hδ⟩
-      (fun _ hv ↦ hv.1.2) inter_subset_right
+  · by_contra hne
+    exact (hball q (hcl ▸ hq)).2 hne hFq
+  · have h₀ : (0 : (ℂ × ℂ) × ℂ × ℂ) ∈ ball 0 r := mem_ball_self h.pos
+    have hev := eventually_forall_norm_perturbedDiff_sub_lt h.left h.right
+      (isCompact_closedBall (a, b) s) (closedBall_subset_ball hsr) h₀ hβ
+    -- Near the intersection point, `J` is close to `i`.
+    obtain ⟨v, ⟨hv, hvr⟩, g, hg, hind⟩ := exists_mem_localIndex_eq_one hn o h.pos_left h.pos_right
+      h.left h.right h.structure_center hsr (δ := r) (fun v hv z hz ↦
+        have hz' := h.mapsTo_left v hv (ball_subset_ball hsr.le hz)
+        ⟨h.sq_eq _ hz', h.det_pos _ hz'⟩) (isOpen_interior.inter isOpen_ball)
+      ⟨0, mem_interior_iff_mem_nhds.2 hev, h₀⟩ inter_subset_right inter_subset_right
     rw [← Prod.mk_zero_zero, ← ball_prod_same] at hvr
     refine ⟨g, fun q hq ↦ ?_, ⟨(a, b), mem_ball_self hs, ?_⟩,
-      fun q hq hgq ↦ zero_lt_one.trans_eq (h q hq hgq).symm⟩
+      fun q hq hgq ↦ zero_lt_one.trans_eq (hind q hq hgq).symm⟩
     · have hq' : q ∈ closedBall (a, b) s := hcl ▸ frontier_subset_closure hq
-      rw [(hball q (hsub hq')).1, hg q hq', ← perturbedDiff_zero hP₁ hP₂]
+      rw [(hball q hq').1, hg q hq', ← perturbedDiff_zero h.left h.right]
       exact interior_subset hv q hq'
-    · rw [hg _ (mem_closedBall_self hs.le), perturbedDiff, hP₁.apply_center _ hvr.1,
-        hP₂.apply_center _ hvr.2, hab, sub_self]
+    · rw [hg _ (mem_closedBall_self hs.le), perturbedDiff, h.left.apply_center _ hvr.1,
+        h.right.apply_center _ hvr.2, hab, sub_self]
 
 /-! ### Isolated intersections persist -/
 
 section Persist
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {J : V → V →L[ℝ] V}
+
+/-- The field of endomorphisms of `ℂ²` read from a field `J` on `V` in a frame `A : ℂ² ≃ V`. -/
+private def frameStructure (A : (ℂ × ℂ) ≃L[ℝ] V) (J : V → V →L[ℝ] V) (x : ℂ × ℂ) :
+    ℂ × ℂ →L[ℝ] ℂ × ℂ :=
+  (A.symm : V →L[ℝ] ℂ × ℂ) ∘L J (A x) ∘L (A : ℂ × ℂ →L[ℝ] V)
+
+/-- Read in a frame `A : ℂ² ≃ V` which is complex linear for `J x₀`, a field `J` of class `C^ℓ`
+near `x₀` with `J² = -1` there is a field on `ℂ²` with the same properties which is `i` at
+`A⁻¹ x₀`, and `J`-holomorphic discs are read as holomorphic discs for it. -/
+private theorem frameStructure_props {ℓ : ℕ} {x₀ : V} (A : (ℂ × ℂ) ≃L[ℝ] V)
+    (hA : ∀ w, A (I • w) = J x₀ (A w)) (hJ : ContDiffAt ℝ ℓ J x₀)
+    (hJJ : ∀ᶠ x in 𝓝 x₀, ∀ v, J x (J x v) = -v) :
+    ContDiffAt ℝ ℓ (frameStructure A J) (A.symm x₀) ∧
+      (∀ v, frameStructure A J (A.symm x₀) v = I • v) ∧
+      (∀ᶠ x in 𝓝 (A.symm x₀), ∀ v, frameStructure A J x (frameStructure A J x v) = -v) ∧
+      ∀ (u : ℂ → V) (z : ℂ), fderiv ℝ u z 1 + J (u z) (fderiv ℝ u z I) = 0 →
+        fderiv ℝ (A.symm ∘ u) z 1 +
+          frameStructure A J ((A.symm ∘ u) z) (fderiv ℝ (A.symm ∘ u) z I) = 0 := by
+  refine ⟨contDiffAt_const.clm_comp ((ContDiffAt.comp (A.symm x₀) (by simpa using hJ)
+    A.contDiff.contDiffAt).clm_comp contDiffAt_const), fun v ↦ by simp [frameStructure, ← hA],
+    ?_, fun u z h ↦ ?_⟩
+  · have h : Tendsto A (𝓝 (A.symm x₀)) (𝓝 x₀) := by
+      simpa using A.continuous.tendsto (A.symm x₀)
+    filter_upwards [h.eventually hJJ] with x hx v
+    simp [frameStructure, hx]
+  · rw [A.symm.comp_fderiv]
+    simpa [frameStructure] using congr(A.symm $h)
 
 /-- In a frame `A : ℂ² → V` which is complex linear at the intersection point, an isolated
 intersection of two pseudoholomorphic discs has positive local index. -/
@@ -412,24 +497,11 @@ private theorem localIndex_pos_of_frame {u₁ u₂ : ℂ → V} {a b : ℂ} (A :
     (hab : u₁ a = u₂ b) {F : C(ℂ × ℂ, ℂ × ℂ)}
     (hF : ∀ᶠ q in 𝓝 (a, b), F q = A.symm (u₁ q.1 - u₂ q.2))
     (hiso : ∀ᶠ q in 𝓝[≠] (a, b), F q ≠ 0) : 0 < o.localIndex o F (a, b) := by
-  let J' : ℂ × ℂ → ℂ × ℂ →L[ℝ] ℂ × ℂ := fun x ↦
-    (A.symm : V →L[ℝ] ℂ × ℂ) ∘L J (A x) ∘L (A : ℂ × ℂ →L[ℝ] V)
-  have hJ' (u : ℂ → V) (z : ℂ) (h : fderiv ℝ u z 1 + J (u z) (fderiv ℝ u z I) = 0) :
-      fderiv ℝ (A.symm ∘ u) z 1 + J' ((A.symm ∘ u) z) (fderiv ℝ (A.symm ∘ u) z I) = 0 := by
-    rw [A.symm.comp_fderiv]
-    simpa [J'] using congr(A.symm $h)
-  refine localIndex_pos_of_eventually_eq_sub_of_cauchyRiemann hn o (J := J')
-    (u₁ := A.symm ∘ u₁) (u₂ := A.symm ∘ u₂) ?_ (fun v ↦ ?_) ?_
-    (A.symm.contDiff.contDiffAt.comp a hu₁) (hCR₁.mono fun z hz ↦ hJ' u₁ z hz)
-    (A.symm.contDiff.contDiffAt.comp b hu₂) (hCR₂.mono fun z hz ↦ hJ' u₂ z hz)
+  obtain ⟨hJ', hJi', hJJ', hCR'⟩ := frameStructure_props A hA hJ hJJ
+  exact localIndex_pos_of_eventually_eq_sub_of_cauchyRiemann hn o hJ' hJi' hJJ'
+    (A.symm.contDiff.contDiffAt.comp a hu₁) (hCR₁.mono fun z hz ↦ hCR' u₁ z hz)
+    (A.symm.contDiff.contDiffAt.comp b hu₂) (hCR₂.mono fun z hz ↦ hCR' u₂ z hz)
     (congrArg A.symm hab) (hF.mono fun q hq ↦ by rw [hq, map_sub, comp_apply, comp_apply]) hiso
-  · exact contDiffAt_const.clm_comp ((ContDiffAt.comp (A.symm (u₁ a)) (by simpa using hJ)
-      A.contDiff.contDiffAt).clm_comp contDiffAt_const)
-  · simp [J', ← hA]
-  · have h : Tendsto A (𝓝 ((A.symm ∘ u₁) a)) (𝓝 (u₁ a)) := by
-      simpa using A.continuous.tendsto ((A.symm ∘ u₁) a)
-    filter_upwards [h.eventually hJJ] with x hx v
-    simp [J', hx]
 
 /-- **Isolated intersections of pseudoholomorphic discs persist.** Let `J` be a field of
 endomorphisms of a real four-dimensional space, of class `C³` near a point, with `J² = -1` there,
@@ -494,117 +566,80 @@ theorem exists_pos_forall_exists_eq_zero_of_cauchyRiemann (hV : finrank ℝ V = 
     nlinarith [norm_nonneg (g q - (u₁ q.1 - u₂ q.2))]
   exact ⟨q, hq, (map_eq_zero_iff _ A.symm.injective).1 (hgq.trans hF0)⟩
 
+/-- **Isolated intersections of perturbed discs persist.** Let `J` be a field of endomorphisms of a
+real four-dimensional space, of class `C⁴` on an open set `Ω` with `J² = -1` there, and let `Φ₁`
+and `Φ₂` be families of perturbations of two pseudoholomorphic discs. If the perturbed discs
+`Φ₁ v₁` and `Φ₂ v₂` have values in `Ω` and meet at an isolated solution `q` of
+`Φ₁ v₁ z = Φ₂ v₂ w`, then for all parameters near `(v₁, v₂)` the perturbed discs meet near `q`. -/
+theorem IsCauchyRiemannPerturbation.eventually_exists_mem_apply_eq (hV : finrank ℝ V = 4)
+    {u₁ u₂ : ℂ → V} {a b : ℂ} {r c₁ c₂ : ℝ} {Φ₁ Φ₂ : V → ℂ → V}
+    (h₁ : IsCauchyRiemannPerturbation J u₁ a r c₁ Φ₁)
+    (h₂ : IsCauchyRiemannPerturbation J u₂ b r c₂ Φ₂) {Ω : Set V} (hΩ : IsOpen Ω)
+    (hJ : ContDiffOn ℝ 4 J Ω) (hsq : ∀ x ∈ Ω, ∀ w, J x (J x w) = -w) {v : V × V}
+    (hv : v ∈ ball 0 r) (hm₁ : MapsTo (Φ₁ v.1) (ball a r) Ω) (hm₂ : MapsTo (Φ₂ v.2) (ball b r) Ω)
+    {q : ℂ × ℂ} (hq : q ∈ ball (a, b) r) (hq0 : Φ₁ v.1 q.1 = Φ₂ v.2 q.2)
+    (hiso : ∀ᶠ p in 𝓝[≠] q, Φ₁ v.1 p.1 ≠ Φ₂ v.2 p.2) {N : Set (ℂ × ℂ)} (hN : N ∈ 𝓝 q) :
+    ∀ᶠ v' in 𝓝 v, ∃ p ∈ N, Φ₁ v'.1 p.1 = Φ₂ v'.2 p.2 := by
+  have : FiniteDimensional ℝ V := .of_finrank_pos (by lia)
+  have hv' := hv
+  rw [← Prod.mk_zero_zero, ← ball_prod_same] at hv'
+  have hq' := hq
+  rw [← ball_prod_same] at hq'
+  have hΩq : Ω ∈ 𝓝 (Φ₁ v.1 q.1) := hΩ.mem_nhds (hm₁ hq'.1)
+  have hn₁ : ball a r ∈ 𝓝 q.1 := isOpen_ball.mem_nhds hq'.1
+  have hn₂ : ball b r ∈ 𝓝 q.2 := isOpen_ball.mem_nhds hq'.2
+  obtain ⟨s, -, hsN, β, hβ, hpers⟩ := exists_pos_forall_exists_eq_zero_of_cauchyRiemann hV
+    ((hJ.contDiffAt hΩq).of_le (by norm_num)) (eventually_of_mem hΩq hsq)
+    ((h₁.contDiffOn_apply (ℓ := 4) hΩ hJ hsq hv'.1 hm₁).contDiffAt hn₁)
+    (eventually_of_mem hn₁ (h₁.cauchyRiemann _ hv'.1))
+    ((h₂.contDiffOn_apply (ℓ := 4) hΩ hJ hsq hv'.2 hm₂).contDiffAt hn₂)
+    (eventually_of_mem hn₂ (h₂.cauchyRiemann _ hv'.2)) hq0 hiso
+    (inter_mem hN (isOpen_ball.mem_nhds hq))
+  filter_upwards [eventually_forall_norm_perturbedDiff_sub_lt h₁ h₂
+    (isCompact_closedBall q s) (hsN.trans inter_subset_right) hv hβ,
+    isOpen_ball.mem_nhds hv] with v' hv'β hv'r
+  obtain ⟨p, hp, hp0⟩ := hpers (fun p ↦ perturbedDiff Φ₁ Φ₂ (p, v')) (fun p hp ↦
+    (ContinuousAt.comp (x := p) (g := perturbedDiff Φ₁ Φ₂) (f := fun p ↦ (p, v'))
+      (contDiffAt_perturbedDiff h₁ h₂ (hsN hp).2 hv'r).continuousAt
+      (by fun_prop)).continuousWithinAt) hv'β
+  exact ⟨p, (hsN (ball_subset_closedBall hp)).1, sub_eq_zero.1 hp0⟩
+
 end Persist
 
 /-! ### Critical branches meet with multiplicity, and isolated intersections do not accumulate -/
 
-/-- Two pseudoholomorphic discs in `ℂ²` through a point where `J = i`, each with a family of
-perturbations of class `C⁴`, all with values where `J` is close to `i`. -/
-private structure IsPerturbedPair (J : ℂ × ℂ → ℂ × ℂ →L[ℝ] ℂ × ℂ) (u₁ u₂ : ℂ → ℂ × ℂ) (a b : ℂ)
-    (r c₁ c₂ : ℝ) (Φ₁ Φ₂ : ℂ × ℂ → ℂ → ℂ × ℂ) (Ω : Set (ℂ × ℂ)) : Prop where
-  left : IsCauchyRiemannPerturbation J u₁ a r c₁ Φ₁
-  right : IsCauchyRiemannPerturbation J u₂ b r c₂ Φ₂
-  pos : 0 < r
-  pos_left : 0 < c₁
-  pos_right : 0 < c₂
-  apply_eq : u₁ a = u₂ b
-  structure_center (v : ℂ × ℂ) : J (u₁ a) v = I • v
-  isOpen : IsOpen Ω
-  contDiffOn_structure : ContDiffOn ℝ 4 J Ω
-  sq_eq (x : ℂ × ℂ) (hx : x ∈ Ω) (v : ℂ × ℂ) : J x (J x v) = -v
-  det_pos (x : ℂ × ℂ) (hx : x ∈ Ω) (D : ℂ × ℂ →L[ℝ] ℂ × ℂ) (hD : ∀ w, D (I • w) = J x (D w))
-    (hinj : Injective D) : 0 < D.det
-  mapsTo_left (v : ℂ × ℂ) (hv : v ∈ ball 0 r) : MapsTo (Φ₁ v) (ball a r) Ω
-  mapsTo_right (v : ℂ × ℂ) (hv : v ∈ ball 0 r) : MapsTo (Φ₂ v) (ball b r) Ω
-
-/-- Two pseudoholomorphic discs in `ℂ²` through a point where `J = i` have perturbations. -/
-private theorem exists_isPerturbedPair {J : ℂ × ℂ → ℂ × ℂ →L[ℝ] ℂ × ℂ}
-    {u₁ u₂ : ℂ → ℂ × ℂ} {a b : ℂ} (hJ : ContDiffAt ℝ 4 J (u₁ a))
-    (hJi : ∀ v, J (u₁ a) v = I • v) (hJJ : ∀ᶠ x in 𝓝 (u₁ a), ∀ v, J x (J x v) = -v)
-    (hu₁ : ContDiffAt ℝ 4 u₁ a)
-    (hCR₁ : ∀ᶠ z in 𝓝 a, fderiv ℝ u₁ z 1 + J (u₁ z) (fderiv ℝ u₁ z I) = 0)
-    (hu₂ : ContDiffAt ℝ 4 u₂ b)
-    (hCR₂ : ∀ᶠ z in 𝓝 b, fderiv ℝ u₂ z 1 + J (u₂ z) (fderiv ℝ u₂ z I) = 0)
-    (hab : u₁ a = u₂ b) :
-    ∃ r c₁ c₂ Φ₁ Φ₂ Ω, IsPerturbedPair J u₁ u₂ a b r c₁ c₂ Φ₁ Φ₂ Ω := by
-  have hJ3 : ContDiffAt ℝ 3 J (u₁ a) := hJ.of_le (by norm_num)
-  obtain ⟨r₁, hr₁, c₁, hc₁, Φ₁, h₁⟩ := exists_isCauchyRiemannPerturbation hJ3 hJJ hu₁ hCR₁
-  obtain ⟨r₂, hr₂, c₂, hc₂, Φ₂, h₂⟩ := exists_isCauchyRiemannPerturbation (hab ▸ hJ3)
-    (hab ▸ hJJ) hu₂ hCR₂
-  have hJi' : J (u₁ a) = I • ContinuousLinearMap.id ℝ (ℂ × ℂ) :=
-    ContinuousLinearMap.ext fun v ↦ by simpa using hJi v
-  have hdet := hJ.continuousAt.eventually (hJi' ▸
-    ContinuousLinearMap.eventually_forall_det_pos_of_apply_I_smul (F := ℂ × ℂ))
-  obtain ⟨Ω, hΩ, hΩo, hΩa⟩ := _root_.eventually_nhds_iff.1
-    ((hJ.eventually (by simp)).and (hJJ.and hdet))
-  obtain ⟨δ₁, hδ₁, hm₁⟩ := h₁.exists_pos_forall_mem hr₁ (hΩo.mem_nhds hΩa)
-  obtain ⟨δ₂, hδ₂, hm₂⟩ := h₂.exists_pos_forall_mem hr₂ (hΩo.mem_nhds (hab ▸ hΩa))
-  have hle₁ : min (min r₁ r₂) (min δ₁ δ₂) ≤ δ₁ := (min_le_right _ _).trans (min_le_left _ _)
-  have hle₂ : min (min r₁ r₂) (min δ₁ δ₂) ≤ δ₂ := (min_le_right _ _).trans (min_le_right _ _)
-  exact ⟨min (min r₁ r₂) (min δ₁ δ₂), c₁, c₂, Φ₁, Φ₂, Ω,
-    { left := h₁.mono ((min_le_left _ _).trans (min_le_left _ _))
-      right := h₂.mono ((min_le_left _ _).trans (min_le_right _ _))
-      pos := lt_min (lt_min hr₁ hr₂) (lt_min hδ₁ hδ₂)
-      pos_left := hc₁
-      pos_right := hc₂
-      apply_eq := hab
-      structure_center := hJi
-      isOpen := hΩo
-      contDiffOn_structure := fun x hx ↦ (hΩ x hx).1.contDiffWithinAt
-      sq_eq := fun x hx ↦ (hΩ x hx).2.1
-      det_pos := fun x hx ↦ (hΩ x hx).2.2
-      mapsTo_left := fun v hv z hz ↦ hm₁ v (ball_subset_ball hle₁ hv) z (ball_subset_ball hle₁ hz)
-      mapsTo_right := fun v hv z hz ↦
-        hm₂ v (ball_subset_ball hle₂ hv) z (ball_subset_ball hle₂ hz) }⟩
-
 namespace IsPerturbedPair
 
-variable {J : ℂ × ℂ → ℂ × ℂ →L[ℝ] ℂ × ℂ} {u₁ u₂ : ℂ → ℂ × ℂ} {a b : ℂ} {r c₁ c₂ : ℝ}
+variable {ℓ : ℕ} {J : ℂ × ℂ → ℂ × ℂ →L[ℝ] ℂ × ℂ} {u₁ u₂ : ℂ → ℂ × ℂ} {a b : ℂ} {r c₁ c₂ : ℝ}
   {Φ₁ Φ₂ : ℂ × ℂ → ℂ → ℂ × ℂ} {Ω : Set (ℂ × ℂ)}
 
-private theorem contDiffOn_left (h : IsPerturbedPair J u₁ u₂ a b r c₁ c₂ Φ₁ Φ₂ Ω) {v : ℂ × ℂ}
-    (hv : v ∈ ball 0 r) : ContDiffOn ℝ 4 (Φ₁ v) (ball a r) :=
-  h.left.contDiffOn_apply (ℓ := 4) h.isOpen h.contDiffOn_structure h.sq_eq hv
+private theorem contDiffOn_left (h : IsPerturbedPair ℓ J u₁ u₂ a b r c₁ c₂ Φ₁ Φ₂ Ω) {v : ℂ × ℂ}
+    (hv : v ∈ ball 0 r) : ContDiffOn ℝ ℓ (Φ₁ v) (ball a r) :=
+  h.left.contDiffOn_apply (ℓ := ℓ) h.isOpen h.contDiffOn_structure h.sq_eq hv
     (h.mapsTo_left v hv)
 
-private theorem contDiffOn_right (h : IsPerturbedPair J u₁ u₂ a b r c₁ c₂ Φ₁ Φ₂ Ω) {v : ℂ × ℂ}
-    (hv : v ∈ ball 0 r) : ContDiffOn ℝ 4 (Φ₂ v) (ball b r) :=
-  h.right.contDiffOn_apply (ℓ := 4) h.isOpen h.contDiffOn_structure h.sq_eq hv
+private theorem contDiffOn_right (h : IsPerturbedPair ℓ J u₁ u₂ a b r c₁ c₂ Φ₁ Φ₂ Ω) {v : ℂ × ℂ}
+    (hv : v ∈ ball 0 r) : ContDiffOn ℝ ℓ (Φ₂ v) (ball b r) :=
+  h.right.contDiffOn_apply (ℓ := ℓ) h.isOpen h.contDiffOn_structure h.sq_eq hv
     (h.mapsTo_right v hv)
 
 /-- An isolated intersection of two perturbed discs persists for nearby perturbations. -/
 private theorem eventually_exists_perturbedDiff_eq_zero
-    (h : IsPerturbedPair J u₁ u₂ a b r c₁ c₂ Φ₁ Φ₂ Ω) {v : (ℂ × ℂ) × ℂ × ℂ} (hv : v ∈ ball 0 r)
+    (h : IsPerturbedPair 4 J u₁ u₂ a b r c₁ c₂ Φ₁ Φ₂ Ω) {v : (ℂ × ℂ) × ℂ × ℂ} (hv : v ∈ ball 0 r)
     {q : ℂ × ℂ} (hq : q ∈ ball (a, b) r) (hq0 : perturbedDiff Φ₁ Φ₂ (q, v) = 0)
     (hiso : ∀ᶠ p in 𝓝[≠] q, perturbedDiff Φ₁ Φ₂ (p, v) ≠ 0) {N : Set (ℂ × ℂ)} (hN : N ∈ 𝓝 q) :
     ∀ᶠ v' in 𝓝 v, ∃ p ∈ N, perturbedDiff Φ₁ Φ₂ (p, v') = 0 := by
   have hv' := hv
   rw [← Prod.mk_zero_zero, ← ball_prod_same] at hv'
-  have hq' := hq
-  rw [← ball_prod_same] at hq'
-  have hΩ : Ω ∈ 𝓝 (Φ₁ v.1 q.1) := h.isOpen.mem_nhds (h.mapsTo_left _ hv'.1 hq'.1)
-  have hn₁ : ball a r ∈ 𝓝 q.1 := isOpen_ball.mem_nhds hq'.1
-  have hn₂ : ball b r ∈ 𝓝 q.2 := isOpen_ball.mem_nhds hq'.2
-  obtain ⟨s, -, hsN, β, hβ, hpers⟩ := exists_pos_forall_exists_eq_zero_of_cauchyRiemann
-    (by simp [finrank_real_of_complex]) ((h.contDiffOn_structure.contDiffAt hΩ).of_le (by norm_num))
-    (eventually_of_mem hΩ h.sq_eq) ((h.contDiffOn_left hv'.1).contDiffAt hn₁)
-    (eventually_of_mem hn₁ (h.left.cauchyRiemann _ hv'.1))
-    ((h.contDiffOn_right hv'.2).contDiffAt hn₂)
-    (eventually_of_mem hn₂ (h.right.cauchyRiemann _ hv'.2)) (sub_eq_zero.1 hq0)
-    (hiso.mono fun p hp ↦ sub_ne_zero.1 hp) (inter_mem hN (isOpen_ball.mem_nhds hq))
-  filter_upwards [eventually_forall_norm_perturbedDiff_sub_lt h.left h.right
-    (isCompact_closedBall q s) (hsN.trans inter_subset_right) hv hβ,
-    isOpen_ball.mem_nhds hv] with v' hv'β hv'r
-  obtain ⟨p, hp, hp0⟩ := hpers (fun p ↦ perturbedDiff Φ₁ Φ₂ (p, v')) (fun p hp ↦
-    (ContinuousAt.comp (x := p) (g := perturbedDiff Φ₁ Φ₂) (f := fun p ↦ (p, v'))
-      (contDiffAt_perturbedDiff h.left h.right (hsN hp).2 hv'r).continuousAt
-      (by fun_prop)).continuousWithinAt) hv'β
-  exact ⟨p, (hsN (ball_subset_closedBall hp)).1, hp0⟩
+  filter_upwards [h.left.eventually_exists_mem_apply_eq (by simp [finrank_real_of_complex]) h.right
+    h.isOpen h.contDiffOn_structure h.sq_eq hv (h.mapsTo_left _ hv'.1) (h.mapsTo_right _ hv'.2) hq
+    (sub_eq_zero.1 hq0) (hiso.mono fun p hp ↦ sub_ne_zero.1 hp) hN] with v' ⟨p, hp, hp0⟩
+  exact ⟨p, hp, sub_eq_zero.2 hp0⟩
 
 /-- **Isolated intersections are counted by the local degree.** If the perturbed discs do not meet
 over the boundary of a ball, then the number of isolated intersections over this ball is at most
 the local degree of the difference of the two discs. -/
-private theorem card_le_localDegree (h : IsPerturbedPair J u₁ u₂ a b r c₁ c₂ Φ₁ Φ₂ Ω) {n : ℕ}
+private theorem card_le_localDegree (h : IsPerturbedPair 4 J u₁ u₂ a b r c₁ c₂ Φ₁ Φ₂ Ω) {n : ℕ}
     (hn : finrank ℝ (ℂ × ℂ) = n) (o : HomologicalOrientation (ℂ × ℂ) (ℂ × ℂ) n)
     {v : (ℂ × ℂ) × ℂ × ℂ} (hv : v ∈ ball 0 r) {s : ℝ} (hs : 0 < s) (hsr : s < r)
     {g : C(ℂ × ℂ, ℂ × ℂ)} (hg : ∀ q ∈ closedBall (a, b) s, g q = perturbedDiff Φ₁ Φ₂ (q, v))
@@ -653,7 +688,7 @@ private theorem card_le_localDegree (h : IsPerturbedPair J u₁ u₂ a b r c₁ 
 
 /-- Arbitrarily small perturbations of two discs, the second one critical, meet twice at the same
 point, with the first one immersed. -/
-private theorem exists_mem_apply_eq_center (h : IsPerturbedPair J u₁ u₂ a b r c₁ c₂ Φ₁ Φ₂ Ω)
+private theorem exists_mem_apply_eq_center (h : IsPerturbedPair 4 J u₁ u₂ a b r c₁ c₂ Φ₁ Φ₂ Ω)
     (hcrit : fderiv ℝ u₂ b = 0) {s δ : ℝ} (hs : 0 < s) (hsr : s ≤ r) (hδ : 0 < δ) :
     ∃ v ∈ ball (0 : (ℂ × ℂ) × ℂ × ℂ) δ, (∀ z ∈ ball a r, fderiv ℝ (Φ₁ v.1) z ≠ 0) ∧
       ∃ z ∈ ball b s, z ≠ b ∧ Φ₂ v.2 z = u₂ b := by
@@ -672,7 +707,7 @@ private theorem exists_mem_apply_eq_center (h : IsPerturbedPair J u₁ u₂ a b 
 /-- If the first perturbed disc is immersed and the perturbed discs do not meet over the boundary of
 a ball, then they have finitely many intersections over this ball. -/
 private theorem finite_setOf_perturbedDiff_eq_zero
-    (h : IsPerturbedPair J u₁ u₂ a b r c₁ c₂ Φ₁ Φ₂ Ω) {v : (ℂ × ℂ) × ℂ × ℂ} (hv : v ∈ ball 0 r)
+    (h : IsPerturbedPair 4 J u₁ u₂ a b r c₁ c₂ Φ₁ Φ₂ Ω) {v : (ℂ × ℂ) × ℂ × ℂ} (hv : v ∈ ball 0 r)
     (himm : ∀ z ∈ ball a r, fderiv ℝ (Φ₁ v.1) z ≠ 0) {s : ℝ} (hsr : s < r)
     (hne : ∀ q ∈ sphere (a, b) s, perturbedDiff Φ₁ Φ₂ (q, v) ≠ 0) :
     {q ∈ ball (a, b) s | Φ₁ v.1 q.1 = Φ₂ v.2 q.2}.Finite := by
@@ -698,7 +733,7 @@ private theorem finite_setOf_perturbedDiff_eq_zero
 
 /-- If the first perturbed disc is immersed and the perturbed discs meet twice over a ball but not
 over its boundary, then the local degree of their difference is at least two. -/
-private theorem one_lt_localDegree (h : IsPerturbedPair J u₁ u₂ a b r c₁ c₂ Φ₁ Φ₂ Ω) {n : ℕ}
+private theorem one_lt_localDegree (h : IsPerturbedPair 4 J u₁ u₂ a b r c₁ c₂ Φ₁ Φ₂ Ω) {n : ℕ}
     (hn : finrank ℝ (ℂ × ℂ) = n) (o : HomologicalOrientation (ℂ × ℂ) (ℂ × ℂ) n)
     {v : (ℂ × ℂ) × ℂ × ℂ} (hv : v ∈ ball 0 r)
     (himm : ∀ z ∈ ball a r, fderiv ℝ (Φ₁ v.1) z ≠ 0) {s : ℝ} (hs : 0 < s) (hsr : s < r)
@@ -746,20 +781,16 @@ theorem one_lt_localIndex_of_eventually_eq_sub_of_cauchyRiemann {n : ℕ}
     (hab : u₁ a = u₂ b) (hcrit : fderiv ℝ u₂ b = 0) {F : C(ℂ × ℂ, ℂ × ℂ)}
     (hF : ∀ᶠ q in 𝓝 (a, b), F q = u₁ q.1 - u₂ q.2) (hiso : ∀ᶠ q in 𝓝[≠] (a, b), F q ≠ 0) :
     1 < o.localIndex o F (a, b) := by
-  obtain ⟨r, c₁, c₂, Φ₁, Φ₂, Ω, h⟩ := exists_isPerturbedPair hJ hJi hJJ hu₁ hCR₁ hu₂ hCR₂ hab
-  obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff_ball.1
-    (hF.and (eventually_nhdsWithin_iff.1 hiso))
-  obtain ⟨s, hs, hsr, hsε⟩ : ∃ s > 0, s < r ∧ s < ε :=
-    let ⟨s, hs, hs'⟩ := exists_between (lt_min h.pos hε)
-    ⟨s, hs, hs'.trans_le (min_le_left _ _), hs'.trans_le (min_le_right _ _)⟩
-  have hsub : closedBall (a, b) s ⊆ ball (a, b) ε := closedBall_subset_ball hsε
+  obtain ⟨r, c₁, c₂, Φ₁, Φ₂, Ω, h⟩ :=
+    exists_isPerturbedPair (by norm_num) hJ hJi hJJ hu₁ hCR₁ hu₂ hCR₂ hab
+  obtain ⟨s, hs, hsr, hball⟩ := exists_closedBall_isolating h.pos hF hiso
   have hcl : closure (ball (a, b) s) = closedBall (a, b) s := closure_ball _ hs.ne'
   have hfr : frontier (ball (a, b) s) = sphere (a, b) s := frontier_ball _ hs.ne'
   have hsc := sphere_subset_closedBall (x := (a, b)) (ε := s)
   have hKr : closedBall (a, b) s ⊆ ball (a, b) r := closedBall_subset_ball hsr
-  have hF0 : F (a, b) = 0 := by rw [(hball _ (mem_ball_self hε)).1, hab, sub_self]
+  have hF0 : F (a, b) = 0 := by rw [(hball _ (mem_closedBall_self hs.le)).1, hab, sub_self]
   have honly (q) (hq : q ∈ closedBall (a, b) s) (h0 : F q = 0) : q = (a, b) :=
-    by_contra fun hne ↦ (hball q (hsub hq)).2 hne h0
+    by_contra fun hne ↦ (hball q hq).2 hne h0
   obtain ⟨β, hβ, hβF, hdeg⟩ := o.exists_pos_forall_localDegree_restrict_eq o hn hn
     (U := ⟨ball (a, b) s, isOpen_ball⟩) (hcl ▸ isCompact_closedBall _ _) (f := F) (y := 0)
     fun q hq h0 ↦ by
@@ -773,7 +804,7 @@ theorem one_lt_localIndex_of_eventually_eq_sub_of_cauchyRiemann {n : ℕ}
   obtain ⟨hvβ, hvr⟩ := hδβ v hv
   obtain ⟨g, hg⟩ := exists_eq_perturbedDiff h.left h.right hsr hvr
   have hgF (q) (hq : q ∈ closedBall (a, b) s) : ‖g q - F q‖ < β := by
-    rw [hg q hq, (hball q (hsub hq)).1, ← perturbedDiff_zero h.left h.right]
+    rw [hg q hq, (hball q hq).1, ← perturbedDiff_zero h.left h.right]
     exact hvβ q hq
   have hlt := h.one_lt_localDegree hn o hvr himm hs hsr hg (fun q hq h0 ↦
     (hβF q (hfr ▸ hq)).not_gt (by simpa [hg q (hsc hq), h0] using hgF q (hsc hq))) hz hzb hvz
@@ -783,12 +814,10 @@ theorem one_lt_localIndex_of_eventually_eq_sub_of_cauchyRiemann {n : ℕ}
       (honly z (ball_subset_closedBall z.property) (hz.trans hF0)), hF0]
   exact hlt.trans_eq (hdeg g fun q hq ↦ hgF q (hsc (hfr ▸ hq)))
 
-/-- **Isolated intersections do not accumulate at an intersection.** Let `J` be a field of real
-endomorphisms of `ℂ²`, of class `C⁴` near a point `x₀`, with `J(x)² = -1` near `x₀` and
-`J(x₀) = i`. Let `u₁` and `u₂` be `J`-holomorphic discs of class `C⁴` near `a` and near `b`, with
-`u₁(a) = u₂(b) = x₀`; both may be critical there. If all solutions of `u₁(z) = u₂(w)` near `(a, b)`,
-other than `(a, b)` itself, are isolated, then `(a, b)` is isolated too. -/
-theorem eventually_ne_of_eventually_isolated_of_cauchyRiemann {J : ℂ × ℂ → ℂ × ℂ →L[ℝ] ℂ × ℂ}
+/-- Isolated intersections of two pseudoholomorphic discs in `ℂ²` do not accumulate at an
+intersection where `J = i`. -/
+private theorem eventually_ne_of_eventually_isolated_of_structure_center
+    {J : ℂ × ℂ → ℂ × ℂ →L[ℝ] ℂ × ℂ}
     {u₁ u₂ : ℂ → ℂ × ℂ} {a b : ℂ} (hJ : ContDiffAt ℝ 4 J (u₁ a))
     (hJi : ∀ v, J (u₁ a) v = I • v) (hJJ : ∀ᶠ x in 𝓝 (u₁ a), ∀ v, J x (J x v) = -v)
     (hu₁ : ContDiffAt ℝ 4 u₁ a)
@@ -798,7 +827,8 @@ theorem eventually_ne_of_eventually_isolated_of_cauchyRiemann {J : ℂ × ℂ �
     (hab : u₁ a = u₂ b)
     (hiso : ∀ᶠ q in 𝓝[≠] (a, b), u₁ q.1 = u₂ q.2 → ∀ᶠ p in 𝓝[≠] q, u₁ p.1 ≠ u₂ p.2) :
     ∀ᶠ q in 𝓝[≠] (a, b), u₁ q.1 ≠ u₂ q.2 := by
-  obtain ⟨r, c₁, c₂, Φ₁, Φ₂, Ω, h⟩ := exists_isPerturbedPair hJ hJi hJJ hu₁ hCR₁ hu₂ hCR₂ hab
+  obtain ⟨r, c₁, c₂, Φ₁, Φ₂, Ω, h⟩ :=
+    exists_isPerturbedPair (by norm_num) hJ hJi hJJ hu₁ hCR₁ hu₂ hCR₂ hab
   have hn : finrank ℝ (ℂ × ℂ) = 4 := by simp [finrank_real_of_complex]
   let o : HomologicalOrientation (ℂ × ℂ) (ℂ × ℂ) 4 :=
     Classical.choice (HomologicalOrientation.nonempty_of_simplyConnectedSpace hn)
@@ -833,5 +863,34 @@ theorem eventually_ne_of_eventually_isolated_of_cauchyRiemann {J : ℂ × ℂ �
     mem_nhdsWithin_of_mem_nhds (hfin.isClosed.isOpen_compl.mem_nhds (x := (a, b))
       fun hq ↦ hq.1.2.1 rfl), self_mem_nhdsWithin] with q hq hq' hqab heq
     using hq' ⟨⟨ball_subset_ball hsε.le hq, hqab, heq⟩, hq⟩
+
+/-- **Isolated intersections do not accumulate at an intersection.** Let `J` be a field of
+endomorphisms of a real four-dimensional space, of class `C⁴` near a point `x₀`, with `J(x)² = -1`
+near `x₀`. Let `u₁` and `u₂` be `J`-holomorphic discs of class `C⁴` near `a` and near `b`, with
+`u₁(a) = u₂(b) = x₀`; both may be critical there. If all solutions of `u₁(z) = u₂(w)` near `(a, b)`,
+other than `(a, b)` itself, are isolated, then `(a, b)` is isolated too. -/
+theorem eventually_ne_of_eventually_isolated_of_cauchyRiemann {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] (hV : finrank ℝ V = 4) {J : V → V →L[ℝ] V} {u₁ u₂ : ℂ → V} {a b : ℂ}
+    (hJ : ContDiffAt ℝ 4 J (u₁ a)) (hJJ : ∀ᶠ x in 𝓝 (u₁ a), ∀ v, J x (J x v) = -v)
+    (hu₁ : ContDiffAt ℝ 4 u₁ a)
+    (hCR₁ : ∀ᶠ z in 𝓝 a, fderiv ℝ u₁ z 1 + J (u₁ z) (fderiv ℝ u₁ z I) = 0)
+    (hu₂ : ContDiffAt ℝ 4 u₂ b)
+    (hCR₂ : ∀ᶠ z in 𝓝 b, fderiv ℝ u₂ z 1 + J (u₂ z) (fderiv ℝ u₂ z I) = 0)
+    (hab : u₁ a = u₂ b)
+    (hiso : ∀ᶠ q in 𝓝[≠] (a, b), u₁ q.1 = u₂ q.2 → ∀ᶠ p in 𝓝[≠] q, u₁ p.1 ≠ u₂ p.2) :
+    ∀ᶠ q in 𝓝[≠] (a, b), u₁ q.1 ≠ u₂ q.2 := by
+  have : FiniteDimensional ℝ V := .of_finrank_pos (by lia)
+  have hn : finrank ℝ (ℂ × ℂ) = 4 := by simp [finrank_real_of_complex]
+  -- A frame in which `J` is multiplication by `i` at the intersection point.
+  obtain ⟨A, hA⟩ := (J (u₁ a)).exists_continuousLinearEquiv_comp_eq_comp_I_smul_of_finrank_eq
+    (V := ℂ × ℂ) (by ext v; simpa using hJJ.self_of_nhds v) (hn.trans hV.symm)
+  obtain ⟨hJ', hJi', hJJ', hCR'⟩ :=
+    frameStructure_props A (fun w ↦ by simpa using congr($hA w).symm) hJ hJJ
+  refine (eventually_ne_of_eventually_isolated_of_structure_center hJ' hJi' hJJ'
+    (A.symm.contDiff.contDiffAt.comp a hu₁) (hCR₁.mono fun z hz ↦ hCR' u₁ z hz)
+    (A.symm.contDiff.contDiffAt.comp b hu₂) (hCR₂.mono fun z hz ↦ hCR' u₂ z hz)
+    (congrArg A.symm hab) ?_).mono fun q hq h ↦ hq (congrArg A.symm h)
+  exact hiso.mono fun q hq heq ↦ (hq (A.symm.injective heq)).mono fun p hp h ↦
+    hp (A.symm.injective h)
 
 end TauCeti

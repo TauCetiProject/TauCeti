@@ -51,8 +51,8 @@ spheres of each class form a closed subset of this compact space
   compact set of parameters, for a jointly `C²` family of structures tame there.
 * `TauCeti.isCompact_bidegreeMarkedSphereModuli`: compactness for `m + n = 1` and one tame
   structure.
-* `TauCeti.pos_of_mk_mem_bidegreeMarkedSphereModuli`: if these moduli spaces are not empty, then the
-  area `a` is positive.
+* `TauCeti.pos_of_mk_mem_bidegreeMarkedSphereModuli`: if a moduli space of bidegree `(m, n)` is not
+  empty, then the area `(m + n) a` is positive; for the ruling classes, `a` is positive.
 * `TauCeti.isSimpleSphere_of_mk_mem_bidegreeMarkedSphereModuli`: the spheres of these moduli spaces
   are simple.
 
@@ -147,30 +147,30 @@ theorem isCompact_bidegreeMarkedSphereModuli
     fun _ hv hhol hnc ↦ le_sphereIntegral_prod_smul_fubiniStudyForm hJ hv hhol hnc).inter_right
       (isLocallyConstant_markedSphereBidegree.isClosed_fiber (m, n))
 
-/-- The split form `pr₁^*(a • ω_FS) + pr₂^*(a • ω_FS)` has integral `a` over a pseudoholomorphic
-sphere of bidegree `(m, n)` with `m + n = 1`. -/
-private theorem sphereIntegral_eq_of_mk_mem (hmn : m + n = 1)
+/-- The split form `pr₁^*(a • ω_FS) + pr₂^*(a • ω_FS)` has integral `(m + n) a` over a
+pseudoholomorphic sphere of bidegree `(m, n)`. -/
+private theorem sphereIntegral_eq_of_mk_mem
     {u : NonconstantMap (OnePoint ℂ) (OnePoint ℂ × OnePoint ℂ)} {z : OnePoint ℂ}
     (hu : Quotient.mk _ (u, z) ∈ bidegreeMarkedSphereModuli J m n) :
     sphereIntegral ((a • OnePoint.fubiniStudyForm).prod (a • OnePoint.fubiniStudyForm)).val
       (u OnePoint.infty) (HomotopyGroup.map
         ⟨u, (mk_mem_bidegreeMarkedSphereModuli_iff.1 hu).1.continuous⟩ rfl
-          (Quotient.mk _ riemannSphereSquare)) = a := by
+          (Quotient.mk _ riemannSphereSquare)) = ((m + n : ℤ) : ℝ) * a := by
   obtain ⟨hs, -, hm, hn⟩ := mk_mem_bidegreeMarkedSphereModuli_iff.1 hu
   have harea := sphereIntegral_prod_smul_fubiniStudyForm_eq a a hs
-  rwa [hm, hn, ← add_mul, ← Int.cast_add, hmn, Int.cast_one, one_mul] at harea
+  rwa [hm, hn, ← add_mul, ← Int.cast_add] at harea
 
 /-- If an almost complex structure `J` on `S² × S²` is tamed by the split form
-`pr₁^*(a • ω_FS) + pr₂^*(a • ω_FS)` and there is a `J`-holomorphic sphere of bidegree `(m, n)` with
-`m + n = 1`, then `a`, which is the area of this sphere, is positive. -/
+`pr₁^*(a • ω_FS) + pr₂^*(a • ω_FS)` and there is a `J`-holomorphic sphere of bidegree `(m, n)`, then
+its area `(m + n) a` is positive. For the ruling classes, `m + n = 1`, this says `0 < a`. -/
 theorem pos_of_mk_mem_bidegreeMarkedSphereModuli
     (hJ : ((a • OnePoint.fubiniStudyForm).prod (a • OnePoint.fubiniStudyForm)).Tames J)
-    (hmn : m + n = 1) {u : NonconstantMap (OnePoint ℂ) (OnePoint ℂ × OnePoint ℂ)} {z : OnePoint ℂ}
-    (hu : Quotient.mk _ (u, z) ∈ bidegreeMarkedSphereModuli J m n) : 0 < a := by
+    {u : NonconstantMap (OnePoint ℂ) (OnePoint ℂ × OnePoint ℂ)} {z : OnePoint ℂ}
+    (hu : Quotient.mk _ (u, z) ∈ bidegreeMarkedSphereModuli J m n) : 0 < ((m + n : ℤ) : ℝ) * a := by
   obtain ⟨y, y', hy⟩ := u.exists_apply_ne
   obtain ⟨hs, hhol, -⟩ := mk_mem_bidegreeMarkedSphereModuli_iff.1 hu
   exact (hJ.sphereIntegral_pos (isClosed_prod_smul_fubiniStudyForm a a) hs hhol
-    fun h ↦ hy (h y y')).trans_eq (sphereIntegral_eq_of_mk_mem hmn hu)
+    fun h ↦ hy (h y y')).trans_eq (sphereIntegral_eq_of_mk_mem hu)
 
 /-- **The spheres of the ruling classes are simple.** Let `J` be an almost complex structure on
 `S² × S²` tamed by the equal-area split form `pr₁^*(a • ω_FS) + pr₂^*(a • ω_FS)`, and let
@@ -181,12 +181,14 @@ theorem isSimpleSphere_of_mk_mem_bidegreeMarkedSphereModuli
     (hJ : ((a • OnePoint.fubiniStudyForm).prod (a • OnePoint.fubiniStudyForm)).Tames J)
     (hmn : m + n = 1) {u : NonconstantMap (OnePoint ℂ) (OnePoint ℂ × OnePoint ℂ)} {z : OnePoint ℂ}
     (hu : Quotient.mk _ (u, z) ∈ bidegreeMarkedSphereModuli J m n) : IsSimpleSphere u := by
-  have hpos := pos_of_mk_mem_bidegreeMarkedSphereModuli hJ hmn hu
+  have hpos := pos_of_mk_mem_bidegreeMarkedSphereModuli hJ hu
+  have harea := sphereIntegral_eq_of_mk_mem (a := a) hu
+  rw [hmn, Int.cast_one, one_mul] at hpos harea
   exact SmoothTwoForm.isSimpleSphere_of_sphereIntegral_lt hJ
     (isClosed_prod_smul_fubiniStudyForm a a)
     (fun _ hv hvh hnc ↦ le_sphereIntegral_prod_smul_fubiniStudyForm hJ hv hvh hnc)
     (mk_mem_bidegreeMarkedSphereModuli_iff.1 hu).1 (mk_mem_bidegreeMarkedSphereModuli_iff.1 hu).2.1
-    u.exists_apply_ne (by rw [sphereIntegral_eq_of_mk_mem hmn hu]; linarith)
+    u.exists_apply_ne (by rw [harea]; linarith)
 
 end Moduli
 

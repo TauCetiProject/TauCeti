@@ -499,7 +499,8 @@ theorem exists_isTransverseRulingPair_of_mk_mem_bidegreeMarkedSphereModuli :
   have h₂ : (1 : ℤ) + 0 = 1 := add_zero 1
   have h₁' : (0 : ℤ) * 1 = 0 := zero_mul 1
   have h₂' : (0 : ℤ) + 1 = 1 := zero_add 1
-  have ha := pos_of_mk_mem_bidegreeMarkedSphereModuli hJ h₂ hu
+  have ha := pos_of_mk_mem_bidegreeMarkedSphereModuli hJ hu
+  rw [h₂, Int.cast_one, one_mul] at ha
   have hcov := exists_mk_mem_bidegreeMarkedSphereModuli_apply_eq_of_pos ha hJ h₁ h₂
   have hcov' := exists_mk_mem_bidegreeMarkedSphereModuli_apply_eq_of_pos ha hJ h₁' h₂'
   have hemb (f : NonconstantMap (OnePoint ℂ) (OnePoint ℂ × OnePoint ℂ)) (y : OnePoint ℂ) :=

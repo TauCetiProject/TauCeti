@@ -69,6 +69,8 @@ Seiberg–Witten theory on a symplectic four-manifold are compared with classes 
   `PD_M(e) · y = ⟨e, y⟩` on a four-manifold.
 * `TauCeti.HomologicalOrientation.intersectionForm_neg`: reversing the orientation negates
   intersection numbers.
+* `TauCeti.HomologicalOrientation.secondPoincareDualEquiv_neg`: reversing the orientation negates
+  Poincaré duals.
 * `TauCeti.HomologicalOrientation.intersectionForm_map_of_homeomorph`: a homeomorphism carrying the
   fundamental class to the fundamental class preserves intersection numbers.
 
@@ -234,6 +236,16 @@ theorem uliftIntHomologyIso_hom_secondPoincareDualEquiv
   -- left side is `(iso.symm.toLinearEquiv).symm (iso.symm.toLinearEquiv (PD e))`, since
   -- `iso.hom.hom` is the inverse of `iso.symm.toLinearEquiv` by definition.
   (uliftIntHomologyIso (TopCat.of M) 2).symm.toLinearEquiv.symm_apply_apply _
+
+/-- Reversing the orientation negates the Poincaré duals `PD_M(e)` of a four-manifold. -/
+@[simp]
+theorem secondPoincareDualEquiv_neg
+    (e : (TopCat.of M).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) 2) :
+    (-o).secondPoincareDualEquiv hn h e = -o.secondPoincareDualEquiv hn h e :=
+  -- As in `uliftIntHomologyIso_hom_secondPoincareDualEquiv`, `LinearEquiv.trans_apply` cannot be
+  -- rewritten with, so the two sides are compared through the definition of the composite.
+  (congrArg (uliftIntHomologyIso (TopCat.of M) 2).symm.toLinearEquiv
+    (o.poincareDualEquiv_neg hn h e)).trans (map_neg _ _)
 
 /-- **The intersection form** of a closed oriented four-manifold `M` on
 `H₂(M; ℤ) = TauCeti.secondHomology M`: the intersection pairing

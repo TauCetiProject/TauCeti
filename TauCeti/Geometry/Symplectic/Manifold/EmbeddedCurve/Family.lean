@@ -18,6 +18,7 @@ import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Family.Total
 import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.Family
 import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.NegativeCurve
 import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Regularity
+import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Regularity
 import TauCeti.Topology.Homotopy.LocallyEquiconnected.Nearby
 
 /-!
@@ -107,16 +108,16 @@ theorem SmoothEmbedding.eventually_exists_isPseudoholomorphic_freezeSmooth (hχ 
   filter_upwards [hV, hemb, hhom] with τ hτ hτe hτh
   exact ⟨⟨V τ, hτe⟩, hτ, hτh⟩
 
-omit [CompactSpace X] [T2Space S] [ConnectedSpace S] in
+omit [T2Space X] [CompactSpace X] [T2Space S] [ConnectedSpace S] in
 /-- **Embedded curves are open in the compact-open topology, in families.** Let `J_τ` be a smooth
 family of almost complex structures on `X` parametrized by `τ` in a finite-dimensional complex
 vector space `W`, and let `u₀` be a smooth embedding of a compact Riemann surface in `X`. Then for
-`τ` near `τ₀` every smooth `J_τ`-holomorphic map which is uniformly close to `u₀` is an embedding:
+`τ` near `τ₀` every `C¹` `J_τ`-holomorphic map which is uniformly close to `u₀` is an embedding:
 for pseudoholomorphic maps, uniform convergence implies convergence in `C¹`. -/
 theorem eventually_isSmoothEmbedding_of_isPseudoholomorphic_freezeSmooth
     [TopologicalSpace.MetrizableSpace X] {u₀ : C(S, X)}
     (hu₀ : Manifold.IsSmoothEmbedding 𝓘(ℝ, ℂ) I ∞ u₀) :
-    ∀ᶠ p : W × C(S, X) in 𝓝 (τ₀, u₀), ContMDiff 𝓘(ℝ, ℂ) I ∞ p.2 →
+    ∀ᶠ p : W × C(S, X) in 𝓝 (τ₀, u₀), ContMDiff 𝓘(ℝ, ℂ) I 1 p.2 →
       IsPseudoholomorphic (ofComplexManifold ℂ S) (J.freezeSmooth p.1) p.2 →
         Manifold.IsSmoothEmbedding 𝓘(ℝ, ℂ) I ∞ p.2 := by
   have : LocallyCompactSpace S := ChartedSpace.locallyCompactSpace ℂ S
@@ -147,7 +148,7 @@ theorem eventually_isSmoothEmbedding_of_isPseudoholomorphic_freezeSmooth
     · rw [fderiv_zero_of_not_differentiableAt hd, fderiv_zero_of_not_differentiableAt
         fun h ↦ hd h.snd, ContinuousLinearMap.comp_zero]
   suffices ∀ᶠ p in 𝓝[A] (τ₀, u₀), Manifold.IsSmoothEmbedding 𝓘(ℝ, ℂ) I ∞ p.2 from
-    (eventually_nhdsWithin_iff.1 this).mono fun p hp h₁ h₂ ↦ hp ⟨h₁, h₂⟩
+    (eventually_nhdsWithin_iff.1 this).mono fun p hp h₁ h₂ ↦ hp ⟨h₂.contMDiff h₁, h₂⟩
   refine eventually_isSmoothEmbedding (u := fun p : W × C(S, X) ↦ p.2) (by simp) hu₀
     (eventually_mem_nhdsWithin.mono fun p hp ↦ hp.1) (fun x ↦ ?_)
     fun x ↦ ⟨x, mem_chart_source ℂ x, ?_⟩
