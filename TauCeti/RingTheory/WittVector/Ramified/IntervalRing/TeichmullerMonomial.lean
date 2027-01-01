@@ -9,7 +9,6 @@ public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Map
 
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import TauCeti.Algebra.BigOperators.Group.Finset.Piecewise
-import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.Data.Int.Interval
 import TauCeti.Topology.MetricSpace.Ultra.Completion
@@ -33,8 +32,8 @@ larger of the two monomials by the factor `c`, the value of `π`, and there is a
 ## Main definitions
 
 * `TauCeti.RamifiedWittVector.teichmullerMonomial`: the element `πⁱ [a]` of `B_[r,s]`.
-* `IsPowMul.teichmullerLift`: the multiplicative map `a ↦ [a]` to `B_[r,s]` on a subalgebra `A⁺`
-  of `{f ≤ 1}`.
+* `IsPowMul.teichmullerLift`: the multiplicative map `a ↦ [a]` from an `O`-algebra `R` with a map
+  to `{f ≤ 1}` to `B_[r,s]`.
 
 ## Main results
 
@@ -335,34 +334,18 @@ theorem norm_tsum_teichmullerMonomial {d : ℤ → A} (h : Summable fun i ↦ t 
   (IsUltrametricDist.norm_tsum_le _).antisymm (ciSup_le (norm_teichmullerMonomial_le_norm_tsum h))
 
 /-- **Finite sums of the terms `π⁻ᴺ V ^ k [a]` are dense** in `B_[r,s]`, for every `A`. If `a` is
-the `qᵏ`-th power of an element `b`, then this term is the monomial `πᵏ⁻ᴺ [b]`. -/
+the `qᵏ`-th power of an element `b`, then this term is the monomial `πᵏ⁻ᴺ [b]`. This is
+`exists_norm_algebraMap_self_pow_mul_sub_sum_lt` after division by `πᴺ`. -/
 theorem exists_norm_sub_sum_boundedVerschiebung_pow_lt (b : B) {ε : ℝ} (hε : 0 < ε) :
     ∃ (N n : ℕ) (a : ℕ → A), ‖b - ∑ k ∈ Finset.range n,
       ((u ^ (-N : ℤ) : Bˣ) : B) * algebraMap Wᵇ B ((V ^ k) (τ (a k)))‖ < ε := by
-  obtain ⟨y, hy⟩ := Completion.denseRange_coe.exists_dist_lt b hε
-  obtain ⟨x, N, hxy⟩ := exists_algebraMap_self_pow_mul_coe_eq y
-  rw [dist_eq_norm] at hy
-  have hcN := pow_pos hc.1 N
-  -- Truncate the expansion of `x`, with an error that is small after division by `π ^ N`.
-  obtain ⟨n, hn⟩ := exists_mul_pow_lt
-    (max (gaussNorm f 1 r (x : W A)) (gaussNorm f 1 s (x : W A))) hc.2 (mul_pos hcN hε)
-  obtain ⟨z, hxz, hz⟩ := exists_sum_boundedVerschiebung_pow_add_eq _ _ hπ x n
-  refine ⟨N, n, (x : W A).coeff, ?_⟩
-  rw [← Finset.mul_sum, ← map_sum, ← sub_add_sub_cancel b (y : B)]
-  refine (IsUltrametricDist.norm_add_le_max _ _).trans_lt (max_lt hy ?_)
-  have hyx : (y : B) = ((u ^ (-N : ℤ) : Bˣ) : B) * algebraMap Wᵇ B x := by
-    rw [zpow_neg, zpow_natCast, Units.eq_inv_mul_iff_mul_eq]
-    simpa using hxy
-  have hdiff : algebraMap Wᵇ B x - algebraMap Wᵇ B
-      (∑ k ∈ Finset.range n, (V ^ k) (τ ((x : W A).coeff k))) = algebraMap Wᵇ B z := by
-    rw [← map_sub, sub_eq_of_eq_add' hxz.symm]
-  rw [hyx, ← mul_sub, hdiff, norm_intervalRingUniformizer_zpow_mul, norm_algebraMap_intervalRing,
-    zpow_neg, zpow_natCast, inv_mul_lt_iff₀ hcN]
-  calc max (gaussNorm f c r (z : W A)) (gaussNorm f c s (z : W A))
-      ≤ c ^ n * max (gaussNorm f 1 r (x : W A)) (gaussNorm f 1 s (x : W A)) := by
-        rw [mul_max_of_nonneg _ _ (pow_nonneg hc.1.le n)]
-        exact max_le_max (hz hc.1.le hc.2.le hr) (hz hc.1.le hc.2.le hs)
-    _ < c ^ N * ε := by rwa [mul_comm]
+  obtain ⟨N, n, a, h⟩ := exists_norm_algebraMap_self_pow_mul_sub_sum_lt b hε
+  refine ⟨N, n, a, lt_of_mul_lt_mul_left ?_ (pow_pos hc.1 N).le⟩
+  have hu (x : B) : algebraMap O B π ^ N * (((u ^ (-N : ℤ) : Bˣ) : B) * x) = x := by
+    rw [zpow_neg, zpow_natCast, ← coe_intervalRingUniformizer hpow hπ hc hr hs,
+      ← Units.val_pow_eq_pow_val, Units.mul_inv_cancel_left]
+  rwa [← norm_algebraMap_self_pow_mul_intervalRing hpow hπ hc hr hs, mul_sub, ← Finset.mul_sum,
+    hu, ← map_sum]
 
 /-- **Finite sums of monomials are dense** in `B_[r,s]` if the `q`-th power map of `A` is
 surjective, for instance if `A` is perfect. The coefficients are chosen to be zero outside the set
@@ -486,56 +469,56 @@ theorem norm_teichmullerMonomial_sub_le_of_norm_sum_le {S : Finset ℤ} {d e : �
 
 section Lift
 
-variable (hpow hπ hc hr hs) {A' : Subalgebra O A} (hA' : ∀ a ∈ A', f a ≤ 1)
+variable (hpow hπ hc hr hs) {R : Type*} [CommRing R] [Algebra O R] [Algebra R A]
+  [IsScalarTower O R A] (hR : ∀ a, f (algebraMap R A a) ≤ 1)
 
-/-- The **Teichmüller lift** `a ↦ [a]` as a multiplicative map to the interval ring, on a subalgebra
-`A⁺` of `{f ≤ 1}`. -/
-noncomputable def _root_.IsPowMul.teichmullerLift : A' →* B :=
-  (toIntervalRing hpow hπ hc hr hs hA' : W A' →* B).comp teichmuller
+/-- The **Teichmüller lift** `a ↦ [a]` as a multiplicative map to the interval ring, on an
+`O`-algebra `R` with `f ≤ 1` on its image in `A`. -/
+noncomputable def _root_.IsPowMul.teichmullerLift : R →* B :=
+  (toIntervalRing hpow hπ hc hr hs hR : W R →* B).comp teichmuller
 
 /-- The defining equation of the Teichmüller lift. -/
 @[simp]
-theorem _root_.IsPowMul.teichmullerLift_apply (a : A') :
-    hpow.teichmullerLift hπ hc hr hs hA' a =
-      toIntervalRing hpow hπ hc hr hs hA' (teichmuller a) := by
+theorem _root_.IsPowMul.teichmullerLift_apply (a : R) :
+    hpow.teichmullerLift hπ hc hr hs hR a =
+      toIntervalRing hpow hπ hc hr hs hR (teichmuller a) := by
   rw [IsPowMul.teichmullerLift, MonoidHom.comp_apply, MonoidHom.coe_ofClass]
 
 /-- The Teichmüller lift is the Teichmüller monomial `π⁰ [a]`. -/
-theorem _root_.IsPowMul.teichmullerLift_eq_teichmullerMonomial (a : A') :
-    hpow.teichmullerLift hπ hc hr hs hA' a = t 0 (a : A) := by
+theorem _root_.IsPowMul.teichmullerLift_eq_teichmullerMonomial (a : R) :
+    hpow.teichmullerLift hπ hc hr hs hR a = t 0 (algebraMap R A a) := by
   rw [IsPowMul.teichmullerLift_apply, toIntervalRing_teichmuller, teichmullerMonomial_zero_left]
 
 /-- The Teichmüller lift has values in the closed unit ball. -/
-theorem _root_.IsPowMul.norm_teichmullerLift_le_one (a : A') :
-    ‖hpow.teichmullerLift hπ hc hr hs hA' a‖ ≤ 1 := by
+theorem _root_.IsPowMul.norm_teichmullerLift_le_one (a : R) :
+    ‖hpow.teichmullerLift hπ hc hr hs hR a‖ ≤ 1 := by
   rw [IsPowMul.teichmullerLift_apply]
-  exact norm_toIntervalRing_le_one hpow hπ hc hr hs hA' _
+  exact norm_toIntervalRing_le_one hpow hπ hc hr hs hR _
 
 /-- The Teichmüller lift is additive up to an error of norm at most `c`. -/
-theorem _root_.IsPowMul.norm_teichmullerLift_add_sub_le (a b : A') :
-    ‖hpow.teichmullerLift hπ hc hr hs hA' (a + b) -
-      (hpow.teichmullerLift hπ hc hr hs hA' a + hpow.teichmullerLift hπ hc hr hs hA' b)‖ ≤ c := by
+theorem _root_.IsPowMul.norm_teichmullerLift_add_sub_le (a b : R) :
+    ‖hpow.teichmullerLift hπ hc hr hs hR (a + b) -
+      (hpow.teichmullerLift hπ hc hr hs hR a + hpow.teichmullerLift hπ hc hr hs hR b)‖ ≤ c := by
   simp only [IsPowMul.teichmullerLift_apply, ← map_add, ← map_sub]
-  simpa only [pow_one] using hpow.norm_toIntervalRing_le_pow_of_forall_coeff_eq_zero hπ hc hr hs hA'
+  simpa only [pow_one] using hpow.norm_toIntervalRing_le_pow_of_forall_coeff_eq_zero hπ hc hr hs hR
     (n := 1) (by simp [add_coeff_zero, sub_coeff_zero])
 
 /-- The Teichmüller lift is compatible with the scalars up to an error of norm at most `c`. -/
 theorem _root_.IsPowMul.norm_teichmullerLift_algebraMap_sub_le (a : O) :
-    ‖hpow.teichmullerLift hπ hc hr hs hA' (algebraMap O A' a) - algebraMap O B a‖ ≤ c := by
-  rw [IsPowMul.teichmullerLift_apply, ← AlgHom.commutes (toIntervalRing hpow hπ hc hr hs hA'),
+    ‖hpow.teichmullerLift hπ hc hr hs hR (algebraMap O R a) - algebraMap O B a‖ ≤ c := by
+  rw [IsPowMul.teichmullerLift_apply, ← AlgHom.commutes (toIntervalRing hpow hπ hc hr hs hR),
     ← map_sub]
-  simpa only [pow_one] using hpow.norm_toIntervalRing_le_pow_of_forall_coeff_eq_zero hπ hc hr hs hA'
+  simpa only [pow_one] using hpow.norm_toIntervalRing_le_pow_of_forall_coeff_eq_zero hπ hc hr hs hR
     (n := 1) (by simp [sub_coeff_zero, algebraMap_coeff_zero])
 
 open Filter Topology in
-/-- If `f` tends to zero at zero, then so does the Teichmüller lift. -/
-theorem _root_.IsPowMul.tendsto_teichmullerLift_nhds_zero [TopologicalSpace A]
-    (hf : Tendsto f (𝓝 0) (𝓝 0)) :
-    Tendsto (hpow.teichmullerLift hπ hc hr hs hA') (𝓝 0) (𝓝 0) := by
-  have hf' : Tendsto (fun a : A' ↦ f (a : A)) (𝓝 0) (𝓝 0) :=
-    hf.comp (continuous_subtypeVal.tendsto' _ _ (ZeroMemClass.coe_zero A'))
-  have h {ρ : ℝ} (hρ : 0 < ρ) : Tendsto (fun a : A' ↦ f (a : A) ^ ρ) (𝓝 0) (𝓝 0) := by
-    simpa only [Real.zero_rpow hρ.ne'] using hf'.rpow_const (.inr hρ.le)
+/-- If `f` tends to zero at zero along `R → A`, then so does the Teichmüller lift. -/
+theorem _root_.IsPowMul.tendsto_teichmullerLift_nhds_zero [TopologicalSpace R]
+    (hf : Tendsto (fun a : R ↦ f (algebraMap R A a)) (𝓝 0) (𝓝 0)) :
+    Tendsto (hpow.teichmullerLift hπ hc hr hs hR) (𝓝 0) (𝓝 0) := by
+  have h {ρ : ℝ} (hρ : 0 < ρ) :
+      Tendsto (fun a : R ↦ f (algebraMap R A a) ^ ρ) (𝓝 0) (𝓝 0) := by
+    simpa only [Real.zero_rpow hρ.ne'] using hf.rpow_const (.inr hρ.le)
   rw [tendsto_zero_iff_norm_tendsto_zero]
   simpa only [IsPowMul.teichmullerLift_eq_teichmullerMonomial, norm_teichmullerMonomial, zpow_zero,
     one_mul, max_self] using (h hr).max (h hs)

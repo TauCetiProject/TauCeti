@@ -194,8 +194,8 @@ variable (hpow hπ hc hr hrs) in
 /-- **The map from `W_π(A₀)` to the Frobenius invariants**, where `A₀` is the subalgebra of
 solutions of `a ^ q = a` in `A`. -/
 noncomputable def toFrobeniusInvariants : W A₀ →ₐ[O] frobeniusInvariants hpow hπ hc hr hrs :=
-  (toIntervalRing hpow hπ hc hr (q*(hr.trans_le hrs)) fun _ ↦
-    hpow.apply_le_one_of_mem_frobeniusFixedSubalgebra).codRestrict _
+  (toIntervalRing hpow hπ hc hr (q*(hr.trans_le hrs)) fun a ↦
+    hpow.apply_le_one_of_mem_frobeniusFixedSubalgebra a.property).codRestrict _
     fun x ↦ by
       rw [mem_frobeniusInvariants, intervalRingRestrict_toIntervalRing,
         intervalRingRestrict_toIntervalRing, intervalRingFrobenius_toIntervalRing,
@@ -206,7 +206,7 @@ noncomputable def toFrobeniusInvariants : W A₀ →ₐ[O] frobeniusInvariants h
 theorem coe_toFrobeniusInvariants (x : W A₀) :
     (toFrobeniusInvariants hpow hπ hc hr hrs x : B[hr, q*(hr.trans_le hrs)]) =
       toIntervalRing hpow hπ hc hr _
-        (fun _ ↦ hpow.apply_le_one_of_mem_frobeniusFixedSubalgebra) x :=
+        (fun a ↦ hpow.apply_le_one_of_mem_frobeniusFixedSubalgebra a.property) x :=
   (rfl)
 
 /-- The image of `W_π(A₀)` lies in the unit ball. -/
@@ -229,7 +229,8 @@ theorem isUnit_algebraMap_self_frobeniusInvariants :
 the Frobenius invariants. -/
 theorem toFrobeniusInvariants_injective (hdef : ∀ a ∈ A₀, f a = 0 → a = 0) :
     Function.Injective (toFrobeniusInvariants hpow hπ hc hr hrs) := fun x y h ↦
-  toIntervalRing_injective hpow hπ hc hr _ _ hdef <| by
+  toIntervalRing_injective hpow hπ hc hr _ _
+    (fun a ha ↦ Subtype.ext (hdef a a.property ha)) <| by
     simpa only [coe_toFrobeniusInvariants] using congrArg Subtype.val h
 
 section Map
