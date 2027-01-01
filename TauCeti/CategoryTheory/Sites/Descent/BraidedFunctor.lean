@@ -19,9 +19,9 @@ functors `A ⥤ F.obj X` form a pseudofunctor `F.braidedFunctor A`. This file sh
 descent as soon as `F` does: if `F` is a prestack (resp. a stack) for a Grothendieck topology, so is
 `F.braidedFunctor A`.
 
-The reason is that a descent datum of braided functors along a family `f` is the same as a braided
-functor from `A` to the category of descent data of `F` along `f`, which is braided monoidal for the
-tensor product of descent data. This is the fully faithful functor
+The reason is that a descent datum of braided functors along a family `f` gives a braided functor
+from `A` to the category of descent data of `F` along `f`, which is braided monoidal for the tensor
+product of descent data. This comparison is a fully faithful functor,
 `CategoryTheory.Pseudofunctor.DescentData.toBraidedFunctor`. It carries the canonical descent datum
 of `ω : A ⥤ F.obj S` to the composite of `ω` with `F.toDescentData f`, a braided functor that is
 fully faithful, or an equivalence, when `F` satisfies descent along `f`.
@@ -72,27 +72,6 @@ theorem braidedFunctor_pullHom_hom_app {X₁ X₂ Y Y' : C}
 
 variable {ι : Type t} {S : C} {X : ι → C} {f : ∀ i, X i ⟶ S}
 
-section
-
-variable {A₁ A₂ D : Type*} [Category* A₁] [Category* A₂] [Category* D] [MonoidalCategory A₁]
-  [MonoidalCategory A₂] [MonoidalCategory D] (G₁ : A₁ ⥤ D) (G₂ : A₂ ⥤ D) [G₁.Monoidal]
-  [G₂.Monoidal]
-
-private theorem map_comp_eq_of_ε_comp {M : A₁} {N : A₂} (a : 𝟙_ A₁ ⟶ M) (b : 𝟙_ A₂ ⟶ N)
-    {φ : G₁.obj M ⟶ G₂.obj N} (h : (ε G₁ ≫ G₁.map a) ≫ φ = ε G₂ ≫ G₂.map b) :
-    G₁.map a ≫ φ = (η G₁ ≫ ε G₂) ≫ G₂.map b := by
-  rw [Category.assoc, ← h, Category.assoc, Functor.Monoidal.η_ε_assoc]
-
-private theorem map_comp_eq_of_μ_comp {M M' P : A₁} {N N' Q : A₂} (a : M ⊗ M' ⟶ P)
-    (b : N ⊗ N' ⟶ Q) {φ : G₁.obj M ⟶ G₂.obj N} {φ' : G₁.obj M' ⟶ G₂.obj N'}
-    {ψ : G₁.obj P ⟶ G₂.obj Q}
-    (h : (μ G₁ M M' ≫ G₁.map a) ≫ ψ = (φ ⊗ₘ φ') ≫ μ G₂ N N' ≫ G₂.map b) :
-    G₁.map a ≫ ψ = G₁.tensorObjHom G₂ φ φ' ≫ G₂.map b := by
-  rw [Functor.tensorObjHom_def, Category.assoc, Category.assoc, ← h, Category.assoc,
-    Functor.Monoidal.δ_μ_assoc]
-
-end
-
 namespace DescentData
 
 /-- A descent datum `D` of braided functors `A ⥤ F.obj (X i)`, read as a functor from `A` to descent
@@ -112,18 +91,35 @@ def evalBraidedFunctor (D : (F.braidedFunctor A).DescentData f) : A ⥤ F.Descen
     { hom i := (braidedFunctor.val (D.obj i)).map u
       comm _ q _ _ f₁ f₂ h₁ h₂ := (D.hom q f₁ f₂ h₁ h₂).hom.naturality u }
 
+/-- The transition morphisms of a descent datum of braided functors are monoidal natural
+transformations between composites with the pullback functors. -/
+private theorem isMonoidal_hom (D : (F.braidedFunctor A).DescentData f) {Y : C} (q : Y ⟶ S)
+    {i₁ i₂ : ι} (f₁ : Y ⟶ X i₁) (f₂ : Y ⟶ X i₂) (h₁ : f₁ ≫ f i₁ = q) (h₂ : f₂ ≫ f i₂ = q) :
+    NatTrans.IsMonoidal
+      (F₁ := (braidedFunctor.val (D.obj i₁)).toFunctor ⋙ (F.map f₁.op.toLoc).toFunctor)
+      (F₂ := (braidedFunctor.val (D.obj i₂)).toFunctor ⋙ (F.map f₂.op.toLoc).toFunctor)
+      (D.hom q f₁ f₂ h₁ h₂).hom :=
+  (D.hom q f₁ f₂ h₁ h₂).isMonoidal
+
 /-- The functor to descent data given by a descent datum of braided functors is strong monoidal,
 since the transition morphisms are monoidal natural transformations. -/
 instance (D : (F.braidedFunctor A).DescentData f) : D.evalBraidedFunctor.Monoidal :=
   Functor.CoreMonoidal.toMonoidal
-  { εIso := isoMk (fun i ↦ Functor.Monoidal.εIso (braidedFunctor.val (D.obj i)).toFunctor)
-      fun _ q _ _ f₁ f₂ h₁ h₂ ↦ by
-        exact map_comp_eq_of_ε_comp (F.map f₁.op.toLoc).toFunctor (F.map f₂.op.toLoc).toFunctor
-          _ _ (D.hom q f₁ f₂ h₁ h₂).isMonoidal.unit
-    μIso a b := isoMk (fun i ↦ Functor.Monoidal.μIso (braidedFunctor.val (D.obj i)).toFunctor a b)
-      fun _ q _ _ f₁ f₂ h₁ h₂ ↦ by
-        exact map_comp_eq_of_μ_comp (F.map f₁.op.toLoc).toFunctor (F.map f₂.op.toLoc).toFunctor
-          _ _ ((D.hom q f₁ f₂ h₁ h₂).isMonoidal.tensor a b)
+  { εIso := (isoMk (D₁ := D.evalBraidedFunctor.obj (𝟙_ A)) (D₂ := 𝟙_ (F.DescentData f))
+      (fun i ↦ (Functor.Monoidal.εIso (braidedFunctor.val (D.obj i)).toFunctor).symm)
+      fun _ q i₁ i₂ f₁ f₂ h₁ h₂ ↦ by
+        have := isMonoidal_hom D q f₁ f₂ h₁ h₂
+        exact Functor.map_η_comp_η_comp_ε (H := (braidedFunctor.val (D.obj i₁)).toFunctor)
+          (K := (braidedFunctor.val (D.obj i₂)).toFunctor) (F := (F.map f₁.op.toLoc).toFunctor)
+          (G := (F.map f₂.op.toLoc).toFunctor) (D.hom q f₁ f₂ h₁ h₂).hom).symm
+    μIso a b := (isoMk (D₁ := D.evalBraidedFunctor.obj (a ⊗ b))
+      (D₂ := D.evalBraidedFunctor.obj a ⊗ D.evalBraidedFunctor.obj b)
+      (fun i ↦ (Functor.Monoidal.μIso (braidedFunctor.val (D.obj i)).toFunctor a b).symm)
+      fun _ q i₁ i₂ f₁ f₂ h₁ h₂ ↦ by
+        have := isMonoidal_hom D q f₁ f₂ h₁ h₂
+        exact Functor.map_δ_comp_tensorObjHom_app (H := (braidedFunctor.val (D.obj i₁)).toFunctor)
+          (K := (braidedFunctor.val (D.obj i₂)).toFunctor) (F := (F.map f₁.op.toLoc).toFunctor)
+          (G := (F.map f₂.op.toLoc).toFunctor) (D.hom q f₁ f₂ h₁ h₂).hom a b).symm
     μIso_hom_natural_left _ _ := hom_ext fun i ↦
       μ_natural_left (braidedFunctor.val (D.obj i)).toFunctor _ _
     μIso_hom_natural_right _ _ := hom_ext fun i ↦
@@ -144,6 +140,18 @@ theorem evalBraidedFunctor_ε_hom (D : (F.braidedFunctor A).DescentData f) (i : 
 @[simp]
 theorem evalBraidedFunctor_μ_hom (D : (F.braidedFunctor A).DescentData f) (a b : A) (i : ι) :
     (μ D.evalBraidedFunctor a b).hom i = μ (braidedFunctor.val (D.obj i)).toFunctor a b := (rfl)
+
+/-- The inverse unit comparison of `D.evalBraidedFunctor` is computed on the members of the
+family. -/
+@[simp]
+theorem evalBraidedFunctor_η_hom (D : (F.braidedFunctor A).DescentData f) (i : ι) :
+    (η D.evalBraidedFunctor).hom i = η (braidedFunctor.val (D.obj i)).toFunctor := (rfl)
+
+/-- The inverse tensor comparison of `D.evalBraidedFunctor` is computed on the members of the
+family. -/
+@[simp]
+theorem evalBraidedFunctor_δ_hom (D : (F.braidedFunctor A).DescentData f) (a b : A) (i : ι) :
+    (δ D.evalBraidedFunctor a b).hom i = δ (braidedFunctor.val (D.obj i)).toFunctor a b := (rfl)
 
 /-- The functor to descent data given by a descent datum of braided functors is braided. -/
 instance (D : (F.braidedFunctor A).DescentData f) : D.evalBraidedFunctor.Braided where
@@ -228,11 +236,27 @@ def toDescentDataCompToBraidedFunctorIso :
     fun φ ↦ BraidedFunctor.hom_ext <| NatTrans.ext <| funext fun a ↦ DescentData.hom_ext fun i ↦
       (Category.comp_id _).trans (Category.id_comp _).symm
 
+/-- The components of `toDescentDataCompToBraidedFunctorIso` are identities. -/
+@[simp]
+theorem toDescentDataCompToBraidedFunctorIso_hom_app_hom_app_hom
+    (ω : (F.braidedFunctor A).obj (.mk (op S))) (a : A) (i : ι) :
+    (((toDescentDataCompToBraidedFunctorIso F A f).hom.app ω).hom.app a).hom i =
+      𝟙 ((F.map (f i).op.toLoc).toFunctor.obj ((braidedFunctor.val ω).obj a)) :=
+  (rfl)
+
+/-- The components of the inverse of `toDescentDataCompToBraidedFunctorIso` are identities. -/
+@[simp]
+theorem toDescentDataCompToBraidedFunctorIso_inv_app_hom_app_hom
+    (ω : (F.braidedFunctor A).obj (.mk (op S))) (a : A) (i : ι) :
+    (((toDescentDataCompToBraidedFunctorIso F A f).inv.app ω).hom.app a).hom i =
+      𝟙 ((F.map (f i).op.toLoc).toFunctor.obj ((braidedFunctor.val ω).obj a)) :=
+  (rfl)
+
 variable {J : GrothendieckTopology C}
 
 /-- If morphisms of `F` satisfy descent along a presieve, then so do the monoidal natural
 transformations between braided functors into `F`. -/
-theorem isPrestackFor_braidedFunctor {R : Presieve S} (h : F.IsPrestackFor R) :
+theorem IsPrestackFor.braidedFunctor {R : Presieve S} (h : F.IsPrestackFor R) :
     (F.braidedFunctor A).IsPrestackFor R where
   nonempty_fullyFaithful := by
     have := (DescentData.fullyFaithfulToBraidedFunctor F A fun f : R.category ↦ f.obj.hom).faithful
@@ -240,7 +264,7 @@ theorem isPrestackFor_braidedFunctor {R : Presieve S} (h : F.IsPrestackFor R) :
       h.fullyFaithful).ofIso (toDescentDataCompToBraidedFunctorIso F A _).symm).ofCompFaithful⟩
 
 /-- If `F` has effective descent along a presieve, then so do braided functors into `F`. -/
-theorem isStackFor_braidedFunctor {R : Presieve S} (h : F.IsStackFor R) :
+theorem IsStackFor.braidedFunctor {R : Presieve S} (h : F.IsStackFor R) :
     (F.braidedFunctor A).IsStackFor R where
   isEquivalence := by
     have := h.isEquivalence
@@ -251,7 +275,7 @@ theorem isStackFor_braidedFunctor {R : Presieve S} (h : F.IsStackFor R) :
       (Functor.isEquivalence_iff_of_iso (toDescentDataCompToBraidedFunctorIso F A _)).2 hE
     have := (DescentData.fullyFaithfulToBraidedFunctor F A fun f : R.category ↦ f.obj.hom).full
     have := (DescentData.fullyFaithfulToBraidedFunctor F A fun f : R.category ↦ f.obj.hom).faithful
-    have hff := (isPrestackFor_braidedFunctor (A := A) h.isPrestackFor).fullyFaithful
+    have hff := (h.isPrestackFor.braidedFunctor (A := A)).fullyFaithful
     exact
       { full := hff.full
         faithful := hff.faithful
@@ -260,10 +284,10 @@ theorem isStackFor_braidedFunctor {R : Presieve S} (h : F.IsStackFor R) :
 /-- **Braided functors into a prestack form a prestack**: monoidal natural transformations between
 them form a sheaf. -/
 instance isPrestack_braidedFunctor [F.IsPrestack J] : (F.braidedFunctor A).IsPrestack J :=
-  .of_isPrestackFor fun _ _ hR ↦ isPrestackFor_braidedFunctor (F.isPrestackFor' _ hR)
+  .of_isPrestackFor fun _ _ hR ↦ (F.isPrestackFor' _ hR).braidedFunctor
 
 /-- **Braided functors into a stack form a stack.** -/
 instance isStack_braidedFunctor [F.IsStack J] : (F.braidedFunctor A).IsStack J :=
-  .of_isStackFor fun _ _ hR ↦ isStackFor_braidedFunctor (F.isStackFor' _ hR)
+  .of_isStackFor fun _ _ hR ↦ (F.isStackFor' _ hR).braidedFunctor
 
 end CategoryTheory.Pseudofunctor

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.CommAlgCat.Basic
-public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Comp
 public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Pseudofunctor
 public import TauCeti.Algebra.Category.ModuleCat.Monoidal.ExtendScalars
 public import TauCeti.CategoryTheory.Bicategory.Functor.Cat.Monoidal
@@ -28,9 +27,9 @@ R`, with values in `Adj Cat`: pullback along `φ` is the adjunction between exte
 of scalars. Its left adjoints, identity and composition isomorphisms are those of `moduleFamily R`.
 This is the form used to compare descent data with coalgebras.
 
-If the algebras lie in the universe of `R`, the fibres of `moduleFamily R` are symmetric monoidal
-for the tensor product over `A`, extension of scalars is braided monoidal, and `moduleFamily R` is a
-monoidal pseudofunctor (`CategoryTheory.Pseudofunctor.IsMonoidal`).
+The fibres of `moduleFamily R` are symmetric monoidal for the tensor product over `A`, extension of
+scalars is braided monoidal, and `moduleFamily R` is a monoidal pseudofunctor
+(`CategoryTheory.Pseudofunctor.IsMonoidal`).
 
 ## Main declarations
 
@@ -217,27 +216,27 @@ lemma moduleAdjFamily_comp_forget₁_mapComp'_inv_app
 section Monoidal
 
 /-- The fibre of `moduleFamily R` at `A` is monoidal for the tensor product over `A`. -/
-noncomputable instance (S : LocallyDiscrete ((CommAlgCat.{u} R)ᵒᵖ)ᵒᵖ) :
+noncomputable instance (S : LocallyDiscrete ((CommAlgCat.{v} R)ᵒᵖ)ᵒᵖ) :
     MonoidalCategory ((moduleFamily R).obj S) :=
-  inferInstanceAs (MonoidalCategory (ModuleCat.{u} S.as.unop.unop))
+  inferInstanceAs (MonoidalCategory (ModuleCat.{v} S.as.unop.unop))
 
 /-- The fibre of `moduleFamily R` at `A` is symmetric for the tensor product over `A`. -/
-noncomputable instance (S : LocallyDiscrete ((CommAlgCat.{u} R)ᵒᵖ)ᵒᵖ) :
+noncomputable instance (S : LocallyDiscrete ((CommAlgCat.{v} R)ᵒᵖ)ᵒᵖ) :
     SymmetricCategory ((moduleFamily R).obj S) :=
-  inferInstanceAs (SymmetricCategory (ModuleCat.{u} S.as.unop.unop))
+  inferInstanceAs (SymmetricCategory (ModuleCat.{v} S.as.unop.unop))
 
 /-- Pullback in `moduleFamily R` is braided monoidal, as extension of scalars is. -/
-noncomputable instance {S T : LocallyDiscrete ((CommAlgCat.{u} R)ᵒᵖ)ᵒᵖ} (f : S ⟶ T) :
+noncomputable instance {S T : LocallyDiscrete ((CommAlgCat.{v} R)ᵒᵖ)ᵒᵖ} (f : S ⟶ T) :
     ((moduleFamily R).map f).toFunctor.Braided :=
-  inferInstanceAs (ModuleCat.extendScalars.{u, u, u} f.as.unop.unop.hom.toRingHom).Braided
+  inferInstanceAs (ModuleCat.extendScalars.{v, v, v} f.as.unop.unop.hom.toRingHom).Braided
 
 /-- The unit and composition isomorphisms of extension of scalars are monoidal, so
 `moduleFamily R` is a monoidal pseudofunctor. -/
-instance : (moduleFamily.{u} R).IsMonoidal :=
+instance : (moduleFamily.{v} R).IsMonoidal :=
   .of_natTrans
     (fun S ↦ inferInstanceAs
-      (NatTrans.IsMonoidal (ModuleCat.extendScalarsId.{u} S.as.unop.unop).hom))
-    (fun f g ↦ inferInstanceAs (NatTrans.IsMonoidal (ModuleCat.extendScalarsComp.{u}
+      (NatTrans.IsMonoidal (ModuleCat.extendScalarsId.{v} S.as.unop.unop).hom))
+    (fun f g ↦ inferInstanceAs (NatTrans.IsMonoidal (ModuleCat.extendScalarsComp.{v}
       f.as.unop.unop.hom.toRingHom g.as.unop.unop.hom.toRingHom).hom))
 
 end Monoidal

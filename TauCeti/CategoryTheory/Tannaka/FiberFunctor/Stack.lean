@@ -9,11 +9,9 @@ public import Mathlib.CategoryTheory.Sites.Descent.IsStack
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Module.Family
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Fpqc.Basic
 public import TauCeti.CategoryTheory.Bicategory.Functor.Cat.BraidedFunctor
+public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Pseudo
 public import TauCeti.CategoryTheory.Tannaka.FiberFunctor.BaseChange
 import TauCeti.AlgebraicGeometry.FunctorOfPoints.Module.FpqcStack
-import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Pseudo
-import TauCeti.CategoryTheory.Category.Cat
-import TauCeti.CategoryTheory.Category.Basic
 import TauCeti.CategoryTheory.Functor.ReflectsIso.Additive
 import TauCeti.CategoryTheory.Sites.Descent.BraidedFunctor
 import TauCeti.CategoryTheory.Sites.Descent.DescentData
@@ -59,14 +57,14 @@ Descent has two parts.
 
 public section
 
-universe v₁ u u₁
+universe w v₁ u u₁
 
 open CategoryTheory ModuleCat Limits MonoidalCategory Opposite Bicategory
 open scoped Pseudofunctor.StrongTrans
 
 namespace TauCeti.FiberFunctor
 
-variable (k : Type u) [Field k] (C : Type u₁) [Category.{v₁} C] [Abelian C] [Linear k C]
+variable (k : Type w) [Field k] (C : Type u₁) [Category.{v₁} C] [Abelian C] [Linear k C]
   [MonoidalCategory C] [BraidedCategory C]
 
 /-- **The fibred category of fiber functors** on `C` over affine `k`-schemes: the restriction of
@@ -88,6 +86,57 @@ theorem family_obj (S : LocallyDiscrete ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ) :
 theorem family_map {S T : LocallyDiscrete ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ} (f : S ⟶ T) :
     (family k C).map f = (baseChange C f.as.unop.unop.hom).toCatHom :=
   rfl
+
+/-- The fibres of `family k C` are groupoids if braided functors from `C` to modules form
+groupoids, in particular if `C` is left or right rigid. -/
+instance (S : LocallyDiscrete ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ)
+    [IsGroupoid (BraidedFunctor C (ModuleCat.{u} S.as.unop.unop))] :
+    IsGroupoid ((family k C).obj S) :=
+  inferInstanceAs (IsGroupoid (FiberFunctor k C S.as.unop.unop))
+
+-- The fibres are groupoids if `C` is rigid.
+example [RightRigidCategory C] (S : LocallyDiscrete ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ) :
+    IsGroupoid ((family k C).obj S) :=
+  inferInstance
+
+/-- The unit isomorphism of `family k C` is that of base change. -/
+@[simp]
+theorem family_mapId (S : LocallyDiscrete ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ) :
+    (family k C).mapId S = Cat.Hom.isoMk (baseChangeId k C S.as.unop.unop) :=
+  rfl
+
+/-- The composition isomorphism of `family k C` is that of base change. -/
+@[simp]
+theorem family_mapComp {S T U : LocallyDiscrete ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ} (f : S ⟶ T) (g : T ⟶ U) :
+    (family k C).mapComp f g =
+      Cat.Hom.isoMk (baseChangeComp C f.as.unop.unop.hom g.as.unop.unop.hom) :=
+  rfl
+
+/-- The composition isomorphisms of `family k C` at an arbitrary factorization `f ≫ g = fg` are, on
+the values of a fiber functor, those of extension of scalars (hom part). -/
+@[simp]
+theorem family_mapComp'_hom_app_hom_hom_app {S T U : LocallyDiscrete ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ}
+    (f : S ⟶ T) (g : T ⟶ U) (fg : S ⟶ U) (h : f ≫ g = fg) (ω : FiberFunctor k C S.as.unop.unop)
+    (X : C) :
+    (((family k C).mapComp' f g fg h).hom.toNatTrans.app ω).hom.hom.app X =
+      (extendScalarsComp' f.as.unop.unop.hom.toRingHom g.as.unop.unop.hom.toRingHom
+        fg.as.unop.unop.hom.toRingHom (by subst h; rfl)).hom.app (ω.obj X) := by
+  subst h
+  rw [Pseudofunctor.mapComp'_eq_mapComp]
+  exact baseChangeComp_hom_app_hom_hom_app f.as.unop.unop.hom g.as.unop.unop.hom ω X
+
+/-- The composition isomorphisms of `family k C` at an arbitrary factorization `f ≫ g = fg` are, on
+the values of a fiber functor, those of extension of scalars (inv part). -/
+@[simp]
+theorem family_mapComp'_inv_app_hom_hom_app {S T U : LocallyDiscrete ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ}
+    (f : S ⟶ T) (g : T ⟶ U) (fg : S ⟶ U) (h : f ≫ g = fg) (ω : FiberFunctor k C S.as.unop.unop)
+    (X : C) :
+    (((family k C).mapComp' f g fg h).inv.toNatTrans.app ω).hom.hom.app X =
+      (extendScalarsComp' f.as.unop.unop.hom.toRingHom g.as.unop.unop.hom.toRingHom
+        fg.as.unop.unop.hom.toRingHom (by subst h; rfl)).inv.app (ω.obj X) := by
+  subst h
+  rw [Pseudofunctor.mapComp'_eq_mapComp]
+  exact baseChangeComp_inv_app_hom_hom_app f.as.unop.unop.hom g.as.unop.unop.hom ω X
 
 private theorem forgetToBraided_map_mapId (S : LocallyDiscrete ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ)
     (ω : FiberFunctor k C S.as.unop.unop) :
@@ -112,6 +161,8 @@ private theorem forgetToBraided_map_mapComp {S T U : LocallyDiscrete ((CommAlgCa
 `family k C` to the tensor functors from `C` to the module pseudofunctor. Its components are the
 fully faithful functors `TauCeti.FiberFunctor.forgetToBraided`, and it commutes with pullback
 strictly. -/
+-- Exposed so that the components of its naturality isomorphisms are, by definition, endomorphisms.
+@[expose]
 noncomputable def familyForgetToBraided :
     family k C ⟶ (CommAlgCat.moduleFamily.{u} k).braidedFunctor C :=
   Pseudofunctor.StrongTrans.ofComponents (F := family k C)
@@ -119,10 +170,10 @@ noncomputable def familyForgetToBraided :
     (fun S ↦ forgetToBraided k C S.as.unop.unop)
     (fun _ ↦ NatIso.ofComponents (fun _ ↦ Iso.refl _)
       fun _ ↦ (Category.comp_id _).trans (Category.id_comp _).symm)
-    (fun S ω ↦ (Category.id_comp _).trans (forgetToBraided_map_mapId k C S ω))
-    (fun f g ω ↦ Category.comp_eq_comp_comp_of_eq_id rfl rfl
-      (CategoryTheory.Functor.map_id _ _)
-      (forgetToBraided_map_mapComp k C f g ω))
+    (fun S ω ↦ by exact (Category.id_comp _).trans (forgetToBraided_map_mapId k C S ω))
+    (fun f g ω ↦ by
+      exact Category.comp_eq_comp_comp_of_eq_id rfl rfl (CategoryTheory.Functor.map_id _ _)
+        (forgetToBraided_map_mapComp k C f g ω))
 
 /-- The components of `familyForgetToBraided` are the forgetful functors. -/
 @[simp]
@@ -130,7 +181,32 @@ theorem familyForgetToBraided_app_toFunctor (S : LocallyDiscrete ((CommAlgCat.{u
     ((familyForgetToBraided k C).app S).toFunctor = forgetToBraided k C S.as.unop.unop :=
   (rfl)
 
-variable {k C}
+/-- `familyForgetToBraided` commutes with pullback strictly: its naturality isomorphisms have
+identity components (hom part). -/
+@[simp]
+theorem familyForgetToBraided_naturality_hom_app {S T : LocallyDiscrete ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ}
+    (f : S ⟶ T) (ω : FiberFunctor k C S.as.unop.unop) :
+    ((familyForgetToBraided k C).naturality f).hom.toNatTrans.app ω =
+      𝟙 ((baseChange C f.as.unop.unop.hom).obj ω).toBraidedFunctor :=
+  (rfl)
+
+/-- `familyForgetToBraided` commutes with pullback strictly: its naturality isomorphisms have
+identity components (inv part). -/
+@[simp]
+theorem familyForgetToBraided_naturality_inv_app {S T : LocallyDiscrete ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ}
+    (f : S ⟶ T) (ω : FiberFunctor k C S.as.unop.unop) :
+    ((familyForgetToBraided k C).naturality f).inv.toNatTrans.app ω =
+      𝟙 ((baseChange C f.as.unop.unop.hom).obj ω).toBraidedFunctor :=
+  (rfl)
+
+section Fpqc
+
+/-! ### Descent
+
+The fpqc topology on `(CommAlgCat k)ᵒᵖ` is defined for `k`-algebras in the universe of `k`. -/
+
+variable {k : Type u} [Field k] {C : Type u₁} [Category.{v₁} C] [Abelian C] [Linear k C]
+  [MonoidalCategory C] [BraidedCategory C]
 
 /-- A tensor functor from `C` to `A`-modules is a fiber functor if its base changes along the arrows
 of an fpqc covering of `A` are fiber functors: `k`-linearity, exactness and finite projectivity of
@@ -155,14 +231,8 @@ theorem exists_toBraidedFunctor_eq_of_covering {A : CommAlgCat.{u} k} {R : Sieve
     hjoint.additive_of_comp ω.toFunctor
   have hlin : ω.toFunctor.Linear k := ⟨fun {X Y} a c ↦ hjoint.map_injective fun i ↦ by
     have := Functor.linear_of_iso k (e i).symm
-    have h₁ : (extendScalars.{u, u, u} (f i).hom.toRingHom).map (c • ω.map a) =
-        algebraMap k (B i) c • (extendScalars.{u, u, u} (f i).hom.toRingHom).map (ω.map a) := by
-      have h₂ : c • ω.map a = algebraMap k A c • ω.map a := rfl
-      rw [h₂, extendScalars_map_smul]
-      congr 1
-      exact (f i).hom.commutes c
     exact ((ω.toFunctor ⋙ extendScalars.{u, u, u} (f i).hom.toRingHom).map_smul c a).trans
-      h₁.symm⟩
+      (extendScalars_map_algebra_smul (f i).hom c (ω.map a)).symm⟩
   have hex : ∀ T : ShortComplex C, T.Exact → (T.map ω.toFunctor).Exact := fun T hT ↦
     (hf.forall_extendScalars_map_exact_iff _).1 fun i ↦ by
       exact (ShortComplex.exact_iff_of_iso (T.mapNatIso (e i))).2 (hT.map (ω' i).toFunctor)
@@ -191,5 +261,7 @@ isomorphisms. -/
 noncomputable example {R : CommAlgCat.{u} k} (ω₁ ω₂ : FiberFunctor k C R) :
     Sheaf ((CommAlgCat.fpqcTopology k).over (op R)) (Type _) :=
   (family k C).sheafHom (CommAlgCat.fpqcTopology k) (S := op R) ω₁ ω₂
+
+end Fpqc
 
 end TauCeti.FiberFunctor

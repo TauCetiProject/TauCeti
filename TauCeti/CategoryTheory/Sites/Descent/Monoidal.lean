@@ -7,7 +7,6 @@ module
 
 public import Mathlib.CategoryTheory.Sites.Descent.DescentData
 public import TauCeti.CategoryTheory.Bicategory.Functor.Cat.Monoidal
-public import TauCeti.CategoryTheory.Monoidal.Functor.TensorObjHom
 
 /-!
 # Descent and tensor products
@@ -241,43 +240,15 @@ section Monoidal
 
 variable [∀ {X Y : LocallyDiscrete Cᵒᵖ} (f : X ⟶ Y), (F.map f).toFunctor.Monoidal] [F.IsMonoidal]
 
-section
-
-variable {F} {A B₁ B₂ D : LocallyDiscrete Cᵒᵖ} (a₁ : A ⟶ B₁) (b₁ : B₁ ⟶ D) (q : A ⟶ D) (a₂ : A ⟶ B₂)
-  (b₂ : B₂ ⟶ D) (h₁ : a₁ ≫ b₁ = q) (h₂ : a₂ ≫ b₂ = q)
-
-private lemma map_ε_comp_mapComp'_inv_app_comp_hom_app :
-    (F.map b₁).toFunctor.map (ε (F.map a₁).toFunctor) ≫
-        (F.mapComp' a₁ b₁ q h₁).inv.toNatTrans.app (𝟙_ (F.obj A)) ≫
-          (F.mapComp' a₂ b₂ q h₂).hom.toNatTrans.app (𝟙_ (F.obj A)) =
-      (η (F.map b₁).toFunctor ≫ ε (F.map b₂).toFunctor) ≫
-        (F.map b₂).toFunctor.map (ε (F.map a₂).toFunctor) := by
-  simp
-
-private lemma map_μ_comp_mapComp'_inv_app_comp_hom_app (M N : F.obj A) :
-    (F.map b₁).toFunctor.map (μ (F.map a₁).toFunctor M N) ≫
-        (F.mapComp' a₁ b₁ q h₁).inv.toNatTrans.app (M ⊗ N) ≫
-          (F.mapComp' a₂ b₂ q h₂).hom.toNatTrans.app (M ⊗ N) =
-      (F.map b₁).toFunctor.tensorObjHom (F.map b₂).toFunctor
-          ((F.mapComp' a₁ b₁ q h₁).inv.toNatTrans.app M ≫
-            (F.mapComp' a₂ b₂ q h₂).hom.toNatTrans.app M)
-          ((F.mapComp' a₁ b₁ q h₁).inv.toNatTrans.app N ≫
-            (F.mapComp' a₂ b₂ q h₂).hom.toNatTrans.app N) ≫
-        (F.map b₂).toFunctor.map (μ (F.map a₂).toFunctor M N) := by
-  simp only [Functor.tensorObjHom_def, map_μ_comp_mapComp'_inv_app_assoc,
-    μ_comp_mapComp'_hom_app, Category.assoc, tensorHom_comp_tensorHom_assoc]
-
-end
-
 /-- Sending an object to its canonical descent datum is a strong monoidal functor: its comparisons
 are those of the pullback functors along the members of the family. -/
 instance toDescentDataMonoidal : (F.toDescentData f).Monoidal := Functor.CoreMonoidal.toMonoidal
-  { εIso := DescentData.isoMk (fun i ↦ εIso (F.map (f i).op.toLoc).toFunctor)
+  { εIso := (DescentData.isoMk (fun i ↦ (εIso (F.map (f i).op.toLoc).toFunctor).symm)
       fun _ q _ _ f₁ f₂ _ _ ↦ by
-        exact map_ε_comp_mapComp'_inv_app_comp_hom_app _ _ q.op.toLoc _ _ _ _
-    μIso M N := DescentData.isoMk (fun i ↦ μIso (F.map (f i).op.toLoc).toFunctor M N)
+        exact map_η_comp_η_comp_ε_eq_mapComp'_inv_app_comp_hom_app _ _ q.op.toLoc _ _ _ _).symm
+    μIso M N := (DescentData.isoMk (fun i ↦ (μIso (F.map (f i).op.toLoc).toFunctor M N).symm)
       fun _ q _ _ f₁ f₂ _ _ ↦ by
-        exact map_μ_comp_mapComp'_inv_app_comp_hom_app _ _ q.op.toLoc _ _ _ _ M N
+        exact map_δ_comp_tensorObjHom_mapComp'_inv_app_comp_hom_app _ _ q.op.toLoc _ _ _ _ M N).symm
     μIso_hom_natural_left _ _ := DescentData.hom_ext fun _ ↦ μ_natural_left _ _ _
     μIso_hom_natural_right _ _ := DescentData.hom_ext fun _ ↦ μ_natural_right _ _ _
     associativity _ _ _ := DescentData.hom_ext fun _ ↦ associativity _ _ _ _

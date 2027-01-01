@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Braided.Basic
-public import Mathlib.CategoryTheory.Monoidal.NaturalTransformation
 import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
 
 /-!

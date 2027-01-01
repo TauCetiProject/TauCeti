@@ -15,9 +15,9 @@ public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Dualizable
 public import TauCeti.CategoryTheory.Limits.Shapes.ZeroMorphisms
 public import TauCeti.CategoryTheory.Monoidal.Braided.Functor
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Functor.Faithful
+public import TauCeti.CategoryTheory.Monoidal.Rigid.Functor.Groupoid
 import TauCeti.Algebra.Category.ModuleCat.Basic
 import TauCeti.Algebra.Category.ModuleCat.Monoidal.Unit
-import TauCeti.CategoryTheory.Monoidal.Rigid.Functor.Groupoid
 
 /-!
 # Fiber functors over a commutative algebra
@@ -163,6 +163,11 @@ instance : (forgetToBraided k C R).Full := (fullyFaithfulForgetToBraided k C R).
 
 instance : (forgetToBraided k C R).Faithful := (fullyFaithfulForgetToBraided k C R).faithful
 
+/-- Every morphism of fiber functors is an isomorphism if this holds for braided functors to
+`R`-modules, in particular if `C` is left or right rigid. -/
+instance [IsGroupoid (BraidedFunctor C (ModuleCat.{u} R))] : IsGroupoid (FiberFunctor k C R) :=
+  isGroupoid_of_reflects_iso (forgetToBraided k C R)
+
 /-! ### The zero ring -/
 
 section Subsingleton
@@ -235,11 +240,8 @@ theorem ofExact_toBraidedFunctor (F : C ⥤ ModuleCat.{u} R) [F.Braided] [F.Line
     (ofExact k F).toBraidedFunctor = .of F :=
   (rfl)
 
-/-- If `C` is rigid, every morphism of fiber functors on `C` is an isomorphism. -/
-instance : IsGroupoid (FiberFunctor k C R) where
-  all_isIso u :=
-    have : IsIso ((forgetToBraided k C R).map u) := inferInstance
-    isIso_of_reflects_iso u (forgetToBraided k C R)
+-- Every morphism of fiber functors on a rigid category is an isomorphism.
+example : IsGroupoid (FiberFunctor k C R) := inferInstance
 
 end Rigid
 

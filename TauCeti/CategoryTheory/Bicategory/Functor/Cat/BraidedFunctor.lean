@@ -39,47 +39,29 @@ variable {B : Type u} [Bicategory.{w, v} B] (F : B ⥤ᵖ Cat.{v', u'})
   [∀ {X Y : B} (f : X ⟶ Y), (F.map f).toFunctor.Braided] [F.IsMonoidal]
   (C : Type u₁) [Category.{v₁} C] [MonoidalCategory C] [BraidedCategory C]
 
-section
+variable {F C} in
+private theorem isMonoidal_whiskerLeft_mapId {X : B} (ω : BraidedFunctor C (F.obj X)) :
+    NatTrans.IsMonoidal (F₁ := ω.toFunctor ⋙ (F.map (𝟙 X)).toFunctor) (F₂ := ω.toFunctor)
+      (Functor.whiskerLeft ω.toFunctor (F.mapId X).hom.toNatTrans) := by
+  have := isMonoidal_mapId_hom (F := F) X
+  have h : NatTrans.IsMonoidal (Functor.whiskerLeft ω.toFunctor
+      (H := 𝟭 (F.obj X)) (F.mapId X).hom.toNatTrans ≫ ω.toFunctor.rightUnitor.hom) := inferInstance
+  -- The component of the right unitor at each object is an identity.
+  rwa [show _ ≫ ω.toFunctor.rightUnitor.hom = _ from Category.comp_id _] at h
 
-variable {F C} {X Y Z : B}
-
-private theorem unit_mapId (ω : BraidedFunctor C (F.obj X)) :
-    ε (ω.comp (.of (F.map (𝟙 X)).toFunctor)).toFunctor ≫
-      (F.mapId X).hom.toNatTrans.app (ω.obj (𝟙_ C)) = ε ω.toFunctor := by
-  rw [comp_ε, Category.assoc]
-  refine (congrArg (_ ≫ ·) ((F.mapId X).hom.toNatTrans.naturality (ε ω.toFunctor))).trans ?_
-  exact IsMonoidal.ε_comp_mapId_hom_app_assoc X _
-
-private theorem tensor_mapId (ω : BraidedFunctor C (F.obj X)) (A A' : C) :
-    μ (ω.comp (.of (F.map (𝟙 X)).toFunctor)).toFunctor A A' ≫
-        (F.mapId X).hom.toNatTrans.app (ω.obj (A ⊗ A')) =
-      ((F.mapId X).hom.toNatTrans.app (ω.obj A) ⊗ₘ (F.mapId X).hom.toNatTrans.app (ω.obj A') :
-        _ ⟶ (ω.obj A ⊗ ω.obj A' : F.obj X)) ≫ μ ω.toFunctor A A' := by
-  rw [comp_μ, Category.assoc]
-  refine (congrArg (_ ≫ ·) ((F.mapId X).hom.toNatTrans.naturality (μ ω.toFunctor A A'))).trans ?_
-  exact IsMonoidal.μ_comp_mapId_hom_app_assoc _ _ _
-
-private theorem unit_mapComp (f : X ⟶ Y) (g : Y ⟶ Z) (ω : BraidedFunctor C (F.obj X)) :
-    ε (ω.comp (.of (F.map (f ≫ g)).toFunctor)).toFunctor ≫
-        (F.mapComp f g).hom.toNatTrans.app (ω.obj (𝟙_ C)) =
-      ε ((ω.comp (.of (F.map f).toFunctor)).comp (.of (F.map g).toFunctor)).toFunctor := by
-  rw [comp_ε, comp_ε, comp_ε, Functor.map_comp, Category.assoc]
-  refine (congrArg (_ ≫ ·) ((F.mapComp f g).hom.toNatTrans.naturality (ε ω.toFunctor))).trans ?_
-  exact IsMonoidal.ε_comp_mapComp_hom_app_assoc f g _
-
-private theorem tensor_mapComp (f : X ⟶ Y) (g : Y ⟶ Z) (ω : BraidedFunctor C (F.obj X))
-    (A A' : C) :
-    μ (ω.comp (.of (F.map (f ≫ g)).toFunctor)).toFunctor A A' ≫
-        (F.mapComp f g).hom.toNatTrans.app (ω.obj (A ⊗ A')) =
-      ((F.mapComp f g).hom.toNatTrans.app (ω.obj A) ⊗ₘ
-          (F.mapComp f g).hom.toNatTrans.app (ω.obj A')) ≫
-        μ ((ω.comp (.of (F.map f).toFunctor)).comp (.of (F.map g).toFunctor)).toFunctor A A' := by
-  rw [comp_μ, comp_μ, comp_μ, Functor.map_comp, Category.assoc]
-  refine (congrArg (_ ≫ ·)
-    ((F.mapComp f g).hom.toNatTrans.naturality (μ ω.toFunctor A A'))).trans ?_
-  exact IsMonoidal.μ_comp_mapComp_hom_app_assoc f g _ _ _
-
-end
+variable {F C} in
+private theorem isMonoidal_whiskerLeft_mapComp {X Y Z : B} (f : X ⟶ Y) (g : Y ⟶ Z)
+    (ω : BraidedFunctor C (F.obj X)) :
+    NatTrans.IsMonoidal (F₁ := ω.toFunctor ⋙ (F.map (f ≫ g)).toFunctor)
+      (F₂ := (ω.toFunctor ⋙ (F.map f).toFunctor) ⋙ (F.map g).toFunctor)
+      (Functor.whiskerLeft ω.toFunctor (F.mapComp f g).hom.toNatTrans) := by
+  have := isMonoidal_mapComp_hom (F := F) f g
+  have h : NatTrans.IsMonoidal (Functor.whiskerLeft ω.toFunctor
+      (H := (F.map f).toFunctor ⋙ (F.map g).toFunctor) (F.mapComp f g).hom.toNatTrans ≫
+        (Functor.associator ω.toFunctor (F.map f).toFunctor (F.map g).toFunctor).inv) :=
+    inferInstance
+  -- The component of the associator at each object is an identity.
+  rwa [show _ ≫ (Functor.associator ω.toFunctor _ _).inv = _ from Category.comp_id _] at h
 
 /-- **The pseudofunctor of braided functors into a pseudofunctor.** For a monoidal pseudofunctor `F`
 with braided values and braided functors `F.map f`, it sends `X` to the category of strong braided
@@ -99,20 +81,16 @@ def braidedFunctor : B ⥤ᵖ Cat where
       naturality ω ω' φ := BraidedFunctor.hom_ext <| NatTrans.ext <| funext fun X ↦
         (F.map₂ η).toNatTrans.naturality (φ.hom.app X) }
   mapId X := Cat.Hom.isoMk <| NatIso.ofComponents
-    (fun ω ↦ BraidedFunctor.isoOfComponents
-      (F := ω.comp (.of (F.map (𝟙 X)).toFunctor)) (G := ω)
-      (fun A ↦ (Cat.Hom.toNatIso (F.mapId X)).app (ω.obj A))
-      (fun u ↦ (F.mapId X).hom.toNatTrans.naturality (ω.map u))
-      (by exact unit_mapId ω) (by exact tensor_mapId ω))
+    (fun ω ↦ @BraidedFunctor.isoMk _ _ _ _ _ _ _ _ (ω.comp (.of (F.map (𝟙 X)).toFunctor)) ω
+      (Functor.isoWhiskerLeft ω.toFunctor (Cat.Hom.toNatIso (F.mapId X)))
+      (by exact isMonoidal_whiskerLeft_mapId ω))
     fun φ ↦ BraidedFunctor.hom_ext <| NatTrans.ext <| funext fun A ↦
       (F.mapId X).hom.toNatTrans.naturality (φ.hom.app A)
   mapComp f g := Cat.Hom.isoMk <| NatIso.ofComponents
-    (fun ω ↦ BraidedFunctor.isoOfComponents
-      (F := ω.comp (.of (F.map (f ≫ g)).toFunctor))
-      (G := (ω.comp (.of (F.map f).toFunctor)).comp (.of (F.map g).toFunctor))
-      (fun A ↦ (Cat.Hom.toNatIso (F.mapComp f g)).app (ω.obj A))
-      (fun u ↦ (F.mapComp f g).hom.toNatTrans.naturality (ω.map u))
-      (by exact unit_mapComp f g ω) (by exact tensor_mapComp f g ω))
+    (fun ω ↦ @BraidedFunctor.isoMk _ _ _ _ _ _ _ _ (ω.comp (.of (F.map (f ≫ g)).toFunctor))
+      ((ω.comp (.of (F.map f).toFunctor)).comp (.of (F.map g).toFunctor))
+      (Functor.isoWhiskerLeft ω.toFunctor (Cat.Hom.toNatIso (F.mapComp f g)))
+      (by exact isMonoidal_whiskerLeft_mapComp f g ω))
     fun φ ↦ BraidedFunctor.hom_ext <| NatTrans.ext <| funext fun A ↦
       (F.mapComp f g).hom.toNatTrans.naturality (φ.hom.app A)
   map₂_id f := by

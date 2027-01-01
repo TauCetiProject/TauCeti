@@ -74,8 +74,8 @@ the extension of scalars of a complex `K` is `S ⊗[R]` the homology of `K`
 (`HomologicalComplex.homologyTensorIso_hom_naturality`); along a faithfully flat one a short
 complex, or a homological complex in a given degree, is exact as soon as its extension of scalars
 is (`RingHom.FaithfullyFlat.extendScalars_map_exact_iff`,
-`RingHom.FaithfullyFlat.extendScalars_map_exactAt_iff`), and along a finite family `R → Sᵢ` with
-`R → ∏ Sᵢ` faithfully flat it is exact as soon as all its extensions of scalars are
+`RingHom.FaithfullyFlat.extendScalars_map_exactAt_iff`). For a finite family `R → Sᵢ` with
+`R → ∏ Sᵢ` faithfully flat, a short complex is exact as soon as all its extensions of scalars are
 (`RingHom.FaithfullyFlat.forall_extendScalars_map_exact_iff`). Along any ring map,
 extension of scalars carries flat (faithfully flat) modules to flat (faithfully flat) modules
 (`ModuleCat.flat_extendScalars`, `ModuleCat.faithfullyFlat_extendScalars`). An `R`-linear map
@@ -194,6 +194,23 @@ section SMul
   rw [LinearMap.baseChange_smul]
   -- The algebra induced by f has structure map f, and the two scalar actions agree.
   rfl
+
+/-- A scalar `c` of a field `k` acts on the morphisms of modules over a `k`-algebra `S` as its image
+in `S`. -/
+theorem algebraMap_smul_hom {k : Type*} [Field k] {S : Type u} [CommRing S] [Algebra k S]
+    {N P : ModuleCat.{w} S} (c : k) (g : N ⟶ P) : algebraMap k S c • g = c • g := by
+  ext x
+  simp only [hom_smul, LinearMap.smul_apply]
+  exact IsScalarTower.algebraMap_smul S c (g.hom x)
+
+/-- Extending scalars along a morphism of algebras over a field `k` is compatible with the action of
+`k` on morphisms. -/
+theorem extendScalars_map_algebra_smul {k : Type*} [Field k] {S : Type u} {T : Type v} [CommRing S]
+    [CommRing T] [Algebra k S] [Algebra k T] (f : S →ₐ[k] T) {N P : ModuleCat.{w} S} (c : k)
+    (g : N ⟶ P) :
+    (extendScalars (f : S →+* T)).map (c • g) = c • (extendScalars (f : S →+* T)).map g := by
+  rw [← algebraMap_smul_hom c g, extendScalars_map_smul, RingHom.coe_coe, f.commutes,
+    algebraMap_smul_hom]
 
 end SMul
 
