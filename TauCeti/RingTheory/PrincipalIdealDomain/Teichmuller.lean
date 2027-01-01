@@ -654,6 +654,17 @@ end Normalized
 
 /-! ### Leading exponents -/
 
+/-- The terms of a finite sum of monomials that are smaller than `M` are uniformly smaller, by a
+factor `δ < 1`. -/
+private theorem exists_forall_apply_unitMonomial_le (hv : IsTeichmullerAbs u τ v) (hM : 0 < M)
+    (d : ℤ →₀ K) : ∃ δ, v u ≤ δ ∧ δ < 1 ∧
+      ∀ i ∈ d.support, v (t i (d i)) < M → v (t i (d i)) ≤ δ * M := by
+  obtain ⟨m, hum, hmM, hm⟩ := (d.support.image fun i ↦ v (t i (d i))).exists_left_gap
+    (mul_lt_of_lt_one_left hM hv.apply_unit_lt_one)
+  obtain ⟨δ, rfl⟩ : ∃ δ, δ * M = m := ⟨m / M, div_mul_cancel₀ m hM.ne'⟩
+  exact ⟨δ, (lt_of_mul_lt_mul_right hum hM.le).le, lt_of_mul_lt_mul_right (by rwa [one_mul]) hM.le,
+    fun i hi h ↦ (hm _ (Finset.mem_image_of_mem _ hi) h).le⟩
+
 /-- For a finite approximation `∑ᵢ uⁱ τ(dᵢ)` of `z ≠ 0`, there is a last term in the direction
 `e = ±1` that has the absolute value of `z`. After division by this term, all other terms of `z` lie
 in the opposite direction, up to small errors. -/
@@ -667,14 +678,7 @@ private theorem exists_leading [Nontrivial R] (hv : IsTeichmullerAbs u τ v) {e 
   have hlt : v (z - d.sum t) < v z := hzd.trans_lt (mul_lt_of_lt_one_left hz0 hu1)
   have hsum : v (d.sum t) = v z := by
     simpa using hv.isNonarchimedean.sub_eq_left_of_lt v.map_neg hlt
-  -- the terms that are smaller than `z` are uniformly smaller
-  obtain ⟨m, hum, hmz, hm⟩ := (d.support.image fun i ↦ v (t i (d i))).exists_left_gap
-    (mul_lt_of_lt_one_left hz0 hu1)
-  obtain ⟨δ, rfl⟩ : ∃ δ, δ * v z = m := ⟨m / v z, div_mul_cancel₀ m hz0.ne'⟩
-  have hδu : v u ≤ δ := (lt_of_mul_lt_mul_right hum hz0.le).le
-  have hδ1 : δ < 1 := lt_of_mul_lt_mul_right (by rwa [one_mul]) hz0.le
-  have hδ (i : ℤ) (hi : i ∈ d.support) (h : v (t i (d i)) < v z) : v (t i (d i)) ≤ δ * v z :=
-    (hm _ (Finset.mem_image_of_mem _ hi) h).le
+  obtain ⟨δ, hδu, hδ1, hδ⟩ := exists_forall_apply_unitMonomial_le hv hz0 d
   have hle (i : ℤ) : v (t i (d i)) ≤ v z := (hv.apply_monomial_le_apply_sum d i).trans_eq hsum
   have hT : (d.support.filter fun i ↦ v (t i (d i)) = v z).Nonempty := by
     have hd : d.support.Nonempty := Finsupp.support_nonempty_iff.2 fun h ↦
