@@ -213,7 +213,8 @@ theorem isInvertible_divisorSheaf_of_isRegular (hΦ : Φ.IsRegular) (a : Φ.Ray 
 variable (Φ) in
 /-- The line bundle `O(D)` on `X_{Φ,R}` associated to an invariant divisor whose divisor sheaf is
 invertible. -/
-def divisorInvertibleSheaf (a : Φ.Ray → ℤ)
+-- Exposed so that the global sections of `O(D)` are sections of the line bundle without transport.
+@[expose] def divisorInvertibleSheaf (a : Φ.Ray → ℤ)
     [h : TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible
       (Φ.finiteFanScheme R) (Φ.divisorSheaf R a)] :
     TauCeti.AlgebraicGeometry.InvertibleSheaf (Φ.finiteFanScheme R) :=
