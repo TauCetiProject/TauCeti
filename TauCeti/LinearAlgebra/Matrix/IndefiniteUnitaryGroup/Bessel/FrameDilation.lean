@@ -101,17 +101,18 @@ section CommRing
 
 variable [CommRing R] [StarRing R]
 
-/-- A diagonal change of frame by `besselFrameDilation d` preserves membership in the local Bessel
-subgroup `besselS`. -/
+/-- A diagonal change of frame by `besselFrameDilation d` preserves membership in the partial
+unitriangular subgroup `partialUnitriangularSubgroup r _ l`. -/
 @[simp high]
-theorem frameEquiv_besselFrameDilation_mem_besselS_iff {T T' : Matrix (X ⊕ Unit) (X ⊕ Unit) R}
-    {d : Fin (r + 1) → Rˣ}
+theorem frameEquiv_besselFrameDilation_mem_partialUnitriangularSubgroup_iff
+    {T T' : Matrix (X ⊕ Unit) (X ⊕ Unit) R} {d : Fin (r + 1) → Rˣ} {l : ℕ}
     (h : star (besselFrameDilation (X := X) d : Matrix (BesselIndex r X) (BesselIndex r X) R) *
         splitGram r T *
         (besselFrameDilation (X := X) d : Matrix (BesselIndex r X) (BesselIndex r X) R) =
       splitGram r T')
     {g : unitaryGroupOf (splitGram r T)} :
-    unitaryGroupOf.frameEquiv h g ∈ besselS r T' ↔ g ∈ besselS r T :=
+    unitaryGroupOf.frameEquiv h g ∈ partialUnitriangularSubgroup r T' l ↔
+      g ∈ partialUnitriangularSubgroup r T l :=
   frameEquiv_diagonal_mem_partialUnitriangularSubgroup_iff h
 
 end CommRing

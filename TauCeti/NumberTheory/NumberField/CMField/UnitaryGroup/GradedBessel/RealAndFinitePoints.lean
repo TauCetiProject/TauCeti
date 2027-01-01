@@ -28,6 +28,8 @@ off `R_∞ × t₀ (K ∩ R_f)` and equals `a(g)` at `(g, t₀ t)` has `a` integ
 * `TauCeti.FramedHermitianSpace.besselInfinite`, `TauCeti.FramedHermitianSpace.besselFinite`:
   the groups `R_∞` and `R_f`.
 * `TauCeti.FramedHermitianSpace.besselProdEquiv`: the isomorphism `R_∞ × R_f ≃ₜ* R(𝔸)`.
+* `TauCeti.FramedHermitianSpace.infiniteGradedCoordsEquiv`: the graded-coordinate isomorphism
+  `G_∞(s) ≃ₜ* U(gradedGram X m N)(E_∞)`.
 * `TauCeti.FramedHermitianSpace.besselLeviAt`: the `Φ_v`-component `R_∞ →* U(X)` of the Levi
   projection.
 
@@ -173,6 +175,39 @@ instance : LocallyCompactSpace (V.besselInfinite Y) :=
 /-- `R_f` is locally compact, as a closed subgroup of `G_f`. -/
 instance : LocallyCompactSpace (V.besselFinite Y) :=
   (V.isClosed_besselFinite Y).isClosedEmbedding_subtypeVal.locallyCompactSpace
+
+/-- The graded coordinates on `G_∞(s)` as an isomorphism of topological groups onto
+`U(gradedGram X m N)(E_∞)`. -/
+def infiniteGradedCoordsEquiv :
+    infiniteAdelicUnitaryGroup E s ≃ₜ*
+      unitaryGroupOf (gradedGram X m (algebraMap E (InfiniteAdeleRing E) N)) where
+  toFun g := V.infiniteGradedCoords Y (ofInfinite E s g)
+  invFun u := infinitePart E s (V.ofGradedCoords Y (u, 1))
+  left_inv g := by
+    dsimp only
+    have h := V.ofGradedCoords_gradedCoords Y (ofInfinite E s g)
+    rw [finiteGradedCoords_ofInfinite] at h
+    rw [h, infinitePart_ofInfinite]
+  right_inv u := by
+    dsimp only
+    rw [infiniteGradedCoords_ofInfinite_infinitePart, infiniteGradedCoords_ofGradedCoords]
+  map_mul' g₁ g₂ := by rw [map_mul, map_mul]
+  continuous_toFun := (V.continuous_infiniteGradedCoords Y).comp (continuous_ofInfinite s)
+  continuous_invFun := (continuous_infinitePart s).comp <|
+    (V.continuous_ofGradedCoords Y).comp (continuous_id.prodMk continuous_const)
+
+/-- `V.infiniteGradedCoordsEquiv Y g` is `V.infiniteGradedCoords Y (ofInfinite E s g)`. -/
+@[simp]
+theorem infiniteGradedCoordsEquiv_apply (g : infiniteAdelicUnitaryGroup E s) :
+    V.infiniteGradedCoordsEquiv Y g = V.infiniteGradedCoords Y (ofInfinite E s g) :=
+  (rfl)
+
+/-- The inverse of `V.infiniteGradedCoordsEquiv Y` embeds `(u, 1)` via `V.ofGradedCoords Y` and
+takes its infinite part. -/
+theorem infiniteGradedCoordsEquiv_symm_apply
+    (u : unitaryGroupOf (gradedGram X m (algebraMap E (InfiniteAdeleRing E) N))) :
+    (V.infiniteGradedCoordsEquiv Y).symm u = infinitePart E s (V.ofGradedCoords Y (u, 1)) :=
+  (rfl)
 
 /-- The `Φ_v`-component in `U(X)` of the Levi projection `V.besselLevi Y` on `R_∞`. -/
 def besselLeviAt (Φ : CMType E) (v : InfinitePlace E) :

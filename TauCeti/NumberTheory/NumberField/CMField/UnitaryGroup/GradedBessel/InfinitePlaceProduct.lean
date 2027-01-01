@@ -15,6 +15,7 @@ import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.RootSum
 import TauCeti.NumberTheory.NumberField.CMField.AddChar
 import TauCeti.Topology.Algebra.Group.Equiv.Pi
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Bessel
+import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Grading
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Pi
 
 /-!
@@ -112,53 +113,18 @@ theorem finiteSplitCoords_ofInfinite (g : infiniteAdelicUnitaryGroup E s) :
 def infiniteSplitCoordsEquiv :
     infiniteAdelicUnitaryGroup E s ≃ₜ*
       unitaryGroupOf
-        (splitGram ϱ (middleGram (κ := X) (algebraMap E (InfiniteAdeleRing E) N))) where
-  toFun g := V.infiniteSplitCoords Y (ofInfinite E s g)
-  invFun u :=
-    infinitePart E s (V.ofGradedCoords Y ((splitGramGrading X ϱ _).unitaryGroupEquiv u, 1))
-  left_inv g := by
-    dsimp only
-    have h := V.ofGradedCoords_gradedCoords Y (ofInfinite E s g)
-    rw [finiteGradedCoords_ofInfinite,
-      ← splitGramGrading_unitaryGroupEquiv_infiniteSplitCoords] at h
-    rw [h, infinitePart_ofInfinite]
-  right_inv u := by
-    dsimp only
-    have h1 : V.infiniteGradedCoords Y
-        (ofInfinite E s (infinitePart E s
-          (V.ofGradedCoords Y ((splitGramGrading X ϱ _).unitaryGroupEquiv u, 1)))) =
-        (splitGramGrading X ϱ _).unitaryGroupEquiv u := by
-      rw [infiniteGradedCoords_ofInfinite_infinitePart, infiniteGradedCoords_ofGradedCoords]
-    rw [infiniteSplitCoords_apply, h1, MulEquiv.symm_apply_apply]
-  map_mul' g₁ g₂ := by rw [map_mul, map_mul]
-  continuous_toFun := by
-    have h1 : Continuous fun g : infiniteAdelicUnitaryGroup E s ↦
-        ((V.infiniteGradedCoords Y (ofInfinite E s g) :
-          GL (X ⊕ Fin (2 * ϱ + 1)) (InfiniteAdeleRing E)) :
-          Matrix (X ⊕ Fin (2 * ϱ + 1)) (X ⊕ Fin (2 * ϱ + 1)) (InfiniteAdeleRing E)) :=
-      unitaryGroupOf.continuous_val.comp
-        ((V.continuous_infiniteGradedCoords Y).comp (continuous_ofInfinite s))
-    exact (MonoidHom.continuous_iff_continuous_val_subgroup
-      ((V.infiniteSplitCoords Y).comp (ofInfinite E s))).2 <| by
-      simp only [MonoidHom.coe_comp, Function.comp_apply, infiniteSplitCoords_apply,
-        Grading.coe_unitaryGroupEquiv_symm]
-      fun_prop
-  continuous_invFun := by
-    have h_eq : Continuous fun u : unitaryGroupOf
-        (splitGram ϱ (middleGram (κ := X) (algebraMap E (InfiniteAdeleRing E) N))) ↦
-        (splitGramGrading X ϱ _).unitaryGroupEquiv u :=
-      (MonoidHom.continuous_iff_continuous_val_subgroup
-        (splitGramGrading X ϱ _).unitaryGroupEquiv.toMonoidHom).2 <| by
-        simp only [MulEquiv.coe_toMonoidHom, Grading.coe_unitaryGroupEquiv]
-        exact unitaryGroupOf.continuous_val.matrix_submatrix _ _
-    exact (continuous_infinitePart s).comp <|
-      (V.continuous_ofGradedCoords Y).comp (h_eq.prodMk continuous_const)
+        (splitGram ϱ (middleGram (κ := X) (algebraMap E (InfiniteAdeleRing E) N))) :=
+  (V.infiniteGradedCoordsEquiv Y).trans
+    (splitGramGrading X ϱ
+      (algebraMap E (InfiniteAdeleRing E) N)).unitaryGroupContinuousMulEquiv.symm
 
 /-- `V.infiniteSplitCoordsEquiv Y g` is `V.infiniteSplitCoords Y (ofInfinite E s g)`. -/
 @[simp]
 theorem infiniteSplitCoordsEquiv_apply (g : infiniteAdelicUnitaryGroup E s) :
-    V.infiniteSplitCoordsEquiv Y g = V.infiniteSplitCoords Y (ofInfinite E s g) :=
-  (rfl)
+    V.infiniteSplitCoordsEquiv Y g = V.infiniteSplitCoords Y (ofInfinite E s g) := by
+  rw [infiniteSplitCoordsEquiv, ContinuousMulEquiv.trans_apply,
+    Grading.coe_unitaryGroupContinuousMulEquiv_symm, infiniteGradedCoordsEquiv_apply,
+    infiniteSplitCoords_apply]
 
 /-- The inverse of `V.infiniteSplitCoordsEquiv Y` embeds `(u, 1)` via `V.ofGradedCoords Y` and
 takes its infinite part. -/
@@ -166,8 +132,9 @@ theorem infiniteSplitCoordsEquiv_symm_apply
     (u : unitaryGroupOf
       (splitGram ϱ (middleGram (κ := X) (algebraMap E (InfiniteAdeleRing E) N)))) :
     (V.infiniteSplitCoordsEquiv Y).symm u =
-      infinitePart E s (V.ofGradedCoords Y ((splitGramGrading X ϱ _).unitaryGroupEquiv u, 1)) :=
-  (rfl)
+      infinitePart E s (V.ofGradedCoords Y ((splitGramGrading X ϱ _).unitaryGroupEquiv u, 1)) := by
+  rw [infiniteSplitCoordsEquiv, ContinuousMulEquiv.symm_trans_apply, ContinuousMulEquiv.symm_symm,
+    Grading.coe_unitaryGroupContinuousMulEquiv, infiniteGradedCoordsEquiv_symm_apply]
 
 /-- The components of the split-form coordinates at the infinite places, read in `ℂ` through `Φ`,
 as an isomorphism of topological groups. -/
@@ -201,8 +168,23 @@ theorem coe_infiniteSplitCoordsPiEquiv (Φ : CMType E) (g : infiniteAdelicUnitar
         (Φ.infiniteAdeleToComplex v) := by
   ext i j
   rw [infiniteSplitCoordsPiEquiv, ContinuousMulEquiv.trans_apply,
-    unitaryGroupOf.coe_piContinuousMulEquiv, unitaryGroupOf.coe_piEquiv_apply]
+    unitaryGroupOf.coe_piContinuousMulEquiv, unitaryGroupOf.coe_piEquiv_apply,
+    infiniteSplitCoordsEquiv_apply]
   exact Φ.piCongrRight_completionRingEquiv_apply _ v
+
+/-- The `Φ_v`-image of the split-form coordinates of `(V.infiniteSplitCoordsPiEquiv Y Φ).symm u`
+is `u v`. -/
+@[simp]
+theorem coe_infiniteSplitCoords_ofInfinite_infiniteSplitCoordsPiEquiv_symm (Φ : CMType E)
+    (u : ∀ v : InfinitePlace E,
+      unitaryGroupOf (splitGram ϱ (middleGram (κ := X) (Φ.embedding v N))))
+    (v : InfinitePlace E) :
+    ((V.infiniteSplitCoords Y (ofInfinite E s ((V.infiniteSplitCoordsPiEquiv Y Φ).symm u)) :
+        GL (BesselIndex ϱ X) (InfiniteAdeleRing E)) :
+        Matrix (BesselIndex ϱ X) (BesselIndex ϱ X) (InfiniteAdeleRing E)).map
+        (Φ.infiniteAdeleToComplex v) =
+      ((u v : GL (BesselIndex ϱ X) ℂ) : Matrix (BesselIndex ϱ X) (BesselIndex ϱ X) ℂ) := by
+  rw [← V.coe_infiniteSplitCoordsPiEquiv Y Φ, ContinuousMulEquiv.apply_symm_apply]
 
 section FrameDilation
 
@@ -263,6 +245,29 @@ theorem coe_infiniteSplitPlaceEquiv (g : infiniteAdelicUnitaryGroup E s) (v : In
   rw [infiniteSplitPlaceEquiv_apply, unitaryGroupOf.coe_frameEquiv, Units.val_mul, Units.val_mul,
     coe_infiniteSplitCoordsPiEquiv]
 
+/-- The `Φ_v`-image of the split-form coordinates of
+`(V.infiniteSplitPlaceEquiv Y Φ r hr_self hr_last).symm u` conjugates `u v` by
+`(besselFrameDilation (r v))⁻¹`. -/
+@[simp]
+theorem coe_infiniteSplitCoords_ofInfinite_infiniteSplitPlaceEquiv_symm
+    (u : InfinitePlace E → unitaryGroupOf (splitGram ϱ (middleGram (κ := X) (1 : ℂ))))
+    (v : InfinitePlace E) :
+    ((V.infiniteSplitCoords Y
+        (ofInfinite E s ((V.infiniteSplitPlaceEquiv Y Φ r hr_self hr_last).symm u)) :
+        GL (BesselIndex ϱ X) (InfiniteAdeleRing E)) :
+        Matrix (BesselIndex ϱ X) (BesselIndex ϱ X) (InfiniteAdeleRing E)).map
+        (Φ.infiniteAdeleToComplex v) =
+      ((besselFrameDilation (X := X) (r v) : GL (BesselIndex ϱ X) ℂ) :
+        Matrix (BesselIndex ϱ X) (BesselIndex ϱ X) ℂ) *
+        ((u v : GL (BesselIndex ϱ X) ℂ) : Matrix (BesselIndex ϱ X) (BesselIndex ϱ X) ℂ) *
+        (((besselFrameDilation (X := X) (r v))⁻¹ : GL (BesselIndex ϱ X) ℂ) :
+          Matrix (BesselIndex ϱ X) (BesselIndex ϱ X) ℂ) := by
+  have h := V.coe_infiniteSplitPlaceEquiv Y Φ r hr_self hr_last
+    ((V.infiniteSplitPlaceEquiv Y Φ r hr_self hr_last).symm u) v
+  rw [ContinuousMulEquiv.apply_symm_apply] at h
+  rw [h, ← Matrix.mul_assoc, ← Matrix.mul_assoc, Units.mul_inv, Matrix.one_mul,
+    Matrix.mul_assoc, Units.mul_inv, Matrix.mul_one]
+
 /-! ### The archimedean Bessel subgroup `R_∞` as a product over the infinite places -/
 
 /-- An element `g ∈ G_∞(s)` lies in `R_∞ = V.besselInfinite Y` if and only if its component under
@@ -278,7 +283,7 @@ theorem mem_besselInfinite_iff_forall_infiniteSplitPlaceEquiv_mem_besselS
       V.infiniteSplitPlaceEquiv Y Φ r hr_self hr_last g v ∈ besselS ϱ (middleGram (κ := X) 1) ↔
         V.infiniteSplitCoordsPiEquiv Y Φ g v ∈ besselS ϱ (middleGram (Φ.embedding v N)) := by
     rw [infiniteSplitPlaceEquiv_apply]
-    exact frameEquiv_besselFrameDilation_mem_besselS_iff _
+    exact frameEquiv_besselFrameDilation_mem_partialUnitriangularSubgroup_iff _
   have hpi := mem_partialUnitriangularSubgroup_iff_forall_piEquiv (R := InfiniteAdeleRing E)
     (l := ϱ + 1) (e := RingEquiv.piCongrRight Φ.completionRingEquiv)
     (T' := fun v ↦ middleGram (κ := X) (Φ.embedding v N))
