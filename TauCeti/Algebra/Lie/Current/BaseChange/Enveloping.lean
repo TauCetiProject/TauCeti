@@ -12,7 +12,6 @@ public import TauCeti.Algebra.Lie.InvariantForm.Basic
 public import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 public import TauCeti.RingTheory.TensorProduct.Quotient
 import TauCeti.Algebra.Lie.UniversalEnveloping.Functoriality
-import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Extension of scalars for the enveloping algebra at a fixed level

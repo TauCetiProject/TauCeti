@@ -176,11 +176,7 @@ theorem hasSum_completedEnvelopingBaseChangeHom_baseChange_derivation {ι : Type
   induction y using TensorProduct.inductionOn with
   | add y w hy hw => simpa only [map_add, mul_add] using hy.add hw
   | tmul s x =>
-    have := (h x).map
-      ((E).toLinearMap.toAddMonoidHom.comp (TensorProduct.mk R S Û s).toAddMonoidHom)
-      (continuous_completedEnvelopingBaseChangeHom_tmul S Φ hΦ hΦs a s)
-    simpa only [derivationLieAlgebra.baseChange_tmul, Algebra.TensorProduct.tmul_mul_tmul, one_mul,
-      Function.comp_def, AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe,
-      AlgHom.toLinearMap_apply, TensorProduct.mk_apply] using this
+    simpa only [derivationLieAlgebra.baseChange_tmul, Algebra.TensorProduct.tmul_mul_tmul, one_mul]
+      using hasSum_completedEnvelopingBaseChangeHom_tmul S s (h x)
 
 end TauCeti.CurrentAlgebra

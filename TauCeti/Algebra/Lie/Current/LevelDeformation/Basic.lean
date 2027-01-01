@@ -118,7 +118,8 @@ abbrev levelDeformationTower : ModuleTower UE :=
 `A_ℏ = lim_n U(ĝ) / (J_n + ℏⁿ U(ĝ))` of `U(ĝ)` for `ℏ = ι K - a`. Here the central element `K` acts
 by `a + ℏ`. Over any commutative ring the specialization at `ℏ = 0`
 (`TauCeti.CurrentAlgebra.levelSpecialization`) is an open and surjective algebra morphism onto the
-completed enveloping algebra `Û_a` at the central value `a`. Over a field its kernel is `ℏ A_ℏ`
+completed enveloping algebra `Û_a` at the central value `a`. If `L` and the modules of currents of
+order at least `n` are free, for instance over a field, its kernel is `ℏ A_ℏ`
 (`TauCeti.CurrentAlgebra.levelSpecialization_eq_zero_iff`), so that the reduction of `A_ℏ` modulo
 `ℏ` is `Û_a`. -/
 abbrev LevelDeformation : Type _ :=
@@ -454,8 +455,9 @@ private theorem mem_extensionOrderLeftIdeal_of_mul_mem_succ (n : ℕ) (x : UE)
     ((ι_centralElement_sub_algebraMap_mul_mem_extensionOrderLeftIdeal_iff Φ hΦ hΦs a).1 hx)
 
 variable {Φ hΦ hΦs a} in
-/-- **Division by `ℏ` lowers the index of a coordinate by at most one**: if the
-coordinate of `ℏ x` of index `n + 1` vanishes, so does the coordinate of `x` of index `n`. -/
+/-- **Division by `ℏ` lowers the index of a coordinate by at most one**, if `L` and the modules of
+currents of order at least `n` are free, for instance over a field: if the coordinate of `ℏ x` of
+index `n + 1` vanishes, so does the coordinate of `x` of index `n`. -/
 theorem limπ_eq_zero_of_limπ_levelParameter_mul_eq_zero {x : LevelDeformation Φ hΦ hΦs a} {n : ℕ}
     (hx : (levelDeformationTower Φ hΦ hΦs a).limπ (n + 1) (levelParameter Φ hΦ hΦs a * x) = 0) :
     (levelDeformationTower Φ hΦ hΦs a).limπ n x = 0 :=
@@ -464,7 +466,8 @@ theorem limπ_eq_zero_of_limπ_levelParameter_mul_eq_zero {x : LevelDeformation 
     (commute_ι_sub_algebraMap_of_mem_center (centralElement_mem_center _) a)
     (mem_extensionOrderLeftIdeal_of_mul_mem_succ n) (by rwa [← levelParameter_mul])
 
-/-- **The deformation parameter is not a zero divisor**. -/
+/-- **The deformation parameter is not a zero divisor**, if `L` and the modules of currents of order
+at least `n` are free, for instance over a field. -/
 theorem isLeftRegular_levelParameter : IsLeftRegular (levelParameter Φ hΦ hΦs a) := by
   intro x y hxy
   refine ModuleTower.smul_lim_supPow_injective
@@ -473,8 +476,9 @@ theorem isLeftRegular_levelParameter : IsLeftRegular (levelParameter Φ hΦ hΦs
     mem_extensionOrderLeftIdeal_of_mul_mem_succ ?_
   simpa only [levelParameter_mul] using hxy
 
-/-- **Multiplication by the deformation parameter induces the topology of `A_ℏ`**. So
-division by `ℏ` is continuous on `ℏ A_ℏ`. -/
+/-- **Multiplication by the deformation parameter induces the topology of `A_ℏ`**, if `L` and the
+modules of currents of order at least `n` are free, for instance over a field. So division by `ℏ` is
+continuous on `ℏ A_ℏ`. -/
 theorem isInducing_levelParameter_mul :
     IsInducing (levelParameter Φ hΦ hΦs a * ·) := by
   simpa only [levelParameter_mul] using ModuleTower.isInducing_smul_lim_supPow
@@ -483,7 +487,8 @@ theorem isInducing_levelParameter_mul :
     mem_extensionOrderLeftIdeal_of_mul_mem_succ
 
 variable {Φ hΦ hΦs a} in
-/-- **The kernel of the specialization is `ℏ A_ℏ`**. -/
+/-- **The kernel of the specialization is `ℏ A_ℏ`**, if `L` and the modules of currents of order at
+least `n` are free, for instance over a field. -/
 theorem levelSpecialization_eq_zero_iff {x : LevelDeformation Φ hΦ hΦs a} :
     levelSpecialization Φ hΦ hΦs a x = 0 ↔ levelParameter Φ hΦ hΦs a ∣ x := by
   rw [coe_levelSpecialization]

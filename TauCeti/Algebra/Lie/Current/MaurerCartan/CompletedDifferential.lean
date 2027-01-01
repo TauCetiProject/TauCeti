@@ -70,19 +70,23 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 
 namespace TauCeti.CurrentAlgebra
 
-variable {ι K L : Type*} [Field K] [LieRing L] [LieAlgebra K L]
-  {Φ : LinearMap.BilinForm K L} {hΦ : Φ.lieInvariant L} {hΦs : Φ.IsSymm} {a : K}
+section Free
+
+-- Over a field the two freeness conditions are found by instance search.
+variable {ι R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] [Module.Free R L]
+  [∀ n : ℕ, Module.Free R (orderSubmodule R L n)]
+  {Φ : LinearMap.BilinForm R L} {hΦ : Φ.lieInvariant L} {hΦs : Φ.IsSymm} {a : R}
 
 local notation "Û" => CompletedEnveloping Φ hΦ hΦs a
 
 variable
-  {χ : LaurentCoordinateAlgebra ι K →ₐ[K] Subalgebra.center K (CompletedEnveloping Φ hΦ hΦs a)}
+  {χ : LaurentCoordinateAlgebra ι R →ₐ[R] Subalgebra.center R (CompletedEnveloping Φ hΦ hΦs a)}
   (hχ : Continuous χ)
 
 namespace MaurerCartanAction
 
 variable {Γ : Type*} [Group Γ] (ρ : MaurerCartanAction Γ Φ)
-  {x : ι × ℤ → (Subalgebra.center K (CompletedEnveloping Φ hΦ hΦs a)).comap
+  {x : ι × ℤ → (Subalgebra.center R (CompletedEnveloping Φ hΦ hΦs a)).comap
     (levelSpecialization Φ hΦ hΦs a)}
 
 /-- **The correction `b (g, ξ)`** for an element `g` which fixes the image of the chart `χ` of the
@@ -92,8 +96,8 @@ instance of `AlgHom.completedDividedDifference`, whose general lemmas apply. -/
 abbrev completedCorrection {g : Γ} (hg : ∀ f, ρ.completedEnvelopingAut hΦ hΦs a g (χ f) = χ f)
     (hx : Tendsto x (comap Prod.snd atBot) (𝓝 0))
     (hxχ : ∀ p, levelSpecialization Φ hΦ hΦs a (x p) = χ (coord p.1 p.2)) :
-    CompletedDifferential ι K →ₛₗ[((Subalgebra.center K Û).val.comp χ :
-      LaurentCoordinateAlgebra ι K →+* Û)] Û :=
+    CompletedDifferential ι R →ₛₗ[((Subalgebra.center R Û).val.comp χ :
+      LaurentCoordinateAlgebra ι R →+* Û)] Û :=
   (levelSpecialization Φ hΦ hΦs a).completedDividedDifference (levelParameter Φ hΦ hΦs a)
     (isLeftRegular_levelParameter Φ hΦ hΦs a)
     (exists_levelParameter_mul_eq_of_levelSpecialization_eq_zero Φ hΦ hΦs a)
@@ -101,7 +105,7 @@ abbrev completedCorrection {g : Γ} (hg : ∀ f, ρ.completedEnvelopingAut hΦ h
     (isInducing_levelParameter_mul Φ hΦ hΦs a) χ hχ
     (α := (ρ.levelDeformationAut hΦ hΦs a g).toAlgHom) (ρ.continuous_levelDeformationAut hΦ hΦs a g)
     (x := fun p ↦ ⟨x p, mem_equalizer_levelDeformationAut_iff.2 (by rw [hxχ, hg])⟩)
-    (tendsto_subtype_rng.2 ((continuous_subtypeVal.tendsto' (0 : (Subalgebra.center K Û).comap
+    (tendsto_subtype_rng.2 ((continuous_subtypeVal.tendsto' (0 : (Subalgebra.center R Û).comap
       (levelSpecialization Φ hΦ hΦs a)) 0 (Subalgebra.coe_zero _)).comp hx))
 
 /-- **The correction at an exact differential.** For the ordered substitution `w` of the lifts
@@ -112,8 +116,8 @@ theorem completedCorrection_d [LinearOrder ι] {g : Γ}
     (hg : ∀ f, ρ.completedEnvelopingAut hΦ hΦs a g (χ f) = χ f)
     (hx : Tendsto x (comap Prod.snd atBot) (𝓝 0))
     (hxχ : ∀ p, levelSpecialization Φ hΦ hΦs a (x p) = χ (coord p.1 p.2))
-    (z : LaurentCoordinateAlgebra ι K) :
-    ρ.completedCorrection hχ hg hx hxχ (d ι K z) =
+    (z : LaurentCoordinateAlgebra ι R) :
+    ρ.completedCorrection hχ hg hx hxχ (d ι R z) =
       levelDividedDifference (ρ.levelDeformationAut hΦ hΦs a g).toAlgHom
         ⟨orderedLift (fun p ↦ (x p : LevelDeformation Φ hΦ hΦs a))
             ((continuous_subtypeVal.tendsto' 0 0 (Subalgebra.coe_zero _)).comp hx) z,
@@ -133,10 +137,10 @@ theorem isInnerCorrection_completedLevelDividedDerivation {M : Type*} [Monoid M]
     (hfix : ∀ g y, ρ.completedEnvelopingAut hΦ hΦs a (f g) (χ y) = χ y)
     (hx : Tendsto x (comap Prod.snd atBot) (𝓝 0))
     (hxχ : ∀ p, levelSpecialization Φ hΦ hΦs a (x p) = χ (coord p.1 p.2))
-    (ξ : CompletedDifferential ι K) :
-    derivationLieAlgebra.IsInnerCorrection ((MulSemiringAction.toRingAut (Û ≃ₐ[K] Û) _).comp
+    (ξ : CompletedDifferential ι R) :
+    derivationLieAlgebra.IsInnerCorrection ((MulSemiringAction.toRingAut (Û ≃ₐ[R] Û) _).comp
         ((ρ.completedEnvelopingAut hΦ hΦs a).comp f))
-      (completedLevelDividedDerivation hχ hx ξ : derivationLieAlgebra K Û)
+      (completedLevelDividedDerivation hχ hx ξ : derivationLieAlgebra R Û)
       fun g ↦ ρ.completedCorrection hχ (hfix g) hx hxχ ξ :=
   AlgHom.isInnerCorrection_completedDifferentialToDerivation _ _ _ _ _ _ _ χ hχ
     (ρ := (ρ.levelDeformationAut hΦ hΦs a).comp f)
@@ -145,6 +149,24 @@ theorem isInnerCorrection_completedLevelDividedDerivation {M : Type*} [Monoid M]
     (fun g ↦ ρ.levelSpecialization_levelDeformationAut hΦ hΦs a (f g)) hfix hx
     (fun g p ↦ mem_equalizer_levelDeformationAut_iff.2 (by rw [hxχ, hfix])) ξ
 
+end MaurerCartanAction
+
+end Free
+
+section Field
+
+variable {ι K L : Type*} [Field K] [LieRing L] [LieAlgebra K L]
+  {Φ : LinearMap.BilinForm K L} {hΦ : Φ.lieInvariant L} {hΦs : Φ.IsSymm} {a : K}
+
+local notation "Û" => CompletedEnveloping Φ hΦ hΦs a
+
+variable
+  {χ : LaurentCoordinateAlgebra ι K →ₐ[K] Subalgebra.center K (CompletedEnveloping Φ hΦ hΦs a)}
+  (hχ : Continuous χ)
+
+namespace MaurerCartanAction
+
+variable {Γ : Type*} [Group Γ] (ρ : MaurerCartanAction Γ Φ)
 variable {P : PoissonBracket K (LaurentCoordinateAlgebra ι K)}
   (hP : Continuous fun y : LaurentCoordinateAlgebra ι K × LaurentCoordinateAlgebra ι K ↦
     P y.1 y.2)
@@ -185,5 +207,7 @@ theorem existsUnique_isInnerCorrection_of_mkQ_eq_completedCotangentToOuterDeriva
     fun _ _ hb hb' ↦ hb.unique hb' (by simpa using hfix)
 
 end MaurerCartanAction
+
+end Field
 
 end TauCeti.CurrentAlgebra

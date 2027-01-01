@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars.FirstOrder.Twis
 public import TauCeti.Algebra.Lie.Current.AdjointLift.BaseChange.SpecialLinear
 public import TauCeti.Algebra.Lie.Current.AdjointLift.BaseChange.VectorField
 public import TauCeti.Algebra.Lie.Current.BaseChange.CompletedDifferential
+public import TauCeti.Algebra.Lie.Current.Sugawara.BaseChange
 import TauCeti.Algebra.Central.TensorProduct
 
 /-!
@@ -189,8 +190,10 @@ theorem baseChangeLoopOperCorrection_add (ξ η : CompletedDifferential Unit K)
 theorem baseChangeLoopOperCorrection_smul (f : LaurentCoordinateAlgebra Unit K)
     (ξ : CompletedDifferential Unit K) (g : Derivation.adjointFormStabilizer S⸨X⸩ Φ) :
     baseChangeLoopOperCorrection S h (f • ξ) g =
-      1 ⊗ₜ (ψ f : Û) * baseChangeLoopOperCorrection S h ξ g :=
-  (baseChangeCenterLift S (continuous_sugawaraOperHom hΦ hΦs h) _).map_smulₛₗ f ξ
+      1 ⊗ₜ (ψ f : Û) * baseChangeLoopOperCorrection S h ξ g := by
+  rw [baseChangeLoopOperCorrection, map_smulₛₗ, smul_eq_mul, baseChangeLoopOperCorrection]
+  simp only [RingHom.coe_coe, AlgHom.comp_apply, Subalgebra.val_apply,
+    Algebra.TensorProduct.includeRight_apply]
 
 variable {S}
 
@@ -221,12 +224,10 @@ theorem baseChangeLoopOperCorrection_adjointFormStabilizerMap {ξ : CompletedDif
     baseChangeLoopOperCorrection S h ξ
         (Derivation.adjointFormStabilizerMap Φ (HahnSeries.mapAlgHom (Algebra.ofId K S)) g) =
       1 ⊗ₜ β := by
-  refine baseChangeLoopOperCorrection_eq_of_hasSum h <| HasSum.congr_fun (hβ.map
-    ((E).toLinearMap.toAddMonoidHom.comp (TensorProduct.mk K S Û 1).toAddMonoidHom)
-      (continuous_completedEnvelopingBaseChangeHom_tmul S Φ hΦ hΦs a 1)) fun p ↦ ?_
+  refine baseChangeLoopOperCorrection_eq_of_hasSum h <|
+    (hasSum_completedEnvelopingBaseChangeHom_tmul S 1 hβ).congr_fun fun p ↦ ?_
   rw [baseChangeLoopVectorFieldCorrection_adjointFormStabilizerMap, ← TensorProduct.tmul_smul,
     Algebra.TensorProduct.tmul_mul_tmul, one_mul]
-  simp
 
 /-- **The correction at an infinitesimal loop.** Let `e : S` have square zero, and let the loop `g`
 have the logarithmic derivative `e x′`, for the current over `S` given by `x ∈ S ⊗[K] 𝔤((t))`. Then

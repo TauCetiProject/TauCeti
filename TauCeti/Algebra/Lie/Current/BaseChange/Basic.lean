@@ -45,8 +45,10 @@ residue pairing `Res(f dg) Φ(x, y)` of a bilinear form `Φ` on `L` with that of
   coefficient extension `HahnSeries.baseChangeAlgHom` of Laurent series.
 * `TauCeti.CurrentAlgebra.map_baseChangeHom_orderSubmodule`: for `S` finite over `R`, the comparison
   matches the currents of order at least `N`.
-* `TauCeti.CurrentAlgebra.free_orderSubmodule_baseChange`: for `S` finite projective over `R`, the
-  currents of order at least `N` over `S` are free if those over `R` are.
+* `TauCeti.CurrentAlgebra.free_orderSubmodule_baseChange_of_finitePresentation`: for `S` finitely
+  presented as an `R`-module, the currents of order at least `N` over `S` are free if those over `R`
+  are. `TauCeti.CurrentAlgebra.free_orderSubmodule_baseChange` is the instance for `S` finite
+  projective.
 * `TauCeti.CurrentAlgebra.map_baseChangeHom_truncSubmodule`: the comparison matches the polynomial
   currents of order below `N`.
 * `TauCeti.CurrentAlgebra.cancelBaseChange_baseChangeHom_rTensor`: the comparison is natural in `S`,
@@ -273,10 +275,9 @@ theorem map_baseChangeHom_orderSubmodule [Module.Finite R S] (N : ℤ) :
 
 /-- **Coefficient extension preserves freeness of the currents of bounded order**: if the currents
 of order at least `N` with coefficients in `L` are free over `R`, those with coefficients in
-`S ⊗[R] L` are free over `S`, for a finite projective `R`-module `S`. -/
-instance free_orderSubmodule_baseChange [Module.Finite R S] [Module.Projective R S] (N : ℤ)
+`S ⊗[R] L` are free over `S`, for a finitely presented `R`-module `S`. -/
+theorem free_orderSubmodule_baseChange_of_finitePresentation [Module.FinitePresentation R S] (N : ℤ)
     [Module.Free R (orderSubmodule R L N)] : Module.Free S (orderSubmodule S (S ⊗[R] L) N) := by
-  have := Module.finitePresentation_of_projective R S
   let f := (baseChangeHom R S L).toLinearMap ∘ₗ (orderSubmodule R L N).subtype.baseChange S
   have hf : Function.Injective f := baseChangeHom_bijective.1.comp <|
     Function.LeftInverse.injective (Submodule.baseChange_projectionOnto_baseChange_subtype
@@ -285,6 +286,13 @@ instance free_orderSubmodule_baseChange [Module.Finite R S] [Module.Projective R
     rw [← map_baseChangeHom_orderSubmodule, LinearMap.range_comp, LinearMap.range_baseChange,
       Submodule.range_subtype]
   exact .of_equiv ((LinearEquiv.ofInjective f hf).trans (.ofEq _ _ hr))
+
+/-- The currents of bounded order over a finite projective `R`-module `S` are free if those over `R`
+are. Instance search finds these hypotheses on `S`, for instance over a field. -/
+instance free_orderSubmodule_baseChange [Module.Finite R S] [Module.Projective R S] (N : ℤ)
+    [Module.Free R (orderSubmodule R L N)] : Module.Free S (orderSubmodule S (S ⊗[R] L) N) :=
+  have := Module.finitePresentation_of_projective R S
+  free_orderSubmodule_baseChange_of_finitePresentation N
 
 /-! ### The residue pairings -/
 

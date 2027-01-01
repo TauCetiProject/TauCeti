@@ -219,8 +219,8 @@ theorem eq_levelDeformationAut {g : Γ}
       levelDeformationAut_toLevelDeformation]
 
 /-- An element `g` does not move `x` modulo `ℏ` exactly when it fixes the specialization of `x`
-in `Û_a`. This is the condition for the divided change of `x` under `g` to be
-defined. -/
+in `Û_a`. If `L` and the modules of currents of order at least `n` are free, this is the condition
+for the divided change of `x` under `g` to be defined. -/
 theorem mem_equalizer_levelDeformationAut_iff {g : Γ} {x : LevelDeformation Φ hΦ hΦs a} :
     x ∈ AlgHom.equalizer ((levelSpecialization Φ hΦ hΦs a).comp
         (ρ.levelDeformationAut hΦ hΦs a g).toAlgHom) (levelSpecialization Φ hΦ hΦs a) ↔

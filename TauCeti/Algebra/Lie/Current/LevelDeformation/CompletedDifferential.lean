@@ -36,7 +36,9 @@ The case of interest is the critical level, but the statements do not need a con
 
 * `TauCeti.CurrentAlgebra.completedCotangentToOuterDerivation`: the morphism `θ`.
 * `TauCeti.CurrentAlgebra.completedLevelDividedDerivation`: the representative
-  `∑ χ (f_(i,j)) * δ_(x (i,j))` of `θ (∑ f_(i,j) dq_(i,j))`, for a choice of the lifts.
+  `∑ χ (f_(i,j)) * δ_(x (i,j))` of `θ (∑ f_(i,j) dq_(i,j))`, for a choice of the lifts. It is
+  defined over a commutative ring, if `L` and the modules of currents of order at least `n` are
+  free.
 
 ## Main results
 
@@ -62,6 +64,39 @@ open Filter LieAlgebra TauCeti.LaurentCoordinateAlgebra Topology
 attribute [local instance 100] LieRing.ofAssociativeRing
 
 namespace TauCeti.CurrentAlgebra
+
+section Free
+
+-- Over a field the two freeness conditions are found by instance search.
+variable {ι R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] [Module.Free R L]
+  [∀ n : ℕ, Module.Free R (orderSubmodule R L n)]
+  {Φ : LinearMap.BilinForm R L} {hΦ : Φ.lieInvariant L} {hΦs : Φ.IsSymm} {a : R}
+
+local notation "Û" => CompletedEnveloping Φ hΦ hΦs a
+
+variable
+  {χ : LaurentCoordinateAlgebra ι R →ₐ[R] Subalgebra.center R (CompletedEnveloping Φ hΦ hΦs a)}
+
+/-- **The derivation of `Û` attached to a continuous differential** by lifts `x (i,j)` of
+`χ q_(i,j)` to the deformation which tend to zero as `j → -∞`, uniformly in `i`: it sends
+`∑ f_(i,j) dq_(i,j)` to `∑ χ (f_(i,j)) * δ_(x (i,j))`, for the divided commutators `δ_x` of
+`TauCeti.CurrentAlgebra.levelDividedDerivation`. It is an instance of
+`AlgHom.completedDifferentialToDerivation`, whose general lemmas apply. -/
+abbrev completedLevelDividedDerivation (hχ : Continuous χ)
+    {x : ι × ℤ → (Subalgebra.center R Û).comap (levelSpecialization Φ hΦ hΦs a)}
+    (hx : Tendsto x (comap Prod.snd atBot) (𝓝 0)) :
+    CompletedDifferential ι R →ₛₗ[(χ : LaurentCoordinateAlgebra ι R →+* Subalgebra.center R Û)]
+      continuousDerivationLieAlgebra R Û :=
+  (levelSpecialization Φ hΦ hΦs a).completedDifferentialToDerivation
+    (levelParameter Φ hΦ hΦs a) (levelParameter_mem_center Φ hΦ hΦs a)
+    (isLeftRegular_levelParameter Φ hΦ hΦs a)
+    (exists_levelParameter_mul_eq_of_levelSpecialization_eq_zero Φ hΦ hΦs a)
+    (isOpenQuotientMap_levelSpecialization Φ hΦ hΦs a) (isInducing_levelParameter_mul Φ hΦ hΦs a)
+    χ hχ hx
+
+end Free
+
+section Field
 
 variable {ι K L : Type*} [Field K] [LieRing L] [LieAlgebra K L]
   {Φ : LinearMap.BilinForm K L} {hΦ : Φ.lieInvariant L} {hΦs : Φ.IsSymm} {a : K}
@@ -129,23 +164,6 @@ theorem completedCotangentToOuterDerivation_ofCompletedDifferential
   exact LinearMap.congr_fun (AlgHom.completedDifferentialToOuterDerivation_eq _ _ _ _ _ _ _ _ _ _ hx
     fun p ↦ ((exists_tendsto_lift_coord hχ).choose_spec.2 p).trans (hxχ p).symm) ξ
 
-/-- **The derivation of `Û` attached to a continuous differential** by lifts `x (i,j)` of
-`χ q_(i,j)` to the deformation which tend to zero as `j → -∞`, uniformly in `i`: it sends
-`∑ f_(i,j) dq_(i,j)` to `∑ χ (f_(i,j)) * δ_(x (i,j))`, for the divided commutators `δ_x` of
-`TauCeti.CurrentAlgebra.levelDividedDerivation`. It is an instance of
-`AlgHom.completedDifferentialToDerivation`, whose general lemmas apply. -/
-abbrev completedLevelDividedDerivation
-    {x : ι × ℤ → (Subalgebra.center K Û).comap (levelSpecialization Φ hΦ hΦs a)}
-    (hx : Tendsto x (comap Prod.snd atBot) (𝓝 0)) :
-    CompletedDifferential ι K →ₛₗ[(χ : LaurentCoordinateAlgebra ι K →+* Subalgebra.center K Û)]
-      continuousDerivationLieAlgebra K Û :=
-  (levelSpecialization Φ hΦ hΦs a).completedDifferentialToDerivation
-    (levelParameter Φ hΦ hΦs a) (levelParameter_mem_center Φ hΦ hΦs a)
-    (isLeftRegular_levelParameter Φ hΦ hΦs a)
-    (exists_levelParameter_mul_eq_of_levelSpecialization_eq_zero Φ hΦ hΦs a)
-    (isOpenQuotientMap_levelSpecialization Φ hΦ hΦs a) (isInducing_levelParameter_mul Φ hΦ hΦs a)
-    χ hχ hx
-
 /-- The value of `θ` at a continuous differential is the class of the derivation attached to it by
 any family of lifts which tends to zero. -/
 theorem completedCotangentToOuterDerivation_eq_mkQ
@@ -181,5 +199,7 @@ theorem completedCotangentToOuterDerivation_completedD (f : LaurentCoordinateAlg
 theorem continuous_completedCotangentToOuterDerivation :
     Continuous (completedCotangentToOuterDerivation hχ hρ hχρ) :=
   AlgHom.continuous_completedDifferentialToOuterDerivationHom ..
+
+end Field
 
 end TauCeti.CurrentAlgebra
