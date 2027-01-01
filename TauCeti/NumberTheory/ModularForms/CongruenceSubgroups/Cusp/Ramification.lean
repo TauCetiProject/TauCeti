@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Basic
 public import TauCeti.Analysis.Complex.Fuchsian.Compactification.Cusp.LocalMultiplicity
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.GeometricLevel
-import TauCeti.Analysis.Complex.Fuchsian.LevelOne.Cusp
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Index
 import TauCeti.NumberTheory.ModularForms.WithCenter
 
@@ -33,10 +32,6 @@ open Matrix Matrix.ProjectiveSpecialLinearGroup MulAction OnePoint Subgroup
 open scoped MatrixGroups
 
 namespace Subgroup
-
-private theorem comap_map_sl2zToPSL2R (K : Subgroup SL(2, ℤ)) :
-    (K.map sl2zToPSL2R).comap sl2zToPSL2R = K.adjoinNegOne := by
-  rw [comap_map_eq, sl2zToPSL2R_ker, ← withCenter_def, withCenter_eq_adjoinNegOne]
 
 /-- The multiplicity over the level-one cusp is the least positive translation exponent
 at γ∞ for which either sign of the conjugated translation belongs to the subgroup. -/
@@ -63,13 +58,12 @@ theorem localMultiplicity_compactifiedQuotientMap_cuspOrbitOfSL2Z
   refine Nat.dvd_right_iff_eq.mp fun m ↦ ?_
   -- Read divisibility by the stabilizer index as membership of a power of its generator.
   rw [relIndex, ← pow_mem_iff_index_dvd _ (zpowers_mk_self_eq_top _) m]
-  rw [mem_subgroupOf, coe_pow, mem_subgroupOf, ← map_pow, MulEquiv.coe_toMonoidHom,
-    MulAut.conj_apply]
-  simp only [coe_mul, coe_inv, coe_pow, D, TauCeti.ModularGroup.cuspDatumInfty_generator,
-    psl2zToPSL2R_mk, g]
-  -- Pull the projective membership test back along SL₂(ℤ) → PSL₂(ℝ).
-  rw [← map_pow, ← map_mul, ← map_inv, ← map_mul, ← mem_comap, comap_map_sl2zToPSL2R,
-    signedWidth_dvd_iff]
+  -- Compare both membership tests in the projective image.
+  rw [signedWidth_dvd_iff, ← withCenter_eq_adjoinNegOne, ← comap_map_sl2zToPSL2R, mem_comap]
+  rw [mem_subgroupOf, coe_pow, mem_subgroupOf]
+  simp only [coe_pow, MulEquiv.coe_toMonoidHom, MulAut.conj_apply, conj_pow,
+    coe_mul, coe_inv, map_mul, map_inv, map_pow, D, g,
+    TauCeti.ModularGroup.cuspDatumInfty_generator, psl2zToPSL2R_mk]
 
 /-- In a tower of modular curves the signed width upstairs is the signed width downstairs
 times the local multiplicity of the intermediate map. -/
@@ -79,7 +73,7 @@ theorem signedWidth_eq_mul_localMultiplicity {H K : Subgroup SL(2, ℤ)}
     H.signedWidth γ = K.signedWidth γ *
       localMultiplicity (compactifiedQuotientMap h) (ofCusp (H.cuspOrbitOfSL2Z γ)) := by
   have hle := map_le_iff_le_comap.mp h
-  rw [comap_map_sl2zToPSL2R] at hle
+  rw [comap_map_sl2zToPSL2R, withCenter_eq_adjoinNegOne] at hle
   have : K.FiniteIndex := K.finiteIndex_adjoinNegOne_iff.mp (finiteIndex_of_le hle)
   have hk := K.map_sl2zToPSL2R_le_range_psl2zToPSL2R
   rw [← localMultiplicity_compactifiedQuotientMap_cuspOrbitOfSL2Z,

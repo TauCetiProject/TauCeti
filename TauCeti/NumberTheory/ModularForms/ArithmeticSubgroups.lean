@@ -9,7 +9,6 @@ module
 public import Mathlib.NumberTheory.ModularForms.ArithmeticSubgroups
 -- `Subgroup.index_smul`: conjugation preserves the index.
 import TauCeti.GroupTheory.Index.Map
-import TauCeti.GroupTheory.Index.Basic
 -- `card_center_subgroupOf_eq_two_iff` and `mapGL_neg_one` for the `SL` facts.
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 -- `index_map_mk'_of_neg_one_mem` and its companion: the index of the image in `PSL(2, R)`.
