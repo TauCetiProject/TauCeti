@@ -21,6 +21,9 @@ The extension is an explicit based map `extensionTrack` from `C_f` to the track 
 A point of `Y` follows the given homotopy, and the cone line through `x` follows `joinedLine`,
 the line of `h` through `x` joined to the track of `f x`.
 
+If tracks in `C_f` are given for the points of `Y`, such that the track of `f x` is the cone line
+through `x`, then `contractingTrack` extends them to `C_f` by pushing the cone to its apex.
+
 ## References
 
 * A. Hatcher, *Algebraic Topology*, §4.3, the mapping cone and the cofiber sequence.
@@ -177,5 +180,41 @@ theorem exists_homotopicRel_comp_collapse_iff :
     rw [quotientTargetHomeomorph_π] at hz
     rw [Hom.toContinuousMap_comp, ContinuousMap.comp_apply]
     exact ((congrArg d hz).trans (P.ordinaryPairQuotientπ_desc_apply _ _ _ z)).symm
+
+section ContractingTrack
+
+variable {X Y : BasedTopologicalSpace.{u}} (f : Hom X Y)
+  (T : Hom Y (trackSpace (reducedMappingCone f))) (hT : ∀ x t, T (f x) t = line f (t, x))
+
+/-- **Contracting the cone.** Let `T` assign to every point of `Y` a track in `C_f`, such that the
+track of `f x` is the cone line through `x`. This extends `T` to `C_f`: the point at height `s` on a
+cone line waits until time `s` and then moves up the line to the apex. -/
+def contractingTrack : Hom (reducedMappingCone f) (trackSpace (reducedMappingCone f)) :=
+  desc f T
+    { toContinuousMap := ((line f).comp
+        ⟨fun p : (I × X.carrier) × I ↦ (max p.1.1 p.2, p.1.2), by fun_prop⟩).curry
+      map_zero_left x := ContinuousMap.ext fun t ↦ by
+        rw [ContinuousMap.comp_apply, Hom.coe_toContinuousMap, Hom.coe_toContinuousMap, hT]
+        simp
+      map_one_left x := ContinuousMap.ext fun t ↦ by
+        simp [max_eq_left (unitInterval.le_one' (t := t))]
+      prop' s x hx := ContinuousMap.ext fun t ↦ by
+        obtain rfl := mem_singleton_iff.1 hx
+        rw [ContinuousMap.comp_apply, Hom.coe_toContinuousMap, Hom.coe_toContinuousMap, hT]
+        simp }
+
+@[simp]
+theorem contractingTrack_incl (y : Y.carrier) (t : I) :
+    contractingTrack f T hT (incl f y) t = T y t := by
+  rw [contractingTrack, desc_incl]
+
+@[simp]
+theorem contractingTrack_line (p : I × X.carrier) (t : I) :
+    contractingTrack f T hT (line f p) t = line f (max p.1 t, p.2) := by
+  rw [contractingTrack, desc_line]
+  -- The homotopy on the cone is, by definition, the curried map `t ↦ line (max p.1 t, p.2)`.
+  rfl
+
+end ContractingTrack
 
 end TauCeti.BasedTopologicalSpace.reducedMappingCone

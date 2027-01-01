@@ -8,7 +8,7 @@ module
 public import TauCeti.Topology.Category.BasedTopologicalSpace.PairQuotient
 public import TauCeti.Topology.Homotopy.Extension.Basic
 public import TauCeti.Topology.Homotopy.ReducedMappingCone.Basic
-import TauCeti.Topology.Category.BasedTopologicalSpace.TrackSpace
+import TauCeti.Topology.Homotopy.ReducedMappingCone.Extension
 
 /-!
 # The mapping cone of a cofibration
@@ -99,33 +99,18 @@ private theorem apply_ofSubsetι (t : I) (a : (ofSubset X A hA).carrier) :
       line (ofSubsetι X hA) (t, a) :=
   (congrArg (fun x ↦ H (t, x)) (ofSubsetι_apply X hA a)).trans (HA t a)
 
+/-- The homotopy `H`, as a based map from `X` to the track space of `C_i`. -/
+private def targetTrack : Hom X (trackSpace (reducedMappingCone (ofSubsetι X hA))) :=
+  ⟨(H.comp .prodSwap).curry, ContinuousMap.ext fun t ↦
+    (HA t ⟨X.basepoint, hA⟩).trans (line_basepoint (ofSubsetι X hA) t)⟩
+
+private theorem targetTrack_apply (x : X.carrier) (t : I) : targetTrack H HA x t = H (t, x) := (rfl)
+
 /-- The track of a point of the mapping cone: `H` on `X`, and up to the apex on the cone lines. -/
-private def coneTrack :
+private abbrev coneTrack :
     Hom (reducedMappingCone (ofSubsetι X hA)) (trackSpace (reducedMappingCone (ofSubsetι X hA))) :=
-  desc _
-    ⟨(H.comp .prodSwap).curry, ContinuousMap.ext fun t ↦
-      (HA t ⟨X.basepoint, hA⟩).trans (line_basepoint (ofSubsetι X hA) t)⟩
-    { toContinuousMap := ((line (ofSubsetι X hA)).comp
-        ⟨fun p : (I × A) × I ↦ (max p.1.1 p.2, p.1.2), by fun_prop⟩).curry
-      map_zero_left a := ContinuousMap.ext fun t ↦ by
-        simpa [-ofSubsetι_apply] using (apply_ofSubsetι H HA t a).symm
-      map_one_left a := ContinuousMap.ext fun t ↦ by
-        simp [max_eq_left (unitInterval.le_one' (t := t))]
-      prop' s a ha := ContinuousMap.ext fun t ↦ by
-        obtain rfl := mem_singleton_iff.1 ha
-        simpa [-ofSubsetι_apply, -ofSubset_basepoint] using ((apply_ofSubsetι H HA t _).trans
-          (line_basepoint (ofSubsetι X hA) t)).symm }
-
-private theorem coneTrack_incl (x : X.carrier) (t : I) :
-    coneTrack H HA (incl (ofSubsetι X hA) x) t = H (t, x) :=
-  -- The curried map `t ↦ H (t, x)` which defines `coneTrack` on `X` is evaluated by definition.
-  DFunLike.congr_fun (desc_incl (Z := trackSpace _) _ _ _ x) t
-
-private theorem coneTrack_line (s : I) (a : A) (t : I) :
-    coneTrack H HA (line (ofSubsetι X hA) (s, a)) t = line (ofSubsetι X hA) (max s t, a) :=
-  -- The homotopy which defines `coneTrack` on the cone is, by definition, given by the curried map
-  -- `t ↦ line (max s t, a)`.
-  DFunLike.congr_fun (desc_line (Z := trackSpace _) (ofSubsetι X hA) _ _ (s, a)) t
+  contractingTrack (ofSubsetι X hA) (targetTrack H HA) fun a t ↦
+    (targetTrack_apply H HA _ t).trans (apply_ofSubsetι H HA t a)
 
 include H₀ in
 private theorem homotopicRel_id_ofPairQuotient_comp :
@@ -134,13 +119,15 @@ private theorem homotopicRel_id_ofPairQuotient_comp :
       {(reducedMappingCone (ofSubsetι X hA)).basepoint} := by
   refine ⟨trackSpace.homotopyRel (coneTrack H HA) (fun z ↦ ?_) fun z ↦ ?_⟩
   · induction z using ind _ with
-    | target x => rw [coneTrack_incl, H₀, Hom.id_apply]
+    | target x => rw [contractingTrack_incl, targetTrack_apply, H₀, Hom.id_apply]
     | cone p =>
-      rw [← Prod.mk.eta (p := p), coneTrack_line, max_eq_left unitInterval.nonneg', Hom.id_apply]
+      rw [contractingTrack_line, max_eq_left unitInterval.nonneg', Hom.id_apply]
   · induction z using ind _ with
-    | target x => rw [coneTrack_incl, Hom.comp_apply, toPairQuotient_incl, ofPairQuotient_π]
+    | target x =>
+      rw [contractingTrack_incl, targetTrack_apply, Hom.comp_apply, toPairQuotient_incl,
+        ofPairQuotient_π]
     | cone p =>
-      rw [← Prod.mk.eta (p := p), coneTrack_line, max_eq_right unitInterval.le_one', line_one,
+      rw [contractingTrack_line, max_eq_right unitInterval.le_one', line_one,
         Hom.comp_apply, toPairQuotient_line, Hom.map_basepoint_apply]
 
 include H₀ in
