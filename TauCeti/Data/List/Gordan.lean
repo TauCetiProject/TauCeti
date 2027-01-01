@@ -24,7 +24,7 @@ of multiplicities. The monoid `M` need not be cancellative: the vectors `a : ι 
 
 ## Main result
 
-* `List.exists_finite_forall_perm_flatten_of_prod_map_eq_one`
+* `TauCeti.List.exists_finite_forall_perm_flatten_of_prod_map_eq_one`
 -/
 
 public section
@@ -32,7 +32,7 @@ public section
 /-- **Gordan's lemma for words.** Let `f : ι → M` be a finite family of elements of a commutative
 monoid. There is a finite set `S` of words `l` in `ι` with `(l.map f).prod = 1` such that every word
 with this property is a permutation of a concatenation of members of `S`. -/
-theorem List.exists_finite_forall_perm_flatten_of_prod_map_eq_one {ι M : Type*} [Finite ι]
+theorem TauCeti.List.exists_finite_forall_perm_flatten_of_prod_map_eq_one {ι M : Type*} [Finite ι]
     [CommMonoid M] (f : ι → M) :
     ∃ S : Set (List ι), S.Finite ∧ (∀ l ∈ S, (l.map f).prod = 1) ∧
       ∀ l : List ι, (l.map f).prod = 1 →

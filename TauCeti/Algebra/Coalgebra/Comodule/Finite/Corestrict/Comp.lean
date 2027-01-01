@@ -23,6 +23,8 @@ For example, restriction of representations along a map of finite sets is such a
 * `TauCeti.FGComoduleCat.corestrictId`: `corestrict (CoalgHom.id R C) ≅ 𝟭 _`.
 * `CoalgHom.corestrictCompIsoOfEq`: `corestrict f ⋙ corestrict g ≅ corestrict h` for
   `g.comp f = h`.
+* `CoalgHom.corestrictCompIsoOfCompEqId`: `corestrict f ⋙ corestrict g ≅ 𝟭 _` for
+  `g.comp f = CoalgHom.id R C`.
 
 ## Main results
 
@@ -145,6 +147,33 @@ theorem corestrictCompIsoOfEq_inv_app_toLinearMap (f : C →ₗc[R] D) (g : D �
     ((f.corestrictCompIsoOfEq g e).inv.app M).hom.toLinearMap = LinearMap.id := by
   simp only [corestrictCompIsoOfEq, Iso.trans_inv, Iso.symm_inv, NatTrans.comp_app,
     toLinearMap_comp, corestrictCompIso_hom_app_toLinearMap, corestrictCongr_inv_app_toLinearMap]
+  -- Corestriction keeps the carrier, so both factors are the identity map of the carrier of `M`.
+  exact LinearMap.comp_id _
+
+/-- If `g` is a retraction of `f`, then corestriction along `f` followed by corestriction along `g`
+is the identity functor. The components are identity maps. -/
+def corestrictCompIsoOfCompEqId (f : C →ₗc[R] D) (g : D →ₗc[R] C) (e : g.comp f = .id R C) :
+    corestrict.{u, v, w, x} f ⋙ corestrict g ≅ 𝟭 _ :=
+  f.corestrictCompIsoOfEq g e ≪≫ corestrictId R C
+
+/-- The components of `CoalgHom.corestrictCompIsoOfCompEqId` are the identity linear map. -/
+@[simp]
+theorem corestrictCompIsoOfCompEqId_hom_app_toLinearMap (f : C →ₗc[R] D) (g : D →ₗc[R] C)
+    (e : g.comp f = .id R C) (M : FGComoduleCat.{u, v, x} R C) :
+    ((f.corestrictCompIsoOfCompEqId g e).hom.app M).hom.toLinearMap = LinearMap.id := by
+  simp only [corestrictCompIsoOfCompEqId, Iso.trans_hom, NatTrans.comp_app, toLinearMap_comp,
+    corestrictCompIsoOfEq_hom_app_toLinearMap, corestrictId_hom_app_toLinearMap]
+  -- Corestriction keeps the carrier, so both factors are the identity map of the carrier of `M`.
+  exact LinearMap.comp_id _
+
+/-- The components of the inverse of `CoalgHom.corestrictCompIsoOfCompEqId` are the identity linear
+map. -/
+@[simp]
+theorem corestrictCompIsoOfCompEqId_inv_app_toLinearMap (f : C →ₗc[R] D) (g : D →ₗc[R] C)
+    (e : g.comp f = .id R C) (M : FGComoduleCat.{u, v, x} R C) :
+    ((f.corestrictCompIsoOfCompEqId g e).inv.app M).hom.toLinearMap = LinearMap.id := by
+  simp only [corestrictCompIsoOfCompEqId, Iso.trans_inv, NatTrans.comp_app, toLinearMap_comp,
+    corestrictCompIsoOfEq_inv_app_toLinearMap, corestrictId_inv_app_toLinearMap]
   -- Corestriction keeps the carrier, so both factors are the identity map of the carrier of `M`.
   exact LinearMap.comp_id _
 

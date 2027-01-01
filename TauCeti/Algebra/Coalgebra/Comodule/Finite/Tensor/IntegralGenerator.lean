@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.MonoidalComp
+public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.StrongMonoidal
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.LeftResolution.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.ThickClosure.Basic
 import TauCeti.Algebra.Bialgebra.Tensor.Product
+import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Comp
 
 /-!
 # Integral tensor generators
@@ -62,14 +63,6 @@ section ChangeOfCoalgebra
 variable {R : Type u} [CommRing R] {C : Type v} [Semiring C] [Bialgebra R C]
   {D : Type y} [Semiring D] [Bialgebra R D]
 
-/-- Corestriction along a morphism `f` of bialgebras with a retraction `g`, and then along `g`, is
-the identity. -/
-private noncomputable def corestrictCompIsoOfCompEqId {f : C →ₐc[R] D} {g : D →ₐc[R] C}
-    (hgf : g.comp f = .id R C) :
-    corestrict.{u, v, y, u} f.toCoalgHom ⋙ corestrict g.toCoalgHom ≅ 𝟭 _ :=
-  f.toCoalgHom.corestrictCompIsoOfEq g.toCoalgHom (congrArg BialgHom.toCoalgHom hgf) ≪≫
-    corestrictBialgHomId R C
-
 /-- **Resolutions after a change of the coordinate ring.** Let `f : C → D` be a morphism of
 bialgebras with a retraction `g`, for instance an isomorphism, and let `W` be a `C`-comodule. If
 all finite projective `D`-comodules have left resolutions with bounded matrix coefficients and with
@@ -88,7 +81,8 @@ theorem _root_.BialgHom.exists_isLeftResolution_of_comp_eq_id (f : C →ₐc[R] 
         ∀ n, Comodule.matrixCoefficientSubmodule (R := R) (C := C) (M := K.X n) ≤ E := by
   let F := corestrict.{u, v, y, u} f.toCoalgHom
   let G := corestrict.{u, y, v, u} g.toCoalgHom
-  let i : F ⋙ G ≅ 𝟭 _ := corestrictCompIsoOfCompEqId hgf
+  let i : F ⋙ G ≅ 𝟭 _ := f.toCoalgHom.corestrictCompIsoOfCompEqId g.toCoalgHom
+    (congrArg BialgHom.toCoalgHom hgf)
   obtain ⟨K, ε, hε, hK, E, hE, hKE⟩ := h (F.obj V)
     ((f.toCoalgHom.isProjective_corestrict_obj_iff V).mpr hV)
   refine ⟨(G.mapHomologicalComplex _).obj K, G.map ε ≫ i.hom.app V,
@@ -160,7 +154,8 @@ theorem corestrict (hU : IsIntegralTensorGenerator U) {D : Type y} [Semiring D] 
     rw [Bialgebra.TensorProduct.map_toCoalgHom]
     exact ⟨K, ε, hε, fun n ↦ tensorThickHull_le_iff.mpr ((tensorThickHull _).prop_of_iso
       ((corestrictCompBaseChangeIso A e.symm.toBialgHom.toCoalgHom).symm.app _ ≪≫
-        (baseChange R C A).mapIso ((corestrictCompIsoOfCompEqId e.symm_comp).app U))
+        (baseChange R C A).mapIso ((e.toBialgHom.toCoalgHom.corestrictCompIsoOfCompEqId
+          e.symm.toBialgHom.toCoalgHom (congrArg BialgHom.toCoalgHom e.symm_comp)).app U))
       (tensorThickHull_self _)) _ (hK n), hE⟩
 
 end IsIntegralTensorGenerator

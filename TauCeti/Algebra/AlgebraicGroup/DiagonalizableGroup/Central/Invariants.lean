@@ -262,6 +262,17 @@ theorem corestrictCompWeightFunctorIso_hom_app (E : FGComoduleCat.{u, y, w} R B)
         ((corestrict i.toCoalgHom).obj E) := by
   simp [corestrictCompWeightFunctorIso]
 
+/-- The inverse of `corestrictCompWeightFunctorIso` is the projection `V → V_1`, for the restriction
+`V` of `E`. -/
+@[simp]
+theorem corestrictCompWeightFunctorIso_inv_app (E : FGComoduleCat.{u, y, w} R B) :
+    h.corestrictCompWeightFunctorIso.inv.app E =
+      (weightFunctorπ π.toCoalgHom h.map_comul_eq_comm_map_comul 1).app
+        ((corestrict i.toCoalgHom).obj E) := by
+  rw [← cancel_epi (h.corestrictCompWeightFunctorIso.hom.app E), Iso.hom_inv_id_app,
+    corestrictCompWeightFunctorIso_hom_app]
+  exact (weightFunctorι_app_weightFunctorπ_app _).symm
+
 /-- The functor of invariants is left inverse to restriction along `G → Q`. -/
 noncomputable def corestrictCompInvariantsFunctorIso :
     corestrict.{u, y, v, w} i.toCoalgHom ⋙ h.invariantsFunctor ≅ 𝟭 _ :=
@@ -279,6 +290,17 @@ theorem corestrict_map_corestrictCompInvariantsFunctorIso_hom_app
       h.invariantsFunctorCompCorestrictIso.hom.app ((corestrict i.toCoalgHom).obj E) ≫
         (weightFunctorι π.toCoalgHom h.map_comul_eq_comm_map_comul 1).app
           ((corestrict i.toCoalgHom).obj E) := by
+  simp [corestrictCompInvariantsFunctorIso]
+
+/-- After restriction to `G`, the inverse of `corestrictCompInvariantsFunctorIso` is the projection
+to the vectors of trivial weight, followed by their identification with the invariants. -/
+@[reassoc, simp]
+theorem corestrict_map_corestrictCompInvariantsFunctorIso_inv_app
+    (E : FGComoduleCat.{u, y, w} R B) :
+    (corestrict i.toCoalgHom).map (h.corestrictCompInvariantsFunctorIso.inv.app E) =
+      (weightFunctorπ π.toCoalgHom h.map_comul_eq_comm_map_comul 1).app
+          ((corestrict i.toCoalgHom).obj E) ≫
+        h.invariantsFunctorCompCorestrictIso.inv.app ((corestrict i.toCoalgHom).obj E) := by
   simp [corestrictCompInvariantsFunctorIso]
 
 /-- **The universal property of invariants.** The functor of invariants is right adjoint to
@@ -363,6 +385,14 @@ instance : h.invariantsFunctor.{u, v, w, x, y}.Additive :=
   have := Functor.additive_of_iso h.invariantsFunctorCompCorestrictIso.symm
   Functor.additive_of_comp_faithful h.invariantsFunctor (corestrict i.toCoalgHom)
 
+/-- The functor of invariants is linear. -/
+instance : h.invariantsFunctor.{u, v, w, x, y}.Linear R where
+  map_smul f r :=
+    have := Functor.linear_of_iso R h.invariantsFunctorCompCorestrictIso.symm
+    (corestrict i.toCoalgHom).map_injective <|
+      ((h.invariantsFunctor ⋙ corestrict i.toCoalgHom).map_smul r f).trans
+        ((corestrict i.toCoalgHom).map_smul r _).symm
+
 /-- The functor of invariants preserves linearly split exact sequences. -/
 theorem isLinearlySplitExact_invariantsFunctor_map {U V W : FGComoduleCat.{u, v, w} R C} {f : U ⟶ V}
     {g : V ⟶ W} (hfg : IsLinearlySplitExact f g) :
@@ -383,7 +413,7 @@ theorem isZero_invariantsFunctor_obj {V : FGComoduleCat.{u, v, w} R C} {x : X}
 
 /-- The matrix coefficients of `V^{D(X)}`, as functions on the group, are matrix coefficients of
 `V`. -/
-theorem matrixCoefficientSubmodule_invariantsFunctor_le (V : FGComoduleCat.{u, v, w} R C) :
+theorem map_matrixCoefficientSubmodule_invariantsFunctor_obj_le (V : FGComoduleCat.{u, v, w} R C) :
     (Comodule.matrixCoefficientSubmodule (R := R) (C := B) (M := h.invariantsFunctor.obj V)).map
       i.toCoalgHom.toLinearMap ≤
         Comodule.matrixCoefficientSubmodule (R := R) (C := C) (M := V) := by

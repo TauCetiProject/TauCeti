@@ -46,7 +46,8 @@ finitely generated, the projection is `TauCeti.DiagonalizableGroup.weightProjHom
   `TauCeti.FGComoduleCat.IsLinearlySplitExact.weightFunctor`: exactness.
 * `TauCeti.DiagonalizableGroup.matrixCoefficientSubmodule_weightFunctor_obj_le`: the matrix
   coefficients of `V_x` are matrix coefficients of `V`.
-* `TauCeti.DiagonalizableGroup.exists_iso_biproduct_weightFunctor`: `V` is the direct sum of
+* `TauCeti.DiagonalizableGroup.exists_sum_weightFunctorπ_app_weightFunctorι_app_eq_id`,
+  `TauCeti.DiagonalizableGroup.exists_iso_biproduct_weightFunctor`: `V` is the direct sum of
   finitely many `V_x`.
 
 ## References
@@ -124,13 +125,20 @@ noncomputable def weightFunctorπ : 𝟭 _ ⟶ weightFunctor.{u, v, w} π hπ x 
   app V := CatCenter.imageπ ((orthogonalIdempotents_centralWeightProj π hπ).idem x) V
   naturality _ _ f := (CatCenter.imageπ_imageFunctor_map_hom _ f).symm
 
--- The next two lemmas unfold the definitions of `weightFunctorι` and `weightFunctorπ`, whose
+-- The next three lemmas unfold the definitions of `weightFunctorι` and `weightFunctorπ`, whose
 -- components are `CatCenter.imageι` and `CatCenter.imageπ`. Later proofs use these lemmas.
 /-- The composite `V_x → V → V_x` is the identity. -/
 @[reassoc (attr := simp)]
 theorem weightFunctorι_app_weightFunctorπ_app (V : FGComoduleCat.{u, v, w} R C) :
     (weightFunctorι π hπ x).app V ≫ (weightFunctorπ π hπ x).app V = 𝟙 _ :=
   CatCenter.imageι_imageπ _ V
+
+/-- The composite `V_x → V → V_y` is zero for `x ≠ y`. -/
+@[reassoc]
+theorem weightFunctorι_app_weightFunctorπ_app_of_ne {x y : X} (hxy : x ≠ y)
+    (V : FGComoduleCat.{u, v, w} R C) :
+    (weightFunctorι π hπ x).app V ≫ (weightFunctorπ π hπ y).app V = 0 :=
+  CatCenter.imageι_imageπ_of_ne (orthogonalIdempotents_centralWeightProj π hπ) hxy V
 
 /-- The composite `V → V_x → V` is the projection onto the vectors of weight `x`. -/
 @[reassoc (attr := simp)]
@@ -192,6 +200,10 @@ theorem isProjective_weightFunctor_obj (hV : isProjective R C V) :
 instance : (weightFunctor.{u, v, w} π hπ x).Additive :=
   inferInstanceAs (CatCenter.imageFunctor _ ⋙ ObjectProperty.ι _).Additive
 
+/-- The functor `V ↦ V_x` is linear. -/
+instance : (weightFunctor.{u, v, w} π hπ x).Linear R :=
+  inferInstanceAs ((CatCenter.imageFunctor _ ⋙ ObjectProperty.ι _).Linear R)
+
 /-- The matrix coefficients of `V_x` are matrix coefficients of `V`. -/
 theorem matrixCoefficientSubmodule_weightFunctor_obj_le (V : FGComoduleCat.{u, v, w} R C) :
     Comodule.matrixCoefficientSubmodule (R := R) (C := C) (M := (weightFunctor π hπ x).obj V) ≤
@@ -219,30 +231,42 @@ theorem _root_.TauCeti.FGComoduleCat.IsLinearlySplitExact.weightFunctor {f : V �
   .map_of_retract weightFunctorRetract h
 
 variable (π hπ) in
-/-- **A finitely generated comodule is the direct sum of finitely many of the comodules `V_x`**. -/
-theorem exists_iso_biproduct_weightFunctor (V : FGComoduleCat.{u, v, w} R C) :
-    ∃ T : Finset X, Nonempty (V ≅ ⨁ fun x : T ↦ (weightFunctor π hπ (x : X)).obj V) := by
-  classical
+/-- The identity of a finitely generated comodule `V` is the sum of the composites `V → V_x → V` for
+finitely many `x`. -/
+theorem exists_sum_weightFunctorπ_app_weightFunctorι_app_eq_id (V : FGComoduleCat.{u, v, w} R C) :
+    ∃ T : Finset X,
+      ∑ x ∈ T, (weightFunctorπ π hπ x).app V ≫ (weightFunctorι π hπ x).app V = 𝟙 V := by
   obtain ⟨T, -, hT⟩ := π.exists_finset_le_range_convolutionAction_weightSum (V := V) Unit
     (Module.Finite.fg_top (R := R) (M := V))
-  have hv (v : V) : ∑ x : T, Comodule.convolutionAction
-      (π.convPrecomp (.toConv (Comodule.monoidCoeff R X (x : X)))) v = v := by
-    -- The idempotent operator given by the sum of the projections fixes the vectors in its range.
-    have h := (LinearMap.IsIdempotentElem.mem_range_iff
-      ((π.isIdempotentElem_weightSum T).map Comodule.convolutionAction)).mp
-        (hT (Submodule.mem_top (x := v)))
-    rw [π.weightSum_eq_sum, map_sum, LinearMap.sum_apply] at h
-    exact (T.sum_coe_sort _).trans h
+  refine ⟨T, ConcreteCategory.hom_ext _ _ fun v ↦ ?_⟩
+  -- The idempotent operator given by the sum of the projections fixes the vectors in its range.
+  have h := (LinearMap.IsIdempotentElem.mem_range_iff
+    ((π.isIdempotentElem_weightSum T).map Comodule.convolutionAction)).mp
+      (hT (Submodule.mem_top (x := v)))
+  rw [π.weightSum_eq_sum, map_sum, LinearMap.sum_apply] at h
+  exact (sum_apply _ _ v).trans <|
+    (Finset.sum_congr rfl fun x _ ↦ weightFunctorπ_app_weightFunctorι_app_apply v).trans h
+
+variable (π hπ) in
+/-- **A finitely generated comodule is the direct sum of finitely many of the comodules `V_x`**. The
+inclusions and projections of the direct sum are the morphisms `V_x → V` and `V → V_x`. -/
+theorem exists_iso_biproduct_weightFunctor (V : FGComoduleCat.{u, v, w} R C) :
+    ∃ (T : Finset X) (e : V ≅ ⨁ fun x : T ↦ (weightFunctor π hπ (x : X)).obj V), ∀ x : T,
+      e.hom ≫ biproduct.π _ x = (weightFunctorπ π hπ (x : X)).app V ∧
+        biproduct.ι _ x ≫ e.inv = (weightFunctorι π hπ (x : X)).app V := by
+  classical
+  obtain ⟨T, hT⟩ := exists_sum_weightFunctorπ_app_weightFunctorι_app_eq_id π hπ V
   let b : Bicone fun x : T ↦ (weightFunctor π hπ (x : X)).obj V :=
     { pt := V
       π x := (weightFunctorπ π hπ x).app V
       ι x := (weightFunctorι π hπ x).app V
-      -- By definition, these are the projections and inclusions of `CatCenter.imageBicone`.
-      ι_π := (CatCenter.imageBicone ((orthogonalIdempotents_centralWeightProj π hπ).embedding
-        (Function.Embedding.subtype (· ∈ T))) V).ι_π }
-  have hb : ∑ x : T, b.π x ≫ b.ι x = 𝟙 b.pt := by
-    refine ConcreteCategory.hom_ext _ _ fun v ↦ (sum_apply _ _ v).trans (.trans ?_ (hv v))
-    exact Finset.sum_congr rfl fun x _ ↦ weightFunctorπ_app_weightFunctorι_app_apply v
-  exact ⟨T, ⟨biproduct.uniqueUpToIso _ (isBilimitOfTotal b hb)⟩⟩
+      ι_π x y := by
+        split_ifs with hxy
+        · subst hxy
+          simp
+        · exact weightFunctorι_app_weightFunctorπ_app_of_ne (Subtype.coe_ne_coe.mpr hxy) V }
+  have hb : ∑ x : T, b.π x ≫ b.ι x = 𝟙 b.pt := (T.sum_coe_sort _).trans hT
+  exact ⟨T, biproduct.uniqueUpToIso _ (isBilimitOfTotal b hb), fun x ↦
+    ⟨biproduct.lift_π _ x, biproduct.ι_desc _ x⟩⟩
 
 end TauCeti.DiagonalizableGroup

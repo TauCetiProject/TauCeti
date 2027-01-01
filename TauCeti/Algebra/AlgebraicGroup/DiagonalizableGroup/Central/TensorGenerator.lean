@@ -29,9 +29,10 @@ representation `U'` of `Q` and all `R`-algebras `A`. For this decompose `U` into
 subrepresentations `U_x`, for finitely many characters `x`. The thick tensor hull of `U` consists of
 representations built from the tensor products of the words in the `U_x`. The invariants of such a
 tensor product are `0` if the product of the characters is not `1`, and the whole tensor product
-otherwise. By Gordan's lemma (`List.exists_finite_forall_perm_flatten_of_prod_map_eq_one`), the
-words with product `1` are, up to permutation, concatenations of the members of a finite set of such
-words. The sum of the tensor products of the words in this set is `U'`.
+otherwise. By Gordan's lemma
+(`TauCeti.List.exists_finite_forall_perm_flatten_of_prod_map_eq_one`), the words with product `1`
+are, up to permutation, concatenations of the members of a finite set of such words. The sum of the
+tensor products of the words in this set is `U'`.
 
 ## Main results
 
@@ -118,7 +119,8 @@ theorem exists_forall_tensorThickHull_le_inverseImage_invariantsFunctor
         tensorThickHull ((FGComoduleCat.baseChange R C A).obj U) ≤
           (tensorThickHull ((FGComoduleCat.baseChange R B A).obj U')).inverseImage
             (h.baseChange A).invariantsFunctor := by
-  obtain ⟨T, ⟨e⟩⟩ := exists_iso_biproduct_weightFunctor π.toCoalgHom h.map_comul_eq_comm_map_comul U
+  obtain ⟨T, e, -⟩ := exists_iso_biproduct_weightFunctor π.toCoalgHom
+    h.map_comul_eq_comm_map_comul U
   let x (k : T) : X := k
   let Y (k : T) := (weightFunctor π.toCoalgHom h.map_comul_eq_comm_map_comul (x k)).obj U
   have hY (k) : weightSpace (Y k) π.toCoalgHom (x k) = ⊤ := weightSpace_weightFunctor_obj_eq_top _
@@ -172,7 +174,7 @@ theorem exists_isIntegralTensorGenerator {U : FGComoduleCat.{u, v, u} R C}
       (incl.mapIso (hA.corestrictCompInvariantsFunctorIso.app V)),
     fun n ↦ hle A _ (hK n), E.map r, hE.map r, fun n ↦ ?_⟩
   refine .trans ?_ (Submodule.map_mono
-    ((hA.matrixCoefficientSubmodule_invariantsFunctor_le (K.X n)).trans (hKE n)))
+    ((hA.map_matrixCoefficientSubmodule_invariantsFunctor_obj_le (K.X n)).trans (hKE n)))
   rw [← Submodule.map_comp, show r ∘ₗ j.toLinearMap = .id from LinearMap.ext hr, Submodule.map_id]
 
 end IsCentralQuotient
