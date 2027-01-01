@@ -7,11 +7,10 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GroupAlgebra.Galois.Descent
 public import TauCeti.Algebra.Module.GradedModule.Concentrated
-public import TauCeti.Data.ZMod.MonoidHomEquiv
+public import TauCeti.FieldTheory.Galois.Basic
+public import TauCeti.NumberTheory.NumberField.Cyclotomic.Four.Basic
 public import TauCeti.RepresentationTheory.GaloisGerb.Basic
 public import TauCeti.RingTheory.RootsOfUnity.PrimeOrder
-public import Mathlib.NumberTheory.LegendreSymbol.ZModChar
-public import Mathlib.NumberTheory.NumberField.Cyclotomic.Galois
 import Mathlib.NumberTheory.Cyclotomic.PrimitiveRoots
 
 /-!
@@ -19,8 +18,10 @@ import Mathlib.NumberTheory.Cyclotomic.PrimitiveRoots
 
 A gerb representation `GroupExtension.GerbRep` asks that an element of the extension move the
 weight space of `x` to the weight space of the transformed weight. These examples show that this
-condition does not follow from the description of the band action. When the band points separate
-weights, it does follow: see `GroupExtension.GerbModule.smul_mem_of_separates`.
+condition does not follow from the description of the band action. It does follow when the band
+points separate weights and the extension acts on the band by conjugation through
+`rho.diagonalizablePointsAction`: see `GroupExtension.GerbModule.smul_mem_of_separates`. The split
+gerb used here satisfies the second condition, so the failure comes from non-separation.
 
 * If a field has no primitive third root of unity, then the band with weights `ZMod 3` has only
   the trivial point.
@@ -50,16 +51,6 @@ open TauCeti Polynomial
 
 namespace TauCeti.Examples.RepresentationTheory.GaloisGerb
 
-/-- Without a primitive third root of unity, the band with weights `ZMod 3` is trivial. -/
-private theorem band_eq_one {K : Type*} [Field K] (hK : ∀ ζ : K, ¬IsPrimitiveRoot ζ 3)
-    (d : Multiplicative (ZMod 3) →* Kˣ) : d = 1 := by
-  have h3 : (d (.ofAdd 1) : K) ^ 3 = 1 := by
-    rw [← Units.val_pow_eq_pow_val, ← map_pow, Multiplicative.ofAdd_one_pow, map_one,
-      Units.val_one]
-  have : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
-  refine MonoidHom.ext_mzmod (Units.val_eq_one.mp (by_contra fun h ↦ ?_))
-  exact hK _ (IsPrimitiveRoot.of_pow_eq_one_of_ne_one h3 h)
-
 /-- If the band with weights `X` has only the trivial point, then a Galois element that moves a
 weight `x` gives a graded semilinear module for the split gerb on which the band acts through the
 weights, although the extension does not transport the weight spaces. -/
@@ -79,34 +70,34 @@ theorem exists_grading_not_smul_mem {F : Type*} {K : Type u} {X : Type*} [Field 
   · rw [hband d, map_one, one_smul, one_apply, Units.val_one, one_smul]
   · have hmem := h (SemidirectProduct.inr σ) x (1 : K) (by simp)
     rcases (InternalGrading.mem_concentrated_piece K K).mp hmem with hx | hv
-    · exact hσ hx
+    · rw [show S.rightHom (SemidirectProduct.inr σ) = σ from SemidirectProduct.rightHom_inr _] at hx
+      exact hσ hx
     · exact one_ne_zero ((smul_eq_zero_iff_eq (SemidirectProduct.inr σ)).mp hv)
 
 /- The fields `K` below are the fourth cyclotomic fields over `ℚ`, that is, the copies of `ℚ(i)`. -/
 variable {K : Type u} [Field K] [NumberField K] [IsCyclotomicExtension {4} ℚ K]
+
+private instance : Algebra.IsQuadraticExtension ℚ K :=
+  ⟨finrank_eq_two_of_isCyclotomicExtension_four⟩
 
 /-- The field `ℚ(i)` has no primitive third root of unity. -/
 private theorem not_isPrimitiveRoot_three (ζ : K) : ¬IsPrimitiveRoot ζ 3 :=
   fun hζ ↦ absurd (hζ.dvd_of_isCyclotomicExtension 4 three_ne_zero) (by decide)
 
 variable (K) in
-/-- The action of the Galois group of `ℚ(i)` on `ZMod 3` through the character of conductor
-four. -/
+/-- The action of the Galois group of `ℚ(i)` on `ZMod 3` through its quadratic character. -/
 private def signRep : Representation ℤ (K ≃ₐ[ℚ] K) (ZMod 3) :=
-  (algebraMap ℤ (Module.End ℤ (ZMod 3))).toMonoidHom.comp
-    (ZMod.χ₄.toMonoidHom.comp
-      ((Units.coeHom _).comp (IsCyclotomicExtension.Rat.galEquivZMod 4 K).toMonoidHom))
+  (DistribMulAction.toModuleEnd ℤ (ZMod 3)).comp
+    (Algebra.IsQuadraticExtension.quadraticCharacter ℚ K)
 
 /-- The nontrivial automorphism of `ℚ(i)` acts on `ZMod 3` by `-1`. -/
 private theorem signRep_apply (σ : K ≃ₐ[ℚ] K) (hσ : σ ≠ 1) (x : ZMod 3) :
     signRep K σ x = -x := by
-  have key : ∀ u : (ZMod 4)ˣ, u ≠ 1 → ZMod.χ₄ u = -1 := by decide
-  have h : ZMod.χ₄ (IsCyclotomicExtension.Rat.galEquivZMod 4 K σ) = -1 := key _ (by simpa using hσ)
-  simp [signRep, h]
+  simp [signRep, (Algebra.IsQuadraticExtension.quadraticCharacter_eq_neg_one_iff ℚ K).2 hσ]
 
 /-- For `ℚ(i)` the band with weights `ZMod 3` is trivial. -/
 example (d : Multiplicative (ZMod 3) →* Kˣ) : d = 1 :=
-  band_eq_one not_isPrimitiveRoot_three d
+  MonoidHom.eq_one_of_forall_not_isPrimitiveRoot not_isPrimitiveRoot_three d
 
 /-- For `ℚ(i)` and the weights `ZMod 3`, the description of the band action does not imply that
 the split gerb transports the weight spaces. -/
@@ -116,10 +107,11 @@ example :
       (G : InternalGrading K M (ZMod 3)),
       (∀ x d, ∀ v ∈ G.piece x, S.inl d • v = (d (.ofAdd x) : K) • v) ∧
         ¬∀ e x, ∀ v ∈ G.piece x, e • v ∈ G.piece (signRep K (S.rightHom e) x) := by
-  refine exists_grading_not_smul_mem (band_eq_one not_isPrimitiveRoot_three) (signRep K)
-    (σ := (IsCyclotomicExtension.Rat.galEquivZMod 4 K).symm (-1)) (x := 1) fun hc ↦ ?_
-  rw [signRep_apply _ ((IsCyclotomicExtension.Rat.galEquivZMod 4 K).symm.map_ne_one_iff.mpr
-    (by decide))] at hc
+  obtain ⟨σ, hσ⟩ := Algebra.IsQuadraticExtension.exists_algEquiv_ne_one ℚ K
+  refine exists_grading_not_smul_mem
+    (MonoidHom.eq_one_of_forall_not_isPrimitiveRoot not_isPrimitiveRoot_three) (signRep K)
+    (σ := σ) (x := 1) fun hc ↦ ?_
+  rw [signRep_apply σ hσ] at hc
   exact absurd hc (by decide)
 
 end TauCeti.Examples.RepresentationTheory.GaloisGerb
