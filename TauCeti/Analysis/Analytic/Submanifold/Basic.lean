@@ -71,6 +71,8 @@ when `d > n` it is instead the truncation of `u` to its first `n` coordinates.
   open sets, analyticity in charts is ambient analyticity.
 * `TauCeti.IsAnalyticSubmanifold.of_isOpen_preimage_val`: nonempty relatively open subsets.
 * `TauCeti.IsAnalyticSubmanifold.isLocallyClosed`: analytic submanifolds are locally closed.
+* `TauCeti.IsAnalyticSubmanifold.exists_countable_isAnalyticChart`: countably many charts cover an
+  analytic submanifold over a second-countable field.
 * `TauCeti.isAnalyticSubmanifold_coordSubspace`, `IsOpen.isAnalyticSubmanifold`,
   `TauCeti.isAnalyticSubmanifold_singleton`: coordinate subspaces, open sets and points.
 * `TauCeti.isConnected_coordSubspace`: coordinate subspaces are connected over a connected field.
@@ -403,6 +405,19 @@ theorem isAnalyticSubmanifold_iff_exists_isOpen :
       S.Nonempty ∧ ∀ x ∈ S, ∃ U, IsOpen U ∧ x ∈ U ∧ IsAnalyticSubmanifold d (S ∩ U) :=
   ⟨fun hS ↦ ⟨hS.nonempty, fun x _ ↦ ⟨univ, isOpen_univ, mem_univ x, by simpa using hS⟩⟩,
     fun ⟨hne, h⟩ ↦ isAnalyticSubmanifold_of_locally_isAnalyticSubmanifold hne h⟩
+
+/-- Over a second-countable field, an analytic submanifold of `𝕜ⁿ` is covered by the sources of
+countably many of its analytic charts. -/
+theorem IsAnalyticSubmanifold.exists_countable_isAnalyticChart [SecondCountableTopology 𝕜]
+    (hS : IsAnalyticSubmanifold d S) :
+    ∃ 𝒜 : Set (OpenPartialHomeomorph (Fin n → 𝕜) (Fin n → 𝕜)), 𝒜.Countable ∧
+      (∀ e ∈ 𝒜, IsAnalyticChart d S e) ∧ S ⊆ ⋃ e ∈ 𝒜, e.source := by
+  have : Nonempty (OpenPartialHomeomorph (Fin n → 𝕜) (Fin n → 𝕜)) := ⟨.refl _⟩
+  choose! e hxe he using hS.exists_isAnalyticChart
+  obtain ⟨t, hts, htc, hSt⟩ := TopologicalSpace.countable_cover_nhdsWithin fun x hx ↦
+    mem_nhdsWithin_of_mem_nhds ((e x).open_source.mem_nhds (hxe x hx))
+  refine ⟨e '' t, htc.image e, forall_mem_image.2 fun x hx ↦ he x (hts hx), ?_⟩
+  rwa [biUnion_image]
 
 /-! ### Analytic functions on analytic submanifolds -/
 

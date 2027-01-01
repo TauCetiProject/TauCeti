@@ -61,7 +61,9 @@ germs semianalytic at `x₀` (`TauCeti.exists_isAnalyticSubmanifold_partition_su
 `s ∩ U` of a germ semianalytic at `x₀` on an arbitrarily small open semianalytic neighborhood `U`
 as a finite disjoint union of connected semianalytic pieces
 (`TauCeti.SemianalyticAt.exists_isAnalyticSubmanifold_partition_inter`,
-`TauCeti.SemianalyticAt.exists_isConnected_partition_inter`).
+`TauCeti.SemianalyticAt.exists_isConnected_partition_inter`). Covering a set semianalytic at each
+of its points by countably many such neighborhoods writes it as a countable union of connected
+analytic submanifolds (`TauCeti.exists_countable_isAnalyticSubmanifold_sUnion_eq`).
 
 The decomposition refines to the Nash category. For finitely many Nash germs (`TauCeti.IsNashAt`)
 at `x₀ : Fin n → ℝ`, the neighborhood `U` and every piece can be taken semialgebraic
@@ -875,6 +877,28 @@ theorem SemianalyticAt.exists_isAnalyticSubmanifold_partition_inter {n : ℕ}
     exact .biUnion h𝒞fin fun C hC ↦ (h𝒟cell C hC.1).2.1
   exact ⟨U, {C ∈ 𝒟 | C ⊆ s}, hUo, hx₀U, hUV, hUsa, hsUsa, h𝒞fin, h𝒟disj.subset (sep_subset _ _),
     h𝒞cov, fun C hC ↦ ⟨(h𝒟cell C hC.1).1, (h𝒟cell C hC.1).2.1, (h𝒟cell C hC.1).2.2.1⟩⟩
+
+/-- **Countable analytic submanifold cover.** A subset `s` of `Fin n → ℝ` which is semianalytic at
+each of its points is the union of countably many connected semianalytic real analytic
+submanifolds contained in it. -/
+theorem exists_countable_isAnalyticSubmanifold_sUnion_eq {n : ℕ} {s : Set (Fin n → ℝ)}
+    (hs : ∀ x ∈ s, SemianalyticAt s x) :
+    ∃ 𝒞 : Set (Set (Fin n → ℝ)), 𝒞.Countable ∧ ⋃₀ 𝒞 = s ∧
+      ∀ C ∈ 𝒞, IsConnected C ∧ IsSemianalytic C ∧ ∃ d ≤ n, IsAnalyticSubmanifold d C := by
+  choose! U 𝒞 hUo hxU _ _ _ h𝒞fin _ h𝒞cov h𝒞cell using
+    fun x (hx : x ∈ s) ↦ (hs x hx).exists_isAnalyticSubmanifold_partition_inter univ_mem
+  obtain ⟨t, hts, htc, hst⟩ := TopologicalSpace.countable_cover_nhdsWithin fun x hx ↦
+    mem_nhdsWithin_of_mem_nhds ((hUo x hx).mem_nhds (hxU x hx))
+  refine ⟨⋃ x ∈ t, 𝒞 x, htc.biUnion fun x hx ↦ (h𝒞fin x (hts hx)).countable,
+    Subset.antisymm ?_ fun y hy ↦ ?_, fun C hC ↦ ?_⟩
+  · rintro y ⟨C, hC, hyC⟩
+    obtain ⟨x, hx, hCx⟩ := mem_iUnion₂.1 hC
+    exact (h𝒞cov x (hts hx) ▸ mem_sUnion_of_mem hyC hCx).1
+  · obtain ⟨x, hx, hyU⟩ := mem_iUnion₂.1 (hst hy)
+    obtain ⟨C, hC, hyC⟩ := (h𝒞cov x (hts hx)).symm.subset ⟨hy, hyU⟩
+    exact ⟨C, mem_iUnion₂.2 ⟨x, hx, hC⟩, hyC⟩
+  · obtain ⟨x, hx, hCx⟩ := mem_iUnion₂.1 hC
+    exact h𝒞cell x (hts hx) C hCx
 
 /-! ### Coordinate-free local decompositions in finite-dimensional real normed spaces -/
 
