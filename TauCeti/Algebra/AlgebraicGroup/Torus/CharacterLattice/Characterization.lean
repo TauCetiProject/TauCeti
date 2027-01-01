@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Finite
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Torsion
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.ClosedSubgroup
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Iso
 import TauCeti.Algebra.Group.Equiv.Pow
 
 /-!
@@ -101,14 +102,10 @@ theorem splitTorusCommHopfAlgProperty.exists_kerOfSurjective_eq {J : HopfIdeal k
     ∃ (n : ℕ) (π : H →ₐc[k] MonoidAlgebra k (Multiplicative (ULift.{u} (Fin n) →₀ ℤ)))
       (hπ : Function.Surjective π), HopfIdeal.kerOfSurjective π hπ = J := by
   obtain ⟨n, ⟨e⟩⟩ := (splitTorusCommHopfAlgProperty_iff _ _).mp hJ
-  let e' := (FiniteTypeCommHopfAlgCat.toBialgHom e.inv)
-  have he := ConcreteCategory.bijective_of_isIso e.inv
-  refine ⟨n, e'.comp (Bialgebra.Quotient.mkBialgHom J.toIdeal),
-    he.2.comp (Bialgebra.Quotient.mkBialgHom_surjective _), ?_⟩
-  ext x
-  refine (HopfIdeal.mem_kerOfSurjective _ _).trans ?_
-  rw [BialgHom.comp_apply, map_eq_zero_iff e' he.1, Bialgebra.Quotient.mkBialgHom_apply,
-    Ideal.Quotient.eq_zero_iff_mem, HopfIdeal.mem_toIdeal]
+  let i : CommHopfAlgCat.quotient H.obj J ≅ _ := ((ObjectProperty.ι _).mapIso e).symm
+  exact ⟨n, (CommHopfAlgCat.mkQuotient H.obj J ≫ i.hom).hom,
+    CommHopfAlgCat.mkQuotient_comp_hom_surjective i,
+    CommHopfAlgCat.kerOfSurjective_mkQuotient_comp_hom i⟩
 
 /-- A group of multiplicative type is a torus exactly when its geometric character group
 is torsion-free. This distinguishes tori from both finite étale and infinitesimal factors. -/

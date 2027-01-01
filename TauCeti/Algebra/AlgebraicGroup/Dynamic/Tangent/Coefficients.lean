@@ -5,7 +5,6 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Limit
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Representability
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 
@@ -18,9 +17,7 @@ the constant coefficient must also be annihilated. These criteria apply over arb
 commutative base rings and coefficient algebras, including nonreduced ones.
 
 They express the infinitesimal extension and zero-limit conditions without choosing a
-faithful matrix representation. As an application, the differential of a homomorphism into a dynamic
-parabolic subgroup is congruent to that of its limit modulo the tangent vectors of the dynamic
-unipotent subgroup (`BialgHom.derivationComp_sub_derivationComp_limitBialgHom_mem`).
+faithful matrix representation.
 
 The proofs use the coefficient presentations of the dynamic defining ideals and
 `TauCeti.HopfIdeal.mem_lieSubalgebra_iff_of_toIdeal_eq_span`.
@@ -85,26 +82,5 @@ theorem mem_lieSubalgebra_unipotentDefiningHopfIdeal_iff
     rcases hx with ⟨h, n, hn, rfl⟩ | ⟨h, rfl⟩
     · exact hd h n hn.le
     · simpa only [map_sub, d.map_algebraMap, sub_zero] using hd h 0 le_rfl
-
-/-- **The differential of the limit of a homomorphism.** Let `f` be a homomorphism with values in
-`P(l)` and let `f'` be its limit along `l`. Then the differentials of `f` and `f'` are congruent
-modulo the tangent space of `U(l)`. -/
-theorem derivationComp_sub_derivationComp_limitBialgHom_mem {H : Type u} [CommRing H]
-    [HopfAlgebra R H] {K : Type*} [CommRing K] [Bialgebra R K]
-    (l : H →ₐc[R] LaurentPolynomial R) (f : H →ₐc[R] K)
-    (hf : (parabolicDefiningHopfIdeal l).toIdeal ≤ RingHom.ker f.toAlgHom.toRingHom)
-    (d : Derivation R K (Bialgebra.CounitAlgebra R K B)) :
-    derivationComp (B := B) f d - derivationComp (B := B) (l.limitBialgHom f hf) d ∈
-      l.unipotentDefiningHopfIdeal.lieSubalgebra (B := B) := by
-  rw [mem_lieSubalgebra_unipotentDefiningHopfIdeal_iff]
-  intro h n hn
-  rw [_root_.sub_apply, sub_eq_zero, derivationComp_apply, derivationComp_apply,
-    BialgHom.coe_toAlgHom, BialgHom.coe_toAlgHom, limitBialgHom_apply,
-    coeff_conjugationAlgHom_coeff]
-  obtain rfl | hn := hn.eq_or_lt
-  · rw [ite_eq_left rfl]
-  · have h0 : f ((conjugationAlgHom l h).coeff n) = 0 :=
-      hf (coeff_conjugationAlgHom_mem_parabolicDefiningHopfIdeal l h hn)
-    rw [ite_eq_right hn.ne', h0, map_zero f]
 
 end BialgHom

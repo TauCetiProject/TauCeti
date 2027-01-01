@@ -8,11 +8,11 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Basic
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Basic
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.ClosedSubgroup
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.QuotientGroup
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.Dimension
 import TauCeti.Algebra.AlgebraicGroup.Product.Homomorphism
 import TauCeti.Algebra.AlgebraicGroup.Torus.CharacterLattice.Characterization
+import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Descent
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Product
 
 /-!
@@ -170,8 +170,10 @@ theorem exists_isMaximalSplitTorus_mapDomainBialgHom_comp_eq {Y : Type*} [CommGr
   obtain ⟨J, hJg, hJ⟩ := exists_isMaximalSplitTorus_le
     ((DiagonalizableGroup.splitTorus_quotient_iff_isMulTorsionFree g hg rfl).mpr inferInstance)
   obtain ⟨n, π, hπ, rfl⟩ := hJ.splitTorus.exists_kerOfSurjective_eq
-  obtain ⟨q, hq⟩ := BialgHom.exists_mapDomainBialgHom_comp_eq_of_ker_le hπ fun x hx ↦
-    (mem_kerOfSurjective g hg).mp (hJg ((mem_kerOfSurjective π hπ).mpr hx))
+  obtain ⟨q, hq, -⟩ :=
+    BialgHom.existsUnique_monoidHom_mapDomainBialgHom_comp_eq_of_surjective g π hπ fun a b hab ↦ by
+      rw [← sub_eq_zero, ← map_sub, ← mem_kerOfSurjective g hg]
+      exact hJg ((mem_kerOfSurjective π hπ).mpr (by rw [map_sub, hab, sub_self]))
   exact ⟨n, π, hπ, M.subtype.comp q, hJ, by
     rw [← hq, MonoidAlgebra.mapDomainBialgHom_comp, BialgHom.comp_assoc]⟩
 
@@ -216,9 +218,12 @@ theorem IsMaximalSplitTorus.exists_mapDomainBialgHom_comp_eq {X Y : Type*} [Comm
       inferInstance) fun x hx ↦ by
         rw [mem_kerOfSurjective] at hx ⊢
         rw [← hφπ, BialgHom.comp_apply, hφ0 x hx, map_zero]
-  refine BialgHom.exists_mapDomainBialgHom_comp_eq_of_ker_le hπ fun x hx ↦ ?_
-  have hx' : x ∈ kerOfSurjective g hg := hker ▸ (mem_kerOfSurjective π hπ).mpr hx
-  rw [← hφf, BialgHom.comp_apply, hφ0 x ((mem_kerOfSurjective g hg).mp hx'), map_zero]
+  refine (BialgHom.existsUnique_monoidHom_mapDomainBialgHom_comp_eq_of_surjective f π hπ
+    fun a b hab ↦ ?_).exists
+  have hx : a - b ∈ kerOfSurjective g hg :=
+    hker ▸ (mem_kerOfSurjective π hπ).mpr (by rw [map_sub, hab, sub_self])
+  rw [← sub_eq_zero, ← map_sub, ← hφf, BialgHom.comp_apply,
+    hφ0 _ ((mem_kerOfSurjective g hg).mp hx), map_zero]
 
 end HopfIdeal
 end TauCeti

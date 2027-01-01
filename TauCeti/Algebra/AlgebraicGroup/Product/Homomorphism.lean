@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Product
 import TauCeti.Algebra.Bialgebra.Hom.Basic
+import TauCeti.Algebra.Bialgebra.Hom.Convolution
 import TauCeti.Algebra.Group.Prod
 
 /-!
@@ -27,8 +28,6 @@ trivial, the homomorphism factors through the projection to the other factor.
 * `TauCeti.AffineGroup.Product.includeRight_comp_projectRight_comp_eq` and
   `TauCeti.AffineGroup.Product.includeLeft_comp_projectLeft_comp_eq`: a homomorphism that is
   trivial on one factor factors through the projection to the other.
-* `TauCeti.AffineGroup.Product.exists_toConv_toAlgHom_eq_mul`: the product of two homomorphisms
-  whose images commute is a homomorphism.
 * `TauCeti.AffineGroup.Product.existsUnique_projectLeft_comp_eq_and_projectRight_comp_eq`:
   two homomorphisms whose images commute are the restrictions of a unique homomorphism out of the
   product.
@@ -122,26 +121,21 @@ variable {R H₁ H₂ Q : Type*} [CommSemiring R]
 variable [CommSemiring H₁] [CommSemiring H₂] [_root_.Bialgebra R H₁] [_root_.Bialgebra R H₂]
 variable [Semiring Q] [_root_.Bialgebra R Q]
 
-/-- **The product of two homomorphisms with commuting images is a homomorphism.** Here `f` and `g`
-present homomorphisms from an affine monoid `Spec K` to `Spec Q`, and it is enough that `f y₂` and
-`g y₁` commute for the universal pair of points `(y₁, y₂)` of `Spec K`. -/
-theorem exists_toConv_toAlgHom_eq_mul {K : Type*} [CommSemiring K] [_root_.Bialgebra R K]
-    {f g : Q →ₐc[R] K}
-    (h : Commute
-      (AlgHom.mapValue (Algebra.TensorProduct.includeRight : K →ₐ[R] K ⊗[R] K) (toConv f.toAlgHom))
-      (AlgHom.mapValue (Algebra.TensorProduct.includeLeft : K →ₐ[R] K ⊗[R] K)
-        (toConv g.toAlgHom))) :
-    ∃ φ : Q →ₐc[R] K, toConv φ.toAlgHom = toConv f.toAlgHom * toConv g.toAlgHom := by
-  -- `BialgHom.ofAlgHom` does not change the underlying function.
-  refine ⟨BialgHom.ofAlgHom (toConv f.toAlgHom * toConv g.toAlgHom).ofConv
-    (toConv_injective ?_) (toConv_injective ?_), by ext x; rfl⟩
-  · rw [← AlgHom.mapValue_apply, map_mul, BialgHom.mapValue_counitAlgHom,
-      BialgHom.mapValue_counitAlgHom, one_mul, TauCeti.Bialgebra.toConv_counitAlgHom]
-  · rw [AlgHom.toConv_comp_comulAlgHom, Algebra.TensorProduct.map_comp_includeLeft,
-      Algebra.TensorProduct.map_comp_includeRight, ← AlgHom.mapValue_apply,
-      ← AlgHom.mapValue_apply, ← AlgHom.mapValue_apply]
-    simp only [map_mul, BialgHom.mapValue_comulAlgHom]
-    exact h.symm.mul_mul_mul_comm _ _
+/-- A homomorphism to the right factor of a product, followed by the projection to the left factor,
+is trivial. -/
+theorem toConv_projectLeft_comp_includeRight_comp (g : Q →ₐc[R] H₂) :
+    toConv ((projectLeft (R := R) (H₁ := H₁)).comp (includeRight.comp g)).toAlgHom = 1 := by
+  rw [← BialgHom.comp_assoc, projectLeft_comp_includeRight,
+    BialgHom.unitBialgHom_comp_counitBialgHom_comp, ← ofConv_toConv (BialgHom.comp _ _),
+    ← BialgHom.convOne_def, BialgHom.toAlgHom_convOne]
+
+/-- A homomorphism to the left factor of a product, followed by the projection to the right factor,
+is trivial. -/
+theorem toConv_projectRight_comp_includeLeft_comp (f : Q →ₐc[R] H₁) :
+    toConv ((projectRight (R := R) (H₂ := H₂)).comp (includeLeft.comp f)).toAlgHom = 1 := by
+  rw [← BialgHom.comp_assoc, projectRight_comp_includeLeft,
+    BialgHom.unitBialgHom_comp_counitBialgHom_comp, ← ofConv_toConv (BialgHom.comp _ _),
+    ← BialgHom.convOne_def, BialgHom.toAlgHom_convOne]
 
 /-- **Two homomorphisms `f : G₁ → G` and `g : G₂ → G` with commuting images are the restrictions of
 a unique homomorphism `G₁ × G₂ → G`**, namely `(y₁, y₂) ↦ f y₁ * g y₂`. It is enough that the
@@ -160,7 +154,7 @@ theorem existsUnique_projectLeft_comp_eq_and_projectRight_comp_eq {f : Q →ₐc
       H₁ →ₐ[R] (H₁ ⊗[R] H₂) ⊗[R] (H₁ ⊗[R] H₂))
     (Algebra.TensorProduct.includeLeft.comp (Algebra.TensorProduct.includeRight) :
       H₂ →ₐ[R] (H₁ ⊗[R] H₂) ⊗[R] (H₁ ⊗[R] H₂)) fun _ _ ↦ .all _ _))
-  obtain ⟨φ, hφ⟩ := exists_toConv_toAlgHom_eq_mul (K := H₁ ⊗[R] H₂)
+  obtain ⟨φ, hφ⟩ := BialgHom.exists_toConv_toAlgHom_eq_mul (A := H₁ ⊗[R] H₂)
     (f := (includeLeft (R := R) (H₁ := H₁) (H₂ := H₂)).comp f)
     (g := (includeRight (R := R) (H₁ := H₁) (H₂ := H₂)).comp g) (by
       convert hcomm using 1 <;>
@@ -169,14 +163,10 @@ theorem existsUnique_projectLeft_comp_eq_and_projectRight_comp_eq {f : Q →ₐc
   have hl := congrArg (AlgHom.mapValue (projectLeft (R := R) (H₁ := H₁) (H₂ := H₂)).toAlgHom) hφ
   have hr := congrArg (AlgHom.mapValue (projectRight (R := R) (H₁ := H₁) (H₂ := H₂)).toAlgHom) hφ
   simp only [map_mul, AlgHom.mapValue_apply, ← BialgHom.comp_toAlgHom] at hl hr
-  rw [← BialgHom.comp_assoc, ← BialgHom.comp_assoc, projectLeft_comp_includeLeft,
-    projectLeft_comp_includeRight, BialgHom.unitBialgHom_comp_counitBialgHom_comp,
-    ← ofConv_toConv ((_root_.Bialgebra.unitBialgHom _ _).comp _), ← BialgHom.convOne_def,
-    BialgHom.toAlgHom_convOne, mul_one] at hl
-  rw [← BialgHom.comp_assoc, ← BialgHom.comp_assoc, projectRight_comp_includeLeft,
-    projectRight_comp_includeRight, BialgHom.unitBialgHom_comp_counitBialgHom_comp,
-    ← ofConv_toConv ((_root_.Bialgebra.unitBialgHom _ _).comp _), ← BialgHom.convOne_def,
-    BialgHom.toAlgHom_convOne, one_mul] at hr
+  rw [toConv_projectLeft_comp_includeRight_comp, mul_one, ← BialgHom.comp_assoc,
+    projectLeft_comp_includeLeft, BialgHom.id_comp] at hl
+  rw [toConv_projectRight_comp_includeLeft_comp, one_mul, ← BialgHom.comp_assoc,
+    projectRight_comp_includeRight, BialgHom.id_comp] at hr
   refine ⟨φ, ⟨BialgHom.coe_toAlgHom_injective (toConv_injective hl),
     BialgHom.coe_toAlgHom_injective (toConv_injective hr)⟩, fun φ' hφ' ↦ ?_⟩
   have h' := mapDomain_projectLeft_mul_projectRight φ' (toConv (AlgHom.id R (H₁ ⊗[R] H₂)))

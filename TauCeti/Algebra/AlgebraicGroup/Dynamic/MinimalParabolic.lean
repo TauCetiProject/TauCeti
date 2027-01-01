@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Torus.AnisotropicModCenter.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.AmongSplit
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Conjugation
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.LeviDecomposition.Differential
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Lie.Basic
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
 import TauCeti.Algebra.AlgebraicGroup.Torus.AnisotropicModCenter.Levi
