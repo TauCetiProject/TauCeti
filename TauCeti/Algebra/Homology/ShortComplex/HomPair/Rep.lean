@@ -51,9 +51,9 @@ noncomputable def homPairShortComplex : ShortComplex (Rep.{v} ℤ G) :=
   letI := S.homPairDistribMulAction T
   letI : DistribMulAction G (S.V.X₂ ⟶ T.V.X₃) :=
     ((π₂.mapAction G).obj S).homDistribMulAction ((π₃.mapAction G).obj T)
-  { X₁ := Rep.ofDistribMulAction ℤ G (S.V ⟶ T.V)
+  { X₁ := S.homRep T
     X₂ := Rep.ofDistribMulAction ℤ G ((S.V.X₂ ⟶ T.V.X₂) × (S.V.X₃ ⟶ T.V.X₃))
-    X₃ := Rep.ofDistribMulAction ℤ G (S.V.X₂ ⟶ T.V.X₃)
+    X₃ := ((π₂.mapAction G).obj S).homRep ((π₃.mapAction G).obj T)
     f := Rep.ofHom (S.homPairEquivariant T).toIntertwiningMap
     g := Rep.ofHom (S.homPairDiffEquivariant T).toIntertwiningMap
     zero := by
@@ -70,7 +70,7 @@ noncomputable def homPairShortComplex : ShortComplex (Rep.{v} ℤ G) :=
 @[simp]
 lemma homPairShortComplex_X₁_ρ_apply (g : G) (φ : S.V ⟶ T.V) :
     (S.homPairShortComplex T).X₁.ρ g φ = (S.ρ g⁻¹).asHom ≫ φ ≫ (T.ρ g).asHom :=
-  S.homDistribMulAction_smul T g φ
+  homRep_ρ_apply S T g φ
 
 /-- The middle representation conjugates each component in its own degree. -/
 @[simp]
@@ -85,7 +85,7 @@ lemma homPairShortComplex_X₂_ρ_apply (g : G)
 @[simp]
 lemma homPairShortComplex_X₃_ρ_apply (g : G) (u : S.V.X₂ ⟶ T.V.X₃) :
     (S.homPairShortComplex T).X₃.ρ g u = (S.ρ g⁻¹).asHom.τ₂ ≫ u ≫ (T.ρ g).asHom.τ₃ :=
-  homDistribMulAction_smul ((π₂.mapAction G).obj S) ((π₃.mapAction G).obj T) g u
+  homRep_ρ_apply ((π₂.mapAction G).obj S) ((π₃.mapAction G).obj T) g u
 
 /-- The first arrow records the last two components of a morphism. -/
 @[simp]
@@ -185,11 +185,12 @@ lemma homPairShortComplex_f_comp_snd :
 @[reassoc]
 lemma homPairBicone_inl_comp_g :
     (S.homPairBicone T).inl ≫ (S.homPairShortComplex T).g =
-      Hom.homRepMap (𝟙 _) ((NatTrans.mapAction π₂Toπ₃ G).app T) := by
+      Hom.homRepMap (MonoidHom.id G) (𝟙 _) ((NatTrans.mapAction π₂Toπ₃ G).app T) := by
   ext (f : S.V.X₂ ⟶ T.V.X₂)
   refine (Rep.hom_comp_apply_eq (S.homPairBicone_inl_hom_apply T f)
     (S.homPairShortComplex_g_hom_apply T (f, 0))).trans (.trans ?_
-      (Hom.homRepMap_hom_apply (𝟙 ((π₂.mapAction G).obj S))
+      (Hom.homRepMap_hom_apply (A := (π₂.mapAction G).obj S) (B := (π₂.mapAction G).obj T)
+        (MonoidHom.id G) (𝟙 ((π₂.mapAction G).obj S))
         ((NatTrans.mapAction π₂Toπ₃ G).app T) f).symm)
   rw [NatTrans.mapAction_app_hom, π₂Toπ₃_app, Action.id_hom]
   -- The goal is an equality in the carrier of `homRep`, which is this group of morphisms of `C`.
@@ -199,11 +200,12 @@ lemma homPairBicone_inl_comp_g :
 @[reassoc]
 lemma homPairBicone_inr_comp_g :
     (S.homPairBicone T).inr ≫ (S.homPairShortComplex T).g =
-      -Hom.homRepMap ((NatTrans.mapAction π₂Toπ₃ G).app S) (𝟙 _) := by
+      -Hom.homRepMap (MonoidHom.id G) ((NatTrans.mapAction π₂Toπ₃ G).app S) (𝟙 _) := by
   ext (f : S.V.X₃ ⟶ T.V.X₃)
   refine (Rep.hom_comp_apply_eq (S.homPairBicone_inr_hom_apply T f)
     (S.homPairShortComplex_g_hom_apply T (0, f))).trans (.trans ?_
-      (congrArg Neg.neg (Hom.homRepMap_hom_apply ((NatTrans.mapAction π₂Toπ₃ G).app S)
+      (congrArg Neg.neg (Hom.homRepMap_hom_apply (A := (π₃.mapAction G).obj S)
+        (B := (π₃.mapAction G).obj T) (MonoidHom.id G) ((NatTrans.mapAction π₂Toπ₃ G).app S)
         (𝟙 ((π₃.mapAction G).obj T)) f)).symm)
   rw [NatTrans.mapAction_app_hom, π₂Toπ₃_app, Action.id_hom]
   -- The goal is an equality in the carrier of `homRep`, which is this group of morphisms of `C`.
@@ -232,20 +234,9 @@ private lemma homPairMap_diff (p : (S.V.X₂ ⟶ T.V.X₂) × (S.V.X₃ ⟶ T.V.
     (congrArg (fun u : S.V.X₂ ⟶ T.V.X₃ ↦ a.hom.τ₂ ≫ u ≫ b.hom.τ₃)
       (S.V.homPairDiff_apply T.V p))
 
--- By `Rep.coe_res_obj_ρ'`, `Rep.res q M` acts at `g` by `M.ρ (q g)`. The three maps below use the
--- action formulas of the source at `q g`. In `pairMap` and `mixedMap` the components of a
--- restricted action are definitionally the restrictions of the components.
-/-- Whisker triples after restriction. -/
-private noncomputable def tripleMap (q : G' →* G)
-    (a : S' ⟶ (res _ q).obj S) (b : (res _ q).obj T ⟶ T') :
-    Rep.res q (S.homPairShortComplex T).X₁ ⟶ (S'.homPairShortComplex T').X₁ :=
-  Rep.ofHom ((Linear.leftComp ℤ T'.V a.hom ∘ₗ Linear.rightComp ℤ S.V b.hom)
-    |>.intertwiningMap_of_isIntertwiningMap _ _ fun g x ↦
-      (congrArg (fun y : S.V ⟶ T.V ↦ a.hom ≫ y ≫ b.hom)
-        (S.homPairShortComplex_X₁_ρ_apply T (q g) x)).trans
-        ((a.comp_conj_comp b g x).trans
-          (S'.homPairShortComplex_X₁_ρ_apply T' g (a.hom ≫ x ≫ b.hom)).symm))
-
+-- By `Rep.coe_res_obj_ρ'`, `Rep.res q M` acts at `g` by `M.ρ (q g)`. The map below uses the
+-- action formula of the source at `q g`. The components of a restricted action are definitionally
+-- the restrictions of the components.
 /-- Whisker pairs in their respective degrees. -/
 private noncomputable def pairMap (q : G' →* G)
     (a : S' ⟶ (res _ q).obj S) (b : (res _ q).obj T ⟶ T') :
@@ -263,38 +254,20 @@ private noncomputable def pairMap (q : G' →* G)
           (S'.homPairShortComplex_X₂_ρ_apply T' g
             (a.hom.τ₂ ≫ x.1 ≫ b.hom.τ₂, a.hom.τ₃ ≫ x.2 ≫ b.hom.τ₃)).symm))
 
-/-- Whisker the difference in degrees two and three. -/
-private noncomputable def mixedMap (q : G' →* G)
-    (a : S' ⟶ (res _ q).obj S) (b : (res _ q).obj T ⟶ T') :
-    Rep.res q (S.homPairShortComplex T).X₃ ⟶ (S'.homPairShortComplex T').X₃ :=
-  Rep.ofHom ((Linear.leftComp ℤ T'.V.X₃ a.hom.τ₂ ∘ₗ Linear.rightComp ℤ S.V.X₂ b.hom.τ₃)
-    |>.intertwiningMap_of_isIntertwiningMap _ _ fun g x ↦
-      (congrArg (fun y : S.V.X₂ ⟶ T.V.X₃ ↦ a.hom.τ₂ ≫ y ≫ b.hom.τ₃)
-        (S.homPairShortComplex_X₃_ρ_apply T (q g) x)).trans
-        ((Hom.comp_conj_comp (S := (π₂.mapAction G).obj S) (T := (π₃.mapAction G).obj T)
-            ((π₂.mapAction G').map a) ((π₃.mapAction G').map b) g x).trans
-          (S'.homPairShortComplex_X₃_ρ_apply T' g (a.hom.τ₂ ≫ x ≫ b.hom.τ₃)).symm))
-
 -- `Rep.ofHom` stores the given linear map, and `Linear.leftComp` and `Linear.rightComp` evaluate
 -- to composition by definition. The domain of `Rep.res q M` is the carrier of `M`.
-private lemma tripleMap_apply (x : S.V ⟶ T.V) :
-    (S.tripleMap q a b).hom x = a.hom ≫ x ≫ b.hom := (rfl)
-
 private lemma pairMap_apply (x : (S.V.X₂ ⟶ T.V.X₂) × (S.V.X₃ ⟶ T.V.X₃)) :
     (S.pairMap q a b).hom x =
       (a.hom.τ₂ ≫ x.1 ≫ b.hom.τ₂, a.hom.τ₃ ≫ x.2 ≫ b.hom.τ₃) := (rfl)
 
-private lemma mixedMap_apply (x : S.V.X₂ ⟶ T.V.X₃) :
-    (S.mixedMap q a b).hom x = a.hom.τ₂ ≫ x ≫ b.hom.τ₃ := (rfl)
-
 -- The carrier of `Rep.res q M` is that of `M`. Hence the vectors in the next two proofs are
 -- morphisms or pairs of morphisms of the complexes before restriction.
-private lemma tripleMap_f :
-    S.tripleMap q a b ≫ (S'.homPairShortComplex T').f =
+private lemma homRepMap_comp_f :
+    Hom.homRepMap q a b ≫ (S'.homPairShortComplex T').f =
       Rep.resMap q (S.homPairShortComplex T).f ≫ S.pairMap q a b := by
   refine Rep.hom_ext (DFunLike.ext _ _ fun φ ↦ ?_)
   refine (Rep.comp_apply _ _ φ).trans ?_
-  refine (congrArg (S'.homPairShortComplex T').f.hom (S.tripleMap_apply q a b φ)).trans ?_
+  refine (congrArg (S'.homPairShortComplex T').f.hom (Hom.homRepMap_hom_apply q a b φ)).trans ?_
   refine (S'.homPairShortComplex_f_hom_apply T' (a.hom ≫ φ ≫ b.hom)).trans ?_
   refine Eq.trans ?_ (Rep.comp_apply (Rep.resMap q (S.homPairShortComplex T).f)
     (S.pairMap q a b) φ).symm
@@ -303,34 +276,39 @@ private lemma tripleMap_f :
     (a.hom.τ₂ ≫ p.1 ≫ b.hom.τ₂, a.hom.τ₃ ≫ p.2 ≫ b.hom.τ₃))
     (S.homPairShortComplex_f_hom_apply T φ)).symm
 
-private lemma pairMap_g :
+private lemma pairMap_comp_g :
     S.pairMap q a b ≫ (S'.homPairShortComplex T').g =
-      Rep.resMap q (S.homPairShortComplex T).g ≫ S.mixedMap q a b := by
+      Rep.resMap q (S.homPairShortComplex T).g ≫ Hom.homRepMap q
+        (A := (π₂.mapAction G).obj S) (B := (π₃.mapAction G).obj T)
+        ((π₂.mapAction G').map a) ((π₃.mapAction G').map b) := by
   refine Rep.hom_ext (DFunLike.ext _ _ fun x ↦ ?_)
   refine (Rep.comp_apply _ _ x).trans ?_
   refine (congrArg (S'.homPairShortComplex T').g.hom (S.pairMap_apply q a b x)).trans ?_
   refine (S.homPairMap_diff q a b x).trans ?_
-  exact (Rep.comp_apply (Rep.resMap q (S.homPairShortComplex T).g) (S.mixedMap q a b) x).trans
-      (S.mixedMap_apply q a b ((S.homPairShortComplex T).g.hom x)) |>.symm
+  exact (Rep.hom_comp_apply_eq (φ := Rep.resMap q (S.homPairShortComplex T).g) rfl
+    (Hom.homRepMap_hom_apply (A := (π₂.mapAction G).obj S) (B := (π₃.mapAction G).obj T) q
+      ((π₂.mapAction G').map a) ((π₃.mapAction G').map b)
+      ((S.homPairShortComplex T).g.hom x))).symm
 
 /-- Restrict the group along `q`, precompose by `a` and postcompose by `b` in the
 sequence of compatible triples. Both maps must respect the restricted actions. -/
 noncomputable def homPairShortComplexMap (q : G' →* G)
     (a : S' ⟶ (res _ q).obj S) (b : (res _ q).obj T ⟶ T') :
     (S.homPairShortComplex T).map (Rep.resFunctor q) ⟶ S'.homPairShortComplex T' where
-  τ₁ := S.tripleMap q a b
+  τ₁ := Hom.homRepMap q a b
   τ₂ := S.pairMap q a b
-  τ₃ := S.mixedMap q a b
-  comm₁₂ := S.tripleMap_f q a b
-  comm₂₃ := S.pairMap_g q a b
+  τ₃ := Hom.homRepMap q (A := (π₂.mapAction G).obj S) (B := (π₃.mapAction G).obj T)
+    ((π₂.mapAction G').map a) ((π₃.mapAction G').map b)
+  comm₁₂ := S.homRepMap_comp_f q a b
+  comm₂₃ := S.pairMap_comp_g q a b
 
 -- Evaluate before ShortComplex.map_X₁, map_X₂ and map_X₃ simplify the restricted carriers.
 /-- On triples the induced map composes the two morphisms of complexes with the triple. -/
 @[simp↓]
 lemma homPairShortComplexMap_τ₁_hom_apply (φ : S.V ⟶ T.V) :
     (S.homPairShortComplexMap q a b).τ₁.hom φ = a.hom ≫ φ ≫ b.hom :=
-  -- The τ₁ projection reduces to tripleMap in the structure literal.
-  S.tripleMap_apply q a b φ
+  -- The τ₁ projection reduces to homRepMap in the structure literal.
+  Hom.homRepMap_hom_apply q a b φ
 
 /-- On pairs the induced map acts in each degree separately. -/
 @[simp↓]
@@ -344,8 +322,9 @@ lemma homPairShortComplexMap_τ₂_hom_apply (p : (S.V.X₂ ⟶ T.V.X₂) × (S.
 @[simp↓]
 lemma homPairShortComplexMap_τ₃_hom_apply (u : S.V.X₂ ⟶ T.V.X₃) :
     (S.homPairShortComplexMap q a b).τ₃.hom u = a.hom.τ₂ ≫ u ≫ b.hom.τ₃ :=
-  -- The τ₃ projection reduces to mixedMap in the structure literal.
-  S.mixedMap_apply q a b u
+  -- The τ₃ projection reduces to homRepMap in the structure literal.
+  Hom.homRepMap_hom_apply (A := (π₂.mapAction G).obj S) (B := (π₃.mapAction G).obj T) q
+    ((π₂.mapAction G').map a) ((π₃.mapAction G').map b) u
 
 -- Restriction by the identity is definitionally the identity on the actions
 -- and all three representations. See MonoidHom.actionRes_id and Rep.res_id.

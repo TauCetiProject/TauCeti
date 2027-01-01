@@ -58,9 +58,12 @@ theorem existsUnique_map_homRep_iff_of_shortExact (hST : (S.homPairShortComplex 
     (∃! z : groupCohomology (S.homRep T) (n + 1),
       map (MonoidHom.id G) (π₂.mapHomRep S T) (n + 1) z = a ∧
         map (MonoidHom.id G) (π₃.mapHomRep S T) (n + 1) z = b) ↔
-      map (MonoidHom.id G) (Hom.homRepMap (𝟙 _) ((NatTrans.mapAction π₂Toπ₃ G).app T)) (n + 1) a =
-        map (MonoidHom.id G) (Hom.homRepMap ((NatTrans.mapAction π₂Toπ₃ G).app S) (𝟙 _))
-          (n + 1) b := by
+      map (MonoidHom.id G) (Hom.homRepMap (A := (π₂.mapAction G).obj S)
+          (B := (π₂.mapAction G).obj T) (MonoidHom.id G) (𝟙 ((π₂.mapAction G).obj S))
+          ((NatTrans.mapAction π₂Toπ₃ G).app T)) (n + 1) a =
+        map (MonoidHom.id G) (Hom.homRepMap (A := (π₃.mapAction G).obj S)
+          (B := (π₃.mapAction G).obj T) (MonoidHom.id G)
+          ((NatTrans.mapAction π₂Toπ₃ G).app S) (𝟙 ((π₃.mapAction G).obj T))) (n + 1) b := by
   have key := (S.homPairBiconeIsBilimit T).existsUnique_map_fst_map_snd_iff_of_isZero
     (f := (S.homPairShortComplex T).f) (g := (S.homPairShortComplex T).g) hST h a b
   rw [homPairBicone_inr_comp_g, homPairBicone_inl_comp_g, homPairShortComplex_f_comp_fst,
@@ -77,9 +80,12 @@ theorem existsUnique_map_homRep_iff_of_exact [Balanced C] [Mono T.V.f] [Epi T.V.
     (∃! z : groupCohomology (S.homRep T) (n + 1),
       map (MonoidHom.id G) (π₂.mapHomRep S T) (n + 1) z = a ∧
         map (MonoidHom.id G) (π₃.mapHomRep S T) (n + 1) z = b) ↔
-      map (MonoidHom.id G) (Hom.homRepMap (𝟙 _) ((NatTrans.mapAction π₂Toπ₃ G).app T)) (n + 1) a =
-        map (MonoidHom.id G) (Hom.homRepMap ((NatTrans.mapAction π₂Toπ₃ G).app S) (𝟙 _))
-          (n + 1) b :=
+      map (MonoidHom.id G) (Hom.homRepMap (A := (π₂.mapAction G).obj S)
+          (B := (π₂.mapAction G).obj T) (MonoidHom.id G) (𝟙 ((π₂.mapAction G).obj S))
+          ((NatTrans.mapAction π₂Toπ₃ G).app T)) (n + 1) a =
+        map (MonoidHom.id G) (Hom.homRepMap (A := (π₃.mapAction G).obj S)
+          (B := (π₃.mapAction G).obj T) (MonoidHom.id G)
+          ((NatTrans.mapAction π₂Toπ₃ G).app S) (𝟙 ((π₃.mapAction G).obj T))) (n + 1) b :=
   S.existsUnique_map_homRep_iff_of_shortExact T (S.homPairShortComplex_shortExact T hT) h a b
 
 end Action
