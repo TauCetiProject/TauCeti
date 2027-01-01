@@ -59,12 +59,11 @@ theorem tmul_one_mul_sum_of_dual {R A ι : Type*} [CommSemiring R] [Semiring A] 
     (hy : ∀ b : A, ∑ i ∈ I, φ (b * x i) • y i = b) (a : A) :
     (a ⊗ₜ[R] 1) * (∑ i ∈ I, x i ⊗ₜ[R] y i) =
       (∑ i ∈ I, x i ⊗ₜ[R] y i) * (1 ⊗ₜ[R] a) := by
-  rw [Finset.mul_sum, Finset.sum_mul]
-  simp only [Algebra.TensorProduct.tmul_mul_tmul, one_mul, mul_one]
-  conv_lhs => arg 2; ext i; rw [← hx (a * x i), sum_tmul]
-  conv_rhs => arg 2; ext i; rw [← hy (y i * a), tmul_sum]
-  rw [Finset.sum_comm]
-  simp only [smul_tmul, mul_assoc]
+  simp [Finset.mul_sum, Finset.sum_mul]
+  -- Sum the same weighted tensors by rows and by columns. On the left, contract with
+  -- hx before moving scalars across the tensor, leaving the right side to contract with hy.
+  simpa only [↓← sum_tmul, ↓hx, smul_tmul, ← tmul_sum, ← mul_assoc, hy] using
+    (Finset.sum_comm (s := I) (t := I) (f := fun i j ↦ (φ (y j * (a * x i)) • x j) ⊗ₜ[R] y i))
 
 section Idempotent
 

@@ -208,6 +208,54 @@ theorem targetProjection_coe (a : targetSubalgebra R A) : targetProjection R A a
 theorem sourceProjection_coe (a : sourceSubalgebra R A) : sourceProjection R A a = a :=
   Subtype.ext (sourceCounit_coe a)
 
+@[simp]
+theorem targetProjection_one : targetProjection R A 1 = 1 :=
+  Subtype.ext targetCounit_one
+
+@[simp]
+theorem sourceProjection_one : sourceProjection R A 1 = 1 :=
+  Subtype.ext sourceCounit_one
+
+@[simp]
+theorem targetProjection_targetCounit (a : A) :
+    targetProjection R A (targetCounit R a) = targetProjection R A a :=
+  Subtype.ext (targetCounit_targetCounit a)
+
+@[simp]
+theorem sourceProjection_sourceCounit (a : A) :
+    sourceProjection R A (sourceCounit R a) = sourceProjection R A a :=
+  Subtype.ext (sourceCounit_sourceCounit a)
+
+@[simp]
+theorem targetProjection_mul_targetCounit (a b : A) :
+    targetProjection R A (a * targetCounit R b) = targetProjection R A (a * b) :=
+  Subtype.ext (targetCounit_mul_targetCounit a b)
+
+@[simp]
+theorem sourceProjection_sourceCounit_mul (a b : A) :
+    sourceProjection R A (sourceCounit R a * b) = sourceProjection R A (a * b) :=
+  Subtype.ext (sourceCounit_sourceCounit_mul a b)
+
+@[simp]
+theorem targetProjection_targetCounit_mul (a b : A) :
+    targetProjection R A (targetCounit R a * b) = targetProjection R A a * targetProjection R A b :=
+  Subtype.ext (targetCounit_targetCounit_mul a b)
+
+@[simp]
+theorem sourceProjection_mul_sourceCounit (a b : A) :
+    sourceProjection R A (a * sourceCounit R b) = sourceProjection R A a * sourceProjection R A b :=
+  Subtype.ext (sourceCounit_mul_sourceCounit a b)
+
+@[simp]
+theorem targetProjection_coe_mul (t : targetSubalgebra R A) (b : A) :
+    targetProjection R A ((t : A) * b) = t * targetProjection R A b :=
+  Subtype.ext (targetCounit_coe_mul t b)
+
+@[simp]
+theorem sourceProjection_mul_coe (b : A) (s : sourceSubalgebra R A) :
+    sourceProjection R A (b * (s : A)) = sourceProjection R A b * s :=
+  Subtype.ext (sourceCounit_mul_coe b s)
+
 variable (R A) in
 /-- The coproduct of the unit admits an expansion with the two legs in their respective
 bases, even when the ambient algebra is not free. -/

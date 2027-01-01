@@ -31,16 +31,6 @@ open WeakBialgebra
 
 variable {R A : Type*} [CommSemiring R] [Semiring A] [WeakHopfAlgebra R A]
 
-@[simp]
-theorem antipode_coe_sourceSubalgebra (a : sourceSubalgebra R A) :
-    antipode R (a : A) = targetCounit R (a : A) := by
-  simpa only [sourceCounit_coe] using antipode_sourceCounit (R := R) (a : A)
-
-@[simp]
-theorem antipode_coe_targetSubalgebra (a : targetSubalgebra R A) :
-    antipode R (a : A) = sourceCounit R (a : A) := by
-  simpa only [targetCounit_coe] using antipode_targetCounit (R := R) (a : A)
-
 /-- The antipode maps the source base bijectively onto the target base. -/
 theorem bijOn_antipode_sourceSubalgebra :
     Set.BijOn (antipode R) (↑(sourceSubalgebra R A) : Set A) (↑(targetSubalgebra R A) : Set A) :=
@@ -78,6 +68,49 @@ noncomputable def antipodeTargetAlgEquiv :
 theorem coe_antipodeTargetAlgEquiv_apply (a : targetSubalgebra R A) :
     (antipodeTargetAlgEquiv R A a : Aᵐᵒᵖ) = MulOpposite.op (antipode R (a : A)) :=
   coe_antipodeTargetAlgHomOp_apply a
+
+@[simp]
+theorem antipodeSourceAlgEquiv_toAlgHom :
+    (antipodeSourceAlgEquiv R A : sourceSubalgebra R A →ₐ[R] (targetSubalgebra R A).op) =
+      antipodeSourceAlgHomOp R A := (rfl)
+
+@[simp]
+theorem antipodeTargetAlgEquiv_toAlgHom :
+    (antipodeTargetAlgEquiv R A : targetSubalgebra R A →ₐ[R] (sourceSubalgebra R A).op) =
+      antipodeTargetAlgHomOp R A := (rfl)
+
+@[simp]
+theorem targetCounit_antipodeSourceAlgEquiv_symm_apply (y : (targetSubalgebra R A).op) :
+    targetCounit R ((antipodeSourceAlgEquiv R A).symm y : A) = (y : Aᵐᵒᵖ).unop := by
+  rw [← antipode_coe_sourceSubalgebra, ← MulOpposite.op_inj,
+    ← coe_antipodeSourceAlgEquiv_apply, AlgEquiv.apply_symm_apply, MulOpposite.op_unop]
+
+@[simp]
+theorem sourceCounit_antipodeTargetAlgEquiv_symm_apply (y : (sourceSubalgebra R A).op) :
+    sourceCounit R ((antipodeTargetAlgEquiv R A).symm y : A) = (y : Aᵐᵒᵖ).unop := by
+  rw [← antipode_coe_targetSubalgebra, ← MulOpposite.op_inj,
+    ← coe_antipodeTargetAlgEquiv_apply, AlgEquiv.apply_symm_apply, MulOpposite.op_unop]
+
+section Expansion
+
+variable {ι : Type*} {I : Finset ι} {s : ι → sourceSubalgebra R A} {t : ι → targetSubalgebra R A}
+  (hd : ∑ i ∈ I, (s i : A) ⊗ₜ[R] (t i : A) = comul 1)
+
+include hd
+
+/-- Contract the target leg of the unit coproduct to invert the antipode on the source base. -/
+theorem antipodeSourceAlgEquiv_symm_apply_eq_sum (y : (targetSubalgebra R A).op) :
+    (antipodeSourceAlgEquiv R A).symm y =
+      ∑ i ∈ I, counit (R := R) ((t i : A) * (y : Aᵐᵒᵖ).unop) • s i := by
+  rw [← targetCounit_antipodeSourceAlgEquiv_symm_apply, sum_counit_mul_targetCounit_smul hd]
+
+/-- Contract the source leg of the unit coproduct to invert the antipode on the target base. -/
+theorem antipodeTargetAlgEquiv_symm_apply_eq_sum (y : (sourceSubalgebra R A).op) :
+    (antipodeTargetAlgEquiv R A).symm y =
+      ∑ i ∈ I, counit (R := R) ((y : Aᵐᵒᵖ).unop * (s i : A)) • t i := by
+  rw [← sourceCounit_antipodeTargetAlgEquiv_symm_apply, sum_counit_sourceCounit_mul_smul hd]
+
+end Expansion
 
 /-- In the ambient tensor square the target tensor is `S(1₁) ⊗ 1₂`. -/
 @[simp]
