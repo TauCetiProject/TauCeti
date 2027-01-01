@@ -19,6 +19,8 @@ homogeneous representative for the coarsened grading, even when weights merge.
 ## References
 
 * R. Kottwitz, *B(G) for all local and global fields* (2014), §2.8.
+* `Representation.IntertwiningMap.gerbRepRestrictFunctor_preservesKernel`: the proof here is the
+  dual of the proof of this instance for kernels.
 * `GroupExtension.GerbRep.cokernelIsColimit` and `CategoryTheory.Limits.Cofork.ext`.
 -/
 
