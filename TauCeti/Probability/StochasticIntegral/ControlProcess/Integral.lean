@@ -298,13 +298,6 @@ theorem stochIntegral_const_right (B : E →L[ℝ] F →L[ℝ] G) (V : ι → Ω
   · ext t ω
     simpa [h] using (tendsto_const_nhds (x := (0 : G)) (f := atTop (α := ℕ))).limUnder_eq
 
-/-- If two equal relations relate some pair, then the chosen second components agree. This compares
-the sequences chosen in the definition of `stochIntegral` for two integrators. -/
-private theorem choose_choose_congr {α β : Sort*} {R S : α → β → Prop} (h : R = S)
-    (hR : ∃ a b, R a b) (hS : ∃ a b, S a b) : hR.choose_spec.choose = hS.choose_spec.choose := by
-  subst h
-  rfl
-
 /-- The stochastic integral depends only on the increments of the integrator: if `X - X_⊥` and
 `X' - X'_⊥` are indistinguishable, then so are the integrals against `X` and `X'`. No regularity of
 the integrators, completeness or finiteness of the measure is required. -/
@@ -320,8 +313,14 @@ theorem stochIntegral_congr
   have h_ex := exists_congr fun A ↦ exists_congr (h_iff A)
   by_cases hs : ∃ (A : ι → Ω → ℝ) (W : ℕ → SimpleProcess E 𝓕), B.IsApproxSeq X A V W P
   · have hs' := h_ex.1 hs
-    rw [stochIntegral, stochIntegral, dite_eq_left hs, dite_eq_left hs',
-      ← choose_choose_congr (funext₂ fun A W ↦ propext (h_iff A W)) hs hs']
+    have h_A : hs.choose = hs'.choose := by
+      congr! 1
+      exact funext fun A ↦ propext (exists_congr (h_iff A))
+    have h_seq : hs.choose_spec.choose = hs'.choose_spec.choose := by
+      congr! 1
+      rw [h_A]
+      exact funext fun W ↦ propext (h_iff _ W)
+    rw [stochIntegral, stochIntegral, dite_eq_left hs, dite_eq_left hs', ← h_seq]
     filter_upwards [h] with ω hω t
     simp only [(hs.choose_spec.choose _).integral_apply_eq_of_sub_bot (t := t) fun s _ ↦ hω s]
   · rw [stochIntegral, stochIntegral, dite_eq_right hs, dite_eq_right (mt h_ex.2 hs)]
