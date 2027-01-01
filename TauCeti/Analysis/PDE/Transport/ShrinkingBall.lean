@@ -13,6 +13,7 @@ import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Smul
+import TauCeti.Analysis.Normed.Module.Ball.Rescale.Basic
 import TauCeti.Analysis.ODE.Gronwall.Forcing
 import TauCeti.MeasureTheory.Integral.BallRadius
 import TauCeti.MeasureTheory.Integral.DivergenceTheorem.Ball
@@ -35,15 +36,16 @@ density `w` on a ball `B = B(c, R (T - t))` shrinking at speed `R`: for a `C¹` 
 Grönwall's inequality then bounds `∫_{B(c, R (T - t))} w t` by its value at an earlier time and the
 integral of the transport residual `∂ₜw + Dw (b)`, assuming only that `w` is `C¹` and the
 time-dependent drift `b` jointly continuous at every point of the closed cone swept by the balls,
-with `b` also `C¹` in space there. The general case reduces to globally regular data: `w` agrees
-near the compact cone with a globally `C¹` function (`IsCompact.exists_contDiff_eventuallyEq`),
-and `b` with a globally continuous one by the Tietze extension theorem
-(`ContinuousMap.exists_restrict_eq`), and the estimates only see values on the cone. This is the
-`C¹` version of
-the cone comparison in Evans's proof of the uniqueness of semiconcave weak solutions of the
-Hamilton–Jacobi equation, where `b` is the mollified averaged drift and Evans's `w` (a smooth
-function of the difference of two Lipschitz solutions) is only Lipschitz, so applying the estimate
-to it requires a further regularization or approximation of `w`.
+with `b` also `C¹` in space there. The energy inequality is proved directly from these local
+hypotheses. The continuity in time of the residual integral reduces to globally regular data:
+`w` agrees near the compact cone with a globally `C¹` function
+(`IsCompact.exists_contDiff_eventuallyEq`), and `b` with a globally continuous one by the Tietze
+extension theorem (`ContinuousMap.exists_restrict_eq`), and the residual only sees values on the
+cone. This is the `C¹` version of the cone comparison in Evans's proof of the uniqueness of
+semiconcave weak solutions of the Hamilton–Jacobi equation, where `b` is the mollified averaged
+drift and Evans's `w` (a smooth function of the difference of two Lipschitz solutions) is only
+Lipschitz, so applying the estimate to it requires a further regularization or approximation of
+`w`.
 
 ## Main statements
 
@@ -81,22 +83,25 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
 
-/-- On the sphere of radius `r > 0` about `c`, a nonnegative density `w` and a field `b` with
-`‖b‖ ≤ R` there have outward flux `r ^ (n - 1) ∫_S w ⟪b, θ⟫ dθ` at least `-R` times the flux of
-`w`. -/
-private theorem _root_.Continuous.neg_mul_le_mul_integral_toSphere_inner {w : E → ℝ} {b : E → E}
-    (hw : Continuous w) (hb : Continuous b) (c : E) {r R : ℝ} (hr : 0 < r)
-    (hw0 : ∀ x ∈ sphere c r, 0 ≤ w x) (hbR : ∀ x ∈ sphere c r, ‖b x‖ ≤ R) :
+/-- On the sphere of radius `r > 0` about `c`, a nonnegative density `w` and a field `b`, both
+continuous on the sphere, with `‖b‖ ≤ R` there have outward flux `r ^ (n - 1) ∫_S w ⟪b, θ⟫ dθ` at
+least `-R` times the flux of `w`. -/
+private theorem _root_.ContinuousOn.neg_mul_le_mul_integral_toSphere_inner {w : E → ℝ} {b : E → E}
+    {c : E} {r R : ℝ} (hw : ContinuousOn w (sphere c r)) (hb : ContinuousOn b (sphere c r))
+    (hr : 0 < r) (hw0 : ∀ x ∈ sphere c r, 0 ≤ w x) (hbR : ∀ x ∈ sphere c r, ‖b x‖ ≤ R) :
     -R * (r ^ (finrank ℝ E - 1) * ∫ θ : sphere (0 : E) 1, w (c + r • (θ : E)) ∂μ.toSphere) ≤
       r ^ (finrank ℝ E - 1) *
         ∫ θ : sphere (0 : E) 1, ⟪w (c + r • (θ : E)) • b (c + r • (θ : E)), θ⟫ ∂μ.toSphere := by
-  have hmem (θ : sphere (0 : E) 1) : c + r • (θ : E) ∈ sphere c r := by
-    simp [norm_smul, abs_of_pos hr, norm_eq_of_mem_sphere θ]
+  have hmem (θ : sphere (0 : E) 1) : c + r • (θ : E) ∈ sphere c r :=
+    add_smul_mem_sphere_one hr.le θ.property
+  have hγ : Continuous fun θ : sphere (0 : E) 1 ↦ c + r • (θ : E) := by fun_prop
+  have hwc := hw.comp_continuous hγ hmem
+  have hbc := hb.comp_continuous hγ hmem
   have hle : ∫ θ : sphere (0 : E) 1, -R * w (c + r • (θ : E)) ∂μ.toSphere ≤
       ∫ θ : sphere (0 : E) 1, ⟪w (c + r • (θ : E)) • b (c + r • (θ : E)), θ⟫ ∂μ.toSphere := by
-    refine integral_mono (Continuous.integrable_of_hasCompactSupport (by fun_prop)
-      (.of_compactSpace _)) (Continuous.integrable_of_hasCompactSupport (by fun_prop)
-      (.of_compactSpace _)) fun θ ↦ ?_
+    refine integral_mono ((continuous_const.mul hwc).integrable_of_hasCompactSupport
+      (.of_compactSpace _)) (((hwc.smul hbc).inner continuous_subtypeVal)
+        |>.integrable_of_hasCompactSupport (.of_compactSpace _)) fun θ ↦ ?_
     have hinner := abs_real_inner_le_norm (b (c + r • (θ : E))) θ
     rw [norm_eq_of_mem_sphere θ, mul_one] at hinner
     have hlow : -R ≤ ⟪b (c + r • (θ : E)), θ⟫ :=
@@ -105,59 +110,6 @@ private theorem _root_.Continuous.neg_mul_le_mul_integral_toSphere_inner {w : E 
     nlinarith [mul_le_mul_of_nonneg_left hlow (hw0 _ (hmem θ))]
   rw [integral_const_mul] at hle
   nlinarith [mul_le_mul_of_nonneg_left hle (pow_nonneg hr.le (finrank ℝ E - 1))]
-
-/-- The energy inequality on a shrinking ball, for `w` and `b` that are `C¹` everywhere. -/
-private theorem deriv_setIntegral_ball_shrinking_le_of_contDiff {w : ℝ → E → ℝ}
-    (hw : ContDiff ℝ 1 (uncurry w)) {b : E → E} (hb : ContDiff ℝ 1 b) (c : E) {R T t K : ℝ}
-    (hr : 0 < R * (T - t)) (hw0 : ∀ x ∈ closedBall c (R * (T - t)), 0 ≤ w t x)
-    (hbR : ∀ x ∈ sphere c (R * (T - t)), ‖b x‖ ≤ R)
-    (hbK : ∀ x ∈ ball c (R * (T - t)), LinearMap.trace ℝ E (fderiv ℝ b x : E →ₗ[ℝ] E) ≤ K) :
-    deriv (fun s ↦ ∫ x in ball c (R * (T - s)), w s x ∂μ) t ≤
-      K * ∫ x in ball c (R * (T - t)), w t x ∂μ +
-        ∫ x in ball c (R * (T - t)), |deriv (fun s ↦ w s x) t + fderiv ℝ (w t) x (b x)| ∂μ := by
-  set r := R * (T - t)
-  have hwt : ContDiff ℝ 1 (w t) := hw.uncurry_left t
-  have hρ : HasDerivAt (fun s ↦ R * (T - s)) (-R) t := by
-    simpa using ((hasDerivAt_id t).const_sub T).const_mul R
-  rw [(hasDerivAt_setIntegral_ball_comp c (fun x _ ↦ hw.contDiffAt) hρ hr).deriv]
-  simp only [smul_eq_mul]
-  -- The time derivative of `w`, the residual and the divergence of `w b` are continuous.
-  have hdt : Continuous fun x ↦ deriv (fun s ↦ w s x) t :=
-    (continuous_iff_continuousAt.2 fun _ ↦
-      (hw.contDiffAt.contDiffAt_deriv_fst (m := 0) (by simp)).continuousAt).comp
-      (continuous_const.prodMk continuous_id)
-  have hres : Continuous fun x ↦ deriv (fun s ↦ w s x) t + fderiv ℝ (w t) x (b x) :=
-    hdt.add ((hwt.continuous_fderiv one_ne_zero).clm_apply hb.continuous)
-  have hV : ContDiff ℝ 1 fun y ↦ w t y • b y := hwt.smul hb
-  have hdiv : Continuous fun x ↦
-      LinearMap.trace ℝ E (fderiv ℝ (fun y ↦ w t y • b y) x : E →ₗ[ℝ] E) :=
-    continuous_trace.comp (hV.continuous_fderiv one_ne_zero)
-  -- Pointwise, `∂ₜw ≤ K w + |∂ₜw + Dw (b)| - div (w b)` on the ball.
-  have hpoint : ∀ x ∈ ball c r, deriv (fun s ↦ w s x) t ≤ K * w t x +
-      |deriv (fun s ↦ w s x) t + fderiv ℝ (w t) x (b x)| -
-        LinearMap.trace ℝ E (fderiv ℝ (fun y ↦ w t y • b y) x : E →ₗ[ℝ] E) := fun x hx ↦ by
-    rw [trace_fderiv_smul (hwt.differentiable one_ne_zero x) (hb.differentiable one_ne_zero x)]
-    have := mul_le_mul_of_nonneg_left (hbK x hx) (hw0 x (ball_subset_closedBall hx))
-    have := le_abs_self (deriv (fun s ↦ w s x) t + fderiv ℝ (w t) x (b x))
-    linarith
-  have i₁ : IntegrableOn (fun x ↦ K * w t x) (ball c r) μ :=
-    hwt.continuous.continuousOn.integrableOn_ball.const_mul K
-  have i₂ : IntegrableOn (fun x ↦ |deriv (fun s ↦ w s x) t + fderiv ℝ (w t) x (b x)|)
-      (ball c r) μ := hres.abs.continuousOn.integrableOn_ball
-  have i₁₂ : IntegrableOn (fun x ↦ K * w t x +
-      |deriv (fun s ↦ w s x) t + fderiv ℝ (w t) x (b x)|) (ball c r) μ := i₁.add i₂
-  have i₃ : IntegrableOn (fun x ↦
-      LinearMap.trace ℝ E (fderiv ℝ (fun y ↦ w t y • b y) x : E →ₗ[ℝ] E)) (ball c r) μ :=
-    hdiv.continuousOn.integrableOn_ball
-  have hmono : ∫ x in ball c r, deriv (fun s ↦ w s x) t ∂μ ≤ ∫ x in ball c r, (K * w t x +
-      |deriv (fun s ↦ w s x) t + fderiv ℝ (w t) x (b x)| -
-        LinearMap.trace ℝ E (fderiv ℝ (fun y ↦ w t y • b y) x : E →ₗ[ℝ] E)) ∂μ :=
-    setIntegral_mono_on hdt.continuousOn.integrableOn_ball (i₁₂.sub i₃) measurableSet_ball hpoint
-  rw [integral_sub i₁₂ i₃, integral_add i₁ i₂, integral_const_mul,
-    setIntegral_ball_trace_fderiv (μ := μ) c hr.le fun x _ ↦ hV.contDiffAt] at hmono
-  have hflux := hwt.continuous.neg_mul_le_mul_integral_toSphere_inner (μ := μ) hb.continuous c
-    hr (fun x hx ↦ hw0 x (sphere_subset_closedBall hx)) hbR
-  linarith
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- Two functions of time and space which agree near `(t, x)` have the same value, time
@@ -187,46 +139,56 @@ theorem deriv_setIntegral_ball_shrinking_le {w : ℝ → E → ℝ} {b : E → E
     deriv (fun s ↦ ∫ x in ball c (R * (T - s)), w s x ∂μ) t ≤
       K * ∫ x in ball c (R * (T - t)), w t x ∂μ +
         ∫ x in ball c (R * (T - t)), |deriv (fun s ↦ w s x) t + fderiv ℝ (w t) x (b x)| ∂μ := by
-  -- Replace `w` and `b` by globally `C¹` functions agreeing with them near the closed ball.
-  have hK : IsCompact ({t} ×ˢ closedBall c (R * (T - t)) : Set (ℝ × E)) :=
-    isCompact_singleton.prod (isCompact_closedBall c (R * (T - t)))
-  obtain ⟨g, hg, -, hgw⟩ := hK.exists_contDiff_eventuallyEq 1 (f := uncurry w) fun p hp ↦ by
-      obtain ⟨t', x⟩ := p
-      obtain ⟨rfl, hx⟩ := hp
-      exact hw x hx
-  obtain ⟨b', hb', -, hbb⟩ :=
-    (isCompact_closedBall c (R * (T - t))).exists_contDiff_eventuallyEq 1 hb
-  have hg' : ContDiff ℝ 1 (uncurry (curry g)) := by simpa using hg
-  have hj (x : E) (hx : x ∈ closedBall c (R * (T - t))) :=
-    jet_eq_of_eventuallyEq (w' := curry g) (by simpa using hgw (t, x) ⟨rfl, hx⟩)
+  set r := R * (T - t)
+  have hwt (x : E) (hx : x ∈ closedBall c r) : ContDiffAt ℝ 1 (w t) x := (hw x hx).uncurry_left
   have hρ : HasDerivAt (fun s ↦ R * (T - s)) (-R) t := by
     simpa using ((hasDerivAt_id t).const_sub T).const_mul R
-  have h := deriv_setIntegral_ball_shrinking_le_of_contDiff (μ := μ) hg' hb' c hr
-    (fun x hx ↦ by rw [(hj x hx).1]; exact hw0 x hx)
-    (fun x hx ↦ by rw [(hbb x (sphere_subset_closedBall hx)).eq_of_nhds]; exact hbR x hx)
-    (fun x hx ↦ by rw [(hbb x (ball_subset_closedBall hx)).fderiv_eq]; exact hbK x hx)
-  rw [(hasDerivAt_setIntegral_ball_comp c (fun x _ ↦ hg'.contDiffAt) hρ hr).deriv] at h
   rw [(hasDerivAt_setIntegral_ball_comp c hw hρ hr).deriv]
-  -- Every term only sees values near the closed ball, where the replacements agree.
-  have hmem (θ : sphere (0 : E) 1) : c + (R * (T - t)) • (θ : E) ∈ closedBall c (R * (T - t)) :=
-    sphere_subset_closedBall (by
-      rw [mem_sphere_iff_norm, add_sub_cancel_left, norm_smul, norm_eq_of_mem_sphere θ, mul_one,
-        Real.norm_eq_abs, abs_of_pos hr])
-  have e₁ : ∫ x in ball c (R * (T - t)), deriv (fun s ↦ curry g s x) t ∂μ =
-      ∫ x in ball c (R * (T - t)), deriv (fun s ↦ w s x) t ∂μ :=
-    setIntegral_congr_fun measurableSet_ball fun x hx ↦ (hj x (ball_subset_closedBall hx)).2.1
-  have e₂ : ∫ θ : sphere (0 : E) 1, curry g t (c + (R * (T - t)) • (θ : E)) ∂μ.toSphere =
-      ∫ θ : sphere (0 : E) 1, w t (c + (R * (T - t)) • (θ : E)) ∂μ.toSphere :=
-    integral_congr_ae (.of_forall fun θ ↦ (hj _ (hmem θ)).1)
-  have e₃ : ∫ x in ball c (R * (T - t)), curry g t x ∂μ = ∫ x in ball c (R * (T - t)), w t x ∂μ :=
-    setIntegral_congr_fun measurableSet_ball fun x hx ↦ (hj x (ball_subset_closedBall hx)).1
-  have e₄ : ∫ x in ball c (R * (T - t)),
-      |deriv (fun s ↦ curry g s x) t + fderiv ℝ (curry g t) x (b' x)| ∂μ =
-      ∫ x in ball c (R * (T - t)), |deriv (fun s ↦ w s x) t + fderiv ℝ (w t) x (b x)| ∂μ :=
-    setIntegral_congr_fun measurableSet_ball fun x hx ↦ by
-      rw [(hj x (ball_subset_closedBall hx)).2.1, (hj x (ball_subset_closedBall hx)).2.2,
-        (hbb x (ball_subset_closedBall hx)).eq_of_nhds]
-  rwa [e₁, e₂, e₃, e₄] at h
+  simp only [smul_eq_mul]
+  -- `∂ₜw`, the residual and `div (w b)` are continuous on the closed ball.
+  have hdt : ContinuousOn (fun x ↦ deriv (fun s ↦ w s x) t) (closedBall c r) := fun x hx ↦
+    (((hw x hx).contDiffAt_deriv_fst (m := 0) (by simp)).continuousAt.comp
+      (continuousAt_const.prodMk continuousAt_id)).continuousWithinAt
+  have hres : ContinuousOn (fun x ↦ deriv (fun s ↦ w s x) t + fderiv ℝ (w t) x (b x))
+      (closedBall c r) := hdt.add fun x hx ↦
+    (((hwt x hx).continuousAt_fderiv one_ne_zero).clm_apply
+      (hb x hx).continuousAt).continuousWithinAt
+  have hV (x : E) (hx : x ∈ closedBall c r) : ContDiffAt ℝ 1 (fun y ↦ w t y • b y) x :=
+    (hwt x hx).smul (hb x hx)
+  have hdiv : ContinuousOn (fun x ↦
+      LinearMap.trace ℝ E (fderiv ℝ (fun y ↦ w t y • b y) x : E →ₗ[ℝ] E)) (closedBall c r) :=
+    fun x hx ↦ (continuous_trace.continuousAt.comp
+      ((hV x hx).continuousAt_fderiv one_ne_zero)).continuousWithinAt
+  have hwc : ContinuousOn (w t) (closedBall c r) := fun x hx ↦
+    (hwt x hx).continuousAt.continuousWithinAt
+  -- Pointwise, `∂ₜw ≤ K w + |∂ₜw + Dw (b)| - div (w b)` on the ball.
+  have hpoint : ∀ x ∈ ball c r, deriv (fun s ↦ w s x) t ≤ K * w t x +
+      |deriv (fun s ↦ w s x) t + fderiv ℝ (w t) x (b x)| -
+        LinearMap.trace ℝ E (fderiv ℝ (fun y ↦ w t y • b y) x : E →ₗ[ℝ] E) := fun x hx ↦ by
+    have hx' := ball_subset_closedBall hx
+    rw [trace_fderiv_smul ((hwt x hx').differentiableAt one_ne_zero)
+      ((hb x hx').differentiableAt one_ne_zero)]
+    have := mul_le_mul_of_nonneg_left (hbK x hx) (hw0 x hx')
+    have := le_abs_self (deriv (fun s ↦ w s x) t + fderiv ℝ (w t) x (b x))
+    linarith
+  have i₁ : IntegrableOn (fun x ↦ K * w t x) (ball c r) μ := hwc.integrableOn_ball.const_mul K
+  have i₂ : IntegrableOn (fun x ↦ |deriv (fun s ↦ w s x) t + fderiv ℝ (w t) x (b x)|)
+      (ball c r) μ := hres.abs.integrableOn_ball
+  have i₁₂ : IntegrableOn (fun x ↦ K * w t x +
+      |deriv (fun s ↦ w s x) t + fderiv ℝ (w t) x (b x)|) (ball c r) μ := i₁.add i₂
+  have i₃ : IntegrableOn (fun x ↦
+      LinearMap.trace ℝ E (fderiv ℝ (fun y ↦ w t y • b y) x : E →ₗ[ℝ] E)) (ball c r) μ :=
+    hdiv.integrableOn_ball
+  have hmono : ∫ x in ball c r, deriv (fun s ↦ w s x) t ∂μ ≤ ∫ x in ball c r, (K * w t x +
+      |deriv (fun s ↦ w s x) t + fderiv ℝ (w t) x (b x)| -
+        LinearMap.trace ℝ E (fderiv ℝ (fun y ↦ w t y • b y) x : E →ₗ[ℝ] E)) ∂μ :=
+    setIntegral_mono_on hdt.integrableOn_ball (i₁₂.sub i₃) measurableSet_ball hpoint
+  rw [integral_sub i₁₂ i₃, integral_add i₁ i₂, integral_const_mul,
+    setIntegral_ball_trace_fderiv (μ := μ) c hr.le hV] at hmono
+  have hflux := (hwc.mono sphere_subset_closedBall).neg_mul_le_mul_integral_toSphere_inner (μ := μ)
+    (fun x hx ↦ (hb x (sphere_subset_closedBall hx)).continuousAt.continuousWithinAt) hr
+    (fun x hx ↦ hw0 x (sphere_subset_closedBall hx)) hbR
+  linarith
 
 omit [MeasurableSpace E] [BorelSpace E] in
 /-- The closed cone `{(s, x) : s ∈ [a, d], x ∈ closedBall c (R (T - s))}` is compact. -/

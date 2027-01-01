@@ -7,6 +7,8 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 
+import TauCeti.Topology.Compactness.Normed
+
 /-!
 # Continuity of integrals over balls in the radius and the centre
 
@@ -80,19 +82,19 @@ locally finite measure, if `g` is jointly continuous, the centres `c` and radii 
 at `p₀`, and the sphere `S_{r p₀}(c p₀)` is `μ`-null, then `p ↦ ∫_{B_{r p}(c p)} g p` is
 continuous at `p₀`. -/
 theorem _root_.Continuous.continuousAt_setIntegral_ball {T G : Type*}
-    [TopologicalSpace T] [FirstCountableTopology T] [WeaklyLocallyCompactSpace T]
+    [TopologicalSpace T] [FirstCountableTopology T]
     [ProperSpace X] [IsLocallyFiniteMeasure μ] [NormedAddCommGroup G] [NormedSpace ℝ G]
     {g : T → X → G} (hg : Continuous (Function.uncurry g)) {c : T → X} {r : T → ℝ} {p₀ : T}
     (hc : ContinuousAt c p₀) (hr : ContinuousAt r p₀) (hμ : μ (sphere (c p₀) (r p₀)) = 0) :
     ContinuousAt (fun p ↦ ∫ y in ball (c p) (r p), g p y ∂μ) p₀ := by
-  obtain ⟨U, hUc, hUn⟩ := exists_compact_mem_nhds p₀
   set K := closedBall (c p₀) (r p₀ + 2)
   have hKc : IsCompact K := isCompact_closedBall _ _
-  obtain ⟨M, hM⟩ := (hUc.prod hKc).exists_bound_of_continuousOn hg.continuousOn
-  have hnear : ∀ᶠ p in 𝓝 p₀, p ∈ U ∧ dist (c p) (c p₀) < 1 ∧ r p < r p₀ + 1 :=
-    (Filter.Eventually.and (hUn : ∀ᶠ p in 𝓝 p₀, p ∈ U)
-      ((hc.eventually (ball_mem_nhds (c p₀) one_pos)).and
-        (hr.eventually (gt_mem_nhds (by linarith)))))
+  obtain ⟨M, hM⟩ := hKc.exists_eventually_norm_le (W := univ) (F := Function.uncurry g) (x₀ := p₀)
+    isOpen_univ (fun _ _ ↦ hg.continuousAt) fun _ _ ↦ mem_univ _
+  have hnear : ∀ᶠ p in 𝓝 p₀, (∀ y ∈ K, (p, y) ∈ univ ∧ ‖Function.uncurry g (p, y)‖ ≤ M) ∧
+      dist (c p) (c p₀) < 1 ∧ r p < r p₀ + 1 :=
+    hM.and ((hc.eventually (ball_mem_nhds (c p₀) one_pos)).and
+      (hr.eventually (gt_mem_nhds (by linarith))))
   have heq : (fun p ↦ ∫ y in ball (c p) (r p) ∩ K, g p y ∂μ) =ᶠ[𝓝 p₀]
       fun p ↦ ∫ y in ball (c p) (r p), g p y ∂μ := by
     filter_upwards [hnear] with p hp
@@ -102,7 +104,7 @@ theorem _root_.Continuous.continuousAt_setIntegral_ball {T G : Type*}
   refine (continuousAt_setIntegral_ball_inter_of_dominated hμ hc hr
     (.of_forall fun p ↦ (hg.uncurry_left p).aestronglyMeasurable)
     (hnear.mono fun p hp ↦ (ae_restrict_mem measurableSet_closedBall).mono fun y hy ↦
-      hM (p, y) ⟨hp.1, hy⟩)
+      (hp.1 y hy).2)
     (integrableOn_const hKc.measure_lt_top.ne)
     (.of_forall fun y ↦ (hg.uncurry_right y).continuousAt)).congr heq
 

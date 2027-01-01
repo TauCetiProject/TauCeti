@@ -15,6 +15,7 @@ import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.Normed.Module.Ball.Rescale.Basic
 import TauCeti.Analysis.Normed.MulAction
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Integral.BallRadius
@@ -990,25 +991,6 @@ private theorem hasDerivAt_setIntegral_ball_comp_of_contDiff {F : Type*} [Normed
   rw [ContinuousLinearMap.integral_apply hint]
   simp only [fderiv_eq_smul_deriv, one_smul]
 
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- If every point of `{t} ×ˢ closedBall c r` has a neighbourhood on which `P` holds, then for some
-`δ > 0`, `P` holds at every `(s, x)` with `dist s t < δ` and `x ∈ ball c (r + δ)`. -/
-private theorem exists_pos_forall_ball_of_eventually {P : ℝ × E → Prop} {t : ℝ} {c : E} {r : ℝ}
-    (hr : 0 ≤ r) (h : ∀ x ∈ closedBall c r, ∀ᶠ p in 𝓝 (t, x), P p) :
-    ∃ δ > 0, ∀ s, dist s t < δ → ∀ x ∈ ball c (r + δ), P (s, x) := by
-  obtain ⟨u, v, hu, hv, htu, hKv, huv⟩ := generalized_tube_lemma isCompact_singleton
-    (isCompact_closedBall c r) (isOpen_setOfPred_eventually_nhds (p := P)) fun p hp ↦ by
-      obtain ⟨t', x⟩ := p
-      obtain ⟨rfl, hx⟩ := hp
-      exact h x hx
-  obtain ⟨δ₁, hδ₁, hδ₁u⟩ := Metric.isOpen_iff.1 hu t (htu rfl)
-  obtain ⟨δ₂, hδ₂, hδ₂v⟩ := (isCompact_closedBall c r).exists_thickening_subset_open hv hKv
-  rw [thickening_closedBall hδ₂ hr] at hδ₂v
-  refine ⟨min δ₁ δ₂, lt_min hδ₁ hδ₂, fun s hs x hx ↦ ?_⟩
-  have hsx : ∀ᶠ q in 𝓝 (s, x), P q := huv ⟨hδ₁u (mem_ball.2 (hs.trans_le (min_le_left _ _))),
-    hδ₂v (ball_subset_ball (by linarith [min_le_right δ₁ δ₂]) hx)⟩
-  exact hsx.self_of_nhds
-
 /-- **Reynolds transport on a ball of moving radius.** Let `f : ℝ → E → F` be `C¹` jointly in
 `(t, x)` at every point of `{t} × closedBall c (ρ t)`, and let the radius `ρ` have derivative `ρ'`
 at `t`, with `ρ t > 0`. Then `t ↦ ∫_{B(c, ρ t)} f t` has derivative
@@ -1024,12 +1006,13 @@ theorem hasDerivAt_setIntegral_ball_comp {F : Type*} [NormedAddCommGroup F] [Nor
   -- Replace `f` by a globally `C¹` function agreeing with it near `{t} × closedBall c (ρ t)`.
   have hK : IsCompact ({t} ×ˢ closedBall c (ρ t) : Set (ℝ × E)) :=
     isCompact_singleton.prod (isCompact_closedBall c (ρ t))
-  obtain ⟨g, hg, -, hgf⟩ := hK.exists_contDiff_eventuallyEq 1 (f := Function.uncurry f)
-    fun p hp ↦ by
+  obtain ⟨g, δ, hδ, hg, -, hgf⟩ := hK.exists_contDiff_hasCompactSupport_eqOn_thickening 1
+    (f := Function.uncurry f) fun p hp ↦ by
       obtain ⟨t', x⟩ := p
       obtain ⟨rfl, hx⟩ := hp
       exact hf x hx
-  have hgf' (x : E) (hx : x ∈ closedBall c (ρ t)) := hgf (t, x) ⟨rfl, hx⟩
+  have hgf' (x : E) (hx : x ∈ closedBall c (ρ t)) : g =ᶠ[𝓝 (t, x)] Function.uncurry f :=
+    hgf.eventuallyEq_of_mem (isOpen_thickening.mem_nhds (self_subset_thickening hδ _ ⟨rfl, hx⟩))
   have h := hasDerivAt_setIntegral_ball_comp_of_contDiff (μ := μ) (f := Function.curry g)
     (by simpa using hg) c hρ hρt
   have hd : ∫ x in ball c (ρ t), deriv (fun s ↦ Function.curry g s x) t ∂μ =
@@ -1039,16 +1022,18 @@ theorem hasDerivAt_setIntegral_ball_comp {F : Type*} [NormedAddCommGroup F] [Nor
         ((continuous_id.prodMk continuous_const).tendsto' t (t, x) rfl)).deriv_eq
   have hS : ∫ θ : sphere (0 : E) 1, Function.curry g t (c + ρ t • (θ : E)) ∂μ.toSphere =
       ∫ θ : sphere (0 : E) 1, f t (c + ρ t • (θ : E)) ∂μ.toSphere :=
-    integral_congr_ae (.of_forall fun θ ↦ (hgf' _ (sphere_subset_closedBall (by
-      simp [norm_smul, abs_of_pos hρt, norm_eq_of_mem_sphere θ]))).eq_of_nhds)
+    integral_congr_ae (.of_forall fun θ ↦ (hgf' _ (sphere_subset_closedBall
+      (add_smul_mem_sphere_one hρt.le θ.property))).eq_of_nhds)
   rw [hd, hS] at h
   -- The two ball integrals agree for times near `t`.
-  obtain ⟨δ, hδ, hgδ⟩ := exists_pos_forall_ball_of_eventually hρt.le hgf'
   refine h.congr_of_eventuallyEq ?_
   filter_upwards [Metric.ball_mem_nhds t hδ,
     hρ.continuousAt.eventually (gt_mem_nhds (lt_add_of_pos_right (ρ t) hδ))] with s hs hρs
-  exact setIntegral_congr_fun measurableSet_ball fun x hx ↦
-    (hgδ s hs x (ball_subset_ball hρs.le hx)).symm
+  refine setIntegral_congr_fun measurableSet_ball fun x hx ↦ (hgf (x := (s, x)) ?_).symm
+  have hx' : x ∈ thickening δ (closedBall c (ρ t)) := by
+    rw [thickening_closedBall hδ hρt.le, add_comm]; exact ball_subset_ball hρs.le hx
+  obtain ⟨y, hy, hxy⟩ := mem_thickening_iff.1 hx'
+  exact mem_thickening_iff.2 ⟨(t, y), ⟨rfl, hy⟩, by rw [Prod.dist_eq]; exact max_lt hs hxy⟩
 
 /-- **The radial derivative of sphere integrals.** For `u` of class `C¹`, the integral of `u` over
 the sphere of radius `r` about `c`, parametrized by the unit sphere with the surface measure
