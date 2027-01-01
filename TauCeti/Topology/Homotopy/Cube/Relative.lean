@@ -61,6 +61,11 @@ theorem mem_relativeCubeBoundary_succ {p : X × (Fin (n + 1) → unitInterval)} 
   simp only [mem_relativeCubeBoundary, mem_relativeCylinderBoundary, Fin.init_snoc, Fin.snoc_last]
   tauto
 
+/-- The boundary of the relative cube over `(X, X)` is the whole cube `X × [0, 1]ⁿ`. -/
+@[simp]
+theorem relativeCubeBoundary_univ : relativeCubeBoundary n (Set.univ : Set X) = Set.univ :=
+  Set.eq_univ_of_forall fun _ ↦ .inl (Set.mem_univ _)
+
 theorem isClosed_relativeCubeBoundary [TopologicalSpace X] (hY : IsClosed Y) :
     IsClosed (relativeCubeBoundary n Y) :=
   (hY.preimage continuous_fst).union (Cube.isClosed_boundary.preimage continuous_snd)
@@ -75,6 +80,20 @@ theorem mapsTo_prodMap_relativeCubeBoundary [TopologicalSpace X] {X' : Type u'}
     Set.MapsTo (f.prodMap (.id (Fin n → unitInterval))) (relativeCubeBoundary n Y)
       (relativeCubeBoundary n Y') :=
   fun _ ↦ Or.imp_left fun hp ↦ hf hp
+
+/-- If `f` is a bijection from `X ∖ V` onto `Y ∖ Z`, then its product with the identity of the cube
+is a bijection from the complement of the boundary of the relative cube over `(X, V)` onto the
+difference of the boundaries of the relative cubes over `Y` and `Z`. -/
+theorem bijOn_prodMap_relativeCubeBoundary [TopologicalSpace X] {X' : Type u'} [TopologicalSpace X']
+    {V : Set X} {Y Z : Set X'} {f : C(X, X')} (hf : Set.BijOn f Vᶜ (Y \ Z)) :
+    Set.BijOn (f.prodMap (.id (Fin n → unitInterval))) (relativeCubeBoundary n V)ᶜ
+      (relativeCubeBoundary n Y \ relativeCubeBoundary n Z) := by
+  have hV : (relativeCubeBoundary n V)ᶜ = Vᶜ ×ˢ (Cube.boundary (Fin n))ᶜ :=
+    Set.ext fun p ↦ by simp
+  have hYZ : relativeCubeBoundary n Y \ relativeCubeBoundary n Z =
+      (Y \ Z) ×ˢ (Cube.boundary (Fin n))ᶜ := Set.ext fun p ↦ by simp; tauto
+  rw [hV, hYZ]
+  exact hf.prodMap (Set.bijOn_id _)
 
 /-- The homeomorphism `x ↦ (x, default)` of `X` with `X × [0, 1]⁰` identifies `Y` with the boundary
 of the relative `0`-cube. -/

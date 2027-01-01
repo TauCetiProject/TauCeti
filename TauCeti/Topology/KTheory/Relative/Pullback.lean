@@ -193,6 +193,16 @@ theorem pullback_congr {f g : C(X, X')} (h : f = g) (hf : Set.MapsTo f Y Y')
   subst h
   rfl
 
+/-- A commutative square of maps of pairs induces a commutative square of relative groups. -/
+theorem pullback_pullback_congr {X₁ X₂ : Type*} [TopologicalSpace X₁] [TopologicalSpace X₂]
+    {Y₁ : Set X₁} {Y₂ : Set X₂} {g₁ : C(X₁, X'')} (hg₁ : Set.MapsTo g₁ Y₁ Y'') {f₁ : C(X, X₁)}
+    (hf₁ : Set.MapsTo f₁ Y Y₁) {g₂ : C(X₂, X'')} (hg₂ : Set.MapsTo g₂ Y₂ Y'') {f₂ : C(X, X₂)}
+    (hf₂ : Set.MapsTo f₂ Y Y₂) (h : ∀ x, g₁ (f₁ x) = g₂ (f₂ x))
+    (z : RelativeTopologicalKZero 𝕜 X'' Y'') :
+    pullback 𝕜 f₁ hf₁ (pullback 𝕜 g₁ hg₁ z) = pullback 𝕜 f₂ hf₂ (pullback 𝕜 g₂ hg₂ z) := by
+  rw [pullback_pullback, pullback_pullback,
+    pullback_congr (show g₁.comp f₁ = g₂.comp f₂ from ContinuousMap.ext h)]
+
 variable (𝕜) in
 /-- The isomorphism `K(X', Y') ≃+ K(X, Y)` induced by a homeomorphism of pairs
 `(X, Y) ≃ (X', Y')`. -/
