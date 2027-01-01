@@ -111,8 +111,8 @@ example [Nontrivial A] (w : W) (hw : D.galoisAction (f w) = 1)
     (x : WithConv (H →ₐ[K] A)) : Commute (inl x : D.LGroup N f A) (inr w) :=
   (D.forall_commute_inl_inr_iff N f).mpr hw x
 
-/-- The results on lifts of the dual action apply to the action in the definition of the L-group, for
-example the description of the characters of `Z(G^∨)^W`. -/
+/-- The results on lifts of the dual action apply to the action in the definition of the L-group,
+for example the description of the characters of `Z(G^∨)^W`. -/
 noncomputable example (hZ : p.torus.definingIdeal ≤ CommHopfAlgCat.centerDefiningIdeal H) :
     GroupLike K (H ⧸ (CommHopfAlgCat.fixedCenterHopfIdeal
         (D.dualGroupAction N f).coordinate).toIdeal) ≃*

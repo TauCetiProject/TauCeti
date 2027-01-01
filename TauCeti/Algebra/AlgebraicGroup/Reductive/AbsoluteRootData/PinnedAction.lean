@@ -89,9 +89,13 @@ theorem ker_pinnedAction_coordinate_eq_comap : L.coordinate.ker = D.galoisAction
 
 /-- **The action on the dual group is trivial exactly when the action on the based root datum is
 trivial**, for example if `G` is split. -/
-theorem pinnedAction_coordinate_eq_one_iff : L.coordinate = 1 ↔ D.galoisAction.comp f = 1 := by
-  rw [← MonoidHom.ker_eq_top_iff, D.ker_pinnedAction_coordinate_eq_comap L, MonoidHom.comap_ker,
-    MonoidHom.ker_eq_top_iff]
+theorem pinnedAction_coordinate_eq_one_iff {W : Type*} [Monoid W]
+    {f : W →* Field.absoluteGaloisGroup k}
+    (L : N.PinnedAction (D.base.dualGaloisAction (D.basedGaloisAction.comp f))) :
+    L.coordinate = 1 ↔ D.galoisAction.comp f = 1 := by
+  have h (w : W) : D.galoisAction (f w) = 1 ↔ D.basedGaloisAction (f w) = 1 := by
+    rw [← D.coe_basedGaloisAction_apply, OneMemClass.coe_eq_one]
+  simp [MonoidHom.ext_iff, h]
 
 /-- **The action on the dual group has open kernel** if `W → Γ_k` is continuous. -/
 theorem isOpen_ker_pinnedAction_coordinate [TopologicalSpace W] (hf : Continuous f) :
