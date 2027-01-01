@@ -11,7 +11,9 @@ public import Mathlib.LinearAlgebra.RootSystem.WeylGroup
 public import TauCeti.LinearAlgebra.RootSystem.Height
 import TauCeti.Algebra.BigOperators.Finset.Involution
 import TauCeti.Algebra.Group.Submonoid.GroupCompletion
+import TauCeti.Data.SignType.Cardinality
 import TauCeti.LinearAlgebra.LinearIndependent.AddSubmonoidClosure
+import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.Reduced
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 import TauCeti.LinearAlgebra.Span.AddMonoidHom
@@ -47,6 +49,9 @@ positive root is a nonnegative integer combination of the simple coroots.
   half of the roots are positive, and `TauCeti.posRootsFinset_eq_filter`,
   `TauCeti.card_posRootsFinset` read `TauCeti.posRootsFinset` as the filter of the positivity
   predicate and its cardinality as the cardinality of `TauCeti.posRoots`.
+* `RootPairing.two_mul_ncard_setOf_pos_add_ncard_setOf_eq_zero` counts the roots on which an
+  additive map to a linearly ordered group is positive: they are half of the roots on which it does
+  not vanish.
 * `TauCeti.sum_toNat_eq_sum_posRootsFinset_natAbs` says that the positive parts of an odd integer
   function on the roots add up to its absolute values on the positive roots.
 * `TauCeti.ncard_setOf_isPos_and_coroot'_ne_zero_eq_ncard_setOf_coroot'_neg` says the positive
@@ -68,11 +73,13 @@ positive root is a nonnegative integer combination of the simple coroots.
 * `TauCeti.bijOn_reflectionPerm_posRoots_diff_singleton` says a simple reflection permutes the
   positive roots other than its own simple root, and
   `TauCeti.sum_posRootsFinset_erase_comp_reflectionPerm` is the resulting reindexing rule for sums
-  over those roots; `TauCeti.ncard_setOf_isPos_and_coroot'_reflection_add_one` compares the
-  numbers of positive roots whose pairing with a weight, and with its reflection, satisfies a
-  predicate. `TauCeti.reflectionPerm_mem_negRoots_diff_singleton_iff` says a simple reflection
-  also preserves the negative roots other than the negative of its simple root. For a simple root
-  `αᵢ`, a positive root `γ ≠ αᵢ` and `n > 0`,
+  over those roots. `TauCeti.setOf_isPos_and_reflectionPerm_eq_image` says a simple reflection
+  moves the positive roots satisfying a predicate that fails at `-αᵢ`, except `αᵢ`, and
+  `TauCeti.ncard_setOf_isPos_and_reflectionPerm_add_one` counts them if the predicate holds at `αᵢ`;
+  `TauCeti.ncard_setOf_isPos_and_coroot'_reflection_add_one` is the case of a predicate on the
+  pairing with a weight. `TauCeti.reflectionPerm_mem_negRoots_diff_singleton_iff` says a simple
+  reflection also preserves the negative roots other than the negative of its simple root. For a
+  simple root `αᵢ`, a positive root `γ ≠ αᵢ` and `n > 0`,
   `TauCeti.mem_posRoots_of_root_eq_nsmul_reflectionPerm_self_add` and
   `TauCeti.ne_of_root_eq_nsmul_reflectionPerm_self_add` say a root `m(-αᵢ) + nγ` is positive and
   different from `αᵢ`, when `-αᵢ` and `γ` are linearly independent, and
@@ -181,6 +188,25 @@ variable {ι : Type u} {R : Type v} {M : Type w} {N : Type x}
 lemma reflectionPerm_self_involutive : Function.Involutive fun i : ι ↦ P.reflectionPerm i i := by
   let := P.indexNeg
   simpa only [← RootPairing.indexNeg_neg] using neg_involutive
+
+/-- **Half of the roots on which an additive map does not vanish are positive for it.** For an
+additive map `f` from the weight space of a finite root pairing to a linearly ordered group, twice
+the number of roots positive for `f`, plus the number of roots on which `f` vanishes, is the number
+of roots. In particular, any two additive maps that vanish on no root are positive on the same
+number of roots, namely half of them. -/
+theorem _root_.RootPairing.two_mul_ncard_setOf_pos_add_ncard_setOf_eq_zero [Finite ι]
+    {A : Type*} [AddCommGroup A] [LinearOrder A] [IsOrderedAddMonoid A] (f : M →+ A) :
+    2 * {i | 0 < f (P.root i)}.ncard + {i | f (P.root i) = 0}.ncard = Nat.card ι := by
+  have hinv := reflectionPerm_self_involutive P
+  have hneg : {i | f (P.root i) < 0}.ncard = {i | 0 < f (P.root i)}.ncard := by
+    rw [← ncard_image_of_injective _ hinv.injective, hinv.image_eq_preimage_symm]
+    congr 1
+    ext i
+    simp
+  have h := SignType.ncard_fiber_zero_add_ncard_fiber_neg_add_ncard_fiber_pos
+    fun i ↦ SignType.sign (f (P.root i))
+  simp only [sign_eq_zero_iff, sign_eq_neg_one_iff, sign_eq_one_iff, hneg] at h
+  omega
 
 /-- The positive roots relative to a base. -/
 def posRoots [CharZero R] (b : P.Base) : Set ι := {i | b.IsPos i}
@@ -1100,6 +1126,39 @@ lemma sum_posRootsFinset_erase_comp_reflectionPerm [DecidableEq ι] {A : Type*} 
   Finset.sum_equiv (P.reflectionPerm i)
     (fun j ↦ (reflectionPerm_mem_posRootsFinset_erase_iff P b hi j).symm) fun _ _ ↦ rfl
 
+omit [P.IsReduced] in
+variable {P b} in
+/-- **A simple reflection moves the positive roots that satisfy a predicate, except its own root.**
+If `p` fails at `-αᵢ`, then the positive roots `β` with `p (sᵢ β)` are the images under `sᵢ` of the
+positive roots other than `αᵢ` that satisfy `p`. -/
+theorem setOf_isPos_and_reflectionPerm_eq_image {p : ι → Prop} {i : ι} (hi : i ∈ b.support)
+    (hp : ¬ p (P.reflectionPerm i i)) :
+    {j | b.IsPos j ∧ p (P.reflectionPerm i j)} =
+      P.reflectionPerm i '' ({j | b.IsPos j ∧ p j} \ {i}) := by
+  have := b.isReduced
+  ext j
+  obtain ⟨k, rfl⟩ := (P.reflectionPerm i).surjective j
+  have hne (hk : p k) : P.reflectionPerm i k ≠ i := fun h ↦
+    hp (by rwa [← congrArg (P.reflectionPerm i) h, P.reflectionPerm_self])
+  have hperm := reflectionPerm_mem_posRoots_diff_singleton_iff P b hi k
+  rw [(P.reflectionPerm i).injective.mem_set_image]
+  simp only [Set.mem_sdiff, mem_posRoots, Set.mem_singleton_iff, Set.mem_ofPred_eq,
+    P.reflectionPerm_self] at hperm ⊢
+  tauto
+
+omit [P.IsReduced] in
+variable {P b} in
+/-- **A simple reflection removes one positive root from those that satisfy a predicate**, if the
+predicate `p` holds at the simple root `αᵢ` and fails at `-αᵢ`: there is one positive root `β` fewer
+with `p (sᵢ β)` than with `p β`. -/
+theorem ncard_setOf_isPos_and_reflectionPerm_add_one {p : ι → Prop} {i : ι} (hi : i ∈ b.support)
+    (hpi : p i) (hp : ¬ p (P.reflectionPerm i i)) :
+    {j | b.IsPos j ∧ p (P.reflectionPerm i j)}.ncard + 1 = {j | b.IsPos j ∧ p j}.ncard := by
+  rw [setOf_isPos_and_reflectionPerm_eq_image hi hp,
+    Set.ncard_image_of_injective _ (P.reflectionPerm i).injective]
+  exact Set.ncard_sdiff_singleton_add_one ⟨RootPairing.Base.isPos_of_mem_support hi, hpi⟩
+
+omit [P.IsReduced] in
 variable {P b} in
 /-- **Reflecting a weight in a simple root moves only that root across a predicate.** If the
 pairing of `x` with `αᵢ^∨` satisfies `p` and that of `sᵢ x` does not, then one positive root fewer
@@ -1110,22 +1169,8 @@ theorem ncard_setOf_isPos_and_coroot'_reflection_add_one {p : R → Prop} {i : �
     (hix : ¬ p (P.coroot' i (P.reflection i x))) :
     {j | b.IsPos j ∧ p (P.coroot' j (P.reflection i x))}.ncard + 1 =
       {j | b.IsPos j ∧ p (P.coroot' j x)}.ncard := by
-  have hmem : i ∈ {j | b.IsPos j ∧ p (P.coroot' j x)} := ⟨support_subset_posRoots P b hi, hx⟩
-  rw [← Set.ncard_sdiff_singleton_add_one hmem]
-  congr 1
-  refine Set.ncard_congr (fun j _ ↦ P.reflectionPerm i j) (fun j hj ↦ ?_)
-    (fun _ _ _ _ h ↦ (P.reflectionPerm i).injective h) (fun k hk ↦ ?_)
-  · have hji : j ≠ i := by
-      rintro rfl
-      exact hix hj.2
-    obtain ⟨hpos, hne⟩ :=
-      (reflectionPerm_mem_posRoots_diff_singleton_iff P b hi j).mpr ⟨hj.1, hji⟩
-    exact ⟨⟨hpos, by rw [← P.coroot'_reflection]; exact hj.2⟩, hne⟩
-  · obtain ⟨hpos, -⟩ :=
-      (reflectionPerm_mem_posRoots_diff_singleton_iff P b hi k).mpr ⟨hk.1.1, hk.2⟩
-    refine ⟨P.reflectionPerm i k, ⟨hpos, ?_⟩, P.reflectionPerm_self i k⟩
-    rw [P.coroot'_reflection, P.reflectionPerm_self]
-    exact hk.1.2
+  simp only [P.coroot'_reflection] at hix ⊢
+  exact ncard_setOf_isPos_and_reflectionPerm_add_one (p := fun j ↦ p (P.coroot' j x)) hi hx hix
 
 section
 

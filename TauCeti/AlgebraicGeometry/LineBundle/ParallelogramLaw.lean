@@ -45,10 +45,13 @@ along multiples of a point and, when `G` is commutative, on the pairing
   `S` with trivial Picard group. This covers the spectrum of a local ring through the instance
   `LineBundleClass.subsingleton_spec_of_isLocalRing`.
 
-The parallelogram law for `c` says that the normalised pullback `x ↦ x^*c − 0^*c`, a function from
-the `T`-points of `G` to `Pic(T)`, satisfies the parallelogram law; its polarisation is the
-pairing. The identities above, except the adjointness statements, which are derived from
-`pairing_mul_zpow_left` and `pairing_inv_left`, are then the general facts on such functions in
+The parallelogram law for `c` says that the normalised pullback `x ↦ x^*c − 0^*c`
+(`LineBundleClass.normalizedPullback`), a function from the `T`-points of `G` to `Pic(T)`,
+satisfies the parallelogram law
+(`LineBundleClass.ParallelogramLaw.normalizedPullback_parallelogram`); its polarisation is the
+pairing (`LineBundleClass.polar_normalizedPullback`). The identities above, except the adjointness
+statements, which are derived from `pairing_mul_zpow_left` and `pairing_inv_left`, are then the
+general facts on such functions in
 `TauCeti.LinearAlgebra.QuadraticForm.OfParallelogram`, none of which needs `2` to be invertible or
 `Pic(T)` to be free of `2`-torsion.
 
@@ -92,31 +95,16 @@ section Group
 
 variable {S : AlgebraicGeometry.Scheme.{u}} {G : Over S} [GrpObj G] {c : LineBundleClass G.left}
 
-/-- The normalised pullback `x ↦ x^*c − 1^*c` on the `T`-points of `G`, as a function between the
-additive groups of `T`-points and of classes on `T`; the parallelogram law for `c` is the
-parallelogram law for this function. -/
-private noncomputable def normPullback (c : LineBundleClass G.left) (T : Over S) :
-    Additive (T ⟶ G) → Additive (LineBundleClass T.left) :=
-  fun x ↦ Additive.ofMul (pullback (Additive.toMul x).left c / pullback (1 : T ⟶ G).left c)
-
-private lemma normPullback_ofMul (c : LineBundleClass G.left) {T : Over S} (x : T ⟶ G) :
-    normPullback c T (Additive.ofMul x) =
-      Additive.ofMul (pullback x.left c / pullback (1 : T ⟶ G).left c) :=
-  (rfl)
-
-private lemma normPullback_zero (c : LineBundleClass G.left) (T : Over S) :
-    normPullback c T 0 = 0 := by
-  rw [← ofMul_one, normPullback_ofMul, div_self', ofMul_one]
-
-private lemma normPullback_parallelogram (hc : ParallelogramLaw c) (T : Over S)
+/-- The normalised pullback of a class with the parallelogram law satisfies the parallelogram law:
+`q (x + y) + q (x − y) = 2 q x + 2 q y` for `q x = x^*c − 0^*c`. -/
+lemma normalizedPullback_parallelogram (hc : ParallelogramLaw c) (T : Over S)
     (x y : Additive (T ⟶ G)) :
-    normPullback c T (x + y) + normPullback c T (x - y) =
-      2 • normPullback c T x + 2 • normPullback c T y := by
+    normalizedPullback c T (x + y) + normalizedPullback c T (x - y) =
+      2 • normalizedPullback c T x + 2 • normalizedPullback c T y := by
   induction x using Additive.rec with | _ x
   induction y using Additive.rec with | _ y
   have h := congrArg Additive.ofMul ((parallelogramLaw_iff c).1 hc T x y)
-  rw [← ofMul_mul, ← ofMul_div, normPullback_ofMul, normPullback_ofMul, normPullback_ofMul,
-    normPullback_ofMul]
+  simp only [← ofMul_mul, ← ofMul_div, normalizedPullback_ofMul]
   simp only [ofMul_mul, ofMul_div, ofMul_pow] at h ⊢
   linear_combination (norm := module) h
 
@@ -127,9 +115,9 @@ private lemma normPullback_parallelogram (hc : ParallelogramLaw c) (T : Over S)
 @[simp]
 lemma pullback_inv_point (hc : ParallelogramLaw c) {T : Over S} (x : T ⟶ G) :
     pullback (x⁻¹).left c = pullback x.left c := by
-  have h := QuadraticMap.map_neg_of_parallelogram (normPullback_parallelogram hc T)
+  have h := QuadraticMap.map_neg_of_parallelogram (normalizedPullback_parallelogram hc T)
     (Additive.ofMul x)
-  rw [← ofMul_inv, normPullback_ofMul, normPullback_ofMul] at h
+  rw [← ofMul_inv, normalizedPullback_ofMul, normalizedPullback_ofMul] at h
   exact div_left_injective (Additive.ofMul.injective h)
 
 /-- Pullback along an integer power of a point: `(xⁿ)^*c = (x^*c)^{n²} · (1^*c)^{1 − n²}`,
@@ -137,32 +125,22 @@ additively `(n x)^*c = n²·x^*c + (1 − n²)·0^*c`. -/
 lemma pullback_zpow_point (hc : ParallelogramLaw c) {T : Over S} (x : T ⟶ G) (n : ℤ) :
     pullback (x ^ n).left c =
       pullback x.left c ^ (n ^ 2) * pullback (1 : T ⟶ G).left c ^ (1 - n ^ 2) := by
-  have h := QuadraticMap.map_zsmul_of_parallelogram (normPullback_zero c T)
-    (normPullback_parallelogram hc T) n (Additive.ofMul x)
-  rw [← ofMul_zpow, normPullback_ofMul, normPullback_ofMul] at h
+  have h := QuadraticMap.map_zsmul_of_parallelogram (normalizedPullback_zero c T)
+    (normalizedPullback_parallelogram hc T) n (Additive.ofMul x)
+  rw [← ofMul_zpow, normalizedPullback_ofMul, normalizedPullback_ofMul] at h
   apply Additive.ofMul.injective
   simp only [ofMul_mul, ofMul_div, ofMul_zpow] at h ⊢
   linear_combination (norm := module) h
 
 variable [IsCommMonObj G]
 
-/-- The polarisation of the normalised pullback is the pairing. -/
-private lemma polar_normPullback (c : LineBundleClass G.left) {T : Over S} (x y : T ⟶ G) :
-    _root_.QuadraticMap.polar (normPullback c T) (Additive.ofMul x) (Additive.ofMul y) =
-      Additive.ofMul (pairing c x y) := by
-  rw [_root_.QuadraticMap.polar, ← ofMul_mul, normPullback_ofMul, normPullback_ofMul,
-    normPullback_ofMul, pairing_def]
-  simp only [ofMul_mul, ofMul_div, ofMul_inv]
-  abel
-
 /-- The parallelogram law for the pairing in its first argument:
 `⟨x y, z⟩_c · ⟨x / y, z⟩_c = ⟨x, z⟩_c²`, additively `⟨x + y, z⟩_c + ⟨x − y, z⟩_c = 2⟨x, z⟩_c`. -/
 lemma pairing_mul_mul_pairing_div (hc : ParallelogramLaw c) {T : Over S} (x y z : T ⟶ G) :
     pairing c (x * y) z * pairing c (x / y) z = pairing c x z ^ 2 := by
   have h := QuadraticMap.polar_add_add_polar_sub_of_parallelogram
-    (normPullback_parallelogram hc T) (Additive.ofMul x) (Additive.ofMul y) (Additive.ofMul z)
-  rw [← ofMul_mul, ← ofMul_div, polar_normPullback, polar_normPullback, polar_normPullback,
-    ← ofMul_mul, ← ofMul_pow] at h
+    (normalizedPullback_parallelogram hc T) (Additive.ofMul x) (Additive.ofMul y) (Additive.ofMul z)
+  simp only [← ofMul_mul, ← ofMul_div, ← ofMul_pow, polar_normalizedPullback] at h
   exact Additive.ofMul.injective h
 
 /-- The pairing is a power map in its first argument: `⟨xⁿ, y⟩_c = ⟨x, y⟩_cⁿ`, additively
@@ -170,9 +148,9 @@ lemma pairing_mul_mul_pairing_div (hc : ParallelogramLaw c) {T : Over S} (x y z 
 @[simp]
 lemma pairing_pow_left (hc : ParallelogramLaw c) {T : Over S} (x y : T ⟶ G) (n : ℕ) :
     pairing c (x ^ n) y = pairing c x y ^ n := by
-  have h := QuadraticMap.polar_nsmul_left_of_parallelogram (normPullback_parallelogram hc T)
-    (normPullback_zero c T) n (Additive.ofMul x) (Additive.ofMul y)
-  rw [← ofMul_pow, polar_normPullback, polar_normPullback, ← ofMul_pow] at h
+  have h := QuadraticMap.polar_nsmul_left_of_parallelogram (normalizedPullback_parallelogram hc T)
+    (normalizedPullback_zero c T) n (Additive.ofMul x) (Additive.ofMul y)
+  rw [← ofMul_pow, polar_normalizedPullback, polar_normalizedPullback, ← ofMul_pow] at h
   exact Additive.ofMul.injective h
 
 /-- The pairing is an integer power map in its first argument: `⟨xⁿ, y⟩_c = ⟨x, y⟩_cⁿ`,
@@ -180,9 +158,9 @@ additively `⟨n x, y⟩_c = n⟨x, y⟩_c` for `n ∈ ℤ`. -/
 @[simp]
 lemma pairing_zpow_left (hc : ParallelogramLaw c) {T : Over S} (x y : T ⟶ G) (n : ℤ) :
     pairing c (x ^ n) y = pairing c x y ^ n := by
-  have h := QuadraticMap.polar_zsmul_left_of_parallelogram (normPullback_parallelogram hc T)
-    (normPullback_zero c T) n (Additive.ofMul x) (Additive.ofMul y)
-  rw [← ofMul_zpow, polar_normPullback, polar_normPullback, ← ofMul_zpow] at h
+  have h := QuadraticMap.polar_zsmul_left_of_parallelogram (normalizedPullback_parallelogram hc T)
+    (normalizedPullback_zero c T) n (Additive.ofMul x) (Additive.ofMul y)
+  rw [← ofMul_zpow, polar_normalizedPullback, polar_normalizedPullback, ← ofMul_zpow] at h
   exact Additive.ofMul.injective h
 
 /-- The pairing is inverted by inverting the point in its first argument:
@@ -203,10 +181,10 @@ theorem mem_pairingKernel_pow (hc : ParallelogramLaw c) {T : Over S} {z : T ⟶ 
 `⟨x + n y, z⟩_c = (1 − n)⟨x, z⟩_c + n⟨x + y, z⟩_c` for `n ∈ ℤ`. -/
 lemma pairing_mul_zpow_left (hc : ParallelogramLaw c) {T : Over S} (x y z : T ⟶ G) (n : ℤ) :
     pairing c (x * y ^ n) z = pairing c x z ^ (1 - n) * pairing c (x * y) z ^ n := by
-  have h := QuadraticMap.polar_add_zsmul_left_of_parallelogram (normPullback_parallelogram hc T)
-    (Additive.ofMul x) (Additive.ofMul y) (Additive.ofMul z) n
-  rw [← ofMul_zpow, ← ofMul_mul, ← ofMul_mul, polar_normPullback, polar_normPullback,
-    polar_normPullback, ← ofMul_zpow, ← ofMul_zpow, ← ofMul_mul] at h
+  have h := QuadraticMap.polar_add_zsmul_left_of_parallelogram
+    (normalizedPullback_parallelogram hc T) (Additive.ofMul x) (Additive.ofMul y)
+    (Additive.ofMul z) n
+  simp only [← ofMul_zpow, ← ofMul_mul, polar_normalizedPullback] at h
   exact Additive.ofMul.injective h
 
 /-- **Shifts of adjoint endomorphisms are adjoint.** Let `f` and `g` be endomorphisms of `G` such
@@ -278,8 +256,7 @@ multiplication `[m]` by `m ∈ ℕ` is the `m²`-th power: `[m]^*c = c^{m²}`, a
 `[m]^*c = m²c`. -/
 lemma pullback_pow_id_of_subsingleton [Subsingleton (LineBundleClass S)]
     (hc : ParallelogramLaw c) (m : ℕ) : pullback (𝟙 G ^ m).left c = c ^ (m ^ 2) :=
-  -- The class pulled back along the unit section lives on the base, whose Picard group is trivial.
-  hc.pullback_pow_id_of_unit_eq_one (Subsingleton.elim (α := LineBundleClass S) _ _) m
+  hc.pullback_pow_id_of_unit_eq_one (pullback_one_left_eq_one c) m
 
 end UnitTrivial
 

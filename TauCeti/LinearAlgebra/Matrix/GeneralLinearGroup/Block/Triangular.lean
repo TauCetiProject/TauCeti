@@ -45,6 +45,9 @@ standard subgroups of `GL n R` cut out by entry conditions.
 
 * `TauCeti.comap_generalLinearGroupMap_unitriangularSubgroup`: along an injective ring
   homomorphism, a matrix is block upper unitriangular exactly when its image is.
+* `TauCeti.map_generalLinearGroupMap_unitriangularSubgroup`: along any ring homomorphism, a block
+  upper unitriangular matrix in the image of `GL n R` is the image of a block upper unitriangular
+  matrix.
 * `TauCeti.unitriangularSubgroup_le_blockTriangularGroup`: block upper unitriangular matrices
   are block upper triangular.
 * `TauCeti.conj_mem_unitriangularSubgroup`,
@@ -76,6 +79,8 @@ standard subgroups of `GL n R` cut out by entry conditions.
   stays block triangular for any ranking `b'` whose strict inequalities between indices with the
   same label are strict inequalities of `b`.
 * `TauCeti.diagGL_mem_leviSubgroup`: every invertible diagonal matrix lies in the Levi subgroup.
+* `TauCeti.eq_of_unitriangular_mul_levi_mul_unitriangular_eq`: the factors of a product of a block
+  upper unitriangular, a block diagonal and a block lower unitriangular matrix are unique.
 * `TauCeti.leviSubgroup_const`, `TauCeti.parahoricSubgroup_const`: for a constant labelling the
   Levi and parahoric subgroups are all of `GL n R`.
 * `Matrix.GeneralLinearGroup.smul_pi_le_pi_iff`: `g ∈ GL n R` maps the vectors with coordinates
@@ -179,6 +184,28 @@ theorem comap_generalLinearGroupMap_unitriangularSubgroup {S : Type*} [CommRing 
   ext g
   simp only [Subgroup.mem_comap, mem_unitriangularSubgroup, GeneralLinearGroup.val_map_apply,
     blockUnitriangular_map_iff f hf]
+
+/-- Along any ring homomorphism `f : R →+* S`, the images of the block upper unitriangular matrices
+over `R` are the block upper unitriangular matrices over `S` that are images of invertible matrices
+over `R`. -/
+theorem map_generalLinearGroupMap_unitriangularSubgroup {S : Type*} [CommRing S] (f : R →+* S) :
+    (unitriangularSubgroup lev R).map (GeneralLinearGroup.map f) =
+      unitriangularSubgroup lev S ⊓ (GeneralLinearGroup.map f).range := by
+  refine le_antisymm ?_ ?_
+  · rintro _ ⟨u, hu, rfl⟩
+    exact ⟨by simpa using ((mem_unitriangularSubgroup lev).1 hu).map f, u, rfl⟩
+  rintro _ ⟨hq, q, rfl⟩
+  have hq' := blockUnitriangular_iff_forall_le.1 ((mem_unitriangularSubgroup lev).1 hq)
+  -- `q` need not be unitriangular, so replace its entries on and below the diagonal blocks by
+  -- those of `1`; the image is unchanged, as there the image of `q` agrees with `1` already
+  let U : Matrix n n R := of fun i j ↦ if lev i < lev j then q i j else (1 : Matrix n n R) i j
+  have hU : U.BlockUnitriangular lev :=
+    blockUnitriangular_iff_forall_le.2 fun i j hji ↦ by simp [U, not_lt.2 hji]
+  refine ⟨GeneralLinearGroup.mk'' U hU.isUnit_det, (mem_unitriangularSubgroup lev).2 hU, ?_⟩
+  ext i j
+  by_cases hij : lev i < lev j
+  · simp [U, hij]
+  · simpa [U, hij, Matrix.one_apply, apply_ite f] using (hq' i j (not_lt.1 hij)).symm
 
 variable {lev}
 
@@ -437,6 +464,28 @@ theorem leviSubgroup_const (c : α) (R : Type*) [CommRing R] :
 theorem parahoricSubgroup_const [LinearOrder α] (c : α) (I : Ideal R) :
     parahoricSubgroup (fun _ : n ↦ c) I = ⊤ :=
   eq_top_iff.mpr fun _ _ ↦ (mem_parahoricSubgroup _ I).2 fun _ _ h ↦ (lt_irrefl c h).elim
+
+variable {τ} in
+/-- **Uniqueness of the block `UDL` factorization.** An invertible matrix is in at most one way a
+product of a block upper unitriangular, a block diagonal and a block lower unitriangular matrix. -/
+theorem eq_of_unitriangular_mul_levi_mul_unitriangular_eq [LinearOrder α]
+    {u u' d d' l l' : GL n R}
+    (hu : u ∈ unitriangularSubgroup τ R) (hd : d ∈ leviSubgroup τ R)
+    (hl : l ∈ unitriangularSubgroup (OrderDual.toDual ∘ τ) R)
+    (hu' : u' ∈ unitriangularSubgroup τ R) (hd' : d' ∈ leviSubgroup τ R)
+    (hl' : l' ∈ unitriangularSubgroup (OrderDual.toDual ∘ τ) R)
+    (h : u * d * l = u' * d' * l') : u = u' ∧ d = d' ∧ l = l' := by
+  -- The inverses of the two products are block `LDU` factorizations.
+  have hD {g : GL n R} (hg : g ∈ leviSubgroup τ R) :
+      (g : Matrix n n R).BlockTriangular (OrderDual.toDual ∘ τ) :=
+    blockTriangular_val_of_mem_leviSubgroup (by rwa [leviSubgroup_toDual])
+  obtain ⟨h₁, h₂, h₃⟩ := eq_of_blockLDU_eq ((mem_unitriangularSubgroup _).1 (inv_mem hl))
+    (blockTriangular_val_of_mem_leviSubgroup (inv_mem hd)) (hD (inv_mem hd))
+    ((mem_unitriangularSubgroup _).1 (inv_mem hu)) ((mem_unitriangularSubgroup _).1 (inv_mem hl'))
+    (blockTriangular_val_of_mem_leviSubgroup (inv_mem hd')) (hD (inv_mem hd'))
+    ((mem_unitriangularSubgroup _).1 (inv_mem hu')) (isUnits_det_units d⁻¹)
+    (by simpa only [_root_.mul_inv_rev, mul_assoc, Units.val_mul] using congrArg (Units.val ·⁻¹) h)
+  exact ⟨inv_injective (Units.ext h₃), inv_injective (Units.ext h₂), inv_injective (Units.ext h₁)⟩
 
 end Parahoric
 

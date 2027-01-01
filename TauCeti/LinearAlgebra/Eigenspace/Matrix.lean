@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.LinearAlgebra.Eigenspace.Decomposition
+public import Mathlib.Algebra.Field.Subfield.Defs
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.Eigenspace.Matrix
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
@@ -121,6 +122,9 @@ the inverse of an invertible matrix.
   `Q : GL n K` and the generalized eigenspaces of `X` span, so do those of `Y`.
 * `Matrix.GeneralLinearGroup.iSup_maxGenEigenspace_inv_eq_top`: if the generalized eigenspaces of
   `A : GL n K` span, so do those of `A⁻¹`.
+* `Matrix.eq_smul_one_of_sub_smul_one_mul_eq_zero`: over a field of characteristic zero with a
+  subfield `F`, if `(M - ρ₁ • 1) * (M - ρ₂ • 1) = 0` with `ρ₁ ∉ F`, `ρ₂ ∈ F`, and `M.trace ∈ F`,
+  then `M = ρ₂ • 1`.
 
 ## Main definitions
 
@@ -656,5 +660,16 @@ theorem trace_eq_of_sub_smul_one_mul_eq_zero
   rw [← trace_mulVecLin_eq]
   exact Module.End.trace_eq_of_sub_smul_one_mul_eq_zero
     (mulVecLin_sub_smul_one_mul_eq_zero h) hρ
+
+/-- Over a field `K` of characteristic zero with a subfield `F`, if a square matrix `M` satisfies
+`(M - ρ₁ • 1) * (M - ρ₂ • 1) = 0` with `ρ₁ ∉ F`, `ρ₂ ∈ F`, and `M.trace ∈ F`, then `M = ρ₂ • 1`.
+This is the matrix form of `Module.End.eq_smul_one_of_sub_smul_one_mul_eq_zero`. -/
+theorem eq_smul_one_of_sub_smul_one_mul_eq_zero
+    {K n : Type*} [Field K] [CharZero K] [Fintype n] [DecidableEq n] (F : Subfield K)
+    {M : Matrix n n K} {ρ₁ ρ₂ : K} (hρ₁ : ρ₁ ∉ F) (hρ₂ : ρ₂ ∈ F) (htr : M.trace ∈ F)
+    (h : (M - ρ₁ • 1) * (M - ρ₂ • 1) = 0) : M = ρ₂ • 1 := by
+  have heq := Module.End.eq_smul_one_of_sub_smul_one_mul_eq_zero F hρ₁ hρ₂
+    (by rwa [trace_mulVecLin_eq]) (mulVecLin_sub_smul_one_mul_eq_zero h)
+  exact mulVecLin_injective (by simpa [mulVecLin_one, Module.End.one_eq_id] using heq)
 
 end Matrix

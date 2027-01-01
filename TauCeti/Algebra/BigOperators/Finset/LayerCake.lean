@@ -6,11 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Algebra.Group.Submonoid.Defs
 public import Mathlib.Data.Finset.Lattice.Fold
 public import Mathlib.Data.Int.Interval
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.Group.Submonoid.BigOperators
 import Mathlib.Algebra.Module.BigOperators
+import Mathlib.Data.Set.Finite.Lattice
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Algebra.BigOperators.Intervals
@@ -45,7 +48,9 @@ weighted sum of the sequence, and similarly for a bilinear form in the sums over
   is at most `K`.
 * `Finset.sum_Ioc_card_filter_le`: `∑_{a < j ≤ b} #{i ∈ s | j ≤ wᵢ} = ∑_{i ∈ s} (wᵢ - a)` for
   integers `wᵢ` in `[a, b]`; `Finset.sum_Ioc_sum_filter_le` is the version with a weight `dᵢ` for
-  each index.
+  each index, and `AddSubmonoid.sum_zsmul_mem_of_forall_sum_filter_le_mem` deduces that a submonoid
+  contains `∑_{i ∈ s} wᵢ dᵢ` from its containing the sums of the `dᵢ` with `j ≤ wᵢ` for every
+  integer `j`, and `-∑_{i ∈ s} dᵢ`.
 * `Finset.sum_sum_min_eq_sum_card_filter_mul_card_filter` counts pairs from two families at
   each level up to any bound on their pairwise minima.
 * `Finset.sum_sum_min_eq_sum_sq_card_filter` specializes this count to a single family,
@@ -111,6 +116,24 @@ theorem sum_Ioc_sum_filter_le {M : Type*} [AddCommGroup M] (d : ι → M) {w : �
   have h := sum_Ioc_ite_le_eq_sub (R := ℤ) (ha i hi) (hb i hi)
   rw [Int.cast_id, Int.cast_id] at h
   simp_rw [← h, Finset.sum_smul, ite_smul, one_smul, zero_smul]
+
+/-- **Layer-cake summation in a submonoid.** Let `S` be a submonoid of an abelian group, and let
+`wᵢ` be integers. If `S` contains the sum of the `dᵢ` with `j ≤ wᵢ` for every integer `j`, and the
+negative of the sum of all `dᵢ`, then it contains `∑ᵢ wᵢ dᵢ`. -/
+theorem _root_.AddSubmonoid.sum_zsmul_mem_of_forall_sum_filter_le_mem {M : Type*} [AddCommGroup M]
+    (S : AddSubmonoid M) {d : ι → M} {w : ι → ℤ} (h : ∀ j : ℤ, ∑ i ∈ s with j ≤ w i, d i ∈ S)
+    (hneg : -∑ i ∈ s, d i ∈ S) : ∑ i ∈ s, w i • d i ∈ S := by
+  -- The integers `wᵢ` lie in an interval `[a, b]` with `a = -n ≤ 0`.
+  obtain ⟨a, ha⟩ := ((s.finite_toSet.image w).insert 0).bddBelow
+  obtain ⟨b, hb⟩ := (s.finite_toSet.image w).bddAbove
+  obtain ⟨n, rfl⟩ := Int.exists_eq_neg_ofNat (ha (.inl rfl))
+  have hcake := s.sum_Ioc_sum_filter_le d (fun i hi ↦ ha (.inr ⟨i, hi, rfl⟩))
+    fun i hi ↦ hb ⟨i, hi, rfl⟩
+  have key : ∑ i ∈ s, w i • d i =
+      ∑ j ∈ Ioc (-(n : ℤ)) b, ∑ i ∈ s with j ≤ w i, d i + n • -∑ i ∈ s, d i := by
+    simp [hcake, add_smul, sum_add_distrib, ← smul_sum]
+  rw [key]
+  exact S.add_mem (S.sum_mem fun j _ ↦ h j) (S.nsmul_mem hneg n)
 
 /-- **Layer-cake counting for integers.** If every `wᵢ` with `i ∈ s` lies in `[a, b]`, then
 counting at each level `j` with `a < j ≤ b` the indices with `j ≤ wᵢ` gives `∑_{i ∈ s} (wᵢ - a)`. -/

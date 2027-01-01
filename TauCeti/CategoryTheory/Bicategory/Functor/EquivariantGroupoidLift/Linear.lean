@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.MapActions
+public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.Normalized
 public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.Pullback.Basic
 public import TauCeti.CategoryTheory.Linear.LinearFunctor
 
@@ -67,6 +68,15 @@ instance linear_transportEquivalence_functor [IsLinear R L] {p q : Γ} (g : p �
 /-- A lift is scalar-linear precisely when all its actual fiber transport functors are. -/
 lemma isLinear_iff : IsLinear R L ↔ ∀ (p q : Γ) (g : p ⟶ q), (L.transport g).Linear R :=
   ⟨fun _ _ _ _ => inferInstance, fun h => ⟨fun g => h _ _ g⟩⟩
+
+/-- The lift reconstructed from normalized transport data is scalar-linear precisely when the given
+transport functors are. -/
+lemma isLinear_toLift_iff (N : NormalizedTransport Γ actions) :
+    IsLinear R N.toLift ↔ ∀ (p q : Γ) (g : p ⟶ q), (N.transport g).Linear R := by
+  rw [isLinear_iff]
+  exact forall_congr' fun p => forall_congr' fun q => forall_congr' fun g =>
+    ⟨fun _ => Functor.linear_of_iso R (N.toLiftTransportIso g),
+      fun _ => Functor.linear_of_iso R (N.toLiftTransportIso g).symm⟩
 
 section JointPresentation
 

@@ -21,7 +21,7 @@ import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 
 This file collects integration results for finite product measures. In addition to the lower
 integral product formula, it gives a Fubini identity obtained by refreshing two coordinates with
-independent samples.
+independent samples. It also integrates sums of a kernel over pairs of coordinates.
 
 The `ℝ≥0∞`-valued companion of Mathlib's `MeasureTheory.integral_fintype_prod_eq_prod`: over
 `MeasureTheory.Measure.pi`, the lower integral of a product `∏ i, f i (x i)` of functions each
@@ -46,6 +46,10 @@ summing these bounds controls the difference of the product integrals.
 
 ## Main statements
 
+* `MeasureTheory.Integrable.integrable_and_integral_sum_Ioi_eval_pair`: for a probability measure
+  `μ` and a kernel
+  `f` integrable under `μ.prod μ`, the sum `∑_{i<j} f (x i, x j)` is integrable under the product
+  of copies of `μ`. Its integral is the number of pairs times the integral of `f`.
 * `TauCeti.lintegral_fintype_prod_eq_prod`: the product formula, for measurable factors.
 * `TauCeti.lintegral_fintype_prod_eq_prod₀`: the same for almost everywhere measurable factors.
 * `TauCeti.lintegral_pi_comp_equiv`: relabelling the coordinates along a bijection of the index
@@ -853,5 +857,31 @@ theorem norm_integral_pi_sub_integral_pi_le_of_ae_slice_le
   simpa [F, ρ] using h univ
 
 end Replacement
+
+open Finset in
+/-- Summing an integrable kernel over pairs of independent samples gives an integrable
+function whose integral is the number of pairs times the integral of the kernel. -/
+theorem _root_.MeasureTheory.Integrable.integrable_and_integral_sum_Ioi_eval_pair
+    {X E : Type*} [MeasurableSpace X]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure X} [IsProbabilityMeasure μ]
+    {f : X × X → E} (hf : Integrable f (μ.prod μ)) (ι : Type*) [Fintype ι]
+    [Preorder ι] [LocallyFiniteOrderTop ι] :
+    Integrable (fun x : ι → X ↦ ∑ i, ∑ j ∈ Ioi i, f (x i, x j)) (Measure.pi fun _ ↦ μ) ∧
+      ∫ x : ι → X, ∑ i, ∑ j ∈ Ioi i, f (x i, x j) ∂Measure.pi (fun _ ↦ μ) =
+        (∑ i : ι, #(Ioi i)) • ∫ p, f p ∂μ.prod μ := by
+  have hp (i j : ι) (hj : j ∈ Ioi i) :=
+    measurePreserving_eval_pair (fun _ : ι ↦ μ) (mem_Ioi.mp hj).ne
+  have hi (i j : ι) (hj : j ∈ Ioi i) :
+      Integrable (fun x : ι → X ↦ f (x i, x j)) (Measure.pi fun _ ↦ μ) :=
+    (hp i j hj).integrable_comp_of_integrable hf
+  have hs (i : ι) := integrable_finsetSum (Ioi i) (hi i)
+  refine ⟨integrable_finsetSum _ (fun i _ ↦ hs i), ?_⟩
+  rw [integral_finsetSum _ (fun i _ ↦ hs i), sum_smul]
+  refine sum_congr rfl fun i _ ↦ ?_
+  rw [integral_finsetSum _ (hi i), ← sum_const]
+  refine sum_congr rfl fun j hj ↦ ?_
+  have h := hp i j hj
+  rw [← h.map_eq] at hf ⊢
+  exact (integral_map h.measurable.aemeasurable hf.aestronglyMeasurable).symm
 
 end TauCeti

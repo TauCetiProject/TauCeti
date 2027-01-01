@@ -72,14 +72,17 @@ the discrete topology imposed by `TauCeti.ForcedDiscrete`, is a discrete `Gal(L/
   `Field.absoluteGaloisGroup K`, and
   `RingEquiv.topologicalAbelianizationCongr_algAutCongrContinuousMulEquiv_mk` for its action on
   classes in the topological abelianization.
-* `RingEquiv.conjAbsoluteGaloisGroup`: that conjugation for a ring automorphism of
-  `AlgebraicClosure F` preserving `F`, as an automorphism of `Field.absoluteGaloisGroup F`, with
-  inverse `RingEquiv.conjAbsoluteGaloisGroup_symm`.
+* `RingEquiv.conjAbsoluteGaloisGroup`: that conjugation for a ring isomorphism
+  `AlgebraicClosure F ≃+* AlgebraicClosure F'` carrying `F` onto `F'`, as an isomorphism
+  `Field.absoluteGaloisGroup F ≃ₜ* Field.absoluteGaloisGroup F'`, with inverse
+  `RingEquiv.conjAbsoluteGaloisGroup_symm`.
 * `AlgEquiv.eq_of_eq_on_basis`: a `K`-algebra automorphism of `E` fixing `algebraMap F E (b i)`
   for every vector of a `K`-basis `b` of `F` fixes `algebraMap F E` pointwise.
 * `AlgEquiv.eventually_fix_algebraMap_of_finite`: for a finite-dimensional extension `F/K` inside
   `E` whose image is integral over `M`, automorphisms of `E/M` near `1` in the Krull topology fix
   `algebraMap F E` pointwise for any `g : Gal(E/K)` agreeing with them on `E`.
+* `MonoidHom.continuous_of_algebraMap_apply_eq`: a homomorphism `Gal(E/M) →* Gal(H/K)` that is
+  compatible with the actions on `H` and `E` is continuous.
 * `AlgEquiv.continuous_restrictScalarsHom`: restriction of scalars `Gal(E/L) →* Gal(E/K)` is
   continuous for the Krull topologies on any tower of fields `E/L/K`.
 * `AlgEquiv.isEmbedding_restrictScalarsHom`: for a tower `Ω / K / F` with `K` algebraic over `F`,
@@ -279,14 +282,14 @@ theorem RingEquiv.algAutCongrContinuousMulEquiv_absoluteGaloisGroup_apply {K' : 
       algAutCongr e eL heL σ :=
   (rfl)
 
-/-- Conjugation `g ↦ σ g σ⁻¹` of `G_F` by a ring automorphism `σ` of `F^alg` restricting to an
-automorphism `τ` of `F`, as an isomorphism of topological groups. This is
-`RingEquiv.algAutCongrContinuousMulEquiv τ σ hσ`, typed as an automorphism of
-`Field.absoluteGaloisGroup F`. -/
-noncomputable abbrev RingEquiv.conjAbsoluteGaloisGroup {F : Type*} [Field F]
-    (τ : F ≃+* F) (σ : AlgebraicClosure F ≃+* AlgebraicClosure F)
-    (hσ : ∀ x : F, σ (algebraMap F (AlgebraicClosure F) x) = algebraMap F _ (τ x)) :
-    Field.absoluteGaloisGroup F ≃ₜ* Field.absoluteGaloisGroup F :=
+/-- Conjugation `g ↦ σ g σ⁻¹` from `G_F` to `G_F'` by a ring isomorphism `σ : F^alg ≃+* F'^alg`
+restricting to an isomorphism `τ : F ≃+* F'`, as an isomorphism of topological groups. This is
+`RingEquiv.algAutCongrContinuousMulEquiv τ σ hσ`, typed as an isomorphism from
+`Field.absoluteGaloisGroup F` to `Field.absoluteGaloisGroup F'`. -/
+noncomputable abbrev RingEquiv.conjAbsoluteGaloisGroup {F F' : Type*} [Field F] [Field F']
+    (τ : F ≃+* F') (σ : AlgebraicClosure F ≃+* AlgebraicClosure F')
+    (hσ : ∀ x : F, σ (algebraMap F (AlgebraicClosure F) x) = algebraMap F' _ (τ x)) :
+    Field.absoluteGaloisGroup F ≃ₜ* Field.absoluteGaloisGroup F' :=
   algAutCongrContinuousMulEquiv τ σ hσ
 
 /-- The underlying `MulEquiv` of `RingEquiv.algAutCongrContinuousMulEquiv` is
@@ -308,11 +311,11 @@ theorem RingEquiv.algAutCongrContinuousMulEquiv_symm {K' L' : Type*} [Field K'] 
       algAutCongrContinuousMulEquiv e.symm eL.symm (symm_apply_algebraMap_of_compat heL) :=
   ContinuousMulEquiv.ext fun g ↦ DFunLike.congr_fun (algAutCongr_symm e eL heL) g
 
-/-- The inverse of the conjugation by `σ` on `G_F` is the conjugation by `σ⁻¹`. -/
+/-- The inverse of the conjugation `G_F ≃ₜ* G_F'` by `σ` is the conjugation by `σ⁻¹`. -/
 @[simp]
-theorem RingEquiv.conjAbsoluteGaloisGroup_symm {F : Type*} [Field F]
-    (τ : F ≃+* F) (σ : AlgebraicClosure F ≃+* AlgebraicClosure F)
-    (hσ : ∀ x : F, σ (algebraMap F (AlgebraicClosure F) x) = algebraMap F _ (τ x)) :
+theorem RingEquiv.conjAbsoluteGaloisGroup_symm {F F' : Type*} [Field F] [Field F']
+    (τ : F ≃+* F') (σ : AlgebraicClosure F ≃+* AlgebraicClosure F')
+    (hσ : ∀ x : F, σ (algebraMap F (AlgebraicClosure F) x) = algebraMap F' _ (τ x)) :
     (conjAbsoluteGaloisGroup τ σ hσ).symm =
       conjAbsoluteGaloisGroup τ.symm σ.symm (symm_apply_algebraMap_of_compat hσ) :=
   algAutCongrContinuousMulEquiv_symm τ σ hσ
@@ -374,24 +377,35 @@ theorem AlgEquiv.eventually_fix_algebraMap_of_finite {M K F E : Type*} [Field M]
       rw [hg, (IntermediateField.mem_fixingSubgroup_iff F' σ).mp hσ _
         (IntermediateField.subset_adjoin M S ⟨i, rfl⟩)]
 
+/-- **A homomorphism of Galois groups that is compatible with the actions is continuous.** Let `M`
+and `H` be fields between `K` and `E`, where all extensions may be transcendental. If
+`φ : Gal(E/M) →* Gal(H/K)` satisfies `φ σ x = σ x` in `E` for `x` in `H`, then `φ` is continuous for
+the Krull topologies. -/
+theorem MonoidHom.continuous_of_algebraMap_apply_eq {K M H E : Type*} [Field K] [Field M] [Field H]
+    [Field E] [Algebra K M] [Algebra K H] [Algebra M E] [Algebra H E] [Algebra K E]
+    [IsScalarTower K M E] [IsScalarTower K H E] (φ : Gal(E/M) →* Gal(H/K))
+    (hφ : ∀ σ x, algebraMap H E (φ σ x) = σ (algebraMap H E x)) : Continuous φ := by
+  refine continuous_of_continuousAt_one _ ?_
+  rw [ContinuousAt, map_one]
+  intro s hs
+  obtain ⟨F, hF, hFs⟩ := (krullTopology_mem_nhds_one_iff K H s).1 hs
+  have : FiniteDimensional K F := hF
+  have hev := AlgEquiv.eventually_fix_algebraMap_of_finite (M := M) (K := K) (F := F) (E := E)
+    fun y ↦ ((IsIntegral.of_finite K y).map (IsScalarTower.toAlgHom K F E)).tower_top
+  rw [Filter.mem_map]
+  filter_upwards [hev] with σ hσ
+  refine hFs ((IntermediateField.mem_fixingSubgroup_iff _ _).2 fun x hx ↦
+    (algebraMap H E).injective ?_)
+  rw [hφ]
+  exact hσ (σ.restrictScalars K) (fun _ ↦ AlgEquiv.restrictScalars_apply ..) ⟨x, hx⟩
+
 /-- **Restriction of scalars is continuous for the Krull topologies.** For any tower of fields
 `E / L / K` (possibly transcendental), `AlgEquiv.restrictScalarsHom K : Gal(E/L) →* Gal(E/K)`
 is continuous for the Krull topologies. -/
 theorem AlgEquiv.continuous_restrictScalarsHom (K L E : Type*) [Field K] [Field L] [Field E]
     [Algebra K L] [Algebra L E] [Algebra K E] [IsScalarTower K L E] :
-    Continuous (AlgEquiv.restrictScalarsHom K : (E ≃ₐ[L] E) →* (E ≃ₐ[K] E)) := by
-  refine continuous_of_continuousAt_one _ ?_
-  rw [ContinuousAt, map_one]
-  intro s hs
-  obtain ⟨F, hFfin, hFs⟩ := (krullTopology_mem_nhds_one_iff K E s).mp hs
-  have : FiniteDimensional K F := hFfin
-  have hev := AlgEquiv.eventually_fix_algebraMap_of_finite (M := L) (K := K) (F := F) (E := E)
-    fun y ↦ ((IsIntegral.of_finite K y).map (IsScalarTower.toAlgHom K F E)).tower_top
-  rw [Filter.mem_map]
-  filter_upwards [hev] with g hg
-  refine hFs ((IntermediateField.mem_fixingSubgroup_iff F _).mpr fun x hx ↦ ?_)
-  exact hg (AlgEquiv.restrictScalarsHom K g)
-    (fun z ↦ by rw [AlgEquiv.restrictScalarsHom_apply, AlgEquiv.coe_restrictScalars]) ⟨x, hx⟩
+    Continuous (AlgEquiv.restrictScalarsHom K : (E ≃ₐ[L] E) →* (E ≃ₐ[K] E)) :=
+  MonoidHom.continuous_of_algebraMap_apply_eq _ fun σ x ↦ by simp
 
 /-- **Restriction of scalars is a topological embedding over an algebraic extension.** For a tower
 of fields `Ω / K / F` with `K` algebraic over `F`, the Krull topology of `Gal(Ω/K)` is induced by

@@ -36,7 +36,8 @@ generalizing `SymmetricAlgebra.lift` and its inverse (`SymmetricAlgebra.lift_sym
 
 Over a `ℚ`-algebra the symmetric algebra has unique divisibility
 (`SymmetricAlgebra.instHasUniqueDiv`), being a `ℚ`-vector space through its scalars.
-The scalars always act faithfully on it (`SymmetricAlgebra.instFaithfulSMul`).
+The scalars always act faithfully on it (`SymmetricAlgebra.instFaithfulSMul`). The symmetric algebra
+of the zero module is the base semiring (`SymmetricAlgebra.algebraMap_bijective_of_subsingleton`).
 -/
 
 public section
@@ -168,6 +169,14 @@ instance instHasUniqueDiv {R M : Type*} [CommRing R] [Algebra ℚ R] [AddCommMon
 /-- The scalars act faithfully on the symmetric algebra: they are a retract of it. -/
 instance instFaithfulSMul : FaithfulSMul R (SymmetricAlgebra R M) :=
   (faithfulSMul_iff_algebraMap_injective R _).2 (algebraMap_leftInverse M).injective
+
+variable (R M) in
+/-- If `M` is the zero module, then the structure map `R → SymmetricAlgebra R M` is bijective. -/
+theorem algebraMap_bijective_of_subsingleton [Subsingleton M] :
+    Function.Bijective (algebraMap R (SymmetricAlgebra R M)) := by
+  have h : (Algebra.ofId R (SymmetricAlgebra R M)).comp algebraMapInv = AlgHom.id R _ :=
+    hom_ext (Subsingleton.elim _ _)
+  exact ⟨(algebraMap_leftInverse M).injective, fun x ↦ ⟨algebraMapInv x, DFunLike.congr_fun h x⟩⟩
 
 end SymmetricAlgebra
 

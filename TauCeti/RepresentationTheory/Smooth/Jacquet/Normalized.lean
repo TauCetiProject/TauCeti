@@ -432,8 +432,9 @@ noncomputable def normalizedJacquetFunctorTransIso :
   have hδ : ((S.modulusChar hSn hq hS r).comp (κ : L →* R))⁻¹ *
       ((N.modulusChar hNn hq h r).comp (ι : M →* P))⁻¹.comp (β.comp κ : L →* M) =
         ((N'.modulusChar hN'n hq h' r).comp (ι' : L →* Q))⁻¹ := MonoidHom.ext fun l ↦ by
-    have key := Subgroup.modulusChar_eq_mul (φ := (φ : P →* M)) hφ hNP (hN'Q.trans hQP) hN hN'
-      hNn hN'n hSn hq h h' hS r (x := ι' l) (p := ι (κ l)) (r := κ l) (hL l) (hι (κ l)).symm
+    have key := Subgroup.modulusChar_eq_mul (φ := (φ : P →* M)) φ.continuous hφ.isOpenMap hNP
+      (hN'Q.trans hQP) hN hN' hNn hN'n hSn hq h h' hS r (x := ι' l) (p := ι (κ l)) (r := κ l)
+      (hL l) (hι (κ l)).symm
     exact ((congrArg (·⁻¹) key).trans (mul_inv_rev _ _)).symm
   twistedJacquetTransIso A (β := β) (κ := κ) (α := subgroupInclusion hQP) (ι' := ι')
     (map_inclusion_subgroupOf_eq_sup_map hQP hN'Q hSR (φ := (φ : P →* M)) (ι := (ι : M →* P)) hι

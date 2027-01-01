@@ -138,6 +138,10 @@ instance applyModule : Module (Hom R C M M) M where
 theorem smul_def (f : Hom R C M M) (m : M) : f • m = f m :=
   rfl
 
+/-- The actions of the base ring on a comodule and on its comodule endomorphisms are compatible. -/
+instance applyIsScalarTower : IsScalarTower R (Hom R C M M) M where
+  smul_assoc := smul_apply
+
 /-- The dual of a comodule is a right module over the ring of comodule endomorphisms, which act
 by precomposition. -/
 instance dualOppositeModule : Module (Hom R C M M)ᵐᵒᵖ (Module.Dual R M) where

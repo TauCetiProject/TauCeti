@@ -129,9 +129,20 @@ theorem mem_closedForms_iff_delBarType_eq_zero (p q : ℕ)
     φ ∈ closedForms E M F p q ↔ (ofComplexManifold E M).delBarType p q φ = 0 :=
   LinearMap.mem_ker
 
+/-- The `∂bar`-closed forms of type `(p,q)` are the kernel of `∂bar` on forms of type `(p,q)`. -/
+theorem closedForms_eq_ker (p q : ℕ) :
+    closedForms E M F p q = LinearMap.ker ((ofComplexManifold E M).delBarType p q) :=
+  (rfl)
+
 /-- No nonzero form is exact in antiholomorphic degree zero. -/
 @[simp]
 theorem exactForms_zero (p : ℕ) : exactForms E M F p 0 = ⊥ := (rfl)
+
+/-- The `∂bar`-exact forms of type `(p, q + 1)` are the image of `∂bar` on forms of type
+`(p,q)`. -/
+theorem exactForms_succ_eq_range (p q : ℕ) :
+    exactForms E M F p (q + 1) = LinearMap.range ((ofComplexManifold E M).delBarType p q) :=
+  (rfl)
 
 /-- Exact forms in positive antiholomorphic degree are derivatives of type forms. -/
 @[simp]
