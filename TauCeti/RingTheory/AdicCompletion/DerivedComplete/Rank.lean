@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Dimension.Basic
 public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
-public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
+public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module.Basic
 import Mathlib.LinearAlgebra.FreeModule.Basic
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import Mathlib.LinearAlgebra.TensorProduct.Basis

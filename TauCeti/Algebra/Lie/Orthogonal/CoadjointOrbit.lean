@@ -37,7 +37,7 @@ of `ν_m` is the group of rotations fixing `m`
 (`TauCeti.mem_stabilizer_specialOrthogonalCoadjointRepresentation_soThreeDualEquiv_iff`).
 
 Over `ℝ`, rotations preserve the dot product, and they act transitively on each sphere about the
-origin (`Matrix.exists_mem_specialOrthogonalGroup_mulVec_eq`). So **the coadjoint orbit of `SO(3)`
+origin (`Matrix.orbit_specialOrthogonalGroup`). So **the coadjoint orbit of `SO(3)`
 through `ν_m` is the sphere of radius `√(m ⬝ᵥ m)`**:
 
 `{Ad*_g ν_m | g ∈ SO(3)} = {ν_p | p ⬝ᵥ p = m ⬝ᵥ m}`
@@ -238,12 +238,8 @@ theorem soThreeDualEquiv_mem_range_specialOrthogonalCoadjointRepresentation_iff
       p ⬝ᵥ p = m ⬝ᵥ m := by
   simp only [specialOrthogonalCoadjointRepresentation_soThreeDualEquiv, Set.mem_range,
     (soThreeDualEquiv ℝ).injective.eq_iff]
-  constructor
-  · rintro ⟨g, rfl⟩
-    exact mem_orthogonalGroup_iff_dotProduct_mulVec.1 g.property.1 m m
-  · intro h
-    obtain ⟨A, hA, hAm⟩ := exists_mem_specialOrthogonalGroup_mulVec_eq (by simp) h.symm
-    exact ⟨⟨A, hA⟩, hAm⟩
+  simpa only [MulAction.mem_orbit_iff, Submonoid.smul_def, smul_eq_mulVec, Set.mem_ofPred_eq]
+    using Set.ext_iff.1 (orbit_specialOrthogonalGroup (by simp) m) p
 
 /-- **The coadjoint orbit of `SO(3)` through `ν_m` is the sphere of radius `√(m ⬝ᵥ m)`**, read in
 `so(3)*` through the dot product. -/

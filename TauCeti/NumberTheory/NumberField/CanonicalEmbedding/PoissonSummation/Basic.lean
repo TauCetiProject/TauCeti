@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.NumberField.CanonicalEmbedding.Basic
 public import TauCeti.Algebra.Module.ZLattice.Covolume
 public import TauCeti.Analysis.Fourier.Poisson.Lattice
+import TauCeti.Analysis.Normed.Group.DiscreteSubgroup
 import TauCeti.LinearAlgebra.SesquilinearForm.Dual.Submodule
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Mult
 
@@ -196,12 +197,10 @@ in the mixed embedding. The assertion also applies to the zero lattice. -/
 theorem exists_pos_le_mixedInner (L : Submodule ℤ (mixedSpace K)) [DiscreteTopology L] :
     ∃ δ > 0, ∀ x : L, x ≠ 0 → δ ≤ mixedInner K x x := by
   classical
-  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp (isOpen_discrete ({0} : Set L)) 0 (by simp)
+  have : DiscreteTopology L.toAddSubgroup := inferInstanceAs (DiscreteTopology L)
+  obtain ⟨ε, hε, hL⟩ := L.toAddSubgroup.exists_pos_le_norm_of_ne_zero
   refine ⟨ε ^ 2, sq_pos_of_pos hε, fun x hx ↦ ?_⟩
-  have hεx : ε ≤ ‖x‖ := le_of_not_gt fun h ↦ hx <| by
-    have := hball (by simpa using h)
-    simpa using this
-  rw [← Submodule.norm_coe] at hεx
+  have hεx : ε ≤ ‖(x : mixedSpace K)‖ := hL x x.property (by simpa using hx)
   exact (pow_le_pow_left₀ hε.le hεx 2).trans (norm_sq_le_mixedInner_self K x)
 
 open NumberField.InfinitePlace in

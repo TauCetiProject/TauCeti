@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Fourier.FiniteAbelian.PontryaginDuality
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 public import TauCeti.Data.ZMod.MulCastHom
 public import TauCeti.NumberTheory.LegendreSymbol.AddCharacter
+import TauCeti.Algebra.Group.AddChar.Equiv
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
 
 /-!
@@ -41,6 +42,11 @@ any fixed nontrivial one.
 * `AddChar.circleEquivComplex_apply`, `AddChar.coe_circleEquivComplex_symm_apply`: Mathlib's
   identification `AddChar.circleEquivComplex` of circle-valued and complex characters of a finite
   group preserves values.
+* `AddChar.image_apply_of_forall_mem_zmultiples`: if `g` generates a finite group `A`, the
+  nontrivial complex characters of `A` take at `g` the values `exp (2πik/|A|)` with `|A| ∤ k`;
+  `AddChar.image_apply_add_apply_neg_of_forall_mem_zmultiples` is the corresponding statement for
+  `ψ g + ψ (-g) = 2 cos (2πk/|A|)`.
+* `AddChar.zmod_apply`: `AddChar.zmod n a b = ZMod.toCircle (a * b)`.
 * `TauCeti.zmodPairing_apply`: `zmodPairing n a b = ZMod.toCircle (a b)`.
 * `TauCeti.zmodPairing_comm`: the pairing is symmetric.
 * `TauCeti.zmodPairing_eq_one_iff`: `e(a b / n) = 1` exactly when `a b = 0`; taking `b = 1`,
@@ -52,6 +58,11 @@ any fixed nontrivial one.
 public section
 
 open Multiplicative AddChar
+
+/-- The character `AddChar.zmod n a` of `ZMod n` takes the value `ZMod.toCircle (a * b)` at `b`. -/
+theorem AddChar.zmod_apply (n : ℕ) [NeZero n] (a b : ZMod n) :
+    zmod n a b = ZMod.toCircle (a * b) := by
+  simp [zmod, ZMod.toCircle, AddCircle.toCircle_addChar]
 
 namespace TauCeti
 
@@ -67,9 +78,8 @@ noncomputable def zmodPairing :
 `zmodPairing n a b = ZMod.toCircle (a b)`. -/
 theorem zmodPairing_apply (a b : Multiplicative (ZMod n)) :
     zmodPairing n a b = ZMod.toCircle (a.toAdd * b.toAdd) := by
-  -- `AddChar.zmod n a` is defined as `b ↦ ZMod.toCircle (a * b)`. A tactic proof, unlike a term
-  -- `rfl`, does not require the body of `zmodPairing` to be exposed.
-  rfl
+  -- `zmodPairing n a b` is by definition `AddChar.zmod n a.toAdd b.toAdd`.
+  exact zmod_apply n a.toAdd b.toAdd
 
 /-- The standard pairing on `ℤ/n` is symmetric. -/
 theorem zmodPairing_comm (a b : Multiplicative (ZMod n)) :
@@ -126,6 +136,55 @@ theorem coe_circleEquivComplex_symm_apply {G : Type*} [AddCommGroup G] [Finite G
     (ψ : AddChar G ℂ) (a : G) : ((circleEquivComplex.symm ψ) a : ℂ) = ψ a :=
   -- `AddChar.circleEquivComplex.symm ψ` sends `a` to `ψ a` with the proof that it has norm one.
   (rfl)
+
+/-- Let `g` generate a finite group `A`. The values at `g` of the nontrivial complex characters `ψ`
+of `A` are the `|A|`-th roots of unity `exp (2πik/|A|)` other than `1`, where `k` runs through the
+integers not divisible by `|A|`. Since `g` generates `A`, the value `ψ g` determines `ψ`. -/
+theorem image_apply_of_forall_mem_zmultiples {A : Type*} [AddGroup A] [Finite A] {g : A}
+    (hg : ∀ a, a ∈ AddSubgroup.zmultiples g) :
+    (fun ψ : AddChar A ℂ ↦ ψ g) '' {0}ᶜ =
+      (fun k : ℤ ↦ Complex.exp ((2 * Real.pi * k / Nat.card A : ℝ) * Complex.I)) ''
+        {k | ¬(Nat.card A : ℤ) ∣ k} := by
+  have : NeZero (Nat.card A) := ⟨Nat.card_pos.ne'⟩
+  -- Transport the characters of `ZMod (Nat.card A)` along the isomorphism sending `g` to `1`.
+  let e : A ≃+ ZMod (Nat.card A) := (zmodAddEquivOfGenerator hg rfl).symm
+  have he : e g = ((1 : ℤ) : ZMod (Nat.card A)) := by simp [e]
+  let Φ (k : ℤ) : AddChar A ℂ := congrLeft e (zmodAddEquiv (k : ZMod (Nat.card A)))
+  have hval (k : ℤ) :
+      Φ k g = Complex.exp ((2 * Real.pi * k / Nat.card A : ℝ) * Complex.I) := by
+    have h' : Φ k g = zmod (Nat.card A) (k : ZMod (Nat.card A)) (e g) := by
+      simp [Φ, circleEquivComplex_apply]
+    rw [h', he, zmod_intCast, Circle.coe_exp, Int.cast_one, mul_one, mul_div_assoc]
+  have hzero (k : ℤ) : Φ k = 0 ↔ (Nat.card A : ℤ) ∣ k := by
+    rw [← ZMod.intCast_zmod_eq_zero_iff_dvd, ← one_eq_zero,
+      map_eq_one_iff _ (congrLeft e).injective, one_eq_zero, EmbeddingLike.map_eq_zero_iff]
+  have hsurj (ψ : AddChar A ℂ) : ∃ k, Φ k = ψ := by
+    obtain ⟨χ, rfl⟩ := (congrLeft e).surjective ψ
+    obtain ⟨a, rfl⟩ := zmodAddEquiv.surjective χ
+    obtain ⟨k, rfl⟩ := ZMod.intCast_surjective a
+    exact ⟨k, rfl⟩
+  ext z
+  constructor
+  · rintro ⟨ψ, hψ, rfl⟩
+    obtain ⟨k, rfl⟩ := hsurj ψ
+    exact ⟨k, fun hk ↦ hψ ((hzero k).2 hk), (hval k).symm⟩
+  · rintro ⟨k, hk, rfl⟩
+    exact ⟨Φ k, fun h ↦ hk ((hzero k).1 h), hval k⟩
+
+/-- Let `g` generate a finite group `A`. The nontrivial complex characters `ψ` of `A` have
+`ψ g + ψ (-g) = 2 cos (2πk/|A|)`, where `k` runs through the integers not divisible by `|A|`. -/
+theorem image_apply_add_apply_neg_of_forall_mem_zmultiples {A : Type*} [AddGroup A] [Finite A]
+    {g : A} (hg : ∀ a, a ∈ AddSubgroup.zmultiples g) :
+    (fun ψ : AddChar A ℂ ↦ ψ g + ψ (-g)) '' {0}ᶜ =
+      (fun k : ℤ ↦ ((2 * Real.cos (2 * Real.pi * k / Nat.card A) : ℝ) : ℂ)) ''
+        {k | ¬(Nat.card A : ℤ) ∣ k} := by
+  have h : (fun ψ : AddChar A ℂ ↦ ψ g + ψ (-g)) =
+      (fun z ↦ z + (starRingEnd ℂ) z) ∘ fun ψ ↦ ψ g := by
+    funext ψ
+    rw [Function.comp_apply, map_neg_eq_inv, inv_apply_eq_conj]
+  rw [h, Set.image_comp, image_apply_of_forall_mem_zmultiples hg, ← Set.image_comp]
+  refine Set.image_congr fun k _ ↦ ?_
+  rw [Function.comp_apply, Complex.add_conj, Complex.exp_ofReal_mul_I_re]
 
 end AddChar
 

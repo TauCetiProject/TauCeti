@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Ergodic.Action.ComponentKernel.Equivariance
-public import TauCeti.MeasureTheory.Group.TranslationStabilizer
+public import TauCeti.MeasureTheory.Group.Translation.Stabilizer
 import TauCeti.Topology.Algebra.Group.Subgroup
 import Mathlib.MeasureTheory.Measure.Haar.Basic
 

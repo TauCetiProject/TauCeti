@@ -40,7 +40,8 @@ ambient group.
 ## Main declarations
 
 * `TauCeti.HopfIdeal.conjugate`: the Hopf ideal of the conjugated closed subgroup.
-* `TauCeti.HopfIdeal.instMulAction`: rational points act on Hopf ideals by conjugation.
+* `TauCeti.HopfIdeal.instMulAction`: rational points act on Hopf ideals by conjugation;
+  `TauCeti.HopfIdeal.mem_stabilizer_iff_conjugate_eq_self` describes the stabilizers.
 * `TauCeti.HopfIdeal.IsNormal.le_conjugate`: rational points normalize a normal closed subgroup.
 * `TauCeti.HopfIdeal.quotientConjugationEquiv`: the coordinate isomorphism between
   conjugate closed subgroups, with formulas in both directions.
@@ -286,6 +287,12 @@ theorem smul_eq_conjugate (g : WithConv (H →ₐ[R] R)) (I : HopfIdeal R H) :
     g • I = I.conjugate g :=
   rfl
 
+/-- A rational point lies in the stabilizer of a Hopf ideal exactly when conjugation by it fixes the
+ideal, that is, when it normalizes the closed subgroup. -/
+theorem mem_stabilizer_iff_conjugate_eq_self {g : WithConv (H →ₐ[R] R)} {I : HopfIdeal R H} :
+    g ∈ MulAction.stabilizer (WithConv (H →ₐ[R] R)) I ↔ I.conjugate g = I := by
+  rw [MulAction.mem_stabilizer_iff, smul_eq_conjugate]
+
 /-- Every rational point normalizes a normal closed subgroup: conjugation by it maps the defining
 ideal into itself. -/
 theorem IsNormal.le_conjugate {I : HopfIdeal R H} (hI : I.IsNormal)
@@ -376,6 +383,17 @@ theorem quotientConjugationEquiv_mk (I J : HopfIdeal R H)
       ((conjugate_eq_comapOfSurjective I g).symm.trans hJ.symm))
   simpa [_root_.CommHopfAlgCat.comp_apply, CommHopfAlgCat.mkQuotient_apply,
     ← HopfAlgebra.pointConjugationBialgEquiv_toAlgHom] using h
+
+/-- The coordinate isomorphism of conjugation and point conjugation on the ambient coordinate ring
+form a commutative square with the quotient maps: conjugation commutes with the embeddings of a
+closed subgroup and its conjugate into the ambient group. -/
+theorem quotientConjugationEquiv_toBialgHom_comp_mkBialgHom (I J : HopfIdeal R H)
+    (g : WithConv (H →ₐ[R] R)) (hJ : J = I.conjugate g) :
+    (I.quotientConjugationEquiv J g hJ).toBialgHom.comp (Bialgebra.Quotient.mkBialgHom J.toIdeal) =
+      (Bialgebra.Quotient.mkBialgHom I.toIdeal).comp
+        (HopfAlgebra.pointConjugationBialgEquiv g).toBialgHom := by
+  ext x
+  simp [← HopfAlgebra.pointConjugationBialgEquiv_toAlgHom]
 
 /-- The inverse coordinate isomorphism pulls back by the inverse conjugation automorphism. -/
 @[simp]
@@ -651,7 +669,7 @@ theorem stabilizer_eq_quotientPointsSubgroup_of_normalizer_eq
     MulAction.stabilizer (WithConv (K →ₐ[R] R)) I =
       CommHopfAlgCat.quotientPointsSubgroup K I (CommAlgCat.of R R) := by
   ext g
-  rw [MulAction.mem_stabilizer_iff, smul_eq_conjugate, conjugate_eq_self_iff_of_normalizer_eq hN]
+  rw [mem_stabilizer_iff_conjugate_eq_self, conjugate_eq_self_iff_of_normalizer_eq hN]
 
 end Normalizer
 
