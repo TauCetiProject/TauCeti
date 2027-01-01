@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ClassGroup
 
 /-!
 # Split squarefree witnesses over a CM field
@@ -116,12 +117,8 @@ theorem one_sub_indicatorOne_mul_inv_mem :
       integralAdeles (𝓞 E) E := by
   rw [one_sub_indicatorOne, indicatorOne_mul_mem_integralAdeles_iff]
   intro w hw
-  rw [HeightOneSpectrum.mem_adicCompletionIntegers]
-  have hmul : (π : 𝔸ᶠ[E]) w * (↑π⁻¹ : 𝔸ᶠ[E]) w = 1 := by
-    rw [← FiniteAdeleRing.mul_apply, π.mul_inv, FiniteAdeleRing.one_apply]
-  have hval := congrArg Valued.v hmul
-  rw [map_mul, map_one, hπ.valued_of_notMem w hw, one_mul] at hval
-  exact le_of_eq hval
+  rw [HeightOneSpectrum.mem_adicCompletionIntegers, valued_coe_units_inv_apply,
+    hπ.valued_of_notMem w hw, inv_one]
 
 end IsSplitSquarefree
 

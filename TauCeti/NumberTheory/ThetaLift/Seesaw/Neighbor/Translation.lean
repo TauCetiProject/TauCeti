@@ -27,9 +27,10 @@ column are thus supported within the places conjugate to those of `P`.
 
 In the intended application — a split prime `N` with `P` holding one place of each conjugate pair
 above `N`, and `ν` a unit of norm `-1` — these translation vectors represent the cosets of the
-neighbour lattice of `TauCeti.ThetaLift.neighborMatrix` modulo its integral points. Here only the
-matrix, its entries and the support of its columns are treated, and the declarations below do not
-need those conditions.
+neighbour lattice of `TauCeti.ThetaLift.neighborMatrix` modulo its integral points (proved in
+`TauCeti.NumberTheory.ThetaLift.Seesaw.Neighbor.Cosets`). Here the axis description of the columns
+(`TauCeti.ThetaLift.neighborTranslation_eq_smul_neighborAxis`) requires `ν` of norm `-1`, while
+the other declarations below do not need those conditions.
 
 ## Main definitions
 
@@ -45,6 +46,10 @@ need those conditions.
 * `TauCeti.ThetaLift.star_neighborTranslation_dotProduct_eq_zero`: the conjugate of the matrix,
   viewed as a vector indexed by row-column pairs, is orthogonal to every such vector that vanishes
   at the places of `P`.
+* `TauCeti.ThetaLift.neighborTranslation_eq_smul_neighborAxis`: when `star η * η = -1`, each
+  column of `neighborTranslation X X'' η y` is a scalar multiple of `neighborAxis`.
+* `TauCeti.ThetaLift.indicatorOne_smul_neighborTranslation`: multiplying by the indicator of
+  `P ∪ conj P` leaves `neighborTranslation X X'' ν y` unchanged.
 
 ## Provenance
 
@@ -176,6 +181,7 @@ theorem neighborTranslation_eq_smul_neighborAxis [DecidableEq X] [DecidableEq X'
 
 omit [Fintype X] [Fintype X'] [Fintype X''] in
 /-- The residue translation `neighborTranslation X X'' ν y` is supported on `P ∪ conj P`. -/
+@[simp]
 theorem indicatorOne_smul_neighborTranslation (P : Finset (HeightOneSpectrum (𝓞 E)))
     (ν : 𝔸ᶠ[E]) (y : X' → P → ZMod N) :
     FiniteAdeleRing.indicatorOne (K := E) ((P : Set (HeightOneSpectrum (𝓞 E))) ∪

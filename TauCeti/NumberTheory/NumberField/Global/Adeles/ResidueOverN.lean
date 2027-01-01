@@ -9,7 +9,6 @@ public import Mathlib.Data.ZMod.Basic
 public import Mathlib.NumberTheory.NumberField.FiniteAdeleRing
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.MulIndicator
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
-import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 
 /-!
@@ -29,6 +28,8 @@ on `P` there is a unique `y : P → ZMod N` making `z - y / N` integral on `P`
 
 * `TauCeti.residueOverN_apply_of_mem`: at a place `w` of `P`, `y / N` is `y_w / N`.
 * `TauCeti.residueOverN_apply_of_notMem`: `y / N` vanishes outside `P`.
+* `TauCeti.mul_residueOverN_mem_integralAdeles`: multiplying `y / N` by any finite adele whose
+  valuation on `P` is at most that of `N` produces an integral finite adele.
 * `TauCeti.exists_sub_residueOverN_mem_iff`: integrality of `z - y / N` on `P` is equivalent to
   integrality of `N * z` on `P` together with `y = b`, for some residue family `b : P → ZMod N`
   depending only on `z` (unique when `N * z` is integral on `P`).
@@ -90,69 +91,26 @@ theorem residueOverN_apply_of_mem (y : P → ZMod N) (w : P) :
     (fun h ↦ (h (Finset.mem_univ w)).elim)]
   exact single_apply_self _ _
 
-/-- Local integrality criterion at a place `w` where `N` is a uniformiser. -/
-private theorem sub_div_natCast_mem_iff_residue {w : HeightOneSpectrum (𝓞 E)}
-    (hval : Valued.v (N : w.adicCompletion E) = WithZero.exp (-1 : ℤ))
-    (x : w.adicCompletion E) (y : ZMod N) :
-    x - algebraMap E (w.adicCompletion E) ((y.val : E) / N) ∈ w.adicCompletionIntegers E ↔
-      (N : w.adicCompletion E) * x ∈ w.adicCompletionIntegers E ∧
-        ∀ (hx : (N : w.adicCompletion E) * x ∈ w.adicCompletionIntegers E),
-          IsLocalRing.residue (w.adicCompletionIntegers E) ⟨_, hx⟩ =
-            (y.val : IsLocalRing.ResidueField (w.adicCompletionIntegers E)) := by
-  have hNne : (N : w.adicCompletion E) ≠ 0 := fun h0 ↦ by
-    rw [h0, map_zero] at hval; exact WithZero.zero_ne_coe hval
-  have hNy_eq : (N : w.adicCompletion E) *
-      algebraMap E (w.adicCompletion E) ((y.val : E) / N) = y.val := by
-    rw [map_div₀, map_natCast, map_natCast, mul_div_cancel₀ _ hNne]
-  have hNy : (N : w.adicCompletion E) *
-      algebraMap E (w.adicCompletion E) ((y.val : E) / N) ∈ w.adicCompletionIntegers E :=
-    hNy_eq ▸ natCast_mem (w.adicCompletionIntegers E) y.val
-  have hres_y : IsLocalRing.residue (w.adicCompletionIntegers E) ⟨_, hNy⟩ =
-      (y.val : IsLocalRing.ResidueField (w.adicCompletionIntegers E)) := by
-    rw [show (⟨_, hNy⟩ : w.adicCompletionIntegers E) = y.val from Subtype.ext hNy_eq, map_natCast]
-  constructor
-  · intro h
-    have hNx : (N : w.adicCompletion E) * x ∈ w.adicCompletionIntegers E := by
-      have h_eq : (N : w.adicCompletion E) * x =
-          (N : w.adicCompletion E) * (x - algebraMap E (w.adicCompletion E) ((y.val : E) / N)) +
-            (N : w.adicCompletion E) * algebraMap E (w.adicCompletion E) ((y.val : E) / N) := by
-        ring
-      rw [h_eq]
-      exact add_mem (mul_mem (natCast_mem _ N) h) hNy
-    exact ⟨hNx, fun hx ↦
-      hres_y ▸ (HeightOneSpectrum.residue_mul_eq_residue_mul_iff hval hx hNy).2 h⟩
-  · rintro ⟨hNx, hres⟩
-    exact (HeightOneSpectrum.residue_mul_eq_residue_mul_iff hval hNx hNy).1
-      ((hres hNx).trans hres_y.symm)
-
-/-- Local version of `exists_sub_residueOverN_mem_iff` at a single finite place `w`. -/
-private theorem exists_sub_div_natCast_mem_iff {w : HeightOneSpectrum (𝓞 E)}
-    (habs : w.asIdeal.absNorm = N)
-    (hval : Valued.v (N : w.adicCompletion E) = WithZero.exp (-1 : ℤ))
-    (x : w.adicCompletion E) :
-    ∃ b : ZMod N, ∀ y : ZMod N,
-      x - algebraMap E (w.adicCompletion E) ((y.val : E) / N) ∈ w.adicCompletionIntegers E ↔
-        (N : w.adicCompletion E) * x ∈ w.adicCompletionIntegers E ∧ b = y := by
-  have hNprime : N.Prime := w.prime_of_absNorm_eq_of_valued_eq_exp_neg_one habs hval
-  have hchar : CharP (IsLocalRing.ResidueField (w.adicCompletionIntegers E)) N :=
-    w.charP_residueField_adicCompletionIntegers_of_absNorm_eq habs hval
-  have : Fact N.Prime := ⟨hNprime⟩
-  have : NeZero N := ⟨hNprime.ne_zero⟩
-  have hcard : Nat.card (IsLocalRing.ResidueField (w.adicCompletionIntegers E)) = N := by
-    rw [w.natCard_residueField_adicCompletionIntegers_eq_absNorm, habs]
-  have : Finite (IsLocalRing.ResidueField (w.adicCompletionIntegers E)) :=
-    Nat.finite_of_card_ne_zero (hcard.symm ▸ hNprime.ne_zero)
-  let : Fintype (IsLocalRing.ResidueField (w.adicCompletionIntegers E)) := Fintype.ofFinite _
-  let f : ZMod N →+* IsLocalRing.ResidueField (w.adicCompletionIntegers E) :=
-    ZMod.castHom (dvd_refl N) _
-  have hbij : Function.Bijective f :=
-    ZMod.castHom_bijective _ (by rw [← Nat.card_eq_fintype_card, hcard])
-  by_cases hNx : (N : w.adicCompletion E) * x ∈ w.adicCompletionIntegers E
-  · obtain ⟨b, hb⟩ := hbij.2 (IsLocalRing.residue (w.adicCompletionIntegers E) ⟨_, hNx⟩)
-    refine ⟨b, fun y ↦ (sub_div_natCast_mem_iff_residue hval x y).trans ?_⟩
-    have hfy : f y = (y.val : IsLocalRing.ResidueField (w.adicCompletionIntegers E)) := by simp [f]
-    simp only [hNx, true_and, forall_const, ← hb, ← hfy, hbij.1.eq_iff]
-  · exact ⟨0, fun y ↦ (sub_div_natCast_mem_iff_residue hval x y).trans (by simp [hNx])⟩
+/-- If a finite adele `a` has valuation at most that of `N` at every place of `P`, then
+`a * residueOverN P N y` is integral. -/
+theorem mul_residueOverN_mem_integralAdeles {a : 𝔸ᶠ[E]}
+    (ha : ∀ w ∈ P, Valued.v (a w) ≤ Valued.v (N : w.adicCompletion E))
+    (y : P → ZMod N) :
+    a * residueOverN P N y ∈ integralAdeles (𝓞 E) E := by
+  rw [mem_integralAdeles]
+  intro w
+  rw [FiniteAdeleRing.mul_apply]
+  by_cases hw : w ∈ P
+  · rw [residueOverN_apply_of_mem y ⟨w, hw⟩, HeightOneSpectrum.mem_adicCompletionIntegers,
+      map_div₀, map_natCast, map_natCast]
+    by_cases hN : (N : w.adicCompletion E) = 0
+    · simp [hN]
+    · have hNne : Valued.v (N : w.adicCompletion E) ≠ 0 := (Valuation.ne_zero_iff _).2 hN
+      rw [map_mul, map_div₀, ← mul_div_assoc, div_le_one₀ (pos_iff_ne_zero.2 hNne)]
+      simpa only [mul_one] using
+        mul_le_mul' (ha w hw) (natCast_mem (w.adicCompletionIntegers E) (y ⟨w, hw⟩).val)
+  · rw [residueOverN_apply_of_notMem y hw, mul_zero]
+    exact zero_mem _
 
 /-- Suppose every place `w ∈ P` has absolute norm `N` and `N` is a uniformiser at `w`. Then for
 any finite adele `z`, there is a residue family `b : P → ZMod N` such that `z - y / N` is
@@ -168,7 +126,8 @@ theorem exists_sub_residueOverN_mem_iff
           integralAdeles (𝓞 E) E ∧ b = y := by
   classical
   choose b hb using fun w : P ↦
-    exists_sub_div_natCast_mem_iff (habs w.val w.property) (hval w.val w.property) (z w.val)
+    w.val.exists_sub_div_natCast_mem_adicCompletionIntegers_iff
+      (habs w.val w.property) (hval w.val w.property) (z w.val)
   refine ⟨b, fun y ↦ ?_⟩
   rw [indicatorOne_mul_mem_integralAdeles_iff, indicatorOne_mul_mem_integralAdeles_iff]
   simp only [Finset.mem_coe, FiniteAdeleRing.sub_apply, FiniteAdeleRing.mul_apply,
