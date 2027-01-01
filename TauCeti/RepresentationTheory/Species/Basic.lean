@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Inserter.Basic
 public import Mathlib.CategoryTheory.Pi.Basic
 public import TauCeti.RepresentationTheory.Species.Tensor.Basic
+import TauCeti.Algebra.Category.FGModuleCat.Zero
 
 /-!
 # Representations of division-ring species
@@ -71,6 +72,18 @@ abbrev arrowAt (i j : ι) : Arrow.{u} where
 /-- Balanced tensor product along the arrow from `i` to `j`. -/
 abbrev tensor (i j : ι) : FGModuleCat.{u} (S.D i) ⥤ FGModuleCat.{u} (S.D j) :=
   (S.arrowAt i j).tensorFunctor ((S.arrowAt i j).finiteLeft_def.mpr (S.finiteLeft i j))
+
+/-- Tensoring along an ordered pair is additive. Specializing the arrow instance
+here keeps both vertex rings in the types used by the representation category. -/
+instance additive_tensor (i j : ι) : (S.tensor i j).Additive :=
+  let add (M : Arrow.{u}) (h : M.FiniteLeft) : (M.tensorFunctor h).Additive := inferInstance
+  add (S.arrowAt i j) ((S.arrowAt i j).finiteLeft_def.mpr (S.finiteLeft i j))
+
+/-- A zero arrow bimodule gives a zero domain for every structure map at that arrow. -/
+theorem isZero_tensor_obj (i j : ι) [Subsingleton (S.M i j)] (X : FGModuleCat.{u} (S.D i)) :
+    Limits.IsZero ((S.tensor i j).obj X) := by
+  rw [FGModuleCat.isZero_iff_subsingleton, ← Module.finrank_eq_zero_iff_of_free (S.D j)]
+  rw [(S.arrowAt i j).finrank_tensorFunctor_obj, Module.finrank_zero_of_subsingleton, zero_mul]
 
 /-- Send a family of vertex spaces to the domains of the structure maps. -/
 abbrev tensorSources : ((i : ι) → FGModuleCat.{u} (S.D i)) ⥤
