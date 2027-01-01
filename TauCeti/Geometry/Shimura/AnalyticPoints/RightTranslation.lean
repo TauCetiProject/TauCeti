@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Shimura.AnalyticPoints.Basic
+public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.LocallySymmetric.Translation
 
 /-!
 # Right translation on the analytic points of a Shimura variety
@@ -63,15 +64,15 @@ variable {D : PureDatum} {K K' K'' : Subgroup D.FiniteAdelicPoints} {g h : D.Fin
 `Sh_K(G, X) → Sh_{K'}(G, X)`, `[x, a]_K ↦ [x, a g]_{K'}`. -/
 def rightTranslation (g : D.FiniteAdelicPoints) (hg : ∀ k ∈ K, g⁻¹ * k * g ∈ K') :
     AnalyticPoints D K → AnalyticPoints D K' :=
-  lift (fun x a ↦ mk K' x (a * g)) fun q x a k hk ↦ by
-    rw [← mk_smul_smul q x (a * g), ← mk_mul_of_mem _ (q • (a * g)) (hg k hk)]
-    simp only [AdelicPoints.rational_smul_def, mul_assoc, mul_inv_cancel_left]
+  AdelicPoints.LocallySymmetricSpace.rightTranslation g hg
 
 /-- Right translation by `g` sends `[x, a]_K` to `[x, a g]_{K'}`. -/
 @[simp]
 theorem rightTranslation_mk (hg : ∀ k ∈ K, g⁻¹ * k * g ∈ K') (x : D.Point)
-    (a : D.FiniteAdelicPoints) : rightTranslation g hg (mk K x a) = mk K' x (a * g) :=
-  lift_mk _ _ x a
+    (a : D.FiniteAdelicPoints) : rightTranslation g hg (mk K x a) = mk K' x (a * g) := by
+  rw [mk_def, mk_def, ← AdelicPoints.LocallySymmetricSpace.mk_def,
+    ← AdelicPoints.LocallySymmetricSpace.mk_def, rightTranslation,
+    AdelicPoints.LocallySymmetricSpace.rightTranslation_mk]
 
 /-! ### The action laws -/
 
@@ -119,27 +120,19 @@ theorem rightTranslation_of_mem (hg : g ∈ K') (hK : K ≤ K') :
 /-- Right translations are open quotient maps; in particular they are continuous and surjective. -/
 theorem isOpenQuotientMap_rightTranslation (hg : ∀ k ∈ K, g⁻¹ * k * g ∈ K') :
     IsOpenQuotientMap (rightTranslation (D := D) g hg) :=
-  (isOpenQuotientMap_mk K).of_comp_iff.1 <| by
-    simpa only [Function.comp_def, rightTranslation_mk, Homeomorph.coe_mulRight, Prod.map, id] using
-      (isOpenQuotientMap_mk K').comp
-        (IsOpenQuotientMap.id.prodMap (Homeomorph.mulRight g).isOpenQuotientMap)
+  AdelicPoints.LocallySymmetricSpace.isOpenQuotientMap_rightTranslation hg
 
 /-- **Right translation is a homeomorphism.** If `K' = g⁻¹ K g`, then `[x, a]_K ↦ [x, a g]_{K'}` is
 a homeomorphism `Sh_K(G, X) ≃ₜ Sh_{K'}(G, X)`, with inverse right translation by `g⁻¹`. -/
 def rightTranslationHomeomorph (g : D.FiniteAdelicPoints) (hg : ∀ k, g⁻¹ * k * g ∈ K' ↔ k ∈ K) :
-    AnalyticPoints D K ≃ₜ AnalyticPoints D K' where
-  toFun := rightTranslation g fun k ↦ (hg k).2
-  invFun := rightTranslation g⁻¹ fun k hk ↦ (hg _).1 <| by simpa [mul_assoc] using hk
-  left_inv s := by cases s; simp
-  right_inv s := by cases s; simp
-  continuous_toFun := (isOpenQuotientMap_rightTranslation _).continuous
-  continuous_invFun := (isOpenQuotientMap_rightTranslation _).continuous
+    AnalyticPoints D K ≃ₜ AnalyticPoints D K' :=
+  AdelicPoints.LocallySymmetricSpace.translate g fun k ↦ (hg k).symm
 
 /-- The homeomorphism of right translation is right translation. -/
 @[simp]
 theorem coe_rightTranslationHomeomorph (hg : ∀ k, g⁻¹ * k * g ∈ K' ↔ k ∈ K) :
     ⇑(rightTranslationHomeomorph g hg) = rightTranslation (D := D) g fun k ↦ (hg k).2 :=
-  (rfl)
+  AdelicPoints.LocallySymmetricSpace.coe_translate fun k ↦ (hg k).symm
 
 /-- The inverse of right translation by `g` is right translation by `g⁻¹`. -/
 @[simp]

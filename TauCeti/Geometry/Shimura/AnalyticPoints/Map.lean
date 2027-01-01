@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Shimura.AnalyticPoints.RightTranslation
+public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.LocallySymmetric.Map
 
 /-!
 # Functoriality of the analytic points of a Shimura variety
@@ -80,16 +81,18 @@ variable {D E F : PureDatum} {K K' : Subgroup D.FiniteAdelicPoints}
 data with `f(K) ⊆ L` induces the map `Sh_K(G, X) → Sh_L(G', X')`, `[x, a]_K ↦ [f x, f a]_L`. -/
 def map (f : D ⟶ E) (hf : ∀ k ∈ K, f.mapFiniteAdelicPoints k ∈ L) :
     AnalyticPoints D K → AnalyticPoints E L :=
-  lift (fun x a ↦ mk L (f.mapPoint x) (f.mapFiniteAdelicPoints a)) fun q x a k hk ↦ by
-    rw [map_mul, mk_mul_of_mem _ _ (hf k hk), PureDatum.Hom.mapPoint_smul,
-      PureDatum.Hom.mapFiniteAdelicPoints_smul, mk_smul_smul]
+  AdelicPoints.LocallySymmetricSpace.map f.comap.hom f.mapPoint
+    (fun q x ↦ by rw [PureDatum.Hom.mapPoint_smul, PureDatum.Hom.mapRationalPoints_apply])
+    fun k hk ↦ by rw [← PureDatum.Hom.mapFiniteAdelicPoints_apply]; exact hf k hk
 
 /-- The map induced by `f` sends `[x, a]_K` to `[f x, f a]_L`. -/
 @[simp]
 theorem map_mk (f : D ⟶ E) (hf : ∀ k ∈ K, f.mapFiniteAdelicPoints k ∈ L) (x : D.Point)
     (a : D.FiniteAdelicPoints) :
-    map f hf (mk K x a) = mk L (f.mapPoint x) (f.mapFiniteAdelicPoints a) :=
-  lift_mk _ _ x a
+    map f hf (mk K x a) = mk L (f.mapPoint x) (f.mapFiniteAdelicPoints a) := by
+  rw [mk_def, mk_def, ← AdelicPoints.LocallySymmetricSpace.mk_def,
+    ← AdelicPoints.LocallySymmetricSpace.mk_def, map, AdelicPoints.LocallySymmetricSpace.map_mk,
+    PureDatum.Hom.mapFiniteAdelicPoints_apply]
 
 /-- The identity morphism of a datum induces the change-of-level map. -/
 @[simp]

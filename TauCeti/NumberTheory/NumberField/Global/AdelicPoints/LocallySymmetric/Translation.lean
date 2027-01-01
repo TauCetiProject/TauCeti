@@ -1,0 +1,190 @@
+/-
+Copyright (c) 2027 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.LocallySymmetric.Basic
+
+/-!
+# Hecke translations of arithmetic locally symmetric spaces
+
+Let `X_U = G(K)\(E × G(𝔸_{K,f})/U)` be the locally symmetric space of an affine group `G` over `K`
+at the level `U`, with archimedean factor `E`. Let `g ∈ G(𝔸_{K,f})` and let `U'` and `U` be levels
+with `g⁻¹ U' g ≤ U`. Since `a u g = a g (g⁻¹ u g)`, right multiplication by `g` on `G(𝔸_{K,f})`
+induces a map
+
+`X_{U'} → X_U`, `[x, a]_{U'} ↦ [x, a g]_U`.
+
+It is an open quotient map, and a homeomorphism `r_g : X_{g U g⁻¹} ≃ X_U` when `U' = g U g⁻¹`. For
+`g = 1` it is the level map. Translation by `g` followed by translation by `h` is translation by
+`g h`, that is, `r_h ∘ r_g = r_{g h}`. So `G(𝔸_{K,f})` acts from the right on the system of all
+levels.
+
+The target level is allowed to be larger than `g⁻¹ U' g`, so that both legs of a Hecke
+correspondence `X_U ← X_{U ∩ g U g⁻¹} → X_U`, `[x, a] ↦ [x, a]` and `[x, a] ↦ [x, a g]`, are maps of
+this form.
+
+If `U` normalizes `U' ≤ U`, then the fibres of `X_{U'} → X_U` are the orbits of `U` acting on
+`X_{U'}` by right translations.
+
+## Main definitions
+
+* `TauCeti.AdelicPoints.LocallySymmetricSpace.rightTranslation`: the map `[x, a]_{U'} ↦ [x, a g]_U`.
+* `TauCeti.AdelicPoints.LocallySymmetricSpace.translate`: the homeomorphism
+  `r_g : X_{U'} ≃ₜ X_U` for `U' = g U g⁻¹`.
+
+## Main results
+
+* `TauCeti.AdelicPoints.LocallySymmetricSpace.rightTranslation_rightTranslation`,
+  `TauCeti.AdelicPoints.LocallySymmetricSpace.translate_trans`: composition.
+* `TauCeti.AdelicPoints.LocallySymmetricSpace.levelMap_rightTranslation`,
+  `TauCeti.AdelicPoints.LocallySymmetricSpace.rightTranslation_levelMap`,
+  `TauCeti.AdelicPoints.LocallySymmetricSpace.translate_levelMap`: translations commute with level
+  maps.
+* `TauCeti.AdelicPoints.LocallySymmetricSpace.levelMap_eq_levelMap_iff`: the fibres of `X_{U'} → X_U`
+  when `U` normalizes `U'`.
+-/
+
+public section
+
+open IsDedekindDomain
+
+namespace TauCeti.AdelicPoints.LocallySymmetricSpace
+
+noncomputable section
+
+variable {R K H : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
+  [IsFractionRing R K] [Semiring H] [HopfAlgebra K H]
+  {E : Type*} [MulAction (WithConv (H →ₐ[K] K)) E]
+  {U U' U'' V V' : Subgroup (FiniteAdelicPoints R K H)} {g h : FiniteAdelicPoints R K H}
+
+/-- **Right translation** by `g ∈ G(𝔸_{K,f})`, for levels with `g⁻¹ U' g ≤ U`: the map
+`X_{U'} → X_U`, `[x, a]_{U'} ↦ [x, a g]_U`. -/
+def rightTranslation (g : FiniteAdelicPoints R K H) (hg : ∀ u ∈ U', g⁻¹ * u * g ∈ U) :
+    LocallySymmetricSpace E U' → LocallySymmetricSpace E U :=
+  lift (fun x a ↦ mk U x (a * g)) fun γ x a u hu ↦ by
+    rw [← mk_smul_smul γ x (a * g), ← mk_mul_of_mem _ (γ • (a * g)) (hg u hu)]
+    simp only [rational_smul_def, mul_assoc, mul_inv_cancel_left]
+
+/-- Right translation by `g` sends `[x, a]_{U'}` to `[x, a g]_U`. -/
+@[simp]
+theorem rightTranslation_mk (hg : ∀ u ∈ U', g⁻¹ * u * g ∈ U) (x : E)
+    (a : FiniteAdelicPoints R K H) : rightTranslation g hg (mk U' x a) = mk U x (a * g) :=
+  lift_mk _ _ x a
+
+/-! ### The action laws -/
+
+/-- Right translation by `1` is the level map. -/
+@[simp]
+theorem rightTranslation_one (h₁ : ∀ u ∈ U', 1⁻¹ * u * 1 ∈ U) :
+    rightTranslation (E := E) 1 h₁ = levelMap fun u hu ↦ by simpa using h₁ u hu := by
+  ext x a
+  simp
+
+/-- Right translation by `g` followed by right translation by `h` is right translation by `g h`. -/
+@[simp]
+theorem rightTranslation_rightTranslation (hg : ∀ u ∈ U'', g⁻¹ * u * g ∈ U')
+    (hh : ∀ u ∈ U', h⁻¹ * u * h ∈ U) (s : LocallySymmetricSpace E U'') :
+    rightTranslation h hh (rightTranslation g hg s) =
+      rightTranslation (g * h) (fun u hu ↦ by simpa [mul_assoc] using hh _ (hg u hu)) s := by
+  cases s
+  simp [mul_assoc]
+
+/-- Right translation followed by a level map is right translation to the larger level. -/
+@[simp]
+theorem levelMap_rightTranslation (hg : ∀ u ∈ U'', g⁻¹ * u * g ∈ U') (hU : U' ≤ U)
+    (s : LocallySymmetricSpace E U'') :
+    levelMap hU (rightTranslation g hg s) = rightTranslation g (fun u hu ↦ hU (hg u hu)) s := by
+  cases s
+  simp
+
+/-- A level map followed by right translation is right translation from the smaller level. -/
+@[simp]
+theorem rightTranslation_levelMap (hU : U'' ≤ U') (hg : ∀ u ∈ U', g⁻¹ * u * g ∈ U)
+    (s : LocallySymmetricSpace E U'') :
+    rightTranslation g hg (levelMap hU s) = rightTranslation g (fun u hu ↦ hg u (hU hu)) s := by
+  cases s
+  simp
+
+/-- Right translation by an element `g` of the target level is the level map. -/
+theorem rightTranslation_of_mem (hg : g ∈ U) (hU : U' ≤ U) :
+    rightTranslation (E := E) g (fun _ hu ↦ mul_mem (mul_mem (inv_mem hg) (hU hu)) hg) =
+      levelMap hU := by
+  ext x a
+  rw [rightTranslation_mk, levelMap_mk, mk_mul_of_mem x a hg]
+
+/-! ### The fibres of the level maps -/
+
+/-- **The fibres of a normal change of level.** If `U` normalizes `U' ≤ U`, then two points of
+`X_{U'}` have the same image in `X_U` exactly when one is the right translate of the other by an
+element of `U`. -/
+theorem levelMap_eq_levelMap_iff (hU : U' ≤ U) (hn : ∀ u ∈ U, ∀ u' ∈ U', u⁻¹ * u' * u ∈ U')
+    {s t : LocallySymmetricSpace E U'} :
+    levelMap hU t = levelMap hU s ↔ ∃ u, ∃ hu : u ∈ U, rightTranslation u (hn u hu) s = t := by
+  cases s
+  simp [levelMap_eq_mk_iff]
+
+/-! ### Translations as homeomorphisms -/
+
+variable [TopologicalSpace E] [ContinuousConstSMul (WithConv (H →ₐ[K] K)) E]
+
+/-- Right translations are open quotient maps; in particular they are continuous and surjective. -/
+theorem isOpenQuotientMap_rightTranslation (hg : ∀ u ∈ U', g⁻¹ * u * g ∈ U) :
+    IsOpenQuotientMap (rightTranslation (E := E) g hg) :=
+  (isOpenQuotientMap_mk E U').of_comp_iff.1 <| by
+    simpa only [Function.comp_def, rightTranslation_mk, Homeomorph.coe_mulRight, Prod.map, id] using
+      (isOpenQuotientMap_mk E U).comp
+        (IsOpenQuotientMap.id.prodMap (Homeomorph.mulRight g).isOpenQuotientMap)
+
+/-- **The Hecke translation** `r_g : X_{U'} ≃ X_U`, `[x, a]_{U'} ↦ [x, a g]_U`, for
+`U' = g U g⁻¹` (given on elements, so that no particular form of the conjugate level is fixed). It
+is a homeomorphism, with inverse right translation by `g⁻¹`. -/
+def translate (g : FiniteAdelicPoints R K H) (hg : ∀ u, u ∈ U' ↔ g⁻¹ * u * g ∈ U) :
+    LocallySymmetricSpace E U' ≃ₜ LocallySymmetricSpace E U where
+  toFun := rightTranslation g fun u ↦ (hg u).1
+  invFun := rightTranslation g⁻¹ fun u hu ↦ (hg _).2 <| by simpa [mul_assoc] using hu
+  left_inv s := by cases s; simp
+  right_inv s := by cases s; simp
+  continuous_toFun := (isOpenQuotientMap_rightTranslation _).continuous
+  continuous_invFun := (isOpenQuotientMap_rightTranslation _).continuous
+
+/-- The Hecke translation by `g` is right translation by `g`. -/
+@[simp]
+theorem coe_translate (hg : ∀ u, u ∈ U' ↔ g⁻¹ * u * g ∈ U) :
+    ⇑(translate (E := E) g hg) = rightTranslation g fun u ↦ (hg u).1 :=
+  (rfl)
+
+/-- The inverse of the Hecke translation by `g` is the Hecke translation by `g⁻¹`. -/
+@[simp]
+theorem translate_symm (hg : ∀ u, u ∈ U' ↔ g⁻¹ * u * g ∈ U) :
+    (translate (E := E) g hg).symm = translate g⁻¹ fun u ↦ by
+      rw [hg]; simp [mul_assoc] :=
+  Homeomorph.ext fun s ↦ (Homeomorph.symm_apply_eq _).2 <| by cases s; simp
+
+/-- The Hecke translation by `1` is the identity. -/
+@[simp]
+theorem translate_one (h₁ : ∀ u, u ∈ U ↔ 1⁻¹ * u * 1 ∈ U) :
+    translate (E := E) 1 h₁ = Homeomorph.refl _ :=
+  Homeomorph.ext fun s ↦ by cases s; simp
+
+/-- **Hecke translations compose**: translating by `g` and then by `h` is translating by `g h`, that
+is, `r_h ∘ r_g = r_{g h}`. -/
+@[simp]
+theorem translate_trans (hg : ∀ u, u ∈ U'' ↔ g⁻¹ * u * g ∈ U')
+    (hh : ∀ u, u ∈ U' ↔ h⁻¹ * u * h ∈ U) :
+    (translate (E := E) g hg).trans (translate h hh) =
+      translate (g * h) fun u ↦ (hg u).trans <| (hh _).trans <| by
+        simp only [mul_inv_rev, mul_assoc] :=
+  Homeomorph.ext fun s ↦ by cases s; simp [mul_assoc]
+
+/-- **Hecke translations commute with level maps**: `r_g ∘ π = π ∘ r_g`. -/
+theorem translate_levelMap (hV : V' ≤ V) (hU : U' ≤ U) (hg : ∀ u, u ∈ V ↔ g⁻¹ * u * g ∈ U)
+    (hg' : ∀ u, u ∈ V' ↔ g⁻¹ * u * g ∈ U') (s : LocallySymmetricSpace E V') :
+    translate g hg (levelMap hV s) = levelMap hU (translate g hg' s) := by
+  simp
+
+end
+
+end TauCeti.AdelicPoints.LocallySymmetricSpace
