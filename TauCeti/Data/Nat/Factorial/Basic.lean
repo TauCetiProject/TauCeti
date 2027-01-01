@@ -18,7 +18,8 @@ import Mathlib.Tactic.Zify
 
 The factorial of a natural number is nonzero. Registering this fact as an instance
 also lets `NeZero.charZero` infer nonvanishing of factorials cast to characteristic-zero
-scalars, so constructions requiring an invertible factorial apply automatically there.
+scalars. In a division ring of characteristic zero these casts are therefore invertible. In a ring
+that is not a division ring they need not be: `2!` is not invertible in `ℤ`.
 
 The file also records `Nat.sq_eq_descFactorial_two_add`, the expansion `n ^ 2 = (n)₂ + n` of a
 square into falling factorials, which converts second factorial moments into second moments;
@@ -41,6 +42,8 @@ and `0 < p`;
 products of factorials in double hypergeometric series;
 `Nat.factorial_add_le_two_pow_mul_factorial_mul_factorial`, `(k + n)! ≤ 2 ^ (k + n) * k ! * n !`,
 which splits the factorial of a sum at the cost of a geometric factor;
+`Nat.factorial_mul_le_two_pow_mul_factorial_pow`, `(r * n)! ≤ 2 ^ (r * r * n) * n ! ^ r`, the
+analogous bound for the factorial of a multiple;
 `Nat.ascFactorial_two_mul_le_pow_add`, `n (n + 1) ⋯ (n + 2k - 1) ≤ (n + k) ^ (2k)`, the inequality
 of arithmetic and geometric means for a rising factorial of even length;
 `Nat.factorial_div_mul_factorial_div_dvd`, `(i / d)! * (j / d)! ∣ ((i + j) / d)!`;
@@ -167,6 +170,22 @@ theorem factorial_add_le_two_pow_mul_factorial_mul_factorial (k n : ℕ) :
   rw [← add_choose_mul_factorial_mul_factorial k n]
   exact Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _ (choose_le_two_pow _ _))
 
+/-- `(r n)! ≤ 2 ^ (r r n) (n!) ^ r`: the multinomial coefficient `(r n)! / (n!) ^ r` is at most
+`2 ^ (r r n)`. -/
+theorem factorial_mul_le_two_pow_mul_factorial_pow (r n : ℕ) :
+    (r * n)! ≤ 2 ^ (r * r * n) * n ! ^ r := by
+  induction r with
+  | zero => simp
+  | succ r ih =>
+    rw [Nat.add_one_mul]
+    calc (r * n + n)! ≤ 2 ^ (r * n + n) * (r * n)! * n ! :=
+          factorial_add_le_two_pow_mul_factorial_mul_factorial (r * n) n
+      _ ≤ 2 ^ (r * n + n) * (2 ^ (r * r * n) * n ! ^ r) * n ! := by gcongr
+      _ = 2 ^ (r * n + n + r * r * n) * n ! ^ (r + 1) := by ring
+      _ ≤ 2 ^ ((r + 1) * (r + 1) * n) * n ! ^ (r + 1) := by
+          gcongr
+          nlinarith [Nat.zero_le (r * n)]
+
 /-- A rising factorial of even length is at most the power of its middle:
 `n (n + 1) ⋯ (n + 2k - 1) ≤ (n + k) ^ (2k)`, an instance of the inequality of arithmetic and
 geometric means. -/
@@ -226,7 +245,8 @@ theorem pow_dvd_factorial_of_mul_le {p m j : ℕ} (hp : 0 < p) (h : p * m ≤ j)
     simpa using Nat.prod_factorial_dvd_factorial_sum (Finset.range m) (fun _ ↦ p)
   exact h1.trans (h2.trans (Nat.factorial_dvd_factorial (by rwa [Nat.mul_comm] at h)))
 
-/-- Factorial divisibility under Euclidean division: `(i / d)! * (j / d)! ∣ ((i + j) / d)!`. -/
+/-- Factorial divisibility under Euclidean division: `(i / d)! * (j / d)! ∣ ((i + j) / d)!`. For
+`d = 0` all three quotients are `0` by convention, and this says `1 ∣ 1`. -/
 theorem factorial_div_mul_factorial_div_dvd (d i j : ℕ) :
     (i / d)! * (j / d)! ∣ ((i + j) / d)! :=
   Nat.dvd_trans (factorial_mul_factorial_dvd_factorial_add (i / d) (j / d))

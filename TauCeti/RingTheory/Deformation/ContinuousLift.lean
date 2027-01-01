@@ -191,6 +191,13 @@ theorem map_augmentation_apply (ρ : ContinuousLift ρbar A) (g : G) :
     GeneralLinearGroup.map (A.augmentation : A.obj.left →+* k) (ρ g) = ρbar g :=
   DFunLike.congr_fun ρ.map_augmentation_comp' g
 
+/-- The powers of `ρ g - 1` reduce to those of `ρbar g - 1`. -/
+theorem map_augmentation_coe_sub_one_pow (ρ : ContinuousLift ρbar A) (g : G) (m : ℕ) :
+    (((ρ g : Matrix n n A.obj.left) - 1) ^ m).map (A.augmentation : A.obj.left →+* k) =
+      ((ρbar g : Matrix n n k) - 1) ^ m := by
+  rw [← RingHom.mapMatrix_apply, map_pow, map_sub, map_one, RingHom.mapMatrix_apply,
+    ← GeneralLinearGroup.val_map_apply, ρ.map_augmentation_apply]
+
 /-- A residual representation admitting a continuous lift is continuous for the discrete topology
 on `k`. -/
 theorem isLocallyConstant_residual (ρ : ContinuousLift ρbar A) : IsLocallyConstant ρbar := by
@@ -440,6 +447,16 @@ theorem coe_truncation_apply (ρ : ContinuousLift ρbar A) (m : ℕ) (g : G)
       (ρ g : Matrix n n A.obj.left).map f :=
   Matrix.ext fun i j ↦ by rw [truncation_apply, Matrix.map_apply, hf]
 
+/-- The truncation at level `m` of `(ρ g - 1) ^ j` is the image of `(ρ g - 1) ^ j` under the
+quotient map `f`. -/
+theorem coe_truncation_apply_sub_one_pow (ρ : ContinuousLift ρbar A) (m : ℕ) (g : G)
+    (f : A.obj.left →ₐ[Λ] (A.truncation m).obj.left)
+    (hf : ∀ x, f x = Ideal.Quotient.mk (maximalIdeal A.obj.left ^ (m + 1)) x) (j : ℕ) :
+    ((ρ.truncation m g : Matrix n n (A.truncation m).obj.left) - 1) ^ j =
+      (((ρ g : Matrix n n A.obj.left) - 1) ^ j).map f := by
+  rw [ρ.coe_truncation_apply m g f hf, ← AlgHom.mapMatrix_apply, ← AlgHom.mapMatrix_apply,
+    map_pow, map_sub, map_one]
+
 /-- The truncations of a continuous lift are compatible with the transition morphisms between the
 truncations of `A`. -/
 @[simp]
@@ -491,31 +508,9 @@ theorem truncation_restrict {H : Type*} [Monoid H] [TopologicalSpace H] (ι : H 
 
 end Truncation
 
+open CompleteLocalAlg (matrix_eq_of_forall_map_mk_eq exists_map_mk_eq)
+
 section Gluing
-
--- The ring underlying `A.truncation m` is `A ⧸ 𝔪_A ^ (m + 1)` by definition of `truncation`. The
--- steps below closed by `exact` or `rfl` across the two use only this identification.
-
-omit [Fintype n] [DecidableEq n] in
-/-- Matrices over `A` with the same reductions modulo all powers `𝔪_A ^ (m + 1)` are equal. -/
-private theorem matrix_eq_of_forall_map_mk_eq {M M' : Matrix n n A.obj.left}
-    (h : ∀ m, M.map (Ideal.Quotient.mk (maximalIdeal A.obj.left ^ (m + 1))) =
-      M'.map (Ideal.Quotient.mk (maximalIdeal A.obj.left ^ (m + 1)))) : M = M' :=
-  Matrix.ext fun i j ↦ CompleteLocalAlg.eq_of_forall_toTruncation_eq fun m ↦ by
-    rw [A.toTruncation_hom_left_hom_apply, A.toTruncation_hom_left_hom_apply]
-    exact congrFun₂ (h m) i j
-
-omit [Fintype n] [DecidableEq n] in
-/-- A family of matrices over the truncations of `A` compatible with the transition morphisms
-consists of the reductions of a matrix over `A`. -/
-private theorem exists_map_mk_eq (x : ∀ m, Matrix n n (A.truncation m).obj.left)
-    (hx : ∀ ⦃m m' : ℕ⦄ (h : m ≤ m'), (x m').map (A.truncationMap h).hom.left.hom = x m) :
-    ∃ M : Matrix n n A.obj.left,
-      ∀ m, M.map (Ideal.Quotient.mk (maximalIdeal A.obj.left ^ (m + 1))) = x m := by
-  choose a ha using fun i j ↦
-    A.exists_forall_toTruncation_eq (fun m ↦ x m i j) fun _ _ h ↦ congrFun₂ (hx h) i j
-  exact ⟨Matrix.of a, fun m ↦ Matrix.ext fun i j ↦
-    (A.toTruncation_hom_left_hom_apply m (a i j)).symm.trans (ha i j m)⟩
 
 variable (ρ : ∀ m, Lift ρbar (A.truncation m))
   (hρ : ∀ ⦃m m' : ℕ⦄ (h : m ≤ m'), Lift.map (A.truncationMap h) (ρ m') = ρ m)

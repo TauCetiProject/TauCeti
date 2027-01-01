@@ -81,8 +81,8 @@ analytic diffeomorphism with derivative `p⁻¹ * q`.
 * `AddCircle.contDiffAt_chartAt_comp_coe`, `AddCircle.hasFDerivAt_chartAt_comp_coe`: a map out of
   `AddCircle p`, lifted to `ℝ` and read in a chart of its target, keeps its smoothness and its
   derivative.
-* `AddCircle.contMDiff_of_comp_prodMap_coe`: a map out of `AddCircle p × X` is `C^n` if its lift to
-  `ℝ × X` is.
+* `AddCircle.contMDiff_of_comp_prodMap_coe`, `AddCircle.contMDiff_of_comp_prodMap_id_coe`: a map out
+  of `AddCircle p × X`, or of `X × AddCircle p`, is `C^n` if its lift to `ℝ × X`, or `X × ℝ`, is.
 * `AddCircle.instLieAddGroup`: `AddCircle p` is an analytic additive Lie group. In particular,
   multiplication by an integer is analytic (`TauCeti.contMDiff_zsmul`).
 * `AddCircle.contMDiff_of_comp_coe_eq`, `AddCircle.hasMFDerivAt_of_comp_coe_eq`: a map
@@ -585,6 +585,15 @@ theorem contMDiff_of_comp_prodMap_coe {n : ℕ∞ω} {f : AddCircle p × X → N
   (((isLocalDiffeomorph_coe p n).prodMap
     (Diffeomorph.refl I' X n).isLocalDiffeomorph).contMDiff_comp_iff
       (QuotientAddGroup.mk_surjective.prodMap Function.surjective_id) le_rfl).1 hf
+
+/-- A map on `X × AddCircle p` is `C^n` if its composite with the quotient map
+`X × ℝ → X × AddCircle p` is. -/
+theorem contMDiff_of_comp_prodMap_id_coe {n : ℕ∞ω} {f : X × AddCircle p → N}
+    (hf : ContMDiff (I'.prod 𝓘(ℝ)) I n (f ∘ Prod.map id ((↑) : ℝ → AddCircle p))) :
+    ContMDiff (I'.prod 𝓘(ℝ)) I n f :=
+  (((Diffeomorph.refl I' X n).isLocalDiffeomorph.prodMap
+    (isLocalDiffeomorph_coe p n)).contMDiff_comp_iff
+      (Function.surjective_id.prodMap QuotientAddGroup.mk_surjective) le_rfl).1 hf
 
 end LocalLift
 

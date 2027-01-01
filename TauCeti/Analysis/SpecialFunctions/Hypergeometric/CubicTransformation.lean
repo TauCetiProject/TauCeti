@@ -13,6 +13,7 @@ import TauCeti.Analysis.Calculus.Deriv.Second
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.Data.Nat.Cast.Field
 
 /-!
 # Cubic transformations of the Gauss function near the origin
@@ -95,6 +96,16 @@ private theorem deriv_deriv_cubicMap {z : ℂ} (hz : 9 * z - 8 ≠ 0) :
   field_simp
   ring
 
+/-- Admissibility of the left lower parameter in DLMF 15.8.31 implies admissibility
+of the right lower parameter. -/
+theorem natCast_ne_neg_two_mul_add_five_sixths {a : ℂ} (ha : ∀ k : ℕ, (k : ℂ) ≠ -(4 * a + 2 / 3)) :
+    ∀ k : ℕ, (k : ℂ) ≠ -(2 * a + 5 / 6) := by
+  have hab : ∀ k : ℕ, (k : ℂ) ≠ -(2 * (2 * a) + 2 * (1 / 3)) := by
+    convert ha using 1
+    ring_nf
+  convert natCast_ne_neg_add_add_half hab using 1
+  ring_nf
+
 /-- **A cubic transformation of the Gauss function** (DLMF 15.8.31), near `0`: if `4a + 2/3` is
 not a nonpositive integer, then
 `F(3a, 3a + 1/2; 4a + 2/3; z) = (1 − 9z/8)^{−2a} F(a, a + 1/2; 2a + 5/6; 27z²(z − 1)/(9z − 8)²)`
@@ -104,9 +115,6 @@ theorem ordinaryHypergeometric_cubic_15_8_31_eventuallyEq {a : ℂ}
     (₂F₁ (3 * a) (3 * a + 1 / 2) (4 * a + 2 / 3) : ℂ → ℂ) =ᶠ[𝓝 0] fun z =>
       (1 - 9 / 8 * z) ^ (-(2 * a)) *
         ₂F₁ a (a + 1 / 2) (2 * a + 5 / 6) (27 * z ^ 2 * (z - 1) / (9 * z - 8) ^ 2) := by
-  -- The third parameter `2a + 5/6` of the right side is not a nonpositive integer either.
-  have hc' : ∀ k : ℕ, (k : ℂ) ≠ -(2 * a + 5 / 6) := fun k hk =>
-    ha (2 * k + 1) (by push_cast; linear_combination 2 * hk)
   refine (mul_comp_eventuallyEq_ordinaryHypergeometric (a := a) (b := a + 1 / 2)
     (c := 2 * a + 5 / 6) (A := 3 * a) (B := 3 * a + 1 / 2)
     (p := fun z => (1 - 9 / 8 * z) ^ (-(2 * a)))
@@ -118,7 +126,7 @@ theorem ordinaryHypergeometric_cubic_15_8_31_eventuallyEq {a : ℂ}
   have h9 : 9 * z - 8 ≠ 0 := fun h => by
     norm_num [show z = 8 / 9 by linear_combination h / 9] at hz₁
   have hF := ordinaryHypergeometric_gaussEquation_of_norm_lt_one a (a + 1 / 2) (2 * a + 5 / 6)
-    hc' hz
+    (natCast_ne_neg_two_mul_add_five_sixths ha) hz
   have hs : 1 - 9 / 8 * z ∈ slitPlane := one_sub_mem_slitPlane_of_norm_lt_one <| by
     rw [norm_mul, show ‖(9 / 8 : ℂ)‖ = 9 / 8 by norm_num]
     linarith

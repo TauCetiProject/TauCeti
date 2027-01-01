@@ -14,6 +14,7 @@ import Mathlib.Data.Set.Card.Arithmetic
 import Mathlib.Tactic.Ring.RingNF
 import TauCeti.Combinatorics.SimpleGraph.Diam
 import TauCeti.Combinatorics.SimpleGraph.Girth
+import TauCeti.Combinatorics.SimpleGraph.InducedBall
 import TauCeti.Combinatorics.SimpleGraph.Metric
 
 /-!
@@ -54,6 +55,12 @@ the cycle at maximal distance from `x`.
 * `SimpleGraph.encard_ball_le_mooreBound`: if all vertices have at most `k` neighbours, then the
   ball `G.ball x (d + 1)` of the vertices `v` with `G.edist v x ≤ d` has at most
   `mooreBound k d` elements.
+* `SimpleGraph.encard_biUnion_ball_le`: under the same hypothesis, at most `|s| * mooreBound k d`
+  vertices `v` satisfy `G.edist v x ≤ d` for some `x ∈ s`.
+* `SimpleGraph.encard_setOf_not_isAcyclic_induce_ball_le`: under the same hypothesis, the vertices
+  `v` such that the ball `G.ball v (r + 1)` of the vertices within distance `r` of `v` does not
+  induce an acyclic graph number at most `mooreBound k r` times the number of vertices on cycles of
+  length at most `2r + 1`.
 * `SimpleGraph.card_le_mooreBound_of_eccent_le`: if all degrees are at most `k` and the
   eccentricity of some vertex is at most `d`, then there are at most `mooreBound k d` vertices.
 * `SimpleGraph.Connected.card_le_mooreBound`: a connected finite graph whose degrees are at most
@@ -212,6 +219,36 @@ theorem encard_ball_le_mooreBound (hdeg : ∀ v, (G.neighborSet v).encard ≤ k)
       _ ≤ mooreBound k d + (k * (k - 1) ^ d : ℕ) :=
           add_le_add ih (encard_setOf_dist_eq_add_one_le hdeg x d)
       _ = mooreBound k (d + 1) := by rw [mooreBound_succ, Nat.cast_add]
+
+/-- If all vertices have at most `k` neighbours, then at most `|s| * mooreBound k d` vertices `v`
+satisfy `G.edist v x ≤ d` for some `x ∈ s`. -/
+theorem encard_biUnion_ball_le (hdeg : ∀ v, (G.neighborSet v).encard ≤ k) (s : Set V) (d : ℕ) :
+    (⋃ x ∈ s, G.ball x (d + 1)).encard ≤ s.encard * mooreBound k d := by
+  obtain hs | hs := s.finite_or_infinite
+  · obtain ⟨t, rfl⟩ := hs.exists_finset_coe
+    calc (⋃ x ∈ t, G.ball x (d + 1)).encard ≤ ∑ x ∈ t, (G.ball x (d + 1)).encard :=
+          set_encard_biUnion_le t _
+      _ ≤ ∑ _x ∈ t, (mooreBound k d : ℕ∞) :=
+          sum_le_sum fun x _ ↦ encard_ball_le_mooreBound hdeg x d
+      _ = (t : Set V).encard * mooreBound k d := by
+          rw [sum_const, nsmul_eq_mul, Set.encard_coe_eq_coe_finsetCard]
+  · rw [hs.encard_eq, ENat.top_mul (by simp [mooreBound_def])]
+    exact le_top
+
+/-- **Vertices with a cycle nearby.** Suppose that all vertices have at most `k` neighbours. The
+vertices `v` such that the vertices within distance `r` of `v` do not induce an acyclic graph number
+at most `mooreBound k r` times the number of vertices that lie on a cycle of length at most
+`2r + 1`. -/
+theorem encard_setOf_not_isAcyclic_induce_ball_le (hdeg : ∀ v, (G.neighborSet v).encard ≤ k)
+    (r : ℕ) :
+    {v | ¬(G.induce (G.ball v (r + 1))).IsAcyclic}.encard ≤
+      {v | ∃ c : G.Walk v v, c.IsCycle ∧ c.length ≤ 2 * r + 1}.encard * mooreBound k r := by
+  have hsub : {v | ¬(G.induce (G.ball v (r + 1))).IsAcyclic} ⊆
+      ⋃ w ∈ {v | ∃ c : G.Walk v v, c.IsCycle ∧ c.length ≤ 2 * r + 1}, G.ball w (r + 1) :=
+    fun v hv ↦ by
+      obtain ⟨w, hw, hc⟩ := exists_isCycle_length_le_of_not_isAcyclic_induce_ball hv
+      exact Set.mem_biUnion hc (mem_ball_comm.1 hw)
+  exact (Set.encard_le_encard hsub).trans (encard_biUnion_ball_le hdeg _ r)
 
 /-- If all degrees are at most `k` and some vertex has eccentricity at most `d`, then the graph
 has at most `mooreBound k d` vertices. -/

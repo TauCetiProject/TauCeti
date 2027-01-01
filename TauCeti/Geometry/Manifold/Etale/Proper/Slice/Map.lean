@@ -115,9 +115,7 @@ theorem contMDiff_mapTotal_actionCategoryPrefunctor
   refine continuous_total_iff.2 ⟨(continuous_source _).congr fun a ↦ (hl a).symm,
     (continuous_target _).congr fun a ↦ (hr a).symm,
     (TauCeti.ActionGroupoid.arrowHomeomorph G N).isInducing.continuous_iff.2 ?_⟩
-  refine ((TauCeti.ActionGroupoid.continuous_label G M).comp
-    (continuous_mapTotal_inducedFunctor _)).prodMk
-      (hτ.comp (continuous_source _)) |>.congr fun a ↦ ?_
+  refine (continuous_label_total σ).prodMk (hτ.comp (continuous_source _)) |>.congr fun a ↦ ?_
   simp only [Function.comp_apply, TauCeti.ActionGroupoid.arrowHomeomorph_apply,
     Prefunctor.mapTotal, actionCategoryPrefunctor_obj]
   exact Prod.ext (actionCategoryPrefunctor_map_hom_hom h a.hom).symm

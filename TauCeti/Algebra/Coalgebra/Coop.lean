@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Coalgebra.Basic
 public import Mathlib.Algebra.Algebra.Equiv
 public import Mathlib.Algebra.Module.Equiv.Opposite
+public import Mathlib.Algebra.Module.Projective
 import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
@@ -192,6 +193,14 @@ theorem linearEquiv_apply [Semiring R] [AddCommMonoid A] [Module R A] (x : Coop 
 theorem linearEquiv_symm_apply [Semiring R] [AddCommMonoid A] [Module R A] (a : A) :
     (linearEquiv R A).symm a = mk a := by
   rfl
+
+instance [Semiring R] [AddCommMonoid A] [Module R A] [Module.Finite R A] :
+    Module.Finite R (Coop A) :=
+  .equiv (linearEquiv R A).symm
+
+instance [Semiring R] [AddCommMonoid A] [Module R A] [Module.Projective R A] :
+    Module.Projective R (Coop A) :=
+  .of_equiv (linearEquiv R A).symm
 
 variable (R A) in
 /-- The canonical `R`-linear equivalence `(Coop A)ᵐᵒᵖ ≃ₗ[R] A`. -/

@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Compactness.SigmaCompact
 public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 import Mathlib.Order.Interval.Set.Infinite
+import TauCeti.Order.Interval.Set.Infinite
 import TauCeti.Topology.Maps.Proper.LocallyCompact
 
 /-!
@@ -82,17 +83,12 @@ theorem IsMorse.exists_finite_isRegularValue_inter_Ioo_nonempty [CompactSpace M]
     ∃ C : Set ℝ, C.Finite ∧ (∀ c ∈ C, IsRegularValue I 𝓘(ℝ) f c) ∧
       ∀ a b, mfderiv I 𝓘(ℝ) f a = 0 → mfderiv I 𝓘(ℝ) f b = 0 → f b < f a →
         (C ∩ Ioo (f b) (f a)).Nonempty := by
-  have hK := hf.finite_setOf_mfderiv_eq_zero
-  -- Choose a regular value for each pair of critical points with different values.
-  have hreg (p : M × M) (hp : f p.2 < f p.1) :
-      ∃ c ∈ Ioo (f p.2) (f p.1), IsRegularValue I 𝓘(ℝ) f c :=
-    hf.exists_isRegularValue_mem_Ioo hp (isClosed_Icc.preimage hf.contMDiff.continuous).isCompact
-  choose! c hc hcreg using hreg
-  refine ⟨c '' (({x | mfderiv I 𝓘(ℝ) f x = 0} ×ˢ {x | mfderiv I 𝓘(ℝ) f x = 0}) ∩
-    {p | f p.2 < f p.1}), ((hK.prod hK).inter_of_left _).image c, ?_, fun a b ha hb hab ↦
-      ⟨c (a, b), mem_image_of_mem c ⟨⟨ha, hb⟩, hab⟩, hc (a, b) hab⟩⟩
-  rintro _ ⟨p, hp, rfl⟩
-  exact hcreg p hp.2
+  obtain ⟨C, hC, hdisj, hsep⟩ :=
+    (hf.finite_setOf_mfderiv_eq_zero.image f).exists_finite_disjoint_inter_Ioo_nonempty
+  refine ⟨C, hC, fun c hc ↦ isRegularValue_iff_notMem_image_criticalPoints.2 ?_,
+    fun a b ha hb ↦ hsep _ (mem_image_of_mem f hb) _ (mem_image_of_mem f ha)⟩
+  rintro ⟨x, hx, rfl⟩
+  exact disjoint_left.1 hdisj hc ⟨x, mem_criticalPoints_iff_mfderiv_eq_zero.1 hx, rfl⟩
 
 /-- Choose the levels before constructing their compact exhaustion. -/
 private theorem IsMorse.exists_regular_levels (hf : IsMorse I f) (hp : IsProperMap f)

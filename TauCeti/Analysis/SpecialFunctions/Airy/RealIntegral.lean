@@ -466,7 +466,7 @@ private theorem tendsto_integral_exp_neg_sq_mul {κ : ℝ} (hκ : 0 < κ) (C : �
         rw [mem_ofPred_eq, Complex.ofReal_re]; positivity)⟩
   have h := (Complex.continuous_re.tendsto _).comp
     ((tendsto_intervalIntegral_smul_cexp_neg_mul_cocompact hκ.le
-      (integrableOn_const (C := (C : ℂ)) (by simp))).comp hR)
+      (integrableOn_const (C := (C : ℂ)) (by simp)) 0).comp hR)
   rw [Complex.zero_re] at h
   refine h.congr fun R => ?_
   have hpt : (fun s : ℝ => cexp (-((R ^ 2 : ℝ) : ℂ) * s) • (C : ℂ)) =

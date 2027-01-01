@@ -73,6 +73,9 @@ then `x = 0`.
 * `TauCeti.padicComplexTateTwistContinuousRep`: the twist on the fixed carrier `ℂ_p`.
 * `TauCeti.padicComplexTateTwist`: the associated bundled Banach representation.
 * `PadicComplex.twist i σ`: the scalar `χ(σ) ^ i ∈ ℂ_p` by which `σ` is twisted in `ℂ_p(i)`.
+* `PadicComplex.tateCharacter K`: the weight-one character with values in `ℂ_[p]ˣ`.
+* `PadicComplex.cyclotomicUnit ι σ`: the value `χ(σ)`, as a unit of a ring `R` receiving a
+  homomorphism `ι : PadicAlgCl p →+* R`.
 * `PadicComplex.twistSpace j m`: the `PadicAlgCl p`-subspace of elements `c : ℂ_[p]` satisfying
   `j g • c = χ(j g) ^ m · c` near `1`, together with `PadicComplex.twistSpaceEquivOfMem`.
 
@@ -81,6 +84,9 @@ then `x = 0`.
 * `TauCeti.padicAlgClContinuousCyclotomicCharacter_apply` and
   `TauCeti.padicComplexTateTwistContinuousRep_apply`: the character and action equations for
   arbitrary `K`.
+* `PadicComplex.map_cyclotomicCharacter_zpow` and `PadicComplex.map_cyclotomicCharacter`: a ring
+  homomorphism `θ : R →+* ℂ_p` with section `ι : PadicAlgCl p →+* R` maps `ι (χ(σ) ^ n)` to
+  `twist n σ`.
 * `PadicComplex.eq_zero_of_forall_twist_mul_smul_eq_of_one_le_mul_norm`: the criterion for
   `ℂ_p(i)` to have no nonzero `G_E`-invariants for `i ≠ 0`.
 * `PadicComplex.eq_zero_of_forall_twist_mul_smul_eq_of_finiteDimensional`: the descent of the
@@ -160,6 +166,58 @@ theorem smul_twist {K : Type*} [Field K] [Algebra ℚ_[p] K] [Algebra K (PadicAl
   rw [twist, ← algEquiv_restrictScalars_smul (R := ℚ_[p])]
   exact smul_algebraMap (R := ℚ_[p]) (A := ℂ_[p]) (AlgEquiv.restrictScalars ℚ_[p] σ) _
 
+/-- The image in `Rˣ` of the value at `σ` of the `p`-adic cyclotomic character, along a ring
+homomorphism `ι : PadicAlgCl p →+* R`. -/
+noncomputable def cyclotomicUnit {R : Type*} [Semiring R]
+    (ι : PadicAlgCl p →+* R) (σ : PadicAlgCl p ≃+* PadicAlgCl p) : Rˣ :=
+  Units.map ((ι.comp (algebraMap ℚ_[p] (PadicAlgCl p))).comp (algebraMap ℤ_[p] ℚ_[p])).toMonoidHom
+    (cyclotomicCharacter (PadicAlgCl p) p σ)
+
+/-- The underlying element of `cyclotomicUnit ι σ` is the image under `ι` of the value at `σ` of
+the cyclotomic character. -/
+@[simp]
+theorem coe_cyclotomicUnit {R : Type*} [Semiring R]
+    (ι : PadicAlgCl p →+* R) (σ : PadicAlgCl p ≃+* PadicAlgCl p) :
+    (cyclotomicUnit ι σ : R) =
+      ι (algebraMap ℚ_[p] (PadicAlgCl p)
+        ((cyclotomicCharacter (PadicAlgCl p) p σ : ℤ_[p]) : ℚ_[p])) := by
+  rw [cyclotomicUnit, Units.coe_map]
+  simp only [RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, RingHom.coe_comp,
+    Function.comp_apply, PadicInt.algebraMap_apply]
+
+/-- The underlying element of `cyclotomicUnit ι σ ^ k` is the image under `ι` of the `k`-th power of
+the value at `σ` of the cyclotomic character. -/
+@[simp low]
+theorem coe_cyclotomicUnit_zpow {R : Type*} [Semiring R]
+    (ι : PadicAlgCl p →+* R) (σ : PadicAlgCl p ≃+* PadicAlgCl p) (k : ℤ) :
+    ((cyclotomicUnit ι σ ^ k : Rˣ) : R) =
+      ι (algebraMap ℚ_[p] (PadicAlgCl p)
+        (((cyclotomicCharacter (PadicAlgCl p) p σ ^ k : ℤ_[p]ˣ) : ℤ_[p]) : ℚ_[p])) := by
+  rw [cyclotomicUnit, ← map_zpow, Units.coe_map]
+  simp only [RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, RingHom.coe_comp,
+    Function.comp_apply, PadicInt.algebraMap_apply]
+
+/-- If `ι : PadicAlgCl p →+* R` is a section of `θ : R →+* ℂ_p` over `PadicAlgCl p`, then `θ` maps
+the image under `ι` of the `n`-th power of the value at `σ` of the cyclotomic character to
+`twist n σ`. -/
+theorem map_cyclotomicCharacter_zpow {R : Type*} [Semiring R]
+    (θ : R →+* ℂ_[p]) (ι : PadicAlgCl p →+* R) (hθ_ι : ∀ a : PadicAlgCl p, θ (ι a) = (a : ℂ_[p]))
+    (σ : PadicAlgCl p ≃+* PadicAlgCl p) (n : ℤ) :
+    θ (ι (algebraMap ℚ_[p] (PadicAlgCl p)
+      (((cyclotomicCharacter (PadicAlgCl p) p σ ^ n : ℤ_[p]ˣ) : ℤ_[p]) : ℚ_[p]))) =
+      twist n σ := by
+  rw [hθ_ι, twist_def, coe_eq, ← IsScalarTower.algebraMap_apply ℚ_[p] (PadicAlgCl p) ℂ_[p]]
+
+/-- If `ι : PadicAlgCl p →+* R` is a section of `θ : R →+* ℂ_p` over `PadicAlgCl p`, then `θ` maps
+the image under `ι` of the value at `σ` of the cyclotomic character to `twist 1 σ`. -/
+theorem map_cyclotomicCharacter {R : Type*} [Semiring R]
+    (θ : R →+* ℂ_[p]) (ι : PadicAlgCl p →+* R) (hθ_ι : ∀ a : PadicAlgCl p, θ (ι a) = (a : ℂ_[p]))
+    (σ : PadicAlgCl p ≃+* PadicAlgCl p) :
+    θ (ι (algebraMap ℚ_[p] (PadicAlgCl p)
+      ((cyclotomicCharacter (PadicAlgCl p) p σ : ℤ_[p]) : ℚ_[p]))) =
+      twist 1 σ := by
+  simpa only [zpow_one] using map_cyclotomicCharacter_zpow θ ι hθ_ι σ 1
+
 /-- The full cyclotomic extension `ℚ_p(μ_{p^∞})` inside `PadicAlgCl p`. -/
 local notation "𝔽" => TauCeti.cyclotomicTower p ℚ_[p] (PadicAlgCl p)
 
@@ -209,6 +267,34 @@ private theorem one_le_mul_norm_one_sub (σ : PadicAlgCl p ≃ₐ[ℚ_[p]] Padic
     sub_mem (one_mem _) (sub_mem (TauCeti.apply_mem_cyclotomicTower σ hw) hw)
   have h := PadicAlgCl.norm_normalizedTrace_le h_mem
   rwa [h_trace, norm_one] at h
+
+/-- A lower bound for the distance of Galois differences from one on `L` holds on its closure
+in `ℂ_p`. -/
+private theorem one_le_mul_norm_one_sub_of_mem_closure
+    {L : IntermediateField ℚ_[p] (PadicAlgCl p)} {C : ℝ}
+    (σ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)
+    (hC : ∀ w ∈ L, 1 ≤ C * ‖1 - (σ w - w)‖) {z : ℂ_[p]}
+    (hz : z ∈ closure (Set.range fun w : L ↦ ((w : PadicAlgCl p) : ℂ_[p]))) :
+    1 ≤ C * ‖1 - (σ • z - z)‖ := by
+  exact closure_minimal (t := {x : ℂ_[p] | 1 ≤ C * ‖1 - (σ • x - x)‖})
+    (Set.range_subset_iff.mpr fun w ↦ by
+      simpa [Set.mem_ofPred_eq, algEquiv_smul_coe, ← coe_one, ← coe_sub]
+        using hC w w.property)
+    (isClosed_le continuous_const (by fun_prop)) hz
+
+/-- On the fixed field of the cyclotomic kernel, a Galois difference cannot equal one. -/
+theorem smul_sub_ne_one_of_forall_smul_eq_ratPadic
+    (σ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) {z : ℂ_[p]}
+    (hz : ∀ τ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p,
+      cyclotomicCharacter (PadicAlgCl p) p τ.toRingEquiv = 1 → τ • z = z) :
+    σ • z - z ≠ 1 := by
+  intro h
+  have hz' := mem_closure_of_forall_smul_eq (E := ⊥) (x := z) fun τ _ ↦ hz τ
+  rw [bot_sup_eq] at hz'
+  have hb := one_le_mul_norm_one_sub_of_mem_closure σ
+    (fun _ hw ↦ one_le_mul_norm_one_sub σ hw) hz'
+  rw [h, sub_self, norm_zero, mul_zero] at hb
+  exact one_pos.not_ge hb
 
 /-- Suppose that the cyclotomic character is surjective on `G_E`. Then every `w ∈ E(μ_{p^∞})` is
 fixed by some `γ ∈ G_E` with `χ(γ) ^ i ≠ 1`, for `i ≠ 0`: if `w ∈ E(μ_{p^N})`, take
@@ -270,13 +356,7 @@ private theorem one_le_mul_norm_one_sub_mul {C : ℝ}
       y * w := by
     rw [algEquiv_smul_mul, algEquiv_smul_mul, hσc, hγy, algEquiv_smul_coe, hγw]
     field_simp
-  -- The estimate `hC` for `γ` extends to the closure of `E(μ_{p^∞})`.
-  have h := closure_minimal (t := {z : ℂ_[p] | 1 ≤ C * ‖1 - (γ • z - z)‖})
-    (Set.range_subset_iff.mpr fun v ↦ by
-      simpa [Set.mem_ofPred_eq, algEquiv_smul_coe, ← coe_one, ← coe_sub]
-        using hC γ hγE v v.property)
-    (isClosed_le continuous_const (by fun_prop)) hz
-  rwa [Set.mem_ofPred_eq, h_diff] at h
+  simpa only [h_diff] using one_le_mul_norm_one_sub_of_mem_closure γ (hC γ hγE) hz
 
 /-- **Tate's vanishing criterion.** Let `E` be an intermediate field of `PadicAlgCl p / ℚ_p` such
 that the cyclotomic character is surjective on `G_E` and `1 ≤ C ‖1 - (σ w - w)‖` for all `σ ∈ G_E`
@@ -451,6 +531,31 @@ theorem twist_inv (i : ℤ) (σ : PadicAlgCl p ≃+* PadicAlgCl p) : twist i σ�
 theorem twist_algEquiv_one {K : Type*} [Field K] [Algebra K (PadicAlgCl p)] (i : ℤ) :
     twist i (1 : PadicAlgCl p ≃ₐ[K] PadicAlgCl p).toRingEquiv = 1 :=
   twist_one i
+
+section TateCharacter
+
+variable (K : Type*) [Field K] [Algebra K (PadicAlgCl p)]
+
+/-- The cyclotomic character with values in the units of `ℂ_[p]`. -/
+noncomputable def tateCharacter : (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) →* ℂ_[p]ˣ :=
+  MonoidHom.toHomUnits {
+    toFun := fun g => twist 1 g.toRingEquiv
+    map_one' := twist_algEquiv_one 1
+    map_mul' := twist_algEquiv_mul 1 }
+
+/-- The Tate character acts by the weight-one Tate scalar. -/
+@[simp] theorem tateCharacter_apply (g : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) :
+    (tateCharacter K g : ℂ_[p]) = twist 1 g.toRingEquiv := by
+  simp only [tateCharacter, MonoidHom.coe_toHomUnits, MonoidHom.coe_mk, OneHom.coe_mk]
+
+variable [Algebra ℚ_[p] K] [IsScalarTower ℚ_[p] K (PadicAlgCl p)]
+
+/-- The Tate character takes values fixed by the Galois action. -/
+theorem smul_tateCharacter (g h : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) :
+    g • (tateCharacter K h : ℂ_[p]) = (tateCharacter K h : ℂ_[p]) := by
+  rw [tateCharacter_apply, smul_twist]
+
+end TateCharacter
 
 /-- `twist_inv` for algebra automorphisms over a subfield `K`. -/
 @[simp]

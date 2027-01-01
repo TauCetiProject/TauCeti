@@ -7,6 +7,8 @@ module
 
 public import TauCeti.MeasureTheory.Group.ProperlyDiscontinuous
 public import TauCeti.MeasureTheory.Group.FundamentalDomain.Compact
+import TauCeti.MeasureTheory.Group.FundamentalDomain.StandardBorel
+import TauCeti.Topology.Algebra.Group.DiscreteSubgroup
 
 /-!
 # Fundamental domains for discrete subgroups
@@ -22,6 +24,8 @@ measure `μ` that is finite on compact sets.
 
 * `Subgroup.exists_isFundamentalDomain_mul_left`: a measurable fundamental domain for the left
   action of a discrete subgroup, for every measure.
+* `Subgroup.exists_isFundamentalDomain_subset_of_isCompact`: a measurable fundamental domain inside
+  a given compact set that meets every orbit.
 * `Subgroup.hasFundamentalDomain_mul_left` and `AddSubgroup.hasAddFundamentalDomain_add_left`:
   the same in the form of the class `HasFundamentalDomain Λ T μ` / `HasAddFundamentalDomain Λ T μ`.
 * `MonoidHom.hasFundamentalDomain_mul_left`: the same for a group acting by left multiplication
@@ -68,6 +72,23 @@ theorem exists_isFundamentalDomain_mul_left [MeasurableSpace T] [OpensMeasurable
   obtain ⟨D, hDm, -, hD⟩ :=
     exists_isFundamentalDomain_of_properlyDiscontinuousSMul (G := Λ) μ (by simp [hfree])
   exact ⟨D, hDm, hD⟩
+
+omit [LocallyCompactSpace T] in
+/-- If a compact set `C` meets every coset `Λ x` of a discrete subgroup `Λ` of a second countable
+Hausdorff group `T`, then `C` contains a measurable set that is a fundamental domain for the left
+action of `Λ` on `T`, for every measure at once. -/
+theorem exists_isFundamentalDomain_subset_of_isCompact [MeasurableSpace T] [BorelSpace T]
+    {C : Set T} (hC : IsCompact C) (hΛC : (Λ : Set T) * C = univ) :
+    ∃ D ⊆ C, MeasurableSet D ∧ ∀ μ : Measure T, IsFundamentalDomain Λ D μ := by
+  have : Countable Λ := countable_of_Lindelof_of_discrete
+  -- `C` meets every coset in a finite nonempty set, so it contains coset representatives.
+  obtain ⟨n, hn⟩ := Λ.exists_forall_encard_smul_mem_le hC
+  obtain ⟨D, hDC, hD, -, hfund⟩ := Λ.exists_measurableSet_subset_isFundamentalDomain
+    hC.measurableSet (fun x ↦ by
+      obtain ⟨l, hl, c, hc, rfl⟩ : x ∈ (Λ : Set T) * C := hΛC.ge (mem_univ x)
+      exact ⟨⟨l⁻¹, Λ.inv_mem hl⟩, by simpa using hc⟩) fun x ↦
+        Set.encard_ne_top_iff.mp ((hn x).trans_lt (ENat.natCast_lt_top n)).ne
+  exact ⟨D, hDC, hD, hfund⟩
 
 /-- A discrete subgroup `Λ` of a second countable locally compact Hausdorff group `T` has a
 fundamental domain for its left action on `T`, for every measure: the class

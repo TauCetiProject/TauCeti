@@ -415,6 +415,19 @@ theorem kummerShortExact_proj (hn : IsUnit (n : K)) :
 
 variable {K}
 
+/-- A unit of `Kˢ` is fixed by `g ∈ G_K` in the coefficient module `(Kˢ)ˣ` exactly when it is fixed
+as an element of `Kˢ`. -/
+theorem unitsCoeff_smul_eq_self_iff {g : AbsoluteGaloisGroup K} {x : UnitsCoeff K} :
+    g • x = x ↔ g ((x.toMul : (SeparableClosure K)ˣ) : SeparableClosure K) = x.toMul := by
+  rw [← AlgEquiv.coe_toMul_smul, Units.val_inj, Additive.toMul.injective.eq_iff]
+
+/-- If `g x / x` is an `n`-th root of unity, then `g` fixes `x ^ n`. -/
+theorem smul_nsmul_eq_self_of_smul_sub_eq_kummerCoeffIncl {n : ℕ} {g : AbsoluteGaloisGroup K}
+    {x : UnitsCoeff K} {ζ : KummerCoeff K n} (h : g • x - x = kummerCoeffIncl K n ζ) :
+    g • n • x = n • x := by
+  rw [← sub_eq_zero, smul_comm, ← nsmul_sub, h, ← map_nsmul, ZModModule.char_nsmul_eq_zero,
+    map_zero]
+
 /-- **A unit of `Kˢ` fixed by the whole Galois group comes from `Kˣ`.** This is the fixed-field
 theorem for the separable closure read on units
 (`TauCeti.Algebra.IsInvariant.exists_unitsMap_eq`). -/

@@ -10,9 +10,9 @@ public import Mathlib.Topology.Homotopy.Basic
 public import Mathlib.Topology.Separation.Regular
 public import Mathlib.Topology.VectorBundle.Constructions
 import Mathlib.Topology.UrysohnsLemma
+import TauCeti.LinearAlgebra.Ray
 import TauCeti.Topology.ContinuousOn.Prod
 import TauCeti.Topology.VectorBundle.Section.Basic
-import TauCeti.Topology.VectorBundle.Smul
 
 /-!
 # Homotopies of sections without zeros
@@ -27,12 +27,13 @@ and `A = univ` this is homotopy of nowhere vanishing vector fields.
 This is an equivalence relation on the sections which are continuous and nowhere zero on `A`
 (`TauCeti.NonvanishingHomotopicOn.refl`, `TauCeti.NonvanishingHomotopicOn.symm`,
 `TauCeti.NonvanishingHomotopicOn.trans`), it restricts to subsets
-(`TauCeti.NonvanishingHomotopicOn.mono`), and sections which are nowhere opposite are related, by
-the straight-line homotopy (`TauCeti.NonvanishingHomotopicOn.of_forall_not_sameRay_neg`).
+(`TauCeti.NonvanishingHomotopicOn.mono`), and sections which are continuous on `A` and nowhere
+opposite there are related, by the straight-line homotopy
+(`TauCeti.NonvanishingHomotopicOn.of_forall_not_sameRay_neg`).
 
-A homotopy given only outside a closed set `P` can be stopped near `P`: over a normal space, the
-first section is homotopic over all of `X` to a section which agrees with the second one on a
-prescribed closed set disjoint from `P`
+A homotopy given only outside a closed set `P` can be stopped near `P`: over a normal space, if the
+first section is continuous on `X` and has no zeros on `P`, it is homotopic over all of `X` to a
+section which agrees with the second one on a prescribed closed set disjoint from `P`
 (`TauCeti.NonvanishingHomotopicOn.exists_nonvanishingHomotopicOn_univ_eqOn`).
 
 ## Main definitions
@@ -46,10 +47,12 @@ prescribed closed set disjoint from `P`
 * `TauCeti.NonvanishingHomotopicOn.trans`: homotopies of sections without zeros compose.
 * `TauCeti.NonvanishingHomotopicOn.map`: continuous maps of bundles which send no nonzero vector to
   zero preserve homotopy.
-* `TauCeti.NonvanishingHomotopicOn.exists_nonvanishingHomotopicOn_univ_eqOn`: extension of a
-  homotopy given outside a closed set.
-* `TauCeti.NonvanishingHomotopicOn.of_forall_not_sameRay_neg`: nowhere opposite sections are
-  homotopic through sections without zeros.
+* `TauCeti.NonvanishingHomotopicOn.exists_nonvanishingHomotopicOn_univ_eqOn`: over a normal space,
+  a homotopy given outside a closed set `P`, starting at a continuous section without zeros, can be
+  replaced by one over the whole space with the same start and, on a prescribed closed set disjoint
+  from `P`, the same end.
+* `TauCeti.NonvanishingHomotopicOn.of_forall_not_sameRay_neg`: sections which are continuous on `A`
+  and nowhere opposite there are homotopic through sections without zeros over `A`.
 * `TauCeti.NonvanishingHomotopicOn.neg`: the negatives of homotopic sections are homotopic.
 -/
 
@@ -250,27 +253,21 @@ variable [NormedAddCommGroup F] [NormedSpace ℝ F] {E : X → Type*}
   [TopologicalSpace (TotalSpace F E)] [∀ x, AddCommGroup (E x)] [∀ x, Module ℝ (E x)]
   [∀ x, TopologicalSpace (E x)] [FiberBundle F E] [VectorBundle ℝ F E] {V W : ∀ x, E x}
 
-/-- **Nowhere opposite sections are homotopic through sections without zeros.** The hypothesis says
-that at no point of `A` do `V` and `-W` point in the same direction; in particular neither section
-vanishes on `A`. -/
+/-- **Nowhere opposite sections are homotopic through sections without zeros.** Both sections are
+continuous on `A`, and at no point of `A` do `V` and `-W` point in the same direction; in particular
+neither section vanishes on `A`. -/
 theorem NonvanishingHomotopicOn.of_forall_not_sameRay_neg
     (hV : ContinuousOn (fun x ↦ (⟨x, V x⟩ : TotalSpace F E)) A)
     (hW : ContinuousOn (fun x ↦ (⟨x, W x⟩ : TotalSpace F E)) A)
     (h : ∀ x ∈ A, ¬ SameRay ℝ (V x) (-W x)) : NonvanishingHomotopicOn F A V W := by
   refine ⟨fun x t ↦ (1 - t : ℝ) • V x + (t : ℝ) • W x, ?_, fun x hx t ht ↦ h x hx ?_,
     fun x _ ↦ by simp, fun x _ ↦ by simp⟩
-  · refine continuousOn_prod_univ_iff.2 ?_
-    have hV' : Continuous fun q : A × I ↦ (⟨q.1, V q.1⟩ : TotalSpace F E) :=
-      (continuousOn_iff_continuous_domRestrict.1 hV).comp continuous_fst
-    have hW' : Continuous fun q : A × I ↦ (⟨q.1, W q.1⟩ : TotalSpace F E) :=
-      (continuousOn_iff_continuous_domRestrict.1 hW).comp continuous_fst
-    exact Continuous.add_totalSpace ℝ
-      (Continuous.smul_totalSpace (c := fun q : A × I ↦ (1 - q.2 : ℝ)) (by fun_prop) hV')
-      (Continuous.smul_totalSpace (c := fun q : A × I ↦ (q.2 : ℝ)) (by fun_prop) hW')
+  · exact continuousOn_prod_univ_iff.2 <| Continuous.one_sub_smul_add_smul_totalSpace F
+      ((continuousOn_iff_continuous_domRestrict.1 hV).comp continuous_fst)
+      ((continuousOn_iff_continuous_domRestrict.1 hW).comp continuous_fst)
+      (continuous_subtypeVal.comp continuous_snd)
   · -- A zero of the straight line exhibits `V x` and `-W x` on the same ray.
-    refine sameRay_neg_swap.1 ?_
-    simpa using sameRay_of_mem_segment (x := (0 : E x)) (y := V x) (z := W x)
-      (by rw [segment_eq_image]; exact ⟨t, t.property, ht⟩)
+    exact sameRay_neg_of_one_sub_smul_add_smul_eq_zero t.property ht
 
 /-- **Homotopy through sections without zeros is preserved by negation**: negate the homotopy. -/
 theorem NonvanishingHomotopicOn.neg (h : NonvanishingHomotopicOn F A V W) :

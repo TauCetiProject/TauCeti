@@ -7,6 +7,12 @@ module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.RelativelyAmple
 public import TauCeti.CategoryTheory.Limits.MorphismProperty
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.Finite
+import TauCeti.AlgebraicGeometry.Modules.SchemeTheoreticSupport
+import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact
+import TauCeti.AlgebraicGeometry.ProjectiveBundle.BaseChange.Basic
+import TauCeti.AlgebraicGeometry.ProjectiveBundle.Map
+import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.Basic
 
 /-!
 # Composites and finite products of projective morphisms
@@ -14,10 +20,17 @@ public import TauCeti.CategoryTheory.Limits.MorphismProperty
 Over a quasi-compact quasi-separated base `S`, a composite of projective morphisms `X ⟶ Y ⟶ S` is
 projective (`TauCeti.AlgebraicGeometry.IsProjective.comp`): it is proper and carries a relatively
 ample line bundle (`IsProjective.exists_isRelativelyAmple_comp`), so it is projective by
-`IsProjective.of_isRelativelyAmple`. Hence a finite product in `Over S` of schemes projective over
+`IsProjective.of_isRelativelyAmple`. It is enough that `Y` is quasi-compact and quasi-separated
+(`TauCeti.AlgebraicGeometry.IsProjective.comp_of_compactSpace`), as `S` can then be replaced by the
+scheme-theoretic image of `Y`. Hence a finite product in `Over S` of schemes projective over
 `S` is projective over `S` (`TauCeti.AlgebraicGeometry.IsProjective.pi_hom`), by
 `CategoryTheory.Over.isClosedUnderFiniteProducts_of_comp`, as projective morphisms are stable under
 base change and identities are projective.
+
+A projective morphism followed by a closed immersion is projective over an arbitrary base
+(`TauCeti.AlgebraicGeometry.IsProjective.comp_right_of_isClosedImmersion`): for a closed immersion
+`i : Y ⟶ S` and a finite-type quasi-coherent module `F` on `Y`, the projective bundle `P(F)` is a
+closed subscheme of `P(i_* F)`.
 
 ## References
 
@@ -40,15 +53,53 @@ namespace TauCeti.AlgebraicGeometry
 
 universe u
 
-variable {X Y S : Scheme.{u}} [CompactSpace S] [QuasiSeparatedSpace S]
+variable {X Y S : Scheme.{u}}
+
+open ProjectiveBundles projectiveBundle in
+/-- **A projective morphism followed by a closed immersion is projective.** Unlike for composites of
+arbitrary projective morphisms, there is no condition on the base. -/
+instance IsProjective.comp_right_of_isClosedImmersion (f : X ⟶ Y) (i : Y ⟶ S) [IsProjective f]
+    [IsClosedImmersion i] : IsProjective (f ≫ i) := by
+  obtain ⟨F, _, j, _, rfl⟩ := IsProjective.exists_isClosedImmersion (f := f)
+  have : F.obj.IsQuasicoherent := F.property
+  let G : QuasicoherentSheaf S := ⟨(Scheme.Modules.pushforward i).obj F.obj,
+    Scheme.Modules.isQuasicoherent_pushforward F.obj i⟩
+  have : G.obj.IsFiniteType := Scheme.Modules.isFiniteType_pushforward_of_isFinite i F.obj
+  have := Scheme.Modules.isIso_pullbackPushforwardAdjunction_counit_app i F.obj
+  let ε := asIso ((Scheme.Modules.pullbackPushforwardAdjunction i).counit.app F.obj)
+  -- `P(F) ≅ P(i^* i_* F)` is the base change of `P(i_* F)` along `i`.
+  let q : ((QuasicoherentSheaf.pullback i).obj G).obj ≅ F.obj :=
+    eqToIso (QuasicoherentSheaf.pullback_obj_obj i G) ≪≫ ε
+  have : IsClosedImmersion (pullbackHom i G) :=
+    MorphismProperty.of_isPullback (isPullback i G) ‹IsClosedImmersion i›
+  exact ⟨⟨G, inferInstance, j ≫ mapOfEpi q.hom ≫ pullbackHom i G, inferInstance, by simp⟩⟩
+
+/-- **A composite `X ⟶ Y ⟶ S` of projective morphisms is projective if `Y` is quasi-compact and
+quasi-separated.** There is no condition on `S`. -/
+theorem IsProjective.comp_of_compactSpace [CompactSpace Y] [QuasiSeparatedSpace Y] (f : X ⟶ Y)
+    (g : Y ⟶ S) [IsProjective f] [IsProjective g] : IsProjective (f ≫ g) := by
+  -- `g` factors through its image, which is quasi-compact and quasi-separated, and the first factor
+  -- is the base change of `g` along the monomorphism `g.imageι`.
+  have hP : IsPullback (𝟙 Y) g.toImage g g.imageι := .of_horiz_isIso_mono ⟨by simp⟩
+  have : IsProjective g.toImage := MorphismProperty.of_isPullback hP ‹_›
+  have : Surjective g.toImage :=
+    ⟨g.toImage_surjective_of_isClosed_range g.isClosedMap.isClosed_range⟩
+  have : CompactSpace g.image := g.toImage.surjective.compactSpace g.toImage.continuous
+  have : QuasiSeparatedSpace g.image := quasiSeparatedSpace_of_surjective g.toImage
+  obtain ⟨a, ha⟩ := IsProjective.exists_isRelativelyAmple_comp f g.toImage
+  have := IsProjective.of_isRelativelyAmple _ ha
+  simpa using (inferInstance : IsProjective ((f ≫ g.toImage) ≫ g.imageι))
+
+variable [CompactSpace S] [QuasiSeparatedSpace S]
 
 /-- **A composite of projective morphisms over a quasi-compact quasi-separated base is
 projective.** -/
 @[stacks 0C4P]
 instance IsProjective.comp (f : X ⟶ Y) (g : Y ⟶ S) [IsProjective f] [IsProjective g] :
     IsProjective (f ≫ g) :=
-  IsProjective.of_isRelativelyAmple (f ≫ g)
-    (IsProjective.exists_isRelativelyAmple_comp f g).choose_spec
+  have := QuasiCompact.compactSpace_of_compactSpace g
+  have := quasiSeparatedSpace_of_quasiSeparated g
+  .comp_of_compactSpace f g
 
 /-- **A finite product of projective schemes over a quasi-compact quasi-separated base is
 projective over it.** -/

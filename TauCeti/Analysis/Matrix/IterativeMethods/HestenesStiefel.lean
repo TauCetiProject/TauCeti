@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.Matrix.IterativeMethods.ConjugateGradient
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
+import TauCeti.LinearAlgebra.Span.Basic
+import TauCeti.LinearAlgebra.Span.NatIndexed
 
 /-!
 # The Hestenes–Stiefel recurrence
@@ -48,6 +50,8 @@ and after the solution is reached are treated alike.
 * `Matrix.krylov_succ_eq_sup_span_direction_hsIterate`,
   `Matrix.star_direction_dotProduct_mulVec_direction_hsIterate_eq_zero`: each direction `p_k`
   extends `K_k(A, r₀)` to `K_(k+1)(A, r₀)`, and the directions are mutually `A`-conjugate.
+* `Matrix.PosDef.krylov_eq_span_residual`: the residuals of the first `k` conjugate gradient
+  iterates span `K_k(A, r₀)`.
 * `Matrix.energyNorm_fst_hsIterate_sq_sub_sq`: the `k`-th step lowers the squared energy norm of the
   error by `γ_k r_k* r_k`.
 * `Matrix.hsStepSize_hsIterate_pos_iff`: the step size is a positive real number exactly as long as
@@ -320,6 +324,31 @@ theorem krylov_succ_eq_sup_span_direction_hsIterate (hA : A.PosDef) (b x₀ : ι
     krylov A (b - A *ᵥ x₀) (k + 1) =
       krylov A (b - A *ᵥ x₀) k ⊔ 𝕜 ∙ (hsIterate A b x₀ k).2.2 :=
   (isHSState_hsIterate hA b x₀ k).krylov_succ_eq
+
+/-- The direction `p_k` differs from the residual `r_k` by an element of `K_k(A, r₀)`. -/
+private theorem direction_sub_residual_hsIterate_mem_krylov (hA : A.PosDef) (b x₀ : ι → 𝕜) (k : ℕ) :
+    (hsIterate A b x₀ k).2.2 - (hsIterate A b x₀ k).2.1 ∈ krylov A (b - A *ᵥ x₀) k := by
+  cases k with
+  | zero => simp
+  | succ k =>
+    rw [hsIterate_succ, direction_hsStep, add_sub_cancel_left]
+    exact smul_mem _ _ (isHSState_hsIterate hA b x₀ k).direction_mem
+
+/-- **The residuals span the Krylov spaces.** For positive definite `A`, the Krylov space
+`K_k(A, b − A x₀)` is spanned by the residuals `b − A x i` of the first `k` conjugate gradient
+iterates. By `Matrix.star_residual_dotProduct_residual_eq_zero` they are mutually orthogonal. -/
+theorem PosDef.krylov_eq_span_residual (hA : A.PosDef) {x : ℕ → ι → 𝕜}
+    (hx : ∀ i, IsCGIterate A b x₀ i (x i)) (k : ℕ) :
+    krylov A (b - A *ᵥ x₀) k = span 𝕜 ((fun i ↦ b - A *ᵥ x i) '' Set.Iio k) := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    have hr : (hsIterate A b x₀ k).2.1 = b - A *ᵥ x k := by
+      rw [residual_hsIterate, (isCGIterate_iff_eq_fst_hsIterate hA).1 (hx k)]
+    have hp := direction_sub_residual_hsIterate_mem_krylov hA b x₀ k
+    rw [hr] at hp
+    rw [krylov_succ_eq_sup_span_direction_hsIterate hA, span_image_Iio_succ, ← ih]
+    exact sup_span_singleton_eq_of_sub_mem hp
 
 /-- For positive definite `A`, the direction `p_k` is `A`-orthogonal to `K_k(A, r₀)`. -/
 theorem star_dotProduct_mulVec_direction_hsIterate_eq_zero (hA : A.PosDef) {v : ι → 𝕜}

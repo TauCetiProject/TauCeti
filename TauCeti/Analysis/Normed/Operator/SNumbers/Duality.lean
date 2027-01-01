@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Analysis.Normed.Operator.SNumbers.Gelfand
 public import TauCeti.Analysis.Normed.Operator.SNumbers.Kolmogorov
+public import TauCeti.Analysis.Normed.Lp.PiLp.Matrix.CLM
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 import Mathlib.Analysis.Normed.Module.DoubleDual
+import TauCeti.Analysis.Normed.Lp.PiLp.Matrix.Transpose
 import TauCeti.Analysis.Normed.Module.Dual.Functoriality
 import TauCeti.Analysis.Normed.Module.Dual.LocalReflexivity
 import TauCeti.Analysis.Normed.Module.Dual.Quotient
@@ -42,6 +44,10 @@ other, through annihilators and preannihilators.
 
 No completeness of `E` or `F` is assumed.
 
+For a matrix `A` acting between finite scalar `Lᵖ` products over `ℝ` or `ℂ`, the dual operator is
+`Aᵀ` acting between the conjugate exponents. The second item then reads
+`dₙ(A : ℓ_p → ℓ_q) = cₙ(Aᵀ : ℓ_{q'} → ℓ_{p'})` (Pinkus 1985, Chapter VI, Proposition 1.1 (c)).
+
 ## Main statements
 
 * `ContinuousLinearMap.gelfandNumber_precomp_le`: `cₙ(T') ≤ dₙ(T)`.
@@ -49,12 +55,18 @@ No completeness of `E` or `F` is assumed.
 * `ContinuousLinearMap.gelfandNumber_precomp_of_totallyBounded`,
   `ContinuousLinearMap.gelfandNumber_precomp_of_isCompactOperator`: `cₙ(T') = dₙ(T)` when `T(B_E)`
   is totally bounded, in particular when `T` is compact.
+* `TauCeti.kolmogorovNumber_matrixCLM_eq_gelfandNumber_transpose`,
+  `TauCeti.gelfandNumber_matrixCLM_eq_kolmogorovNumber_transpose`: transposing a matrix and passing
+  to the conjugate exponents exchanges its Kolmogorov and Gelfand numbers.
 
 ## References
 
 * A. Pietsch, *s-Numbers of operators in Banach spaces*, Studia Math. 51 (1974), Theorems 6.2
   and 6.3.
 * A. Pietsch, *Operator Ideals*, North-Holland, 1980, Chapter 11.
+* A. Pinkus, *n-Widths in Approximation Theory*, Springer, 1985, Chapter VI, Proposition 1.1.
+* S. Foucart and H. Rauhut, *A Mathematical Introduction to Compressive Sensing*, Birkhäuser,
+  2013, Theorem 10.14.
 -/
 
 public section
@@ -248,3 +260,37 @@ theorem gelfandNumber_precomp_of_isCompactOperator {T : E →L[𝕜] G} (hT : Is
 end TotallyBounded
 
 end ContinuousLinearMap
+
+namespace TauCeti
+
+open scoped ENNReal Matrix
+
+variable {𝕜 m n : Type*} [RCLike 𝕜] [Fintype m] [Fintype n] {p q p' q' : ℝ≥0∞}
+  [Fact (1 ≤ p)] [Fact (1 ≤ q)] [Fact (1 ≤ p')] [Fact (1 ≤ q')]
+  [p.HolderConjugate p'] [q.HolderConjugate q']
+
+/-- **Transpose duality for widths.** For Hölder conjugate pairs `p, p'` and `q, q'`, the
+Kolmogorov numbers of a matrix `A` acting from `PiLp p` to `PiLp q` are the Gelfand numbers of `Aᵀ`
+acting from `PiLp q'` to `PiLp p'`. The endpoint exponents `1` and `∞` are included. -/
+theorem kolmogorovNumber_matrixCLM_eq_gelfandNumber_transpose (A : Matrix m n 𝕜) (k : ℕ) :
+    (matrixCLM p q A).kolmogorovNumber k = (matrixCLM q' p' Aᵀ).gelfandNumber k := by
+  rw [← ContinuousLinearMap.kolmogorovNumber_precomp,
+    ← ContinuousLinearMap.kolmogorovNumber_comp_linearIsometryEquiv _
+      (PiLp.dualEquiv 𝕜 n p p') (PiLp.dualEquiv 𝕜 m q q').symm]
+  congr 1
+  ext1 x
+  have h := PiLp.dualEquiv_comp_matrixCLM (p := q') (q := p') (p' := q) (q' := p) x Aᵀ
+  rw [Matrix.transpose_transpose] at h
+  simp [h]
+
+/-- **Transpose duality for widths**, read from the Gelfand numbers: for Hölder conjugate pairs
+`p, p'` and `q, q'`, the Gelfand numbers of a matrix `A` acting from `PiLp p` to `PiLp q` are the
+Kolmogorov numbers of `Aᵀ` acting from `PiLp q'` to `PiLp p'`. -/
+theorem gelfandNumber_matrixCLM_eq_kolmogorovNumber_transpose (A : Matrix m n 𝕜) (k : ℕ) :
+    (matrixCLM p q A).gelfandNumber k = (matrixCLM q' p' Aᵀ).kolmogorovNumber k := by
+  have : p'.HolderConjugate p := .symm
+  have : q'.HolderConjugate q := .symm
+  rw [kolmogorovNumber_matrixCLM_eq_gelfandNumber_transpose (p' := q) (q' := p),
+    Matrix.transpose_transpose]
+
+end TauCeti

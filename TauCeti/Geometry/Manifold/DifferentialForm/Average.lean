@@ -68,6 +68,8 @@ same way.
   invariant.
 * `TauCeti.SmoothForm.measureAverage_eq_self_iff`: for a right-invariant probability measure,
   averaging fixes exactly the invariant forms.
+* `TauCeti.SmoothForm.measureAverage_mpullback_of_map_smul`: averaging commutes with pullback along
+  equivariant maps.
 * `TauCeti.SmoothForm.mextDerivₗ_measureAverage`: for boundaryless `M`, averaging commutes with the
   exterior derivative.
 * `TauCeti.SmoothForm.IsClosed.measureAverage`: for boundaryless `M`, the average of a closed form
@@ -238,6 +240,28 @@ theorem measureAverage_measureAverage [IsProbabilityMeasure μ] [MeasurableMul G
     [μ.IsMulRightInvariant] (α : SmoothForm I M F k) :
     measureAverage J μ (measureAverage J μ α) = measureAverage J μ α :=
   (measureAverage_eq_self_iff J μ _).mpr (mpullback_smul_measureAverage J μ α)
+
+/-- **Averaging commutes with pullback along equivariant maps.** If `f : M' → M` is smooth and
+equivariant, the average of `f^* α` is the pullback of the average of `α`. -/
+theorem measureAverage_mpullback_of_map_smul {E₁ : Type*} [NormedAddCommGroup E₁]
+    [NormedSpace ℝ E₁] {H₁ : Type*} [TopologicalSpace H₁] {I₁ : ModelWithCorners ℝ E₁ H₁}
+    {M' : Type*} [TopologicalSpace M'] [ChartedSpace H₁ M'] [IsManifold I₁ ∞ M'] [MulAction G M']
+    [ContMDiffSMul J I₁ ∞ G M'] {f : M' → M} (hf : ContMDiff I₁ I ∞ f)
+    (hfG : ∀ (a : G) x, f (a • x) = a • f x) (α : SmoothForm I M F k) :
+    measureAverage J μ (mpullback f hf α) = mpullback f hf (measureAverage J μ α) := by
+  refine Subtype.ext <| funext fun x ↦ ?_
+  ext v
+  rw [measureAverage_apply, coe_mpullback, coe_mpullback, TauCeti.mpullback_apply,
+    measureAverage_apply]
+  refine integral_congr_ae (Eventually.of_forall fun a ↦ ?_)
+  -- Both integrands are the pullback of `α` along `f ∘ (a • ·) = (a • ·) ∘ f`.
+  have h₁ := mpullback_comp_at (F := F)
+    (ContMDiffSMul.mdifferentiable_const_smul (I := J) (n := ∞) (by simp) a x)
+    (hf.mdifferentiable (by simp) (a • x)) α.val
+  have h₂ := mpullback_comp_at (F := F) (hf.mdifferentiable (by simp) x)
+    (ContMDiffSMul.mdifferentiable_const_smul (I := J) (n := ∞) (by simp) a (f x)) α.val
+  rw [show f ∘ (a • ·) = (a • ·) ∘ f from funext (hfG a), h₂] at h₁
+  simpa only [TauCeti.mpullback_apply] using (DFunLike.congr_fun h₁ v).symm
 
 /-- A form vanishing at every point of the orbit of `x` has average vanishing at `x`. In
 particular, averaging preserves vanishing on an invariant subset. -/

@@ -141,6 +141,12 @@ theorem map_abWord {F : Type*} [FunLike F M N] [MonoidHomClass F M N] (φ : F) (
     (S : Finset ℕ) : φ (abWord a b n S) = abWord (φ a) (φ b) n S := by
   simp only [abWord_def, map_list_prod, List.map_map, Function.comp_def, apply_ite φ]
 
+/-- For `n ≥ 1`, the last letter of the word of length `n` of `S` is `b` if `n ∈ S` and `a`
+otherwise, and the letters before it form the word of length `n - 1` of `S`. -/
+theorem abWord_succ (a b : M) {n : ℕ} (hn : 0 < n) (S : Finset ℕ) :
+    abWord a b (n + 1) S = abWord a b n S * if n ∈ S then b else a := by
+  simp [abWord_def, List.Ico.succ_top hn]
+
 /-- If `m ∈ (0, n)` is larger than every element of `S`, then the word of `insert m S` is the word
 of `S` of length `m - 1`, followed by `b` and by a power of `a`. -/
 theorem abWord_insert_of_lt (a b : M) {m n : ℕ} {S : Finset ℕ} (hm : 0 < m) (hmn : m < n)
@@ -182,6 +188,20 @@ theorem abWord_union_image_add (a b : M) {p q : ℕ} (hq : 0 < q) {S₁ S₂ : F
       add_mem_union_image_add_iff (fun j hj => Nat.le_sub_one_of_lt (h₁ j hj)) hi.1]
 
 end Monoid
+
+/-- For `n ≥ 1`, the sum of the words of length `n` of the sets `S ⊆ (0, n + 1)` with `P S`, split
+by the last letter: it is `a` for `n ∉ S` and `b` for `n ∈ S`. -/
+theorem sum_abWord_succ {A : Type*} [Semiring A] (a b : A) {n : ℕ} (hn : 0 < n)
+    (P : Finset ℕ → Prop) [DecidablePred P] :
+    ∑ S ∈ (Ioo 0 (n + 1)).powerset with P S, abWord a b (n + 1) S =
+      (∑ S ∈ (Ioo 0 n).powerset with P S, abWord a b n S) * a +
+        (∑ S ∈ (Ioo 0 n).powerset with P (insert n S), abWord a b n S) * b := by
+  simp only [sum_filter, sum_mul]
+  rw [Ioo_add_one_right_eq_Ioc, ← insert_right_Ioo hn, sum_powerset_insert right_notMem_Ioo]
+  congr 1 <;> refine sum_congr rfl fun S hS ↦ ?_
+  · simp [abWord_succ a b hn, notMem_of_mem_powerset_of_notMem hS right_notMem_Ioo]
+  · have h : ∀ i ∈ Ioo 0 n, i ∈ insert n S ↔ i ∈ S := by grind
+    simp [abWord_succ a b hn, abWord_congr a b h]
 
 /-- A rank-set word in the free generators is the corresponding free-monoid basis vector. -/
 theorem abWord_eq_basisFreeMonoid (R : Type*) [CommSemiring R] (n : ℕ) (S : Finset ℕ) :
@@ -329,6 +349,20 @@ theorem abIndex_def (R : Type*) [CommRing R] [OrderTop P] :
       flagH P S • abWord (FreeAlgebra.ι R 0) (FreeAlgebra.ι R 1) (grade ℕ (⊤ : P)) S := by
   rw [abIndex]
 
+/-- Extending the scalars of the ab-index with coefficients in `R` gives the ab-index with
+coefficients in the larger ring. -/
+@[simp]
+theorem lift_ι_abIndex (R : Type*) {S : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    [OrderTop P] : FreeAlgebra.lift R (FreeAlgebra.ι S) (abIndex P R) = abIndex P S := by
+  simp only [abIndex_def, map_sum, map_zsmul, map_abWord, lift_ι_apply]
+
+variable {P} in
+/-- An order isomorphism that preserves the grade preserves the ab-index. -/
+theorem _root_.OrderIso.abIndex_eq {Q : Type*} [PartialOrder Q] [GradeOrder ℕ Q] [OrderTop P]
+    [OrderTop Q] (e : P ≃o Q) (he : ∀ x, grade ℕ (e x) = grade ℕ x) (R : Type*) [CommRing R] :
+    abIndex P R = abIndex Q R := by
+  simp only [abIndex_def, e.flagH_eq he, ← e.map_top, he]
+
 end FlagVectors
 
 /-- Encoding the flag h-vector of a graded poset gives its ab-index. -/
@@ -373,6 +407,12 @@ theorem abChainSum_def [OrderBot P] (a b : A) (u : P) :
 @[simp]
 theorem abChainSum_bot [OrderBot P] (a b : A) : abChainSum a b (⊥ : P) = 1 := by
   simp [abChainSum_def, chainsBetween_self, abWord_def, List.Ico.eq_nil_of_le]
+
+/-- Ring homomorphisms act on the sums of the words of chains letter by letter. -/
+@[simp]
+theorem map_abChainSum [OrderBot P] {B F : Type*} [Semiring B] [FunLike F A B] [RingHomClass F A B]
+    (φ : F) (a b : A) (u : P) : φ (abChainSum a b u) = abChainSum (φ a) (φ b) u := by
+  simp only [abChainSum_def, map_sum, map_abWord]
 
 /-- The word of a chain from `⊥` to `y < u`, extended by the step from `y` to `u`. -/
 private theorem abWord_image_insert [OrderBot P] (a b : A) {y u : P} (hy : ⊥ < y) (hyu : y < u)

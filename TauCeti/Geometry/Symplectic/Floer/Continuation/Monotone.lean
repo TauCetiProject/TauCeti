@@ -1,0 +1,119 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Connecting
+
+/-!
+# Monotone continuation cylinders between orbits of equal action are stationary
+
+Let `(V, ω)` be a finite-dimensional symplectic vector space, and let `H_{(s, t)}` be a homotopy
+from `H₋` to `H₊`, equal to `H₋` for `s ≤ -R` and to `H₊` for `s ≥ R`, which is *monotone*:
+`∂_s H ≥ 0`. The energy of a Floer cylinder `u` of the homotopy from an orbit `x₋` of `H₋` to an
+orbit `x₊` of `H₊` is at most `A(x₊) - A(x₋)`
+(`TauCeti.SymplecticForm.connectingCylinderSet_subset_floerCylinderSet`, with `b = 0`). This file
+draws the conclusion in the extreme case.
+
+* **Rigidity.** If `A(x₊) ≤ A(x₋)`, the energy is zero, and a Floer cylinder of energy zero is
+  stationary (`TauCeti.SymplecticForm.apply_eq_apply_zero_of_mem_floerCylinderSet_zero`). So the
+  only possible cylinder from `x₋` to `x₊` is `u(s, t) = x₋(t)`
+  (`TauCeti.SymplecticForm.eq_comp_snd_of_mem_connectingCylinderSet_of_monotone`).
+* **The cylinder over a common orbit.** If `x` is a one-periodic orbit of every `H_{(s, ·)}`, the
+  stationary cylinder over `x` solves the Floer equation of the homotopy
+  (`TauCeti.SymplecticForm.comp_snd_mem_connectingCylinderSet`). So if moreover
+  `A_{H₊}(x) ≤ A_{H₋}(x)`, it is the only Floer cylinder from `x` to `x`
+  (`TauCeti.SymplecticForm.connectingCylinderSet_eq_singleton_of_monotone`).
+
+The set `B` in which the cylinders take their values is arbitrary, and may be all of `V`: a
+cylinder with ends at two periodic orbits is bounded
+(`TauCeti.SymplecticForm.isBounded_range_of_mem_connectingCylinderSet`), so the energy estimate for
+compact sets applies to each cylinder separately. No transversality of the data is assumed, and
+none is claimed: the stationary cylinder need not be cut out transversely.
+
+## References
+
+* D. Salamon, *Lectures on Floer homology*, in *Symplectic geometry and topology*, IAS/Park City
+  Math. Ser. 7 (1999), Lecture 3, on continuation maps and their energy identity.
+* P. Seidel, *A biased view of symplectic cohomology*, Current Developments in Mathematics 2006,
+  §3, on monotone homotopies and continuation maps between different slopes.
+-/
+
+public section
+
+open Filter Function MeasureTheory Set
+open scoped Topology
+
+namespace TauCeti.SymplecticForm
+
+open Floer
+
+section InnerProductSpace
+
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+  {ω : SymplecticForm V} {J : ℝ × ℝ → V → AlmostComplexStructure V} {H : ℝ × ℝ → V → ℝ}
+  {Jm Jp : ℝ → V → AlmostComplexStructure V} {Hm Hp : ℝ → V → ℝ} {R : ℝ} {B : Set V}
+  {u₀ : ℝ × ℝ → V}
+  (hcyl : IsCylindricalNearEnds J (fun _ _ ↦ 0) H Jm Jp Hm Hp R u₀)
+  (hH : ContDiff ℝ (⊤ : ℕ∞) (uncurry H))
+  (hJ : ContDiff ℝ (⊤ : ℕ∞)
+    fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+  (hHper : ∀ s t, H (s, t + 1) = H (s, t)) (hJt : ∀ z, ∀ x ∈ closure B, ω.Tames (J z x))
+  (hmono : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc (0 : ℝ) 1, ∀ x ∈ closure B,
+    0 ≤ fderiv ℝ (fun w ↦ H w x) z stdComplexLineReal)
+include hcyl hH hJ hHper hJt hmono
+
+/-- **Rigidity of monotone continuation cylinders.** Let `H_{(s, t)}` be a smooth homotopy of period
+one in `t`, equal to `H₋` for `s ≤ -R` and to `H₊` for `s ≥ R`, with `∂_s H ≥ 0` on the closure of
+`B`, and let `J` be smooth, cylindrical near the ends and tamed by `ω` on the closure of `B`. Let
+`x₋` and `x₊` be orbits of `H₋` and `H₊` with `A(x₊) ≤ A(x₋)`. Then a Floer cylinder in `B` from
+`x₋` to `x₊` is the stationary cylinder `(s, t) ↦ x₋(t)`; in particular `x₊ = x₋` if there is
+one. The set `B` need not be bounded. -/
+theorem eq_comp_snd_of_mem_connectingCylinderSet_of_monotone {xm xp : ℝ → V}
+    (hxm : ∀ t, HasDerivAt xm (ω.hamiltonianVectorField (Hm t) (xm t)) t)
+    (hxp : ∀ t, HasDerivAt xp (ω.hamiltonianVectorField (Hp t) (xp t)) t)
+    (hA : ω.hamiltonianAction Hp xp ≤ ω.hamiltonianAction Hm xm) {u : ℝ × ℝ → V}
+    (hu : u ∈ ω.connectingCylinderSet J (fun _ _ ↦ 0) H B xm xp) : u = fun z ↦ xm z.2 := by
+  -- The cylinder lies in the compact set `C`, the closure of its image, where the energy estimate
+  -- applies.
+  set C := closure (range u)
+  have hC : IsCompact C := (isBounded_range_of_mem_connectingCylinderSet hu).isCompact_closure
+  obtain ⟨⟨E, huE⟩, hm, hp⟩ := mem_connectingCylinderSet.1 hu
+  have hCB : C ⊆ closure B :=
+    closure_mono (range_subset_iff.2 (mem_of_mem_floerCylinderSet huE))
+  have huC : u ∈ ω.connectingCylinderSet J (fun _ _ ↦ 0) H C xm xp :=
+    mem_connectingCylinderSet.2 ⟨⟨E, mem_floerCylinderSet.2 ⟨(mem_floerCylinderSet.1 huE).1,
+      periodic_of_mem_floerCylinderSet huE, fun z ↦ subset_closure (mem_range_self z),
+      isComplexLinearMap_of_mem_floerCylinderSet huE,
+      setLIntegral_floerEnergyDensity_le_of_mem_floerCylinderSet huE⟩⟩, hm, hp⟩
+  have hJC (z : ℝ × ℝ) (x : V) (hx : x ∈ C) := hJt z x (hCB hx)
+  have h0 : u ∈ ω.floerCylinderSet J (fun _ _ ↦ 0) H C 0 :=
+    floerCylinderSet_mono subset_rfl (by simpa using hA)
+      (connectingCylinderSet_subset_floerCylinderSet hcyl hH hJ hHper hC hJC hxm hxp
+        (b := fun _ ↦ 0) integrableOn_zero (fun z hz x hx ↦ by simpa using hmono z hz x (hCB hx))
+        huC)
+  -- So the cylinder is stationary, and equal to its negative end.
+  have hstat := apply_eq_apply_zero_of_mem_floerCylinderSet_zero (hH.of_le (by simp)) hJC h0
+  refine funext fun ⟨s, t⟩ ↦ (hstat s t).trans (tendsto_nhds_unique ?_ (hm.tendsto_at t))
+  exact tendsto_const_nhds.congr fun s ↦ (hstat s t).symm
+
+/-- **The stationary cylinder is the only one.** Under the hypotheses of
+`TauCeti.SymplecticForm.eq_comp_snd_of_mem_connectingCylinderSet_of_monotone` on the monotone
+homotopy `H_{(s, t)}` and on `J`, let `x` be a one-periodic orbit in `B` of every Hamiltonian
+`H_{(s, ·)}`, whose action for `H₊` is at most its action for `H₋`. Then there is exactly one Floer
+cylinder in `B` from `x` to `x`, the stationary cylinder `(s, t) ↦ x(t)`. -/
+theorem connectingCylinderSet_eq_singleton_of_monotone {x : ℝ → V}
+    (hper : Periodic x 1)
+    (hx : ∀ s t, HasDerivAt x (ω.hamiltonianVectorField (H (s, t)) (x t)) t) (hxB : ∀ t, x t ∈ B)
+    (hA : ω.hamiltonianAction Hp x ≤ ω.hamiltonianAction Hm x) :
+    ω.connectingCylinderSet J (fun _ _ ↦ 0) H B x x = {fun z ↦ x z.2} :=
+  eq_singleton_iff_unique_mem.2 ⟨comp_snd_mem_connectingCylinderSet hH hper hx hxB,
+    fun _ hu ↦ eq_comp_snd_of_mem_connectingCylinderSet_of_monotone hcyl hH hJ hHper hJt hmono
+      (fun t ↦ hcyl.hamiltonianT_eq_of_le_neg (-R, t) le_rfl ▸ hx (-R) t)
+      (fun t ↦ hcyl.hamiltonianT_eq_of_le (R, t) le_rfl ▸ hx R t) hA hu⟩
+
+end InnerProductSpace
+
+end TauCeti.SymplecticForm

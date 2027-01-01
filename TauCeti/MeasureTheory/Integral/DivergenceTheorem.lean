@@ -6,14 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.DifferentialForm.Stokes
+import Mathlib.MeasureTheory.Integral.CircleIntegral
+import TauCeti.Analysis.Calculus.BumpFunction.DerivativeApproximation
 import TauCeti.Analysis.Calculus.DifferentialForm.Regularity
-import TauCeti.Geometry.Symplectic.Liouville.Linear
+import TauCeti.Geometry.Symplectic.Liouville.Linear.Basic
 import TauCeti.Analysis.Calculus.ContDiff.ContinuousAlternatingMap
 import TauCeti.Analysis.Calculus.ContDiff.Differentiable
 import TauCeti.Analysis.Calculus.TangentCone.Basic
 import TauCeti.Analysis.Complex.ReImTopology
 import TauCeti.Analysis.Calculus.FDeriv.CircleMap
 import TauCeti.Analysis.Calculus.FDeriv.Integrable.Basic
+import TauCeti.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
 # Green's formula for bilinear pairings on rectangles, annuli, half-annuli and discs
@@ -31,10 +35,10 @@ The rectangle and annulus formulas below are `TauCeti.integral_extDeriv_prod_Icc
 `TauCeti.integral_extDeriv_annulus` applied to the pullback along `u` of the one-form `x ↦ B x`.
 The half-annulus formula is `TauCeti.integral_upperHalfAnnulus_eq_of_extDeriv_eq` applied to the
 one-form `β u (Du)` built from a one-form `β` on `V` and the derivative `Du` of `u` within the
-closed half-plane, which agrees with the pullback `u^*β` off the diameter. In the same way, the
-formula on an open disc, for a map which is `C²` inside and only `C¹` up to the boundary circle, is
-`TauCeti.integral_extDeriv_ball` applied to the one-form built from the derivative within the
-closed disc.
+closed half-plane, which agrees with the pullback `u^*β` off the diameter. The formula on an open
+disc needs only a map which is `C¹` on the closed disc: it is the limit of the annulus formula, with
+inner radius zero, for smooth maps converging to `u` on the closed disc together with their first
+derivatives.
 
 For a compactly supported map on the whole plane the boundary terms are absent and the integral
 vanishes (`TauCeti.integral_bilinear_fderiv_apply_comm`). With boundary, this is the formula that
@@ -64,7 +68,7 @@ half-discs with boundary on a curved submanifold, where `β` is a primitive adap
 * `ContinuousLinearMap.integral_bilinear_fderivWithin_sub_upperHalfAnnulus`: its case of a bilinear
   pairing.
 * `ContinuousLinearMap.integral_bilinear_fderiv_sub_ball`: the formula on an open disc, for a map
-  that is `C²` inside and `C¹` up to the boundary circle.
+  that is `C¹` up to the boundary circle.
 -/
 
 public section
@@ -151,55 +155,81 @@ theorem _root_.ContinuousLinearMap.integral_bilinear_fderiv_sub_annulus
   simpa [bilinearPullbackOneForm, ContinuousAlternatingMap.compContinuousLinearMap_apply,
     Function.comp_def, smul_smul] using h
 
-/-- **Green's formula on a disc with `C¹` boundary values.** For a map which is `C²` on the open
-disc `‖z - z₀‖ < b` and `C¹` up to its boundary circle, the integral over the open disc of the
-alternating part of a bilinear pairing of its derivatives is the integral of `B u (∂_θ u)` along
-the boundary circle, parametrized counterclockwise. Unlike
-`ContinuousLinearMap.integral_bilinear_fderiv_sub_annulus`, no second derivative is required at the
-boundary. -/
-theorem _root_.ContinuousLinearMap.integral_bilinear_fderiv_sub_ball
+/-- Green's formula on an open disc for a map which is `C²` on the whole plane. -/
+private theorem integral_bilinear_fderiv_sub_ball_of_contDiff (B : V →L[ℝ] V →L[ℝ] W)
+    {u : ℂ → V} {z₀ : ℂ} {b : ℝ} (hb : 0 ≤ b) (hu : ContDiff ℝ 2 u) :
+    ∫ z in Metric.ball z₀ b,
+      (B (fderiv ℝ u z 1) (fderiv ℝ u z I) - B (fderiv ℝ u z I) (fderiv ℝ u z 1)) =
+      ∫ θ in -π..π, B (u (circleMap z₀ b θ))
+        (fderiv ℝ u (circleMap z₀ b θ) (circleMap 0 b θ * I)) := by
+  have h := B.integral_bilinear_fderiv_sub_annulus z₀ le_rfl hb fun z _ ↦ hu.contDiffAt
+  have hset : {z : ℂ | 0 ≤ ‖z - z₀‖ ∧ ‖z - z₀‖ ≤ b} = Metric.closedBall z₀ b := by
+    ext z
+    simp [dist_eq_norm]
+  rw [hset, setIntegral_congr_set (volume.addHaar_closedBall_ae_eq_ball z₀ b)] at h
+  simpa using h
+
+/-- **Green's formula on a disc for `C¹` maps.** For a map which is `C¹` on the closed disc
+`‖z - z₀‖ ≤ b`, with one-sided derivatives at the boundary circle, the integral over the open disc
+of the alternating part of a bilinear pairing of its derivatives is the integral of `B u (∂_θ u)`
+along the boundary circle, parametrized counterclockwise. The space `V` of values of `u` must be
+complete. No second derivative of `u` is required. -/
+theorem _root_.ContinuousLinearMap.integral_bilinear_fderiv_sub_ball [CompleteSpace V]
     (B : V →L[ℝ] V →L[ℝ] W) {u : ℂ → V} (z₀ : ℂ) {b : ℝ} (hb : 0 ≤ b)
-    (hu : ∀ z ∈ Metric.ball z₀ b, ContDiffAt ℝ 2 u z)
-    (hu₁ : ContDiffOn ℝ 1 u (Metric.closedBall z₀ b)) :
+    (hu : ContDiffOn ℝ 1 u (Metric.closedBall z₀ b)) :
     ∫ z in Metric.ball z₀ b,
       (B (fderiv ℝ u z 1) (fderiv ℝ u z I) - B (fderiv ℝ u z I) (fderiv ℝ u z 1)) =
       ∫ θ in -π..π, B (u (circleMap z₀ b θ)) (deriv (fun θ ↦ u (circleMap z₀ b θ)) θ) := by
   rcases hb.eq_or_lt with rfl | hb
   · simp
   set K := Metric.closedBall z₀ b
-  set Du := fderivWithin ℝ u K
-  have hDu : ContinuousOn Du K :=
-    hu₁.continuousOn_fderivWithin (uniqueDiffOn_closedBall z₀ hb) le_rfl
-  -- The one-form `B u (Du)`, built from derivatives within the closed disc.
-  let ω : ℂ → ℂ [⋀^Fin 1]→L[ℝ] W := fun z ↦
-    (ContinuousLinearMap.liouvilleFormCLM ((2 : ℝ) • B) (u z)).compContinuousLinearMap (Du z)
-  have hCLM := ContinuousAlternatingMap.contDiff_compContinuousLinearMapCLM
-    (𝕜 := ℝ) (E := ℂ) (F := V) (G := W) (ι := Fin 1) 1 (by simp)
-  have hω : ContinuousOn ω K :=
-    (hCLM.continuous.comp_continuousOn hDu).clm_apply
-      ((ContinuousLinearMap.liouvilleFormCLM _).continuous.comp_continuousOn hu₁.continuousOn)
-  -- Inside the disc, `ω` is the pullback form.
-  have heq (z : ℂ) (hz : z ∈ Metric.ball z₀ b) : ω =ᶠ[𝓝 z] bilinearPullbackOneForm B u := by
-    filter_upwards [Metric.isOpen_ball.mem_nhds hz] with w hw
-    simp only [ω, bilinearPullbackOneForm, Du,
-      fderivWithin_of_mem_nhds (s := K) (Metric.closedBall_mem_nhds_of_mem hw)]
-  have hd (z : ℂ) (hz : z ∈ Metric.ball z₀ b) : extDeriv ω z ![1, I] =
-      B (fderiv ℝ u z 1) (fderiv ℝ u z I) - B (fderiv ℝ u z I) (fderiv ℝ u z 1) := by
-    rw [(heq z hz).extDeriv_eq, extDeriv_bilinearPullbackOneForm_apply B (hu z hz)]
-  have hint : IntegrableOn (fun z ↦ extDeriv ω z ![1, I]) (Metric.ball z₀ b) :=
-    (integrableOn_ball_comp_fderiv_of_contDiffOn
-      (F := fun L ↦ B (L 1) (L I) - B (L I) (L 1)) (by fun_prop) hu₁).congr_fun
-      (fun z hz ↦ (hd z hz).symm) measurableSet_ball
-  have h := integral_extDeriv_ball hb.le
-    (fun z hz ↦ (contDiffAt_bilinearPullbackOneForm B (hu z hz)).congr_of_eventuallyEq (heq z hz))
-    hω hint
-  rw [setIntegral_congr_fun measurableSet_ball hd] at h
-  rw [h]
-  refine intervalIntegral.integral_congr fun θ _ ↦ ?_
   have hmem (θ : ℝ) : circleMap z₀ b θ ∈ K := circleMap_mem_closedBall z₀ hb.le θ
-  rw [deriv_comp_circleMap_eq_fderivWithin (.of_forall hmem)
-    (hu₁.differentiableOn one_ne_zero _ (hmem θ))]
-  simp [ω, ContinuousAlternatingMap.compContinuousLinearMap_apply, Du, smul_smul]
+  -- Smooth maps `g n` converging to `u` on `K` together with their derivatives.
+  obtain ⟨g, C, hg, hgC, hglim⟩ := hu.exists_seq_contDiff_tendsto_fderivWithin
+    (isCompact_closedBall z₀ b) (convex_closedBall z₀ b)
+    (by rw [interior_closedBall _ hb.ne']; exact ⟨z₀, Metric.mem_ball_self hb⟩)
+  have hball : Metric.ball z₀ b ⊆ K := Metric.ball_subset_closedBall
+  -- Both sides of Green's formula for `g n` converge.
+  have harea (v w : ℂ) : Tendsto
+      (fun n ↦ ∫ z in Metric.ball z₀ b, B (fderiv ℝ (g n) z v) (fderiv ℝ (g n) z w)) atTop
+      (𝓝 (∫ z in Metric.ball z₀ b, B (fderiv ℝ u z v) (fderiv ℝ u z w))) := by
+    let μ := volume.restrict (Metric.ball z₀ b)
+    have hmem : ∀ᵐ z ∂μ, z ∈ Metric.ball z₀ b := ae_restrict_mem measurableSet_ball
+    have hm (v : ℂ) (n : ℕ) : AEStronglyMeasurable (fun z ↦ fderiv ℝ (g n) z v) μ :=
+      (((hg n).continuous_fderiv (by simp)).clm_apply continuous_const).aestronglyMeasurable
+    have hle (v : ℂ) (n : ℕ) : ∀ᵐ z ∂μ, ‖fderiv ℝ (g n) z v‖ ≤ C * ‖v‖ :=
+      hmem.mono fun z hz ↦ ContinuousLinearMap.le_of_opNorm_le _ (hgC n z (hball hz)).2 v
+    have hlim (v : ℂ) :
+        ∀ᵐ z ∂μ, Tendsto (fun n ↦ fderiv ℝ (g n) z v) atTop (𝓝 (fderiv ℝ u z v)) :=
+      hmem.mono fun z hz ↦ by
+        rw [← fderivWithin_of_mem_nhds (Metric.closedBall_mem_nhds_of_mem hz)]
+        exact ((ContinuousLinearMap.apply ℝ V v).continuous.tendsto _).comp (hglim z (hball hz)).2
+    exact B.tendsto_integral_comp₂_of_norm_le (.of_forall (hm v)) (.of_forall (hm w))
+      (.of_forall (hle v)) (.of_forall (hle w)) (integrableOn_const measure_ball_lt_top.ne)
+      (hlim v) (hlim w)
+  have hint (f : ℂ → V) (hf : ContDiffOn ℝ 1 f K) (v w : ℂ) :
+      IntegrableOn (fun z ↦ B (fderiv ℝ f z v) (fderiv ℝ f z w)) (Metric.ball z₀ b) :=
+    integrableOn_ball_comp_fderiv_of_contDiffOn (F := fun L ↦ B (L v) (L w)) (by fun_prop) hf
+  have hbdry : Tendsto (fun n ↦ ∫ θ in -π..π, B (g n (circleMap z₀ b θ))
+        (fderiv ℝ (g n) (circleMap z₀ b θ) (circleMap 0 b θ * I))) atTop
+      (𝓝 (∫ θ in -π..π, B (u (circleMap z₀ b θ)) (deriv (fun θ ↦ u (circleMap z₀ b θ)) θ))) := by
+    refine intervalIntegral.tendsto_integral_filter_of_dominated_convergence
+      (fun θ ↦ ‖B‖ * C * (C * ‖circleMap 0 b θ * I‖)) (.of_forall fun n ↦ ?_)
+      (.of_forall fun n ↦ .of_forall fun θ _ ↦ B.le_of_opNorm₂_le_of_le le_rfl
+        (hgC n _ (hmem θ)).1 (ContinuousLinearMap.le_of_opNorm_le _ (hgC n _ (hmem θ)).2 _))
+      (Continuous.intervalIntegrable (by fun_prop) _ _) (.of_forall fun θ _ ↦ ?_)
+    · have := (hg n).continuous_fderiv (by simp)
+      have := (hg n).continuous
+      exact Continuous.aestronglyMeasurable (by fun_prop)
+    · rw [deriv_comp_circleMap_eq_fderivWithin (.of_forall hmem)
+        (hu.differentiableOn one_ne_zero _ (hmem θ))]
+      exact (B.continuous₂.tendsto _).comp ((hglim _ (hmem θ)).1.prodMk_nhds
+        (((ContinuousLinearMap.apply ℝ V _).continuous.tendsto _).comp (hglim _ (hmem θ)).2))
+  rw [integral_sub (hint u hu _ _) (hint u hu _ _)]
+  refine tendsto_nhds_unique ((harea 1 I).sub (harea I 1)) (hbdry.congr fun n ↦ ?_)
+  have hn : ContDiffOn ℝ 1 (g n) K := ((hg n).of_le (by simp)).contDiffOn
+  rw [← integral_bilinear_fderiv_sub_ball_of_contDiff B hb.le ((hg n).of_le (by simp)),
+    integral_sub (hint _ hn _ _) (hint _ hn _ _)]
 
 /-- **Green's formula for a one-form on a closed upper half-annulus.** Let `S` be the closed upper
 half `{z | z₀.im ≤ z.im}` of the annulus of radii `0 ≤ a ≤ b` about `z₀`, contained in an open set

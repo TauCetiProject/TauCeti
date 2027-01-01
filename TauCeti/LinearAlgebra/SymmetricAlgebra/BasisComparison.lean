@@ -41,7 +41,8 @@ the Finsupp specialization also retains an arbitrary unchanged index type.
   polynomial coordinates evaluates at the new linear forms on generators and all states.
 
 * `SymmetricAlgebra.equivMvPolynomial_ι`: the basis-induced equivalence sends the generator of `x`
-  to the linear form `∑ᵢ (b.repr x i) Xᵢ`.
+  to the linear form `∑ᵢ (b.repr x i) Xᵢ`. For the standard basis of `ι →₀ R` it sends
+  `single i 1` to `Xᵢ` (`SymmetricAlgebra.equivMvPolynomial_basisSingleOne_ι_single`).
 * `map_homogeneousSubmodule_equivMvPolynomial`: the basis-induced equivalence carries the degree
   `n` part of a symmetric algebra to the degree `n` part of a multivariate polynomial ring.
 * `SymmetricAlgebra.equivMvPolynomial_isHomogeneous_iff`: the degreewise form of that comparison.
@@ -69,9 +70,8 @@ the Finsupp specialization also retains an arbitrary unchanged index type.
   symmetric algebra induced by a basis of the generating module.
 * `Module.Basis.coe_symmetricAlgebraHomogeneous_apply`: the monomial basis vector indexed by a
   multiset of basis indices is the product of the corresponding generators.
-* `TauCeti.SymmetricAlgebra.instModuleFreeHomogeneousSubmodule`,
-  `TauCeti.SymmetricAlgebra.instModuleFiniteHomogeneousSubmodule`: the homogeneous components of
-  the symmetric algebra of a finite free module are finite free.
+* `TauCeti.SymmetricAlgebra.instModuleFreeHomogeneousSubmodule`: the homogeneous components of the
+  symmetric algebra of a free module are free.
 * `TauCeti.SymmetricAlgebra.finrank_homogeneousSubmodule`: the rank of its degree-`n` component
   is `(Module.finrank R M).multichoose n`.
 -/
@@ -96,6 +96,16 @@ theorem _root_.SymmetricAlgebra.equivMvPolynomial_ι {ι : Type w} (b : Basis ι
   have : (SymmetricAlgebra.equivMvPolynomial b).toLinearMap ∘ₗ SymmetricAlgebra.ι R M =
       b.constr R MvPolynomial.X := b.ext fun i ↦ by simp
   exact LinearMap.congr_fun this x
+
+variable {R} in
+/-- The algebra equivalence induced by the standard basis of `ι →₀ R` sends the generator of the
+basis vector `single i 1` to the variable `X i`. It has high priority so that `simp` uses it before
+the general `SymmetricAlgebra.equivMvPolynomial_ι`. -/
+@[simp high]
+theorem _root_.SymmetricAlgebra.equivMvPolynomial_basisSingleOne_ι_single {ι : Type*} (i : ι) :
+    SymmetricAlgebra.equivMvPolynomial Finsupp.basisSingleOne
+        (SymmetricAlgebra.ι R (ι →₀ R) (Finsupp.single i 1)) = MvPolynomial.X i := by
+  rw [← congrFun Finsupp.coe_basisSingleOne i, SymmetricAlgebra.equivMvPolynomial_ι_apply]
 
 variable {R M} in
 /-- In the polynomial coordinates induced by a basis, the augmentation of the symmetric algebra
@@ -426,12 +436,6 @@ end Semilinear
 monomial basis `Module.Basis.symmetricAlgebraHomogeneous`. -/
 instance instModuleFreeHomogeneousSubmodule [Module.Free R M] (n : ℕ) :
     Module.Free R (homogeneousSubmodule R M n) :=
-  .of_basis ((Module.Free.chooseBasis R M).symmetricAlgebraHomogeneous n)
-
-/-- Each homogeneous component of the symmetric algebra of a finite free module is finite: its
-monomial basis is indexed by the degree-`n` multisets of a finite basis. -/
-instance instModuleFiniteHomogeneousSubmodule [Module.Free R M] [Module.Finite R M] (n : ℕ) :
-    Module.Finite R (homogeneousSubmodule R M n) :=
   .of_basis ((Module.Free.chooseBasis R M).symmetricAlgebraHomogeneous n)
 
 variable [StrongRankCondition R] [Module.Free R M] [Module.Finite R M]

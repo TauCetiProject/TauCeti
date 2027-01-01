@@ -60,7 +60,8 @@ Given a period-one Hamiltonian `H`, the perturbation `TauCeti.Floer.PSSPlane.per
   `TauCeti.Floer.PSSPlane.perturbation_eq_smul_endAngularForm`: on the part `ε s ≥ 2` of the end
   it is `H(t) dt`, so it agrees there with the Floer datum of the end, and with every other
   perturbation which is `H(t) dt` there
-  (`TauCeti.Floer.PSSPlane.eq_perturbation_of_forall_eq_smul_endAngularForm`);
+  (`TauCeti.Floer.PSSPlane.eq_perturbation_of_forall_eq_smul_endAngularForm`, and
+  `TauCeti.Floer.PSSPlane.eq_perturbation_of_exp_le_norm` in terms of `‖w‖`);
 * `TauCeti.Floer.PSSPlane.endComponent_one` and `TauCeti.Floer.PSSPlane.endComponent_I`: its
   components in end coordinates are `K_s = 0` and `K_t = β(ε s - 1) H(t)`.
 * `TauCeti.Floer.PSSPlane.perturbation_negative`: the perturbation of the negative plane given
@@ -69,7 +70,10 @@ Given a period-one Hamiltonian `H`, the perturbation `TauCeti.Floer.PSSPlane.per
   (`TauCeti.Floer.PSSPlane.cylindricalEndLift_negative`), so the loops of the negative plane are
   those of the positive plane traversed backwards
   (`TauCeti.Floer.PSSPlane.cylindricalEndLift_negative_endSign_mul`), and its angular coordinate
-  is the negative of that of the positive plane (`TauCeti.Floer.PSSPlane.im_endCoord_negative`).
+  is the negative of that of the positive plane (`TauCeti.Floer.PSSPlane.im_endCoord_negative`),
+  and so is its angular form (`TauCeti.Floer.PSSPlane.endAngularForm_negative`). So every
+  perturbation which is `H(t) dt` on the end of the negative plane is `-H(-t) dt` on that of the
+  positive plane (`TauCeti.Floer.PSSPlane.eq_smul_endAngularForm_positive_of_negative`).
   The end lift of the negative plane is also the end lift `z ↦ 2 exp (-2πz)` of the output end at
   `∞` of the thrice-punctured sphere, shifted by `log 2 / (2π)`
   (`TauCeti.Floer.PSSPlane.cylindricalEndLift_negative_eq_inf_add`). The inversion `w ↦ 2 / w`
@@ -292,6 +296,13 @@ theorem le_re_endCoord_positive_of_le_norm {c : ℝ} {w : ℂ} (h : Real.exp (2 
     Real.le_log_iff_exp_le ((Real.exp_pos _).trans_le h), mul_comm c]
   exact h
 
+/-- On both planes, a point with `exp (2π c) < ‖w‖` lies on the part `ε s > c` of the end. -/
+theorem lt_endSign_mul_re_endCoord_of_exp_lt_norm (p : PSSPlane) {c : ℝ} {w : ℂ}
+    (h : Real.exp (2 * π * c) < ‖w‖) : c < p.endSign * (p.endCoord w).re := by
+  rw [endSign_mul_re_endCoord, lt_div_iff₀ Real.two_pi_pos,
+    Real.lt_log_iff_exp_lt ((Real.exp_pos _).trans h), mul_comm c]
+  exact h
+
 /-- **The signed angular coordinate is the argument.** On both planes `ε t = arg w / (2π)`. -/
 @[simp]
 theorem endSign_mul_im_endCoord (p : PSSPlane) (w : ℂ) :
@@ -443,6 +454,12 @@ theorem endAngularForm_eq_neg_endSign_smul (p : PSSPlane) (w : ℂ) :
   ext v
   cases p <;> simp [endAngularForm_apply, mul_comm]
 
+/-- The angular form of the negative plane is the negative of that of the positive plane. -/
+theorem endAngularForm_negative (w : ℂ) :
+    negative.endAngularForm w = -positive.endAngularForm w := by
+  ext v
+  simp [endAngularForm_apply]
+
 /-- The angular form is smooth away from the pole. -/
 theorem contDiffAt_endAngularForm (p : PSSPlane) {w : ℂ} (hw : w ≠ 0) {n : WithTop ℕ∞} :
     ContDiffAt ℝ n p.endAngularForm w := by
@@ -486,18 +503,28 @@ angular coordinates, and their angular forms, differ by sign. -/
 theorem perturbation_negative (H : ℝ → M → ℝ) :
     negative.perturbation H = positive.perturbation (fun t x ↦ -H (-t) x) := by
   funext w x
-  have him : (negative.endCoord w).im = -(positive.endCoord w).im := by
-    simp only [im_endCoord, endSign_negative, endSign_positive]
-    ring
   have hre : negative.endSign * (negative.endCoord w).re =
       positive.endSign * (positive.endCoord w).re := by
     rw [endSign_mul_re_endCoord, endSign_mul_re_endCoord]
-  have hform : negative.endAngularForm w = -positive.endAngularForm w := by
-    ext v
-    simp [endAngularForm_apply]
-  rw [perturbation_def, perturbation_def, hre, him, hform, smul_neg, ← neg_smul]
+  rw [perturbation_def, perturbation_def, hre, im_endCoord_negative, endAngularForm_negative,
+    smul_neg, ← neg_smul]
   congr 1
   ring
+
+/-- **Perturbations on the end of the negative plane, read on the positive plane.** A perturbation
+which is `H(t) dt` on the end of the negative plane is `-H(-t) dt` on the end of the positive
+plane. -/
+theorem eq_smul_endAngularForm_positive_of_negative {K : ℂ → M → ℂ →L[ℝ] ℝ} {H : ℝ → M → ℝ}
+    {T₀ : ℝ}
+    (hKH : ∀ w x, w ≠ 0 → (negative.endCoord w).re ≤ -T₀ →
+      K w x = H (negative.endCoord w).im x • negative.endAngularForm w)
+    (w : ℂ) (x : M) (hw : w ≠ 0) (hT : T₀ ≤ (positive.endCoord w).re) :
+    K w x = -H (-(positive.endCoord w).im) x • positive.endAngularForm w := by
+  have hre : (negative.endCoord w).re = -(positive.endCoord w).re := by
+    simp only [re_endCoord, endSign_negative, endSign_positive]
+    ring
+  rw [hKH w x hw (hre ▸ neg_le_neg hT), im_endCoord_negative, endAngularForm_negative, smul_neg]
+  exact (neg_smul _ _).symm
 
 /-- **Normalizing the Hamiltonian.** Adding a function `c` of time to the Hamiltonian adds the
 perturbation of the target-independent Hamiltonian `c`. -/
@@ -602,6 +629,26 @@ theorem eq_perturbation_of_forall_eq_smul_endAngularForm {K : ℂ → M → ℂ 
     norm_num [endCoord_def] at h2
   exact funext fun x ↦ (hKH w x h0 ((le_max_left _ _).trans hw)).trans
     (perturbation_eq_smul_endAngularForm ((le_max_right _ _).trans hw) x).symm
+
+/-- **The negative perturbation far out on the end, in the coordinates of the positive plane.** At a
+point `w` with `2 ≤ s`, for the end coordinate `s + i t` of the positive plane, the perturbation of
+the negative plane given by `H` is the angular form of the positive plane scaled by `-H(-t)`. This
+is `TauCeti.Floer.PSSPlane.perturbation_negative` far out on the end. -/
+theorem perturbation_negative_eq_smul_endAngularForm_positive {w : ℂ}
+    (hw : 2 ≤ (positive.endCoord w).re) (x : M) :
+    negative.perturbation H w x = -H (-(positive.endCoord w).im) x • positive.endAngularForm w := by
+  rw [perturbation_negative]
+  exact positive.perturbation_eq_smul_endAngularForm (by simpa using hw) x
+
+/-- Outside the disc `‖w‖ < exp (2πR)`, `R ≥ max T₀ 2`, a perturbation that is `H(t) dt` beyond the
+height `T₀` of the end is the perturbation of the PSS plane given by `H`. -/
+theorem eq_perturbation_of_exp_le_norm {K : ℂ → M → ℂ →L[ℝ] ℝ} {T₀ : ℝ}
+    (hKH : ∀ w x, w ≠ 0 → T₀ ≤ p.endSign * (p.endCoord w).re →
+      K w x = H (p.endCoord w).im x • p.endAngularForm w) {R : ℝ} (hR : max T₀ 2 ≤ R) {w : ℂ}
+    (hw : Real.exp (2 * π * R) ≤ ‖w‖) : K w = p.perturbation H w := by
+  refine p.eq_perturbation_of_forall_eq_smul_endAngularForm hKH (hR.trans ?_)
+  rwa [endSign_mul_re_endCoord, le_div_iff₀ Real.two_pi_pos,
+    Real.le_log_iff_exp_le ((Real.exp_pos _).trans_le hw), mul_comm R]
 
 /-- The perturbation is supported outside the closed pole disc: where it is nonzero,
 `exp (2π) < ‖w‖`. -/

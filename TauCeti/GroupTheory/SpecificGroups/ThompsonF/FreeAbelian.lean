@@ -11,7 +11,8 @@ public import TauCeti.Algebra.Order.Group.End
 public import TauCeti.GroupTheory.SpecificGroups.ThompsonF.Halves
 import Mathlib.Data.Finsupp.Basic
 import Mathlib.LinearAlgebra.Finsupp.Pi
-import TauCeti.Algebra.Group.FreeAbelianCharacter
+import TauCeti.Algebra.Group.FreeAbelianCharacter.Basic
+import TauCeti.Data.Finsupp.Nat
 
 /-!
 # Free abelian subgroups of Thompson's group `F`
@@ -64,23 +65,15 @@ private def bumpHom : Multiplicative (ℕ →₀ ℤ) →* ThompsonF :=
 
 /-- `bumpHom v` is `x 0 ^ v 0` on `[0, 1/2]` and the image of the tail of `v` on `[1/2, 1]`. -/
 private theorem bumpHom_ofAdd (v : ℕ →₀ ℤ) :
-    bumpHom (.ofAdd v) = join (x 0 ^ v 0,
-      bumpHom (.ofAdd (v.comapDomain Nat.succ Nat.succ_injective.injOn))) := by
+    bumpHom (.ofAdd v) = join (x 0 ^ v 0, bumpHom (.ofAdd v.natTail)) := by
   have h : bumpHom = join.comp
       (((zpowersHom _ (x 0)).comp (FunLike.evalAddMonoidHom (ℕ →₀ ℤ) 0).toMultiplicative).prod
         (bumpHom.comp
-          (Finsupp.comapDomain.addMonoidHom Nat.succ_injective).toMultiplicative)) := by
+          (AddMonoidHom.mk' Finsupp.natTail Finsupp.natTail_add).toMultiplicative)) := by
     refine MonoidHom.ext_finsupp_mint fun n ↦ ?_
     cases n with
-    | zero =>
-      have h0 : (Finsupp.single 0 (1 : ℤ)).comapDomain Nat.succ Nat.succ_injective.injOn = 0 :=
-        Finsupp.comapDomain_single_of_notMem_range (by simp) 1 _
-      simp [bumpHom, h0, join_apply, bump]
-    | succ n =>
-      have h1 : (Finsupp.single (n + 1) (1 : ℤ)).comapDomain Nat.succ
-          Nat.succ_injective.injOn = Finsupp.single n 1 :=
-        Finsupp.comapDomain_single Nat.succ n 1 _
-      simp [bumpHom, h1, join_apply, bump]
+    | zero => simp [bumpHom, join_apply, bump]
+    | succ n => simp [bumpHom, join_apply, bump]
   exact congr($h (.ofAdd v))
 
 private theorem bumpHom_injective : Function.Injective bumpHom := by

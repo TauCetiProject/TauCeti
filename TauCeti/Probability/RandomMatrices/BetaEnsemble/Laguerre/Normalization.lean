@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import TauCeti.Probability.RandomMatrices.BetaEnsemble.Laguerre.Basic
+import Mathlib.Analysis.SpecialFunctions.Gamma.BohrMollerup
 import TauCeti.MeasureTheory.Integral.Selberg.Exponential
 
 /-!
@@ -27,6 +28,8 @@ Wishart matrix.
 * `TauCeti.Probability.laguerreBetaPartition_eq_prod_Gamma`: the partition function.
 * `TauCeti.Probability.laguerreBetaPartition_beta_one_eq_prod_Gamma`: the case `β = 1` in the
   parametrization by the dimension and the degree of a Wishart matrix.
+* `TauCeti.Probability.laguerreBetaPartition_beta_two_eq_prod_factorial`: the case `β = 2` in the
+  parametrization by the two dimensions of a complex Gaussian matrix.
 
 ## References
 
@@ -37,6 +40,7 @@ Wishart matrix.
 public section
 
 open MeasureTheory Set
+open scoped Nat
 
 namespace TauCeti.Probability
 
@@ -83,5 +87,20 @@ theorem laguerreBetaPartition_beta_one_eq_prod_Gamma {p : ℕ} {ν : ℝ} (hν :
       ring
     · refine Finset.prod_congr rfl fun j _ ↦ ?_
       norm_num [div_eq_mul_inv]
+
+/-- For natural numbers `p ≤ ν` the partition function of the Laguerre ensemble at `β = 2` with
+parameter `ν - p`, the normalization of the eigenvalue density of a complex Gaussian Gram matrix, is
+`∏_{j<p} (ν - p + j)! (j + 1)!`. -/
+theorem laguerreBetaPartition_beta_two_eq_prod_factorial {p ν : ℕ} (hp : p ≤ ν) :
+    laguerreBetaPartition 2 (ν - p) p =
+      ∏ j ∈ Finset.range p, ((ν - p + j) ! * (j + 1) ! : ℝ) := by
+  have hpν : (p : ℝ) ≤ ν := by exact_mod_cast hp
+  rw [laguerreBetaPartition_eq_prod_Gamma two_pos (by linarith), div_self two_ne_zero,
+    Real.one_rpow, one_mul]
+  refine Finset.prod_congr rfl fun j _ ↦ ?_
+  have h1 : (ν : ℝ) - p + 1 + j * 1 = ((ν - p + j : ℕ) : ℝ) + 1 := by push_cast [hp]; ring
+  have h2 : (1 : ℝ) + (j + 1) * 1 = ((j + 1 : ℕ) : ℝ) + 1 := by push_cast; ring
+  rw [h1, h2, Real.Gamma_nat_eq_factorial, Real.Gamma_nat_eq_factorial, one_add_one_eq_two,
+    Real.Gamma_two, div_one]
 
 end TauCeti.Probability

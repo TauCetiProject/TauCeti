@@ -36,9 +36,12 @@ abelian subalgebra.
   `B(X, γ^∨) = 0` (`LinearMap.BilinForm.apply_coroot_eq_zero_of_apply_eq_zero`). It is the only
   vector `h` of `t` with `γ(h) = 2` and `B(h, X) = 0` when `γ X = 0`
   (`LinearMap.BilinForm.coroot_eq_of_apply_eq_two`).
+* A combination of the coroots of a set of forms on which these forms vanish is `0`
+  (`LinearMap.BilinForm.eq_zero_of_mem_span_coroot`).
 * The coroot of `c γ` is `c⁻¹ γ^∨` (`LinearMap.BilinForm.coroot_smul`), in particular the coroot of
   `-γ` is `-γ^∨` (`LinearMap.BilinForm.coroot_neg`), and the coroot of a nonzero form is nonzero
-  (`LinearMap.BilinForm.coroot_ne_zero`).
+  (`LinearMap.BilinForm.coroot_ne_zero`), except in characteristic two, where every coroot is zero
+  (`LinearMap.BilinForm.coroot_eq_zero_of_two_eq_zero`).
 * The reflection `δ - δ(γ^∨) γ` of a nonzero form `δ` is nonzero
   (`LinearMap.BilinForm.sub_apply_coroot_smul_ne_zero`).
 * A nonzero form is recovered from its coroot `c` as `γ = (2 / B(c, c)) B(c, ·)`
@@ -122,6 +125,19 @@ theorem apply_coroot_eq_zero_of_apply_eq_zero (hBs : B.IsSymm) {γ : Dual K t} {
     (hX : γ X = 0) : B X (B.coroot hB γ) = 0 :=
   (hBs.eq _ _).trans (coroot_apply_eq_zero_of_apply_eq_zero hX)
 
+/-- A combination of coroots of elements of `S` on which `S` vanishes is `0`. -/
+theorem eq_zero_of_mem_span_coroot {S : Set (Dual K t)} {x : t}
+    (hx : x ∈ Submodule.span K (B.coroot hB '' S)) (h : ∀ γ ∈ S, γ x = 0) : x = 0 := by
+  have key : Submodule.span K (B.coroot hB '' S) ≤
+      LinearMap.ker ((B.restrict t).flip x) := by
+    refine Submodule.span_le.2 ?_
+    rintro _ ⟨γ, hγ, rfl⟩
+    rw [SetLike.mem_coe, LinearMap.mem_ker, flip_apply, restrict_apply]
+    exact coroot_apply_eq_zero_of_apply_eq_zero (h γ hγ)
+  refine hB x ?_
+  rw [LinearMap.BilinMap.toQuadraticMap_apply]
+  exact LinearMap.mem_ker.1 (key hx)
+
 /-- **The coroot is determined by its value and orthogonality.** A vector `h` of `t` with `γ(h) = 2`
 and `B(h, X) = 0` for every vector `X` of `t` on which `γ` vanishes is the coroot of `γ`. -/
 theorem coroot_eq_of_apply_eq_two {γ : Dual K t} {h : t} (hh : γ h = 2)
@@ -166,6 +182,12 @@ theorem coroot_smul (c : K) (γ : Dual K t) : B.coroot hB (c • γ) = c⁻¹ �
 @[simp]
 theorem coroot_neg (γ : Dual K t) : B.coroot hB (-γ) = -B.coroot hB γ := by
   rw [← neg_one_smul K γ, coroot_smul, inv_neg, inv_one, neg_one_smul]
+
+/-- In characteristic two every coroot is zero. -/
+theorem coroot_eq_zero_of_two_eq_zero (h2 : (2 : K) = 0) (γ : Dual K t) :
+    B.coroot hB γ = 0 := by
+  obtain ⟨a, ha⟩ := exists_forall_apply_eq hB γ
+  rw [coroot_eq_of_forall_apply_eq hB ha, h2, zero_div, zero_smul]
 
 variable [NeZero (2 : K)]
 

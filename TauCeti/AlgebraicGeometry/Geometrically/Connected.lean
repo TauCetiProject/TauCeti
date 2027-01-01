@@ -8,15 +8,19 @@ module
 public import Mathlib.AlgebraicGeometry.Geometrically.Connected
 public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import TauCeti.AlgebraicGeometry.Geometrically.BaseChange
 import Mathlib.AlgebraicGeometry.Morphisms.Integral
 import Mathlib.AlgebraicGeometry.PullbackCarrier
 import Mathlib.AlgebraicGeometry.ResidueField
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.Topology.Connected.CardComponents
+import TauCeti.AlgebraicGeometry.Geometrically.Descent
 import TauCeti.AlgebraicGeometry.Geometrically.Irreducible
 import TauCeti.AlgebraicGeometry.Pullback.Carrier
 import TauCeti.AlgebraicGeometry.Scheme.Connected.Basic
+import TauCeti.CategoryTheory.Limits.MorphismProperty
 import TauCeti.Topology.ConnectedComponents
+import TauCeti.Topology.LocalSpace
 
 /-!
 # Geometric connectedness: affine products, rational points and surjective descent
@@ -30,7 +34,9 @@ It also proves that a connected scheme `X` over a field `k` with a `k`-rational 
 section of its structure morphism, is geometrically connected. The rational point is needed: for a
 separable quadratic extension `L` of `k`, the connected scheme `Spec L` becomes two points over
 `L`. Smooth connected schemes with a rational point are therefore geometrically integral
-(`TauCeti.AlgebraicGeometry.Smooth.geometricallyIntegral_of_section`).
+(`TauCeti.AlgebraicGeometry.Smooth.geometricallyIntegral_of_section`). Over any base `S`, if
+`X ⟶ S` has a section and its fibre over a point of `S` is connected, the base change of `X` along
+every field-valued point of `S` with that image is connected.
 
 Over a general base, a universally closed morphism `X ⟶ S` with a section, such that a point `s` of
 `S` has a single preimage, has connected base change to every scheme `T` over `S` with a point over
@@ -61,10 +67,18 @@ geometrically connected, so `X_M` is connected, and it surjects onto `X_K`.
   with geometrically connected, universally open spectra is geometrically connected.
 * `TauCeti.geometricallyConnected_of_section`: a connected scheme over a field with a rational
   point is geometrically connected.
+* `TauCeti.geometricallyConnected_fiberToSpecResidueField_of_section`: a connected fibre of a
+  morphism with a section is geometrically connected.
+* `TauCeti.connectedSpace_pullback_of_section`: if `X ⟶ S` has a section and a connected fibre over
+  the image of a field-valued point of `S`, the base change of `X` along that point is connected.
+* `TauCeti.connectedSpace_fiber_pullback_snd_of_section`: for morphisms with a section, connected
+  fibres are stable under base change.
 * `TauCeti.connectedSpace_of_connectedSpace_pullback`: a scheme over `S` is connected if its
   base change along some surjective morphism to `S` is.
 * `TauCeti.connectedSpace_pullback_of_isIso`: the base change of an isomorphism along a morphism
   with connected source is connected.
+* `TauCeti.connectedSpace_pullback_of_isPullback`: if `X_K` is connected, so is `X'_K'` for
+  `X' = X ×_k k'` and a bijection `K → K'` over `k → k'`.
 * `AlgebraicGeometry.connectedSpace_of_isPullback_of_section`: connectedness of base changes of a
   universally closed morphism with a section.
 * `AlgebraicGeometry.GeometricallyConnected.of_comp_surjective`: if `f ≫ g` is geometrically
@@ -72,6 +86,10 @@ geometrically connected, so `X_M` is connected, and it surjects onto `X_K`.
   a geometrically connected scheme over `S` is geometrically connected over `S`.
 * `TauCeti.geometricallyConnected_comp_iff`: if `f` is universally closed and geometrically
   connected, then `f ≫ g` is geometrically connected if and only if `g` is.
+* `AlgebraicGeometry.GeometricallyConnected.connectedSpace_left`: a geometrically connected scheme
+  over a base with one point is connected, as an instance for objects of `Over S`.
+* `AlgebraicGeometry.GeometricallyConnected.of_isLimit_fan`: finite products of geometrically
+  connected schemes over a base are geometrically connected.
 * `AlgebraicGeometry.GeometricallyConnected.of_forall_isIso_appTop_pullback_snd`: a morphism
   whose base changes along points valued in algebraically closed fields are isomorphisms on global
   functions is geometrically connected.
@@ -108,6 +126,18 @@ projection `X ×_S Y ⟶ Y` is an isomorphism. -/
 instance connectedSpace_pullback_of_isIso {X Y S : Scheme.{u}} (f : X ⟶ S) (g : Y ⟶ S) [IsIso f]
     [ConnectedSpace Y] : ConnectedSpace ↥(pullback f g) :=
   (pullback.snd f g).homeomorph.symm.surjective.connectedSpace (Homeomorph.continuous _)
+
+/-- If `X' = X ×_k k'` and `ι : K → K'` is bijective, then `X'_K'` is connected if `X_K` is. The
+main example is an extension `k'/k` of fields inside `K = K'`. -/
+theorem connectedSpace_pullback_of_isPullback {k k' K K' : Type u} [CommRing k] [CommRing k']
+    [Algebra k k'] [CommRing K] [Algebra k K] [CommRing K'] [Algebra k' K'] {X X' : Scheme.{u}}
+    {p : X ⟶ Spec (.of k)} {p' : X' ⟶ Spec (.of k')} {g : X' ⟶ X} (ι : K →+* K')
+    (hι : ι.comp (algebraMap k K) = (algebraMap k' K').comp (algebraMap k k'))
+    (sq : IsPullback g p' p (Spec.algebraMap k k')) (hbij : Function.Bijective ι)
+    [ConnectedSpace ↥(pullback p (Spec.algebraMap k K))] :
+    ConnectedSpace ↥(pullback p' (Spec.algebraMap k' K')) :=
+  have := isIso_geometricMap ι hι sq hbij
+  (geometricMap sq.w ι hι).homeomorph.symm.surjective.connectedSpace (Homeomorph.continuous _)
 
 /-- A morphism `f : X ⟶ S` is geometrically connected if and only if its geometric fibres, the base
 changes `X ×_S Spec K` along points `y : Spec K ⟶ S` with `K` algebraically closed, are
@@ -199,6 +229,44 @@ theorem geometricallyConnected_of_section (hs : s ≫ f = 𝟙 _) : Geometricall
   -- `X_M ⟶ X_K` is surjective.
   exact connectedSpace_of_connectedSpace_pullback (pullback.snd f x) a
 
+/-- **Connected fibres of a morphism with a section are geometrically connected.** If `f : X ⟶ S`
+has a section, for instance the unit of a group scheme, then every connected fibre of `f` is
+geometrically connected over the residue field, as the section gives it a rational point. -/
+theorem geometricallyConnected_fiberToSpecResidueField_of_section {X S : Scheme.{u}} {f : X ⟶ S}
+    {e : S ⟶ X} (he : e ≫ f = 𝟙 S) (s : S) [ConnectedSpace (f.fiber s)] :
+    GeometricallyConnected (f.fiberToSpecResidueField s) := by
+  let κ : Type u := S.residueField s
+  let i : Spec (.of κ) ⟶ S := S.fromSpecResidueField s
+  -- The fibre is, by definition, the base change of `X` along `i`.
+  have : ConnectedSpace ↥(pullback f i) := ‹ConnectedSpace (f.fiber s)›
+  exact geometricallyConnected_of_section (f := pullback.snd f i)
+    (s := pullback.lift (i ≫ e) (𝟙 _) (by simp [he])) (pullback.lift_snd _ _ _)
+
+/-- **Base change of a connected fibre along a point.** Let `f : X ⟶ S` have a section, for
+instance the unit of a group scheme, and let `p : Spec K ⟶ S` be a point with values in a field. If
+the fibre of `f` over the image of `p` is connected, then so is the base change of `X` along `p`. -/
+theorem connectedSpace_pullback_of_section {X S : Scheme.{u}} {f : X ⟶ S} {e : S ⟶ X}
+    (he : e ≫ f = 𝟙 S) {K : Type u} [Field K] (p : Spec (.of K) ⟶ S)
+    [ConnectedSpace (f.fiber (p (IsLocalRing.closedPoint K)))] :
+    ConnectedSpace ↥(pullback f p) := by
+  have : GeometricallyConnected (pullback.snd f p) :=
+    (AlgebraicGeometry.geometricallyConnected_iff_forall_fiberToSpecResidueField_of_isPullback
+      (.of_hasPullback f p)).2 fun t ↦ Subsingleton.elim (IsLocalRing.closedPoint K) t ▸
+        geometricallyConnected_fiberToSpecResidueField_of_section he _
+  exact GeometricallyConnected.connectedSpace_of_subsingleton (pullback.snd f p)
+
+/-- **Connected fibres are stable under base change** for morphisms with a section, for instance for
+group schemes: if the fibre of `f : X ⟶ S` over the image of a point `t` of `T` is connected, then
+so is the fibre over `t` of the base change of `f` to `T`. -/
+theorem connectedSpace_fiber_pullback_snd_of_section {X S T : Scheme.{u}} {f : X ⟶ S} {e : S ⟶ X}
+    (he : e ≫ f = 𝟙 S) (g : T ⟶ S) (t : T) [ConnectedSpace (f.fiber (g t))] :
+    ConnectedSpace ((pullback.snd f g).fiber t) := by
+  have : GeometricallyConnected ((pullback.snd f g).fiberToSpecResidueField t) :=
+    (AlgebraicGeometry.fiberToSpecResidueField_iff_of_isPullback _ (.of_hasPullback f g) t).2
+      (geometricallyConnected_fiberToSpecResidueField_of_section he _)
+  exact GeometricallyConnected.connectedSpace_of_subsingleton
+    ((pullback.snd f g).fiberToSpecResidueField t)
+
 end RationalPoint
 
 end TauCeti
@@ -223,14 +291,10 @@ theorem connectedSpace_of_isPullback_of_section {X S T P : Scheme.{u}} {f : X �
     rw [← hy, ← Scheme.Hom.comp_apply e' q, h.lift_snd]
     simp
   have : UniversallyClosed q := MorphismProperty.of_isPullback h ‹_›
-  -- Every point of `P` specializes to that point, as `q` is closed.
-  have key (y : P) : y ⤳ e' t₀ := by
-    obtain ⟨z, hz, hzt⟩ := q.isClosedMap.specializingMap (ht (q y))
-    exact he' z hzt ▸ hz
-  refine { isPreconnected_univ := isPreconnected_of_forall (e' t₀) fun y _ ↦ ?_
-           toNonempty := ⟨e' t₀⟩ }
-  exact ⟨closure {y}, Set.subset_univ _, specializes_iff_mem_closure.mp (key y),
-    subset_closure (Set.mem_singleton y), isPreconnected_singleton.closure⟩
+  have : Nonempty P := ⟨e' t₀⟩
+  have : TauCeti.IsLocalSpace P := q.isClosedMap.specializingMap.isLocalSpace ht
+    (Set.subsingleton_of_forall_eq (e' t₀) he')
+  infer_instance
 
 /-- **Geometric connectedness descends along surjections.** If `f ≫ g` is geometrically connected
 and `f` is surjective, then `g` is geometrically connected: every geometric fibre of `g` is the
@@ -263,6 +327,43 @@ theorem _root_.TauCeti.geometricallyConnected_comp_iff {X Y Z : Scheme.{u}} (f :
     connectedSpace_iff_univ]
   exact hq.isConnected_preimage_of_isClosed q.isConnected_preimage_singleton isClosed_univ
     isConnected_univ
+
+/-- A geometrically connected scheme over a base with one point, for instance over a field, is
+connected. For schemes given as objects over the base this is an instance, since the base and the
+structure morphism can be read off from the object. -/
+instance GeometricallyConnected.connectedSpace_left {S : Scheme.{u}} [Subsingleton S] [Nonempty S]
+    (X : Over S) [GeometricallyConnected X.hom] : ConnectedSpace X.left :=
+  GeometricallyConnected.connectedSpace_of_subsingleton X.hom
+
+/-- The case of `GeometricallyConnected.of_isLimit_fan` in which the schemes are universally open
+over the base. -/
+private theorem GeometricallyConnected.of_isLimit_fan_of_universallyOpen {S : Scheme.{u}}
+    {ι : Type*} [Finite ι] {X : ι → Over S} {c : Fan X} (hc : IsLimit c)
+    [∀ i, UniversallyOpen (X i).hom] [∀ i, GeometricallyConnected (X i).hom] :
+    GeometricallyConnected c.pt.hom := by
+  -- Geometric connectedness is stable under composition for universally open morphisms.
+  let P : MorphismProperty Scheme.{u} := @UniversallyOpen ⊓ @GeometricallyConnected
+  have : P.IsStableUnderBaseChange := .inf
+  have : P.ContainsIdentities := ⟨fun Y ↦ ⟨inferInstance,
+    ⟨geometrically_iff_of_isClosedUnderIsomorphisms.mpr fun _ _ y ↦
+      TauCeti.connectedSpace_pullback_of_isIso (𝟙 Y) y⟩⟩⟩
+  have := Over.ConstructProducts.over_finiteProducts_of_finiteWidePullbacks (B := S)
+  exact (P.pt_hom_mem_of_isLimit_fan (fun f g ⟨_, _⟩ ⟨_, _⟩ ↦ ⟨inferInstance, .comp f g⟩) hc
+    fun i ↦ ⟨inferInstance, inferInstance⟩).2
+
+/-- **Finite products of geometrically connected schemes.** The product over `S` of finitely many
+schemes `X i` geometrically connected over `S` is geometrically connected over `S`. -/
+theorem GeometricallyConnected.of_isLimit_fan {S : Scheme.{u}} {ι : Type*} [Finite ι]
+    {X : ι → Over S} {c : Fan X} (hc : IsLimit c) [∀ i, GeometricallyConnected (X i).hom] :
+    GeometricallyConnected c.pt.hom := by
+  refine ⟨geometrically_iff_of_isClosedUnderIsomorphisms.mpr fun K _ y ↦ ?_⟩
+  -- The base change to `Spec K` is the product of the base changes of the `X i`, and these are
+  -- universally open over `Spec K`, as is every scheme over a field.
+  have (i : ι) : GeometricallyConnected ((Over.pullback y).obj (X i)).hom := by
+    simpa using (inferInstance : GeometricallyConnected (pullback.snd (X i).hom y))
+  have : GeometricallyConnected ((Over.pullback y).obj c.pt).hom :=
+    of_isLimit_fan_of_universallyOpen (isLimitFanMkObjOfIsLimit (Over.pullback y) _ c.proj hc)
+  exact connectedSpace_left ((Over.pullback y).obj c.pt)
 
 /-- A morphism `f : X ⟶ S` is geometrically connected if, for every algebraically closed field `K`
 and every point `y : Spec K ⟶ S`, the base change `X ×_S Spec K ⟶ Spec K` is an isomorphism on

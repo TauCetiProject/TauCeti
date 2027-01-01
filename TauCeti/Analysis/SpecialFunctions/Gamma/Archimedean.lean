@@ -65,6 +65,12 @@ public section
 
 namespace Complex
 
+/-- The reciprocal of the real archimedean gamma factor as a quotient. Both sides vanish
+at the poles of `Gammaℝ`. -/
+theorem pi_cpow_div_Gamma_eq_inv_Gammaℝ (s : ℂ) :
+    (Real.pi : ℂ) ^ (s / 2) / Gamma (s / 2) = (Gammaℝ s)⁻¹ := by
+  rw [Gammaℝ_def, neg_div, cpow_neg, mul_inv, inv_inv, div_eq_mul_inv]
+
 /-- The real-place gamma factor is analytic wherever it is nonzero. -/
 @[fun_prop]
 theorem analyticAt_Gammaℝ_of_ne_zero {s : ℂ} (hs : Gammaℝ s ≠ 0) :

@@ -33,6 +33,8 @@ of Mathlib's `AlgebraicGeometry.Scheme.homOfLE`.
   `AlgebraicGeometry.PresheafedSpace.restrictHomOfLE_comp`: the inclusions are functorial.
 * `AlgebraicGeometry.PresheafedSpace.pullback_comp_iff_restrictHomOfLE`: pullback vs intersection
   compatibility.
+* `AlgebraicGeometry.PresheafedSpace.ofRestrict_appLE_eq_map`: the section maps of `X|_W ⟶ X` are
+  restriction maps of `X`.
 * `AlgebraicGeometry.PresheafedSpace.ofRestrict_appLE`,
   `AlgebraicGeometry.PresheafedSpace.comp_ofRestrict_appLE`,
   `AlgebraicGeometry.PresheafedSpace.restrictTopSectionsIso_hom_c_app_top_of_fac`:
@@ -172,6 +174,17 @@ theorem restrictTopSectionsIso_hom (U : Opens X) : (X.restrictTopSectionsIso U).
 theorem restrictTopSectionsIso_inv (U : Opens X) : (X.restrictTopSectionsIso U).inv =
     X.presheaf.map (eqToHom (congrArg op U.isOpenEmbedding_obj_top)) := (rfl)
 
+/-- Along the restriction `X|_W ⟶ X` to an open embedding, the restricted section maps are the
+restriction maps of `X`: a section of `X|_W` over `V` is a section of `X` over the image of `V`. -/
+theorem ofRestrict_appLE_eq_map {W : TopCat} {f : W ⟶ (X : TopCat)}
+    (h : Topology.IsOpenEmbedding f) {U : Opens X} {V : Opens W}
+    (e : V ≤ (Opens.map (X.ofRestrict h).base).obj U) :
+    (X.ofRestrict h).appLE U V e = X.presheaf.map (homOfLE (by
+      rintro _ ⟨x, hx, rfl⟩
+      exact e hx : h.functor.obj V ≤ U)).op := by
+  rw [Hom.appLE_def, ofRestrict_c_app, restrict_presheaf_map]
+  exact Functor.map_comp_map_eq X.presheaf _ _ _
+
 /-- Restricting a section over `W` along `X|_V ⟶ X` (for `V ≤ W`) and then to `⊤` on `X|_V`
 is the presheaf restriction `Γ(X, W) ⟶ Γ(X, V)` followed by `restrictTopSectionsIso`. -/
 @[reassoc] theorem ofRestrict_appLE {V W : Opens X} (h : V ≤ W)
@@ -179,9 +192,8 @@ is the presheaf restriction `Γ(X, W) ⟶ Γ(X, V)` followed by `restrictTopSect
       fun x _ ↦ h x.property) :
     (X.ofRestrict V.isOpenEmbedding).appLE W ⊤ hle =
       X.presheaf.map (homOfLE h).op ≫ (X.restrictTopSectionsIso V).hom := by
-  rw [Hom.appLE_def, ofRestrict_c_app, restrictTopSectionsIso_hom]
-  exact (congrArg (_ ≫ ·) (X.restrict_presheaf_map V.isOpenEmbedding (homOfLE hle).op)).trans
-    (Functor.map_comp_map_eq_map_comp_map X.presheaf _ _ _ _)
+  rw [ofRestrict_appLE_eq_map, restrictTopSectionsIso_hom]
+  exact (Functor.map_comp_map_eq X.presheaf _ _ _).symm
 
 /-- Restricting a section over `U` along `X|_U ⟶ X` and then to `⊤` on `X|_U` is
 `restrictTopSectionsIso`. -/

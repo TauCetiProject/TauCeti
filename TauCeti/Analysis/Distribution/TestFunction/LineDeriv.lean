@@ -70,6 +70,8 @@ indices; the statements about `lineDerivCLM`, the classical derivatives and the 
 * `TestFunction.lineDerivCLM_postcompCLM`: directional derivatives commute with postcomposition
   by a continuous linear map.
 * `TestFunction.iteratedLineDerivOp_postcompCLM`: so do iterated directional derivatives.
+* `TestFunction.fderiv_postcompCLM_apply`: the Fréchet derivative of the composition of a `C^n` test
+  function, `1 ≤ n`, with a continuous linear map.
 * `TestFunction.lineDerivCLM_lineDerivCLM_apply`: `∂_{v} (∂_{w} φ) x = D²φ(x) v w`, for a `C^n`
   test function `φ` differentiated through `C^k` and `C^l` test functions with `k + 1 ≤ n` and
   `l + 1 ≤ k`.
@@ -90,7 +92,8 @@ indices; the statements about `lineDerivCLM`, the classical derivatives and the 
   `Ω`, `1 ≤ n`, with a function differentiable on `Ω`, valued in a normed ring that is a real
   normed space and acts continuously, obeys the product rule.
 * `TestFunction.lineDerivOp_smulLeftCLM_apply`: the product rule for the multiplication
-  `TestFunction.smulLeftCLM` of a test function by a smooth function.
+  `TestFunction.smulLeftCLM` of a test function by a smooth function, and
+  `TestFunction.lineDerivOp_smulLeftCLM`: the same rule as an equality of test functions.
 * `TestFunction.sum_lineDerivCLM_lineDerivCLM_apply`: summing the second directional derivatives
   of a `C^n` test function along an orthonormal basis, taken through `C^k` and `C^l` test
   functions with `k + 1 ≤ n` and `l + 1 ≤ k`, evaluates pointwise to its classical Laplacian.
@@ -258,6 +261,18 @@ theorem lineDerivCLM_postcompCLM {𝕜 : Type*} [NontriviallyNormedField 𝕜] [
     rw [hL, ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_restrictScalars']
   · simp
 
+/-- The derivative of a `C^n` test function, `1 ≤ n`, composed with a continuous linear map. -/
+theorem fderiv_postcompCLM_apply {𝕜 : Type*} [NontriviallyNormedField 𝕜] [Algebra ℝ 𝕜]
+    [NormedSpace 𝕜 F] [IsScalarTower ℝ 𝕜 F] {n : ℕ∞} {F' : Type*} [NormedAddCommGroup F']
+    [NormedSpace ℝ F'] [NormedSpace 𝕜 F'] [IsScalarTower ℝ 𝕜 F'] (hn : 1 ≤ n) (L : F →L[𝕜] F')
+    (φ : 𝓓^{n}(Ω, F)) (x v : E) :
+    fderiv ℝ (postcompCLM L φ : E → F') x v = L (fderiv ℝ (φ : E → F) x v) := by
+  have hn0 : (n : WithTop ℕ∞) ≠ 0 := by exact_mod_cast (zero_lt_one.trans_le hn).ne'
+  have h := (L.restrictScalars ℝ).fderiv_comp_left (φ.contDiff.differentiable hn0 x)
+  rw [ContinuousLinearMap.coe_restrictScalars'] at h
+  rw [postcompCLM_apply, h, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.coe_restrictScalars']
+
 /-- Iterated directional derivatives of test functions commute with postcomposition by a
 continuous linear map. -/
 theorem iteratedLineDerivOp_postcompCLM {𝕜 : Type*} [NontriviallyNormedField 𝕜] [Algebra ℝ 𝕜]
@@ -410,6 +425,19 @@ theorem lineDerivOp_smulLeftCLM_apply {𝕜 : Type*} [NontriviallyNormedField �
     ∂_{v} (smulLeftCLM Ω F ⊤ g φ) x = g x • ∂_{v} φ x + fderiv ℝ g x v • φ x := by
   rw [lineDerivOp_apply, smulLeftCLM_apply hg, lineDerivOp_apply,
     lineDeriv_fun_smul_of_differentiableOn (hg.differentiable (by simp)).differentiableOn φ le_top]
+
+/-- **The product rule for `TestFunction.smulLeftCLM`**, as an equality of test functions: for a
+smooth `g`, `∂_v (g φ) = g ∂_v φ + (∂_v g) φ`. -/
+theorem lineDerivOp_smulLeftCLM {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAlgebra ℝ 𝕜] [NormedSpace 𝕜 F] {g : E → 𝕜} (hg : ContDiff ℝ ∞ g)
+    (φ : 𝓓(Ω, F)) (v : E) :
+    ∂_{v} (smulLeftCLM Ω F ⊤ g φ) =
+      smulLeftCLM Ω F ⊤ g (∂_{v} φ) + smulLeftCLM Ω F ⊤ (fun x ↦ fderiv ℝ g x v) φ := by
+  have hdg : ContDiff ℝ ∞ fun x ↦ fderiv ℝ g x v :=
+    (hg.fderiv_right (m := ∞) (by simp)).clm_apply contDiff_const
+  ext x
+  rw [lineDerivOp_smulLeftCLM_apply hg, add_apply, smulLeftCLM_apply_apply (n := ⊤) hg,
+    smulLeftCLM_apply_apply (n := ⊤) hdg]
 
 end TestFunction
 

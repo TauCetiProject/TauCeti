@@ -35,6 +35,8 @@ representation:
   `groupCohomology.IsCocycle₁.sub` and `groupCohomology.IsCoboundary₁.isCocycle₁`: `1`-cocycles
   are closed under addition, negation and subtraction, and `1`-coboundaries are `1`-cocycles, for
   a distributive action.
+* `groupCohomology.IsCocycle₁.apply_pow`: the value of a `1`-cocycle at `g ^ n` is
+  `f g + g • f g + ⋯ + g ^ (n - 1) • f g`, for any monoid action.
 * `groupCohomology.IsCocycle₁.comp_mulHom`: precomposing a `1`-cocycle with a multiplicative
   homomorphism compatible with the actions gives a `1`-cocycle.
 * `groupCohomology.IsCoboundary₁.apply_eq_of_forall_smul_eq`: a `1`-coboundary takes the same
@@ -54,6 +56,8 @@ representation:
 
 * `TauCeti.isCocycle₁_ext_of_forall_mem_zpowers`: a one-cocycle on a cyclic group is
   determined by its value at a generator.
+* `TauCeti.isCoboundary₁_of_forall_mem_zpowers`: a one-cocycle on a cyclic group is a
+  coboundary if its value at a generator `g` is `g • z - z`.
 * `TauCeti.isCocycle₂_ext_of_forall_mem_zpowers`: a two-cocycle on a cyclic group is
   determined by its values with the generator as second argument.
 * `TauCeti.sum_smul_apply_eq_zero_of_isCocycle₁`: on a finite group, the group norm kills
@@ -74,9 +78,10 @@ For the bundled one-cocycles `groupCohomology.cocycles₁ A` of a representation
 * `groupCohomology.cocycles₁_ext_of_closure_eq_top`: a one-cocycle is determined by its values
   on a generating set; `groupCohomology.cocycles₁_list_prod_eq_zero`: it vanishes on a product of
   elements at which it vanishes; `groupCohomology.cocycles₁_prod_ofFn`: its value at a finite
-  product, by the product rule. Hence `Z¹(G, A)`, and its quotient `H¹(G, A)`, are finite
-  modules when `G` is finitely generated and `A` is a finite module over a Noetherian ring
-  (instances).
+  product, by the product rule.
+* If `G` is finitely generated and `A` is a Noetherian `k`-module, then `Z¹(G, A)` is
+  Noetherian. Its quotient `H¹(G, A)` is Noetherian whenever `Z¹(G, A)` is. These instances
+  also give finite generation over `k`.
 * `groupCohomology.cocycles₁_apply_inv_mul_inv_mul_mul`: the value of a one-cocycle at a
   commutator `a⁻¹ b⁻¹ a b`, given by the Fox derivatives of the commutator.
 * `groupCohomology.cocycles₁_apply_mem_coinvariantsKer_of_mem_commutator`: modulo the coinvariant
@@ -148,6 +153,15 @@ theorem IsCocycle₁.apply_commutatorElement_of_apply_eq_zero {G M : Type*} [Gro
   have h := hc (g * z * g⁻¹) g
   simp only [inv_mul_cancel_right, hc g z, hz, smul_zero, zero_add, hconj] at h
   exact eq_sub_of_add_eq ((add_comm _ _).trans h.symm)
+
+/-- The value of a `1`-cocycle at a power: `f (g ^ n) = f g + g • f g + ⋯ + g ^ (n - 1) • f g`.
+Unlike `Representation.apply_pow_of_apply_mul`, the action need not be linear or distributive. -/
+theorem IsCocycle₁.apply_pow {G M : Type*} [Monoid G] [AddCommGroup M] [MulAction G M]
+    {f : G → M} (hf : IsCocycle₁ f) (g : G) (n : ℕ) :
+    f (g ^ n) = ∑ i ∈ Finset.range n, g ^ i • f g := by
+  induction n with
+  | zero => simp [map_one_of_isCocycle₁ hf]
+  | succ n ih => rw [pow_succ, hf, ih, Finset.sum_range_succ, add_comm]
 
 /-- A monoid action on an additive group that admits a `1`-cocycle fixes `0`. -/
 theorem smul_zero_of_isCocycle₁ {G M : Type*} [Monoid G] [AddCommGroup M] [MulAction G M]
@@ -326,10 +340,13 @@ theorem _root_.Representation.apply_pow_of_apply_mul {k G V : Type*} [Semiring k
     [AddCommGroup V] [Module k V] (ρ : Representation k G V) {f : G → V}
     (hf : ∀ g h, f (g * h) = ρ g (f h) + f g) (g : G) (n : ℕ) :
     f (g ^ n) = (∑ i ∈ Finset.range n, ρ g ^ i) (f g) := by
-  induction n with
-  | zero => simpa using hf 1 1
-  | succ n ih =>
-    rw [pow_succ, hf, ih, Finset.sum_range_succ, LinearMap.add_apply, map_pow, add_comm]
+  -- Let `G` act on `V` through `ρ`, so that `g • v = ρ g v`.
+  let : MulAction G V := MulAction.compHom V ρ
+  have hsmul (g : G) (v : V) : g • v = ρ g v := by
+    rw [MulAction.compHom_smul_def, Module.End.smul_def]
+  have hf' : IsCocycle₁ f := fun g h ↦ by rw [hsmul]; exact hf g h
+  rw [hf'.apply_pow g n, LinearMap.sum_apply]
+  simp_rw [hsmul, map_pow]
 
 /-- The value of a one-cocycle at a power: `f (g ^ n) = (1 + g + ⋯ + g ^ (n - 1)) (f g)`. -/
 theorem cocycles₁_map_pow (f : cocycles₁ A) (g : G) (n : ℕ) :
@@ -408,16 +425,16 @@ theorem cocycles₁_ext_of_closure_eq_top {s : Set G} (hs : Subgroup.closure s =
   | mul g g' _ _ hg hg' => rw [cocycles₁_map_mul, cocycles₁_map_mul f', hg, hg']
   | inv g _ hg => rw [cocycles₁_apply_inv, cocycles₁_apply_inv f', hg]
 
-/-- **The one-cocycles of a finitely generated group are finite.** For a finite module `A` over
-a Noetherian ring, evaluation on a finite generating set `S` embeds `Z¹(G, A)` into `S → A`. -/
-instance [IsNoetherianRing k] [Group.FG G] [Module.Finite k A] : Module.Finite k (cocycles₁ A) := by
+/-- **Noetherianity of one-cocycles.** If `A` is a Noetherian `k`-module, evaluation on a
+finite generating set `S` of `G` embeds `Z¹(G, A)` into the Noetherian `k`-module `S → A`. -/
+instance [Group.FG G] [IsNoetherian k A] : IsNoetherian k (cocycles₁ A) := by
   obtain ⟨S, hS, hfin⟩ := Group.fg_iff.1 ‹Group.FG G›
   have := hfin.to_subtype
   let ev : cocycles₁ A →ₗ[k] (S → A) :=
     { toFun f x := f x
       map_add' _ _ := rfl
       map_smul' _ _ := rfl }
-  exact Module.Finite.of_injective ev fun f f' h ↦
+  exact isNoetherian_of_injective ev fun f f' h ↦
     cocycles₁_ext_of_closure_eq_top hS fun g hg ↦ congrFun h ⟨g, hg⟩
 
 /-- Every class in `H¹(G, A)` is the class of a one-cocycle: the projection
@@ -425,11 +442,10 @@ instance [IsNoetherianRing k] [Group.FG G] [Module.Finite k A] : Module.Finite k
 theorem H1π_surjective (A : Rep.{u} k G) : Function.Surjective (H1π A).hom :=
   (ModuleCat.epi_iff_surjective _).1 inferInstance
 
-/-- **The first cohomology of a finitely generated group is finite.** For a finite module `A`
-over a Noetherian ring, `H¹(G, A)` is a quotient of the finite module `Z¹(G, A)`. -/
-instance {A : Rep.{u} k G} [IsNoetherianRing k] [Group.FG G] [Module.Finite k A] :
-    Module.Finite k (H1 A) :=
-  Module.Finite.of_surjective (H1π A).hom (H1π_surjective A)
+/-- **Noetherianity of first cohomology.** If `Z¹(G, A)` is a Noetherian `k`-module, then so
+is its quotient `H¹(G, A)`. -/
+instance {A : Rep.{u} k G} [IsNoetherian k (cocycles₁ A)] : IsNoetherian k (H1 A) :=
+  isNoetherian_of_surjective (H1π A).hom (LinearMap.range_eq_top.mpr (H1π_surjective A))
 
 /-- A one-cocycle vanishing at every element of a list vanishes at its product. -/
 theorem cocycles₁_list_prod_eq_zero (f : cocycles₁ A) {l : List G} (hl : ∀ x ∈ l, f x = 0) :
@@ -681,6 +697,15 @@ theorem isCocycle₂_ext_of_forall_mem_zpowers {f f' : G × G → M} (g : G)
   have hle : Subgroup.zpowers g ≤ S := Subgroup.zpowers_le.mpr h
   funext ⟨x, y⟩
   exact hle (hg y) x
+
+omit [MulAction G M] in
+/-- A one-cocycle on a cyclic group generated by `g` is a coboundary as soon as its value at `g`
+has the form `g • z - z`. -/
+theorem isCoboundary₁_of_forall_mem_zpowers [DistribMulAction G M] {f : G → M} (g : G)
+    (hg : ∀ x : G, x ∈ Subgroup.zpowers g) (hf : IsCocycle₁ f) {z : M} (hz : f g = g • z - z) :
+    IsCoboundary₁ f :=
+  ⟨z, congrFun (isCocycle₁_ext_of_forall_mem_zpowers g hg
+    (IsCoboundary₁.isCocycle₁ ⟨z, fun _ ↦ rfl⟩) hf hz.symm)⟩
 
 omit [MulAction G M] in
 /-- The value of a one-cocycle on a finite group lies in the kernel of the group norm.

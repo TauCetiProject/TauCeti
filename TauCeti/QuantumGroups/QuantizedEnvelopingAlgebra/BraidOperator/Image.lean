@@ -243,7 +243,7 @@ private theorem braidImage_commutator_self_of_ne {i j : ι} (hij : i ≠ j)
       D.simpleTorus j + ((-D.cartan i j).toNat : ℤ) • D.simpleTorus i := by
     rw [D.coreflection_simpleTorus_of_ne hij, natCast_zsmul]
   rw [braidImage_e_of_ne D q hij, braidImage_f_of_ne D q hij, mul_smul_comm, smul_mul_assoc,
-    ← smul_sub, adStringE_mul_adStringF_sub hij hn hfac, smul_smul, braidImage_k, braidImage_k,
+    ← smul_sub, adStringE_mul_adStringF_sub hn hfac, smul_smul, braidImage_k, braidImage_k,
     map_neg, hT]
   congr 1
   have h1 : (-1 : K) ^ (-D.cartan i j).toNat * (-1) ^ (-D.cartan i j).toNat = 1 := by
@@ -291,7 +291,7 @@ theorem serreSum_braidImage_e_eq_zero {i j : ι} (hij : i ≠ j)
     (hfac : quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0) :
     serreSum D q (fun l => braidImage D q i (.e l)) i j = 0 := by
   have hm := D.serreLength_eq_toNat_add_one hij
-  have h := sum_fK_adStringE_eq_zero (D := D) (q := q) hij (D.natCast_toNat_neg_cartan hij)
+  have h := sum_fK_adStringE_eq_zero (D := D) (q := q) (D.natCast_toNat_neg_cartan hij)
     (by rwa [← hm])
   rw [serreSum_congr D q (y := fun l => (if l = i then (-1 : K) else 1) •
       (if l = i then f D q i * simpleK D q i else adStringE D q i j (-D.cartan i j).toNat))

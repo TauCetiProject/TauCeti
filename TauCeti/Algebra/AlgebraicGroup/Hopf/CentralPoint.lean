@@ -51,6 +51,8 @@ commutative group functor exactly when `H` is cocommutative
   be tested after an injective map of value algebras.
   `TauCeti.HopfAlgebra.isCentralPoint_mapValue_iff_of_rTensor_injective` is the version for
   a map which stays injective after tensoring with the bialgebra.
+* `TauCeti.HopfAlgebra.isCentralPoint_bialgEquiv_comp_iff`: centrality of a homomorphism is
+  invariant under an isomorphism of its source.
 * `TauCeti.HopfAlgebra.commute_includeLeft_includeRight_iff_isCocomm`: the two tensor-factor
   points of `H` commute exactly when `H` is cocommutative.
 * `TauCeti.HopfAlgebra.convMul_includeRight_includeLeft`: the convolution product of the two
@@ -62,8 +64,10 @@ commutative group functor exactly when `H` is cocommutative
 * `TauCeti.HopfAlgebra.IsCentralPoint.mapDomain_bialgEquiv` and
   `TauCeti.HopfAlgebra.isCentralPoint_mapDomain_bialgEquiv_iff`: centrality is invariant under a
   change of coordinate bialgebra by an equivalence.
-* `TauCeti.HopfAlgebra.IsCentralPoint.mapDomain_of_injective`: dominant homomorphisms carry central
-  points with values in a flat algebra to central points.
+* `TauCeti.HopfAlgebra.isCentralPoint_of_commute_mapDomain`: centrality can be tested on a
+  schematically dominant homomorphism, that is, one which is injective on coordinate rings.
+* `TauCeti.HopfAlgebra.IsCentralPoint.mapDomain_of_injective`: schematically dominant homomorphisms
+  carry central points with values in a flat algebra to central points.
 * `TauCeti.HopfAlgebra.IsCentralPoint.comp_tensorProduct_map_of_injective`: the same for a central
   homomorphism to the base change of a group, and the base change of a dominant homomorphism.
 
@@ -161,6 +165,18 @@ theorem IsCentralPoint.mapValue {g : WithConv (H →ₐ[R] A)} (hg : IsCentralPo
   rw [← MonoidHom.comp_apply, ← AlgHom.mapValue_comp]
   exact hg.commute_mapValue (ψ.comp φ) h
 
+/-- Composition with an isomorphism of coordinate rings `A ≃ B` does not change whether a
+homomorphism `Spec A → Spec H` is central. -/
+theorem isCentralPoint_bialgEquiv_comp_iff {A : Type w} {B : Type x} [CommRing A]
+    [_root_.Bialgebra R A] [CommRing B] [_root_.Bialgebra R B] (e : A ≃ₐc[R] B) (π : H →ₐc[R] A) :
+    IsCentralPoint (toConv (e.toBialgHom.comp π).toAlgHom) ↔
+      IsCentralPoint (toConv π.toAlgHom) := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by
+    simpa only [AlgHom.mapValue_apply, ofConv_toConv, BialgHom.comp_toAlgHom] using
+      h.mapValue e.toBialgHom.toAlgHom⟩
+  convert h.mapValue e.symm.toBialgHom.toAlgHom using 1
+  exact ofConv_injective (AlgHom.ext fun x ↦ by simp [AlgHom.mapValue_apply])
+
 section CoordinateEquiv
 
 variable {K : Type x} [Ring K] [_root_.Bialgebra R K]
@@ -247,6 +263,16 @@ noncomputable def center : Subgroup (WithConv (H →ₐ[R] A)) where
 @[simp]
 theorem mem_center {g : WithConv (H →ₐ[R] A)} : g ∈ center R H A ↔ IsCentralPoint g :=
   Iff.rfl
+
+/-- Multiplication by a central point on the left does not change whether a point is central. -/
+theorem IsCentralPoint.isCentralPoint_mul_iff_right {g g' : WithConv (H →ₐ[R] A)}
+    (hg : IsCentralPoint g) : IsCentralPoint (g * g') ↔ IsCentralPoint g' :=
+  Subgroup.mul_mem_cancel_left (center R H A) hg
+
+/-- Multiplication by a central point on the right does not change whether a point is central. -/
+theorem IsCentralPoint.isCentralPoint_mul_iff_left {g g' : WithConv (H →ₐ[R] A)}
+    (hg' : IsCentralPoint g') : IsCentralPoint (g * g') ↔ IsCentralPoint g :=
+  Subgroup.mul_mem_cancel_right (center R H A) hg'
 
 /-- The center of the functor of points is contained in the abstract center of the group of
 `A`-points. The inclusion is generally strict: an abstractly central point need not stay central
@@ -349,19 +375,33 @@ theorem isCentralPoint_mapValue_iff [Module.Flat R H] {B : Type x} [CommRing B] 
   isCentralPoint_mapValue_iff_of_rTensor_injective
     (Module.Flat.rTensor_preserves_injective_linearMap φ.toLinearMap hφ)
 
-/-- **A dominant affine-group homomorphism carries central points to central points**, over any
-commutative ring `R` and with values in any flat `R`-algebra. On coordinate rings: if `g : K → A` is
-central and `f : H → K` is injective, then `g ∘ f` is central. -/
-theorem IsCentralPoint.mapDomain_of_injective {K : Type x} [CommRing K] [_root_.Bialgebra R K]
-    [Module.Flat R A] {g : WithConv (K →ₐ[R] A)} (hg : IsCentralPoint g) {f : H →ₐc[R] K}
-    (hf : Function.Injective f) : IsCentralPoint (BialgHom.mapDomain f g) := by
-  rw [isCentralPoint_iff_commute_includeRight] at hg ⊢
+/-- **Centrality can be tested on a schematically dominant homomorphism.** Let `f : H → K` be the
+injective coordinate map of a homomorphism `G' → G`, and let `A` be a flat `R`-algebra. If the image
+over `A ⊗[R] K` of a point `g ∈ G(A)` commutes with the image of the tautological point of `G'`,
+then `g` is central. -/
+theorem isCentralPoint_of_commute_mapDomain {K : Type x} [CommRing K] [_root_.Bialgebra R K]
+    [Module.Flat R A] {g : WithConv (H →ₐ[R] A)} {f : H →ₐc[R] K} (hf : Function.Injective f)
+    (hg : Commute
+      (AlgHom.mapValue (Algebra.TensorProduct.includeLeft (R := R) (S := R) (A := A) (B := K)) g)
+      (BialgHom.mapDomain f
+        (toConv (Algebra.TensorProduct.includeRight (R := R) (A := A) (B := K))))) :
+    IsCentralPoint g := by
+  rw [isCentralPoint_iff_commute_includeRight]
   have hf' : Function.Injective (Algebra.TensorProduct.map (AlgHom.id R A) (f : H →ₐ[R] K)) := by
     rw [AlgHom.coe_tensorProduct_map_id]
     exact Module.Flat.lTensor_preserves_injective_linearMap _ hf
   refine Commute.of_map (AlgHom.mapValue_injective hf') ?_
-  convert hg.map (BialgHom.mapDomain f) using 1 <;> ext x <;>
-    simp [BialgHom.mapDomain_apply, AlgHom.mapValue_apply]
+  convert hg using 1 <;> ext x <;> simp [BialgHom.mapDomain_apply, AlgHom.mapValue_apply]
+
+/-- **A schematically dominant affine-group homomorphism carries central points to central
+points**, over any commutative ring `R` and with values in any flat `R`-algebra. On coordinate
+rings: if `g : K → A` is central and `f : H → K` is injective, then `g ∘ f` is central. -/
+theorem IsCentralPoint.mapDomain_of_injective {K : Type x} [CommRing K] [_root_.Bialgebra R K]
+    [Module.Flat R A] {g : WithConv (K →ₐ[R] A)} (hg : IsCentralPoint g) {f : H →ₐc[R] K}
+    (hf : Function.Injective f) : IsCentralPoint (BialgHom.mapDomain f g) := by
+  refine isCentralPoint_of_commute_mapDomain hf ?_
+  rw [← BialgHom.mapDomain_mapValue_apply]
+  exact (hg.commute_mapValue _ _).map (BialgHom.mapDomain f)
 
 /-- **Dominant homomorphisms preserve central homomorphisms after a flat base change.** Let `S` be a
 flat `k`-algebra, let `φ` be the injective coordinate map of a homomorphism `G → G'` over `k`, and

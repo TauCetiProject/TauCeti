@@ -50,6 +50,9 @@ off.
   converse `TauCeti.AlgebraicGeometry.Scheme.comap_stalkSpecializes_maximalIdeal_le`.
 * `AlgebraicGeometry.Scheme.Hom.comap_stalkMap_comap_stalkSpecializes_maximalIdeal`: under the
   stalk map of a morphism `f`, the prime of a generization `x` pulls back to that of `f x`.
+* `AlgebraicGeometry.Scheme.Hom.ker_stalkMap_eq_comap_maximalIdeal`: for a morphism `f` from an
+  integral scheme `X`, the kernel of the stalk map at `x` is the prime of the image of the generic
+  point of `X`.
 * `TauCeti.AlgebraicGeometry.Scheme.comap_stalkSpecializes_maximalIdeal_fromSpecStalk`: the prime
   of the image in `X` of a point `q` of `Spec 𝒪_{X,x}` is `q` itself.
 * `TauCeti.AlgebraicGeometry.Scheme.exists_specializes_and_comap_stalkSpecializes_maximalIdeal_eq`:
@@ -72,6 +75,9 @@ off.
   `TauCeti.AlgebraicGeometry.Scheme.stalkSpecializes_injective`: on an irreducible scheme the
   specialization map is compatible with the maps to the function field, and on an integral scheme
   it is injective.
+* `TauCeti.AlgebraicGeometry.Scheme.exists_eq_div_of_isUnit`: on an integral scheme, a rational
+  function which is a unit of the local ring at `x` is, at a specialization `y` of `x`, a fraction
+  of germs which are units at `x`.
 
 ## References
 
@@ -328,6 +334,31 @@ theorem stalkSpecializes_injective [IsIntegral X] (h : x ⤳ y) :
   IsFractionRing.injective (X.presheaf.stalk y) X.functionField <| by
     rw [← algebraMap_stalkSpecializes h, hab, algebraMap_stalkSpecializes h]
 
+/-- A rational function which is a unit `u` of the local ring at a generization `x` of `y` is a
+fraction of germs at `y` which are units at `x`. -/
+theorem exists_eq_div_of_isUnit [IsIntegral X] (h : x ⤳ y) {P : Ideal (X.presheaf.stalk y)}
+    (hP : (IsLocalRing.maximalIdeal (X.presheaf.stalk x)).comap
+      (X.presheaf.stalkSpecializes h).hom = P)
+    {f : X.functionField} {u : X.presheaf.stalk x} (hu : IsUnit u)
+    (huf : algebraMap _ X.functionField u = f) :
+    ∃ a b : X.presheaf.stalk y, a ∉ P ∧ b ∉ P ∧
+      f = algebraMap _ X.functionField a / algebraMap _ _ b := by
+  subst hP
+  let := (X.presheaf.stalkSpecializes h).hom.toAlgebra
+  have := isLocalization_stalkSpecializes h
+  obtain ⟨a, b, hab⟩ := IsLocalization.exists_mk'_eq ((IsLocalRing.maximalIdeal
+    (X.presheaf.stalk x)).comap (X.presheaf.stalkSpecializes h).hom).primeCompl u
+  have hbP := Ideal.mem_primeCompl_iff.mp b.property
+  have hb := IsLocalRing.notMem_maximalIdeal.mp hbP
+  have hmul : u * (X.presheaf.stalkSpecializes h).hom b = (X.presheaf.stalkSpecializes h).hom a :=
+    (congrArg (· * _) hab.symm).trans (IsLocalization.mk'_spec _ a b)
+  refine ⟨a, b, IsLocalRing.notMem_maximalIdeal.mpr (hmul ▸ hu.mul hb), hbP, ?_⟩
+  have hb0 : algebraMap (X.presheaf.stalk y) X.functionField b ≠ 0 := by
+    rw [← algebraMap_stalkSpecializes h]
+    exact (hb.map (algebraMap _ X.functionField)).ne_zero
+  rw [eq_div_iff hb0, ← huf, ← algebraMap_stalkSpecializes h, ← map_mul, hmul,
+    algebraMap_stalkSpecializes]
+
 /-- If `x` is a proper generization of `y` and every nonzero prime of `𝒪_{X,y}` is maximal
 (`Ring.DimensionLEOne`, which without a domain assumption is stronger than Krull dimension at
 most one), then the residue field `κ(x)` is a fraction field of `𝒪_{X,y}`, via the
@@ -396,5 +427,27 @@ theorem comap_stalkMap_comap_stalkSpecializes_maximalIdeal {X Y : Scheme.{u}} (f
         (Y.presheaf.stalkSpecializes (h.map f.continuous)).hom := by
   rw [Ideal.comap_comap, ← CommRingCat.hom_comp, ← f.stalkSpecializes_stalkMap x x' h,
     CommRingCat.hom_comp, ← Ideal.comap_comap, maximalIdeal_comap]
+
+/-- For a morphism `f : X ⟶ Y` from an irreducible scheme, the image in the function field of `X` of
+the pullback of a germ `a` at `f x` is the pullback of the specialization of `a` to the image of the
+generic point of `X`. -/
+theorem algebraMap_stalkMap {X Y : Scheme.{u}} [IrreducibleSpace X] (f : X ⟶ Y) (x : X)
+    (a : Y.presheaf.stalk (f x)) :
+    algebraMap _ X.functionField (f.stalkMap x a) = f.stalkMap (genericPoint X)
+      (Y.presheaf.stalkSpecializes ((genericPoint_specializes x).map f.continuous) a) := by
+  rw [RingHom.algebraMap_toAlgebra]
+  exact (f.stalkSpecializes_stalkMap_apply _ _ (genericPoint_specializes x) a).symm
+
+/-- For a morphism `f : X ⟶ Y` from an integral scheme, a germ at `f x` pulls back to zero exactly
+when it is not a unit at the image of the generic point of `X`. -/
+theorem ker_stalkMap_eq_comap_maximalIdeal {X Y : Scheme.{u}} [IsIntegral X] (f : X ⟶ Y) (x : X) :
+    RingHom.ker (f.stalkMap x).hom =
+      (maximalIdeal (Y.presheaf.stalk (f (genericPoint X)))).comap
+        (Y.presheaf.stalkSpecializes ((genericPoint_specializes x).map f.continuous)).hom := by
+  ext a
+  rw [RingHom.mem_ker, Ideal.mem_comap, mem_maximalIdeal, mem_nonunits_iff,
+    ← isUnit_map_iff (f.stalkMap (genericPoint X)).hom, ← f.algebraMap_stalkMap x a,
+    isUnit_iff_ne_zero (G₀ := X.functionField), not_not,
+    map_eq_zero_iff _ (FaithfulSMul.algebraMap_injective _ X.functionField)]
 
 end AlgebraicGeometry.Scheme.Hom

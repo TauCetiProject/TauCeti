@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import TauCeti.Algebra.Lie.Derivation.FirstOrder
-import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
-import TauCeti.Algebra.Ring.SquareZero
+public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
+public import TauCeti.Algebra.Ring.SquareZero
 
 /-!
 # Inner changes of first-order restrictions
@@ -39,6 +38,15 @@ noncomputable def firstOrderRestrictionInnerIso (b : B) (h : E = D + innerDeriva
     -- Applying the underlying ring homomorphism computes to applying the algebra equivalence.
     rw [val_oneAddSmulUnit]
     exact firstOrderAlgEquiv_intertwine he b h a
+
+/-- The comparison is the one given by the intertwining unit `1 + e • b`. -/
+theorem firstOrderRestrictionInnerIso_eq_restrictScalarsIsoOfUnit (b : B)
+    (h : E = D + innerDerivation K b) :
+    firstOrderRestrictionInnerIso.{w} he b h =
+      RingHom.restrictScalarsIsoOfUnit _ _ (oneAddSmulUnit he b) (fun a ↦ by
+        rw [val_oneAddSmulUnit]
+        exact firstOrderAlgEquiv_intertwine he b h a) :=
+  (rfl)
 
 @[simp↓]
 theorem firstOrderRestrictionInnerIso_hom_app_apply (b : B) (h : E = D + innerDerivation K b)
@@ -81,11 +89,18 @@ noncomputable def firstOrderInverseRestrictionInnerIso (b : B) (h : E = D + inne
     restrictScalars.{w} (firstOrderAlgEquiv e he D).symm.toRingHom ≅
       restrictScalars (firstOrderAlgEquiv e he E).symm.toRingHom :=
   RingHom.restrictScalarsIsoOfUnit _ _ (oneAddSmulUnit he (-b)) fun a => by
-    rw [← AlgEquiv.aut_inv, ← AlgEquiv.aut_inv, ← firstOrderAlgEquiv_neg,
-      ← firstOrderAlgEquiv_neg, val_oneAddSmulUnit]
+    rw [val_oneAddSmulUnit, smul_neg, ← sub_eq_add_neg]
     -- Each underlying ring homomorphism evaluates by its algebra equivalence.
-    exact firstOrderAlgEquiv_intertwine he (-b) (D := -D) (E := -E)
-      (by rw [h, map_neg, neg_add]) a
+    exact firstOrderAlgEquiv_symm_intertwine he b h a
+
+/-- The comparison on inverse flows is the one given by the intertwining unit `1 - e • b`. -/
+theorem firstOrderInverseRestrictionInnerIso_eq_restrictScalarsIsoOfUnit (b : B)
+    (h : E = D + innerDerivation K b) :
+    firstOrderInverseRestrictionInnerIso.{w} he b h =
+      RingHom.restrictScalarsIsoOfUnit _ _ (oneAddSmulUnit he (-b)) (fun a ↦ by
+        rw [val_oneAddSmulUnit, smul_neg, ← sub_eq_add_neg]
+        exact firstOrderAlgEquiv_symm_intertwine he b h a) :=
+  (rfl)
 
 @[simp↓]
 theorem firstOrderInverseRestrictionInnerIso_hom_app_apply (b : B)

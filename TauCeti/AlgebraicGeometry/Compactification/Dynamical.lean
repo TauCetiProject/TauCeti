@@ -38,10 +38,10 @@ on its space. Transposition exchanges the two projections and the two boundaries
 preserves strict and compact dynamics and Cartier boundaries.
 
 A map of dynamical compactifications is a map of the compactified correspondences along which
-the inverse images of the boundaries lie in the boundaries of the source, `ξ*D± ⊆ D′±`; it need
-not be strict. Two dynamical compactifications are refined by the common refinement of the
-compactified correspondences, carrying the unions of the pulled-back boundaries, and maps out of
-it are unique. Hence the dynamical, the strict dynamical and the compact dynamical
+the inverse images of the boundaries lie in the boundaries of the source, `ξ*D± ⊆ D′±` on
+underlying sets; it need not be strict. Two dynamical compactifications are refined by the common
+refinement of the compactified correspondences, carrying the unions of the pulled-back boundaries,
+and maps out of it are unique. Hence the dynamical, the strict dynamical and the compact dynamical
 compactifications of a correspondence each form a cofiltered category, possibly empty.
 
 ## Main definitions
@@ -88,8 +88,8 @@ compactifications of a correspondence each form a cofiltered category, possibly 
 ## References
 
 * G. Boxer and V. Pilloni, *Higher Hida theory for Siegel modular forms*,
-  Definitions 2.1.15, 2.1.19 and 2.1.24–2.1.26, and Lemmas 2.1.29–2.1.32. The extension of a vector
-  bundle to a strict refinement is part of the proof of Theorem 2.7.4.
+  Definitions 2.1.15, 2.1.19, 2.1.24–2.1.26 and 2.1.28, and Lemmas 2.1.29–2.1.32. The extension of
+  a vector bundle to a strict refinement is part of the proof of Theorem 2.7.4.
 * The formalization in
   [TauCetiProject/TauCeti#55709](https://github.com/TauCetiProject/TauCeti/pull/55709)
   (commit `4c5550e`), which this file adapts.
@@ -274,11 +274,11 @@ noncomputable def refine : DynamicalCompactification p₁ p₂ hp where
   negative := A.negative.comap g.space.hom.h
   boundary := A.refine_boundary g hg
   expanded := by
-    rw [g.comap_snd, g.comap_fst, support_comap _ g.source.hom.h, support_comap _ g.source.hom.h]
-    exact fun _ hx ↦ A.expanded hx
+    rw [g.comap_snd, g.comap_fst]
+    exact support_comap_mono A.expanded _
   contracted := by
-    rw [g.comap_fst, g.comap_snd, support_comap _ g.source.hom.h, support_comap _ g.source.hom.h]
-    exact fun _ hx ↦ A.contracted hx
+    rw [g.comap_fst, g.comap_snd]
+    exact support_comap_mono A.contracted _
 
 @[simp]
 theorem refine_toCorrespondenceCompactification :
@@ -481,28 +481,42 @@ section Hom
 
 /-- A map of dynamical compactifications: a map of the compactified correspondences along which
 the inverse images of the boundaries of the target lie in the boundaries of the source,
-`ξ*D± ⊆ D′±`, that is `I′± ≤ ξ*I±` for the ideal sheaves. The map need not be strict. -/
+`ξ*D± ⊆ D′±` on underlying sets. The map need not be strict.
+
+This is Boxer–Pilloni, *Higher Hida theory for Siegel modular forms*, Definition 2.1.28: a map `ξ`
+of compactifications with the property that `D′⁺ ⊇ ξ⋆D⁺` and `D′⁻ ⊇ ξ⋆D⁻`. By their Definition
+2.1.15(1), `D ⊆ D′` for closed subschemes `D = V(I)` and `D′ = V(I′)` means that `D` is a subset
+of `D′`, in other words `I′ ⊆ √I`. So the ideal sheaves themselves need not be contained in one
+another, and two boundaries with the same support admit the same maps. -/
 @[ext]
 structure Hom (A B : DynamicalCompactification p₁ p₂ hp) where
   /-- The map of compactified correspondences. -/
   hom : A.toCorrespondenceCompactification ⟶ B.toCorrespondenceCompactification
-  /-- The positive boundary of `A` contains the inverse image of that of `B`. -/
-  positive_le : A.positive ≤ B.positive.comap hom.space.hom.h
-  /-- The negative boundary of `A` contains the inverse image of that of `B`. -/
-  negative_le : A.negative ≤ B.negative.comap hom.space.hom.h
+  /-- The positive boundary of `A` contains the inverse image of that of `B`, as sets. -/
+  support_comap_positive_le : (B.positive.comap hom.space.hom.h).support ≤ A.positive.support
+  /-- The negative boundary of `A` contains the inverse image of that of `B`, as sets. -/
+  support_comap_negative_le : (B.negative.comap hom.space.hom.h).support ≤ A.negative.support
 
 noncomputable instance : Category (DynamicalCompactification p₁ p₂ hp) where
   Hom := Hom
   id A :=
     { hom := 𝟙 A.toCorrespondenceCompactification
-      positive_le := (comap_id A.positive).ge
-      negative_le := (comap_id A.negative).ge }
+      support_comap_positive_le := by
+        rw [CorrespondenceCompactification.id_space, ObjectProperty.FullSubcategory.id_hom,
+          Factorisation.id_h, comap_id]
+      support_comap_negative_le := by
+        rw [CorrespondenceCompactification.id_space, ObjectProperty.FullSubcategory.id_hom,
+          Factorisation.id_h, comap_id] }
   comp g k :=
     { hom := g.hom ≫ k.hom
-      positive_le :=
-        g.positive_le.trans ((comap_mono _ k.positive_le).trans (comap_comp _ _ _).ge)
-      negative_le :=
-        g.negative_le.trans ((comap_mono _ k.negative_le).trans (comap_comp _ _ _).ge) }
+      support_comap_positive_le := by
+        rw [CorrespondenceCompactification.comp_space, ObjectProperty.FullSubcategory.comp_hom,
+          Factorisation.comp_h, comap_comp]
+        exact (support_comap_mono k.support_comap_positive_le _).trans g.support_comap_positive_le
+      support_comap_negative_le := by
+        rw [CorrespondenceCompactification.comp_space, ObjectProperty.FullSubcategory.comp_hom,
+          Factorisation.comp_h, comap_comp]
+        exact (support_comap_mono k.support_comap_negative_le _).trans g.support_comap_negative_le }
 
 variable {A B D : DynamicalCompactification p₁ p₂ hp}
 
@@ -582,14 +596,14 @@ theorem refine₂_snd : (A₁.refine₂ A₂ g₁ g₂ hg₁ hg₂).snd = B.snd 
 /-- The map from the refinement along `g₁` and `g₂` to `A₁`, given by `g₁`. -/
 noncomputable def refine₂Fst : A₁.refine₂ A₂ g₁ g₂ hg₁ hg₂ ⟶ A₁ where
   hom := g₁
-  positive_le := mul_le_of_le_one_right' (by simp)
-  negative_le := mul_le_of_le_one_right' (by simp)
+  support_comap_positive_le := le_sup_left.trans (support_mul _ _).ge
+  support_comap_negative_le := le_sup_left.trans (support_mul _ _).ge
 
 /-- The map from the refinement along `g₁` and `g₂` to `A₂`, given by `g₂`. -/
 noncomputable def refine₂Snd : A₁.refine₂ A₂ g₁ g₂ hg₁ hg₂ ⟶ A₂ where
   hom := g₂
-  positive_le := mul_le_of_le_one_left' (by simp)
-  negative_le := mul_le_of_le_one_left' (by simp)
+  support_comap_positive_le := le_sup_right.trans (support_mul _ _).ge
+  support_comap_negative_le := le_sup_right.trans (support_mul _ _).ge
 
 @[simp]
 theorem refine₂Fst_hom : (A₁.refine₂Fst A₂ g₁ g₂ hg₁ hg₂).hom = g₁ :=

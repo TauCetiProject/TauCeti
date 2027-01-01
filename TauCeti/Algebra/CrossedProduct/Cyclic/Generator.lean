@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.CrossedProduct.Cyclic.Basic
+public import TauCeti.Algebra.CrossedProduct.Opposite
 import TauCeti.Algebra.Group.Semiconj
 
 /-!
@@ -27,6 +28,8 @@ in every degree, without a separate case for `L = K`.
 * `TauCeti.CrossedProduct.cyclicGenerator hg b`: the element `Π`.
 * `TauCeti.CrossedProduct.cyclicLift`: the homomorphism to a `K`-algebra `R` given by
   `f : L →ₐ[K] R` and `u ∈ R` with `u f(x) = f(g x) u` and `u ^ d = b`.
+* `TauCeti.CrossedProduct.cyclicOpEquiv`: the opposite of the cyclic algebra `(L/K, g, b)` is
+  `(L/K, g, b⁻¹)`, with `Π` going to `Π⁻¹`.
 
 ## Main results
 
@@ -194,5 +197,52 @@ theorem cyclicLift_cyclicGenerator :
     simp only [hs, pow_one]
 
 end Lift
+
+/-! ### The opposite algebra -/
+
+section Op
+
+/-- **The opposite of a cyclic algebra.** The opposite of `(L/K, g, b)` is `(L/K, g, b⁻¹)`: the
+isomorphism is the identity on `L` and sends the generator `Π` of `(L/K, g, b⁻¹)` to the inverse of
+the generator of `(L/K, g, b)`. This is `TauCeti.CrossedProduct.opEquiv` for the cyclic cocycle. The
+order of `g` can be infinite. -/
+def cyclicOpEquiv :
+    CrossedProduct (TwoCocycle.cyclic hg b⁻¹) ≃ₐ[K] (CrossedProduct (TwoCocycle.cyclic hg b))ᵐᵒᵖ :=
+  opEquiv (by rw [← map_mul, mul_inv_cancel, map_one])
+
+/-- `cyclicOpEquiv` is the identity on `L`. -/
+@[simp]
+theorem cyclicOpEquiv_inc (x : L) : cyclicOpEquiv hg b (inc _ x) = .op (inc _ x) :=
+  opEquiv_inc ..
+
+/-- `cyclicOpEquiv` sends the generator of `(L/K, g, b⁻¹)` to the inverse of the generator of
+`(L/K, g, b)`. -/
+@[simp]
+theorem cyclicOpEquiv_cyclicGenerator :
+    cyclicOpEquiv hg b (cyclicGenerator hg b⁻¹) = .op ↑(isUnit_cyclicGenerator hg b).unit⁻¹ := by
+  by_cases h : g = 1
+  · have hu : (isUnit_cyclicGenerator hg b).unit = Units.map (algebraMap K _).toMonoidHom b :=
+      Units.ext (cyclicGenerator_of_eq_one hg b h)
+    rw [cyclicGenerator_of_eq_one hg b⁻¹ h, hu]
+    simp
+  · simp [cyclicGenerator_of_ne_one hg _ h, cyclicOpEquiv]
+
+/-- The inverse of `cyclicOpEquiv` is the identity on `L`. -/
+@[simp]
+theorem cyclicOpEquiv_symm_op_inc (x : L) :
+    (cyclicOpEquiv hg b).symm (.op (inc _ x)) = inc _ x :=
+  opEquiv_symm_op_inc ..
+
+/-- The inverse of `cyclicOpEquiv` sends the generator of `(L/K, g, b)` to the inverse of the
+generator of `(L/K, g, b⁻¹)`. -/
+@[simp]
+theorem cyclicOpEquiv_symm_op_cyclicGenerator :
+    (cyclicOpEquiv hg b).symm (.op (cyclicGenerator hg b)) =
+      ↑(isUnit_cyclicGenerator hg b⁻¹).unit⁻¹ := by
+  apply Units.eq_inv_of_mul_eq_one_left
+  apply (cyclicOpEquiv hg b).injective
+  simp [← MulOpposite.op_mul]
+
+end Op
 
 end TauCeti.CrossedProduct

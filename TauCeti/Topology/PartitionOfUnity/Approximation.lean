@@ -7,9 +7,10 @@ module
 
 public import Mathlib.Topology.ContinuousMap.CompactlySupported
 public import Mathlib.Topology.PartitionOfUnity
+import TauCeti.Analysis.Normed.Module.Basic
 
 /-!
-# Approximation by partitions of unity adapted to a dense set
+# Finite partitions of unity with small supports and approximation
 
 A compactly supported continuous function `f` with values in a pseudometric space with a
 distinguished zero (for instance a normed space) admits, for every
@@ -19,12 +20,17 @@ are supported where `f` is `δ`-close to the corresponding point of `S`. When th
 normed space, `f` is consequently uniformly within `δ` of the corresponding combination of those
 points.
 
+A compact pseudometric space has finite partitions of unity whose members have arbitrarily small
+supports.
+
 ## Main results
 
 * `CompactlySupportedContinuousMap.exists_partitionOfUnity_dist_lt`: the adapted finite
   partition of unity.
 * `PartitionOfUnity.norm_sub_sum_smul_le`: the uniform estimate for a partition of unity whose
   members are supported where `f` is `δ`-close to the corresponding vector.
+* `PartitionOfUnity.exists_forall_dist_lt`: finite partitions of unity with small supports on a
+  compact pseudometric space.
 -/
 
 public section
@@ -48,22 +54,21 @@ theorem PartitionOfUnity.norm_sub_sum_smul_le {E : Type*} [NormedAddCommGroup E]
     · simpa only [finsum_eq_sum_of_fintype, one_smul] using
         congrArg (fun r : ℝ => r • f x) (ρ.sum_eq_one hx)
     · simp [image_eq_zero_of_notMem_tsupport hx]
-  have heq : f x - ∑ i, ρ i x • c i = ∑ i, ρ i x • (f x - c i) := by
-    simp only [smul_sub, Finset.sum_sub_distrib, hsum]
-  rw [heq]
-  calc
-    ‖∑ i, ρ i x • (f x - c i)‖ ≤ ∑ i, ‖ρ i x • (f x - c i)‖ := norm_sum_le _ _
-    _ ≤ ∑ i, ρ i x * δ := by
-      apply Finset.sum_le_sum
-      intro i _
-      by_cases hi : ρ i x = 0
-      · simp [hi]
-      · rw [norm_smul, Real.norm_of_nonneg (ρ.nonneg i x)]
-        exact mul_le_mul_of_nonneg_left (hρ i x hi) (ρ.nonneg i x)
-    _ ≤ δ := by
-      rw [← Finset.sum_mul]
-      exact mul_le_of_le_one_left hδ (by
-        simpa only [finsum_eq_sum_of_fintype] using ρ.sum_le_one x)
+  have hρ₁ : ∑ i, ‖ρ i x‖ ≤ 1 := by
+    simpa only [Real.norm_of_nonneg (ρ.nonneg _ x), finsum_eq_sum_of_fintype] using ρ.sum_le_one x
+  simpa only [mul_zero, add_zero] using TauCeti.norm_sub_sum_smul_le (b := c) (g := fun i ↦ ρ i x)
+    (δ := 0) hδ hρ₁ hsum (fun i _ hi ↦ hρ i x hi) fun i _ ↦ by simp
+
+/-- For every `δ > 0`, a compact pseudometric space has a partition of unity indexed by a finite set
+of points, such that the function of the index `i` vanishes at distance at least `δ` from `i`. -/
+theorem PartitionOfUnity.exists_forall_dist_lt {X : Type*} [PseudoMetricSpace X] [CompactSpace X]
+    {δ : ℝ} (hδ : 0 < δ) :
+    ∃ (s : Finset X) (ρ : PartitionOfUnity s X), ∀ i x, ρ i x ≠ 0 → dist (i : X) x < δ := by
+  obtain ⟨s, -, hs⟩ := (isCompact_univ (X := X)).elim_nhds_subcover (ball · δ)
+    fun x _ ↦ ball_mem_nhds x hδ
+  obtain ⟨ρ, hρ⟩ := PartitionOfUnity.exists_isSubordinate isClosed_univ
+    (fun i : s ↦ ball (i : X) δ) (fun _ ↦ isOpen_ball) (by simpa only [iUnion_subtype] using hs)
+  exact ⟨s, ρ, fun i x hx ↦ (dist_comm _ _).trans_lt (hρ i (subset_closure hx))⟩
 
 namespace CompactlySupportedContinuousMap
 

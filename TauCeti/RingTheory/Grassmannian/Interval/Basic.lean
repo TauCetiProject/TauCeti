@@ -55,14 +55,14 @@ variable {A : Type u} {M : Type*} [CommRing A] [AddCommGroup M] [Module A M]
 
 /-- The rank-`e` quotient of `V` with kernel `U`. -/
 noncomputable def flagInterval : G(e, V.toSubmodule; A) :=
-  U.comapOfInjective V.toSubmodule.subtype V.toSubmodule.subtype_injective V
-    V.toSubmodule.range_subtype.symm h
+  (mapEquivOfInjective e V.toSubmodule.subtype V.toSubmodule.subtype_injective V
+    V.toSubmodule.range_subtype.symm).symm ⟨U, h⟩
 
 /-- The kernel inside `V` is the inverse image of `U` under the inclusion. -/
 @[simp]
 theorem toSubmodule_flagInterval :
     (flagInterval U V h).toSubmodule = U.toSubmodule.comap V.toSubmodule.subtype := by
-  rw [flagInterval, toSubmodule_comapOfInjective]
+  rw [flagInterval, toSubmodule_mapEquivOfInjective_symm_apply]
 
 /-- The quotient module of two nested kernels. -/
 noncomputable abbrev flagIntervalModule := V.toSubmodule ⧸ (flagInterval U V h).toSubmodule

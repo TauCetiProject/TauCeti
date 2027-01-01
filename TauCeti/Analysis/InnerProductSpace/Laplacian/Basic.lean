@@ -125,6 +125,7 @@ statement `tsupport_laplacian_subset` that `Δ f` vanishes wherever `f` vanishes
 * `ContDiffAt.laplacian_fun_mul_complex`: the planar product rule in directions `1` and `I`,
   for functions with values in a normed commutative `ℝ`-algebra such as `ℝ` or `ℂ`.
 * `ContDiffAt.laplacian_fun_mul`: the Leibniz rule `Δ (f g) = f Δg + 2 ⟪∇f, ∇g⟫ + g Δf`.
+* `ContDiffAt.norm_laplacian_fun_mul_le`: the resulting bound for `|Δ (f g)|`.
 * `ContDiffAt.laplacian_comp`: the chain rule `Δ (F ∘ q) = F''(q) ‖∇q‖² + F'(q) Δq` for a real
   function `F` of a scalar function `q`.
 * `ContDiffAt.laplacian_log`: `Δ (log s) = Δs / s - ‖∇s‖² / s²` for a nonvanishing scalar
@@ -596,6 +597,17 @@ theorem _root_.ContDiffAt.laplacian_fun_mul {f g : E → ℝ} {x : E} (hf : Cont
     congrFun (laplacian_eq_iteratedFDeriv_orthonormalBasis f b) x,
     congrFun (laplacian_eq_iteratedFDeriv_orthonormalBasis g b) x, hgrad]
   simp_rw [hterm, Finset.sum_add_distrib, ← Finset.mul_sum]
+
+/-- **The Leibniz bound for the Laplacian.** For scalar functions twice differentiable at `x`,
+`|Δ (f g)| ≤ |f| |Δg| + 2 ‖Df‖ ‖Dg‖ + |g| |Δf|` at `x`. -/
+theorem _root_.ContDiffAt.norm_laplacian_fun_mul_le {f g : E → ℝ} {x : E}
+    (hf : ContDiffAt ℝ 2 f x) (hg : ContDiffAt ℝ 2 g x) :
+    ‖Δ (fun y ↦ f y * g y) x‖ ≤
+      ‖f x‖ * ‖Δ g x‖ + 2 * (‖fderiv ℝ f x‖ * ‖fderiv ℝ g x‖) + ‖g x‖ * ‖Δ f x‖ := by
+  rw [hf.laplacian_fun_mul hg, ← norm_gradient_eq_norm_fderiv, ← norm_gradient_eq_norm_fderiv]
+  refine (norm_add₃_le ..).trans (add_le_add_three (norm_mul_le _ _) ?_ (norm_mul_le _ _))
+  rw [norm_mul, Real.norm_two]
+  exact mul_le_mul_of_nonneg_left (norm_inner_le_norm _ _) zero_le_two
 
 open Complex in
 /-- The product rule on the complex plane, with the mixed gradient term expressed in the

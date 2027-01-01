@@ -83,16 +83,11 @@ lemma pullback_mem_cubicalCycles {m e : ℕ} {j' : ℤ}
     (hj : j + n + e = j' + m) {α : AlgebraicCycle 𝔸(ULift.{u} (Fin n); X) ℤ}
     (hα : α ∈ cubicalCycles X j n) :
     AlgebraicCycle.pullback g α ∈ cubicalCycles Y j' m := by
-  refine mem_cubicalCycles_iff.mpr fun y hy ↦ ?_
-  rw [Function.mem_support, AlgebraicCycle.pullback_apply] at hy
-  obtain ⟨hd, hW⟩ := mem_admissibleCubePoints_iff.mp
-    (mem_cubicalCycles_iff.mp hα (left_ne_zero_of_mul hy))
-  obtain ⟨b, hb, hbj⟩ := mem_pointsOfDimension.mp hd
-  have hg := AlgebraicCycle.isFiberGenericPoint_of_pullbackMultiplicity_ne_zero g
-    (by exact_mod_cast right_ne_zero_of_mul hy)
-  refine mem_admissibleCubePoints_iff.mpr ⟨mem_pointsOfDimension.mpr
-    ⟨b + e, by rw [hdim y hg, hb]; norm_cast, by push_cast; omega⟩, (hadm _ hW).mono ?_⟩
-  exact (Set.mapsTo_singleton.mpr (Set.mem_singleton _)).closure g.continuous
+  refine mem_cubicalCycles_iff.mpr fun y hy ↦ mem_admissibleCubePoints_iff.mpr ?_
+  rw [← hj]
+  exact mem_pointsOfDimension_and_closure_of_mem_support_pullback g hdim
+    (fun _ _ hZ h ↦ (hadm _ hZ).mono h)
+    (fun _ hx ↦ mem_admissibleCubePoints_iff.mp (mem_cubicalCycles_iff.mp hα hx)) hy
 
 section OverField
 
@@ -144,8 +139,6 @@ lemma coe_cubicalCyclesPullback_eq_coe_cubicalCyclesRestrict (f : Y ⟶ X) [IsOp
     [f.IsOver (Spec (.of k))] (α : cubicalCycles X j n) :
     (cubicalCyclesPullback k f 0 j n α : AlgebraicCycle _ ℤ) =
       (cubicalCyclesRestrict k f j n α).val := by
-  have : IsOpenImmersion (AffineSpace.map (ULift.{u} (Fin n)) f) :=
-    MorphismProperty.of_isPullback (isPullback_map f).flip inferInstance
   ext y
   rw [cubicalCyclesPullback_apply, cubicalCyclesRestrict_apply,
     AlgebraicCycle.pullbackMultiplicity_eq_one_of_isOpenImmersion, Nat.cast_one, mul_one]
@@ -187,26 +180,13 @@ theorem cubicalCyclesMap_cubicalCyclesPullback_of_isPullback {Y' : Scheme.{u}}
     [PureRelativeDimension e f] [PureRelativeDimension e f'] (α : cubicalCycles Z j n) :
     cubicalCyclesMap g' (j + e) n (cubicalCyclesPullback k f' e j n α) =
       cubicalCyclesPullback k f e j n (cubicalCyclesMap g j n α) := by
-  have hN (S : Scheme.{u}) [S.Over (Spec (.of k))] [LocallyOfFiniteType (S ↘ Spec (.of k))] :
-      IsLocallyNoetherian 𝔸(ULift.{u} (Fin n); S) :=
-    LocallyOfFiniteType.isLocallyNoetherian ((𝔸(ULift.{u} (Fin n); S) ↘ S) ≫ S ↘ Spec (.of k))
-  have hF (S : Scheme.{u}) [S.Over (Spec (.of k))] [LocallyOfFiniteType (S ↘ Spec (.of k))] :
-      LocallyOfFiniteType (𝔸(ULift.{u} (Fin n); S) ↘ Spec (.of k)) :=
-    inferInstanceAs (LocallyOfFiniteType ((𝔸(ULift.{u} (Fin n); S) ↘ S) ≫ S ↘ Spec (.of k)))
+  have := LocallyOfFiniteType.isLocallyNoetherian (Y ↘ Spec (.of k))
+  have := LocallyOfFiniteType.isLocallyNoetherian (Y' ↘ Spec (.of k))
   have := f.locallyOfFiniteType_of_isOver (Spec (.of k))
-  have := f'.locallyOfFiniteType_of_isOver (Spec (.of k))
   apply Subtype.ext
   rw [coe_cubicalCyclesMap, coe_cubicalCyclesPullback, coe_cubicalCyclesPullback,
     coe_cubicalCyclesMap]
-  -- The cycles no longer refer to the structures over `k`; use those induced by `g` and `f'`, for
-  -- which all four morphisms are over `k`.
-  refine g.induced_over (Spec (.of k)) ?_
-  intro _ _ _
-  refine f'.induced_over (Spec (.of k)) ?_
-  intro _ _ _
-  have : g'.IsOver (Spec (.of k)) := ⟨by
-    rw [← comp_over f, H.w_assoc, comp_over g, comp_over f']⟩
-  exact AlgebraicCycle.map_height_pullback_of_isPullback k (isPullback_map_of_isPullback _ H) e _
+  exact AlgebraicCycle.map_height_pullback_of_isPullback k (isPullback_map_of_isPullback _ H) _
 
 /-- In cube degree zero, the pullback of cubical cycles is the pullback `Chow.cyclesPullback` of
 cycles on the base. -/

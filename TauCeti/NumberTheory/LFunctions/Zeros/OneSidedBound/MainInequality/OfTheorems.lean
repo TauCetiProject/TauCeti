@@ -66,7 +66,7 @@ source vectors:
 * `hAa` (Theorem A (a)): the integral source vectors all of whose translates are short at every
   automorphism of `ℂ`, with the bound `exp (H - m R + errorScale (log b)⁴)`, span the source;
 * `hAb` (Theorem A (b)): every family of images of integral vectors under one translate has
-  index at most `dim U · 2 errorScale (log b)³`;
+  index at most `dim U · 2 errorUnit`;
 * `hC` (Theorem C): every independent family of at least `(1 - 4/b²) dim V` target vectors of
   covolume at most `c` and index at most `δ` has `dim V (H - 3 errorScale (log b)⁴) ≤ c + 2δ`.
 Here `H` is the main amount and `m R` the weighted total remainder. -/
@@ -83,7 +83,7 @@ theorem mainInequality_of_span_of_index_of_covolume {T C U V ι : Type*} [One T]
         exp (D.mainAmount - D.weightedTotalRemainder + D.errorScale * log D.b ^ 4)} = ⊤)
     (hAb : ∀ s, ∀ {J : Type} [Fintype J] [DecidableEq J] (y : J → V),
       (∀ j, y j ∈ f s '' integral) →
-      IndexLe L.integralVectors y (finrank ℂ U * (2 * D.errorScale * log D.b ^ 3)))
+      IndexLe L.integralVectors y (finrank ℂ U * (2 * D.errorUnit)))
     (hC : ∀ {n : ℕ} {y : Fin n → V} {c δ : ℝ}, LinearIndependent ℂ y →
       (1 - 4 / (D.b : ℝ) ^ 2) * finrank ℂ V ≤ (n : ℝ) →
       L.CovolumeLE y c → IndexLe L.integralVectors y δ →
@@ -91,7 +91,7 @@ theorem mainInequality_of_span_of_index_of_covolume {T C U V ι : Type*} [One T]
     D.MainInequality := by
   obtain ⟨hd, t, hcount, hspan⟩ := hB
   have hb := D.sixty_four_le_log_b
-  have hA : 0 ≤ D.errorScale := by rw [D.errorScale_def]; positivity
+  have hA : 0 ≤ D.errorScale := D.errorScale_pos.le
   have hH : 0 ≤ D.mainAmount + D.errorScale * log D.b ^ 4 :=
     add_nonneg D.mainAmount_nonneg (mul_nonneg hA (pow_nonneg (by linarith) _))
   rw [D.mainInequality_iff]
@@ -101,7 +101,9 @@ theorem mainInequality_of_span_of_index_of_covolume {T C U V ι : Type*} [One T]
     (b := D.b) (A := D.errorScale)
     (H := D.mainAmount) (r := D.weightedTotalRemainder) hb hd hA hH hcount ?_
     (fun s _ u hu σ ↦ hu.2 s σ)
-    (fun s _ _ _ _ y hy ↦ hAb s y fun j ↦ Set.image_mono (Set.sep_subset _ _) (hy j))
+    (fun s _ _ _ _ y hy ↦ by
+      rw [mul_assoc 2, ← D.errorUnit_def]
+      exact hAb s y fun j ↦ Set.image_mono (Set.sep_subset _ _) (hy j))
     (fun hy hn hc hδ ↦ hC hy hn hc hδ)
   rw [hAa]
   rwa [iSup_congr fun s ↦ iSup_congr fun (_ : s ∈ t) ↦ Submodule.map_top (f s)]
@@ -129,7 +131,7 @@ theorem mainInequality_of_chain_inputs {T C V ι : Type*} [One T] [Fintype C]
         exp (D.mainAmount - D.weightedTotalRemainder + D.errorScale * log D.b ^ 4)} = ⊤)
     (hAb : ∀ s, ∀ {J : Type} [Fintype J] [DecidableEq J] (y : J → V),
       (∀ j, y j ∈ f s '' integral) →
-      IndexLe L.integralVectors y (finrank ℂ U * (2 * D.errorScale * log D.b ^ 3)))
+      IndexLe L.integralVectors y (finrank ℂ U * (2 * D.errorUnit)))
     {Aux : Set V} (hAux : Submodule.span ℂ Aux = ⊤)
     (tw : PrimePadicIso → T) (htw : ∀ ι, L.allowed (tw ι) ι.primeIndex) (γ : PrimePadicIso → ℂˣ)
     (href : Function.Injective (L.lift 1)) (hinj : ∀ ι, Function.Injective (L.lift (tw ι)))
@@ -191,7 +193,7 @@ theorem mainInequality_of_lift_bounds {T C V ι : Type*} [One T] [Fintype C]
         exp (D.mainAmount - D.weightedTotalRemainder + D.errorScale * log D.b ^ 4)} = ⊤)
     (hAb : ∀ s, ∀ {J : Type} [Fintype J] [DecidableEq J] (y : J → V),
       (∀ j, y j ∈ f s '' integral) →
-      IndexLe L.integralVectors y (finrank ℂ U * (2 * D.errorScale * log D.b ^ 3)))
+      IndexLe L.integralVectors y (finrank ℂ U * (2 * D.errorUnit)))
     {Aux : Set V} (hAux : Submodule.span ℂ Aux = ⊤)
     (tw : PrimePadicIso → T) (htw : ∀ ι, L.allowed (tw ι) ι.primeIndex) (γ : PrimePadicIso → ℂˣ)
     (href : Function.Injective (L.lift 1)) (hinj : ∀ ι, Function.Injective (L.lift (tw ι)))

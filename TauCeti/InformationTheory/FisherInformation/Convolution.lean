@@ -7,6 +7,7 @@ module
 
 public import TauCeti.InformationTheory.FisherInformation.SmoothedDensity
 import TauCeti.Analysis.Calculus.Gradient
+import TauCeti.Data.ENNReal.ParallelSum
 import TauCeti.MeasureTheory.Integral.MeanInequalities
 
 /-!
@@ -45,6 +46,9 @@ integrating along the heat flow.
 
 * `TauCeti.locationFisherInformation_smoothedDensity_conv_le`: Stam's weighted inequality
   `J(r) ≤ θ² J(p) + (1 - θ)² J(q)` for probability measures `μ`, `ν` and every real `θ`.
+* `TauCeti.locationFisherInformation_smoothedDensity_conv_map_sqrt_le`: for `0 ≤ l ≤ 1`, the
+  smoothed law of `√l X + √(1 - l) Y` has Fisher information at most `l J(p) + (1 - l) J(q)`, with
+  `p` and `q` smoothed at the same time.
 * `TauCeti.inv_locationFisherInformation_smoothedDensity_add_le`: Stam's inequality
   `1 / J(p) + 1 / J(q) ≤ 1 / J(r)` in `[0, ∞]`.
 
@@ -228,6 +232,36 @@ theorem locationFisherInformation_smoothedDensity_conv_le [IsProbabilityMeasure 
           mul_one, ← locationFisherInformation_def]
 
 omit [IsFiniteMeasure μ] [IsFiniteMeasure ν] in
+/-- **Stam's inequality for a rescaled sum.** For `0 ≤ l ≤ 1` the Fisher information of the
+smoothed law of `√l X + √(1 - l) Y` is at most the average `l J(p) + (1 - l) J(q)` of the Fisher
+informations of the smoothed laws `p` of `X` and `q` of `Y` at the same time `t > 0`
+(Rioul, Proposition 3, (17c)). -/
+theorem locationFisherInformation_smoothedDensity_conv_map_sqrt_le [IsProbabilityMeasure μ]
+    [IsProbabilityMeasure ν] {l t : ℝ} (hl₀ : 0 ≤ l) (hl₁ : l ≤ 1) (ht : 0 < t) :
+    locationFisherInformation
+        (smoothedDensity ((μ.map (√l • ·)) ∗ (ν.map (√(1 - l) • ·))) 1 √t) ≤
+      ENNReal.ofReal l * locationFisherInformation (smoothedDensity μ 1 √t) +
+        ENNReal.ofReal (1 - l) * locationFisherInformation (smoothedDensity ν 1 √t) := by
+  rcases hl₀.eq_or_lt with rfl | hl₀
+  · simp
+  rcases hl₁.eq_or_lt with rfl | hl₁
+  · simp
+  have hl₁' : 0 < 1 - l := sub_pos.2 hl₁
+  -- Rescaling `μ` by `√a` turns the time `t` into `a t` and divides the Fisher information by `a`.
+  have hJ (ρ : Measure (EuclideanSpace ℝ ι)) {a : ℝ} (ha : 0 < a) :
+      ENNReal.ofReal (a ^ 2) *
+          locationFisherInformation (smoothedDensity (ρ.map (√a • ·)) 1 √(a * t)) =
+        ENNReal.ofReal a * locationFisherInformation (smoothedDensity ρ 1 √t) := by
+    rw [Real.sqrt_mul ha.le, locationFisherInformation_smoothedDensity_map_smul ρ
+      (Real.sqrt_ne_zero'.2 ha) (Real.sqrt_ne_zero'.2 ht), Real.sq_sqrt ha.le, ← mul_assoc,
+      ← ENNReal.ofReal_mul (by positivity)]
+    congr 2
+    field_simp
+  have h := locationFisherInformation_smoothedDensity_conv_le (μ := μ.map (√l • ·))
+    (ν := ν.map (√(1 - l) • ·)) (mul_pos hl₀ ht) (mul_pos hl₁' ht) l
+  rwa [hJ μ hl₀, hJ ν hl₁', ← add_mul, add_sub_cancel, one_mul] at h
+
+omit [IsFiniteMeasure μ] [IsFiniteMeasure ν] in
 /-- **Stam's inequality.** Let `μ`, `ν` be probability measures and `s, u > 0`, and let `p`, `q`,
 `r` be the densities of `X + √s Z₁`, `Y + √u Z₂` and their sum `(X + Y) + √(s + u) Z`. Then
 
@@ -269,13 +303,7 @@ theorem inv_locationFisherInformation_smoothedDensity_add_le [IsProbabilityMeasu
       field_simp
       ring
     rw [ha, hb, hval] at h
-    rw [ha, hb, ← ENNReal.ofReal_inv_of_pos hA, ← ENNReal.ofReal_inv_of_pos hB,
-      ← ENNReal.ofReal_add (by positivity) (by positivity)]
-    refine le_of_eq_of_le ?_ (ENNReal.inv_le_inv.2 h)
-    rw [← ENNReal.ofReal_inv_of_pos (by positivity)]
-    congr 1
-    field_simp
-    ring
+    rwa [ha, hb, ENNReal.le_inv_iff_le_inv, ENNReal.inv_inv_ofReal_add_inv_ofReal hA.le hB.le]
 
 end Sum
 
