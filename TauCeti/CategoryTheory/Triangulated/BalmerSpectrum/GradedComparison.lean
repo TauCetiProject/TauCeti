@@ -259,7 +259,9 @@ theorem isHomeomorph_gradedComparisonMap_iff_of_periodic
 
 /-- For an integer-graded central ring with a homogeneous unit of nonzero degree, the
 graded comparison map is a homeomorphism exactly when the ordinary comparison map is.
-This includes the two-periodic case, without requiring the odd components to vanish. -/
+For shifts of the tensor unit, the forward implication generalizes the two-periodic case of
+Barthel–Castellana–Heard–Naumann–Pol, *Quillen stratification in equivariant homotopy theory*,
+Remark 2.6 (arXiv:2301.02212). Here the odd components need not vanish. -/
 theorem isHomeomorph_gradedComparisonMap_iff_of_unit
     {ψ : Discrete ℤ ⥤ C} [ψ.Monoidal]
     {d : ℤ} (hd : d ≠ 0) (β : (GradedCentralRing ψ)ˣ)
