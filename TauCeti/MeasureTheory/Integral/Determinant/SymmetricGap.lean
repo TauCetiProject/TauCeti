@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.Pfaffian.Basic
 public import TauCeti.MeasureTheory.Integral.MeanPrimitive
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Calculus.Deriv.Parity
+import TauCeti.LinearAlgebra.Matrix.Alternating.Basic
 import TauCeti.LinearAlgebra.Matrix.Block.Congruence
 import TauCeti.LinearAlgebra.Matrix.Pfaffian.Congruence
 import TauCeti.LinearAlgebra.SymplecticGroup
@@ -80,8 +81,8 @@ private theorem of_integral_sumElim_eq (hd : ∀ i x, HasDerivAt (u i) (u' i x) 
   have hright (f : ℝ → ℝ) (i : Fin m) : ∫ x in B, f x * meanPrimitive (B.indicator (u' i)) x =
       ∫ x in B, f x * u i x :=
     setIntegral_congr_fun hBm fun x hx ↦ by simp only [hmean i hx]
-  have hpair {f g : ℝ → ℝ} (hf : Integrable f) (hg : Integrable g) :=
-    hf.restrict (s := B) |>.integral_mul_sign_sub_div_two_mul hg.integrableOn hBm.nullMeasurableSet
+  have hpair {f : ℝ → ℝ} (hf : Integrable f) (g : ℝ → ℝ) :=
+    hf.restrict (s := B) |>.integral_mul_sign_sub_div_two_mul (g := g) hBm.nullMeasurableSet
   simp only [fromBlocks_mul_J_mul_transpose, transpose_zero, transpose_one, Matrix.mul_zero,
     Matrix.zero_mul, Matrix.mul_one, Matrix.one_mul, sub_zero, zero_sub]
   ext i k
@@ -90,18 +91,18 @@ private theorem of_integral_sumElim_eq (hd : ∀ i x, HasDerivAt (u i) (u' i x) 
       fromBlocks_apply₂₁, fromBlocks_apply₂₂, transpose_apply, Matrix.zero_apply,
       Matrix.neg_apply]
   · -- an odd function times an even one
-    rw [hpair (hu' i) (hu' k), hright]
+    rw [hpair (hu' i), hright]
     exact setIntegral_eq_zero_of_odd hBs (.of_forall fun x ↦ by rw [ho i x, he k x, neg_mul])
   · -- the transposed entry, by skewness
     have hskew := congrFun₂ (transpose_of_integral_mul_mul_eq_neg (μ := volume.restrict B)
       ![u' i, u k] sign_sub_div_two_swap) 1 0
     simp only [transpose_apply, Matrix.neg_apply, of_apply, cons_val_zero, cons_val_one] at hskew
-    rw [hskew, hpair (hu k) (hu' i), hright]
+    rw [hskew, hpair (hu k), hright]
     simp only [mul_comm (u k _)]
-  · rw [hpair (hu i) (hu' k), hright]
+  · rw [hpair (hu i), hright]
     simp only [mul_comm (u i _)]
   · -- the mean primitive of an even function is odd
-    rw [hpair (hu i) (hu k)]
+    rw [hpair (hu i)]
     refine setIntegral_eq_zero_of_odd hBs (.of_forall fun x ↦ ?_)
     rw [he i x, meanPrimitive_apply_neg (c := 1) fun y ↦ ?_]
     · ring
@@ -135,7 +136,7 @@ theorem integral_det_mul_pfaffian_sign_compl_Ioo (hd : ∀ i x, HasDerivAt (u i)
   rw [← hD, ← submatrix_mul_equiv _ _ _ e _, ← submatrix_mul_equiv _ _ _ e _,
     ← transpose_submatrix] at hsub
   have hpf := pfaffian_mul_mul_transpose (D.submatrix e e) ((J (Fin m) ℝ).submatrix e e)
-    (by rw [transpose_submatrix, J_transpose, submatrix_neg]; rfl) fun i ↦ J_apply_self _ _ _
+    (transpose_submatrix_of_transpose_eq_neg (J_transpose _ _) e) fun i ↦ J_apply_self _ _ _
   rw [← hsub, det_submatrix_equiv_self, hD, det_fromBlocks_zero₂₁, det_one, mul_one] at hpf
   rw [mul_assoc, mul_comm (pfaffian _) (det _)]
   exact congrArg _ hpf

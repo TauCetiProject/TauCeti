@@ -46,6 +46,8 @@ the kernel, which is the normalization in which the kernel has a scaling limit.
 * `TauCeti.Probability.lintegral_particleCount_hermiteBetaEnsemble_one`: the density of particles.
 * `TauCeti.Probability.measureReal_hermiteBetaEnsemble_one_particleCount_eq_zero`: gap
   probabilities.
+* `TauCeti.Probability.measureReal_hermiteBetaEnsemble_one_forall_mem`: the probability that all
+  particles lie in a set, as an integral of the Pfaffian of the kernel.
 * `TauCeti.Probability.goeKernel_apply_zero_one` and its companions: the entries of the kernel.
 * `TauCeti.Probability.hasDerivAt_goeKernel_zero_one`,
   `TauCeti.Probability.hasDerivAt_goeRescaledKernel_zero_one`: the upper left entry of the kernel,
@@ -281,6 +283,21 @@ theorem measureReal_hermiteBetaEnsemble_one_particleCount_eq_zero (m : ℕ) {B :
   exact (isConsistentDensity_hermiteBetaEnsemble_one m
     ).measureReal_particleCount_eq_zero_eq_fredholmPfaffian
       (fun _ ↦ kernelPfaffian_goeKernel_nonneg m) hB
+
+/-- The probability that all `2m` particles of the Hermite ensemble at `β = 1` lie in a set `B` is
+the integral over `B²ᵐ` of `pf [K(xᵢ, xⱼ)] / (2m)!` for the GOE kernel `K`. -/
+theorem measureReal_hermiteBetaEnsemble_one_forall_mem (m : ℕ) (B : Set ℝ) :
+    (hermiteBetaEnsemble 1 (2 * m)).real {x | ∀ i, x i ∈ B} = ((2 * m)! : ℝ)⁻¹ *
+      ∫ x : Fin (2 * m) → ℝ, kernelPfaffian (goeKernel m) x
+        ∂Measure.pi fun _ ↦ volume.restrict B := by
+  have hset : {x : Fin (2 * m) → ℝ | ∀ i, x i ∈ B} = Set.univ.pi fun _ ↦ B := by ext; simp
+  have hf : ((2 * m)! : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.factorial_ne_zero _)
+  -- `withDensity_apply'` holds for every set, so that `B` need not be measurable.
+  rw [hset, hermiteBetaEnsemble_def, funext (hermiteBetaPDF_def 1 (2 * m)), measureReal_def,
+    withDensity_apply', ← integral_eq_lintegral_of_nonneg_ae
+      (.of_forall (hermiteBetaPDFReal_nonneg 1 _))
+      (measurable_hermiteBetaPDFReal 1 _).aestronglyMeasurable, volume_pi, Measure.restrict_pi_pi]
+  simp only [kernelPfaffian_goeKernel, integral_const_mul, inv_mul_cancel_left₀ hf]
 
 /-! ### The rescaled kernel -/
 

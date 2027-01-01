@@ -10,7 +10,6 @@ public import TauCeti.Probability.RandomMatrices.BetaEnsemble.Hermite.Basic
 import Mathlib.Algebra.Order.Field.Pointwise
 import TauCeti.LinearAlgebra.Matrix.Pfaffian.Determinant
 import TauCeti.LinearAlgebra.Matrix.Pfaffian.Sign
-import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Integral.Determinant.DeBruijn
 import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.Probability.RandomMatrices.BetaEnsemble.Hermite.Pfaffian
@@ -257,31 +256,25 @@ private theorem one_sub_gram_add_eq (hc : 0 < c) (τ : ℝ) :
 
 /-- For a constant `κ`, the probability that all particles of the ensemble of size `2m` lie in `B`
 is `κ` times the Pfaffian of the skew Gram matrix of `B`, by de Bruijn's formula. -/
-private theorem exists_measureReal_forall_mem_eq (m : ℕ) : ∃ κ : ℝ, ∀ B : Set ℝ, MeasurableSet B →
+private theorem exists_measureReal_forall_mem_eq (m : ℕ) : ∃ κ : ℝ, ∀ B : Set ℝ,
     (hermiteBetaEnsemble 1 (2 * m)).real {x | ∀ i, x i ∈ B} = κ *
     (skewGram √((2 * m : ℕ) / 2) m B).pfaffian := by
   obtain ⟨a, ha⟩ := exists_kernelPfaffian_skewHermiteKernel_eq √((2 * m : ℕ) / 2) m
   have hf : ((2 * m).factorial : ℝ) ≠ 0 := by exact_mod_cast (2 * m).factorial_ne_zero
-  refine ⟨a / (-1 / 2) ^ m, fun B hB ↦ ?_⟩
+  refine ⟨a / (-1 / 2) ^ m, fun B ↦ ?_⟩
   have hq : (-1 / 2 : ℝ) ^ m ≠ 0 := pow_ne_zero _ (by norm_num)
-  have hpdf (x : Fin (2 * m) → ℝ) : hermiteBetaPDFReal 1 (2 * m) x = ((2 * m).factorial : ℝ)⁻¹ *
-      (a / (-1 / 2) ^ m) * ((of fun i j : Fin (2 * m) ↦ dilatedHermiteFunction √((2 * m : ℕ) / 2) i
-      (x j)).det * (of fun i j ↦ (SignType.sign (x i - x j) : ℝ) / 2).pfaffian) := by
-    have h := ha x
-    rw [← goeKernel_def, kernelPfaffian_goeKernel] at h
-    rw [(eq_inv_mul_iff_mul_eq₀ hf).2 h, pfaffian_of_sign_sub_swap_div_two,
-      Fintype.card_fin, Nat.mul_div_cancel_left _ two_pos]
+  have hpf (x : Fin (2 * m) → ℝ) : kernelPfaffian (goeKernel m) x = a / (-1 / 2) ^ m *
+      ((of fun i j : Fin (2 * m) ↦ dilatedHermiteFunction √((2 * m : ℕ) / 2) i (x j)).det *
+        (of fun i j ↦ (SignType.sign (x i - x j) : ℝ) / 2).pfaffian) := by
+    rw [goeKernel_def, ha, pfaffian_of_sign_sub_swap_div_two, Fintype.card_fin,
+      Nat.mul_div_cancel_left _ two_pos]
     generalize (-1 / 2 : ℝ) ^ m = q at hq
     field_simp
-  have hset : {x : Fin (2 * m) → ℝ | ∀ i, x i ∈ B} = univ.pi fun _ ↦ B := by ext; simp
-  rw [hermiteBetaEnsemble_def, funext (hermiteBetaPDF_def 1 (2 * m)), hset,
-    TauCeti.MeasureTheory.measureReal_withDensity_ofReal (.of_forall fun x ↦
-    hermiteBetaPDFReal_nonneg 1 _ x) (MeasurableSet.univ_pi fun _ ↦ hB).nullMeasurableSet
-    (measurable_hermiteBetaPDFReal 1 _).aemeasurable, volume_pi, Measure.restrict_pi_pi]
-  simp only [hpdf]
+  rw [measureReal_hermiteBetaEnsemble_one_forall_mem]
+  simp only [hpf]
   rw [integral_const_mul, integral_det_mul_pfaffian (fun x y ↦ sign_sub_div_two_swap x y)
     fun i j _ ↦ (integrable_dilatedHermiteFunction _ i).restrict.mul_sign_sub_div_two_mul
-      (integrable_dilatedHermiteFunction _ j).restrict, skewGram, mul_comm _ (a / _), mul_assoc,
+      (integrable_dilatedHermiteFunction _ j).restrict, skewGram, mul_left_comm _⁻¹,
     inv_mul_cancel_left₀ hf]
 
 /-- The square of the Pfaffian of the skew Gram matrix is its determinant. -/
@@ -309,7 +302,7 @@ theorem sq_measureReal_hermiteBetaEnsemble_one_forall_le (hc : 0 < c) {t : ℝ} 
   have hs : 0 < √(m : ℝ) := Real.sqrt_pos.2 (by positivity)
   obtain ⟨κ, hκ⟩ := exists_measureReal_forall_mem_eq m
   rw [hm0] at hκ
-  have h1 : 1 = κ * (skewGram √(m : ℝ) m univ).pfaffian := by simpa using hκ univ .univ
+  have h1 : 1 = κ * (skewGram √(m : ℝ) m univ).pfaffian := by simpa using hκ univ
   have h2 : (skewGram √(m : ℝ) m univ).det *
       (dilatedHermiteDerivMatrix √(m : ℝ) (2 * m)).det = 1 := by
     rw [← det_mul, skewGram_univ_mul_derivMatrix hs, det_one]
@@ -324,7 +317,7 @@ theorem sq_measureReal_hermiteBetaEnsemble_one_forall_le (hc : 0 < c) {t : ℝ} 
       LinearOrderedField.smul_Iic hs, LinearOrderedField.smul_Iic hc, h]
   calc
     _ = (κ * (skewGram √(m : ℝ) m (Iic t)).pfaffian) ^ 2 := by
-      simpa only [mem_Iic] using congrArg (· ^ 2) (hκ _ measurableSet_Iic)
+      simpa only [mem_Iic] using congrArg (· ^ 2) (hκ (Iic t))
     _ = (skewGram √(m : ℝ) m (Iic t) * dilatedHermiteDerivMatrix √(m : ℝ) (2 * m)).det := by
       rw [mul_pow, h3, pfaffian_skewGram_sq, det_mul, mul_comm]
     _ = _ := by rw [h4, one_sub_gram_add_eq hc]

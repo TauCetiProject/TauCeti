@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Module.EvenFunction
 public import TauCeti.Probability.Determinantal.Kernel.Fredholm
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 import TauCeti.Probability.Determinantal.Kernel.OrthogonalSum
@@ -13,7 +14,8 @@ import TauCeti.Probability.Determinantal.Kernel.OrthogonalSum
 # The even and odd parts of a kernel
 
 A kernel `K` on a space with an involution `x ↦ -x` is the sum of its even part
-`K₊(x, y) = (K(x, y) + K(x, -y)) / 2` and its odd part `K₋(x, y) = (K(x, y) - K(x, -y)) / 2`. If
+`K₊(x, y) = (K(x, y) + K(x, -y)) / 2` and its odd part `K₋(x, y) = (K(x, y) - K(x, -y)) / 2`, the
+parts `TauCeti.evenPart` and `TauCeti.oddPart` of the functions `K(x, ·)`. If
 `K(-x, -y) = K(x, y)`, then `K₊` is even and `K₋` is odd in each variable, and for a measure that
 is invariant under the involution the integral operators of `K₊` and `K₋` are the restrictions of
 that of `K` to the even and to the odd functions. Their compositions vanish, so the Fredholm
@@ -55,124 +57,133 @@ namespace TauCeti
 
 variable {S 𝕜 : Type*}
 
-section Field
+section CommRing
 
-variable [Field 𝕜]
+variable [CommRing 𝕜] [Invertible (2 : 𝕜)]
 
-/-- The **even part** `(K(x, y) + K(x, -y)) / 2` of a kernel. -/
-def evenKernel [Neg S] (K : S → S → 𝕜) (x y : S) : 𝕜 := (K x y + K x (-y)) / 2
+/-- The **even part** `(K(x, y) + K(x, -y)) / 2` of a kernel: in the second variable, the even part
+`TauCeti.evenPart` of the function `K(x, ·)`. -/
+def evenKernel [Neg S] (K : S → S → 𝕜) (x : S) : S → 𝕜 := evenPart 𝕜 S 𝕜 (K x)
 
-/-- The **odd part** `(K(x, y) - K(x, -y)) / 2` of a kernel. -/
-def oddKernel [Neg S] (K : S → S → 𝕜) (x y : S) : 𝕜 := (K x y - K x (-y)) / 2
+/-- The **odd part** `(K(x, y) - K(x, -y)) / 2` of a kernel: in the second variable, the odd part
+`TauCeti.oddPart` of the function `K(x, ·)`. -/
+def oddKernel [Neg S] (K : S → S → 𝕜) (x : S) : S → 𝕜 := oddPart 𝕜 S 𝕜 (K x)
 
 /-- The defining formula of `TauCeti.evenKernel`. -/
-theorem evenKernel_apply [Neg S] (K : S → S → 𝕜) (x y : S) :
-    evenKernel K x y = (K x y + K x (-y)) / 2 := (rfl)
+theorem evenKernel_def [Neg S] (K : S → S → 𝕜) (x : S) :
+    evenKernel K x = evenPart 𝕜 S 𝕜 (K x) := (rfl)
 
 /-- The defining formula of `TauCeti.oddKernel`. -/
-theorem oddKernel_apply [Neg S] (K : S → S → 𝕜) (x y : S) :
-    oddKernel K x y = (K x y - K x (-y)) / 2 := (rfl)
+theorem oddKernel_def [Neg S] (K : S → S → 𝕜) (x : S) :
+    oddKernel K x = oddPart 𝕜 S 𝕜 (K x) := (rfl)
+
+/-- Over a field, the even part of a kernel is `(K(x, y) + K(x, -y)) / 2`. -/
+theorem evenKernel_apply {𝕜 : Type*} [Field 𝕜] [Invertible (2 : 𝕜)] [Neg S] (K : S → S → 𝕜)
+    (x y : S) : evenKernel K x y = (K x y + K x (-y)) / 2 := by
+  rw [evenKernel_def, evenPart_apply, smul_eq_mul, invOf_eq_inv, div_eq_inv_mul]
+
+/-- Over a field, the odd part of a kernel is `(K(x, y) - K(x, -y)) / 2`. -/
+theorem oddKernel_apply {𝕜 : Type*} [Field 𝕜] [Invertible (2 : 𝕜)] [Neg S] (K : S → S → 𝕜)
+    (x y : S) : oddKernel K x y = (K x y - K x (-y)) / 2 := by
+  rw [oddKernel_def, oddPart_apply, smul_eq_mul, invOf_eq_inv, div_eq_inv_mul]
 
 /-- A kernel is the sum of its even part and its odd part. -/
 @[simp]
-theorem evenKernel_add_oddKernel [Neg S] [NeZero (2 : 𝕜)] (K : S → S → 𝕜) :
-    evenKernel K + oddKernel K = K := by
-  ext x y
-  rw [Pi.add_apply, Pi.add_apply, evenKernel_apply, oddKernel_apply, ← add_div,
-    add_add_sub_cancel, add_self_div_two]
+theorem evenKernel_add_oddKernel [Neg S] (K : S → S → 𝕜) : evenKernel K + oddKernel K = K := by
+  ext1 x
+  rw [Pi.add_apply, evenKernel_def, oddKernel_def, evenPart_add_oddPart]
 
 /-- A kernel is its even part if and only if it is even in the second variable. -/
-theorem evenKernel_eq_self_iff [Neg S] [NeZero (2 : 𝕜)] {K : S → S → 𝕜} :
+theorem evenKernel_eq_self_iff [Neg S] {K : S → S → 𝕜} :
     evenKernel K = K ↔ ∀ x y, K x (-y) = K x y := by
-  simp only [funext_iff, evenKernel_apply, div_eq_iff (two_ne_zero (α := 𝕜)), mul_two,
-    add_right_inj]
+  rw [funext_iff]
+  simp only [evenKernel_def, evenPart_eq_self_iff, Function.Even]
 
 /-- The even part of a kernel vanishes if and only if the kernel is odd in the second variable. -/
-theorem evenKernel_eq_zero_iff [Neg S] [NeZero (2 : 𝕜)] {K : S → S → 𝕜} :
+theorem evenKernel_eq_zero_iff [Neg S] {K : S → S → 𝕜} :
     evenKernel K = 0 ↔ ∀ x y, K x (-y) = -K x y := by
-  simp only [funext_iff, evenKernel_apply, Pi.zero_apply, div_eq_zero_iff,
-    two_ne_zero (α := 𝕜), or_false, add_eq_zero_iff_eq_neg']
+  rw [funext_iff]
+  simp only [evenKernel_def, Pi.zero_apply, evenPart_eq_zero_iff, Function.Odd]
 
 /-- A kernel is its odd part if and only if it is odd in the second variable. -/
-theorem oddKernel_eq_self_iff [Neg S] [NeZero (2 : 𝕜)] {K : S → S → 𝕜} :
+theorem oddKernel_eq_self_iff [Neg S] {K : S → S → 𝕜} :
     oddKernel K = K ↔ ∀ x y, K x (-y) = -K x y := by
-  simp only [funext_iff, oddKernel_apply, div_eq_iff (two_ne_zero (α := 𝕜)), mul_two,
-    sub_eq_add_neg, add_right_inj, neg_eq_iff_eq_neg]
+  rw [funext_iff]
+  simp only [oddKernel_def, oddPart_eq_self_iff, Function.Odd]
 
 /-- The odd part of a kernel vanishes if and only if the kernel is even in the second variable. -/
-theorem oddKernel_eq_zero_iff [Neg S] [NeZero (2 : 𝕜)] {K : S → S → 𝕜} :
+theorem oddKernel_eq_zero_iff [Neg S] {K : S → S → 𝕜} :
     oddKernel K = 0 ↔ ∀ x y, K x (-y) = K x y := by
-  simp only [funext_iff, oddKernel_apply, Pi.zero_apply, div_eq_zero_iff,
-    two_ne_zero (α := 𝕜), or_false, sub_eq_zero]
-  exact forall₂_congr fun _ _ ↦ eq_comm
+  rw [funext_iff]
+  simp only [oddKernel_def, Pi.zero_apply, oddPart_eq_zero_iff, Function.Even]
 
 /-- The even part of a measurable kernel is measurable. -/
 protected theorem _root_.Measurable.evenKernel [Neg S] [MeasurableSpace S] [MeasurableNeg S]
-    [MeasurableSpace 𝕜] [MeasurableAdd₂ 𝕜] [MeasurableDiv 𝕜] {K : S → S → 𝕜}
-    (hK : Measurable (uncurry K)) : Measurable (uncurry (evenKernel K)) :=
-  (hK.add (hK.comp (measurable_fst.prodMk measurable_snd.neg))).div_const 2
+    [MeasurableSpace 𝕜] [MeasurableAdd₂ 𝕜] [MeasurableMul 𝕜] {K : S → S → 𝕜}
+    (hK : Measurable (uncurry K)) : Measurable (uncurry (evenKernel K)) := by
+  simp only [uncurry_def, evenKernel_def, evenPart_apply, smul_eq_mul]
+  exact (hK.add (hK.comp (measurable_fst.prodMk measurable_snd.neg))).const_mul _
 
 /-- The odd part of a measurable kernel is measurable. -/
 protected theorem _root_.Measurable.oddKernel [Neg S] [MeasurableSpace S] [MeasurableNeg S]
-    [MeasurableSpace 𝕜] [MeasurableSub₂ 𝕜] [MeasurableDiv 𝕜] {K : S → S → 𝕜}
-    (hK : Measurable (uncurry K)) : Measurable (uncurry (oddKernel K)) :=
-  (hK.sub (hK.comp (measurable_fst.prodMk measurable_snd.neg))).div_const 2
+    [MeasurableSpace 𝕜] [MeasurableSub₂ 𝕜] [MeasurableMul 𝕜] {K : S → S → 𝕜}
+    (hK : Measurable (uncurry K)) : Measurable (uncurry (oddKernel K)) := by
+  simp only [uncurry_def, oddKernel_def, oddPart_apply, smul_eq_mul]
+  exact (hK.sub (hK.comp (measurable_fst.prodMk measurable_snd.neg))).const_mul _
 
-variable [InvolutiveNeg S] {K : S → S → 𝕜}
+/-- If `K(-x, ·) = K(x, -·)` at `y` and at `-y`, then the even part of `K` is even in the first
+variable at `(x, y)`. Both hypotheses hold if `K(-x, -y) = K(x, y)` for all `x` and `y`. -/
+theorem evenKernel_neg_left [Neg S] {K : S → S → 𝕜} {x y : S} (h : K (-x) (-y) = K x y)
+    (h' : K (-x) y = K x (-y)) :
+    evenKernel K (-x) y = evenKernel K x y := by
+  rw [evenKernel_def, evenKernel_def, evenPart_apply, evenPart_apply, h, h', add_comm]
+
+/-- If `K(-x, ·) = K(x, -·)` at `y` and at `-y`, then the odd part of `K` is odd in the first
+variable at `(x, y)`. Both hypotheses hold if `K(-x, -y) = K(x, y)` for all `x` and `y`. -/
+theorem oddKernel_neg_left [Neg S] {K : S → S → 𝕜} {x y : S} (h : K (-x) (-y) = K x y)
+    (h' : K (-x) y = K x (-y)) :
+    oddKernel K (-x) y = -oddKernel K x y := by
+  rw [oddKernel_def, oddKernel_def, oddPart_apply, oddPart_apply, h, h', ← smul_neg, neg_sub]
+
+variable [InvolutiveNeg S]
 
 /-- The even part of a kernel is even in the second variable. -/
 @[simp]
 theorem evenKernel_neg_right (K : S → S → 𝕜) (x y : S) :
     evenKernel K x (-y) = evenKernel K x y := by
-  rw [evenKernel_apply, evenKernel_apply, neg_neg, add_comm]
+  rw [evenKernel_def, even_evenPart]
 
 /-- The odd part of a kernel is odd in the second variable. -/
 @[simp]
 theorem oddKernel_neg_right (K : S → S → 𝕜) (x y : S) :
     oddKernel K x (-y) = -oddKernel K x y := by
-  rw [oddKernel_apply, oddKernel_apply, neg_neg, ← neg_div, neg_sub]
+  rw [oddKernel_def, odd_oddPart]
 
 /-- The even part of the even part of a kernel is the even part. -/
 @[simp]
 theorem evenKernel_evenKernel (K : S → S → 𝕜) : evenKernel (evenKernel K) = evenKernel K := by
-  ext x y
-  rcases eq_or_ne (2 : 𝕜) 0 with h | h
-  · simp only [evenKernel_apply, h, div_zero]
-  · rw [evenKernel_apply, evenKernel_neg_right, ← mul_two, mul_div_cancel_right₀ _ h]
+  ext1 x
+  rw [evenKernel_def, evenKernel_def, evenPart_evenPart]
 
 /-- The odd part of the odd part of a kernel is the odd part. -/
 @[simp]
 theorem oddKernel_oddKernel (K : S → S → 𝕜) : oddKernel (oddKernel K) = oddKernel K := by
-  ext x y
-  rcases eq_or_ne (2 : 𝕜) 0 with h | h
-  · simp only [oddKernel_apply, h, div_zero]
-  · rw [oddKernel_apply, oddKernel_neg_right, sub_neg_eq_add, ← mul_two, mul_div_cancel_right₀ _ h]
+  ext1 x
+  rw [oddKernel_def, oddKernel_def, oddPart_oddPart]
 
 /-- The even part of the odd part of a kernel vanishes. -/
 @[simp]
 theorem evenKernel_oddKernel (K : S → S → 𝕜) : evenKernel (oddKernel K) = 0 := by
-  ext x y
-  rw [evenKernel_apply, oddKernel_neg_right, add_neg_cancel, zero_div, Pi.zero_apply, Pi.zero_apply]
+  ext1 x
+  rw [evenKernel_def, oddKernel_def, evenPart_oddPart, Pi.zero_apply]
 
 /-- The odd part of the even part of a kernel vanishes. -/
 @[simp]
 theorem oddKernel_evenKernel (K : S → S → 𝕜) : oddKernel (evenKernel K) = 0 := by
-  ext x y
-  rw [oddKernel_apply, evenKernel_neg_right, sub_self, zero_div, Pi.zero_apply, Pi.zero_apply]
+  ext1 x
+  rw [oddKernel_def, evenKernel_def, oddPart_evenPart, Pi.zero_apply]
 
-/-- If `K(-x, ·) = K(x, -·)` at `y` and at `-y`, then the even part of `K` is even in the first
-variable at `(x, y)`. Both hypotheses hold if `K(-x, -y) = K(x, y)` for all `x` and `y`. -/
-theorem evenKernel_neg_left {x y : S} (h : K (-x) (-y) = K x y) (h' : K (-x) y = K x (-y)) :
-    evenKernel K (-x) y = evenKernel K x y := by
-  rw [evenKernel_apply, evenKernel_apply, h, h', add_comm]
-
-/-- If `K(-x, ·) = K(x, -·)` at `y` and at `-y`, then the odd part of `K` is odd in the first
-variable at `(x, y)`. Both hypotheses hold if `K(-x, -y) = K(x, y)` for all `x` and `y`. -/
-theorem oddKernel_neg_left {x y : S} (h : K (-x) (-y) = K x y) (h' : K (-x) y = K x (-y)) :
-    oddKernel K (-x) y = -oddKernel K x y := by
-  rw [oddKernel_apply, oddKernel_apply, h, h', ← neg_div, neg_sub]
-
-end Field
+end CommRing
 
 variable [RCLike 𝕜] {K : S → S → 𝕜}
 

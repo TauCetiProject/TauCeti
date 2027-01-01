@@ -105,14 +105,16 @@ private theorem integral_prod_ite_eq_zero (hKm : Measurable (uncurry K))
 omit [MeasurableSpace S] in
 /-- Cutting off the entries of `K` outside `T` gives a block triangular matrix, whose determinant is
 the product of those of the two blocks. -/
-private theorem det_ite_eq_mul (K L : S → S → 𝕜) (T : Finset ι) (x : ι → S) :
+private theorem det_ite_eq_mul {R : Type*} [CommRing R] (K L : S → S → R) (T : Finset ι)
+    (x : ι → S) :
     (Matrix.of fun i j ↦
         if i ∈ T ∧ j ∉ T then 0 else (if i ∈ T then K else L) (x i) (x j)).det =
       ((Matrix.of K).submatrix (fun i : {i // i ∈ T} ↦ x i) fun i : {i // i ∈ T} ↦ x i).det *
         ((Matrix.of L).submatrix (fun i : {i // i ∉ T} ↦ x i) fun i : {i // i ∉ T} ↦ x i).det := by
   rw [Matrix.twoBlockTriangular_det' _ (· ∈ T) fun i hi j hj ↦ by simp [hi, hj]]
   congr 1
-  · convert rfl using 2
+  · -- `convert`, because the two determinants have different instances of `Fintype {i // i ∈ T}`.
+    convert rfl using 2
     ext i j
     simp only [Matrix.submatrix_apply, Matrix.of_apply, i.property, j.property, not_true_eq_false,
       and_false, ite_false, ite_true]

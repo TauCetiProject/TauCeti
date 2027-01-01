@@ -113,19 +113,53 @@ theorem _root_.MeasureTheory.Integrable.mul_sign_sub_div_two_mul {μ ν : Measur
     (.of_forall fun p ↦ ?_)
   ring
 
+/-- A function whose product with a nonzero multiple of a slice of the half-sign kernel is
+integrable is itself integrable. -/
+private theorem integrableOn_of_integrable_sign_sub_div_two_mul {B : Set ℝ} {x c : ℝ} (hc : c ≠ 0)
+    (h : IntegrableOn (fun y ↦ c * ((SignType.sign (x - y) : ℝ) / 2) * g y) B) :
+    IntegrableOn g B := by
+  refine (Integrable.bdd_mul (c := 2 / |c|) h
+    (f := fun y ↦ 4 / c * ((SignType.sign (x - y) : ℝ) / 2))
+    ((measurable_sign_sub_div_two.comp measurable_prodMk_left).const_mul _).aestronglyMeasurable
+    (.of_forall fun y ↦ ?_)).congr ?_
+  · rw [Real.norm_eq_abs, abs_mul, abs_div, abs_of_pos (by norm_num : (0 : ℝ) < 4),
+      div_mul_eq_mul_div, div_le_div_iff_of_pos_right (abs_pos.2 hc)]
+    linarith [abs_sign_div_two_le (x - y)]
+  · filter_upwards [ae_restrict_of_ae (Measure.ae_ne volume x)] with y hy
+    have hsq : (SignType.sign (x - y) : ℝ) * (SignType.sign (x - y) : ℝ) = 1 := by
+      rcases lt_or_gt_of_ne (sub_ne_zero.2 hy.symm) with h | h <;> simp [h]
+    field_simp
+    linear_combination 4 * g y * hsq
+
 /-- **Pairings through the half-sign kernel are integrals against mean primitives**: the integral of
-`f(x) ½ sign(x - y) g(y)` over `y ∈ B` and over `x` is `∫ f · ε (1_B g)`. -/
+`f(x) ½ sign(x - y) g(y)` over `y ∈ B` and over `x` is `∫ f · ε (1_B g)`. If `g` is not integrable
+on `B`, then both sides are zero. -/
 theorem _root_.MeasureTheory.Integrable.integral_mul_sign_sub_div_two_mul {μ : Measure ℝ}
-    [SFinite μ] {B : Set ℝ} (hf : Integrable f μ) (hg : IntegrableOn g B)
-    (hB : NullMeasurableSet B) :
+    [SFinite μ] {B : Set ℝ} (hf : Integrable f μ) (hB : NullMeasurableSet B) :
     ∫ p : ℝ × ℝ, f p.1 * ((SignType.sign (p.1 - p.2) : ℝ) / 2) * g p.2 ∂μ.prod (volume.restrict B) =
       ∫ x, f x * meanPrimitive (B.indicator g) x ∂μ := by
-  rw [integral_prod _ (hf.mul_sign_sub_div_two_mul hg)]
-  refine integral_congr_ae (.of_forall fun x ↦ ?_)
-  simp only [mul_assoc]
-  rw [integral_const_mul, meanPrimitive_def]
-  simp only [← indicator_mul_right B fun y ↦ (SignType.sign (x - y) : ℝ) / 2]
-  rw [integral_indicator₀ hB]
+  have hmean (x : ℝ) : meanPrimitive (B.indicator g) x =
+      ∫ y in B, (SignType.sign (x - y) : ℝ) / 2 * g y := by
+    rw [meanPrimitive_def]
+    simp only [← indicator_mul_right B fun y ↦ (SignType.sign (x - y) : ℝ) / 2]
+    rw [integral_indicator₀ hB]
+  by_cases hg : IntegrableOn g B
+  · rw [integral_prod _ (hf.mul_sign_sub_div_two_mul hg)]
+    simp only [hmean, mul_assoc, integral_const_mul]
+  have hzero (x : ℝ) : meanPrimitive (B.indicator g) x = 0 := by
+    rw [hmean]
+    exact integral_undef fun h ↦ hg <|
+      integrableOn_of_integrable_sign_sub_div_two_mul one_ne_zero (by simpa [IntegrableOn] using h)
+  simp only [hzero, mul_zero, integral_zero]
+  by_cases hi : Integrable (fun p : ℝ × ℝ ↦ f p.1 * ((SignType.sign (p.1 - p.2) : ℝ) / 2) * g p.2)
+      (μ.prod (volume.restrict B))
+  · rw [integral_prod _ hi]
+    refine integral_eq_zero_of_ae ?_
+    filter_upwards [hi.prod_right_ae] with x hx
+    have hfx : f x = 0 := by_contra fun h ↦
+      hg (integrableOn_of_integrable_sign_sub_div_two_mul h hx)
+    simp [hfx]
+  · exact integral_undef hi
 
 /-- The mean primitive of `f` is bounded by half the `L¹` norm of `f`. -/
 theorem abs_meanPrimitive_le (hf : Integrable f) (x : ℝ) :

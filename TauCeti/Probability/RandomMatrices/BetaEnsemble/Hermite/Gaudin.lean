@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.RandomMatrices.BetaEnsemble.Hermite.Pfaffian
-import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Integral.Determinant.SymmetricGap
 import TauCeti.Probability.Determinantal.Kernel.FiniteRank
 
@@ -73,10 +72,10 @@ private theorem exists_measureReal_particleCount_Ioo_neg_eq (m : ℕ) : ∃ C : 
         hermiteEnsembleFunction (2 * m) (2 * j) x).det := by
   let e : Fin (2 * m) ≃ Fin m ⊕ Fin m := (finCongr (two_mul m)).trans finSumFinEquiv.symm
   set c := √((2 * m : ℕ) / 2) with hc
-  -- As in `exists_measureReal_forall_mem_eq` of the file `HalfLine.lean` beside this one, the
-  -- density is a determinant times a Pfaffian, which de Bruijn's formula integrates over a product
-  -- set. The determinant here is that of the skew-orthogonal functions, and not that of the first
-  -- `2m` Hermite functions as in `TauCeti.exists_kernelPfaffian_skewHermiteKernel_eq`.
+  -- The Pfaffian of the kernel is a determinant times a Pfaffian, which de Bruijn's formula
+  -- integrates over a product set. The determinant here is that of the skew-orthogonal functions,
+  -- and not that of the first `2m` Hermite functions as in
+  -- `TauCeti.exists_kernelPfaffian_skewHermiteKernel_eq`.
   obtain ⟨a, ha⟩ := exists_kernelPfaffian_skewHermiteKernel_eq_det_skewHermiteFunction c e
   refine ⟨((2 * m)! : ℝ)⁻¹ * (a * ((2 * m)! * ((J (Fin m) ℝ).submatrix e e).pfaffian)),
     fun s ↦ ?_⟩
@@ -84,22 +83,10 @@ private theorem exists_measureReal_particleCount_Ioo_neg_eq (m : ℕ) : ∃ C : 
       Sum.elim (fun k : Fin m ↦ deriv (dilatedHermiteFunction c (2 * k)))
         fun k : Fin m ↦ dilatedHermiteFunction c (2 * k) := by
     ext (i | i) y <;> simp
-  have hpdf (x : Fin (2 * m) → ℝ) : hermiteBetaPDFReal 1 (2 * m) x = ((2 * m)! : ℝ)⁻¹ * (a *
-      ((of fun i j ↦ skewHermiteFunction c m (e i) (x j)).det *
-        (of fun i j ↦ (SignType.sign (x i - x j) : ℝ) / 2).pfaffian)) := by
-    rw [eq_inv_mul_iff_mul_eq₀ (by positivity), ← kernelPfaffian_goeKernel, goeKernel_def, ha,
-      mul_assoc]
-  have hset : {x : Fin (2 * m) → ℝ | particleCount x (Ioo (-s) s) = 0} =
-      univ.pi fun _ ↦ (Ioo (-s) s)ᶜ := by
-    ext x
-    simp [particleCount_eq_zero_iff]
-  rw [hset, hermiteBetaEnsemble_def, funext (hermiteBetaPDF_def 1 (2 * m)),
-    TauCeti.MeasureTheory.measureReal_withDensity_ofReal
-      (.of_forall fun x ↦ hermiteBetaPDFReal_nonneg 1 _ x)
-      (MeasurableSet.univ_pi fun _ ↦ measurableSet_Ioo.compl).nullMeasurableSet
-      (measurable_hermiteBetaPDFReal 1 _).aemeasurable, volume_pi, Measure.restrict_pi_pi]
-  simp only [hpdf, hu]
-  rw [integral_const_mul, integral_const_mul, integral_det_mul_pfaffian_sign_compl_Ioo
+  simp only [particleCount_eq_zero_iff, ← mem_compl_iff]
+  rw [measureReal_hermiteBetaEnsemble_one_forall_mem]
+  simp only [goeKernel_def, ← hc, ha, hu, mul_assoc a]
+  rw [integral_const_mul, integral_det_mul_pfaffian_sign_compl_Ioo
     (fun i x ↦ (hasDerivAt_dilatedHermiteFunction c (2 * i) x).differentiableAt.hasDerivAt)
     (fun i ↦ integrable_dilatedHermiteFunction c _)
     (fun i ↦ integrable_deriv_dilatedHermiteFunction c _)

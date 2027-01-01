@@ -524,7 +524,8 @@ theorem fredholmDet_map {T : Type*} [MeasurableSpace T] (K : T → T → 𝕜) (
   have hn : MeasurableEmbedding fun (x : Fin n → S) i ↦ e (x i) :=
     .piMap (fun _ ↦ he) (Set.to_countable _)
   rw [← Measure.pi_map_pi fun _ ↦ he.measurable.aemeasurable, hn.integral_map]
-  rfl
+  refine integral_congr_ae (.of_forall fun x ↦ congrArg Matrix.det (Matrix.ext fun i j ↦ ?_))
+  simp only [Matrix.submatrix_apply, Matrix.of_apply]
 
 /-- **Change of reference measure for kernel determinants.** For a density `f ≥ 0` and a finite
 index type `ι`, the kernel determinants of `K` integrate against `(f μ)^ι` as those of the
@@ -565,13 +566,32 @@ theorem fredholmDet_smul_measure (K : S → S → 𝕜) (μ : Measure S) [SigmaF
   rwa [ENNReal.smul_def]
 
 /-- **Dilations in the Fredholm determinant.** For an additive Haar measure on a space of dimension
-`d` and `h ≠ 0`, the Fredholm determinant of `K` on the dilated set `h A` is that of the rescaled
-kernel `|h| ^ d * K (h x) (h y)` on `A`. -/
+`d`, the Fredholm determinant of `K` on the dilated set `h A` is that of the rescaled kernel
+`|h| ^ d * K (h x) (h y)` on `A`. -/
 theorem fredholmDet_restrict_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] (K : E → E → 𝕜) (μ : Measure E)
-    [μ.IsAddHaarMeasure] {h : ℝ} (hh : h ≠ 0) (A : Set E) :
+    [μ.IsAddHaarMeasure] (h : ℝ) (A : Set E) :
     fredholmDet K (μ.restrict (h • A)) = fredholmDet
       (fun x y ↦ ((|h| ^ Module.finrank ℝ E : ℝ) : 𝕜) * K (h • x) (h • y)) (μ.restrict A) := by
+  rcases eq_or_ne h 0 with rfl | hh
+  · -- On a space with one point the dilation by `0` is the identity; otherwise both sides are `1`.
+    rcases subsingleton_or_nontrivial E with hE | hE
+    · have hA : (0 : ℝ) • A = A := by
+        ext x
+        simp only [mem_smul_set, Subsingleton.elim _ x, and_true]
+        exact ⟨fun ⟨y, hy⟩ ↦ Subsingleton.elim y x ▸ hy, fun hx ↦ ⟨x, hx⟩⟩
+      rw [hA]
+      congr 1
+      ext x y
+      rw [Subsingleton.elim ((0 : ℝ) • x) x, Subsingleton.elim ((0 : ℝ) • y) y]
+      simp [Module.finrank_zero_of_subsingleton]
+    · have hK : (fun x y : E ↦ ((|(0 : ℝ)| ^ Module.finrank ℝ E : ℝ) : 𝕜) *
+          K ((0 : ℝ) • x) ((0 : ℝ) • y)) = 0 := by
+        ext x y
+        simp [Module.finrank_pos.ne']
+      rw [Measure.restrict_eq_zero.2 (measure_mono_null (zero_smul_set_subset A)
+        (by rw [← singleton_zero]; exact measure_singleton _)), hK, fredholmDet_zero,
+        fredholmDet_zero_measure]
   have he : MeasurableEmbedding (h • · : E → E) := measurableEmbedding_const_smul₀ hh
   have hpre : (h • · : E → E) ⁻¹' (h • A) = A := by rw [preimage_smul₀ hh, inv_smul_smul₀ hh]
   have hμ : μ.restrict (h • A) =

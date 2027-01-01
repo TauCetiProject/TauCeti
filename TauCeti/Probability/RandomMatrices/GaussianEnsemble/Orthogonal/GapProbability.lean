@@ -84,8 +84,7 @@ private theorem measureReal_goeMeasure_particleCount_mul_Ioo_neg_eq_zero (m : �
         (volume.restrict (Ioo (-s) s)) := by
   have hI : h • Ioo (-s) s = Ioo (-(h * s)) (h * s) := by
     rw [LinearOrderedField.smul_Ioo hh, mul_neg]
-  have hdet := fredholmDet_restrict_smul (evenKernel (hermiteKernel (2 * m))) volume hh.ne'
-    (Ioo (-s) s)
+  have hdet := fredholmDet_restrict_smul (evenKernel (hermiteKernel (2 * m))) volume h (Ioo (-s) s)
   simp only [hI, Module.finrank_self, pow_one, abs_of_pos hh, smul_eq_mul,
     RCLike.ofReal_real_eq_id, id] at hdet
   rw [← hdet, ← measureReal_goeMeasure_particleCount_orderedEigenvalues_Ioo_neg_eq_zero]
