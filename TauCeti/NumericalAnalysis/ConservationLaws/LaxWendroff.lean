@@ -100,8 +100,8 @@ private theorem neg_inv_mul_setIntegral_eq {a b : ℕ → ℤ → ℝ} {μ : ℝ
   have : (volume : Measure (ℝ × ℝ)).IsAddHaarMeasure := Measure.prod.instIsAddHaarMeasure _ _
   have hτ : 0 < μ * h := mul_pos hμ hh
   have hφi : Integrable φ := hφ.integrable_of_hasCompactSupport hφs
-  have hAm := measurable_gridCell_apply a (μ * h) h
-  have hBm := measurable_gridCell_apply b (μ * h) h
+  have hAm := measurable_natFloor_div_floor_div a (μ * h) h
+  have hBm := measurable_natFloor_div_floor_div b (μ * h) h
   have hφ0 : Integrable fun x ↦ φ (0, x) * a ⌊(0 : ℝ) / (μ * h)⌋₊ ⌊x / h⌋ :=
     ((hφ.comp (by fun_prop)).integrable_of_hasCompactSupport (hφs.comp_prodMk_right 0)).mul_bdd
       (hAm.comp measurable_prodMk_left).aestronglyMeasurable (.of_forall fun x ↦ ha _ _)
@@ -282,8 +282,8 @@ private theorem tendsto_neg_inv_mul_setIntegral (hφ : ContDiff ℝ 1 φ) (hφs 
   have hτ : Tendsto (fun m ↦ μ * h m) atTop (𝓝[>] 0) := tendsto_nhdsWithin_iff.2
     ⟨by simpa using (tendsto_nhds_of_tendsto_nhdsWithin hh).const_mul μ,
       hhpos.mono fun m hm ↦ mul_pos hμ hm⟩
-  have ham (m : ℕ) := measurable_gridCell_apply (a m) (μ * h m) (h m)
-  have hbm (m : ℕ) := measurable_gridCell_apply (b m) (μ * h m) (h m)
+  have ham (m : ℕ) := measurable_natFloor_div_floor_div (a m) (μ * h m) (h m)
+  have hbm (m : ℕ) := measurable_natFloor_div_floor_div (b m) (μ * h m) (h m)
   obtain ⟨L, r, hLr⟩ := exists_bound_quotients hφ hφs
   have hτ1 : ∀ᶠ m in atTop, μ * h m ∈ Ioc (0 : ℝ) 1 := hτ.eventually (Ioc_mem_nhdsGT one_pos)
   have hh1 : ∀ᶠ m in atTop, h m ∈ Ioc (0 : ℝ) 1 := hh.eventually (Ioc_mem_nhdsGT one_pos)

@@ -69,16 +69,9 @@ integrand has the form `f (ι y + x) = c x * a (y + p x)` whenever `p x ∈ K`, 
 times the measure of `K` is the integral of `c` over `p ⁻¹' K` times the integral of `a` over `Y`;
 for `ν K = 1` this computes the integral of `f`.
 
-The integral of the difference `w (· + a) - w` of an integrable function against an
-a.e. strongly measurable, essentially bounded function `φ` (that is, `φ ∈ L^∞`) equals the
-integral of `w` against `φ (· - a) - φ`, by right-translation invariance. Only right translations
-need to be measurable.
-
 ## Main declarations
 
 * `TauCeti.integral_sq_neg_measure`: reflecting a law on `ℝ` preserves its second moment.
-* `TauCeti.integral_comp_add_sub_mul_eq`: moving a translation of an integrable function
-  onto an a.e. strongly measurable, essentially bounded function inside an integral.
 * `TauCeti.setIntegral_ball_eq_setIntegral_ball_zero_add`: translating a ball integral to the
   origin.
 * `TauCeti.setIntegral_ball_comp_add_right`: the integral of a translate over a ball is the
@@ -421,40 +414,6 @@ theorem setIntegral_smul_set {g : G} {f : α → E} (hf : ∀ x, f (g • x) = f
   simp_rw [hf]
 
 end SMulSet
-
-section Translation
-
-variable {G 𝕜 : Type*} [AddGroup G] [MeasurableSpace G] [MeasurableConstVAdd Gᵃᵒᵖ G]
-  {μ : Measure G} [μ.IsAddRightInvariant] [NormedCommRing 𝕜] [NormedSpace ℝ 𝕜]
-
-/-- Moving a translation from the integrable function `w` onto the a.e. strongly measurable,
-essentially bounded function `φ` (the hypothesis `MemLp φ ∞ μ`) inside an integral:
-`∫ (w (· + a) - w) * φ = ∫ (φ (· - a) - φ) * w`. Only right translations need to be measurable,
-which `[MeasurableConstVAdd Gᵃᵒᵖ G]` expresses; `[MeasurableAdd G]` provides it. -/
-theorem integral_comp_add_sub_mul_eq {w φ : G → 𝕜} (hw : Integrable w μ) (hφ : MemLp φ ∞ μ)
-    (a : G) : ∫ x, (w (x + a) - w x) * φ x ∂μ = ∫ y, (φ (y - a) - φ y) * w y ∂μ := by
-  have hadd (b : G) : MeasurePreserving (· + b) μ μ :=
-    measurePreserving_vadd (AddOpposite.op b) μ
-  have hsub : MeasurePreserving (· - a) μ μ := by simpa only [sub_eq_add_neg] using hadd (-a)
-  have h1 : Integrable (fun x => w (x + a) * φ x) μ :=
-    (((hadd a).integrable_comp hw.1).2 hw).mul_of_top_left hφ
-  have h2 : Integrable (fun x => w x * φ x) μ := hw.mul_of_top_left hφ
-  have h3 : Integrable (fun x => w x * φ (x - a)) μ :=
-    hw.mul_of_top_left (hφ.comp_measurePreserving hsub)
-  calc ∫ x, (w (x + a) - w x) * φ x ∂μ
-      = ∫ x, w (x + a) * φ x ∂μ - ∫ y, w y * φ y ∂μ := by
-        rw [← integral_sub h1 h2]
-        congr 1 with x
-        ring
-    _ = ∫ y, w y * φ (y - a) ∂μ - ∫ y, w y * φ y ∂μ := by
-        rw [← integral_vadd_eq_self (fun y => w y * φ (y - a)) (g := AddOpposite.op a)]
-        simp
-    _ = ∫ y, (φ (y - a) - φ y) * w y ∂μ := by
-        rw [← integral_sub h3 h2]
-        congr 1 with y
-        ring
-
-end Translation
 
 /-- Translating by `s ∈ [c, d]` bounds the set Lebesgue integral of `t ↦ g (t - s)` over
 `(a, b]` by the integral of `g` over `[a - d, b - c]`, for any right-invariant measure on an

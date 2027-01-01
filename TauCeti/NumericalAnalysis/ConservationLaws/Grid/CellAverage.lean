@@ -49,8 +49,8 @@ of `u₀` to the reconstruction of its cell averages by `Δx` times the essentia
 
 ## Main results
 
-* `TauCeti.measurable_gridCell_apply`, `TauCeti.locallyIntegrable_gridCell_apply`: a function of the
-  time level and of the cell of a point in time and space is measurable, and locally integrable.
+* `TauCeti.measurable_natFloor_div_floor_div`, `TauCeti.locallyIntegrable_natFloor_div_floor_div`:
+  a function of the time level and spatial cell is measurable and locally integrable.
 * `TauCeti.cellAverage_finiteVolumeReconstruction`: the cell averages of the reconstruction of
   `v` are `v` when the values lie in a complete real normed space.
 * `MeasureTheory.LocallyIntegrable.ae_tendsto_finiteVolumeReconstruction_cellAverage`: the
@@ -102,7 +102,7 @@ theorem measurable_finiteVolumeReconstruction [MeasurableSpace E] (Δx : ℝ) (v
 
 /-- A grid function in time and space, evaluated at the time level `⌊t / τ⌋₊` and the cell `⌊x / h⌋`
 of `(t, x)`, is measurable. -/
-theorem measurable_gridCell_apply [MeasurableSpace E] (c : ℕ → ℤ → E) (τ h : ℝ) :
+theorem measurable_natFloor_div_floor_div [MeasurableSpace E] (c : ℕ → ℤ → E) (τ h : ℝ) :
     Measurable fun z : ℝ × ℝ ↦ c ⌊z.1 / τ⌋₊ ⌊z.2 / h⌋ :=
   (measurable_of_countable fun z : ℕ × ℤ ↦ c z.1 z.2).comp
     ((measurable_fst.div_const _).nat_floor.prodMk (measurable_snd.div_const _).floor)
@@ -110,7 +110,7 @@ theorem measurable_gridCell_apply [MeasurableSpace E] (c : ℕ → ℤ → E) (�
 /-- A grid function in time and space, evaluated at the time level `⌊t / τ⌋₊` and the cell `⌊x / h⌋`
 of `(t, x)`, is locally integrable, since it takes finitely many values on each bounded set. The
 steps `τ` and `h` may be any real numbers. -/
-theorem locallyIntegrable_gridCell_apply [NormedAddCommGroup E] (c : ℕ → ℤ → E) (τ h : ℝ)
+theorem locallyIntegrable_natFloor_div_floor_div [NormedAddCommGroup E] (c : ℕ → ℤ → E) (τ h : ℝ)
     {ν : Measure (ℝ × ℝ)} [IsLocallyFiniteMeasure ν] :
     LocallyIntegrable (fun z : ℝ × ℝ ↦ c ⌊z.1 / τ⌋₊ ⌊z.2 / h⌋) ν := by
   refine locallyIntegrable_iff.2 fun K hK ↦ ?_

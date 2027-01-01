@@ -146,14 +146,15 @@ theorem schemeApprox_const (hΔx : Δx ≠ 0) (c t x : ℝ) :
 @[fun_prop]
 theorem measurable_uncurry_schemeApprox (p q : ℕ) (F : (Fin (p + q + 1) → ℝ) → ℝ) (μ Δx : ℝ)
     (u₀ : ℝ → ℝ) : Measurable (Function.uncurry (schemeApprox p q F μ Δx u₀)) :=
-  measurable_gridCell_apply (fun n ↦ (conservativeUpdate p q F μ)^[n] (cellAverage Δx u₀)) _ _
+  measurable_natFloor_div_floor_div
+    (fun n ↦ (conservativeUpdate p q F μ)^[n] (cellAverage Δx u₀)) _ _
 
 /-- The approximate solution is locally integrable in time and space, since it takes finitely many
 values on each bounded set. The parameters `μ` and `Δx` may be any real numbers. -/
 theorem locallyIntegrable_uncurry_schemeApprox (p q : ℕ) (F : (Fin (p + q + 1) → ℝ) → ℝ)
     (μ Δx : ℝ) (u₀ : ℝ → ℝ) {ν : Measure (ℝ × ℝ)} [IsLocallyFiniteMeasure ν] :
     LocallyIntegrable (Function.uncurry (schemeApprox p q F μ Δx u₀)) ν :=
-  locallyIntegrable_gridCell_apply
+  locallyIntegrable_natFloor_div_floor_div
     (fun n ↦ (conservativeUpdate p q F μ)^[n] (cellAverage Δx u₀)) _ _
 
 end TauCeti
