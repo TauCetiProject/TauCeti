@@ -53,92 +53,6 @@ open scoped TensorProduct
 
 namespace TauCeti.groupCohomology
 
--- The blocks of a tuple of length p + q + 1 used by the two terms of the Leibniz rule:
--- cupLeftFront and cupLeftBack for degrees (p + 1, q), cupRightFront and cupRightBack for
--- degrees (p, q + 1).
-private abbrev cupLeftFront {α : Type*} {p q : ℕ} (g : Fin (p + q + 1) → α) : Fin (p + 1) → α :=
-  fun i ↦ g (Fin.cast (Nat.add_right_comm p 1 q) (Fin.castAdd q i))
-
-private abbrev cupLeftBack {α : Type*} {p q : ℕ} (g : Fin (p + q + 1) → α) : Fin q → α :=
-  fun j ↦ g (Fin.cast (Nat.add_right_comm p 1 q) (Fin.natAdd (p + 1) j))
-
-private abbrev cupRightFront {α : Type*} {p q : ℕ} (g : Fin (p + q + 1) → α) : Fin p → α :=
-  fun i ↦ g (Fin.cast (Nat.add_assoc p q 1).symm (Fin.castAdd (q + 1) i))
-
-private abbrev cupRightBack {α : Type*} {p q : ℕ} (g : Fin (p + q + 1) → α) : Fin (q + 1) → α :=
-  fun j ↦ g (Fin.cast (Nat.add_assoc p q 1).symm (Fin.natAdd p j))
-
-private theorem cup_succ_left {α : Type*} {p q : ℕ} (g : Fin (p + q + 1) → α) :
-    (fun i : Fin p ↦ g (Fin.succ ⟨i.val, by have := i.isLt; omega⟩)) =
-      (fun i : Fin p ↦ cupLeftFront (p := p) (q := q) g i.succ) :=
-  rfl
-
-private theorem cup_succ_right {α : Type*} {p q : ℕ} (g : Fin (p + q + 1) → α) :
-    (fun j : Fin q ↦ g (Fin.succ ⟨p + j.val, by have := j.isLt; omega⟩)) =
-      cupLeftBack (p := p) (q := q) g := by
-  funext z
-  apply congrArg g
-  apply Fin.ext
-  simp only [Fin.val_succ, Fin.val_cast, Fin.val_natAdd]
-  omega
-
-private theorem cup_contractNth_left_left {α : Type*} {p q : ℕ} [Mul α]
-    (g : Fin (p + q + 1) → α) (ii : Fin p) :
-    (fun i : Fin p ↦ (Fin.contractNth (Fin.castAdd q ii).castSucc (· * ·) g)
-      ⟨i.val, by have := i.isLt; omega⟩) =
-        Fin.contractNth ii.castSucc (· * ·) (cupLeftFront (p := p) (q := q) g) :=
-  funext fun z ↦ Fin.contractNth_castSucc_castAdd_apply_castAdd (op := (· * ·)) g ii z
-
-private theorem cup_contractNth_left_right {α : Type*} {p q : ℕ} [Mul α]
-    (g : Fin (p + q + 1) → α) (ii : Fin p) :
-    (fun j : Fin q ↦ (Fin.contractNth (Fin.castAdd q ii).castSucc (· * ·) g)
-      ⟨p + j.val, by have := j.isLt; omega⟩)
-    = cupLeftBack (p := p) (q := q) g :=
-  funext fun z ↦ Fin.contractNth_castSucc_castAdd_apply_natAdd (op := (· * ·)) g ii z
-
-private theorem cup_contractNth_right_left {α : Type*} {p q : ℕ} [Mul α]
-    (g : Fin (p + q + 1) → α) (jj : Fin q) :
-    (fun i : Fin p ↦ (Fin.contractNth (Fin.natAdd p jj).castSucc (· * ·) g)
-      ⟨i.val, by have := i.isLt; omega⟩) = cupRightFront (p := p) (q := q) g :=
-  funext fun z ↦ Fin.contractNth_castSucc_natAdd_apply_castAdd (op := (· * ·)) g jj z
-
-private theorem cup_contractNth_right_right {α : Type*} {p q : ℕ} [Mul α]
-    (g : Fin (p + q + 1) → α) (jj : Fin q) :
-    (fun j : Fin q ↦ (Fin.contractNth (Fin.natAdd p jj).castSucc (· * ·) g)
-      ⟨p + j.val, by have := j.isLt; omega⟩)
-    = Fin.contractNth jj.castSucc (· * ·) (cupRightBack (p := p) (q := q) g) :=
-  funext fun z ↦ Fin.contractNth_castSucc_natAdd_apply_natAdd (op := (· * ·)) g jj z
-
-private theorem cup_init_left {α : Type*} {p q : ℕ} (g : Fin (p + q + 1) → α) :
-    (fun i : Fin p ↦ (Fin.init g) ⟨i.val, by have := i.isLt; omega⟩) =
-      cupRightFront (p := p) (q := q) g :=
-  rfl
-
-private theorem cup_init_right {α : Type*} {p q : ℕ} (g : Fin (p + q + 1) → α) :
-    (fun j : Fin q ↦ (Fin.init g) ⟨p + j.val, by have := j.isLt; omega⟩) =
-      Fin.init (cupRightBack (p := p) (q := q) g) :=
-  rfl
-
-private theorem cup_prefix_succ {α : Type*} {p q : ℕ} (g : Fin (p + q + 1) → α) :
-    (fun i : Fin (p + 1) ↦ g ⟨i.val, by have := i.isLt; omega⟩) =
-      cupLeftFront (p := p) (q := q) g :=
-  rfl
-
-private theorem cup_suffix_after_succ {α : Type*} {p q : ℕ} (g : Fin (p + q + 1) → α) :
-    (fun j : Fin q ↦ g ⟨p + 1 + j.val, by have := j.isLt; omega⟩) =
-      cupLeftBack (p := p) (q := q) g :=
-  rfl
-
-private theorem cup_prefix {α : Type*} {p q : ℕ} (g : Fin (p + q + 1) → α) :
-    (fun i : Fin p ↦ g ⟨i.val, by have := i.isLt; omega⟩) =
-      cupRightFront (p := p) (q := q) g :=
-  rfl
-
-private theorem cup_suffix {α : Type*} {p q : ℕ} (g : Fin (p + q + 1) → α) :
-    (fun j : Fin (q + 1) ↦ g ⟨p + j.val, by have := j.isLt; omega⟩) =
-      cupRightBack (p := p) (q := q) g :=
-  rfl
-
 section Monoid
 
 variable {k G : Type u} [CommRing k] [Monoid G] {M N P P' : Rep.{u} k G}
@@ -150,9 +64,9 @@ def cupCochain (μ : M ⊗ N ⟶ P) {p q n : ℕ} (h : p + q = n) :
     ((Fin p → G) → M) →ₗ[k] ((Fin q → G) → N) →ₗ[k] ((Fin n → G) → P) :=
   LinearMap.mk₂ k
     (fun φ ψ g ↦ μ.hom
-      (φ (fun i : Fin p ↦ g ⟨i.val, by have := i.isLt; omega⟩) ⊗ₜ[k]
-        N.ρ (List.ofFn fun i : Fin p ↦ g ⟨i.val, by have := i.isLt; omega⟩).prod
-          (ψ fun j : Fin q ↦ g ⟨p + j.val, by have := j.isLt; omega⟩)))
+      (φ (fun i : Fin p ↦ g (Fin.cast h (Fin.castAdd q i))) ⊗ₜ[k]
+        N.ρ (List.ofFn fun i : Fin p ↦ g (Fin.cast h (Fin.castAdd q i))).prod
+          (ψ fun j : Fin q ↦ g (Fin.cast h (Fin.natAdd p j)))))
     (fun φ φ' ψ ↦ by ext g; simp [TensorProduct.add_tmul])
     (fun c φ ψ ↦ by ext g; simp [← TensorProduct.smul_tmul'])
     (fun φ ψ ψ' ↦ by ext g; simp [TensorProduct.tmul_add])
@@ -162,9 +76,9 @@ def cupCochain (μ : M ⊗ N ⟶ P) {p q n : ℕ} (h : p + q = n) :
 theorem cupCochain_apply (μ : M ⊗ N ⟶ P) {p q n : ℕ} (h : p + q = n)
     (φ : (Fin p → G) → M) (ψ : (Fin q → G) → N) (g : Fin n → G) :
     cupCochain μ h φ ψ g =
-      μ.hom (φ (fun i : Fin p ↦ g ⟨i.val, by have := i.isLt; omega⟩) ⊗ₜ[k]
-        N.ρ (List.ofFn fun i : Fin p ↦ g ⟨i.val, by have := i.isLt; omega⟩).prod
-          (ψ fun j : Fin q ↦ g ⟨p + j.val, by have := j.isLt; omega⟩)) :=
+      μ.hom (φ (fun i : Fin p ↦ g (Fin.cast h (Fin.castAdd q i))) ⊗ₜ[k]
+        N.ρ (List.ofFn fun i : Fin p ↦ g (Fin.cast h (Fin.castAdd q i))).prod
+          (ψ fun j : Fin q ↦ g (Fin.cast h (Fin.natAdd p j)))) :=
   (rfl)
 
 /-- Evaluation of the cup product on a concatenation of tuples. -/
@@ -173,14 +87,7 @@ theorem cupCochain_append (μ : M ⊗ N ⟶ P) {p q : ℕ}
     (φ : (Fin p → G) → M) (ψ : (Fin q → G) → N) (x : Fin p → G) (y : Fin q → G) :
     cupCochain μ (n := p + q) rfl φ ψ (Fin.append x y) =
       μ.hom (φ x ⊗ₜ[k] N.ρ (List.ofFn x).prod (ψ y)) := by
-  rw [cupCochain_apply]
-  have hx : (fun i : Fin p ↦ Fin.append x y ⟨i.val, by have := i.isLt; omega⟩) = x := by
-    funext i
-    exact Fin.append_left x y i
-  have hy : (fun j : Fin q ↦ Fin.append x y ⟨p + j.val, by have := j.isLt; omega⟩) = y := by
-    funext j
-    exact Fin.append_right x y j
-  rw [hx, hy]
+  simp only [cupCochain_apply, Fin.cast_refl, id, Fin.append_left, Fin.append_right]
 
 /-- The cup product of cochains is natural in the pairing. -/
 theorem cupCochain_comp (μ : M ⊗ N ⟶ P) (f : P ⟶ P') {p q n : ℕ} (h : p + q = n)
@@ -194,25 +101,29 @@ theorem cupCochain_comp (μ : M ⊗ N ⟶ P) (f : P ⟶ P') {p q n : ℕ} (h : p
 -- The last term of d φ ∪ ψ and the leading term of (-1) ^ p • φ ∪ d ψ cancel.
 private theorem d_cupCochain_boundary {p q : ℕ} (μ : M ⊗ N ⟶ P)
     (φ : (Fin p → G) → M) (ψ : (Fin q → G) → N) (g : Fin (p + q + 1) → G) :
+    let x := fun i : Fin (p + 1) ↦ g (Fin.cast (Nat.add_right_comm p 1 q) (Fin.castAdd q i))
+    let y := fun j : Fin (q + 1) ↦ g (Fin.cast (Nat.add_assoc p q 1).symm (Fin.natAdd p j))
     (-1 : k) ^ (p + 1) •
-        μ.hom (φ (Fin.init (cupLeftFront g)) ⊗ₜ[k]
-          N.ρ (List.ofFn (cupLeftFront g)).prod (ψ (cupLeftBack g))) +
+        μ.hom (φ (Fin.init x) ⊗ₜ[k] N.ρ (List.ofFn x).prod
+          (ψ fun j : Fin q ↦ g (Fin.cast (Nat.add_right_comm p 1 q) (Fin.natAdd (p + 1) j)))) +
       (-1 : k) ^ p •
-        μ.hom (φ (cupRightFront g) ⊗ₜ[k] N.ρ (List.ofFn (cupRightFront g)).prod
-          (N.ρ (cupRightBack g 0) (ψ fun j : Fin q ↦ cupRightBack g j.succ))) = 0 := by
-  have e1 : Fin.init (cupLeftFront g) = cupRightFront g :=
-    funext fun z ↦ congrArg g (Fin.ext (by dsimp [Fin.init]))
-  have e2 : (fun j : Fin q ↦ cupRightBack g j.succ) = cupLeftBack g :=
-    funext fun z ↦ congrArg g (Fin.ext (by dsimp; omega))
-  have e3 : cupLeftFront g (Fin.last p) = cupRightBack g 0 :=
-    congrArg g (Fin.ext (by dsimp))
-  have hprod : (List.ofFn (cupLeftFront g)).prod =
-      (List.ofFn (cupRightFront g)).prod * cupRightBack g 0 := by
+        μ.hom (φ (fun i : Fin p ↦
+          g (Fin.cast (Nat.add_assoc p q 1).symm (Fin.castAdd (q + 1) i)))
+          ⊗ₜ[k] N.ρ (List.ofFn fun i : Fin p ↦
+            g (Fin.cast (Nat.add_assoc p q 1).symm (Fin.castAdd (q + 1) i))).prod
+          (N.ρ (y 0) (ψ (Fin.tail y)))) = 0 := by
+  dsimp only
+  have hprod : (List.ofFn fun i : Fin (p + 1) ↦
+      g (Fin.cast (Nat.add_right_comm p 1 q) (Fin.castAdd q i))).prod =
+      (List.ofFn (Fin.init fun i : Fin (p + 1) ↦
+        g (Fin.cast (Nat.add_right_comm p 1 q) (Fin.castAdd q i)))).prod *
+      g (Fin.cast (Nat.add_right_comm p 1 q) (Fin.castAdd q (Fin.last p))) := by
     rw [List.ofFn_succ']
-    simp only [List.concat_eq_append, List.prod_append, List.prod_singleton, e3]
-    rw [← e1]
+    simp only [List.concat_eq_append, List.prod_append, List.prod_singleton]
     rfl
-  rw [e1, e2, hprod, map_mul, mul_apply_eq_comp, pow_succ]
+  rw [hprod, Fin.init_comp_cast_castAdd (p := p) (q := q) g,
+    Fin.tail_comp_cast_natAdd (p := p) (q := q) g,
+    Fin.apply_cast_castAdd_last (p := p) (q := q) g, map_mul, mul_apply_eq_comp, pow_succ]
   simp
 
 /-- **The graded Leibniz rule** for the cup product of inhomogeneous cochains:
@@ -230,25 +141,32 @@ theorem d_cupCochain (μ : M ⊗ N ⟶ P) {p q n : ℕ} (h : p + q = n)
   have hsign (z : P) : (-1 : ℤ) ^ p • z = (-1 : k) ^ p • z := by
     rw [← Int.cast_smul_eq_zsmul k]
     simp
-  -- Separate the first entry of the first p + 1 entries of g.
-  have e0 : cupLeftFront (p := p) (q := q) g 0 = g 0 := congrArg g (Fin.ext rfl)
-  have hp : (List.ofFn (cupLeftFront (p := p) (q := q) g)).prod =
-      g 0 * (List.ofFn fun i : Fin p ↦ cupLeftFront g i.succ).prod := by
+  -- Separate the initial entry of the enlarged first block.
+  have e0 : g (Fin.cast (Nat.add_right_comm p 1 q) (Fin.castAdd q 0)) = g 0 :=
+    congrArg g (Fin.ext (by simp))
+  have hp : (List.ofFn fun i : Fin (p + 1) ↦
+      g (Fin.cast (Nat.add_right_comm p 1 q) (Fin.castAdd q i))).prod =
+      g 0 * (List.ofFn fun i : Fin p ↦
+        g (Fin.cast (Nat.add_right_comm p 1 q) (Fin.castAdd q i.succ))).prod := by
     rw [List.ofFn_succ, List.prod_cons, e0]
   -- Evaluate both sides on g and split g into the blocks read by the right-hand side.
   rw [Pi.add_apply, Pi.smul_apply, hsign]
-  simp only [cupCochain_apply]
-  rw [cup_prefix_succ g, cup_suffix_after_succ g, cup_prefix g, cup_suffix g]
+  simp only [cupCochain_apply, Fin.cast_refl, id]
   -- Expand the differentials and split the sum into contractions in the first and second blocks.
   simp only [inhomogeneousCochains.d_hom_apply, Fin.sum_univ_castSucc,
     Fin.contractNth_last]
   rw [Fin.sum_univ_add]
+  -- The differential writes the tail as an explicit lambda.
+  have ht := Fin.tail_comp_castAdd (p := p) (q := q) g
+  have hs := Fin.tail_comp_natAdd (p := p) (q := q) g
+  simp only [Fin.tail_def] at ht hs
   -- Restrict each term to its block. Contractions in the first p + 1 entries give the
   -- contractions of d φ ∪ ψ; those in the last q + 1 entries give the contractions of φ ∪ d ψ.
   -- The last term of d (φ ∪ ψ) is the last term of φ ∪ d ψ.
-  simp only [cupCochain_apply, cup_contractNth_left_left g, cup_contractNth_left_right g,
-    cup_contractNth_right_left g, cup_contractNth_right_right g, cup_init_left g,
-    cup_init_right g, cup_succ_left g, cup_succ_right g,
+  simp only [cupCochain_apply, Fin.cast_refl, id,
+    Fin.contractNth_castSucc_castAdd_apply_castAdd, Fin.contractNth_castSucc_castAdd_apply_natAdd,
+    Fin.contractNth_castSucc_natAdd_apply_castAdd, Fin.contractNth_castSucc_natAdd_apply_natAdd,
+    Fin.init_comp_castAdd, Fin.init_comp_natAdd, ht, hs,
     List.prod_ofFn_contractNth,
     TensorProduct.add_tmul, TensorProduct.tmul_add, TensorProduct.sum_tmul,
     TensorProduct.tmul_sum, ← TensorProduct.smul_tmul', TensorProduct.tmul_smul,
@@ -264,7 +182,9 @@ theorem d_cupCochain (μ : M ⊗ N ⟶ P) {p q n : ℕ} (h : p + q = n)
   simp only [hs₁, hs₂]
   -- Cancel the two remaining boundary terms: the last term of d φ ∪ ψ and the leading term
   -- of (-1) ^ p • φ ∪ d ψ.
-  linear_combination (norm := module) -d_cupCochain_boundary μ φ ψ g
+  have hboundary := d_cupCochain_boundary μ φ ψ g
+  simp only [Fin.tail_def, Fin.cast_refl, id] at hboundary
+  linear_combination (norm := module) -hboundary
 
 end Monoid
 
@@ -377,6 +297,7 @@ theorem cup_comp (μ : M ⊗ N ⟶ P) (f : P ⟶ P') {p q n : ℕ} (h : p + q = 
 
 /-- In degree `(0, 0)`, the cup product on cohomology is the pairing applied to the corresponding
 invariants. -/
+@[simp]
 theorem H0Iso_hom_cup (μ : M ⊗ N ⟶ P) (x : groupCohomology M 0) (y : groupCohomology N 0) :
     (((H0Iso P).hom (cup μ 0 0 0 rfl x y) : P.ρ.invariants) : P) =
       μ.hom ((((H0Iso M).hom x : M.ρ.invariants) : M) ⊗ₜ[k]
@@ -385,12 +306,12 @@ theorem H0Iso_hom_cup (μ : M ⊗ N ⟶ P) (x : groupCohomology M 0) (y : groupC
   | h a =>
     induction y using groupCohomology_induction_on with
     | h b =>
-      rw [cup_π, H0Iso_hom_π, H0Iso_hom_π, H0Iso_hom_π, iCocycles_cupCycles,
+      rw [cup_π, P.H0Iso_hom_π, M.H0Iso_hom_π, N.H0Iso_hom_π, iCocycles_cupCycles,
         cupCochain_apply]
       simp only [List.ofFn_zero, List.prod_nil, map_one, one_apply_eq_self]
       have he : ∀ u v : Fin 0 → G, u = v := fun _ _ ↦ Subsingleton.elim _ _
-      rw [he (fun i : Fin 0 ↦ Fin.elim0 ⟨i.val, by have := i.isLt; omega⟩) Fin.elim0,
-        he (fun j : Fin 0 ↦ Fin.elim0 ⟨0 + j.val, by have := j.isLt; omega⟩) Fin.elim0]
+      rw [he (fun i : Fin 0 ↦ Fin.elim0 (Fin.cast rfl (Fin.castAdd 0 i))) Fin.elim0,
+        he (fun j : Fin 0 ↦ Fin.elim0 (Fin.cast rfl (Fin.natAdd 0 j))) Fin.elim0]
 
 end groupCohomology
 
