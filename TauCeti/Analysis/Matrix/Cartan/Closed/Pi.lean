@@ -142,6 +142,10 @@ def pi [DecidableEq ι] : FiniteCartanMatrixModel (∀ i, G i) where
     rw [ker_piCover, Subgroup.center_pi]
     exact fun g hg i hi ↦ (M i).ker_le_center (hg i hi)
 
+/-- The statement needs that `(pi M).N` reduces to `blockSize fun i ↦ (M i).N`, by unfolding `pi`:
+the two sides are matrices of these two sizes. Below, a goal about `GL (Fin (pi M).N) ℝ` is closed
+in the same way by a term about `GL (Fin (blockSize fun i ↦ (M i).N)) ℝ`. The type of the matrices
+depends on the size, so rewriting with the lemma in question is not possible there. -/
 private theorem coe_pi_π [DecidableEq ι] (g : ∀ i, G i) :
     ((pi M).π g).val =
       blockHom (fun i ↦ (M i).N) fun i ↦ ((M i).π (g i) : GL (Fin (M i).N) ℝ) :=
@@ -162,6 +166,7 @@ theorem pi_compactSubgroup [DecidableEq ι] :
   have h : g ∈ (pi M).compactSubgroup ↔
       ∀ i, ((M i).π (g i)).val ∈ unitarySubgroup (GL (Fin (M i).N) ℝ) := by
     rw [(pi M).mem_compactSubgroup_iff, coe_pi_π]
+    -- up to the size of the matrices, see `coe_pi_π`
     exact blockHom_mem_unitarySubgroup_iff
   rw [h, Subgroup.mem_pi]
   simp only [Set.mem_univ, forall_const, mem_compactSubgroup_iff]
@@ -181,6 +186,7 @@ theorem pi_cartanInvolution_apply [DecidableEq ι] [∀ i, IsTopologicalGroup (G
       refine congrArg _ (funext fun i ↦ ?_)
       rw [map_cartanInvolution, Subgroup.coe_restrictStarInv_apply, Pi.inv_apply, Pi.star_apply]
     rw [Subgroup.coe_restrictStarInv_apply]
+    -- up to the size of the matrices, see `coe_pi_π`
     exact (coe_pi_π M _).trans (h.trans (congrArg (fun x ↦ (star x)⁻¹) (coe_pi_π M g)).symm)
   · rw [pi_compactSubgroup, Subgroup.mem_pi] at hk
     exact funext fun i ↦ (M i).cartanInvolution_of_mem (hk i trivial)

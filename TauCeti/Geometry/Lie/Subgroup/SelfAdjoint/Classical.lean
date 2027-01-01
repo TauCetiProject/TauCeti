@@ -101,7 +101,7 @@ theorem isSelfAdjointLinearGroup_map_realify {𝕜 : Type*} [RCLike 𝕜] {G : S
     exact (isClosedEmbedding_realify m 𝕜).isClosedMap _ hG
   star_mem := by
     rintro _ ⟨g, hg, rfl⟩
-    exact ⟨star g, hstar g hg, Units.ext (by simp [coe_realify, realify_star])⟩
+    exact ⟨star g, hstar g hg, GeneralLinearGroup.realify_star g⟩
   finite_connectedComponents :=
     have hc : Continuous ((realify m 𝕜).subgroupMap G) :=
       ((isClosedEmbedding_realify m 𝕜).continuous.comp continuous_subtypeVal).subtype_mk _
@@ -195,7 +195,7 @@ theorem isSelfAdjointLinearGroup_map_realify_unitaryGroupOf {A : Matrix m m ℂ}
     simp only [Matrix.zero_apply]
   · rintro _ ⟨B, hB, rfl⟩
     exact ⟨star B, (star_mem_unitaryGroupOf_iff_of_mul_self_eq_one hA).2 hB,
-      Units.ext (by simp [Matrix.realify_star])⟩
+      GeneralLinearGroup.realify_star B⟩
 
 /-- The special unitary group `SU(p, q)`. -/
 local notation "SU(" p ", " q ")" =>

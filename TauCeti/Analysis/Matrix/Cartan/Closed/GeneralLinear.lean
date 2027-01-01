@@ -151,12 +151,13 @@ transpose-inverse** `g ↦ (gᴴ)⁻¹`. -/
 @[simp]
 theorem generalLinearRealify_cartanInvolution_apply (g : GL n 𝕜) :
     (generalLinearRealify n 𝕜).cartanInvolution g = (star g)⁻¹ := by
-  have hstar : realify n 𝕜 (star g) = star (realify n 𝕜 g) :=
-    Units.ext (by simp [coe_realify, realify_star])
   apply GeneralLinearGroup.realify_injective
   apply ((Fintype.equivFin (n ⊕ n)).reindexGL ℝ).injective
-  rw [map_inv, map_inv, hstar, ← Equiv.star_reindexGL, ← val_generalLinearRealify_π,
-    ← val_generalLinearRealify_π]
+  rw [map_inv, map_inv, GeneralLinearGroup.realify_star, ← Equiv.star_reindexGL,
+    ← val_generalLinearRealify_π, ← val_generalLinearRealify_π]
+  -- the two sides differ only in the size of the matrices: `(generalLinearRealify n 𝕜).N` reduces
+  -- to `Fintype.card (n ⊕ n)` by unfolding the model. The type of the matrices depends on the size,
+  -- so `map_cartanInvolution` cannot be used to rewrite
   exact (congrArg Subtype.val ((generalLinearRealify n 𝕜).map_cartanInvolution g)).trans
     (Subgroup.coe_restrictStarInv_apply _ _)
 
