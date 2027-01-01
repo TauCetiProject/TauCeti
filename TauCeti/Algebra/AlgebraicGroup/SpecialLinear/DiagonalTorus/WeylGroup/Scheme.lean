@@ -280,7 +280,7 @@ theorem exists_diagonalPermCharacterAut_eq_of_mem_weylGroup
       map_inv, mul_inv_cancel_right]
   -- So the constant matrix `m` carries the diagonal matrix of the characters of the standard
   -- weights to that of their images under `w`.
-  obtain ⟨σ, hσ⟩ := Matrix.exists_perm_of_map_mul_diagonal_monomial_eq m.det_ne_zero
+  obtain ⟨σ, hσ, -⟩ := Matrix.exists_perm_of_map_mul_diagonal_monomial_eq m.det_ne_zero
     (χ := fun i ↦ weightCharacter (diagonalTorusWeight.{u} r i))
     (ψ := fun i ↦ w (weightCharacter (diagonalTorusWeight.{u} r i))) <| by
       have h := congrArg Units.val hpt

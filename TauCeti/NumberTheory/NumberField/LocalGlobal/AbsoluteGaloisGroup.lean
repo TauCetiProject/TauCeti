@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.NumberField.LocalGlobal.DecompositionGroup
 public import TauCeti.NumberTheory.LocalField.Unramified.Inertia.SeparableClosure
 public import TauCeti.NumberTheory.NumberField.Discriminant.RamifiedSupport.Basic
 import TauCeti.FieldTheory.IsSepClosed
+import TauCeti.NumberTheory.NumberField.LocalGlobal.Semilocal.Basic
 import TauCeti.NumberTheory.NumberField.LocalGlobal.Unramified.Embedding
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Semilocal
 
@@ -155,20 +156,11 @@ theorem mem_fixingSubgroup_fieldRange_of_forall_apply_algebraMap {K L Ω : Type*
     (hfixL : ∀ a : L, g (τ' (algebraMap L (w.adicCompletion L) a)) =
       τ' (algebraMap L (w.adicCompletion L) a)) :
     g ∈ τ'.fieldRange.fixingSubgroup := by
-  classical
   rw [IntermediateField.mem_fixingSubgroup_iff]
   rintro _ ⟨y, rfl⟩
-  simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
-  let eSemi := v.adicCompletionSemilocalEquiv K (𝓞 L) L
-  let z : TensorProduct K (v.adicCompletion K) L := eSemi.symm (Pi.single ⟨w, ‹_›⟩ y)
-  have hz : eSemi z ⟨w, ‹_›⟩ = y := by simp [z]
-  rw [← hz]
-  refine TensorProduct.inductionOn z (fun c a ↦ ?_) (fun _ _ h₁ h₂ ↦ by simp [h₁, h₂])
-  have htmul : eSemi (TensorProduct.tmul K c a) ⟨w, ‹_›⟩ =
-      algebraMap (v.adicCompletion K) (w.adicCompletion L) c *
-        algebraMap L (w.adicCompletion L) a := by simp [eSemi]
-  rw [htmul]
-  simp only [map_mul, AlgHom.commutes, AlgEquiv.commutes, hfixL]
+  obtain ⟨_, h⟩ := exists_eq_of_forall_algHom_adicCompletion_algebraMap_eq
+    (φ := g.toAlgHom.comp τ') (φ' := τ') hfixL
+  simpa using h y
 
 end AlgHom
 
