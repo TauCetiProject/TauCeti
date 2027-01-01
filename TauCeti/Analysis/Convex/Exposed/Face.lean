@@ -163,19 +163,19 @@ theorem minExposedFace_def
     (K : Set X) (x : X) :
     K.minExposedFace 𝕜 x = ⋂ F ∈ {F | IsExposed 𝕜 K F ∧ x ∈ F}, F := (rfl)
 
-/-- The point `x` belongs to its minimal exposed face in `K`. -/
-@[simp]
-theorem mem_minExposedFace_self
-    (K : Set X) (x : X) : x ∈ K.minExposedFace 𝕜 x :=
-  mem_iInter₂.2 fun _ hF => hF.2
-
 /-- A point lies in the minimal exposed face of `K` at `x` iff it lies in every exposed
 subset of `K` containing `x`. -/
 theorem mem_minExposedFace_iff
     {K : Set X} {x y : X} :
     y ∈ K.minExposedFace 𝕜 x ↔ ∀ F, IsExposed 𝕜 K F → x ∈ F → y ∈ F := by
-  rw [minExposedFace, mem_iInter₂]
+  rw [minExposedFace_def, mem_iInter₂]
   exact ⟨fun h F hF hx => h F ⟨hF, hx⟩, fun h F hF => h F hF.1 hF.2⟩
+
+/-- The point `x` belongs to its minimal exposed face in `K`. -/
+@[simp]
+theorem mem_minExposedFace_self
+    (K : Set X) (x : X) : x ∈ K.minExposedFace 𝕜 x :=
+  (mem_minExposedFace_iff 𝕜).2 fun _ _ hx => hx
 
 variable {𝕜} in
 /-- The minimal exposed face at `x` is contained in every exposed face containing `x`. -/

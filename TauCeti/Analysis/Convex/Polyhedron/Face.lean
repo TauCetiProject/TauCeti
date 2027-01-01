@@ -58,7 +58,7 @@ copyright 2026 Mei contributors).
 
 In a real topological module with continuous addition and scalar multiplication, the
 relative interiors of the exposed faces partition the polyhedron
-(`TauCeti.IsConvexPolyhedron.existsUnique_mem_intrinsicInterior_isExposed`).
+(`TauCeti.IsConvexPolyhedron.existsUnique_isExposed_and_mem_intrinsicInterior`).
 -/
 
 public section
@@ -368,7 +368,7 @@ theorem isExposed_and_mem_intrinsicInterior_iff_eq_minExposedFace
 
 /-- Every point of a convex polyhedron lies in the relative interior of exactly one exposed face
 when addition and real scalar multiplication are continuous. -/
-theorem existsUnique_mem_intrinsicInterior_isExposed
+theorem existsUnique_isExposed_and_mem_intrinsicInterior
     (hP : IsConvexPolyhedron P) {x : E} (hx : x ∈ P) :
     ∃! F, IsExposed ℝ P F ∧ x ∈ intrinsicInterior ℝ F :=
   ⟨P.minExposedFace ℝ x,
