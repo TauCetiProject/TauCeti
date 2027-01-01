@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.Limits.FieldExtension.Morphism
 public import TauCeti.AlgebraicGeometry.Morphisms.RamificationLocus
-import Mathlib.AlgebraicGeometry.Morphisms.LocalFlatDescent
 import TauCeti.AlgebraicGeometry.Morphisms.RamificationLocus.BaseChange
 import TauCeti.CategoryTheory.Comma.Over.Pullback
 

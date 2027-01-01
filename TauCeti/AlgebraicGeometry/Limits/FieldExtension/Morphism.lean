@@ -26,7 +26,8 @@ intermediate field finitely generated over `E₀`: there is an intermediate fiel
 generated over `K` such that for every intermediate field `E` containing `E₀` and `E₁`, some
 morphism `v : A_E ⟶ B_E` over `Spec E` has base change `u` to `L`
 (`AlgebraicGeometry.exists_fg_forall_le_overPullback_map_comp_eq`), and finitely many morphisms
-descend over one such `E₁`, finite ones to finite ones
+descend, finite ones to finite ones, over every intermediate field containing `E₀` and one such
+`E₁`, that is over `E₀ ⊔ E₁` and every larger intermediate field
 (`AlgebraicGeometry.exists_fg_forall_le_forall_overPullback_map_comp_eq`). When `u` is finite, `A`
 need only be quasi-compact: `A_L` is then locally of finite type over `L`, so `A` is locally of
 finite type, hence quasi-separated, over `E₀` by fpqc descent, and `v` can be chosen finite
@@ -50,7 +51,8 @@ stable under base change and satisfying fpqc descent, such as being finite, éta
 proper, exactly when `u` has it
 (`CategoryTheory.MorphismProperty.iff_of_overPullback_map_comp_eq`). This instantiates, for the
 triangle `Spec L ⟶ Spec E ⟶ Spec E₀`, the reflection of properties of morphisms along any base
-change along which they descend (`CategoryTheory.MorphismProperty.iff_of_pullback_map_comp_eq`).
+change in a class of morphisms stable under base change along which they descend
+(`CategoryTheory.MorphismProperty.iff_of_pullback_map_comp_eq`).
 In particular the descended morphisms are finite exactly when `u` is.
 
 ## Main results

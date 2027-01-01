@@ -54,7 +54,7 @@ which agree after base change along `b` agree after base change along `d`
 `f : b^* A ⟶ b^* B` to `u : d^* A ⟶ d^* B` up to these identifications, then the square they form
 with the identifications is cartesian (`CategoryTheory.Over.isPullback_of_pullback_map_comp_eq`),
 so `f` and `u` have the same properties of morphisms `P` stable under base change and descending
-along a class of morphisms containing `a`
+along a class of morphisms `Q` stable under base change and containing `a`
 (`CategoryTheory.MorphismProperty.iff_of_pullback_map_comp_eq`).
 For a cone `c` over a diagram `D`, the predicate `CategoryTheory.Limits.Cone.LiftsAlong` says that
 a morphism between base changes to the cone point is, up to these identifications, the base change
