@@ -84,13 +84,12 @@ In the namespace `TauCeti.AlmostComplexStructure`:
   contraction by `F`; it is orthogonal (`inner_apply_apply_of_inner_eq`) and `F` is its Kähler
   two-vector (`kahlerForm_eq_of_inner_eq`).
 * `contractLeft_kahlerForm`: `ι_u ω = J u` for an orthogonal `J`.
-* `inner_apply_apply_of_orthonormalBasis_sum`: a `J` with a unitary frame `(e_j, J e_j)_j` is
-  orthogonal.
 * `kahlerForm_eq_sum_ιMulti_of_orthonormalBasis`: `ω = ∑ⱼ e_j ∧ J e_j` in a unitary frame
   `(e_j, J e_j)_j`.
 * `repr_apply`: the coordinates of `J v` in a unitary frame `e₀, e₁ = J e₀, e₂, e₃ = J e₂`.
-* `inner_apply_apply_of_orthonormalBasis`, `kahlerForm_eq_ιMulti_add_ιMulti`: the two results
-  above for this frame in dimension four, where `ω = e₀ ∧ e₁ + e₂ ∧ e₃`.
+* `inner_apply_apply_of_orthonormalBasis`, `kahlerForm_eq_ιMulti_add_ιMulti`: the dimension-four
+  cases of `inner_apply_apply_of_orthonormalBasis_sum` and of the previous result, for this frame,
+  where `ω = e₀ ∧ e₁ + e₂ ∧ e₃`.
 * `inner_ιMulti_of_antiinvariant`: the frame coordinates of an anti-`J`-invariant two-vector.
 * `hodgeStar_kahlerForm`: `⋆ω = ω` for the complex orientation.
 * `inner_kahlerForm_hodgeStar`: `⟪ω, ⋆F⟫ = ⟪ω, F⟫`.
@@ -438,19 +437,6 @@ variable {κ : Type*} [Fintype κ] {J : AlmostComplexStructure V}
   {e : OrthonormalBasis (κ ⊕ κ) ℝ V} (he : ∀ j, e (.inr j) = J (e (.inl j)))
 include he
 
-omit [FiniteDimensional ℝ V] in
-/-- An almost complex structure with a **unitary frame**, an orthonormal basis of the form
-`(e_j, J e_j)_j`, is orthogonal. -/
-theorem inner_apply_apply_of_orthonormalBasis_sum (v w : V) : ⟪J v, J w⟫ = ⟪v, w⟫ := by
-  classical
-  have hon := orthonormal_iff_ite.1 e.orthonormal
-  have hr (j : κ) : J (e (.inr j)) = -e (.inl j) := by rw [he, J.apply_apply]
-  -- `J` permutes the unitary frame up to sign, so it is an isometry.
-  have hf : Orthonormal ℝ (J.toLinearMap ∘ e.toBasis) := by
-    rw [orthonormal_iff_ite]
-    rintro (j | j) (j' | j') <;> simp [← he, hr, hon]
-  exact (J.toLinearMap.isometryOfOrthonormal (by simp) hf).inner_map_map v w
-
 /-- **The Kähler two-vector in a unitary frame**: if `(e_j, J e_j)_j` is an orthonormal basis,
 `ω = ∑ⱼ e_j ∧ J e_j`. -/
 theorem kahlerForm_eq_sum_ιMulti_of_orthonormalBasis :
@@ -489,60 +475,31 @@ theorem repr_apply (v : V) (i : Fin 4) :
 
 omit [FiniteDimensional ℝ V] in
 /-- The frame `e₀, e₁, e₂, e₃` reindexed by `Fin 2 ⊕ Fin 2` along the interleaving
-`inl j ↦ 2 j`, `inr j ↦ 2 j + 1`: its first vector is `e₀`. -/
-private theorem reindex_apply_inl_zero :
-    e.reindex ((complexRealSumIndexEquiv 2).trans (finCongr (by norm_num))).symm (.inl 0) =
-      e 0 := by
+`inl j ↦ 2 j`, `inr j ↦ 2 j + 1`: its vector at `s` is `e i` for the position `i` of `s`. -/
+private theorem reindex_apply_of_val_eq {s : Fin 2 ⊕ Fin 2} {i : Fin 4}
+    (h : Sum.elim (fun j : Fin 2 ↦ 2 * (j : ℕ)) (fun j ↦ 2 * (j : ℕ) + 1) s = i) :
+    e.reindex (complexRealSumIndexEquiv 2).symm s = e i := by
   rw [OrthonormalBasis.reindex_apply, Equiv.symm_symm]
   refine congrArg e (Fin.ext ?_)
-  simp only [Equiv.trans_apply, finCongr_apply, Fin.val_cast, complexRealSumIndexEquiv_inl,
-    complexRealIndexEquiv_apply_val]
-  simp
-
-omit [FiniteDimensional ℝ V] in
-/-- The reindexed frame sends `inr 0` to `e₁`. -/
-private theorem reindex_apply_inr_zero :
-    e.reindex ((complexRealSumIndexEquiv 2).trans (finCongr (by norm_num))).symm (.inr 0) =
-      e 1 := by
-  rw [OrthonormalBasis.reindex_apply, Equiv.symm_symm]
-  refine congrArg e (Fin.ext ?_)
-  simp only [Equiv.trans_apply, finCongr_apply, Fin.val_cast, complexRealSumIndexEquiv_inr,
-    complexRealIndexEquiv_apply_val]
-  simp
-
-omit [FiniteDimensional ℝ V] in
-/-- The reindexed frame sends `inl 1` to `e₂`. -/
-private theorem reindex_apply_inl_one :
-    e.reindex ((complexRealSumIndexEquiv 2).trans (finCongr (by norm_num))).symm (.inl 1) =
-      e 2 := by
-  rw [OrthonormalBasis.reindex_apply, Equiv.symm_symm]
-  refine congrArg e (Fin.ext ?_)
-  simp only [Equiv.trans_apply, finCongr_apply, Fin.val_cast, complexRealSumIndexEquiv_inl,
-    complexRealIndexEquiv_apply_val]
-  simp
-
-omit [FiniteDimensional ℝ V] in
-/-- The reindexed frame sends `inr 1` to `e₃`. -/
-private theorem reindex_apply_inr_one :
-    e.reindex ((complexRealSumIndexEquiv 2).trans (finCongr (by norm_num))).symm (.inr 1) =
-      e 3 := by
-  rw [OrthonormalBasis.reindex_apply, Equiv.symm_symm]
-  refine congrArg e (Fin.ext ?_)
-  simp only [Equiv.trans_apply, finCongr_apply, Fin.val_cast, complexRealSumIndexEquiv_inr,
-    complexRealIndexEquiv_apply_val]
-  simp
+  rcases s with j | j
+  · rw [complexRealSumIndexEquiv_inl, complexRealIndexEquiv_apply_zero]
+    exact h
+  · rw [complexRealSumIndexEquiv_inr, complexRealIndexEquiv_apply_one]
+    exact h
 
 omit [FiniteDimensional ℝ V] in
 include h₀ h₂ in
 /-- The frame `e₀, e₁ = J e₀, e₂, e₃ = J e₂`, reindexed by `Fin 2 ⊕ Fin 2`, is a unitary frame
 `(e_j, J e_j)_j`. -/
 private theorem reindex_apply_inr (j : Fin 2) :
-    e.reindex ((complexRealSumIndexEquiv 2).trans (finCongr (by norm_num))).symm (.inr j) =
-      J (e.reindex ((complexRealSumIndexEquiv 2).trans (finCongr (by norm_num))).symm
-        (.inl j)) := by
+    e.reindex (complexRealSumIndexEquiv 2).symm (.inr j) =
+      J (e.reindex (complexRealSumIndexEquiv 2).symm (.inl j)) := by
+  -- The positions `2 j` and `2 j + 1` of `inl j` and `inr j` are checked by `decide`.
   fin_cases j
-  · rw [Fin.zero_eta, reindex_apply_inl_zero, reindex_apply_inr_zero, h₀]
-  · rw [Fin.mk_one, reindex_apply_inl_one, reindex_apply_inr_one, h₂]
+  · rw [reindex_apply_of_val_eq (i := 1) (by decide), reindex_apply_of_val_eq (i := 0) (by decide),
+      h₀]
+  · rw [reindex_apply_of_val_eq (i := 3) (by decide), reindex_apply_of_val_eq (i := 2) (by decide),
+      h₂]
 
 omit [FiniteDimensional ℝ V] in
 include h₀ h₂ in
@@ -558,7 +515,8 @@ of `TauCeti.AlmostComplexStructure.kahlerForm_eq_sum_ιMulti_of_orthonormalBasis
 theorem kahlerForm_eq_ιMulti_add_ιMulti :
     J.kahlerForm = ιMulti ℝ 2 ![e 0, e 1] + ιMulti ℝ 2 ![e 2, e 3] := by
   rw [kahlerForm_eq_sum_ιMulti_of_orthonormalBasis (reindex_apply_inr h₀ h₂), Fin.sum_univ_two,
-    reindex_apply_inl_zero, reindex_apply_inl_one, h₀, h₂]
+    reindex_apply_of_val_eq (i := 0) (by decide), reindex_apply_of_val_eq (i := 2) (by decide), h₀,
+    h₂]
 
 include h₀ h₂ in
 /-- **The frame coordinates of an anti-`J`-invariant two-vector.** If

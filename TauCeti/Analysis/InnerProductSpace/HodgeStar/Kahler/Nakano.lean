@@ -483,6 +483,29 @@ theorem sum_sesqComplexification_matrixCurvatureCommutator (b : κ → V)
 
 end Orthogonal
 
+omit [FiniteDimensional ℝ V] in
+/-- Exterior multiplication by vectors anticommutes, `ε_u ε_w = -ε_w ε_u`. -/
+private theorem wedgeLeft_comp_wedgeLeft_comm (u w : V) (m : ℕ) :
+    ExteriorAlgebra.wedgeLeft (R := ℝ) u (m + 1) ∘ₗ ExteriorAlgebra.wedgeLeft w m =
+      -(ExteriorAlgebra.wedgeLeft w (m + 1) ∘ₗ ExteriorAlgebra.wedgeLeft u m) :=
+  LinearMap.ext fun x ↦ Subtype.ext <| by
+    simp [← mul_assoc, eq_neg_of_add_eq_zero_left (ExteriorAlgebra.ι_add_mul_swap u w)]
+
+omit [FiniteDimensional ℝ V] in
+/-- The `(1,1)`-part of `v ∧ J v` as an operator: `e_{v^(1,0)} e_{v^(0,1)} = (i / 2) ε_v ε_{J v}`,
+complexified. -/
+private theorem complexWedgeLeft_holomorphicPart_comp_antiholomorphicPart (v : V) (m : ℕ) :
+    complexWedgeLeft (m + 1) (J.holomorphicPart v) ∘ₗ
+        complexWedgeLeft m (J.antiholomorphicPart v) =
+      (I / 2) • (ExteriorAlgebra.wedgeLeft (R := ℝ) v (m + 1) ∘ₗ
+        ExteriorAlgebra.wedgeLeft (J v) m).baseChange ℂ := by
+  simp only [holomorphicPart_apply, antiholomorphicPart_apply, map_smul, map_sub, map_add,
+    complexWedgeLeft_tmul, one_smul, LinearMap.smul_comp, LinearMap.comp_smul,
+    LinearMap.sub_comp, LinearMap.comp_add, ← LinearMap.baseChange_comp,
+    ExteriorAlgebra.wedgeLeft_comp_wedgeLeft, LinearMap.baseChange_zero,
+    wedgeLeft_comp_wedgeLeft_comm (J v) v, LinearMap.baseChange_neg]
+  module
+
 section Frame
 
 variable {J} {e : OrthonormalBasis (κ ⊕ κ) ℝ V} (he : ∀ j, e (.inr j) = J (e (.inl j)))
@@ -556,23 +579,6 @@ these frames, and since `TauCeti.AlmostComplexStructure.matrixCurvatureWedge` is
 theorem matrixCurvatureWedge_one [DecidableEq κ] [DecidableEq ι] (m : ℕ) :
     J.matrixCurvatureWedge (fun j ↦ e (.inl j)) m 1 =
       LinearMap.piMap fun _ : ι ↦ (J.lefschetz m).baseChange ℂ := by
-  -- `e_{v^(1,0)} e_{v^(0,1)} = (i / 2) (ε_v ε_{J v})`, complexified.
-  have hline (v : V) :
-      complexWedgeLeft (m + 1) (J.holomorphicPart v) ∘ₗ
-          complexWedgeLeft m (J.antiholomorphicPart v) =
-        (I / 2) • (ExteriorAlgebra.wedgeLeft (R := ℝ) v (m + 1) ∘ₗ
-          ExteriorAlgebra.wedgeLeft (J v) m).baseChange ℂ := by
-    have hswap : ExteriorAlgebra.wedgeLeft (R := ℝ) (J v) (m + 1) ∘ₗ
-        ExteriorAlgebra.wedgeLeft v m =
-          -(ExteriorAlgebra.wedgeLeft v (m + 1) ∘ₗ ExteriorAlgebra.wedgeLeft (J v) m) :=
-      LinearMap.ext fun x ↦ Subtype.ext <| by
-        simp [← mul_assoc, eq_neg_of_add_eq_zero_left (ExteriorAlgebra.ι_add_mul_swap (J v) v)]
-    simp only [holomorphicPart_apply, antiholomorphicPart_apply, map_smul, map_sub, map_add,
-      complexWedgeLeft_tmul, one_smul, LinearMap.smul_comp, LinearMap.comp_smul,
-      LinearMap.sub_comp, LinearMap.comp_add, ← LinearMap.baseChange_comp,
-      ExteriorAlgebra.wedgeLeft_comp_wedgeLeft, LinearMap.baseChange_zero, hswap,
-      LinearMap.baseChange_neg]
-    module
   have hL : J.lefschetz m = ∑ j, ExteriorAlgebra.wedgeLeft (e (.inl j)) (m + 1) ∘ₗ
       ExteriorAlgebra.wedgeLeft (J (e (.inl j))) m :=
     LinearMap.ext fun x ↦ Subtype.ext <| by
@@ -586,7 +592,8 @@ theorem matrixCurvatureWedge_one [DecidableEq κ] [DecidableEq ι] (m : ℕ) :
   rw [Finset.sum_eq_single j (fun l _ hl ↦ by simp [Ne.symm hl]) (by simp),
     Finset.sum_eq_single r (fun s _ hs ↦ by simp [Ne.symm hs]) (by simp)]
   simp only [and_self, ite_true]
-  rw [← LinearMap.comp_apply (complexWedgeLeft (m + 1) _), hline, LinearMap.smul_apply, smul_smul]
+  rw [← LinearMap.comp_apply (complexWedgeLeft (m + 1) _),
+    complexWedgeLeft_holomorphicPart_comp_antiholomorphicPart, LinearMap.smul_apply, smul_smul]
   rw [show -2 * I * (I / 2) = -(I * I) by ring, I_mul_I, neg_neg, one_smul]
 
 /-- **`C = 1` gives `[ω ⊗ Id_E, Λ]`**: if `(e_j, J e_j)_j` is an orthonormal basis of `V`, the
