@@ -117,22 +117,6 @@ theorem exists_finite_inter_subset_union_iUnion_closedCell_of_isCompact {K : Set
   obtain ⟨n, i, hxi⟩ := by simpa only [mem_iUnion] using hxC
   exact mem_iUnion₂.2 ⟨⟨n, i⟩, ⟨x, hxK, hxi⟩, openCell_subset_closedCell n i hxi⟩
 
-/-- Every compact subset of a relative CW complex is contained in a skeleton of finite
-relative dimension. The skeleton contains the entire base, so no restriction on the base is
-needed. -/
-theorem exists_subset_skeletonLT_of_isCompact {K : Set X} (hK : IsCompact K) (hKC : K ⊆ C) :
-    ∃ n : ℕ, K ⊆ (skeletonLT C (n : ℕ∞) : Set X) := by
-  obtain ⟨N, hN⟩ :=
-    ((finite_setOf_nonempty_inter_openCell_of_isCompact (C := C) hK).image Sigma.fst).bddAbove
-  refine ⟨N + 1, fun x hx ↦ ?_⟩
-  have hxC := hKC hx
-  rw [← union_iUnion_openCell_eq_complex (C := C)] at hxC
-  rcases hxC with hxD | hxC
-  · exact (skeletonLT C _).base_subset hxD
-  · obtain ⟨m, i, hxi⟩ := by simpa only [mem_iUnion] using hxC
-    refine mem_skeletonLT_iff.2 (Or.inr ⟨m, ?_, i, hxi⟩)
-    exact_mod_cast Nat.lt_succ_of_le (hN ⟨⟨m, i⟩, ⟨x, hx, hxi⟩, rfl⟩)
-
 /-- If a compact set lies in the union of a nonempty directed family of subcomplexes
 `E`, it lies in some `E i`. -/
 theorem exists_subset_subcomplex_of_isCompact {ι : Type*} [Nonempty ι] {E : ι → Subcomplex C}
@@ -156,6 +140,15 @@ theorem exists_subset_subcomplex_of_isCompact {ι : Type*} [Nonempty ι] {E : ι
   · obtain ⟨n, c, hc⟩ := by simpa only [mem_iUnion] using hxC
     have ha : (K ∩ openCell n c).Nonempty := ⟨x, hx, hc⟩
     exact hi _ ⟨⟨n, c⟩, ha, rfl⟩ (hs ⟨n, c⟩ ha hc)
+
+/-- Every compact subset of a relative CW complex is contained in a skeleton of finite
+relative dimension. The skeleton contains the entire base, so no restriction on the base is
+needed. -/
+theorem exists_subset_skeletonLT_of_isCompact {K : Set X} (hK : IsCompact K) (hKC : K ⊆ C) :
+    ∃ n : ℕ, K ⊆ (skeletonLT C (n : ℕ∞) : Set X) :=
+  exists_subset_subcomplex_of_isCompact (E := fun n : ℕ ↦ skeletonLT C (n : ℕ∞))
+    ((skeletonLT_monotone (C := C)).comp Nat.mono_cast).directed_le hK
+    (hKC.trans iUnion_skeletonLT_eq_complex.ge)
 
 /-- **The skeletal filtration absorbs compact sets.** If `f` is continuous with values in the
 complex `C`, every compact subset of `E` lies in the preimage of some skeleton, since its image is
