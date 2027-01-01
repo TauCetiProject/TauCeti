@@ -12,6 +12,7 @@ import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.Determinant.RankOne
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Prime
+import TauCeti.LinearAlgebra.Transvection
 
 /-!
 # Hyperplane factors in Jacobians of invariant polynomials

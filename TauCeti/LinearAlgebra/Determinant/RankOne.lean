@@ -8,7 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Determinant.Basic
 import Mathlib.Algebra.Polynomial.Eval.SMul
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
-import TauCeti.Algebra.Module.Projective.Schanuel
+import TauCeti.LinearAlgebra.Transvection
 
 /-!
 # Determinants of rank-one perturbations of scalars
@@ -36,21 +36,6 @@ namespace LinearMap
 section Span
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
-
-/-- On a projective module, an endomorphism that is the identity modulo the span of `x`
-differs from the identity by a linear form times `x`. -/
-theorem exists_apply_eq_add_smul_of_sub_mem_span [Module.Projective R M] (f : M →ₗ[R] M)
-    {x : M} (hf : ∀ v, v - f v ∈ R ∙ x) :
-    ∃ ψ : Module.Dual R M, ∀ v, f v = v + ψ v • x := by
-  -- `f - 1` has values in the span of `x`, so it factors through `a ↦ a • x`.
-  obtain ⟨ψ, hψ⟩ := TauCeti.exists_comp_eq_of_range_le (a := f - 1)
-    (b := toSpanSingleton R M x) (by
-      rintro _ ⟨v, rfl⟩
-      rw [range_toSpanSingleton, ← Submodule.neg_mem_iff]
-      simpa using hf v)
-  refine ⟨ψ, fun v ↦ ?_⟩
-  have h := LinearMap.congr_fun hψ v
-  simpa [eq_sub_iff_add_eq, add_comm, eq_comm] using h
 
 variable [Module.Free R M] [Module.Finite R M]
 

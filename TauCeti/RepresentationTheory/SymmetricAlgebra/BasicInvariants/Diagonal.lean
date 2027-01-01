@@ -16,7 +16,8 @@ import TauCeti.Data.Finsupp.DivMod
 import TauCeti.RepresentationTheory.Dual
 import TauCeti.RepresentationTheory.SymmetricAlgebra.Diagonal
 import TauCeti.RepresentationTheory.WeightSpace
-import TauCeti.RepresentationTheory.Pseudoreflection
+import TauCeti.RepresentationTheory.LinearCharacter.Semisimple
+import Mathlib.RingTheory.IntegralDomain
 import Mathlib.RepresentationTheory.Maschke
 
 /-!
@@ -36,6 +37,10 @@ generally, for a finite set `σ`, a product of groups acting on the coordinates 
 characters of finite orders `m i` has the basic invariants `(x i) ^ m i`.
 
 ## Main results
+
+* `Representation.forall_pow_eq_one_iff_card_dvd_of_fixed_basis_compl`: for a faithful action
+  fixing the complement of an eigenline, a power of its character is trivial exactly when the
+  group order divides the exponent. This determines the invariant powers for tame inertia.
 
 * `Representation.exists_basis_bijective_aeval_of_sub_mem_span_singleton`: for a faithful
   action of invertible order `e` that is trivial modulo a line, the invariant algebra is freely
@@ -57,6 +62,43 @@ public section
 open MvPolynomial TauCeti.SymmetricAlgebra
 
 namespace Representation
+
+section
+
+variable {R I M n : Type*} [CommRing R] [IsDomain R] [Group I] [AddCommGroup M] [Module R M]
+
+open Module
+
+/-- Let the group `I` act faithfully on `M`, by scalars `χ g` on a basis vector `ℓ` and trivially on
+the other vectors of the basis. For `e = |I|`, `χ ^ k = 1` exactly when
+`e` divides `k`. -/
+theorem forall_pow_eq_one_iff_card_dvd_of_fixed_basis_compl
+    (τ : Representation R I M) (hinj : Function.Injective τ)
+    {ℓ : M} {b : Basis n R M} {i₀ : n}
+    (hb : b i₀ = ℓ) (hfix : ∀ g, ∀ i ≠ i₀, τ g (b i) = b i) {χ : I →* R}
+    (hχ : ∀ g, τ g ℓ = χ g • ℓ) (k : ℕ) : (∀ g, χ g ^ k = 1) ↔ Nat.card I ∣ k := by
+  have hinjχ : Function.Injective χ := by
+    intro g h he
+    apply hinj
+    apply b.ext
+    intro i
+    by_cases hi : i = i₀
+    · rw [hi, hb, hχ, hχ, he]
+    · rw [hfix _ i hi, hfix _ i hi]
+  constructor
+  · intro hk
+    by_cases h : k = 0
+    · simp [h]
+    have : Finite I := Finite.of_injective
+      (fun g ↦ (⟨χ g, (Polynomial.mem_nthRootsFinset (Nat.pos_of_ne_zero h) 1).2 (hk g)⟩ :
+        Polynomial.nthRootsFinset k (1 : R))) (fun _ _ he ↦ hinjχ (congrArg Subtype.val he))
+    have : IsCyclic I := isCyclic_of_injective_ringHom χ hinjχ
+    rw [← IsCyclic.exponent_eq_card, Monoid.exponent_dvd_iff_forall_pow_eq_one]
+    exact fun g ↦ (map_eq_one_iff χ hinjχ).1 (by rw [map_pow, hk])
+  · rintro ⟨j, rfl⟩ g
+    rw [pow_mul, ← map_pow, pow_card_eq_one', map_one, one_pow]
+
+end
 
 section Monoid
 

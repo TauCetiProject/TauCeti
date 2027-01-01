@@ -8,6 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Semisimple
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 public import TauCeti.RepresentationTheory.WeightSpace
+import Mathlib.LinearAlgebra.Basis.Prod
 import TauCeti.RepresentationTheory.Intertwining
 import TauCeti.RepresentationTheory.LinearCharacter.Intertwining
 import TauCeti.RepresentationTheory.Subrepresentation
@@ -28,6 +29,9 @@ vectors.
 
 ## Main results
 
+* `Representation.exists_basis_forall_apply_eq_of_sub_mem_span_singleton`: if a semisimple
+  action is trivial modulo a line, a generator of that line extends to a basis whose other
+  vectors are fixed.
 * `Representation.exists_equiv_prod_ofLinearCharacter`: a semisimple representation with a
   nonzero vector of weight `χ` is the product of a subrepresentation and the line of `χ`.
 * `Representation.iSup_weightSpace_eq_top`: the weight spaces of a finite-dimensional semisimple
@@ -43,6 +47,35 @@ namespace Representation
 open scoped Pointwise
 
 variable {k G V : Type*} [Field k] [Monoid G] [AddCommGroup V] [Module k V]
+
+open Module in
+/-- Let the monoid `I` move every vector by a multiple of `ℓ ≠ 0`. If the action is semisimple,
+then `ℓ` belongs to a basis of `M` whose other vectors are fixed by `I`. -/
+theorem exists_basis_forall_apply_eq_of_sub_mem_span_singleton
+    {n I M : Type*} [Monoid I] [AddCommGroup M] [Module k M]
+    (τ : Representation k I M) [IsSemisimpleRepresentation τ] (b₀ : Basis n k M)
+    {ℓ : M} (hℓ : ℓ ≠ 0) (hτ : ∀ g m, m - τ g m ∈ k ∙ ℓ) :
+    ∃ (b : Basis n k M) (i₀ : n), b i₀ = ℓ ∧ ∀ g, ∀ i ≠ i₀, τ g (b i) = b i := by
+  let L : Subrepresentation τ := ⟨k ∙ ℓ, fun g x hx ↦ by
+    simpa using (k ∙ ℓ).sub_mem hx (hτ g x)⟩
+  -- Semisimplicity gives a stable complement. Displacements in the complement lie in both summands.
+  obtain ⟨D, hD⟩ := exists_isCompl L
+  let C := D.toSubmodule
+  have hc : IsCompl (k ∙ ℓ) C := Subrepresentation.isCompl_toSubmodule.mpr hD
+  have hC (g : I) (x : M) (hx : x ∈ C) : τ g x = x :=
+    (sub_eq_zero.mp (Submodule.disjoint_def.1 hc.disjoint _ (hτ g x)
+      (C.sub_mem hx (D.apply_mem_toSubmodule g hx)))).symm
+  let u : k ∙ ℓ := ⟨ℓ, Submodule.mem_span_singleton_self ℓ⟩
+  let a := FiniteDimensional.basisSingleton Unit (finrank_span_singleton hℓ) u
+    (fun h ↦ hℓ (congrArg Subtype.val h))
+  let d := Free.chooseBasis k C
+  let b := (a.prod d).map ((k ∙ ℓ).prodEquivOfIsCompl C hc)
+  let e := b.indexEquiv b₀
+  refine ⟨b.reindex e, e (.inl ()), ?_, fun g i hi ↦ ?_⟩
+  · simp [b, Submodule.coe_prodEquivOfIsCompl', a, u]
+  obtain ⟨(_ | j), rfl⟩ := e.surjective i
+  · exact (hi rfl).elim
+  simpa [b, Submodule.coe_prodEquivOfIsCompl'] using hC g _ (d j).property
 
 /-- **Splitting off a line.** A semisimple representation `ρ` with a nonzero vector on which `G`
 acts through the linear character `χ` is the product of a subrepresentation and the line of
