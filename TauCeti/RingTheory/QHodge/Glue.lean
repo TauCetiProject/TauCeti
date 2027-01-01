@@ -125,10 +125,11 @@ theorem IsRationalComparison.exists_apply_add_map_eq (H' : IsRationalComparison 
   choose! y b hb hbK w hw hzw using fun k z (hz : z ∈ _) ↦ H'.exists_eq_add_X_mul (z := z)
     (hπ' _ (Nat.sub_le m k)) (hK _ (Nat.sub_le m k)) hz
   let Z (k : ℕ) : K'⟦X⟧ := k.rec z w
+  have hZ_succ (k : ℕ) : Z (k + 1) = w k (Z k) := rfl
   have hZ (k : ℕ) : Z k ∈ (F'.map (algebraMap D' K')).powerSeries.ideal (m - k) := by
     induction k with
     | zero => exact hz
-    | succ k ih => exact Nat.sub_add_eq m k 1 ▸ hw k (Z k) ih
+    | succ k ih => simpa only [hZ_succ, Nat.sub_add_eq] using hw k (Z k) ih
   let u (k : ℕ) : K⟦X⟧ := .mk fun j ↦ b (k + j) (Z (k + j))
   have hu (k : ℕ) : u k = C (b k (Z k)) + X * u (k + 1) := by
     ext (_ | j)
@@ -141,8 +142,8 @@ theorem IsRationalComparison.exists_apply_add_map_eq (H' : IsRationalComparison 
     induction k with
     | zero => simp [S, Z]
     | succ k ih =>
-      have hZk : c' (y k (Z k)) + C (algebraMap K K' (b k (Z k))) + X * Z (k + 1) = Z k :=
-        hzw k (Z k) (hZ k)
+      have hZk := hzw k (Z k) (hZ k)
+      rw [← hZ_succ] at hZk
       have huk := congr(PowerSeries.map (algebraMap K K') $(hu k))
       simp only [map_add, map_mul, map_C, map_X] at huk
       simp only [S, Finset.sum_range_succ, map_add, map_mul, map_pow, H'.map_self] at ih ⊢

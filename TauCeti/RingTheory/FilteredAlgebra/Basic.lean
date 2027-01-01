@@ -224,9 +224,10 @@ variable {ι : Type*} {A : ι → Type*} [∀ i, Semiring (A i)]
 def pi (F : ∀ i, AlgFiltration (A i)) : AlgFiltration (∀ i, A i) where
   ideal k := Ideal.pi fun i ↦ (F i).ideal k
   isTwoSided _ := inferInstance
-  antitone _ _ h _ hx i := (F i).antitone h (hx i)
+  antitone _ _ h := Ideal.pi_le_pi_iff.2 fun i ↦ (F i).antitone h
   ideal_zero := by ext; simp [Ideal.mem_pi]
-  mul_mem hx hy i := (F i).mul_mem (hx i) (hy i)
+  mul_mem hx hy := (Ideal.mem_pi _ _).2 fun i ↦
+    (F i).mul_mem ((Ideal.mem_pi _ _).1 hx i) ((Ideal.mem_pi _ _).1 hy i)
 
 @[simp]
 theorem pi_ideal (F : ∀ i, AlgFiltration (A i)) (k : ℕ) :

@@ -70,7 +70,8 @@ private theorem exists_algebraMap_add_natCast_mul_eq_of_primes {I : Ideal R} {I'
     obtain ⟨ℓ, rfl⟩ : ∃ q : Nat.Primes, (q : ℕ) = ℓ := ⟨⟨ℓ, hℓ⟩, rfl⟩
     obtain ⟨x, hx, z, hz, rfl⟩ : ∃ x ∈ I, ∃ z ∈ Ideal.pi I',
         algebraMap R (∀ p, E p) x + (ℓ : ∀ p, E p) * z = y := by
-      obtain ⟨x, hx, z, hz, hxz⟩ := h ℓ (y ℓ) (hy _)
+      rw [Ideal.mem_pi] at hy
+      obtain ⟨x, hx, z, hz, hxz⟩ := h ℓ (y ℓ) (hy ℓ)
       have (p : Nat.Primes) : ∃ z ∈ I' p, algebraMap R (E p) x + ℓ * z = y p := by
         obtain rfl | hp := eq_or_ne ℓ p
         · exact ⟨z, hz, hxz⟩
@@ -79,7 +80,7 @@ private theorem exists_algebraMap_add_natCast_mul_eq_of_primes {I : Ideal R} {I'
             Ideal.mul_mem_left _ _ (sub_mem (hy p) (hI p hx)),
             by linear_combination (y p - algebraMap R (E p) x) * hu⟩
       choose z hz hxz using this
-      exact ⟨x, hx, z, hz, funext fun p ↦ by simpa using hxz p⟩
+      exact ⟨x, hx, z, (Ideal.mem_pi _ _).2 hz, funext fun p ↦ by simpa using hxz p⟩
     obtain ⟨x', hx', z', hz', rfl⟩ := ih (right_ne_zero_of_mul hn) z hz
     exact ⟨x + ℓ * x', add_mem hx (Ideal.mul_mem_left _ _ hx'), z', hz', by
       simp only [map_add, map_mul, map_natCast, Nat.cast_mul]; ring⟩

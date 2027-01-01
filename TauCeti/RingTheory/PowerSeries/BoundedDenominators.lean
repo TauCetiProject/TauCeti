@@ -122,17 +122,17 @@ theorem HasCoeffwiseUniformDenominators.existsUnique_map_comp_eq
     simp only [coeff_map, coeff_mk, map_mul, ← mul_assoc, this]
     simp [hφD, hd]
   have hinj := PowerSeries.injective_pi_map hφ
-  -- `f i` and `g i` are given ring homomorphisms, regarded as `ℤ`-algebra homomorphisms
-  let f (i : ι) : K'⟦X⟧ →ₐ[ℤ] (K i)⟦X⟧ := { PowerSeries.map (φ i) with commutes' := by simp }
+  -- Regard the given ring homomorphisms as `ℤ`-algebra homomorphisms. `RingHom.toIntAlgHom` does
+  -- not apply, as its `ℤ`-algebra structure on `K'⟦X⟧` is not the one of a power series ring.
+  let f (i : ι) : K'⟦X⟧ →ₐ[ℤ] (K i)⟦X⟧ :=
+    .mk' (PowerSeries.map (φ i)) (by simp [Algebra.smul_def])
   let g (i : ι) : (∀ i, Q i) →ₐ[ℤ] (K i)⟦X⟧ :=
-    { (c i).comp (Pi.evalRingHom Q i) with commutes' := by simp }
-  have hf (i : ι) (y : K'⟦X⟧) : f i y = PowerSeries.map (φ i) y := rfl
-  have hg (i : ι) (x : ∀ i, Q i) : g i x = c i (x i) := rfl
+    .mk' ((c i).comp (Pi.evalRingHom Q i)) (by simp [Algebra.smul_def])
   obtain ⟨e, he⟩ := AlgHom.exists_forall_comp_eq_of_injective_pi (π := f) (φ := g)
-    (fun x y hxy ↦ hinj (funext fun i ↦ by simpa [hf] using congr_fun hxy i))
-    (by simpa [hf, hg] using hlift)
+    (fun x y hxy ↦ hinj (funext fun i ↦ by simpa [f] using congr_fun hxy i))
+    (by simpa [f, g] using hlift)
   have he' (i : ι) (x : ∀ i, Q i) : PowerSeries.map (φ i) (e x) = c i (x i) := by
-    simpa [hf, hg] using congr($(he i) x)
+    simpa [f, g] using congr($(he i) x)
   refine ⟨e, fun i ↦ RingHom.ext fun x ↦ by simpa using he' i x, fun e₁ he₁ ↦
     RingHom.ext fun x ↦ hinj (funext fun i ↦ ?_)⟩
   simpa [he'] using congr($(he₁ i) x)
