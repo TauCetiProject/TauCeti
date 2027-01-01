@@ -37,7 +37,10 @@ time and every `ξ`, without any measurability:
 * the total variation of a path is at most `‖ξ‖` (`MeasureTheory.eVariationOn_singleJump_le`);
 * stopping at `τ` keeps the jump exactly on the event `{S ≤ τ}`
   (`MeasureTheory.stoppedProcess_singleJump`), and stopping at `τ` while killing the process where
-  `τ = ⊥` keeps it exactly on `{⊥ < τ, S ≤ τ}` (`MeasureTheory.stopIndicator_singleJump`).
+  `τ = ⊥` keeps it exactly on `{⊥ < τ, S ≤ τ}` (`MeasureTheory.stopIndicator_singleJump`);
+* a product `B (L, ξ 1_{[[S, ∞[[})` with another process `L` is the sum of `B (L_S, ξ) 1_{[[S, ∞[[}`
+  and of the product with the increments `L - L^S` after `S`, and the value `L_S` can be split at an
+  arbitrary `η` (`MeasureTheory.bilin_singleJump_sub_singleJump`).
 
 If `S` is a deterministic time `s`, the path is the indicator function `ξ 1_{[s, ∞)}`
 (`MeasureTheory.singleJump_coe_apply`).
@@ -49,7 +52,9 @@ process at time `t` differ by the integral of `ξ 1_{S < ∞}` over `{t < S}`
 (`MeasureTheory.IsStoppingTime.setIntegral_indicator_lt_top_sub_singleJump`). If moreover `ξ` is
 measurable with respect to the σ-algebra `𝓕_S` of events known at time `S`, then `singleJump S ξ`
 is adapted
-(`MeasureTheory.stronglyAdapted_singleJump`).
+(`MeasureTheory.stronglyAdapted_singleJump`), and its value at time `t` is already known at time
+`min S t` (`MeasureTheory.IsStoppingTime.stronglyMeasurable_singleJump_min_const`). The latter also
+holds up to null sets (`MeasureTheory.IsStoppingTime.aestronglyMeasurable_singleJump_min_const`).
 
 ## References
 
@@ -214,6 +219,24 @@ theorem stopIndicator_singleJump [OrderBot ι] (S τ : Ω → WithTop ι) (ξ : 
     indicator_indicator]
   rfl
 
+/-- The product of a process `L` with a single-jump process, for a bilinear map `B`: up to the
+product at time `S`, it is the product with the increment `L - L^S`. The value `L_S` is split at an
+arbitrary `η`, for example the left value `L_{S-}`; then the subtracted term is the product of the
+jump of `L` at `S` with `ξ`. -/
+theorem bilin_singleJump_sub_singleJump {R E F G : Type*} [CommSemiring R] [AddCommGroup E]
+    [Module R E] [AddCommMonoid F] [Module R F] [AddCommGroup G] [Module R G] [Nonempty ι]
+    (B : E →ₗ[R] F →ₗ[R] G) (L : ι → Ω → E) (S : Ω → WithTop ι) (ξ : Ω → F) (η : Ω → E) (t : ι)
+    (ω : Ω) :
+    B (L t ω) (singleJump S ξ t ω) -
+        singleJump S (fun ω ↦ B (stoppedValue L S ω - η ω) (ξ ω)) t ω =
+      B (L t ω - stoppedProcess L S t ω) (singleJump S ξ t ω) +
+        singleJump S (fun ω ↦ B (η ω) (ξ ω)) t ω := by
+  rcases le_or_gt (S ω) t with h | h
+  · simp only [singleJump_of_le h, stoppedProcess_eq_of_ge h, stoppedValue, map_sub,
+      LinearMap.sub_apply]
+    abel
+  · simp [h]
+
 end Stopping
 
 section Paths
@@ -365,5 +388,25 @@ theorem stronglyAdapted_singleJump {mΩ : MeasurableSpace Ω} [LinearOrder ι] [
     [Zero E] {𝓕 : Filtration ι mΩ} {S : Ω → WithTop ι} {ξ : Ω → E} (hS : IsStoppingTime 𝓕 S)
     (hξ : StronglyMeasurable[hS.measurableSpace] ξ) : StronglyAdapted 𝓕 (singleJump S ξ) :=
   hS.stronglyMeasurable_indicator_le hξ
+
+/-- The value at time `t` of a single-jump process at a stopping time `S`, whose size is known at
+time `S`, is already known at time `min S t`. -/
+theorem IsStoppingTime.stronglyMeasurable_singleJump_min_const {mΩ : MeasurableSpace Ω}
+    [LinearOrder ι] [TopologicalSpace E] [Zero E] {𝓕 : Filtration ι mΩ} {S : Ω → WithTop ι}
+    {ξ : Ω → E} (hS : IsStoppingTime 𝓕 S) (hξ : StronglyMeasurable[hS.measurableSpace] ξ) (t : ι) :
+    StronglyMeasurable[(hS.min_const t).measurableSpace] (singleJump S ξ t) :=
+  hS.stronglyMeasurable_indicator_le_min_const hξ t
+
+/-- If `ξ 1_{S < ∞}` is almost everywhere equal to a variable known at the stopping time `S`, then
+the value at time `t` of the single-jump process is almost everywhere equal to a variable known at
+time `min S t`. -/
+theorem IsStoppingTime.aestronglyMeasurable_singleJump_min_const {mΩ : MeasurableSpace Ω}
+    {μ : Measure Ω} [LinearOrder ι] [TopologicalSpace E] [Zero E] {𝓕 : Filtration ι mΩ}
+    {S : Ω → WithTop ι} {ξ : Ω → E} (hS : IsStoppingTime 𝓕 S)
+    (hξ : AEStronglyMeasurable[hS.measurableSpace] ({ω | S ω < ⊤}.indicator ξ) μ) (t : ι) :
+    AEStronglyMeasurable[(hS.min_const t).measurableSpace] (singleJump S ξ t) μ := by
+  refine ⟨_, hS.stronglyMeasurable_singleJump_min_const hξ.stronglyMeasurable_mk t, ?_⟩
+  rw [← singleJump_indicator_lt_top]
+  exact hξ.ae_eq_mk.indicator
 
 end MeasureTheory
