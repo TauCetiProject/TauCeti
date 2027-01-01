@@ -9,6 +9,7 @@ public import Mathlib.Algebra.CharP.Frobenius
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
 public import TauCeti.Algebra.Colimit.Module.Iterate
 public import TauCeti.Algebra.Colimit.Ring.Iterate
+import TauCeti.Algebra.Module.LinearMap.Iterate
 import TauCeti.GroupTheory.GroupAction.Hom
 
 /-!
@@ -462,8 +463,9 @@ public theorem _root_.Function.Semiconj.exists_iterate_eq_zero_of_one_tmul_eq_ze
     refine (hψ (k := n s) (t := σ^[n s] a * r s) ?_ x).trans ?_
     · rw [Algebra.smul_def, iterate_map_mul, map_mul, h.iterate_right, hr]
     · exact congrArg _ (by rw [TauCeti.iterate_map_smulₛₗ F, smul_smul, mul_comm])
-  exact of_eq_zero_iff.1 ((mk_zero F m).symm.trans <| (by simp : mk F 0 m = _).trans <|
-    (hψ (s := 1) (k := 0) (t := 1) (by simp) m).symm.trans hψm)
+  have h₀ := hψ (s := 1) (k := 0) (t := 1) (by simp) m
+  rw [iterate_zero_apply, one_smul, mk_zero] at h₀
+  exact of_eq_zero_iff.1 (h₀.symm.trans hψm)
 
 end Perfection
 end LinearMap

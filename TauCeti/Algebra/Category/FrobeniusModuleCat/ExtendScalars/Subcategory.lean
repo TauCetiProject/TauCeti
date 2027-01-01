@@ -322,32 +322,31 @@ instance isMonoidal_extendScalarsFiniteProjectiveComp' (fg : R →+* S') (hfg : 
     simp only [Functor.LaxMonoidal.comp_μ] at ht
     simp only [Functor.LaxMonoidal.comp_μ, ObjectProperty.FullSubcategory.comp_hom,
       extendScalarsFiniteProjective_map_hom, extendScalarsFiniteProjectiveComp'_hom_app_hom,
-      extendScalarsFiniteProjective_μ_hom]
-    refine ht.trans (congrArg (· ≫ _) ?_)
-    exact congrArg₂ (· ⊗ₘ ·)
-      (extendScalarsFiniteProjectiveComp'_hom_app_hom f hf j hj fg hfg M).symm
-      (extendScalarsFiniteProjectiveComp'_hom_app_hom f hf j hj fg hfg N).symm
+      extendScalarsFiniteProjective_μ_hom, ObjectProperty.tensorHom_def,
+      ObjectProperty.homMk_hom]
+    -- The objects of `ht` are those of the goal by definition of the restricted functors.
+    exact ht
+
+/-- The square comparison is composed of the comparisons of both sides of the square with the
+scalar extension along the diagonal `f' ∘ i = j ∘ f`. -/
+theorem extendScalarsFiniteProjectiveSquareIso_eq_trans (hsq : f'.comp i = j.comp f) :
+    extendScalarsFiniteProjectiveSquareIso
+        (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq =
+      (extendScalarsFiniteProjectiveComp' i hi f' hf' (f'.comp i) rfl).symm ≪≫
+        extendScalarsFiniteProjectiveComp' f hf j hj (f'.comp i) hsq := by
+  ext M : 5
+  rw [extendScalarsFiniteProjectiveSquareIso_hom_app_hom_hom_f,
+    ModuleCat.extendScalarsSquareIso_hom_app, Iso.trans_hom, NatTrans.comp_app]
+  -- On each side the two factors are composed through the underlying module of a scalar extension,
+  -- written in two ways that agree by definition. So the factors are compared separately.
+  exact (congrArg₂ (· ≫ ·) (by simp) (by simp)).symm
 
 /-- The square comparison isomorphism restricted to finite projective modules is monoidal. -/
 instance isMonoidal_extendScalarsFiniteProjectiveSquareIso (hsq : f'.comp i = j.comp f) :
     NatTrans.IsMonoidal
       (extendScalarsFiniteProjectiveSquareIso
         (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq).hom := by
-  -- The square comparison is composed of the comparisons of both sides with the scalar extension
-  -- along the diagonal `f' ∘ i = j ∘ f`.
-  have h : extendScalarsFiniteProjectiveSquareIso
-        (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq =
-      (extendScalarsFiniteProjectiveComp' i hi f' hf' (f'.comp i) rfl).symm ≪≫
-        extendScalarsFiniteProjectiveComp' f hf j hj (f'.comp i) hsq := by
-    ext M : 5
-    simp only [extendScalarsFiniteProjectiveSquareIso_hom_app_hom_hom_f, Iso.trans_hom,
-      Iso.symm_hom, NatTrans.comp_app, ObjectProperty.FullSubcategory.comp_hom, comp_hom_f,
-      extendScalarsFiniteProjectiveComp'_hom_app_hom, extendScalarsComp'_hom_app_hom_f,
-      extendScalarsFiniteProjectiveComp'_inv_app_hom, extendScalarsComp'_inv_app_hom_f,
-      ModuleCat.extendScalarsSquareIso_hom_app, ModuleCat.extendScalarsComp'_rfl]
-    -- Both sides are now the same composite, taken through definitionally equal modules.
-    rfl
-  rw [h]
+  rw [extendScalarsFiniteProjectiveSquareIso_eq_trans]
   infer_instance
 
 end ComparisonMonoidal

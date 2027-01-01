@@ -112,7 +112,7 @@ theorem exists_iterate_frobenius_eq_oneTmul
     have hx := iterate_add_apply ((extendScalars f h).obj M).frobenius k n x
     rw [hm, extendScalars_frobenius_iterate_oneTmul, add_comm] at hx
     rw [map_smulₛₗ, ← hx,
-      Semiconj.map_iterate_eq_iterate_add (RingHom.congr_fun h) ht]
+      Semiconj.map_iterate_eq_iterate_add (g := f) (φ := σ) (ψ := τ) (RingHom.congr_fun h) ht]
     exact iterate_map_smulₛₗ _ _ _ _
 
 variable (hf : Bijective (RingHom.IterateColimit.map σ τ f (RingHom.congr_fun h)))

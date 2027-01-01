@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Colimit.DirectLimit
 public import Mathlib.Data.Matrix.Basic
+import TauCeti.Algebra.Module.LinearMap.Iterate
 
 /-!
 # The colimit of a semiring along an endomorphism
@@ -45,7 +46,6 @@ For the `p`-th power map of a ring in which `p` vanishes this colimit is the per
   criteria for the induced map of colimits to be injective or surjective.
 * `RingHom.IterateColimit.map_injective`, `RingHom.IterateColimit.map_surjective`: an injective,
   resp. surjective, map induces an injection, resp. surjection, on colimits.
-* `Function.Semiconj.map_iterate_eq_iterate_add`: lifts of iterates can be moved to a later stage.
 * `RingHom.IterateColimit.map_mapMatrix_injective`,
   `RingHom.IterateColimit.map_mapMatrix_surjective`: these properties pass to matrix rings.
 * `RingHom.IterateColimit.exists_units_map_eq_iterate`: if the induced map of colimits is
@@ -302,13 +302,6 @@ theorem map_surjective_iff (g : R →+* S) (hg : Function.Semiconj g φ ψ) :
     obtain ⟨k, x, hx⟩ := h y
     exact ⟨mk φ (n + k) x, by rw [map_mk, ← hx, mk_add_iterate]⟩
 
-/-- If `a` lifts the iterate `ψᵏ x` along `g`, then `φˡ a` lifts the later iterate `ψˡ⁺ᵏ x`. This
-brings lifts of several elements to a common stage. -/
-theorem _root_.Function.Semiconj.map_iterate_eq_iterate_add {g : R →+* S}
-    (hg : Function.Semiconj g φ ψ) {k : ℕ} {x : S} {a : R} (ha : ψ^[k] x = g a) (l : ℕ) :
-    g (φ^[l] a) = ψ^[l + k] x := by
-  rw [(hg.iterate_right l).eq, ← ha, Function.iterate_add_apply]
-
 /-- An injective ring homomorphism intertwining two endomorphisms induces an injective map of
 their iterate colimits. -/
 theorem map_injective {g : R →+* S} (hg : Function.Semiconj g φ ψ)
@@ -346,7 +339,7 @@ theorem exists_units_map_eq_iterate {g : R →+* S} (hg : Function.Semiconj g φ
     (show Function.Semiconj Units.val (Units.map (ψ : S →* S)) ψ from
       Units.coe_map _).iterate_right n u
   refine ⟨m + m' + (l + k), ⟨φ^[m + m'] (φ^[l] a), φ^[m + m'] (φ^[k] b), ?_, ?_⟩,
-    Units.ext <| (?_ : g _ = _).trans (hu _).symm⟩
+    Units.ext <| (Units.coe_map _ _).trans <| Eq.trans ?_ (hu _).symm⟩
   · rw [← iterate_map_mul, add_comm, Function.iterate_add_apply, hm, iterate_map_one]
   · rw [← iterate_map_mul, Function.iterate_add_apply, hm', iterate_map_one]
   · exact hg.map_iterate_eq_iterate_add (hg.map_iterate_eq_iterate_add ha l).symm _

@@ -43,8 +43,8 @@ element of `ℛ` into `B_(0,r]`. Hence `B_(0,r]` and `ℛ` have the same colimit
 
 ## Main results
 
-* `TauCeti.RamifiedWittVector.puncturedDiscFrobeniusModuleFunctor_obj_frobenius_oneTmul`: the
-  Frobenius over `ℛ` sends `1 ⊗ F m` to `1 ⊗ m`, where `F` is the operator over `φ⁻¹`.
+* `TauCeti.RamifiedWittVector.puncturedDiscFrobeniusModuleFunctor_obj_frobenius_oneTmul_frobenius`:
+  the Frobenius over `ℛ` sends `1 ⊗ F m` to `1 ⊗ m`, where `F` is the operator over `φ⁻¹`.
 * `TauCeti.RamifiedWittVector.isEquivalence_extendScalarsFiniteProjective_extendedRobbaRingOf`,
   `TauCeti.RamifiedWittVector.isEquivalence_extendScalarsFiniteProjective_puncturedDiscRestrict`:
   base change from `B_(0,r]` to `ℛ`, and to a smaller punctured disc, is an equivalence.
@@ -123,7 +123,7 @@ noncomputable instance (hr : 0 < r) :
 /-- The Frobenius of the base change of `M` to `ℛ` inverts the operator `F` of `M` that lies over
 `φ⁻¹`: it sends `1 ⊗ F m` to `1 ⊗ m`. -/
 @[simp↓]
-theorem puncturedDiscFrobeniusModuleFunctor_obj_frobenius_oneTmul (hr : 0 < r)
+theorem puncturedDiscFrobeniusModuleFunctor_obj_frobenius_oneTmul_frobenius (hr : 0 < r)
     (M : PuncturedDiscFrobeniusModule hpow hπ hc hr) (m : M.obj.carrier) :
     ((puncturedDiscFrobeniusModuleFunctor hpow hπ hc hr).obj M).obj.frobenius
         (ModuleCat.ExtendScalars.oneTmul
@@ -131,6 +131,9 @@ theorem puncturedDiscFrobeniusModuleFunctor_obj_frobenius_oneTmul (hr : 0 < r)
             (M.obj.frobenius m)) =
       ModuleCat.ExtendScalars.oneTmul
         (RingHomClass.toRingHom (ExtendedRobbaRing.of hpow hπ hc hr)) M.obj.carrier m := by
+  -- The base change `N.obj` is `(extendScalars _ _).obj M.obj` by definition, and the ring
+  -- homomorphisms underlying `φ` as an algebra and as a ring equivalence agree only after
+  -- unfolding. So the steps are chained with `Eq.trans`.
   let N := (extendScalarsFiniteProjective _
     (ExtendedRobbaRing.of_comp_puncturedDiscFrobeniusInv hpow hπ hc hr)).obj M
   refine (reverseFiniteProjectiveInverse_obj_frobenius_apply
