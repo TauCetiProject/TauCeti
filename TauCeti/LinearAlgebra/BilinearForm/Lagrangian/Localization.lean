@@ -23,9 +23,9 @@ Contraction means preimage along `x ↦ 1 ⊗ₜ x`, so it works even for module
 Testing orthogonality on generators avoids any symmetry or perfection assumption.
 
 Descent from the fraction field also shows that symmetric forms with a Lagrangian can be cancelled
-from orthogonal sums (`LinearMap.BilinForm.exists_isLagrangian_of_exists_isLagrangian_prod`): if `C`
-is symmetric, and `C` and `B ⊕ C` have Lagrangians, then so does `B`. Over the fraction field, this
-is `LinearMap.BilinForm.IsLagrangian.map_fst_inf_prod`.
+from orthogonal sums (`LinearMap.BilinForm.exists_isLagrangian_of_exists_isLagrangian_prod`): if `B`
+and `C` are forms on finite modules, `C` is symmetric, and `C` and `B ⊕ C` have Lagrangians, then so
+does `B`. Over the fraction field, this is `LinearMap.BilinForm.IsLagrangian.map_fst_inf_prod`.
 -/
 
 public section
@@ -80,8 +80,8 @@ theorem exists_isLagrangian_baseChange_iff (K : Type*) [CommSemiring K] [Algebra
 /-! ### Cancellation of Lagrangians -/
 
 /-- **Cancellation of Lagrangians** over a Prüfer domain, for instance a field or a Dedekind domain:
-if the symmetric form `C` and the orthogonal sum `B ⊕ C` have Lagrangians, then `B` has a
-Lagrangian. -/
+let `B` and `C` be bilinear forms on finite modules, where `C` is symmetric. If `C` and the
+orthogonal sum `B ⊕ C` have Lagrangians, then `B` has a Lagrangian. -/
 theorem exists_isLagrangian_of_exists_isLagrangian_prod {N : Type*} [AddCommGroup N] [Module R N]
     [Module.Finite R N] {C : LinearMap.BilinForm R N} (hC : C.IsSymm)
     (h : ∃ L, (B.prod C).IsLagrangian L) (h' : ∃ L, C.IsLagrangian L) : ∃ L, B.IsLagrangian L := by

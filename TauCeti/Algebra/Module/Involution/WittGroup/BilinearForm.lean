@@ -36,12 +36,13 @@ metabolic. Therefore the Witt group of even forms embeds into the symmetric Witt
 ## Main results
 
 * `TauCeti.ModuleWithInvolution.NonsingularSymmetricForm.isMetabolic_orthogonalSum_iff_left`:
-  cancellation of metabolic forms over Prüfer domains.
+  cancellation of metabolic forms with values in an invertible module over a Prüfer domain.
 * `TauCeti.ModuleWithInvolution.SymmetricWittGroup.mk_eq_zero_iff_isMetabolic` and
-  `TauCeti.ModuleWithInvolution.EvenSymmetricWittGroup.mk_eq_zero_iff_isMetabolic`: over Prüfer
-  domains, the forms of class zero are the metabolic ones.
-* `TauCeti.ModuleWithInvolution.EvenSymmetricWittGroup.toSymmetricWittGroup_injective`: over Prüfer
-  domains, the Witt group of even forms embeds into the symmetric Witt group.
+  `TauCeti.ModuleWithInvolution.EvenSymmetricWittGroup.mk_eq_zero_iff_isMetabolic`: for values in
+  an invertible module over a Prüfer domain, the forms of class zero are the metabolic ones.
+* `TauCeti.ModuleWithInvolution.EvenSymmetricWittGroup.toSymmetricWittGroup_injective`: for values
+  in an invertible module over a Prüfer domain, the Witt group of even forms embeds into the
+  symmetric Witt group.
 
 ## References
 
@@ -219,8 +220,8 @@ section Cancellation
 variable [IsDomain S] [IsPruferDomain S] [Module.Invertible S N]
   {X Y : (trivial S N).NonsingularSymmetricForm}
 
-/-- **Cancellation of metabolic forms** over a Prüfer domain: an orthogonal sum with a metabolic
-form is metabolic only if the other summand is. -/
+/-- **Cancellation of metabolic forms** with values in an invertible module over a Prüfer domain: an
+orthogonal sum with a metabolic form is metabolic if and only if the other summand is. -/
 theorem isMetabolic_orthogonalSum_iff_left (hY : IsMetabolic Y) :
     IsMetabolic (X.orthogonalSum Y) ↔ IsMetabolic X := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.orthogonalSum hY⟩

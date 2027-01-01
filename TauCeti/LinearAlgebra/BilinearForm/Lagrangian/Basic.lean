@@ -19,10 +19,12 @@ forms on finite projective modules this condition survives arbitrary scalar exte
 including reduction modulo a prime. This is what allows extension of scalars to respect
 metabolic relations without assuming flatness of the coefficient algebra.
 
-Over a field, a Lagrangian `N'` of a reflexive form `C` can be cancelled from a Lagrangian `N` of an
-orthogonal sum `B ⊕ C`: the vectors `x` such that `(x, a)` lies in `N` for some `a` in `N'` form a
-Lagrangian of `B` (`LinearMap.BilinForm.IsLagrangian.map_fst_inf_prod`). This is sublagrangian
-reduction along `0 ⊕ N'`; compare Milnor and Husemoller, *Symmetric Bilinear Forms*, Chapter I.
+Over a field, a Lagrangian `N'` of a reflexive form `C` on a finite-dimensional space can be
+cancelled from a Lagrangian `N` of an orthogonal sum `B ⊕ C`: the vectors `x` such that `(x, a)`
+lies in `N` for some `a` in `N'` form a Lagrangian of `B`
+(`LinearMap.BilinForm.IsLagrangian.map_fst_inf_prod`). The space of `B` can have infinite dimension.
+This is sublagrangian reduction along `0 ⊕ N'`; compare Milnor and Husemoller, *Symmetric Bilinear
+Forms*, Chapter I.
 -/
 
 public section
@@ -76,9 +78,9 @@ theorem IsLagrangian.baseChange {R M : Type*} (A : Type*) [CommRing R] [CommRing
   exact ⟨P.baseChange A, (DirectSum.IsInternal.baseChange (S := A) _
     hP.isInternal_pair).isCompl_fin_two⟩
 
-/-- Over a field, a Lagrangian `N` of `B ⊕ C` and a Lagrangian `N'` of the reflexive form `C` give
-the Lagrangian of `B` which consists of all `x` such that `(x, a)` lies in `N` for some `a` in
-`N'`. -/
+/-- Over a field, let `C` be a reflexive form on a finite-dimensional space. A Lagrangian `N` of
+`B ⊕ C` and a Lagrangian `N'` of `C` give the Lagrangian of `B` which consists of all `x` such that
+`(x, a)` lies in `N` for some `a` in `N'`. -/
 theorem IsLagrangian.map_fst_inf_prod {F V W : Type*} [Field F] [AddCommGroup V] [Module F V]
     [AddCommGroup W] [Module F W] [FiniteDimensional F W] {B : LinearMap.BilinForm F V}
     {C : LinearMap.BilinForm F W} (hC : C.IsRefl) {N : Submodule F (V × W)} {N' : Submodule F W}

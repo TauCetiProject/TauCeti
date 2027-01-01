@@ -175,7 +175,8 @@ theorem orthogonalSum_form_apply (x y : X.carrier × Y.carrier) :
     (X.orthogonalSum Y).form x y = X.form x.1 y.1 + Y.form x.2 y.2 :=
   prodForm_apply X.form Y.form x y
 
-/-- The rank of an orthogonal sum of forms on free modules is the sum of the ranks. -/
+/-- Over a ring with the strong rank condition, the rank of an orthogonal sum of forms on free
+modules is the sum of the ranks. -/
 @[simp]
 theorem finrank_orthogonalSum [StrongRankCondition R] [Module.Free R X.carrier]
     [Module.Free R Y.carrier] : Module.finrank R (X.orthogonalSum Y).carrier =
