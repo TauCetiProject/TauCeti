@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Preadditive.Schur
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.FrobeniusSchur.Basic
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Tensor.Pow
+import TauCeti.CategoryTheory.Monoidal.Pivotal.SelfDuality
 
 /-!
 # Second Frobenius–Schur indicators of simple objects
@@ -160,28 +161,15 @@ theorem frobeniusSchurIndicator_two_eq_one_or_eq_neg_one_of_nonempty_iso
     (h : Nonempty (V ≅ Vᘁ)) :
     frobeniusSchurIndicator k V 2 = 1 ∨ frobeniusSchurIndicator k V 2 = -1 := by
   obtain ⟨e⟩ := h
-  let L : (𝟙_ C ⟶ tensorPow V 2) ≃ₗ[k] (V ⟶ V) :=
-    (homTensorPowTwoLinearEquiv k V Vᘁ).trans (Linear.homCongr k e.symm (Iso.refl V))
-  let T : Module.End k (V ⟶ V) := L.conj (frobeniusSchurEnd k V 1)
-  obtain ⟨c, hc⟩ := endomorphism_simple_eq_smul_id k (T (𝟙 V))
-  have hT : T = c • 1 := by
-    ext g
-    obtain ⟨d, rfl⟩ := endomorphism_simple_eq_smul_id k g
-    rw [map_smul, ← hc, LinearMap.smul_apply, one_apply_eq_self, smul_comm]
-  have hc_sq : c ^ 2 = 1 := by
-    have hT2 : T (T (𝟙 V)) = 𝟙 V := by
-      have h1 := LinearMap.congr_fun (frobeniusSchurEnd_pow_eq_one k V 1) (L.symm (𝟙 V))
-      simpa [T, sq] using congrArg L h1
-    rw [← hc, map_smul, ← hc, smul_smul, ← sq] at hT2
-    exact smul_left_injective k (CategoryTheory.id_ne_zero V) (by simpa using hT2)
-  have htr : frobeniusSchurIndicator k V 2 = c := by
-    rw [frobeniusSchurIndicator_two, ← LinearMap.trace_conj' (frobeniusSchurEnd k V 1) L]
-    -- `T` is definitionally `L.conj (frobeniusSchurEnd k V 1)`.
-    change LinearMap.trace k (V ⟶ V) T = c
-    rw [hT, map_smul, LinearMap.trace_one, finrank_endomorphism_simple_eq_one k V,
-      Nat.cast_one, smul_eq_mul, mul_one]
-  rw [htr]
-  exact sq_eq_one_iff.mp hc_sq
+  have hV : Function.Bijective (algebraMap k (End V)) :=
+    End.bijective_algebraMap_iff.2 ⟨fun f ↦ by
+      obtain ⟨c, hc⟩ := endomorphism_simple_eq_smul_id k f.asHom
+      exact ⟨c, End.ext (by rw [End.algebraMap_asHom, hc])⟩, Simple.not_isZero V⟩
+  obtain ⟨s, hs⟩ :=
+    (PivotalCategory.pivotalIso (C := C)).exists_sign_pivotalTranspose_of_surjective e hV.2
+  rw [pivotalIso_hom_app] at hs
+  rw [frobeniusSchurIndicator_two_eq_of_pivotalTranspose e hs hV]
+  rcases Int.units_eq_one_or s with rfl | rfl <;> simp
 
 /-- **Ng–Schauenburg trichotomy**: for a simple object `V` (with `Vᘁ` simple and `V ⟶ V`
 finite-dimensional over an algebraically closed field `k`), the second Frobenius–Schur indicator
