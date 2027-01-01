@@ -281,7 +281,9 @@ private theorem isAlgebraic_mapRingHom_eval_one {x : R[X]⟦Γ⟧} {P : F[X][X]}
       (algebraMap F R⟦Γ⟧).comp (Polynomial.evalRingHom 1) :=
     Polynomial.ringHom_ext (fun r => by ext; simp) (by simp)
   have hx : IsAlgebraic F[X] x := ⟨P, hP, (Polynomial.aeval_def _ _).trans hPx⟩
-  refine hx.map_of_algebraMap_eval (a := 1) ?_ _ fun p => congr($h1 p)
+  refine hx.map_of_algebraMap_eval (a := 1) ?_ _ fun p => by
+    rw [RingHom.algebraMap_toAlgebra, ← RingHom.comp_apply, h1, RingHom.comp_apply,
+      Polynomial.coe_evalRingHom]
   have h2 : algebraMap F[X] R[X]⟦Γ⟧ (Polynomial.X - Polynomial.C 1) =
       single 0 (Polynomial.X - Polynomial.C 1) := by
     simp [RingHom.algebraMap_toAlgebra]
@@ -337,26 +339,36 @@ theorem HasSumAtOne.isAlgebraic {F : Type*} [CommRing F] [Algebra F S] [Algebra 
   obtain ⟨ψ, hψ⟩ := exists_mapRingHom_center_comp_eq (φ := algebraMap S R⟦Γ⟧)
     fun r c => Algebra.commutes r (HahnSeries.C c)
   let ι : (Subring.center R)⟦Γ⟧ →+* R⟦Γ⟧ := mapRingHom (Subring.center R).subtype
-  have hι : Function.Injective (Subring.center R).subtype := Subtype.val_injective
+  have hι : Function.Injective (Subring.center R).subtype := Subring.subtype_injective _
   let := ψ.toAlgebra
-  let := (ψ.comp (algebraMap F S)).toAlgebra
-  have : IsScalarTower F S (Subring.center R)⟦Γ⟧ := .of_algebraMap_eq fun _ => rfl
+  let := ((algebraMap S (Subring.center R)⟦Γ⟧).comp (algebraMap F S)).toAlgebra
+  have : IsScalarTower F S (Subring.center R)⟦Γ⟧ :=
+    .of_algebraMap_eq' (RingHom.algebraMap_toAlgebra _)
+  have hιS (r : S) : ι (algebraMap S (Subring.center R)⟦Γ⟧ r) = algebraMap S R⟦Γ⟧ r := by
+    rw [RingHom.algebraMap_toAlgebra, ← RingHom.comp_apply, hψ]
+  have hιF (r : F) : ι (algebraMap F (Subring.center R)⟦Γ⟧ r) = algebraMap F R⟦Γ⟧ r := by
+    rw [IsScalarTower.algebraMap_apply F S (Subring.center R)⟦Γ⟧, hιS,
+      ← IsScalarTower.algebraMap_apply]
   obtain ⟨s, hs, rfl⟩ := h
-  have hs' (m : σ →₀ ℕ) : s m = ι (ψ (coeff m y)) := (hs m).trans congr($hψ.symm _)
+  have hs' (m : σ →₀ ℕ) : s m = ι (algebraMap S (Subring.center R)⟦Γ⟧ (coeff m y)) :=
+    (hs m).trans (hιS _).symm
   let t : SummableFamily Γ (Subring.center R) (σ →₀ ℕ) :=
-    { toFun m := ψ (coeff m y)
+    { toFun m := algebraMap S (Subring.center R)⟦Γ⟧ (coeff m y)
       isPWO_iUnion_support' := by
         simpa only [hs', ι, support_mapRingHom_of_injective _ hι] using s.isPWO_iUnion_support
       finite_co_support' g :=
         (s.finite_co_support g).subset fun m hm => by simpa [hs', ι] using hm }
+  have ht' (m : σ →₀ ℕ) : t m = algebraMap S (Subring.center R)⟦Γ⟧ (coeff m y) :=
+    congrFun (SummableFamily.coe_mk ..) m
   have ht : ι t.hsum = s.hsum := by
     ext g
-    simp only [ι, coeff_mapRingHom, SummableFamily.coeff_hsum, hs']
+    simp only [ι, coeff_mapRingHom, SummableFamily.coeff_hsum, hs', ht']
+    -- `RingHom.toAddMonoidHom` keeps the underlying function
     exact AddMonoidHom.map_finsum_of_injective (Subring.center R).subtype.toAddMonoidHom hι _
-  have hz : IsAlgebraic F t.hsum := HasSumAtOne.isAlgebraic_of_commRing ⟨t, fun _ => rfl, rfl⟩ hy
-  let ιF : (Subring.center R)⟦Γ⟧ →ₐ[F] R⟦Γ⟧ :=
-    { ι with commutes' r := congr($hψ _).trans (IsScalarTower.algebraMap_apply F S R⟦Γ⟧ r).symm }
-  exact ht ▸ hz.algHom ιF
+  have hz : IsAlgebraic F t.hsum := HasSumAtOne.isAlgebraic_of_commRing ⟨t, ht', rfl⟩ hy
+  rw [← ht]
+  exact hz.ringHom_of_comp_eq (RingHom.id F) ι Function.injective_id
+    (RingHom.ext fun r => by simp only [RingHom.comp_apply, RingHom.coe_coe, RingHom.id_apply, hιF])
 
 end Center
 

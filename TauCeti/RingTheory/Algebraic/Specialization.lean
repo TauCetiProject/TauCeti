@@ -86,4 +86,5 @@ theorem IsAlgebraic.map_of_algebraMap_eval {R A B : Type*} [CommRing R] [Ring A]
     (hf : ∀ p : R[X], f (algebraMap R[X] A p) = algebraMap R B (p.eval a)) :
     IsAlgebraic R (f y) :=
   hy.ringHom_of_comp_eq_of_dvd ha (fun _ ↦ finiteMultiplicity_X_sub_C a) (evalRingHom a) f
-    (fun q hq ↦ by simpa [dvd_iff_isRoot] using hq) (RingHom.ext fun p ↦ (hf p).symm)
+    (fun q hq ↦ by simpa [dvd_iff_isRoot] using hq) (RingHom.ext fun p ↦ by
+      rw [RingHom.comp_apply, RingHom.comp_apply, coe_evalRingHom, hf])

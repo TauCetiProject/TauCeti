@@ -354,14 +354,19 @@ variable [PartialOrder Γ] [AddCommMonoid Γ] [IsOrderedCancelAddMonoid Γ] [Rin
 structure homomorphism of an algebra, factors through the Hahn series over the center of `R`. -/
 theorem exists_mapRingHom_center_comp_eq {φ : S →+* R⟦Γ⟧} (h : ∀ s c, Commute (φ s) (C c)) :
     ∃ ψ : S →+* (Subring.center R)⟦Γ⟧, (mapRingHom (Subring.center R).subtype).comp ψ = φ := by
-  let ι : (Subring.center R)⟦Γ⟧ →+* R⟦Γ⟧ := mapRingHom (Subring.center R).subtype
-  have hι : Function.Injective ι := mapRingHom_injective Subtype.val_injective
-  have hφ (s : S) : φ s ∈ ι.range := mem_map_rangeS.mpr fun g ↦
-    ⟨⟨_, Subring.mem_center_iff.mpr fun c ↦ (commute_C_iff.mp (h s c) g).symm.eq⟩, rfl⟩
-  let e := RingEquiv.ofBijective ι.rangeRestrict
-    ⟨fun _ _ hab ↦ hι (Subtype.ext_iff.mp hab), ι.rangeRestrict_surjective⟩
-  exact ⟨e.symm.toRingHom.comp (φ.codRestrict ι.range hφ),
-    RingHom.ext fun s ↦ Subtype.ext_iff.mp (e.apply_symm_apply ⟨_, hφ s⟩)⟩
+  have hι : Function.Injective (mapRingHom (Γ := Γ) (Subring.center R).subtype) :=
+    mapRingHom_injective (Subring.subtype_injective _)
+  have hφ (s : S) : ∃ x, mapRingHom (Subring.center R).subtype x = φ s :=
+    RingHom.mem_rangeS.mp <| mem_map_rangeS.mpr fun g ↦ RingHom.mem_rangeS.mpr
+      ⟨⟨_, Subring.mem_center_iff.mpr fun c ↦ (commute_C_iff.mp (h s c) g).symm.eq⟩,
+        Subring.subtype_apply _⟩
+  choose ψ hψ using hφ
+  exact ⟨{  toFun := ψ
+            map_one' := hι (by rw [hψ, map_one, map_one])
+            map_mul' a b := hι (by rw [map_mul, hψ, hψ, hψ, map_mul])
+            map_zero' := hι (by rw [hψ, map_zero, map_zero])
+            map_add' a b := hι (by rw [map_add, hψ, hψ, hψ, map_add]) },
+    RingHom.ext fun s ↦ by simpa using hψ s⟩
 
 end Center
 
