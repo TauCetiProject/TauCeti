@@ -13,6 +13,7 @@ import TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables
 import TauCeti.NumberTheory.NumberField.Global.Adeles.LocallyCompact
 import TauCeti.NumberTheory.Padics.HeightOneSpectrum
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.FractionalIdeal
 
 /-!
 # Fundamental domains for the rational adeles
@@ -84,15 +85,14 @@ theorem measurableSet_ratFundamentalDomain (m : ℤ) :
 private theorem isCompact_levelSet [∀ v : HeightOneSpectrum R, Finite (R ⧸ v.asIdeal)] {m : ℤ}
     (hm : m ≠ 0) :
     IsCompact {b | algebraMap ℚ (FiniteAdeleRing R ℚ) (m : ℚ)⁻¹ * b ∈ integralAdeles R ℚ} := by
-  have hm' : algebraMap ℚ (FiniteAdeleRing R ℚ) m * algebraMap ℚ _ (m : ℚ)⁻¹ = 1 := by
-    rw [← map_mul, mul_inv_cancel₀ (by exact_mod_cast hm), map_one]
-  convert (isCompact_integralAdeles (R := R) (K := ℚ)).image
-    (continuous_const_mul (algebraMap ℚ (FiniteAdeleRing R ℚ) m)) using 1
-  ext b
-  refine ⟨fun hb ↦ ⟨_, hb, by simp only [← mul_assoc, hm', one_mul]⟩, ?_⟩
-  rintro ⟨c, hc, rfl⟩
-  beta_reduce
-  rwa [Set.mem_ofPred_eq, ← mul_assoc, mul_comm (algebraMap ℚ _ _), hm', one_mul]
+  -- The set is `m Ô`, the adelic extension of the fractional ideal of the finite idele `m`.
+  let t : (FiniteAdeleRing R ℚ)ˣ :=
+    Units.map (algebraMap ℚ (FiniteAdeleRing R ℚ) : ℚ →* FiniteAdeleRing R ℚ)
+      (Units.mk0 (m : ℚ) (by exact_mod_cast hm))
+  have ht : {b | algebraMap ℚ (FiniteAdeleRing R ℚ) (m : ℚ)⁻¹ * b ∈ integralAdeles R ℚ} =
+      finiteAdelicIdeal (toFractionalIdeal t) := (t.coe_finiteAdelicIdeal_eq_preimage rfl).symm
+  rw [ht]
+  exact Units.isCompact_finiteAdelicIdeal _
 
 private theorem sub_algebraMap_mem_ratFundamentalDomain_iff {m : ℤ} {a : AdeleRing R ℚ} {q : ℚ} :
     a - algebraMap ℚ (AdeleRing R ℚ) q ∈ ratFundamentalDomain m ↔
@@ -117,10 +117,8 @@ theorem existsUnique_sub_algebraMap_mem_ratFundamentalDomain {m : ℤ} (hm : 0 <
   simp only [sub_algebraMap_mem_ratFundamentalDomain_iff]
   refine existsUnique_of_exists_of_unique ?_ fun q q' hq hq' ↦ ?_
   · -- Approximate `m⁻¹ a` at the finite places by `q₀ ∈ ℚ`, then correct by an integer.
-    obtain ⟨q₀, hq₀⟩ := exists_forall_sub_algebraMap_mem_adicCompletionIntegers
+    obtain ⟨q₀, hq₀⟩ := exists_sub_algebraMap_mem_integralAdeles
       (algebraMap ℚ (FiniteAdeleRing R ℚ) (m : ℚ)⁻¹ * a.2)
-    replace hq₀ : algebraMap ℚ (FiniteAdeleRing R ℚ) (m : ℚ)⁻¹ * a.2 -
-        algebraMap ℚ (FiniteAdeleRing R ℚ) q₀ ∈ integralAdeles R ℚ := mem_integralAdeles.2 hq₀
     set r : ℝ := AdeleRing.ratRealComponent a
     set n : ℤ := ⌊r / m - q₀⌋ with hn
     refine ⟨m * (q₀ + n), ?_, ?_⟩
@@ -132,10 +130,8 @@ theorem existsUnique_sub_algebraMap_mem_ratFundamentalDomain {m : ℤ} (hm : 0 <
       rw [hfract]
       exact ⟨mul_nonneg hm'.le (Int.fract_nonneg _),
         mul_lt_of_lt_one_right hm' (Int.fract_lt_one _)⟩
-    · have hint : algebraMap ℚ (FiniteAdeleRing R ℚ) (n : ℚ) ∈ integralAdeles R ℚ :=
-        (algebraMap_mem_integralAdeles_iff _).2 ⟨n, by simp⟩
-      rw [inv_mul_cancel_left₀ hmQ, map_add, ← sub_sub]
-      exact sub_mem hq₀ hint
+    · rw [inv_mul_cancel_left₀ hmQ]
+      simpa using sub_algebraMap_add_algebraMap_mem_integralAdeles hq₀ (n : R)
   · -- Two such translates differ by an integral multiple of `m` of absolute value less than `m`.
     have hsub : algebraMap ℚ (FiniteAdeleRing R ℚ) ((m : ℚ)⁻¹ * (q - q')) ∈
         integralAdeles R ℚ := by

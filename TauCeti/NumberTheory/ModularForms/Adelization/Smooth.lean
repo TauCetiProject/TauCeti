@@ -125,16 +125,15 @@ theorem IsAdelicLift.contMDiff_glEquiv_symm (h : IsAdelicLift J η k f φ)
   filter_upwards [hpos] with x hx
   exact h.apply_glEquiv_symm γ ((mem_glpos _).mp hx) u
 
-/-- The subgroup `ker η` of `GL₂(𝔸_f)` fixes an adelic lift on the right. -/
+/-- `IsAdelicLift.mul_ofFinite_of_mem_map_ker` in the coordinates of `glEquiv`. -/
 private theorem IsAdelicLift.apply_glEquiv_symm_mul (h : IsAdelicLift J η k f φ)
     {v : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)} (hv : v ∈ η.ker.map J.subtype) (x : GL (Fin 2) ℝ)
     (t : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) :
     φ (glEquiv.symm (x, t * v)) = φ (glEquiv.symm (x, t)) := by
-  obtain ⟨u, hu, hv⟩ := Subgroup.mem_map.mp hv
-  have hxu : glEquiv.symm (x, t * v) = glEquiv.symm (x, t) * ofFinite u := by
+  have hxv : glEquiv.symm (x, t * v) = glEquiv.symm (x, t) * ofFinite v := by
     rw [MulEquiv.symm_apply_eq, map_mul, MulEquiv.apply_symm_apply, glEquiv_ofFinite,
-      Prod.mk_mul_mk, mul_one, ← hv, Subgroup.subtype_apply]
-  rw [hxu, h.mul_ofFinite, MonoidHom.mem_ker.mp hu, Units.val_one, one_mul]
+      Prod.mk_mul_mk, mul_one]
+  rw [hxv, h.mul_ofFinite_of_mem_map_ker hv]
 
 /-- **An adelic lift of a smooth function is smooth of finite level**, if `J` is open, `det J`
 contains the everywhere-integral units and the kernel of `η` is open. The kernel of `η` fixes the

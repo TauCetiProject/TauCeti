@@ -13,6 +13,7 @@ import TauCeti.RepresentationTheory.Homological.ContCohomology.Corestriction.Tra
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Naturality
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Restriction
 import TauCeti.RepresentationTheory.Homological.ContCohomology.ProjectionFormula
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Map
 
 /-!
 # Tate's transfer argument for cup products of Kummer classes
@@ -175,9 +176,8 @@ private theorem explicitCor2_explicitCor2_mem_transferSubgroup {S : Set (A × A)
       W.comap_map_eq_self_of_injective U.subtype_injective⟩
   have := Subgroup.finiteIndex_of_finiteIndex_subgroupOf V U
   have hV : IsOpen (V : Set G) := by
-    convert hU.isOpenMap_subtypeVal _ hW
-    ext g
-    simpa [Subgroup.mem_subgroupOf] using fun hg ↦ hVU hg
+    rw [← Subgroup.map_subgroupOf_eq_of_le hVU]
+    exact Subgroup.isOpen_map_subtype hU hW
   have hle := (fixedPoints_addSubgroup_subgroupOf A hVU).le
   rw [explicitCor2_explicitCor2_kummerCup hp μ hμ hequiv hVU hU hV hW x y ⟨x, hle x.property⟩
     ⟨y, hle y.property⟩ rfl rfl]

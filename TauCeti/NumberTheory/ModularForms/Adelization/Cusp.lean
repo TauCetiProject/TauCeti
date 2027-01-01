@@ -100,9 +100,6 @@ theorem IsAdelicLift.exists_constantTerm_eq (h : IsAdelicLift J η k f φ)
             ⨍ t in (0 : ℝ)..m, unitarySlash k (GeneralLinearGroup.map (algebraMap ℚ ℝ) γ) f
               (t +ᵥ g • UpperHalfPlane.I)) := by
   set F := unitarySlash k (GeneralLinearGroup.map (algebraMap ℚ ℝ) γ) f
-  have hφK : ∀ x, ∀ v ∈ η.ker.map J.subtype, φ (x * ofFinite v) = φ x := by
-    rintro x _ ⟨v, hv, rfl⟩
-    rw [Subgroup.subtype_apply, h.mul_ofFinite, MonoidHom.mem_ker.mp hv, Units.val_one, one_mul]
   -- The values of `φ` along a horocycle.
   have hval (g : GL (Fin 2) ℝ) (hg : 0 < g.det.val) (t : ℝ) :
       φ (ofReal (upperRightHom t * g) * ofFinite u) = η ⟨_, hu⟩ *
@@ -111,7 +108,7 @@ theorem IsAdelicLift.exists_constantTerm_eq (h : IsAdelicLift J η k f φ)
     rw [h.apply_ofReal_mul_ofFinite hγ (by simpa using hg) hu, unitarySlash_mul,
       unitarySlash_upperRightHom, unitarySlash_apply_of_det_pos k hg]
   obtain ⟨m, hm, H⟩ := exists_constantTerm_eq_intervalAverage (fun q ↦ h.ofRat_mul _)
-    (Subgroup.isOpen_map_subtype hJ hη) hφK u
+    (Subgroup.isOpen_map_subtype hJ hη) (fun x _ hv ↦ h.mul_ofFinite_of_mem_map_ker hv x) u
   refine ⟨m, hm, fun τ ↦ ?_, fun g hg ↦ ?_⟩
   · have hτ : 0 < (mapGL ℝ τ.toSL2R).det.val := by simp
     have hper := (H (mapGL ℝ τ.toSL2R)).1 0

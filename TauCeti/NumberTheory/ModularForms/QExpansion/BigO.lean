@@ -14,11 +14,12 @@ import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 
 The dictionary between vanishing of the first `N` `q`-coefficients of a periodic function
 on `ℍ` and `O(‖q‖^N)` growth of its cusp function at `0`, in both directions, together with
-the limit of the function's values along `Im τ → ∞`. The general layer asks only for
-analyticity of the cusp function at `0` (with periodicity for the limit); the corollaries
-specialize to modular forms. These are the analytic inputs of the norm step of the
-general-level valence reduction: growth bounds are multiplicative, so they transport
-coefficient vanishing through the norm map to level one.
+the limit of the function's values along `Im τ → ∞`. For these two results the general layer asks
+only for analyticity of the cusp function at `0` (with periodicity for the limit), and corollaries
+specialize them to modular forms. The criterion for vanishing at `i∞` is stated for holomorphic
+periodic functions that are bounded at `i∞`. The dictionary and the limit are the analytic inputs of
+the norm step of the general-level valence reduction: growth bounds are multiplicative, so they
+transport coefficient vanishing through the norm map to level one.
 
 ## Main declarations
 
@@ -28,8 +29,8 @@ coefficient vanishing through the norm map to level one.
   function analytic at `0` tends to `valueAtInfty` along `atImInfty`.
 * `TauCeti.UpperHalfPlane.isZeroAtImInfty_iff_valueAtInfty_eq_zero`: a bounded holomorphic periodic
   function vanishes at `i∞` exactly when its value there is zero.
-* The `TauCeti.ModularFormClass` corollaries of both, for a modular form on a
-  subgroup with `h` in its strict period set.
+* The `TauCeti.ModularFormClass` corollaries of the dictionary and of the limit, for a modular form
+  on a subgroup with `h` in its strict period set.
 
 ## References
 

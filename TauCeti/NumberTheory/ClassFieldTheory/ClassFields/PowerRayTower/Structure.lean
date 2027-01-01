@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.PowerRayTower.Fi
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Torsion.Free
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.PadicInt.Split
 import TauCeti.NumberTheory.NumberField.Quadratic.Units
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Map
 
 /-!
 # The `ℤ_p`-structure of the Galois group of `K(p^∞ 𝔣)`
@@ -100,7 +101,7 @@ theorem isProP_ker_restrictNormalHom_rayTowerField {m : ℕ} (hm : 1 ≤ m) :
   refine isProP_iff.mpr fun V ↦ ?_
   -- The image of `V` in `Gal(K(p^∞ 𝔣)/K)` is a neighbourhood of `1`, so it contains some `Uₙ`.
   have hV : (V.toSubgroup.map U.subtype : Set Gal(rayTowerField p 𝔣/K)) ∈ 𝓝 1 :=
-    ((isOpen_ker_restrictNormalHom_rayTowerField p 𝔣 m).isOpenMap_subtypeVal _
+    (Subgroup.isOpen_map_subtype (isOpen_ker_restrictNormalHom_rayTowerField p 𝔣 m)
       V.isOpen).mem_nhds ⟨1, V.one_mem, rfl⟩
   obtain ⟨n, -, hn⟩ := (hasBasis_nhds_one_ker_restrictNormalHom_rayTowerField p 𝔣).mem_iff.mp hV
   -- Every element of `Uₘ` has its `p ^ n`-th power in `U_{n + m} ≤ Uₙ`, hence in `V`.
