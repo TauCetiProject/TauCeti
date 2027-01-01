@@ -61,6 +61,8 @@ Lie group with semisimple Lie algebra has finite fundamental group.
   compact.
 * `Subgroup.compactSpace_of_compactSpace_subgroup`: if `Γ` and `G ⧸ Γ` are compact, `G` is
   compact.
+* `Subgroup.compactSpace_map_quotient_subgroupOf`: if `N ⧸ (Γ ∩ N)` is compact, so is
+  `f(N) ⧸ (f(Γ) ∩ f(N))`, for a continuous homomorphism `f`.
 * `Subgroup.compactSpace_quotient_iff_of_isFiniteRelIndex`,
   `Subgroup.Commensurable.compactSpace_quotient_iff`: commensurable subgroups are cocompact
   together.
@@ -111,6 +113,18 @@ theorem compactSpace_of_compactSpace_subgroup {G : Type*} [Group G] [Topological
   have hΓ : IsCompact (Γ : Set G) := isCompact_iff_compactSpace.mpr ‹_›
   have hp := QuotientGroup.isProperMap_mk_of_isCompact hΓ
   exact ⟨by simpa using hp.isCompact_preimage isCompact_univ⟩
+
+/-- A continuous homomorphism `f` preserves relative cocompactness: if `N ⧸ (Γ ∩ N)` is compact,
+then so is `f(N) ⧸ (f(Γ) ∩ f(N))`. -/
+theorem compactSpace_map_quotient_subgroupOf {G H : Type*} [Group G] [TopologicalSpace G] [Group H]
+    [TopologicalSpace H] {f : G →* H} (hf : Continuous f) (Γ N : Subgroup G)
+    [CompactSpace (N ⧸ Γ.subgroupOf N)] :
+    CompactSpace (N.map f ⧸ (Γ.map f).subgroupOf (N.map f)) := by
+  have := compactSpace_quotient_map (Γ.subgroupOf N) (f := f.subgroupMap N)
+    ((hf.comp continuous_subtypeVal).subtype_mk _) (f.subgroupMap_surjective N)
+  refine compactSpace_quotient_of_le (H := (Γ.subgroupOf N).map (f.subgroupMap N)) ?_
+  rintro _ ⟨n, hn, rfl⟩
+  exact mem_subgroupOf.mpr (mem_map_of_mem f (mem_subgroupOf.mp hn))
 
 /-- **Cocompactness and finite index**: if `Γ` has finite index in `Λ`, then `G ⧸ Γ` is compact
 exactly when `G ⧸ Λ` is. -/

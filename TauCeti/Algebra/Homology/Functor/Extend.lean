@@ -75,4 +75,23 @@ lemma mapHomotopyCategoryExtendIso_hom_app_quotient_obj (K : HomologicalComplex 
       (HomotopyCategory.quotient D c').map (HomologicalComplex.mapExtendIso F K e).hom :=
   (rfl)
 
+/-- The isomorphism `mapHomotopyCategoryExtendIso` is natural in the functor: applying the
+transformation induced by `τ : F ⟶ G` to the extension of `K` corresponds to extending the morphism
+that `τ` induces on `K`. -/
+@[reassoc]
+lemma mapHomotopyCategoryExtendIso_hom_app_naturality_functor {F G : C ⥤ D} [F.Additive]
+    [G.Additive] (τ : F ⟶ G) (K : HomotopyCategory C c) :
+    (NatTrans.mapHomotopyCategory τ c').app ((e.extendHomotopyFunctor C).obj K) ≫
+        (G.mapHomotopyCategoryExtendIso e).hom.app K =
+      (F.mapHomotopyCategoryExtendIso e).hom.app K ≫
+        (e.extendHomotopyFunctor D).map ((NatTrans.mapHomotopyCategory τ c).app K) := by
+  obtain ⟨K, rfl⟩ := HomotopyCategory.quotient_obj_surjective K
+  rw [mapHomotopyCategoryExtendIso_hom_app_quotient_obj,
+    mapHomotopyCategoryExtendIso_hom_app_quotient_obj]
+  -- on the class of `K`, the remaining maps are by definition the classes of the maps of complexes
+  -- in `HomologicalComplex.mapExtendIso_hom_natTrans`
+  exact ((HomotopyCategory.quotient D c').map_comp _ _).symm.trans
+    ((congrArg _ (HomologicalComplex.mapExtendIso_hom_natTrans F K e τ)).trans
+      ((HomotopyCategory.quotient D c').map_comp _ _))
+
 end CategoryTheory.Functor

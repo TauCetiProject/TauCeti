@@ -455,6 +455,13 @@ theorem pointsHom_mul_mul_inv_mem_range_of_mem_parabolic (ht : algebraMap A B ϖ
 
 end BaseChange
 
+/-- Constant points of the dynamic parabolic are Laurent-valued points of the dynamic
+parabolic. -/
+theorem constPoint_mem_parabolic {g : WithConv (H →ₐ[R] A)} (hg : g ∈ parabolic A l) :
+    constPoint A g ∈ parabolic (LaurentPolynomial A) l := by
+  simpa only [Subgroup.mem_comap, constPoint_apply, AlgHom.mapValue_apply] using
+    parabolic_le_comap (IsScalarTower.toAlgHom R A (LaurentPolynomial A)) hg
+
 /-- Constant points of the Levi subgroup are Laurent-valued points of the Levi subgroup. -/
 theorem constPoint_mem_levi {g : WithConv (H →ₐ[R] A)} (hg : g ∈ levi A l) :
     constPoint A g ∈ levi (LaurentPolynomial A) l := by

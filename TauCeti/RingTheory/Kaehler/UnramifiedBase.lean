@@ -74,10 +74,6 @@ theorem equivOfForallDAlgebraMapEqZero_symm_D (h : ∀ s : S, D R A (algebraMap 
 
 variable [Algebra.FormallyUnramified R S]
 
-private theorem D_algebraMap_eq_zero_of_formallyUnramified (s : S) :
-    D R A (algebraMap S A s) = 0 := by
-  rw [← map_D R R S A, Subsingleton.elim (D R S s) 0, map_zero]
-
 /-- Enlarging the base through a formally unramified algebra makes the canonical map
 on Kähler differentials bijective. -/
 theorem map_bijective_of_formallyUnramified_base :
