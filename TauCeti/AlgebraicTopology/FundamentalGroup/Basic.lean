@@ -40,6 +40,7 @@ drafts [#31449](https://github.com/leanprover-community/mathlib4/pull/31449),
   class in the fundamental group.
 * `FundamentalGroup.fromPath_mk_out`: every element of the fundamental group is the class of a
   chosen representative loop.
+* `Subgroup.loops`: loops representing the nontrivial elements of a subgroup of `π₁(X, x)`.
 * `FundamentalGroup.fromPath_mk_eq_one_iff`: the class of a loop is trivial exactly when the loop
   is nullhomotopic.
 * `FundamentalGroup.mapOfEq_comp`: the induced map of a composite is the composite of the
@@ -152,6 +153,20 @@ namespace FundamentalGroup
 theorem fromPath_mk_out {X : Type*} [TopologicalSpace X] {x : X} (g : FundamentalGroup X x) :
     fromPath (Path.Homotopic.Quotient.mk (Quotient.out (toPath g))) = g :=
   congrArg End.of (Quotient.out_eq _)
+
+/-- Loops representing the nontrivial elements of a subgroup `P` of `π₁(X, x)`. For the trivial
+subgroup there are none. -/
+noncomputable def _root_.Subgroup.loops {X : Type*} [TopologicalSpace X] {x : X}
+    (P : Subgroup (FundamentalGroup X x)) (g : {g : FundamentalGroup X x // g ∈ P ∧ g ≠ 1}) :
+    Path x x :=
+  Quotient.out (toPath g.val)
+
+/-- The loop `P.loops g` represents `g`. -/
+@[simp]
+theorem _root_.Subgroup.fromPath_loops {X : Type*} [TopologicalSpace X] {x : X}
+    (P : Subgroup (FundamentalGroup X x)) (g : {g : FundamentalGroup X x // g ∈ P ∧ g ≠ 1}) :
+    fromPath (Path.Homotopic.Quotient.mk (P.loops g)) = g.val :=
+  fromPath_mk_out _
 
 /-- **A loop class is trivial exactly when the loop is nullhomotopic.** The class of a loop `q`
 in the fundamental group is `1` if and only if `q` is homotopic, relative to its endpoints, to

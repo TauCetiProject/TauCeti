@@ -68,6 +68,8 @@ equal (in particular, one is congruent to `1` only if it is `1`):
   `z ^ m = 1`, `v m = 1` and `v (z - 1) < 1`, then `z = 1`.
 * `Valuation.eq_of_pow_eq_one_of_sub_lt_one`: in a commutative ring without zero divisors, two
   `m`-th roots of unity with `v m = 1` and `v (x - y) < 1` are equal.
+* `Valuation.IsNontrivial.exists_ne_zero_map_lt`: a nontrivial valuation takes nonzero values below
+  `1` and below any given nonzero value.
 * `Valuation.exists_monotone_mul`: for any `t : m → Rˣ` over a finite linear order `m`, there
   exists `d : m → Rˣ` such that both `i ↦ v (d i)` and `i ↦ v ((d * t) i)` are monotone.
 * `Valuation.map_iterate_eq_of_forall_map_eq`: if a self-map `σ` preserves `v`, then
@@ -336,6 +338,19 @@ theorem map_div_sub_one_lt_one {x y : K} (hx : v (x - 1) < 1) (hy : v (y - 1) < 
     v (x / y - 1) < 1 := by
   rw [div_eq_mul_inv]
   exact v.map_mul_sub_one_lt_one hx (v.map_inv_sub_one_lt_one hy)
+
+variable {v} in
+/-- For a nontrivial valuation there are nonzero elements whose value is smaller than `1` and than
+the value of a given nonzero element. -/
+theorem IsNontrivial.exists_ne_zero_map_lt (hv : v.IsNontrivial) {c : K} (hc : c ≠ 0) :
+    ∃ x ≠ 0, v x < v c ∧ v x < 1 := by
+  obtain ⟨t, ht0, ht⟩ := v.isNontrivial_iff_exists_lt_one.mp hv
+  rcases le_total (v c) 1 with h | h
+  · have hlt : v (c * t) < v c := by
+      rw [map_mul]
+      exact mul_lt_of_lt_one_right (v.pos_iff.mpr hc) ht
+    exact ⟨c * t, mul_ne_zero hc ht0, hlt, hlt.trans_le h⟩
+  · exact ⟨t, ht0, ht.trans_le h, ht⟩
 
 /-- For any `t : m → Rˣ` over a finite linear order `m`, there exists a dominant diagonal tuple
 `d : m → Rˣ` (meaning `i ↦ v (d i : R)` is monotone) such that `d * t` is also dominant. -/

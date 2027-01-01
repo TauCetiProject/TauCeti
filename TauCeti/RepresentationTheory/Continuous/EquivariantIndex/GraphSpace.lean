@@ -13,7 +13,7 @@ public import TauCeti.RepresentationTheory.Continuous.HermitianDilation
 /-!
 # The equivariant index of closed operators on a common domain
 
-Let a compact group `G` act on Hilbert spaces `H` and `K` by strongly continuous unitary
+Let a compact group `G` act on Hilbert spaces `H` and `K` by strongly continuous
 representations `π` and `ρ`, let `ι : D →L H` be an injective operator from a Banach space, and let
 `A : D →L K`. The partial operator `ι x ↦ A x`, with domain `range ι`
 (`LinearMap.domainOperator`), is the form taken by an elliptic operator of order `m` realized in
@@ -70,12 +70,10 @@ variable {𝕜 G D H K : Type*} [RCLike 𝕜] [Group G] [TopologicalSpace G] [Is
   [InnerProductSpace 𝕜 K] [CompleteSpace K] {π : ContRepresentation 𝕜 G H}
   {ρ : ContRepresentation 𝕜 G K} {ι : D →L[𝕜] H} {hι : Function.Injective ι}
   (hπ : ∀ v, Continuous fun g ↦ π g v) (hρ : ∀ w, Continuous fun g ↦ ρ g w)
-  (hπu : π.IsUnitary) (hρu : ρ.IsUnitary)
 
-include hπu hρu in
 /-- **Compact perturbations on a common domain keep the equivariant index.** Let `A, A' : D →L K`
 be such that the partial operators `ι x ↦ A x` and `ι x ↦ A' x`, with domain `range ι`, are closed,
-commute with unitary representations `π` and `ρ` of a compact group, and are Fredholm on their
+commute with representations `π` and `ρ` of a compact group, and are Fredholm on their
 graph spaces. If `A' - A` is compact, they have the same equivariant index. (That `A'` is Fredholm
 follows from the other hypotheses; it is assumed only because its equivariant index takes it as an
 argument.) -/
@@ -117,13 +115,11 @@ theorem equivariantIndex_graphSndIntertwiningMap_eq_of_isCompactOperator_sub
     _ = (T + (T' - T)).equivariantIndex (hF.add_of_isCompactOperator hC') hπ₀ hρ :=
         ContIntertwiningMap.equivariantIndex_congr (add_sub_cancel T T').symm _ _ hπ₀ hρ
     _ = T.equivariantIndex hF hπ₀ hρ :=
-        ContIntertwiningMap.equivariantIndex_add_of_isCompactOperator hπ₀ hρ
-          (isUnitary_graphSpaceRepresentation hf hπu hρu) hρu hF hC'
+        ContIntertwiningMap.equivariantIndex_add_of_isCompactOperator hπ₀ hρ hF hC'
 
-include hπu hρu in
 /-- **The equivariant index is locally constant along continuous families on a common domain.**
 Let `x ↦ A x` be a family of operators `D →L K`, continuous in operator norm, such that each
-partial operator `ι y ↦ A x y`, with domain `range ι`, is closed, commutes with unitary
+partial operator `ι y ↦ A x y`, with domain `range ι`, is closed, commutes with
 representations `π` and `ρ` of a compact group, and is Fredholm on its graph space. Then its
 equivariant index is a locally constant function of `x`. -/
 theorem isLocallyConstant_equivariantIndex_graphSndIntertwiningMap {X : Type*}
@@ -150,7 +146,7 @@ theorem isLocallyConstant_equivariantIndex_graphSndIntertwiningMap {X : Type*}
           (continuous_graphSpaceRepresentation_apply (hf x) hπ hρ) hρ :=
     ContIntertwiningMap.equivariantIndex_comp_equiv _ _ (hF x) hπ₀ _ hρ
   obtain ⟨ε, hε, hball⟩ := ContIntertwiningMap.exists_pos_equivariantIndex_eq_of_norm_sub_lt hπ₀
-    hρ (isUnitary_graphSpaceRepresentation (hf x₀) hπu hρu) hρu (T x₀) (hT x₀)
+    hρ (T x₀) (hT x₀)
   -- Through the fixed isomorphism of the graph space of `A x₀` onto `D`, `T x` is `A x`, so it
   -- depends continuously on `x`.
   have hTA (x : X) : (T x).toContinuousLinearMap =

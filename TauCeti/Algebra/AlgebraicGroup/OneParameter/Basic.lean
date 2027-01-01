@@ -24,7 +24,9 @@ in arbitrary, possibly nonreduced, algebras.
 
 A homomorphism from the additive group `𝔾ₐ`, written as a bialgebra homomorphism
 `H →ₐc[R] SymmetricAlgebra R R`, is such a one-parameter submonoid, so the same uniqueness holds
-for it (`BialgHom.eq_of_mapDomain_gaPointsMulEquiv_symm_one_eq`).
+for it (`BialgHom.eq_of_mapDomain_gaPointsMulEquiv_symm_one_eq`). Over an arbitrary commutative
+semiring it is determined by its value at the coordinate `X`, a parameter in `R[X]`
+(`BialgHom.eq_of_mapDomain_gaPointsMulEquiv_symm_X_eq`).
 
 The additive parameter law is stated on base-valued points. No finite-type, smoothness or
 connectedness hypothesis on the affine monoid is needed. Absence of additive torsion is what
@@ -96,6 +98,20 @@ theorem mapDomain_gaPointsMulEquiv_symm_natCast {R H A : Type*} [CommSemiring R]
     mapDomain φ ((gaPointsMulEquiv (R := R)).symm (.ofAdd (n : A))) =
       mapDomain φ ((gaPointsMulEquiv (R := R)).symm (.ofAdd (1 : A))) ^ n := by
   rw [← map_pow, ← map_pow, ← ofAdd_nsmul, nsmul_one]
+
+/-- **A homomorphism from the additive group is determined by its value at the coordinate `X`** of
+`𝔾ₐ`, a point with values in `R[X]`. -/
+theorem eq_of_mapDomain_gaPointsMulEquiv_symm_X_eq {R H : Type*} [CommSemiring R] [Semiring H]
+    [Bialgebra R H] {φ ψ : H →ₐc[R] SymmetricAlgebra R R}
+    (h : mapDomain φ ((gaPointsMulEquiv (R := R)).symm (.ofAdd (X : R[X]))) =
+      mapDomain ψ ((gaPointsMulEquiv (R := R)).symm (.ofAdd (X : R[X])))) : φ = ψ := by
+  have hX : ((gaPointsMulEquiv (R := R)).symm (.ofAdd (X : R[X]))).ofConv =
+      (equivPolynomial (R := R)).toAlgHom := by
+    ext
+    simp
+  ext a
+  apply (equivPolynomial (R := R)).injective
+  simpa [hX] using congrArg (fun g ↦ g.ofConv a) h
 
 /-- **A homomorphism from the additive group is determined by its value at `1`** over a ring
 without additive torsion. -/

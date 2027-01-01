@@ -16,7 +16,6 @@ import TauCeti.Algebra.AlgebraicGroup.Torus.Splitting
 import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.Algebra.Group.Subgroup.Pi
 import TauCeti.GroupTheory.DoubleCoset.Finite
-import TauCeti.GroupTheory.Index.Basic
 import TauCeti.GroupTheory.Index.Pi
 import TauCeti.GroupTheory.Index.Sup.Basic
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.GaloisDescent
@@ -228,17 +227,9 @@ private theorem finiteIndex_range_finiteDiagonal_sup_of_split [Coalgebra.IsCocom
   have hV : IsCompact (V : Set (FiniteAdelicPoints (𝓞 F) F H)) :=
     (isClosedEmbedding_finiteAdelicPointsExtension (𝓞 F) F (𝓞 L) L H).isCompact_preimage
       (isCompact_integralPoints e)
-  have hDV : (D ⊔ V).index ≠ 0 :=
-    (finiteIndex_range_finiteDiagonal_sup_comap_integralPoints e).index_ne_zero
-  -- `U ⊓ V` has finite index in the compact group `V`, so `D ⊔ U` has finite relative index in
-  -- `D ⊔ V`.
-  have hUV : (D ⊔ U).relIndex V ≠ 0 :=
-    mt (Subgroup.relIndex_eq_zero_of_le_left le_sup_right)
-      (Subgroup.relIndex_ne_zero_of_isOpen_of_isCompact hU hV)
-  rw [← Subgroup.relIndex_sup_left_of_le (N := D) le_sup_left] at hUV
-  refine ⟨?_⟩
-  rw [← Subgroup.relIndex_top_right] at hDV ⊢
-  exact Subgroup.relIndex_ne_zero_trans hUV hDV
+  have : (D ⊔ V).FiniteIndex := finiteIndex_range_finiteDiagonal_sup_comap_integralPoints e
+  exact Subgroup.finiteIndex_sup_of_relIndex_ne_zero D
+    (Subgroup.relIndex_ne_zero_of_isOpen_of_isCompact hU hV)
 
 end Split
 

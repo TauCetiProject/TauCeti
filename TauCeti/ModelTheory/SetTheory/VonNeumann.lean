@@ -28,6 +28,9 @@ shows Replacement fails in `V_ (ω + ω)`, using the criteria of
 * Replacement holds in `V_ κ.ord` for every regular strong limit cardinal `κ`, in particular in
   `V_ ω` and in `V_ κ.ord` for every inaccessible cardinal `κ`; hence `V_ κ.ord ⊨ Theory.zfc` for
   inaccessible `κ`.
+* Every level `V_ α` elementarily equivalent to the universe `ZFSet` (in particular every level
+  admitting an elementary embedding into `ZFSet`) has `α` a limit ordinal above `ω` and satisfies
+  ZFC.
 * Replacement fails in `V_ (ω + ω)`: the formula defining `y = ω + x` for `x ∈ ω` gives a
   definable function on `ω` whose values are unbounded in `V_ (ω + ω)`.
 
@@ -42,6 +45,8 @@ shows Replacement fails in `V_ (ω + ω)`, using the criteria of
   `ZFSet.vonNeumann_omega0_realize_replacement`: satisfaction of Replacement in `V_ κ.ord` for
   regular strong limit `κ`, and in `V_ ω`.
 * `ZFSet.vonNeumann_model_zfc`: `V_ κ.ord ⊨ Theory.zfc` for every inaccessible cardinal `κ`.
+* `ZFSet.isSuccLimit_and_omega0_lt_and_model_zfc_of_vonNeumann_elementarilyEquivalent`: every level
+  `V_ α` elementarily equivalent to `ZFSet` has `α` a limit ordinal above `ω` and satisfies ZFC.
 * `ZFSet.exists_not_vonNeumann_omega0_add_omega0_realize_replacement`,
   `ZFSet.not_vonNeumann_omega0_add_omega0_model_zf`: failure of Replacement (and hence ZF) in
   `V_ (ω + ω)`.
@@ -158,6 +163,17 @@ theorem vonNeumann_model_zfc {κ : Cardinal.{u}} (hκ : κ.IsInaccessible) :
     V_ κ.ord ⊨ Theory.zfc := by
   rw [← hereditarilyLT_eq_vonNeumann (card_vonNeumann_ord hκ.isRegular hκ.isStrongLimit).le]
   exact (hereditarilyLT_model_zfc_iff hκ.isRegular).2 hκ
+
+/-- Every level `V_ o` elementarily equivalent to the universe `ZFSet` (in particular every level
+admitting an elementary embedding into `ZFSet`) has `o` a limit ordinal above `ω` and satisfies
+ZFC. -/
+theorem isSuccLimit_and_omega0_lt_and_model_zfc_of_vonNeumann_elementarilyEquivalent
+    (h : V_ o ≅[Language.set] ZFSet.{u}) : IsSuccLimit o ∧ ω < o ∧ V_ o ⊨ Theory.zfc := by
+  have hzfc : V_ o ⊨ Theory.zfc := h.symm.theory_model
+  have hω : ω < o := vonNeumann_realize_infinity_iff.1
+    (Theory.realize_sentence_of_mem Theory.zf (by simp))
+  exact ⟨Ordinal.isSuccLimit_iff.2 ⟨(omega0_pos.trans hω).ne', vonNeumann_realize_pairing_iff.1
+    (Theory.realize_sentence_of_mem Theory.zf (by simp))⟩, hω, hzfc⟩
 
 /-! ### Failure of Replacement in `V_ (ω + ω)` -/
 

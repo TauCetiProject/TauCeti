@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Data.Nat.Digits.Defs
 public import Mathlib.GroupTheory.OrderOfElement
-public import TauCeti.Data.Nat.Bit.Field
+public import TauCeti.GroupTheory.Perm.Table
 
 /-!
 # A permutation model of the Suzuki sporadic group `Suz`
@@ -591,23 +591,53 @@ theorem e_mem : e ∈ Suz := Suz_def ▸ Subgroup.subset_closure (by simp)
 /-- The sixth generator lies in the model. -/
 theorem f_mem : f ∈ Suz := Suz_def ▸ Subgroup.subset_closure (by simp)
 
+/-! ### Tables of the generators
+
+With these instances the kernel computes with words in the generators through their tables, in
+`54` rows of `33` points. The inverse of a word is computed from the inverses of its letters, which
+therefore have instances of their own. -/
+
+instance : Equiv.Perm.HasTable 12 33 54 a := .ofPerm _ (by decide)
+
+instance : Equiv.Perm.HasTable 12 33 54 b := .ofPerm _ (by decide)
+
+instance : Equiv.Perm.HasTable 12 33 54 c := .ofPerm _ (by decide)
+
+instance : Equiv.Perm.HasTable 12 33 54 d := .ofPerm _ (by decide)
+
+instance : Equiv.Perm.HasTable 12 33 54 e := .ofPerm _ (by decide)
+
+instance : Equiv.Perm.HasTable 12 33 54 f := .ofPerm _ (by decide)
+
+instance : Equiv.Perm.HasTable 12 33 54 a⁻¹ := .ofPerm _ (by decide)
+
+instance : Equiv.Perm.HasTable 12 33 54 b⁻¹ := .ofPerm _ (by decide)
+
+instance : Equiv.Perm.HasTable 12 33 54 c⁻¹ := .ofPerm _ (by decide)
+
+instance : Equiv.Perm.HasTable 12 33 54 d⁻¹ := .ofPerm _ (by decide)
+
+instance : Equiv.Perm.HasTable 12 33 54 e⁻¹ := .ofPerm _ (by decide)
+
+instance : Equiv.Perm.HasTable 12 33 54 f⁻¹ := .ofPerm _ (by decide)
+
 /-! ### Generator orders -/
 
 /-- The first generator has order three. -/
 theorem orderOf_a : orderOf a = 3 :=
-  orderOf_eq_prime (by decide +kernel) (by decide +kernel)
+  orderOf_eq_prime (Equiv.Perm.eq_one_of_table (by decide +kernel)) (by decide +kernel)
 
 /-- The second generator has order three. -/
 theorem orderOf_b : orderOf b = 3 :=
-  orderOf_eq_prime (by decide +kernel) (by decide +kernel)
+  orderOf_eq_prime (Equiv.Perm.eq_one_of_table (by decide +kernel)) (by decide +kernel)
 
 /-- The third generator has order three. -/
 theorem orderOf_c : orderOf c = 3 :=
-  orderOf_eq_prime (by decide +kernel) (by decide +kernel)
+  orderOf_eq_prime (Equiv.Perm.eq_one_of_table (by decide +kernel)) (by decide +kernel)
 
 /-- The fourth generator has order ten. -/
 theorem orderOf_d : orderOf d = 10 := by
-  apply orderOf_eq_of_pow_and_pow_div_prime (by decide +kernel)
+  apply orderOf_eq_of_pow_and_pow_div_prime (Equiv.Perm.eq_one_of_table (by decide +kernel))
   intro p hp hdiv
   have h : p = 2 ∨ p = 5 := by
     have hpd : p ∣ 2 ∨ p ∣ 5 := hp.dvd_mul.mp hdiv
@@ -618,11 +648,11 @@ theorem orderOf_d : orderOf d = 10 := by
 
 /-- The fifth generator has order three. -/
 theorem orderOf_e : orderOf e = 3 :=
-  orderOf_eq_prime (by decide +kernel) (by decide +kernel)
+  orderOf_eq_prime (Equiv.Perm.eq_one_of_table (by decide +kernel)) (by decide +kernel)
 
 /-- The sixth generator has order three. -/
 theorem orderOf_f : orderOf f = 3 :=
-  orderOf_eq_prime (by decide +kernel) (by decide +kernel)
+  orderOf_eq_prime (Equiv.Perm.eq_one_of_table (by decide +kernel)) (by decide +kernel)
 
 end Suz
 

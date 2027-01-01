@@ -29,7 +29,8 @@ tensor-product Hopf algebra antipode formula, and `AlgHom.liftEquiv`.
   groups, so this is automatically an isomorphism of groups.
 * `TauCeti.AlgHom.pointsBaseChange`: base change of base-valued points,
   `WithConv (A →ₐ[k] k) →* WithConv (K ⊗[k] A →ₐ[K] K)`, as a convolution monoid homomorphism.
-  It is injective if `k → K` is (`TauCeti.AlgHom.pointsBaseChange_injective`).
+  It is injective if `k → K` is (`TauCeti.AlgHom.pointsBaseChange_injective`), and bijective if
+  `k → K` is (`TauCeti.AlgHom.pointsBaseChange_bijective`).
 * `TauCeti.AlgHom.pointsLTensor`: base change of arbitrary points,
   `WithConv (A →ₐ[k] T) →* WithConv (K ⊗[k] A →ₐ[K] K ⊗[k] T)`, `f ↦ K ⊗[k] f`, as a convolution
   monoid homomorphism.
@@ -191,6 +192,22 @@ lemma pointsBaseChange_injective [FaithfulSMul k K] :
   rw [pointsBaseChange_def]
   exact (baseChangePointsMulEquiv (k := k) (K := K) (A := A) (R := K)).injective.comp
     (AlgHom.mapValue_injective (FaithfulSMul.algebraMap_injective k K))
+
+/-- Along an injective map `k → K`, the base change of a point is trivial exactly when the point
+is. -/
+@[simp]
+lemma pointsBaseChange_eq_one_iff [FaithfulSMul k K] {f : WithConv (A →ₐ[k] k)} :
+    pointsBaseChange K f = 1 ↔ f = 1 :=
+  map_eq_one_iff _ (pointsBaseChange_injective K)
+
+/-- Base change of base-valued points along a bijective map `k → K` is bijective. -/
+lemma pointsBaseChange_bijective (hK : Function.Bijective (algebraMap k K)) :
+    Function.Bijective (pointsBaseChange (k := k) (A := A) K) := by
+  let e : k ≃ₐ[k] K := AlgEquiv.ofBijective (Algebra.ofId k K) hK
+  have h := (e.mapValueMulEquiv (H := A)).bijective
+  rw [funext e.mapValueMulEquiv_apply, Subsingleton.elim (e : k →ₐ[k] K) (Algebra.ofId k K)] at h
+  rw [pointsBaseChange_def]
+  exact (baseChangePointsMulEquiv (k := k) (K := K) (A := A) (R := K)).bijective.comp h
 
 variable {T : Type*} [CommSemiring T] [Algebra k T]
 

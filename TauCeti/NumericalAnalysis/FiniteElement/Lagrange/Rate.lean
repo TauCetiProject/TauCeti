@@ -93,7 +93,7 @@ theorem exists_galerkin_L2_rate {A : EuclideanSpace ℝ (Fin d) → Matrix (Fin 
           IsGalerkinSolution A 0 0 f ((T n).lagrangeSubmoduleW1p0 k Ω 2) uh →
           ‖W1p.value ((u : W1p volume Ω 2) - (uh : W1p volume Ω 2))‖ ≤
             C * (T n).meshSize ^ (s + 1) * Wkp.seminorm (s + 1) (s + 1) le_rfl w := by
-  obtain ⟨C₁, hC₁, hdual⟩ := exists_aubinNitsche (σ := σ) hk hA.upper_nonneg
+  obtain ⟨C₁, hC₁, hdual⟩ := exists_aubinNitsche (σ := σ) hk
     (fun _ hx ↦ hA.upper_bound hx) hAm hreg
   obtain ⟨C₂, hC₂, hrate⟩ := exists_galerkin_rate (σ := σ) hsk hA hAm
   refine ⟨C₁ * C₂, mul_nonneg hC₁ hC₂, fun T hT hσ hM f u w hw hu n uh huh ↦ ?_⟩

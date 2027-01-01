@@ -110,7 +110,7 @@ noncomputable def IsFredholm.cokerEquivOfRegularity
     (hreg₂ : ∀ x y, T₂ x = j₂ y → ∃ x₀, i₂ x₀ = x) :
     (F₁ ⧸ T₁.range) ≃ₗ[𝕜] F₂ ⧸ T₂.range :=
   have : CompleteSpace 𝕜 := by let := IsRCLikeNormedField.rclike 𝕜; infer_instance
-  have := hT₁.finiteDimensional_coker_of_regularity hcomm₁ hj₁ hjd₁ hreg₁
+  have := hT₁.finiteDimensional_coker_of_regularity hcomm₁ hj₁ hreg₁
   (LinearMap.cokerEquivOfRegularity hcomm₁ hj₁ hreg₁ (hT₁.range_sup_range_eq_top hjd₁)).symm.trans
     (LinearMap.cokerEquivOfRegularity hcomm₂ hj₂ hreg₂
       (range_sup_range_eq_top_of_isClosed_range hcomm₂ hjd₂ hcl))
@@ -129,7 +129,7 @@ theorem IsFredholm.cokerEquivOfRegularity_mk
     hT₁.cokerEquivOfRegularity hcl hcomm₁ hj₁ hjd₁ hreg₁ hcomm₂ hj₂ hjd₂ hreg₂
       (Submodule.Quotient.mk (j₁ y)) = Submodule.Quotient.mk (j₂ y) := by
   have : CompleteSpace 𝕜 := by let := IsRCLikeNormedField.rclike 𝕜; infer_instance
-  have := hT₁.finiteDimensional_coker_of_regularity hcomm₁ hj₁ hjd₁ hreg₁
+  have := hT₁.finiteDimensional_coker_of_regularity hcomm₁ hj₁ hreg₁
   rw [cokerEquivOfRegularity, LinearEquiv.trans_apply,
     ← LinearMap.cokerEquivOfRegularity_mk hcomm₁ hj₁ hreg₁ (hT₁.range_sup_range_eq_top hjd₁),
     LinearEquiv.symm_apply_apply, LinearMap.cokerEquivOfRegularity_mk]

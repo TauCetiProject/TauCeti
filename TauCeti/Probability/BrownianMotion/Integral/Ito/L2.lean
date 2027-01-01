@@ -196,9 +196,11 @@ theorem IsFilteredPreBrownianReal.tendsto_measure_exists_le_simpleGains_sub_lt
     measure_congr <| hIJ.mono fun ω hω ↦ by simp [hω]
   simp_rw [hset_congr]
   have hMmart (k : ℕ) : Martingale (Finance.simpleGains (τ k) (n k) (a k) W) ℱ P :=
-    hW.martingale.simpleGains (hτ k) (ha k) fun j hj t ↦
-      (hW.martingale_mul_sub_min (hτ k hj.le hj (Nat.le_succ j)) (ha k j hj)
-        ((ha₂ k j hj).integrable one_le_two)).integrable t
+    hW.martingale.simpleGains (hτ k) (ha k) fun j hj ↦ by
+      have hle : τ k j ≤ τ k (j + 1) := hτ k hj.le hj (Nat.le_succ j)
+      simpa only [min_self, min_eq_left hle, Pi.mul_def, Pi.sub_def] using
+        (hW.martingale_mul_sub_min hle (ha k j hj)
+          ((ha₂ k j hj).integrable one_le_two)).integrable (τ k (j + 1))
   have hL2 : Tendsto (fun k ↦ eLpNorm (Finance.simpleGains (τ k) (n k) (a k) W T - J T) 2 P)
       atTop (𝓝 0) := by
     refine hlim.congr fun k ↦ ?_

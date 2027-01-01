@@ -113,7 +113,9 @@ private theorem polarL_apply (δ : (ℝ × ℝ) × (ℝ × ℝ)) : polarL δ = �
 /-- The energy–momentum map `(p_r² / (2m) + U_L(r), L)` of a planar central force in the polar
 canonical coordinates `((r, p_r), (θ, L))`. -/
 private def polarEnergyMomentumMap (m : ℝ) (U : ℝ → ℝ) : (ℝ × ℝ) × (ℝ × ℝ) → Fin 2 → ℝ :=
-  energyMomentumMap (fun y ↦ y.1.2 ^ 2 / (2 * m) + effectivePotential m y.2.2 U y.1.1) polarL
+  energyMomentumCoord ∘
+    energyMomentumMap (fun y ↦ y.1.2 ^ 2 / (2 * m) + effectivePotential m y.2.2 U y.1.1)
+      fun y ↦ LinearMap.toSpanSingleton ℝ ℝ (polarL y)
 
 /-- The differential `δ ↦ (κ δL, δL)` of the polar energy–momentum map at a point of a circular
 orbit, with angular velocity `κ`. -/
@@ -155,13 +157,13 @@ private theorem hasFDerivAt_polarEnergyMomentumMap {U' : ℝ} (hr₀ : r₀ ≠ 
         nsmul_eq_mul, hc, x₀]
       field_simp
       ring
-  exact hasFDerivAt_energyMomentumMap hH' polarL.hasFDerivAt
+  exact hasFDerivAt_energyMomentumCoord_comp hH' polarL.hasFDerivAt
 
 /-- The polar energy–momentum map is `C²` off `r = 0` where the potential is. -/
 private theorem contDiffAt_polarEnergyMomentumMap (hm : m ≠ 0) {y : (ℝ × ℝ) × (ℝ × ℝ)}
     (hr : y.1.1 ≠ 0) (hU : ContDiffAt ℝ 2 U y.1.1) :
     ContDiffAt ℝ 2 (polarEnergyMomentumMap m U) y := by
-  refine contDiffAt_energyMomentumMap_iff.2 ⟨?_, polarL.contDiff.contDiffAt⟩
+  refine contDiffAt_energyMomentumCoord_comp_iff.2 ⟨?_, polarL.contDiff.contDiffAt⟩
   simp only [effectivePotential_apply]
   fun_prop (disch := simp [hm, hr])
 
@@ -229,7 +231,7 @@ private theorem hessianQuadraticForm_polarEnergyMomentumMap (hm : m ≠ 0) (hr�
   have hgP : (fun y ↦ g (y + a)) ∘ P = fun y ↦ l (Pi.single 0 1) *
       (effectivePotential m ℓ U y.1.1 + y.1.2 ^ 2 / (2 * m)) + ℓ * l (Pi.single 1 1) := by
     funext y
-    simp only [g, polarEnergyMomentumMap, comp_energyMomentumMap, Function.comp_apply]
+    simp only [g, polarEnergyMomentumMap, comp_energyMomentumCoord_comp, Function.comp_apply]
     simp [P, a, mul_comm, add_comm, add_left_comm]
   have hcomp := congrArg (· δ) (ContinuousLinearMap.hessianQuadraticForm_comp P hga)
   simp only [QuadraticMap.comp_apply, ContinuousLinearMap.coe_coe, hPδ] at hcomp

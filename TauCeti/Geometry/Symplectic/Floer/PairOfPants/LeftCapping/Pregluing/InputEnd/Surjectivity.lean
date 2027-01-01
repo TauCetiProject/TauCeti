@@ -158,7 +158,6 @@ exists_pos_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueEnd_of
     (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder cappedCylindricalWeight
       (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt z) (G' z y) y)
     (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'L : ∀ z, LipschitzWith N (G' z))
-    (hKs : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) y)
     (hKt : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) y) {C₁ : ℝ}
     (hQ : ∀ᶠ R in atTop, ∃ Q : Lp V p (areaMeasure cappedDomain cappedCylindricalWeight) →L[ℝ]
         W1p V cappedDomain cappedCylindricalWeight p,
@@ -243,6 +242,6 @@ exists_pos_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueEnd_of
     ((eventually_ge_atTop 1).mono fun _ hR1 ↦
       contDiffOn_preglueEnd_one_cappedDomain hx₂ hxp hv hvp hR1 hu)
     hB' hCF hJc (fun _ ↦ hGc) hJ'c (fun _ ↦ hG'c) hJC hJ hJ'K hJ'L (fun _ ↦ hG) (fun _ ↦ hG'K)
-    (fun _ ↦ hG'L) (fun _ ↦ hKs) (fun _ ↦ hKt) hQ hR hw hwF hwj hwlim
+    (fun _ ↦ hG'L) (fun _ ↦ hKt) hQ hR hw hwF hwj hwlim
 
 end TauCeti.SymplecticForm

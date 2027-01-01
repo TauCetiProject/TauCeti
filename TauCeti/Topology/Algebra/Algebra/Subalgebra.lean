@@ -31,8 +31,8 @@ instance instIsTopologicalRing {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
     [TopologicalSpace A] [IsTopologicalRing A] (S : Subalgebra R A) : IsTopologicalRing S :=
   inferInstanceAs (IsTopologicalRing S.toSubring)
 
-/-- If the range of a continuous map generates a dense subalgebra, a directed family
-of subalgebras has dense union as soon as it covers the image of a dense subset. -/
+/-- If the range of a continuous map from a nonempty space generates a dense subalgebra, a directed
+family of subalgebras has dense union as soon as it covers the image of a dense subset. -/
 theorem dense_iUnion_of_dense_adjoin {C D X ι : Type*} [CommSemiring C] [Semiring D]
     [Algebra C D] [TopologicalSpace D] [IsSemitopologicalSemiring D]
     [TopologicalSpace X] [Nonempty X] (S : ι → Subalgebra C D) (hS : Directed (· ≤ ·) S)

@@ -179,7 +179,7 @@ lattice has finite cotype. -/
 theorem maskConst_rademacherMeasure_lt_top_iff_exists_cot_lt_top (hp : 0 < p) :
     maskConst E M rademacherMeasure (.ofReal p) < ∞ ↔
       ∃ q : ℝ≥0∞, 2 ≤ q ∧ q < ∞ ∧ cot E rademacherMeasure q q < ∞ := by
-  refine ⟨fun h ↦ exists_cot_rademacherMeasure_lt_top_of_maskConst_lower_lt_top
+  refine ⟨fun h ↦ exists_cot_lt_top_of_maskConst_lower_lt_top isUnitLaw_rademacherMeasure
     (s := .ofReal p) (by simpa using hp) (maskConst_lower_le.trans_lt h), fun h ↦ ?_⟩
   obtain ⟨q, hq, hc⟩ := exists_cot_ofReal_lt_top h
   exact (maskConst_rademacherMeasure_lt_top_iff hp one_pos).2
@@ -244,7 +244,7 @@ theorem maskConst_phaseLaw_lt_top_iff_exists_cot_lt_top (L : LatticeComplexifica
     (hp : 0 < p) :
     maskConst Z M phaseLaw (.ofReal p) < ∞ ↔
       ∃ q : ℝ≥0∞, 2 ≤ q ∧ q < ∞ ∧ cot Z phaseLaw q q < ∞ := by
-  refine ⟨fun h ↦ exists_cot_phaseLaw_lt_top_of_maskConst_lower_lt_top
+  refine ⟨fun h ↦ exists_cot_lt_top_of_maskConst_lower_lt_top isUnitLaw_phaseLaw
     (s := .ofReal p) (by simpa using hp) (maskConst_lower_le.trans_lt h), fun h ↦ ?_⟩
   obtain ⟨q, hq, hc⟩ := exists_cot_ofReal_lt_top h
   exact (maskConst_lt_top_iff_of_isUnitLaw_or_isStandardGaussianLaw

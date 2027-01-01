@@ -15,6 +15,7 @@ import TauCeti.LinearAlgebra.QuadraticForm.FiniteField
 import TauCeti.LinearAlgebra.QuadraticForm.Arf.ZeroCount
 import TauCeti.LinearAlgebra.QuadraticForm.Hyperbolic
 import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.FiniteField.Basic
+import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.LowRank
 import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Reflection
 import TauCeti.LinearAlgebra.QuadraticForm.Radical
 
@@ -41,10 +42,16 @@ anisotropic (`ε = -1`), the orthogonal group acts transitively on the `q + 1` v
 nonzero norm (by reflections), and the stabilizer of such a vector is the identity and the
 reflection in it, which gives `2 (q + 1)`.
 
+In odd dimension `2m + 1`, a form with trivial quadratic radical has a polar kernel
+of dimension one. Every scalar occurs equally often, so the same recurrence starts
+with the trivial orthogonal group of a line and has no Arf invariant.
+
 ## Main results
 
 * `TauCeti.QuadraticMap.natCard_orthogonalGroup_of_finrank_eq_two_mul_add_two`: the order of
   `O(Q)` in even dimension and characteristic two.
+* `TauCeti.QuadraticMap.natCard_orthogonalGroup_of_finrank_eq_two_mul_add_one`: the order
+  in odd dimension for forms with trivial radical.
 
 ## References
 
@@ -293,5 +300,38 @@ theorem natCard_orthogonalGroup_of_finrank_eq_two_mul_add_two (hQ : Q.polarBilin
     rcases neg_one_pow_eq_or ℤ Q.traceArf.val with hε | hε <;> rw [hε] <;> ring
 
 end Order
+
+/-- Over a finite field of characteristic two, the orthogonal group of a quadratic form
+with trivial radical in dimension `2m + 1` has order `q^(m²) ∏_{i=1}^m (q^(2i) - 1)`. -/
+theorem natCard_orthogonalGroup_of_finrank_eq_two_mul_add_one
+    {K V : Type*} [Field K] [Finite K] [CharP K 2] [AddCommGroup V] [Module K V]
+    {Q : QuadraticForm K V} (hQ : Q.radical = ⊥)
+    {m : ℕ} (hdim : finrank K V = 2 * m + 1) :
+    Nat.card (orthogonalGroup Q) =
+      Nat.card K ^ (m ^ 2) * ∏ i ∈ Finset.range m, (Nat.card K ^ (2 * (i + 1)) - 1) := by
+  induction m generalizing V with
+  | zero =>
+    have : FiniteDimensional K V := Module.finite_of_finrank_eq_succ hdim
+    have : Nontrivial V := Module.nontrivial_of_finrank_eq_succ hdim
+    have hnd := (QuadraticForm.nondegenerate_iff_radical_eq_bot_of_perfectField Q).mpr hQ
+    have hneg : Q.negOrthogonal = 1 :=
+      Subtype.ext (LinearEquiv.ext fun v ↦ by simp [TauCeti.neg_eq_self_of_charTwo K])
+    simp only [pow_two, mul_zero, pow_zero, Finset.range_zero, Finset.prod_empty, mul_one]
+    refine Nat.card_eq_one_iff_exists.mpr ⟨1, fun g ↦ ?_⟩
+    exact (eq_one_or_eq_negOrthogonal_of_finrank_eq_one hnd.ne_zero hdim g).elim id
+      (fun h ↦ h.trans hneg)
+  | succ m ih =>
+    have : FiniteDimensional K V := Module.finite_of_finrank_eq_succ hdim
+    have hnd := (QuadraticForm.nondegenerate_iff_radical_eq_bot_of_perfectField Q).mpr hQ
+    obtain ⟨e, f, -, he, hf, hef⟩ := exists_isotropic_pair_of_radical_eq_bot hQ
+      (QuadraticForm.not_anisotropic_of_finite Q (by omega))
+    have hW := QuadraticForm.finrank_orthogonal_span_pair_add_two Q he hf hef
+    have hreg := hnd.nondegenerate_restrict_orthogonal_span_pair he hf hef
+    rw [natCard_orthogonalGroup_eq_mul hQ he hf hef,
+      Q.natCard_subtype_apply_eq_of_odd_finrank_of_charTwo hQ hdim,
+      ih hreg.radical_eq_bot (by omega), Finset.prod_range_succ,
+      show finrank K V - 2 = 2 * m + 1 by omega,
+      show (m + 1) ^ 2 = (2 * m + 1) + m ^ 2 by ring, pow_add _ (2 * m + 1) (m ^ 2)]
+    ac_rfl
 
 end TauCeti.QuadraticMap

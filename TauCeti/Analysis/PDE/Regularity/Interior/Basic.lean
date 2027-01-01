@@ -215,7 +215,7 @@ theorem UniformlyEllipticOn.exists_norm_le_hasWeakLineDerivOn_gradient_of_eqOn_o
       eLpNorm_indicator_eq_eLpNorm_restrict Omega.isOpen.measurableSet.nullMeasurableSet,
       ← one_mul ‖W1p.gradient u‖]
     exact ENNReal.toReal_le_of_le_ofReal (by positivity) (W1p.eLpNorm_smul_gradient_add_smul_le
-      hψ zero_le_one hN0 (fun x _ => hP x) (fun x _ => hN x) u)
+      hψ.continuous.aestronglyMeasurable (ae_of_all _ hP) (ae_of_all _ hN) u)
   -- On `V`, where `ψ = 1`, the localized solution agrees with `u`.
   have hle : mu.restrict V ≤
       mu.restrict ((⊤ : Opens (EuclideanSpace ℝ ι)) : Set (EuclideanSpace ℝ ι)) :=
