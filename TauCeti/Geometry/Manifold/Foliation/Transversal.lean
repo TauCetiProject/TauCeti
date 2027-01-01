@@ -54,11 +54,14 @@ which are defined for real manifolds.
   (`TauCeti.Foliation.isCompleteTransversal_ofSubmodule_comp_subtypeVal_iff`). For the horizontal
   lines of `ℝ²`, the vertical axis is thus a complete transversal and the segment `{0} × (0, 1)` a
   transversal that is not complete.
-* On a boundaryless `C^m` manifold, transverse slices `v ↦ φ.symm (p, v)` of a `C^m` foliation
-  chart with `m ≠ 0` are transversals
-  (`TauCeti.Foliation.IsFoliationChart.isTransversal_slice`), so on a finite-dimensional
-  boundaryless foliated manifold every point lies on a transversal
-  (`TauCeti.Foliation.exists_isTransversal`, `TauCeti.Foliation.exists_isTransversal_fin`).
+* On a `C^m` manifold whose model has no boundary, transverse slices `v ↦ φ.symm (p, v)` of a `C^m`
+  foliation chart with `m ≠ 0` are transversals
+  (`TauCeti.Foliation.IsFoliationChart.isTransversal_slice`), so on a foliated manifold modelled on
+  a finite-dimensional space without boundary every point lies on a transversal
+  (`TauCeti.Foliation.exists_isTransversal`, `TauCeti.Foliation.exists_isTransversal_fin`). It is
+  not enough that the manifold has no boundary: in codimension `0` a transversal is a map from a
+  discrete space, and a map from a point to an interior point of a half-space is not an immersion
+  in Mathlib's sense.
 * More generally every affine map `z ↦ c + L z`, with `L` injective and with range complementary
   to `S`, is a transversal (`TauCeti.Foliation.isTransversal_ofSubmodule_const_add`); for the lines
   of slope `θ` in `ℝ²` this makes every vertical line `{c} × ℝ` a transversal
@@ -209,8 +212,9 @@ theorem IsTransversal.comp_isLocalDiffeomorph [IsManifold J m N'] {e : N' → N}
 
 /-- Restricting a `C^m` transversal, `m ≠ 0`, to an open subset of its source gives a `C^m`
 transversal. -/
-theorem IsTransversal.comp_subtypeVal [IsManifold J m N] (h : F.IsTransversal J m ι) (hm : m ≠ 0)
+theorem IsTransversal.comp_subtypeVal (h : F.IsTransversal J m ι) (hm : m ≠ 0)
     (U : TopologicalSpace.Opens N) : F.IsTransversal J m (ι ∘ (Subtype.val : U → N)) :=
+  have := h.isSmoothEmbedding.isImmersion.isManifold
   h.comp_isLocalDiffeomorph hm isLocalDiffeomorph_subtype_val Topology.IsEmbedding.subtypeVal
 
 end NormedField
@@ -294,9 +298,9 @@ theorem IsFoliationChart.germ_eq_of_eventually_snd_eq [FiniteDimensional ℝ G]
   exact hinj hhz hgz he
 
 /-- **Transverse slices of a foliation chart are transversals.** In a `C^m` foliation chart `φ`
-of `F` (`m ≠ 0`) on a boundaryless `C^m` manifold, fixing the horizontal coordinate `p` on an open
-subset `U` of transverse coordinates with `{p} × U ⊆ φ.target` gives a `C^m` transversal
-`v ↦ φ.symm (p, v)`. -/
+of `F` (`m ≠ 0`) on a `C^m` manifold whose model has no boundary, fixing the horizontal coordinate
+`p` on an open subset `U` of transverse coordinates with `{p} × U ⊆ φ.target` gives a `C^m`
+transversal `v ↦ φ.symm (p, v)`. -/
 theorem IsFoliationChart.isTransversal_slice [I.Boundaryless] [IsManifold I m M]
     (hφ : F.IsFoliationChart φ) (hm : m ≠ 0) (p : P) (U : TopologicalSpace.Opens Q)
     (hU : ∀ v : U, (p, v.val) ∈ φ.target) :
@@ -382,7 +386,8 @@ theorem exists_isTransversal [FiniteDimensional ℝ E] [I.Boundaryless]
   have : IsManifold I m' M := .of_le (n := n + 1) (hm'n.trans le_self_add)
   have hm'0 : (m' : ℕ∞ω) ≠ 0 := (zero_lt_one.trans_le (by exact_mod_cast hm'1 : (1 : ℕ∞ω) ≤ m')).ne'
   obtain ⟨φ, -, hφ, hx, -⟩ := F.exists_isFoliationChart (P := Fin k → ℝ) (Q := Q) hm'1 hm'n
-    (finrank_fin_fun ℝ) (by simpa [finrank_fin_fun] using hQ) x
+    (finrank_fin_fun ℝ) (by simpa [finrank_fin_fun] using hQ)
+    (BoundarylessManifold.isInteriorPoint (x := x))
   let U : TopologicalSpace.Opens Q :=
     ⟨{v | ((φ x).1, v) ∈ φ.target}, φ.open_target.preimage (continuous_const.prodMk continuous_id)⟩
   refine ⟨U, fun v : U ↦ φ.symm ((φ x).1, v.val), ⟨(φ x).2, φ.map_source hx⟩,
