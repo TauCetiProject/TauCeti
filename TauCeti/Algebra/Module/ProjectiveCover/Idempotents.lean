@@ -29,64 +29,11 @@ classes by corners.
 
 public section
 
-namespace TauCeti
+namespace TauCeti.LabelledCovers
 
 universe u v w
 
-variable {A : Type u} [Ring A] {I : Type w}
-
-/-- Projective covers of a finite family of pairwise nonisomorphic simple modules
-admit simultaneous representatives by orthogonal primitive idempotents. -/
-theorem exists_orthogonalIdempotents_of_isProjectiveCover [Finite I]
-    {L : I → Type*} [∀ i, AddCommGroup (L i)] [∀ i, Module A (L i)]
-    [∀ i, IsSimpleModule A (L i)]
-    {P : I → Type*} [∀ i, AddCommMonoid (P i)] [∀ i, Module A (P i)]
-    {f : ∀ i, P i →ₗ[A] L i} (hf : ∀ i, IsProjectiveCover (f i))
-    (hL : ∀ i j, Nonempty (L i ≃ₗ[A] L j) → i = j) :
-    ∃ e : I → A, OrthogonalIdempotents e ∧ (∀ i, IsPrimitiveIdempotent (e i)) ∧
-      ∀ i, Nonempty (P i ≃ₗ[A] (Ideal.span {e i} : Ideal A)) := by
-  classical
-  let (i : I) := Module.addCommMonoidToAddCommGroup A (M := P i)
-  have h (i : I) : ∃ p : A →ₗ[A] P i, Function.Surjective p := by
-    have := IsSimpleModule.nontrivial A (L i)
-    obtain ⟨x, hx⟩ := exists_ne (0 : L i)
-    obtain ⟨p, -, hp⟩ :=
-      (hf i).exists_surjective (IsSimpleModule.toSpanSingleton_surjective A hx)
-    exact ⟨p, hp⟩
-  choose p hp using h
-  have (i : I) := (hf i).projective
-  -- Lift the coordinate inclusions through the same surjection to get orthogonal projections.
-  choose s hs using fun i ↦ Module.projective_lifting_property (LinearMap.pi p)
-    (LinearMap.single A P i) (surjective_pi_of_isProjectiveCover hf hL hp)
-  have hcomp (i j : I) : p i ∘ₗ s j = LinearMap.proj i ∘ₗ LinearMap.single A P j := by
-    rw [← hs j, ← LinearMap.comp_assoc, LinearMap.proj_pi]
-  have hid (i : I) : p i ∘ₗ s i = LinearMap.id :=
-    (hcomp i i).trans (LinearMap.proj_comp_single_same A P i)
-  let e := fun i ↦ s i (p i 1)
-  have hmul (a : A) (i : I) : a * e i = s i (p i a) := by
-    simpa [e] using (map_smul (s i ∘ₗ p i) a (1 : A)).symm
-  have he : OrthogonalIdempotents e := by
-    refine ⟨fun i ↦ ?_, fun i j hij ↦ ?_⟩
-    · rw [IsIdempotentElem, hmul]
-      exact congrArg (s i) (LinearMap.congr_fun (hid i) (p i 1))
-    · have hzero := (hcomp j i).trans (LinearMap.proj_comp_single_ne A P j i hij.symm)
-      beta_reduce
-      rw [hmul]
-      exact (congrArg (s j) (LinearMap.congr_fun hzero (p i 1))).trans (map_zero _)
-  have hP (i : I) : Nonempty (P i ≃ₗ[A] (Ideal.span {e i} : Ideal A)) := by
-    have hr : LinearMap.range (s i) = (Ideal.span {e i} : Ideal A) := by
-      rw [← LinearMap.range_comp_of_range_eq_top (s i) (LinearMap.range_eq_top.mpr (hp i))]
-      have hproj : s i ∘ₗ p i = LinearMap.toSpanSingleton A A (e i) :=
-        LinearMap.ext fun a ↦ (hmul a i).symm
-      rw [hproj, LinearMap.range_toSpanSingleton, Ideal.submodule_span_eq]
-    exact ⟨(LinearEquiv.ofInjective _ (LinearMap.injective_of_comp_eq_id _ _ (hid i))).trans
-      (LinearEquiv.ofEq _ _ hr)⟩
-  exact ⟨e, he, fun i ↦ isPrimitiveIdempotent_of_isIndecomposableModule (he.idem i)
-    ((hf i).isIndecomposableModule.of_linearEquiv (hP i).some), hP⟩
-
-namespace LabelledCovers
-
-variable (D : LabelledCovers.{u, v} A I)
+variable {A : Type u} [Ring A] {I : Type w} (D : LabelledCovers.{u, v} A I)
 
 /-- A family of labelled covers admits orthogonal primitive idempotents, one for
 each simple label. Finiteness of the labels follows from completeness. -/
@@ -102,13 +49,20 @@ corresponding projective cover annihilates it. -/
 theorem supportedOn_compl_singleton_iff_smul_eq_zero (i : I) {e : A} (he : IsIdempotentElem e)
     (hP : Nonempty (D.P i ≃ₗ[A] (Ideal.span {e} : Ideal A))) (M : ModuleCat.{v} A) :
     D.supportedOn {i}ᶜ M ↔ ∀ x : M, e • x = 0 := by
-  rw [← Module.mem_annihilator, ← TwoSidedIdeal.asIdeal_span_singleton_le_iff,
-    ← Submodule.annihilator_top, Submodule.le_annihilator_iff,
-    ← he.moduleTrace_span_singleton_eq_smul_top, ← Module.trace_eq_of_linearEquiv hP.some,
-    Module.trace_eq_bot_iff]
+  have htrace : Module.trace A (D.P i) M = ⊥ ↔ ∀ x : M, e • x = 0 := by
+    simp only [Module.trace_eq_of_linearEquiv hP.some, he.moduleTrace_span_singleton_eq_smul_top,
+      ← Submodule.le_annihilator_iff, Submodule.annihilator_top,
+      TwoSidedIdeal.asIdeal_span_singleton_le_iff, Module.mem_annihilator]
+  rw [← htrace, Module.trace_eq_bot_iff]
   simp only [supportedOn_iff, Set.mem_compl_iff, Set.mem_singleton_iff, not_not, forall_eq]
-  exact ⟨fun h f ↦ congrArg ModuleCat.Hom.hom (h (ModuleCat.ofHom f)),
-    fun h f ↦ ModuleCat.hom_ext (h f.hom)⟩
+  constructor
+  · intro h f
+    simpa only [ModuleCat.hom_ofHom, ModuleCat.hom_zero] using
+      congrArg ModuleCat.Hom.hom (h (ModuleCat.ofHom f))
+  · intro h f
+    apply ModuleCat.hom_ext
+    rw [ModuleCat.hom_zero]
+    exact h f.hom
 
 variable (s : Set I) [Fintype s] {e : s → A} (he : ∀ i, IsIdempotentElem (e i))
   (hP : ∀ i, Nonempty (D.P i.val ≃ₗ[A] (Ideal.span {e i} : Ideal A)))
@@ -153,6 +107,4 @@ theorem exists_sum_smul_ne_zero_iff (j : I) :
     D.supportedOn_simple_iff]
   simp
 
-end LabelledCovers
-
-end TauCeti
+end TauCeti.LabelledCovers

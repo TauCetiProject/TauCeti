@@ -36,8 +36,6 @@ labelling for the zero ring.
   projective has image outside it.
 * `LabelledCovers.finite` proves that any such family has finitely many labels, even without
   a smallness assumption on the ring.
-* `TauCeti.surjective_pi_of_isProjectiveCover` proves joint surjectivity for any finite
-  family of projective covers of pairwise nonisomorphic simples.
 * `LabelledCovers.exists_fin` takes one simple per Wedderburn block of the radical quotient
   using `IsSemisimpleRing.exists_ringEquiv_pi_matrix_divisionRing` and
   `RingEquiv.exists_simpleSubmodule_quotient_jacobson_of_pi`. It supplies covers via
@@ -305,51 +303,6 @@ theorem finite (C : LabelledCovers.{u, v} R I) : Finite I := by
       ⟨ModuleCat.ofHom p, hne⟩)
     exact hn (by rw [hi, hr n])
   simpa [ModuleCat.ofHom_apply, p] using (ConcreteCategory.congr_hom hp y).symm
-
-/-- Surjections from a common module onto a finite family of projective covers of
-pairwise nonisomorphic simples are jointly surjective. A simple quotient of the product
-can see only one coordinate. The simple modules need not exhaust all isomorphism classes. -/
-theorem _root_.TauCeti.surjective_pi_of_isProjectiveCover [Finite I]
-    {L : I → Type*} [∀ i, AddCommGroup (L i)] [∀ i, Module R (L i)]
-    [∀ i, IsSimpleModule R (L i)]
-    {P : I → Type*} [∀ i, AddCommMonoid (P i)] [∀ i, Module R (P i)]
-    {f : ∀ i, P i →ₗ[R] L i} (hf : ∀ i, IsProjectiveCover (f i))
-    (hL : ∀ i j, Nonempty (L i ≃ₗ[R] L j) → i = j)
-    {M : Type*} [AddCommMonoid M] [Module R M]
-    {p : ∀ i, M →ₗ[R] P i} (hp : ∀ i, Function.Surjective (p i)) :
-    Function.Surjective (LinearMap.pi p) := by
-  classical
-  let (i : I) := Module.addCommMonoidToAddCommGroup R (M := P i)
-  have (i : I) := (hf i).finite
-  rw [← LinearMap.range_eq_top]
-  refine (eq_top_or_exists_le_coatom _).resolve_right ?_
-  rintro ⟨K, hK, hle⟩
-  have := isSimpleModule_iff_isCoatom.mpr hK
-  have := IsSimpleModule.nontrivial R ((∀ i, P i) ⧸ K)
-  let g := fun i ↦ K.mkQ ∘ₗ LinearMap.single R P i
-  have iso (i : I) (hi : g i ≠ 0) : Nonempty (L i ≃ₗ[R] ((∀ j, P j) ⧸ K)) := by
-    obtain ⟨a, ha⟩ := (hf i).exists_comp_eq (g i)
-    exact ⟨LinearEquiv.ofBijective a (LinearMap.bijective_of_ne_zero fun h ↦
-      hi (by rw [← ha, h, LinearMap.zero_comp]))⟩
-  apply LinearMap.ne_zero_of_surjective K.mkQ_surjective
-  refine LinearMap.pi_ext' fun i ↦ ?_
-  rw [LinearMap.zero_comp]
-  by_contra hi
-  -- The simple quotient sees only this coordinate, so it cannot kill the joint image.
-  have hfactor : K.mkQ = g i ∘ₗ LinearMap.proj i := by
-    refine LinearMap.pi_ext' fun j ↦ ?_
-    rw [LinearMap.comp_assoc]
-    by_cases hij : i = j
-    · subst j
-      rw [LinearMap.proj_comp_single_same, LinearMap.comp_id]
-    rw [LinearMap.proj_comp_single_ne _ _ _ _ hij, LinearMap.comp_zero]
-    by_contra hj
-    exact hij (hL i j ⟨(iso i hi).some.trans (iso j hj).some.symm⟩)
-  have hz : K.mkQ ∘ₗ LinearMap.pi p = 0 := LinearMap.range_le_ker_iff.mp (by
-    rw [Submodule.ker_mkQ]
-    exact hle)
-  rw [hfactor, LinearMap.comp_assoc, LinearMap.proj_pi] at hz
-  exact hi ((LinearMap.cancel_right (hp i)).mp (hz.trans (LinearMap.zero_comp _).symm))
 
 section Existence
 
