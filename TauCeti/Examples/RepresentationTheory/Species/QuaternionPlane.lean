@@ -47,6 +47,7 @@ def complexPlaneGenerator (t : ℝ) : ℍ[ℝ] := ⟨0, 1, t, 0⟩
     (complexPlaneGenerator t).imK = 0 := (rfl)
 
 /-- The square of `i + t j` is the negative of its squared norm. -/
+@[simp]
 theorem complexPlaneGenerator_sq (t : ℝ) :
     complexPlaneGenerator t ^ 2 = -((1 + t ^ 2 : ℝ) : ℍ[ℝ]) := by
   simpa [normSq_def'] using sq_eq_neg_normSq.mpr (re_complexPlaneGenerator t)
