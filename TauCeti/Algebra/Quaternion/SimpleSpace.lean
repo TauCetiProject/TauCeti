@@ -7,10 +7,11 @@ module
 
 public import Mathlib.CategoryTheory.Simple
 public import TauCeti.Algebra.Quaternion.ModuleEquivalence
+public import TauCeti.CategoryTheory.Adjunction.Additive
 import Mathlib.Algebra.Category.ModuleCat.Simple
 import Mathlib.RingTheory.SimpleModule.Rank
+import Mathlib.RingTheory.SimpleModule.WedderburnArtin
 import TauCeti.LinearAlgebra.Complex.Finrank
-import TauCeti.RingTheory.SimpleModule.EndOpposite
 
 /-!
 # Simple quaternionic spaces
@@ -29,8 +30,8 @@ square minus one are the spaces of complex dimension two, and they are all isomo
 * `TauCeti.QuaternionicSpace.nonempty_iso_of_simple`: two simple quaternionic spaces are
   isomorphic.
 
-The functor `TauCeti.restrictHamilton` from Hamilton modules to quaternionic spaces is additive.
-It sends the Hamilton quaternions with left multiplication to a simple quaternionic space.
+The functor `TauCeti.restrictHamilton` sends the Hamilton quaternions with left multiplication to
+a simple quaternionic space.
 
 ## References
 
@@ -45,29 +46,6 @@ open CategoryTheory Quaternion
 universe u
 
 namespace TauCeti
-
-/-- Restriction to complex scalars preserves sums of morphisms. -/
-instance : restrictHamilton.{u}.Additive where
-  map_add {M N f g} := by
-    have h (k : M ⟶ N) (y : M) := ModuleCat.Hom.restrictHamilton_map_apply k y
-    have e (y : M) : (f + g) y = f y + g y := by simp
-    -- `restrictScalars` unfolds here: the vectors of `N` and their sums are those of its
-    -- restriction to `ℂ`. No rewrite applies, because the two sides have different carriers.
-    have s (a b : N) : eqToHom N.restrictHamilton_space.symm (a + b) =
-        eqToHom N.restrictHamilton_space.symm a + eqToHom N.restrictHamilton_space.symm b :=
-      map_add (eqToHom N.restrictHamilton_space.symm).hom a b
-    have key (y : M) : ConjLinearSpace.hom (restrictHamilton.map (f + g))
-        (eqToHom M.restrictHamilton_space.symm y) =
-          ConjLinearSpace.hom (restrictHamilton.map f) (eqToHom M.restrictHamilton_space.symm y) +
-          ConjLinearSpace.hom (restrictHamilton.map g)
-            (eqToHom M.restrictHamilton_space.symm y) := by
-      rw [h, e, s, h, h]
-    refine ConjLinearSpace.hom_ext (ModuleCat.hom_ext (LinearMap.ext fun x ↦ ?_))
-    obtain ⟨y, rfl⟩ := (eqToIso M.restrictHamilton_space.symm).toLinearEquiv.surjective x
-    rw [ConjLinearSpace.hom_add, ModuleCat.hom_add, LinearMap.add_apply, Iso.toLinearEquiv_apply,
-      eqToIso.hom]
-    -- `restrictScalars` unfolds again: `y` is a vector of the restriction of `M`.
-    exact key y
 
 namespace QuaternionicSpace
 
@@ -117,13 +95,10 @@ theorem nonempty_iso_of_simple (Y : QuaternionicSpace.{u}) [Simple X] [Simple Y]
     Nonempty (X ≅ Y) := by
   have := X.simple_iff_isSimpleModule.mp ‹_›
   have := Y.simple_iff_isSimpleModule.mp ‹_›
-  have := IsSimpleModule.nontrivial ℍ X.toHamiltonModule
-  have := IsSimpleModule.nontrivial ℍ Y.toHamiltonModule
-  obtain ⟨v, hv⟩ := exists_ne (0 : X.toHamiltonModule)
-  obtain ⟨w, hw⟩ := exists_ne (0 : Y.toHamiltonModule)
-  exact ⟨X.restrictHamiltonIso.symm ≪≫ restrictHamilton.mapIso
-    ((IsSimpleModule.smulEquiv ℍ hv).symm.trans (IsSimpleModule.smulEquiv ℍ hw)).toModuleIso ≪≫
-      Y.restrictHamiltonIso⟩
+  obtain ⟨e⟩ := IsSimpleRing.nonempty_linearEquiv_of_isSimpleModule ℍ X.toHamiltonModule
+    Y.toHamiltonModule
+  exact ⟨X.restrictHamiltonIso.symm ≪≫ restrictHamilton.mapIso e.toModuleIso ≪≫
+    Y.restrictHamiltonIso⟩
 
 end QuaternionicSpace
 
