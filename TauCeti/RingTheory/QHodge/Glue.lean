@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.Patching.ExactSquare
 public import TauCeti.RingTheory.QHodge.NaiveFiltration
 import Mathlib.Tactic.LinearCombination
-import TauCeti.RingTheory.FilteredAlgebra.Localization
 import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.AdicCompletion.Basic
 
@@ -315,29 +314,14 @@ theorem bijective_quotientMap_pullbackFst (H' : IsRationalComparison h' π' c')
   let _ : Algebra (Glue K c') Q' := (c'.pullbackFst _).toAlgebra
   let _ : Algebra (Glue K c') K⟦X⟧ := (c'.pullbackSnd _).toAlgebra
   let _ : Algebra Q' K'⟦X⟧ := c'.toAlgebra
-  -- for these instances the structure maps of the square are the two projections, `c'` and the
-  -- coefficient map
+  let _ : Algebra K⟦X⟧ K'⟦X⟧ := (PowerSeries.map (algebraMap K K')).toAlgebra
   have hfst : algebraMap (Glue K c') Q' = c'.pullbackFst _ := RingHom.algebraMap_toAlgebra _
   have hsnd : algebraMap (Glue K c') K⟦X⟧ = c'.pullbackSnd _ := RingHom.algebraMap_toAlgebra _
-  have hc : algebraMap Q' K'⟦X⟧ = c' := RingHom.algebraMap_toAlgebra _
-  have hmap : algebraMap K⟦X⟧ K'⟦X⟧ = PowerSeries.map (algebraMap K K') :=
-    RingHom.ext (algebraMap_apply'' K')
-  have hcomm : (algebraMap Q' K'⟦X⟧).comp (algebraMap (Glue K c') Q') =
-      (algebraMap K⟦X⟧ K'⟦X⟧).comp (algebraMap (Glue K c') K⟦X⟧) := by
-    rw [hfst, hsnd, hc, hmap, RingHom.pullback_comm_sq]
-  have S : ExactSquare (Glue K c') Q' K⟦X⟧ K'⟦X⟧ := by
-    refine exactSquare_of_bijective_pullbackLift (hc := hcomm)
-      ⟨fun x y hxy ↦ ?_, fun x ↦ ?_⟩ fun z ↦ ?_
-    · have hxy := congr(($hxy : Q' × K⟦X⟧))
-      exact Subtype.ext (by simpa [hfst, hsnd] using hxy)
-    · have hx : c' (x : Q' × K⟦X⟧).1 = PowerSeries.map (algebraMap K K') (x : Q' × K⟦X⟧).2 := by
-        rw [← hc, ← hmap]
-        exact RingHom.mem_pullback.1 x.property
-      exact ⟨⟨x, RingHom.mem_pullback.2 hx⟩, Subtype.ext (by simp [hfst, hsnd])⟩
-    · obtain ⟨y, -, u, -, hyu⟩ := H'.exists_apply_add_map_eq (m := 0) (z := z)
-        (F' := (⊤ : Ideal D').algFiltration) (G := (⊤ : Ideal K).algFiltration)
-        (by simp [Ideal.map_top]) (by simpa [Ideal.map_top] using hK) (by simp)
-      exact ⟨(y, -u), by simpa [hc, hmap] using hyu⟩
+  have S : ExactSquare (Glue K c') Q' K⟦X⟧ K'⟦X⟧ := exactSquare_pullback fun z ↦ by
+    obtain ⟨y, -, u, -, hyu⟩ := H'.exists_apply_add_map_eq (m := 0) (z := z)
+      (F' := (⊤ : Ideal D').algFiltration) (G := (⊤ : Ideal K).algFiltration)
+      (by simp [Ideal.map_top]) (by simpa [Ideal.map_top] using hK) (by simp)
+    exact ⟨(y, -u), by simpa using hyu⟩
   rw [← hfst]
   exact S.bijective_quotientMap (by simpa [hsnd] using hs)
 

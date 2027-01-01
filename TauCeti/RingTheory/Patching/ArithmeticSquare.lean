@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Ideal.Basic
 public import TauCeti.RingTheory.Patching.ExactSquare
-import Mathlib.Data.Nat.Factorization.Induction
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Regular.NatCast
 
@@ -102,9 +100,9 @@ theorem exists_algebraMap_add_intCast_mul_eq_of_primes {I : Ideal R} {I' : ∀ p
   · exact ⟨x, hx, z, hz, by simp⟩
   · exact ⟨x, hx, -z, neg_mem hz, by simp⟩
 
-/-- If the `E p` are torsion-free and `R ⧸ p → E p ⧸ p` is injective for every prime `p`, then
-`R ⧸ n → ∏ E p ⧸ n` is injective for every nonzero natural number `n`. -/
-theorem natCast_dvd_of_primes [∀ p, IsAddTorsionFree (E p)]
+/-- The case of a natural number of `intCast_dvd_of_primes`. The condition on `n` is multiplicative,
+and for a prime `n` it is the hypothesis `h`. -/
+private theorem natCast_dvd_of_primes [∀ p, IsAddTorsionFree (E p)]
     (h : ∀ (p : Nat.Primes) (x : R), ((p : ℕ) : E p) ∣ algebraMap R (E p) x → ((p : ℕ) : R) ∣ x)
     {n : ℕ} (hn : n ≠ 0) : ∀ x, (n : ∀ p, E p) ∣ algebraMap R (∀ p, E p) x → (n : R) ∣ x := by
   induction n using induction_on_primes with
@@ -118,6 +116,17 @@ theorem natCast_dvd_of_primes [∀ p, IsAddTorsionFree (E p)]
     refine mul_dvd_mul_left _ (ih (right_ne_zero_of_mul hn) x
       ⟨z, (isRegular_natCast_of_ne_zero ℓ.prop.ne_zero).left ?_⟩)
     simpa [mul_assoc] using hz
+
+/-- If the `E p` are torsion-free and `R ⧸ p → E p ⧸ p` is injective for every prime `p`, then
+`R ⧸ n → ∏ E p ⧸ n` is injective for every nonzero integer `n`. -/
+theorem intCast_dvd_of_primes [∀ p, IsAddTorsionFree (E p)]
+    (h : ∀ (p : Nat.Primes) (x : R), ((p : ℕ) : E p) ∣ algebraMap R (E p) x → ((p : ℕ) : R) ∣ x)
+    {n : ℤ} (hn : n ≠ 0) : ∀ x, (n : ∀ p, E p) ∣ algebraMap R (∀ p, E p) x → (n : R) ∣ x := by
+  intro x hx
+  have h₁ := Int.cast_dvd_cast (α := ∀ p, E p) _ _ (Int.natAbs_dvd.2 (dvd_refl n))
+  have h₂ := Int.cast_dvd_cast (α := R) _ _ (Int.dvd_natAbs.2 (dvd_refl n))
+  rw [Int.cast_natCast] at h₁ h₂
+  exact h₂.trans (natCast_dvd_of_primes h (Int.natAbs_ne_zero.2 hn) x (h₁.trans hx))
 
 section Localization
 
@@ -167,8 +176,7 @@ theorem exactSquare_pi_primes [IsAddTorsionFree R] [∀ p, IsAddTorsionFree (E p
       (nonZeroDivisors.ne_zero hn) y (by simp [Ideal.mem_pi])
     exact ⟨x, z, by simpa using h⟩
   · rintro _ ⟨n, hn, rfl⟩ x hx
-    have := natCast_dvd_of_primes hi (Int.natAbs_ne_zero.2 (nonZeroDivisors.ne_zero hn)) x
-    obtain h | h := n.natAbs_eq <;> rw [h] at hx ⊢ <;> simpa using this (by simpa using hx)
+    simpa using intCast_dvd_of_primes hi (nonZeroDivisors.ne_zero hn) x (by simpa using hx)
   · -- there is no torsion on either side, as nonzero integers are regular
     rw [Algebra.algebraMapSubmonoid_map_map, (Submodule.eq_bot_iff (Submodule.torsion' R R _)).2 ?_,
       (Submodule.eq_bot_iff (Submodule.torsion' (∀ p, E p) (∀ p, E p) _)).2 ?_]

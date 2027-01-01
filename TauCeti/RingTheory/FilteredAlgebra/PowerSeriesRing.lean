@@ -194,8 +194,7 @@ theorem powerSeries_algFiltration_bot :
   rw [mem_powerSeries_ideal_iff_forall_lt, Ideal.algFiltration_ideal, Ideal.span_singleton_pow,
     Ideal.mem_span_singleton, X_pow_dvd_iff]
   refine forall₂_congr fun k hk ↦ ?_
-  rw [Ideal.algFiltration_ideal, ← Ideal.zero_eq_bot, zero_pow (Nat.sub_ne_zero_of_lt hk),
-    Ideal.zero_eq_bot, Ideal.mem_bot]
+  rw [Ideal.algFiltration_ideal, Ideal.bot_pow (Nat.sub_ne_zero_of_lt hk), Ideal.mem_bot]
 
 end CommSemiring
 

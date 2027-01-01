@@ -50,7 +50,8 @@ Neither `R → R₁` nor `R → R₂` is assumed to be flat.
 * `TauCeti.ExactSquare.lift`, `TauCeti.ExactSquare.ringHom_ext`: an exact square is cartesian. Its
   corner `R` is the ring `RingHom.pullback` (`TauCeti.ExactSquare.bijective_pullbackLift`,
   `TauCeti.ExactSquare.equivPullback`). Conversely, a cartesian square whose difference map is
-  surjective is exact (`TauCeti.exactSquare_of_bijective_pullbackLift`).
+  surjective is exact (`TauCeti.exactSquare_of_bijective_pullbackLift`,
+  `TauCeti.exactSquare_pullback`).
 * `TauCeti.ExactSquare.bijective_quotientMap`: in an exact square `R → R₁`, `R₂ → L`, the map
   `R → R₁` is an isomorphism modulo every `s ∈ R` that becomes invertible in `R₂`.
 * `TauCeti.ExactSquare.powerSeries`: the square of power series rings of an exact square is exact.
@@ -171,6 +172,25 @@ theorem exactSquare_of_bijective_pullbackLift
     · rintro ⟨r, rfl⟩
       simpa using congr($hc r)
   surjective := hs
+
+/-- The pullback `R₁ ×_L R₂` of two ring homomorphisms, with its two projections, is the corner of an
+exact square if every element of `L` is a difference of images of elements of `R₁` and `R₂`. -/
+theorem exactSquare_pullback {R₁ R₂ L : Type*} [CommRing R₁] [CommRing R₂] [CommRing L]
+    {f : R₁ →+* L} {g : R₂ →+* L} (hs : Function.Surjective fun x : R₁ × R₂ ↦ f x.1 - g x.2) :
+    letI := (f.pullbackFst g).toAlgebra
+    letI := (f.pullbackSnd g).toAlgebra
+    letI := f.toAlgebra
+    letI := g.toAlgebra
+    ExactSquare (f.pullback g) R₁ R₂ L := by
+  let _ := (f.pullbackFst g).toAlgebra
+  let _ := (f.pullbackSnd g).toAlgebra
+  let _ := f.toAlgebra
+  let _ := g.toAlgebra
+  refine exactSquare_of_bijective_pullbackLift
+    (hc := by simpa only [RingHom.algebraMap_toAlgebra] using f.pullback_comm_sq g) ?_
+    (by simpa only [RingHom.algebraMap_toAlgebra] using hs)
+  simpa only [RingHom.algebraMap_toAlgebra, RingHom.pullbackLift_pullbackFst_pullbackSnd,
+    RingHom.coe_id] using Function.bijective_id
 
 /-- The corner `R` of an exact square is the pullback of `R₁` and `R₂` over `L`. -/
 noncomputable def ExactSquare.equivPullback (h : ExactSquare R R₁ R₂ L) :

@@ -7,18 +7,21 @@ module
 
 public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import TauCeti.Data.Nat.Prime.Basic
-public import TauCeti.RingTheory.QHodge.Arithmetic
-import Mathlib.NumberTheory.Padics.RingHoms
+public import TauCeti.RingTheory.QHodge.Glue
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
+import TauCeti.RingTheory.Patching.ArithmeticSquare
 
 /-!
 # The glued filtration over the integers
 
-The smallest case of the gluing in `TauCeti.RingTheory.QHodge.Arithmetic`: the ring is `ℤ`, with the
-filtration `F¹ = 0`, and the local deformations are the trivial ones `ℤ_p⟦X⟧` with the `X`-adic
-filtration. The arithmetic square of `ℤ` is exact, and gluing gives `ℤ⟦X⟧` with the `X`-adic
-filtration. The product of the local rings alone would give a deformation of `∏ ℤ_p`, which is not
-`ℤ`.
+The case `D = ℤ` of the gluing in `TauCeti.RingTheory.QHodge.Glue`, for the filtration `F¹ = 0`. The
+arithmetic square of `ℤ` is exact by `TauCeti.RingTheory.Patching.ArithmeticSquare`. Gluing the
+trivial deformation `(∏ ℤ_p)⟦X⟧` of `∏ ℤ_p` with `ℚ⟦X⟧` along this square gives `ℤ⟦X⟧`, and the naive
+filtration of the glued ring is the `X`-adic one. Without the rational corner one only has a
+deformation of `∏ ℤ_p`, which is not `ℤ`.
+
+The product `∏ ℤ_p` is treated as one ring here. The construction of comparison data on a product
+from separate data at each prime, in `TauCeti.RingTheory.QHodge.Arithmetic`, is not used.
 
 ## Main results
 
@@ -84,7 +87,7 @@ theorem comap_glueMapEquiv_naiveFiltration_int :
   cases n with
   | zero => rw [pow_zero, Ideal.one_eq_top, Ideal.map_top, Ideal.comap_top]
   | succ n =>
-    rw [← Ideal.zero_eq_bot, zero_pow n.succ_ne_zero, Ideal.zero_eq_bot, Ideal.map_bot]
+    rw [Ideal.bot_pow n.succ_ne_zero, Ideal.map_bot]
     exact Ideal.comap_bot_of_injective _ (algebraMap ℤ ℚ).injective_int
 
 end TauCeti.QHodge
