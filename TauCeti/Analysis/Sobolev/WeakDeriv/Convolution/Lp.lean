@@ -28,12 +28,13 @@ The kernel need not be smooth or compactly supported. The statement is the bundl
 `W^{1,p} → W^{1,p}` of `TauCeti.Analysis.Sobolev.GraphStep.Convolution`, read through the classes
 in `Lᵖ`.
 
-For a smooth compactly supported kernel `φ` the derivative can instead fall on the kernel, for
+For a `C¹` compactly supported kernel `φ` the derivative can instead fall on the kernel, for
 every `1 ≤ p ≤ ∞` and without assuming that `f` is weakly differentiable: convolution with `φ` on
 `Lᵖ` (`Lp.addConvolutionL`) maps `f` to a function with the weak derivative `(∂ᵥφ) ⋆ f` along `v`
-(`TauCeti.hasWeakLineDerivOn_addConvolutionL`). The convolutions with `φ` and with `∂ᵥφ` commute
-(`TauCeti.commute_addConvolutionL_fderiv`), so the weak derivatives along `v₁, …, vₙ` of the `n`-th
-power of convolution with `φ` are the products of the convolutions with the `∂_{vᵢ}φ`
+(`TauCeti.hasWeakLineDerivOn_addConvolutionL`). For a smooth kernel `φ` the convolutions with `φ`
+and with `∂ᵥφ` commute (`TauCeti.commute_addConvolutionL_fderiv`), so the weak derivatives along
+`v₁, …, vₙ` of the `n`-th power of convolution with `φ` are the products of the convolutions with
+the `∂_{vᵢ}φ`
 (`TauCeti.hasWeakIteratedLineDerivOn_addConvolutionL_pow`).
 -/
 
@@ -86,24 +87,24 @@ section SmoothKernel
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
 
 omit [μ.IsNegInvariant] in
-/-- **The weak derivative of a mollification on `Lᵖ`.** For a smooth compactly supported kernel `φ`
+/-- **The weak derivative of a mollification on `Lᵖ`.** For a `C¹` compactly supported kernel `φ`
 and `u ∈ Lᵖ`, `1 ≤ p ≤ ∞`, the convolution `φ ⋆ u` has the weak derivative `(∂ᵥφ) ⋆ u` along `v`
 on the whole space. -/
-theorem hasWeakLineDerivOn_addConvolutionL {φ : E → ℝ} (hφ : ContDiff ℝ (⊤ : ℕ∞) φ)
+theorem hasWeakLineDerivOn_addConvolutionL {φ : E → ℝ} (hφ : ContDiff ℝ 1 φ)
     (hφc : HasCompactSupport φ) (v : E) (hk : Integrable φ μ)
     (hk' : Integrable (fun x ↦ fderiv ℝ φ x v) μ) (u : Lp F p μ) :
     HasWeakLineDerivOn μ ⊤ (Lp.addConvolutionL μ p (hk.toL1 _) u)
       (Lp.addConvolutionL μ p (hk'.toL1 _) u) v := by
   have hu : LocallyIntegrable u μ := (Lp.memLp u).locallyIntegrable Fact.out
   have hc : ContDiff ℝ 1 (φ ⋆[lsmul ℝ ℝ, μ] (u : E → F)) :=
-    hφc.contDiff_convolution_left _ (hφ.of_le (by simp)) hu
+    hφc.contDiff_convolution_left _ hφ hu
   have h := (hc.contDiffOn (s := (⊤ : Opens E))).hasWeakFDerivOn_fderiv (μ := μ)
     |>.hasWeakLineDerivOn v
   refine (h.congr_ae ?_).congr_ae_deriv ?_
   · exact ae_restrict_of_ae (Lp.coeFn_addConvolutionL_toL1 hk u).symm
   · refine ae_restrict_of_ae ?_
     filter_upwards [Lp.coeFn_addConvolutionL_toL1 hk' u] with x hx
-    rw [hx, hφc.fderiv_convolution_left_apply _ (hφ.of_le (by simp)) hu]
+    rw [hx, hφc.fderiv_convolution_left_apply _ hφ hu]
 
 omit [μ.IsNegInvariant] in
 /-- For a smooth compactly supported kernel `φ`, convolution with `∂ᵥφ` on `Lᵖ` commutes with
@@ -116,7 +117,7 @@ theorem commute_addConvolutionL_fderiv {φ : E → ℝ} (hφ : ContDiff ℝ (⊤
   refine ContinuousLinearMap.ext fun u ↦ Lp.ext ?_
   have hloc (w : Lp F p μ) : LocallyIntegrable w μ := (Lp.memLp w).locallyIntegrable Fact.out
   have h := (hasWeakLineDerivOn_top_iff_convolution (hloc _) (hloc _)).1
-    (hasWeakLineDerivOn_addConvolutionL hφ hφc v hk hk' u) φ hφ hφc
+    (hasWeakLineDerivOn_addConvolutionL (hφ.of_le (by simp)) hφc v hk hk' u) φ hφ hφc
   exact (Lp.coeFn_addConvolutionL_toL1 hk' _).trans
     ((Filter.EventuallyEq.of_eq h).trans (Lp.coeFn_addConvolutionL_toL1 hk _).symm)
 
@@ -137,8 +138,8 @@ theorem hasWeakIteratedLineDerivOn_addConvolutionL_pow {φ : E → ℝ}
   | succ n ih =>
     have hcomm := ((commute_addConvolutionL_fderiv (F := F) (p := p) hφ hφc (v 0) hk
       (hk' (v 0))).pow_right n).eq
-    have h1 := hasWeakLineDerivOn_addConvolutionL hφ hφc (v 0) hk (hk' (v 0))
-      ((Lp.addConvolutionL μ p (hk.toL1 _) ^ n) u)
+    have h1 := hasWeakLineDerivOn_addConvolutionL (hφ.of_le (by simp)) hφc (v 0) hk
+      (hk' (v 0)) ((Lp.addConvolutionL μ p (hk.toL1 _) ^ n) u)
     rw [← mul_apply_eq_comp, ← mul_apply_eq_comp, hcomm, ← pow_succ'] at h1
     have h := HasWeakIteratedLineDerivOn.cons h1 (ih (Fin.tail v)
       (Lp.addConvolutionL μ p ((hk' (v 0)).toL1 _) u))
