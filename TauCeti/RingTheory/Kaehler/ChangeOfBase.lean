@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import Mathlib.RingTheory.Etale.Kaehler
+import TauCeti.RingTheory.Kaehler.UnramifiedBase
 import TauCeti.RingTheory.Kaehler.BaseChange
 
 /-!
@@ -21,23 +22,10 @@ open scoped KaehlerDifferential
 
 namespace KaehlerDifferential
 
-variable (R S A : Type*) [CommRing R] [CommRing S] [CommRing A]
-  [Algebra R S] [Algebra R A] [Algebra S A] [IsScalarTower R S A]
-
-/-- Passing through a formally unramified intermediate base leaves the module of
-Kähler differentials unchanged. -/
-theorem bijective_map_of_formallyUnramified [Algebra.FormallyUnramified R S] :
-    Function.Bijective (map R S A A) := by
-  refine ⟨?_, map_surjective R S A⟩
-  rw [injective_iff_map_eq_zero]
-  intro x hx
-  obtain ⟨y, hy⟩ := (exact_mapBaseChange_map R S A x).mp hx
-  rw [← hy, Subsingleton.elim y 0, map_zero]
-
-variable (B : Type*) [CommRing B] [Algebra A B] [Algebra R B] [Algebra S B]
+variable (R S A B : Type*) [CommRing R] [CommRing S] [CommRing A] [CommRing B]
+  [Algebra R S] [Algebra R A] [Algebra A B] [Algebra R B] [Algebra S B]
   [IsScalarTower R A B] [IsScalarTower R S B]
 
-omit [Algebra S A] [IsScalarTower R S A] in
 /-- The comparison of differentials is bijective when the algebra map is formally
 étale and the map of coefficient rings is formally unramified. -/
 theorem bijective_liftBaseChange_map_of_formallyEtale
@@ -47,10 +35,8 @@ theorem bijective_liftBaseChange_map_of_formallyEtale
       (map R S A B).liftBaseChange B :=
     TauCeti.kaehlerBaseChange_linearMap_ext fun a ↦ by simp
   rw [← he]
-  refine (bijective_map_of_formallyUnramified R S B).comp ?_
-  have hmap : (⇑(tensorKaehlerEquivOfFormallyEtale R A B)) = ⇑(mapBaseChange R A B) :=
-    funext fun x ↦ tensorKaehlerEquivOfFormallyEtale_apply R A B x
-  rw [← hmap]
-  exact (tensorKaehlerEquivOfFormallyEtale R A B).bijective
+  refine (map_bijective_of_formallyUnramified_base R S B).comp ?_
+  rw [TauCeti.mapBaseChange_eq_liftBaseChange]
+  exact isBaseChange_of_formallyEtale R A B
 
 end KaehlerDifferential

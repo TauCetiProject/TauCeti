@@ -42,6 +42,37 @@ open TensorProduct
 
 namespace TauCeti.ModuleConnection
 
+private theorem exists_horizontal_numerator_of_dvd
+    {R A T B Ω Ω' M : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+    [CommSemiring T] [CommSemiring B] [Algebra T B] [Algebra A B]
+    [AddCommMonoid Ω] [Module A Ω] [Module R Ω]
+    [AddCommMonoid Ω'] [Module B Ω'] [Module T Ω']
+    [AddCommMonoid M] [Module A M] {d : Derivation R A Ω} (c : ModuleConnection d M)
+    (d' : Derivation T B Ω') (φ : B ⊗[A] Ω ≃ₗ[B] Ω')
+    (hφ : ∀ a, φ.toLinearMap ((1 : B) ⊗ₜ[A] d a) = d' (algebraMap A B a))
+    (U : Submonoid A) [IsLocalization U B] (g : A →* A)
+    (hg : ∀ s ∈ U, s ∣ g s) (hU : ∀ s ∈ U, d (g s) = 0)
+    {x : B ⊗[A] M} (hx : c.baseChange d' φ.toLinearMap hφ x = 0) :
+    ∃ m, c m = 0 ∧ ∃ s ∈ U, g s • x = (1 : B) ⊗ₜ[A] m := by
+  obtain ⟨⟨m, s, hs⟩, h⟩ := IsLocalizedModule.surj U (TensorProduct.mk A B M 1) x
+  simp only [Submonoid.mk_smul, TensorProduct.mk_apply] at h
+  obtain ⟨a, ha⟩ := hg s hs
+  have hm : g s • x = (1 : B) ⊗ₜ[A] (a • m) := by
+    rw [ha, mul_comm, mul_smul, h, ← tmul_smul]
+  have hconn : c.baseChange d' φ.toLinearMap hφ (g s • x) = 0 := by
+    rw [← algebraMap_smul B (g s) x, leibniz, ← hφ, hU s hs, tmul_zero, map_zero,
+      tmul_zero, add_zero, hx, smul_zero]
+  rw [hm, baseChange_tmul, d'.map_one_eq_zero, tmul_zero, add_zero] at hconn
+  have h0 : (1 : B) ⊗ₜ[A] c (a • m) = 0 := by
+    simpa using (φ.lTensor (B ⊗[A] M)).map_eq_zero_iff.mp hconn
+  obtain ⟨⟨t, ht⟩, hz⟩ :=
+    (IsLocalizedModule.eq_zero_iff U (TensorProduct.mk A B (M ⊗[A] Ω) 1)).mp h0
+  rw [Submonoid.mk_smul] at hz
+  refine ⟨g t • a • m, ?_, t * s, U.mul_mem ht hs, ?_⟩
+  · obtain ⟨b, hb⟩ := hg t ht
+    rw [leibniz, hU t ht, tmul_zero, add_zero, hb, mul_comm, mul_smul, hz, smul_zero]
+  · rw [map_mul, mul_smul, hm, ← tmul_smul]
+
 /-- Let `d : A → Ω` and `d' : B → Ω'` be derivations with a compatible isomorphism
 `φ : B ⊗[A] Ω ≃ₗ[B] Ω'`, where `B` is a localization of `A` at `S`. If `n ≠ 0` is zero in `A`, a
 section of the pullback connection on `B ⊗[A] M` is horizontal if and only if it is `m / s ^ n` for
@@ -60,22 +91,10 @@ theorem baseChange_apply_eq_zero_iff_of_isLocalization {R A T B Ω Ω' M : Type*
     rw [← algebraMap_smul B (s ^ n) y, leibniz, ← hφ, d.map_pow_eq_zero_of_natCast_eq_zero hnA,
       tmul_zero, map_zero, tmul_zero, add_zero]
   constructor
-  · intro hx
-    obtain ⟨⟨m, s, hsS⟩, h⟩ := IsLocalizedModule.surj S (TensorProduct.mk A B M 1) x
-    simp only [Submonoid.mk_smul, TensorProduct.mk_apply] at h
-    have hm : s ^ n • x = (1 : B) ⊗ₜ[A] (s ^ (n - 1) • m) := by
-      rw [← pow_sub_one_mul hn, mul_smul, tmul_smul, h]
-    have h0 : (1 : B) ⊗ₜ[A] c (s ^ (n - 1) • m) = 0 := by
-      have h1 := hs s x
-      rw [hx, smul_zero, hm, baseChange_tmul, d'.map_one_eq_zero, tmul_zero, add_zero] at h1
-      simpa using (φ.lTensor (B ⊗[A] M)).map_eq_zero_iff.mp h1
-    obtain ⟨⟨t, htS⟩, ht⟩ :=
-      (IsLocalizedModule.eq_zero_iff S (TensorProduct.mk A B (M ⊗[A] Ω) 1)).mp h0
-    rw [Submonoid.mk_smul] at ht
-    refine ⟨t ^ n • s ^ (n - 1) • m, ?_, t * s, S.mul_mem htS hsS, ?_⟩
-    · rw [leibniz, d.map_pow_eq_zero_of_natCast_eq_zero hnA, tmul_zero, add_zero,
-        ← pow_sub_one_mul hn, mul_smul, ht, smul_zero]
-    · rw [mul_pow, mul_smul, hm, ← tmul_smul]
+  · exact c.exists_horizontal_numerator_of_dvd d' φ hφ S (powMonoidHom n)
+      (fun s _ ↦ ⟨s ^ (n - 1), by
+        rw [powMonoidHom_apply, mul_comm, pow_sub_one_mul hn]⟩)
+      (fun s _ ↦ d.map_pow_eq_zero_of_natCast_eq_zero hnA s)
   · rintro ⟨m, hm, s, hsS, h⟩
     have h1 := hs s x
     rw [h, baseChange_tmul, hm, d'.map_one_eq_zero] at h1
@@ -112,21 +131,8 @@ theorem exists_horizontal_numerator_of_baseChange_apply_eq_zero
     (U : Submonoid A) [IsLocalization U B] (hU : ∀ u ∈ U, d u = 0)
     {x : B ⊗[A] M} (hx : c.baseChange d' φ.toLinearMap hφ x = 0) :
     ∃ (m : M), c m = 0 ∧ ∃ s ∈ U, s • x = (1 : B) ⊗ₜ[A] m := by
-  obtain ⟨⟨m, s, hsU⟩, h⟩ := IsLocalizedModule.surj U (TensorProduct.mk A B M 1) x
-  simp only [Submonoid.mk_smul, TensorProduct.mk_apply] at h
-  have hconn : c.baseChange d' φ.toLinearMap hφ (s • x) =
-      algebraMap A B s • c.baseChange d' φ.toLinearMap hφ x := by
-    rw [← algebraMap_smul B s x, leibniz, ← hφ, hU s hsU, tmul_zero, map_zero,
-      tmul_zero, add_zero]
-  rw [h, hx, smul_zero, baseChange_tmul, d'.map_one_eq_zero, tmul_zero, add_zero] at hconn
-  have h0 : (1 : B) ⊗ₜ[A] c m = 0 := by
-    simpa using (φ.lTensor (B ⊗[A] M)).map_eq_zero_iff.mp hconn
-  obtain ⟨⟨t, htU⟩, ht⟩ :=
-    (IsLocalizedModule.eq_zero_iff U (TensorProduct.mk A B (M ⊗[A] Ω) 1)).mp h0
-  rw [Submonoid.mk_smul] at ht
-  refine ⟨t • m, ?_, t * s, U.mul_mem htU hsU, ?_⟩
-  · rw [leibniz, hU t htU, tmul_zero, add_zero, ht]
-  · rw [mul_smul, h, ← tmul_smul]
+  exact c.exists_horizontal_numerator_of_dvd d' φ hφ U (MonoidHom.id A)
+    (fun s _ ↦ dvd_rfl) hU hx
 
 /-- If horizontal sections span after localization at denominators killed by the derivation,
 one denominator carries the entire finite module into the span of horizontal sections. -/

@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.LinearAlgebra.Span.Basic
+
 public import TauCeti.RingTheory.Connection.Basic
 
 /-!
@@ -168,15 +170,8 @@ theorem IsHorizontal.span_horizontal_eq_top_of_surjective
     {f : M →ₗ[A] N} (hf : c.IsHorizontal c' f) (hs : Function.Surjective f)
     (h : Submodule.span A {m : M | c m = 0} = ⊤) :
     Submodule.span A {n : N | c' n = 0} = ⊤ := by
-  have he := congrArg (Submodule.map f) h
-  rw [Submodule.map_span, Submodule.map_top, LinearMap.range_eq_top.mpr hs] at he
-  refine top_le_iff.mp ?_
-  rw [← he]
-  apply Submodule.span_mono
-  rintro _ ⟨m, hm, rfl⟩
-  have hz : c m = 0 := hm
-  have hz' : c' (f m) = 0 := by
-    rw [(isHorizontal_iff ..).mp hf, hz, map_zero]
-  exact hz'
+  have he := Submodule.span_image_eq_top_of_surjective h hs
+  refine top_le_iff.mp (he ▸ Submodule.span_mono (Set.image_subset_iff.2 fun m hm ↦ ?_))
+  exact ((isSemilinearHorizontal_id_iff c c' f).mpr hf).apply_eq_zero hm
 
 end TauCeti.ModuleConnection

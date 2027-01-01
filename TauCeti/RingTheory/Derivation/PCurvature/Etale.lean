@@ -5,11 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Connection.Flat
-
-import TauCeti.RingTheory.Connection.BaseChange.Curvature
-import TauCeti.RingTheory.Derivation.PCurvature.Semilinear
-
 public import TauCeti.RingTheory.Derivation.FormallyEtale
 public import TauCeti.RingTheory.Derivation.PCurvature.BaseChange
 
@@ -64,26 +59,5 @@ theorem pCurvature_baseChange_extendOfIsLocalization (S : Submonoid A) [IsLocali
         (((Algebra.linearMap A B).compDer D).extendOfIsLocalization S) =
       (c.pCurvature p D).baseChange B :=
   pCurvature_baseChange c p D _ fun a ↦ by simp
-
-/-- All `p`-curvatures vanish before a faithfully flat formally étale pullback if and only
-if they vanish after pullback, for a flat connection with finitely presented differentials. -/
-theorem forall_pCurvature_baseChange_eq_zero_iff_of_formallyEtale (hc : c.IsFlat)
-    [Algebra.FormallyEtale A B] [Module.FaithfullyFlat A B]
-    [Module.FinitePresentation A Ω[A⁄R]] :
-    (∀ D : Derivation R B B, (c.baseChange (KaehlerDifferential.D R B)
-      ((KaehlerDifferential.map R R A B).liftBaseChange B)
-        (fun a ↦ by simp)).pCurvature p D = 0) ↔
-    ∀ D : Derivation R A A, c.pCurvature p D = 0 := by
-  refine ⟨fun h D ↦ (pCurvature_baseChange_eq_zero_iff c p D
-    (((Algebra.linearMap A B).compDer D).extendOfFormallyEtale B)
-      (fun a ↦ by simp)).mp (h _), ?_⟩
-  intro h
-  have hs : Submodule.span B (Set.range fun D : Derivation R A A ↦
-      ((Algebra.linearMap A B).compDer D).extendOfFormallyEtale B) = ⊤ :=
-    Derivation.span_range_extendOfFormallyEtale_eq_top
-  refine (hc.baseChange_of_formallyEtale (B := B)).pCurvature_eq_zero_of_span_derivation_eq_top
-    p hs ?_
-  rintro _ ⟨D, rfl⟩
-  rw [pCurvature_baseChange_extendOfFormallyEtale, h, LinearMap.baseChange_zero]
 
 end TauCeti.ModuleConnection
