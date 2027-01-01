@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.ModelTheory.BackAndForth.Equivalence
-public import TauCeti.Data.Set.Card
-import TauCeti.Data.Fin.Tuple.Basic
+public import TauCeti.ModelTheory.BackAndForth.Unary
 
 /-!
 # Back-and-forth equivalence of pure sets
@@ -49,45 +47,6 @@ open FirstOrder Fin Set
 
 variable {M : Type w} {N : Type w'} {n : ℕ} {a : Fin n → M} {b : Fin n → N}
 
-/-- Truncating at `t + 1` and then at `t` is truncating at `t`. -/
-private theorem min_min_add_one (c t : ℕ∞) : min (min c (t + 1)) t = min c t := by
-  rw [min_assoc, min_eq_right le_self_add]
-
-/-- The forth step for pure sets: if the numbers of fresh elements agree up to `t + 1`, then
-every element of `M` has a match in `N` repeating the same entries, after which the numbers of
-fresh elements agree up to `t`. The level `t = ⊤` compares the numbers themselves. -/
-private theorem exists_forth (hab : ∀ i j, a i = a j ↔ b i = b j) {t : ℕ∞}
-    (h : min (range a)ᶜ.encard (t + 1) = min (range b)ᶜ.encard (t + 1)) (x : M) :
-    ∃ y : N, (∀ i, a i = x ↔ b i = y) ∧
-      min (range (snoc a x))ᶜ.encard t = min (range (snoc b y))ᶜ.encard t := by
-  by_cases hx : x ∈ range a
-  · obtain ⟨i₀, rfl⟩ := hx
-    refine ⟨b i₀, fun i => hab i i₀, ?_⟩
-    rw [range_snoc, range_snoc, insert_eq_of_mem (mem_range_self i₀),
-      insert_eq_of_mem (mem_range_self i₀), ← min_min_add_one, h, min_min_add_one]
-  · rw [← encard_compl_insert_add_one hx] at h
-    obtain ⟨y, hy⟩ : (range b)ᶜ.Nonempty := by
-      rw [← one_le_encard_iff_nonempty]
-      calc (1 : ℕ∞) ≤ min ((insert x (range a))ᶜ.encard + 1) (t + 1) :=
-            le_min le_add_self le_add_self
-        _ ≤ (range b)ᶜ.encard := h ▸ min_le_left _ _
-    refine ⟨y, fun i => iff_of_false (fun hi => hx ⟨i, hi⟩) fun hi => hy ⟨i, hi⟩, ?_⟩
-    rw [← encard_compl_insert_add_one hy, min_add_add_right, min_add_add_right] at h
-    simpa only [range_snoc] using ENat.add_left_injective_of_ne_top ENat.one_ne_top h
-
-/-- The converse of the forth step at a fresh element: a match repeating the same entries,
-after which the numbers of fresh elements agree up to `t`, shows that they agreed up to
-`t + 1` before. -/
-private theorem min_encard_add_one_eq_of_snoc {x : M} {y : N} (hx : x ∉ range a)
-    (hxy : ∀ i, a i = x ↔ b i = y) {t : ℕ∞}
-    (h : min (range (snoc a x))ᶜ.encard t = min (range (snoc b y))ᶜ.encard t) :
-    min (range a)ᶜ.encard (t + 1) = min (range b)ᶜ.encard (t + 1) := by
-  have hy : y ∉ range b := fun ⟨i, hi⟩ => hx ⟨i, (hxy i).mpr hi⟩
-  rw [← encard_compl_insert_add_one hx, ← encard_compl_insert_add_one hy, min_add_add_right,
-    min_add_add_right]
-  simp only [range_snoc] at h
-  rw [h]
-
 variable [Language.empty.Structure M] [Language.empty.Structure N]
 
 /-- Tuples of pure sets have the same atomic type exactly when they have the same equality
@@ -97,22 +56,19 @@ theorem sameAtomicType_empty_iff (a : Fin n → M) (b : Fin n → N) :
   rw [sameAtomicType_iff]
   exact and_iff_left fun r => isEmptyElim r
 
+/-- The empty language has only one unary profile, realized by every element. -/
+private theorem setOf_unaryProfile_empty_eq (p : Set (Language.empty.Relations 1)) :
+    {z : M | Language.empty.unaryProfile z = p} = univ :=
+  eq_univ_of_forall fun _ => Subsingleton.elim _ _
+
 /-- Tuples of pure sets with the same equality pattern and the same number of elements outside
 their ranges are back-and-forth equivalent at every level. -/
 theorem bfEquiv_empty_of_encard_compl_range_eq (hab : ∀ i j, a i = a j ↔ b i = b j)
     (h : (range a)ᶜ.encard = (range b)ᶜ.encard) (α : Ordinal.{o}) :
     BFEquiv (L := Language.empty) α n a b := by
-  induction α using Ordinal.limitRecOn generalizing n with
-  | zero => exact BFEquiv.zero.mpr ((sameAtomicType_empty_iff a b).mpr hab)
-  | add_one α ih =>
-    have h' : min (range a)ᶜ.encard (⊤ + 1) = min (range b)ᶜ.encard (⊤ + 1) := by simpa
-    refine (BFEquiv.add_one α a b).mpr ⟨ih hab h, fun x => ?_, fun y => ?_⟩
-    · obtain ⟨y, hxy, hm⟩ := exists_forth hab h' x
-      exact ⟨y, ih (forall_snoc_eq_iff_snoc_eq.mpr ⟨hab, hxy⟩) (by simpa using hm)⟩
-    · obtain ⟨x, hxy, hm⟩ := exists_forth (fun i j => (hab i j).symm) h'.symm y
-      exact ⟨x, ih (forall_snoc_eq_iff_snoc_eq.mpr ⟨hab, fun i => (hxy i).symm⟩)
-        (by simpa using hm.symm)⟩
-  | limit α hα ih => exact (BFEquiv.limit hα a b).mpr fun β hβ => ih β hβ hab h
+  refine ((sameAtomicType_empty_iff a b).mpr hab).bfEquiv_of_encard_unaryProfile_eq ?_ α
+  intro p
+  simpa only [setOf_unaryProfile_empty_eq, ← compl_eq_univ_sdiff] using h
 
 /-- Tuples of pure sets are back-and-forth equivalent at a finite level `k` exactly when they
 have the same equality pattern and the numbers of elements outside their ranges agree after
@@ -121,29 +77,8 @@ theorem bfEquiv_empty_natCast_iff (k : ℕ) (a : Fin n → M) (b : Fin n → N) 
     BFEquiv (L := Language.empty) (k : Ordinal.{o}) n a b ↔
       (∀ i j, a i = a j ↔ b i = b j) ∧
         min (range a)ᶜ.encard k = min (range b)ᶜ.encard k := by
-  induction k generalizing n with
-  | zero => simp [sameAtomicType_empty_iff]
-  | succ k ih =>
-    rw [Nat.cast_succ, BFEquiv.add_one]
-    simp only [ih, forall_snoc_eq_iff_snoc_eq, Nat.cast_succ]
-    constructor
-    · rintro ⟨⟨hab, -⟩, hforth, hback⟩
-      refine ⟨hab, ?_⟩
-      by_cases hA : (range a)ᶜ.Nonempty
-      · obtain ⟨x, hx⟩ := hA
-        obtain ⟨y, ⟨-, hxy⟩, hm⟩ := hforth x
-        exact min_encard_add_one_eq_of_snoc hx hxy hm
-      by_cases hB : (range b)ᶜ.Nonempty
-      · obtain ⟨y, hy⟩ := hB
-        obtain ⟨x, ⟨-, hxy⟩, hm⟩ := hback y
-        exact (min_encard_add_one_eq_of_snoc hy (fun i => (hxy i).symm) hm.symm).symm
-      simp [not_nonempty_iff_eq_empty.mp hA, not_nonempty_iff_eq_empty.mp hB]
-    · rintro ⟨hab, hm⟩
-      refine ⟨⟨hab, by rw [← min_min_add_one, hm, min_min_add_one]⟩, fun x => ?_, fun y => ?_⟩
-      · obtain ⟨y, hxy, hm'⟩ := exists_forth hab hm x
-        exact ⟨y, ⟨hab, hxy⟩, hm'⟩
-      · obtain ⟨x, hxy, hm'⟩ := exists_forth (fun i j => (hab i j).symm) hm.symm y
-        exact ⟨x, ⟨hab, fun i => (hxy i).symm⟩, hm'.symm⟩
+  simp only [bfEquiv_natCast_iff_of_unary, sameAtomicType_empty_iff, setOf_unaryProfile_empty_eq,
+    ← compl_eq_univ_sdiff, forall_const]
 
 /-- From level `ω` on, tuples of pure sets are back-and-forth equivalent exactly when they have
 the same equality pattern and the same number of elements outside their ranges. -/
@@ -151,11 +86,8 @@ theorem bfEquiv_empty_iff_of_omega0_le {α : Ordinal.{o}} (hα : Ordinal.omega0 
     (a : Fin n → M) (b : Fin n → N) :
     BFEquiv (L := Language.empty) α n a b ↔
       (∀ i j, a i = a j ↔ b i = b j) ∧ (range a)ᶜ.encard = (range b)ᶜ.encard := by
-  refine ⟨fun h => ?_, fun h => bfEquiv_empty_of_encard_compl_range_eq h.1 h.2 α⟩
-  have hk (k : ℕ) := (bfEquiv_empty_natCast_iff k a b).mp
-    (h.mono ((Ordinal.natCast_lt_omega0 k).le.trans hα))
-  refine ⟨(hk 0).1, ENat.eq_of_forall_natCast_le_iff fun k => ?_⟩
-  simp only [← min_eq_left_iff, min_comm (k : ℕ∞), (hk k).2]
+  simp only [bfEquiv_iff_of_omega0_le_of_unary hα, sameAtomicType_empty_iff,
+    setOf_unaryProfile_empty_eq, ← compl_eq_univ_sdiff, forall_const]
 
 /-- The empty tuples of two pure sets are back-and-forth equivalent at a finite level `k`
 exactly when the sizes of the sets agree after truncation at `k`. -/

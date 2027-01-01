@@ -112,8 +112,8 @@ theorem isTrueStage_iff_forall_notMem_fresh (hA : Monotone A) :
     IsTrueStage A s a ↔ a ∈ fresh A s ∧ ∀ t, s < t → ∀ b ≤ a, b ∉ fresh A t := by
   refine and_congr_right fun _ => ⟨fun h t hst b hba hb => ?_, fun h b hb hba => ?_⟩
   · exact (mem_fresh.1 hb).2 (hA (Nat.succ_le_of_lt hst) (h b (mem_stageLimit_of_mem_fresh hb) hba))
-  · exact (limit_agrees_of_no_fresh_below hA (u := a + 1)
-      (fun t ht z hz => h t ht z (Nat.lt_succ_iff.1 hz)) b (Nat.lt_succ_of_le hba)).2 hb
+  · exact (mem_iff_mem_stageLimit_of_forall_notMem_fresh (fun _ hr => hA hr.le)
+      (fun t ht => h t ht b hba)).2 hb
 
 namespace IsTrueStage
 
@@ -139,31 +139,27 @@ theorem lt_of_lt (hA : Monotone A) (h : IsTrueStage A s a) (h' : IsTrueStage A s
 
 end IsTrueStage
 
-/-- **An infinite enumerated set has true stages beyond every stage.** The witness is the least
-enumerated number not yet in the stage `A t`. -/
+/-- **A monotone enumeration of an infinite set has true stages beyond every stage.** The witness is
+the least enumerated number not yet in the stage `A t`. -/
 theorem exists_isTrueStage_ge (hA : Monotone A) (hinf : (stageLimit A).Infinite) (t : ℕ) :
     ∃ s, t ≤ s ∧ ∃ a, IsTrueStage A s a := by
   have hne : (stageLimit A \ ↑(A t)).Nonempty := (hinf.sdiff (A t).finite_toSet).nonempty
   have hx := Nat.sInf_mem hne
-  obtain ⟨s, hs⟩ := exists_mem_fresh_of_mem_stageLimit hx.1 fun h0 => hx.2 (hA (Nat.zero_le t) h0)
-  have hts : t ≤ s := by
-    by_contra! h
-    exact hx.2 (hA (Nat.succ_le_of_lt h) (mem_fresh.1 hs).1)
+  obtain ⟨s, hts, hs⟩ := exists_ge_mem_fresh_of_mem_stageLimit (fun _ hr => hA hr.le) hx.1
+    (Finset.mem_coe.not.1 hx.2)
   refine ⟨s, hts, _, hs, fun b hb hbx => ?_⟩
   by_cases hbt : b ∈ A t
   · exact hA (hts.trans (Nat.le_succ s)) hbt
   · rw [le_antisymm hbx (Nat.sInf_le ⟨hb, hbt⟩)]
     exact (mem_fresh.1 hs).1
 
-/-- An enumeration has true stages beyond every stage exactly when it enumerates an infinite
-set. -/
+/-- A monotone enumeration has true stages beyond every stage exactly when it enumerates an
+infinite set. -/
 theorem stageLimit_infinite_iff_forall_exists_isTrueStage_ge (hA : Monotone A) :
-    (stageLimit A).Infinite ↔ ∀ t, ∃ s, t ≤ s ∧ ∃ a, IsTrueStage A s a := by
-  refine ⟨exists_isTrueStage_ge hA, fun h hfin => ?_⟩
-  -- a finite enumerated set lies in one stage, after which no witness can enter
-  obtain ⟨s₀, hs₀⟩ := exists_stageLimit_subset_of_finite hA.directed_le hfin
-  obtain ⟨s, hs, a, ha⟩ := h s₀
-  exact (mem_fresh.1 ha.1).2 (hA hs (hs₀ ha.mem_stageLimit))
+    (stageLimit A).Infinite ↔ ∀ t, ∃ s, t ≤ s ∧ ∃ a, IsTrueStage A s a :=
+  ⟨exists_isTrueStage_ge hA, fun h =>
+    (stageLimit_infinite_iff_forall_exists_fresh_nonempty hA).2 fun t =>
+      (h t).imp fun _ ⟨hts, a, ha⟩ => ⟨hts, a, ha.mem_fresh⟩⟩
 
 /-- An infinite enumerated set has infinitely many true stages. -/
 theorem infinite_setOf_isTrueStage (hA : Monotone A) (hinf : (stageLimit A).Infinite) :
@@ -318,9 +314,9 @@ theorem use_le_of_mem_current (hA : Monotone A) (hK : HatConvention A K)
 
 end IsTrueStage
 
-/-- Beyond every stage there is a stage at which every current commitment of a family obeying the
-hat convention is permanent: a true stage if the enumerated set is infinite, and any stage after
-the enumeration has stopped otherwise. -/
+/-- Under monotone stages, beyond every stage there is a stage at which every current commitment of
+a family obeying the hat convention is permanent: a true stage if the enumerated set is infinite,
+and any stage after the enumeration has stopped otherwise. -/
 theorem exists_ge_forall_mem_current_permanent (hA : Monotone A) (hK : HatConvention A K)
     (t : ℕ) : ∃ s, t ≤ s ∧ ∀ c ∈ Current A K s, Permanent A c.stage c.use := by
   by_cases hinf : (stageLimit A).Infinite
@@ -328,9 +324,10 @@ theorem exists_ge_forall_mem_current_permanent (hA : Monotone A) (hK : HatConven
     exact ⟨s, hts, fun c hc => h.permanent_of_mem_current hA hK hc⟩
   · -- the finite enumerated set lies in one stage, after which surviving means permanent
     have hfin := Set.not_infinite.1 hinf
-    obtain ⟨s₀, hs₀⟩ := exists_stageLimit_subset_of_finite hA.directed_le hfin
+    obtain ⟨s₀, hs₀⟩ := (stageLimit_finite_iff hA.directed_le).1 hfin
     refine ⟨max t s₀, le_max_left _ _, fun c hc => (permanent_iff_limit_agrees hA).2 fun b hb =>
-      ⟨fun hl => (hc.2.2 b hb).1 (hA ((le_max_right t s₀).trans (Nat.le_succ _)) (hs₀ hl)),
+      ⟨fun hl => (hc.2.2 b hb).1
+        (hA ((le_max_right t s₀).trans (Nat.le_succ _)) (Finset.mem_coe.1 (hs₀ ▸ hl))),
         fun h' => subset_stageLimit A _ h'⟩⟩
 
 /-- **The column lemma.** Let `B` be enumerated monotonically, and suppose that each number of

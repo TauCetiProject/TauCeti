@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Subfunctor.Basic
+public import Mathlib.CategoryTheory.Subfunctor.Image
 public import TauCeti.Algebra.Category.CommAlgCat.Perfect
 
 /-!
@@ -44,6 +45,9 @@ given by conditions on points.
 * `TauCeti.FunctorOfPoints.Perfect.IsFieldwiseEmbedding.of_exists_ideal` and
   `TauCeti.FunctorOfPoints.Perfect.isFieldwiseEmbedding_ι_of_exists_ideal`: injective maps whose
   image is given by a locally closed condition are fieldwise embeddings.
+* `TauCeti.FunctorOfPoints.Perfect.IsFieldwiseEmbedding.inf` and
+  `TauCeti.FunctorOfPoints.Perfect.IsFieldwiseEmbedding.preimage`: the condition passes to
+  intersections and preimages of subfunctors.
 
 ## References
 
@@ -263,6 +267,25 @@ theorem isFieldwiseEmbedding_ι_iff {G : Subfunctor F} : IsFieldwiseEmbedding G.
     exact y.property
   · rintro K L hK hL φ x ⟨y, hy⟩
     exact ⟨⟨x, h hK hL φ x (hy ▸ y.property)⟩, rfl⟩
+
+omit [Fact p.Prime] in
+/-- If the inclusions of two subfunctors are fieldwise embeddings, so is that of their
+intersection. -/
+theorem IsFieldwiseEmbedding.inf {G G' : Subfunctor F} (hG : IsFieldwiseEmbedding G.ι)
+    (hG' : IsFieldwiseEmbedding G'.ι) : IsFieldwiseEmbedding (G ⊓ G').ι :=
+  isFieldwiseEmbedding_ι_iff.2 fun hK hL φ x hx ↦ by
+    rw [Subfunctor.min_obj, Set.mem_inter_iff] at hx ⊢
+    exact ⟨isFieldwiseEmbedding_ι_iff.1 hG hK hL φ x hx.1,
+      isFieldwiseEmbedding_ι_iff.1 hG' hK hL φ x hx.2⟩
+
+omit [Fact p.Prime] in
+/-- If the inclusion of a subfunctor `G` of `F` is a fieldwise embedding, so is that of its
+preimage under any natural map `f : F' ⟶ F`. -/
+theorem IsFieldwiseEmbedding.preimage {F' : PerfectFpAlgCat.{w} p R ⥤ Type v} {G : Subfunctor F}
+    (hG : IsFieldwiseEmbedding G.ι) (f : F' ⟶ F) : IsFieldwiseEmbedding (G.preimage f).ι :=
+  isFieldwiseEmbedding_ι_iff.2 fun hK hL φ x hx ↦ by
+    rw [Subfunctor.preimage_obj, Set.mem_preimage, NatTrans.naturality_apply] at hx
+    exact isFieldwiseEmbedding_ι_iff.1 hG hK hL φ (f.app _ x) hx
 
 omit [Fact p.Prime] in
 /-- The inclusion of a subfunctor `G` of `F` is a fieldwise embedding if for every `x ∈ F(A)` there

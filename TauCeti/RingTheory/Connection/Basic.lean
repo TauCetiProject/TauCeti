@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.LinearAlgebra.TensorProduct.Associator
 public import Mathlib.RingTheory.Derivation.Basic
+import TauCeti.LinearAlgebra.Span.AddMonoidHom
 
 /-!
 # Connections on modules
@@ -18,7 +19,9 @@ Kähler derivation gives ordinary algebraic connections. Taking its composite wi
 of the differentials allows the same construction to be used for divided power differentials.
 
 A linear map between modules with connection is *horizontal* when it commutes with the
-connections. More generally, for a ring homomorphism `g : A → B`, a `g`-semilinear map of
+connections. It suffices to check this on a spanning set
+(`TauCeti.ModuleConnection.isHorizontal_iff_of_span_eq_top`).
+More generally, for a ring homomorphism `g : A → B`, a `g`-semilinear map of
 one-forms `φ : Ω → Ω'` and connections relative to derivations `d : A → Ω` and `d' : B → Ω'`, a
 `g`-semilinear map `f : M → N` is horizontal along `φ` when `∇' (f m) = (f ⊗ φ) (∇ m)`
 (`TauCeti.ModuleConnection.IsSemilinearHorizontal`). This covers maps over a change of base ring,
@@ -214,6 +217,20 @@ def IsHorizontal (c : ModuleConnection d M) (c' : ModuleConnection d N) (f : M �
 /-- A pointwise test for horizontality. -/
 theorem isHorizontal_iff (c : ModuleConnection d M) (c' : ModuleConnection d N) (f : M →ₗ[A] N) :
     c.IsHorizontal c' f ↔ ∀ m, c' (f m) = f.rTensor Ω (c m) := Iff.rfl
+
+/-- A linear map commutes with the connections if it does so on a spanning set.
+The generators need not themselves be horizontal. -/
+theorem isHorizontal_iff_of_span_eq_top (c : ModuleConnection d M) (c' : ModuleConnection d N)
+    (f : M →ₗ[A] N) {s : Set M} (hs : Submodule.span A s = ⊤) :
+    c.IsHorizontal c' f ↔ ∀ m ∈ s, c' (f m) = f.rTensor Ω (c m) := by
+  rw [isHorizontal_iff]
+  refine ⟨fun h m _ ↦ h m, fun h m ↦ ?_⟩
+  refine DFunLike.congr_fun (AddMonoidHom.ext_of_span_eq_top hs
+    (f := c'.toAddMonoidHom.comp f.toAddMonoidHom)
+    (g := (f.rTensor Ω).toAddMonoidHom.comp c.toAddMonoidHom) ?_) m
+  intro a x hx
+  simp only [AddMonoidHom.comp_apply, toAddMonoidHom_apply, LinearMap.toAddMonoidHom_coe,
+    map_smul, leibniz, h x hx, map_add, LinearMap.rTensor_tmul]
 
 @[simp]
 theorem isHorizontal_id (c : ModuleConnection d M) : c.IsHorizontal c LinearMap.id := by

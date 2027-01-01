@@ -81,6 +81,9 @@ the full variable type is infinite.
 * `Finsupp.degree_eq_zero_add_tail`, `Finsupp.degree_tail_of_apply_zero`,
   `Finsupp.unique_single_degree`: `degree α = α 0 + degree α.tail`, vanishing at `0` preserves
   degree under `tail`, and in one variable `γ = single default γ.degree`.
+* `Finsupp.eq_of_comp_succAbove_eq_of_degree_eq`, `Finsupp.degree_equivFunOnFinite_symm_insertNth`:
+  a function on `Fin (n + 1)` is determined by its degree and its values away from `i`, and
+  inserting the value `x` at `i` adds `x` to the degree.
 * `Finsupp.mapDomain_apply_eq_degree`: pushed forward to a type with a single element,
   a finitely supported function takes its degree as value.
 * `Finsupp.prod_pow_sumElim`: splitting variables splits the weighted product into two factors.
@@ -312,6 +315,25 @@ theorem degree_eq_zero_add_tail {n : ℕ} {M : Type*} [AddCommMonoid M] (γ : Fi
 `α`. -/
 theorem degree_tail_of_apply_zero {n : ℕ} {M : Type*} [AddCommMonoid M] {α : Fin (n + 1) →₀ M}
     (hα : α 0 = 0) : α.tail.degree = α.degree := by rw [degree_eq_zero_add_tail α, hα, zero_add]
+
+/-- A finitely supported function on `Fin (n + 1)` is determined by its degree and its values away
+from `i`. -/
+theorem eq_of_comp_succAbove_eq_of_degree_eq {n : ℕ} {M : Type*} [AddCommMonoid M]
+    [IsRightCancelAdd M] (i : Fin (n + 1)) {a b : Fin (n + 1) →₀ M}
+    (h : equivFunOnFinite.symm (a ∘ i.succAbove) = equivFunOnFinite.symm (b ∘ i.succAbove))
+    (hd : a.degree = b.degree) : a = b := by
+  have h' (j : Fin n) : a (i.succAbove j) = b (i.succAbove j) :=
+    congrFun (equivFunOnFinite.symm.injective h) j
+  simp only [degree_eq_sum, Fin.sum_univ_succAbove _ i, h', add_left_inj] at hd
+  ext j
+  exact Fin.succAboveCases i hd h' j
+
+/-- Inserting the value `x` at `i` into a finitely supported function on `Fin n` adds `x` to its
+degree. -/
+theorem degree_equivFunOnFinite_symm_insertNth {n : ℕ} {M : Type*} [AddCommMonoid M]
+    (i : Fin (n + 1)) (x : M) (b : Fin n →₀ M) :
+    (equivFunOnFinite.symm (i.insertNth x b : Fin (n + 1) → M)).degree = x + b.degree := by
+  simp [degree_eq_sum, Fin.sum_insertNth]
 
 /-- In a single variable, any finitely supported function equals `single default γ.degree`. -/
 theorem unique_single_degree {σ M : Type*} [Unique σ] [AddCommMonoid M] (γ : σ →₀ M) :

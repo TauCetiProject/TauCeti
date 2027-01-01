@@ -44,14 +44,6 @@ theorem measureReal_univ : specMeasure.real Set.univ = 3 := by
   norm_num at h
   exact h
 
-private theorem integrable_pow (n : ℕ) : Integrable (fun x : ℝ ↦ x ^ n) specMeasure := by
-  rw [specMeasure_def]
-  exact IsHermitian.integrable_vectorSpectralMeasure _ _ _
-
-private theorem encard_support : specMeasure.support.encard = (3 : ℕ) := by
-  rw [← ncard_support_specMeasure, specMeasure_def,
-    (IsHermitian.finite_support_vectorSpectralMeasure _ _).cast_ncard_eq]
-
 private theorem integral_real (f : ℝ → ℝ) : ∫ x, f x ∂specMeasure = f 1 + f 2 + f 4 := by
   exact_mod_cast (integral_ofReal (𝕜 := ℂ) (f := f)).symm.trans (integral_specMeasure _)
 
@@ -74,7 +66,8 @@ theorem beta_one : beta specMeasure 1 = 14 / 9 := by
     monic_one_eq]
   norm_num
 
-private theorem monic_two_eq :
+/-- The monic orthogonal polynomial of degree `2`, in the form of its recurrence. -/
+theorem monic_two_eq :
     monic specMeasure 2 = (X - C (59 / 21)) * (X - C (7 / 3)) - C (14 / 9) := by
   rw [monic_eq_monicThreeTerm_of_le_encard integrable_pow (by rw [encard_support]; norm_num),
     monicThreeTerm_two, alpha_zero, alpha_one, beta_one]

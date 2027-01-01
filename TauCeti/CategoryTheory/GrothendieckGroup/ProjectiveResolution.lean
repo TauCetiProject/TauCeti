@@ -50,7 +50,8 @@ theorem** in the projective case.
   the horseshoe lemma, iterated.
 * `TauCeti.ExactStructure.map_eulerClassFullSubcategory_eq_of`: in the exact `K₀` of the objects
   of finite `P`-dimension the alternating class of a resolution of `X` is `[X]`.
-* `TauCeti.ExactStructure.resolutionEquiv`, `TauCeti.ExactStructure.resolutionEquiv_of` and
+* `TauCeti.ExactStructure.resolutionEquiv`, `TauCeti.ExactStructure.resolutionEquiv_apply`,
+  `TauCeti.ExactStructure.resolutionEquiv_of` and
   `TauCeti.ExactStructure.resolutionEquiv_symm_of`: **the resolution theorem**. The inclusion of
   the full subcategory on `P` into the objects admitting a finite `P`-resolution induces an
   isomorphism on exact `K₀`, whose inverse is the Euler class.
@@ -399,6 +400,12 @@ noncomputable def resolutionEquiv :
     rw [AddMonoidHom.coe_comp, Function.comp_apply, E.eulerHom_of, AddMonoidHom.id_apply,
       E.eulerClassOf_eq hproj Y.property ((E.admitsFiniteResolution_iff P).mp Y.property).some,
       E.map_eulerClassFullSubcategory_eq_of hproj]
+
+/-- The resolution equivalence is induced by the inclusion of the full subcategory on `P`. -/
+theorem resolutionEquiv_apply (x : ExactK0 (E.fullSubcategory P hP)) :
+    E.resolutionEquiv hproj x = ExactK0.map _ (E.isConflationExact_ιOfLE hP
+      (E.isExtensionClosed_admitsFiniteResolution hproj) (E.le_admitsFiniteResolution P)) x :=
+  (rfl)
 
 /-- The forward map of the resolution equivalence sends a `P`-object to its class in the full
 subcategory of objects admitting a finite `P`-resolution. -/

@@ -38,10 +38,11 @@ variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
 
 variable {ι : Type*}
 
+omit [Algebra R A] in
 /-- Applying a coefficient map preserves every Laurent pole bound. -/
-theorem map_mem_piLattice {a : ℤ} {v : ι → R⸨X⸩}
+theorem map_mem_piLattice {φ : R →+* A} {a : ℤ} {v : ι → R⸨X⸩}
     (hv : v ∈ piLattice R ι a) :
-    (fun i ↦ HahnSeries.mapRingHom (algebraMap R A) (v i)) ∈ piLattice A ι a :=
+    (fun i ↦ HahnSeries.mapRingHom φ (v i)) ∈ piLattice A ι a :=
   mem_piLattice_iff.mpr fun i ↦ mapRingHom_mem_lattice _ (mem_piLattice_iff.mp hv i)
 
 /-- The scalar extension of a coordinate lattice is the coordinate lattice with the same

@@ -10,8 +10,8 @@ public import TauCeti.RepresentationTheory.Induction.Mackey.Irreducible
 /-!
 # Endomorphisms of induced representations
 
-Induction gives an injective algebra homomorphism from the endomorphisms of a
-finite-dimensional subgroup representation to the endomorphisms of its induction.
+For a finite-index subgroup, induction gives an injective algebra homomorphism from the
+endomorphisms of a finite-dimensional representation to the endomorphisms of its induction.
 When all nonidentity Mackey intertwining spaces vanish, this homomorphism is an
 isomorphism. This identifies the algebra structure over arbitrary fields, including
 nonsplitting fields.
@@ -22,7 +22,7 @@ under induction when the other Mackey terms vanish. No semisimplicity hypothesis
 needed for the comparison itself.
 
 The construction uses `TauCeti.indFDRepMap` and the characteristic-free natural-number
-formula `TauCeti.finrank_hom_indFDRep_mackey_erase`.
+formula `FDRep.finrank_hom_indFDRep_mackey_erase`.
 
 ## References
 
@@ -38,11 +38,11 @@ namespace FDRep
 
 universe u
 
-variable {k G : Type u} [Field k] [Group G] {H : Subgroup G}
+variable {k G : Type u} [Field k] [Group G] {H : Subgroup G} [H.FiniteIndex]
 
 /-- If all nonidentity double cosets are Mackey disjoint, every endomorphism of the induced
 representation is induced from a unique endomorphism of the original representation. -/
-theorem indEndAlgHom_bijective [Finite G] (A : FDRep k H)
+theorem indEndAlgHom_bijective (A : FDRep k H)
     (h : ∀ D : DoubleCoset.Quotient (H : Set G) (H : Set G),
       D ≠ DoubleCoset.mk H H 1 → MackeyDisjoint A D.out) :
     Function.Bijective A.indEndAlgHom := by
@@ -53,7 +53,7 @@ theorem indEndAlgHom_bijective [Finite G] (A : FDRep k H)
   have hdim : Module.finrank k (End A) = Module.finrank k (End (indFDRep A)) := by
     rw [(End.linearEquiv (R := k) (X := A)).finrank_eq,
       (End.linearEquiv (R := k) (X := indFDRep A)).finrank_eq,
-      finrank_hom_indFDRep_mackey_erase]
+      A.finrank_hom_indFDRep_mackey_erase A]
     simp only [mackeyDisjoint_iff_finrank_eq_zero] at h
     rw [Finset.sum_eq_zero (fun D hD ↦ h D (Finset.mem_erase.mp hD).1), add_zero]
   exact ⟨A.indEndAlgHom_injective,
@@ -62,7 +62,7 @@ theorem indEndAlgHom_bijective [Finite G] (A : FDRep k H)
 
 /-- With no nonidentity Mackey intertwiners, induction identifies the actual endomorphism
 algebras, over any coefficient field. -/
-noncomputable def indEndAlgEquiv [Finite G] (A : FDRep k H)
+noncomputable def indEndAlgEquiv (A : FDRep k H)
     (h : ∀ D : DoubleCoset.Quotient (H : Set G) (H : Set G),
       D ≠ DoubleCoset.mk H H 1 → MackeyDisjoint A D.out) :
     CategoryTheory.End A ≃ₐ[k] CategoryTheory.End (indFDRep A) :=
@@ -70,7 +70,7 @@ noncomputable def indEndAlgEquiv [Finite G] (A : FDRep k H)
 
 /-- The endomorphism algebra comparison acts by induction on underlying intertwiners. -/
 @[simp]
-theorem indEndAlgEquiv_asHom [Finite G] (A : FDRep k H)
+theorem indEndAlgEquiv_asHom (A : FDRep k H)
     (h : ∀ D : DoubleCoset.Quotient (H : Set G) (H : Set G),
       D ≠ DoubleCoset.mk H H 1 → MackeyDisjoint A D.out) (f : CategoryTheory.End A) :
     (A.indEndAlgEquiv h f).asHom = indFDRepMap f.asHom := by
@@ -79,7 +79,7 @@ theorem indEndAlgEquiv_asHom [Finite G] (A : FDRep k H)
 /-- The inverse algebra comparison recovers the unique subgroup endomorphism inducing a given
 endomorphism of the induced representation. -/
 @[simp]
-theorem indFDRepMap_indEndAlgEquiv_symm_asHom [Finite G] (A : FDRep k H)
+theorem indFDRepMap_indEndAlgEquiv_symm_asHom (A : FDRep k H)
     (h : ∀ D : DoubleCoset.Quotient (H : Set G) (H : Set G),
       D ≠ DoubleCoset.mk H H 1 → MackeyDisjoint A D.out)
     (f : CategoryTheory.End (indFDRep A)) :

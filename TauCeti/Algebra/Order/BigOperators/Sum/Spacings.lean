@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Order.Monoid.Canonical.Defs
 public import Mathlib.Algebra.Order.Sub.Unbundled.Basic
 public import Mathlib.Data.Finset.Max
 public import TauCeti.Order.LeftStep
+import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Tactic.Abel
 import TauCeti.Data.Finset.Basic
 
@@ -21,9 +22,14 @@ A finite set in a canonically ordered additive monoid determines consecutive int
 starting at zero. Their lengths telescope to the largest element, with the empty set
 giving a total length of zero.
 
-More generally, for positive levels in a linearly ordered additive monoid with
+For positive levels in a linearly ordered additive monoid with
 `ExistsAddOfLE`, the widths can be chosen to recover every level by partial sums
 (`Finset.exists_pos_sum_ite_le_eq`).
+
+More generally, in a linear order with a bottom element, let `φ` be a function of two points with
+`φ ⊥ ⊥ = 0`. The sum over the points `d` of a finite set `s` of the terms `φ (s.leftStep d) d`,
+where `s.leftStep d` is the previous point, is the sum of `φ` over the consecutive pairs of the
+increasing enumeration of `insert ⊥ s` (`Finset.sum_leftStep_eq_sum_range`).
 
 In an additive commutative group the increments of any function between the consecutive points of a
 finite set telescope in the same way. `Finset.sum_sub_leftStep` states this for the points strictly
@@ -86,6 +92,27 @@ theorem exists_pos_sum_ite_le_eq {R : Type*} [AddCommMonoid R] [LinearOrder R]
       simp [(hmax u hu).le, hne u hu]
     · rw [ite_eq_right (hmax t ht).not_ge, zero_add]
       exact (sum_congr rfl fun u hu ↦ by rw [update_of_ne (hne u hu)]).trans (he t ht)
+
+/-- Let `u 0 < u 1 < ⋯ < u n` be the points of `insert ⊥ s`, and let `φ` be a function of two points
+with `φ ⊥ ⊥ = 0`. The sum over `d ∈ s` of `φ` at the left step of `d` and at `d` is the sum of `φ`
+over the consecutive points `u i` and `u (i + 1)`. -/
+theorem sum_leftStep_eq_sum_range {ι M : Type*} [LinearOrder ι] [OrderBot ι] [AddCommMonoid M]
+    (s : Finset ι) {u : ℕ → ι} {n : ℕ} (hu : StrictMonoOn u (Set.Iic n))
+    (hus : u '' Set.Iic n = insert ⊥ (s : Set ι)) {φ : ι → ι → M} (hφ : φ ⊥ ⊥ = 0) :
+    ∑ d ∈ s, φ (s.leftStep d) d = ∑ i ∈ range n, φ (u i) (u (i + 1)) := by
+  have hu0 : u 0 = ⊥ := by
+    obtain ⟨m, hm, h⟩ := hus.ge (Set.mem_insert ⊥ _)
+    exact le_bot_iff.1 ((hu.monotoneOn n.zero_le hm m.zero_le).trans_eq h)
+  have himg : insert ⊥ s = (range (n + 1)).image u := coe_injective <| by
+    rw [coe_insert, ← hus, coe_image, Nat.range_succ_eq_Iic, coe_Iic]
+  calc ∑ d ∈ s, φ (s.leftStep d) d
+    _ = ∑ d ∈ insert ⊥ s, φ (s.leftStep d) d :=
+      (sum_insert_of_eq_zero_if_notMem fun _ ↦ by rw [leftStep_bot, hφ]).symm
+    _ = ∑ i ∈ range (n + 1), φ (s.leftStep (u i)) (u i) := by
+      rw [himg, sum_image (by rw [Nat.range_succ_eq_Iic, coe_Iic]; exact hu.injOn)]
+    _ = ∑ i ∈ range n, φ (u i) (u (i + 1)) := by
+      rw [sum_range_succ', hu0, leftStep_bot, hφ, add_zero]
+      exact sum_congr rfl fun i hi ↦ by rw [s.leftStep_eq_of_strictMonoOn hu hus (mem_range.1 hi)]
 
 /-- **Telescoping along a finite set stopped at `t`.** The increments of `f` between each point of
 `s` strictly below `t` and its strict predecessor in `insert ⊥ s`, together with the last increment
