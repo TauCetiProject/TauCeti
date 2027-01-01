@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.SemilinearGroup.OneDimensional
-public import TauCeti.LinearAlgebra.AffineSpace.AffineGroup.Scalar
+public import TauCeti.LinearAlgebra.AffineSpace.AffineGroup.Subgroups
 import TauCeti.LinearAlgebra.LinearIndependent.Automorphisms
 
 /-!
@@ -19,7 +19,7 @@ We realize `AΓL₁(K)` as the preimage of `ΓL₁(K)` under the linear-part
 homomorphism of the affine group over ℤ. This gives the usual description
 by maps `x ↦ a * σ x + b` and exhibits the sharply doubly transitive subgroup
 of maps `x ↦ a * x + b`, identified with `TauCeti.AffineGroup K` by
-`TauCeti.AffineGroup.mulEquivComapLinearHom`.
+`TauCeti.AffineGroup.mulEquivComapLinearHom` in `AffineGroup/Scalar.lean`.
 -/
 
 public section

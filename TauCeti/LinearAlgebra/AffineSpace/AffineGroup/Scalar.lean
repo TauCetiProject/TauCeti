@@ -109,8 +109,9 @@ end TauCeti.AffineGroup
 
 namespace TauCeti
 
-/-- An affine group whose linear parts contain all scalars acts doubly transitively
-on an affine line. -/
+/-- If a group `H` of additive automorphisms of a line contains all nonzero scalar
+multiplications, then the group of all ℤ-affine automorphisms with linear part in `H`
+acts doubly transitively on any affine space over that line. -/
 theorem isMultiplyPretransitive_two_comap_linearHom_of_scalarInt_le
     {K V P : Type*} [DivisionRing K] [AddCommGroup V] [Module K V] [AddTorsor V P]
     (hV : Module.finrank K V = 1) {H : Subgroup (V ≃ₗ[ℤ] V)} (hH : scalarInt K V ≤ H) :
