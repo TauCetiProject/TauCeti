@@ -225,19 +225,11 @@ theorem exists_fg_le_map_of_le_map {R S : Type*} [Semiring R] [Semiring S] {f : 
 commutativity or surjectivity assumptions. -/
 theorem map_mul_eq_map_of_map_eq_top {R S : Type*} [Semiring R] [Semiring S] {f : R →+* S}
     {I J : Ideal R} (hI : I.map f = ⊤) : (I * J).map f = J.map f := by
-  refine le_antisymm (map_mono Ideal.mul_le_right) (map_le_iff_le_comap.mpr fun x hx ↦ ?_)
-  have h1 : (1 : S) ∈ I.map f := hI ▸ Submodule.mem_top
-  have hmul : ∀ y ∈ I.map f, y * f x ∈ (I * J).map f := by
-    intro y hy
-    induction hy using Submodule.span_induction with
-    | mem _ h =>
-      obtain ⟨a, ha, rfl⟩ := h
-      rw [← map_mul]
-      exact mem_map_of_mem f (mul_mem_mul ha hx)
-    | zero => simp
-    | add _ _ _ _ ha hb => rw [add_mul]; exact add_mem ha hb
-    | smul s _ _ ha => rw [smul_eq_mul, mul_assoc]; exact Ideal.mul_mem_left _ s ha
-  simpa only [mem_comap, one_mul] using hmul 1 h1
+  refine le_antisymm (map_mono Ideal.mul_le_right) (map_le_iff_le_comap.mpr fun x hx ↦
+    mem_comap.mpr <| Submodule.mem_of_span_top_of_smul_mem _ (f '' I) hI (f x) ?_)
+  rintro ⟨_, a, ha, rfl⟩
+  rw [smul_eq_mul, ← map_mul]
+  exact mem_map_of_mem f (mul_mem_mul ha hx)
 
 /-- The radical of an ideal extends to the unit ideal if and only if the ideal does. -/
 @[simp]
