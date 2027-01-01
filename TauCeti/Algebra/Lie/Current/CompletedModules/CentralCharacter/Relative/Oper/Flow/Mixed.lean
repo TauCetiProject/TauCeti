@@ -118,7 +118,7 @@ def commutatorTransportIso
         (operFlow c f (-η) (operFlow c e (-ξ) (operFlow c f η (operFlow c e ξ p)))))
     (hg : cotangentOperArrow c ξ p he ≫ cotangentOperArrow c η _ hf ≫
       cotangentOperArrow c (-ξ) _ he ≫ cotangentOperArrow c (-η) _ hf = g) :
-    M.actionTransport g ≅ mixedTransportOperSpecialLinear.{w} h he ξ hf η
+    M.actionTransport g ≅ mixedTransportOper.{w} h he ξ hf η
       (firstOrderCharacter_lie_isomonodromyOperCharacter hΦ hΦs h he hf ξ η p) :=
   actionTransportIsoMixedTransport he hf _ (φ.arrowTransportIso ξ rfl) (ψ.arrowTransportIso η rfl)
     (φ.arrowTransportIso ξ (operFlow_operFlow_neg _ _ _ he))
@@ -149,7 +149,8 @@ theorem isLeftLinear_commutatorTransportIso_hom
         (operFlow c f (-η) (operFlow c e (-ξ) (operFlow c f η (operFlow c e ξ p)))))
     (hg : cotangentOperArrow c ξ p he ≫ cotangentOperArrow c η _ hf ≫
       cotangentOperArrow c (-ξ) _ he ≫ cotangentOperArrow c (-η) _ hf = g) :
-    letI := leftLinearMixedTransportOperSpecialLinear.{w} h he ξ hf η
+    letI := leftLinearMixedTransportOper.{w} h
+      baseChangeLoopCompletedEnvelopingRingAut_specialLinear_one_tmul_center he ξ hf η
       (firstOrderCharacter_lie_isomonodromyOperCharacter hΦ hΦs h he hf ξ η p)
     NatTrans.IsLeftLinear (commutatorTransportIso φ ψ ξ η p g hg).hom
       (Discrete (Derivation.adjointFormStabilizer S⸨X⸩ Φ)) := by
@@ -159,8 +160,8 @@ theorem isLeftLinear_commutatorTransportIso_hom
     (operFlow_operFlow_neg c ξ (operFlow c f η (operFlow c e ξ p)) he)
   have h₄ := ψ.isLeftLinear_arrowTransportIso_hom η
     (operFlow_operFlow_neg c η (operFlow c e (-ξ) (operFlow c f η (operFlow c e ξ p))) hf)
-  rw [leftLinearFirstOrderTransportOperSpecialLinear_eq] at h₁ h₂ h₃ h₄
-  rw [leftLinearMixedTransportOperSpecialLinear_eq, commutatorTransportIso_eq]
+  rw [leftLinearFirstOrderTransportOper_eq] at h₁ h₂ h₃ h₄
+  rw [leftLinearMixedTransportOper_eq, commutatorTransportIso_eq]
   exact isLeftLinear_actionTransportIsoMixedTransport_hom he hf _ _ _ _ _ g _ _ _ h₁ h₂ h₃ h₄
 
 /-! ### The bracket -/
@@ -174,9 +175,9 @@ variable {hef : e * f * (e * f) = 0} (ω : FlowComparison M hef)
 comparisons at `e`, `f` and `e f` give an isomorphism from the transport `T(⟦ξ, η⟧)`, restriction of
 scalars along `1 + e f D_⟦ξ, η⟧`, to the mixed transport `T(ξ, η)`. -/
 def bracketTransportIso :
-    (firstOrderTransportOperSpecialLinear.{w} h hef ⟦ξ, η⟧
+    (firstOrderTransportOper.{w} h hef ⟦ξ, η⟧
         (firstOrderCharacter_completedKoszulBracket hΦ hΦs h he hf ξ η p)).functor ≅
-      mixedTransportOperSpecialLinear.{w} h he ξ hf η
+      mixedTransportOper.{w} h he ξ hf η
         (firstOrderCharacter_lie_isomonodromyOperCharacter hΦ hΦs h he hf ξ η p) :=
   (ω.arrowTransportIso ⟦ξ, η⟧ (operFlow_commutator ξ η p he hf _).symm).symm ≪≫
     commutatorTransportIso φ ψ ξ η p _ (operFlowArrow_completedKoszulBracket he hf
@@ -193,15 +194,19 @@ theorem bracketTransportIso_eq : bracketTransportIso φ ψ ξ η p ω =
 /-- The compositor of the bracket given by a lift is equivariant for the loops of `SL₂` with
 coefficients in `S`. -/
 theorem isLeftLinear_bracketTransportIso_hom :
-    letI := leftLinearFirstOrderTransportOperSpecialLinear.{w} h hef ⟦ξ, η⟧
+    letI := leftLinearFirstOrderTransportOper.{w} h
+      baseChangeLoopCompletedEnvelopingRingAut_specialLinear_one_tmul_center hef ⟦ξ, η⟧
       (firstOrderCharacter_completedKoszulBracket hΦ hΦs h he hf ξ η p)
-    letI := leftLinearMixedTransportOperSpecialLinear.{w} h he ξ hf η
+    letI := leftLinearMixedTransportOper.{w} h
+      baseChangeLoopCompletedEnvelopingRingAut_specialLinear_one_tmul_center he ξ hf η
       (firstOrderCharacter_lie_isomonodromyOperCharacter hΦ hΦs h he hf ξ η p)
     NatTrans.IsLeftLinear (bracketTransportIso φ ψ ξ η p ω).hom
       (Discrete (Derivation.adjointFormStabilizer S⸨X⸩ Φ)) := by
-  let := leftLinearFirstOrderTransportOperSpecialLinear.{w} h hef ⟦ξ, η⟧
+  let := leftLinearFirstOrderTransportOper.{w} h
+    baseChangeLoopCompletedEnvelopingRingAut_specialLinear_one_tmul_center hef ⟦ξ, η⟧
     (firstOrderCharacter_completedKoszulBracket hΦ hΦs h he hf ξ η p)
-  let := leftLinearMixedTransportOperSpecialLinear.{w} h he ξ hf η
+  let := leftLinearMixedTransportOper.{w} h
+    baseChangeLoopCompletedEnvelopingRingAut_specialLinear_one_tmul_center he ξ hf η
     (firstOrderCharacter_lie_isomonodromyOperCharacter hΦ hΦs h he hf ξ η p)
   have := ω.isLeftLinear_arrowTransportIso_hom ⟦ξ, η⟧ (operFlow_commutator ξ η p he hf _).symm
   have := isLeftLinear_commutatorTransportIso_hom φ ψ ξ η p _

@@ -203,7 +203,7 @@ carry the oper `x` to the oper `y`. A first-order comparison identifies the tran
 along the gauge transformation `1 - e x_v : x ⟶ y`, for the label `v` of `ξ` at `x`, with
 restriction of scalars along `1 + e D_ξ`. -/
 def arrowTransportIso : M.actionTransport (operFlowArrow he ξ hxy) ≅
-    (firstOrderTransportOperSpecialLinear.{w} h he ξ
+    (firstOrderTransportOper.{w} h he ξ
       (firstOrderCharacter_isomonodromyOperCharacter hΦ hΦs h he ξ hxy)).functor :=
   -- The arrow `homMk ξ hxy` of the groupoid of flows goes to the gauge transformation
   -- `operFlowArrow he ξ hxy`, by `OperFlowGroupoid.toIsomonodromyGroupoid_map_homMk`, and has the
@@ -221,11 +221,12 @@ theorem arrowTransportIso_eq :
 /-- The identification of transport along the gauge transformation of a flow is equivariant for the
 loops of `SL₂` with coefficients in `S`, through the corrections `b (g, ξ)`. -/
 theorem isLeftLinear_arrowTransportIso_hom :
-    letI := leftLinearFirstOrderTransportOperSpecialLinear.{w} h he ξ
+    letI := leftLinearFirstOrderTransportOper.{w} h
+      baseChangeLoopCompletedEnvelopingRingAut_specialLinear_one_tmul_center he ξ
       (firstOrderCharacter_isomonodromyOperCharacter hΦ hΦs h he ξ hxy)
     NatTrans.IsLeftLinear (φ.arrowTransportIso ξ hxy).hom
       (Discrete (Derivation.adjointFormStabilizer S⸨X⸩ Φ)) := by
-  rw [leftLinearFirstOrderTransportOperSpecialLinear_eq, arrowTransportIso_eq]
+  rw [leftLinearFirstOrderTransportOper_eq, arrowTransportIso_eq]
   -- The functors agree by definition, as in `arrowTransportIso`, and the equivariant structure of
   -- `operFlowCocycle` is the one for the corrections `b (g, ξ)`, by `operFlowCocycle_correction`.
   exact φ.isLeftLinear_isomonodromyTransportIso_hom (OperFlowGroupoid.homMk ξ hxy)
@@ -265,7 +266,7 @@ theorem arrowTransportIso_transportComp_hom_app (η : CompletedDifferential Unit
         (φ.arrowTransportIso (ξ + η) ((operFlow_add _ ξ η x he).trans (hxy ▸ hyz))).hom.app N =
       (M.actionTransport (operFlowArrow he η hyz)).map ((φ.arrowTransportIso ξ hxy).hom.app N) ≫
         (φ.arrowTransportIso η hyz).hom.app
-            ((firstOrderTransportOperSpecialLinear.{w} h he ξ
+            ((firstOrderTransportOper.{w} h he ξ
               (firstOrderCharacter_isomonodromyOperCharacter hΦ hΦs h he ξ hxy)).functor.obj N) ≫
           ((operFlowCocycle hΦ hΦs h he).transportComp (OperFlowGroupoid.homMk ξ hxy)
             (OperFlowGroupoid.homMk η hyz)
