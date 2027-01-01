@@ -19,6 +19,8 @@ import TauCeti.RepresentationTheory.Coinduced.Spherical
 `Representation.compactInduction` is the subrepresentation of Mathlib's `Representation.coind`
 consisting of smooth vectors with compact support modulo the inducing subgroup. We use the
 coset space `G ⧸ H` via `g ↦ g⁻¹H`. Functions satisfy left covariance and `G` acts by translation.
+A covariant function is a smooth vector exactly when it is right invariant under an open subgroup
+(`Representation.mem_smoothVectors_coind_iff`).
 For a topological group `G`, a covariant function with compact support modulo `H` lies in compact
 induction as soon as it is locally constant
 (`Representation.mem_compactInduction_iff_isLocallyConstant`), because such a function is uniformly
@@ -97,11 +99,17 @@ theorem isLocallyConstant_coindV_inv_of_mem_smoothVectors {f : σ.coindV H.subty
   have h := congrArg (fun v : σ.coindV H.subtype ↦ v.val x⁻¹) (mem_stabilizer.1 hi)
   simpa only [coe_coind_apply, inv_mul_cancel_left] using h
 
+/-- A coinduced function is a smooth vector exactly when it is right invariant under an open
+subgroup. -/
+theorem mem_smoothVectors_coind_iff {f : σ.coindV H.subtype} :
+    f ∈ (σ.coind H.subtype).smoothVectors ↔
+      IsOpen (TauCeti.rightTranslationStabilizer f.val : Set G) := by
+  rw [mem_smoothVectors_iff, stabilizer_coind_eq]
+
 /-- A smooth coinduced function is locally constant. -/
 theorem isLocallyConstant_coindV_of_mem_smoothVectors {f : σ.coindV H.subtype}
-    (hf : f ∈ (σ.coind H.subtype).smoothVectors) : IsLocallyConstant f.val := by
-  rw [mem_smoothVectors_iff, stabilizer_coind_eq] at hf
-  exact TauCeti.isLocallyConstant_of_isOpen_rightTranslationStabilizer hf
+    (hf : f ∈ (σ.coind H.subtype).smoothVectors) : IsLocallyConstant f.val :=
+  TauCeti.isLocallyConstant_of_isOpen_rightTranslationStabilizer (mem_smoothVectors_coind_iff.1 hf)
 
 /-- The support modulo `H` of a smooth vector of coinduction is open and closed. -/
 theorem isClopen_coindSupport_of_mem_smoothVectors {f : σ.coindV H.subtype}
