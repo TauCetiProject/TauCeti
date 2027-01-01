@@ -38,8 +38,8 @@ infinite.
 
 * `Module.End.comp_eq_comp_of_locallyNilpotent_of_isSemisimple`: linear maps that intertwine two
   endomorphisms intertwine their nilpotent parts and their semisimple parts.
-* `Module.End.IsSemisimple.commute_of_commute_add`: an endomorphism that commutes with `n + s`
-  commutes with its semisimple part `s`.
+* `Module.End.IsSemisimple.commute_of_commute_add`: over a perfect field, an endomorphism that
+  commutes with `n + s` commutes with its semisimple part `s`.
 * `Module.End.comp_rTensor_add_lTensor_eq_comp_of_locallyNilpotent_of_isSemisimple`: the version for
   linear maps out of a tensor product.
 
@@ -86,8 +86,8 @@ theorem comp_eq_comp_of_locallyNilpotent_of_isSemisimple {n s : End K V} {n' s' 
   rw [LinearMap.comp_add, LinearMap.add_comp, key] at hf
   exact add_right_cancel hf
 
-/-- **An endomorphism that commutes with `n + s` commutes with `s`**, if `n` is locally nilpotent,
-`s` is semisimple and `n` and `s` commute. -/
+/-- **An endomorphism that commutes with `n + s` commutes with `s`**, over a perfect field and in
+any dimension, if `n` is locally nilpotent, `s` is semisimple and `n` and `s` commute. -/
 theorem IsSemisimple.commute_of_commute_add {n s f : End K V} (hs : s.IsSemisimple)
     (hn : ∀ v, ∃ k : ℕ, (n ^ k) v = 0) (hc : Commute n s) (hf : Commute f (n + s)) :
     Commute f s :=

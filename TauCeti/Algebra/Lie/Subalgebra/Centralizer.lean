@@ -33,6 +33,8 @@ For an ideal of `L` the centralizer is again an ideal, namely the kernel of the 
   has the intersection of the centralizers as its centralizer.
 * `LieSubalgebra.centralizer_univ`: the centralizer of `L` is the centre.
 * `LieSubalgebra.subset_centralizer_comm`: `s` centralizes `t` exactly when `t` centralizes `s`.
+* `LieSubalgebra.centralizer_span`, `LieSubalgebra.centralizer_lieSpan`: a subset has the same
+  centralizer as the submodule and as the Lie subalgebra that it generates.
 * `LieSubalgebra.centralizer_antitone`, `LieSubalgebra.centralizer_le_normalizer`: the centralizer
   reverses inclusions, and that of a Lie subalgebra is contained in the normalizer.
 * `LieSubalgebra.toSubmodule_centralizer`: the centralizer of a Lie subalgebra consists of its
@@ -107,6 +109,28 @@ variable (R) in
 /-- The centralizer reverses inclusions. -/
 theorem centralizer_antitone : Antitone (centralizer R : Set L → LieSubalgebra R L) :=
   fun _ _ h _ hx ↦ mem_centralizer_iff.mpr fun y hy ↦ mem_centralizer_iff.mp hx y (h hy)
+
+variable (R) in
+/-- A subset is contained in the centralizer of its centralizer. -/
+theorem subset_centralizer_centralizer (s : Set L) :
+    s ⊆ centralizer R (centralizer R s : Set L) :=
+  subset_centralizer_comm.mp subset_rfl
+
+variable (R) in
+/-- A subset and the Lie subalgebra that it generates have the same centralizer. -/
+@[simp]
+theorem centralizer_lieSpan (s : Set L) :
+    centralizer R (lieSpan R L s : Set L) = centralizer R s :=
+  (centralizer_antitone R subset_lieSpan).antisymm <|
+    subset_centralizer_comm.mp (lieSpan_le.mpr (subset_centralizer_centralizer R s))
+
+variable (R) in
+/-- A subset and the submodule that it spans have the same centralizer. -/
+@[simp]
+theorem centralizer_span (s : Set L) :
+    centralizer R (Submodule.span R s : Set L) = centralizer R s :=
+  (centralizer_antitone R Submodule.subset_span).antisymm <|
+    (centralizer_lieSpan R s).ge.trans (centralizer_antitone R submodule_span_le_lieSpan)
 
 /-- The underlying submodule of the centralizer of a Lie subalgebra `H` is the space of invariants
 of `H` in `L`. -/

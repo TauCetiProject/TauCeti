@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.Algebra.Lie.BaseChange.Subalgebra
 public import TauCeti.Algebra.Lie.Subalgebra.Centralizer
 import TauCeti.Algebra.Lie.BaseChange.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Kernel
 
 /-!
 # Extension of scalars of centralizers in Lie algebras
@@ -37,18 +38,12 @@ variable {R L A : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] [CommRing A] 
 
 private theorem mem_baseChange_centralizer_finset_iff (t : Finset L) {x : A ⊗[R] L} :
     x ∈ (centralizer R (t : Set L)).baseChange A ↔ ∀ y ∈ t, ⁅(1 : A) ⊗ₜ[R] y, x⁆ = 0 := by
-  classical
-  rw [mem_baseChange_iff]
-  induction t using Finset.induction_on with
-  | empty =>
-    rw [Finset.coe_empty, centralizer_empty, top_toSubmodule]
+  have h : (centralizer R (t : Set L)).toSubmodule =
+      ⨅ y : t, (LieModule.toEnd R L L (y : L)).ker := by
+    ext
     simp
-  | insert a t _ ih =>
-    have h : (TauCeti.lieAnnihilator R L a).toSubmodule = (LieModule.toEnd R L L a).ker := by
-      ext
-      exact TauCeti.mem_lieAnnihilator_iff_lie_eq_zero R L
-    rw [Finset.coe_insert, centralizer_insert, inf_toSubmodule, h, Submodule.baseChange_inf_of_flat,
-      Submodule.mem_inf, mem_baseChange_ker_toEnd_iff, ih, Finset.forall_mem_insert]
+  rw [mem_baseChange_iff, h, Submodule.baseChange_iInf_of_flat, Submodule.mem_iInf]
+  simp only [mem_baseChange_ker_toEnd_iff, Subtype.forall]
 
 /-- **The extension of a centralizer, elementwise.** Over a flat coefficient algebra, and for a
 subset `s` of `L` whose span is finitely generated, an element of `A ⊗ L` lies in the extension of
@@ -57,14 +52,8 @@ theorem mem_baseChange_centralizer_iff {s : Set L} (hs : (Submodule.span R s).FG
     x ∈ (centralizer R s).baseChange A ↔ ∀ y ∈ s, ⁅(1 : A) ⊗ₜ[R] y, x⁆ = 0 := by
   -- The centralizer of `s` is that of a finite subset `t` with the same span.
   obtain ⟨t, hts, hst⟩ := (Submodule.fg_span_iff_fg_span_finset_subset s).mp hs
-  have ht : s ⊆ centralizer R (centralizer R (t : Set L) : Set L) := by
-    have h : Submodule.span R s ≤
-        (centralizer R (centralizer R (t : Set L) : Set L)).toSubmodule := by
-      rw [hst]
-      exact Submodule.span_le.mpr (subset_centralizer_comm.mp subset_rfl)
-    exact fun y hy ↦ h (Submodule.subset_span hy)
-  have h : centralizer R s = centralizer R (t : Set L) :=
-    (centralizer_antitone R hts).antisymm (subset_centralizer_comm.mp ht)
+  have h : centralizer R s = centralizer R (t : Set L) := by
+    rw [← centralizer_span, hst, centralizer_span]
   refine ⟨fun hx y hy ↦ ?_, fun hx ↦ ?_⟩
   · refine mem_baseChange_ker_toEnd_iff.mp (Submodule.baseChange_mono A (fun z hz ↦ ?_)
       (mem_baseChange_iff.mp hx))
