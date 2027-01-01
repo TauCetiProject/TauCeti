@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Enumerative.Lah
+import TauCeti.Algebra.BigOperators.TriangularInversion
 import TauCeti.Algebra.Ring.Parity
 import TauCeti.Combinatorics.Enumerative.Stirling.Basic
 
@@ -22,11 +23,19 @@ The first relation is read off from the coordinates of the falling factorial `X^
 falling-factorial basis, which `TauCeti.eq_sum_coeff_mul_stirlingSecond` computes; the second
 follows from the first, because for `m ≤ k ≤ n` the two signs differ by the factor `(-1)^(n-m)`.
 
+With the sign split as `(-1)^(n-k) = (-1)^n (-1)^k` for `k ≤ n`, the first relation says that the
+triangle `((-1)^n L(n, k))` is its own inverse. So the transform `bₙ = ∑ₖ (-1)^n L(n, k) aₖ` of
+sequences in an additive commutative group is an involution.
+
 ## Main results
 
 * `Nat.sum_neg_one_pow_mul_lah_mul_lah`: the matrices `((-1)^(n-k) L(n, k))` and `(L(n, k))`
   are mutually inverse, that is `∑ₖ (-1)^(n-k) L(n, k) L(k, m) = δₙₘ` and
   `∑ₖ L(n, k) (-1)^(k-m) L(k, m) = δₙₘ`.
+* `Nat.sum_neg_one_pow_mul_lah_mul_neg_one_pow_mul_lah`: the matrix `((-1)^n L(n, k))` is its own
+  inverse.
+* `TauCeti.forall_eq_sum_neg_one_pow_mul_lah_iff`: Lah inversion,
+  `bₙ = ∑ₖ (-1)^n L(n, k) aₖ` for all `n` if and only if `aₙ = ∑ₖ (-1)^n L(n, k) bₖ` for all `n`.
 
 ## References
 
@@ -96,4 +105,32 @@ theorem sum_neg_one_pow_mul_lah_mul_lah (n m : ℕ) :
   · simp [hnm]
   · simp
 
+/-- The triangle `((-1)^n L(n, k))` is its own inverse:
+`∑ₖ (-1)^n L(n, k) (-1)^k L(k, m) = δₙₘ`. -/
+theorem sum_neg_one_pow_mul_lah_mul_neg_one_pow_mul_lah (n m : ℕ) :
+    ∑ k ∈ range (n + 1), ((-1) ^ n * lah n k : ℤ) * ((-1) ^ k * lah k m) =
+      if n = m then 1 else 0 := by
+  rw [← (sum_neg_one_pow_mul_lah_mul_lah n m).1]
+  refine sum_congr rfl fun k hk ↦ ?_
+  rw [← TauCeti.neg_one_pow_add_eq_sub (mem_range_succ_iff.mp hk)]
+  ring
+
 end Nat
+
+namespace TauCeti
+
+/-- **Lah inversion**: for sequences `a, b` in an additive commutative group,
+`bₙ = ∑ₖ (-1)^n L(n, k) aₖ` for all `n` if and only if `aₙ = ∑ₖ (-1)^n L(n, k) bₖ` for all `n`. -/
+theorem forall_eq_sum_neg_one_pow_mul_lah_iff {M : Type*} [AddCommGroup M] (a b : ℕ → M) :
+    (∀ n, b n = ∑ k ∈ range (n + 1), ((-1) ^ n * Nat.lah n k : ℤ) • a k) ↔
+      ∀ n, a n = ∑ k ∈ range (n + 1), ((-1) ^ n * Nat.lah n k : ℤ) • b k := by
+  -- The two directions are the same statement with `a` and `b` exchanged.
+  have key {a b : ℕ → M} :
+      (∀ n, b n = ∑ k ∈ range (n + 1), ((-1) ^ n * Nat.lah n k : ℤ) • a k) →
+        ∀ n, a n = ∑ k ∈ range (n + 1), ((-1) ^ n * Nat.lah n k : ℤ) • b k :=
+    eq_sum_of_eq_sum_of_lowerTriangular
+      (fun k j hkj ↦ by rw [Nat.lah_eq_zero_of_lt hkj, Nat.cast_zero, mul_zero])
+      fun n m _ ↦ Nat.sum_neg_one_pow_mul_lah_mul_neg_one_pow_mul_lah n m
+  exact ⟨key, key⟩
+
+end TauCeti
