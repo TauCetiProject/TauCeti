@@ -54,9 +54,18 @@ The names are in the namespace `TauCeti.AlgebraicGeometry.AbelianScheme`.
 
 ## References
 
+The factor `2⁻ᵍ` is that of Faltings' *Endlichkeitssätze*. The other two references use different
+constants, so their formulas differ from the ones here by the stated factors.
+
+* G. Faltings, *Endlichkeitssätze für abelsche Varietäten über Zahlkörpern*, Invent. Math. **73**
+  (1983), 349–366, § 2, for the normalisation used here. The form is printed there as
+  `(i/2)ᵍ ∫ α ∧ conj α`, which agrees with `‖α‖²` up to sign.
 * G. Faltings, C.-L. Chai, *Degeneration of Abelian Varieties*, Chapter V, Definition 4.1,
-  and the proof of Proposition 4.5 for the formula by period matrix.
-* P. Deligne, Séminaire Bourbaki, exposé 616, § 1.2.
+  and the proof of Proposition 4.5 for the formula by period matrix. The squared norm there has no
+  factor `2⁻ᵍ`, so it is `2ᵍ ‖α‖²`.
+* P. Deligne, *Preuve des conjectures de Tate et de Shafarevitch (d'après G. Faltings)*, Séminaire
+  Bourbaki, exposé 616, § 1.2. The squared norm there has the factor `(2π)⁻ᵍ`, so it is
+  `π⁻ᵍ ‖α‖²`.
 -/
 
 public section

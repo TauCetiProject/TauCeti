@@ -26,7 +26,8 @@ for the Faltings metrics: the period lattice of `A × B` is the product of the p
 
 ## References
 
-* G. Faltings, C.-L. Chai, *Degeneration of Abelian Varieties*, Chapter V, Definition 4.1.
+* G. Faltings, C.-L. Chai, *Degeneration of Abelian Varieties*, Chapter V, Definition 4.1,
+  for the metric without the factor `2⁻ᵍ`; the product formula holds in both normalisations.
 -/
 
 public section
