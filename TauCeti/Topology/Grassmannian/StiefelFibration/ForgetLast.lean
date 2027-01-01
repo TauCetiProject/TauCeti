@@ -11,7 +11,7 @@ public import TauCeti.Topology.FiberBundle.Empty
 public import TauCeti.Topology.Grassmannian.ForgetLast
 public import TauCeti.Topology.Grassmannian.StiefelFibration.Unitary
 public import TauCeti.Topology.Homotopy.HomotopyGroup.Homeomorph
-public import TauCeti.Topology.Homotopy.SerreFibration.Connected
+public import TauCeti.Topology.Homotopy.SerreFibration.TotalSpace
 
 /-!
 # The sphere bundles `V_(r+1)(𝕜^N) → V_r(𝕜^N)` and connectivity of Stiefel manifolds
@@ -55,6 +55,8 @@ the map sends an orthonormal two-frame to its first vector: for `𝕜 = ℂ` thi
 * `TauCeti.finiteOrthonormalFrame.pathConnectedSpace`: `V_r(𝕜^N)` is path-connected for `r < N`,
   and `TauCeti.finiteOrthonormalFrame.pathConnectedSpace_complex`: `V_r(ℂ^N)` is path-connected
   for `r ≤ N`.
+* `TauCeti.finiteGrassmannian.pathConnectedSpace`: the Grassmannian of `r`-planes in `𝕜^N` is
+  path-connected for `r ≤ N`.
 
 ## References
 
@@ -127,18 +129,15 @@ theorem isNConnected_forgetLast (h : r < N) :
     (⟨forgetLast, continuous_forgetLast⟩ :
       C(finiteOrthonormalFrame 𝕜 (r + 1) N, finiteOrthonormalFrame 𝕜 r N)).IsNConnected
         (finrank ℝ 𝕜 * (N - r) - 1) := by
-  refine (TopCat.isNConnected_iff_of_mem_serreFibrations forgetLast_mem_serreFibrations _).2
-    fun b ↦ ⟨?_, fun e k hk ↦ ?_⟩
-  · obtain ⟨g, hg⟩ := forgetLast_surjective h b
-    exact ⟨⟨g, hg⟩⟩
-  · -- The fibre of the `TopCat` morphism is the fibre `{g // forgetLast g = b}`.
-    let φ := ((Homeomorph.refl _).subtype fun _ ↦ Iff.rfl).trans (forgetLastFiberSphere b)
-    have hpos : 0 < finrank ℝ 𝕜 * (N - r) := Nat.mul_pos finrank_pos (by omega)
-    have hfin : finrank ℝ (EuclideanSpace 𝕜 (Fin (N - r))) = finrank ℝ 𝕜 * (N - r) - 1 + 1 := by
-      rw [← finrank_mul_finrank ℝ 𝕜, finrank_euclideanSpace_fin]
-      omega
-    have := subsingleton_homotopyGroup_sphere_of_lt hfin (N := Fin k) (by simp; omega) (φ e)
-    exact (HomotopyGroup.homeomorphEquiv φ e).subsingleton
+  have hpos : 0 < finrank ℝ 𝕜 * (N - r) := Nat.mul_pos finrank_pos (by omega)
+  have hfin : finrank ℝ (EuclideanSpace 𝕜 (Fin (N - r))) = finrank ℝ 𝕜 * (N - r) - 1 + 1 := by
+    rw [← finrank_mul_finrank ℝ 𝕜, finrank_euclideanSpace_fin]
+    omega
+  have : Nonempty (Fin (N - r)) := ⟨⟨0, by omega⟩⟩
+  have : Nonempty (sphere (0 : EuclideanSpace 𝕜 (Fin (N - r))) 1) :=
+    NormedSpace.sphere_nonempty_rclike 𝕜 zero_le_one
+  exact isNConnected_of_exists_trivialization exists_trivialization_forgetLast fun x k hk ↦
+    subsingleton_homotopyGroup_sphere_of_lt hfin (N := Fin k) (by simp; omega) x
 
 /-- **Connectivity of Stiefel manifolds.** Let `d = finrank ℝ 𝕜`. The homotopy group of the
 Stiefel manifold `V_r(𝕜^N)` indexed by a finite type of `k` cube directions is trivial whenever
@@ -214,3 +213,18 @@ theorem pathConnectedSpace_complex (h : r ≤ N) :
     (subsingleton_homotopyGroup_complex (by simp) f)
 
 end TauCeti.finiteOrthonormalFrame
+
+namespace TauCeti.finiteGrassmannian
+
+variable {𝕜 : Type*} [RCLike 𝕜] {r N : ℕ}
+
+/-- A nonempty finite Grassmannian over an `RCLike` field is path connected. -/
+theorem pathConnectedSpace (h : r ≤ N) : PathConnectedSpace (finiteGrassmannian 𝕜 r N) := by
+  rcases h.lt_or_eq with hlt | rfl
+  · let := finiteOrthonormalFrame.pathConnectedSpace (𝕜 := 𝕜) hlt
+    exact frameSpan_toFullRankFrame_surjective.pathConnectedSpace
+      isQuotientMap_frameSpan_toFullRankFrame.continuous
+  · refine ⟨⟨standardPlane 𝕜 le_rfl⟩, fun V W ↦ ?_⟩
+    rw [Subsingleton.elim W V]
+
+end TauCeti.finiteGrassmannian

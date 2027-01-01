@@ -44,6 +44,10 @@ Splitting `f₂ = f - f₁` on `S` bounds `⨍_s ‖1_S f₂‖²` by `2 (⨍_s 
 `⨍_s ‖g‖² ≤ 2 (⨍_s ‖f‖² + ⨍_s ‖f - g‖²)` for `f` and `g` in `L²` on `s`
 (`TauCeti.setAverage_norm_sq_le_two_mul_add`).
 
+A bound `A ≥ 0` on the lower integral of the positive part of a real function `f` over a set of
+positive finite measure gives a point of the set at which `f ≤ A / μ(s)`
+(`TauCeti.exists_mem_le_div_of_setLIntegral_ofReal_le`).
+
 Hölder's inequality with a weight `0 ≤ θ ≤ M m`, `M ≥ 1`, `m > 0`, and a reverse Hölder
 (Meyers-type) bound `⨍_s ‖g‖^{2+ε} ≤ C (⨍_t ‖g‖²)^{(2+ε)/2}` bounds `⨍_s θ² ‖g‖²` by a power of
 the normalized mean `⨍_s θ / m` times `⨍_t ‖g‖²`
@@ -56,6 +60,19 @@ open MeasureTheory
 open scoped ENNReal
 
 namespace TauCeti
+
+/-- **First moment method from an integral bound.** If the integral of the positive part of a real
+function `f` over a set `s` of positive finite measure is at most `A ≥ 0`, then `f ≤ A / μ(s)` at
+some point of `s`. -/
+theorem exists_mem_le_div_of_setLIntegral_ofReal_le {X : Type*} [MeasurableSpace X] {μ : Measure X}
+    {s : Set X} {f : X → ℝ} {A : ℝ} (h₀ : μ s ≠ 0) (hfin : μ s ≠ ∞)
+    (hf : AEMeasurable f (μ.restrict s)) (hA : 0 ≤ A)
+    (h : ∫⁻ x in s, ENNReal.ofReal (f x) ∂μ ≤ ENNReal.ofReal A) : ∃ x ∈ s, f x ≤ A / μ.real s := by
+  have hpos : 0 < μ.real s := ENNReal.toReal_pos h₀ hfin
+  obtain ⟨x, hx, hle⟩ := exists_le_setLAverage h₀ hfin hf.ennreal_ofReal
+  refine ⟨x, hx, (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 (hle.trans ?_)⟩
+  rw [setLAverage_eq, ENNReal.ofReal_div_of_pos hpos, ofReal_measureReal hfin]
+  gcongr
 
 /-- An average bounded pointwise by a multiple of a sum: if `0 ≤ f ≤ k (g₁ + g₂)` almost everywhere
 on `s`, with `g₁` and `g₂` integrable on `s`, then `⨍_s f ≤ k (⨍_s g₁ + ⨍_s g₂)`. -/

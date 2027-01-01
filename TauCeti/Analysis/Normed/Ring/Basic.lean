@@ -60,6 +60,11 @@ Multiplying by elements of norm at most one on the left, on the right or on both
 increase the norm (`TauCeti.norm_mul_le_of_norm_le_one_left`,
 `TauCeti.norm_mul_le_of_norm_le_one_right`, `TauCeti.norm_mul_mul_le_of_norm_le_one`).
 
+In a seminormed commutative ring, `Finset.prod_mul_norm_le_norm_prod_mul` multiplies
+lower bounds for multiplication. If `0 ≤ b i` and `b i * ‖x‖ ≤ ‖f i * x‖`
+for all `x` and each `i ∈ s`, the product of the constants gives the corresponding bound for
+multiplication by the product of the factors.
+
 Powers of two elements of norm at most `M` differ by at most `n * M ^ (n - 1)` times their
 distance: `‖xⁿ - yⁿ‖ ≤ n * M ^ (n - 1) * ‖x - y‖` (`TauCeti.norm_pow_sub_pow_le`), which bounds the
 error of evaluating a polynomial at an approximation of its argument.
@@ -343,6 +348,21 @@ theorem _root_.Units.exists_lt_norm_zpow_lt {R : Type*} [NormedRing R] [Nontrivi
       have heq : w + 1 + (k : ℤ) = w + ((k + 1 : ℕ) : ℤ) := by push_cast; ring
       rwa [heq]
     · exact ⟨w, haw, ((hstep w).trans (mul_le_mul_of_nonneg_right hle hM.le)).trans_lt hab⟩
+
+/-- In a seminormed commutative ring, suppose `0 ≤ b i` and `b i * ‖x‖ ≤ ‖f i * x‖` for every
+`i ∈ s` and every `x`. Then multiplication by the product of the `f i` has lower bound
+`∏ i ∈ s, b i`. -/
+theorem _root_.Finset.prod_mul_norm_le_norm_prod_mul {ι A : Type*} [SeminormedCommRing A]
+    (s : Finset ι) (f : ι → A) (b : ι → ℝ) (hb : ∀ i ∈ s, 0 ≤ b i)
+    (h : ∀ i ∈ s, ∀ x, b i * ‖x‖ ≤ ‖f i * x‖) (x : A) :
+    (∏ i ∈ s, b i) * ‖x‖ ≤ ‖(∏ i ∈ s, f i) * x‖ := by
+  rw [← s.prod_attach b, ← s.prod_attach f]
+  refine Finset.prod_hom_rel (s := s.attach) (f := fun i : s ↦ b i.val)
+    (g := fun i : s ↦ f i.val)
+    (r := fun d a ↦ d * ‖x‖ ≤ ‖a * x‖) (by simp) ?_
+  intro i d a ih
+  rw [mul_assoc, mul_assoc]
+  exact (mul_le_mul_of_nonneg_left ih (hb i i.property)).trans (h i i.property _)
 
 /-- Without the normalisation `‖1‖ = 1`, a product with a finite product of powers still
 satisfies `‖b * ∏_{s ∈ S} (a s) ^ (e s)‖ ≤ ‖b‖ * ∏_{s ∈ S} ‖a s‖ ^ (e s)`, including empty `S`

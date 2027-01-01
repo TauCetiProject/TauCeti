@@ -52,6 +52,8 @@ The regular-sequence transfer lemmas for linear maps live in
   ring is at most the dimension of its support (Stacks, Lemma 10.72.3 (00LK)), by the bound
   `RingTheory.Sequence.IsRegular.length_le_supportDim` from
   `TauCeti.RingTheory.KrullDimension.Regular`.
+* `IsLocalRing.subsingleton_of_ringKrullDim_lt_depth`: consequently a finite module whose depth
+  exceeds the dimension of the ring is zero.
 * `IsLocalRing.maximalIdeal_ne_bot_of_depth_ne_zero`: a local ring of positive depth
   is not a field.
 * `Ideal.depth_min_snd_trd_add_one_le_fst_of_exact`,
@@ -450,6 +452,14 @@ theorem depth_le_supportDim [IsNoetherianRing R] [Module.Finite R M] [Nontrivial
   refine sSup_le ?_
   rintro _ ⟨rs, reg, -, rfl⟩
   exact WithBot.coe_le_coe.1 (hd ▸ reg.length_le_supportDim)
+
+/-- A finite module over a Noetherian local ring whose depth exceeds the dimension of the ring is
+zero. -/
+theorem subsingleton_of_ringKrullDim_lt_depth [IsNoetherianRing R] [Module.Finite R M]
+    (h : ringKrullDim R < depth (ModuleCat.of R M)) : Subsingleton M := by
+  by_contra hM
+  rw [not_subsingleton_iff_nontrivial] at hM
+  exact (depth_le_supportDim.trans (Module.supportDim_le_ringKrullDim R M)).not_gt h
 
 /-- The depth of a module over a local ring is zero exactly when there is a nonzero linear map to
 it from the residue field `R ⧸ 𝔪`. This is Mathlib's

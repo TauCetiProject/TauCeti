@@ -39,8 +39,9 @@ The finite hypercover family generalizes the construction for Tau Ceti's affine 
   `1`-hypercover along an isomorphism of apices.
 * `CategoryTheory.PreZeroHypercover.toOneHypercover`: the Čech `1`-hypercover of a covering
   pre-`0`-hypercover with pairwise pullbacks.
-* `CategoryTheory.PreZeroHypercover.ext_of_sieve₀_mem`: two sections of a sheaf over `U` are equal
-  if they agree on the members of a covering family of `U`.
+* `CategoryTheory.PreZeroHypercover.ext_of_sieve₀_mem`: two sections over `U` of a sheaf with values
+  in a concrete category are equal if they agree on the members of a covering family of `U`, when
+  the forgetful functor sends `J`-sheaves to `J`-sheaves of types.
 * `CategoryTheory.GrothendieckTopology.isGenerating_finiteOneHypercoverFamily`: finite
   1-hypercovers generate the topology when every covering sieve contains such a finite family.
 -/
@@ -176,8 +177,9 @@ noncomputable def toOneHypercover (E : PreZeroHypercover.{w} X) [E.HasPullbacks]
     rw [sieve₁'_toPreOneHypercover_eq_top E i₁ i₂]
     exact J.top_mem _
 
-/-- Two sections over `U` of a sheaf with values in a concrete category are equal if they agree on
-the members of a covering family of `U`. -/
+/-- Let `A` be a concrete category whose forgetful functor sends `J`-sheaves to `J`-sheaves of
+types. Two sections over `U` of a sheaf with values in `A` are equal if they agree on the members of
+a covering family of `U`. -/
 lemma ext_of_sieve₀_mem {C : Type*} [Category* C] {J : GrothendieckTopology C} {A : Type*}
     [Category* A] {FA : A → A → Type*} {CA : A → Type*} [∀ X Y, FunLike (FA X Y) (CA X) (CA Y)]
     [ConcreteCategory A FA] [J.HasSheafCompose (forget A)] (F : Sheaf J A) {U : C}

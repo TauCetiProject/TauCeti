@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Normed.Operator.AffineExponential
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Action
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.AdjointSection
+public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Gauge.FormalAdjoint
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Metric
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.InfinitesimalAction
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.Metric
@@ -14,6 +16,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CovariantDerivative
 import TauCeti.Geometry.Lie.FundamentalVectorField.Adjoint
 import TauCeti.Geometry.Lie.Tangent.Bracket
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Exponential
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer.Lie.Algebra
 
 /-!
 # The nonlinear Coulomb slice at a principal connection of Sobolev class
@@ -58,6 +61,12 @@ the slice `Θ + a₀ + ker d_{Θ + a₀}*` by `exp ξ` for a unique small `ξ �
   data, the Sobolev exponential is the action of gauge transformations on connections.
 * `TauCeti.AssociatedBundle.add_coe_expGaugeTransform_eq_inv_smul`: the transform by `exp ξ` is the
   gauge-group action of `(exp ξ)⁻¹`.
+* `TauCeti.AssociatedBundle.expGaugeTransform_apply`: the transform by `exp ξ` in closed form, as
+  the time-one flow of an affine vector field.
+* `TauCeti.AssociatedBundle.expGaugeTransform_eq_gaugePullback_of_mem_gaugeStabilizer`: if `exp ξ`
+  fixes `Θ`, the transform by `exp ξ` is the linear map `Φ_{exp ξ}^*`.
+* `smoothFormalAdjoint_expGaugeTransform_eq_zero_iff_of_mem_gaugeStabilizer`, in the namespace
+  `TauCeti.AssociatedBundle`: the transform by such an `exp ξ` preserves the Coulomb condition.
 * `TauCeti.AssociatedBundle.exists_openPartialHomeomorph_sobolevGaugeExp`: the slice.
 * `TauCeti.AssociatedBundle.exists_contDiffAt_sobolevGaugeExp_sub_mem_ker`: Coulomb gauge.
 
@@ -169,6 +178,119 @@ theorem add_coe_expGaugeTransform_eq_inv_smul (hΘ : IsConnectionForm Θ)
         gaugeGroup G P IB IG)⁻¹ • (Θ + η.val) := by
   rw [inv_smul_eq_mpullback]
   exact add_coe_expGaugeTransform hΘ ξ η
+
+/-- The gauge transform of a connection by `exp 0` is the connection itself. -/
+@[simp]
+theorem expGaugeTransform_zero_left (hΘ : IsConnectionForm Θ) (η : adTensorialForms G P IB IG 1) :
+    expGaugeTransform hΘ 0 η = η := by
+  have : T2Space G := IG.t2Space_of_lieGroup ∞
+  have h1 : (⟨_, mulInvariantExp_mem_gaugeGroup
+      (mem_adTensorialForms.1 (0 : adTensorialForms G P IB IG 0).property)⟩ :
+        gaugeGroup G P IB IG) = 1 := by
+    refine Subtype.ext (funext fun y ↦ ?_)
+    have h0 : (0 : adTensorialForms G P IB IG 0).val.val y 0 = 0 := by
+      rw [ZeroMemClass.coe_zero, SmoothBundleForm.val_zero_apply]
+    rw [OneMemClass.coe_one, Pi.one_apply]
+    exact (congrArg (mulInvariantExp (I := IG) (G := G)) h0).trans mulInvariantExp_zero
+  refine Subtype.ext (add_left_cancel (a := Θ) ?_)
+  rw [add_coe_expGaugeTransform_eq_inv_smul, h1, inv_one, one_smul]
+
+/-- **The transform by `exp ζ` relative to `Θ`, in closed form.** On the total space,
+`Φ_{exp ζ}^* (Θ + η) - Θ` is at every vector `v` the image of `η(v)` under the time-one flow of the
+affine vector field `a ↦ d_Θ ζ(v) + [a, ζ]`. -/
+theorem expGaugeTransform_apply {β : EG →L[ℝ] EG →L[ℝ] EG}
+    (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hΘ : IsConnectionForm Θ)
+    (ζ : adTensorialForms G P IB IG 0) (η : adTensorialForms G P IB IG 1)
+    (y : ManifoldTotalSpace G P) (v : TangentSpace (IB.prod IG) y) :
+    (expGaugeTransform hΘ ζ η).val.val y ![v] =
+      ContinuousLinearMap.affineExp (β.flip (ζ.val.val y 0))
+        ((adCovariantDeriv hβ hΘ ζ).val.val y ![v]) (η.val.val y ![v]) := by
+  have : T2Space G := IG.t2Space_of_lieGroup ∞
+  have := FiniteDimensional.completeSpace ℝ EG
+  have h := (hΘ.add_isAdTensorialForm (mem_adTensorialForms.1 η.property)
+    ).mpullback_gaugeMap_mulInvariantExp_apply hβ (mem_adTensorialForms.1 ζ.property) y v
+  have h' : (expGaugeTransform hΘ ζ η).val.val y ![v] =
+      ContinuousLinearMap.affineExp (β.flip (ζ.val.val y 0)) (mextDeriv ζ.val.val y ![v])
+        ((Θ + η.val).val y ![v]) - Θ.val y ![v] := by
+    rw [coe_expGaugeTransform, ← h, Submodule.coe_sub, Pi.sub_apply,
+      sub_apply]
+  rw [h', ContinuousLinearMap.affineExp_eq_add, ContinuousLinearMap.affineExp_eq_add,
+    coe_adCovariantDeriv, gaugeCovariantDeriv_val]
+  simp only [Submodule.coe_add, Pi.add_apply, add_apply, map_add,
+    ContinuousLinearMap.flip_apply]
+  abel
+
+/-- **The transform by an element of the stabilizer is linear**: if `exp ξ` fixes `Θ`, then
+`Φ_{exp ξ}^* (Θ + η) - Θ = Φ_{exp ξ}^* η`. -/
+theorem expGaugeTransform_eq_gaugePullback_of_mem_gaugeStabilizer (hΘ : IsConnectionForm Θ)
+    {ξ : adTensorialForms G P IB IG 0} :
+    haveI : T2Space G := IG.t2Space_of_lieGroup ∞
+    ∀ (_ : (⟨_, mulInvariantExp_mem_gaugeGroup (mem_adTensorialForms.1 ξ.property)⟩ :
+        gaugeGroup G P IB IG) ∈ gaugeStabilizer Θ) (η : adTensorialForms G P IB IG 1),
+      expGaugeTransform hΘ ξ η = gaugePullback
+        ⟨_, mulInvariantExp_mem_gaugeGroup (mem_adTensorialForms.1 ξ.property)⟩ η := by
+  have : T2Space G := IG.t2Space_of_lieGroup ∞
+  intro hξ η
+  refine Subtype.ext ?_
+  rw [coe_expGaugeTransform, coe_gaugePullback, map_add, mem_gaugeStabilizer_iff.1 hξ,
+    add_sub_cancel_left]
+
+/-- For a parallel section `ρ`, the transform by `exp ρ` relative to `Θ` is linear, because `exp ρ`
+fixes `Θ`. -/
+theorem expGaugeTransform_eq_gaugePullback_of_adCovariantDeriv_eq_zero
+    {β : EG →L[ℝ] EG →L[ℝ] EG} (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
+    (hΘ : IsConnectionForm Θ) {ρ : adTensorialForms G P IB IG 0}
+    (hρ : adCovariantDeriv hβ hΘ ρ = 0) (η : adTensorialForms G P IB IG 1) :
+    haveI : T2Space G := IG.t2Space_of_lieGroup ∞
+    expGaugeTransform hΘ ρ η =
+      gaugePullback ⟨_, mulInvariantExp_mem_gaugeGroup (mem_adTensorialForms.1 ρ.property)⟩ η :=
+  haveI : T2Space G := IG.t2Space_of_lieGroup ∞
+  expGaugeTransform_eq_gaugePullback_of_mem_gaugeStabilizer hΘ
+    (hΘ.mulInvariantExp_mem_gaugeStabilizer hβ hρ) η
+
+section Coulomb
+
+variable [FiniteDimensional ℝ EB] [T2Space M]
+  [ContMDiffVectorBundle ∞ (AdjointModule IG G) (AdjointBundle IG G P) IB]
+  [RiemannianBundle (fun x : M ↦ TangentSpace IB x)]
+  [IsContMDiffRiemannianBundle IB ∞ EB (fun x : M ↦ TangentSpace IB x)]
+  (covT : _root_.CovariantDerivative IB EB (TangentSpace IB : M → Type _))
+  [covT.ContMDiffCovariantDerivative ∞]
+
+/-- **The transform by an element of the stabilizer preserves the Coulomb condition**: if `exp ξ`
+fixes `Θ`, then the transform of `η` by `exp ξ` relative to `Θ` is in the kernel of `d_Θ^*` if and
+only if `η` is. -/
+theorem smoothFormalAdjoint_expGaugeTransform_eq_zero_iff_of_mem_gaugeStabilizer
+    (hΘ : IsConnectionForm Θ) {ξ : adTensorialForms G P IB IG 0} :
+    haveI : T2Space G := IG.t2Space_of_lieGroup ∞
+    haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+    ∀ (_ : (⟨_, mulInvariantExp_mem_gaugeGroup (mem_adTensorialForms.1 ξ.property)⟩ :
+        gaugeGroup G P IB IG) ∈ gaugeStabilizer Θ) (η : adTensorialForms G P IB IG 1),
+      (covariantDerivative (F := AdjointModule IG G) Θ).smoothFormalAdjoint covT
+          (adTensorialOneFormsEquivSection (expGaugeTransform hΘ ξ η)) = 0 ↔
+        (covariantDerivative (F := AdjointModule IG G) Θ).smoothFormalAdjoint covT
+          (adTensorialOneFormsEquivSection η) = 0 := by
+  have : T2Space G := IG.t2Space_of_lieGroup ∞
+  intro hξ η
+  rw [expGaugeTransform_eq_gaugePullback_of_mem_gaugeStabilizer hΘ hξ]
+  exact smoothFormalAdjoint_gaugePullback_eq_zero_iff_of_mem_gaugeStabilizer covT hΘ hξ η
+
+/-- For a parallel section `ρ`, the transform by `exp ρ` relative to `Θ` preserves the Coulomb
+condition, because `exp ρ` fixes `Θ`. -/
+theorem smoothFormalAdjoint_expGaugeTransform_eq_zero_iff_of_adCovariantDeriv_eq_zero
+    {β : EG →L[ℝ] EG →L[ℝ] EG} (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
+    (hΘ : IsConnectionForm Θ) {ρ : adTensorialForms G P IB IG 0}
+    (hρ : adCovariantDeriv hβ hΘ ρ = 0) (η : adTensorialForms G P IB IG 1) :
+    haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+    (covariantDerivative (F := AdjointModule IG G) Θ).smoothFormalAdjoint covT
+        (adTensorialOneFormsEquivSection (expGaugeTransform hΘ ρ η)) = 0 ↔
+      (covariantDerivative (F := AdjointModule IG G) Θ).smoothFormalAdjoint covT
+        (adTensorialOneFormsEquivSection η) = 0 :=
+  haveI : T2Space G := IG.t2Space_of_lieGroup ∞
+  smoothFormalAdjoint_expGaugeTransform_eq_zero_iff_of_mem_gaugeStabilizer covT hΘ
+    (hΘ.mulInvariantExp_mem_gaugeStabilizer hβ hρ) η
+
+end Coulomb
 
 end GaugeTransform
 

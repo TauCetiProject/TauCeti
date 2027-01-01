@@ -11,6 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 public import Mathlib.Basic.Real.Sign
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.MeasureTheory.Constructions.HaarToSphere
+import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.ExpDecay
 import Mathlib.MeasureTheory.Measure.Prod
 import TauCeti.Algebra.Order.Field.GeomSum
@@ -22,6 +23,7 @@ import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Sign
 import TauCeti.MeasureTheory.Integral.Asymptotics
+import TauCeti.MeasureTheory.Function.LpSeminorm.HalfLine
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.MeasureTheory.Integral.SchurTest
@@ -133,6 +135,10 @@ inclusion.
 * `TauCeti.memLp_exp_mul_smul_exp_neg_smul_add_smul`: if `exp (c s - w s)` is bounded and
   `exp (c s) χ s ∈ Lᵖ(μ)`, then `exp (c s) • (exp (-w s) • x s + χ s • d) ∈ Lᵖ(μ)` for every
   `x ∈ Lᵖ(μ)`.
+* `TauCeti.norm_integral_Ioi_le_of_norm_le_mul_exp`,
+  `TauCeti.tendsto_integral_Ioi_of_norm_le_mul_exp`: if `‖f t‖ ≤ C * exp (-(a * t))` for almost
+  every `t > x`, where `0 < a`, then `‖∫ t in Ioi x, f t‖ ≤ C / a * exp (-(a * x))`, and dominated
+  convergence for almost everywhere strongly measurable functions with such a norm bound.
 -/
 
 public section
@@ -140,7 +146,7 @@ public section
 noncomputable section
 
 open Asymptotics Filter MeasureTheory Set
-open scoped ENNReal NNReal
+open scoped ENNReal NNReal Topology
 
 namespace TauCeti
 
@@ -511,8 +517,8 @@ end Overlap
 /-- The two-sided exponential is integrable on the line. -/
 theorem integrable_exp_neg_mul_abs {a : ℝ} (ha : 0 < a) :
     Integrable (fun x : ℝ ↦ Real.exp (-(a * |x|))) := by
-  simpa only [neg_mul] using MeasureTheory.integrable_comp_abs
-    (integrableOn_exp_mul_Ioi (a := -a) (by linarith) 0)
+  simpa only [neg_mul] using
+    (integrableOn_exp_mul_Ioi (a := -a) (by linarith) 0).integrable_comp_abs
 
 /-- The odd two-sided exponential `x ↦ sign x * exp (-(a * |x|))` is integrable for `0 < a`. -/
 theorem integrable_sign_mul_exp_neg_mul_abs {a : ℝ} (ha : 0 < a) :
@@ -996,6 +1002,34 @@ theorem integrableOn_exp_neg_mul_smul_of_forall_integral_norm_le {E : Type*}
     rw [← hsum]
     exact (Finset.sum_le_sum fun k _ ↦ hblock k).trans
       (sum_range_mul_pow_le_div_one_sub hM0 (Real.exp_pos _).le hq1 n)
+
+/-! ### Tail integrals with an exponential majorant -/
+
+/-- If `‖f t‖ ≤ C * exp (-(a * t))` for almost every `t > x`, where `0 < a`, then
+`‖∫ t in Ioi x, f t‖ ≤ C / a * exp (-(a * x))`, the tail integral of the bound. No regularity of `f`
+is needed: if `f` is not integrable, its integral is `0`. -/
+theorem norm_integral_Ioi_le_of_norm_le_mul_exp {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {f : ℝ → E} {C a x : ℝ} (ha : 0 < a)
+    (h : ∀ᵐ t ∂volume.restrict (Ioi x), ‖f t‖ ≤ C * Real.exp (-(a * t))) :
+    ‖∫ t in Ioi x, f t‖ ≤ C / a * Real.exp (-(a * x)) := by
+  simp only [← neg_mul] at h ⊢
+  have hb := norm_integral_le_of_norm_le
+    ((integrableOn_exp_mul_Ioi (neg_neg_of_pos ha) x).const_mul C) h
+  rwa [integral_const_mul, integral_exp_mul_Ioi (neg_neg_of_pos ha), neg_div_neg_eq,
+    mul_div_left_comm, mul_comm] at hb
+
+/-- **Dominated convergence for tail integrals with an exponential majorant.** Let `l` be a
+countably generated filter and `0 < a`. If, eventually along `l`, `f n` is a.e. strongly measurable
+on `(x, ∞)` with `‖f n t‖ ≤ C * exp (-(a * t))` for a.e. `t > x`, and if `f n t` tends to `f₀ t`
+along `l` for a.e. `t > x`, then the integrals of `f n` over `(x, ∞)` tend to that of `f₀`. -/
+theorem tendsto_integral_Ioi_of_norm_le_mul_exp {ι E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {l : Filter ι} [l.IsCountablyGenerated] {f : ι → ℝ → E} {f₀ : ℝ → E}
+    {C a x : ℝ} (ha : 0 < a) (hf : ∀ᶠ n in l, AEStronglyMeasurable (f n) (volume.restrict (Ioi x)))
+    (h : ∀ᶠ n in l, ∀ᵐ t ∂volume.restrict (Ioi x), ‖f n t‖ ≤ C * Real.exp (-(a * t)))
+    (hlim : ∀ᵐ t ∂volume.restrict (Ioi x), Tendsto (f · t) l (𝓝 (f₀ t))) :
+    Tendsto (fun n ↦ ∫ t in Ioi x, f n t) l (𝓝 (∫ t in Ioi x, f₀ t)) :=
+  tendsto_integral_filter_of_dominated_convergence _ hf h (by
+    simpa only [neg_mul] using (integrableOn_exp_mul_Ioi (neg_neg_of_pos ha) x).const_mul C) hlim
 
 section Cutoff
 

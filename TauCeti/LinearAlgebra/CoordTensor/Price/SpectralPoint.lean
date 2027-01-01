@@ -1,0 +1,223 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.SpecialFunctions.Log.Base
+public import TauCeti.Algebra.Order.AsymptoticSpectrum.Spectrum
+public import TauCeti.LinearAlgebra.CoordTensor.BlockFamily
+public import TauCeti.LinearAlgebra.CoordTensor.Price.Basic
+import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.Algebra.Order.AsymptoticSpectrum.Duality
+import TauCeti.LinearAlgebra.CoordTensor.StrassenPreorder
+import TauCeti.NumberTheory.ArithmeticFunction.ErdosKataiMate
+
+/-!
+# Prices are logarithms of spectral points
+
+Let `H` be a price on a finite set `ι` of parties over a semifield `K` (`TauCeti.IsPrice`), and let
+`δ = H(Δ(2))` be its value at the label `Δ(2)`, the diagonal tensor with one index of dimension `2`
+at every party and both diagonal entries `1`. This file proves the normalisation lemma for prices:
+
+* *Labels.* With at least one party, `H(Δ(q)) = δ · log₂ q` for every `q ≥ 1`
+  (`TauCeti.IsPrice.apply_diagonal_one`). The label `Δ(q)` is the unit tensor `⟨q⟩`
+  (`TauCeti.CoordTensor.diagonal_one_eq_unaryCast`), so `q ↦ H ⟨q⟩` is monotone and turns
+  products into sums, hence a multiple of the logarithm by the Erdős–Kátai–Máté theorem
+  (`TauCeti.exists_eq_mul_log_of_logarithmic`). For this statement `K` may be any nontrivial
+  commutative semiring.
+* *Scale zero.* With at least one party, if `δ = 0`, `H` vanishes on nonzero tensors
+  (`TauCeti.IsPrice.apply_eq_zero_of_apply_diagonal_one_two_eq_zero`): a nonzero tensor `T` of
+  tensor rank `r` is a restriction of `⟨r⟩`, so `0 ≤ H T ≤ δ · log₂ r = 0`.
+* *Spectral points.* With at least two parties, `H = δ · log₂ F` on nonzero tensors for a point `F`
+  of the asymptotic spectrum of restriction
+  (`TauCeti.IsPrice.exists_mem_asymptoticSpectrum_eq_mul_logb`). If `δ = 0`, every spectral point
+  will do. If `δ > 0`, take `F T = 2 ^ (H T / δ)` on nonzero tensors
+  and `F T = 0` at zero tensors. `F` is monotone and multiplicative, and `F ⟨n⟩ = n` by the value of
+  labels. The sum constant `c` of `H`, which also bounds direct sums
+  (`TauCeti.IsPrice.apply_add_le`), gives
+  `F (T + U) ≤ 2 ^ (c / δ) · max (F T) (F U)`, and additivity up to a constant factor suffices for
+  a spectral point of a Strassen preorder
+  (`TauCeti.IsStrassenPreorder.mem_asymptoticSpectrum_of_map_add_le_mul_max`).
+
+The converse, that `c · log₂ F` is a price for every spectral point `F` and `c ≥ 0`, is not proved
+here: its sum constant needs ordinary sums as restrictions of direct sums.
+
+## Main results
+
+* `TauCeti.IsPrice.apply_diagonal_one`: with at least one party, the value of a price at the label
+  `Δ(q)` for `q ≠ 0`.
+* `TauCeti.IsPrice.apply_eq_zero_of_apply_diagonal_one_two_eq_zero`: with at least one party, a
+  price vanishing at `Δ(2)` vanishes on nonzero tensors.
+* `TauCeti.IsPrice.exists_mem_asymptoticSpectrum_eq_mul_logb`: with at least two parties, a price
+  with value `δ` at `Δ(2)` is `δ · log₂` of a spectral point on nonzero tensors.
+
+## References
+
+* OpenAI, *Euclidean geometry in the asymptotic spectrum of tensors*, preprint dated November 24,
+  2026, in the repository [openai/math](https://github.com/openai/math); not peer reviewed. Prices
+  as logarithms of spectral points are in Section 2.1, p. 7, and the normalisation by binomial
+  blocks in Section 2.2, p. 8.
+* V. Strassen, *The asymptotic spectrum of tensors*, J. Reine Angew. Math. 384 (1988), 102–152.
+-/
+
+public section
+
+namespace TauCeti
+
+open CoordTensor
+
+variable {K ι : Type*} [Fintype ι] [DecidableEq ι]
+
+namespace IsPrice
+
+section Label
+
+variable [CommSemiring K] [Nontrivial K] {H : CoordTensor K ι → ℝ} [Nonempty ι] (hH : IsPrice H)
+include hH
+
+/-- `n ↦ H ⟨n⟩` turns products of nonzero natural numbers into sums. -/
+private theorem apply_unaryCast_mul {m n : ℕ} (hm : m ≠ 0) (hn : n ≠ 0) :
+    H (Nat.unaryCast (m * n)) = H (Nat.unaryCast m) + H (Nat.unaryCast n) := by
+  have h := antisymmRel_restrictLE_unaryCast_mul (F := K) (ι := ι) m n
+  rw [← hH.map_mul (coeff_unaryCast_ne_zero hm) (coeff_unaryCast_ne_zero hn)]
+  exact hH.apply_eq_of_antisymmRel h
+    (h.1.coeff_ne_zero (coeff_unaryCast_ne_zero (mul_ne_zero hm hn)))
+
+/-- With at least one party, a price gives the unit tensor `⟨n⟩`, `n ≠ 0`, the value `δ · log₂ n`,
+where `δ = H ⟨2⟩`. -/
+private theorem apply_unaryCast {n : ℕ} (hn : n ≠ 0) :
+    H (Nat.unaryCast n) = H (Nat.unaryCast 2) * Real.logb 2 n := by
+  obtain ⟨c, hc⟩ := exists_eq_mul_log_of_logarithmic (f := fun n => H (Nat.unaryCast n))
+    (fun m n hm hn => hH.apply_unaryCast_mul hm.ne' hn.ne') fun ε hε => by
+      filter_upwards [Filter.eventually_ne_atTop 0] with n hn
+      linarith [hH.mono (coeff_unaryCast_ne_zero hn) (coeff_unaryCast_ne_zero n.succ_ne_zero)
+        (unaryCast_restrictLE_unaryCast n.le_succ)]
+  have h2 : Real.log 2 ≠ 0 := (Real.log_pos one_lt_two).ne'
+  rw [hc n (Nat.pos_of_ne_zero hn), hc 2 two_pos, Real.logb, Nat.cast_ofNat]
+  field_simp
+
+/-- **The value of a label.** With at least one party, a price gives the label `Δ(q)`, the diagonal
+tensor with one index of dimension `q ≠ 0` at every party and all diagonal entries `1`, the value
+`δ · log₂ q`, where `δ` is its value at `Δ(2)`. -/
+theorem apply_diagonal_one {q : ℕ} (hq : q ≠ 0) :
+    H (diagonal (fun _ => q) (1 : Fin q → K)) =
+      H (diagonal (fun _ => 2) (1 : Fin 2 → K)) * Real.logb 2 q := by
+  rw [diagonal_one_eq_unaryCast, diagonal_one_eq_unaryCast, hH.apply_unaryCast hq]
+
+end Label
+
+variable [Semifield K] {H : CoordTensor K ι → ℝ}
+
+/-- **A price of scale zero vanishes.** With at least one party, a price over a semifield whose
+value at the label `Δ(2)` is `0` vanishes on nonzero tensors. -/
+theorem apply_eq_zero_of_apply_diagonal_one_two_eq_zero [Nonempty ι] (hH : IsPrice H)
+    (h : H (diagonal (fun _ => 2) (1 : Fin 2 → K)) = 0) {T : CoordTensor K ι} (hT : T.coeff ≠ 0) :
+    H T = 0 := by
+  rw [diagonal_one_eq_unaryCast] at h
+  have hle : T.restrictLE (Nat.unaryCast T.tensorRank) := restrictLE_unaryCast_tensorRank T
+  have hR : T.tensorRank ≠ 0 := coeff_unaryCast_eq_zero_iff.not.1 (hle.coeff_ne_zero hT)
+  refine le_antisymm ?_ (hH.nonneg hT)
+  calc H T ≤ H (Nat.unaryCast T.tensorRank) := hH.mono hT (hle.coeff_ne_zero hT) hle
+    _ = 0 := by rw [hH.apply_unaryCast hR, h, zero_mul]
+
+section SpectralPoint
+
+/-- The spectral point of a price `H` of scale `δ`: `2 ^ (H T / δ)` at nonzero tensors and `0` at
+zero tensors. -/
+private noncomputable def expDiv (H : CoordTensor K ι → ℝ) (δ : ℝ) (T : CoordTensor K ι) : ℝ :=
+  open scoped Classical in if T.coeff = 0 then 0 else 2 ^ (H T / δ)
+
+variable {δ : ℝ}
+
+private theorem expDiv_of_coeff_ne_zero {T : CoordTensor K ι} (hT : T.coeff ≠ 0) :
+    expDiv H δ T = 2 ^ (H T / δ) := by
+  simp [expDiv, hT]
+
+private theorem expDiv_of_coeff_eq_zero {T : CoordTensor K ι} (hT : T.coeff = 0) :
+    expDiv H δ T = 0 := by
+  simp [expDiv, hT]
+
+private theorem expDiv_nonneg (T : CoordTensor K ι) : 0 ≤ expDiv H δ T := by
+  by_cases hT : T.coeff = 0
+  · rw [expDiv_of_coeff_eq_zero hT]
+  · rw [expDiv_of_coeff_ne_zero hT]
+    positivity
+
+variable (hH : IsPrice H)
+include hH
+
+private theorem expDiv_mono (hδ : 0 ≤ δ) {U T : CoordTensor K ι} (h : U.restrictLE T) :
+    expDiv H δ U ≤ expDiv H δ T := by
+  by_cases hU : U.coeff = 0
+  · exact (expDiv_of_coeff_eq_zero hU).trans_le (expDiv_nonneg T)
+  · rw [expDiv_of_coeff_ne_zero hU, expDiv_of_coeff_ne_zero (h.coeff_ne_zero hU)]
+    exact Real.rpow_le_rpow_of_exponent_le one_le_two
+      (div_le_div_of_nonneg_right (hH.mono hU (h.coeff_ne_zero hU) h) hδ)
+
+private theorem expDiv_mul (T U : CoordTensor K ι) :
+    expDiv H δ (T * U) = expDiv H δ T * expDiv H δ U := by
+  by_cases hT : T.coeff = 0
+  · simp [expDiv, hT]
+  by_cases hU : U.coeff = 0
+  · simp [expDiv, hU]
+  simp [expDiv, hT, hU, hH.map_mul hT hU, add_div, Real.rpow_add]
+
+/-- With at least one party, `expDiv H δ` is additive up to a constant factor on direct sums. -/
+private theorem exists_expDiv_add_le [Nonempty ι] (hδ : 0 < δ) :
+    ∃ κ, ∀ T U : CoordTensor K ι,
+      expDiv H δ (T + U) ≤ κ * max (expDiv H δ T) (expDiv H δ U) := by
+  -- A sum constant `c` of `H` gives the factor `2 ^ (c / δ)`.
+  obtain ⟨c, hc0, hc⟩ := hH.exists_hasSumConst
+  refine ⟨2 ^ (c / δ), fun T U => ?_⟩
+  have hκ : 1 ≤ (2 : ℝ) ^ (c / δ) := Real.one_le_rpow one_le_two (div_nonneg hc0 hδ.le)
+  have hmax : 0 ≤ max (expDiv H δ T) (expDiv H δ U) := (expDiv_nonneg T).trans (le_max_left _ _)
+  by_cases hT : T.coeff = 0
+  · exact (hH.expDiv_mono hδ.le ((antisymmRel_restrictLE_add_comm T U).1.trans
+      (antisymmRel_restrictLE_add_of_coeff_eq_zero U hT).1)).trans
+        ((le_max_right _ _).trans (le_mul_of_one_le_left hmax hκ))
+  by_cases hU : U.coeff = 0
+  · exact (hH.expDiv_mono hδ.le (antisymmRel_restrictLE_add_of_coeff_eq_zero T hU).1).trans
+      ((le_max_left _ _).trans (le_mul_of_one_le_left hmax hκ))
+  rw [expDiv_of_coeff_ne_zero ((restrictLE_self_add T U).coeff_ne_zero hT),
+    expDiv_of_coeff_ne_zero hT, expDiv_of_coeff_ne_zero hU]
+  calc (2 : ℝ) ^ (H (T + U) / δ) ≤ 2 ^ ((max (H T) (H U) + c) / δ) :=
+        Real.rpow_le_rpow_of_exponent_le one_le_two
+          (div_le_div_of_nonneg_right (hH.apply_add_le hc hT hU) hδ.le)
+    _ = 2 ^ (c / δ) * max (2 ^ (H T / δ)) (2 ^ (H U / δ)) := by
+        rw [add_div, Real.rpow_add two_pos, mul_comm, ← max_div_div_right hδ.le,
+          (Real.monotone_rpow_of_base_ge_one one_le_two).map_max]
+
+end SpectralPoint
+
+/-- **The normalisation lemma.** With at least two parties, a price `H` is `δ · log₂ F` on
+nonzero tensors, where `δ` is its value at the label `Δ(2)` and `F` is a point of the asymptotic
+spectrum of restriction. -/
+theorem exists_mem_asymptoticSpectrum_eq_mul_logb [Nontrivial ι] (hH : IsPrice H) :
+    ∃ F ∈ asymptoticSpectrum (restrictLE : CoordTensor K ι → CoordTensor K ι → Prop),
+      ∀ T : CoordTensor K ι, T.coeff ≠ 0 →
+        H T = H (diagonal (fun _ => 2) (1 : Fin 2 → K)) * Real.logb 2 (F T) := by
+  rw [diagonal_one_eq_unaryCast]
+  rcases (hH.nonneg (coeff_unaryCast_ne_zero two_ne_zero)).eq_or_lt with hδ | hδ
+  · obtain ⟨F, hF⟩ :=
+      isStrassenPreorder_restrictLE.asymptoticSpectrum_nonempty (R := CoordTensor K ι)
+    refine ⟨F, hF, fun T hT => ?_⟩
+    rw [← hδ, zero_mul, hH.apply_eq_zero_of_apply_diagonal_one_two_eq_zero
+      (by rw [diagonal_one_eq_unaryCast, ← hδ]) hT]
+  obtain ⟨κ, hκ⟩ := hH.exists_expDiv_add_le hδ
+  refine ⟨expDiv H (H (Nat.unaryCast 2)),
+    isStrassenPreorder_restrictLE.mem_asymptoticSpectrum_of_map_add_le_mul_max
+      (fun U T h => hH.expDiv_mono hδ.le h) hH.expDiv_mul (fun n => ?_)
+      hκ, fun T hT => ?_⟩
+  · -- The unit tensor `⟨n⟩` has value `δ · log₂ n`.
+    rcases eq_or_ne n 0 with rfl | hn
+    · rw [expDiv_of_coeff_eq_zero (coeff_unaryCast_eq_zero_iff.2 rfl), Nat.cast_zero]
+    · rw [expDiv_of_coeff_ne_zero (coeff_unaryCast_ne_zero hn), hH.apply_unaryCast hn,
+        mul_div_cancel_left₀ _ hδ.ne',
+        Real.rpow_logb two_pos (by norm_num) (by exact_mod_cast Nat.pos_of_ne_zero hn)]
+  · rw [expDiv_of_coeff_ne_zero hT, Real.logb_rpow two_pos (by norm_num), mul_div_cancel₀ _ hδ.ne']
+
+end IsPrice
+
+end TauCeti

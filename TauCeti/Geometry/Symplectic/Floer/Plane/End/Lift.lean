@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Dynamics.Flow.Translation
 public import TauCeti.Geometry.Symplectic.Floer.Linearization.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Curvature
 import TauCeti.Analysis.Calculus.FDeriv.Comp
@@ -12,6 +13,7 @@ import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
 import TauCeti.Geometry.Symplectic.Floer.Translation.Basic
 import TauCeti.Geometry.Symplectic.JHolomorphic.RealChart
 import TauCeti.Topology.UniformSpace.UniformConvergence.Shift
+import Mathlib.Analysis.Calculus.Deriv.Prod
 
 /-!
 # The Floer equation and the energy on the end of a PSS plane
@@ -61,6 +63,15 @@ the cylinder is also stated for a map into a manifold with a smooth two-form.
   one-periodic orbit `y` of `H` beyond a height `T ≥ 1`, then on the part `‖w‖ > exp (2π (T + 1))`
   of the plane, `u` solves the Floer equation of the PSS plane given by `H` for every almost
   complex structure, has zero energy, and takes its values on `y`.
+* `TauCeti.SymplecticForm.apply_realChart_cylindricalEndLift_eq_of_perturbedFDeriv_eq_zero`: where
+  `du = X_𝔎` for the perturbation of the PSS plane given by `H`, the map `u ∘ ψ` does not depend on
+  `s`.
+* `TauCeti.Floer.PSSPlane.realEndLift`: the end lift `ψ` as a continuous map, which reads continuous
+  maps of the plane on the end.
+* `TauCeti.Floer.PSSPlane.translationFlow_comp_realEndLift_negative`: the translates of a map read
+  on the end of the negative plane are the reflected translates of the map read on the end of the
+  positive plane, and `TauCeti.Floer.PSSPlane.tendstoLocallyUniformly_comp_realChart_positive`
+  converts limits of such translates.
 * `TauCeti.Floer.PSSPlane.contDiff_uncurry_of_forall_eq_smul_endAngularForm`: the Hamiltonian `H`
   is as smooth as `𝔎`, since `H(t)` is the `dt` component of the pullback of `𝔎` along `ψ`.
 * `isComplexLinearMap_perturbedFDeriv_comp_realChart_of_floerOperator_eq_zero`, in the namespace
@@ -362,6 +373,36 @@ theorem setLIntegral_floerEnergyDensity_comp_realChart_cylindricalEndLift_le
     floerEnergyDensity_comp_realChart_cylindricalEndLift hKH hH (hPT ζ.1 hζ.1) (hu ζ hζ')
       (hHd ζ hζ')
 
+/-! ### Maps with vanishing perturbed derivative -/
+
+/-- **Where `du = X_K`, a map is constant along the end coordinate `s`.** If the perturbed
+derivative of a `C¹` map `u` for the perturbation of a PSS plane given by a `C¹` period-one
+Hamiltonian vanishes everywhere, then `u` at the image of `(s, t)` under the end lift does not
+depend on `s`, since the perturbation has no `ds` component in end coordinates. -/
+theorem apply_realChart_cylindricalEndLift_eq_of_perturbedFDeriv_eq_zero (hH : Periodic H 1)
+    (hHs : ContDiff ℝ 1 (uncurry H)) (hu : ContDiff ℝ 1 u)
+    (h0 : ∀ z, ω.perturbedFDeriv
+      (fun z y ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) y 1)
+      (fun z y ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) y Complex.I) u z = 0)
+    (s s' t : ℝ) :
+    u (realChart p.cylindricalEndLift (s, t)) = u (realChart p.cylindricalEndLift (s', t)) := by
+  have hφ : Differentiable ℝ (realChart p.cylindricalEndLift) :=
+    (contDiff_realChart (n := 1) p.contDiff_cylindricalEndLift).differentiable one_ne_zero
+  have hud := hu.differentiable one_ne_zero
+  have hd (ζ : ℝ × ℝ) : fderiv ℝ (u ∘ realChart p.cylindricalEndLift) ζ (1, 0) = 0 := by
+    have h := congrArg (· (1, 0)) <| ω.perturbedFDeriv_perturbationPullback
+      (Ks := fun z y ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) y 1)
+      (Kt := fun z y ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) y Complex.I)
+      (hφ ζ) (hud _)
+      (differentiableAt_perturbation_target (p := p) hH hHs _ _ 1)
+      (differentiableAt_perturbation_target (p := p) hH hHs _ _ Complex.I)
+    simpa [h0, perturbationPullback_realChart_cylindricalEndLift, perturbedFDeriv_apply,
+      equivRealProdCLM_symm_stdComplexLineReal, endComponent_one] using h
+  refine is_const_of_deriv_eq_zero (f := fun s ↦ u (realChart p.cylindricalEndLift (s, t)))
+    ((hud.comp hφ).comp (differentiable_id.prodMk (differentiable_const t))) (fun s ↦ ?_) s s'
+  exact (((hud.comp hφ) (s, t)).hasFDerivAt.comp_hasDerivAt s
+    ((hasDerivAt_id s).prodMk (hasDerivAt_const s t))).deriv.trans (hd _)
+
 /-! ### Planes whose end is an orbit -/
 
 section Orbit
@@ -447,6 +488,46 @@ end Orbit
 end SymplecticForm
 
 namespace Floer.PSSPlane
+
+/-- **The end lift as a continuous map**: the map `(s, t) ↦ exp (2π ε (s + i t))` in the real
+coordinates `ℝ × ℝ ≃ ℂ`, where `ε` is the sign of the end. Precomposition with it reads a continuous
+map of the plane on the cylindrical end. -/
+noncomputable def realEndLift (p : PSSPlane) : C(ℝ × ℝ, ℝ × ℝ) where
+  toFun := realChart p.cylindricalEndLift
+  continuous_toFun := (contDiff_realChart (n := 0) p.contDiff_cylindricalEndLift).continuous
+
+@[simp]
+theorem coe_realEndLift (p : PSSPlane) : ⇑p.realEndLift = realChart p.cylindricalEndLift :=
+  (rfl)
+
+/-- **The two readings of the end.** A map on the plane, read in the end lift of the negative plane
+and translated by `σ`, is the reflection of the map read in the end lift of the positive plane and
+translated by `-σ`. -/
+theorem translationFlow_comp_realEndLift_negative {X : Type*} [TopologicalSpace X] (σ : ℝ)
+    (w : C(ℝ × ℝ, X)) :
+    translationFlow ((1, 0) : ℝ × ℝ) σ (w.comp negative.realEndLift) =
+      (translationFlow ((1, 0) : ℝ × ℝ) (-σ) (w.comp positive.realEndLift)).comp
+        (-ContinuousMap.id (ℝ × ℝ)) := by
+  ext z
+  have h := congrFun (comp_realChart_negative_cylindricalEndLift w) (z + σ • (1, 0))
+  simp only [comp_apply] at h
+  simp only [translationFlow_apply, ContinuousMap.comp_apply, coe_realEndLift, h,
+    neg_apply, ContinuousMap.id_apply]
+  congr 2
+  rw [neg_add, neg_smul]
+
+/-- **The two readings of a limit at the end.** If maps `w_i`, read in the end lift of the negative
+plane and translated by `σ_i`, converge to `f` on compact sets, then, read in the end lift of the
+positive plane and translated by `-σ_i`, they converge to `z ↦ f(-z)`. -/
+theorem tendstoLocallyUniformly_comp_realChart_positive {X ι : Type*} [UniformSpace X]
+    {l : Filter ι} {w : ι → C(ℝ × ℝ, X)} {σ : ι → ℝ} {f : C(ℝ × ℝ, X)}
+    (h : Tendsto (fun i ↦ translationFlow ((1, 0) : ℝ × ℝ) (σ i)
+      ((w i).comp negative.realEndLift)) l (𝓝 f)) :
+    TendstoLocallyUniformly
+      (fun i z ↦ (w i ∘ realChart positive.cylindricalEndLift) (z + (-σ i, 0)))
+      (fun z ↦ f (-z)) l :=
+  ((ContinuousMap.tendsto_iff_tendstoLocallyUniformly.1 h).comp _ continuous_neg).congr
+    fun i z ↦ by simp [translationFlow_comp_realEndLift_negative]
 
 open scoped Real
 

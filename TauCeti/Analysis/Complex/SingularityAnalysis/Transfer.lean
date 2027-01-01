@@ -19,7 +19,7 @@ import TauCeti.Analysis.Calculus.Deriv.Second
 import TauCeti.Analysis.Calculus.FDeriv.Analytic
 import TauCeti.Analysis.Complex.SingularityAnalysis.Differentiation
 import TauCeti.Analysis.Complex.SingularityAnalysis.DiscTransfer
-import TauCeti.Analysis.Complex.SingularityAnalysis.RingChoose
+import TauCeti.Analysis.Complex.SingularityAnalysis.RingChoose.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Real.Sequence
 
 /-!

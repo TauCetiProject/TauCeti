@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.Seminorm.Basic
-public import Mathlib.MeasureTheory.Function.LpSeminorm.ChebyshevMarkov
 public import TauCeti.MeasureTheory.Integral.PrekopaLeindler.Basic
 import Mathlib.Analysis.Complex.ExponentialBounds
+import TauCeti.MeasureTheory.Function.LpSeminorm.ChebyshevMarkov
+import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
 
 /-!
 # Borell's lemma
@@ -34,8 +35,10 @@ measure and `μ A > 1/2` the right side decays exponentially in `t`. Applied to 
 a seminorm `p`, with the Chebyshev inequality to choose the level, it gives the uniform tail bound
 `μ {p > t ‖p‖_{L^q(μ)}} ≤ exp (1 - t / 9 ^ (1 / q))` for every exponent `q ≠ 0`. For `q = 2` the
 right side is `exp (1 - t / 3)`, and for a linear functional this is its `ψ₁` bound in terms of its
-`L²` norm. These tail bounds are the input to the reverse Hölder inequalities for seminorms
-and to uniform moment estimates for log-concave probability measures.
+`L²` norm. Choosing the level `e² ‖p‖_{L^q(μ)}` instead, for `1 ≤ q < ∞`, gives the tail bound
+`μ {p > t ‖p‖_{L^q(μ)}} ≤ exp (q (1 - t / e²) / 2)`, whose decay rate grows linearly with `q`.
+This is the input to the reverse Hölder inequalities for seminorms
+(`TauCeti.MeasureTheory.Integral.PrekopaLeindler.ReverseHolder`).
 
 ## Main results
 
@@ -43,6 +46,8 @@ and to uniform moment estimates for log-concave probability measures.
 * `Seminorm.measure_setOf_mul_eLpNorm_lt_le`: the exponential tail of a seminorm, relative to its
   `L^q` norm.
 * `LinearMap.measure_setOf_mul_eLpNorm_lt_le`: the same for a linear functional.
+* `Seminorm.measure_setOf_mul_eLpNorm_lt_le_exp_mul`: the exponential tail of a seminorm, at a rate
+  proportional to `q`.
 
 ## References
 
@@ -109,9 +114,8 @@ variable {E : Type*} [MeasurableSpace E] [AddCommGroup E] [Module ℝ E] {μ : M
 /-- `(1 / 8) ^ ((u + 1) / 2) ≤ exp (1 - u)` for `u ≥ 1`, the numerical step behind
 `Seminorm.measure_setOf_mul_eLpNorm_lt_le`. -/
 private theorem rpow_le_exp {u : ℝ} (hu : 1 ≤ u) :
-    (8⁻¹ : ℝ≥0∞) ^ ((u + 1) / 2) ≤ ENNReal.ofReal (Real.exp (1 - u)) := by
-  rw [← ENNReal.ofReal_ofNat 8, ← ENNReal.ofReal_inv_of_pos (by norm_num),
-    ENNReal.ofReal_rpow_of_nonneg (by norm_num) (by positivity)]
+    ENNReal.ofReal 8⁻¹ ^ ((u + 1) / 2) ≤ ENNReal.ofReal (Real.exp (1 - u)) := by
+  rw [ENNReal.ofReal_rpow_of_nonneg (by norm_num) (by positivity)]
   refine ENNReal.ofReal_le_ofReal ?_
   have hlog : 2 < Real.log 8 := by
     rw [show (8 : ℝ) = 2 ^ 3 by norm_num, Real.log_pow]
@@ -121,86 +125,47 @@ private theorem rpow_le_exp {u : ℝ} (hu : 1 ≤ u) :
   rw [Real.rpow_def_of_pos (by norm_num), Real.log_inv, Real.exp_le_exp]
   nlinarith
 
-/-- Chebyshev's inequality for a seminorm: the mass outside the `p`-ball of radius `9 ^ (1 / q)`
-times the `L^q` norm of `p` is at most `1 / 9`. For `q = ∞` the radius is the `L^∞` norm itself. -/
+/-- Chebyshev's inequality for a seminorm: if the `L^q` norm of `p` is finite, then the mass outside
+the `p`-ball of radius `9 ^ (1 / q)` times that norm is at most `1 / 9`. For `q = ∞` the radius is
+the `L^∞` norm itself. -/
 private theorem measure_compl_closedBall_le (p : Seminorm ℝ E) {q : ℝ≥0∞}
-    (hq : q ≠ 0) (hσ0 : eLpNorm p q μ ≠ 0) (hσ : eLpNorm p q μ ≠ ∞) :
-    μ (p.closedBall 0 (9 ^ (1 / q.toReal) * (eLpNorm p q μ).toReal))ᶜ ≤ 9⁻¹ := by
+    (hq : q ≠ 0) (hσ : eLpNorm p q μ ≠ ∞) :
+    μ (p.closedBall 0 (9 ^ (1 / q.toReal) * (eLpNorm p q μ).toReal))ᶜ ≤ ENNReal.ofReal 9⁻¹ := by
   rcases eq_or_ne q ∞ with rfl | hq'
   · refine (measure_mono_null (fun x hx ↦ ?_)
       (ae_iff.1 (ae_le_eLpNormEssSup (f := p) (μ := μ)))).trans_le zero_le
     rw [eLpNorm_exponent_top (aestronglyMeasurable_of_eLpNorm_ne_top hσ)] at hx hσ
     simpa [Real.eNorm_eq_ofReal (apply_nonneg p x), ENNReal.lt_ofReal_iff_toReal_lt hσ] using hx
-  set σ := eLpNorm p q μ
-  set K : ℝ := 9 ^ (1 / q.toReal)
-  have hq0 : 0 < q.toReal := ENNReal.toReal_pos hq hq'
-  have hK : 0 < K := by positivity
-  have hK0 : ENNReal.ofReal K ≠ 0 := (ENNReal.ofReal_pos.2 hK).ne'
-  calc μ (p.closedBall 0 (K * σ.toReal))ᶜ ≤ μ {x | ENNReal.ofReal K * σ ≤ ‖p x‖ₑ} :=
-        measure_mono fun x hx ↦ by
-          simp only [mem_compl_iff, mem_closedBall_zero, not_le] at hx
-          rw [mem_ofPred_eq, Real.eNorm_eq_ofReal (apply_nonneg p x), ← ENNReal.ofReal_toReal hσ,
-            ← ENNReal.ofReal_mul hK.le]
-          exact ENNReal.ofReal_le_ofReal hx.le
-    _ ≤ (ENNReal.ofReal K * σ)⁻¹ ^ q.toReal * σ ^ q.toReal :=
-        meas_ge_le_mul_pow_eLpNorm_eNorm μ hq hq' (mul_ne_zero hK0 hσ0)
-          fun h ↦ absurd h (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hσ)
-    _ = 9⁻¹ := by
-        rw [← ENNReal.mul_rpow_of_nonneg _ _ hq0.le,
-          ENNReal.mul_inv (.inl hK0) (.inl ENNReal.ofReal_ne_top), mul_assoc,
-          ENNReal.inv_mul_cancel hσ0 hσ, mul_one, ENNReal.inv_rpow,
-          ENNReal.ofReal_rpow_of_nonneg hK.le hq0.le, ← Real.rpow_mul (by norm_num),
-          one_div_mul_cancel hq0.ne', Real.rpow_one, ENNReal.ofReal_ofNat]
+  have hq0 : q.toReal ≠ 0 := (ENNReal.toReal_pos hq hq').ne'
+  refine (measure_compl_closedBall_mul_le p hq hq' hσ (by positivity)).trans_eq ?_
+  rw [← Real.rpow_mul (by norm_num), show 1 / q.toReal * -q.toReal = -1 by field_simp,
+    Real.rpow_neg_one]
 
-omit [AddCommGroup E] [Module ℝ E] in
-/-- A null-measurable set of probability at least `8 / 9` has positive measure, and its complement
-has at most `1 / 8` of its measure. -/
-private theorem measure_ne_zero_and_measure_compl_div_le [IsProbabilityMeasure μ] {A : Set E}
-    (hA : NullMeasurableSet A μ) (hAc : μ Aᶜ ≤ 9⁻¹) : μ A ≠ 0 ∧ μ Aᶜ / μ A ≤ 8⁻¹ := by
-  have hcompl := measureReal_add_measureReal_compl₀ (μ := μ) hA
-  rw [probReal_univ] at hcompl
-  have hAc' : μ.real Aᶜ ≤ 9⁻¹ := by
-    simpa [measureReal_def] using ENNReal.toReal_mono (by simp) hAc
-  refine ⟨?_, ENNReal.div_le_of_le_mul ?_⟩
-  · rw [← ofReal_measureReal]
-    exact (ENNReal.ofReal_pos.2 (by linarith)).ne'
-  · rw [← ofReal_measureReal, ← ofReal_measureReal, ← ENNReal.ofReal_ofNat 8,
-      ← ENNReal.ofReal_inv_of_pos (by norm_num), ← ENNReal.ofReal_mul (by norm_num)]
-    exact ENNReal.ofReal_le_ofReal (by linarith)
-
-/-- **Exponential tails of seminorms.** Let `μ` be a probability measure with the
-Prékopa–Leindler property at every weight in `[0, 1]`, for instance a log-concave probability
-measure, let `p` be a seminorm, and let `q ∈ (0, ∞]`. Then
-`μ {x | t * ‖p‖_{L^q(μ)} < p x} ≤ exp (1 - t / 9 ^ (1 / q))` for every real `t`. The constant
-`9 ^ (1 / q)` is `3` for `q = 2`, and `1` for `q = ∞`. -/
-theorem measure_setOf_mul_eLpNorm_lt_le [IsProbabilityMeasure μ] (p : Seminorm ℝ E)
-    (hμ : ∀ ⦃θ : ℝ⦄, 0 ≤ θ → θ ≤ 1 → μ.HasPrekopaLeindler θ) {q : ℝ≥0∞} (hq : q ≠ 0) (t : ℝ) :
+/-- The step shared by the tail bounds below. If the `p`-ball of radius `K > 0` times the `L^q`
+norm of `p` carries all but at most `a < 1` of the mass, then Borell's lemma bounds the mass outside
+the `p`-ball of radius `t ≥ K` times that norm by `(a / (1 - a)) ^ ((t / K + 1) / 2)`. -/
+private theorem measure_setOf_mul_eLpNorm_lt_le_rpow [IsProbabilityMeasure μ] (p : Seminorm ℝ E)
+    (hμ : ∀ ⦃θ : ℝ⦄, 0 ≤ θ → θ ≤ 1 → μ.HasPrekopaLeindler θ) {q : ℝ≥0∞}
+    {K a t : ℝ} (hK : 0 < K) (hKt : K ≤ t) (ha : 0 ≤ a) (ha1 : a < 1)
+    (hball : eLpNorm p q μ ≠ ∞ →
+      μ (p.closedBall 0 (K * (eLpNorm p q μ).toReal))ᶜ ≤ ENNReal.ofReal a) :
     μ {x | ENNReal.ofReal t * eLpNorm p q μ < ENNReal.ofReal (p x)} ≤
-      ENNReal.ofReal (Real.exp (1 - t / 9 ^ (1 / q.toReal))) := by
+      ENNReal.ofReal (a / (1 - a)) ^ ((t / K + 1) / 2) := by
   set σ := eLpNorm p q μ
-  set K : ℝ := 9 ^ (1 / q.toReal)
-  have hK : 0 < K := by positivity
-  rcases lt_or_ge t K with ht | ht
-  · refine prob_le_one.trans ?_
-    rw [← ENNReal.ofReal_one]
-    exact ENNReal.ofReal_le_ofReal (Real.one_le_exp (sub_nonneg.2 ((div_le_one hK).2 ht.le)))
-  have ht0 : 0 < t := hK.trans_le ht
+  have ht0 : 0 < t := hK.trans_le hKt
   rcases eq_or_ne σ ∞ with hσ | hσ
   · simp [hσ, ENNReal.mul_top (ENNReal.ofReal_pos.2 ht0).ne']
-  rcases eq_or_ne σ 0 with hσ0 | hσ0
-  · have hae : (p : E → ℝ) =ᵐ[μ] 0 := (eLpNorm_eq_zero_iff hq).1 hσ0
-    refine (measure_mono_null (fun x hx ↦ ?_) (ae_iff.1 hae)).trans_le (by positivity)
-    simp only [mem_ofPred_eq, hσ0, mul_zero, ENNReal.ofReal_pos] at hx
-    simpa using hx.ne'
   have hp := (aestronglyMeasurable_of_eLpNorm_ne_top hσ).aemeasurable
-  have hball (r : ℝ) : NullMeasurableSet (p.closedBall 0 r) μ := by
+  have hmeas (r : ℝ) : NullMeasurableSet (p.closedBall 0 r) μ := by
     rw [closedBall_zero_eq]
     exact hp.nullMeasurableSet_preimage measurableSet_Iic
   set A := p.closedBall 0 (K * σ.toReal)
   obtain ⟨hA0, hratio⟩ :=
-    measure_ne_zero_and_measure_compl_div_le (hball _) (measure_compl_closedBall_le p hq hσ0 hσ)
+    measure_ne_zero_and_measure_compl_div_le (ENNReal.ofReal_lt_one.2 ha1) (hball hσ)
+  rw [← ENNReal.ofReal_one, ← ENNReal.ofReal_sub 1 ha,
+    ← ENNReal.ofReal_div_of_pos (sub_pos.2 ha1)] at hratio
   -- Apply Borell's lemma to the dilate `(t / K) • A`, which is the `p`-ball of radius `t * σ`.
-  have hu : 1 ≤ t / K := (one_le_div hK).2 ht
+  have hu : 1 ≤ t / K := (one_le_div hK).2 hKt
   have hsmul : (t / K) • A = p.closedBall 0 (t * σ.toReal) := by
     rw [smul_closedBall_zero (by rw [Real.norm_of_nonneg (by positivity)]; positivity),
       Real.norm_of_nonneg (by positivity), ← mul_assoc, div_mul_cancel₀ _ hK.ne']
@@ -213,15 +178,83 @@ theorem measure_setOf_mul_eLpNorm_lt_le [IsProbabilityMeasure μ] (p : Seminorm 
     ((div_le_one (by linarith)).2 (by linarith))
   calc μ {x | ENNReal.ofReal t * σ < ENNReal.ofReal (p x)} = μ ((t / K) • A)ᶜ := by rw [hset]
     _ ≤ μ A * (μ Aᶜ / μ A) ^ ((t / K + 1) / 2) :=
-        hPL.measure_compl_smul_le hu (hball _) (by rw [hsmul]; exact hball _)
+        hPL.measure_compl_smul_le hu (hmeas _) (by rw [hsmul]; exact hmeas _)
           (p.convex_closedBall 0 _)
           (fun x hx ↦ p.neg_mem_closedBall_zero.2 hx) hA0 (measure_ne_top μ A)
-    _ ≤ 1 * 8⁻¹ ^ ((t / K + 1) / 2) := by
+    _ ≤ 1 * ENNReal.ofReal (a / (1 - a)) ^ ((t / K + 1) / 2) := by
         gcongr
         exact prob_le_one
+    _ = _ := one_mul _
+
+/-- **Exponential tails of seminorms.** Let `μ` be a probability measure with the
+Prékopa–Leindler property at every weight in `[0, 1]`, for instance a log-concave probability
+measure, let `p` be a seminorm, and let `q ∈ (0, ∞]`. Then
+`μ {x | t * ‖p‖_{L^q(μ)} < p x} ≤ exp (1 - t / 9 ^ (1 / q))` for every real `t`. The constant
+`9 ^ (1 / q)` is `3` for `q = 2`, and `1` for `q = ∞`. -/
+theorem measure_setOf_mul_eLpNorm_lt_le [IsProbabilityMeasure μ] (p : Seminorm ℝ E)
+    (hμ : ∀ ⦃θ : ℝ⦄, 0 ≤ θ → θ ≤ 1 → μ.HasPrekopaLeindler θ) {q : ℝ≥0∞} (hq : q ≠ 0) (t : ℝ) :
+    μ {x | ENNReal.ofReal t * eLpNorm p q μ < ENNReal.ofReal (p x)} ≤
+      ENNReal.ofReal (Real.exp (1 - t / 9 ^ (1 / q.toReal))) := by
+  set K : ℝ := 9 ^ (1 / q.toReal)
+  have hK : 0 < K := by positivity
+  rcases lt_or_ge t K with ht | ht
+  · refine prob_le_one.trans ?_
+    rw [← ENNReal.ofReal_one]
+    exact ENNReal.ofReal_le_ofReal (Real.one_le_exp (sub_nonneg.2 ((div_le_one hK).2 ht.le)))
+  calc _ ≤ ENNReal.ofReal (9⁻¹ / (1 - 9⁻¹)) ^ ((t / K + 1) / 2) :=
+        measure_setOf_mul_eLpNorm_lt_le_rpow p hμ hK ht (by norm_num) (by norm_num)
+          (measure_compl_closedBall_le p hq)
     _ ≤ ENNReal.ofReal (Real.exp (1 - t / K)) := by
-        rw [one_mul]
-        exact rpow_le_exp hu
+        rw [show (9⁻¹ : ℝ) / (1 - 9⁻¹) = 8⁻¹ by norm_num]
+        exact rpow_le_exp ((one_le_div hK).2 ht)
+
+/-- **Exponential tails of seminorms, at a rate proportional to the exponent.** Let `μ` be a
+probability measure with the Prékopa–Leindler property at every weight in `[0, 1]`, for instance a
+log-concave probability measure, let `p` be a seminorm, and let `q ∈ [1, ∞)`. Then
+`μ {x | t * ‖p‖_{L^q(μ)} < p x} ≤ exp (q * (1 - t / e²) / 2)` for every real `t`.
+
+Unlike `Seminorm.measure_setOf_mul_eLpNorm_lt_le`, the decay rate `q / (2 e²)` grows linearly
+with `q`; integrating this tail gives the reverse Hölder inequality
+`‖p‖_{L^s(μ)} ≤ C (s / q) ‖p‖_{L^q(μ)}` for `q ≤ s < ∞`. -/
+theorem measure_setOf_mul_eLpNorm_lt_le_exp_mul [IsProbabilityMeasure μ] (p : Seminorm ℝ E)
+    (hμ : ∀ ⦃θ : ℝ⦄, 0 ≤ θ → θ ≤ 1 → μ.HasPrekopaLeindler θ) {q : ℝ≥0∞} (hq : 1 ≤ q)
+    (hq' : q ≠ ∞) (t : ℝ) :
+    μ {x | ENNReal.ofReal t * eLpNorm p q μ < ENNReal.ofReal (p x)} ≤
+      ENNReal.ofReal (Real.exp (q.toReal * (1 - t / Real.exp 2) / 2)) := by
+  set r := q.toReal
+  have hr : 1 ≤ r := by simpa using ENNReal.toReal_mono hq' hq
+  have hK : 0 < Real.exp 2 := Real.exp_pos 2
+  rcases lt_or_ge t (Real.exp 2) with ht | ht
+  · refine prob_le_one.trans ?_
+    rw [← ENNReal.ofReal_one]
+    refine ENNReal.ofReal_le_ofReal (Real.one_le_exp ?_)
+    have : t / Real.exp 2 < 1 := (div_lt_one hK).2 ht
+    have : 0 ≤ r * (1 - t / Real.exp 2) := mul_nonneg (by linarith) (by linarith)
+    linarith
+  -- Chebyshev at the radius `e² ‖p‖_{L^q}` leaves mass `e^{-2q}`, and the ratio of the masses
+  -- outside and inside is then at most `e^{-q}`.
+  have hq0 : q ≠ 0 := (zero_lt_one.trans_le hq).ne'
+  have he1 : Real.exp (-r) ≤ Real.exp (-1) := Real.exp_le_exp.2 (by linarith)
+  have he2 : Real.exp (-(2 * r)) = Real.exp (-r) * Real.exp (-r) := by
+    rw [← Real.exp_add]
+    ring_nf
+  have hhalf := Real.exp_neg_one_lt_half
+  have hpos := Real.exp_pos (-r)
+  have hu : 0 ≤ (t / Real.exp 2 + 1) / 2 := by
+    have := div_nonneg (hK.le.trans ht) hK.le
+    linarith
+  calc _ ≤ ENNReal.ofReal (Real.exp (-(2 * r)) / (1 - Real.exp (-(2 * r)))) ^
+          ((t / Real.exp 2 + 1) / 2) :=
+        measure_setOf_mul_eLpNorm_lt_le_rpow p hμ hK ht (Real.exp_pos _).le (by nlinarith)
+          fun hσ ↦ (measure_compl_closedBall_mul_le p hq0 hq' hσ hK).trans_eq (by
+            rw [← Real.exp_mul, mul_neg])
+    _ ≤ ENNReal.ofReal (Real.exp (-r)) ^ ((t / Real.exp 2 + 1) / 2) := by
+        refine ENNReal.rpow_le_rpow (ENNReal.ofReal_le_ofReal ?_) hu
+        rw [div_le_iff₀ (by nlinarith), he2]
+        nlinarith
+    _ = ENNReal.ofReal (Real.exp (-r * ((t / Real.exp 2 + 1) / 2))) := by
+        rw [ENNReal.ofReal_rpow_of_nonneg (Real.exp_pos _).le hu, ← Real.exp_mul]
+    _ ≤ _ := ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2 (by nlinarith))
 
 end Seminorm
 
