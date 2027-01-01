@@ -13,12 +13,10 @@ public import TauCeti.RepresentationTheory.Smooth.Admissible
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.LocalField
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.Topology
 import TauCeti.NumberTheory.HeckeRing.Chevalley
-import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.RepresentationTheory.Smooth.Admissible.Uniform
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.Topology.Algebra.Group.Units.TotallyDisconnected
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.PrincipalCongruence
-import TauCeti.Topology.Instances.Matrix
 
 /-!
 # Uniform admissibility for split semisimple groups

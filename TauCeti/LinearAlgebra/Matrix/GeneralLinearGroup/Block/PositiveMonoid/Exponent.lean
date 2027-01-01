@@ -8,7 +8,9 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.PositiveMonoid
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.DiscreteValuationRing
 import Mathlib.Data.Fin.Tuple.Sort
+import TauCeti.Data.Fin.StrictAnti
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.DoubleCoset
+import TauCeti.Order.Monotone.Factorization
 
 /-!
 # The exponent map and the weight characters of the positive parahoric monoid
@@ -46,6 +48,9 @@ integral coefficient lattice is rescaled.
 
 ## Main results
 
+* `TauCeti.range_map_mul_positiveCocharacterSubmonoid_mul_range_map`: the Cartan decomposition
+  `GL_I(L) = GL_I(O) S GL_I(O)`, with `S` the monoid of the `ν_a(ϖ)` for `a` antitone, if `b` is
+  injective.
 * `TauCeti.comp_eq_of_mem_doubleCoset_blockCocharacter`: if `g ∈ GL_I(L)` lies in the `GL_I(O)`
   double cosets of `ν_a(ϖ)` and `ν_{a'}(ϖ)` with `a`, `a'` antitone, then `a ∘ b = a' ∘ b`.
 * `TauCeti.positiveParahoricExponent_eq_ofAdd`: the exponent of `q₁ ν_a(ϖ) q₂` is `a ∘ b`.
@@ -68,6 +73,7 @@ integral coefficient lattice is rescaled.
 public section
 
 open Matrix DoubleCoset
+open scoped Pointwise
 
 namespace TauCeti
 
@@ -75,7 +81,34 @@ variable {O L I β : Type*} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O
   [Algebra O L] [IsFractionRing O L] [Fintype I] [DecidableEq I] [LinearOrder β] {b : I → β}
   {π : O} {ϖ : Lˣ}
 
-/-! ### Uniqueness of the exponents -/
+/-! ### The Cartan decomposition and uniqueness of the exponents -/
+
+/-- **The Cartan decomposition with an ordered set of exponents.** Let the injective map `b` order
+the indices, and let `ϖ` be the image of a uniformizer. Then `GL_I(L) = GL_I(O) S GL_I(O)` for the
+monoid `S` of the diagonal matrices with entries `ϖ ^ a (b i)`, where `a` is antitone. -/
+theorem range_map_mul_positiveCocharacterSubmonoid_mul_range_map (hb : Function.Injective b)
+    (hπ : Irreducible π) (hϖ : algebraMap O L π = ϖ) :
+    ((GeneralLinearGroup.map (n := I) (algebraMap O L)).range : Set (GL I L)) *
+      (positiveCocharacterSubmonoid b ϖ : Set (GL I L)) *
+        ((GeneralLinearGroup.map (n := I) (algebraMap O L)).range : Set (GL I L)) = Set.univ := by
+  refine Set.eq_univ_of_forall fun g ↦ ?_
+  -- Enumerate the indices so that `b` is decreasing.
+  let e₀ := (Fintype.equivFin I).symm
+  let e := (Tuple.sortDesc (b ∘ e₀)).trans e₀
+  have he : StrictAnti (b ∘ e) := (hb.comp e₀.injective).strictAnti_sortDesc
+  obtain ⟨a, ha, hg⟩ :=
+    exists_monotone_mem_doubleCoset_diagGL_zpow hπ hϖ (GeneralLinearGroup.reindex L e.symm g)
+  obtain ⟨a', ha', haa'⟩ := (exists_antitone_comp_eq_iff (b := b) (e := a ∘ e.symm)).2
+    fun i j hij ↦ ha (he.le_iff_ge.1 (by simpa using hij))
+  replace hg := GeneralLinearGroup.reindex_mem_doubleCoset_diagonal e (algebraMap O L) hg
+  rw [← GeneralLinearGroup.symm_reindex, MulEquiv.apply_symm_apply] at hg
+  obtain ⟨x, hx, y, hy, rfl⟩ := mem_doubleCoset.1 hg
+  refine Set.mul_mem_mul (Set.mul_mem_mul hx ?_) hy
+  have h : blockCocharacter b ϖ a' =
+      GeneralLinearGroup.diagonal ((fun i ↦ ϖ ^ a i) ∘ e.symm) := by
+    rw [blockCocharacter_def]
+    exact congrArg _ (funext fun i ↦ congrArg (ϖ ^ ·) (congrFun haa' i))
+  exact h ▸ ϖ.blockCocharacter_mem_positiveCocharacterSubmonoid ha'
 
 /-- **Uniqueness of the exponents of a block-central double coset.** If `g ∈ GL_I(L)` lies in the
 `GL_I(O)` double cosets of `ν_a(ϖ)` and of `ν_{a'}(ϖ)`, with `a` and `a'` antitone and `ϖ` the image

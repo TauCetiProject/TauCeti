@@ -10,7 +10,6 @@ public import TauCeti.GroupTheory.Subgroup.IwahoriFactorization
 
 import Mathlib.Tactic.Group
 import TauCeti.GroupTheory.DoubleCoset.Basic
-import TauCeti.GroupTheory.GroupAction.ConjAct
 
 /-!
 # Contracting elements
@@ -36,8 +35,10 @@ topology.
 
 ## Main results
 
-* `Subgroup.HasIwahoriFactorization.mem_contractingSubmonoid`: if `K` has an Iwahori factorization,
+* `Subgroup.mem_contractingSubmonoid_of_forall_exists_eq_mul`: if `K = (K ∩ N) (K ∩ M) (K ∩ N')`,
   then the positive elements `a` with `a⁻¹ (K ∩ M) a ⊆ K ∩ M` that normalize `N` are contracting.
+  `Subgroup.HasIwahoriFactorization.mem_contractingSubmonoid` is the case of an Iwahori
+  factorization.
 * `DoubleCoset.exists_eq_mul_mul_of_mem_contractingSubmonoid`: `K t K = (K ∩ N) t K` for contracting
   `t`.
 * `DoubleCoset.IsExactMul.of_mem_contractingSubmonoid`: the product of the double cosets of two
@@ -119,17 +120,29 @@ theorem mem_contractingSubmonoid_top : t ∈ contractingSubmonoid K ⊤ ↔ ∀ 
   simp only [mem_contractingSubmonoid_iff, inf_top_eq]
   exact ⟨fun h ↦ h.2.1, fun h ↦ ⟨ht, h, fun k hk ↦ ⟨k, hk, by simp⟩⟩⟩
 
-/-- **Positive elements are contracting.** Let `K` have an Iwahori factorization with respect to
-`N`, `φ : M → G` and `N'`, and let `a` be a positive element of `M` such that conjugation by `a⁻¹`
-maps `φ⁻¹(K)` into itself, for instance a positive element of the centre of `M`. If `φ a`
-normalizes `N`, then it is contracting for `(K, N)`. -/
-theorem HasIwahoriFactorization.mem_contractingSubmonoid {M : Type*} [Group M] {N' : Subgroup G}
-    {φ : M →* G} (h : K.HasIwahoriFactorization N N' φ) {a : M}
+/-- **Positive elements are contracting.** Let every element of `K` be a product `n * φ m * n'` with
+`n ∈ K ∩ N`, `m ∈ φ⁻¹(K)` and `n' ∈ K ∩ N'`; the factors need not be unique. Let `a` be a positive
+element of `M` such that conjugation by `a⁻¹` maps `φ⁻¹(K)` into itself, for instance a positive
+element of the centre of `M`. If `φ a` normalizes `N`, then it is contracting for `(K, N)`. -/
+theorem mem_contractingSubmonoid_of_forall_exists_eq_mul {M : Type*} [Group M] {N' : Subgroup G}
+    {φ : M →* G}
+    (h : ∀ c ∈ K, ∃ n ∈ K ⊓ N, ∃ m ∈ K.comap φ, ∃ n' ∈ K ⊓ N', c = n * φ m * n') {a : M}
     (ha : a ∈ K.positiveSubmonoid N N' φ) (haK : ∀ m ∈ K.comap φ, a⁻¹ * m * a ∈ K.comap φ)
     (haN : φ a ∈ normalizer (N : Set G)) : φ a ∈ contractingSubmonoid K N := by
   refine ⟨haN, fun u hu ↦ ((mem_positiveSubmonoid_iff.mp ha).1 u hu).1, fun k hk ↦ ?_⟩
-  obtain ⟨u, hu, y, hy, rfl⟩ := h.subset_mul_conjAct_smul ha haK hk
-  exact ⟨u, hu, by simpa [mul_assoc] using mem_conjAct_smul_iff.mp hy⟩
+  obtain ⟨n, hn, y, rfl, hy⟩ := exists_eq_mul_forall_inv_pow_mul_mul_mem h (fun _ hl ↦ hl.1) haK
+    (mem_positiveSubmonoid_iff.mp ha).2 hk
+  exact ⟨n, hn, by simpa using hy 1⟩
+
+/-- **Positive elements are contracting**, for a subgroup `K` with an Iwahori factorization with
+respect to `N`, `φ : M → G` and `N'`. This is
+`Subgroup.mem_contractingSubmonoid_of_forall_exists_eq_mul`, which does not use that the factors are
+unique. -/
+theorem HasIwahoriFactorization.mem_contractingSubmonoid {M : Type*} [Group M] {N' : Subgroup G}
+    {φ : M →* G} (h : K.HasIwahoriFactorization N N' φ) {a : M}
+    (ha : a ∈ K.positiveSubmonoid N N' φ) (haK : ∀ m ∈ K.comap φ, a⁻¹ * m * a ∈ K.comap φ)
+    (haN : φ a ∈ normalizer (N : Set G)) : φ a ∈ contractingSubmonoid K N :=
+  mem_contractingSubmonoid_of_forall_exists_eq_mul h.exists_eq_mul ha haK haN
 
 end Subgroup
 

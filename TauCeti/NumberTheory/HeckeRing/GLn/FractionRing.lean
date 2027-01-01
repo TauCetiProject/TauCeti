@@ -75,6 +75,10 @@ finite group `GL_ι(R ⧸ (b c))`, so it has finite index in `GL_ι(R)`, and it 
 * `HeckeRing.GLn.commensurator_integralGL_eq_top`: the commensurator of `GL_ι(R)` in `GL_ι(K)` is
   the whole group.
 * the `IsHeckeTriple` instance for `(⊤, GL_ι(R))`.
+* `HeckeRing.GLn.commensurable_map_ker_integralGL`, `HeckeRing.GLn.commensurator_map_ker_eq_top`:
+  the image in `GL_ι(K)` of the principal congruence subgroup of level `J` is commensurable with
+  `GL_ι(R)` if `R ⧸ J` is finite, and its commensurator is the whole group.
+* `HeckeRing.GLn.isHeckeTriple_map_ker`: the resulting `IsHeckeTriple` instance.
 
 ## References
 
@@ -355,6 +359,15 @@ theorem integralGLResidue_map_of_comp [IsLocalRing R] [FaithfulSMul R K] [IsLoca
 
 end Map
 
+variable (R K ι) in
+/-- If `R ⧸ J` is finite, the image in `GL_ι(K)` of the principal congruence subgroup of level `J`
+is commensurable with `GL_ι(R)`. -/
+theorem commensurable_map_ker_integralGL (J : Ideal R) [Finite (R ⧸ J)] :
+    Commensurable ((GeneralLinearGroup.map (n := ι) (Ideal.Quotient.mk J)).ker.map
+      (GeneralLinearGroup.map (algebraMap R K))) (integralGL R K ι) := by
+  rw [integralGL, MonoidHom.range_eq_map]
+  exact (top_right_iff.mpr inferInstance).map _
+
 section Commensurator
 
 variable {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
@@ -396,16 +409,12 @@ theorem commensurator_integralGL_eq_top : commensurator (integralGL R K ι) = �
     TauCeti.IsLocalization.exists_matrix_map_eq_smul (nonZeroDivisors R) (↑g⁻¹ : Matrix ι ι K)
   set φ := GeneralLinearGroup.map (n := ι) (algebraMap R K)
   set N := (GeneralLinearGroup.map (n := ι) (Ideal.Quotient.mk (Ideal.span {b * c}))).ker
-  have hφ : Function.Injective φ :=
-    GeneralLinearGroup.map_injective (IsFractionRing.injective R K)
   -- the congruence subgroup of level `b c` has finite index in `GL_ι(R)`
   have : Finite (R ⧸ Ideal.span {b * c}) := Ring.HasFiniteQuotients.finiteQuotient (by
     rw [ne_eq, Ideal.span_singleton_eq_bot]
     exact mul_ne_zero (nonZeroDivisors.ne_zero hb) (nonZeroDivisors.ne_zero hc))
-  have hN : (N.map φ).IsFiniteRelIndex (integralGL R K ι) := by
-    rw [isFiniteRelIndex_iff_relIndex_ne_zero, integralGL, MonoidHom.range_eq_map,
-      relIndex_map_map_of_injective _ _ hφ, relIndex_top_right]
-    exact (finiteIndex_ker _).index_ne_zero
+  have hN : (N.map φ).IsFiniteRelIndex (integralGL R K ι) :=
+    (commensurable_map_ker_integralGL R K ι _).1
   refine isFiniteRelIndex_of_le_left (integralGL R K ι) (H := N.map φ) ?_
   -- and it lies in `g GL_ι(R) g⁻¹`
   rintro _ ⟨γ, hγ, rfl⟩
@@ -416,6 +425,28 @@ theorem commensurator_integralGL_eq_top : commensurator (integralGL R K ι) = �
 instance instIsHeckeTripleTopIntegralGL :
     IsHeckeTriple (⊤ : Submonoid (GL ι K)) (integralGL R K ι) (integralGL R K ι) :=
   IsHeckeTriple.of_diagonal le_top (by rw [commensurator_integralGL_eq_top]; exact le_top)
+
+/-- If `R` has finite quotients, every element of `GL_ι(K)` commensurates the image of the principal
+congruence subgroup of level `J`. This includes the trivial subgroup, of level `J = ⊥`. -/
+theorem commensurator_map_ker_eq_top {J : Ideal R} :
+    commensurator ((GeneralLinearGroup.map (n := ι) (Ideal.Quotient.mk J)).ker.map
+      (GeneralLinearGroup.map (algebraMap R K))) = ⊤ := by
+  by_cases hJ : J = ⊥
+  · subst hJ
+    rw [(MonoidHom.ker_eq_bot_iff _).2 (GeneralLinearGroup.map_injective
+      (RingHom.injective_iff_ker_eq_bot _ |>.2 Ideal.mk_ker)), Subgroup.map_bot,
+      commensurator_eq_top_iff]
+    exact fun g ↦ ⟨by simp⟩
+  · have : Finite (R ⧸ J) := Ring.HasFiniteQuotients.finiteQuotient hJ
+    rw [(commensurable_map_ker_integralGL R K ι J).eq, commensurator_integralGL_eq_top]
+
+/-- The images of the principal congruence subgroups define Hecke rings of `GL_ι(K)`. -/
+instance isHeckeTriple_map_ker {J : Ideal R} : IsHeckeTriple (⊤ : Submonoid (GL ι K))
+    ((GeneralLinearGroup.map (n := ι) (Ideal.Quotient.mk J)).ker.map
+      (GeneralLinearGroup.map (algebraMap R K)))
+    ((GeneralLinearGroup.map (n := ι) (Ideal.Quotient.mk J)).ker.map
+      (GeneralLinearGroup.map (algebraMap R K))) :=
+  .of_diagonal le_top commensurator_map_ker_eq_top.ge
 
 end Commensurator
 
