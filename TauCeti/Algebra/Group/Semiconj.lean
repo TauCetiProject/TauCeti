@@ -149,8 +149,8 @@ theorem Set.pow_mul_mul_inv_mem_of_forall {G : Type*} [Group G] {s : Set G} {t :
     intro x hx
     simpa [pow_succ', mul_assoc] using h _ (ih x hx)
 
-/-- If a set is stable under conjugation by `t` and contains the conjugate of `x` by `t ^ j`, then it
-contains the conjugates of `x` by all higher powers of `t`. -/
+/-- If a set is stable under conjugation by `t` and contains the conjugate of `x` by `t ^ j`, then
+it contains the conjugates of `x` by all higher powers of `t`. -/
 theorem Set.pow_mul_mul_inv_mem_of_le {G : Type*} [Group G] {s : Set G} {t x : G}
     (h : ∀ y ∈ s, t * y * t⁻¹ ∈ s) {j k : ℕ} (hjk : j ≤ k) (hx : t ^ j * x * (t ^ j)⁻¹ ∈ s) :
     t ^ k * x * (t ^ k)⁻¹ ∈ s := by

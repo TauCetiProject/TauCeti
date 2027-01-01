@@ -23,11 +23,11 @@ import TauCeti.Topology.Algebra.ValuativeRel.AdicTopology
 Let `G` be a smooth affine group over a ring with a homomorphism to a nonarchimedean local field
 `E`, and let `ρ` be a smooth representation of `G(E)` on a vector space `V` whose matrix
 coefficients are compactly supported modulo the centre. Suppose that the compact open subgroups of
-`G(E)` whose pro-order is invertible in the coefficients form a neighbourhood basis of `1`. For every cocharacter `λ` of `G` with
-nontrivial `U(λ)(E)`, the coinvariants of `V` under `U(λ)(E)` are zero: for a unit `t` of `E` whose
-powers tend to `0`, conjugation by `λ(t)` contracts `U(λ)(E)`, and near the identity `G(E)` is the
-product of `U(λ)(E)` and `P(-λ)(E)`, on which the conjugates by powers of `λ(t)⁻¹` stay close to the
-identity. So
+`G(E)` whose pro-order is invertible in the coefficients form a neighbourhood basis of `1`. For
+every cocharacter `λ` of `G` with nontrivial `U(λ)(E)`, the coinvariants of `V` under `U(λ)(E)` are
+zero: for a unit `t` of `E` whose powers tend to `0`, conjugation by `λ(t)` contracts `U(λ)(E)`, and
+near the identity `G(E)` is the product of `U(λ)(E)` and `P(-λ)(E)`, on which the conjugates by
+powers of `λ(t)⁻¹` stay close to the identity. So
 `Representation.HasCompactMatrixCoefficientsModCenter.coinvariantsKer_comp_subtype_eq_top` applies.
 The group `G` need not be reductive, and no integral model or Iwahori subgroup is used.
 

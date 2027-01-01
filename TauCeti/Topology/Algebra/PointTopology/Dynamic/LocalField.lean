@@ -69,10 +69,10 @@ theorem unipotent_mul_parabolic_inter_mem_nhds_one {R H E : Type*} [CommRing R] 
       toConv ((f.comp Algebra.TensorProduct.includeRight).comp (Ideal.Quotient.mkₐ R J)) :=
     continuous_withConv_iff.2 fun h ↦ continuous_eval _
   have hO := hopen.image_mem_nhds (hcont.continuousAt.preimage_mem_nhds (h₂.symm ▸ hW))
-  rw [← hf₀]
+  rw [← ofConv_toConv (f₀.comp _), hf₀] at hO
   refine mem_of_superset (isHomeomorph_ofConv.continuous.continuousAt.preimage_mem_nhds hO) ?_
   rintro g ⟨f, hf, hfg⟩
-  obtain rfl : toConv (f.comp l.bigCellCoordinateMap) = g := congrArg toConv hfg
+  obtain rfl : toConv (f.comp l.bigCellCoordinateMap) = g := (congrArg toConv hfg).trans (toConv_ofConv g)
   exact ⟨_, l.toConv_comp_mkₐ_mem_unipotent _, _, ⟨toConv_comp_mkₐ_mem_parabolic _ _, hf⟩,
     (l.toConv_comp_bigCellCoordinateMap f).symm⟩
 

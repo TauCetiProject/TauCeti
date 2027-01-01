@@ -9,6 +9,8 @@ public import Mathlib.Topology.Algebra.Group.Quotient
 public import TauCeti.Topology.Algebra.Group.Quotient.Basic
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.ContinuousMulEquiv
+import TauCeti.Topology.Algebra.Group.Conjugacy
+import TauCeti.Topology.Algebra.Group.Quotient.RightRel
 import TauCeti.Topology.Algebra.Group.Quotient.SubgroupOf
 import TauCeti.Topology.Compactness.LocallyCompact
 
@@ -96,19 +98,16 @@ theorem tendsto_mk_cocompact_of_tendsto_conj {G ι : Type*} [Group G] [Topologic
     (ht : Tendsto (fun i ↦ t i * u * (t i)⁻¹) f (𝓝 1)) :
     Tendsto (fun i ↦ (t i : G ⧸ Z)) f (cocompact (G ⧸ Z)) := by
   -- Conjugating `u` is a continuous function on `G ⧸ Z`, and it does not take the value `1`.
-  let φ : G ⧸ Z → G := Quotient.lift (fun g ↦ g * u * g⁻¹) fun g g' h ↦ by
-    have h := Subgroup.mem_centralizer_singleton_iff.1 (hZ (leftRel_apply.1 h))
-    rw [mul_inv_eq_iff_eq_mul]
-    calc g * u = g * (g⁻¹ * g' * u) * (g⁻¹ * g')⁻¹ := by rw [h]; group
-      _ = g' * u * g'⁻¹ * g := by group
-  have hφ : Continuous φ := continuous_quot_lift _ (by fun_prop)
+  let φ : G ⧸ Z → G := Z.conjugacyOrbitMap hZ ∘ (quotientRightRelHomeomorphQuotientLeftRel Z).symm
+  have hφ : Continuous φ := (Subgroup.continuous_conjugacyOrbitMap hZ).comp (Homeomorph.continuous _)
+  have hφ_mk (g : G) : φ g = g * u * g⁻¹ := by simp [φ]
   refine hasBasis_cocompact.tendsto_right_iff.2 fun C hC ↦ ?_
   have h1 : (1 : G) ∉ φ '' C := by
     rintro ⟨x, -, hx⟩
     induction x using QuotientGroup.induction_on with | _ g
-    exact hu (conj_eq_one_iff.1 hx)
+    exact hu (conj_eq_one_iff.1 ((hφ_mk g).symm.trans hx))
   filter_upwards [ht.eventually ((hC.image hφ).isClosed.isOpen_compl.mem_nhds h1)] with i hi hiC
-  exact hi ⟨_, hiC, rfl⟩
+  exact hi ⟨_, hiC, hφ_mk _⟩
 
 end QuotientGroup
 
