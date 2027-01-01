@@ -593,7 +593,7 @@ theorem map_inclusion_comp_map_subtype (A : Rep R G) {S T : Subgroup G} (h : S �
 theorem map_inclusion_refl (A : Rep R G) (S : Subgroup G) (n : ℕ) :
     map (Subgroup.inclusion le_rfl) (resInclusionHom A (le_refl S)) n = 𝟙 _ :=
   (map_congr (MonoidHom.ext fun x ↦ Subtype.ext (Subgroup.coe_inclusion le_rfl x))
-    (by ext x; exact resInclusionHom_hom_apply A _ x) n).trans (groupHomology.map_id n)
+    (by ext x; simp) n).trans (groupHomology.map_id n)
 
 /-- The maps on group homology induced by inclusions `S ≤ T ≤ U` of subgroups of `G` compose. -/
 @[reassoc]
@@ -602,10 +602,10 @@ theorem map_inclusion_trans (A : Rep R G) {S T U : Subgroup G} (h : S ≤ T) (h'
       map (Subgroup.inclusion h) (resInclusionHom A h) n ≫
         map (Subgroup.inclusion h') (resInclusionHom A h') n := by
   rw [← map_comp]
-  refine map_congr rfl ?_ n
+  -- both homomorphisms send an element of `S` to the same element of `G`
+  refine map_congr (MonoidHom.ext fun x ↦ Subtype.ext (by simp)) ?_ n
   ext x
-  exact (resInclusionHom_hom_apply A _ x).trans ((resInclusionHom_hom_apply A h' _).trans
-    (resInclusionHom_hom_apply A h x)).symm
+  simp
 
 /-- The homology of the subgroups of `G` with coefficients in a representation `A` of `G`, as a
 functor: a subgroup `H` goes to `Hₙ(H, A)`, and an inclusion `H ≤ K` to the map it induces. -/
