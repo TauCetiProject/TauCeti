@@ -46,7 +46,9 @@ The definition is for `A` and `F` in arbitrary universes. For a ring `A` in the 
 
 ## Main results
 
-* `TauCeti.gl2SmoothPrincipalSeries_val_val_mk_mul`: the covariance under the Borel subgroup.
+* `TauCeti.mem_coindV_gl2InducingChar_iff`: the functions coinduced from the inducing character are
+  those with the covariance under the Borel subgroup in terms of matrix entries, and
+  `TauCeti.gl2SmoothPrincipalSeries_val_val_mk_mul` is this covariance for a vector of `I(χ₁, χ₂)`.
 * `TauCeti.existsUnique_gl2SmoothPrincipalSeries_spherical`: for unramified `χ₁` and `χ₂` there is
   exactly one vector of `I(χ₁, χ₂)` fixed by `GL₂(𝒪[F])` with a given value at `1`.
 * `TauCeti.unitFiltration_zero_le_ker_of_gl2SmoothPrincipalSeries_spherical`: conversely, if
@@ -139,6 +141,21 @@ end InducingCharacter
 variable {A F : Type*} [CommSemiring A] [Field F] [ValuativeRel F] [TopologicalSpace F]
   [IsNonarchimedeanLocalField F] {r : Aˣ} {χ₁ χ₂ : Fˣ →* Aˣ}
 
+/-- A function on `GL₂(F)` is coinduced from the inducing character exactly when
+`f(!![a, b; 0, d] g) = χ₁(a) χ₂(d) r ^ (v(d) - v(a)) f(g)`. -/
+theorem mem_coindV_gl2InducingChar_iff {f : GL (Fin 2) F → A} :
+    f ∈ coindV (GL2Borel F).subtype (ofLinearCharacter (gl2InducingChar r χ₁ χ₂)) ↔
+      ∀ (a d : Fˣ) (b : F) (g : GL (Fin 2) F), f (GL2Borel.mk a d b * g) = ((χ₁ a * χ₂ d *
+        r ^ ((normalizedValuation F d).toAdd - (normalizedValuation F a).toAdd) : Aˣ) : A) *
+          f g := by
+  rw [mem_coindV]
+  refine ⟨fun h a d b g ↦ ?_, fun h p g ↦ ?_⟩
+  · simpa only [ofLinearCharacter_apply, gl2InducingChar_mk, Subgroup.subtype_apply] using
+      h ⟨GL2Borel.mk a d b, GL2Borel.mk_mem a d b⟩ g
+  · obtain ⟨p, hp⟩ := p
+    obtain ⟨a, d, b, rfl⟩ := GL2Borel.mem_iff_exists_mk.1 hp
+    simpa only [ofLinearCharacter_apply, gl2InducingChar_mk, Subgroup.subtype_apply] using h a d b g
+
 variable (r χ₁ χ₂) in
 /-- The space of the principal series `I(χ₁, χ₂)`: the smooth functions `φ` on `GL₂(F)` with
 `φ(p g) = η(p) φ(g)` for `p` upper triangular, where `η` is `TauCeti.gl2InducingChar r χ₁ χ₂`. The
@@ -169,10 +186,8 @@ theorem gl2SmoothPrincipalSeries_val_val_mk_mul (φ : GL2SmoothPrincipalSeriesSp
     (a d : Fˣ) (b : F) (g : GL (Fin 2) F) :
     φ.val.val (GL2Borel.mk a d b * g) = ((χ₁ a * χ₂ d *
       r ^ ((normalizedValuation F d).toAdd - (normalizedValuation F a).toAdd) : Aˣ) : A) *
-        φ.val.val g := by
-  have h := mem_coindV.1 φ.val.property ⟨GL2Borel.mk a d b, GL2Borel.mk_mem a d b⟩ g
-  rw [ofLinearCharacter_apply, gl2InducingChar_mk] at h
-  simpa using h
+        φ.val.val g :=
+  mem_coindV_gl2InducingChar_iff.1 φ.val.property a d b g
 
 /-- **Construction of vectors of the principal series.** A function `f` on `GL₂(F)` with
 `f(!![a, b; 0, d] g) = χ₁(a) χ₂(d) r ^ (v(d) - v(a)) f(g)` which is right invariant under an open
@@ -182,11 +197,8 @@ def gl2SmoothPrincipalSeriesMk (f : GL (Fin 2) F → A)
       r ^ ((normalizedValuation F d).toAdd - (normalizedValuation F a).toAdd) : Aˣ) : A) * f g)
     (hf' : IsOpen (rightTranslationStabilizer f : Set (GL (Fin 2) F))) :
     GL2SmoothPrincipalSeriesSpace r χ₁ χ₂ :=
-  ⟨⟨f, mem_coindV.2 fun p g ↦ by
-    obtain ⟨p, hp⟩ := p
-    obtain ⟨a, d, b, rfl⟩ := GL2Borel.mem_iff_exists_mk.1 hp
-    rw [ofLinearCharacter_apply, gl2InducingChar_mk, Subgroup.subtype_apply]
-    exact hf a d b g⟩, Subrepresentation.mem_toSubmodule.2 (mem_smoothVectors_coind_iff.2 hf')⟩
+  ⟨⟨f, mem_coindV_gl2InducingChar_iff.2 hf⟩,
+    Subrepresentation.mem_toSubmodule.2 (mem_smoothVectors_coind_iff.2 hf')⟩
 
 /-- The function underlying `gl2SmoothPrincipalSeriesMk f hf hf'` is `f`. -/
 @[simp]

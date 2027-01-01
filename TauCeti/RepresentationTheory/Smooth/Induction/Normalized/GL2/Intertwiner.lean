@@ -174,11 +174,8 @@ def gl2Intertwiner (hr : (r : ℂ) ^ 2 = Nat.card 𝓀[F]) (μ : Measure F) [μ.
     (gl2SmoothPrincipalSeries r χ₁ χ₂).IntertwiningMap (gl2SmoothPrincipalSeries r χ₂ χ₁) :=
   IntertwiningMap.liftSmoothVectors
     { toFun φ := ⟨fun g ↦ regularizedIntegral (χ₂ / χ₁) μ fun x ↦
-        φ.val.val (GL2WeylElement F * upperRightHom x * g), mem_coindV.2 fun p g ↦ by
-          obtain ⟨p, hp⟩ := p
-          obtain ⟨a, d, b, rfl⟩ := GL2Borel.mem_iff_exists_mk.1 hp
-          rw [ofLinearCharacter_apply, gl2InducingChar_mk, Subgroup.subtype_apply]
-          exact regularizedIntegral_gl2SmoothPrincipalSeries_mk_mul hr μ φ a d b g⟩
+        φ.val.val (GL2WeylElement F * upperRightHom x * g), mem_coindV_gl2InducingChar_iff.2 <|
+          regularizedIntegral_gl2SmoothPrincipalSeries_mk_mul hr μ φ⟩
       map_add' φ φ' := by
         ext g
         simp only [Submodule.coe_add, Pi.add_apply]
