@@ -17,7 +17,9 @@ import TauCeti.RingTheory.LaurentSeries.Substitution.Lattice
 A formal coordinate `φ = a X + ⋯` over a commutative ring `R` acts on `R⸨X⸩ ⊗[R] L` by
 substituting `φ` in the scalar series. This is a continuous Lie automorphism, preserves every order
 submodule, and preserves the residue cocycle of every invariant symmetric form. Thus the cocycle
-defining an affine central extension is independent of the formal parameter.
+defining an affine central extension is independent of the formal parameter, and twisting a
+projective action of the currents by a coordinate change keeps its commutator relations
+(`TauCeti.CurrentAlgebra.comp_substLieEquiv_mul_sub_mul`).
 
 The construction uses Mathlib's `LieAlgebra.ExtendScalars.map` and the Laurent-series
 substitution equivalence. Coordinates multiply by composition of parameters, so the
@@ -138,6 +140,24 @@ theorem residuePairing_substLieEquiv (φ : FormalCoordinate R) (Φ : LinearMap.B
         _root_.LaurentSeries.residuePairing_substAlgEquiv]
     | add v w hv hw => simp only [map_add, hv, hw]
   | add u w hu hw => simp only [map_add, LinearMap.add_apply, hu, hw]
+
+/-- Let `σ` be a linear map from the currents to an associative algebra which satisfies the
+commutator relations of the affine Lie algebra of `Φ` at the central value `a`. Then its twist by a
+change of coordinate satisfies the same relations, since the residue pairing is invariant. -/
+theorem comp_substLieEquiv_mul_sub_mul (φ : FormalCoordinate R) {A : Type*} [Ring A] [Algebra R A]
+    {σ : currentAlgebra R L →ₗ[R] A} {Φ : LinearMap.BilinForm R L} {a : R}
+    (hσ : ∀ u v, σ u * σ v - σ v * σ u =
+      σ ⁅u, v⁆ + algebraMap R A (a * residuePairing R L Φ u v))
+    (u v : currentAlgebra R L) :
+    (σ ∘ₗ (substLieEquiv (L := L) φ).toLinearMap) u *
+        (σ ∘ₗ (substLieEquiv (L := L) φ).toLinearMap) v -
+      (σ ∘ₗ (substLieEquiv (L := L) φ).toLinearMap) v *
+        (σ ∘ₗ (substLieEquiv (L := L) φ).toLinearMap) u =
+      (σ ∘ₗ (substLieEquiv (L := L) φ).toLinearMap) ⁅u, v⁆ +
+        algebraMap R A (a * residuePairing R L Φ u v) := by
+  have h := hσ (substLieEquiv φ u) (substLieEquiv φ v)
+  rw [residuePairing_substLieEquiv, ← LieEquiv.map_lie] at h
+  simpa using h
 
 /-- The `R⸨X⸩`-bilinear extension of a form on `L` commutes with substitution. -/
 @[simp]

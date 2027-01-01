@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.AdicCompletion.Completeness
 public import Mathlib.RingTheory.AdicCompletion.Topology
 public import Mathlib.RingTheory.PowerSeries.Evaluation
+public import TauCeti.RingTheory.PowerSeries.HasseDeriv.Basic
 public import TauCeti.RingTheory.PowerSeries.Taylor
 public import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
 public import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
@@ -29,6 +31,11 @@ For a ring `B` that is complete and separated for the powers of an ideal `I`, th
 topology on `B`. Its coefficients are finite binomial sums modulo each power of `I`
 (`PowerSeries.coeff_adicTaylorAlgHom_sub_sum_mem`), and for the `I`-adic topology it is
 `PowerSeries.taylorAlgHom` (`PowerSeries.adicTaylorAlgHom_eq_taylorAlgHom`).
+
+For `B = R⟦w⟧` and `c = w` this is the substitution `F(w, z) ↦ F(w, w + t)`
+(`PowerSeries.diagonalTaylor`). It sends `f(z)` to its Taylor expansion
+`f(w + t) = ∑ⱼ (Δʲ f)(w) tʲ`, whose coefficients are the Hasse derivatives of `f`
+(`PowerSeries.coeff_diagonalTaylor_map_C`).
 -/
 
 public section
@@ -307,5 +314,90 @@ theorem map_adicTaylorAlgHom {A : Type*} [CommRing A] {J : Ideal A} [IsAdicCompl
   exact (taylorAlgHom_map hφ' _ f).symm.trans congr($((h' _).symm) _)
 
 end Adic
+
+/-! ### Taylor expansion along the diagonal -/
+
+section Diagonal
+
+/-- The variable is in the radical of the ideal it generates. -/
+theorem X_mem_radical_span_X {R : Type*} [CommSemiring R] :
+    (X : R⟦X⟧) ∈ (Ideal.span {(X : R⟦X⟧)}).radical :=
+  Ideal.le_radical (Ideal.mem_span_singleton_self X)
+
+variable {R : Type*} [CommRing R]
+
+-- `PowerSeries.adicTaylorEquiv` is linear for the algebra structure of the constants in `z`, not
+-- for the one on coefficients.
+attribute [-instance] algebraPowerSeries MvPowerSeries.algebraMvPowerSeries in
+/-- **Taylor expansion along the diagonal.** For power series `F(w, z)` in `z` with coefficients in
+`R⟦w⟧`, this is the ring automorphism `F(w, z) ↦ F(w, w + t)` of `R⟦w⟧⟦t⟧`, the translation
+`PowerSeries.adicTaylorEquiv` of `z` by the element `w` of the coefficient ring. The series `f(z)`
+with constant coefficients is sent to its Taylor expansion at `w`
+(`PowerSeries.coeff_diagonalTaylor_map_C`).
+
+It is stated as a ring automorphism because `R⟦X⟧⟦X⟧` has two structures of an algebra over `R⟦X⟧`:
+the constants in `z`, over which the translation is linear (`PowerSeries.diagonalTaylor_C`), and the
+action on coefficients induced from `R → R⟦X⟧`, over which it is not. -/
+noncomputable def diagonalTaylor : R⟦X⟧⟦X⟧ ≃+* R⟦X⟧⟦X⟧ :=
+  (adicTaylorEquiv (Ideal.span {(X : R⟦X⟧)}) X_mem_radical_span_X).toRingEquiv
+
+/-- The diagonal Taylor expansion is the adic translation by the variable of the coefficient
+ring. -/
+theorem diagonalTaylor_apply (F : R⟦X⟧⟦X⟧) : diagonalTaylor F =
+    adicTaylorAlgHom (Ideal.span {(X : R⟦X⟧)}) X_mem_radical_span_X F :=
+  adicTaylorEquiv_apply _ _ F
+
+/-- The inverse of the diagonal Taylor expansion is the adic translation by the negative of the
+variable of the coefficient ring. -/
+theorem diagonalTaylor_symm_apply (F : R⟦X⟧⟦X⟧) : diagonalTaylor.symm F =
+    adicTaylorAlgHom (Ideal.span {(X : R⟦X⟧)}) (neg_mem X_mem_radical_span_X) F :=
+  adicTaylorEquiv_symm_apply _ _ F
+
+/-- The diagonal Taylor expansion fixes the functions of `w`. -/
+@[simp]
+theorem diagonalTaylor_C (f : R⟦X⟧) : diagonalTaylor (C f) = C f := by
+  rw [diagonalTaylor_apply, adicTaylorAlgHom_C]
+
+/-- The diagonal Taylor expansion sends `z` to `t + w`. -/
+@[simp]
+theorem diagonalTaylor_X : diagonalTaylor (X : R⟦X⟧⟦X⟧) = X + C X := by
+  rw [diagonalTaylor_apply, adicTaylorAlgHom_X]
+
+/-- The inverse of the diagonal Taylor expansion fixes the functions of `w`. -/
+@[simp]
+theorem diagonalTaylor_symm_C (f : R⟦X⟧) : diagonalTaylor.symm (C f) = C f := by
+  rw [RingEquiv.symm_apply_eq, diagonalTaylor_C]
+
+/-- The inverse of the diagonal Taylor expansion sends `t` to `z - w`. -/
+@[simp]
+theorem diagonalTaylor_symm_X : diagonalTaylor.symm (X : R⟦X⟧⟦X⟧) = X - C X := by
+  rw [RingEquiv.symm_apply_eq, map_sub, diagonalTaylor_X, diagonalTaylor_C, add_sub_cancel_right]
+
+/-- **The Taylor expansion** `f(w + t) = ∑ⱼ (Δʲ f)(w) tʲ`, with `Δʲ` the Hasse derivatives. -/
+@[simp]
+theorem coeff_diagonalTaylor_map_C (f : R⟦X⟧) (j : ℕ) :
+    coeff j (diagonalTaylor (map (C : R →+* R⟦X⟧) f)) = hasseDeriv j f := by
+  ext i
+  have h := coeff_adicTaylorAlgHom_sub_sum_mem (n := 1) (Ideal.span {(X : R⟦X⟧)})
+    (c := (X : R⟦X⟧)) (by rw [pow_one]; exact Ideal.mem_span_singleton_self X)
+    (map (C : R →+* R⟦X⟧) f) j (i + 1)
+  rw [Ideal.span_singleton_pow, Ideal.mem_span_singleton, X_pow_dvd_iff] at h
+  have h := h i (Nat.lt_succ_self i)
+  rw [map_sub, sub_eq_zero] at h
+  rw [diagonalTaylor_apply, h, coeff_hasseDeriv, map_sum,
+    Finset.sum_eq_single_of_mem i (by simp) fun k _ hki ↦ ?_]
+  · rw [coeff_mul_X_pow', ite_eq_left le_rfl, Nat.sub_self, coeff_map, ← map_natCast C,
+      ← map_mul, coeff_C, ite_eq_left rfl]
+  · rw [coeff_mul_X_pow', coeff_map, ← map_natCast C, ← map_mul, coeff_C]
+    split_ifs <;> first | rfl | omega
+
+/-- The constant coefficient of `f(w + t)` is the value `f(w)` on the diagonal. -/
+@[simp]
+theorem constantCoeff_diagonalTaylor_map_C (f : R⟦X⟧) :
+    constantCoeff (diagonalTaylor (map (C : R →+* R⟦X⟧) f)) = f := by
+  rw [← coeff_zero_eq_constantCoeff_apply, coeff_diagonalTaylor_map_C, hasseDeriv_zero,
+    LinearMap.id_apply]
+
+end Diagonal
 
 end PowerSeries

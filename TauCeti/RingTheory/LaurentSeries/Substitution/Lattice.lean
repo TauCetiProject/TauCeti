@@ -24,6 +24,7 @@ this topology.
 ## Main results
 
 * `TauCeti.LaurentSeries.substAlgEquiv_mem_lattice_iff`: `σ_φ f ∈ Xᵃ R⟦X⟧ ↔ f ∈ Xᵃ R⟦X⟧`.
+* `TauCeti.LaurentSeries.substAlgEquiv_single_mem_lattice`: `φⁿ ∈ Xⁿ R⟦X⟧`.
 * `TauCeti.LaurentSeries.image_substAlgEquiv_lattice`: `σ_φ` maps `Xᵃ R⟦X⟧` onto itself.
 * `TauCeti.LaurentSeries.coeff_substAlgEquiv_eq_sum_Ico`: the coefficients of `σ_φ f` are finite
   sums over the coefficients of `f`.
@@ -52,6 +53,11 @@ theorem substAlgEquiv_mem_lattice_iff (φ : FormalCoordinate R) {a : ℤ} {f : R
     exact mem_lattice_iff_exists.mpr ⟨_, rfl⟩
   refine ⟨fun h ↦ ?_, key φ⟩
   simpa [← substAlgEquiv_symm] using key φ⁻¹ h
+
+/-- Substituting a formal coordinate in the monomial `r Xⁿ` gives a series of order at least `n`. -/
+theorem substAlgEquiv_single_mem_lattice (φ : FormalCoordinate R) (n : ℤ) (r : R) :
+    substAlgEquiv φ (single n r) ∈ lattice R R n :=
+  (substAlgEquiv_mem_lattice_iff φ).2 (single_mem_lattice le_rfl _)
 
 /-- **Coefficients of a substitution as finite sums.** If `f` has order at least `M` and `n < N`,
 the coefficient of `Xⁿ` in `f (φ)` is the sum over `M ≤ j < N` of the coefficients of `Xⁿ` in
