@@ -114,21 +114,10 @@ private lemma pullFunctorObjHom_act_snd_hom (φ : D.ModuleDatum M) (hq : IsPullb
     (fun _ ↦ g) (fun _ ↦ w) (φ.descentData hq) c (D.act ≫ q) (D₁.act ≫ q₁) D.act pr₂ rfl
     hq.w.symm D₁.act pr₂' rfl hq₁.w.symm hact.symm hc₂).trans ?_
   rw [h₀]
-  have h₁ := Pseudofunctor.pullHomMapObj_def (F := modulesPseudofunctor) g φ.iso.hom c D₁.act pr₂'
-    hact.symm hc₂
-  rw [modulesPseudofunctor_mapComp'_inv_toNatTrans_app g D₁.act _ rfl,
-    modulesPseudofunctor_mapComp'_hom_toNatTrans_app g pr₂' _ rfl,
-    modulesPseudofunctor_pullHom] at h₁
-  refine Eq.trans ?_ ((comap_iso_hom σ τ hστ g hg c hc₁ hc₂ hact φ).trans h₁).symm
-  simp only [Scheme.Modules.pullbackCongr_refl, Iso.refl_hom, Iso.refl_inv, NatTrans.id_app,
-    Category.id_comp, Category.comp_id]
-  -- The square comparisons are applied to `((φ.descentData hq).obj ()).obj`, which is `M` only up
-  -- to unfolding `descentData`, so `rw` cannot find them; after unfolding them, both sides are the
-  -- same composite.
-  erw [Scheme.Modules.pullbackCompIsoOfCommSq_inv_app,
-    Scheme.Modules.pullbackCompIsoOfCommSq_hom_app]
-  simp only [Category.assoc]
-  rfl
+  rw [comap_iso_hom]
+  -- Both comparison components act on `M` by `descentData_obj_obj`. Rewriting their
+  -- arguments separately would change the endpoints of the fixed morphism `φ.iso.hom`.
+  exact (Scheme.Modules.pullHomMapObj_eq_pullbackCompIsoOfCommSq hact.symm hc₂ φ.iso.hom).symm
 
 /-- **The descent datum of a pulled-back module datum.** Let `q : X ⟶ T` and `q₁ : X₁ ⟶ T₁`
 identify the action spaces of `D` and `D₁` with their kernel pairs, and let `b : T₁ ⟶ T` satisfy
