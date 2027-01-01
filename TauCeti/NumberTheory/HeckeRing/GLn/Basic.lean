@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.DoubleCoset
 
 import Mathlib.Algebra.Ring.Int.Units
 import TauCeti.Algebra.Group.Subgroup.Conjugates
+import TauCeti.GroupTheory.Commensurable
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 
 /-!
@@ -218,21 +219,15 @@ lemma det_eq_of_mem_doubleCoset_SLnZ {a b : GL (Fin n) ℚ}
   det_eq_of_mem_doubleCoset_of_le_SLnZ n le_rfl le_rfl hb
 
 /-- The image in `GL_n(ℚ)` of a finite-index subgroup of `SL_n(ℤ)` is commensurable with
-`SL_n(ℤ)`. Since `mapGL ℚ` is injective, both relative indices transport along it: one is the
-index of `H`, finite by hypothesis, and the other is `1`.
+`SL_n(ℤ)`. This is the case of `mapGL ℚ` in `Subgroup.commensurable_map_range`.
 
 This is the commensurability every congruence subgroup needs in order to sit in a Hecke
 triple, so it is stated once here for an arbitrary finite-index subgroup rather than
 re-proved at each of `Γ₀(N)`, `Γ₁(N)`, `Γ(N)`. -/
 lemma commensurable_map_SLnZ (H : Subgroup (SpecialLinearGroup (Fin n) ℤ)) [H.FiniteIndex] :
     Subgroup.Commensurable (H.map (mapGL ℚ)) (SLnZ n) := by
-  constructor
-  · rw [Subgroup.isFiniteRelIndex_iff_relIndex_ne_zero, SLnZ, MonoidHom.range_eq_map,
-      Subgroup.relIndex_map_map_of_injective _ _ mapGL_injective, Subgroup.relIndex_top_right]
-    exact Subgroup.FiniteIndex.index_ne_zero
-  · rw [Subgroup.isFiniteRelIndex_iff_relIndex_ne_zero, SLnZ, MonoidHom.range_eq_map,
-      Subgroup.relIndex_map_map_of_injective _ _ mapGL_injective, Subgroup.relIndex_top_left]
-    exact one_ne_zero
+  rw [SLnZ]
+  exact Subgroup.commensurable_map_range _ H
 
 end Embedding
 

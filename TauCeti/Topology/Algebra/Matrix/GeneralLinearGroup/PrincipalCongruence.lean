@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.IwahoriFactorization
 public import TauCeti.NumberTheory.LocalField.Topology
 public import TauCeti.Topology.Algebra.Group.IwahoriFactorization
+public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Topology
 import TauCeti.Algebra.Order.Pi
 import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
@@ -33,6 +34,9 @@ centre of the Levi subgroup contains an element that is strictly positive for al
 * `TauCeti.hasBasis_nhds_one_map_ker_map_quotientMk`: the neighbourhood basis.
 * `TauCeti.isOpen_map_ker_map_quotientMk`, `TauCeti.isCompact_map_ker_map_quotientMk`: these
   subgroups are open, and compact over a nonarchimedean local field.
+* `TauCeti.exists_map_ker_map_quotientMk_subset_hasUnitProOrder`: if `GL_m(F)` has arbitrarily
+  small compact open subgroups of pro-order invertible in `A`, then arbitrarily small principal
+  congruence subgroups have this property.
 * `TauCeti.exists_blockCocharacter_nsmul_mul_mul_inv_mem_map_ker`: conjugation by multiples of a
   strictly antitone cocharacter contracts block unitriangular matrices.
 * `TauCeti.isStrictlyPositive_blockCocharacter`: strictly positive cocharacters.
@@ -85,6 +89,24 @@ theorem isOpen_map_ker_map_quotientMk (r : ℕ) :
     ((hasBasis_nhds_one_map_ker_map_quotientMk I F).mem_of_mem r.succ_ne_zero)
     (SetLike.coe_subset_coe.2 <| Subgroup.map_mono <|
       GeneralLinearGroup.ker_map_quotientMk_mono (Ideal.pow_le_pow_right r.le_succ))
+
+/-- **Small principal congruence subgroups of invertible pro-order.** Let `GL_m(F)` have arbitrarily
+small compact open subgroups of pro-order invertible in `A`, for instance because `F` is a
+nonarchimedean local field and the order of its residue field is a unit in `A`
+(`TauCeti.GeneralLinear.hasCofinalUnitProOrder`). Then every neighbourhood of `1` in `GL_m(F)`
+contains the image of the principal congruence subgroup of some level `𝓂[F] ^ r`, `r ≠ 0`, of
+invertible pro-order in `A`. -/
+theorem exists_map_ker_map_quotientMk_subset_hasUnitProOrder {A : Type*} [Semiring A]
+    (hA : HasCofinalUnitProOrder A (GL I F)) {s : Set (GL I F)} (hs : s ∈ 𝓝 1) :
+    ∃ r ≠ 0, ((GeneralLinearGroup.map (n := I) (Ideal.Quotient.mk (𝓂[F] ^ r))).ker.map
+        (GeneralLinearGroup.map (algebraMap 𝒪[F] F)) : Set (GL I F)) ⊆ s ∧
+      HasUnitProOrder A ((GeneralLinearGroup.map (n := I) (Ideal.Quotient.mk (𝓂[F] ^ r))).ker.map
+        (GeneralLinearGroup.map (algebraMap 𝒪[F] F))) := by
+  obtain ⟨U, hUc, hU, hUs⟩ := hA.exists_openSubgroup_subset hs
+  obtain ⟨r, hr, hrU⟩ := (hasBasis_nhds_one_map_ker_map_quotientMk I F).mem_iff.1
+    (U.isOpen.mem_nhds U.one_mem)
+  exact ⟨r, hr, hrU.trans hUs,
+    hU.mono_openSubgroup (H := ⟨_, isOpen_map_ker_map_quotientMk r⟩) hUc hrU⟩
 
 /-- Let `ϖ ≠ 0` lie in the maximal ideal and let `a` be strictly antitone on the values of `b`. Then
 conjugation by `ν_{n a}(ϖ)`, for some `n`, carries a given block unitriangular matrix into the

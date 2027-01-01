@@ -40,6 +40,8 @@ a compact open subgroup `U` of a topological group is seen to be commensurated b
 
 * `Subgroup.Commensurable.commensurator_eq_top_iff`: `commensurator H = ⊤` if and only if
   `g H g⁻¹ ∩ H` has finite index in `H` for every `g`.
+* `Subgroup.commensurable_map_range`: for any `f : G →* G'` and `H` of finite index in `G`, the
+  subgroups `f(H)` and `f(G)` are commensurable.
 * `Subgroup.Commensurable.inf`: `A ⊓ C` and `B ⊓ D` are commensurable if `A, B` and `C, D` are.
 * `Subgroup.Commensurable.prod_iff`, `Subgroup.Commensurable.pi_iff`: products `H × H'` and
   `K × K'`, or finite products `∏ H i` and `∏ K i`, are commensurable exactly when their factors
@@ -188,6 +190,13 @@ namespace Subgroup
 open Subgroup.Commensurable
 
 variable {G : Type*} [Group G]
+
+/-- The image of a subgroup of finite index under a homomorphism `f` is commensurable with the range
+of `f`. -/
+theorem commensurable_map_range {G' : Type*} [Group G'] (f : G →* G') (H : Subgroup G)
+    [H.FiniteIndex] : Commensurable (H.map f) f.range := by
+  rw [MonoidHom.range_eq_map]
+  exact (top_right_iff.mpr inferInstance).map f
 
 /-- **A subgroup lies in its own commensurator**: conjugation by an element of `H` fixes `H`. -/
 theorem le_commensurator (H : Subgroup G) : H ≤ commensurator H := fun g hg ↦
