@@ -53,6 +53,8 @@ by the coinvariants of `σ` on the cocharacters over `Breve E`.
 * `TauCeti.MaxUnramifiedCompletion.torusNormKottwitzMulEquiv_mk_galoisNorm`,
   `TauCeti.MaxUnramifiedCompletion.torusNormKottwitzMulEquiv_symm_mk`: the values of the isomorphism
   and of its inverse.
+* `TauCeti.MaxUnramifiedCompletion.torusNormKottwitzMulEquiv_mk_galoisNorm_of_tower`: its value at
+  the norm of a point over a larger field, to which Frobenius need not extend.
 * `TauCeti.MaxUnramifiedCompletion.torusNormKottwitzMulEquiv_eq_of_tower`: the isomorphism does not
   change if `L` is replaced by a larger field, compatibly with the embeddings of `M`.
 * `TauCeti.MaxUnramifiedCompletion.coinvariantsScalarTowerEquiv_torusNormKottwitzMulEquiv`: the
@@ -116,6 +118,18 @@ theorem torusNormKottwitzMulEquiv_mk_galoisNorm (t : WithConv (H →ₐ[E] L)) :
         (cocharacterOfPoint hsplit ((valuation (Breve E)).normalizedValuation.comp
           (Algebra.normUnits (Breve E))) t).toAdd) :=
   twistedConjClassesNormMulEquivCoinvariants_mk_galoisNorm hsplit _ _ _ _ _ _ t
+
+/-- The value of the isomorphism at the class of the norm of a point `t` with values in a finite
+Galois extension `L'` of `Breve E` that contains `L`. Frobenius need not extend to `L'`. -/
+theorem torusNormKottwitzMulEquiv_mk_galoisNorm_of_tower {L' : Type*} [Field L'] [Algebra E L']
+    [Algebra (Breve E) L'] [IsScalarTower E (Breve E) L'] [FiniteDimensional (Breve E) L']
+    [IsGalois (Breve E) L'] [Algebra M L'] [IsScalarTower E M L'] [Algebra L L']
+    [IsScalarTower (Breve E) L L'] [IsScalarTower M L L'] (t : WithConv (H →ₐ[E] L')) :
+    torusNormKottwitzMulEquiv hsplit hφ (.mk _ (galoisNorm (Breve E) t)) =
+      .ofAdd (Coinvariants.mk (cocharacterRepresentation E M H)
+        (cocharacterOfPoint hsplit ((valuation (Breve E)).normalizedValuation.comp
+          (Algebra.normUnits (Breve E))) t).toAdd) :=
+  twistedConjClassesNormMulEquivCoinvariants_mk_galoisNorm_of_tower hsplit _ _ _ _ _ _ t
 
 /-- **Kottwitz's representative.** The class in `B(T)` that corresponds to the class of a
 cocharacter `λ` is the class of the norm of the point `λ(u)`, for every `u` in `Lˣ` whose norm to

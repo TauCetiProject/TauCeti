@@ -157,11 +157,15 @@ cocharacter over `K`. -/
 theorem coinvariantsScalarTowerEquiv_mk (l : CocharacterGroup k L H) :
     coinvariantsScalarTowerEquiv K hsplit (Coinvariants.mk _ l) =
       Coinvariants.mk _ (cocharacterScalarTowerEquiv K hsplit l) := by
-  rw [coinvariantsScalarTowerEquiv, AddEquiv.trans_apply]
+  let ρ := cocharacterRepresentation k L H
+  let ψ : (K ≃ₐ[k] K) →* (L ≃ₐ[k] L) := AlgEquiv.restrictNormalHom L
   -- The first isomorphism is the inverse of the map induced by the identity.
-  exact (congrArg (Coinvariants.congr _)
-    ((LinearEquiv.symm_apply_eq _).2 (Coinvariants.compMap_mk _ _ _ l).symm)).trans
-      (Coinvariants.congr_mk _ l)
+  have h (hb : Function.Bijective (Coinvariants.compMap ρ ψ rfl)) :
+      (LinearEquiv.ofBijective _ hb).symm (Coinvariants.mk ρ l) = Coinvariants.mk (ρ.comp ψ) l := by
+    rw [LinearEquiv.symm_apply_eq, LinearEquiv.ofBijective_apply, Coinvariants.compMap_mk]
+  rw [coinvariantsScalarTowerEquiv, AddEquiv.trans_apply, LinearEquiv.coe_toAddEquiv,
+    LinearEquiv.coe_toAddEquiv, LinearEquiv.coe_addEquiv_apply, LinearEquiv.coe_addEquiv_apply, h,
+    Coinvariants.congr_mk, Representation.Equiv.mk_apply, AddEquiv.coe_toIntLinearEquiv]
 
 /-- The inverse sends the class of a cocharacter over `K` to the class of the corresponding
 cocharacter over `L`. -/

@@ -110,9 +110,7 @@ extension `L / k` and a commutative bialgebra `A` over `k`, the product of the c
 group-like element of `L ⊗[k] A` is the scalar extension of a group-like element of `A`. -/
 theorem _root_.GroupLike.exists_groupLikeBaseChange_eq_prod_smul [FiniteDimensional k L]
     [CommRing A] [Bialgebra k A] (χ : GroupLike L (L ⊗[k] A)) :
-    ∃ g : GroupLike k A, groupLikeBaseChange g = ∏ σ : L ≃ₐ[k] L, σ • χ := by
-  refine (exists_groupLikeBaseChange_eq_iff_forall_smul_eq _).2 fun σ ↦ ?_
-  rw [Finset.smul_prod']
-  exact Fintype.prod_equiv (Equiv.mulLeft σ) _ _ fun τ ↦ smul_smul σ τ χ
+    ∃ g : GroupLike k A, groupLikeBaseChange g = ∏ σ : L ≃ₐ[k] L, σ • χ :=
+  (exists_groupLikeBaseChange_eq_iff_forall_smul_eq _).2 (Finset.smul_prod_perm χ)
 
 end TauCeti

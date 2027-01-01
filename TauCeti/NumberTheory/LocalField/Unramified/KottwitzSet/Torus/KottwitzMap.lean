@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Finite
-public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Newton.Kernel
 public import TauCeti.Algebra.AlgebraicGroup.Torus.CharacterLattice.Basic
 public import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet.Torus.NewtonAverage
 import TauCeti.Algebra.AlgebraicGroup.Torus.Splitting
@@ -48,8 +47,6 @@ Unless a full name is given, the names are in the namespace `TauCeti.TorusCommHo
 * `isNewtonRepresentative_iff_kottwitzMulEquiv`: the Newton point of `x` is the average of `κ_T(x)`.
 * `isNewtonRepresentative_kottwitzMulEquiv_symm_iff`: the Newton point of `κ_T⁻¹([λ])` is the
   average of `λ`.
-* `mem_newtonKernel_of_smul_eq_inv`: if an element of the Galois group acts on the characters by
-  inversion, all Newton points vanish.
 
 ## References
 
@@ -151,18 +148,16 @@ theorem kottwitzMulEquiv_mk_galoisNorm (t : WithConv (T.obj →ₐ[E] L)) :
   have : IsScalarTower E M' N := .to₁₂₄ E M' L' N
   have : FiniteDimensional L N := .right (Breve E) L N
   have : IsGalois L N := .tower_top_of_isGalois (Breve E) L N
-  have : FiniteDimensional L' N := .right (Breve E) L' N
-  have : IsGalois L' N := .tower_top_of_isGalois (Breve E) L' N
   obtain ⟨s, rfl⟩ := galoisNorm_surjective (K := L) (L := N) hsplit
     (fun F ↦ have : FiniteDimensional (Breve E) F := .trans (Breve E) L F
       norm_surjective_of_isAlgClosed_residueField_of_tower 𝒪[Breve E] (Breve E) F N) t
-  rw [WithConv.galoisNorm_galoisNorm, ← WithConv.galoisNorm_galoisNorm (K := Breve E) (L := L')]
+  rw [WithConv.galoisNorm_galoisNorm, cocharacterOfPoint_galoisNorm, MonoidHom.comp_assoc,
+    Algebra.normUnits_comp_normUnits]
   apply toAdd.injective
-  rw [toAdd_kottwitzMulEquiv_apply hsplit' hφ, torusNormKottwitzMulEquiv_mk_galoisNorm,
-    toAdd_ofAdd, toAdd_ofAdd, ← coinvariantsScalarTowerEquiv_mk, cocharacterOfPoint_galoisNorm,
-    cocharacterOfPoint_galoisNorm, MonoidHom.comp_assoc, MonoidHom.comp_assoc,
-    Algebra.normUnits_comp_normUnits, Algebra.normUnits_comp_normUnits,
-    coinvariantsScalarTowerEquiv_mk_cocharacterOfPoint _ hsplit' hsplit]
+  rw [toAdd_kottwitzMulEquiv_apply hsplit' hφ,
+    torusNormKottwitzMulEquiv_mk_galoisNorm_of_tower (L := L') hsplit' hφ, toAdd_ofAdd, toAdd_ofAdd,
+    coinvariantsScalarTowerEquiv_mk_cocharacterOfPoint _ hsplit' hsplit,
+    coinvariantsScalarTowerEquiv_mk]
 
 /-- **Kottwitz's representative.** The class in `B(T)` that corresponds under `κ_T` to the class of
 a cocharacter `λ` is the class of the norm of `λ(u)`, for every `u` in `Lˣ` whose norm to `Breve E`
@@ -236,25 +231,5 @@ theorem isNewtonRepresentative_kottwitzMulEquiv_symm_iff [Algebra M (AlgebraicCl
     dualTensorHom_rationalAverage_mk]
 
 end Newton
-
-/-- If some automorphism `γ` of the algebraic closure of `E` over `E` acts on the characters of `T`
-by inversion, then every class in `B(T)` has trivial Newton morphism. For the norm-one torus of a
-separable quadratic extension of `E`, every `γ` that is not trivial on the extension has this
-property. -/
-theorem mem_newtonKernel_of_smul_eq_inv {T : TorusCommHopfAlgCat.{u} E}
-    {γ : AlgebraicClosure E ≃ₐ[E] AlgebraicClosure E}
-    (hγ : ∀ χ : CharacterGroup E (AlgebraicClosure E) T.obj, γ • χ = χ⁻¹)
-    (x : KottwitzSet E T.obj) :
-    x ∈ KottwitzSet.newtonKernel E T.obj := by
-  have hρ (l : CocharacterGroup E (AlgebraicClosure E) T.obj) :
-      cocharacterRepresentation E (AlgebraicClosure E) T.obj γ l = -l := by
-    rw [← cocharacterAut_apply, cocharacterAut_eq_neg_of_smul_eq_inv hγ, AddEquiv.neg_apply]
-  -- The coinvariants, and hence `B(T)`, are killed by `2`.
-  have hx : T.kottwitzMulEquiv x = (T.kottwitzMulEquiv x)⁻¹ := by
-    obtain ⟨l, hl⟩ := Coinvariants.mk_surjective _ (T.kottwitzMulEquiv x).toAdd
-    rw [← ofAdd_toAdd (T.kottwitzMulEquiv x), ← hl, ← ofAdd_neg, ← map_neg, ← hρ,
-      Coinvariants.mk_self_apply]
-  rw [← map_inv, T.kottwitzMulEquiv.injective.eq_iff, eq_inv_iff_mul_eq_one, ← sq] at hx
-  exact (isOfFinOrder_iff_pow_eq_one.2 ⟨2, two_pos, hx⟩).mem_newtonKernel
 
 end TauCeti.TorusCommHopfAlgCat

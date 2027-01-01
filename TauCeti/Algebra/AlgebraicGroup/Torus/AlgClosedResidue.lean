@@ -14,7 +14,6 @@ public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.SplitPoints
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Finite
 import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Basic
-import TauCeti.Algebra.AlgebraicGroup.Torus.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Torus.CharacterLattice.Basic
 import TauCeti.Algebra.AlgebraicGroup.Torus.Splitting
 import TauCeti.FieldTheory.GaloisCohomology.AlgClosedResidue
@@ -133,7 +132,7 @@ theorem torusCommHopfAlgProperty.exists_eq_inv_mul_mapValue_of_norm_surjective
     ∃ b : WithConv (T →ₐ[K] L), ∀ γ : Gal(L/K),
       c γ = b⁻¹ * AlgHom.mapValue (γ : L →ₐ[K] L) b := by
   -- `M` is a finite Galois extension of `K` that contains `L` and splits `T`.
-  obtain ⟨E, hE⟩ := hT.exists_finiteGalois_split
+  obtain ⟨E, hE⟩ := hT.exists_finiteGalois_splitsOver
   let i : L →ₐ[K] AlgebraicClosure K := IsAlgClosed.lift
   have : FiniteDimensional K i.fieldRange := i.toLinearMap.finiteDimensional_range
   have : IsGalois K i.fieldRange := .of_algEquiv (AlgEquiv.ofInjectiveField i)
@@ -143,13 +142,9 @@ theorem torusCommHopfAlgProperty.exists_eq_inv_mul_mapValue_of_norm_surjective
   let : Algebra E M := (IntermediateField.inclusion le_sup_right).toAlgebra
   have : IsScalarTower K E M := .of_algebraMap_eq fun x ↦ rfl
   have : IsGalois L M := .tower_top_of_isGalois K L M
-  have hsplitM : splitTorusCommHopfAlgProperty M (FiniteTypeCommHopfAlgCat.baseChange (K := M) T) :=
-    (splitTorusCommHopfAlgProperty M).prop_of_iso
-      (FiniteTypeCommHopfAlgCat.baseChangeTowerIso (E := E) K M T) (hE.baseChange M)
   have := hT.isMulTorsionFree_characterGroup M
   have hsplit : MultiplicativeType.SplitsOver K M T :=
-    MultiplicativeType.splitsOver_iff_groupLikeSpannedProperty_baseChange.2
-      (hsplitM.groupLikeSpanned M _)
+    span_groupLike_eq_top_of_scalarTower hE
   refine GaloisPoints.exists_eq_inv_mul_mapValue_of_tower (M := M) c
     (MultiplicativeType.exists_eq_inv_mul_mapValue_of_splitsOver_of_norm_surjective
       (fun F _ ↦ hN M F) hsplit _ fun γ δ ↦ ?_)
