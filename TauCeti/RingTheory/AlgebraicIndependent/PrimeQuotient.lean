@@ -22,7 +22,7 @@ import Mathlib.RingTheory.UniqueFactorizationDomain.Ideal
 # Prime ideals of domains of transcendence degree one
 
 No finite generation is needed for the following: in a domain of transcendence degree at most one
-over a field `k`, the quotient by every nonzero ideal is algebraic over `k`. If `k` is
+over a commutative ring `k`, the quotient by every nonzero ideal is algebraic over `k`. If `k` is
 algebraically closed, the quotient by every nonzero prime ideal is `k`. Over any field,
 a unique factorisation domain of transcendence degree at most one is a principal ideal domain.
 
@@ -38,16 +38,14 @@ namespace TauCeti
 
 universe u v
 
-section Residue
-
-variable {k : Type u} {B : Type v} [Field k] [CommRing B] [IsDomain B] [Algebra k B]
-
-/-- Let `B` be a domain of transcendence degree at most one over a field `k`. For every nonzero
-ideal `P` of `B`, every element of `B / P` is algebraic over `k`. -/
-theorem isAlgebraic_quotient_of_trdeg_le_one (hB : Algebra.trdeg k B ≤ 1)
+/-- Let `B` be a domain of transcendence degree at most one over a commutative ring `k`. For every
+nonzero ideal `P` of `B`, every element of `B / P` is algebraic over `k`. -/
+theorem isAlgebraic_quotient_of_trdeg_le_one {k : Type u} {B : Type v} [CommRing k] [CommRing B]
+    [IsDomain B] [Algebra k B] (hB : Algebra.trdeg k B ≤ 1)
     (P : Ideal B) (hP : P ≠ ⊥) (x : B ⧸ P) : IsAlgebraic k x := by
   obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
   obtain ⟨p, hpP, hp0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hP
+  have : Nontrivial k := (algebraMap k B).domain_nontrivial
   by_cases hx : IsAlgebraic k x
   · exact hx.algHom (Ideal.Quotient.mkₐ k P)
   · have hind : AlgebraicIndependent k ![x] := algebraicIndependent_iff_transcendental.2 hx
@@ -63,10 +61,7 @@ theorem isAlgebraic_quotient_of_trdeg_le_one (hB : Algebra.trdeg k B ≤ 1)
       ext y
       simp [eq_comm]
     have hrmem : (r : B) ∈ Algebra.adjoin k {x} := hrange ▸ r.property
-    rw [Algebra.adjoin_singleton_eq_range_aeval] at hrmem
-    obtain ⟨q, hq⟩ := hrmem
-    -- Membership in the range means being a value of the homomorphism.
-    change aeval x q = (r : B) at hq
+    obtain ⟨q, hq⟩ := Algebra.adjoin_mem_exists_aeval k x hrmem
     refine ⟨q, ?_, ?_⟩
     · rintro rfl
       apply hr0
@@ -74,14 +69,17 @@ theorem isAlgebraic_quotient_of_trdeg_le_one (hB : Algebra.trdeg k B ≤ 1)
       simpa using hq.symm
     · have hmem : (r : B) ∈ P := by
         obtain ⟨t, ht⟩ := hr
-        -- The structure map of a subalgebra is its inclusion into the ambient ring.
-        change (r : B) = p * t at ht
+        rw [Subalgebra.algebraMap_apply] at ht
         rw [ht]
         exact P.mul_mem_right t hpP
       have hnat : Ideal.Quotient.mk P (aeval x q) = aeval (Ideal.Quotient.mk P x) q :=
         (Polynomial.aeval_algHom_apply (Ideal.Quotient.mkₐ k P) x q).symm
       rw [← hnat, hq]
       exact Ideal.Quotient.eq_zero_iff_mem.2 hmem
+
+section Residue
+
+variable {k : Type u} {B : Type v} [Field k] [CommRing B] [IsDomain B] [Algebra k B]
 
 /-- Over an algebraically closed field `k`, the quotient of a domain of transcendence degree at
 most one by a nonzero prime ideal consists exactly of the images of `k`. -/

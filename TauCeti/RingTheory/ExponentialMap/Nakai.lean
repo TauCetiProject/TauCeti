@@ -21,16 +21,16 @@ leading coefficient of a local slice is, up to a unit, a product of elements `p 
 the image of `B` in `A / pA` is algebraically closed in `A / pA`. Then `A` is a polynomial
 ring over `B` in another local slice.
 
-As a consequence, if `A` is a unique factorisation domain of transcendence degree two over an
-algebraically closed field `k`, then for every nontrivial exponential map `φ` on `A`, the ring
-`A^φ` is a principal ideal domain and `A` is a polynomial ring in one variable over `A^φ`. No finite
-generation is assumed.
+As a consequence, if `A` is a unique factorisation domain of transcendence degree at most two
+over an algebraically closed field `k`, then for every nontrivial exponential map `φ` on `A`,
+the ring `A^φ` is a principal ideal domain and `A` is a polynomial ring in one variable over
+`A^φ`. No finite generation is assumed.
 
 ## Main results
 
 * `TauCeti.ExponentialMap.IsLocalSlice.exists_bijective_aeval_of_residue`
-* `TauCeti.ExponentialMap.exists_bijective_aeval_of_trdeg_eq_two`
-* `TauCeti.ExponentialMap.isPrincipalIdealRing_invariants_of_trdeg_eq_two`
+* `TauCeti.ExponentialMap.exists_bijective_aeval_of_trdeg_le_two`
+* `TauCeti.ExponentialMap.isPrincipalIdealRing_invariants_of_trdeg_le_two`
 
 ## References
 
@@ -79,6 +79,13 @@ private theorem exists_dvd_sub_of_not_C_dvd (p : φ.invariants)
   let K := residueImage φ p
   let f : φ.invariants →+* K :=
     ((Ideal.Quotient.mkₐ R I).comp φ.invariants.val).rangeRestrict.toRingHom
+  have hcomm : (algebraMap K (A ⧸ I)).comp f =
+      (Ideal.Quotient.mk I).comp (algebraMap φ.invariants A) := by
+    apply RingHom.ext
+    intro b
+    rw [RingHom.comp_apply, RingHom.comp_apply, Subalgebra.algebraMap_apply,
+      Subalgebra.algebraMap_apply]
+    simp [f, I, K]
   have hmap : P.map f ≠ 0 := by
     intro h0
     apply hd
@@ -87,13 +94,12 @@ private theorem exists_dvd_sub_of_not_C_dvd (p : φ.invariants)
     have hi : f (P.coeff i) = 0 := by
       apply_fun (fun Q : K[X] ↦ Q.coeff i) at h0
       simpa using h0
-    have hi' : Ideal.Quotient.mk I ((P.coeff i : φ.invariants) : A) = 0 :=
-      congrArg Subtype.val hi
+    have hi' : Ideal.Quotient.mk I ((P.coeff i : φ.invariants) : A) = 0 := by
+      have h := RingHom.congr_fun hcomm (P.coeff i)
+      simpa only [RingHom.comp_apply, Subalgebra.algebraMap_apply, hi, map_zero] using h.symm
     have hdiv : (p : A) ∣ ((P.coeff i : φ.invariants) : A) :=
       Ideal.mem_span_singleton.1 (Ideal.Quotient.eq_zero_iff_mem.1 hi')
     exact φ.isFactoriallyClosed_invariants.coe_dvd_coe_iff.1 hdiv
-  have hcomm : (algebraMap K (A ⧸ I)).comp f =
-      (Ideal.Quotient.mk I).comp (algebraMap φ.invariants A) := rfl
   have hzero : aeval (Ideal.Quotient.mk I s) (P.map f) = 0 := by
     rw [← Polynomial.map_aeval_eq_aeval_map (φ := f) (ψ := Ideal.Quotient.mk I) hcomm P s,
       Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton]
@@ -248,12 +254,13 @@ variable {k : Type*} [Field k] [IsAlgClosed k] [Algebra k A] [UniqueFactorizatio
   {ψ : ExponentialMap k A}
 
 omit [IsAlgClosed k] [UniqueFactorizationMonoid A] in
-private theorem trdeg_invariants_eq_one_of_trdeg_eq_two (hA : Algebra.trdeg k A = 2)
-    (hψ : ψ ≠ trivial k A) : Algebra.trdeg k ψ.invariants = 1 := by
+private theorem trdeg_invariants_le_one_of_trdeg_le_two (hA : Algebra.trdeg k A ≤ 2)
+    (hψ : ψ ≠ trivial k A) : Algebra.trdeg k ψ.invariants ≤ 1 := by
   have : FaithfulSMul k A :=
     (faithfulSMul_iff_algebraMap_injective k A).2 (algebraMap k A).injective
-  apply Cardinal.add_one_inj.1
-  rw [trdeg_invariants_add_one hψ, hA, one_add_one_eq_two]
+  apply Cardinal.add_one_le_add_one_iff.1
+  rw [trdeg_invariants_add_one hψ, one_add_one_eq_two]
+  exact hA
 
 private theorem mem_residueImage_of_isAlgebraic (hB : Algebra.trdeg k ψ.invariants ≤ 1)
     {p : ψ.invariants} (hprime : Prime p) :
@@ -297,16 +304,16 @@ private theorem mem_residueImage_of_isAlgebraic (hB : Algebra.trdeg k ψ.invaria
 
 omit [IsAlgClosed k] in
 /-- For a nontrivial exponential map on a unique factorisation domain of transcendence degree
-two over a field, the ring of invariants is a principal ideal domain. -/
-theorem isPrincipalIdealRing_invariants_of_trdeg_eq_two (hA : Algebra.trdeg k A = 2)
+at most two over a field, the ring of invariants is a principal ideal domain. -/
+theorem isPrincipalIdealRing_invariants_of_trdeg_le_two (hA : Algebra.trdeg k A ≤ 2)
     (hψ : ψ ≠ trivial k A) : IsPrincipalIdealRing ψ.invariants :=
-  isPrincipalIdealRing_of_trdeg_le_one (trdeg_invariants_eq_one_of_trdeg_eq_two hA hψ).le
+  isPrincipalIdealRing_of_trdeg_le_one (trdeg_invariants_le_one_of_trdeg_le_two hA hψ)
 
-/-- **Nakai's theorem for factorial domains of transcendence degree two.** Let `A` be a unique
-factorisation domain of transcendence degree two over an algebraically closed field `k`, and let
-`ψ` be a nontrivial exponential map on `A`. Then `A` is a polynomial ring over the invariants of `ψ`
-in some local slice. -/
-theorem exists_bijective_aeval_of_trdeg_eq_two (hA : Algebra.trdeg k A = 2)
+/-- **Nakai's theorem for factorial domains of transcendence degree at most two.** Let `A` be a
+unique factorisation domain of transcendence degree at most two over an algebraically closed
+field `k`, and let `ψ` be a nontrivial exponential map on `A`. Then `A` is a polynomial ring
+over the invariants of `ψ` in some local slice. -/
+theorem exists_bijective_aeval_of_trdeg_le_two (hA : Algebra.trdeg k A ≤ 2)
     (hψ : ψ ≠ trivial k A) :
     ∃ s : A, ψ.IsLocalSlice s ∧
       Function.Bijective (aeval s : ψ.invariants[X] →ₐ[ψ.invariants] A) := by
@@ -319,7 +326,7 @@ theorem exists_bijective_aeval_of_trdeg_eq_two (hA : Algebra.trdeg k A = 2)
     exact hfc.map ψ.invariants.val
   · intro p hp
     exact mem_residueImage_of_isAlgebraic
-      (trdeg_invariants_eq_one_of_trdeg_eq_two hA hψ).le (hf p (Multiset.mem_toList.1 hp))
+      (trdeg_invariants_le_one_of_trdeg_le_two hA hψ) (hf p (Multiset.mem_toList.1 hp))
 
 end TrdegTwo
 
