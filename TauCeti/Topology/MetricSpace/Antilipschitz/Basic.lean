@@ -314,22 +314,25 @@ theorem isClosed_setOfPred_antilipschitzWith_domRestrict {F : Type*} [FunLike F 
     [TopologicalSpace F] [ContinuousEval F α β] (K : ℝ≥0) :
     IsClosed {p : Compacts α × F | AntilipschitzWith K ((p.1 : Set α).domRestrict p.2)} := by
   refine isOpen_compl_iff.1 (isOpen_iff_mem_nhds.2 fun p hp ↦ ?_)
-  simp only [mem_compl_iff, mem_ofPred_eq, AntilipschitzWith, not_forall, not_le] at hp
-  obtain ⟨⟨x, hx⟩, ⟨y, hy⟩, hxy⟩ := hp
+  simp only [mem_compl_iff, mem_ofPred_eq, AntilipschitzWith, not_forall, not_le, Subtype.exists,
+    domRestrict_apply, Subtype.edist_mk_mk] at hp
+  obtain ⟨x, hx, y, hy, hxy⟩ := hp
   -- The strict inequality persists for nearby points and maps.
   have hO : IsOpen {q : F × α × α | K * edist (q.1 q.2.1) (q.1 q.2.2) < edist q.2.1 q.2.2} :=
     isOpen_lt (ENNReal.continuous_const_mul ENNReal.coe_ne_top |>.comp (by fun_prop))
       (by fun_prop)
-  obtain ⟨A, B, hA, hpA, hB, hxyB, hAB⟩ := mem_nhds_prod_iff'.1 (hO.mem_nhds
-    (show (p.2, x, y) ∈ _ from hxy))
+  obtain ⟨A, B, hA, hpA, hB, hxyB, hAB⟩ := mem_nhds_prod_iff'.1
+    (hO.mem_nhds (mem_ofPred_eq.mpr hxy : (p.2, x, y) ∈ _))
   obtain ⟨X, Y, hX, hxX, hY, hyY, hXY⟩ := mem_nhds_prod_iff'.1 (hB.mem_nhds hxyB)
   filter_upwards [(((Compacts.isOpen_inter_nonempty_of_isOpen hX).inter
     (Compacts.isOpen_inter_nonempty_of_isOpen hY)).prod hA).mem_nhds
       ⟨⟨⟨x, hx, hxX⟩, ⟨y, hy, hyY⟩⟩, hpA⟩] with q hq
   obtain ⟨⟨⟨x', hx', hxX'⟩, ⟨y', hy', hyY'⟩⟩, hqA⟩ := hq
   have hlt : K * edist (q.2 x') (q.2 y') < edist x' y' :=
-    hAB (show (q.2, x', y') ∈ A ×ˢ B from ⟨hqA, hXY ⟨hxX', hyY'⟩⟩)
-  exact fun h ↦ not_le.2 hlt (h ⟨x', hx'⟩ ⟨y', hy'⟩)
+    mem_ofPred_eq.mp (hAB (mk_mem_prod hqA (hXY (mk_mem_prod hxX' hyY'))))
+  simp only [mem_compl_iff, mem_ofPred_eq, AntilipschitzWith, not_forall, not_le, Subtype.exists,
+    domRestrict_apply, Subtype.edist_mk_mk]
+  exact ⟨x', hx', y', hy', hlt⟩
 
 end PseudoEMetricSpace
 

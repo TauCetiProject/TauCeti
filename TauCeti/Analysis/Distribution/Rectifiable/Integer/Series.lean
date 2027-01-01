@@ -257,40 +257,6 @@ theorem exists_isIntegerRectifiable_hasSum_of_tsum_mass_ne_top {K : Set E} (hK :
     map_eq_zero_of_disjoint_dsupport (Tn i) (Disjoint.mono hφ (hTnK i) disjoint_compl_left)
   exact (hs φ).unique (h0 ▸ hasSum_zero)
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- If the currents `S i` converge to `T` in mass on a set `U`, with errors at most `2⁻ⁱ` for
-`i ≥ N`, and the masses on `U` of the successive differences are summable, then `T - S 0` is the sum
-of these differences on the test forms supported in `U`. -/
-private theorem hasSum_succ_sub_apply {T : Cur} {S : ℕ → Cur} {U : Set E} {N : ℕ}
-    (hS : ∀ i ≥ N, localMass (T - S i) U ≤ 2⁻¹ ^ i)
-    (hfin : ∑' i, localMass (S (i + 1) - S i) U ≠ ∞) {φ : 𝓓^{n}(Ω, Form)} (hφ : tsupport φ ⊆ U) :
-    HasSum (fun i ↦ (S (i + 1) - S i) φ) ((T - S 0) φ) := by
-  set c := ‖φ.toBoundedContinuousFunction‖ₑ
-  have hs : Summable fun i ↦ (S (i + 1) - S i) φ := by
-    have hc : ∑' i, localMass (S (i + 1) - S i) U * c ≠ ∞ := by
-      rw [ENNReal.tsum_mul_right]
-      exact ENNReal.mul_ne_top hfin eNorm_ne_top
-    exact .of_norm_bounded (ENNReal.summable_toReal hc) fun i ↦ by
-      simpa using ENNReal.toReal_mono (ne_top_of_tsum_ne_top hc i)
-        (enorm_apply_le_localMass_mul (S (i + 1) - S i) hφ)
-  have hlim : Tendsto (fun i ↦ S i φ) atTop (𝓝 (T φ)) := by
-    rw [tendsto_iff_eNorm_sub_tendsto_zero]
-    have h0 : Tendsto (fun i : ℕ ↦ (2⁻¹ : ℝ≥0∞) ^ i * c) atTop (𝓝 0) := by
-      simpa using ENNReal.Tendsto.mul_const
-        (ENNReal.tendsto_pow_atTop_nhds_zero_of_lt_one (r := 2⁻¹) (by simp))
-        (Or.inr (eNorm_ne_top (x := φ.toBoundedContinuousFunction)))
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds h0
-      (.of_forall fun _ ↦ zero_le) ?_
-    filter_upwards [eventually_ge_atTop N] with i hi
-    rw [eNorm_sub_rev, ← _root_.sub_apply]
-    exact (enorm_apply_le_localMass_mul (T - S i) hφ).trans (by gcongr; exact hS i hi)
-  -- The partial sums telescope.
-  refine hs.hasSum_iff_tendsto_nat.2 ?_
-  have htel (m : ℕ) : ∑ i ∈ Finset.range m, (S (i + 1) - S i) φ = S m φ - S 0 φ := by
-    simpa using Finset.sum_range_sub (fun i ↦ S i φ) m
-  simp_rw [htel, _root_.sub_apply]
-  exact hlim.sub_const (S 0 φ)
-
 /-- **Integer-rectifiable currents are closed in mass.** If on every relatively compact open subset
 `W` of the domain the current `T` is approximated in mass by integer-rectifiable currents, then `T`
 is integer-rectifiable. -/
@@ -328,7 +294,10 @@ theorem IsIntegerRectifiable.of_forall_exists_localMass_sub_lt {T : Cur}
     obtain ⟨W, hφW, hWΩ, hWc⟩ :=
       Opens.exists_between_and_isCompact_closure φ.hasCompactSupport φ.tsupport_subset
     obtain ⟨N, hN⟩ := hVW W hWc hWΩ
-    exact hasSum_succ_sub_apply (fun i hi ↦ hSV hN hi) (hfin W hWc hWΩ) hφW
+    refine hasSum_succ_sub_apply_of_tendsto_localMass_sub ?_ (hfin W hWc hWΩ) hφW
+    exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
+      (ENNReal.tendsto_pow_atTop_nhds_zero_of_lt_one (r := 2⁻¹) (by simp))
+      (.of_forall fun _ ↦ zero_le) ((eventually_ge_atTop N).mono fun i hi ↦ hSV hN hi)
   have hT := (IsIntegerRectifiable.of_hasSum_of_tsum_localMass_ne_top hR hsum hfin).add (hS 0)
   rwa [sub_add_cancel] at hT
 
