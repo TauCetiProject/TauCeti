@@ -169,6 +169,14 @@ theorem _root_.ContDiffAt.connectionCovariantDerivative_apply {m n : ℕ∞ω}
     ContDiffAt 𝕜 m (fun y ↦ connectionCovariantDerivative 𝕜 A B y v) x :=
   (hA.connectionCovariantDerivative hB hmn).clm_apply contDiffAt_const
 
+/-- The components of the covariant derivative of a function `B` are differentiable where the
+connection, `B` and the derivative of `B` are. -/
+theorem _root_.DifferentiableAt.connectionCovariantDerivative_apply (hA : DifferentiableAt 𝕜 A x)
+    (hB : DifferentiableAt 𝕜 B x) (hB' : DifferentiableAt 𝕜 (fderiv 𝕜 B) x) (v : E) :
+    DifferentiableAt 𝕜 (fun y ↦ connectionCovariantDerivative 𝕜 A B y v) x := by
+  rw [connectionCovariantDerivative_def]
+  fun_prop
+
 /-- The curvature of a `C^n` connection is `C^m` when `m + 1 ≤ n`. -/
 theorem _root_.ContDiffAt.connectionCurvature {m n : ℕ∞ω} (hA : ContDiffAt 𝕜 n A x)
     (hmn : m + 1 ≤ n) : ContDiffAt 𝕜 m (connectionCurvature 𝕜 A) x := by

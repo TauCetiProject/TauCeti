@@ -30,7 +30,10 @@ In the **de Turck gauge** `A_s = ∂^ℓA_ℓ` the flow is the parabolic system
 `∂_sA_j - D^ℓD_ℓA_j = [A_j, ∂^kA_k] - [A^k, ∂_jA_k]`.
 
 The equations for `∂_σA_v`, `∂_σ∂^ℓA_ℓ` and `∂_σF_{vw}` are proved for every solution of
-`F_{σv} = D^ℓF_{ℓv}` with `A_σ = 0`, and then specialised to the covariant and the dynamic flow.
+`F_{σv} = D^ℓF_{ℓv}` with `A_σ = 0`. The equation for `∂^ℓA_ℓ` is then specialised to the covariant
+flow, and those for `A_v` and `F_{vw}` to the dynamic flow. The other cases follow from the general
+theorems through `TauCeti.isCovariantYangMillsHeatFlow_iff` and
+`TauCeti.isDynamicYangMillsHeatFlow_iff`.
 
 ## Main results
 
@@ -189,7 +192,7 @@ theorem isCovariantYangMillsHeatFlow_iff_of_deTurck (b : OrthonormalBasis ι ℝ
 /-- **The linearised flow in the local caloric gauge.** If `A_s = 0` and `B_s = 0`, then `B` solves
 the linearised flow around `A` exactly when `∂_sB_i = D^ℓ(D_ℓB_i - D_iB_ℓ) + [B^ℓ, F_{ℓi}]`. -/
 theorem isLinearizedYangMillsHeatFlow_iff_of_localCaloric (b : OrthonormalBasis ι ℝ E)
-    (hA : ContDiffOn ℝ 1 A (interior J ×ˢ univ)) (hB : ContDiffOn ℝ ∞ B (J ×ˢ univ))
+    (hA : DifferentiableOn ℝ A (interior J ×ˢ univ)) (hB : ContDiffOn ℝ ∞ B (J ×ˢ univ))
     (hA0 : ∀ z ∈ interior J ×ˢ univ, A z (1, 0) = 0)
     (hB0 : ∀ z ∈ interior J ×ˢ univ, B z (1, 0) = 0) :
     IsLinearizedYangMillsHeatFlow J A B ↔ ∀ s ∈ interior J, ∀ x v : E,
@@ -213,7 +216,9 @@ theorem IsLinearizedYangMillsHeatFlow.congr_sub_of_localCaloric {C : E → 𝔸}
     (hBC : EqOn B' (fun z ↦ B z - connectionCovariantDerivative ℝ A (fun y ↦ C y.2) z)
       (interior J ×ˢ univ)) :
     IsLinearizedYangMillsHeatFlow J A B' ∧ ∀ z ∈ interior J ×ˢ univ, B' z (1, 0) = 0 := by
-  refine ⟨h.congr_sub_connectionCovariantDerivative hA (hC.comp contDiff_snd).contDiffOn hB' hBC,
+  refine ⟨h.congr_sub_connectionCovariantDerivative
+    ((isCovariantYangMillsHeatFlow_iff (stdOrthonormalBasis ℝ E)).1 hA)
+    (hC.comp contDiff_snd).contDiffOn hB' (by rwa [interior_prod_eq, interior_univ]),
     fun z hz ↦ ?_⟩
   have hCz : HasFDerivAt (fun y : ℝ × E ↦ C y.2)
       (fderiv ℝ C z.2 ∘L ContinuousLinearMap.snd ℝ ℝ E) z :=

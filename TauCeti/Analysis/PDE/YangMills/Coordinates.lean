@@ -21,8 +21,8 @@ and `TauCeti.GeometricWaveEquations.covDeriv`. An example is the matrix algebra
 The one-form `TauCeti.GeometricWaveEquations.potentialOneForm` of such a potential connects these
 operators with the calculus of connections on a normed space:
 `TauCeti.GeometricWaveEquations.covDeriv_eq_connectionCovariantDerivative` and
-`TauCeti.GeometricWaveEquations.ymCurvature_eq_connectionCurvature`. Linearity and regularity of
-`covDeriv` and `ymCurvature` follow from the rules for
+`TauCeti.GeometricWaveEquations.ymCurvature_eq_connectionCurvature`. Linearity of `covDeriv` in the
+differentiated function, and regularity of `covDeriv` and `ymCurvature`, follow from the rules for
 `TauCeti.connectionCovariantDerivative` and `TauCeti.connectionCurvature`.
 
 The Ricci identity `TauCeti.GeometricWaveEquations.covDeriv_covDeriv_sub_covDeriv_covDeriv`
