@@ -12,7 +12,8 @@ public import TauCeti.Topology.ConnectedComponents
 /-!
 # Connected components of locally semialgebraic sets
 
-A semialgebraic set has finitely many connected components, each semialgebraic. More locally,
+A semialgebraic set has finitely many connected components, each semialgebraic; in particular
+a totally disconnected semialgebraic set is finite. More locally,
 if a set is semialgebraic near an ambient point, a sufficiently small open semialgebraic
 neighborhood meets only finitely many of its global components, and the intersection with each
 component is semialgebraic. Consequently the distinct nonempty connected components of a
@@ -55,6 +56,14 @@ theorem IsSemialgebraic.finite_image_connectedComponentIn (hs : IsSemialgebraic 
   rw [← hcover]
   exact h𝒞.image_connectedComponentIn_sUnion (fun t ht ↦ (hc t ht).1.isPreconnected)
     (hcover ▸ Subset.rfl)
+
+/-- A totally disconnected semialgebraic set is finite: its connected components are points, and
+there are finitely many of them. -/
+theorem IsSemialgebraic.finite_of_isTotallyDisconnected (hs : IsSemialgebraic s)
+    (hd : IsTotallyDisconnected s) : s.Finite :=
+  hs.finite_image_connectedComponentIn.of_finite_image fun y hy _ hy' h ↦
+    hd _ (connectedComponentIn_subset s y) isPreconnected_connectedComponentIn
+      (mem_connectedComponentIn hy) (h ▸ mem_connectedComponentIn hy')
 
 /-- Near any point where a set is semialgebraic, all its global connected components have
 semialgebraic intersections with one common, arbitrarily small open semialgebraic neighborhood.

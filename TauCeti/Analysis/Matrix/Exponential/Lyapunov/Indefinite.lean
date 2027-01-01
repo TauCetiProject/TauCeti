@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.PosDef
 import Mathlib.Analysis.CStarAlgebra.Matrix
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import TauCeti.Analysis.InnerProductSpace.LyapunovForm.Hyperbolic
+import TauCeti.Analysis.Matrix.Exponential.Lyapunov.Basic
 import TauCeti.Data.Matrix.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.LinearAlgebra.Matrix.Lyapunov
@@ -33,6 +34,11 @@ which `Q = Bᵀ * P + P * B` is positive definite. This is the equation with `c 
 `v + i w` is an eigenvector of `A` for `μ`, then the sum of the values of the form of `Q` at `v`
 and `w` is `2 * (re μ - s)` times the sum of those of `P`, so `P` is positive at `v` or at `w`.
 
+Conversely, suppose every eigenvalue of `A` has real part less than `c / 2`, as is the case when
+`c > 0` and no eigenvalue has positive real part. Then `A - (c / 2) • 1` is Hurwitz, and `-P` solves
+its Lyapunov equation with right side `-Q`. So `P` is negative definite
+(`Matrix.posDef_neg_of_lyapunov_eq_smul_add`), and it is positive at no vector.
+
 ## Main results
 
 * `Matrix.exists_isSymm_and_lyapunov_posDef_iff_re_ne_zero`: some symmetric `P` makes
@@ -41,6 +47,11 @@ and `w` is `2 * (re μ - s)` times the sum of those of `P`, so `P` is positive a
   `ContinuousLinearMap.hasLyapunovForm_iff_forall_eq_zero_of_apply_eq_neg_smul_of_apply_eq_smul`.
 * `Matrix.exists_lyapunov_eq_smul_add_of_re_pos`: the indefinite Lyapunov equation for a real
   matrix with an eigenvalue of positive real part.
+* `Matrix.posDef_neg_of_lyapunov_eq_smul_add`: if every eigenvalue of `A` has real part less than
+  `c / 2`, then every solution `P` of `Aᵀ * P + P * A = c • P + Q` with `Q` positive definite is
+  negative definite.
+* `Matrix.exists_re_pos_iff_exists_lyapunov_eq_smul_add`: the indefinite Lyapunov equation has a
+  solution as above if and only if `A` has an eigenvalue of positive real part.
 
 ## References
 
@@ -145,5 +156,33 @@ theorem exists_lyapunov_eq_smul_add_of_re_pos [DecidableEq n] (A : Matrix n n �
     dotProduct_smul, smul_eq_mul] at hre
   by_contra! hneg
   nlinarith [hneg fun i ↦ (z i).re, hneg fun i ↦ (z i).im]
+
+/-- If every complex eigenvalue of the real matrix `A` has real part less than `c / 2` and `Q` is
+positive definite, then every solution `P` of `Aᵀ * P + P * A = c • P + Q` is negative definite; in
+particular it is symmetric, although that is not assumed. -/
+theorem posDef_neg_of_lyapunov_eq_smul_add [DecidableEq n] {A P Q : Matrix n n ℝ} {c : ℝ}
+    (hA : ∀ μ ∈ spectrum ℂ (A.map (algebraMap ℝ ℂ)), μ.re < c / 2) (hQ : Q.PosDef)
+    (h : Aᵀ * P + P * A = c • P + Q) : (-P).PosDef := by
+  refine (isHurwitz_sub_smul_one_iff.2 hA).posDef_of_lyapunov_eq_neg hQ ?_
+  simp only [transpose_sub, transpose_smul, transpose_one, Matrix.sub_mul, Matrix.mul_sub,
+    Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul, Matrix.mul_one, Matrix.mul_neg,
+    Matrix.neg_mul]
+  linear_combination (norm := module) -h
+
+/-- **The indefinite Lyapunov equation characterizes an eigenvalue of positive real part.** The
+real matrix `A` has a complex eigenvalue with positive real part if and only if
+`Aᵀ * P + P * A = c • P + Q` for some symmetric matrix `P` that is positive at some vector, some
+`c > 0` and some positive definite matrix `Q`. -/
+theorem exists_re_pos_iff_exists_lyapunov_eq_smul_add [DecidableEq n] (A : Matrix n n ℝ) :
+    (∃ μ ∈ spectrum ℂ (A.map (algebraMap ℝ ℂ)), 0 < μ.re) ↔
+      ∃ (P : Matrix n n ℝ) (c : ℝ) (Q : Matrix n n ℝ), P.IsSymm ∧ 0 < c ∧ Q.PosDef ∧
+        Aᵀ * P + P * A = c • P + Q ∧ ∃ x, 0 < x ⬝ᵥ P *ᵥ x := by
+  refine ⟨exists_lyapunov_eq_smul_add_of_re_pos A, ?_⟩
+  rintro ⟨P, c, Q, -, hc, hQ, h, x, hx⟩
+  by_contra! hA
+  have hP := posDef_neg_of_lyapunov_eq_smul_add (fun μ hμ ↦ (hA μ hμ).trans_lt (half_pos hc)) hQ h
+  have := hP.posSemidef.dotProduct_mulVec_nonneg x
+  rw [star_trivial, neg_mulVec, dotProduct_neg] at this
+  linarith
 
 end Matrix
