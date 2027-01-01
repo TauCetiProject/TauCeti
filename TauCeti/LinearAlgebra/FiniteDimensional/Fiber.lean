@@ -74,7 +74,8 @@ variable {K V : Type*} [DivisionRing K] [AddCommGroup V] [Module K V] [Module.Fi
 an additive subgroup, is `#K ^ (finrank K V - finrank K W)`. -/
 theorem toAddSubgroup_index_eq_pow_finrank_sub (W : Submodule K V) :
     W.toAddSubgroup.index = Nat.card K ^ (finrank K V - finrank K W) := by
-  rw [← Submodule.finrank_quotient, ← Module.natCard_eq_pow_finrank]
-  rfl
+  rw [← Submodule.finrank_quotient, ← Module.natCard_eq_pow_finrank, AddSubgroup.index_eq_card]
+  -- The module quotient `V ⧸ W` is by definition the group quotient `V ⧸ W.toAddSubgroup`.
+  exact Nat.card_congr (Equiv.refl _)
 
 end Submodule

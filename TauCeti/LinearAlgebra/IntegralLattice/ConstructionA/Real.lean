@@ -202,15 +202,15 @@ theorem unscaledRealLattice_top [Finite ι] :
   rw [Pi.coe_span_int_basisFun]
   ext x
   rw [SetLike.mem_coe, mem_unscaledRealLattice]
-  simp only [AddSubgroup.mem_top, true_and]
-  rfl
+  simp [funext_iff]
 
 /-- The normalized carrier is the unscaled one multiplied by `(√m)⁻¹`. At `m = 0` both sides
 are zero. -/
 theorem realLattice_eq_inv_sqrt_smul (C : AddSubgroup (ι → ZMod m)) :
     realLattice m C = (Real.sqrt (m : ℝ))⁻¹ • unscaledRealLattice m C := by
-  rw [Submodule.pointwise_smul_def, unscaledRealLattice, ← Submodule.map_comp]
-  rfl
+  rw [Submodule.pointwise_smul_def, unscaledRealLattice, ← Submodule.map_comp, realLattice]
+  refine congrArg (Submodule.map · (lattice m C)) (LinearMap.ext fun x ↦ funext fun i ↦ ?_)
+  simp [div_eq_inv_mul]
 
 /-- The unscaled carrier is the normalized one multiplied by `√m`. -/
 theorem unscaledRealLattice_eq_sqrt_smul [NeZero m] (C : AddSubgroup (ι → ZMod m)) :

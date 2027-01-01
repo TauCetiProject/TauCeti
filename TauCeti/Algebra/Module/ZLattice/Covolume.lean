@@ -14,8 +14,10 @@ public import TauCeti.LinearAlgebra.Matrix.BilinearForm
 
 import Mathlib.LinearAlgebra.FreeModule.Finite.CardQuotient
 import TauCeti.Algebra.Module.ZLattice.BilinFormDual
+import TauCeti.Algebra.Module.ZLattice.Haar
 import TauCeti.Analysis.InnerProductSpace.Gram.Basic
 import TauCeti.Analysis.InnerProductSpace.Gram.Hadamard
+import TauCeti.MeasureTheory.Measure.Haar.OfBasis
 
 /-!
 # The covolume of a lattice in an inner product space
@@ -64,6 +66,7 @@ dilates of the unit ball, shows that a full lattice in a real normed space of di
 ## Main results
 
 * `ZLattice.covolume_nonneg`: the covolume of any `ℤ`-submodule is nonnegative.
+* `ZLattice.covolume_span_int_basisFun`: the standard lattice `ℤ^ι` in `ι → ℝ` has covolume `1`.
 * `ZLattice.covolume_sq_eq_det_gram`: `covolume L ^ 2` is the determinant of the Gram matrix of
   any `ℤ`-basis of `L`.
 * `ZLattice.covolume_span_sq_eq_det_gram`: in particular `covolume (span ℤ (range b)) ^ 2` is the
@@ -116,6 +119,12 @@ hypotheses. -/
 theorem _root_.ZLattice.covolume_nonneg {E : Type*} [NormedAddCommGroup E] [MeasurableSpace E]
     (L : Submodule ℤ E) (μ : Measure E := by volume_tac) : 0 ≤ ZLattice.covolume L μ :=
   ENNReal.toReal_nonneg
+
+/-- The standard lattice `ℤ^ι` in `ι → ℝ` has covolume one. -/
+@[simp]
+theorem _root_.ZLattice.covolume_span_int_basisFun (ι : Type*) [Fintype ι] :
+    ZLattice.covolume (span ℤ (Set.range (Pi.basisFun ℝ ι))) = 1 := by
+  simpa [Module.Basis.addHaar_basisFun] using ZLattice.covolume_span_addHaar (Pi.basisFun ℝ ι)
 
 section NormedSpace
 

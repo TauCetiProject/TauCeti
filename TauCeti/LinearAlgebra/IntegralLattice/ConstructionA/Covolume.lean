@@ -43,18 +43,6 @@ open Module
 
 variable (m : ℕ) {ι : Type*} [Fintype ι]
 
-/-- The unscaled carrier of the full code, the standard lattice `ℤ^ι`, has covolume `1`. -/
-private theorem covolume_unscaledRealLattice_top :
-    ZLattice.covolume (unscaledRealLattice m (⊤ : AddSubgroup (ι → ZMod m))) = 1 := by
-  classical
-  have hbox : Matrix.of ⇑(Pi.basisFun ℝ ι) = 1 := by
-    ext i j
-    simp [Matrix.one_apply, Pi.single_apply, eq_comm]
-  simp only [unscaledRealLattice_top]
-  rw [ZLattice.covolume_eq_measure_fundamentalDomain _ MeasureTheory.volume
-    (ZSpan.isAddFundamentalDomain (Pi.basisFun ℝ ι) MeasureTheory.volume),
-    ZSpan.volume_real_fundamentalDomain, hbox, Matrix.det_one, abs_one]
-
 variable [NeZero m]
 
 /-- **The covolume of the unscaled Construction A lattice** is the index of the code. -/
@@ -66,8 +54,11 @@ theorem covolume_unscaledRealLattice (C : AddSubgroup (ι → ZMod m)) :
   have hinj : Function.Injective
       (((Algebra.linearMap ℚ ℝ).compLeft ι).restrictScalars ℤ) :=
     Function.Injective.piMap fun _ ↦ Rat.cast_injective
+  have htop :
+      ZLattice.covolume (unscaledRealLattice m (⊤ : AddSubgroup (ι → ZMod m))) = 1 := by
+    rw [unscaledRealLattice_top, ZLattice.covolume_span_int_basisFun]
   refine (ZLattice.covolume_eq_relIndex_mul_covolume hle).trans ?_
-  rw [covolume_unscaledRealLattice_top, mul_one, unscaledRealLattice_eq_map,
+  rw [htop, mul_one, unscaledRealLattice_eq_map,
     unscaledRealLattice_eq_map, Submodule.map_toAddSubgroup, Submodule.map_toAddSubgroup,
     AddSubgroup.relIndex_map_map_of_injective _ _ hinj, relIndex_lattice,
     AddSubgroup.relIndex_top_right]
@@ -111,10 +102,11 @@ theorem covolume_realLattice_of_prime (C : Submodule (ZMod p) (ι → ZMod p)) :
   have hp : (0 : ℝ) < p := by exact_mod_cast (Fact.out : p.Prime).pos
   have hle : finrank (ZMod p) C ≤ Fintype.card ι :=
     C.finrank_le.trans (finrank_fintype_fun_eq_card (ZMod p)).le
-  rw [covolume_realLattice, Submodule.toAddSubgroup_index_eq_pow_finrank_sub,
-    finrank_fintype_fun_eq_card, Nat.card_zmod, Nat.cast_pow, Real.sqrt_eq_rpow,
-    ← Real.rpow_natCast (p : ℝ), ← Real.rpow_natCast ((p : ℝ) ^ (1 / 2 : ℝ)),
-    ← Real.rpow_mul hp.le, ← Real.rpow_sub hp, Nat.cast_sub hle]
+  have hsqrt : Real.sqrt (p : ℝ) ^ Fintype.card ι = (p : ℝ) ^ ((Fintype.card ι : ℝ) / 2) := by
+    rw [Real.sqrt_eq_rpow, ← Real.rpow_mul_natCast hp.le, one_div_mul_eq_div]
+  rw [covolume_realLattice, ← covolume_unscaledRealLattice p,
+    covolume_unscaledRealLattice_of_prime, hsqrt, ← Real.rpow_natCast, ← Real.rpow_sub hp,
+    Nat.cast_sub hle]
   congr 1
   ring
 
