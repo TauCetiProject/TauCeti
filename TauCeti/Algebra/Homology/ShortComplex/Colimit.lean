@@ -82,11 +82,7 @@ theorem quasiIsoAt_sigmaMap_iff {K L : β → HomologicalComplex C c} (f : ∀ b
     -- `f b` is a retract of `Sigma.map f`: include the summand `b`, then project onto it.
     have r : RetractArrow (f b) (Limits.Sigma.map f) :=
       { i := Arrow.homMk (Sigma.ι K b) (Sigma.ι L b) (Sigma.ι_map f b)
-        r := Arrow.homMk (Sigma.π K b) (Sigma.π L b) (Sigma.hom_ext _ _ fun b' ↦ by
-          by_cases h : b' = b
-          · subst h
-            simp
-          · simp [Sigma.ι_π_of_ne _ h, Sigma.ι_π_of_ne_assoc _ h])
+        r := Arrow.homMk (Sigma.π K b) (Sigma.π L b) (Sigma.map_π f b).symm
         retract := Arrow.hom_ext _ _ (Sigma.ι_π_eq_id K b) (Sigma.ι_π_eq_id L b) }
     exact quasiIsoAt_of_retract r q
   · intro hf

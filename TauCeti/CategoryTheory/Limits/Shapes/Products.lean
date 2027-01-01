@@ -30,6 +30,12 @@ For a functor `G`, the comparison map `sigmaComparison G f : ∐ (G ∘ f) ⟶ G
 respect to maps of families: it commutes with `Sigma.map p` on both sides
 (`TauCeti.sigmaComparison_map_sigmaMap`). Mathlib states the analogous fact for `Sigma.desc`.
 
+## Naturality of the projections from a coproduct
+
+In a category with zero morphisms, the projections `Sigma.π f b : ∐ f ⟶ f b` are natural with
+respect to maps of families (`Sigma.map_π`). This is the analogue for coproducts of Mathlib's
+`Pi.map_π`.
+
 ## Reindexing a coproduct along an injection is split
 
 Let `X : I → C` be a family of objects of a category with zero morphisms, and let `f : J → I` be
@@ -571,6 +577,17 @@ end IsLimit
 end CategoryTheory.Limits.Fan
 
 namespace CategoryTheory.Limits.Sigma
+
+/-- The projections from a coproduct onto its summands are natural with respect to maps of
+families. -/
+@[reassoc (attr := simp)]
+lemma map_π {C : Type*} [Category* C] [HasZeroMorphisms C] {β : Type*} [DecidableEq β]
+    {f g : β → C} [HasCoproduct f] [HasCoproduct g] (p : ∀ b, f b ⟶ g b) (b : β) :
+    Limits.Sigma.map p ≫ Sigma.π g b = Sigma.π f b ≫ p b := by
+  refine Sigma.hom_ext _ _ fun b' ↦ ?_
+  rcases eq_or_ne b' b with rfl | h
+  · simp
+  · simp [Sigma.ι_π_of_ne _ h, Sigma.ι_π_of_ne_assoc _ h]
 
 /-- Reindex a finite coproduct in a specified index universe, preserving the injections. -/
 theorem exists_fintype_sigma_iso_reindex.{w} {C : Type*} [Category* C] [HasFiniteCoproducts C]

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Preadditive.ModCat.IdealAction.Basic
+import TauCeti.CategoryTheory.Limits.Shapes.Products
 
 /-!
 # Ideal action on coproducts
@@ -62,16 +63,7 @@ private theorem mono_sigmaMap_smul_ι :
   let A := fun i ↦ (I.smul (F i)).toModCat
   let a := fun i ↦ (I.smul (F i)).ι
   let p := Limits.Sigma.map a
-  have hp (i : ι) : p ≫ Sigma.π F i = Sigma.π A i ≫ a i := by
-    apply Sigma.hom_ext
-    intro j
-    -- Fold the source family so `Sigma.ι_map_assoc` matches the map between the coproducts.
-    change Sigma.ι A j ≫ p ≫ Sigma.π F i = Sigma.ι A j ≫ Sigma.π A i ≫ a i
-    simp only [p, Sigma.ι_map_assoc]
-    by_cases h : j = i
-    · subst j
-      simp
-    · simp [Sigma.ι_π_of_ne _ h, Sigma.ι_π_of_ne_assoc _ h]
+  have hp (i : ι) : p ≫ Sigma.π F i = Sigma.π A i ≫ a i := Sigma.map_π a i
   apply Preadditive.mono_of_cancel_zero p
   intro G g hg
   have hπ (i : ι) : g ≫ Sigma.π A i = 0 := by
