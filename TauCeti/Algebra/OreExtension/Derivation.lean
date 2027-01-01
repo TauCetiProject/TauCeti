@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import TauCeti.Algebra.Lie.Derivation.Basic
-public import TauCeti.Algebra.OreExtension.Basic
+public import TauCeti.Algebra.OreExtension.Degree
 import TauCeti.Algebra.Algebra.Tower
 
 /-!
@@ -27,8 +28,9 @@ For a commutative algebra `A` and Mathlib's `D : Derivation R A A` this is the r
 `Derivation.OperatorRing D` of linear differential operators `∑ aᵢ Xⁱ`
 (`Derivation.toSigmaDerivation_derivationEquivDerivationLieAlgebra`). It acts on `A`, with `X`
 acting by `D` (`Derivation.operatorRingEnd`, `Derivation.OperatorRing.smul_eq_sum`), and more
-generally with `X` acting by `D + a` for a fixed `a : A` (`Derivation.shiftedOperatorRingEnd`). It
-is functorial in `A` (`Derivation.OperatorRing.map`).
+generally with `X` acting by `D + a` for a fixed `a : A` (`Derivation.shiftedOperatorRingEnd`), or
+by `Y + D` for a central variable `Y` (`Derivation.operatorRingEndPolynomial`). It is functorial in
+`A` (`Derivation.OperatorRing.map`).
 
 ## References
 
@@ -168,6 +170,59 @@ theorem shiftedOperatorRingEnd_apply_one {a : A} (ha : D a = 0) (P : D.OperatorR
       simp [D.leibniz_pow, ha, pow_succ']
   conv_lhs => rw [← sum_monomial_eq P]
   simp [← C_mul_X_pow_eq_monomial, hX, Finsupp.sum, coeff_def]
+
+/-- The action of the differential operators `P = ∑ aᵢ Xⁱ` on `A` with the variable translated by a
+central variable `Y`: the homomorphism `P ↦ ∑ aᵢ (Y + D)ⁱ` to the polynomials in `Y` whose
+coefficients are endomorphisms of `A`. -/
+noncomputable def operatorRingEndPolynomial : D.OperatorRing →ₐ[R] Polynomial (Module.End R A) :=
+  liftAlgHom (Polynomial.CAlgHom.comp (Algebra.lmul R A))
+    (Polynomial.X + Polynomial.C (D : A →ₗ[R] A)) fun a ↦ by
+      have h : (D : A →ₗ[R] A) * Algebra.lmul R A a =
+          Algebra.lmul R A a * (D : A →ₗ[R] A) + Algebra.lmul R A (D a) := by
+        ext b
+        simp [mul_comm]
+      simp only [AlgHom.comp_apply, Polynomial.CAlgHom_apply, AlgHom.id_apply,
+        toSigmaDerivation_apply, add_mul, mul_add, Polynomial.X_mul_C, ← Polynomial.C_mul, h,
+        Polynomial.C_add, add_assoc]
+
+@[simp]
+theorem operatorRingEndPolynomial_C (a : A) :
+    D.operatorRingEndPolynomial (C a) = Polynomial.C (Algebra.lmul R A a) := by
+  simp [operatorRingEndPolynomial]
+
+@[simp]
+theorem operatorRingEndPolynomial_X :
+    D.operatorRingEndPolynomial X = Polynomial.X + Polynomial.C (D : A →ₗ[R] A) := by
+  simp [operatorRingEndPolynomial]
+
+/-- The coefficients of `∑ aᵢ (Y + D)ⁱ` as operators on `A`, by the binomial theorem. -/
+theorem coeff_operatorRingEndPolynomial_apply {P : D.OperatorRing} {n : ℕ} (hP : P.natDegree ≤ n)
+    (j : ℕ) (b : A) : (D.operatorRingEndPolynomial P).coeff j b =
+      ∑ l ∈ Finset.range (n + 1), l.choose j • (coeff P l * D^[l - j] b) := by
+  conv_lhs => rw [eq_sum_fin_monomial (B := P) (n := n + 1) fun i hi ↦
+    coeff_eq_zero_of_natDegree_lt (by omega)]
+  rw [map_sum, Polynomial.finsetSum_coeff, LinearMap.sum_apply,
+    ← Fin.sum_univ_eq_sum_range (fun l ↦ l.choose j • (coeff P l * D^[l - j] b))]
+  refine Finset.sum_congr rfl fun l _ ↦ ?_
+  rw [← C_mul_X_pow_eq_monomial, map_mul, map_pow, operatorRingEndPolynomial_C,
+    operatorRingEndPolynomial_X, Polynomial.coeff_C_mul, Polynomial.coeff_X_add_C_pow,
+    mul_apply_eq_comp, mul_apply_eq_comp]
+  simp [pow_apply_eq_iterate, iterate_map_nsmul, natCast_apply_eq_smul, -nsmul_eq_mul]
+
+/-- Applied to `1`, the coefficients of `∑ aᵢ (Y + D)ⁱ` are the coefficients `aᵢ`. -/
+@[simp]
+theorem coeff_operatorRingEndPolynomial_apply_one (P : D.OperatorRing) (j : ℕ) :
+    (D.operatorRingEndPolynomial P).coeff j 1 = coeff P j := by
+  have hD (k : ℕ) (hk : k ≠ 0) : D^[k] 1 = 0 := by
+    obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
+    rw [Function.iterate_succ_apply, D.map_one_eq_zero, iterate_map_zero]
+  rw [coeff_operatorRingEndPolynomial_apply D (le_max_left P.natDegree j),
+    Finset.sum_eq_single_of_mem j (by simp)]
+  · simp
+  · intro l _ hl
+    rcases hl.lt_or_gt with h | h
+    · rw [Nat.choose_eq_zero_of_lt h, zero_smul]
+    · rw [hD _ (by omega), mul_zero, smul_zero]
 
 namespace OperatorRing
 
