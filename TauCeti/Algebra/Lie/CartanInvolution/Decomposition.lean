@@ -16,6 +16,8 @@ import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Separation
 import TauCeti.LinearAlgebra.Eigenspace.Transport
 import TauCeti.LinearAlgebra.FixedSubmodule
+import TauCeti.LinearAlgebra.SesquilinearForm.Dual.Submodule
+import Mathlib.Tactic.Module
 
 /-!
 # The Cartan decomposition of a Lie algebra automorphism
@@ -211,7 +213,15 @@ section Projection
 
 variable (h2 : IsUnit (2 : R)) (hθ : Function.Involutive θ)
 
+/-- `LieEquiv.cartanPProjection` is `Submodule.projection` for the decomposition `L = 𝔭 ⊕ 𝔨`. -/
+theorem cartanPProjection_def :
+    θ.cartanPProjection h2 hθ =
+      θ.cartanP.projection θ.toLieHom.fixedSubalgebra.toSubmodule
+        (θ.isCompl_fixedSubalgebra_cartanP h2 hθ).symm :=
+  (rfl)
+
 /-- The projection onto `𝔭` takes values in `𝔭`. -/
+@[simp]
 theorem cartanPProjection_mem_cartanP (x : L) : θ.cartanPProjection h2 hθ x ∈ θ.cartanP :=
   Submodule.projection_apply_mem _ x
 
@@ -249,8 +259,8 @@ theorem two_smul_cartanPProjection (x : L) :
     (2 : R) • θ.cartanPProjection h2 hθ x = x - θ x := by
   have hk := LieHom.mem_fixedSubalgebra.1 (sub_cartanPProjection_mem_fixedSubalgebra h2 hθ x)
   have hp := mem_cartanP.1 (cartanPProjection_mem_cartanP h2 hθ x)
-  rw [coe_toLieHom, map_sub, hp, sub_neg_eq_add] at hk
-  rw [two_smul, eq_sub_iff_add_eq, add_assoc, add_comm _ (θ x), hk, add_sub_cancel]
+  simp only [coe_toLieHom, map_sub, hp] at hk
+  linear_combination (norm := module) hk
 
 end Projection
 
@@ -296,10 +306,9 @@ theorem bilinForm_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP (h2 : IsSMulRegu
 theorem bilinForm_cartanPProjection (h2 : IsUnit (2 : R)) (hθ : Function.Involutive θ)
     {B : LinearMap.BilinForm R L} (hBθ : ∀ x y, B (θ x) (θ y) = B x y) (x : L) {y : L}
     (hy : y ∈ θ.cartanP) : B (θ.cartanPProjection h2 hθ x) y = B x y := by
-  have h := bilinForm_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP (h2.isSMulRegular R) hBθ
-    (sub_cartanPProjection_mem_fixedSubalgebra h2 hθ x) hy
-  rw [map_sub, LinearMap.sub_apply, sub_eq_zero] at h
-  exact h.symm
+  rw [cartanPProjection_def]
+  exact B.flip.apply_projection_of_le_orthogonalBilin _ (fun _ hk _ hp ↦
+    bilinForm_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP (h2.isSMulRegular R) hBθ hk hp) hy x
 
 /-- `𝔨` and `𝔭` are orthogonal for the Killing form, over a base ring in which multiplication by
 `2` is injective. -/

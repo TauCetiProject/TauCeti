@@ -182,18 +182,11 @@ theorem isIntegral_of_span_eq_top {R M : Type*} [CommRing R] [AddCommMonoid M] [
     (A : Subalgebra R (SymmetricAlgebra R M)) {s : Set M}
     (hs : Submodule.span R s = ⊤) (h : ∀ m ∈ s, IsIntegral A (SymmetricAlgebra.ι R M m)) :
     Algebra.IsIntegral A (SymmetricAlgebra R M) := by
-  have hι (m : M) : IsIntegral A (SymmetricAlgebra.ι R M m) := by
-    induction hs ▸ Submodule.mem_top (x := m) using Submodule.span_induction with
-    | mem m hm => exact h m hm
-    | zero => simpa using isIntegral_zero
-    | add x y _ _ hx hy => simpa using hx.add hy
-    | smul c x _ hx => simpa using hx.smul c
-  refine ⟨fun x ↦ ?_⟩
-  induction x using SymmetricAlgebra.induction with
-  | algebraMap r => exact isIntegral_algebraMap (R := A) (x := algebraMap R A r)
-  | ι m => exact hι m
-  | mul x y hx hy => exact hx.mul hy
-  | add x y hx hy => exact hx.add hy
+  have hle : Algebra.adjoin R (Set.range (SymmetricAlgebra.ι R M ∘ ((↑) : s → M))) ≤
+      (integralClosure A (SymmetricAlgebra R M)).restrictScalars R :=
+    Algebra.adjoin_le <| Set.range_subset_iff.2 fun m ↦ h m m.property
+  rw [SymmetricAlgebra.adjoin_range_ι_comp_eq_top_of_span_eq_top _ (by rwa [Subtype.range_coe])] at hle
+  exact ⟨fun _ ↦ hle Algebra.mem_top⟩
 
 end Ring
 

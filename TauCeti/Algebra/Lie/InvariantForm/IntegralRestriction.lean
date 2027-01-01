@@ -78,27 +78,6 @@ end Dual
 variable [AddCommGroup V] [Module k V] [LieRingModule L V] [LieModule k L V]
   [AddCommGroup Q] [Module k Q]
 
-/-- If the elements of the image of `j : Q → L` act diagonally in the basis `c`, then the generic
-action matrix restricted to `Q` is diagonal, with entries the restrictions of the diagonal
-coefficients of the action. Restriction is a linear map `f` killing the linear forms which vanish
-on `Q`. -/
-private theorem map_genericActionMatrix_eq_diagonal [Fintype κ] [DecidableEq κ] (c : Basis κ k V)
-    {j : Q →ₗ[k] L} {χ : κ → Q → k} (hc : ∀ q i, ⁅j q, c i⁆ = χ i q • c i)
-    {f : Dual k L →ₗ[k] Q} (hf : ∀ φ : Dual k L, φ ∘ₗ j = 0 → f φ = 0) :
-    (genericActionMatrix k L c).map (map k f) = .diagonal fun i ↦
-      ι k Q (f (c.coord i ∘ₗ LinearMap.applyₗ (c i) ∘ₗ
-        (LieModule.toEnd k L V : L →ₗ[k] End k V))) := by
-  ext p q
-  rw [Matrix.map_apply, genericActionMatrix_apply, map_apply_ι]
-  obtain rfl | hpq := eq_or_ne p q
-  · rw [Matrix.diagonal_apply_eq]
-    congr 2
-    ext x
-    simp [LinearMap.toMatrix_apply]
-  · rw [Matrix.diagonal_apply_ne _ hpq, hf, map_zero]
-    ext q'
-    simp [LinearMap.toMatrix_apply, hc, hpq.symm]
-
 /-- **Integrality of restriction.** Let `B` be a nondegenerate form on `L`, invariant under `L` and
 under the action `Ad` of `K`, and let `r : L → Q` be the orthogonal projection onto a subspace
 `j : Q → L`, in the sense that `B (j (r x)) (j q) = B x (j q)`. Suppose that `V` is a module of `L`

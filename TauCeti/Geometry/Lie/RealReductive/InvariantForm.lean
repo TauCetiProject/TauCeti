@@ -10,8 +10,8 @@ public import TauCeti.Geometry.Lie.Adjoint.InvariantForm
 public import Mathlib.Algebra.Lie.Killing
 import TauCeti.Geometry.Lie.Adjoint.LieMap
 import TauCeti.LinearAlgebra.BilinearForm.Basic
-import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.QuadraticForm.PosDef
+import TauCeti.LinearAlgebra.SesquilinearForm.Dual.Submodule
 
 /-!
 # Reductive Cartan data
@@ -197,6 +197,13 @@ Cartan datum. It exists because `B` is positive definite on `𝔭`. -/
 def orthogonalProjectionOnto : LeftInvariantDerivation I G →ₗ[ℝ] 𝔞 :=
   𝔞.projectionOnto (D.form.orthogonal 𝔞) (D.isCompl_orthogonal_form h𝔞)
 
+/-- `TauCeti.Lie.ReductiveCartanDatum.orthogonalProjectionOnto` is `Submodule.projectionOnto` for the
+decomposition of `𝔤` into `𝔞` and its orthogonal. -/
+theorem orthogonalProjectionOnto_def :
+    D.orthogonalProjectionOnto h𝔞 =
+      𝔞.projectionOnto (D.form.orthogonal 𝔞) (D.isCompl_orthogonal_form h𝔞) :=
+  (rfl)
+
 /-- The orthogonal projection onto `𝔞` is the identity on `𝔞`. -/
 @[simp]
 theorem orthogonalProjectionOnto_apply_coe (X : 𝔞) : D.orthogonalProjectionOnto h𝔞 X = X :=
@@ -205,7 +212,7 @@ theorem orthogonalProjectionOnto_apply_coe (X : 𝔞) : D.orthogonalProjectionOn
 /-- The orthogonal projection onto `𝔞` changes a vector by an element orthogonal to `𝔞`. -/
 theorem sub_orthogonalProjectionOnto_mem_orthogonal (X : LeftInvariantDerivation I G) :
     X - D.orthogonalProjectionOnto h𝔞 X ∈ D.form.orthogonal 𝔞 := by
-  rw [orthogonalProjectionOnto, ← Submodule.projection_apply]
+  rw [orthogonalProjectionOnto_def, ← Submodule.projection_apply]
   exact Submodule.sub_projection_mem _ X
 
 /-- The orthogonal projection onto `𝔞` vanishes exactly on the vectors orthogonal to `𝔞`. -/
@@ -218,8 +225,11 @@ theorem orthogonalProjectionOnto_apply_eq_zero_iff {X : LeftInvariantDerivation 
 `𝔞`. -/
 @[simp]
 theorem form_orthogonalProjectionOnto (X : LeftInvariantDerivation I G) (Y : 𝔞) :
-    D.form (D.orthogonalProjectionOnto h𝔞 X) Y = D.form X Y :=
-  LinearMap.BilinForm.IsRefl.apply_projectionOnto_orthogonal D.isSymm_form.isRefl _ X Y.property
+    D.form (D.orthogonalProjectionOnto h𝔞 X) Y = D.form X Y := by
+  rw [orthogonalProjectionOnto_def, ← Submodule.projection_apply]
+  exact D.form.flip.apply_projection_of_le_orthogonalBilin (D.isCompl_orthogonal_form h𝔞)
+    (fun _ hm n hn ↦ D.isSymm_form.isRefl _ _ (LinearMap.BilinForm.mem_orthogonal_iff.1 hm n hn))
+    Y.property X
 
 end OrthogonalProjection
 

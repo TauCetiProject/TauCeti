@@ -74,6 +74,8 @@ restriction theorem and of the Harish-Chandra isomorphism.
   basis.
 * `TauCeti.map_dualMap_genericActionMatrix`: pullback of the generic action matrix along a linear
   map `L' → L` compatible with an isomorphism of modules.
+* `TauCeti.map_genericActionMatrix_eq_diagonal`: the restriction of the generic action matrix to a
+  subspace acting diagonally is diagonal.
 * `TauCeti.charpoly_coeff_genericActionMatrix_mem_symmetricAlgebraInvariants`: the characteristic
   coefficients are invariant under a group acting compatibly on `L` and `M`.
 * `TauCeti.algebraMapInv_charpoly_coeff_genericActionMatrix_of_lt`: those below the leading one
@@ -193,11 +195,15 @@ theorem charpoly_genericActionMatrix_eq {κ' : Type*} [Fintype κ'] [DecidableEq
   nontriviality S
   have : Nontrivial R := Module.nontrivial R S
   have hcard : Fintype.card κ' = Fintype.card κ := Fintype.card_congr (c'.indexEquiv c)
-  have h := Matrix.charpoly_mul_comm' ((c'.toMatrix c).map (algebraMap R S))
-    (genericActionMatrix R L c * (c.toMatrix c').map (algebraMap R S))
-  rw [Matrix.mul_assoc, ← Matrix.map_mul, c.toMatrix_mul_toMatrix_flip c',
-    Matrix.map_one _ (map_zero _) (map_one _), Matrix.mul_one, hcard, ← Matrix.mul_assoc,
-    ← genericActionMatrix_eq_map_toMatrix_mul_mul] at h
+  set P := (c'.toMatrix c).map (algebraMap R S)
+  set Q := (c.toMatrix c').map (algebraMap R S)
+  have hA : genericActionMatrix R L c' = P * (genericActionMatrix R L c * Q) := by
+    rw [genericActionMatrix_eq_map_toMatrix_mul_mul R L c c', Matrix.mul_assoc]
+  have hQP : Q * P = 1 := by
+    rw [← Matrix.map_mul, c.toMatrix_mul_toMatrix_flip c',
+      Matrix.map_one _ (map_zero _) (map_one _)]
+  have h := Matrix.charpoly_mul_comm' P (genericActionMatrix R L c * Q)
+  rw [← hA, Matrix.mul_assoc, hQP, Matrix.mul_one, hcard] at h
   exact (Polynomial.monic_X_pow _).isRegular.left h
 
 variable {R L} in
@@ -215,6 +221,29 @@ theorem map_dualMap_genericActionMatrix {L' N : Type*} [LieRing L'] [LieAlgebra 
   congr 1
   ext x
   simp [LinearMap.toMatrix_apply, h]
+
+variable {R L} in
+/-- If the elements `j q` of `L` act diagonally in the basis `c`, then the generic action matrix
+becomes diagonal when its entries are mapped along a linear map `f` killing the linear forms on `L`
+which vanish on the image of `j`. Its entries are then the images of the diagonal coefficients of
+the action. -/
+theorem map_genericActionMatrix_eq_diagonal {Q N : Type*} [AddCommMonoid Q] [Module R Q]
+    [AddCommMonoid N] [Module R N] (c : Basis κ R M) {j : Q →ₗ[R] L} {χ : κ → Q → R}
+    (hc : ∀ q i, ⁅j q, c i⁆ = χ i q • c i) {f : Dual R L →ₗ[R] N}
+    (hf : ∀ φ : Dual R L, φ ∘ₗ j = 0 → f φ = 0) :
+    (genericActionMatrix R L c).map (map R f) = .diagonal fun i ↦
+      ι R N (f (c.coord i ∘ₗ LinearMap.applyₗ (c i) ∘ₗ
+        (LieModule.toEnd R L M : L →ₗ[R] End R M))) := by
+  ext p q
+  rw [Matrix.map_apply, genericActionMatrix_apply, map_apply_ι]
+  obtain rfl | hpq := eq_or_ne p q
+  · rw [Matrix.diagonal_apply_eq]
+    congr 2
+    ext x
+    simp [LinearMap.toMatrix_apply]
+  · rw [Matrix.diagonal_apply_ne _ hpq, hf, map_zero]
+    ext q'
+    simp [LinearMap.toMatrix_apply, hc, hpq.symm]
 
 /-- **The coadjoint action on the generic action matrix.** The derivation of `S(L*)` by which
 `y : L` acts, applied entrywise, sends the generic action matrix `A` to the commutator
@@ -269,9 +298,12 @@ theorem charpoly_coeff_genericActionMatrix_mem_symmetricAlgebraInvariants {K : T
     (LinearMap.GeneralLinearGroup.generalLinearEquiv R M (ρ.asGroupHom g⁻¹))
     (fun x m ↦ by simpa only [LinearMap.GeneralLinearGroup.coeFn_generalLinearEquiv,
       Representation.asGroupHom_apply] using h g⁻¹ x m) c
-  rw [Representation.symmetricAlgebra_apply, Representation.dual_apply, ← LinearMap.dualMap_def,
-    ← RingHom.coe_coe, ← Polynomial.coeff_map, ← Matrix.charpoly_map]
-  exact congr(($hT).charpoly.coeff i).trans <| by rw [charpoly_genericActionMatrix_eq R L c]
+  have hg : (genericActionMatrix R L c).charpoly.map (map R (Ad g⁻¹).dualMap : S →+* S) =
+      (genericActionMatrix R L c).charpoly :=
+    (Matrix.charpoly_map ..).symm.trans <|
+      (congrArg Matrix.charpoly hT).trans (charpoly_genericActionMatrix_eq R L c _)
+  rw [Representation.symmetricAlgebra_apply, Representation.dual_apply, ← LinearMap.dualMap_def]
+  simpa only [Polynomial.coeff_map, RingHom.coe_coe] using congr(($hg).coeff i)
 
 /-- **The lower characteristic coefficients of the generic action matrix vanish at the origin**:
 every coefficient of its characteristic polynomial other than the leading one has zero constant

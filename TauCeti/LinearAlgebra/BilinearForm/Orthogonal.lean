@@ -132,8 +132,6 @@ structural step used when a Cartan--Dieudonne argument enlarges a fixed subspace
 * `LinearMap.BilinForm.restrict_nondegenerate_iff_disjoint_orthogonal`: for a reflexive form, a
   restriction is nondegenerate exactly when the submodule meets its orthogonal complement in zero,
   in any dimension.
-* `LinearMap.BilinForm.IsRefl.apply_projectionOnto_orthogonal`: the projection `r` onto `W` along
-  its orthogonal satisfies `B (r x, y) = B (x, y)` for `y ∈ W`.
 * `LinearMap.BilinForm.IsRefl.orthogonal_eq_ker_of_sup_eq_top`: a submodule spanning the ambient
   module together with the kernel of a reflexive form has orthogonal complement equal to the kernel.
 * `LinearMap.BilinForm.IsRefl.nondegenerate_restrict_of_isCompl_ker`: a reflexive form is
@@ -561,17 +559,6 @@ theorem finrank_ker_restrict_sup {B : LinearMap.BilinForm K V} {A C : Submodule 
       Module.finrank K (LinearMap.ker (B.restrict A)) := by
   rw [← Submodule.finrank_map_subtype_eq, map_subtype_ker_restrict_sup hAC hC,
     Submodule.finrank_map_subtype_eq]
-
-/-- **Orthogonal projection onto a submodule preserves the values of the form against it.**
-If `W` is complementary to its orthogonal for a reflexive form `B`, then the projection `r` onto `W`
-along the orthogonal satisfies `B (r x, y) = B (x, y)` for `y ∈ W`. -/
-theorem IsRefl.apply_projectionOnto_orthogonal {R M : Type*} [CommRing R] [AddCommGroup M]
-    [Module R M] {B : LinearMap.BilinForm R M} (hB : B.IsRefl) {W : Submodule R M}
-    (h : IsCompl W (B.orthogonal W)) (x : M) {y : M} (hy : y ∈ W) :
-    B (W.projectionOnto (B.orthogonal W) h x) y = B x y := by
-  have hxy := hB _ _ (mem_orthogonal_iff.1 (Submodule.sub_projection_mem h x) y hy)
-  rw [map_sub, LinearMap.sub_apply, sub_eq_zero, Submodule.projection_apply] at hxy
-  exact hxy.symm
 
 /-- For a reflexive form, a submodule spanning the module together with the kernel has
 orthogonal complement equal to the kernel. -/
