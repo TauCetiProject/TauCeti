@@ -9,6 +9,7 @@ public import TauCeti.FieldTheory.FunctionField.Divisor.Index
 public import TauCeti.FieldTheory.FunctionField.Zeta.ConstantExtension
 public import TauCeti.FieldTheory.FunctionField.Zeta.DivisorClass
 import Mathlib.RingTheory.PowerSeries.Trunc
+import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.FieldTheory.Finite.Polynomial
 import TauCeti.RingTheory.PowerSeries.Derivative
 import TauCeti.RingTheory.PowerSeries.Expand
@@ -44,12 +45,6 @@ rational place: in genus at least two a curve over a finite field can have none.
 
 * `TauCeti.effectiveDivisorCount_eq_zero_of_not_dvd`, `TauCeti.pointCount_eq_zero_of_not_dvd`:
   `A_n = 0` and `N_n = 0` unless the index divides `n`.
-* `TauCeti.natCard_sub_one_mul_effectiveDivisorCount_of_index_dvd`:
-  `(q - 1) A_n = h (q ^ (n + 1 - g) - 1)` for `n ≥ 2g - 1` divisible by the index.
-* `TauCeti.exists_zetaSeries_mul_eq_coe`: `Z_F(T) (1 - T ^ δ) (1 - q ^ δ T ^ δ)` is a polynomial
-  `R` with `(q - 1) R(1) = h (q ^ δ - 1)`.
-* `TauCeti.expand_zetaSeries_eq_pow_of_constantCompositum_eq_top`: `Z_{F · k'}(T ^ r) = Z_F(T) ^ r`
-  when `r = [k' : k]` divides the index.
 * `TauCeti.index_eq_one_of_finite`, `TauCeti.exists_divisor_degree_eq_one`,
   `TauCeti.Divisor.degree_surjective`: F. K. Schmidt's theorem.
 
@@ -107,7 +102,7 @@ field with `q` elements, if `n ≥ 2g - 1` and the index divides `n`, then
 `(q - 1) · A_n = h · (q ^ (n + 1 - g) - 1)`,
 
 since the divisor classes of degree `n` form a coset of `Cl⁰(F)`. -/
-theorem natCard_sub_one_mul_effectiveDivisorCount_of_index_dvd (hF : IsFunctionField k F)
+private theorem natCard_sub_one_mul_effectiveDivisorCount_of_index_dvd (hF : IsFunctionField k F)
     (hex : IsIntegrallyClosedIn k F) {n : ℕ} (hn : 2 * (genus k F : ℤ) - 1 ≤ n)
     (hd : index k F ∣ n) :
     (Nat.card k - 1) * effectiveDivisorCount k F n =
@@ -116,25 +111,14 @@ theorem natCard_sub_one_mul_effectiveDivisorCount_of_index_dvd (hF : IsFunctionF
   rw [natCard_sub_one_mul_effectiveDivisorCount_of_two_mul_genus_sub_one_le hF hex hn,
     natCard_preimage_degreeClass_singleton hF hD]
 
-/-- The telescoping sum `∑_{i < m + δ} (y_i - y_{i - δ}) = ∑_{m ≤ i < m + δ} y_i`, with
-`y_{i - δ}` read as zero for `i < δ`. -/
-private theorem sum_range_sub_ite_eq (y : ℕ → ℤ) (m δ : ℕ) :
-    ∑ i ∈ Finset.range (m + δ), (y i - if δ ≤ i then y (i - δ) else 0) =
-      ∑ i ∈ Finset.range δ, y (m + i) := by
-  have hshift : ∑ i ∈ Finset.range (m + δ), (if δ ≤ i then y (i - δ) else 0) =
-      ∑ i ∈ Finset.range m, y i := by
-    rw [add_comm m δ, Finset.sum_range_add,
-      Finset.sum_eq_zero fun i hi ↦ ite_eq_right (by simpa using hi), zero_add]
-    exact Finset.sum_congr rfl fun i _ ↦ by rw [ite_eq_left (by omega), Nat.add_sub_cancel_left]
-  rw [Finset.sum_sub_distrib, hshift, Finset.sum_range_add, add_sub_cancel_left]
-
 /-- The coefficients of `Z_F(T) (1 - c T ^ δ)`, for `δ` the index: `A_n - c A_{n - δ}`, with
 `A_{n - δ}` read as zero for `n < δ`. -/
 private theorem coeff_zetaSeries_mul_one_sub_C_mul_X_pow (c : ℤ) (n : ℕ) :
     coeff n (zetaSeries k F * (1 - C c * X ^ index k F)) =
       effectiveDivisorCount k F n -
         if index k F ≤ n then c * effectiveDivisorCount k F (n - index k F) else 0 := by
-  rw [mul_sub, mul_one, map_sub, mul_left_comm, coeff_C_mul, coeff_mul_X_pow', coeff_zetaSeries]
+  simp only [mul_sub, mul_one, map_sub, mul_left_comm _ (C c), coeff_C_mul, coeff_mul_X_pow',
+    coeff_zetaSeries]
   split_ifs <;> simp
 
 /-- The coefficients of `Z_F(T) (1 - c T ^ δ)` vanish in degrees that the index `δ` does not
@@ -182,8 +166,8 @@ private theorem natCard_sub_one_mul_coeff_zetaSeries_mul_one_sub_C_mul_X_pow
 
 for a polynomial `R ∈ ℤ[T]` with `(q - 1) R(1) = h (q ^ δ - 1)`. In particular `R(1) ≠ 0`, so
 `Z_F` has a simple pole at `T = 1`. -/
-theorem exists_zetaSeries_mul_eq_coe (hF : IsFunctionField k F) (hex : IsIntegrallyClosedIn k F)
-    [Finite k] :
+private theorem exists_zetaSeries_mul_eq_coe (hF : IsFunctionField k F)
+    (hex : IsIntegrallyClosedIn k F) [Finite k] :
     ∃ R : Polynomial ℤ, zetaSeries k F * ((1 - X ^ index k F) *
         (1 - C ((Nat.card k : ℤ) ^ index k F) * X ^ index k F)) = (R : ℤ⟦X⟧) ∧
       ((Nat.card k : ℤ) - 1) * R.eval 1 =
@@ -223,9 +207,9 @@ theorem exists_zetaSeries_mul_eq_coe (hF : IsFunctionField k F) (hex : IsIntegra
   · -- `R(1)` telescopes to the coefficient of `Y` in degree `M + δ`.
     have hMδ : δ ∣ M + δ := dvd_add (dvd_mul_right δ _) (dvd_refl δ)
     have heval : (trunc (M + δ + δ) B).eval 1 = coeff (M + δ) Y := by
-      rw [Polynomial.eval, eval₂_trunc_eq_sum_range]
+      rw [← Polynomial.eval₂_id, eval₂_trunc_eq_sum_range]
       simp only [RingHom.id_apply, one_pow, mul_one, hB]
-      rw [sum_range_sub_ite_eq, Finset.sum_eq_single 0 (fun i hi hi0 ↦ hY0 fun hd ↦
+      rw [Finset.sum_range_add_sub_ite_eq, Finset.sum_eq_single 0 (fun i hi hi0 ↦ hY0 fun hd ↦
           hi0 (Nat.eq_zero_of_dvd_of_lt ((Nat.dvd_add_right hMδ).mp hd) (Finset.mem_range.mp hi)))
         fun h ↦ absurd (Finset.mem_range.mpr hδ) h, add_zero]
     rw [heval]
@@ -246,7 +230,7 @@ degree `r` divides the index of `F`, then `Z_{F'}(T ^ r) = Z_F(T) ^ r`.
 
 This is the Euler product read through the splitting law: every place of `F` of degree `d` splits
 into `r` places of degree `d / r` of `F'`. -/
-theorem expand_zetaSeries_eq_pow_of_constantCompositum_eq_top (hF : IsFunctionField k F)
+private theorem expand_zetaSeries_eq_pow_of_constantCompositum_eq_top (hF : IsFunctionField k F)
     (hex : IsIntegrallyClosedIn k F) (h : constantCompositum F k' F' = ⊤)
     (hr : Module.finrank k k' ∣ index k F) :
     expand (Module.finrank k k') Module.finrank_pos.ne' (zetaSeries k' F') =
@@ -266,8 +250,7 @@ theorem expand_zetaSeries_eq_pow_of_constantCompositum_eq_top (hF : IsFunctionFi
         pointCount_eq_pointCount_finrank_mul_of_constantCompositum_eq_top hF hex h]
     · rw [pointCount_eq_zero_of_not_dvd hF fun hd ↦ hn (hr.trans hd), Nat.cast_zero]
   refine eq_of_X_mul_derivative_eq_mul (P := (r : ℤ⟦X⟧) * S) ?_ ?_ ?_ ?_
-  · rw [map_mul, hSdef, ← coeff_zero_eq_constantCoeff_apply (mk _), coeff_mk, pointCount_zero,
-      Nat.cast_zero, mul_zero]
+  · simp [hSdef, ← coeff_zero_eq_constantCoeff_apply, pointCount_zero]
   · rw [X_mul_derivative_expand, X_mul_derivative_zetaSeries hF', map_mul, hS]
     ring
   · obtain ⟨s, hs⟩ := Nat.exists_eq_add_one_of_ne_zero hr0
@@ -308,8 +291,7 @@ private theorem le_one_of_pow_mul_eq {δ m m' : ℕ} {c c' : ℤ} {R R₁ : Poly
     (1 - Polynomial.C c' * Polynomial.X ^ m')
   set u : Polynomial ℤ := 1 - Polynomial.X with hudef
   have hu : u ≠ 0 := sub_ne_zero.mpr (Polynomial.X_ne_C 1).symm
-  have hu1 : u.eval 1 = 0 := by rw [hudef, Polynomial.eval_sub, Polynomial.eval_one,
-    Polynomial.eval_X, sub_self]
+  have hu1 : u.eval 1 = 0 := by simp [hudef]
   clear_value u w w'
   by_contra! hδ
   obtain ⟨s, rfl⟩ : ∃ s, δ = s + 2 := ⟨δ - 2, by omega⟩
@@ -317,8 +299,8 @@ private theorem le_one_of_pow_mul_eq {δ m m' : ℕ} {c c' : ℤ} {R R₁ : Poly
   have hcancel : R ^ (s + 2) * w' = R₁ * (u ^ (s + 1) * w ^ (s + 2)) :=
     mul_left_cancel₀ hu (by linear_combination h)
   have h1 := congrArg (Polynomial.eval 1) hcancel
-  rw [Polynomial.eval_mul, Polynomial.eval_pow, hw', Polynomial.eval_mul, Polynomial.eval_mul,
-    Polynomial.eval_pow, hu1, zero_pow (Nat.succ_ne_zero s), zero_mul, mul_zero] at h1
+  simp only [Polynomial.eval_mul, Polynomial.eval_pow, hw', hu1, zero_pow (Nat.succ_ne_zero s),
+    zero_mul, mul_zero] at h1
   have hm'0 : (m' : ℤ) ≠ 0 := by exact_mod_cast hm'
   exact mul_ne_zero (pow_ne_zero _ hR) (mul_ne_zero hm'0 (sub_ne_zero.mpr hc'.symm)) h1
 
