@@ -6,22 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Empty
-public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.Basic
-public import TauCeti.Algebra.AlgebraicGroup.Torus.DualAction
+public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.DualTorus
 
 /-!
 # The dual group of a reductive group without roots
 
 Let `G` be a reductive group over a field `k` with an absolute root datum `D`. The dual group of `G`
 is a pinned group with a root model for the dual of `D`, and the characters of its maximal torus are
-the cocharacters of the maximal torus `T` of `G`. If `D` has no roots, the dual group is therefore
+the cocharacters of the maximal torus `T` of `G`
+(`TauCeti.AbsoluteRootData.dualCharacterMulEquiv`). If `D` has no roots, the dual group is therefore
 the diagonalizable group with character group `X_*(T)`, and every lift of the Galois action on the
 dual based root datum is the Galois action on `X_*(T)`.
 
 ## Main definitions
 
-* `TauCeti.AbsoluteRootData.dualCharacterMulEquiv`: the characters of the maximal torus of the dual
-  group are the cocharacters of `T`.
 * `TauCeti.AbsoluteRootData.dualGroupIsoOfIsEmpty`: the dual group of a group without roots is the
   diagonalizable group of the cocharacters of `T`.
 
@@ -55,23 +53,7 @@ variable {k : Type u} [Field k] {G : FiniteTypeCommHopfAlgCat.{u, u} k}
   {W : Type*} [Group W] {f : W →* Field.absoluteGaloisGroup k}
   {R : Type u} [CommRing R] [ConnectedSpace (PrimeSpectrum R)] {H : _root_.CommHopfAlgCat.{u} R}
   [Algebra.FiniteType R H] [Algebra.Smooth R H] {r : ℕ} {p : Pinning R H r}
-  (N : p.torus.RootModel p.borel D.base.flip)
-
-/-- The characters of the maximal torus of the dual group of `G` are the cocharacters of the maximal
-torus of `G`. -/
-def dualCharacterMulEquiv : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) ≃*
-    Multiplicative (MultiplicativeTypeCommHopfAlgCat.cocharacterLattice
-      (toMultiplicativeTypeCommHopfAlgCat D.torusObj)) :=
-  AddEquiv.toMultiplicative (N.characterEquiv.symm.trans D.cocharacterEquiv).toAddEquiv
-
-@[simp]
-theorem dualCharacterMulEquiv_ofAdd_characterEquiv (y : Y) :
-    D.dualCharacterMulEquiv N (.ofAdd (N.characterEquiv y)) = .ofAdd (D.cocharacterEquiv y) := by
-  simp [dualCharacterMulEquiv]
-
-section IsEmpty
-
-variable [IsEmpty ι]
+  (N : p.torus.RootModel p.borel D.base.flip) [IsEmpty ι]
 
 /-- **The dual group of a reductive group without roots** is the diagonalizable group whose
 characters are the cocharacters of the maximal torus. -/
@@ -123,9 +105,10 @@ theorem mapDomain_dualGroupIsoOfIsEmpty_hom (χ : Multiplicative
         N.torusPointsMulEquiv (χ.comp D.cocharacterEquiv.toAddMonoidHom.toMultiplicative) := by
     refine DiagonalizableGroup.pointsMulEquiv.injective (MonoidHom.ext fun x ↦ ?_)
     obtain ⟨x, rfl⟩ := Multiplicative.ofAdd.surjective x
+    obtain ⟨y, rfl⟩ := N.characterEquiv.surjective x
     rw [DiagonalizableGroup.pointsMulEquiv_pointsMap, MulEquiv.apply_symm_apply,
       N.pointsMulEquiv_torusPointsMulEquiv]
-    simp [dualCharacterMulEquiv]
+    simp
   refine WithConv.ofConv_injective (AlgHom.ext fun h ↦ ?_)
   rw [N.torusPoints_apply, ← hχ, dualGroupIsoOfIsEmpty_hom]
   simp
@@ -167,8 +150,9 @@ theorem dualCharacterMulEquiv_characterAut (σ : Field.absoluteGaloisGroup k)
   have h : D.torusGaloisAction σ ∈ D.base.basedAut :=
     RootPairing.Base.mem_basedAut_iff_forall_mem_support.mpr isEmptyElim
   obtain ⟨x, rfl⟩ := Multiplicative.ofAdd.surjective x
-  simpa [dualCharacterMulEquiv] using congrArg Multiplicative.ofAdd
-    (D.cocharacterEquiv_dualGaloisAction_galoisAction_smul h (N.characterEquiv.symm x))
+  obtain ⟨y, rfl⟩ := N.characterEquiv.surjective x
+  simpa using congrArg Multiplicative.ofAdd
+    (D.cocharacterEquiv_dualGaloisAction_galoisAction_smul h y)
 
 /-- **The action on the dual group of a reductive group without roots is the Galois action on the
 cocharacters of its torus.** -/
@@ -183,7 +167,5 @@ theorem coordinate_hom_comp_dualGroupIsoOfIsEmpty_hom (w : W) :
   rw [dualGroupIsoOfIsEmpty_hom, reassoc_of% hL, Category.assoc]
   exact congrArg _ <| MonoidHom.diagonalizableAction_hom_comp_mapDomain R
     (D.dualCharacterMulEquiv_characterAut (f w))
-
-end IsEmpty
 
 end TauCeti.AbsoluteRootData

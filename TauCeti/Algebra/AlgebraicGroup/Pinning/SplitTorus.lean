@@ -8,16 +8,16 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.Bijective
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Reductive.Over
-import TauCeti.Algebra.AlgebraicGroup.Borel.Existence
+import TauCeti.Algebra.AlgebraicGroup.Borel.SplitTorus
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Commutative
-import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Split
 
 /-!
 # The pinning of a split torus
 
 Let `G` be an affine group over a commutative ring `k` which is equal to a chosen split maximal
-torus. Then `G` is its own Borel subgroup, and it has no simple roots. So if the spectrum of `k` is
-connected, `G` has a pinning, and the pinning is determined by the parametrization of the torus.
+torus. Then `G` is its own Borel subgroup (`TauCeti.SplitMaximalTorus.isBorelOver_bot`), and it has
+no simple roots. So if the spectrum of `k` is connected, `G` has a pinning, and the pinning is
+determined by the parametrization of the torus.
 
 ## Main definitions
 
@@ -26,7 +26,6 @@ connected, `G` has a pinning, and the pinning is determined by the parametrizati
 
 ## Main results
 
-* `TauCeti.SplitMaximalTorus.isBorelOver_bot`: a split torus is its own Borel subgroup.
 * `TauCeti.Pinning.eq_ofSplitTorus`: a pinning of a split torus is determined by its
   parametrization.
 
@@ -46,25 +45,7 @@ namespace TauCeti
 universe u
 
 variable {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
-  {r : ℕ}
-
-/-- **A split torus is its own Borel subgroup**, over every base. -/
-theorem SplitMaximalTorus.isBorelOver_bot (T : SplitMaximalTorus k H r)
-    (hT : T.definingIdeal = ⊥) : (⊥ : HopfIdeal k H).IsBorelOver k H := by
-  have hH := T.reductive_of_definingIdeal_eq_bot hT
-  have : Algebra.Smooth k H := hH.smooth
-  refine .mk ?_ fun K _ _ _ ↦ ?_
-  · let e : H ≃ₐc[k] CommHopfAlgCat.quotient H ⊥ :=
-      _root_.CommHopfAlgCat.ofIso (CommHopfAlgCat.quotientBotIso H).symm
-    exact Algebra.Smooth.of_equiv (A := H) (e : H ≃ₐ[k] CommHopfAlgCat.quotient H ⊥)
-  · rw [CommHopfAlgCat.baseChangeHopfIdeal_bot]
-    have hmax := (T.baseChange K).isMaximalTorus_definingIdeal
-    rw [T.definingIdeal_baseChange K, hT, CommHopfAlgCat.baseChangeHopfIdeal_bot] at hmax
-    exact (HopfIdeal.isBorelOverAlgClosed_iff ..).mpr
-      ⟨inferInstance, HopfIdeal.torusCommHopfAlgProperty.isBorelCandidate hmax.torus,
-        fun _ _ _ ↦ bot_le⟩
-
-variable [ConnectedSpace (PrimeSpectrum k)]
+  {r : ℕ} [ConnectedSpace (PrimeSpectrum k)]
 
 namespace Pinning
 
