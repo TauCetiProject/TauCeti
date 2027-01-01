@@ -150,12 +150,16 @@ theorem inertia_eq_bot_of_forall_isUnramifiedAt [NumberField K] [Algebra.IsAlgeb
   have hf : f = (MulSemiringAction.toAlgHom (𝓞 K) (𝓞 L) σ).comp f :=
     TauCeti.Algebra.FormallyUnramified.ext_of_isUnramifiedAt_of_forall_sub_mem (Q.under (𝓞 E)) Q
       le_rfl fun y ↦ by simpa using Q.neg_mem (hσ (f y))
-  have hfix (y : 𝓞 E) : σ (y : E) = (y : E) :=
-    (congrArg (algebraMap (𝓞 L) L) (DFunLike.congr_fun hf y)).symm
-  obtain ⟨a, b, -, hab⟩ := IsFractionRing.div_surjective (A := 𝓞 E)
-    (⟨x, IntermediateField.mem_adjoin_simple_self K x⟩ : E)
-  have hx : x = (a : E) / (b : E) := (congrArg (algebraMap E L) hab).symm
-  rw [hx, map_div₀, hfix, hfix, AlgEquiv.one_apply]
+  have hfix (y : 𝓞 E) : (σ : L →+* L).comp (algebraMap E L) (algebraMap (𝓞 E) E y) =
+      algebraMap E L (algebraMap (𝓞 E) E y) := by
+    have h := congrArg (algebraMap (𝓞 L) L) (DFunLike.congr_fun hf y)
+    rw [AlgHom.comp_apply, MulSemiringAction.toAlgHom_apply,
+      NumberField.algebraMap_smul_eq_apply, IsScalarTower.coe_toAlgHom',
+      ← IsScalarTower.algebraMap_apply (𝓞 E) (𝓞 L) L,
+      IsScalarTower.algebraMap_apply (𝓞 E) E L] at h
+    exact h.symm
+  exact RingHom.congr_fun (IsFractionRing.ringHom_ext hfix)
+    ⟨x, IntermediateField.mem_adjoin_simple_self K x⟩
 
 omit [IsGalois K L] in
 /-- **The inertia group at an unramified prime is trivial**, also when the extension `L/K` of number

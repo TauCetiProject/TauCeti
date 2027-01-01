@@ -142,8 +142,8 @@ theorem restrictNormalHom_mem_stabilizer_under_iff {σ : L ≃ₐ[K] L} {Q : Ide
       ∀ x : 𝓞 M, σ • algebraMap (𝓞 M) (𝓞 L) x ∈ Q ↔ algebraMap (𝓞 M) (𝓞 L) x ∈ Q := by
   have h (x : 𝓞 M) : σ • algebraMap (𝓞 M) (𝓞 L) x ∈ Q ↔
       AlgEquiv.restrictNormalHom M σ • x ∈ Q.under (𝓞 M) := by
-    rw [under_def, mem_comap]
-    exact iff_of_eq (congrArg (· ∈ Q) (NumberField.algebraMap_restrictNormal_smul σ x).symm)
+    rw [under_def, mem_comap, AlgEquiv.restrictNormalHom_apply_eq_restrictNormal,
+      NumberField.algebraMap_restrictNormal_smul]
   simp_rw [h, mem_stabilizer_iff]
   refine ⟨fun hσ x ↦ ?_, fun hσ ↦ ?_⟩
   · nth_rw 1 [← hσ]

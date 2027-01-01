@@ -95,11 +95,11 @@ variable {L : Type*} [Field L] [Algebra K L] [Algebra H L] [IsScalarTower K H L]
 
 omit [Algebra F H] [IsScalarTower F K H] [IsScalarTower K H L] in
 include e in
-/-- `toLevel_comp_mk_stabilizer_eq_zero_of_forall_apply_eq` for an open normal subgroup containing
-the kernel of restriction to a given finite Galois extension `E` of `F` inside `L` containing
-`H`. -/
-private theorem toLevel_comp_mk_stabilizer_eq_zero_of_ker_le {E : Type*} [Field E] [NumberField E]
-    [Algebra F E] [Algebra K E] [Algebra H E] [Algebra E L] [IsScalarTower K H E]
+/-- `relativeBarH1_toLevel_comp_mk_stabilizer_eq_zero_of_forall_apply_eq` for a normal subgroup
+containing the kernel of restriction to a given finite normal extension `E` of `F` inside `L`
+containing `H`. -/
+private theorem relativeBarH1_toLevel_comp_mk_stabilizer_eq_zero_of_ker_le {E : Type*} [Field E]
+    [NumberField E] [Algebra F E] [Algebra K E] [Algebra H E] [Algebra E L] [IsScalarTower K H E]
     [IsScalarTower H E L] [IsScalarTower K E L] [IsScalarTower F K E] [IsScalarTower F E L]
     [Normal F E] [IsGalois F L] (hodd : Odd p) (P : Ideal (𝓞 L)) [P.IsPrime]
     (hur : ∀ Q : Ideal (𝓞 L), Q.IsPrime → Q.under (𝓞 K) ≠ P.under (𝓞 K) →
@@ -164,7 +164,7 @@ the prime of `K` below `P` are trivial. Let `M` be a representation of `Gal(L/F)
 `M ⧸ J M` is `p`-power torsion with trivial action of `Gal(L/K)`. Then at every open normal subgroup
 `U` of `Gal(L/F)`, the classes `[σ] ⊗ m` with `σ ∈ Gal(L/H)` vanish in the level at `(J, U)` of the
 homology relative to the decomposition group of `P`. -/
-theorem toLevel_comp_mk_stabilizer_eq_zero_of_forall_apply_eq [IsGalois F L]
+theorem relativeBarH1_toLevel_comp_mk_stabilizer_eq_zero_of_forall_apply_eq [IsGalois F L]
     (hodd : Odd p) (P : Ideal (𝓞 L)) [P.IsPrime]
     (hur : ∀ Q : Ideal (𝓞 L), Q.IsPrime → Q.under (𝓞 K) ≠ P.under (𝓞 K) →
       Q.inertia Gal(L/K) = ⊥)
@@ -205,7 +205,8 @@ theorem toLevel_comp_mk_stabilizer_eq_zero_of_forall_apply_eq [IsGalois F L]
   have : IsScalarTower F K E := .of_algebraMap_eq fun x ↦ (algebraMap E L).injective (by
     rw [← IsScalarTower.algebraMap_apply K E L, ← IsScalarTower.algebraMap_apply F K L,
       ← IsScalarTower.algebraMap_apply F E L])
-  exact toLevel_comp_mk_stabilizer_eq_zero_of_ker_le e (E := E) hodd P hur M J hM htors _ hEU hσ
+  exact relativeBarH1_toLevel_comp_mk_stabilizer_eq_zero_of_ker_le e (E := E) hodd P hur M J hM
+    htors _ hEU hσ
 
 variable [IsScalarTower F H L] [IsGalois F L] [Normal F H]
 
@@ -234,7 +235,7 @@ theorem completedRelativeBarH1_map_restrictNormalHom_bijective (I : Ideal R) (ho
     (Ideal.map_stabilizer_restrictNormalHom P) (AlgEquiv.restrictNormalHom_surjective L)
     Function.bijective_id).2 fun σ hσ ↦ LinearMap.ext fun m ↦
       CompletedRelativeBarH1.ext fun U j ↦ ?_
-  have h := toLevel_comp_mk_stabilizer_eq_zero_of_forall_apply_eq e hodd P hur
+  have h := relativeBarH1_toLevel_comp_mk_stabilizer_eq_zero_of_forall_apply_eq e hodd P hur
     (Rep.res (AlgEquiv.restrictNormalHom H) M) (I ^ j) (fun τ m ↦ ?_) (htors j) U
     ((AlgEquiv.restrictNormal_eq_one_iff_algebraMap F H L σ).1 hσ)
   · simpa using LinearMap.congr_fun h m

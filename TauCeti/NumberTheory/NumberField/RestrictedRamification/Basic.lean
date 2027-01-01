@@ -60,6 +60,7 @@ subextensions of bounded degree are unramified outside `S`.
   `K_S` is the algebraic closure of `K` in `Ω`.
 * `TauCeti.RestrictedRamification.inertia_maxUnramifiedOutside_eq_bot`: the primes of `K_S` outside
   `S` have trivial inertia.
+* `TauCeti.RestrictedRamification.isAlgebraic_maxUnramifiedOutside`: `K_S / K` is algebraic.
 * `TauCeti.RestrictedRamification.isGalois_maxUnramifiedOutside`: `K_S / K` is Galois when
   `Ω / K` is normal.
 * `TauCeti.RestrictedRamification.finite_unramifiedOutside_of_finrank_le`: Hermite's theorem, for
@@ -200,6 +201,13 @@ theorem le_maxUnramifiedOutside_iff {S : Set (HeightOneSpectrum (𝓞 K))}
   obtain ⟨E, hle, _, hE⟩ := (adjoin_le_maxUnramifiedOutside_iff t).1 hL
   exact fun v hv ↦ isUnramifiedIn_of_le hle (hE v hv)
 
+omit [NumberField K] in
+/-- `K_S / K` is algebraic, for every extension `Ω` of `K`. -/
+instance isAlgebraic_maxUnramifiedOutside (S : Set (HeightOneSpectrum (𝓞 K))) :
+    Algebra.IsAlgebraic K (maxUnramifiedOutside K Ω S) :=
+  (le_algebraicClosure_iff K Ω _).1
+    ((maxUnramifiedOutside_mono S.subset_univ).trans maxUnramifiedOutside_univ.le)
+
 /-- **`K_S / K` is Galois** when `Ω / K` is normal. -/
 instance isGalois_maxUnramifiedOutside [Normal K Ω] (S : Set (HeightOneSpectrum (𝓞 K))) :
     IsGalois K (maxUnramifiedOutside K Ω S) := by
@@ -262,19 +270,10 @@ theorem inertia_maxUnramifiedOutside_eq_bot {S : Set (HeightOneSpectrum (𝓞 K)
     (Q : Ideal (𝓞 (maxUnramifiedOutside K Ω S))) [Q.IsPrime]
     (hQ : ∀ v ∈ S, Q.under (𝓞 K) ≠ v.asIdeal) :
     Q.inertia Gal(maxUnramifiedOutside K Ω S/K') = ⊥ := by
-  have : Algebra.IsAlgebraic K (maxUnramifiedOutside K Ω S) := ⟨fun x ↦ by
-    obtain ⟨L, hxL, _, -⟩ := mem_maxUnramifiedOutside_iff.1 x.property
-    have hx : IsIntegral K x := (isIntegral_algHom_iff (val _) Subtype.val_injective).1
-      ((IsIntegral.of_finite K (⟨x, hxL⟩ : L)).map L.val)
-    exact hx.isAlgebraic⟩
   have hK : Q.inertia Gal(maxUnramifiedOutside K Ω S/K) = ⊥ := by
     refine Q.inertia_eq_bot_of_forall_isUnramifiedAt fun E _ ↦ ?_
     by_cases h0 : Q.under (𝓞 K) = ⊥
-    · have h : Q.under (𝓞 E) = ⊥ := Ideal.eq_bot_of_under_eq_bot ((Ideal.under_under Q).trans h0)
-      have hbot (q : Ideal (𝓞 E)) [q.IsPrime] (hq : q = ⊥) : Algebra.IsUnramifiedAt (𝓞 K) q := by
-        subst hq
-        exact Algebra.isUnramifiedAt_bot
-      exact hbot _ h
+    · exact Algebra.isUnramifiedIn_bot _ inferInstance ⟨h0.symm.trans (Ideal.under_under Q).symm⟩
     · have : FiniteDimensional K (lift E) := (liftAlgEquiv E).toLinearEquiv.finiteDimensional
       have h := le_maxUnramifiedOutside_iff.1 (lift_le E) ⟨Q.under (𝓞 K), inferInstance, h0⟩
         fun h ↦ hQ _ h rfl
