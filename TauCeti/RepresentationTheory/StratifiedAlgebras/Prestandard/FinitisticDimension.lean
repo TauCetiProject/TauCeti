@@ -17,7 +17,8 @@ import TauCeti.RingTheory.Idempotents.Corner.Local
 import TauCeti.RingTheory.Idempotents.Corner.Opposite
 import TauCeti.RingTheory.Idempotents.CyclicProjective
 import TauCeti.RingTheory.Idempotents.Quotient.FinitisticDimension
-import TauCeti.RingTheory.Jacobson.Surjective
+import TauCeti.RingTheory.Ideal.Maps
+import TauCeti.RingTheory.Jacobson.Semilocal
 import TauCeti.RingTheory.TwoSidedIdeal.Operations
 
 /-!
@@ -170,6 +171,19 @@ private theorem exists_surjective_ker_eq_span (U : Set I) (i : I) :
     exact TwoSidedIdeal.mem_asIdeal.mpr
       (TwoSidedIdeal.subset_span (Set.mem_image_of_mem e (Set.mem_insert i U)))
 
+/-- The radical of a quotient of a semiprimary ring is the image of the radical, so the quotient is
+semiprimary. -/
+private theorem isSemiprimaryRing_quotient [IsSemiprimaryRing R] (J : Ideal R) [J.IsTwoSided] :
+    IsSemiprimaryRing (R ⧸ J) := by
+  have hJ : Function.Surjective (Ideal.Quotient.mk J) := Ideal.Quotient.mk_surjective
+  have := (Ideal.Quotient.mk J).isSemilocalRing_of_surjective hJ
+  refine ⟨this.isSemisimpleRing, ?_⟩
+  obtain ⟨n, hn⟩ := IsSemiprimaryRing.isNilpotent (R := R)
+  refine ⟨n, le_bot_iff.mp ?_⟩
+  rw [← (Ideal.Quotient.mk J).map_jacobson_of_surjective hJ]
+  refine (Ideal.pow_map_le_map_pow_of_surjective hJ (Ring.jacobson R) n).trans ?_
+  rw [hn, Submodule.zero_eq_bot, Ideal.map_bot]
+
 /-- The corner of the image of an idempotent outside an ideal is local if the original corner is. -/
 private theorem isLocalRing_corner_mk {a : R} (ha : IsIdempotentElem a) [IsLocalRing ha.Corner]
     {J : Ideal R} [J.IsTwoSided] (haJ : a ∉ J) :
@@ -204,8 +218,7 @@ private theorem finitisticDimension_quotient_le (h : IsStandardlyStratified D)
   have := hloc i
   have hloc' := isLocalRing_corner_mk (he i) (J := (TwoSidedIdeal.span (e '' U)).asIdeal)
     fun hmem ↦ hi ((D.mem_span_image_iff he γ).mp (TwoSidedIdeal.mem_asIdeal.mp hmem))
-  have := (Ideal.Quotient.mk (TwoSidedIdeal.span (e '' U)).asIdeal).isSemiprimaryRing_of_surjective
-    Ideal.Quotient.mk_surjective
+  have := isSemiprimaryRing_quotient (TwoSidedIdeal.span (e '' U)).asIdeal
   have : Small.{v} (R ⧸ (TwoSidedIdeal.span (e '' U)).asIdeal) :=
     small_of_surjective Ideal.Quotient.mk_surjective
   have hcard : (insert i U)ᶜ.ncard = n := by
