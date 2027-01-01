@@ -406,20 +406,19 @@ theorem tendsto_apply_of_tendsto_mass_sub {ι : Type*} {l : Filter ι}
 /-- **Telescoping series in local mass.** If the functionals `S i` converge to `T` in mass on a set
 `U`, and the masses on `U` of the successive differences are summable, then `T - S 0` is the sum of
 these differences on the tests supported in `U`. -/
-theorem hasSum_succ_sub_apply_of_tendsto_localMass_sub [CompleteSpace V]
+theorem hasSum_succ_sub_apply_of_tendsto_localMass_sub
     {T : 𝓓^{n}(Ω, F) →L[ℝ] V} {S : ℕ → 𝓓^{n}(Ω, F) →L[ℝ] V}
     (hS : Tendsto (fun i ↦ localMass (T - S i) U) atTop (𝓝 0))
     (hfin : ∑' i, localMass (S (i + 1) - S i) U ≠ ⊤) (hφU : tsupport φ ⊆ U) :
     HasSum (fun i ↦ (S (i + 1) - S i) φ) ((T - S 0) φ) := by
-  have hs : Summable fun i ↦ (S (i + 1) - S i) φ := by
+  have hs : Summable fun i ↦ ‖(S (i + 1) - S i) φ‖ := by
     have hc : ∑' i, localMass (S (i + 1) - S i) U * ‖φ.toBoundedContinuousFunction‖ₑ ≠ ⊤ := by
       rw [ENNReal.tsum_mul_right]
       exact ENNReal.mul_ne_top hfin eNorm_ne_top
-    exact .of_norm_bounded (ENNReal.summable_toReal hc) fun i ↦ by
-      simpa using ENNReal.toReal_mono (ne_top_of_tsum_ne_top hc i)
-        (enorm_apply_le_localMass_mul (S (i + 1) - S i) hφU)
+    exact tsum_eNorm_ne_top_iff_summable_norm.1 <| ne_top_of_le_ne_top hc <|
+      tsum_le_tsum fun i ↦ enorm_apply_le_localMass_mul (S (i + 1) - S i) hφU
   -- The partial sums telescope.
-  refine hs.hasSum_iff_tendsto_nat.2 ?_
+  refine (hasSum_iff_tendsto_nat_of_summable_norm hs).2 ?_
   have htel (m : ℕ) : ∑ i ∈ Finset.range m, (S (i + 1) - S i) φ = S m φ - S 0 φ := by
     simpa using Finset.sum_range_sub (fun i ↦ S i φ) m
   simp_rw [htel, _root_.sub_apply]
