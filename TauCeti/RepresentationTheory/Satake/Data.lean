@@ -49,7 +49,7 @@ structure SatakeData (H : FiniteTypeCommHopfAlgCat.{u, u} k) where
   reductive : model.IsReductive
   /-- The Iwasawa decomposition for this Borel and level. -/
   iwasawa : ∀ g : WithConv (H →ₐ[k] k),
-    ∃ b ∈ pair.subgroup k, ∃ x ∈ model.integralPoints, g = b * x
+    ∃ b ∈ pair.borelSubgroup k, ∃ x ∈ model.integralPoints, g = b * x
 
 namespace SatakeData
 
@@ -61,10 +61,10 @@ variable (D : SatakeData H)
 one for each left coset of the hyperspecial level. -/
 theorem exists_borelCosetSystem (g : WithConv (H →ₐ[k] k)) :
     ∃ b : Fin ((ConjAct.toConjAct g • D.model.integralPoints).relIndex D.model.integralPoints) →
-        D.pair.subgroup k,
+        D.pair.borelSubgroup k,
       D.model.integralPoints.IsCosetSystem D.model.integralPoints g fun i ↦ (b i).val := by
   refine (D.model.integralPoints.exists_isCosetSystem_fin_subtype_iff D.model.integralPoints
-    g (D.pair.subgroup k : Set _)).mpr ⟨inferInstance, ?_⟩
+    g (D.pair.borelSubgroup k : Set _)).mpr ⟨inferInstance, ?_⟩
   intro x _
   obtain ⟨b, hb, a, ha, eq⟩ := D.iwasawa x
   exact ⟨b, hb, a, ha, eq.symm⟩
@@ -88,9 +88,9 @@ theorem mem_borelLevel {b : WithConv (H.obj.quotient D.pair.borel →ₐ[k] k)} 
 /-- The change of coordinates on Borel points preserves membership in the level. -/
 -- Simplify membership before simplification changes the implicit point data.
 @[simp↓]
-theorem point_mem_borelLevel_iff (b : D.pair.subgroup k) :
-    D.pair.point k b ∈ D.borelLevel ↔ b.val ∈ D.model.integralPoints := by
-  rw [mem_borelLevel, BorelPair.quotientPointsHom_point]
+theorem borelSubgroupContinuousMulEquiv_mem_borelLevel_iff (b : D.pair.borelSubgroup k) :
+    D.pair.borelSubgroupContinuousMulEquiv k b ∈ D.borelLevel ↔ b.val ∈ D.model.integralPoints := by
+  rw [mem_borelLevel, BorelPair.quotientPointsHom_borelSubgroupContinuousMulEquiv]
 
 /-- The intersection of the Borel with the level is compact in the Borel's own topology. -/
 theorem isCompact_borelLevel :

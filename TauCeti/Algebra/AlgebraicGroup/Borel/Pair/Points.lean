@@ -13,7 +13,8 @@ public import TauCeti.Topology.Algebra.PointTopology.HopfIdeal
 
 The Iwasawa decomposition uses the Borel as a subgroup of the ambient group.
 The torus projection instead acts on points of the Borel's coordinate ring.
-`BorelPair.point` identifies these two groups with their pointwise topologies.
+`BorelPair.borelSubgroupContinuousMulEquiv` identifies the two groups with their
+pointwise topologies.
 -/
 
 public noncomputable section
@@ -33,7 +34,7 @@ namespace BorelPair
 variable (P : BorelPair H) (A : Type*) [CommRing A] [Algebra k A]
 
 /-- The Borel as a subgroup of the ambient group of points. -/
-abbrev subgroup : Subgroup (WithConv (H →ₐ[k] A)) :=
+abbrev borelSubgroup : Subgroup (WithConv (H →ₐ[k] A)) :=
   quotientPointsSubgroup H.obj P.borel (CommAlgCat.of k A)
 
 variable [TopologicalSpace A]
@@ -41,16 +42,17 @@ variable [TopologicalSpace A]
 open scoped PointTopology
 
 /-- The multiplicative homeomorphism from the ambient subgroup to the intrinsic Borel points. -/
-abbrev point :
-    P.subgroup A ≃ₜ* WithConv (CommHopfAlgCat.quotient H.obj P.borel →ₐ[k] A) :=
+abbrev borelSubgroupContinuousMulEquiv :
+    P.borelSubgroup A ≃ₜ* WithConv (CommHopfAlgCat.quotient H.obj P.borel →ₐ[k] A) :=
   (PointTopology.quotientPointsSubgroupContinuousMulEquiv A H.obj P.borel).symm
 
 /-- The intrinsic Borel point has the given ambient point as its image. -/
 @[simp]
-theorem quotientPointsHom_point (b : P.subgroup A) :
-    quotientPointsHom H.obj P.borel (CommAlgCat.of k A) (P.point A b) = b.val := by
+theorem quotientPointsHom_borelSubgroupContinuousMulEquiv (b : P.borelSubgroup A) :
+    quotientPointsHom H.obj P.borel (CommAlgCat.of k A)
+      (P.borelSubgroupContinuousMulEquiv A b) = b.val := by
   rw [← PointTopology.coe_quotientPointsSubgroupContinuousMulEquiv_apply]
-  exact congrArg Subtype.val ((P.point A).symm_apply_apply b)
+  exact congrArg Subtype.val ((P.borelSubgroupContinuousMulEquiv A).symm_apply_apply b)
 
 end BorelPair
 
