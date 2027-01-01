@@ -25,10 +25,10 @@ limit, at a single time. The hypothesis holds for a nonzero deterministic drift
 measure (`TauCeti.IsLevyProcessInLaw.diffuseTime_of_triplet`). It fails for the zero process and for
 the compound Poisson processes, which stay at `0` until their first jump.
 
-In that case the laws of `X t` have no atoms at any time `t > 0`
-(`TauCeti.IsLevyProcessInLaw.nullSingletonClass_map_of_triplet`). In particular this holds for a
-Lévy process which is regular on both sides of zero, in the sense that almost every path takes both
-positive and negative values on some fixed interval `[0, t]`
+If a Lévy process has a Gaussian part or an infinite Lévy measure, then moreover the law of `X t`
+has no atoms at any time `t > 0` (`TauCeti.IsLevyProcessInLaw.nullSingletonClass_map_of_triplet`).
+This applies to a Lévy process which is regular on both sides of zero, in the sense that almost
+every path takes both positive and negative values on some fixed interval `[0, t]`
 (`TauCeti.IsLevyProcess.nullSingletonClass_map_of_ae_exists_neg_and_pos`). Indeed, without a
 Gaussian part and with a finite Lévy measure, a Lévy process follows a line through the origin until
 its first jump, with positive probability on `[0, t]`, and a line through the origin does not change
@@ -140,9 +140,7 @@ namespace IsLevyProcess
 
 /-- **A Lévy process changing sign near zero has a Gaussian part or infinitely many jumps.** If
 almost every path of the Lévy process `X` takes both a negative and a positive value on `[0, t]`,
-then the law of `X 1` has a Gaussian part or an infinite Lévy measure. Otherwise, with positive
-probability, `X` follows a line through the origin on `[0, t]`, and such a line does not change
-sign. -/
+then the law of `X 1` has a Gaussian part or an infinite Lévy measure. -/
 theorem gaussVar_pos_or_levyMeasure_univ_eq_top_of_ae_exists_neg_and_pos (hX : IsLevyProcess X P)
     {T : LevyTriplet} (hT : HasLevyTriplet (P.map (X 1)) T) {t : ℝ≥0}
     (h : ∀ᵐ ω ∂P, (∃ s ≤ t, X s ω < 0) ∧ ∃ s ≤ t, 0 < X s ω) :
