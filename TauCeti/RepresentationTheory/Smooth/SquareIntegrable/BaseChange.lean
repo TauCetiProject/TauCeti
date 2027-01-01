@@ -25,10 +25,16 @@ square-integrable modulo `Z`, although this complex representation has more smoo
 More generally, extending the coefficient field along `φ` replaces the embedding `ι` by `ι ∘ φ`. The
 representation is **absolutely square-integrable** if the condition holds for every `ι`.
 
-If `ρ` is irreducible and `ι`-square-integrable, then `ℂ ⊗[E, ι] ρ` is unitary. If `G` is compact
-and `Z` is central, every irreducible smooth representation of `G` over an algebraically closed
-field is absolutely square-integrable. In general the condition depends on `ι`, as it does for the
-characters of the multiplicative group of a local field.
+If `ρ` is irreducible and `ι`-square-integrable, for a normal subgroup `Z` and a right-invariant
+measure `μ` that is positive on open sets, then `ℂ ⊗[E, ι] ρ` carries a positive definite invariant
+Hermitian form. This result and those on extensions of the coefficient field assume that the compact
+open subgroups of `G` of pro-order invertible in `E` form a neighbourhood basis of `1`
+(`TauCeti.HasCofinalUnitProOrder E G`). If `E` has a complex embedding, this holds for every locally
+profinite group `G`.
+
+If `G` is compact and `Z` is central, every irreducible smooth representation of `G` over an
+algebraically closed field is absolutely square-integrable. In general the condition depends on `ι`,
+as it does for the characters of the multiplicative group of a local field.
 
 ## Main definitions
 
@@ -42,8 +48,9 @@ characters of the multiplicative group of a local field.
   field.
 * `Representation.isIotaSquareIntegrableMod_id_baseChangeAlong_iff`: `ρ` is `ι`-square-integrable
   exactly when `ℂ ⊗[E, ι] ρ` is square-integrable.
-* `Representation.IsIotaSquareIntegrableMod.exists_isInvariantSesqForm_baseChangeAlong`: the
-  positive definite invariant Hermitian form on `ℂ ⊗[E, ι] ρ` for irreducible `ρ`.
+* `exists_isInvariantSesqForm_baseChangeAlong_isPosSemidef_apply_self_ne_zero`, in the namespace
+  `Representation.IsIotaSquareIntegrableMod`: the positive definite invariant Hermitian form on
+  `ℂ ⊗[E, ι] ρ` for irreducible `ρ`.
 * `Representation.IsIrreducible.isAbsolutelySquareIntegrableMod_of_compactSpace`: irreducible
   representations of compact groups.
 
@@ -69,8 +76,9 @@ section BaseChange
 variable [OpensMeasurableSpace (G ⧸ Z)] {L : Type*} [Field L]
 
 /-- Square-integrability modulo `Z` of `L ⊗[E] ρ` at `ι`, for an extension of fields `L` of `E`, is
-square-integrability of `ρ` at the restriction of `ι` to `E`. The form for a homomorphism of fields
-is `Representation.isIotaSquareIntegrableMod_baseChangeAlong_iff`. -/
+square-integrability of `ρ` at the restriction of `ι` to `E`, if the compact open subgroups of `G`
+of pro-order invertible in `E` form a neighbourhood basis of `1`. The form for a homomorphism of
+fields is `Representation.isIotaSquareIntegrableMod_baseChangeAlong_iff`. -/
 theorem isIotaSquareIntegrableMod_baseChange_iff [Algebra E L] {ι : L →+* ℂ}
     (hG : HasCofinalUnitProOrder E G) :
     IsIotaSquareIntegrableMod ι (ρ.baseChange L) Z μ ↔
@@ -121,20 +129,26 @@ theorem isIotaSquareIntegrableMod_baseChangeAlong_iff {φ : E →+* L} {ι : L �
     (isIotaSquareIntegrableMod_baseChange_iff hG)
 
 /-- **Square-integrability at an embedding.** The representation `ρ` is `ι`-square-integrable modulo
-`Z` exactly when the complex representation `ℂ ⊗[E, ι] ρ` is square-integrable modulo `Z`. -/
+`Z` exactly when the complex representation `ℂ ⊗[E, ι] ρ` is square-integrable modulo `Z`, if the
+compact open subgroups of `G` of pro-order invertible in `E` form a neighbourhood basis of `1`. -/
 theorem isIotaSquareIntegrableMod_id_baseChangeAlong_iff {ι : E →+* ℂ}
     (hG : HasCofinalUnitProOrder E G) :
     IsIotaSquareIntegrableMod (RingHom.id ℂ) (ρ.baseChangeAlong ι) Z μ ↔
       IsIotaSquareIntegrableMod ι ρ Z μ := by
   rw [isIotaSquareIntegrableMod_baseChangeAlong_iff hG, RingHom.id_comp]
 
+namespace IsIotaSquareIntegrableMod
+
 /-- **Irreducible `ι`-square-integrable representations are unitary at `ι`.** Let `ρ` be an
 irreducible representation over a field `E` which is `ι`-square-integrable modulo a normal subgroup
-`Z`, for a right-invariant measure on `G ⧸ Z` that is positive on open sets. Then `ℂ ⊗[E, ι] ρ`
-carries a positive definite invariant Hermitian form. The representation `ℂ ⊗[E, ι] ρ` need not be
-irreducible: the form is the one attached to a nonzero smooth linear form over `E`. -/
-theorem IsIotaSquareIntegrableMod.exists_isInvariantSesqForm_baseChangeAlong {ι : E →+* ℂ}
-    [Z.Normal] [MeasurableMul G] [μ.IsMulRightInvariant] [μ.IsOpenPosMeasure] [ρ.IsIrreducible]
+`Z`, for a right-invariant measure on `G ⧸ Z` that is positive on open sets. If the compact open
+subgroups of `G` of pro-order invertible in `E` form a neighbourhood basis of `1`, then
+`ℂ ⊗[E, ι] ρ` carries a positive definite invariant Hermitian form. The representation
+`ℂ ⊗[E, ι] ρ` need not be irreducible: the form is the one attached to a nonzero smooth linear form
+over `E`. -/
+theorem exists_isInvariantSesqForm_baseChangeAlong_isPosSemidef_apply_self_ne_zero
+    {ι : E →+* ℂ} [Z.Normal] [MeasurableMul G] [μ.IsMulRightInvariant] [μ.IsOpenPosMeasure]
+    [ρ.IsIrreducible]
     (h : IsIotaSquareIntegrableMod ι ρ Z μ) (hG : HasCofinalUnitProOrder E G) :
     ∃ H : TensorAlong ι V →ₗ⋆[ℂ] TensorAlong ι V →ₗ[ℂ] ℂ,
       IsInvariantSesqForm (ρ.baseChangeAlong ι) H ∧ H.IsPosSemidef ∧ ∀ v, v ≠ 0 → H v v ≠ 0 := by
@@ -143,8 +157,10 @@ theorem IsIotaSquareIntegrableMod.exists_isInvariantSesqForm_baseChangeAlong {ι
   obtain ⟨v, hv⟩ := exists_ne (0 : V)
   obtain ⟨l, hl, hlv⟩ := ρ.exists_mem_smoothVectors_dual_apply_ne_zero hG hv
   have hl0 : l ≠ 0 := fun h0 ↦ hlv (by simp [h0])
+  -- The structure homomorphism of the `E`-algebra `ℂ` is `ι` by definition.
   let := ι.toAlgebra
-  let f := (ρ.baseChangeEquivBaseChangeAlongAlgebraMap (B := ℂ)).symm
+  let f : (ρ.baseChangeAlong ι).Equiv (ρ.baseChange ℂ) :=
+    (ρ.baseChangeEquivBaseChangeAlongAlgebraMap (B := ℂ)).symm
   have hl' := f.toIntertwiningMap.dualMap_mem_smoothVectors (baseChange_mem_smoothVectors_dual ℂ hl)
   have h' := (isIotaSquareIntegrableMod_id_baseChangeAlong_iff hG).2 h
   refine ⟨h'.coeffForm hl', h'.isInvariantSesqForm_coeffForm _, h'.isPosSemidef_coeffForm _,
@@ -155,6 +171,8 @@ theorem IsIotaSquareIntegrableMod.exists_isInvariantSesqForm_baseChangeAlong {ι
       (fun _ ↦ IsIrreducible.eq_zero_of_matrixCoefficient_eq_zero (ρ := ρ) hl0) <| by
         rwa [← IntertwiningMap.matrixCoefficient_dualMap]
   exact f.injective (hfx.trans (map_zero f.toIntertwiningMap).symm)
+
+end IsIotaSquareIntegrableMod
 
 end BaseChange
 
@@ -176,7 +194,8 @@ theorem Equiv.isAbsolutelySquareIntegrableMod_iff (e : ρ.Equiv σ) :
     IsAbsolutelySquareIntegrableMod ρ Z μ ↔ IsAbsolutelySquareIntegrableMod σ Z μ :=
   forall_congr' fun _ ↦ e.isIotaSquareIntegrableMod_iff
 
-/-- Absolute square-integrability is preserved by an extension of the coefficient field. -/
+/-- Absolute square-integrability is preserved by an extension of the coefficient field, if the
+compact open subgroups of `G` of pro-order invertible in `E` form a neighbourhood basis of `1`. -/
 theorem IsAbsolutelySquareIntegrableMod.baseChangeAlong [OpensMeasurableSpace (G ⧸ Z)] {L : Type*}
     [Field L] (h : IsAbsolutelySquareIntegrableMod ρ Z μ) (hG : HasCofinalUnitProOrder E G)
     (φ : E →+* L) : IsAbsolutelySquareIntegrableMod (ρ.baseChangeAlong φ) Z μ :=
@@ -187,7 +206,8 @@ section Compact
 variable [CompactSpace G] [OpensMeasurableSpace (G ⧸ Z)] [IsFiniteMeasureOnCompacts μ]
 
 /-- **Compact groups.** An admissible representation of a compact group in which `Z` acts through a
-character is absolutely square-integrable modulo `Z`. -/
+character is absolutely square-integrable modulo `Z`, for a measure that is finite on compact
+sets. -/
 theorem isAbsolutelySquareIntegrableMod_of_compactSpace [IsAdmissible ρ] {ω : Z →* Eˣ}
     (hω : ∀ (z : Z) v, ρ z v = (ω z : E) • v) : IsAbsolutelySquareIntegrableMod ρ Z μ := fun _ ↦
   have : CompactSpace (G ⧸ Z) := Quotient.compactSpace
@@ -196,8 +216,8 @@ theorem isAbsolutelySquareIntegrableMod_of_compactSpace [IsAdmissible ρ] {ω : 
 
 /-- **Irreducible representations of compact groups.** Over an algebraically closed field, every
 irreducible smooth representation of a compact group is absolutely square-integrable modulo every
-central subgroup. This applies to the group of points of an anisotropic reductive group over a
-nonarchimedean local field. -/
+central subgroup, for a measure that is finite on compact sets. This applies to the
+group of points of an anisotropic reductive group over a nonarchimedean local field. -/
 theorem IsIrreducible.isAbsolutelySquareIntegrableMod_of_compactSpace [IsAlgClosed E] [IsSmooth ρ]
     (hρ : ρ.IsIrreducible) (hZ : Z ≤ Subgroup.center G) :
     IsAbsolutelySquareIntegrableMod ρ Z μ := by

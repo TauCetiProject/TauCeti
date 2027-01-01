@@ -199,8 +199,6 @@ theorem hasIotaUnitaryCentralCharacter_of_compactSpace [CompactSpace G] [IsSmoot
   | inr _ =>
     obtain ⟨v, hv⟩ := exists_ne (0 : V)
     refine (hasIotaUnitaryCentralCharacter_iff_of_forall_apply_eq_smul hω).2 fun z ↦ ?_
-    have := Subgroup.quotient_finite_of_isOpen _ (IsSmooth.isOpen_stabilizer (ρ := ρ) v)
-    have := Subgroup.finiteIndex_of_finite_quotient (H := ρ.stabilizer v)
     obtain ⟨n, hn, -, hz⟩ := Subgroup.exists_pow_mem_of_index_ne_zero (H := ρ.stabilizer v)
       Subgroup.FiniteIndex.index_ne_zero (ζ z)
     have hz' : (ω (z ^ n) : k) • v = v :=

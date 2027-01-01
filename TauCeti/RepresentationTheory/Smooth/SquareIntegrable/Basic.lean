@@ -29,8 +29,9 @@ functions are in `L²(G ⧸ Z, μ)` for all vectors `v` and all smooth linear fo
 `ι = RingHom.id ℂ`, `Z` the centre of a reductive group over a nonarchimedean local field and `μ` a
 Haar measure, the irreducible representations with this property are the discrete series.
 
-The condition does not depend on the choice of the Haar measure. It holds if `G ⧸ Z` is compact, and
-it holds for representations that are compact modulo the centre, such as the cuspidal ones. A
+The condition does not depend on the choice of the Haar measure. For a measure that is finite on
+compact sets, it holds for every admissible `ρ` on which `Z` acts as above if `G ⧸ Z` is compact, or
+if `Z` is the centre and `ρ` is compact modulo the centre, as the cuspidal representations are. A
 character of `G` which is unitary at `ι` satisfies it only if `G ⧸ Z` has finite volume, which for a
 Haar measure means that `G ⧸ Z` is compact.
 
@@ -281,10 +282,7 @@ theorem IsIotaSquareIntegrableMod.charTwist (h : IsIotaSquareIntegrableMod ι ρ
   hasIotaUnitaryCentralCharacter := h.hasIotaUnitaryCentralCharacter.charTwist fun z ↦ hχ1 z
   memLp {l} hl v := by
     rw [h.hasIotaUnitaryCentralCharacter.normCoeffMod_charTwist hχ1]
-    refine h.memLp (mem_smoothVectors_iff.2 (Subgroup.isOpen_mono (H₁ := _ ⊓ χ.ker) (fun g hg ↦ ?_)
-      ((mem_smoothVectors_iff.1 hl).inter (isSmoothCharacter_iff.1 hχ)))) v
-    refine mem_stabilizer_dual_iff.2 fun w ↦ ?_
-    simpa [MonoidHom.mem_ker.1 hg.2] using mem_stabilizer_dual_iff.1 hg.1 w
+    exact h.memLp (hχ.mem_smoothVectors_dual_charTwist_iff.1 hl) v
 
 /-- **Invariance under unitary twists**: a twist by a smooth character with values of absolute
 value `1` at `ι` is square-integrable exactly when the representation is. -/
@@ -302,8 +300,8 @@ theorem isIotaSquareIntegrableMod_smul_measure_iff {c : ℝ≥0} (hc : c ≠ 0) 
       (memLp_smul_measure_nnreal_iff hc).2 (h.memLp hl v)⟩⟩
 
 /-- **Independence of the Haar measure.** Square-integrability modulo a normal subgroup `Z` is the
-same for any two Haar measures on `G ⧸ Z`. They need not be regular, because the coefficients are
-continuous. -/
+same for any two Haar measures on `G ⧸ Z`, if this group is locally compact. They need not be
+regular, because the coefficients are continuous. -/
 theorem isIotaSquareIntegrableMod_iff_of_isHaarMeasure [Z.Normal] [IsTopologicalGroup (G ⧸ Z)]
     [LocallyCompactSpace (G ⧸ Z)] [BorelSpace (G ⧸ Z)] (μ ν : Measure (G ⧸ Z)) [μ.IsHaarMeasure]
     [ν.IsHaarMeasure] :
@@ -322,9 +320,9 @@ theorem isIotaSquareIntegrableMod_iff_of_isHaarMeasure [Z.Normal] [IsTopological
   rw [Measure.lintegral_ofReal_eq_haarScalarFactor_mul_of_continuous ν μ hc2]
   exact ENNReal.mul_lt_top ENNReal.coe_lt_top hμ
 
-/-- **The smooth dual** of a square-integrable representation is square-integrable, for a measure on
-`G ⧸ Z` invariant under inversion, if the compact open subgroups of `G` of pro-order invertible in
-`E` form a neighbourhood basis of `1`. -/
+/-- **The smooth dual** of a square-integrable representation is square-integrable, for a normal
+subgroup `Z` and a measure on `G ⧸ Z` invariant under inversion, if the compact open subgroups of
+`G` of pro-order invertible in `E` form a neighbourhood basis of `1`. -/
 theorem IsIotaSquareIntegrableMod.smoothDual [MeasurableInv G] [Z.Normal] [μ.IsInvInvariant]
     (h : IsIotaSquareIntegrableMod ι ρ Z μ) (hG : HasCofinalUnitProOrder E G) :
     IsIotaSquareIntegrableMod (V := ρ.dual.smoothVectors.toSubmodule) ι ρ.smoothDual Z μ where
@@ -348,7 +346,8 @@ section Compact
 variable [OpensMeasurableSpace (G ⧸ Z)] [IsFiniteMeasureOnCompacts μ]
 
 /-- An admissible representation in which `Z` acts through an `ι`-unitary character is
-square-integrable if the supports of its coefficients have relatively compact image in `G ⧸ Z`. -/
+square-integrable, for a measure that is finite on compact sets, if the supports of its coefficients
+have relatively compact image in `G ⧸ Z`. -/
 theorem HasIotaUnitaryCentralCharacter.isIotaSquareIntegrableMod_of_isCompact_closure
     [IsAdmissible ρ] (h : HasIotaUnitaryCentralCharacter ι ρ Z.subtype)
     (hc : ∀ l ∈ ρ.dual.smoothVectors, ∀ v, IsCompact (closure
@@ -360,7 +359,8 @@ theorem HasIotaUnitaryCentralCharacter.isIotaSquareIntegrableMod_of_isCompact_cl
       exact hc l hl v
 
 /-- **Compact quotients.** If `G ⧸ Z` is compact, a representation is square-integrable modulo `Z`
-exactly when it is admissible and `Z` acts through an `ι`-unitary character. -/
+exactly when it is admissible and `Z` acts through an `ι`-unitary character, for a measure that is
+finite on compact sets. -/
 theorem isIotaSquareIntegrableMod_iff_of_compactSpace [CompactSpace (G ⧸ Z)] :
     IsIotaSquareIntegrableMod ι ρ Z μ ↔
       IsAdmissible ρ ∧ HasIotaUnitaryCentralCharacter ι ρ Z.subtype :=
@@ -370,7 +370,8 @@ theorem isIotaSquareIntegrableMod_iff_of_compactSpace [CompactSpace (G ⧸ Z)] :
 end Compact
 
 /-- **Representations which are compact modulo the centre are square-integrable**, if they are
-admissible and have an `ι`-unitary central character. This applies to the cuspidal representations
+admissible and have an `ι`-unitary central character, for a measure that is finite on compact sets.
+This applies to the cuspidal representations
 of a reductive group over a nonarchimedean local field. -/
 theorem HasCompactMatrixCoefficientsModCenter.isIotaSquareIntegrableMod
     [HasCompactMatrixCoefficientsModCenter ρ] [IsAdmissible ρ]

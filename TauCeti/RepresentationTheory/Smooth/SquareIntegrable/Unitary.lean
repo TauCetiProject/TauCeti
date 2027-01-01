@@ -22,9 +22,11 @@ modulo a subgroup `Z`, for a measure `μ` on `G ⧸ Z`. For a smooth linear form
 `g ↦ conj (l (ρ(g) v)) * l (ρ(g) w)` is invariant under `Z` and integrable on `G ⧸ Z`. Its integral
 is a positive semidefinite Hermitian form
 `⟨v, w⟩_l = ∫ conj (l (ρ(g) v)) * l (ρ(g) w) dμ(g)`,
-which is invariant under `G` if `Z` is normal and `μ` is right invariant. A vector `v` has
-`⟨v, v⟩_l = 0` exactly when `l` vanishes on the translates of `v`. If `ρ` is irreducible and
-`l ≠ 0`, the form is therefore positive definite, and `ρ` is unitary.
+which is invariant under `G` if `Z` is normal and `μ` is right invariant. If `μ` is positive on
+nonempty open sets, a vector `v` has `⟨v, v⟩_l = 0` exactly when `l` vanishes on the translates of
+`v`. If moreover `ρ` is irreducible and `l ≠ 0`, the form is therefore positive definite. A nonzero
+smooth linear form `l` exists if the compact open subgroups of `G` of pro-order invertible in `ℂ`
+form a neighbourhood basis of `1`, as they do in every locally profinite group.
 
 ## Main definitions
 
@@ -35,7 +37,7 @@ which is invariant under `G` if `Z` is normal and `μ` is right invariant. A vec
 * `Representation.IsIotaSquareIntegrableMod.isInvariantSesqForm_coeffForm`: it is invariant.
 * `Representation.IsIotaSquareIntegrableMod.isPosSemidef_coeffForm`: it is positive semidefinite.
 * `Representation.IsIotaSquareIntegrableMod.coeffForm_apply_self_eq_zero_iff`: its null vectors.
-* `Representation.IsIotaSquareIntegrableMod.exists_isInvariantSesqForm_isPosSemidef`: **an
+* `exists_isInvariantSesqForm_isPosSemidef_apply_self_ne_zero`, in the same namespace: **an
   irreducible square-integrable representation carries a positive definite invariant Hermitian
   form.**
 
@@ -88,6 +90,39 @@ theorem conjCoeffMulMod_mk (l : Dual ℂ V) (v w : V) (g : G) :
       conj (ρ.matrixCoefficient l v g) * ρ.matrixCoefficient l w g :=
   QuotientGroup.liftPeriodic_mk Z _ _ g
 
+/-- The product is additive in the first vector. -/
+theorem conjCoeffMulMod_add_left (l : Dual ℂ V) (v v' w : V) (x : G ⧸ Z) :
+    h.conjCoeffMulMod l (v + v') w x = h.conjCoeffMulMod l v w x + h.conjCoeffMulMod l v' w x := by
+  induction x using QuotientGroup.induction_on with
+  | H g => simp [add_mul]
+
+/-- The product is additive in the second vector. -/
+theorem conjCoeffMulMod_add_right (l : Dual ℂ V) (v w w' : V) (x : G ⧸ Z) :
+    h.conjCoeffMulMod l v (w + w') x = h.conjCoeffMulMod l v w x + h.conjCoeffMulMod l v w' x := by
+  induction x using QuotientGroup.induction_on with
+  | H g => simp [mul_add]
+
+/-- The product is conjugate-homogeneous in the first vector. -/
+@[simp]
+theorem conjCoeffMulMod_smul_left (l : Dual ℂ V) (c : ℂ) (v w : V) (x : G ⧸ Z) :
+    h.conjCoeffMulMod l (c • v) w x = conj c * h.conjCoeffMulMod l v w x := by
+  induction x using QuotientGroup.induction_on with
+  | H g => simp [mul_assoc]
+
+/-- The product is homogeneous in the second vector. -/
+@[simp]
+theorem conjCoeffMulMod_smul_right (l : Dual ℂ V) (c : ℂ) (v w : V) (x : G ⧸ Z) :
+    h.conjCoeffMulMod l v (c • w) x = c * h.conjCoeffMulMod l v w x := by
+  induction x using QuotientGroup.induction_on with
+  | H g => simp [mul_left_comm]
+
+/-- Complex conjugation exchanges the two vectors. -/
+@[simp]
+theorem conj_conjCoeffMulMod (l : Dual ℂ V) (v w : V) (x : G ⧸ Z) :
+    conj (h.conjCoeffMulMod l v w x) = h.conjCoeffMulMod l w v x := by
+  induction x using QuotientGroup.induction_on with
+  | H g => simp [mul_comm]
+
 /-- The absolute value of the product is the product of the absolute values. -/
 theorem norm_conjCoeffMulMod (l : Dual ℂ V) (v w : V) (x : G ⧸ Z) :
     ‖h.conjCoeffMulMod l v w x‖ = h.normCoeffMod l v x * h.normCoeffMod l w x := by
@@ -139,27 +174,20 @@ noncomputable def coeffForm (h : IsIotaSquareIntegrableMod (RingHom.id ℂ) ρ Z
   LinearMap.mk₂'ₛₗ (starRingEnd ℂ) (RingHom.id ℂ)
     (fun v w ↦ ∫ x, h.hasIotaUnitaryCentralCharacter.conjCoeffMulMod l v w x ∂μ)
     (fun v v' w ↦ by
-      rw [← integral_add (h.integrable_conjCoeffMulMod hl v w)
-        (h.integrable_conjCoeffMulMod hl v' w)]
-      refine integral_congr_ae (.of_forall fun x ↦ ?_)
-      induction x using QuotientGroup.induction_on with
-      | H g => simp [add_mul])
+      simp only [HasIotaUnitaryCentralCharacter.conjCoeffMulMod_add_left]
+      exact integral_add (h.integrable_conjCoeffMulMod hl v w)
+        (h.integrable_conjCoeffMulMod hl v' w))
     (fun c v w ↦ by
-      rw [smul_eq_mul, ← integral_const_mul]
-      refine integral_congr_ae (.of_forall fun x ↦ ?_)
-      induction x using QuotientGroup.induction_on with
-      | H g => simp [mul_assoc])
+      simp only [HasIotaUnitaryCentralCharacter.conjCoeffMulMod_smul_left, smul_eq_mul]
+      exact integral_const_mul _ _)
     (fun v w w' ↦ by
-      rw [← integral_add (h.integrable_conjCoeffMulMod hl v w)
-        (h.integrable_conjCoeffMulMod hl v w')]
-      refine integral_congr_ae (.of_forall fun x ↦ ?_)
-      induction x using QuotientGroup.induction_on with
-      | H g => simp [mul_add])
+      simp only [HasIotaUnitaryCentralCharacter.conjCoeffMulMod_add_right]
+      exact integral_add (h.integrable_conjCoeffMulMod hl v w)
+        (h.integrable_conjCoeffMulMod hl v w'))
     (fun c v w ↦ by
-      rw [RingHom.id_apply, smul_eq_mul, ← integral_const_mul]
-      refine integral_congr_ae (.of_forall fun x ↦ ?_)
-      induction x using QuotientGroup.induction_on with
-      | H g => simp [mul_left_comm])
+      simp only [HasIotaUnitaryCentralCharacter.conjCoeffMulMod_smul_right, RingHom.id_apply,
+        smul_eq_mul]
+      exact integral_const_mul _ _)
 
 variable (h : IsIotaSquareIntegrableMod (RingHom.id ℂ) ρ Z μ) (hl : l ∈ ρ.dual.smoothVectors)
 
@@ -185,10 +213,8 @@ theorem isInvariantSesqForm_coeffForm [Z.Normal] [MeasurableMul G] [μ.IsMulRigh
 /-- The form is Hermitian and positive semidefinite. -/
 theorem isPosSemidef_coeffForm : (h.coeffForm hl).IsPosSemidef where
   eq v w := by
-    rw [coeffForm_apply, coeffForm_apply, ← integral_conj]
-    refine integral_congr_ae (.of_forall fun x ↦ ?_)
-    induction x using QuotientGroup.induction_on with
-    | H g => simp [mul_comm]
+    simp only [coeffForm_apply, ← integral_conj,
+      HasIotaUnitaryCentralCharacter.conj_conjCoeffMulMod]
   nonneg v := by
     rw [coeffForm_apply_self]
     exact Complex.zero_le_real.2 (integral_nonneg fun x ↦ sq_nonneg _)
@@ -205,8 +231,8 @@ theorem coeffForm_apply_self_eq_zero_iff [μ.IsOpenPosMeasure] {v : V} :
     hc.ae_eq_iff_eq μ continuous_zero, funext_iff, QuotientGroup.forall_mk]
   simp [funext_iff]
 
-/-- For an irreducible representation, a nonzero smooth linear form `l` gives a positive definite
-form. -/
+/-- For an irreducible representation and a measure that is positive on open sets, a nonzero smooth
+linear form `l` gives a positive definite form. -/
 theorem coeffForm_apply_self_ne_zero [μ.IsOpenPosMeasure] [ρ.IsIrreducible] (hl0 : l ≠ 0) {v : V}
     (hv : v ≠ 0) : h.coeffForm hl v v ≠ 0 := by
   rw [Ne, coeffForm_apply_self_eq_zero_iff]
@@ -218,7 +244,7 @@ representation of `G` that is square-integrable modulo a normal subgroup `Z`, fo
 measure on `G ⧸ Z` that is positive on open sets. If the compact open subgroups of `G` of
 pro-order invertible in `ℂ` form a neighbourhood basis of `1`, as they do in every locally profinite
 group, then `ρ` carries a positive definite invariant Hermitian form. -/
-theorem exists_isInvariantSesqForm_isPosSemidef [Z.Normal] [MeasurableMul G]
+theorem exists_isInvariantSesqForm_isPosSemidef_apply_self_ne_zero [Z.Normal] [MeasurableMul G]
     [μ.IsMulRightInvariant] [μ.IsOpenPosMeasure] [ρ.IsIrreducible]
     (hG : HasCofinalUnitProOrder ℂ G) :
     ∃ H : V →ₗ⋆[ℂ] V →ₗ[ℂ] ℂ,

@@ -16,19 +16,19 @@ import TauCeti.RepresentationTheory.Smooth.Dual.Invariants
 
 Let `ρ` be a representation of a topological group `G` on an `A`-module `V` and let `B` be an
 `A`-algebra. The base change `b ⊗ v ↦ l v • b` of a smooth linear form `l` on `V` is a smooth linear
-form on `B ⊗_A V`. Conversely, suppose that the compact open subgroups `K` of `G` of pro-order
-invertible in `A` form a neighbourhood basis of `1`, and that for such `K` the invariants `V^K` are
-finitely generated and projective, as they are for an admissible representation over a field. Then
-the smooth linear forms on `B ⊗_A V` are the `B`-linear combinations of base changes of smooth
-linear forms on `V`: a linear form fixed by `K` is determined by its restriction to
-`(B ⊗_A V)^K = B ⊗_A V^K`, and the dual of `B ⊗_A V^K` is spanned by the dual of `V^K`.
+form on `B ⊗_A V`. Conversely, suppose that `ρ` is smooth, that the compact open subgroups `K` of
+`G` of pro-order invertible in `A` form a neighbourhood basis of `1`, and that for such `K` the
+invariants `V^K` are finitely generated and projective, as they are for an admissible representation
+over a field. Then the smooth linear forms on `B ⊗_A V` are the `B`-linear combinations of base
+changes of smooth linear forms on `V`: a linear form fixed by `K` is determined by its restriction
+to `(B ⊗_A V)^K = B ⊗_A V^K`, and the dual of `B ⊗_A V^K` is spanned by the dual of `V^K`.
 
 ## Main results
 
 * `Representation.baseChange_mem_smoothVectors_dual`: base changes of smooth linear forms are
   smooth.
-* `Representation.smoothVectors_dual_baseChange_eq_span`: they span the smooth linear forms on
-  `B ⊗_A V`.
+* `Representation.smoothVectors_dual_baseChange_eq_span`: under these conditions they span the
+  smooth linear forms on `B ⊗_A V`.
 
 ## References
 
@@ -71,9 +71,10 @@ variable {A : Type*} (B : Type*) {G V : Type*} [CommRing A] [CommRing B] [Algebr
   [TopologicalSpace G] [SeparatelyContinuousMul G] [AddCommGroup V] [Module A V]
   {ρ : Representation A G V}
 
-/-- **Smooth linear forms after a change of coefficients.** Suppose that the compact open subgroups
-`K` of `G` of pro-order invertible in `A` form a neighbourhood basis of `1`, and that the
-invariants `V^K` are finitely generated and projective for these `K`. Then every smooth linear form
+/-- **Smooth linear forms after a change of coefficients.** Let `ρ` be a smooth representation of
+`G` on `V`. Suppose that the compact open subgroups `K` of `G` of pro-order invertible in `A` form a
+neighbourhood basis of `1`, and that the invariants `V^K` are finitely generated and projective for
+these `K`. Then every smooth linear form
 on `B ⊗_A V` is a `B`-linear combination of base changes of smooth linear forms on `V`. -/
 theorem smoothVectors_dual_baseChange_eq_span [IsSmooth ρ] [ρ.HasFiniteProjectiveInvariants]
     (hG : TauCeti.HasCofinalUnitProOrder A G) :
@@ -84,6 +85,8 @@ theorem smoothVectors_dual_baseChange_eq_span [IsSmooth ρ] [ρ.HasFiniteProject
       ((mem_smoothVectors_iff.1 hl).mem_nhds (Subgroup.one_mem _))
     have : CompactSpace K := isCompact_iff_compactSpace.1 hKc
     let σ : Representation A K V := ρ.comp (K : Subgroup G).subtype
+    -- This holds by definition of the restriction `σ` of `ρ` to `K`.
+    have hσ (k : K) : σ k = ρ k := rfl
     have : IsSmooth σ := IsSmooth.comp continuous_subtypeVal
     have : Module.Finite A σ.invariants := HasFiniteProjectiveInvariants.finite_invariants K hKc hK
     have : Module.Projective A σ.invariants :=
@@ -95,9 +98,7 @@ theorem smoothVectors_dual_baseChange_eq_span [IsSmooth ρ] [ρ.HasFiniteProject
         LinearMap.IsProj.subtype_comp_codRestrict, σ.smoothAverage_baseChange hK]
       refine LinearMap.ext fun x ↦ ((σ.baseChange B).map_smoothAverage_of_forall_apply_eq _ l
         fun k ↦ ?_).symm
-      have hk := mem_stabilizer_dual_iff.1 (hKl k.property) x
-      rw [baseChange_apply] at hk ⊢
-      exact hk
+      simpa [hσ] using mem_stabilizer_dual_iff.1 (hKl k.property) x
     obtain ⟨t, ht⟩ := (TauCeti.Module.Dual.baseChangeEvaluationEquiv (R := A) (A := B)
       (M := σ.invariants)).surjective (l ∘ₗ σ.invariants.subtype.baseChange B)
     rw [hlp, ← ht, TauCeti.Module.Dual.baseChangeEvaluationEquiv_apply]
