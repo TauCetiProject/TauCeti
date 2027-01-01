@@ -36,6 +36,7 @@ formulas glue by `MeasureTheory.tsum_fiber_comparison_of_forall_mem_exists_isOpe
   any measure along a local homeomorphism, without a measurability assumption on the weight.
 * `IsLocalHomeomorph.lintegral_eq_lintegral_tsum_fiber`: the integral of `g` is the integral of its
   fibre sums.
+* `IsLocalHomeomorph.measurable_tsum_fiber`: the fibre sums of `g` are measurable.
 * `MeasurableEmbedding.setLIntegral_eq_lintegral_tsum_fiber_of_domRestrict`: the same over a
   measurable set on which `f` restricts to a measurable embedding matching the measures.
 -/
@@ -124,3 +125,23 @@ theorem IsLocalHomeomorph.lintegral_eq_lintegral_tsum_fiber [TopologicalSpace X]
     (fun s hs ↦ hUs s (hs.trans (hDP.trans (inter_subset_right.trans interior_subset)))) g
   rw [univ_inter, one_mul, one_mul]
   exact ⟨(hemb.measurable_tsum_fiber_of_domRestrict hg).aemeasurable, heq.ge, heq.le⟩
+
+/-- The sums of a measurable function `g : X → [0, ∞]` over the fibres of a local homeomorphism out
+of a Lindelöf space form a measurable function. -/
+theorem IsLocalHomeomorph.measurable_tsum_fiber [TopologicalSpace X] [BorelSpace X]
+    [LindelofSpace X] [TopologicalSpace Y] [BorelSpace Y] {f : X → Y} (hf : IsLocalHomeomorph f)
+    {g : X → ℝ≥0∞} (hg : Measurable g) : Measurable fun y ↦ ∑' x : f ⁻¹' {y}, g x := by
+  rcases isEmpty_or_nonempty X with hX | hX
+  · simp
+  choose U hU hmem hinj using hf.isLocallyInjective
+  obtain ⟨W, hW, hd, hcov, hsub⟩ := TauCeti.exists_disjoint_measurableSet_cover_of_mem_nhds
+    univ_nonempty isLindelof_univ U (fun x _ ↦ (hU x).mem_nhds (hmem x))
+    (fun x _ ↦ (hU x).measurableSet)
+  have hsum (y : Y) : ∑' x : f ⁻¹' {y}, g x = ∑' n, ∑' x : ↥(W n ∩ f ⁻¹' {y}), g x := by
+    rw [← tsum_fiber_iUnion f g W hd y, univ_subset_iff.mp hcov, univ_inter]
+  simp only [hsum]
+  refine Measurable.tsum fun n ↦ ?_
+  obtain ⟨x, _, hx⟩ := hsub n
+  have he := hf.isOpenMap.isOpenEmbedding_domRestrict hf.continuous.continuousOn (hU x) (hinj x)
+  exact (he.measurableEmbedding.comp
+    ((hW n).measurableEmbedding_inclusion hx)).measurable_tsum_fiber_of_domRestrict hg
