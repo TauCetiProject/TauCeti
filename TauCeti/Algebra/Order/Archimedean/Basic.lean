@@ -225,21 +225,13 @@ theorem finite_zpow_mul_mem_Icc [ExistsAddOfLE K] {r u a b : K} (hr : 1 < r) (hu
 interval `[a, r * a)`. The semifield satisfies `ExistsAddOfLE`. -/
 theorem existsUnique_zpow_mul_mem_Ico [ExistsAddOfLE K] {r u a : K} (hr : 1 < r) (hu : 0 < u)
     (ha : 0 < a) : ∃! n : ℤ, r ^ n * u ∈ Set.Ico a (r * a) := by
-  have hr₀ := zero_lt_one.trans hr
-  -- Two exponents that satisfy the bounds differ by less than one.
-  have hle {m n : ℤ} (hm : r ^ m * u < r * a) (hn : a ≤ r ^ n * u) : m ≤ n := by
-    have h : r ^ m * u < r ^ (n + 1) * u := by
-      rw [zpow_add_one₀ hr₀.ne', mul_comm _ r, mul_assoc]
-      exact hm.trans_le (mul_le_mul_of_nonneg_left hn hr₀.le)
-    exact Int.lt_add_one_iff.mp
-      ((zpow_lt_zpow_iff_right₀ hr).mp (lt_of_mul_lt_mul_right h hu.le))
-  obtain ⟨n, hn⟩ := exists_mem_Ioc_zpow (div_pos ha hu) hr
-  refine ⟨n + 1, ⟨(div_le_iff₀ hu).mp hn.2, ?_⟩, fun m hm ↦ ?_⟩
-  · rw [zpow_add_one₀ hr₀.ne', mul_comm _ r, mul_assoc]
-    exact mul_lt_mul_of_pos_left ((lt_div_iff₀ hu).mp hn.1) hr₀
-  · refine le_antisymm (hle hm.2 ((div_le_iff₀ hu).mp hn.2)) ?_
-    exact Int.add_one_le_iff.mpr ((zpow_lt_zpow_iff_right₀ hr).mp
-      (lt_of_mul_lt_mul_right (((lt_div_iff₀ hu).mp hn.1).trans_le hm.1) hu.le))
+  let e := (Nonneg.unitsEquivPos K).symm
+  have h := existsUnique_mul_zpow_mem_Ico (a := e ⟨r, zero_lt_one.trans hr⟩)
+    (by simpa only [e, ← Units.val_lt_val, ← Nonneg.val_lt_val, Units.val_one, Nonneg.coe_one,
+      Nonneg.val_unitsEquivPos_symm_apply_val] using hr) (e ⟨u, hu⟩) (e ⟨a, ha⟩)
+  simpa only [e, Set.mem_Ico, ← Units.val_le_val, ← Units.val_lt_val, ← Nonneg.val_le_val,
+    ← Nonneg.val_lt_val, Units.val_mul, Units.val_zpow_eq_zpow_val, Nonneg.coe_mul,
+    Nonneg.coe_zpow, Nonneg.val_unitsEquivPos_symm_apply_val, mul_comm] using h
 
 /-- A nonnegative `u` whose multiples `r ^ n * u` by the powers of some `r > 1` are bounded above
 is `0`. -/
