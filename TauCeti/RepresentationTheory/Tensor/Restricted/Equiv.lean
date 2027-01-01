@@ -157,7 +157,7 @@ theorem Equiv.restrictedTensor_toIntertwiningMap
 
 /-- A family of bijective intertwiners gives a bijective map, even if finitely many
 references do not match. -/
-theorem IntertwiningMap.bijective_restrictedTensor (f : ∀ i, (ρ i).IntertwiningMap (σ i))
+theorem IntertwiningMap.restrictedTensor_bijective (f : ∀ i, (ρ i).IntertwiningMap (σ i))
     (hf : ∀ᶠ i in cofinite, f i (w i) = w' i) (hb : ∀ i, Function.Bijective (f i)) :
     Function.Bijective (IntertwiningMap.restrictedTensor hw f hf) := by
   obtain ⟨e, rfl⟩ : ∃ e : ∀ i, (ρ i).Equiv (σ i), (fun i ↦ (e i).toIntertwiningMap) = f :=
