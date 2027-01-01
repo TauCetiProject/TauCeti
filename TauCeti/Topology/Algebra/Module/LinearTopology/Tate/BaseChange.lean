@@ -15,6 +15,7 @@ import TauCeti.Algebra.Module.Projective.Complement
 import TauCeti.LinearAlgebra.Dual.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.Contraction
 import TauCeti.LinearAlgebra.TensorProduct.Tower
+import TauCeti.Topology.Algebra.LinearMapCompletion
 import TauCeti.Topology.Algebra.Nonarchimedean.LinearTopology
 
 /-!
@@ -165,19 +166,21 @@ variable (R Q) in
 noncomputable def baseChangeEquiv [Module.Projective R Q] :
     ShriekTensorCompletion R S (DiscreteDual R Q) ≃L[S] DiscreteDual S (S ⊗[R] Q) :=
   have := IsLinearTopology.continuousConstSMul S (DiscreteDual S (S ⊗[R] Q))
-  baseChangeEquivOfIsDenseInducing S ((baseChange S).toLinearMap.liftBaseChange S)
+  .fromCompletionOfIsDenseInducing
+    ⟨(baseChange S).toLinearMap.liftBaseChange S, continuous_liftBaseChange S (baseChange S)⟩
     ⟨isInducing_liftBaseChange_baseChange S, denseRange_liftBaseChange_baseChange S⟩
 
+/-- On the dense submodule `S ⊗[R] Q*`, the isomorphism `S ⊗^! Q* ≃ (S ⊗[R] Q)*` is the `S`-linear
+extension of the base change of functionals. -/
 @[simp]
-theorem baseChangeEquiv_coe_tmul_apply_tmul [Module.Projective R Q] (s t : S) (f : DiscreteDual R Q)
-    (q : Q) : baseChangeEquiv S R Q (s ⊗ₜ[R] f : S ⊗[R] DiscreteDual R Q) (t ⊗ₜ[R] q) =
-      f q • (s * t) := by
+theorem baseChangeEquiv_coe [Module.Projective R Q] (z : S ⊗[R] DiscreteDual R Q) :
+    baseChangeEquiv S R Q z = (baseChange S).toLinearMap.liftBaseChange S z := by
   simp [baseChangeEquiv]
 
 @[simp]
 theorem baseChangeEquiv_symm_baseChange [Module.Projective R Q] (f : DiscreteDual R Q) :
     (baseChangeEquiv S R Q).symm (baseChange S f) = (1 ⊗ₜ[R] f : S ⊗[R] DiscreteDual R Q) := by
-  simp [ContinuousLinearEquiv.symm_apply_eq, baseChangeEquiv]
+  simp [ContinuousLinearEquiv.symm_apply_eq]
 
 /-- The isomorphism `S ⊗^! Q* ≃ (S ⊗[R] Q)*` is natural in `Q`. -/
 theorem baseChangeEquiv_baseChange_dualMap {Q' : Type*} [AddCommGroup Q'] [Module R Q']
@@ -188,7 +191,7 @@ theorem baseChangeEquiv_baseChange_dualMap {Q' : Type*} [AddCommGroup Q'] [Modul
   have h : (baseChangeEquiv S R Q : _ →L[S] _) ∘L ShriekTensorCompletion.baseChange S (dualMap φ) =
       dualMap (φ.baseChange S) ∘L (baseChangeEquiv S R Q' : _ →L[S] _) := by
     ext f : 1
-    simp [baseChangeEquiv, dualMap_baseChange]
+    simp [dualMap_baseChange]
   exact DFunLike.congr_fun h x
 
 end Projective
@@ -211,13 +214,28 @@ noncomputable def baseChangeProdDiscreteDualEquiv (P : Type*) [AddCommGroup P] [
   (baseChangeProd S R P (DiscreteDual R Q)).trans
     ((baseChangeDiscreteEquiv S R P).prodCongr (DiscreteDual.baseChangeEquiv S R Q))
 
+/-- The components of `baseChangeProdDiscreteDualEquiv` are the base changes of the two projections,
+followed by the isomorphisms for the discrete module `P` and for the dual `Q*`. -/
 @[simp]
-theorem baseChangeProdDiscreteDualEquiv_coe_tmul {P : Type*} [AddCommGroup P] [Module R P]
-    [TopologicalSpace P] [DiscreteTopology P] [Module.Projective R Q] (s : S) (p : P)
-    (f : DiscreteDual R Q) :
-    baseChangeProdDiscreteDualEquiv S R Q P (s ⊗ₜ[R] (p, f) : S ⊗[R] (P × DiscreteDual R Q)) =
-      (s ⊗ₜ[R] p, s • DiscreteDual.baseChange S f) := by
-  simp [baseChangeProdDiscreteDualEquiv, DiscreteDual.baseChangeEquiv]
+theorem baseChangeProdDiscreteDualEquiv_apply {P : Type*} [AddCommGroup P] [Module R P]
+    [TopologicalSpace P] [DiscreteTopology P] [Module.Projective R Q]
+    (x : ShriekTensorCompletion R S (P × DiscreteDual R Q)) :
+    baseChangeProdDiscreteDualEquiv S R Q P x =
+      (baseChangeDiscreteEquiv S R P (ShriekTensorCompletion.baseChange S (.fst R P _) x),
+        DiscreteDual.baseChangeEquiv S R Q
+          (ShriekTensorCompletion.baseChange S (.snd R P _) x)) := by
+  simp [baseChangeProdDiscreteDualEquiv]
+
+/-- The inverse of `baseChangeProdDiscreteDualEquiv` is induced by the two inclusions. -/
+@[simp]
+theorem baseChangeProdDiscreteDualEquiv_symm_apply {P : Type*} [AddCommGroup P] [Module R P]
+    [TopologicalSpace P] [DiscreteTopology P] [Module.Projective R Q]
+    (y : (S ⊗[R] P) × DiscreteDual S (S ⊗[R] Q)) :
+    (baseChangeProdDiscreteDualEquiv S R Q P).symm y =
+      ShriekTensorCompletion.baseChange S (.inl R P _) ((baseChangeDiscreteEquiv S R P).symm y.1) +
+        ShriekTensorCompletion.baseChange S (.inr R P _)
+          ((DiscreteDual.baseChangeEquiv S R Q).symm y.2) := by
+  simp [baseChangeProdDiscreteDualEquiv]
 
 /-- The completed base change of an elementary Tate module is an elementary Tate module. -/
 theorem IsElementaryTate.baseChange (h : IsElementaryTate R M) :

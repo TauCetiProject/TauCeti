@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.HahnSeries.TensorProduct
 public import TauCeti.RingTheory.LaurentSeries.Lattice
 public import TauCeti.Topology.Algebra.Module.LinearTopology.ShriekTensorCompletion.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
-import TauCeti.RingTheory.HahnSeries.Multiplication
+import TauCeti.Topology.Algebra.LinearMapCompletion
 import TauCeti.Topology.Algebra.Nonarchimedean.LinearTopology
 
 /-!
@@ -16,10 +17,10 @@ import TauCeti.Topology.Algebra.Nonarchimedean.LinearTopology
 
 Let `S` be a commutative algebra over a commutative ring `R` and `V` an `R`-module. Taking the
 coefficients in `S ⊗[R] V` gives an `S`-linear map `S ⊗[R] V((t)) → (S ⊗[R] V)((t))`,
-`s ⊗ ∑ vₙ tⁿ ↦ ∑ (s ⊗ vₙ) tⁿ`. It need not be bijective, but it is dense and induces the topology of
-the source: the preimage of the lattice `U_a(S ⊗[R] V)` of series vanishing below `a` is the image
-of `S ⊗[R] U_a(V)`. Hence for discrete `S` it extends to an isomorphism from the completed base
-change:
+`s ⊗ ∑ vₙ tⁿ ↦ ∑ (s ⊗ vₙ) tⁿ`, which is `HahnModule.baseChangeLinearMap`. It need not be bijective,
+but its range is dense and it induces the topology of the source: the preimage of the lattice
+`U_a(S ⊗[R] V)` of series vanishing below `a` is the image of `S ⊗[R] U_a(V)`. Hence for discrete
+`S` it extends to an isomorphism from the completed base change:
 
 `S ⊗^! V((t)) ≃ (S ⊗[R] V)((t))`.
 
@@ -31,12 +32,11 @@ this describes its base change.
 
 ## Main definitions
 
-* `TauCeti.HahnModule.ofTensorProduct R S V`: the map `S ⊗[R] V((t)) → (S ⊗[R] V)((t))`.
 * `TauCeti.HahnModule.baseChangeEquiv R S V`: the isomorphism `S ⊗^! V((t)) ≃ (S ⊗[R] V)((t))`.
 
 ## Main results
 
-* `TauCeti.HahnModule.comap_ofTensorProduct_lattice`: the preimage of a lattice.
+* `TauCeti.HahnModule.comap_baseChangeLinearMap_lattice`: the preimage of a lattice.
 * `TauCeti.HahnModule.baseChangeEquiv_baseChange_hahnModuleMap`: naturality in `V`.
 * `TauCeti.HahnModule.baseChangeEquiv_baseChange_smul`: the base change of multiplication by a
   Laurent series `f` over `R` is multiplication by the image of `f` over `S`.
@@ -57,72 +57,20 @@ namespace TauCeti.HahnModule
 
 open ShriekTensorCompletion
 
-variable (R S V : Type*) [CommRing R] [CommRing S] [Algebra R S] [AddCommGroup V] [Module R V]
-
-/-- The `S`-linear map `S ⊗[R] V((t)) → (S ⊗[R] V)((t))`, `s ⊗ ∑ vₙ tⁿ ↦ ∑ (s ⊗ vₙ) tⁿ`. -/
-def ofTensorProduct : S ⊗[R] HahnModule ℤ R V →ₗ[S] HahnModule ℤ S (S ⊗[R] V) :=
-  (ofLinearEquiv S).toLinearMap ∘ₗ ((ofLinearEquiv R).symm.toLinearMap ∘ₗ
-    (TensorProduct.mk R S V 1).hahnModuleMap.toLinearMap).liftBaseChange S
-
-variable {R S V}
-
-@[simp]
-theorem coeff_ofTensorProduct_tmul (s : S) (x : HahnModule ℤ R V) (n : ℤ) :
-    ((of S).symm (ofTensorProduct R S V (s ⊗ₜ[R] x))).coeff n = s ⊗ₜ ((of R).symm x).coeff n := by
-  simp [ofTensorProduct, smul_tmul']
-
-@[simp]
-theorem ofTensorProduct_tmul_single (s : S) (n : ℤ) (v : V) :
-    ofTensorProduct R S V (s ⊗ₜ[R] of R (single n v)) = of S (single n (s ⊗ₜ[R] v)) := by
-  ext m
-  by_cases h : m = n <;> simp [h]
-
-/-- The map `ofTensorProduct` is semilinear for the actions of Laurent series over `R` and over
-`S`. -/
-theorem ofTensorProduct_tmul_smul (s : S) (f : R⸨X⸩) (x : HahnModule ℤ R V) :
-    ofTensorProduct R S V (s ⊗ₜ[R] (f • x)) =
-      mapRingHom (algebraMap R S) f • ofTensorProduct R S V (s ⊗ₜ[R] x) := by
-  ext n
-  have hf : (mapRingHom (algebraMap R S) f).support ⊆ f.support :=
-    fun i hi h ↦ hi (by simp [h])
-  have hx : (of S).symm (ofTensorProduct R S V (s ⊗ₜ[R] x)) =
-      ((of R).symm x).map (TensorProduct.mk R S V s) := by
-    ext
-    simp
-  have h := congr(((of R).symm $(map_smul_linearMap (TensorProduct.mk R S V s) f x)).coeff n)
-  rw [_root_.HahnModule.coeff_smul] at h
-  rw [coeff_ofTensorProduct_tmul, coeff_smul_left f.isPWO_support hf]
-  simp only [hx]
-  simpa [smul_tmul', Algebra.smul_def] using h
-
-variable (R V) in
-/-- The monomial map `v ↦ v tⁿ` as a linear map to `V((t))`. -/
-private def monomial (n : ℤ) : V →ₗ[R] HahnModule ℤ R V :=
-  (ofLinearEquiv R).toLinearMap ∘ₗ single.linearMap n
-
-private theorem monomial_apply (n : ℤ) (v : V) : monomial R V n v = of R (single n v) := by
-  simp only [monomial, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, ofLinearEquiv_apply]
-  -- The linear map `HahnSeries.single.linearMap n` is by definition given by `HahnSeries.single n`.
-  rfl
+variable {R S V : Type*} [CommRing R] [CommRing S] [Algebra R S] [AddCommGroup V] [Module R V]
 
 /-- Modulo the image of `S ⊗ U_a(V)`, an element of `S ⊗ V((t))` is determined by finitely many
 coefficients of its image in `(S ⊗ V)((t))`. -/
 private theorem exists_forall_sub_sum_mem (a : ℤ) (z : S ⊗[R] HahnModule ℤ R V) :
-    ∃ b : ℤ, ∀ c ≤ b, z - ∑ n ∈ Finset.Ico c a, (monomial R V n).lTensor S
-        (((of S).symm (ofTensorProduct R S V z)).coeff n) ∈
+    ∃ b : ℤ, ∀ c ≤ b, z - ∑ n ∈ Finset.Ico c a, (singleLinearMap R V n).lTensor S
+        (((of S).symm (baseChangeLinearMap ℤ R S V z)).coeff n) ∈
       LinearMap.ker (TensorProduct.map (⊥ : Submodule R S).mkQ (lattice R V a).mkQ) := by
   induction z with
   | tmul s x =>
     refine ⟨((of R).symm x).order, fun c hc ↦ ?_⟩
-    have hx : x - ∑ n ∈ Finset.Ico c a, of R (single n (((of R).symm x).coeff n)) ∈
-        lattice R V a := by
-      have h := LaurentSeries.sub_sum_single_mem_lattice (R := R)
-        (LaurentSeries.mem_lattice_iff.2 fun n hn ↦ coeff_eq_zero_of_lt_order (hn.trans_le hc)) a
-      refine (mem_lattice_iff R V).2 fun n hn ↦ ?_
-      simpa [← ofLinearEquiv_apply, ← ofLinearEquiv_symm_apply] using
-        LaurentSeries.mem_lattice_iff.1 h n hn
-    simp only [coeff_ofTensorProduct_tmul, LinearMap.lTensor_tmul, monomial_apply, ← tmul_sum,
-      ← tmul_sub]
+    have hx := sub_sum_single_mem_lattice (lattice_antitone R V hc (mem_lattice_order R V x)) a
+    simp only [coeff_baseChangeLinearMap_tmul, LinearMap.lTensor_tmul, singleLinearMap_apply,
+      ← tmul_sum, ← tmul_sub]
     rw [LinearMap.mem_ker, map_tmul, Submodule.mkQ_apply (lattice R V a),
       (Submodule.Quotient.mk_eq_zero _).2 hx, tmul_zero]
   | add x y hx hy =>
@@ -136,8 +84,8 @@ private theorem exists_forall_sub_sum_mem (a : ℤ) (z : S ⊗[R] HahnModule ℤ
 
 /-- The preimage of the lattice `U_a(S ⊗[R] V)` in `S ⊗[R] V((t))` is the kernel of the map to
 `(S / 0) ⊗[R] (V((t)) / U_a(V))`, that is, the image of `S ⊗[R] U_a(V)`. -/
-theorem comap_ofTensorProduct_lattice (a : ℤ) :
-    ((lattice S (S ⊗[R] V) a).comap (ofTensorProduct R S V)).restrictScalars R =
+theorem comap_baseChangeLinearMap_lattice (a : ℤ) :
+    ((lattice S (S ⊗[R] V) a).comap (baseChangeLinearMap ℤ R S V)).restrictScalars R =
       LinearMap.ker (TensorProduct.map (⊥ : Submodule R S).mkQ (lattice R V a).mkQ) := by
   refine le_antisymm (fun z hz ↦ ?_) (TensorProduct.ker_map_mkQ_le_iff.2 ⟨?_, fun s x hx ↦ ?_⟩)
   · obtain ⟨b, hb⟩ := exists_forall_sub_sum_mem a z
@@ -150,13 +98,13 @@ theorem comap_ofTensorProduct_lattice (a : ℤ) :
     simp [(mem_lattice_iff R V).1 hx n hn]
 
 /-- The range of `S ⊗[R] V((t)) → (S ⊗[R] V)((t))` is dense. -/
-theorem denseRange_ofTensorProduct : DenseRange (ofTensorProduct R S V) := by
+theorem denseRange_baseChangeLinearMap : DenseRange (baseChangeLinearMap ℤ R S V) := by
   refine (dense_span_single S (S ⊗[R] V)).mono (Submodule.span_le
-    (p := LinearMap.range (ofTensorProduct R S V)).2 ?_)
+    (p := LinearMap.range (baseChangeLinearMap ℤ R S V)).2 ?_)
   rintro _ ⟨⟨n, w⟩, rfl⟩
-  refine ⟨(monomial R V n).lTensor S w, ?_⟩
+  refine ⟨(singleLinearMap R V n).lTensor S w, ?_⟩
   induction w with
-  | tmul s v => simp [monomial_apply]
+  | tmul s v => simp
   | add x y hx hy => simp_all
 
 section Topology
@@ -166,31 +114,31 @@ open scoped ShriekTensorCompletion
 variable [TopologicalSpace S] [DiscreteTopology S]
 
 /-- For discrete `S`, the topology of `S ⊗[R] V((t))` is induced from `(S ⊗[R] V)((t))`. -/
-theorem isInducing_ofTensorProduct : IsInducing (ofTensorProduct R S V) := by
+theorem isInducing_baseChangeLinearMap : IsInducing (baseChangeLinearMap ℤ R S V) := by
   refine IsTopologicalAddGroup.isInducing_iff_nhds_zero.2 ?_
   refine HasBasis.eq_of_same_basis (p := fun _ : ℤ ↦ True)
-    (s := fun a ↦ ofTensorProduct R S V ⁻¹' lattice S (S ⊗[R] V) a) ?_ ?_
+    (s := fun a ↦ baseChangeLinearMap ℤ R S V ⁻¹' lattice S (S ⊗[R] V) a) ?_ ?_
   · refine (hasBasis_nhds_zero_tensorProduct R S (HahnModule ℤ R V)).to_hasBasis
       (fun ⟨U, T⟩ ⟨_, hT⟩ ↦ ?_) fun a _ ↦ ⟨(⊥, lattice R V a),
-        ⟨isOpen_discrete _, isOpen_lattice R V a⟩, (comap_ofTensorProduct_lattice a).ge⟩
+        ⟨isOpen_discrete _, isOpen_lattice R V a⟩, (comap_baseChangeLinearMap_lattice a).ge⟩
     obtain ⟨a, -, ha⟩ := (hasBasis_nhds_zero_lattice R V).mem_iff.1 (hT.mem_nhds T.zero_mem)
-    exact ⟨a, trivial, (comap_ofTensorProduct_lattice a).le.trans
+    exact ⟨a, trivial, (comap_baseChangeLinearMap_lattice a).le.trans
       (TensorProduct.ker_map_mkQ_mono bot_le ha)⟩
-  · simpa using (hasBasis_nhds_zero_lattice S (S ⊗[R] V)).comap (ofTensorProduct R S V)
+  · simpa using (hasBasis_nhds_zero_lattice S (S ⊗[R] V)).comap (baseChangeLinearMap ℤ R S V)
 
 variable (R S V) in
 /-- For discrete `S`, the completed base change of `V((t))` is `(S ⊗[R] V)((t))`. -/
 def baseChangeEquiv :
     ShriekTensorCompletion R S (HahnModule ℤ R V) ≃L[S] HahnModule ℤ S (S ⊗[R] V) :=
   have := IsLinearTopology.continuousConstSMul S (HahnModule ℤ S (S ⊗[R] V))
-  baseChangeEquivOfIsDenseInducing (N := HahnModule ℤ S (S ⊗[R] V)) S (ofTensorProduct R S V)
-    ⟨isInducing_ofTensorProduct, denseRange_ofTensorProduct⟩
+  .fromCompletionOfIsDenseInducing (F := HahnModule ℤ S (S ⊗[R] V))
+    ⟨baseChangeLinearMap ℤ R S V, isInducing_baseChangeLinearMap.continuous⟩
+    ⟨isInducing_baseChangeLinearMap, denseRange_baseChangeLinearMap⟩
 
 @[simp]
 theorem baseChangeEquiv_coe (z : S ⊗[R] HahnModule ℤ R V) :
-    baseChangeEquiv R S V z = ofTensorProduct R S V z :=
-  have := IsLinearTopology.continuousConstSMul S (HahnModule ℤ S (S ⊗[R] V))
-  baseChangeEquivOfIsDenseInducing_coe S _ _ z
+    baseChangeEquiv R S V z = baseChangeLinearMap ℤ R S V z := by
+  simp [baseChangeEquiv]
 
 @[simp]
 theorem baseChangeEquiv_symm_single (n : ℤ) (s : S) (v : V) :
@@ -220,7 +168,7 @@ theorem baseChangeEquiv_baseChange_smul (f : R⸨X⸩)
       (mapRingHom (algebraMap R S) f • .id S _) ∘L
         (baseChangeEquiv R S V).toContinuousLinearMap := by
     ext x n
-    simp [ofTensorProduct_tmul_smul]
+    simp [baseChangeLinearMap_tmul_smul]
   exact DFunLike.congr_fun h x
 
 end Topology

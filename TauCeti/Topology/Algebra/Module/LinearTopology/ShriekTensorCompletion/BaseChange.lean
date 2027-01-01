@@ -12,7 +12,6 @@ import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.Topology.Algebra.LinearMapCompletion
-import TauCeti.Topology.Algebra.LinearTopology
 import TauCeti.Topology.Algebra.Module.LinearTopology.Completion
 import TauCeti.Topology.Algebra.Nonarchimedean.LinearTopology
 
@@ -43,8 +42,6 @@ topologized, and the transitivity `T ⊗^!_S (S ⊗^!_R M) ≃ T ⊗^!_R M`.
 * `TauCeti.ShriekTensorCompletion.baseChangeProd`: base change commutes with binary products.
 * `TauCeti.ShriekTensorCompletion.baseChangeDiscreteEquiv`: for discrete `S` and `M`, the base
   change is `S ⊗[R] M`.
-* `TauCeti.ShriekTensorCompletion.baseChangeEquivOfIsDenseInducing`: a complete Hausdorff module
-  in which `S ⊗[R] M` is dense, with the induced topology, is the completed base change.
 * `TauCeti.ShriekTensorCompletion.liftBaseChangeEquiv`: the universal property.
 * `TauCeti.ShriekTensorCompletion.lid`: the identity law.
 * `TauCeti.ShriekTensorCompletion.cancelBaseChange`: transitivity.
@@ -158,7 +155,7 @@ theorem smul_coe_tmul [ContinuousConstSMul A V] (a : A) (v : V) (w : W) :
 
 /-- An induced map is linear for scalar actions on the first factors with which the map of the first
 factors is compatible. -/
-theorem map_smul_left_of_forall {V' W' : Type*} [AddCommGroup V'] [Module R V'] [Module A V']
+theorem map_apply_smul_of_map_smul {V' W' : Type*} [AddCommGroup V'] [Module R V'] [Module A V']
     [SMulCommClass R A V'] [TopologicalSpace V'] [AddCommGroup W'] [Module R W']
     [TopologicalSpace W'] [ContinuousConstSMul A V] [ContinuousConstSMul A V'] {f : V →L[R] V'}
     (a : A) (hf : ∀ v, f (a • v) = a • f v) (g : W →L[R] W') (x : ShriekTensorCompletion R V W) :
@@ -179,7 +176,7 @@ variable (S : Type*) {R M N P : Type*} [CommRing R] [Ring S] [Algebra R S] [Topo
 noncomputable def baseChange (f : M →L[R] N) :
     ShriekTensorCompletion R S M →L[S] ShriekTensorCompletion R S N where
   __ := map (.id R S) f
-  map_smul' a := map_smul_left_of_forall a (by simp) f
+  map_smul' a := map_apply_smul_of_map_smul a (by simp) f
 
 /-- The completed base change of `f` is the map induced by the identity of `S` and `f`. -/
 theorem baseChange_apply (f : M →L[R] N) (x : ShriekTensorCompletion R S M) :
@@ -266,18 +263,22 @@ noncomputable def baseChangeProd : ShriekTensorCompletion R S (M × N) ≃L[S]
   map_smul' a x := by
     simp [← baseChange_apply]
 
+private theorem baseChangeProd_eq_prodRight (x : ShriekTensorCompletion R S (M × N)) :
+    baseChangeProd S R M N x = prodRight R S M N x := (rfl)
+
 @[simp]
 theorem baseChangeProd_apply (x : ShriekTensorCompletion R S (M × N)) :
     baseChangeProd S R M N x =
-      (baseChange S (.fst R M N) x, baseChange S (.snd R M N) x) :=
-  prodRight_apply x
+      (baseChange S (.fst R M N) x, baseChange S (.snd R M N) x) := by
+  rw [baseChangeProd_eq_prodRight, prodRight_apply, baseChange_apply, baseChange_apply]
 
 @[simp]
 theorem baseChangeProd_symm_apply
     (x : ShriekTensorCompletion R S M × ShriekTensorCompletion R S N) :
     (baseChangeProd S R M N).symm x =
-      baseChange S (.inl R M N) x.1 + baseChange S (.inr R M N) x.2 :=
-  prodRight_symm_apply x
+      baseChange S (.inl R M N) x.1 + baseChange S (.inr R M N) x.2 := by
+  rw [ContinuousLinearEquiv.symm_apply_eq, baseChangeProd_eq_prodRight, baseChange_apply,
+    baseChange_apply, ← prodRight_symm_apply, ContinuousLinearEquiv.apply_symm_apply]
 
 end Functor
 
@@ -303,38 +304,10 @@ theorem baseChangeDiscreteEquiv_apply
 
 @[simp]
 theorem baseChangeDiscreteEquiv_symm_apply
-    (z : S ⊗[R] M) : (baseChangeDiscreteEquiv S R M).symm z = z :=
-  discreteEquiv_symm_apply z
+    (z : S ⊗[R] M) : (baseChangeDiscreteEquiv S R M).symm z = z := by
+  rw [ContinuousLinearEquiv.symm_apply_eq, baseChangeDiscreteEquiv_apply, discreteEquiv_coe]
 
 end Discrete
-
-section IsDenseInducing
-
-variable (S : Type*) {R M N : Type*} [CommRing R] [Ring S] [Algebra R S] [TopologicalSpace S]
-  [ContinuousConstSMul S S] [AddCommGroup M] [Module R M] [TopologicalSpace M] [AddCommGroup N]
-  [Module S N] [UniformSpace N] [IsUniformAddGroup N] [ContinuousConstSMul S N] [CompleteSpace N]
-  [T0Space N]
-
-/-- A complete Hausdorff `S`-module `N` with a dense inducing `S`-linear map `S ⊗[R] M → N` is the
-completed base change of `M`. -/
-noncomputable def baseChangeEquivOfIsDenseInducing (g : S ⊗[R] M →ₗ[S] N) (hg : IsDenseInducing g) :
-    ShriekTensorCompletion R S M ≃L[S] N :=
-  have := uniformContinuousConstSMul_of_continuousConstSMul S N
-  (ContinuousLinearEquiv.completionOfIsDenseInducing ⟨g, hg.continuous⟩ hg).trans
-    (Completion.continuousLinearEquivSelf S N)
-
-@[simp]
-theorem baseChangeEquivOfIsDenseInducing_coe (g : S ⊗[R] M →ₗ[S] N) (hg : IsDenseInducing g)
-    (z : S ⊗[R] M) : baseChangeEquivOfIsDenseInducing S g hg z = g z := by
-  simp [baseChangeEquivOfIsDenseInducing]
-
-@[simp]
-theorem baseChangeEquivOfIsDenseInducing_symm_apply (g : S ⊗[R] M →ₗ[S] N)
-    (hg : IsDenseInducing g) (z : S ⊗[R] M) :
-    (baseChangeEquivOfIsDenseInducing S g hg).symm (g z) = z := by
-  simp [ContinuousLinearEquiv.symm_apply_eq]
-
-end IsDenseInducing
 
 section Lift
 
@@ -417,8 +390,8 @@ theorem liftBaseChangeEquiv_apply [SeparatelyContinuousAdd M] (f : M →L[R] N) 
 @[simp]
 theorem liftBaseChangeEquiv_symm_apply [SeparatelyContinuousAdd M]
     (g : ShriekTensorCompletion R S M →L[S] N) (m : M) :
-    (liftBaseChangeEquiv S).symm g m = g (1 ⊗ₜ[R] m : S ⊗[R] M) :=
-  congrArg g (toBaseChange_apply S m)
+    (liftBaseChangeEquiv S).symm g m = g (1 ⊗ₜ[R] m : S ⊗[R] M) := by
+  simp [liftBaseChangeEquiv]
 
 /-- Extending `f` is natural in the source of `f`. -/
 theorem liftBaseChange_comp_baseChange {M' : Type*} [AddCommGroup M'] [Module R M']
@@ -444,14 +417,14 @@ noncomputable def lid [TopologicalSpace R] [DiscreteTopology R] [IsLinearTopolog
 @[simp]
 theorem lid_coe [TopologicalSpace R] [DiscreteTopology R] [IsLinearTopology R N] (z : R ⊗[R] N) :
     lid R N z = TensorProduct.lid R N z := by
-  refine (liftBaseChange_coe R (.id R N) z).trans ?_
+  rw [lid, ContinuousLinearEquiv.coe_ofContinuousLinearMap, liftBaseChange_coe]
   exact LinearMap.congr_fun (g := (TensorProduct.lid R N).toLinearMap)
     (LinearMap.ext_one_tmul fun x ↦ by simp) z
 
 @[simp]
 theorem lid_symm_apply [TopologicalSpace R] [DiscreteTopology R] [IsLinearTopology R N] (x : N) :
-    (lid R N).symm x = (1 ⊗ₜ[R] x : R ⊗[R] N) :=
-  toBaseChange_apply R x
+    (lid R N).symm x = (1 ⊗ₜ[R] x : R ⊗[R] N) := by
+  simp [ContinuousLinearEquiv.symm_apply_eq]
 
 /-- The identity law is natural. -/
 theorem lid_baseChange [TopologicalSpace R] [DiscreteTopology R] [IsLinearTopology R N]
@@ -488,14 +461,22 @@ variable (R S T M : Type*) [CommRing R] [CommRing S] [CommRing T] [Algebra R S] 
   [Algebra R T] [IsScalarTower R S T] [TopologicalSpace S] [DiscreteTopology S]
   [TopologicalSpace T] [DiscreteTopology T] [AddCommGroup M] [Module R M] [TopologicalSpace M]
 
+/-- The `S`-linear map `S ⊗^!_R M → T ⊗^!_R M`, `s ⊗ m ↦ (s • 1) ⊗ m`, whose `T`-linear extension is
+`cancelBaseChange`. -/
+private noncomputable def cancelBaseChangeAux :
+    ShriekTensorCompletion R S M →L[S] ShriekTensorCompletion R T M :=
+  liftBaseChangeOfForall S (mk R T M 1) fun P hP ↦
+    exists_isOpen_le_comap_mk R T M (P.restrictScalars R) hP
+
+private theorem cancelBaseChangeAux_coe_tmul (s : S) (m : M) :
+    cancelBaseChangeAux R S T M (s ⊗ₜ[R] m : S ⊗[R] M) = ((s • 1) ⊗ₜ[R] m : T ⊗[R] M) := by
+  simp [cancelBaseChangeAux, liftBaseChangeOfForall_coe, smul_coe_tmul]
+
 /-- Transitivity of completed base change along `R → S → T`: the isomorphism
 `T ⊗^!_S (S ⊗^!_R M) ≃ T ⊗^!_R M`, `t ⊗ (s ⊗ m) ↦ (s • t) ⊗ m`. -/
 noncomputable def cancelBaseChange :
     ShriekTensorCompletion S T (ShriekTensorCompletion R S M) ≃L[T]
       ShriekTensorCompletion R T M :=
-  let f : ShriekTensorCompletion R S M →L[S] ShriekTensorCompletion R T M :=
-    liftBaseChangeOfForall S (mk R T M 1) fun P hP ↦
-      exists_isOpen_le_comap_mk R T M (P.restrictScalars R) hP
   let g : ShriekTensorCompletion R T M →L[T]
       ShriekTensorCompletion S T (ShriekTensorCompletion R S M) :=
     liftBaseChangeOfForall T
@@ -504,15 +485,15 @@ noncomputable def cancelBaseChange :
       exists_isOpen_le_comap_mk R S M
         (((P.restrictScalars S).comap (toBaseChange T S _).toLinearMap).restrictScalars R)
         (hP.preimage (toBaseChange T S _).continuous)
-  have hf (m : M) : f (1 ⊗ₜ[R] m : S ⊗[R] M) = (1 ⊗ₜ[R] m : T ⊗[R] M) := by
-    simp [f, liftBaseChangeOfForall_coe]
   have hg (m : M) : g (1 ⊗ₜ[R] m : T ⊗[R] M) =
       (1 ⊗ₜ[S] ((1 ⊗ₜ[R] m : S ⊗[R] M) : ShriekTensorCompletion R S M) :
         T ⊗[S] ShriekTensorCompletion R S M) :=
     (liftBaseChangeOfForall_coe T _ _ _).trans (by simp)
-  have hgf : g.restrictScalars S ∘L f = toBaseChange T S (ShriekTensorCompletion R S M) := by
-    ext; simp [hf, hg]
-  .ofContinuousLinearMap (liftBaseChange T f) g (by ext; simp [hf, hg])
+  have hgf : g.restrictScalars S ∘L cancelBaseChangeAux R S T M =
+      toBaseChange T S (ShriekTensorCompletion R S M) := by
+    ext; simp [cancelBaseChangeAux_coe_tmul, hg]
+  .ofContinuousLinearMap (liftBaseChange T (cancelBaseChangeAux R S T M)) g
+    (by ext; simp [cancelBaseChangeAux_coe_tmul, hg])
     (continuousLinearMap_ext_baseChange fun x ↦ by simpa using DFunLike.congr_fun hgf x)
 
 variable {R S T M}
@@ -524,9 +505,9 @@ theorem cancelBaseChange_coe_tmul_coe (t : T) (z : S ⊗[R] M) :
     cancelBaseChange R S T M (t ⊗ₜ[S] (z : ShriekTensorCompletion R S M) :
       T ⊗[S] ShriekTensorCompletion R S M) =
       AlgebraTensorModule.cancelBaseChange R S T T M (t ⊗ₜ[S] z) := by
-  refine (liftBaseChange_coe T _ _).trans ?_
+  rw [cancelBaseChange, ContinuousLinearEquiv.coe_ofContinuousLinearMap, liftBaseChange_coe]
   induction z with
-  | tmul s m => simp [smul_coe_tmul, liftBaseChangeOfForall_coe]
+  | tmul s m => simp [cancelBaseChangeAux_coe_tmul, smul_coe_tmul]
   | add x y hx hy => simp_all [Completion.coe_add, tmul_add]
 
 @[simp]

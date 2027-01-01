@@ -49,6 +49,11 @@ coefficient ring (`HahnSeries.baseChangeAlgEquiv`). If `S` is a finite `R`-algeb
 finite over `R⟦Γ⟧` (`HahnSeries.finite_mapRingHom_algebraMap`), so it is Artinian when `R` is a
 field and `Γ` is a linearly ordered group (`HahnSeries.isArtinianRing_of_finite`).
 
+Extending the coefficient ring of module-valued series is a different map: for an `R`-algebra `S`,
+`HahnModule.baseChangeLinearMap` is the `S`-linear map
+`S ⊗[R] HahnModule Γ R V → HahnModule Γ S (S ⊗[R] V)` which sends `s ⊗ x` to the series with
+coefficients `s ⊗ x_g`. It is semilinear for the actions of Hahn series over `R` and over `S`.
+
 ## References
 
 * E. Frenkel, *Langlands Correspondence for Loop Groups*, §1.3.1, for tensor currents and
@@ -345,6 +350,52 @@ theorem tensorProductToHahnModule_int_surjective_iff [Module.Free R V] :
     exact tensorProductToHahnModule_surjective
 
 end Ring
+
+section BaseChange
+
+variable (Γ R S V : Type*) [PartialOrder Γ] [CommSemiring R] [CommSemiring S] [Algebra R S]
+  [AddCommMonoid V] [Module R V]
+
+/-- **Coefficient extension of module-valued Hahn series**: the `S`-linear map
+`S ⊗[R] HahnModule Γ R V → HahnModule Γ S (S ⊗[R] V)` sending `s ⊗ x` to the series with
+coefficients `s ⊗ x_g`. -/
+def baseChangeLinearMap : S ⊗[R] HahnModule Γ R V →ₗ[S] HahnModule Γ S (S ⊗[R] V) :=
+  (ofLinearEquiv S).toLinearMap ∘ₗ
+    (mapLinearMap (TensorProduct.mk R S V 1) ∘ₗ (ofLinearEquiv R).symm.toLinearMap).liftBaseChange S
+
+variable {Γ R S V}
+
+@[simp]
+theorem coeff_baseChangeLinearMap_tmul (s : S) (x : HahnModule Γ R V) (g : Γ) :
+    ((of S).symm (baseChangeLinearMap Γ R S V (s ⊗ₜ[R] x))).coeff g =
+      s ⊗ₜ ((of R).symm x).coeff g := by
+  simp [baseChangeLinearMap, smul_tmul']
+
+@[simp]
+theorem baseChangeLinearMap_tmul_single (s : S) (g : Γ) (v : V) :
+    baseChangeLinearMap Γ R S V (s ⊗ₜ[R] of R (single g v)) = of S (single g (s ⊗ₜ[R] v)) := by
+  ext h
+  by_cases hh : h = g <;> simp [hh]
+
+/-- Coefficient extension is semilinear for the actions of Hahn series over `R` and over `S`. -/
+theorem baseChangeLinearMap_tmul_smul [AddCommMonoid Γ] [IsOrderedCancelAddMonoid Γ] (s : S)
+    (f : HahnSeries Γ R) (x : HahnModule Γ R V) :
+    baseChangeLinearMap Γ R S V (s ⊗ₜ[R] (f • x)) =
+      mapRingHom (algebraMap R S) f • baseChangeLinearMap Γ R S V (s ⊗ₜ[R] x) := by
+  ext g
+  have hf : (mapRingHom (algebraMap R S) f).support ⊆ f.support :=
+    fun i hi h ↦ hi (by simp [h])
+  have hx : (of S).symm (baseChangeLinearMap Γ R S V (s ⊗ₜ[R] x)) =
+      ((of R).symm x).map (TensorProduct.mk R S V s) := by
+    ext
+    simp
+  have h := congr(((of R).symm $(map_smul_linearMap (TensorProduct.mk R S V s) f x)).coeff g)
+  rw [coeff_smul] at h
+  rw [coeff_baseChangeLinearMap_tmul, coeff_smul_left f.isPWO_support hf]
+  simp only [hx]
+  simpa [smul_tmul', Algebra.smul_def] using h
+
+end BaseChange
 
 end HahnModule
 

@@ -156,9 +156,9 @@ variable (ι k) in
 /-- **Completed Laurent series over the coordinate algebra `A` are the completed tensor product
 `k((t)) ⊗^! A`**, by the continuous extension of `f ⊗ a ↦ a f`. -/
 def shriekTensorEquiv : ShriekTensorCompletion k (HahnModule ℤ k k) 𝒜 ≃L[k] ℱ :=
-  (ContinuousLinearEquiv.completionOfIsDenseInducing
+  .fromCompletionOfIsDenseInducing
     ⟨ofTensorProduct ι k, (isDenseInducing_ofTensorProduct ι k).continuous⟩
-      (isDenseInducing_ofTensorProduct ι k)).trans (Completion.continuousLinearEquivSelf k ℱ)
+    (isDenseInducing_ofTensorProduct ι k)
 
 /-- On the algebraic tensor product the identification is the comparison `f ⊗ a ↦ a f`. -/
 @[simp]
