@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
+public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
 public import TauCeti.Combinatorics.SimpleGraph.Reconstruction.NashWilliams
 import TauCeti.Combinatorics.SimpleGraph.Counting
+import TauCeti.Combinatorics.SimpleGraph.CycleGraph
 import TauCeti.Data.Nat.Factorial.Basic
 
 /-!
@@ -30,6 +32,9 @@ the second criterion applies, since `G` has at least one automorphism.
 `2 * n ! ≤ n * n ^ (n - 1) = n ^ n` (`Nat.factorial_le_pow_sub_one`), so Müller's condition
 holds. If `n ≤ 1`, then `G` has no edge.
 
+*Example.* The cycle `C₄` has four vertices and four edges, and `4 * 3 < 4 * 4`, so Lovász's
+theorem applies to it. For the cycles `C_n` with `n ≥ 5` Lovász's condition fails.
+
 ## Main statements
 
 * `SimpleGraph.isEdgeReconstructible_of_card_mul_sub_one_lt`: **Lovász's theorem**, a graph with
@@ -38,6 +43,8 @@ holds. If `n ≤ 1`, then `G` has no edge.
   `2 * n ! < 2 ^ e(G)` is edge-reconstructible.
 * `SimpleGraph.isEdgeReconstructible_of_card_mul_logb_lt`: **Müller's bound**, a graph with
   `n * logb 2 n < e(G)` is edge-reconstructible.
+* `SimpleGraph.isEdgeReconstructible_cycleGraph_four`: the cycle `C₄` is edge-reconstructible, by
+  Lovász's theorem.
 
 ## References
 
@@ -98,5 +105,15 @@ theorem isEdgeReconstructible_of_card_mul_logb_lt {G : SimpleGraph V}
     calc 2 * n.factorial ≤ n * n ^ (n - 1) := Nat.mul_le_mul (by omega) n.factorial_le_pow_sub_one
       _ = n ^ n := by rw [← pow_succ', Nat.sub_add_cancel hn.le]
   exact hfac.trans_lt (by exact_mod_cast hpow)
+
+/-! ### Example -/
+
+/-- The cycle `C₄` is edge-reconstructible: its four vertices and four edges satisfy Lovász's
+condition `4 * 3 < 4 * 4`. -/
+theorem isEdgeReconstructible_cycleGraph_four : (cycleGraph 4).IsEdgeReconstructible := by
+  refine isEdgeReconstructible_of_card_mul_sub_one_lt ?_
+  rw [← coe_edgeFinset, Set.ncard_coe_finset, card_edgeFinset_cycleGraph (by norm_num),
+    Nat.card_eq_fintype_card, Fintype.card_fin]
+  norm_num
 
 end SimpleGraph
