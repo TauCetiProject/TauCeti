@@ -40,6 +40,8 @@ to `K` and to `κ`, are geometrically connected; other fibers of `Spec A → Spe
   commutative when `O → K` is injective.
 * `TauCeti.IntegralModel.SmoothModel.integralPoints`: the subgroup of `G(K)` of integral points,
   with membership criterion `SmoothModel.mem_integralPoints_iff`.
+* `TauCeti.IntegralModel.SmoothModel.integralPoints_eq_map`: the integral points are the image of
+  those of the coordinate algebra.
 * `TauCeti.IntegralModel.SmoothModel.exists_forall_smul_apply_mem_range`: when `K` is the total
   ring of fractions of `O`, functions on `G` have bounded denominators on the integral points.
 * `TauCeti.IntegralModel.SmoothModel.Hom`: morphisms of models, at most one between two models
@@ -164,19 +166,29 @@ theorem integralPointsHom_apply (x : WithConv (𝒢.coord →ₐ[O] O)) (a : �
   rw [integralPointsHom, MonoidHom.comp_apply, BialgHom.mapDomain_apply_apply,
     FiniteTypeCommHopfAlgCat.toBialgHom_inv_hom_apply, AlgHom.pointsBaseChange_apply_tmul, one_mul]
 
-/-- The range of `𝒢(O) → G(K)` is the subgroup of integral points. -/
-theorem range_integralPointsHom : 𝒢.integralPointsHom.range = 𝒢.integralPoints := by
+/-- The integral points of `𝒢` are the image of the integral points of the coordinate algebra under
+the identification of the generic fiber of `𝒢` with `G`. -/
+theorem integralPoints_eq_map :
+    𝒢.integralPoints = (IntegralModel.integralPoints O K 𝒢.coord).map
+      (BialgHom.mapDomain (FiniteTypeCommHopfAlgCat.toBialgHom 𝒢.genericFiberIso.inv)) := by
   let e : WithConv (H →ₐ[K] K) ≃* WithConv (K ⊗[O] 𝒢.coord →ₐ[K] K) :=
     BialgEquiv.mapDomainMulEquiv (CommHopfAlgCat.ofIso ((ObjectProperty.ι _).mapIso
       𝒢.genericFiberIso))
   have he : e.toMonoidHom =
-      BialgHom.mapDomain (FiniteTypeCommHopfAlgCat.toBialgHom 𝒢.genericFiberIso.hom) :=
-    MonoidHom.ext (BialgEquiv.mapDomainMulEquiv_apply _)
+      BialgHom.mapDomain (FiniteTypeCommHopfAlgCat.toBialgHom 𝒢.genericFiberIso.hom) := by
+    rw [← FiniteTypeCommHopfAlgCat.toBialgHom_ofIso_ι_mapIso]
+    exact MonoidHom.ext (BialgEquiv.mapDomainMulEquiv_apply _)
   have he' : e.symm.toMonoidHom =
-      BialgHom.mapDomain (FiniteTypeCommHopfAlgCat.toBialgHom 𝒢.genericFiberIso.inv) :=
-    MonoidHom.ext (BialgEquiv.mapDomainMulEquiv_symm_apply _)
-  rw [integralPointsHom, ← he', ← MonoidHom.map_range, ← IntegralModel.integralPoints_def,
-    ← Subgroup.comap_equiv_eq_map_symm', he, integralPoints_def]
+      BialgHom.mapDomain (FiniteTypeCommHopfAlgCat.toBialgHom 𝒢.genericFiberIso.symm.hom) := by
+    rw [← FiniteTypeCommHopfAlgCat.toBialgHom_ofIso_ι_mapIso]
+    -- By definition, `CommHopfAlgCat.ofIso` takes the inverse isomorphism to the inverse.
+    exact MonoidHom.ext (BialgEquiv.mapDomainMulEquiv_symm_apply _)
+  rw [← Iso.symm_hom, ← he', ← Subgroup.comap_equiv_eq_map_symm', he, integralPoints_def]
+
+/-- The range of `𝒢(O) → G(K)` is the subgroup of integral points. -/
+theorem range_integralPointsHom : 𝒢.integralPointsHom.range = 𝒢.integralPoints := by
+  rw [integralPointsHom, ← MonoidHom.map_range, ← IntegralModel.integralPoints_def,
+    integralPoints_eq_map]
 
 /-- Two smooth models are equal when their coordinate algebras are, compatibly with the
 identifications of the generic fibers. -/
