@@ -37,12 +37,17 @@ of conjugation on `N`, are in `TauCeti.Topology.Algebra.Group.IwahoriFactorizati
 * `Subgroup.hasIwahoriFactorization_iff_of_disjoint`: a criterion for the factors to be unique.
 * `Subgroup.HasIwahoriFactorization.mem_comap_of_mul_mem`: for opposite parabolic subgroups, an
   element `n * φ m` of `K` with `n ∈ N` has both factors in `K`.
+* `Subgroup.exists_eq_mul_symm`: the factors can be taken in the opposite order.
+* `Subgroup.exists_mem_eq_mul`: the factorization, forgetting that the factor in `N` lies in `K`.
 * `Subgroup.comap_le_positiveSubmonoid`: the elements of `K_M` are positive if `M` normalizes `N`
   and `N'`.
 * `Subgroup.inv_mem_positiveSubmonoid_iff`: passing to inverses exchanges `N` and `N'`.
 * `Subgroup.mem_positiveSubmonoid_map`: homomorphisms `G → G'` preserve positive elements.
 * `Subgroup.map_mul_positiveSubmonoid_mul_map_eq_univ`: a decomposition `G = K φ(M⁺) K`, where `M⁺`
   consists of the positive elements, is transported along surjective homomorphisms `G → G'`.
+* `Subgroup.pow_mul_mul_inv_mem_of_mem_positiveSubmonoid`,
+  `Subgroup.inv_pow_mul_mul_mem_of_mem_positiveSubmonoid`: conjugation by the powers of a positive
+  element, or by their inverses, maps `K ∩ N`, or `K ∩ N'`, into itself.
 * `Subgroup.HasIwahoriFactorization.subset_mul_conjAct_smul`: `K ⊆ (K ∩ N) (a K a⁻¹)` for positive
   `a` with `a⁻¹ K_M a ⊆ K_M`.
 * `Subgroup.relIndex_conjAct_smul_eq_of_subset_mul`: the index of `K ∩ g K g⁻¹` in `K` can be
@@ -144,17 +149,30 @@ theorem HasIwahoriFactorization.mem_comap_of_mul_mem (h : K.HasIwahoriFactorizat
   rw [mem_comap, h₁.2]
   exact K.mul_mem hm₁ hn'.1
 
+/-- If every element of `K` is a product of elements of `K ∩ N`, `φ(φ⁻¹(K))` and `K ∩ N'`, the
+factors can also be taken in the opposite order. They need not be unique. -/
+theorem exists_eq_mul_symm
+    (h : ∀ c ∈ K, ∃ n ∈ K ⊓ N, ∃ m ∈ K.comap φ, ∃ n' ∈ K ⊓ N', c = n * φ m * n') (c : G)
+    (hc : c ∈ K) : ∃ n' ∈ K ⊓ N', ∃ m ∈ K.comap φ, ∃ n ∈ K ⊓ N, c = n' * φ m * n := by
+  obtain ⟨n, hn, m, hm, n', hn', h⟩ := h c⁻¹ (inv_mem hc)
+  exact ⟨n'⁻¹, inv_mem hn', m⁻¹, inv_mem hm, n⁻¹, inv_mem hn, by
+    rw [← inv_inv c, h, map_inv, mul_inv_rev, mul_inv_rev, mul_assoc]⟩
+
+/-- If every element of `K` is a product of elements of `K ∩ N`, `φ(φ⁻¹(K))` and a set `L`, it is in
+particular a product of elements of `N`, `φ(φ⁻¹(K))` and `L`. -/
+theorem exists_mem_eq_mul {L : Set G}
+    (h : ∀ c ∈ K, ∃ n ∈ K ⊓ N, ∃ m ∈ K.comap φ, ∃ l ∈ L, c = n * φ m * l) (c : G) (hc : c ∈ K) :
+    ∃ n ∈ N, ∃ m ∈ K.comap φ, ∃ l ∈ L, c = n * φ m * l :=
+  (h c hc).imp fun _ ↦ And.imp_left fun hn ↦ (mem_inf.1 hn).2
+
 /-- The factors of an Iwahori factorization can be taken in the opposite order. -/
 theorem HasIwahoriFactorization.symm (h : K.HasIwahoriFactorization N N' φ) :
     K.HasIwahoriFactorization N' N φ := by
-  refine hasIwahoriFactorization_iff.2 ⟨fun c hc ↦ ?_, ?_⟩
-  · obtain ⟨n, hn, m, hm, n', hn', h⟩ := h.exists_eq_mul c⁻¹ (inv_mem hc)
-    exact ⟨n'⁻¹, inv_mem hn', m⁻¹, inv_mem hm, n⁻¹, inv_mem hn, by
-      rw [← inv_inv c, h, map_inv, mul_inv_rev, mul_inv_rev, mul_assoc]⟩
-  · rintro ⟨n₁', m₁, n₁⟩ ⟨hn₁', hm₁, hn₁⟩ ⟨n₂', m₂, n₂⟩ ⟨hn₂', hm₂, hn₂⟩ hx
-    obtain ⟨hn, hm, hn'⟩ := (h.mul_mul_inj (inv_mem hn₁) (inv_mem hm₁) (inv_mem hn₁')
-      (inv_mem hn₂) (inv_mem hm₂) (inv_mem hn₂')).1 (by simpa [mul_assoc] using congrArg (·⁻¹) hx)
-    exact Prod.ext (inv_injective hn') (Prod.ext (inv_injective hm) (inv_injective hn))
+  refine hasIwahoriFactorization_iff.2 ⟨exists_eq_mul_symm h.exists_eq_mul, ?_⟩
+  rintro ⟨n₁', m₁, n₁⟩ ⟨hn₁', hm₁, hn₁⟩ ⟨n₂', m₂, n₂⟩ ⟨hn₂', hm₂, hn₂⟩ hx
+  obtain ⟨hn, hm, hn'⟩ := (h.mul_mul_inj (inv_mem hn₁) (inv_mem hm₁) (inv_mem hn₁')
+    (inv_mem hn₂) (inv_mem hm₂) (inv_mem hn₂')).1 (by simpa [mul_assoc] using congrArg (·⁻¹) hx)
+  exact Prod.ext (inv_injective hn') (Prod.ext (inv_injective hm) (inv_injective hn))
 
 variable (K N N' φ) in
 /-- The submonoid of **positive** elements of `M`: those `a` for which conjugation by `φ a` maps
@@ -237,6 +255,27 @@ theorem comap_le_positiveSubmonoid (hN : φ.range ≤ normalizer (N : Set G))
 theorem conjAct_smul_inf_le_of_mem_positiveSubmonoid (ha : a ∈ K.positiveSubmonoid N N' φ) :
     ConjAct.toConjAct (φ a) • (K ⊓ N) ≤ K ⊓ N := fun x hx ↦ by
   simpa [mul_assoc] using (mem_positiveSubmonoid_iff.1 ha).1 _ (mem_conjAct_smul_iff.1 hx)
+
+/-- Conjugation by the powers of a positive element maps `K ∩ N` into itself. -/
+theorem pow_mul_mul_inv_mem_of_mem_positiveSubmonoid (ha : a ∈ K.positiveSubmonoid N N' φ) (k : ℕ)
+    {n : G} (hn : n ∈ K ⊓ N) : φ a ^ k * n * (φ a ^ k)⁻¹ ∈ K ⊓ N := by
+  simpa only [map_pow] using (mem_positiveSubmonoid_iff.1 (pow_mem ha k)).1 n hn
+
+/-- Conjugation by the inverses of the powers of a positive element maps `K ∩ N'` into itself. -/
+theorem inv_pow_mul_mul_mem_of_mem_positiveSubmonoid (ha : a ∈ K.positiveSubmonoid N N' φ) (k : ℕ)
+    {n' : G} (hn' : n' ∈ K ⊓ N') : (φ a ^ k)⁻¹ * n' * φ a ^ k ∈ K ⊓ N' := by
+  simpa only [map_pow] using (mem_positiveSubmonoid_iff.1 (pow_mem ha k)).2 n' hn'
+
+/-- If conjugation by the positive element `a` maps `φ⁻¹(K)` into itself, then conjugation by the
+powers of `φ a` maps `(K ∩ N) φ(φ⁻¹(K))` into `K`. -/
+theorem pow_mul_mul_map_mul_inv_mem_of_mem_positiveSubmonoid
+    (ha : a ∈ K.positiveSubmonoid N N' φ) (haK : ∀ m ∈ K.comap φ, a * m * a⁻¹ ∈ K.comap φ) (k : ℕ)
+    {n : G} (hn : n ∈ K ⊓ N) {m : M} (hm : m ∈ K.comap φ) :
+    φ a ^ k * (n * φ m) * (φ a ^ k)⁻¹ ∈ K := by
+  have h : φ (a ^ k * m * (a ^ k)⁻¹) ∈ K :=
+    Set.pow_mul_mul_inv_mem_of_forall (s := (K.comap φ : Set M)) haK k m hm
+  simpa [mul_assoc] using
+    K.mul_mem (pow_mul_mul_inv_mem_of_mem_positiveSubmonoid ha k hn).1 h
 
 /-! ### Splitting `K` along a positive element -/
 
