@@ -228,16 +228,7 @@ theorem integratedAction_eq_sum [SeparatelyContinuousMul G] (U : OpenSubgroup G)
   have h := map_integratedAction μ (ofMulAction A G (G ⧸ (U : Subgroup G)))
     (ρ.cosetLift (U : Subgroup G) v hU) f (MonoidAlgebra.single ((1 : G) : G ⧸ (U : Subgroup G)) 1)
   rw [cosetLift_single, one_smul, map_one, one_apply_eq_self] at h
-  rw [← h]
-  generalize integratedAction μ (ofMulAction A G (G ⧸ (U : Subgroup G))) f _ = a
-  induction a using MonoidAlgebra.induction_linear with
-  | zero => simp
-  | add a b ha hb =>
-    rw [map_add, ha, hb, MonoidAlgebra.coeff_add,
-      Finsupp.sum_add_index' (by simp) (by simp [add_smul])]
-  | single q c =>
-    conv_lhs => rw [← q.out_eq']
-    rw [cosetLift_single, MonoidAlgebra.coeff_single, Finsupp.sum_single_index (by simp)]
+  rw [← h, cosetLift_apply]
 
 variable [T2Space G]
 

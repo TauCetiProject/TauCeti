@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.Smooth.Averaging
 public import TauCeti.RepresentationTheory.Smooth.Dual.Basic
 import TauCeti.RepresentationTheory.FinitelyGenerated
 import TauCeti.RepresentationTheory.Smooth.Dual.Biduality
+import TauCeti.Topology.Algebra.Group.Quotient.Compact
 import TauCeti.Topology.LocallyConstant.Compact
 
 /-!
@@ -69,6 +70,15 @@ admissible.
 * `Representation.HasCompactMatrixCoefficientsModCenter.of_surjective` and
   `Representation.HasCompactMatrixCoefficientsModCenter.of_injective`: the same for compactness
   modulo the centre.
+* `Representation.HasCompactMatrixCoefficientsModCenter.finite_support_apply_inv_out`: for a smooth
+  linear form `l` and an open subgroup `H` that contains the centre, the function
+  `x ↦ l (ρ(x⁻¹) w)` on the chosen representatives of `G ⧸ H` has finite support. One finite set
+  serves for all `w` in a finitely generated submodule, by
+  `exists_finset_forall_mem_apply_inv_out_eq_zero` in the same namespace.
+* `exists_finset_eventually_matrixCoefficient_conj`, also in this namespace: for the same `l` and
+  `H`, if `x⁻¹ h x` leaves every compact set modulo the centre as `h → g` and `x` does, then for `h`
+  near `g` the function `x ↦ l (ρ(x⁻¹ h x) v)` on the chosen representatives of `G ⧸ H` does not
+  depend on `h`, and it vanishes outside a finite set.
 * `Representation.hasCompactMatrixCoefficients_iff_compactSpace_of_isTrivial`: a nonzero trivial
   representation on a projective module (for instance over a field) is compact exactly when the
   group is compact.
@@ -158,6 +168,77 @@ instance HasCompactMatrixCoefficients.hasCompactMatrixCoefficientsModCenter
   ⟨fun hl v ↦
     ((HasCompactMatrixCoefficients.hasCompactSupport_matrixCoefficient hl v).isCompact.image
       QuotientGroup.continuous_mk).closure_of_subset (image_mono subset_closure)⟩
+
+variable {ρ} in
+/-- Let `ρ` be compact modulo the centre, `l` a smooth linear form and `H` an open subgroup that
+contains the centre. For a vector `w` only finitely many cosets `x ∈ G ⧸ H` satisfy
+`l (ρ(x⁻¹) w) ≠ 0` at the chosen representative. -/
+theorem HasCompactMatrixCoefficientsModCenter.finite_support_apply_inv_out
+    [HasCompactMatrixCoefficientsModCenter ρ] (H : OpenSubgroup G) (hH : Subgroup.center G ≤ H)
+    {l : Dual A V} (hl : l ∈ ρ.dual.smoothVectors) (w : V) :
+    (support fun x : G ⧸ (H : Subgroup G) ↦ l (ρ x.out⁻¹ w)).Finite := by
+  refine (QuotientGroup.finite_setOf_mk_out_mem H hH
+    (isCompact_closure_image_support_matrixCoefficient hl w).inv).subset fun x hx ↦ ?_
+  exact subset_closure ⟨x.out⁻¹, by simpa [matrixCoefficient_apply] using hx, rfl⟩
+
+variable {ρ} in
+/-- Let `ρ` be compact modulo the centre, `l` a smooth linear form and `H` an open subgroup that
+contains the centre. For a finitely generated submodule `W` there is a finite set of cosets in
+`G ⧸ H` such that `l (ρ(x⁻¹) w) = 0` for all `w ∈ W` and the chosen representative `x` of every
+other coset. -/
+theorem HasCompactMatrixCoefficientsModCenter.exists_finset_forall_mem_apply_inv_out_eq_zero
+    [HasCompactMatrixCoefficientsModCenter ρ] (H : OpenSubgroup G) (hH : Subgroup.center G ≤ H)
+    {l : Dual A V} (hl : l ∈ ρ.dual.smoothVectors) {W : Submodule A V} (hW : W.FG) :
+    ∃ S : Finset (G ⧸ (H : Subgroup G)), ∀ w ∈ W, ∀ x ∉ S, l (ρ x.out⁻¹ w) = 0 := by
+  classical
+  obtain ⟨s, rfl⟩ := hW
+  have hfin (w : V) := finite_support_apply_inv_out H hH hl w
+  refine ⟨s.biUnion fun w ↦ (hfin w).toFinset, fun w hw x hx ↦ ?_⟩
+  have hle : Submodule.span A (s : Set V) ≤ LinearMap.ker (l ∘ₗ ρ x.out⁻¹) :=
+    Submodule.span_le.2 fun w hw ↦ by
+      by_contra h0
+      exact hx (Finset.mem_biUnion.2 ⟨w, hw, by simpa using h0⟩)
+  simpa using hle hw
+
+open Filter Topology in
+variable {ρ} in
+/-- **Orbital sums are locally constant.** Let `φ` be a matrix coefficient of a representation that
+is compact modulo the centre, for a smooth linear form, and let `H` be an open subgroup that
+contains the centre. Suppose that `x⁻¹ h x` tends to infinity modulo the centre when `h` tends to
+`g` and `x` tends to infinity modulo the centre. Then for all `h` near `g` the function
+`x ↦ φ(x⁻¹ h x)` on the chosen representatives of `G ⧸ H` is the one for `g`, and it vanishes
+outside a fixed finite set. -/
+theorem HasCompactMatrixCoefficientsModCenter.exists_finset_eventually_matrixCoefficient_conj
+    [HasCompactMatrixCoefficientsModCenter ρ] (H : OpenSubgroup G) (hH : Subgroup.center G ≤ H)
+    {l : Dual A V} (hl : l ∈ ρ.dual.smoothVectors) (v : V) {g : G}
+    (hg : Tendsto (fun p : G × G ↦ ((p.2⁻¹ * p.1 * p.2 : G) : G ⧸ Subgroup.center G))
+      (𝓝 g ×ˢ comap (↑) (cocompact (G ⧸ Subgroup.center G)))
+      (cocompact (G ⧸ Subgroup.center G))) :
+    ∃ S : Finset (G ⧸ (H : Subgroup G)), ∀ᶠ h in 𝓝 g, ∀ x : G ⧸ (H : Subgroup G),
+      ρ.matrixCoefficient l v (x.out⁻¹ * h * x.out) =
+          ρ.matrixCoefficient l v (x.out⁻¹ * g * x.out) ∧
+        (x ∉ S → ρ.matrixCoefficient l v (x.out⁻¹ * h * x.out) = 0) := by
+  obtain ⟨U, hU, T, ⟨T', hT', hTT'⟩, hUT⟩ := mem_prod_iff.1
+    (hg (isCompact_closure_image_support_matrixCoefficient hl v).compl_mem_cocompact)
+  obtain ⟨C, hC, hCT⟩ := mem_cocompact.1 hT'
+  have hfin := QuotientGroup.finite_setOf_mk_out_mem H hH hC
+  have hzero (h : G) (hh : h ∈ U) (x : G ⧸ (H : Subgroup G)) (hx : x ∉ hfin.toFinset) :
+      ρ.matrixCoefficient l v (x.out⁻¹ * h * x.out) = 0 := by
+    by_contra h0
+    have hxC : (x.out : G ⧸ Subgroup.center G) ∈ Cᶜ := by simpa using hx
+    exact hUT (Set.mk_mem_prod hh (hTT' (hCT hxC))) (subset_closure ⟨_, h0, rfl⟩)
+  have hloc (x : G ⧸ (H : Subgroup G)) : ∀ᶠ h in 𝓝 g,
+      ρ.matrixCoefficient l v (x.out⁻¹ * h * x.out) =
+        ρ.matrixCoefficient l v (x.out⁻¹ * g * x.out) := by
+    have h := (((ρ.isLocallyConstant_orbit v).comp l).comp_continuous
+      (f := fun h ↦ x.out⁻¹ * h * x.out) (by fun_prop)).eventually_eq g
+    simpa [matrixCoefficient_apply] using h
+  refine ⟨hfin.toFinset, ?_⟩
+  filter_upwards [hU, (eventually_all_finset hfin.toFinset).2 fun x _ ↦ hloc x] with h hh hS x
+  refine ⟨?_, hzero h hh x⟩
+  by_cases hx : x ∈ hfin.toFinset
+  · exact hS x hx
+  · rw [hzero h hh x hx, hzero g (mem_of_mem_nhds hU) x hx]
 
 end ModCenter
 
