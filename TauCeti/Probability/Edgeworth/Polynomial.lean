@@ -15,7 +15,7 @@ import TauCeti.Probability.Distributions.Gaussian.Cdf
 import TauCeti.Probability.Distributions.Gaussian.Hermite.FourierStieltjes
 import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
 import TauCeti.RingTheory.Polynomial.Hermite.Derivative
-import TauCeti.RingTheory.PowerSeries.DifferentialEquation
+import TauCeti.RingTheory.PowerSeries.DifferentialEquation.Basic
 
 /-!
 # Edgeworth polynomials
