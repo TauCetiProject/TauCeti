@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Orbit.Exchange
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.AlmostComplex.Manifold.Exchange
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Exchange
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange.ModuliSpace.Count
 public import TauCeti.RingTheory.NovikovModule.Pushforward
 import TauCeti.Analysis.Complex.RealChart
@@ -26,16 +27,17 @@ Let `K'(w) = -K(1 - w)` and `J'(z) = J(1 - z)` be the exchanged data. Then `u �
 bijection from the Floer pairs of pants for `K`, `J` recentred at `c` to those for `K'`, `J'`
 recentred at `1 - c`, and it preserves the class relative to caps of the orbits
 (`TauCeti.SmoothTwoForm.IsRecenteredFloerPairOfPants.productClass_exchange`). The input orbits are
-exchanged and the output orbit is rotated by half a period, which preserves the gradings
-(`TauCeti.Floer.CappedOrbit.hamiltonianGrading_exchangeInf`). So the bijection preserves the index,
-and hence it matches the rigid solutions of every class.
+exchanged and the output orbit is rotated by half a period, which preserves the gradings if `H_∞`
+has period one in time (`TauCeti.Floer.CappedOrbit.hamiltonianGrading_exchangeInf`). So the
+bijection preserves the index, and hence it matches the rigid solutions of every class.
 
 * The counts agree class by class, and the coefficient of `p_∞` in `m_c(p_0, p_1)` for `K`, `J` is
   the coefficient of the rotated `p_∞` in `m_{1 - c}(p_1, p_0)` for `K'`, `J'`.
 * At `c = 1` the second operation is the pair-of-pants product. So the pair-of-pants product
   `b ⋆' a` of completed chains for the exchanged data has, at the rotated output orbits, the
-  coefficients of `m_1(a, b)`. The chains are carried along the bijections of capped orbits
-  `TauCeti.Floer.CappedOrbit.exchangeZero` and `TauCeti.Floer.CappedOrbit.exchangeOne`, which
+  coefficients of `m_1(a, b)`. In other words, the rotation of the output carries the product
+  `m_1(a, b)` of completed chains to `b ⋆' a`. The chains are carried along the bijections of capped
+  orbits `TauCeti.Floer.CappedOrbit.exchangeZero` and `TauCeti.Floer.CappedOrbit.exchangeOne`, which
   preserve the action.
 * The input-exchange family `TauCeti.Floer.exchangePerturbation H c`, with the almost complex
   structures `TauCeti.SmoothTwoForm.Compatible.exchangeAlmostComplex`, is of this form at `c = 1`,
@@ -51,6 +53,8 @@ on homology is not proved.
 In the namespace `TauCeti.SmoothTwoForm`:
 
 * `IsRecenteredFloerPairOfPants.index_exchange`: the exchange preserves the index.
+* `comp_exchangeHomeomorph_mem_rigidRecenteredFloerPairOfPantsSpace_iff`: the exchange is a
+  bijection of the rigid spaces, class by class.
 * `recenteredPairOfPantsCount_exchange`: the exchange preserves the counts in every class.
 * `recenteredPairOfPantsKernel_exchange`: the exchange preserves the coefficients.
 * `pairOfPantsCount_exchange` and `pairOfPantsKernel_exchange`: at `c = 1` the counts and the
@@ -58,6 +62,12 @@ In the namespace `TauCeti.SmoothTwoForm`:
 * `pairOfPantsKernel_exchange_exchangePerturbation`: the case of the input-exchange family.
 * `pairOfPantsProduct_exchange_val`: the pair-of-pants product with exchanged inputs in terms of
   `m_1`.
+* `exists_hamiltonianAction_le_of_recenteredPairOfPantsKernel_one_ne_zero` and
+  `recenteredPairOfPantsKernel_one_mem_novikovModule`: the action bound for the coefficients of
+  `m_1`, and their completeness as functions of the output, so that `m_1` is defined on completed
+  chains.
+* `pushforward_kernelProduct_recenteredPairOfPantsKernel_one`: the pair-of-pants product with
+  exchanged inputs is the operation `m_1` on completed chains, with the output rotated.
 
 ## References
 
@@ -94,7 +104,7 @@ variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   (hσ : σ.IsSymplectic)
   (hch : ∀ y b, ch (hurewiczIntHom M y 1 b) = hσ.isNondegenerate.firstChernHom y b)
   (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) ((⊤ : ℕ∞) : WithTop ℕ∞) (uncurry (H q)))
-  (hH : ∀ q, Periodic (H q) 1)
+  (hH : Periodic (H .inf) 1)
 
 section Count
 
@@ -105,9 +115,9 @@ variable {x : ∀ q, contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVect
 
 include hH in
 /-- **The exchange of the inputs preserves the index of a recentred Floer pair of pants.** Let `u`
-be a Floer pair of pants recentred at `c`, for one-periodic Hamiltonians `H_q` on the ends. The
-exchanged pair of pants `z ↦ u (1 - z)`, recentred at `1 - c`, has the exchanged orbits as
-asymptotic loops (`TauCeti.Floer.exchangeEndData`). Its index is that of `u`. -/
+be a Floer pair of pants recentred at `c`, for Hamiltonians `H_q` on the ends, where `H_∞` has
+period one in time. The exchanged pair of pants `z ↦ u (1 - z)`, recentred at `1 - c`, has the
+exchanged orbits as asymptotic loops (`TauCeti.Floer.exchangeEndData`). Its index is that of `u`. -/
 theorem IsRecenteredFloerPairOfPants.index_exchange {u : ℝ × ℝ → M}
     (hu : IsRecenteredFloerPairOfPants σ c K J (fun q ↦ (x q).val) u)
     (hu' : IsRecenteredFloerPairOfPants σ (1 - c) K' J' (fun q ↦ (x' q).val)
@@ -116,9 +126,9 @@ theorem IsRecenteredFloerPairOfPants.index_exchange {u : ℝ × ℝ → M}
     hu'.index hσ hch (contMDiff_uncurry_exchangeEndData hHs) hc' (OrbitCapClass.exchange hx κ) =
       hu.index hσ hch hHs hc κ := by
   rw [index_def, index_def, ← CappedOrbit.exchangeZero_mk hx, ← CappedOrbit.exchangeOne_mk hx,
-    ← CappedOrbit.exchangeInf_mk hx, CappedOrbit.hamiltonianGrading_exchangeZero hσ hHs hch (hH _),
-    CappedOrbit.hamiltonianGrading_exchangeOne hσ hHs hch (hH _),
-    CappedOrbit.hamiltonianGrading_exchangeInf hσ hHs hch (hH _),
+    ← CappedOrbit.exchangeInf_mk hx, CappedOrbit.hamiltonianGrading_exchangeZero hσ hHs hch,
+    CappedOrbit.hamiltonianGrading_exchangeOne hσ hHs hch,
+    CappedOrbit.hamiltonianGrading_exchangeInf hσ hHs hch hH,
     hu.productClass_exchange ⟨by linarith [abs_le.1 hc'], (abs_le.1 hc).2⟩ hu' hx κ]
   ring
 
@@ -127,6 +137,46 @@ variable (hK : ∀ z ∈ thricePuncturedSphereReal, ∀ y,
   (hJ : ∀ z ∈ thricePuncturedSphereReal, J' z = J ((1, 0) - z))
 
 include hH hK hJ
+
+/-- **The exchange of the inputs is a bijection of the rigid spaces, class by class.** Let
+`K'(w) = -K(1 - w)` and `J'(z) = J(1 - z)` on the pair of pants. A map `f` is a rigid Floer pair of
+pants of class `A` for `K`, `J`, recentred at `c`, exactly when `z ↦ f(1 - z)` is one for `K'`,
+`J'`, recentred at `1 - c`, relative to the exchanged cap classes. -/
+theorem comp_exchangeHomeomorph_mem_rigidRecenteredFloerPairOfPantsSpace_iff
+    (hc : |c| ≤ 1) (hc' : |1 - c| ≤ 1) (κ : ∀ q, OrbitCapClass a ch (x q))
+    (A : SphericalPeriodGroup a ch) (f : C(thricePuncturedSphereReal, M)) :
+    f.comp exchangeHomeomorph.toContinuousMap ∈
+      rigidRecenteredFloerPairOfPantsSpace hσ hch (contMDiff_uncurry_exchangeEndData hHs) hc' K' J'
+        (OrbitCapClass.exchange hx κ) A ↔
+      f ∈ rigidRecenteredFloerPairOfPantsSpace hσ hch hHs hc K J κ A := by
+  have hxp : Periodic (x .inf).val 1 :=
+    periodic_of_mem_periodicSolutions (contractiblePeriodicSolutions_subset (x .inf).property)
+  have hx' : (fun q ↦ (x' q).val) = exchangeEndData fun q ↦ (x q).val :=
+    funext fun q ↦ funext (hx q)
+  -- A solution for either data is a solution `u` recentred at `c`, or its exchange.
+  have hiff (u : ℝ × ℝ → M) :
+      IsRecenteredFloerPairOfPants σ (1 - c) K' J' (fun q ↦ (x' q).val) (fun z ↦ u ((1, 0) - z)) ↔
+        IsRecenteredFloerPairOfPants σ c K J (fun q ↦ (x q).val) u :=
+    hx' ▸ isRecenteredFloerPairOfPants_comp_const_sub_iff hK hJ hxp
+  have key {u : ℝ × ℝ → M} (hu : IsRecenteredFloerPairOfPants σ c K J (fun q ↦ (x q).val) u)
+      (hfu : ∀ z, f z = u z) : f.comp exchangeHomeomorph.toContinuousMap ∈
+        rigidRecenteredFloerPairOfPantsSpace hσ hch (contMDiff_uncurry_exchangeEndData hHs) hc'
+          K' J' (OrbitCapClass.exchange hx κ) A ↔
+      f ∈ rigidRecenteredFloerPairOfPantsSpace hσ hch hHs hc K J κ A := by
+    rw [mem_rigidRecenteredFloerPairOfPantsSpace_iff_of_forall_apply_eq hfu hu,
+      mem_rigidRecenteredFloerPairOfPantsSpace_iff_of_forall_apply_eq
+        (u := fun z ↦ u ((1, 0) - z)) (fun z ↦ (hfu (exchangeHomeomorph z)).trans
+          (congrArg u (coe_exchangeHomeomorph z))) ((hiff u).2 hu),
+      hu.index_exchange hσ hch hHs hH hx _ hc hc',
+      hu.productClass_exchange ⟨by linarith [(abs_le.1 hc').2], (abs_le.1 hc).2⟩ _ hx]
+  refine ⟨fun hf ↦ ?_, fun hf ↦ ?_⟩
+  · obtain ⟨v, hv, -, -, hfv⟩ := mem_rigidRecenteredFloerPairOfPantsSpace.1 hf
+    refine (key ((hiff fun z ↦ v ((1, 0) - z)).1 (by simpa only [sub_sub_cancel] using hv))
+      fun z ↦ ?_).1 hf
+    rw [← coe_exchangeHomeomorph, ← hfv]
+    exact congrArg f (exchangeHomeomorph_exchangeHomeomorph z).symm
+  · obtain ⟨u, hu, -, -, hfu⟩ := mem_rigidRecenteredFloerPairOfPantsSpace.1 hf
+    exact (key hu hfu).2 hf
 
 /-- **The exchange of the inputs preserves the counts of rigid Floer pairs of pants.** Let
 `K'(w) = -K(1 - w)` and `J'(z) = J(1 - z)` on the pair of pants. The number of rigid Floer pairs of
@@ -138,43 +188,15 @@ theorem recenteredPairOfPantsCount_exchange (hc : |c| ≤ 1) (hc' : |1 - c| ≤ 
     recenteredPairOfPantsCount hσ hch (contMDiff_uncurry_exchangeEndData hHs) hc' K' J'
         (OrbitCapClass.exchange hx κ) A =
       recenteredPairOfPantsCount hσ hch hHs hc K J κ A := by
-  -- The exchange as an involution of `S`.
-  let e : C(thricePuncturedSphereReal, thricePuncturedSphereReal) :=
-    ⟨fun z ↦ ⟨(1, 0) - z.val, (const_sub_mem_thricePuncturedSphereReal_iff z.val).2 z.property⟩,
-      by fun_prop⟩
-  have he (z : thricePuncturedSphereReal) : e (e z) = z := Subtype.ext (sub_sub_cancel _ _)
-  have hinv : Involutive fun f : C(thricePuncturedSphereReal, M) ↦ f.comp e := fun f ↦
-    ContinuousMap.ext fun z ↦ congrArg f (he z)
-  have hiff (u : ℝ × ℝ → M) :
-      IsRecenteredFloerPairOfPants σ (1 - c) K' J' (fun q ↦ (x' q).val) (fun z ↦ u ((1, 0) - z)) ↔
-        IsRecenteredFloerPairOfPants σ c K J (fun q ↦ (x q).val) u := by
-    rw [show (fun q ↦ (x' q).val) = exchangeEndData fun q ↦ (x q).val from
-      funext fun q ↦ funext (hx q)]
-    exact isRecenteredFloerPairOfPants_comp_const_sub_iff hK hJ
-      (periodic_of_mem_periodicSolutions (contractiblePeriodicSolutions_subset (x .inf).property))
-  have hc₀ : c ∈ Icc 0 1 := ⟨by linarith [abs_le.1 hc'], (abs_le.1 hc).2⟩
+  let e := exchangeHomeomorph.toContinuousMap
+  have hinv (f : C(thricePuncturedSphereReal, M)) : (f.comp e).comp e = f :=
+    ContinuousMap.ext fun z ↦ congrArg f (exchangeHomeomorph_exchangeHomeomorph z)
   rw [recenteredPairOfPantsCount_def, recenteredPairOfPantsCount_def,
-    ← ncard_image_of_injective _ hinv.injective]
-  congr 1
-  ext f
-  rw [hinv.image_eq_preimage_symm, mem_preimage]
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · -- A solution for the exchanged data is `u(1 - ·)` for a map `u`.
-    obtain ⟨v, hv, hv₀, hvA, hf⟩ := mem_rigidRecenteredFloerPairOfPantsSpace.1 h
-    obtain ⟨u, rfl⟩ : ∃ u : ℝ × ℝ → M, v = fun z ↦ u ((1, 0) - z) :=
-      ⟨fun z ↦ v ((1, 0) - z), funext fun z ↦ by simp only [sub_sub_cancel]⟩
-    have hu := (hiff u).1 hv
-    refine mem_rigidRecenteredFloerPairOfPantsSpace.2
-      ⟨u, hu, (hu.index_exchange hσ hch hHs hH hx hv hc hc' κ).symm.trans hv₀,
-      (hu.productClass_exchange hc₀ hv hx κ).symm.trans hvA, fun z ↦ ?_⟩
-    have := hf (e z)
-    rw [ContinuousMap.comp_apply, he] at this
-    exact this.trans (congrArg u (sub_sub_cancel _ _))
-  · obtain ⟨u, hu, hu₀, huA, hf⟩ := mem_rigidRecenteredFloerPairOfPantsSpace.1 h
-    have hv := (hiff u).2 hu
-    exact mem_rigidRecenteredFloerPairOfPantsSpace.2
-      ⟨_, hv, (hu.index_exchange hσ hch hHs hH hx hv hc hc' κ).trans hu₀,
-      (hu.productClass_exchange hc₀ hv hx κ).trans huA, fun z ↦ hf (e z)⟩
+    ← ncard_preimage_of_injective_subset_range (f := fun f : C(_, M) ↦ f.comp e)
+      (LeftInverse.injective (g := fun f : C(_, M) ↦ f.comp e) hinv) fun f _ ↦ ⟨_, hinv f⟩]
+  exact congrArg ncard <| Set.ext
+    (comp_exchangeHomeomorph_mem_rigidRecenteredFloerPairOfPantsSpace_iff hσ hch hHs hH hx hK hJ hc
+      hc' κ A)
 
 /-- **The end `c = 1` counts the pairs of pants with exchanged inputs.** Let `K'(w) = -K(1 - w)` and
 `J'(z) = J(1 - z)` on the pair of pants. The number of rigid Floer pairs of pants of class `A` for
@@ -259,7 +281,7 @@ theorem pairOfPantsKernel_exchange_exchangePerturbation
         (CappedOrbit.exchangeInf H p₂) =
       recenteredPairOfPantsKernel hσ hch hHs abs_one.le (exchangePerturbation H 1) J p₀ p₁ p₂ := by
   refine pairOfPantsKernel_exchange hσ hch hHs hH (fun z _ y ↦ ?_) (fun z hz ↦ ?_) p₀ p₁ p₂
-  · rw [exchangePerturbation_one (hH .inf), sub_sub_cancel, neg_neg]
+  · rw [exchangePerturbation_one hH, sub_sub_cancel, neg_neg]
   · rw [hJ' z hz, hJ _ ((const_sub_mem_thricePuncturedSphereReal_iff z).2 hz),
       ← h₀.exchangeAlmostComplex_one Je hJe hJp hJe', Complex.equivRealProdCLM_symm_prodMk_zero_sub,
       ofReal_one]
@@ -322,9 +344,9 @@ theorem pairOfPantsProduct_exchange_val (hσ : σ.IsSymplectic)
     (pairOfPantsProduct hσ ha hch hKs hKH (periodic_exchangeEndData hH)
         (contMDiff_uncurry_exchangeEndData hHs) hJs hJt hJe hiso
         (pushforward (RingHom.id (ZMod 2)) (CappedOrbit.exchangeZero H)
-          (CappedOrbit.hamiltonianAction_exchangeZero hσ hHs ha (hH .one)) g)
+          (CappedOrbit.hamiltonianAction_exchangeZero hσ hHs ha) g)
         (pushforward (RingHom.id (ZMod 2)) (CappedOrbit.exchangeOne H)
-          (CappedOrbit.hamiltonianAction_exchangeOne hσ hHs ha (hH .zero)) f)).val
+          (CappedOrbit.hamiltonianAction_exchangeOne hσ hHs ha) f)).val
         (CappedOrbit.exchangeInf H p₂) =
       ∑ᶠ p : CappedOrbit a ch (fun t ↦ σ.hamiltonianVectorField (H .zero t)) ×
           CappedOrbit a ch (fun t ↦ σ.hamiltonianVectorField (H .one t)),
@@ -337,9 +359,124 @@ theorem pairOfPantsProduct_exchange_val (hσ : σ.IsSymplectic)
     Prod.map_snd, Prod.fst_swap, Prod.snd_swap]
   rw [pushforward_apply_val_of_injective _ _ (CappedOrbit.exchangeZero H).injective,
     pushforward_apply_val_of_injective _ _ (CappedOrbit.exchangeOne H).injective,
-    pairOfPantsKernel_exchange hσ hch hHs hH hK hJ p.1 p.2 p₂, RingHom.id_apply, RingHom.id_apply,
-    mul_comm (g.val p.2)]
+    pairOfPantsKernel_exchange hσ hch hHs (hH .inf) hK hJ p.1 p.2 p₂, RingHom.id_apply,
+    RingHom.id_apply, mul_comm (g.val p.2)]
 
 end Product
+
+/-! ### The operation `m_1` on completed chains -/
+
+section Completed
+
+-- De Rham's theorem is available for model spaces in `Type`.
+variable {E G : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [I.Boundaryless]
+  {M : Type} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M]
+  [CompactSpace M] [T2Space M] {σ : SmoothTwoForm I M}
+  {hσ₁ : IsSmoothForm I 1 σ.val} {hdσ : mextDeriv σ.val = 0}
+  {a : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
+    (TopCat.of M) →+ ℝ}
+  {ch : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
+    (TopCat.of M) →+ ℤ}
+  {K K' : ℂ → M → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → M → ℝ} {T₀ : ℝ}
+  {J J' : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+  {Jq : Puncture → ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+  (hσ : σ.IsSymplectic)
+  (ha : ∀ y b, a (hurewiczIntHom M y 1 b) = sphereIntegralHom y hσ₁ hdσ b)
+  (hch : ∀ y b, ch (hurewiczIntHom M y 1 b) = hσ.isNondegenerate.firstChernHom y b)
+  (hKs : ∀ z ∈ thricePuncturedSphereReal, ∀ (x : M) (v : ℂ),
+    ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (⊤ : ℕ∞)
+      (uncurry fun z x ↦ K' (equivRealProdCLM.symm z) x v) (z, x))
+  (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+    K' w x = exchangeEndData H q (q.endCoord w).im x • q.endAngularForm w)
+  (hH : ∀ q, Periodic (H q) 1)
+  (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) ((⊤ : ℕ∞) : WithTop ℕ∞) (uncurry (H q)))
+  (hJs : ∀ α, ContDiffOn ℝ (⊤ : ℕ∞) (almostComplexInChartAt I α J')
+    (thricePuncturedSphereReal ×ˢ (extChartAt I α).target))
+  (hJt : ∀ z ∈ thricePuncturedSphereReal, ∀ x,
+    (hσ.isNondegenerate.symplecticFormAt x).Tames (J' z x))
+  (hJe : ∀ q s t x, T₀ ≤ s → J' (positiveEndChart q (s, t)) x = Jq q t x)
+  (hK : ∀ z ∈ thricePuncturedSphereReal, ∀ y,
+    K' (equivRealProdCLM.symm z) y = -K (1 - equivRealProdCLM.symm z) y)
+  (hJ : ∀ z ∈ thricePuncturedSphereReal, J' z = J ((1, 0) - z))
+
+include hKs hKH hH hJs hJt hJe hK hJ
+
+/-- **The action bound for `m_1`.** Let `K'(w) = -K(1 - w)` and `J'(z) = J(1 - z)` be Floer data for
+the product with exchanged inputs. The coefficients of the operation `m_1` of `K` and `J` satisfy an
+action bound: if the coefficient of `p_∞` at `p_0` and `p_1` is nonzero, then
+`A(p_∞) ≤ A(p_0) + A(p_1) + C`, for a constant `C`. -/
+theorem exists_hamiltonianAction_le_of_recenteredPairOfPantsKernel_one_ne_zero :
+    ∃ C : ℝ, ∀ (p₀ : CappedOrbit a ch fun t ↦ σ.hamiltonianVectorField (H .zero t))
+      (p₁ : CappedOrbit a ch fun t ↦ σ.hamiltonianVectorField (H .one t))
+      (p₂ : CappedOrbit a ch fun t ↦ σ.hamiltonianVectorField (H .inf t)),
+      recenteredPairOfPantsKernel hσ hch hHs abs_one.le K J p₀ p₁ p₂ ≠ 0 →
+        CappedOrbit.hamiltonianAction hσ ha (hHs .inf) p₂ ≤
+          CappedOrbit.hamiltonianAction hσ ha (hHs .zero) p₀ +
+            CappedOrbit.hamiltonianAction hσ ha (hHs .one) p₁ + C := by
+  obtain ⟨C, hC⟩ := exists_hamiltonianAction_le_of_pairOfPantsKernel_ne_zero hσ hch
+    (contMDiff_uncurry_exchangeEndData hHs) ha hKs hKH (periodic_exchangeEndData hH) hJs hJt hJe
+  refine ⟨C, fun p₀ p₁ p₂ h ↦ ?_⟩
+  have := hC _ _ _
+    ((pairOfPantsKernel_exchange hσ hch hHs (hH .inf) hK hJ p₀ p₁ p₂).trans_ne h)
+  rw [CappedOrbit.hamiltonianAction_exchangeZero hσ hHs ha,
+    CappedOrbit.hamiltonianAction_exchangeOne hσ hHs ha,
+    CappedOrbit.hamiltonianAction_exchangeInf hσ hHs ha (hH .inf)] at this
+  linarith
+
+variable [PathConnectedSpace M]
+  (hiso : ∀ q, ∀ y ∈ periodicSolutions
+      (fun t ↦ σ.hamiltonianVectorField (exchangeEndData H q t)) 1,
+    ∀ᶠ z in 𝓝 (y 0), ∀ y' ∈ periodicSolutions
+      (fun t ↦ σ.hamiltonianVectorField (exchangeEndData H q t)) 1, y' 0 = z → y' = y)
+
+include ha hiso
+
+/-- **The coefficients of `m_1` are completed combinations**, as functions of the output. -/
+theorem recenteredPairOfPantsKernel_one_mem_novikovModule
+    (p₀ : CappedOrbit a ch fun t ↦ σ.hamiltonianVectorField (H .zero t))
+    (p₁ : CappedOrbit a ch fun t ↦ σ.hamiltonianVectorField (H .one t)) :
+    recenteredPairOfPantsKernel hσ hch hHs abs_one.le K J p₀ p₁ ∈
+      NovikovModule (ZMod 2) (CappedOrbit.hamiltonianAction (c := ch) hσ ha (hHs .inf)) := by
+  refine mem_iff.2 fun C ↦ ((mem_iff.1 (pairOfPantsKernel_mem_novikovModule hσ ha hch hKs hKH
+    (periodic_exchangeEndData hH) (contMDiff_uncurry_exchangeEndData hHs) hJs hJt hJe hiso
+    (CappedOrbit.exchangeZero H p₁) (CappedOrbit.exchangeOne H p₀)) C).preimage
+      (CappedOrbit.exchangeInf H).injective.injOn).subset fun p₂ ⟨h, hC⟩ ↦ ⟨?_, ?_⟩
+  · rwa [pairOfPantsKernel_exchange hσ hch hHs (hH .inf) hK hJ]
+  · rwa [CappedOrbit.hamiltonianAction_exchangeInf hσ hHs ha (hH .inf)]
+
+/-- **The product with exchanged inputs is the operation `m_1`.** Let `K'(w) = -K(1 - w)` and
+`J'(z) = J(1 - z)` be data which define a pair-of-pants product `⋆'` for the exchanged end data. For
+completed chains `f` of `H_0` and `g` of `H_1`, the product `g ⋆' f` is the product of `f` and `g`
+with the coefficients `TauCeti.SmoothTwoForm.recenteredPairOfPantsKernel` of `K` and `J` recentred
+at `1`, with the output orbits rotated by half a period. This is
+`TauCeti.SmoothTwoForm.pairOfPantsProduct_exchange_val` as an equality of completed chains. -/
+theorem pushforward_kernelProduct_recenteredPairOfPantsKernel_one
+    [∀ q, Finite (contractiblePeriodicSolutions
+      (fun t ↦ σ.hamiltonianVectorField (exchangeEndData H q t)) 1)] {C : ℝ}
+    (hn : ∀ p₀ p₁ p₂, recenteredPairOfPantsKernel hσ hch hHs abs_one.le K J p₀ p₁ p₂ ≠ 0 →
+      CappedOrbit.hamiltonianAction hσ ha (hHs .inf) p₂ ≤
+        CappedOrbit.hamiltonianAction hσ ha (hHs .zero) p₀ +
+          CappedOrbit.hamiltonianAction hσ ha (hHs .one) p₁ + C)
+    (f : NovikovModule (ZMod 2) (CappedOrbit.hamiltonianAction (c := ch) hσ ha (hHs .zero)))
+    (g : NovikovModule (ZMod 2) (CappedOrbit.hamiltonianAction (c := ch) hσ ha (hHs .one))) :
+    pushforward (RingHom.id (ZMod 2)) (CappedOrbit.exchangeInf H)
+        (CappedOrbit.hamiltonianAction_exchangeInf hσ hHs ha (hH .inf))
+        (kernelProduct hn (recenteredPairOfPantsKernel_one_mem_novikovModule hσ ha hch hKs hKH hH
+          hHs hJs hJt hJe hK hJ hiso) f g) =
+      pairOfPantsProduct hσ ha hch hKs hKH (periodic_exchangeEndData hH)
+        (contMDiff_uncurry_exchangeEndData hHs) hJs hJt hJe hiso
+        (pushforward (RingHom.id (ZMod 2)) (CappedOrbit.exchangeZero H)
+          (CappedOrbit.hamiltonianAction_exchangeZero hσ hHs ha) g)
+        (pushforward (RingHom.id (ZMod 2)) (CappedOrbit.exchangeOne H)
+          (CappedOrbit.hamiltonianAction_exchangeOne hσ hHs ha) f) := by
+  ext p
+  obtain ⟨p₂, rfl⟩ := (CappedOrbit.exchangeInf H).surjective p
+  rw [pushforward_apply_val_of_injective _ _ (CappedOrbit.exchangeInf H).injective,
+    kernelProduct_apply_val, RingHom.id_apply]
+  exact (pairOfPantsProduct_exchange_val hσ ha hch hKs hKH hH hHs hJs hJt hJe hiso hK hJ f g
+    p₂).symm
+
+end Completed
 
 end TauCeti.SmoothTwoForm

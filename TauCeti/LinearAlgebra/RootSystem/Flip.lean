@@ -52,6 +52,7 @@ construction of the Langlands dual group with its Galois action.
   `RootPairing.Base.cartanMatrix_flip` is the case of integer entries.
 * `RootPairing.Base.map_flip_eq_of_map_eq`: if an equivalence carries a base `b` to a base `c`, then
   its flip carries the flip of `c` to the flip of `b`.
+* `RootPairing.Base.flip_map`: transporting a base along an equivalence commutes with flipping.
 * `RootPairing.Equiv.flip_mul`: flipping reverses products of automorphisms, and
   `RootPairing.Equiv.flip_mul_eq_flip_mul_flip_iff` shows that it preserves the product of two
   automorphisms only when they commute; so the inversion in `autFlip` cannot be omitted.
@@ -431,6 +432,14 @@ theorem Base.map_flip_eq_of_map_eq {b : P.Base} {c : Q.Base} {e : P.Equiv Q} (h 
     c.flip.map e.flip = b.flip := by
   classical
   subst h
+  ext i
+  simp
+
+/-- **Transporting a base commutes with passing to the dual base**: the dual of the base `b.map e`
+is the transport of the dual base `b.flip` along the inverse of the flip of `e`. -/
+theorem Base.flip_map (b : P.Base) (e : P.Equiv Q) :
+    (b.map e).flip = b.flip.map (Equiv.symm Q.flip P.flip e.flip) := by
+  classical
   ext i
   simp
 

@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Tree.Plane.Lukasiewicz
+public import Mathlib.Probability.Distributions.Gaussian.Real
 public import TauCeti.Probability.BrownianMotion.Bridge.Stopped
 public import TauCeti.Probability.GaltonWatson.Kernel
 public import TauCeti.Topology.ContinuousMap.Interpolate
 import TauCeti.Combinatorics.Tree.Plane.FirstPassage
 import TauCeti.MeasureTheory.Function.TendstoInDistribution
 import TauCeti.Probability.BrownianMotion.Donsker
+import TauCeti.Probability.CentralLimitTheorem.InfinitePi
 import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Probability.ProductMeasure
 
@@ -33,6 +35,8 @@ limit, before time `a`, of the path of offspring numbers conditioned on adding u
 
 ## Main results
 
+* `MeasureTheory.Measure.tendstoInDistribution_forestWalk_div_sqrt`: the central limit theorem for
+  the walk of an infinite sequence of independent offspring numbers.
 * `MeasureTheory.Measure.tendstoInDistribution_interpolate_forestWalk`: the limit of the walk of an
   infinite sequence of independent offspring numbers.
 * `MeasureTheory.Measure.tendstoInDistribution_interpolate_lukasiewiczPath`: the limit of the
@@ -56,6 +60,18 @@ namespace MeasureTheory.Measure
 
 variable {ν : Measure ℕ} [IsProbabilityMeasure ν] {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
   [IsProbabilityMeasure P] {B : Ω → C(I, ℝ)}
+
+/-- **The central limit theorem for the walk of independent offspring numbers.** Let `ν` be a
+probability measure on `ℕ` of mean `1` and finite second moment, of variance `σ²`. The Łukasiewicz
+walk `W n` of an infinite sequence of independent numbers of law `ν`, divided by `√n`, converges in
+distribution to `N(0, σ²)`, the point mass at `0` if `σ² = 0`. -/
+theorem tendstoInDistribution_forestWalk_div_sqrt (hmean : ν.offspringMean = 1)
+    (hL2 : MemLp (fun k : ℕ ↦ (k : ℝ)) 2 ν) :
+    TendstoInDistribution (fun (n : ℕ) (x : ℕ → ℕ) ↦ (forestWalk x n : ℝ) / √(n : ℝ)) atTop id
+      (fun _ ↦ infinitePi fun _ : ℕ ↦ ν) (gaussianReal 0 Var[fun k : ℕ ↦ (k : ℝ); ν].toNNReal) := by
+  have h := hL2.tendstoInDistribution_sum_comp_eval_infinitePi
+  rw [integral_natCast_eq_one_of_offspringMean_eq_one hmean] at h
+  simpa [forestWalk_eq_sum, Finset.sum_sub_distrib] using h
 
 /-- **The walk of independent offspring numbers converges to Brownian motion.** Let `ν` be a
 probability measure on `ℕ` of mean `1` and finite variance `σ² > 0`. The Łukasiewicz walk of an
