@@ -118,7 +118,7 @@ theorem map_baseChange_sequenceCornerGradedPiece (d : ℤ) :
 variable [DirectSum.Decomposition (gradedPiece P n Λ)]
 
 /-- Extension of scalars commutes with taking a degree of a cyclotomic sequence corner. -/
-def sequenceCornerPieceBaseChangeEquiv (d : ℤ) :
+def sequenceCornerGradedPieceBaseChangeEquiv (d : ℤ) :
     k' ⊗[k] sequenceCornerGradedPiece P Λ i j d ≃ₗ[k']
       sequenceCornerGradedPiece P' Λ i j d :=
   (isInternal_sequenceCornerGradedPiece P Λ i j).summandBaseChangeEquiv
@@ -126,12 +126,13 @@ def sequenceCornerPieceBaseChangeEquiv (d : ℤ) :
 
 /-- On pure tensors the degreewise comparison agrees with the full corner comparison. -/
 @[simp]
-theorem coe_sequenceCornerPieceBaseChangeEquiv_tmul (d : ℤ) (a : k')
+theorem coe_sequenceCornerGradedPieceBaseChangeEquiv_tmul (d : ℤ) (a : k')
     (x : sequenceCornerGradedPiece P Λ i j d) :
-    (sequenceCornerPieceBaseChangeEquiv i j hP d (a ⊗ₜ[k] x) :
+    (sequenceCornerGradedPieceBaseChangeEquiv i j hP d (a ⊗ₜ[k] x) :
       cornerSubmodule k' (mkAlgHom (Λ := Λ) (e (P := P') j)) (mkAlgHom (e i))) =
         baseChangeSequenceCornerEquiv hP j i (a ⊗ₜ[k] (x : _)) := by
-  rw [sequenceCornerPieceBaseChangeEquiv, DirectSum.IsInternal.coe_summandBaseChangeEquiv_tmul]
+  rw [sequenceCornerGradedPieceBaseChangeEquiv,
+    DirectSum.IsInternal.coe_summandBaseChangeEquiv_tmul]
 
 end BaseChange
 

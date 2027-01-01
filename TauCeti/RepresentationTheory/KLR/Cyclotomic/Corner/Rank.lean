@@ -10,8 +10,8 @@ public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Scalars
 public import TauCeti.RepresentationTheory.KLR.Parameters.Universal.Homogeneous
 public import TauCeti.Algebra.Module.GradedModule.Basis
 import TauCeti.Algebra.Module.GradedModule.Finite.Rank
+import TauCeti.Algebra.Module.Projective.Complement
 import TauCeti.RingTheory.Idempotents.Corner.Grading
-import TauCeti.RingTheory.Idempotents.Corner.Projective
 import TauCeti.RingTheory.Spectrum.Prime.FreeLocus
 
 /-!
@@ -43,7 +43,8 @@ variable {I k k' : Type*} [Fintype I] [DecidableEq I] [CommRing k] [CommRing k']
   {A : SymmetrizableDatum I} (P : Parameters A k) (Λ : I → ℕ) {n : ℕ} (i j : Fin n → I)
 
 /-- Compression preserves finiteness of an ambient word-degree span. -/
-instance instFiniteSequenceCornerPieceOfFinite (d : ℤ) [Module.Finite k (gradedPiece P n Λ d)] :
+instance instFiniteSequenceCornerGradedPieceOfFinite (d : ℤ)
+    [Module.Finite k (gradedPiece P n Λ d)] :
     Module.Finite k (sequenceCornerGradedPiece P Λ i j d) := by
   rw [sequenceCornerGradedPiece_def,
     ← map_codRestrict_mulLeftRight_piece (isIdempotentElem_mkAlgHom_e P n Λ j)
@@ -56,7 +57,7 @@ section Grading
 variable [DirectSum.Decomposition (gradedPiece P n Λ)]
 
 /-- Each degree of a cyclotomic sequence corner is finite over the coefficients. -/
-instance instFiniteSequenceCornerPiece (d : ℤ) :
+instance instFiniteSequenceCornerGradedPiece (d : ℤ) :
     Module.Finite k (sequenceCornerGradedPiece P Λ i j d) := by
   rw [← sequenceCornerGrading_piece]
   apply +allowSynthFailures InternalGrading.moduleFinite_piece
@@ -64,12 +65,18 @@ instance instFiniteSequenceCornerPiece (d : ℤ) :
   infer_instance
 
 /-- Each degree of a cyclotomic sequence corner is projective over the coefficients. -/
-instance instProjectiveSequenceCornerPiece (d : ℤ) :
+instance instProjectiveSequenceCornerGradedPiece (d : ℤ) :
     Module.Projective k (sequenceCornerGradedPiece P Λ i j d) := by
   rw [← sequenceCornerGrading_piece]
-  let := projective_cornerSubmodule k (isIdempotentElem_mkAlgHom_e P n Λ j)
-    (isIdempotentElem_mkAlgHom_e P n Λ i)
-  exact InternalGrading.moduleProjective_piece _ d
+  have : Module.Projective k
+      (cornerSubmodule k (mkAlgHom (Λ := Λ) (e (P := P) j)) (mkAlgHom (e i))) := by
+    rw [cornerSubmodule_def]
+    exact LinearMap.IsIdempotentElem.projective_range
+      (isProj_mulLeftRight_cornerSubmodule k (isIdempotentElem_mkAlgHom_e P n Λ j)
+        (isIdempotentElem_mkAlgHom_e P n Λ i)).isIdempotentElem
+  exact Module.Projective.directSum_iff.mp
+    (Module.Projective.of_equiv' (DirectSum.decomposeLinearEquiv
+      (sequenceCornerGrading P Λ i j).piece)) d
 
 end Grading
 
@@ -89,7 +96,7 @@ private local instance : Fact (Parameters.universalHomogeneous A).IsHomogeneous 
 
 /-- The rank of a corner in a given degree at any prime equals its generic rank over
 the universal homogeneous coefficient ring. -/
-private theorem rankAtStalk_sequenceCornerPiece_eq_universalHomogeneous
+private theorem rankAtStalk_sequenceCornerGradedPiece_eq_universalHomogeneous
     (d : ℤ) (p : PrimeSpectrum k) :
     Module.rankAtStalk (sequenceCornerGradedPiece P Λ i j d) p =
       Module.finrank (HomogeneousCoefficients A)
@@ -100,23 +107,23 @@ private theorem rankAtStalk_sequenceCornerPiece_eq_universalHomogeneous
     rw [RingHom.algebraMap_toAlgebra]
     exact P.map_universalHomogeneous_homogeneousSpecialization_of_isHomogeneous Fact.out
   rw [Module.rankAtStalk_eq_of_equiv
-    (sequenceCornerPieceBaseChangeEquiv (Λ := Λ) i j hP d).symm,
+    (sequenceCornerGradedPieceBaseChangeEquiv (Λ := Λ) i j hP d).symm,
     Module.rankAtStalk_baseChange (M :=
       ↥(sequenceCornerGradedPiece (Parameters.universalHomogeneous A) Λ i j d)) p,
     Module.rankAtStalk_eq_finrank_of_isDomain]
 
 /-- The degreewise ranks of a sequence corner agree across all homogeneous specializations
 and all choices of primes. -/
-theorem rankAtStalk_sequenceCornerPiece_eq (P' : Parameters A k') [Fact P'.IsHomogeneous]
+theorem rankAtStalk_sequenceCornerGradedPiece_eq (P' : Parameters A k') [Fact P'.IsHomogeneous]
     (d : ℤ) (p : PrimeSpectrum k) (p' : PrimeSpectrum k') :
     Module.rankAtStalk (sequenceCornerGradedPiece P Λ i j d) p =
       Module.rankAtStalk (sequenceCornerGradedPiece P' Λ i j d) p' := by
-  rw [rankAtStalk_sequenceCornerPiece_eq_universalHomogeneous,
-    rankAtStalk_sequenceCornerPiece_eq_universalHomogeneous]
+  rw [rankAtStalk_sequenceCornerGradedPiece_eq_universalHomogeneous,
+    rankAtStalk_sequenceCornerGradedPiece_eq_universalHomogeneous]
 
 /-- The graded dimension of the cyclotomic sequence corner from `i` to `j` is independent
 of the field and of the homogeneous parameters. -/
-theorem gradedDimension_sequenceCorner_eq {K K' : Type*} [Field K] [Field K']
+theorem gradedDimension_sequenceCornerGradedPiece_eq {K K' : Type*} [Field K] [Field K']
     (Q : Parameters A K) (Q' : Parameters A K') [Fact Q.IsHomogeneous] [Fact Q'.IsHomogeneous] :
     gradedDimension K (fun d ↦ sequenceCornerGradedPiece Q Λ i j d)
         (hasFiniteLaurentSupport_sequenceCornerGradedPiece Q Λ i j) =
@@ -126,6 +133,6 @@ theorem gradedDimension_sequenceCorner_eq {K K' : Type*} [Field K] [Field K']
   rw [coeff_gradedDimension, coeff_gradedDimension]
   apply congrArg Nat.cast
   simpa only [Module.rankAtStalk_eq_finrank_of_isDomain] using
-    rankAtStalk_sequenceCornerPiece_eq Q Λ i j Q' d ⊥ ⊥
+    rankAtStalk_sequenceCornerGradedPiece_eq Q Λ i j Q' d ⊥ ⊥
 
 end TauCeti.KLR.CyclotomicQuiverHeckeAlgebra
