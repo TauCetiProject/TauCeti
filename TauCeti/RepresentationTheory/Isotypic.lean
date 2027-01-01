@@ -17,6 +17,7 @@ import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.Rep.DirectSum.AsModule
 import TauCeti.RepresentationTheory.Rep.DirectSum.Basic
+import TauCeti.RepresentationTheory.Subrepresentation.Semisimple.Extension
 
 /-!
 # Isotypic components of a representation
