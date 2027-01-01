@@ -21,13 +21,15 @@ for every `α ∈ [0, β - 1 / q)`. This is the criterion by which random rough 
 lifts of Brownian motion and of Gaussian processes, are constructed.
 
 The proof regards `(X, XX)` as a process in the step-2 group `RoughPath.StepTwoGroup d` with its
-homogeneous distance: there the two moment bounds become the single Kolmogorov condition of
-exponents `q` and `β q`, and the Kolmogorov–Chentsov theorem applies.
+homogeneous distance: there the two moment bounds become a single moment bound with exponents `q`
+and `β q`. This process therefore has a modification that satisfies the Kolmogorov condition, and
+the Kolmogorov–Chentsov theorem applies.
 
 ## Main results
 
-* `TauCeti.isAEKolmogorovProcess_stepTwoPath`: the moment bounds of the criterion give the
-  Kolmogorov condition, with an explicit constant, for the associated process in the step-2 group.
+* `TauCeti.isAEKolmogorovProcess_stepTwoPath`: under the moment bounds of the criterion, the
+  associated process in the step-2 group, stopped at time `T`, has a modification that satisfies
+  the Kolmogorov condition with an explicit constant.
 * `TauCeti.exists_modification_isHolderRoughPath`: the Kolmogorov criterion for rough paths.
 
 ## References
@@ -73,9 +75,11 @@ private theorem lintegral_edist_stepTwoPath_le (hq : 0 ≤ q)
         gcongr
 
 /-- Under the moment bounds of the Kolmogorov criterion for rough paths, stopping the path
-`stepTwoPath X XX` in the step-2 group at time `T` gives a process on `ℝ≥0` that satisfies the
-Kolmogorov condition with exponents `q` and `β q` and constant `2 ^ (q + 1) max(C, 0)`. Quantitative
-results on processes satisfying the Kolmogorov condition therefore apply to `(X, XX)`.
+`stepTwoPath X XX` in the step-2 group at time `T` gives a process on `ℝ≥0` that has a modification
+satisfying the Kolmogorov condition with exponents `q` and `β q` and constant
+`2 ^ (q + 1) max(C, 0)`. Quantitative results on processes satisfying the Kolmogorov condition
+therefore apply to this modification. They need not apply directly to the stopped process, which is
+only almost everywhere measurable at each time.
 
 Chen's relation is assumed only for the times `0, s, t` with `0 ≤ s ≤ t ≤ T`, almost surely for each
 pair `s, t`. The values of `XX s t` with `s > t` play no role. -/
