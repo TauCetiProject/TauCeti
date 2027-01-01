@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.AdicSpace.PatchPresentation
 public import TauCeti.RingTheory.Henselization.Separable
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
-import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.RingTheory.Henselization.SimpleRoot
 import TauCeti.FieldTheory.Minpoly.TorsionFree
 
@@ -100,12 +99,14 @@ theorem isOpen_patchTopology_setOf_nonempty_algHom_henselizationField [FiniteDim
   let V := w.valuation.valuationSubring
   let b := Module.finBasis F E
   obtain ⟨η, f, hf, h0, hd, hb⟩ :=
-    V.exists_simpleRoot_forall_mem_adjoin (fun i ↦ e (b i))
+    V.exists_monic_aeval_eq_zero_isUnit_aeval_derivative_forall_mem_adjoin (fun i ↦ e (b i))
   let η' := algebraMap _ V.HenselizationField η
   let K : IntermediateField F V.HenselizationField := F⟮η'⟯
-  let eK : E →ₐ[F] K :=
-    e.codRestrict K.toSubalgebra
-      (b.apply_mem_of_forall_mem e.toLinearMap (p := K.toSubalgebra.toSubmodule) hb)
+  have hK : K.toSubalgebra.toSubmodule.comap e.toLinearMap = ⊤ :=
+    (Submodule.eq_top_iff_forall_basis_mem b).mpr hb
+  let eK : E →ₐ[F] K := e.codRestrict K.toSubalgebra fun a ↦
+    -- Express the codomain condition in the comap so hK rewrites it to membership in ⊤.
+    show a ∈ K.toSubalgebra.toSubmodule.comap e.toLinearMap by simp [hK]
   have hint : IsIntegral V η := ⟨f, hf, h0⟩
   have hη : IsIntegral F η' :=
     (hint.map (IsScalarTower.toAlgHom V _ V.HenselizationField)).tower_top
