@@ -241,7 +241,8 @@ theorem isBorelOver_borelOfBase
 
 /-- **The root groups in the closed subgroup of a base.** The point `x_i(a)` lies in it exactly when
 `α_i` is positive for the base or `a = 0`. -/
-@[simp]
+-- Rewrite first: plain `simp` unfolds the membership before this lemma can apply.
+@[simp↓]
 theorem rootPoints_mem_quotientPointsSubgroup_borelOfBase_iff {A : Type*} [CommRing A] [Algebra R A]
     (i : ι) (a : A) :
     D.rootPoints i (.ofAdd a) ∈

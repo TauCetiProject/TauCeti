@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.IdentityComponent
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Ideals
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Intersection
 
@@ -23,6 +24,11 @@ For two commuting cocharacters of a smooth connected group this gives connectedn
 of the intersection of their parabolics, of either Levi with the other parabolic,
 and of the common Levi factor in the four-factor decomposition of Dudas–Michel,
 *Lectures on finite reductive groups and their representations*, Proposition 8.9.
+
+Over a field, a smooth closed subgroup containing the cocharacter contains the identity component
+of the Levi exactly when its Lie algebra contains that of the Levi
+(`BialgHom.le_identityComponent_leviDefiningHopfIdeal_iff`), since its intersection with the Levi is
+smooth.
 -/
 
 public section
@@ -62,6 +68,27 @@ end
 
 variable {k : Type u} [Field k] {H : CommHopfAlgCat.{u} k}
   {I : HopfIdeal k H} {l : H →ₐc[k] LaurentPolynomial k}
+
+/-- **The Lie algebra decides whether a smooth closed subgroup contains the identity component of a
+dynamic Levi.** Let `I` cut out a smooth closed subgroup through which the cocharacter `l` factors.
+It contains the identity component of the Levi `Z(l)` exactly when its Lie algebra contains that of
+`Z(l)`. In the order on Hopf ideals, `I ≤ J` says that the subgroup cut out by `I` contains the one
+cut out by `J`. -/
+theorem le_identityComponent_leviDefiningHopfIdeal_iff [Algebra.FiniteType k H]
+    (hI : I.toIdeal ≤ RingHom.ker l.toAlgHom.toRingHom) [Algebra.Smooth k (H ⧸ I.toIdeal)] :
+    I ≤ HopfIdeal.identityComponent (H := FiniteTypeCommHopfAlgCat.of k H)
+        (leviDefiningHopfIdeal l) ↔
+      (leviDefiningHopfIdeal l).lieSubalgebra (B := k) ≤ I.lieSubalgebra (B := k) := by
+  rw [← HopfIdeal.lieSubalgebra_identityComponent (H := FiniteTypeCommHopfAlgCat.of k H)
+    (leviDefiningHopfIdeal l)]
+  refine ⟨fun h ↦ HopfIdeal.lieSubalgebra_antitone h, fun h ↦ ?_⟩
+  rw [HopfIdeal.lieSubalgebra_identityComponent] at h
+  have : Algebra.Smooth k (H ⧸ (I ⊔ leviDefiningHopfIdeal l).toIdeal) :=
+    (smoothCommHopfAlgProperty_iff _).mp
+      (smoothCommHopfAlgProperty_quotient_sup_leviDefiningHopfIdeal hI)
+  exact le_sup_left.trans (HopfIdeal.le_identityComponent_of_lieSubalgebra_le
+    (H := FiniteTypeCommHopfAlgCat.of k H) le_sup_right fun x hx ↦
+      (HopfIdeal.mem_lieSubalgebra_sup_iff _ _ _).mpr ⟨h hx, hx⟩)
 
 /-- For a smooth connected closed subgroup containing the cocharacter,
 its intersection with the dynamic parabolic is smooth and geometrically connected. -/

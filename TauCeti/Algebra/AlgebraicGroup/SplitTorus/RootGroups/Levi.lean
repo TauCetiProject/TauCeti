@@ -227,26 +227,12 @@ theorem le_identityComponent_leviDefiningHopfIdeal_cocharacter_iff {B : HopfIdea
         (leviDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ)) ↔
       ∀ i, DiagonalizableGroup.pairing (.ofAdd (P.root i)) ψ = 0 →
         D.rootVector i ∈ B.lieSubalgebra := by
-  have hZ := lieSubalgebra_identityComponent (H := FiniteTypeCommHopfAlgCat.of k H)
-    (leviDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ))
-  refine ⟨fun h i hi ↦ lieSubalgebra_antitone h (hZ.ge
-    ((D.rootVector_mem_lieSubalgebra_leviDefiningHopfIdeal_cocharacter_iff ψ i).mpr hi)),
-    fun h ↦ ?_⟩
-  have hsm : Algebra.Smooth k (H ⧸ (B ⊔ leviDefiningHopfIdeal
-      (T.coordinateMap.hom.cocharacter ψ)).toIdeal) :=
-    (smoothCommHopfAlgProperty_iff _).mp <|
-      BialgHom.smoothCommHopfAlgProperty_quotient_sup_leviDefiningHopfIdeal fun x hx ↦
-        BialgHom.mem_ker_toAlgHom_toRingHom.mpr <| by
-          rw [← BialgHom.cocharacter_id_comp, BialgHom.comp_apply,
-            (T.mem_definingIdeal x).mp (hB (mem_toIdeal.mp hx)), map_zero]
-  have hle : (leviDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ)).lieSubalgebra (B := k) ≤
-      B.lieSubalgebra :=
-    (D.lieSubalgebra_le_iff (T.leviDefiningHopfIdeal_cocharacter_le_definingIdeal ψ) hB).mpr
-      fun i hi ↦ h i
-        ((D.rootVector_mem_lieSubalgebra_leviDefiningHopfIdeal_cocharacter_iff ψ i).mp hi)
-  exact le_sup_left.trans (le_identityComponent_of_lieSubalgebra_le
-    (H := FiniteTypeCommHopfAlgCat.of k H) le_sup_right fun x hx ↦
-      (mem_lieSubalgebra_sup_iff _ _ _).mpr ⟨hle hx, hx⟩)
+  rw [BialgHom.le_identityComponent_leviDefiningHopfIdeal_iff fun x hx ↦
+      BialgHom.mem_ker_toAlgHom_toRingHom.mpr <| by
+        rw [← BialgHom.cocharacter_id_comp, BialgHom.comp_apply,
+          (T.mem_definingIdeal x).mp (hB (mem_toIdeal.mp hx)), map_zero],
+    D.lieSubalgebra_le_iff (T.leviDefiningHopfIdeal_cocharacter_le_definingIdeal ψ) hB]
+  simp_rw [rootVector_mem_lieSubalgebra_leviDefiningHopfIdeal_cocharacter_iff]
 
 end IdentityComponent
 

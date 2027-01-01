@@ -99,8 +99,8 @@ theorem apply_eq_one_of_map_ofAdd_mul_map_ofAdd_eq {A G : Type*} [Ring A] [Monoi
 open scoped commutatorElement in
 /-- **A one-parameter subgroup in a commutator subgroup.** Let `x` be a homomorphism from the
 additive group of a ring `A` to a group. Suppose that a subgroup `K` contains the values of `x` and
-an element `h` with `⁅h, x(a)⁆ = x(u a)` for all `a`, where `u` is a unit. Then `⁅K, K⁆` contains the
-values of `x`. -/
+an element `h` with `⁅h, x(a)⁆ = x(u a)` for all `a`, where `u` is a unit. Then `⁅K, K⁆` contains
+the values of `x`. -/
 theorem range_le_commutator_of_commutatorElement_eq {A G : Type*} [Ring A] [Group G]
     {x : Multiplicative A →* G} {K : Subgroup G} (hx : x.range ≤ K) {h : G} (hh : h ∈ K) {u : A}
     (hu : IsUnit u)
