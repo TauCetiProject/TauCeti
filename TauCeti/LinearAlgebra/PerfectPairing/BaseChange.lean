@@ -212,14 +212,18 @@ other side to the new scalars.** For a perfect pairing `p` of `M` with a finite 
 `N`, an element `t` of `S ⊗[R] N` corresponds to the map `x ↦ ⟨1 ⊗ x, t⟩`. -/
 noncomputable def baseChangeRightEquiv [p.IsPerfPair] [Projective R N] [Module.Finite R N] :
     S ⊗[R] N ≃ₗ[S] (M →ₗ[R] S) :=
-  (p.baseChangePairing S).flip.toPerfPair.trans (liftBaseChangeEquiv S).symm
+  have : Projective R M := .of_equiv p.toPerfPair.symm
+  have : Module.Finite R M := .equiv p.toPerfPair.symm
+  (p.flip.toPerfPair.baseChange R S _ _).trans baseChangeLinearMapEquiv
 
 /-- The linear map given by `t` sends `x` to the extended pairing of `1 ⊗ x` with `t`. -/
 @[simp]
 theorem baseChangeRightEquiv_apply [p.IsPerfPair] [Projective R N] [Module.Finite R N]
     (t : S ⊗[R] N) (x : M) :
     p.baseChangeRightEquiv S t x = p.baseChangePairing S (1 ⊗ₜ x) t := by
-  simp [baseChangeRightEquiv]
+  induction t with
+  | tmul a y => simp [baseChangeRightEquiv]
+  | add t t' ht ht' => rw [map_add, LinearMap.add_apply, ht, ht', map_add]
 
 /-- The element of `S ⊗[R] N` that represents a linear map `f : M →ₗ[R] S` pairs with `1 ⊗ x` to
 `f x`. -/
