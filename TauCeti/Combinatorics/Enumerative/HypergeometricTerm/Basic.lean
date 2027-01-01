@@ -9,6 +9,7 @@ public import Mathlib.Algebra.CharP.Frobenius
 public import Mathlib.Algebra.Group.ForwardDiff
 public import Mathlib.Order.Filter.AtTopBot.Defs
 public import Mathlib.RingTheory.Polynomial.Pochhammer
+import Mathlib.Algebra.Polynomial.Taylor
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.BigOperators.Finset.Range
@@ -248,6 +249,13 @@ theorem _root_.Polynomial.isHypergeometricTerm_eval (P : K[X]) :
   · exact ⟨1, 0, one_ne_zero, fun k ↦ by simp⟩
   · exact ⟨P, P.comp (X + 1), hP, fun k ↦ by simp [mul_comm]⟩
 
+/-- The sequence `k ↦ 1 / (k + a)ᵐ`, with `0⁻¹ = 0`, is a hypergeometric term. -/
+theorem isHypergeometricTerm_inv_add_pow (a : K) (m : ℕ) :
+    IsHypergeometricTerm fun k : ℕ ↦ (((k : K) + a) ^ m)⁻¹ := by
+  convert ((X + C a) ^ m).isHypergeometricTerm_eval.inv using 1
+  ext k
+  simp
+
 /-- Factorials `k!` form a hypergeometric term, with `(p, q) = (1, X + 1)`. -/
 theorem isHypergeometricTerm_factorial : IsHypergeometricTerm fun k ↦ (k.factorial : K) :=
   ⟨1, X + 1, one_ne_zero, fun k ↦ by simp [Nat.factorial_succ]⟩
@@ -379,5 +387,45 @@ theorem IsHypergeometricTerm.isHypergeometricTerm_add_iff [CharZero K]
   · exact absurd (eq_zero_of_eventually_eval_natCast_mul_eq_zero hs₀.frequently
       (.of_forall fun k ↦ by rw [key, hB, eval_zero, zero_mul])) hA
   · exact ⟨_, _, hA, hB, key⟩
+
+/-- Let `p(k) t(k + 1) = q(k) t(k)` eventually, where `deg p ≠ deg q` and `t` has infinitely many
+nonzero values. Then `k ↦ t(k) + R(k)` is not a hypergeometric term for any polynomial `R ≠ 0`. -/
+theorem not_isHypergeometricTerm_add_eval [CharZero K] {p q R : K[X]}
+    (h : ∀ᶠ k : ℕ in atTop, p.eval (k : K) * t (k + 1) = q.eval (k : K) * t k)
+    (ht : ∃ᶠ k : ℕ in atTop, t k ≠ 0) (hdeg : p.natDegree ≠ q.natDegree) (hR : R ≠ 0) :
+    ¬IsHypergeometricTerm fun k : ℕ ↦ t k + R.eval (k : K) := by
+  intro hsum
+  have hp : p ≠ 0 := by
+    rintro rfl
+    have hq : q ≠ 0 := by
+      rintro rfl
+      exact hdeg rfl
+    exact ht ((eventually_eq_zero_of_eventually_eval_natCast_mul_eq_zero hq
+      (h.mono fun _ hk ↦ by simpa using hk.symm)).mono fun _ ↦ not_not.2)
+  have hth : IsHypergeometricTerm t :=
+    isHypergeometricTerm_iff_eventually.2 ⟨p, q, hp, h⟩
+  have ht₀ : ∀ᶠ k : ℕ in atTop, t k ≠ 0 :=
+    hth.eventually_eq_zero_or_eventually_ne_zero.resolve_left fun h0 ↦ ht (h0.mono fun _ ↦ by simp)
+  -- `t` would be the rational function `Q R / P`
+  obtain ⟨P, Q, hP, hQ, hPQ⟩ := (hth.isHypergeometricTerm_add_iff R.isHypergeometricTerm_eval ht₀
+    ((eventually_atTop_not_isRoot_natCast hR).mono fun _ ↦ mt IsRoot.def.2)).1 hsum
+  set S := Q * R
+  have hS : S ≠ 0 := mul_ne_zero hQ hR
+  have hrel : p * P * taylor 1 S = taylor 1 P * q * S := by
+    refine eq_of_eventually_eval_natCast_eq (h.mono fun k hk ↦ ?_)
+    have h1 := hPQ (k + 1)
+    push_cast at h1
+    simp only [S, eval_mul, taylor_eval]
+    linear_combination -p.eval (k : K) * P.eval (k : K) * h1 +
+      P.eval ((k : K) + 1) * P.eval (k : K) * hk + P.eval ((k : K) + 1) * q.eval (k : K) * hPQ k
+  have hT {F : K[X]} (hF : F ≠ 0) : taylor 1 F ≠ 0 := by simpa using hF
+  have hq : q ≠ 0 := by
+    rintro rfl
+    exact mul_ne_zero (mul_ne_zero hp hP) (hT hS) (by simpa using hrel)
+  have hd := congrArg natDegree hrel
+  rw [natDegree_mul (mul_ne_zero hp hP) (hT hS), natDegree_mul hp hP,
+    natDegree_mul (mul_ne_zero (hT hP) hq) hS, natDegree_mul (hT hP) hq, natDegree_taylor,
+    natDegree_taylor] at hd
+  lia
 
 end TauCeti
