@@ -33,6 +33,8 @@ characteristic: multiplication by `q` is injective on such torsion.
   indicated power of its characteristic.
 * `TauCeti.FiniteField.exists_prime_charP_eq_pow`: if a domain has `q ^ k` elements, `q ≠ 0`,
   then `q` is a power of its prime characteristic.
+* `TauCeti.FiniteField.exists_expChar_eq_pow`: if a ring contains a field with `q ^ k` elements,
+  `q ≠ 0`, then `q` is a power of its exponential characteristic.
 * `TauCeti.FiniteField.isUnit_natCast_natCard_iff`: the order of a finite field is invertible in a
   semiring exactly when its characteristic is.
 * `TauCeti.FiniteField.charP_of_natCard_eq_prime_pow`: a domain with `p ^ f` elements, `p` prime,
@@ -95,6 +97,17 @@ theorem exists_prime_charP_eq_pow {K : Type*} [CommRing K] [IsDomain K] {q k : �
     exact dvd_pow_self q (ne_zero_of_natCard_eq_pow hK)
   obtain ⟨n, -, rfl⟩ := (Nat.dvd_prime_pow hp).mp hdvd
   exact ⟨ringChar K, n, hp, hchar, rfl⟩
+
+/-- If a nontrivial ring `K` is an algebra over a field `k₀` with `Nat.card k₀ = q ^ k`, `q ≠ 0`,
+then `q` is a power `p ^ n` of the exponential characteristic `p` of `K`: it is a power of
+the prime characteristic of `k₀` (`TauCeti.FiniteField.exists_prime_charP_eq_pow`), which `K`
+inherits along the injective map `k₀ → K`. -/
+theorem exists_expChar_eq_pow {k₀ K : Type*} [Field k₀] [Semiring K] [Nontrivial K]
+    [Algebra k₀ K] {q k : ℕ} (hq : q ≠ 0) (hk₀ : Nat.card k₀ = q ^ k) :
+    ∃ p n : ℕ, ExpChar K p ∧ q = p ^ n := by
+  obtain ⟨p, n, hp, _, rfl⟩ := exists_prime_charP_eq_pow hq hk₀
+  have := ExpChar.prime (R := k₀) hp
+  exact ⟨p, n, expChar_of_injective_algebraMap (algebraMap k₀ K).injective p, rfl⟩
 
 /-- The order of a finite field is invertible in a semiring exactly when its characteristic is. -/
 theorem isUnit_natCast_natCard_iff {K R : Type*} [Field K] [Finite K] [Semiring R] :

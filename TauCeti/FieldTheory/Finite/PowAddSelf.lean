@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.CharP.Lemmas
 public import Mathlib.SetTheory.Cardinal.Finite
-import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.GroupTheory.Index
 import TauCeti.Algebra.GroupWithZero.Units.Finite
 import TauCeti.FieldTheory.Finite.Card

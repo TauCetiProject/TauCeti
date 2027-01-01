@@ -8,6 +8,7 @@ module
 public import TauCeti.FieldTheory.FunctionField.Hermitian.Translation
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.Galois
 import Mathlib.GroupTheory.Index
+import TauCeti.Algebra.Group.Pow
 import TauCeti.Algebra.GroupWithZero.Units.Finite
 import TauCeti.FieldTheory.Finite.Card
 import TauCeti.FieldTheory.Finite.PowAddSelf
@@ -55,7 +56,9 @@ determined by a second pair of Hermitian coordinates on `F`.
 * `TauCeti.IsHermitianCoordinates.scaling`: the automorphism `x ↦ c x`, `y ↦ c ^ (q + 1) y`,
   with `TauCeti.IsHermitianCoordinates.scaling_one`, `TauCeti.IsHermitianCoordinates.scaling_mul`
   and `TauCeti.IsHermitianCoordinates.scaling_inv` its group laws.
-* `TauCeti.IsHermitianCoordinates.inversion`: the involution `x ↦ x / y`, `y ↦ 1 / y`.
+* `TauCeti.IsHermitianCoordinates.inversion`: the involution `x ↦ x / y`, `y ↦ 1 / y`, with
+  `TauCeti.IsHermitianCoordinates.inversion_mul_self` and
+  `TauCeti.IsHermitianCoordinates.inversion_symm`.
 
 ## Main results
 
@@ -92,7 +95,7 @@ include h in
 private theorem scale {c : K} (hc : c ^ q ^ 2 = c) (hc0 : c ≠ 0) :
     IsHermitianCoordinates K q (algebraMap K F c * x) (algebraMap K F (c ^ (q + 1)) * y) := by
   have hd : (c ^ (q + 1)) ^ q = c ^ (q + 1) := by
-    rw [← pow_mul, show (q + 1) * q = q ^ 2 + q by ring, pow_add, hc, pow_succ, mul_comm]
+    rw [pow_succ, mul_pow, pow_pow_eq_self_of_pow_sq_eq_self hc, mul_comm]
   have hu := IntermediateField.mem_adjoin_pair_left K (algebraMap K F c * x)
     (algebraMap K F (c ^ (q + 1)) * y)
   have hw := IntermediateField.mem_adjoin_pair_right K (algebraMap K F c * x)
@@ -100,10 +103,8 @@ private theorem scale {c : K} (hc : c ^ q ^ 2 = c) (hc0 : c ≠ 0) :
   refine h.of_mem_adjoin ?_ ?_ ?_
   · rw [mul_pow, mul_pow, ← map_pow, ← map_pow, hd]
     linear_combination algebraMap K F (c ^ (q + 1)) * h.equation
-  · convert mul_mem (IntermediateField.algebraMap_mem _ c⁻¹) hu using 1
-    rw [← mul_assoc, ← map_mul, inv_mul_cancel₀ hc0, map_one, one_mul]
-  · convert mul_mem (IntermediateField.algebraMap_mem _ (c ^ (q + 1))⁻¹) hw using 1
-    rw [← mul_assoc, ← map_mul, inv_mul_cancel₀ (pow_ne_zero _ hc0), map_one, one_mul]
+  · simpa [hc0] using mul_mem (IntermediateField.algebraMap_mem _ c⁻¹) hu
+  · simpa [hc0] using mul_mem (IntermediateField.algebraMap_mem _ (c ^ (q + 1))⁻¹) hw
 
 include h in
 /-- `x / y` and `1 / y` are again Hermitian coordinates. -/
@@ -182,6 +183,11 @@ theorem inversion_mul_self : h.inversion hq * h.inversion hq = 1 := by
   refine IntermediateField.algEquiv_ext_of_adjoin_eq_top h.adjoin_eq_top ?_
   rintro z (rfl | rfl) <;> simp [h.transcendental_y.ne_zero]
 
+/-- The inversion is its own inverse. -/
+@[simp]
+theorem inversion_symm : (h.inversion hq).symm = h.inversion hq :=
+  inv_eq_of_mul_eq_one_right (h.inversion_mul_self hq)
+
 end Automorphisms
 
 section Place
@@ -193,12 +199,9 @@ include h hq
 `q + 1`. -/
 private theorem ord_inversion_smul {P : Place K F} (hP : P.ord x < 0) :
     (h.inversion hq • P).ord x = 1 ∧ (h.inversion hq • P).ord y = q + 1 := by
-  have hx0 := h.transcendental_x.ne_zero
-  have hy0 := h.transcendental_y.ne_zero
-  have hs : (h.inversion hq).symm = h.inversion hq :=
-    inv_eq_of_mul_eq_one_right (h.inversion_mul_self hq)
-  rw [Place.ord_smul, Place.ord_smul, hs, inversion_apply_x, inversion_apply_y, P.ord_div hx0 hy0,
-    P.ord_inv, h.ord_x_eq_of_ord_x_neg hq hP, h.ord_y_eq_of_ord_x_neg hq hP]
+  simp only [Place.ord_smul, inversion_symm, inversion_apply_x, inversion_apply_y, Place.ord_inv,
+    P.ord_div h.transcendental_x.ne_zero h.transcendental_y.ne_zero,
+    h.ord_x_eq_of_ord_x_neg hq hP, h.ord_y_eq_of_ord_x_neg hq hP]
   constructor <;> ring
 
 end Place
@@ -207,14 +210,6 @@ section Count
 
 variable {q : ℕ} (h : IsHermitianCoordinates K q x y)
 variable {k₀ : Type*} [Field k₀] [Algebra k₀ K]
-
-/-- If `K` contains a field `k₀` with `q²` elements, `q ≠ 0`, then `q = p ^ n` is a power of the
-characteristic `p` of `k₀`, which is the exponential characteristic of `K`. -/
-private theorem exists_expChar_pow_eq (hq : q ≠ 0) (hk₀ : Nat.card k₀ = q ^ 2) :
-    ∃ p n : ℕ, ExpChar K p ∧ q = p ^ n := by
-  obtain ⟨p, n, hp, _, rfl⟩ := FiniteField.exists_prime_charP_eq_pow hq hk₀
-  have := ExpChar.prime (R := k₀) hp
-  exact ⟨p, n, expChar_of_injective_algebraMap (algebraMap k₀ K).injective p, rfl⟩
 
 include h
 
@@ -229,7 +224,7 @@ theorem le_natCard_stabilizer {P : Place K F} [Finite (MulAction.stabilizer (F �
   · simp
   have hq : 1 < q := one_lt_of_natCard_eq_pow hq0 hk₀
   have := finite_of_natCard_eq_pow hq0 hk₀
-  obtain ⟨p, n, _, rfl⟩ := exists_expChar_pow_eq (K := K) hq0 hk₀
+  obtain ⟨p, n, _, rfl⟩ := FiniteField.exists_expChar_eq_pow (K := K) hq0 hk₀
   -- The parameters in `k₀` are parameters in `K`.
   have hpow (a : k₀) : algebraMap k₀ K a ^ (p ^ n) ^ 2 = algebraMap k₀ K a :=
     hk₀ ▸ map_pow_natCard _ a
@@ -277,7 +272,7 @@ theorem le_ncard_orbit {P : Place K F} [Finite (MulAction.orbit (F ≃ₐ[K] F) 
   · exact (Set.ncard_pos (Set.toFinite _)).mpr ⟨P, MulAction.mem_orbit_self P⟩
   have hq : 1 < q := one_lt_of_natCard_eq_pow hq0 hk₀
   have := finite_of_natCard_eq_pow hq0 hk₀
-  obtain ⟨p, n, _, rfl⟩ := exists_expChar_pow_eq (K := K) hq0 hk₀
+  obtain ⟨p, n, _, rfl⟩ := FiniteField.exists_expChar_eq_pow (K := K) hq0 hk₀
   -- The translation `σ_{a,b}`, for parameters in `k₀`.
   let σ (ab : {ab : k₀ × k₀ // ab.2 ^ p ^ n + ab.2 = ab.1 ^ (p ^ n + 1)}) : F ≃ₐ[K] F :=
     h.translation hq (hk₀ ▸ map_pow_natCard _ ab.val.1)
