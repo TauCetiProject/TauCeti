@@ -188,20 +188,18 @@ opposite cocharacter `-λ`. -/
 theorem constantPositiveLoop_mem_positiveLoopStabilizer_loopPoint_iff {g : WithConv (H →ₐ[k] R)} :
     constantPositiveLoop k H R g ∈ positiveLoopStabilizer (loopPoint k l) R ↔
       g ∈ parabolic R l.oppositeCocharacter := by
-  rw [mem_positiveLoopStabilizer_loopPoint_iff, mem_parabolic_iff_forall_coeff_conjugate_eq_zero]
-  have hop (h : H) (n : ℤ) : ((conjugate R l.oppositeCocharacter g).ofConv h).coeff n =
-      g.ofConv (conjugationCoeff l (-n) h) := by
-    rw [coeff_conjugate_oppositeCocharacter, conjugationCoeff_apply, coeff_conjugate]
-  simp only [hop, ofConv_constantPositiveLoop_apply]
-  constructor
-  · intro hg h n hn
+  refine ⟨fun hg ↦ ?_, fun hg ↦ ?_⟩
+  · rw [mem_positiveLoopStabilizer_loopPoint_iff] at hg
+    refine mem_parabolic_iff_forall_coeff_conjugate_eq_zero.mpr fun h n hn ↦ ?_
     obtain ⟨m, rfl⟩ : ∃ m : ℕ, n = -m := ⟨n.natAbs, by omega⟩
+    rw [coeff_conjugate_oppositeCocharacter, neg_neg, coeff_conjugate, ← conjugationCoeff_apply]
     simpa using X_pow_dvd_iff.mp (hg m h) 0 (by omega)
-  · intro hg n h
-    rcases n.eq_zero_or_pos with rfl | hn
-    · simp
-    · rw [← neg_neg (n : ℤ), hg h (-n) (by omega), map_zero]
-      exact dvd_zero _
+  · have hc : constantPositiveLoop k H R g =
+        AlgHom.mapValue (IsScalarTower.toAlgHom k R R⟦X⟧) g :=
+      WithConv.ofConv_injective <| AlgHom.ext fun h ↦ by simp [AlgHom.mapValue_apply]
+    rw [hc]
+    exact parabolic_oppositeCocharacter_le_positiveLoopStabilizer_loopPoint l
+      (parabolic_le_comap _ hg)
 
 end CommRing
 
