@@ -460,7 +460,7 @@ end TensorProduct
 
 section FunctorialPowers
 
-variable {n : ℕ} {W : Type} [AddCommGroup W] [Module ℂ W]
+variable {n : ℕ} {W : Type v} [AddCommGroup W] [Module ℂ W]
 variable {ρ : Representation ℂ (GL (Fin n) ℂ) W}
 
 /-- **A tensor power of a polynomial representation is polynomial.** -/

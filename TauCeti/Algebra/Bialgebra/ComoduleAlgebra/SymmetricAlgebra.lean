@@ -96,6 +96,13 @@ noncomputable def symmetricAlgebra : ComoduleAlgebra R H (SymmetricAlgebra R M) 
   coact_mul x y := by rw [Comodule.symmetricAlgebra_coact, AlgHom.toLinearMap_apply,
     AlgHom.toLinearMap_apply, AlgHom.toLinearMap_apply, map_mul]
 
+/-- The comodule underlying the symmetric-algebra comodule algebra is
+`TauCeti.Comodule.symmetricAlgebra`. -/
+@[simp]
+theorem symmetricAlgebra_toComodule :
+    (symmetricAlgebra R H M).toComodule = Comodule.symmetricAlgebra R H M :=
+  (rfl)
+
 attribute [local instance] symmetricAlgebra
 
 /-- The coaction of the symmetric-algebra comodule algebra is
