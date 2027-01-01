@@ -6,13 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Tangent
+public import TauCeti.Algebra.AlgebraicGroup.OppositeRootRelation
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.DiagonalTorus.ClosedImmersion
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.DiagonalTorus.Coroot.Basic
+public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.RootSubgroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Standard.Comodule
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Tangent.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Differential
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.DiagonalTorus.Maximal
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
+import TauCeti.LinearAlgebra.Matrix.Transvection.Opposite
 
 /-!
 # Simple-coroot cocharacters of the special linear group
@@ -31,7 +34,9 @@ For `SL₂` the value at `u` is `diag(u, u⁻¹)`
 of the diagonal torus
 (`mem_quotientPointsSubgroup_diagonalTorusDefiningIdeal_one_iff_exists_pointsHom`), so the functions
 vanishing on the torus are those whose restriction along this cocharacter is zero
-(`mem_diagonalTorusDefiningIdeal_one_iff`). Downstream,
+(`mem_diagonalTorusDefiningIdeal_one_iff`). Together with the root subgroups `1 + a Eᵢ,ᵢ₊₁` and
+`1 + b Eᵢ₊₁,ᵢ` it satisfies the relation between opposite root groups, with constant `1`
+(`hasOppositeRootRelation_simpleCorootCocharacter`). Downstream,
 `TauCeti/Algebra/AlgebraicGroup/Tangent/Lie/Sl2Triple/Cocharacter.lean` specializes `r = 1, i = 0`
 to attach the neutral cocharacter `𝔾ₘ ⟶ G` to an integrated `sl₂` triple.
 
@@ -112,6 +117,27 @@ theorem simpleCorootCocharacter_comp_coordinateMap (i : Fin r) :
     AddMonoidHom.coe_toMultiplicative, Function.comp_apply, toAdd_ofAdd,
     FunLike.evalAddMonoidHom_apply, Finsupp.equivFunOnFinite_symm_apply_apply,
     diagonalTorusWeight_apply, SlStd.weight_def]
+
+/-- **Opposite simple root subgroups of `SL_{r+1}`.** The root subgroups `x(a) = 1 + a Eᵢ,ᵢ₊₁` and
+`y(b) = 1 + b Eᵢ₊₁,ᵢ` and the `i`-th simple coroot `l` satisfy
+`x(a) y(b) = y(b / p) l(p) x(a / p)` whenever `p = 1 + a b` is a unit. -/
+theorem hasOppositeRootRelation_simpleCorootCocharacter (i : Fin r) (A : Type v) [CommRing A]
+    [Algebra R A] :
+    (rootSubgroupCoordinateMap (R := R) (Fin.castSucc_lt_succ (i := i)).ne).hom
+      |>.HasOppositeRootRelation (rootSubgroupCoordinateMap (Fin.castSucc_lt_succ (i := i)).ne').hom
+        (simpleCorootCocharacter r R i) (1 : A) := by
+  refine BialgHom.hasOppositeRootRelation_one_iff.mpr fun a b p hp ↦ ?_
+  apply (pointsMulEquiv (R := R) (A := A) (r + 1)).injective
+  simp only [↓map_mul, ↓pointsMulEquiv_pointsHom_simpleCorootCocharacter]
+  -- `simp only` does not match this lemma here, since the coordinate algebra of `𝔾ₐ` occurs in the
+  -- goal as `SymmetricAlgebra R R` and in the lemma as the carrier of a bundled Hopf algebra.
+  iterate 4 rw [pointsMulEquiv_mapDomain_rootSubgroupCoordinateMap]
+  refine Subtype.ext ?_
+  simp only [Matrix.SpecialLinearGroup.coe_mul, Matrix.SpecialLinearGroup.transvection_coe,
+    Matrix.SpecialLinearGroup.diag2nUnit_coe]
+  exact Matrix.transvection_mul_transvection_eq_mul_diagonal_mul (Fin.castSucc_lt_succ (i := i)).ne
+    a b p ↑p⁻¹ hp p.mul_inv _ (by simp) (by simp [(Fin.castSucc_lt_succ (i := i)).ne'])
+    fun k h h' ↦ by simp [h, h']
 
 attribute [local instance] standardComodule in
 -- `simp↓`: as for `frobeniusBialgHom_coefficientMatrix`, `simp` would otherwise first unfold the
