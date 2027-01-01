@@ -73,8 +73,8 @@ noncomputable def levelPointsMap {v w : ℕ} (hvw : v ≤ w) :
 /-- The map `Gᵥ(Z) → G_w(Z)` is composition with the arrow `Gᵥ ⟶ G_w` of the inductive system. -/
 @[simp]
 theorem toMul_levelPointsMap {v w : ℕ} (hvw : v ≤ w) (y : Additive (Z ⟶ (G.level v).toOver)) :
-    (G.levelPointsMap Z hvw y).toMul = y.toMul ≫ (G.diagram.map (homOfLE hvw)).hom.hom.hom :=
-  (rfl)
+    (G.levelPointsMap Z hvw y).toMul = y.toMul ≫ (G.diagram.map (homOfLE hvw)).hom.hom.hom := by
+  rw [levelPointsMap, MonoidHom.toAdditive_apply_apply, toMul_ofMul, IsMonHom.monoidHom_apply]
 
 /-- The maps `Gᵥ(Z) → G_w(Z)` between the points of the levels are injective. -/
 theorem levelPointsMap_injective {v w : ℕ} (hvw : v ≤ w) :
@@ -229,8 +229,9 @@ noncomputable def levelEquiv (v : ℕ) :
 /-- The identification of `Gᵥ(Z)` with the `p ^ v`-torsion of `G(Z)` is the map `Gᵥ(Z) → G(Z)`. -/
 @[simp]
 theorem coe_levelEquiv {v : ℕ} (y : Additive (Z ⟶ (G.level v).toOver)) :
-    (levelEquiv G Z v y : G.Points Z) = ofLevel v y :=
-  (rfl)
+    (levelEquiv G Z v y : G.Points Z) = ofLevel v y := by
+  rw [levelEquiv, AddEquiv.trans_apply, AddEquiv.addSubgroupCongr_apply,
+    AddMonoidHom.ofInjective_apply]
 
 /-- The point of the level `Gᵥ` that corresponds to a `p ^ v`-torsion point `x` of `G` has
 image `x`. -/

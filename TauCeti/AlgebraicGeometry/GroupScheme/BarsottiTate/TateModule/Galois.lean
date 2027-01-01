@@ -6,20 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Basic
+public import TauCeti.AlgebraicGeometry.GroupScheme.BarsottiTate.Galois
 public import TauCeti.AlgebraicGeometry.GroupScheme.BarsottiTate.TateModule.Basic
-public import TauCeti.AlgebraicGeometry.RationalPoint.Galois
 
 /-!
 # The Galois action on the Tate module of a Barsotti–Tate group
 
 Let `G` be a Barsotti–Tate group over `Spec K` and `L` a commutative `K`-algebra. The
-automorphisms of `L` over `K` act on the group `G(L)` of `L`-valued points, and so on the Tate
+automorphisms of `L` over `K` act on the group `G(L)` of `L`-valued points
+(`TauCeti.AlgebraicGeometry.BarsottiTate.Points.galoisAction`), and so on the Tate
 module `T_p(G)` at `L`, by `ℤ_p`-linear maps. On the level `Gᵥ` this is the action on the
 `L`-valued points of the scheme `Gᵥ`. Homomorphisms of Barsotti–Tate groups give equivariant maps,
 and the action is natural in `L` and compatible with base change.
-If `L/K` is an extension of fields, then the stabilisers of the points are open, since the levels
-are finite over `K`, and the action on the Tate module is continuous. The extension need not be
-algebraic.
+If `L/K` is an extension of fields, then the action on the Tate module is continuous, since the
+orbit maps of the points are locally constant. The extension need not be algebraic.
 
 For a separable closure `L` of `K` this is the Galois representation `T_p(G)`. For a Barsotti–Tate
 group over another base `S` and a point `s : Spec K ⟶ S`, such as the generic point of the spectrum
@@ -28,7 +28,6 @@ of a domain, one applies this to the base change along `s`, whose Tate module is
 
 ## Main definitions
 
-* `TauCeti.AlgebraicGeometry.BarsottiTate.Points.galoisAction`: the action on the points.
 * `TauCeti.AlgebraicGeometry.BarsottiTate.tateModuleGaloisRepresentation`: the representation on the
   Tate module.
 
@@ -61,67 +60,11 @@ namespace TauCeti.AlgebraicGeometry.BarsottiTate
 
 variable {p h h' : ℕ}
 
+open scoped TauCeti.TateModule Points
+
 section Action
 
 variable {K L : Type u} [CommRing K] [CommRing L] [Algebra K L]
-
-namespace Points
-
-variable {G : BarsottiTate (Spec (.of K)) p h} {H : BarsottiTate (Spec (.of K)) p h'}
-
-/-- An automorphism of a `K`-algebra `L` over `K` acts on the `L`-valued points of a Barsotti–Tate
-group over `K` by composition with its spectrum. -/
-noncomputable scoped instance galoisSMul :
-    SMul (L ≃ₐ[K] L) (G.Points (Over.mk (Spec.algebraMap K L))) where
-  smul σ := precomp (specOverMap σ.toAlgHom)
-
-/-- The Galois action on the points of a Barsotti–Tate group is the map of points given by the
-spectrum of the automorphism. -/
-theorem smul_eq_precomp (σ : L ≃ₐ[K] L) (x : G.Points (Over.mk (Spec.algebraMap K L))) :
-    σ • x = precomp (specOverMap σ.toAlgHom) x :=
-  (rfl)
-
-/-- **The Galois action on the points of a Barsotti–Tate group** over `K` with values in a
-`K`-algebra `L` is an action by group automorphisms. -/
-noncomputable scoped instance galoisAction :
-    DistribMulAction (L ≃ₐ[K] L) (G.Points (Over.mk (Spec.algebraMap K L))) where
-  one_smul x := by
-    have h : (1 : L ≃ₐ[K] L).toAlgHom = AlgHom.id K L := by ext; simp
-    rw [smul_eq_precomp, h, specOverMap_id, precomp_id, AddMonoidHom.id_apply]
-  mul_smul σ τ x := by
-    have h : (σ * τ).toAlgHom = σ.toAlgHom.comp τ.toAlgHom := by ext; simp
-    simp only [smul_eq_precomp, h, specOverMap_comp, precomp_comp, AddMonoidHom.comp_apply]
-  smul_zero _ := by rw [smul_eq_precomp, map_zero]
-  smul_add _ _ _ := by simp only [smul_eq_precomp, map_add]
-
-/-- **On a level, the Galois action is the action on the `L`-valued points** of the scheme `Gᵥ`. -/
-@[simp]
-theorem smul_ofLevel (σ : L ≃ₐ[K] L) {v : ℕ}
-    (y : Additive (Over.mk (Spec.algebraMap K L) ⟶ (G.level v).toOver)) :
-    σ • ofLevel v y = ofLevel v (.ofMul (σ • y.toMul)) := by
-  rw [smul_eq_precomp, precomp_ofLevel]
-  congr 2
-  apply Over.OverMorphism.ext
-  simp
-
-/-- The map of points of a homomorphism of Barsotti–Tate groups is equivariant. -/
-@[simp]
-theorem map_smul (f : Hom G H) (σ : L ≃ₐ[K] L) (x : G.Points (Over.mk (Spec.algebraMap K L))) :
-    map _ f (σ • x) = σ • map _ f x := by
-  rw [smul_eq_precomp, smul_eq_precomp, map_precomp]
-
-/-- **The Galois action is natural in the algebra of values**: if a homomorphism `φ : L → M` of
-`K`-algebras intertwines the automorphisms `σ` of `L` and `τ` of `M`, then the map `G(L) → G(M)`
-intertwines their actions. -/
-theorem precomp_specOverMap_smul {M : Type u} [CommRing M] [Algebra K M] {φ : L →ₐ[K] M}
-    {σ : L ≃ₐ[K] L} {τ : M ≃ₐ[K] M} (hφ : φ.comp σ.toAlgHom = τ.toAlgHom.comp φ)
-    (x : G.Points (Over.mk (Spec.algebraMap K L))) :
-    precomp (specOverMap φ) (σ • x) = τ • precomp (specOverMap φ) x := by
-  simp only [smul_eq_precomp, ← AddMonoidHom.comp_apply, ← precomp_comp, ← specOverMap_comp, hφ]
-
-end Points
-
-open scoped TauCeti.TateModule Points
 
 variable (G : BarsottiTate (Spec (.of K)) p h) [Fact p.Prime]
 
@@ -139,8 +82,8 @@ variable {G}
 points. -/
 theorem tateModuleGaloisRepresentation_apply (σ : L ≃ₐ[K] L)
     (x : G.tateModule (Over.mk (Spec.algebraMap K L))) :
-    G.tateModuleGaloisRepresentation L σ x = σ • x :=
-  (rfl)
+    G.tateModuleGaloisRepresentation L σ x = σ • x := by
+  rw [tateModuleGaloisRepresentation, Representation.ofDistribMulAction_apply_apply]
 
 /-- The automorphism `σ` of `L` acts on the Tate module by the map that its spectrum induces. -/
 theorem tateModuleGaloisRepresentation_eq_tatePrecomp (σ : L ≃ₐ[K] L) :
@@ -202,19 +145,6 @@ section Continuity
 
 variable {K L : Type u} [Field K] [Field L] [Algebra K L]
   (G : BarsottiTate (Spec (.of K)) p h)
-
-open scoped TauCeti.TateModule Points
-
-variable {G} in
-/-- The orbit map `σ ↦ σ • x` of a point of a Barsotti–Tate group over a field, with values in an
-extension of the field, is locally constant for the Krull topology. -/
-theorem Points.isLocallyConstant_smul (x : G.Points (Over.mk (Spec.algebraMap K L))) :
-    IsLocallyConstant fun σ : L ≃ₐ[K] L ↦ σ • x := by
-  obtain ⟨v, y, rfl⟩ := exists_ofLevel_eq x
-  have : IsFinite (G.level v).toOver.hom := by simpa only [Over.mk_hom] using (G.level v).finite
-  simp only [smul_ofLevel]
-  exact (Over.isLocallyConstant_pointGaloisAction_of_locallyQuasiFinite _ y.toMul).comp
-    fun z ↦ ofLevel v (.ofMul z)
 
 /-- **The Galois action on the Tate module is continuous**: for a Barsotti–Tate group over a field
 `K` and an extension `L` of `K`, which need not be algebraic, the action of the automorphisms of

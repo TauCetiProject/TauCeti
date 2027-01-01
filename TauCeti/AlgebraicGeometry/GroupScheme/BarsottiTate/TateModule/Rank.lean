@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.GroupScheme.BarsottiTate.TateModule.Basic
 public import TauCeti.Algebra.Module.Torsion.TateModule.Finite
+public import TauCeti.Topology.Irreducible
 import TauCeti.AlgebraicGeometry.GroupScheme.BarsottiTate.Etale
 import TauCeti.AlgebraicGeometry.RationalPoint.Finite.Fiber
 
@@ -14,9 +15,10 @@ import TauCeti.AlgebraicGeometry.RationalPoint.Finite.Fiber
 # The rank of the Tate module of a Barsotti–Tate group
 
 Let `G` be a Barsotti–Tate group of height `h` over a scheme `S`, for a prime number `p`, and let
-`x : X ⟶ S` be a point with values in an integral scheme, for example in the spectrum of a field.
-Each level has finitely many points above `x`, so the Tate module of `G` at `x` is a free
-`ℤ_p`-module of finite rank. Both properties are found by instance search from
+`x : X ⟶ S` be a point with values in a reduced scheme with finitely many irreducible components,
+for example in an integral scheme such as the spectrum of a field. Each level has finitely many
+points above `x`, so the Tate module of `G` at `x` is a free `ℤ_p`-module of finite rank. Both
+properties are found by instance search from
 `TauCeti.AlgebraicGeometry.BarsottiTate.finite_tateModuleLevel` and
 `TauCeti.TateModule.finite_of_finite_torsionBy`.
 
@@ -29,7 +31,7 @@ characteristic `p` is trivial.
 ## Main statements
 
 * `TauCeti.AlgebraicGeometry.BarsottiTate.finite_tateModuleLevel`: the group of points with values
-  in an integral scheme has finite `p ^ v`-torsion.
+  in a reduced scheme with finitely many irreducible components has finite `p ^ v`-torsion.
 * `TauCeti.AlgebraicGeometry.BarsottiTate.nonempty_linearEquiv_tateModule` and
   `TauCeti.AlgebraicGeometry.BarsottiTate.finrank_tateModule`: at a geometric point of residue
   characteristic different from `p`, the Tate module is isomorphic to `ℤ_p ^ h`, so its rank is the
@@ -58,28 +60,40 @@ namespace TauCeti.AlgebraicGeometry.BarsottiTate
 
 variable {S : Scheme.{u}} {p h : ℕ} (G : BarsottiTate S p h)
 
-section Integral
+section Reduced
 
-variable {X : Scheme.{u}} [IsIntegral X] (x : X ⟶ S)
+variable {X : Scheme.{u}} [IsReduced X] [Finite (irreducibleComponents X)] (x : X ⟶ S)
 
-/-- The group of points of a Barsotti–Tate group with values in an integral scheme has finite
-`p ^ v`-torsion. -/
+/-- The group of points of a Barsotti–Tate group with values in a reduced scheme with finitely many
+irreducible components, for example an integral scheme, has finite `p ^ v`-torsion. -/
 instance finite_tateModuleLevel (v : ℕ) :
     Finite (TateModuleLevel p (G.Points (Over.mk x)) v) :=
   .of_equiv _ (Additive.ofMul.trans (Points.levelEquiv G (Over.mk x) v).toEquiv)
 
-end Integral
+end Reduced
 
 section Geometric
 
 variable {Ω : Type u} [Field Ω] [IsSepClosed Ω] (x : Spec (.of Ω) ⟶ S)
 
-/-- The `p ^ v`-torsion of the group of geometric points of a Barsotti–Tate group of height `h` has
-`(p ^ v) ^ h` elements. -/
+/-- At a geometric point in whose field `p` is not zero, the `p ^ v`-torsion of the group of points
+of a Barsotti–Tate group of height `h` has `(p ^ v) ^ h` elements. -/
 theorem natCard_tateModuleLevel (hp : (p : Ω) ≠ 0) (v : ℕ) :
     Nat.card (TateModuleLevel p (G.Points (Over.mk x)) v) = (p ^ v) ^ h := by
   rw [← Nat.card_congr (Points.levelEquiv G (Over.mk x) v).toEquiv,
     Nat.card_congr Additive.toMul, G.natCard_hom_level x hp, mul_comm, pow_mul]
+
+/-- At a geometric point in whose field `p` is not zero, every point of a level `Gᵥ` is the
+projection of an element of the Tate module. -/
+theorem tateProj_surjective (hp : (p : Ω) ≠ 0) (v : ℕ) :
+    Function.Surjective (tateProj (G := G) (Z := Over.mk x) v) := fun y ↦ by
+  have hp0 : p ≠ 0 := by
+    rintro rfl
+    exact hp Nat.cast_zero
+  obtain ⟨z, hz⟩ := TateModule.proj_surjective
+    (TateModule.tateModuleTransition_surjective_of_natCard hp0 (G.natCard_tateModuleLevel x hp)) v
+    (Points.levelEquiv G (Over.mk x) v y)
+  exact ⟨z, by rw [← levelEquiv_symm_proj, hz, AddEquiv.symm_apply_apply]⟩
 
 variable [Fact p.Prime]
 
@@ -95,15 +109,6 @@ zero, the Tate module of a Barsotti–Tate group of height `h` has rank `h` over
 theorem finrank_tateModule (hp : (p : Ω) ≠ 0) :
     Module.finrank ℤ_[p] (G.tateModule (Over.mk x)) = h :=
   TateModule.finrank_eq_of_natCard (G.natCard_tateModuleLevel x hp)
-
-/-- At a geometric point in whose field `p` is not zero, every point of a level `Gᵥ` is the
-projection of an element of the Tate module. -/
-theorem tateProj_surjective (hp : (p : Ω) ≠ 0) (v : ℕ) :
-    Function.Surjective (tateProj (G := G) (Z := Over.mk x) v) := fun y ↦ by
-  obtain ⟨z, hz⟩ := TateModule.proj_surjective
-    (TateModule.tateModuleTransition_surjective_of_natCard (Fact.out : p.Prime).ne_zero
-      (G.natCard_tateModuleLevel x hp)) v (Points.levelEquiv G (Over.mk x) v y)
-  exact ⟨z, by rw [← levelEquiv_symm_proj, hz, AddEquiv.symm_apply_apply]⟩
 
 /-- **The levels are free of rank the height**: above a geometric point in whose field `p` is not
 zero, the `p ^ v`-torsion of the group of points of a Barsotti–Tate group of height `h` is

@@ -14,6 +14,7 @@ public import TauCeti.FieldTheory.KrullTopology
 import Mathlib.FieldTheory.Normal.Closure
 import TauCeti.Topology.Algebra.GroupAction.Discrete
 import TauCeti.AlgebraicGeometry.Morphisms.Epi
+import TauCeti.AlgebraicGeometry.RationalPoint.Geometric
 
 /-!
 # Galois action on field-valued points
@@ -34,12 +35,14 @@ constant orbit map for the Krull topology: on an affine neighbourhood it is dete
 finitely many coordinates in `L` (`CategoryTheory.Over.exists_finset_specOverMap_comp_eq`). The
 affine neighbourhood comes from
 `CategoryTheory.Over.exists_finiteType_spec_map_comp_eq`, and local constancy uses
-`IsLocallyConstant.of_mul_eq_of_fixes`. If the scheme is moreover locally quasi-finite, then the
-extension need not be algebraic
-(`CategoryTheory.Over.isLocallyConstant_pointGaloisAction_of_locallyQuasiFinite`). For a normal
-extension, the finitely many coordinates lie in a finite normal subextension, so the point is
-defined over it
+`IsLocallyConstant.of_mul_eq_of_fixes`. For a normal extension, the finitely many coordinates lie
+in a finite normal subextension, so the point is defined over it
 (`CategoryTheory.Over.exists_finiteDimensional_normal_specOverMap_val_comp_eq`).
+
+For a locally quasi-finite scheme the extension need not be algebraic
+(`CategoryTheory.Over.isLocallyConstant_pointGaloisAction_of_locallyQuasiFinite`), because a point
+is fixed by the automorphisms that fix a finite extension of `K`
+(`AlgebraicGeometry.Scheme.Hom.exists_finiteDimensional_forall_mem_fixingSubgroup_SpecMap_comp_eq`).
 -/
 
 public section
@@ -186,26 +189,18 @@ theorem isLocallyConstant_pointGaloisAction [LocallyOfFiniteType X.hom]
   rw [mul_smul, hτx]
 
 /-- The orbit map `σ ↦ σ • x` of a point of a scheme over a field is locally constant for the Krull
-topology if the scheme is locally of finite type and locally quasi-finite, for example finite. The
-point may take values in any extension `L`, which need not be algebraic: the coordinates of the
-point are algebraic over `K`. -/
-theorem isLocallyConstant_pointGaloisAction_of_locallyQuasiFinite [LocallyOfFiniteType X.hom]
-    [LocallyQuasiFinite X.hom] (x : AlgPoints X L) :
-    IsLocallyConstant fun σ : L ≃ₐ[K] L ↦ σ • x := by
-  -- the point factors through the spectrum of a quasi-finite, hence finite, `K`-algebra `A`
-  obtain ⟨A, _, _, _, φ, f, _, hf, hx⟩ := exists_finiteType_spec_map_comp_eq X x
-  have : LocallyQuasiFinite (Spec.map (CommRingCat.ofHom (algebraMap K A))) := hf ▸ inferInstance
-  have : Algebra.QuasiFinite K A :=
-    RingHom.quasiFinite_algebraMap.1
-      ((HasRingHomProperty.Spec_iff (P := @LocallyQuasiFinite)).1 this)
-  have : Module.Finite K A := .of_quasiFinite
+topology if the scheme is locally quasi-finite, for example finite. The point may take values in any
+extension `L`, which need not be algebraic: the residue fields of the scheme are finite
+over `K`. -/
+theorem isLocallyConstant_pointGaloisAction_of_locallyQuasiFinite [LocallyQuasiFinite X.hom]
+    (x : AlgPoints X L) : IsLocallyConstant fun σ : L ≃ₐ[K] L ↦ σ • x := by
+  obtain ⟨M, _, hM⟩ :=
+    X.hom.exists_finiteDimensional_forall_mem_fixingSubgroup_SpecMap_comp_eq x.left (Over.w x)
   refine TauCeti.isLocallyConstant_smul_of_isOpen_stabilizer <|
-    Subgroup.isOpen_mono (fun τ hτ ↦ ?_) φ.stabilizer_isOpen
-  rw [MulAction.mem_stabilizer_iff] at hτ ⊢
-  have h : (τ : L →+* L).comp φ.toRingHom = φ.toRingHom := RingHom.ext fun a ↦ by
-    simpa using DFunLike.congr_fun hτ a
+    Subgroup.isOpen_mono (fun σ hσ ↦ ?_) M.fixingSubgroup_isOpen
+  rw [MulAction.mem_stabilizer_iff]
   apply Over.OverMorphism.ext
-  rw [pointGaloisAction_smul_left, ← hx, ← Spec.map_comp_assoc, ← CommRingCat.ofHom_comp, h]
+  rw [pointGaloisAction_smul_left, hM σ hσ]
 
 open TauCeti.AlgebraicGeometry in
 /-- **Points over a normal extension are defined over a finite normal subextension.** If `L` is a

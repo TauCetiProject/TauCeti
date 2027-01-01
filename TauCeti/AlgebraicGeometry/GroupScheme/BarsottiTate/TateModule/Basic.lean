@@ -73,8 +73,23 @@ theorem ofLevel_tateProj (v : ℕ) (x : G.tateModule Z) :
 module is its projection to the level. -/
 @[simp]
 theorem levelEquiv_symm_proj (v : ℕ) (x : G.tateModule Z) :
-    (Points.levelEquiv G Z v).symm (TateModule.proj v x) = tateProj v x :=
-  (rfl)
+    (Points.levelEquiv G Z v).symm (TateModule.proj v x) = tateProj v x := by
+  rw [tateProj, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom]
+
+/-- The `p ^ v`-torsion point of `G` that corresponds to the projection to the level `Gᵥ` of an
+element of the Tate module is its `v`-th component. -/
+@[simp]
+theorem levelEquiv_tateProj (v : ℕ) (x : G.tateModule Z) :
+    Points.levelEquiv G Z v (tateProj v x) = TateModule.proj v x := by
+  rw [← levelEquiv_symm_proj, AddEquiv.apply_symm_apply]
+
+/-- The projection to the level `Gᵥ` is semilinear for the reduction `ℤ_p → ℤ / p ^ v`: a `p`-adic
+integer acts on `Gᵥ(Z)` through an integer that is congruent to it modulo `p ^ v`. -/
+@[simp]
+theorem tateProj_smul [Fact p.Prime] (v : ℕ) (a : ℤ_[p]) (x : G.tateModule Z) :
+    tateProj v (a • x) = (PadicInt.toZModPow v a).val • tateProj v x := by
+  rw [← levelEquiv_symm_proj, ← levelEquiv_symm_proj, ← map_nsmul, TateModule.proj_smul,
+    ← Nat.cast_smul_eq_nsmul (ZMod (p ^ v)), ZMod.natCast_zmod_val]
 
 /-- **The projections `T_p(G) → Gᵥ(Z)` are compatible with multiplication by `p`** from `Gᵥ₊₁`
 to `Gᵥ`. -/
@@ -261,6 +276,16 @@ theorem tateProj_tateModuleBaseChangeEquiv (v : ℕ) (x : (G.baseChange s).tateM
   rw [← Points.baseChangeEquiv_ofLevel]
   simp only [ofLevel_tateProj, tateModuleBaseChangeEquiv_apply, TateModule.proj_map,
     TateModule.levelMap_apply, AddEquiv.coe_toAddMonoidHom]
+
+/-- On the levels, the inverse of the identification of the Tate module of a base change is the lift
+of points of `G` to the base change. -/
+@[simp]
+theorem tateProj_tateModuleBaseChangeEquiv_symm (v : ℕ)
+    (x : G.tateModule ((Over.map s).obj W)) :
+    tateProj v ((tateModuleBaseChangeEquiv G s W).symm x) =
+      .ofMul (((G.level v).baseChangePointMulEquiv s W).symm (tateProj v x).toMul) := by
+  obtain ⟨x, rfl⟩ := (tateModuleBaseChangeEquiv G s W).surjective x
+  simp
 
 /-- The identification of the Tate module of a base change is natural in the Barsotti–Tate
 group. -/
