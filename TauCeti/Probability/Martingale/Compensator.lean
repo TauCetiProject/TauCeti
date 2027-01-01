@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.VectorMeasure.BoundedVariation.Gaps
 public import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Basic
+public import TauCeti.Probability.Martingale.Local.Compensator.Basic
 public import TauCeti.Probability.Process.IntegrableVariation
 public import TauCeti.Probability.Process.Stieltjes.Doleans
 import TauCeti.MeasureTheory.Integral.Bochner.Cumulative
@@ -15,6 +16,7 @@ import TauCeti.MeasureTheory.Measure.Stieltjes.Variation
 import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Random
 import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Universal
 import TauCeti.Probability.Martingale.Basic
+import TauCeti.Probability.Martingale.Local.Stability
 import TauCeti.Probability.Process.Predictable.Stieltjes
 import TauCeti.Probability.Process.Stieltjes.Integral
 import TauCeti.Probability.Process.Stieltjes.VariationProcess
@@ -50,10 +52,11 @@ with respect to the restriction of the Doléans measure of `W` to the predictabl
   predictable density `g`, characterized by its integrals over the predictable sets.
 * `MeasureTheory.StronglyAdapted.exists_martingale_sub_setIntegral_stieltjesMeasureOfMono`:
   for an adapted `W`, a process `g` such that `A - A ⊥ - ∫ g dW` is a martingale.
-* `MeasureTheory.StronglyAdapted.exists_isStronglyPredictable_martingale_sub`: existence of a
-  predictable compensator `C` of `A`, given a predictable compensator of the variation process. The
-  process `C` starts at `0`, has integrable variation, and its expected total variation is at most
-  that of `A`.
+* `MeasureTheory.StronglyAdapted.exists_isPredictableCompensator_martingale_sub`: existence of a
+  predictable compensator `C` of `A`, in the sense of
+  `ProbabilityTheory.IsPredictableCompensator`, given a predictable compensator of the variation
+  process. The process `C` has integrable variation, its expected total variation is at most that of
+  `A`, and `A - A ⊥ - C` is a martingale.
 
 ## References
 
@@ -228,20 +231,23 @@ theorem StronglyAdapted.exists_martingale_sub_setIntegral_stieltjesMeasureOfMono
     integral_sub (hA_int' t).integrableOn (hC_int t).integrableOn, sub_eq_sub_iff_sub_eq_sub]
   simpa only [neg_sub] using congrArg Neg.neg (h_eq.trans h_eq').symm
 
+omit [MeasurableSpace ι] [BorelSpace ι] in
 /-- **Predictable compensators in spaces with the Radon–Nikodým property.** Let `A` be a strongly
 adapted process of integrable variation, with values in a space with the Radon–Nikodým property.
 Suppose that the variation process of `A` has a predictable compensator `W` with nondecreasing
-right-continuous paths. Then `A` has a predictable compensator: there is a predictable process `C`
-of integrable variation, with `C ⊥ = 0`, such that `A - A ⊥ - C` is a martingale. The expected total
-variation of `C` is at most that of `A`. -/
-theorem StronglyAdapted.exists_isStronglyPredictable_martingale_sub (hF : HasRNP F)
+right-continuous paths. Then `A` has a predictable compensator `C`, in the sense of
+`ProbabilityTheory.IsPredictableCompensator`. Moreover, `C` has integrable variation, its expected
+total variation is at most that of `A`, and `A - A ⊥ - C` is a martingale. -/
+theorem StronglyAdapted.exists_isPredictableCompensator_martingale_sub (hF : HasRNP F)
     (hA : StronglyAdapted 𝓕 A) (hA_var : HasIntegrableVariation A P)
     (hW : IsStronglyPredictable 𝓕 W) (hW_mono : ∀ ω, Monotone (W · ω))
     (hW_rc : ∀ ω, IsRightContinuous (W · ω))
     (hVW : Martingale (TauCeti.variationProcess A ⊥ - W) 𝓕 P) :
-    ∃ C : ι → Ω → F, IsStronglyPredictable 𝓕 C ∧ C ⊥ = 0 ∧ HasIntegrableVariation C P ∧
+    ∃ C : ι → Ω → F, IsPredictableCompensator A C 𝓕 P ∧ HasIntegrableVariation C P ∧
       ∫⁻ ω, eVariationOn (C · ω) univ ∂P ≤ ∫⁻ ω, eVariationOn (A · ω) univ ∂P ∧
       Martingale (fun t ω ↦ A t ω - A ⊥ ω - C t ω) 𝓕 P := by
+  borelize ι
+  have : CompleteSpace F := hF.completeSpace
   have : SigmaFinite P := .of_trim (𝓕.le ⊥)
   have hA_fv := hA_var.hasFiniteVariation
   have hV_mono (ω : Ω) := (hA_fv.locallyBoundedVariationOn ω).monotone_variationProcess ⊥
@@ -273,11 +279,21 @@ theorem StronglyAdapted.exists_isStronglyPredictable_martingale_sub (hF : HasRNP
         hW_mono hW_rc]
     exact lintegral_mono fun ω ↦ eVariationOn_integral_Ioc_stieltjesMeasureOfMono_le (W · ω)
       (hg_path ω).aestronglyMeasurable (ae_of_all _ (hg_le · ω)) ⊥
-  refine ⟨_, hg.setIntegral_stieltjesMeasureOfMono hW hW_mono hW_rc ⊥, by ext; simp,
-    ⟨⟨fun ω ↦ isRightContinuous_integral_Ioc (hg_int ω), fun ω a b _ _ ↦ ?_⟩,
-      hC_var.trans_lt hA_var.lintegral_eVariationOn_lt_top⟩, hC_var, h_mart⟩
-  exact ne_top_of_le_ne_top ENNReal.ofReal_ne_top
-    ((eVariationOn.mono _ (inter_subset_right.trans Icc_subset_Iic_self)).trans
-      (hg_int ω b).eVariationOn_integral_Ioc_le)
+  have hC : HasIntegrableVariation
+      (fun t ω ↦ ∫ s in Ioc ⊥ t, g s ω ∂stieltjesMeasureOfMono (W · ω)) P := by
+    refine ⟨⟨fun ω ↦ isRightContinuous_integral_Ioc (hg_int ω), fun ω a b _ _ ↦ ?_⟩,
+      hC_var.trans_lt hA_var.lintegral_eVariationOn_lt_top⟩
+    exact ne_top_of_le_ne_top ENNReal.ofReal_ne_top
+      ((eVariationOn.mono _ (inter_subset_right.trans Icc_subset_Iic_self)).trans
+        (hg_int ω b).eVariationOn_integral_Ioc_le)
+  refine ⟨_, ⟨hg.setIntegral_stieltjesMeasureOfMono hW hW_mono hW_rc ⊥, hC.hasFiniteVariation,
+    hC.hasLocallyIntegrableVariation, by ext; simp, ?_⟩, hC, hC_var, h_mart⟩
+  -- `A - C` is the martingale `A - A ⊥ - C` plus the initial value of `A`
+  have hM := h_mart.isLocalMartingale fun ω ↦
+    ((hA_fv.isCadlag ω).sub IsCadlag.const).sub (hC.hasFiniteVariation.isCadlag ω)
+  convert hM.add (isLocalMartingale_const_of_stronglyMeasurable (hA ⊥)) using 1
+  ext t ω
+  simp only [Pi.sub_apply, Pi.add_apply]
+  abel
 
 end MeasureTheory
