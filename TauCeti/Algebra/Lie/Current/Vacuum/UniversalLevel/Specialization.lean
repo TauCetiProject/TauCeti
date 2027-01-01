@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Lie.Current.Vacuum.Center
 public import TauCeti.Algebra.Lie.Current.Vacuum.UniversalLevel.Basic
 public import TauCeti.Algebra.Vertex.PolarProduct
-import TauCeti.Algebra.Vertex.Module.GeneratingSet
 
 /-!
 # The vertex Poisson structure on the center of the affine vertex algebra
@@ -196,10 +195,8 @@ theorem exact_universalLevelParameter :
       (universalVacuumToVacuum Φ hΦ hΦs a) := by
   intro v
   obtain ⟨x, rfl⟩ := exists_smul_universalVacuum_eq v
-  have hcomm (z : UE) : (ιE (centralElement c) - algebraMap R UE a) * z =
-      z * (ιE (centralElement c) - algebraMap R UE a) :=
-    (Commute.sub_left (Subalgebra.mem_center_iff.1 (ι_mem_center_of_mem_center
-      (centralElement_mem_center c)) z).symm (Algebra.commute_algebraMap_left a z)).eq
+  have hcomm (z : UE) :=
+    (commute_ι_sub_algebraMap_of_mem_center (centralElement_mem_center c) a z).eq
   rw [universalVacuumToVacuum_smul_universalVacuum, smul_vacuum_eq_zero_iff]
   refine (Submodule.ext_iff.1 (comap_mk_orderLeftIdeal Φ hΦ hΦs a 0) x).trans ?_
   rw [Submodule.mem_sup]
@@ -251,28 +248,8 @@ theorem isSpecialization_of_injective_universalLevelParameter
     (hinj : Function.Injective (universalLevelParameter Φ hΦ hΦs a)) :
     (universalVacuumSpecialization Φ hΦ hΦs a).IsSpecialization
       (universalLevelParameter Φ hΦ hΦs a) where
-  commute_ncoeff_field u n := by
-    have hcomm : Commute (universalCentralAction Φ hΦ hΦs)
-        (((universalVacuumFormalVertexAxioms Φ hΦ hΦs).field u)[[n]]) := by
-      refine LinearMap.ext fun v ↦ ?_
-      have h := FormalVertexAxioms.WeakModule.Hom.map_ncoeff_field_apply_of_mem_adjoin
-        (B := (universalVacuumFormalVertexAxioms Φ hΦ hΦs).adjointWeakModule)
-        (C := (universalVacuumFormalVertexAxioms Φ hΦ hΦs).adjointWeakModule)
-        (universalCentralAction Φ hΦ hΦs) (a := u) ?_
-        (adjoin_current_centralAction_universalVacuum_eq_top (Φ := Φ) (hΦ := hΦ) (hΦs := hΦs) ▸
-          mem_top u) n v
-      · rwa [FormalVertexAxioms.adjointWeakModule_field] at h
-      rintro _ (rfl | ⟨x, rfl⟩) m w
-      · rw [FormalVertexAxioms.adjointWeakModule_field,
-          universalVacuumFormalVertexAxioms_field_universalCentralAction_vacuum,
-          ncoeff_idField_comp]
-        split_ifs <;> simp
-      · rw [FormalVertexAxioms.adjointWeakModule_field,
-          universalVacuumFormalVertexAxioms_field_ncoeff_currentField_vacuum,
-          ncoeff_currentField]
-        exact LinearMap.congr_fun
-          (commute_universalCentralAction_universalCurrentAction _).eq w
-    exact hcomm.sub_left (Algebra.commute_algebraMap_left a _)
+  commute_ncoeff_field u n :=
+    (commute_universalCentralAction_ncoeff_field u n).sub_left (Algebra.commute_algebraMap_left a _)
   commute_translation := by
     rw [universalVacuumFormalVertexAxioms_translation]
     exact commute_universalCentralAction_universalVacuumTranslation.sub_left

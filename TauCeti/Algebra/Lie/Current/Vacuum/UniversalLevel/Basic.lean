@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.Current.Derivation
 public import TauCeti.Algebra.Lie.Current.Field
 public import TauCeti.Algebra.Vertex.Reconstruction
 public import TauCeti.Algebra.Vertex.Subalgebra
+import TauCeti.Algebra.Vertex.Borcherds.Basic
 
 /-!
 # The vacuum module of universal level
@@ -29,6 +30,8 @@ is needed: for instance, if `Φ = 0` and `R` is nontrivial, the currents do not 
 
 * `TauCeti.CurrentAlgebra.UniversalVacuumModule`, `TauCeti.CurrentAlgebra.universalVacuum`: the
   vacuum module of universal level and its vacuum vector.
+* `TauCeti.CurrentAlgebra.universalVacuumLift`, `TauCeti.CurrentAlgebra.universalVacuumHomEquiv`:
+  the universal property of the vacuum module of universal level.
 * `TauCeti.CurrentAlgebra.universalCurrentAction`, `TauCeti.CurrentAlgebra.universalCentralAction`:
   the actions of the currents and of `K`.
 * `TauCeti.CurrentAlgebra.universalVacuumTranslation`: the translation operator `-d/dt`.
@@ -36,6 +39,8 @@ is needed: for instance, if `Φ = 0` and `R` is nontrivial, the currents do not 
 
 ## Main results
 
+* `TauCeti.CurrentAlgebra.universalVacuumModule_hom_ext`: `U(ĝ)`-linear maps out of `W` agree once
+  they agree on the vacuum.
 * `TauCeti.CurrentAlgebra.isSmooth_universalCurrentAction`: the currents act smoothly.
 * `TauCeti.CurrentAlgebra.universalVacuumFormalVertexAxioms_field_ncoeff_currentField_vacuum`
   and
@@ -43,6 +48,10 @@ is needed: for instance, if `Φ = 0` and `R` is nontrivial, the currents do not 
   the fields of the states `x₋₁|0⟩` and `K|0⟩`.
 * `TauCeti.CurrentAlgebra.adjoin_current_centralAction_universalVacuum_eq_top`: these states
   generate the vertex algebra.
+* `TauCeti.CurrentAlgebra.eq_universalVacuumFormalVertexAxioms`: the vertex algebra structure is
+  determined by its vacuum and the fields of these states.
+* `TauCeti.CurrentAlgebra.commute_universalCentralAction_ncoeff_field`: `κ` commutes with every mode
+  of every field.
 
 ## References
 
@@ -105,6 +114,72 @@ theorem exists_smul_universalVacuum_eq (v : UniversalVacuumModule Φ hΦ hΦs) :
   obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ v
   exact ⟨x, (mk_eq_smul_universalVacuum x).symm⟩
 
+/-! ### The universal property -/
+
+section Lift
+
+variable {M : Type*} [AddCommGroup M]
+  [Module (UniversalEnvelopingAlgebra R (ofTwoCocycle (twoCocycleOfBilinear R L Φ hΦ hΦs))) M]
+
+/-- The `U(ĝ)`-linear map from the vacuum module of universal level sending `|0⟩` to a vector `m`
+killed by the currents of nonnegative order. -/
+def universalVacuumLift (m : M) (hm : ∀ u ∈ orderSubmodule R L 0, ιE (ofProd c (u, 0)) • m = 0) :
+    UniversalVacuumModule Φ hΦ hΦs →ₗ[UE] M :=
+  (J₀).liftQ (LinearMap.toSpanSingleton UE M m) (extensionOrderLeftIdeal_le_iff.2 fun u hu ↦ by
+    rw [LinearMap.mem_ker, LinearMap.toSpanSingleton_apply, hm u hu])
+
+/-- The lift sends `x |0⟩` to `x m`. -/
+theorem universalVacuumLift_smul_universalVacuum (m : M)
+    (hm : ∀ u ∈ orderSubmodule R L 0, ιE (ofProd c (u, 0)) • m = 0) (x : UE) :
+    universalVacuumLift m hm (x • universalVacuum Φ hΦ hΦs) = x • m := by
+  rw [← mk_eq_smul_universalVacuum, universalVacuumLift, Submodule.liftQ_apply,
+    LinearMap.toSpanSingleton_apply]
+
+/-- The lift sends the vacuum to `m`. -/
+@[simp]
+theorem universalVacuumLift_universalVacuum (m : M)
+    (hm : ∀ u ∈ orderSubmodule R L 0, ιE (ofProd c (u, 0)) • m = 0) :
+    universalVacuumLift m hm (universalVacuum Φ hΦ hΦs) = m := by
+  simpa using universalVacuumLift_smul_universalVacuum m hm 1
+
+/-- `U(ĝ)`-linear maps out of the vacuum module of universal level are determined by their value on
+the vacuum. -/
+@[ext]
+theorem universalVacuumModule_hom_ext {f g : UniversalVacuumModule Φ hΦ hΦs →ₗ[UE] M}
+    (h : f (universalVacuum Φ hΦ hΦs) = g (universalVacuum Φ hΦ hΦs)) : f = g := by
+  refine LinearMap.ext fun v ↦ ?_
+  obtain ⟨x, rfl⟩ := exists_smul_universalVacuum_eq v
+  rw [map_smul, map_smul, h]
+
+/-- **The universal property of the vacuum module of universal level.** For a module `M` over
+`U(ĝ)`, evaluation at the vacuum identifies the `U(ĝ)`-linear maps `W → M` with the vectors of `M`
+killed by the currents of nonnegative order. No condition is put on the action of `K`. -/
+def universalVacuumHomEquiv : (UniversalVacuumModule Φ hΦ hΦs →ₗ[UE] M) ≃
+    {m : M // ∀ u ∈ orderSubmodule R L 0, ιE (ofProd c (u, 0)) • m = 0} where
+  toFun f := ⟨f (universalVacuum Φ hΦ hΦs), fun u hu ↦ by
+    rw [← map_smul, smul_universalVacuum_eq_zero_iff.2 (ι_ofProd_mem_extensionOrderLeftIdeal hu),
+      map_zero]⟩
+  invFun m := universalVacuumLift m.val m.property
+  left_inv _ := universalVacuumModule_hom_ext (universalVacuumLift_universalVacuum _ _)
+  right_inv _ := Subtype.ext (universalVacuumLift_universalVacuum _ _)
+
+/-- The universal property evaluates at the vacuum. -/
+@[simp]
+theorem universalVacuumHomEquiv_apply_coe (f : UniversalVacuumModule Φ hΦ hΦs →ₗ[UE] M) :
+    (universalVacuumHomEquiv f : M) = f (universalVacuum Φ hΦ hΦs) :=
+  (rfl)
+
+/-- The inverse of the universal property is `universalVacuumLift`. -/
+@[simp]
+theorem universalVacuumHomEquiv_symm_apply
+    (m : {m : M // ∀ u ∈ orderSubmodule R L 0, ιE (ofProd c (u, 0)) • m = 0}) :
+    universalVacuumHomEquiv.symm m = universalVacuumLift m.val m.property :=
+  (rfl)
+
+end Lift
+
+/-! ### The action of the currents and of the central element -/
+
 variable (Φ hΦ hΦs)
 
 /-- The action of the formal currents on the vacuum module of universal level. -/
@@ -126,6 +201,14 @@ theorem universalCurrentAction_apply (u : currentAlgebra R L)
   simp only [universalCurrentAction, LinearMap.comp_apply, LinearMap.inl_apply,
     LinearEquiv.coe_toLinearMap, coe_ofProdLinearEquiv, LieHom.coe_toLinearMap,
     AlgHom.toLinearMap_apply, Algebra.lsmul_coe]
+
+/-- The currents of nonnegative order kill the vacuum. -/
+@[simp]
+theorem universalCurrentAction_universalVacuum {u : currentAlgebra R L}
+    (hu : u ∈ orderSubmodule R L 0) :
+    universalCurrentAction Φ hΦ hΦs u (universalVacuum Φ hΦ hΦs) = 0 := by
+  rw [universalCurrentAction_apply, smul_universalVacuum_eq_zero_iff]
+  exact ι_ofProd_mem_extensionOrderLeftIdeal hu
 
 /-- The central element acts by `ι K`. -/
 theorem universalCentralAction_apply (v : UniversalVacuumModule Φ hΦ hΦs) :
@@ -238,8 +321,8 @@ local notation "κ" => (idField ∘ₗ universalCentralAction Φ hΦ hΦs :
 /-- The nonnegative modes of the currents kill the vacuum. -/
 theorem ncoeff_currentField_universalVacuum_eq_zero (x : L) {n : ℤ} (hn : 0 ≤ n) :
     ((J x)[[n]]) (universalVacuum Φ hΦ hΦs) = 0 := by
-  rw [ncoeff_currentField, universalCurrentAction_apply, smul_universalVacuum_eq_zero_iff]
-  exact ι_ofProd_mem_extensionOrderLeftIdeal (single_tmul_mem_orderSubmodule R L hn 1 x)
+  rw [ncoeff_currentField]
+  exact universalCurrentAction_universalVacuum (single_tmul_mem_orderSubmodule R L hn 1 x)
 
 /-- **The vacuum generates the vacuum module of universal level** under the modes of the currents
 and the central element. -/
@@ -348,6 +431,37 @@ theorem universalVacuumFormalVertexAxioms_field_universalCentralAction_vacuum :
       (F := 𝓕) _ _ _ _ (.inr ())
   simpa using h
 
+/-- **Uniqueness of the vertex algebra of universal level.** A formal vertex algebra on `W` with
+vacuum `|0⟩`, `Y(x₋₁|0⟩, z) = J^x(z)` for every `x` and `Y(K|0⟩, z) = κ` is
+`universalVacuumFormalVertexAxioms`. Its translation is then `-d/dt`, since the modes of these
+fields generate `W` from `|0⟩`. -/
+theorem eq_universalVacuumFormalVertexAxioms
+    {A : FormalVertexAxioms R (UniversalVacuumModule Φ hΦ hΦs)}
+    (hvac : A.vacuum = universalVacuum Φ hΦ hΦs)
+    (hJ : ∀ x : L, A.field (((J x)[[-1]]) (universalVacuum Φ hΦ hΦs)) = J x)
+    (hK : A.field (universalCentralAction Φ hΦ hΦs (universalVacuum Φ hΦ hΦs)) = κ) :
+    A = universalVacuumFormalVertexAxioms Φ hΦ hΦs := by
+  have hF (i : L ⊕ Unit) : A.field (((𝓕 i)[[-1]]) (universalVacuum Φ hΦ hΦs)) = 𝓕 i := by
+    obtain x | _ := i
+    · exact hJ x
+    · simpa using hK
+  -- The two translations have the same commutators with the modes of the generating fields.
+  have hT (i : L ⊕ Unit) (n : ℤ) (v : UniversalVacuumModule Φ hΦ hΦs)
+      (hv : A.translation v = universalVacuumTranslation Φ hΦ hΦs v) :
+      A.translation (((𝓕 i)[[n]]) v) =
+        universalVacuumTranslation Φ hΦ hΦs (((𝓕 i)[[n]]) v) := by
+    have h := A.lie_translation_ncoeff (((𝓕 i)[[-1]]) (universalVacuum Φ hΦ hΦs)) n
+    rw [hF, ← lie_universalVacuumTranslation_ncoeff_generatingField] at h
+    simpa only [Ring.lie_def, LinearMap.sub_apply, mul_apply_eq_comp, hv, sub_left_inj] using
+      LinearMap.congr_fun h v
+  have htr : A.translation = universalVacuumTranslation Φ hΦ hΦs :=
+    LinearMap.eqLocus_eq_top.1 <|
+      eq_top_of_universalVacuum_mem_of_forall_ncoeff_currentField_apply_mem
+        (by rw [LinearMap.mem_eqLocus, universalVacuumTranslation_universalVacuum, ← hvac,
+          A.translation_vacuum])
+        (fun x ↦ hT (.inl x)) fun v hv ↦ by simpa using hT (.inr ()) (-1) v hv
+  exact FormalVertexAxioms.eq_ofGeneratingFields (F := 𝓕) _ _ _ _ hvac htr hF
+
 /-- The states `x₋₁|0⟩` and `K|0⟩` generate the vertex algebra of universal level. -/
 theorem adjoin_current_centralAction_universalVacuum_eq_top :
     adjoin (universalVacuumFormalVertexAxioms Φ hΦ hΦs)
@@ -363,6 +477,19 @@ theorem adjoin_current_centralAction_universalVacuum_eq_top :
     exact S.ncoeff_field_apply_mem n (subset_adjoin _ (.inr ⟨x, rfl⟩)) hv
   · have h := S.ncoeff_field_apply_mem (-1) (subset_adjoin _ (Set.mem_insert _ _)) hv
     simpa using h
+
+/-- **The central element commutes with the vertex algebra of universal level**: `κ` commutes with
+every mode of every field. -/
+theorem commute_universalCentralAction_ncoeff_field (u : UniversalVacuumModule Φ hΦ hΦs) (n : ℤ) :
+    Commute (universalCentralAction Φ hΦ hΦs)
+      (((universalVacuumFormalVertexAxioms Φ hΦ hΦs).field u)[[n]]) := by
+  -- `κ` is the mode of index `-1` of the state `K|0⟩`, whose nonnegative modes vanish.
+  have h := (universalVacuumFormalVertexAxioms Φ hΦ hΦs).lie_ncoeff_field_eq_sum
+    (universalCentralAction Φ hΦ hΦs (universalVacuum Φ hΦ hΦs)) u (-1) n (N := 0) fun j _ ↦ by
+      rw [universalVacuumFormalVertexAxioms_field_universalCentralAction_vacuum,
+        ncoeff_idField_comp, ite_eq_right (by omega), LinearMap.zero_apply]
+  rw [commute_iff_lie_eq]
+  simpa using h
 
 omit [HasUniqueDiv (UniversalVacuumModule Φ hΦ hΦs)] in
 /-- Over a `ℚ`-algebra the vacuum module of universal level has unique divisibility, so it carries
