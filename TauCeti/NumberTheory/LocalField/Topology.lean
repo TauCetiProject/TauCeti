@@ -33,6 +33,8 @@ in particular `K` is uncountable.
 
 ## Main declarations
 
+* `TauCeti.normalizedNontriviallyNormedField_properSpace`: a nonarchimedean local field is a proper
+  space for its normalized absolute value.
 * `TauCeti.instSecondCountableTopologyOfIsNonarchimedeanLocalField`: a nonarchimedean local field
   is second countable.
 * `TauCeti.instNeBotNhdsNEOfIsNonarchimedeanLocalField`: no point of a nonarchimedean local field
@@ -51,15 +53,24 @@ namespace TauCeti
 variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K]
 
+variable (K) in
+/-- A nonarchimedean local field is a proper space for its normalized absolute value. -/
+theorem normalizedNontriviallyNormedField_properSpace :
+    letI := normalizedNontriviallyNormedField K
+    ProperSpace K := by
+  -- The topology of the normalized absolute value is the given one only propositionally.
+  let _ := normalizedNontriviallyNormedField K
+  have : @WeaklyLocallyCompactSpace K (normalizedNormedFieldTopology K) := by
+    rw [normalizedNormedField_topology_eq]
+    infer_instance
+  exact .of_nontriviallyNormedField_of_weaklyLocallyCompactSpace K
+
 /-- A nonarchimedean local field is second countable. -/
 instance instSecondCountableTopologyOfIsNonarchimedeanLocalField : SecondCountableTopology K := by
   -- Work with the metric of the normalized absolute value, whose topology is the given one only
   -- propositionally, and transport the conclusion back along `normalizedNormedField_topology_eq`.
   let _ := normalizedNontriviallyNormedField K
-  have : @WeaklyLocallyCompactSpace K (normalizedNormedFieldTopology K) := by
-    rw [normalizedNormedField_topology_eq]
-    infer_instance
-  have : ProperSpace K := .of_nontriviallyNormedField_of_weaklyLocallyCompactSpace K
+  have := normalizedNontriviallyNormedField_properSpace K
   have h : @SecondCountableTopology K (normalizedNormedFieldTopology K) :=
     secondCountable_of_proper
   rwa [normalizedNormedField_topology_eq] at h

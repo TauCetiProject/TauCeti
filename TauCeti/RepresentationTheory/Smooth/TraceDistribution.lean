@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Trace.Projective
+public import TauCeti.RepresentationTheory.Smooth.Admissible
 public import TauCeti.RepresentationTheory.Smooth.Character
 public import TauCeti.RepresentationTheory.Smooth.Hecke.Action
 public import TauCeti.RepresentationTheory.Stabilizer
@@ -60,6 +61,8 @@ projective module `V`, the trace distribution is `∫ f dμ` times the rank func
 
 * `Representation.HasFiniteProjectiveInvariants.of_forall_exists_le`: finite projectivity of the
   invariants can be checked on arbitrarily small open subgroups.
+* `Representation.HasFiniteProjectiveInvariants.isAdmissible`: over a `ℚ`-algebra, a smooth
+  representation with finite projective invariants is admissible.
 * `Representation.HasFiniteProjectiveInvariants.charTwist`: twists by smooth characters keep finite
   projective invariants.
 * `Representation.projectiveTrace_integratedActionInvariants_of_le`: the trace of `I_{f,μ}` on
@@ -160,6 +163,14 @@ instance of_finite [ρ.IsSmooth] [Module.Finite A V]
       eq_top_iff.2 fun v _ k ↦ congrArg (· v) (MonoidHom.mem_ker.1 k.property.2)
     rw [h]
     exact ⟨inferInstance, .of_equiv (LinearEquiv.ofTop _ rfl).symm⟩
+
+/-- A smooth representation with finite projective invariants over a `ℚ`-algebra is admissible:
+every compact open subgroup has invertible pro-order. -/
+instance isAdmissible [Algebra ℚ A] [ρ.IsSmooth] [ρ.HasFiniteProjectiveInvariants] :
+    IsAdmissible ρ :=
+  ⟨fun K hK ↦
+    have : CompactSpace K := isCompact_iff_compactSpace.1 hK
+    finite_invariants K hK (hasUnitProOrder_of_algebra ℚ)⟩
 
 /-- The twist by a smooth character has finite projective invariants: it has the same invariants
 under every subgroup of the kernel of the character. -/

@@ -7,19 +7,18 @@ module
 
 public import TauCeti.RepresentationTheory.Smooth.CompactMatrixCoefficients
 public import TauCeti.RepresentationTheory.Smooth.TraceDistribution.CharacterValue
-import TauCeti.RepresentationTheory.Smooth.CompactMatrixCoefficients.Orthogonality
 import TauCeti.Topology.Algebra.Group.Quotient.Compact
 
 /-!
 # Characters of representations with compact matrix coefficients modulo the centre
 
-Let `ρ` be a smooth representation of `G` that is compact modulo the centre `Z`, let `H` be an open
-subgroup that contains `Z`, and let `l` be a smooth linear form and `v` a vector with
-`∑_{x ∈ G ⧸ H} l(ρ(x⁻¹) w) ρ(x) v = w` for all `w`. By Schur orthogonality, an irreducible
-admissible complex `ρ` with unitary central character has such a pair
-(`Representation.HasCompactMatrixCoefficientsModCenter.exists_forall_finsum_smul_eq`). Let
-`φ(y) = l(ρ(y) v)` be its matrix coefficient. This file proves that the character of `ρ` has the
-value
+Let `A` be a commutative ring and `G` a topological group whose compact open subgroups of pro-order
+invertible in `A` form a neighbourhood basis of `1` (`TauCeti.HasCofinalUnitProOrder A G`). Let `ρ`
+be a smooth representation of `G` over `A` that is compact modulo the centre `Z`, with finite
+projective invariants (`Representation.HasFiniteProjectiveInvariants`), so that its character is
+defined. Let `H` be an open subgroup that contains `Z`, and let `l` be a smooth linear form and `v`
+a vector with `∑_{x ∈ G ⧸ H} l(ρ(x⁻¹) w) ρ(x) v = w` for all `w`. Let `φ(y) = l(ρ(y) v)` be their
+matrix coefficient. This file proves that the character of `ρ` has the value
 
 `Θ_ρ(g) = ∑_{x ∈ G ⧸ H} φ(x⁻¹ g x)`
 
@@ -27,6 +26,11 @@ at every element `g` for which `x⁻¹ h x` tends to infinity in `G ⧸ Z` when 
 tends to infinity in `G ⧸ Z`. This always holds if `G ⧸ Z` is compact. In `GL n` of a local
 field it holds if the characteristic polynomial of `g` is irreducible
 (`TauCeti.tendsto_mk_conj_cocompact_of_irreducible_charpoly`).
+
+Schur orthogonality gives such a vector `v` for a given `l ≠ 0` if `ρ` is complex, irreducible and
+admissible, and if, after a twist of `ρ` by a smooth character of `G`, every `l ∘ ρ(h)` with `h ∈ H`
+is the multiple of `l` by a scalar of absolute value one
+(`Representation.HasCompactMatrixCoefficientsModCenter.exists_forall_finsum_smul_eq`).
 
 For the proof, let `f` be a test function supported near `g` and fixed by left translation under
 `K`. On the vectors fixed by `K`, the operator of `f` is the sum over `x` of the operators of rank
@@ -98,25 +102,10 @@ theorem HasCompactMatrixCoefficientsModCenter.exists_finset_eventually_matrixCoe
   · exact hS x hx
   · rw [hzero h hh x hx, hzero g (mem_of_mem_nhds hU) x hx]
 
-/-- A finitely generated submodule only sees finitely many cosets: there is a finite set of cosets
-outside which the matrix coefficients `l (ρ(x⁻¹) w)` of all its elements `w` vanish. -/
-private theorem exists_finset_forall_mem_apply_inv_out_eq_zero
-    [HasCompactMatrixCoefficientsModCenter ρ] (H : OpenSubgroup G) (hH : Subgroup.center G ≤ H)
-    {l : Dual A V} (hl : l ∈ ρ.dual.smoothVectors) {W : Submodule A V} (hW : W.FG) :
-    ∃ S : Finset (G ⧸ (H : Subgroup G)), ∀ w ∈ W, ∀ x ∉ S, l (ρ x.out⁻¹ w) = 0 := by
-  classical
-  obtain ⟨s, rfl⟩ := hW
-  have hfin (w : V) :=
-    HasCompactMatrixCoefficientsModCenter.finite_support_apply_inv_out H hH hl w
-  refine ⟨s.biUnion fun w ↦ (hfin w).toFinset, fun w hw x hx ↦ ?_⟩
-  have hle : Submodule.span A (s : Set V) ≤ LinearMap.ker (l ∘ₗ ρ x.out⁻¹) :=
-    Submodule.span_le.2 fun w hw ↦ by
-      by_contra h0
-      exact hx (Finset.mem_biUnion.2 ⟨w, hw, by simpa using h0⟩)
-  simpa using hle hw
-
 /-- **The character of a representation that is compact modulo the centre, in terms of a matrix
-coefficient.** Let `H` be an open subgroup that contains the centre, and let the smooth linear form
+coefficient.** Let `ρ` be a representation with finite projective invariants over a commutative ring
+`A` such that the compact open subgroups of `G` of pro-order invertible in `A` form a neighbourhood
+basis of `1`. Let `H` be an open subgroup that contains the centre, and let the smooth linear form
 `l` and the vector `v` satisfy the normalized orthogonality relation
 `∑_x l(ρ(x⁻¹) w) ρ(x) v = w`, where `x` runs over `G ⧸ H`. Suppose that `x⁻¹ h x` tends to infinity
 modulo the centre when `h` tends to `g` and `x` tends to infinity modulo the centre. Then the
@@ -138,8 +127,9 @@ theorem HasCompactMatrixCoefficientsModCenter.hasCharacterValueAt_finsum_matrixC
   obtain ⟨_, _, htr⟩ := ρ.traceDistribution_eq_projectiveTrace_of_isCompact hG hKc hKu hfK μ
   let VK := invariants (ρ.comp (K : Subgroup G).subtype)
   -- Only finitely many terms of the expansion of a vector of `V^K` are nonzero.
-  obtain ⟨S₀, hS₀⟩ := exists_finset_forall_mem_apply_inv_out_eq_zero H hH hl (W := VK)
-    (Module.Finite.iff_fg.1 inferInstance)
+  obtain ⟨S₀, hS₀⟩ :=
+    HasCompactMatrixCoefficientsModCenter.exists_finset_forall_mem_apply_inv_out_eq_zero H hH hl
+      (W := VK) (Module.Finite.iff_fg.1 inferInstance)
   let S' := S ∪ S₀
   -- So on `V^K` the operator of `f` is a sum of operators of rank one.
   have hop : ρ.integratedActionInvariants K ⟨f, hfK⟩ μ = ∑ x ∈ S',
@@ -171,6 +161,6 @@ theorem HasCompactMatrixCoefficientsModCenter.hasCharacterValueAt_finsum_matrixC
     exact hx ((hS.self_of_nhds x).2 fun h ↦ hxS (Finset.mem_union_left _ h)), Finset.sum_mul]
   refine Finset.sum_congr rfl fun x _ ↦ ?_
   rw [LinearMap.projectiveTrace_smulRight]
-  exact hterm x
+  simpa only [LinearMap.comp_apply, Submodule.subtype_apply] using hterm x
 
 end Representation

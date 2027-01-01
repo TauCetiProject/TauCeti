@@ -62,7 +62,7 @@ off `TensorProduct.toMatrix_map`, which Mathlib states over a commutative ring.
 
 * `Representation.matrixCoefficient`: the function `g ↦ ξ (ρ g x)`.
 * `Representation.matrixCoefficient_conj_of_eq_smul`: invariance under conjugation by an element
-  that multiplies the linear form and the vector by the same scalar.
+  `k` with `ξ ∘ ρ k = c • ξ` and `ρ k x = c • x` for a scalar `c`.
 * `Representation.matrixCoefficient_conj`: the special case of an element that fixes the linear
   form and the vector.
 * `Representation.matrixCoefficient_conj_const`: the same for simultaneous conjugation of tuples.
@@ -220,8 +220,8 @@ theorem matrixCoefficient_prod {ρ : Representation R G V} {σ : Representation 
   rw [Pi.add_apply, IntertwiningMap.matrixCoefficient_dualMap,
     IntertwiningMap.matrixCoefficient_dualMap, ← matrixCoefficient_add_right, ← hx]
 
-/-- If `k` multiplies the linear form and the vector by the same scalar, then conjugation by `k`
-does not change the matrix coefficient. -/
+/-- If `ξ ∘ ρ k = c • ξ` and `ρ k x = c • x` for the same scalar `c`, then conjugation by `k` does
+not change the matrix coefficient. -/
 theorem matrixCoefficient_conj_of_eq_smul (ρ : Representation R G V) {ξ : Module.Dual R V} {x : V}
     {k : G} {c : R} (hξ : ξ ∘ₗ ρ k = c • ξ) (hx : ρ k x = c • x) (g : G) :
     ρ.matrixCoefficient ξ x (k * g * k⁻¹) = ρ.matrixCoefficient ξ x g := by
