@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.GeneralLinear.Root.Space
 public import Mathlib.Algebra.Lie.Nilpotent
 public import Mathlib.Algebra.Lie.Solvable
+public import Mathlib.Algebra.Lie.TraceForm
 -- Private: `fin_cases` is used only inside proofs.
 import Mathlib.Tactic.FinCases
 -- Private: used only for the private coordinates on `𝔫⁺`.
@@ -45,6 +46,12 @@ subalgebra they exhaust `gl n R`
 `gl n R` to its stability under the two triangles, which is how the highest weight theory of
 `gl n` uses this file.
 
+The lower triangular matrices form the opposite Borel subalgebra `TauCeti.lowerTriangular R n`, a
+complement of `𝔫⁺` (`TauCeti.isCompl_strictUpperTriangular_lowerTriangular`). It acts on the
+quotient of `gl n R` by itself, and the trace form of this action depends only on the diagonal
+entries: it is `∑_{i < j} (xᵢᵢ - xⱼⱼ) (yᵢᵢ - yⱼⱼ)`
+(`TauCeti.traceForm_quotient_eq_sum_of_mem_iff_mem_lowerTriangular`).
+
 ## Main definitions
 
 * `TauCeti.upperTriangular R n`: the upper triangular matrices, as a
@@ -56,6 +63,10 @@ subalgebra they exhaust `gl n R`
   `upperTriangular R n`.
 * `TauCeti.strictLowerTriangular R n`: the strictly lower triangular matrices, as a
   `LieSubalgebra R (Matrix n n R)`. This is the opposite nilpotent subalgebra `𝔫⁻`.
+* `TauCeti.lowerTriangular R n`: the lower triangular matrices, as a
+  `LieSubalgebra R (Matrix n n R)`. This is the opposite Borel subalgebra.
+* `TauCeti.lowerTriangularDiag R n`: the diagonal part of a lower triangular matrix, as a
+  homomorphism of Lie algebras to `R^n`.
 
 ## Main results
 
@@ -489,6 +500,129 @@ theorem eq_smul_single_add_smul_single_add_smul_single_of_mem_strictLowerTriangu
   have h := mem_strictLowerTriangular_iff.mp hΛ
   ext i j
   fin_cases i <;> fin_cases j <;> simp [h]
+
+/-! ### The opposite Borel subalgebra -/
+
+variable (R n)
+
+/-- The lower triangular matrices, as a Lie subalgebra of `gl n R = Matrix n n R`. This is the
+opposite Borel subalgebra, a complement of the positive nilpotent ideal `𝔫⁺`. -/
+def lowerTriangular : LieSubalgebra R (Matrix n n R) :=
+  lieSubalgebraOfSubalgebra R (Matrix n n R)
+    (blockTriangularSubalgebra R R (OrderDual.toDual : n → nᵒᵈ))
+
+variable {R n}
+
+/-- Membership in the opposite Borel subalgebra is Mathlib's `Matrix.IsLowerTriangular`. -/
+@[simp]
+theorem mem_lowerTriangular_iff_isLowerTriangular {A : Matrix n n R} :
+    A ∈ lowerTriangular R n ↔ A.IsLowerTriangular := Iff.rfl
+
+/-- The entrywise description of the opposite Borel subalgebra. -/
+theorem mem_lowerTriangular_iff {A : Matrix n n R} :
+    A ∈ lowerTriangular R n ↔ ∀ i j, i < j → A i j = 0 :=
+  ⟨fun h _ _ hij => h hij, fun h _ _ hij => h _ _ hij⟩
+
+/-- `𝔫⁻` is contained in the opposite Borel subalgebra. -/
+theorem strictLowerTriangular_le_lowerTriangular :
+    strictLowerTriangular R n ≤ lowerTriangular R n :=
+  fun _ hA => mem_lowerTriangular_iff.mpr fun _ _ hij => hA _ _ hij.le
+
+/-- The diagonal Cartan subalgebra is contained in the opposite Borel subalgebra. -/
+theorem diagonalCartan_le_lowerTriangular : diagonalCartan R n ≤ lowerTriangular R n :=
+  fun _ hA => mem_lowerTriangular_iff.mpr fun i j hij => mem_diagonalCartan_iff.mp hA i j hij.ne
+
+/-- **`𝔫⁺` and the opposite Borel subalgebra are complementary.** -/
+theorem isCompl_strictUpperTriangular_lowerTriangular :
+    IsCompl (strictUpperTriangular R n).toSubmodule (lowerTriangular R n).toSubmodule := by
+  refine ⟨Submodule.disjoint_def.mpr fun A hA hA' => Matrix.ext fun i j => ?_,
+    codisjoint_iff.mpr (top_le_iff.mp fun A _ => Submodule.mem_sup.mpr ?_)⟩
+  · rcases le_or_gt j i with h | h
+    · exact hA i j h
+    · exact hA' h
+  · refine ⟨.of fun i j => if i < j then A i j else 0, fun i j hij => by simp [hij],
+      A - .of fun i j => if i < j then A i j else 0, mem_lowerTriangular_iff.mpr fun i j hij => ?_,
+      add_sub_cancel _ _⟩
+    simp [hij]
+
+variable (R n) in
+/-- The diagonal part of a lower triangular matrix, as a homomorphism of Lie algebras from the
+opposite Borel subalgebra to `R^n`. -/
+def lowerTriangularDiag : lowerTriangular R n →ₗ⁅R⁆ n → R where
+  toFun A := (A : Matrix n n R).diag
+  map_add' _ _ := by simp
+  map_smul' _ _ := by simp
+  map_lie' {A B} := by
+    have hA := mem_lowerTriangular_iff_isLowerTriangular.mp A.property
+    have hB := mem_lowerTriangular_iff_isLowerTriangular.mp B.property
+    rw [LieSubalgebra.coe_bracket, LieRing.of_associative_ring_bracket, diag_sub, hA.diag_mul hB,
+      hB.diag_mul hA, LieRing.of_associative_ring_bracket]
+
+@[simp]
+theorem lowerTriangularDiag_apply (A : lowerTriangular R n) :
+    lowerTriangularDiag R n A = (A : Matrix n n R).diag :=
+  (rfl)
+
+/-- The matrix unit `Eᵢⱼ` is an eigenvector of lower triangular matrices, up to other entries: the
+`(i, j)` entry of `⁅A, ⁅B, c Eᵢⱼ⁆⁆` is `(Aᵢᵢ - Aⱼⱼ) (Bᵢᵢ - Bⱼⱼ) c`. -/
+theorem lie_lie_single_apply_of_mem_lowerTriangular {A B : Matrix n n R}
+    (hA : A ∈ lowerTriangular R n) (hB : B ∈ lowerTriangular R n) (i j : n) (c : R) :
+    ⁅A, ⁅B, single i j c⁆⁆ i j = (A i i - A j j) * (B i i - B j j) * c := by
+  have hmid (C D : Matrix n n R) : (C * single i j c * D) i j = C i i * c * D j j := by
+    rw [Matrix.mul_assoc, Matrix.mul_apply, Finset.sum_eq_single i (by simp +contextual) (by simp)]
+    simp [mul_assoc]
+  have h1 := congrFun (IsLowerTriangular.diag_mul hA hB) i
+  have h2 := congrFun (IsLowerTriangular.diag_mul hB hA) j
+  simp only [Matrix.diag_apply, Pi.mul_apply] at h1 h2
+  simp only [LieRing.of_associative_ring_bracket, mul_sub, sub_mul, Matrix.sub_apply,
+    ← Matrix.mul_assoc, hmid, mul_single_apply_same, h1]
+  rw [Matrix.mul_assoc, single_mul_apply_same, h2]
+  ring
+
+/-- **The trace form of the opposite Borel subalgebra on the quotient of `gl n R` by it** is
+`∑_{i < j} (xᵢᵢ - xⱼⱼ) (yᵢᵢ - yⱼⱼ)`. It is stated for a Lie algebra `L` identified with `gl n R`,
+such as the Lie algebra of the group `GLₙ`, and the subalgebra `𝔭` of `L` corresponding to the lower
+triangular matrices. -/
+theorem traceForm_quotient_eq_sum_of_mem_iff_mem_lowerTriangular {L : Type*} [LieRing L]
+    [LieAlgebra R L] (e : L ≃ₗ⁅R⁆ Matrix n n R) {𝔭 : LieSubalgebra R L}
+    (h𝔭 : ∀ x, x ∈ 𝔭 ↔ e x ∈ lowerTriangular R n) (x y : 𝔭) :
+    LieModule.traceForm R 𝔭 (L ⧸ 𝔭.toLieSubmodule) x y =
+      ∑ i : {p : n × n // p.1 < p.2}, (e x i.val.1 i.val.1 - e x i.val.2 i.val.2) *
+        (e y i.val.1 i.val.1 - e y i.val.2 i.val.2) := by
+  -- the entries above the diagonal are coordinates on the quotient
+  let f : L →ₗ[R] {p : n × n // p.1 < p.2} → R := LinearMap.pi fun i =>
+    Matrix.entryLinearMap R R i.val.1 i.val.2 ∘ₗ e.toLinearEquiv.toLinearMap
+  have hf (v : L) (i) : f v i = e v i.val.1 i.val.2 := by simp [f]
+  have hker : LinearMap.ker f = 𝔭.toSubmodule := by
+    ext v
+    rw [LieSubalgebra.mem_toSubmodule, h𝔭, mem_lowerTriangular_iff, LinearMap.mem_ker, funext_iff]
+    exact ⟨fun h i j hij => (hf v ⟨(i, j), hij⟩).symm.trans (h _),
+      fun h i => (hf v i).trans (h _ _ i.property)⟩
+  have hsingle (i) : f (e.symm (single i.val.1 i.val.2 1)) = Pi.single i 1 := by
+    ext k
+    rw [hf, LieEquiv.apply_symm_apply, Matrix.single_apply, Pi.single_apply]
+    exact if_congr ⟨fun h => Subtype.ext (Prod.ext h.1.symm h.2.symm), by rintro rfl; simp⟩ rfl rfl
+  have hsurj : Function.Surjective f := fun u =>
+    ⟨e.symm (.of fun i j => if h : i < j then u ⟨(i, j), h⟩ else 0), funext fun i => by
+      rw [hf, LieEquiv.apply_symm_apply, Matrix.of_apply, dite_eq_left i.property]⟩
+  let q : (L ⧸ 𝔭.toLieSubmodule) ≃ₗ[R] {p : n × n // p.1 < p.2} → R :=
+    .ofBijective (𝔭.toSubmodule.liftQ f hker.ge)
+      ⟨LinearMap.ker_eq_bot.mp (Submodule.ker_liftQ_eq_bot _ _ _ hker.le),
+        fun u => (hsurj u).imp' _ fun v hv => (Submodule.liftQ_apply _ _ v).trans hv⟩
+  have hq (v : L) : q (LieSubmodule.Quotient.mk' 𝔭.toLieSubmodule v) = f v :=
+    𝔭.toSubmodule.liftQ_apply f (h := hker.ge) v
+  have hqs (i) : Module.Basis.ofEquivFun q i =
+      LieSubmodule.Quotient.mk' 𝔭.toLieSubmodule (e.symm (single i.val.1 i.val.2 1)) :=
+    q.injective <| by rw [Module.Basis.coe_ofEquivFun, LinearEquiv.apply_symm_apply, hq, hsingle]
+  rw [LieModule.traceForm_apply_apply,
+    LinearMap.trace_eq_matrix_trace R (Module.Basis.ofEquivFun q), Matrix.trace]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [Matrix.diag_apply, LinearMap.toMatrix_apply, hqs, Module.Basis.ofEquivFun_repr_apply,
+    LinearMap.comp_apply, LieModule.toEnd_apply_apply, LieModule.toEnd_apply_apply,
+    ← LieModuleHom.map_lie, ← LieModuleHom.map_lie, hq, hf, LieSubalgebra.coe_bracket_of_module,
+    LieSubalgebra.coe_bracket_of_module, LieEquiv.map_lie, LieEquiv.map_lie,
+    LieEquiv.apply_symm_apply, lie_lie_single_apply_of_mem_lowerTriangular
+      ((h𝔭 _).mp x.property) ((h𝔭 _).mp y.property), mul_one]
 
 /-! ### Nilpotence and solvability -/
 

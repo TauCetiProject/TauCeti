@@ -9,9 +9,11 @@ public import Mathlib.Algebra.Lie.TraceForm
 public import TauCeti.Algebra.Lie.Current.Wakimoto.Basic
 public import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.Algebra.Lie.InvariantForm.Basic
+import TauCeti.Algebra.Lie.Quotient
 import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 import TauCeti.RingTheory.Derivation.Ideal
+import TauCeti.RingTheory.Kaehler.MvPolynomial
 import TauCeti.RingTheory.Kaehler.TensorDerivationEquiv
 
 /-!
@@ -187,24 +189,6 @@ theorem oneForm_eq_zero (h : IsTriangularFrame ρ 𝔫) {Φ : LinearMap.BilinFor
 
 /-! ### The double contraction at the origin -/
 
-/-- The value at the origin of the derivative of a function depends only on that of the vector
-field. -/
-private theorem constantCoeff_apply (D : 𝒟) (p : O) :
-    constantCoeff (D p) = ∑ i, constantCoeff (pderiv i p) * constantCoeff (D (X i)) := by
-  rw [derivation_apply_eq_sum D p]
-  simp
-
-omit [Fintype ι] in
-/-- The contractions with a vector field which vanishes at the origin vanish at the origin. -/
-private theorem constantCoeff_liftKaehlerDifferential_eq_zero [Finite ι] {D : 𝒟}
-    (hD : ∀ i, constantCoeff (D (X i)) = 0) (ω : Ω[O⁄R]) :
-    constantCoeff (D.liftKaehlerDifferential ω) = 0 := by
-  have := Fintype.ofFinite ι
-  induction ω using KaehlerDifferential.inductionOn with
-  | D p => simp [constantCoeff_apply D p, hD]
-  | smul p ω ih => simp [ih]
-  | add ω η hω hη => simp [hω, hη]
-
 /-- The values of the vector fields at the origin. -/
 private def originValue (ρ : L →ₗ⁅R⁆ Derivation R (MvPolynomial ι R) (MvPolynomial ι R)) :
     L →ₗ[R] ι → R where
@@ -267,25 +251,29 @@ theorem constantCoeff_doubleContraction (h : IsTriangularFrame ρ 𝔫)
   classical
   let V : (L ⧸ 𝔭.toLieSubmodule) →ₗ[R] ι → R :=
     𝔭.toSubmodule.liftQ (originValue ρ) fun z hz ↦ funext (h𝔭 z hz)
+  have hVmk (v : L) : V (LieSubmodule.Quotient.mk' 𝔭.toLieSubmodule v) = originValue ρ v :=
+    𝔭.toSubmodule.liftQ_apply (originValue ρ) v
   have hV : Function.Bijective V := by
-    have := (Submodule.quotientEquivOfIsCompl _ _ hc.symm).symm.bijective
-    have h2 : (V : _ → _) ∘ (Submodule.quotientEquivOfIsCompl _ _ hc.symm).symm =
-      originValue ρ ∘ₗ 𝔫.toSubmodule.subtype := by
-      ext z; simp [V]; rfl
-    exact (Function.Bijective.of_comp_iff _ this).mp (h2 ▸ bijective_originValue h)
+    let q := LieSubmodule.quotientEquivOfIsCompl 𝔭.toLieSubmodule 𝔫.toSubmodule hc.symm
+    have hq (z : 𝔫.toSubmodule) : q.symm z = LieSubmodule.Quotient.mk' _ (z : L) :=
+      LieSubmodule.quotientEquivOfIsCompl_symm_apply _ _ _ z
+    have h2 : V ∘ q.symm = originValue ρ ∘ₗ 𝔫.toSubmodule.subtype := by
+      funext z
+      rw [Function.comp_apply, hq, hVmk, LinearMap.comp_apply, Submodule.subtype_apply]
+    exact (Function.Bijective.of_comp_iff _ q.symm.bijective).mp (h2 ▸ bijective_originValue h)
   let E := LinearEquiv.ofBijective V hV
   let J (D : 𝒟) : (ι → R) →ₗ[R] ι → R := (D.jacobianMatrix.map constantCoeff).mulVecLin
   have hJ (z : 𝔭) : E.conj (LieModule.toEnd R 𝔭 (L ⧸ 𝔭.toLieSubmodule) z) = -J (ρ z) := by
     refine LinearMap.ext fun u ↦ ?_
     obtain ⟨q, rfl⟩ := E.surjective u
-    obtain ⟨v, rfl⟩ := Submodule.Quotient.mk_surjective _ q
-    rw [LinearEquiv.conj_apply_apply, E.symm_apply_apply]
-    -- `E` sends the class of `v` to the value of the field of `v`, by definition of `V`
-    change originValue ρ ⁅(z : L), v⁆ = -J (ρ z) (originValue ρ v)
+    obtain ⟨v, rfl⟩ := LieSubmodule.Quotient.surjective_mk' _ q
+    rw [LinearEquiv.conj_apply_apply, E.symm_apply_apply, LieModule.toEnd_apply_apply,
+      ← LieModuleHom.map_lie, LinearEquiv.ofBijective_apply, LinearEquiv.ofBijective_apply, hVmk,
+      hVmk, LieSubalgebra.coe_bracket_of_module]
     ext i
     simp [J, originValue_apply, Derivation.commutator_apply, Matrix.mulVec,
-      dotProduct, constantCoeff_apply (ρ z) (ρ v (X i)), h𝔭 z z.property,
-      constantCoeff_apply (ρ v) (ρ z (X i))]
+      dotProduct, derivation_apply_eq_sum (ρ z) (ρ v (X i)), h𝔭 z z.property,
+      derivation_apply_eq_sum (ρ v) (ρ z (X i))]
   rw [LieModule.traceForm_apply_apply, ← LinearMap.trace_conj' _ E, LinearEquiv.conj_comp, hJ, hJ,
     LinearMap.neg_comp, LinearMap.comp_neg, neg_neg, ← Matrix.mulVecLin_mul,
     Matrix.trace_mulVecLin_eq, Derivation.doubleContraction_apply]
@@ -473,12 +461,14 @@ theorem isAffineCurrentMap_wakimotoCurrent (h : IsTriangularFrame ρ 𝔫)
   have hP {n : L} (hn : n ∈ 𝔫) (z : L) :
       pairingDefect ρ (h.oneForm (a • Φ)) c (a • Φ) (b • Ψ) n z = 0 :=
     h.pairingDefect_eq_zero_of_mem hΦ𝔫' hc𝔫 hn z
+  -- the contractions with the fields of `𝔭` vanish at the origin
+  have h𝔭' (x : 𝔭) (ω : Ω[O⁄R]) : constantCoeff ((ρ x).liftKaehlerDifferential ω) = 0 :=
+    RingHom.mem_ker.mp <| (ρ x).liftKaehlerDifferential_mem_of_forall_X_mem
+      (fun i ↦ RingHom.mem_ker.mpr (h𝔭 x x.property i)) ω
   have hlevel' (x y : 𝔭) : constantCoeff
       (pairingDefect ρ (h.oneForm (a • Φ)) c (a • Φ) (b • Ψ) x y) = 0 := by
     have := hlevel x y
-    simp only [pairingDefect, map_add, map_sub, constantCoeff_C,
-      constantCoeff_liftKaehlerDifferential_eq_zero (h𝔭 x x.property),
-      constantCoeff_liftKaehlerDifferential_eq_zero (h𝔭 y y.property),
+    simp only [pairingDefect, map_add, map_sub, constantCoeff_C, h𝔭' x, h𝔭' y,
       h.constantCoeff_doubleContraction h𝔫𝔭 h𝔭, hb, LinearMap.smul_apply, smul_eq_mul, this,
       smul_eq_C_mul, map_mul]
     ring

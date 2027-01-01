@@ -37,6 +37,8 @@ and surjectivity without choosing a presentation of derivations on the determina
   equivalent to `n × n` matrices.
 * `TauCeti.GeneralLinear.cotangentDualMatrixEquiv`: the cotangent-dual Lie algebra of `GLₙ`
   identified with matrices.
+* `TauCeti.GeneralLinear.cotangentDualMatrixLieEquiv`: the same equivalence as an equivalence of
+  Lie algebras.
 * `TauCeti.GeneralLinear.tangentLieEquivMatrix`: the same equivalence as an equivalence of Lie
   algebras, carrying the tangent bracket to the matrix commutator.
 
@@ -377,6 +379,31 @@ theorem cotangentDualMatrixEquiv_lie
         cotangentDualMatrixEquiv y * cotangentDualMatrixEquiv x := by
   simp only [cotangentDualMatrixEquiv_apply, ← Derivation.cotangentDualLieEquiv_apply,
     LieEquiv.map_lie, tangentMatrix_lie, LieRing.of_associative_ring_bracket]
+
+variable (k n) in
+/-- **The cotangent-dual Lie algebra of `GLₙ` is the matrix Lie algebra**: the linear equivalence
+`cotangentDualMatrixEquiv` as an equivalence of Lie algebras. -/
+def cotangentDualMatrixLieEquiv :
+    Module.Dual k (Bialgebra.CotangentSpace k (coordinateHopfAlgebra k n)) ≃ₗ⁅k⁆
+      Matrix (Fin n) (Fin n) k :=
+  { cotangentDualMatrixEquiv with
+    map_lie' := fun {x y} ↦ cotangentDualMatrixEquiv_lie x y }
+
+@[simp]
+theorem cotangentDualMatrixLieEquiv_apply
+    (x : Module.Dual k (Bialgebra.CotangentSpace k (coordinateHopfAlgebra k n))) :
+    cotangentDualMatrixLieEquiv k n x = cotangentDualMatrixEquiv x :=
+  (rfl)
+
+@[simp]
+theorem toLinearEquiv_cotangentDualMatrixLieEquiv :
+    (cotangentDualMatrixLieEquiv k n).toLinearEquiv = cotangentDualMatrixEquiv :=
+  (rfl)
+
+@[simp]
+theorem cotangentDualMatrixLieEquiv_symm_apply (A : Matrix (Fin n) (Fin n) k) :
+    (cotangentDualMatrixLieEquiv k n).symm A = cotangentDualMatrixEquiv.symm A :=
+  (rfl)
 
 /-- Scalar extension of a cotangent-dual tangent vector applies the scalar map entrywise to its
 matrix.  This is the compatibility that lets computations on coefficient-valued derivations be

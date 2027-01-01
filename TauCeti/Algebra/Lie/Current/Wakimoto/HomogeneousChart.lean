@@ -82,7 +82,9 @@ theorem isTriangularFrame_of_subgroup [Module.Projective R (Bialgebra.CotangentS
         hφ (by rw [dualCotangentMap_eq_dualMap, LinearMap.dualMap_apply', hf, map_zero])
     let E : Module.Dual R (Bialgebra.CotangentSpace R K) ≃ₗ[R] 𝔫 :=
       (LinearEquiv.ofInjective _ hφ).trans (LinearEquiv.ofEq _ _ h𝔫.symm)
-    have hE (y) : ((E y : 𝔫) : 𝔤) = dualCotangentMap φ y := rfl
+    have hE (y) : ((E y : 𝔫) : 𝔤) = dualCotangentMap φ y := by
+      rw [LinearEquiv.trans_apply]
+      exact LinearEquiv.ofInjective_apply (h := hφ) _ y
     let u := (leftInvariantDerivation.toLinearMap ∘ₗ
       (cotangentLinearEquiv (R := R) (A := K) (B := R)).toLinearMap).liftBaseChange K
     have hu : Function.Bijective u := liftBaseChange_leftInvariantDerivation_bijective
@@ -99,37 +101,14 @@ theorem isTriangularFrame_of_subgroup [Module.Projective R (Bialgebra.CotangentS
       have hv : (hg.mapValue e).vectorField (E y) =
           (leftInvariantDerivation (cotangentLinearEquiv (B := R) y)).conjAlgEquiv e := by
         rw [hE, hg.vectorField_mapValue, hg.vectorField_dualCotangentMap]
-      have hs : s (b ⊗ₜ y) = e b ⊗ₜ E y := rfl
-      rw [Function.comp_apply, hs, LinearMap.liftBaseChange_tmul]
+      rw [Function.comp_apply, TensorProduct.congr_tmul, AlgEquiv.coe_toLinearEquiv,
+        LinearMap.liftBaseChange_tmul]
       refine (congrArg (e b • ·) hv).trans (Derivation.ext fun c ↦ ?_)
       simp [u]
   exists_weight := ⟨w, fun x hx i j hij ↦ by
     obtain ⟨y, rfl⟩ : x ∈ LinearMap.range (dualCotangentMap φ) := h𝔫 ▸ hx
     rw [hg.vectorField_mapValue, hg.vectorField_dualCotangentMap, conjAlgEquiv_apply]
     exact hw y i j hij⟩
-
-/-- On the chart of a subgroup `N`, the elements of the Lie algebra of `N` have no correction. -/
-theorem correction_eq_zero_of_subgroup (hg : 𝔭.IsHomogeneousChart (toConv (φ : H →ₐ[R] K)))
-    (e : K ≃ₐ[R] O) (h𝔫 : 𝔫.toSubmodule = LinearMap.range (dualCotangentMap φ)) {x : 𝔤}
-    (hx : x ∈ 𝔫) : (hg.mapValue e).correction x = 0 := by
-  obtain ⟨y, rfl⟩ : x ∈ LinearMap.range (dualCotangentMap φ) := h𝔫 ▸ hx
-  rw [hg.correction_mapValue, hg.correction_dualCotangentMap, map_zero]
-
-omit [Module.Finite R (Bialgebra.CotangentSpace R H)]
-  [Module.Projective R (Bialgebra.CotangentSpace R H)] in
-/-- The chart of a subgroup is the identity at the origin, for coordinates centred at the
-identity. -/
-theorem mapValue_mapValue_eq_one_of_subgroup (φ : H →ₐc[R] K) (e : K ≃ₐ[R] O)
-    (he : ∀ i, Coalgebra.counit (R := R) (e.symm (X i)) = 0) :
-    AlgHom.mapValue (aeval (0 : ι → R)) (AlgHom.mapValue (e : K →ₐ[R] O)
-      (toConv (φ : H →ₐ[R] K))) = 1 := by
-  have h : (aeval (0 : ι → R)).comp (e : K →ₐ[R] O) = Bialgebra.counitAlgHom R K := by
-    have h' : aeval (0 : ι → R) = (Bialgebra.counitAlgHom R K).comp (e.symm : O →ₐ[R] K) :=
-      algHom_ext fun i ↦ by simpa using (he i).symm
-    rw [h', AlgHom.comp_assoc]
-    ext; simp
-  refine ofConv_injective (AlgHom.ext fun x ↦ ?_)
-  simpa [AlgHom.convOne_def] using DFunLike.congr_fun h (φ x)
 
 end Subgroup
 
