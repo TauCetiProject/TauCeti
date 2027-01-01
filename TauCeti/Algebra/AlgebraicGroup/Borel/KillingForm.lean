@@ -8,12 +8,17 @@ module
 public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Borel.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Weights
-import TauCeti.Algebra.AlgebraicGroup.Borel.Dynamic
+public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Smooth
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Radical
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.LieAlgebra
+import TauCeti.Algebra.AlgebraicGroup.Reductive.Lie.KillingForm
+import TauCeti.Algebra.AlgebraicGroup.Solvable.Extension
 import TauCeti.Algebra.AlgebraicGroup.Solvable.TraceForm
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.ClosedSubgroup
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.GeometricPoints
+import TauCeti.Algebra.AlgebraicGroup.Unipotent.Solvable
 
 /-!
 # A Killing form criterion for dynamic Borel subgroups
@@ -31,14 +36,20 @@ nonzero vector of negative weight, hence `Lie B = Lie P(λ)` and `B = P(λ)`.
 
 The hypothesis on the Killing form holds for every cocharacter of a reductive group in
 characteristic zero, by
-`TauCeti.reductiveCommHopfAlgProperty.separatingLeft_domRestrict₁₂_killingForm`. Unlike a
-description of `P(λ)` by roots, it is a condition on finitely many pairings of finite modules, so it
-can be transported to almost all positive characteristics.
+`TauCeti.reductiveCommHopfAlgProperty.separatingLeft_domRestrict₁₂_killingForm`. So `P(λ)` is then a
+Borel subgroup whenever `Z(λ)` is solvable. Unlike a description of `P(λ)` by roots, the hypothesis
+is a condition on finitely many pairings of finite modules, so it can be transported to almost all
+positive characteristics.
 
 ## Main results
 
+* `TauCeti.HopfIdeal.isBorelCandidate_parabolicDefiningHopfIdeal`: for a cocharacter `λ` of a smooth
+  connected affine group over any field, `P(λ)` is smooth, connected and solvable if `Z(λ)` is
+  solvable.
 * `TauCeti.HopfIdeal.isBorelOverAlgClosed_parabolicDefiningHopfIdeal_of_killingForm`: the
   criterion.
+* `TauCeti.reductiveCommHopfAlgProperty.isBorelOverAlgClosed_parabolicDefiningHopfIdeal`: for a
+  reductive group in characteristic zero, `P(λ)` is a Borel subgroup if `Z(λ)` is solvable.
 
 ## References
 
@@ -53,6 +64,24 @@ open CategoryTheory Module TauCeti.Cocharacter
 namespace TauCeti
 
 universe u
+
+/-- **The dynamic parabolic subgroup `P(λ)` is smooth, connected and solvable if `Z(λ)` is
+solvable.** Here `G` is a smooth connected affine group over a field and `λ` is any cocharacter.
+Indeed `P(λ)` is an extension of `Z(λ)` by the unipotent group `U(λ)`. -/
+theorem HopfIdeal.isBorelCandidate_parabolicDefiningHopfIdeal {k : Type u} [Field k]
+    {H : FiniteTypeCommHopfAlgCat.{u, u} k} [Algebra.Smooth k H] [ConnectedSpace (PrimeSpectrum H)]
+    (l : H →ₐc[k] LaurentPolynomial k)
+    (hl : geometricallySolvablePointsCommHopfAlgProperty k
+      (FiniteTypeCommHopfAlgCat.quotient H (leviDefiningHopfIdeal l)).obj) :
+    IsBorelCandidate k H (parabolicDefiningHopfIdeal l) := by
+  refine .mk (BialgHom.smoothCommHopfAlgProperty_quotient_parabolicDefiningHopfIdeal l)
+    l.geometricallyConnectedCommHopfAlgProperty_quotient_parabolicDefiningHopfIdeal
+    (geometricallySolvablePointsCommHopfAlgProperty_of_kernel k
+      (BialgHom.parabolicLimitToLeviCoordinateMap l) hl ?_)
+  have hU := (smoothUnipotentCommHopfAlgProperty_iff ..).mp
+    (BialgHom.isUnipotentRadicalCandidate_kernelHopfIdeal_parabolicLimitToLeviCoordinateMap
+      l).smoothUnipotent
+  exact ((geometricallyUnipotentPointsCommHopfAlgProperty_iff ..).mpr hU.2).geometricallySolvable
 
 /-- The weight space of weight `n` of a cocharacter `l` on the Lie algebra. -/
 local notation "W(" l ", " n ")" => Derivation.adjointWeightSpace
@@ -102,5 +131,20 @@ theorem HopfIdeal.isBorelOverAlgClosed_parabolicDefiningHopfIdeal_of_killingForm
     simp [hx0]
   · have h0 : l x = 0 := l.parabolicDefiningHopfIdeal_le_ker (hJP hx)
     simp [h0]
+
+/-- **Dynamic Borel subgroups of a reductive group.** Over an algebraically closed field of
+characteristic zero, let `l` be a cocharacter of a reductive group with solvable centralizer. Then
+the dynamic subgroup `P(l)` is a Borel subgroup. -/
+theorem reductiveCommHopfAlgProperty.isBorelOverAlgClosed_parabolicDefiningHopfIdeal
+    {k : Type u} [Field k] [IsAlgClosed k] [CharZero k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
+    (hH : reductiveCommHopfAlgProperty k H) (l : H →ₐc[k] LaurentPolynomial k)
+    (hl : geometricallySolvablePointsCommHopfAlgProperty k
+      (FiniteTypeCommHopfAlgCat.quotient H (leviDefiningHopfIdeal l)).obj) :
+    HopfIdeal.IsBorelOverAlgClosed k H (parabolicDefiningHopfIdeal l) := by
+  have := hH.smooth
+  have := hH.geometricallyConnected.connectedSpace
+  exact HopfIdeal.isBorelOverAlgClosed_parabolicDefiningHopfIdeal_of_killingForm l hl fun n hn ↦
+    separatingLeft_domRestrict₁₂_killingForm (H := H.obj) hH _
+      (not_isOfFinAddOrder_of_isAddTorsionFree hn.ne)
 
 end TauCeti
