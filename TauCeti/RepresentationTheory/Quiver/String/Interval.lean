@@ -163,9 +163,9 @@ private theorem synchronize (h : ReflTransGen Forward p q)
       exact Nat.add_right_cancel (e.2.symm.trans
         ((congrArg (fun x : Position w => x.left.length) finish).trans et.2))
     refine (ih gu hr).trans ?_
-    have h₁ : SymmGen MatchingStep (r.2, r.1) (q.2, q.1) := symmGen_matchingStep_swap e.1
+    have h₁ : SymmGen MatchingStep (r.2, r.1) (q.2, q.1) := e.1.matchingStep_swap
     rw [hr, finish] at h₁
-    exact Quot.eqvGen_sound (symmGen_le_eqvGen _ _ _ (symmGen_matchingStep_comp h₁ et.1))
+    exact Quot.eqvGen_sound (symmGen_le_eqvGen _ _ _ (h₁.matchingStep_comp et.1))
 
 /-- Two matches through the same middle word determine a single outer component. -/
 theorem quot_mk_eq_of_middle (hw : w.IsReduced) (hw'' : w''.IsReduced)
