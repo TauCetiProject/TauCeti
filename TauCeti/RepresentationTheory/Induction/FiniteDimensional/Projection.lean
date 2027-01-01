@@ -27,22 +27,22 @@ tensoring the inverse comparison with the identity on `B` using `Representation.
 
 ## Main definitions
 
-* `TauCeti.indFDRepProjection`: the projection formula in `FDRep k G` for a finite-index subgroup.
+* `FDRep.indFDRepProjection`: the projection formula in `FDRep k G` for a finite-index subgroup.
 
 ## Main statements
 
 * `FDRep.indFDRepProjection_hom_apply_mk`: the forward map on generators, with the inverse
   action on the second tensor factor.
-* `TauCeti.forget₂_map_indFDRepProjection_hom`: what `TauCeti.indFDRepProjection` is, read through
+* `FDRep.forget₂_map_indFDRepProjection_hom`: what `FDRep.indFDRepProjection` is, read through
   the forgetful functor when `k` and `G` share a universe, as required by `TauCeti.indProjection`.
 -/
 
 public section
 
-open CategoryTheory MonoidalCategory
+open CategoryTheory MonoidalCategory TauCeti
 open scoped TensorProduct
 
-namespace TauCeti
+namespace FDRep
 
 universe u v
 
@@ -66,7 +66,7 @@ noncomputable def indFDRepProjection (A : FDRep k S) (B : FDRep k G) :
 /-- On the induced carriers, the projection sends `⟦g ⊗ (a ⊗ b)⟧` to `⟦g ⊗ a⟧ ⊗ ρ_B(g⁻¹) b`.
 As for `TauCeti.indProjectionHom_apply_mk`, this is not a `simp` lemma because `simp` unfolds
 `Representation.IndV.mk`. -/
-theorem _root_.FDRep.indFDRepProjection_hom_apply_mk (A : FDRep k S) (B : FDRep k G)
+theorem indFDRepProjection_hom_apply_mk (A : FDRep k S) (B : FDRep k G)
     (g : G) (a : A) (b : B) :
     (indFDRepProjection A B).hom.hom.hom
         ((indFDRepForgetEquiv (A ⊗ (Action.res (FGModuleCat k) S.subtype).obj B)).symm
@@ -94,7 +94,7 @@ theorem _root_.FDRep.indFDRepProjection_hom_apply_mk (A : FDRep k S) (B : FDRep 
 end
 
 /-- Read through the fully faithful `forget₂ (FDRep k G) (Rep k G)`, the forward direction of
-`TauCeti.indFDRepProjection` is the `Rep`-level projection formula conjugated by the small-carrier
+`FDRep.indFDRepProjection` is the `Rep`-level projection formula conjugated by the small-carrier
 comparisons `TauCeti.indFDRepForgetIso`. -/
 theorem forget₂_map_indFDRepProjection_hom {k G : Type u} [Field k] [Group G] {S : Subgroup G}
     [S.FiniteIndex] (A : FDRep k S) (B : FDRep k G) :
@@ -118,4 +118,4 @@ theorem forget₂_map_indFDRepProjection_hom {k G : Type u} [Field k] [Group G] 
   exact (A.indFDRepProjection_hom_apply_mk B g a b).trans
     (congrArg f.hom (indProjection_hom_hom_apply S.subtype X Y g a b)).symm
 
-end TauCeti
+end FDRep

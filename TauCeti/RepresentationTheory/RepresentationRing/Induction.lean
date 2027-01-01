@@ -30,7 +30,7 @@ representation of `G` -- it sends it to the permutation representation on `G ⧸
 `Ind (x · Res y) = (Ind x) · y`,
 
 which is `TauCeti.repRingInd_mul_repRingRes`. This is Frobenius reciprocity in its module form, and
-it is the projection formula `TauCeti.indFDRepProjection` of
+it is the projection formula `FDRep.indFDRepProjection` of
 `TauCeti/RepresentationTheory/Induction/FiniteDimensional/Projection.lean` read on isomorphism
 classes: the representation-level isomorphism `Ind_S^G (A ⊗ Res_S^G B) ≅ (Ind_S^G A) ⊗ B` becomes
 an identity of classes, and both sides of the displayed equation are additive in each variable, so
@@ -134,7 +134,7 @@ theorem repRingInd_mul_repRingRes (x : repRing k S) (y : repRing k G) :
       repRingInd k S (SplitK0.of A * repRingRes k S.subtype (SplitK0.of B))
         = repRingInd k S (SplitK0.of A) * SplitK0.of B := fun A B => by
     rw [repRingRes_of, SplitK0.of_mul_of, repRingInd_of, repRingInd_of, SplitK0.of_mul_of,
-      SplitK0.of_congr (indFDRepProjection A B)]
+      SplitK0.of_congr (A.indFDRepProjection B)]
   have hA : ∀ (A : FDRep k S) (z : repRing k G),
       repRingInd k S (SplitK0.of A * repRingRes k S.subtype z)
         = repRingInd k S (SplitK0.of A) * z := fun A =>
