@@ -83,6 +83,11 @@ the length is the dimension of the Iwahori orbit in the affine flag variety inde
 * `RootPairing.Base.IwahoriWeylBruhatLE.iwahoriWeylBruhatLE_or_mul_mul_of_length_eq` and
   `RootPairing.Base.IwahoriWeylBruhatLE.iwahoriWeylBruhatLE_or_mul_mul_of_length_lt`: how the Bruhat
   order behaves under `f ↦ s f t` for simple reflections `s` and `t`.
+* `RootPairing.Base.iwahoriWeylBruhatLE_inclusion_simple_mul_iff`: the elements below `s g`, if the
+  simple reflection `s` lengthens `g`.
+* `RootPairing.Base.iwahoriWeylBruhatLE_mul_left_iff_of_length_eq_zero` and
+  `RootPairing.Base.iwahoriWeylBruhatLE_mul_right_iff_of_length_eq_zero`: multiplication by an
+  element of length zero preserves the Bruhat order.
 
 ## References
 
@@ -955,5 +960,44 @@ theorem IwahoriWeylBruhatLE.iwahoriWeylBruhatLE_or_mul_mul_of_length_lt {b : P.B
   simp only [inclusion_mul_componentAlcoveStabilizerMulEquiv, hm, iwahoriWeylLength_mulEquiv,
     iwahoriWeylBruhatLE_mulEquiv_iff, true_and] at hg ⊢
   exact hxy.bruhatLE_or_simple_mul_mul_simple_of_length_lt hg
+
+/-- **The lifting property.** If the simple reflection `s` of the affine Weyl group lengthens `g`,
+then the elements below `s g` are those `f` for which `f` or `s f` lies below `g`. -/
+theorem iwahoriWeylBruhatLE_inclusion_simple_mul_iff {s : b.AffineDynkinNode}
+    {f g : P.extendedAffineWeylGroup}
+    (hg : b.iwahoriWeylLength g < b.iwahoriWeylLength
+      (Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
+        (b.componentAffineWeylCoxeterSystem.simple s) * g)) :
+    b.IwahoriWeylBruhatLE f (Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
+        (b.componentAffineWeylCoxeterSystem.simple s) * g) ↔
+      b.IwahoriWeylBruhatLE f g ∨ b.IwahoriWeylBruhatLE
+        (Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
+          (b.componentAffineWeylCoxeterSystem.simple s) * f) g := by
+  obtain ⟨x, rfl⟩ := (P.componentAlcoveStabilizerMulEquiv b).surjective f
+  obtain ⟨y, rfl⟩ := (P.componentAlcoveStabilizerMulEquiv b).surjective g
+  simp only [inclusion_mul_componentAlcoveStabilizerMulEquiv, iwahoriWeylLength_mulEquiv,
+    iwahoriWeylBruhatLE_mulEquiv_iff, ← and_or_left] at hg ⊢
+  exact and_congr_right fun _ ↦ CoxeterSystem.bruhatLE_simple_mul_iff hg.not_gt
+
+/-- Left multiplication by an element of length zero preserves the Bruhat order. -/
+theorem iwahoriWeylBruhatLE_mul_left_iff_of_length_eq_zero {t : P.extendedAffineWeylGroup}
+    (ht : b.iwahoriWeylLength t = 0) {f g : P.extendedAffineWeylGroup} :
+    b.IwahoriWeylBruhatLE (t * f) (t * g) ↔ b.IwahoriWeylBruhatLE f g := by
+  obtain ⟨⟨w, ω⟩, rfl⟩ := (P.componentAlcoveStabilizerMulEquiv b).surjective t
+  obtain ⟨x, rfl⟩ := (P.componentAlcoveStabilizerMulEquiv b).surjective f
+  obtain ⟨y, rfl⟩ := (P.componentAlcoveStabilizerMulEquiv b).surjective g
+  rw [iwahoriWeylLength_mulEquiv, CoxeterSystem.length_eq_zero_iff] at ht
+  subst ht
+  rw [← map_mul, ← map_mul, iwahoriWeylBruhatLE_mulEquiv_iff, iwahoriWeylBruhatLE_mulEquiv_iff]
+  simp only [SemidirectProduct.mul_left, SemidirectProduct.mul_right, one_mul, mul_right_inj,
+    MonoidHom.comp_apply, bruhatLE_normalizerMonoidHom_componentAlcoveStabilizer_iff]
+
+/-- Right multiplication by an element of length zero preserves the Bruhat order. -/
+theorem iwahoriWeylBruhatLE_mul_right_iff_of_length_eq_zero {t : P.extendedAffineWeylGroup}
+    (ht : b.iwahoriWeylLength t = 0) {f g : P.extendedAffineWeylGroup} :
+    b.IwahoriWeylBruhatLE (f * t) (g * t) ↔ b.IwahoriWeylBruhatLE f g := by
+  rw [← iwahoriWeylBruhatLE_inv_iff, mul_inv_rev, mul_inv_rev,
+    iwahoriWeylBruhatLE_mul_left_iff_of_length_eq_zero _ (by rwa [iwahoriWeylLength_inv]),
+    iwahoriWeylBruhatLE_inv_iff]
 
 end RootPairing.Base

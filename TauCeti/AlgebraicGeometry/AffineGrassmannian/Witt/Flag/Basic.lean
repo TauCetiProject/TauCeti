@@ -9,6 +9,8 @@ public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Translate
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Perfect.Points
 public import TauCeti.CategoryTheory.Limits.Shapes.FunctorToTypes
 public import TauCeti.RingTheory.AffineGrassmannian.Lattice.IwahoriChain.Basic
+import TauCeti.Algebra.CharP.Lemmas
+import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Incidence
 import TauCeti.RingTheory.Perfect.PerfectClosure
 import TauCeti.RingTheory.WittVector.FractionRing
 import TauCeti.RingTheory.WittVector.MapEquiv
@@ -53,6 +55,8 @@ of the `n`-fold product of the Witt vector affine Grassmannian.
   `TauCeti.AffineGrassmannian.isFieldwiseEmbedding_wittChainPositionLocus_ι`: the points over
   perfect fields of the locus of a relative position; the condition can be tested after an extension
   of perfect fields.
+* `TauCeti.AffineGrassmannian.mem_wittChainPositionLocus_one`: the locus of the relative position
+  `1` is the locus where the two flags are equal.
 * `TauCeti.AffineGrassmannian.eq_of_mem_wittChainPositionLocus`: over a nonzero ring, the loci of
   different relative positions are disjoint.
 * `TauCeti.AffineGrassmannian.wittMapGL_iwahoriWeylLift`: base change preserves the monomial lifts
@@ -168,6 +172,22 @@ theorem isFieldwiseEmbedding_wittFlags_ι : IsFieldwiseEmbedding (wittFlags.{w} 
 
 /-! ### Loci of flags in a given relative position -/
 
+/-- Let `ψ : K → L` be a map of perfect fields of characteristic `p`. Two tuples of lattices in
+`W(K)[1/p]^ι`, for a finite linear order `ι`, are flags in relative position `w` if and only if
+their base changes along `ψ` are. -/
+theorem hasChainPosition_awayNatCastBaseChange_map_iff {ι : Type*} [Fintype ι] [LinearOrder ι]
+    {K L : Type*} [Field K] [CharP K p] [PerfectRing K p] [Field L] [PerfectRing L p] (ψ : K →+* L)
+    {w : PermutationWreathProduct (Multiplicative ℤ) (Equiv.Perm ι) ι}
+    {Λ Λ' : ι → ProjectiveLattice (𝕎 K) (Localization.Away (p : 𝕎 K))
+      (ι → Localization.Away (p : 𝕎 K))} :
+    HasChainPosition (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 L)) w
+        (fun i ↦ (Λ i).awayNatCastBaseChange (WittVector.map ψ))
+        (fun i ↦ (Λ' i).awayNatCastBaseChange (WittVector.map ψ)) ↔
+      HasChainPosition (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 K)) w Λ Λ' := by
+  have : CharP L p := charP_of_ringHom_of_prime ψ p
+  exact hasChainPosition_awayNatCastBaseChange_iff _ (WittVector.irreducible p)
+    (WittVector.irreducible p) _
+
 /-- A map `φ : S ⟶ T` of perfect `k`-algebras sends the flag `g L`, for the standard chain `L`, to
 the flag `φ(g) L` over `T`. -/
 theorem pi_map_smul_standardChain
@@ -258,6 +278,18 @@ theorem wittChainPositionLocus_inv :
   ext S x
   simp only [mem_wittChainPositionLocus, hasChainPosition_inv_iff]
 
+/-- The locus of the relative position `1` consists of the points where `α` and `β` are equal flags.
+-/
+@[simp↓ high]
+theorem mem_wittChainPositionLocus_one {x : F.obj S} :
+    x ∈ (wittChainPositionLocus 1 α β).obj S ↔
+      α.app S x ∈ (wittFlags p k n).obj S ∧ α.app S x = β.app S x := by
+  rw [mem_wittChainPositionLocus, mem_wittFlags]
+  refine ⟨fun h ↦ ⟨fun _ _ _ _ φ ↦ (h φ).isStandardChain_left, funext fun i ↦ ?_⟩,
+    fun ⟨h, h'⟩ _ _ _ _ φ ↦ hasChainPosition_one_iff.2 ⟨h φ, by rw [h']⟩⟩
+  exact (eq_iff_forall_perfectField S.property.natCast_eq_zero).2 fun _ _ _ _ φ ↦
+    congrFun (hasChainPosition_one_iff.1 (h φ)).2 i
+
 /-- At a point of the locus, `α` takes values in the affine flag variety. -/
 theorem wittChainPositionLocus_le_preimage_left :
     wittChainPositionLocus w α β ≤ (wittFlags p k n).preimage α :=
@@ -287,19 +319,11 @@ theorem isFieldwiseEmbedding_wittChainPositionLocus_ι :
   isFieldwiseEmbedding_ι_iff.2 fun {K L} hK hL φ x hx ↦ by
     obtain ⟨K, _, _, _, _, _, rfl⟩ := PerfectFpAlgCat.exists_eq_mk_of_isField hK
     obtain ⟨L, _, _, _, _, _, rfl⟩ := PerfectFpAlgCat.exists_eq_mk_of_isField hL
-    have hflag {Λ} :=
-      isFieldwiseEmbedding_ι_iff.1 (isFieldwiseEmbedding_wittFlags_ι.{w} p k n) hK hL φ Λ
-    have hα := wittChainPositionLocus_le_preimage_left _ hx
-    have hβ := wittChainPositionLocus_le_preimage_right _ hx
-    rw [Subfunctor.preimage_obj, Set.mem_preimage, NatTrans.naturality_apply] at hα hβ
-    -- Both flags are defined over `K`, and so is their relative position.
-    obtain ⟨w', hw'⟩ := (mem_wittFlags_field_iff.1 (hflag hα)).exists_hasChainPosition
-      (mem_wittFlags_field_iff.1 (hflag hβ)) (WittVector.irreducible p)
-    have hw' := (mem_wittChainPositionLocus_iff_of_isField hK).2 hw'
-    obtain rfl := ((mem_wittChainPositionLocus_iff_of_isField hL).1 hx).unique
-      ((mem_wittChainPositionLocus_iff_of_isField hL).1
-        ((wittChainPositionLocus w' α β).map φ hw')) (WittVector.irreducible p)
-    exact hw'
+    have h := (mem_wittChainPositionLocus_iff_of_isField hL).1 hx
+    rw [NatTrans.naturality_apply, NatTrans.naturality_apply] at h
+    -- `FunctorToTypes.pi` is exposed: its maps are entrywise, here the base changes along `φ`.
+    exact (mem_wittChainPositionLocus_iff_of_isField hK).2
+      ((hasChainPosition_awayNatCastBaseChange_map_iff φ.hom.hom.toRingHom).1 h)
 
 end ChainPosition
 
