@@ -232,6 +232,20 @@ theorem tensorToStage_comp_ι_map_tensorHom {X Y X' Y' : F.obj (.mk k)}
       tensorToStage (f ≫ (ι F k).map u) (g ≫ (ι F k).map v) := by
   rw [← tensorHom_ι_map, tensorToStage_comp_tensorHom]
 
+/-- Postcomposition with the image of a right whiskering of one stage acts on the first factor. -/
+@[reassoc (attr := simp)]
+theorem tensorToStage_comp_ι_map_whiskerRight {X X' Y : F.obj (.mk k)}
+    (f : A ⟶ (ι F k).obj X) (g : B ⟶ (ι F k).obj Y) (u : X ⟶ X') :
+    tensorToStage f g ≫ (ι F k).map (u ▷ Y) = tensorToStage (f ≫ (ι F k).map u) g := by
+  simp [← MonoidalCategory.tensorHom_id]
+
+/-- Postcomposition with the image of a left whiskering of one stage acts on the second factor. -/
+@[reassoc (attr := simp)]
+theorem tensorToStage_comp_ι_map_whiskerLeft {X Y Y' : F.obj (.mk k)}
+    (f : A ⟶ (ι F k).obj X) (g : B ⟶ (ι F k).obj Y) (v : Y ⟶ Y') :
+    tensorToStage f g ≫ (ι F k).map (X ◁ v) = tensorToStage f (g ≫ (ι F k).map v) := by
+  simp [← MonoidalCategory.id_tensorHom]
+
 /-- The tensor of two isomorphisms to the images of objects of one stage is an isomorphism. -/
 instance isIso_tensorToStage {X Y : F.obj (.mk k)}
     (f : A ⟶ (ι F k).obj X) (g : B ⟶ (ι F k).obj Y) [IsIso f] [IsIso g] :

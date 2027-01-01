@@ -160,18 +160,10 @@ theorem pentagon (A B C D : FilteredTwoColimit F) :
   obtain ⟨b⟩ : Nonempty (B ≅ (ι F k).obj (X 1)) := hX 1
   obtain ⟨c⟩ : Nonempty (C ≅ (ι F k).obj (X 2)) := hX 2
   obtain ⟨d⟩ : Nonempty (D ≅ (ι F k).obj (X 3)) := hX 3
-  -- Move an associator of the stage out of one factor of `tensorToStage`.
-  have hl {P Q : FilteredTwoColimit F} {U V W : F.obj (.mk k)} (p : P ⟶ (ι F k).obj U)
-      (q : Q ⟶ (ι F k).obj W) (u : U ⟶ V) :
-      tensorToStage (p ≫ (ι F k).map u) q = tensorToStage p q ≫ (ι F k).map (u ▷ W) := by
-    simp [← MonoidalCategory.tensorHom_id]
-  have hr {P Q : FilteredTwoColimit F} {U V W : F.obj (.mk k)} (p : P ⟶ (ι F k).obj W)
-      (q : Q ⟶ (ι F k).obj U) (u : U ⟶ V) :
-      tensorToStage p (q ≫ (ι F k).map u) = tensorToStage p q ≫ (ι F k).map (W ◁ u) := by
-    simp [← id_tensorHom]
   rw [← cancel_mono (tensorToStage a.hom (tensorToStage b.hom (tensorToStage c.hom d.hom)))]
   simp only [Category.assoc, tensor_map_comp_tensorToStage, Category.id_comp,
-    associator_hom_comp_tensorToStage, associator_hom_comp_tensorToStage_assoc, hr,
-    tensor_map_comp_tensorToStage_assoc, hl, ← Functor.map_comp, MonoidalCategory.pentagon]
+    associator_hom_comp_tensorToStage, associator_hom_comp_tensorToStage_assoc,
+    tensor_map_comp_tensorToStage_assoc, ← tensorToStage_comp_ι_map_whiskerLeft,
+    ← tensorToStage_comp_ι_map_whiskerRight, ← Functor.map_comp, MonoidalCategory.pentagon]
 
 end TauCeti.CategoryTheory.FilteredTwoColimit
