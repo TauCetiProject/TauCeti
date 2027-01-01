@@ -46,10 +46,16 @@ cells of a tessellation partition Lebesgue measure, so the cells with centre in 
 total volume the volume of the window
 (`TauCeti.IsStationaryTessellation.lintegral_measure_centredFaceMeasure_finrank`), which is one
 for the unit cube
-(`TauCeti.IsStationaryTessellation.lintegral_volume_centredFaceMeasure_unitCube`). Hence the cell
-intensity `γ^(d)` is positive (`TauCeti.IsStationaryTessellation.faceIntensity_dim_ne_zero`) and
-the typical cell has mean volume `1 / γ^(d)`
+(`TauCeti.IsStationaryTessellation.lintegral_volume_centredFaceMeasure_unitCube`). Hence the
+typical cell has mean volume `1 / γ^(d)`
 (`TauCeti.IsStationaryTessellation.lintegral_volume_typicalFace`).
+
+Every cell of a tessellation of `ℝ^d` has faces of every dimension `k ≤ d`, and by window
+independence the mean number of `k`-faces in the whole space is `γ^(k) λ(ℝ^d)`. So the `k`-face
+intensity of a stationary random tessellation is positive exactly for `k ≤ d`
+(`TauCeti.IsStationaryTessellation.faceIntensity_ne_zero`,
+`TauCeti.IsStationaryTessellation.faceIntensity_eq_zero_iff`); for `k > d` there are no `k`-faces
+(`TauCeti.faceIntensity_eq_zero_of_lt`).
 
 ## Main definitions
 
@@ -87,7 +93,9 @@ the typical cell has mean volume `1 / γ^(d)`
   nonempty open sets.
 * `TauCeti.IsStationaryTessellation.lintegral_volume_centredFaceMeasure_unitCube`: the cells with
   centre in the unit cube have mean total volume one.
-* `TauCeti.IsStationaryTessellation.faceIntensity_dim_ne_zero`: the cell intensity is positive.
+* `TauCeti.IsStationaryTessellation.faceIntensity_ne_zero` and
+  `TauCeti.IsStationaryTessellation.faceIntensity_eq_zero_iff`: the `k`-face intensity is positive
+  exactly for `k ≤ d`.
 * `TauCeti.IsStationaryTessellation.lintegral_volume_typicalFace`: the typical cell has mean volume
   `1 / γ^(d)`.
 
@@ -606,16 +614,43 @@ theorem IsStationaryTessellation.lintegral_volume_centredFaceMeasure_unitCube
     (by rwa [finrank_euclideanSpace_fin, ← faceIntensity_def])
   simpa only [finrank_euclideanSpace_fin, volume_unitCube] using h
 
-/-- **The cell intensity is positive.** A stationary random tessellation of `ℝ^d` under a
-probability measure has cells, so its cell intensity `γ^(d)` is nonzero. -/
-theorem IsStationaryTessellation.faceIntensity_dim_ne_zero [IsProbabilityMeasure P]
-    (hs : IsStationaryTessellation P X) (hX : IsRandomTessellation P X)
-    (hc : IsCentreFunction c) : faceIntensity P X c d ≠ 0 := by
+/-- A tessellation of `ℝ^d` has no `k`-faces for `k > d`, so the `k`-face intensity vanishes. -/
+theorem faceIntensity_eq_zero_of_lt (hk : d < k) : faceIntensity P X c k = 0 := by
+  have h (ω : Ω) : faceMeasure k (X ω) = 0 :=
+    faceMeasure_eq_zero_of_finrank_lt (by rwa [finrank_euclideanSpace_fin]) _
+  simp [faceIntensity_def, centredFaceMeasure_def, Measure.intensity_def, h]
+
+/-- **The face intensities are positive.** A stationary random tessellation of `ℝ^d` under a
+nonzero measure has positive `k`-face intensity `γ^(k)` for every `k ≤ d`, whatever the centre
+function. -/
+theorem IsStationaryTessellation.faceIntensity_ne_zero [NeZero P]
+    (hs : IsStationaryTessellation P X) (hX : IsRandomTessellation P X) (hc : IsCentreFunction c)
+    (hk : k ≤ d) : faceIntensity P X c k ≠ 0 := by
   intro h0
-  have h := hs.lintegral_volume_centredFaceMeasure_unitCube hX hc (by simp [h0])
-  rw [faceIntensity_def, Measure.measure_univ_eq_zero] at h0
-  rw [h0, lintegral_zero_measure] at h
-  exact zero_ne_one h
+  have hXk := hX.measurable_faceMeasure k
+  have hm : Measurable fun ω ↦ faceMeasure k (X ω) univ :=
+    (Measure.measurable_coe MeasurableSet.univ).comp hXk
+  -- By window independence for the window `ℝ^d`, there are almost surely no `k`-faces.
+  have hzero : centredFaceMeasure P X c k univ univ = 0 := by
+    rw [hs.centredFaceMeasure_eq_volume_smul hX hc (by simp [h0]) MeasurableSet.univ,
+      smul_apply, ← faceIntensity_def, h0, smul_zero]
+  rw [centredFaceMeasure_apply_eq_lintegral hXk hc.measurable MeasurableSet.univ
+      MeasurableSet.univ, preimage_univ, preimage_univ, inter_univ,
+    lintegral_eq_zero_iff hm] at hzero
+  obtain ⟨ω, hω, hT⟩ := (hzero.and hX.ae_isTessellation).exists
+  -- But a tessellation of `ℝ^d` has `k`-faces.
+  obtain ⟨F, hF⟩ := (hT.tessFaces_nonempty_iff (k := k)).2 (by rwa [finrank_euclideanSpace_fin])
+  dsimp only [Pi.zero_apply] at hω
+  rw [faceMeasure_apply k _ MeasurableSet.univ, univ_inter, ENat.toENNReal_eq_zero,
+    encard_eq_zero] at hω
+  simp [hω] at hF
+
+/-- The `k`-face intensity of a stationary random tessellation of `ℝ^d` under a nonzero measure
+vanishes exactly for `k > d`. -/
+theorem IsStationaryTessellation.faceIntensity_eq_zero_iff [NeZero P]
+    (hs : IsStationaryTessellation P X) (hX : IsRandomTessellation P X)
+    (hc : IsCentreFunction c) : faceIntensity P X c k = 0 ↔ d < k :=
+  ⟨fun h ↦ not_le.1 fun hk ↦ hs.faceIntensity_ne_zero hX hc hk h, faceIntensity_eq_zero_of_lt⟩
 
 /-- The typical `k`-face is a probability measure when the `k`-face intensity is positive and
 finite. -/

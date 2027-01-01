@@ -160,21 +160,18 @@ theorem finrank_prod_eq : finrank ℝ (ℝ × E) = 1 + m := by
 
 /-- If the mapping torus of `φ` carries some orientation, the quotient map `(t, x) ↦ [t, x]`
 preserves orientation everywhere from the product orientation of `ℝ × M` to some orientation of
-the mapping torus. Pulled back to the preconnected manifold `ℝ × M`, the given orientation is the
-product orientation or its opposite; in the second case, use the opposite orientation. -/
+the mapping torus. Since `ℝ × M` is preconnected, the quotient map preserves orientations everywhere
+into the given orientation or into its opposite. -/
 private theorem exists_forall_isOrientationPreservingAt_uncurry_mk
     (O : Manifold.Orientation (𝓘(ℝ).prod I) (SmoothMappingTorus φ) (Fin (1 + m))) :
     ∃ O' : Manifold.Orientation (𝓘(ℝ).prod I) (SmoothMappingTorus φ) (Fin (1 + m)),
       ∀ p, IsOrientationPreservingAt (Manifold.Orientation.real.prod o) O' (uncurry (mk φ)) p := by
   have hq := isLocalDiffeomorph_uncurry_mk (n := ∞) φ
-  have hι : Fintype.card (Fin (1 + m)) = finrank ℝ (ℝ × E) := by
-    rw [Fintype.card_fin, finrank_prod_eq o]
-  have hdf (p : ℝ × M) := hq.isInvertible_mfderiv (x := p) (by simp)
-  rcases eq_or_eq_neg (Manifold.Orientation.real.prod o)
-      (O.pullback (hq.contMDiff.of_le (by simp)) hdf hι) with h | h
-  · exact ⟨O, (eq_pullback_iff _ _ _ _).mp h⟩
-  · exact ⟨-O, fun p ↦ (isOrientationPreservingAt_neg_right _ _ _ _).mpr
-      ((eq_neg_pullback_iff _ _ _ _).mp h p)⟩
+  obtain h | h := forall_isOrientationPreservingAt_or_forall_isOrientationReversingAt
+    (hq.contMDiff.of_le (by simp)) (hq.isInvertible_mfderiv (by simp))
+    (Manifold.Orientation.real.prod o) O
+  · exact ⟨O, h⟩
+  · exact ⟨-O, by simpa using h⟩
 
 /-- If the mapping torus of a diffeomorphism `φ` of a preconnected manifold carries an orientation,
 then `φ` preserves every orientation `o` of `M` at every point. The time-one translation of

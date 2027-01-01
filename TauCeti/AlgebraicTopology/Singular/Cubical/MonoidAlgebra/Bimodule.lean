@@ -52,6 +52,8 @@ system.
 * `TauCeti.cubicalChainModule_isDGLeftModule`: the chains form a DG left module.
 * `TauCeti.cubicalChainModuleLinearMap_linearCombination`: pushing forward along an equivariant
   map commutes with linear combinations over the chains of `G`.
+* `TauCeti.linearCombination_cubicalChainModuleLinearMap_comp_eq_differential`: so it preserves
+  solutions of cocycle equations.
 * `TauCeti.cubicalChainModuleToAlgebra_smul`: pushing forward along a map that commutes with the
   left actions is linear for the chains of `G` acting in front.
 * `TauCeti.cubicalChainModule_isDGBimodule`: with commuting actions, they form a DG bimodule,
@@ -535,6 +537,19 @@ theorem cubicalChainModuleLinearMap_linearCombination [MulAction G Y'] [Continuo
     cubicalChainModuleLinearMap (G' := H') R f (Finsupp.linearCombination _ ε v) =
       Finsupp.linearCombination _ (cubicalChainModuleLinearMap R f ∘ ε) v :=
   Finsupp.apply_linearCombination _ (cubicalChainModuleLeftMap f hf) ε v
+
+/-- **Pushing forward along an equivariant map preserves solutions of cocycle equations**: if the
+linear combination of the chains `ε` with coefficients `v` is the differential of `c`, the same
+holds for their push-forwards. -/
+theorem linearCombination_cubicalChainModuleLinearMap_comp_eq_differential [MulAction G Y']
+    [ContinuousSMul G Y'] {ι : Type*} (f : C(Y, Y')) (hf : ∀ (g : G) (y : Y), f (g • y) = g • f y)
+    {ε : ι → cubicalChainModule Y H R} {v : ι →₀ normalizedCubicalChainAlgebra G R}
+    {c : cubicalChainModule Y H R}
+    (h : Finsupp.linearCombination _ ε v = cubicalChainModuleDifferential Y H R c) :
+    Finsupp.linearCombination _ (cubicalChainModuleLinearMap (G' := H') R f ∘ ε) v =
+      cubicalChainModuleDifferential Y' H' R (cubicalChainModuleLinearMap R f c) := by
+  rw [cubicalChainModuleDifferential_linearMap, ← h,
+    cubicalChainModuleLinearMap_linearCombination f hf]
 
 variable (G Y H H' R) in
 /-- The change of phantom monoid `TauCeti.cubicalChainModulePhantomEquiv`, as an equivalence of
