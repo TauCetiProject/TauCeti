@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.Analysis.PDE.SymmetricHyperbolic.Basic
+import TauCeti.Analysis.PDE.SymmetricHyperbolic.WaveSystem
 import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.Calculus.Deriv.Abs
 import Mathlib.Analysis.Calculus.Deriv.Add
@@ -203,24 +203,20 @@ example (S : LinearSystem 1 1) (F : ℝ → EuclideanSpace ℝ (Fin 1) → (Fin 
 
 /-! ### The wave equation in `n` space dimensions -/
 
-/-- For the wave equation in `n` space dimensions, written for `u = (w_t, ∇w) ∈ ℝ^{n+1}` with `Aʲ`
-having entries `-1` at `(0, j + 1)` and `(j + 1, 0)`, the matrix `Σⱼ dⱼ Aʲ` maps `(‖d‖, -d)` to
-`‖d‖ (‖d‖, -d)` and `(‖d‖, d)` to `-‖d‖ (‖d‖, d)`, and sends every `(0, w)` with `w ⊥ d` to `0`.
+/-- For the system `waveSystem n` of the wave equation in `n` space dimensions, the matrix
+`Σⱼ dⱼ Aʲ` maps `(‖d‖, -d)` to `‖d‖ (‖d‖, -d)` and `(‖d‖, d)` to `-‖d‖ (‖d‖, d)`, and sends every
+`(0, w)` with `w ⊥ d` to `0`.
 (For `d ≠ 0` these are eigenvectors with eigenvalues `±‖d‖`.) -/
-example (n : ℕ) (d : EuclideanSpace ℝ (Fin n)) (w : Fin n → ℝ) (hw : ∑ j, d j * w j = 0) :
-    let M : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ :=
-      ∑ j : Fin n, d j • -(single 0 j.succ 1 + single j.succ 0 1)
+example (n : ℕ) (t : ℝ) (x d : EuclideanSpace ℝ (Fin n)) (w : Fin n → ℝ)
+    (hw : ∑ j, d j * w j = 0) :
+    let M : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ := ∑ j, d j • (waveSystem n).A j t x
     M *ᵥ Fin.cons ‖d‖ (fun j ↦ -d j) = ‖d‖ • Fin.cons ‖d‖ (fun j ↦ -d j) ∧
       M *ᵥ Fin.cons ‖d‖ (fun j ↦ d j) = -‖d‖ • Fin.cons ‖d‖ (fun j ↦ d j) ∧
       M *ᵥ Fin.cons 0 w = 0 := by
   intro M
   have hM (v : Fin (n + 1) → ℝ) :
-      M *ᵥ v = Fin.cons (-∑ j, d j * v j.succ) (fun k ↦ -(d k * v 0)) := by
-    simp only [M, sum_mulVec, Matrix.smul_mulVec, neg_mulVec, add_mulVec, single_mulVec]
-    ext i
-    refine Fin.cases ?_ (fun k ↦ ?_) i
-    · simp [fun x : Fin n ↦ (Fin.succ_ne_zero x).symm]
-    · simp [Function.update_apply, Fin.succ_ne_zero]
+      M *ᵥ v = Fin.cons (-∑ j, d j * v j.succ) (fun k ↦ -(d k * v 0)) :=
+    sum_smul_waveSystem_A_mulVec t x d v
   have hnorm : ∑ j, d j * d j = ‖d‖ * ‖d‖ := by
     rw [← sq, EuclideanSpace.norm_eq, Real.sq_sqrt (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)]
     simp [sq]
