@@ -99,6 +99,15 @@ theorem crossingLaw_singleton_of_lt_two {k : ℕ} (hk : k < 2) : crossingLaw {k}
 theorem ae_two_le_crossingLaw : ∀ᵐ k ∂crossingLaw, 2 ≤ k :=
   ae_iff_of_countable.2 fun _ hk ↦ not_lt.1 fun h ↦ hk (crossingLaw_singleton_of_lt_two h)
 
+/-- Read as a law on `WithTop ℕ`, the crossing-time law has no mass at a time other than `k + 2` for
+a natural number `k`, in particular none at `⊤`. -/
+theorem map_natCast_crossingLaw_singleton_eq_zero {t : WithTop ℕ}
+    (ht : ∀ k : ℕ, ((k + 2 : ℕ) : WithTop ℕ) ≠ t) :
+    crossingLaw.map (Nat.cast : ℕ → WithTop ℕ) {t} = 0 := by
+  rw [Measure.map_apply (measurable_of_countable _) (measurableSet_singleton t)]
+  refine measure_mono_null (fun k hk ↦ ?_) (ae_iff.1 ae_two_le_crossingLaw)
+  exact fun h2 ↦ ht (k - 2) (by rwa [Nat.sub_add_cancel h2])
+
 /-- The crossing-time law has mean `5`, in `[0, ∞]`. -/
 theorem offspringMean_crossingLaw : crossingLaw.offspringMean = 5 := by
   rw [Measure.offspringMean_def, crossingLaw_def,
