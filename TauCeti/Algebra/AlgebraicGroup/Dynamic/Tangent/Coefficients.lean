@@ -98,14 +98,13 @@ theorem derivationComp_sub_derivationComp_limitBialgHom_mem {H : Type u} [CommRi
       l.unipotentDefiningHopfIdeal.lieSubalgebra (B := B) := by
   rw [mem_lieSubalgebra_unipotentDefiningHopfIdeal_iff]
   intro h n hn
-  rw [_root_.sub_apply, derivationComp_apply, derivationComp_apply, BialgHom.coe_toAlgHom,
-    BialgHom.coe_toAlgHom, limitBialgHom_apply, coeff_conjugationAlgHom_coeff]
+  rw [_root_.sub_apply, sub_eq_zero, derivationComp_apply, derivationComp_apply,
+    BialgHom.coe_toAlgHom, BialgHom.coe_toAlgHom, limitBialgHom_apply,
+    coeff_conjugationAlgHom_coeff]
   obtain rfl | hn := hn.eq_or_lt
   · rw [ite_eq_left rfl]
-    exact sub_self _
   · have h0 : f ((conjugationAlgHom l h).coeff n) = 0 :=
       hf (coeff_conjugationAlgHom_mem_parabolicDefiningHopfIdeal l h hn)
     rw [ite_eq_right hn.ne', h0, map_zero f]
-    exact sub_self _
 
 end BialgHom

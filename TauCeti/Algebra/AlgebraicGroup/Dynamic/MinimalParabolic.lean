@@ -6,14 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Smooth
-public import TauCeti.Algebra.AlgebraicGroup.MaximalSplitTorus
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Torus.AnisotropicModCenter.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.AmongSplit
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Lie.Basic
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
+import TauCeti.Algebra.AlgebraicGroup.Torus.AnisotropicModCenter.Levi
 import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Noetherian
+import TauCeti.Algebra.Lie.Reductive.Parabolic
 
 /-!
 # Minimal dynamic parabolic subgroups
@@ -35,8 +37,8 @@ maximal split tori of `G`.
   `Z(ψ)` is the centralizer of `S`.
 * Every minimal `P` is `P(ψ)` for some `S` and `ψ` of this kind, and every `S` occurs.
 
-So a minimal parabolic subgroup `P₀` has a Levi decomposition `P₀ = M₀ N₀` with `M₀ = Z_G(S₀)` the
-centralizer of a maximal split torus, `M₀ = Z(ψ)` and `N₀ = U(ψ)`.
+So a minimal dynamic parabolic subgroup `P₀` has a Levi decomposition `P₀ = M₀ N₀` with
+`M₀ = Z_G(S₀)` the centralizer of a maximal split torus, `M₀ = Z(ψ)` and `N₀ = U(ψ)`.
 
 ## Outline of the proof
 
@@ -313,8 +315,7 @@ private theorem isMinimalDynamicParabolic_of_isAnisotropicModCenter
   · have h := l.derivationComp_sub_derivationComp_limitBialgHom_mem m hm' t
     rw [← LieSubalgebra.mem_toSubmodule,
       l.lieSubalgebra_unipotentDefiningHopfIdeal_eq_iSup_eigenspace] at h
-    rw [LieFiltration.ofEigenspaceAd_layer]
-    exact h
+    simpa only [LieFiltration.ofEigenspaceAd_layer, Int.lt_iff_add_one_le, zero_add] using h
   · have h := lieSubalgebra_antitone (B := k)
       ((BialgHom.isAnisotropicModCenter_id_quotient_iff _).mp hl _
         (l.leviDefiningHopfIdeal_le_ker_limitBialgHom m hm'))
