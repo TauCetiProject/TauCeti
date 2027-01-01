@@ -26,6 +26,19 @@ ring is projective over it (`IsIdempotentElem.projective_corner`), being a retra
 
 public section
 
+namespace TauCeti
+
+/-- A two-sided corner is projective over the scalars whenever the ambient algebra is. -/
+theorem projective_cornerSubmodule (R : Type*) [Semiring R] {A : Type*}
+    [NonUnitalSemiring A] [Module R A] [SMulCommClass R A A] [IsScalarTower R A A]
+    [Module.Projective R A] {e f : A} (he : IsIdempotentElem e) (hf : IsIdempotentElem f) :
+    Module.Projective R (cornerSubmodule R e f) := by
+  have h := isProj_mulLeftRight_cornerSubmodule R he hf
+  exact Module.Projective.of_split (cornerSubmodule R e f).subtype h.codRestrict
+    (LinearMap.ext fun x ↦ h.codRestrict_apply_cod x)
+
+end TauCeti
+
 namespace IsIdempotentElem
 
 variable {R : Type*} [Semiring R] {e : R} (he : IsIdempotentElem e) (hc : IsMulCentral e)

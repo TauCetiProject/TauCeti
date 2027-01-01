@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Scalars
 public import TauCeti.RepresentationTheory.KLR.Parameters.Universal.Homogeneous
 public import TauCeti.Algebra.Module.GradedModule.Basis
 import TauCeti.Algebra.Module.GradedModule.Finite.Rank
+import TauCeti.RingTheory.Idempotents.Corner.Projective
 import TauCeti.RingTheory.Spectrum.Prime.FreeLocus
 
 /-!
@@ -54,13 +55,9 @@ instance instFiniteSequenceCornerPiece (d : ℤ) :
 /-- Each degree of a cyclotomic sequence corner is projective over the coefficients. -/
 instance instProjectiveSequenceCornerPiece (d : ℤ) :
     Module.Projective k ((sequenceCornerGrading P Λ i j).piece d) := by
-  have h := isProj_mulLeftRight_cornerSubmodule k (isIdempotentElem_mkAlgHom_e P n Λ j)
+  let := projective_cornerSubmodule k (isIdempotentElem_mkAlgHom_e P n Λ j)
     (isIdempotentElem_mkAlgHom_e P n Λ i)
-  let := Module.Projective.of_split (cornerSubmodule k (mkAlgHom (Λ := Λ)
-    (e (P := P) j)) (mkAlgHom (e i))).subtype h.codRestrict
-    (LinearMap.ext fun x ↦ h.codRestrict_apply_cod x)
-  exact Module.Projective.directSum_iff.mp (Module.Projective.of_equiv'
-    (DirectSum.decomposeLinearEquiv (sequenceCornerGrading P Λ i j).piece)) d
+  exact InternalGrading.moduleProjective_piece _ d
 
 end Grading
 

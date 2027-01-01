@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.KLR.Cyclotomic.SequenceCorner
+public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Corner.BaseChange
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Grading
 public import TauCeti.Algebra.Module.GradedModule.Internal
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
@@ -77,18 +77,6 @@ private abbrev cornerProj :=
   isProj_mulLeftRight_cornerSubmodule k (isIdempotentElem_mkAlgHom_e P n Λ j)
     (isIdempotentElem_mkAlgHom_e P n Λ i)
 
-private theorem map_cornerProj_gradedPiece (d : ℤ) :
-    (gradedPiece P n Λ d).map (cornerProj P Λ i j).codRestrict =
-      sequenceCornerGradedPiece P Λ i j d := by
-  ext x
-  rw [Submodule.mem_map, mem_sequenceCornerGradedPiece_iff]
-  constructor
-  · rintro ⟨y, hy, rfl⟩
-    rw [LinearMap.IsProj.codRestrict_apply, LinearMap.mulLeftRight_apply]
-    simpa only [zero_add, add_zero] using SetLike.mul_mem_graded
-      (SetLike.mul_mem_graded (mkAlgHom_e_mem_gradedPiece j) hy) (mkAlgHom_e_mem_gradedPiece i)
-  · exact fun hx ↦ ⟨x, hx, LinearMap.IsProj.codRestrict_apply_cod _ _⟩
-
 section BaseChange
 
 variable [Algebra k k'] {P} {P' : Parameters A k'}
@@ -106,8 +94,14 @@ theorem map_baseChange_sequenceCornerGradedPiece (d : ℤ) :
     intro x
     apply Subtype.ext
     simp [LinearMap.mulLeftRight_apply]
-  rw [← map_cornerProj_gradedPiece, Submodule.baseChange_map, ← Submodule.map_comp, hcomp,
-    Submodule.map_comp, map_baseChange_gradedPiece, map_cornerProj_gradedPiece]
+  unfold sequenceCornerGradedPiece
+  rw [← map_codRestrict_mulLeftRight_piece (isIdempotentElem_mkAlgHom_e P n Λ j)
+    (isIdempotentElem_mkAlgHom_e P n Λ i) (mkAlgHom_e_mem_gradedPiece j)
+    (mkAlgHom_e_mem_gradedPiece i), Submodule.baseChange_map, ← Submodule.map_comp, hcomp,
+    Submodule.map_comp, map_baseChange_gradedPiece]
+  exact map_codRestrict_mulLeftRight_piece (isIdempotentElem_mkAlgHom_e P' n Λ j)
+    (isIdempotentElem_mkAlgHom_e P' n Λ i) (mkAlgHom_e_mem_gradedPiece j)
+    (mkAlgHom_e_mem_gradedPiece i) d
 
 variable [DirectSum.Decomposition (gradedPiece P n Λ)]
 

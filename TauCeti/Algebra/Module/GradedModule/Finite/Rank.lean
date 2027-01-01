@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Projective
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import TauCeti.Algebra.Module.GradedModule.Internal
 import Mathlib.LinearAlgebra.Dimension.Finite
@@ -36,6 +37,12 @@ theorem moduleFinite_piece (G : InternalGrading R M ι) [Module.Finite R M] (p :
     Module.Finite R (G.piece p) :=
   Module.Finite.of_surjective (homogeneousProj G.piece p) fun x ↦
     ⟨x, homogeneousProj_apply_of_mem G.piece x.property⟩
+
+/-- Each piece of an internally graded projective module is projective. -/
+theorem moduleProjective_piece (G : InternalGrading R M ι) [Module.Projective R M] (p : ι) :
+    Module.Projective R (G.piece p) :=
+  Module.Projective.of_split (G.piece p).subtype (homogeneousProj G.piece p)
+    (LinearMap.ext fun x ↦ homogeneousProj_apply_of_mem G.piece x.property)
 
 /-- Only finitely many pieces of a finitely generated internally graded module over a nontrivial
 semiring have nonzero `Module.finrank`. (Over the zero ring, `Module.finrank` is `1`.) -/

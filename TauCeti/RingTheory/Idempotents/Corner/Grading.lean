@@ -32,7 +32,24 @@ namespace TauCeti
 
 variable {R A ι : Type*} [Semiring R] [NonUnitalSemiring A] [Module R A]
   [SMulCommClass R A A] [IsScalarTower R A A]
-  [AddMonoid ι] [DecidableEq ι] {𝒜 : ι → Submodule R A}
+
+variable [AddZeroClass ι] {𝒜 : ι → Submodule R A} [SetLike.GradedMul 𝒜] in
+/-- Compression by two degree-zero idempotents maps each piece onto its restriction
+to the corner, even when the pieces do not form a direct sum. -/
+theorem map_codRestrict_mulLeftRight_piece {e f : A} (he : IsIdempotentElem e)
+    (hf : IsIdempotentElem f) (he₀ : e ∈ 𝒜 0) (hf₀ : f ∈ 𝒜 0) (d : ι) :
+    (𝒜 d).map (isProj_mulLeftRight_cornerSubmodule R he hf).codRestrict =
+      (𝒜 d).comap (cornerSubmodule R e f).subtype := by
+  ext x
+  rw [Submodule.mem_map, Submodule.mem_comap, Submodule.subtype_apply]
+  constructor
+  · rintro ⟨y, hy, rfl⟩
+    rw [LinearMap.IsProj.codRestrict_apply, LinearMap.mulLeftRight_apply]
+    simpa only [zero_add, add_zero] using
+      SetLike.mul_mem_graded (SetLike.mul_mem_graded he₀ hy) hf₀
+  · exact fun hx ↦ ⟨x, hx, LinearMap.IsProj.codRestrict_apply_cod _ _⟩
+
+variable [AddMonoid ι] [DecidableEq ι] {𝒜 : ι → Submodule R A}
   [SetLike.GradedMul 𝒜] [DirectSum.Decomposition 𝒜]
 
 /-- The corner cut out by two degree-zero elements is a homogeneous submodule. -/
