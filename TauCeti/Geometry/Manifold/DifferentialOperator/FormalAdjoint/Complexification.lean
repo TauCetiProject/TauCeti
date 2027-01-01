@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.DifferentialOperator.Complexification.Section
+public import TauCeti.Geometry.Manifold.DifferentialOperator.Complexification.Conjugation
 public import TauCeti.Geometry.Manifold.DifferentialOperator.FormalAdjoint.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Complexification
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.WithFiberMetric
+import TauCeti.Geometry.Manifold.DifferentialOperator.FormalAdjoint.WithFiberMetric
 import TauCeti.Geometry.Manifold.VectorBundle.Section.CompactSupport.Complexification.Basic
 
 /-!
@@ -79,8 +80,16 @@ and `i P_ℂ σ = P_ℂ (i σ)`, so the second identity is the first one applied
 * `LinearMap.isFormalAdjoint_iff_forall_integral_inner_complexifyLinearMap_eq`: on a compact
   manifold, real operators are formally adjoint exactly when their complexifications satisfy the
   Hermitian adjoint identity for all sections.
+* `LinearMap.forall_integral_inner_complexifyLinearMap_eq_iff`: the same equivalence with the real
+  identity written as `∫ h(P u, v) dμ = ∫ g(u, Q v) dμ`, without the copies of `V` and `W`.
+* `LinearMap.forall_re_integral_inner_complexifyLinearMap_nonneg_iff`: on a compact manifold, a real
+  operator is nonnegative exactly when its complexification is.
+* `ContMDiffSection.integral_inner_complexification`: the integral of the Hermitian pairing in terms
+  of the real pairings of real and imaginary parts.
 * `ContMDiffSection.integrable_inner_complexification`: the Hermitian pairing of two smooth
   sections of `ℂ ⊗ V`, one of which has compact support, is integrable.
+* `ContMDiffSection.forall_integral_inner_intrinsicConj_eq_iff`: two operators satisfy the Hermitian
+  adjoint identity exactly when their conjugates do.
 * `LinearMap.IsFormalAdjoint.integral_inner_complexifyLinearMap_of_tsupport_subset`: for operators
   not enlarging supports, the Hermitian adjoint identity for the Hermitian metrics of the
   complexifications of `gV` and `gW` when one of the two sections has compact support.
@@ -104,7 +113,7 @@ public section
 noncomputable section
 
 open MeasureTheory Bundle TauCeti ContMDiffSection
-open scoped ContDiff Manifold TensorProduct InnerProductSpace
+open scoped ComplexConjugate ContDiff Manifold TensorProduct InnerProductSpace
 
 section WithFiberMetric
 
@@ -158,8 +167,9 @@ private theorem isCompact_tsupport_parts (g : ContMDiffRiemannianMetric I n F V)
 /-- The integral of the Hermitian pairing of two smooth sections of `ℂ ⊗ V`, one of which has
 compact support, in terms of the integrals of the real pairings of their real and imaginary
 parts. -/
-private theorem integral_inner_complexification [MeasurableSpace M] [OpensMeasurableSpace M]
-    {μ : Measure M} [IsFiniteMeasureOnCompacts μ] (g : ContMDiffRiemannianMetric I n F V)
+theorem ContMDiffSection.integral_inner_complexification [MeasurableSpace M]
+    [OpensMeasurableSpace M] {μ : Measure M} [IsFiniteMeasureOnCompacts μ]
+    (g : ContMDiffRiemannianMetric I n F V)
     {s t : Cₛ^∞⟮I; Complexification F, fun x ↦ ℂ ⊗[ℝ] V x⟯}
     (hst : IsCompact s.tsupport ∨ IsCompact t.tsupport) :
     letI := fun x ↦ g.complexificationNormedAddCommGroup x
@@ -325,6 +335,54 @@ theorem isFormalAdjoint_iff_forall_integral_inner_complexifyLinearMap_eq [Compac
     Complex.ofReal_zero, mul_zero, integral_complex_ofReal, Complex.ofReal_inj] at h₁
   simpa [eV, eW] using h₁
 
+/-- **Adjoint identities through complexification.** On a compact manifold, the real operators `P`
+and `Q` satisfy `∫ gW(P u, v) dμ = ∫ gV(u, Q v) dμ` for all smooth sections exactly when their
+complexifications satisfy `∫ ⟪P_ℂ u, v⟫ dμ = ∫ ⟪u, Q_ℂ v⟫ dμ` for all smooth sections, for the
+Hermitian metrics of the complexifications of `gV` and `gW`. -/
+theorem forall_integral_inner_complexifyLinearMap_eq_iff [CompactSpace M]
+    [MeasurableSpace M] [OpensMeasurableSpace M] {μ : Measure M} [IsFiniteMeasureOnCompacts μ]
+    {gV : ContMDiffRiemannianMetric I n F V} {gW : ContMDiffRiemannianMetric I n G W}
+    {P : Cₛ^∞⟮I; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I; G, W⟯} {Q : Cₛ^∞⟮I; G, W⟯ →ₗ[ℝ] Cₛ^∞⟮I; F, V⟯} :
+    letI := fun x ↦ gV.complexificationNormedAddCommGroup x
+    letI := fun x ↦ gV.complexificationInnerProductSpace x
+    letI := fun x ↦ gW.complexificationNormedAddCommGroup x
+    letI := fun x ↦ gW.complexificationInnerProductSpace x
+    (∀ (u : Cₛ^∞⟮I; Complexification F, fun x ↦ ℂ ⊗[ℝ] V x⟯)
+        (v : Cₛ^∞⟮I; Complexification G, fun x ↦ ℂ ⊗[ℝ] W x⟯),
+        ∫ x, ⟪complexifyLinearMap P u x, v x⟫_ℂ ∂μ =
+          ∫ x, ⟪u x, complexifyLinearMap Q v x⟫_ℂ ∂μ) ↔
+      ∀ u v, ∫ x, gW.inner x (P u x) (v x) ∂μ = ∫ x, gV.inner x (u x) (Q v x) ∂μ := by
+  rw [← isFormalAdjoint_iff_forall_integral_inner_complexifyLinearMap_eq,
+    isFormalAdjoint_contMDiffSectionEquiv_iff]
+  exact ⟨fun h u v ↦ h u v (.inl (ContMDiffSection.isClosed_tsupport u).isCompact),
+    fun h u v _ ↦ h u v⟩
+
+/-- **Nonnegativity through complexification.** On a compact manifold, a real operator `P` satisfies
+`0 ≤ ∫ g(P u, u) dμ` for all smooth sections of `V` exactly when its complexification satisfies
+`0 ≤ re ∫ ⟪P_ℂ u, u⟫ dμ` for all smooth sections of `ℂ ⊗ V`, for the Hermitian metric of the
+complexification of `g`. -/
+theorem forall_re_integral_inner_complexifyLinearMap_nonneg_iff [CompactSpace M]
+    [MeasurableSpace M] [OpensMeasurableSpace M] {μ : Measure M} [IsFiniteMeasureOnCompacts μ]
+    {g : ContMDiffRiemannianMetric I n F V} {P : Module.End ℝ Cₛ^∞⟮I; F, V⟯} :
+    letI := fun x ↦ g.complexificationNormedAddCommGroup x
+    letI := fun x ↦ g.complexificationInnerProductSpace x
+    (∀ u : Cₛ^∞⟮I; Complexification F, fun x ↦ ℂ ⊗[ℝ] V x⟯,
+      0 ≤ RCLike.re (∫ x, ⟪complexifyLinearMap P u x, u x⟫_ℂ ∂μ)) ↔
+      ∀ u, 0 ≤ ∫ x, g.inner x (P u x) (u x) ∂μ := by
+  let := fun x ↦ g.complexificationNormedAddCommGroup x
+  let := fun x ↦ g.complexificationInnerProductSpace x
+  have key (u : Cₛ^∞⟮I; Complexification F, fun x ↦ ℂ ⊗[ℝ] V x⟯) :
+      RCLike.re (∫ x, ⟪complexifyLinearMap P u x, u x⟫_ℂ ∂μ) =
+        ∫ x, g.inner x (P (realPartLinearMap I F ∞ V u) x) (realPartLinearMap I F ∞ V u x) ∂μ +
+          ∫ x, g.inner x (P (imaginaryPartLinearMap I F ∞ V u) x)
+            (imaginaryPartLinearMap I F ∞ V u x) ∂μ := by
+    rw [integral_inner_complexification g (.inl (ContMDiffSection.isClosed_tsupport _).isCompact)]
+    simp [-realPartLinearMap_apply, -imaginaryPartLinearMap_apply]
+  refine ⟨fun h u ↦ ?_, fun h u ↦ (key u).symm ▸ add_nonneg (h _) (h _)⟩
+  have h₁ := h (oneTmulLinearMap I F ∞ V u)
+  rw [key] at h₁
+  simpa using h₁
+
 /-- **Complexified formal adjoints satisfy the Hermitian adjoint identity, one support compact.**
 Let `Q` be a formal adjoint of `P` for the Riemannian metrics `gV` on `V` and `gW` on `W` and the
 measure `μ`, neither operator enlarging supports, as differential operators do. Then their
@@ -360,6 +418,38 @@ theorem IsFormalAdjoint.integral_inner_complexifyLinearMap_of_tsupport_subset
       (tsupport_complexifyLinearMap_apply_subset hQ v))) huv
 
 end LinearMap
+
+/-- **Conjugation preserves adjoint identities.** Two complex-linear operators between the smooth
+sections of `ℂ ⊗ V` and `ℂ ⊗ W` satisfy `∫ ⟪P u, v⟫ dμ = ∫ ⟪u, Q v⟫ dμ` for the Hermitian metrics
+of the complexifications of `gV` and `gW` exactly when their conjugates `Pᶜ` and `Qᶜ`
+(`ContMDiffSection.intrinsicConj`) do: conjugation of sections is antiunitary. -/
+theorem ContMDiffSection.forall_integral_inner_intrinsicConj_eq_iff [MeasurableSpace M]
+    {μ : Measure M} {gV : ContMDiffRiemannianMetric I n F V}
+    {gW : ContMDiffRiemannianMetric I n G W}
+    {P : Cₛ^∞⟮I; Complexification F, fun x ↦ ℂ ⊗[ℝ] V x⟯ →ₗ[ℂ]
+      Cₛ^∞⟮I; Complexification G, fun x ↦ ℂ ⊗[ℝ] W x⟯}
+    {Q : Cₛ^∞⟮I; Complexification G, fun x ↦ ℂ ⊗[ℝ] W x⟯ →ₗ[ℂ]
+      Cₛ^∞⟮I; Complexification F, fun x ↦ ℂ ⊗[ℝ] V x⟯} :
+    letI := fun x ↦ gV.complexificationNormedAddCommGroup x
+    letI := fun x ↦ gV.complexificationInnerProductSpace x
+    letI := fun x ↦ gW.complexificationNormedAddCommGroup x
+    letI := fun x ↦ gW.complexificationInnerProductSpace x
+    (∀ u v, ∫ x, ⟪intrinsicConj P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, intrinsicConj Q v x⟫_ℂ ∂μ) ↔
+      ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q v x⟫_ℂ ∂μ := by
+  let := fun x ↦ gV.complexificationNormedAddCommGroup x
+  let := fun x ↦ gV.complexificationInnerProductSpace x
+  let := fun x ↦ gW.complexificationNormedAddCommGroup x
+  let := fun x ↦ gW.complexificationInnerProductSpace x
+  have hV (x : M) (a b : ℂ ⊗[ℝ] V x) : ⟪a, tmulConj (V x) b⟫_ℂ = conj ⟪tmulConj (V x) a, b⟫_ℂ := by
+    rw [gV.complexificationInnerProductSpace_inner_tmulConj_left, Complex.conj_conj]
+  simp only [intrinsicConj_apply, conjEquiv_apply, hV,
+    gW.complexificationInnerProductSpace_inner_tmulConj_left, integral_conj,
+    (starRingEnd ℂ).injective.eq_iff]
+  simp only [← conjEquiv_apply]
+  refine ⟨fun h u v ↦ ?_, fun h u v ↦ h _ _⟩
+  obtain ⟨u, rfl⟩ := (conjEquiv I F ∞ V).surjective u
+  obtain ⟨v, rfl⟩ := (conjEquiv I G ∞ W).surjective v
+  exact h u v
 
 end WithFiberMetric
 

@@ -22,7 +22,9 @@ If `P : Γ(E) → Γ(E)` is formally self-adjoint, so is `1 + P`
 order `m ≥ 0` with `0 ≤ re ∫ ⟪P u, u⟫ dμ` for every smooth section `u`, then its realization in
 `L²(E, μ)`, with domain `H^m(M; E)`, is nonnegative
 (`TauCeti.re_inner_sectionChartSobolevRealization_nonneg`), since the smooth sections are dense in
-`H^m(M; E)`. So the realization of `1 + P` is bounded below by `1` and injective.
+`H^m(M; E)`. So the realization of `1 + P` is bounded below by `1` and injective, as is `1 + P`
+itself on smooth sections (`TauCeti.norm_sq_le_re_integral_inner_id_add`,
+`TauCeti.injective_id_add_of_forall_re_integral_inner_nonneg`).
 
 Now let `F` be a second such bundle, `P : Γ(E) → Γ(F)` a classical
 pseudodifferential operator of order `m`, and `P' : Γ(F) → Γ(E)` a formal adjoint of `P` for `μ`
@@ -50,6 +52,8 @@ In the namespace `TauCeti`:
 
 * `re_inner_sectionChartSobolevRealization_nonneg`: an operator that is nonnegative on smooth
   sections has a nonnegative realization.
+* `norm_sq_le_re_integral_inner_id_add`, `injective_id_add_of_forall_re_integral_inner_nonneg`:
+  for such an operator `P`, `1 + P` is bounded below by `1` and injective on smooth sections.
 * `norm_sq_le_re_inner_sectionChartSobolevRealization_id_add`,
   `ker_sectionChartSobolevRealization_id_add`: for such an operator `P`, the realization of `1 + P`
   is bounded below by `1` and injective.
@@ -118,6 +122,35 @@ theorem forall_integral_inner_id_add_eq
   simp only [LinearMap.add_apply, LinearMap.id_apply, map_add, inner_add_left, inner_add_right]
   simp only [ContMDiffSection.inner_toLp]
   rw [hPP]
+
+omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℂ V]
+  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] in
+/-- **`1 + P` is bounded below by `1` on smooth sections.** If `0 ≤ re ∫ ⟪P u, u⟫ dμ` for every
+smooth section `u`, then `‖u‖² ≤ re ∫ ⟪(1 + P) u, u⟫ dμ`, with the norm of `u` in `L²(E, μ)`. -/
+theorem norm_sq_le_re_integral_inner_id_add
+    (hP : ∀ u, 0 ≤ RCLike.re (∫ x, ⟪P u x, u x⟫_ℂ ∂μ)) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
+    ‖ContMDiffSection.toLp 2 μ u‖ ^ 2 ≤
+      RCLike.re (∫ x, ⟪(LinearMap.id + P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]
+        Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) u x, u x⟫_ℂ ∂μ) := by
+  have h := hP u
+  rw [← ContMDiffSection.inner_toLp] at h ⊢
+  simpa [inner_add_left, inner_self_eq_norm_sq_to_K, ← Complex.ofReal_pow] using h
+
+omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [SecondCountableTopology M] [FiniteDimensional ℂ V]
+  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] in
+/-- **`1 + P` is injective on smooth sections.** If `0 ≤ re ∫ ⟪P u, u⟫ dμ` for every smooth
+section `u` and `μ` charges every nonempty open set, then `1 + P : Γ(E) → Γ(E)` is injective. -/
+theorem injective_id_add_of_forall_re_integral_inner_nonneg [μ.IsOpenPosMeasure]
+    (hP : ∀ u, 0 ≤ RCLike.re (∫ x, ⟪P u x, u x⟫_ℂ ∂μ)) :
+    Function.Injective (LinearMap.id + P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]
+      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) := by
+  have : SecondCountableTopology M :=
+    ChartedSpace.secondCountable_of_sigmaCompact (CoordinateSpace n) M
+  refine (injective_iff_map_eq_zero _).2 fun u hu ↦ ContMDiffSection.toLp_injective 2 μ ?_
+  have h := norm_sq_le_re_integral_inner_id_add hP u
+  rw [← ContMDiffSection.inner_toLp, hu, map_zero, inner_zero_left, map_zero] at h
+  rw [map_zero]
+  exact norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 (le_antisymm h (sq_nonneg _)))
 
 /-- **Nonnegativity passes from smooth sections to the realization.** Let `P : Γ(E) → Γ(E)` be a
 classical pseudodifferential operator of order `m ≥ 0` with `0 ≤ re ∫ ⟪P u, u⟫ dμ` for every smooth

@@ -86,6 +86,8 @@ contribute to the principal symbol at `x`.
   modulo order `-1`, with an inverse on both sides, is elliptic.
 * `TauCeti.IsSectionClassicalElliptic.conj`: conjugating by a linear isomorphism `G` with `G` and
   `G⁻¹` of order `0` preserves ellipticity.
+* `TauCeti.sectionClassicalPrincipalSymbol_conj_of_apply_eq`: conjugating by a smooth bundle
+  isomorphism conjugates the principal symbol by its fibre maps.
 
 ## References
 
@@ -633,6 +635,33 @@ theorem IsSectionClassicalElliptic.conj
     hG' hG'e
   rw [zero_add, add_zero] at h
   rwa [LinearEquiv.conj_apply]
+
+/-- **The principal symbol under bundle isomorphisms.** Let `G : Γ(E) ≃ Γ(F)` act through linear
+isomorphisms `L_x : E_x ≃ F_x` of the fibres, and let `R : Γ(E) → Γ(E)` be a classical
+pseudodifferential operator of order `m`. Then `σ_m(G R G⁻¹)(x, ξ) = L_x ∘ σ_m(R)(x, ξ) ∘ L_x⁻¹`. In
+particular the principal symbol does not depend on the model fibre of `E`. -/
+theorem sectionClassicalPrincipalSymbol_conj_of_apply_eq
+    {R : Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+    (hR : R ∈ sectionClassicalPseudodifferentialOperators m)
+    {G : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ ≃ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    {L : ∀ x, E x ≃ₗ[ℂ] F x} (hG : ∀ u x, G u x = L x (u x)) (x : M)
+    (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
+    sectionClassicalPrincipalSymbol m (G.conj R) x ξ =
+      (L x).conj (sectionClassicalPrincipalSymbol m R x ξ) := by
+  have hG' u x : G.symm u x = (L x).symm (u x) := by
+    rw [LinearEquiv.eq_symm_apply, ← hG, LinearEquiv.apply_symm_apply]
+  have hGf := ContMDiffSection.map_smul_of_apply_eq (G := G.toLinearMap)
+    (Φ := fun x ↦ (L x).toLinearMap) hG
+  have hGf' := ContMDiffSection.map_smul_of_apply_eq (G := G.symm.toLinearMap)
+    (Φ := fun x ↦ (L x).symm.toLinearMap) hG'
+  rw [LinearEquiv.conj_apply, LinearMap.comp_assoc, sectionClassicalPrincipalSymbol_comp_comp
+    (mem_sectionClassicalPseudodifferentialOperators_zero_of_map_smul hGf) hR
+    (mem_sectionClassicalPseudodifferentialOperators_zero_of_map_smul hGf')]
+  obtain rfl | hξ := eq_or_ne ξ 0
+  · simp
+  rw [sectionClassicalPrincipalSymbol_eq_of_map_smul (L := (L x).toLinearMap) hGf hξ (hG · x),
+    sectionClassicalPrincipalSymbol_eq_of_map_smul (L := (L x).symm.toLinearMap) hGf' hξ (hG' · x),
+    LinearEquiv.conj_apply, LinearMap.comp_assoc]
 
 end Inverse
 

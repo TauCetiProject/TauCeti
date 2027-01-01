@@ -8,9 +8,8 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Inverse.FunctionSpaces
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ConnectionLaplacian
-import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Power.Group
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Power.FormallySelfAdjoint
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ComplexStructure.Existence
-import TauCeti.Geometry.Manifold.VectorBundle.ModelFiber
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Hermitian
 import TauCeti.Topology.VectorBundle.RestrictScalars
 
@@ -32,13 +31,12 @@ member of such a group, whose action on distributional sections identifies the s
 spaces `B^s_{p,q}`, `1 ≤ p, q ≤ ∞`, and the little Besov spaces `b^s_{p,∞}`.
 
 No metric or connection on `E` appears in the statements, and the norm of the model fibre `V` is
-arbitrary. For the construction, read `E` as a bundle with a Euclidean model fibre, as the
-construction of the powers requires; the identification of the smooth sections is an invertible
-operator of order `0`. Then choose a smooth Hermitian metric on `E`, a complex-linear metric
+arbitrary. For the construction, choose a smooth Hermitian metric on `E`, a complex-linear metric
 connection `∇` and a Riemannian metric on `M`. The positive connection Laplacian `L = 1 + ∇*∇` is
-elliptic of order `2` with principal symbol `‖ξ‖²`, and its realization in `L²(E, dV)` is
-self-adjoint, bounded below by `1` and has compact resolvent. Its real powers form a group on smooth
-sections (`TauCeti.IsSectionClassicalElliptic.exists_monoidHom_rpow`), and `Λ^z = L^{z/2}`.
+elliptic of order `2` with principal symbol `‖ξ‖²`, formally self-adjoint, and bounded below by `1`.
+Its real powers form a group on smooth sections
+(`TauCeti.IsSectionClassicalElliptic.exists_monoidHom_rpow_of_forall_integral_inner_eq`), and
+`Λ^z = L^{z/2}`.
 
 ## Main results
 
@@ -79,10 +77,11 @@ variable {n : ℕ} [NeZero n] {M : Type*} [TopologicalSpace M] [ChartedSpace (Co
   [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
     (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
 
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
+
 /-- The order-reducing group on a bundle with a given smooth Hermitian metric: the powers of
 `(1 + ∇*∇)^{1/2}` for a complex-linear metric connection `∇`. -/
 private theorem exists_monoidHom_of_hermitian
-    {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [FiniteDimensional ℂ V]
     {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, NormedAddCommGroup (E x)]
     [∀ x, InnerProductSpace ℂ (E x)] [FiberBundle V E] [VectorBundle ℝ V E] [VectorBundle ℂ V E]
     [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
@@ -111,22 +110,17 @@ private theorem exists_monoidHom_of_hermitian
       (v : TangentSpace 𝓘(ℝ, CoordinateSpace n) x) :
       cov (Complex.I • ⇑σ) x v = Complex.I • cov σ x v :=
     hI (σ.contMDiff.mdifferentiable (by simp) x) v
-  obtain ⟨_, c, ψ, ρ, hψ, hρ, hρψ⟩ :=
-    exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff (EM := CoordinateSpace n) (M := M)
-      (F := V) (V := E)
-  let b := Module.finBasis ℂ V
-  obtain ⟨Λ, -, hΛ, -⟩ := IsSectionClassicalElliptic.exists_monoidHom_rpow hE
-    (cov.id_add_complexSmoothRoughLaplacian_mem_sectionClassicalPseudodifferentialOperators _ hJ)
-    (cov.isSectionClassicalElliptic_id_add_complexSmoothRoughLaplacian _ hJ) two_pos
-    (cov.isSelfAdjoint_sectionChartSobolevRealization_id_add_complexSmoothRoughLaplacian hJ hE hmet
-      (fun i ↦ IsManifold.chart_mem_maximalAtlas (c i)) ψ _ ρ hρ b hψ hρψ)
-    (cov.hasCompactResolvent_sectionChartSobolevRealization_id_add_complexSmoothRoughLaplacian hJ hE
-      hmet _ ψ _ ρ hρ b hψ hρψ)
-    (fun f ↦ (sq_nonneg _).trans
-      (cov.norm_sq_le_re_inner_sectionChartSobolevRealization_id_add_complexSmoothRoughLaplacian hJ
-        hE hmet _ ψ _ ρ hρ b hψ hρψ f))
-    (cov.ker_sectionChartSobolevRealization_id_add_complexSmoothRoughLaplacian_eq_bot hJ hE hmet _
-      ψ _ ρ hρ b hψ hρψ)
+  have hnn := cov.re_integral_inner_complexSmoothRoughLaplacian_nonneg hJ hE hmet
+  have hN := norm_sq_le_re_integral_inner_id_add hnn
+  have := (hasSmoothPositiveDensity_riemannianVolume (E := CoordinateSpace n)
+    (M := M)).isPositiveDensityMeasure.isOpenPosMeasure
+  obtain ⟨Λ, -, hΛ, -⟩ :=
+    IsSectionClassicalElliptic.exists_monoidHom_rpow_of_forall_integral_inner_eq
+      hasSmoothPositiveDensity_riemannianVolume hE
+      (cov.id_add_complexSmoothRoughLaplacian_mem_sectionClassicalPseudodifferentialOperators _ hJ)
+      (cov.isSectionClassicalElliptic_id_add_complexSmoothRoughLaplacian _ hJ) two_pos
+      (cov.integral_inner_id_add_complexSmoothRoughLaplacian_left_eq_right hJ hE hmet)
+      (fun u ↦ (sq_nonneg _).trans (hN u)) (injective_id_add_of_forall_re_integral_inner_nonneg hnn)
   refine ⟨Λ.comp (AddMonoidHom.toMultiplicative (AddMonoidHom.mulLeft (2⁻¹ : ℝ))), fun z ↦ ?_⟩
   obtain ⟨h₁, h₂, h₃⟩ := hΛ (2⁻¹ * z)
   rw [mul_inv_cancel_left₀ two_ne_zero] at h₁ h₂ h₃
@@ -136,34 +130,7 @@ private theorem exists_monoidHom_of_hermitian
     ← Real.rpow_natCast, ← Real.rpow_mul (norm_nonneg ξ), Nat.cast_ofNat,
     mul_inv_cancel_left₀ two_ne_zero]
 
-/-- The order-reducing group on a bundle whose model fibre is a complex inner product space: choose
-a smooth Hermitian metric. -/
-private theorem exists_monoidHom_of_innerProductSpace
-    {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [FiniteDimensional ℂ V]
-    {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, AddCommGroup (E x)]
-    [mR : ∀ x, Module ℝ (E x)] [∀ x, Module ℂ (E x)] [∀ x, TopologicalSpace (E x)]
-    [FiberBundle V E] [VectorBundle ℝ V E] [VectorBundle ℂ V E]
-    [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] :
-    ∃ Λ : Multiplicative ℝ →* (Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)ˣ, ∀ z : ℝ,
-      (Λ (.ofAdd z)).val ∈ sectionClassicalPseudodifferentialOperators z ∧
-        IsSectionClassicalElliptic z (Λ (.ofAdd z)).val ∧
-        ∀ (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ), ξ ≠ 0 →
-          sectionClassicalPrincipalSymbol z (Λ (.ofAdd z)).val x ξ =
-            ((‖ξ‖ ^ z : ℝ) : ℂ) • LinearMap.id := by
-  have := VectorBundle.isTopologicalAddGroup ℝ V E
-  have := VectorBundle.continuousSMul ℝ V E
-  have := VectorBundle.continuousSMul ℂ V E
-  -- The real scalar multiplication of the fibres is the restriction of the complex one.
-  obtain rfl := VectorBundle.moduleReal_eq_complexToReal V E
-  -- Choose a smooth fibre metric invariant under `i`.
-  obtain ⟨g, hg⟩ := exists_contMDiffRiemannianMetric_inner_smul_I
-    (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ⊤) (F := V) (V := E)
-  let : RiemannianBundle E := ⟨g.toRiemannianMetric⟩
-  let := g.complexInnerProductSpace hg
-  exact exists_monoidHom_of_hermitian (g.isContMDiffRiemannianBundle_complexInnerProductSpace hg)
-
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
-  {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, AddCommGroup (E x)]
+variable {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, AddCommGroup (E x)]
   [∀ x, Module ℝ (E x)] [∀ x, Module ℂ (E x)] [∀ x, TopologicalSpace (E x)] [FiberBundle V E]
   [VectorBundle ℝ V E] [VectorBundle ℂ V E]
   [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
@@ -182,46 +149,17 @@ theorem exists_monoidHom_sectionClassicalPrincipalSymbol_eq_norm_rpow_smul :
         ∀ (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ), ξ ≠ 0 →
           sectionClassicalPrincipalSymbol z (Λ (.ofAdd z)).val x ξ =
             ((‖ξ‖ ^ z : ℝ) : ℂ) • LinearMap.id := by
-  -- Read `E` as a bundle with a Euclidean model fibre `G`.
-  obtain ⟨G, _, _, _, ⟨L⟩⟩ : ∃ (G : Type) (_ : NormedAddCommGroup G) (_ : InnerProductSpace ℂ G),
-      FiniteDimensional ℂ G ∧ Nonempty (V ≃L[ℂ] G) :=
-    ⟨EuclideanSpace ℂ (Fin (Module.finrank ℂ V)), inferInstance, inferInstance, inferInstance,
-      ⟨.ofFinrankEq (by simp)⟩⟩
-  have : FiniteDimensional ℝ V := .complexToReal V
-  -- `L` as a real equivalence. Unlike `ContinuousLinearEquiv.restrictScalars'`, this has the
-  -- underlying map of `L` by definition, so both give the same fibre bundle structure.
-  let L' : V ≃L[ℝ] G := (L.toLinearEquiv.restrictScalars ℝ).toContinuousLinearEquiv
-  let : TopologicalSpace (TotalSpace G E) := totalSpaceModelFiberInduced V G E
-  have hi := isInducing_totalSpaceModelFiberInduced V G E
-  let : FiberBundle G E := .ofModelFiberHomeomorph V L.toHomeomorph hi
-  have : VectorBundle ℝ G E := VectorBundle.ofModelFiberContinuousLinearEquiv V L' hi
-  have : VectorBundle ℂ G E := VectorBundle.ofModelFiberContinuousLinearEquiv V L hi
-  have : ContMDiffVectorBundle ∞ G E 𝓘(ℝ, CoordinateSpace n) :=
-    ContMDiffVectorBundle.ofModelFiberContinuousLinearEquiv L' hi
-  obtain ⟨Λ, hΛ⟩ := exists_monoidHom_of_innerProductSpace (n := n) (V := G) (E := E)
-  -- The smooth sections are the same for both model fibres. Their identification `S` and its
-  -- inverse have order `0`, and symbol the identity.
-  have hsmooth (u : ∀ x, E x) := contMDiff_modelFiber_section_iff (J := 𝓘(ℝ, CoordinateSpace n))
-    (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) L' hi (f := id) (s := u)
-  let S : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); G, E⟯ ≃ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ :=
-    { toFun u := ⟨u, (hsmooth u).1 u.contMDiff⟩
-      invFun u := ⟨u, (hsmooth u).2 u.contMDiff⟩
-      map_add' _ _ := rfl
-      map_smul' _ _ := rfl
-      left_inv _ := rfl
-      right_inv _ := rfl }
-  have hS := mem_sectionClassicalPseudodifferentialOperators_zero_of_map_smul
-    (P := S.toLinearMap) fun _ _ ↦ rfl
-  have hS' := mem_sectionClassicalPseudodifferentialOperators_zero_of_map_smul
-    (P := S.symm.toLinearMap) fun _ _ ↦ rfl
-  refine ⟨(LinearMap.GeneralLinearGroup.congrLinearEquiv S).toMonoidHom.comp Λ, fun z ↦ ?_⟩
-  obtain ⟨h₁, h₂, h₃⟩ := hΛ z
-  refine ⟨conj_mem_sectionClassicalPseudodifferentialOperators h₁ S hS hS', h₂.conj h₁ S hS hS',
-    fun x ξ hξ ↦ (sectionClassicalPrincipalSymbol_comp_comp hS h₁ hS' x ξ).trans ?_⟩
-  rw [sectionClassicalPrincipalSymbol_eq_of_map_smul (P := S.toLinearMap) (L := .id)
-      (fun _ _ ↦ rfl) hξ fun _ ↦ rfl,
-    sectionClassicalPrincipalSymbol_eq_of_map_smul (P := S.symm.toLinearMap) (L := .id)
-      (fun _ _ ↦ rfl) hξ fun _ ↦ rfl, h₃ x ξ hξ, LinearMap.id_comp, LinearMap.comp_id]
+  have := VectorBundle.isTopologicalAddGroup ℝ V E
+  have := VectorBundle.continuousSMul ℝ V E
+  have := VectorBundle.continuousSMul ℂ V E
+  -- The real scalar multiplication of the fibres is the restriction of the complex one.
+  obtain rfl := VectorBundle.moduleReal_eq_complexToReal V E
+  -- Choose a smooth fibre metric invariant under `i`.
+  obtain ⟨g, hg⟩ := exists_contMDiffRiemannianMetric_inner_smul_I
+    (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ⊤) (F := V) (V := E)
+  let : RiemannianBundle E := ⟨g.toRiemannianMetric⟩
+  let := g.complexInnerProductSpace hg
+  exact exists_monoidHom_of_hermitian (g.isContMDiffRiemannianBundle_complexInnerProductSpace hg)
 
 /-- **Reduction to order zero.** On a compact Riemannian manifold of positive dimension, every
 classical pseudodifferential operator `P : Γ(E) → Γ(F)` of real order `m` factors as `P = P₀ ∘ Λ`,

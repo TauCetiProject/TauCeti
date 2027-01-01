@@ -60,7 +60,10 @@ has `1 ⊗ (f - u) = i (1 ⊗ Im v)`, which forces `f = u`
 Hilbert basis of smooth real eigensections of `P` with real eigenvalues, only finitely many of
 which lie in any bounded set (`Bundle.ContMDiffRiemannianMetric.exists_hilbertBasis_toLp_eq`);
 this holds in particular for every formally self-adjoint real differential operator of Laplace
-type (`TauCeti.IsSectionLaplaceType.exists_hilbertBasis_toLp_eq`).
+type (`TauCeti.IsSectionLaplaceType.exists_hilbertBasis_toLp_eq`). As in the complex case, a real
+operator `Γ(W) → Γ(V)` with a formal adjoint is determined by the action of that adjoint on the
+real eigensections of `P`
+(`TauCeti.IsSectionClassicalElliptic.eq_of_forall_apply_eq_of_apply_eq_smul_complexifyLinearMap`).
 
 **Elliptic regularity on real sections.** Sobolev regularity of a real section `w ∈ L²(V, μ)` is
 stated here as the membership of `1 ⊗ w` in `H^s(M; ℂ ⊗ V)`. No comparison is made with the real
@@ -172,6 +175,9 @@ namespace `CovariantDerivative`, in
   `TauCeti.IsSectionLaplaceType.exists_hilbertBasis_toLp_eq`: `L²(V, μ)` has a Hilbert basis of
   smooth eigensections of `P` with discrete real eigenvalues, in particular for operators of
   Laplace type.
+* `TauCeti.IsSectionClassicalElliptic.eq_of_forall_apply_eq_of_apply_eq_smul_complexifyLinearMap`:
+  real operators into the smooth sections of `V` are determined by the action of their formal
+  adjoints on the real eigensections of `P`.
 * `Bundle.ContMDiffRiemannianMetric.oneTmulLp_realRealization_mem_range_iff`,
   `TauCeti.oneTmulLp_mem_range_sectionChartSobolevToLpSection_iff_of_forall_inner_eq`: elliptic
   regularity of the realization on real sections,
@@ -1201,6 +1207,48 @@ theorem _root_.Bundle.ContMDiffRiemannianMetric.exists_hilbertBasis_toLp_eq
   refine ⟨s, B, u, lam, fun k ↦ ⟨(hu k).symm, hPu k⟩, ?_⟩
   simpa only [Real.norm_eq_abs] using
     hK.northcott_norm_of_orthonormal B.orthonormal fun k ↦ ⟨hBk k, hBT k⟩
+
+section SecondBundle
+
+variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+  {W : M → Type*} [TopologicalSpace (TotalSpace G W)] [∀ x, AddCommGroup (W x)]
+  [∀ x, Module ℝ (W x)] [∀ x, TopologicalSpace (W x)] [∀ x, IsTopologicalAddGroup (W x)]
+  [∀ x, ContinuousSMul ℝ (W x)] [FiberBundle G W] [VectorBundle ℝ G W]
+  [∀ x, TopologicalSpace (ℂ ⊗[ℝ] W x)] [∀ x, IsComplexificationTopology (W x)]
+
+variable {g} in
+omit [SecondCountableTopology M] in
+include hμ in
+/-- **Real operators with formal adjoints are determined by the real eigensections of `P`.** Let `V`
+be a real bundle with a smooth Riemannian metric `g` over a compact manifold, and `P : Γ(V) → Γ(V)`
+a real operator, formally self-adjoint for `g` and `μ`, whose complexification is an elliptic
+classical pseudodifferential operator of order `m > 0`, and let `W` be a second real bundle with a
+smooth Riemannian metric `gW`. If `S` and `T` are linear operators `Γ(W) → Γ(V)` with formal
+adjoints `S'` and `T'`, and `S'` and `T'` agree on the eigensections of `P`, then `S = T`. -/
+theorem IsSectionClassicalElliptic.eq_of_forall_apply_eq_of_apply_eq_smul_complexifyLinearMap
+    (hP : complexifyLinearMap P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hPe : IsSectionClassicalElliptic m (complexifyLinearMap P)) (hm₀ : 0 < m)
+    (hPP : ∀ u v, ∫ x, g.inner x (P u x) (v x) ∂μ = ∫ x, g.inner x (u x) (P v x) ∂μ)
+    {gW : ContMDiffRiemannianMetric I₀ ∞ G W}
+    {S T : Cₛ^∞⟮I₀; G, W⟯ →ₗ[ℝ] Cₛ^∞⟮I₀; F, V⟯} {S' T' : Cₛ^∞⟮I₀; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I₀; G, W⟯}
+    (hS : ∀ u v, ∫ x, g.inner x (S u x) (v x) ∂μ = ∫ x, gW.inner x (u x) (S' v x) ∂μ)
+    (hT : ∀ u v, ∫ x, g.inner x (T u x) (v x) ∂μ = ∫ x, gW.inner x (u x) (T' v x) ∂μ)
+    (h : ∀ (u : Cₛ^∞⟮I₀; F, V⟯) (lam : ℝ), P u = lam • u → S' u = T' u) : S = T := by
+  smooth_hermitian_fibres g F V I₀
+  hermitian_fibres gW G W
+  refine complexifyLinearMap_injective (hPe.eq_of_forall_apply_eq_of_apply_eq_smul hμ
+    g.isContMDiffRiemannianBundle_rclikeToReal_complexification hP hm₀
+    (LinearMap.forall_integral_inner_complexifyLinearMap_eq_iff.2 hPP)
+    (LinearMap.forall_integral_inner_complexifyLinearMap_eq_iff.2 hS)
+    (LinearMap.forall_integral_inner_complexifyLinearMap_eq_iff.2 hT) fun u lam hu ↦ ?_)
+  -- The real and imaginary parts of an eigensection are eigensections of `P`.
+  have hre : P (realPartLinearMap I₀ F ∞ V u) = lam • realPartLinearMap I₀ F ∞ V u := by
+    rw [← realPartLinearMap_complexifyLinearMap, hu, Complex.coe_smul, map_smul]
+  have him : P (imaginaryPartLinearMap I₀ F ∞ V u) = lam • imaginaryPartLinearMap I₀ F ∞ V u := by
+    rw [← imaginaryPartLinearMap_complexifyLinearMap, hu, Complex.coe_smul, map_smul]
+  rw [complexifyLinearMap_apply, complexifyLinearMap_apply, h _ _ hre, h _ _ him]
+
+end SecondBundle
 
 include hμ in
 /-- **The eigensection basis of a real operator of Laplace type.** On a compact manifold modelled on

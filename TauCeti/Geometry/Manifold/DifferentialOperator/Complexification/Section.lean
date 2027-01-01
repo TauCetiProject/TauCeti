@@ -33,8 +33,11 @@ If the complexified operator has a finite-dimensional kernel, so does the origin
 (`ContMDiffSection.finiteDimensional_ker_of_complexifyLinearMap`), and likewise for the cokernel
 (`ContMDiffSection.finiteDimensional_quotient_range_of_complexifyLinearMap`). A section lies in the
 kernel of the complexified operator exactly when its real and imaginary parts lie in the kernel of
-the original one (`ContMDiffSection.mem_ker_complexifyLinearMap_iff`). Complexification preserves
-the identities `D D' = D' D`, `D D' D = D` and `D' D D' = D'` that recognize `D'` as the group
+the original one (`ContMDiffSection.mem_ker_complexifyLinearMap_iff`), so the complexified operator
+is injective exactly when the original one is
+(`ContMDiffSection.injective_complexifyLinearMap_iff`). An operator is determined by its
+complexification (`ContMDiffSection.complexifyLinearMap_injective`). Complexification preserves the
+identities `D D' = D' D`, `D D' D = D` and `D' D D' = D'` that recognize `D'` as the group
 inverse of `D`, so the complexification of `D'` is the group inverse of the complexification of
 `D` (`ContMDiffSection.isCompl_range_ker_complexifyLinearMap_of_commute`,
 `ContMDiffSection.groupInverse_complexifyLinearMap_eq_of_commute`).
@@ -196,6 +199,24 @@ theorem mem_ker_complexifyLinearMap_iff {D : Cₛ^r⟮I; F, V⟯ →ₗ[ℝ] C�
   refine ⟨fun h ↦ ⟨?_, ?_⟩, fun ⟨h₁, h₂⟩ ↦ by simp [complexifyLinearMap_apply, h₁, h₂]⟩
   · simpa using congrArg (realPartLinearMap I G r' W) h
   · simpa using congrArg (imaginaryPartLinearMap I G r' W) h
+
+/-- A real-linear section operator is determined by its complexification. -/
+theorem complexifyLinearMap_injective :
+    Function.Injective (complexifyLinearMap : (Cₛ^r⟮I; F, V⟯ →ₗ[ℝ] Cₛ^r'⟮I; G, W⟯) → _) :=
+  fun D D' h ↦ LinearMap.ext fun s ↦ by
+    simpa using congrArg (realPartLinearMap I G r' W)
+      (LinearMap.congr_fun h (oneTmulLinearMap I F r V s))
+
+/-- The complexification of a section operator is injective exactly when the operator is. -/
+@[simp]
+theorem injective_complexifyLinearMap_iff {D : Cₛ^r⟮I; F, V⟯ →ₗ[ℝ] Cₛ^r'⟮I; G, W⟯} :
+    Function.Injective (complexifyLinearMap D) ↔ Function.Injective D := by
+  refine ⟨fun h s t hst ↦ ?_, fun h ↦ (injective_iff_map_eq_zero _).2 fun σ hσ ↦ ?_⟩
+  · have := h (a₁ := oneTmulLinearMap I F r V s) (a₂ := oneTmulLinearMap I F r V t) (by simp [hst])
+    simpa using congrArg (realPartLinearMap I F r V) this
+  · obtain ⟨hre, him⟩ := mem_ker_complexifyLinearMap_iff.1 (LinearMap.mem_ker.2 hσ)
+    rw [← oneTmulLinearMap_realPartLinearMap_add_ITmulLinearMap_imaginaryPartLinearMap σ,
+      (map_eq_zero_iff D h).1 hre, (map_eq_zero_iff D h).1 him, map_zero, map_zero, add_zero]
 
 /-- Complexification commutes with composition of section operators. -/
 theorem complexifyLinearMap_comp {r'' : ℕ∞ω} {K : Type*} [NormedAddCommGroup K] [NormedSpace ℝ K]
