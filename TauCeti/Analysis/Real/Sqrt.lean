@@ -97,6 +97,7 @@ original number; this builds unit parameters from positive reals.
   contained in `[T - b², T]`.
 * `Real.forall_Ioo_sub_sq_of_forall_Icc`: a predicate holding on `[T - τ, T]` holds at
   `T - s²` for `s ∈ (0, √τ)`.
+* `Real.inv_sqrt_mul_inv_sqrt`: `(√a)⁻¹ * (√a)⁻¹ = a⁻¹` for `0 ≤ a`.
 * `Real.inv_sqrt_mul_sq`, `Real.div_sqrt_sq`: `((√a)⁻¹ * x) ^ 2 = x ^ 2 / a` and
   `(x / √a) ^ 2 = x ^ 2 / a` for `0 ≤ a`.
 * `Real.abs_inv_sqrt_mul_le_sqrt_div`: `|t| / √s ≤ √(B / s)` for `t² ≤ B`.
@@ -319,6 +320,11 @@ theorem max_sqrt_mul_sq_lt_abs_sq_sub {a r t : ℝ} (ha : 0 ≤ a) (ht : 0 ≤ t
   · nlinarith [mul_self_lt_mul_self ht h,
       mul_le_mul_of_nonneg_left hab (abs_nonneg (a - √r))]
 
+
+/-- The inverse of the square root of a nonnegative real `a`, times itself, is `a⁻¹`. -/
+@[simp]
+theorem inv_sqrt_mul_inv_sqrt {a : ℝ} (ha : 0 ≤ a) : (√a)⁻¹ * (√a)⁻¹ = a⁻¹ := by
+  rw [← mul_inv, mul_self_sqrt ha]
 
 /-- Multiplying by `(√a)⁻¹` and squaring divides the square by `a`. -/
 @[simp]

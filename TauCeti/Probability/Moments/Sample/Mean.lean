@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Convex.FiniteMean
 public import Mathlib.Probability.Moments.Variance
 public import Mathlib.Probability.HasLaw
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
+import TauCeti.Probability.Independence.Integration
 
 /-!
 # Second moments of sample means
@@ -83,8 +84,8 @@ variable [CompleteSpace E] [MeasurableSpace E] [BorelSpace E]
 
 /-- **Bienaymé's identity for random vectors.** If the random vectors `X i`, `i ∈ s`, in a real
 Hilbert space are square-integrable, centered and pairwise independent, then the expected squared
-norm of their sum is the sum of their expected squared norms. -/
-theorem integral_norm_sum_sq_of_pairwise_indepFun [IsFiniteMeasure μ] {X : ι → Ω → E}
+norm of their sum is the sum of their expected squared norms. The measure may be infinite. -/
+theorem integral_norm_sum_sq_of_pairwise_indepFun {X : ι → Ω → E}
     {s : Finset ι} (hX : ∀ i ∈ s, MemLp (X i) 2 μ) (hmean : ∀ i ∈ s, μ[X i] = 0)
     (hindep : Set.Pairwise ↑s fun i j ↦ X i ⟂ᵢ[μ] X j) :
     ∫ ω, ‖∑ i ∈ s, X i ω‖ ^ 2 ∂μ = ∑ i ∈ s, ∫ ω, ‖X i ω‖ ^ 2 ∂μ := by
@@ -94,8 +95,10 @@ theorem integral_norm_sum_sq_of_pairwise_indepFun [IsFiniteMeasure μ] {X : ι �
   -- Pairwise independence makes every cross term `∫ ⟪X i, X j⟫` vanish.
   have hcross : ∀ i ∈ s, ∀ j ∈ s, j ≠ i → ∫ ω, ⟪X i ω, X j ω⟫ ∂μ = 0 := by
     intro i hi j hj hji
-    have h := (hindep hi hj hji.symm).integral_bilin ((hX i hi).integrable one_le_two)
-      ((hX j hj).integrable one_le_two) (innerSL ℝ)
+    have hij := hindep hi hj hji.symm
+    have h := hij.integral_bilin
+      (hij.integrable_of_memLp (hX i hi) one_le_two ENNReal.ofNat_ne_top)
+      (hij.symm.integrable_of_memLp (hX j hj) one_le_two ENNReal.ofNat_ne_top) (innerSL ℝ)
     rw [hmean i hi, map_zero, zero_apply] at h
     exact h
   exact integral_norm_sum_sq_of_pairwise_integral_inner_eq_zero
@@ -113,18 +116,6 @@ theorem integral_norm_sum_le_of_pairwise_indepFun [IsProbabilityMeasure μ]
     prob_le_one)).trans ?_
   rw [integral_norm_sum_sq_of_pairwise_indepFun hX hmean hindep]
   exact Real.sqrt_le_sqrt ((sum_le_sum hv).trans_eq (by simp [nsmul_eq_mul]))
-
-/-- The second moment of a linear form in pairwise independent centered coordinates is the
-sum of the coordinate second moments weighted by the squared coefficients. -/
-theorem integral_sq_sum_mul_of_pairwise_indepFun [Fintype ι] [IsFiniteMeasure μ]
-    {X : ι → Ω → ℝ} (hX : ∀ i, MemLp (X i) 2 μ) (hmean : ∀ i, ∫ ω, X i ω ∂μ = 0)
-    (hind : Pairwise fun i j ↦ X i ⟂ᵢ[μ] X j) (a : ι → ℝ) :
-    ∫ ω, (∑ i, a i * X i ω) ^ 2 ∂μ = ∑ i, a i ^ 2 * ∫ ω, X i ω ^ 2 ∂μ := by
-  have h := integral_norm_sum_sq_of_pairwise_indepFun
-    (s := (univ : Finset ι)) (X := fun i ω ↦ a i * X i ω)
-    (fun i _ ↦ (hX i).const_mul _) (fun i _ ↦ by simp [integral_const_mul, hmean i])
-    (fun i _ j _ hij ↦ (hind hij).comp (measurable_const_mul _) (measurable_const_mul _))
-  simpa only [Real.norm_eq_abs, sq_abs, mul_pow, integral_const_mul] using h
 
 variable [Fintype ι] [Nonempty ι]
 

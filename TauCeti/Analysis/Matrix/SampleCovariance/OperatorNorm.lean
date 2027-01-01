@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
-public import TauCeti.Analysis.Matrix.SampleSecondMoment
+public import TauCeti.Analysis.Matrix.SampleCovariance.Companion
 import TauCeti.Analysis.Matrix.L2OpNorm
 
 /-!
@@ -50,16 +50,11 @@ theorem iSup_eigenvalues_sampleCovariance (X : Matrix p n 𝕜) :
 omit [DecidableEq p] in
 /-- The largest eigenvalue of the companion `Xᴴ X / n` of the sample covariance of `X` is
 `‖X‖² / n`, the largest eigenvalue of the sample covariance itself. -/
-theorem iSup_eigenvalues_smul_conjTranspose_mul_self (X : Matrix p n 𝕜)
-    (h : ((1 / (Fintype.card n : ℝ)) • (Xᴴ * X)).IsHermitian) :
-    ⨆ j, h.eigenvalues j = ‖X‖ ^ 2 / Fintype.card n := by
-  have hpos : ((1 / (Fintype.card n : ℝ)) • (Xᴴ * X)).PosSemidef :=
-    (posSemidef_conjTranspose_mul_self X).smul (by positivity)
-  have hnorm : ‖(1 / (Fintype.card n : ℝ)) • (Xᴴ * X)‖ =
-      1 / (Fintype.card n : ℝ) * (‖X‖ * ‖X‖) := by
-    rw [RCLike.real_smul_eq_coe_smul (K := 𝕜), norm_smul, RCLike.norm_of_nonneg (by positivity),
-      l2_opNorm_conjTranspose_mul_self]
-  rw [← hpos.l2_opNorm_eq_iSup_eigenvalues, hnorm]
+theorem iSup_eigenvalues_sampleCovarianceCompanion (X : Matrix p n 𝕜) :
+    ⨆ j, (isHermitian_sampleCovarianceCompanion X).eigenvalues j = ‖X‖ ^ 2 / Fintype.card n := by
+  rw [← (posSemidef_sampleCovarianceCompanion X).l2_opNorm_eq_iSup_eigenvalues,
+    sampleCovarianceCompanion_def, RCLike.real_smul_eq_coe_smul (K := 𝕜), norm_smul,
+    RCLike.norm_of_nonneg (by positivity), l2_opNorm_conjTranspose_mul_self]
   ring
 
 end Matrix
