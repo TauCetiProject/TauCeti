@@ -186,8 +186,8 @@ section Existence
 an essential epimorphism from a projective object. Unfolding `TauCeti.IsEssentialEpi`, this says
 that `π` is an epimorphism and that every `i : X ⟶ P` with `i ≫ π` an epimorphism is one. -/
 theorem exists_essentialEpi_projective (R : Type u) [Ring R] [IsSemiprimaryRing R]
-    (M : ModuleCat.{u} R) :
-    ∃ (P : ModuleCat.{u} R) (π : P ⟶ M), Projective P ∧ IsEssentialEpi π :=
+    [Small.{v} R] (M : ModuleCat.{v} R) :
+    ∃ (P : ModuleCat.{v} R) (π : P ⟶ M), Projective P ∧ IsEssentialEpi π :=
   (hasProjectiveCover_iff M).1 <|
     (hasProjectiveCover_iff_exists_isProjectiveCover M).2 (exists_isProjectiveCover R M)
 

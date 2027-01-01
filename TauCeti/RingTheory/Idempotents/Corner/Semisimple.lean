@@ -11,7 +11,7 @@ import Mathlib.RingTheory.SimpleModule.WedderburnArtin
 import TauCeti.RingTheory.Idempotents.Hom
 
 /-!
-# Semisimple corners
+# Semisimple and semiprimary corners
 
 Let `e` be an idempotent of a ring `A`. If the principal left ideal `Ae` is semisimple
 as an `A`-module, then the corner `eAe` is a semisimple ring.
@@ -20,7 +20,8 @@ For `J = AeA`, the radical condition `J (rad A) J = 0` for a heredity ideal says
 that the corner `eAe` has zero Jacobson radical. If `A / rad A` is semisimple, the radical
 quotient of `eAe` is a corner of this semisimple ring, so the condition is equivalent to
 semisimplicity of `eAe`.
-This works in particular over semiprimary rings, without using nilpotence of the radical.
+This works in particular over semiprimary rings, without using nilpotence of the radical. Every
+corner of a semiprimary ring is again semiprimary.
 
 ## References
 
@@ -57,5 +58,27 @@ theorem isSemisimpleRing_corner_iff
   have := (he.map (Ideal.Quotient.mk (Ring.jacobson A))).isSemisimpleRing_corner
   have := he.cornerQuotientJacobsonEquiv.symm.isSemisimpleRing
   exact ((Ideal.quotEquivOfEq h).trans (RingEquiv.quotientBot _)).isSemisimpleRing
+
+/-- **A corner of a semiprimary ring is semiprimary.** -/
+theorem isSemiprimaryRing_corner [IsSemiprimaryRing A] : IsSemiprimaryRing he.Corner where
+  isSemisimpleRing :=
+    have := (he.map (Ideal.Quotient.mk (Ring.jacobson A))).isSemisimpleRing_corner
+    he.cornerQuotientJacobsonEquiv.symm.isSemisimpleRing
+  isNilpotent := by
+    -- Each power of the radical of the corner lies in the same power of the radical of `A`.
+    have key (n : ℕ) (x : he.Corner) (hx : x ∈ Ring.jacobson he.Corner ^ n) :
+        x.val ∈ Ring.jacobson A ^ n := by
+      induction n generalizing x with
+      | zero => rw [Submodule.pow_zero, Ideal.one_eq_top]; exact Submodule.mem_top
+      | succ n ih =>
+        rw [Submodule.pow_succ] at hx ⊢
+        refine Submodule.mul_induction_on hx (fun a ha b hb ↦ ?_) fun a b ha hb ↦ add_mem ha hb
+        rw [he.jacobson_corner, mem_cornerIdeal] at hb
+        exact Ideal.mul_mem_mul (ih a ha) hb
+    obtain ⟨n, hn⟩ := IsSemiprimaryRing.isNilpotent (R := A)
+    refine ⟨n, eq_bot_iff.mpr fun x hx ↦ ?_⟩
+    have hx' := key n x hx
+    rw [hn, Submodule.zero_eq_bot, Submodule.mem_bot] at hx'
+    exact (Submodule.mem_bot _).mpr (Subtype.ext hx')
 
 end IsIdempotentElem
