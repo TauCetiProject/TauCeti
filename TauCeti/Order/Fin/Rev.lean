@@ -26,10 +26,12 @@ namespace Fin
 variable {n : ℕ} {α : Type*} [Preorder α] {f : Fin n → α}
 
 /-- A tuple read backwards is monotone exactly when the tuple is antitone. -/
+@[simp]
 theorem monotone_comp_rev_iff : Monotone (f ∘ rev) ↔ Antitone f :=
   ⟨fun h _ _ hab ↦ by simpa using h (rev_le_rev.2 hab), fun h _ _ hab ↦ h (rev_le_rev.2 hab)⟩
 
 /-- A tuple read backwards is antitone exactly when the tuple is monotone. -/
+@[simp]
 theorem antitone_comp_rev_iff : Antitone (f ∘ rev) ↔ Monotone f :=
   ⟨fun h _ _ hab ↦ by simpa using h (rev_le_rev.2 hab), fun h _ _ hab ↦ h (rev_le_rev.2 hab)⟩
 
