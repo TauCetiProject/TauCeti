@@ -33,28 +33,31 @@ For `q < ∞`, an operator with a positive majorant has a least one, its **latti
 families of nonnegative classes with bounded norms in `L^q`, `q < ∞`, have one
 (`MeasureTheory.Lp.exists_isLUB_mem_closure_of_directedOn`).
 
-For `p = q = 2` this is not the modulus `(T† T)^(1/2)` of an operator between Hilbert spaces,
-which is `ContinuousLinearMap.modulus`.
+For `p = q = 2` this is in general different from the modulus `(T† T)^(1/2)` of an operator between
+Hilbert spaces, which is `ContinuousLinearMap.modulus`.
 
 ## Main definitions
 
 * `ContinuousLinearMap.HasPositiveMajorant`: the operator has a positive majorant.
-* `ContinuousLinearMap.latticeModulus`: the least positive majorant, when there is one.
+* `ContinuousLinearMap.latticeModulus`: the least positive majorant if there is one, and zero
+  otherwise.
 
 ## Main statements
 
 * `ContinuousLinearMap.ae_norm_apply_le_of_forall_nonneg`: a real operator is a majorant of `T` as
   soon as `|T v| ≤ D v` for the nonnegative real functions `v`.
-* `ContinuousLinearMap.HasPositiveMajorant.ae_norm_apply_le_latticeModulus` and
-  `ContinuousLinearMap.latticeModulus_apply_le`: the lattice modulus is a majorant, and it is the
-  least one.
+* `ContinuousLinearMap.latticeModulus_apply_le`: the lattice modulus is below every majorant on the
+  nonnegative functions.
+* `ContinuousLinearMap.HasPositiveMajorant.ae_norm_apply_le_latticeModulus`: if `q < ∞` and `T` has
+  a positive majorant, then the lattice modulus is itself a majorant, hence the least one.
 * `ContinuousLinearMap.HasPositiveMajorant.isLUB_latticeModulus_apply`: the Riesz–Kantorovich
-  formula.
+  formula, if `q < ∞` and `T` has a positive majorant.
 * `ContinuousLinearMap.hasTensorExtension_lp_one_count_iff` and
   `ContinuousLinearMap.forall_hasTensorExtension_iff`: for `1 ≤ p, q < ∞`, having a positive
   majorant is equivalent to having a tensor extension to `ℓ¹`, and to having one to every Banach
   space.
-* `ContinuousLinearMap.norm_latticeModulus`: `‖|T|‖ = ‖T_{ℓ¹}‖` for `1 ≤ p, q < ∞`. This is the
+* `ContinuousLinearMap.norm_latticeModulus`: `‖|T|‖ = ‖T_{ℓ¹}‖` for `1 ≤ p, q < ∞`, where both
+  sides are zero if `T` has no extension to `ℓ¹`. If `T` has a positive majorant, this is the
   largest norm of an extension of `T`
   (`ContinuousLinearMap.HasPositiveMajorant.norm_tensorExtension_le`).
 * `ContinuousLinearMap.IsPositiveOnLp.ofRealLI_latticeModulus_apply`: the lattice modulus of a
@@ -576,8 +579,10 @@ theorem latticeModulus_eq_of_forall_le
   rw [← posPart_sub_negPart f, map_sub, map_sub, hpos _ (posPart_nonneg f),
     hpos _ (negPart_nonneg f)]
 
-/-- **The lattice modulus is the least positive majorant**: `|T| v ≤ D v` for every majorant `D` of
-`T` and every `v ≥ 0`. -/
+/-- **The lattice modulus is below every majorant**: `|T| v ≤ D v` for every majorant `D` of `T` and
+every `v ≥ 0`. If `T` has no least majorant, then `|T| = 0` and this says that `D v ≥ 0`. For
+`q < ∞`, `|T|` is itself a majorant as soon as there is one
+(`ContinuousLinearMap.HasPositiveMajorant.ae_norm_apply_le_latticeModulus`). -/
 theorem latticeModulus_apply_le (hTD : ∀ φ : Lp 𝕜 p μ, ∀ᵐ t ∂ν, ‖T φ t‖ ≤ D (Lp.normLp φ) t)
     {v : Lp ℝ p μ} (hv : 0 ≤ v) : T.latticeModulus v ≤ D v := by
   rw [latticeModulus]
@@ -594,7 +599,10 @@ theorem isPositiveOnLp_latticeModulus (T : Lp 𝕜 p μ →L[𝕜] Lp 𝕜 q ν)
   · exact isPositiveOnLp_of_ae_norm_le h.choose_spec.1
   · exact isPositiveOnLp_iff.2 fun _ _ ↦ (Lp.coeFn_nonneg (0 : Lp ℝ q ν)).2 le_rfl
 
-/-- The lattice modulus has the least norm among the positive majorants. -/
+/-- The norm of the lattice modulus is at most the norm of every majorant: `‖|T|‖ ≤ ‖D‖` for every
+majorant `D` of `T`. For `q < ∞`, `|T|` is itself a majorant as soon as there is one
+(`ContinuousLinearMap.HasPositiveMajorant.ae_norm_apply_le_latticeModulus`), so it then has the
+least norm among them. -/
 theorem norm_latticeModulus_le (hTD : ∀ φ : Lp 𝕜 p μ, ∀ᵐ t ∂ν, ‖T φ t‖ ≤ D (Lp.normLp φ) t) :
     ‖T.latticeModulus‖ ≤ ‖D‖ := by
   refine opNorm_le_bound _ (norm_nonneg _) fun f ↦ norm_le_opNorm_mul_norm_of_ae_norm_le
@@ -807,8 +815,8 @@ theorem HasPositiveMajorant.norm_tensorExtension_le {X : Type*} [NormedAddCommGr
   norm_tensorExtension_le_of_ae_norm_le hp (h.ae_norm_apply_le_latticeModulus hq)
 
 /-- **The norm of the lattice modulus.** For `1 ≤ p, q < ∞`, the lattice modulus of
-`T : Lᵖ(μ) → L^q(ν)` has the norm of the extension of `T` to `ℓ¹ = L¹(ℕ, count)`. Both are zero if
-there is no extension. -/
+`T : Lᵖ(μ) → L^q(ν)` has the norm of `T.tensorExtension ℓ¹`, where `ℓ¹ = L¹(ℕ, count)`. Both norms
+are zero if `T` has no tensor extension to `ℓ¹`, even if it has extensions to other spaces. -/
 theorem norm_latticeModulus (hp : p ≠ ∞) (hq : q ≠ ∞) (T : Lp 𝕜 p μ →L[𝕜] Lp 𝕜 q ν) :
     ‖T.latticeModulus‖ = ‖T.tensorExtension (Lp 𝕜 1 (Measure.count : Measure ℕ))‖ := by
   by_cases h : T.HasPositiveMajorant
