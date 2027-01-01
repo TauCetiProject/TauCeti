@@ -90,15 +90,12 @@ theorem smoothDualNormalizedParabolicIndGLIso_hom_hom_hom_apply_val_val_val
       ((normalizedParabolicIndGL.{u, v, v', max u w} A b r).obj W)).obj) (g : GL m F) :
     (((smoothDualNormalizedParabolicIndGLIso.{w} hU₀ hA b hr W).hom.hom.hom l).val.val g).val =
       (((smoothDualIndIso.{w, u, max v v'} hU₀ hA isClosed_blockTriangularGroup
-        ((twist ((unitriangularSubgroup b F).modulusChar
-          (blockTriangularGroup_le_normalizer_unitriangularSubgroup F b)
-          (one_lt_natCard_residueField (K := F) (R := ℕ))
-          (fun p ↦ ⟨_, conjModulus_unitriangularSubgroup_eq_zpow p⟩) r)
-          (Subgroup.isSmoothCharacter_modulusChar _ _ _ r)).obj
-            ((resFunctor A (continuousLeviProjection b F)).obj W))).hom.hom.hom
-              l).val.val g).val := by
+        ((normalizedInflationGL.{u, v, v', max u w} A b r).obj W)).hom.hom.hom
+          l).val.val g).val := by
   rw [smoothDualNormalizedParabolicIndGLIso,
     smoothDualNormalizedParabolicIndIso_hom_hom_hom_apply_val_val_val]
+  -- `normalizedInflationGL` is by definition inflation followed by this twist.
+  rfl
 
 /-- **The pairing of `i_P^G(W^∨)` with `i_P^G(W)`.** Let `K` be a compact open subgroup of
 `G = GL m F` of invertible pro-order that fixes `ψ` and `f`, let `c q` represent the double coset

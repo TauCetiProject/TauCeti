@@ -9,16 +9,15 @@ public import TauCeti.MeasureTheory.Group.AveragedConstantTerm
 public import TauCeti.RepresentationTheory.Smooth.Induction
 public import TauCeti.RepresentationTheory.Smooth.TraceDistribution
 import Mathlib.Analysis.RCLike.Lemmas
-import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.MeasureTheory.Group.OpenSubgroup.Compact
 import TauCeti.MeasureTheory.Group.OpenSubgroup.Quotient
 import TauCeti.MeasureTheory.Group.Prod
-import TauCeti.MeasureTheory.Integral.Bochner.LocallyConstant
 import TauCeti.MeasureTheory.Measure.Haar.Prod.Subgroup
 import TauCeti.MeasureTheory.Measure.Haar.SemidirectGraph
 import TauCeti.RepresentationTheory.Smooth.Averaging
 import TauCeti.RepresentationTheory.Smooth.FiniteDimensional
+import TauCeti.RepresentationTheory.Smooth.Induction.IntegratedAction
 import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.Topology.LocallyConstant.CompactSupport.OpenClosed
 import TauCeti.Topology.Maps.IsClosedEmbedding
@@ -220,34 +219,15 @@ private theorem smul_apply_integratedAction_eq_integral (hH : IsClosed (H : Set 
   have : LocallyCompactSpace G :=
     hKc.locallyCompactSpace_of_mem_nhds_of_group (hK.mem_nhds K.one_mem)
   have : LocallyCompactSpace H := hH.locallyCompactSpace
-  let ρ := ((indFunctor 𝕜 H).obj X).obj.ρ
-  let φ : ((indFunctor 𝕜 H).obj X).obj →ₗ[𝕜] 𝕜 := L ∘ₗ indEval H X x
-  have hφ (g : G) : φ (ρ g w) = L (w.val.val (x * g)) := by
-    rw [LinearMap.comp_apply, indEval_apply, indFunctor_obj_ρ_apply_val_val]
-  -- The integrand after the translation `g ↦ x⁻¹ g`, a test function up to translation.
-  let F (g : G) : 𝕜 := (f : LocallyConstant G 𝕜) (x⁻¹ * g) • L (w.val.val g)
-  have hF : Integrable F μ := by
-    have h : F = fun g ↦ ((compactlySupported.map φ (ρ.orbitIntegrand f w) :
-        compactlySupported 𝕜 G 𝕜) : LocallyConstant G 𝕜) (x⁻¹ * g) := by
-      ext g
-      simp [F, hφ, -map_mul]
-    rw [h]
-    exact (compactlySupported.integrable μ _).comp_mul_left x⁻¹
-  calc _ = (κ.real univ / μ.real K * ν.real (K.subgroupOf H)) • ∫ g, F g ∂μ := by
-        rw [← integral_mul_left_eq_self F x]
-        refine congrArg ((κ.real univ / μ.real K * ν.real (K.subgroupOf H)) • ·)
-          ((congrArg L (indEval_apply X x _)).symm.trans
-            ((map_integratedAction_ofMeasureRCLike μ ρ φ f w).trans ?_))
-        simp [F, hφ]
-    _ = ∫ k : K, ∫ h : H, F (h * k) ∂ν ∂κ :=
-        (H.integral_integral_mul_eq_smul_integral_of_isOpen K hK hHK μ ν κ hF).symm
-    _ = _ := by
-        refine integral_congr_ae (.of_forall fun k ↦ .trans ?_
-          (map_integratedAction_ofMeasureRCLike ν X.obj.ρ L _ _).symm)
-        refine integral_congr_ae (.of_forall fun h ↦ ?_)
-        have := mem_coindV.1 w.val.property h k
-        rw [Subgroup.subtype_apply] at this
-        simp [F, slice_apply, mul_assoc, this]
+  rw [map_integratedAction_indFunctor_obj_apply,
+    ← H.integral_integral_mul_eq_smul_integral_of_isOpen K hK hHK μ ν κ
+      (integrable_smul_indFunctor_obj_apply μ L f w x)]
+  refine integral_congr_ae (.of_forall fun k ↦ .trans ?_
+    (map_integratedAction_ofMeasureRCLike ν X.obj.ρ L _ _).symm)
+  refine integral_congr_ae (.of_forall fun h ↦ ?_)
+  have := mem_coindV.1 w.val.property h k
+  rw [Subgroup.subtype_apply] at this
+  simp [slice_apply, mul_assoc, this]
 
 /-- The operator of a test function `f` right invariant under `K₀`, on a right `K₀`-invariant vector
 `w` of the induced representation: up to a constant, the value at `x` is the sum over `y ∈ K / K₀`
