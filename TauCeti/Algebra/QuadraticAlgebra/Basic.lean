@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.Algebra.QuadraticAlgebra.Basic
 import Mathlib.Algebra.Ring.Parity
 import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
@@ -41,7 +42,9 @@ Over any commutative ring `R`, `(ω - r)(ω - (b - r)) = -(r² - b r - a)`
 (`QuadraticAlgebra.omega_sub_algebraMap_mul_omega_sub_algebraMap`), and `QuadraticAlgebra R a b`
 is a field exactly when `R` is a field and `X² - b X - a` has no root in `R`
 (`QuadraticAlgebra.isField_iff`). In particular `K[X]/(X² - r)` is a field exactly when `r` is not
-a square in the field `K` (`QuadraticAlgebra.isField_iff_not_isSquare`).
+a square in the field `K` (`QuadraticAlgebra.isField_iff_not_isSquare`). Over an ordered ring `R`
+and for `a < 0`, there is no `R`-algebra map from `QuadraticAlgebra R a 0` to `R`
+(`QuadraticAlgebra.isEmpty_algHom_of_neg`).
 -/
 
 public section
@@ -216,6 +219,16 @@ theorem isField_iff_not_isSquare {K : Type*} [Field K] {r : K} :
     IsField (QuadraticAlgebra K r 0) ↔ ¬IsSquare r := by
   rw [isField_iff, and_iff_right (Field.toIsField K), isSquare_iff_exists_sq]
   simp [eq_comm]
+
+/-- For `a < 0` there is no `R`-algebra map from `QuadraticAlgebra R a 0` to the ordered ring `R`:
+it would send `ω` to a square root of `a`. -/
+theorem isEmpty_algHom_of_neg {R : Type*} [CommRing R] [LinearOrder R] [IsOrderedRing R] {a : R}
+    (ha : a < 0) : IsEmpty (QuadraticAlgebra R a 0 →ₐ[R] R) := by
+  refine ⟨fun φ ↦ ha.not_ge ?_⟩
+  have : φ ω * φ ω = a := by
+    rw [← map_mul, omega_mul_omega_eq_algebraMap]
+    simp
+  exact this ▸ mul_self_nonneg (φ ω)
 
 end QuadraticAlgebra
 

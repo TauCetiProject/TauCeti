@@ -9,9 +9,8 @@ public import Mathlib.Algebra.QuadraticAlgebra.Basic
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.LinearAlgebra.QuadraticForm.Signature
 public import Mathlib.RingTheory.Trace.Defs
-import Mathlib.LinearAlgebra.Matrix.Rank
 import Mathlib.RingTheory.QuadraticAlgebra
-import TauCeti.LinearAlgebra.QuadraticForm.Signature
+import TauCeti.LinearAlgebra.QuadraticForm.Binary.Signature
 
 /-!
 # Twisted trace forms of the quadratic algebras `R[√a]`
@@ -36,11 +35,12 @@ the simplest nonreduced algebra.
   and none if `u = 0` (`QuadraticAlgebra.sigPos_traceForm_compl₂_lmul_dualNumber`,
   `QuadraticAlgebra.sigNeg_traceForm_compl₂_lmul_dualNumber`).
 
-These are the counts of the `R`-algebra maps to `R` that the signature theorem
-`TauCeti.sigPos_sub_sigNeg_traceForm_compl₂_lmul` predicts over a real closed field: for `a < 0`
-there is no such map (`QuadraticAlgebra.isEmpty_algHom_of_neg`), and for `a = 0` exactly one,
-which sends `h` to `u` (`QuadraticAlgebra.natCard_algHom_dualNumber`,
-`QuadraticAlgebra.algHom_apply_eq_re`).
+In both cases the signature, the positive index minus the negative index, agrees with
+`TauCeti.sigPos_sub_sigNeg_traceForm_compl₂_lmul`, which over a real closed field equates it with
+the number of `R`-algebra maps `φ` to `R` with `φ h > 0` minus the number with `φ h < 0`. For
+`a < 0` there is no such map (`QuadraticAlgebra.isEmpty_algHom_of_neg`), and for `a = 0` there is
+exactly one, which sends `h` to `u` (`QuadraticAlgebra.natCard_algHom_dualNumber`,
+`QuadraticAlgebra.algHom_dualNumber_apply`).
 
 ## References
 
@@ -68,13 +68,10 @@ theorem traceForm_compl₂_lmul_toMatrix_basis [CommRing R] {a : R} (h : Quadrat
   fin_cases i <;> fin_cases j <;>
     simp [LinearMap.BilinForm.toMatrix_apply, Algebra.traceForm_apply, trace_def] <;> ring
 
-section Algebra
-
-variable [CommRing R]
-
 /-- In the basis `1, ω` of the dual numbers `QuadraticAlgebra R 0 0`, the trace form twisted by
 `h = u + v ω` is `diag(2u, 0)`. -/
-private theorem traceForm_compl₂_lmul_toMatrix_basis_dualNumber (h : QuadraticAlgebra R 0 0) :
+private theorem traceForm_compl₂_lmul_toMatrix_basis_dualNumber [CommRing R]
+    (h : QuadraticAlgebra R 0 0) :
     LinearMap.BilinForm.toMatrix (basis 0 0)
         ((Algebra.traceForm R (QuadraticAlgebra R 0 0)).compl₂
           (Algebra.lmul R (QuadraticAlgebra R 0 0) h)) = diagonal ![2 * h.re, 0] := by
@@ -82,86 +79,25 @@ private theorem traceForm_compl₂_lmul_toMatrix_basis_dualNumber (h : Quadratic
   ext i j
   fin_cases i <;> fin_cases j <;> simp
 
-/-- An `R`-algebra map from the dual numbers `QuadraticAlgebra R 0 0` to a reduced ring `R` sends
-`h` to its real part: it kills the nilpotent `ω`. -/
-@[simp]
-theorem algHom_apply_eq_re [IsReduced R] (φ : QuadraticAlgebra R 0 0 →ₐ[R] R)
-    (h : QuadraticAlgebra R 0 0) : φ h = h.re := by
-  have hω : φ ω = 0 := IsReduced.eq_zero _ ⟨2, by
-    rw [sq, ← map_mul, omega_mul_omega_eq_mk]
-    exact map_zero φ⟩
-  rw [← re_smul_add_im_smul h]
-  simp [hω]
-
-/-- There is exactly one `R`-algebra map from the dual numbers `QuadraticAlgebra R 0 0` to a
-reduced ring `R`. -/
-theorem natCard_algHom_dualNumber [IsReduced R] :
-    Nat.card (QuadraticAlgebra R 0 0 →ₐ[R] R) = 1 := by
-  have : Subsingleton (QuadraticAlgebra R 0 0 →ₐ[R] R) :=
-    ⟨fun φ ψ ↦ algHom_ext (by rw [algHom_apply_eq_re, algHom_apply_eq_re])⟩
-  have : Nonempty (QuadraticAlgebra R 0 0 →ₐ[R] R) := ⟨lift ⟨0, by simp⟩⟩
-  exact Nat.card_eq_one_iff_unique.mpr ⟨inferInstance, inferInstance⟩
-
-/-- For `a < 0` there is no `R`-algebra map from `QuadraticAlgebra R a 0` to the ordered ring `R`:
-it would send `ω` to a square root of `a`. -/
-theorem isEmpty_algHom_of_neg [LinearOrder R] [IsStrictOrderedRing R] {a : R} (ha : a < 0) :
-    IsEmpty (QuadraticAlgebra R a 0 →ₐ[R] R) := by
-  refine ⟨fun φ ↦ ?_⟩
-  have : φ ω * φ ω = a := by
-    rw [← map_mul, omega_mul_omega_eq_algebraMap]
-    simp
-  nlinarith [mul_self_nonneg (φ ω)]
-
-end Algebra
-
 variable [Field R] [LinearOrder R] [IsStrictOrderedRing R]
 
 section Neg
 
 variable {a : R}
 
-/-- For `a < 0` and `h ≠ 0`, the trace form of `QuadraticAlgebra R a 0` twisted by `h` has one
-positive and one negative square. -/
-private theorem sigPos_sigNeg_traceForm_compl₂_lmul_of_neg_of_ne_zero (ha : a < 0)
+/-- For `a < 0` and `h ≠ 0`, the Gram determinant `4a (u² - a v²)` of the trace form of
+`QuadraticAlgebra R a 0` twisted by `h = u + v ω` is negative. -/
+private theorem det_toMatrix_traceForm_compl₂_lmul_neg (ha : a < 0)
     {h : QuadraticAlgebra R a 0} (hh : h ≠ 0) :
-    sigPos (LinearMap.BilinMap.toQuadraticMap
-        ((Algebra.traceForm R (QuadraticAlgebra R a 0)).compl₂
-          (Algebra.lmul R (QuadraticAlgebra R a 0) h))) = 1 ∧
-      sigNeg (LinearMap.BilinMap.toQuadraticMap
-        ((Algebra.traceForm R (QuadraticAlgebra R a 0)).compl₂
-          (Algebra.lmul R (QuadraticAlgebra R a 0) h))) = 1 := by
-  set B := (Algebra.traceForm R (QuadraticAlgebra R a 0)).compl₂
-    (Algebra.lmul R (QuadraticAlgebra R a 0) h)
-  have hM := traceForm_compl₂_lmul_toMatrix_basis h
-  -- The Gram determinant `4a (u² - a v²)` is negative.
-  have hdet : (LinearMap.BilinForm.toMatrix (basis a 0) B).det < 0 := by
-    have : h.re ≠ 0 ∨ h.im ≠ 0 := by
-      by_contra! H
-      exact hh (QuadraticAlgebra.ext H.1 H.2)
-    rw [hM, det_fin_two_of]
-    rcases this with h1 | h1 <;>
-      nlinarith [sq_pos_of_ne_zero h1, sq_nonneg h.re, sq_nonneg h.im, mul_pos_of_neg_of_neg ha ha]
-  have hMsymm : (LinearMap.BilinForm.toMatrix (basis a 0) B).IsSymm := by
-    rw [hM]
-    exact IsSymm.ext fun i j ↦ by fin_cases i <;> fin_cases j <;> simp
-  have hsymm : LinearMap.BilinForm.IsSymm B :=
-    (LinearMap.BilinForm.isSymm_toMatrix_iff_isSymm _).mp hMsymm
-  -- The sign of the Gram determinant is `(-1) ^ sigNeg`, so the negative index is odd.
-  have hsign := LinearMap.BilinForm.sign_det_toMatrix_eq_neg_one_pow_sigNeg (basis a 0) hsymm
-    ((LinearMap.BilinForm.nondegenerate_iff_det_ne_zero (basis a 0)).mpr hdet.ne)
-  rw [sign_neg hdet] at hsign
-  -- The Gram matrix is invertible, so the two indices add up to `2`.
-  have hsum : sigPos (LinearMap.BilinMap.toQuadraticMap B) +
-      sigNeg (LinearMap.BilinMap.toQuadraticMap B) = 2 := by
-    rw [← LinearMap.BilinForm.sigPos_toMatrix (basis a 0),
-      ← LinearMap.BilinForm.sigNeg_toMatrix (basis a 0),
-      Matrix.sigPos_add_sigNeg_toQuadraticForm' hMsymm,
-      rank_of_isUnit _ ((isUnit_iff_isUnit_det _).mpr (isUnit_iff_ne_zero.mpr hdet.ne))]
-    simp
-  rcases Nat.even_or_odd (sigNeg (LinearMap.BilinMap.toQuadraticMap B)) with he | ⟨k, hk⟩
-  · rw [he.neg_one_pow] at hsign
-    exact absurd hsign (by decide)
-  · omega
+    (LinearMap.BilinForm.toMatrix (basis a 0)
+      ((Algebra.traceForm R (QuadraticAlgebra R a 0)).compl₂
+        (Algebra.lmul R (QuadraticAlgebra R a 0) h))).det < 0 := by
+  have : h.re ≠ 0 ∨ h.im ≠ 0 := by
+    by_contra! H
+    exact hh (QuadraticAlgebra.ext H.1 H.2)
+  rw [traceForm_compl₂_lmul_toMatrix_basis, det_fin_two_of]
+  rcases this with h1 | h1 <;>
+    nlinarith [sq_pos_of_ne_zero h1, sq_nonneg h.re, sq_nonneg h.im, mul_pos_of_neg_of_neg ha ha]
 
 /-- For `a < 0`, the trace form of `QuadraticAlgebra R a 0`, such as `R[i]`, twisted by `h` has
 one positive square if `h ≠ 0`, and none if `h = 0`. -/
@@ -173,7 +109,8 @@ theorem sigPos_traceForm_compl₂_lmul_of_neg (ha : a < 0) (h : QuadraticAlgebra
   · rw [hh, map_zero, show (Algebra.traceForm R (QuadraticAlgebra R a 0)).compl₂ 0 = 0 from
       LinearMap.ext₂ fun _ _ ↦ by simp]
     simp
-  · exact (sigPos_sigNeg_traceForm_compl₂_lmul_of_neg_of_ne_zero ha hh).1
+  · exact LinearMap.BilinForm.sigPos_eq_one_of_det_toMatrix_neg (basis a 0)
+      (det_toMatrix_traceForm_compl₂_lmul_neg ha hh)
 
 /-- For `a < 0`, the trace form of `QuadraticAlgebra R a 0`, such as `R[i]`, twisted by `h` has
 one negative square if `h ≠ 0`, and none if `h = 0`. -/
@@ -185,7 +122,8 @@ theorem sigNeg_traceForm_compl₂_lmul_of_neg (ha : a < 0) (h : QuadraticAlgebra
   · rw [hh, map_zero, show (Algebra.traceForm R (QuadraticAlgebra R a 0)).compl₂ 0 = 0 from
       LinearMap.ext₂ fun _ _ ↦ by simp]
     simp
-  · exact (sigPos_sigNeg_traceForm_compl₂_lmul_of_neg_of_ne_zero ha hh).2
+  · exact LinearMap.BilinForm.sigNeg_eq_one_of_det_toMatrix_neg (basis a 0)
+      (det_toMatrix_traceForm_compl₂_lmul_neg ha hh)
 
 end Neg
 
