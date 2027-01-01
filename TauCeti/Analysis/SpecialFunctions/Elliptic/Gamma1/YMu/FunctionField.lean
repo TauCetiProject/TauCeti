@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.MeromorphicForm
-public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.YMu.Basic
-public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
-import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Order
+public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.YMu.BaseChange
 
 /-!
 # Rational functions on the multiplicatively marked modular curve
@@ -33,7 +31,7 @@ description of the point marking (Katz and Mazur, *Arithmetic Moduli of Elliptic
 
 public noncomputable section
 
-open CategoryTheory Limits AlgebraicGeometry CongruenceSubgroup UpperHalfPlane IsLocalRing
+open CategoryTheory AlgebraicGeometry CongruenceSubgroup UpperHalfPlane IsLocalRing
 open Subgroup.CompactifiedQuotient
 open TauCeti.RiemannSurface TauCeti.RiemannSurface.MeromorphicFunction
 open scoped MatrixGroups
@@ -45,47 +43,11 @@ open AlgebraicGeometry AlgebraicGeometry.ModuliProblem
 variable {N : ℕ} [NeZero N] (hN : 4 ≤ N) {Y : EllObj (Spec (.of ℂ))}
   (h : (multiplicativeLevel (Spec (.of ℂ)) N).RepresentableBy Y)
 
-/-- The same-curve comparison over `ℂ`, sending `(E, α)` to `(E, α(exp(2πi/N)))`. -/
-def yMuIsoComplexYOne : Y.base ≅ complexYOne N :=
-  (isPullback_multiplicativeLevelToYOne
-    (Complex.isPrimitiveRoot_exp N (NeZero.ne N)).isPrimitiveSection hN h
-    terminalIsTerminal (terminal.from _) (terminal.from _)).flip.isoIsPullback _ _
-      (IsPullback.of_hasBinaryProduct' _ _)
-
-/-- The comparison respects the structure maps to `Spec ℂ`. -/
-@[reassoc (attr := simp)]
-theorem yMuIsoComplexYOne_hom_fst :
-    (yMuIsoComplexYOne hN h).hom ≫ prod.fst = Y.structureMap := by
-  simp [yMuIsoComplexYOne]
-
-/-- Forgetting the base change recovers the comparison with the integral model. -/
-@[reassoc (attr := simp)]
-theorem yMuIsoComplexYOne_hom_snd :
-    (yMuIsoComplexYOne hN h).hom ≫ prod.snd =
-      multiplicativeLevelToYOne (Complex.isPrimitiveRoot_exp N
-        (NeZero.ne N)).isPrimitiveSection hN h := by
-  simp [yMuIsoComplexYOne]
-
-instance : (yMuIsoComplexYOne hN h).hom.IsOver (Spec (.of ℂ)) where
-  comp_over := yMuIsoComplexYOne_hom_fst hN h
-
 include hN h in
 /-- The complex scheme representing the multiplicative level problem is integral. -/
 theorem isIntegral_yMu : IsIntegral Y.base := by
   have := isIntegral_complexYOne hN
   exact IsIntegral.of_isIso (yMuIsoComplexYOne hN h).inv
-
-/-- The uniformisation `u_μ` is the pullback of `u₁` along the same-curve comparison. -/
-@[reassoc (attr := simp)]
-theorem complexYOnePoint_yMuIsoComplexYOne_inv (z : ℍ) :
-    complexYOnePoint hN z ≫ (yMuIsoComplexYOne hN h).inv =
-      (gamma1QuotientHomeomorphYMuPoints hN h ⟦z⟧).val := by
-  rw [Iso.comp_inv_eq]
-  ext1
-  · simp only [complexYOnePoint_fst, Category.assoc, yMuIsoComplexYOne_hom_fst]
-    simpa [Spec.algebraMap] using
-      (gamma1QuotientHomeomorphYMuPoints hN h ⟦z⟧).property.symm
-  · simp [gamma1QuotientHomeomorphYMuPoints_val_comp_multiplicativeLevelToYOne]
 
 /-- Rational functions on `Y_μ(N)` as meromorphic functions on the compact surface `X₁(N)`. -/
 def yMuFunctionFieldEquiv :
@@ -121,6 +83,8 @@ theorem yMuFunctionFieldEquiv_germToFunctionField_apply {U : Y.base.Opens}
   have : Nonempty U := ⟨⟨_, hz⟩⟩
   conv_rhs => rw [← complexYOnePoint_yMuIsoComplexYOne_inv]
   rw [← complexYOnePoint_yMuIsoComplexYOne_inv] at hz
+  -- Use erw to identify the type of closedPoint ℂ, PrimeSpectrum ℂ, with the points of Spec ℂ.
+  erw [Scheme.Hom.comp_apply, ← Scheme.Hom.mem_preimage] at hz
   rw [yMuFunctionFieldEquiv_apply, ← CommRingCat.comp_apply,
     Scheme.Hom.germToFunctionField_functionFieldMap, CommRingCat.comp_apply,
     Scheme.Hom.sectionValue_comp]
