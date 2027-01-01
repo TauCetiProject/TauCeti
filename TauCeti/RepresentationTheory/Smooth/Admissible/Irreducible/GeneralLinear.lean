@@ -300,7 +300,8 @@ private theorem finite_invariants_of_forall_coinvariantsKer_eq_top [IsAlgClosed 
       (Subgroup.le_normalizer_map _)
   refine σ.finite_invariants_of_forall_isLocallyFinite C hA
     (hC ▸ (Subgroup.comap_mono hK).trans (Subgroup.le_normalizer_comap _))
-    (hC ▸ Subgroup.relIndex_comap_ne_zero _ GeneralLinearGroup.relIndex_map_ker_map_quotientMk_ne_zero)
+    (hC ▸ Subgroup.relIndex_comap_ne_zero _
+      GeneralLinearGroup.relIndex_map_ker_map_quotientMk_ne_zero)
     (T := (positiveCocharacterSubmonoid (id : I → I) ϖ).comap (blockTriangularGroup F c).subtype)
     (fg_comap_subtype_positiveCocharacterSubmonoid id ϖ c)
     (fun t ht t' ht' ↦ Subtype.ext (commute_of_mem_positiveCocharacterSubmonoid ht ht').eq)
@@ -323,7 +324,8 @@ from `M_c`, over an uncountable algebraically closed field in which the order of
 of `F` is nonzero. If the coinvariants of `σ` under `N_{c'}` are zero for every standard parabolic
 subgroup `P_{c'}` strictly contained in `P_c`, then `σ` is admissible. -/
 theorem IsIrreducible.isAdmissible_of_forall_coinvariantsKer_unitriangularSubgroup_eq_top
-    [IsAlgClosed k] [Uncountable k] [σ.IsIrreducible] [IsSmooth σ] (hq : IsUnit (Nat.card 𝓀[F] : k)) (hc : Monotone c)
+    [IsAlgClosed k] [Uncountable k] [σ.IsIrreducible] [IsSmooth σ]
+    (hq : IsUnit (Nat.card 𝓀[F] : k)) (hc : Monotone c)
     (hN : ∀ u : blockTriangularGroup F c, (u : GL I F) ∈ unitriangularSubgroup c F → σ u = 1)
     (hσ : ∀ c' : I → ℤ, Monotone c' → (∀ i j, c i < c j → c' i < c' j) →
       (∃ i j, c i = c j ∧ c' i < c' j) →

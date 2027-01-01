@@ -27,9 +27,9 @@ any nonzero map.
 
 * `Representation.isAdmissible_smoothVectors_coind_of_isClosed`: the smooth vectors of the
   coinduction of an admissible representation of `H` form an admissible representation of `G`.
-* `Representation.IsAdmissible.of_forall_intertwiningMap_apply_eq_zero`: over a noetherian ring, a
-  smooth representation of `G` is admissible if its restriction to `H` has a map to an admissible
-  representation of `H` that does not vanish on any nonzero orbit.
+* `Representation.IsAdmissible.of_forall_intertwiningMap_apply_eq_zero_imp_eq_zero`: over a
+  noetherian ring, a smooth representation of `G` is admissible if its restriction to `H` has a map
+  to an admissible representation of `H` that does not vanish on any nonzero orbit.
 * `Representation.IsIrreducible.isAdmissible_of_intertwiningMap_ne_zero`: over a field, an
   irreducible smooth representation of `G` is admissible as soon as its restriction to `H` has a
   nonzero map to an admissible representation of `H`.
@@ -81,13 +81,14 @@ theorem isAdmissible_smoothVectors_coind_of_isClosed (σ : Representation A H W)
 variable {ρ : Representation A G V} {σ : Representation A H W}
 
 /-- **Admissibility from a quotient of the restriction to a cocompact subgroup.** Let `H` be a
-closed subgroup of `G` with compact quotient `G ⧸ H`, and let the coefficient ring be noetherian. Let
-`f` be a map from the restriction to `H` of a smooth representation `ρ` of `G` to an admissible
+closed subgroup of `G` with compact quotient `G ⧸ H`, and let the coefficient ring be noetherian.
+Let `f` be a map from the restriction to `H` of a smooth representation `ρ` of `G` to an admissible
 representation of `H`. If `v = 0` whenever `f` vanishes on the whole orbit of `v`, then `ρ` is
 admissible. -/
-theorem IsAdmissible.of_forall_intertwiningMap_apply_eq_zero [IsNoetherianRing A] [IsSmooth ρ]
-    [IsAdmissible σ] (hH : IsClosed (H : Set G)) (f : IntertwiningMap (ρ.comp H.subtype) σ)
-    (hf : ∀ v, (∀ g, f (ρ g v) = 0) → v = 0) : IsAdmissible ρ := by
+theorem IsAdmissible.of_forall_intertwiningMap_apply_eq_zero_imp_eq_zero [IsNoetherianRing A]
+    [IsSmooth ρ] [IsAdmissible σ] (hH : IsClosed (H : Set G))
+    (f : IntertwiningMap (ρ.comp H.subtype) σ) (hf : ∀ v, (∀ g, f (ρ g v) = 0) → v = 0) :
+    IsAdmissible ρ := by
   have := isAdmissible_smoothVectors_coind_of_isClosed σ hH
   refine IsAdmissible.of_injective (W := (σ.coind H.subtype).smoothVectors.toSubmodule)
     f.coindLift.liftSmoothVectors ((injective_iff_map_eq_zero _).2 fun v hv ↦ hf v fun g ↦ ?_)
@@ -106,7 +107,7 @@ theorem IsIrreducible.isAdmissible_of_intertwiningMap_ne_zero {k : Type*} [Field
     (IsIrreducible.injective_or_eq_zero _).resolve_right fun h ↦
       hf <|
       (coindLiftEquiv H.subtype ρ σ).map_eq_zero_iff.1 ((coindLiftEquiv_apply f).trans h)
-  refine .of_forall_intertwiningMap_apply_eq_zero hH f fun v hv ↦ hinj ?_
+  refine .of_forall_intertwiningMap_apply_eq_zero_imp_eq_zero hH f fun v hv ↦ hinj ?_
   ext g
   simpa using hv g
 

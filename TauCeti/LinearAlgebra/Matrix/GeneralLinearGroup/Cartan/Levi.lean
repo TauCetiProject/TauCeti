@@ -66,11 +66,8 @@ private theorem exists_eq_of_mem_leviSubgroup_of_fintype {m α : Type*} [Fintype
   refine ⟨fun i ↦ a (b i) ⟨i, rfl⟩, fun i j hij h ↦ ?_,
     _, blockDiagonalHom_mem_leviSubgroup k, _, blockDiagonalHom_mem_leviSubgroup k', ?_⟩
   · exact (hcast j (b i) hij.symm).trans_le (ha (b i) h)
-  · have hg' : g = blockDiagonalHom K b x := by
-      have h := congrArg (fun y : leviSubgroup b K ↦ ((y : GL m K) : Matrix m m K)) hx
-      refine Units.ext (h.symm.trans ?_)
-      rw [MonoidHom.comp_apply, coe_leviProjection]
-      exact blockDiagonalPart_eq_of_mem_leviSubgroup b (blockDiagonalHom_mem_leviSubgroup x)
+  · rw [MonoidHom.comp_apply, leviProjection_blockDiagonalHom] at hx
+    have hg' : g = blockDiagonalHom K b x := (congrArg Subtype.val hx).symm
     have hx' : x = (fun c ↦ GeneralLinearGroup.map (algebraMap R K) (k c)) *
         (fun c ↦ GeneralLinearGroup.diagonal fun i ↦ π ^ a c i) *
           fun c ↦ GeneralLinearGroup.map (algebraMap R K) (k' c) := funext h
