@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.RootSpace
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.Automorphism
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.TangentVector
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Tangent.Vector
 import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.LinearAlgebra.Dimension.FinrankOne
 

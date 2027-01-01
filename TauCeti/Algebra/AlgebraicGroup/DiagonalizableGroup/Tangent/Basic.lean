@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.Bialgebra.MonoidAlgebra
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.DerivationMap
-import Mathlib.Algebra.MonoidAlgebra.Module
 import TauCeti.Algebra.Module.Equiv.AddMonoidHom
 
 /-!

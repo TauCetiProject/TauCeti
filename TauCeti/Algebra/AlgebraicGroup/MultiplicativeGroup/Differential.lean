@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Differential
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Tangent
-import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
 
 /-!
 # Differentiated actions of cocharacters

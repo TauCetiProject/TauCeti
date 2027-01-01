@@ -177,8 +177,8 @@ theorem powEnd_comp (a b : ℤ) :
 
 /-! ### The character–cocharacter pairing -/
 
-/-- **The character–cocharacter pairing `⟨m, ψ⟩ : ℤ`** of a character `m : M` of `D(M)` with a
-cocharacter `ψ : M →* Multiplicative ℤ`. -/
+/-- Evaluate the exponent map `ψ` at `m` as an integer. For a commutative group `M` this
+is the pairing of the character `m` of `D(M)` with the cocharacter given by `ψ`. -/
 def pairing {M : Type w} [MulOne M] (m : M) (ψ : M →* Multiplicative ℤ) : ℤ :=
   (ψ m).toAdd
 
@@ -189,66 +189,77 @@ theorem pairing_def {M : Type w} [MulOne M] (m : M) (ψ : M →* Multiplicative 
 
 /-- The pairing is additive in the character: `⟨m * m', ψ⟩ = ⟨m, ψ⟩ + ⟨m', ψ⟩`. -/
 @[simp]
-theorem pairing_mul_left (m m' : M) (ψ : M →* Multiplicative ℤ) :
+theorem pairing_mul_left {M : Type w} [MulOne M]
+    (m m' : M) (ψ : M →* Multiplicative ℤ) :
     pairing (m * m') ψ = pairing m ψ + pairing m' ψ := by
   simp only [pairing_def, map_mul, toAdd_mul]
 
 /-- The pairing vanishes on the identity character: `⟨1, ψ⟩ = 0`. -/
 @[simp]
-theorem pairing_one_left (ψ : M →* Multiplicative ℤ) : pairing (1 : M) ψ = 0 := by
+theorem pairing_one_left {M : Type w} [MulOne M]
+    (ψ : M →* Multiplicative ℤ) : pairing (1 : M) ψ = 0 := by
   simp only [pairing_def, map_one, toAdd_one]
 
 /-- The pairing is `ℤ`-linear in the character: `⟨m ^ n, ψ⟩ = n * ⟨m, ψ⟩`. -/
 @[simp]
-theorem pairing_zpow_left (m : M) (n : ℤ) (ψ : M →* Multiplicative ℤ) :
+theorem pairing_zpow_left {M : Type w} [Group M]
+    (m : M) (n : ℤ) (ψ : M →* Multiplicative ℤ) :
     pairing (m ^ n) ψ = n * pairing m ψ := by
   simp only [pairing_def, map_zpow, toAdd_zpow, smul_eq_mul]
 
 /-- The pairing negates under inverting the character: `⟨m⁻¹, ψ⟩ = -⟨m, ψ⟩`. -/
 @[simp]
-theorem pairing_inv_left (m : M) (ψ : M →* Multiplicative ℤ) :
+theorem pairing_inv_left {M : Type w} [Group M]
+    (m : M) (ψ : M →* Multiplicative ℤ) :
     pairing m⁻¹ ψ = -pairing m ψ := by
   simp only [pairing_def, map_inv, toAdd_inv]
 
 /-- The pairing with a quotient of characters: `⟨m / m', ψ⟩ = ⟨m, ψ⟩ - ⟨m', ψ⟩`. -/
 @[simp]
-theorem pairing_div_left (m m' : M) (ψ : M →* Multiplicative ℤ) :
+theorem pairing_div_left {M : Type w} [Group M]
+    (m m' : M) (ψ : M →* Multiplicative ℤ) :
     pairing (m / m') ψ = pairing m ψ - pairing m' ψ := by
   simp only [pairing_def, map_div, toAdd_div]
 
 /-- The pairing with a finite product of characters is the sum of the pairings:
 `⟨∏ i ∈ s, x i, ψ⟩ = ∑ i ∈ s, ⟨x i, ψ⟩`. -/
 @[simp]
-theorem pairing_prod_left {ι : Type*} (s : Finset ι) (x : ι → M) (ψ : M →* Multiplicative ℤ) :
+theorem pairing_prod_left {M : Type w} [CommMonoid M]
+    {ι : Type*} (s : Finset ι) (x : ι → M) (ψ : M →* Multiplicative ℤ) :
     pairing (∏ i ∈ s, x i) ψ = ∑ i ∈ s, pairing (x i) ψ := by
   simp only [pairing_def, map_prod, toAdd_prod]
 
 /-- The pairing is additive in the cocharacter: `⟨m, ψ * ψ'⟩ = ⟨m, ψ⟩ + ⟨m, ψ'⟩`. -/
 @[simp]
-theorem pairing_mul_right (m : M) (ψ ψ' : M →* Multiplicative ℤ) :
+theorem pairing_mul_right {M : Type w} [MulOneClass M]
+    (m : M) (ψ ψ' : M →* Multiplicative ℤ) :
     pairing m (ψ * ψ') = pairing m ψ + pairing m ψ' := by
   simp only [pairing_def, mul_apply, toAdd_mul]
 
 /-- The pairing negates under inverting the cocharacter: `⟨m, ψ⁻¹⟩ = -⟨m, ψ⟩`. -/
 @[simp]
-theorem pairing_inv_right (m : M) (ψ : M →* Multiplicative ℤ) :
+theorem pairing_inv_right {M : Type w} [MulOneClass M]
+    (m : M) (ψ : M →* Multiplicative ℤ) :
     pairing m ψ⁻¹ = -pairing m ψ := by
   simp only [pairing_def, inv_apply, toAdd_inv]
 
 /-- The pairing is `ℤ`-linear in the cocharacter: `⟨m, ψ ^ n⟩ = n * ⟨m, ψ⟩`. -/
 @[simp]
-theorem pairing_zpow_right (m : M) (ψ : M →* Multiplicative ℤ) (n : ℤ) :
+theorem pairing_zpow_right {M : Type w} [MulOneClass M]
+    (m : M) (ψ : M →* Multiplicative ℤ) (n : ℤ) :
     pairing m (ψ ^ n) = n * pairing m ψ := by
   simp only [pairing_def, pow_apply, toAdd_zpow, smul_eq_mul]
 
 /-- The pairing vanishes on the identity cocharacter: `⟨m, 1⟩ = 0`. -/
 @[simp]
-theorem pairing_one_right (m : M) : pairing m (1 : M →* Multiplicative ℤ) = 0 := by
+theorem pairing_one_right {M : Type w} [MulOneClass M]
+    (m : M) : pairing m (1 : M →* Multiplicative ℤ) = 0 := by
   simp only [pairing_def, one_apply, toAdd_one]
 
 /-- The pairing with a product of cocharacters: `⟨m, ∏ i ∈ s, ψ i⟩ = ∑ i ∈ s, ⟨m, ψ i⟩`. -/
 @[simp]
-theorem pairing_prod_right {ι : Type*} (m : M) (s : Finset ι) (ψ : ι → M →* Multiplicative ℤ) :
+theorem pairing_prod_right {M : Type w} [MulOneClass M]
+    {ι : Type*} (m : M) (s : Finset ι) (ψ : ι → M →* Multiplicative ℤ) :
     pairing m (∏ i ∈ s, ψ i) = ∑ i ∈ s, pairing m (ψ i) := by
   simp [pairing_def, toAdd_prod]
 

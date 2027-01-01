@@ -7,12 +7,10 @@ module
 
 public import Mathlib.Algebra.Group.Hom.Instances
 public import Mathlib.Algebra.NoZeroSMulDivisors.Defs
-public import Mathlib.Basic.Finite.Defs
 public import Mathlib.Data.Finset.Card
 public import Mathlib.Data.Nat.Factorial.Basic
 import Mathlib.Basic.Finite.Prod
 import Mathlib.Data.Fintype.Pigeonhole
-import Mathlib.Data.Set.Finite.Basic
 import Mathlib.GroupTheory.MonoidLocalization.GrothendieckGroup
 
 /-!
