@@ -29,20 +29,21 @@ small, and then so can the conditional entropy `H(η | b)`
 the bound `h(T, join_N ξ) ≤ h(T, ξ)` of `TauCeti.partitionEntropyRate_iteratedPartitionLabel_le`,
 and the finite-partition formula `TauCeti.measureEntropy_eq_iSup_fin` then give the theorem.
 
-The approximation and the rate bound hold for any increasing sequence of labels whose σ-algebras
-generate (`TauCeti.exists_measure_ne_comp_le_of_monotone`,
+The approximation, for a finite measure, and the rate bound, for an invariant probability measure,
+hold for any increasing sequence of labels whose σ-algebras generate
+(`TauCeti.exists_measure_ne_comp_le_of_monotone`,
 `TauCeti.partitionEntropyRate_le_of_monotone_comap`); the two-sided theorem in
 `TauCeti/Dynamics/Ergodic/MeasureEntropy/TwoSidedGenerator.lean` applies them to windows.
 
 ## Main results
 
-* `TauCeti.exists_measure_ne_comp_le_of_monotone`: approximation through increasing
-  generating labels.
-* `TauCeti.exists_measure_ne_comp_iteratedPartitionLabel_le`: for a one-sided generator `ξ`, every
-  measurable finite label agrees, outside a set of small measure, with a label factoring through an
-  itinerary of `ξ`.
+* `TauCeti.exists_measure_ne_comp_le_of_monotone`: for a finite measure, approximation of a
+  measurable label with values in a nonempty finite type through increasing generating labels.
+* `TauCeti.exists_measure_ne_comp_iteratedPartitionLabel_le`: for a finite measure and a one-sided
+  generator `ξ`, every measurable label with values in a nonempty finite type agrees, outside a set
+  of small measure, with a label factoring through an itinerary of `ξ`.
 * `TauCeti.partitionEntropyRate_le_of_generator`: `h(T, η) ≤ h(T, ξ)` for every measurable finite
-  label `η` and one-sided generator `ξ`.
+  label `η` and countable one-sided generator `ξ`, when `T` preserves a probability measure.
 * `TauCeti.measureEntropy_eq_partitionEntropyRate_of_generator`: the Kolmogorov–Sinai theorem
   for one-sided generators.
 
@@ -62,10 +63,11 @@ namespace TauCeti
 
 variable {X ι κ : Type*} {mX : MeasurableSpace X} {μ : Measure X} {T : X → X}
 
-/-- **Approximation through an increasing sequence of labels.** Let `ζ N` be measurable labels
-whose σ-algebras increase and generate the σ-algebra of `X` modulo `μ`-null sets. Every measurable
-label `η` into a finite type is approximated by labels factoring through some `ζ N`: for `ε > 0`
-there are `N` and `g` with `μ {η ≠ g ∘ ζ N} ≤ card κ * ε`. -/
+/-- **Approximation through an increasing sequence of labels.** Let `μ` be a finite measure, and let
+`ζ N` be measurable labels whose σ-algebras increase and generate the σ-algebra of `X` modulo
+`μ`-null sets. Every measurable label `η` into a nonempty finite type `κ` with measurable singletons
+is approximated by labels factoring through some `ζ N`: for `ε > 0` there are `N` and `g` with
+`μ {η ≠ g ∘ ζ N} ≤ card κ * ε`. -/
 theorem exists_measure_ne_comp_le_of_monotone [IsFiniteMeasure μ] {α : ℕ → Type*}
     [∀ N, MeasurableSpace (α N)] {ζ : ∀ N, X → α N} (hζ : ∀ N, Measurable (ζ N))
     (hmono : Monotone fun N ↦ MeasurableSpace.comap (ζ N) inferInstance)
@@ -83,10 +85,11 @@ theorem exists_measure_ne_comp_le_of_monotone [IsFiniteMeasure μ] {α : ℕ →
   refine ⟨N, Function.extend (ζ N) b fun _ ↦ Classical.arbitrary κ, ?_⟩
   simpa only [hbm.factorsThrough.extend_apply] using hlt
 
-/-- **Approximation through itineraries.** Let `ξ` be a measurable label whose shifted
-labels `ξ ∘ T^[k]` generate the σ-algebra of `X` modulo `μ`-null sets. Every measurable label `η`
-into a finite type is approximated by labels factoring through an itinerary of `ξ`: for `ε > 0`
-there are `N` and `g` with `μ {η ≠ g ∘ join_N ξ} ≤ card κ * ε`. -/
+/-- **Approximation through itineraries.** Let `μ` be a finite measure, `T` a measurable map, and
+`ξ` a measurable label whose shifted labels `ξ ∘ T^[k]` generate the σ-algebra of `X` modulo
+`μ`-null sets. Every measurable label `η` into a nonempty finite type `κ` with measurable singletons
+is approximated by labels factoring through an itinerary of `ξ`: for `ε > 0` there are `N` and `g`
+with `μ {η ≠ g ∘ join_N ξ} ≤ card κ * ε`. -/
 theorem exists_measure_ne_comp_iteratedPartitionLabel_le [IsFiniteMeasure μ] (hT : Measurable T)
     [MeasurableSpace ι] {ξ : X → ι} (hξ : Measurable ξ)
     (hgen : ∀ s : Set X, MeasurableSet s → ∃ t : Set X,
@@ -100,7 +103,8 @@ theorem exists_measure_ne_comp_iteratedPartitionLabel_le [IsFiniteMeasure μ] (h
     (fun s hs ↦ (hgen s hs).imp fun _ ht ↦
       ⟨iSup_comap_iterate_le_iSup_comap_iteratedPartitionLabel T ξ _ ht.1, ht.2⟩) hη hε
 
-/-- The entropy rate of a measurable finite label is at most that of a one-sided generator. -/
+/-- For a map preserving a probability measure, the entropy rate of a measurable finite label is at
+most that of a measurable countable label that is a one-sided generator. -/
 theorem partitionEntropyRate_le_of_generator [IsProbabilityMeasure μ]
     (hT : MeasurePreserving T μ μ) [Countable ι] [MeasurableSpace ι] [MeasurableSingletonClass ι]
     {ξ : X → ι} (hξ : Measurable ξ)
