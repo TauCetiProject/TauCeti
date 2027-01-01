@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Orientation.Euclidean.Basic
 public import TauCeti.Geometry.Manifold.Orientation.Quotient
 public import TauCeti.Geometry.Manifold.Riemannian.FlatTorus.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.Isometry.OrientedJacobian
 
 /-!
 # The orientation of the flat torus
@@ -29,6 +30,7 @@ compact oriented Riemannian manifold, on which Hodge theory applies.
 ## Main results
 
 * `TauCeti.FlatTorus.isOrientationPreservingAt_mk`: the projection preserves orientation.
+* `TauCeti.FlatTorus.orientedJacobian_mfderiv_mk`: the projection has oriented Jacobian one.
 * `TauCeti.FlatTorus.orientationAt_orientation`: the standard basis is positive at every point.
 -/
 
@@ -36,7 +38,7 @@ public section
 
 noncomputable section
 
-open TauCeti.Manifold.Orientation
+open Bundle TauCeti.Manifold.Orientation
 open scoped Manifold
 
 namespace TauCeti
@@ -66,6 +68,14 @@ theorem isOrientationPreservingAt_mk (x : ℝ^n) :
     IsOrientationPreservingAt (euclideanSpace n) (orientation n) mk x := by
   rw [show (mk : (ℝ^n) → FlatTorus n) = _ from funext mk_def]
   exact isOrientationPreservingAt_addQuotientMk _ _ x
+
+/-- The projection `ℝⁿ → ℝⁿ / ℤⁿ` has oriented Jacobian one at every point. -/
+theorem orientedJacobian_mfderiv_mk (x : ℝ^n) :
+    letI := (euclideanSpace n).fact_finrank_tangentSpace x
+    letI := (orientation n).fact_finrank_tangentSpace (mk x)
+    ((euclideanSpace n).orientationAt x).orientedJacobian ((orientation n).orientationAt (mk x))
+      (mfderiv 𝓘(ℝ, ℝ^n) 𝓘(ℝ, ℝ^n) mk x).toLinearMap = 1 :=
+  isLocalRiemannianIsometry_mk.orientedJacobian_mfderiv_eq_one (isOrientationPreservingAt_mk x)
 
 /-- At every point of the flat torus, whose tangent spaces are `ℝⁿ`, the standard orientation is
 the orientation of the standard basis. -/

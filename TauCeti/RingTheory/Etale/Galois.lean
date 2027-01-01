@@ -9,14 +9,17 @@ public import Mathlib.CategoryTheory.Action.Concrete
 public import Mathlib.CategoryTheory.Galois.ContAction
 public import Mathlib.FieldTheory.KrullTopology
 public import Mathlib.RingTheory.Etale.Finite
+public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Embeddings
 public import TauCeti.RingTheory.TotallySplit
 import Mathlib.FieldTheory.Galois.Infinite
 import TauCeti.Algebra.Algebra.Pi
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 import TauCeti.Algebra.TensorProduct.Galois
+import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 import TauCeti.FieldTheory.Normal.Embeddings
 import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.FieldTheory.KrullTopology
+import TauCeti.FieldTheory.Separable.Closure
 import TauCeti.RingTheory.Etale.Field
 
 /-!
@@ -93,6 +96,8 @@ theory, the `Ω`-valued points of a finite product of fields are the points of i
 * `TauCeti.exists_mulActionHom_algHom_bijective`: for a Galois extension `Ω/K`, every finite
   `Gal(Ω/K)`-set with open stabilizers is equivariantly the set of `Ω`-valued points of a finite
   étale `K`-algebra.
+* `TauCeti.exists_mulActionHom_algHom_algebraicClosure_bijective`: the same for the action of
+  `Field.absoluteGaloisGroup K` on points in the algebraic closure, over any field `K`.
 * `TauCeti.essSurj_galoisFiber`: for a Galois extension `Ω/K`, `galoisFiber K Ω` is essentially
   surjective.
 * `TauCeti.isEquivalence_galoisFiber`: for a separable closure `Ω` of `K`, `galoisFiber K Ω` is an
@@ -461,6 +466,33 @@ theorem exists_mulActionHom_algHom_bijective [IsGalois K Ω] [Finite X]
   exact ⟨GaloisSetAlgebra K Ω X, _, _, inferInstance, inferInstance,
     ⟨galoisSetPoint K Ω X, galoisSetPoint_smul⟩, galoisSetPoint_injective hC,
     galoisSetPoint_surjective⟩
+
+/-- **Every finite set with an action of the absolute Galois group and open stabilizers is the set
+of points of a finite étale algebra in an algebraic closure.** The field `K` need not be perfect:
+the points of a finite étale algebra lie in the separable closure. This is
+`TauCeti.exists_mulActionHom_algHom_bijective` read through the identification
+`TauCeti.absoluteGaloisGroupRestrictEquiv` of the Galois groups of the two closures. -/
+theorem exists_mulActionHom_algHom_algebraicClosure_bijective {K : Type v} [Field K] {X : Type w}
+    [MulAction (Field.absoluteGaloisGroup K) X] [Finite X]
+    (hX : ∀ x : X, IsOpen (stabilizer (Field.absoluteGaloisGroup K) x :
+      Set (Field.absoluteGaloisGroup K))) :
+    ∃ (A : Type (max v w)) (_ : CommRing A) (_ : Algebra K A) (_ : Algebra.Etale K A)
+      (_ : Module.Finite K A)
+      (f : X →[Field.absoluteGaloisGroup K] (A →ₐ[K] AlgebraicClosure K)),
+      Function.Bijective f := by
+  let e := absoluteGaloisGroupRestrictEquiv K
+  let _ : MulAction Gal(SeparableClosure K/K) X := .compHom X e.symm.toMonoidHom
+  have hsmul (σ : Field.absoluteGaloisGroup K) (x : X) : e σ • x = σ • x :=
+    congrArg (· • x) (e.symm_apply_apply σ)
+  obtain ⟨A, _, _, _, _, f, hf⟩ := exists_mulActionHom_algHom_bijective
+    (K := K) (Ω := SeparableClosure K) (X := X) fun x ↦ (hX x).preimage e.symm.continuous
+  have : Algebra.IsSeparable K A := Algebra.FormallyUnramified.isSeparable' K A
+  refine ⟨A, _, _, inferInstance, inferInstance,
+    ⟨fun x ↦ separableClosure.algHomEquiv (f x), fun σ x ↦ AlgHom.ext fun a ↦ ?_⟩,
+    separableClosure.algHomEquiv.bijective.comp hf⟩
+  simp only [← hsmul, f.map_smul, AlgHom.separableClosureAlgHomEquiv_apply_apply,
+    AlgEquiv.smul_algHom_apply, id_eq, Field.absoluteGaloisGroup.smul_algHom_apply]
+  exact coe_absoluteGaloisGroupRestrictEquiv_apply K σ (f x a)
 
 end EssSurj
 

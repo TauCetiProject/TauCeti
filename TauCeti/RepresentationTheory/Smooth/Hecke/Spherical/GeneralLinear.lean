@@ -8,14 +8,17 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.NumberTheory.LocalField.Basic
 public import TauCeti.Algebra.GroupAction.DiagonalOrbits
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.TitsSystem
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 public import TauCeti.RepresentationTheory.HeckeAlgebra.Level
 public import TauCeti.RepresentationTheory.Smooth.Basic
+public import TauCeti.RepresentationTheory.Smooth.GeneralizedSteinberg
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 import TauCeti.NumberTheory.HeckeRing.Commensurated
 import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
 import TauCeti.NumberTheory.HeckeRing.GLn.Topology
 import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
+import TauCeti.NumberTheory.LocalField.ParabolicQuotient
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.RepresentationTheory.Smooth.Hecke.Spherical.Basic
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
@@ -46,6 +49,10 @@ invertible pro-order, when the Hecke algebra of level `GL_n(R)` is commutative. 
 instance when `R` is a compact open valuation subring of `F`
 (`ValuationSubring.isMulCommutative_heckeAlgebraLevel_integralGL`).
 
+Over a commutative ring in which `GL_n(𝒪)` has invertible pro-order, the generalized Steinberg
+representations of `GL_n(F)`, other than the trivial one, have no nonzero `GL_n(𝒪)`-invariants,
+since `GL_n(𝒪)` is transitive on the flag varieties.
+
 ## Main results
 
 * `HeckeRing.GLn.finrank_invariants_integralGL_le_one`,
@@ -58,6 +65,9 @@ instance when `R` is a compact open valuation subring of `F`
 * `Representation.rank_spherical_le_one_of_uncountable`: over an uncountable field, the bound
   without admissibility; `Representation.finrank_spherical_eq_one_of_uncountable`: the invariants
   are a line if they are nonzero, and smoothness need not be assumed.
+* `TauCeti.invariants_integralGL_generalizedSteinberg_eq_bot`: over a commutative ring in
+  which `GL_n(𝒪)` has invertible pro-order, the generalized Steinberg representation of a set of
+  simple reflections, not all of them, has no nonzero `GL_n(𝒪)`-invariants.
 
 ## References
 
@@ -161,3 +171,24 @@ theorem finrank_spherical_eq_one_of_uncountable [Uncountable k]
     (valuation F).isOpen_integer.isOpenEmbedding_subtypeVal (hasUnitProOrder_of_algebra ℚ) h
 
 end Representation
+
+namespace TauCeti
+
+/-- **Generalized Steinberg representations have no spherical vector.** Let `M` be a module over a
+commutative ring `R` in which `GL_{n+1}(𝒪[F])` has invertible pro-order. For a proper subset `J` of
+the simple reflections of `GL_{n+1}(F)`, the representation `Sp_J(M)` has no nonzero
+`GL_{n+1}(𝒪[F])`-fixed vector. -/
+theorem invariants_integralGL_generalizedSteinberg_eq_bot {F : Type*} [Field F]
+    [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F] {R M : Type*} [CommRing R]
+    [AddCommGroup M] [Module R M] {n : ℕ} {J : Set (glTitsSystem F n).simple} (hJ : J ≠ Set.univ)
+    (hK : HasUnitProOrder R (integralGL 𝒪[F] F (Fin (n + 1)))) :
+    invariants (((glTitsSystem F n).generalizedSteinberg R M J).comp
+      (integralGL 𝒪[F] F (Fin (n + 1))).subtype) = ⊥ := by
+  refine TitsSystem.invariants_generalizedSteinberg_eq_bot hJ hK
+    (Set.eq_univ_of_forall fun g ↦ ?_)
+  obtain ⟨a, ha, p, hp, rfl⟩ := exists_mem_integralGL_mul_mem_blockTriangularGroup id g
+  rw [blockTriangularGroup_eq_upperTriangularGroup_of_strictMono strictMono_id,
+    ← glTitsSystem_subgroupB] at hp
+  exact Set.mul_mem_mul ha ((glTitsSystem F n).subgroupB_le_standardParabolic J hp)
+
+end TauCeti
