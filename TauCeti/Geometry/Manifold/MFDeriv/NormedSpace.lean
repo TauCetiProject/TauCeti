@@ -71,6 +71,8 @@ with `F`. The canonical identification relates their vanishing, injectivity and 
   of a component of a map into a product of normed spaces is that component of the derivative.
 * `TauCeti.mvfderiv_apply`: the derivative of a component of a function into a finite product is
   the component of its derivative, and `TauCeti.mvfderiv_apply_apply` is its evaluated form.
+* `TauCeti.mvfderiv_of_notMem_tsupport`: the derivative of a function vanishes off its topological
+  support.
 * `mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply`,
   `mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply`: evaluating `mvfderiv` is evaluating
   `mfderiv` and applying the canonical tangent-space identification, with both sides of one type.
@@ -238,14 +240,19 @@ theorem _root_.Filter.EventuallyEq.mvfderiv_eq {f₁ f : M → F} {x : M} (hf : 
   -- `tangentSpaceCast` identifies two tangent spaces of `F`, both of which are `F` itself.
   rfl
 
+/-- The derivative of a vector-valued function vanishes off its topological support: the manifold
+version of `fderiv_of_notMem_tsupport`. -/
+theorem mvfderiv_of_notMem_tsupport {f : M → F} {x : M} (hx : x ∉ tsupport f) :
+    mvfderiv I f x = 0 :=
+  (notMem_tsupport_iff_eventuallyEq.1 hx).mvfderiv_eq.trans mvfderiv_zero
+
 /-- The support of the derivative of a vector-valued function along a vector field lies in the
 support of the function: the manifold version of `tsupport_fderiv_apply_subset`. -/
 theorem tsupport_mvfderiv_apply_subset (f : M → F) (V : ∀ x, TangentSpace I x) :
     tsupport (fun x ↦ mvfderiv I f x (V x)) ⊆ tsupport f := by
   refine closure_minimal (fun x hx ↦ ?_) (isClosed_tsupport _)
   by_contra h
-  have hf : f =ᶠ[𝓝 x] fun _ ↦ 0 := notMem_tsupport_iff_eventuallyEq.1 h
-  rw [Function.mem_support, hf.mvfderiv_eq, mvfderiv_const, zero_apply] at hx
+  rw [Function.mem_support, mvfderiv_of_notMem_tsupport h, zero_apply] at hx
   exact hx rfl
 
 /-- A map into the model space with the germ of the extended chart at `x` has the identity as
