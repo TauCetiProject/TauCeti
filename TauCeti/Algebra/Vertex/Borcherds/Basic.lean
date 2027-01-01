@@ -24,7 +24,8 @@ commutator and iterate formulas and the state-level Borcherds identity.
 
 * `TauCeti.FormalVertexAxioms.lie_ncoeff_field_eq_sum`: the Borcherds commutator formula
   `⁅a₍ₘ₎, b₍ₙ₎⁆ = ∑_{j < N} (m choose j) (a₍ⱼ₎ b)₍ₘ₊ₙ₋ⱼ₎`, its form
-  `TauCeti.FormalVertexAxioms.lie_ncoeff_natCast_field` for `m : ℕ`, its `m = 0` specialization
+  `TauCeti.FormalVertexAxioms.lie_ncoeff_natCast_field` for `m : ℕ`, also applied to a state
+  (`TauCeti.FormalVertexAxioms.ncoeff_natCast_field_ncoeff_apply`), its `m = 0` specialization
   `TauCeti.FormalVertexAxioms.lie_ncoeff_zero_field` (`⁅a₍₀₎, b₍ₙ₎⁆ = (a₍₀₎ b)₍ₙ₎`), and the
   derivation identity `TauCeti.FormalVertexAxioms.ncoeff_zero_field_ncoeff_apply`.
 * `TauCeti.FormalVertexAxioms.ncoeff_field_ncoeff_apply_apply_eq_sum`: the Borcherds iterate
@@ -92,6 +93,17 @@ theorem lie_ncoeff_zero_field [HasUniqueDiv V] (a b : V) (n : ℤ) :
     ⁅(A.field a)[[0]], (A.field b)[[n]]⁆ = (A.field (((A.field a)[[0]]) b))[[n]] := by
   simpa using A.lie_ncoeff_natCast_field a b 0 n
 
+/-- **The commutator formula for a nonnegative mode**, applied to a state: for `m : ℕ`,
+`a₍ₘ₎ (b₍ₙ₎ c) = b₍ₙ₎ (a₍ₘ₎ c) + ∑_{j ≤ m} (m choose j) (a₍ⱼ₎ b)₍ₘ₊ₙ₋ⱼ₎ c`. -/
+theorem ncoeff_natCast_field_ncoeff_apply [HasUniqueDiv V] (a b c : V) (m : ℕ) (n : ℤ) :
+    ((A.field a)[[(m : ℤ)]]) (((A.field b)[[n]]) c) =
+      ((A.field b)[[n]]) (((A.field a)[[(m : ℤ)]]) c) +
+        ∑ j ∈ range (m + 1),
+          m.choose j • ((A.field (((A.field a)[[(j : ℤ)]]) b))[[m + n - j]]) c := by
+  have h := LinearMap.congr_fun (A.lie_ncoeff_natCast_field a b m n) c
+  simpa only [Ring.lie_def, LinearMap.sub_apply, mul_apply_eq_comp, LinearMap.sum_apply,
+    LinearMap.smul_apply, sub_eq_iff_eq_add'] using h
+
 /-- The `0`-th mode `a₍₀₎` is a derivation of every `n`-th product (`n : ℤ`):
 `a₍₀₎ (b₍ₙ₎ c) = (a₍₀₎ b)₍ₙ₎ c + b₍ₙ₎ (a₍₀₎ c)`. At `n = 0` this is the Leibniz identity for
 `₍₀₎`. -/
@@ -99,9 +111,7 @@ theorem ncoeff_zero_field_ncoeff_apply [HasUniqueDiv V] (a b c : V) (n : ℤ) :
     ((A.field a)[[0]]) (((A.field b)[[n]]) c) =
       ((A.field (((A.field a)[[0]]) b))[[n]]) c +
         ((A.field b)[[n]]) (((A.field a)[[0]]) c) := by
-  have h := LinearMap.congr_fun (A.lie_ncoeff_zero_field a b n) c
-  rwa [Ring.lie_def, LinearMap.sub_apply, mul_apply_eq_comp, mul_apply_eq_comp,
-    sub_eq_iff_eq_add] at h
+  simpa [add_comm] using A.ncoeff_natCast_field_ncoeff_apply a b c 0 n
 
 /-- **Borcherds iterate formula.** Mode expansion of `((a₍ₙ₎ b)₍q₎) c` for any `n, q : ℤ`. -/
 theorem ncoeff_field_ncoeff_apply_apply_eq_sum [HasUniqueDiv V] (a b c : V) (n q : ℤ) {K : ℕ}

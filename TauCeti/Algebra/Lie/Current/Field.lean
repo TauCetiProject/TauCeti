@@ -231,7 +231,8 @@ include hσc in
 private theorem mul_sub_mul_eq_add_smul_algebraMap (u v : currentAlgebra R L) :
     σ u * σ v - σ v * σ u =
       σ ⁅u, v⁆ + residuePairing R L Φ u v • algebraMap R (Module.End R M) a := by
-  rw [hσc, mul_comm, map_mul, Algebra.smul_def]
+  simp only [hσc, Algebra.algebraMap_eq_smul_one]
+  module
 
 include hσc in
 /-- **The commutator formula.** If `σ` satisfies the commutator relations of the residue central
@@ -242,8 +243,9 @@ theorem ncoeff_currentField_mul_sub_mul (x y : L) (m n : ℤ) :
         (currentField σ hσ y)[[n]] * (currentField σ hσ x)[[m]] =
       (currentField σ hσ ⁅x, y⁆)[[m + n]] +
         algebraMap R (Module.End R M) (if m + n = 0 then a * n * Φ x y else 0) := by
-  rw [ncoeff_currentField_mul_sub_mul_of_operator Φ hσ (mul_sub_mul_eq_add_smul_algebraMap Φ a hσc),
-    Algebra.smul_def, ← map_mul, ite_mul, zero_mul, mul_right_comm, mul_comm _ a, mul_assoc]
+  rw [ncoeff_currentField_mul_sub_mul_of_operator Φ hσ (mul_sub_mul_eq_add_smul_algebraMap Φ a hσc)]
+  simp only [Algebra.algebraMap_eq_smul_one]
+  split_ifs <;> module
 
 include hσc in
 /-- **Locality.** If `σ` satisfies the commutator relations of a residue central extension, then

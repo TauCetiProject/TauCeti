@@ -41,7 +41,8 @@ is needed: for instance, if `Φ = 0` and `R` is nontrivial, the currents do not 
   and
   `TauCeti.CurrentAlgebra.universalVacuumFormalVertexAxioms_field_universalCentralAction_vacuum`:
   the fields of the states `x₋₁|0⟩` and `K|0⟩`.
-* `TauCeti.CurrentAlgebra.adjoin_universalVacuum_eq_top`: these states generate the vertex algebra.
+* `TauCeti.CurrentAlgebra.adjoin_current_centralAction_universalVacuum_eq_top`: these states
+  generate the vertex algebra.
 
 ## References
 
@@ -184,6 +185,7 @@ def universalVacuumTranslation : Module.End R (UniversalVacuumModule Φ hΦ hΦs
     (Submodule.Quotient.restrictScalarsEquiv R J₀).symm.toLinearMap
 
 /-- Translation sends `x |0⟩` to `δ(x) |0⟩`, for the derivation `δ` of `U(ĝ)` lifting `-d/dt`. -/
+@[simp]
 theorem universalVacuumTranslation_smul_universalVacuum (x : UE) :
     universalVacuumTranslation Φ hΦ hΦs (x • universalVacuum Φ hΦ hΦs) =
       δ x • universalVacuum Φ hΦ hΦs := by
@@ -241,7 +243,8 @@ theorem ncoeff_currentField_universalVacuum_eq_zero (x : L) {n : ℤ} (hn : 0 �
 
 /-- **The vacuum generates the vacuum module of universal level** under the modes of the currents
 and the central element. -/
-theorem eq_top_of_universalVacuum_mem {S : Submodule R (UniversalVacuumModule Φ hΦ hΦs)}
+theorem eq_top_of_universalVacuum_mem_of_forall_ncoeff_currentField_apply_mem
+    {S : Submodule R (UniversalVacuumModule Φ hΦ hΦs)}
     (hvac : universalVacuum Φ hΦ hΦs ∈ S)
     (hJ : ∀ (x : L) (n : ℤ), ∀ v ∈ S, ((J x)[[n]]) v ∈ S)
     (hK : ∀ v ∈ S, universalCentralAction Φ hΦ hΦs v ∈ S) : S = ⊤ := by
@@ -273,28 +276,16 @@ local notation "𝓕" => (Sum.elim J fun _ : Unit ↦ κ)
 private theorem lie_universalVacuumTranslation_ncoeff_generatingField (i : L ⊕ Unit) (n : ℤ) :
     ⁅universalVacuumTranslation Φ hΦ hΦs, (𝓕 i)[[n]]⁆ = (derivative (𝓕 i))[[n]] := by
   obtain x | _ := i
-  · rw [Sum.elim_inl, ncoeff_currentField,
-      lie_universalVacuumTranslation_universalCurrentAction, ncoeff_derivative,
-      ncoeff_currentField, vectorFieldDerivation_neg, LieDerivation.neg_apply,
-      vectorFieldDerivation_one_single_tmul, map_neg, map_zsmul, neg_smul]
-  · rw [Sum.elim_inr, ncoeff_derivative, ncoeff_comp, ncoeff_comp, ncoeff_idField, ncoeff_idField]
+  · simp only [Sum.elim_inl, ncoeff_currentField, ncoeff_derivative,
+      lie_universalVacuumTranslation_universalCurrentAction, vectorFieldDerivation_neg,
+      LieDerivation.neg_apply, vectorFieldDerivation_one_single_tmul, map_neg, map_zsmul, neg_smul]
+  · simp only [Sum.elim_inr, ncoeff_derivative, ncoeff_idField_comp]
     rcases eq_or_ne n (-1) with rfl | hn
     · simpa [Ring.lie_def, sub_eq_zero] using
         commute_universalCentralAction_universalVacuumTranslation.eq.symm
     · rcases eq_or_ne n 0 with rfl | h₀
       · simp [Ring.lie_def]
       · simp [Ring.lie_def, hn, h₀]
-
-/-- The constant field of the central element is local of order `0` with every field whose modes
-commute with the central element. -/
-private theorem isLocalOfOrder_centralField
-    {B : VertexOperator R (UniversalVacuumModule Φ hΦ hΦs)}
-    (hB : ∀ n, Commute (universalCentralAction Φ hΦ hΦs) (B[[n]])) :
-    VertexOperator.IsLocalOfOrder κ B 0 :=
-  isLocalOfOrder_zero_iff.2 fun m n ↦ by
-    rw [ncoeff_comp, ncoeff_idField]
-    split_ifs
-    exacts [(Commute.one_left _).mul_left (hB n), by simp]
 
 /-- The generating fields are mutually local. -/
 private theorem exists_isLocalOfOrder_generatingField (i j : L ⊕ Unit) :
@@ -304,10 +295,10 @@ private theorem exists_isLocalOfOrder_generatingField (i j : L ⊕ Unit) :
     exact commute_universalCentralAction_universalCurrentAction _
   obtain x | _ := i <;> obtain y | _ := j
   · exact ⟨2, isLocalOfOrder_currentField_of_operator Φ _ universalCurrentAction_mul_sub_mul x y⟩
-  · exact ⟨0, (isLocalOfOrder_centralField (hJ x)).symm⟩
-  · exact ⟨0, isLocalOfOrder_centralField (hJ y)⟩
-  · refine ⟨0, isLocalOfOrder_centralField fun n ↦ ?_⟩
-    rw [Sum.elim_inr, ncoeff_comp, ncoeff_idField]
+  · exact ⟨0, (isLocalOfOrder_idField_comp (hJ x)).symm⟩
+  · exact ⟨0, isLocalOfOrder_idField_comp (hJ y)⟩
+  · refine ⟨0, isLocalOfOrder_idField_comp fun n ↦ ?_⟩
+    rw [Sum.elim_inr, ncoeff_idField_comp]
     split_ifs <;> simp
 
 variable [HasUniqueDiv (UniversalVacuumModule Φ hΦ hΦs)]
@@ -321,8 +312,8 @@ def universalVacuumFormalVertexAxioms :
   FormalVertexAxioms.ofGeneratingFields (F := 𝓕) universalVacuumTranslation_universalVacuum
     lie_universalVacuumTranslation_ncoeff_generatingField
     exists_isLocalOfOrder_generatingField
-    (fun S hvac hS ↦ eq_top_of_universalVacuum_mem hvac (fun x ↦ hS (.inl x)) fun v hv ↦ by
-      simpa [ncoeff_comp] using hS (.inr ()) (-1) v hv)
+    (fun S hvac hS ↦ eq_top_of_universalVacuum_mem_of_forall_ncoeff_currentField_apply_mem hvac
+      (fun x ↦ hS (.inl x)) fun v hv ↦ by simpa using hS (.inr ()) (-1) v hv)
 
 /-- The vacuum of the vertex algebra of universal level is the vacuum vector. -/
 @[simp]
@@ -337,6 +328,8 @@ theorem universalVacuumFormalVertexAxioms_translation :
       universalVacuumTranslation Φ hΦ hΦs :=
   FormalVertexAxioms.ofGeneratingFields_translation ..
 
+-- Not a simp lemma: the simp normal form of a mode `J^x[[n]]` is the action of its current
+-- (`ncoeff_currentField`).
 /-- The field of the state `x₋₁|0⟩` is the current field `J^x(z)`. -/
 theorem universalVacuumFormalVertexAxioms_field_ncoeff_currentField_vacuum (x : L) :
     (universalVacuumFormalVertexAxioms Φ hΦ hΦs).field
@@ -353,10 +346,10 @@ theorem universalVacuumFormalVertexAxioms_field_universalCentralAction_vacuum :
       ((ncoeff κ (-1)) (universalVacuum Φ hΦ hΦs)) = κ :=
     FormalVertexAxioms.ofGeneratingFields_field_ncoeff_neg_one_apply_vacuum
       (F := 𝓕) _ _ _ _ (.inr ())
-  simpa [ncoeff_comp] using h
+  simpa using h
 
 /-- The states `x₋₁|0⟩` and `K|0⟩` generate the vertex algebra of universal level. -/
-theorem adjoin_universalVacuum_eq_top :
+theorem adjoin_current_centralAction_universalVacuum_eq_top :
     adjoin (universalVacuumFormalVertexAxioms Φ hΦ hΦs)
       (insert (universalCentralAction Φ hΦ hΦs (universalVacuum Φ hΦ hΦs))
         (Set.range fun x : L ↦ ((J x)[[-1]]) (universalVacuum Φ hΦ hΦs))) = ⊤ := by
@@ -364,12 +357,12 @@ theorem adjoin_universalVacuum_eq_top :
     (insert (universalCentralAction Φ hΦ hΦs (universalVacuum Φ hΦ hΦs))
       (Set.range fun x : L ↦ ((J x)[[-1]]) (universalVacuum Φ hΦ hΦs)))
   apply FormalVertexAxioms.VertexSubalgebra.toSubmodule_injective
-  refine eq_top_of_universalVacuum_mem (by simpa using S.vacuum_mem) (fun x n v hv ↦ ?_)
-    fun v hv ↦ ?_
+  refine eq_top_of_universalVacuum_mem_of_forall_ncoeff_currentField_apply_mem
+    (by simpa using S.vacuum_mem) (fun x n v hv ↦ ?_) fun v hv ↦ ?_
   · rw [← universalVacuumFormalVertexAxioms_field_ncoeff_currentField_vacuum x]
     exact S.ncoeff_field_apply_mem n (subset_adjoin _ (.inr ⟨x, rfl⟩)) hv
   · have h := S.ncoeff_field_apply_mem (-1) (subset_adjoin _ (Set.mem_insert _ _)) hv
-    simpa [ncoeff_comp] using h
+    simpa using h
 
 omit [HasUniqueDiv (UniversalVacuumModule Φ hΦ hΦs)] in
 /-- Over a `ℚ`-algebra the vacuum module of universal level has unique divisibility, so it carries

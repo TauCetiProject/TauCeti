@@ -161,14 +161,13 @@ theorem map_mem_center_of_apply_eq {u v q : W} (hu : π u ∈ A.center) (hv : π
       exact ⟨r, fun _ ↦ hr⟩
     · exact ⟨0, fun h ↦ (hj h).elim⟩
   choose r hr using hr
-  refine ⟨∑ j ∈ range (m + 1), m.choose j • r j + t, H.injective ?_⟩
-  have hcomm := LinearMap.congr_fun (B.lie_ncoeff_natCast_field x u m n) v
-  rw [Ring.lie_def, LinearMap.sub_apply, mul_apply_eq_comp, mul_apply_eq_comp, ← hq, ← hz,
-    H.ncoeff_field_apply_map, H.ncoeff_field_apply_map, ← ht, sub_eq_iff_eq_add] at hcomm
-  rw [hcomm, map_add, map_add, map_sum, map_sum, LinearMap.sum_apply]
+  refine ⟨t + ∑ j ∈ range (m + 1), m.choose j • r j, H.injective ?_⟩
+  have hcomm := B.ncoeff_natCast_field_ncoeff_apply x u v m n
+  rw [← hq, ← hz, H.ncoeff_field_apply_map, H.ncoeff_field_apply_map, ← ht] at hcomm
+  simp only [hcomm, map_add, map_sum, map_nsmul]
   congr 1
   refine sum_congr rfl fun j hj ↦ ?_
-  rw [map_nsmul, map_nsmul, hr j hj, ← hy, LinearMap.smul_apply, H.ncoeff_field_map_apply]
+  rw [hr j hj, ← hy, H.ncoeff_field_map_apply]
 
 /-- Dividing a nonnegative product of lifts of central states, one of them a lift of zero, by the
 parameter gives a lift of zero. -/
@@ -387,10 +386,9 @@ theorem polarProduct_polarProduct_sub (m n : ℕ) (a b c : A.center) :
   rw [Submodule.coe_sub, ← hπp', ← hπq', ← map_sub, hsum]
   -- After multiplication by `h²` this is the commutator formula of `B`.
   refine congrArg π (H.injective (H.injective ?_))
-  have hcomm := LinearMap.congr_fun (B.lie_ncoeff_natCast_field u v m n) w
-  rw [Ring.lie_def, LinearMap.sub_apply, mul_apply_eq_comp, mul_apply_eq_comp, ← hp, ← hq,
-    H.ncoeff_field_apply_map, H.ncoeff_field_apply_map, ← hp', ← hq'] at hcomm
-  simp only [map_sub, hcomm, LinearMap.sum_apply, map_sum, LinearMap.smul_apply, map_nsmul]
+  have hcomm := B.ncoeff_natCast_field_ncoeff_apply u v w m n
+  rw [← hp, ← hq, H.ncoeff_field_apply_map, H.ncoeff_field_apply_map, ← hp', ← hq'] at hcomm
+  simp only [map_sub, hcomm, add_sub_cancel_left, map_sum, map_nsmul]
   refine sum_congr rfl fun j hj ↦ ?_
   rw [← hr, H.ncoeff_field_map_apply, hr', Nat.cast_sub (by rw [mem_range] at hj; omega),
     Nat.cast_add]
@@ -405,9 +403,8 @@ theorem polarProduct_mul_right (n : ℕ) (a b c : A.center) :
   obtain ⟨w, hw⟩ := H.surjective c
   obtain ⟨q, hπq, hq⟩ := H.exists_map_eq_polarProduct hu hw n
   choose r hπr hr using H.exists_map_eq_polarProduct hu hv
-  have hcomm := LinearMap.congr_fun (B.lie_ncoeff_natCast_field u v n (-1)) w
-  rw [Ring.lie_def, LinearMap.sub_apply, mul_apply_eq_comp, mul_apply_eq_comp, ← hq,
-    H.ncoeff_field_apply_map, sub_eq_iff_eq_add'] at hcomm
+  have hcomm := B.ncoeff_natCast_field_ncoeff_apply u v w n (-1)
+  rw [← hq, H.ncoeff_field_apply_map] at hcomm
   refine Subtype.ext ?_
   rw [H.coe_polarProduct_eq (v := ((B.field v)[[-1]]) w)
     (q := ((B.field v)[[-1]]) q +
@@ -418,8 +415,7 @@ theorem polarProduct_mul_right (n : ℕ) (a b c : A.center) :
     · simp [coe_center_mul, hv, hw, hπq, hπr, -coe_center_mul_eq_centerToEnd_apply]
     · rw [map_nsmul, map_ncoeff_field_apply, hw, (A.mem_center _).1 c.property _ _
         (by rw [mem_range] at hj; omega), smul_zero]
-  · rw [hcomm, map_add, map_sum, LinearMap.sum_apply]
-    simp only [map_nsmul, LinearMap.smul_apply, ← hr, H.ncoeff_field_map_apply]
+  · simp only [hcomm, map_add, map_sum, map_nsmul, ← hr, H.ncoeff_field_map_apply]
 
 /-- The `n`-th polar product with a central state `a` is a derivation of the center. -/
 def polarDerivation (n : ℕ) : A.center →ₗ[R] Derivation R A.center A.center where

@@ -66,6 +66,8 @@ and both inverse laws.
   `v` and `A` is local with `B`, then they kill every `B₍ₘ₎ v`.
 * `VertexOperator.isLocalOfOrder_idField`: the identity field is local of order `0` with every
   field.
+* `VertexOperator.isLocalOfOrder_idField_comp`: the constant field of an endomorphism is local of
+  order `0` with every field whose modes commute with it.
 * `VertexOperator.eq_of_ncoeff_apply_vacuum_eq`: for a creating family `F`, fields `A` and `B`
   that are each local with every `F a` and agree in all integer vacuum coefficients are equal;
   no preassembled formal vertex algebra or translation premise is required.
@@ -303,13 +305,27 @@ theorem ncoeff_idField (n : ℤ) :
   rw [idField, ncoeff_of_coeff]
   exact if_congr (by omega) rfl rfl
 
+-- Not a simp lemma: simp proves it from `ncoeff_comp` and `ncoeff_idField`.
+/-- The only nonzero mode of the constant field of an endomorphism `f` is its mode `f` of index
+`-1`. -/
+theorem ncoeff_idField_comp (f : Module.End R V) (n : ℤ) :
+    ncoeff (idField ∘ₗ f) n = if n = -1 then f else 0 := by
+  rw [ncoeff_comp, ncoeff_idField, ite_mul, one_mul, zero_mul]
+
+/-- The constant field of an endomorphism `f` is local of order `0` with every field whose modes
+commute with `f`. -/
+theorem isLocalOfOrder_idField_comp {f : Module.End R V} {B : VertexOperator R V}
+    (hB : ∀ n, Commute f (B[[n]])) : IsLocalOfOrder (idField ∘ₗ f) B 0 :=
+  isLocalOfOrder_zero_iff.2 fun m n ↦ by
+    rw [ncoeff_idField_comp]
+    split_ifs
+    exacts [hB n, Commute.zero_left _]
+
 /-- The identity field is local of order `0` with every field. -/
 theorem isLocalOfOrder_idField (B : VertexOperator R V) :
-    (idField : VertexOperator R V).IsLocalOfOrder B 0 :=
-  isLocalOfOrder_zero_iff.2 fun m n ↦ by
-    rw [ncoeff_idField]
-    split_ifs
-    exacts [Commute.one_left _, Commute.zero_left _]
+    (idField : VertexOperator R V).IsLocalOfOrder B 0 := by
+  simpa only [Module.End.one_eq_id, LinearMap.comp_id] using
+    isLocalOfOrder_idField_comp (f := 1) (B := B) fun _ ↦ Commute.one_left _
 
 /-- If every field of `s` is local, of some order, with every field of `t`, then so is every field
 in the span of `s` with every field in the span of `t`. -/

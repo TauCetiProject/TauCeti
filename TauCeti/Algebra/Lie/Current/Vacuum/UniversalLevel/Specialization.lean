@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Lie.Current.Vacuum.Center
 public import TauCeti.Algebra.Lie.Current.Vacuum.UniversalLevel.Basic
-public import TauCeti.Algebra.Lie.Current.Vacuum.VertexAlgebra
 public import TauCeti.Algebra.Vertex.PolarProduct
 import TauCeti.Algebra.Vertex.Module.GeneratingSet
 
@@ -37,7 +37,7 @@ of interest is the critical level, where the center is large. The structure is n
 if the states `x₋₁|0⟩` and `y₋₁|0⟩` of `x` and `y` in `L` are central, for instance for abelian
 `L` at `a = 0`, the only polar product of them that can be nonzero is
 `(x₋₁|0⟩)₍₁₎ᴾ (y₋₁|0⟩) = -Φ(x, y) |0⟩`
-(`TauCeti.CurrentAlgebra.vacuumPolarProduct_of_coe_eq`).
+(`TauCeti.CurrentAlgebra.vacuumPolarProduct_eq_ite_of_coe_eq`).
 
 ## Main definitions
 
@@ -50,7 +50,7 @@ if the states `x₋₁|0⟩` and `y₋₁|0⟩` of `x` and `y` in `L` are centra
 * `TauCeti.CurrentAlgebra.exact_universalLevelParameter`: the kernel of `W → V_a` is `ℏ W`.
 * `TauCeti.CurrentAlgebra.isSpecialization_universalVacuumSpecialization`: over a field of
   characteristic zero, `V_a` is the specialization of `W` at `ℏ = 0`.
-* `TauCeti.CurrentAlgebra.vacuumPolarProduct_of_coe_eq`: the polar products of `x₋₁|0⟩` and
+* `TauCeti.CurrentAlgebra.vacuumPolarProduct_eq_ite_of_coe_eq`: the polar products of `x₋₁|0⟩` and
   `y₋₁|0⟩`.
 
 ## References
@@ -97,35 +97,29 @@ section Specialization
 variable (a : R)
 
 local notation "mk" => CentralQuotient.mk (centralElement c) a
-local notation "UK" => CentralQuotient R (centralElement c) a
+local notation "I₀" => orderLeftIdeal Φ hΦ hΦs a 0
 
 variable (Φ hΦ hΦs) in
 /-- The `R`-linear map `W → V_a` induced by the quotient map `U(ĝ) → U(ĝ) / (ι K - a)`. -/
 def universalVacuumToVacuum :
-    UniversalVacuumModule Φ hΦ hΦs →ₗ[R] VacuumModule Φ hΦ hΦs a where
-  toFun := Submodule.mapQ J₀ (orderLeftIdeal Φ hΦ hΦs a 0) (mk : UE →+* UK).toSemilinearMap
-    (le_sup_left.trans (comap_mk_orderLeftIdeal Φ hΦ hΦs a 0).ge)
-  map_add' := map_add _
-  map_smul' r v := by
-    rw [← algebraMap_smul UE r v, LinearMap.map_smulₛₗ, RingHom.coe_coe, AlgHom.commutes,
-      algebraMap_smul, RingHom.id_apply]
+    UniversalVacuumModule Φ hΦ hΦs →ₗ[R] VacuumModule Φ hΦ hΦs a :=
+  (Submodule.Quotient.restrictScalarsEquiv R I₀).toLinearMap ∘ₗ
+    (Submodule.restrictScalars R J₀).mapQ (Submodule.restrictScalars R I₀) (mk).toLinearMap
+      (fun x hx ↦ (Submodule.restrictScalars_mem R I₀ _).2
+        (Submodule.mem_comap.1 (le_sup_left.trans (comap_mk_orderLeftIdeal Φ hΦ hΦs a 0).ge
+          ((Submodule.restrictScalars_mem R J₀ x).1 hx)))) ∘ₗ
+    (Submodule.Quotient.restrictScalarsEquiv R J₀).symm.toLinearMap
 
-/-- The specialization is semilinear along the quotient map of enveloping algebras. -/
-theorem universalVacuumToVacuum_smul (x : UE)
-    (v : UniversalVacuumModule Φ hΦ hΦs) :
-    universalVacuumToVacuum Φ hΦ hΦs a (x • v) =
-      mk x • universalVacuumToVacuum Φ hΦ hΦs a v :=
-  LinearMap.map_smulₛₗ
-    (Submodule.mapQ J₀ (orderLeftIdeal Φ hΦ hΦs a 0) (mk : UE →+* UK).toSemilinearMap
-    (le_sup_left.trans (comap_mk_orderLeftIdeal Φ hΦ hΦs a 0).ge)) x v
-
+-- Not a simp lemma: simp proves it from `universalVacuumToVacuum_smul` and
+-- `universalVacuumToVacuum_universalVacuum`.
 /-- The specialization sends `x |0⟩` to the class of `x` applied to `|0⟩`. -/
 theorem universalVacuumToVacuum_smul_universalVacuum (x : UE) :
     universalVacuumToVacuum Φ hΦ hΦs a (x • universalVacuum Φ hΦ hΦs) =
       mk x • vacuum Φ hΦ hΦs a := by
   rw [← mk_eq_smul_universalVacuum, ← mk_eq_smul_vacuum]
-  exact Submodule.mapQ_apply (h := le_sup_left.trans (comap_mk_orderLeftIdeal Φ hΦ hΦs a 0).ge)
-    _ _ _ x
+  simp only [universalVacuumToVacuum, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    Submodule.Quotient.restrictScalarsEquiv_symm_mk, Submodule.mapQ_apply,
+    Submodule.Quotient.restrictScalarsEquiv_mk, AlgHom.toLinearMap_apply]
 
 /-- The specialization sends the vacuum to the vacuum. -/
 @[simp]
@@ -134,6 +128,16 @@ theorem universalVacuumToVacuum_universalVacuum :
       vacuum Φ hΦ hΦs a := by
   simpa using universalVacuumToVacuum_smul_universalVacuum (Φ := Φ) (hΦ := hΦ)
     (hΦs := hΦs) a 1
+
+/-- The specialization is semilinear along the quotient map of enveloping algebras. -/
+@[simp]
+theorem universalVacuumToVacuum_smul (x : UE)
+    (v : UniversalVacuumModule Φ hΦ hΦs) :
+    universalVacuumToVacuum Φ hΦ hΦs a (x • v) =
+      mk x • universalVacuumToVacuum Φ hΦ hΦs a v := by
+  obtain ⟨y, rfl⟩ := exists_smul_universalVacuum_eq v
+  rw [smul_smul, universalVacuumToVacuum_smul_universalVacuum,
+    universalVacuumToVacuum_smul_universalVacuum, map_mul, mul_smul]
 
 /-- The specialization is surjective. -/
 theorem universalVacuumToVacuum_surjective :
@@ -145,6 +149,7 @@ theorem universalVacuumToVacuum_surjective :
     rw [universalVacuumToVacuum_smul_universalVacuum]⟩
 
 /-- The specialization intertwines the actions of the currents. -/
+@[simp]
 theorem universalVacuumToVacuum_universalCurrentAction (u : currentAlgebra R L)
     (v : UniversalVacuumModule Φ hΦ hΦs) :
     universalVacuumToVacuum Φ hΦ hΦs a (universalCurrentAction Φ hΦ hΦs u v) =
@@ -152,6 +157,8 @@ theorem universalVacuumToVacuum_universalCurrentAction (u : currentAlgebra R L)
   rw [universalCurrentAction_apply, universalVacuumToVacuum_smul, envelopingι_apply,
     CentralQuotient.ι_apply]
 
+-- Not a simp lemma: the simp normal form of a mode `J^x[[n]]` is the action of its current
+-- (`ncoeff_currentField`).
 /-- The specialization intertwines the modes of the current fields. -/
 theorem universalVacuumToVacuum_ncoeff_currentField (x : L) (n : ℤ)
     (v : UniversalVacuumModule Φ hΦ hΦs) :
@@ -164,6 +171,7 @@ theorem universalVacuumToVacuum_ncoeff_currentField (x : L) (n : ℤ)
     universalVacuumToVacuum_universalCurrentAction]
 
 /-- The central element acts on the specialization by `a`. -/
+@[simp]
 theorem universalVacuumToVacuum_universalCentralAction
     (v : UniversalVacuumModule Φ hΦ hΦs) :
     universalVacuumToVacuum Φ hΦ hΦs a (universalCentralAction Φ hΦ hΦs v) =
@@ -188,8 +196,10 @@ theorem exact_universalLevelParameter :
       (universalVacuumToVacuum Φ hΦ hΦs a) := by
   intro v
   obtain ⟨x, rfl⟩ := exists_smul_universalVacuum_eq v
-  have hcentral (y : UE) := Subalgebra.mem_center_iff.1 (ι_mem_center_of_mem_center
-    (R := R) (centralElement_mem_center c)) y
+  have hcomm (z : UE) : (ιE (centralElement c) - algebraMap R UE a) * z =
+      z * (ιE (centralElement c) - algebraMap R UE a) :=
+    (Commute.sub_left (Subalgebra.mem_center_iff.1 (ι_mem_center_of_mem_center
+      (centralElement_mem_center c)) z).symm (Algebra.commute_algebraMap_left a z)).eq
   rw [universalVacuumToVacuum_smul_universalVacuum, smul_vacuum_eq_zero_iff]
   refine (Submodule.ext_iff.1 (comap_mk_orderLeftIdeal Φ hΦ hΦs a 0) x).trans ?_
   rw [Submodule.mem_sup]
@@ -198,13 +208,13 @@ theorem exact_universalLevelParameter :
   · rintro ⟨y, hy, _, ⟨z, rfl⟩, rfl⟩
     refine ⟨z • universalVacuum Φ hΦ hΦs, ?_⟩
     rw [universalLevelParameter_apply, add_smul, smul_universalVacuum_eq_zero_iff.2 hy, zero_add,
-      smul_smul, smul_eq_mul, mul_sub, sub_mul, hcentral z, Algebra.commutes a z]
+      smul_smul, smul_eq_mul, hcomm]
   · rintro ⟨w, hw⟩
     obtain ⟨z, rfl⟩ := exists_smul_universalVacuum_eq w
     refine ⟨x - z * (ιE (centralElement c) - algebraMap R UE a), ?_, _, ⟨z, rfl⟩,
       sub_add_cancel _ _⟩
     rw [← smul_universalVacuum_eq_zero_iff, sub_smul, ← hw, universalLevelParameter_apply,
-      smul_smul, mul_sub, sub_mul, hcentral z, Algebra.commutes a z, sub_self]
+      smul_smul, hcomm, sub_self]
 
 variable [HasUniqueDiv (UniversalVacuumModule Φ hΦ hΦs)] [HasUniqueDiv (VacuumModule Φ hΦ hΦs a)]
 
@@ -213,15 +223,15 @@ variable (Φ hΦ hΦs) in
 universal level to the affine vertex algebra at the central value `a`. -/
 def universalVacuumSpecialization :
     (universalVacuumFormalVertexAxioms Φ hΦ hΦs).Hom (vacuumFormalVertexAxioms Φ hΦ hΦs a) :=
-  .ofAdjoinEqTop (universalVacuumToVacuum Φ hΦ hΦs a) adjoin_universalVacuum_eq_top
-    (by simp) <| by
+  .ofAdjoinEqTop (universalVacuumToVacuum Φ hΦ hΦs a)
+    adjoin_current_centralAction_universalVacuum_eq_top (by simp) <| by
       rintro _ (rfl | ⟨x, rfl⟩) n v
-      · rw [universalVacuumFormalVertexAxioms_field_universalCentralAction_vacuum,
-          universalVacuumToVacuum_universalCentralAction,
-          universalVacuumToVacuum_universalVacuum, ncoeff_comp, ncoeff_idField,
-          map_smul, ← vacuumFormalVertexAxioms_vacuum, FormalVertexAxioms.field_vacuum, map_smul,
-          Pi.smul_apply, ncoeff_idField]
-        split_ifs <;> simp [universalVacuumToVacuum_universalCentralAction]
+      · have hvac : (vacuumFormalVertexAxioms Φ hΦ hΦs a).field (vacuum Φ hΦ hΦs a) = idField := by
+          rw [← vacuumFormalVertexAxioms_vacuum, FormalVertexAxioms.field_vacuum]
+        simp only [universalVacuumFormalVertexAxioms_field_universalCentralAction_vacuum,
+          universalVacuumToVacuum_universalCentralAction, universalVacuumToVacuum_universalVacuum,
+          ncoeff_idField_comp, map_smul, hvac, Pi.smul_apply, ncoeff_idField]
+        split_ifs <;> simp
       · rw [universalVacuumFormalVertexAxioms_field_ncoeff_currentField_vacuum,
           universalVacuumToVacuum_ncoeff_currentField,
           universalVacuumToVacuum_ncoeff_currentField,
@@ -249,12 +259,13 @@ theorem isSpecialization_of_injective_universalLevelParameter
         (B := (universalVacuumFormalVertexAxioms Φ hΦ hΦs).adjointWeakModule)
         (C := (universalVacuumFormalVertexAxioms Φ hΦ hΦs).adjointWeakModule)
         (universalCentralAction Φ hΦ hΦs) (a := u) ?_
-        (adjoin_universalVacuum_eq_top (Φ := Φ) (hΦ := hΦ) (hΦs := hΦs) ▸ mem_top u) n v
+        (adjoin_current_centralAction_universalVacuum_eq_top (Φ := Φ) (hΦ := hΦ) (hΦs := hΦs) ▸
+          mem_top u) n v
       · rwa [FormalVertexAxioms.adjointWeakModule_field] at h
       rintro _ (rfl | ⟨x, rfl⟩) m w
       · rw [FormalVertexAxioms.adjointWeakModule_field,
           universalVacuumFormalVertexAxioms_field_universalCentralAction_vacuum,
-          ncoeff_comp, ncoeff_idField]
+          ncoeff_idField_comp]
         split_ifs <;> simp
       · rw [FormalVertexAxioms.adjointWeakModule_field,
           universalVacuumFormalVertexAxioms_field_ncoeff_currentField_vacuum,
@@ -319,32 +330,10 @@ abbrev vacuumPolarProduct (n : ℕ) :
   (isSpecialization_universalVacuumSpecialization Φ hΦ hΦs a).polarProduct n
 
 variable {Φ hΦ hΦs a} in
-/-- If the state `y₋₁|0⟩` is central, then `⁅x, y⁆ = 0` and `a Φ(x, y) = 0` for every `x`, since
-these give the products `(x₋₁|0⟩)₍₀₎ (y₋₁|0⟩)` and `(x₋₁|0⟩)₍₁₎ (y₋₁|0⟩)` up to sign. -/
-private theorem lie_eq_zero_and_mul_eq_zero_of_mem_center {x y : L}
-    (hy : ((currentField (envelopingAction (M := VacuumModule Φ hΦ hΦs a) Φ hΦ hΦs a)
-      ((isSmooth_envelopingAction_iff Φ hΦ hΦs a).2
-        (smoothModules_quotient_orderLeftIdeal Φ hΦ hΦs a 0)) y)[[-1]]) (vacuum Φ hΦ hΦs a) ∈
-      (vacuumFormalVertexAxioms Φ hΦ hΦs a).center) : ⁅x, y⁆ = 0 ∧ a * Φ x y = 0 := by
-  have hcentral (k : ℤ) (hk : 0 ≤ k) := (FormalVertexAxioms.mem_center _ _).1 hy
-    (((currentField _ ((isSmooth_envelopingAction_iff Φ hΦ hΦs a).2
-      (smoothModules_quotient_orderLeftIdeal Φ hΦ hΦs a 0)) x)[[-1]]) (vacuum Φ hΦ hΦs a)) k hk
-  simp only [vacuumFormalVertexAxioms_field_ncoeff_currentField_vacuum] at hcentral
-  have h₀ := hcentral 0 le_rfl
-  have h₁ := hcentral 1 zero_le_one
-  rw [ncoeff_zero_currentField_ncoeff_currentField_vacuum, ncoeff_currentField,
-    envelopingAction_apply] at h₀
-  rw [ncoeff_one_currentField_ncoeff_currentField_vacuum] at h₁
-  have hvac : vacuum Φ hΦ hΦs a ≠ 0 := fun h ↦ orderLeftIdeal_ne_top Φ hΦ hΦs a le_rfl <|
-    (Ideal.eq_top_iff_one _).2 (smul_vacuum_eq_zero_iff.1 (by rw [h, smul_zero]))
-  exact ⟨envelopingι_single_smul_vacuum_injective (neg_one_lt_zero (R := ℤ)) (h₀.trans (by simp)),
-    neg_eq_zero.1 ((smul_eq_zero.1 h₁).resolve_right hvac)⟩
-
-variable {Φ hΦ hΦs a} in
 /-- **The polar products of the generating states.** If the states `u = x₋₁|0⟩` and `v = y₋₁|0⟩` are
 central in the affine vertex algebra, then `u₍₁₎ᴾ v = -Φ(x, y) |0⟩`, and the other polar products of
 `u` and `v` vanish. -/
-theorem vacuumPolarProduct_of_coe_eq {x y : L}
+theorem vacuumPolarProduct_eq_ite_of_coe_eq {x y : L}
     {u v : (vacuumFormalVertexAxioms Φ hΦ hΦs a).center}
     (hu : (u : VacuumModule Φ hΦ hΦs a) = envelopingι (twoCocycleOfBilinear K L Φ hΦ hΦs) a
       (HahnSeries.single (-1) 1 ⊗ₜ x) • vacuum Φ hΦ hΦs a)
@@ -354,7 +343,7 @@ theorem vacuumPolarProduct_of_coe_eq {x y : L}
   rw [← envelopingAction_apply, ← ncoeff_currentField _
     ((isSmooth_envelopingAction_iff Φ hΦ hΦs a).2
       (smoothModules_quotient_orderLeftIdeal Φ hΦ hΦs a 0))] at hu hv
-  obtain ⟨hxy, hΦxy⟩ := lie_eq_zero_and_mul_eq_zero_of_mem_center (hv ▸ v.property)
+  obtain ⟨hxy, hΦxy⟩ := ncoeff_currentField_vacuum_mem_center_iff.1 (hv ▸ v.property) x
   refine Subtype.ext <| (FormalVertexAxioms.Hom.IsSpecialization.coe_polarProduct_eq _
     (u := ((currentField _ (isSmooth_universalCurrentAction Φ hΦ hΦs) x)[[-1]])
       (universalVacuum Φ hΦ hΦs))
