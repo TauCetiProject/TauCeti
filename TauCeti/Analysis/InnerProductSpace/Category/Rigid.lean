@@ -40,6 +40,9 @@ The canonical comparison `Y* ⊗ X* ≅ (X ⊗ Y)*` sends `ψ ⊗ φ` to the fun
   the cap, and the cap of a tensor product.
 * `TauCeti.FDHilbertCat.dagger_coevaluation_hom_tmul`,
   `OrthonormalBasis.dagger_evaluation_hom_apply_one_eq_sum`: the daggers of the cup and the cap.
+* `OrthonormalBasis.evaluation_comp_dagger_evaluation_hom_tmul`,
+  `OrthonormalBasis.dagger_coevaluation_comp_coevaluation_hom_tmul`: the composites `ev† ev` and
+  `coev coev†`.
 * `TauCeti.FDHilbertCat.coevaluation_comp_whiskerRight_comp_dagger_coevaluation`,
   `TauCeti.FDHilbertCat.dagger_evaluation_comp_whiskerLeft_comp_evaluation`: closing an endomorphism
   on either side gives its trace.
@@ -159,6 +162,21 @@ theorem hom_apply_apply_of_whiskerRight_evaluation {Z : FDHilbertCat.{u, u} 𝕜
   -- The right-hand side is the evaluation at `g z ⊗ₜ x`, by `ContinuousLinearMap.rTensor_tmul`.
   exact (StrongDual.evaluation_hom_tmul ((g.hom : Z →L[𝕜] StrongDual 𝕜 X) z) x).symm
 
+/-- A right action `g` on `X*` which the evaluation balances with a left action `l` on `X` is the
+dual action: `(φ ⋅ q) x = φ (q ⋅ x)`. The object `Q` which acts need not be a monoid object. -/
+theorem hom_tmul_apply_of_whiskerRight_evaluation {Q : FDHilbertCat.{u, u} 𝕜}
+    {g : dual X ⊗ Q ⟶ dual X} {l : Q ⊗ X ⟶ X}
+    (h : g ▷ X ≫ ε_ X (dual X) = (α_ (dual X) Q X).hom ≫ dual X ◁ l ≫ ε_ X (dual X))
+    (φ : StrongDual 𝕜 X) (q : Q) (x : X) :
+    (g.hom : StrongDual 𝕜 X ⊗[𝕜] Q →L[𝕜] StrongDual 𝕜 X) (φ ⊗ₜ q) x =
+      φ ((l.hom : Q ⊗[𝕜] X →L[𝕜] X) (q ⊗ₜ x)) := by
+  rw [hom_apply_apply_of_whiskerRight_evaluation h]
+  simp only [ObjectProperty.FullSubcategory.comp_hom, HilbertCat.comp_eq_comp, whiskerLeft_hom,
+    associator_hom_hom]
+  -- The left side is the evaluation at `φ ⊗ₜ l (q ⊗ₜ x)`, by `assoc_tmul` and `lTensor_tmul`. These
+  -- do not rewrite, since the goal applies the maps through `ConcreteCategory.hom`.
+  exact StrongDual.evaluation_hom_tmul φ ((l.hom : Q ⊗[𝕜] X →L[𝕜] X) (q ⊗ₜ x))
+
 /-- The evaluation of the tensor product of the pairings of `X` and `Y` sends
 `(ψ ⊗ φ) ⊗ (x ⊗ y)` to `φ x * ψ y`. -/
 @[simp↓] theorem _root_.StrongDual.tensor_evaluation_hom_tmul {Y : FDHilbertCat.{u, u} 𝕜}
@@ -203,6 +221,28 @@ theorem _root_.OrthonormalBasis.dagger_evaluation_hom_apply_one_eq_sum {ι : Typ
     (Finset.sum_congr rfl fun i _ ↦ ?_)
   rw [LinearEquiv.coe_toLinearMap, LinearIsometryEquiv.coe_toLinearEquiv, b.strongDualBasis_apply,
     toDual_symm_innerSL]
+
+/-- The composite `ev† ev`, in any orthonormal basis: it sends `φ ⊗ x` to
+`φ x • ∑ᵢ ⟪bᵢ, ·⟫ ⊗ bᵢ`. -/
+theorem _root_.OrthonormalBasis.evaluation_comp_dagger_evaluation_hom_tmul {ι : Type*} [Fintype ι]
+    (b : OrthonormalBasis ι 𝕜 X) (φ : StrongDual 𝕜 X) (x : X) :
+    ((ε_ X (dual X) ≫ dagger (ε_ X (dual X))).hom :
+      StrongDual 𝕜 X ⊗[𝕜] X →L[𝕜] StrongDual 𝕜 X ⊗[𝕜] X) (φ ⊗ₜ x) =
+      φ x • ∑ i, innerSL 𝕜 (b i) ⊗ₜ[𝕜] b i := by
+  rw [ObjectProperty.FullSubcategory.comp_hom, ConcreteCategory.comp_apply,
+    StrongDual.evaluation_hom_tmul, ← b.dagger_evaluation_hom_apply_one_eq_sum, ← map_smul,
+    smul_eq_mul, mul_one]
+
+/-- The composite `coev coev†`, in any orthonormal basis: it sends `x ⊗ φ` to
+`φ x • ∑ᵢ bᵢ ⊗ ⟪bᵢ, ·⟫`. -/
+theorem _root_.OrthonormalBasis.dagger_coevaluation_comp_coevaluation_hom_tmul {ι : Type*}
+    [Fintype ι] (b : OrthonormalBasis ι 𝕜 X) (x : X) (φ : StrongDual 𝕜 X) :
+    ((dagger (η_ X (dual X)) ≫ η_ X (dual X)).hom :
+      X ⊗[𝕜] StrongDual 𝕜 X →L[𝕜] X ⊗[𝕜] StrongDual 𝕜 X) (x ⊗ₜ φ) =
+      φ x • ∑ i, b i ⊗ₜ[𝕜] innerSL 𝕜 (b i) := by
+  rw [ObjectProperty.FullSubcategory.comp_hom, ConcreteCategory.comp_apply,
+    dagger_coevaluation_hom_tmul, ← b.coevaluation_hom_apply_one_eq_sum, ← map_smul, smul_eq_mul,
+    mul_one]
 
 /-! ### Closures, standardness and dimension -/
 

@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Limits.Shapes.SplitEqualizer
 public import TauCeti.CategoryTheory.Dagger.QSystem.Basic
 public import TauCeti.CategoryTheory.Monoidal.Bimod
 public import TauCeti.CategoryTheory.Monoidal.Bimod.Enrichment
+public import TauCeti.CategoryTheory.Monoidal.Mod.OneSided
 import Mathlib.Tactic.CategoryTheory.Monoidal.Basic
 import TauCeti.CategoryTheory.Linear.FullSubcategory
 
@@ -49,7 +50,8 @@ Frobenius equations on each side are the daggers of one another, so the class
   Q-systems are coisometries.
 * `TauCeti.DaggerFrobeniusBimod.instDaggerCategory`: dagger Frobenius bimodules and bimodule
   morphisms form a dagger category, with additive and conjugate-linear daggers.
-* `Bimod.balancedProjector`: the balanced projector on `X ⊗ Y`.
+* `Bimod.balancedProjector`: the balanced projector on `X ⊗ Y`. Over the trivial monoid object,
+  which acts by the unitors, it is the identity (`Bimod.balancedProjector_trivial`).
 * `Bimod.balancedProjector_comp_eq_self_iff`: a morphism out of `X ⊗ Y` absorbs the projector
   exactly when it identifies the two actions of `Q`.
 * `Bimod.balancedProjector_comp_balancedProjector`, `Bimod.dagger_balancedProjector`: the projector
@@ -315,6 +317,14 @@ variable (M : Bimod P Q) (N : Bimod Q R)
 theorem balancedProjector_def : balancedProjector M N =
     M.X ◁ ((λ_ N.X).inv ≫ (η[Q.X] ≫ dagger μ[Q.X]) ▷ N.X ≫ (α_ Q.X Q.X N.X).hom ≫
       Q.X ◁ N.actLeft) ≫ (α_ M.X Q.X N.X).inv ≫ M.actRight ▷ N.X := (rfl)
+
+/-- The balanced projector over the trivial monoid object is the identity: both actions are
+unitors, so the relative tensor product over `𝟙_ C` is the tensor product. -/
+@[simp]
+theorem balancedProjector_trivial [DaggerMonoidalCategory C] (M : Bimod P (Mon.mk (𝟙_ C)))
+    (N : Bimod (Mon.mk (𝟙_ C)) R) : balancedProjector M N = 𝟙 (M.X ⊗ N.X) := by
+  rw [balancedProjector_def, actLeft_eq_leftUnitor, actRight_eq_rightUnitor]
+  simp
 
 /-- The balanced projector in terms of the coaction of `Q` on `Y`. -/
 private theorem balancedProjector_eq_coactLeft : balancedProjector M N =
