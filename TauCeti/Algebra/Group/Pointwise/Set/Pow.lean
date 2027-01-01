@@ -5,11 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Group.Multiset.Defs
 public import Mathlib.Algebra.Group.Pointwise.Set.Basic
 public import Mathlib.Algebra.Order.Monoid.Defs
+import Mathlib.Algebra.Group.Pointwise.Set.BigOperators
 
 /-!
-# Subadditive bounds along pointwise powers of sets
+# Pointwise powers of sets
+
+In a commutative monoid, the pointwise power `A ^ n` consists of the products of the multisets of
+`n` elements of `A` (`Set.mem_pow_iff_exists_multiset`, `Set.mem_nsmul_iff_exists_multiset`).
+
+## Subadditive bounds
 
 If a function `d : G → α` into an ordered commutative monoid satisfies `d 1 = 0` and
 `d (x * z) ≤ d x + d z`, and is bounded by `δ` on a set `A ⊆ G`, then it is bounded by `j • δ`
@@ -25,6 +32,24 @@ public section
 open scoped Pointwise
 
 namespace Set
+
+/-- In a commutative monoid, the elements of `s ^ n` are the products of the multisets of `n`
+elements of `s`. -/
+@[to_additive /-- In an additive commutative monoid, the elements of `n • s` are the sums of the
+multisets of `n` elements of `s`. -/]
+theorem mem_pow_iff_exists_multiset {M : Type*} [CommMonoid M] {s : Set M} {n : ℕ} {a : M} :
+    a ∈ s ^ n ↔ ∃ t : Multiset M, Multiset.card t = n ∧ (∀ x ∈ t, x ∈ s) ∧ t.prod = a := by
+  constructor
+  · intro ha
+    induction n generalizing a with
+    | zero => exact ⟨0, by simp_all⟩
+    | succ n ih =>
+      rw [pow_succ] at ha
+      obtain ⟨b, hb, c, hc, rfl⟩ := ha
+      obtain ⟨t, rfl, ht, rfl⟩ := ih hb
+      exact ⟨c ::ₘ t, by simp, by simpa [hc] using ht, by simp [mul_comm]⟩
+  · rintro ⟨t, rfl, ht, rfl⟩
+    simpa using Set.multiset_prod_mem_multiset_prod t (fun _ ↦ s) id ht
 
 /-- Subadditivity along pointwise powers: if `d 1 = 0`, `d (x * z) ≤ d x + d z`, and `d ≤ δ` on
 `A`, then `d ≤ j • δ` on `A ^ j`. -/

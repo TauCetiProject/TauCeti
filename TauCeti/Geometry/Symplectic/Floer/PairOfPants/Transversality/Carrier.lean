@@ -37,7 +37,7 @@ localized, but lie in a finite-dimensional space that depends on `u`.
 
 **Proof.** The data perturbed by `h₀` are smooth and agree with `(K, J)` high up in the ends, so
 there is a chart along `u` with uniform coefficients in which the linearized operator is Fredholm of
-index the index of `u` (`TauCeti.SmoothTwoForm.IsFloerPairOfPants.exists_isFloerPairOfPantsChart`).
+index the index of `u` (`TauCeti.SmoothTwoForm.IsFloerPairOfPants.exists_isFloerChart`).
 The theorem for general domains
 (`exists_isNowhereDense_supportedInCarrier_forall_exists_linearization_eq`, in the namespace
 `TauCeti.SmoothTwoForm.IsNondegenerate`) applies to these data and the perturbation `h - h₀`.
@@ -134,7 +134,7 @@ Let `u` be a Floer pair of pants for the data `(K_{h₀}, J)`, with contractible
 interior of `C` for some `z ∈ S`.
 
 Then there are a chart `Φ` along `u` with uniform coefficients for `(K_{h₀}, J)`
-(`TauCeti.SmoothTwoForm.IsFloerPairOfPantsChart`), a neighbourhood `U'` of `(0, h₀)` in the product
+(`TauCeti.SmoothTwoForm.IsFloerChart`), a neighbourhood `U'` of `(0, h₀)` in the product
 of `W^{1,p}_0(S, F)` and the carrier, and a nowhere dense subset `N` of the carrier with the
 following property. For `(ξ, h) ∈ U'` the values of `ξ` lie in the ball of the chart, and if `ξ`
 solves the Floer equation of the data `(K_h, J)` in the chart and `h ∉ N`, then the linearization of
@@ -145,7 +145,7 @@ weight `ρ`.
 
 The equations are stated almost everywhere, for the weak derivatives of `ξ` and `k` in the
 orthonormal frame of the cylindrical metric. By
-`TauCeti.SmoothTwoForm.IsFloerPairOfPantsChart.ae_equation_of_isFloerPairOfPants` they hold for the
+`TauCeti.SmoothTwoForm.IsFloerChart.ae_equation_of_isFloerPairOfPants` they hold for the
 Floer pairs of pants `z ↦ Φ z (ξ z)` of the data `(K_h, J)`. -/
 theorem IsFloerPairOfPants.exists_isNowhereDense_supportedInCarrier_forall_exists_linearization_eq
     {h₀ : SupportedInCarrier ((ℝ × ℝ) × V) ℝ ⊤ C}
@@ -175,8 +175,9 @@ theorem IsFloerPairOfPants.exists_isNowhereDense_supportedInCarrier_forall_exist
     (κ : ∀ q, OrbitCapClass a c (x q)) (hind : hu.index hσ hc hHs κ ≤ 0)
     {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 2 < p) (hpt : p ≠ ∞) :
     ∃ (Φ : ℝ × ℝ → F → M) (r : ℝ),
-      IsFloerPairOfPantsChart σ (fun w x ↦ K w x + perturbationOfComponents
-        (fun z x ↦ supportedInCarrierMap ((ℝ × ℝ) × V) ℝ ⊤ C h₀ (z, e x)) 0 w x) J u Φ r ∧
+      IsFloerChart σ thricePuncturedSphereReal cylindricalWeight
+        (fun w x ↦ K w x + perturbationOfComponents
+          (fun z x ↦ supportedInCarrierMap ((ℝ × ℝ) × V) ℝ ⊤ C h₀ (z, e x)) 0 w x) J u Φ r ∧
       ∃ U' ∈ 𝓝 ((0, h₀) : ConformalSobolev.W1p F thricePuncturedSphereReal cylindricalWeight p ×
         SupportedInCarrier ((ℝ × ℝ) × V) ℝ ⊤ C),
       ∃ N : Set (SupportedInCarrier ((ℝ × ℝ) × V) ℝ ⊤ C), IsNowhereDense N ∧ ∀ ξ h, (ξ, h) ∈ U' →
@@ -203,7 +204,7 @@ theorem IsFloerPairOfPants.exists_isNowhereDense_supportedInCarrier_forall_exist
     perturbationOfComponents (fun z x ↦ f h₀ (z, e x)) 0 w x
   have hK₀s := contMDiffAt_add_perturbationOfComponents hK he.contMDiff (f h₀)
   obtain ⟨T₁, hT, hK₀H⟩ := exists_forall_add_perturbationOfComponents_comp_eq hKH hCS e
-  obtain ⟨Φ, r, hΦ, hfred⟩ := hu.exists_isFloerPairOfPantsChart (F := F) hσ hc hF hK₀s
+  obtain ⟨Φ, r, hΦ, hfred⟩ := hu.exists_isFloerChart (F := F) hσ hc hF hK₀s
     (hK₀H (f h₀)) hH hHs hJ hJc (fun q s t x hs ↦ hJe q s t x (hT.trans hs)) hx κ
   refine ⟨Φ, r, hΦ, ?_⟩
   obtain ⟨cov, _, htor⟩ := exists_contMDiffCovariantDerivative_isTorsionFree I M

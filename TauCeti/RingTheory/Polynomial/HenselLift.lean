@@ -16,6 +16,9 @@ import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Polynomial.Div
 import TauCeti.Algebra.Polynomial.Map.Basic
 import TauCeti.Algebra.Polynomial.Map.ZMod
+import TauCeti.Data.ZMod.Nilpotent
+import TauCeti.RingTheory.Henselian.Factorization
+import TauCeti.RingTheory.Henselian.Ideal
 
 /-!
 # Hensel lifting of factorizations modulo powers
@@ -33,7 +36,9 @@ its degree and leading coefficient are determined by those of `f`
 `m` gives one modulo every power of `m`, so it holds for zero divisors `m` as well.
 
 Factorizations of a monic polynomial into coprime monic factors along a Henselian pair are treated
-in `TauCeti.RingTheory.Henselian.Factorization`.
+in `TauCeti.RingTheory.Henselian.Factorization`. Since the kernel of `ℤ/p^k → ℤ/p` is a nil ideal
+(`ZMod.ker_castHom_le_nilradical`), that pair is Henselian, which gives the monic case of the
+integer results below as unique factorizations over `ZMod (p ^ k)`, for any number of factors.
 
 ## Main results
 
@@ -55,9 +60,16 @@ For integer polynomials and a natural number `p`:
 * `Polynomial.exists_hensel_lift_int_prod`: several factors, for a prime `p ∤ lc(f)`.
 * `Polynomial.exists_C_pow_dvd_sub_mul_of_dvd`: for `f` squarefree modulo a prime `p` and `g ∣ f`,
   a polynomial dividing `f` modulo `p ^ l` and `g` modulo `p` divides `g` modulo `p ^ l`.
+* `Polynomial.existsUnique_monic_mul_eq_zmod_pow`: for monic `f`, the `ZMod (p ^ k)` form of
+  `exists_hensel_lift_int` and `hensel_lift_int_unique`, where the coprime monic factorization of
+  `f mod p` lifts to exactly one monic factorization of `f mod p ^ k`.
+* `Polynomial.existsUnique_monic_prod_eq_zmod_pow`: the same for finitely many pairwise coprime
+  monic factors and every `p`, prime or not; existence for prime `p` is the monic case of
+  `exists_hensel_lift_int_prod`, and uniqueness is new.
 
 ## References
 
+* J. S. Milne, *Algebraic Number Theory*, Theorem 7.33 and Lemmas 7.34–7.35, pp. 121–122.
 * J. von zur Gathen and J. Gerhard, *Modern Computer Algebra*, 3rd ed., Cambridge University Press,
   2013, Algorithm 15.10, pp. 445–446, Theorem 15.11, p. 446, Theorem 15.12, p. 447,
   Theorem 15.14, p. 448, Corollary 15.15, p. 449, Algorithm 15.17, p. 450, and Theorem 15.18,
@@ -363,6 +375,51 @@ theorem exists_C_pow_dvd_sub_mul_of_dvd (hp : p.Prime) {f g u : ℤ[X]}
   obtain ⟨s, t, hst⟩ := isCoprime_map_intCastRingHom_zmod_iff.1
     ((squarefree_mul_iff.1 hsq).1.of_dvd_left hdvd).isCoprime
   exact exists_C_pow_dvd_sub_mul_of_dvd_mul hst huf
+
+section ZModPow
+
+open Function
+
+variable {k : ℕ} (hk : k ≠ 0)
+
+/-- **Hensel lifting modulo `p ^ k`.** Let `f ∈ ℤ[X]` be monic and `k ≠ 0`. If the reduction of `f`
+modulo `p` is a product `g₀ h₀` of coprime polynomials over `ℤ/p` with `g₀` monic, then there is
+exactly one pair of monic polynomials `g`, `h` over `ℤ/p^k` with `g h = f mod p^k` that reduce to
+`g₀` and `h₀` modulo `p`. This is the monic case of `Polynomial.exists_hensel_lift_int` and
+`Polynomial.hensel_lift_int_unique`, stated over `ZMod (p ^ k)`; here it follows from the
+Henselian pair `(ℤ/p^k, ker (ℤ/p^k → ℤ/p))`. -/
+theorem existsUnique_monic_mul_eq_zmod_pow {f : ℤ[X]} (hf : f.Monic) {g₀ h₀ : (ZMod p)[X]}
+    (hg₀ : g₀.Monic) (hcop : IsCoprime g₀ h₀)
+    (hfac : f.map (Int.castRingHom (ZMod p)) = g₀ * h₀) :
+    ∃! gh : (ZMod (p ^ k))[X] × (ZMod (p ^ k))[X], gh.1.Monic ∧ gh.2.Monic ∧
+      gh.1 * gh.2 = f.map (Int.castRingHom (ZMod (p ^ k))) ∧
+      gh.1.map (ZMod.castHom (dvd_pow_self p hk) (ZMod p)) = g₀ ∧
+      gh.2.map (ZMod.castHom (dvd_pow_self p hk) (ZMod p)) = h₀ := by
+  have := Ideal.henselianRing_of_le_nilradical
+    (ZMod.ker_castHom_le_nilradical (dvd_pow_self p hk) dvd_rfl)
+  refine (ZMod.castHom (dvd_pow_self p hk) (ZMod p)).existsUnique_monic_mul_eq_of_surjective
+    (ZMod.castHom_surjective _) (hf.map _) hg₀ hcop ?_
+  rw [Polynomial.map_map, RingHom.ext_int (RingHom.comp _ _) (Int.castRingHom (ZMod p)), hfac]
+
+/-- **Hensel lifting modulo `p ^ k` for pairwise coprime factors.** Let `f ∈ ℤ[X]` be monic and
+`k ≠ 0`. If the reduction of `f` modulo `p` is a product `∏ i, g₀ i` of finitely many pairwise
+coprime monic polynomials over `ℤ/p`, then there is exactly one family of monic polynomials `g i`
+over `ℤ/p^k` with `∏ i, g i = f mod p^k` such that each `g i` reduces to `g₀ i` modulo `p`.
+For prime `p`, existence is the monic case of `Polynomial.exists_hensel_lift_int_prod`, stated over
+`ZMod (p ^ k)`; uniqueness holds for every `p`. -/
+theorem existsUnique_monic_prod_eq_zmod_pow {ι : Type*} [Fintype ι] {f : ℤ[X]} (hf : f.Monic)
+    {g₀ : ι → (ZMod p)[X]} (hg₀ : ∀ i, (g₀ i).Monic) (hcop : Pairwise (IsCoprime on g₀))
+    (hfac : f.map (Int.castRingHom (ZMod p)) = ∏ i, g₀ i) :
+    ∃! g : ι → (ZMod (p ^ k))[X], (∀ i, (g i).Monic) ∧
+      ∏ i, g i = f.map (Int.castRingHom (ZMod (p ^ k))) ∧
+      ∀ i, (g i).map (ZMod.castHom (dvd_pow_self p hk) (ZMod p)) = g₀ i := by
+  have := Ideal.henselianRing_of_le_nilradical
+    (ZMod.ker_castHom_le_nilradical (dvd_pow_self p hk) dvd_rfl)
+  refine (ZMod.castHom (dvd_pow_self p hk) (ZMod p)).existsUnique_monic_prod_eq_of_surjective
+    (ZMod.castHom_surjective _) (hf.map _) hg₀ hcop ?_
+  rw [Polynomial.map_map, RingHom.ext_int (RingHom.comp _ _) (Int.castRingHom (ZMod p)), hfac]
+
+end ZModPow
 
 end Int
 

@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.IteratedTensorProduct.Induced
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Automorphism
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Product
 public import TauCeti.GroupTheory.GroupAction.Coinduced.Transversal
 public import TauCeti.GroupTheory.GroupAction.Coinduced.TwistedConj
 public import TauCeti.RepresentationTheory.Langlands.LGroup.ConjClass
@@ -24,7 +26,11 @@ Take the Galois group of `K` for `W`, its subgroup that fixes `K'` for `U`, and 
 `G'` with its Galois action for `G`. Then `W ⧸ U` is the set of `K`-embeddings of `K'` in a
 separable closure of `K`, and the dual group of `Res_{K'/K} G'` is the product of copies of the dual
 group of `G'` indexed by these embeddings, with the induced action. The file does not define the
-dual group of a reductive group, so it does not contain this last comparison.
+dual group of a reductive group, so it does not contain this last comparison. It contains the
+comparison for diagonalizable groups: if the character group of `D(N)` is the module induced from
+the character group of `D(M)`, the L-group of `D(N)` is the L-group of the induced action on
+`D(M) ^ (W ⧸ U)`. The file `TauCeti.RepresentationTheory.Langlands.LGroup.WeilRestriction` applies
+this to the Weil restriction of a torus.
 
 The L-group of the induced action has a description without choices. The group of points of
 `G ^ (W ⧸ U)` is the group coinduced from `G(K)`, which consists of the maps `b : W → G(K)` with
@@ -54,6 +60,8 @@ shape of the L-group of `Res_{ℂ/ℝ} G'`.
   actions for two choices of representatives.
 * `TauCeti.Langlands.LGroup.conjClassInducedEquiv`: the bijection between the classes over `w` and
   the classes over `w ^ m` of the L-group of the action of `U`.
+* `TauCeti.Langlands.LGroup.diagonalizableMulEquivInducedAction`: the isomorphism of the L-group of
+  a diagonalizable group with induced character group and the L-group of the induced action.
 
 ## Main results
 
@@ -67,6 +75,9 @@ shape of the L-group of `Res_{ℂ/ℝ} G'`.
   `TauCeti.Langlands.LGroup.coe_conjClassInducedEquiv_mk_of_leftTransversalRep_eq_one`: if the
   representative of the coset of `1` is `1`, this value is the coordinate at the coset of `1`.
 * `TauCeti.Langlands.LGroup.coe_conjClassInducedEquiv_symm_mk`: the inverse bijection.
+* `TauCeti.Langlands.LGroup.continuous_diagonalizableMulEquivInducedAction` and
+  `TauCeti.Langlands.LGroup.continuous_diagonalizableMulEquivInducedAction_symm`: the isomorphism
+  for diagonalizable groups is continuous in both directions.
 
 ## References
 
@@ -300,5 +311,116 @@ theorem coe_conjClassInducedEquiv_symm_mk (x : LGroup ρ K)
   exact congrArg _ (MonoidHom.coe_coindInlConjClassesEquiv_symm_mk hw x hx hb hb')
 
 end ConjClass
+
+/-! ### Diagonalizable groups with induced character group -/
+
+section Diagonalizable
+
+variable {R : Type u} [CommRing R] {W : Type v} [Group W] {U : Subgroup W} [Finite (W ⧸ U)]
+  {M N : Type u} [CommGroup M] [CommGroup N] (e : N ≃* (W ⧸ U → M))
+  (A : Type w) [CommRing A] [Algebra R A]
+
+variable {Δ : Type*} [Group Δ] {β : W →* MulAut N} {δ : Δ →* MulAut M} {f : U →* Δ}
+  (s : U.LeftTransversal)
+  (he : ∀ w n t, e (β w n) t = δ (f ((U.monomialHom s w).left t)) (e n (w⁻¹ • t)))
+
+include he in
+/-- The isomorphism of `D(N)` with `D(M) ^ (W ⧸ U)` is equivariant if the character group `N` is the
+module induced from `M`. -/
+private theorem diagonalizableAction_hom_comp_piMonoidAlgebraIso_inv [DecidableEq (W ⧸ U)] (w : W) :
+    (β.diagonalizableAction R w).asIso.hom ≫
+        (DiagonalizableGroup.piMonoidAlgebraIso R e.symm).inv =
+      (DiagonalizableGroup.piMonoidAlgebraIso R e.symm).inv ≫
+        (inducedAction.{u, u} ((δ.diagonalizableAction R).comp f) s w).asIso.hom := by
+  rw [Iso.comp_inv_eq, Category.assoc, Iso.eq_inv_comp]
+  refine iteratedTensorProduct_hom_ext R _ fun t ↦ ?_
+  rw [includeFactor_inducedAction_assoc,
+    DiagonalizableGroup.includeFactor_piMonoidAlgebraIso_hom,
+    DiagonalizableGroup.includeFactor_piMonoidAlgebraIso_hom_assoc]
+  have h (m : M) : β w (e.symm (Pi.mulSingle t m)) =
+      e.symm (Pi.mulSingle (w • t) (δ (f ((U.monomialHom s w).left (w • t))) m)) := by
+    refine e.injective (funext fun t' ↦ ?_)
+    rw [he, MulEquiv.apply_symm_apply, MulEquiv.apply_symm_apply]
+    obtain rfl | ht := eq_or_ne t' (w • t)
+    · simp
+    · rw [Pi.mulSingle_eq_of_ne ht, Pi.mulSingle_eq_of_ne (by simpa [inv_smul_eq_iff] using ht),
+        map_one]
+  ext m : 3
+  simp [h]
+
+/-- **The L-group of a diagonalizable group with induced character group.** Let `W` act on the
+group `N` through `β`, and let `U` act on `M` through `δ ∘ f`. If `e` identifies `N` with the
+families of elements of `M` indexed by `W ⧸ U`, such that `W` acts by the formula for the induced
+module, the L-group of `D(N)` is the L-group of the induced action on `D(M) ^ (W ⧸ U)`. -/
+def diagonalizableMulEquivInducedAction : LGroup (β.diagonalizableAction R) A ≃*
+    LGroup (inducedAction.{u, u} ((δ.diagonalizableAction R).comp f) s) A :=
+  letI := Classical.decEq (W ⧸ U)
+  congr (DiagonalizableGroup.piMonoidAlgebraIso R e.symm).symm (.refl W)
+    (fun w ↦ by
+      rw [Iso.symm_hom, MulEquiv.refl_apply]
+      exact diagonalizableAction_hom_comp_piMonoidAlgebraIso_inv e s he w) A
+
+@[simp]
+theorem diagonalizableMulEquivInducedAction_right (x : LGroup (β.diagonalizableAction R) A) :
+    (diagonalizableMulEquivInducedAction e A s he x).right = x.right := by
+  rw [diagonalizableMulEquivInducedAction, congr_right, MulEquiv.refl_apply]
+
+/-- The component at `t` of the point of `D(M) ^ (W ⧸ U)` attached to a point `p` of `D(N)` sends
+`m` to the value of `p` at the family that is `m` at `t` and trivial elsewhere. -/
+@[simp↓]
+theorem pointsMulEquiv_diagonalizableMulEquivInducedAction_left [hd : DecidableEq (W ⧸ U)]
+    (x : LGroup (β.diagonalizableAction R) A) (t : W ⧸ U) (m : M) :
+    DiagonalizableGroup.pointsMulEquiv (R := R) (iteratedTensorProductPointsMulEquiv R
+      (CommAlgCat.of R A) (fun _ : W ⧸ U ↦ .of R (MonoidAlgebra R M))
+        (diagonalizableMulEquivInducedAction e A s he x).left t) m =
+      DiagonalizableGroup.pointsMulEquiv x.left (e.symm (Pi.mulSingle t m)) := by
+  -- the isomorphism is defined with the classical instance
+  let _ := Classical.decEq (W ⧸ U)
+  rw [Subsingleton.elim hd (Classical.decEq _),
+    diagonalizableMulEquivInducedAction, congr_left, Iso.symm_inv,
+    DiagonalizableGroup.pointsMulEquiv_mapDomain_piMonoidAlgebraIso_hom R e.symm]
+
+@[simp]
+theorem diagonalizableMulEquivInducedAction_symm_right
+    (y : LGroup (inducedAction.{u, u} ((δ.diagonalizableAction R).comp f) s) A) :
+    ((diagonalizableMulEquivInducedAction e A s he).symm y).right = y.right := by
+  rw [diagonalizableMulEquivInducedAction, congr_symm, congr_right, MulEquiv.refl_symm,
+    MulEquiv.refl_apply]
+
+/-- The value at `n` of the point of `D(N)` attached to a point of `D(M) ^ (W ⧸ U)` is the product
+of the values of its components at the members of the family of `n`. -/
+@[simp↓]
+theorem pointsMulEquiv_diagonalizableMulEquivInducedAction_symm_left [Fintype (W ⧸ U)]
+    (y : LGroup (inducedAction.{u, u} ((δ.diagonalizableAction R).comp f) s) A) (n : N) :
+    DiagonalizableGroup.pointsMulEquiv
+        ((diagonalizableMulEquivInducedAction e A s he).symm y).left n =
+      ∏ t, DiagonalizableGroup.pointsMulEquiv (R := R) (iteratedTensorProductPointsMulEquiv R
+        (CommAlgCat.of R A) (fun _ : W ⧸ U ↦ .of R (MonoidAlgebra R M)) y.left t) (e n t) := by
+  -- the isomorphism is defined with the classical instance
+  let _ := Classical.decEq (W ⧸ U)
+  rw [diagonalizableMulEquivInducedAction, congr_symm, congr_left, Iso.symm_symm_eq,
+    DiagonalizableGroup.pointsMulEquiv_mapDomain_piMonoidAlgebraIso_inv R e.symm,
+    MulEquiv.symm_symm]
+
+section Topology
+
+variable [TopologicalSpace W] [TopologicalSpace A]
+
+/-- The isomorphism `diagonalizableMulEquivInducedAction` is continuous. -/
+@[fun_prop]
+theorem continuous_diagonalizableMulEquivInducedAction :
+    Continuous (diagonalizableMulEquivInducedAction (R := R) e A s he) :=
+  continuous_congr _ _ _ A continuous_id
+
+/-- The inverse of `diagonalizableMulEquivInducedAction` is continuous. -/
+@[fun_prop]
+theorem continuous_diagonalizableMulEquivInducedAction_symm :
+    Continuous (diagonalizableMulEquivInducedAction (R := R) e A s he).symm := by
+  rw [diagonalizableMulEquivInducedAction, congr_symm]
+  exact continuous_congr _ _ _ A continuous_id
+
+end Topology
+
+end Diagonalizable
 
 end TauCeti.Langlands.LGroup

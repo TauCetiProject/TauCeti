@@ -97,6 +97,8 @@ and `g = k ∈ K`, which is (SL2).
   surjective at `(1, v)` for `v ∈ W`.
 * `TauCeti.IsLinearSlice.injOn`, `TauCeti.IsLinearSlice.contMDiffOn`: a linear slice is injective
   and smooth on `W`; `TauCeti.IsLinearSlice.congr`: it depends only on `σ` on `W`.
+* `TauCeti.IsLinearSlice.mono`, `TauCeti.IsLinearSlice.exists_isConnected`: a linear slice restricts
+  to smaller invariant neighbourhoods of `0`, in particular to a connected one.
 
 ## References
 
@@ -192,6 +194,33 @@ theorem contMDiffOn (h : IsLinearSlice I IM K σ W) : ContMDiffOn 𝓘(ℝ, V) I
     (contMDiff_id (I := 𝓘(ℝ, V)))).contMDiffOn fun v hv ↦ hsrc ▸ ⟨h0O, hv⟩).congr fun v hv ↦ ?_
   rw [comp_apply, hΦ _ ⟨h0O, hv⟩]
   simp [hχ0]
+
+/-- A linear slice restricts to every smaller `K`-invariant open neighbourhood of `0`. -/
+theorem mono {W' : Set V} (h : IsLinearSlice I IM K σ W) (hW' : IsOpen W') (h0 : (0 : V) ∈ W')
+    (hW'K : ∀ (k : K), ∀ v ∈ W', k • v ∈ W') (hle : W' ⊆ W) : IsLinearSlice I IM K σ W' := by
+  obtain ⟨𝔪, χ, O, Φ, hO, h0O, hχ0, hχ, hsrc, hΦ⟩ := h.exists_partialDiffeomorph
+  have hsub : O ×ˢ W' ⊆ Φ.source := hsrc ▸ prod_mono_right hle
+  exact ⟨hW', h0, hW'K, fun k v hv ↦ h.map_smul k v (hle hv),
+    fun g v hv w hw ↦ h.mem_of_smul_eq g v (hle hv) w (hle hw),
+    𝔪, χ, O, Φ.restrOpen (O ×ˢ W') (hO.prod hW'), hO, h0O, hχ0, hχ,
+    (Φ.restrOpen_source _).trans (inter_eq_right.2 hsub), fun p hp ↦ by
+      rw [Φ.coe_restrOpen]
+      exact hΦ p ⟨hp.1, hle hp.2⟩⟩
+
+/-- **Linear slices with connected base.** If `K` acts continuously on `V`, a linear slice restricts
+to one whose base is a connected open neighbourhood of `0`. -/
+theorem exists_isConnected [ContinuousConstSMul K V] (h : IsLinearSlice I IM K σ W) :
+    ∃ W' ⊆ W, IsConnected W' ∧ IsLinearSlice I IM K σ W' := by
+  have h0 := mem_connectedComponentIn h.zero_mem
+  refine ⟨connectedComponentIn W 0, connectedComponentIn_subset W 0,
+    isConnected_connectedComponentIn_iff.2 h.zero_mem,
+    h.mono h.isOpen.connectedComponentIn h0 (fun k v hv ↦ ?_) (connectedComponentIn_subset W 0)⟩
+  -- The translate of the component by `k` is connected and contains `k • 0 = 0`.
+  refine (isPreconnected_connectedComponentIn.image (k • ·)
+    (continuous_const_smul k).continuousOn).subset_connectedComponentIn ⟨0, h0, smul_zero k⟩ ?_
+    (mem_image_of_mem _ hv)
+  rintro _ ⟨w, hw, rfl⟩
+  exact h.smul_mem k w (connectedComponentIn_subset W 0 hw)
 
 end IsLinearSlice
 

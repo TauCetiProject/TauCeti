@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.MarkovChain.SpectralRadius
+public import TauCeti.Probability.MarkovChain.Spectral.Radius
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Probability.Kernel.Composition.Power
 

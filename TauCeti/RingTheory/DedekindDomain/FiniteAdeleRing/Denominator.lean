@@ -22,6 +22,9 @@ A compact set of matrices in `GL_n(𝔸_f)` has a common denominator: one nonzer
 clears the denominators of all entries of these matrices and of their inverses. For the matrices
 of `GL_n(K)` in the set this bounds the denominators of the entries in the usual sense.
 
+The vectors over `K` that lie in a compact set of finite adelic vectors have a common denominator,
+so they lie in a finitely generated `R`-submodule of `Kⁱ`.
+
 Multiplication by an integral non-zero-divisor `β`, followed by reduction modulo `(β)`,
 identifies the classes of a subgroup of bounded-denominator vectors modulo integrality
 with a subgroup of the product of the residue rings. This gives divisibility, not just
@@ -52,6 +55,25 @@ namespace IsDedekindDomain.FiniteAdeleRing
 
 variable {R K ι : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
   [IsFractionRing R K]
+
+/-- **Compact sets of finite adelic vectors bound denominators.** The vectors with coordinates in
+`K` that lie in a compact set of vectors over the finite adeles all belong to one finitely generated
+`R`-submodule of `ι → K`. -/
+theorem exists_fg_forall_mem_of_isCompact [Finite ι] {S : Set (ι → 𝔸ᶠ[R, K])} (hS : IsCompact S) :
+    ∃ Γ : Submodule R (ι → K), Γ.FG ∧
+      ∀ q : ι → K, algebraMap K 𝔸ᶠ[R, K] ∘ q ∈ S → q ∈ Γ := by
+  obtain ⟨b, hb, h⟩ := mul_nonZeroDivisor_mem_integralAdeles_of_isCompact
+    (isCompact_iUnion fun i ↦ hS.image (continuous_apply i))
+  refine ⟨.pi Set.univ fun _ ↦ .span R {(algebraMap R K b)⁻¹},
+    Submodule.fg_pi fun _ ↦ Submodule.fg_span_singleton _, fun q hq i _ ↦ ?_⟩
+  have hi : algebraMap K 𝔸ᶠ[R, K] (q i) * algebraMap R 𝔸ᶠ[R, K] b ∈ integralAdeles R K :=
+    h _ (Set.mem_iUnion.2 ⟨i, _, hq, rfl⟩)
+  rw [IsScalarTower.algebraMap_apply R K, ← map_mul,
+    algebraMap_mem_integralAdeles_iff] at hi
+  obtain ⟨r, hr⟩ := hi
+  refine Submodule.mem_span_singleton.2 ⟨r, ?_⟩
+  rw [Algebra.smul_def, hr,
+    mul_inv_cancel_right₀ (IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors hb)]
 
 /-- With common integral denominator `β`, the relative index of integral vectors in `L`
 divides the cardinality of the `ι`-fold product of `Ô/(β)`. -/

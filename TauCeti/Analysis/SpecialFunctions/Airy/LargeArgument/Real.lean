@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.Airy.LargeArgument
+public import TauCeti.Analysis.SpecialFunctions.Airy.LargeArgument.Basic
 public import TauCeti.Analysis.SpecialFunctions.Airy.ModulusPhase
 import TauCeti.Analysis.Complex.Sector.Bounds
 import TauCeti.Analysis.SpecialFunctions.Airy.Connection
