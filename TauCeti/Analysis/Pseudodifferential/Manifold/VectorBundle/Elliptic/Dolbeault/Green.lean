@@ -174,11 +174,12 @@ theorem delBarLaplacian_eq_zero_iff (hkl : k + 1 + l = 2 * d) {α : SmoothForm I
   · -- In the top degree every form is `∂bar`-closed.
     have hd : J.delBar (complexifiedFormSectionEquiv I₀ M (k + 1) σ) = 0 :=
       SmoothForm.eq_zero_of_finrank_lt (by rw [← o.card_eq, Fintype.card_fin]; omega) _
-    rw [← LinearMap.mem_ker, LinearMap.ker_eq_map_of_comp_eq _ (J.delBarLaplacian_comp_top o hkl),
+    rw [← LinearMap.mem_ker, ← LinearEquiv.map_ker_of_intertwine _ _ _ _
+      (LinearMap.congr_fun (J.delBarLaplacian_comp_top o hkl)),
       J.ker_delBarSection_comp_delBarCodifferentialSection_top o hJ hkl]
     simp [hd, ← complexifiedFormSectionEquiv_delBarCodifferentialSection]
-  · rw [← LinearMap.mem_ker, LinearMap.ker_eq_map_of_comp_eq _
-      (J.delBarLaplacian_comp_add_one_add_one o hkl (by omega)),
+  · rw [← LinearMap.mem_ker, ← LinearEquiv.map_ker_of_intertwine _ _ _ _
+      (LinearMap.congr_fun (J.delBarLaplacian_comp_add_one_add_one o hkl (by omega))),
       J.ker_delBarSection_comp_add_comp o hJ hkl (by omega), and_comm]
     simp [← complexifiedFormSectionEquiv_delBarSection,
       ← complexifiedFormSectionEquiv_delBarCodifferentialSection]
@@ -194,8 +195,8 @@ theorem delBarLaplacian_eq_zero_iff_delBar_eq_zero (hl : 0 + l = 2 * d)
   · -- On a point every one-form vanishes.
     simpa using (J.delBar f).eq_zero_of_finrank_lt (by rw [← o.card_eq, Fintype.card_fin]; omega)
   obtain ⟨σ, rfl⟩ := (complexifiedFormSectionEquiv I₀ M 0).surjective f
-  rw [← LinearMap.mem_ker, LinearMap.ker_eq_map_of_comp_eq _
-    (J.delBarLaplacian_comp_zero o hl (by omega)),
+  rw [← LinearMap.mem_ker, ← LinearEquiv.map_ker_of_intertwine _ _ _ _
+    (LinearMap.congr_fun (J.delBarLaplacian_comp_zero o hl (by omega))),
     J.ker_delBarCodifferentialSection_comp_delBarSection_zero o hJ (l := l) (by omega)]
   simp [← complexifiedFormSectionEquiv_delBarSection]
 
