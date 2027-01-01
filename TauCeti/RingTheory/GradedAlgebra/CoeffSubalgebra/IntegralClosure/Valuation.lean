@@ -142,8 +142,9 @@ private theorem isIntegral_of_forall_valuationSubring
   rw [← W.valuation_le_one_iff, ← pow_le_one_iff (by omega : m ≠ 0), ← map_pow,
     W.valuation_le_one_iff]
   convert mul_mem hu hgm using 1
-  rw [hmon, hmon, map_div₀, map_pow, map_pow, mul_pow, mul_pow, ← mul_assoc,
-    div_mul_cancel₀ _ (pow_ne_zero n ((map_ne_zero φ).mpr hgK)), ← pow_mul, ← pow_mul, mul_comm m n]
+  rw [hmon, hmon, map_div₀, map_pow, map_pow]
+  field_simp [(map_ne_zero φ).mpr hgK]
+  ring
 
 variable (f) in
 /-- **The integral closure of `⨁ₙ Iₙ tⁿ` by valuations** (Quek, Proposition 2.9, in ring form).

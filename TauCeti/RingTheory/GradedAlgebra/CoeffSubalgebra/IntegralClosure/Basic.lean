@@ -11,7 +11,6 @@ public import TauCeti.RingTheory.GradedAlgebra.CoeffSubalgebra.Basic
 import TauCeti.Algebra.Polynomial.Bivariate.Basic
 import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 import TauCeti.RingTheory.Polynomial.IsIntegral
-import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Basic
 
 /-!
 # Integral closure of a graded subalgebra of `B[t]`
