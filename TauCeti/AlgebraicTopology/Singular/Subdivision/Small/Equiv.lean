@@ -36,9 +36,9 @@ with the singular chains of `S` using the image of the inclusion of `S` into `X`
 
 ## Main definitions and results
 
-* `TauCeti.TopCat.quasiIso_chainComplexMap_smallSingularSubcomplexToSubset_iff_homOfLE`:
+* `TopCat.quasiIso_chainComplexMap_smallSingularSubcomplexToSubset_iff_homOfLE`:
   for any family in `S`, test the quasi-isomorphism by inclusion into that image.
-* `TauCeti.TopCat.quasiIso_chainComplexMap_smallSingularSubcomplexToSubset`:
+* `TopCat.quasiIso_chainComplexMap_smallSingularSubcomplexToSubset`:
   the comparison is a quasi-isomorphism when the family covers `S` and is open in `S`.
 
 * `TauCeti.comp_singularSubdivisionX_mem_chainRange`,

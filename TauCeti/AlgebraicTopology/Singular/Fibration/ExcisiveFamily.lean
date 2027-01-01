@@ -50,7 +50,7 @@ namespace TauCeti.LocalCoefficientSystem
 open Simplicial
 
 /-- For constant coefficients, the small twisted chains include by a quasi-isomorphism exactly
-when the ordinary small chains do. The comparison preserves the summand of each simplex. -/
+when the ordinary small chains do. -/
 lemma quasiIso_smallTwistedChainComplexι_constant_iff {k : Type v} [Ring k]
     {X : TopCat.{u}} (M : ModuleCat.{u} k) {ι : Type*} (U : ι → Set X) :
     QuasiIso (smallTwistedChainComplexι ((constantFunctor X).obj M) U) ↔
