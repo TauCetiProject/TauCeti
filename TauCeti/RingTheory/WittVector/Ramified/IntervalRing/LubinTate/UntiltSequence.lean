@@ -21,8 +21,9 @@ larger annuli by `TauCeti.RamifiedWittVector.bijOn_intervalRingRestrict_frobeniu
 Let `Θ(y) ∈ E(π)` be the section of `O(1)` attached to an element `y`, and let `ξ` be the
 distinguished element which generates its divisor
 (`TauCeti.RamifiedWittVector.associated_teichmullerSeries_distinguishedElement`). If the exponent
-`ρ` of `ξ` satisfies `r < ρ < q r`, then `ξ` is a unit on the boundary circle of the annulus, and
-`B ⧸ (ξ)` is the untilt defined by `ξ`
+`ρ` of `ξ` satisfies `r < ρ < q r`, then `ξ` is a unit on the boundary circle of the annulus. If
+moreover `A⁺` contains `{f < 1}` and its `q`-power map is surjective, then `B ⧸ (ξ)` is the untilt
+defined by `ξ`
 (`TauCeti.RamifiedWittVector.IsDistinguishedAt.isLocalizationAway_quotientToIntervalRingQuotient`).
 This file proves that the sequence
 
@@ -204,8 +205,8 @@ private theorem associated_teichmullerSeries_toIntervalRing (h : IsDistinguished
     (hρr.trans (lt_mul_of_one_lt_left (mul_pos hq₀ hr) hq))
     (hrρ.trans (lt_mul_of_one_lt_left (hr.trans hrρ) hq)) (by gcongr)
 
-/-- **The zero locus of the section `Θ(y)` of `O(1)` is the untilt defined by `ξ`**: the two
-functions generate the same ideal of `B_[r,q r]`. -/
+/-- **The zero locus of the section `Θ(y)` of `O(1)` is that of `ξ`**: the two functions
+generate the same ideal of `B_[r,q r]`. -/
 theorem span_teichmullerSeries_eq (h : IsDistinguishedAt f c ρ ξ) (hrρ : r < ρ)
     (hρr : ρ < q * r) : span {Θ (ε .X : A)} = span {ιξ} :=
   have h := associated_teichmullerSeries_toIntervalRing hA' hlog h hrρ hρr
@@ -234,8 +235,7 @@ theorem eigenspaceMul_teichmullerSeries_injective (h : IsDistinguishedAt f c ρ 
     e.isUnit.mem_nonZeroDivisors
 
 /-- **The fundamental exact sequence, exactness in the middle**: an eigenvector for the eigenvalue
-`π a` vanishes at the untilt defined by `ξ` exactly when it is `Θ(y)` times an eigenvector for the
-eigenvalue `a`. -/
+`π a` vanishes modulo `ξ` exactly when it is `Θ(y)` times an eigenvector for the eigenvalue `a`. -/
 theorem exact_eigenspaceMul_teichmullerSeries (h : IsDistinguishedAt f c ρ ξ) (hrρ : r < ρ)
     (hρr : ρ < q * r) (a : O) :
     Function.Exact (eigenspaceMul (teichmullerSeries_mem_frobeniusEigenspace (ε .X : A)) a)
@@ -244,8 +244,8 @@ theorem exact_eigenspaceMul_teichmullerSeries (h : IsDistinguishedAt f c ρ ξ) 
   exact exact_eigenspaceMul_eigenspaceMk _
     (isUnit_boundaryRestrict_teichmullerSeries hA' hlog h hrρ hρr) a
 
-/-- **The fundamental exact sequence, surjectivity**: for `m > 0`, every function on the untilt
-defined by `ξ` is the value of an eigenvector for the eigenvalue `π ^ (m + 1)`. -/
+/-- **The fundamental exact sequence, surjectivity**: for `m > 0`, every element of
+`B_[r,q r] ⧸ (ξ)` is the class of an eigenvector for the eigenvalue `π ^ (m + 1)`. -/
 theorem eigenspaceMk_distinguishedElement_surjective (h : IsDistinguishedAt f c ρ ξ) (hrρ : r < ρ)
     (hρr : ρ < q * r) {m : ℕ} (hm : 0 < m) :
     Function.Surjective (eigenspaceMk hpow hπ hc hr (span {ιξ}) (π * π ^ m)) := by
@@ -255,7 +255,7 @@ theorem eigenspaceMk_distinguishedElement_surjective (h : IsDistinguishedAt f c 
     (boundaryFrobenius_sub_smul_boundaryRestrict_surjective hm)
 
 /-- **Sections of `O(1)` with the same zero locus.** An eigenvector `ϑ'` for the eigenvalue `π`
-defines the same untilt as `ξ` exactly when it is `Θ(y)` times a unit `e` which is invariant under
+has the same divisor as `ξ` exactly when it is `Θ(y)` times a unit `e` which is invariant under
 the Frobenius. -/
 theorem associated_distinguishedElement_iff_exists_units (h : IsDistinguishedAt f c ρ ξ)
     (hrρ : r < ρ) (hρr : ρ < q * r) {ϑ' : B₁} (hϑ' : ϑ' ∈ E π) :

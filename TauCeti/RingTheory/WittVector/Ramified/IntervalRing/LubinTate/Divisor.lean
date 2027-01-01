@@ -20,12 +20,17 @@ import TauCeti.Topology.MetricSpace.Ultra.Completion
 Let `A` be a perfect `O`-algebra with `π = 0`, where `O` is a local ring with finite residue field
 of cardinality `q` and regular uniformizer `π`, let `f` be a power-multiplicative ring seminorm on
 `A`, and let `B_[r,s]` be the ring of functions on the relative period annulus with exponents in
-`[r, s]` (`TauCeti.RamifiedWittVector.IntervalRing`). The Teichmüller series
-`Θ(y) = ∑ᵢ πⁱ [y ^ (q⁻ⁱ)]` for `f(y) < 1` are the solutions of `φ(b) = π b`, that is the global
-sections of `O(1)` on the relative Fargues–Fontaine curve
-(`TauCeti.RamifiedWittVector.bijOn_teichmullerSeries`). This file computes the divisor of `Θ(y)` if
-`y` is a unit of `A` at which `f` is multiplicative: it is the divisor of a distinguished element
-`ξ`, and so an untilt.
+`[r, s]` (`TauCeti.RamifiedWittVector.IntervalRing`). The solutions of `φ(b) = π b` are the global
+sections of `O(1)` on the relative Fargues–Fontaine curve. The Teichmüller series
+`Θ(y) = ∑ᵢ πⁱ [y ^ (q⁻ⁱ)]` for `f(y) < 1` are such solutions
+(`TauCeti.RamifiedWittVector.teichmullerSeries_mem_frobeniusEigenspace`). They are all of them if
+`A` is complete for `f` (`TauCeti.RamifiedWittVector.surjOn_teichmullerSeries`), and `y` is unique
+if `f` is a norm (`TauCeti.RamifiedWittVector.teichmullerSeries_injOn`).
+
+This file computes the divisor of `Θ(y)` if `y` is a unit of `A` with `0 < f(y) < 1` at which `f` is
+multiplicative: it is the divisor of a distinguished element `ξ`. The functions on this divisor form
+the untilt defined by `ξ`, under the conditions on `A⁺` in
+`TauCeti.RamifiedWittVector.IsDistinguishedAt.isLocalizationAway_quotientToIntervalRingQuotient`.
 
 Let `g` be the Lubin–Tate series with logarithm `ℓ = ∑ X ^ qⁿ / πⁿ`, let `A⁺` be a subalgebra of
 `{f ≤ 1}`, and let `ε : O⟦X⟧ → A⁺` be a homomorphism with `ε(X) = y`, for example the evaluation at
@@ -332,11 +337,11 @@ theorem associated_teichmullerSeries_distinguishedElement
       (isUnit_toIntervalRing_wittLift_X hA' _ h hrρ hsρ))
 
 omit hlog in
-/-- **The divisor of `Θ(y)` is an untilt.** Let `A⁺ ⊆ {f ≤ 1}` be complete for the topology of `f`,
-and let `y ∈ A⁺` be a unit of `A` at which `f` is multiplicative. If `f(y) ^ ((q - 1) ρ)`
-is the value `c` of `π`, then there is a distinguished element `ξ` of `W(A⁺)` of exponent `ρ` such
-that `Θ(y)` is a unit times `ξ` on all annuli with exponents strictly between `ρ / q` and
-`q ρ`. -/
+/-- **The divisor of `Θ(y)` is that of a distinguished element.** Let `A⁺ ⊆ {f ≤ 1}` be complete and
+Hausdorff for the topology of `f`, and let `y ∈ A⁺` be a unit of `A` at which `f` is multiplicative.
+If `f(y) ^ ((q - 1) ρ)` is the value `c` of `π`, then there is a distinguished element `ξ` of
+`W(A⁺)` of exponent `ρ` such that `Θ(y)` is a unit times `ξ` on all annuli with exponents strictly
+between `ρ / q` and `q ρ`. -/
 theorem exists_isDistinguishedAt_associated_teichmullerSeries [UniformSpace A]
     [IsUniformAddGroup A'] [CompleteSpace A'] [T2Space A']
     (hf : (𝓝 (0 : A)).HasBasis (fun δ : ℝ ↦ 0 < δ) fun δ ↦ {a | f a < δ}) {y : A'}
