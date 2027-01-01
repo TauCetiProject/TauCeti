@@ -7,12 +7,21 @@ module
 
 public import TauCeti.Analysis.SierpinskiGasket.RandomWalk.HittingTime
 
+import TauCeti.MeasureTheory.Measure.NatCast
+import TauCeti.Probability.Distributions.Geometric.Basic
+
 /-!
-# Mean hitting times on the first level graphs of the Sierpiński gasket
+# Hitting times on the first level graphs of the Sierpiński gasket
 
 The mean time that the simple random walk on the level-`n` graph takes from the corner `p₀` to the
 corner `p₁` is `2, 10, 50, 250` for `n = 0, 1, 2, 3`. The mean time to reach `p₁` or `p₂` is half
 of that; on the level-`1` graph it is `5`.
+
+The law of the time `η` from `p₀` to `p₁` is that of a random sum of crossing times. On the triangle
+this gives `ℙ(η = k) = 2 ^ (-k)` for `k ≥ 1`, and on the level-`1` graph `ℙ(η = 2) = 1/8`,
+`ℙ(η = 3) = 3/32` and `ℙ(η = 4) = 11/128`. The last value has two parts: `9/128` from the paths
+that cross to `p₁` in four steps, and `2/128` from those that first cross to `p₂` in two steps and
+then to `p₁` in two more.
 
 ## References
 
@@ -22,7 +31,7 @@ of that; on the level-`1` graph it is `5`.
 
 public section
 
-open MeasureTheory TauCeti.SierpinskiGasket
+open MeasureTheory ProbabilityTheory TauCeti.SierpinskiGasket TauCeti.Probability
 
 namespace TauCeti.Examples.SierpinskiGasketHittingTime
 
@@ -46,5 +55,65 @@ example : (levelNetwork 1).walk.meanHittingTime (Measure.dirac (cornerVertex 1 0
     {cornerVertex 1 1, cornerVertex 1 2} = 5 := by
   norm_num [meanHittingTime_cornerVertex_pair 1 (i := 0) (j := 1) (k := 2) (by decide)
     (by decide) (by decide)]
+
+/-- On the triangle the walk from `p₀` first reaches `p₁` at time `k + 1` with probability
+`2 ^ (-(k + 1))`. -/
+example (k : ℕ) : walkLaw 0 (cornerVertex 0 0)
+    {ω | Function.hittingAfter ω {cornerVertex 0 1} 0 = ((k + 1 : ℕ) : WithTop ℕ)} =
+      2⁻¹ ^ (k + 1) := by
+  have h := congrArg (· {((k + 1 : ℕ) : WithTop ℕ)})
+    (map_hittingAfter_cornerVertex_zero (zero_ne_one : (0 : Fin 3) ≠ 1))
+  have hpre : (· + 1) ⁻¹' ({k + 1} : Set ℕ) = {k} := by ext; simp
+  simp only [Measure.map_natCast_singleton] at h
+  rw [Measure.map_apply (measurable_hittingAfter_coord (measurableSet_singleton _) 0)
+      (measurableSet_singleton _), Measure.map_apply (μ := geometricMeasure _) .of_discrete
+      (measurableSet_singleton _), hpre, geometricMeasure_half_singleton] at h
+  exact h
+
+/-- On the level-`1` graph, the probability that the walk from `p₀` first reaches `p₁` at time `t`,
+as a sum over the number `c + 1` of crossings. Each crossing takes at least two steps, so only the
+`c < t / 2` contribute. -/
+private theorem walkLaw_one_real_hittingAfter_eq (t : ℕ) :
+    (walkLaw 1 (cornerVertex 1 0)).real
+      {ω | Function.hittingAfter ω {cornerVertex 1 1} 0 = (t : WithTop ℕ)} =
+      ∑ c ∈ Finset.range (t / 2), (1 / 2) ^ (c + 1) * (crossingLaw.gwKernel (c + 1)).real {t} := by
+  have h := congrArg (· {(t : WithTop ℕ)})
+    (map_hittingAfter_cornerVertex 1 (zero_ne_one : (0 : Fin 3) ≠ 1))
+  have hzero (c : ℕ) (hc : c ∉ Finset.range (t / 2)) :
+      (crossingLaw.gwKernel (c + 1)) {t} = 0 := by
+    refine measure_mono_null (fun x hx ↦ ?_)
+      (ae_iff.1 (ae_two_mul_le_gwKernel_crossingLaw (c + 1)))
+    simp only [Finset.mem_range, Set.mem_singleton_iff, Set.mem_ofPred_eq] at hc hx ⊢
+    omega
+  simp only [Measure.map_natCast_singleton, pow_one, Measure.gwKernel_one] at h
+  rw [Measure.map_apply (measurable_hittingAfter_coord (measurableSet_singleton _) 0)
+      (measurableSet_singleton _), Measure.bind_apply (measurableSet_singleton _)
+      (measurable_of_countable _).aemeasurable, lintegral_map (measurable_of_countable _)
+      .of_discrete, lintegral_countable', tsum_eq_sum (s := Finset.range (t / 2))
+      fun c hc ↦ by rw [← Measure.gwKernel_apply, hzero c hc, zero_mul]] at h
+  rw [measureReal_def]
+  refine (congrArg ENNReal.toReal h).trans ?_
+  rw [ENNReal.toReal_sum fun c _ ↦ by finiteness]
+  refine Finset.sum_congr rfl fun c _ ↦ ?_
+  rw [geometricMeasure_half_singleton, ENNReal.toReal_mul, mul_comm, measureReal_def,
+    Measure.gwKernel_apply]
+  simp
+
+/-- `ℙ(η = 2) = 1/8`, `ℙ(η = 3) = 3/32` and `ℙ(η = 4) = 11/128` for the time `η` that the walk on
+the level-`1` graph needs to go from `p₀` to `p₁`. -/
+theorem walkLaw_one_real_hittingAfter_values :
+    (walkLaw 1 (cornerVertex 1 0)).real
+        {ω | Function.hittingAfter ω {cornerVertex 1 1} 0 = ((2 : ℕ) : WithTop ℕ)} = 1 / 8 ∧
+      (walkLaw 1 (cornerVertex 1 0)).real
+        {ω | Function.hittingAfter ω {cornerVertex 1 1} 0 = ((3 : ℕ) : WithTop ℕ)} = 3 / 32 ∧
+      (walkLaw 1 (cornerVertex 1 0)).real
+        {ω | Function.hittingAfter ω {cornerVertex 1 1} 0 = ((4 : ℕ) : WithTop ℕ)} = 11 / 128 := by
+  have h2 := gwKernel_crossingLaw_real_singleton 1 0
+  have h3 := gwKernel_crossingLaw_real_singleton 1 1
+  have h4 := gwKernel_crossingLaw_real_singleton 1 2
+  have k4 := gwKernel_crossingLaw_real_singleton 2 0
+  norm_num [-Measure.gwKernel_apply, Nat.choose] at h2 h3 h4 k4
+  simp only [walkLaw_one_real_hittingAfter_eq]
+  norm_num [-Measure.gwKernel_apply, Finset.sum_range_succ, h2, h3, h4, k4]
 
 end TauCeti.Examples.SierpinskiGasketHittingTime

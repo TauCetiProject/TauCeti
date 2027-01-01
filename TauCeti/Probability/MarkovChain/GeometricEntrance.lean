@@ -9,6 +9,7 @@ public import Mathlib.Probability.Distributions.Geometric
 public import Mathlib.Probability.Process.HittingTime
 public import TauCeti.Probability.Process.Markov.Chain
 import TauCeti.Probability.Distributions.Geometric.Basic
+import TauCeti.Probability.MarkovChain.HittingPGF
 import TauCeti.Probability.MarkovChain.MarkovProperty
 import TauCeti.Probability.WithTop
 
@@ -22,6 +23,10 @@ trials of success probability `p`. From every initial law `ℙ(T > n) = (1 - p) 
 the time `T` is almost surely finite and `T - 1` has Mathlib's geometric law, which counts the
 failures before the first success.
 
+If the chain is only known to enter `A` with probability `p` from the states outside `A`, the same
+holds for the first time `hittingAfter w A 0` at which it is in `A`, counting time zero, provided
+that it starts outside `A`. What the chain does after it has entered `A` is then irrelevant.
+
 ## Main statements
 
 * `MeasureTheory.Measure.markovChainLaw_setOf_natCast_lt_hittingAfter_one`: the tail
@@ -33,6 +38,8 @@ failures before the first success.
   time read as a natural number.
 * `MeasureTheory.Measure.memLp_untopD_hittingAfter_one`: the entrance time has moments of all
   orders.
+* `MeasureTheory.Measure.hasLaw_hittingAfter_zero_geometricMeasure`: the law of the entrance time
+  of a chain started outside `A`, under the hypothesis on the states outside `A` only.
 
 ## References
 
@@ -146,5 +153,48 @@ theorem memLp_untopD_hittingAfter_one (hA : MeasurableSet A) (hp : p ≠ 0)
   refine ((memLp_natCast_geometricMeasure (p := p) q).add (memLp_const (1 : ℝ))).congr_norm
     (by fun_prop) (.of_forall fun n => ?_)
   simp
+
+/-- **The law of a geometric entrance time, from outside the set.** If the chain enters `A` with
+probability `p ≠ 0` from every state outside `A`, then from every initial probability carried by the
+complement of `A` the first time in `A` is one more than a geometric variable of parameter `p`; in
+particular it is almost surely finite. -/
+theorem hasLaw_hittingAfter_zero_geometricMeasure (hA : MeasurableSet A) (hp : p ≠ 0)
+    (hν : ν A = 0) (h : ∀ y ∉ A, κ y A = ENNReal.ofReal p) :
+    HasLaw (fun w => Function.hittingAfter w A 0)
+      ((geometricMeasure p).map fun n : ℕ => ((n + 1 : ℕ) : WithTop ℕ)) (markovChainLaw ν κ) := by
+  classical
+  refine ⟨(measurable_hittingAfter_coord hA 0).aemeasurable, ?_⟩
+  have hmap : (geometricMeasure p).map (fun n : ℕ => ((n + 1 : ℕ) : WithTop ℕ)) =
+      ((geometricMeasure p).map (· + 1)).map (Nat.cast : ℕ → WithTop ℕ) :=
+    (Measure.map_map .of_discrete .of_discrete).symm
+  rw [hmap, Kernel.map_hittingAfter_eq_map_natCast_iff hA]
+  intro s hs
+  have hq : |(1 - (p : ℝ)) * s| < 1 := by
+    rw [abs_mul, abs_of_nonneg (sub_nonneg.2 p.property.2)]
+    nlinarith [p.property.1, p.property.2, abs_nonneg s]
+  -- The generating function is constant off `A`, with the value `c` that solves the first-step
+  -- equation there.
+  set c : ℝ := p * s / (1 - (1 - p) * s) with hc
+  have hc' : c * (1 - (1 - p) * s) = p * s :=
+    div_mul_cancel₀ _ (sub_pos.2 (abs_lt.1 hq).2).ne'
+  have hgf (x : α) : A.piecewise (fun _ ↦ 1) (fun _ ↦ c) x = κ.hittingPGF (dirac x) A s := by
+    refine Kernel.eq_hittingPGF_dirac hA hs (measurable_const.piecewise hA measurable_const)
+      (C := max 1 |c|) (fun y ↦ ?_) (fun y hy ↦ Set.piecewise_eq_of_mem _ _ _ hy)
+      (fun y hy ↦ ?_) x
+    · by_cases hy : y ∈ A <;> simp [hy]
+    · have hyA : (κ y).real A = p := by simp [measureReal_def, h y hy, p.property.1]
+      rw [Set.piecewise_eq_of_notMem _ _ _ hy, integral_piecewise hA integrableOn_const
+        integrableOn_const, setIntegral_const, setIntegral_const, probReal_compl_eq_one_sub hA,
+        hyA, smul_eq_mul, smul_eq_mul]
+      linear_combination hc'
+  rw [Kernel.hittingPGF_eq_integral hA ν hs.le, pgf_map (by fun_prop), pgf_def]
+  simp_rw [← hgf, pow_succ]
+  have hpgf := pgf_geometricMeasure hp hq
+  simp only [pgf_def, id_eq] at hpgf
+  rw [integral_mul_const, hpgf, integral_congr_ae (g := fun _ ↦ c), integral_const, probReal_univ,
+    one_smul, hc]
+  · ring
+  · filter_upwards [measure_eq_zero_iff_ae_notMem.1 hν] with x hx
+    exact Set.piecewise_eq_of_notMem _ _ _ hx
 
 end MeasureTheory.Measure

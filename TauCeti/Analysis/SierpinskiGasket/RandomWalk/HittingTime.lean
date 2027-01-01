@@ -5,21 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
-public import TauCeti.Analysis.SierpinskiGasket.Network
-public import TauCeti.Combinatorics.ElectricalNetwork.RandomWalk
-public import TauCeti.Probability.MarkovChain.MeanHittingTime.Basic
-import TauCeti.Analysis.SierpinskiGasket.Neighbors
+public import TauCeti.Analysis.SierpinskiGasket.RandomWalk.Crossing.Time
 import TauCeti.Analysis.SierpinskiGasket.Resistance
 import TauCeti.Analysis.SierpinskiGasket.Symmetry.Basic
 import TauCeti.Combinatorics.ElectricalNetwork.CommuteTime
+import TauCeti.Probability.Independence.ConvolutionPower
+import TauCeti.Probability.MarkovChain.GeometricEntrance
+import TauCeti.Topology.UnitInterval.Half
 
 /-!
 # Hitting times of the corners of the Sierpiński gasket
 
 The walk of `levelNetwork n` is the simple random walk on the level-`n` graph of the Sierpiński
-gasket, because every edge has the same conductance. This file computes its mean hitting times
-between the corners `p₀, p₁, p₂`:
+gasket, because every edge has the same conductance. This file studies its hitting times between the
+corners `p₀, p₁, p₂`. Their means are:
 
 * the mean time to go from one corner to another and back is `4 · 5^n`
   (`meanHittingTime_cornerVertex_add_meanHittingTime_cornerVertex`);
@@ -36,6 +35,13 @@ two corners is an automorphism of the network, so the two directions take the sa
 last statement is the formula for the mean hitting time of a pair of states in terms of those of its
 members.
 
+The law of the time from one corner to another is that of a random sum of crossing times
+(`map_hittingAfter_cornerVertex`, `identDistrib_hittingAfter_cornerVertex_sum`). On the triangle
+every step reaches the target with probability `1/2`, so the time `N` that the walk needs there has
+`ℙ(N = c) = 2^(-c)` for `c ≥ 1` (`map_hittingAfter_cornerVertex_zero`). On the level-`n` graph each
+of these `N` steps takes an independent time with the law of the crossing time of that graph. This
+agrees with the means above: `N` has mean `2` and the crossing time has mean `5^n`.
+
 ## References
 
 * M. T. Barlow, *Diffusions on fractals*, Lectures on probability theory and statistics
@@ -47,7 +53,7 @@ members.
 
 public section
 
-open MeasureTheory ProbabilityTheory
+open MeasureTheory ProbabilityTheory TauCeti.Probability
 open scoped ENNReal
 
 namespace TauCeti.SierpinskiGasket
@@ -128,5 +134,70 @@ theorem meanHittingTime_cornerVertex_pair (n : ℕ) {i j k : Fin 3} (hij : i ≠
   rw [← ENNReal.toReal_eq_toReal_iff' hfin (by simp)]
   simp only [ENNReal.toReal_pow, ENNReal.toReal_ofNat]
   exact mul_left_cancel₀ (mul_pos four_pos h5).ne' (by linear_combination h)
+
+/-! ### The law of the hitting time of a corner -/
+
+/-- On the triangle, the time that the walk started at a corner needs to reach another given corner
+is geometric on `{1, 2, …}` with success probability `1/2`: every step from a corner other than the
+target reaches the target with probability `1/2`. -/
+theorem map_hittingAfter_cornerVertex_zero {i j : Fin 3} (hij : i ≠ j) :
+    (walkLaw 0 (cornerVertex 0 i)).map (Function.hittingAfter · {cornerVertex 0 j} 0) =
+      ((geometricMeasure unitInterval.half).map (· + 1)).map (Nat.cast : ℕ → WithTop ℕ) := by
+  have hstart : Measure.dirac (cornerVertex 0 i) {cornerVertex 0 j} = 0 := by
+    simpa [Subtype.ext_iff] using corner_injective.ne hij
+  have hstep (y : ↥(vertices 0)) (hy : y ∉ ({cornerVertex 0 j} : Set ↥(vertices 0))) :
+      (levelNetwork 0).walk y {cornerVertex 0 j} = ENNReal.ofReal unitInterval.half := by
+    obtain ⟨k, hk⟩ := mem_vertices_zero.1 y.property
+    have hkj : k ≠ j := by
+      rintro rfl
+      exact hy (Subtype.ext (by simp [hk]))
+    rw [levelNetwork_walk_apply_singleton, ite_eq_left, ← hk, card_neighbors_corner]
+    · simp
+    · rw [← mem_neighbors, ← hk, neighbors_zero_corner, coe_cornerVertex]
+      fin_cases k <;> fin_cases j <;> simp at hkj ⊢
+  rw [walkLaw_def, (Measure.hasLaw_hittingAfter_zero_geometricMeasure _
+    (measurableSet_singleton _) unitInterval.half_ne_zero hstart hstep).map_eq,
+    Measure.map_map .of_discrete .of_discrete]
+  simp only [Function.comp_def]
+
+/-- **The law of the hitting time of a corner.** The time that the simple random walk on the
+level-`n` graph started at a corner needs to reach another given corner has the law of a sum of `N`
+independent crossing times, with `N` independent of them and `ℙ(N = c) = 2^(-c)` for `c ≥ 1`. In
+particular it is almost surely finite. The crossing time of the level-`n` graph enters through its
+law, generation `n` of a Galton–Watson process (`map_crossingTime`);
+`identDistrib_hittingAfter_cornerVertex_sum` is the statement for random variables. -/
+theorem map_hittingAfter_cornerVertex (n : ℕ) {i j : Fin 3} (hij : i ≠ j) :
+    (walkLaw n (cornerVertex n i)).map (Function.hittingAfter · {cornerVertex n j} 0) =
+      (((geometricMeasure unitInterval.half).map (· + 1)).bind
+        ((crossingLaw.gwKernel ^ n) 1).convolutionPower).map (Nat.cast : ℕ → WithTop ℕ) := by
+  have hset (k : ℕ) :
+      ({cornerVertex k j} : Set ↥(vertices k)) = Subtype.val ⁻¹' {corner j} := by
+    ext y
+    simp [Subtype.ext_iff]
+  rw [hset]
+  exact map_hittingAfter_preimage_of_le n.zero_le (by simp) (by simp)
+    (hset 0 ▸ map_hittingAfter_cornerVertex_zero hij)
+
+/-- **The hitting time of a corner is a random sum of crossing times.** Let `T 0, T 1, …` be
+independent copies of the crossing time of the level-`n` graph for the walk started at `p₀`, and let
+`N` be independent of them with `ℙ(N = c) = 2^(-c)` for `c ≥ 1`, that is, one more than a geometric
+variable of parameter `1/2`. The time that the walk started at a corner needs to reach another given
+corner has the law of `T 0 + ⋯ + T (N - 1)`. -/
+theorem identDistrib_hittingAfter_cornerVertex_sum (n : ℕ) {i j : Fin 3} (hij : i ≠ j)
+    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {T : ℕ → Ω → WithTop ℕ} {N : Ω → ℕ}
+    (hT : ∀ k, IdentDistrib (T k) (crossingTime n) P (walkLaw n (cornerVertex n 0)))
+    (hindep : iIndepFun T P)
+    (hN : HasLaw N ((geometricMeasure unitInterval.half).map (· + 1)) P)
+    (hNT : IndepFun N (fun ω k ↦ T k ω) P) :
+    IdentDistrib (Function.hittingAfter · {cornerVertex n j} 0)
+      (fun ω ↦ ∑ k ∈ Finset.range (N ω), T k ω) (walkLaw n (cornerVertex n i)) P := by
+  have hsum := hindep.hasLaw_sum_range_bind (fun k ↦ (hT k).symm.hasLaw
+    ⟨(measurable_crossingTime n).aemeasurable, map_crossingTime n⟩) hN hNT
+  refine HasLaw.identDistrib ⟨?_, ?_⟩ hsum
+  · exact (measurable_hittingAfter_coord (measurableSet_singleton _) 0).aemeasurable
+  · rw [map_hittingAfter_cornerVertex n hij, Measure.map_bind
+      (measurable_of_countable _).aemeasurable (Measurable.of_discrete).aemeasurable]
+    congr 1 with c : 1
+    exact Measure.map_convolutionPower _ (Nat.castAddMonoidHom (WithTop ℕ)) .of_discrete c
 
 end TauCeti.SierpinskiGasket

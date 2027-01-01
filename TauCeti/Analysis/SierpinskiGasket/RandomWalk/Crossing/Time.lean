@@ -13,6 +13,7 @@ import Mathlib.Data.Nat.Cast.WithTop
 import TauCeti.Analysis.SierpinskiGasket.Decimation
 import TauCeti.MeasureTheory.Measure.NatCast
 import TauCeti.Probability.GaltonWatson.Process
+import TauCeti.Probability.GeneratingFunction.RandomSum
 import TauCeti.Probability.WithTop
 
 /-!
@@ -34,10 +35,16 @@ level `n`, with `s` replaced by `s² / (4 - 3 s)`, the generating function `Ψ(s
 `|s| < 1` also `|Ψ(s)| < 1`, and that system has only one bounded solution. So for `|s| < 1` the
 hitting time of `A` for the walk of level `n + 1` has at `s` the generating function that the
 hitting time of `A` for the walk of level `n` has at `Ψ(s)` (`hittingPGF_levelNetwork_succ`), as if
-every step took an independent time of law `ν`. On the triangle the crossing takes one step, so on
-`(-1, 1)` the generating function of `τ_n` is the `n`-th iterate of `Ψ`, which is that of generation
-`n`. This determines the law of `τ_n`, and then `E s ^ τ_n = Ψ^[n](s)` holds for `|s| ≤ 1`
-(`hittingPGF_levelNetwork_cornerVertex`).
+every step took an independent time of law `ν`.
+
+By iteration, and by continuity at `s = ±1`, the generating functions of the hitting times of a set
+`A` of vertices of level `m` for the walks of levels `n ≥ m` and `m` are related by the
+`(n - m)`-th iterate of `Ψ` (`hittingPGF_levelNetwork_of_le`), which is the generating function of
+generation `n - m`. This determines the law of the hitting time of level `n`: it is a sum of `N`
+independent times with the law of generation `n - m`, where `N` is independent of them and has the
+law of the hitting time of level `m` (`map_hittingAfter_preimage_of_le`). On the triangle the
+crossing takes one step, so for `m = 0` this is the law of `τ_n`, and `E s ^ τ_n = Ψ^[n](s)` for
+`|s| ≤ 1` (`hittingPGF_levelNetwork_cornerVertex`).
 
 For `n = 1` the law of `τ₁` is `ν` itself (`map_crossingTime_one`). For every `n` the crossing takes
 at least `2 ^ n` steps, the graph distance from `p₀` to `{p₁, p₂}` (`ae_two_pow_le_crossingTime`).
@@ -46,6 +53,9 @@ at least `2 ^ n` steps, the graph distance from `p₀` to `{p₁, p₂}` (`ae_tw
 
 * `TauCeti.SierpinskiGasket.hittingPGF_levelNetwork_succ`: the generating functions of the hitting
   times of a set of vertices of level `n`, for the walks of levels `n + 1` and `n` and `|s| < 1`.
+* `TauCeti.SierpinskiGasket.hittingPGF_levelNetwork_of_le`,
+  `TauCeti.SierpinskiGasket.map_hittingAfter_preimage_of_le`: the generating functions and the laws
+  of these hitting times for the walks of two levels `m ≤ n`.
 * `TauCeti.SierpinskiGasket.map_crossingTime`: the crossing time is a Galton–Watson generation.
 * `TauCeti.SierpinskiGasket.hittingPGF_levelNetwork_cornerVertex`: its generating function on
   `[-1, 1]` is an iterate of that of the crossing-time law.
@@ -118,29 +128,65 @@ theorem hittingPGF_levelNetwork_succ {A : Set Plane} (hA : A ⊆ vertices n) {s 
       div_mul_div_comm, eq_div_iff (mul_ne_zero (by linarith) (hcard n y))]
     linear_combination h
 
-/-- On `(-1, 1)` the generating function of the crossing time of the level-`n` graph is the `n`-th
-iterate of that of the crossing-time law. This determines the law of the crossing time, from which
-`hittingPGF_levelNetwork_cornerVertex` gets the identity on `[-1, 1]`. -/
-private theorem hittingPGF_levelNetwork_cornerVertex_of_lt_one (n : ℕ) {s : ℝ} (hs : |s| < 1) :
-    (levelNetwork n).walk.hittingPGF (Measure.dirac (cornerVertex n 0))
-      {cornerVertex n 1, cornerVertex n 2} s = (pgf id crossingLaw)^[n] s := by
-  have hset (k : ℕ) : ({cornerVertex k 1, cornerVertex k 2} : Set ↥(vertices k)) =
-      Subtype.val ⁻¹' {corner 1, corner 2} := by
-    ext y
-    simp [Subtype.ext_iff]
-  induction n generalizing s with
-  | zero =>
-    have h := (Kernel.map_hittingAfter_eq_map_natCast_iff (κ := (levelNetwork 0).walk)
-      (Set.toFinite {cornerVertex 0 1, cornerVertex 0 2}).measurableSet
-      (Measure.dirac (cornerVertex 0 0)) (Measure.dirac 1)).1 ?_ s hs
-    · simpa using h
-    · rw [Measure.map_dirac, Nat.cast_one, ← map_crossingTime_zero,
-        walkLaw_def, funext (crossingTime_def 0)]
-  | succ n ih =>
-    have hA : ({corner 1, corner 2} : Set Plane) ⊆ vertices n := by
-      simp [Set.insert_subset_iff]
-    rw [hset, Function.iterate_succ_apply, ← ih (abs_pgf_crossingLaw_lt_one hs), hset]
-    exact hittingPGF_levelNetwork_succ hA hs (by simp)
+/-- **Hitting times on two levels.** Let `A` be a set of vertices of level `m`, let `m ≤ n`, and let
+the walks of levels `m` and `n` start at the same vertex of level `m`. The generating function at
+`s` of the time at which the walk of level `n` first hits `A` is, for `|s| ≤ 1`, that of the time at
+which the walk of level `m` does, at the `(n - m)`-th iterate at `s` of the generating function of
+the crossing-time law. -/
+theorem hittingPGF_levelNetwork_of_le {m : ℕ} (hmn : m ≤ n) {A : Set Plane} (hA : A ⊆ vertices m)
+    {s : ℝ} (hs : |s| ≤ 1) {x : ↥(vertices m)} {x' : ↥(vertices n)} (hx : (x' : Plane) = x) :
+    (levelNetwork n).walk.hittingPGF (Measure.dirac x') (Subtype.val ⁻¹' A) s =
+      (levelNetwork m).walk.hittingPGF (Measure.dirac x) (Subtype.val ⁻¹' A)
+        ((pgf id crossingLaw)^[n - m] s) := by
+  have hAm (k : ℕ) : MeasurableSet (Subtype.val ⁻¹' A : Set ↥(vertices k)) :=
+    (Set.toFinite _).measurableSet
+  have hmaps : MapsTo (pgf id crossingLaw) (Icc (-1) 1) (Icc (-1) 1) := fun t ht ↦
+    abs_le.1 (by simpa using abs_pgf_le (μ := crossingLaw) id (abs_le.2 ht))
+  -- Both sides are continuous on `[-1, 1]`, so it is enough to compare them on `(-1, 1)`.
+  refine EqOn.of_subset_closure (s := Ioo (-1) 1) (t := Icc (-1) 1) (fun t ht ↦ ?_)
+    (Kernel.continuousOn_hittingPGF (hAm n) _)
+    ((Kernel.continuousOn_hittingPGF (hAm m) _).comp
+      ((continuousOn_pgf crossingLaw).iterate hmaps _) (hmaps.iterate _))
+    Ioo_subset_Icc_self (closure_Ioo (by norm_num)).ge (abs_le.1 hs)
+  replace ht : |t| < 1 := abs_lt.2 ht
+  clear hs
+  induction n, hmn using Nat.le_induction generalizing t with
+  | base =>
+    obtain rfl : x' = x := Subtype.ext hx
+    simp
+  | succ n hmn ih =>
+    rw [hittingPGF_levelNetwork_succ (hA.trans (monotone_vertices hmn)) ht
+      (x := ⟨x, monotone_vertices hmn x.property⟩) hx]
+    simpa only [Nat.succ_sub hmn, Function.comp_apply, Function.iterate_succ_apply] using
+      ih rfl _ (abs_pgf_crossingLaw_lt_one ht)
+
+/-- **The law of a hitting time on two levels.** Let `A` be a set of vertices of level `m`, let
+`m ≤ n`, and let the walks of levels `m` and `n` start at the same vertex of level `m`. If the
+walk of level `m` needs a time of law `ρ` to hit `A`, then the walk of level `n` needs a sum of `N`
+independent times with the law of the crossing time of the level-`(n - m)` graph, where `N` has law
+`ρ` and is independent of them. -/
+theorem map_hittingAfter_preimage_of_le {m : ℕ} (hmn : m ≤ n) {A : Set Plane}
+    (hA : A ⊆ vertices m) {x : ↥(vertices m)} {x' : ↥(vertices n)} (hx : (x' : Plane) = x)
+    {ρ : Measure ℕ}
+    (h : (walkLaw m x).map (Function.hittingAfter · (Subtype.val ⁻¹' A) 0) =
+      ρ.map (Nat.cast : ℕ → WithTop ℕ)) :
+    (walkLaw n x').map (Function.hittingAfter · (Subtype.val ⁻¹' A) 0) =
+      (ρ.bind ((crossingLaw.gwKernel ^ (n - m)) 1).convolutionPower).map
+        (Nat.cast : ℕ → WithTop ℕ) := by
+  have hAm (k : ℕ) : MeasurableSet (Subtype.val ⁻¹' A : Set ↥(vertices k)) :=
+    (Set.toFinite _).measurableSet
+  rw [walkLaw_def] at h ⊢
+  have hρ : IsProbabilityMeasure ρ :=
+    (Measure.isProbabilityMeasure_map_iff (Measurable.of_discrete).aemeasurable).1 (h ▸
+      (Measure.isProbabilityMeasure_map_iff
+        (measurable_hittingAfter_coord (hAm m) 0).aemeasurable).2 inferInstance)
+  have : IsProbabilityMeasure (ρ.bind ((crossingLaw.gwKernel ^ (n - m)) 1).convolutionPower) :=
+    isProbabilityMeasure_bind (measurable_of_countable _).aemeasurable
+      (.of_forall fun _ ↦ inferInstance)
+  rw [Kernel.map_hittingAfter_eq_map_natCast_iff (hAm n)]
+  intro s hs
+  rw [hittingPGF_levelNetwork_of_le hmn hA hs.le hx, Kernel.hittingPGF_eq_pgf (hAm m) h,
+    Measure.pgf_bind_convolutionPower _ _ hs.le, Measure.pgf_gwKernel_pow_apply _ 1 hs.le, pow_one]
 
 /-- **The crossing time is a Galton–Watson generation.** The crossing time of the level-`n` graph,
 for the walk started at `p₀`, has the law of generation `n` of the Galton–Watson process with
@@ -148,11 +194,18 @@ offspring law `crossingLaw` started from one individual. -/
 theorem map_crossingTime (n : ℕ) :
     (walkLaw n (cornerVertex n 0)).map (crossingTime n) =
       ((crossingLaw.gwKernel ^ n) 1).map (Nat.cast : ℕ → WithTop ℕ) := by
-  rw [walkLaw_def, funext (crossingTime_def n),
-    Kernel.map_hittingAfter_eq_map_natCast_iff (Set.toFinite _).measurableSet]
-  intro s hs
-  rw [hittingPGF_levelNetwork_cornerVertex_of_lt_one n hs,
-    Measure.pgf_gwKernel_pow_apply n 1 hs.le, pow_one]
+  have hset (k : ℕ) : ({cornerVertex k 1, cornerVertex k 2} : Set ↥(vertices k)) =
+      Subtype.val ⁻¹' {corner 1, corner 2} := by
+    ext y
+    simp [Subtype.ext_iff]
+  have h0 : (walkLaw 0 (cornerVertex 0 0)).map
+      (Function.hittingAfter · (Subtype.val ⁻¹' {corner 1, corner 2}) 0) =
+        (Measure.dirac 1).map (Nat.cast : ℕ → WithTop ℕ) := by
+    rw [← hset, ← funext (crossingTime_def 0), map_crossingTime_zero,
+      Measure.map_dirac' .of_discrete, Nat.cast_one]
+  rw [funext (crossingTime_def n), hset, map_hittingAfter_preimage_of_le n.zero_le
+    (by simp [Set.insert_subset_iff]) (by simp) h0,
+    Measure.dirac_bind (measurable_of_countable _), Measure.convolutionPower_one, Nat.sub_zero]
 
 /-- For `|s| ≤ 1`, the generating function at `s` of the crossing time of the level-`n` graph is the
 `n`-th iterate of that of the crossing-time law. -/
