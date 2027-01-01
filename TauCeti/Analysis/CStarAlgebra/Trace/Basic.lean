@@ -41,6 +41,7 @@ functional (`TauCeti.PositiveTracialFunctional`) defines a trace
 * `TauCeti.sqIntegrable`: the square-integrable elements `𝔫_τ`.
 * `TauCeti.IsTrace.sqIntegrableIdeal`: `𝔫_τ` as a two-sided ideal.
 * `TauCeti.IsTrace.sqIntegrableSubmodule`: `𝔫_τ` as a complex subspace.
+* `TauCeti.IsTrace.sqIntegrableStarSubalgebra`: `𝔫_τ` as a star subalgebra.
 * `TauCeti.PositiveTracialFunctional.toTrace`: the trace of a positive tracial functional.
 
 ## Main results
@@ -315,6 +316,27 @@ theorem mem_sqIntegrableSubmodule (hτ : IsTrace τ) {x : B} :
 theorem coe_mem_sqIntegrable (hτ : IsTrace τ) (x : hτ.sqIntegrableSubmodule) :
     (x : B) ∈ sqIntegrable τ :=
   x.property
+
+/-- The square-integrable elements `𝔫_τ` of a trace as a star subalgebra of `B`. -/
+def sqIntegrableStarSubalgebra (hτ : IsTrace τ) : NonUnitalStarSubalgebra ℂ B where
+  toSubmodule := hτ.sqIntegrableSubmodule
+  mul_mem' {a _} _ hb := hτ.mem_sqIntegrableSubmodule.2
+    (hτ.mul_mem_sqIntegrable_left a (hτ.mem_sqIntegrableSubmodule.1 hb))
+  star_mem' ha := hτ.mem_sqIntegrableSubmodule.2
+    (hτ.star_mem_sqIntegrable (hτ.mem_sqIntegrableSubmodule.1 ha))
+
+/-- The complex subspace underlying `hτ.sqIntegrableStarSubalgebra` is
+`hτ.sqIntegrableSubmodule`. -/
+@[simp]
+theorem toSubmodule_sqIntegrableStarSubalgebra (hτ : IsTrace τ) :
+    hτ.sqIntegrableStarSubalgebra.toSubmodule = hτ.sqIntegrableSubmodule :=
+  (rfl)
+
+/-- Membership in `hτ.sqIntegrableStarSubalgebra` is membership in `𝔫_τ`. -/
+@[simp]
+theorem mem_sqIntegrableStarSubalgebra (hτ : IsTrace τ) {x : B} :
+    x ∈ hτ.sqIntegrableStarSubalgebra ↔ x ∈ sqIntegrable τ :=
+  hτ.mem_sqIntegrableSubmodule
 
 /-! ### Constructions -/
 

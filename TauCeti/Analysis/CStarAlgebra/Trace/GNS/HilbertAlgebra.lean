@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.CStarAlgebra.Trace.GNS.Basic
 public import TauCeti.Analysis.InnerProductSpace.HilbertAlgebra
 import TauCeti.Analysis.CStarAlgebra.Trace.GNS.LowerSemicontinuous
+import TauCeti.Analysis.InnerProductSpace.Isometry
 
 /-!
 # The Hilbert algebra of a lower semicontinuous trace
@@ -22,20 +23,13 @@ injective linear map `𝔄_τ → H_τ` (`TauCeti.IsTrace.gnsVector`), and it ma
 (`TauCeti.IsTrace.isHilbertAlgebra_gnsVector`; Dixmier 1963, Lemme 5, pp. 230–231). Its left
 multiplications are the operators in `𝔄_τ` themselves, and its conjugation is `J_τ`.
 
-If `Λ_τ(x) = 0`, then `π_τ(x) Λ_τ(y) = Λ_τ(xy) = π_τᵒᵖ(yᵒᵖ) Λ_τ(x) = 0` for all `y`. If
-`π_τ(x) = 0`, then `π_τᵒᵖ(yᵒᵖ) Λ_τ(x) = Λ_τ(xy) = 0` for `y ∈ 𝔫_τ`, so `Λ_τ(x)` is orthogonal to
-`Λ_τ(zy⋆)` for all `y, z ∈ 𝔫_τ`; these vectors are dense because `τ` is lower semicontinuous.
-
 ## Main definitions
 
-* `TauCeti.IsTrace.sqIntegrableStarSubalgebra`: `𝔫_τ` as a star subalgebra of `B`.
 * `TauCeti.IsTrace.gnsSubalgebra`: the star algebra of operators `𝔄_τ = π_τ(𝔫_τ)`.
 * `TauCeti.IsTrace.gnsVector`: the map `𝔄_τ → H_τ`, `π_τ(x) ↦ Λ_τ(x)`.
 
 ## Main results
 
-* `TauCeti.IsTrace.gnsNonUnitalStarAlgHom_eq_zero_iff`: `π_τ(x) = 0` iff `Λ_τ(x) = 0`, for
-  `x ∈ 𝔫_τ`.
 * `TauCeti.IsTrace.isHilbertAlgebra_gnsVector`: `𝔄_τ` is a Hilbert algebra.
 * `TauCeti.IsTrace.leftMul_isHilbertAlgebra_gnsVector`,
   `TauCeti.IsTrace.conj_isHilbertAlgebra_gnsVector`: its left multiplications and its conjugation.
@@ -56,25 +50,16 @@ namespace TauCeti.IsTrace
 variable {B : Type*} [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
   {τ : B → ℝ≥0∞}
 
-/-- The square-integrable elements `𝔫_τ` of a trace as a star subalgebra of `B`. -/
-def sqIntegrableStarSubalgebra (hτ : IsTrace τ) : NonUnitalStarSubalgebra ℂ B where
-  toSubmodule := hτ.sqIntegrableSubmodule
-  mul_mem' {a _} _ hb := hτ.mem_sqIntegrableSubmodule.2
-    (hτ.mul_mem_sqIntegrable_left a (hτ.mem_sqIntegrableSubmodule.1 hb))
-  star_mem' ha := hτ.mem_sqIntegrableSubmodule.2
-    (hτ.star_mem_sqIntegrable (hτ.mem_sqIntegrableSubmodule.1 ha))
-
-/-- Membership in `hτ.sqIntegrableStarSubalgebra` is membership in `𝔫_τ`. -/
-@[simp]
-theorem mem_sqIntegrableStarSubalgebra (hτ : IsTrace τ) {x : B} :
-    x ∈ hτ.sqIntegrableStarSubalgebra ↔ x ∈ sqIntegrable τ :=
-  hτ.mem_sqIntegrableSubmodule
-
 /-- The star algebra of operators `𝔄_τ = π_τ(𝔫_τ)` on the GNS space of a trace. For a lower
 semicontinuous trace it is the Hilbert algebra of the trace. -/
 noncomputable def gnsSubalgebra (hτ : IsTrace τ) :
     NonUnitalStarSubalgebra ℂ (hτ.GNS →L[ℂ] hτ.GNS) :=
   hτ.sqIntegrableStarSubalgebra.map hτ.gnsNonUnitalStarAlgHom
+
+/-- The star algebra `𝔄_τ` is the image of `𝔫_τ` under `π_τ`. -/
+theorem gnsSubalgebra_def (hτ : IsTrace τ) :
+    hτ.gnsSubalgebra = hτ.sqIntegrableStarSubalgebra.map hτ.gnsNonUnitalStarAlgHom :=
+  (rfl)
 
 /-- An operator lies in `𝔄_τ` iff it is `π_τ(x)` for some `x ∈ 𝔫_τ`. -/
 theorem mem_gnsSubalgebra (hτ : IsTrace τ) {T : hτ.GNS →L[ℂ] hτ.GNS} :
@@ -82,34 +67,17 @@ theorem mem_gnsSubalgebra (hτ : IsTrace τ) {T : hτ.GNS →L[ℂ] hτ.GNS} :
   simp [gnsSubalgebra, NonUnitalStarSubalgebra.mem_map]
 
 /-- For `x ∈ 𝔫_τ`, `π_τ(x)` lies in `𝔄_τ`. -/
+@[simp]
 theorem gnsNonUnitalStarAlgHom_mem_gnsSubalgebra (hτ : IsTrace τ) (x : hτ.sqIntegrableSubmodule) :
     hτ.gnsNonUnitalStarAlgHom x ∈ hτ.gnsSubalgebra :=
   hτ.mem_gnsSubalgebra.2 ⟨x, rfl⟩
 
-/-- For a lower semicontinuous trace and `x ∈ 𝔫_τ`, `π_τ(x) = 0` iff `Λ_τ(x) = 0`, that is, iff
-`τ(x⋆x) = 0`. -/
-theorem gnsNonUnitalStarAlgHom_eq_zero_iff (hτ : IsTrace τ)
-    (hlsc : LowerSemicontinuousOn τ {x | 0 ≤ x}) (x : hτ.sqIntegrableSubmodule) :
-    hτ.gnsNonUnitalStarAlgHom (x : B) = 0 ↔ hτ.toGNS x = 0 := by
-  -- `π_τ(y) Λ_τ(z) = Λ_τ(y z) = π_τᵒᵖ(zᵒᵖ) Λ_τ(y)`.
-  have hswap (y z : hτ.sqIntegrableSubmodule) : hτ.gnsNonUnitalStarAlgHom (y : B) (hτ.toGNS z) =
-      hτ.gnsRightNonUnitalStarAlgHom (op (z : B)) (hτ.toGNS y) := by simp
-  refine ⟨fun h ↦ ?_, fun h ↦ hτ.gns_continuousLinearMap_ext fun y ↦ by rw [hswap, h]; simp⟩
-  -- `Λ_τ(x)` is orthogonal to the dense set of vectors `π_τᵒᵖ(zᵒᵖ) Λ_τ(y)`.
-  refine (hτ.denseRange_gnsNonUnitalStarAlgHom_apply_toGNS hlsc).eq_zero_of_inner_left ℂ
-    fun ⟨y, z⟩ ↦ ?_
-  have h' := hswap x ⟨star (z : B), hτ.mem_sqIntegrableSubmodule.2
-    (hτ.star_mem_sqIntegrable (hτ.coe_mem_sqIntegrable z))⟩
-  rw [h, zero_apply] at h'
-  rw [hswap, ← ContinuousLinearMap.adjoint_inner_left, ← ContinuousLinearMap.star_eq_adjoint,
-    ← map_star, ← op_star, ← h', inner_zero_left]
-
 /-- `x ↦ π_τ(x)`, as a linear map `𝔫_τ → 𝔄_τ`. -/
 private noncomputable def toGNSSubalgebra (hτ : IsTrace τ) :
-    hτ.sqIntegrableSubmodule →ₗ[ℂ] hτ.gnsSubalgebra where
-  toFun x := ⟨_, hτ.gnsNonUnitalStarAlgHom_mem_gnsSubalgebra x⟩
-  map_add' _ _ := Subtype.ext (map_add _ _ _)
-  map_smul' _ _ := Subtype.ext (map_smul _ _ _)
+    hτ.sqIntegrableSubmodule →ₗ[ℂ] hτ.gnsSubalgebra :=
+  ((hτ.gnsNonUnitalStarAlgHom : B →ₗ[ℂ] hτ.GNS →L[ℂ] hτ.GNS).domRestrict
+    hτ.sqIntegrableSubmodule).codRestrict hτ.gnsSubalgebra.toSubmodule
+      hτ.gnsNonUnitalStarAlgHom_mem_gnsSubalgebra
 
 private theorem toGNSSubalgebra_surjective (hτ : IsTrace τ) :
     Function.Surjective hτ.toGNSSubalgebra := fun ⟨_, hT⟩ ↦
@@ -136,6 +104,7 @@ theorem gnsVector_mk (hτ : IsTrace τ) (hlsc : LowerSemicontinuousOn τ {x | 0 
 
 /-- The vector of a product: `T Λ(S) = Λ(T S)` for `T, S ∈ 𝔄_τ`, where `Λ` is
 `hτ.gnsVector hlsc`. -/
+@[simp]
 theorem gnsVector_mul (hτ : IsTrace τ) (hlsc : LowerSemicontinuousOn τ {x | 0 ≤ x})
     (T S : hτ.gnsSubalgebra) :
     hτ.gnsVector hlsc (T * S) = (T : hτ.GNS →L[ℂ] hτ.GNS) (hτ.gnsVector hlsc S) := by
@@ -149,6 +118,7 @@ theorem gnsVector_mul (hτ : IsTrace τ) (hlsc : LowerSemicontinuousOn τ {x | 0
 
 /-- The vector of an adjoint: `J_τ Λ(T) = Λ(T⋆)` for `T ∈ 𝔄_τ`, where `Λ` is
 `hτ.gnsVector hlsc`. -/
+@[simp]
 theorem gnsVector_star (hτ : IsTrace τ) (hlsc : LowerSemicontinuousOn τ {x | 0 ≤ x})
     (T : hτ.gnsSubalgebra) :
     hτ.gnsVector hlsc (star T) = hτ.gnsConj (hτ.gnsVector hlsc T) := by
@@ -162,19 +132,13 @@ theorem gnsVector_star (hτ : IsTrace τ) (hlsc : LowerSemicontinuousOn τ {x | 
 semicontinuous trace `τ`, the star algebra `𝔄_τ = π_τ(𝔫_τ)` with the inner product
 `⟪π_τ(x), π_τ(y)⟫ = τ(x⋆y)` is a Hilbert algebra with completion `H_τ`. -/
 theorem isHilbertAlgebra_gnsVector (hτ : IsTrace τ) (hlsc : LowerSemicontinuousOn τ {x | 0 ≤ x}) :
-    IsHilbertAlgebra (hτ.gnsVector hlsc) where
+    (hτ.gnsVector hlsc).IsHilbertAlgebra where
   injective := by
     refine (injective_iff_map_eq_zero _).2 fun ⟨_, hT⟩ h ↦ Subtype.ext ?_
     obtain ⟨x, rfl⟩ := hτ.mem_gnsSubalgebra.1 hT
     exact (hτ.gnsNonUnitalStarAlgHom_eq_zero_iff hlsc x).2 (by rwa [gnsVector_mk] at h)
   inner_star_star T S := by
-    obtain ⟨_, hT⟩ := T
-    obtain ⟨_, hS⟩ := S
-    obtain ⟨x, rfl⟩ := hτ.mem_gnsSubalgebra.1 hT
-    obtain ⟨y, rfl⟩ := hτ.mem_gnsSubalgebra.1 hS
-    simp only [gnsVector_star, gnsVector_mk, gnsConj_apply_toGNS, inner_toGNS, bitrace_apply,
-      star_star]
-    exact (hτ.linearMap_star_mul_comm (hτ.coe_mem_sqIntegrable x) (hτ.coe_mem_sqIntegrable y)).symm
+    rw [gnsVector_star, gnsVector_star, LinearIsometryEquiv.inner_map_map_comm]
   inner_mul_left T S R := by
     rw [gnsVector_mul, gnsVector_mul, StarMemClass.coe_star,
       ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_right]
@@ -195,7 +159,7 @@ theorem leftMul_isHilbertAlgebra_gnsVector (hτ : IsTrace τ)
     (hlsc : LowerSemicontinuousOn τ {x | 0 ≤ x}) (T : hτ.gnsSubalgebra) :
     (hτ.isHilbertAlgebra_gnsVector hlsc).leftMul T = T :=
   (hτ.isHilbertAlgebra_gnsVector hlsc).continuousLinearMap_ext fun S ↦ by
-    rw [IsHilbertAlgebra.leftMul_apply, gnsVector_mul]
+    rw [LinearMap.IsHilbertAlgebra.leftMul_apply, gnsVector_mul]
 
 /-- The conjugation of the Hilbert algebra `𝔄_τ` of a trace is `J_τ`. -/
 @[simp]
@@ -205,6 +169,6 @@ theorem conj_isHilbertAlgebra_gnsVector (hτ : IsTrace τ)
   refine LinearIsometryEquiv.ext fun ξ ↦ ?_
   induction ξ using (hτ.isHilbertAlgebra_gnsVector hlsc).denseRange.induction_on with
   | hp => exact isClosed_eq (by fun_prop) (by fun_prop)
-  | ih T => rw [IsHilbertAlgebra.conj_apply, gnsVector_star]
+  | ih T => rw [LinearMap.IsHilbertAlgebra.conj_apply, gnsVector_star]
 
 end TauCeti.IsTrace

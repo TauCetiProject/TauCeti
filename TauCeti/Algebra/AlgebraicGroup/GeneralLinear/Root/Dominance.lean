@@ -8,8 +8,12 @@ module
 public import Mathlib.Order.Comparable
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.RationalWeylGroup
 public import TauCeti.Algebra.Order.BigOperators.Dominance
+public import TauCeti.Algebra.Order.BigOperators.Majorization
+public import TauCeti.Data.Fin.Tuple.Sort
 public import TauCeti.LinearAlgebra.RootSystem.Dominance
+public import TauCeti.LinearAlgebra.RootSystem.Dominance.Rational
 public import TauCeti.LinearAlgebra.RootSystem.SaturatedSet.Basic
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.WeylGroup
 
 /-!
 # The dominance order on coweights and weights of the general linear group
@@ -50,6 +54,10 @@ components `0` and `2` differ.
   coweights of `GL_(n+1)` is the coroot order of the standard base.
 * `TauCeti.GeneralLinear.comp_perm_mem_saturatedSet_iff`: permuting the entries of a coweight
   of `GLₙ` does not affect membership in a saturated set for the coroot order.
+* `TauCeti.GeneralLinear.dominantRepresentative_flip_diagonalRootBase`: the dominant representative
+  of a cocharacter of `GL_(n+1)` sorts the coordinates.
+* `TauCeti.GeneralLinear.majorizes_iff_ratLE_dominantRepresentative`: majorization is the dominance
+  order of the dominant representatives.
 * `TauCeti.GeneralLinear.dominates_of_forall_pairing_le`: the partial-sum dominance order on the
   characters of the diagonal torus of `GLₙ` is detected by pairing with the cocharacters with
   weakly increasing exponents.
@@ -112,15 +120,34 @@ theorem comp_perm_mem_saturatedSet_iff {n : ℕ} {b : (diagonalRootDatum.{u} n).
     {μ lam : ULift.{u} (Fin n) → ℤ} (σ : Equiv.Perm (ULift.{u} (Fin n))) :
     lam ∘ σ ∈ (diagonalRootDatum.{u} n).flip.saturatedSet b μ ↔
       lam ∈ (diagonalRootDatum.{u} n).flip.saturatedSet b μ := by
-  induction σ using Equiv.Perm.swap_induction_on generalizing lam with
-  | one => simp
-  | swap_mul τ i j hij ih =>
-    have hswap : lam ∘ Equiv.swap i j =
-        (diagonalRootDatum.{u} n).flip.reflection ⟨(i, j), hij⟩ lam := by
-      ext a
-      rw [← coreflection_eq_flip_reflection, diagonalRootDatum_coreflection_apply,
-        Function.comp_apply]
-    rw [Equiv.Perm.coe_mul, ← Function.comp_assoc, ih, hswap, reflection_mem_saturatedSet_iff]
+  obtain ⟨w, hw⟩ := comp_perm_mem_orbit lam σ
+  exact hw ▸ weylGroup_smul_mem_saturatedSet_iff w
+
+/-- **The dominant representative of a cocharacter** of `GL_(n+1)` for the standard base is obtained
+by sorting the coordinates in decreasing order. -/
+theorem dominantRepresentative_flip_diagonalRootBase {n : ℕ} (x : ULift.{u} (Fin (n + 1)) → ℤ) :
+    (diagonalRootDatum.{u} (n + 1)).flip.dominantRepresentative (diagonalRootBase n).flip x =
+      fun i ↦ x (.up (Tuple.sortDesc (fun j ↦ x (.up j)) i.down)) := by
+  have h : (fun i ↦ x (.up (Tuple.sortDesc (fun j ↦ x (.up j)) i.down))) =
+      x ∘ Equiv.ulift.symm.permCongr (Tuple.sortDesc fun j ↦ x (.up j)) := by
+    ext i
+    simp [Equiv.permCongr_apply]
+  refine (eq_dominantRepresentative_iff.mpr ⟨h ▸ comp_perm_mem_orbit x _, ?_⟩).symm
+  rw [mem_dominantChamber_flip_diagonalRootBase_iff]
+  simpa only [Function.comp_def] using Tuple.antitone_sortDesc fun j ↦ x (.up j)
+
+/-- **Majorization is the dominance order of the dominant representatives**: a cocharacter `y` of
+`GL_(n+1)` majorizes `x` exactly when the difference of their dominant representatives is a
+combination of simple coroots with nonnegative rational coefficients. -/
+theorem majorizes_iff_ratLE_dominantRepresentative {n : ℕ} {x y : ULift.{u} (Fin (n + 1)) → ℤ} :
+    Majorizes (fun i ↦ x (.up i)) (fun i ↦ y (.up i)) ↔
+      (diagonalRootBase n).flip.RatLE
+        ((diagonalRootDatum.{u} (n + 1)).flip.dominantRepresentative (diagonalRootBase n).flip x)
+        ((diagonalRootDatum.{u} (n + 1)).flip.dominantRepresentative
+          (diagonalRootBase n).flip y) := by
+  rw [← Base.rootLE_iff_ratLE, ← dominates_iff_rootLE_flip, majorizes_iff_dominates,
+    dominantRepresentative_flip_diagonalRootBase, dominantRepresentative_flip_diagonalRootBase]
+  simp only [Function.comp_def]
 
 /-- **The dominance order on the characters of the diagonal torus of `GLₙ` is detected by the
 cocharacters with weakly increasing exponents.** Let `x = (x₀, …, xₙ₋₁)` and `y` be characters

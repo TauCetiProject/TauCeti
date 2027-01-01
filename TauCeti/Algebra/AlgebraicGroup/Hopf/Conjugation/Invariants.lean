@@ -8,8 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Conjugation.Coaction
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.CompleteReducibility
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.IntegrallyClosed
-public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.GeometricallyReductive
-import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.LinearlyReductive
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.GeometricallyReductive.Basic
+import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.GeometricallyReductive.FiniteType
 
 /-!
 # The ring of conjugation invariants of a reductive group
@@ -17,12 +17,11 @@ import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.LinearlyReductive
 Let `G = Spec H` be an affine group over a field `k`. Its conjugation invariants
 `O(G)^G = TauCeti.HopfAlgebra.conjugationInvariants k H` are the coordinate ring of the conjugacy
 quotient `Conj_G = G // G`, and the inclusion `O(G)^G → O(G)` is the quotient map
-`χ_G : G → Conj_G`. This file proves that, for `G` linearly reductive of finite type, `Conj_G` is
-an affine scheme of finite type over `k`, and that `χ_G` is surjective for `G` geometrically
-reductive:
+`χ_G : G → Conj_G`. This file proves that, for `G` geometrically reductive, `χ_G` is surjective, and
+that `Conj_G` is an affine scheme of finite type over `k` if `G` is of finite type:
 
-* if `G` is linearly reductive of finite type, then `O(G)^G` is a finitely generated `k`-algebra
-  (`TauCeti.HopfAlgebra.finiteType_conjugationInvariants`), hence noetherian;
+* if `G` is geometrically reductive of finite type, then `O(G)^G` is a finitely generated
+  `k`-algebra (`TauCeti.HopfAlgebra.finiteType_conjugationInvariants`), hence noetherian;
 * if `G` is geometrically reductive, then every prime of `O(G)^G` lies under a prime of `O(G)`
   (`TauCeti.HopfAlgebra.comap_surjective_conjugationInvariants`);
 * if `G` is geometrically reductive of finite type, then for every algebraically closed field `K`
@@ -37,8 +36,8 @@ reductivity hypothesis, `Conj_G` is normal when `G` is an integral normal scheme
 (`TauCeti.HopfAlgebra.isIntegrallyClosed_conjugationInvariants`).
 
 These are the general properties of affine quotients, from
-`TauCeti.ComoduleAlgebra.finiteType_coinvariants` and
-`TauCeti.Algebra.Bialgebra.ComoduleAlgebra.GeometricallyReductive`, applied to the conjugation
+`TauCeti.Bialgebra.IsGeometricallyReductive.finiteType_coinvariants` and
+`TauCeti.Algebra.Bialgebra.ComoduleAlgebra.GeometricallyReductive.Basic`, applied to the conjugation
 comodule algebra `TauCeti.HopfAlgebra.conjugationComoduleAlgebra`, which is not an instance because
 `H` already carries its regular comodule algebra structure.
 
@@ -75,35 +74,27 @@ theorem isIntegrallyClosed_conjugationInvariants [IsDomain H] [IsIntegrallyClose
 
 end Flat
 
-section LinearlyReductive
-
-variable {k : Type u} [Field k] {H : Type v} [CommRing H] [_root_.HopfAlgebra k H]
-  (hH : Coalgebra.IsLinearlyReductive.{u, v, u} k H)
-include hH
-
-/-- **Finite generation of the conjugation invariants.** For a linearly reductive affine group of
-finite type over a field, the conjugation invariants form a finitely generated algebra: the
-conjugacy quotient is an affine scheme of finite type over `k`. -/
-theorem finiteType_conjugationInvariants [Algebra.FiniteType k H] :
-    Algebra.FiniteType k (conjugationInvariants k H) := by
-  let := conjugationComoduleAlgebra (R := k) (H := H)
-  rw [conjugationInvariants_def]
-  exact ComoduleAlgebra.finiteType_coinvariants hH
-
-/-- For a linearly reductive affine group of finite type over a field, the ring of conjugation
-invariants is noetherian. -/
-theorem isNoetherianRing_conjugationInvariants [Algebra.FiniteType k H] :
-    IsNoetherianRing (conjugationInvariants k H) :=
-  have := finiteType_conjugationInvariants hH
-  Algebra.FiniteType.isNoetherianRing k _
-
-end LinearlyReductive
-
 section GeometricallyReductive
 
 variable {k : Type u} [Field k] {H : Type v} [CommRing H] [_root_.HopfAlgebra k H]
   (hH : Bialgebra.IsGeometricallyReductive k H)
 include hH
+
+/-- **Finite generation of the conjugation invariants.** For a geometrically reductive affine group
+of finite type over a field, the conjugation invariants form a finitely generated algebra: the
+conjugacy quotient is an affine scheme of finite type over `k`. -/
+theorem finiteType_conjugationInvariants [Algebra.FiniteType k H] :
+    Algebra.FiniteType k (conjugationInvariants k H) := by
+  let := conjugationComoduleAlgebra (R := k) (H := H)
+  rw [conjugationInvariants_def]
+  exact hH.finiteType_coinvariants
+
+/-- For a geometrically reductive affine group of finite type over a field, the ring of conjugation
+invariants is noetherian. -/
+theorem isNoetherianRing_conjugationInvariants [Algebra.FiniteType k H] :
+    IsNoetherianRing (conjugationInvariants k H) :=
+  have := finiteType_conjugationInvariants hH
+  Algebra.FiniteType.isNoetherianRing k _
 
 /-- **The conjugacy quotient map is surjective.** For a geometrically reductive affine group, every
 prime of the conjugation invariants is the contraction of a prime of the coordinate ring. -/
@@ -139,7 +130,8 @@ finitely generated algebra. -/
 theorem finiteType_conjugationInvariants :
     Algebra.FiniteType k (HopfAlgebra.conjugationInvariants k H) :=
   HopfAlgebra.finiteType_conjugationInvariants
-    ((linearlyReductiveCommHopfAlgProperty_iff k H.obj).mp hH.linearlyReductive)
+    ((linearlyReductiveCommHopfAlgProperty_iff k H.obj).mp
+      hH.linearlyReductive).isGeometricallyReductive
 
 /-- **Geometric points of the conjugacy quotient of a reductive group.** For a reductive group `G`
 over a field `k` of characteristic zero and an algebraically closed field `K` over `k`, every

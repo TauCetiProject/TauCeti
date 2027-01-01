@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SemidirectProduct.RestrictActing
+public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SemidirectProduct.MapNormal
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.FiniteIndex
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Pi
@@ -143,6 +143,17 @@ theorem mapDomain_coordinateInlConj {A : Type u} [CommRing A] [Algebra R A] (γ 
   ext x
   rw [BialgHom.mapDomain_apply_apply, ofConv_semidirectPoint_apply, pointsAction_apply_apply,
     coordinateInlConj_apply, map_inv]
+
+omit [Finite Γ] in
+/-- The homomorphism `n ↦ γ n γ⁻¹` from `Spec H` to `Spec H ⋊ Δ_R`, followed by a homomorphism
+`Spec H ⋊ Δ_R → Spec H' ⋊ Δ_R` given by a `Δ`-equivariant homomorphism `f : Spec H → Spec H'`, is
+`n ↦ f (γ n γ⁻¹)`. -/
+@[reassoc]
+theorem mapNormal_comp_coordinateInlConj {H' : _root_.CommHopfAlgCat.{u} R} {ρ' : Δ →* Aut H'}
+    {φ : H' ⟶ H} (h : ∀ δ, (ρ' δ).asIso.hom ≫ φ = φ ≫ (ρ.comp j δ).asIso.hom) (γ : Γ) :
+    mapNormal φ h ≫ coordinateInlConj ρ j γ =
+      (action ρ').coordinateInl ≫ φ ≫ (ρ γ⁻¹).asIso.hom := by
+  rw [coordinateInlConj, mapNormal_comp_coordinateInl_assoc]
 
 /-- The relation `γ n = (γ n γ⁻¹) γ` in `Spec H ⋊ Γ_R`, for the universal point `n` of `Spec H`. -/
 theorem mapValue_semidirectPoint_inr_mul_mapDomain_coordinateInl (γ : Γ) :

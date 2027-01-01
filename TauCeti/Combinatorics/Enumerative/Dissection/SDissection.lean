@@ -28,6 +28,8 @@ these copies bounds one more region, which has two sides.
 
 * `TauCeti.Polygon.isTriangulation_iff_isSDissection`: for `N ≥ 3`, the triangulations of the
   `N`-gon are the `{2}`-dissections without two-sided regions.
+* `TauCeti.Polygon.isSDissection_Ici_two_iff`: for `N ≥ 3`, the dissections of the `N`-gon are the
+  `{2, 3, …}`-dissections without two-sided regions.
 
 ## References
 
@@ -102,6 +104,17 @@ diagonals of an `N`-gon is the same as a dissection in which every region has th
 theorem isTriangulation_iff_isSDissection (hN : 3 ≤ N) :
     IsTriangulation N D ↔ IsSDissection {2} N D 0 := by
   simp [isSDissection_zero_iff, isTriangulation_iff_card_regionVertices hN]
+
+/-- **Dissections are the `{2, 3, …}`-dissections.** For `N ≥ 3`, every region of a dissection of
+an `N`-gon has at least three sides. So the `{2, 3, …}`-dissections are the dissections without
+two-sided regions. -/
+theorem isSDissection_Ici_two_iff (hN : 3 ≤ N) :
+    IsSDissection (Set.Ici 2) N D μ ↔ IsDissection N D ∧ μ = 0 := by
+  refine ⟨fun h ↦ ⟨h.isDissection, by_contra fun hμ ↦ by simpa using h.one_mem hμ⟩, ?_⟩
+  rintro ⟨hD, rfl⟩
+  refine isSDissection_zero_iff.2 ⟨hD, fun c hc ↦ ?_⟩
+  have := hD.three_le_card_regionVertices hN hc
+  exact ⟨#(regionVertices D c) - 1, Set.mem_Ici.2 (by omega), by omega⟩
 
 /-! ### The number of regions -/
 

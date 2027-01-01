@@ -28,7 +28,9 @@ derives what they give for Sobolev spaces on `U`.
 
 * **Exhaustion.** Composing `τ` with cutoffs on the line exhausts `U` by compactly supported cutoffs
   with uniformly bounded gradients (`TauCeti.ConformalSobolev.IsHeight.exists_cutoff`), so every
-  weak jet in `Lᵖ` lies in `W^{1,p}_0(U)` (`TauCeti.ConformalSobolev.IsWeakJet.toLp_mem_W1p`).
+  weak jet in `Lᵖ` lies in `W^{1,p}_0(U)` (`TauCeti.ConformalSobolev.IsWeakJet.toLp_mem_W1p`). For
+  `p > 1` the cutoffs can be stretched so that their gradients tend to `0` in `Lᵖ`
+  (`TauCeti.ConformalSobolev.IsHeight.exists_cutoff_tendsto_eLpNorm`).
 * **Exponential weights.** For a rate `δ` and a centre `x` let
   `w_{δ,x}(z) = exp (-δ √(1 + (τ(z) - x)²))` (`TauCeti.ConformalSobolev.heightWeight`). Its gradient
   is at most `δ` times that of `τ` times `w_{δ,x}`, so multiplication by `w_{δ,x}` nearly commutes
@@ -51,6 +53,8 @@ These weights turn an `L²` estimate on `U` into an `Lᵖ` estimate, for `2 ≤ 
 ## Main results
 
 * `TauCeti.ConformalSobolev.IsHeight.exists_cutoff`: the exhaustion by cutoffs.
+* `TauCeti.ConformalSobolev.IsHeight.exists_cutoff_tendsto_eLpNorm`: for `1 < p < ∞`, an exhaustion
+  by cutoffs with gradients tending to `0` in `Lᵖ`.
 * `TauCeti.ConformalSobolev.IsWeakJet.toLp_mem_W1p`: weak jets in `Lᵖ` lie in `W^{1,p}_0`.
 * `TauCeti.ConformalSobolev.IsHeight.norm_fderiv_heightWeight_le`: the gradient of the weights.
 * `TauCeti.ConformalSobolev.IsHeight.exists_lintegral_heightWeight_le`: the integral of the weights
@@ -104,58 +108,67 @@ private theorem IsHeight.hasFDerivAt_comp (hU : IsOpen U) (hτ : IsHeight U ρ �
   hφ.comp_hasFDerivAt z ((hτ.contDiffOn.contDiffAt (hU.mem_nhds hz)).differentiableAt
     (by simp)).hasFDerivAt
 
-/-- The profile `t ↦ ψ(c - √(1 + t²))` of the cutoffs, for the smooth transition function `ψ`, has
-derivative bounded by the bound of the derivative of `ψ`. -/
-private theorem norm_deriv_smoothTransition_sub_sqrt_le {L : ℝ}
-    (hL : ∀ t, ‖deriv Real.smoothTransition t‖ ≤ L) (c t : ℝ) :
-    ‖deriv (fun t : ℝ ↦ Real.smoothTransition (c - √(1 + t ^ 2))) t‖ ≤ L := by
-  have h₁ : HasDerivAt (fun t : ℝ ↦ c - √(1 + t ^ 2)) (-(t / √(1 + t ^ 2))) t :=
-    (Real.hasDerivAt_sqrt_one_add_sq t).const_sub _
+/-- The profile `t ↦ ψ(2 - √(1 + t²) / N)` of the cutoffs, for the smooth transition function `ψ`,
+has derivative at most `L / N`, for a bound `L` of the derivative of `ψ`. -/
+private theorem norm_deriv_smoothTransition_sub_sqrt_div_le {L : ℝ}
+    (hL : ∀ t, ‖deriv Real.smoothTransition t‖ ≤ L) {N : ℝ} (hN : 0 < N) (t : ℝ) :
+    ‖deriv (fun t : ℝ ↦ Real.smoothTransition (2 - √(1 + t ^ 2) / N)) t‖ ≤ L / N := by
+  have h₁ : HasDerivAt (fun t : ℝ ↦ 2 - √(1 + t ^ 2) / N) (-(t / √(1 + t ^ 2) / N)) t :=
+    ((Real.hasDerivAt_sqrt_one_add_sq t).div_const N).const_sub _
   have h₂ := (Real.smoothTransition.contDiff (n := 1)).differentiable one_ne_zero
-    (c - √(1 + t ^ 2))
+    (2 - √(1 + t ^ 2) / N)
   have h₃ := h₂.hasDerivAt.comp t h₁
   rw [Function.comp_def] at h₃
-  rw [h₃.deriv, norm_mul, norm_neg]
+  rw [h₃.deriv, norm_mul, norm_neg, norm_div, Real.norm_of_nonneg hN.le, ← mul_div_assoc]
+  gcongr
   refine (mul_le_mul (hL _) ?_ (norm_nonneg _) ((norm_nonneg _).trans (hL 0))).trans_eq (mul_one L)
   rw [Real.norm_eq_abs, add_comm]
   exact Real.abs_div_sqrt_sq_add_le_one zero_le_one t
 
-/-- **Cutoffs from a height function.** On the domain of a height function there are `C¹` cutoffs
-`χ n` with values in `[0, 1]`, compactly supported in `U`, equal to `1` near every point of `U` for
-large `n`, with gradients in the metric bounded uniformly in `n`. -/
-theorem IsHeight.exists_cutoff (hU : IsOpen U) (hτ : IsHeight U ρ τ) :
-    ∃ (χ : ℕ → ℝ × ℝ → ℝ) (B : ℝ), (∀ n, ContDiff ℝ 1 (χ n)) ∧
-      (∀ n, HasCompactSupport (χ n)) ∧ (∀ n, tsupport (χ n) ⊆ U) ∧
+/-- The function `ψ(2 - √(1 + τ²) / N)` of the height on `U`, extended by zero, for the smooth
+transition function `ψ`, vanishes where `|τ| > 2 N`. -/
+private theorem support_indicator_smoothTransition_subset {N : ℝ} (hN : 0 < N) :
+    Function.support (U.indicator fun z ↦ Real.smoothTransition (2 - √(1 + τ z ^ 2) / N)) ⊆
+      {z ∈ U | |τ z| ≤ 2 * N} := by
+  classical
+  intro z hz
+  have hzU : z ∈ U := by
+    by_contra h
+    exact hz (indicator_of_notMem h _)
+  refine ⟨hzU, ?_⟩
+  rw [Function.mem_support, indicator_of_mem hzU] at hz
+  by_contra! hlt
+  refine hz (Real.smoothTransition.zero_of_nonpos ?_)
+  have : |τ z| ≤ √(1 + τ z ^ 2) := Real.abs_le_sqrt (by linarith)
+  rw [sub_nonpos, le_div_iff₀ hN]
+  linarith
+
+/-- The cutoffs `χ n` which are the functions `ψ(2 - √(1 + τ²) / (n + 1))` of the height on `U` and
+vanish elsewhere, for the smooth transition function `ψ`. They are supported in
+`{|τ| ≤ 2 (n + 1)}`, and their gradients are at most a constant times `1 / (n + 1)`. -/
+private theorem IsHeight.exists_cutoff_aux (hU : IsOpen U) (hτ : IsHeight U ρ τ) :
+    ∃ (χ : ℕ → ℝ × ℝ → ℝ) (B : ℝ), 0 ≤ B ∧ (∀ n, ContDiff ℝ 1 (χ n)) ∧
+      (∀ n : ℕ, tsupport (χ n) ⊆ {z ∈ U | |τ z| ≤ 2 * (n + 1)}) ∧
       (∀ n z, χ n z ∈ Icc (0 : ℝ) 1) ∧ (∀ z ∈ U, ∀ᶠ n in atTop, χ n =ᶠ[𝓝 z] fun _ ↦ 1) ∧
-      ∀ n, ∀ z ∈ U, ‖fderiv ℝ (χ n) z‖ ≤ B * √(ρ z) := by
+      ∀ n : ℕ, ∀ z ∈ U, ‖fderiv ℝ (χ n) z‖ ≤ B / (n + 1) * √(ρ z) := by
   classical
   obtain ⟨B, hB⟩ := hτ.exists_norm_fderiv_le
   obtain ⟨L, hL⟩ := Real.smoothTransition.exists_forall_norm_deriv_le
   have hL0 : 0 ≤ L := (norm_nonneg _).trans (hL 0)
-  let s : ℕ → ℝ → ℝ := fun n t ↦ Real.smoothTransition (n + 1 - √(1 + t ^ 2))
+  let s : ℕ → ℝ → ℝ := fun n t ↦ Real.smoothTransition (2 - √(1 + t ^ 2) / (n + 1))
   let χ : ℕ → ℝ × ℝ → ℝ := fun n ↦ U.indicator fun z ↦ s n (τ z)
   have hs (n : ℕ) : ContDiff ℝ 1 (s n) :=
     Real.smoothTransition.contDiff.comp (contDiff_const.sub
-      ((contDiff_const.add (contDiff_id.pow 2)).sqrt fun t ↦ by positivity))
-  have hsd (n : ℕ) (t : ℝ) : ‖deriv (s n) t‖ ≤ L :=
-    norm_deriv_smoothTransition_sub_sqrt_le hL (n + 1) t
-  have hχs (n : ℕ) : Function.support (χ n) ⊆ {z ∈ U | |τ z| ≤ n + 1} := fun z hz ↦ by
-    have hzU : z ∈ U := by
-      by_contra h
-      exact hz (indicator_of_notMem h _)
-    refine ⟨hzU, ?_⟩
-    have h : s n (τ z) ≠ 0 := by simpa [χ, hzU] using hz
-    by_contra! hlt
-    refine h (Real.smoothTransition.zero_of_nonpos ?_)
-    have : |τ z| ≤ √(1 + τ z ^ 2) := Real.abs_le_sqrt (by linarith)
-    linarith
-  have hK (n : ℕ) : tsupport (χ n) ⊆ {z ∈ U | |τ z| ≤ n + 1} :=
-    closure_minimal (hχs n) (hτ.isCompact_abs_le _).isClosed
+      (((contDiff_const.add (contDiff_id.pow 2)).sqrt fun t ↦ by positivity).div_const _))
+  have hsd (n : ℕ) (t : ℝ) : ‖deriv (s n) t‖ ≤ L / (n + 1) :=
+    norm_deriv_smoothTransition_sub_sqrt_div_le hL n.cast_add_one_pos t
+  have hK (n : ℕ) : tsupport (χ n) ⊆ {z ∈ U | |τ z| ≤ 2 * (n + 1)} :=
+    closure_minimal (support_indicator_smoothTransition_subset n.cast_add_one_pos)
+      (hτ.isCompact_abs_le _).isClosed
   have heq (n : ℕ) {z : ℝ × ℝ} (hz : z ∈ U) : χ n =ᶠ[𝓝 z] fun y ↦ s n (τ y) :=
     (hU.eventually_mem hz).mono fun y hy ↦ indicator_of_mem hy _
-  refine ⟨χ, L * B, fun n ↦ ?_, fun n ↦ (hτ.isCompact_abs_le _).of_isClosed_subset
-    (isClosed_tsupport _) (hK n), fun n ↦ (hK n).trans (sep_subset _ _), fun n z ↦ ?_,
-    fun z hz ↦ ?_, fun n z hz ↦ ?_⟩
+  refine ⟨χ, L * max B 0, by positivity, fun n ↦ ?_, hK, fun n z ↦ ?_, fun z hz ↦ ?_,
+    fun n z hz ↦ ?_⟩
   · refine contDiff_iff_contDiffAt.2 fun z ↦ ?_
     by_cases hz : z ∈ U
     · have h := (hs n).contDiffAt.comp z (hτ.contDiffOn.contDiffAt (hU.mem_nhds hz))
@@ -173,11 +186,103 @@ theorem IsHeight.exists_cutoff (hU : IsOpen U) (hτ : IsHeight U ρ τ) :
         (hU.mem_nhds hz)).pow 2))).sqrt
     filter_upwards [heq n hz, hc.eventually_lt_const hN] with y hy hy'
     have : (N : ℝ) ≤ n := by exact_mod_cast hn
+    have : √(1 + τ y ^ 2) / (n + 1) ≤ 1 := (div_le_one n.cast_add_one_pos).2 (by linarith)
     rw [hy]
     exact Real.smoothTransition.one_of_one_le (by linarith)
   · rw [(heq n hz).fderiv_eq, (hτ.hasFDerivAt_comp hU hz
-      ((hs n).differentiable (by simp) (τ z)).hasDerivAt).fderiv, norm_smul, mul_assoc]
-    exact mul_le_mul (hsd n _) (hB z hz) (norm_nonneg _) hL0
+      ((hs n).differentiable (by simp) (τ z)).hasDerivAt).fderiv, norm_smul, mul_div_right_comm,
+      mul_assoc]
+    exact mul_le_mul (hsd n _) ((hB z hz).trans (by gcongr; exact le_max_left _ _))
+      (norm_nonneg _) (by positivity)
+
+/-- **Cutoffs from a height function.** On the domain of a height function there are `C¹` cutoffs
+`χ n` with values in `[0, 1]`, compactly supported in `U`, equal to `1` near every point of `U` for
+large `n`, with gradients in the metric bounded uniformly in `n`. -/
+theorem IsHeight.exists_cutoff (hU : IsOpen U) (hτ : IsHeight U ρ τ) :
+    ∃ (χ : ℕ → ℝ × ℝ → ℝ) (B : ℝ), (∀ n, ContDiff ℝ 1 (χ n)) ∧
+      (∀ n, HasCompactSupport (χ n)) ∧ (∀ n, tsupport (χ n) ⊆ U) ∧
+      (∀ n z, χ n z ∈ Icc (0 : ℝ) 1) ∧ (∀ z ∈ U, ∀ᶠ n in atTop, χ n =ᶠ[𝓝 z] fun _ ↦ 1) ∧
+      ∀ n, ∀ z ∈ U, ‖fderiv ℝ (χ n) z‖ ≤ B * √(ρ z) := by
+  obtain ⟨χ, B, hB, h₁, h₂, h₃, h₄, h₅⟩ := hτ.exists_cutoff_aux hU
+  refine ⟨χ, B, h₁, fun n ↦ (hτ.isCompact_abs_le _).of_isClosed_subset (isClosed_tsupport _) (h₂ n),
+    fun n ↦ (h₂ n).trans (sep_subset _ _), h₃, h₄, fun n z hz ↦ (h₅ n z hz).trans ?_⟩
+  gcongr
+  exact div_le_self hB (by simp)
+
+/-- The sublevel sets of a height function have at most linear area growth. -/
+private theorem IsHeight.areaMeasure_abs_le_le {A : ℝ≥0∞}
+    (hA : ∀ x, areaMeasure U ρ {z ∈ U | |τ z - x| ≤ 1} ≤ A) (n : ℕ) :
+    areaMeasure U ρ {z ∈ U | |τ z| ≤ n} ≤ (2 * n + 1 : ℕ) * A := by
+  have hsub : {z ∈ U | |τ z| ≤ n} ⊆
+      ⋃ k ∈ Finset.range (2 * n + 1), {z ∈ U | |τ z - (k - n)| ≤ 1} := fun z ⟨hz, h⟩ ↦ by
+    obtain ⟨h₁, h₂⟩ := abs_le.1 h
+    have h₀ : 0 ≤ τ z + n := by linarith
+    have h₃ := Nat.floor_le h₀
+    have h₄ := Nat.lt_floor_add_one (τ z + n)
+    refine mem_iUnion₂.2 ⟨⌊τ z + n⌋₊, Finset.mem_range.2 (Nat.lt_succ_iff.2
+      (Nat.floor_le_of_le (by push_cast; linarith))), hz, abs_le.2 ⟨by linarith, by linarith⟩⟩
+  calc _ ≤ ∑ k ∈ Finset.range (2 * n + 1), areaMeasure U ρ {z ∈ U | |τ z - (k - n)| ≤ 1} :=
+        (measure_mono hsub).trans (measure_biUnion_finset_le _ _)
+    _ ≤ ∑ _ ∈ Finset.range (2 * n + 1), A := Finset.sum_le_sum fun k _ ↦ hA _
+    _ = _ := by rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+
+/-- **Cutoffs with small gradients.** For `1 < p < ∞`, on the domain of a height function there are
+`C¹` cutoffs `χ n` with values in `[0, 1]`, compactly supported in `U`, equal to `1` near every
+point of `U` for large `n`, whose gradients in the metric tend to zero in `Lᵖ(U, ρ ds dt)`: they are
+of order `1 / n`, on a set whose area is of order `n`. -/
+theorem IsHeight.exists_cutoff_tendsto_eLpNorm (hρ : IsWeight U ρ) (hτ : IsHeight U ρ τ)
+    {p : ℝ≥0∞} (hp : 1 < p) (hpt : p ≠ ∞) :
+    ∃ χ : ℕ → ℝ × ℝ → ℝ, (∀ n, ContDiff ℝ 1 (χ n)) ∧ (∀ n, HasCompactSupport (χ n)) ∧
+      (∀ n, tsupport (χ n) ⊆ U) ∧ (∀ n z, χ n z ∈ Icc (0 : ℝ) 1) ∧
+      (∀ z ∈ U, ∀ᶠ n in atTop, χ n =ᶠ[𝓝 z] fun _ ↦ 1) ∧
+      Tendsto (fun n ↦ eLpNorm (fun z ↦ (√(ρ z))⁻¹ * ‖fderiv ℝ (χ n) z‖) p (areaMeasure U ρ))
+        atTop (𝓝 0) := by
+  obtain ⟨χ, B, hB, h₁, h₂, h₃, h₄, h₅⟩ := hτ.exists_cutoff_aux hρ.isOpen
+  obtain ⟨A, hA, hAb⟩ := hτ.exists_areaMeasure_le
+  refine ⟨χ, h₁, fun n ↦ (hτ.isCompact_abs_le _).of_isClosed_subset (isClosed_tsupport _) (h₂ n),
+    fun n ↦ (h₂ n).trans (sep_subset _ _), h₃, h₄, ?_⟩
+  have hP : 1 < p.toReal := by simpa using (ENNReal.toReal_lt_toReal ENNReal.one_ne_top hpt).2 hp
+  set q := p.toReal⁻¹
+  have hq : 0 < q := by positivity
+  have hq1 : 0 < 1 - q := sub_pos.2 (inv_lt_one_of_one_lt₀ hP)
+  -- The norm of the gradient of `χ n` is at most `B / (n + 1)` times `(5 (n + 1) A) ^ (1 / p)`.
+  have hbound (n : ℕ) :
+      eLpNorm (fun z ↦ (√(ρ z))⁻¹ * ‖fderiv ℝ (χ n) z‖) p (areaMeasure U ρ) ≤
+        ENNReal.ofReal (B * 5 ^ q * ((n : ℝ) + 1) ^ (-(1 - q))) * A ^ q := by
+    have hn : (0 : ℝ) < n + 1 := n.cast_add_one_pos
+    set S := {z ∈ U | |τ z| ≤ (2 * (n + 1) : ℕ)}
+    have hS : MeasurableSet S := (hτ.isCompact_abs_le _).isClosed.measurableSet
+    have hSA : areaMeasure U ρ S ≤ ENNReal.ofReal (5 * (n + 1)) * A := by
+      refine (IsHeight.areaMeasure_abs_le_le hAb _).trans (mul_le_mul_left ?_ A)
+      rw [← ENNReal.ofReal_natCast]
+      exact ENNReal.ofReal_le_ofReal (by push_cast; linarith)
+    calc _ ≤ eLpNorm (S.indicator fun _ ↦ B / ((n : ℝ) + 1)) p (areaMeasure U ρ) := ?_
+      _ ≤ ‖B / ((n : ℝ) + 1)‖ₑ * areaMeasure U ρ S ^ (1 / p.toReal) :=
+        eLpNorm_indicator_const_le _ _ hS.nullMeasurableSet
+      _ ≤ ENNReal.ofReal (B / (n + 1)) * (ENNReal.ofReal (5 * (n + 1)) * A) ^ q := by
+        rw [one_div, Real.eNorm_of_nonneg (by positivity)]
+        gcongr
+      _ = _ := by
+        rw [ENNReal.mul_rpow_of_nonneg _ _ hq.le, ENNReal.ofReal_rpow_of_nonneg (by positivity)
+          hq.le, ← mul_assoc, ← ENNReal.ofReal_mul (by positivity), Real.mul_rpow (by norm_num)
+          hn.le, neg_sub, Real.rpow_sub hn, Real.rpow_one]
+        congr 2
+        ring
+    refine eLpNorm_mono_ae_real ((hρ.aemeasurable.sqrt.inv.mul
+      ((h₁ n).continuous_fderiv one_ne_zero).norm.aemeasurable).aestronglyMeasurable) ?_
+    filter_upwards [ae_areaMeasure_mem hρ.isOpen.measurableSet] with z hz
+    by_cases hzS : z ∈ S
+    · rw [indicator_of_mem hzS, Real.norm_of_nonneg (by positivity),
+        inv_mul_le_iff₀ (Real.sqrt_pos.2 (hρ.pos z hz)), mul_comm]
+      exact h₅ n z hz
+    · have h : z ∉ tsupport (χ n) := fun h ↦ hzS (by simpa [S] using h₂ n h)
+      simp [indicator_of_notMem hzS, (notMem_tsupport_iff_eventuallyEq.1 h).fderiv_eq]
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ?_ (fun _ ↦ zero_le) hbound
+  have h : Tendsto (fun n : ℕ ↦ B * 5 ^ q * ((n : ℝ) + 1) ^ (-(1 - q))) atTop (𝓝 0) := by
+    simpa using ((tendsto_rpow_neg_atTop hq1).comp (tendsto_atTop_add_const_right _ 1
+      (tendsto_natCast_atTop_atTop (R := ℝ)))).const_mul (B * 5 ^ q)
+  simpa using ENNReal.Tendsto.mul_const (ENNReal.tendsto_ofReal h)
+    (.inr (ENNReal.rpow_ne_top_of_nonneg hq.le hA))
 
 /-- **Weak jets in `Lᵖ` lie in `W^{1,p}_0`** on a domain with a height function. -/
 theorem IsWeakJet.toLp_mem_W1p {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
