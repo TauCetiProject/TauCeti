@@ -57,10 +57,12 @@ noncomputable def herbrandPsiOrderIso (h : L.IsArithmeticallyProfinite O)
 
 variable (h : L.IsArithmeticallyProfinite O) (hO : O.decompositionSubgroup K = ⊤)
 
-/-- The APF Herbrand order automorphism agrees with the subgroup construction for any
-choice of finite-index instances. -/
-theorem herbrandPsiOrderIso_eq
-    [∀ t, (O.absoluteUpperRamificationFiltration hO t ⊔ L.fixingSubgroup).FiniteIndex] :
+/-- The APF Herbrand order automorphism agrees with the subgroup construction, with finite
+index supplied by the APF hypothesis. -/
+theorem herbrandPsiOrderIso_eq :
+    letI : ∀ t, (O.absoluteUpperRamificationFiltration hO t ⊔ L.fixingSubgroup).FiniteIndex :=
+      fun t ↦ (O.absoluteUpperRamificationFiltration_apply hO t).symm ▸
+        h.finiteIndex_sup_fixingSubgroup t
     h.herbrandPsiOrderIso hO =
       (O.absoluteUpperRamificationFiltration hO).herbrandPsiOrderIso L.fixingSubgroup :=
   (rfl)
@@ -131,7 +133,6 @@ theorem eqOn_herbrandPsiOrderIso_symm_of_le {E : IntermediateField K (AlgebraicC
     EqOn (⇑(((h.mono hEL).herbrandPsiOrderIso hO).symm)) (⇑((h.herbrandPsiOrderIso hO).symm))
       (Iic (h.herbrandPsiOrderIso hO u)) := by
   have := h.finiteIndex_filtration_sup_fixingSubgroup hO
-  have := (h.mono hEL).finiteIndex_filtration_sup_fixingSubgroup hO
   rw [h.coe_herbrandPsiOrderIso hO, h.herbrandPsiOrderIso_eq hO,
     (h.mono hEL).herbrandPsiOrderIso_eq hO]
   apply GroupFiltration.eqOn_herbrandPsiOrderIso_symm_of_le_of_le_sup
