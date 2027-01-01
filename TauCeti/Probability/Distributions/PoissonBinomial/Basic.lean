@@ -407,6 +407,7 @@ theorem poissonBinomialMeasure_of_isEmpty [IsEmpty ι] (p : ι → unitInterval)
   simp [pgf_def]
 
 /-- The Poisson-binomial law of one trial is its Bernoulli law. -/
+@[simp]
 theorem poissonBinomialMeasure_of_unique [Unique ι] (p : ι → unitInterval) :
     poissonBinomialMeasure p = Ber((1 : ℕ), 0, p default) := by
   rw [← map_sum_pi_bernoulliMeasure p]

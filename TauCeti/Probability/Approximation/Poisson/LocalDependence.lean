@@ -436,7 +436,7 @@ theorem two_mul_one_sub_exp_neg_div_mul_sum_sq_lt {p : ι → unitInterval} {i :
   have hsq : 0 < ∑ i, (p i : ℝ) ^ 2 :=
     Finset.sum_pos' (fun _ _ ↦ by positivity) ⟨i, Finset.mem_univ i, by positivity⟩
   have hlam : 0 < ((∑ i, unitInterval.toNNReal (p i) : ℝ≥0) : ℝ) := by
-    push_cast
+    simp only [NNReal.coe_sum, unitInterval.coe_toNNReal]
     exact Finset.sum_pos' (fun j _ ↦ unitInterval.nonneg (p j)) ⟨i, Finset.mem_univ i, hpos⟩
   have hfac := (div_lt_one hlam).2 <| sub_lt_comm.1 <| Real.one_sub_lt_exp_neg hlam.ne'
   nlinarith
