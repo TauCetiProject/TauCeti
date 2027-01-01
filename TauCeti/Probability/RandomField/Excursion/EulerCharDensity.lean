@@ -19,8 +19,9 @@ The Euler characteristic densities of a standard Gaussian field are
 with `H_k` the probabilists' Hermite polynomials (`Polynomial.hermite`). For an isotropic Gaussian
 field with unit variance and unit second spectral moment, the mean Euler characteristic of the
 excursion set above `u` of a box `R` is `∑_k V_k(R) ρ_k(u)`, with `V_k` the intrinsic volumes. So
-`ρ_k(u)` is the density per unit of `k`-dimensional volume of the contribution of the
-`k`-dimensional faces.
+`ρ_k(u)` is the contribution of the `k`-dimensional faces per unit of the intrinsic volume
+`V_k(R)`, that is per unit of `k`-volume of the `k`-faces through one vertex; each of these stands
+for its `2^(n-k)` parallel translates, which together contribute its volume times `ρ_k(u)`.
 
 ## Main definitions
 

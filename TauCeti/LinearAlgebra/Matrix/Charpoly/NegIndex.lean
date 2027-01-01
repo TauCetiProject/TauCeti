@@ -7,7 +7,12 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.Algebra.Polynomial.Roots
+public import Mathlib.Basic.Real.Basic
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+import TauCeti.Data.Multiset.Filter
+import TauCeti.LinearAlgebra.Matrix.Charpoly.DetSign
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
+import TauCeti.RingTheory.Polynomial.Roots
 
 /-!
 # The index of a square matrix
@@ -31,8 +36,10 @@ For a non-symmetric matrix the index counts only the real negative roots: the ro
 
 * `Matrix.negIndex_diagonal`: the index of a diagonal matrix is its number of negative entries.
 * `Matrix.negIndex_le_card`: the index is at most the size of the matrix.
-* `Matrix.negIndex_submatrix_equiv` and `Matrix.negIndex_transpose`: invariance under reindexing
-  and transposition.
+* `Matrix.negIndex_units_conj`, `Matrix.negIndex_units_conj'`, `Matrix.negIndex_submatrix_equiv`
+  and `Matrix.negIndex_transpose`: invariance under similarity, reindexing and transposition.
+* `Matrix.neg_one_pow_negIndex_mul_abs_det`: the determinant of a real square matrix has the sign
+  `(-1) ^ A.negIndex`, that is `(-1) ^ A.negIndex * |det A| = det A`.
 -/
 
 public section
@@ -75,14 +82,8 @@ negative `d i`. -/
 theorem negIndex_of_charpoly_eq_prod {A : Matrix ι ι R} {d : κ → R}
     (h : A.charpoly = ∏ i, (X - C (d i))) :
     A.negIndex = (Finset.univ.filter fun i ↦ d i < 0).card := by
-  have hroots : A.charpoly.roots = Finset.univ.val.map d := by
-    have hmap : Finset.univ.val.map (fun i ↦ X - C (d i)) =
-        (Finset.univ.val.map d).map fun a ↦ X - C a := by
-      rw [Multiset.map_map]; rfl
-    rw [h, Finset.prod_eq_multiset_prod, hmap]
-    exact roots_multiset_prod_X_sub_C _
-  rw [negIndex_def, hroots, Multiset.filter_map, Multiset.card_map, Finset.card_def,
-    Finset.filter_val]
+  rw [negIndex_def, h, roots_prod_X_sub_C_map, Multiset.filter_map, Multiset.card_map,
+    Finset.card_def, Finset.filter_val]
   rfl
 
 /-- The index of a diagonal matrix is the number of its negative diagonal entries. -/
@@ -100,6 +101,18 @@ theorem negIndex_zero : (0 : Matrix ι ι R).negIndex = 0 := by
 @[simp]
 theorem negIndex_of_isEmpty [IsEmpty ι] (A : Matrix ι ι R) : A.negIndex = 0 :=
   Nat.le_zero.mp ((negIndex_le_card A).trans_eq Fintype.card_of_isEmpty)
+
+/-- The index is invariant under similarity `N ↦ M N M⁻¹`. -/
+@[simp]
+theorem negIndex_units_conj (M : (Matrix ι ι R)ˣ) (N : Matrix ι ι R) :
+    (M.val * N * M.val⁻¹).negIndex = N.negIndex :=
+  negIndex_congr_charpoly (charpoly_units_conj M N)
+
+/-- The index is invariant under similarity `N ↦ M⁻¹ N M`. -/
+@[simp]
+theorem negIndex_units_conj' (M : (Matrix ι ι R)ˣ) (N : Matrix ι ι R) :
+    (M.val⁻¹ * N * M.val).negIndex = N.negIndex :=
+  negIndex_congr_charpoly (charpoly_units_conj' M N)
 
 /-- The index does not change when the rows and columns are reindexed by the same equivalence. -/
 @[simp]
@@ -131,5 +144,26 @@ theorem negIndex_neg_one : (-1 : Matrix ι ι R).negIndex = Fintype.card ι := b
   simp
 
 end StrictOrderedRing
+
+/-- **The sign of the determinant.** The determinant of a real square matrix has the sign
+`(-1) ^ A.negIndex`: the real characteristic roots contribute their signs, and each conjugate pair
+of nonreal roots a positive factor. -/
+theorem neg_one_pow_negIndex_mul_abs_det (A : Matrix ι ι ℝ) :
+    (-1) ^ A.negIndex * |A.det| = A.det := by
+  rcases eq_or_ne A.det 0 with h | h
+  · simp [h]
+  have hX : (aeval A (X : ℝ[X])).det ≠ 0 := by simpa using h
+  have hsign : SignType.sign A.det = (-1) ^ A.negIndex := by
+    have hs := A.sign_det_aeval X hX
+    rw [aeval_X] at hs
+    rw [hs, negIndex_def, ← Multiset.prod_map_ite_one]
+    refine congrArg Multiset.prod (Multiset.map_congr rfl fun x hx ↦ ?_)
+    have hx0 : x ≠ 0 := by simpa using eval_ne_zero_of_det_aeval_ne_zero A X hX hx
+    rcases hx0.lt_or_gt with hx' | hx'
+    · simp [hx', sign_neg hx']
+    · simp [hx'.not_gt, sign_pos hx']
+  have key := sign_mul_abs A.det
+  rw [hsign] at key
+  simpa using key
 
 end Matrix
