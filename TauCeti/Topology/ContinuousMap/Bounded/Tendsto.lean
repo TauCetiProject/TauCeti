@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.RCLike.Basic
+public import Mathlib.RingTheory.TwoSidedIdeal.Basic
 public import Mathlib.Topology.Algebra.Module.Spaces.WeakDual
 public import Mathlib.Topology.ContinuousMap.Bounded.Normed
 import Mathlib.Topology.MetricSpace.UniformConvergence
@@ -19,6 +20,9 @@ along `l` are closed under uniform limits (`BoundedContinuousFunction.isClosed_s
 the functions take values in a real or complex normed space, they form a convex set, so they are
 also closed for the weak topology
 (`BoundedContinuousFunction.isClosed_toWeakSpace_image_setOf_tendsto`).
+
+When the values lie in a nonunital seminormed ring, the functions tending to `0` along `l` form a
+closed two-sided ideal (`BoundedContinuousFunction.tendstoZeroIdeal`).
 -/
 
 public section
@@ -49,5 +53,32 @@ theorem isClosed_toWeakSpace_image_setOf_tendsto (𝕜 : Type*) {E : Type*} [RCL
   have h := (hf.const_smul a).add (hg.const_smul b)
   rw [Convex.combo_self hab] at h
   exact h.congr fun x ↦ by simp
+
+/-- The two-sided ideal of bounded continuous functions tending to `0` along `l`. -/
+noncomputable def tendstoZeroIdeal (R : Type*) [NonUnitalSeminormedRing R] (l : Filter X) :
+    TwoSidedIdeal (X →ᵇ R) :=
+  TwoSidedIdeal.mk' {f | Tendsto f l (𝓝 0)} tendsto_const_nhds
+    (fun hf hg ↦ by simpa [Pi.add_def] using Tendsto.add hf hg)
+    (fun hf ↦ by simpa [Pi.neg_def] using Tendsto.neg hf)
+    (fun {f g} hg ↦ squeeze_zero_norm
+      (fun t ↦ (norm_mul_le (f t) (g t)).trans
+        (mul_le_mul_of_nonneg_right (f.norm_coe_le_norm t) (norm_nonneg _)))
+      (by simpa using (Tendsto.norm hg).const_mul ‖f‖))
+    (fun {f g} hf ↦ squeeze_zero_norm
+      (fun t ↦ (norm_mul_le (f t) (g t)).trans
+        (mul_le_mul_of_nonneg_left (g.norm_coe_le_norm t) (norm_nonneg _)))
+      (by simpa using (Tendsto.norm hf).mul_const ‖g‖))
+
+variable {R : Type*} [NonUnitalSeminormedRing R] {l : Filter X}
+
+@[simp]
+theorem mem_tendstoZeroIdeal {f : X →ᵇ R} : f ∈ tendstoZeroIdeal R l ↔ Tendsto f l (𝓝 0) :=
+  TwoSidedIdeal.mem_mk' ..
+
+instance isClosed_tendstoZeroIdeal : IsClosed (tendstoZeroIdeal R l : Set (X →ᵇ R)) := by
+  have e : (tendstoZeroIdeal R l : Set (X →ᵇ R)) = {f : X →ᵇ R | Tendsto f l (𝓝 0)} :=
+    Set.ext fun _ ↦ mem_tendstoZeroIdeal
+  rw [e]
+  exact isClosed_setOf_tendsto l 0
 
 end BoundedContinuousFunction
