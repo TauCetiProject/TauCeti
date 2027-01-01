@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Lie.RealReductive.InvariantForm
 import TauCeti.Geometry.Lie.Haar.Exponential
 import TauCeti.Geometry.Lie.RealReductive.Polar
-import TauCeti.LinearAlgebra.BilinearForm.Isometry
+import TauCeti.LinearAlgebra.BilinearForm.Isometry.Determinant
 
 /-!
 # Real reductive groups are unimodular

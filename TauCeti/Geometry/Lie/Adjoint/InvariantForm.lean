@@ -18,6 +18,8 @@ import TauCeti.Geometry.Lie.Exponential.Derivative.Basic
 import TauCeti.Geometry.Lie.Subgroup.LieAlgebra
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 import TauCeti.LinearAlgebra.BilinearForm.Dual.Basis
+import TauCeti.LinearAlgebra.BilinearForm.Isometry.Determinant
+import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.RepresentationTheory.Compact.Unitarizable
 import TauCeti.Topology.Algebra.Module.BilinearForm
 
@@ -42,6 +44,8 @@ It uses `TauCeti.Lie.hasDerivAt_tangentAd_mulInvariantExp_smul_apply_zero` for `
 * `TauCeti.Lie.exists_isSymm_bilinForm_Ad_invariant`: the Lie algebra of a compact Lie group has
   an `Ad`-invariant symmetric positive-definite bilinear form.
 * `TauCeti.Lie.exists_posDef_forall_isIsometry_Ad`: the same form, with every `Ad g` an isometry.
+* `TauCeti.Lie.det_tangentAd`: the adjoint actions on the tangent space at the identity and on
+  left-invariant derivations have the same determinant.
 * `TauCeti.Lie.abs_det_Ad`: on a compact Lie group, `|det (Ad g)| = 1`.
 * `TauCeti.Lie.averageAdjointBilinForm`: the normalized Haar average of a given real form.
 * `TauCeti.Lie.averageAdjointBilinForm_apply`: its inverse-adjoint integral formula.
@@ -165,6 +169,16 @@ theorem exists_posDef_forall_isIsometry_Ad [CompactSpace G] :
   refine ⟨B, hsymm, hpos, fun g ↦ BilinForm.isIsometry_iff.2 fun X Y ↦ ?_⟩
   simpa only [ContRepresentation.toRepresentation_apply, continuousAdjointRepresentation_apply,
     LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv] using hB.apply g X Y
+
+omit [T2Space G] in
+/-- The adjoint actions on the tangent space at the identity and on left-invariant derivations have
+the same determinant. -/
+theorem det_tangentAd (g : G) :
+    LinearMap.det (tangentAd (I := I) g).toLinearEquiv.toLinearMap =
+      LinearMap.det (Ad (I := I) g).toLinearEquiv.toLinearMap :=
+  (LinearMap.det_eq_of_comp_eq (leftInvariantDerivationLieEquivGroupLieAlgebra
+      (ContMDiffMul.isInteriorPoint (I := I) (n := ∞) (by simp) (1 : G))).toLinearEquiv
+    (LinearMap.ext fun D ↦ leftInvariantDerivationLieEquivGroupLieAlgebra_Ad g D)).symm
 
 omit [T2Space G] in
 /-- **The adjoint action of a compact Lie group has determinant `1` or `-1`.** For the tangent

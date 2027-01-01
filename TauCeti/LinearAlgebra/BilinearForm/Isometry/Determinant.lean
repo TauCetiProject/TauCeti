@@ -16,13 +16,16 @@ import TauCeti.LinearAlgebra.BilinearForm.SelfAdjoint
 The isometries of determinant one form a normal subgroup `B.specialIsometryWithin` of the isometry
 group of a bilinear form `B`. An isometry of a left-separating form over an integral domain has
 determinant `1` or `-1`, and an isometry of a nondegenerate alternating form over a field has
-determinant `1`. The comparison of the two groups for a symmetric form is in
+determinant `1`. Over a linearly ordered ring the first statement says that the determinant has
+absolute value `1`. The comparison of the two groups for a symmetric form is in
 `TauCeti.LinearAlgebra.BilinearForm.Isometry.SpecialIsometry`.
 
 ## Main results
 
 * `LinearMap.SeparatingLeft.isometryDet_eq_one_or_eq_neg_one`: an isometry of a left-separating
   form has determinant `1` or `-1`.
+* `TauCeti.BilinForm.IsIsometry.abs_det_eq_one`: over a linearly ordered ring, an endomorphism that
+  is an isometry of a left-separating form has determinant of absolute value `1`.
 * `LinearMap.BilinForm.notMem_specialIsometryWithin_iff`: for a left-separating form over
   an integral domain in which `2 ≠ 0`, the isometries outside the determinant-one subgroup are those
   of determinant `-1`.
@@ -70,6 +73,16 @@ theorem notMem_specialIsometryWithin_iff (h2 : (2 : R) ≠ 0) (hB : B.Separating
     simp [mem_specialIsometryWithin_iff, ← isometryDet_apply, hg, h, h.symm]
 
 end IsDomain
+
+/-- Over a linearly ordered commutative ring, an isometry of a left-separating form on a finite
+free module has determinant of absolute value `1`. -/
+theorem _root_.TauCeti.BilinForm.IsIsometry.abs_det_eq_one {R M : Type*} [CommRing R]
+    [LinearOrder R] [IsStrictOrderedRing R] [AddCommGroup M] [Module R M] [Module.Free R M]
+    [Module.Finite R M] {B : LinearMap.BilinForm R M} {f : M →ₗ[R] M} (hB : B.SeparatingLeft)
+    (hf : IsIsometry B f) : |LinearMap.det f| = 1 :=
+  (pow_eq_one_iff_of_nonneg (abs_nonneg _) two_ne_zero).1 <| (sq_abs _).trans <|
+    hf.det_sq_eq_one (Module.Free.chooseBasis R M)
+      (mem_nonZeroDivisors_of_ne_zero ((LinearMap.separatingLeft_iff_det_ne_zero _).mp hB))
 
 /-- Every isometry of a nondegenerate alternating form has determinant one. -/
 theorem IsAlt.specialIsometryWithin_eq_top {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
