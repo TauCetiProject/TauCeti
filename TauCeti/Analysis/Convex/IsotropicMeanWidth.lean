@@ -249,7 +249,7 @@ theorem meanWidth_le_of_isotropic (hv : ∀ i, ‖v i‖ = 1) (hc : ∀ i, 0 ≤
     meanWidth S ≤ 2 * finrank ℝ E * sphereAbsMean (finrank ℝ E) := by
   have hsum : ∑ i, c i = finrank ℝ E := by
     simpa [hv] using sum_mul_norm_sq_eq_finrank hdec
-  rw [meanWidth_eq_two_mul_integral_realSupportFunction (isBounded_of_isotropic hdec hS)]
+  rw [meanWidth_eq_two_mul_integral_realSupportFunction S]
   calc 2 * ∫ u : sphere (0 : E) 1, realSupportFunction S u ∂uniformSphereMeasure E
       ≤ 2 * ∫ u : sphere (0 : E) 1, ∑ i, c i * |⟪v i, (u : E)⟫| ∂uniformSphereMeasure E := by
         refine mul_le_mul_of_nonneg_left ?_ zero_le_two
@@ -275,7 +275,7 @@ private theorem realSupportFunction_eq_of_meanWidth_eq (hv : ∀ i, ‖v i‖ = 
   -- Both spherical averages equal `d m_d`, and `h_S ≤ ∑ i, c i |⟪v i, ·⟫|` pointwise.
   have hint : ∫ u : sphere (0 : E) 1, realSupportFunction S u ∂uniformSphereMeasure E =
       ∫ u : sphere (0 : E) 1, ∑ i, c i * |⟪v i, (u : E)⟫| ∂uniformSphereMeasure E := by
-    rw [meanWidth_eq_two_mul_integral_realSupportFunction hbdd] at h
+    rw [meanWidth_eq_two_mul_integral_realSupportFunction S] at h
     simp only [integral_sum_mul_abs_inner_uniformSphereMeasure, hv, mul_one, hsum]
     linarith
   have hae := (integral_eq_iff_of_ae_le (integrable_realSupportFunction_uniformSphereMeasure hbdd)
