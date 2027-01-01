@@ -38,8 +38,9 @@ For a non-symmetric matrix the index counts only the real negative roots: the ro
 * `Matrix.negIndex_le_card`: the index is at most the size of the matrix.
 * `Matrix.negIndex_units_conj`, `Matrix.negIndex_units_conj'`, `Matrix.negIndex_submatrix_equiv`
   and `Matrix.negIndex_transpose`: invariance under similarity, reindexing and transposition.
-* `Matrix.neg_one_pow_negIndex_mul_abs_det`: the determinant of a real square matrix has the sign
-  `(-1) ^ A.negIndex`, that is `(-1) ^ A.negIndex * |det A| = det A`.
+* `Matrix.neg_one_pow_negIndex_mul_abs_det`: for a real square matrix,
+  `(-1) ^ A.negIndex * |det A| = det A`; in particular a nonsingular `A` has determinant of sign
+  `(-1) ^ A.negIndex`.
 -/
 
 public section
@@ -145,11 +146,13 @@ theorem negIndex_neg_one : (-1 : Matrix ι ι R).negIndex = Fintype.card ι := b
 
 end StrictOrderedRing
 
-/-- **The sign of the determinant.** The determinant of a real square matrix has the sign
-`(-1) ^ A.negIndex`: the real characteristic roots contribute their signs, and each conjugate pair
-of nonreal roots a positive factor. -/
+/-- **The sign of the determinant.** For a real square matrix,
+`(-1) ^ A.negIndex * |det A| = det A`; in particular a nonsingular `A` has determinant of sign
+`(-1) ^ A.negIndex`. -/
 theorem neg_one_pow_negIndex_mul_abs_det (A : Matrix ι ι ℝ) :
     (-1) ^ A.negIndex * |A.det| = A.det := by
+  -- The real characteristic roots contribute their signs, and each conjugate pair of nonreal
+  -- roots a positive factor.
   rcases eq_or_ne A.det 0 with h | h
   · simp [h]
   have hX : (aeval A (X : ℝ[X])).det ≠ 0 := by simpa using h
