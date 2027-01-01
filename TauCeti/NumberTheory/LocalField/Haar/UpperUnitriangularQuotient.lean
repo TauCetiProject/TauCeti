@@ -143,7 +143,7 @@ theorem pairwise_disjoint_iwasawaCell {π : Fˣ} (hπ : IsUniformizer F π) :
   obtain ⟨k, hk, rfl⟩ := mem_iwasawaCell.1 ha
   obtain ⟨k', hk', h⟩ := mem_iwasawaCell.1 hb
   obtain ⟨u, hu⟩ := MulAction.mem_orbit_iff.1 (MulAction.orbitRel_apply.1 (Quotient.exact h))
-  obtain ⟨ϖ, hϖ, hϖπ⟩ := (isUniformizer_iff_exists_irreducible F π).1 hπ
+  obtain ⟨ϖ, hϖ, hϖπ⟩ := hπ.exists_irreducible_algebraMap_eq
   exact eq_of_mul_diagonal_zpow_mul_eq hϖ.not_isUnit hϖπ u.property (one_mem _) hk hk'
     (by simpa only [Subgroup.smul_def, smul_eq_mul, one_mul, mul_assoc] using hu)
 

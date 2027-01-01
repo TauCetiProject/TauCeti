@@ -15,7 +15,8 @@ import TauCeti.Topology.Algebra.ValuativeRel.Nonarchimedean
 This file records the uniformizer predicate for a nonarchimedean local field.  It is formulated
 on `Kˣ`, where the normalized valuation is defined.  The characterization below connects it with
 the irreducible elements of the ring of integers, the convention used by the local-fields
-infrastructure.
+infrastructure (`TauCeti.isUniformizer_iff_exists_irreducible`, and
+`TauCeti.IsUniformizer.exists_irreducible_algebraMap_eq` in terms of `algebraMap`).
 
 The uniformizers generate `Kˣ`: two monoid homomorphisms out of `Kˣ` that agree at every
 uniformizer are equal (`TauCeti.monoidHom_ext_of_isUniformizer`).
@@ -143,6 +144,13 @@ theorem isUniformizer_iff_exists_irreducible (π : Kˣ) :
       apply Units.ext
       exact hϖπ.symm
     rw [isUniformizer_def, hπϖ, normalizedValuation_irreducible hϖ]
+
+/-- A uniformizer is the image of an irreducible element of the ring of integers, stated with
+`algebraMap` as in results on a discrete valuation ring and its fraction field. -/
+theorem IsUniformizer.exists_irreducible_algebraMap_eq {π : Kˣ} (hπ : IsUniformizer K π) :
+    ∃ ϖ : 𝒪[K], Irreducible ϖ ∧ algebraMap 𝒪[K] K ϖ = π := by
+  simpa only [Algebra.algebraMap_ofSubring, Subring.subtype_apply] using
+    (isUniformizer_iff_exists_irreducible K π).1 hπ
 
 variable (K) in
 /-- Uniformizers exist in every nonarchimedean local field. -/

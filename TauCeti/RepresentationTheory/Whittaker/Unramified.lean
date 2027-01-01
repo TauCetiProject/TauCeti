@@ -187,6 +187,12 @@ end DiscreteValuationRing
 variable {F : Type*} [Field F] [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F]
   {ψ : AddChar F ℂ} {π : Fˣ} {W : GL (Fin (n + 1)) F → ℂ}
 
+omit [TopologicalSpace F] [IsNonarchimedeanLocalField F] in
+/-- The condition that `ψ` is nontrivial on `c 𝒪`, for the elements of `𝒪` as a ring. -/
+private theorem exists_apply_mul_algebraMap_ne_one {M : Type*} [Monoid M] {ψ : AddChar F M} {c : F}
+    (hψ : ∃ x ∈ 𝒪[F], ψ (c * x) ≠ 1) : ∃ x : 𝒪[F], ψ (c * algebraMap 𝒪[F] F x) ≠ 1 := by
+  simpa [Algebra.algebraMap_ofSubring] using hψ
+
 /-- `W` is an *unramified Whittaker function* on `GLₙ₊₁(F)` with parameters `z₀, …, zₙ`: it is a
 right `GLₙ₊₁(𝒪)`-invariant Whittaker function for `ψ` whose values at `π^λ` are those of Shintani's
 formula, for all dominant weights `λ`. The factor `q ^ (∑ᵢ (i - n / 2) λᵢ)`, the square root of the
@@ -278,11 +284,9 @@ theorem IsUnramifiedWhittakerFunction.apply_diagonal_zpow_eq_zero {z : Fin (n + 
     (hW : IsUnramifiedWhittakerFunction π ψ z W) (hπ : IsUniformizer F π)
     (hψ : ∃ x ∈ 𝒪[F], ψ ((π : F)⁻¹ * x) ≠ 1) {a : Fin (n + 1) → ℤ} (ha : ¬ Antitone a) :
     W (GeneralLinearGroup.diagonal fun i ↦ π ^ a i) = 0 :=
-  let ⟨_, _, hϖπ⟩ := (isUniformizer_iff_exists_irreducible F π).1 hπ
-  let ⟨x, hx, hψx⟩ := hψ
-  hW.isWhittakerFunction.apply_diagonal_zpow_eq_zero (R := 𝒪[F]) hϖπ
-    ⟨⟨x, hx⟩, by simpa [Algebra.algebraMap_ofSubring] using hψx⟩
-    (fun g _ hk ↦ hW.apply_mul_of_mem g hk) ha
+  let ⟨_, _, hϖπ⟩ := hπ.exists_irreducible_algebraMap_eq
+  hW.isWhittakerFunction.apply_diagonal_zpow_eq_zero hϖπ
+    (exists_apply_mul_algebraMap_ne_one hψ) (fun g _ hk ↦ hW.apply_mul_of_mem g hk) ha
 
 /-- **Uniqueness of unramified Whittaker functions**: if `ψ` is nontrivial on `π⁻¹ 𝒪`, then two
 unramified Whittaker functions for `ψ` with the same parameters are equal if they agree at `1`. -/
@@ -290,10 +294,9 @@ theorem IsUnramifiedWhittakerFunction.eq_of_apply_one_eq {z : Fin (n + 1) → �
     {W' : GL (Fin (n + 1)) F → ℂ} (hW : IsUnramifiedWhittakerFunction π ψ z W)
     (hW' : IsUnramifiedWhittakerFunction π ψ z W') (hπ : IsUniformizer F π)
     (hψ : ∃ x ∈ 𝒪[F], ψ ((π : F)⁻¹ * x) ≠ 1) (h : W 1 = W' 1) : W = W' := by
-  obtain ⟨ϖ, hϖ, hϖπ⟩ := (isUniformizer_iff_exists_irreducible F π).1 hπ
-  obtain ⟨x, hx, hψx⟩ := hψ
+  obtain ⟨ϖ, hϖ, hϖπ⟩ := hπ.exists_irreducible_algebraMap_eq
   exact hW.isWhittakerFunction.eq_of_apply_diagonal_zpow_eq hW'.isWhittakerFunction hϖ hϖπ
-    ⟨⟨x, hx⟩, by simpa [Algebra.algebraMap_ofSubring] using hψx⟩
+    (exists_apply_mul_algebraMap_ne_one hψ)
     (fun g _ hk ↦ hW.apply_mul_of_mem g hk) (fun g _ hk ↦ hW'.apply_mul_of_mem g hk)
     fun l ↦ by rw [hW.apply_diagonal_zpow, hW'.apply_diagonal_zpow, h]
 
@@ -301,7 +304,7 @@ theorem IsUnramifiedWhittakerFunction.eq_of_apply_one_eq {z : Fin (n + 1) → �
 parameters `z` there is an unramified Whittaker function `W` with `W(1) = 1`. -/
 theorem exists_isUnramifiedWhittakerFunction (hπ : IsUniformizer F π) (hψ : ∀ x ∈ 𝒪[F], ψ x = 1)
     (z : Fin (n + 1) → ℂˣ) : ∃ W, IsUnramifiedWhittakerFunction π ψ z W ∧ W 1 = 1 := by
-  obtain ⟨ϖ, hϖ, hϖπ⟩ := (isUniformizer_iff_exists_irreducible F π).1 hπ
+  obtain ⟨ϖ, hϖ, hϖπ⟩ := hπ.exists_irreducible_algebraMap_eq
   obtain ⟨W, hW, hK, hc⟩ := exists_isWhittakerFunction_apply_diagonal_zpow hϖ hϖπ
     (fun x ↦ hψ _ (by simp [Algebra.algebraMap_ofSubring]))
     fun l ↦ ((√(Nat.card 𝓀[F]) : ℝ) : ℂ) ^ (∑ i : Fin (n + 1), (2 * (i : ℤ) - n) * l.val i) *
@@ -341,14 +344,13 @@ theorem isUnramifiedWhittakerFunction_whittakerMap (hπ : IsUniformizer F π) {�
   isWhittakerFunction := isWhittakerFunction_whittakerMap ℓ v
   apply_mul_of_mem g k hk := by rw [whittakerMap_apply_mul_right, hv k hk]
   apply_diagonal_zpow l := by
-    obtain ⟨ϖ, hϖ, hϖπ⟩ := (isUniformizer_iff_exists_irreducible F π).1 hπ
-    obtain ⟨x, hx, hψx⟩ := hψ'
+    obtain ⟨ϖ, hϖ, hϖπ⟩ := hπ.exists_irreducible_algebraMap_eq
     have hq : (0 : ℝ) < Nat.card 𝓀[F] := natCard_residueField_pos
     let s : ℂˣ := .mk0 ((√(Nat.card 𝓀[F]) : ℝ) : ℂ) (Complex.ofReal_sqrt_ne_zero hq)
     have hs : (s : ℂ) = ((√(Nat.card 𝓀[F]) : ℝ) : ℂ) := Units.val_mk0 _
     have h := whittakerMap_apply_diagonal_zpow_eq_diagramSchurPoly hϖ hϖπ
       (fun x ↦ hψ _ (by simp [Algebra.algebraMap_ofSubring]))
-      ⟨⟨x, hx⟩, by simpa [Algebra.algebraMap_ofSubring] using hψx⟩ ℓ
+      (exists_apply_mul_algebraMap_ne_one hψ') ℓ
       (mem_weightSpace_comp_subgroup_subtype_one_iff.2 hv) (s := s)
       (by rw [hs, Complex.sq_ofReal_sqrt hq.le, Complex.ofReal_natCast]) z
       (by simpa only [hs] using hT) l
