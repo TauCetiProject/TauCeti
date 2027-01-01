@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Euclidean.IntegralGeometry.IntrinsicVolume
 import TauCeti.Algebra.Polynomial.Degree.Operations
-import TauCeti.Analysis.Convex.Measure.Closure
+import TauCeti.Analysis.Convex.Measure
 import TauCeti.Analysis.Convex.MixedVolume.Minkowski
 
 /-!

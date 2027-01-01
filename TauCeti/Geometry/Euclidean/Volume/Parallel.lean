@@ -8,7 +8,7 @@ module
 public import Mathlib.Geometry.Euclidean.Volume.Measure
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 public import Mathlib.Analysis.Calculus.Deriv.Slope
-import TauCeti.Analysis.Convex.Measure.Closure
+import TauCeti.Analysis.Convex.Measure
 import TauCeti.Geometry.Euclidean.Volume.Convex
 import TauCeti.Geometry.Euclidean.Volume.Measure
 import TauCeti.MeasureTheory.Measure.Lebesgue.OrthogonalSlices

@@ -14,7 +14,7 @@ import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.Normed.Module.Convex
 import Mathlib.Topology.Algebra.Affine
 import TauCeti.Analysis.Calculus.FDeriv.InfDist
-import TauCeti.Analysis.Convex.Measure.Closure
+import TauCeti.Analysis.Convex.Measure
 import TauCeti.Analysis.Convex.Parallel
 import TauCeti.Analysis.Convex.Topology
 import TauCeti.Analysis.InnerProductSpace.NormDet.Basic

@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Convex.Intrinsic
 public import Mathlib.Geometry.Euclidean.Volume.Measure
 import Mathlib.Topology.MetricSpace.HausdorffDimension
 import TauCeti.Analysis.Convex.Intrinsic
-import TauCeti.Analysis.Convex.Measure.Closure
+import TauCeti.Analysis.Convex.Measure
 import TauCeti.Geometry.Euclidean.Volume.Measure
 
 /-!
@@ -20,8 +20,9 @@ dimension of its affine span. In the coordinates of its affine span, `K` is a co
 interior points in an `n`-dimensional space, so its Hausdorff dimension is `n`
 (`Real.Convex.dimH_eq_finrank_vectorSpan`). The Euclidean Hausdorff measure `μHE[k] K` is therefore
 `∞` for `k < n` and `0` for `k > n`. For `k = n` it is a Haar measure of `K` in its affine span, and
-in an inner product space it is the volume there. The facts on Haar measure in
-`TauCeti.Analysis.Convex.Measure.Closure` thus hold for `μHE[k]` in every dimension `k`.
+in an inner product space it is the volume there. Passing to the closure therefore does not change
+`μHE[k] K`, and `μHE[k].real K = 0` for unbounded `K`, in every dimension `k`, as for Haar measures
+(`Convex.addHaar_closure_add`, `Convex.addHaar_real_eq_zero_of_not_isBounded`).
 
 ## Main results
 
