@@ -5,26 +5,30 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Centralizer.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.CompleteReducibility
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Representability
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Basic
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Ideals
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Diagonalizable
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Centralizer
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.LeviDecomposition.Intersection
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Smooth
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.SmoothConnected
 import TauCeti.Algebra.AlgebraicGroup.Product.CentralPoint
-import TauCeti.Algebra.AlgebraicGroup.Product.Homomorphism
-import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Product
+import TauCeti.Algebra.AlgebraicGroup.Representation.Embedding
 
 /-!
-# Complete reducibility descends to the centralizer of a cocharacter
+# Complete reducibility descends to the centralizer of a torus
 
 Let `G` be an affine group of finite type over a field `k`, and let `μ` be a cocharacter of `G`,
 with centralizer `Z(μ)`. This file proves that a subgroup `Δ` of `Z(μ)(k)` whose image in `G(k)` is
 `G`-completely reducible is `Z(μ)`-completely reducible. The group `G` need not be smooth, connected
 or reductive, and `k` need not be algebraically closed. If `G` is connected and reductive, then the
 `Z(μ)` are the Levi subgroups of the parabolic subgroups of `G`, and this is one direction of a
-theorem of Serre.
+theorem of Serre. The same holds for the centralizer of a split torus instead of `μ`, because that
+is the centralizer of one cocharacter of the torus, as one sees for a closed embedding of `G` in
+some `GLₙ`.
 
 ## Proof
 
@@ -40,6 +44,8 @@ point of `Z(μ)` and lies in `P(λ)`.
 * `Subgroup.IsGCompletelyReducible.of_map_of_isCentralPoint`: the statement for a closed subgroup of
   `G` that contains `Z(μ)(k)` and in which `μ` is central.
 * `Subgroup.IsGCompletelyReducible.of_map_levi`: the statement for `Z(μ)`.
+* `Subgroup.IsGCompletelyReducible.comap_centralizer`: the statement for the centralizer of a split
+  torus.
 
 ## References
 
@@ -51,51 +57,9 @@ point of `Z(μ)` and lies in `P(λ)`.
 
 public section
 
-open WithConv BialgHom TauCeti TauCeti.Cocharacter TensorProduct
-open TauCeti.Bialgebra.TensorProduct TauCeti.AffineGroup.Product
+open WithConv BialgHom TauCeti TauCeti.Cocharacter TauCeti.AffineGroup.Product
 
 universe u
-
-/-! ### Two commuting cocharacters -/
-
-/-- A cocharacter `l` and a central cocharacter `m` both factor through one homomorphism from a
-diagonalizable group `D(X)`, namely from the torus `𝔾ₘ × 𝔾ₘ`. -/
-private theorem exists_cocharacter_eq_of_isCentralPoint {k L : Type u} [CommRing k] [CommRing L]
-    [Bialgebra k L] (l m : L →ₐc[k] LaurentPolynomial k)
-    (hm : HopfAlgebra.IsCentralPoint (toConv m.toAlgHom)) :
-    ∃ (X : Type u) (_ : CommGroup X) (π : L →ₐc[k] MonoidAlgebra k X)
-      (ψ ψ' : X →* Multiplicative ℤ), π.cocharacter ψ = l ∧ π.cocharacter ψ' = m := by
-  let Z := Multiplicative ℤ
-  let e : LaurentPolynomial k →ₐc[k] MonoidAlgebra k Z :=
-    (AddMonoidAlgebra.toMultiplicativeBialgEquiv k k ℤ).toBialgHom
-  have hc := commute_includeLeft_includeRight_of_isCentralPoint_right (e.comp l)
-    ((HopfAlgebra.isCentralPoint_bialgEquiv_comp_iff
-      (AddMonoidAlgebra.toMultiplicativeBialgEquiv k k ℤ) m).mpr hm)
-  let π := (MonoidAlgebra.mapDomainBialgHom k
-      (MulEquiv.ulift.symm : Z × Z ≃* ULift.{u} (Z × Z)).toMonoidHom).comp
-    ((MonoidAlgebra.prodTensorBialgEquiv (G := Z) (H := Z) k).symm.toBialgHom.comp
-      (liftOfCommute _ _ hc))
-  have key (f : Z × Z →* Z) (n : L →ₐc[k] LaurentPolynomial k)
-      (hn : ((MonoidAlgebra.mapDomainBialgHom k f).comp
-        (MonoidAlgebra.prodTensorBialgEquiv (G := Z) (H := Z) k).symm.toBialgHom).comp
-          (liftOfCommute _ _ hc) = e.comp n) :
-      π.cocharacter (f.comp MulEquiv.ulift.toMonoidHom) = n := by
-    have h := π.toMultiplicativeBialgEquiv_comp_cocharacter (f.comp MulEquiv.ulift.toMonoidHom)
-    have h' : (MonoidAlgebra.mapDomainBialgHom k (f.comp MulEquiv.ulift.toMonoidHom)).comp π =
-        e.comp n := by
-      rw [← hn, ← BialgHom.comp_assoc, ← MonoidAlgebra.mapDomainBialgHom_comp, BialgHom.comp_assoc]
-      -- `MulEquiv.ulift` and its inverse cancel by definition.
-      rfl
-    refine BialgHom.ext fun x ↦ (AddMonoidAlgebra.toMultiplicativeBialgEquiv k k ℤ).injective ?_
-    exact DFunLike.congr_fun (h.trans h') x
-  exact ⟨_, _, π, (MonoidHom.fst Z Z).comp MulEquiv.ulift.toMonoidHom,
-    (MonoidHom.snd Z Z).comp MulEquiv.ulift.toMonoidHom,
-    key _ l (by
-      rw [MonoidAlgebra.mapDomainBialgHom_fst_comp_prodTensorBialgEquiv_symm,
-        projectLeft_comp_liftOfCommute]),
-    key _ m (by
-      rw [MonoidAlgebra.mapDomainBialgHom_snd_comp_prodTensorBialgEquiv_symm,
-        projectRight_comp_liftOfCommute])⟩
 
 namespace Subgroup
 
@@ -113,7 +77,8 @@ theorem IsGCompletelyReducible.of_map_of_isCentralPoint {L : Type u} [CommRing L
     IsGCompletelyReducible Δ := by
   rw [isGCompletelyReducible_iff_exists_limit_eq_conj] at h ⊢
   intro l hl
-  obtain ⟨X, _, π, ψ, ψ', rfl, rfl⟩ := exists_cocharacter_eq_of_isCentralPoint l m hm
+  obtain ⟨X, _, π, ψ, ψ', rfl, rfl⟩ := exists_cocharacter_eq_of_commute l m
+    (commute_includeLeft_includeRight_of_isCentralPoint_right l hm)
   obtain ⟨n, hn⟩ := (π.comp q).exists_forall_parabolicDefiningHopfIdeal_cocharacter_le_mul_pow
     (H := H) ψ ψ'
   replace hn := hn n le_rfl
@@ -174,5 +139,35 @@ theorem IsGCompletelyReducible.of_map_levi {m : H →ₐc[k] LaurentPolynomial k
       HopfIdeal.kerOfSurjective_mkBialgHom, leviCocharacter_comp_mkBialgHom]
   · rw [leviCocharacter_comp_mkBialgHom, mem_levi_iff_toIdeal_le_ker] at hg
     exact (HopfIdeal.mem_range_mapDomain_mkBialgHom_iff _).mpr hg
+
+/-- **Complete reducibility descends to the centralizer of a split torus.** Let `Γ` be completely
+reducible in `G`, and let `T → G` be a homomorphism from a split torus whose centralizer contains
+`Γ`. Then `Γ` is completely reducible in the centralizer of `T`. -/
+theorem IsGCompletelyReducible.comap_centralizer {C : Type*} [CommRing C] [Bialgebra k C]
+    [Coalgebra.IsCocomm k C] {r : ℕ}
+    (e : C ≃ₐc[k] MonoidAlgebra k (SplitTorus.characterGroup (ULift.{u} (Fin r))))
+    {π : H →ₐc[k] C} {Γ : Subgroup (WithConv (H →ₐ[k] k))} (h : IsGCompletelyReducible Γ)
+    (hΓ : Γ ≤ (mapDomain (A := k)
+      (Bialgebra.Quotient.mkBialgHom (R := k) (centralizerHopfIdeal π).toIdeal)).range) :
+    IsGCompletelyReducible (H := H ⧸ (centralizerHopfIdeal π).toIdeal) (Γ.comap (mapDomain
+      (Bialgebra.Quotient.mkBialgHom (centralizerHopfIdeal π).toIdeal))) := by
+  -- Embed `G` in some `GLₙ`. A regular cocharacter of `T` there has the same centralizer as `T`.
+  obtain ⟨n, φ, hφ⟩ :=
+    Comodule.exists_bialgHom_coordinateHopfAlgebra_surjective (k := k) (H := H)
+  obtain ⟨ψ, hψ⟩ :=
+    ((e.toBialgHom.comp π).comp φ).exists_forall_nontrivialAdjointWeights_pairing_ne_zero
+  refine .of_map_of_isCentralPoint (m := (e.toBialgHom.comp (toCentralizer π)).cocharacter ψ)
+    (Bialgebra.Quotient.mkBialgHom_surjective _) ?_ (fun g hg ↦ ?_)
+    (by rwa [Subgroup.map_comap_eq_self hΓ])
+  · rw [← cocharacter_id_comp, ← BialgHom.comp_assoc]
+    exact π.isCentralPoint_toCentralizer.bialgHom_comp _
+  · rw [cocharacter_comp, BialgHom.comp_assoc, toCentralizer_comp_mkBialgHom] at hg
+    have hg' := mapDomain_mem_levi φ _ hg
+    rw [cocharacter_comp, mem_levi_iff_toIdeal_le_ker,
+      leviDefiningHopfIdeal_cocharacter_eq_centralizerHopfIdeal hψ, BialgHom.comp_assoc,
+      centralizerHopfIdeal_comp_eq_of_isPure _ e.toBialgHom
+        e.toAlgEquiv.toLinearEquiv.isPure] at hg'
+    exact (HopfIdeal.mem_range_mapDomain_mkBialgHom_iff _).mpr
+      ((centralizerHopfIdeal_comp_le_ker_iff φ hφ π g).mp hg')
 
 end Subgroup

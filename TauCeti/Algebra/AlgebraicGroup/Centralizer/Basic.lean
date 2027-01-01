@@ -433,9 +433,7 @@ theorem centralizerHopfIdeal_le_ker_iff_comp_pointConjugationAlgHom_eq
     apply ofConv_injective
     ext x
     simp [BialgHom.mapDomain_apply]
-  have hconj := HopfAlgebra.comp_pointConjugationAlgHom g (toConv π.toAlgHom)
-  rw [ofConv_toConv] at hconj
-  rw [hleft, hright, ← toConv_injective.eq_iff, hconj, commute_iff_eq, ← mul_inv_eq_iff_eq_mul]
+  rw [hleft, hright, HopfAlgebra.commute_mapValue_iff_comp_pointConjugationAlgHom_eq, ofConv_toConv]
 
 section Commutative
 

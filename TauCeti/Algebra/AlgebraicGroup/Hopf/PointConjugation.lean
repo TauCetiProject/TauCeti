@@ -29,6 +29,8 @@ schemes, in particular conjugacy of Borel subgroups and maximal tori.
   algebra-valued points is group-theoretic conjugation.
 * `TauCeti.HopfAlgebra.toConv_comp_pointConjugationBialgEquiv`: composing a homomorphism with it
   conjugates the homomorphism.
+* `TauCeti.HopfAlgebra.commute_mapValue_iff_comp_pointConjugationAlgHom_eq`: a rational point
+  commutes with an algebra-valued point exactly when conjugation by it fixes that point.
 * `TauCeti.HopfAlgebra.comp_pointConjugationAlgHom_eq_symm_comp`: an intertwining equation for
   inverse conjugation by `g` gives the inverse equation for conjugation by `g`.
 * `TauCeti.HopfAlgebra.IsCentralPoint.comp_pointConjugationAlgHom_eq_self`: a central
@@ -86,6 +88,15 @@ theorem comp_pointConjugationAlgHom {A : Type w} [CommSemiring A] [Algebra R A]
   rw [← hmapValue, toConv_pointConjugationAlgHom, map_mul, map_mul, map_inv]
   rw [AlgHom.mapValue_mapValue_ofId]
   simp [AlgHom.mapValue_apply]
+
+/-- A rational point `g` commutes with an `A`-valued point `x` exactly when conjugation by `g` fixes
+`x`. -/
+theorem commute_mapValue_iff_comp_pointConjugationAlgHom_eq {A : Type w} [CommSemiring A]
+    [Algebra R A] {g : WithConv (H →ₐ[R] R)} {x : WithConv (H →ₐ[R] A)} :
+    Commute (AlgHom.mapValue (H := H) (Algebra.ofId R A) g) x ↔
+      x.ofConv.comp (pointConjugationAlgHom g) = x.ofConv := by
+  rw [← WithConv.toConv_injective.eq_iff, comp_pointConjugationAlgHom, WithConv.toConv_ofConv,
+    mul_inv_eq_iff_eq_mul, commute_iff_eq]
 
 /-- On rational points, precomposition by point conjugation is conjugation by `g` in the group
 of rational points. -/
@@ -238,10 +249,8 @@ homomorphism to `Spec H`. -/
 theorem IsCentralPoint.comp_pointConjugationAlgHom_eq_self {R : Type u} [CommRing R] {H : Type v}
     [CommRing H] [_root_.HopfAlgebra R H] {A : Type w} [CommRing A] [Algebra R A] {π : H →ₐ[R] A}
     (hπ : IsCentralPoint (WithConv.toConv π)) (g : WithConv (H →ₐ[R] R)) :
-    π.comp (pointConjugationAlgHom g) = π := by
-  apply WithConv.toConv_injective
-  rw [← WithConv.ofConv_toConv π, comp_pointConjugationAlgHom, ← (hπ.commute _).eq,
-    mul_inv_cancel_right, WithConv.ofConv_toConv]
+    π.comp (pointConjugationAlgHom g) = π :=
+  commute_mapValue_iff_comp_pointConjugationAlgHom_eq.mp (hπ.commute _).symm
 
 section FiniteType
 

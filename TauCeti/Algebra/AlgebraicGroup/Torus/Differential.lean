@@ -5,7 +5,7 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Torus.AlgebraicallyClosed
+public import TauCeti.Algebra.AlgebraicGroup.Torus.SeparablyClosed
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Differential
 
 /-!

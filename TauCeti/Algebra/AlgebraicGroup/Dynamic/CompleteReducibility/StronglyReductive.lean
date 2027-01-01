@@ -12,14 +12,8 @@ public import Mathlib.FieldTheory.IsSepClosed
 import TauCeti.Algebra.AlgebraicGroup.Centralizer.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Ideals
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.CompleteReducibility.Levi
-import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Smooth
-import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.SmoothConnected
-import TauCeti.Algebra.AlgebraicGroup.Product.CentralPoint
-import TauCeti.Algebra.AlgebraicGroup.Product.Homomorphism
-import TauCeti.Algebra.AlgebraicGroup.Representation.Embedding
-import TauCeti.Algebra.AlgebraicGroup.Torus.Product
-import TauCeti.Algebra.AlgebraicGroup.Torus.Cocharacter.Image
-import TauCeti.Algebra.AlgebraicGroup.Torus.AlgebraicallyClosed
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Centralizer
+import TauCeti.Algebra.AlgebraicGroup.Torus.SeparablyClosed
 import TauCeti.Algebra.Coalgebra.Cocommutative
 import TauCeti.Algebra.Group.Subgroup.Map
 
@@ -48,13 +42,13 @@ then `Z_G(S)` is connected and reductive, and its parabolic subgroups are exactl
 
 ## Proof that a completely reducible subgroup is strongly reductive
 
-Since `k` is separably closed, `S` is split, and `Z_G(S)` is the centralizer `Z(μ)` of one
-cocharacter `μ` of `S`, as one sees for a closed embedding of `G` in some `GLₙ`. By
-`Subgroup.IsGCompletelyReducible.of_map_of_isCentralPoint`, the subgroup `Γ` is completely reducible
-in `Z_G(S)`. So if `Γ` lies in `P(λ)` for a cocharacter `λ` of `Z_G(S)`, then it centralizes a
+Since `k` is separably closed, `S` is split. By
+`Subgroup.IsGCompletelyReducible.comap_centralizer`, the subgroup `Γ` is completely reducible in
+`Z_G(S)`. So if `Γ` lies in `P(λ)` for a cocharacter `λ` of `Z_G(S)`, then it centralizes a
 conjugate `λ'` of `λ` by a point of `P(λ)`. The images of `S` and `λ'` generate a torus that `Γ`
 centralizes, and by maximality of `S` this torus is `S`. Hence `λ'` takes values in `S`, which is
-central in `Z_G(S)`, and `P(λ) = P(λ') = Z_G(S)`.
+central in `Z_G(S)` (`TauCeti.HopfIdeal.IsMaximalTorusCentralizedBy.isCentralPoint`), and
+`P(λ) = P(λ') = Z_G(S)`.
 
 ## Main definitions
 
@@ -83,8 +77,7 @@ central in `Z_G(S)`, and `P(λ) = P(λ') = Z_G(S)`.
 
 public section
 
-open CategoryTheory WithConv BialgHom TauCeti TauCeti.Cocharacter TensorProduct
-open TauCeti.Bialgebra.TensorProduct TauCeti.AffineGroup.Product
+open CategoryTheory WithConv BialgHom TauCeti TauCeti.Cocharacter
 
 universe u
 
@@ -201,123 +194,8 @@ theorem isStronglyReductive_map_conj_iff (Γ : Subgroup (WithConv (H →ₐ[k] k
       IsStronglyReductive Γ := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.map_conj g⟩
   have h' := h.map_conj g⁻¹
-  -- The automorphism `1` is the identity map by definition.
   rwa [← MulEquiv.toMonoidHom_eq_coe, Subgroup.map_conj_map_conj, inv_mul_cancel, map_one,
-    show (1 : MulAut (WithConv (H →ₐ[k] k))).toMonoidHom = MonoidHom.id _ from rfl,
-    Subgroup.map_id] at h'
-
-end Subgroup
-
-namespace TauCeti.HopfIdeal
-
-variable {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k} {I : HopfIdeal k H}
-  {L : Type*} [CommRing L] [Bialgebra k L] {q : H →ₐc[k] L} {f : L →ₐc[k] H ⧸ I.toIdeal}
-
-/-- Let `L` be a group over `G` in which the torus `S` of `G` is central, and let `l` be a
-cocharacter of `L`. The image of `S × 𝔾ₘ` in `G` is a torus that contains `S` and the image of `l`.
-Each point of `G` that centralizes `S` and `l` centralizes it. -/
-private theorem exists_torus_of_isCentralPoint
-    (hI : torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H I))
-    (hf : HopfAlgebra.IsCentralPoint (toConv f.toAlgHom))
-    (hfq : f.comp q = Bialgebra.Quotient.mkBialgHom I.toIdeal) (l : L →ₐc[k] LaurentPolynomial k) :
-    ∃ D : HopfIdeal k H, torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H D) ∧
-      D ≤ I ∧ D ≤ HopfIdeal.ker (l.comp q) ∧
-      I.centralizerPoints ⊓ levi k (l.comp q) ≤ D.centralizerPoints := by
-  have hc := commute_includeLeft_includeRight_of_isCentralPoint_left hf l
-  let F := (liftOfCommute f l hc).comp q
-  have hF₁ : projectLeft.comp F = Bialgebra.Quotient.mkBialgHom I.toIdeal := by
-    rw [← BialgHom.comp_assoc, projectLeft_comp_liftOfCommute, hfq]
-  have hF₂ : projectRight.comp F = l.comp q := by
-    rw [← BialgHom.comp_assoc, projectRight_comp_liftOfCommute]
-  refine ⟨HopfIdeal.ker F, ?_, ?_, ?_, ?_⟩
-  · exact (torusCommHopfAlgProperty.tensorProduct k _ _ hI
-      (splitTorusCommHopfAlgProperty.torus k (FiniteTypeCommHopfAlgCat.of k (LaurentPolynomial k))
-        (splitTorusCommHopfAlgProperty_laurentPolynomial k))).quotient_ker
-      (CommHopfAlgCat.ofHom F)
-  · conv_rhs => rw [← HopfIdeal.ker_mkBialgHom I]
-    simpa only [hF₁] using HopfIdeal.ker_le_ker_comp F projectLeft
-  · simpa only [hF₂] using HopfIdeal.ker_le_ker_comp F projectRight
-  · rintro g ⟨hg, hgl⟩
-    have hF : toConv F.toAlgHom =
-        toConv (includeLeft.comp (Bialgebra.Quotient.mkBialgHom I.toIdeal)).toAlgHom *
-          toConv (includeRight.comp (l.comp q)).toAlgHom := by
-      rw [← BialgHom.mapDomain_toConv_toAlgHom, toConv_toAlgHom_liftOfCommute, map_mul,
-        BialgHom.mapDomain_toConv_toAlgHom, BialgHom.mapDomain_toConv_toAlgHom,
-        BialgHom.comp_assoc, BialgHom.comp_assoc, hfq]
-    let j : H ⧸ I.toIdeal →ₐc[k] (H ⧸ I.toIdeal) ⊗[k] LaurentPolynomial k := includeLeft
-    have h₁ : Commute (AlgHom.mapValue (Algebra.ofId k _) g)
-        (toConv (j.comp (Bialgebra.Quotient.mkBialgHom (R := k) I.toIdeal)).toAlgHom) :=
-      commute_mapValue_of_mem_centralizerPoints hg <|
-        (CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ _ _).mpr fun y hy ↦ by
-          rw [ofConv_toConv, BialgHom.coe_toAlgHom, BialgHom.comp_apply,
-            Bialgebra.Quotient.mkBialgHom_apply,
-            Ideal.Quotient.eq_zero_iff_mem.mpr (HopfIdeal.mem_toIdeal.mpr hy), map_zero]
-    let j' : LaurentPolynomial k →ₐc[k] (H ⧸ I.toIdeal) ⊗[k] LaurentPolynomial k := includeRight
-    have h₂ : Commute (AlgHom.mapValue (Algebra.ofId k _) g)
-        (toConv (j'.comp (l.comp q)).toAlgHom) := by
-      have h := commute_pointsHom_of_mem_levi (l.comp q) (levi_le_comap (Algebra.ofId k _) hgl)
-        (laurentEvalEquiv.symm j'.toAlgHom)
-      rwa [pointsHom_apply, laurentEval_laurentEvalEquiv_symm,
-        BialgHom.mapDomain_toConv_toAlgHom] at h
-    exact HopfIdeal.mem_centralizerPoints_ker_iff_commute.mpr (hF ▸ h₁.mul_right h₂)
-
-/-- Let `L` be a closed subgroup of `G` in which the torus `S` is central, and let `l` be a
-cocharacter of `L`. Suppose that `S` is maximal among the tori centralized by `Γ`, and that `Γ`
-centralizes `l`. Then `l` is central in `L`, because it takes values in `S`. -/
-private theorem isCentralPoint_of_isMaximalTorusCentralizedBy {Γ : Subgroup (WithConv (H →ₐ[k] k))}
-    (hI : IsMaximalTorusCentralizedBy Γ I) (hq : Function.Surjective q)
-    (hf : HopfAlgebra.IsCentralPoint (toConv f.toAlgHom))
-    (hfq : f.comp q = Bialgebra.Quotient.mkBialgHom I.toIdeal) {l : L →ₐc[k] LaurentPolynomial k}
-    (hΓ : Γ ≤ levi k (l.comp q)) : HopfAlgebra.IsCentralPoint (toConv l.toAlgHom) := by
-  obtain ⟨D, hD, hDI, hDl, hDc⟩ := exists_torus_of_isCentralPoint hI.torus hf hfq l
-  have hID : I ≤ D := hI.le_of_le hD ((le_inf hI.le_centralizerPoints hΓ).trans hDc) hDI
-  -- So `l` is the composite of `f` with a cocharacter of `S`.
-  let l' := Bialgebra.Quotient.liftBialgHom I.toIdeal (l.comp q) <|
-    (HopfIdeal.toIdeal_le_toIdeal.mpr (hID.trans hDl)).trans_eq (HopfIdeal.ker_toIdeal _)
-  have hl : l = l'.comp f := by
-    refine BialgHom.ext fun y ↦ ?_
-    obtain ⟨x, rfl⟩ := hq y
-    have h : (l'.comp f).comp q = l.comp q := by
-      rw [BialgHom.comp_assoc, hfq]
-      exact Bialgebra.Quotient.liftBialgHom_comp_mkBialgHom ..
-    rw [← BialgHom.comp_apply, ← BialgHom.comp_apply, h]
-  rw [hl]
-  exact hf.bialgHom_comp l'
-
-end TauCeti.HopfIdeal
-
-namespace Subgroup
-
-variable {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
-
-/-- Let `Γ` be completely reducible in `G`, and let `T → G` be a homomorphism from a split torus
-whose centralizer contains `Γ`. Then `Γ` is completely reducible in the centralizer of `T`. -/
-private theorem IsGCompletelyReducible.comap_centralizer {C : Type*} [CommRing C] [Bialgebra k C]
-    [Coalgebra.IsCocomm k C] {r : ℕ}
-    (e : C ≃ₐc[k] MonoidAlgebra k (SplitTorus.characterGroup (ULift.{u} (Fin r))))
-    {π : H →ₐc[k] C} {Γ : Subgroup (WithConv (H →ₐ[k] k))} (h : IsGCompletelyReducible Γ)
-    (hΓ : Γ ≤ (mapDomain (A := k)
-      (Bialgebra.Quotient.mkBialgHom (R := k) (centralizerHopfIdeal π).toIdeal)).range) :
-    IsGCompletelyReducible (H := H ⧸ (centralizerHopfIdeal π).toIdeal) (Γ.comap (mapDomain
-      (Bialgebra.Quotient.mkBialgHom (centralizerHopfIdeal π).toIdeal))) := by
-  -- Embed `G` in some `GLₙ`. A regular cocharacter of `T` there has the same centralizer as `T`.
-  obtain ⟨n, φ, hφ⟩ :=
-    Comodule.exists_bialgHom_coordinateHopfAlgebra_surjective (k := k) (H := H)
-  obtain ⟨ψ, hψ⟩ :=
-    ((e.toBialgHom.comp π).comp φ).exists_forall_nontrivialAdjointWeights_pairing_ne_zero
-  refine .of_map_of_isCentralPoint (m := (e.toBialgHom.comp (toCentralizer π)).cocharacter ψ)
-    (Bialgebra.Quotient.mkBialgHom_surjective _) ?_ (fun g hg ↦ ?_)
-    (by rwa [Subgroup.map_comap_eq_self hΓ])
-  · rw [← cocharacter_id_comp, ← BialgHom.comp_assoc]
-    exact π.isCentralPoint_toCentralizer.bialgHom_comp _
-  · rw [cocharacter_comp, BialgHom.comp_assoc, toCentralizer_comp_mkBialgHom] at hg
-    have hg' := mapDomain_mem_levi φ _ hg
-    rw [cocharacter_comp, mem_levi_iff_toIdeal_le_ker,
-      leviDefiningHopfIdeal_cocharacter_eq_centralizerHopfIdeal hψ, BialgHom.comp_assoc,
-      centralizerHopfIdeal_comp_eq_of_isPure _ e.toBialgHom
-        e.toAlgEquiv.toLinearEquiv.isPure] at hg'
-    exact (HopfIdeal.mem_range_mapDomain_mkBialgHom_iff _).mpr
-      ((centralizerHopfIdeal_comp_le_ker_iff φ hφ π g).mp hg')
+    MulAut.one_def, MulEquiv.toMonoidHom_eq_coe, MulEquiv.toMonoidHom_refl, Subgroup.map_id] at h'
 
 /-- The trivial subgroup is strongly reductive. -/
 @[simp]
@@ -325,9 +203,8 @@ theorem isStronglyReductive_bot :
     IsStronglyReductive (⊥ : Subgroup (WithConv (H →ₐ[k] k))) := fun I hI l _ ↦ by
   have : Coalgebra.IsCocomm k (H ⧸ I.toIdeal) := hI.torus.isCocomm k _
   exact parabolicDefiningHopfIdeal_eq_bot_of_isCentralPoint <|
-    HopfIdeal.isCentralPoint_of_isMaximalTorusCentralizedBy hI
-      (Bialgebra.Quotient.mkBialgHom_surjective _) (isCentralPoint_toCentralizer _)
-      (toCentralizer_comp_mkBialgHom _) bot_le
+    hI.isCentralPoint (Bialgebra.Quotient.mkBialgHom_surjective _)
+      (isCentralPoint_toCentralizer _) (toCentralizer_comp_mkBialgHom _) bot_le
 
 /-- **A completely reducible subgroup is strongly reductive**, for an affine group of finite type
 over a separably closed field. -/
@@ -345,9 +222,8 @@ theorem IsGCompletelyReducible.isStronglyReductive [IsSepClosed k]
   -- The conjugate of `l` by `p` is central in `Z_G(S)`, so its parabolic subgroup is `Z_G(S)`.
   rw [← parabolicDefiningHopfIdeal_conjCocharacter_of_mem_parabolic l hp]
   refine parabolicDefiningHopfIdeal_eq_bot_of_isCentralPoint <|
-    HopfIdeal.isCentralPoint_of_isMaximalTorusCentralizedBy hI
-      (Bialgebra.Quotient.mkBialgHom_surjective _) (isCentralPoint_toCentralizer _)
-      (toCentralizer_comp_mkBialgHom _) ?_
+    hI.isCentralPoint (Bialgebra.Quotient.mkBialgHom_surjective _)
+      (isCentralPoint_toCentralizer _) (toCentralizer_comp_mkBialgHom _) ?_
   rw [← Subgroup.map_comap_eq_self hrange]
   rintro _ ⟨x, hx, rfl⟩
   exact mapDomain_mem_levi _ _ (hpl hx)

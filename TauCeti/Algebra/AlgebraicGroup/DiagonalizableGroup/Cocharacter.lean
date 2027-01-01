@@ -8,8 +8,11 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Points
+public import TauCeti.Algebra.AlgebraicGroup.Product
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
+import TauCeti.Algebra.AlgebraicGroup.Product.Homomorphism
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
+import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Product
 
 /-!
 # Cocharacters through a diagonalizable subgroup
@@ -38,6 +41,8 @@ composite `𝔾ₘ → D(X) → G`. On points it sends a unit `u` to the image i
   groups.
 * `BialgHom.cocharacter_comp_of_comp_eq`: the same for a homomorphism of groups that restricts to a
   homomorphism `D(X) → D(Y)`.
+* `BialgHom.exists_cocharacter_eq_of_commute`: two commuting cocharacters of `G` are cocharacters of
+  one group `D(X)` over `G`.
 * `BialgHom.cocharacter_monoidAlgebraBaseChange`: the cocharacter of a fixed `ψ` commutes with base
   change.
 * `BialgHom.ker_le_ker_cocharacter`: the cocharacter kills the functions vanishing on `D(X)`.
@@ -370,5 +375,39 @@ theorem weightFiltration_cocharacter (V : Type*) [AddCommMonoid V] [Module R V]
       ⨆ (χ) (_ : a ≤ DiagonalizableGroup.pairing χ ψ),
         DiagonalizableGroup.weightSpace V π.toCoalgHom χ := by
   rw [weightFiltration_def, iSup_cocharacterWeightSpace_cocharacter π V ψ (a ≤ ·)]
+
+open TauCeti.Bialgebra.TensorProduct TauCeti.AffineGroup.Product in
+/-- **Two commuting cocharacters factor through one diagonalizable group.** If the cocharacters `l`
+and `m` of `G` commute, then there is a homomorphism `D(X) → G` such that both come from cocharacters
+of `D(X)`. One can take the torus `𝔾ₘ × 𝔾ₘ` for `D(X)`. -/
+theorem exists_cocharacter_eq_of_commute (l m : H →ₐc[R] LaurentPolynomial R)
+    (h : Commute (toConv (includeLeft (H₂ := LaurentPolynomial R).comp l).toAlgHom)
+      (toConv (includeRight (H₁ := LaurentPolynomial R).comp m).toAlgHom)) :
+    ∃ (X : Type x) (_ : CommGroup X) (π : H →ₐc[R] MonoidAlgebra R X)
+      (ψ ψ' : X →* Multiplicative ℤ), π.cocharacter ψ = l ∧ π.cocharacter ψ' = m := by
+  let Z := Multiplicative ℤ
+  let e := AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ
+  have hc := commute_includeLeft_includeRight_comp h e.toBialgHom e.toBialgHom
+  let π := (MonoidAlgebra.prodTensorBialgEquiv (G := Z) (H := Z) R).symm.toBialgHom.comp
+    (liftOfCommute _ _ hc)
+  -- The character group `ℤ × ℤ` is lifted to the universe of `X`.
+  let i : Z × Z ≃* ULift.{x} (Z × Z) := MulEquiv.ulift.symm
+  have key (f : Z × Z →* Z) (n : H →ₐc[R] LaurentPolynomial R)
+      (hn : (MonoidAlgebra.mapDomainBialgHom R f).comp π = e.toBialgHom.comp n) :
+      ((MonoidAlgebra.mapDomainBialgHom R i.toMonoidHom).comp π).cocharacter
+        (f.comp i.symm.toMonoidHom) = n := by
+    have hi := cocharacter_comp_of_comp_eq (σ := BialgHom.id R H) (BialgHom.comp_id _)
+      (π := (MonoidAlgebra.mapDomainBialgHom R i.toMonoidHom).comp π)
+      (f.comp i.symm.toMonoidHom)
+    rw [BialgHom.comp_id, MonoidHom.comp_assoc, MulEquiv.toMonoidHom_eq_coe,
+      MulEquiv.toMonoidHom_eq_coe, MulEquiv.toMonoidHom_symm_comp_toMonoidHom,
+      MonoidHom.comp_id] at hi
+    refine hi.trans <| BialgHom.ext fun y ↦ e.injective ?_
+    exact DFunLike.congr_fun ((π.toMultiplicativeBialgEquiv_comp_cocharacter f).trans hn) y
+  refine ⟨_, _, _, _, _, key (MonoidHom.fst Z Z) l ?_, key (MonoidHom.snd Z Z) m ?_⟩
+  · rw [← BialgHom.comp_assoc, MonoidAlgebra.mapDomainBialgHom_fst_comp_prodTensorBialgEquiv_symm,
+      projectLeft_comp_liftOfCommute]
+  · rw [← BialgHom.comp_assoc, MonoidAlgebra.mapDomainBialgHom_snd_comp_prodTensorBialgEquiv_symm,
+      projectRight_comp_liftOfCommute]
 
 end BialgHom

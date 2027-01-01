@@ -87,9 +87,8 @@ it fixes every function modulo `J`. -/
 theorem mem_centralizerPoints_iff :
     g ∈ J.centralizerPoints ↔ ∀ x, HopfAlgebra.pointConjugationAlgHom g x - x ∈ J := by
   -- Conjugating the tautological point precomposes the quotient map with the coordinate map.
-  rw [mem_centralizerPoints_iff_commute_mkₐ, commute_iff_eq, ← mul_inv_eq_iff_eq_mul,
-    ← HopfAlgebra.comp_pointConjugationAlgHom, ofConv_toConv, toConv_injective.eq_iff,
-    AlgHom.ext_iff]
+  rw [mem_centralizerPoints_iff_commute_mkₐ,
+    HopfAlgebra.commute_mapValue_iff_comp_pointConjugationAlgHom_eq, ofConv_toConv, AlgHom.ext_iff]
   refine forall_congr' fun x ↦ ?_
   rw [AlgHom.comp_apply, mkₐ_eq_mkₐ_iff]
 
@@ -100,9 +99,8 @@ theorem mem_centralizerPoints_ker_iff_commute {C : Type w} [CommRing C] [HopfAlg
     [Module.Flat R (H ⧸ RingHom.ker (f.toAlgHom : H →+* C))] :
     g ∈ (HopfIdeal.ker f).centralizerPoints ↔
       Commute (AlgHom.mapValue (H := H) (Algebra.ofId R C) g) (toConv f.toAlgHom) := by
-  rw [mem_centralizerPoints_iff, commute_iff_eq, ← mul_inv_eq_iff_eq_mul,
-    ← HopfAlgebra.comp_pointConjugationAlgHom, ofConv_toConv, toConv_injective.eq_iff,
-    AlgHom.ext_iff]
+  rw [mem_centralizerPoints_iff, HopfAlgebra.commute_mapValue_iff_comp_pointConjugationAlgHom_eq,
+    ofConv_toConv, AlgHom.ext_iff]
   refine forall_congr' fun x ↦ ?_
   rw [mem_ker, map_sub, sub_eq_zero, AlgHom.comp_apply, BialgHom.coe_toAlgHom]
 
@@ -121,15 +119,11 @@ theorem commute_mapValue_of_mem_centralizerPoints (hg : g ∈ J.centralizerPoint
       (CommAlgCat.of R A)) :
     Commute (AlgHom.mapValue (H := H) (Algebra.ofId R A) g) x := by
   -- Conjugating `x` by `g` precomposes it with the coordinate map, which `x` does not see.
-  have hcomp : x.ofConv.comp (HopfAlgebra.pointConjugationAlgHom g) = x.ofConv := by
-    refine AlgHom.ext fun y ↦ ?_
-    rw [AlgHom.comp_apply, ← sub_eq_zero, ← map_sub]
-    exact (CommHopfAlgCat.mem_quotientPointsSubgroup_iff (_root_.CommHopfAlgCat.of R H) J
-      (CommAlgCat.of R A) x).mp hx _ (mem_centralizerPoints_iff.mp hg y)
-  have h : x = AlgHom.mapValue (H := H) (Algebra.ofId R A) g * x *
-      (AlgHom.mapValue (H := H) (Algebra.ofId R A) g)⁻¹ := by
-    rw [← HopfAlgebra.comp_pointConjugationAlgHom g x, hcomp, toConv_ofConv]
-  exact mul_inv_eq_iff_eq_mul.mp h.symm
+  refine HopfAlgebra.commute_mapValue_iff_comp_pointConjugationAlgHom_eq.mpr <|
+    AlgHom.ext fun y ↦ ?_
+  rw [AlgHom.comp_apply, ← sub_eq_zero, ← map_sub]
+  exact (CommHopfAlgCat.mem_quotientPointsSubgroup_iff (_root_.CommHopfAlgCat.of R H) J
+    (CommAlgCat.of R A) x).mp hx _ (mem_centralizerPoints_iff.mp hg y)
 
 /-- **Centralizing a closed subgroup is the functorial condition.** A rational point `g`
 centralizes the closed subgroup `L` cut out by `J` exactly when its image commutes with every

@@ -14,7 +14,7 @@ import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.Normal
 import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.Reductive
 import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.Semisimple
-import TauCeti.Algebra.AlgebraicGroup.Torus.AlgebraicallyClosed
+import TauCeti.Algebra.AlgebraicGroup.Torus.SeparablyClosed
 
 /-!
 # The derived subgroup of a reductive group is semisimple

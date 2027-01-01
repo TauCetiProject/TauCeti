@@ -49,6 +49,8 @@ type.
   of `S`.
 * `TauCeti.HopfIdeal.range_mapDomain_mkPointCentralizer`: its points with values in any algebra as
   the image of the points of the centralizer.
+* `TauCeti.HopfIdeal.pointCentralizer_le_iff`: a closed subgroup is contained in the centralizer of
+  `S` exactly when each element of `S` centralizes it.
 * `TauCeti.HopfIdeal.pointCentralizer_le_of_isCocomm`: a commutative closed subgroup that contains
   `S` is contained in the centralizer.
 * `TauCeti.HopfIdeal.baseChangeHopfIdeal_pointCentralizer`: the centralizer commutes with base
@@ -155,6 +157,16 @@ theorem mem_quotientPointsSubgroup_pointCentralizer_self (g : WithConv (H →ₐ
       (CommAlgCat.of R R) := by
   rw [quotientPointsSubgroup_pointCentralizer]
   exact Subgroup.mem_centralizer_singleton_iff.mpr rfl
+
+/-- A closed subgroup `L` is contained in the centralizer of `S` exactly when each element of `S`
+centralizes `L`. Hopf ideals reverse inclusions. -/
+theorem pointCentralizer_le_iff {S : Set (WithConv (H →ₐ[R] R))} {J : HopfIdeal R H} :
+    pointCentralizer S ≤ J ↔ S ⊆ J.centralizerPoints := by
+  rw [le_iff_forall_quotientPointsSubgroup_le (H := .of R H)]
+  refine ⟨fun h s hs ↦ mem_centralizerPoints_iff_forall_commute.mpr fun A x hx ↦
+    (mem_quotientPointsSubgroup_pointCentralizer_iff S A x).mp (h A hx) s hs, fun h A x hx ↦ ?_⟩
+  exact (mem_quotientPointsSubgroup_pointCentralizer_iff S A x).mpr fun s hs ↦
+    commute_mapValue_of_mem_centralizerPoints (h hs) hx
 
 /-- **A commutative closed subgroup lies in the centralizer of its points.** If the closed subgroup
 defined by `J` is commutative and contains `S`, it is contained in the centralizer of `S`. -/

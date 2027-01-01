@@ -11,7 +11,7 @@ import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Torus.Splitting
 
 /-!
-# Tori over algebraically closed and separably closed fields
+# Tori over separably closed fields
 
 Every torus over a separably closed field is split, because a torus over any field splits over a
 finite Galois extension. In particular this holds over an algebraically closed field. This

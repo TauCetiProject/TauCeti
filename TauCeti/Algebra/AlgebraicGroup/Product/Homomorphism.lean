@@ -144,6 +144,20 @@ theorem commute_mapDomain_of_commute {f₁ : Q →ₐc[R] H₁} {f₂ : Q →ₐ
   · ext x
     simp [AlgHom.mapValue_apply]
 
+/-- If `f₁ : G₁ → G` and `f₂ : G₂ → G` commute, then so do their composites with homomorphisms
+`K₁ → G₁` and `K₂ → G₂`. -/
+theorem commute_includeLeft_includeRight_comp {K₁ K₂ : Type*} [CommSemiring K₁] [CommSemiring K₂]
+    [_root_.Bialgebra R K₁] [_root_.Bialgebra R K₂] {f₁ : Q →ₐc[R] H₁} {f₂ : Q →ₐc[R] H₂}
+    (h : Commute (toConv (includeLeft (H₂ := H₂).comp f₁).toAlgHom)
+      (toConv (includeRight (H₁ := H₁).comp f₂).toAlgHom))
+    (g₁ : H₁ →ₐc[R] K₁) (g₂ : H₂ →ₐc[R] K₂) :
+    Commute (toConv (includeLeft (H₂ := K₂).comp (g₁.comp f₁)).toAlgHom)
+      (toConv (includeRight (H₁ := K₁).comp (g₂.comp f₂)).toAlgHom) := by
+  have h' := commute_mapDomain_of_commute h (toConv (includeLeft (H₂ := K₂).comp g₁).toAlgHom)
+    (toConv (includeRight (H₁ := K₁).comp g₂).toAlgHom)
+  rwa [BialgHom.mapDomain_toConv_toAlgHom, BialgHom.mapDomain_toConv_toAlgHom, BialgHom.comp_assoc,
+    BialgHom.comp_assoc] at h'
+
 /-- The product of two commuting homomorphisms is multiplicative at the universal pair of points. -/
 private theorem mapValue_comulAlgHom_mul {f₁ : Q →ₐc[R] H₁} {f₂ : Q →ₐc[R] H₂}
     (h : Commute (toConv (includeLeft (H₂ := H₂).comp f₁).toAlgHom)
@@ -187,8 +201,8 @@ product of `f₁` and `f₂`. -/
 theorem toConv_toAlgHom_liftOfCommute {f₁ : Q →ₐc[R] H₁} {f₂ : Q →ₐc[R] H₂} (h) :
     toConv (liftOfCommute f₁ f₂ h).toAlgHom =
       toConv (includeLeft.comp f₁).toAlgHom * toConv (includeRight.comp f₂).toAlgHom :=
-  -- `BialgHom.ofAlgHom` does not change the underlying function.
-  WithConv.ofConv_injective (AlgHom.ext fun _ ↦ by rw [liftOfCommute]; rfl)
+  ofConv_injective <| AlgHom.ext fun _ ↦ by
+    rw [ofConv_toConv, liftOfCommute, BialgHom.coe_toAlgHom, BialgHom.ofAlgHom_apply]
 
 /-- On points, `liftOfCommute f₁ f₂` is `(y₁, y₂) ↦ f₁ y₁ * f₂ y₂`. -/
 theorem mapDomain_liftOfCommute {f₁ : Q →ₐc[R] H₁} {f₂ : Q →ₐc[R] H₂} (h)
