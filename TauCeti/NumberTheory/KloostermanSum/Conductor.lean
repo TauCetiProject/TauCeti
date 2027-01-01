@@ -31,6 +31,8 @@ defines and relates.
 * The conductor of the odd moment motive, `kloostermanOddConductor k = ∏_{p odd} p^{|Θ⁻_p|}`, and
   the odd part of the conductor of the even moment motive,
   `kloostermanEvenConductor k = ∏_{p odd} p^{⌊k/(2p)⌋}` [FSY, (5.14) and §5.1.4].
+* The dimension `kloostermanMiddleDim k = ⌊(k - 1)/2⌋ - δ_{4 ∣ k}` of the moment motive
+  [FSY, (4.13)].
 
 The content is elementary counting. Together `Θ⁺_p` and `Θ⁻_p` are the odd `a ≤ ⌊k/p⌋`, of which
 there are `⌊(k + p)/(2p)⌋`; so for odd `k` and odd `p` the degree is `(k + 1)/2 − |Θ⁺_p| − |Θ⁻_p|`,
@@ -47,12 +49,14 @@ of `9` is `3`, and the even conductor at `k = 6` is `3`.
 * `TauCeti.kloostermanMomentDegree p k`: the explicit degree of `Z_k(p; T)`.
 * `TauCeti.kloostermanThetaPlus k p`, `TauCeti.kloostermanThetaMinus k p`: the sets `Θ⁺_p`, `Θ⁻_p`.
 * `TauCeti.kloostermanOddConductor k`, `TauCeti.kloostermanEvenConductor k`: the conductors.
+* `TauCeti.kloostermanMiddleDim k`: the dimension `d_k` of the moment motive.
 
 ## Main results
 
 * `TauCeti.card_kloostermanThetaPlus_add_card_kloostermanThetaMinus`:
   `|Θ⁺_p| + |Θ⁻_p| = ⌊(k + p)/(2p)⌋`.
 * `TauCeti.kloostermanThetaPlus_two`: `Θ⁺_2 = ∅`.
+* `TauCeti.kloostermanThetaPlus_eq_empty_of_lt_sq`: `Θ⁺_p = ∅` for `k < p²`.
 * `TauCeti.kloostermanMomentDegree_of_lt`: for `k < p` the degree is `⌊(k + 1)/2⌋`.
 * `TauCeti.kloostermanMomentDegree_eq_sub_card`: for odd `k` and odd `p`, the degree is
   `(k + 1)/2 − |Θ⁺_p| − |Θ⁻_p|`.
@@ -65,12 +69,19 @@ of `9` is `3`, and the even conductor at `k = 6` is `3`.
   squarefree parts `Nat.oddExpPart 1 j` of the odd `j ≤ k`.
 * `TauCeti.kloostermanEvenConductor_eq_prod_prod_primeFactors`: the even conductor is the
   product, over the even `j ≤ k`, of the odd primes dividing `j`.
+* `TauCeti.kloostermanOddConductor_one`, `TauCeti.kloostermanOddConductor_three`,
+  `TauCeti.kloostermanEvenConductor_eq_one_of_lt_six`: `N_1 = 1`, `N_3 = 3`, and `N'_k = 1` for
+  `k < 6`.
+* `TauCeti.kloostermanMiddleDim_of_four_dvd`, `TauCeti.kloostermanMiddleDim_of_not_four_dvd`,
+  `TauCeti.kloostermanMiddleDim_of_odd`: the dimension is `(k - 1)/2 - 1` if `4 ∣ k` and
+  `(k - 1)/2` otherwise, in particular for odd `k`; `d_2 = d_4 = 0`
+  (`TauCeti.kloostermanMiddleDim_two`, `TauCeti.kloostermanMiddleDim_four`).
 
 ## References
 
 * [FSY] J. Fresán, C. Sabbah and J.-D. Yu, *Hodge theory of Kloosterman connections*, Duke Math.
   J. **171** (2022), 1649–1747, §5.1: the degrees (5.1)–(5.4), the sets `Θ^±_p` of §5.1.2, the
-  conductor (5.14) and Remark 5.15, and the even conductor of §5.1.4.
+  conductor (5.14) and Remark 5.15, and the even conductor of §5.1.4; (4.13) for the dimension.
 * L. Fu and D. Wan, *L-functions for symmetric products of Kloosterman sums*, J. Reine Angew. Math.
   **589** (2005), 79–103: the degree for odd `p`.
 * Z. Yun, *Galois representations attached to moments of Kloosterman sums and conjectures of
@@ -122,6 +133,16 @@ theorem kloostermanThetaPlus_two (k : ℕ) : kloostermanThetaPlus k 2 = ∅ := b
   refine filter_false_of_mem fun a _ ⟨ha, _, hv⟩ ↦ ?_
   rw [multiplicity_eq_zero_of_not_dvd ha.not_two_dvd_nat] at hv
   exact Nat.not_odd_zero hv
+
+/-- `Θ⁺_p` is empty for `k < p²`: an `a` with `v_p(a)` odd is a positive multiple of `p`, so
+`a p ≥ p²`. In particular `Θ⁺_p = ∅` for every prime `p > k`, and for every prime when `k ≤ 3`. -/
+theorem kloostermanThetaPlus_eq_empty_of_lt_sq (h : k < p ^ 2) : kloostermanThetaPlus k p = ∅ := by
+  refine filter_false_of_mem fun a _ ⟨ha, hap, hv⟩ ↦ ?_
+  have hpa : p ≤ a := Nat.le_of_dvd ha.pos (dvd_of_multiplicity_pos (Nat.pos_of_ne_zero
+    fun h0 ↦ Nat.not_odd_zero (h0 ▸ hv)))
+  have : p * p ≤ a * p := Nat.mul_le_mul_right p hpa
+  rw [sq] at h
+  omega
 
 theorem disjoint_kloostermanThetaPlus_kloostermanThetaMinus (k p : ℕ) :
     Disjoint (kloostermanThetaPlus k p) (kloostermanThetaMinus k p) :=
@@ -327,6 +348,33 @@ theorem kloostermanOddConductor_eq_prod_oddExpPart (k : ℕ) :
     rw [Nat.factorization_eq_zero_of_not_dvd (mem_filter.mp hj).2.not_two_dvd_nat]
     exact Nat.not_odd_zero
 
+/-- The conductor of the first moment motive is `N_1 = 1`: there is no odd prime `p ≤ 1`. -/
+@[simp]
+theorem kloostermanOddConductor_one : kloostermanOddConductor 1 = 1 := by
+  rw [kloostermanOddConductor_def]
+  exact prod_eq_one fun p hp ↦ by grind [Nat.not_prime_zero, Nat.not_prime_one]
+
+/-- The conductor of the third moment motive is `N_3 = 3`: `Θ⁻_3 = {1}`. -/
+@[simp]
+theorem kloostermanOddConductor_three : kloostermanOddConductor 3 = 3 := by
+  have hΘ : #(kloostermanThetaMinus 3 3) = 1 := by
+    have h := card_kloostermanThetaPlus_add_card_kloostermanThetaMinus (k := 3) (p := 3)
+      (by norm_num)
+    rwa [kloostermanThetaPlus_eq_empty_of_lt_sq (by norm_num), card_empty, zero_add] at h
+  rw [kloostermanOddConductor_def, show (range 4).filter (fun p ↦ p.Prime ∧ p ≠ 2) = {3} by
+    decide, prod_singleton, hΘ, pow_one]
+
+/-- The odd part of the even conductor is trivial for `k < 6`: `⌊k/(2p)⌋ = 0` for every odd
+prime `p`. The bound is sharp: `N'_6 = 3`. -/
+theorem kloostermanEvenConductor_eq_one_of_lt_six (hk : k < 6) :
+    kloostermanEvenConductor k = 1 := by
+  rw [kloostermanEvenConductor_def]
+  refine prod_eq_one fun p hp ↦ ?_
+  rw [mem_filter, mem_range] at hp
+  have := hp.2.1.two_le
+  have : p ≠ 2 := hp.2.2
+  rw [Nat.div_eq_of_lt (by omega), pow_zero]
+
 /-- **The even conductor as a product of odd radicals.** The odd part of the conductor of the
 even moment motive is the product, over the even `j` with `2 ≤ j ≤ k`, of the odd radical of `j`,
 the product of the odd primes dividing `j`. -/
@@ -362,5 +410,43 @@ theorem kloostermanEvenConductor_eq_prod_prod_primeFactors (k : ℕ) :
     exact ⟨(dvd_mul_right 2 p).trans h, (dvd_mul_left p 2).trans h⟩
   · rintro ⟨h2, hpj⟩
     exact hcop.mul_dvd_of_dvd_of_dvd h2 hpj
+
+/-! ### The dimension of the moment motive -/
+
+/-- The dimension `d_k = ⌊(k - 1)/2⌋ - δ_{4 ∣ k}` of the `k`-th moment motive for `k ≥ 1`
+[FSY, (4.13)]: the number of gamma factors in its completed `L`-function. It unfolds by
+`kloostermanMiddleDim_def`. -/
+def kloostermanMiddleDim (k : ℕ) : ℕ :=
+  (k - 1) / 2 - if 4 ∣ k then 1 else 0
+
+theorem kloostermanMiddleDim_def (k : ℕ) :
+    kloostermanMiddleDim k = (k - 1) / 2 - if 4 ∣ k then 1 else 0 :=
+  (rfl)
+
+/-- For `4 ∣ k` the dimension of the moment motive is `(k - 1)/2 - 1`. -/
+theorem kloostermanMiddleDim_of_four_dvd (hk : 4 ∣ k) :
+    kloostermanMiddleDim k = (k - 1) / 2 - 1 := by
+  rw [kloostermanMiddleDim_def, ite_eq_left hk]
+
+/-- For `¬ 4 ∣ k` the dimension of the moment motive is `(k - 1)/2`. -/
+theorem kloostermanMiddleDim_of_not_four_dvd (hk : ¬ 4 ∣ k) :
+    kloostermanMiddleDim k = (k - 1) / 2 := by
+  rw [kloostermanMiddleDim_def, ite_eq_right hk, Nat.sub_zero]
+
+/-- For odd `k` the dimension of the moment motive is `(k - 1)/2`. -/
+theorem kloostermanMiddleDim_of_odd (hk : Odd k) :
+    kloostermanMiddleDim k = (k - 1) / 2 :=
+  kloostermanMiddleDim_of_not_four_dvd fun h ↦ (Nat.not_even_iff_odd.mpr hk)
+    (even_iff_two_dvd.mpr ((by norm_num : 2 ∣ 4).trans h))
+
+/-- For `k = 2` the moment motive is zero: `d_2 = 0`. -/
+@[simp]
+theorem kloostermanMiddleDim_two : kloostermanMiddleDim 2 = 0 :=
+  kloostermanMiddleDim_of_not_four_dvd (by norm_num)
+
+/-- For `k = 4` the moment motive is zero: `d_4 = 0`. -/
+@[simp]
+theorem kloostermanMiddleDim_four : kloostermanMiddleDim 4 = 0 :=
+  kloostermanMiddleDim_of_four_dvd dvd_rfl
 
 end TauCeti

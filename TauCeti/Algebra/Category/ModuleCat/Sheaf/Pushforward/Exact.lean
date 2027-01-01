@@ -15,8 +15,8 @@ import TauCeti.CategoryTheory.Sites.LocallyBijective
 
 Let `G : D ⥤ C` be a continuous functor of sites and `φ : S ⟶ G_* R` a morphism of sheaves of rings.
 The direct image `SheafOfModules.pushforward φ` preserves finite limits. If `G` is also
-cocontinuous, it preserves finite colimits, so it is exact. In particular the restriction of sheaves
-of modules to a slice site is exact. Both statements hold because direct images commute with
+cocontinuous, it preserves finite colimits, so it is exact. Restriction to a slice site and
+restriction along a map are exact. Both statements hold because direct images commute with
 forgetting the module structures, which preserves and reflects finite limits and colimits.
 
 ## References
@@ -54,6 +54,12 @@ instance preservesFiniteLimits_pushforward : PreservesFiniteLimits (pushforward.
 instance preservesFiniteLimits_overFunctor (U : C) : PreservesFiniteLimits (overFunctor.{v} R U) :=
   inferInstanceAs (PreservesFiniteLimits (pushforward.{v} (F := Over.forget U) (𝟙 (R.over U))))
 
+/-- Restriction along a map of site objects preserves finite limits. -/
+instance preservesFiniteLimits_overMap {X Y : C} (f : X ⟶ Y) :
+    PreservesFiniteLimits (overMap.{v} R f) :=
+  inferInstanceAs (PreservesFiniteLimits (pushforward.{v} (F := Over.map f)
+    (Sheaf.pushforwardOverMapIso R f).inv))
+
 variable [HasWeakSheafify J AddCommGrpCat.{v}] [J.WEqualsLocallyBijective AddCommGrpCat.{v}]
 
 /-- If `G` is also cocontinuous, the direct image of sheaves of modules preserves finite colimits,
@@ -75,3 +81,20 @@ instance preservesFiniteColimits_overFunctor (U : C) [HasWeakSheafify (J.over U)
   inferInstanceAs (PreservesFiniteColimits (pushforward.{v} (F := Over.forget U) (𝟙 (R.over U))))
 
 end SheafOfModules
+
+namespace CategoryTheory.Sheaf
+
+open SheafOfModules
+
+/-- Restriction along a map of site objects preserves finite colimits by cocontinuity. -/
+instance preservesFiniteColimits_overMap {C : Type u₁} [Category.{v₁} C]
+    {J : GrothendieckTopology C} (R : Sheaf J RingCat.{w}) {X Y : C} (i : X ⟶ Y)
+    [HasWeakSheafify (J.over X) AddCommGrpCat.{v}]
+    [(J.over X).WEqualsLocallyBijective AddCommGrpCat.{v}]
+    [HasWeakSheafify (J.over Y) AddCommGrpCat.{v}]
+    [(J.over Y).WEqualsLocallyBijective AddCommGrpCat.{v}] :
+    PreservesFiniteColimits (overMap.{v} R i) :=
+  inferInstanceAs (PreservesFiniteColimits (SheafOfModules.pushforward.{v} (F := Over.map i)
+    (Sheaf.pushforwardOverMapIso R i).inv))
+
+end CategoryTheory.Sheaf

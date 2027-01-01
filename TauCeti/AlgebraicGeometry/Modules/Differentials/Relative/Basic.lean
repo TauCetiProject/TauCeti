@@ -20,6 +20,8 @@ back from `S`.
 The sheaf vanishes when the structure map of presheaves is surjective on sections. It commutes
 with restriction to an open subscheme of the source. Factoring through a base with vanishing
 relative differentials does not change the sheaf.
+For a composite `X ⟶ S ⟶ T`, `AlgebraicGeometry.Scheme.Hom.relativeDifferentialsCompHom`
+sends `da` in `Ω_{X/T}` to `da` in `Ω_{X/S}`.
 These constructions are the relative differentials of the Stacks Project, Tag 01UM.
 -/
 
@@ -42,6 +44,11 @@ abbrev inverseImageStructurePresheaf : TopCat.Presheaf CommRingCat.{u} X :=
 /-- The structural morphism from the inverse-image structure presheaf to `𝒪_X`. -/
 def inverseImageStructurePresheafHom : f.inverseImageStructurePresheaf ⟶ X.presheaf :=
   ((TopCat.Presheaf.pullbackPushforwardAdjunction CommRingCat f.base).homEquiv _ _).symm f.c
+
+/-- The inverse-image structure sheaf, realized by sheafifying the inverse-image
+presheaf of commutative rings. -/
+abbrev inverseImageStructureSheaf : TopCat.Sheaf CommRingCat.{u} X :=
+  (presheafToSheaf _ CommRingCat.{u}).obj f.inverseImageStructurePresheaf
 
 /-- The adjunction unit followed by the pushforward of the structural morphism is `f.c`. -/
 @[reassoc (attr := simp)]
@@ -252,7 +259,25 @@ lemma relativeDifferentialsHomEquiv_symm_app_d {M : X.Modules}
 section IsoOfDerivation
 
 variable {S₁ S₂ : Scheme.{u}} (f₁ : X ⟶ S₁) (f₂ : X ⟶ S₂)
-    (h₁ : ∀ (M : X.Modules) (D : Derivation' (R := X.presheaf) M.val
+
+variable {M : X.Modules}
+  (D : Derivation' (R := X.presheaf) M.val f₂.inverseImageStructurePresheafHom)
+  (h : ∀ (V : S₁.Opens) (a : Γ(S₁, V)), D.d (X := op (f₁ ⁻¹ᵁ V)) (f₁.app V a) = 0)
+
+/-- A derivation over `S₂` vanishing on functions from `S₁` induces a map from `Ω_{X/S₁}`. -/
+def relativeDifferentialsMapOfDerivation : f₁.relativeDifferentials ⟶ M :=
+  (f₁.relativeDifferentialsHomEquiv M).symm (f₁.derivationMk D.d D.d_mul D.d_map h)
+
+/-- The induced morphism evaluates on a differential by applying the given derivation. -/
+@[simp↓]
+lemma relativeDifferentialsMapOfDerivation_app_d {U : X.Opensᵒᵖ} (a : X.presheaf.obj U) :
+    (relativeDifferentialsMapOfDerivation f₁ f₂ D h).val.app U (f₁.universalDerivation.d a) =
+      D.d a := by
+  unfold relativeDifferentialsMapOfDerivation
+  exact (f₁.relativeDifferentialsHomEquiv_symm_app_d _ a).trans
+    (f₁.derivationMk_d D.d D.d_mul D.d_map h a)
+
+variable (h₁ : ∀ (M : X.Modules) (D : Derivation' (R := X.presheaf) M.val
         f₁.inverseImageStructurePresheafHom) (V : S₂.Opens)
       (a : Γ(S₂, V)), D.d (X := op (f₂ ⁻¹ᵁ V)) (f₂.app V a) = 0)
     (h₂ : ∀ (M : X.Modules) (D : Derivation' (R := X.presheaf) M.val
@@ -263,17 +288,13 @@ variable {S₁ S₂ : Scheme.{u}} (f₁ : X ⟶ S₁) (f₂ : X ⟶ S₂)
 conditions have canonically isomorphic differential sheaves. -/
 def relativeDifferentialsIsoOfDerivation : f₁.relativeDifferentials ≅ f₂.relativeDifferentials :=
   Scheme.Modules.Hom.isoOfPreservesDifferentials
-    (f := (f₁.relativeDifferentialsHomEquiv _).symm (f₁.derivationMk f₂.universalDerivation.d
-      f₂.universalDerivation.d_mul f₂.universalDerivation.d_map
-      (h₂ _ f₂.universalDerivation)))
-    (g := (f₂.relativeDifferentialsHomEquiv _).symm (f₂.derivationMk f₁.universalDerivation.d
-      f₁.universalDerivation.d_mul f₁.universalDerivation.d_map
-      (h₁ _ f₁.universalDerivation)))
+    (f := relativeDifferentialsMapOfDerivation f₁ f₂ f₂.universalDerivation
+      (h₂ _ f₂.universalDerivation))
+    (g := relativeDifferentialsMapOfDerivation f₂ f₁ f₁.universalDerivation
+      (h₁ _ f₁.universalDerivation))
     f₁.relativeDifferentials_hom_ext f₂.relativeDifferentials_hom_ext
-    (fun _ a ↦ (f₁.relativeDifferentialsHomEquiv_symm_app_d _ a).trans
-      (f₁.derivationMk_d _ _ _ _ a))
-    (fun _ a ↦ (f₂.relativeDifferentialsHomEquiv_symm_app_d _ a).trans
-      (f₂.derivationMk_d _ _ _ _ a))
+    (fun _ a ↦ relativeDifferentialsMapOfDerivation_app_d f₁ f₂ f₂.universalDerivation _ a)
+    (fun _ a ↦ relativeDifferentialsMapOfDerivation_app_d f₂ f₁ f₁.universalDerivation _ a)
 
 /-- The comparison sends the differential of a section to the corresponding differential. -/
 @[simp↓]
@@ -333,7 +354,31 @@ theorem isZero_relativeDifferentials_of_isOpenImmersion [IsOpenImmersion f] :
 
 section Comp
 
-variable {V : Scheme.{u}} (g : X ⟶ V) (i : V ⟶ S) (hi : IsZero i.relativeDifferentials)
+variable {V : Scheme.{u}} (g : X ⟶ V) (i : V ⟶ S)
+
+/-- A derivation over `V` kills the sections pulled back along a composite `X ⟶ V ⟶ S`. -/
+private lemma d_comp_app_eq_zero {M : X.Modules}
+    (D : Derivation' (R := X.presheaf) M.val g.inverseImageStructurePresheafHom)
+    (W : S.Opens) (a : Γ(S, W)) : D.d (X := op ((g ≫ i) ⁻¹ᵁ W)) ((g ≫ i).app W a) = 0 := by
+  have he : (g ≫ i).app W a = g.app (i ⁻¹ᵁ W) (i.app W a) := by
+    rw [Scheme.Hom.comp_app]
+    exact CommRingCat.comp_apply (i.app W) (g.app (i ⁻¹ᵁ W)) a
+  exact (congrArg D.d he).trans (D.d_hom_app (i ⁻¹ᵁ W) (i.app W a))
+
+/-- The canonical map `Ω_{X/S} ⟶ Ω_{X/V}` for a composite `X ⟶ V ⟶ S`, sending `da` to `da`. -/
+def relativeDifferentialsCompHom : (g ≫ i).relativeDifferentials ⟶ g.relativeDifferentials :=
+  relativeDifferentialsMapOfDerivation _ _ g.universalDerivation
+    (d_comp_app_eq_zero g i g.universalDerivation)
+
+/-- The map `Ω_{X/S} ⟶ Ω_{X/V}` sends the differential of a local function to its differential. -/
+@[simp↓]
+lemma relativeDifferentialsCompHom_app_d {U : X.Opensᵒᵖ} (a : X.presheaf.obj U) :
+    (g.relativeDifferentialsCompHom i).val.app U ((g ≫ i).universalDerivation.d a) =
+      g.universalDerivation.d a := by
+  unfold relativeDifferentialsCompHom
+  exact relativeDifferentialsMapOfDerivation_app_d _ _ g.universalDerivation _ a
+
+variable (hi : IsZero i.relativeDifferentials)
 
 /-- A derivation over the composite kills pullbacks of sections from the intermediate scheme
 when the latter has vanishing relative differentials over the base. -/
@@ -357,11 +402,7 @@ differentials. -/
 def relativeDifferentialsCompIso : (g ≫ i).relativeDifferentials ≅ g.relativeDifferentials :=
   relativeDifferentialsIsoOfDerivation _ _
     (fun _ D W b ↦ d_app_eq_zero_of_isZero_relativeDifferentials g i hi D W b)
-    (fun _ D W a ↦ by
-      have he : (g ≫ i).app W a = g.app (i ⁻¹ᵁ W) (i.app W a) := by
-        rw [Scheme.Hom.comp_app]
-        exact CommRingCat.comp_apply (i.app W) (g.app (i ⁻¹ᵁ W)) a
-      exact (congrArg D.d he).trans (D.d_hom_app (i ⁻¹ᵁ W) (i.app W a)))
+    (fun _ D W a ↦ d_comp_app_eq_zero g i D W a)
 
 /-- The comparison of a composite with a base whose differentials vanish preserves local
 differentials. -/

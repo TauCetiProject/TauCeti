@@ -79,6 +79,7 @@ constant.
 * `TauCeti.ESubharmonicOn`: upper semicontinuous functions `E → EReal`, never `⊤`, with the
   sub-mean-value inequality on spheres.
 * `TauCeti.eSubharmonicOn_bot`: the constant `⊥` is subharmonic.
+* `TauCeti.ESubharmonicOn.sup`: the maximum of two subharmonic functions is subharmonic.
 * `TauCeti.ESubharmonicOn.union_of_isOpen_of_disjoint`: subharmonicity on two disjoint open sets
   gives subharmonicity on their union.
 * `TauCeti.SubharmonicOn.eSubharmonicOn`: a continuous subharmonic function is subharmonic in this
@@ -177,6 +178,19 @@ theorem eSubharmonicOn_const {c : EReal} (hc : c ≠ ⊤) : ESubharmonicOn (fun 
 /-- The constant `⊥` is subharmonic. -/
 theorem eSubharmonicOn_bot : ESubharmonicOn (fun _ : E ↦ (⊥ : EReal)) U :=
   eSubharmonicOn_const bot_ne_top
+
+/-- The pointwise maximum of two subharmonic functions is subharmonic. -/
+theorem ESubharmonicOn.sup {v : E → EReal} (hu : ESubharmonicOn u U) (hv : ESubharmonicOn v U) :
+    ESubharmonicOn (u ⊔ v) U := by
+  refine ⟨hu.upperSemicontinuousOn.sup hv.upperSemicontinuousOn, fun x hx ↦
+    (sup_lt_iff.2 ⟨(hu.ne_top x hx).lt_top, (hv.ne_top x hx).lt_top⟩).ne, fun x r hr hxr ↦ ?_⟩
+  rcases le_total (u x) (v x) with h | h
+  · rw [Pi.sup_apply, sup_eq_right.2 h]
+    exact (hv.mul_le_erealIntegral_toSphere x r hr hxr).trans
+      (erealIntegral_mono fun _ ↦ le_sup_right)
+  · rw [Pi.sup_apply, sup_eq_left.2 h]
+    exact (hu.mul_le_erealIntegral_toSphere x r hr hxr).trans
+      (erealIntegral_mono fun _ ↦ le_sup_left)
 
 /-- A function subharmonic on each of two disjoint open sets is subharmonic on their union: a
 closed ball in the union is connected, so it lies in one of the two sets. -/

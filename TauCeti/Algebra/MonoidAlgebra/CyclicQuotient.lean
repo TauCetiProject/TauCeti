@@ -24,6 +24,8 @@ group ring `Λ[G]` is symmetric on products modulo the commutator subgroup `[Λ,
 
 ## Main results
 
+* `MonoidAlgebra.commutatorSubmodule_le_iff_forall_single`: a submodule contains the commutators of
+  a monoid algebra exactly when it contains the commutators of the elements `single g a`.
 * `MonoidAlgebra.commutatorSubmodule_mkQ_coeff_one_mul_comm`: modulo `[Λ, Λ]`, `(x * y).coeff 1`
   equals `(y * x).coeff 1`.
 * `MonoidAlgebra.coeff_one_mem_commutatorSubmodule`: elements of `[Λ[G], Λ[G]]` have identity
@@ -44,41 +46,46 @@ noncomputable section
 
 namespace MonoidAlgebra
 
-section CyclicCoeffOne
-
-variable {Λ G : Type*} [Ring Λ] [Group G]
-
-/-- Modulo `[Λ, Λ]`, the identity coefficient of a product in `Λ[G]` is symmetric. -/
-theorem commutatorSubmodule_mkQ_coeff_one_mul_comm (x y : Λ[G]) :
-    (TauCeti.commutatorSubmodule ℤ Λ).mkQ ((x * y).coeff 1) =
-      (TauCeti.commutatorSubmodule ℤ Λ).mkQ ((y * x).coeff 1) := by
+/-- The commutator submodule of a monoid algebra lies in a submodule `S` exactly when `S` contains
+the commutators of the elements `single g a`. -/
+theorem commutatorSubmodule_le_iff_forall_single {k R G : Type*} [Semiring k] [Ring R] [Module k R]
+    [Monoid G] {S : Submodule k R[G]} :
+    TauCeti.commutatorSubmodule k R[G] ≤ S ↔
+      ∀ (g h : G) (a b : R), single g a * single h b - single h b * single g a ∈ S := by
+  refine TauCeti.commutatorSubmodule_le_iff.trans
+    ⟨fun hS g h a b ↦ hS (single g a) (single h b), fun hS x y ↦ ?_⟩
   induction x using induction_linear with
   | zero => simp
-  | add _ _ hx₁ hx₂ => simp only [add_mul, mul_add, coeff_add, add_apply, map_add, hx₁, hx₂]
+  | add x x' hx hx' => simpa [add_mul, mul_add, add_sub_add_comm] using add_mem hx hx'
   | single g a =>
     induction y using induction_linear with
     | zero => simp
-    | add _ _ hy₁ hy₂ =>
-      simp only [mul_add, add_mul, coeff_add, add_apply, map_add, hy₁, hy₂]
-    | single h b =>
-      simp only [single_mul_single, coeff_single]
-      by_cases hgh : g * h = 1
-      · simp only [hgh, mul_eq_one_comm.1 hgh, Finsupp.single_eq_same, Submodule.mkQ_apply,
-          Submodule.Quotient.eq]
-        exact TauCeti.mul_sub_mul_mem_commutatorSubmodule ℤ Λ a b
-      · simp [Finsupp.single_eq_of_ne (Ne.symm hgh),
-          Finsupp.single_eq_of_ne (Ne.symm (mt mul_eq_one_comm.1 hgh))]
+    | add y y' hy hy' => simpa [add_mul, mul_add, add_sub_add_comm] using add_mem hy hy'
+    | single h b => exact hS g h a b
+
+section CyclicCoeffOne
+
+variable {Λ G : Type*} [Ring Λ] [Group G]
 
 /-- The identity coefficient of any element in `[Λ[G], Λ[G]]` belongs to `[Λ, Λ]`. -/
 theorem coeff_one_mem_commutatorSubmodule {x : Λ[G]}
     (hx : x ∈ TauCeti.commutatorSubmodule ℤ Λ[G]) :
     x.coeff 1 ∈ TauCeti.commutatorSubmodule ℤ Λ := by
-  have hle : TauCeti.commutatorSubmodule ℤ Λ[G] ≤
-      LinearMap.ker ((TauCeti.commutatorSubmodule ℤ Λ).mkQ.comp
-        ((FunLike.evalLinearMap ℤ (G →₀ Λ) (1 : G)).comp (coeffLinearEquiv ℤ).toLinearMap)) :=
-    (TauCeti.commutatorSubmodule_le_ker_iff _).2 fun _ _ ↦
-      commutatorSubmodule_mkQ_coeff_one_mul_comm _ _
-  simpa [Submodule.Quotient.mk_eq_zero] using LinearMap.mem_ker.1 (hle hx)
+  have hle : TauCeti.commutatorSubmodule ℤ Λ[G] ≤ (TauCeti.commutatorSubmodule ℤ Λ).comap
+      ((FunLike.evalLinearMap ℤ (G →₀ Λ) (1 : G)).comp (coeffLinearEquiv ℤ).toLinearMap) := by
+    refine commutatorSubmodule_le_iff_forall_single.2 fun g h a b ↦ ?_
+    by_cases hgh : g * h = 1
+    · simp [single_mul_single, hgh, mul_eq_one_comm.1 hgh]
+    · simp [single_mul_single, Finsupp.single_eq_of_ne (Ne.symm hgh),
+        Finsupp.single_eq_of_ne (Ne.symm (mt mul_eq_one_comm.1 hgh))]
+  simpa using hle hx
+
+/-- Modulo `[Λ, Λ]`, the identity coefficient of a product in `Λ[G]` is symmetric. -/
+theorem commutatorSubmodule_mkQ_coeff_one_mul_comm (x y : Λ[G]) :
+    (TauCeti.commutatorSubmodule ℤ Λ).mkQ ((x * y).coeff 1) =
+      (TauCeti.commutatorSubmodule ℤ Λ).mkQ ((y * x).coeff 1) := by
+  simpa [Submodule.Quotient.eq] using
+    coeff_one_mem_commutatorSubmodule (TauCeti.mul_sub_mul_mem_commutatorSubmodule ℤ Λ[G] x y)
 
 end CyclicCoeffOne
 

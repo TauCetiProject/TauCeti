@@ -165,9 +165,10 @@ theorem concaveOn_leastConcaveMajorant (F : ℝ → ℝ) :
 of `F` on `[0, ∞)`. -/
 theorem _root_.ConcaveOn.leastConcaveMajorant_le {g : ℝ → ℝ} (hg : ConcaveOn ℝ (Ici 0) g)
     (h : ∀ s, 0 ≤ s → F s ≤ g s) (ht : 0 < t) : leastConcaveMajorant F t ≤ g t := by
-  obtain ⟨b, hb⟩ := hg.exists_slope_forall_le (t := t) (by simpa using ht)
-  exact (TauCeti.leastConcaveMajorant_le (a := g t - b * t) (b := b)
-    (fun s hs ↦ by linarith [h s hs, hb s hs]) ht.le).trans_eq (by ring)
+  set b := derivWithin g (Ioi t) t
+  exact (TauCeti.leastConcaveMajorant_le (a := g t - b * t) (b := b) (fun s hs ↦ by
+    linarith [h s hs, hg.le_add_rightDeriv_mul_sub (x := t) (by simpa using ht) (mem_Ici.2 hs)])
+    ht.le).trans_eq (by ring)
 
 /-- A function concave on the nonnegative ray equals its least concave majorant
 at every positive argument. -/
@@ -175,17 +176,17 @@ theorem _root_.ConcaveOn.leastConcaveMajorant_eq (hg : ConcaveOn ℝ (Ici 0) F) 
     leastConcaveMajorant F t = F t := by
   refine (hg.leastConcaveMajorant_le (fun _ _ ↦ le_rfl) ht).antisymm
     (le_leastConcaveMajorant ?_ ht.le)
-  obtain ⟨b, hb⟩ := hg.exists_slope_forall_le (t := t) (by simpa using ht)
-  exact ⟨F t - b * t, b, fun s hs ↦ by linarith [hb s hs]⟩
+  exact ⟨F t - derivWithin F (Ioi t) t * t, derivWithin F (Ioi t) t, fun s hs ↦ by
+    linarith [hg.le_add_rightDeriv_mul_sub (x := t) (by simpa using ht) (mem_Ici.2 hs)]⟩
 
 /-- If `F` has an affine majorant on `[0, ∞)`, the defining infimum is attained at every `t > 0`. -/
 theorem exists_eq_leastConcaveMajorant (hF : ∃ a b : ℝ, ∀ s, 0 ≤ s → F s ≤ a + b * s)
     (ht : 0 < t) : ∃ a b : ℝ, (∀ s, 0 ≤ s → F s ≤ a + b * s) ∧
       a + b * t = leastConcaveMajorant F t := by
-  obtain ⟨b, hb⟩ :=
-    (concaveOn_leastConcaveMajorant F).exists_slope_forall_le (t := t) (by simpa using ht)
-  exact ⟨leastConcaveMajorant F t - b * t, b,
-    fun s hs ↦ by linarith [le_leastConcaveMajorant hF hs, hb s hs], by ring⟩
+  set b := derivWithin (leastConcaveMajorant F) (Ioi t) t
+  exact ⟨leastConcaveMajorant F t - b * t, b, fun s hs ↦ by
+    linarith [le_leastConcaveMajorant hF hs, (concaveOn_leastConcaveMajorant
+      F).le_add_rightDeriv_mul_sub (x := t) (by simpa using ht) (mem_Ici.2 hs)], by ring⟩
 
 /-- The gap between an affine line and the majorant is convex. -/
 private theorem convexOn_affine_sub_majorant (F : ℝ → ℝ) (a b : ℝ) :

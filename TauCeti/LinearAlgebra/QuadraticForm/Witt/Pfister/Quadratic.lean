@@ -45,6 +45,8 @@ Pfister form of positive fold arises this way.
 
 * `TauCeti.quadraticPfister_apply`: its value
   `∑ k, w k * (x (k, 0) ^ 2 + x (k, 0) * x (k, 1) + a₀ * x (k, 1) ^ 2)`.
+* `TauCeti.quadraticPfister_apply_eq_add`: over a field, the same value
+  `β(x₀, x₀) + β(x₀, x₁) + a₀ β(x₁, x₁)` through the bilinear Pfister form `β`.
 * `TauCeti.represents_quadraticPfister_one`: it represents `1`.
 * `TauCeti.quadraticPfister_zero_equivalent_binaryQuadraticForm`: the one-fold form is `[1, a₀]`.
 * `TauCeti.quadraticPfister_cons_equivalent_prod`: adding a slot `b` gives `ρ ⊥ -b ρ`, that is
@@ -208,6 +210,18 @@ theorem not_anisotropic_quadraticPfister_of_isSquare [Nontrivial R] (a : Fin m �
 end CommRing
 
 variable {K : Type u} [Field K]
+
+/-- The value of `β ⊗ [1, a₀]` at `x` is `β(x₀, x₀) + β(x₀, x₁) + a₀ β(x₁, x₁)`, for the bilinear
+Pfister form `β = ⟨⟨a₁, …, aₘ⟩⟩_b` and the vectors `x₀` and `x₁` of the coordinates `(k, 0)` and
+`(k, 1)` of `x`, where `β(u, v) = ∑ₖ wₖ uₖ vₖ`. -/
+theorem quadraticPfister_apply_eq_add (a : Fin m → Kˣ) (a₀ : K) (x : Fin (2 ^ m) × Fin 2 → K) :
+    quadraticPfister a a₀ x =
+      presentedForm ⟨2 ^ m, pfisterForm a⟩ (fun k ↦ x (k, 0)) +
+        ∑ k, (pfisterForm a k : K) * x (k, 0) * x (k, 1) +
+          a₀ * presentedForm ⟨2 ^ m, pfisterForm a⟩ (fun k ↦ x (k, 1)) := by
+  rw [quadraticPfister_apply, presentedForm_apply, presentedForm_apply, Finset.mul_sum,
+    ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
+  exact Finset.sum_congr rfl fun k _ ↦ by ring
 
 /-- The quadratic Pfister form is nonsingular, that is its polar form is nondegenerate, if and
 only if `1 - 4 a₀ ≠ 0`. -/

@@ -15,7 +15,6 @@ import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Centralizer
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Stabilizer
 import TauCeti.Algebra.AlgebraicGroup.EllipticSubgroup.Levi
 import TauCeti.Algebra.AlgebraicGroup.EllipticSubgroup.Lie
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Separation
 import TauCeti.Algebra.AlgebraicGroup.LinearlyReductive.Centralizer
 import TauCeti.Algebra.AlgebraicGroup.Reductive.IdentityComponent
 import TauCeti.Algebra.AlgebraicGroup.Reductive.RootSpace
@@ -200,12 +199,7 @@ theorem eq_trivialCocharacter_of_finite_centralizer_of_le_parabolic (hI : I.IsNo
       CommHopfAlgCat.quotientPointsSubgroup H.obj I (CommAlgCat.of k k))
     (hP : Γ ≤ parabolic k l) : l = trivialCocharacter k H := by
   have hL := isEllipticIn_of_finite.levi_eq_top_of_le_parabolic hI hΓ hl hP
-  -- The values of `λ` lie in `N` and are central, so there are only finitely many.
-  refine (finite_range_pointsHom_iff (algebraMap k k).injective).mp
-    ((Set.finite_coe_iff.mp hfin).subset ?_)
-  rintro _ ⟨t, rfl⟩
-  exact ⟨mem_centralizer_iff.mpr fun γ _ ↦
-    (l.commute_pointsHom_of_mem_levi (hL ▸ mem_top γ) t).eq, hl ⟨t, rfl⟩⟩
+  exact eq_trivialCocharacter_of_finite_centralizer_of_le_levi hfin hl (hL ▸ le_top)
 
 omit [CharZero k] in
 /-- **Ellipticity in a semisimple group.** Over an algebraically closed field, a subgroup `Γ` of
@@ -232,10 +226,8 @@ theorem parabolicDefiningHopfIdeal_eq_bot_of_le_parabolic (hI : I.IsNormal)
     {l : H →ₐc[k] LaurentPolynomial k} (hP : Γ ≤ parabolic k l) :
     parabolicDefiningHopfIdeal l = ⊥ := by
   have : IsReduced H.obj := HopfAlgebra.isReduced_of_charZero k H.obj
-  refine HopfIdeal.eq_bot_of_quotientPointsSubgroup_eq_top (H := H.obj) (K := k) ?_
-  rw [quotientPointsSubgroup_parabolicDefiningHopfIdeal, eq_top_iff,
-    ← h.levi_eq_top_of_le_parabolic hI hΓ ((pointsHom k l).range_le_of_isRootableBy _) hP]
-  exact levi_le_parabolic
+  have hL := h.levi_eq_top_of_le_parabolic hI hΓ ((pointsHom k l).range_le_of_isRootableBy _) hP
+  exact h.parabolicDefiningHopfIdeal_eq_bot_of_le_levi (hL ▸ le_top)
 
 /-- **An elliptic subgroup lies in no parabolic subgroup of a nontrivial cocharacter.** Let `N` be a
 normal closed subgroup of finite index in `J` with only finitely many points that are central in

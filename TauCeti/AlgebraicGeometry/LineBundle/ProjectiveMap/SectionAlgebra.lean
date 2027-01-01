@@ -18,6 +18,7 @@ import TauCeti.AlgebraicGeometry.LineBundle.RelativelyAmple
 import TauCeti.AlgebraicGeometry.LineBundle.Twisted.Sections
 import TauCeti.AlgebraicGeometry.Modules.Pullback.Factorization
 import TauCeti.AlgebraicGeometry.RelativeProj.BaseChange.BasicOpen
+import TauCeti.AlgebraicGeometry.RelativeProj.BaseChange.Functoriality
 import TauCeti.AlgebraicGeometry.RelativeProj.BaseChange.TwistingSheaf.Iso
 import TauCeti.AlgebraicGeometry.RelativeProj.ClosedImmersion
 import TauCeti.AlgebraicGeometry.RelativeProj.TwistingSheaf.Pullback
@@ -85,6 +86,9 @@ Relative ampleness provides enough such affine `X_t` to cover `X`.
   `X ⟶ Proj_S(⨁ₙ f_* Symⁿ L)`.
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.toRelativeProjSectionAlgebra_relativeProjToBase`: it
   lies over `S`.
+* `InvertibleSheaf.toRelativeProjSectionAlgebra_comp_relativeProjMap_sectionAlgebra_map`: it is
+  natural in `L` along isomorphisms, by the naturality of the counit
+  (`InvertibleSheaf.pullback_map_sectionAlgebra_map_comp_sectionAlgebraCounit`).
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.toRelativeProjSectionAlgebraTwistIso`: it pulls
   `𝒪(n)` back to `L^{⊗ n}`, for every `n ∈ ℤ`, with its forward map as an explicit composite
   (`toRelativeProjSectionAlgebraTwistIso_hom`).
@@ -132,6 +136,14 @@ def sectionAlgebraCounit :
     (GradedQuasicoherentAlgebra.pullback f).obj ((sectionAlgebra f).obj L) ⟶
       (gradedSymmetricAlgebra X).obj ((toQuasicoherent X).obj L) :=
   (GradedQuasicoherentAlgebra.pullbackPushforwardAdjunction f).counit.app _
+
+/-- The counit `f^* (⨁ₙ f_* Symⁿ L) ⟶ Sym L` is the counit of the pullback–pushforward
+adjunction of graded quasicoherent algebras at `Sym L`. -/
+theorem sectionAlgebraCounit_def :
+    sectionAlgebraCounit L f =
+      (GradedQuasicoherentAlgebra.pullbackPushforwardAdjunction f).counit.app
+        ((gradedSymmetricAlgebra X).obj ((toQuasicoherent X).obj L)) :=
+  (rfl)
 
 /-- In degree `n`, the counit `f^* (⨁ₙ f_* Symⁿ L) ⟶ Sym L` is the counit `f^* f_* Symⁿ L ⟶ Symⁿ L`
 of the pullback–pushforward adjunction of modules, up to the identification of the degree-`n`
@@ -235,6 +247,70 @@ theorem toRelativeProjSectionAlgebra_relativeProjToBase
   -- composites and `erw` is used for the associativity steps.
   erw [Category.assoc, Category.assoc, h₁, reassoc_of% h₂]
   exact projectiveBundle.rankOne_inv_projection_assoc L f
+
+/-- **The counit `f^* (⨁ₙ f_* Symⁿ L) ⟶ Sym L` is natural in `L`.** For a morphism `e : L ⟶ M` of
+invertible sheaves, the pullback along `f` of the morphism of section algebras induced by `e`,
+followed by the counit of `M`, is the counit of `L` followed by `Sym e`. -/
+@[reassoc]
+theorem pullback_map_sectionAlgebra_map_comp_sectionAlgebraCounit {M : InvertibleSheaf X}
+    (e : L ⟶ M) :
+    (GradedQuasicoherentAlgebra.pullback f).map ((sectionAlgebra f).map e) ≫
+        sectionAlgebraCounit M f =
+      sectionAlgebraCounit L f ≫ (gradedSymmetricAlgebra X).map ((toQuasicoherent X).map e) := by
+  rw [sectionAlgebraCounit_def, sectionAlgebraCounit_def, sectionAlgebra_map]
+  exact (GradedQuasicoherentAlgebra.pullbackPushforwardAdjunction f).counit_naturality _
+
+/-- **The morphism to the relative `Proj` of the section algebra is natural in `L`.** An
+isomorphism `e : L ≅ M` of relatively globally generated invertible sheaves induces the
+isomorphism `Proj_S(⨁ₙ f_* Symⁿ M) ⟶ Proj_S(⨁ₙ f_* Symⁿ L)` of relative `Proj`s, which carries
+the morphism `X ⟶ Proj_S(⨁ₙ f_* Symⁿ M)` of `M` to that of `L`. -/
+@[reassoc]
+theorem toRelativeProjSectionAlgebra_comp_relativeProjMap_sectionAlgebra_map
+    {M : InvertibleSheaf X} (e : L ≅ M)
+    (hL : (LineBundleClass.mk L).IsRelativelyGloballyGenerated f)
+    (hM : (LineBundleClass.mk M).IsRelativelyGloballyGenerated f) :
+    toRelativeProjSectionAlgebra M f hM ≫
+        CommMon.relativeProjMap ((sectionAlgebra f).map e.hom).hom
+          (fun U _ ↦ CommMon.irrelevant_le_map_of_isIso ((sectionAlgebra f).mapIso e).hom.hom U) =
+      toRelativeProjSectionAlgebra L f hL := by
+  have hA (U : S.Opens) (_ : IsAffineOpen U) :=
+    CommMon.irrelevant_le_map_of_isIso ((sectionAlgebra f).mapIso e).hom.hom U
+  have hfA (U : X.Opens) (_ : IsAffineOpen U) := CommMon.irrelevant_le_map_of_isIso
+    ((GradedQuasicoherentAlgebra.pullback f).mapIso ((sectionAlgebra f).mapIso e)).hom.hom U
+  have hσ (U : X.Opens) (_ : IsAffineOpen U) := CommMon.irrelevant_le_map_of_isIso
+    ((gradedSymmetricAlgebra X).mapIso ((toQuasicoherent X).mapIso e)).hom.hom U
+  have hcL := irrelevant_le_map_sectionAlgebraCounit L f hL
+  have hcM := irrelevant_le_map_sectionAlgebraCounit M f hM
+  -- the last two factors: the base change projection is natural in the graded algebra, and the
+  -- counit is natural in `L`
+  have key : (CommMon.relativeProjMap (sectionAlgebraCounit M f).hom hcM ≫
+        GradedQuasicoherentAlgebra.relativeProjPullbackHom ((sectionAlgebra f).obj M) f) ≫
+        CommMon.relativeProjMap ((sectionAlgebra f).mapIso e).hom.hom hA =
+      CommMon.relativeProjMap
+          ((gradedSymmetricAlgebra X).mapIso ((toQuasicoherent X).mapIso e)).hom.hom hσ ≫
+        CommMon.relativeProjMap (sectionAlgebraCounit L f).hom hcL ≫
+        GradedQuasicoherentAlgebra.relativeProjPullbackHom ((sectionAlgebra f).obj L) f := by
+    rw [Category.assoc,
+      ← GradedQuasicoherentAlgebra.relativeProjMap_pullback_map_comp_relativeProjPullbackHom f
+        ((sectionAlgebra f).mapIso e).hom hA hfA, ← Category.assoc,
+      ← CommMon.relativeProjMap_comp
+        ((GradedQuasicoherentAlgebra.pullback f).map ((sectionAlgebra f).mapIso e).hom).hom _ hfA
+        hcM (CommMon.irrelevant_le_map_comp _ _ hfA hcM),
+      ← Category.assoc,
+      ← CommMon.relativeProjMap_comp _ _ hcL hσ (CommMon.irrelevant_le_map_comp _ _ hcL hσ)]
+    congr 1
+    refine CommMon.relativeProjMap_congr ?_ _ _
+    exact congrArg (·.hom) (pullback_map_sectionAlgebra_map_comp_sectionAlgebraCounit L f e.hom)
+  -- the first factor of the right side is the morphism of projective bundles induced by `e`
+  rw [show CommMon.relativeProjMap _ hσ =
+    projectiveBundle.mapOfEpi ((toQuasicoherent X).map e.hom).hom from
+      ((projectiveBundle.mapOfEpi_def _).trans
+        (CommMon.relativeProjMap_congr (by simp [Functor.mapIso_hom]) _ _)).symm] at key
+  rw [toRelativeProjSectionAlgebra_def, toRelativeProjSectionAlgebra_def]
+  -- As in `toRelativeProjSectionAlgebra_relativeProjToBase`, the composites out of
+  -- `projectiveBundle X M.obj` cannot be reassociated by `rw`, so the steps are terms.
+  exact (Category.assoc _ _ _).trans ((congrArg ((projectiveBundle.rankOne M).inv ≫ ·) key).trans
+    (projectiveBundle.rankOne_inv_comp_mapOfEpi_assoc e _))
 
 /-- **The morphism to the relative `Proj` of the section algebra pulls `𝒪(n)` back to
 `L^{⊗ n}`**, for every `n ∈ ℤ`. Along the three factors of `toRelativeProjSectionAlgebra`, the

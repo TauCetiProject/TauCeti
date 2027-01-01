@@ -11,14 +11,13 @@ public import TauCeti.Probability.RandomSums.CoefficientLaw
 public import Mathlib.Probability.IdentDistrib
 public import Mathlib.Probability.Independence.Basic
 import TauCeti.Analysis.Normed.Group.InfiniteSum
-import TauCeti.Analysis.Normed.Module.GaussianSum.CentralLimit
 import TauCeti.Analysis.Normed.Module.WeaklyUnconditionallyCauchy
 import TauCeti.MeasureTheory.Function.LpSeminorm.BoundedFamily
 import TauCeti.MeasureTheory.Function.UniformIntegrable
 import TauCeti.Probability.RandomSums.Expansion
 import TauCeti.Probability.RandomSums.LpC0
 import TauCeti.Probability.RandomSums.MomentBound.Complex
-import TauCeti.Probability.RandomSums.MomentBound.Rademacher
+import TauCeti.Probability.RandomSums.MomentBound.Real
 import TauCeti.Probability.RandomSums.Realization
 import TauCeti.Probability.RandomSums.Unconditional
 
@@ -161,16 +160,8 @@ theorem summable_chaosTerm_iff_ae_exists_tendsto_real [NormedSpace ℝ E]
   have := hi.isProbabilityMeasure
   have := (ha 0).isProbabilityMeasure_iff.1 inferInstance
   refine hi.summable_chaosTerm_iff_of_moment_comparison ha hν hp ?_ x
-  intro hr
-  refine ⟨p.toReal + 1, lt_add_one _, kahaneConst p.toReal (p.toReal + 1), ?_⟩
-  rcases hν with hν | hν
-  · rw [Measure.isUnitLaw_iff_eq_rademacherMeasure.1 hν]
-    exact momentBound_rademacherMeasure hr (by positivity)
-  · rw [Measure.isStandardGaussianLaw_iff_eq_gaussianReal.1 hν]
-    refine momentBound_iff.2 fun n y ↦ ?_
-    rw [← Measure.lawNorm_def, ← Measure.lawNorm_def, Measure.lawNorm_gaussianReal,
-      Measure.lawNorm_gaussianReal]
-    exact eLpNorm_gaussianSumCLM_le_kahaneConst_mul hr y
+  exact fun hr ↦ ⟨p.toReal + 1, lt_add_one _, _,
+    momentBound_of_isUnitLaw_or_isStandardGaussianLaw_real hν hr (by positivity)⟩
 
 /-- For independent uniform phases or standard circular Gaussians, the coefficient series
 is summable in the first chaos exactly when its ordered sums converge almost surely. -/

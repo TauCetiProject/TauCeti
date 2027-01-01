@@ -30,8 +30,11 @@ corresponding sums, finite sums, products, differences, and negatives of compone
 `NumberField.AdeleRing.fst_add`, `NumberField.AdeleRing.snd_add`, `NumberField.AdeleRing.fst_sum`,
 `NumberField.AdeleRing.snd_sum`, `NumberField.AdeleRing.fst_sub`,
 `NumberField.AdeleRing.snd_sub`, `NumberField.AdeleRing.fst_neg`, `NumberField.AdeleRing.snd_neg`),
-and that the embeddings of a completion at an infinite place into the infinite adele ring and into
-the adele ring are continuous (`NumberField.InfiniteAdeleRing.continuous_ofCompletion`,
+that the components of a natural number are that number (`NumberField.AdeleRing.fst_natCast`,
+`NumberField.AdeleRing.snd_natCast`), that an adele is determined by its components
+(`NumberField.AdeleRing.ext`), and that the embeddings of a completion at an infinite place into the
+infinite adele ring and into the adele ring are continuous
+(`NumberField.InfiniteAdeleRing.continuous_ofCompletion`,
 `NumberField.AdeleRing.continuous_ofCompletion`), as is the embedding of a completion at a finite
 place into the adele ring (`NumberField.AdeleRing.continuous_ofAdicCompletion`).
 
@@ -140,6 +143,13 @@ of `InfiniteAdeleRing K` is that of the product of the completions. -/
 @[simp]
 theorem InfiniteAdeleRing.ofNat_apply (n : ℕ) [n.AtLeastTwo] (w : InfinitePlace K) :
     (ofNat(n) : InfiniteAdeleRing K) w = ofNat(n) :=
+  rfl
+
+/-- A natural number in the infinite adeles is that number at every infinite place: the ring
+structure of `InfiniteAdeleRing K` is that of the product of the completions. -/
+@[simp]
+theorem InfiniteAdeleRing.natCast_apply (n : ℕ) (w : InfinitePlace K) :
+    (n : InfiniteAdeleRing K) w = n :=
   rfl
 
 variable {K} in
@@ -309,6 +319,13 @@ instance AdeleRing.instT2Space : T2Space (AdeleRing R K) :=
 attribute [simp] AdeleRing.algebraMap_fst_def AdeleRing.algebraMap_snd_def
 
 variable {R K} in
+/-- An adele is determined by its components at the infinite and the finite places. -/
+theorem AdeleRing.ext {a b : AdeleRing R K} (h₁ : ∀ w, a.1 w = b.1 w) (h₂ : ∀ v, a.2 v = b.2 v) :
+    a = b :=
+  -- The adele ring is by definition the product of the infinite and the finite adele rings.
+  Prod.ext (funext h₁) (IsDedekindDomain.FiniteAdeleRing.ext K h₂)
+
+variable {R K} in
 /-- The infinite component of a product of adeles is the product of their infinite components. -/
 @[simp]
 theorem AdeleRing.fst_mul (a b : AdeleRing R K) : (a * b).1 = a.1 * b.1 :=
@@ -332,6 +349,16 @@ variable {R K} in
 /-- The finite component of a product of adeles is the product of their finite components. -/
 @[simp]
 theorem AdeleRing.snd_mul (a b : AdeleRing R K) : (a * b).2 = a.2 * b.2 :=
+  rfl
+
+/-- The infinite component of a natural number in the adeles is that number. -/
+@[simp]
+theorem AdeleRing.fst_natCast (n : ℕ) : (n : AdeleRing R K).1 = n :=
+  rfl
+
+/-- The finite component of a natural number in the adeles is that number. -/
+@[simp]
+theorem AdeleRing.snd_natCast (n : ℕ) : (n : AdeleRing R K).2 = n :=
   rfl
 
 variable {R K} in

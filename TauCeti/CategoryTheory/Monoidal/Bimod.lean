@@ -32,6 +32,11 @@ synthesized without a separate module-category tensor-right instance.
 
 ## Main definitions
 
+* `Bimod.outerTensor P Q`: the tensor product `P ⊗ Q` of an `R`-`S`-bimodule and an
+  `S'`-`T`-bimodule as an `R`-`T`-bimodule, not balanced over the inner monoids.
+* `Bimod.actLeftHom`, `Bimod.actRightHom`: the actions on a bimodule `P` as morphisms of bimodules
+  `R ⊗ P ⟶ P` and `P ⊗ S ⟶ P` out of outer tensor products with regular bimodules.
+* `Bimod.tensorBimodπ P Q`: the quotient map `P ⊗ Q ⟶ P ⊗_S Q` as a morphism of bimodules.
 * `Bimod.tensorπ P Q : P.X ⊗ Q.X ⟶ (P.tensorBimod Q).X`: the quotient map onto `P ⊗_S Q`, and
   `Bimod.tensorDesc`, the factorization of a balanced morphism through it.
 * `Bimod.whiskerLeftTensorDesc X`: the factorization through `X ⊗ (P ⊗_S Q)` of a morphism out of
@@ -56,6 +61,11 @@ synthesized without a separate module-category tensor-right instance.
 * `Bimod.tensorπ_associator_hom_hom`, `Bimod.tensorπ_leftUnitor_hom_hom` and
   `Bimod.tensorπ_rightUnitor_hom_hom`: the same descriptions of the associator and unitors,
   stated in the monoidal category of `R`-`R`-bimodules.
+* `Bimod.monBicategory_comp`, `Bimod.monBicategory_id`, `Bimod.monBicategory_whiskerLeft`,
+  `Bimod.monBicategory_whiskerRight`, `Bimod.monBicategory_associator_hom`,
+  `Bimod.monBicategory_leftUnitor_hom` and `Bimod.monBicategory_rightUnitor_hom`: the composition,
+  identities, whiskerings, associator and unitors of Mathlib's bicategory `Bimod.monBicategory`
+  are the tensor product, regular bimodules, whiskerings, associator and unitors of bimodules.
 * `Bimod.tensorBimod_actRight_eq`: in a braided category, the tensor product of bimodules whose
   right actions are their left actions moved through the braiding again has this property.
 
@@ -74,6 +84,60 @@ open CategoryTheory MonoidalCategory BraidedCategory Limits
 namespace Bimod
 
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C]
+
+section OuterTensor
+
+variable {P Q Q' R : Mon C}
+
+/-- The tensor product `M ⊗ N` of a `P`-`Q`-bimodule `M` and a `Q'`-`R`-bimodule `N` as a
+`P`-`R`-bimodule, with `P` acting on `M` and `R` acting on `N`. Unlike `Bimod.tensorBimod`, it is
+not balanced over the inner monoids. -/
+@[expose, implicit_reducible, simps X actLeft actRight]
+def outerTensor (M : Bimod P Q) (N : Bimod Q' R) : Bimod P R where
+  X := M.X ⊗ N.X
+  actLeft := (α_ P.X M.X N.X).inv ≫ M.actLeft ▷ N.X
+  one_actLeft := by
+    rw [associator_inv_naturality_left_assoc, ← comp_whiskerRight, one_actLeft]
+    monoidal
+  left_assoc := by
+    rw [associator_inv_naturality_left_assoc, ← comp_whiskerRight, left_assoc,
+      MonoidalCategory.whiskerLeft_comp_assoc, associator_inv_naturality_middle_assoc]
+    monoidal
+  actRight := (α_ M.X N.X R.X).hom ≫ M.X ◁ N.actRight
+  actRight_one := by
+    rw [associator_naturality_right_assoc, ← MonoidalCategory.whiskerLeft_comp, actRight_one]
+    monoidal
+  right_assoc := by
+    rw [associator_naturality_right_assoc, ← MonoidalCategory.whiskerLeft_comp, right_assoc,
+      comp_whiskerRight_assoc, associator_naturality_middle_assoc]
+    monoidal
+  middle_assoc := by
+    rw [comp_whiskerRight_assoc, associator_naturality_left_assoc, ← whisker_exchange]
+    monoidal
+
+/-- The left action on a `P`-`Q`-bimodule `M`, as a morphism of bimodules `P ⊗ M ⟶ M` out of the
+outer tensor product with the regular bimodule of `P`. -/
+def actLeftHom (M : Bimod P Q) : (regular P).outerTensor M ⟶ M where
+  hom := M.actLeft
+  left_act_hom := (Category.assoc _ _ _).trans ((Iso.inv_comp_eq _).2 M.left_assoc)
+  right_act_hom := (Category.assoc _ _ _).trans M.middle_assoc.symm
+
+/-- The underlying morphism of `Bimod.actLeftHom` is the left action. -/
+@[simp]
+theorem actLeftHom_hom (M : Bimod P Q) : M.actLeftHom.hom = M.actLeft := (rfl)
+
+/-- The right action on a `P`-`Q`-bimodule `M`, as a morphism of bimodules `M ⊗ Q ⟶ M` out of the
+outer tensor product with the regular bimodule of `Q`. -/
+def actRightHom (M : Bimod P Q) : M.outerTensor (regular Q) ⟶ M where
+  hom := M.actRight
+  left_act_hom := (Category.assoc _ _ _).trans ((Iso.inv_comp_eq _).2 M.middle_assoc)
+  right_act_hom := (Category.assoc _ _ _).trans ((Iso.eq_inv_comp _).1 M.right_assoc)
+
+/-- The underlying morphism of `Bimod.actRightHom` is the right action. -/
+@[simp]
+theorem actRightHom_hom (M : Bimod P Q) : M.actRightHom.hom = M.actRight := (rfl)
+
+end OuterTensor
 
 section UniversalProperty
 
@@ -261,6 +325,21 @@ variable [∀ X : C, PreservesColimitsOfSize.{0, 0} (tensorLeft X)]
   [∀ X : C, PreservesColimitsOfSize.{0, 0} (tensorRight X)]
   {P P' : Bimod R S} {Q Q' : Bimod S T} {W W' : Bimod R T}
 
+/-- The quotient map `P ⊗ Q ⟶ P ⊗_S Q`, as a morphism of `R`-`T`-bimodules out of the outer tensor
+product. -/
+noncomputable def tensorBimodπ (P : Bimod R S) (Q : Bimod S T) :
+    P.outerTensor Q ⟶ P.tensorBimod Q where
+  hom := tensorπ P Q
+  left_act_hom := by
+    rw [outerTensor_actLeft, tensorBimod_actLeft, Category.assoc, whiskerLeft_tensorπ_actLeft]
+  right_act_hom := by
+    rw [outerTensor_actRight, tensorBimod_actRight, Category.assoc, tensorπ_whiskerRight_actRight]
+
+/-- The underlying morphism of `Bimod.tensorBimodπ` is the quotient map `Bimod.tensorπ`. -/
+@[simp]
+theorem tensorBimodπ_hom (P : Bimod R S) (Q : Bimod S T) :
+    (tensorBimodπ P Q).hom = tensorπ P Q := (rfl)
+
 /-- The morphism of bimodules `P ⊗_S Q ⟶ W` induced by a balanced morphism `P ⊗ Q ⟶ W`. -/
 noncomputable def tensorBimodDesc (f : BalancedHom P Q W) : P.tensorBimod Q ⟶ W where
   hom := tensorDesc f.hom f.balanced
@@ -282,6 +361,11 @@ map. -/
 theorem tensorBimod_hom_ext {f g : P.tensorBimod Q ⟶ W}
     (h : tensorπ P Q ≫ f.hom = tensorπ P Q ≫ g.hom) : f = g :=
   Bimod.hom_ext _ _ (tensor_hom_ext h)
+
+/-- The quotient map `P ⊗ Q ⟶ P ⊗_S Q` is an epimorphism of bimodules. -/
+instance (P : Bimod R S) (Q : Bimod S T) : Epi (tensorBimodπ P Q) where
+  left_cancellation f g h := tensorBimod_hom_ext <| by
+    simpa only [comp_hom', tensorBimodπ_hom] using congrArg Hom.hom h
 
 /-- The universal property of the tensor product of bimodules: morphisms of bimodules
 `P ⊗_S Q ⟶ W` correspond to `S`-balanced morphisms `P ⊗ Q ⟶ W` compatible with the outer
@@ -358,6 +442,61 @@ theorem tensorπ_rightUnitorBimod_hom_hom (P : Bimod R S) :
   coequalizer.π_desc _ _
 
 end Coherence
+
+section MonBicategory
+
+variable [HasCoequalizers C] [∀ X : C, PreservesColimitsOfSize.{0, 0} (tensorLeft X)]
+  [∀ X : C, PreservesColimitsOfSize.{0, 0} (tensorRight X)]
+
+-- These are definitional `rfl` lemmas, so that `simp only` and `dsimp only` can also rewrite
+-- the bicategory structure inside dependent types, such as the indices of
+-- `Bimod.rightModTensorCompIso`.
+
+/-- Composition of 1-morphisms in `Bimod.monBicategory` is the tensor product of bimodules. -/
+theorem monBicategory_comp {A B D : Mon C} (V : Bimod A B) (W : Bimod B D) :
+    @CategoryStruct.comp (Mon C) (monBicategory (C := C)).toCategoryStruct A B D V W =
+      V.tensorBimod W :=
+  rfl
+
+/-- The identity 1-morphism of `A` in `Bimod.monBicategory` is the regular bimodule. -/
+theorem monBicategory_id (A : Mon C) :
+    @CategoryStruct.id (Mon C) (monBicategory (C := C)).toCategoryStruct A = regular A :=
+  rfl
+
+/-- Left whiskering in `Bimod.monBicategory` is `Bimod.whiskerLeft`. -/
+theorem monBicategory_whiskerLeft {A B D : Mon C} (V : Bimod A B) {W W' : Bimod B D}
+    (f : W ⟶ W') :
+    @Bicategory.whiskerLeft (Mon C) (monBicategory (C := C)) A B D V W W' f =
+      whiskerLeft V f :=
+  rfl
+
+/-- Right whiskering in `Bimod.monBicategory` is `Bimod.whiskerRight`. -/
+theorem monBicategory_whiskerRight {A B D : Mon C} {V V' : Bimod A B} (f : V ⟶ V')
+    (W : Bimod B D) :
+    @Bicategory.whiskerRight (Mon C) (monBicategory (C := C)) A B D V V' f W =
+      whiskerRight f W :=
+  rfl
+
+/-- The associator of `Bimod.monBicategory` is `Bimod.associatorBimod`. -/
+theorem monBicategory_associator_hom {A B D E : Mon C} (V : Bimod A B) (W : Bimod B D)
+    (U : Bimod D E) :
+    (@Bicategory.associator (Mon C) (monBicategory (C := C)) A B D E V W U).hom =
+      (associatorBimod V W U).hom :=
+  rfl
+
+/-- The left unitor of `Bimod.monBicategory` is `Bimod.leftUnitorBimod`. -/
+theorem monBicategory_leftUnitor_hom {A B : Mon C} (V : Bimod A B) :
+    (@Bicategory.leftUnitor (Mon C) (monBicategory (C := C)) A B V).hom =
+      (leftUnitorBimod V).hom :=
+  rfl
+
+/-- The right unitor of `Bimod.monBicategory` is `Bimod.rightUnitorBimod`. -/
+theorem monBicategory_rightUnitor_hom {A B : Mon C} (V : Bimod A B) :
+    (@Bicategory.rightUnitor (Mon C) (monBicategory (C := C)) A B V).hom =
+      (rightUnitorBimod V).hom :=
+  rfl
+
+end MonBicategory
 
 section Monoidal
 

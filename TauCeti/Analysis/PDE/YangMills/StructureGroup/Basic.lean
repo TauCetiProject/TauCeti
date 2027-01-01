@@ -15,6 +15,8 @@ public import TauCeti.Algebra.Lie.BracketNorm
 public import TauCeti.Geometry.Lie.Subgroup.Unitary.Matrix
 public import TauCeti.LinearAlgebra.BilinearForm.Prod
 public import TauCeti.LinearAlgebra.QuadraticForm.PosDef
+public import TauCeti.Topology.Algebra.Lie.Bracket
+import TauCeti.Analysis.InnerProductSpace.SkewSymmetric.Basic
 
 /-!
 # Compact matrix structure groups
@@ -344,6 +346,15 @@ theorem inner_ad_left (X Y Z : S.NormedLieAlgebra) :
       -LieAlgebra.ad ℝ S.NormedLieAlgebra X := by
   symm; rw [LinearMap.eq_adjoint_iff]; intro Y Z
   simp only [LinearMap.neg_apply, inner_neg_left, S.inner_ad_left, neg_neg]
+
+/-- The bracket with `X` is orthogonal to its argument: `⟪⁅X, Y⁆, Y⟫ = 0`. -/
+theorem inner_lie_self_right (X Y : S.NormedLieAlgebra) : ⟪⁅X, Y⁆, Y⟫ = 0 := by
+  simpa only [LieAlgebra.ad_apply] using inner_apply_self_eq_zero_of_skew (S.inner_ad_left X) Y
+
+/-- The bracket as a continuous bilinear map is skew: `⟪[X, Y], Y⟫ = 0`. -/
+theorem inner_lieL_self_right (X Y : S.NormedLieAlgebra) :
+    ⟪lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra X Y, Y⟫ = 0 := by
+  rw [lieL_apply, inner_lie_self_right]
 
 end NormedLieAlgebra
 
