@@ -27,7 +27,7 @@ Kummer's function, by Kummer's transformation.
 
 ## References
 
-* *NIST Digital Library of Mathematical Functions*, [§13.25(i)](https://dlmf.nist.gov/13.25.i).
+* *NIST Digital Library of Mathematical Functions*, [§13.25](https://dlmf.nist.gov/13.25).
 * The reduction to Kummer's function is adapted from B. Braams, `lean-DLMF`
   (<https://github.com/bjbraams/lean-DLMF>), `whittakerM_product` in
   `DLMF/Confluent/ProductsAddition.lean`.
@@ -84,33 +84,16 @@ theorem whittakerM_quadratic_relation (κ : ℂ) {μ : ℂ} (hμ : ∀ n : ℤ, 
     whittakerM κ μ z * whittakerM κ (-μ - 1) z +
         (1 / 2 + μ + κ) * (1 / 2 + μ - κ) / (4 * μ * (1 + μ) * (1 + 2 * μ) ^ 2) *
           (whittakerM κ (μ + 1) z * whittakerM κ (-μ) z) = 1 := by
-  have h₀ : μ ≠ 0 := fun h ↦ hμ 0 (by simp [h])
-  have h₁ : 1 + μ ≠ 0 := fun h ↦ hμ (-2) (by push_cast; linear_combination 2 * h)
-  have h₂ : 1 + 2 * μ ≠ 0 := fun h ↦ hμ (-1) (by push_cast; linear_combination h)
-  have hΓ : Gamma (1 + 2 * μ) ≠ 0 :=
-    Gamma_ne_zero fun n h ↦ hμ (-n - 1) (by push_cast; linear_combination h)
-  have hΓ' : Gamma (-1 - 2 * μ) ≠ 0 :=
-    Gamma_ne_zero fun n h ↦ hμ (n - 1) (by push_cast; linear_combination -h)
-  have hΓ₂ : Gamma (1 + 2 * (μ + 1)) = 2 * (1 + μ) * ((1 + 2 * μ) * Gamma (1 + 2 * μ)) := by
-    rw [← Gamma_add_one _ h₂, show 1 + 2 * μ + 1 = 2 * (1 + μ) by ring,
-      ← Gamma_add_one _ (mul_ne_zero two_ne_zero h₁)]
-    ring_nf
-  have hΓ₂' : Gamma (1 + 2 * -μ) = -(2 * μ) * ((-1 - 2 * μ) * Gamma (-1 - 2 * μ)) := by
-    rw [← Gamma_add_one _ fun h ↦ h₂ (by linear_combination -h),
-      show -1 - 2 * μ + 1 = -(2 * μ) by ring,
-      ← Gamma_add_one _ (neg_ne_zero.2 (mul_ne_zero two_ne_zero h₀))]
-    ring_nf
-  have hc : (1 / 2 + μ + κ) * (1 / 2 + μ - κ) / (4 * μ * (1 + μ) * (1 + 2 * μ) ^ 2) *
-      (4 * μ * (1 + μ) * (1 + 2 * μ) ^ 2) = (1 / 2 + μ + κ) * (1 / 2 + μ - κ) :=
-    div_mul_cancel₀ _ (by simp [h₀, h₁, h₂])
-  have h := regularizedWhittakerM_quadratic_relation κ μ hz
-  have hinv : Gamma (1 + 2 * μ) * Gamma (-1 - 2 * μ) *
-      ((Gamma (1 + 2 * μ))⁻¹ * (Gamma (-1 - 2 * μ))⁻¹) = 1 := by
-    rw [← mul_inv, mul_inv_cancel₀ (mul_ne_zero hΓ hΓ')]
-  simp only [whittakerM_eq_Gamma_mul_regularizedWhittakerM]
-  rw [hΓ₂, hΓ₂', show 1 + 2 * (-μ - 1) = -1 - 2 * μ by ring]
-  linear_combination Gamma (1 + 2 * μ) * Gamma (-1 - 2 * μ) * h + hinv +
-    Gamma (1 + 2 * μ) * Gamma (-1 - 2 * μ) *
-      (regularizedWhittakerM κ (μ + 1) z * regularizedWhittakerM κ (-μ) z) * hc
+  have hb : ∀ n : ℤ, 1 + 2 * μ ≠ n :=
+    fun n h ↦ hμ (n - 1) (by push_cast; linear_combination h)
+  have h := kummer_quadratic_relation (1 / 2 + μ - κ) hb z
+  rw [show (1 + 2 * μ) ^ 2 * (1 - (1 + 2 * μ) ^ 2) =
+    -(4 * μ * (1 + μ) * (1 + 2 * μ) ^ 2) by ring, div_neg] at h
+  simp only [whittakerM_eq_Gamma_mul_regularizedWhittakerM,
+    mul_mul_mul_comm (Gamma _) _ (Gamma _) _, regularizedWhittakerM_mul _ _ _ hz]
+  rw [show 1 + μ + (-μ - 1) = 0 by ring, show 1 + (μ + 1) + -μ = (2 : ℕ) by push_cast; ring,
+    cpow_zero, cpow_natCast]
+  convert h using 1
+  ring_nf
 
 end Complex
