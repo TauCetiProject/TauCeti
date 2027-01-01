@@ -183,7 +183,7 @@ lemma Hom.dual_comp {U : Type*} [PartialOrder U] {t : OneTruss T} {s : OneTruss 
 
 /-- The canonical isomorphisms from the double duals are natural with respect to maps. -/
 @[simp]
-lemma Hom.dual_dual {t : OneTruss T} {s : OneTruss S} (f : t.Hom s) :
+lemma Hom.dualDualIso_toHom_comp_dual_dual {t : OneTruss T} {s : OneTruss S} (f : t.Hom s) :
     s.dualDualIso.toHom.comp f.dual.dual = f.comp t.dualDualIso.toHom :=
   Hom.ext fun _ => by simp
 
