@@ -8,8 +8,9 @@ module
 public import Mathlib.FieldTheory.Separable
 public import TauCeti.RingTheory.PolynomialLaw.Determinant.BaseChange
 public import TauCeti.RingTheory.PolynomialLaw.Determinant.Kernel
-import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
-import Mathlib.FieldTheory.AlgebraicClosure
+import Mathlib.RingTheory.Flat.Basic
+import Mathlib.LinearAlgebra.TensorProduct.Basis
+import TauCeti.RingTheory.PolynomialLaw.Kernel.BaseChange
 import Mathlib.LinearAlgebra.TensorProduct.Finiteness
 import Mathlib.RingTheory.Trace.Basic
 import TauCeti.FieldTheory.Normal.Closure
@@ -18,13 +19,28 @@ import TauCeti.RingTheory.TensorProduct.Maps
 /-!
 # Scalar extension of determinant kernels
 
-Kernel membership is preserved by scalar algebra homomorphisms and reflected by extensions
-of fields. Over a finite Galois extension, the trace-dual basis recovers the coefficients
-of a tensor in the extended kernel. Every tensor over a separable algebraic extension
-can be represented over a finite Galois subextension of an algebraic closure.
+These results transport kernel membership through scalar extension and detect the original
+kernel from the extended determinant law.
 
-* `TauCeti.Determinant.coe_ker_baseChange`: the extended kernel is the image of
-  the tensor product of the original kernel with the extended field.
+## Main results
+
+* `TauCeti.Determinant.baseChange_toLaw_ker_le_toLaw_ker_baseChange`: the scalar extension of
+  the kernel lies in the kernel of the extended determinant law.
+* `TauCeti.Determinant.one_tmul_mem_ker_baseChange`: tensoring a kernel element with `1` over
+  a commutative algebra gives an element of the extended kernel.
+* `TauCeti.Determinant.map_mem_ker_baseChange`: scalar algebra maps preserve kernel membership.
+* `TauCeti.Determinant.map_mem_ker_baseChange_iff`: scalar maps from a field to a nontrivial
+  commutative algebra also reflect kernel membership.
+* `TauCeti.Determinant.one_tmul_mem_ker_baseChange_iff`: over a field, tensoring with `1` into a
+  nontrivial commutative algebra detects membership in the original kernel.
+* `TauCeti.Determinant.toLaw_ker_baseChange`: over a separable field extension, the kernel of
+  the extended law is the scalar extension of the original kernel.
+
+## Implementation notes
+
+Over a finite Galois extension, the trace-dual basis recovers the coefficients of a tensor
+in the extended kernel. For a separable extension, the finitely many coefficients of a tensor
+can be represented over a finite Galois subextension of an algebraic closure.
 
 ## References
 
@@ -35,6 +51,8 @@ can be represented over a finite Galois subextension of an algebraic closure.
 public section
 
 open TensorProduct
+
+universe v
 
 namespace TauCeti.Determinant
 
@@ -74,67 +92,95 @@ private theorem toFun_one_add_tmul_mul_baseChange_iff (D : Determinant k R d)
 
 section RingScalars
 
-variable {E : Type*} [CommRing E] [Algebra k E]
+variable {E : Type v} [CommRing E] [Algebra k E]
+
+private theorem mem_ker_baseChange_iff_forall (D : Determinant k R d) (x : E ⊗[k] R) :
+    x ∈ (D.baseChange E).toLaw.ker ↔
+      ∀ (T : Type v) [CommSemiring T] [Algebra E T] (y : T ⊗[E] (E ⊗[k] R)),
+        letI : Algebra k T := Algebra.compHom T (algebraMap k E)
+        letI : IsScalarTower k E T := IsScalarTower.of_algebraMap_eq' rfl
+        D.toLaw.toFun T (1 + Algebra.TensorProduct.map
+          (IsScalarTower.toAlgHom k E T) (AlgHom.id k R) x *
+          TauCeti.Algebra.TensorProduct.baseChangeTowerAlgEquiv k E R T y) = 1 := by
+  rw [mem_ker_iff_forall_toFun_one_add_tmul_mul]
+  constructor <;> intro h T _ _ y
+  · let : Algebra k T := Algebra.compHom T (algebraMap k E)
+    let : IsScalarTower k E T := IsScalarTower.of_algebraMap_eq' rfl
+    exact (toFun_one_add_tmul_mul_baseChange_iff D x y).mp (h T y)
+  · let : Algebra k T := Algebra.compHom T (algebraMap k E)
+    let : IsScalarTower k E T := IsScalarTower.of_algebraMap_eq' rfl
+    exact (toFun_one_add_tmul_mul_baseChange_iff D x y).mpr (h T y)
 
 private theorem toFun_one_add_map_mul_of_mem_ker_baseChange (D : Determinant k R d)
     {x : E ⊗[k] R} (hx : x ∈ (D.baseChange E).toLaw.ker)
     {T : Type*} [CommSemiring T] [Algebra k T] (f : E →ₐ[k] T) (y : T ⊗[k] R) :
     D.toLaw.toFun T (1 + Algebra.TensorProduct.map f (AlgHom.id k R) x * y) = 1 := by
   let : Algebra E T := f.toRingHom.toAlgebra
-  let : IsScalarTower k E T := IsScalarTower.of_algebraMap_eq fun a => (f.commutes a).symm
+  let : IsScalarTower k E T := IsScalarTower.of_algHom f
   let e := TauCeti.Algebra.TensorProduct.baseChangeTowerAlgEquiv k E R T
   have hy := (toFun_one_add_tmul_mul_baseChange_iff D x (e.symm y)).mp
     (toFun_one_add_tmul_mul_of_mem_ker hx (e.symm y))
-  have hf : IsScalarTower.toAlgHom k E T = f := AlgHom.ext fun _ => rfl
+  have hf : IsScalarTower.toAlgHom k E T = f := by
+    ext a
+    rw [IsScalarTower.toAlgHom_apply]
+    exact DFunLike.congr_fun (RingHom.algebraMap_toAlgebra f.toRingHom) a
   simpa only [hf, AlgEquiv.apply_symm_apply, e] using hy
-
-/-- Kernel membership after scalar extension is preserved under homomorphisms of scalars. -/
-theorem map_mem_ker_baseChange (D : Determinant k R d)
-    {L : Type*} [CommRing L] [Algebra k L] (f : E →ₐ[k] L)
-    {x : E ⊗[k] R} (hx : x ∈ (D.baseChange E).toLaw.ker) :
-    Algebra.TensorProduct.map f (AlgHom.id k R) x ∈ (D.baseChange L).toLaw.ker := by
-  apply (mem_ker_iff_forall_toFun_one_add_tmul_mul (D.baseChange L)).mpr
-  intro T _ _ y
-  let : Algebra k T := (algebraMap L T).comp (algebraMap k L) |>.toAlgebra
-  let : IsScalarTower k L T := IsScalarTower.of_algebraMap_eq fun _ => rfl
-  let g := IsScalarTower.toAlgHom k L T
-  apply (toFun_one_add_tmul_mul_baseChange_iff D _ y).mpr
-  have hc : (Algebra.TensorProduct.map g (AlgHom.id k R))
-      (Algebra.TensorProduct.map f (AlgHom.id k R) x) =
-      Algebra.TensorProduct.map (g.comp f) (AlgHom.id k R) x := by
-    rw [← AlgHom.comp_apply, ← Algebra.TensorProduct.map_comp, AlgHom.id_comp]
-  rw [hc]
-  exact toFun_one_add_map_mul_of_mem_ker_baseChange D hx (g.comp f) _
 
 end RingScalars
 
-/-- A unit pure tensor of an element in the determinant kernel belongs to the extended kernel. -/
-theorem one_tmul_mem_ker_baseChange {k E : Type*} [CommRing k] [CommRing E] [Algebra k E]
-    {R : Type*} [Semiring R] [Algebra k R] {d : ℕ} (D : Determinant k R d)
-    {x : R} (hx : x ∈ D.toLaw.ker) :
-    (1 ⊗ₜ[k] x : E ⊗[k] R) ∈ (D.baseChange E).toLaw.ker := by
-  apply (mem_ker_iff_forall_toFun_one_add_tmul_mul (D.baseChange E)).mpr
-  intro T _ _ y
-  let : Algebra k T := ((algebraMap E T).comp (algebraMap k E)).toAlgebra
-  let : IsScalarTower k E T := IsScalarTower.of_algebraMap_eq fun _ => rfl
-  apply (toFun_one_add_tmul_mul_baseChange_iff D _ y).mpr
-  rw [Algebra.TensorProduct.map_tmul, _root_.map_one, AlgHom.id_apply]
-  exact toFun_one_add_tmul_mul_of_mem_ker hx _
+/-- Extending scalars to a commutative algebra carries the original kernel into the kernel
+of the extended determinant law. -/
+theorem baseChange_toLaw_ker_le_toLaw_ker_baseChange (D : Determinant k R d) :
+    D.toLaw.ker.baseChange E ≤ (D.baseChange E).toLaw.ker := by
+  rw [toLaw_baseChange]
+  exact D.toLaw.baseChange_ker_le_ker_baseChange.trans (PolynomialLaw.ker_le_ker_comp _ _)
 
-/-- Scalar extension from a field to a nontrivial algebra preserves and reflects membership
-in the kernel of the base-changed determinant. -/
-theorem map_mem_ker_baseChange_iff {k E L : Type*} [CommSemiring k] [Field E] [CommRing L]
+/-- The unit pure tensor of an element of the determinant kernel belongs to the extended
+kernel over a commutative algebra. -/
+theorem one_tmul_mem_ker_baseChange (D : Determinant k R d) {x : R} (hx : x ∈ D.toLaw.ker) :
+    (1 ⊗ₜ[k] x : E ⊗[k] R) ∈ (D.baseChange E).toLaw.ker :=
+  D.baseChange_toLaw_ker_le_toLaw_ker_baseChange (Submodule.tmul_mem_baseChange_of_mem 1 hx)
+
+/-- A homomorphism of commutative `k`-algebras preserves membership in the kernel of the
+extended determinant law. -/
+theorem map_mem_ker_baseChange (D : Determinant k R d)
+    {L : Type*} [CommSemiring L] [Algebra k L] (f : E →ₐ[k] L)
+    {x : E ⊗[k] R} (hx : x ∈ (D.baseChange E).toLaw.ker) :
+    Algebra.TensorProduct.map f (AlgHom.id k R) x ∈ (D.baseChange L).toLaw.ker := by
+  let : Algebra E L := f.toRingHom.toAlgebra
+  let : IsScalarTower k E L := IsScalarTower.of_algHom f
+  let e := TauCeti.Algebra.TensorProduct.baseChangeTowerAlgEquiv k E R L
+  have hf : IsScalarTower.toAlgHom k E L = f := by
+    ext a
+    rw [IsScalarTower.toAlgHom_apply]
+    exact DFunLike.congr_fun (RingHom.algebraMap_toAlgebra f.toRingHom) a
+  have he : e ((1 : L) ⊗ₜ[E] x) = Algebra.TensorProduct.map f (AlgHom.id k R) x := by
+    apply e.symm.injective
+    rw [AlgEquiv.symm_apply_apply, ← hf]
+    exact (Algebra.TensorProduct.baseChangeTowerAlgEquiv_symm_rTensor k E R L x).symm
+  have h := (D.baseChange E).one_tmul_mem_ker_baseChange (E := L) hx
+  rw [baseChange_baseChange, toLaw_comap,
+    PolynomialLaw.ker_comp_toPolynomialLaw_of_surjective _ e.surjective,
+    Submodule.mem_comap] at h
+  dsimp only [e] at he
+  simpa only [AlgHom.toLinearMap_apply, AlgEquiv.toAlgHom_apply, he] using h
+
+/-- A homomorphism of commutative `k`-algebras from a field to a nontrivial target
+preserves and reflects membership in the kernel of the extended determinant law. -/
+@[simp]
+theorem map_mem_ker_baseChange_iff {k E L : Type*} [CommSemiring k] [Field E] [CommSemiring L]
     [Nontrivial L] [Algebra k E] [Algebra k L] {R : Type*} [Semiring R] [Algebra k R] {d : ℕ}
     (D : Determinant k R d) (f : E →ₐ[k] L) (x : E ⊗[k] R) :
     Algebra.TensorProduct.map f (AlgHom.id k R) x ∈ (D.baseChange L).toLaw.ker ↔
       x ∈ (D.baseChange E).toLaw.ker := by
   refine ⟨fun hx => ?_, D.map_mem_ker_baseChange f⟩
-  apply (mem_ker_iff_forall_toFun_one_add_tmul_mul (D.baseChange E)).mpr
+  apply (mem_ker_baseChange_iff_forall D x).mpr
   intro T _ _ y
-  let : Algebra k T := ((algebraMap E T).comp (algebraMap k E)).toAlgebra
-  let : IsScalarTower k E T := IsScalarTower.of_algebraMap_eq fun _ => rfl
+  let : Algebra k T := Algebra.compHom T (algebraMap k E)
+  let : IsScalarTower k E T := IsScalarTower.of_algebraMap_eq' rfl
   let : Algebra E L := f.toRingHom.toAlgebra
-  let : IsScalarTower k E L := IsScalarTower.of_algebraMap_eq fun a => (f.commutes a).symm
+  let : IsScalarTower k E L := IsScalarTower.of_algHom f
+  let : CommRing L := (algebraMap E L).commSemiringToCommRing
   let : CommRing T := (algebraMap E T).commSemiringToCommRing
   let U := L ⊗[E] T
   let : IsScalarTower k E U := inferInstanceAs (IsScalarTower k E (L ⊗[E] T))
@@ -142,22 +188,25 @@ theorem map_mem_ker_baseChange_iff {k E L : Type*} [CommSemiring k] [Field E] [C
   let i : T →ₐ[k] U := (Algebra.TensorProduct.includeRight : T →ₐ[E] U).restrictScalars k
   let j : L →ₐ[k] U := (Algebra.TensorProduct.includeLeft : L →ₐ[E] U).restrictScalars k
   have hi : Function.Injective i := by
-    exact Module.FaithfullyFlat.tensorProduct_mk_injective (A := E) (B := L) T
+    simpa only [i, AlgHom.coe_restrictScalars'] using
+      Algebra.TensorProduct.includeRight_injective (R := E) (A := L) (B := T)
+        (algebraMap E L).injective
   have hc : j.comp f = i.comp g := by
     apply AlgHom.ext
     intro a
-    -- Expose the two inclusions on pure tensors to use the balancing identity.
-    change f a ⊗ₜ[E] (1 : T) = (1 : L) ⊗ₜ[E] algebraMap E T a
-    -- The algebra structure on L is induced by f.
-    have ha : f a = algebraMap E L a := rfl
-    rw [ha, Algebra.algebraMap_eq_smul_one, Algebra.algebraMap_eq_smul_one,
-      ← smul_tmul]
+    simp only [i, j, g, AlgHom.comp_apply, AlgHom.restrictScalars_apply,
+      Algebra.TensorProduct.includeLeft_apply, Algebra.TensorProduct.includeRight_apply,
+      IsScalarTower.toAlgHom_apply]
+    have ha : algebraMap E L a = f a := by
+      exact DFunLike.congr_fun (RingHom.algebraMap_toAlgebra f.toRingHom) a
+    rw [← ha, ← Algebra.TensorProduct.algebraMap_apply,
+      ← Algebra.TensorProduct.algebraMap_apply']
   let m := Algebra.TensorProduct.map i (AlgHom.id k R)
   have he : Algebra.TensorProduct.map j (AlgHom.id k R)
         (Algebra.TensorProduct.map f (AlgHom.id k R) x) =
       m (Algebra.TensorProduct.map g (AlgHom.id k R) x) := by
-    simp only [← AlgHom.comp_apply, ← Algebra.TensorProduct.map_comp, hc, m]
-  apply (toFun_one_add_tmul_mul_baseChange_iff D x y).mpr
+    have hm := Algebra.TensorProduct.map_comp_map_of_comp_eq_left (AlgHom.id k R) hc.symm
+    simpa only [AlgHom.comp_apply, m] using AlgHom.congr_fun hm x
   let z := TauCeti.Algebra.TensorProduct.baseChangeTowerAlgEquiv k E R T y
   have h := toFun_one_add_map_mul_of_mem_ker_baseChange D hx j (m z)
   rw [he, ← _root_.map_mul, ← _root_.map_one m, ← map_add] at h
@@ -170,39 +219,32 @@ theorem map_mem_ker_baseChange_iff {k E L : Type*} [CommSemiring k] [Field E] [C
 
 /-- An element is in the determinant kernel exactly when its unit pure tensor is in the
 extended kernel over a nontrivial commutative algebra over the ground field. -/
-theorem one_tmul_mem_ker_baseChange_iff {k E : Type*} [Field k] [CommRing E] [Nontrivial E]
+@[simp]
+theorem one_tmul_mem_ker_baseChange_iff {k E : Type*} [Field k] [CommSemiring E] [Nontrivial E]
     [Algebra k E] {R : Type*} [Semiring R] [Algebra k R] {d : ℕ} (D : Determinant k R d) (x : R) :
     (1 ⊗ₜ[k] x : E ⊗[k] R) ∈ (D.baseChange E).toLaw.ker ↔ x ∈ D.toLaw.ker := by
-  refine ⟨fun hx => ?_, D.one_tmul_mem_ker_baseChange⟩
   let f : k →ₐ[k] E := Algebra.ofId k E
-  have h : (1 ⊗ₜ[k] x : k ⊗[k] R) ∈ (D.baseChange k).toLaw.ker := by
-    apply (D.map_mem_ker_baseChange_iff f _).mp
-    simpa only [Algebra.TensorProduct.map_tmul, _root_.map_one, AlgHom.id_apply] using hx
-  apply (mem_ker_iff_forall_toFun_one_add_tmul_mul D).mpr
-  intro T _ _ y
+  let e := (Algebra.TensorProduct.lid k R).symm
+  have hker : (D.baseChange k).toLaw.ker.comap e.toAlgHom.toLinearMap = D.toLaw.ker := by
+    rw [← PolynomialLaw.ker_comp_toPolynomialLaw_of_surjective
+      (u := e.toAlgHom.toLinearMap) _ e.surjective, ← toLaw_comap]
+    exact congrArg (fun D' : Determinant k R d => D'.toLaw.ker) D.comap_baseChange_self
+  have h : (1 ⊗ₜ[k] x : k ⊗[k] R) ∈ (D.baseChange k).toLaw.ker ↔ x ∈ D.toLaw.ker := by
+    simpa [e] using SetLike.ext_iff.mp hker x
+  rw [← h]
   simpa only [Algebra.TensorProduct.map_tmul, _root_.map_one, AlgHom.id_apply] using
-    toFun_one_add_map_mul_of_mem_ker_baseChange D h (Algebra.ofId k T) y
+    D.map_mem_ker_baseChange_iff f (1 ⊗ₜ[k] x)
 
-private theorem mem_range_lTensor_ker_of_isGalois {k E : Type*} [Field k] [Field E]
+private theorem mem_baseChange_ker_of_isGalois {k E : Type*} [Field k] [Field E]
     [Algebra k E] [FiniteDimensional k E] [IsGalois k E]
     {R : Type*} [Semiring R] [Algebra k R] {d : ℕ} (D : Determinant k R d)
     {x : E ⊗[k] R} (hx : x ∈ (D.baseChange E).toLaw.ker) :
-    x ∈ LinearMap.range (D.toLaw.ker.subtype.lTensor E) := by
+    x ∈ D.toLaw.ker.baseChange E := by
   classical
   let b := Module.finBasis k E
-  obtain ⟨r, rfl⟩ : ∃ r : Fin (Module.finrank k E) → R, x = ∑ i, b i ⊗ₜ[k] r i := by
-    clear hx
-    induction x using TensorProduct.inductionOn with
-    | tmul a r =>
-      refine ⟨fun i => b.repr a i • r, ?_⟩
-      calc
-        a ⊗ₜ[k] r = (∑ i, b.repr a i • b i) ⊗ₜ[k] r := by rw [b.sum_repr]
-        _ = ∑ i, b i ⊗ₜ[k] (b.repr a i • r) := by
-          simp only [sum_tmul, ← smul_tmul]
-    | add z w hz hw =>
-      obtain ⟨r, rfl⟩ := hz
-      obtain ⟨s, rfl⟩ := hw
-      exact ⟨fun i => r i + s i, by simp only [tmul_add, Finset.sum_add_distrib]⟩
+  obtain ⟨r, hr⟩ := TensorProduct.eq_repr_basis_left b x
+  rw [Finsupp.sum_fintype _ _ (by simp)] at hr
+  subst x
   have hr (i : Fin (Module.finrank k E)) : r i ∈ D.toLaw.ker := by
     apply (D.one_tmul_mem_ker_baseChange_iff (E := E) (r i)).mp
     have hsum : (∑ σ : E ≃ₐ[k] E, σ (b.traceDual i) •
@@ -226,17 +268,16 @@ private theorem mem_range_lTensor_ker_of_isGalois {k E : Type*} [Field k] [Field
         · intro j _ hji
           simp [hji]
         · simp
-  refine ⟨∑ i, b i ⊗ₜ[k] (⟨r i, hr i⟩ : D.toLaw.ker), ?_⟩
-  simp
+  exact Submodule.sum_mem _ fun i _ => Submodule.tmul_mem_baseChange_of_mem (b i) (hr i)
 
 section Separable
 
-variable {k K R : Type*} [Field k] [Field K] [Algebra k K] [Ring R] [Algebra k R]
+variable {k K R : Type*} [Field k] [Field K] [Algebra k K] [Semiring R] [Algebra k R]
   {d : ℕ} (D : Determinant k R d)
 
-private theorem mem_range_lTensor_ker_of_mem_ker_baseChange [Algebra.IsSeparable k K]
+private theorem mem_baseChange_ker_of_mem_ker_baseChange [Algebra.IsSeparable k K]
     {x : K ⊗[k] R} (hx : x ∈ (D.baseChange K).toLaw.ker) :
-    x ∈ LinearMap.range (D.toLaw.ker.subtype.lTensor K) := by
+    x ∈ D.toLaw.ker.baseChange K := by
   classical
   let Ω := AlgebraicClosure K
   let : IsScalarTower k K Ω := inferInstanceAs (IsScalarTower k K (AlgebraicClosure K))
@@ -259,7 +300,10 @@ private theorem mem_range_lTensor_ker_of_mem_ker_baseChange [Algebra.IsSeparable
     apply (D.map_mem_ker_baseChange_iff g xF).mp
     rw [hxF]
     exact D.map_mem_ker_baseChange f hx
-  obtain ⟨w, hw⟩ := mem_range_lTensor_ker_of_isGalois D hFker
+  have hFbase : xF ∈ LinearMap.range (D.toLaw.ker.subtype.lTensor F) := by
+    simpa only [Submodule.baseChange, LinearMap.mem_range, LinearMap.baseChange_eq_lTensor] using
+      mem_baseChange_ker_of_isGalois D hFker
+  obtain ⟨w, hw⟩ := hFbase
   obtain ⟨p, hp⟩ := LinearMap.exists_leftInverse_of_injective f.toLinearMap
     (LinearMap.ker_eq_bot.mpr f.injective)
   have hret : (p.rTensor R).comp (f.toLinearMap.rTensor R) = LinearMap.id := by
@@ -269,6 +313,7 @@ private theorem mem_range_lTensor_ker_of_mem_ker_baseChange [Algebra.IsSeparable
       (p.rTensor R).comp ((g.toLinearMap.rTensor R).comp (D.toLaw.ker.subtype.lTensor F)) := by
     simp only [LinearMap.lTensor_comp_rTensor, LinearMap.rTensor_comp_lTensor,
       LinearMap.rTensor_comp_map, q]
+  simp only [Submodule.baseChange, LinearMap.mem_range, LinearMap.baseChange_eq_lTensor]
   refine ⟨q.rTensor D.toLaw.ker w, ?_⟩
   have hback : p.rTensor R (Algebra.TensorProduct.map f (AlgHom.id k R) x) = x := by
     simpa only [LinearMap.comp_apply, LinearMap.id_apply, AlgHom.rTensor_toLinearMap_apply] using
@@ -277,21 +322,12 @@ private theorem mem_range_lTensor_ker_of_mem_ker_baseChange [Algebra.IsSeparable
   simpa only [LinearMap.comp_apply, AlgHom.rTensor_toLinearMap_apply] using
     LinearMap.congr_fun heq w
 
-/-- Under separable algebraic extension of scalars, the two-sided determinant kernel is the
-image of the tensor product of its original kernel with the extended field. -/
-theorem coe_ker_baseChange [Algebra.IsSeparable k K] :
-    ((D.baseChange K).ker : Set (K ⊗[k] R)) =
-      (LinearMap.range (D.toLaw.ker.subtype.lTensor K) : Set (K ⊗[k] R)) := by
-  ext x
-  simp only [SetLike.mem_coe, mem_ker]
-  refine ⟨mem_range_lTensor_ker_of_mem_ker_baseChange D, ?_⟩
-  rintro ⟨z, rfl⟩
-  induction z using TensorProduct.inductionOn with
-  | tmul a b =>
-    simpa only [LinearMap.lTensor_tmul, Submodule.subtype_apply, smul_tmul', smul_eq_mul,
-      mul_one] using Submodule.smul_mem (D.baseChange K).toLaw.ker a
-        (D.one_tmul_mem_ker_baseChange (E := K) b.property)
-  | add z w hz hw => simpa only [map_add] using Submodule.add_mem _ hz hw
+/-- Over a separable extension of fields, the kernel of the extended determinant law
+equals the scalar extension of the original kernel. -/
+theorem toLaw_ker_baseChange [Algebra.IsSeparable k K] :
+    (D.baseChange K).toLaw.ker = D.toLaw.ker.baseChange K :=
+  le_antisymm (fun _ => mem_baseChange_ker_of_mem_ker_baseChange D)
+    D.baseChange_toLaw_ker_le_toLaw_ker_baseChange
 
 end Separable
 
