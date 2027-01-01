@@ -182,6 +182,20 @@ theorem t2Space_weakWhitney [T2Space N] : T2Space (M ≃ₘ^n⟮I, J⟯ N) :=
 
 scoped[TauCeti.DiffeomorphWeakWhitney] attribute [instance] Diffeomorph.t2Space_weakWhitney
 
+/-- On diffeomorphisms with compact source and discrete target, the weak Whitney topology is
+discrete. -/
+theorem discreteTopology_weakWhitney [DiscreteTopology N] :
+    DiscreteTopology (M ≃ₘ^n⟮I, J⟯ N) := by
+  cases isEmpty_or_nonempty (M ≃ₘ^n⟮I, J⟯ N)
+  · infer_instance
+  · obtain ⟨e⟩ := (inferInstance : Nonempty (M ≃ₘ^n⟮I, J⟯ N))
+    let _ : DiscreteTopology M := e.toHomeomorph.symm.discreteTopology
+    let _ : Finite M := finite_of_compact_of_discrete
+    let _ : Finite (M ≃ₘ^n⟮I, J⟯ N) :=
+      Finite.of_injective (fun f : M ≃ₘ^n⟮I, J⟯ N ↦ f.toEquiv)
+        Diffeomorph.toEquiv_injective
+    infer_instance
+
 variable [IsManifold I' n P]
 
 /-- The smooth-families map: a family of diffeomorphisms which is jointly `C^n` on the product of

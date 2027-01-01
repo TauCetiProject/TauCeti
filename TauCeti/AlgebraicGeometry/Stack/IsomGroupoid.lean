@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Groupoid.Basic
 public import TauCeti.AlgebraicGeometry.Stack.Representable.Diagonal
-public import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Isom
+public import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Quotient.Isom
 
 import TauCeti.AlgebraicGeometry.Stack.Representable.Comp
 
@@ -23,13 +23,18 @@ Lemma 94.16.1 (04T4)). It is the groupoid of the site-level construction
 ## Main declarations
 
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.Hom.isomGroupoid x`: the groupoid of isomorphisms of
-  `x`. Its presheaf of arrows is a sheaf (`TauCeti.CategoryTheory.GroupoidObject.isom.isSheaf_R`),
+  `x`. Its presheaf of arrows is a sheaf (`TauCeti.CategoryTheory.GroupoidObject.isSheaf_R`),
   and if `x` is a section of a morphism `X ⟶ U`, then its source and target agree
   (`TauCeti.CategoryTheory.GroupoidObject.isom.s_eq_t`).
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.Hom.isAlgebraicSpace_isomGroupoid_R`: the presheaf of
   arrows is an algebraic space if `U` is one and `x` is representable by algebraic spaces. This
   holds for every `x` if the diagonal of `X` is representable by algebraic spaces
   (`TauCeti.AlgebraicGeometry.StackInGroupoids.Hom.isAlgebraicSpace_isomGroupoid_R_of_diagonal`).
+* `TauCeti.AlgebraicGeometry.StackInGroupoids.Hom.isomGroupoidRepresentableBy`: the presheaf of
+  objects of the groupoid of isomorphisms of a morphism from a scheme is represented by the scheme.
+* `TauCeti.AlgebraicGeometry.StackInGroupoids.Hom.coverObjIso`: for a morphism `x : V ⟶ X` from a
+  scheme, the object of `X(V)` given by `V ⟶ [V/R] ⟶ X`, where `R` is `V ×_X V`, is isomorphic to
+  the object given by `x`.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.Hom.exists_etaleAtlas_isomGroupoid_R`: if `U` is a
   scheme and `x` is representable by algebraic spaces, then `U ×_X U` has an étale atlas by a scheme
   `R`, and its projections to `U` are morphisms of schemes.
@@ -39,6 +44,7 @@ Lemma 94.16.1 (04T4)). It is the groupoid of the site-level construction
 ## References
 
 * [Stacks Project, Lemma 94.16.1](https://stacks.math.columbia.edu/tag/04T4)
+* [Stacks Project, Lemma 94.16.2](https://stacks.math.columbia.edu/tag/04T5)
 -/
 
 public noncomputable section
@@ -131,5 +137,60 @@ prestack. -/
 instance isPrestack_toPseudofunctor_isomGroupoid (x : (ofSheaf U).Hom X) :
     (GroupoidObject.toPseudofunctor.{u + 1} (isomGroupoid x)).IsPrestack Scheme.fppfTopology :=
   GroupoidObject.isom.isPrestack_toPseudofunctor.{u + 1} (P := U.obj) x
+
+/-- The pseudofunctor of the groupoid of isomorphisms of a morphism from the stack of a scheme is a
+prestack. -/
+-- The stack `ofScheme V` is by definition `ofSheaf (Scheme.fppfTopology.yoneda.obj V)`. Instance
+-- search does not unfold it, so the instance for sheaves is supplied by name.
+instance isPrestack_toPseudofunctor_isomGroupoid_ofScheme {V : Scheme.{u}}
+    (x : (ofScheme V).Hom X) :
+    (GroupoidObject.toPseudofunctor.{u + 1} (isomGroupoid x)).IsPrestack Scheme.fppfTopology :=
+  isPrestack_toPseudofunctor_isomGroupoid (U := Scheme.fppfTopology.yoneda.obj V) x
+
+/-- The presheaf of objects of the groupoid `V ×_X V ⇉ V` of a morphism from a scheme `V` is
+represented by `V`. -/
+@[expose]
+def isomGroupoidRepresentableBy {V : Scheme.{u}} (y : (ofScheme V).Hom X) :
+    (isomGroupoid y).X.RepresentableBy V :=
+  Functor.RepresentableBy.yoneda V
+
+/-- The section of the presheaf of objects given by `f : T ⟶ V` is `f`. -/
+@[simp]
+lemma isomGroupoidRepresentableBy_homEquiv {V : Scheme.{u}} (y : (ofScheme V).Hom X)
+    {T : Scheme.{u}} (f : T ⟶ V) :
+    (isomGroupoidRepresentableBy y).homEquiv f = f :=
+  (rfl)
+
+/-- The isomorphism between the image of the identity of `V` under `V ⟶ [V/R] ⟶ X` and the object
+of `X(V)` given by `x : V ⟶ X`, where `R` is `V ×_X V`: the evaluation of the isomorphism
+`TauCeti.Stack.quotient.πCompIsomDescIso` at the identity of `V`. -/
+-- The groupoid is written as in the type of `πCompIsomDescIso`, not as `isomGroupoid x`: otherwise
+-- checking the statements of `coverObjIso_hom` and `coverObjIso_inv` unfolds the quotient stack.
+def coverObjIso {V : Scheme.{u}} (x : (ofScheme V).Hom X) :
+    ((Stack.quotient.π Scheme.fppfTopology
+          (GroupoidObject.isom (P := (Scheme.fppfTopology.yoneda.obj V).obj) x) ≫
+        Stack.quotient.isomDesc (P := (Scheme.fppfTopology.yoneda.obj V).obj)
+          Scheme.fppfTopology x).app (.mk (op V))).toFunctor.obj
+            ((ofScheme.objEquiv V V).symm (𝟙 V)) ≅
+      (x.app (.mk (op V))).toFunctor.obj ((ofScheme.objEquiv V V).symm (𝟙 V)) :=
+  (StrongTrans.evaluation X.toSchPseudofunctor ((ofScheme.objEquiv V V).symm (𝟙 V))).mapIso
+    (Stack.quotient.πCompIsomDescIso (P := (Scheme.fppfTopology.yoneda.obj V).obj)
+      Scheme.fppfTopology x)
+
+/-- The isomorphism `coverObjIso x` is the component of `TauCeti.Stack.quotient.πCompIsomDescIso` at
+the identity of `V`. -/
+lemma coverObjIso_hom {V : Scheme.{u}} (x : (ofScheme V).Hom X) :
+    (coverObjIso x).hom = ((Stack.quotient.πCompIsomDescIso
+      (P := (Scheme.fppfTopology.yoneda.obj V).obj) Scheme.fppfTopology x).hom.as.app
+        (.mk (op V))).toNatTrans.app ((ofScheme.objEquiv V V).symm (𝟙 V)) :=
+  (rfl)
+
+/-- The inverse of `coverObjIso x` is the component of the inverse of
+`TauCeti.Stack.quotient.πCompIsomDescIso` at the identity of `V`. -/
+lemma coverObjIso_inv {V : Scheme.{u}} (x : (ofScheme V).Hom X) :
+    (coverObjIso x).inv = ((Stack.quotient.πCompIsomDescIso
+      (P := (Scheme.fppfTopology.yoneda.obj V).obj) Scheme.fppfTopology x).inv.as.app
+        (.mk (op V))).toNatTrans.app ((ofScheme.objEquiv V V).symm (𝟙 V)) :=
+  (rfl)
 
 end TauCeti.AlgebraicGeometry.StackInGroupoids.Hom

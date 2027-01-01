@@ -11,10 +11,10 @@ public import Mathlib.Algebra.Module.Submodule.Pointwise
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.RingTheory.Ideal.Operations
 public import Mathlib.RingTheory.Ideal.Span
+public import TauCeti.Algebra.Order.Group.Action
 import TauCeti.Algebra.Group.Submonoid.MulAction
 import TauCeti.Algebra.Module.Submodule.Map
 import Mathlib.Algebra.GCDMonoid.Nat
-import Mathlib.Algebra.Order.Group.Action
 import Mathlib.Algebra.Ring.Action.Pointwise.Set
 import TauCeti.GroupTheory.Index.Exact
 
@@ -24,7 +24,8 @@ import TauCeti.GroupTheory.Index.Exact
 This file collects lemmas about Mathlib's pointwise scalar action on `Submodule`s.
 
 * `Submodule.map_lsmul_eq_smul` identifies the image under scalar multiplication with the
-  pointwise scalar multiple.
+  pointwise scalar multiple, and `Submodule.iSup_range_lsmul_eq_span_smul_top` identifies the sum
+  of the ranges of the multiplications by the `x i`, `i ∈ s`, with `(x i : i ∈ s) M`.
 * **Group and group-with-zero actions:** Membership in a pointwise translate under a group action
   is tested by the inverse action (`Submodule.mem_pointwise_smul_iff_inv_smul_mem`, and its
   multiplication form `Submodule.mem_units_smul_iff_inv_mul_mem` for units of a semiring).
@@ -134,6 +135,15 @@ theorem map_lsmul_eq_smul {A M : Type*} [CommSemiring A] [AddCommMonoid M] [Modu
     (N : Submodule A M) (a : A) : N.map (LinearMap.lsmul A M a) = a • N := by
   rw [Submodule.pointwise_smul_def, LinearMap.lsmul_eq_distribSMulToLinearMap]
 
+/-- The ranges of the multiplications by the `x i`, `i ∈ s`, on `M` add up to the submodule
+`(x i : i ∈ s) M`. -/
+theorem iSup_range_lsmul_eq_span_smul_top {A ι M : Type*} [CommSemiring A] [AddCommMonoid M]
+    [Module A M] (x : ι → A) (s : Set ι) :
+    ⨆ i ∈ s, LinearMap.range (LinearMap.lsmul A M (x i)) =
+      Ideal.span (x '' s) • (⊤ : Submodule A M) := by
+  simp_rw [span_smul_eq, set_smul_eq_iSup, iSup_image, LinearMap.range_eq_map,
+    map_lsmul_eq_smul]
+
 section Group
 
 variable {R M G : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
@@ -145,11 +155,10 @@ theorem mem_pointwise_smul_iff_inv_smul_mem {N : Submodule R M} {g : G} {x : M} 
   rw [← SetLike.mem_coe, coe_pointwise_smul, Set.mem_smul_set_iff_inv_smul_mem, SetLike.mem_coe]
 
 /-- A group acts on submodules by order automorphisms: translating two submodules by the same
-element preserves and reflects inclusion. -/
-@[simp]
+element preserves and reflects inclusion. This is `TauCeti.smul_le_smul_iff` for submodules. -/
 theorem pointwise_smul_le_pointwise_smul_iff {g : G} {S T : Submodule R M} :
     g • S ≤ g • T ↔ S ≤ T :=
-  ⟨fun h => by simpa using smul_le_smul_left g⁻¹ h, smul_le_smul_left g⟩
+  TauCeti.smul_le_smul_iff g
 
 /-- Translating two submodules by the same element of a group preserves and reflects strict
 inclusion. -/

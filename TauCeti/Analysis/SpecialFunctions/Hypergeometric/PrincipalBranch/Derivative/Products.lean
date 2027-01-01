@@ -14,6 +14,7 @@ import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.Derivative
 import TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.Gauss
+import TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.WeightedDerivative
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
@@ -29,7 +30,8 @@ which the third parameter does not decrease, where both sides are `0` at the pol
 it decreases to `c - n`, we require only `(c - n)ₙ ≠ 0`. The operators
 `(z d/dz z)ⁿ` and `((1 - z) d/dz (1 - z))ⁿ` of DLMF are the `n`-th iterates of
 `g ↦ (z ↦ z (d/dz)(z g(z)))` and of `g ↦ (z ↦ (1 - z) (d/dz)((1 - z) g(z)))`. Formulas with a
-power of `z` are on the cut plane with `z ∈ slitPlane`.
+power of `z` are on the cut plane with `z ∈ slitPlane`. Those for ordinary iterated derivatives,
+15.5.4 and 15.5.9, need only `z ∈ slitPlane`: at real `z ≥ 1` both sides take the junk value `0`.
 
 DLMF 15.5.3 and 15.5.4 specialize 16.3.3 and 16.3.4, respectively. Euler’s transformation
 takes 15.5.3 to 15.5.5, 15.5.2 to 15.5.6, and 15.5.4 to 15.5.9. The contiguous relations
@@ -95,7 +97,7 @@ theorem hasDerivAt_cpow_mul_regularizedGaussHypergeometric (a b c : ℂ) (hz : z
     exact hz₁
   simpa only [Multiset.cons_zero, regularizedGeneralizedHypergeometric_pair_singleton,
     show c - 1 - 1 = c - 2 by ring]
-    using hasDerivAt_cpow_mul_regularizedGeneralizedHypergeometric (by simp) hz hd
+    using hasDerivAt_cpow_mul_regularizedGeneralizedHypergeometric hz hd
 
 -- Euler’s transformation with the complementary parameters, oriented to remove the power.
 private theorem one_sub_cpow_mul_eq (a b c z : ℂ) :
@@ -220,14 +222,11 @@ theorem iterate_mul_deriv_mul_cpow_mul_regularizedGaussHypergeometric (n : ℕ) 
 /-- **DLMF 15.5.4**, regularized: `(d/dz)ⁿ (z^{c - 1} 𝐅(a, b; c; z))
 = z^{c - n - 1} 𝐅(a, b; c - n; z)`, for all complex `a`, `b`, `c`. -/
 theorem iteratedDeriv_cpow_mul_regularizedGaussHypergeometric (n : ℕ) (a b c : ℂ)
-    (hz : z ∈ slitPlane) (hz₁ : 1 - z ∈ slitPlane) :
+    (hz : z ∈ slitPlane) :
     iteratedDeriv n (fun t => t ^ (c - 1) * regularizedGaussHypergeometric a b c t) z =
       z ^ (c - n - 1) * regularizedGaussHypergeometric a b (c - n) z := by
-  have hd : z ∈ hgDomain {a, b} (c ::ₘ (0 : Multiset ℂ)) := by
-    rw [hgDomain_of_card_eq (by simp)]
-    exact hz₁
   simpa only [Multiset.cons_zero, regularizedGeneralizedHypergeometric_pair_singleton]
-    using iteratedDeriv_cpow_mul_16_3_4 (by simp) n hz hd
+    using iteratedDeriv_cpow_mul_16_3_4 (a := {a, b}) (b := 0) n hz
 
 /-- **DLMF 15.5.5**, regularized: `(z d/dz z)ⁿ (z^{c - a - 1} (1 - z)^{a + b - c} 𝐅(a, b; c; z))
 = (c - a)ₙ z^{c - a + n - 1} (1 - z)^{a - n + b - c} 𝐅(a - n, b; c; z)`, for all complex `a`, `b`,
@@ -245,10 +244,9 @@ theorem iterate_mul_deriv_mul_cpow_mul_one_sub_cpow_mul_regularizedGaussHypergeo
     using iterate_mul_deriv_mul_cpow_mul_regularizedGaussHypergeometric n (c - a) (c - b) c hz hz₁
 
 /-- **DLMF 15.5.6**, regularized: `(d/dz)ⁿ ((1 - z)^{a + b - c} 𝐅(a, b; c; z))
-= (c - a)ₙ (c - b)ₙ (1 - z)^{a + b - c - n} 𝐅(a, b; c + n; z)` on the cut plane, for all complex
+= (c - a)ₙ (c - b)ₙ (1 - z)^{a + b - c - n} 𝐅(a, b; c + n; z)` for every `z`, for all complex
 `a`, `b`, `c`. -/
-theorem iteratedDeriv_one_sub_cpow_mul_regularizedGaussHypergeometric (n : ℕ) (a b c : ℂ)
-    (hz : 1 - z ∈ slitPlane) :
+theorem iteratedDeriv_one_sub_cpow_mul_regularizedGaussHypergeometric (n : ℕ) (a b c z : ℂ) :
     iteratedDeriv n (fun t => (1 - t) ^ (a + b - c) * regularizedGaussHypergeometric a b c t) z =
       (ascPochhammer ℂ n).eval (c - a) * (ascPochhammer ℂ n).eval (c - b) *
         ((1 - z) ^ (a + b - c - n) * regularizedGaussHypergeometric a b (c + n) z) := by
@@ -256,7 +254,7 @@ theorem iteratedDeriv_one_sub_cpow_mul_regularizedGaussHypergeometric (n : ℕ) 
     one_sub_cpow_mul_eq,
     show c + n - a = c - a + n by ring,
     show c + n - b = c - b + n by ring]
-    using iteratedDeriv_regularizedGaussHypergeometric (c - a) (c - b) c n hz
+    using iteratedDeriv_regularizedGaussHypergeometric (c - a) (c - b) c n z
 
 /-- **DLMF 15.5.7**, regularized: `((1 - z) d/dz (1 - z))ⁿ ((1 - z)^{a - 1} 𝐅(a, b; c; z))
 = (-1)ⁿ (a)ₙ (c - b)ₙ (1 - z)^{a + n - 1} 𝐅(a + n, b; c + n; z)` on the cut plane, for all complex
@@ -309,7 +307,7 @@ theorem iterate_one_sub_mul_deriv_cpow_mul_one_sub_cpow_mul_regularizedGaussHype
 = z^{c - n - 1} (1 - z)^{a + b - c - n} 𝐅(a - n, b - n; c - n; z)`, for all complex `a`, `b`,
 `c`. -/
 theorem iteratedDeriv_cpow_mul_one_sub_cpow_mul_regularizedGaussHypergeometric (n : ℕ)
-    (a b c : ℂ) (hz : z ∈ slitPlane) (hz₁ : 1 - z ∈ slitPlane) :
+    (a b c : ℂ) (hz : z ∈ slitPlane) :
     iteratedDeriv n
         (fun t => t ^ (c - 1) * (1 - t) ^ (a + b - c) * regularizedGaussHypergeometric a b c t) z =
       z ^ (c - n - 1) * (1 - z) ^ (a + b - c - n) *
@@ -319,18 +317,11 @@ theorem iteratedDeriv_cpow_mul_one_sub_cpow_mul_regularizedGaussHypergeometric (
     one_sub_cpow_mul_eq,
     show c - n - (a - n) = c - a by ring,
     show c - n - (b - n) = c - b by ring]
-    using iteratedDeriv_cpow_mul_regularizedGaussHypergeometric n (c - a) (c - b) c hz hz₁
+    using iteratedDeriv_cpow_mul_regularizedGaussHypergeometric n (c - a) (c - b) c hz
 
 /-! ### Higher derivatives of `F`
 
 The formulas as printed in DLMF, for `F(a, b; c; z) = Γ(c) 𝐅(a, b; c; z)`. -/
-
-/-- The factor `Γ(c)` of `F(a, b; c; ·)` in front of a product with a function `g`. -/
-private theorem mul_gaussHypergeometric_eq (g : ℂ → ℂ) (a b c : ℂ) :
-    (fun t => g t * gaussHypergeometric a b c t) =
-      fun t => Gamma c * (g t * regularizedGaussHypergeometric a b c t) := by
-  funext t
-  rw [gaussHypergeometric_def, mul_left_comm]
 
 /-- **DLMF 15.5.3**: `(z d/dz z)ⁿ (z^{a - 1} F(a, b; c; z))
 = (a)ₙ z^{a + n - 1} F(a + n, b; c; z)`. At `c ∈ {0, -1, -2, …}` both sides are `0`. -/
@@ -340,24 +331,21 @@ theorem iterate_mul_deriv_mul_cpow_mul_gaussHypergeometric (n : ℕ) (a b c : �
         (fun t => t ^ (a - 1) * gaussHypergeometric a b c t) z =
       (ascPochhammer ℂ n).eval a *
         (z ^ (a + n - 1) * gaussHypergeometric (a + n) b c z) := by
-  rw [mul_gaussHypergeometric_eq (fun t => t ^ (a - 1)),
-    TauCeti.iterate_weight_mul_deriv_mul_const_mul (fun t => t),
-    iterate_mul_deriv_mul_cpow_mul_regularizedGaussHypergeometric n a b c hz hz₁,
-    gaussHypergeometric_def]
-  ring
+  have hd : z ∈ hgDomain (a ::ₘ {b}) {c} := by
+    rw [hgDomain_of_card_eq (by simp)]
+    exact hz₁
+  simpa only [← Multiset.insert_eq_cons, generalizedHypergeometric_pair_singleton, mul_assoc]
+    using iterate_cpow_mul_generalizedHypergeometric_16_3_3 (by simp) n hz hd
 
 /-- **DLMF 15.5.4**: `(d/dz)ⁿ (z^{c - 1} F(a, b; c; z))
 = (c - n)ₙ z^{c - n - 1} F(a, b; c - n; z)`, for `(c - n)ₙ ≠ 0`. -/
 theorem iteratedDeriv_cpow_mul_gaussHypergeometric (n : ℕ) (a b : ℂ)
-    (hc : (ascPochhammer ℂ n).eval (c - n) ≠ 0) (hz : z ∈ slitPlane)
-    (hz₁ : 1 - z ∈ slitPlane) :
+    (hc : (ascPochhammer ℂ n).eval (c - n) ≠ 0) (hz : z ∈ slitPlane) :
     iteratedDeriv n (fun t => t ^ (c - 1) * gaussHypergeometric a b c t) z =
       (ascPochhammer ℂ n).eval (c - n) *
         (z ^ (c - n - 1) * gaussHypergeometric a b (c - n) z) := by
-  rw [mul_gaussHypergeometric_eq (fun t => t ^ (c - 1)), iteratedDeriv_const_mul_field,
-    iteratedDeriv_cpow_mul_regularizedGaussHypergeometric n a b c hz hz₁, gaussHypergeometric_def,
-    Gamma_eq_ascPochhammer_mul_Gamma_sub hc]
-  ring
+  simpa only [Multiset.cons_zero, generalizedHypergeometric_pair_singleton] using
+    iteratedDeriv_cpow_mul_generalizedHypergeometric_16_3_4 (a := {a, b}) (b := 0) n hc hz
 
 /-- **DLMF 15.5.5**: `(z d/dz z)ⁿ (z^{c - a - 1} (1 - z)^{a + b - c} F(a, b; c; z))
 = (c - a)ₙ z^{c - a + n - 1} (1 - z)^{a - n + b - c} F(a - n, b; c; z)`. At
@@ -368,23 +356,23 @@ theorem iterate_mul_deriv_mul_cpow_mul_one_sub_cpow_mul_gaussHypergeometric (n :
         (fun t => t ^ (c - a - 1) * (1 - t) ^ (a + b - c) * gaussHypergeometric a b c t) z =
       (ascPochhammer ℂ n).eval (c - a) * (z ^ (c - a + n - 1) * (1 - z) ^ (a - n + b - c) *
         gaussHypergeometric (a - n) b c z) := by
-  rw [mul_gaussHypergeometric_eq (fun t => t ^ (c - a - 1) * (1 - t) ^ (a + b - c)),
+  rw [mul_gaussHypergeometric_eq (fun t => t ^ (c - a - 1) * (1 - t) ^ (a + b - c)) (·),
     TauCeti.iterate_weight_mul_deriv_mul_const_mul (fun t => t),
     iterate_mul_deriv_mul_cpow_mul_one_sub_cpow_mul_regularizedGaussHypergeometric n a b c hz hz₁,
     gaussHypergeometric_def]
   ring
 
 /-- **DLMF 15.5.6**: `(d/dz)ⁿ ((1 - z)^{a + b - c} F(a, b; c; z))
-= ((c - a)ₙ (c - b)ₙ / (c)ₙ) (1 - z)^{a + b - c - n} F(a, b; c + n; z)` on the cut plane. At
+= ((c - a)ₙ (c - b)ₙ / (c)ₙ) (1 - z)^{a + b - c - n} F(a, b; c + n; z)` for every `z`. At
 `c ∈ {0, -1, -2, …}` both sides are `0`. -/
-theorem iteratedDeriv_one_sub_cpow_mul_gaussHypergeometric (n : ℕ) (a b c : ℂ)
-    (hz : 1 - z ∈ slitPlane) :
+theorem iteratedDeriv_one_sub_cpow_mul_gaussHypergeometric (n : ℕ) (a b c z : ℂ) :
     iteratedDeriv n (fun t => (1 - t) ^ (a + b - c) * gaussHypergeometric a b c t) z =
       (ascPochhammer ℂ n).eval (c - a) * (ascPochhammer ℂ n).eval (c - b) /
           (ascPochhammer ℂ n).eval c *
         ((1 - z) ^ (a + b - c - n) * gaussHypergeometric a b (c + n) z) := by
-  rw [mul_gaussHypergeometric_eq (fun t => (1 - t) ^ (a + b - c)), iteratedDeriv_const_mul_field,
-    iteratedDeriv_one_sub_cpow_mul_regularizedGaussHypergeometric n a b c hz,
+  rw [mul_gaussHypergeometric_eq (fun t => (1 - t) ^ (a + b - c)) (·),
+    iteratedDeriv_const_mul_field,
+    iteratedDeriv_one_sub_cpow_mul_regularizedGaussHypergeometric n a b c z,
     gaussHypergeometric_def, Gamma_eq_Gamma_add_div_ascPochhammer n c]
   ring
 
@@ -398,7 +386,7 @@ theorem iterate_one_sub_mul_deriv_one_sub_cpow_mul_gaussHypergeometric (n : ℕ)
       (-1) ^ n * (ascPochhammer ℂ n).eval a * (ascPochhammer ℂ n).eval (c - b) /
           (ascPochhammer ℂ n).eval c *
         ((1 - z) ^ (a + n - 1) * gaussHypergeometric (a + n) b (c + n) z) := by
-  rw [mul_gaussHypergeometric_eq (fun t => (1 - t) ^ (a - 1)),
+  rw [mul_gaussHypergeometric_eq (fun t => (1 - t) ^ (a - 1)) (·),
     TauCeti.iterate_weight_mul_deriv_mul_const_mul (fun t => 1 - t),
     iterate_one_sub_mul_deriv_one_sub_cpow_mul_regularizedGaussHypergeometric n a b c hz,
     gaussHypergeometric_def, Gamma_eq_Gamma_add_div_ascPochhammer n c]
@@ -413,7 +401,7 @@ theorem iterate_one_sub_mul_deriv_cpow_mul_one_sub_cpow_mul_gaussHypergeometric 
         (fun t => t ^ (c - 1) * (1 - t) ^ (b - c) * gaussHypergeometric a b c t) z =
       (ascPochhammer ℂ n).eval (c - n) * (z ^ (c - n - 1) * (1 - z) ^ (b - c + n) *
         gaussHypergeometric (a - n) b (c - n) z) := by
-  rw [mul_gaussHypergeometric_eq (fun t => t ^ (c - 1) * (1 - t) ^ (b - c)),
+  rw [mul_gaussHypergeometric_eq (fun t => t ^ (c - 1) * (1 - t) ^ (b - c)) (·),
     TauCeti.iterate_weight_mul_deriv_mul_const_mul (fun t => 1 - t),
     iterate_one_sub_mul_deriv_cpow_mul_one_sub_cpow_mul_regularizedGaussHypergeometric n a b c hz
       hz₁, gaussHypergeometric_def, Gamma_eq_ascPochhammer_mul_Gamma_sub hc]
@@ -422,15 +410,14 @@ theorem iterate_one_sub_mul_deriv_cpow_mul_one_sub_cpow_mul_gaussHypergeometric 
 /-- **DLMF 15.5.9**: `(d/dz)ⁿ (z^{c - 1} (1 - z)^{a + b - c} F(a, b; c; z))
 = (c - n)ₙ z^{c - n - 1} (1 - z)^{a + b - c - n} F(a - n, b - n; c - n; z)`, for `(c - n)ₙ ≠ 0`. -/
 theorem iteratedDeriv_cpow_mul_one_sub_cpow_mul_gaussHypergeometric (n : ℕ) (a b : ℂ)
-    (hc : (ascPochhammer ℂ n).eval (c - n) ≠ 0) (hz : z ∈ slitPlane)
-    (hz₁ : 1 - z ∈ slitPlane) :
+    (hc : (ascPochhammer ℂ n).eval (c - n) ≠ 0) (hz : z ∈ slitPlane) :
     iteratedDeriv n
         (fun t => t ^ (c - 1) * (1 - t) ^ (a + b - c) * gaussHypergeometric a b c t) z =
       (ascPochhammer ℂ n).eval (c - n) * (z ^ (c - n - 1) * (1 - z) ^ (a + b - c - n) *
         gaussHypergeometric (a - n) (b - n) (c - n) z) := by
-  rw [mul_gaussHypergeometric_eq (fun t => t ^ (c - 1) * (1 - t) ^ (a + b - c)),
+  rw [mul_gaussHypergeometric_eq (fun t => t ^ (c - 1) * (1 - t) ^ (a + b - c)) (·),
     iteratedDeriv_const_mul_field,
-    iteratedDeriv_cpow_mul_one_sub_cpow_mul_regularizedGaussHypergeometric n a b c hz hz₁,
+    iteratedDeriv_cpow_mul_one_sub_cpow_mul_regularizedGaussHypergeometric n a b c hz,
     gaussHypergeometric_def, Gamma_eq_ascPochhammer_mul_Gamma_sub hc]
   ring
 

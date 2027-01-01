@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Cotangent
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
+import TauCeti.Analysis.Complex.IntegerCompl
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Basic
 
 /-!
@@ -79,23 +80,15 @@ theorem hasSum_pi_div_two_mul_tanh (y : ℝ) :
     HasSum (fun n : ℕ ↦ 2 * y / (y ^ 2 + (2 * n + 1) ^ 2)) (π / 2 * Real.tanh (π * y / 2)) := by
   rcases eq_or_ne y 0 with rfl | hy
   · simp
-  have hz : (y : ℂ) * I ∈ integerComplement := by
-    rintro ⟨k, hk⟩
-    exact hy (by simpa using congrArg Complex.im hk.symm)
+  have hz : (y : ℂ) * I ∈ integerComplement :=
+    mem_integerComplement_of_im_ne_zero (by simpa using hy)
   have h := (hasSum_cotTerm_two_mul hz).mul_left I
   -- The terms of the odd-pole expansion at `z = i y` are real.
   have hterm (n : ℕ) :
       I * cotTerm (y * I) (2 * n) = ((2 * y / (y ^ 2 + (2 * n + 1) ^ 2) : ℝ) : ℂ) := by
-    have hd : ((y : ℂ) ^ 2 + (2 * n + 1) ^ 2) ≠ 0 := by
-      exact_mod_cast (by positivity : (0 : ℝ) < y ^ 2 + (2 * n + 1) ^ 2).ne'
-    have hmul : (y * I + (2 * n + 1)) * (y * I - (2 * n + 1)) =
-        -((y : ℂ) ^ 2 + (2 * n + 1) ^ 2) := by
-      linear_combination (y : ℂ) ^ 2 * I_sq
-    rw [cotTerm_identity hz]
+    rw [cotTerm_ofReal_mul_I]
     push_cast
-    rw [hmul]
-    field_simp
-    linear_combination -I_sq
+    linear_combination -(2 * y / (y ^ 2 + (2 * n + 1) ^ 2) : ℂ) * I_sq
   simp only [hterm] at h
   rw [← Complex.hasSum_ofReal]
   convert h using 1

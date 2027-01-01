@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.ExteriorPower.Semilinear
-public import TauCeti.RingTheory.Isocrystal.DecentBasis
+public import TauCeti.RingTheory.Isocrystal.DecentBasis.BlockSlopes
 import TauCeti.Algebra.BigOperators.ZPow
+import TauCeti.Data.Rat.NumDenDvd
 
 /-!
-# Newton slopes of exterior powers
+# Newton slopes and block slopes of exterior powers
 
 For a semilinear endomorphism `Φ`, the exterior powers of a decent basis give the weights
 used to compare Newton slopes.
@@ -19,6 +20,9 @@ used to compare Newton slopes.
   `Φ` with respect to a nonzero `π` to its subset sums, with multiplicities.
 * `LinearMap.HasNewtonSlopes.exteriorPower_const` multiplies a constant Newton slope by the
   degree, even when `π = 0`.
+* `LinearMap.HasNewtonSlopes.hasBlockSlopes_exteriorPower`: let `σ` fix `π ≠ 0` and have elements of
+  every minimal period. If `Φ` has constant Newton slope `q` and rank `n` divisible by `q.den`, its
+  `k`-th exterior power is a direct sum of `n.choose k / (k * q).den` blocks of slope `k * q`.
 
 ## References
 
@@ -30,6 +34,8 @@ used to compare Newton slopes.
 -/
 
 public section
+
+open Function
 
 namespace LinearMap.HasNewtonSlopes
 
@@ -77,5 +83,22 @@ theorem exteriorPower_const {q : ℚ} (hw : Φ.HasNewtonSlopes π (fun _ : ι �
     simp
   rw [h, Finset.prod_const, Finset.sum_const, nsmul_eq_mul]
   rw [mul_comm (s.val.card : ℤ), zpow_mul, zpow_natCast]
+
+/-- **Exterior powers of a constant slope map split into equal blocks.** Let `σ` fix `π ≠ 0` and
+have elements of every minimal period `m ≥ 1`. Suppose that `Φ` has constant Newton slope `q` on an
+index set of `n` elements and that `q.den` divides `n`. Then the `k`-th exterior power of `Φ` is a
+direct sum of `n.choose k / (k * q).den` blocks of slope `k * q`. -/
+theorem hasBlockSlopes_exteriorPower [Fintype ι] {q : ℚ}
+    (h : Φ.HasNewtonSlopes π (fun _ : ι ↦ q)) (hπ : π ≠ 0) (hσπ : σ π = π)
+    (hσ : ∀ m ≠ 0, ∃ c, minimalPeriod σ c = m) (hq : q.den ∣ Fintype.card ι) (k : ℕ) :
+    (exteriorPower.semilinearMap k Φ).HasBlockSlopes π
+      (.replicate ((Fintype.card ι).choose k / (k * q).den) (k * q)) := by
+  classical
+  refine (h.exteriorPower_const k).hasBlockSlopes hπ hσπ hσ fun x ↦ ?_
+  obtain rfl | hx := eq_or_ne (k * q) x
+  · rw [Multiset.count_replicate_self, Nat.mul_div_cancel' (Rat.den_natCast_mul_dvd_choose hq k),
+      Finset.filter_true_of_mem fun _ _ ↦ rfl, Finset.card_univ, ← Nat.card_eq_fintype_card,
+      Set.powersetCard.card, Nat.card_eq_fintype_card]
+  · simp [hx, Multiset.count_replicate]
 
 end LinearMap.HasNewtonSlopes

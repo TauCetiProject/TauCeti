@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.ContDiff.UniformFamily
+public import TauCeti.MeasureTheory.Function.Lp.BoundedContinuous
 public import TauCeti.MeasureTheory.Function.Lp.Operator.LpMultiplication
-import Mathlib.Analysis.Calculus.ContDiff.Comp
+import Mathlib.Analysis.Calculus.ContDiff.Operations
 import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.MeasureTheory.Function.Lp.Linfty.Basic
 import TauCeti.MeasureTheory.Function.Lp.Norm
@@ -48,6 +49,11 @@ corresponding statement on bounded continuous functions.
   `z ↦ ∂_y H z (f z)`.
 * `MeasureTheory.Lp.contDiffOn_superpositionTop`: the operator is `C^n` on the ball of radius `r` if
   the family is jointly continuous, uniformly equicontinuous and uniformly `C^n` on `B(0, r)`.
+* `MeasureTheory.Lp.contDiffAt_superpositionTop_add_toLpTop`: for a bounded map `w` and a continuous
+  linear map `e` into the bounded continuous functions, `x ↦ (z ↦ H z (w z + e x z))` is `C^n` with
+  values in `L^∞`, near every `x₀` for which `w + e x₀` lies in the ball. If the family satisfies
+  its bounds on the whole fibre, this holds at every `x`
+  (`MeasureTheory.Lp.contDiff_superpositionTop_add_toLpTop`).
 
 ## References
 
@@ -60,7 +66,8 @@ public section
 noncomputable section
 
 open Function Metric Set TauCeti TopologicalSpace
-open scoped ENNReal Topology
+open BoundedContinuousFunction (coeFn_toLpTop toLpTop)
+open scoped BoundedContinuousFunction ENNReal Topology
 
 namespace MeasureTheory.Lp
 
@@ -283,5 +290,57 @@ theorem contDiffOn_superpositionTop {V : Type u} {Y : Type v} [NormedAddCommGrou
       hH₁.continuousOn_fderiv hH₁.uniformEquicontinuousOn_fderiv hH')
 
 end Regularity
+
+section BoundedContinuous
+
+variable {α : Type*} [TopologicalSpace α] [PseudoMetrizableSpace α] [SecondCountableTopology α]
+  [MeasurableSpace α] [BorelSpace α] {μ : Measure α} {U : Set α} {r C : ℝ} {n : ℕ}
+  {E V Y : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup V]
+  [NormedSpace ℝ V] [NormedAddCommGroup Y] [NormedSpace ℝ Y] {H : α → V → Y} {w : α → V}
+
+/-- **Superposition along an affine family of maps, near a point.** Let the family `H` be jointly
+continuous, bounded, uniformly equicontinuous and uniformly `C^n` on `B(0, r)` for `z` in a set `U`
+of full measure. Let `w` be essentially bounded, and let `e` be a continuous linear map into the
+bounded continuous functions such that `w + e x₀` lies in the ball of radius `r` of `L^∞`. Then the
+superposition operator of `H` along `w + e x` is a `C^n` function of `x` at `x₀`, and for `x` near
+`x₀` it is almost everywhere `z ↦ H z (w z + e x z)`. -/
+theorem contDiffAt_superpositionTop_add_toLpTop (e : E →L[ℝ] (α →ᵇ V)) (hw : MemLp w ∞ μ)
+    (hU : ∀ᵐ z ∂μ, z ∈ U) (hc : ContinuousOn (uncurry H) (U ×ˢ ball 0 r))
+    (hC : ∀ z ∈ U, ∀ y ∈ ball 0 r, ‖H z y‖ ≤ C)
+    (hu : UniformEquicontinuousOn (fun z : U ↦ H z) (ball 0 r))
+    (hH : IsUniformlyContDiffOn n U (ball 0 r) H) {x₀ : E}
+    (hx₀ : hw.toLp w + toLpTop μ ℝ (e x₀) ∈ ball 0 r) :
+    ContDiffAt ℝ n (fun x ↦ superpositionTop H (hw.toLp w + toLpTop μ ℝ (e x))) x₀ ∧
+      ∀ᶠ x in 𝓝 x₀, superpositionTop H (hw.toLp w + toLpTop μ ℝ (e x)) =ᵐ[μ]
+        fun z ↦ H z (w z + e x z) := by
+  have hE : ContDiff ℝ n fun x ↦ hw.toLp w + toLpTop μ ℝ (e x) :=
+    contDiff_const.add (toLpTop μ ℝ ∘L e).contDiff
+  have hb := isOpen_ball.mem_nhds hx₀
+  have hS := (contDiffOn_superpositionTop hU hc hu hH).contDiffAt hb
+  refine ⟨ContDiffAt.comp (g := superpositionTop H) x₀ hS hE.contDiffAt, ?_⟩
+  filter_upwards [hE.continuous.continuousAt.preimage_mem_nhds hb] with x hx
+  filter_upwards [coeFn_superpositionTop (memLp_top_superposition hU hc hC hx),
+    coeFn_add (hw.toLp w) (toLpTop μ ℝ (e x)), hw.coeFn_toLp, coeFn_toLpTop (𝕜 := ℝ) μ (e x)]
+    with z h₁ h₂ h₃ h₄
+  rw [h₁, h₂, Pi.add_apply, h₃, h₄]
+
+/-- **Superposition along an affine family of maps.** Let the family `H` be jointly continuous,
+bounded, uniformly equicontinuous and uniformly `C^n` on the whole fibre for `z` in a set `U` of
+full measure, let `w` be essentially bounded, and let `e` be a continuous linear map into the
+bounded continuous functions. Then the superposition operator of `H` along `w + e x` is a `C^n`
+function of `x`, and it is almost everywhere `z ↦ H z (w z + e x z)`. -/
+theorem contDiff_superpositionTop_add_toLpTop (e : E →L[ℝ] (α →ᵇ V)) (hw : MemLp w ∞ μ)
+    (hU : ∀ᵐ z ∂μ, z ∈ U) (hc : ContinuousOn (uncurry H) (U ×ˢ univ))
+    (hC : ∀ z ∈ U, ∀ y, ‖H z y‖ ≤ C) (hu : UniformEquicontinuousOn (fun z : U ↦ H z) univ)
+    (hH : IsUniformlyContDiffOn n U univ H) :
+    ContDiff ℝ n (fun x ↦ superpositionTop H (hw.toLp w + toLpTop μ ℝ (e x))) ∧
+      ∀ x, superpositionTop H (hw.toLp w + toLpTop μ ℝ (e x)) =ᵐ[μ] fun z ↦ H z (w z + e x z) := by
+  have h (x : E) := contDiffAt_superpositionTop_add_toLpTop (x₀ := x)
+    (r := ‖hw.toLp w + toLpTop μ ℝ (e x)‖ + 1) e hw hU
+    (hc.mono (prod_mono_right (subset_univ _))) (fun z hz y _ ↦ hC z hz y)
+    (hu.mono (subset_univ _)) (hH.mono (subset_univ _)) (by simp)
+  exact ⟨contDiff_iff_contDiffAt.2 fun x ↦ (h x).1, fun x ↦ (h x).2.self_of_nhds⟩
+
+end BoundedContinuous
 
 end MeasureTheory.Lp

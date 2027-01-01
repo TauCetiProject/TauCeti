@@ -104,15 +104,14 @@ theorem tvDist_mixture_eq {a b : I} (ha : (a : ℝ) = 1 / 10) (hb : (b : ℝ) = 
       ((bernoulliMeasure a b unitInterval.half).bind fun q ↦ binomial 4 q) :=
     isProbabilityMeasure_bind hm.aemeasurable (ae_of_all _ fun _ ↦ inferInstance)
   -- the count has the larger mass exactly at `1` and `2`
-  have hset : ({1, 2} : Set ℕ) = (({1, 2} : Finset ℕ) : Set ℕ) := by simp
   rw [map_occurrences_bind_pi_bernoulliMeasure (q := fun q ↦ q) aemeasurable_id,
-    tvDist_eq_two_mul_measureReal_sub_of_forall_singleton_le (by simp) (s := {1, 2}) ?_ ?_,
-    hset, ← sum_measureReal_singleton, ← sum_measureReal_singleton, Finset.sum_pair (by decide),
+    tvDist_eq_two_mul_sum_measureReal_sub_of_forall_singleton_le (by simp) (s := {1, 2}) ?_ ?_,
     Finset.sum_pair (by decide)]
   · simp only [hM, hP]
     norm_num [Nat.choose, Nat.factorial]
     ring
-  · rintro x (rfl | rfl) <;>
+  · intro x hx
+    fin_cases hx <;>
     simp only [hM, hP] <;>
     norm_num [Nat.choose, Nat.factorial] at hlo hhi ⊢ <;> linarith
   · intro x hx

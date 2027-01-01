@@ -10,6 +10,8 @@ public import Mathlib.LinearAlgebra.Alternating.Basic
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.LinearAlgebra.Multilinear.Basic
 import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.Module
+import TauCeti.LinearAlgebra.Alternating.Basic
 import TauCeti.LinearAlgebra.Alternating.LinearDependent
 
 /-!
@@ -42,6 +44,8 @@ map can likewise be read as an `AlternatingMap` on `Fin 2`, and these two readin
   finite sums.
 * The `AlternatingMap.map_vecCons_*` lemmas restate the multilinear ones for the coercion of an
   alternating map, as Mathlib's `AlternatingMap.map_vecCons_add` does for the first argument.
+* `AlternatingMap.map_vecCons_smul_add_smul_add`: an alternating map in two variables on
+  combinations of a pair `p`, `q` and vectors orthogonal to `p` and `q`.
 * `MultilinearMap.ext_vecCons`: two multilinear maps in two variables are equal when they agree on
   all pairs `![x, y]`.
 * `MultilinearMap.isSymm_toBilinMap`: the scalar-valued form is symmetric when `m` is unchanged by
@@ -265,5 +269,17 @@ theorem map_vecCons_sub_right (x y y' : M) : f ![x, y - y'] = f ![x, y] - f ![x,
   f.toMultilinearMap.map_vecCons_sub_right x y y'
 
 end VecConsSub
+
+/-- An alternating map in two variables on combinations of a pair `p`, `q` and vectors `x`, `y`
+orthogonal to `p` and `q`: the coefficients of `p`, `q` contribute their determinant. -/
+theorem map_vecCons_smul_add_smul_add {S M P : Type*} [CommRing S] [AddCommGroup M] [Module S M]
+    [AddCommGroup P] [Module S P] (f : M [⋀^Fin 2]→ₗ[S] P) {p q x y : M} (hpx : f ![p, x] = 0)
+    (hpy : f ![p, y] = 0) (hqx : f ![q, x] = 0) (hqy : f ![q, y] = 0) (a₁ a₂ b₁ b₂ : S) :
+    f ![a₁ • p + a₂ • q + x, b₁ • p + b₂ • q + y] =
+      (a₁ * b₂ - a₂ * b₁) • f ![p, q] + f ![x, y] := by
+  simp only [map_vecCons_add, map_vecCons_smul, map_vecCons_add_right, map_vecCons_smul_right,
+    map_vecCons_self, f.map_vecCons_swap q p, f.map_vecCons_swap x p, f.map_vecCons_swap x q,
+    hpx, hpy, hqx, hqy]
+  module
 
 end AlternatingMap

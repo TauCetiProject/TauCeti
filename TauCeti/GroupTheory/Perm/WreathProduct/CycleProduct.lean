@@ -224,12 +224,14 @@ variable {Λ : Type*} [MulAction D Λ]
 acts on the fibre `{i} × Λ` of the imprimitive action by the cycle product of `w` at `i`. -/
 theorem pow_minimalPeriod_smul (w : WreathProduct D ι) (i : ι) (b : Λ) :
     w ^ minimalPeriod w.right i • (i, b) = (i, cycleProduct w i • b) := by
-  rw [imprimitive_smul, right_pow_minimalPeriod_apply, cycleProduct_def]
+  rw [PermutationWreathProduct.imprimitive_smul, Perm.smul_def, right_pow_minimalPeriod_apply,
+    cycleProduct_def]
 
 /-- The permutation form of `TauCeti.WreathProduct.pow_minimalPeriod_smul`. -/
 theorem imprimitiveToPerm_pow_minimalPeriod_apply (w : WreathProduct D ι) (i : ι) (b : Λ) :
     (imprimitiveToPerm D ι Λ w ^ minimalPeriod w.right i) (i, b) = (i, cycleProduct w i • b) := by
-  rw [← map_pow, imprimitiveToPerm_apply, ← imprimitive_smul, pow_minimalPeriod_smul]
+  simpa only [← map_pow, imprimitiveToPerm_apply, PermutationWreathProduct.imprimitive_smul,
+    Perm.smul_def] using pow_minimalPeriod_smul w i b
 
 variable [Fintype ι] [DecidableEq ι] [Fintype Λ] [DecidableEq Λ]
 
@@ -266,9 +268,7 @@ theorem parts_partition_imprimitiveToPerm {κ : Type*} [Fintype κ] [DecidableEq
     (imprimitiveToPerm (Perm κ) ι κ w).partition.parts =
       ∑ q : orbitRel.Quotient (Subgroup.zpowers w.right) ι,
         (cycleProduct w q.out).partition.parts.map (· * minimalPeriod w.right q.out) := by
-  have htoPerm (g : Perm κ) : toPerm g = g := Equiv.ext fun b ↦ by
-    rw [toPerm_apply, Perm.smul_def]
-  simp only [← fullCycleType_def, fullCycleType_imprimitiveToPerm, htoPerm]
+  simp only [← fullCycleType_def, fullCycleType_imprimitiveToPerm, toPerm_eq_self]
 
 end Imprimitive
 

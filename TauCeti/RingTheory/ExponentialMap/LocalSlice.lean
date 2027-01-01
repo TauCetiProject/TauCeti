@@ -48,6 +48,8 @@ subtracting a multiple of a power of `s` from a multiple of `a`.
 * `TauCeti.ExponentialMap.isLocalSlice_add_iff`, `TauCeti.ExponentialMap.isLocalSlice_mul_iff`:
   adding an invariant, or multiplying by an invariant that is not a zero divisor, does not change
   whether an element is a local slice.
+* `TauCeti.ExponentialMap.IsLocalSlice.isSlice_ringInverse_mul`: a local slice whose leading
+  coefficient is a unit is a slice up to that unit.
 * `TauCeti.ExponentialMap.IsLocalSlice.exists_apply_eq_C_add_map`: `φ s = s + f(t)` for an additive
   polynomial `f` over the invariants.
 * `TauCeti.ExponentialMap.minDegree_eq_one`, `TauCeti.ExponentialMap.exists_minDegree_eq_pow`: the
@@ -231,6 +233,18 @@ vanish. -/
 theorem choose_smul_coeff_add_eq_zero {i j : ℕ} (hi : i ≠ 0) (hj : j ≠ 0) :
     (i + j).choose i • φ.coeff (i + j) s = 0 := by
   rw [← coeff_coeff, mem_invariants_iff_coeff.1 (hs.coeff_mem_invariants hj) i hi]
+
+/-- If the leading coefficient of a local slice `s` is a unit, then dividing `s` by its leading
+coefficient gives a slice. -/
+theorem isSlice_ringInverse_mul (hc : IsUnit (φ.leadingCoeff s)) :
+    φ.IsSlice (Ring.inverse (φ.leadingCoeff s) * s) := by
+  have hu : Ring.inverse (φ.leadingCoeff s) ∈ φ.invariants := by
+    obtain ⟨u, hu⟩ := hc
+    rw [← hu, Ring.inverse_unit]
+    exact mem_invariants_of_mul_eq_one (hu ▸ φ.leadingCoeff_mem_invariants s) u.mul_inv
+  have hu' : Ring.inverse (φ.leadingCoeff s) ∈ A⁰ := hc.ringInverse.mem_nonZeroDivisors
+  exact ⟨(isLocalSlice_mul_iff hu hu').2 hs, by
+    rw [leadingCoeff_mul_of_mem_invariants hu hu', Ring.inverse_mul_cancel _ hc]⟩
 
 end IsLocalSlice
 

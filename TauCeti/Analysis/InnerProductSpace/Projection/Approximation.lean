@@ -42,6 +42,8 @@ to the Wiener chaoses.
   of `S`.
 * `OrthogonalFamily.hasSum_starProjection`: for an orthogonal family of subspaces `V i`, every
   vector in the closure of their span is the sum of its projections onto the `V i`.
+* `OrthogonalFamily.starProjection_eq_of_hasSum`: if `x` is the sum of vectors `f i ∈ V i`, then
+  `f i` is the projection of `x` onto `V i`.
 * `OrthogonalFamily.sum_norm_sq_starProjection_le` and
   `OrthogonalFamily.summable_norm_sq_starProjection`: Bessel's inequality for the projections of
   any vector onto an orthogonal family of subspaces.
@@ -159,6 +161,18 @@ theorem _root_.OrthogonalFamily.hasSum_starProjection {V : ι → Submodule 𝕜
   rw [dist_eq_norm] at hxa
   rw [dist_eq_norm, norm_sub_rev]
   nlinarith [norm_nonneg (x - y), norm_nonneg (x - a), sq_nonneg ‖y - a‖]
+
+/-- **Uniqueness of the expansion along an orthogonal family of subspaces.** If the subspaces `V i`
+are mutually orthogonal and `x` is the sum of vectors `f i ∈ V i`, then `f i` is the projection of
+`x` onto `V i`. -/
+theorem _root_.OrthogonalFamily.starProjection_eq_of_hasSum {V : ι → Submodule 𝕜 E}
+    (hV : OrthogonalFamily 𝕜 (fun i ↦ V i) fun i ↦ (V i).subtypeₗᵢ) {f : ι → E}
+    (hf : ∀ i, f i ∈ V i) {x : E} (hx : HasSum f x) (i : ι) [(V i).HasOrthogonalProjection] :
+    (V i).starProjection x = f i := by
+  refine (hx.mapL (V i).starProjection).unique ?_
+  rw [← starProjection_eq_self_iff.2 (hf i)]
+  refine hasSum_single i fun j hj ↦ (starProjection_apply_eq_zero_iff _).2 ?_
+  exact (hV.isOrtho hj).le (hf j)
 
 /-- **Bessel's inequality for an orthogonal family of subspaces**, for finite sums: the squared
 norms of the projections of `x` onto finitely many members add up to at most `‖x‖²`. -/
