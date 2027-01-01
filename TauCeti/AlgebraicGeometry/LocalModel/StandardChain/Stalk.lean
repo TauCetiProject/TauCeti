@@ -43,7 +43,8 @@ variable {h r : ℕ} {K : Type u} [CommRing K]
 
 /-- Every local ring of a pivot chart is a localization of the block on `h` coordinates
 with the same parameter. -/
-theorem exists_localization_atPrime_standardChainChartRing {s : Fin h → Fin r} {κ : Fin r → Fin h}
+theorem exists_algEquiv_localization_atPrime_standardChainChartRing
+    {s : Fin h → Fin r} {κ : Fin r → Fin h}
     {π : K} (hκ : IsStandardChainPivot s κ) (x : PrimeSpectrum (StandardChainChartRing π s κ)) :
     ∃ p : PrimeSpectrum (PolystableBlock K (Fin h) π),
       Nonempty (Localization.AtPrime x.asIdeal ≃ₐ[K] Localization.AtPrime p.asIdeal) := by
@@ -70,7 +71,7 @@ theorem exists_localization_atPrime_standardChainChartRing {s : Fin h → Fin r}
   | inr hr =>
     obtain ⟨i⟩ := hr
     have : Nonempty {i : Fin r // s (κ i) = i} := ⟨⟨s (κ i), congrArg s (hκ.apply_step i)⟩⟩
-    obtain ⟨p, ⟨g⟩⟩ := PolystableBlock.exists_localization_atPrime_mvPolynomial e y
+    obtain ⟨p, ⟨g⟩⟩ := PolystableBlock.exists_algEquiv_localization_atPrime_mvPolynomial e y
     exact ⟨p, ⟨(Localization.localAlgEquiv y.asIdeal x.asIdeal f rfl).symm.trans g⟩⟩
 
 variable [NeZero r] {a : Fin r → Fin h} {O : Type u} [CommRing O] {π : O}
@@ -103,7 +104,7 @@ theorem exists_stalk_algEquiv_of_isPullback_standardChainScheme_one
     StructureSheaf.isLocalization_atPrime_stalk_Spec (.of A) y
   let g := IsLocalization.algEquiv z.asIdeal.primeCompl
     ((Spec (.of A)).presheaf.stalk y) (Localization.AtPrime z.asIdeal)
-  obtain ⟨p, ⟨b⟩⟩ := exists_localization_atPrime_standardChainChartRing hκ y
+  obtain ⟨p, ⟨b⟩⟩ := exists_algEquiv_localization_atPrime_standardChainChartRing hκ y
   let d := AlgEquiv.ofBijective (c.left.stalkAlgHom K hy)
     (c.left.stalkAlgHom_bijective K hy)
   exact ⟨p, ⟨(e.hom.stalkAlgEquivOfIsOpenImmersion K x).symm.trans <|

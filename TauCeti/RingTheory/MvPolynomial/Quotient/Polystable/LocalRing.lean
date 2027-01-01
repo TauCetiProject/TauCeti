@@ -63,7 +63,7 @@ private theorem exists_equiv_quotient_mul_prod_X (e : ι ≃ τ ⊕ σ) (ϖ : R)
 attribute [local instance] MvPolynomial.algebraMvPolynomial
 
 /-- Rescaling one coordinate by a unit inserts that factor into the product relation. -/
-private theorem exists_localization_atPrime_of_notMem [Nonempty σ] (ϖ : R)
+private theorem exists_algEquiv_localization_atPrime_of_notMem [Nonempty σ] (ϖ : R)
     (x : PrimeSpectrum (PolystableBlock R σ ϖ)) (u : R) (hu : u ∉ x.asIdeal.under R) :
     ∃ y : PrimeSpectrum (MvPolynomial σ R ⧸ Ideal.span {C u * ∏ i, X i - C ϖ}),
       Nonempty (Localization.AtPrime x.asIdeal ≃ₐ[R] Localization.AtPrime y.asIdeal) := by
@@ -99,7 +99,7 @@ private theorem exists_localization_atPrime_of_notMem [Nonempty σ] (ϖ : R)
 Every localization of `(R[Xᵢ]/(∏ Xᵢ - ϖ))[Yⱼ]` at a prime is isomorphic over `R` to a
 localization of the block with parameter `ϖ` on all the variables at a prime. The indexing
 equivalence allows the variables to be numbered independently of the two groups. -/
-theorem exists_localization_atPrime_mvPolynomial [Nonempty σ] (e : ι ≃ τ ⊕ σ) {ϖ : R}
+theorem exists_algEquiv_localization_atPrime_mvPolynomial [Nonempty σ] (e : ι ≃ τ ⊕ σ) {ϖ : R}
     (x : PrimeSpectrum (MvPolynomial τ (PolystableBlock R σ ϖ))) :
     ∃ y : PrimeSpectrum (PolystableBlock R ι ϖ),
       Nonempty (Localization.AtPrime x.asIdeal ≃ₐ[R] Localization.AtPrime y.asIdeal) := by
@@ -112,7 +112,7 @@ theorem exists_localization_atPrime_mvPolynomial [Nonempty σ] (e : ι ≃ τ �
       (quotientMapCEquiv τ I (.refl))
   let z := PrimeSpectrum.comap F.toRingHom x
   obtain ⟨u, hu, ⟨G⟩⟩ := exists_equiv_quotient_mul_prod_X e ϖ (z.asIdeal.under (MvPolynomial τ R))
-  obtain ⟨w, ⟨g⟩⟩ := exists_localization_atPrime_of_notMem (C ϖ) z u hu
+  obtain ⟨w, ⟨g⟩⟩ := exists_algEquiv_localization_atPrime_of_notMem (C ϖ) z u hu
   let y := PrimeSpectrum.comap G.toRingHom w
   exact ⟨y, ⟨(Localization.localAlgEquiv z.asIdeal x.asIdeal F rfl).symm.trans <|
     (g.restrictScalars R).trans (Localization.localAlgEquiv y.asIdeal w.asIdeal G rfl).symm⟩⟩
