@@ -56,6 +56,8 @@ and ambient commutators `e * a - a * e → 0` for every `a : A`.
   finite-set criterion.
 * `TwoSidedIdeal.exists_isQuasicentralApproximateUnit_iff_exists_seq`: characterization of the
   existence of a sequential quasicentral approximate unit in separable spaces.
+* `TwoSidedIdeal.exists_seq_monotone_of_forall_exists_ge`: recursive choice of a monotone sequence
+  of positive strict contractions of an ideal.
 
 ## References
 
@@ -562,6 +564,23 @@ theorem exists_isQuasicentralApproximateUnit_iff_exists_seq {A : Type*} [NonUnit
     exact (eventually_gt_atTop k).mono fun n hkn =>
       ((mem_quasicentralSet_iff.mp (hu n)).2.2.2.2 _
         (Finset.mem_image.mpr ⟨k, Finset.mem_range.mpr hkn, rfl⟩)).le
+
+/-- Recursive choice of positive strict contractions in a two-sided ideal `I`: if above every
+positive strict contraction of `I` there is another one satisfying `P n`, then there is a monotone
+sequence `v` of them, starting at zero, with `P n (v (n + 1))` for every `n`. -/
+theorem exists_seq_monotone_of_forall_exists_ge {A : Type*} [NonUnitalSeminormedRing A]
+    [Preorder A] (I : TwoSidedIdeal A) {P : ℕ → A → Prop}
+    (h : ∀ n, ∀ p ∈ I, 0 ≤ p → ‖p‖ < 1 → ∃ e ∈ I, p ≤ e ∧ ‖e‖ < 1 ∧ P n e) :
+    ∃ v : ℕ → A, v 0 = 0 ∧ (∀ n, v n ∈ I ∧ 0 ≤ v n ∧ ‖v n‖ < 1) ∧ Monotone v ∧
+      ∀ n, P n (v (n + 1)) := by
+  let V := {w : A // w ∈ I ∧ 0 ≤ w ∧ ‖w‖ < 1}
+  have hstep : ∀ (n : ℕ) (p : V), ∃ w : V, p.val ≤ w.val ∧ P n w.val := fun n p => by
+    obtain ⟨e, heI, hle, he₁, hP⟩ := h n p.val p.property.1 p.property.2.1 p.property.2.2
+    exact ⟨⟨e, heI, p.property.2.1.trans hle, he₁⟩, hle, hP⟩
+  choose next hmono hP using hstep
+  let seq : ℕ → V := Nat.rec ⟨0, I.zero_mem, le_rfl, by simp⟩ next
+  exact ⟨fun n => (seq n).val, rfl, fun n => (seq n).property,
+    monotone_nat_of_le_succ fun n => hmono n (seq n), fun n => hP n (seq n)⟩
 
 end Sequential
 
