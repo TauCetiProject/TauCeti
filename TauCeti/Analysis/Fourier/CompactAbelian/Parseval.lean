@@ -14,6 +14,7 @@ public import TauCeti.Topology.Algebra.PontryaginDual.AddChar
 import Mathlib.MeasureTheory.Function.ContinuousMapDense
 import TauCeti.Analysis.Fourier.CompactAbelian
 import TauCeti.Analysis.Fourier.Pontryagin.ClosedSubgroup
+import TauCeti.MeasureTheory.Function.AEEqOfIntegral.Continuous
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
@@ -38,6 +39,8 @@ of two square-integrable functions the Fourier series converges absolutely, and 
 
 * `TauCeti.exists_continuousAddChars_apply_ne_one`: continuous characters separate points.
 * `TauCeti.dense_span_continuousAddChars`: trigonometric polynomials are dense in `C(G, ℂ)`.
+* `TauCeti.ae_eq_of_forall_cft_eq`: integrable functions with the same Fourier coefficients agree
+  almost everywhere.
 * `TauCeti.sum_norm_cft_sq_le`: Bessel's inequality, which does not need `G` to be Hausdorff.
 * `TauCeti.hasSum_norm_cft_sq`: **Parseval's identity** `∑ ψ, ‖cft f μ ψ‖² = ∫ ‖f‖²`, with the
   polarised form `TauCeti.hasSum_cft_mul_conj_cft`.
@@ -131,6 +134,31 @@ theorem sum_norm_cft_sq_le {f : G → ℂ} (hf : MemLp f 2 μ) (s : Finset (cont
 
 end Bessel
 
+section Uniqueness
+
+variable [IsTopologicalAddGroup G] [T2Space G] {μ : Measure G} [μ.Regular] {f g : G → ℂ}
+
+/-- **Uniqueness of Fourier coefficients**: integrable functions on a compact Hausdorff abelian
+group with the same Fourier coefficients agree almost everywhere. This holds for every regular
+measure, in particular for every Haar measure. -/
+theorem ae_eq_of_forall_cft_eq (hf : Integrable f μ) (hg : Integrable g μ)
+    (h : ∀ ψ : AddChar G Circle, Continuous ψ → cft f μ ψ = cft g μ ψ) : f =ᵐ[μ] g := by
+  rw [← sub_ae_eq_zero]
+  refine (hf.sub hg).ae_eq_zero_of_forall_integral_hasCompactSupport_smul_eq_zero fun φ hφ _ ↦ ?_
+  -- The integral of `f - g` against a character `ψ` is its Fourier coefficient at `ψ⁻¹`.
+  have hψ (ψ : continuousAddChars G) : ∫ x, ((ψ : AddChar G Circle) x : ℂ) • (f - g) x ∂μ = 0 := by
+    have hc := continuous_coe_continuousAddChars ψ⁻¹
+    have h_sub := cft_sub hf hg (continuous_subtypeVal.comp hc).aestronglyMeasurable
+    rw [h _ hc, sub_self, cft_def] at h_sub
+    simpa only [Subgroup.coe_inv, AddChar.inv_apply', Circle.coe_inv_eq_conj, Complex.conj_conj,
+      smul_eq_mul, mul_comm] using h_sub
+  simpa [Complex.coe_smul] using (hf.sub hg).integral_smul_eq_zero_of_span_closure_eq_top
+    continuous_id (Submodule.dense_iff_topologicalClosure_eq_top.1 dense_span_continuousAddChars)
+    (forall_mem_range.2 fun ψ ↦ by simpa using hψ ψ)
+    ⟨fun x ↦ (φ x : ℂ), Complex.continuous_ofReal.comp hφ⟩
+
+end Uniqueness
+
 variable [IsTopologicalAddGroup G] [T2Space G] (μ : Measure G) [μ.IsAddHaarMeasure]
   [IsProbabilityMeasure μ]
 
@@ -193,14 +221,6 @@ theorem hasSum_cft_smul_toLp (hf : MemLp f 2 μ) :
       (hf.toLp f) := by
   simpa only [addCharHilbertBasis_apply, addCharHilbertBasis_repr_apply,
     cft_congr_ae hf.coeFn_toLp] using (addCharHilbertBasis μ).hasSum_repr (hf.toLp f)
-
-/-- **Uniqueness**: square-integrable functions with the same Fourier coefficients agree almost
-everywhere. -/
-theorem ae_eq_of_forall_cft_eq (hf : MemLp f 2 μ) (hg : MemLp g 2 μ)
-    (h : ∀ ψ : AddChar G Circle, Continuous ψ → cft f μ ψ = cft g μ ψ) : f =ᵐ[μ] g := by
-  rw [← MemLp.toLp_eq_toLp_iff hf hg]
-  refine (hasSum_cft_smul_toLp hf).unique ?_
-  simpa only [h _ (continuous_coe_continuousAddChars _)] using hasSum_cft_smul_toLp hg
 
 /-- **Fourier inversion for convolutions**: for square-integrable `u` and `v` on a compact abelian
 group, the Fourier series `∑ ψ, cft u ψ * cft v ψ * ψ x` of the convolution `u ⋆ v` converges
