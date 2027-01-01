@@ -7,7 +7,6 @@ module
 
 public import TauCeti.GroupTheory.GeneratingVector.Braid
 import Mathlib.Data.Fin.Tuple.Sort
-import TauCeti.GroupTheory.GeneratingVector.SurfaceKernel
 
 /-!
 # Quotients of an action
@@ -193,7 +192,7 @@ theorem quotientSignature_eq_of_braidEquiv (q : G →* H) {v w : GenVector G σ}
 quotient signature of `v` along `q ∘ e`. -/
 @[simp]
 theorem quotientSignature_map (q : K →* H) (e : G ≃* K) (v : GenVector G σ) :
-    (v.map e).quotientSignature q = v.quotientSignature (q.comp e.toMonoidHom) :=
+    (v.map e).quotientSignature q = v.quotientSignature (q.comp (e : G →* K)) :=
   Signature.ext (by simp) (by simp [map_c])
 
 /-! ### The branch entries of the quotient -/
@@ -372,12 +371,6 @@ end quotient
 /-- Projecting to the trivial group deletes every branch point. -/
 example (v : GenVector G σ) : (v.quotientSignature (1 : G →* Unit)).r = 0 :=
   (r_quotientSignature_eq_zero_iff _ v).2 fun _ ↦ rfl
-
-/-- The preimage of a subgroup of a finite group under a surface-kernel epimorphism has finite
-index in the signature group. For a hyperbolic signature this preimage is the Fuchsian group
-uniformizing the intermediate quotient. -/
-example [Finite G] (φ : SurfaceKernelHom G σ) (N : Subgroup G) : (N.comap φ.val).FiniteIndex :=
-  inferInstance
 
 /-- **Sorting must use Hurwitz moves.** In `S₃` with `a = (0 1)`, `b = (1 2)` and `z = (0 2 1)`,
 the tuple `(b, z, a, b, b)` has product `1`, while its plain sorting by orders `(b, a, b, b, z)` has
