@@ -47,6 +47,8 @@ reflection once the finite index and square inclusion are known.
 * `Subgroup.IsHeckeFunction.isFiniteRelIndex_of_ne_zero` shows that if a Hecke function is
   nonzero at `g`, then `K ∩ g K g⁻¹` has finite index in `K`.
 * `Subgroup.HeckeFunctionAlgebra.indicatorDoubleCoset_one`: the indicator of `K 1 K` is the unit.
+* `Subgroup.HeckeFunctionAlgebra.indicatorDoubleCoset_mul_indicatorDoubleCoset_of_mem_normalizer`:
+  `1_{K z K} * 1_{K g K} = 1_{K z g K}` if `z` normalizes `K`.
 * `Subgroup.HeckeFunctionAlgebra.finsum_indicatorDoubleCoset_out`: the sum of `1_{K g K}` over
   `G ⧸ K` is the number of left cosets of `K` in `K g K`.
 * `Subgroup.HeckeFunctionAlgebra.support_indicatorDoubleCoset_subset`,
@@ -180,6 +182,24 @@ theorem indicatorDoubleCoset_mul_apply_of_isCosetSystem {g : G}
   have hmem : b c * k ∈ doubleCoset g (K : Set G) K :=
     (mul_mem_doubleCoset_iff_right hk).mpr (hb.mem_doubleCoset c)
   simp [coe_indicatorDoubleCoset, hbk, hmem, mul_assoc, f.isHeckeFunction.mul_left _ (K.inv_mem hk)]
+
+/-- If `z` normalizes `K`, the product of the indicator functions of `K z K = z K` and of `K g K` is
+the indicator function of `K z g K = z K g K`. -/
+theorem indicatorDoubleCoset_mul_indicatorDoubleCoset_of_mem_normalizer {z g : G}
+    (hz : z ∈ normalizer (K : Set G)) [(ConjAct.toConjAct z • K).IsFiniteRelIndex K]
+    [(ConjAct.toConjAct g • K).IsFiniteRelIndex K]
+    [(ConjAct.toConjAct (z * g) • K).IsFiniteRelIndex K] :
+    indicatorDoubleCoset K A z * indicatorDoubleCoset K A g = indicatorDoubleCoset K A (z * g) := by
+  have hsys : IsCosetSystem K K z fun _ : Unit ↦ z := by
+    simpa using (isCosetSystem_one K).mul_left_of_mem_normalizer hz
+  ext x
+  have hmem : z⁻¹ * x ∈ doubleCoset g (K : Set G) K ↔ x ∈ doubleCoset (z * g) (K : Set G) K := by
+    have h := isCosetSystem_out_mul K K g
+    rw [← h.iUnion_smul_eq, ← (h.mul_left_of_mem_normalizer hz).iUnion_smul_eq]
+    simp only [Set.mem_iUnion, mem_leftCoset_iff, _root_.mul_inv_rev, mul_assoc]
+  rw [indicatorDoubleCoset_mul_apply_of_isCosetSystem hsys, finsum_unique,
+    coe_indicatorDoubleCoset, coe_indicatorDoubleCoset]
+  exact Set.indicator_eq_indicator hmem rfl
 
 /-- For a finite coset system of `D = K g K`, assume `D` is disjoint from `K` and
 `D² ⊆ K ∪ D`. At any `x ∈ D`, the sum of the indicator on the inverse translates of `x`

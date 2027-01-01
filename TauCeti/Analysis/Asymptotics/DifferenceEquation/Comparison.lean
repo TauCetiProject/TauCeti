@@ -30,6 +30,8 @@ proportional.
 * `TauCeti.isBigO_div_pow_of_tendsto_div`: if `‖g n‖ ≤ γ` for large `n` and `w` is a solution
   with `rⁿ = O(w n)` where `γ < r²`, then every solution `v` with `v / w → 0` satisfies
   `v / w = O((γ / r²)ⁿ)`.
+* `TauCeti.casoratian_eq_zero_of_isLittleO_pow`: if `‖g n‖ ≥ γ > 0` for `n ≥ n₁` and the
+  Casoratian of two solutions is `o(γⁿ)`, then it vanishes for `n ≥ n₁`.
 * `TauCeti.exists_eventuallyEq_const_mul_of_isBigO_pow`: if `‖g n‖ ≥ γ` for large `n`, a solution
   that is `O(rⁿ)` with `r ^ 2 < γ` is, for large `n`, a constant multiple of any eventually nonzero
   solution of the same size.
@@ -110,6 +112,36 @@ theorem isBigO_div_pow_of_tendsto_div {𝕜 : Type*} [NormedField 𝕜] {f g w v
 
 /-! ### Small solutions are proportional -/
 
+/-- **A small Casoratian vanishes.** Let `w` and `v` be solutions of
+`y (n + 2) + f n * y (n + 1) + g n * y n = 0` for `n ≥ n₁`, where `‖g n‖ ≥ γ > 0`. If the Casoratian
+`w n * v (n + 1) - w (n + 1) * v n` is `o(γ ^ n)`, then it is zero for all `n ≥ n₁`: it is
+multiplied by `g n` at each step, so otherwise it would be at least of the order `γ ^ n`. -/
+theorem casoratian_eq_zero_of_isLittleO_pow {𝕜 : Type*} [NormedField 𝕜] {f g w v : ℕ → 𝕜} {γ : ℝ}
+    {n₁ : ℕ} (hγ0 : 0 < γ) (hgγ : ∀ n, n₁ ≤ n → γ ≤ ‖g n‖)
+    (hw : ∀ n, n₁ ≤ n → w (n + 2) + f n * w (n + 1) + g n * w n = 0)
+    (hv : ∀ n, n₁ ≤ n → v (n + 2) + f n * v (n + 1) + g n * v n = 0)
+    (ho : (fun n ↦ w n * v (n + 1) - w (n + 1) * v n) =o[atTop] fun n ↦ γ ^ n) {n : ℕ}
+    (hn : n₁ ≤ n) : w n * v (n + 1) - w (n + 1) * v n = 0 := by
+  set C : ℕ → 𝕜 := fun n ↦ w n * v (n + 1) - w (n + 1) * v n
+  have hCgrowth (k : ℕ) : γ ^ k * ‖C n‖ ≤ ‖C (n + k)‖ := by
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      have hCrec : C (n + k + 1) = g (n + k) * C (n + k) :=
+        casoratian_add_one_of_difference_eq_zero (hw _ (by omega)) (hv _ (by omega))
+      rw [← add_assoc, hCrec, norm_mul, pow_succ, mul_right_comm, mul_comm ‖g _‖]
+      exact mul_le_mul ih (hgγ (n + k) (by omega)) hγ0.le (norm_nonneg _)
+  by_contra hne
+  have hpos : 0 < ‖C n‖ := norm_pos_iff.2 hne
+  -- otherwise `γ ^ m = O(C m)`, against `C = o(γ ^ m)`
+  have hO : (fun m ↦ γ ^ m) =O[atTop] C := by
+    refine IsBigO.of_bound (γ ^ n / ‖C n‖) ?_
+    filter_upwards [eventually_ge_atTop n] with m hm
+    obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hm
+    rw [Real.norm_of_nonneg (by positivity), pow_add, div_mul_eq_mul_div, le_div_iff₀ hpos]
+    exact (mul_le_mul_of_nonneg_left (hCgrowth k) (by positivity)).trans_eq' (by ring)
+  exact isLittleO_irrefl (.of_forall fun m ↦ (pow_pos hγ0 m).ne') (hO.trans_isLittleO ho)
+
 /-- **Small solutions are proportional.** Let `‖g n‖ ≥ γ` for large `n` and let `w₁` and `w` be
 solutions of `w (n + 2) + f n * w (n + 1) + g n * w n = 0` for large `n`, both `O(r ^ n)` with
 `r ^ 2 < γ`. If `w₁` is eventually nonzero, then `w` is eventually a constant multiple of `w₁`.
@@ -136,28 +168,9 @@ theorem exists_eventuallyEq_const_mul_of_isBigO_pow {𝕜 : Type*} [NormedField 
     have hCO : C =O[atTop] fun n ↦ (r ^ 2) ^ n :=
       ((hw₁r.mul (hshift hwr)).sub ((hshift hw₁r).mul hwr)).congr_right fun n ↦ by ring
     exact hCO.trans_isLittleO (isLittleO_pow_pow_of_lt_left (sq_nonneg r) hrγ)
-  -- beyond `n₁` the Casoratian is multiplied by `g n` with `‖g n‖ ≥ γ`
   obtain ⟨n₁, hn₁⟩ := eventually_atTop.1 (hw₁.and (hw.and hgγ))
-  have hCrec (n : ℕ) (hn : n₁ ≤ n) : C (n + 1) = g n * C n :=
-    casoratian_add_one_of_difference_eq_zero (hn₁ n hn).1 (hn₁ n hn).2.1
-  have hCgrowth (n : ℕ) (hn : n₁ ≤ n) (k : ℕ) : γ ^ k * ‖C n‖ ≤ ‖C (n + k)‖ := by
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      rw [← add_assoc, hCrec _ (by omega), norm_mul, pow_succ, mul_right_comm, mul_comm ‖g _‖]
-      exact mul_le_mul ih (hn₁ (n + k) (by omega)).2.2 hγ0.le (norm_nonneg _)
-  have hCzero (n : ℕ) (hn : n₁ ≤ n) : C n = 0 := by
-    by_contra hne
-    have hpos : 0 < ‖C n‖ := norm_pos_iff.2 hne
-    -- otherwise `γ ^ m = O(C m)`, against `C = o(γ ^ m)`
-    have hO : (fun m ↦ γ ^ m) =O[atTop] C := by
-      refine IsBigO.of_bound (γ ^ n / ‖C n‖) ?_
-      filter_upwards [eventually_ge_atTop n] with m hm
-      obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hm
-      rw [Real.norm_of_nonneg (by positivity), pow_add, div_mul_eq_mul_div, le_div_iff₀ hpos]
-      exact (mul_le_mul_of_nonneg_left (hCgrowth n hn k) (by positivity)).trans_eq' (by ring)
-    exact isLittleO_irrefl (.of_forall fun m ↦ (pow_pos hγ0 m).ne') (hO.trans_isLittleO hCo)
-  exact exists_eventuallyEq_const_mul_of_casoratian hw₁0
-    (eventually_atTop.2 ⟨n₁, hCzero⟩)
+  exact exists_eventuallyEq_const_mul_of_casoratian hw₁0 <| eventually_atTop.2 ⟨n₁, fun n hn ↦
+    casoratian_eq_zero_of_isLittleO_pow hγ0 (fun n hn ↦ (hn₁ n hn).2.2) (fun n hn ↦ (hn₁ n hn).1)
+      (fun n hn ↦ (hn₁ n hn).2.1) hCo hn⟩
 
 end TauCeti

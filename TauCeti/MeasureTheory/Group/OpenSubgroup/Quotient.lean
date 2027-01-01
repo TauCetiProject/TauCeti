@@ -26,6 +26,8 @@ countable (`QuotientGroup.countable_of_isOpen`), and the pushforward of `μ` alo
   multiplication by `J`) reduce to `μ J * ∑' q : G ⧸ J, f q`
   (`MeasureTheory.lintegral_comp_quotientGroup_mk_of_isOpen`,
   `MeasureTheory.lintegral_eq_mul_tsum_quotientGroup_of_isOpen`).
+* For a measurable subgroup `J` of any group, `μ J * ∑' q : G ⧸ J, f q` is at most the integral
+  (`MeasureTheory.mul_tsum_le_lintegral_comp_quotientGroup_mk`).
 * When `μ J ≠ 0` and `μ J ≠ ⊤`, integrability of `f ∘ QuotientGroup.mk` is equivalent to
   summability of `q ↦ ‖f q‖` (`MeasureTheory.integrable_comp_quotientGroup_mk_iff`).
 * Bochner integrals into any real normed space reduce to `μ.real J • ∫ q, f q ∂Measure.count`
@@ -80,7 +82,54 @@ theorem measurable_quotientGroup_mk_of_isOpen (hJ : IsOpen (J : Set G))
   have : DiscreteTopology (G ⧸ J) := QuotientGroup.discreteTopology hJ
   exact fun s _ ↦ ((isOpen_discrete s).preimage QuotientGroup.continuous_mk).measurableSet
 
-variable [SeparableSpace G] [MeasurableMul G]
+variable [MeasurableMul G]
+
+omit [TopologicalSpace G] [SeparatelyContinuousMul G] [MeasurableSpace G] [OpensMeasurableSpace G]
+  [MeasurableMul G] in
+/-- The fibre of `G → G ⧸ J` over the coset of `a` is the preimage of `J` under left multiplication
+by `a⁻¹`. -/
+@[to_additive /-- The fibre of `G → G ⧸ J` over the coset of `a` is the preimage of `J` under left
+addition of `-a`. -/]
+private theorem preimage_quotientGroup_mk_singleton (a : G) :
+    (QuotientGroup.mk : G → G ⧸ J) ⁻¹' {(a : G ⧸ J)} = (fun y : G ↦ a⁻¹ * y) ⁻¹' J :=
+  Set.ext fun y ↦ by simp [eq_comm (b := (a : G ⧸ J)), QuotientGroup.eq]
+
+omit [TopologicalSpace G] [SeparatelyContinuousMul G] [OpensMeasurableSpace G] in
+/-- The left cosets of a subgroup `J` all have the measure of `J`, for a left-invariant measure. -/
+@[to_additive /-- The left cosets of an additive subgroup `J` all have the measure of `J`, for a
+left-invariant measure. -/]
+theorem measure_preimage_quotientGroup_mk_singleton (μ : Measure G) [μ.IsMulLeftInvariant]
+    (q : G ⧸ J) : μ ((QuotientGroup.mk : G → G ⧸ J) ⁻¹' {q}) = μ J := by
+  obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective q
+  rw [preimage_quotientGroup_mk_singleton, measure_preimage_mul]
+
+omit [TopologicalSpace G] [SeparatelyContinuousMul G] [OpensMeasurableSpace G] in
+/-- For a measurable subgroup `J`, which may have uncountably many cosets, `μ J * ∑' q : G ⧸ J, f q`
+is at most the Lebesgue integral over `G` of the function induced by `f`. If `J` is an open subgroup
+of a separable group, the two are equal
+(`MeasureTheory.lintegral_comp_quotientGroup_mk_of_isOpen`). -/
+@[to_additive /-- For a measurable additive subgroup `J`, which may have uncountably many cosets,
+`μ J * ∑' q : G ⧸ J, f q` is at most the Lebesgue integral over `G` of the function induced by `f`.
+If `J` is an open subgroup of a separable group, the two are equal
+(`MeasureTheory.lintegral_comp_quotientAddGroup_mk_of_isOpen`). -/]
+theorem mul_tsum_le_lintegral_comp_quotientGroup_mk (μ : Measure G) [μ.IsMulLeftInvariant]
+    (hJ : MeasurableSet (J : Set G)) (f : G ⧸ J → ℝ≥0∞) :
+    μ J * ∑' q : G ⧸ J, f q ≤ ∫⁻ y : G, f (y : G ⧸ J) ∂μ := by
+  have hmeas (q : G ⧸ J) : MeasurableSet ((QuotientGroup.mk : G → G ⧸ J) ⁻¹' {q}) := by
+    obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective q
+    exact preimage_quotientGroup_mk_singleton a ▸ measurable_const_mul a⁻¹ hJ
+  have hq (q : G ⧸ J) : ∫⁻ y in (QuotientGroup.mk : G → G ⧸ J) ⁻¹' {q}, f (y : G ⧸ J) ∂μ =
+      μ J * f q := by
+    rw [setLIntegral_congr_fun (g := fun _ ↦ f q) (hmeas q) fun y hy ↦ congrArg f hy,
+      setLIntegral_const, measure_preimage_quotientGroup_mk_singleton, mul_comm]
+  rw [← ENNReal.tsum_mul_left, tsum_eq_iSup_sum]
+  refine iSup_le fun s ↦ ?_
+  simp_rw [← hq]
+  rw [← lintegral_biUnion_finset (fun q _ q' _ h ↦ Disjoint.preimage _ (by simpa using h))
+    fun q _ ↦ hmeas q]
+  exact setLIntegral_le_lintegral _ _
+
+variable [SeparableSpace G]
 
 /-- Pushing forward a left-invariant measure `μ` on a separable group with separately continuous
 multiplication along the quotient map `G → G ⧸ J` by an open subgroup `J` yields
@@ -95,11 +144,9 @@ theorem Measure.map_quotientGroup_mk_of_isOpen (μ : Measure G) [μ.IsMulLeftInv
   have hmk : Measurable (QuotientGroup.mk : G → G ⧸ J) :=
     measurable_quotientGroup_mk_of_isOpen hJ
   refine Measure.ext_of_singleton fun q ↦ ?_
-  obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective q
-  have hcoset : (QuotientGroup.mk : G → G ⧸ J) ⁻¹' {(a : G ⧸ J)} = (fun y : G ↦ a⁻¹ * y) ⁻¹' J :=
-    Set.ext fun y ↦ by simp [eq_comm (b := (a : G ⧸ J)), QuotientGroup.eq]
-  rw [Measure.map_apply hmk (measurableSet_singleton _), hcoset, measure_preimage_mul,
-    smul_apply, Measure.count_singleton, smul_eq_mul, mul_one]
+  rw [Measure.map_apply hmk (measurableSet_singleton _),
+    measure_preimage_quotientGroup_mk_singleton, smul_apply, Measure.count_singleton, smul_eq_mul,
+    mul_one]
 
 variable {μ : Measure G} [μ.IsMulLeftInvariant]
 
