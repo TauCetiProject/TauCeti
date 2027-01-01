@@ -48,8 +48,9 @@ theorem exists_pos_forall_add_le_of_forall_lt {f g : ι → α} (h : ∀ i, f i 
 
 end TauCeti
 
-/-- In a nontrivial densely ordered additive monoid, a finite set admits a positive step smaller
-than the gap between any two strictly ordered elements. -/
+/-- In a nontrivial, densely linearly ordered commutative additive monoid with order
+cancellation and additive differences, a finite set `T` admits a positive step smaller than the
+gap between any two strictly ordered elements of `T`. -/
 theorem Finset.exists_pos_forall_add_lt_of_mem {α : Type*} [AddCommMonoid α] [LinearOrder α]
     [IsOrderedCancelAddMonoid α] [Nontrivial α] [DenselyOrdered α] [ExistsAddOfLE α]
     (T : Finset α) : ∃ ε > 0, ∀ a ∈ T, ∀ b ∈ T, a < b → a + ε < b := by

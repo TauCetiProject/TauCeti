@@ -324,55 +324,72 @@ variable {𝕜 E : Type*} [Semiring 𝕜] [AddCommMonoid E]
 
 variable [TopologicalSpace 𝕜] [Preorder 𝕜]
 
+/-- A continuous linear map `f` with a continuous linear left inverse `g` on `K`
+maps exposed subsets `F` of `K` to exposed subsets of its image. -/
+theorem image_of_leftInvOn {W : Type*} [AddCommMonoid W] [TopologicalSpace W] [Module 𝕜 W]
+    {K F : Set E} (hF : IsExposed 𝕜 K F) {f : E →L[𝕜] W} {g : W →L[𝕜] E}
+    (hgf : Set.LeftInvOn g f K) : IsExposed 𝕜 (f '' K) (f '' F) := by
+  intro hne
+  obtain ⟨l, hl⟩ := hF hne.of_image
+  refine ⟨l.comp g, ?_⟩
+  ext y
+  simp only [Set.mem_ofPred_eq, ContinuousLinearMap.comp_apply]
+  constructor
+  · rintro ⟨x, hx, rfl⟩
+    obtain ⟨hxK, hxmax⟩ := hl ▸ hx
+    refine ⟨⟨x, hxK, rfl⟩, ?_⟩
+    rintro _ ⟨z, hz, rfl⟩
+    rw [hgf hz, hgf hxK]
+    exact hxmax z hz
+  · rintro ⟨⟨x, hxK, rfl⟩, hmax⟩
+    refine ⟨x, ?_, rfl⟩
+    rw [hl]
+    refine ⟨hxK, fun z hz => ?_⟩
+    simpa only [hgf hz, hgf hxK] using hmax (f z) ⟨z, hz, rfl⟩
+
 /-- A projection onto a submodule containing `K` maps exposed subsets of `K` to exposed
 subsets of the image of `K`. -/
 theorem image_of_proj {S : Submodule 𝕜 E} {P : E →L[𝕜] S} {K F : Set E}
     (hF : IsExposed 𝕜 K F) (hP : ∀ y : S, P y = y) (hKS : K ⊆ S) :
-    IsExposed 𝕜 (P '' K) (P '' F) := by
-  intro hne
-  obtain ⟨l, hl⟩ := hF hne.of_image
-  refine ⟨l.comp S.subtypeL, ?_⟩
-  ext y
-  have hFK : F ⊆ K := by rw [hl]; exact fun _ hx => hx.1
-  rw [ContinuousLinearMap.mem_image_iff_of_proj hP (hFK.trans hKS) y, hl]
-  simp only [Set.mem_ofPred_eq, Set.forall_mem_image, ContinuousLinearMap.comp_apply,
-    Submodule.subtypeL_apply]
-  rw [ContinuousLinearMap.mem_image_iff_of_proj hP hKS y]
-  constructor
-  · rintro ⟨hyK, hmax⟩
-    refine ⟨hyK, fun z hz => ?_⟩
-    rw [ContinuousLinearMap.coe_apply_of_proj hP (hKS hz)]
-    exact hmax z hz
-  · rintro ⟨hyK, hmax⟩
-    refine ⟨hyK, fun z hz => ?_⟩
-    have h := hmax hz
-    rwa [ContinuousLinearMap.coe_apply_of_proj hP (hKS hz)] at h
+    IsExposed 𝕜 (P '' K) (P '' F) :=
+  hF.image_of_leftInvOn (g := S.subtypeL) fun _ hx =>
+    P.coe_apply_of_leftInverse hP (hKS hx)
 
-/-- Conversely, the inclusion of `S` maps exposed subsets of the image `P '' K` to exposed
-subsets of `K`. -/
+/-- If the continuous linear map `P` fixes the points of the submodule `S` containing `K`,
+the inclusion of `S` maps exposed subsets `G` of `P '' K` to exposed subsets of `K`. -/
 theorem coe_image_of_proj {S : Submodule 𝕜 E} {P : E →L[𝕜] S} {K : Set E}
     {G : Set S} (hG : IsExposed 𝕜 (P '' K) G) (hP : ∀ y : S, P y = y) (hKS : K ⊆ S) :
     IsExposed 𝕜 K ((↑) '' G : Set E) := by
-  intro hne
-  obtain ⟨l, hl⟩ := hG hne.of_image
-  refine ⟨l.comp P, ?_⟩
-  ext x
-  simp only [Set.mem_ofPred_eq, ContinuousLinearMap.comp_apply]
-  constructor
-  · rintro ⟨g, hg, rfl⟩
-    rw [hl, Set.mem_ofPred_eq] at hg
-    obtain ⟨hgK, hmax⟩ := hg
-    refine ⟨(ContinuousLinearMap.mem_image_iff_of_proj hP hKS g).1 hgK, fun y hy => ?_⟩
-    rw [hP g]
-    exact hmax (P y) ⟨y, hy, rfl⟩
-  · rintro ⟨hx, hmax⟩
-    refine ⟨P x, ?_, ContinuousLinearMap.coe_apply_of_proj hP (hKS hx)⟩
-    rw [hl, Set.mem_ofPred_eq]
-    refine ⟨⟨x, hx, rfl⟩, ?_⟩
-    rintro _ ⟨y, hy, rfl⟩
-    exact hmax y hy
+  have hInv : Set.LeftInvOn S.subtypeL P K := fun _ hx =>
+    P.coe_apply_of_leftInverse hP (hKS hx)
+  have himage := hG.image_of_leftInvOn (f := S.subtypeL) (g := P) fun y _ => hP y
+  rw [hInv.image_image' (fun _ hx => hx)] at himage
+  exact himage
 
 end Projection
+
+section Compact
+
+variable {𝕜 E : Type*} [Semiring 𝕜] [Preorder 𝕜] [TopologicalSpace 𝕜]
+  [ClosedIciTopology 𝕜] [AddCommMonoid E] [TopologicalSpace E] [Module 𝕜 E]
+
+/-- An exposed subset `F` of a compact set `K` is compact when principal upper sets in the
+scalar space are closed. -/
+theorem isCompact_of_isCompact {K F : Set E} (hF : IsExposed 𝕜 K F) (hK : IsCompact K) :
+    IsCompact F := by
+  rcases F.eq_empty_or_nonempty with rfl | hne
+  · exact isCompact_empty
+  obtain ⟨l, hl⟩ := hF hne
+  have hc : IsClosed (⋂ z : K, l ⁻¹' Set.Ici (l z)) :=
+    isClosed_iInter fun _ => isClosed_Ici.preimage l.continuous
+  have heq : F = K ∩ ⋂ z : K, l ⁻¹' Set.Ici (l z) := by
+    rw [hl]
+    ext y
+    simp
+  rw [heq]
+  exact hK.inter_right hc
+
+end Compact
 
 end IsExposed
 

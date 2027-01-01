@@ -49,17 +49,12 @@ section Projection
 
 variable {𝕜 E : Type*} [Semiring 𝕜] [AddCommMonoid E] [TopologicalSpace E] [Module 𝕜 E]
 
-/-- A projection onto a submodule containing `x` fixes `x`. -/
-theorem _root_.ContinuousLinearMap.coe_apply_of_proj {S : Submodule 𝕜 E} {P : E →L[𝕜] S}
-    (hP : ∀ y : S, P y = y) {x : E} (hx : x ∈ S) : ((P x : S) : E) = x :=
+/-- A continuous linear map `P` that is a left inverse of inclusion of `S` fixes points
+`x` of `S`. -/
+theorem _root_.ContinuousLinearMap.coe_apply_of_leftInverse {S : Submodule 𝕜 E}
+    (P : E →L[𝕜] S) (hP : Function.LeftInverse P S.subtypeL)
+    {x : E} (hx : x ∈ S) : ((P x : S) : E) = x :=
   congrArg Subtype.val (hP ⟨x, hx⟩)
-
-/-- For a projection `P` onto `S` and `A ⊆ S`, a point of `S` lies in `P '' A` iff it lies
-in `A`. -/
-theorem _root_.ContinuousLinearMap.mem_image_iff_of_proj {S : Submodule 𝕜 E} {P : E →L[𝕜] S}
-    (hP : ∀ y : S, P y = y) {A : Set E} (hA : A ⊆ S) (y : S) : y ∈ P '' A ↔ (y : E) ∈ A :=
-  ⟨by rintro ⟨x, hx, rfl⟩; rwa [ContinuousLinearMap.coe_apply_of_proj hP (hA hx)],
-   fun h => ⟨y, h, hP y⟩⟩
 
 end Projection
 

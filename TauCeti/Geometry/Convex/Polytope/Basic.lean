@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Convex.Exposed
 public import Mathlib.Analysis.Convex.Hull
-public import Mathlib.Analysis.Convex.Intrinsic
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Data.Set.Card
 public import Mathlib.Geometry.Convex.Polytope.Basic
@@ -20,7 +19,6 @@ import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 import TauCeti.Analysis.Convex.Extreme
 import TauCeti.Analysis.Convex.Polyhedron.MinkowskiWeyl
 import TauCeti.Geometry.Convex.ConvexSpace.Module
-import TauCeti.Analysis.Convex.Polyhedron.Face
 
 /-!
 # Convex polytopes and their vertices
@@ -206,12 +204,6 @@ variable [T2Space E] [FiniteDimensional ℝ E]
 theorem isConvexPolyhedron (hP : IsConvexPolytope P) : IsConvexPolyhedron P := by
   obtain ⟨S, hS, rfl⟩ := isConvexPolytope_iff.mp hP
   exact hS.isConvexPolyhedron_convexHull
-
-/-- Every point of a polytope lies in the relative interior of exactly one exposed face. -/
-theorem existsUnique_mem_intrinsicInterior_isExposed
-    (hK : IsConvexPolytope P) {x : E} (hx : x ∈ P) :
-    ∃! F, IsExposed ℝ P F ∧ x ∈ intrinsicInterior ℝ F :=
-  hK.isConvexPolyhedron.existsUnique_mem_intrinsicInterior_isExposed hx
 
 end IsConvexPolytope
 

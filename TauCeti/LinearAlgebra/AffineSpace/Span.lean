@@ -92,6 +92,21 @@ theorem finrank_vectorSpan_image {k V₁ V₂ P₁ P₂ : Type*} [Ring k] [AddCo
 
 end AffineEquiv
 
+namespace Submodule
+
+/-- Inclusion of a submodule `S` preserves the affine dimension of a subset of `S`. -/
+@[simp]
+theorem finrank_vectorSpan_image_subtype {R V : Type*} [Ring R] [AddCommGroup V] [Module R V]
+    (S : Submodule R V) (s : Set S) :
+    Module.finrank R (vectorSpan R ((Subtype.val : S → V) '' s)) =
+      Module.finrank R (vectorSpan R s) := by
+  -- The affine map of the subtype has the same underlying function.
+  change Module.finrank R (vectorSpan R (S.subtype.toAffineMap '' s)) = _
+  rw [← AffineMap.map_vectorSpan]
+  exact S.finrank_map_subtype_eq _
+
+end Submodule
+
 namespace AffineSubspace
 
 /-- The complement of an affine subspace through `p` is the image under `v ↦ v +ᵥ p` of the

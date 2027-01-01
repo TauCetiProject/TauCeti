@@ -25,7 +25,7 @@ The *rank* of a face is its dimension plus one, and the rank of the empty face i
 
 * `Set.Face P`: the poset of faces of `P`.
 * `Set.faceRank F`: the rank of a face, `0` for `∅` and `dim F + 1` otherwise.
-* `Set.minExposedFace K x`: the intersection of all exposed subsets of `K` containing `x`.
+* `K.minExposedFace 𝕜 x`: the intersection of all exposed subsets of `K` containing `x`.
 
 ## Main results
 
@@ -144,49 +144,71 @@ end Face
 
 section MinExposedFace
 
+variable (𝕜 : Type*) [Semiring 𝕜] [Preorder 𝕜] [TopologicalSpace 𝕜]
+variable {X : Type*} [AddCommMonoid X] [Module 𝕜 X] [TopologicalSpace X]
+
 /-- The *minimal exposed face* of `K` at `x`: the intersection of all exposed subsets of `K`
-that contain `x`. For a point of a convex polyhedron in a finite-dimensional Hausdorff real
-topological vector space, it is the unique exposed face whose relative interior contains the point
+that contain `x`. If no such subset exists then it is the entire space. For a point of a real
+convex polyhedron with continuous addition and scalar multiplication, it is the
+unique exposed face whose relative interior contains the point
 (`TauCeti.IsConvexPolyhedron.existsUnique_mem_intrinsicInterior_isExposed`). -/
-def minExposedFace {X : Type*} [AddCommGroup X] [Module ℝ X] [TopologicalSpace X]
+def minExposedFace
     (K : Set X) (x : X) : Set X :=
-  ⋂ F ∈ {F | IsExposed ℝ K F ∧ x ∈ F}, F
+  ⋂ F ∈ {F | IsExposed 𝕜 K F ∧ x ∈ F}, F
 
 /-- The minimal exposed face of `K` at `x` is the intersection of the exposed subsets of `K`
 containing `x`. -/
-theorem minExposedFace_def {X : Type*} [AddCommGroup X] [Module ℝ X] [TopologicalSpace X]
+theorem minExposedFace_def
     (K : Set X) (x : X) :
-    K.minExposedFace x = ⋂ F ∈ {F | IsExposed ℝ K F ∧ x ∈ F}, F := (rfl)
+    K.minExposedFace 𝕜 x = ⋂ F ∈ {F | IsExposed 𝕜 K F ∧ x ∈ F}, F := by rw [minExposedFace]
 
+/-- The point `x` belongs to its minimal exposed face in `K`. -/
 @[simp]
-theorem mem_minExposedFace {X : Type*} [AddCommGroup X] [Module ℝ X] [TopologicalSpace X]
-    (K : Set X) (x : X) : x ∈ K.minExposedFace x :=
+theorem mem_minExposedFace_self
+    (K : Set X) (x : X) : x ∈ K.minExposedFace 𝕜 x :=
   mem_iInter₂.2 fun _ hF => hF.2
 
 /-- A point lies in the minimal exposed face of `K` at `x` iff it lies in every exposed
 subset of `K` containing `x`. -/
-theorem mem_minExposedFace_iff {X : Type*} [AddCommGroup X] [Module ℝ X] [TopologicalSpace X]
+theorem mem_minExposedFace_iff
     {K : Set X} {x y : X} :
-    y ∈ K.minExposedFace x ↔ ∀ F, IsExposed ℝ K F → x ∈ F → y ∈ F := by
+    y ∈ K.minExposedFace 𝕜 x ↔ ∀ F, IsExposed 𝕜 K F → x ∈ F → y ∈ F := by
   rw [minExposedFace, mem_iInter₂]
   exact ⟨fun h F hF hx => h F ⟨hF, hx⟩, fun h F hF => h F hF.1 hF.2⟩
 
+variable {𝕜} in
 /-- The minimal exposed face at `x` is contained in every exposed face containing `x`. -/
-theorem _root_.IsExposed.minExposedFace_subset {X : Type*} [AddCommGroup X] [Module ℝ X]
-    [TopologicalSpace X] {K F : Set X} {x : X} (hF : IsExposed ℝ K F)
-    (hxF : x ∈ F) : K.minExposedFace x ⊆ F :=
-  fun _ hy => mem_minExposedFace_iff.mp hy F hF hxF
+theorem _root_.IsExposed.minExposedFace_subset {K F : Set X} {x : X} (hF : IsExposed 𝕜 K F)
+    (hxF : x ∈ F) : K.minExposedFace 𝕜 x ⊆ F :=
+  fun _ hy => (mem_minExposedFace_iff 𝕜).mp hy F hF hxF
 
-/-- If a set has finitely many exposed subsets, the minimal exposed face at a point of the set
-is itself exposed. -/
-theorem Finite.isExposed_minExposedFace {X : Type*} [AddCommGroup X] [Module ℝ X]
-    [TopologicalSpace X] {P : Set X} (hfin : {F | IsExposed ℝ P F}.Finite)
-    {x : X} (hx : x ∈ P) : IsExposed ℝ P (P.minExposedFace x) := by
-  have hSfin : {G | IsExposed ℝ P G ∧ x ∈ G}.Finite :=
-    hfin.subset fun _ h => h.1
-  rw [minExposedFace_def, ← hSfin.coe_toFinset, ← sInter_eq_biInter]
-  exact IsExposed.sInter ⟨P, hSfin.mem_toFinset.2 ⟨IsExposed.refl _, hx⟩⟩
-    fun G hG => (hSfin.mem_toFinset.1 hG).1
+/-- At a point outside `K`, no exposed subset of `K` contains the point, so the intersection
+defining the minimal exposed face is `univ`. -/
+theorem minExposedFace_eq_univ_of_notMem {K : Set X} {x : X} (hx : x ∉ K) :
+    K.minExposedFace 𝕜 x = univ := by
+  refine eq_univ_of_forall fun _ => (mem_minExposedFace_iff 𝕜).mpr fun F hF hxF => ?_
+  obtain ⟨l, hl⟩ := hF ⟨x, hxF⟩
+  exact (hx (hl ▸ hxF).1).elim
+
+/-- At a point of `K`, the minimal exposed face is contained in `K`. -/
+theorem minExposedFace_subset_of_mem {K : Set X} {x : X} (hx : x ∈ K) :
+    K.minExposedFace 𝕜 x ⊆ K := by
+  have he : IsExposed 𝕜 K K := by
+    intro _
+    refine ⟨0, ?_⟩
+    ext y
+    simp
+  exact he.minExposedFace_subset hx
+
+/-- If only finitely many exposed subsets of `P` contain a point `x` of `P`, its minimal
+exposed face is itself exposed. -/
+theorem Finite.isExposed_minExposedFace {X : Type*} [AddCommGroup X]
+    [Module ℝ X] [TopologicalSpace X] {P : Set X} {x : X}
+    (hfin : {F | IsExposed ℝ P F ∧ x ∈ F}.Finite) (hx : x ∈ P) :
+    IsExposed ℝ P (P.minExposedFace ℝ x) := by
+  rw [minExposedFace_def, ← hfin.coe_toFinset, ← sInter_eq_biInter]
+  exact IsExposed.sInter ⟨P, hfin.mem_toFinset.2 ⟨IsExposed.refl _, hx⟩⟩
+    fun G hG => (hfin.mem_toFinset.1 hG).1
 
 end MinExposedFace
 

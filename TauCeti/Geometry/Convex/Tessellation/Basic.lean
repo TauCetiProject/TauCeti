@@ -112,6 +112,25 @@ theorem mem_faces {k : ℕ} {K F : NonemptyCompacts E} :
     F ∈ faces k K ↔ IsExposed ℝ (K : Set E) F ∧ finrank ℝ (vectorSpan ℝ (F : Set E)) = k :=
   Iff.rfl
 
+/-- Forgetting the compact-set bundling identifies the `k`-faces of `K` with its nonempty
+exposed subsets of affine dimension `k`. -/
+theorem image_coe_faces (k : ℕ) (K : NonemptyCompacts E) :
+    ((↑) : NonemptyCompacts E → Set E) '' faces k K =
+      {F | IsExposed ℝ (K : Set E) F ∧ F.Nonempty ∧ finrank ℝ (vectorSpan ℝ F) = k} := by
+  ext F
+  constructor
+  · rintro ⟨G, hG, rfl⟩
+    exact ⟨(mem_faces.mp hG).1, G.nonempty, (mem_faces.mp hG).2⟩
+  · rintro ⟨hF, hne, hdim⟩
+    exact ⟨⟨⟨F, hF.isCompact_of_isCompact K.isCompact⟩, hne⟩, mem_faces.mpr ⟨hF, hdim⟩, rfl⟩
+
+/-- A set belongs to the coercion image of the `k`-faces of `K` exactly when it is a
+nonempty exposed subset of affine dimension `k`. -/
+theorem mem_image_coe_faces {k : ℕ} {K : NonemptyCompacts E} {F : Set E} :
+    F ∈ ((↑) : NonemptyCompacts E → Set E) '' faces k K ↔
+      IsExposed ℝ (K : Set E) F ∧ F.Nonempty ∧ finrank ℝ (vectorSpan ℝ F) = k := by
+  simp only [image_coe_faces, Set.mem_ofPred_eq]
+
 /-- The **`k`-faces of a set of cells** `T`: the `k`-faces of its cells. -/
 def tessFaces (k : ℕ) (T : Set (NonemptyCompacts E)) : Set (NonemptyCompacts E) :=
   ⋃ K ∈ T, faces k K
