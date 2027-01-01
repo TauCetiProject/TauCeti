@@ -78,6 +78,31 @@ open MonoidHom (commutatorMap)
 
 namespace TauCeti.MultiplicativeType
 
+section CoinvariantsKer
+
+variable {k K M L H : Type*} [Field k] [Field K] [Field M] [Field L] [CommSemiring H]
+  [HopfAlgebra k H] [Algebra k K] [Algebra k M] [Algebra k L] [Algebra K L] [Algebra M L]
+  [IsScalarTower k K L] [IsScalarTower k M L] [Normal k M]
+
+/-- If `φ` extends an automorphism of `K`, it normalizes `Gal(L/K)`, so its action on cocharacters
+preserves the coinvariant kernel of `Gal(L/K)`. This makes the action of `φ` on the coinvariants
+`(X_*)_{Gal(L/K)}` well defined. -/
+theorem cocharacterRepresentation_restrictNormalHom_mem_ker {σ : K ≃ₐ[k] K}
+    {φ : L ≃ₐ[k] L} (hφ : ∀ x, φ (algebraMap K L x) = algebraMap K L (σ x))
+    {l : CocharacterGroup k M H} (hl : l ∈ Coinvariants.ker
+      ((cocharacterRepresentation k M H).comp (restrictRestrictAlgEquivMapHom k M K L))) :
+    cocharacterRepresentation k M H (AlgEquiv.restrictNormalHom M φ) l ∈ Coinvariants.ker
+      ((cocharacterRepresentation k M H).comp (restrictRestrictAlgEquivMapHom k M K L)) :=
+  coinvariantsKer_map_le _ (ρ' := (cocharacterRepresentation k M H).comp
+      (restrictRestrictAlgEquivMapHom k M K L))
+    (RingEquiv.algAutCongr σ.toRingEquiv φ.toRingEquiv hφ)
+    (cocharacterRepresentation k M H (AlgEquiv.restrictNormalHom M φ)) (fun γ l ↦ by
+      rw [MonoidHom.comp_apply, MonoidHom.comp_apply, ← mul_apply_eq_comp, ← map_mul,
+        restrictNormalHom_mul_restrictRestrictAlgEquivMapHom hφ, map_mul, mul_apply_eq_comp])
+    (Submodule.mem_map_of_mem hl)
+
+end CoinvariantsKer
+
 universe u
 
 variable {k K : Type*} {M L H : Type u} [Field k] [Field K] [Field M] [Field L] [CommRing H]
@@ -170,7 +195,8 @@ theorem kottwitzHom_eq_one_iff (hsurj : Surjective o) {b : WithConv (H →ₐ[k]
     rw [kottwitzHom_galoisNorm, ← ofAdd_zero, EmbeddingLike.apply_eq_iff_eq,
       Coinvariants.mk_eq_zero] at hb
     obtain ⟨s, hs, hst⟩ :=
-      ofAdd_mem_map_ker_galoisNorm hsplit (norm_bot_surjective_iff.1 (hN ⊥)) hsurj hb
+      ofAdd_mem_map_ker_galoisNorm hsplit
+        (hsurj.comp (norm_bot_surjective_iff.1 (hN ⊥)).normUnits) hb
     refine ⟨t / s, ?_, ?_⟩
     · rw [map_div, hst, ofAdd_toAdd, div_self']
     · rw [map_div, MonoidHom.mem_ker.1 hs, div_one]
@@ -254,25 +280,6 @@ theorem kottwitzHom_mapValue_galoisNorm {σ : K ≃ₐ[k] K} {φ : L ≃ₐ[k] L
       -- An algebra isomorphism and the ring isomorphism it defines are the same map.
       (σ.toRingEquiv.comp_normUnits_comp_unitsMap φ.toRingEquiv (RingHom.ext fun x ↦ (hφ x).symm)
         ho)]
-
-omit [Coalgebra.IsCocomm k H] [FiniteDimensional K L] [IsGalois K L]
-  [Group.FG (CharacterGroup k M H)] [IsMulTorsionFree (CharacterGroup k M H)] in
-/-- If `φ` extends an automorphism of `K`, it normalizes `Gal(L/K)`, so its action on cocharacters
-preserves the coinvariant kernel of `Gal(L/K)`. This makes the action of `φ` on the coinvariants
-`(X_*)_{Gal(L/K)}` well defined. -/
-theorem cocharacterRepresentation_restrictNormalHom_mem_ker {σ : K ≃ₐ[k] K}
-    {φ : L ≃ₐ[k] L} (hφ : ∀ x, φ (algebraMap K L x) = algebraMap K L (σ x))
-    {l : CocharacterGroup k M H} (hl : l ∈ Coinvariants.ker
-      ((cocharacterRepresentation k M H).comp (restrictRestrictAlgEquivMapHom k M K L))) :
-    cocharacterRepresentation k M H (AlgEquiv.restrictNormalHom M φ) l ∈ Coinvariants.ker
-      ((cocharacterRepresentation k M H).comp (restrictRestrictAlgEquivMapHom k M K L)) :=
-  coinvariantsKer_map_le _ (ρ' := (cocharacterRepresentation k M H).comp
-      (restrictRestrictAlgEquivMapHom k M K L))
-    (RingEquiv.algAutCongr σ.toRingEquiv φ.toRingEquiv hφ)
-    (cocharacterRepresentation k M H (AlgEquiv.restrictNormalHom M φ)) (fun γ l ↦ by
-      rw [MonoidHom.comp_apply, MonoidHom.comp_apply, ← mul_apply_eq_comp, ← map_mul,
-        restrictNormalHom_mul_restrictRestrictAlgEquivMapHom hφ, map_mul, mul_apply_eq_comp])
-    (Submodule.mem_map_of_mem hl)
 
 /-- **Compatibility with an automorphism of `K`, for an arbitrary point.** Let `σ` be an
 automorphism of `K` over `k` that preserves `o`, for instance the Frobenius, and let `φ` extend `σ`

@@ -18,13 +18,14 @@ public import TauCeti.Algebra.Bialgebra.GroupLike.ScalarAut
 public import TauCeti.Algebra.Group.TypeTags.IntDual
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Character.Basic
-import Mathlib.FieldTheory.Galois.Infinite
+import Mathlib.FieldTheory.Galois.IsGaloisGroup
 import Mathlib.RingTheory.Finiteness.Descent
 import TauCeti.Algebra.HopfAlgebra.GroupLike.FiniteGeneration
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
 import TauCeti.Algebra.Coalgebra.BaseChange
 import TauCeti.Algebra.Coalgebra.Cocommutative
 import TauCeti.FieldTheory.Galois.Restriction
+import TauCeti.RingTheory.Invariant.Units
 import TauCeti.RingTheory.TensorProduct.LiftEquiv
 
 /-!
@@ -315,18 +316,12 @@ theorem exists_splitPointsMulEquiv_mapValue_toAlgHom_eq_algebraMap {K : Type*} [
     ∃ u : Kˣ, (splitPointsMulEquiv L hsplit
       (AlgHom.mapValue (IsScalarTower.toAlgHom k K L) b) χ : L) = algebraMap K L u := by
   set b' := AlgHom.mapValue (IsScalarTower.toAlgHom k K L) b
-  obtain ⟨a, ha⟩ := (InfiniteGalois.mem_range_algebraMap_iff_fixed (k := K)
-      (splitPointsMulEquiv L hsplit b' χ : L)).2 fun γ ↦ by
-    have hb : AlgHom.mapValue ((γ : L →ₐ[K] L).restrictScalars k) b' = b' := by
-      rw [AlgHom.mapValue_mapValue]
-      exact congrArg (AlgHom.mapValue · b) (AlgHom.ext fun x ↦ by simp)
-    have h := val_splitPointsMulEquiv_mapValue_gal hsplit γ b' χ
-    rw [hb, ← map_inv, hχ] at h
-    exact h.symm
-  have ha0 : a ≠ 0 := by
-    rintro rfl
-    exact (splitPointsMulEquiv L hsplit b' χ).ne_zero (by rw [← ha, map_zero])
-  exact ⟨Units.mk0 a ha0, ha.symm⟩
+  obtain ⟨u, hu⟩ := Algebra.IsInvariant.exists_unitsMap_eq (A := K) (G := Gal(L/K))
+    (u := splitPointsMulEquiv L hsplit b' χ) fun γ ↦ by
+      have h := val_splitPointsMulEquiv_mapValue_gal hsplit γ b' χ
+      rw [(AlgHom.mem_mrange_mapValue_toAlgHom_iff K).1 ⟨b, rfl⟩ γ, ← map_inv, hχ] at h
+      exact h.symm
+  exact ⟨u, congrArg Units.val hu.symm⟩
 
 end Normal
 
