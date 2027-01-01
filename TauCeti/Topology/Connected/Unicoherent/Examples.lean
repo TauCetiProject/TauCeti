@@ -9,6 +9,7 @@ public import TauCeti.Topology.Arc.Basic
 public import TauCeti.Topology.Connected.Unicoherent.SimplyConnected
 import Mathlib.Topology.Separation.Connected
 import TauCeti.Analysis.Convex.PathConnected
+import TauCeti.Topology.Homeomorph.CompactQuotient
 import TauCeti.Topology.Path.Arc
 import TauCeti.Topology.UnitInterval.Contractible
 import TauCeti.Topology.UnitInterval.PathConnected
@@ -23,7 +24,9 @@ its closed upper and lower half-circles are connected and cover it, and they mee
 
 Arcs that are Hausdorff as subspaces are unicoherent. The two half-circles are such arcs, so a union
 of two closed, unicoherent, locally connected subspaces need not be unicoherent when they meet in
-two points.
+two points. The circle is also the union of an increasing sequence of closed arcs, the images of the
+intervals `[-π + 1 / (n + 1), π]` under the exponential map. So the union of an increasing sequence
+of unicoherent, locally connected subspaces need not be unicoherent when they are not open.
 
 ## Main statements
 
@@ -33,6 +36,8 @@ two points.
 * `TauCeti.not_unicoherentSpace_circle`: the circle is not unicoherent.
 * `TauCeti.exists_isClosed_unicoherentSpace_union_eq_univ_circle`: the circle is the union of two
   closed subsets, unicoherent and locally connected as subspaces, which meet in two points.
+* `TauCeti.exists_monotone_unicoherentSpace_iUnion_eq_univ_circle`: the circle is the union of an
+  increasing sequence of subsets, unicoherent and locally connected as subspaces.
 
 ## References
 
@@ -46,7 +51,7 @@ unicoherent, convex, circle
 
 public section
 
-open Set
+open Real Set
 
 /-- A nonempty convex set in a real topological vector space is unicoherent. The space need not be
 locally convex or Hausdorff. -/
@@ -103,5 +108,27 @@ theorem exists_isClosed_unicoherentSpace_union_eq_univ_circle :
   exact ⟨_, _, hA.isClosed, hB.isClosed, Circle.range_path_union_range_path h,
     Circle.range_path_inter_range_path h, hA.unicoherentSpace, hB.unicoherentSpace, inferInstance,
     inferInstance⟩
+
+/-- The circle is the union of an increasing sequence of subsets, unicoherent and locally connected
+as subspaces. Since the circle is not unicoherent, the hypothesis in
+`TauCeti.UnicoherentSpace.of_directed_iUnion` that the sets are open cannot be dropped. -/
+theorem exists_monotone_unicoherentSpace_iUnion_eq_univ_circle :
+    ∃ s : ℕ → Set Circle, Monotone s ∧ ⋃ n, s n = univ ∧
+      ∀ n, UnicoherentSpace (s n) ∧ LocallyConnectedSpace (s n) := by
+  refine ⟨fun n ↦ Circle.exp '' Icc (-π + 1 / (n + 1)) π, fun m n hmn ↦ ?_, ?_, fun n ↦ ?_⟩
+  · have := Nat.one_div_le_one_div (α := ℝ) hmn
+    exact image_mono (Icc_subset_Icc_left (by gcongr))
+  · refine univ_subset_iff.1 fun z hz ↦ ?_
+    obtain ⟨t, ht, rfl⟩ := Circle.surjOn_exp_neg_pi_pi hz
+    obtain ⟨n, hn⟩ := exists_nat_one_div_lt (neg_lt_iff_pos_add.1 ht.1)
+    exact mem_iUnion.2 ⟨n, mem_image_of_mem _ ⟨by linarith, ht.2⟩⟩
+  · have hpos : (0 : ℝ) < 1 / (n + 1) := Nat.one_div_pos_of_nat
+    have hle : (1 : ℝ) / (n + 1) ≤ 1 := div_le_self zero_le_one (by simp)
+    have hI : Convex ℝ (Icc (-π + 1 / (n + 1)) π) := convex_Icc _ _
+    have := hI.unicoherentSpace (nonempty_Icc.2 (by linarith [two_le_pi]))
+    have := hI.locallyPathConnectedSpace'
+    let e := isCompact_Icc.imageHomeomorph Circle.exp.continuous.continuousOn
+      (Circle.exp_injOn_Icc (a := -π + 1 / (n + 1)) (b := π) (by linarith))
+    exact ⟨e.unicoherentSpace, e.symm.locallyConnectedSpace⟩
 
 end TauCeti
