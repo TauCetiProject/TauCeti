@@ -78,6 +78,8 @@ along `x ↦ x ^ p`; neither `R` nor `A` has to have characteristic `p`.
   perfection, and the action of the perfection on maps, in terms of colimit perfections.
 * `TauCeti.CommAlgCat.isDomain_perfection_obj`: the perfection of `A` is a domain if `p`
   generates a prime ideal of `A`.
+* `TauCeti.CommAlgCat.connectedSpace_primeSpectrum_perfection_obj_iff`: the spectrum of the
+  perfection of `A` is connected exactly when the locus `p = 0` in the spectrum of `A` is.
 -/
 
 public section
@@ -598,6 +600,39 @@ theorem isDomain_perfection_obj {A : CommAlgCat.{w} R} (hA : (Ideal.span {(p : A
     isReduced_of_perfectRing _ p
   have := IsPRadical.isDomain (ColimitPerfection.of _ p h) p
   exact (perfectionRingEquiv p A).toMulEquiv.isDomain _
+
+/-- The spectrum of the perfection of `A` is homeomorphic to the closed subset `p = 0` of the
+spectrum of `A`. -/
+noncomputable def primeSpectrumPerfectionObjHomeomorph (A : CommAlgCat.{w} R) :
+    PrimeSpectrum ((perfection p R).obj A).obj ≃ₜ PrimeSpectrum.zeroLocus {(p : A)} :=
+  have hq : Function.Surjective (Ideal.Quotient.mk (Ideal.span {(p : A)})) :=
+    Ideal.Quotient.mk_surjective
+  have h0 := Ideal.Quotient.natCast_singleton_self (R := A) p
+  have hr : Set.range (PrimeSpectrum.comap (Ideal.Quotient.mk (Ideal.span {(p : A)}))) =
+      PrimeSpectrum.zeroLocus {(p : A)} := by
+    rw [range_comap_of_surjective _ _ hq, Ideal.mk_ker, PrimeSpectrum.zeroLocus_span]
+  (PrimeSpectrum.homeomorphOfRingEquiv (perfectionRingEquiv p A)).trans <|
+    (IsPRadical.isHomeomorph_comap (ColimitPerfection.of _ p h0) p).homeomorph.trans <|
+      (PrimeSpectrum.isClosedEmbedding_comap_of_surjective _ _ hq).isEmbedding.toHomeomorph.trans
+        (Homeomorph.setCongr hr)
+
+/-- The homeomorphism `primeSpectrumPerfectionObjHomeomorph` sends a prime ideal of the perfection
+of `A` to its preimage under the canonical map from `A`. -/
+@[simp]
+theorem mem_primeSpectrumPerfectionObjHomeomorph_apply {A : CommAlgCat.{w} R}
+    {q : PrimeSpectrum ((perfection p R).obj A).obj} {a : A} :
+    a ∈ (primeSpectrumPerfectionObjHomeomorph A q).val.asIdeal ↔
+      dsimp% ((perfectionAdjunction p R).unit.app A).hom a ∈ q.asIdeal :=
+  -- Every factor of the homeomorphism is defined as the preimage under a ring map.
+  iff_of_eq (congrArg (· ∈ q.asIdeal) (perfectionRingEquiv_symm_of_mk A a))
+
+/-- The spectrum of the perfection of `A` is connected exactly when the closed subset `p = 0` of the
+spectrum of `A` is connected. -/
+theorem connectedSpace_primeSpectrum_perfection_obj_iff {A : CommAlgCat.{w} R} :
+    ConnectedSpace (PrimeSpectrum ((perfection p R).obj A).obj) ↔
+      _root_.IsConnected (PrimeSpectrum.zeroLocus {(p : A)}) :=
+  (primeSpectrumPerfectionObjHomeomorph A).connectedSpace_iff.trans
+    isConnected_iff_connectedSpace.symm
 
 /-- The perfection of `φ : A ⟶ B` is the map of colimit perfections induced by `A ⧸ p → B ⧸ p`. -/
 @[simp]
