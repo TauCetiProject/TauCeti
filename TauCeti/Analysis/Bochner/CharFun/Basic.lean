@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 import TauCeti.MeasureTheory.Function.L1Space.CenteredMoment
 import TauCeti.MeasureTheory.Group.Convolution.LIntegral
+import TauCeti.MeasureTheory.Integral.Bochner.Domination
 
 /-!
 # Characteristic functions: kernel integrability, linearity, vanishing and continuity
@@ -40,10 +41,14 @@ this reads `∫ x, cos (t * x) ∂μ = Re (charFun μ t)` (`TauCeti.integral_cos
 with the integrability `TauCeti.integrable_cos_mul`), equivalently
 `μ(ℝ) - Re (charFun μ t) = ∫ (1 - cos (t x)) dμ` (`TauCeti.measureReal_univ_sub_re_charFun`), an
 integral that is nonnegative for every measure
-(`MeasureTheory.Measure.integral_one_sub_cos_mul_nonneg`). The integral of the sine is the imaginary
-part (`TauCeti.integral_sin_inner_eq_im_charFun`, `TauCeti.integral_sin_mul_eq_im_charFun`), and
-the integral of `cos (t * (x - v))` is the real part of the characteristic function at `t` after
-rotation by the phase `-t * v` (`TauCeti.integral_cos_mul_sub_eq_re_exp_mul_charFun`).
+(`MeasureTheory.Measure.integral_one_sub_cos_mul_nonneg`). The integral of the sine is the
+imaginary part (`TauCeti.integral_sin_inner_eq_im_charFun`,
+`TauCeti.integral_sin_mul_eq_im_charFun`), and the integral of `cos (t * (x - v))` is the real
+part of the characteristic function at `t` after rotation by the phase `-t * v`
+(`TauCeti.integral_cos_mul_sub_eq_re_exp_mul_charFun`).
+For a finite measure `μ` the kernel `(x, y) ↦ ∫ cos ⟪ω, x - y⟫ dμ(ω)` is continuous
+(`TauCeti.continuous_integral_cos_inner_sub`). For any measure `μ` it is Lipschitz if `‖ω‖` is
+integrable (`MeasureTheory.Integrable.abs_integral_cos_inner_sub_sub_le`).
 Multiplying the characteristic function of a measure on `ℝ` by the phase `exp (-(t * m) i)` gives
 that of its translate by `-m`
 (`MeasureTheory.Measure.charFun_mul_exp_neg_eq_charFun_map_add_const`).
@@ -276,6 +281,30 @@ theorem integral_sin_inner_eq_im_charFun (t : E) :
   have him := integral_im (integrable_exp_inner_mul_I (μ := μ) t)
   simp only [RCLike.im_to_complex, exp_ofReal_mul_I_im] at him
   rw [charFun_apply, him]
+/-- The kernel `(x, y) ↦ ∫ cos ⟪ω, x - y⟫ dμ(ω)` of a finite measure `μ` is continuous. -/
+theorem continuous_integral_cos_inner_sub :
+    Continuous fun p : E × E ↦ ∫ ω, Real.cos ⟪ω, p.1 - p.2⟫ ∂μ := by
+  simp only [integral_cos_inner_eq_re_charFun]
+  exact continuous_re.comp
+    (continuous_charFun_of_opensMeasurableSpace.comp (continuous_fst.sub continuous_snd))
+
+omit [IsFiniteMeasure μ] in
+/-- If `‖ω‖` is integrable for the measure `μ`, the kernel `(x, y) ↦ ∫ cos ⟪ω, x - y⟫ dμ(ω)` varies
+by at most `∫ ‖ω‖ dμ` times the displacement of its two arguments. The measure need not be finite:
+if the cosine is not integrable for one pair of points, it is so for none, and the kernel is `0`. -/
+theorem _root_.MeasureTheory.Integrable.abs_integral_cos_inner_sub_sub_le
+    (hμ : Integrable (fun ω ↦ ‖ω‖) μ) (x y x' y' : E) :
+    |∫ ω, Real.cos ⟪ω, x - y⟫ ∂μ - ∫ ω, Real.cos ⟪ω, x' - y'⟫ ∂μ| ≤
+      (∫ ω, ‖ω‖ ∂μ) * (‖x - x'‖ + ‖y - y'‖) := by
+  have hm (u : E) : AEStronglyMeasurable (fun ω ↦ Real.cos ⟪ω, u⟫) μ :=
+    (Real.continuous_cos.comp
+      (continuous_id.inner continuous_const)).measurable.aestronglyMeasurable
+  rw [← integral_mul_const, ← Real.norm_eq_abs]
+  refine (hm _).norm_integral_sub_integral_le_of_norm_sub_le (hm _) (hμ.mul_const _)
+    (.of_forall fun ω ↦ (Real.abs_cos_sub_cos_le _ _).trans ?_)
+  rw [← inner_sub_right, sub_sub_sub_comm]
+  exact (abs_real_inner_le_norm _ _).trans
+    (mul_le_mul_of_nonneg_left (norm_sub_le _ _) (norm_nonneg _))
 
 end InnerProductSpace
 

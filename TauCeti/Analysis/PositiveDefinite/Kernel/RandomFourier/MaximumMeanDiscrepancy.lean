@@ -1,0 +1,64 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.PositiveDefinite.Kernel.RandomFourier.Basic
+import TauCeti.Analysis.Bochner.CharFun.Basic
+import TauCeti.Analysis.PositiveDefinite.Kernel.MaximumMeanDiscrepancy
+
+/-!
+# Random Fourier features and the maximum mean discrepancy
+
+Let `k(x, y) = ∫ cos ⟪ω, x - y⟫ dΛ(ω)` for a finite measure `Λ` on a real inner product space, and
+let `rffKernel s` be the random Fourier feature kernel of finitely many pairs of a frequency and a
+phase. If the two kernels differ by at most `ε` on `M × M`, then so do their double integrals at
+probability measures carried by `M`, and the double integral forms
+`∫∫ k dμ dμ - 2 ∫∫ k dν dμ + ∫∫ k dν dν` of the squared maximum mean discrepancy differ by at most
+`4 ε`. The bound on the error on `M × M` is in
+`TauCeti.Analysis.PositiveDefinite.Kernel.RandomFourier.Uniform`.
+
+The two kernels are continuous, but their measurability on `E × E` is not needed: their integrals
+over one variable are continuous in the other. The bound is the case of these two kernels in
+`MeasureTheory.abs_integral_integral_sub_two_mul_add_sub_le_of_continuous`.
+
+## Main results
+
+* `TauCeti.abs_integral_integral_rffKernel_sub_le`: the bound `4 ε`.
+-/
+
+public section
+
+open Function MeasureTheory Real
+open scoped RealInnerProductSpace
+
+namespace TauCeti
+
+variable {ι E : Type*} [Fintype ι] [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
+  [MeasurableSpace E] [OpensMeasurableSpace E] {Λ : Measure E}
+
+/-- **Random Fourier features and the squared MMD.** If the random kernel is within `ε` of the
+kernel on `M × M`, then its double integral form `∫∫ k dμ dμ - 2 ∫∫ k dν dμ + ∫∫ k dν dν` is within
+`4 ε` of that of the kernel, for all probability measures `μ` and `ν` which are carried by `M`. -/
+theorem abs_integral_integral_rffKernel_sub_le [IsFiniteMeasure Λ] {M : Set E} {s : ι → E × ℝ}
+    {ε : ℝ} (h : ∀ x ∈ M, ∀ y ∈ M, |rffKernel s x y - ∫ ω, cos ⟪ω, x - y⟫ ∂Λ| ≤ ε)
+    {μ ν : Measure E} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] (hμ : ∀ᵐ x ∂μ, x ∈ M)
+    (hν : ∀ᵐ x ∂ν, x ∈ M) :
+    |(∫ x, ∫ y, rffKernel s x y ∂μ ∂μ - 2 * ∫ x, ∫ y, rffKernel s x y ∂ν ∂μ +
+        ∫ x, ∫ y, rffKernel s x y ∂ν ∂ν) -
+      (∫ x, ∫ y, (∫ ω, cos ⟪ω, x - y⟫ ∂Λ) ∂μ ∂μ - 2 * ∫ x, ∫ y, (∫ ω, cos ⟪ω, x - y⟫ ∂Λ) ∂ν ∂μ +
+        ∫ x, ∫ y, (∫ ω, cos ⟪ω, x - y⟫ ∂Λ) ∂ν ∂ν)| ≤ 4 * ε := by
+  have hb (x y : E) : |∫ ω, cos ⟪ω, x - y⟫ ∂Λ| ≤ Λ.real Set.univ :=
+    (norm_eq_abs _).ge.trans ((norm_integral_le_of_norm_le_const
+      (.of_forall fun ω ↦ abs_cos_le_one _)).trans_eq (one_mul _))
+  have hc : Continuous (uncurry fun x y : E ↦ ∫ ω, cos ⟪ω, x - y⟫ ∂Λ) :=
+    continuous_integral_cos_inner_sub
+  have hM : ∀ᵐ x ∂(μ + ν), x ∈ M := ae_add_measure_iff.2 ⟨hμ, hν⟩
+  exact abs_integral_integral_sub_two_mul_add_sub_le_of_continuous
+    (continuous_rffKernel s).uncurry_left (continuous_rffKernel s).uncurry_right
+    (abs_rffKernel_le_two s) hc.uncurry_left hc.uncurry_right hb
+    (hM.mono fun x hx ↦ hM.mono fun y hy ↦ h x hx y hy)
+
+end TauCeti

@@ -24,7 +24,8 @@ inversion, the mean is `0` whenever `card ι` is `0` in `R`, in particular for t
 `card ι` is not `0` in `R`, for instance for a nonempty family in characteristic zero, this is the
 affine `Finset.centroid`, which has no canonical value on the empty family. Mathlib's average
 `Finset.expect` needs a `ℚ≥0`-module structure, which a vector space over a general field, such
-as an inner product space over `ℝ` or `ℂ`, does not carry as an instance.
+as an inner product space over `ℝ` or `ℂ`, does not carry as an instance; if the space has both
+structures and the field has characteristic zero, the two agree (`TauCeti.finiteMean_eq_expect`).
 
 Over a field of characteristic zero, this file records the identities of descriptive statistics
 used for sample means and scatter operators: the sum of a family is its size times its mean, the
@@ -83,6 +84,7 @@ The definition of the sample variance follows `NASC/MonteCarlo/Sampling.lean`
 public section
 
 open Finset
+open scoped BigOperators
 
 namespace TauCeti
 
@@ -100,6 +102,16 @@ theorem finiteMean_def (z : ι → E) : finiteMean R z = univ.centerMass (fun _ 
 theorem finiteMean_eq_inv_smul_sum (z : ι → E) :
     finiteMean R z = (Fintype.card ι : R)⁻¹ • ∑ i, z i := by
   simp [finiteMean_def, centerMass]
+
+/-- In a vector space over a field of characteristic zero which is also a `ℚ≥0`-module, the mean is
+Mathlib's average `Finset.expect`. -/
+theorem finiteMean_eq_expect [CharZero R] [Module ℚ≥0 E] (x : ι → E) :
+    finiteMean R x = 𝔼 i, x i := by
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · simp [finiteMean_eq_inv_smul_sum]
+  have hr : (Fintype.card ι : R) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
+  rw [finiteMean_eq_inv_smul_sum, ← Fintype.card_smul_expect, ← Nat.cast_smul_eq_nsmul R,
+    inv_smul_smul₀ hr]
 
 /-- Taking the mean commutes with a finite sum of families. -/
 theorem finiteMean_sum {κ : Type*} (f : ι → κ → E) (s : Finset κ) :

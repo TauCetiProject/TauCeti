@@ -54,6 +54,8 @@ real `f` and `r ≥ 1` the sum of the squared deviations from the sample mean ha
 * `MeasureTheory.MemLp.finiteMean_pi`, `TauCeti.integral_finiteMean_pi` and
   `TauCeti.variance_finiteMean_pi`: integrability, mean and variance of the sample mean of an
   independent sample from one law.
+* `MeasureTheory.MemLp.measureReal_le_finiteMean_pi_le`: such a sample mean of `f` is at least
+  `t > 0` with probability at most `E f² / t²`.
 * `TauCeti.lintegral_sum_comp_eval_div_card`: the lower-integral form of the unbiasedness of the
   sample mean, for almost everywhere measurable functions valued in `ℝ≥0∞`.
 * `TauCeti.integral_sum_sub_finiteMean_sq_pi`: the expected sum of squared deviations of a
@@ -240,6 +242,27 @@ theorem integral_finiteMean_pi [NormedSpace ℝ E] {f : M → E} (hf : Integrabl
   rw [integral_smul, integral_finsetSum _ fun i _ ↦ integrable_comp_eval hf]
   simp only [heval, sum_const, card_univ, smul_smul, ← Nat.cast_smul_eq_nsmul ℝ,
     inv_mul_cancel₀ hr, one_smul]
+
+omit [Nonempty ι] in
+/-- **Markov's inequality for the square of a sample mean.** For a square-integrable `f` and
+`t > 0`, the mean of `f` over a finite sample drawn independently from `ν` is at least `t` with
+probability at most `E f² / t²`. -/
+theorem _root_.MeasureTheory.MemLp.measureReal_le_finiteMean_pi_le {f : M → ℝ} (hf : MemLp f 2 ν)
+    {t : ℝ} (ht : 0 < t) :
+    (Measure.pi fun _ : ι ↦ ν).real {z | t ≤ finiteMean ℝ fun i ↦ f (z i)} ≤
+      (∫ x, f x ^ 2 ∂ν) / t ^ 2 := by
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · simp only [finiteMean_of_isEmpty, ht.not_ge, Set.ofPred_false, measureReal_empty]
+    exact div_nonneg (integral_nonneg fun _ ↦ sq_nonneg _) (sq_nonneg t)
+  have hsq := hf.integrable_sq
+  -- The square of the mean is at most the mean of the squares.
+  have h := mul_meas_ge_le_integral_of_nonneg (μ := Measure.pi fun _ : ι ↦ ν)
+    (.of_forall fun z ↦ (sq_nonneg _).trans (sq_finiteMean_le fun i ↦ f (z i)))
+    (memLp_one_iff_integrable.1 (memLp_one_iff_integrable.2 hsq).finiteMean_pi) (t ^ 2)
+  rw [integral_finiteMean_pi hsq] at h
+  rw [le_div_iff₀' (by positivity)]
+  refine (mul_le_mul_of_nonneg_left (measureReal_mono fun z hz ↦ ?_) (by positivity)).trans h
+  exact (pow_le_pow_left₀ ht.le hz 2).trans (sq_finiteMean_le _)
 
 /-- **The sample mean of a nonnegative function is unbiased.** For `g : M → ℝ≥0∞` that is
 almost everywhere measurable for `ν`, the average `(∑ i, g (z i)) / r` over a nonempty sample of

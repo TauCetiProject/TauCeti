@@ -47,6 +47,9 @@ probability-normalized statements use `a < b`.
   probability measure;
 * `lt_of_hasLaw_uniformMeasure` — conversely, a uniform law of a random variable on a nonzero
   measure space has `a < b`;
+* `integral_cos_add_intCast_mul_uniformMeasure`,
+  `integral_two_mul_cos_mul_cos_uniformMeasure` — the means of `cos (t + n b)`, for an integer
+  `n ≠ 0`, and of `2 cos (a + b) cos (c + b)` over a phase `b` uniform on `[0, 2π]`;
 * `uniformMeasure_Iio` and `uniformMeasure_Ici` — the measures of a lower and an upper tail;
 * `uniformMeasure_def`, `uniformMeasure_eq_smul`, `uniformMeasure_apply` — its description as a
   conditioned measure and as a rescaled restriction, and evaluation on a set;
@@ -645,6 +648,34 @@ degenerate interval the value is the zero measure, which is where the map is con
 theorem measurable_uniformMeasure : Measurable fun p : ℝ × ℝ => uniformMeasure p.1 p.2 := by
   simp only [uniformMeasure_eq_withDensity]
   exact measurable_withDensity (μ := volume) measurable_uncurry_uniformPDF
+
+/-- The mean of `cos (t + n b)` over a phase `b` uniform on `[0, 2π]` is `0`, for an integer
+`n ≠ 0`. -/
+@[simp]
+theorem integral_cos_add_intCast_mul_uniformMeasure (t : ℝ) {n : ℤ} (hn : n ≠ 0) :
+    ∫ b, Real.cos (t + n * b) ∂uniformMeasure 0 (2 * Real.pi) = 0 := by
+  have hn' : (n : ℝ) ≠ 0 := Int.cast_ne_zero.2 hn
+  rw [integral_uniformMeasure Real.two_pi_pos.le, intervalIntegral.integral_comp_add_mul _ hn',
+    integral_cos, mul_zero, add_zero, Real.sin_add_int_mul_two_pi, sub_self, smul_zero, smul_zero]
+
+/-- The mean of `2 cos (a + b) cos (c + b)` over a phase `b` uniform on `[0, 2π]` is `cos (a - c)`,
+for all real `a` and `c`. -/
+@[simp]
+theorem integral_two_mul_cos_mul_cos_uniformMeasure (a c : ℝ) :
+    ∫ b, 2 * Real.cos (a + b) * Real.cos (c + b) ∂uniformMeasure 0 (2 * Real.pi) =
+      Real.cos (a - c) := by
+  have := isProbabilityMeasure_uniformMeasure Real.two_pi_pos
+  have h (b : ℝ) : 2 * Real.cos (a + b) * Real.cos (c + b) =
+      Real.cos (a - c) + Real.cos (a + c + (2 : ℤ) * b) := by
+    rw [Real.two_mul_cos_mul_cos]
+    push_cast
+    ring_nf
+  have hi : Integrable (fun b ↦ Real.cos (a + c + (2 : ℤ) * b)) (uniformMeasure 0 (2 * Real.pi)) :=
+    .of_bound (by fun_prop) 1 (.of_forall fun b ↦ Real.abs_cos_le_one _)
+  simp only [h]
+  rw [integral_add (integrable_const _) hi,
+    integral_cos_add_intCast_mul_uniformMeasure _ two_ne_zero]
+  simp
 
 end Probability
 

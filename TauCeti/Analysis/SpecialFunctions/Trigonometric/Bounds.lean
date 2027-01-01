@@ -12,6 +12,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import Mathlib.Analysis.SpecialFunctions.Arcosh
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Algebra.Order.Floor.Semifield
+import TauCeti.Algebra.Order.Ring.Abs
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 
@@ -45,7 +46,8 @@ For `a ≥ -π / 2`, the sine on the interval `[a, π - a]`, symmetric about `π
 endpoints (`Real.sin_le_sin_of_mem_Icc`), and only there (`Real.sin_lt_sin_of_mem_Ioo`).
 For `|x| ≤ 3π / 2`, `x² cos x ≤ sin² x` (`Real.sq_mul_cos_le_sin_sq`).
 A combination `a cos t + b sin t` is bounded by `|a| + |b|`
-(`Real.abs_mul_cos_add_mul_sin_le`).
+(`Real.abs_mul_cos_add_mul_sin_le`), and `2 cos a cos b` by `2`
+(`Real.abs_two_mul_cos_mul_cos_le`).
 If `cos (2πr) < cos (2πx)` with `r ≥ 0`, then `x` lies within `r` of an integer
 (`TauCeti.exists_abs_sub_int_lt_of_cos_lt`). For `1 ≤ x ≤ N - 1`, in particular for the discrete
 frequencies `x = 1, …, N - 1`, the sine of `π x / (2N)` lies between `sin (π / (2N))` and
@@ -116,6 +118,13 @@ open Real
 theorem Real.abs_cos_sub_cos_le_two (a b : ℝ) : |cos a - cos b| ≤ 2 :=
   abs_le.2
     ⟨by linarith [neg_one_le_cos a, cos_le_one b], by linarith [cos_le_one a, neg_one_le_cos b]⟩
+
+/-- The product `2 cos a cos b`, the sum of `cos (a - b)` and `cos (a + b)`, is at most `2` in
+absolute value. -/
+theorem Real.abs_two_mul_cos_mul_cos_le (a b : ℝ) : |2 * cos a * cos b| ≤ 2 := by
+  rw [mul_assoc, mul_comm 2, mul_assoc]
+  exact TauCeti.abs_mul_le_of_abs_le_one (abs_cos_le_one a)
+    (TauCeti.abs_mul_le_of_abs_le_one (abs_cos_le_one b) abs_two.le)
 
 /-- On the interval `[a, π - a]`, where `a ≥ -π / 2`, the sine is at least its value `sin a` at the
 endpoints. -/

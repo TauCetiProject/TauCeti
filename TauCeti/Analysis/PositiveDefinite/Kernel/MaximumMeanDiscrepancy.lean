@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.Normalize
 public import TauCeti.Analysis.PositiveDefinite.Kernel.MeanEmbedding
 import TauCeti.Analysis.InnerProductSpace.UnitVector
+import TauCeti.MeasureTheory.Integral.Prod.Basic
 
 /-!
 # The maximum mean discrepancy
@@ -54,6 +55,14 @@ need no hypothesis.
   normalized witness `NormedSpace.normalize (m μ - m ν)` attains the supremum.
 * `Matrix.PosSemidef.mmd_eq_iSup`: the integral form of the mean embedding, the unit-ball
   supremum, the witness function and the normalized witness, bundled in one statement.
+* `MeasureTheory.abs_integral_integral_sub_two_mul_add_sub_le`: if two kernels differ by at most `ε`
+  almost everywhere, their double integral forms `∫∫ k dμ dμ - 2 ∫∫ k dν dμ + ∫∫ k dν dν` at two
+  probability measures differ by at most `4 ε`. The kernels need only be measurable in the second
+  variable, and their integrals over it in the first. This holds for kernels which are measurable
+  for the product measure
+  (`MeasureTheory.AEStronglyMeasurable.abs_integral_integral_sub_two_mul_add_sub_le`), and for
+  bounded kernels which are continuous in each variable
+  (`MeasureTheory.abs_integral_integral_sub_two_mul_add_sub_le_of_continuous`).
 
 ## References
 
@@ -206,3 +215,78 @@ theorem mmd_eq_iSup (hk : Matrix.PosSemidef k) {μ ν : Measure X}
       exact ⟨h₁, h₂⟩⟩
 
 end Matrix.PosSemidef
+
+namespace MeasureTheory
+
+open Function
+
+variable {X : Type*} [MeasurableSpace X] {k l : X → X → ℝ}
+
+/-- **Stability of the squared MMD under a perturbation of the kernel.** Let two kernels be
+measurable in the second variable, with integrals over it that are measurable in the first. If they
+differ by at most `ε` almost everywhere, their double integral forms
+`∫∫ k dμ dμ - 2 ∫∫ k dν dμ + ∫∫ k dν dν` at two probability measures differ by at most `4 ε`. For
+positive semidefinite kernels with integrable feature maps these are the squared maximum mean
+discrepancies. The kernels need not be measurable for the product measure. -/
+theorem abs_integral_integral_sub_two_mul_add_sub_le {μ ν : Measure X} [IsProbabilityMeasure μ]
+    [IsProbabilityMeasure ν] (hk : ∀ᵐ x ∂(μ + ν), AEStronglyMeasurable (k x) (μ + ν))
+    (hkμ : AEStronglyMeasurable (fun x ↦ ∫ y, k x y ∂μ) μ)
+    (hkν : AEStronglyMeasurable (fun x ↦ ∫ y, k x y ∂ν) (μ + ν))
+    (hl : ∀ᵐ x ∂(μ + ν), AEStronglyMeasurable (l x) (μ + ν))
+    (hlμ : AEStronglyMeasurable (fun x ↦ ∫ y, l x y ∂μ) μ)
+    (hlν : AEStronglyMeasurable (fun x ↦ ∫ y, l x y ∂ν) (μ + ν)) {ε : ℝ}
+    (h : ∀ᵐ x ∂(μ + ν), ∀ᵐ y ∂(μ + ν), |k x y - l x y| ≤ ε) :
+    |(∫ x, ∫ y, k x y ∂μ ∂μ - 2 * ∫ x, ∫ y, k x y ∂ν ∂μ + ∫ x, ∫ y, k x y ∂ν ∂ν) -
+      (∫ x, ∫ y, l x y ∂μ ∂μ - 2 * ∫ x, ∫ y, l x y ∂ν ∂μ + ∫ x, ∫ y, l x y ∂ν ∂ν)| ≤ 4 * ε := by
+  simp only [aestronglyMeasurable_add_measure_iff, ae_add_measure_iff, ← Real.norm_eq_abs]
+    at hk hkν hl hlν h
+  have h₁ := norm_integral_integral_sub_le (hk.1.mono fun _ hx ↦ hx.1)
+    (hl.1.mono fun _ hx ↦ hx.1) hkμ hlμ (h.1.mono fun _ hx ↦ hx.1)
+  have h₂ := norm_integral_integral_sub_le (hk.1.mono fun _ hx ↦ hx.2)
+    (hl.1.mono fun _ hx ↦ hx.2) hkν.1 hlν.1 (h.1.mono fun _ hx ↦ hx.2)
+  have h₃ := norm_integral_integral_sub_le (hk.2.mono fun _ hx ↦ hx.2)
+    (hl.2.mono fun _ hx ↦ hx.2) hkν.2 hlν.2 (h.2.mono fun _ hx ↦ hx.2)
+  simp only [probReal_univ, mul_one, Real.norm_eq_abs, abs_le] at h₁ h₂ h₃ ⊢
+  constructor <;> linarith
+
+/-- The stability of the squared MMD under a perturbation of the kernel, for kernels which are
+measurable for the square of `μ + ν`. -/
+theorem AEStronglyMeasurable.abs_integral_integral_sub_two_mul_add_sub_le {μ ν : Measure X}
+    [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+    (hk : AEStronglyMeasurable (uncurry k) ((μ + ν).prod (μ + ν)))
+    (hl : AEStronglyMeasurable (uncurry l) ((μ + ν).prod (μ + ν))) {ε : ℝ}
+    (h : ∀ᵐ x ∂(μ + ν), ∀ᵐ y ∂(μ + ν), |k x y - l x y| ≤ ε) :
+    |(∫ x, ∫ y, k x y ∂μ ∂μ - 2 * ∫ x, ∫ y, k x y ∂ν ∂μ + ∫ x, ∫ y, k x y ∂ν ∂ν) -
+      (∫ x, ∫ y, l x y ∂μ ∂μ - 2 * ∫ x, ∫ y, l x y ∂ν ∂μ + ∫ x, ∫ y, l x y ∂ν ∂ν)| ≤ 4 * ε := by
+  have hk' := hk
+  have hl' := hl
+  rw [Measure.prod_add] at hk' hl'
+  rw [aestronglyMeasurable_add_measure_iff] at hk' hl'
+  exact MeasureTheory.abs_integral_integral_sub_two_mul_add_sub_le hk.prodMk_left
+    (hk'.1.integral_prod_right'.mono_measure (Measure.le_add_right le_rfl))
+    hk'.2.integral_prod_right' hl.prodMk_left
+    (hl'.1.integral_prod_right'.mono_measure (Measure.le_add_right le_rfl))
+    hl'.2.integral_prod_right' h
+
+/-- The stability of the squared MMD under a perturbation of the kernel, for bounded kernels which
+are continuous in each variable. They need not be measurable for the product measure. -/
+theorem abs_integral_integral_sub_two_mul_add_sub_le_of_continuous [TopologicalSpace X]
+    [FirstCountableTopology X] [OpensMeasurableSpace X] {C C' ε : ℝ}
+    (hk : ∀ x, Continuous (k x)) (hk' : ∀ y, Continuous fun x ↦ k x y) (hkC : ∀ x y, |k x y| ≤ C)
+    (hl : ∀ x, Continuous (l x)) (hl' : ∀ y, Continuous fun x ↦ l x y) (hlC : ∀ x y, |l x y| ≤ C')
+    {μ ν : Measure X} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+    (h : ∀ᵐ x ∂(μ + ν), ∀ᵐ y ∂(μ + ν), |k x y - l x y| ≤ ε) :
+    |(∫ x, ∫ y, k x y ∂μ ∂μ - 2 * ∫ x, ∫ y, k x y ∂ν ∂μ + ∫ x, ∫ y, k x y ∂ν ∂ν) -
+      (∫ x, ∫ y, l x y ∂μ ∂μ - 2 * ∫ x, ∫ y, l x y ∂ν ∂μ + ∫ x, ∫ y, l x y ∂ν ∂ν)| ≤ 4 * ε := by
+  -- The integral over the second variable is continuous in the first.
+  have hi {f : X → X → ℝ} {B : ℝ} (hf : ∀ x, Continuous (f x)) (hf' : ∀ y, Continuous fun x ↦ f x y)
+      (hB : ∀ x y, |f x y| ≤ B) (ρ : Measure X) [IsFiniteMeasure ρ] :
+      Continuous fun x ↦ ∫ y, f x y ∂ρ :=
+    continuous_of_dominated (fun x ↦ (hf x).aestronglyMeasurable) (fun x ↦ .of_forall (hB x))
+      (integrable_const B) (.of_forall hf')
+  exact abs_integral_integral_sub_two_mul_add_sub_le
+    (.of_forall fun x ↦ (hk x).aestronglyMeasurable) (hi hk hk' hkC μ).aestronglyMeasurable
+    (hi hk hk' hkC ν).aestronglyMeasurable (.of_forall fun x ↦ (hl x).aestronglyMeasurable)
+    (hi hl hl' hlC μ).aestronglyMeasurable (hi hl hl' hlC ν).aestronglyMeasurable h
+
+end MeasureTheory
