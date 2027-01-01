@@ -98,8 +98,8 @@ theorem ricciTensor_prodTangentSpace
         D₂.ricciTensor p.2 (tangentSpaceProdEquiv p u).2 (tangentSpaceProdEquiv p v).2 := by
   rw [prodTangentSpace_eq_warpedProdTangentSpace] at h
   rw [h.ricciTensor_warpedProdTangentSpace h₁ h₂ hk]
-  simp only [cov_gradient_one, gradient_const, ContinuousLinearMap.toLinearMap_zero, map_zero,
-    zero_apply, mul_zero, zero_mul, sub_zero, add_zero]
+  simp only [cov_gradient_one, laplacian_const, gradient_const, map_zero, zero_apply,
+    mul_zero, zero_mul, sub_zero, add_zero]
 
 /-- **The scalar curvature of a semi-Riemannian product metric** is the sum of the scalar
 curvatures of the factors: `S(x, y) = S₁(x) + S₂(y)`. -/
@@ -111,7 +111,6 @@ theorem scalarCurvature_prodTangentSpace
       g₁.scalarCurvature D₁ p.1 + g₂.scalarCurvature D₂ p.2 := by
   rw [prodTangentSpace_eq_warpedProdTangentSpace] at h ⊢
   rw [h.scalarCurvature_warpedProdTangentSpace h₁ h₂ hk]
-  simp only [cov_gradient_one, gradient_const, ContinuousLinearMap.toLinearMap_zero, map_zero,
-    mul_zero, sub_zero, one_pow, div_one]
+  simp only [laplacian_const, gradient_const, map_zero, mul_zero, sub_zero, one_pow, div_one]
 
 end TauCeti.Manifold.ContMDiffNondegenerateMetric.IsLeviCivitaConnection

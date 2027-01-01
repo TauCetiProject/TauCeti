@@ -60,7 +60,7 @@ theorem ricciTensor_conformal_minkowski_fst [ContMDiffCovariantDerivative cov âˆ
       funext hgrad
     rw [hconst, apply_const_eq_zero_of_eq_fderiv
       fun _ _ v hV â†¦ leviCivita_minkowskiMetric_eq_fderiv h hV v, Pi.zero_apply]
-  rw [h.ricciTensor_conformal h' hk, hpar, hgrad,
+  rw [h.ricciTensor_conformal h' hk, laplacian_def, hpar, hgrad,
     ricciTensor_eq_zero_of_curvatureTensor_eq_zero _ p (curvatureTensor_minkowskiMetric h p)]
   simp only [LinearMap.zero_apply, zero_apply, map_zero, LorentzianMetric.val_apply,
     minkowskiMetric_apply, mvfderiv_eq_fderiv_apply, fderiv_fst, Module.finrank_prod,

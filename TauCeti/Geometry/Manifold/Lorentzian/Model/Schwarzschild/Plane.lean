@@ -417,10 +417,9 @@ theorem ricciTensor_warpedProdTangentSpace (h : IsSchwarzschildTypePlane g F) (h
   have hlin : (D (g.gradient fun q ↦ (q.2 : ℝ)) p.1 :
       TangentSpace (𝓘(ℝ).prod 𝓘(ℝ)) p.1 →ₗ[ℝ] TangentSpace (𝓘(ℝ).prod 𝓘(ℝ)) p.1) =
         (deriv F p.1.2 / 2) • LinearMap.id := LinearMap.ext hess
-  have htr : LinearMap.trace ℝ (TangentSpace (𝓘(ℝ).prod 𝓘(ℝ)) p.1)
-      (D (g.gradient fun q ↦ (q.2 : ℝ)) p.1) = deriv F p.1.2 := by
-    rw [hlin, map_smul, LinearMap.trace_id, TauCeti.finrank_tangentSpace, Module.finrank_prod,
-      Module.finrank_self, smul_eq_mul]
+  have hlap : g.laplacian D (fun q ↦ (q.2 : ℝ)) p.1 = deriv F p.1.2 := by
+    rw [laplacian_def, hlin, map_smul, LinearMap.trace_id, TauCeti.finrank_tangentSpace,
+      Module.finrank_prod, Module.finrank_self, smul_eq_mul]
     push_cast
     ring
   have hric (a b : TangentSpace (𝓘(ℝ).prod 𝓘(ℝ)) p.1) :
@@ -432,7 +431,7 @@ theorem ricciTensor_warpedProdTangentSpace (h : IsSchwarzschildTypePlane g F) (h
     push_cast
     ring
   have hr' := hr₀ p.1
-  rw [hcov.ricciTensor_warpedProdTangentSpace hD hD₂ hk, hric, hess, htr,
+  rw [hcov.ricciTensor_warpedProdTangentSpace hD hD₂ hk, hric, hess, hlap,
     h.apply_gradient_radius_gradient_radius, map_smul, smul_apply, smul_eq_mul]
   field_simp
   ring

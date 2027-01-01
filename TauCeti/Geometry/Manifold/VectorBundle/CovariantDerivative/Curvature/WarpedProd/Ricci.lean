@@ -79,9 +79,8 @@ theorem IsWarpedProduct.ricciTensor_eq
   have hR := hL.ricciTensor_warpedProdTangentSpace
     (isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection I M)
     (isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection J N) (by simp) p u v
-  simp only [gradient_ofRiemannianBundle, ofRiemannianBundle_apply, real_inner_self_eq_norm_sq,
-    ← I.hessian_eq_inner_leviCivitaConnection_mgradient, ← divergence_def,
-    ← laplaceBeltrami_def] at hR
+  simp only [laplacian_ofRiemannianBundle, gradient_ofRiemannianBundle, ofRiemannianBundle_apply,
+    real_inner_self_eq_norm_sq, ← I.hessian_eq_inner_leviCivitaConnection_mgradient] at hR
   rw [hR]
   rcases hf' hf.continuous with hF | rfl
   · -- Over a fibre of dimension zero the warping function does not matter.

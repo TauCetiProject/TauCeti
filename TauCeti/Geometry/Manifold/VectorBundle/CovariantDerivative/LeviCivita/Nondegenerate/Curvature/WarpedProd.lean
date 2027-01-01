@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Ricci
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Curvature.Einstein
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Laplacian
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Gradient
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.WarpedProd
 import TauCeti.LinearAlgebra.BilinearForm.Trace.Prod
@@ -536,14 +537,14 @@ theorem ricciTensor_warpedProdTangentSpace
       D₁.ricciTensor p.1 (e u).1 (e v).1 -
           Module.finrank ℝ F / f p.1 * g₁ p.1 (D₁ (g₁.gradient f) p.1 (e u).1) (e v).1 +
         D₂.ricciTensor p.2 (e u).2 (e v).2 -
-          (f p.1 * LinearMap.trace ℝ (TangentSpace I p.1) (D₁ (g₁.gradient f) p.1) +
+          (f p.1 * g₁.laplacian D₁ f p.1 +
             (Module.finrank ℝ F - 1) * g₁ p.1 (g₁.gradient f p.1) (g₁.gradient f p.1)) *
           g₂ p.2 (e u).2 (e v).2 := by
   set e := tangentSpaceProdEquiv (I := I) (J := J) p with he
   have hR := h.tangentSpaceProdEquiv_curvatureTensor_warpedProdTangentSpace h₁ h₂ hk p
   rw [← he] at hR
   -- The diagonal blocks of `x ↦ R(x, u) v` on the tangent spaces of the base and of the fibre.
-  rw [ricciTensor_apply, LinearMap.trace_eq_add_of_linearEquiv_prod e.toLinearEquiv
+  rw [laplacian_def, ricciTensor_apply, LinearMap.trace_eq_add_of_linearEquiv_prod e.toLinearEquiv
     (fA := ((D₁.curvatureTensor p.1).flip (e u).1).flip (e v).1 -
       (f p.1 * g₂ p.2 (e u).2 (e v).2) •
         (D₁ (g₁.gradient f) p.1 : TangentSpace I p.1 →ₗ[ℝ] TangentSpace I p.1))
@@ -567,16 +568,16 @@ theorem scalarCurvature_warpedProdTangentSpace
     (p : M × N) :
     (g₁.warpedProdTangentSpace f hf hf₀ g₂).scalarCurvature cov p =
       g₁.scalarCurvature D₁ p.1 + g₂.scalarCurvature D₂ p.2 / f p.1 ^ 2 -
-        2 * Module.finrank ℝ F *
-          LinearMap.trace ℝ (TangentSpace I p.1) (D₁ (g₁.gradient f) p.1) / f p.1 -
+        2 * Module.finrank ℝ F * g₁.laplacian D₁ f p.1 / f p.1 -
         Module.finrank ℝ F * (Module.finrank ℝ F - 1) *
           g₁ p.1 (g₁.gradient f p.1) (g₁.gradient f p.1) / f p.1 ^ 2 := by
   let S : TangentSpace I p.1 →ₗ[ℝ] TangentSpace I p.1 := D₁ (g₁.gradient f) p.1
   set e := tangentSpaceProdEquiv (I := I) (J := J) p with he
   have hRic := h.ricciTensor_warpedProdTangentSpace h₁ h₂ hk p
-  rw [← he] at hRic
+  rw [← he, laplacian_def] at hRic
   -- The diagonal blocks of the Ricci tensor on the tangent spaces of the base and of the fibre.
-  rw [scalarCurvature_def, LinearMap.BilinForm.traceOf_eq_add_of_linearEquiv_prod e.toLinearEquiv
+  rw [laplacian_def, scalarCurvature_def,
+    LinearMap.BilinForm.traceOf_eq_add_of_linearEquiv_prod e.toLinearEquiv
     (D₁ := D₁.ricciTensor p.1 -
       (Module.finrank ℝ F / f p.1 : ℝ) • (g₁ p.1).toBilinForm.compLeft S)
     (D₂ := D₂.ricciTensor p.2 -

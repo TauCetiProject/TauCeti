@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Curvature.Sectional
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Laplacian
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Gradient
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.AddOneForm
@@ -115,16 +116,14 @@ private theorem traceOf_eq_of_conformal (hB : B.Nondegenerate) (hφ : ∀ z, B a
       (finrank ℝ V - 1) * (finrank ℝ V - 2) * φ a := by
   have hS : B.traceOf hB (B.compLeft S) = LinearMap.trace ℝ V S :=
     B.traceOf_eq_trace hB fun v w ↦ (B.compLeft_apply S v w).symm
-  have hφφ : B.traceOf hB (LinearMap.BilinForm.linMulLin φ φ) = φ a := by
-    rw [B.traceOf_eq_trace hB (S := φ.smulRight a) (fun v w ↦ by simp [hφ]),
-      LinearMap.trace_smulRight]
   have hRic : Ric' = Ric - ((finrank ℝ V - 2 : ℝ) • (B.compLeft S -
       LinearMap.BilinForm.linMulLin φ φ) +
         (LinearMap.trace ℝ V S + (finrank ℝ V - 2) * φ a) • B) := by
     ext v w
     simp [h, sub_sub]
   rw [hRic, LinearMap.BilinForm.traceOf_sub, map_add, map_smul, map_smul,
-    LinearMap.BilinForm.traceOf_sub, hS, hφφ, LinearMap.BilinForm.traceOf_self]
+    LinearMap.BilinForm.traceOf_sub, hS, B.traceOf_linMulLin hB hφ,
+    LinearMap.BilinForm.traceOf_self]
   simp only [smul_eq_mul]
   ring
 
@@ -239,9 +238,9 @@ theorem IsLeviCivitaConnection.ricciTensor_conformal (h : g.IsLeviCivitaConnecti
       cov.ricciTensor x v w -
         (finrank ℝ E - 2) *
           (g x (cov (g.gradient u) x v) w - mvfderiv I u x v * mvfderiv I u x w) -
-        (LinearMap.trace ℝ (TangentSpace I x) (cov (g.gradient u) x) +
-          (finrank ℝ E - 2) * g x (g.gradient u x) (g.gradient u x)) * g x v w := by
-  rw [ricciTensor_apply, ricciTensor_apply, g.apply_gradient_left,
+        (g.laplacian cov u x + (finrank ℝ E - 2) * g x (g.gradient u x) (g.gradient u x)) *
+          g x v w := by
+  rw [ricciTensor_apply, ricciTensor_apply, laplacian_def, g.apply_gradient_left,
     ← TauCeti.finrank_tangentSpace (I := I) x]
   exact trace_eq_of_conformal (B := (g x).toBilinForm)
     (S := (cov (g.gradient u) x : TangentSpace I x →ₗ[ℝ] TangentSpace I x))
@@ -260,16 +259,16 @@ theorem IsLeviCivitaConnection.scalarCurvature_conformal (h : g.IsLeviCivitaConn
     (h' : (g.conformal u hu).IsLeviCivitaConnection cov') (hk : 2 ≤ k) (x : M) :
     (g.conformal u hu).scalarCurvature cov' x =
       (Real.exp (2 * u x))⁻¹ * (g.scalarCurvature cov x -
-        2 * (finrank ℝ E - 1) * LinearMap.trace ℝ (TangentSpace I x) (cov (g.gradient u) x) -
+        2 * (finrank ℝ E - 1) * g.laplacian cov u x -
         (finrank ℝ E - 1) * (finrank ℝ E - 2) * g x (g.gradient u x) (g.gradient u x)) := by
   rw [conformal_eq_rescale, scalarCurvature_rescale, scalarCurvature_def, scalarCurvature_def,
-    g.apply_gradient_left, ← TauCeti.finrank_tangentSpace (I := I) x]
+    laplacian_def, g.apply_gradient_left, ← TauCeti.finrank_tangentSpace (I := I) x]
   congr 1
   refine traceOf_eq_of_conformal (B := (g x).toBilinForm)
     (S := (cov (g.gradient u) x : TangentSpace I x →ₗ[ℝ] TangentSpace I x))
     (φ := (mvfderiv I u x : TangentSpace I x →ₗ[ℝ] ℝ)) (a := g.gradient u x) (g.nondegenerate x)
     (g.apply_gradient_left u x) fun v w ↦ ?_
-  simpa only [apply_gradient_left, TauCeti.finrank_tangentSpace,
+  simpa only [apply_gradient_left, TauCeti.finrank_tangentSpace, laplacian_def,
     ContinuousLinearMap.toBilinForm_apply, ContinuousLinearMap.coe_coe] using
     h.ricciTensor_conformal h' hk x v w
 
@@ -287,7 +286,7 @@ theorem IsLeviCivitaConnection.einsteinTensor_conformal (h : g.IsLeviCivitaConne
       g.einsteinTensor cov x v w -
         (finrank ℝ E - 2) *
           (g x (cov (g.gradient u) x v) w - mvfderiv I u x v * mvfderiv I u x w) +
-        (finrank ℝ E - 2) * (LinearMap.trace ℝ (TangentSpace I x) (cov (g.gradient u) x) +
+        (finrank ℝ E - 2) * (g.laplacian cov u x +
           (finrank ℝ E - 3) / 2 * g x (g.gradient u x) (g.gradient u x)) * g x v w := by
   have hexp : Real.exp (2 * u x) ≠ 0 := (Real.exp_pos _).ne'
   rw [einsteinTensor_apply, einsteinTensor_apply, h.scalarCurvature_conformal h' hk,
