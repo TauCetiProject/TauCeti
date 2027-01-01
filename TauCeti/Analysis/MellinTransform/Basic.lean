@@ -48,8 +48,9 @@ substitution rescales the parameter, and multiplying the kernel by a complex pow
   upper-tail indicator is integrability of the upper Mellin integrand.
 * `TauCeti.mellin_indicator_Ioi`, `TauCeti.mellin_indicator_Ici`: the Mellin transform of an
   open or closed upper-tail indicator is the upper Mellin integral.
-* `TauCeti.hasMellin_indicator_Ici_one`, `TauCeti.not_mellinConvergent_indicator_Ici_one`,
-  `TauCeti.mellinConvergent_iff_integrable_exp_pos_smul`, `TauCeti.mellin_eq_integral_exp_pos_smul`:
+* `TauCeti.hasMellin_one_Ici`, `TauCeti.mellinConvergent_one_Ici_iff`,
+  `TauCeti.mellinConvergent_iff_integrable_exp_smul_comp_exp`,
+  `TauCeti.mellin_eq_integral_exp_smul_comp_exp`:
   the Mellin transform of the indicator of `[1, ∞)`, and general functions under `t = e^v`.
 * `Complex.hasMellin_cpow_Ioi`: the Mellin transform of `t ^ a` restricted to `(1, ∞)` is
   `-1 / (s + a)` for `Re s + Re a < 0`.
@@ -260,46 +261,34 @@ theorem _root_.Complex.hasMellin_cpow_Ioi (a : ℂ) {s : ℂ} (hs : s.re + a.re 
   congr 1
   ring
 
-private theorem ofReal_indicator_Ici_one :
-    (fun t ↦ (((Ici (1 : ℝ)).indicator (fun _ ↦ (1 : ℝ)) t : ℝ) : ℂ)) =
-      (Ici (1 : ℝ)).indicator fun _ ↦ (1 : ℂ) := by
-  ext t
-  by_cases ht : t ∈ Ici (1 : ℝ) <;> simp [ht]
-
-/-- For every positive order `q`, the Mellin transform of the indicator of `[1, ∞)` converges
-absolutely at `-q`, with value `1/q`. -/
-theorem hasMellin_indicator_Ici_one {q : ℝ} (hq : 0 < q) :
-    HasMellin (fun t ↦ (((Ici (1 : ℝ)).indicator (fun _ ↦ (1 : ℝ)) t : ℝ) : ℂ))
-      (-(q : ℂ)) (1 / q) := by
-  have hs : (-(q : ℂ)).re + (0 : ℂ).re < 0 := by simp; linarith
-  have hH := hasMellin_cpow_Ioi (0 : ℂ) hs
-  have hfun : (fun t ↦ (((Ici (1 : ℝ)).indicator (fun _ ↦ (1 : ℝ)) t : ℝ) : ℂ))
-      =ᵐ[volume.restrict (Ioi 0)]
-      (Ioi (1 : ℝ)).indicator fun t ↦ (t : ℂ) ^ (0 : ℂ) := by
-    rw [ofReal_indicator_Ici_one]
+/-- The Mellin transform of the indicator of `[1, ∞)` converges absolutely at every `s` with
+`s.re < 0`, with value `-1 / s`. -/
+theorem hasMellin_one_Ici {s : ℂ} (hs : s.re < 0) :
+    HasMellin ((Ici (1 : ℝ)).indicator (fun _ ↦ 1 : ℝ → ℂ)) s (-1 / s) := by
+  have hs' : s.re + (0 : ℂ).re < 0 := by
+    rw [zero_re, add_zero]; exact hs
+  have hH := hasMellin_cpow_Ioi (0 : ℂ) hs'
+  have hfun : (Ici (1 : ℝ)).indicator (fun _ ↦ 1 : ℝ → ℂ)
+      =ᵐ[volume.restrict (Ioi 0)] (Ioi (1 : ℝ)).indicator fun t ↦ (t : ℂ) ^ (0 : ℂ) := by
     simp only [Complex.cpow_zero]
     exact (indicator_ae_eq_of_ae_eq_set Ioi_ae_eq_Ici.symm).filter_mono ae_restrict_le
-  have hval : (-1 / (-(q : ℂ) + 0) : ℂ) = 1 / q := by simp
-  exact (hasMellin_congr_ae hfun).2 ⟨hH.1, hH.2.trans hval⟩
+  exact (hasMellin_congr_ae hfun).2 (by simpa only [add_zero] using hH)
 
-/-- For every positive order `p`, the Mellin transform of the indicator of `[1, ∞)` does not
-converge absolutely at the opposite parameter `+p`. -/
-theorem not_mellinConvergent_indicator_Ici_one {p : ℝ} (hp : 0 < p) :
-    ¬ MellinConvergent
-      (fun t ↦ (((Ici (1 : ℝ)).indicator (fun _ ↦ (1 : ℝ)) t : ℝ) : ℂ)) (p : ℂ) := by
-  have hsub : Ici (1 : ℝ) ⊆ Ioi 0 := Ici_subset_Ioi.mpr zero_lt_one
-  rw [ofReal_indicator_Ici_one, mellinConvergent_indicator_iff_of_subset_Ioi measurableSet_Ici hsub]
-  intro h
-  have hR : IntegrableOn (fun t : ℝ ↦ t ^ (p - 1)) (Ici 1) := by
-    refine (IntegrableOn.iff_ofReal (𝕜 := ℂ)).mpr (h.congr_fun ?_ measurableSet_Ici)
-    intro t ht
-    have ht0 : 0 < t := hsub ht
-    simp only [smul_eq_mul, mul_one]
-    rw [show ((p : ℂ) - 1) = ((p - 1 : ℝ) : ℂ) by simp]
-    exact (ofReal_cpow ht0.le (p - 1)).symm
-  have hIoi : IntegrableOn (fun t : ℝ ↦ t ^ (p - 1)) (Ioi 1) :=
+/-- The Mellin transform of the indicator of `[1, ∞)` converges absolutely at `s` exactly when
+`s.re < 0`. -/
+theorem mellinConvergent_one_Ici_iff {s : ℂ} :
+    MellinConvergent ((Ici (1 : ℝ)).indicator (fun _ ↦ 1 : ℝ → ℂ)) s ↔ s.re < 0 := by
+  refine ⟨fun h ↦ ?_, fun hs ↦ (hasMellin_one_Ici hs).1⟩
+  by_contra hs
+  rw [mellinConvergent_indicator_iff_of_subset_Ioi measurableSet_Ici
+    (Ici_subset_Ioi.mpr zero_lt_one)] at h
+  have hR : IntegrableOn (fun t : ℝ ↦ t ^ (s.re - 1)) (Ici 1) := by
+    refine IntegrableOn.congr_fun (Integrable.norm h) (fun t ht ↦ ?_) measurableSet_Ici
+    have ht0 : 0 < t := zero_lt_one.trans_le ht
+    simp only [smul_eq_mul, mul_one, norm_cpow_eq_rpow_re_of_pos ht0, sub_re, one_re]
+  have hIoi : IntegrableOn (fun t : ℝ ↦ t ^ (s.re - 1)) (Ioi 1) :=
     hR.congr_set_ae Ioi_ae_eq_Ici
-  exact (not_lt.mpr (show -1 ≤ p - 1 by linarith))
+  exact (not_lt.mpr (show -1 ≤ s.re - 1 by linarith [not_lt.mp hs]))
     ((integrableOn_Ioi_rpow_iff zero_lt_one).mp hIoi)
 
 /-- On a measurable subset of the positive half-line the absolute moment at `Re s`
@@ -821,7 +810,7 @@ theorem mellin_eq_integral_exp_smul (f : ℝ → E) (s : ℂ) :
 
 /-- Under the substitution `t = e^v`, absolute Mellin convergence of `f` at `s` is
 integrability of `v ↦ e^{sv} f(e^v)` on the real line. -/
-theorem mellinConvergent_iff_integrable_exp_pos_smul (f : ℝ → E) (s : ℂ) :
+theorem mellinConvergent_iff_integrable_exp_smul_comp_exp (f : ℝ → E) (s : ℂ) :
     MellinConvergent f s ↔ Integrable (fun v : ℝ ↦ cexp (s * v) • f (Real.exp v)) := by
   have hfun : (fun v : ℝ ↦ cexp (-s * ((-1 * v : ℝ) : ℂ)) • f (Real.exp (-(-1 * v)))) =
       fun v : ℝ ↦ cexp (s * v) • f (Real.exp v) := by
@@ -833,7 +822,7 @@ theorem mellinConvergent_iff_integrable_exp_pos_smul (f : ℝ → E) (s : ℂ) :
 
 /-- The Mellin transform in logarithmic coordinates `t = e^v`:
 `𝓜f(s) = ∫_ℝ e^{sv} f(e^v) dv`. -/
-theorem mellin_eq_integral_exp_pos_smul (f : ℝ → E) (s : ℂ) :
+theorem mellin_eq_integral_exp_smul_comp_exp (f : ℝ → E) (s : ℂ) :
     mellin f s = ∫ v : ℝ, cexp (s * v) • f (Real.exp v) := by
   rw [mellin_eq_integral_exp_smul,
     ← integral_neg_eq_self (fun u : ℝ ↦ cexp (-s * u) • f (Real.exp (-u)))]

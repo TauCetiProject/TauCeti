@@ -8,6 +8,7 @@ module
 import Mathlib.Analysis.Convex.Basic
 public import TauCeti.Analysis.MellinTransform.Convolution.Basic
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
+import Mathlib.Algebra.Order.Interval.Set.Group
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.MellinTransform.Analytic
 import TauCeti.Analysis.MellinTransform.StripBounds
@@ -28,16 +29,19 @@ Mellin convolution becomes an additive convolution.
 ## Main definitions
 
 * `TauCeti.mellinMoment`, `TauCeti.realMellinConv`, `TauCeti.mellinLogKernel`,
-  `TauCeti.IsMellinStrip`: real moments, real convolution, logarithmic kernels and strips.
+  `TauCeti.HasMellinStrip`: real moments, real convolution, logarithmic kernels and strips.
 
 ## Main statements
 
 * `TauCeti.mellinMoment_eq_integral`, `TauCeti.realMellinConv_eq_integral`,
   `TauCeti.measurable_realMellinConv`: real integral formulae and measurability.
-* `TauCeti.IsMellinStrip.exists_continuousOn_mellinMoment`: exponential integrability, continuity
+* `TauCeti.realMellinConv_comm_of_pos`, `TauCeti.realMellinConv_congr`,
+  `TauCeti.realMellinConv_const_mul_left`, `TauCeti.mellinMoment_congr`,
+  `TauCeti.mellinMoment_const_mul`: symmetry, congruence and scaling.
+* `TauCeti.HasMellinStrip.exists_continuousOn_mellinMoment`: exponential integrability, continuity
   and the Laplace representation for signed kernels.
-* `TauCeti.IsMellinStrip.differentiableAt_mellinMoment`,
-  `TauCeti.IsMellinStrip.exists_strictConvexOn_mellinMoment`: differentiability, and strict
+* `TauCeti.HasMellinStrip.differentiableAt_mellinMoment`,
+  `TauCeti.HasMellinStrip.exists_strictConvexOn_mellinMoment`: differentiability, and strict
   convexity for a nonnegative kernel with positive moment.
 * `TauCeti.exp_mul_realMellinConv_exp_eq_convolution`: the weighted convolution in logarithmic
   coordinates.
@@ -75,10 +79,10 @@ def realMellinConv (k f : ℝ → ℝ) (x : ℝ) : ℝ :=
 def mellinLogKernel (k : ℝ → ℝ) (p s : ℝ) : ℝ :=
   Real.exp (-p * s) * k (Real.exp s)
 
-/-- The real kernel `k` is in a Mellin strip about the order `p` if `k` is measurable and, for
+/-- The real kernel `k` has a Mellin strip about the order `p` if `k` is measurable and, for
 some radius `h > 0`, its Mellin transform converges absolutely at `- (p - h)` and `- (p + h)`.
 The kernel may change sign. This condition controls the moment near `p`. -/
-def IsMellinStrip (k : ℝ → ℝ) (p : ℝ) : Prop :=
+def HasMellinStrip (k : ℝ → ℝ) (p : ℝ) : Prop :=
   Measurable k ∧ ∃ h > (0 : ℝ),
     MellinConvergent (fun t ↦ (k t : ℂ)) (-((p - h : ℝ) : ℂ)) ∧
       MellinConvergent (fun t ↦ (k t : ℂ)) (-((p + h : ℝ) : ℂ))
@@ -102,17 +106,17 @@ theorem mellinLogKernel_apply (k : ℝ → ℝ) (p s : ℝ) :
 
 /-- `k` is in a Mellin strip about `p` exactly when it is measurable and Mellin convergent at
 the negated endpoints of some symmetric interval of positive radius about `p`. -/
-theorem isMellinStrip_iff {k : ℝ → ℝ} {p : ℝ} :
-    IsMellinStrip k p ↔
+theorem hasMellinStrip_iff {k : ℝ → ℝ} {p : ℝ} :
+    HasMellinStrip k p ↔
       Measurable k ∧ ∃ h > (0 : ℝ),
         MellinConvergent (fun t ↦ (k t : ℂ)) (-((p - h : ℝ) : ℂ)) ∧
           MellinConvergent (fun t ↦ (k t : ℂ)) (-((p + h : ℝ) : ℂ)) :=
   (Iff.rfl) -- Definitional unfolding.
 
 /-- A kernel `k` in a Mellin strip about `p` is measurable. -/
-theorem IsMellinStrip.measurable {k : ℝ → ℝ} {p : ℝ} (hs : IsMellinStrip k p) :
+theorem HasMellinStrip.measurable {k : ℝ → ℝ} {p : ℝ} (hs : HasMellinStrip k p) :
     Measurable k :=
-  (isMellinStrip_iff.1 hs).1
+  (hasMellinStrip_iff.1 hs).1
 
 /-- The Mellin moment of a real kernel `k` at order `p` is `∫_{(0,∞)} t^{-p-1} k(t) dt`.
 The extra `-1` in the exponent comes from the multiplicative measure `dt/t`. Both sides are
@@ -166,7 +170,7 @@ at `q`, viewed in `ℂ`. No convergence is required. -/
 theorem mellin_ofReal_neg_eq_integral_mellinLogKernel (k : ℝ → ℝ) (q : ℝ) :
     mellin (fun t ↦ (k t : ℂ)) (-(q : ℂ)) =
       ((∫ s : ℝ, mellinLogKernel k q s : ℝ) : ℂ) := by
-  rw [mellin_eq_integral_exp_pos_smul, ← integral_complex_ofReal]
+  rw [mellin_eq_integral_exp_smul_comp_exp, ← integral_complex_ofReal]
   exact congrArg (fun g : ℝ → ℂ ↦ ∫ s : ℝ, g s)
     (funext (cexp_neg_smul_ofReal_eq_mellinLogKernel k q))
 
@@ -174,7 +178,7 @@ theorem mellin_ofReal_neg_eq_integral_mellinLogKernel (k : ℝ → ℝ) (q : ℝ
 logarithmic kernel at `q` is integrable on `ℝ`. -/
 theorem mellinConvergent_neg_iff_integrable_mellinLogKernel (k : ℝ → ℝ) (q : ℝ) :
     MellinConvergent (fun t ↦ (k t : ℂ)) (-(q : ℂ)) ↔ Integrable (mellinLogKernel k q) := by
-  rw [mellinConvergent_iff_integrable_exp_pos_smul,
+  rw [mellinConvergent_iff_integrable_exp_smul_comp_exp,
     funext (cexp_neg_smul_ofReal_eq_mellinLogKernel k q)]
   exact (Integrable.iff_ofReal (𝕜 := ℂ)).symm
 
@@ -223,15 +227,10 @@ private theorem mellinMoment_repr (k : ℝ → ℝ) (p x : ℝ) :
     mellinMoment k x = ∫ s : ℝ, Real.exp (-(x - p) * s) * mellinLogKernel k p s := by
   simpa only [add_sub_cancel] using mellinMoment_add_eq_integral k p (x - p)
 
-private theorem neg_mul_le_mul_abs {r s h : ℝ} (hr : |r| ≤ h) : -r * s ≤ h * |s| :=
-  calc -r * s ≤ |(-r) * s| := le_abs_self _
-    _ = |r| * |s| := by rw [abs_mul, abs_neg]
-    _ ≤ h * |s| := mul_le_mul_of_nonneg_right hr (abs_nonneg _)
-
-private theorem IsMellinStrip.exists_majorant {k : ℝ → ℝ} {p : ℝ} (hs : IsMellinStrip k p) :
+private theorem HasMellinStrip.exists_majorant {k : ℝ → ℝ} {p : ℝ} (hs : HasMellinStrip k p) :
     ∃ h > (0 : ℝ),
       Integrable (fun s : ℝ ↦ Real.exp (h * |s|) * |mellinLogKernel k p s|) := by
-  obtain ⟨hk, h, hh, hL, hR⟩ := isMellinStrip_iff.1 hs
+  obtain ⟨hk, h, hh, hL, hR⟩ := hasMellinStrip_iff.1 hs
   have hL' := (mellinConvergent_neg_iff_integrable_mellinLogKernel k (p - h)).1 hL
   have hR' := (mellinConvergent_neg_iff_integrable_mellinLogKernel k (p + h)).1 hR
   refine ⟨h, hh, Integrable.mono' (hL'.norm.add hR'.norm) ?_ ?_⟩
@@ -254,16 +253,14 @@ private theorem norm_laplace_le {k : ℝ → ℝ} {p h r : ℝ} (hr : |r| ≤ h)
     ‖Real.exp (-r * s) * mellinLogKernel k p s‖ ≤
       Real.exp (h * |s|) * |mellinLogKernel k p s| := by
   rw [Real.norm_eq_abs, abs_mul, Real.abs_exp]
-  exact mul_le_mul_of_nonneg_right (Real.exp_le_exp.2 (neg_mul_le_mul_abs hr)) (abs_nonneg _)
+  have hrs : -r * s ≤ h * |s| := (le_abs_self _).trans <| by
+    rw [abs_mul, abs_neg]; exact mul_le_mul_of_nonneg_right hr (abs_nonneg _)
+  exact mul_le_mul_of_nonneg_right (Real.exp_le_exp.2 hrs) (abs_nonneg _)
 
 private theorem laplace_aestronglyMeasurable {k : ℝ → ℝ} (hk : Measurable k) (p r : ℝ) :
     AEStronglyMeasurable (fun s : ℝ ↦ Real.exp (-r * s) * mellinLogKernel k p s) :=
   (by fun_prop : Continuous fun s : ℝ ↦ Real.exp (-r * s)).aestronglyMeasurable.mul
     ((measurable_mellinLogKernel hk p).aestronglyMeasurable)
-
-private theorem abs_sub_le_of_mem_Icc {p h q : ℝ} (hq : q ∈ Icc (p - h) (p + h)) :
-    |q - p| ≤ h :=
-  abs_le.2 ⟨by linarith [hq.1], by linarith [hq.2]⟩
 
 private theorem integrable_laplace_of_majorant {k : ℝ → ℝ} {p h r : ℝ} (hk : Measurable k)
     (hmaj : Integrable (fun s : ℝ ↦ Real.exp (h * |s|) * |mellinLogKernel k p s|))
@@ -271,8 +268,8 @@ private theorem integrable_laplace_of_majorant {k : ℝ → ℝ} {p h r : ℝ} (
   hmaj.mono' (laplace_aestronglyMeasurable hk p r) (Eventually.of_forall (norm_laplace_le hr))
 
 /-- If `k` is in a Mellin strip about `p`, then its logarithmic kernel at `p` is integrable. -/
-theorem IsMellinStrip.integrable_mellinLogKernel {k : ℝ → ℝ} {p : ℝ}
-    (hs : IsMellinStrip k p) : Integrable (mellinLogKernel k p) := by
+theorem HasMellinStrip.integrable_mellinLogKernel {k : ℝ → ℝ} {p : ℝ}
+    (hs : HasMellinStrip k p) : Integrable (mellinLogKernel k p) := by
   obtain ⟨h, hh, hmaj⟩ := hs.exists_majorant
   have h0 := integrable_laplace_of_majorant (r := 0) hs.measurable hmaj
     (by simpa only [abs_zero] using hh.le)
@@ -287,8 +284,8 @@ that `e^{h |s|} |K(s)|` is integrable, where `K` is the logarithmic kernel of `k
 The moment is continuous on `[p - h, p + h]`, and for every displacement `r` with `|r| ≤ h`
 the Mellin transform at `- (p + r)` converges absolutely and the moment at `p + r` is
 `∫ e^{-r s} K(s) ds`. The kernel `k` may change sign. -/
-theorem IsMellinStrip.exists_continuousOn_mellinMoment {k : ℝ → ℝ} {p : ℝ}
-    (hs : IsMellinStrip k p) :
+theorem HasMellinStrip.exists_continuousOn_mellinMoment {k : ℝ → ℝ} {p : ℝ}
+    (hs : HasMellinStrip k p) :
     ∃ h > (0 : ℝ),
       Integrable (fun s : ℝ ↦ Real.exp (h * |s|) * |mellinLogKernel k p s|) ∧
         ContinuousOn (mellinMoment k) (Icc (p - h) (p + h)) ∧
@@ -306,7 +303,8 @@ theorem IsMellinStrip.exists_continuousOn_mellinMoment {k : ℝ → ℝ} {p : �
       (bound := fun s ↦ Real.exp (h * |s|) * |mellinLogKernel k p s|)
       (fun q _ ↦ laplace_aestronglyMeasurable hk p (q - p)) ?_ hmaj ?_
     · intro q hq
-      exact Eventually.of_forall (norm_laplace_le (abs_sub_le_of_mem_Icc hq))
+      exact Eventually.of_forall (norm_laplace_le
+        ((abs_sub_comm _ _).trans_le <| mem_Icc_iff_abs_le.2 hq))
     · filter_upwards with s
       fun_prop
   · rw [mellinConvergent_neg_iff_integrable_mellinLogKernel,
@@ -315,9 +313,9 @@ theorem IsMellinStrip.exists_continuousOn_mellinMoment {k : ℝ → ℝ} {p : �
 
 /-- If `k` is in a Mellin strip about `p`, then the Mellin moment of `k` is differentiable
 at `p`. This holds for kernels of either sign. -/
-theorem IsMellinStrip.differentiableAt_mellinMoment {k : ℝ → ℝ} {p : ℝ}
-    (hs : IsMellinStrip k p) : DifferentiableAt ℝ (mellinMoment k) p := by
-  obtain ⟨_, h, hh, hL, hR⟩ := isMellinStrip_iff.1 hs
+theorem HasMellinStrip.differentiableAt_mellinMoment {k : ℝ → ℝ} {p : ℝ}
+    (hs : HasMellinStrip k p) : DifferentiableAt ℝ (mellinMoment k) p := by
+  obtain ⟨_, h, hh, hL, hR⟩ := hasMellinStrip_iff.1 hs
   have hc : ∀ σ ∈ Ioo (-(p + h)) (-(p - h)),
       MellinConvergent (fun t ↦ (k t : ℂ)) σ := by
     intro σ hσ
@@ -341,6 +339,18 @@ theorem mellinLogKernel_nonneg {k : ℝ → ℝ} {p : ℝ} (hk : ∀ u > 0, 0 �
   rw [mellinLogKernel_apply]
   exact mul_nonneg (Real.exp_pos _).le (hk _ (Real.exp_pos s))
 
+/-- Strict convexity of `x ↦ e^{-(x - p) s} K` at a point `s ≠ 0` with weight `K > 0`. -/
+private theorem exp_mul_lt_add_mul {x y p a b s K : ℝ} (hxy : x ≠ y) (ha : 0 < a) (hb : 0 < b)
+    (hab : a + b = 1) (hs : s ≠ 0) (hK : 0 < K) :
+    Real.exp (-(a * x + b * y - p) * s) * K <
+      a * (Real.exp (-(x - p) * s) * K) + b * (Real.exp (-(y - p) * s) * K) := by
+  have harg : a * (-(x - p) * s) + b * (-(y - p) * s) = -(a * x + b * y - p) * s := by
+    linear_combination (p * s) * hab
+  have hc := strictConvexOn_exp.2 (mem_univ (-(x - p) * s)) (mem_univ (-(y - p) * s))
+    (fun heq ↦ hxy <| mul_right_cancel₀ hs (by linarith)) ha hb hab
+  simp only [smul_eq_mul, harg] at hc
+  nlinarith [mul_lt_mul_of_pos_right hc hK]
+
 private theorem strictConvexOn_of_majorant {k : ℝ → ℝ} {p h : ℝ}
     (hk : Measurable k) (hnn : ∀ u > 0, 0 ≤ k u)
     (hmaj : Integrable (fun s : ℝ ↦ Real.exp (h * |s|) * |mellinLogKernel k p s|))
@@ -355,33 +365,27 @@ private theorem strictConvexOn_of_majorant {k : ℝ → ℝ} {p h : ℝ}
   have hint : ∀ z ∈ Ioo (p - h) (p + h),
       Integrable (fun s ↦ Real.exp (-(z - p) * s) * mellinLogKernel k p s) :=
     fun z hz ↦ integrable_laplace_of_majorant hk hmaj
-      (abs_sub_le_of_mem_Icc (Ioo_subset_Icc_self hz))
+      ((abs_sub_comm _ _).trans_le <| mem_Icc_iff_abs_le.2 (Ioo_subset_Icc_self hz))
   have hcomb := ((hint x hx).const_mul a).add ((hint y hy).const_mul b)
   set d : ℝ → ℝ := fun s ↦
     (a * (Real.exp (-(x - p) * s) * mellinLogKernel k p s) +
       b * (Real.exp (-(y - p) * s) * mellinLogKernel k p s)) -
       Real.exp (-(a * x + b * y - p) * s) * mellinLogKernel k p s
   have hdiff : Integrable d := hcomb.sub (hint _ hz)
-  have harg : ∀ s, a * (-(x - p) * s) + b * (-(y - p) * s) =
-      -(a * x + b * y - p) * s := fun s ↦ by linear_combination (p * s) * hab
-  have hd : ∀ s, 0 ≤ d s := by
-    intro s
-    have hc := strictConvexOn_exp.convexOn.2 (mem_univ (-(x - p) * s))
-      (mem_univ (-(y - p) * s)) ha.le hb.le hab
-    simp only [smul_eq_mul, harg] at hc
-    dsimp [d]
-    nlinarith [mul_le_mul_of_nonneg_right hc (hK s)]
-  have hsub : Set.diff (Function.support (mellinLogKernel k p)) {0} ⊆ Function.support d := by
-    intro s hsK
-    have hs0 : s ≠ 0 := hsK.2
-    have hsK' : mellinLogKernel k p s ≠ 0 := hsK.1
-    have hc := strictConvexOn_exp.2 (mem_univ (-(x - p) * s)) (mem_univ (-(y - p) * s))
-      (fun heq ↦ hxy <| mul_right_cancel₀ hs0 (by linarith)) ha hb hab
-    simp only [smul_eq_mul, harg] at hc
-    have hlt := mul_lt_mul_of_pos_right hc (lt_of_le_of_ne (hK s) hsK'.symm)
-    apply Function.mem_support.2
-    dsimp [d]
-    nlinarith
+  -- The pointwise convexity gap `d` is nonnegative, and positive off `{0}` on the support.
+  have hd : ∀ s, 0 ≤ d s := fun s ↦ by
+    rcases (hK s).eq_or_lt with h0 | hKpos
+    · simp only [d, ← h0, mul_zero, add_zero, sub_self, le_refl]
+    rcases eq_or_ne s 0 with rfl | hs0
+    · simp only [d, mul_zero, Real.exp_zero, one_mul, ← add_mul, hab, sub_self, le_refl]
+    exact sub_nonneg.2 (exp_mul_lt_add_mul hxy ha hb hab hs0 hKpos).le
+  have hsub : Function.support (mellinLogKernel k p) \ {0} ⊆ Function.support d := by
+    rintro s ⟨hsK, hs0⟩
+    rw [Function.mem_support] at hsK
+    rw [Set.mem_singleton_iff] at hs0
+    have hlt := exp_mul_lt_add_mul (p := p) hxy ha hb hab hs0 (lt_of_le_of_ne (hK s) (Ne.symm hsK))
+    exact Function.mem_support.2 (sub_pos.2 hlt).ne'
+  -- Integrating the gap gives the strict convexity inequality.
   have hpos : 0 < ∫ s, d s := by
     rw [integral_pos_iff_support_of_nonneg hd hdiff]
     rw [← measure_sdiff_null (s := Function.support (mellinLogKernel k p))
@@ -401,8 +405,8 @@ private theorem strictConvexOn_of_majorant {k : ℝ → ℝ} {p h : ℝ}
 /-- If `k` is in a Mellin strip about `p`, `k` is nonnegative on `(0, ∞)`, and the Mellin
 moment of `k` at `p` is positive, then the moment is strictly convex on an open symmetric
 interval about `p` of some radius `h > 0`. -/
-theorem IsMellinStrip.exists_strictConvexOn_mellinMoment {k : ℝ → ℝ} {p : ℝ}
-    (hs : IsMellinStrip k p) (hk : ∀ u > 0, 0 ≤ k u) (hp : 0 < mellinMoment k p) :
+theorem HasMellinStrip.exists_strictConvexOn_mellinMoment {k : ℝ → ℝ} {p : ℝ}
+    (hs : HasMellinStrip k p) (hk : ∀ u > 0, 0 ≤ k u) (hp : 0 < mellinMoment k p) :
     ∃ h > (0 : ℝ), StrictConvexOn ℝ (Ioo (p - h) (p + h)) (mellinMoment k) := by
   obtain ⟨h, hh, hmaj⟩ := hs.exists_majorant
   have hKint : Integrable (mellinLogKernel k p) := hs.integrable_mellinLogKernel
@@ -430,17 +434,66 @@ theorem exp_mul_realMellinConv_exp_eq_convolution (k f : ℝ → ℝ) (p s : ℝ
   congr 2
   ring
 
-/-- For every positive order `p`, the indicator of `[1, ∞)` is in a Mellin strip about `p`. -/
-theorem isMellinStrip_indicator_Ici_one {p : ℝ} (hp : 0 < p) :
-    IsMellinStrip ((Ici (1 : ℝ)).indicator fun _ ↦ (1 : ℝ)) p :=
-  isMellinStrip_iff.2 ⟨measurable_const.indicator measurableSet_Ici, p / 2, half_pos hp,
-    (hasMellin_indicator_Ici_one (by linarith)).1,
-    (hasMellin_indicator_Ici_one (by linarith)).1⟩
+/-- For every positive order `p`, the indicator of `[1, ∞)` has a Mellin strip about `p`. -/
+theorem hasMellinStrip_indicator_Ici_one {p : ℝ} (hp : 0 < p) :
+    HasMellinStrip ((Ici (1 : ℝ)).indicator fun _ ↦ (1 : ℝ)) p := by
+  have hfun : (fun t ↦ (((Ici (1 : ℝ)).indicator (fun _ ↦ (1 : ℝ)) t : ℝ) : ℂ)) =
+      (Ici (1 : ℝ)).indicator (fun _ ↦ 1 : ℝ → ℂ) := by
+    exact (indicator_comp_of_zero (g := ofReal) ofReal_zero).symm
+  refine hasMellinStrip_iff.2 ⟨measurable_const.indicator measurableSet_Ici, p / 2, half_pos hp,
+    ?_, ?_⟩ <;> rw [hfun, mellinConvergent_one_Ici_iff, neg_re, ofReal_re] <;> linarith
 
 /-- For every positive order `p`, the Mellin moment of the indicator of `[1, ∞)` is `1/p`. -/
 theorem mellinMoment_indicator_Ici_one {p : ℝ} (hp : 0 < p) :
     mellinMoment ((Ici (1 : ℝ)).indicator fun _ ↦ (1 : ℝ)) p = 1 / p := by
-  rw [mellinMoment_def, (hasMellin_indicator_Ici_one hp).2]
-  simp
+  have hfun : (fun t ↦ (((Ici (1 : ℝ)).indicator (fun _ ↦ (1 : ℝ)) t : ℝ) : ℂ)) =
+      (Ici (1 : ℝ)).indicator (fun _ ↦ 1 : ℝ → ℂ) := by
+    exact (indicator_comp_of_zero (g := ofReal) ofReal_zero).symm
+  have hs : (-(p : ℂ)).re < 0 := by rw [neg_re, ofReal_re]; linarith
+  rw [mellinMoment_def, hfun, (hasMellin_one_Ici hs).2]
+  rw [neg_div_neg_eq, ← ofReal_one, ← ofReal_div, ofReal_re]
+
+/-- At `x > 0` the real Mellin convolution is commutative. -/
+theorem realMellinConv_comm_of_pos (k f : ℝ → ℝ) {x : ℝ} (hx : 0 < x) :
+    realMellinConv k f x = realMellinConv f k x := by
+  rw [realMellinConv_def, realMellinConv_def, mellinConv_comm_of_pos _ _ hx]
+
+/-- At `x > 0` the real Mellin convolution depends on `k` and `f` only through their values on
+`(0, ∞)`. -/
+theorem realMellinConv_congr {k₁ k₂ f₁ f₂ : ℝ → ℝ} (hk : EqOn k₁ k₂ (Ioi 0))
+    (hf : EqOn f₁ f₂ (Ioi 0)) {x : ℝ} (hx : 0 < x) :
+    realMellinConv k₁ f₁ x = realMellinConv k₂ f₂ x := by
+  rw [realMellinConv_def, realMellinConv_def,
+    mellinConv_congr (fun t ht ↦ congrArg ofReal (hk ht)) (fun t ht ↦ congrArg ofReal (hf ht)) hx]
+
+/-- Left scalar homogeneity of the real Mellin convolution. -/
+theorem realMellinConv_const_mul_left (c : ℝ) (k f : ℝ → ℝ) (x : ℝ) :
+    realMellinConv (fun t ↦ c * k t) f x = c * realMellinConv k f x := by
+  rw [realMellinConv_def, realMellinConv_def, ← re_ofReal_mul, ← mellinConv_const_mul_left]
+  simp only [ofReal_mul]
+
+/-- Right scalar homogeneity of the real Mellin convolution. -/
+theorem realMellinConv_const_mul_right (c : ℝ) (k f : ℝ → ℝ) (x : ℝ) :
+    realMellinConv k (fun t ↦ c * f t) x = c * realMellinConv k f x := by
+  rw [realMellinConv_def, realMellinConv_def, ← re_ofReal_mul, ← mellinConv_const_mul_right]
+  simp only [ofReal_mul]
+
+/-- The Mellin moment depends on `k` only through its values on `(0, ∞)`. -/
+theorem mellinMoment_congr {k₁ k₂ : ℝ → ℝ} (hk : EqOn k₁ k₂ (Ioi 0)) (p : ℝ) :
+    mellinMoment k₁ p = mellinMoment k₂ p := by
+  rw [mellinMoment_eq_integral_mellinLogKernel, mellinMoment_eq_integral_mellinLogKernel]
+  congr 1
+  funext s
+  rw [mellinLogKernel_apply, mellinLogKernel_apply, hk (Real.exp_pos s)]
+
+/-- Scalar homogeneity of the Mellin moment. -/
+theorem mellinMoment_const_mul (c : ℝ) (k : ℝ → ℝ) (p : ℝ) :
+    mellinMoment (fun t ↦ c * k t) p = c * mellinMoment k p := by
+  rw [mellinMoment_eq_integral_mellinLogKernel, mellinMoment_eq_integral_mellinLogKernel,
+    ← integral_const_mul]
+  congr 1
+  funext s
+  simp only [mellinLogKernel_apply]
+  ring
 
 end TauCeti
