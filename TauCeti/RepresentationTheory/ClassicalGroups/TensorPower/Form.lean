@@ -82,8 +82,7 @@ theorem isSymm_tensorPowerForm : (tensorPowerForm (𝕜 := 𝕜) n d).IsSymm :=
 /-- The standard form of a tensor power is positive on nonzero vectors, for the order of `𝕜`. -/
 theorem tensorPowerForm_apply_self_pos {x : ⨂[𝕜]^d (Fin n → 𝕜)} (hx : x ≠ 0) :
     0 < tensorPowerForm n d x x :=
-  RCLike.pos_iff.2 ⟨LinearMap.IsPosDef.re_apply_self_pos x hx,
-    RCLike.conj_eq_iff_im.1 (isSymm_tensorPowerForm.eq x x)⟩
+  LinearMap.IsPosDef.apply_self_pos hx
 
 /-- **Contravariance of the standard form.** The adjoint of the action of `g` on a tensor power is
 the action of the conjugate transpose `star g`. -/

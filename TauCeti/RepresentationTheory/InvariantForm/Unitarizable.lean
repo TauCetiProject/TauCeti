@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.PairingSpace
 public import TauCeti.RepresentationTheory.InvariantForm.Hermitian
-import TauCeti.LinearAlgebra.SesquilinearForm.Basic
 
 /-!
 # Unitarizable representations
@@ -66,10 +65,8 @@ unitarizable. -/
 theorem IsUnitarizable.of_injective (hσ : σ.IsUnitarizable) (f : IntertwiningMap ρ σ)
     (hf : Function.Injective f) : ρ.IsUnitarizable := by
   obtain ⟨B, hB, hinv⟩ := hσ
-  refine ⟨(B.comp f.toLinearMap).compl₂ f.toLinearMap,
-    ⟨hB.isSymm.comp_compl₂ f.toLinearMap, fun v hv ↦ ?_⟩, hinv.comp_compl₂ f⟩
-  rw [LinearMap.compl₂_apply, LinearMap.comp_apply, IntertwiningMap.toLinearMap_apply]
-  exact hB.re_apply_self_pos (f v) ((map_ne_zero_iff f hf).2 hv)
+  exact ⟨(B.comp f.toLinearMap).compl₂ f.toLinearMap,
+    LinearMap.IsPosDef.comp_compl₂ B (f := f.toLinearMap) hf, hinv.comp_compl₂ f f⟩
 
 /-- Unitarizability is invariant under equivalence of representations. -/
 theorem Equiv.isUnitarizable_iff (e : ρ.Equiv σ) : ρ.IsUnitarizable ↔ σ.IsUnitarizable :=
@@ -90,14 +87,13 @@ theorem IsUnitarizable.comp {H : Type*} [Monoid H] (hρ : ρ.IsUnitarizable) (f 
 /-- Unitarizability can be tested after pullback along a surjective homomorphism. -/
 theorem isUnitarizable_comp_iff_of_surjective {H : Type*} [Monoid H] {f : H →* G}
     (hf : Function.Surjective f) : IsUnitarizable (ρ.comp f) ↔ ρ.IsUnitarizable :=
-  ⟨fun ⟨B, hB, hinv⟩ ↦ ⟨B, hB, isInvariantSesqForm_iff.2 <| hf.forall.2 fun g x y ↦ by
-    simpa using hinv.apply g x y⟩, (·.comp f)⟩
+  ⟨fun ⟨B, hB, hinv⟩ ↦ ⟨B, hB, (isInvariantSesqForm_comp_iff_of_surjective hf).1 hinv⟩, (·.comp f)⟩
 
 /-- An eigenvalue of an operator of a unitarizable representation has absolute value `1`. -/
 theorem IsUnitarizable.norm_eq_one (hρ : ρ.IsUnitarizable) {g : G} {c : 𝕜} {v : V} (hv : v ≠ 0)
     (h : ρ g v = c • v) : ‖c‖ = 1 := by
   obtain ⟨B, hB, hinv⟩ := hρ
-  have h0 : B v v ≠ 0 := fun h0 ↦ by simpa [h0] using hB.re_apply_self_pos v hv
+  have h0 : B v v ≠ 0 := LinearMap.IsPosDef.apply_self_ne_zero hv
   have h1 := hinv.apply g v v
   rw [h, LinearMap.map_smulₛₗ₂, map_smul, smul_smul, smul_eq_mul, mul_eq_right₀ h0,
     RCLike.conj_mul] at h1

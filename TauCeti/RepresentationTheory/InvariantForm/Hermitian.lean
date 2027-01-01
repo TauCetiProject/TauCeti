@@ -66,8 +66,12 @@ The positivity half takes the order of the scalars as an argument rather than wo
   for instance on a vector space over `ℝ` or `ℂ`, carries a positive definite invariant Hermitian
   form.**  This is the unitarian trick for a finite group, with the undivided sum in
   place of the average.
+* `Representation.IsInvariantSesqForm.nondegenerate`: a nonzero invariant sesquilinear form on an
+  irreducible representation is nondegenerate.
+* `Representation.isInvariantSesqForm_comp_iff_of_surjective`: invariance may be tested after
+  restriction along a surjective homomorphism.
 * `Representation.IsInvariantSesqForm.comp_compl₂`: an invariant sesquilinear form pulls back to
-  an invariant form along an intertwining map, and
+  an invariant form along a pair of intertwining maps, and
   `Representation.Equiv.isInvariantSesqForm_comp_compl₂_iff`: along an equivalence of
   representations, invariance of the pullback is equivalent to invariance of the form. Together
   with `LinearMap.IsPosSemidef.comp_compl₂` this transports an invariant positive semidefinite
@@ -173,16 +177,24 @@ theorem IsInvariantSesqForm.charTwist (hH : IsInvariantSesqForm ρ H) {χ : G �
     rw [charTwist_apply_apply, charTwist_apply_apply, LinearMap.map_smulₛₗ₂, map_smul, hH.apply,
       smul_smul, hχ, one_smul]
 
-/-- **Invariant sesquilinear forms pull back along intertwining maps.** If `f` intertwines `ρ` with
-`σ` and `H` is `σ`-invariant, then `(x, y) ↦ H (f x) (f y)` is `ρ`-invariant. The map `f` need not
-be injective; for the inclusion of a subrepresentation this is the restriction of `H`. -/
+/-- Invariance of a sesquilinear form may be tested after restricting the representation along a
+surjective homomorphism. -/
+theorem isInvariantSesqForm_comp_iff_of_surjective {G' : Type*} [Monoid G'] {f : G' →* G}
+    (hf : Function.Surjective f) :
+    IsInvariantSesqForm (ρ.comp f) H ↔ IsInvariantSesqForm ρ H := by
+  simp [isInvariantSesqForm_iff, hf.forall]
+
+/-- **Invariant sesquilinear forms pull back along intertwining maps.** If `f` and `f'` intertwine
+`ρ` with `σ` and `H` is `σ`-invariant, then `(x, y) ↦ H (f x) (f' y)` is `ρ`-invariant. The maps
+need not be injective; if both are the inclusion of a subrepresentation, this is the restriction of
+`H`. -/
 theorem IsInvariantSesqForm.comp_compl₂ {W : Type*} [AddCommMonoid W] [Module R W]
     {σ : Representation R G W} {H : W →ₗ⋆[R] W →ₗ[R] R} (hH : IsInvariantSesqForm σ H)
-    (f : ρ.IntertwiningMap σ) :
-    IsInvariantSesqForm ρ ((H.comp f.toLinearMap).compl₂ f.toLinearMap) :=
+    (f f' : ρ.IntertwiningMap σ) :
+    IsInvariantSesqForm ρ ((H.comp f.toLinearMap).compl₂ f'.toLinearMap) :=
   isInvariantSesqForm_iff.mpr fun g x y ↦ by
     simp only [LinearMap.compl₂_apply, LinearMap.comp_apply, IntertwiningMap.toLinearMap_apply,
-      f.isIntertwining, hH.apply]
+      f.isIntertwining, f'.isIntertwining, hH.apply]
 
 /-- **Invariant sesquilinear forms transport along equivalences of representations.** For an
 equivalence `φ` from `ρ` to `σ`, the pullback `(x, y) ↦ H (φ x) (φ y)` of a sesquilinear form `H`
@@ -192,7 +204,7 @@ theorem Equiv.isInvariantSesqForm_comp_compl₂_iff {W : Type*} [AddCommMonoid W
     {σ : Representation R G W} {H : W →ₗ⋆[R] W →ₗ[R] R} (φ : ρ.Equiv σ) :
     IsInvariantSesqForm ρ ((H.comp φ.toLinearMap).compl₂ φ.toLinearMap) ↔
       IsInvariantSesqForm σ H := by
-  refine ⟨fun hH ↦ isInvariantSesqForm_iff.mpr fun g x y ↦ ?_, fun hH ↦ hH.comp_compl₂ _⟩
+  refine ⟨fun hH ↦ isInvariantSesqForm_iff.mpr fun g x y ↦ ?_, fun hH ↦ hH.comp_compl₂ _ _⟩
   obtain ⟨x, rfl⟩ := φ.surjective x
   obtain ⟨y, rfl⟩ := φ.surjective y
   have h := hH.apply g x y
@@ -295,6 +307,29 @@ theorem IsInvariantSesqForm.apply_left (hH : IsInvariantSesqForm ρ H) (g : G) (
     H (ρ g x) y = H x (ρ g⁻¹ y) := by
   rw [← hH.apply g x (ρ g⁻¹ y), self_inv_apply]
 
+/-- **A nonzero invariant sesquilinear form on an irreducible representation is nondegenerate**: its
+left and right radicals are subrepresentations. The bilinear case is
+`TauCeti.Representation.IsInvariantForm.nondegenerate`. -/
+theorem IsInvariantSesqForm.nondegenerate {k V : Type*} [Field k] [StarRing k] [AddCommGroup V]
+    [Module k V] {ρ : Representation k G V} {H : V →ₗ⋆[k] V →ₗ[k] k} [ρ.IsIrreducible]
+    (hH : IsInvariantSesqForm ρ H) (hH0 : H ≠ 0) : H.Nondegenerate := by
+  let L : Subrepresentation ρ := ⟨LinearMap.ker H, fun g x hx ↦ LinearMap.ext fun y ↦ by
+    rw [hH.apply_left, LinearMap.mem_ker.1 hx]; simp⟩
+  let M : Subrepresentation ρ := ⟨LinearMap.ker H.flip, fun g y hy ↦ LinearMap.ext fun x ↦ by
+    have h := LinearMap.congr_fun (LinearMap.mem_ker.1 hy) (ρ g⁻¹ x)
+    rw [LinearMap.flip_apply] at h ⊢
+    rw [← hH.apply g⁻¹, inv_self_apply, h]; simp⟩
+  have hL : L = ⊥ := (eq_bot_or_eq_top L).resolve_right fun h ↦ hH0 <| LinearMap.ker_eq_top.1 <|
+    (congrArg (·.toSubmodule) h).trans Subrepresentation.toSubmodule_top
+  have hM : M = ⊥ := (eq_bot_or_eq_top M).resolve_right fun h ↦ by
+    have h0 : H.flip = 0 := LinearMap.ker_eq_top.1 <|
+      (congrArg (·.toSubmodule) h).trans Subrepresentation.toSubmodule_top
+    exact hH0 (LinearMap.ext₂ fun x y ↦ by simpa using LinearMap.congr_fun₂ h0 y x)
+  exact ⟨LinearMap.separatingLeft_iff_ker_eq_bot.2 <|
+      (congrArg (·.toSubmodule) hL).trans Subrepresentation.toSubmodule_bot,
+    LinearMap.separatingRight_iff_flip_ker_eq_bot.2 <|
+      (congrArg (·.toSubmodule) hM).trans Subrepresentation.toSubmodule_bot⟩
+
 /-- **A conjugate-symmetric group-algebra element is self-adjoint for an invariant sesquilinear
 form.** If `H` is invariant under `ρ` and `a(g⁻¹) = conj (a(g))` for every `g`, then
 `H (ρ(a) x) y = H x (ρ(a) y)`. -/
@@ -355,8 +390,8 @@ variable {R G V : Type*} [CommSemiring R] [StarRing R] [PartialOrder R] [StarOrd
 
 /-- **A representation of a finite group carries a positive definite invariant Hermitian form**, on
 a projective module over a star-ordered ring with proper star, for instance on a vector space over
-`ℝ` or `ℂ`: some `ρ`-invariant sesquilinear form on `V` is positive semidefinite and nonzero at every
-nonzero vector.  The module `V` need not be finitely generated.
+`ℝ` or `ℂ`: some `ρ`-invariant sesquilinear form on `V` is positive semidefinite and nonzero at
+every nonzero vector.  The module `V` need not be finitely generated.
 
 This is the unitarian trick for a finite group, with the undivided sum over the group in place of
 the average, so no invertibility of the group order is needed.  Its bilinear counterpart over an
