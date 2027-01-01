@@ -177,6 +177,9 @@ theorem mapAlgHom_polarizedAutPointsBaseChangeEquiv {A A' : CommAlgCat.{u} R} (f
     rw [Iso.toIso_mapAlgHom, polarizedAutPointsBaseChangeEquiv_apply,
       polarizedAutPointsBaseChangeEquiv_apply, Iso.toIso_autCongr, Iso.toIso_autCongr,
       Iso.symm_toIso, Iso.symm_toIso, standardBaseChangeIso_toIso, standardBaseChangeIso_toIso]
+    -- The periodic system of `standard D R` is `D.latticeSystem.baseChange R` by definition
+    -- (`standard_toModuleChain`, `ModuleChain.standard_toPeriodicSystem`). The types of the
+    -- isomorphisms depend on it, so the equations are composed, not rewritten.
     exact (PeriodicSystem.Iso.mapAlgHom_autCongr_baseChangeTowerIso_symm (P := D.latticeSystem)
       (S := R) f _).trans
         (congrArg _ (mapAlgHom_toIso_polarizedAutPointsEquiv hϖ (f.restrictScalars O) x))

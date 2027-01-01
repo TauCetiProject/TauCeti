@@ -82,8 +82,8 @@ private theorem mapAlgHom_sdiv (T : Sheaf.Torsor (autSheaf P (isSheaf_isoGroupoi
         T.sdiv (T.sheaf.obj.map b.op.op s) (T.sheaf.obj.map a.op.op s) := by
   obtain rfl : p₁ ≫ CommAlgCat.ofHom f = a := CommAlgCat.hom_ext ha
   obtain rfl : p₂ ≫ CommAlgCat.ofHom f = b := CommAlgCat.hom_ext hb
-  refine (autSheaf_obj_map_apply (isSheaf_isoGroupoid hJ) (P := P)
-    (CommAlgCat.ofHom f).op.op _).symm.trans ?_
+  refine (isoGroupoid_iso_map_apply (CommAlgCat.ofHom f).op.op _).symm.trans <|
+    (autSheaf_obj_map_apply (isSheaf_isoGroupoid hJ) (CommAlgCat.ofHom f).op.op _).symm.trans ?_
   rw [T.map_sdiv, ← Functor.map_comp_apply, ← Functor.map_comp_apply, ← op_comp, ← op_comp,
     ← op_comp, ← op_comp]
 
@@ -172,7 +172,8 @@ theorem exists_forall_nonempty_iso_isoTorsor {G : Sheaf J GrpCat.{u}}
     (S : CommAlgCat.{u} R) [Module.FaithfullyFlat R S] (s : T.sheaf.obj.obj (op (op S))) :
     ∃ Q : PeriodicSystem.{u, u} D R, Nonempty ((P.baseChange S).Iso (Q.baseChange S)) ∧
       ∀ h : (isoGroupoid D R).IsLocallyIso J P Q, Nonempty (T ≅ isoTorsor α h) := by
-  -- Apply the descent to `T` with the action of the automorphisms of `P` through `α`.
+  -- Apply the descent to `T` with the action of the automorphisms of `P` through `α`. The sheaf of
+  -- `T.ofIso α` is that of `T` by definition, so `s` is a section of it.
   obtain ⟨Q, q, hq⟩ := exists_iso_mapAlgHom_eq hJ (T.ofIso α) s
   refine ⟨Q, ⟨q⟩, fun h ↦ ?_⟩
   -- The isomorphisms form an fpqc sheaf, so the sections can be compared over the cover `S`. The
@@ -183,7 +184,9 @@ theorem exists_forall_nonempty_iso_isoTorsor {G : Sheaf J GrpCat.{u}}
     (CommAlgCat.coversTop_fpqcTopology_of_faithfullyFlat S)
     (fun _ ↦ s) (fun _ ↦ q) fun Z _ _ a b ↦ by
       refine (isoTorsor α h).eq_sdiv_of_smul_eq ?_
-      rw [isoTorsor_smul, ← Sheaf.Torsor.ofIso_sdiv]
+      rw [isoTorsor_smul, ← Sheaf.Torsor.ofIso_sdiv, isoTorsor_sheaf_obj_map_apply,
+        isoTorsor_sheaf_obj_map_apply, isoGroupoid_iso_map_apply, isoGroupoid_iso_map_apply,
+        isoGroupoid_symm, isoGroupoid_trans]
       exact (hq a.unop b.unop).symm
   exact ⟨asIso f⟩
 
