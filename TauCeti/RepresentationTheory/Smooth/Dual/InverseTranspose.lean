@@ -98,7 +98,7 @@ theorem IsIrreducible.nonempty_smoothDual_equiv_comp_inverseTranspose [ρ.IsAdmi
   have hf : compactlySupported.congrLeftₗ k k (transposeHomeomorph F n)
       (compactlySupported.congrLeftₗ k k (Homeomorph.inv (GL n F)) f) =
         compactlySupported.congrLeftₗ k k θ.toHomeomorph f :=
-    compactlySupported.ext fun x ↦ by simp [θ]
+    compactlySupported.ext fun x ↦ by simp [θ, transposeHomeomorph_apply]
   simpa only [hf, LinearMap.flip_apply] using (apply_congrLeftₗ_transposeHomeomorph_eq hT
     (compactlySupported.congrLeftₗ k k (Homeomorph.inv (GL n F)) f)).symm
 

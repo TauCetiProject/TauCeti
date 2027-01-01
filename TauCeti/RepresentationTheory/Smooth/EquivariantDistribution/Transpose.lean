@@ -12,7 +12,6 @@ import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Algebra.Group.Conj
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 import TauCeti.LinearAlgebra.Matrix.Rank.Continuous
-import TauCeti.LinearAlgebra.Matrix.SimilarityClass
 import TauCeti.LinearAlgebra.Matrix.SimilarityClass.Rank
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.RepresentationTheory.Smooth.EquivariantDistribution.Involution
@@ -93,25 +92,6 @@ private theorem lowerSemicontinuous_factorRank [TopologicalSpace F] [IsTopologic
     ((Polynomial.continuous_aeval j.1.val.val).comp Units.continuous_val).pow _
 
 end Rank
-
-/-! ### Transpose and the action by conjugation -/
-
-section Conj
-
-variable [TopologicalSpace F]
-
-/-- Transpose intertwines conjugation by `h` with conjugation by the inverse transpose of `h`. -/
-private theorem transposeHomeomorph_smul (h : ConjAct (GL n F)) (g : GL n F) :
-    transposeHomeomorph F n (h • g) =
-      ConjAct.toConjAct (inverseTranspose (ConjAct.ofConjAct h)) • transposeHomeomorph F n g := by
-  simp [ConjAct.smul_def, mul_assoc]
-
-/-- Transpose preserves the orbits of the action by conjugation. -/
-private theorem isConj_transposeHomeomorph (g : GL n F) : IsConj g (transposeHomeomorph F n g) := by
-  simpa [unop_transposeMulEquiv_eq_inverseTranspose_inv] using
-    GeneralLinearGroup.isConj_transpose g
-
-end Conj
 
 section LocalField
 

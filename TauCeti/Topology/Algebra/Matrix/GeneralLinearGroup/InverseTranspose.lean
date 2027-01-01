@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.GroupAction.ConjAct
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
+import TauCeti.LinearAlgebra.Matrix.SimilarityClass
 import TauCeti.Topology.Algebra.Group.Units
 
 /-!
@@ -26,6 +28,10 @@ on `g`, which holds because the matrix of `g⁻¹` does.
   automorphism of the topological group `GL n R`.
 * `Matrix.GeneralLinearGroup.transposeHomeomorph`: the transpose of invertible matrices as a
   homeomorphism.
+* `Matrix.GeneralLinearGroup.transposeHomeomorph_smul`: transpose intertwines conjugation by `h`
+  with conjugation by the inverse transpose of `h`.
+* `Matrix.GeneralLinearGroup.isConj_transposeHomeomorph`: over a field, `g` is conjugate to its
+  transpose.
 -/
 
 public section
@@ -68,19 +74,41 @@ theorem inverseTransposeContinuousMulEquiv_symm :
     (inverseTransposeContinuousMulEquiv R n).symm = inverseTransposeContinuousMulEquiv R n :=
   ContinuousMulEquiv.ext fun g ↦ by simp [ContinuousMulEquiv.symm_apply_eq]
 
-@[simp]
+/-- The transpose of `g`, as an element of `GL n R`, is the inverse of its inverse transpose. This is
+not a simp lemma, so that `simp` rewrites the matrix of `transposeHomeomorph R n g` to the transpose
+of that of `g`, by `coe_transposeHomeomorph_apply`. -/
 theorem transposeHomeomorph_apply (g : GL n R) :
     transposeHomeomorph R n g = (inverseTranspose g)⁻¹ :=
   (rfl)
 
 /-- The matrix of `transposeHomeomorph R n g` is the transpose of that of `g`. -/
+@[simp]
 theorem coe_transposeHomeomorph_apply (g : GL n R) :
     (transposeHomeomorph R n g : Matrix n n R) = (g : Matrix n n R)ᵀ := by
-  rw [transposeHomeomorph_apply, ← map_inv, coe_inverseTranspose, inv_inv]
+  rw [transposeHomeomorph_apply, coe_inv_inverseTranspose]
+
+/-- Transpose of invertible matrices is an involution. -/
+@[simp]
+theorem transposeHomeomorph_transposeHomeomorph (g : GL n R) :
+    transposeHomeomorph R n (transposeHomeomorph R n g) = g :=
+  Units.ext <| by simp
 
 /-- Transpose is its own inverse homeomorphism. -/
 @[simp]
 theorem transposeHomeomorph_symm : (transposeHomeomorph R n).symm = transposeHomeomorph R n :=
   Homeomorph.ext fun g ↦ by simp [Homeomorph.symm_apply_eq]
+
+/-- Transpose intertwines conjugation by `h` with conjugation by the inverse transpose of `h`. -/
+theorem transposeHomeomorph_smul (h : ConjAct (GL n R)) (g : GL n R) :
+    transposeHomeomorph R n (h • g) =
+      ConjAct.toConjAct (inverseTranspose (ConjAct.ofConjAct h)) • transposeHomeomorph R n g := by
+  simp [transposeHomeomorph_apply, ConjAct.smul_def, mul_assoc]
+
+/-- An invertible matrix over a field is conjugate to its transpose. This is
+`Matrix.GeneralLinearGroup.isConj_transpose` for `transposeHomeomorph`. -/
+theorem isConj_transposeHomeomorph {K : Type*} [Field K] [TopologicalSpace K] (g : GL n K) :
+    IsConj g (transposeHomeomorph K n g) := by
+  simpa only [transposeHomeomorph_apply, unop_transposeMulEquiv_eq_inverseTranspose_inv,
+    map_inv] using isConj_transpose g
 
 end Matrix.GeneralLinearGroup
