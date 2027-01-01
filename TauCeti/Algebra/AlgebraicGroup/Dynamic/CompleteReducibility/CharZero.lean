@@ -129,9 +129,15 @@ theorem isGCompletelyReducible_iff_reductive_identityComponent
     have hQ := (linearlyReductiveCommHopfAlgProperty_iff k Q.obj).mp
       ((linearlyReductiveCommHopfAlgProperty_iff_reductive_identityComponent_of_isAlgClosed
         Q).mpr h)
-    rw [← isGCompletelyReducible_quotientPointsSubgroup_vanishingIdeal_iff]
-    exact isGCompletelyReducible_range_mapDomain_of_isLinearlyReductive hQ
+    have hcr := isGCompletelyReducible_range_mapDomain_of_isLinearlyReductive hQ
       (CommHopfAlgCat.mkQuotient H.obj (HopfIdeal.vanishingIdeal Γ)).hom
+    have hN : (BialgHom.mapDomain (A := k)
+        (CommHopfAlgCat.mkQuotient H.obj (HopfIdeal.vanishingIdeal Γ)).hom).range =
+          CommHopfAlgCat.quotientPointsSubgroup H.obj (HopfIdeal.vanishingIdeal Γ)
+            (CommAlgCat.of k k) :=
+      SetLike.coe_injective (CommHopfAlgCat.range_mapDomain_mkQuotient H.obj _)
+    rw [hN] at hcr
+    exact (isGCompletelyReducible_quotientPointsSubgroup_vanishingIdeal_iff Γ).mp hcr
 
 /-- Let the identity component of `G` be reductive. A subgroup of `G(k)` is `G`-completely reducible
 if and only if its Zariski closure is linearly reductive. -/

@@ -8,8 +8,8 @@ module
 import Mathlib.Algebra.Lie.Engel
 public import Mathlib.Algebra.Lie.TraceForm
 public import TauCeti.Algebra.Lie.Nilradical
+import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.NilpotentExtension
-import TauCeti.Algebra.Lie.Solvable.Basic
 import TauCeti.Algebra.Lie.Solvable.NilpotentAction
 import TauCeti.Algebra.Lie.TraceForm
 import TauCeti.LinearAlgebra.Trace.Basic
