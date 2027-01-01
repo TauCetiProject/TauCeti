@@ -58,6 +58,8 @@ the span of the `Q_{αβ}` is preserved by every such change of space-time, Lore
 ## Main statements
 
 * `TauCeti.nullFormQ₀_comm`, `TauCeti.nullFormQ₀_self`: symmetry, and `Q₀(φ, φ) = (∂ₜφ)² - ‖∇φ‖²`.
+* `TauCeti.nullFormQ₀_eq_timeDeriv_mul_sub_deriv_mul`: `Q₀(φ, ψ) = ∂ₜφ ∂ₜψ - ∂ₓφ ∂ₓψ` in one space
+  dimension.
 * `TauCeti.waveOp_comp`: the scalar chain rule `P(F(u)) = F''(u) Q₀(u, u) + F'(u) Pu`.
 * `TauCeti.two_mul_nullFormQ₀`: `2 Q₀(φ, ψ) = P(φψ) - φ Pψ - ψ Pφ`, and its form
   `TauCeti.two_mul_nullFormQ₀_of_contDiffAt` for functions that are jointly `C²` at `(t, x)`.
@@ -115,6 +117,12 @@ theorem nullFormQ₀_def [CompleteSpace E] (φ ψ : ℝ → E → ℝ) (t : ℝ)
 theorem nullFormQ₀_comm [CompleteSpace E] (φ ψ : ℝ → E → ℝ) (t : ℝ) (x : E) :
     nullFormQ₀ φ ψ t x = nullFormQ₀ ψ φ t x := by
   rw [nullFormQ₀_def, nullFormQ₀_def, mul_comm, real_inner_comm]
+
+/-- In one space dimension, `Q₀(φ, ψ) = ∂ₜφ ∂ₜψ - ∂ₓφ ∂ₓψ`. -/
+theorem nullFormQ₀_eq_timeDeriv_mul_sub_deriv_mul (φ ψ : ℝ → ℝ → ℝ) (t x : ℝ) :
+    nullFormQ₀ φ ψ t x = timeDeriv φ t x * timeDeriv ψ t x - deriv (φ t) x * deriv (ψ t) x := by
+  rw [nullFormQ₀_def, gradient_eq_deriv', gradient_eq_deriv', RCLike.inner_apply, conj_trivial,
+    mul_comm (deriv (ψ t) x)]
 
 /-- On the diagonal, `Q₀(φ, φ) = (∂ₜφ)² - ‖∇φ‖²`. -/
 theorem nullFormQ₀_self [CompleteSpace E] (φ : ℝ → E → ℝ) (t : ℝ) (x : E) :
