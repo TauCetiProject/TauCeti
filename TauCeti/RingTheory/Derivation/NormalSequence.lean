@@ -36,13 +36,13 @@ restricts to the projection on `I`.
 * `TauCeti.HausdorffConormal.ofDerivation`: the functional on the Hausdorff conormal module defined
   by a continuous derivation.
 * `TauCeti.HausdorffConormal.sectionDerivation`: the derivation `a ↦ [a - σ (a mod I)]`.
-* `TauCeti.continuousDerivationSubmodule.inflation`,
+* `TauCeti.continuousDerivationSubmodule.compAlgebraMap`,
   `TauCeti.continuousDerivationSubmodule.toNormal`: the maps of the normal sequence.
 
 ## Main results
 
-* `TauCeti.continuousDerivationSubmodule.inflation_injective`,
-  `TauCeti.continuousDerivationSubmodule.exact_inflation_toNormal`,
+* `TauCeti.continuousDerivationSubmodule.compAlgebraMap_injective`,
+  `TauCeti.continuousDerivationSubmodule.exact_compAlgebraMap_toNormal`,
   `TauCeti.continuousDerivationSubmodule.toNormal_surjective`: the normal sequence is exact, on the
   right if there is a continuous section.
 -/
@@ -171,7 +171,7 @@ def toNormal :
   map_add' _ _ := HausdorffReduction.hom_ext fun _ ↦ by simp
   map_smul' _ _ := HausdorffReduction.hom_ext fun _ ↦ by simp
 
-/-- The normal component of `D` is the functional defined by `D` on the Hausdorff conormal module. -/
+/-- The normal component of `D` is the functional on the conormal module defined by `D`. -/
 theorem toNormal_apply (D : continuousDerivationSubmodule k A N) :
     toNormal k I N D =
       HausdorffConormal.ofDerivation D.val (mem_continuousDerivationSubmodule.1 D.property) :=
@@ -202,10 +202,10 @@ end Normal
 variable [IsScalarTower k (A ⧸ I) N] [ContinuousConstSMul (A ⧸ I) N]
 
 omit [IsTopologicalRing A] in
-/-- The inflation of a continuous derivation of `A ⧸ I` to a continuous derivation of `A`, the
+/-- The composition of continuous derivations of `A ⧸ I` with the projection `A → A ⧸ I`, the
 restriction of Mathlib's `Derivation.compAlgebraMapL`. It is the inclusion of the vector fields on
 the subspace `Y` defined by `I` into the vector fields on `X` along `Y`. -/
-def inflation :
+def compAlgebraMap :
     continuousDerivationSubmodule k (A ⧸ I) N →ₗ[A] continuousDerivationSubmodule k A N where
   toFun D :=
     have h : Continuous fun a ↦ D.val (Ideal.Quotient.mk I a) :=
@@ -216,29 +216,29 @@ def inflation :
   map_smul' _ _ := Subtype.ext (map_smul _ _ _)
 
 omit [IsTopologicalRing A] in
-/-- The inflation of `D` sends `a` to the value of `D` at the class of `a`. -/
+/-- The composition of `D` with the projection sends `a` to the value of `D` at the class of `a`. -/
 @[simp]
-theorem inflation_apply (D : continuousDerivationSubmodule k (A ⧸ I) N) (a : A) :
-    (inflation k I N D).val a = D.val (Ideal.Quotient.mk I a) := by
-  simp [inflation]
+theorem compAlgebraMap_apply (D : continuousDerivationSubmodule k (A ⧸ I) N) (a : A) :
+    (compAlgebraMap k I N D).val a = D.val (Ideal.Quotient.mk I a) := by
+  simp [compAlgebraMap]
 
 omit [IsTopologicalRing A] in
 /-- Exactness of the normal sequence on the left. -/
-theorem inflation_injective : Function.Injective (inflation k I N) := by
+theorem compAlgebraMap_injective : Function.Injective (compAlgebraMap k I N) := by
   intro D E h
   refine Subtype.ext (Derivation.ext (Ideal.Quotient.mk_surjective.forall.2 fun a ↦ ?_))
-  rw [← inflation_apply, h, inflation_apply]
+  rw [← compAlgebraMap_apply, h, compAlgebraMap_apply]
 
 end NormalSequence
 
 /-- **Exactness of the normal sequence in the middle**: a continuous derivation of `A` with values
 in a topological `A ⧸ I`-module with closed points has the normal component zero exactly when it
 comes from a continuous derivation of `A ⧸ I`. -/
-theorem exact_inflation_toNormal (k : Type*) [CommRing k] [Algebra k A] (I : Ideal A) (N : Type*)
-    [AddCommGroup N] [Module k N] [Module A N] [Module (A ⧸ I) N] [IsScalarTower k A N]
+theorem exact_compAlgebraMap_toNormal (k : Type*) [CommRing k] [Algebra k A] (I : Ideal A)
+    (N : Type*) [AddCommGroup N] [Module k N] [Module A N] [Module (A ⧸ I) N] [IsScalarTower k A N]
     [IsScalarTower k (A ⧸ I) N] [IsScalarTower A (A ⧸ I) N] [TopologicalSpace N] [T1Space N]
     [ContinuousAdd N] [ContinuousConstSMul A N] [ContinuousConstSMul (A ⧸ I) N] :
-    Function.Exact (inflation k I N) (toNormal k I N) := by
+    Function.Exact (compAlgebraMap k I N) (toNormal k I N) := by
   intro D
   rw [toNormal_apply, HausdorffConormal.ofDerivation_eq_zero_iff]
   refine ⟨fun h ↦ ?_, ?_⟩
@@ -247,9 +247,9 @@ theorem exact_inflation_toNormal (k : Type*) [CommRing k] [Algebra k A] (I : Ide
         (mem_continuousDerivationSubmodule.1 D.property).congr fun a ↦
           (Derivation.liftQuotient_mk I D.val h a).symm⟩, ?_⟩
     ext a
-    rw [inflation_apply, Derivation.liftQuotient_mk]
+    rw [compAlgebraMap_apply, Derivation.liftQuotient_mk]
   · rintro ⟨E, rfl⟩ a ha
-    rw [inflation_apply, Ideal.Quotient.eq_zero_iff_mem.2 ha, map_zero]
+    rw [compAlgebraMap_apply, Ideal.Quotient.eq_zero_iff_mem.2 ha, map_zero]
 
 end continuousDerivationSubmodule
 

@@ -172,12 +172,15 @@ def lift (φ : M →L[A] N) : HausdorffReduction I M →L[A ⧸ I] N :=
           rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, map_smul]
           exact I.isTorsionBySet_of_isScalarTower N (x := φ x) (a := ⟨a, ha⟩))
         φ.isClosed_ker
-  ⟨g.toLinearMap.extendScalarsOfSurjective Ideal.Quotient.mk_surjective, g.continuous⟩
+  ⟨g.toLinearMap.extendScalarsOfSurjective Ideal.Quotient.mk_surjective,
+    g.continuous.congr fun x ↦ by simp⟩
 
 /-- The value of the factorization of `φ` at the class of `x` is `φ x`. -/
 @[simp]
-theorem lift_mk (φ : M →L[A] N) (x : M) : lift φ (mk I x) = φ x :=
-  (rfl)
+theorem lift_mk (φ : M →L[A] N) (x : M) : lift φ (mk I x) = φ x := by
+  rw [lift, ContinuousLinearMap.coe_mk', LinearMap.extendScalarsOfSurjective_apply]
+  -- `mk` is by definition the projection to the quotient which defines the Hausdorff reduction
+  exact Submodule.liftQ_apply _ _ x
 
 end Lift
 
@@ -214,8 +217,8 @@ def ofCotangent : I.Cotangent →ₗ[A ⧸ I] HausdorffConormal I :=
 
 /-- The projection from the algebraic conormal module sends the class of `x` to the class of `x`. -/
 @[simp]
-theorem ofCotangent_toCotangent (x : I) : ofCotangent (I.toCotangent x) = mk I x :=
-  (rfl)
+theorem ofCotangent_toCotangent (x : I) : ofCotangent (I.toCotangent x) = mk I x := by
+  simp [ofCotangent]
 
 /-- The projection from the algebraic to the Hausdorff conormal module is surjective. -/
 theorem ofCotangent_surjective : Function.Surjective (ofCotangent (I := I)) := fun y ↦ by

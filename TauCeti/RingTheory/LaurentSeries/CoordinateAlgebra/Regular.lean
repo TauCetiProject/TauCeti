@@ -131,8 +131,9 @@ def regularSection :
 `j ≥ 0`, with the same restriction. -/
 @[simp]
 theorem regularSection_mk (f : LaurentCoordinateAlgebra ι k) :
-    regularSection ι k (Ideal.Quotient.mk _ f) = stageLift 0 (proj 0 f) :=
-  (rfl)
+    regularSection ι k (Ideal.Quotient.mk _ f) = stageLift 0 (proj 0 f) := by
+  rw [regularSection, Ideal.Quotient.liftₐ_apply]
+  exact Ideal.Quotient.lift_mk _ _ _
 
 /-- The restriction of the extension of a function on regular tuples is the function. -/
 @[simp]

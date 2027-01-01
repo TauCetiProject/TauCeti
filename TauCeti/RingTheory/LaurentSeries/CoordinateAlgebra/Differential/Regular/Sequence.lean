@@ -103,7 +103,8 @@ by the splitting of the conormal sequence. -/
 private theorem exists_forall_apply_mk_d_eq (D : Derivation k 𝒜 M) (hD : Continuous D) :
     ∃ φ : HausdorffReduction (regularIdeal ι k) Ω →L[𝒜₀] M, ∀ f, φ (mk _ (d ι k f)) = D f :=
   have hσ (U) (hU : U ∈ 𝓝 (0 : M)) : ∃ N : ℕ, ∀ f : 𝒜, proj N f = 0 →
-      ∀ x : M, RingHom.id 𝒜 f • x ∈ U := exists_nat_forall_smul_mem hU
+      ∀ x : M, RingHom.id 𝒜 f • x ∈ U := by
+    simpa only [RingHom.id_apply] using exists_nat_forall_smul_mem hU
   have hm := (hD.tendsto' 0 0 (map_zero D)).comp (tendsto_coord (ι := ι) (k := k))
   ⟨HausdorffReduction.lift
     ⟨CompletedDifferential.lift (RingHom.id 𝒜) hσ _ hm,
@@ -201,7 +202,7 @@ theorem regularRestriction_mk_d (f : 𝒜) :
 /-- Every map on the Kähler differentials of `A ⧸ I` becomes continuous after composition with the
 restriction of differentials to the regular tuples, since the restriction is continuous for the
 discrete topology. -/
-private theorem continuous_comp_regularRestriction {X : Type*} [TopologicalSpace X]
+theorem continuous_comp_regularRestriction {X : Type*} [TopologicalSpace X]
     (g : Ω[𝒜₀⁄k] → X) : Continuous fun ω ↦ g (regularRestriction ι k ω) := by
   let : TopologicalSpace Ω[𝒜₀⁄k] := ⊥
   have : DiscreteTopology Ω[𝒜₀⁄k] := ⟨rfl⟩
@@ -289,8 +290,8 @@ variable (ι k) in
 /-- **Exactness of the normal sequence of the regular tuples on the right**: every continuous
 functional on the conormal module with values in a topological `A ⧸ I`-module `N` with closed points
 is the normal component of a continuous derivation `A → N`. Exactness on the left and in the middle
-holds for every ideal (`TauCeti.continuousDerivationSubmodule.inflation_injective`,
-`TauCeti.continuousDerivationSubmodule.exact_inflation_toNormal`). -/
+holds for every ideal (`TauCeti.continuousDerivationSubmodule.compAlgebraMap_injective`,
+`TauCeti.continuousDerivationSubmodule.exact_compAlgebraMap_toNormal`). -/
 theorem toNormal_regularIdeal_surjective (N : Type*) [AddCommGroup N] [Module k N]
     [Module (LaurentCoordinateAlgebra ι k) N]
     [Module (LaurentCoordinateAlgebra ι k ⧸ regularIdeal ι k) N]

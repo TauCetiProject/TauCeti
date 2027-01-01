@@ -215,7 +215,7 @@ def liftDifferential (D : Derivation k A N) (hD : Continuous D)
     HausdorffReduction I Ω →L[A ⧸ I] N :=
   (ofDerivation D hD).comp ρ +
     { toLinearMap := kaehlerLift σ hσ D ∘ₗ r
-      cont := hrc (kaehlerLift σ hσ D) }
+      cont := (hrc (kaehlerLift σ hσ D)).congr fun ω ↦ by simp }
 
 omit [IsScalarTower k A Ω] in
 /-- The factorization of `D` sends the class of `da` to `D a`. -/
