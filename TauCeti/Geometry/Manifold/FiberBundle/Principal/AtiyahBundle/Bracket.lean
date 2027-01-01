@@ -29,8 +29,9 @@ the right translations, so the invariant vector fields form a Lie subalgebra of 
 tangent Lie algebroid (`TauCeti.AtiyahBundle.invariantLieSubalgebra`). Transported along the
 identification above (`TauCeti.AtiyahBundle.invariantLieSubalgebraEquiv`), this gives a real Lie
 algebra structure on the smooth sections of the Atiyah bundle (`TauCeti.AtiyahBundle.instLieRing`,
-`TauCeti.AtiyahBundle.instLieAlgebra`): the invariant field of `⁅s, t⁆` is the Lie bracket of
-the invariant fields of `s` and `t`
+`TauCeti.AtiyahBundle.instLieAlgebra`), for which the identification is an equivalence of Lie
+algebras (`TauCeti.AtiyahBundle.invariantLieSubalgebraLieEquiv`): the invariant field of `⁅s, t⁆` is
+the Lie bracket of the invariant fields of `s` and `t`
 (`ContMDiffSection.coe_invariantVectorFieldsEquiv_symm_lie`).
 Since the invariant field of a section `s` is `π`-related to the vector field `b ↦ anchor (s b)`,
 the anchor carries this bracket to the Lie bracket of vector fields on the base
@@ -59,6 +60,8 @@ splitting to preserve brackets; with the injection `j [x, ξ] = -[ξ♯(x)]` the
   of the Atiyah bundle.
 * `TauCeti.AtiyahBundle.instLieRing`, `TauCeti.AtiyahBundle.instLieAlgebra`: the Lie algebra of
   smooth sections of the Atiyah bundle.
+* `TauCeti.AtiyahBundle.invariantLieSubalgebraLieEquiv`: the identification
+  `TauCeti.AtiyahBundle.invariantLieSubalgebraEquiv` as an equivalence of Lie algebras.
 
 ## Main results
 
@@ -204,6 +207,31 @@ instance instLieAlgebra :
     LieAlgebra ℝ Cₛ^∞⟮IB; EB × AdjointModule IG G, AtiyahBundle IB IG G P⟯ :=
   (invariantLieSubalgebraEquiv IB IG G P).symm.lieAlgebra
 
+variable (IB IG G P) in
+/-- **The Lie algebra of smooth sections of the Atiyah bundle is the Lie algebra of invariant vector
+fields**: the identification `TauCeti.AtiyahBundle.invariantLieSubalgebraEquiv` preserves
+brackets. -/
+def invariantLieSubalgebraLieEquiv :
+    invariantLieSubalgebra IB IG G P ≃ₗ⁅ℝ⁆
+      Cₛ^∞⟮IB; EB × AdjointModule IG G, AtiyahBundle IB IG G P⟯ :=
+  ((invariantLieSubalgebraEquiv IB IG G P).symm.lieEquiv ℝ).symm
+
+/-- The Lie algebra equivalence `invariantLieSubalgebraLieEquiv` has the same values as the linear
+equivalence `invariantLieSubalgebraEquiv`. -/
+@[simp]
+theorem invariantLieSubalgebraLieEquiv_apply (Z : invariantLieSubalgebra IB IG G P) :
+    invariantLieSubalgebraLieEquiv IB IG G P Z = invariantLieSubalgebraEquiv IB IG G P Z := by
+  rw [invariantLieSubalgebraLieEquiv, LinearEquiv.lieEquiv_symm_apply, LinearEquiv.symm_symm]
+
+/-- The inverse of the Lie algebra equivalence `invariantLieSubalgebraLieEquiv` has the same values
+as the inverse of the linear equivalence `invariantLieSubalgebraEquiv`. -/
+@[simp]
+theorem invariantLieSubalgebraLieEquiv_symm_apply
+    (s : Cₛ^∞⟮IB; EB × AdjointModule IG G, AtiyahBundle IB IG G P⟯) :
+    (invariantLieSubalgebraLieEquiv IB IG G P).symm s =
+      (invariantLieSubalgebraEquiv IB IG G P).symm s := by
+  rw [invariantLieSubalgebraLieEquiv, LieEquiv.symm_symm, LinearEquiv.lieEquiv_apply]
+
 /-- **The invariant field of a bracket** is the Lie bracket of the invariant fields. -/
 @[simp]
 theorem _root_.ContMDiffSection.coe_invariantVectorFieldsEquiv_symm_lie
@@ -211,19 +239,9 @@ theorem _root_.ContMDiffSection.coe_invariantVectorFieldsEquiv_symm_lie
     ⇑((invariantVectorFieldsEquiv IB IG G P).symm ⁅s, t⁆).val =
       mlieBracket (IB.prod IG) ((invariantVectorFieldsEquiv IB IG G P).symm s).val
         ((invariantVectorFieldsEquiv IB IG G P).symm t).val := by
-  -- The bracket is transported along the additive equivalence underlying the inverse of
-  -- `invariantLieSubalgebraEquiv`, whose inverse is `invariantLieSubalgebraEquiv` itself.
-  have hsymm (Z : invariantLieSubalgebra IB IG G P) :
-      (invariantLieSubalgebraEquiv IB IG G P).symm.toAddEquiv.symm Z =
-        invariantLieSubalgebraEquiv IB IG G P Z := by
-    rw [AddEquiv.symm_apply_eq, LinearEquiv.coe_toAddEquiv, LinearEquiv.coe_addEquiv_apply,
-      LinearEquiv.symm_apply_apply]
-  rw [AddEquiv.bracket_def, hsymm, LinearEquiv.coe_toAddEquiv, LinearEquiv.coe_addEquiv_apply,
-    LinearEquiv.coe_addEquiv_apply, invariantLieSubalgebraEquiv_apply,
-    LinearEquiv.symm_apply_apply, Subtype.coe_mk,
-    LieSubalgebra.coe_bracket, LieAlgebroid.coe_tangent_sectionsEquiv_lie,
-    sectionsEquiv_invariantLieSubalgebraEquiv_symm_apply,
-    sectionsEquiv_invariantLieSubalgebraEquiv_symm_apply]
+  simp only [← sectionsEquiv_invariantLieSubalgebraEquiv_symm_apply,
+    ← invariantLieSubalgebraLieEquiv_symm_apply, LieEquiv.map_lie, LieSubalgebra.coe_bracket,
+    LieAlgebroid.coe_tangent_sectionsEquiv_lie]
 
 /-- The bracket of two sections takes at `π x` the class of the bracket of their invariant fields
 at `x`. -/
