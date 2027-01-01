@@ -270,6 +270,15 @@ theorem cyclicDiscreteEnergyStrictSublevel_subset_cyclicDistanceCut {τ : Fin (n
     cyclicDiscreteEnergyStrictSublevel (X := X) τ c ⊆ cyclicDistanceCut δ :=
   fun _ hq ↦ mem_cyclicDistanceCut_of_cyclicDiscreteEnergy_le hτ hδ hcδ hq.le
 
+/-- For unit steps, the energy carrier with cut-off `c` lies in the distance cut with the constant
+cut-off `√(2 c)`. -/
+theorem cyclicDiscreteEnergyStrictSublevel_one_subset_cyclicDistanceCut (c : ℝ) :
+    cyclicDiscreteEnergyStrictSublevel (X := X) (1 : Fin (n + 1) → ℝ) c ⊆
+      cyclicDistanceCut fun _ ↦ √(2 * c) :=
+  cyclicDiscreteEnergyStrictSublevel_subset_cyclicDistanceCut (fun _ ↦ one_pos)
+    (fun _ ↦ Real.sqrt_nonneg _) fun _ ↦ by
+      simpa only [Pi.one_apply, mul_one, Real.sq_sqrt'] using le_max_left _ _
+
 /-- The closed energy sublevels are closed. -/
 theorem isClosed_setOf_cyclicDiscreteEnergy_le (τ : Fin (n + 1) → ℝ) (a : ℝ) :
     IsClosed {q : Fin (n + 1) → X | cyclicDiscreteEnergy τ q ≤ a} :=
