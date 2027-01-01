@@ -763,12 +763,12 @@ theorem IsAlmostIso.bijective_lTensor {M N : Type*} [AddCommGroup M] [Module V M
     rw [Finset.sum_attach c.support (fun δ ↦ c δ * algebraMap V W δ)]
     simpa [Finsupp.linearCombination_apply, Finsupp.sum, smul_eq_mul] using hc
   refine Function.bijective_iff_has_inverse.mpr ⟨g, fun x ↦ ?_, fun y ↦ ?_⟩
-  · simp only [g, LinearMap.lTensor_lTensor_of_comp_eq_smul f (h _) (hh2 _), smul_smul,
-      ← Finset.sum_smul, hsum, one_smul]
+  · simp only [g, LinearMap.lTensor_lTensor_of_comp_eq_smul f (h _) (hh2 _),
+      ← IsScalarTower.algebraMap_smul (R := V) W, smul_smul, ← Finset.sum_smul, hsum, one_smul]
   · have hsmul (w : W) (z : W ⊗[V] M) : f.lTensor W (w • z) = w • f.lTensor W z :=
       (f.baseChange W).map_smul w z
     simp only [g, map_sum, hsmul, LinearMap.lTensor_lTensor_of_comp_eq_smul (h _) f (hh1 _),
-      smul_smul, ← Finset.sum_smul, hsum, one_smul]
+      ← IsScalarTower.algebraMap_smul (R := V) W, smul_smul, ← Finset.sum_smul, hsum, one_smul]
 
 /-! ### Conditions (A) and (B) -/
 
