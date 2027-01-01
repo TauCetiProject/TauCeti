@@ -86,6 +86,67 @@ private lemma norm_integral_potential_mul_mul_le {w k : ℝ → ℂ} {x M A B s 
         rw [show x * s = t * s + (x - t) * s by ring, Real.exp_add]
         ring
 
+/-- Uniform comparison of a Hill solution with the corresponding
+free evolution for the same initial data. -/
+theorem norm_sub_cos_add_sin_div_le_of_isHillSolution (hQ : Continuous Q) (X : ℝ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {lam : ℂ} {w : ℝ → ℂ}, 1 ≤ ‖lam‖ → IsHillSolution Q lam w →
+      ∀ x : ℝ, 0 ≤ x → x ≤ X →
+        ‖w x - (w 0 * Complex.cos (Complex.sqrt lam * x) +
+          deriv w 0 * (Complex.sin (Complex.sqrt lam * x) / Complex.sqrt lam))‖ ≤
+          C * (‖w 0‖ + ‖deriv w 0‖ / ‖Complex.sqrt lam‖) *
+            Real.exp (x * |(Complex.sqrt lam).im|) / ‖Complex.sqrt lam‖ := by
+  obtain ⟨M, hM⟩ := (isCompact_Icc (a := 0) (b := X)).exists_bound_of_continuousOn hQ.continuousOn
+  obtain ⟨C, hC0, hC⟩ := norm_le_of_isHillSolution hQ X
+  refine ⟨|X| * (|M| * C), by positivity, fun {lam w} hlam hw x hx0 hxX ↦ ?_⟩
+  have hμ0 : Complex.sqrt lam ≠ 0 :=
+    Complex.sqrt_eq_zero_iff.not.mpr (norm_pos_iff.mp (zero_lt_one.trans_le hlam))
+  have hvoc := hw.eq_cos_add_sin_div_sub_integral hμ0 (Complex.sq_sqrt lam) x
+  have hint := norm_integral_potential_mul_mul_le (Q := Q) (w := w)
+    (k := fun t ↦ Complex.sin (Complex.sqrt lam * (x - t)) / Complex.sqrt lam) (M := |M|)
+    (A := C * (‖w 0‖ + ‖deriv w 0‖ / ‖Complex.sqrt lam‖))
+    (B := ‖Complex.sqrt lam‖⁻¹) (s := |(Complex.sqrt lam).im|) hx0
+    (fun t ht ↦ (hM t ⟨ht.1, ht.2.trans hxX⟩).trans (le_abs_self M))
+    (fun t ht ↦ by
+      simpa only [abs_of_nonneg ht.1] using
+        hC hlam hw t ((abs_of_nonneg ht.1).trans_le (ht.2.trans hxX)))
+    (fun t ht ↦ by
+      rw [norm_div, div_eq_inv_mul]
+      gcongr
+      exact (Complex.norm_sin_le_exp_abs_im _).trans_eq (by rw [abs_im_mul_ofReal_sub _ ht.2]))
+  rw [hvoc, sub_sub_cancel_left, norm_neg]
+  refine hint.trans ((mul_le_mul_of_nonneg_right (hxX.trans (le_abs_self X))
+    (by positivity)).trans_eq ?_)
+  ring
+
+/-- Uniform comparison of the derivative of a Hill solution with the corresponding
+free evolution for the same initial data. -/
+theorem norm_deriv_sub_neg_sin_add_cos_le_of_isHillSolution (hQ : Continuous Q) (X : ℝ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {lam : ℂ} {w : ℝ → ℂ}, 1 ≤ ‖lam‖ → IsHillSolution Q lam w →
+      ∀ x : ℝ, 0 ≤ x → x ≤ X →
+        ‖deriv w x - (-w 0 * Complex.sqrt lam * Complex.sin (Complex.sqrt lam * x) +
+          deriv w 0 * Complex.cos (Complex.sqrt lam * x))‖ ≤
+          C * (‖w 0‖ + ‖deriv w 0‖ / ‖Complex.sqrt lam‖) *
+            Real.exp (x * |(Complex.sqrt lam).im|) := by
+  obtain ⟨M, hM⟩ := (isCompact_Icc (a := 0) (b := X)).exists_bound_of_continuousOn hQ.continuousOn
+  obtain ⟨C, hC0, hC⟩ := norm_le_of_isHillSolution hQ X
+  refine ⟨|X| * (|M| * C), by positivity, fun {lam w} hlam hw x hx0 hxX ↦ ?_⟩
+  have hvoc := hw.deriv_eq_neg_sin_add_cos_sub_integral (Complex.sq_sqrt lam) x
+  have hint := norm_integral_potential_mul_mul_le (Q := Q) (w := w)
+    (k := fun t ↦ Complex.cos (Complex.sqrt lam * (x - t))) (M := |M|)
+    (A := C * (‖w 0‖ + ‖deriv w 0‖ / ‖Complex.sqrt lam‖))
+    (B := 1) (s := |(Complex.sqrt lam).im|) hx0
+    (fun t ht ↦ (hM t ⟨ht.1, ht.2.trans hxX⟩).trans (le_abs_self M))
+    (fun t ht ↦ by
+      simpa only [abs_of_nonneg ht.1] using
+        hC hlam hw t ((abs_of_nonneg ht.1).trans_le (ht.2.trans hxX)))
+    (fun t ht ↦ by
+      rw [one_mul]
+      exact (Complex.norm_cos_le_exp_abs_im _).trans_eq (by rw [abs_im_mul_ofReal_sub _ ht.2]))
+  rw [hvoc, sub_sub_cancel_left, norm_neg]
+  refine hint.trans ((mul_le_mul_of_nonneg_right (hxX.trans (le_abs_self X))
+    (by positivity)).trans_eq ?_)
+  ring
+
 /-- **Comparison of `w_I` with the cosine.** For continuous `Q` and any `X : ℝ` there is `C ≥ 0`
 such that `‖w_I(x, λ) - cos(√λ x)‖ ≤ C e^{x|Im √λ|}/|√λ|` for all `λ` with `|λ| ≥ 1` and all
 `x` with `0 ≤ x ≤ X`. -/
@@ -93,34 +154,10 @@ theorem norm_hillWI_sub_cos_le (hQ : Continuous Q) (X : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ lam : ℂ, 1 ≤ ‖lam‖ → ∀ x : ℝ, 0 ≤ x → x ≤ X →
       ‖hillWI Q lam x - Complex.cos (Complex.sqrt lam * x)‖ ≤
         C * Real.exp (x * |(Complex.sqrt lam).im|) / ‖Complex.sqrt lam‖ := by
-  obtain ⟨M, hM⟩ := (isCompact_Icc (a := 0) (b := X)).exists_bound_of_continuousOn hQ.continuousOn
-  obtain ⟨C₁, hC₁0, hC₁⟩ := norm_hillWI_le hQ X
-  refine ⟨|X| * (|M| * C₁), by positivity, fun lam hlam x hx0 hxX ↦ ?_⟩
-  have hμ0 : Complex.sqrt lam ≠ 0 :=
-    Complex.sqrt_eq_zero_iff.not.mpr (norm_pos_iff.mp (zero_lt_one.trans_le hlam))
-  have hvoc := (isHillSolution_hillWI Q lam).eq_cos_add_sin_div_sub_integral hμ0
-    (Complex.sq_sqrt lam) x
-  rw [hillWI_zero hQ, deriv_hillWI_zero, one_mul, zero_mul, add_zero] at hvoc
-  have hint := norm_integral_potential_mul_mul_le (Q := Q) (w := hillWI Q lam)
-    (k := fun t ↦ Complex.sin (Complex.sqrt lam * (x - t)) / Complex.sqrt lam) (M := |M|)
-    (A := C₁) (B := ‖Complex.sqrt lam‖⁻¹) (s := |(Complex.sqrt lam).im|) hx0
-    (fun t ht ↦ (hM t ⟨ht.1, ht.2.trans hxX⟩).trans (le_abs_self M))
-    (fun t ht ↦ by
-      simpa only [abs_of_nonneg ht.1] using
-        hC₁ lam hlam t ((abs_of_nonneg ht.1).trans_le (ht.2.trans hxX)))
-    (fun t ht ↦ by
-      rw [norm_div, div_eq_inv_mul]
-      gcongr
-      exact (Complex.norm_sin_le_exp_abs_im _).trans_eq (by rw [abs_im_mul_ofReal_sub _ ht.2]))
-  rw [hvoc, sub_sub_cancel_left, norm_neg]
-  calc ‖∫ t in (0 : ℝ)..x, Q t * hillWI Q lam t *
-        (Complex.sin (Complex.sqrt lam * (x - t)) / Complex.sqrt lam)‖
-      ≤ x * (|M| * C₁ * ‖Complex.sqrt lam‖⁻¹ * Real.exp (x * |(Complex.sqrt lam).im|)) := hint
-    _ ≤ |X| * (|M| * C₁ * ‖Complex.sqrt lam‖⁻¹ * Real.exp (x * |(Complex.sqrt lam).im|)) := by
-        gcongr
-        exact hxX.trans (le_abs_self X)
-    _ = |X| * (|M| * C₁) * Real.exp (x * |(Complex.sqrt lam).im|) / ‖Complex.sqrt lam‖ := by
-        ring
+  obtain ⟨C, hC0, hC⟩ := norm_sub_cos_add_sin_div_le_of_isHillSolution hQ X
+  refine ⟨C, hC0, fun lam hlam x hx0 hxX ↦ ?_⟩
+  have h := hC hlam (isHillSolution_hillWI Q lam) x hx0 hxX
+  simpa [hillWI_zero hQ, sub_neg_eq_add] using h
 
 /-- **Comparison of `w_II′` with the cosine.** For continuous `Q` and any `X : ℝ` there is
 `C ≥ 0` such that `‖w_II′(x, λ) - cos(√λ x)‖ ≤ C e^{x|Im √λ|}/|√λ|` for all `λ` with `|λ| ≥ 1`
@@ -129,33 +166,12 @@ theorem norm_deriv_hillWII_sub_cos_le (hQ : Continuous Q) (X : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ lam : ℂ, 1 ≤ ‖lam‖ → ∀ x : ℝ, 0 ≤ x → x ≤ X →
       ‖deriv (hillWII Q lam) x - Complex.cos (Complex.sqrt lam * x)‖ ≤
         C * Real.exp (x * |(Complex.sqrt lam).im|) / ‖Complex.sqrt lam‖ := by
-  obtain ⟨M, hM⟩ := (isCompact_Icc (a := 0) (b := X)).exists_bound_of_continuousOn hQ.continuousOn
-  obtain ⟨C₂, hC₂0, hC₂⟩ := norm_hillWII_le_div hQ X
-  refine ⟨|X| * (|M| * C₂), by positivity, fun lam hlam x hx0 hxX ↦ ?_⟩
-  have hvoc := (isHillSolution_hillWII Q lam).deriv_eq_neg_sin_add_cos_sub_integral
-    (Complex.sq_sqrt lam) x
-  rw [hillWII_zero, deriv_hillWII_zero hQ, neg_zero, zero_mul, zero_mul, zero_add, one_mul]
-    at hvoc
-  have hint := norm_integral_potential_mul_mul_le (Q := Q) (w := hillWII Q lam)
-    (k := fun t ↦ Complex.cos (Complex.sqrt lam * (x - t))) (M := |M|)
-    (A := C₂ / ‖Complex.sqrt lam‖) (B := 1) (s := |(Complex.sqrt lam).im|) hx0
-    (fun t ht ↦ (hM t ⟨ht.1, ht.2.trans hxX⟩).trans (le_abs_self M))
-    (fun t ht ↦ (hC₂ lam hlam t ((abs_of_nonneg ht.1).trans_le (ht.2.trans hxX))).trans_eq (by
-      rw [abs_of_nonneg ht.1]
-      ring))
-    (fun t ht ↦ by
-      rw [one_mul]
-      exact (Complex.norm_cos_le_exp_abs_im _).trans_eq (by rw [abs_im_mul_ofReal_sub _ ht.2]))
-  rw [hvoc, sub_sub_cancel_left, norm_neg]
-  calc ‖∫ t in (0 : ℝ)..x, Q t * hillWII Q lam t * Complex.cos (Complex.sqrt lam * (x - t))‖
-      ≤ x * (|M| * (C₂ / ‖Complex.sqrt lam‖) * 1 *
-          Real.exp (x * |(Complex.sqrt lam).im|)) := hint
-    _ ≤ |X| * (|M| * (C₂ / ‖Complex.sqrt lam‖) * 1 *
-          Real.exp (x * |(Complex.sqrt lam).im|)) := by
-        gcongr
-        exact hxX.trans (le_abs_self X)
-    _ = |X| * (|M| * C₂) * Real.exp (x * |(Complex.sqrt lam).im|) / ‖Complex.sqrt lam‖ := by
-        ring
+  obtain ⟨C, hC0, hC⟩ := norm_deriv_sub_neg_sin_add_cos_le_of_isHillSolution hQ X
+  refine ⟨C, hC0, fun lam hlam x hx0 hxX ↦ ?_⟩
+  have h := hC hlam (isHillSolution_hillWII Q lam) x hx0 hxX
+  simp [deriv_hillWII_zero hQ, -Complex.norm_sqrt] at h
+  refine h.trans_eq ?_
+  ring
 
 /-- **Comparison of `w_II` with the sine.** For continuous `Q` and any `X : ℝ` there is `C ≥ 0`
 such that `‖w_II(x, λ) - sin(√λ x)/√λ‖ ≤ C e^{x|Im √λ|}/|λ|` for all `λ` with `|λ| ≥ 1` and all
@@ -164,31 +180,14 @@ theorem norm_hillWII_sub_sin_div_le (hQ : Continuous Q) (X : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ lam : ℂ, 1 ≤ ‖lam‖ → ∀ x : ℝ, 0 ≤ x → x ≤ X →
       ‖hillWII Q lam x - Complex.sin (Complex.sqrt lam * x) / Complex.sqrt lam‖ ≤
         C * Real.exp (x * |(Complex.sqrt lam).im|) / ‖lam‖ := by
-  obtain ⟨M, hM⟩ := (isCompact_Icc (a := 0) (b := X)).exists_bound_of_continuousOn hQ.continuousOn
-  obtain ⟨C₂, hC₂0, hC₂⟩ := norm_hillWII_le_div hQ X
-  refine ⟨|X| * (|M| * C₂), by positivity, fun lam hlam x hx0 hxX ↦ ?_⟩
-  have hμ0 : Complex.sqrt lam ≠ 0 :=
-    Complex.sqrt_eq_zero_iff.not.mpr (norm_pos_iff.mp (zero_lt_one.trans_le hlam))
+  obtain ⟨C, hC0, hC⟩ := norm_sub_cos_add_sin_div_le_of_isHillSolution hQ X
+  refine ⟨C, hC0, fun lam hlam x hx0 hxX ↦ ?_⟩
+  have h := hC hlam (isHillSolution_hillWII Q lam) x hx0 hxX
   have hsq : ‖lam‖ = ‖Complex.sqrt lam‖ * ‖Complex.sqrt lam‖ := by
     rw [← sq, ← norm_pow, Complex.sq_sqrt]
-  have hvoc := (isHillSolution_hillWII Q lam).eq_cos_add_sin_div_sub_integral hμ0
-    (Complex.sq_sqrt lam) x
-  rw [hillWII_zero, deriv_hillWII_zero hQ, zero_mul, one_mul, zero_add] at hvoc
-  have hint := norm_integral_potential_mul_mul_le (Q := Q) (w := hillWII Q lam)
-    (k := fun t ↦ Complex.sin (Complex.sqrt lam * (x - t)) / Complex.sqrt lam) (M := |M|)
-    (A := C₂ / ‖Complex.sqrt lam‖) (B := ‖Complex.sqrt lam‖⁻¹)
-    (s := |(Complex.sqrt lam).im|) hx0
-    (fun t ht ↦ (hM t ⟨ht.1, ht.2.trans hxX⟩).trans (le_abs_self M))
-    (fun t ht ↦ (hC₂ lam hlam t ((abs_of_nonneg ht.1).trans_le (ht.2.trans hxX))).trans_eq (by
-      rw [abs_of_nonneg ht.1]
-      ring))
-    (fun t ht ↦ by
-      rw [norm_div, div_eq_inv_mul]
-      gcongr
-      exact (Complex.norm_sin_le_exp_abs_im _).trans_eq (by rw [abs_im_mul_ofReal_sub _ ht.2]))
-  rw [hvoc, sub_sub_cancel_left, norm_neg, hsq]
-  refine hint.trans ((mul_le_mul_of_nonneg_right (hxX.trans (le_abs_self X))
-    (by positivity)).trans_eq ?_)
+  simp [deriv_hillWII_zero hQ, -Complex.norm_sqrt] at h
+  refine h.trans_eq ?_
+  rw [hsq]
   ring
 
 /-- **Comparison of `w_I′` with the sine.** For continuous `Q` and any `X : ℝ` there is `C ≥ 0`
@@ -198,26 +197,10 @@ theorem norm_deriv_hillWI_add_mul_sin_le (hQ : Continuous Q) (X : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ lam : ℂ, 1 ≤ ‖lam‖ → ∀ x : ℝ, 0 ≤ x → x ≤ X →
       ‖deriv (hillWI Q lam) x + Complex.sqrt lam * Complex.sin (Complex.sqrt lam * x)‖ ≤
         C * Real.exp (x * |(Complex.sqrt lam).im|) := by
-  obtain ⟨M, hM⟩ := (isCompact_Icc (a := 0) (b := X)).exists_bound_of_continuousOn hQ.continuousOn
-  obtain ⟨C₁, hC₁0, hC₁⟩ := norm_hillWI_le hQ X
-  refine ⟨|X| * (|M| * C₁), by positivity, fun lam hlam x hx0 hxX ↦ ?_⟩
-  have hvoc := (isHillSolution_hillWI Q lam).deriv_eq_neg_sin_add_cos_sub_integral
-    (Complex.sq_sqrt lam) x
-  rw [hillWI_zero hQ, deriv_hillWI_zero, zero_mul, add_zero, neg_one_mul, neg_mul] at hvoc
-  have hint := norm_integral_potential_mul_mul_le (Q := Q) (w := hillWI Q lam)
-    (k := fun t ↦ Complex.cos (Complex.sqrt lam * (x - t))) (M := |M|)
-    (A := C₁) (B := 1) (s := |(Complex.sqrt lam).im|) hx0
-    (fun t ht ↦ (hM t ⟨ht.1, ht.2.trans hxX⟩).trans (le_abs_self M))
-    (fun t ht ↦ by
-      simpa only [abs_of_nonneg ht.1] using
-        hC₁ lam hlam t ((abs_of_nonneg ht.1).trans_le (ht.2.trans hxX)))
-    (fun t ht ↦ by
-      rw [one_mul]
-      exact (Complex.norm_cos_le_exp_abs_im _).trans_eq (by rw [abs_im_mul_ofReal_sub _ ht.2]))
-  rw [hvoc, sub_add_eq_add_sub, neg_add_cancel, zero_sub, norm_neg]
-  refine hint.trans ((mul_le_mul_of_nonneg_right (hxX.trans (le_abs_self X))
-    (by positivity)).trans_eq ?_)
-  ring
+  obtain ⟨C, hC0, hC⟩ := norm_deriv_sub_neg_sin_add_cos_le_of_isHillSolution hQ X
+  refine ⟨C, hC0, fun lam hlam x hx0 hxX ↦ ?_⟩
+  have h := hC hlam (isHillSolution_hillWI Q lam) x hx0 hxX
+  simpa [hillWI_zero hQ, sub_neg_eq_add] using h
 
 /-- **Growth of the discriminant.** For continuous `Q` there is `C ≥ 0` such that
 `‖Δ(λ) - 2 cos(π√λ)‖ ≤ C e^{π|Im √λ|}/|√λ|` for all `λ` with `|λ| ≥ 1`, with the principal

@@ -169,6 +169,7 @@ theorem mathieuWII_sq_zero {s : ℂ} (hs : s ≠ 0) (z : ℂ) :
   exact (congrFun (eq_mathieuWII hw (by simp) (by rw [h1]; simp)) z).symm
 
 /-- For `a = q = 0`, the solution `w_II` of `w'' = 0` is `z`. -/
+@[simp]
 theorem mathieuWII_zero_zero (z : ℂ) : mathieuWII 0 0 z = z := by
   have hw : IsMathieuSolution 0 0 fun z ↦ z := .mk differentiable_fun_id fun z ↦ by simp
   exact (congrFun (eq_mathieuWII hw rfl (by simp)) z).symm

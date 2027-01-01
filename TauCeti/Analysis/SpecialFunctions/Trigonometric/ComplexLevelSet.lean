@@ -162,4 +162,29 @@ theorem exists_sphere_sin_pi_mul_sub_ne_zero (d c : ℂ) {ε : ℝ} (hε : 0 < �
   apply mul_left_cancel₀ (show (π : ℂ) ≠ 0 by simp)
   linear_combination -hn
 
+private theorem natAbs_cast_sq (k : ℤ) : (k.natAbs : ℂ) ^ 2 = (k : ℂ) ^ 2 := by
+  simpa only [Int.cast_natCast, Nat.cast_pow, Int.cast_pow] using
+    congrArg (Int.cast : ℤ → ℂ) (Int.natAbs_sq k)
+
+/-- If `sin (sπ/2) = 0`, then `s²` is the square of an even natural number. -/
+theorem exists_sq_eq_of_sin_mul_pi_div_two_eq_zero {s : ℂ} (h : Complex.sin (s * (π / 2)) = 0) :
+    ∃ m : ℕ, s ^ 2 = ((2 * m : ℕ) : ℂ) ^ 2 := by
+  obtain ⟨k, hk⟩ := Complex.sin_eq_zero_iff.1 h
+  have hs : s = 2 * k := by
+    have hpi : (π : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 Real.pi_ne_zero
+    exact mul_right_cancel₀ hpi (by linear_combination 2 * hk)
+  refine ⟨k.natAbs, ?_⟩
+  rw [hs, Nat.cast_mul, Nat.cast_ofNat, mul_pow, mul_pow, natAbs_cast_sq]
+
+/-- If `cos (sπ/2) = 0`, then `s²` is the square of an odd natural number. -/
+theorem exists_sq_eq_of_cos_mul_pi_div_two_eq_zero {s : ℂ} (h : Complex.cos (s * (π / 2)) = 0) :
+    ∃ m : ℕ, s ^ 2 = ((2 * m + 1 : ℕ) : ℂ) ^ 2 := by
+  obtain ⟨k, hk⟩ := Complex.cos_eq_zero_iff.1 h
+  have hs : s = (2 * k + 1 : ℤ) := by
+    have hpi : (π : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 Real.pi_ne_zero
+    push_cast
+    exact mul_right_cancel₀ hpi (by linear_combination 2 * hk)
+  obtain ⟨m, hm⟩ : ∃ m, (2 * k + 1).natAbs = 2 * m + 1 := ⟨(2 * k + 1).natAbs / 2, by omega⟩
+  exact ⟨m, by rw [hs, ← hm, natAbs_cast_sq]⟩
+
 end Complex

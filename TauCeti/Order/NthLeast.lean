@@ -7,19 +7,19 @@ module
 
 public import Mathlib.Data.Set.Card
 public import Mathlib.Order.Filter.AtTopBot.Defs
-import Mathlib.Data.Set.Finite.Lemmas
 import Mathlib.Order.Filter.AtTopBot.Tendsto
-import Mathlib.Order.OrderIsoNat
+import TauCeti.Data.Set.Card
+import TauCeti.Order.Northcott.Enumeration
 
 /-!
 # The elements of a set in increasing order
 
-For a set `S` in a conditionally complete linear order, `Set.nthLeast S n` is the `n`-th smallest
+For a set `S` in a linear order with an infimum operation, `Set.nthLeast S n` is the `n`-th smallest
 element of `S`, counted from `0`. It is defined by `Set.nthLeast S 0 = sInf S` and
 `Set.nthLeast S (n + 1) = sInf (S ∩ Ioi (Set.nthLeast S n))`. The definition is meaningful for sets
-that are infinite and have finitely many elements below each point, such as the spectrum of a
-differential operator on an interval that is bounded below: for those, `Set.nthLeast S` is the
-strictly increasing sequence with range `S`.
+that are infinite and have finitely many elements below each member, such as the
+squares of natural numbers in ℝ.
+For such sets, `Set.nthLeast S` is the strictly increasing sequence with range `S`.
 
 ## Main definitions
 
@@ -30,25 +30,29 @@ strictly increasing sequence with range `S`.
 * `Set.nthLeast_zero`, `Set.nthLeast_succ`: the recursion.
 * `StrictMono.nthLeast_range`: if `f : ℕ → α` is strictly increasing, then `f n` is the `n`-th
   smallest element of its range.
-* `Set.nthLeast_mem`, `Set.strictMono_nthLeast`, `Set.range_nthLeast`: for an infinite set `S` with
-  finitely many elements below each point, `Set.nthLeast S` is strictly increasing with range `S`.
-* `Set.ncard_inter_Iio_nthLeast`: then exactly `n` elements of `S` are smaller than the `n`-th.
-* `Set.tendsto_nthLeast_atTop`: then the sequence tends to `atTop`.
+* `Set.Infinite.nthLeast_mem`, `Set.Infinite.strictMono_nthLeast`, `Set.Infinite.range_nthLeast`:
+  for an infinite set `S` with finitely many predecessors per member, the sequence is strictly
+  increasing with range `S`.
+* `Set.Infinite.ncard_inter_Iio_nthLeast`: exactly `n` elements precede term `n`.
+* `Set.Infinite.nthLeast_eq_iff`: membership and rank determine the term.
+* `Set.Infinite.tendsto_nthLeast_atTop`: finite ambient lower sections imply convergence to `atTop`.
 
 ## References
 
-* The definition follows the conventions of the Tau Ceti development of Mathieu functions. The
-  counterpart in B. Braams, `lean-DLMF` (<https://github.com/bjbraams/lean-DLMF>), file
+* The counterpart in B. Braams, `lean-DLMF` (<https://github.com/bjbraams/lean-DLMF>), file
   `DLMFMathlib/Order/Set/NthLeast.lean`, selects the element with `n` smaller elements.
+  The two descriptions agree by `Set.Infinite.nthLeast_eq_iff` under the hypotheses above.
 -/
 
 public section
 
 open Set Filter
 
-variable {α : Type*} [ConditionallyCompleteLinearOrder α]
+variable {α : Type*}
 
 namespace Set
+
+variable [Preorder α] [InfSet α]
 
 /-- The `n`-th smallest element of a set, counted from `0`: the infimum of the set for `n = 0`, and
 then the infimum of the elements larger than the previous one. For a set with at most `n` elements,
@@ -67,108 +71,94 @@ theorem nthLeast_succ (S : Set α) (n : ℕ) :
 end Set
 
 /-- The `n`-th smallest element of the range of a strictly increasing sequence `f` is `f n`. -/
-theorem StrictMono.nthLeast_range {f : ℕ → α} (hf : StrictMono f) (n : ℕ) :
+theorem StrictMono.nthLeast_range [PartialOrder α] [OrderInfSet α]
+    {f : ℕ → α} (hf : StrictMono f) (n : ℕ) :
     nthLeast (range f) n = f n := by
   induction n with
   | zero =>
     rw [nthLeast_zero]
-    exact IsLeast.csInf_eq ⟨mem_range_self 0, forall_mem_range.2 fun k ↦ hf.monotone k.zero_le⟩
+    exact IsGLB.sInf_eq (IsLeast.isGLB
+      ⟨mem_range_self 0, forall_mem_range.2 fun k ↦ hf.monotone k.zero_le⟩)
   | succ n ih =>
     rw [nthLeast_succ, ih]
-    refine IsLeast.csInf_eq ⟨⟨mem_range_self _, hf n.lt_succ_self⟩, ?_⟩
+    refine IsGLB.sInf_eq (IsLeast.isGLB ⟨⟨mem_range_self _, hf n.lt_succ_self⟩, ?_⟩)
     rintro _ ⟨⟨k, rfl⟩, hk⟩
     exact hf.monotone (hf.lt_iff_lt.1 hk)
 
-namespace Set
+namespace Set.Infinite
 
-variable {S : Set α}
+variable [LinearOrder α] [OrderInfSet α] {S : Set α} (hinf : S.Infinite)
+include hinf
 
-/-- A nonempty subset of a set with finitely many elements below each point has a least element. -/
-private theorem isLeast_csInf_of_finite_inter_Iio (hfin : ∀ x, (S ∩ Iio x).Finite) {T : Set α}
-    (hTS : T ⊆ S) (hT : T.Nonempty) : IsLeast T (sInf T) := by
-  obtain ⟨x, hx⟩ := hT
-  obtain ⟨y, hy, hle⟩ := exists_min_image (insert x (T ∩ Iio x)) id
-    (((hfin x).subset (inter_subset_inter_left _ hTS)).insert x) (insert_nonempty _ _)
-  have h : IsLeast T y := by
-    refine ⟨hy.elim (fun h ↦ h ▸ hx) And.left, fun z hz ↦ ?_⟩
-    rcases lt_or_ge z x with hzx | hxz
-    exacts [hle z (mem_insert_of_mem _ ⟨hz, hzx⟩), (hle x (mem_insert _ _)).trans hxz]
-  exact h.csInf_eq.symm ▸ h
+section
+variable (hfin : ∀ x ∈ S, (S ∩ Iio x).Finite)
+include hfin
 
-variable (hinf : S.Infinite) (hfin : ∀ x, (S ∩ Iio x).Finite)
-include hinf hfin
+/-- Enumerate in the order on the subtype so that only lower sections at members are needed. -/
+private theorem strictMono_and_range_nthLeast :
+    StrictMono (nthLeast S) ∧ range (nthLeast S) = S := by
+  have := hinf.to_subtype
+  obtain ⟨u, hu, hm, hr⟩ :=
+    (infinite_univ (α := S)).exists_injective_monotone_comp_range_eq_of_finite_sep_le id (by
+      intro x
+      refine (((hfin x x.property).insert x.val).preimage Subtype.val_injective.injOn).subset
+        fun y hy ↦ ?_
+      have hle : y.val ≤ x.val := hy.2
+      rcases hle.eq_or_lt with h | h
+      · exact Or.inl h
+      · exact Or.inr ⟨y.property, h⟩)
+  let e : ℕ → α := Subtype.val ∘ u
+  have he : Function.Injective e := Subtype.val_injective.comp hu
+  have hmono : Monotone e := fun _ _ h ↦ hm h
+  have hr : range e = S := by
+    unfold e
+    rw [range_comp, hr, image_univ, Subtype.range_coe]
+  have hs := hmono.strictMono_of_injective he
+  rw [← hr, show nthLeast (range e) = e from funext hs.nthLeast_range]
+  exact ⟨hs, rfl⟩
 
-private theorem nonempty_inter_Ioi (x : α) : (S ∩ Ioi x).Nonempty := by
-  by_contra h
-  refine hinf (((hfin x).insert x).subset fun y hy ↦ ?_)
-  rcases lt_trichotomy y x with hyx | rfl | hxy
-  · exact mem_insert_of_mem _ ⟨hy, hyx⟩
-  · exact mem_insert _ _
-  · exact absurd ⟨y, hy, hxy⟩ h
+/-- The enumeration is strictly increasing. -/
+theorem strictMono_nthLeast : StrictMono (nthLeast S) :=
+  (hinf.strictMono_and_range_nthLeast hfin).1
 
-/-- The members of the sequence `Set.nthLeast S` lie in `S`, if `S` is infinite with finitely many
-elements below each point. -/
-theorem nthLeast_mem (n : ℕ) : nthLeast S n ∈ S := by
-  cases n with
-  | zero =>
-    rw [nthLeast_zero]
-    exact (isLeast_csInf_of_finite_inter_Iio hfin subset_rfl hinf.nonempty).1
-  | succ n =>
-    rw [nthLeast_succ]
-    exact (isLeast_csInf_of_finite_inter_Iio hfin inter_subset_left
-      (nonempty_inter_Ioi hinf hfin _)).1.1
+/-- The enumeration exhausts the set. -/
+theorem range_nthLeast : range (nthLeast S) = S :=
+  (hinf.strictMono_and_range_nthLeast hfin).2
 
-/-- The sequence `Set.nthLeast S` is strictly increasing, if `S` is infinite with finitely many
-elements below each point. -/
-theorem strictMono_nthLeast : StrictMono (nthLeast S) := by
-  refine strictMono_nat_of_lt_succ fun n ↦ ?_
-  rw [nthLeast_succ]
-  exact (isLeast_csInf_of_finite_inter_Iio hfin inter_subset_left
-    (nonempty_inter_Ioi hinf hfin _)).1.2
+/-- Every term belongs to the set. -/
+theorem nthLeast_mem (n : ℕ) : nthLeast S n ∈ S :=
+  (hinf.range_nthLeast hfin).subset (mem_range_self n)
 
-/-- The sequence `Set.nthLeast S` lists all of `S`, if `S` is infinite with finitely many elements
-below each point. -/
-theorem range_nthLeast : range (nthLeast S) = S := by
-  refine (range_subset_iff.2 (nthLeast_mem hinf hfin)).antisymm fun x hx ↦ ?_
-  by_contra hne
-  have hlt (n : ℕ) : nthLeast S n < x := by
-    induction n with
-    | zero =>
-      rw [nthLeast_zero]
-      refine lt_of_le_of_ne
-        ((isLeast_csInf_of_finite_inter_Iio hfin subset_rfl hinf.nonempty).2 hx) fun h ↦ ?_
-      exact hne ⟨0, (nthLeast_zero S).trans h⟩
-    | succ n ih =>
-      rw [nthLeast_succ]
-      refine lt_of_le_of_ne ((isLeast_csInf_of_finite_inter_Iio hfin inter_subset_left
-        (nonempty_inter_Ioi hinf hfin _)).2 ⟨hx, ih⟩) fun h ↦ ?_
-      exact hne ⟨n + 1, (nthLeast_succ S n).trans h⟩
-  exact infinite_of_injective_forall_mem (strictMono_nthLeast hinf hfin).injective
-    (fun n ↦ mem_inter (nthLeast_mem hinf hfin n) (hlt n)) (hfin x)
-
-/-- Exactly `n` elements of `S` are smaller than its `n`-th smallest element, counted from `0`, if
-`S` is infinite with finitely many elements below each point. -/
+/-- Exactly `n` members precede the term of index `n`. -/
 theorem ncard_inter_Iio_nthLeast (n : ℕ) : (S ∩ Iio (nthLeast S n)).ncard = n := by
-  have hmono := strictMono_nthLeast hinf hfin
-  have h : S ∩ Iio (nthLeast S n) = nthLeast S '' Iio n := by
-    ext x
-    constructor
-    · rintro ⟨hx, hxn⟩
-      rw [← range_nthLeast hinf hfin] at hx
-      obtain ⟨k, rfl⟩ := hx
-      exact mem_image_of_mem _ (hmono.lt_iff_lt.1 hxn)
-    · rintro ⟨k, hk, rfl⟩
-      exact ⟨nthLeast_mem hinf hfin k, hmono hk⟩
-  rw [h, ncard_image_of_injective _ hmono.injective, ← Finset.coe_Iio, ncard_coe_finset,
-    Nat.card_Iio]
+  -- Express the intersection as the separation used by the counting theorem.
+  change {x ∈ S | x < nthLeast S n}.ncard = n
+  simpa only [id_eq, ncard_empty, zero_add] using ncard_sep_lt_eq_ncard_add (f := id)
+    finite_empty (empty_subset _) (hinf.nthLeast_mem hfin) (hinf.strictMono_nthLeast hfin)
+    (by simp) (fun x hx ↦ Or.inr (by
+      obtain ⟨k, rfl⟩ := (hinf.range_nthLeast hfin).symm.subset hx
+      exact ⟨k, rfl⟩)) n
 
-/-- The sequence `Set.nthLeast S` tends to `atTop`, if `S` is infinite with finitely many elements
-below each point. -/
-theorem tendsto_nthLeast_atTop : Tendsto (nthLeast S) atTop atTop := by
-  refine tendsto_atTop_atTop_of_monotone (strictMono_nthLeast hinf hfin).monotone fun x ↦ ?_
-  obtain ⟨y, hy, hxy⟩ := nonempty_inter_Ioi hinf hfin x
-  rw [← range_nthLeast hinf hfin] at hy
-  obtain ⟨n, rfl⟩ := hy
-  exact ⟨n, le_of_lt hxy⟩
+/-- Membership and the number of smaller elements characterize each term. -/
+theorem nthLeast_eq_iff {n : ℕ} {x : α} :
+    nthLeast S n = x ↔ x ∈ S ∧ (S ∩ Iio x).ncard = n := by
+  constructor
+  · rintro rfl
+    exact ⟨hinf.nthLeast_mem hfin n, hinf.ncard_inter_Iio_nthLeast hfin n⟩
+  · rintro ⟨hx, hn⟩
+    obtain ⟨k, rfl⟩ := (hinf.range_nthLeast hfin).symm.subset hx
+    rwa [hinf.ncard_inter_Iio_nthLeast hfin, eq_comm,
+      ← (hinf.strictMono_nthLeast hfin).injective.eq_iff] at hn
 
-end Set
+end
+
+/-- With finite lower sections at every ambient point the enumeration tends to infinity. -/
+theorem tendsto_nthLeast_atTop (hfin : ∀ x, (S ∩ Iio x).Finite) :
+    Tendsto (nthLeast S) atTop atTop := by
+  have hf := fun x (_ : x ∈ S) ↦ hfin x
+  rw [← Nat.cofinite_eq_atTop]
+  refine tendsto_atTop.2 fun x ↦ eventually_cofinite.2 ?_
+  exact ((hfin x).preimage (hinf.strictMono_nthLeast hf).injective.injOn).subset
+    fun n hn ↦ ⟨hinf.nthLeast_mem hf n, not_le.1 hn⟩
+
+end Set.Infinite
