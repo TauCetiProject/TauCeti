@@ -211,6 +211,15 @@ theorem cocharacter_injective : Function.Injective M.cocharacter := fun y y' h �
   exact M.cocharacterEquiv.injective <| LinearMap.toAddMonoidHom_injective <|
     AddMonoidHom.toMultiplicative.injective h
 
+/-- The negative of a coweight gives the opposite cocharacter `t ↦ λ(t⁻¹)`. -/
+@[simp]
+theorem cocharacter_neg (y : Y) :
+    M.cocharacter (-y) = (M.cocharacter y).oppositeCocharacter := by
+  rw [cocharacter_def, cocharacter_def, ← BialgHom.cocharacter_inv]
+  congr 1
+  ext x
+  simp
+
 /-- The pairing of a weight and a coweight, viewed as a character and a cocharacter of the split
 torus, is the pairing of the root datum. -/
 -- The priority is high because `SplitTorus.pairing_eq_dotPairing` also matches and would expand the

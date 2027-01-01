@@ -6,7 +6,9 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Diagonalizable
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Ideals
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Smooth
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Intersection
 
 /-!
@@ -23,6 +25,13 @@ For two commuting cocharacters of a smooth connected group this gives connectedn
 of the intersection of their parabolics, of either Levi with the other parabolic,
 and of the common Levi factor in the four-factor decomposition of Dudas–Michel,
 *Lectures on finite reductive groups and their representations*, Proposition 8.9.
+
+For cocharacters `ψ`, `ψ'` and `ψ''` of a diagonalizable subgroup `D(X)` of a smooth connected
+group, `P(ψ'') = P(ψ) ∩ P(ψ')` as soon as the nontrivial adjoint weights pairing nonnegatively with
+`ψ''` are those pairing nonnegatively with both `ψ` and `ψ'`
+(`BialgHom.parabolicDefiningHopfIdeal_cocharacter_eq_sup`): the intersection is smooth and
+connected, and its Lie algebra is contained in that of `P(ψ'')` (its adjoint weights pair
+nonnegatively with `ψ''`), so it lies in `P(ψ'')`.
 -/
 
 public section
@@ -121,5 +130,49 @@ theorem smooth_geometricallyConnected_quotient_leviDefiningHopfIdeal_sup
   have := geometricallyConnectedCommHopfAlgProperty.connectedSpace
     l.geometricallyConnectedCommHopfAlgProperty_quotient_leviDefiningHopfIdeal
   exact smooth_geometricallyConnected_quotient_sup_leviDefiningHopfIdeal h
+
+/-- **Intersections of dynamic parabolic subgroups of cocharacters of a diagonalizable subgroup.**
+Let `ψ`, `ψ'` and `ψ''` be cocharacters of a diagonalizable group `D(X)` with a homomorphism
+`D(X) → G`, for a smooth connected affine group `G` of finite type over a field. If a nontrivial
+adjoint weight pairs nonnegatively with `ψ''` exactly when it pairs nonnegatively with `ψ` and with
+`ψ'`, then the dynamic parabolic subgroup of `ψ''` is the intersection of those of `ψ` and `ψ'`.
+Hopf ideals reverse inclusions of closed subgroups, so the intersection is the join of the
+ideals. -/
+theorem parabolicDefiningHopfIdeal_cocharacter_eq_sup [Algebra.FiniteType k H] {X : Type u}
+    [CommGroup X] (π : H →ₐc[k] MonoidAlgebra k X) {ψ ψ' ψ'' : X →* Multiplicative ℤ}
+    (h : ∀ χ ∈ Derivation.nontrivialAdjointWeights π, 0 ≤ DiagonalizableGroup.pairing χ ψ'' ↔
+      0 ≤ DiagonalizableGroup.pairing χ ψ ∧ 0 ≤ DiagonalizableGroup.pairing χ ψ') :
+    parabolicDefiningHopfIdeal (π.cocharacter ψ'') =
+      parabolicDefiningHopfIdeal (π.cocharacter ψ) ⊔
+        parabolicDefiningHopfIdeal (π.cocharacter ψ') := by
+  have hle (ψ₀ : X →* Multiplicative ℤ) (h₀ : ∀ χ ∈ Derivation.nontrivialAdjointWeights π,
+      0 ≤ DiagonalizableGroup.pairing χ ψ'' → 0 ≤ DiagonalizableGroup.pairing χ ψ₀) :=
+    (parabolicDefiningHopfIdeal_cocharacter_le_iff (H := FiniteTypeCommHopfAlgCat.of k H)
+      π ψ'' ψ₀).mpr h₀
+  refine le_antisymm ?_ (sup_le (hle ψ fun χ hχ hχ'' ↦ ((h χ hχ).mp hχ'').1)
+    (hle ψ' fun χ hχ hχ'' ↦ ((h χ hχ).mp hχ'').2))
+  -- The intersection is smooth and connected, and its weights pair nonnegatively with `ψ''`.
+  set I := parabolicDefiningHopfIdeal (π.cocharacter ψ) ⊔
+    parabolicDefiningHopfIdeal (π.cocharacter ψ')
+  have hker := π.parabolicDefiningHopfIdeal_cocharacter_le_ker ψ
+  have hIπ : I.toIdeal ≤ RingHom.ker π.toAlgHom.toRingHom := by
+    rw [HopfIdeal.sup_toIdeal]
+    exact sup_le hker (π.parabolicDefiningHopfIdeal_cocharacter_le_ker ψ')
+  have hI := smooth_geometricallyConnected_quotient_parabolicDefiningHopfIdeal_sup
+    (m := π.cocharacter ψ') (hker.trans (π.ker_le_ker_cocharacter ψ'))
+  have : Algebra.Smooth k (H ⧸ I.toIdeal) := (smoothCommHopfAlgProperty_iff _).mp hI.1
+  have hle'' := parabolicDefiningHopfIdeal_cocharacter_comp_mkBialgHom_le_iff
+    (H := FiniteTypeCommHopfAlgCat.of k H) I hI.2 (Bialgebra.Quotient.liftBialgHom I.toIdeal π hIπ)
+    ψ''
+  rw [Bialgebra.Quotient.liftBialgHom_comp_mkBialgHom] at hle''
+  refine hle''.mpr fun χ hχ ↦ (h χ ?_).mpr
+    ⟨π.pairing_nonneg_of_mem_nontrivialAdjointWeights_liftBialgHom le_sup_left hIπ hχ,
+      π.pairing_nonneg_of_mem_nontrivialAdjointWeights_liftBialgHom le_sup_right hIπ hχ⟩
+  -- The differential of the closed immersion is injective, so weights of the intersection are
+  -- weights of `G`.
+  let φ := Bialgebra.Quotient.mkBialgHom (R := k) I.toIdeal
+  have hinj := φ.dualCotangentMap_injective_of_surjective
+    (Bialgebra.Quotient.mkBialgHom_surjective I.toIdeal)
+  simpa [φ] using φ.nontrivialAdjointWeights_subset_comp_of_injOn _ (fun _ _ ↦ hinj.injOn) hχ
 
 end BialgHom

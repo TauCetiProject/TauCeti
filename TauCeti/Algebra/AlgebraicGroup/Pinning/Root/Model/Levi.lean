@@ -93,6 +93,12 @@ connected `G` it does not depend on the coweight, by
 def standardLeviHopfIdeal (J : Set b.support) : HopfIdeal k H :=
   leviDefiningHopfIdeal (M.cocharacter (b.exists_isStandardCoweight J).choose)
 
+/-- The standard Levi subgroup of `J` is the centralizer of the chosen standard coweight for `J`. -/
+theorem standardLeviHopfIdeal_def (J : Set b.support) :
+    M.standardLeviHopfIdeal J =
+      leviDefiningHopfIdeal (M.cocharacter (b.exists_isStandardCoweight J).choose) :=
+  (rfl)
+
 /-- The standard Levi subgroup of `J` is the centralizer of some coweight that is standard for `J`.
 For smooth connected groups every such coweight has this property, by
 `standardLeviHopfIdeal_eq_leviDefiningHopfIdeal`. -/
