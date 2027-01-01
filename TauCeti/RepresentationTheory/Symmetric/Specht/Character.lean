@@ -149,8 +149,9 @@ theorem _root_.RingHom.map_ofCharacter_spechtModule {S : Type*} [CommRing S] (φ
     ClassFunction.map φ (ClassFunction.ofCharacter (spechtModule (R := R) μ).ρ) =
       ClassFunction.ofCharacter (spechtModule (R := S) μ).ρ := by
   ext σ
-  simp only [ClassFunction.map_apply, ClassFunction.ofCharacter_apply, ← spechtChar_cast,
-    map_intCast]
+  simp only [ClassFunction.map_apply, ClassFunction.ofCharacter_apply]
+  exact (congrArg φ (spechtChar_cast (R := R) μ σ).symm).trans
+    ((map_intCast φ (spechtChar μ σ)).trans (spechtChar_cast (R := S) μ σ))
 
 -- Match the applied character before `FDRep.character_of` rewrites the underlying function.
 /-- Over a field, the bundled character of the Specht module is the cast of its ordinary
