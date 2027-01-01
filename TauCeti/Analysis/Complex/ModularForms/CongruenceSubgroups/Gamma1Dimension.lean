@@ -61,6 +61,12 @@ theorem gamma1CuspDim_def (k : ℤ) (N : ℕ) :
            else (↑(∑ d ∈ N.divisors, d.totient * (N / d).totient) : ℚ) / 4) :=
   (rfl)
 
+/-- The arithmetic cusp dimension vanishes in nonpositive weight at every level. -/
+@[simp] theorem gamma1CuspDim_of_nonpos {k : ℤ} (N : ℕ) (hk : k ≤ 0) :
+    gamma1CuspDim k N = 0 := by
+  simp [gamma1CuspDim_def, gamma0CuspDim_def, hk, show k ≠ 2 by omega,
+    show ¬4 ≤ k by omega]
+
 /-- At levels at most two the formula reduces to the Γ₀ formula. -/
 theorem gamma1CuspDim_of_le_two (k : ℤ) {N : ℕ} (hN : N ≤ 2) :
     gamma1CuspDim k N = gamma0CuspDim k N := by
@@ -167,10 +173,8 @@ theorem finrank_cuspForm_eq_gamma1CuspDim (N : ℕ) [NeZero N] (hk : k ≠ 1) :
   rw [gamma1CuspDim_def]
   split
   · rename_i hN
-    have hu : ∀ u : (ZMod N)ˣ, u = 1 := by
-      have := NeZero.pos N
-      interval_cases N <;> decide
-    rw [Gamma1_eq_Gamma0 hu, finrank_cuspForm_eq_gamma0CuspDim]
+    have hd : N ∣ 2 := (Nat.dvd_prime Nat.prime_two).mpr (by have := NeZero.pos N; omega)
+    rw [Gamma1_eq_Gamma0_iff.mpr hd, finrank_cuspForm_eq_gamma0CuspDim]
   · rename_i hN
     by_cases h : k ≤ 0
     · rw [ite_eq_left h, CuspForm.finrank_eq_zero_of_weight_nonpos h, Nat.cast_zero]
