@@ -32,6 +32,8 @@ averaged distances.
 
 ## Main results
 
+* `MeasureTheory.Integrable.integrable_mul_posLog_const_mul_iff`: rescaling an integrable
+  real function by a nonzero constant preserves its weighted logarithmic moment condition.
 * `MeasureTheory.Integrable.integral_posLog_le_posLog_integral_add`: the estimate for
   probability measures.
 * `CircleIntegrable.circleAverage_posLog_le_posLog_circleAverage_add`: the estimate for circle
@@ -59,6 +61,23 @@ open MeasureTheory Metric Real Set
 namespace MeasureTheory
 
 variable {α : Type*} {m : MeasurableSpace α} {μ : Measure α}
+
+/-- Multiplication by a nonzero constant preserves integrability of `Y log⁺ Y` for
+integrable real functions, including signed ones. -/
+theorem Integrable.integrable_mul_posLog_const_mul_iff {Y : α → ℝ} (hY : Integrable Y μ)
+    {c : ℝ} (hc : c ≠ 0) :
+    Integrable (fun x ↦ c * Y x * log⁺ (c * Y x)) μ ↔
+      Integrable (fun x ↦ Y x * log⁺ (Y x)) μ := by
+  have hdiff : Integrable (fun x ↦ Y x * (log⁺ (c * Y x) - log⁺ (Y x))) μ := by
+    refine hY.mul_bdd (c := log⁺ c + log⁺ c⁻¹) ?_ ?_
+    · exact (continuous_posLog.comp_aestronglyMeasurable (hY.const_mul c).aestronglyMeasurable).sub
+        (continuous_posLog.comp_aestronglyMeasurable hY.aestronglyMeasurable)
+    · refine ae_of_all _ fun x ↦ ?_
+      rw [Real.norm_eq_abs]
+      exact abs_posLog_mul_sub_posLog_le_posLog_add_posLog hc
+  simp only [mul_assoc, integrable_const_mul_iff (isUnit_iff_ne_zero.mpr hc)]
+  simpa only [mul_sub, sub_add_cancel] using
+    (integrable_add_iff_integrable_right' (g := fun x ↦ Y x * log⁺ (Y x)) hdiff)
 
 /-- For a nonnegative integrable function `H` and a probability measure `μ`, the mean of
 `log⁺ H` is at most `log⁺` of the mean of `H`, plus `exp (-1)`. -/

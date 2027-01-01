@@ -18,11 +18,12 @@ import TauCeti.Combinatorics.SimpleGraph.Hamiltonian.Basic
 
 A non-Hamiltonian graph on `n` vertices has at most `binom(n - 1, 2) + 1` edges, so a graph
 on `n` vertices with at least `binom(n - 1, 2) + 2` edges is Hamiltonian (Ore, 1961); this
-edge-count hypothesis already excludes graphs on fewer than three vertices. The
+edge-count hypothesis already excludes graphs on fewer than three vertices. For `n ≥ 3` the
 bound is attained exactly by Chvátal's graph `C(1, n)`, a complete graph on `n - 1` vertices with
 a pendant edge, and, for `n = 5`, by `C(2, 5)` (Bondy, 1972).
 
-Both statements follow from Chvátal's majorisation theorem
+For `n ≤ 2` every graph on `n` vertices has at most one edge, so the bound holds. For `n ≥ 3` both
+statements follow from Chvátal's majorisation theorem
 `SimpleGraph.exists_chvatalGraph_degree_majorizes`: the degrees of a non-Hamiltonian graph are
 bounded, vertex by vertex under a bijection, by those of some `C(m, n)` with `1 ≤ m` and
 `2 * m < n`, so by the degree-sum formula it has at most as many edges as `C(m, n)`. The graph
