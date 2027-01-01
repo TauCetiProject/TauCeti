@@ -79,13 +79,16 @@ structure CenterSection where
   /-- A monoidal section lies over the identity functor of `C`. -/
   toFunctor_comp_forget : toFunctor ⋙ Center.forget C = 𝟭 C
   /-- The unit comparison map of a monoidal section has underlying morphism the identity. -/
-  ε_f : (ε toFunctor).f = eqToHom (Functor.congr_obj toFunctor_comp_forget (𝟙_ C)).symm
+  ε_f : (ε toFunctor).f =
+    eqToHom (show (𝟙_ (Center C)).1 = (toFunctor.obj (𝟙_ C)).1 from
+      (Functor.congr_obj toFunctor_comp_forget (𝟙_ C)).symm)
   /-- The tensor comparison maps of a monoidal section have underlying morphisms the
   identities. -/
   μ_f (X Y : C) : (μ toFunctor X Y).f =
-    eqToHom ((congrArg₂ (· ⊗ ·) (Functor.congr_obj toFunctor_comp_forget X)
-      (Functor.congr_obj toFunctor_comp_forget Y)).trans
-        (Functor.congr_obj toFunctor_comp_forget (X ⊗ Y)).symm)
+    eqToHom (show (toFunctor.obj X).1 ⊗ (toFunctor.obj Y).1 = (toFunctor.obj (X ⊗ Y)).1 from
+      (congrArg₂ (· ⊗ ·) (Functor.congr_obj toFunctor_comp_forget X)
+        (Functor.congr_obj toFunctor_comp_forget Y)).trans
+          (Functor.congr_obj toFunctor_comp_forget (X ⊗ Y)).symm)
 
 namespace CenterSection
 
@@ -120,6 +123,7 @@ theorem toFunctor_obj_fst (X : C) : (s.toFunctor.obj X).1 = X :=
 
 /-- The functor of a monoidal section sends each morphism `f` to `f`, up to the equations
 `(s.toFunctor.obj X).1 = X`. -/
+@[simp]
 theorem toFunctor_map_f {X Y : C} (f : X ⟶ Y) :
     (s.toFunctor.map f).f =
       eqToHom (s.toFunctor_obj_fst X) ≫ f ≫ eqToHom (s.toFunctor_obj_fst Y).symm :=
@@ -128,12 +132,12 @@ theorem toFunctor_map_f {X Y : C} (f : X ⟶ Y) :
 /-- The inverse unit comparison map of a monoidal section has underlying morphism the
 identity. -/
 @[simp]
-theorem η_f : (η s.toFunctor).f = eqToHom (s.toFunctor_obj_fst (𝟙_ C)) := by
+theorem η_f : (η s.toFunctor).f =
+    eqToHom (show (s.toFunctor.obj (𝟙_ C)).1 = (𝟙_ (Center C)).1 from
+      s.toFunctor_obj_fst (𝟙_ C)) := by
   have h := congrArg Center.Hom.f (Functor.Monoidal.ε_η s.toFunctor)
   rw [Center.comp_f, ε_f] at h
   rw [(eqToHom_comp_iff _ _ _).1 h, Center.id_f, Category.comp_id]
-  -- The two sides differ only in how the unit object of `Center C` is unfolded.
-  rfl
 
 /-- The inverse tensor comparison maps of a monoidal section have underlying morphisms the
 identities. -/
@@ -219,6 +223,14 @@ theorem toBraidedCategory_braiding (X Y : C) :
 def braided : @Functor.Braided C _ _ s.toBraidedCategory (Center C) _ _ _ s.toFunctor :=
   @Functor.Braided.mk C _ _ s.toBraidedCategory (Center C) _ _ _ s.toFunctor s.monoidal
     s.μ_comp_map_braiding_hom
+
+/-- The monoidal structure of the braided functor `s.braided` is that of the section `s`. After
+rewriting with this, the lemmas on the comparison maps of `s` apply to those of `s.braided`. -/
+@[simp]
+theorem braided_toMonoidal :
+    @Functor.Braided.toMonoidal C _ _ s.toBraidedCategory (Center C) _ _ _ s.toFunctor s.braided =
+      s.monoidal :=
+  (rfl)
 
 end CenterSection
 
