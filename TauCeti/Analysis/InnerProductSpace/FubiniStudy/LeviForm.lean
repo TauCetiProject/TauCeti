@@ -46,6 +46,7 @@ theorem leviForm_log_norm_sq_apply {z : E} (hz : z ≠ 0) (v w : E) :
   have h := leviForm_log_norm_sq_add_apply (C := 0) (x := z) (by simpa using hz) v w
   simp only [add_zero, ofReal_zero] at h
   rw [h, fubiniStudyHermitian_apply]
+  simp only [coe_algebraMap, ofReal_mul, ofReal_pow]
   field_simp
 
 end TauCeti

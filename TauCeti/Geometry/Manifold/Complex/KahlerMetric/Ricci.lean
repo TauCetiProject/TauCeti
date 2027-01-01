@@ -12,7 +12,7 @@ import TauCeti.Geometry.Manifold.Complex.Analytic
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.SelfModel
 import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
-import TauCeti.Geometry.Manifold.Riemannian.Scaling
+import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Conformal.Factor
 
 /-!
 # The Ricci form of a Hermitian metric
@@ -267,10 +267,15 @@ theorem val_ricciForm_apply_of_mem_maximalAtlas (b : Basis ι ℂ E) {e : OpenPa
   obtain ⟨a', ha'⟩ := hbij.surjective (v 1)
   have h₁ := ricciForm_apply_mfderiv hg b hψ hbij.injective a a'
   have h₂ := ddbarForm_comp_apply hu (hψ.of_le (by simp)) a a'
-  -- The pullback rule is stated with the complex derivative, which is the real one.
+  rw [ddbarForm_congr_of_eventuallyEq hcomp] at h₂
+  -- The pullback rule `h₂` uses the complex derivative of `e.symm`, which agrees with the real one.
+  -- The two take values in the tangent spaces of `M` over `ℂ` and over `ℝ`, which are both `E` by
+  -- definition, so the agreement `hd` is applied by congruence and not by rewriting.
   have hd := (hψ.mdifferentiableAt (by simp)).mfderiv_modelWithCornersSelf_restrictScalars_apply ℝ
-  rw [ddbarForm_congr_of_eventuallyEq hcomp, ← hd, ← hd, ha, ha'] at h₂
-  rw [ha, ha', h₂] at h₁
+  have h₃ := h₂.trans (congrArg₂
+    (fun p q : E ↦ ddbarForm E (g.logDet b e.symm ∘ e) (e.symm w) ![p, q])
+    ((hd a).symm.trans ha) ((hd a').symm.trans ha'))
+  rw [ha, ha', h₃] at h₁
   -- `h₁` evaluates forms on the tangent space of `M`, which is `E` by definition.
   exact h₁.trans (_root_.neg_apply _ _).symm
 

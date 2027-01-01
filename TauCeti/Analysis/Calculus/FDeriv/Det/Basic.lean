@@ -334,10 +334,11 @@ theorem ContDiffAt.det_toMatrix_fderiv {ι 𝕜 E F : Type*} [Fintype ι] [Decid
     ContDiffAt 𝕜 m (fun y ↦ (LinearMap.toMatrix b b' (fderiv 𝕜 f y).toLinearMap).det) x := by
   have : FiniteDimensional 𝕜 F := b'.finiteDimensional_of_finite
   refine ContDiffAt.matrix_det fun i j ↦ ?_
-  simp only [LinearMap.toMatrix_apply, ContinuousLinearMap.coe_coe]
+  simp only [LinearMap.toMatrix_apply, ContinuousLinearMap.coe_coe, ← Module.Basis.coord_apply]
   have h : ContDiffAt 𝕜 m (fun y ↦ fderiv 𝕜 f y (b j)) x :=
     (hf.fderiv_right le_rfl).clm_apply contDiffAt_const
-  exact ((b'.coord i).toContinuousLinearMap.contDiff.contDiffAt).comp x h
+  simpa only [Function.comp_def, LinearMap.coe_toContinuousLinearMap'] using
+    ((b'.coord i).toContinuousLinearMap.contDiff.contDiffAt).comp x h
 
 /-- The product `f(w) |det D(w)|` of a smooth function `f` with the absolute determinant of a smooth
 family `D` of endomorphisms of a real normed space is smooth if `D(w)` is invertible on the support
