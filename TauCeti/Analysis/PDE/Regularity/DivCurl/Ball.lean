@@ -20,6 +20,7 @@ import TauCeti.Analysis.Sobolev.W1p.Multiplication
 import TauCeti.Analysis.Sobolev.W1p.VanishingBoundary
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.LpSeminorm.OperatorField.Basic
+import TauCeti.MeasureTheory.Function.LpSeminorm.OperatorField.Comp
 
 /-!
 # The div–curl estimate on the unit ball for one-forms with zero normal component
@@ -91,14 +92,6 @@ variable {X κ F G W Z : Type*} [MeasurableSpace X] {μ : Measure X} [NormedAddC
   [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G] [NormedAddCommGroup W]
   [NormedSpace ℝ W] [NormedAddCommGroup Z] [NormedSpace ℝ Z]
 
-private theorem memLp_clm_apply (L : F →L[ℝ] G) {f : X → F} (hf : MemLp f p μ) :
-    MemLp (fun x ↦ L (f x)) p μ :=
-  L.comp_memLp' hf
-
-private theorem memLp_clm_comp (L : F →L[ℝ] G) {f : X → W →L[ℝ] F} (hf : MemLp f p μ) :
-    MemLp (fun x ↦ L.comp (f x)) p μ :=
-  (compL ℝ W F G L).comp_memLp' hf
-
 omit [NormedSpace ℝ F] in
 private theorem eLpNorm_eq_zero_of_subsingleton [Subsingleton F] (f : X → F) :
     eLpNorm f p μ = 0 := by
@@ -117,12 +110,6 @@ private theorem eLpNorm_le_sum_mul_of_norm_le [Fact (1 ≤ p)] [Fintype κ] {f :
     _ = _ := Finset.sum_congr rfl fun j _ ↦ by
         rw [eLpNorm_const_smul, eLpNorm_norm _ (hg j), Real.eNorm_eq_ofReal (c j).coe_nonneg,
           ENNReal.ofReal_coe_nnreal]
-
-omit [NormedSpace ℝ F] [NormedSpace ℝ G] in
-private theorem eLpNorm_le_mul_of_norm_le {f : X → F} {g : X → G} (c : ℝ≥0)
-    (hf : AEStronglyMeasurable f μ) (h : ∀ x, ‖f x‖ ≤ c * ‖g x‖) :
-    eLpNorm f p μ ≤ c * eLpNorm g p μ :=
-  eLpNorm_le_nnreal_smul_eLpNorm_of_ae_le_mul hf (ae_of_all _ h) p
 
 /-- Removal of a compact error under a closed linear side condition `N x ∈ Z₀`. -/
 private theorem exists_norm_le_of_compact_estimate [CompleteSpace F] {T : F →L[ℝ] G}
@@ -144,10 +131,6 @@ variable [Fact (1 ≤ p)]
 section Coordinates
 
 variable {a : E → E →L[ℝ] ℝ} {U : E → E →L[ℝ] E →L[ℝ] ℝ}
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-private theorem norm_apply_apply_le (B : E →L[ℝ] E →L[ℝ] ℝ) (v w : E) :
-    ‖B v w‖ ≤ ‖B‖ * ‖v‖ * ‖w‖ := B.le_opNorm₂ v w
 
 /-- An extended-norm version of `pi_norm_le_iff_of_nonneg`, in one direction. -/
 private theorem eNorm_pi_le {κ G : Type*} [Fintype κ] [SeminormedAddCommGroup G] {f : κ → G}
@@ -209,7 +192,7 @@ private theorem eNorm_le_of_value_ae_eq
     filter_upwards [h1] with x hx
     rw [← innerSL_apply_norm (𝕜 := ℝ), hx]
     refine opNorm_le_bound _ (opNorm_nonneg (U x)) fun v' ↦ ?_
-    simpa [hv] using norm_apply_apply_le (E := E) (U x) v' v
+    simpa [hv] using (U x).le_opNorm₂ v' v
 
 /-- The divergence, in the first component, and the coordinates of the exterior derivative, in the
 second, of the one-form with components `u k` in the orthonormal basis `e`. -/
@@ -265,7 +248,7 @@ private theorem eNorm_divCurlL_le (e : OrthonormalBasis ι ℝ E)
     refine eLpNorm_mono_ae (G := E →L[ℝ] E →L[ℝ] ℝ) (Lp.aestronglyMeasurable _) ?_
     filter_upwards [divCurlL_snd_ae_eq e h hu ij.1 ij.2] with x hx
     rw [hx]
-    simpa using norm_apply_apply_le (E := E) (U x - (U x).flip) (e ij.1) (e ij.2)
+    simpa using (U x - (U x).flip).le_opNorm₂ (e ij.1) (e ij.2)
   have h3 : ‖divCurlL e u‖ₑ = max ‖(divCurlL e u).1‖ₑ ‖(divCurlL e u).2‖ₑ := by
     simp only [eNorm_eq_nnNorm, Prod.nnNorm_def, ENNReal.coe_max]
   rw [h3, ← h1]
@@ -570,8 +553,8 @@ private theorem exists_w1p_components (e : OrthonormalBasis ι ℝ E)
   have hk (k : ι) : ∃ w : W1p volume (unitBallOpens E) p,
       W1p.value w =ᵐ[volume.restrict (unitBallOpens E)] fun x ↦ a x (e k) := by
     obtain ⟨w, hw, -⟩ := W1p.exists_value_gradient_ae_eq_of_hasWeakFDerivOn
-      (memLp_clm_apply (ContinuousLinearMap.apply ℝ ℝ (e k)) ha)
-      (memLp_clm_comp (ContinuousLinearMap.apply ℝ ℝ (e k)) hU)
+      ((ContinuousLinearMap.apply ℝ ℝ (e k)).comp_memLp' ha)
+      (hU.const_clm_comp (ContinuousLinearMap.apply ℝ ℝ (e k)))
       (h.clm_comp (ContinuousLinearMap.apply ℝ ℝ (e k)))
     exact ⟨w, hw⟩
   exact ⟨fun k ↦ (hk k).choose, fun k ↦ (hk k).choose_spec⟩
@@ -670,19 +653,20 @@ private theorem eLpNorm_compL_le {κ : Type*} [Fintype κ] {ν : Measure E} (ℓ
         eLpNorm (fun x ↦ U x - (U x).flip) p ν) := by
   rw [mul_add]
   refine add_le_add ?_ ?_
-  · refine eLpNorm_le_mul_of_norm_le _
+  · refine eLpNorm_le_nnreal_smul_eLpNorm_of_ae_le_mul
       (Finset.aestronglyMeasurable_fun_sum _ fun k _ ↦
         (hU.aestronglyMeasurable.apply_continuousLinearMap (e₀ k)).apply_continuousLinearMap
-          (e₀ k)) fun x ↦ ?_
+          (e₀ k)) (ae_of_all _ fun x ↦ ?_) p
     have hx : ∑ k, (compL ℝ E V ℝ ℓ).comp (U x) (e₀ k) (e₀ k) = ℓ (∑ k, U x (e k) (e k)) := by
       rw [sum_apply_apply_eq e e₀]
       simp
     rw [hx]
     exact ℓ.le_opNorm _
-  · exact eLpNorm_le_mul_of_norm_le (F := E →L[ℝ] E →L[ℝ] ℝ) (G := E →L[ℝ] E →L[ℝ] V) _
+  · exact eLpNorm_le_nnreal_smul_eLpNorm_of_ae_le_mul (F := E →L[ℝ] E →L[ℝ] ℝ)
+      (G := E →L[ℝ] E →L[ℝ] V) (c := ‖ℓ‖₊)
       (hU.aestronglyMeasurable.sub ((flipₗᵢ ℝ E E ℝ).continuous.comp_aestronglyMeasurable
         hU.aestronglyMeasurable))
-      fun x ↦ norm_compL_comp_sub_flip_le ℓ (U x)
+      (ae_of_all _ fun x ↦ norm_compL_comp_sub_flip_le ℓ (U x)) p
 
 section Main
 
@@ -700,7 +684,7 @@ theorem HasWeakFDerivOn.exists_w1p_value_ae_eq_apply_self
       W1p.value w =ᵐ[volume.restrict (unitBallOpens E)] fun x ↦ ℓ (a x x) := by
   set L := compL ℝ E V ℝ ℓ
   obtain ⟨u, hu⟩ := exists_w1p_components (stdOrthonormalBasis ℝ E) (h.clm_comp L)
-    (memLp_clm_apply L ha) (memLp_clm_comp L hU)
+    (L.comp_memLp' ha) (hU.const_clm_comp L)
   exact ⟨_, value_normalL _ hu⟩
 
 /-- **The div–curl estimate on the unit ball for one-forms with zero normal component.** Let `E` be
@@ -743,8 +727,8 @@ theorem exists_eLpNorm_add_eLpNorm_unitBall_le_of_w1p0 [FiniteDimensional ℝ V]
   set W := eLpNorm (fun x ↦ U x - (U x).flip) p ν
   -- The coordinates of `a` and of its derivative.
   set L : Fin (Module.finrank ℝ V) → (E →L[ℝ] V) →L[ℝ] E →L[ℝ] ℝ := fun j ↦ compL ℝ E V ℝ (ℓ j)
-  have haj : ∀ j, MemLp (fun x ↦ L j (a x)) p ν := fun j ↦ memLp_clm_apply (L j) ha
-  have hUj : ∀ j, MemLp (fun x ↦ (L j).comp (U x)) p ν := fun j ↦ memLp_clm_comp (L j) hU
+  have haj : ∀ j, MemLp (fun x ↦ L j (a x)) p ν := fun j ↦ (L j).comp_memLp' ha
+  have hUj : ∀ j, MemLp (fun x ↦ (L j).comp (U x)) p ν := fun j ↦ hU.const_clm_comp (L j)
   have hj : ∀ j, eLpNorm (fun x ↦ L j (a x)) p ν + eLpNorm (fun x ↦ (L j).comp (U x)) p ν ≤
       C * (‖ℓ j‖₊ * (D + W)) := fun j ↦ by
     refine (hC (h.clm_comp (L j)) (haj j) (hUj j) (hn (ℓ j))).trans ?_
