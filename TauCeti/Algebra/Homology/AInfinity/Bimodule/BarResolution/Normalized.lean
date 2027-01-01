@@ -64,7 +64,8 @@ open Finset MulOpposite
 
 namespace TauCeti
 
-open UngradedAInfinityRightModuleHom (compMap compMap_apply relation relation_eq_zero
+open UngradedAInfinityRightModuleHom (compMap compMap_apply compMap_zero_left relation
+  relation_eq_compMap_add relation_eq_zero relation_zero_zero_apply
   compMap_apply_of_map_add_one_eq_zero_left compMap_apply_of_map_add_one_eq_zero_right)
 open UngradedAInfinityBimoduleHom (relationLHS relationLHS_def relationLHS_apply_of_semiconj
   relationLHS_eq_zero)
@@ -88,13 +89,6 @@ private theorem barLeftAct_mem_span_degenerate {i : ℕ} (hi : i ≠ 0) (b : Fin
   exact mapFamily_mem_span_degenerate
     (fun n a l t hl => hMm.act_eq_zero_of_right (by have := l.isLt; omega) b hl) hx
 
-private theorem mk_eq_zero_of_mem_span (Nm : UngradedAInfinityRightModule dA M)
-    {x : UngradedBarCarrier R A M}
-    (hx : x ∈ Submodule.span R (degenerate R M ιA)) : Nm.normalizedBarMk ιA x = 0 := by
-  have h : Submodule.span R (degenerate R M ιA) ≤ (Nm.normalizedBarMk ιA).ker :=
-    Submodule.span_le.mpr fun _ hx => Nm.normalizedBarMk_eq_zero_of_mem_degenerate hx
-  exact h hx
-
 variable [CharP R 2] (hd : IsUngradedDGAlgebra dA)
 
 include hMm hd in
@@ -108,7 +102,7 @@ private theorem barLeftAct_mem_barDegenerate (i : ℕ) (b : Fin i → B)
   rw [← Mm.toRightModule.normalizedBarMk_eq_zero]
   refine Mm.toRightModule.map_eq_zero_of_mem_barDegenerate hd
     (Mm.toRightModule.normalizedBarMk ιA ∘ₗ Mm.barLeftAct i b)
-    (fun x hx => mk_eq_zero_of_mem_span _
+    (fun x hx => Mm.toRightModule.normalizedBarMk_eq_zero_of_mem_span
       (barLeftAct_mem_span_degenerate hMm hi b (Submodule.subset_span hx))) (fun x hx => ?_) hx
   -- In the relation of the left operations on `x`, every term but this one is degenerate.
   have hx := Submodule.subset_span (R := R) hx
@@ -116,7 +110,8 @@ private theorem barLeftAct_mem_barDegenerate (i : ℕ) (b : Fin i → B)
     x)
   have hdeg {k : ℕ} (hk : k ≠ 0) (b' : Fin k → B) :
       Mm.toRightModule.normalizedBarMk ιA (Mm.barLeftAct k b' x) = 0 :=
-    mk_eq_zero_of_mem_span _ (barLeftAct_mem_span_degenerate hMm hk b' hx)
+    Mm.toRightModule.normalizedBarMk_eq_zero_of_mem_span
+      (barLeftAct_mem_span_degenerate hMm hk b' hx)
   have hD : Mm.toRightModule.normalizedBarMk ιA
       (ungradedStasheffDiff (ungradedBimoduleLeftFamily (Mm.barResolution hd).act 0 Fin.elim0) dB i
         b x) = 0 := by
@@ -143,8 +138,10 @@ private theorem barLeftAct_mem_barDegenerate (i : ℕ) (b : Fin i → B)
     rcases eq_or_ne (p : ℕ) 0 with hp0 | hp0
     · rw [Mm.barLeftAct_of_eq_zero hp0, Mm.toRightModule.normalizedBarMk_eq_zero]
       exact Mm.toRightModule.barDifferential_mem_barDegenerate hd
-        (Mm.toRightModule.normalizedBarMk_eq_zero.mp (mk_eq_zero_of_mem_span _ hq))
-    · exact mk_eq_zero_of_mem_span _ (barLeftAct_mem_span_degenerate hMm hp0 _ hq)
+        (Mm.toRightModule.normalizedBarMk_eq_zero.mp
+          (Mm.toRightModule.normalizedBarMk_eq_zero_of_mem_span hq))
+    · exact Mm.toRightModule.normalizedBarMk_eq_zero_of_mem_span
+        (barLeftAct_mem_span_degenerate hMm hp0 _ hq)
 
 /-! ### The normalized bar resolution -/
 
@@ -336,41 +333,31 @@ include hMm in
 private theorem barAugmentation_map_eq_zero_of_mem_barDegenerate (i k : ℕ) (b : Fin i → B)
     (c : Fin k → A) (x : UngradedBarCarrier R A M) (hx : x ∈ Mm.toRightModule.barDegenerate ιA) :
     (Mm.barAugmentation hd).map i k b c x = 0 := by
-  refine Mm.toRightModule.map_eq_zero_of_mem_barDegenerate hd _
-    (fun x hx => barAugmentation_map_eq_zero hMm hd i k b c (Submodule.subset_span hx))
-    (fun x hxd => ?_) hx
+  refine Mm.toRightModule.family_eq_zero_of_mem_barDegenerate hd 0
+    (fun n => (Mm.barAugmentation hd).map i n b)
+    (fun n c x hx => barAugmentation_map_eq_zero hMm hd i n b c (Submodule.subset_span hx))
+    (fun k c x hxd => ?_) k c x hx
   have hx := Submodule.subset_span (R := R) hxd
   have h0 (i k : ℕ) (b : Fin i → B) (c : Fin k → A) :=
     barAugmentation_map_eq_zero hMm hd i k b c hx
-  -- In the relation of the augmentation on `x`, every term but this one vanishes.
+  -- In the relation of the augmentation on `x`, the terms with an operation of `M` after the
+  -- augmentation, the terms in the left inputs and the composite terms with a left operation of
+  -- the bar resolution vanish. The other terms form the relation of the right-module family.
   have h := relationLHS_eq_zero (Mm.barAugmentation hd) i k b c x
   have hC : ungradedBimoduleComp Mm.act (Mm.barAugmentation hd).map i k b c x = 0 := by
     simp only [ungradedBimoduleComp_def, h0, map_zero, sum_const_zero]
-  have hdB : ungradedStasheffDiff (ungradedBimoduleLeftFamily (Mm.barAugmentation hd).map k c) dB i
-      b x = 0 := by
-    simp only [ungradedStasheffDiff_apply, ungradedBimoduleLeftFamily_apply, h0, sum_const_zero]
-  have hmB : ungradedStasheffMul (ungradedBimoduleLeftFamily (Mm.barAugmentation hd).map k c) i
-      b x = 0 := by
-    cases i <;> simp [ungradedStasheffMul_succ_apply, h0]
-  have hdA : ungradedStasheffDiff (fun n => (Mm.barAugmentation hd).map i n b) dA k c x = 0 := by
-    simp only [ungradedStasheffDiff_apply, h0, sum_const_zero]
-  have hmA : ungradedStasheffMul (fun n => (Mm.barAugmentation hd).map i n b) k c x = 0 := by
-    cases k <;> simp [ungradedStasheffMul_succ_apply, h0]
   have hact : (fun n => (Mm.barResolution hd).act 0 n Fin.elim0) =
       (Mm.toRightModule.barResolution hd).act := by
     rw [act_zero_left, Mm.toRightModule_barResolution hd]
-  rw [relationLHS_def, hC, hdB, hmB, hdA, hmA, add_zero, add_zero, add_zero, add_zero, add_zero,
+  rw [relationLHS_def, hC, add_zero,
+    add_ungradedStasheffDiff_add_ungradedStasheffMul_of_apply_eq_zero
+      (ungradedBimoduleLeftFamily (Mm.barAugmentation hd).map k c)
+      fun _ _ _ => by rw [ungradedBimoduleLeftFamily_apply, h0],
     ungradedBimoduleComp_eq_sum_compMap, Fin.sum_univ_castSucc, sum_eq_zero fun p _ => ?_, zero_add,
     ungradedFamily_sub_last, hact] at h
-  · have hB := Mm.toRightModule.isUngradedDGRightModule_barDifferential hd
-    cases k with
-    | zero => rwa [UngradedAInfinityRightModule.barResolution, hB.compMap_act_right_zero] at h
-    | succ k =>
-      obtain ⟨e, rfl⟩ := exists_eq_seqBlock c
-      rw [UngradedAInfinityRightModule.barResolution, hB.compMap_act_right_succ] at h
-      rwa [show (Mm.barAugmentation hd).map (Fin.last i) k (fun l => b ⟨l, by omega⟩)
-          (seqBlock e (0 + 1) k) (op (e 0) • x) = 0 from barAugmentation_map_eq_zero hMm hd _ _ _ _
-            (Submodule.subset_span (op_smul_mem_degenerate _ hxd)), add_zero] at h
+  · rw [relation_eq_compMap_add, UngradedAInfinityRightModule.zero_act, compMap_zero_left,
+      add_zero, _root_.add_apply, LinearMap.add_apply, relation_zero_zero_apply, ← add_assoc]
+    exact h
   · have hp := p.isLt
     rw [compMap_apply_of_map_add_one_eq_zero_right _ _ fun n => by
         rw [(Mm.isRightDG_barResolution hd).act_eq_zero n.succ_ne_zero

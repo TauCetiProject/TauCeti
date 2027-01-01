@@ -29,10 +29,9 @@ homotopy of the bar resolution of an `A∞` bimodule are of this kind.
 
 ## Main results
 
-* `TauCeti.UngradedAInfinityBimoduleHom.relationLHS_zero_left`: the bimodule relations with no left
-  input are the right-module relations.
-* `TauCeti.UngradedAInfinityBimoduleHom.relationLHS_apply_of_semiconj`: naturality of the bimodule
-  relations.
+* `TauCeti.UngradedAInfinityBimoduleHom.ofRightFamily_comp_map_apply` and
+  `TauCeti.UngradedAInfinityBimoduleHom.comp_ofRightFamily_map_apply`: the components of the
+  composites with a morphism with no left input are composite terms in the right inputs.
 
 ## References
 
@@ -47,7 +46,7 @@ open Finset
 
 namespace TauCeti
 
-open UngradedAInfinityRightModuleHom (compMap compMap_apply relation relation_apply)
+open UngradedAInfinityRightModuleHom (compMap compMap_apply relation)
 
 variable {R A B M M' : Type*} [CommRing R] [Ring A] [Algebra R A] [Ring B] [Algebra R B]
   [AddCommGroup M] [Module R M] [AddCommGroup M'] [Module R M'] {dB : B →ₗ[R] B}
@@ -55,47 +54,6 @@ variable {R A B M M' : Type*} [CommRing R] [Ring A] [Algebra R A] [Ring B] [Alge
   {Mm' : UngradedAInfinityBimodule dB dA M'}
 
 namespace UngradedAInfinityBimoduleHom
-
-section Relation
-
-variable (F : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
-  (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (M →ₗ[R] M')))
-
-variable (Mm Mm') in
-/-- With no left input, the relation of a family of bimodule components is the relation of its
-right-module components. -/
-theorem relationLHS_zero_left (j : ℕ) (b : Fin 0 → B) (a : Fin j → A) (m : M) :
-    relationLHS Mm Mm' F 0 j b a m =
-      relation Mm.toRightModule Mm'.toRightModule (fun n => F 0 n b) j a m := by
-  rw [relationLHS_def, relation_apply, ungradedBimoduleComp_zero_left,
-    ungradedBimoduleComp_zero_left, ungradedStasheffDiff_apply (ungradedBimoduleLeftFamily F j a),
-    Fin.sum_univ_zero, ungradedStasheffMul_zero_apply, add_zero, add_zero, Subsingleton.elim b
-    Fin.elim0]
-  simp only [UngradedAInfinityBimodule.toRightModule_act]
-
-/-- **Naturality of the bimodule relations.** Let `p` and `q` be linear maps which commute strictly
-with the operations of the sources and of the targets of two families `F` and `G`, with
-`G ∘ p = q ∘ F` componentwise. Then their relations correspond in the same way. -/
-theorem relationLHS_apply_of_semiconj {N N' : Type*} [AddCommGroup N] [Module R N]
-    [AddCommGroup N'] [Module R N'] {Nm : UngradedAInfinityBimodule dB dA N}
-    {Nm' : UngradedAInfinityBimodule dB dA N'}
-    (G : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
-      (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (N →ₗ[R] N')))
-    (p : M →ₗ[R] N) (q : M' →ₗ[R] N')
-    (hp : ∀ i j (b : Fin i → B) (a : Fin j → A) m, Nm.act i j b a (p m) = p (Mm.act i j b a m))
-    (hq : ∀ i j (b : Fin i → B) (a : Fin j → A) m, Nm'.act i j b a (q m) = q (Mm'.act i j b a m))
-    (hG : ∀ i j (b : Fin i → B) (a : Fin j → A) m, G i j b a (p m) = q (F i j b a m))
-    (i j : ℕ) (b : Fin i → B) (a : Fin j → A) (m : M) :
-    relationLHS Nm Nm' G i j b a (p m) = q (relationLHS Mm Mm' F i j b a m) := by
-  rw [relationLHS_def, relationLHS_def]
-  simp only [ungradedBimoduleComp_def, ungradedStasheffDiff_apply, map_add, map_sum, hp, hq, hG,
-    ungradedBimoduleLeftFamily_apply]
-  congr 1
-  · congr 2
-    cases i <;> simp [ungradedStasheffMul_succ_apply, hG]
-  · cases j <;> simp [ungradedStasheffMul_succ_apply, hG]
-
-end Relation
 
 /-! ### Morphisms and homotopies with no left input -/
 
@@ -160,25 +118,11 @@ private theorem relationLHS_ofRightMap
     (hi : i ≠ 0) (j : ℕ) (b : Fin i → B) (a : Fin j → A) (m : M) :
     relationLHS Mm Mm' (ofRightMap φ) i j b a m =
       compMap φ (fun n => Mm.act i n b) j a m + compMap (fun n => Mm'.act i n b) φ j a m := by
-  have hdB : ungradedStasheffDiff (ungradedBimoduleLeftFamily (ofRightMap φ) j a) dB i b m = 0 := by
-    rw [ungradedStasheffDiff_apply]
-    exact sum_eq_zero fun l _ => by
-      rw [ungradedBimoduleLeftFamily_apply, ofRightMap_apply_of_ne_zero φ hi]
-  have hdA : ungradedStasheffDiff (fun n => ofRightMap φ i n b) dA j a m = 0 := by
-    rw [ungradedStasheffDiff_apply]
-    exact sum_eq_zero fun l _ => ofRightMap_apply_of_ne_zero φ hi _ _ _ _
-  have hmB : ungradedStasheffMul (ungradedBimoduleLeftFamily (ofRightMap φ) j a) i b m = 0 := by
-    obtain ⟨i, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hi
-    rw [ungradedStasheffMul_succ_apply]
-    exact sum_eq_zero fun l _ => by
-      rw [ungradedBimoduleLeftFamily_apply, ofRightMap_apply_of_ne_zero φ l.pos.ne']
-  have hmA : ungradedStasheffMul (fun n => ofRightMap φ i n b) j a m = 0 := by
-    cases j with
-    | zero => exact ungradedStasheffMul_zero_apply _ _ _
-    | succ j =>
-      rw [ungradedStasheffMul_succ_apply]
-      exact sum_eq_zero fun l _ => ofRightMap_apply_of_ne_zero φ hi _ _ _ _
-  rw [relationLHS_def, hdB, hdA, hmB, hmA, add_zero, add_zero, add_zero, add_zero,
+  rw [relationLHS_def, add_ungradedStasheffDiff_add_ungradedStasheffMul_of_apply_eq_zero
+      (ungradedBimoduleLeftFamily (ofRightMap φ) j a)
+      fun _ hk _ => by rw [ungradedBimoduleLeftFamily_apply, ofRightMap_apply_of_ne_zero φ hk],
+    add_ungradedStasheffDiff_add_ungradedStasheffMul_of_apply_eq_zero (fun n => ofRightMap φ i n b)
+      fun _ _ _ => ofRightMap_apply_of_ne_zero φ hi _ _ _ _,
     ungradedBimoduleComp_ofRightMap_left, ungradedBimoduleComp_ofRightMap_right, compMap_apply,
     compMap_apply]
 

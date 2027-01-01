@@ -67,8 +67,8 @@ open Finset MulOpposite
 
 namespace TauCeti
 
-open UngradedAInfinityRightModuleHom (compMap compMap_apply relation relation_apply
-  relation_eq_compMap_add compMap_apply_of_map_add_one_eq_zero_right)
+open UngradedAInfinityRightModuleHom (compMap compMap_apply relation relation_eq_compMap_add
+  relation_zero_zero_apply compMap_apply_of_map_add_one_eq_zero_right)
 open UngradedBarCarrier
 
 variable {R A B M : Type*} [CommRing R] [Ring A] [Algebra R A] [Ring B] [Algebra R B]
@@ -77,16 +77,6 @@ variable {R A B M : Type*} [CommRing R] [Ring A] [Algebra R A] [Ring B] [Algebra
 namespace UngradedAInfinityBimodule
 
 variable (Mm : UngradedAInfinityBimodule dB dA M)
-
-/-- The relation of a family between zero structures consists of its differential and product
-terms. -/
-private theorem relation_zero_zero_apply {M M' : Type*} [AddCommGroup M] [Module R M]
-    [AddCommGroup M'] [Module R M']
-    (φ : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M')) (n : ℕ)
-    (a : Fin n → A) (m : M) :
-    relation (0 : UngradedAInfinityRightModule dA M) (0 : UngradedAInfinityRightModule dA M') φ n a
-        m = ungradedStasheffDiff φ dA n a m + ungradedStasheffMul φ n a m := by
-  simp [relation_apply, UngradedAInfinityRightModule.zero_act]
 
 /-- The relation of a bimodule, with its composite terms arranged by the distribution of the left
 inputs and its terms in the right inputs as a relation between zero structures. -/
@@ -109,8 +99,10 @@ noncomputable def barLeftAct : (i : ℕ) → MultilinearMap (RingHom.id R) (fun 
   | 0 => MultilinearMap.constOfIsEmpty (RingHom.id R) _ Mm.toRightModule.barDifferential
   | i + 1 => MultilinearMap.mk'
       (fun b => (mapFamily fun n => Mm.act (i + 1) n b).restrictScalars R)
-      (fun b l x y => hom_ext fun n a m => by simp [compMap_apply, sum_add_distrib])
-      (fun b l c x => hom_ext fun n a m => by simp [compMap_apply, smul_sum])
+      (fun b l x y => by
+        simp only [MultilinearMap.map_update_add, mapFamily_add, LinearMap.restrictScalars_add])
+      (fun b l c x => by
+        simp only [MultilinearMap.map_update_smul, mapFamily_smul, LinearMap.restrictScalars_smul])
 
 /-- With no left input, the left operation of the bar resolution is its differential. -/
 @[simp]
@@ -133,27 +125,13 @@ theorem barLeftAct_of_ne_zero {i : ℕ} (hi : i ≠ 0) (b : Fin i → B)
   obtain ⟨i, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hi
   rfl
 
-/-- The differential of the bar resolution is the map induced by the operations of the module, plus
-the differential for the zero operations. -/
-private theorem barDifferential_eq (Nm : UngradedAInfinityRightModule dA M)
-    (x : UngradedBarCarrier R A M) :
-    Nm.barDifferential x = mapFamily Nm.act x +
-      (0 : UngradedAInfinityRightModule dA M).barDifferential x := by
-  suffices h : Nm.barDifferential = (mapFamily Nm.act).restrictScalars R +
-      (0 : UngradedAInfinityRightModule dA M).barDifferential from congr($h x)
-  refine hom_ext fun n a m => ?_
-  rw [LinearMap.add_apply, LinearMap.coe_restrictScalars, Nm.barDifferential_gen,
-    UngradedAInfinityRightModule.barDifferential_gen, mapFamily_gen,
-    relation_eq_compMap_add Nm 0]
-  simp [UngradedAInfinityRightModule.zero_act]
-
 /-- The left operations of the bar resolution in every arity. -/
 private theorem barLeftAct_eq (i : ℕ) (b : Fin i → B) (x : UngradedBarCarrier R A M) :
     Mm.barLeftAct i b x = mapFamily (fun n => Mm.act i n b) x +
       if i = 0 then (0 : UngradedAInfinityRightModule dA M).barDifferential x else 0 := by
   rcases eq_or_ne i 0 with rfl | hi
-  · rw [barLeftAct_zero, barDifferential_eq, ite_eq_left rfl, Subsingleton.elim b Fin.elim0,
-      Mm.act_zero_left]
+  · rw [barLeftAct_zero, UngradedAInfinityRightModule.barDifferential_eq_mapFamily_add,
+      ite_eq_left rfl, Subsingleton.elim b Fin.elim0, Mm.act_zero_left]
   · rw [Mm.barLeftAct_of_ne_zero hi, ite_eq_right hi, add_zero]
 
 /-- The left operations of the bar resolution with left inputs are right `A`-linear. -/
@@ -337,7 +315,7 @@ private theorem comp_barAugmentationMap (i k : ℕ) (b : Fin i → B) (c : Fin k
     rw [compMap_apply_of_map_add_one_eq_zero_right _ _ fun n => by
         rw [(Mm.isRightDG_barResolution hd).act_eq_zero n.succ_ne_zero (by omega)]; rfl,
       barResolution_act_zero_right, Mm.barLeftAct_of_ne_zero (by omega), extend_compMap, add_comm]
-    rfl
+    simp only [barAugmentationMap_apply]
   have h0 : (fun n => (Mm.barResolution hd).act 0 n Fin.elim0) =
       (Mm.toRightModule.barResolution hd).act := by
     rw [act_zero_left, Mm.toRightModule_barResolution hd]

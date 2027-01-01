@@ -43,6 +43,8 @@ unit before its coefficient to a sum of such words, so it descends to the normal
 
 ## Main results
 
+* `TauCeti.UngradedBarCarrier.mapFamily_add` and `TauCeti.UngradedBarCarrier.mapFamily_smul`: the
+  induced map is linear in the family.
 * `TauCeti.UngradedBarCarrier.mapFamily_compMap`,
   `TauCeti.UngradedBarCarrier.mapFamily_barDifferential_add` and
   `TauCeti.UngradedBarCarrier.extend_compMap`: the maps induced by families are compatible with
@@ -134,6 +136,24 @@ theorem mapFamily_gen (n : ℕ) (a : Fin n → A) (m : M) :
   cases n with
   | zero => simp [compMap_apply]
   | succ n => exact lift_gen _ n a m
+
+/-- The zero family induces the zero map. -/
+@[simp]
+theorem mapFamily_zero :
+    mapFamily (0 : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M')) =
+      0 :=
+  LinearMap.restrictScalars_injective R (hom_ext fun n a m => by simp)
+
+/-- The map induced by a sum of families is the sum of the induced maps. -/
+theorem mapFamily_add
+    (ψ : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M')) :
+    mapFamily (fun n => φ n + ψ n) = mapFamily φ + mapFamily ψ :=
+  LinearMap.restrictScalars_injective R
+    (hom_ext fun n a m => by simp [compMap_apply, sum_add_distrib])
+
+/-- The map induced by a scalar multiple of a family is the scalar multiple of the induced map. -/
+theorem mapFamily_smul (c : R) : mapFamily (fun n => c • φ n) = c • mapFamily φ :=
+  LinearMap.restrictScalars_injective R (hom_ext fun n a m => by simp [compMap_apply, smul_sum])
 
 /-- The composite terms of a family `ψ` after `φ` induce the composite of the induced maps. -/
 theorem mapFamily_compMap
@@ -247,6 +267,23 @@ theorem mapFamily_mem_span_degenerate
 
 end UngradedBarCarrier
 
+namespace UngradedAInfinityRightModule
+
+variable (Mm) in
+/-- The differential of the bar resolution is the map induced by the operations of the module, plus
+the differential of the bar resolution of the zero structure. -/
+theorem barDifferential_eq_mapFamily_add (x : UngradedBarCarrier R A M) :
+    Mm.barDifferential x = mapFamily Mm.act x +
+      (0 : UngradedAInfinityRightModule d M).barDifferential x := by
+  suffices h : Mm.barDifferential = (mapFamily Mm.act).restrictScalars R +
+      (0 : UngradedAInfinityRightModule d M).barDifferential from congr($h x)
+  refine hom_ext fun n a m => ?_
+  rw [LinearMap.add_apply, LinearMap.coe_restrictScalars, Mm.barDifferential_gen,
+    barDifferential_gen, mapFamily_gen, relation_eq_compMap_add Mm 0]
+  simp [zero_act]
+
+end UngradedAInfinityRightModule
+
 namespace UngradedAInfinityRightModuleHom
 
 /-! ### The bar resolution -/
@@ -270,9 +307,7 @@ theorem barMap_barDifferential [CharP R 2] (f : UngradedAInfinityRightModuleHom 
     f.barMap (Mm.barDifferential x) = Mm'.barDifferential (f.barMap x) := by
   have h := mapFamily_barDifferential_add f.map Mm Mm' x
   have hf : relation Mm Mm' f.map = 0 := funext f.relation_eq_zero
-  have h0 : mapFamily (0 : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A)
-      (M →ₗ[R] M')) = 0 := LinearMap.restrictScalars_injective R (hom_ext fun n a m => by simp)
-  rwa [hf, h0, LinearMap.zero_apply, add_eq_zero_iff_eq_of_charTwo R] at h
+  rwa [hf, mapFamily_zero, LinearMap.zero_apply, add_eq_zero_iff_eq_of_charTwo R] at h
 
 /-- The identity morphism induces the identity of the bar resolution. -/
 @[simp]

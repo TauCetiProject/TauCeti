@@ -172,6 +172,13 @@ private theorem relation_zero_relation_zero [CharP R 2] (hd : IsUngradedDGAlgebr
       sum_contract_update F hd.map_mul b (mem_range.mp hp) m)).trans ?_
     exact add_self_eq_zero_of_charTwo R _
 
+/-- The relation of a family between zero structures consists of its differential and product
+terms. -/
+theorem relation_zero_zero_apply (n : ℕ) (a : Fin n → A) (m : M) :
+    relation (0 : UngradedAInfinityRightModule d M) (0 : UngradedAInfinityRightModule d M') F n a
+        m = ungradedStasheffDiff F d n a m + ungradedStasheffMul F n a m := by
+  simp [relation_apply, UngradedAInfinityRightModule.zero_act]
+
 /-- The relation of the operations of a module, between zero structures, is their composite: these
 are the `A∞` relations. -/
 theorem relation_zero_zero_act [CharP R 2] (Mm : UngradedAInfinityRightModule d M) (n : ℕ) :

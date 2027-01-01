@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.AInfinity.Bimodule.Ungraded
-public import TauCeti.Algebra.Homology.AInfinity.Module.Right.Hom.Ungraded
+public import TauCeti.Algebra.Homology.AInfinity.Bimodule.Hom.Ungraded
 import TauCeti.LinearAlgebra.Multilinear.Family
 
 /-!
@@ -63,58 +62,12 @@ open UngradedAInfinityRightModuleHom
 variable {R A B M : Type*} [CommRing R] [Ring A] [Algebra R A] [Ring B] [Algebra R B]
   [AddCommGroup M] [Module R M] {dB : B →ₗ[R] B} {dA : A →ₗ[R] A}
 
-/-- The composite terms of two families of bimodule components are the sums, over the ways of
-distributing the left inputs, of the composite terms of right-module components. -/
-theorem ungradedBimoduleComp_eq_sum_compMap {M' N : Type*} [AddCommGroup M'] [Module R M']
-    [AddCommGroup N] [Module R N]
-    (φ : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
-      (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (M' →ₗ[R] N)))
-    (ψ : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
-      (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (M →ₗ[R] M')))
-    (i j : ℕ) (b : Fin i → B) (a : Fin j → A) (m : M) :
-    ungradedBimoduleComp φ ψ i j b a m =
-      ∑ p : Fin (i + 1), compMap (fun n => φ p n fun l => b ⟨l, by omega⟩)
-        (fun n => ψ (i - p) n fun l => b ⟨p + l, by omega⟩) j a m := by
-  simp only [ungradedBimoduleComp_def, compMap_apply]
-
-/-- When all the left inputs are taken first, the remaining components have no left input. -/
-theorem ungradedFamily_sub_last {N N' : Type*} [AddCommGroup N] [Module R N] [AddCommGroup N']
-    [Module R N'] (F : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
-      (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (N →ₗ[R] N'))) (i : ℕ) (b : Fin i → B) :
-    (fun n => F (i - Fin.last i) n fun l => b ⟨Fin.last i + l, by omega⟩) =
-      fun n => F 0 n Fin.elim0 :=
-  funext fun n => MultilinearMap.ext fun a => LinearMap.ext fun m =>
-    ungradedFamily_apply_congr F (by simp) rfl (fun l => absurd l.isLt (by simp)) (fun _ => rfl) rfl
-
 /-! ### The relations of operations without mixed inputs -/
 
 section Mixed
 
-variable (F : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
-  (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (M →ₗ[R] M)))
-
-/-- With no right input, the left-hand side of a bimodule relation is that of the relation of a left
-module. -/
-private theorem stasheffLHS_zero_right (dB : B →ₗ[R] B) (dA : A →ₗ[R] A) (i : ℕ) (b : Fin i → B)
-    (m : M) :
-    ungradedBimoduleComp F F i 0 b Fin.elim0 m +
-        ungradedStasheffDiff (ungradedBimoduleLeftFamily F 0 Fin.elim0) dB i b m +
-        ungradedStasheffMul (ungradedBimoduleLeftFamily F 0 Fin.elim0) i b m +
-        ungradedStasheffDiff (fun n => F i n b) dA 0 Fin.elim0 m +
-        ungradedStasheffMul (fun n => F i n b) 0 Fin.elim0 m =
-      ∑ p : Fin (i + 1), F p 0 (fun l => b ⟨l, by omega⟩) Fin.elim0
-          (F (i - p) 0 (fun l => b ⟨p + l, by omega⟩) Fin.elim0 m) +
-        ungradedStasheffDiff (ungradedBimoduleLeftFamily F 0 Fin.elim0) dB i b m +
-        ungradedStasheffMul (ungradedBimoduleLeftFamily F 0 Fin.elim0) i b m := by
-  rw [ungradedStasheffMul_zero_apply, add_zero, ungradedStasheffDiff_apply (F i · b),
-    Fin.sum_univ_zero, add_zero, ungradedBimoduleComp_def]
-  congr 2
-  refine sum_congr rfl fun p _ => ?_
-  rw [Fin.sum_univ_one]
-  exact ungradedFamily_apply_congr F rfl rfl (fun _ => rfl) (fun l => l.elim0)
-    (ungradedFamily_apply_congr F rfl rfl (fun _ => rfl) (fun l => l.elim0) rfl)
-
-variable {F}
+variable {F : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
+  (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (M →ₗ[R] M))}
 
 /-- When the operations with both left and right inputs vanish, the left-hand side of a bimodule
 relation with both left and right inputs has only two terms. -/
@@ -128,21 +81,11 @@ private theorem stasheffLHS_eq (hF : ∀ i j, i ≠ 0 → j ≠ 0 → F i j = 0)
       F 0 j Fin.elim0 a (F i 0 b Fin.elim0 m) + F i 0 b Fin.elim0 (F 0 j Fin.elim0 a m) := by
   have h0 {i j : ℕ} (hi : i ≠ 0) (hj : j ≠ 0) (b : Fin i → B) (a : Fin j → A) (m : M) :
       F i j b a m = 0 := by rw [hF i j hi hj]; rfl
-  have hdB : ungradedStasheffDiff (ungradedBimoduleLeftFamily F j a) dB i b m = 0 := by
-    rw [ungradedStasheffDiff_apply]
-    exact sum_eq_zero fun l _ => by rw [ungradedBimoduleLeftFamily_apply, h0 hi hj]
-  have hdA : ungradedStasheffDiff (fun n => F i n b) dA j a m = 0 := by
-    rw [ungradedStasheffDiff_apply]
-    exact sum_eq_zero fun l _ => h0 hi hj _ _ _
-  have hmB : ungradedStasheffMul (ungradedBimoduleLeftFamily F j a) i b m = 0 := by
-    obtain ⟨i, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hi
-    rw [ungradedStasheffMul_succ_apply]
-    exact sum_eq_zero fun l _ => by rw [ungradedBimoduleLeftFamily_apply, h0 l.pos.ne' hj]
-  have hmA : ungradedStasheffMul (fun n => F i n b) j a m = 0 := by
-    obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hj
-    rw [ungradedStasheffMul_succ_apply]
-    exact sum_eq_zero fun l _ => h0 hi l.pos.ne' _ _ _
-  rw [hdB, hdA, hmB, hmA, add_zero, add_zero, add_zero, add_zero,
+  rw [add_ungradedStasheffDiff_add_ungradedStasheffMul_of_apply_eq_zero
+      (ungradedBimoduleLeftFamily F j a) fun _ hk _ => by
+        rw [ungradedBimoduleLeftFamily_apply, h0 hk hj],
+    add_ungradedStasheffDiff_add_ungradedStasheffMul_of_apply_eq_zero (fun n => F i n b)
+      fun _ hk _ => h0 hi hk _ _ _,
     ungradedBimoduleComp_eq_sum_compMap,
     sum_eq_add (0 : Fin (i + 1)) (Fin.last i) (by simpa [Fin.ext_iff] using hi.symm) ?_ (by simp)
       (by simp)]
@@ -166,17 +109,6 @@ private theorem stasheffLHS_eq (hF : ∀ i j, i ≠ 0 → j ≠ 0 → F i j = 0)
 end Mixed
 
 namespace UngradedAInfinityBimodule
-
-variable (Mm : UngradedAInfinityBimodule dB dA M) in
-/-- The operations with no right input of any `A∞` bimodule satisfy the relations of a left `A∞`
-module over `B`. -/
-theorem stasheff_left (i : ℕ) (b : Fin i → B) (m : M) :
-    ∑ p : Fin (i + 1), Mm.act p 0 (fun l => b ⟨l, by omega⟩) Fin.elim0
-        (Mm.act (i - p) 0 (fun l => b ⟨p + l, by omega⟩) Fin.elim0 m) +
-      ungradedStasheffDiff (ungradedBimoduleLeftFamily Mm.act 0 Fin.elim0) dB i b m +
-      ungradedStasheffMul (ungradedBimoduleLeftFamily Mm.act 0 Fin.elim0) i b m = 0 := by
-  rw [← stasheffLHS_zero_right Mm.act dB dA]
-  exact Mm.stasheff i 0 b Fin.elim0 m
 
 variable [Module Aᵐᵒᵖ M]
 
@@ -257,6 +189,10 @@ private noncomputable def rightDGAct : (i j : ℕ) → MultilinearMap (RingHom.i
       (M →ₗ[R] M)).toLinearMap.compMultilinearMap (L (i + 1))
   | _ + 1, _ + 1 => 0
 
+private theorem rightDGAct_zero_left (j : ℕ) (b : Fin 0 → B) :
+    rightDGAct hM L 0 j b = hM.toUngradedAInfinityRightModule.act j :=
+  rfl
+
 private theorem rightDGAct_eq_zero {i j : ℕ} (hi : i ≠ 0) (hj : j ≠ 0) :
     rightDGAct hM L i j = 0 := by
   obtain ⟨i, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hi
@@ -293,13 +229,11 @@ noncomputable def ofRightDG (hL : ∀ b, L 0 b = dM)
     · have hF : ungradedBimoduleLeftFamily (rightDGAct hM L) 0 Fin.elim0 = L := funext fun n =>
         MultilinearMap.ext fun b => by
           rw [ungradedBimoduleLeftFamily_apply, rightDGAct_zero_right hM hL]
-      rw [Subsingleton.elim a Fin.elim0, stasheffLHS_zero_right, hF]
+      rw [Subsingleton.elim a Fin.elim0, ungradedBimoduleStasheff_zero_right, hF]
       simp only [rightDGAct_zero_right hM hL]
       exact hstasheff i b m
     · rw [stasheffLHS_eq (fun _ _ => rightDGAct_eq_zero hM L) hi.ne' hj.ne',
-        rightDGAct_zero_right hM hL]
-      change hM.toUngradedAInfinityRightModule.act j a (L i b m) +
-        L i b (hM.toUngradedAInfinityRightModule.act j a m) = 0
+        rightDGAct_zero_right hM hL, rightDGAct_zero_left]
       match j, hj with
       | 1, _ =>
         rw [hM.toUngradedAInfinityRightModule_act_one, hM.toUngradedAInfinityRightModule_act_one,

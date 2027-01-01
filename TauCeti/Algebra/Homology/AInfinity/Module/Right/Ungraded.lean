@@ -252,6 +252,22 @@ theorem ungradedStasheffMul_apply_eq_of_apply_eq
     rw [ungradedStasheffMul_succ_apply, ungradedStasheffMul_succ]
     simp only [hg]
 
+/-- The differential and product terms of a family vanish at a module input `m` at which its
+components with some algebra input vanish. -/
+theorem add_ungradedStasheffDiff_add_ungradedStasheffMul_of_apply_eq_zero {m : M}
+    (h : ∀ k ≠ 0, ∀ a : Fin k → A, act k a m = 0) (d : A →ₗ[R] A) (n : ℕ) (a : Fin n → A)
+    (x : N) : x + ungradedStasheffDiff act d n a m + ungradedStasheffMul act n a m = x := by
+  have hD : ungradedStasheffDiff act d n a m = 0 := by
+    rw [ungradedStasheffDiff_apply]
+    exact Finset.sum_eq_zero fun l _ => h n (by have := l.isLt; omega) _
+  have hM : ungradedStasheffMul act n a m = 0 := by
+    cases n with
+    | zero => exact ungradedStasheffMul_zero_apply _ _ _
+    | succ n =>
+      rw [ungradedStasheffMul_succ_apply]
+      exact Finset.sum_eq_zero fun l _ => h n (by have := l.isLt; omega) _
+  rw [hD, hM, add_zero, add_zero]
+
 end StasheffTermsApply
 
 /-! ### The relations as multilinear maps -/

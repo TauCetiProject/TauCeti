@@ -46,7 +46,9 @@ themselves.
 * **Forgetting the left action.** The operations with no left input, `m_{0,1,j}`, form an `A∞`
   right module over `A` (`TauCeti.UngradedAInfinityBimodule.toRightModule`): the relations with
   `i = 0` are those of a right module
-  (`TauCeti.ungradedBimoduleComp_self_zero_left`). In particular, forgetting the left action,
+  (`TauCeti.ungradedBimoduleComp_self_zero_left`). Symmetrically, the operations with no right
+  input satisfy the relations of a left module over `B`
+  (`TauCeti.UngradedAInfinityBimodule.stasheff_left`). In particular, forgetting the left action,
   the box tensor product of the underlying right module with a type `D` structure over `A` is
   available through `TauCeti.TypeDStructure.typeABoxDifferential`; the box tensor product of the
   bimodule itself, with its residual left action, is in
@@ -201,6 +203,15 @@ theorem ungradedFamily_apply_congr
   subst hi hj hm
   simp only [Fin.cast_eq_self] at hb ha
   rw [funext hb, funext ha]
+
+/-- When all the left inputs are taken first, the remaining components have no left input. -/
+theorem ungradedFamily_sub_last
+    (F : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
+      (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (M →ₗ[R] N))) (i : ℕ) (b : Fin i → B) :
+    (fun n => F (i - Fin.last i) n fun l => b ⟨Fin.last i + l, by omega⟩) =
+      fun n => F 0 n Fin.elim0 :=
+  funext fun n => MultilinearMap.ext fun a => LinearMap.ext fun m =>
+    ungradedFamily_apply_congr F (by simp) rfl (fun l => absurd l.isLt (by simp)) (fun _ => rfl) rfl
 
 end Comp
 
@@ -397,6 +408,28 @@ theorem ungradedBimoduleStasheff_zero_left (dB : B →ₗ[R] B) (dA : A →ₗ[R
     ungradedStasheffDiff_def (ungradedBimoduleLeftFamily act j a), Fin.sum_univ_zero,
     LinearMap.zero_apply, add_zero]
 
+/-- With no right inputs, the composite terms of the bimodule relation are those of the relation of
+a left module for the operations `m_{i,1,0}`, and the differential and product terms in the right
+inputs are empty sums. -/
+theorem ungradedBimoduleStasheff_zero_right (dB : B →ₗ[R] B) (dA : A →ₗ[R] A) (i : ℕ)
+    (b : Fin i → B) (m : M) :
+    ungradedBimoduleComp act act i 0 b Fin.elim0 m +
+        ungradedStasheffDiff (ungradedBimoduleLeftFamily act 0 Fin.elim0) dB i b m +
+        ungradedStasheffMul (ungradedBimoduleLeftFamily act 0 Fin.elim0) i b m +
+        ungradedStasheffDiff (fun n => act i n b) dA 0 Fin.elim0 m +
+        ungradedStasheffMul (fun n => act i n b) 0 Fin.elim0 m =
+      ∑ p : Fin (i + 1), act p 0 (fun l => b ⟨l, by omega⟩) Fin.elim0
+          (act (i - p) 0 (fun l => b ⟨p + l, by omega⟩) Fin.elim0 m) +
+        ungradedStasheffDiff (ungradedBimoduleLeftFamily act 0 Fin.elim0) dB i b m +
+        ungradedStasheffMul (ungradedBimoduleLeftFamily act 0 Fin.elim0) i b m := by
+  rw [ungradedStasheffMul_zero_apply, add_zero, ungradedStasheffDiff_apply (act i · b),
+    Fin.sum_univ_zero, add_zero, ungradedBimoduleComp_def]
+  congr 2
+  refine sum_congr rfl fun p _ => ?_
+  rw [Fin.sum_univ_one]
+  exact ungradedFamily_apply_congr act rfl rfl (fun _ => rfl) (fun l => l.elim0)
+    (ungradedFamily_apply_congr act rfl rfl (fun _ => rfl) (fun l => l.elim0) rfl)
+
 end Stasheff
 
 /-- A bound for the number of right inputs from `U` from which a family vanishes, uniform in the
@@ -565,6 +598,16 @@ theorem act_zero_zero_act_zero_zero (b b' : Fin 0 → B) (a a' : Fin 0 → A) (m
   rw [Subsingleton.elim b Fin.elim0, Subsingleton.elim b' Fin.elim0, ← Mm.toRightModule_act,
     ← Mm.toRightModule_act]
   exact Mm.toRightModule.act_zero_act_zero a a' m
+
+/-- The operations with no right input of any `A∞` bimodule satisfy the relations of a left `A∞`
+module over `B`. -/
+theorem stasheff_left (i : ℕ) (b : Fin i → B) (m : M) :
+    ∑ p : Fin (i + 1), Mm.act p 0 (fun l => b ⟨l, by omega⟩) Fin.elim0
+        (Mm.act (i - p) 0 (fun l => b ⟨p + l, by omega⟩) Fin.elim0 m) +
+      ungradedStasheffDiff (ungradedBimoduleLeftFamily Mm.act 0 Fin.elim0) dB i b m +
+      ungradedStasheffMul (ungradedBimoduleLeftFamily Mm.act 0 Fin.elim0) i b m = 0 := by
+  rw [← ungradedBimoduleStasheff_zero_right Mm.act dB dA]
+  exact Mm.stasheff i 0 b Fin.elim0 m
 
 /-! ### Strict units -/
 
