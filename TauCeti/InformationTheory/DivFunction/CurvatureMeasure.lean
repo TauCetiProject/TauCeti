@@ -7,11 +7,12 @@ module
 
 public import TauCeti.InformationTheory.DivFunction.RealFun
 public import TauCeti.MeasureTheory.Measure.Stieltjes.EReal.Basic
-public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Measure.WithDensity
 import TauCeti.Analysis.Convex.CurvatureMeasure
 import TauCeti.Analysis.Convex.Deriv
+import TauCeti.Basic.ENNReal.Real
+import TauCeti.MeasureTheory.Measure.Glue
 import TauCeti.MeasureTheory.Measure.Stieltjes.EReal.Linear
 
 /-!
@@ -29,7 +30,8 @@ its curvature measure `γ`. For `1 ≤ b` and for `b ≤ 1` respectively,
 `f b = f'(1) (b - 1) + ∫_{(1, b]} (b - x) γ(dx)`,
 `f b + f'(1) (1 - b) = ∫_{(b, 1]} (x - b) γ(dx)`.
 
-Both formulas hold in `[0, ∞]`, also where `f` is infinite and at `b = ∞`.
+Both formulas hold in `[0, ∞]`, also where `f` is infinite. The formula on the right of `1` also
+covers `b = ∞`.
 
 The Stieltjes measure on `ℝ`, before it is transported to `[0, ∞]`, is
 `f.rightDerivStieltjes.measure`.
@@ -42,13 +44,13 @@ The Stieltjes measure on `ℝ`, before it is transported to `[0, ∞]`, is
 
 ## Main statements
 
-* `TauCeti.DivFunction.curvatureMeasure_Ioc`: the mass of `(a, b]` is the increment of the right
-  derivative.
+* `TauCeti.DivFunction.curvatureMeasure_Ioc`: for finite `a` and `b`, the mass of `(a, b]` is the
+  increment of the right derivative.
 * `TauCeti.DivFunction.restrict_curvatureMeasure_add`, `TauCeti.DivFunction.curvatureMeasure_smul`:
-  the curvature measure is additive on the interior of the common effective domain, and homogeneous
+  the curvature measure is additive on the open interval `(xmin, xmax)` of the sum, and homogeneous
   for nonzero factors.
-* `TauCeti.DivFunction.restrict_curvatureMeasure_eq_map_withDensity`: where `f` is twice
-  differentiable, the curvature measure is `f''(x) dx`.
+* `TauCeti.DivFunction.restrict_curvatureMeasure_eq_map_withDensity`: if `f` is twice differentiable
+  on the open interval `(xmin, xmax)`, the curvature measure is `f''(x) dx` on that interval.
 * `TauCeti.DivFunction.taylor_one_right`, `TauCeti.DivFunction.taylor_one_left`: Taylor's formula at
   `1`.
 
@@ -67,7 +69,7 @@ the module operations, and file `Statlib/Divergence/FDiv/DivFunction/CurvatureMe
 (Copyright (c) 2024 Lorenzo Luccioli), declarations `curvatureMeasure`, `curvatureMeasure_add`,
 `curvatureMeasure_smul`, `taylor_one_right` and `taylor_one_left`. Both files are adapted from
 testing-lower-bounds (https://github.com/RemyDegenne/testing-lower-bounds). Here additivity is
-stated on the interior of the common effective domain, without assumptions on its end points, and
+stated on the open interval `(xmin, xmax)` of the sum, without assumptions on its end points,
 Taylor's formula at the finite values of `f` is deduced from the formula for convex functions, and
 the formula on the right of `1` also covers `b = ∞`.
 -/
@@ -92,10 +94,6 @@ private noncomputable def rightDerivAux (x : ℝ) : EReal :=
   else if f.xmax ≤ ENNReal.ofReal x then ⊤
   else (f.rightDeriv x : EReal)
 
-private lemma ofReal_mem_Ioo_iff :
-    ENNReal.ofReal x ∈ Ioo f.xmin f.xmax ↔ f.xmin.toReal < x ∧ ENNReal.ofReal x < f.xmax := by
-  rw [mem_Ioo, ENNReal.lt_ofReal_iff_toReal_lt f.xmin_ne_top]
-
 private lemma monotone_rightDerivAux : Monotone f.rightDerivAux := fun x y hxy ↦ by
   unfold rightDerivAux
   by_cases hx : x ≤ f.xmin.toReal
@@ -106,14 +104,22 @@ private lemma monotone_rightDerivAux : Monotone f.rightDerivAux := fun x y hxy �
   have hx' : ¬f.xmax ≤ ENNReal.ofReal x := fun h ↦ hy' (h.trans (ENNReal.ofReal_le_ofReal hxy))
   simp only [hx, hy, hx', hy', ite_false, EReal.coe_le_coe_iff]
   exact f.monotoneOn_rightDeriv
-    (f.ofReal_mem_Ioo_iff.2 ⟨not_le.1 hx, not_le.1 hx'⟩)
-    (f.ofReal_mem_Ioo_iff.2 ⟨not_le.1 hy, not_le.1 hy'⟩) hxy
+    (f.ennrealOfReal_mem_Ioo_iff.2 ⟨not_le.1 hx, not_le.1 hx'⟩)
+    (f.ennrealOfReal_mem_Ioo_iff.2 ⟨not_le.1 hy, not_le.1 hy'⟩) hxy
 
 /-- The right derivative of a divergence function, as a monotone right-continuous function
 `ℝ → EReal`. It is `⊥` below `xmin`, `⊤` from `xmax` on, and `f.rightDeriv` in between. Its value
 at `xmin` is determined by right-continuity. -/
 noncomputable def rightDerivStieltjes : ERealStieltjes :=
   f.monotone_rightDerivAux.erealStieltjes
+
+/-- The Stieltjes function is the right limit of the function which is `⊥` up to `xmin`, `⊤` from
+`xmax` on, and `f.rightDeriv` in between. -/
+lemma rightDerivStieltjes_apply (x : ℝ) :
+    f.rightDerivStieltjes x = Function.rightLim (fun y ↦ if y ≤ f.xmin.toReal then (⊥ : EReal)
+      else if f.xmax ≤ ENNReal.ofReal y then ⊤ else (f.rightDeriv y : EReal)) x := by
+  rw [rightDerivStieltjes, Monotone.erealStieltjes_apply]
+  rfl
 
 private lemma rightDerivStieltjes_eq_of_eventuallyEq {l : EReal}
     (h : ∀ᶠ y in 𝓝[>] x, f.rightDerivAux y = l) : f.rightDerivStieltjes x = l := by
@@ -149,10 +155,10 @@ lemma tendsto_rightDeriv_nhdsGT (hx : f.xmin.toReal ≤ x) (hx' : ENNReal.ofReal
   rw [rightDerivAux, ite_eq_right (hx.trans_lt hy).not_ge, ite_eq_right hy'.not_ge]
 
 variable {f} in
-/-- Inside the effective domain, the Stieltjes function is the right derivative. -/
+/-- On the open interval `(xmin, xmax)`, the Stieltjes function is the right derivative. -/
 lemma rightDerivStieltjes_of_mem_Ioo (hx : ENNReal.ofReal x ∈ Ioo f.xmin f.xmax) :
     f.rightDerivStieltjes x = f.rightDeriv x := by
-  obtain ⟨hx₁, hx₂⟩ := f.ofReal_mem_Ioo_iff.1 hx
+  obtain ⟨hx₁, hx₂⟩ := f.ennrealOfReal_mem_Ioo_iff.1 hx
   have hS := f.isOpen_preimage_ennrealOfReal_Ioo
   have hcont : ContinuousWithinAt f.rightDeriv (Ioi x) x := by
     have h := f.convexOn_realFun_Ioo.continuousWithinAt_rightDeriv (x := x)
@@ -180,15 +186,31 @@ lemma rightDerivStieltjes_eq_top_iff :
     obtain ⟨y, hy, hy'⟩ := (h.and self_mem_nhdsWithin).exists
     exact ⟨y, max_lt_iff.1 hy', hy⟩
   have := f.rightDerivStieltjes.mono hxy.le
-  rw [h, rightDerivStieltjes_of_mem_Ioo (f.ofReal_mem_Ioo_iff.2 ⟨h1, hy⟩)] at this
+  rw [h, rightDerivStieltjes_of_mem_Ioo (f.ennrealOfReal_mem_Ioo_iff.2 ⟨h1, hy⟩)] at this
   exact EReal.coe_ne_top _ (top_le_iff.1 this)
 
 /-- The right derivative is not `⊥` above the lower end point of the effective domain. -/
 lemma rightDerivStieltjes_ne_bot (hx : f.xmin.toReal < x) : f.rightDerivStieltjes x ≠ ⊥ := by
   by_cases h : f.xmax ≤ ENNReal.ofReal x
   · simp [(f.rightDerivStieltjes_eq_top_iff).2 h]
-  · rw [rightDerivStieltjes_of_mem_Ioo (f.ofReal_mem_Ioo_iff.2 ⟨hx, not_le.1 h⟩)]
+  · rw [rightDerivStieltjes_of_mem_Ioo (f.ennrealOfReal_mem_Ioo_iff.2 ⟨hx, not_le.1 h⟩)]
     exact EReal.coe_ne_bot _
+
+/-- The right derivative of the zero function jumps from `⊥` to `0` at `0`. -/
+@[simp]
+lemma rightDerivStieltjes_zero_apply (x : ℝ) :
+    (0 : DivFunction).rightDerivStieltjes x = if x < 0 then ⊥ else 0 := by
+  split_ifs with hx
+  · exact rightDerivStieltjes_of_lt_xmin (by simpa using hx)
+  have hpos : EqOn (0 : DivFunction).rightDerivStieltjes 0 (Ioi 0) := fun y (hy : 0 < y) ↦ by
+    simp only [rightDerivStieltjes_of_mem_Ioo (f := 0) (x := y) (by simpa using hy),
+      rightDeriv_zero, Pi.zero_apply, EReal.coe_zero]
+  rcases (not_lt.1 hx).eq_or_lt with rfl | hx'
+  · -- at `0`, by right-continuity
+    exact tendsto_nhds_unique_of_eventuallyEq
+      (((0 : DivFunction).rightDerivStieltjes.right_continuous 0).mono Ioi_subset_Ici_self)
+      tendsto_const_nhds hpos.eventuallyEq_nhdsWithin
+  · exact hpos hx'
 
 /-- The right derivative of a sum is the sum of the right derivatives. -/
 @[simp]
@@ -211,9 +233,9 @@ lemma rightDerivStieltjes_add :
     · exact .inr ⟨by simpa using hlt.1, rightDerivStieltjes_of_lt_xmin hbot⟩
   rw [not_lt, xmin_add, ENNReal.toReal_max f.xmin_ne_top g.xmin_ne_top, max_le_iff] at hbot
   have hfy : ENNReal.ofReal y ∈ Ioo f.xmin f.xmax :=
-    f.ofReal_mem_Ioo_iff.2 ⟨hbot.1.lt_of_ne' hf, hlt.1⟩
+    f.ennrealOfReal_mem_Ioo_iff.2 ⟨hbot.1.lt_of_ne' hf, hlt.1⟩
   have hgy : ENNReal.ofReal y ∈ Ioo g.xmin g.xmax :=
-    g.ofReal_mem_Ioo_iff.2 ⟨hbot.2.lt_of_ne' hg, hlt.2⟩
+    g.ennrealOfReal_mem_Ioo_iff.2 ⟨hbot.2.lt_of_ne' hg, hlt.2⟩
   have hfgy : ENNReal.ofReal y ∈ Ioo (f + g).xmin (f + g).xmax := by
     rw [xmin_add, xmax_add]
     exact ⟨max_lt hfy.1 hgy.1, lt_min hfy.2 hgy.2⟩
@@ -242,10 +264,12 @@ lemma rightDerivStieltjes_smul {c : ℝ≥0} (hc : c ≠ 0) :
   · rw [rightDerivStieltjes_of_lt_xmin hbot,
       rightDerivStieltjes_of_lt_xmin (by rwa [xmin_smul hc]), EReal.mul_bot_of_pos hc']
   have hfy : ENNReal.ofReal y ∈ Ioo f.xmin f.xmax :=
-    f.ofReal_mem_Ioo_iff.2 ⟨hbot, not_le.1 htop⟩
-  rw [rightDerivStieltjes_of_mem_Ioo hfy,
-    rightDerivStieltjes_of_mem_Ioo (by rwa [xmin_smul hc, xmax_smul hc]), rightDeriv_smul,
-    Pi.smul_apply, NNReal.smul_def, smul_eq_mul, EReal.coe_mul, EReal.coe_nnreal_eq_coe_real]
+    f.ennrealOfReal_mem_Ioo_iff.2 ⟨hbot, not_le.1 htop⟩
+  have hcy : ENNReal.ofReal y ∈ Ioo (c • f).xmin (c • f).xmax := by
+    rwa [xmin_smul hc, xmax_smul hc]
+  have hd : (c • f).rightDeriv y = c * f.rightDeriv y := by simp [NNReal.smul_def]
+  rw [rightDerivStieltjes_of_mem_Ioo hfy, rightDerivStieltjes_of_mem_Ioo hcy, hd, EReal.coe_mul,
+    EReal.coe_nnreal_eq_coe_real]
 
 /-! ### The curvature measure -/
 
@@ -281,21 +305,16 @@ lemma map_toReal_curvatureMeasure :
     exact rightDerivStieltjes_of_lt_xmin ((not_le.1 hx).trans_le ENNReal.toReal_nonneg)
   filter_upwards [h] with x hx using ENNReal.toReal_ofReal hx
 
-private lemma preimage_ofReal_Ioc (ha : a ≠ ∞) (hb : b ≠ ∞) :
-    ENNReal.ofReal ⁻¹' Ioc a b = Ioc a.toReal b.toReal := by
-  ext x
-  simp [ENNReal.lt_ofReal_iff_toReal_lt ha, ENNReal.ofReal_le_iff_le_toReal hb]
-
 /-- The curvature measure of `(a, b]` is the increment of the right derivative between `a` and `b`,
 for finite `a` and `b`. -/
 lemma curvatureMeasure_Ioc (ha : a ≠ ∞) (hb : b ≠ ∞) :
     f.curvatureMeasure (Ioc a b) =
       (f.rightDerivStieltjes b.toReal - f.rightDerivStieltjes a.toReal).toENNReal := by
   rw [curvatureMeasure, Measure.map_apply ENNReal.measurable_ofReal measurableSet_Ioc,
-    preimage_ofReal_Ioc ha hb, ERealStieltjes.measure_Ioc]
+    ENNReal.preimage_ofReal_Ioc ha hb, ERealStieltjes.measure_Ioc]
 
 variable {f} in
-/-- The mass of an interval with end points inside the effective domain, in terms of
+/-- The mass of an interval with end points in the open interval `(xmin, xmax)`, in terms of
 `f.rightDeriv`. -/
 lemma measure_rightDerivStieltjes_Ioc (hx : ENNReal.ofReal x ∈ Ioo f.xmin f.xmax)
     (hy : ENNReal.ofReal y ∈ Ioo f.xmin f.xmax) :
@@ -309,15 +328,11 @@ derivative jumps there from `⊥` to `0`. -/
 @[simp]
 lemma curvatureMeasure_zero : (0 : DivFunction).curvatureMeasure = ∞ • Measure.dirac 0 := by
   set F := (0 : DivFunction).rightDerivStieltjes with hF
-  have hbot (x : ℝ) (hx : x < 0) : F x = ⊥ := rightDerivStieltjes_of_lt_xmin (by simpa using hx)
-  have hpos : EqOn F 0 (Ioi 0) := fun x (hx : 0 < x) ↦ by
-    rw [hF, rightDerivStieltjes_of_mem_Ioo (by simpa using hx), rightDeriv_zero]
-    rfl
-  have h0 : F 0 = 0 :=
-    tendsto_nhds_unique_of_eventuallyEq ((F.right_continuous 0).mono Ioi_subset_Ici_self)
-      tendsto_const_nhds hpos.eventuallyEq_nhdsWithin
+  have hbot (x : ℝ) (hx : x < 0) : F x = ⊥ := by simp [hF, hx]
+  have h0 : F 0 = 0 := by simp [hF]
   have htop : Tendsto F atTop (𝓝 0) :=
-    tendsto_const_nhds.congr' ((eventually_gt_atTop 0).mono fun x hx ↦ (hpos hx).symm)
+    tendsto_const_nhds.congr'
+      ((eventually_ge_atTop 0).mono fun x hx ↦ by simp [hF, hx.not_gt])
   have hatom : F.measure {0} = ∞ :=
     F.measure_singleton_eq_top_iff.2 fun x hx ↦ by simp [h0, hbot x hx]
   have hae : ∀ᵐ x ∂F.measure, x ∈ ({0} : Set ℝ) := by
@@ -329,7 +344,7 @@ lemma curvatureMeasure_zero : (0 : DivFunction).curvatureMeasure = ∞ • Measu
   rw [curvatureMeasure, ← hF, h, Measure.map_smul _ ENNReal.measurable_ofReal.aemeasurable]
   simp [Measure.map_dirac]
 
-/-- The curvature measure is additive on the interior of the common effective domain. It is not
+/-- The curvature measure is additive on the open interval `(xmin, xmax)` of `f + g`. It is not
 additive at the end points: `0` has infinite mass at `0`, which `0 + g = g` need not have. -/
 lemma restrict_curvatureMeasure_add :
     (f + g).curvatureMeasure.restrict (Ioo (f + g).xmin (f + g).xmax) =
@@ -342,13 +357,15 @@ lemma restrict_curvatureMeasure_add :
     refine ⟨by rw [rightDerivStieltjes_of_mem_Ioo hx]; exact EReal.coe_ne_bot _, fun y hy ↦ ?_⟩
     rw [Ne, rightDerivStieltjes_eq_top_iff, not_le]
     exact (ENNReal.ofReal_le_ofReal hy.le).trans_lt hx.2
-  rw [curvatureMeasure, curvatureMeasure, curvatureMeasure,
-    ← Measure.map_add _ _ ENNReal.measurable_ofReal,
-    Measure.restrict_map ENNReal.measurable_ofReal measurableSet_Ioo,
-    Measure.restrict_map ENNReal.measurable_ofReal measurableSet_Ioo, ← hS,
-    rightDerivStieltjes_add, ERealStieltjes.measure_add,
-    Measure.restrict_restrict (ENNReal.measurable_ofReal measurableSet_Ioo),
-    inter_eq_left.2 hsub]
+  -- the identity on `ℝ`, before both sides are transported to `ℝ≥0∞`
+  have hsum : (f + g).rightDerivStieltjes.measure.restrict S =
+      (f.rightDerivStieltjes.measure + g.rightDerivStieltjes.measure).restrict S := by
+    have hSm : MeasurableSet S := ENNReal.measurable_ofReal measurableSet_Ioo
+    rw [rightDerivStieltjes_add, ERealStieltjes.measure_add, Measure.restrict_restrict hSm,
+      inter_eq_left.2 hsub]
+  simp only [curvatureMeasure_def, ← Measure.map_add _ _ ENNReal.measurable_ofReal,
+    Measure.restrict_map ENNReal.measurable_ofReal measurableSet_Ioo]
+  rw [← hS, hsum]
 
 variable {f} in
 /-- The curvature measure is homogeneous for nonzero factors. The factor `0` must be excluded, see
@@ -362,8 +379,8 @@ lemma curvatureMeasure_smul {c : ℝ≥0} (hc : c ≠ 0) :
 /-! ### Twice differentiable functions -/
 
 variable {f} in
-/-- Where `f` is twice differentiable, the Stieltjes measure of its right derivative is
-`f''(x) dx`. -/
+/-- If `f` is twice differentiable on the open interval `(xmin, xmax)`, then on that interval the
+Stieltjes measure of its right derivative is `f''(x) dx`. -/
 lemma restrict_measure_rightDerivStieltjes_eq_withDensity {f' f'' : ℝ → ℝ}
     (hf' : ∀ x, ENNReal.ofReal x ∈ Ioo f.xmin f.xmax → HasDerivAt f.realFun (f' x) x)
     (hf'' : ∀ x, ENNReal.ofReal x ∈ Ioo f.xmin f.xmax → HasDerivAt f' (f'' x) x) :
@@ -372,23 +389,14 @@ lemma restrict_measure_rightDerivStieltjes_eq_withDensity {f' f'' : ℝ → ℝ}
         fun x ↦ ENNReal.ofReal (f'' x) := by
   set S := ENNReal.ofReal ⁻¹' Ioo f.xmin f.xmax
   have hSo : IsOpen S := f.isOpen_preimage_ennrealOfReal_Ioo
-  have hSm : MeasurableSet S := hSo.measurableSet
-  -- it is enough to compare the two measures on the compact intervals with rational end points
-  have hU : S = ⋃ p ∈ {p : ℚ × ℚ | (p.1 : ℝ) ≤ p.2 ∧ Icc (p.1 : ℝ) p.2 ⊆ S},
-      Ioc (p.1 : ℝ) p.2 := by
-    refine Subset.antisymm (fun x hx ↦ ?_)
-      (iUnion₂_subset fun p hp ↦ Ioc_subset_Icc_self.trans hp.2)
-    obtain ⟨l, u, ⟨hlx, hxu⟩, hlu⟩ := mem_nhds_iff_exists_Ioo_subset.1 (hSo.mem_nhds hx)
-    obtain ⟨p, hlp, hpx⟩ := exists_rat_btwn hlx
-    obtain ⟨q, hxq, hqu⟩ := exists_rat_btwn hxu
-    exact mem_biUnion (x := (p, q))
-      ⟨(hpx.trans hxq).le, (Icc_subset_Ioo hlp hqu).trans hlu⟩ ⟨hpx, hxq.le⟩
-  rw [← restrict_withDensity hSm]
-  conv => enter [1, 2]; rw [hU]
-  conv => enter [2, 2]; rw [hU]
-  rw [Measure.restrict_biUnion_congr (to_countable _)]
-  rintro ⟨p, q⟩ ⟨hpq, hsub⟩
-  have : IsFiniteMeasure (f.rightDerivStieltjes.measure.restrict (Ioc (p : ℝ) q)) := by
+  rw [← restrict_withDensity hSo.measurableSet]
+  -- it is enough to compare the two measures near each point, on an interval `(p, q]`
+  refine restrict_eq_restrict_of_forall_nhds fun x hx ↦ ?_
+  obtain ⟨p, q, hxpq, hpqx, hsub⟩ := exists_Icc_mem_subset_of_mem_nhds (hSo.mem_nhds hx)
+  have hpq : p ≤ q := hxpq.1.trans hxpq.2
+  rw [Icc_mem_nhds_iff] at hpqx
+  refine ⟨Ioc p q, Ioc_mem_nhds hpqx.1 hpqx.2, ?_⟩
+  have : IsFiniteMeasure (f.rightDerivStieltjes.measure.restrict (Ioc p q)) := by
     refine isFiniteMeasure_restrict.2 (ERealStieltjes.measure_Ioc_lt_top _ ?_ ?_).ne
     · rw [rightDerivStieltjes_of_mem_Ioo (hsub (left_mem_Icc.2 hpq))]
       exact EReal.coe_ne_bot _
@@ -408,7 +416,7 @@ lemma restrict_measure_rightDerivStieltjes_eq_withDensity {f' f'' : ℝ → ℝ}
 
 variable {f} in
 /-- **The curvature measure of a twice differentiable divergence function is `f''(x) dx`** on the
-interior of the effective domain. -/
+open interval `(xmin, xmax)`. -/
 lemma restrict_curvatureMeasure_eq_map_withDensity {f' f'' : ℝ → ℝ}
     (hf' : ∀ x, ENNReal.ofReal x ∈ Ioo f.xmin f.xmax → HasDerivAt f.realFun (f' x) x)
     (hf'' : ∀ x, ENNReal.ofReal x ∈ Ioo f.xmin f.xmax → HasDerivAt f' (f'' x) x) :
@@ -425,12 +433,7 @@ private lemma setLIntegral_Ioc_curvatureMeasure (ha : a ≠ ∞) (hb : b ≠ ∞
     ∫⁻ x in Ioc a b, h x ∂f.curvatureMeasure =
       ∫⁻ x in Ioc a.toReal b.toReal, h (ENNReal.ofReal x) ∂f.rightDerivStieltjes.measure := by
   rw [curvatureMeasure, setLIntegral_map measurableSet_Ioc hh ENNReal.measurable_ofReal,
-    preimage_ofReal_Ioc ha hb]
-
-private lemma one_mem_interior_setOf_ne_top :
-    (1 : ℝ) ∈ interior {x | 0 ≤ x ∧ f (ENNReal.ofReal x) ≠ ∞} :=
-  interior_maximal f.preimage_ennrealOfReal_Ioo_subset f.isOpen_preimage_ennrealOfReal_Ioo
-    (by simp)
+    ENNReal.preimage_ofReal_Ioc ha hb]
 
 /-- Taylor's formula on the right of `1`, at a finite value of `f`. -/
 private lemma taylor_one_right_of_ne_top (hb : 1 ≤ b) (hb' : b ≠ ∞) (hfb : f b ≠ ∞) :
@@ -448,21 +451,32 @@ private lemma taylor_one_right_of_ne_top (hb : 1 ≤ b) (hb' : b ≠ ∞) (hfb :
     · exact f.xmin_lt_one.trans (ENNReal.one_lt_ofReal.2 hs.1)
     · exact ((ENNReal.ofReal_lt_ofReal_iff (zero_lt_one.trans_le ht1)).2 hs.2).trans_le
         (le_xmax hfb)
-  have hint : ∫⁻ x in Ioc 1 (ENNReal.ofReal t), ENNReal.ofReal t - x ∂f.curvatureMeasure =
-      ∫⁻ x in Ioc 1 t, ENNReal.ofReal (t - x) ∂f.rightDerivStieltjes.measure := by
-    rw [f.setLIntegral_Ioc_curvatureMeasure ENNReal.one_ne_top hb' (by fun_prop),
-      ENNReal.toReal_one, ENNReal.toReal_ofReal ht0]
-    exact setLIntegral_congr_fun measurableSet_Ioc fun x hx ↦
-      (ENNReal.ofReal_sub _ (zero_le_one.trans hx.1.le)).symm
-  have htangent := f.convexOn_realFun.add_rightDeriv_mul_sub_le h1 htS
-  rw [realFun_one, zero_add, ← rightDeriv_def] at htangent
   have hd : 0 ≤ f.rightDeriv 1 := f.rightDeriv_nonneg le_rfl
-  rw [hint, f.convexOn_realFun.setLIntegral_Ioc_ofReal_const_sub h1 htS ht1
-    ((f.continuousOn_realFun.mono fun _ h ↦ And.right h) t htS) hγ, realFun_one, zero_add,
-    ← rightDeriv_def, ← ENNReal.ofReal_one, ← ENNReal.ofReal_sub _ zero_le_one,
-    ← ENNReal.ofReal_mul hd,
-    ← ENNReal.ofReal_add (mul_nonneg hd (sub_nonneg.2 ht1)) (sub_nonneg.2 htangent),
-    add_sub_cancel, ennrealOfReal_realFun hfb]
+  -- the integral is the gap between `f.realFun t` and the supporting line at `1`
+  have hgap : 0 ≤ f.realFun t - f.rightDeriv 1 * (t - 1) := by
+    have h := f.convexOn_realFun.add_rightDeriv_mul_sub_le h1 htS
+    rw [realFun_one, zero_add, ← rightDeriv_def] at h
+    exact sub_nonneg.2 h
+  have hint : ∫⁻ x in Ioc 1 (ENNReal.ofReal t), ENNReal.ofReal t - x ∂f.curvatureMeasure =
+      ENNReal.ofReal (f.realFun t - f.rightDeriv 1 * (t - 1)) := by
+    have hcongr : ∫⁻ x in Ioc 1 t, ENNReal.ofReal t - ENNReal.ofReal x
+          ∂f.rightDerivStieltjes.measure =
+        ∫⁻ x in Ioc 1 t, ENNReal.ofReal (t - x) ∂f.rightDerivStieltjes.measure :=
+      setLIntegral_congr_fun measurableSet_Ioc fun x hx ↦
+        (ENNReal.ofReal_sub _ (zero_le_one.trans hx.1.le)).symm
+    rw [f.setLIntegral_Ioc_curvatureMeasure ENNReal.one_ne_top hb' (by fun_prop),
+      ENNReal.toReal_one, ENNReal.toReal_ofReal ht0, hcongr,
+      f.convexOn_realFun.setLIntegral_Ioc_ofReal_const_sub h1 htS ht1
+        ((f.continuousOn_realFun.mono fun _ h ↦ And.right h) t htS) hγ]
+    simp only [realFun_one, zero_add, ← rightDeriv_def]
+  have hline : 0 ≤ f.rightDeriv 1 * (t - 1) := mul_nonneg hd (sub_nonneg.2 ht1)
+  -- split `f.realFun t` into the line and the gap, then move the identity to `ℝ≥0∞`
+  calc f (ENNReal.ofReal t)
+      = ENNReal.ofReal (f.rightDeriv 1 * (t - 1) + (f.realFun t - f.rightDeriv 1 * (t - 1))) := by
+        rw [add_sub_cancel, ennrealOfReal_realFun hfb]
+    _ = _ := by
+        rw [ENNReal.ofReal_add hline hgap, hint, ENNReal.ofReal_mul hd,
+          ENNReal.ofReal_sub _ zero_le_one, ENNReal.ofReal_one]
 
 /-- Taylor's formula on the left of `1`, at a finite value of `f`. -/
 private lemma taylor_one_left_of_ne_top (hb : b ≤ 1) (hfb : f b ≠ ∞) :
@@ -481,18 +495,23 @@ private lemma taylor_one_left_of_ne_top (hb : b ≤ 1) (hfb : f b ≠ ∞) :
     · exact (xmin_le hfb).trans_lt
         ((ENNReal.ofReal_lt_ofReal_iff (ht0.trans_lt hs.1)).2 hs.1)
     · exact (ENNReal.ofReal_le_one.2 hs.2.le).trans_lt f.one_lt_xmax
-  have hint : ∫⁻ x in Ioc (ENNReal.ofReal t) 1, x - ENNReal.ofReal t ∂f.curvatureMeasure =
-      ∫⁻ x in Ioc t 1, ENNReal.ofReal (x - t) ∂f.rightDerivStieltjes.measure := by
-    rw [f.setLIntegral_Ioc_curvatureMeasure hb' ENNReal.one_ne_top (by fun_prop),
-      ENNReal.toReal_one, ENNReal.toReal_ofReal ht0]
-    exact setLIntegral_congr_fun measurableSet_Ioc fun x _ ↦ (ENNReal.ofReal_sub _ ht0).symm
   have hd : 0 ≤ f.rightDeriv 1 := f.rightDeriv_nonneg le_rfl
-  rw [hint, f.convexOn_realFun.setLIntegral_Ioc_ofReal_sub_const htS h1 ht1
-    ((f.continuousOn_realFun.mono fun _ h ↦ And.right h) t htS) hγ, realFun_one, zero_add,
-    ← rightDeriv_def, ← ennrealOfReal_realFun hfb, ← ENNReal.ofReal_one,
-    ← ENNReal.ofReal_sub _ ht0, ← ENNReal.ofReal_mul hd,
-    ← ENNReal.ofReal_add (f.realFun_nonneg _) (mul_nonneg hd (sub_nonneg.2 ht1))]
-  ring_nf
+  -- the integral is the gap between `f.realFun t` and the supporting line at `1`
+  have hint : ∫⁻ x in Ioc (ENNReal.ofReal t) 1, x - ENNReal.ofReal t ∂f.curvatureMeasure =
+      ENNReal.ofReal (f.realFun t + f.rightDeriv 1 * (1 - t)) := by
+    have hcongr : ∫⁻ x in Ioc t 1, ENNReal.ofReal x - ENNReal.ofReal t
+          ∂f.rightDerivStieltjes.measure =
+        ∫⁻ x in Ioc t 1, ENNReal.ofReal (x - t) ∂f.rightDerivStieltjes.measure :=
+      setLIntegral_congr_fun measurableSet_Ioc fun x _ ↦ (ENNReal.ofReal_sub _ ht0).symm
+    rw [f.setLIntegral_Ioc_curvatureMeasure hb' ENNReal.one_ne_top (by fun_prop),
+      ENNReal.toReal_one, ENNReal.toReal_ofReal ht0, hcongr,
+      f.convexOn_realFun.setLIntegral_Ioc_ofReal_sub_const htS h1 ht1
+        ((f.continuousOn_realFun.mono fun _ h ↦ And.right h) t htS) hγ]
+    simp only [realFun_one, zero_add, ← rightDeriv_def]
+    congr 1
+    ring
+  rw [hint, ENNReal.ofReal_add (f.realFun_nonneg _) (mul_nonneg hd (sub_nonneg.2 ht1)),
+    ennrealOfReal_realFun hfb, ENNReal.ofReal_mul hd, ENNReal.ofReal_sub _ ht0, ENNReal.ofReal_one]
 
 /-- Taylor's formula on the right of `1`, at `∞` when `f` vanishes there. Then `f` vanishes on
 `[1, ∞]`, so both terms of the right side are zero. -/

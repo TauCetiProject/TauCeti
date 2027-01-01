@@ -134,6 +134,12 @@ lemma continuousOn_realFun : ContinuousOn f.realFun {x | f (ENNReal.ofReal x) �
   ENNReal.continuousOn_toReal.comp (f.continuous.comp ENNReal.continuous_ofReal).continuousOn
     fun _ hx ↦ hx
 
+/-- A real number lies in the open interval `(xmin, xmax)`, once sent to `ℝ≥0∞`, if and only if it
+is larger than the real number `xmin.toReal` and its image is smaller than `xmax`. -/
+lemma ennrealOfReal_mem_Ioo_iff {x : ℝ} :
+    ENNReal.ofReal x ∈ Ioo f.xmin f.xmax ↔ f.xmin.toReal < x ∧ ENNReal.ofReal x < f.xmax := by
+  rw [mem_Ioo, ENNReal.lt_ofReal_iff_toReal_lt f.xmin_ne_top]
+
 lemma preimage_ennrealOfReal_Ioo_subset :
     ENNReal.ofReal ⁻¹' Ioo f.xmin f.xmax ⊆ {x | 0 ≤ x ∧ f (ENNReal.ofReal x) ≠ ∞} :=
   fun _ hx ↦ ⟨(ENNReal.ofReal_pos.1 (bot_le.trans_lt hx.1)).le, ne_top_of_mem_Ioo hx⟩
@@ -141,6 +147,12 @@ lemma preimage_ennrealOfReal_Ioo_subset :
 /-- The set of reals in the open interval `(xmin, xmax)` is open. -/
 lemma isOpen_preimage_ennrealOfReal_Ioo : IsOpen (ENNReal.ofReal ⁻¹' Ioo f.xmin f.xmax) :=
   isOpen_Ioo.preimage ENNReal.continuous_ofReal
+
+/-- The point `1` lies in the interior of the set of nonnegative reals at which `f` is finite. -/
+lemma one_mem_interior_setOf_ne_top :
+    (1 : ℝ) ∈ interior {x | 0 ≤ x ∧ f (ENNReal.ofReal x) ≠ ∞} :=
+  interior_maximal f.preimage_ennrealOfReal_Ioo_subset f.isOpen_preimage_ennrealOfReal_Ioo
+    (by simp)
 
 /-- The real function of `f` is convex on the open interval `(xmin, xmax)`. -/
 lemma convexOn_realFun_Ioo : ConvexOn ℝ (ENNReal.ofReal ⁻¹' Ioo f.xmin f.xmax) f.realFun :=
