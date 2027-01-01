@@ -23,7 +23,7 @@ finite on each set of a countable measurable cover agrees almost everywhere with
 (`TauCeti.ProbabilityTheory.Kernel.exists_isSFiniteKernel_ae_eq`). The restrictions of a kernel to
 the sections of a jointly measurable set, within a set of almost everywhere finite mass, agree
 almost everywhere with a kernel of finite measures
-(`TauCeti.ProbabilityTheory.Kernel.exists_isFiniteMeasure_ae_eq_restrict`). This allows the
+(`ProbabilityTheory.Kernel.exists_isFiniteMeasure_ae_eq_restrict`). This allows the
 parametric integration API to apply to random finite and σ-finite measures without artificial
 deterministic bounds.
 -/
@@ -131,6 +131,12 @@ theorem exists_isSFiniteKernel_ae_eq {κ : α → Measure β} (hκ : AEMeasurabl
   · filter_upwards [hae] with a ha
     rw [Kernel.coe_mk, ha]
 
+end TauCeti.ProbabilityTheory.Kernel
+
+namespace ProbabilityTheory.Kernel
+
+variable {α β : Type*} {mα : MeasurableSpace α} {mβ : MeasurableSpace β} {μ : Measure α}
+
 /-- Let `A` have `μ`-almost everywhere finite mass for the kernel `κ`, and let `D` be a jointly
 measurable set. The restrictions of the measures `κ a` to the part of `A` in the section of `D` at
 `a` agree `μ`-almost everywhere with a kernel of finite measures. -/
@@ -138,8 +144,8 @@ theorem exists_isFiniteMeasure_ae_eq_restrict (κ : Kernel α β) {A : Set β} (
     (hfin : ∀ᵐ a ∂μ, κ a A ≠ ∞) {D : Set (α × β)} (hD : MeasurableSet D) :
     ∃ η : Kernel α β, (∀ a, IsFiniteMeasure (η a)) ∧
       ∀ᵐ a ∂μ, η a = (κ a).restrict (A ∩ Prod.mk a ⁻¹' D) := by
-  obtain ⟨η, hη, hηeq⟩ := exists_isFiniteMeasure_ae_eq (μ := μ) (κ := κ.restrict hA)
-    (Kernel.measurable _).aemeasurable (hfin.mono fun a ha ↦ by
+  obtain ⟨η, hη, hηeq⟩ := TauCeti.ProbabilityTheory.Kernel.exists_isFiniteMeasure_ae_eq
+    (μ := μ) (κ := κ.restrict hA) (Kernel.measurable _).aemeasurable (hfin.mono fun a ha ↦ by
       rw [Kernel.restrict_apply, Measure.restrict_apply_univ]
       exact ha.lt_top)
   have := Kernel.isSFiniteKernel_of_isFiniteMeasure η
@@ -158,4 +164,4 @@ theorem exists_isFiniteMeasure_ae_eq_restrict (κ : Kernel α β) {A : Set β} (
   · rw [hrestrict, ha, Kernel.restrict_apply,
       Measure.restrict_restrict (measurable_prodMk_left hD), Set.inter_comm]
 
-end TauCeti.ProbabilityTheory.Kernel
+end ProbabilityTheory.Kernel

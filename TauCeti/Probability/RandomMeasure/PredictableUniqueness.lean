@@ -270,7 +270,7 @@ private lemma exists_finiteMeasure_ae_eq_restrict_levelSet {t : ι}
       ∀ᵐ ω ∂P, (K ω : Measure ι) = (κ ω).restrict ({s | (s, ω) ∈ levelSet φ S n t} ∩ Ioi ⊥) ∧
         ∀ s, (s, ω) ∈ levelSet φ S n t → (K ω : Measure ι) (Iic s) = κ ω (Ioc ⊥ s) ∧
           (K ω : Measure ι) (Iio s) = κ ω (Ioo ⊥ s) := by
-  obtain ⟨K, hKs, hK⟩ := TauCeti.ProbabilityTheory.Kernel.exists_isFiniteMeasure_ae_eq_restrict κ
+  obtain ⟨K, hKs, hK⟩ := exists_isFiniteMeasure_ae_eq_restrict κ
     measurableSet_Ioc hfin (measurable_swap ((measurable_fst measurableSet_Iic).inter
       ((measurable_snd hS).inter (hφm measurableSet_Iic))))
   refine ⟨fun ω ↦ ⟨K ω, hKs ω⟩, K.measurable, hK.mono fun ω hω ↦ ?_⟩
