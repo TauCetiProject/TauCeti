@@ -11,7 +11,6 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Bruhat
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.TitsSystem
 import Mathlib.Topology.Algebra.Group.Matrix
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Bruhat
-import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 
 /-!
 # The Weyl element and the open big cell of `GL₂`
@@ -33,8 +32,6 @@ which its conjugation exchanges the two entries.
 * `TauCeti.hasOpenBigCell_gl2WeylElement`: the open big cell of `GL₂(F)`, and
   `TauCeti.hasOpenBigCell_glTitsSystem_one_standardParabolic_empty`, the same for `B` as the
   standard parabolic subgroup `P_∅` of the Tits system.
-* `TauCeti.isClosed_glTitsSystem_standardParabolic_empty`: the instance that `P_∅` is closed in
-  `GLₙ₊₁(F)`.
 * `TauCeti.gl2WeylConj_gl2WeylConj`: conjugation by the Weyl element is an involution.
 -/
 
@@ -96,14 +93,6 @@ theorem hasOpenBigCell_glTitsSystem_one_standardParabolic_empty :
   rwa [glTitsSystem_standardParabolic_empty]
 
 end BigCell
-
-/-- The upper triangular subgroup of `GLₙ₊₁(F)`, as the standard parabolic subgroup `P_∅` of the
-Tits system, is closed. -/
-instance isClosed_glTitsSystem_standardParabolic_empty (F : Type*) [Field F] [TopologicalSpace F]
-    [T1Space F] (n : ℕ) :
-    IsClosed ((glTitsSystem F n).standardParabolic ∅ : Set (GL (Fin (n + 1)) F)) := by
-  rw [glTitsSystem_standardParabolic_empty]
-  exact isClosed_upperTriangularGroup (Fin (n + 1)) F
 
 section WeylConj
 

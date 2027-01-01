@@ -11,7 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.TitsSyste
 public import TauCeti.NumberTheory.LocalField.ParabolicQuotient
 public import TauCeti.RepresentationTheory.Smooth.TraceDistribution.Steinberg
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Charpoly
-import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.BigCell
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 
 /-!
 # The character of the Steinberg representation of `GL₂` at elliptic elements
@@ -66,10 +66,9 @@ theorem hasCharacterValueAt_steinberg_of_irreducible_charpoly
         upperTriangularGroup (Fin 2) K := by
       rw [compl_singleton_glTitsSystemSimple_one_zero_eq_empty, TitsSystem.standardParabolic_empty,
         glTitsSystem_subgroupB]
-    have : IsClosed ((glTitsSystem K 1).standardParabolic {glTitsSystemSimple K 1 0}ᶜ :
-        Set (GL (Fin 2) K)) := by
-      rw [compl_singleton_glTitsSystemSimple_one_zero_eq_empty]
-      infer_instance
+    have : IsClosed
+        ((glTitsSystem K 1).standardParabolic {glTitsSystemSimple K 1 0}ᶜ : Set (GL (Fin 2) K)) :=
+      hP ▸ isClosed_upperTriangularGroup (Fin 2) K
     refine TitsSystem.hasCharacterValueAt_generalizedSteinberg_compl_singleton _ _ hG ?_
     rw [hP, ← blockTriangularGroup_eq_upperTriangularGroup_of_strictMono strictMono_id]
     exact smul_ne_self_of_irreducible_charpoly (b := id) (i := 0) (j := 1) Fin.zero_lt_one hg

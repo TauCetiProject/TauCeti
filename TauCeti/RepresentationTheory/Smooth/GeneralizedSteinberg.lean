@@ -8,6 +8,7 @@ module
 public import TauCeti.GroupTheory.TitsSystem.Parabolic.Basic
 public import TauCeti.RepresentationTheory.Smooth.Averaging
 public import TauCeti.RepresentationTheory.Smooth.LocallyConstant
+import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 import TauCeti.Topology.Algebra.GroupAction.Quotient
 
@@ -250,17 +251,13 @@ torsion-free, the generalized Steinberg representation `Sp_J(M)` is torsion-free
 instance isTorsionFree_generalizedSteinberg_compl_singleton (s : T.simple)
     [Module.IsTorsionFree R M] :
     Module.IsTorsionFree R
-      (LocallyConstant (G ⧸ T.standardParabolic {s}ᶜ) M ⧸ T.steinbergRelations R M {s}ᶜ) where
-  isSMulRegular r hr := isSMulRegular_iff_right_eq_zero_of_smul.2 fun v hv ↦ by
-    obtain ⟨f, rfl⟩ := generalizedSteinbergMk_surjective _ v
+      (LocallyConstant (G ⧸ T.standardParabolic {s}ᶜ) M ⧸ T.steinbergRelations R M {s}ᶜ) :=
+  Submodule.isTorsionFree_quotient_iff.2 fun r f hr hf ↦ by
     -- If `r • f` is constant, so is `f`.
-    rw [← map_smul, exact_locallyConstantRepConst_generalizedSteinbergMk s] at hv
-    obtain ⟨m, hm⟩ := hv
-    refine (exact_locallyConstantRepConst_generalizedSteinbergMk s f).2 ⟨f (1 : G), ?_⟩
-    rw [locallyConstantRepConst_apply] at hm ⊢
-    refine LocallyConstant.ext fun x ↦ ?_
-    have h (y) : r • f y = m := (LocallyConstant.congr_fun hm y).symm
-    exact hr.isSMulRegular ((h _).trans (h _).symm)
+    rw [steinbergRelations_compl_singleton] at hf ⊢
+    obtain ⟨m, hm⟩ := hf
+    have h (x) : r • f x = m := (LocallyConstant.congr_fun hm x).symm
+    exact ⟨f (1 : G), LocallyConstant.ext fun x ↦ hr.isSMulRegular ((h _).trans (h _).symm)⟩
 
 /-- If there is exactly one simple reflection and the module `M` of coefficients is torsion-free,
 the Steinberg representation `Sp_∅(M)` is torsion-free. -/
