@@ -182,11 +182,7 @@ positive.
 -/
 theorem mem_maximalIdeal_iff_normalizedRealAddVal_valuation_pos {a : 𝒪[K]} :
     a ∈ 𝓂[K] ↔ 0 < (valuation K).normalizedRealAddVal (a : K) := by
-  rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff,
-    isUnit_iff_normalizedRealAddVal_valuation_eq_zero,
-    lt_iff_le_and_ne, and_iff_right
-      (mem_integer_iff_normalizedRealAddVal_valuation_nonneg.mp a.property),
-    ne_comm]
+  simpa using mem_maximalIdeal_pow_succ_iff_lt_normalizedRealAddVal_valuation (a := a) (n := 0)
 
 /-- At a nonzero natural-number cast in `K`, `(valuation K).normalizedRealAddVal` equals
 `natCastValuation`.

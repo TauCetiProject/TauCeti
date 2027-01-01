@@ -135,13 +135,17 @@ theorem forall_mem_unitFiltration_padicNormedField_norm_sub_one_lt_amiceRadius_z
     have hmem : (-1 : Kˣ) ∈ unitFiltration K 0 := by
       rw [mem_unitFiltration_zero, Units.val_neg, Units.val_one, Valuation.map_neg,
         Valuation.map_one]
-    have h2 := h (-1) hmem
-    rw [Units.val_neg, Units.val_one, ← neg_add', norm_neg, one_add_one_eq_two,
-      ← map_ofNat (algebraMap ℚ_[p] K) 2, padicNormedField_norm_algebraMap] at h2
+    have h2 : ‖(2 : K)‖ < amiceRadius p 0 := by
+      have h2 := h (-1) hmem
+      norm_num at h2
+      exact h2
+    rw [← map_ofNat (algebraMap ℚ_[p] K) 2, padicNormedField_norm_algebraMap] at h2
     rcases eq_or_ne p 2 with rfl | hp2
-    · have hnorm : ‖(2 : ℚ_[2])‖ = 2⁻¹ := by exact_mod_cast Padic.norm_p (p := 2)
-      exact inv_lt_amiceRadius_zero_iff.not.mpr (not_not.mpr rfl)
-        (by exact_mod_cast hnorm ▸ h2)
+    · -- For `p = 2`, `‖2‖ = 2⁻¹`, and `2⁻¹ < r₀` fails since `r₀ = 2⁻¹`.
+      have h2' : ((2 : ℕ) : ℝ)⁻¹ < amiceRadius 2 0 := by
+        rw [← Padic.norm_p]
+        exact_mod_cast h2
+      exact inv_lt_amiceRadius_zero_iff.mp h2' rfl
     · have hnorm : ‖(2 : ℚ_[p])‖ = 1 := by
         simpa using (Padic.norm_natCast_eq_one_iff (p := p) (n := 2)).mpr
           ((Nat.coprime_primes hp.out Nat.prime_two).mpr hp2)
@@ -150,10 +154,9 @@ theorem forall_mem_unitFiltration_padicNormedField_norm_sub_one_lt_amiceRadius_z
     obtain ⟨x, hx, hle⟩ :=
     exists_mem_maximalIdeal_pow_rpow_le_padicNormedField_norm (K := K) (p := p) i
     have hxle := (mem_maximalIdeal_pow_iff_padicNormedField_norm_le p x i).mp hx
-    have hlt : ‖(x : K)‖ < 1 := hxle.trans_lt <| Real.rpow_lt_one_of_one_lt_of_neg
-      (Nat.one_lt_cast.mpr hp.out.one_lt) <| div_neg_of_neg_of_pos
-        (neg_neg_of_pos (Nat.cast_pos.mpr (Nat.pos_of_ne_zero hi0)))
-        (Nat.cast_pos.mpr (absoluteRamificationIndex_pos K p))
+    have hlt : ‖(x : K)‖ < 1 := by
+      simpa using (mem_maximalIdeal_pow_succ_iff_padicNormedField_norm_lt p x 0).mp
+        (Ideal.pow_le_pow_right (Nat.one_le_iff_ne_zero.mpr hi0) hx)
     have hne : (1 : K) + x ≠ 0 := by
       intro h0
       rw [add_eq_zero_iff_neg_eq] at h0

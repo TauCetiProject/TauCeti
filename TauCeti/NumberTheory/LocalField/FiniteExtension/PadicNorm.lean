@@ -257,13 +257,7 @@ theorem mem_unitFiltration_succ_iff_padicNormedField_norm_sub_one_lt (n : ℕ) (
     u ∈ unitFiltration K (n + 1) ↔
       ‖(u : K) - 1‖ < (p : ℝ) ^ (-(n : ℝ) / absoluteRamificationIndex K p) := by
   rw [padicNormedField_norm_lt_rpow_iff,
-    mem_unitFiltration_iff_le_normalizedRealAddVal_valuation_sub_one n.succ_ne_zero]
-  rcases eq_or_ne ((u : K) - 1) 0 with h | h
-  · simp [h]
-  -- Away from `u = 1` the valuation of `u - 1` is an integer `m`, and `n + 1 ≤ m ↔ n < m`.
-  rw [normalizedRealAddVal_valuation_of_ne_zero h, WithTop.coe_le_coe, WithTop.coe_lt_coe]
-  exact_mod_cast Int.add_one_le_iff (a := n)
-    (b := WithZero.log (normalizedValuationWithZero K ((u : K) - 1)))
+    mem_unitFiltration_succ_iff_lt_normalizedRealAddVal_valuation_sub_one]
 
 variable {K} in
 /-- A unit belongs to the principal unit group exactly when its distance from one in the

@@ -173,7 +173,8 @@ the elements of normalised valuation `r`. -/
 theorem rpow_neg_div_lt_amiceRadius_zero_iff {e : ℝ} (he : 0 < e) (r : ℝ) :
     (p : ℝ) ^ (-r / e) < amiceRadius p 0 ↔ e < ((p : ℝ) - 1) * r := by
   rw [amiceRadius_def, Real.rpow_lt_rpow_left_iff one_lt_natCast_p, pow_zero, mul_one, neg_div,
-    neg_lt_neg_iff, div_lt_div_iff₀ sub_one_pos he, one_mul, mul_comm]
+    neg_lt_neg_iff, div_lt_div_iff₀ sub_one_pos he]
+  constructor <;> intro h <;> linarith
 
 /-- For a depth `i` with `1 < (p - 1) i`, the closed disc of radius `p ^ (-i)` lies inside the
 open disc of radius `r_0 = p ^ (-1 / (p - 1))`: `p ^ (-i) < r_0`. -/
@@ -183,7 +184,8 @@ theorem zpow_neg_lt_amiceRadius_zero {i : ℕ} (hi : 1 < (p - 1) * i) :
     have h := (Nat.cast_lt (α := ℝ)).mpr hi
     push_cast [Nat.cast_sub hp.out.one_le] at h
     exact h
-  simpa [← Real.rpow_intCast] using (rpow_neg_div_lt_amiceRadius_zero_iff one_pos (i : ℝ)).mpr hi'
+  rw [← Real.rpow_intCast, Int.cast_neg, Int.cast_natCast, ← div_one (-(i : ℝ))]
+  exact (rpow_neg_div_lt_amiceRadius_zero_iff one_pos (i : ℝ)).mpr hi'
 
 /-- For a depth `i` with `1 < (p - 1) i`, the power `pⁱ` lies in the disc of convergence of the
 `p`-adic exponential: `‖pⁱ‖ < r_0`. -/
