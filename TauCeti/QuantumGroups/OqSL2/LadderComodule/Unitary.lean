@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.OqSL2.CompactType
-public import TauCeti.QuantumGroups.OqSL2.LadderComodule
+public import TauCeti.QuantumGroups.OqSL2.LadderComodule.Basic
 import TauCeti.Analysis.Matrix.UnitaryGroup.Basic
 import TauCeti.LinearAlgebra.BilinearMap.Gram.Congruence
 import TauCeti.LinearAlgebra.Matrix.SesquilinearForm

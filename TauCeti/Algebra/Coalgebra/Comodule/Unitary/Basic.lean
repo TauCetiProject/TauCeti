@@ -11,6 +11,7 @@ public import TauCeti.Analysis.InnerProductSpace.Orthonormal.ChangeBasis
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 import Mathlib.RingTheory.HopfAlgebra.Convolution
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Transport
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose.Map
 
 /-!
 # Finite-dimensional unitary comodules
@@ -80,13 +81,10 @@ theorem coefficientMatrix_eq_conjTranspose_mul_of_smul_toMatrix (b : Basis ι R 
   have := Module.Finite.finite_basis b
   have := Fintype.ofFinite ι
   set f := algebraMap R A
-  have hU : ((μ • c.toMatrix b).map f)ᴴ * (μ • c.toMatrix b).map f = 1 := by
-    rw [← Matrix.conjTranspose_map _ algebraMap_star_comm, ← Matrix.map_mul, hP, Matrix.map_one _
-      (map_zero f) (map_one f)]
   rw [Matrix.mul_assoc, Matrix.map_smul f μ (map_smul (Algebra.linearMap R A) μ), Matrix.mul_smul,
     c.coefficientMatrix_mul_toMatrix b, ← Matrix.smul_mul,
-    ← Matrix.map_smul f μ (map_smul (Algebra.linearMap R A) μ), ← Matrix.mul_assoc, hU,
-    Matrix.one_mul]
+    ← Matrix.map_smul f μ (map_smul (Algebra.linearMap R A) μ), ← Matrix.mul_assoc,
+    Matrix.conjTranspose_map_mul_map_eq_one f algebraMap_star_comm hP, Matrix.one_mul]
 
 /-- **Unitarity under a conformal change of basis.** If the basis `c` has unitary coefficient
 matrix and some scalar multiple `P` of the change-of-basis matrix from `c` to `b` satisfies
@@ -99,15 +97,10 @@ theorem coefficientMatrix_mem_unitary_of_smul_toMatrix [Fintype ι] [DecidableEq
     (hP' : (μ • c.toMatrix b) * (μ • c.toMatrix b)ᴴ = 1) :
     coefficientMatrix (C := A) b ∈ unitary (Matrix ι ι A) := by
   -- Over `A`, the matrix `P = μ T` keeps both inverse identities.
-  set f := algebraMap R A
-  have hU : ((μ • c.toMatrix b).map f)ᴴ * (μ • c.toMatrix b).map f = 1 := by
-    rw [← Matrix.conjTranspose_map _ algebraMap_star_comm, ← Matrix.map_mul, hP, Matrix.map_one _
-      (map_zero f) (map_one f)]
-  have hU' : (μ • c.toMatrix b).map f * ((μ • c.toMatrix b).map f)ᴴ = 1 := by
-    rw [← Matrix.conjTranspose_map _ algebraMap_star_comm, ← Matrix.map_mul, hP', Matrix.map_one _
-      (map_zero f) (map_one f)]
   rw [b.coefficientMatrix_eq_conjTranspose_mul_of_smul_toMatrix c μ hP]
-  exact Matrix.conjTranspose_mul_mul_mem_unitary _ hU hU' hc
+  exact Matrix.conjTranspose_mul_mul_mem_unitary _
+    (Matrix.conjTranspose_map_mul_map_eq_one _ algebraMap_star_comm hP)
+    (Matrix.map_mul_conjTranspose_map_eq_one _ algebraMap_star_comm hP') hc
 
 end Module.Basis
 
