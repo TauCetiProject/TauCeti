@@ -36,8 +36,7 @@ noncomputable def quotientAlgEquivOfKerEq (hker : ker f = I) (hf : Function.Surj
     I.ringCon.Quotient ≃ₐ[R] B :=
   have hcon : I.ringCon = (RingCon.ker (f : A →+* B)).comap (AlgEquiv.refl : A ≃ₐ[R] A) := by
     ext a b
-    rw [← hker, ker_ringCon, RingCon.comap_rel, RingCon.ker_apply, AlgHom.coe_toRingHom,
-      AlgEquiv.coe_refl, id_eq, id_eq]
+    simp [← hker]
   (RingCon.congrₐ R .refl hcon).trans <| (RingCon.quotientKerEquivRangeₐ f).trans <|
     (Subalgebra.equivOfEq _ _ ((AlgHom.range_eq_top f).2 hf)).trans Subalgebra.topEquiv
 

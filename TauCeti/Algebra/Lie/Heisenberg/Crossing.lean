@@ -107,7 +107,9 @@ theorem algHom_ext {A : Type*} [Semiring A] [Algebra R A] {φ ψ : U𝔥 →ₐ[
   have hh (i : J) : φ (ι h[i]) = ψ (ι h[i]) := by
     rw [← AlgHom.mem_equalizer, ← lie_of_heisenbergX_of_heisenbergY, LieHom.map_lie,
       LieRing.of_associative_ring_bracket]
-    exact sub_mem (mul_mem (he i) (hf i)) (mul_mem (hf i) (he i))
+    have he' := (AlgHom.mem_equalizer φ ψ _).2 (he i)
+    have hf' := (AlgHom.mem_equalizer φ ψ _).2 (hf i)
+    exact sub_mem (mul_mem he' hf') (mul_mem hf' he')
   refine AlgHom.ext_of_adjoin_eq_top (UniversalEnvelopingAlgebra.adjoin_range_ι R 𝔥) ?_
   rintro _ ⟨v, rfl⟩
   induction v using DirectSum.induction_on with
@@ -204,8 +206,8 @@ theorem toCrossingAlgebra_surjective : Function.Surjective (toCrossingAlgebra R 
   rw [← AlgHom.range_eq_top, ← top_le_iff, ← CrossingAlgebra.adjoin_range_x_union_range_y,
     Algebra.adjoin_le_iff]
   rintro _ (⟨i, rfl⟩ | ⟨i, rfl⟩)
-  · exact ⟨_, toCrossingAlgebra_ι_of_heisenbergX i⟩
-  · exact ⟨_, toCrossingAlgebra_ι_of_heisenbergY i⟩
+  · exact (AlgHom.mem_range _).2 ⟨_, toCrossingAlgebra_ι_of_heisenbergX i⟩
+  · exact (AlgHom.mem_range _).2 ⟨_, toCrossingAlgebra_ι_of_heisenbergY i⟩
 
 /-! ### The kernel -/
 
