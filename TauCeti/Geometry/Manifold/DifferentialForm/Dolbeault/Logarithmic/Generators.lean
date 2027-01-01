@@ -53,31 +53,35 @@ namespace TauCeti
 
 open Hodge SmoothForm SmoothAlmostComplexStructure
 
-variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
+variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
   {E' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℂ E'] [FiniteDimensional ℂ E']
   [TopologicalSpace N] [ChartedSpace E' N] [IsManifold 𝓘(ℂ, E') ∞ N]
   {F P : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℂ F]
   [TopologicalSpace P] [ChartedSpace F P] [IsManifold 𝓘(ℂ, F) ∞ P]
-  {u : M → ℂ} {j : N → M} {𝓕 𝓖 : Set (M → ℂ)}
+  {u : N → ℂ} {j : N → M} {𝓕 𝓖 : Set (M → ℂ)}
 
 /-- The three logarithmic forms `log |u|²`, `dlog u` and `conj (dlog u)` of a nowhere vanishing
 holomorphic function `u`. -/
-def smoothLogFormsOf (u : M → ℂ) (hu : MDifferentiable 𝓘(ℂ, E) 𝓘(ℂ, ℂ) u) (hu₀ : ∀ x, u x ≠ 0) :
-    Set (⨁ k, SmoothForm 𝓘(ℝ, E) M ℂ k) :=
+def smoothLogFormsOf (u : N → ℂ) (hu : MDifferentiable 𝓘(ℂ, E') 𝓘(ℂ, ℂ) u) (hu₀ : ∀ x, u x ≠ 0) :
+    Set (⨁ k, SmoothForm 𝓘(ℝ, E') N ℂ k) :=
   {DirectSum.of _ 0 (logNormSq u hu.contMDiff_real hu₀),
     DirectSum.of _ 1 (SmoothForm.logDeriv u hu.contMDiff_real hu₀),
     DirectSum.of _ 1 (mapCoeff (Complex.conjCLE : ℂ →L[ℝ] ℂ)
       (SmoothForm.logDeriv u hu.contMDiff_real hu₀))}
 
 /-- The elements of `smoothLogFormsOf` are `log |u|²`, `dlog u` and `conj (dlog u)`. -/
-theorem mem_smoothLogFormsOf {hu : MDifferentiable 𝓘(ℂ, E) 𝓘(ℂ, ℂ) u} {hu₀ : ∀ x, u x ≠ 0}
-    {x : ⨁ k, SmoothForm 𝓘(ℝ, E) M ℂ k} : x ∈ smoothLogFormsOf u hu hu₀ ↔
+theorem mem_smoothLogFormsOf {hu : MDifferentiable 𝓘(ℂ, E') 𝓘(ℂ, ℂ) u} {hu₀ : ∀ x, u x ≠ 0}
+    {x : ⨁ k, SmoothForm 𝓘(ℝ, E') N ℂ k} : x ∈ smoothLogFormsOf u hu hu₀ ↔
       x = DirectSum.of _ 0 (logNormSq u hu.contMDiff_real hu₀) ∨
       x = DirectSum.of _ 1 (SmoothForm.logDeriv u hu.contMDiff_real hu₀) ∨
       x = DirectSum.of _ 1 (mapCoeff (Complex.conjCLE : ℂ →L[ℝ] ℂ)
         (SmoothForm.logDeriv u hu.contMDiff_real hu₀)) :=
   Iff.rfl
+
+section Target
+
+variable [CompleteSpace E]
 
 /-- The logarithmic forms on `N` of the functions `f ∘ j` which vanish nowhere, where `f` is a
 holomorphic function on `M` in the set `𝓕`. -/
@@ -146,18 +150,18 @@ private theorem adjoin_pureGenerators :
     | add x y hx hy =>
       exact (map_add (mpullbackAlgHom ℂ ℂ j hj.contMDiff_real) x y).symm ▸ add_mem hx hy
 
-private theorem isHomogeneousElem_of_mem_smoothLogFormsOf {hu : MDifferentiable 𝓘(ℂ, E) 𝓘(ℂ, ℂ) u}
-    {hu₀ : ∀ x, u x ≠ 0} {x : ⨁ k, SmoothForm 𝓘(ℝ, E) M ℂ k} (hx : x ∈ smoothLogFormsOf u hu hu₀) :
-    SetLike.IsHomogeneousElem (ofComplexManifold E M).typePiece x := by
+private theorem isHomogeneousElem_of_mem_smoothLogFormsOf {hu : MDifferentiable 𝓘(ℂ, E') 𝓘(ℂ, ℂ) u}
+    {hu₀ : ∀ x, u x ≠ 0} {x : ⨁ k, SmoothForm 𝓘(ℝ, E') N ℂ k} (hx : x ∈ smoothLogFormsOf u hu hu₀) :
+    SetLike.IsHomogeneousElem (ofComplexManifold E' N).typePiece x := by
   have hJ := isPseudoholomorphic_ofComplexManifold_iff.2 hu
   rcases mem_smoothLogFormsOf.1 hx with rfl | rfl | rfl
   · exact ⟨_, (isOfType_zero_zero _ _).mem_typePiece⟩
   · exact ⟨_, (isOfType_logDeriv hJ _ hu₀).mem_typePiece⟩
   · exact ⟨_, (isOfType_mapCoeff_conj_logDeriv hJ _ hu₀).mem_typePiece⟩
 
-private theorem conj_mem_smoothLogFormsOf {hu : MDifferentiable 𝓘(ℂ, E) 𝓘(ℂ, ℂ) u}
-    {hu₀ : ∀ x, u x ≠ 0} {x : ⨁ k, SmoothForm 𝓘(ℝ, E) M ℂ k} (hx : x ∈ smoothLogFormsOf u hu hu₀) :
-    (dolbeaultAlgebraOfComplexManifold E M).conj.toEquiv x ∈ smoothLogFormsOf u hu hu₀ := by
+private theorem conj_mem_smoothLogFormsOf {hu : MDifferentiable 𝓘(ℂ, E') 𝓘(ℂ, ℂ) u}
+    {hu₀ : ∀ x, u x ≠ 0} {x : ⨁ k, SmoothForm 𝓘(ℝ, E') N ℂ k} (hx : x ∈ smoothLogFormsOf u hu hu₀) :
+    (dolbeaultAlgebraOfComplexManifold E' N).conj.toEquiv x ∈ smoothLogFormsOf u hu hu₀ := by
   rcases mem_smoothLogFormsOf.1 hx with rfl | rfl | rfl <;>
     rw [dolbeaultAlgebra_conj_of]
   · rw [mapCoeff_conj_logNormSq]
@@ -166,10 +170,10 @@ private theorem conj_mem_smoothLogFormsOf {hu : MDifferentiable 𝓘(ℂ, E) �
   · rw [mapCoeff_conj_mapCoeff_conj]
     exact .inr (.inl rfl)
 
-private theorem del_mem_smoothLogFormsOf {hu : MDifferentiable 𝓘(ℂ, E) 𝓘(ℂ, ℂ) u}
-    {hu₀ : ∀ x, u x ≠ 0} {x : ⨁ k, SmoothForm 𝓘(ℝ, E) M ℂ k} (hx : x ∈ smoothLogFormsOf u hu hu₀) :
-    (dolbeaultAlgebraOfComplexManifold E M).del x = 0 ∨
-      (dolbeaultAlgebraOfComplexManifold E M).del x ∈ smoothLogFormsOf u hu hu₀ := by
+private theorem del_mem_smoothLogFormsOf {hu : MDifferentiable 𝓘(ℂ, E') 𝓘(ℂ, ℂ) u}
+    {hu₀ : ∀ x, u x ≠ 0} {x : ⨁ k, SmoothForm 𝓘(ℝ, E') N ℂ k} (hx : x ∈ smoothLogFormsOf u hu hu₀) :
+    (dolbeaultAlgebraOfComplexManifold E' N).del x = 0 ∨
+      (dolbeaultAlgebraOfComplexManifold E' N).del x ∈ smoothLogFormsOf u hu hu₀ := by
   have hJ := isPseudoholomorphic_ofComplexManifold_iff.2 hu
   rcases mem_smoothLogFormsOf.1 hx with rfl | rfl | rfl <;>
     rw [dolbeaultAlgebra_del_of]
@@ -228,11 +232,13 @@ theorem del_mem_logAdjoin {x : ⨁ k, SmoothForm 𝓘(ℝ, E') N ℂ k} (hx : x 
     rcases del_mem_smoothLogFormsOf hx with h | h
     exacts [h ▸ zero_mem _, smoothLogFormsOf_subset_logAdjoin hf𝓕 hf h₀ h]
 
+end Target
+
 /-! ### Pullback -/
 
 section Pullback
 
-variable {E₁ M₁ : Type*} [NormedAddCommGroup E₁] [NormedSpace ℂ E₁] [FiniteDimensional ℂ E₁]
+variable {E₁ M₁ : Type*} [NormedAddCommGroup E₁] [NormedSpace ℂ E₁] [CompleteSpace E₁]
   [TopologicalSpace M₁] [ChartedSpace E₁ M₁] [IsManifold 𝓘(ℂ, E₁) ∞ M₁]
   {g : N → P} {j' : P → M₁} {h : M → M₁}
 
@@ -253,11 +259,12 @@ theorem mpullbackAlgHom_mem_smoothLogFormsOf (hg : MDifferentiable 𝓘(ℂ, E')
 /-- **Pullback of logarithmic forms.** For a commutative square `j' ∘ g = h ∘ j` of holomorphic
 maps, pullback along `g` carries `logAdjoin 𝓖 j'` into `logAdjoin 𝓕 j` if `f ∘ h ∈ 𝓕` for every
 `f ∈ 𝓖`. -/
-theorem mpullbackAlgHom_mem_logAdjoin_of_comp_eq (hg : MDifferentiable 𝓘(ℂ, E') 𝓘(ℂ, F) g)
+theorem mpullbackAlgHom_mem_logAdjoin_of_comp_eq [FiniteDimensional ℂ E]
+    (hg : MDifferentiable 𝓘(ℂ, E') 𝓘(ℂ, F) g)
     {hj' : MDifferentiable 𝓘(ℂ, F) 𝓘(ℂ, E₁) j'} (hh : MDifferentiable 𝓘(ℂ, E) 𝓘(ℂ, E₁) h)
     (hsq : j' ∘ g = h ∘ j) {𝓖 : Set (M₁ → ℂ)} (h𝓖 : ∀ f ∈ 𝓖, f ∘ h ∈ 𝓕)
     {x : ⨁ k, SmoothForm 𝓘(ℝ, F) P ℂ k} (hx : x ∈ logAdjoin 𝓖 j' hj') :
-    mpullbackAlgHom ℂ ℂ g hg.contMDiff_real x ∈ logAdjoin 𝓕 j hj := by
+    mpullbackAlgHom ℂ ℂ g hg.contMDiff_real x ∈ logAdjoin (E := E) 𝓕 j hj := by
   suffices logAdjoin 𝓖 j' hj' ≤ (logAdjoin 𝓕 j hj).comap (mpullbackAlgHom ℂ ℂ g hg.contMDiff_real)
     from this hx
   refine logAdjoin_le (fun x ↦ ?_) fun f hf𝓖 hf h₀ ↦ ?_

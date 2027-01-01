@@ -74,7 +74,8 @@ theorem IsLogarithmicAt.conj {η : ⨁ k, SmoothForm 𝓘(ℝ, E) X ℂ k} {x : 
     IsLogarithmicAt X ((dolbeaultAlgebraOfComplexManifold E X).conj.toEquiv η) x := by
   obtain ⟨U, hxU, hU⟩ := isLogarithmicAt_iff.1 hη
   refine isLogarithmicAt_iff.2 ⟨U, hxU, ?_⟩
-  rw [restrictForms, ← pairPullbackHom_apply, DolbeaultComplex.Hom.map_conj, pairPullbackHom_apply]
+  rw [restrictForms_eq_pairPullback, ← pairPullbackHom_apply, DolbeaultComplex.Hom.map_conj,
+    pairPullbackHom_apply, ← restrictForms_eq_pairPullback]
   exact conj_mem_logAdjoin hU
 
 /-- If a form is logarithmic at a point, then so is its image under `∂`. -/
@@ -83,7 +84,8 @@ theorem IsLogarithmicAt.del {η : ⨁ k, SmoothForm 𝓘(ℝ, E) X ℂ k} {x : M
     IsLogarithmicAt X ((dolbeaultAlgebraOfComplexManifold E X).del η) x := by
   obtain ⟨U, hxU, hU⟩ := isLogarithmicAt_iff.1 hη
   refine isLogarithmicAt_iff.2 ⟨U, hxU, ?_⟩
-  rw [restrictForms, ← pairPullbackHom_apply, DolbeaultComplex.Hom.map_del, pairPullbackHom_apply]
+  rw [restrictForms_eq_pairPullback, ← pairPullbackHom_apply, DolbeaultComplex.Hom.map_del,
+    pairPullbackHom_apply, ← restrictForms_eq_pairPullback]
   exact del_mem_logAdjoin hU
 
 /-- If a form is logarithmic at a point, then so is its image under `∂bar`. -/
@@ -102,13 +104,15 @@ theorem IsLogarithmicAt.decompose {η : ⨁ k, SmoothForm 𝓘(ℝ, E) X ℂ k} 
   refine isLogarithmicAt_iff.2 ⟨U, hxU, ?_⟩
   have hmem {i : ℤ × ℤ} {y} (hy : y ∈ (ofComplexManifold E X).typePiece i) :
       restrictForms X U y ∈ (ofComplexManifold E (X.comap U.subtypeVal)).typePiece i := by
-    rw [restrictForms, ← pairPullbackHom_apply]
+    rw [restrictForms_eq_pairPullback, ← pairPullbackHom_apply]
     exact DolbeaultComplex.Hom.map_mem _ hy
   have h := DirectSum.map_decompose_shift (ofComplexManifold E X).typePiece
     (ofComplexManifold E (X.comap U.subtypeVal)).typePiece
     (restrictForms (E := E) X U).toLinearMap.toAddMonoidHom id Function.injective_id
     (fun _ _ ↦ hmem) i η
-  exact h ▸ isHomogeneous_logAdjoin i hU
+  simp only [id_eq, LinearMap.toAddMonoidHom_coe, AlgHom.toLinearMap_apply] at h
+  rw [h]
+  exact isHomogeneous_logAdjoin i hU
 
 /-- The algebra of logarithmic forms is bigraded by type. -/
 theorem isHomogeneous_smoothLogForms :

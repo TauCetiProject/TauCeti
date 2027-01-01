@@ -123,8 +123,9 @@ private theorem IsLogarithmicAt.exists_mem_and_mem {η θ : ⨁ k, SmoothForm �
         logAdjoin (M := W') univ (Subtype.val : X.comap W'.subtypeVal → W')
           (Manifold.mdifferentiable_subtype_val _)) :
       restrictForms X W η ∈ logAdjoin (M := W) univ (Subtype.val : X.comap W.subtypeVal → W)
-        (Manifold.mdifferentiable_subtype_val _) :=
-    pairPullback_mem_logAdjoin_of_comp _
+        (Manifold.mdifferentiable_subtype_val _) := by
+    rw [restrictForms_eq_pairPullback] at hη ⊢
+    exact pairPullback_mem_logAdjoin_of_comp _
       ((contMDiff_inclusion h (n := 1)).mdifferentiable one_ne_zero) _
       (fun _ hy ↦ Opens.mem_comap.2 (Opens.mem_comap.1 hy)) _ _ (val_comp_inclusion h) hη
   exact ⟨U ⊓ V, ⟨hxU, hxV⟩, hle inf_le_left hU, hle inf_le_right hV⟩
@@ -159,11 +160,12 @@ theorem IsLogarithmicAt.pairPullback {η : ⨁ k, SmoothForm 𝓘(ℝ, E) X ℂ 
     (hg : MDifferentiable 𝓘(ℂ, E') 𝓘(ℂ, E) g) (h : MapsTo g Y X)
     (hη : IsLogarithmicAt X η (g x)) : IsLogarithmicAt Y (TauCeti.pairPullback g hg h η) x := by
   obtain ⟨U, hxU, hU⟩ := isLogarithmicAt_iff.1 hη
+  rw [restrictForms_eq_pairPullback] at hU
   let V : Opens N := Opens.comap ⟨g, hg.continuous⟩ U
   have hV := Manifold.mdifferentiable_subtype_val (J := 𝓘(ℂ, E')) V
   have hgV : MapsTo g V U := fun _ ↦ Opens.mem_comap.1
   refine isLogarithmicAt_iff.2 ⟨V, Opens.mem_comap.2 hxU, ?_⟩
-  rw [restrictForms, ← AlgHom.comp_apply, ← pairPullback_comp hg hV h]
+  rw [restrictForms_eq_pairPullback, ← AlgHom.comp_apply, ← pairPullback_comp hg hV h]
   exact pairPullback_mem_logAdjoin_of_comp (Manifold.mdifferentiable_subtype_val U)
     (hg.restrict hgV) _ (fun _ hy ↦ Opens.mem_comap.2 (h (Opens.mem_comap.1 hy))) (hg.comp hV) _
     (hgV.restrict_commutes g V U) hU
@@ -174,7 +176,9 @@ theorem isLogarithmicAt_restrictForms_iff {η : ⨁ k, SmoothForm 𝓘(ℝ, E) X
       IsLogarithmicAt X η x := by
   constructor
   swap
-  · exact fun h ↦ h.pairPullback (x := x) (Manifold.mdifferentiable_subtype_val U) _
+  · intro h
+    rw [restrictForms_eq_pairPullback]
+    exact h.pairPullback (x := x) (Manifold.mdifferentiable_subtype_val U) _
   intro h
   obtain ⟨V, hxV, hV⟩ := isLogarithmicAt_iff.1 h
   let W : Opens M := ⟨Subtype.val '' (V : Set U), U.isOpen.isOpenMap_subtypeVal _ V.isOpen⟩
@@ -185,12 +189,14 @@ theorem isLogarithmicAt_restrictForms_iff {η : ⨁ k, SmoothForm 𝓘(ℝ, E) X
     obtain ⟨z, hzV, hz⟩ := y.property
     exact (Subtype.ext hz : z = ⟨y, hWU y⟩) ▸ hzV
   refine isLogarithmicAt_iff.2 ⟨W, mem_image_of_mem _ hxV, ?_⟩
-  rw [restrictForms, restrictForms, ← AlgHom.comp_apply, ← pairPullback_comp
+  rw [restrictForms_eq_pairPullback, restrictForms_eq_pairPullback, ← AlgHom.comp_apply,
+    ← pairPullback_comp
     (Manifold.mdifferentiable_subtype_val U) (Manifold.mdifferentiable_subtype_val V)] at hV
   have hWV' : MDifferentiable 𝓘(ℂ, E) 𝓘(ℂ, E) fun y : W ↦ (⟨⟨y, hWU y⟩, hWV y⟩ : V) := fun y ↦
     Manifold.mdifferentiableAt_subtype_val_comp_iff.1 <|
       Manifold.mdifferentiableAt_subtype_val_comp_iff.1 <|
         Manifold.mdifferentiable_subtype_val W y
+  rw [restrictForms_eq_pairPullback]
   exact pairPullback_mem_logAdjoin_of_comp _ hWV' _
     (fun _ hy ↦ Opens.mem_comap.2 (Opens.mem_comap.2 (Opens.mem_comap.1 hy))) _ _
     (by ext; simp only [Function.comp_apply]) hV
@@ -236,8 +242,9 @@ functions on `M` without zeros in `X` consists of logarithmic forms. -/
 theorem logAdjoin_le_smoothLogForms :
     logAdjoin univ (Subtype.val : X → M) (Manifold.mdifferentiable_subtype_val X) ≤
       smoothLogForms E X := fun η hη ↦
-  mem_smoothLogForms.2 fun x ↦ isLogarithmicAt_iff.2 ⟨⊤, Opens.mem_top x,
-    pairPullback_mem_logAdjoin_of_comp (W := X) (a' := id) mdifferentiable_id
+  mem_smoothLogForms.2 fun x ↦ isLogarithmicAt_iff.2 ⟨⊤, Opens.mem_top x, by
+    rw [restrictForms_eq_pairPullback]
+    exact pairPullback_mem_logAdjoin_of_comp (W := X) (a' := id) mdifferentiable_id
       (Manifold.mdifferentiable_subtype_val ⊤) (mapsTo_id _) (fun _ ↦ Opens.mem_comap.1) _ _
       (Function.id_comp _) (by rwa [pairPullback_id, AlgHom.id_apply])⟩
 

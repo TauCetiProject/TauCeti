@@ -22,9 +22,9 @@ forms on an open subset of the complex manifold `U`, is a special case.
 ## Main definitions
 
 * `TauCeti.pairPullback`: pullback along a holomorphic map of pairs, as a homomorphism of algebras.
-* `TauCeti.restrictForms`: restriction of the forms on `X` to `X ∩ U`.
 * `TauCeti.pairPullbackHom`: pullback along a holomorphic map of pairs, as a morphism of Dolbeault
   complexes.
+* `TauCeti.restrictForms`: restriction of the forms on `X` to `X ∩ U`.
 
 ## Main results
 
@@ -42,13 +42,17 @@ namespace TauCeti
 
 open Hodge SmoothForm SmoothAlmostComplexStructure
 
-variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
+variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
   {E' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℂ E'] [FiniteDimensional ℂ E']
   [TopologicalSpace N] [ChartedSpace E' N] [IsManifold 𝓘(ℂ, E') ∞ N]
-  {F P : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℂ F]
+  {F P : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
   [TopologicalSpace P] [ChartedSpace F P] [IsManifold 𝓘(ℂ, F) ∞ P]
   {X : Opens M} {Y : Opens N} {g : N → M}
+
+section CompleteSpace
+
+variable [CompleteSpace E]
 
 /-- Pullback of the smooth forms on `X` along a holomorphic map `g : N → M` with `g(Y) ⊆ X`, giving
 smooth forms on `Y`. -/
@@ -61,6 +65,25 @@ theorem pairPullback_eq_mpullbackAlgHom (hg : MDifferentiable 𝓘(ℂ, E') 𝓘
     (h : MapsTo g Y X) : pairPullback g hg h =
       mpullbackAlgHom ℂ ℂ (M := Y) (M' := X) (h.restrict g Y X) (hg.restrict h).contMDiff_real :=
   (rfl)
+
+/-- Pullback of forms along a holomorphic map `g : N → M` with `g(Y) ⊆ X`, as a morphism of
+Dolbeault complexes. -/
+def pairPullbackHom (g : N → M) (hg : MDifferentiable 𝓘(ℂ, E') 𝓘(ℂ, E) g) (h : MapsTo g Y X) :
+    DolbeaultComplex.Hom (dolbeaultAlgebraOfComplexManifold E X).toDolbeaultComplex
+      (dolbeaultAlgebraOfComplexManifold E' Y).toDolbeaultComplex :=
+  mpullbackDolbeaultHomOfComplexManifold (M := Y) (M' := X) (h.restrict g Y X) (hg.restrict h)
+
+/-- The morphism of Dolbeault complexes induced by a map of pairs is pullback of forms. -/
+@[simp]
+theorem pairPullbackHom_apply (hg : MDifferentiable 𝓘(ℂ, E') 𝓘(ℂ, E) g) (h : MapsTo g Y X)
+    (η : ⨁ k, SmoothForm 𝓘(ℝ, E) X ℂ k) : pairPullbackHom g hg h η = pairPullback g hg h η := by
+  rw [pairPullbackHom, mpullbackDolbeaultHom_apply, pairPullback_eq_mpullbackAlgHom]
+
+end CompleteSpace
+
+section FiniteDimensional
+
+variable [FiniteDimensional ℂ E]
 
 /-- Pullback along the identity is the identity. -/
 @[simp]
@@ -85,23 +108,20 @@ theorem pairPullback_comp {Z : Opens P} {f : M → P} (hf : MDifferentiable 𝓘
 
 /-- The restriction to `X ∩ U` of the forms on `X`, where `X ∩ U` is regarded as the open subset
 `X.comap U.subtypeVal` of the complex manifold `U`. -/
-abbrev restrictForms (X U : Opens M) :
+def restrictForms (X U : Opens M) :
     (⨁ k, SmoothForm 𝓘(ℝ, E) X ℂ k) →ₐ[ℂ]
       ⨁ k, SmoothForm 𝓘(ℝ, E) (X.comap U.subtypeVal) ℂ k :=
   pairPullback (Subtype.val : U → M) (Manifold.mdifferentiable_subtype_val U)
     (show MapsTo (Subtype.val : U → M) (X.comap U.subtypeVal) X from fun _ ↦ Opens.mem_comap.1)
 
-/-- Pullback of forms along a holomorphic map `g : N → M` with `g(Y) ⊆ X`, as a morphism of
-Dolbeault complexes. -/
-def pairPullbackHom (g : N → M) (hg : MDifferentiable 𝓘(ℂ, E') 𝓘(ℂ, E) g) (h : MapsTo g Y X) :
-    DolbeaultComplex.Hom (dolbeaultAlgebraOfComplexManifold E X).toDolbeaultComplex
-      (dolbeaultAlgebraOfComplexManifold E' Y).toDolbeaultComplex :=
-  mpullbackDolbeaultHomOfComplexManifold (M := Y) (M' := X) (h.restrict g Y X) (hg.restrict h)
+/-- Restriction to `X ∩ U` is the pullback along the inclusion `U → M`. -/
+theorem restrictForms_eq_pairPullback (X U : Opens M) :
+    restrictForms (E := E) X U =
+      pairPullback (Subtype.val : U → M) (Manifold.mdifferentiable_subtype_val U)
+        (show MapsTo (Subtype.val : U → M) (X.comap U.subtypeVal) X from
+          fun _ ↦ Opens.mem_comap.1) :=
+  (rfl)
 
-/-- The morphism of Dolbeault complexes induced by a map of pairs is pullback of forms. -/
-@[simp]
-theorem pairPullbackHom_apply (hg : MDifferentiable 𝓘(ℂ, E') 𝓘(ℂ, E) g) (h : MapsTo g Y X)
-    (η : ⨁ k, SmoothForm 𝓘(ℝ, E) X ℂ k) : pairPullbackHom g hg h η = pairPullback g hg h η := by
-  rw [pairPullbackHom, mpullbackDolbeaultHom_apply, pairPullback_eq_mpullbackAlgHom]
+end FiniteDimensional
 
 end TauCeti
