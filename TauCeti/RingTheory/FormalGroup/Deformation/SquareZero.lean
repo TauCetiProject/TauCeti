@@ -31,9 +31,9 @@ determines `H` (`FormalGroup.deformationCocycle_injective`). It vanishes exactly
 (`FormalGroup.map_deformationCocycle`), and its value at a pair `(u, v)` is
 `P(G(u, v)) · (H(u, v) - G(u, v))` (`FormalGroup.subst_deformationCocycle`).
 
-The proof expands `H(H(X, Y), Z)` to first order in `H - G`, which is legitimate because products
-of two series with coefficients in `I` vanish
-(`MvPowerSeries.subst_add_eq_add_sum_mul_subst_pderiv`).
+The proof expands `H(H(X, Y), Z)` to first order in `H - G` by the Taylor formula
+`MvPowerSeries.subst_add_eq_add_sum_mul_subst_pderiv`, which applies because products of two series
+with coefficients in `I` vanish (`MvPowerSeries.mul_eq_zero_of_map_eq_zero`).
 The first-order terms carry the partial derivatives of `G`, and the invariance of the invariant
 differential, `P(G(X, Y)) · ∂ₓG(X, Y) = P(X)`, turns them into values of `Ψ`.
 
@@ -108,9 +108,11 @@ theorem deformationCocycle_def :
 theorem deformationCocycle_self : G.deformationCocycle G = 0 := by
   rw [deformationCocycle_def, sub_self, mul_zero]
 
-/-- **The deformation cocycle determines the law**: `P(G(X, Y))` is a unit. -/
+/-- **The deformation cocycle determines the law**: two laws with the same deformation cocycle
+relative to `G` are equal. -/
 theorem deformationCocycle_injective : Function.Injective G.deformationCocycle := by
   intro H K h
+  -- cancel the unit `P(G(X, Y))`
   rw [deformationCocycle_def, deformationCocycle_def,
     (G.isUnit_subst_invariantDifferential (PowerSeries.HasSubst.of_constantCoeff_zero
       G.zero_constantCoeff)).mul_right_inj, sub_left_inj] at h

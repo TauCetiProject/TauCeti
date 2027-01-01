@@ -25,11 +25,10 @@ how substitution interacts with such series, for use in first-order deformation 
   increments: `f(u + δ₀, v + δ₁) = f(u, v) + δ₀ · (∂₀ f)(u, v) + δ₁ · (∂₁ f)(u, v)`
   (`MvPowerSeries.subst_add_add_eq_add_mul_subst_pderiv`).
 * If `I * J = ⊥`, the product of a series with coefficients in `I` and one with coefficients in
-  `J` vanishes (`MvPowerSeries.mul_eq_zero_of_map_eq_zero`). Combined with the Taylor formula,
-  a series with coefficients in a square-zero ideal `I` takes the same value at two
-  substitutions congruent modulo `I`. More generally, if `I * J = ⊥`, a series with coefficients
-  in `I` takes the same value at two substitutions congruent modulo `J`
-  (`MvPowerSeries.subst_eq_subst_of_map_eq_zero`), without any square-zero hypothesis on `J`.
+  `J` vanishes (`MvPowerSeries.mul_eq_zero_of_map_eq_zero`), and a series with coefficients in
+  `I` takes the same value at two substitutions congruent modulo `J`
+  (`MvPowerSeries.subst_eq_subst_of_map_eq_zero`). For `J = I` this is the case of a square-zero
+  ideal.
 
 Both Taylor formulas substitute series over an `R`-algebra `S` into a series over `R`.
 

@@ -297,10 +297,11 @@ theorem subst_invariantDifferential_mul_pderiv_one [F.IsComm] :
   rwa [subst_mul hsw, subst_powerSeriesSubst hsw hF, ← hc, ← hY,
     subst_powerSeriesSubst hsw (PowerSeries.HasSubst.X 0), subst_X hsw] at this
 
-/-- `P(a)` is a unit for every series `a` that can be substituted, for instance `P(F(X, Y))`:
-`P` is a unit, since its constant coefficient is `1`, and substitution is a ring homomorphism. -/
+/-- `P(a)` is a unit for every series `a` that can be substituted, for instance
+`a = F(X, Y)`. -/
 theorem isUnit_subst_invariantDifferential {σ : Type*} {a : MvPowerSeries σ R}
     (ha : PowerSeries.HasSubst a) : IsUnit (PowerSeries.subst a F.invariantDifferential) := by
+  -- `P` has constant coefficient `1`, so it is a unit, and substitution is a ring homomorphism
   have hP : IsUnit F.invariantDifferential := by
     rw [PowerSeries.isUnit_iff_constantCoeff]
     simp
