@@ -46,10 +46,10 @@ For `|ph z| < 3π/2` the integral of `Γ(z, z)` along the ray `arg s = -(2/3) ph
 `e^{-z (s - log (1 + s))} / (1 + s)`. On this ray the real part of `z (s - log (1 + s))` is at least
 a positive multiple of `|z| r² / (1 + r)`, `r = |s|`. The coordinate `v` with
 `v² / 2 = s - log (1 + s)` turns the expansion of the integrand at `s = 0` into six moments, each of
-them a value of the Gamma function, and a remainder bounded on the whole ray. The rest of the sector
-is reached from the continuation formula DLMF 8.2.9: a turn around the origin adds a multiple of
-`Γ(z)`, and Stirling's formula shows that the added term has the effect of the substitution
-`z^{1/2} ↦ -z^{1/2}` in the expansion.
+them a value of the Gamma function, and a remainder. The Taylor remainder of `v / s` which enters it
+is `O(r⁶ (1 + r)⁵)` on the whole ray. The rest of the sector is reached from the continuation
+formula DLMF 8.2.9: a turn around the origin adds a multiple of `Γ(z)`, and Stirling's formula shows
+that the added term has the effect of the substitution `z^{1/2} ↦ -z^{1/2}` in the expansion.
 
 ## Main results
 
@@ -636,8 +636,9 @@ private theorem norm_diagPoly_le (v : ℂ) :
   exact (pow_le_pow_left₀ (by positivity) (max_le (by linarith) (by linarith)) _).trans
     (pow_le_pow_right₀ (by linarith) (Nat.lt_succ_iff.1 (PowerSeries.natDegree_trunc_lt _ 5)))
 
-/-- `v / s` minus its Taylor polynomial, bounded on the whole ray, uniformly for `β` in compact
-subsets of `(-π/2, π/2)`. -/
+/-- `v / s` minus its Taylor polynomial in `v` is at most `C r⁶ (1 + r)⁵` at every point
+`s = r e^{-2iβ}` of the ray, with one constant `C` for all `β` in `(-π/2, π/2)` with `c ≤ cos β`,
+hence uniformly for `β` in compact subsets of this interval. -/
 private theorem exists_norm_diagRoot_sub_diagPoly_le {c : ℝ} (hc : 0 < c) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ β : ℝ, |β| < π / 2 → c ≤ Real.cos β → ∀ r : ℝ, 0 < r →
       ‖diagRoot (r * cexp ((-2 * β : ℝ) * I)) - diagPoly.eval (r * cexp ((-2 * β : ℝ) * I) *
