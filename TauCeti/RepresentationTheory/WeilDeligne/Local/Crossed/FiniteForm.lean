@@ -108,6 +108,14 @@ theorem toFiniteForm_φ (D : LocalCrossedWeilDeligneParameter K ρ η E) (w : We
     D.toFiniteForm.φ w = semidirectPoint ρ E (D.cocycle.toSemidirectHom w) :=
   (rfl)
 
+/-- At an element `w` that maps to `1` in `Q`, the homomorphism of the finite form has the value
+`c w`, a point of the normal factor. -/
+theorem toFiniteForm_φ_of_apply_eq_one (D : LocalCrossedWeilDeligneParameter K ρ η E)
+    {w : WeilGroup K} (hw : η w = 1) :
+    D.toFiniteForm.φ w = BialgHom.mapDomain (action ρ).coordinateInl.hom (D.cocycle w) := by
+  rw [toFiniteForm_φ, ← semidirectPoint_inl]
+  exact congrArg _ (SemidirectProduct.ext (by simp) (by simp [hw]))
+
 /-- The monodromy of the finite form is the image of the monodromy in the Lie algebra of
 `Spec H ⋊ Q`. -/
 @[simp]

@@ -54,12 +54,13 @@ variable {K : Type*} [Field K] [CharZero K]
 /-- **The conjugate bound in terms of the leading coefficient.** Let `z` be a nonzero algebraic
 number of degree `d` in a field of characteristic zero and let `a₀` be the leading coefficient of
 its primitive minimal polynomial. Every complex conjugate `w` of `z` satisfies
-`a₀ * house(z) ^ (d - 1) * ‖w‖ ≥ 1`. -/
+`a₀ * house(z) ^ (d - 1) * ‖w‖ ≥ 1`. Algebraicity of `z` is not a separate hypothesis: a
+transcendental `z` has minimal polynomial `0`, whose root set is empty. -/
 theorem one_le_leadingCoeff_primitiveMinpoly_mul_house_pow_mul_norm {z : K} {w : ℂ}
-    (hz : IsAlgebraic ℚ z) (hz0 : z ≠ 0) (hw : w ∈ (minpoly ℚ z).rootSet ℂ) :
+    (hz0 : z ≠ 0) (hw : w ∈ (minpoly ℚ z).rootSet ℂ) :
     1 ≤ ((primitiveMinpoly z).leadingCoeff : ℝ) * house z ^ ((minpoly ℚ z).natDegree - 1) *
       ‖w‖ := by
-  have hint : IsIntegral ℚ z := hz.isIntegral
+  have hint : IsIntegral ℚ z := minpoly.ne_zero_iff.1 (ne_zero_of_mem_rootSet hw)
   have hmono : (minpoly ℚ z).Monic := minpoly.monic hint
   set P : ℂ[X] := (minpoly ℚ z).map (algebraMap ℚ ℂ) with hP
   have hPmono : P.Monic := hmono.map _
@@ -76,8 +77,8 @@ theorem one_le_leadingCoeff_primitiveMinpoly_mul_house_pow_mul_norm {z : K} {w :
     rw [hP, natDegree_map_eq_of_injective (RingHom.injective (algebraMap ℚ ℂ))]
   -- the constant term of `P` is `±w` times the product of its other roots
   have hPcoeff : ‖P.coeff 0‖ ≤ ‖w‖ * house z ^ ((minpoly ℚ z).natDegree - 1) := by
-    have h := norm_coeff_zero_le_norm_mul_pow_of_roots_le hPmono (IsAlgClosed.splits P) hProots
-      hwroot
+    have h := norm_coeff_zero_le_norm_mul_pow_of_roots_erase_le hPmono (IsAlgClosed.splits P)
+      hwroot fun u hu => hProots u (Multiset.mem_of_mem_erase hu)
     rwa [hPdeg] at h
   have hcoeff0 : (primitiveMinpoly z).coeff 0 ≠ 0 := coeff_zero_primitiveMinpoly_ne_zero hz0
   -- the constant term of `F_z` is a nonzero integer, so it has modulus at least `1`
@@ -86,7 +87,7 @@ theorem one_le_leadingCoeff_primitiveMinpoly_mul_house_pow_mul_norm {z : K} {w :
     exact_mod_cast Int.one_le_abs hcoeff0
   have hcast : ((primitiveMinpoly z).coeff 0 : ℂ) =
       ((primitiveMinpoly z).leadingCoeff : ℂ) * P.coeff 0 := by
-    have h := congrArg (fun q : ℚ => (q : ℂ)) (coeff_primitiveMinpoly hz 0)
+    have h := congrArg (fun q : ℚ => (q : ℂ)) (coeff_primitiveMinpoly hint.isAlgebraic 0)
     push_cast at h
     have hPc : P.coeff 0 = ((minpoly ℚ z).coeff 0 : ℂ) := by
       rw [hP, coeff_map]
