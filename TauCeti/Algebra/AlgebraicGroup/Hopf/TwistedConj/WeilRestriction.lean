@@ -10,7 +10,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Hopf.TwistedConj
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Cyclic.Shapiro
 public import TauCeti.Algebra.HopfAlgebra.WeilRestriction
 public import TauCeti.RingTheory.Etale.Torsor.GaloisMap
-public import TauCeti.RingTheory.TensorProduct.BaseChange.ScalarTower
 import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
@@ -219,19 +218,6 @@ open _root_.Algebra.TensorProduct (congrInsertBaseChangeLeft congrInsertBaseChan
 
 variable (B : Type*) [CommRing B] [Algebra R B]
 
-/-- Extension of coefficients to an `R`-algebra `B` commutes with the evaluation of points, for the
-isomorphism `B ⊗[R] A ≃ (S ⊗[R] B) ⊗[S] A'`, `b ⊗ a ↦ (1 ⊗ b) ⊗ ψ a`. -/
-theorem evalPoints_congrInsertBaseChangeLeft_mapValue_includeRight [Bialgebra S H]
-    (ψ : A ≃ₐ[R] A') (f : WithConv (WeilRestriction R S H →ₐ[R] A)) :
-    evalPoints H (congrInsertBaseChangeLeft S B ψ :
-        B ⊗[R] A →ₐ[R] (S ⊗[R] B) ⊗[S] A')
-        (mapValue (includeRight : A →ₐ[R] B ⊗[R] A) f) =
-      mapValue (includeRight : A' →ₐ[S] (S ⊗[R] B) ⊗[S] A')
-        (evalPoints H (ψ : A →ₐ[R] A') f) := by
-  rw [evalPoints_mapValue, mapValue_evalPoints]
-  refine congrArg (evalPoints H · f) (AlgHom.ext fun a ↦ ?_)
-  simp [_root_.Algebra.TensorProduct.one_def]
-
 variable {G : Type*} [Group G] [Finite G] [MulSemiringAction G S] [SMulCommClass G R S]
   [IsFiniteEtaleTorsor G R S] {γ : G} (hγ : ∀ g, g ∈ Subgroup.zpowers γ)
   {d : ℕ} (hd : orderOf γ = d) (ψ : A ≃ₐ[R] A') {σ : A ≃ₐ[R] A}
@@ -270,6 +256,12 @@ private theorem map_congrInsertBaseChangeLeft_eq_iterate (z : B ⊗[R] A) :
   simpa using (congrInsertBaseChangeLeft_map (e := ψ) (e' := ψ) (.id R B) (g := φ)
     (h := ((σ ^ d : A ≃ₐ[R] A) : A →ₐ[R] A)) (fun a ↦ by simp [hφ]) z).symm
 
+/-- The automorphism `id ⊗ σ` of `B ⊗[R] A` is `map id σ` as a homomorphism. -/
+private theorem toAlgHom_congr_refl (σ : A ≃ₐ[R] A) :
+    (_root_.Algebra.TensorProduct.congr (.refl : B ≃ₐ[R] B) σ : B ⊗[R] A →ₐ[R] B ⊗[R] A) =
+      _root_.Algebra.TensorProduct.map (.id R B) (σ : A →ₐ[R] A) :=
+  AlgHom.ext fun x ↦ by simp
+
 /-- Extension of coefficients to `B` commutes with the evaluation of the norm, so the twisted
 centralizers of the two results agree. -/
 private theorem twistedCentralizer_evalPoints_twistedNorm_includeRight (φ : A' →ₐ[S] A')
@@ -282,10 +274,9 @@ private theorem twistedCentralizer_evalPoints_twistedNorm_includeRight (φ : A' 
             (mapValue (includeRight : A →ₐ[R] B ⊗[R] A) b))) =
       AlgHom.twistedCentralizerBaseChange φ (S ⊗[R] B) (evalPoints H (ψ : A →ₐ[R] A')
         ((mapValue (σ : A →ₐ[R] A)).twistedNorm d b)) := by
-  rw [AlgHom.twistedCentralizerBaseChange_def,
+  rw [AlgHom.twistedCentralizerBaseChange_def, toAlgHom_congr_refl,
     ← evalPoints_congrInsertBaseChangeLeft_mapValue_includeRight,
     AlgHom.mapValue_twistedNorm
-      (σ' := (_root_.Algebra.TensorProduct.congr (.refl : B ≃ₐ[R] B) σ : B ⊗[R] A →ₐ[R] B ⊗[R] A))
       (_root_.Algebra.TensorProduct.map_comp_includeRight (.id R B) (σ : A →ₐ[R] A)).symm]
 
 /-- **Twisted centralizers in a Weil restriction, with coefficients.** Let `S / R` be a cyclic
@@ -300,8 +291,8 @@ noncomputable def twistedCentralizerBaseChangeEquiv
     ↥(AlgHom.twistedCentralizerBaseChange (σ : A →ₐ[R] A) B b) ≃*
       ↥(AlgHom.twistedCentralizerBaseChange φ (S ⊗[R] B) (evalPoints H (ψ : A →ₐ[R] A')
         ((mapValue (σ : A →ₐ[R] A)).twistedNorm d b))) :=
-  -- `rfl`: as a homomorphism, `congr .refl σ` is `map (.id R B) σ` by definition.
-  (MulEquiv.subgroupCongr (by rw [AlgHom.twistedCentralizerBaseChange_def]; rfl)).trans <|
+  (MulEquiv.subgroupCongr (by
+    rw [AlgHom.twistedCentralizerBaseChange_def, toAlgHom_congr_refl])).trans <|
     (twistedCentralizerEquiv (σ := _root_.Algebra.TensorProduct.congr (.refl : B ≃ₐ[R] B) σ) hγ hd
       (congrInsertBaseChangeLeft S B ψ)
       (congrInsertBaseChangeLeft_congr_symm_algebraMap B ψ hσ)

@@ -170,8 +170,8 @@ theorem baseChangeMulEquiv_map (g : T →ₐ[S] U) (x : (A ⊗[R] T)ˣ) :
     Units.map (Algebra.TensorProduct.map (AlgHom.id S (S ⊗[R] A)) g :
       _ →* (S ⊗[R] A) ⊗[S] U) (baseChangeMulEquiv R S A T x) := by
   apply Units.ext
-  simp only [coe_baseChangeMulEquiv, Units.coe_map]
-  exact Algebra.TensorProduct.insertBaseChangeLeft_map g (x : A ⊗[R] T)
+  simp only [coe_baseChangeMulEquiv, Units.coe_map, MonoidHom.coe_ofClass]
+  rw [Algebra.TensorProduct.insertBaseChangeLeft_map, Algebra.TensorProduct.map_id]
 
 end BaseChange
 

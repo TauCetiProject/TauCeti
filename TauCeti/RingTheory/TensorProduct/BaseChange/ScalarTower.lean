@@ -12,10 +12,9 @@ public import TauCeti.Algebra.TensorProduct.BaseChange
 
 The comparison equivalence inserts a scalar extension into one factor. On pure tensors,
 the forward map inserts a unit and the inverse moves the middle scalar to the last factor.
-The comparison is natural in the last factor. The last factor may be replaced by an isomorphic
-algebra over the base ring, and this version is natural in both factors. The comparison turns the
-conjugation of a map between scalar extensions by a scalar automorphism into the conjugation by a
-semilinear map of the last factor.
+The comparison is natural in both factors, and the last factor may be replaced by an isomorphic
+algebra over the base ring. The comparison turns the conjugation of a map between scalar
+extensions by a scalar automorphism into the conjugation by a semilinear map of the last factor.
 -/
 
 public section
@@ -76,12 +75,13 @@ theorem insertBaseChangeLeft_symm_tmul (s : S) (a : A) (t : T) :
   rw [AlgEquiv.apply_symm_apply, insertBaseChangeLeft_tmul,
     ← _root_.TensorProduct.smul_tmul, _root_.TensorProduct.smul_tmul', smul_eq_mul, mul_one]
 
-variable {U : Type*} [Semiring U] [Algebra R U] [Algebra S U] [IsScalarTower R S U]
+variable {B U : Type*} [Semiring B] [Algebra R B] [Semiring U] [Algebra R U] [Algebra S U]
+  [IsScalarTower R S U]
 
-/-- Insertion of intermediate scalars commutes with maps in the final algebra. -/
-theorem insertBaseChangeLeft_map (g : T →ₐ[S] U) (x : A ⊗[R] T) :
-    insertBaseChangeLeft R S A U (map (AlgHom.id R A) (g.restrictScalars R) x) =
-      map (AlgHom.id S (S ⊗[R] A)) g (insertBaseChangeLeft R S A T x) := by
+/-- Insertion of intermediate scalars commutes with maps in both factors. -/
+theorem insertBaseChangeLeft_map (f : A →ₐ[R] B) (g : T →ₐ[S] U) (x : A ⊗[R] T) :
+    insertBaseChangeLeft R S B U (map f (g.restrictScalars R) x) =
+      map (map (AlgHom.id S S) f) g (insertBaseChangeLeft R S A T x) := by
   induction x using _root_.TensorProduct.inductionOn with
   | tmul a t => simp
   | add x y hx hy => simp only [map_add, hx, hy]
@@ -90,8 +90,8 @@ theorem insertBaseChangeLeft_map (g : T →ₐ[S] U) (x : A ⊗[R] T) :
 `f` be a map between the scalar extensions of `A` and `B` to `S`. Through the comparison, `f ⊗ id`
 becomes a map from `A ⊗[R] T` to `B ⊗[R] T`, and similarly for `U`. Then `id ⊗ s` intertwines the
 map of `f` for `T` with the map of the conjugate `σ • f (σ⁻¹ • x)` for `U`. -/
-theorem insertBaseChangeLeft_symm_map_scalarConj {B : Type*} [Semiring B] [Algebra R B]
-    (σ : S ≃ₐ[R] S) (f : S ⊗[R] A →ₐ[S] S ⊗[R] B) (s : T →ₐ[R] U)
+theorem insertBaseChangeLeft_symm_map_scalarConj (σ : S ≃ₐ[R] S)
+    (f : S ⊗[R] A →ₐ[S] S ⊗[R] B) (s : T →ₐ[R] U)
     (hs : ∀ (r : S) (t : T), s (r • t) = σ r • s t) (x : A ⊗[R] T) :
     (insertBaseChangeLeft R S B U).symm (map (f.scalarConj σ) (AlgHom.id S U)
         (insertBaseChangeLeft R S A U (map (AlgHom.id R A) s x))) =
@@ -146,9 +146,11 @@ theorem congrInsertBaseChangeLeft_map {B U U' : Type*} [Semiring B] [Algebra R B
     (hgh : ∀ t, g (e t) = e' (h t)) (x : A ⊗[R] T') :
     congrInsertBaseChangeLeft S B e' (map f h x) =
       map (map (.id S S) f) g (congrInsertBaseChangeLeft S A e x) := by
-  induction x using _root_.TensorProduct.inductionOn with
-  | tmul a t => simp [hgh]
-  | add x y hx hy => simp only [map_add, hx, hy]
+  have h' : (g.restrictScalars R).comp (e : T' →ₐ[R] T) = (e' : U' →ₐ[R] U).comp h :=
+    AlgHom.ext hgh
+  simp only [congrInsertBaseChangeLeft, AlgEquiv.trans_apply, congr_apply,
+    AlgEquiv.refl_toAlgHom, ← insertBaseChangeLeft_map, ← AlgHom.comp_apply, ← map_comp, h',
+    AlgHom.comp_id, AlgHom.id_comp]
 
 end Congr
 
