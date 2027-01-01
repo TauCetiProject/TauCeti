@@ -28,13 +28,64 @@ read a right module over the double opposite `Aᵐᵒᵖᵐᵒᵖ` as a right mo
 
 * `TauCeti.UngradedAInfinityRightModule.restrictScalars`: the restriction of an ungraded `A∞`
   right module along an algebra homomorphism intertwining the differentials.
+
+## Main results
+
+* `TauCeti.ungradedStasheffDiff_compLinearMap`, `TauCeti.ungradedStasheffMul_compLinearMap`: the
+  differential and product terms of the relations of a family read along an algebra homomorphism.
+* `TauCeti.conj_conj_opLinearEquiv_opOp`: `AlgEquiv.opOp` intertwines a differential of `A` with
+  the one it induces on `Aᵐᵒᵖᵐᵒᵖ`.
+* `TauCeti.UngradedAInfinityRightModule.IsStrictlyUnital.restrictScalars`: the restriction of a
+  strictly unital module is strictly unital.
 -/
 
 public section
 
-open Finset
+open Finset MulOpposite
 
 namespace TauCeti
+
+section Terms
+
+variable {R A A' V : Type*} [CommRing R] [Ring A] [Algebra R A] [Ring A'] [Algebra R A']
+  [AddCommGroup V] [Module R V]
+  (F : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A') V) (e : A →ₐ[R] A')
+
+/-- The differential terms of a family of multilinear maps read along an algebra homomorphism `e`
+intertwining `d` and `d'` are those of the family on the images of the inputs. -/
+theorem ungradedStasheffDiff_compLinearMap {d : A →ₗ[R] A} {d' : A' →ₗ[R] A'}
+    (he : ∀ a, d' (e a) = e (d a)) (n : ℕ) (a : Fin n → A) :
+    ungradedStasheffDiff (fun n => (F n).compLinearMap fun _ => e.toLinearMap) d n a =
+      ungradedStasheffDiff F d' n fun l => e (a l) := by
+  simp only [ungradedStasheffDiff_def, MultilinearMap.compLinearMap_apply,
+    AlgHom.toLinearMap_apply]
+  refine sum_congr rfl fun l _ => ?_
+  rw [← Function.comp_def e, Function.comp_update, ← Function.comp_def e, he]
+
+/-- The product terms of a family of multilinear maps read along an algebra homomorphism `e` are
+those of the family on the images of the inputs. -/
+theorem ungradedStasheffMul_compLinearMap (n : ℕ) (a : Fin n → A) :
+    ungradedStasheffMul (fun n => (F n).compLinearMap fun _ => e.toLinearMap) n a =
+      ungradedStasheffMul F n fun l => e (a l) := by
+  cases n with
+  | zero => simp
+  | succ n =>
+    simp only [ungradedStasheffMul_succ, MultilinearMap.compLinearMap_apply,
+      AlgHom.toLinearMap_apply]
+    refine sum_congr rfl fun l _ => ?_
+    rw [← Function.comp_def e, Fin.comp_contractNth _ _ (map_mul e), ← Function.comp_def e]
+
+end Terms
+
+/-- The differential `op ∘ (op ∘ d ∘ unop) ∘ unop` of `Aᵐᵒᵖᵐᵒᵖ` is `d` read through
+`AlgEquiv.opOp`: a right module over the double opposite of `(A, d)` restricts along
+`AlgEquiv.opOp` to a right module over `(A, d)`. -/
+theorem conj_conj_opLinearEquiv_opOp {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
+    (d : A →ₗ[R] A) (a : A) :
+    (opLinearEquiv R).conj ((opLinearEquiv R).conj d) ((AlgEquiv.opOp R A).toAlgHom a) =
+      (AlgEquiv.opOp R A).toAlgHom (d a) := by
+  simp only [LinearEquiv.conj_apply_apply, AlgEquiv.coe_toAlgHom, AlgEquiv.opOp_apply,
+    coe_opLinearEquiv_symm, coe_opLinearEquiv, unop_op]
 
 namespace UngradedAInfinityRightModule
 
@@ -51,26 +102,11 @@ noncomputable def restrictScalars (he : ∀ a, d' (e a) = e (d a)) :
   stasheff n a m := by
     -- Each term of the relation on `a` is the corresponding term of the relation of `M` on `e ∘ a`.
     have hcomp : ungradedStasheffComp (fun n => (Mm.act n).compLinearMap fun _ => e.toLinearMap) n
-        a m = ungradedStasheffComp Mm.act n (e ∘ a) m := by
+        a m = ungradedStasheffComp Mm.act n (fun l => e (a l)) m := by
       simp only [ungradedStasheffComp_def, MultilinearMap.compLinearMap_apply,
-        AlgHom.toLinearMap_apply, Function.comp_apply]
-    have hdiff : ungradedStasheffDiff (fun n => (Mm.act n).compLinearMap fun _ => e.toLinearMap) d
-        n a = ungradedStasheffDiff Mm.act d' n (e ∘ a) := by
-      simp only [ungradedStasheffDiff_def, MultilinearMap.compLinearMap_apply,
         AlgHom.toLinearMap_apply]
-      refine sum_congr rfl fun l _ => ?_
-      rw [← Function.comp_def e, Function.comp_update, Function.comp_apply, he]
-    have hmul : ungradedStasheffMul (fun n => (Mm.act n).compLinearMap fun _ => e.toLinearMap) n
-        a = ungradedStasheffMul Mm.act n (e ∘ a) := by
-      cases n with
-      | zero => simp
-      | succ n =>
-        simp only [ungradedStasheffMul_succ, MultilinearMap.compLinearMap_apply,
-          AlgHom.toLinearMap_apply]
-        refine sum_congr rfl fun l _ => ?_
-        rw [← Function.comp_def e, Fin.comp_contractNth _ _ (map_mul e)]
-    rw [hcomp, hdiff, hmul]
-    exact Mm.stasheff n (e ∘ a) m
+    rw [hcomp, ungradedStasheffDiff_compLinearMap Mm.act e he, ungradedStasheffMul_compLinearMap]
+    exact Mm.stasheff n (fun l => e (a l)) m
 
 /-- The operation `m_{n+1}(·, a₁, …, aₙ)` of the restriction is the operation
 `m_{n+1}(·, e a₁, …, e aₙ)` of `M`. -/
@@ -78,6 +114,15 @@ noncomputable def restrictScalars (he : ∀ a, d' (e a) = e (d a)) :
 theorem restrictScalars_act (he : ∀ a, d' (e a) = e (d a)) (n : ℕ) (a : Fin n → A) :
     (Mm.restrictScalars e he).act n a = Mm.act n fun l => e (a l) :=
   (rfl)
+
+/-- The restriction along `e` of a module strictly unital for the images `e (ι s)` is strictly
+unital for `ι`. -/
+theorem IsStrictlyUnital.restrictScalars {Mm : UngradedAInfinityRightModule d' M}
+    {e : A →ₐ[R] A'} {S : Type*} {ι : S → A} (hMm : Mm.IsStrictlyUnital fun s => e (ι s))
+    (he : ∀ a, d' (e a) = e (d a)) : (Mm.restrictScalars e he).IsStrictlyUnital ι :=
+  (isStrictlyUnital_iff _).2 fun n hn a i s hi => by
+    rw [restrictScalars_act]
+    exact hMm.act_eq_zero hn (i := i) (s := s) (by rw [hi])
 
 end UngradedAInfinityRightModule
 
