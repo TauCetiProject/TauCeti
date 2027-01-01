@@ -60,6 +60,7 @@ topological groups `G(𝔸_K)^1 × A_G(ℝ)^0 ≃ G(𝔸_K)`.
   `G(𝔸_K)^1 × A_G(ℝ)^0 ≃ₜ* G(𝔸_K)`.
 * `TauCeti.AdelicPoints.normOneProdRealCharacterSpaceEquiv`: the same decomposition with `A_G(ℝ)^0`
   parametrized by `a_G`.
+* `TauCeti.AdelicPoints.normOneProj`: the projection of `G(𝔸_K)` to `G(𝔸_K)^1` along `A_G(ℝ)^0`.
 
 ## References
 
@@ -472,5 +473,43 @@ theorem coe_normOneProdRealCharacterSpaceEquiv_symm_apply_fst (x : AdelicPoints 
     (((normOneProdRealCharacterSpaceEquiv hH).symm x).1 : AdelicPoints (𝓞 K) K H) =
       x * (splitComponentSection hH (harishChandra K H x))⁻¹ := by
   simp [normOneProdRealCharacterSpaceEquiv, ContinuousMulEquiv.symm_trans_apply]
+
+/-- The projection of `G(𝔸_K)` to `G(𝔸_K)^1` along `A_G(ℝ)^0`. -/
+def normOneProj : AdelicPoints (𝓞 K) K H →* normOne K H :=
+  (MonoidHom.fst _ _).comp (normOneProdRealCharacterSpaceEquiv hH).symm.toMulEquiv.toMonoidHom
+
+theorem normOneProj_apply (x : AdelicPoints (𝓞 K) K H) :
+    normOneProj hH x = ((normOneProdRealCharacterSpaceEquiv hH).symm x).1 :=
+  (rfl)
+
+/-- The projection of `x` to `G(𝔸_K)^1` is `x` times the inverse of the value of the section at
+`H_G(x)`. -/
+@[simp]
+theorem coe_normOneProj (x : AdelicPoints (𝓞 K) K H) :
+    (normOneProj hH x : AdelicPoints (𝓞 K) K H) =
+      x * (splitComponentSection hH (harishChandra K H x))⁻¹ := by
+  rw [normOneProj_apply, coe_normOneProdRealCharacterSpaceEquiv_symm_apply_fst]
+
+/-- The projection to `G(𝔸_K)^1` is the identity on `G(𝔸_K)^1`. -/
+@[simp]
+theorem normOneProj_coe (x : normOne K H) : normOneProj hH x = x := by
+  have hx : harishChandra K H x = 1 := by
+    rw [← MonoidHom.mem_ker, ker_harishChandra]
+    exact x.property
+  refine Subtype.ext ?_
+  rw [coe_normOneProj, hx, map_one, inv_one, mul_one]
+
+/-- The kernel of the projection to `G(𝔸_K)^1` is the split component `A_G(ℝ)^0`. -/
+@[simp]
+theorem ker_normOneProj : (normOneProj hH).ker = splitComponent H := by
+  ext x
+  rw [MonoidHom.mem_ker, Subtype.ext_iff, coe_normOneProj, OneMemClass.coe_one, mul_inv_eq_one]
+  exact ⟨fun h ↦ h ▸ splitComponentSection_mem hH _,
+    fun h ↦ (splitComponentSection_harishChandra hH h).symm⟩
+
+/-- The projection to `G(𝔸_K)^1` is a quotient map; in particular it is continuous and
+surjective. -/
+theorem isQuotientMap_normOneProj : Topology.IsQuotientMap (normOneProj hH) :=
+  isQuotientMap_fst.comp (normOneProdRealCharacterSpaceEquiv hH).symm.toHomeomorph.isQuotientMap
 
 end TauCeti.AdelicPoints

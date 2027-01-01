@@ -51,7 +51,8 @@ Every nonzero finite right invariant measure on `Γ \ G` is the quotient measure
 * `MeasureTheory.Measure.integral_quotientMeasure_count_tsum`,
   `Subgroup.integral_quotientMeasure_count_tsum`: the unfolding formula on `H \ X` and on `Γ \ G`.
 * `MeasureTheory.Measure.quotientMeasure_count_image_mk`, `Subgroup.quotientMeasure_count_image_mk`:
-  a measurable set that embeds in `H \ X` or in `Γ \ G` has the same measure as its image.
+  a measurable set whose translates by the elements of `H` are pairwise disjoint has the same
+  measure as its image in `H \ X`; for `Γ \ G` it is enough that the set embeds in the quotient.
 * `Subgroup.quotientMeasure_count_count_singleton`: for a subgroup of a countable group, both with
   counting measure, every right coset has mass `1`.
 * `Subgroup.exists_smulInvariantMeasure_isFiniteMeasure_ne_zero`: if `Γ \ G` is compact, it carries
@@ -125,13 +126,14 @@ theorem integral_quotientMeasure_count_tsum [SFinite μ]
   exact integral_congr_ae ((ae_integrable_smul_out hμ hf).mono fun q hq ↦
     (integral_count_eq_tsum hq).symm)
 
-/-- **The quotient measure of an embedded set**: for a countable group `H` with counting measure and
-an `H`-invariant measure `μ` on `X`, a measurable set `A` no point of which is moved to a point of
-`A` by a nontrivial element of `H` has the same measure as its image in `H \ X`. -/
-@[to_additive /-- **The quotient measure of an embedded set**: for a countable additive group `H`
-with counting measure and an `H`-invariant measure `μ` on `X`, a measurable set `A` no point of
-which is moved to a point of `A` by a nonzero element of `H` has the same measure as its image in
-`H \ X`. -/]
+/-- **The quotient measure of a set with disjoint translates**: for a countable group `H` with
+counting measure and an `H`-invariant measure `μ` on `X`, a measurable set `A` no point of which is
+moved to a point of `A` by a nontrivial element of `H` has the same measure as its image in
+`H \ X`. -/
+@[to_additive /-- **The quotient measure of a set with disjoint translates**: for a countable
+additive group `H` with counting measure and an `H`-invariant measure `μ` on `X`, a measurable set
+`A` no point of which is moved to a point of `A` by a nonzero element of `H` has the same measure as
+its image in `H \ X`. -/]
 theorem quotientMeasure_count_image_mk {A : Set X} (hA : MeasurableSet A)
     (h : ∀ x ∈ A, ∀ g : H, g • x ∈ A → g = 1) :
     (count : Measure H).quotientMeasure μ (Quotient.mk (orbitRel H X) '' A) = μ A := by

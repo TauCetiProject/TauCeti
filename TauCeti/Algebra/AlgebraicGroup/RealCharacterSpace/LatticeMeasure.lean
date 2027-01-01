@@ -8,10 +8,12 @@ module
 public import Mathlib.MeasureTheory.Group.FundamentalDomain
 public import Mathlib.MeasureTheory.Measure.Haar.Basic
 public import TauCeti.Algebra.AlgebraicGroup.RealCharacterSpace.Basic
-import Mathlib.Algebra.Module.PID
-import Mathlib.MeasureTheory.Measure.Haar.OfBasis
-import Mathlib.MeasureTheory.Measure.Haar.Unique
+import Mathlib.Algebra.Module.ZLattice.Basic
+import TauCeti.Algebra.Module.Torsion.Free.Quotient
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Trivial
+import TauCeti.MeasureTheory.Measure.Dirac
+import TauCeti.MeasureTheory.Measure.Haar.Unique
+import TauCeti.Topology.Algebra.Module.ModuleTopology
 
 /-!
 # The Haar measure on the real vector space of rational characters
@@ -27,14 +29,14 @@ gives coordinates on `a_G`, in which the lattice is the group of integral vector
 
 ## Main declarations
 
-* `TauCeti.RealCharacterSpace.integralLattice`: the lattice `Hom_ℤ(X*_k(G), ℤ)` in `a_G`.
+* `TauCeti.RealCharacterSpace.integralLattice`: the lattice `Hom_ℤ(X*_k(G), ℤ)` in `a_G`. It is
+  countable and has a fundamental domain.
 * `TauCeti.RealCharacterSpace.latticeMeasure`: the Haar measure on `a_G`.
-* `TauCeti.RealCharacterSpace.latticeMeasure_eq_one_of_isAddFundamentalDomain`: fundamental domains
-  of the lattice have measure one.
-* `TauCeti.RealCharacterSpace.eq_latticeMeasure_of_isAddFundamentalDomain`: this determines the Haar
-  measure.
-* `TauCeti.RealCharacterSpace.latticeMeasure_eq_dirac`: if `G` has no nontrivial character, the
-  measure is the point mass on `a_G = 0`.
+* `MeasureTheory.IsAddFundamentalDomain.latticeMeasure_eq_one`: fundamental domains of the lattice
+  have measure one.
+* `MeasureTheory.IsAddFundamentalDomain.eq_latticeMeasure`: this determines the Haar measure.
+* `TauCeti.RealCharacterSpace.latticeMeasure_eq_dirac`: if `G` has only finitely many characters,
+  the measure is the point mass on `a_G = 0`.
 
 ## References
 
@@ -49,7 +51,9 @@ open MeasureTheory Module Set
 
 namespace TauCeti.RealCharacterSpace
 
-variable (k H : Type*) [CommSemiring k] [CommSemiring H] [HopfAlgebra k H]
+section Lattice
+
+variable (k H : Type*) [CommSemiring k] [Semiring H] [HopfAlgebra k H]
 
 /-- The **integral lattice** `Hom_ℤ(X*_k(G), ℤ)` in `a_G`: the elements that take integral values at
 all characters. -/
@@ -74,10 +78,9 @@ instance : MeasurableSpace (RealCharacterSpace k H) := borel _
 
 instance : BorelSpace (RealCharacterSpace k H) := ⟨rfl⟩
 
-/-- The topology of `a_G` is Hausdorff, as the characters separate the points. -/
-instance : T2Space (RealCharacterSpace k H) :=
-  .of_injective_continuous (f := fun a (χ : GroupLike k H) ↦ a χ) DFunLike.coe_injective
-    (continuous_pi continuous_apply)
+end Lattice
+
+variable (k H : Type*) [CommSemiring k] [CommSemiring H] [HopfAlgebra k H]
 
 /-! ### Coordinates -/
 
@@ -87,83 +90,51 @@ section Coordinates
 private abbrev CharactersModTorsion : Type _ :=
   Additive (GroupLike k H) ⧸ Submodule.torsion ℤ (Additive (GroupLike k H))
 
-variable {k H}
+variable {k H} {ι : Type*}
 
-/-- An element of `a_G` as a homomorphism on the characters modulo torsion. -/
-private def torsionFreeLift (a : RealCharacterSpace k H) :
-    CharactersModTorsion k H →ₗ[ℤ] ℝ :=
-  Submodule.liftQ _ (linearEquiv k H a).toIntLinearMap fun χ hχ ↦ by
-    obtain ⟨n, hn⟩ := (Submodule.mem_torsion_iff χ).1 hχ
-    have h := congrArg (linearEquiv k H a) hn
-    rw [Submonoid.smul_def, map_zsmul, map_zero] at h
-    exact (smul_eq_zero.1 h).resolve_left (nonZeroDivisors.coe_ne_zero n)
+/-- The elements of `a_G` are the homomorphisms to `ℝ` from the characters modulo torsion. -/
+private def modTorsionEquiv : (CharactersModTorsion k H →ₗ[ℤ] ℝ) ≃ₗ[ℝ] RealCharacterSpace k H :=
+  (LinearEquiv.ofBijective ((Submodule.torsion ℤ (Additive (GroupLike k H))).mkQ.lcomp ℝ ℝ)
+    bijective_lcomp_mkQ_torsion).trans
+      ((addMonoidHomLequivInt ℝ).symm.trans (linearEquiv k H).symm)
 
-private theorem torsionFreeLift_mk (a : RealCharacterSpace k H) (χ : Additive (GroupLike k H)) :
-    torsionFreeLift a (Submodule.Quotient.mk χ) = a χ.toMul :=
-  (Submodule.liftQ_apply _ _ _).trans (linearEquiv_apply a χ.toMul)
-
-/-- The coordinates on `a_G` given by a basis of the characters modulo torsion. -/
-private def coordEquiv {ι : Type*} (b : Basis ι ℤ (CharactersModTorsion k H)) :
-    RealCharacterSpace k H ≃ₗ[ℝ] (ι → ℝ) where
-  toFun a i := torsionFreeLift a (b i)
-  invFun v := (linearEquiv k H).symm ((b.constr ℤ v) ∘ₗ Submodule.mkQ _).toAddMonoidHom
-  map_add' a a' := by
-    have h : torsionFreeLift (a + a') = torsionFreeLift a + torsionFreeLift a' :=
-      Submodule.linearMap_qext _ <| LinearMap.ext fun χ ↦ by simp [torsionFreeLift_mk]
-    ext i
-    simp [h]
-  map_smul' c a := by
-    have h : torsionFreeLift (c • a) = c • torsionFreeLift a :=
-      Submodule.linearMap_qext _ <| LinearMap.ext fun χ ↦ by simp [torsionFreeLift_mk]
-    ext i
-    simp [h]
-  left_inv a := ext fun χ ↦ by
-    have h : b.constr ℤ (fun i ↦ torsionFreeLift a (b i)) = torsionFreeLift a :=
-      b.ext fun i ↦ by rw [b.constr_basis]
-    simp [h, torsionFreeLift_mk]
-  right_inv v := funext fun i ↦ by
-    have h : torsionFreeLift ((linearEquiv k H).symm
-        ((b.constr ℤ v) ∘ₗ Submodule.mkQ _).toAddMonoidHom) = b.constr ℤ v :=
-      Submodule.linearMap_qext _ <| LinearMap.ext fun χ ↦ by simp [torsionFreeLift_mk]
-    simp [h]
-
-private theorem coordEquiv_apply {ι : Type*} (b : Basis ι ℤ (CharactersModTorsion k H))
-    (a : RealCharacterSpace k H) (i : ι) : coordEquiv b a i = torsionFreeLift a (b i) :=
+private theorem modTorsionEquiv_apply (f : CharactersModTorsion k H →ₗ[ℤ] ℝ) (χ : GroupLike k H) :
+    modTorsionEquiv f χ = f (Submodule.Quotient.mk (.ofMul χ)) := by
+  rw [modTorsionEquiv, LinearEquiv.trans_apply, LinearEquiv.trans_apply, linearEquiv_symm_apply]
   rfl
 
-private theorem mem_integralLattice_iff_coordEquiv {ι : Type*}
-    (b : Basis ι ℤ (CharactersModTorsion k H)) {a : RealCharacterSpace k H} :
-    a ∈ integralLattice k H ↔ ∀ i, ∃ n : ℤ, coordEquiv b a i = n := by
-  refine ⟨fun h i ↦ ?_, fun h χ ↦ ?_⟩
-  · rw [coordEquiv_apply]
-    induction b i using Submodule.Quotient.induction_on with
-    | _ χ => simpa only [torsionFreeLift_mk] using h χ.toMul
-  choose n hn using h
-  have h0 : torsionFreeLift a = (Int.castAddHom ℝ).toIntLinearMap ∘ₗ b.constr ℤ n :=
-    b.ext fun i ↦ by simp [← coordEquiv_apply, hn]
-  exact ⟨b.constr ℤ n (Submodule.Quotient.mk (.ofMul χ)), by
-    simpa [torsionFreeLift_mk] using
-      LinearMap.congr_fun h0 (Submodule.Quotient.mk (.ofMul χ))⟩
+/-- The coordinates on `a_G` given by a basis of the characters modulo torsion: the values at the
+basis. -/
+private def coordEquiv (b : Basis ι ℤ (CharactersModTorsion k H)) :
+    RealCharacterSpace k H ≃ₗ[ℝ] (ι → ℝ) :=
+  ((b.constr ℝ).trans modTorsionEquiv).symm
 
-/-- The unit cube in the coordinates of a basis is a fundamental domain for the integral lattice. -/
-private theorem isAddFundamentalDomain_coordEquiv {ι : Type*} [Finite ι]
-    (b : Basis ι ℤ (CharactersModTorsion k H)) (μ : Measure (RealCharacterSpace k H)) :
-    IsAddFundamentalDomain (integralLattice k H)
-      (coordEquiv b ⁻¹' univ.pi fun _ ↦ Ico (0 : ℝ) 1) μ := by
-  have hc : Continuous (coordEquiv b) := IsModuleTopology.continuous_of_linearMap _
-  refine .mk' ((MeasurableSet.univ_pi fun _ ↦ measurableSet_Ico).preimage
-    hc.measurable).nullMeasurableSet fun a ↦ ?_
-  refine ⟨⟨(coordEquiv b).symm fun i ↦ ((-⌊coordEquiv b a i⌋ : ℤ) : ℝ),
-    (mem_integralLattice_iff_coordEquiv b).2 fun i ↦ ⟨-⌊coordEquiv b a i⌋, by
-      rw [LinearEquiv.apply_symm_apply]⟩⟩, fun i _ ↦ ?_, fun l hl ↦ Subtype.ext ?_⟩
-  · simp [AddSubgroup.vadd_def, ← sub_eq_neg_add, Int.fract_nonneg, Int.fract_lt_one]
-  · refine (coordEquiv b).injective (funext fun i ↦ ?_)
-    obtain ⟨n, hn⟩ := (mem_integralLattice_iff_coordEquiv b).1 l.property i
-    have h := hl i (mem_univ i)
-    rw [AddSubgroup.vadd_def, vadd_eq_add, map_add, Pi.add_apply, hn] at h
-    rw [LinearEquiv.apply_symm_apply, hn, Int.cast_inj, eq_neg_iff_add_eq_zero,
-      ← Int.floor_intCast_add, Int.floor_eq_zero_iff]
-    exact h
+/-- The pairing of `a` with a character, in terms of the coordinates of `a`. -/
+private theorem constr_coordEquiv_mk (b : Basis ι ℤ (CharactersModTorsion k H))
+    (a : RealCharacterSpace k H) (χ : GroupLike k H) :
+    b.constr ℝ (coordEquiv b a) (Submodule.Quotient.mk (.ofMul χ)) = a χ := by
+  rw [← modTorsionEquiv_apply, ← LinearEquiv.trans_apply, coordEquiv, LinearEquiv.apply_symm_apply]
+
+/-- In coordinates, the integral lattice is the group of integral vectors. -/
+private theorem mem_integralLattice_iff_coordEquiv [Finite ι]
+    (b : Basis ι ℤ (CharactersModTorsion k H)) {a : RealCharacterSpace k H} :
+    a ∈ integralLattice k H ↔
+      coordEquiv b a ∈ (Submodule.span ℤ (range (Pi.basisFun ℝ ι))).toAddSubgroup := by
+  rw [Submodule.mem_toAddSubgroup, Basis.mem_span_iff_repr_mem]
+  refine ⟨fun h i ↦ ?_, fun h χ ↦ ?_⟩
+  · obtain ⟨χ, hχ⟩ := Submodule.Quotient.mk_surjective _ (b i)
+    obtain ⟨n, hn⟩ := h χ.toMul
+    exact ⟨n, by simp [← hn, ← constr_coordEquiv_mk b, hχ]⟩
+  · choose n hn using h
+    have h0 : b.constr ℝ (coordEquiv b a) = (Int.castAddHom ℝ).toIntLinearMap ∘ₗ b.constr ℤ n :=
+      b.ext fun i ↦ by simpa using (hn i).symm
+    exact ⟨b.constr ℤ n (Submodule.Quotient.mk (.ofMul χ)),
+      (constr_coordEquiv_mk b a χ).symm.trans (LinearMap.congr_fun h0 _)⟩
+
+/-- The coordinates identify the integral lattice with the group of integral vectors. -/
+private def integralLatticeEquiv [Finite ι] (b : Basis ι ℤ (CharactersModTorsion k H)) :
+    integralLattice k H ≃ (Submodule.span ℤ (range (Pi.basisFun ℝ ι))).toAddSubgroup :=
+  (coordEquiv b).toEquiv.subtypeEquiv fun _ ↦ mem_integralLattice_iff_coordEquiv b
 
 end Coordinates
 
@@ -175,37 +146,42 @@ private instance : Module.Finite ℤ (CharactersModTorsion k H) :=
   have : Module.Finite ℤ (Additive (GroupLike k H)) := Module.Finite.iff_addGroup_fg.2 inferInstance
   inferInstance
 
-/-- The integral lattice is countable. -/
-instance countable_integralLattice : Countable (integralLattice k H) := by
-  let b := Free.chooseBasis ℤ (CharactersModTorsion k H)
-  choose n hn using fun (l : integralLattice k H) ↦
-    (mem_integralLattice_iff_coordEquiv b).1 l.property
-  refine Function.Injective.countable (f := n) fun l l' h ↦ Subtype.ext <|
-    (coordEquiv b).injective (funext fun i ↦ ?_)
-  rw [hn, hn, h]
-
 /-- The coordinates on `a_G` given by the chosen basis of the characters modulo torsion. -/
 private def coordCLE :
-    RealCharacterSpace k H ≃L[ℝ] (Free.ChooseBasisIndex ℤ (CharactersModTorsion k H) → ℝ) where
-  toLinearEquiv := coordEquiv (Free.chooseBasis ℤ _)
-  continuous_toFun := IsModuleTopology.continuous_of_linearMap
-    (coordEquiv (Free.chooseBasis ℤ (CharactersModTorsion k H))).toLinearMap
-  continuous_invFun := IsModuleTopology.continuous_of_linearMap
-    (coordEquiv (Free.chooseBasis ℤ (CharactersModTorsion k H))).symm.toLinearMap
+    RealCharacterSpace k H ≃L[ℝ] (Free.ChooseBasisIndex ℤ (CharactersModTorsion k H) → ℝ) :=
+  (coordEquiv (Free.chooseBasis ℤ (CharactersModTorsion k H)))
+    |>.toContinuousLinearEquivOfIsModuleTopology
 
-private theorem coe_coordCLE :
-    ⇑(coordCLE k H) = coordEquiv (Free.chooseBasis ℤ (CharactersModTorsion k H)) :=
-  rfl
+/-- The integral lattice is countable. -/
+instance countable_integralLattice : Countable (integralLattice k H) :=
+  have : Countable (Submodule.span ℤ (range (Pi.basisFun ℝ
+    (Free.ChooseBasisIndex ℤ (CharactersModTorsion k H))))).toAddSubgroup :=
+    inferInstanceAs (Countable (Submodule.span ℤ _))
+  (integralLatticeEquiv (Free.chooseBasis ℤ (CharactersModTorsion k H))).injective.countable
 
-instance : LocallyCompactSpace (RealCharacterSpace k H) :=
-  (coordCLE k H).toHomeomorph.isClosedEmbedding.locallyCompactSpace
+/-- The unit cube in the chosen coordinates is a fundamental domain for the integral lattice. -/
+private theorem isAddFundamentalDomain_coordCLE (μ : Measure (RealCharacterSpace k H)) :
+    IsAddFundamentalDomain (integralLattice k H)
+      (coordCLE k H ⁻¹' ZSpan.fundamentalDomain (Pi.basisFun ℝ _)) μ := by
+  let e := integralLatticeEquiv (Free.chooseBasis ℤ (CharactersModTorsion k H))
+  have h := ZSpan.isAddFundamentalDomain' (Pi.basisFun ℝ
+    (Free.ChooseBasisIndex ℤ (CharactersModTorsion k H))) (μ.map (coordCLE k H))
+  refine h.preimage_of_equiv (f := coordCLE k H) (e := e.symm)
+    ((coordCLE k H).continuous.measurable.measurePreserving μ).quasiMeasurePreserving
+    e.symm.bijective fun v a ↦ ?_
+  have hv : coordCLE k H (e.symm v) = v := by
+    rw [coordCLE, LinearEquiv.coe_toContinuousLinearEquivOfIsModuleTopology]
+    exact congrArg Subtype.val (e.apply_symm_apply v)
+  simp only [AddSubgroup.vadd_def, vadd_eq_add, map_add, hv]
 
-instance : SecondCountableTopology (RealCharacterSpace k H) :=
-  (coordCLE k H).toHomeomorph.isEmbedding.secondCountableTopology
+/-- The integral lattice has a fundamental domain in `a_G`. -/
+instance hasAddFundamentalDomain_integralLattice (μ : Measure (RealCharacterSpace k H)) :
+    HasAddFundamentalDomain (integralLattice k H) (RealCharacterSpace k H) μ :=
+  ⟨_, isAddFundamentalDomain_coordCLE k H μ⟩
 
 /-- The **Haar measure on `a_G`** for which the fundamental domains of the lattice
 `Hom_ℤ(X*_k(G), ℤ)` have measure one
-(`TauCeti.RealCharacterSpace.latticeMeasure_eq_one_of_isAddFundamentalDomain`). -/
+(`MeasureTheory.IsAddFundamentalDomain.latticeMeasure_eq_one`). -/
 def latticeMeasure : Measure (RealCharacterSpace k H) :=
   (volume : Measure (Free.ChooseBasisIndex ℤ (CharactersModTorsion k H) → ℝ)).map
     (coordCLE k H).symm
@@ -217,41 +193,50 @@ variable {k H}
 
 /-- **The normalization of the Haar measure on `a_G`**: every fundamental domain of the lattice
 `Hom_ℤ(X*_k(G), ℤ)` has measure one. -/
-theorem latticeMeasure_eq_one_of_isAddFundamentalDomain {D : Set (RealCharacterSpace k H)}
+theorem _root_.MeasureTheory.IsAddFundamentalDomain.latticeMeasure_eq_one
+    {D : Set (RealCharacterSpace k H)}
     (hD : IsAddFundamentalDomain (integralLattice k H) D (latticeMeasure k H)) :
     latticeMeasure k H D = 1 := by
-  have hm : MeasurableSet (univ.pi fun _ : Free.ChooseBasisIndex ℤ (CharactersModTorsion k H) ↦
-    Ico (0 : ℝ) 1) := .univ_pi fun _ ↦ measurableSet_Ico
-  rw [hD.measure_eq (isAddFundamentalDomain_coordEquiv (Free.chooseBasis ℤ _) _), latticeMeasure,
-    ← coe_coordCLE, Measure.map_apply (coordCLE k H).symm.continuous.measurable
-      (hm.preimage (coordCLE k H).continuous.measurable), ← preimage_comp,
-    (coordCLE k H).self_comp_symm, preimage_id]
-  simp [Real.volume_pi_Ico]
+  have h := (coordCLE k H).symm.toHomeomorph.measurableEmbedding.map_apply volume
+    (coordCLE k H ⁻¹' ZSpan.fundamentalDomain (Pi.basisFun ℝ _))
+  rw [hD.measure_eq (isAddFundamentalDomain_coordCLE k H _), latticeMeasure]
+  refine h.trans ?_
+  rw [ContinuousLinearEquiv.coe_toHomeomorph, ← preimage_comp, (coordCLE k H).self_comp_symm,
+    preimage_id, ZSpan.fundamentalDomain_pi_basisFun, Real.volume_pi_Ico]
+  simp
 
-/-- A Haar measure on `a_G` that gives some fundamental domain of the lattice
+/-- A translation invariant measure on `a_G` that gives some fundamental domain of the lattice
 `Hom_ℤ(X*_k(G), ℤ)` measure one is the measure `latticeMeasure`. -/
-theorem eq_latticeMeasure_of_isAddFundamentalDomain {μ : Measure (RealCharacterSpace k H)}
-    [μ.IsAddHaarMeasure] {D : Set (RealCharacterSpace k H)}
+theorem _root_.MeasureTheory.IsAddFundamentalDomain.eq_latticeMeasure
+    {μ : Measure (RealCharacterSpace k H)} [μ.IsAddLeftInvariant] {D : Set (RealCharacterSpace k H)}
     (hD : IsAddFundamentalDomain (integralLattice k H) D μ) (h : μ D = 1) :
     μ = latticeMeasure k H := by
-  have hμ := Measure.isAddLeftInvariant_eq_smul μ (latticeMeasure k H)
-  have hD' := hD.mono (Measure.absolutelyContinuous_isAddHaarMeasure (latticeMeasure k H) μ)
-  rw [hμ, _root_.smul_apply, latticeMeasure_eq_one_of_isAddFundamentalDomain hD', ENNReal.smul_def,
-    smul_eq_mul, mul_one, ENNReal.coe_eq_one] at h
-  rw [hμ, h, one_smul]
-
-/-- If `G` has no nontrivial character, then `a_G` is a point, and `latticeMeasure` gives it mass
-one. -/
-theorem latticeMeasure_eq_dirac [Subsingleton (GroupLike k H)] :
-    latticeMeasure k H = Measure.dirac 0 := by
-  have : Subsingleton (RealCharacterSpace k H) :=
-    ⟨fun a b ↦ ext fun χ ↦ by rw [Subsingleton.elim χ 1, apply_one, apply_one]⟩
-  have h := latticeMeasure_eq_one_of_isAddFundamentalDomain
-    (IsAddFundamentalDomain.univ_of_subsingleton (G := integralLattice k H) (latticeMeasure k H))
-  refine Measure.ext fun s _ ↦ ?_
-  rcases Subsingleton.set_cases (p := fun s ↦ s = ∅ ∨ s = univ) (.inl rfl) (.inr rfl) s with
-    rfl | rfl <;> simp [h]
+  have hμ := (isAddFundamentalDomain_coordCLE k H μ).measure_eq hD
+  have h1 := (isAddFundamentalDomain_coordCLE k H (latticeMeasure k H)).latticeMeasure_eq_one
+  -- The unit cube has finite measure and contains a nonempty open set, so `μ` is locally finite.
+  have hU : coordCLE k H ⁻¹' (univ.pi fun _ ↦ Ioo (0 : ℝ) 1) ⊆
+      coordCLE k H ⁻¹' ZSpan.fundamentalDomain (Pi.basisFun ℝ _) := by
+    rw [ZSpan.fundamentalDomain_pi_basisFun]
+    exact preimage_mono (pi_mono fun _ _ ↦ Ioo_subset_Ico_self)
+  have : IsFiniteMeasureOnCompacts μ := ⟨fun _ hK ↦
+    measure_lt_top_of_isCompact_of_isAddLeftInvariant _
+      ((isOpen_set_pi finite_univ fun _ _ ↦ isOpen_Ioo).preimage (coordCLE k H).continuous)
+      ((univ_pi_nonempty_iff.2 fun _ ↦ nonempty_Ioo.2 one_pos).preimage (coordCLE k H).surjective)
+      (ne_top_of_le_ne_top (by simp [hμ, h]) (measure_mono hU)) hK⟩
+  exact Measure.isAddLeftInvariant_eq_of_apply_eq _ _ (by simp [h1]) (by simp [h1])
+    ((hμ.trans h).trans h1.symm)
 
 end Measure
+
+/-- If `G` has only finitely many characters, for instance only the trivial one, then `a_G` is a
+point, and `latticeMeasure` gives it mass one. -/
+theorem latticeMeasure_eq_dirac [Finite (GroupLike k H)] :
+    latticeMeasure k H = Measure.dirac 0 := by
+  have : Subsingleton (RealCharacterSpace k H) := subsingleton_of_forall_eq 0 fun a ↦
+    RealCharacterSpace.ext fun χ ↦ by
+      rw [forall_apply_eq_zero_iff.2 (isOfFinOrder_of_finite χ) a, zero_apply]
+  have : IsProbabilityMeasure (latticeMeasure k H) :=
+    ⟨(IsAddFundamentalDomain.univ_of_subsingleton _).latticeMeasure_eq_one⟩
+  exact Measure.eq_dirac_of_subsingleton _ 0
 
 end TauCeti.RealCharacterSpace

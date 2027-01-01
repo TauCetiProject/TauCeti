@@ -17,6 +17,7 @@ import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.Tactic.LinearCombination
 import TauCeti.GroupTheory.Divisible.Basic
+import TauCeti.Topology.Algebra.Module.Finite
 
 /-!
 # The real vector space of rational characters
@@ -306,6 +307,17 @@ instance [Group.FG (GroupLike k H)] : FiniteDimensional ℝ (RealCharacterSpace 
 theorem continuous_apply (χ : GroupLike k H) :
     Continuous fun a : RealCharacterSpace k H ↦ a χ :=
   IsModuleTopology.continuous_of_linearMap (pairing H χ)
+
+/-- The topology of `a_G` is Hausdorff, as the characters separate the points. -/
+instance : T2Space (RealCharacterSpace k H) :=
+  .of_injective_continuous (f := fun a (χ : GroupLike k H) ↦ a χ) DFunLike.coe_injective
+    (continuous_pi continuous_apply)
+
+instance [Group.FG (GroupLike k H)] : LocallyCompactSpace (RealCharacterSpace k H) :=
+  locallyCompactSpace_of_isModuleTopology ℝ
+
+instance [Group.FG (GroupLike k H)] : SecondCountableTopology (RealCharacterSpace k H) :=
+  secondCountableTopology_of_isModuleTopology ℝ
 
 /-- **Continuity is tested on characters.** When the group of characters `X*_k(G)` is finitely
 generated, a map into `a_G` is continuous exactly when its pairing with each character is. -/

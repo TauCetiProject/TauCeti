@@ -86,10 +86,11 @@ noncomputable def _root_.Topology.IsQuotientMap.orbitRelQuotientHomeomorphOfComa
     orbitRel.Quotient Δ G ≃ₜ orbitRel.Quotient Δ' G' :=
   have hq : IsQuotientMap (Quotient.mk (orbitRel Δ' G')) := isQuotientMap_quotient_mk'
   (hq.comp hf).orbitRelQuotientHomeomorph fun g g' ↦ by
-    rw [Function.comp_apply, Function.comp_apply, Quotient.eq, orbitRel_apply, mem_orbit_iff,
-      mem_orbit_iff]
-    simp only [← h, Subgroup.smul_def, smul_eq_mul, Subtype.exists, Subgroup.mem_comap,
-      exists_prop, ← eq_mul_inv_iff_mul_eq, exists_eq_right, map_mul, map_inv]
+    rw [Function.comp_apply, Function.comp_apply, Quotient.eq]
+    -- `QuotientGroup.rightRel` is by definition the orbit relation of left multiplication.
+    change QuotientGroup.rightRel Δ' (f g) (f g') ↔ QuotientGroup.rightRel Δ g g'
+    rw [QuotientGroup.rightRel_apply, QuotientGroup.rightRel_apply, ← h, Subgroup.mem_comap,
+      map_mul, map_inv]
 
 @[simp]
 theorem _root_.Topology.IsQuotientMap.orbitRelQuotientHomeomorphOfComapEq_mk (g : G) :

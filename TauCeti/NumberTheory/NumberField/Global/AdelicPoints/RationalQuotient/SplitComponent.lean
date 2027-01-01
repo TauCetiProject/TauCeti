@@ -18,13 +18,15 @@ Let `G = Spec H` be a connected reductive group over a number field `K`. The aut
 (`TauCeti.AdelicPoints.normOneQuotientHomeomorph`), which respects right translation by
 `G(𝔸_K)^1`.
 
-The inverse is induced by the projection `G(𝔸_K) → G(𝔸_K)^1` along `A_G(ℝ)^0`. It is a quotient
+The inverse is induced by the projection `TauCeti.AdelicPoints.normOneProj` of `G(𝔸_K)` to
+`G(𝔸_K)^1` along `A_G(ℝ)^0`. It is a quotient
 map, and the preimage of `G(K)` is `G(K) A_G(ℝ)^0`. For a central subgroup larger than `A_G(ℝ)^0`,
 such as the identity component of the centre of `G(K ⊗ ℝ)`, the two quotients differ in general.
 
 ## Main declarations
 
-* `TauCeti.AdelicPoints.rationalSplitSubgroup`: the subgroup `G(K) A_G(ℝ)^0` of `G(𝔸_K)`.
+* `TauCeti.AdelicPoints.rationalSplitSubgroup`: the subgroup `G(K) A_G(ℝ)^0` of `G(𝔸_K)`, with
+  `TauCeti.AdelicPoints.mem_rationalSplitSubgroup_iff`.
 * `TauCeti.AdelicPoints.normOneQuotientHomeomorph`: the homeomorphism
   `G(K) \ G(𝔸_K)^1 ≃ₜ G(K) A_G(ℝ)^0 \ G(𝔸_K)`.
 * `TauCeti.AdelicPoints.normOneQuotientHomeomorph_op_smul`: it is equivariant.
@@ -52,40 +54,26 @@ component. -/
 abbrev rationalSplitSubgroup : Subgroup (AdelicPoints (𝓞 K) K H) :=
   (diagonal (𝓞 K) K H).range ⊔ splitComponent H
 
-variable {H} (hH : reductiveCommHopfAlgProperty K H)
+variable {H}
 
-/-- The projection of `G(𝔸_K)` to `G(𝔸_K)^1` along `A_G(ℝ)^0`. -/
-private def normOneProj : AdelicPoints (𝓞 K) K H →* normOne K H :=
-  (MonoidHom.fst _ _).comp (normOneProdRealCharacterSpaceEquiv hH).symm.toMulEquiv.toMonoidHom
+/-- The elements of `G(K) A_G(ℝ)^0` are the products of a rational point and an element of the split
+component, as the split component is central. -/
+theorem mem_rationalSplitSubgroup_iff {x : AdelicPoints (𝓞 K) K H} :
+    x ∈ rationalSplitSubgroup H ↔
+      ∃ γ : WithConv (H →ₐ[K] K), ∃ a ∈ splitComponent H, diagonal (𝓞 K) K H γ * a = x := by
+  have : (splitComponent H).Normal := Subgroup.normal_of_le_center (splitComponent_le_center H)
+  rw [Subgroup.mem_sup_of_normal_right]
+  simp only [MonoidHom.mem_range, exists_exists_eq_and]
 
-private theorem normOneProj_apply (x : AdelicPoints (𝓞 K) K H) :
-    normOneProj hH x = ((normOneProdRealCharacterSpaceEquiv hH).symm x).1 :=
-  rfl
-
-private theorem normOneProj_coe (x : normOne K H) : normOneProj hH x = x := by
-  refine Subtype.ext ?_
-  have hx : harishChandra K H x = 1 := by
-    rw [← MonoidHom.mem_ker, ker_harishChandra]
-    exact x.property
-  rw [normOneProj_apply, coe_normOneProdRealCharacterSpaceEquiv_symm_apply_fst, hx, map_one,
-    inv_one, mul_one]
-
-private theorem isQuotientMap_normOneProj : IsQuotientMap (normOneProj hH) :=
-  isQuotientMap_fst.comp (normOneProdRealCharacterSpaceEquiv hH).symm.toHomeomorph.isQuotientMap
+variable (hH : reductiveCommHopfAlgProperty K H)
 
 private theorem comap_normOneProj :
     (rationalSubgroupOfNormOne K H).comap (normOneProj hH) = rationalSplitSubgroup H := by
-  refine le_antisymm (fun x hx ↦ ?_) (sup_le ?_ fun a ha ↦ ?_)
-  · rw [Subgroup.mem_comap, Subgroup.mem_subgroupOf, normOneProj_apply,
-      coe_normOneProdRealCharacterSpaceEquiv_symm_apply_fst] at hx
-    simpa using Subgroup.mul_mem_sup hx (splitComponentSection_mem hH (harishChandra K H x))
-  · rintro _ ⟨γ, rfl⟩
-    rw [Subgroup.mem_comap, normOneProj_coe hH ⟨_, diagonal_mem_normOne γ⟩]
-    exact ⟨γ, rfl⟩
-  · rw [Subgroup.mem_comap, Subgroup.mem_subgroupOf, normOneProj_apply,
-      coe_normOneProdRealCharacterSpaceEquiv_symm_apply_fst,
-      splitComponentSection_harishChandra hH ha, mul_inv_cancel]
-    exact one_mem _
+  have h : rationalSubgroupOfNormOne K H = (diagonal (𝓞 K) K H).range.map (normOneProj hH) := by
+    refine le_antisymm (fun x hx ↦ ⟨x, hx, normOneProj_coe hH x⟩) ?_
+    rintro _ ⟨_, ⟨γ, rfl⟩, rfl⟩
+    exact ⟨γ, congrArg Subtype.val (normOneProj_coe hH ⟨_, diagonal_mem_normOne γ⟩).symm⟩
+  rw [h, Subgroup.comap_map_eq, ker_normOneProj]
 
 /-- **Two forms of the automorphic quotient.** For a connected reductive group `G` over a number
 field `K`, the inclusion of `G(𝔸_K)^1` in `G(𝔸_K)` induces a homeomorphism
@@ -108,19 +96,18 @@ projection to the norm-one component. -/
 @[simp]
 theorem normOneQuotientHomeomorph_symm_mk (x : AdelicPoints (𝓞 K) K H) :
     (normOneQuotientHomeomorph hH).symm (Quotient.mk _ x) =
-      Quotient.mk _ ((normOneProdRealCharacterSpaceEquiv hH).symm x).1 := by
+      Quotient.mk _ (normOneProj hH x) := by
   rw [normOneQuotientHomeomorph, Homeomorph.symm_symm,
-    IsQuotientMap.orbitRelQuotientHomeomorphOfComapEq_mk, normOneProj_apply]
+    IsQuotientMap.orbitRelQuotientHomeomorphOfComapEq_mk]
 
 /-- The inverse homeomorphism `G(K) A_G(ℝ)^0 \ G(𝔸_K) ≃ₜ G(K) \ G(𝔸_K)^1` carries right translation
 by `g` to right translation by the norm-one component of `g`. -/
 theorem normOneQuotientHomeomorph_symm_op_smul (g : AdelicPoints (𝓞 K) K H)
     (q : orbitRel.Quotient (rationalSplitSubgroup H) (AdelicPoints (𝓞 K) K H)) :
     (normOneQuotientHomeomorph hH).symm (MulOpposite.op g • q) =
-      MulOpposite.op ((normOneProdRealCharacterSpaceEquiv hH).symm g).1 •
-        (normOneQuotientHomeomorph hH).symm q := by
+      MulOpposite.op (normOneProj hH g) • (normOneQuotientHomeomorph hH).symm q := by
   rw [normOneQuotientHomeomorph, Homeomorph.symm_symm,
-    IsQuotientMap.orbitRelQuotientHomeomorphOfComapEq_op_smul, normOneProj_apply]
+    IsQuotientMap.orbitRelQuotientHomeomorphOfComapEq_op_smul]
 
 /-- **Equivariance.** The homeomorphism `G(K) \ G(𝔸_K)^1 ≃ₜ G(K) A_G(ℝ)^0 \ G(𝔸_K)` respects right
 translation by the elements of `G(𝔸_K)^1`. -/
@@ -129,6 +116,6 @@ theorem normOneQuotientHomeomorph_op_smul (g : normOne K H)
     normOneQuotientHomeomorph hH (MulOpposite.op g • q) =
       MulOpposite.op (g : AdelicPoints (𝓞 K) K H) • normOneQuotientHomeomorph hH q := by
   rw [← Homeomorph.eq_symm_apply, normOneQuotientHomeomorph_symm_op_smul,
-    Homeomorph.symm_apply_apply, ← normOneProj_apply, normOneProj_coe]
+    Homeomorph.symm_apply_apply, normOneProj_coe]
 
 end TauCeti.AdelicPoints

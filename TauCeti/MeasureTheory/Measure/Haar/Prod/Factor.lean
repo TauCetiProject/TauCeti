@@ -22,7 +22,7 @@ measure. By uniqueness of Haar measure there is exactly one measure `ρ` on `G` 
 * `MeasureTheory.Measure.haarFstFactor`: the measure `ρ` on `G`.
 * `MeasureTheory.Measure.haarFstFactor_prod`: `ρ × ν = μ`.
 * `MeasureTheory.Measure.eq_haarFstFactor`: this determines `ρ`.
-* `MeasureTheory.Measure.haarFstFactor_smul`: `ρ` is linear in `μ`.
+* `MeasureTheory.Measure.haarFstFactor_smul`: scaling `μ` by `c : ℝ≥0` scales `ρ` by `c`.
 -/
 
 public section
