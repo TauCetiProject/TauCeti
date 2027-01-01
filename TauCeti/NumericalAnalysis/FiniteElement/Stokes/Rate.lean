@@ -77,7 +77,9 @@ theorem existsUnique_stokesProjection_with_error_le [IsFiniteMeasure μ]
   refine ⟨R, ⟨hR, ?_⟩, fun R' hR' ↦ ContinuousLinearMap.ext fun x ↦
     (hR'.1 x).unique hnd (hR x)⟩
   intro u w p hw hp
-  obtain ⟨hy, hv, hq⟩ := isRitzProjection_stokesForm_iff.mp (hR (u, Wkp.value (s + 1) p))
+  have hr := hR (u, Wkp.value (s + 1) p)
+  rw [Submodule.stokesSpace_def, isRitzProjection_stokesForm_iff, ← Submodule.stokesSpace_def] at hr
+  obtain ⟨hy, hv, hq⟩ := hr
   obtain ⟨hu, ⟨ph, hph, he⟩, hz⟩ := Submodule.mem_stokesSpace_iff.mp hy
   rw [← he] at hz hv
   have hcell (i) : ((T n).cell i).cellDiam ≤ σ * ((T n).cell i).cellInball := by
@@ -86,8 +88,10 @@ theorem existsUnique_stokesProjection_with_error_le [IsFiniteMeasure μ]
   dsimp only
   rw [← he]
   refine hrate (T n) (hT n) hcell (hstar n) (S n) (Q n) (hS n) (hQ n) ?_
-    u _ w p ph hw hp hu hph (Measure.mem_meanZeroL2_iff.mp hz) hv hq
-  simpa only [PiLp.norm_eq_of_L2] using htest n
+    u _ w p ph hw hp hu hph (Measure.mem_meanZeroL2_iff.mp hz) hv ?_
+  · simpa only [PiLp.norm_eq_of_L2] using htest n
+  intro q hmem hzero
+  exact hq (W1p.value q) ⟨⟨q, hmem, rfl⟩, Measure.mem_meanZeroL2_iff.mpr hzero⟩
 
 end TopologicalSpace.Opens.IsUniformStokesStable
 

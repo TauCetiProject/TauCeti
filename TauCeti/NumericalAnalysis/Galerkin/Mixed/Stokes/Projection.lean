@@ -14,11 +14,11 @@ import Mathlib.RingTheory.Finiteness.Prod
 /-!
 # The Stokes projection
 
-For a conforming velocity-pressure pair the Stokes projection preserves the momentum
-functional and the discrete divergence moments. Thus it takes a weak solution to a
-Galerkin solution with the same load. We use the Ritz projection of the full mixed
-form on the product of the zero-boundary velocity space and L². The projected
-pressure is represented by a mean-zero element of the discrete H¹ pressure space.
+The Stokes projection preserves the momentum functional on discrete velocity tests
+and the divergence moments on discrete pressure tests. Thus it takes a weak solution
+to a Galerkin solution with the same load. We characterize the Ritz projection of the
+full mixed form for any discrete pressure subspace of L². In `Submodule.stokesSpace`
+the pressure tests are the mean-zero elements of the L² image of the discrete H¹ space.
 
 The signs of the two divergence terms are opposite, so testing a pair against
 itself gives the velocity energy. Uniform Stokes stability rules out a remaining
@@ -113,29 +113,29 @@ end Submodule
 
 namespace TauCeti
 
-/-- A Ritz projection for the Stokes form is exactly a discrete pair with the
-same momentum functional and divergence moments as the given pair. -/
-theorem isRitzProjection_stokesForm_iff {S : Submodule ℝ V} {Q : Submodule ℝ H} {x y : Z} :
-    IsRitzProjection Ω.stokesForm (S.stokesSpace Q) x y ↔
-      y ∈ S.stokesSpace Q ∧
+omit [IsFiniteMeasure μ] in
+/-- A discrete pair is a Ritz projection for the Stokes form exactly when its momentum
+functional agrees with the given pair's on velocity tests with components in `S`
+and its divergence moments agree on pressure tests in `P`. -/
+theorem isRitzProjection_stokesForm_iff {S : Submodule ℝ V} {P : Submodule ℝ Y} {x y : Z} :
+    IsRitzProjection Ω.stokesForm ((Submodule.pi Set.univ fun _ : ι ↦ S).prod P) x y ↔
+      y ∈ (Submodule.pi Set.univ fun _ : ι ↦ S).prod P ∧
       (∀ v : ι → V, (∀ i, v i ∈ S) →
         ⟪G(x.1), G(v)⟫ - pair(v, x.2) = ⟪G(y.1), G(v)⟫ - pair(v, y.2)) ∧
-      (∀ q ∈ Q, (∫ t in (Ω : Set E), W1p.value q t) = 0 →
-        pair(x.1, W1p.value q) = pair(y.1, W1p.value q)) := by
+      (∀ q ∈ P, pair(x.1, q) = pair(y.1, q)) := by
   have he (z : Z) (v : ι → V) (p : Y) :
       Ω.stokesForm z (v, p) = ⟪G(z.1), G(v)⟫ - pair(v, z.2) + pair(z.1, p) := by
     rw [Opens.stokesForm_apply]
     simp only [W1p0.divergenceL_apply, W1p.inner_divergenceL]
   constructor
   · intro h
-    refine ⟨h.mem, fun v hv ↦ ?_, fun q hq hz ↦ ?_⟩
-    · have hm : (v, (0 : Y)) ∈ S.stokesSpace Q :=
-        Submodule.mem_stokesSpace_iff.mpr ⟨hv, ⟨0, Q.zero_mem, map_zero _⟩, Submodule.zero_mem _⟩
+    refine ⟨h.mem, fun v hv ↦ ?_, fun q hq ↦ ?_⟩
+    · have hm : (v, (0 : Y)) ∈ (Submodule.pi Set.univ fun _ : ι ↦ S).prod P :=
+        Submodule.mem_prod.mpr ⟨Submodule.mem_pi.mpr fun i _ ↦ hv i, P.zero_mem⟩
       simpa only [Opens.stokesForm_apply, inner_zero_left, add_zero, W1p0.divergenceL_apply,
         W1p.inner_divergenceL] using (h.apply_eq _ hm).symm
-    · have hm : ((0 : ι → V), W1p.value q) ∈ S.stokesSpace Q :=
-        Submodule.mem_stokesSpace_iff.mpr ⟨fun _ ↦ S.zero_mem, ⟨q, hq, rfl⟩,
-          Measure.mem_meanZeroL2_iff.mpr hz⟩
+    · have hm : ((0 : ι → V), q) ∈ (Submodule.pi Set.univ fun _ : ι ↦ S).prod P :=
+        Submodule.mem_prod.mpr ⟨Submodule.zero_mem _, hq⟩
       have hp := (h.apply_eq _ hm).symm
       simp only [Opens.stokesForm_apply, map_zero, inner_zero_right, PiLp.inner_apply,
         Pi.zero_apply, ZeroMemClass.coe_zero, Finset.sum_const_zero,
@@ -144,8 +144,8 @@ theorem isRitzProjection_stokesForm_iff {S : Submodule ℝ V} {Q : Submodule ℝ
   · rintro ⟨hm, hv, hp⟩
     refine ⟨hm, ?_⟩
     rintro ⟨v, p⟩ h
-    obtain ⟨hs, ⟨q, hq, rfl⟩, hz⟩ := Submodule.mem_stokesSpace_iff.mp h
-    rw [he, he, hv v hs, hp q hq (Measure.mem_meanZeroL2_iff.mp hz)]
+    obtain ⟨hs, hq⟩ := Submodule.mem_prod.mp h
+    rw [he, he, hv v (fun i ↦ Submodule.mem_pi.mp hs i (Set.mem_univ i)), hp p hq]
 
 end TauCeti
 
