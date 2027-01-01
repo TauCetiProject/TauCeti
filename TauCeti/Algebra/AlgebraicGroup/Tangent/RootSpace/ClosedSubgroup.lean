@@ -57,24 +57,7 @@ variable {R H L M : Type*} [CommRing R] [CommRing H] [CommRing L] [HopfAlgebra R
   [HopfAlgebra R L] [CommGroup M]
 variable [Module.Finite R (Bialgebra.CotangentSpace R H)]
   [Module.Projective R (Bialgebra.CotangentSpace R H)]
-
-/-- A nonzero vector of weight `α` lies in the sum of the weight spaces for the characters with the
-property `p` exactly when `α` has this property. -/
-theorem cotangentLinearEquiv_mem_map_iSup_adjointWeightSpace_iff (π : H →ₐc[R] MonoidAlgebra R M)
-    {p : M → Prop} {α : M} {x : Dual R (Bialgebra.CotangentSpace R H)}
-    (hx : x ∈ adjointWeightSpace π α) (hx₀ : x ≠ 0) :
-    cotangentLinearEquiv (R := R) (A := H) (B := R) x ∈
-        (⨆ (β) (_ : p β), adjointWeightSpace π β).map
-          (cotangentLinearEquiv (R := R) (A := H) (B := R)).toLinearMap ↔ p α := by
-  classical
-  rw [Submodule.mem_map_equiv, LinearEquiv.symm_apply_apply]
-  refine ⟨fun h ↦ by_contra fun hα ↦ hx₀ ?_,
-    fun h ↦ Submodule.mem_iSup_of_mem α (Submodule.mem_iSup_of_mem h hx)⟩
-  exact Submodule.disjoint_def.mp
-    ((isInternal_adjointWeightSpace π).submodule_iSupIndep.disjoint_biSup (y := {β | p β}) hα) x
-      hx h
-
-variable [Module.Projective R (Bialgebra.CotangentSpace R L)]
+  [Module.Projective R (Bialgebra.CotangentSpace R L)]
 
 /-- **Containment of a weight space in the Lie algebra of a closed subgroup can be tested after
 base change to one nonzero ring.** Let `φ : H → L` be the coordinate map of a closed subgroup over a
@@ -168,14 +151,14 @@ theorem mem_nontrivialAdjointWeights_liftBialgHom_iff_of_lieSubalgebra_eq {p : M
     |>.dualCotangentMap_injective_of_surjective (Bialgebra.Quotient.mkBialgHom_surjective _)
   rw [Derivation.mem_nontrivialAdjointWeights, Derivation.mem_nontrivialAdjointWeights,
     ← (Submodule.map_injective_of_injective hinj).ne_iff, Submodule.map_bot,
-    map_adjointWeightSpace_liftBialgHom, hI, and_assoc, Submodule.ne_bot_iff, Submodule.ne_bot_iff]
+    map_adjointWeightSpace_liftBialgHom, hI,
+    Submodule.comap_map_eq_of_injective (LinearEquiv.injective _), and_assoc, Submodule.ne_bot_iff,
+    Submodule.ne_bot_iff]
   refine and_congr_right fun _ ↦ ⟨?_, ?_⟩
   · rintro ⟨x, ⟨hx, hxI⟩, hx₀⟩
-    exact ⟨⟨x, hx, hx₀⟩,
-      (Derivation.cotangentLinearEquiv_mem_map_iSup_adjointWeightSpace_iff π hx hx₀).mp hxI⟩
+    exact ⟨⟨x, hx, hx₀⟩, (Derivation.mem_iSup_adjointWeightSpace_iff_of_mem hx hx₀).mp hxI⟩
   · rintro ⟨⟨x, hx, hx₀⟩, hα⟩
-    exact ⟨x, ⟨hx,
-      (Derivation.cotangentLinearEquiv_mem_map_iSup_adjointWeightSpace_iff π hx hx₀).mpr hα⟩, hx₀⟩
+    exact ⟨x, ⟨hx, (Derivation.mem_iSup_adjointWeightSpace_iff_of_mem hx hx₀).mpr hα⟩, hx₀⟩
 
 end Lift
 

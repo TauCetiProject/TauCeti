@@ -141,16 +141,11 @@ theorem isPositiveRoot_parabolicDefiningHopfIdeal_cocharacter_iff (T : SplitMaxi
     rw [← LieSubalgebra.mem_toSubmodule,
       BialgHom.lieSubalgebra_parabolicDefiningHopfIdeal_cocharacter_toSubmodule,
       Submodule.mem_map_equiv, LinearEquiv.symm_apply_apply]
-  refine ⟨fun h ↦ by_contra fun hα ↦ ?_, fun h x hx ↦
+  refine ⟨fun h ↦ ?_, fun h x hx ↦
     (hmem x).mpr (Submodule.mem_iSup_of_mem _ (Submodule.mem_iSup_of_mem h hx))⟩
   obtain ⟨x, hx, hx₀⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
     ((Derivation.mem_nontrivialAdjointWeights ..).mp hw).2
-  -- `isInternal_adjointWeightSpace` is stated with classical decidable equality of characters.
-  let _ := Classical.decEq (SplitTorus.characterGroup (ULift.{u} (Fin r)))
-  have hdisj := (Derivation.isInternal_adjointWeightSpace
-    T.coordinateMap.hom).submodule_iSupIndep.disjoint_biSup
-      (y := {χ | 0 ≤ DiagonalizableGroup.pairing χ ψ}) hα
-  exact hx₀ (Submodule.disjoint_def.mp hdisj x hx ((hmem x).mp (h x hx)))
+  exact (Derivation.mem_iSup_adjointWeightSpace_iff_of_mem hx hx₀).mp ((hmem x).mp (h x hx))
 
 variable [CharZero k]
 

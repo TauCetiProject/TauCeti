@@ -57,6 +57,8 @@ which `Φ` is read off.
   with the submodules indexed by `nontrivialAdjointWeights π` exhaust the Lie algebra.
 * `Derivation.iSup_adjointWeightSpace_eq_top_iff`: a sum of weight submodules over a predicate is
   the whole Lie algebra exactly when the weight submodules off the predicate vanish.
+* `Derivation.mem_iSup_adjointWeightSpace_iff_of_mem`: a nonzero vector of weight `α` lies in a sum
+  of weight submodules over a predicate exactly when `α` satisfies the predicate.
 * `Derivation.nontrivialAdjointWeights_eq_empty_iff`: there are no nontrivial adjoint weights
   exactly when the trivial weight submodule is the whole Lie algebra.
 * `Derivation.iSup_adjointWeightSpace_eq_sup_iSup`: when the nontrivial weights are in the range
@@ -397,6 +399,17 @@ theorem iSup_adjointWeightSpace_eq_top_iff (π : H →ₐc[R] MonoidAlgebra R M)
     · exact le_iSup₂_of_le χ hχ le_rfl
     · rw [h χ hχ]
       exact bot_le
+
+/-- A nonzero vector of weight `α` lies in the sum of the weight submodules for the characters with
+the property `p` exactly when `α` has this property. -/
+theorem mem_iSup_adjointWeightSpace_iff_of_mem {π : H →ₐc[R] MonoidAlgebra R M} {p : M → Prop}
+    {α : M} {x : Module.Dual R (Bialgebra.CotangentSpace R H)} (hx : x ∈ adjointWeightSpace π α)
+    (hx₀ : x ≠ 0) : x ∈ ⨆ (χ) (_ : p χ), adjointWeightSpace π χ ↔ p α := by
+  refine ⟨fun h ↦ by_contra fun hα ↦ hx₀ ?_,
+    fun h ↦ Submodule.mem_iSup_of_mem α (Submodule.mem_iSup_of_mem h hx)⟩
+  exact Submodule.disjoint_def.mp
+    ((isInternal_adjointWeightSpace π).submodule_iSupIndep.disjoint_biSup (y := {χ | p χ}) hα)
+      x hx h
 
 /-- **There are no nontrivial adjoint weights exactly when the trivial weight submodule is the
 whole Lie algebra**, that is, when `D(M)` acts trivially on the Lie algebra of `G`. -/

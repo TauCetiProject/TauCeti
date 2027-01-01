@@ -286,11 +286,10 @@ theorem leviDefiningHopfIdeal_cocharacter_le_iff {X : Type u} [CommGroup X]
     rw [lieSubalgebra_leviDefiningHopfIdeal_cocharacter_toSubmodule,
       lieSubalgebra_leviDefiningHopfIdeal_cocharacter_toSubmodule,
       Submodule.map_le_map_iff_of_injective (LinearEquiv.injective _)] at hle
-    classical
-    have hdisj := (Derivation.isInternal_adjointWeightSpace π).submodule_iSupIndep.disjoint_biSup
-      (y := {χ | DiagonalizableGroup.pairing χ ψ' = 0}) hψ'
-    exact (Derivation.mem_nontrivialAdjointWeights.mp hχ).2
-      (hdisj.eq_bot_of_le ((le_iSup₂_of_le χ hψ le_rfl).trans hle))
+    obtain ⟨x, hx, hx₀⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
+      (Derivation.mem_nontrivialAdjointWeights.mp hχ).2
+    exact hψ' <| (Derivation.mem_iSup_adjointWeightSpace_iff_of_mem hx hx₀).mp <|
+      hle ((Derivation.mem_iSup_adjointWeightSpace_iff_of_mem hx hx₀).mpr hψ)
   · -- The centralizer `Z(ψ)` lies in `Z(φ)` exactly when `φ` is central in `Z(ψ)`.
     set I := leviDefiningHopfIdeal (π.cocharacter ψ)
     let πI := Bialgebra.Quotient.liftBialgHom I.toIdeal π

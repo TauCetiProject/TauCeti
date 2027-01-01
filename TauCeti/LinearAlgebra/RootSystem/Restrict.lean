@@ -35,7 +35,7 @@ Three constructions are instances of this one:
 
 * `RootPairing.Equiv.restrictIdx_mul`, `RootPairing.Equiv.restrictIdx_pow`,
   `RootPairing.Equiv.inv_restrictIdx`: restriction is compatible with the group operations.
-* `RootPairing.exists_weylGroup_smul_eq_of_restrictIdx`: the Weyl group of the restriction acts on
+* `RootPairing.exists_weylGroup_smul_eq_restrictIdx`: the Weyl group of the restriction acts on
   the weights through elements of the Weyl group of `P`.
 
 ## References
@@ -134,7 +134,7 @@ instance [P.flip.IsReduced] : (P.restrictIdx p hp).flip.IsReduced := by
 
 /-- **The Weyl group of the restriction of a root pairing** to the roots with `p` acts on the
 weights through elements of the Weyl group of `P`. -/
-theorem exists_weylGroup_smul_eq_of_restrictIdx (v : (P.restrictIdx p hp).weylGroup) :
+theorem exists_weylGroup_smul_eq_restrictIdx (v : (P.restrictIdx p hp).weylGroup) :
     ∃ w : P.weylGroup, ∀ x : M, w • x = v • x := by
   obtain ⟨v, hv⟩ := v
   induction hv using weylGroup.induction with

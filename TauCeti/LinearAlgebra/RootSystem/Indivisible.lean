@@ -391,7 +391,7 @@ omit [Finite ι] [IsDomain R] [CharZero R] [P.IsCrystallographic] in
 element of the Weyl group. -/
 theorem exists_weylGroup_smul_eq_indivisible (w' : P.indivisible.weylGroup) :
     ∃ w : P.weylGroup, ∀ x : M, w • x = w' • x :=
-  P.exists_weylGroup_smul_eq_of_restrictIdx _ _ w'
+  P.exists_weylGroup_smul_eq_restrictIdx _ _ w'
 
 /-- Every root is a nonnegative or a nonpositive integer combination of the simple roots of a
 base of the indivisible subsystem. -/

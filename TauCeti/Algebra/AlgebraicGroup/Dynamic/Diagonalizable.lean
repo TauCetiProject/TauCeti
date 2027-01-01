@@ -430,15 +430,6 @@ section WeylGroup
 variable {R : Type u} {H : Type v} {X : Type w} [CommRing R] [CommRing H] [HopfAlgebra R H]
   [CommGroup X] {π : H →ₐc[R] MonoidAlgebra R X}
 
-/-- If `D(X)` is a closed subgroup of `G`, then it is a closed subgroup of the centralizer of each
-of its cocharacters. -/
-theorem liftBialgHom_leviDefiningHopfIdeal_surjective (hπ : Function.Surjective π)
-    (ψ : X →* Multiplicative ℤ) :
-    Function.Surjective (Bialgebra.Quotient.liftBialgHom
-      (Cocharacter.leviDefiningHopfIdeal (π.cocharacter ψ)).toIdeal π
-      (π.leviDefiningHopfIdeal_cocharacter_le_ker ψ)) := fun y ↦
-  (hπ y).imp' _ fun x hx ↦ (Bialgebra.Quotient.liftBialgHom_mk _ _ _ x).trans hx
-
 /-- **The Weyl group in the centralizer of a cocharacter.** Let `D(X)` be a closed diagonalizable
 subgroup of `G`, and let `ψ` be a cocharacter of `D(X)`. The Weyl group of `D(X)` in the centralizer
 of `ψ` is the stabilizer of `ψ` in the Weyl group of `D(X)` in `G`. -/
@@ -447,7 +438,7 @@ theorem mem_weylGroup_liftBialgHom_leviDefiningHopfIdeal_iff [ConnectedSpace (Pr
     w ∈ weylGroup (Bialgebra.Quotient.liftBialgHom
         (Cocharacter.leviDefiningHopfIdeal (π.cocharacter ψ)).toIdeal π
         (π.leviDefiningHopfIdeal_cocharacter_le_ker ψ))
-        (liftBialgHom_leviDefiningHopfIdeal_surjective hπ ψ) ↔
+        (Bialgebra.Quotient.liftBialgHom_surjective _ _ _ hπ) ↔
       w ∈ weylGroup π hπ ∧ ψ.comp w.toMonoidHom = ψ := by
   have : Nontrivial R := PrimeSpectrum.nonempty_iff_nontrivial.mp inferInstance
   have hlevi (g : WithConv (H →ₐ[R] R)) :

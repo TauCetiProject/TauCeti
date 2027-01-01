@@ -32,10 +32,12 @@ reflections in `J`.
 
 ## Main results
 
-* `TauCeti.SplitMaximalTorus.RootModel.map_adjointWeightSpace_standardLevi`: the root spaces of
-  `M_J` are those of `G`, for the roots in the span of `J`.
-* `TauCeti.SplitMaximalTorus.RootModel.range_root_standardLevi`: the roots of `M_J`.
-* `TauCeti.SplitMaximalTorus.RootModel.mem_weylGroup_standardLevi_iff`: the Weyl group of `M_J`.
+* `TauCeti.SplitMaximalTorus.RootModel.map_adjointWeightSpace_standardLeviTorusCoordinateMap`: the
+  root spaces of `M_J` are those of `G`, for the roots in the span of `J`.
+* `TauCeti.SplitMaximalTorus.RootModel.nontrivialAdjointWeights_standardLeviTorusCoordinateMap`:
+  the roots of `M_J`.
+* `TauCeti.SplitMaximalTorus.RootModel.mem_weylGroup_standardLeviTorusCoordinateMap_iff`: the Weyl
+  group of `M_J`.
 
 ## References
 
@@ -70,7 +72,9 @@ private theorem exists_standardLeviHopfIdeal_eq_and_pairing_eq_zero_iff (J : Set
   rw [pairing_characterEquiv_cocharacterEquiv]
   exact hy.root'_eq_zero_iff
 
-private theorem standardLeviHopfIdeal_le_ker (J : Set b.support) :
+/-- The standard Levi subgroup `M_J` contains the torus: its ideal is killed by the restriction of
+functions to `T`. -/
+theorem standardLeviHopfIdeal_le_ker (J : Set b.support) :
     (M.standardLeviHopfIdeal J).toIdeal ≤ RingHom.ker T.coordinateMap.hom.toAlgHom.toRingHom :=
   fun _ hx ↦ (T.mem_definingIdeal _).mp (M.standardLeviHopfIdeal_le_definingIdeal J hx)
 
@@ -80,7 +84,9 @@ def standardLeviTorusCoordinateMap (J : Set b.support) : H.quotient (M.standardL
     (DiagonalizableGroup.coordinateRing k (SplitTorus.characterGroup (ULift.{u} (Fin r)))).obj :=
   liftQuotient _ T.coordinateMap (M.standardLeviHopfIdeal_le_ker J)
 
-private theorem hom_standardLeviTorusCoordinateMap (J : Set b.support) :
+/-- The bialgebra morphism of `standardLeviTorusCoordinateMap` is the lift of that of the torus to
+the quotient that defines `M_J`. -/
+theorem hom_standardLeviTorusCoordinateMap (J : Set b.support) :
     (M.standardLeviTorusCoordinateMap J).hom = Bialgebra.Quotient.liftBialgHom _
       T.coordinateMap.hom (M.standardLeviHopfIdeal_le_ker J) :=
   hom_liftQuotient ..
@@ -99,7 +105,7 @@ theorem standardLeviTorusCoordinateMap_surjective (J : Set b.support) :
 
 /-- The inclusion of `M_J` in `G` identifies the root spaces of `M_J` with those of `G`, for the
 roots in the span of `J`. -/
-theorem map_adjointWeightSpace_standardLevi {i : ι} (hi : i ∈ leviRoots P b J) :
+theorem map_adjointWeightSpace_standardLeviTorusCoordinateMap {i : ι} (hi : i ∈ leviRoots P b J) :
     (adjointWeightSpace (M.standardLeviTorusCoordinateMap J).hom
         (.ofAdd (M.characterEquiv (P.root i)))).map
         (dualCotangentMap (H.mkQuotient (M.standardLeviHopfIdeal J)).hom) =
@@ -117,9 +123,9 @@ theorem map_adjointWeightSpace_standardLevi {i : ι} (hi : i ∈ leviRoots P b J
   exact key hJ _
 
 /-- **The roots of a standard Levi subgroup** are the roots in the span of `J`. -/
-theorem range_root_standardLevi :
-    Set.range (fun i : leviRoots P b J ↦ Multiplicative.ofAdd (M.characterEquiv (P.root i))) =
-      nontrivialAdjointWeights (M.standardLeviTorusCoordinateMap J).hom := by
+theorem nontrivialAdjointWeights_standardLeviTorusCoordinateMap :
+    nontrivialAdjointWeights (M.standardLeviTorusCoordinateMap J).hom =
+      Set.range fun i : leviRoots P b J ↦ Multiplicative.ofAdd (M.characterEquiv (P.root i)) := by
   obtain ⟨ψ, hJ, hψ⟩ := M.exists_standardLeviHopfIdeal_eq_and_pairing_eq_zero_iff J
   have key {I : HopfIdeal k H} (hI : I = leviDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ))
       (h : I.toIdeal ≤ RingHom.ker T.coordinateMap.hom.toAlgHom.toRingHom) (χ) :
@@ -132,15 +138,15 @@ theorem range_root_standardLevi :
   ext χ
   rw [hom_standardLeviTorusCoordinateMap, key hJ, M.mem_nontrivialAdjointWeights_iff]
   constructor
-  · rintro ⟨i, rfl⟩
-    exact ⟨⟨i, rfl⟩, (hψ i).mpr i.property⟩
   · rintro ⟨⟨i, rfl⟩, h⟩
     exact ⟨⟨i, (hψ i).mp h⟩, rfl⟩
+  · rintro ⟨i, rfl⟩
+    exact ⟨⟨i, rfl⟩, (hψ i).mpr i.property⟩
 
 /-- If `M_J` is the centralizer of a coweight `y`, then an automorphism of the characters is induced
 by the normalizer of the torus in `M_J` exactly when it is the action of an element of the Weyl
 group that fixes `y`. -/
-private theorem mem_weylGroup_standardLevi_iff_of_eq {y : Y}
+private theorem mem_weylGroup_standardLeviTorusCoordinateMap_iff_of_eq {y : Y}
     (hy : M.standardLeviHopfIdeal J = leviDefiningHopfIdeal (M.cocharacter y))
     {w : MulAut (Multiplicative (ULift.{u} (Fin r) →₀ ℤ))} :
     w ∈ BialgHom.weylGroup (M.standardLeviTorusCoordinateMap J).hom
@@ -183,20 +189,21 @@ private theorem mem_weylGroup_standardLevi_iff_of_eq {y : Y}
 /-- **The Weyl group of a standard Levi subgroup** is the Weyl group of its root datum: an
 automorphism of the characters is induced by the normalizer of the torus in `M_J` exactly when it is
 the action of an element of the Weyl group of the roots in the span of `J`. -/
-theorem mem_weylGroup_standardLevi_iff {w : MulAut (Multiplicative (ULift.{u} (Fin r) →₀ ℤ))} :
+theorem mem_weylGroup_standardLeviTorusCoordinateMap_iff
+    {w : MulAut (Multiplicative (ULift.{u} (Fin r) →₀ ℤ))} :
     w ∈ BialgHom.weylGroup (M.standardLeviTorusCoordinateMap J).hom
         (M.standardLeviTorusCoordinateMap_surjective J) ↔
       ∃ v : (b.leviPairing J).weylGroup,
         ∀ x, w (.ofAdd (M.characterEquiv x)) = .ofAdd (M.characterEquiv (v • x)) := by
   have := M.finite_index
   obtain ⟨y, hy, hJ⟩ := M.exists_isStandardCoweight_and_standardLeviHopfIdeal_eq J
-  rw [M.mem_weylGroup_standardLevi_iff_of_eq hJ]
+  rw [M.mem_weylGroup_standardLeviTorusCoordinateMap_iff_of_eq hJ]
   constructor
   · rintro ⟨u, hu, hw⟩
     obtain ⟨v, hv⟩ := (hy.exists_weylGroup_leviPairing_smul_eq_iff u).mpr hu
     exact ⟨v, fun x ↦ hv x ▸ hw x⟩
   · rintro ⟨v, hw⟩
-    obtain ⟨u, hu⟩ := b.exists_weylGroup_smul_eq_of_leviPairing J v
+    obtain ⟨u, hu⟩ := b.exists_weylGroup_smul_eq_leviPairing J v
     exact ⟨u, (hy.exists_weylGroup_leviPairing_smul_eq_iff u).mp ⟨v, fun x ↦ (hu x).symm⟩,
       fun x ↦ (hu x).symm ▸ hw x⟩
 

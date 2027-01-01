@@ -169,9 +169,13 @@ theorem map_semidirectSubgroupEquiv_symm_apply (y : hI.semidirectSubgroup K) :
 `N(K) ⋊ W` as a subgroup of the L-group of `G`. -/
 theorem isHomeomorph_semidirectSubgroupEquiv [TopologicalSpace K] [TopologicalSpace W] :
     IsHomeomorph (hI.semidirectSubgroupEquiv K h) := by
-  refine (isHomeomorph_iff_isEmbedding_surjective).mpr
-    ⟨(Topology.IsEmbedding.subtypeVal.of_comp_iff).mp ?_,
+  have hcoe : Subtype.val ∘ hI.semidirectSubgroupEquiv K h =
+      LGroup.map (H.mkQuotient I) (.id W) h K :=
+    funext (hI.coe_semidirectSubgroupEquiv_apply K h)
+  refine isHomeomorph_iff_isEmbedding_surjective.mpr
+    ⟨Topology.IsEmbedding.subtypeVal.of_comp_iff.mp ?_,
       (hI.semidirectSubgroupEquiv K h).surjective⟩
+  rw [hcoe]
   exact LGroup.isEmbedding_map _ _ h K
     (BialgHom.isEmbedding_mapDomain_of_surjective _ (H.mkQuotient_surjective I)) .id
 
