@@ -66,6 +66,7 @@ theorem steinbergIntegral_generalizedSteinberg_apply {R F M : Type*} [Field F] [
       ((mem_leviSubgroup _).1 (gl2WeylConj F t).property 1 0 one_ne_zero)
   rw [Units.blockModulusChar_def, ← HaarMeasureWithValues.conjModulus_eq_modulusChar _ hU h _ _ hq,
     HaarMeasureWithValues.conjModulus_apply]
+  -- Both inclusions of subgroups keep the underlying matrix `t`, by definition.
   exact TitsSystem.steinbergIntegral_generalizedSteinberg_apply _ μ hU h
     (t := Subgroup.inclusion (blockTriangularGroup_le_normalizer_unitriangularSubgroup F id)
       (Subgroup.inclusion leviSubgroup_le_blockTriangularGroup t)) hw v

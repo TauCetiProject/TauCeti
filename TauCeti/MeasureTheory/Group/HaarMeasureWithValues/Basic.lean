@@ -474,7 +474,6 @@ theorem exists_apply_eq_one_of_isClosed (hG : HasCofinalUnitProOrder A G) {H : S
       μ (U.toCompactOpens hU) = 1 := by
   obtain ⟨K, hKc, hK, -⟩ := hG.exists_openSubgroup_subset Filter.univ_mem
   have := hG.nonarchimedeanGroup
-  have : NonarchimedeanGroup K := inferInstanceAs (NonarchimedeanGroup K.toSubgroup)
   exact ⟨.normalized A (K.comap H.subtype continuous_subtypeVal)
     (OpenSubgroup.isCompact_comap_subtype hKc hH) (hK.comap hKc (f := H.subtype) .subtypeVal),
       _, _, normalized_apply_self _ _⟩

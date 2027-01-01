@@ -243,6 +243,8 @@ noncomputable def normalizedJacquetMk (ι : M →ₜ* P) (V : SmoothRep.{w} A P)
     IntertwiningMap
       (charTwist ((N.modulusChar hP hq h r).comp (ι : M →* P))⁻¹ (V.obj.ρ.comp (ι : M →* P)))
       ((normalizedJacquetFunctor A ι hP hq h r).obj V).obj.ρ :=
+  -- By definition the functor twists the action on the Jacquet module by `charTwist`, and the
+  -- source of `jacquetMk` is `V` with the action composed with `ι`.
   IntertwiningMap.charTwistLinearEquiv _ (jacquetMk A (N.subgroupOf P) ι V).hom.hom
 
 /-- The projections onto the normalized and onto the unnormalised Jacquet module are the same linear

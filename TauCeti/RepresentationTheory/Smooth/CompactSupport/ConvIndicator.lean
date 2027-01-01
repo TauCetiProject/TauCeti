@@ -285,10 +285,12 @@ def cosetIndicator :
 @[simp]
 theorem cosetIndicator_apply (x : R[G ⧸ (U : Subgroup G)]) (y : G) :
     (cosetIndicator R U hU x : LocallyConstant G R) y = x.coeff (y : G ⧸ (U : Subgroup G)) :=
+  -- By definition `cosetIndicator R U hU x` is `compactlySupported.ofQuotient R U hU x.coeff`.
   compactlySupported.ofQuotient_apply hU x.coeff y
 
 /-- **`R[G ⧸ U]` embeds into the test functions**, the coset `g U` going to its indicator. -/
 theorem cosetIndicator_injective : Function.Injective (cosetIndicator R U hU) :=
+  -- The underlying function of `cosetIndicator R U hU` is this composite by definition.
   (compactlySupported.ofQuotient_injective hU).comp (coeffLinearEquiv R).injective
 
 /-- The coset function `∑ c_b [bU]` of `a = ∑ c_b b` goes to the test function `a ⋆ 1_U`. -/
