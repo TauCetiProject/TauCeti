@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.CWComplex.Classical.Basic
+public import TauCeti.AlgebraicTopology.Homotopy.KillHomotopyGroups
 public import TauCeti.Topology.Homotopy.HomotopyGroup.ConnectedMap.Suspension
+import TauCeti.AlgebraicTopology.EilenbergMacLane.LoopSpace
 import TauCeti.AlgebraicTopology.JamesReducedProduct.Connectivity
 import TauCeti.Topology.CWComplex.Classical.DeltaGenerated
 import TauCeti.Topology.Homotopy.Extension.CWComplex
@@ -36,12 +38,20 @@ cells of dimension at least `2c`.
 The hypothesis is on the cells of `W`, not only on its homotopy groups: it makes `W`
 `(c - 1)`-connected, but a `(c - 1)`-connected CW complex may have cells of dimension below `c`.
 
+If the map of meridians of a pointed Hausdorff space `W` is `(d + 1)`-connected and `W` is
+`(d - 1)`-connected, for some `d ≥ 1`, then `π_{d+1}(ΣW) ≅ π_d(W, w₀)`, and the homotopy groups of
+`ΣW` in lower degrees are trivial. So the loop space of the Postnikov section of `ΣW` which keeps
+the homotopy groups up to dimension `d + 1` is a `K(π_d(W, w₀), d)`
+(`TauCeti.ReducedSuspension.isEilenbergMacLaneSpace_loopSpace_killHomotopyGroups`).
+
 ## Main results
 
 * `TauCeti.ReducedSuspension.isNConnected_meridian_of_cwComplex`: the map of meridians
   `W → Ω(ΣW)` is `(2c - 1)`-connected.
 * `HomotopyGroup.bijective_suspension_of_cwComplex`,
   `HomotopyGroup.surjective_suspension_of_cwComplex`: **the Freudenthal suspension theorem**.
+* `TauCeti.ReducedSuspension.isEilenbergMacLaneSpace_loopSpace_killHomotopyGroups`: the loop space
+  of a Postnikov section of `ΣW` as an Eilenberg--Mac Lane space.
 
 ## References
 
@@ -120,3 +130,25 @@ theorem bijective_suspension_of_cwComplex
     (by omega), surjective_suspension_of_cwComplex hc (by omega)⟩
 
 end HomotopyGroup
+
+/-! ### The loop space of a Postnikov section of a suspension -/
+
+/-- **The loop space of a Postnikov section of `ΣW` is a `K(π_d(W, w₀), d)`**, for `d = n + 1`. Let
+`W` be a pointed Hausdorff space with `π_j(W, w₀)` trivial for `j < d`, whose map of meridians
+`W → Ω(ΣW)` is `(d + 1)`-connected, and let `P` be the Postnikov section of `ΣW` which keeps the
+homotopy groups up to dimension `d + 1`. Then the loop space `Ω P` is an Eilenberg--Mac Lane space
+`K(π_d(W, w₀), d)`, since `π_{d+1}(ΣW) ≅ π_d(W, w₀)` by suspension. -/
+theorem TauCeti.ReducedSuspension.isEilenbergMacLaneSpace_loopSpace_killHomotopyGroups
+    {W : Type u} [TopologicalSpace W] {w₀ : W} [T2Space W] {n : ℕ}
+    (h : (meridian : C(W, Path (basepoint : ReducedSuspension W w₀) basepoint)).IsNConnected
+      (n + 2)) (hW : ∀ j < n + 1, Subsingleton (π_ j W w₀)) :
+    IsEilenbergMacLaneSpace (π_ (n + 1) W w₀) (n + 1)
+      (Ω (killHomotopyGroups (n + 3) (TopCat.of (ReducedSuspension W w₀)) basepoint)
+        (killHomotopyGroupsIncl (n + 3) _ _ basepoint)) (Path.refl _) := by
+  refine (isEilenbergMacLaneSpace_killHomotopyGroups (n + 2) (TopCat.of (ReducedSuspension W w₀))
+    basepoint fun k hk₀ hk ↦ ?_).loopSpace.of_mulEquiv
+      (MulEquiv.ofBijective (HomotopyGroup.suspension W w₀ n)
+        ⟨HomotopyGroup.injective_suspension h (by omega),
+          HomotopyGroup.surjective_suspension h (by omega)⟩).symm
+  obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk₀
+  exact subsingleton_homotopyGroup_succ (h.mono (by omega)) (hW j (by omega))

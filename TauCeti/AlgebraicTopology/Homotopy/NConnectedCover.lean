@@ -11,8 +11,6 @@ public import TauCeti.AlgebraicTopology.Homotopy.KillHomotopyGroups
 public import TauCeti.Topology.Homotopy.HomotopyGroup.LoopSpace
 public import TauCeti.Topology.Homotopy.MappingPath.Exact
 public import TauCeti.Topology.Homotopy.MappingPath.PathFibration
-public import TauCeti.Topology.Homotopy.SerreFibration.Connected
-import TauCeti.Topology.Homotopy.SerreFibration.MappingPath
 
 /-!
 # The `n`-connected cover of a space
@@ -156,24 +154,6 @@ theorem nConnectedCoverFiberHomotopyEquivLoopSpace_symm_apply (b : X)
       ((MappingPathFiber.projFiberHomeomorphPath _ _ b).symm (α.trans ℓ)).val :=
   congrArg Subtype.val (MappingPathFiber.projFiberHomotopyEquivLoopSpace_symm_apply _ _ b α ℓ)
 
-/-! ### The endpoint fibration -/
-
-section Endpoint
-
-/-- The endpoint map of the mapping-path replacement of the inclusion of `X` into
-`killHomotopyGroups (n + 1) X x`, as a morphism of `TopCat`. -/
-private abbrev endpointHom :
-    TopCat.of (MappingPathSpace (killHomotopyGroupsIncl (n + 1) X x).hom) ⟶
-      killHomotopyGroups (n + 1) X x :=
-  TopCat.ofHom (MappingPathSpace.endpoint _)
-
-/-- The `n`-connected cover is the fibre of the endpoint map over the image of `x`. -/
-private def nConnectedCoverHomeomorphFiber :
-    nConnectedCover n X x ≃ₜ (endpointHom n X x).fiber (killHomotopyGroupsIncl (n + 1) X x x) :=
-  MappingPathFiber.endpointHomeomorph _ _
-
-end Endpoint
-
 /-- **The `n`-connected cover of a path-connected space is `n`-connected at every point**: for a
 Hausdorff, path-connected space `X`, the homotopy groups `πₖ(X⟨n⟩, y)` are trivial for every
 `k ≤ n` and every point `y`, including `k = 0`. -/
@@ -239,31 +219,8 @@ theorem bijective_homotopyGroupMap_nConnectedCoverProj (y : nConnectedCover n X 
   have hK (i : ℕ) (hi : n < i + 1) : Subsingleton (π_ (i + 1) (killHomotopyGroups (n + 1) X x)
       (killHomotopyGroupsIncl (n + 1) X x x)) :=
     subsingleton_homotopyGroup_killHomotopyGroups (n + 1) X x hi
-  -- The projection factors as the identification `ψ` with the fibre of the endpoint map, the
-  -- fibre inclusion, and the projection of the mapping-path replacement onto `X`; each factor is
-  -- bijective on `πₖ`.
-  let ψ := (nConnectedCoverHomeomorphFiber n X x).toHomotopyEquiv
-  have hψ (y : nConnectedCover n X x) : nConnectedCoverProj n X x y =
-      MappingPathSpace.proj (killHomotopyGroupsIncl (n + 1) X x).hom (ψ.toFun y).val := by
-    rw [TopCat.Hom.homotopyFiberProj_apply, MappingPathSpace.proj_apply]
-    exact congrArg Prod.fst (MappingPathFiber.endpointHomeomorph_val _ _ y).symm
-  have hcomp : (MappingPathSpace.proj (killHomotopyGroupsIncl (n + 1) X x).hom).comp
-      (((endpointHom n X x).fiberι (killHomotopyGroupsIncl (n + 1) X x x)).hom.comp ψ.toFun) =
-        (nConnectedCoverProj n X x).hom :=
-    ContinuousMap.ext fun y ↦ (congrArg (MappingPathSpace.proj _)
-      (TopCat.Hom.fiberι_apply _ _ (ψ.toFun y))).trans (hψ y).symm
-  have hproj :=
-    MappingPathSpace.isWeakHomotopyEquivalence_proj (killHomotopyGroupsIncl (n + 1) X x).hom
-  have h := (hproj.bijective (j + 1) (ψ.toFun y).val).comp
-    ((TopCat.bijective_homotopyGroupMap_fiberι_of_mem_serreFibrations
-      (MappingPathSpace.mem_serreFibrations_endpoint (killHomotopyGroupsIncl (n + 1) X x).hom)
-      (hK j hk) (hK (j + 1) (by omega)) (ψ.toFun y)).comp
-        (ψ.isWeakHomotopyEquivalence.bijective (j + 1) y))
-  rw [HomotopyGroup.map_comp_map, HomotopyGroup.map_comp_map] at h
-  -- The base point `z` is the image of `y` under the factorization.
-  obtain rfl : z = _ := hz.symm.trans (hψ y)
-  convert h using 1
-  exact funext (HomotopyGroup.map_congr hcomp.symm _ _)
+  exact (HomotopyGroup.bijective_map_congr (TopCat.Hom.hom_homotopyFiberProj _ x).symm rfl hz).1
+    (MappingPathFiber.bijective_homotopyGroupMap_proj _ y (hK j hk) (hK (j + 1) (by omega)) rfl)
 
 /-- For `k > n`, the projection of the `n`-connected cover induces an isomorphism
 `πₖ(X⟨n⟩) ≃* πₖ(X)`. -/
