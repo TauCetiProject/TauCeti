@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.Connected.Separates
 import TauCeti.Topology.Connected.Complement
+import TauCeti.Topology.Order.Compact
 
 /-!
 # The separation order
@@ -19,8 +20,9 @@ ordered set. If the space is T₁, the open rays of this order are open in the s
 The subspace topology can be strictly finer than the order topology. In the closure of the graph of
 `sin (1 / t)`, `0 < t ≤ 1`, the points that separate `(0, 0)` from `(1, sin 1)` are those of the
 graph other than its end, and in the order those of height `1` tend to `(0, 0)`. But if the space is
-T₁ and compact and every point other than `p` and `q` separates `p` from `q`, then the two
-topologies agree, because an order topology is Hausdorff. If moreover the space is separable and
+T₁, and `p`, `q` and the points that separate them form a compact subspace, then the two topologies
+agree, because an order topology is Hausdorff. This applies to a compact connected T₁ space in which
+every point other than `p` and `q` separates `p` from `q`. If moreover such a space is separable and
 `p ≠ q`, then it is homeomorphic to the unit interval.
 
 ## Main results
@@ -35,6 +37,8 @@ topologies agree, because an order topology is Hausdorff. If moreover the space 
   `p` and its greatest element is `q`.
 * `TauCeti.subtype_topology_le_topology_of_lt_iff_separates`: in a T₁ space the order topology of
   the separation order is coarser than the subspace topology.
+* `TauCeti.orderTopology_of_lt_iff_separates`: in a preconnected T₁ space the two topologies agree
+  if `p`, `q` and the points that separate `p` from `q` form a compact subspace.
 
 ## References
 
@@ -185,5 +189,21 @@ theorem subtype_topology_le_topology_of_lt_iff_separates [PreconnectedSpace X] [
             (notMem_singleton_iff.2 hyx) (mem_singleton _)]
     rw [hx]
     exact (isClosed_singleton.isOpen_setOf_separates q).preimage continuous_subtypeVal
+
+/-- In a preconnected T₁ space, if `p`, `q` and the points that separate `p` from `q` form a compact
+subspace, then its topology is the order topology of the separation order from `p` to `q`. -/
+theorem orderTopology_of_lt_iff_separates [PreconnectedSpace X] [T1Space X]
+    [P : Preorder {x : X // x = p ∨ x = q ∨ ({x} : Set X).Separates p q}]
+    [CompactSpace {x : X // x = p ∨ x = q ∨ ({x} : Set X).Separates p q}]
+    (h : ∀ x y : {x : X // x = p ∨ x = q ∨ ({x} : Set X).Separates p q},
+      x < y ↔ (x : X) = p ∧ (y : X) ≠ p ∨ ({(x : X)} : Set X).Separates p y) :
+    OrderTopology {x : X // x = p ∨ x = q ∨ ({x} : Set X).Separates p q} := by
+  -- The order has the same open rays as a linear order, hence the same order topology.
+  obtain ⟨L, hL⟩ := exists_linearOrder_separates p q
+  have hrays : @Preorder.topology _ P = @Preorder.topology _ L.toPreorder := by
+    simp only [Preorder.topology, Ioi, Iio, h, hL]
+  have hle := @subtype_topology_le_topology_of_lt_iff_separates _ _ _ _ _ _ P h
+  have hord := @orderTopology_of_le_preorderTopology _ _ L _ (hrays ▸ hle)
+  exact @OrderTopology.mk _ _ P (hord.topology_eq_generate_intervals.trans hrays.symm)
 
 end TauCeti

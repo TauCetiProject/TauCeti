@@ -312,7 +312,8 @@ theorem not_summable_inv_lattice_add_sq (τ c : ℂ) :
     simp only [Prod.mk.injEq, Nat.cast_inj, Nat.add_right_cancel_iff] at hpq
     exact Prod.ext hpq.1 hpq.2
   set C := 1 + (B + 1) * ‖τ‖ + ‖c‖
-  refine not_summable_one_div_add_add_two_sq (.of_nonneg_of_le (fun _ ↦ by positivity)
+  refine (summable_one_div_add_add_pow_iff (c := 2) (k := 2)).not.mpr (lt_irrefl 2)
+    (.of_nonneg_of_le (fun _ ↦ by positivity)
     (fun p ↦ ?_) ((h.norm.comp_injective hinj).mul_left (C ^ 2)))
   simp only [Function.comp_apply, Int.cast_natCast, Nat.cast_add]
   have hne : (p.1 + (p.2 + B) * τ + c : ℂ) ≠ 0 := fun h0 ↦ by

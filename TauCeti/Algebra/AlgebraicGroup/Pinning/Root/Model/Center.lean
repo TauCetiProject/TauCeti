@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Adj
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Vanishing
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.TorusEmbedding
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.ClosedSubgroup
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.Vanishing
 import TauCeti.Algebra.AlgebraicGroup.Torus.CharacterLattice.Characterization
 import TauCeti.Algebra.Group.Equiv.Pow
@@ -142,14 +143,8 @@ contains the centre: the coordinate ring of the scheme-theoretic centre is the g
 `X ⧸ ℤΦ`. -/
 def centerCoordinateBialgEquiv : (H ⧸ (CommHopfAlgCat.centerDefiningIdeal H).toIdeal) ≃ₐc[k]
     MonoidAlgebra k (Multiplicative (X ⧸ P.rootSpan ℤ)) :=
-  have hker : RingHom.ker (M.quotientCoordinateMap (P.rootSpan ℤ)).toAlgHom.toRingHom =
-      (CommHopfAlgCat.centerDefiningIdeal H).toIdeal :=
-    (HopfIdeal.kerOfSurjective_toIdeal _ (M.quotientCoordinateMap_surjective _)).symm.trans
-      (congrArg HopfIdeal.toIdeal (M.kerOfSurjective_quotientCoordinateMap_rootSpan hZ))
-  .ofBijective (Bialgebra.Quotient.liftBialgHom _ (M.quotientCoordinateMap (P.rootSpan ℤ)) hker.ge)
-    ⟨Bialgebra.Quotient.liftBialgHom_injective _ _ _ hker.le, fun y ↦ by
-      obtain ⟨f, hf⟩ := M.quotientCoordinateMap_surjective _ y
-      exact ⟨Ideal.Quotient.mk _ f, (Bialgebra.Quotient.liftBialgHom_mk _ _ _ f).trans hf⟩⟩
+  HopfIdeal.kerLiftBialgEquivOfEq (M.quotientCoordinateMap (P.rootSpan ℤ))
+    (M.quotientCoordinateMap_surjective _) (M.kerOfSurjective_quotientCoordinateMap_rootSpan hZ)
 
 /-- The identification of the coordinate ring of the centre sends the restriction of a function to
 its restriction to `D(X ⧸ ℤΦ)`. -/
@@ -157,39 +152,24 @@ its restriction to `D(X ⧸ ℤΦ)`. -/
 theorem centerCoordinateBialgEquiv_mk (f : H) :
     M.centerCoordinateBialgEquiv hZ (Ideal.Quotient.mk _ f) =
       M.quotientCoordinateMap (P.rootSpan ℤ) f :=
-  -- By definition the equivalence is the map that `quotientCoordinateMap` induces on the quotient.
-  Bialgebra.Quotient.liftBialgHom_mk _ _ _ f
+  HopfIdeal.kerLiftBialgEquivOfEq_mk _ _ _ f
 
 /-- **The centre is finite exactly when the root lattice has finite index in the character
 lattice**, if the split maximal torus contains the centre. -/
 theorem moduleFinite_centerCoordinate_iff :
     Module.Finite k (CommHopfAlgCat.centerCoordinateHopfAlgebra H) ↔
-      Finite (X ⧸ P.rootSpan ℤ) := by
-  let e := (M.centerCoordinateBialgEquiv hZ).toAlgEquiv.toLinearEquiv.trans
-    (MonoidAlgebra.coeffLinearEquiv k)
-  refine (e.toLinearMap.finite_iff_of_bijective e.bijective).trans ?_
-  simp [Module.finite_finsupp_self_iff, not_subsingleton k, Multiplicative.toAdd.finite_iff]
+      Finite (X ⧸ P.rootSpan ℤ) :=
+  (DiagonalizableGroup.moduleFinite_quotient_iff_finite _ _
+    (M.kerOfSurjective_quotientCoordinateMap_rootSpan hZ)).trans Multiplicative.toAdd.finite_iff
 
 /-- **The centre is a torus exactly when `X ⧸ ℤΦ` is torsion-free**, if the split maximal torus
 contains the centre. -/
 theorem torusCommHopfAlgProperty_quotient_centerDefiningIdeal_iff :
     torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient (FiniteTypeCommHopfAlgCat.of k H)
-      (CommHopfAlgCat.centerDefiningIdeal H)) ↔ IsAddTorsionFree (X ⧸ P.rootSpan ℤ) := by
-  -- A copy of the character group of the centre in the universe of `k`.
-  let N := (M.quotientCharacter (P.rootSpan ℤ)).ker
-  let G := FGCommGrpCat.of ((Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) ⧸ N)
-  let e : (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) ⧸ N ≃* Multiplicative (X ⧸ P.rootSpan ℤ) :=
-    QuotientGroup.quotientKerEquivOfSurjective _ (M.quotientCharacter_surjective _)
-  let i : FiniteTypeCommHopfAlgCat.quotient (FiniteTypeCommHopfAlgCat.of k H)
-      (CommHopfAlgCat.centerDefiningIdeal H) ≅ DiagonalizableGroup.coordinateRing k G :=
-    ObjectProperty.isoMk _ (_root_.CommHopfAlgCat.isoMk
-      ((M.centerCoordinateBialgEquiv hZ).trans (MonoidAlgebra.domCongrBialgEquiv k k e.symm)))
-  rw [(torusCommHopfAlgProperty k).prop_iff_of_iso i,
-    torus_iff_isMulTorsionFree_of_baseChange_iso_coordinateRing G
-      (DiagonalizableGroup.baseChangeCoordinateRingIso k (AlgebraicClosure k) G).symm,
-    e.isMulTorsionFree_iff]
-  exact ⟨fun _ ↦ (AddEquiv.additiveMultiplicative (X ⧸ P.rootSpan ℤ)).isAddTorsionFree_iff.mp
-    inferInstance, fun _ ↦ inferInstance⟩
+      (CommHopfAlgCat.centerDefiningIdeal H)) ↔ IsAddTorsionFree (X ⧸ P.rootSpan ℤ) :=
+  (DiagonalizableGroup.torus_quotient_iff_isMulTorsionFree (H := FiniteTypeCommHopfAlgCat.of k H)
+    _ _ (M.kerOfSurjective_quotientCoordinateMap_rootSpan hZ)).trans
+      isMulTorsionFree_multiplicative_iff
 
 /-- **The points of the centre.** If the split maximal torus contains the centre, the central
 `A`-points of the group are the homomorphisms `X ⧸ ℤΦ → Aˣ`. The point attached to `χ` is computed

@@ -12,7 +12,7 @@ import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 import TauCeti.LinearAlgebra.Quotient.Subquotient
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.RingTheory.Filtration.Demazure.BaseChange
-import TauCeti.RingTheory.Flat.QuotientIdeal
+import TauCeti.RingTheory.Flat.Quotient.Ideal
 import TauCeti.RingTheory.Ideal.Maps
 
 /-!

@@ -31,7 +31,10 @@ Cube classes are compatible with arbitrary base change of a monoid scheme.
 
 A trivial cube class gives the theorem of the square on test points,
 `(x y z)^*c · z^*c = (x z)^*c · (y z)^*c · ⟨x, y⟩_c`
-(`pullback_mul_mul_mul_pullback_of_cubeClass_eq_one`).
+(`pullback_mul_mul_mul_pullback_of_cubeClass_eq_one`). If `c` is also trivial along the unit
+section, the pullbacks along the seven nonempty partial products of three points satisfy
+`(x y z)^*c · x^*c · y^*c · z^*c = (x y)^*c · (x z)^*c · (y z)^*c`
+(`pullback_mul_mul_mul_pullback_mul_pullback_mul_pullback_of_cubeClass_eq_one_of_unit_eq_one`).
 
 ## References
 
@@ -129,6 +132,22 @@ lemma pullback_mul_mul_mul_pullback_of_cubeClass_eq_one {c : LineBundleClass G.l
   refine Eq.trans ?_ hxy
   apply Additive.ofMul.injective
   simp only [pairing_def, ofMul_div, ofMul_mul, ofMul_inv]
+  abel
+
+/-- **The seven-term identity.** For a class with trivial cube that is trivial along the unit
+section, `(x y z)^*c · x^*c · y^*c · z^*c = (x y)^*c · (x z)^*c · (y z)^*c` for all `T`-points `x`,
+`y`, `z`. -/
+lemma pullback_mul_mul_mul_pullback_mul_pullback_mul_pullback_of_cubeClass_eq_one_of_unit_eq_one
+    {c : LineBundleClass G.left} (h : cubeClass c = 1) (hunit : pullback η[G].left c = 1)
+    {T : Over S} (x y z : T ⟶ G) :
+    pullback (x * y * z).left c * pullback x.left c * pullback y.left c * pullback z.left c =
+      pullback (x * y).left c * pullback (x * z).left c * pullback (y * z).left c := by
+  have hxyz := pullback_mul_mul_mul_pullback_of_cubeClass_eq_one h x y z
+  rw [pairing_def, pullback_one_point hunit] at hxyz
+  rw [← div_eq_one] at hxyz ⊢
+  refine Eq.trans ?_ hxyz
+  apply Additive.ofMul.injective
+  simp only [ofMul_div, ofMul_mul, ofMul_inv, ofMul_one]
   abel
 
 /-- For a class with trivial cube, translating the class by an `S`-point `a` of `G` does not

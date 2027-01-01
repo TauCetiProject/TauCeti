@@ -96,21 +96,21 @@ private theorem exists_w1p0_value_gradient_ae_eq_sq_mul_rpow {u : W1p mu Omega 2
   -- The Sobolev function `u^{p-1}`, with weak gradient `(p - 1) u^{p-2} ∇u`.
   obtain ⟨w, hwv, hwg⟩ := W1p.exists_value_gradient_ae_eq_rpow (by simp) hε
     (by linarith : p - 1 ≤ 1) hεu
-  obtain ⟨M, hM, hψM, hgradM⟩ := (hψ.of_le (by simp)).exists_abs_le_and_norm_gradient_le hcpt
+  obtain ⟨M, -, hψM, hgradM⟩ := (hψ.of_le (by simp)).exists_abs_le_and_norm_gradient_le hcpt
   have hψM' : ∀ x ∈ Omega, |ψ x| ≤ M := fun x _ => hψM x
   have hgradM' : ∀ x ∈ Omega, ‖∇ ψ x‖ ≤ M := fun x _ => hgradM x
   -- `ψ² u^{p-1} = ψ (ψ u^{p-1})`, by the Leibniz rule twice.
-  set w₁ := W1p.contDiffSMul ψ hψ hM hψM' hgradM' w
-  set v := W1p.contDiffSMul ψ hψ hM hψM' hgradM' w₁
-  refine ⟨⟨v, W1p.contDiffSMul_mem_w1p0Submodule_of_hasCompactSupport (by simp) hψ hM hψM'
+  set w₁ := W1p.contDiffSMul ψ hψ hψM' hgradM' w
+  set v := W1p.contDiffSMul ψ hψ hψM' hgradM' w₁
+  refine ⟨⟨v, W1p.contDiffSMul_mem_w1p0Submodule_of_hasCompactSupport (by simp) hψ hψM'
     hgradM' hcpt hts w₁⟩, ?_, ?_⟩
-  · filter_upwards [W1p.value_contDiffSMul_ae hψ hM hψM' hgradM' w₁,
-      W1p.value_contDiffSMul_ae hψ hM hψM' hgradM' w, hwv] with x h1 h2 h3
+  · filter_upwards [W1p.value_contDiffSMul_ae hψ hψM' hgradM' w₁,
+      W1p.value_contDiffSMul_ae hψ hψM' hgradM' w, hwv] with x h1 h2 h3
     rw [h1, h2, h3, smul_eq_mul, smul_eq_mul]
     ring
-  · filter_upwards [hwv, hwg, W1p.gradient_contDiffSMul_ae hψ hM hψM' hgradM' w₁,
-      W1p.gradient_contDiffSMul_ae hψ hM hψM' hgradM' w,
-      W1p.value_contDiffSMul_ae hψ hM hψM' hgradM' w] with x hwvx hwgx hg1 hg2 hv2
+  · filter_upwards [hwv, hwg, W1p.gradient_contDiffSMul_ae hψ hψM' hgradM' w₁,
+      W1p.gradient_contDiffSMul_ae hψ hψM' hgradM' w,
+      W1p.value_contDiffSMul_ae hψ hψM' hgradM' w] with x hwvx hwgx hg1 hg2 hv2
     rw [hg1, hg2, hv2, hwgx, hwvx]
     simp only [smul_eq_mul]
     module

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Relative
-public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Relative
+public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Relative.Basic
 public import TauCeti.NumberTheory.NumberField.LocalGlobal.DecompositionGroup
 import TauCeti.GroupTheory.GroupExtension.Cohomology.Hom
 import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.LocalFundamentalClass

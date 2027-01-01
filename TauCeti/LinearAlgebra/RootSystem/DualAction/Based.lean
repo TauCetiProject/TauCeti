@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.DualAction
+import TauCeti.Algebra.Group.Subgroup.FiniteRange
 
 /-!
 # The dual action on a based root pairing
@@ -19,7 +20,8 @@ Dualization commutes with restriction along a homomorphism and with equivalences
 of based root pairings (`coe_dualGaloisAction_of_autCongr`). It turns equivariant morphisms into
 equivariant morphisms (`RootPairing.Base.dualGaloisAction_toHom_comp_flip`). Applying it
 twice recovers the original action, so the dual action is trivial exactly
-when the original one is.
+when the original one is. The two actions have the same kernel, and the dual
+action has finite range if the original one has.
 
 See K. Buzzard and T. Gee, *The conjectural connections between automorphic
 representations and Galois representations*, §2.1 (arXiv:1009.0785).
@@ -103,5 +105,16 @@ theorem dualGaloisAction_eq_one_iff : b.dualGaloisAction a = 1 ↔ a = 1 := by
       ((congrArg b.flip.dualGaloisAction h).trans b.flip.dualGaloisAction_one)
   · rintro rfl
     exact dualGaloisAction_one b
+
+/-- The dual based action has the same kernel as the original based action. -/
+@[simp]
+theorem ker_dualGaloisAction {Γ : Type*} [Group Γ] (a : Γ →* b.basedAut) :
+    (b.dualGaloisAction a).ker = a.ker :=
+  MonoidHom.ker_mulEquiv_comp a b.basedAutFlip
+
+/-- If the original based action has finite range, then so has the dual based action. -/
+instance finite_range_dualGaloisAction {Γ : Type*} [Group Γ] (a : Γ →* b.basedAut)
+    [Finite a.range] : Finite (b.dualGaloisAction a).range :=
+  MonoidHom.finite_range_comp_of_right _ a
 
 end RootPairing.Base
