@@ -5,10 +5,13 @@ Authors: Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.MeasureTheory.Group.Measure
 public import TauCeti.Topology.Algebra.NonemptyCompacts
 public import TauCeti.Topology.Sets.VietorisTopology
 
+import Mathlib.Analysis.Normed.Module.RCLike.Real
+import Mathlib.Topology.MetricSpace.Closeds
 import TauCeti.MeasureTheory.Group.Measure
 
 /-!
@@ -49,6 +52,8 @@ counted by a random measure evaluated at that set.
 * `TauCeti.measurableSet_setOfPred_mem_interior`: in a second-countable `T₁` space with
   measurable open sets, the pairs `(x, K)` with `x` in the interior of `K` form a measurable set
   for the product σ-algebra.
+* `TauCeti.aemeasurable_of_ae_coe_eq_closedBall`: in a real normed space, the radius of a random
+  compact ball about the origin is an almost everywhere measurable function of the ball.
 * `TauCeti.measurableSet_setOfPred_const_mem_interior`: in a first-countable `T₁` space, the
   nonempty compact sets whose interior contains a given point form a measurable set.
 * `MeasureTheory.Measure.prod_setOf_smul_inter_nonempty` and
@@ -116,6 +121,34 @@ space. -/
 theorem borelSpace_nonemptyCompacts (X : Type*) [TopologicalSpace X] :
     BorelSpace (NonemptyCompacts X) :=
   ⟨compactsMeasurableSpace_def X⟩
+
+/-- **The radius of a random ball is measurable.** In a real normed space, if almost every nonempty
+compact set `K` is the closed ball about the origin with radius `R K`, then `R` is almost everywhere
+measurable. -/
+theorem aemeasurable_of_ae_coe_eq_closedBall {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {Q : Measure (NonemptyCompacts E)} {R : NonemptyCompacts E → ℝ}
+    (hR : ∀ᵐ K : NonemptyCompacts E ∂Q, (K : Set E) = Metric.closedBall 0 (R K)) :
+    AEMeasurable R Q := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · have : Subsingleton (NonemptyCompacts E) := ⟨fun K L ↦ SetLike.coe_injective <| by
+      rw [K.nonempty.eq_univ, L.nonempty.eq_univ]⟩
+    exact Subsingleton.measurable.aemeasurable
+  have : BorelSpace (NonemptyCompacts E) := borelSpace_nonemptyCompacts E
+  -- The radius is the Hausdorff distance of the ball to `{0}`.
+  refine ⟨fun K ↦ dist K {0}, (continuous_id.dist continuous_const).measurable, ?_⟩
+  filter_upwards [hR] with K hK
+  have hK₀ : 0 ≤ R K := Metric.nonempty_closedBall.1 (hK ▸ K.nonempty)
+  obtain ⟨y, hy⟩ := exists_norm_eq E hK₀
+  rw [TopologicalSpace.NonemptyCompacts.dist_eq, NonemptyCompacts.coe_singleton]
+  refine le_antisymm ?_ (Metric.hausdorffDist_le_of_mem_dist hK₀ (fun x hx ↦ ⟨0, rfl, ?_⟩) ?_)
+  · rw [← hy, ← dist_zero_right, ← Metric.infDist_singleton]
+    exact Metric.infDist_le_hausdorffDist_of_mem (by simp [hK, hy])
+      (Metric.hausdorffEDist_ne_top_of_nonempty_of_bounded K.nonempty (singleton_nonempty 0)
+        K.isCompact.isBounded Bornology.isBounded_singleton)
+  · rw [hK] at hx
+    exact hx
+  · rintro _ rfl
+    exact ⟨0, by simp [hK, hK₀], by simpa using hK₀⟩
 
 end TauCeti
 
