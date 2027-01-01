@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Lie.ContinuousFunctor
 public import TauCeti.Geometry.Lie.Subgroup.Embedded
 public import TauCeti.Geometry.Lie.InvariantVectorField.Basic
 import TauCeti.Geometry.Manifold.Immersion.Differential
+import TauCeti.Geometry.Manifold.Instances.UnitsOfNormedAlgebra
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
@@ -35,6 +36,8 @@ kernel is trivial.
   kernel has injective differential at every point, so it is an immersion.
 * `ContinuousMonoidHom.isImmersion_of_injective`: in particular an injective continuous
   homomorphism is an immersion.
+* `MonoidHom.injective_mvfderiv_of_discreteTopology_ker`: the differential of a continuous
+  representation in a finite-dimensional real algebra is injective if the kernel is discrete.
 * `TauCeti.Lie.injective_groupLieAlgebraMap_subtype`: the differential at `1` of the inclusion of a
   Lie subgroup is injective on tangent Lie algebras, for any Lie group structure on the subgroup.
 
@@ -150,6 +153,30 @@ theorem isImmersion_of_injective [I.Boundaryless] [I'.Boundaryless] (f : G →�
   exact isImmersion_of_discreteTopology_ker f
 
 end ContinuousMonoidHom
+
+/-- **A continuous representation with discrete kernel has injective differential** at every point.
+Here a representation is a homomorphism `ρ` to the multiplicative monoid of a finite-dimensional
+real algebra, such as an algebra of matrices. Its values are units. -/
+theorem MonoidHom.injective_mvfderiv_of_discreteTopology_ker {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [FiniteDimensional ℝ E] {H : Type*} [TopologicalSpace H]
+    {I : ModelWithCorners ℝ E H} {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G]
+    [LieGroup I ∞ G] {R : Type*} [NormedRing R] [NormedAlgebra ℝ R] [FiniteDimensional ℝ R]
+    (ρ : G →* R) (hρ : Continuous ρ) [DiscreteTopology ρ.ker] (g : G) :
+    Function.Injective (mvfderiv I ρ g) := by
+  have := FiniteDimensional.completeSpace ℝ R
+  have := topologicalGroup_of_lieGroup (G := G) I ∞
+  let f : G →ₜ* Rˣ := ⟨ρ.toHomUnits, Units.continuous_iff.2
+    ⟨hρ, by simpa [Function.comp_def, ← map_inv] using hρ.comp continuous_inv⟩⟩
+  have hf : ⇑ρ = Units.val ∘ f := funext fun x ↦ (ρ.coe_toHomUnits x).symm
+  have hker : f.ker = ρ.ker := by
+    ext x
+    simp [MonoidHom.mem_ker, f]
+  have : DiscreteTopology f.ker := hker ▸ ‹_›
+  have hfd := TauCeti.Lie.contMDiff_of_continuous_monoidHom (I := I) (I' := 𝓘(ℝ, R)) f f.continuous
+  rw [TauCeti.injective_mvfderiv_iff, hf,
+    mfderiv_comp g (Units.hasMFDerivAt_val (𝕜 := ℝ) _).mdifferentiableAt
+      (hfd.mdifferentiableAt (by simp)), (Units.hasMFDerivAt_val (𝕜 := ℝ) _).mfderiv]
+  exact f.injective_mfderiv_of_discreteTopology_ker g
 
 namespace TauCeti.Lie
 

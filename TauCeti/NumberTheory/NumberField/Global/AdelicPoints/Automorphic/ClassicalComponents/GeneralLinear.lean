@@ -34,6 +34,8 @@ the classical and the adelic conditions for automorphic forms on `GL_n` are equi
 
 * `TauCeti.AdelicPoints.AutomorphicData.hasPolynomialReduction_generalLinear`: polynomial reduction
   for `GL_n`.
+* `TauCeti.AdelicPoints.AutomorphicData.exists_isCompact_hasPolynomialReduction_generalLinear`: a
+  compact level with a finite class set and polynomial reduction.
 * `TauCeti.AdelicPoints.AutomorphicData.mem_automorphicForms_generalLinear_iff`: a function of
   level `U` on `GL_n(K)\GL_n(𝔸_K)` is an automorphic form exactly when its components are classical
   automorphic forms. Here `U` can be any subgroup.
@@ -106,6 +108,20 @@ theorem hasPolynomialReduction_generalLinear
   · rw [← map_mul, hd₀, hd₀, hg, Real.rpow_one]
     exact hle
 
+/-- `GL_n(𝔸_{K,f})` has a compact open level `J`. Its class set is finite, and the chosen
+representatives of the class set have polynomial reduction. -/
+theorem exists_isCompact_hasPolynomialReduction_generalLinear :
+    ∃ J : Subgroup (FiniteAdelicPoints (𝓞 K) K (GeneralLinear.coordinateHopfAlgebra K n)),
+      IsCompact (J : Set (FiniteAdelicPoints (𝓞 K) K (GeneralLinear.coordinateHopfAlgebra K n))) ∧
+        Finite (ClassSet J) ∧
+          HasPolynomialReduction d.groupHeight (rationalSubgroupOfInfinitePlacesFinite (𝓞 K) K
+            (GeneralLinear.coordinateHopfAlgebra K n)) J (Quotient.out : ClassSet J → _) := by
+  obtain ⟨V⟩ := (inferInstance : Nonempty (CompactOpenSubgroup
+    (FiniteAdelicPoints (𝓞 K) K (GeneralLinear.coordinateHopfAlgebra K n))))
+  exact ⟨V.toSubgroup, V.isCompact, finite_classSet_generalLinear V.isOpen,
+    d.hasPolynomialReduction_generalLinear V.isOpen
+      (isComponentSystem_classSet_out V.toSubgroup).exists_mul_mul_eq⟩
+
 /-- **Classical and adelic automorphic forms on `GL_n`.** A smooth function on
 `GL_n(K)\GL_n(𝔸_K)` that is right invariant under a subgroup `U` of `GL_n(𝔸_{K,f})` is an
 automorphic form exactly when its component at each `t i` is a classical automorphic form for the
@@ -125,14 +141,8 @@ theorem mem_automorphicForms_generalLinear_iff
           (GeneralLinear.coordinateHopfAlgebra K n)) U (t i))
         d.compactSubgroupAtInfinity d.groupHeight.restrictFst
         (adelicSmoothFunctions.slice _ _ (t i) f) := by
-  obtain ⟨V⟩ := (inferInstance : Nonempty (CompactOpenSubgroup
-    (FiniteAdelicPoints (𝓞 K) K (GeneralLinear.coordinateHopfAlgebra K n))))
-  let J : Subgroup (FiniteAdelicPoints (𝓞 K) K (GeneralLinear.coordinateHopfAlgebra K n)) :=
-    V.toSubgroup
-  have := finite_classSet_generalLinear (U := J) V.isOpen
-  exact d.mem_automorphicForms_iff_forall_slice (ι := ClassSet J) V.isCompact
-    (d.hasPolynomialReduction_generalLinear V.isOpen
-      (isComponentSystem_classSet_out J).exists_mul_mul_eq) ht hf
+  obtain ⟨J, hJ, _, hJt⟩ := d.exists_isCompact_hasPolynomialReduction_generalLinear
+  exact d.mem_automorphicForms_iff_forall_slice (ι := ClassSet J) hJ hJt ht hf
 
 /-- **Automorphic forms on `GL_n` of open level `U` are families of classical automorphic
 forms**, indexed by the class set `GL_n(K)\GL_n(𝔸_{K,f})/U`. For explicit representatives use

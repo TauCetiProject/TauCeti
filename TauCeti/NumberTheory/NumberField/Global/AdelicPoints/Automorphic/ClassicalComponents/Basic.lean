@@ -124,7 +124,7 @@ def classicalAutomorphicEquiv :
       ((i : ι) → classicalAutomorphicForms (infinitePointsModel K H)
         (componentSubgroup (rationalSubgroupOfInfinitePlacesFinite (𝓞 K) K H) U (t i))
         d.compactSubgroupAtInfinity d.groupHeight.restrictFst.one_le) :=
-  (LinearEquiv.ofEq _ _ (by simp only [automorphicForms_def, coe_groupHeight])).trans
+  (LinearEquiv.ofEq _ _ (by rw [automorphicForms_eq_groupHeight])).trans
     (adelicSmoothFunctions.classicalAutomorphicEquiv d.compactSubgroupAtInfinity hU
       ⟨1, fun x u _ ↦ by simpa using d.height_mk_one_le x u⟩ ht hd)
 

@@ -33,6 +33,8 @@ cosets need not be finite.
 * `TauCeti.IsComponentSystem Γ J t`: the family `t` represents each double coset exactly once.
 * `TauCeti.componentSubgroup Γ J t`: the arithmetic group of the representative `t`.
 * `TauCeti.adelicSmoothFunctions.classicalEquiv`: the equivalence.
+* `TauCeti.adelicSmoothFunctions.classicalEquivRestrict`: its restriction to a subspace defined by
+  conditions on the components, such as the space of automorphic forms.
 
 ## Main results
 
@@ -273,6 +275,15 @@ theorem slice_mul_mul {f : adelicSmoothFunctions I G D} (hf : f ∈ leftInvarian
   obtain ⟨hΓ, hJ⟩ := mem_leftInvariantLevel_iff.mp hf
   rw [mul_assoc, mem_leftInvariant_iff_slice.mp hΓ γ hγ, mem_level_iff_slice_mul.mp hJ t u hu]
 
+/-- If the family `s` meets every double coset, the component at any `d` is a left translate of the
+component at some `s k`. -/
+theorem exists_slice_eq_smoothLeftTranslate {κ : Type*} {s : κ → D}
+    (hs : ∀ d, ∃ k, ∃ γ ∈ Γ, ∃ u ∈ J, γ.2 * s k * u = d) {f : adelicSmoothFunctions I G D}
+    (hf : f ∈ leftInvariantLevel I Γ J) (d : D) :
+    ∃ k, ∃ γ ∈ Γ, slice I G d f = smoothLeftTranslate I G γ.1 (slice I G (s k) f) := by
+  obtain ⟨k, γ, hγ, u, hu, rfl⟩ := hs d
+  exact ⟨k, γ, hγ, slice_mul_mul hf hγ (s k) hu⟩
+
 /-- Replacing each representative `t i` by `(γ i).2 * t i * u i` translates the `i`-th classical
 component by `(γ i).1` on the left. -/
 theorem classicalEquiv_mul_mul (f : leftInvariantLevel I Γ J) {γ : ι → G × D}
@@ -280,6 +291,53 @@ theorem classicalEquiv_mul_mul (f : leftInvariantLevel I Γ J) {γ : ι → G ×
     (classicalEquiv I Γ J _ hJ (ht.mul_mul hγ hu) f i : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) =
       smoothLeftTranslate I G (γ i).1 (classicalEquiv I Γ J t hJ ht f i) := by
   simp only [coe_classicalEquiv_apply, slice_mul_mul f.property (hγ i) (t i) (hu i)]
+
+/-! ### Subspaces defined by conditions on the components -/
+
+section Restrict
+
+variable {V : Submodule ℂ (adelicSmoothFunctions I G D)}
+  {W : ι → Submodule ℂ C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯}
+  (hW : ∀ i, W i ≤ smoothLeftInvariant I (componentSubgroup Γ J (t i)))
+  (hV : ∀ f ∈ leftInvariantLevel I Γ J, f ∈ V ↔ ∀ i, slice I G (t i) f ∈ W i)
+
+/-- **The restriction of `classicalEquiv` to a subspace defined by conditions on the components.**
+Let `V` be a space of smooth functions and let `W i` be spaces of functions on `G` such that a left
+invariant function of level `J` is in `V` exactly when its component at each `t i` is in `W i`. Then
+`f ↦ (x ↦ f (x, t i))_i` identifies the left invariant functions of level `J` in `V` with the
+families of elements of the `W i`. -/
+def classicalEquivRestrict : ↥(V ⊓ leftInvariantLevel I Γ J) ≃ₗ[ℂ] ((i : ι) → W i) where
+  toFun f i := ⟨slice I G (t i) f, (hV f f.property.2).1 f.property.1 i⟩
+  map_add' f g := funext fun i ↦ Subtype.ext (map_add (slice I G (t i)) f.val g.val)
+  map_smul' c f := funext fun i ↦ Subtype.ext (map_smul (slice I G (t i)) c f.val)
+  invFun m :=
+    let F := (classicalEquiv I Γ J t hJ ht).symm fun i ↦ ⟨m i, hW i (m i).property⟩
+    ⟨F, (hV F F.property).2 fun i ↦ by
+      rw [slice_classicalEquiv_symm]
+      exact (m i).property, F.property⟩
+  left_inv f := Subtype.ext <| eq_of_forall_slice_eq ht.exists_mul_mul_eq
+    ((classicalEquiv I Γ J t hJ ht).symm _).property f.property.2
+      fun i ↦ slice_classicalEquiv_symm hJ ht _ i
+  right_inv m := funext fun i ↦ Subtype.ext (slice_classicalEquiv_symm hJ ht _ i)
+
+@[simp]
+theorem coe_classicalEquivRestrict_apply (f : ↥(V ⊓ leftInvariantLevel I Γ J)) (i : ι) :
+    (classicalEquivRestrict hJ ht hW hV f i : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) = slice I G (t i) f :=
+  (rfl)
+
+/-- The element of `V` with components `m` is the function that `classicalEquiv` glues from `m`. -/
+theorem coe_classicalEquivRestrict_symm_apply (m : (i : ι) → W i) :
+    ((classicalEquivRestrict hJ ht hW hV).symm m : adelicSmoothFunctions I G D) =
+      (classicalEquiv I Γ J t hJ ht).symm fun i ↦ ⟨m i, hW i (m i).property⟩ :=
+  (rfl)
+
+/-- The components of the element of `V` glued from `m` are the `m i`. -/
+@[simp]
+theorem slice_classicalEquivRestrict_symm (m : (i : ι) → W i) (i : ι) :
+    slice I G (t i) ((classicalEquivRestrict hJ ht hW hV).symm m) = m i := by
+  rw [← coe_classicalEquivRestrict_apply hJ ht hW hV, LinearEquiv.apply_symm_apply]
+
+end Restrict
 
 end adelicSmoothFunctions
 
