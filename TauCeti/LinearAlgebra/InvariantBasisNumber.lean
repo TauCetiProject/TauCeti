@@ -8,9 +8,10 @@ module
 public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 public import Mathlib.LinearAlgebra.Matrix.InvariantBasisNumber
 public import TauCeti.RingTheory.LocalRing.Residue
+public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
 
 /-!
-# The rank condition along ring homomorphisms and for local rings
+# The rank condition along ring homomorphisms, for local rings and for monoid algebras
 
 A semiring `R` satisfies the rank condition when every surjective linear map `Rⁿ → Rᵐ` has
 `m ≤ n`; equivalently, `B * A = 1` for an `n × m` matrix `A` and an `m × n` matrix `B` forces
@@ -23,10 +24,16 @@ particular has invariant basis number. Mathlib provides these instances for comm
 for division rings; the local case is needed to identify the projective `K₀` of a noncommutative
 local ring with `ℤ`.
 
+A monoid algebra `R[K]` maps onto `R` by the augmentation, so it satisfies the rank condition
+whenever `R` does. In particular an integral group ring `ℤ[π]` has invariant basis number, which
+the class in the reduced `K₁` of an isomorphism between based free `ℤ[π]`-modules needs.
+
 ## Main results
 
 * `RankCondition.of_ringHom`: if `f : R →+* S` and `S` satisfies the rank condition, so does `R`.
 * `IsLocalRing.rankCondition`: a possibly noncommutative local ring satisfies the rank condition.
+* `MonoidAlgebra.rankCondition`: a monoid algebra over a ring satisfying the rank condition
+  satisfies it.
 
 ## References
 
@@ -48,3 +55,10 @@ number: it maps onto the division ring `R ⧸ Ring.jacobson R`. -/
 instance (priority := 100) IsLocalRing.rankCondition {R : Type*} [Ring R] [IsLocalRing R] :
     RankCondition R :=
   .of_ringHom (Ideal.Quotient.mk (Ring.jacobson R))
+
+/-- A monoid algebra `R[K]` over a semiring satisfying the rank condition satisfies it too, since it
+maps onto `R` by the augmentation. In particular an integral group ring `ℤ[π]` has invariant basis
+number. -/
+instance MonoidAlgebra.rankCondition {R K : Type*} [Semiring R] [RankCondition R] [Monoid K] :
+    RankCondition (MonoidAlgebra R K) :=
+  .of_ringHom (MonoidAlgebra.augmentation R K)
