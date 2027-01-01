@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.NumberField.Cyclotomic.Exceptional
 public import TauCeti.NumberTheory.NumberField.Quadratic.InfinitePlace
 public import TauCeti.NumberTheory.NumberField.Quadratic.Model
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
+import TauCeti.Algebra.QuadraticAlgebra.Basic
 import TauCeti.NumberTheory.Cyclotomic.Aut
 import TauCeti.NumberTheory.Cyclotomic.Irreducible
 
@@ -74,8 +75,8 @@ example : IsTotallyComplex (QuadraticAlgebra ℚ (-2) 0) :=
   QuadraticAlgebra.isTotallyComplex_iff.2 (by norm_num)
 
 /-- The element `√-2` of `ℚ(√-2)` is a square root of `-2`. -/
-theorem isSquare_neg_two : IsSquare (-2 : QuadraticAlgebra ℚ (-2) 0) :=
-  ⟨QuadraticAlgebra.omega, by rw [QuadraticAlgebra.omega_mul_omega_eq_algebraMap]; simp⟩
+theorem isSquare_neg_two : IsSquare (-2 : QuadraticAlgebra ℚ (-2) 0) := by
+  simpa only [map_neg, map_ofNat] using QuadraticAlgebra.isSquare_algebraMap (-2 : ℚ)
 
 /-- The field `ℚ(√-2)` contains no square root of `-1`: it would give a primitive eighth root of
 unity, of degree `4` over `ℚ`. -/
@@ -110,13 +111,9 @@ example : IsExceptional ℚ_[2] := .ratPadic_two
 
 section SqrtTwoPadic
 
-private theorem omega_mul_omega_sqrtTwoPadic :
-    (QuadraticAlgebra.omega * QuadraticAlgebra.omega : QuadraticAlgebra ℚ_[2] 2 0) = 2 := by
-  rw [QuadraticAlgebra.omega_mul_omega_eq_algebraMap, map_ofNat, map_zero, zero_mul, add_zero]
-
 /-- The element `√2` of `ℚ_2(√2)` is a square root of `2`. -/
-theorem isSquare_two_sqrtTwoPadic : IsSquare (2 : QuadraticAlgebra ℚ_[2] 2 0) :=
-  ⟨_, omega_mul_omega_sqrtTwoPadic.symm⟩
+theorem isSquare_two_sqrtTwoPadic : IsSquare (2 : QuadraticAlgebra ℚ_[2] 2 0) := by
+  simpa only [map_ofNat] using QuadraticAlgebra.isSquare_algebraMap (2 : ℚ_[2])
 
 /-- Some automorphism of `ℚ_2(√2, μ₁₆) / ℚ_2(√2)` inverts the sixteenth roots of unity: an
 automorphism over `ℚ_2` inverting them fixes `√2 = ζ₈ + ζ₈⁻¹`. -/
@@ -139,7 +136,8 @@ private theorem exists_apply_eq_inv_sqrtTwoPadic (L : Type*) [Field L]
     (hζ.pow (by norm_num) (by norm_num : 2 ^ 4 = 8 * 2)).eq_neg_one_of_two_right
   have hζ0 : ζ ≠ 0 := hζ.ne_zero (by norm_num)
   have hsq : t ^ 2 = (ζ ^ 2 + ζ⁻¹ ^ 2) ^ 2 := by
-    rw [ht, ← map_pow, sq, omega_mul_omega_sqrtTwoPadic, map_ofNat]
+    rw [ht, ← map_pow, QuadraticAlgebra.omega_pow_of_even even_two]
+    simp only [Nat.reduceDiv, pow_one, map_ofNat]
     field_simp
     linear_combination -h8
   have hσt : σ t = t := by
@@ -183,10 +181,8 @@ end SqrtTwoPadic
 section SqrtNegTwoPadic
 
 /-- The element `√-2` of `ℚ_2(√-2)` is a square root of `-2`. -/
-theorem isSquare_neg_two_sqrtNegTwoPadic : IsSquare (-2 : QuadraticAlgebra ℚ_[2] (-2) 0) :=
-  ⟨QuadraticAlgebra.omega, by
-    rw [QuadraticAlgebra.omega_mul_omega_eq_algebraMap, map_neg, map_ofNat, map_zero, zero_mul,
-      add_zero]⟩
+theorem isSquare_neg_two_sqrtNegTwoPadic : IsSquare (-2 : QuadraticAlgebra ℚ_[2] (-2) 0) := by
+  simpa only [map_neg, map_ofNat] using QuadraticAlgebra.isSquare_algebraMap (-2 : ℚ_[2])
 
 example : ¬ IsExceptional (QuadraticAlgebra ℚ_[2] (-2) 0) :=
   IsExceptional.not_of_sqrt_neg_two_mem isSquare_neg_two_sqrtNegTwoPadic

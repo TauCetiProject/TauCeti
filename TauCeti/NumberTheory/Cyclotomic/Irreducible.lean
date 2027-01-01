@@ -8,14 +8,13 @@ module
 public import Mathlib.NumberTheory.Cyclotomic.PrimitiveRoots
 public import Mathlib.NumberTheory.Padics.PadicNumbers
 
-import Mathlib.Algebra.CharP.Two
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.FieldTheory.LinearDisjoint
 import Mathlib.NumberTheory.Padics.PadicIntegers
-import Mathlib.RingTheory.Polynomial.Cyclotomic.Expand
 import TauCeti.FieldTheory.Kummer.Capelli
 import TauCeti.FieldTheory.Minpoly.Lifts
 import TauCeti.RingTheory.Polynomial.Cyclotomic.PrimePow
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Separable
 import TauCeti.RingTheory.RootsOfUnity.Basic
 import TauCeti.RingTheory.RootsOfUnity.CompatibleRoots
 import TauCeti.RingTheory.RootsOfUnity.Eighth
@@ -345,13 +344,10 @@ theorem not_isSquare_neg_one_of_irreducible_cyclotomic_eight_of_isSquare_two_or_
     {K F : Type*} [Field K] [Field F] [Algebra K F] [FiniteDimensional K F]
     (hirr : Irreducible (cyclotomic (2 ^ 3) K)) (hF : Module.finrank K F < 4)
     (h : IsSquare (2 : F) ∨ IsSquare (-2 : F)) : ¬ IsSquare (-1 : F) := fun h1 ↦ by
-  have : NeZero (2 : F) := by
-    rw [← map_ofNat (algebraMap K F) 2, neZero_iff, _root_.map_ne_zero]
-    intro h2
-    -- In characteristic two, `Φ₈ = (X - 1) ^ 4` is not irreducible.
-    have : CharP K 2 := CharTwo.of_one_ne_zero_of_two_eq_zero one_ne_zero h2
-    rw [← mul_one (2 ^ 3), cyclotomic_mul_prime_pow_eq K (by norm_num) three_pos] at hirr
-    exact not_irreducible_pow (by norm_num) hirr
+  have h2 : IsUnit ((2 : ℕ) : K) := (separable_cyclotomic_iff (by norm_num)).1
+    (separable_cyclotomic_of_irreducible hirr) 2 Nat.prime_two (by norm_num) (.inr (by norm_num))
+  have : NeZero (2 : F) := ⟨by
+    simpa only [Nat.cast_ofNat, map_ofNat] using (h2.map (algebraMap K F)).ne_zero⟩
   obtain ⟨ζ, hζ⟩ : ∃ ζ : F, IsPrimitiveRoot ζ (2 ^ 3) := exists_isPrimitiveRoot_eight h1 h
   have hle := hζ.lcm_totient_le_finrank hζ (by simpa only [Nat.lcm_self] using hirr)
   rw [show (Nat.lcm (2 ^ 3) (2 ^ 3)).totient = 4 by decide] at hle

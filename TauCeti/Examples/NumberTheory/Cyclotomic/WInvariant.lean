@@ -20,7 +20,6 @@ import TauCeti.NumberTheory.Cyclotomic.WInvariant.Finite
 import TauCeti.NumberTheory.Cyclotomic.WInvariant.Gaussian
 import TauCeti.NumberTheory.Cyclotomic.WInvariant.Rat
 import TauCeti.NumberTheory.Padics.PadicVal.Int
-import TauCeti.RingTheory.RootsOfUnity.Eighth
 
 /-!
 # Checks for the numbers `w_i(F)`
@@ -53,6 +52,9 @@ public section
 open TauCeti.WInvariant TauCeti.Examples.CyclotomicExceptional ValuativeRel
 
 namespace TauCeti.Examples.WInvariant
+
+private theorem padicValInt_two_two : padicValInt 2 2 = 1 :=
+  padicValInt_self
 
 /-- The `3`-primary part of `W_1(ℚ)` is trivial, as `3 - 1` does not divide `1`. -/
 theorem natCard_primary_one_three : Nat.card (primary ℚ (AlgebraicClosure ℚ) 1 3) = 1 := by
@@ -173,9 +175,6 @@ local instance factNotIsSquareNegTwo : Fact (¬ IsSquare (-2 : ℚ)) :=
 /-- The field `ℚ(√-2)`. -/
 local notation "ℚ√-2" => QuadraticAlgebra ℚ (-2) 0
 
-private theorem finrank_sqrtNegTwo : Module.finrank ℚ ℚ√-2 = 2 :=
-  QuadraticAlgebra.finrank_eq_two _ _
-
 /-- The `2`-primary part of `W_1(ℚ(√-2))` has order `2`. -/
 theorem natCard_primary_sqrtNegTwo_one_two :
     Nat.card (primary ℚ√-2 (AlgebraicClosure ℚ√-2) 1 2) = 2 :=
@@ -185,19 +184,10 @@ theorem natCard_primary_sqrtNegTwo_one_two :
 two-power order in `ℚ(√-2, i)` is `8`, and `ℚ(√-2)` is not exceptional. -/
 theorem natCard_primary_sqrtNegTwo_two_two :
     Nat.card (primary ℚ√-2 (AlgebraicClosure ℚ√-2) 2 2) = 8 := by
-  let E := CyclotomicField 4 ℚ√-2
-  have : IsCyclotomicExtension {4} ℚ√-2 E := CyclotomicField.isCyclotomicExtension 4 ℚ√-2
-  obtain ⟨x, hx⟩ := (IsCyclotomicExtension.isSquare_neg_one ℚ√-2 E).exists_sq
-  obtain ⟨s, hs⟩ := (isSquare_neg_two.map (algebraMap ℚ√-2 E)).exists_sq
-  rw [map_neg, map_ofNat] at hs
-  have hζ : IsPrimitiveRoot ((1 + x) / s) (2 ^ 3) :=
-    isPrimitiveRoot_one_add_div_of_sq_eq_neg_one_of_sq_eq_neg_two hx.symm hs.symm
-  have hmax := IsCyclotomicExtension.not_isPrimitiveRoot_of_finrank_mul_totient_lt (m := 4)
-    (n := 2 ^ (3 + 1)) (Polynomial.cyclotomic.irreducible_rat (by norm_num))
-    (by rw [finrank_sqrtNegTwo]; decide) E
-  rw [natCard_primary_two_of_not_isExceptional E
-    (IsExceptional.not_of_sqrt_neg_two_mem isSquare_neg_two) not_isSquare_neg_one_sqrtNegTwo hζ hmax
-    two_ne_zero even_two, padicValInt_eq_of_dvd_of_not_dvd (v := 1) (by norm_num) (by norm_num)]
+  rw [natCard_primary_two_of_irreducible_cyclotomic_of_isSquare_neg_two (k := ℚ)
+    (Polynomial.cyclotomic.irreducible_rat (by norm_num))
+    (by rw [QuadraticAlgebra.finrank_eq_two]; norm_num) isSquare_neg_two
+    two_ne_zero, ite_eq_right (by decide), padicValInt_two_two]
   norm_num
 
 end SqrtNegTwo
@@ -233,9 +223,6 @@ theorem natCard_primary_one_ratPadic {p : ℕ} [hp : Fact p.Prime] (hp2 : p ≠ 
   rw [natCard_primary_ratPadic _ hp2 one_ne_zero, ite_eq_right]
   have := hp.out.two_le
   exact fun h ↦ hp2 (by have := Int.le_of_dvd one_pos h; omega)
-
-private theorem padicValInt_two_two : padicValInt 2 2 = 1 :=
-  padicValInt_self
 
 /-- The number `w_2(ℚ_2)` is `(2 ^ 2 - 1) * 8 = 24`. -/
 theorem wInvariant_two_ratPadic_two : wInvariant ℚ_[2] (AlgebraicClosure ℚ_[2]) 2 = 24 := by
@@ -302,19 +289,10 @@ local notation "ℚ₂√-2" => QuadraticAlgebra ℚ_[2] (-2) 0
 two-power order in `ℚ_2(√-2, i)` is `8`, as for `ℚ_2(√2)`, but `ℚ_2(√-2)` is not exceptional. -/
 theorem natCard_primary_sqrtNegTwoPadic_two_two :
     Nat.card (primary ℚ₂√-2 (AlgebraicClosure ℚ₂√-2) 2 2) = 8 := by
-  have : CharZero ℚ₂√-2 := charZero_of_injective_algebraMap (algebraMap ℚ_[2] ℚ₂√-2).injective
-  have hF : Module.finrank ℚ_[2] ℚ₂√-2 = 2 := QuadraticAlgebra.finrank_eq_two _ _
-  have h2 := isSquare_neg_two_sqrtNegTwoPadic
-  let E := CyclotomicField 4 ℚ₂√-2
-  have : IsCyclotomicExtension {4} ℚ₂√-2 E := CyclotomicField.isCyclotomicExtension 4 ℚ₂√-2
-  obtain ⟨ζ, hζ⟩ : ∃ ζ : E, IsPrimitiveRoot ζ (2 ^ 3) :=
-    IsCyclotomicExtension.exists_isPrimitiveRoot_eight E (.inr h2)
-  rw [natCard_primary_two_of_not_isExceptional E (IsExceptional.not_of_sqrt_neg_two_mem h2)
-    (not_isSquare_neg_one_of_irreducible_cyclotomic_eight_of_isSquare_two_or_neg_two
-      (irreducible_cyclotomic_prime_pow_ratPadic 2 3) (by rw [hF]; norm_num) (.inr h2)) hζ
-    (IsCyclotomicExtension.not_isPrimitiveRoot_of_finrank_mul_totient_lt (m := 4)
-      (irreducible_cyclotomic_prime_pow_ratPadic 2 4) (by rw [hF]; decide) E)
-    two_ne_zero even_two, padicValInt_two_two]
+  rw [natCard_primary_two_of_irreducible_cyclotomic_of_isSquare_neg_two (k := ℚ_[2])
+    (irreducible_cyclotomic_prime_pow_ratPadic 2 4)
+    (by rw [QuadraticAlgebra.finrank_eq_two]; norm_num) isSquare_neg_two_sqrtNegTwoPadic
+    two_ne_zero, ite_eq_right (by decide), padicValInt_two_two]
   norm_num
 
 end SqrtNegTwoPadic

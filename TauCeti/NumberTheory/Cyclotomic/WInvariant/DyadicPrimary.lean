@@ -49,6 +49,9 @@ For a number field `F`, the exponent `a` is the exponent of `2` in the number of
 * `TauCeti.WInvariant.natCard_primary_two_of_numberField`: the table for a number field.
 * `TauCeti.WInvariant.natCard_primary_two_of_irreducible_cyclotomic`: the case where `Φ₈` is
   irreducible over `F`.
+* `TauCeti.WInvariant.natCard_primary_two_of_irreducible_cyclotomic_of_isSquare_neg_two`: the case
+  where `-2` is a square in `F`, and `F` has degree less than `4` over a field over which `Φ₁₆` is
+  irreducible.
 * `TauCeti.WInvariant.natCard_primary_two_rat`: the `2`-primary part of `W_i(ℚ)` has order `2` for
   odd `i`, and `2 ^ (2 + v₂(i))` for even `i ≠ 0`.
 
@@ -267,6 +270,34 @@ theorem natCard_primary_two_of_irreducible_cyclotomic [∀ n, HasEnoughRootsOfUn
   have hF : IsExceptional F := .of_irreducible_cyclotomic le_rfl h
   classical
   rw [natCard_primary_two_eq_ite E hζE hmax hi, ite_eq_right h1, ite_eq_left hF]
+
+/-- **The dyadic part of `w_i(F)` when `F` contains a square root of `-2`.** Let `Φ₁₆` be
+irreducible over `k`, for instance `k = ℚ` or `k = ℚ_2`, and let `F` be an extension of `k` of
+degree less than `4` in which `-2` is a square. For `i ≠ 0`, the `2`-primary part of `W_i(F)` has order `2` if `i` is
+odd, and `2 ^ (2 + v₂(i))` if `i` is even. These are the orders for `k`, although `F(μ₄)` contains
+the eighth roots of unity, because `F` is not exceptional. -/
+theorem natCard_primary_two_of_irreducible_cyclotomic_of_isSquare_neg_two {k : Type*} [Field k]
+    [Algebra k F] [FiniteDimensional k F] [∀ n, HasEnoughRootsOfUnity K (2 ^ n)]
+    (h : Irreducible (cyclotomic (2 ^ 4) k)) (hF : Module.finrank k F < 4)
+    (h2 : IsSquare (-2 : F)) (hi : i ≠ 0) :
+    Nat.card (primary F K i 2) = if Odd i then 2 else 2 ^ (2 + padicValInt 2 i) := by
+  have h1 : ¬ IsSquare (-1 : F) :=
+    not_isSquare_neg_one_of_irreducible_cyclotomic_eight_of_isSquare_two_or_neg_two
+      (irreducible_cyclotomic_pow_mono 2 (by norm_num : 3 ≤ 4) h) hF (.inr h2)
+  let E := CyclotomicField 4 F
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot K (2 ^ 2)
+  have : NeZero ((4 : ℕ) : F) := by
+    have := hζ.neZero'
+    exact NeZero.nat_of_neZero (algebraMap F K)
+  have : IsCyclotomicExtension {4} F E := CyclotomicField.isCyclotomicExtension 4 F
+  obtain ⟨ξ, hξ⟩ : ∃ ξ : E, IsPrimitiveRoot ξ (2 ^ 3) :=
+    IsCyclotomicExtension.exists_isPrimitiveRoot_eight E (.inr h2)
+  have hmax := IsCyclotomicExtension.not_isPrimitiveRoot_of_finrank_mul_totient_lt (F := F) (m := 4)
+    h (by rw [show Nat.totient 4 = 2 by decide, show Nat.totient (2 ^ 4) = 8 by decide]; omega) E
+  classical
+  rw [natCard_primary_two_eq_ite E hξ hmax hi, ite_eq_right h1,
+    ite_eq_right (IsExceptional.not_of_sqrt_neg_two_mem h2),
+    show 3 + padicValInt 2 i - 1 = 2 + padicValInt 2 i by omega]
 
 /-- **The dyadic part of `w_i(ℚ)`.** For `i ≠ 0`, the `2`-primary part of `W_i(ℚ)` has order `2` if
 `i` is odd, and `2 ^ (2 + v₂(i))` if `i` is even. -/

@@ -7,10 +7,10 @@ module
 
 public import Mathlib.NumberTheory.Cyclotomic.Gal
 public import Mathlib.NumberTheory.Padics.PadicNumbers
-import Mathlib.Algebra.CharP.Two
-import Mathlib.RingTheory.Polynomial.Cyclotomic.Expand
 import TauCeti.NumberTheory.Cyclotomic.Aut
 import TauCeti.NumberTheory.Cyclotomic.Irreducible
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Basic
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Separable
 
 /-!
 # Exceptional fields
@@ -131,18 +131,10 @@ theorem of_extension {E : Type*} [Field E] [Algebra F E] (h : IsExceptional E) :
 exceptional: the Galois group of `F(μ_{2^ν}) / F` is then the noncyclic group `(ZMod (2 ^ ν))ˣ`. -/
 theorem of_irreducible_cyclotomic {ν : ℕ} (hν : 3 ≤ ν) (h : Irreducible (cyclotomic (2 ^ ν) F)) :
     IsExceptional F := by
-  -- In characteristic two, `Φ_{2^ν} = (X - 1) ^ (2 ^ ν - 2 ^ (ν - 1))` is not irreducible.
-  have : NeZero ((2 ^ ν : ℕ) : F) := by
-    refine ⟨fun h2 ↦ ?_⟩
-    have h2' : (2 : F) ^ ν = 0 := by exact_mod_cast h2
-    have : CharP F 2 := CharTwo.of_one_ne_zero_of_two_eq_zero one_ne_zero
-      ((pow_eq_zero_iff (by omega : ν ≠ 0)).1 h2')
-    rw [← mul_one (2 ^ ν), cyclotomic_mul_prime_pow_eq F (p := 2) (m := 1) (by norm_num)
-      (by omega : 0 < ν), cyclotomic_one] at h
-    refine not_irreducible_pow ?_ h
-    have := Nat.one_lt_two_pow (show ν - 1 ≠ 0 by omega)
-    rw [show ν = ν - 1 + 1 by omega, pow_succ, Nat.add_sub_cancel]
-    omega
+  have h2 : IsUnit ((2 : ℕ) : F) := (separable_cyclotomic_iff (by positivity)).1
+    (separable_cyclotomic_of_irreducible h) 2 Nat.prime_two (dvd_pow_self 2 (by omega))
+    (.inr (pow_dvd_pow 2 (by omega : 2 ≤ ν)))
+  have : NeZero ((2 ^ ν : ℕ) : F) := ⟨by simpa using (h2.pow ν).ne_zero⟩
   refine of_not_isCyclic ν (CyclotomicField (2 ^ ν) F) fun hcyc ↦ ?_
   have := (IsCyclotomicExtension.autEquivPow (CyclotomicField (2 ^ ν) F) h).isCyclic.1 hcyc
   rw [ZMod.isCyclic_units_two_pow_iff] at this
