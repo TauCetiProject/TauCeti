@@ -557,6 +557,12 @@ bimodule and a generator `x` of `N` lying over the right idempotent of `y`. -/
 abbrev MeridianTwistBoxGen : Type _ :=
   {p : MeridianTwistGen × X // rightIdem p.1 = N.idem p.2}
 
+/-- Decidable equality of the generators of the box tensor product, assembled from that of the two
+factors: when the generators of `N` form a nested sum type, as for knot complements, the instance
+found by unfolding `MeridianTwistBoxGen` exceeds the size bound of typeclass synthesis. -/
+instance instDecidableEqMeridianTwistBoxGen : DecidableEq (MeridianTwistBoxGen N) :=
+  @Subtype.instDecidableEq _ _ (@instDecidableEqProd _ _ inferInstance inferInstance)
+
 /-- **The action of the Dehn twist along the meridian on type `D` structures**: the box tensor
 product over the idempotents of the bimodule `TauCeti.StrandsAlgebra.torusMeridianTwistTypeDA` with
 a type `D` structure `N` over the torus algebra, which need not be bounded. -/

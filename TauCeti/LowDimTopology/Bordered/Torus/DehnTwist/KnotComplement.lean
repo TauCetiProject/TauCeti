@@ -50,9 +50,9 @@ part of this file.
 
 ## Main results
 
-* `TauCeti.SimplifiedKnotComplex.exists_homotopyEquiv_typeD_add_one_torusMeridianTwistBoxTypeD`:
+* `TauCeti.SimplifiedKnotComplex.nonempty_homotopyEquiv_typeD_add_one_torusMeridianTwistBoxTypeD`:
   the Dehn twist along the meridian raises the framing of a knot complement by one.
-* `TauCeti.SimplifiedKnotComplex.exists_homotopyEquiv_typeD_unknot_torusMeridianTwistBoxTypeD`:
+* `TauCeti.SimplifiedKnotComplex.nonempty_homotopyEquiv_typeD_unknot_torusMeridianTwistBoxTypeD`:
   the case of the unknot, whose complements are the framed solid tori.
 
 ## References
@@ -353,7 +353,7 @@ private theorem torH_mem_morphisms (W : Matrix K G R) :
 /-- A pair of morphisms `F` and `P` and a homotopy `H` for the relabelled box tensor product give a
 homotopy equivalence with the box tensor product itself. That `F` is a cycle follows from the other
 equations, by `TauCeti.TypeDStructure.morphismDifferential_eq_zero_of_mul_eq_idMorphism`. -/
-private theorem exists_homotopyEquiv_of_twisted
+private theorem nonempty_homotopyEquiv_of_twisted
     {F : Matrix (G ⊕ K') (G ⊕ G ⊕ K) (matchedSummand R genusOne.pair 1)}
     (hF : F ∈ N'.morphisms (twisted h₀ h₁))
     {P : Matrix (G ⊕ G ⊕ K) (G ⊕ K') (matchedSummand R genusOne.pair 1)}
@@ -363,25 +363,22 @@ private theorem exists_homotopyEquiv_of_twisted
     (hdP : (twisted h₀ h₁).morphismDifferential N' P = 0) (hFP : F * P = N'.idMorphism)
     (hdH : (twisted h₀ h₁).morphismDifferential (twisted h₀ h₁) H =
       P * F + torOne G (G ⊕ K)) :
-    ∃ F ∈ N'.morphisms (torusMeridianTwistBoxTypeD N),
-      ∃ P ∈ (torusMeridianTwistBoxTypeD N).morphisms N',
-        N'.morphismDifferential (torusMeridianTwistBoxTypeD N) F = 0 ∧
-        (torusMeridianTwistBoxTypeD N).morphismDifferential N' P = 0 ∧
-        F * P = N'.idMorphism ∧
-        ∃ H ∈ (torusMeridianTwistBoxTypeD N).morphisms (torusMeridianTwistBoxTypeD N),
-          (torusMeridianTwistBoxTypeD N).morphismDifferential (torusMeridianTwistBoxTypeD N) H =
-            P * F + (torusMeridianTwistBoxTypeD N).idMorphism := by
+    Nonempty (N'.HomotopyEquiv (torusMeridianTwistBoxTypeD N)) := by
   rw [← idMorphism_twisted h₀ h₁] at hdH
   have hd := isUngradedDGAlgebra_matchedSummandDifferential (R := R) (M := genusOne.pair) 1
   have hι (s : Set.range genusOne.pair) :
       matchedSummandDifferential R genusOne.pair 1 (oneStrandIdem R genusOne.pair s) = 0 :=
     matchedSummandDifferential_apply_of_le_one le_rfl _
+  have hdPF : (twisted h₀ h₁).morphismDifferential (twisted h₀ h₁) (P * F) = 0 := by
+    have h := congrArg ((twisted h₀ h₁).morphismDifferential (twisted h₀ h₁)) hdH
+    rwa [TypeDStructure.morphismDifferential_morphismDifferential hd, map_add,
+      TypeDStructure.morphismDifferential_idMorphism _ hι, add_zero, eq_comm] at h
   have hM : torusMeridianTwistBoxTypeD N = (twisted h₀ h₁).reindex (boxEquiv h₀ h₁) := by
     ext <;> simp [twisted]
   rw [hM]
-  exact TypeDStructure.exists_homotopyEquiv_reindex _ hF hP hH
-    (TypeDStructure.morphismDifferential_eq_zero_of_mul_eq_idMorphism hd hι hF hdP hFP hdH) hdP
-    hFP hdH
+  exact ⟨TypeDStructure.HomotopyEquiv.reindex ⟨F, hF, P, hP,
+    TypeDStructure.morphismDifferential_eq_zero_of_mul_eq_idMorphism hd hι hF hdP hFP hdPF, hdP,
+    hFP, H, hH, hdH⟩ (boxEquiv h₀ h₁)⟩
 
 end Box
 
@@ -759,12 +756,12 @@ private def framingIncl (C : SimplifiedKnotComplex R G V H) (n : ℤ) :
   torF (ofRel R (C.rel₁₂ (n + 1)) * (C.basisChange : Matrix G G R))
     (ofRel R (C.rel₂ (n + 1)) * (C.basisChange : Matrix G G R)) (ofRel R (C.relShift n))ᵀ
 
-/-- Decidable equality of the generators of the box tensor product, assembled from that of the two
-factors: the instance found by unfolding `MeridianTwistBoxGen` exceeds the size bound of typeclass
-synthesis. -/
-instance instDecidableEqMeridianTwistBoxGenTypeD [DecidableEq V] [DecidableEq H] :
-    DecidableEq (MeridianTwistBoxGen (C.typeD n)) :=
-  @Subtype.instDecidableEq _ _ (@instDecidableEqProd _ _ inferInstance inferInstance)
+/-- Decidable equality of the generators of the type `D` structure of a knot complement, as a single
+instance. Assembled from the nested sums in `TauCeti.SimplifiedKnotComplex.Gen`, it exceeds the size
+bound of typeclass synthesis as a subgoal of
+`TauCeti.StrandsAlgebra.instDecidableEqMeridianTwistBoxGen`. -/
+instance instDecidableEqGen [DecidableEq V] [DecidableEq H] : DecidableEq (C.Gen n) :=
+  inferInstanceAs (DecidableEq (G ⊕ C.ChainGen n))
 
 variable [CharP R 2] [DecidableEq V] [DecidableEq H] (hlen : ∀ h, 0 < C.horizLength h)
   (hpair : Function.Bijective
@@ -840,18 +837,9 @@ than `η₀`, as for the horizontally simplified basis of a knot Floer complex. 
 equivalent to the box tensor product of the type `DA` bimodule of the Dehn twist along the meridian
 with the type `D` structure with framing `n`, by morphisms `F` and `P` with `F P = 1` and a
 homotopy `K` with `∂K = P F + 1`. -/
-theorem exists_homotopyEquiv_typeD_add_one_torusMeridianTwistBoxTypeD :
-    ∃ F ∈ (C.typeD (n + 1)).morphisms (torusMeridianTwistBoxTypeD (C.typeD n)),
-      ∃ P ∈ (torusMeridianTwistBoxTypeD (C.typeD n)).morphisms (C.typeD (n + 1)),
-        (C.typeD (n + 1)).morphismDifferential (torusMeridianTwistBoxTypeD (C.typeD n)) F = 0 ∧
-        (torusMeridianTwistBoxTypeD (C.typeD n)).morphismDifferential (C.typeD (n + 1)) P = 0 ∧
-        F * P = (C.typeD (n + 1)).idMorphism ∧
-        ∃ K ∈ (torusMeridianTwistBoxTypeD (C.typeD n)).morphisms
-            (torusMeridianTwistBoxTypeD (C.typeD n)),
-          (torusMeridianTwistBoxTypeD (C.typeD n)).morphismDifferential
-              (torusMeridianTwistBoxTypeD (C.typeD n)) K =
-            P * F + (torusMeridianTwistBoxTypeD (C.typeD n)).idMorphism :=
-  exists_homotopyEquiv_of_twisted (C.typeD_idem_inl n) (C.typeD_idem_inr n)
+theorem nonempty_homotopyEquiv_typeD_add_one_torusMeridianTwistBoxTypeD :
+    Nonempty ((C.typeD (n + 1)).HomotopyEquiv (torusMeridianTwistBoxTypeD (C.typeD n))) :=
+  nonempty_homotopyEquiv_of_twisted (C.typeD_idem_inl n) (C.typeD_idem_inr n)
     (torF_mem_morphisms _ _ (C.typeD_idem_inl _) (C.typeD_idem_inr _) _ _ _)
     (torG_mem_morphisms _ _ (C.typeD_idem_inl _) (C.typeD_idem_inr _) _ _ _)
     (torH_mem_morphisms _ _ _) (C.morphismDifferential_framingProj n hlen hpair)
@@ -866,20 +854,10 @@ variable (R : Type*) [CommRing R] [CharP R 2]
 /-- **The Dehn twist on framed solid tori.** The Dehn twist along the meridian takes the type `D`
 structure of the complement of the unknot with framing `n`, a solid torus, to the one with framing
 `n + 1`, up to homotopy equivalence. The unknot has no arrows, so nothing is assumed. -/
-theorem exists_homotopyEquiv_typeD_unknot_torusMeridianTwistBoxTypeD (n : ℤ) :
-    ∃ F ∈ ((unknot R).typeD (n + 1)).morphisms (torusMeridianTwistBoxTypeD ((unknot R).typeD n)),
-      ∃ P ∈ (torusMeridianTwistBoxTypeD ((unknot R).typeD n)).morphisms ((unknot R).typeD (n + 1)),
-        ((unknot R).typeD (n + 1)).morphismDifferential
-          (torusMeridianTwistBoxTypeD ((unknot R).typeD n)) F = 0 ∧
-        (torusMeridianTwistBoxTypeD ((unknot R).typeD n)).morphismDifferential
-          ((unknot R).typeD (n + 1)) P = 0 ∧
-        F * P = ((unknot R).typeD (n + 1)).idMorphism ∧
-        ∃ K ∈ (torusMeridianTwistBoxTypeD ((unknot R).typeD n)).morphisms
-            (torusMeridianTwistBoxTypeD ((unknot R).typeD n)),
-          (torusMeridianTwistBoxTypeD ((unknot R).typeD n)).morphismDifferential
-              (torusMeridianTwistBoxTypeD ((unknot R).typeD n)) K =
-            P * F + (torusMeridianTwistBoxTypeD ((unknot R).typeD n)).idMorphism :=
-  (unknot R).exists_homotopyEquiv_typeD_add_one_torusMeridianTwistBoxTypeD n (fun h ↦ h.elim)
+theorem nonempty_homotopyEquiv_typeD_unknot_torusMeridianTwistBoxTypeD (n : ℤ) :
+    Nonempty (((unknot R).typeD (n + 1)).HomotopyEquiv
+      (torusMeridianTwistBoxTypeD ((unknot R).typeD n))) :=
+  (unknot R).nonempty_homotopyEquiv_typeD_add_one_torusMeridianTwistBoxTypeD n (fun h ↦ h.elim)
     ⟨fun x y _ ↦ Subsingleton.elim x y,
       fun _ ↦ ⟨.inr (), rfl⟩⟩
 
