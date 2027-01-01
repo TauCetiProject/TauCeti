@@ -82,8 +82,8 @@ theorem exists_isBorelOverAlgClosed_le_lieSubalgebra (U : LieSubalgebra k 𝔤) 
       (lieSubalgebra_antitone
         (Submodule.stabilizerHopfIdeal_le_algebraicHullHopfIdeal_iff.mpr fun u hu w hw ↦ ?_)
         d.property) w hw
-    rw [← Comodule.lie_eq_differential]
-    exact W.lie_mem (x := ⟨u, hu⟩) hw
+    rw [← Comodule.lie_eq_differential, ← LieSubalgebra.coe_bracket_of_module U ⟨u, hu⟩]
+    exact W.lie_mem hw
   have hI : IsBorelCandidate k H I :=
     .mk (smoothCommHopfAlgProperty_of_charZero k _) hconn
       ((geometricallySolvablePointsCommHopfAlgProperty_iff_isSolvable_lieAlgebra hconn).mpr
@@ -110,7 +110,7 @@ theorem exists_splitMaximalTorus_trace_differential_mul_eq_zero {V : Type u} [Ad
     (isNilpotent_iff_forall' (R := k)).mpr fun u ↦ by
       rw [LieSubalgebra.toEnd_eq, Comodule.toEnd_eq_differential]
       exact hU u u.property
-  have := LieModule.isNilpotent_of_isFaithful k U V
+  have := LieModule.lieRing_isNilpotent_of_isFaithful k U V
   obtain ⟨B, hB, hUB⟩ := exists_isBorelOverAlgClosed_le_lieSubalgebra U
   obtain ⟨I, hBI, hI⟩ := hB.exists_isMaximalTorus_ge
   obtain ⟨T, hT⟩ := hI.exists_splitMaximalTorus

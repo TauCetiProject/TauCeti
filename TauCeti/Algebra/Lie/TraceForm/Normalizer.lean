@@ -98,9 +98,10 @@ open TauCeti
 variable {k L V : Type*} [Field k] [LieRing L] [LieAlgebra k L] [AddCommGroup V] [Module k V]
   [LieRingModule L V] [LieModule k L V]
 
-/-- Let `V` have nondegenerate trace form. An element `x` of the normalizer `N(U)` of a subalgebra
-`U` which is orthogonal to `N(U)` acts nilpotently on `V`, if the characteristic polynomial of its
-action splits. -/
+/-- Let `V` be a finite-dimensional representation of `L` with nondegenerate trace form, over a
+field of characteristic zero. An element `x` of the normalizer `N(U)` of a subalgebra `U` which is
+orthogonal to `N(U)` acts nilpotently on `V`, if the characteristic polynomial of its action
+splits. -/
 theorem isNilpotent_toEnd_of_mem_normalizer_of_forall_traceForm_eq_zero
     [CharZero k] [FiniteDimensional k V] (hB : (traceForm k L V).Nondegenerate)
     (U : LieSubalgebra k L) {x : L} (hx : x ∈ U.normalizer) (hs : (toEnd k L V x).charpoly.Splits)

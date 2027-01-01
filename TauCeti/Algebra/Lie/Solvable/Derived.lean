@@ -20,10 +20,11 @@ import TauCeti.LinearAlgebra.Trace.Basic
 /-!
 # The derived algebra of a solvable Lie algebra
 
-In characteristic zero, the derived algebra of a solvable Lie algebra acts nilpotently on
-any finite-dimensional module. In particular the derived algebra of a finite-dimensional
-solvable Lie algebra is nilpotent and lies in its nilradical. This is the structural input
-for controlling images of derivations by adjoining a derivation as a new Lie algebra element.
+Throughout, the base field has characteristic zero.
+
+The derived algebra of a solvable Lie algebra acts nilpotently on any finite-dimensional module. In
+particular the derived algebra of a finite-dimensional solvable Lie algebra is nilpotent and lies in
+its nilradical. This is the structural input for controlling images of derivations by adjoining a derivation as a new Lie algebra element.
 The first statement is the case of the top ideal in
 `LieIdeal.isNilpotent_toEnd_of_mem_lie_solvable`.
 
@@ -32,30 +33,29 @@ derived algebra kills. This is the part of Lie's theorem that holds over a field
 algebraically closed.
 
 In the other direction, let `U` be a solvable Lie algebra acting triangularizably on a
-finite-dimensional space `V`, for instance over an algebraically closed field. By Lie's theorem `V`
-has a full flag of `U`-submodules. If a Lie algebra `L` acting on `V` stabilizes every
+finite-dimensional space `V`, for instance if the field is algebraically closed. By Lie's theorem
+`V` has a full flag of `U`-submodules. If a Lie algebra `L` acting on `V` stabilizes every
 `U`-submodule, then the derived algebra of `L` acts nilpotently, and `L` is solvable if it acts
 faithfully.
 
-Let `x` be an element of a solvable Lie algebra over a field of characteristic zero which acts
-nilpotently on a finite-dimensional representation. Together with the derived algebra it spans an
-ideal acting nilpotently. Hence `x` is orthogonal to the whole Lie algebra for the trace form. On an
-infinite-dimensional representation the trace form vanishes, because traces are zero by convention.
+Let `x` be an element of a solvable Lie algebra which acts nilpotently on a finite-dimensional
+representation. Together with the derived algebra it spans an ideal acting nilpotently. Hence `x` is
+orthogonal to the whole Lie algebra for the trace form. On an infinite-dimensional representation the trace form vanishes, because traces are zero by convention.
 
 ## Main results
 
 * `TauCeti.isNilpotent_derivedSeries_of_isSolvable`: the derived algebra of a solvable Lie algebra
-  acts nilpotently.
-* `TauCeti.exists_ne_zero_forall_lie_lie_eq_zero`: a nonzero finite-dimensional module has a nonzero
-  vector that all brackets kill.
+  acts nilpotently on every finite-dimensional module.
+* `TauCeti.exists_ne_zero_forall_lie_lie_eq_zero`: a nonzero finite-dimensional module over a
+  solvable Lie algebra has a nonzero vector that all brackets kill.
 * `TauCeti.derivedSeries_le_nilradical_of_isSolvable`: the derived algebra of a finite-dimensional
   solvable Lie algebra is contained in the nilradical.
 * `TauCeti.isNilpotent_derivedSeries_of_forall_lie_mem`: if `L` stabilizes every `U`-submodule of a
-  triangularizable module over a solvable Lie algebra `U`, then its derived algebra acts
-  nilpotently.
+  finite-dimensional triangularizable module over a solvable Lie algebra `U`, then its derived
+  algebra acts nilpotently.
 * `TauCeti.isSolvable_of_forall_lie_mem`: if moreover `L` acts faithfully, then it is solvable.
-* `IsNilpotent.traceForm_eq_zero_of_isSolvable`: in characteristic zero, an element acting
-  nilpotently is orthogonal to a solvable Lie algebra for the trace form.
+* `IsNilpotent.traceForm_eq_zero_of_isSolvable`: an element acting nilpotently is
+  orthogonal to a solvable Lie algebra for the trace form.
 
 ## References
 
@@ -174,7 +174,9 @@ theorem isNilpotent_derivedSeries_of_forall_lie_mem
     hv (hW ▸ LieSubmodule.mem_top v)
   refine hWW'.not_ge (hW.le_of_ge ⟨i + 1, fun w hw ↦ ?_⟩ hWW'.le)
   rw [LieSubmodule.ucs_succ, LieSubmodule.mem_normalizer]
-  exact fun x ↦ hi _ (hW' x x.property w hw)
+  intro x
+  rw [LieIdeal.coe_bracket_of_module]
+  exact hi _ (hW' x x.property w hw)
 
 /-- Let `U` be a solvable Lie algebra over a field of characteristic zero which acts
 triangularizably on a finite-dimensional space `V`. A Lie algebra which acts faithfully on `V` and
@@ -183,8 +185,9 @@ theorem isSolvable_of_forall_lie_mem [IsFaithful K L V]
     (h : ∀ W : LieSubmodule K U V, ∀ x : L, ∀ w ∈ W, ⁅x, w⁆ ∈ W) : IsSolvable L := by
   have := isNilpotent_derivedSeries_of_forall_lie_mem h
   have : IsFaithful K (derivedSeries K L 1) V := (isFaithful_iff' ..).mpr fun x hx ↦
-    Subtype.ext ((isFaithful_iff' ..).mp ‹IsFaithful K L V› x hx)
-  have := LieModule.isNilpotent_of_isFaithful K (derivedSeries K L 1) V
+    Subtype.ext <| (isFaithful_iff' ..).mp ‹IsFaithful K L V› x fun v ↦ by
+      rw [← LieIdeal.coe_bracket_of_module, hx]
+  have := LieModule.lieRing_isNilpotent_of_isFaithful K (derivedSeries K L 1) V
   obtain ⟨k, hk⟩ := IsSolvable.solvable K (derivedSeries K L 1)
   rw [LieIdeal.derivedSeries_eq_bot_iff] at hk
   exact IsSolvable.mk (R := K) (k := k + 1) (by rwa [derivedSeries_def, derivedSeriesOfIdeal_add])

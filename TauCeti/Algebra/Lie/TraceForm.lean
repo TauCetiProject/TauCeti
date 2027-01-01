@@ -211,7 +211,8 @@ theorem traceForm_eq_zero_of_mem_lieIdeal_of_isNilpotent {I : LieIdeal R L}
     induction i with
     | zero => simp
     | succ i ih =>
-      rw [pow_succ', LieIdeal.lcs_succ]
+      rw [pow_succ', LieIdeal.lcs_succ, mul_apply_eq_comp, LinearMap.comp_apply,
+        toEnd_apply_apply, toEnd_apply_apply]
       exact LieSubmodule.lie_mem_lie hx (LieSubmodule.lie_mem _ ih)
   rw [traceForm_apply_apply]
   refine (LinearMap.isNilpotent_trace_of_isNilpotent ⟨n, LinearMap.ext fun m ↦ ?_⟩).eq_zero

@@ -26,7 +26,7 @@ nilpotent Lie algebra. Every quotient of a nilpotent Lie algebra is nilpotent. O
 lower central series vanishes, so do all later ones (`LieModule.lowerCentralSeries_eq_bot_of_le`);
 for a nilpotent module the series vanishes at its nilpotency length
 (`LieModule.lowerCentralSeries_nilpotencyLength_eq_bot`). A Lie algebra with a faithful nilpotent
-module is nilpotent (`LieModule.isNilpotent_of_isFaithful`).
+module is nilpotent (`LieModule.lieRing_isNilpotent_of_isFaithful`).
 
 ## References
 
@@ -201,8 +201,8 @@ theorem _root_.LieModule.lowerCentralSeries_nilpotencyLength_eq_bot [LieModule.I
   · exact ((nilpotencyLength_eq_succ_iff R L M k).mp h).1
 
 /-- A Lie algebra with a faithful nilpotent module is nilpotent. -/
-theorem _root_.LieModule.isNilpotent_of_isFaithful [LieModule.IsNilpotent L M] [IsFaithful R L M] :
-    LieRing.IsNilpotent L := by
+theorem _root_.LieModule.lieRing_isNilpotent_of_isFaithful [LieModule.IsNilpotent L M]
+    [IsFaithful R L M] : LieRing.IsNilpotent L := by
   obtain ⟨k, hk⟩ := IsNilpotent.nilpotent R L M
   refine (isNilpotent_iff R L L).mpr ⟨k, (LieSubmodule.eq_bot_iff _).mpr fun x hx ↦ ?_⟩
   refine IsFaithful.injective_toEnd (R := R) (M := M) (LinearMap.ext fun m ↦ ?_)

@@ -176,10 +176,15 @@ noncomputable def basePointsAction (M : Type w) [AddCommMonoid M] [Module R M] [
 variable {M : Type w} [AddCommMonoid M] [Module R M] [Comodule R H M]
 
 @[simp]
+theorem basePointsAction_toLinearMap (g : WithConv (H →ₐ[R] R)) :
+    (basePointsAction M g : M →ₗ[R] M) = basePointsRepresentation (H := H) M g := by
+  rw [basePointsAction, MonoidHom.comp_apply, MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
+    LinearMap.GeneralLinearGroup.generalLinearEquiv_to_linearMap, Representation.asGroupHom_apply]
+
+@[simp]
 theorem basePointsAction_apply (g : WithConv (H →ₐ[R] R)) (m : M) :
     basePointsAction M g m = basePointsRepresentation (H := H) M g m :=
-  LinearMap.congr_fun (Representation.asGroupHom_apply
-    (basePointsRepresentation (H := H) M) g) m
+  LinearMap.congr_fun (basePointsAction_toLinearMap g) m
 
 /-- A base-valued point acts on `m` by contracting the coefficient leg of its coaction. -/
 theorem basePointsRepresentation_apply (g : WithConv (H →ₐ[R] R)) (m : M) :

@@ -44,8 +44,9 @@ and `M` is finite-dimensional, then the trace of `f ^ 2` is a positive integer u
   direct sum of the eigenspaces at the integers forces characteristic zero.
 * `Module.End.iSup_eigenspace_intCast_ge_eq`: in positive characteristic, the eigenspaces at the
   integers `m ≥ n` have the same sum as those at all integers.
-* `Module.End.trace_eq_sum_finrank_eigenspace_intCast_mul`: the trace of an endomorphism that is a
-  scalar on each eigenspace of `f` at an integer.
+* `Module.End.trace_eq_sum_finrank_eigenspace_intCast_mul`: in characteristic zero, the
+  trace of an endomorphism of a finite-dimensional space that is a scalar on each eigenspace of `f`
+  at an integer, if these span the space.
 * `Module.End.exists_intCast_eq_trace`: if `f` is diagonalizable with integer eigenvalues, then
   `tr f` is an integer.
 * `Module.End.exists_natCast_eq_trace_mul_self`: if moreover `f ≠ 0`, the space is
@@ -155,9 +156,10 @@ theorem exists_intCast_eq_trace (hf : ⨆ n : ℤ, f.eigenspace (n : K) = ⊤) :
 
 variable [CharZero K] [FiniteDimensional K V]
 
-/-- Suppose that the eigenspaces of `f` at the integers span the space, and that `g` acts on the
-eigenspace of `f` at `n` as the scalar `a n`. Then the trace of `g` is the sum of `dim V_n * a n`
-over any finite set containing the eigenvalues `n` of `f` with `a n ≠ 0`. -/
+/-- Let `V` be a finite-dimensional space over a field of characteristic zero. Suppose that the
+eigenspaces of `f` at the integers span `V`, and that `g` acts on the eigenspace of `f` at `n` as
+the scalar `a n`. Then the trace of `g` is the sum of `dim V_n * a n` over any finite set containing
+the eigenvalues `n` of `f` with `a n ≠ 0`. -/
 theorem trace_eq_sum_finrank_eigenspace_intCast_mul (hf : ⨆ n : ℤ, f.eigenspace (n : K) = ⊤)
     {g : End K V} {a : ℤ → K} (hg : ∀ n : ℤ, ∀ x ∈ f.eigenspace (n : K), g x = a n • x)
     {s : Finset ℤ} (hs : ∀ n : ℤ, f.eigenspace (n : K) ≠ ⊥ → a n ≠ 0 → n ∈ s) :
@@ -169,8 +171,9 @@ theorem trace_eq_sum_finrank_eigenspace_intCast_mul (hf : ⨆ n : ℤ, f.eigensp
     (DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top hind hf)
     (WellFoundedGT.finite_ne_bot_of_iSupIndep hind) hg hs
 
-/-- If the eigenspaces of `f` at the integers span the space and `f ≠ 0`, then the trace of `f ^ 2`
-is a nonzero natural number: it is the sum of `dim V_n * n ^ 2`. -/
+/-- Let `V` be a finite-dimensional space over a field of characteristic zero. If the eigenspaces
+of `f` at the integers span `V` and `f ≠ 0`, then the trace of `f ^ 2` is a nonzero
+natural number: it is the sum of `dim V_n * n ^ 2`. -/
 theorem exists_natCast_eq_trace_mul_self (hf : ⨆ n : ℤ, f.eigenspace (n : K) = ⊤) (hf₀ : f ≠ 0) :
     ∃ m : ℕ, (m : K) ≠ 0 ∧ (m : K) = LinearMap.trace K V (f * f) := by
   have hfin : {n : ℤ | f.eigenspace (n : K) ≠ ⊥}.Finite :=

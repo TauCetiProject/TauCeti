@@ -11,16 +11,16 @@ public import Mathlib.Algebra.Lie.TraceForm
 import Mathlib.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.Algebra.Lie.Faithful
 import TauCeti.Algebra.Lie.Sl2.TripleOrZero.EigenspaceMap
+import TauCeti.Algebra.Lie.Subalgebra.Automorphism
 import TauCeti.Algebra.Lie.Subalgebra.Normalizer
+import TauCeti.Algebra.Lie.TraceCharacter
 import TauCeti.Algebra.Lie.TraceForm
 import TauCeti.Algebra.Lie.Weights.Eigenvector
 import TauCeti.LinearAlgebra.Eigenspace.IntCast
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Transport
-import TauCeti.LinearAlgebra.FiniteDimensional.Stabilizer
 import TauCeti.LinearAlgebra.FreeModule.Int
 import TauCeti.LinearAlgebra.Span.Basic
-import TauCeti.LinearAlgebra.Trace.Exchange
 
 /-!
 # The cocharacter lattice of a split reductive Lie algebra and its trace forms
@@ -127,10 +127,8 @@ theorem map (hd : IsCocharacterLattice k d) {L' : Type*} [LieRing L'] [LieAlgebr
       rw [TauCeti.eigenspace_eq_comap_of_intertwine (e := e.toLinearEquiv) (g := ad k L' (e (d y)))
         (fun x ↦ e.map_lie (d y) x), Submodule.map_comap_eq_of_surjective
           e.toLinearEquiv.surjective]
-    -- The value of the composite at `y` is `e (d y)` by definition.
-    change ⨆ n : ℤ, (ad k L' (e (d y))).eigenspace (n : k) = ⊤
-    rw [iSup_congr h, ← Submodule.map_iSup, hd.iSup_eigenspace_ad_eq_top, Submodule.map_top,
-      LinearEquiv.range]
+    rw [AddMonoidHom.comp_apply, AddMonoidHom.coe_ofClass, iSup_congr h, ← Submodule.map_iSup,
+      hd.iSup_eigenspace_ad_eq_top, Submodule.map_top, LinearEquiv.range]
   mem_span_range {x} hx := by
     have h := hd.mem_span_range (x := e.symm x) fun y ↦ e.injective (by simpa using hx y)
     have h' := Submodule.mem_map_of_mem (f := (e : L →ₗ[k] L')) h
@@ -481,18 +479,14 @@ theorem exists_le_iSup_eigenspace_forall_mem (hd : IsCocharacterLattice k d)
   have hpos := hd.toSubmodule_le_iSup_eigenspace_ad hV hUN
     (fun y u hu ↦ (hU u).mp hu _ (hUN y)) hN hy₀
   refine ⟨y₀, hpos, fun φ g hg hφ n ↦ ?_⟩
-  have hmap := φ.toLinearEquiv.map_eq_self_of_map_le (S := U.toSubmodule)
-    (Submodule.map_le_iff_le_comap.mpr hφ)
   have hNmap := LieSubalgebra.map_normalizer_eq_self_of_forall_mem hφ
   -- The form is invariant under `φ`, and so is the character represented by `d y₀`.
   have hBφ := g.traceForm_apply_apply_of_forall_lie_eq hg
   have hτφ {x : L} (hx : x ∈ U.normalizer) :
       traceForm k L V (d y₀) (φ x) = traceForm k L V (d y₀) x := by
     have hφx : φ x ∈ U.normalizer := hNmap ▸ (LieSubalgebra.mem_map ..).mpr ⟨x, hx, rfl⟩
-    rw [hy₀ ⟨φ x, hφx⟩, hy₀ ⟨x, hx⟩, LieSubalgebra.normalizerTraceCharacter_apply,
-      LieSubalgebra.normalizerTraceCharacter_apply]
-    exact congrArg _ (LinearMap.trace_restrict_eq_of_linearEquiv φ.toLinearEquiv hmap
-      (fun u ↦ φ.map_lie x u) _ _)
+    rw [hy₀ ⟨φ x, hφx⟩, hy₀ ⟨x, hx⟩, LieSubalgebra.normalizerTraceCharacter_apply_lieEquiv φ
+      (LieSubalgebra.map_eq_self_of_forall_mem φ hφ) ⟨x, hx⟩]
   -- Hence `φ (d y₀) - d y₀` is orthogonal to the normalizer of `U`, so it lies in `U`.
   have hmem : φ (d y₀) - d y₀ ∈ U := (hU _).mpr fun y hy ↦ by
     obtain ⟨x, hx, rfl⟩ := (LieSubalgebra.mem_map ..).mp (hNmap.ge hy)

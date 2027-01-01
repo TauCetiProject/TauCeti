@@ -575,8 +575,9 @@ private theorem exists_injective_inf_eigenspace_neg (t : IsSl2TripleOrZero h e f
       Subtype.ext (hbij.injOn x.property.2 y.property.2 (congrArg Subtype.val hxy)),
         fun x ↦ LinearMap.coe_restrict_apply _ x⟩
 
-/-- Let `W` be a subspace stable under `e`. Then the part of `W` of weight `-n` has dimension at
-most that of the part of weight `n`. -/
+/-- Let `W` be a subspace, stable under `e`, of a finite-dimensional module over a field of
+characteristic zero. Then the part of `W` of weight `-n` has dimension at most that of the part of
+weight `n`. -/
 theorem finrank_inf_eigenspace_neg_le (t : IsSl2TripleOrZero h e f) {W : Submodule K M}
     (he : ∀ w ∈ W, toEnd K L M e w ∈ W) (n : ℕ) :
     finrank K (W ⊓ (toEnd K L M h).eigenspace (-(n : K)) : Submodule K M) ≤
@@ -584,8 +585,9 @@ theorem finrank_inf_eigenspace_neg_le (t : IsSl2TripleOrZero h e f) {W : Submodu
   let ⟨_, hg, _⟩ := t.exists_injective_inf_eigenspace_neg he n
   LinearMap.finrank_le_finrank_of_injective hg
 
-/-- Let `W` be a subspace stable under `e`, and let `v ∉ W` be a vector of weight `-n` such that
-`eⁿ v ∈ W`. Then the part of `W` of weight `-n` has smaller dimension than that of weight `n`. -/
+/-- Let `W` be a subspace, stable under `e`, of a finite-dimensional module over a field of
+characteristic zero, and let `v ∉ W` be a vector of weight `-n` such that `eⁿ v ∈ W`. Then the
+part of `W` of weight `-n` has smaller dimension than that of weight `n`. -/
 theorem finrank_inf_eigenspace_neg_lt (t : IsSl2TripleOrZero h e f) {W : Submodule K M}
     (he : ∀ w ∈ W, toEnd K L M e w ∈ W) {n : ℕ} {v : M}
     (hv : v ∈ (toEnd K L M h).eigenspace (-(n : K))) (hvW : v ∉ W)
@@ -600,9 +602,9 @@ theorem finrank_inf_eigenspace_neg_lt (t : IsSl2TripleOrZero h e f) {W : Submodu
   exact hbij.injOn w.property.2 hv ((hge w).symm.trans (congrArg Subtype.val hw)) ▸ w.property.1
 
 /-- **Positivity of the trace of `h` on a subspace.** Let an `sl₂` triple act on a
-finite-dimensional module, and let `W` be a subspace stable under `h` and `e`. Suppose that some
-vector `v ∉ W` of weight `-j`, with `j : ℕ`, satisfies `e ^ j v ∈ W`. Then the trace of `h` on `W`
-is a nonzero natural number. -/
+finite-dimensional module over a field of characteristic zero, and let `W` be a subspace stable
+under `h` and `e`. Suppose that some vector `v ∉ W` of weight `-j`, with `j : ℕ`, satisfies
+`e ^ j v ∈ W`. Then the trace of `h` on `W` is a nonzero natural number. -/
 theorem exists_natCast_eq_trace_toEnd_h_restrict (t : IsSl2TripleOrZero h e f) {W : Submodule K M}
     (hh : ∀ w ∈ W, toEnd K L M h w ∈ W) (he : ∀ w ∈ W, toEnd K L M e w ∈ W) {j : ℕ}
     {v : M} (hv : v ∈ (toEnd K L M h).eigenspace (-(j : K))) (hvW : v ∉ W)
