@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Topology.Algebra.Affine
 public import Mathlib.Topology.Algebra.Ring.Real
 import Mathlib.Algebra.AddConstMap.Basic
@@ -40,10 +41,10 @@ The shift of the index by `m` and the translation by `n ℓ` combine into
 (`TauCeti.configurationShift_natCast_zero_eq_configurationShift_zero_natCast`). For coprime `p` and
 `q` an element `(m, n)` fixes a sequence only if it is a multiple of `(q, -p)`
 (`TauCeti.configurationShift_eq_self_iff`), so the quotient of `ℤ × ℤ` by these multiples acts
-freely. The possibly degenerate configurations, the points of `cl D_{p,q}`, whose first vertex lies
-in `[0, ℓ]` form a compact set
-(`TauCeti.isCompact_closedBirkhoffConfigurations_inter`), and every sequence has a translate with
-first vertex there (`TauCeti.exists_configurationShift_zero_mem_Icc`).
+freely. The possibly degenerate configurations, the points of `cl D_{p,q}`, form a convex set
+(`TauCeti.convex_closedBirkhoffConfigurations`). Those whose first vertex lies in `[0, ℓ]` form a
+compact set (`TauCeti.isCompact_closedBirkhoffConfigurations_inter`), and every sequence has a
+translate with first vertex there (`TauCeti.exists_configurationShift_zero_mem_Icc`).
 
 ## References
 
@@ -197,6 +198,19 @@ theorem isClosed_closedBirkhoffConfigurations :
     exact isClosed_iInter fun j =>
       (isClosed_le (by fun_prop) (by fun_prop)).inter (isClosed_le (by fun_prop) (by fun_prop))
   exact h₁.inter h₂
+
+/-- `cl D_{p,q}` is convex. -/
+theorem convex_closedBirkhoffConfigurations :
+    Convex ℝ (closedBirkhoffConfigurations ℓ p q) := by
+  intro s hs s' hs' a b ha hb hab
+  refine ⟨fun j => ?_, fun j => ?_⟩
+  · simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, hs.1 j, hs'.1 j]
+    linear_combination (p * ℓ) * hab
+  · have h₁ := hs.2 j
+    have h₂ := hs'.2 j
+    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+    obtain rfl : b = 1 - a := by linarith
+    constructor <;> nlinarith [h₁.1, h₁.2, h₂.1, h₂.2]
 
 /-- Moving a point of `cl D_{p,q}` towards a point of `D_{p,q}` enters `D_{p,q}` at once. -/
 theorem lineMap_mem_birkhoffConfigurations {s' : ℤ → ℝ}
