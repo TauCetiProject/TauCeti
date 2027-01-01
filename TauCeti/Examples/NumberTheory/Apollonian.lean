@@ -18,6 +18,7 @@ import Mathlib.Tactic.FinCases
 * The swaps carry `(-1, 2, 2, 3)` to `(15, 2, 2, 3)`, and to `(-1, 2, 6, 11)` in two steps. So
   `(-1, 2, 2, 3)` is the root quadruple of the orbit of `(-1, 2, 6, 11)`.
 * The bends in this orbit have exactly the residues 2, 3, 6, 11, 14, 15, 18 and 23 modulo 24.
+* The orbit of `(-3, 5, 8, 8)` gives exactly the residues 0, 5, 8, 12, 20 and 21 modulo 24.
 * The orbits are orbits for swaps in place: the permuted quadruple `(2, -1, 2, 3)` is not in the
   orbit of `(-1, 2, 2, 3)`.
 * The quadruple `(-2, 4, 4, 6)` is integral but not primitive, and nor is any quadruple in its
@@ -97,26 +98,25 @@ example {b : Fin 4 → ℝ} (hb : b ∈ apollonianOrbit (Int.cast ∘ ![(-1 : �
 
 /-! ## Bend residues modulo 24 -/
 
-private theorem sum_emod_and_apply_emod_of_mem_apollonianOrbit {a : Fin 4 → ℤ}
-    (ha : a ∈ apollonianOrbit ![(-1 : ℤ), 2, 2, 3]) :
-    (∑ j, a j) % 2 = 0 ∧ (∑ j, a j) % 3 ≠ 2 ∧
-      ∀ i, a i % 3 ≠ 1 ∧ 2 ≤ a i % 4 := by
+-- Both roots have sum 2 modulo 4. The extra restriction on each bend differs by packing.
+private theorem bend_invariant {a b : Fin 4 → ℤ} (ha : b ∈ apollonianOrbit a)
+    (P : ℤ → Prop) (h₀ : (∑ j, a j) % 4 = 2 ∧ (∑ j, a j) % 3 ≠ 2 ∧
+      ∀ i, a i % 3 ≠ 1 ∧ P (a i))
+    (step : ∀ s x : ℤ, s % 4 = 2 → P x → P (2 * s - 3 * x)) :
+    (∑ j, b j) % 4 = 2 ∧ (∑ j, b j) % 3 ≠ 2 ∧ ∀ i, b i % 3 ≠ 1 ∧ P (b i) := by
   induction ha using apollonianOrbit_induction with
-  | self => decide
-  | swap i b _ ih =>
-    obtain ⟨he, hs, hb⟩ := ih
-    have hi := hb i
+  | self => exact h₀
+  | swap i c _ ih =>
+    obtain ⟨he, hs, hc⟩ := ih
+    have hi := hc i
     rw [sum_descartesSwap]
     refine ⟨by omega, by omega, fun j => ?_⟩
     by_cases h : j = i
     · subst j
       rw [descartesSwap_apply_self_eq]
-      refine ⟨by omega, ?_⟩
-      rw [show 2 * (∑ j, b j) - 3 * b i =
-        b i + ((∑ j, b j) / 2 - b i) * 4 by omega, Int.add_mul_emod_self_right]
-      exact hi.2
+      exact ⟨by omega, step _ _ he hi.2⟩
     · rw [descartesSwap_apply_of_ne h]
-      exact hb j
+      exact hc j
 
 /-- For the unit disc packing with root quadruple `(-1, 2, 2, 3)`, the bends in its orbit
 have exactly the residues 2, 3, 6, 11, 14, 15, 18 and 23 modulo 24. -/
@@ -127,7 +127,10 @@ theorem setOf_emod_twentyFour_apollonianOrbit_neg_one_two_two_three :
   simp only [Set.mem_ofPred_eq, Set.mem_insert_iff, Set.mem_singleton_iff]
   constructor
   · rintro ⟨a, ha, i, rfl⟩
-    have hi := (sum_emod_and_apply_emod_of_mem_apollonianOrbit ha).2.2 i
+    have hi := (bend_invariant ha (fun x => 2 ≤ x % 4) (by decide) (by
+      intro s x hs hx
+      rw [show 2 * s - 3 * x = x + (s / 2 - x) * 4 by omega, Int.add_mul_emod_self_right]
+      exact hx)).2.2 i
     omega
   · let a := ![(-1 : ℤ), 2, 2, 3]
     rintro (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl)
@@ -142,6 +145,31 @@ theorem setOf_emod_twentyFour_apollonianOrbit_neg_one_two_two_three :
     · exact ⟨descartesSwap 0 a, by simp [a], 0, by
         simp [a, descartesSwap_apply_self_eq, Fin.sum_univ_four]⟩
     · exact ⟨descartesSwap 1 (descartesSwap 3 (descartesSwap 1 a)), by simp [a], 1, by
+        simp [a, descartesSwap_apply_self_eq, Fin.sum_univ_four]⟩
+    · exact ⟨a, by simp [a], 0, by decide⟩
+
+/-- The bends of the packing with root quadruple `(-3, 5, 8, 8)` give exactly six
+residues modulo 24. -/
+theorem setOf_emod_twentyFour_apollonianOrbit_neg_three_five_eight_eight :
+    {r : ℤ | ∃ a ∈ apollonianOrbit ![(-3 : ℤ), 5, 8, 8], ∃ i, a i % 24 = r} =
+      {0, 5, 8, 12, 20, 21} := by
+  ext r
+  simp only [Set.mem_ofPred_eq, Set.mem_insert_iff, Set.mem_singleton_iff]
+  constructor
+  · rintro ⟨a, ha, i, rfl⟩
+    have hi := (bend_invariant ha (fun x => x % 4 = 0 ∨ x % 8 = 5) (by decide) (by
+      intro s x hs hx
+      omega)).2.2 i
+    omega
+  · let a := ![(-3 : ℤ), 5, 8, 8]
+    rintro (rfl | rfl | rfl | rfl | rfl | rfl)
+    · exact ⟨descartesSwap 2 (descartesSwap 0 (descartesSwap 2 a)), by simp [a], 2, by
+        simp [a, descartesSwap_apply_self_eq, Fin.sum_univ_four]⟩
+    · exact ⟨a, by simp [a], 1, by decide⟩
+    · exact ⟨a, by simp [a], 2, by decide⟩
+    · exact ⟨descartesSwap 2 a, by simp [a], 2, by
+        simp [a, descartesSwap_apply_self_eq, Fin.sum_univ_four]⟩
+    · exact ⟨descartesSwap 2 (descartesSwap 1 a), by simp [a], 2, by
         simp [a, descartesSwap_apply_self_eq, Fin.sum_univ_four]⟩
     · exact ⟨a, by simp [a], 0, by decide⟩
 
