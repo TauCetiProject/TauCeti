@@ -159,16 +159,15 @@ noncomputable def compMatrixHom (e : ρ.Equiv σ) (b : Module.Basis ι k V)
     (c : Module.Basis ι k W) {R U : Type*} [Semiring R] [AddCommMonoid U] [Module R U]
     (ψ : Representation R (GL ι k) U) :
     Representation.Equiv (ψ.comp (ρ.matrixHom b)) (ψ.comp (σ.matrixHom c)) :=
-  .mk (ψ.compConjEquiv (ρ.matrixHom b) (e.toLinearEquiv.toMatrixGL b c)).toLinearEquiv fun g ↦ by
-    rw [e.matrixHom_eq_conj_comp b c]
-    exact (ψ.compConjEquiv (ρ.matrixHom b) (e.toLinearEquiv.toMatrixGL b c)).isIntertwining' g
+  (ψ.compConjEquiv (ρ.matrixHom b) (e.toLinearEquiv.toMatrixGL b c)).trans
+    (.ofEq (by rw [e.matrixHom_eq_conj_comp b c]))
 
 @[simp]
 theorem compMatrixHom_apply (e : ρ.Equiv σ) (b : Module.Basis ι k V) (c : Module.Basis ι k W)
     {R U : Type*} [Semiring R] [AddCommMonoid U] [Module R U]
     (ψ : Representation R (GL ι k) U) (u : U) :
-    e.compMatrixHom b c ψ u = ψ (e.toLinearEquiv.toMatrixGL b c) u :=
-  ψ.compConjEquiv_apply _ _ u
+    e.compMatrixHom b c ψ u = ψ (e.toLinearEquiv.toMatrixGL b c) u := by
+  rw [compMatrixHom, trans_apply, ofEq_apply, compConjEquiv_apply]
 
 /-- The inverse of the equivalence of composites induced by `e` is the one induced by `e.symm`. -/
 @[simp]

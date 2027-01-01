@@ -74,20 +74,19 @@ variable [CommSemiring k] [AddCommMonoid V] [Module k V] (ρ : Representation k 
 /-- **A representation is the composite of the standard representation with its matrix form**, up
 to the equivalence given by the coordinates in the basis `b`. -/
 noncomputable def equivStdRepComp : ρ.Equiv ((stdRep k N).comp (ρ.matrixHom b)) :=
-  .mk (ρ.matrixHomEquiv b).toLinearEquiv fun g ↦ by
-    rw [MonoidHom.stdRep_comp_eq_ofGL]
-    exact (ρ.matrixHomEquiv b).isIntertwining' g
+  (ρ.matrixHomEquiv b).trans (.ofEq (MonoidHom.stdRep_comp_eq_ofGL _).symm)
 
 @[simp]
-theorem equivStdRepComp_apply (v : V) : ρ.equivStdRepComp b v = b.equivFun v :=
-  ρ.matrixHomEquiv_apply b v
+theorem equivStdRepComp_apply (v : V) : ρ.equivStdRepComp b v = b.equivFun v := by
+  simp [equivStdRepComp]
 
 /-- The inverse of `Representation.equivStdRepComp` sends a column of coordinates to the vector with
 these coordinates in the basis `b`. -/
 @[simp]
 theorem equivStdRepComp_symm_apply (x : Fin N → k) :
     (ρ.equivStdRepComp b).symm x = b.equivFun.symm x :=
-  ρ.matrixHomEquiv_symm_apply b x
+  EquivLike.injective (ρ.equivStdRepComp b) <| by
+    rw [Equiv.apply_symm_apply, equivStdRepComp_apply, LinearEquiv.apply_symm_apply]
 
 variable (d : ℕ)
 
@@ -95,37 +94,33 @@ variable (d : ℕ)
 representation of `GL N k` with the matrix form. -/
 noncomputable def tensorPowerEquivComp :
     (ρ.tensorPower d).Equiv ((tensorPowerRep k N d).comp (ρ.matrixHom b)) :=
-  .mk ((ρ.equivStdRepComp b).tensorPower d).toLinearEquiv fun g ↦ by
-    rw [← tensorPower_comp]
-    exact ((ρ.equivStdRepComp b).tensorPower d).isIntertwining' g
+  ((ρ.equivStdRepComp b).tensorPower d).trans (.ofEq (tensorPower_comp _ _ _))
 
 @[simp]
 theorem tensorPowerEquivComp_apply (x : ⨂[k]^d V) :
-    ρ.tensorPowerEquivComp b d x = (ρ.equivStdRepComp b).tensorPower d x :=
-  (rfl)
+    ρ.tensorPowerEquivComp b d x = (ρ.equivStdRepComp b).tensorPower d x := by
+  simp [tensorPowerEquivComp]
 
 @[simp]
 theorem tensorPowerEquivComp_symm_apply (x : ⨂[k]^d (Fin N → k)) :
     (ρ.tensorPowerEquivComp b d).symm x = ((ρ.equivStdRepComp b).tensorPower d).symm x :=
-  (rfl)
+  EquivLike.injective (ρ.tensorPowerEquivComp b d) <| by simp
 
 /-- **A symmetric power of a representation is a composite** of the symmetric power of the standard
 representation of `GL N k` with the matrix form. -/
 noncomputable def symmetricPowerEquivComp :
     (ρ.symmetricPower d).Equiv ((symPowerRep k N d).comp (ρ.matrixHom b)) :=
-  .mk ((ρ.equivStdRepComp b).symmetricPower d).toLinearEquiv fun g ↦ by
-    rw [← symmetricPower_comp]
-    exact ((ρ.equivStdRepComp b).symmetricPower d).isIntertwining' g
+  ((ρ.equivStdRepComp b).symmetricPower d).trans (.ofEq (symmetricPower_comp _ _ _))
 
 @[simp]
 theorem symmetricPowerEquivComp_apply (x : Sym[k]^d V) :
-    ρ.symmetricPowerEquivComp b d x = (ρ.equivStdRepComp b).symmetricPower d x :=
-  (rfl)
+    ρ.symmetricPowerEquivComp b d x = (ρ.equivStdRepComp b).symmetricPower d x := by
+  simp [symmetricPowerEquivComp]
 
 @[simp]
 theorem symmetricPowerEquivComp_symm_apply (x : Sym[k]^d(Fin N → k)) :
     (ρ.symmetricPowerEquivComp b d).symm x = ((ρ.equivStdRepComp b).symmetricPower d).symm x :=
-  (rfl)
+  EquivLike.injective (ρ.symmetricPowerEquivComp b d) <| by simp
 
 end CommSemiring
 
@@ -138,19 +133,17 @@ variable [CommRing k] [AddCommGroup V] [Module k V] (ρ : Representation k G V)
 representation of `GL N k` with the matrix form. -/
 noncomputable def exteriorPowerEquivComp :
     (ρ.exteriorPower d).Equiv ((extPowerRep k N d).comp (ρ.matrixHom b)) :=
-  .mk ((ρ.equivStdRepComp b).exteriorPower d).toLinearEquiv fun g ↦ by
-    rw [← exteriorPower_comp]
-    exact ((ρ.equivStdRepComp b).exteriorPower d).isIntertwining' g
+  ((ρ.equivStdRepComp b).exteriorPower d).trans (.ofEq (exteriorPower_comp _ _ _))
 
 @[simp]
 theorem exteriorPowerEquivComp_apply (x : ⋀[k]^d V) :
-    ρ.exteriorPowerEquivComp b d x = (ρ.equivStdRepComp b).exteriorPower d x :=
-  (rfl)
+    ρ.exteriorPowerEquivComp b d x = (ρ.equivStdRepComp b).exteriorPower d x := by
+  simp [exteriorPowerEquivComp]
 
 @[simp]
 theorem exteriorPowerEquivComp_symm_apply (x : ⋀[k]^d (Fin N → k)) :
     (ρ.exteriorPowerEquivComp b d).symm x = ((ρ.equivStdRepComp b).exteriorPower d).symm x :=
-  (rfl)
+  EquivLike.injective (ρ.exteriorPowerEquivComp b d) <| by simp
 
 end CommRing
 

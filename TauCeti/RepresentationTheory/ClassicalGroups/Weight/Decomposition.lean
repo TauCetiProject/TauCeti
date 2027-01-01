@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
--- Bases of weight vectors; this module also re-exports `TauCeti.weightSpace`,
--- `TauCeti.iSupIndep_weightSpace`, `Matrix.GeneralLinearGroup.diagonal` and the characters
--- `TauCeti.weightChar` of the diagonal torus.
-public import TauCeti.RepresentationTheory.ClassicalGroups.Weight.Basis
+-- `TauCeti.weightSpace` and `TauCeti.iSupIndep_weightSpace`; this module also re-exports
+-- `Matrix.GeneralLinearGroup.diagonal` and the characters `TauCeti.weightChar` of the diagonal
+-- torus.
+public import TauCeti.RepresentationTheory.ClassicalGroups.Weight.Basic
 -- `TauCeti.IsRationalRep` and its basis-free coordinate-entry form.
 public import TauCeti.RepresentationTheory.ClassicalGroups.Rational
 -- The restriction of a rational function to the diagonal torus; this module also re-exports

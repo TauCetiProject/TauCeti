@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.ClassicalGroups.Composite.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Plethysm.Specialization
+import TauCeti.RepresentationTheory.ClassicalGroups.Weight.Basis
 import TauCeti.RepresentationTheory.ClassicalGroups.Weight.Character
 
 /-!

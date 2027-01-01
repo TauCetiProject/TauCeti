@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.Weight.Decomposition
 public import Mathlib.RepresentationTheory.Character
 import Mathlib.Algebra.DirectSum.LinearMap
 import TauCeti.Data.Finsupp.Multiset
+import TauCeti.RepresentationTheory.ClassicalGroups.Weight.Basis
 
 /-!
 # Weight multiplicities from torus characters
