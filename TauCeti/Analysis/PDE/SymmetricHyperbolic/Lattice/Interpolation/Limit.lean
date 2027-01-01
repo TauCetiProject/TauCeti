@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Lattice.Interpolation.Tim
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Lattice.Restriction.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Analysis.InnerProductSpace.Euclidean.IntegerPoints
 import TauCeti.Topology.UniformSpace.HeineCantor
 import TauCeti.Analysis.SpecificLimits.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.RiemannSums
@@ -26,10 +27,9 @@ At the grid points `x_j = h j` the interpolants take the lattice values (`interp
 continuous (`continuousOn_of_tendstoUniformlyOn_timeInterp`). If `U_a → u` and `W_{a,i} → wᵢ`
 uniformly on `[0, T] × ℝⁿ`, then:
 
-* if the meshes are eventually nonzero, the time steps eventually positive with `k a → 0` and the
-  time nodes eventually cover the slab, `T ≤ M a k a`, the values `v a ⌊t/k⌋₊ (⌊x/h⌋)` at the
-  lattice points `(⌊t/k⌋₊ k, h ⌊x/h⌋)` converge to `u(t, x)`; for positive meshes these are the
-  lattice points nearest to `(t, x)` from below
+* if the meshes and the time steps are eventually positive with `k a → 0` and the time nodes
+  eventually cover the slab, `T ≤ M a k a`, the values `v a ⌊t/k⌋₊ (⌊x/h⌋)` at the lattice points
+  `(⌊t/k⌋₊ k, h ⌊x/h⌋)` nearest to `(t, x)` from below converge to `u(t, x)`
   (`tendsto_apply_floor_of_tendstoUniformlyOn_timeInterp`);
 * if the meshes are eventually positive, `u(t, x + s eᵢ) − u(t, x) = ∫₀ˢ wᵢ(t, x + σ eᵢ) dσ`
   (`sub_eq_integral_of_tendstoUniformlyOn_timeInterp`), so `wᵢ` is the partial derivative `∂ᵢ u`
@@ -63,31 +63,20 @@ variable {n : ℕ}
 
 variable {ι : Type*} {l : Filter ι}
 
-/-- The lattice point `h ⌊x/h⌋` (the lower corner of the lattice cell of `x` when `h > 0`) tends
-to `x` as the mesh `h ≠ 0` tends to `0`. -/
-theorem tendsto_gridPoint_interpIndex {h : ι → ℝ} (hh : ∀ᶠ a in l, h a ≠ 0)
+/-- The lattice point `h ⌊x/h⌋`, the lower corner of the lattice cell of `x`, tends to `x` as the
+mesh `h > 0` tends to `0`. -/
+theorem tendsto_gridPoint_interpIndex {h : ι → ℝ} (hh : ∀ᶠ a in l, 0 < h a)
     (hh0 : Tendsto h l (𝓝 0)) (x : EuclideanSpace ℝ (Fin n)) :
     Tendsto (fun a ↦ gridPoint (h a) (interpIndex (h a) x)) l (𝓝 x) := by
-  have hfl (i : Fin n) : Tendsto (fun a ↦ h a * interpIndex (h a) x i) l (𝓝 (x i)) := by
-    rw [tendsto_iff_norm_sub_tendsto_zero]
-    refine squeeze_zero' (g := fun a ↦ |h a|) (Eventually.of_forall fun _ ↦ norm_nonneg _)
-      (hh.mono fun a ha ↦ ?_) (by simpa using hh0.abs)
-    have he : h a * interpIndex (h a) x i - x i = -(h a * interpFrac (h a) x i) := by
-      have := interpIndex_add_interpFrac (h a) x i
-      field_simp at this ⊢
-      linarith
-    rw [he, Real.norm_eq_abs, abs_neg, abs_mul]
-    exact mul_le_of_le_one_right (abs_nonneg _)
-      (abs_le.2 ⟨by linarith [interpFrac_nonneg (h a) x i], (interpFrac_lt_one (h a) x i).le⟩)
-  have := ((PiLp.continuous_toLp 2 _).tendsto (WithLp.ofLp x)).comp
-    (tendsto_pi_nhds.2 fun i ↦ hfl i)
+  have := tendsto_inv_smul_latticePoint_floor
+    (tendsto_inv_nhdsGT_zero.comp (tendsto_nhdsWithin_iff.2 ⟨hh0, hh⟩)) x
   refine this.congr fun a ↦ ?_
   ext i
-  simp
+  simp [latticePoint_apply, div_eq_inv_mul]
 
-/-- The lattice point `⌊x/h⌋ − eᵢ` next to `x` also tends to `x` as the mesh `h ≠ 0` tends to
+/-- The lattice point `⌊x/h⌋ − eᵢ` next to `x` also tends to `x` as the mesh `h > 0` tends to
 `0`. -/
-theorem tendsto_gridPoint_interpIndex_sub_single (hh : ∀ᶠ c in l, h c ≠ 0)
+theorem tendsto_gridPoint_interpIndex_sub_single (hh : ∀ᶠ c in l, 0 < h c)
     (hh0 : Tendsto h l (𝓝 0)) (x : EuclideanSpace ℝ (Fin n)) (i : Fin n) :
     Tendsto (fun c ↦ gridPoint (h c) (interpIndex (h c) x - Pi.single i 1)) l (𝓝 x) := by
   have h0 : Tendsto (fun c ↦ gridPoint (h c) (Pi.single i 1)) l (𝓝 0) := by
@@ -136,11 +125,11 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {h k : ι → �
   {v : ι → ℕ → (Fin n → ℤ) → E} {u : ℝ → EuclideanSpace ℝ (Fin n) → E} {T : ℝ}
 
 /-- **The limit at lattice points.** If the space-time interpolants converge uniformly on
-`[0, T] × ℝⁿ` to `u`, with eventually nonzero meshes and eventually positive time steps tending
-to `0`, and eventually `T ≤ M k`, then for `t ∈ [0, T]` the values at the lattice points
+`[0, T] × ℝⁿ` to `u`, with eventually positive meshes and time steps tending to `0`, and
+eventually `T ≤ M k`, then for `t ∈ [0, T]` the values at the lattice points
 `(⌊t/k⌋₊ k, h ⌊x/h⌋)` (`interpIndex`) converge to `u(t, x)`. -/
 theorem tendsto_apply_floor_of_tendstoUniformlyOn_timeInterp
-    (hh : ∀ᶠ a in l, h a ≠ 0) (hh0 : Tendsto h l (𝓝 0)) (hk : ∀ᶠ a in l, 0 < k a)
+    (hh : ∀ᶠ a in l, 0 < h a) (hh0 : Tendsto h l (𝓝 0)) (hk : ∀ᶠ a in l, 0 < k a)
     (hk0 : Tendsto k l (𝓝 0)) (hM : ∀ᶠ a in l, T ≤ M a * k a)
     (hU : TendstoUniformlyOn (fun a (p : ℝ × EuclideanSpace ℝ (Fin n)) ↦
       timeInterp (h a) (k a) (M a) (v a) p.1 p.2) (uncurry u) l (Icc 0 T ×ˢ Set.univ))
@@ -161,7 +150,7 @@ theorem tendsto_apply_floor_of_tendstoUniformlyOn_timeInterp
   refine (hU.tendsto_comp (hu _ ⟨ht, Set.mem_univ _⟩) hp).congr' ?_
   filter_upwards [hh, hk, hM] with a ha hka hMa
   have hm : ⌊t / k a⌋₊ ≤ M a := Nat.floor_le_of_le ((div_le_iff₀ hka).2 (ht.2.trans hMa))
-  rw [timeInterp_natCast_mul_gridPoint ha hka hm]
+  rw [timeInterp_natCast_mul_gridPoint ha.ne' hka hm]
 
 section Complete
 

@@ -114,15 +114,14 @@ theorem isClassicalSolution_and_apply_zero_of_tendstoUniformlyOn_friedrichsIter
       (uncurry (w i)) l (Icc 0 T ×ˢ univ)) :
     S.IsClassicalSolution F T u ∧ u 0 = u₀ := by
   have hk : ∀ᶠ c in l, 0 < μ * h c := hh.mono fun c hc ↦ mul_pos hμ hc
-  have hh' : ∀ᶠ c in l, h c ≠ 0 := hh.mono fun c hc ↦ hc.ne'
   have hk0 : Tendsto (fun c ↦ μ * h c) l (𝓝 0) := by simpa using hh0.const_mul μ
   have hu := continuousOn_of_tendstoUniformlyOn_timeInterp hU
   have hw (i : Fin n) := continuousOn_of_tendstoUniformlyOn_timeInterp (hW i)
   have hu0 : u 0 = u₀ := funext fun x ↦ by
-    refine tendsto_nhds_unique (tendsto_apply_floor_of_tendstoUniformlyOn_timeInterp hh' hh0 hk
+    refine tendsto_nhds_unique (tendsto_apply_floor_of_tendstoUniformlyOn_timeInterp hh hh0 hk
       hk0 hM hU ⟨le_rfl, hT⟩ x) ?_
     simpa only [zero_div, Nat.floor_zero, friedrichsIter_zero, hv₀, Function.comp_def] using
-      (hu₀.tendsto x).comp (tendsto_gridPoint_interpIndex hh' hh0 x)
+      (hu₀.tendsto x).comp (tendsto_gridPoint_interpIndex hh hh0 x)
   refine ⟨LinearSystem.isClassicalSolution_of_eq_add_integral hA0 hA hB hF hu hw
     (fun t ht x ↦ eq_add_integral_of_tendstoUniformlyOn_friedrichsIter hn hμ hh0 hM ha hb hg
       hA hB hF hU hW ht x)

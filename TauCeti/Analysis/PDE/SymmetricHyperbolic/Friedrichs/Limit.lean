@@ -127,7 +127,7 @@ private theorem eventually_norm_bracket_sub_lt (hμ : 0 < μ) (hh : ∀ᶠ c in 
   · exact eventually_bot
   have hk : ∀ᶠ c in l, 0 < μ * h c := hh.mono fun c hc ↦ mul_pos hμ hc
   have hh' : ∀ᶠ c in l, h c ≠ 0 := hh.mono fun c hc ↦ hc.ne'
-  have hJ := tendsto_gridPoint_interpIndex hh' hh0 x
+  have hJ := tendsto_gridPoint_interpIndex hh hh0 x
   have hcont {f : ℝ → EuclideanSpace ℝ (Fin n) → Fin N → ℝ}
       (hf : ContinuousOn (uncurry f) (Icc 0 T ×ˢ univ)) : ContinuousOn (fun s ↦ f s x) (Icc 0 T) :=
     hf.comp (Continuous.continuousOn (by fun_prop :
@@ -142,7 +142,7 @@ private theorem eventually_norm_bracket_sub_lt (hμ : 0 < μ) (hh : ∀ᶠ c in 
     eventually_forall_norm_apply_sub_lt_of_tendstoUniformlyOn_timeInterp hh' hk hM (hW i) hJ
   have eW' (i : Fin n) :=
     eventually_forall_norm_apply_sub_lt_of_tendstoUniformlyOn_timeInterp hh' hk hM (hW i)
-      (tendsto_gridPoint_interpIndex_sub_single hh' hh0 x i)
+      (tendsto_gridPoint_interpIndex_sub_single hh hh0 x i)
   set ε' := ε / (μ⁻¹ + n + 3)
   have hε' : 0 < ε' := by positivity
   -- Coefficient terms: the sampled `Aⁱ`, `B`, `F` applied to these values approximate the limits.
@@ -206,7 +206,6 @@ theorem eq_add_integral_of_tendstoUniformlyOn_friedrichsIter [l.NeBot] (hn : n �
       hμ.le
   have hk : ∀ᶠ c in l, 0 < μ * h c := hh.mono fun c hc ↦ mul_pos hμ hc
   have hk0 : Tendsto (fun c ↦ μ * h c) l (𝓝 0) := by simpa using hh0.const_mul μ
-  have hh' : ∀ᶠ c in l, h c ≠ 0 := hh.mono fun c hc ↦ hc.ne'
   have hu : ContinuousOn (uncurry u) (Icc 0 T ×ˢ univ) :=
     continuousOn_of_tendstoUniformlyOn_timeInterp hU
   have hw (i : Fin n) : ContinuousOn (uncurry (w i)) (Icc 0 T ×ˢ univ) :=
@@ -228,8 +227,8 @@ theorem eq_add_integral_of_tendstoUniformlyOn_friedrichsIter [l.NeBot] (hn : n �
     ((eventually_norm_bracket_sub_lt hμ hh hh0 hM ha hb hg hA hB hF hU hW x hε).and hk).mono
       fun c ⟨hc, hkc⟩ m hm ↦ hc m ⟨by positivity, ((le_div_iff₀ hkc).1 ((Nat.cast_le.2 hm.le).trans
         (Nat.floor_le (div_nonneg ht.1 hkc.le)))).trans ht.2⟩
-  have hL := (tendsto_apply_floor_of_tendstoUniformlyOn_timeInterp hh' hh0 hk hk0 hM hU ht x).sub
-    (tendsto_apply_floor_of_tendstoUniformlyOn_timeInterp hh' hh0 hk hk0 hM hU
+  have hL := (tendsto_apply_floor_of_tendstoUniformlyOn_timeInterp hh hh0 hk hk0 hM hU ht x).sub
+    (tendsto_apply_floor_of_tendstoUniformlyOn_timeInterp hh hh0 hk hk0 hM hU
       ⟨le_rfl, ht.1.trans ht.2⟩ x)
   have key := tendsto_nhds_unique hL (((hG.tendsto_smul_sum_range_floor ht.1 hk hk0).add
     herr).congr' (hh.mono fun c hc ↦ ?_))
