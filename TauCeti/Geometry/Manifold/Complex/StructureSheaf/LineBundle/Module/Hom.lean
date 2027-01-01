@@ -178,6 +178,24 @@ theorem contMDiff_fiberMap
   rw [fiberMap_apply_eq_sum f e b subset_rfl hv, e.continuousLinearMapAt_apply_of_mem ℂ hv]
   simp only [t, extendSectionByZero_of_mem _ hv, Basis.coord_apply]
 
+/-- The fibre maps of the zero morphism are zero. -/
+@[simp]
+theorem fiberMap_zero (x : X) :
+    fiberMap (0 : holomorphicSectionModule I F₁ V₁ ⟶ holomorphicSectionModule I F₂ V₂) x = 0 :=
+  fiberMap_eq_of_forall _ _ fun U hx s ↦ by
+    rw [sectionsEquiv_zero_app_apply, LinearMap.zero_apply]
+
+-- The `no_index` in this and the following `simp` lemmas is needed for `simp` to find them: the
+-- type of the morphisms is indexed differently in the lemma and in a goal.
+/-- The fibre maps of a sum of morphisms are the sums of the fibre maps. -/
+@[simp]
+theorem fiberMap_add
+    (f g : holomorphicSectionModule I F₁ V₁ ⟶ holomorphicSectionModule I F₂ V₂) (x : X) :
+    fiberMap (no_index (f + g)) x = fiberMap f x + fiberMap g x :=
+  fiberMap_eq_of_forall _ _ fun U hx s ↦ by
+    rw [sectionsEquiv_add_app_apply, LinearMap.add_apply, fiberMap_sectionsEquiv_apply f s ⟨x, hx⟩,
+      fiberMap_sectionsEquiv_apply g s ⟨x, hx⟩]
+
 /-- The fibre maps of the morphism induced by a map of vector bundles are those of this map. -/
 @[simp]
 theorem fiberMap_homOfLinearMap (φ : ∀ x, V₁ x →ₗ[ℂ] V₂ x)
@@ -213,21 +231,21 @@ def homEquiv :
 theorem homEquiv_apply
     (φ : {φ : ∀ x, V₁ x →ₗ[ℂ] V₂ x // ContMDiff (I.prod 𝓘(ℂ, F₁)) (I.prod 𝓘(ℂ, F₂)) ω
       (fun v : TotalSpace F₁ V₁ ↦ TotalSpace.mk' F₂ v.proj (φ v.proj v.snd))}) :
-    homEquiv I F₁ V₁ F₂ V₂ φ = homOfLinearMap φ.val φ.property :=
+    DFunLike.coe (F := no_index _) (homEquiv I F₁ V₁ F₂ V₂) φ = homOfLinearMap φ.val φ.property :=
   (rfl)
 
 @[simp]
 theorem coe_homEquiv_symm_apply
     (f : holomorphicSectionModule I F₁ V₁ ⟶ holomorphicSectionModule I F₂ V₂) :
-    ((homEquiv I F₁ V₁ F₂ V₂).symm f).val = fiberMap f :=
+    Subtype.val (no_index ((homEquiv I F₁ V₁ F₂ V₂).symm f)) = fiberMap f :=
   (rfl)
 
 /-- The fibre maps of the identity are the identity. -/
 @[simp]
 theorem fiberMap_id (x : X) :
-    fiberMap (𝟙 (holomorphicSectionModule I F₁ V₁)) x = LinearMap.id :=
-  -- The identity morphism acts on sections as the identity, by definition.
-  fiberMap_eq_of_forall _ _ fun _ _ _ ↦ rfl
+    fiberMap (no_index (𝟙 (holomorphicSectionModule I F₁ V₁))) x = LinearMap.id :=
+  fiberMap_eq_of_forall _ _ fun U hx s ↦ by
+    rw [sectionsEquiv_id_app_apply, LinearMap.id_apply]
 
 section Comp
 
@@ -240,10 +258,10 @@ variable [FiniteDimensional ℂ F₂] [ContMDiffVectorBundle ω F₂ V₂ I]
 @[simp]
 theorem fiberMap_comp (f : holomorphicSectionModule I F₁ V₁ ⟶ holomorphicSectionModule I F₂ V₂)
     (g : holomorphicSectionModule I F₂ V₂ ⟶ holomorphicSectionModule I F₃ V₃) (x : X) :
-    fiberMap (f ≫ g) x = fiberMap g x ∘ₗ fiberMap f x :=
-  fiberMap_eq_of_forall _ _ fun U hx s ↦
-    (congrArg (fiberMap g x) (fiberMap_sectionsEquiv_apply f s ⟨x, hx⟩)).trans
-      (fiberMap_sectionsEquiv_apply g (f.val.app (op U) s) ⟨x, hx⟩)
+    fiberMap (no_index (f ≫ g)) x = fiberMap g x ∘ₗ fiberMap f x :=
+  fiberMap_eq_of_forall _ _ fun U hx s ↦ by
+    rw [sectionsEquiv_comp_app_apply, LinearMap.comp_apply,
+      fiberMap_sectionsEquiv_apply f s ⟨x, hx⟩, fiberMap_sectionsEquiv_apply g _ ⟨x, hx⟩]
 
 end Comp
 
@@ -259,9 +277,9 @@ theorem finiteDimensional_of_iso
   have : FiniteDimensional ℂ (V₁ x) := VectorBundle.finiteDimensional ℂ F₁ V₁ x
   have hf : Function.Surjective (fiberMap f.hom x) := fun w ↦ by
     obtain ⟨U, hx, s, rfl⟩ := exists_sectionsEquiv_apply_eq (I := I) (F := F₂) w
-    exact ⟨sectionsEquiv (op U) (f.inv.val.app (op U) s) ⟨x, hx⟩,
-      (fiberMap_sectionsEquiv_apply f.hom _ ⟨x, hx⟩).trans
-        (congrArg (fun g ↦ sectionsEquiv (op U) (g.val.app (op U) s) ⟨x, hx⟩) f.inv_hom_id)⟩
+    refine ⟨sectionsEquiv (op U) (f.inv.val.app (op U) s) ⟨x, hx⟩, ?_⟩
+    rw [fiberMap_sectionsEquiv_apply f.hom _ ⟨x, hx⟩, ← sectionsEquiv_comp_app_apply, f.inv_hom_id,
+      sectionsEquiv_id_app_apply]
   exact (VectorBundle.finiteDimensional_iff ℂ F₂ V₂ x).1 (.of_surjective (fiberMap f.hom x) hf)
 
 /-- The linear equivalence `V₁ x ≃ V₂ x` given by an isomorphism between the modules of holomorphic
@@ -313,7 +331,8 @@ theorem nonempty_iso_iff :
   · exact ⟨isEmptyElim, fun v ↦ isEmptyElim v.proj, fun v ↦ isEmptyElim v.proj⟩
   · obtain ⟨x⟩ := ‹Nonempty X›
     have : FiniteDimensional ℂ F₂ := finiteDimensional_of_iso f x
-    exact ⟨fiberEquiv f, contMDiff_fiberMap f.hom, contMDiff_fiberMap f.inv⟩
+    exact ⟨fiberEquiv f, by simpa only [fiberEquiv_apply] using contMDiff_fiberMap f.hom,
+      by simpa only [fiberEquiv_symm_apply] using contMDiff_fiberMap f.inv⟩
 
 end Iso
 

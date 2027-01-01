@@ -153,6 +153,18 @@ theorem frameCoeff_frameSection_apply [Finite ι] {ι' : Type*} [Fintype ι'] [D
   simp [e'.coordChangeL_apply e ⟨hU' x.property, hU x.property⟩, hU x.property, hU' x.property,
     Manifold.basisAt_apply, e'.symmL_apply]
 
+-- The `no_index` is needed for `simp` to find this lemma: the carriers of the modules are indexed
+-- differently in the lemma and in a goal.
+/-- The coefficients of the vectors of a local frame in this frame are `0` and `1`. -/
+@[simp]
+theorem frameCoeff_frameSection_self [DecidableEq ι] (hU : (U : Set X) ⊆ e.baseSet) (i j : ι) :
+    DFunLike.coe (F := no_index _) (α := no_index _) (e.frameCoeff b hU i)
+      (e.frameSection I b hU j) = if i = j then 1 else 0 :=
+  holomorphicStructureSheaf.ext fun x ↦ by
+    rw [frameCoeff_apply, sectionsEquiv_frameSection_apply,
+      Manifold.continuousLinearMapAt_localFrame b (hU x.property), b.repr_self_apply]
+    simp [apply_ite (fun g : (holomorphicStructureSheaf I X).obj.obj (op U) ↦ g x), eq_comm]
+
 variable [Fintype ι]
 
 /-- A holomorphic section is the linear combination of the sections of a local frame with its
