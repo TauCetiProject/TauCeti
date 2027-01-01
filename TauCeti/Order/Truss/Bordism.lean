@@ -31,8 +31,9 @@ also shows that bordisms compose and have identities; the resulting category is 
   between bordisms from `T` to `S` and maps `sing T → sing S` with these two properties.
 * `OneTruss.IsBordism.dim_le`, `OneTruss.IsBordism.exists_rel_right`,
   `OneTruss.IsBordism.exists_rel_left`, `OneTruss.IsBordism.rel_endMin`,
-  `OneTruss.IsBordism.rel_endMax`: a bordism does not increase the dimension, relates every element
-  on either side to some element on the other, and relates endpoints on the same side.
+  `OneTruss.IsBordism.rel_endMax`: a bordism between finite 1-trusses does not increase dimension
+  and relates corresponding endpoints. Every element on a finite side is related to an element
+  on the other side.
 * `OneTruss.IsBordism.rel_of_toFrame_le_of_toFrame_le_right`,
   `OneTruss.IsBordism.rel_of_toFrame_le_of_toFrame_le_left`:
   the elements related to a fixed element form a frame-convex set on the finite side.
@@ -617,7 +618,8 @@ def compFiber (R : T → S → Prop) (R' : S → U → Prop) (a : T) (c : U) : S
 
 omit [PartialOrder T] [PartialOrder S] [PartialOrder U] [Finite S] in
 /-- Membership in the composite fiber unfolds to the two relations at the intermediate element. -/
-lemma mem_compFiber {a : T} {c : U} {b : S} : b ∈ compFiber R R' a c ↔ R a b ∧ R' b c := Iff.rfl
+@[simp] lemma mem_compFiber {a : T} {c : U} {b : S} : b ∈ compFiber R R' a c ↔
+    R a b ∧ R' b c := Iff.rfl
 
 namespace IsBordism
 

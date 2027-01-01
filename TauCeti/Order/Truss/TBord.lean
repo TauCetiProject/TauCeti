@@ -159,7 +159,7 @@ def threeOpen : TBord := ⟨3, 1, by decide⟩
 /-- `TBord.threeOpen` has three elements. -/
 @[simp] lemma threeOpen_card : threeOpen.card = 3 := (rfl)
 
-/-- The first element of `TBord.threeOpen` is regular. -/
+/-- The dimension parameter of the open three-element truss is one. -/
 @[simp] lemma threeOpen_dim : threeOpen.dim = 1 := (rfl)
 
 /-- The element of the trivial closed 1-truss is singular. -/
