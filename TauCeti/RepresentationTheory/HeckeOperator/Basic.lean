@@ -86,7 +86,9 @@ first double coset (`Representation.doubleCosetOperator_doubleCosetOperator_appl
 multiple of `[K g g' K]`
 (`Representation.exists_doubleCosetOperator_doubleCosetOperator_apply_eq_nsmul`), by Shimura's
 multiplicity `DoubleCoset.multiplicity` if there are finitely many cosets
-(`Representation.doubleCosetOperator_doubleCosetOperator_apply_eq_multiplicity_nsmul`). For any `g`
+(`Representation.doubleCosetOperator_doubleCosetOperator_apply_eq_multiplicity_nsmul`). So
+`[K g g' K]` is invertible on `W^K` if `[K g K]` and `[K g' K]` are
+(`Representation.isUnit_invariantsDoubleCosetOperator_mul`). For any `g`
 and `g'` it is `[K g g' K]` if the numbers of cosets multiply
 (`Representation.doubleCosetOperator_doubleCosetOperator_apply_of_relIndex_eq_mul`). If `g` and `g'`
 commute, and `K` also splits in this way with `g` and `g'` exchanged, then the two operators commute
@@ -613,6 +615,17 @@ theorem coe_invariantsDoubleCosetOperator_apply {A G W : Type*} [CommRing A] [Gr
     (ρ.invariantsDoubleCosetOperator K g v : W) = ρ.doubleCosetOperator K g v :=
   (rfl)
 
+/-- For `g ∈ K` the double coset operator `[K g K]` is the identity of `W^K`. -/
+theorem invariantsDoubleCosetOperator_of_mem {A G W : Type*} [CommRing A] [Group G]
+    [AddCommGroup W] [Module A W] (ρ : Representation A G W) {K : Subgroup G} {g : G} (hg : g ∈ K) :
+    ρ.invariantsDoubleCosetOperator K g = 1 := by
+  ext v
+  have hv : (v : W) ∈ weightSpace (ρ.comp K.subtype) 1 := by
+    simpa only [weightSpace_one] using v.property
+  rw [coe_invariantsDoubleCosetOperator_apply,
+    ρ.doubleCosetOperator_apply_of_mem_normalizer (Subgroup.le_normalizer hg) hv]
+  exact mem_weightSpace_comp_subgroup_subtype_one_iff.1 hv g hg
+
 /-! ### Hecke operators of subgroups -/
 
 /-- On `K`-invariant vectors, the Hecke operator of the indicator of a subgroup `K'` containing
@@ -757,6 +770,22 @@ theorem exists_doubleCosetOperator_doubleCosetOperator_apply_eq_nsmul {g g' : G}
     simpa using map_doubleCosetOperator_apply (ρ := trivial ℕ G ℕ) (K := K) (g := t) (v := n)
       (AddMonoidHom.id ℕ) (by simp) (mem_weightSpace.2 (by simp))
   simpa [hdeg] using (doubleCosetOperator_doubleCosetOperator_apply_eq_multiplicity_nsmul h hv).symm
+
+/-- **Invertibility along a splitting.** Suppose that every `c ∈ K` factors as `c = a * b` with
+`g a g⁻¹ ∈ K` and `g'⁻¹ b g' ∈ K`. If `[K g K]` and `[K g' K]` are invertible on `W^K`, then so is
+`[K g g' K]`. -/
+theorem isUnit_invariantsDoubleCosetOperator_mul {A G W : Type*} [CommRing A] [Group G]
+    [AddCommGroup W] [Module A W] {ρ : Representation A G W} {K : Subgroup G} {g g' : G}
+    (h : ∀ c ∈ K, ∃ a b : G, c = a * b ∧ g * a * g⁻¹ ∈ K ∧ g'⁻¹ * b * g' ∈ K)
+    (hT : IsUnit (ρ.invariantsDoubleCosetOperator K g))
+    (hT' : IsUnit (ρ.invariantsDoubleCosetOperator K g')) :
+    IsUnit (ρ.invariantsDoubleCosetOperator K (g * g')) := by
+  obtain ⟨m, -, hmul⟩ := exists_doubleCosetOperator_doubleCosetOperator_apply_eq_nsmul (ρ := ρ) h
+  have hprod : ρ.invariantsDoubleCosetOperator K g * ρ.invariantsDoubleCosetOperator K g' =
+      m * ρ.invariantsDoubleCosetOperator K (g * g') := by
+    ext v
+    simpa using hmul v (by simpa only [weightSpace_one] using v.property)
+  exact ((Nat.cast_commute m _).isUnit_mul_iff.1 (hprod ▸ hT.mul hT')).2
 
 open scoped Pointwise in
 /-- **Products of double coset operators.** Suppose that the number of left cosets of `K` in

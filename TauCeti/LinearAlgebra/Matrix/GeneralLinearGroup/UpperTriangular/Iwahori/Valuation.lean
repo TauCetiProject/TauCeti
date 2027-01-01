@@ -63,6 +63,7 @@ transvection membership properties:
   subgroup.
 * `Valuation.map_iwahori_integer_eq` and `Valuation.mem_map_iwahori_integer_iff`: the Iwahori
   subgroup over the ring of integers `v.integer` of a valuation `v`.
+* `Valuation.IsEquiv.map_iwahori_integer_eq`: equivalent valuations have the same Iwahori subgroup.
 * `Valuation.mem_map_iwahori_iff_le_exp` and
   `Valuation.transvectionUnit_mem_map_iwahori_iff_le_exp`: for a `ℤᵐ⁰`-valued
   valuation, membership in the Iwahori subgroup via the bounds `exp 0` and `exp (-1)`.
@@ -551,6 +552,16 @@ theorem _root_.Valuation.mem_map_iwahori_integer_iff {g : GL m K} :
   have h := v.isEquiv_valuation_valuationSubring
   rw [v.map_iwahori_integer_eq, mem_map_iwahori_iff]
   simp only [← h.le_one_iff_le_one, ← h.lt_one_iff_lt_one, ← h.eq_one_iff_eq_one]
+
+/-- Equivalent valuations have the same Iwahori subgroup in `GL_m(K)`. -/
+theorem _root_.Valuation.IsEquiv.map_iwahori_integer_eq {Γ₀' : Type*}
+    [LinearOrderedCommGroupWithZero Γ₀'] {v : Valuation K Γ₀} {w : Valuation K Γ₀'}
+    (h : v.IsEquiv w) :
+    (iwahori m v.integer).map (GeneralLinearGroup.map (algebraMap v.integer K)) =
+      (iwahori m w.integer).map (GeneralLinearGroup.map (algebraMap w.integer K)) := by
+  ext g
+  simp only [Valuation.mem_map_iwahori_integer_iff, h.le_one_iff_le_one, h.lt_one_iff_lt_one,
+    h.eq_one_iff_eq_one]
 
 end Integer
 

@@ -53,6 +53,7 @@ This file also records how membership in a double coset `HaK` interacts with mul
   `L` containing `1`, in any monoid.
 * `DoubleCoset.doubleCoset_mul_doubleCoset_subset_of_forall_exists_eq_mul`: the product
   `(HuK)(KvL)` of double cosets of subgroups lies in `HuvL` if `K` splits along `u` and `v`.
+  `DoubleCoset.doubleCoset_mul_doubleCoset_subset_iff`: this condition is also necessary.
 * `Submonoid.mem_of_mem_doubleCoset`: the double coset `H₁gH₂` of `g ∈ Δ` lies in the submonoid
   `Δ` when `H₁` and `H₂` do.
 * `Subgroup.exists_eq_mul_doubleCosetRep_mul`: factor an element through its chosen double coset
@@ -335,6 +336,20 @@ theorem doubleCoset_mul_doubleCoset_subset_of_forall_exists_eq_mul {H K L : Subg
     ⟨k₁ * (u * a * u⁻¹), H.mul_mem hk₁ ha, v⁻¹ * b * v * k₄, L.mul_mem hb hk₄, ?_⟩
   calc k₁ * u * k₂ * (k₃ * v * k₄) = k₁ * u * (k₂ * k₃) * v * k₄ := by simp only [mul_assoc]
     _ = _ := by simp [hab, mul_assoc]
+
+/-- The inclusion `(HuK)(KvL) ⊆ HuvL` holds if and only if every element of `K` is a product `a * b`
+with `u a u⁻¹ ∈ H` and `v⁻¹ b v ∈ L`. -/
+theorem doubleCoset_mul_doubleCoset_subset_iff {H K L : Subgroup G} {u v : G} :
+    doubleCoset u H K * doubleCoset v K L ⊆ doubleCoset (u * v) H L ↔
+      ∀ c ∈ K, ∃ a b : G, c = a * b ∧ u * a * u⁻¹ ∈ H ∧ v⁻¹ * b * v ∈ L := by
+  refine ⟨fun h c hc ↦ ?_, doubleCoset_mul_doubleCoset_subset_of_forall_exists_eq_mul⟩
+  obtain ⟨x, hx, y, hy, hxy⟩ := mem_doubleCoset.1 <| h <|
+    Set.mul_mem_mul (mem_doubleCoset.2 ⟨1, H.one_mem, c, hc, by rw [one_mul]⟩)
+      (mem_doubleCoset_self K L v)
+  refine ⟨u⁻¹ * x * u, v * y * v⁻¹, ?_, by simpa [mul_assoc] using hx,
+    by simpa [mul_assoc] using hy⟩
+  calc c = u⁻¹ * (u * c * v) * v⁻¹ := by simp [mul_assoc]
+    _ = _ := by simp [hxy, mul_assoc]
 
 end DoubleCoset
 

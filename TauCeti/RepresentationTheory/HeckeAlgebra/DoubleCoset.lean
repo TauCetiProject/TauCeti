@@ -55,6 +55,8 @@ reflection once the finite index and square inclusion are known.
 * `Subgroup.HeckeFunctionAlgebra.sq_indicatorDoubleCoset`: for a double coset
   `D = K g K` with `D² ⊆ K ∪ D`, the indicator satisfies
   `T² = (q - 1) • T + q • 1`, where `q` is the finite number of left cosets in `D`.
+* `Representation.isUnit_invariantsDoubleCosetOperator_of_sq_subset`: if moreover `q` is a unit,
+  then the double coset operator of `D` is invertible on the `K`-invariants of every representation.
 * `Subgroup.HeckeFunctionAlgebra.pow_indicatorDoubleCoset_apply_of_isCosetSystem`: exact formula
   for `(1_{K g K}) ^ m` at `x : G` via a coset system of `K g K / K`.
 * `Subgroup.HeckeFunctionAlgebra.support_pow_indicatorDoubleCoset_of_isCosetSystem`,
@@ -351,3 +353,32 @@ theorem Subgroup.HeckeFunctionAlgebra.finsum_indicatorDoubleCoset_out {G A : Typ
     (Representation.mem_weightSpace_comp_subgroup_subtype_one_iff.2 (by simp))
   rw [← Representation.heckeOp_indicatorDoubleCoset, Representation.heckeOp_def] at h
   simpa using h
+
+open Subgroup.HeckeFunctionAlgebra in
+/-- **The operator of a quadratic double coset is invertible.** Let `D = K g K` satisfy
+`D² ⊆ K ∪ D`, for instance because `K ∪ D` is a group. If the number of left cosets of `K` in `D` is
+a unit of `A`, then the double coset operator `[K g K]` is invertible on the `K`-invariants of every
+representation over `A`. -/
+theorem Representation.isUnit_invariantsDoubleCosetOperator_of_sq_subset {A G W : Type*}
+    [CommRing A] [Group G] [AddCommGroup W] [Module A W] (ρ : Representation A G W) {K : Subgroup G}
+    {g : G} (hsq : doubleCoset g K K ^ 2 ⊆ (K : Set G) ∪ doubleCoset g K K)
+    (hq : IsUnit ((ConjAct.toConjAct g • K).relIndex K : A)) :
+    IsUnit (ρ.invariantsDoubleCosetOperator K g) := by
+  by_cases h₀ : (ConjAct.toConjAct g • K).relIndex K = 0
+  · have := subsingleton_of_zero_eq_one (isUnit_zero_iff.1 (by simpa [h₀] using hq))
+    have := Module.subsingleton A (Module.End A (invariants (ρ.comp K.subtype)))
+    exact isUnit_of_subsingleton _
+  have : (ConjAct.toConjAct g • K).IsFiniteRelIndex K := ⟨h₀⟩
+  set T := ρ.invariantsDoubleCosetOperator K g
+  set q := (ConjAct.toConjAct g • K).relIndex K
+  -- The quadratic relation in the Hecke algebra gives `T (T - (q - 1)) = q`.
+  have hTq : T * T = (q - 1) • T + q • 1 := by
+    ext v
+    have h := congrArg
+      (fun f ↦ (ρ.heckeAction K f ⟨v, by rw [weightSpace_one]; exact v.property⟩ : W))
+      (sq_indicatorDoubleCoset K A g hsq)
+    simpa [T, q, sq, heckeOp_indicatorDoubleCoset, map_nsmul] using h
+  have h : T * (T - (q - 1 : ℕ)) = algebraMap A _ q := by
+    rw [mul_sub, hTq, ← nsmul_eq_mul', add_sub_cancel_left, nsmul_one, map_natCast]
+  have hc : Commute T (T - (q - 1 : ℕ)) := (Commute.refl T).sub_right (Nat.commute_cast T _)
+  exact (hc.isUnit_mul_iff.1 (h ▸ hq.map (algebraMap A _))).1

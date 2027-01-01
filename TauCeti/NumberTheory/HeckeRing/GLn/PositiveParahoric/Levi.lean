@@ -140,9 +140,7 @@ theorem mem_normalizer_of_mem_comap_positiveParahoricMonoid (hK : K ≤ Ring.jac
         (leviSubgroup b L) : Subgroup (leviSubgroup b L)) : Set (leviSubgroup b L)) := by
   obtain ⟨a, ha, q, hq, rfl⟩ := exists_eq_leviBlockCocharacter_mul hK hπ hg
   have hν : (leviBlockCocharacter (K := K) b ϖ ha : leviSubgroup b L) ∈
-      Subgroup.center (leviSubgroup b L) :=
-    Subgroup.mem_center_iff.mpr fun h ↦
-      Subtype.ext (commute_blockCocharacter h.property ϖ a).eq.symm
+      Subgroup.center (leviSubgroup b L) := blockCocharacter_mem_center_leviSubgroup ϖ a
   exact mul_mem (Subgroup.center_le_normalizer _ hν) (Subgroup.le_normalizer hq)
 
 /-- **`(M ∩ Δ, M ∩ 𝒬)` is a Hecke pair** in the Levi subgroup `M`, if `K` lies in the Jacobson

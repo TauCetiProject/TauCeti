@@ -6,12 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.IwahoriFactorization
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Basic
 public import TauCeti.NumberTheory.LocalField.Topology
 public import TauCeti.Topology.Algebra.Group.IwahoriFactorization
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Topology
 import TauCeti.Algebra.Order.Pi
 import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
-import TauCeti.Order.Preorder.Finite
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
 import TauCeti.Topology.Algebra.ValuativeRel.AdicTopology
@@ -36,8 +36,12 @@ centre of the Levi subgroup contains an element that is strictly positive for al
 * `TauCeti.exists_blockCocharacter_nsmul_mul_mul_inv_mem_map_ker`: conjugation by multiples of a
   strictly antitone cocharacter contracts block unitriangular matrices.
 * `TauCeti.isStrictlyPositive_blockCocharacter`: strictly positive cocharacters.
+* `TauCeti.isStrictlyPositive_blockCocharacter_map_iwahori`: these cocharacters are also strictly
+  positive for the Iwahori subgroup, if the ranking of the indices is monotone.
 * `TauCeti.exists_mem_center_leviSubgroup_forall_isStrictlyPositive`: a strictly positive element in
   the centre of the Levi subgroup, for every ranking of the indices.
+* `TauCeti.exists_mem_center_leviSubgroup_isStrictlyPositive_map_iwahori`: such an element of
+  determinant `1` for the Iwahori subgroup, for every monotone ranking.
 
 ## References
 
@@ -149,6 +153,37 @@ theorem isStrictlyPositive_blockCocharacter {b : I → β} {π : 𝒪[F]}
     rw [blockCocharacter_nsmul] at h
     exact Subgroup.map_mono (GeneralLinearGroup.ker_map_quotientMk_mono hle) h
 
+/-- **Strictly positive elements for the Iwahori subgroup.** Let `b` be monotone, let `ϖ ≠ 0` lie in
+the maximal ideal, for instance a uniformizer, and let `a` be strictly antitone on the values of
+`b`. Then the block-central cocharacter `ν_a(ϖ)` is strictly positive for the Iwahori subgroup of
+`GL_m(F)`. -/
+theorem isStrictlyPositive_blockCocharacter_map_iwahori {I : Type*} [Fintype I] [LinearOrder I]
+    {b : I → β} (hb : Monotone b) {π : 𝒪[F]} (hπ : π ∈ 𝓂[F]) {ϖ : Fˣ} (hϖ : (π : F) = ϖ) {a : β → ℤ}
+    (ha : StrictAntiOn a (Set.range b)) :
+    ((iwahori I 𝒪[F]).map (GeneralLinearGroup.map (algebraMap 𝒪[F] F))).IsStrictlyPositive
+      (unitriangularSubgroup b F) (unitriangularSubgroup (toDual ∘ b) F) (leviSubgroup b F).subtype
+        ⟨blockCocharacter b ϖ a, blockCocharacter_mem_leviSubgroup ϖ a⟩ := by
+  -- On the block upper unitriangular matrices the Iwahori subgroup agrees with the principal
+  -- congruence subgroup of level `0`, and on the block lower unitriangular ones with that of
+  -- level `1`.
+  have h₀ := isStrictlyPositive_blockCocharacter hπ hϖ ha 0
+  have h₁ := isStrictlyPositive_blockCocharacter hπ hϖ ha 1
+  rw [pow_zero, Ideal.one_eq_top] at h₀
+  rw [pow_one] at h₁
+  have hN := map_upperTriangularCongruenceSubgroup_inf_unitriangularSubgroup
+    (L := F) (J := 𝓂[F]) hb
+  have hN' := map_upperTriangularCongruenceSubgroup_inf_unitriangularSubgroup_toDual
+    (L := F) (J := 𝓂[F]) hb
+  refine ⟨Subgroup.mem_positiveSubmonoid_iff.2 ⟨?_, ?_⟩, ?_, ?_⟩ <;> rw [iwahori]
+  · rw [hN]
+    exact (Subgroup.mem_positiveSubmonoid_iff.1 h₀.mem_positiveSubmonoid).1
+  · rw [hN']
+    exact (Subgroup.mem_positiveSubmonoid_iff.1 h₁.mem_positiveSubmonoid).2
+  · rw [hN]
+    exact h₀.exists_pow_mul_mul_inv_mem
+  · rw [hN']
+    exact h₁.exists_inv_pow_mul_mul_mem
+
 variable (F) in
 /-- **Strictly positive central elements.** For every ranking `b` of the indices, the centre of the
 block diagonal Levi subgroup of `GL_m(F)` contains an element that is strictly positive for all the
@@ -158,20 +193,29 @@ theorem exists_mem_center_leviSubgroup_forall_isStrictlyPositive (b : I → β) 
       ((GeneralLinearGroup.map (n := I) (Ideal.Quotient.mk (𝓂[F] ^ r))).ker.map
         (GeneralLinearGroup.map (algebraMap 𝒪[F] F))).IsStrictlyPositive (unitriangularSubgroup b F)
           (unitriangularSubgroup (toDual ∘ b) F) (leviSubgroup b F).subtype a := by
-  classical
   obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[F]
+  obtain ⟨a, ha, -⟩ := exists_strictAntiOn_range_sum_eq_zero b
   let ϖ : Fˣ := Units.mk0 (π : F) (by simpa using hπ.ne_zero)
-  -- The exponent of a block is minus the number of indices in the preceding blocks.
-  let a : β → ℤ := fun x ↦ -((Finset.univ.filter fun i ↦ b i < x).card : ℤ)
-  have ha : StrictAntiOn a (Set.range b) := by
-    rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩ hij
-    have h := strictRank_lt_strictRank_of_lt hij
-    rw [strictRank_def, strictRank_def] at h
-    exact neg_lt_neg (Nat.cast_lt.2 h)
-  exact ⟨⟨blockCocharacter b ϖ a, blockCocharacter_mem_leviSubgroup ϖ a⟩,
-    Subgroup.mem_center_iff.2 fun g ↦
-      Subtype.ext (commute_blockCocharacter g.property ϖ a).eq.symm,
+  exact ⟨_, blockCocharacter_mem_center_leviSubgroup ϖ a,
     isStrictlyPositive_blockCocharacter ((IsLocalRing.mem_maximalIdeal _).2 hπ.not_isUnit) rfl ha⟩
+
+variable (F) in
+/-- **Strictly positive central elements for the Iwahori subgroup.** For every monotone ranking `b`
+of the indices, the centre of the block diagonal Levi subgroup of `GL_m(F)` contains an element of
+determinant `1` that is strictly positive for the Iwahori subgroup. -/
+theorem exists_mem_center_leviSubgroup_isStrictlyPositive_map_iwahori {I : Type*} [Fintype I]
+    [LinearOrder I] {b : I → β} (hb : Monotone b) :
+    ∃ a ∈ Subgroup.center (leviSubgroup b F), GeneralLinearGroup.det (a : GL I F) = 1 ∧
+      ((iwahori I 𝒪[F]).map (GeneralLinearGroup.map (algebraMap 𝒪[F] F))).IsStrictlyPositive
+        (unitriangularSubgroup b F) (unitriangularSubgroup (toDual ∘ b) F)
+        (leviSubgroup b F).subtype a := by
+  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[F]
+  obtain ⟨a, ha, hsum⟩ := exists_strictAntiOn_range_sum_eq_zero b
+  let ϖ : Fˣ := Units.mk0 (π : F) (by simpa using hπ.ne_zero)
+  exact ⟨_, blockCocharacter_mem_center_leviSubgroup ϖ a,
+    by rw [det_blockCocharacter, hsum, zpow_zero],
+    isStrictlyPositive_blockCocharacter_map_iwahori hb
+      ((IsLocalRing.mem_maximalIdeal _).2 hπ.not_isUnit) rfl ha⟩
 
 end DiscretelyValued
 

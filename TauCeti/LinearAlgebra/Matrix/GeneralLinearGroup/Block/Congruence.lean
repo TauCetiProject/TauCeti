@@ -60,6 +60,8 @@ diamond quotient `P(0, c) ⧸ P(b, c) ≃ GL_n(O ⧸ ϖ^b) × GL_n(O ⧸ ϖ^b)` 
   unitriangular factors, the last one congruent to the identity modulo `K`.
 * `TauCeti.BlockCongruenceSubgroup.exists_eq_unitriangular_mul_levi_mul_unitriangular`: the same
   decomposition in `GL_m(R)`, with factors in the block unitriangular and Levi subgroups.
+* `TauCeti.exists_mem_unitriangularSubgroup_inf_ker_map_quotientMk`: block unitriangular matrices
+  over an algebra lift to block unitriangular matrices if their entries do.
 * `TauCeti.mem_map_ker_map_quotientMk_iff_of_mem_unitriangularSubgroup`: the block unitriangular
   elements of the image of a principal congruence subgroup, in terms of their entries.
 * `TauCeti.BlockCongruenceSubgroup.diagBlocks`: the diagonal blocks modulo `J`, with kernel
@@ -390,6 +392,34 @@ theorem exists_eq_unitriangular_mul_levi_mul_unitriangular (hK : K ≤ Ring.jaco
 
 end BlockCongruenceSubgroup
 
+/-- Let `S` be an `R`-algebra. A block unitriangular matrix over `S` whose entries above the
+diagonal blocks lie in the image of an ideal `J` of `R` is the image of a block unitriangular matrix
+over `R` that is congruent to `1` modulo `J`. -/
+theorem exists_mem_unitriangularSubgroup_inf_ker_map_quotientMk {S : Type*} [CommRing S]
+    [Algebra R S] {u : GL m S} (hu : u ∈ unitriangularSubgroup lev S)
+    (h : ∀ ⦃i j⦄, lev i < lev j → u i j ∈ algebraMap R S '' J) :
+    ∃ g ∈ unitriangularSubgroup lev R ⊓ (GeneralLinearGroup.map (Ideal.Quotient.mk J)).ker,
+      GeneralLinearGroup.map (algebraMap R S) g = u := by
+  choose! x hxJ hx using fun i j ↦ @h i j
+  let g : GL m R := BlockTriangularGroup.blockUnipotentGL (b := lev) fun p ↦ x p.val.1 p.val.2
+  refine ⟨g, ⟨(mem_unitriangularSubgroup _).2 ?_,
+    (GeneralLinearGroup.mem_ker_map_quotientMk_iff _).2 fun i j ↦ ?_⟩,
+    Units.ext <| Matrix.ext fun i j ↦ ?_⟩
+  · simpa [g] using blockUnitriangular_unitDiagonalMatrixOfEntries (fun _ h ↦ h) _
+  · obtain rfl | hij := eq_or_ne i j
+    · simp [g]
+    · by_cases h : lev i < lev j
+      · simpa [g, hij, h] using hxJ i j h
+      · simp [g, hij, h]
+  · rw [GeneralLinearGroup.map_apply]
+    by_cases h : lev i < lev j
+    · simp [g, h, ne_of_apply_ne lev h.ne, hx i j h]
+    · rw [blockUnitriangular_iff_forall_le.1 ((mem_unitriangularSubgroup _).1 hu) i j
+        (not_lt.1 h)]
+      obtain rfl | hij := eq_or_ne i j
+      · simp [g]
+      · simp [g, hij, h]
+
 /-- Let `S` be an `R`-algebra. A block unitriangular matrix over `S` lies in the image of the
 principal congruence subgroup of level `J` of `GL_m(R)` if and only if its entries above the
 diagonal blocks lie in the image of `J`. -/
@@ -398,28 +428,12 @@ theorem mem_map_ker_map_quotientMk_iff_of_mem_unitriangularSubgroup {S : Type*}
     u ∈ (GeneralLinearGroup.map (n := m) (Ideal.Quotient.mk J)).ker.map
         (GeneralLinearGroup.map (algebraMap R S)) ↔
       ∀ ⦃i j⦄, lev i < lev j → u i j ∈ algebraMap R S '' J := by
-  constructor
+  refine ⟨?_, fun h ↦ ?_⟩
   · rintro ⟨g, hg, rfl⟩ i j hij
     exact ⟨_, GeneralLinearGroup.apply_mem_of_mem_ker_map_quotientMk hg (ne_of_apply_ne lev hij.ne),
       (GeneralLinearGroup.map_apply _ i j g).symm⟩
-  · intro h
-    choose! x hxJ hx using fun i j ↦ @h i j
-    let g : GL m R := BlockTriangularGroup.blockUnipotentGL (b := lev) fun p ↦ x p.val.1 p.val.2
-    refine ⟨g, (GeneralLinearGroup.mem_ker_map_quotientMk_iff _).2 fun i j ↦ ?_,
-      Units.ext <| Matrix.ext fun i j ↦ ?_⟩
-    · obtain rfl | hij := eq_or_ne i j
-      · simp [g]
-      · by_cases h : lev i < lev j
-        · simpa [g, hij, h] using hxJ i j h
-        · simp [g, hij, h]
-    · rw [GeneralLinearGroup.map_apply]
-      by_cases h : lev i < lev j
-      · simp [g, h, ne_of_apply_ne lev h.ne, hx i j h]
-      · rw [blockUnitriangular_iff_forall_le.1 ((mem_unitriangularSubgroup _).1 hu) i j
-          (not_lt.1 h)]
-        obtain rfl | hij := eq_or_ne i j
-        · simp [g]
-        · simp [g, hij, h]
+  · obtain ⟨g, hg, rfl⟩ := exists_mem_unitriangularSubgroup_inf_ker_map_quotientMk hu h
+    exact ⟨g, hg.2, rfl⟩
 
 end Ranking
 

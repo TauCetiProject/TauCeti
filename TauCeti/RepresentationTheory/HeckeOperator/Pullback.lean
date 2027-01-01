@@ -39,6 +39,8 @@ assumption on cosets.
 * `Representation.doubleCosetOperator_comp_apply`:
   `doubleCosetOperator (ρ.comp φ) (K.comap φ) g' v = ρ.doubleCosetOperator K (φ g') v`
   unconditionally for `K ≤ φ.range`.
+* `Representation.isUnit_invariantsDoubleCosetOperator_comp_iff`: one of these two operators is
+  invertible on the invariants if and only if the other is.
 
 ## Attribution
 
@@ -146,5 +148,28 @@ theorem doubleCosetOperator_comp_apply {v : W} (φ : G' →* G) (hφ : K ≤ φ.
       (((e q').out : G) * φ g') *
         ((φ g')⁻¹ * ((e q').out : G)⁻¹ * φ q'.out * φ g') := by simp [mul_assoc]
   rw [MonoidHom.comp_apply, hmul, map_mul, mul_apply_eq_comp, hvK _ hmem]
+
+/-- **Invertibility of double coset operators and pullback.** For `φ : G' →* G` with `K ≤ φ.range`,
+the operator `[(K.comap φ) g' (K.comap φ)]` of the pullback of `ρ` along `φ` is invertible on the
+invariants of `K.comap φ` if and only if `[K (φ g') K]` is invertible on `W^K`. -/
+theorem isUnit_invariantsDoubleCosetOperator_comp_iff {A G G' W : Type*} [CommRing A] [Group G]
+    [Group G'] [AddCommGroup W] [Module A W] {ρ : Representation A G W} {K : Subgroup G}
+    (φ : G' →* G) (hφ : K ≤ φ.range) (g' : G') :
+    IsUnit (invariantsDoubleCosetOperator (ρ.comp φ) (K.comap φ) g') ↔
+      IsUnit (ρ.invariantsDoubleCosetOperator K (φ g')) := by
+  have h : invariants ((ρ.comp φ).comp (K.comap φ).subtype) = invariants (ρ.comp K.subtype) := by
+    ext v
+    refine ⟨fun hv ⟨k, hk⟩ ↦ ?_, fun hv k ↦ hv ⟨φ k, k.property⟩⟩
+    obtain ⟨g, rfl⟩ := hφ hk
+    exact hv ⟨g, hk⟩
+  let e := LinearEquiv.ofEq _ _ h
+  have he : e.conj (invariantsDoubleCosetOperator (ρ.comp φ) (K.comap φ) g') =
+      ρ.invariantsDoubleCosetOperator K (φ g') := by
+    ext v
+    have hv : (v : W) ∈ weightSpace (ρ.comp K.subtype) 1 := by
+      simpa only [weightSpace_one] using v.property
+    simpa [e, LinearEquiv.conj_apply] using doubleCosetOperator_comp_apply φ hφ g' hv
+  rw [← he, Module.End.isUnit_iff, Module.End.isUnit_iff, LinearEquiv.conj_apply]
+  simp
 
 end Representation
