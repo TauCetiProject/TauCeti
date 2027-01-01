@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Differential
+import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.ClosedSubgroup
 
 /-!
 # Root vectors of a system of root groups
@@ -35,6 +36,8 @@ expresses `H_i` through root vectors and one conjugate of a root vector.
   the value of `X_i` at a function on `G` is the linear coefficient of its restriction along `x_i`.
 * `TauCeti.SplitMaximalTorus.RootGroups.forall_mem_lieSubalgebra_iff`: the root space of `α_i` lies
   in the Lie algebra of a closed subgroup exactly when `X_i` does.
+* `TauCeti.SplitMaximalTorus.RootGroups.lieSubalgebra_le_iff`: over a field, the Lie algebras of
+  closed subgroups that contain `T` are compared through the root vectors which they contain.
 * `TauCeti.SplitMaximalTorus.RootGroups.adDerivation_opposite_rootPoints_rootVector`: the adjoint
   action of the opposite root group on `X_i`.
 
@@ -108,6 +111,15 @@ theorem rootVector_mem_lieSubalgebra_of_forall_eq_zero {B : HopfIdeal R H} {i : 
     (h : ∀ x ∈ B, (D.rootHom i).hom x = 0) : D.rootVector i ∈ B.lieSubalgebra :=
   HopfIdeal.derivationComp_mem_lieSubalgebra_of_forall_eq_zero h _
 
+/-- The dual-number point `x_i(ε)` lies in a closed subgroup `B` exactly when the root vector `X_i`
+lies in `Lie B`. -/
+theorem rootPoints_inr_one_mem_quotientPointsSubgroup_iff (B : HopfIdeal R H) (i : ι) :
+    D.rootPoints i (.ofAdd (.inr 1 : DualNumber R)) ∈
+        CommHopfAlgCat.quotientPointsSubgroup H B (.of R (DualNumber R)) ↔
+      D.rootVector i ∈ B.lieSubalgebra := by
+  rw [D.rootPoints_inr, ← map_smul, one_smul, ← rootVector_def]
+  exact B.dualNumberPoint_mem_quotientPointsSubgroup_iff
+
 /-- The linear coefficient of a function at `x_i` is the value of the root vector `X_i` at it. -/
 @[simp]
 theorem cotangentLinearEquiv_symm_rootVector_apply_cotangentMap (i : ι) (a : H) :
@@ -154,5 +166,38 @@ theorem forall_mem_lieSubalgebra_iff (B : HopfIdeal R H) (i : ι) :
       (congrArg Subtype.val hc).symm.trans (D.coe_rootSpaceEquiv_apply i c)
     rw [hx', map_smul, LinearEquiv.apply_symm_apply]
     exact B.lieSubalgebra.smul_mem c h
+
+/-- **Closed subgroups containing the torus are compared through root vectors**, on the level of Lie
+algebras over a field. If `B` and `C` contain `T`, then `Lie B ≤ Lie C` exactly when `Lie C`
+contains every root vector `X_i` that `Lie B` contains. -/
+theorem lieSubalgebra_le_iff {k : Type u} [Field k] {H : CommHopfAlgCat.{u} k}
+    [Algebra.FiniteType k H] {T : SplitMaximalTorus k H r}
+    {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y} (D : T.RootGroups P) {B C : HopfIdeal k H}
+    (hB : B ≤ T.definingIdeal) (hC : C ≤ T.definingIdeal) :
+    B.lieSubalgebra (B := k) ≤ C.lieSubalgebra (B := k) ↔
+      ∀ i, D.rootVector i ∈ B.lieSubalgebra → D.rootVector i ∈ C.lieSubalgebra := by
+  refine ⟨fun h i hi ↦ h hi, fun h ↦ ?_⟩
+  rw [← LieSubalgebra.toSubmodule_le_toSubmodule,
+    B.lieSubalgebra_toSubmodule_eq_iSup_inf_adjointWeightSpace T.coordinateMap.hom
+      fun x hx ↦ (T.mem_definingIdeal x).mp (hB hx)]
+  refine iSup_le fun α ↦ ?_
+  rintro _ ⟨hxB, x, hx, rfl⟩
+  by_cases hα : α = 1
+  · exact HopfIdeal.lieSubalgebra_antitone hC (D.mem_adjointWeightSpace_one_iff.mp (hα ▸ hx))
+  by_cases hx0 : x = 0
+  · rw [hx0, map_zero]
+    exact zero_mem _
+  -- A nonzero vector of nontrivial weight is a nonzero multiple of a root vector.
+  obtain ⟨i, rfl⟩ := D.nontrivialAdjointWeights_subset_range_root
+    (Derivation.mem_nontrivialAdjointWeights.mpr
+      ⟨hα, fun h ↦ hx0 ((Submodule.eq_bot_iff _).mp h x hx)⟩)
+  obtain ⟨c, hc⟩ := (D.rootSpaceEquiv i).surjective ⟨x, hx⟩
+  obtain rfl : c • Derivation.cotangentLinearEquiv.symm (D.rootVector i) = x :=
+    (D.coe_rootSpaceEquiv_apply i c).symm.trans (congrArg Subtype.val hc)
+  refine (D.forall_mem_lieSubalgebra_iff C i).mpr (h i ?_) _ hx
+  have hc0 : c ≠ 0 := fun h ↦ hx0 (by rw [h, zero_smul])
+  have hi := (Submodule.smul_mem_iff (B.lieSubalgebra.toSubmodule.comap
+    (Derivation.cotangentLinearEquiv (R := k) (A := H) (B := k)).toLinearMap) hc0).mp hxB
+  rwa [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply] at hi
 
 end TauCeti.SplitMaximalTorus.RootGroups

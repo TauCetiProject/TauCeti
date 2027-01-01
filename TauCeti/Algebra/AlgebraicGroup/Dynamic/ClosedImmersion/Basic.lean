@@ -5,8 +5,10 @@ Authors: Codex
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Functor
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Naturality
+import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Map
 import TauCeti.Algebra.Polynomial.Laurent.Detection
 
 /-!
@@ -34,6 +36,8 @@ infinitely many units is zero.
 
 * `TauCeti.Cocharacter.range_pointsHom_le_quotientPointsSubgroup_iff`: over a domain with
   infinitely many units, a cocharacter has values in `N(R)` exactly when it kills the ideal of `N`.
+* `TauCeti.Cocharacter.constPoint_mapDomain_gaPointsMulEquiv_symm`: the constant Laurent point of a
+  point `x(a)` of a homomorphism `x : 𝔾ₐ → G`.
 * `TauCeti.Cocharacter.mapDomain_conjugate`: a group-scheme morphism commutes with generic
   cocharacter conjugation.
 * `TauCeti.Cocharacter.mem_levi_iff_of_injective`: an injective map on Laurent-valued points
@@ -81,6 +85,18 @@ theorem mapDomain_constPoint (φ : H →ₐc[R] K)
     (BialgHom.mapValue_mapDomain φ (IsScalarTower.toAlgHom R A (LaurentPolynomial A))) g using 1 <;>
       simp only [MonoidHom.comp_apply, BialgHom.mapDomain_apply, AlgHom.mapValue_apply,
         AlgHom.comp_assoc]
+
+open AdditiveGroup in
+/-- For a homomorphism `x : 𝔾ₐ → G`, the constant Laurent point of the point `x(a)` is `x(a)`, where
+`a` is viewed as a constant Laurent polynomial. -/
+-- Not `@[simp]`: `BialgHom.mapDomain_apply` already simplifies the left-hand side.
+theorem constPoint_mapDomain_gaPointsMulEquiv_symm {R H A : Type*} [CommSemiring R] [Semiring H]
+    [Bialgebra R H] [CommSemiring A] [Algebra R A] (x : H →ₐc[R] SymmetricAlgebra R R) (a : A) :
+    constPoint A (x.mapDomain (gaPointsMulEquiv.symm (.ofAdd a))) =
+      x.mapDomain (gaPointsMulEquiv.symm (.ofAdd (LaurentPolynomial.C a))) := by
+  rw [constPoint_apply, ← AlgHom.mapValue_apply,
+    BialgHom.mapValue_mapDomain_gaPointsMulEquiv_symm, IsScalarTower.coe_toAlgHom',
+    ← LaurentPolynomial.C_eq_algebraMap]
 
 /-- Generic conjugation is natural in the coordinate Hopf algebra. -/
 theorem mapDomain_conjugate (φ : H →ₐc[R] K)
