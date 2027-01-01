@@ -112,7 +112,8 @@ abbrev isInvertible : ObjectProperty X.Modules :=
   TauCeti.SheafOfModules.IsInvertible (R := X.ringCatSheaf)
 
 instance : (isInvertible X).IsClosedUnderIsomorphisms :=
-  inferInstanceAs (_root_.SheafOfModules.isInvertible X.ringCatSheaf).IsClosedUnderIsomorphisms
+  inferInstanceAs (ObjectProperty.IsClosedUnderIsomorphisms
+    (TauCeti.SheafOfModules.IsInvertible (R := X.ringCatSheaf)))
 
 /-- The structure sheaf, regarded as a sheaf of modules over itself, is an invertible sheaf. -/
 instance isInvertible_unit :
