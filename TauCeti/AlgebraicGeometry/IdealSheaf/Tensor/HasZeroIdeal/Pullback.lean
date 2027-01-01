@@ -14,9 +14,10 @@ import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
 # Pullback of zero ideals
 
 Pullback preserves the zero ideal of a morphism of modules when the comparison from the
-module pullback of the ideal to the inverse-image ideal is an isomorphism. Consequently, the
-inclusion `M ⊗ K ⟶ M` for the ideal sheaf `K` of an effective Cartier divisor can be cancelled after
-a flat pullback
+module pullback of the ideal to the inverse-image ideal is an isomorphism. Consequently, if `K` is
+the ideal sheaf of an effective Cartier divisor and `N ⊗ K ⟶ N` is a monomorphism, for instance
+because `N` is a vector bundle, the inclusion `M ⊗ K ⟶ M` can be cancelled from morphisms to `N`
+after a flat pullback
 (`AlgebraicGeometry.Scheme.IdealSheafData.IsEffectiveCartier.eq_of_pullback_map_tensorSheafι_comp_eq`).
 
 The pullback law is adapted from
