@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Functoriality
-public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.WeilRestriction
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Basic
 public import TauCeti.Algebra.HopfAlgebra.WeilRestriction
+import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
 
 /-!
 # The Weil restriction of a closed subgroup
@@ -17,37 +16,38 @@ public import TauCeti.Algebra.HopfAlgebra.WeilRestriction
 Let `B` be a finite projective algebra over a commutative ring `K`, and let `G` be an affine group
 over `B` with coordinate Hopf algebra `H`. A closed subgroup `T` of `G`, given by a Hopf ideal `I`
 of `H`, defines a closed subgroup `Res_{B/K} T` of `Res_{B/K} G`. This file defines its Hopf ideal
-and identifies the quotient by this ideal with the coordinate Hopf algebra of `Res_{B/K} T`.
+and identifies the quotient by this ideal with the coordinate Hopf algebra of `Res_{B/K} T`. A point
+of `Res_{B/K} G` with values in a `K`-algebra `R` is a point of `G` with values in `B ⊗[K] R`, and it
+lies in `Res_{B/K} T` exactly when this point of `G` lies in `T`.
 
-For a finite separable field extension `L/K`, an embedding of `L` in a separable closure of `K`
-identifies the absolute Galois group of `L` with an open subgroup `U` of that of `K`. The characters
-of the closed subgroup `Res_{L/K} T` are the families of characters of `T` indexed by the cosets of
-`U`, with the induced Galois action.
+The characters of `Res_{L/K} T`, for a finite separable field extension `L/K`, are described in
+`TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.WeilRestriction`.
 
 ## Main definitions
 
 * `TauCeti.HopfIdeal.weilRestriction`: the Hopf ideal of `Res_{B/K} T` in `Res_{B/K} G`.
 * `TauCeti.CommHopfAlgCat.quotientWeilRestrictionIso`: the quotient by this ideal is the Weil
   restriction of the quotient.
-* `TauCeti.HopfIdeal.weilRestrictionCharacterEquiv`: the characters of `Res_{L/K} T` as families of
-  characters of `T`, for a finite separable field extension `L/K`.
 
 ## Main results
 
+* `TauCeti.HopfIdeal.mem_quotientPointsSubgroup_weilRestriction_iff`: the points of `Res_{B/K} T`.
+* `TauCeti.HopfIdeal.weilRestriction_kerOfSurjective`: the ideal of `Res_{B/K} T` for a closed
+  subgroup `T` given by a surjective coordinate map.
+* `TauCeti.HopfIdeal.weilRestriction_mono`: the Weil restriction preserves inclusions of closed
+  subgroups.
 * `TauCeti.CommHopfAlgCat.baseChangeHopfIdeal_weilRestriction`: the ideal of `Res_{B/K} T` after an
   extension of `K`.
-* `TauCeti.HopfIdeal.weilRestrictionCharacterEquiv_symm_smul`: the Galois action on the characters
-  of `Res_{L/K} T`.
 
 ## References
 
-* A. Borel, *Automorphic L-functions*, §5.1.
 * J. S. Milne, *Algebraic Groups* (2017), §2.i.
 -/
 
 public section
 
 open CategoryTheory
+open scoped TensorProduct
 
 universe u v w x
 
@@ -80,6 +80,57 @@ theorem HopfIdeal.mem_weilRestriction {H : _root_.CommHopfAlgCat.{v} B} {I : Hop
     {x : Algebra.WeilRestriction K B H} : x ∈ I.weilRestriction K ↔
       Algebra.WeilRestriction.mapBialgHom K B (CommHopfAlgCat.mkQuotient H I).hom x = 0 := by
   rw [weilRestriction, HopfIdeal.mem_kerOfSurjective]
+
+/-- **The Weil restriction preserves inclusions of closed subgroups**: if `T'` is contained in `T`,
+then `Res_{B/K} T'` is contained in `Res_{B/K} T`. -/
+theorem HopfIdeal.weilRestriction_mono {H : _root_.CommHopfAlgCat.{v} B} {I J : HopfIdeal B H}
+    (h : I ≤ J) : I.weilRestriction K ≤ J.weilRestriction K := by
+  intro x hx
+  have hJ := CommHopfAlgCat.mkQuotient_comp_quotientMap I J (𝟙 H) (map_le_iff.mpr h)
+  rw [Category.id_comp] at hJ
+  rw [mem_weilRestriction] at hx ⊢
+  rw [← hJ, _root_.CommHopfAlgCat.hom_comp, Algebra.WeilRestriction.mapBialgHom_comp,
+    BialgHom.comp_apply, hx, map_zero]
+
+/-- If a closed subgroup `T` of `G` is given by a surjective coordinate map `π`, then the closed
+subgroup `Res_{B/K} T` of `Res_{B/K} G` is given by the Weil restriction of `π`. -/
+theorem HopfIdeal.weilRestriction_kerOfSurjective {H : _root_.CommHopfAlgCat.{v} B} {A : Type x}
+    [CommRing A] [HopfAlgebra B A] (π : H →ₐc[B] A) (hπ : Function.Surjective π) :
+    (kerOfSurjective π hπ).weilRestriction K =
+      .kerOfSurjective (Algebra.WeilRestriction.mapBialgHom K B π)
+        (Algebra.WeilRestriction.mapBialgHom_surjective hπ) := by
+  have h : (kerLiftBialgHom π hπ).comp (CommHopfAlgCat.mkQuotient H (kerOfSurjective π hπ)).hom =
+      π := by
+    rw [CommHopfAlgCat.hom_mkQuotient, kerLiftBialgHom_comp_mkBialgHom]
+  have h' : (kerLiftBialgEquiv π hπ).symm.toBialgHom.comp π =
+      (CommHopfAlgCat.mkQuotient H (kerOfSurjective π hπ)).hom := BialgHom.ext fun y ↦ by
+    rw [BialgHom.comp_apply, BialgEquiv.coe_toBialgHom, kerLiftBialgEquiv_symm_apply,
+      CommHopfAlgCat.mkQuotient_apply, Ideal.Quotient.mkₐ_eq_mk]
+  ext x
+  rw [mem_weilRestriction, mem_kerOfSurjective]
+  constructor <;> intro hx
+  · rw [← h, Algebra.WeilRestriction.mapBialgHom_comp, BialgHom.comp_apply, hx, map_zero]
+  · rw [← h', Algebra.WeilRestriction.mapBialgHom_comp, BialgHom.comp_apply, hx, map_zero]
+
+/-- **The points of the Weil restriction of a closed subgroup.** A point of `Res_{B/K} G` with
+values in `R` lies in `Res_{B/K} T` exactly when the corresponding point of `G` with values in
+`B ⊗[K] R` lies in `T`. -/
+theorem HopfIdeal.mem_quotientPointsSubgroup_weilRestriction_iff {H : _root_.CommHopfAlgCat.{v} B}
+    (I : HopfIdeal B H) {R : Type x} [CommRing R] [Algebra K R]
+    (g : WithConv (Algebra.WeilRestriction K B H →ₐ[K] R)) :
+    g ∈ CommHopfAlgCat.quotientPointsSubgroup (.of K (Algebra.WeilRestriction K B H))
+        (I.weilRestriction K) (.of K R) ↔
+      Algebra.WeilRestriction.pointsMulEquiv K B H R g ∈
+        CommHopfAlgCat.quotientPointsSubgroup H I (.of B (B ⊗[K] R)) := by
+  have hI : kerOfSurjective (CommHopfAlgCat.mkQuotient H I).hom
+      (CommHopfAlgCat.mkQuotient_surjective H I) = I := by
+    simp only [CommHopfAlgCat.hom_mkQuotient, kerOfSurjective_mkBialgHom]
+  conv_rhs => rw [← hI]
+  rw [weilRestriction_eq_kerOfSurjective, quotientPointsSubgroup_kerOfSurjective_eq_range,
+    quotientPointsSubgroup_kerOfSurjective_eq_range, MonoidHom.mem_range, MonoidHom.mem_range,
+    (Algebra.WeilRestriction.pointsMulEquiv K B (CommHopfAlgCat.quotient H I) R).surjective.exists]
+  refine exists_congr fun q ↦ ?_
+  rw [← Algebra.WeilRestriction.pointsMulEquiv_mapDomain_mapBialgHom, EmbeddingLike.apply_eq_iff_eq]
 
 /-- Over a commutative `K`-algebra `Ω`, the ideal of `Res_{B/K} T` is the kernel of the restriction
 of functions from `Res_{B/K} G` to `Res_{B/K} T`. -/
@@ -133,63 +184,3 @@ theorem mapBialgHom_mkQuotient_comp_quotientWeilRestrictionIso_inv :
 end CommHopfAlgCat
 
 end TauCeti
-
-namespace TauCeti.HopfIdeal
-
-open Field.absoluteGaloisGroup
-
-variable {K L : Type u} [Field K] [Field L] [Algebra K L] (σ : L →ₐ[K] SeparableClosure K)
-  [FiniteDimensional K L] {U : Subgroup (Field.absoluteGaloisGroup K)}
-  (hU : (absoluteGaloisGroupExtend K L σ).range = U)
-  {H : _root_.CommHopfAlgCat.{u} L} (T : HopfIdeal L H) (s : U.LeftTransversal)
-
-/-- **The characters of `Res_{L/K} T`**, for a closed subgroup `T` of `G`, are the families of
-characters of `T` indexed by the cosets of `U`. This is
-`TauCeti.CommHopfAlgCat.weilRestrictionCharacterEquiv` for the group `T`, where `Res_{L/K} T` is
-regarded as a closed subgroup of `Res_{L/K} G`. -/
-noncomputable def weilRestrictionCharacterEquiv :
-    (Field.absoluteGaloisGroup K ⧸ U →
-        CommHopfAlgCat.additiveCharacterGroup (CommHopfAlgCat.quotient H T)) ≃ₗ[ℤ]
-      CommHopfAlgCat.additiveCharacterGroup (CommHopfAlgCat.quotient
-        (.of K (Algebra.WeilRestriction K L H)) (T.weilRestriction K)) :=
-  (CommHopfAlgCat.weilRestrictionCharacterEquiv σ hU (CommHopfAlgCat.quotient H T) s).trans
-    (CommHopfAlgCat.additiveCharacterLinearEquiv
-      (CommHopfAlgCat.quotientWeilRestrictionIso K H T).symm)
-
-/-- The identification of the characters is
-`TauCeti.CommHopfAlgCat.weilRestrictionCharacterEquiv`, followed by the pullback along the
-isomorphism of `Res_{L/K} T` with the closed subgroup of `Res_{L/K} G`. -/
-theorem weilRestrictionCharacterEquiv_apply (x : Field.absoluteGaloisGroup K ⧸ U →
-    CommHopfAlgCat.additiveCharacterGroup (CommHopfAlgCat.quotient H T)) :
-    weilRestrictionCharacterEquiv σ hU T s x = CommHopfAlgCat.additiveCharacterLinearEquiv
-      (CommHopfAlgCat.quotientWeilRestrictionIso K H T).symm
-        (CommHopfAlgCat.weilRestrictionCharacterEquiv σ hU (CommHopfAlgCat.quotient H T) s x) :=
-  (rfl)
-
-/-- The family of characters of `T` attached to a character `χ` of `Res_{L/K} T` is the one given by
-`TauCeti.CommHopfAlgCat.weilRestrictionCharacterEquiv`, after the pullback along the isomorphism of
-`Res_{L/K} T` with the closed subgroup of `Res_{L/K} G`. -/
-theorem weilRestrictionCharacterEquiv_symm_apply
-    (χ : CommHopfAlgCat.additiveCharacterGroup (CommHopfAlgCat.quotient
-      (.of K (Algebra.WeilRestriction K L H)) (T.weilRestriction K))) :
-    (weilRestrictionCharacterEquiv σ hU T s).symm χ =
-      (CommHopfAlgCat.weilRestrictionCharacterEquiv σ hU (CommHopfAlgCat.quotient H T) s).symm
-        (CommHopfAlgCat.additiveCharacterMap
-          (CommHopfAlgCat.quotientWeilRestrictionIso K H T).hom χ) := by
-  rw [weilRestrictionCharacterEquiv, LinearEquiv.trans_symm, LinearEquiv.trans_apply,
-    CommHopfAlgCat.additiveCharacterLinearEquiv_symm_apply, Iso.symm_inv]
-
-/-- **The characters of `Res_{L/K} T` are the Galois module induced from the characters of `T`.**
-See `TauCeti.CommHopfAlgCat.weilRestrictionCharacterEquiv_symm_smul`. -/
-theorem weilRestrictionCharacterEquiv_symm_smul (γ : Field.absoluteGaloisGroup K)
-    (χ : CommHopfAlgCat.additiveCharacterGroup (CommHopfAlgCat.quotient
-      (.of K (Algebra.WeilRestriction K L H)) (T.weilRestriction K)))
-    (t : Field.absoluteGaloisGroup K ⧸ U) :
-    (weilRestrictionCharacterEquiv σ hU T s).symm (γ • χ) t =
-      (absoluteGaloisGroupExtendEquiv K L σ hU).symm ((U.monomialHom s γ).left t) •
-        (weilRestrictionCharacterEquiv σ hU T s).symm χ (γ⁻¹ • t) := by
-  rw [weilRestrictionCharacterEquiv_symm_apply, weilRestrictionCharacterEquiv_symm_apply,
-    CommHopfAlgCat.additiveCharacterMap_smul,
-    CommHopfAlgCat.weilRestrictionCharacterEquiv_symm_smul]
-
-end TauCeti.HopfIdeal
