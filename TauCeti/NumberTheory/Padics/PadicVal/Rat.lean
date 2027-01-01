@@ -41,6 +41,9 @@ the denominator of a rational number off its valuation.
   three terms of `x.num + y.num = w`.
 * `padicValRat.toNat_neg`: the multiplicity of `p` in the denominator of `q` is the negative part
   of `v_p(q)`.
+* `padicValRat.prod_zpow_of_prime`: the `p`-adic valuation of a monomial `∏ q ∈ T, q ^ e q` in
+  distinct primes is the exponent of `p`.
+* `Rat.dvd_of_pow_eq_prod_zpow`: if such a monomial is an `n`-th power, `n` divides each exponent.
 * `Rat.multiplicity_den_add_of_lt`: if `p` divides the denominator of `r` to a higher power than
   that of `q`, then it divides the denominator of `q + r` to the same power as that of `r`.
 -/
@@ -167,9 +170,41 @@ theorem toNat_neg {p : ℕ} [hp : Fact p.Prime] (q : ℚ) :
   rw [padicValRat_def]
   rcases Rat.num_or_den_zero_padicVal q hp.out with h | h <;> omega
 
+/-- The `p`-adic valuation of a monomial `∏ q ∈ T, q ^ e q` in distinct primes is `e p` if `p`
+occurs among them, and zero otherwise. -/
+theorem prod_zpow_of_prime {p : ℕ} [hp : Fact p.Prime] {T : Finset ℕ} (hT : ∀ q ∈ T, q.Prime)
+    (e : ℕ → ℤ) :
+    padicValRat p (∏ q ∈ T, (q : ℚ) ^ e q) = if p ∈ T then e p else 0 := by
+  have hne (q : ℕ) (hq : q.Prime) : (q : ℚ) ^ e q ≠ 0 :=
+    zpow_ne_zero _ (Nat.cast_ne_zero.mpr hq.ne_zero)
+  induction T using Finset.induction with
+  | empty => simp
+  | insert q T hq ih =>
+    have hqp : q.Prime := hT q (Finset.mem_insert_self q T)
+    have hT' : ∀ x ∈ T, x.Prime := fun x hx ↦ hT x (Finset.mem_insert_of_mem hx)
+    have hqv : padicValRat p (q : ℚ) = if p = q then 1 else 0 := by
+      split_ifs with hpq
+      · rw [← hpq, padicValRat.self hp.out.one_lt]
+      · have := Fact.mk hqp
+        rw [padicValRat.of_nat, multiplicity_primes hpq, Nat.cast_zero]
+    rw [Finset.prod_insert hq, padicValRat.mul (hne q hqp)
+      (Finset.prod_ne_zero_iff.mpr fun x hx ↦ hne x (hT' x hx)), ih hT', padicValRat.zpow, hqv]
+    rcases eq_or_ne p q with rfl | hpq
+    · simp [hq]
+    · simp [hpq]
+
 end padicValRat
 
 namespace Rat
+
+/-- If a monomial `∏ q ∈ S, q ^ e q` in distinct primes is the `n`-th power of a rational number,
+then `n` divides every exponent. -/
+theorem dvd_of_pow_eq_prod_zpow {n : ℕ} {S : Finset ℕ} (hS : ∀ q ∈ S, q.Prime) (e : ℕ → ℤ)
+    {b : ℚ} (h : b ^ n = ∏ q ∈ S, (q : ℚ) ^ e q) {p : ℕ} (hp : p ∈ S) : (n : ℤ) ∣ e p := by
+  have : Fact p.Prime := ⟨hS p hp⟩
+  have hv := congrArg (padicValRat p) h
+  rw [padicValRat.pow, padicValRat.prod_zpow_of_prime hS, ite_eq_left hp] at hv
+  exact ⟨padicValRat p b, hv.symm⟩
 
 /-- **Ultrametric property of the denominator.** If `p` divides the denominator of `r` to a higher
 power than that of `q`, then it divides the denominator of `q + r` to exactly the same power as
