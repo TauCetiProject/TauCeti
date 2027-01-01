@@ -33,7 +33,8 @@ of `∫ |ξ| sinc² ξ dξ`, which keeps the indicator of an interval out of `H^
 The Fresnel integrand `cos (b t²)`, `b ≠ 0`, has a convergent improper integral on `(a, ∞)` but is
 not integrable there either. The substitution `t = √s` turns it into `s^(-1/2) cos (b s) / 2`, which
 dominates `|cos (b s) / (b s)|` up to a constant factor for `s ≥ 1`, so this reduces to
-`cos t / t`. This makes the heat integral of the datum `exp (a y²) cos (a y²)` diverge at times `t ≥ 1 / (4 a)`.
+`cos t / t`; for `b = 0` the integrand is the constant `1`. This makes the heat integral of the
+datum `exp (a y²) cos (a y²)` diverge at times `t ≥ 1 / (4 a)`.
 
 ## Main results
 

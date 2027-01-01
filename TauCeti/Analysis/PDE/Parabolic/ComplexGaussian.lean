@@ -44,8 +44,8 @@ A solution with `|u(t, x)| ≤ C exp (a x²)` is the heat flow of each earlier s
 `exp (a y²) cos (a y²)` is not integrable against the heat kernel `K_τ(x - ·)` once `4 a τ ≥ 1`,
 because `cos (a y²)` is not integrable at infinity
 (`TauCeti.not_integrableOn_Ioi_cos_mul_sq`); for a general `z` the same holds once
-`4 Re z · τ ≥ 1` (`TauCeti.PDE.not_integrable_heatKernel_mul_re_complexGaussianHeatSolution`). So for
-such steps the heat potential of `u(0, ·)` vanishes identically, while
+`4 Re z · τ ≥ 1` (`TauCeti.PDE.not_integrable_heatKernel_mul_re_complexGaussianHeatSolution`). So
+for such steps the heat potential of `u(0, ·)` vanishes identically, while
 `u(τ, 0) = Re (1 - 4 z τ)^(-1/2) > 0`
 (`TauCeti.PDE.heatCauchyPotential_re_complexGaussianHeatSolution_eq_zero`,
 `TauCeti.PDE.exists_abs_le_mul_exp_ne_heatCauchyPotential`).
@@ -271,11 +271,12 @@ theorem heatCauchyPotential_re_complexGaussianHeatSolution_eq_zero (ht : 0 < t)
   exact integral_undef (not_integrable_heatKernel_mul_re_complexGaussianHeatSolution ht hzt x)
 
 /-- **The step bound in Tychonoff's representation is sharp.** For every `a ≥ 0` there is a
-jointly continuous solution `u` of the heat equation on `ℝ²`, smooth in `x` at each time, with `|u(t, x)| ≤ 2^(1/4) exp (a x²)` everywhere
-which, for no `t` with `4 a t ≥ 1`, is the heat flow `heatCauchyPotential (u 0) t` of its initial
-values. Thus `TauCeti.PDE.eq_heatCauchyPotential_of_growth` fails without its hypothesis
-`4 a (t - s) < 1`. The solution is the real part of `TauCeti.PDE.complexGaussianHeatSolution` with
-`z = a (1 + i)`; for `a = 0` the last clause is vacuous. -/
+jointly continuous solution `u` of the heat equation on `ℝ²`, smooth in `x` at each time, with
+`|u(t, x)| ≤ 2^(1/4) exp (a x²)` everywhere which, for no `t` with `4 a t ≥ 1`, is the heat flow
+`heatCauchyPotential (u 0) t` of its initial values. Thus
+`TauCeti.PDE.eq_heatCauchyPotential_of_growth` fails without its hypothesis `4 a (t - s) < 1`.
+The solution is the real part of `TauCeti.PDE.complexGaussianHeatSolution` with `z = a (1 + i)`;
+for `a = 0` the last clause is vacuous. -/
 theorem exists_abs_le_mul_exp_ne_heatCauchyPotential (ha : 0 ≤ a) :
     ∃ u : ℝ → ℝ → ℝ, Continuous (Function.uncurry u) ∧ (∀ t, ContDiff ℝ ∞ (u t)) ∧
       (∀ t x, HasDerivAt (fun s ↦ u s x) (iteratedDeriv 2 (u t) x) t) ∧
