@@ -83,17 +83,17 @@ instance : AlgHomClass A.Compactification ℂ A ℂ :=
   inferInstanceAs (AlgHomClass (characterSpace ℂ A) ℂ A ℂ)
 
 /-- The compactification attached to `A` is the character space of `A`. -/
-def compactificationHomeomorph : A.Compactification ≃ₜ characterSpace ℂ A :=
+def compactificationHomeomorphCharacterSpace : A.Compactification ≃ₜ characterSpace ℂ A :=
   Homeomorph.refl _
 
 @[simp]
-theorem compactificationHomeomorph_apply (p : A.Compactification) (f : A) :
-    A.compactificationHomeomorph p f = p f :=
+theorem compactificationHomeomorphCharacterSpace_apply (p : A.Compactification) (f : A) :
+    A.compactificationHomeomorphCharacterSpace p f = p f :=
   (rfl)
 
 @[simp]
-theorem compactificationHomeomorph_symm_apply (χ : characterSpace ℂ A) (f : A) :
-    A.compactificationHomeomorph.symm χ f = χ f :=
+theorem compactificationHomeomorphCharacterSpace_symm_apply (χ : characterSpace ℂ A) (f : A) :
+    A.compactificationHomeomorphCharacterSpace.symm χ f = χ f :=
   (rfl)
 
 /-- Points of the compactification are determined by their values on `A`. -/
@@ -117,7 +117,7 @@ instance : ContinuousEvalConst A.Compactification A ℂ where
 variable [IsClosed (A : Set (X →ᵇ ℂ))]
 
 instance : CompactSpace A.Compactification :=
-  A.compactificationHomeomorph.symm.compactSpace
+  A.compactificationHomeomorphCharacterSpace.symm.compactSpace
 
 instance : StarHomClass A.Compactification A ℂ :=
   inferInstanceAs (StarHomClass (characterSpace ℂ A) A ℂ)

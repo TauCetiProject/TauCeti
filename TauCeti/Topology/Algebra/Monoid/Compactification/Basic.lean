@@ -45,6 +45,8 @@ compactification and its weakly almost periodic compactification.
 * `StarSubalgebra.Compactification.mul_apply`: the formula for the product.
 * `StarSubalgebra.Compactification.continuous_mul_const` and
   `StarSubalgebra.Compactification.continuous_toCompactification_mul`: one-sided continuity.
+* `StarSubalgebra.Compactification.lift_mul`: the universal property for semigroups, that the
+  extension of a multiplicative map is multiplicative.
 * `StarSubalgebra.IsMAdmissible.of_compactSpace`: on a compact semigroup, every closed algebra
   invariant under translations on both sides is `m`-admissible.
 * `StarSubalgebra.isMAdmissible_top_of_discreteTopology`: on a discrete semigroup, the algebra of
@@ -101,11 +103,11 @@ section Mul
 
 variable {M : Type*} [TopologicalSpace M]
 
-/-- A closed algebra `A` of bounded continuous functions on `M` is *`m`-admissible* if, for every
+/-- An algebra `A` of bounded continuous functions on `M` is *`m`-admissible* if, for every
 `f ∈ A`, it contains the translates `y ↦ f (a + y)`, and the function `x ↦ q (y ↦ f (x + y))` for
 every point `q` of the compactification attached to `A`, regarded as a character of `A`. -/
-class IsAddMAdmissible [Add M] [SeparatelyContinuousAdd M] (A : StarSubalgebra ℂ (M →ᵇ ℂ))
-    [IsClosed (A : Set (M →ᵇ ℂ))] : Prop where
+class IsAddMAdmissible [Add M] [SeparatelyContinuousAdd M] (A : StarSubalgebra ℂ (M →ᵇ ℂ)) :
+    Prop where
   /-- The algebra contains the translates `y ↦ f (a + y)` of its elements. -/
   compContinuous_addLeft_mem {f : M →ᵇ ℂ} (hf : f ∈ A) (a : M) :
     f.compContinuous (ContinuousMap.addLeft a) ∈ A
@@ -113,12 +115,12 @@ class IsAddMAdmissible [Add M] [SeparatelyContinuousAdd M] (A : StarSubalgebra �
   exists_forall_apply_eq (f : A) (q : A.Compactification) :
     ∃ g : A, ∀ x, (g : M →ᵇ ℂ) x = q ⟨_, compContinuous_addLeft_mem f.property x⟩
 
-/-- A closed algebra `A` of bounded continuous functions on `M` is *`m`-admissible* if, for every
+/-- An algebra `A` of bounded continuous functions on `M` is *`m`-admissible* if, for every
 `f ∈ A`, it contains the translates `y ↦ f (a * y)`, and the function `x ↦ q (y ↦ f (x * y))` for
 every point `q` of the compactification attached to `A`, regarded as a character of `A`. -/
 @[to_additive IsAddMAdmissible]
-class IsMAdmissible [Mul M] [SeparatelyContinuousMul M] (A : StarSubalgebra ℂ (M →ᵇ ℂ))
-    [IsClosed (A : Set (M →ᵇ ℂ))] : Prop where
+class IsMAdmissible [Mul M] [SeparatelyContinuousMul M] (A : StarSubalgebra ℂ (M →ᵇ ℂ)) :
+    Prop where
   /-- The algebra contains the translates `y ↦ f (a * y)` of its elements. -/
   compContinuous_mulLeft_mem {f : M →ᵇ ℂ} (hf : f ∈ A) (a : M) :
     f.compContinuous (ContinuousMap.mulLeft a) ∈ A
@@ -127,7 +129,6 @@ class IsMAdmissible [Mul M] [SeparatelyContinuousMul M] (A : StarSubalgebra ℂ 
     ∃ g : A, ∀ x, (g : M →ᵇ ℂ) x = q ⟨_, compContinuous_mulLeft_mem f.property x⟩
 
 variable [Mul M] [SeparatelyContinuousMul M] (A : StarSubalgebra ℂ (M →ᵇ ℂ))
-  [IsClosed (A : Set (M →ᵇ ℂ))]
 
 /-- Left translation `f ↦ (y ↦ f (a * y))` on an `m`-admissible algebra, as a star algebra
 homomorphism. -/
@@ -151,6 +152,8 @@ theorem compMulLeft_apply [A.IsMAdmissible] (a : M) (f : A) (x : M) :
 theorem coe_compMulLeft [A.IsMAdmissible] (a : M) (f : A) :
     (A.compMulLeft a f : M →ᵇ ℂ) = f.val.compContinuous (ContinuousMap.mulLeft a) :=
   (rfl)
+
+variable [IsClosed (A : Set (M →ᵇ ℂ))]
 
 /-- Every algebra of continuous functions on a compact semigroup that is invariant under
 translations on both sides is `m`-admissible. -/
@@ -187,20 +190,16 @@ determined by `StarSubalgebra.Compactification.mul_apply`. -/
 @[to_additive /-- The sum of two points of the compactification attached to an `m`-admissible
 algebra. It is determined by `StarSubalgebra.Compactification.add_apply`. -/]
 instance : Mul A.Compactification where
-  mul p q := A.compactificationHomeomorph.symm
-    (WeakDual.CharacterSpace.compContinuousMap (slice q) (A.compactificationHomeomorph p))
+  mul p q := A.compactificationHomeomorphCharacterSpace.symm
+    (WeakDual.CharacterSpace.compContinuousMap (slice q)
+      (A.compactificationHomeomorphCharacterSpace p))
 
 /-- The product of the compactification: `(p * q) f = p (x ↦ q (y ↦ f (x * y)))` for `f ∈ A`. -/
 @[to_additive (attr := simp) /-- The sum of the compactification:
 `(p + q) f = p (x ↦ q (y ↦ f (x + y)))` for `f ∈ A`. -/]
 theorem mul_apply (p q : A.Compactification) (f : A) : (p * q) f = p (slice q f) :=
-  (A.compactificationHomeomorph_symm_apply _ f).trans
-    (A.compactificationHomeomorph_apply p (slice q f))
-
-@[to_additive addSlice_toCompactification_apply]
-theorem slice_toCompactification_apply (b : M) (f : A) (x : M) :
-    (slice (A.toCompactification b) f : M →ᵇ ℂ) x = (f : M →ᵇ ℂ) (x * b) := by
-  simp
+  (A.compactificationHomeomorphCharacterSpace_symm_apply _ f).trans
+    (A.compactificationHomeomorphCharacterSpace_apply p (slice q f))
 
 /-- The multiplication of the compactification extends the multiplication of `M`. -/
 @[to_additive (attr := simp) /-- The addition of the compactification extends the addition of
@@ -215,16 +214,28 @@ theorem toCompactification_mul (x y : M) :
 protected theorem continuous_mul_const (q : A.Compactification) : Continuous (· * q) :=
   continuous_iff.2 fun f ↦ by simpa using continuous_eval_const (slice q f)
 
-@[to_additive]
-theorem toCompactification_mul_apply (a : M) (q : A.Compactification) (f : A) :
-    (A.toCompactification a * q) f = q (A.compMulLeft a f) := by
-  simp
-
 /-- Left multiplication by an element of `M` is continuous on the compactification. -/
 @[to_additive /-- Left addition of an element of `M` is continuous on the compactification. -/]
 theorem continuous_toCompactification_mul (a : M) :
     Continuous fun q : A.Compactification ↦ A.toCompactification a * q :=
   continuous_iff.2 fun f ↦ by simpa using continuous_eval_const (A.compMulLeft a f)
+
+/-- The extension to the compactification of a multiplicative continuous map to a compact Hausdorff
+semigroup with separately continuous multiplication is multiplicative. -/
+@[to_additive /-- The extension to the compactification of an additive continuous map to a compact
+Hausdorff additive semigroup with separately continuous addition is additive. -/]
+theorem lift_mul {N : Type*} [Mul N] [TopologicalSpace N] [CompactSpace N] [T2Space N]
+    [SeparatelyContinuousMul N] {φ : C(M, N)} (hφ : ∀ x y, φ (x * y) = φ x * φ y)
+    (h : ∀ F : C(N, ℂ), (BoundedContinuousFunction.mkOfCompact F).compContinuous φ ∈ A)
+    (p q : A.Compactification) : lift φ h (p * q) = lift φ h p * lift φ h q := by
+  have hc := (lift φ h).continuous
+  -- Both sides are continuous in `q` when `p` comes from `M`, and in `p` for every `q`.
+  have hM (x : M) (q : A.Compactification) :
+      lift φ h (A.toCompactification x * q) = φ x * lift φ h q :=
+    congrFun (hom_ext (hc.comp (continuous_toCompactification_mul x))
+      ((continuous_const_mul (φ x)).comp hc) fun y ↦ by simp [← toCompactification_mul, hφ]) q
+  exact congrFun (hom_ext (hc.comp (Compactification.continuous_mul_const q))
+    ((continuous_mul_const (lift φ h q)).comp hc) fun x ↦ by simp [hM]) p
 
 end Compactification
 
@@ -282,7 +293,7 @@ end Mul
 section Semigroup
 
 variable {M : Type*} [TopologicalSpace M] [Semigroup M] [SeparatelyContinuousMul M]
-  {A : StarSubalgebra ℂ (M →ᵇ ℂ)} [IsClosed (A : Set (M →ᵇ ℂ))] [A.IsMAdmissible]
+  {A : StarSubalgebra ℂ (M →ᵇ ℂ)} [A.IsMAdmissible]
 
 @[to_additive]
 theorem compMulLeft_mul_apply (a b : M) (f : A) :
@@ -291,26 +302,29 @@ theorem compMulLeft_mul_apply (a b : M) (f : A) :
 
 namespace Compactification
 
+variable [IsClosed (A : Set (M →ᵇ ℂ))]
+
 @[to_additive addSlice_compAddLeft]
 theorem slice_compMulLeft (q : A.Compactification) (a : M) (f : A) :
     slice q (A.compMulLeft a f) = A.compMulLeft a (slice q f) :=
   Subtype.ext <| BoundedContinuousFunction.ext fun x ↦ by simp [compMulLeft_mul_apply]
 
-@[to_additive addSlice_add]
-theorem slice_mul (p q : A.Compactification) (f : A) : slice (p * q) f = slice p (slice q f) :=
+@[to_additive addSlice_add_apply]
+theorem slice_mul_apply (p q : A.Compactification) (f : A) :
+    slice (p * q) f = slice p (slice q f) :=
   Subtype.ext <| BoundedContinuousFunction.ext fun x ↦ by simp [slice_compMulLeft]
 
 @[to_additive]
 instance : Semigroup A.Compactification where
-  mul_assoc p q r := by ext f; simp [slice_mul]
+  mul_assoc p q r := by ext f; simp [slice_mul_apply]
 
 end Compactification
 
 end Semigroup
 
-section Monoid
+section One
 
-variable {M : Type*} [TopologicalSpace M] [Monoid M] (A : StarSubalgebra ℂ (M →ᵇ ℂ))
+variable {M : Type*} [TopologicalSpace M] [One M] (A : StarSubalgebra ℂ (M →ᵇ ℂ))
   [IsClosed (A : Set (M →ᵇ ℂ))]
 
 @[to_additive]
@@ -323,14 +337,19 @@ theorem toCompactification_one : A.toCompactification 1 = 1 := (rfl)
 theorem Compactification.one_apply (f : A) : (1 : A.Compactification) f = (f : M →ᵇ ℂ) 1 :=
   A.toCompactification_apply 1 f
 
-variable [SeparatelyContinuousMul M] [A.IsMAdmissible]
+end One
+
+section Monoid
+
+variable {M : Type*} [TopologicalSpace M] [Monoid M] [SeparatelyContinuousMul M]
+  (A : StarSubalgebra ℂ (M →ᵇ ℂ)) [IsClosed (A : Set (M →ᵇ ℂ))] [A.IsMAdmissible]
 
 @[to_additive]
 instance : Monoid A.Compactification where
   one_mul q := by
     rw [← toCompactification_one]
     ext f
-    simp only [Compactification.toCompactification_mul_apply]
+    simp only [Compactification.mul_apply, toCompactification_apply, Compactification.slice_apply]
     congr 1
     ext x
     simp
@@ -373,20 +392,7 @@ def liftHom (φ : M →ₜ* N)
     A.Compactification →ₜ* N where
   __ := lift φ.toContinuousMap h
   map_one' := (lift_toCompactification _ h 1).trans (map_one φ)
-  map_mul' p q := by
-    have hφ (x : M) : lift φ.toContinuousMap h (A.toCompactification x) = φ x :=
-      lift_toCompactification _ h x
-    have hc := (lift (A := A) φ.toContinuousMap h).continuous
-    -- Both sides are continuous in `q` when `p` comes from `M`, and in `p` for every `q`.
-    have hM (x : M) (q : A.Compactification) :
-        lift φ.toContinuousMap h (A.toCompactification x * q) =
-          φ x * lift φ.toContinuousMap h q :=
-      congrFun (hom_ext (hc.comp (continuous_toCompactification_mul x))
-        ((continuous_const_mul (φ x)).comp hc) fun y ↦ by
-          simp [← toCompactification_mul, hφ]) q
-    exact congrFun (hom_ext (hc.comp (Compactification.continuous_mul_const q))
-      ((continuous_mul_const (lift φ.toContinuousMap h q)).comp hc) fun x ↦ by
-        simp [hM, hφ]) p
+  map_mul' := lift_mul (map_mul φ) h
 
 @[to_additive (attr := simp) coe_liftAddHom]
 theorem coe_liftHom (φ : M →ₜ* N)
