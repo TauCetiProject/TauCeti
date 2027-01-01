@@ -28,6 +28,7 @@ import TauCeti.Data.Set.Card
 import TauCeti.Order.Fin.Basic
 import TauCeti.Order.Northcott.Basic
 import TauCeti.Order.Northcott.Prod
+import TauCeti.Order.Northcott.Topology
 
 /-!
 # Words of accelerated branches, delays, renewal counting, and semigroup freeness
