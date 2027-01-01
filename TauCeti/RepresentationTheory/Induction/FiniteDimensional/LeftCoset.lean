@@ -8,6 +8,7 @@ module
 public import TauCeti.GroupTheory.Coset.Basic
 public import TauCeti.RepresentationTheory.Induction.FiniteDimensional.Basic
 import TauCeti.GroupTheory.GroupAction.Quotient.Basic
+import TauCeti.RingTheory.Finiteness.Pi
 
 /-!
 # Induction in free left-coset coordinates
@@ -33,7 +34,7 @@ so it acts diagonally (`Representation.coindVEquivPi_conj_coind_of_mem_normalCor
 
 Through these coordinates, coinduction from a subgroup of finite index preserves finite free
 modules (`Representation.free_coindV`, `Representation.moduleFinite_coindV`). Conversely, if the
-coinduced module of a nonzero free module is finite, then `S` has finite index
+coinduced module of a nonzero module is finite, then `S` has finite index
 (`Representation.finiteIndex_of_moduleFinite_coindV`).
 
 ## References
@@ -218,18 +219,13 @@ instance moduleFinite_coindV [S.FiniteIndex] [Module.Finite k V] :
     Module.Finite k (coindV S.subtype ρ) :=
   .equiv (coindVEquivPi S ρ).symm
 
-/-- If the coinduced module of a nonzero free module is finite, then `S` has finite index: the
-coinduced module is `G ⧸ S → V` (`Representation.coindVEquivPi`), which maps onto `G ⧸ S → k`. -/
-theorem finiteIndex_of_moduleFinite_coindV [Nontrivial V] [Module.Free k V]
+/-- If the coinduced module of a nonzero module is finite, then `S` has finite index: the
+coinduced module is `G ⧸ S → V` (`Representation.coindVEquivPi`), and an infinite power of a
+nonzero module is not finite (`Module.not_finite_pi_of_infinite`). -/
+theorem finiteIndex_of_moduleFinite_coindV [Nontrivial V]
     [Module.Finite k (coindV S.subtype ρ)] : S.FiniteIndex := by
-  classical
-  have : Module.Finite k (G ⧸ S → V) := .equiv (coindVEquivPi S ρ)
-  have : Nontrivial k := Module.nontrivial k V
-  let b := Module.Free.chooseBasis k V
-  obtain ⟨i⟩ := b.index_nonempty
-  have : Module.Finite k (G ⧸ S → k) := .of_surjective (LinearMap.compLeft (b.coord i) (G ⧸ S))
-    fun u ↦ ⟨fun q ↦ u q • b i, funext fun q ↦ by simp⟩
-  have : Finite (G ⧸ S) := (Pi.linearIndependent_single_one (G ⧸ S) k).finite
+  have : Finite (G ⧸ S) := not_infinite_iff_finite.1 fun _ ↦
+    Module.not_finite_pi_of_infinite (.equiv (coindVEquivPi S ρ))
   exact Subgroup.finiteIndex_of_finite_quotient
 
 end Representation

@@ -134,18 +134,7 @@ theorem rightCosetFactor_mul_rightCosetFactor (x y : G) :
     rightCosetFactor (S := S) x * rightCosetFactor (S := S)
         ((Quotient.mk'' x : Quotient (QuotientGroup.rightRel S)).out * y) =
       rightCosetFactor (S := S) (x * y) := by
-  set t := (Quotient.mk'' x : Quotient (QuotientGroup.rightRel S)).out
-  have ht : t = (rightCosetFactor (S := S) x : G)⁻¹ * x :=
-    eq_inv_mul_of_mul_eq (rightCosetFactor_mul_out x)
-  have hmk : (Quotient.mk'' (t * y) : Quotient (QuotientGroup.rightRel S)) =
-      Quotient.mk'' (x * y) := by
-    rw [ht, mul_assoc, ← Subgroup.coe_inv, rightCoset_mk_mul]
-  have h₁ := rightCosetFactor_mul_out (S := S) (t * y)
-  rw [hmk] at h₁
-  refine Subtype.ext (mul_right_cancel (b := (Quotient.mk'' (x * y) :
-    Quotient (QuotientGroup.rightRel S)).out) ?_)
-  rw [Subgroup.coe_mul, mul_assoc, h₁, rightCosetFactor_mul_out, ht, ← mul_assoc,
-    mul_inv_cancel_left]
+  rw [← rightCosetFactor_mul, ← mul_assoc, rightCosetFactor_mul_out]
 
 /-- Coinduction from a subgroup is linearly equivalent to a product of copies of the original
 representation indexed by the right cosets. The forward map evaluates an equivariant function at

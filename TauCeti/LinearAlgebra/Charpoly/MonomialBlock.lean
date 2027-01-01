@@ -10,8 +10,8 @@ public import Mathlib.Data.ZMod.QuotientGroup
 public import Mathlib.GroupTheory.Perm.Cycle.Basic
 public import Mathlib.LinearAlgebra.Charpoly.Basic
 
-import TauCeti.Data.ZMod.Periodic
 import TauCeti.GroupTheory.Perm.Basic
+import TauCeti.GroupTheory.Perm.OrbitCount.FinRotate
 import TauCeti.LinearAlgebra.Charpoly.CyclicBlock
 import TauCeti.LinearAlgebra.Charpoly.Pi
 import TauCeti.LinearAlgebra.Pi.Range
@@ -77,37 +77,13 @@ theorem piMap_comp_funLeft_pow_apply (π : α → α) (B : α → Module.End R U
   induction k generalizing a with
   | zero => simp
   | succ k ih =>
-    rw [pow_succ', mul_apply_eq_comp, comp_apply, coe_piMap, Pi.map_apply, funLeft_apply, ih,
-      List.prod_range_succ', mul_apply_eq_comp]
-    simp only [iterate_zero, id_eq, iterate_succ_apply]
+    rw [pow_succ', List.prod_range_succ']
+    simp only [mul_apply_eq_comp, comp_apply, coe_piMap, Pi.map_apply, funLeft_apply, ih,
+      iterate_zero, id_eq, iterate_succ_apply]
 
 end Semiring
 
 variable [CommRing R] [AddCommGroup U] [Module R U]
-
-/-- The points of a permutation of a finite type consisting of a single cycle, listed backwards
-along the cycle from `x` and indexed by `ZMod (Fintype.card α)`. -/
-private lemma exists_bijective_zmod_of_forall_sameCycle [Fintype α] (π : Equiv.Perm α) {x : α}
-    (hx : ∀ y, π.SameCycle x y) : ∃ (_ : NeZero (Fintype.card α)) (p : ZMod (Fintype.card α) → α),
-      Bijective p ∧ p 0 = x ∧ ∀ i, p (i + 1) = π⁻¹ (p i) := by
-  set n := Fintype.card α
-  have : Nonempty α := ⟨x⟩
-  have : NeZero n := ⟨Fintype.card_ne_zero⟩
-  have hn : minimalPeriod (⇑π⁻¹) x = n := by
-    rw [Equiv.Perm.minimalPeriod_eq_natCard_of_forall_sameCycle π⁻¹ (fun y ↦ (hx y).inv) x,
-      Nat.card_eq_fintype_card]
-  have hper : (⇑π⁻¹)^[n] x = x := by
-    rw [← hn]
-    exact iterate_minimalPeriod
-  refine ⟨this, fun i ↦ (⇑π⁻¹)^[i.val] x, ?_, by simp only [ZMod.val_zero, iterate_zero, id_eq],
-    fun i ↦ ?_⟩
-  · refine (Fintype.bijective_iff_injective_and_card _).2 ⟨fun i j hij ↦ ?_, ZMod.card n⟩
-    refine ZMod.val_injective n (iterate_injOn_Iio_minimalPeriod (Set.mem_Iio.2 ?_)
-      (Set.mem_Iio.2 ?_) hij) <;> rw [hn] <;> exact ZMod.val_lt _
-  · have hsucc : (⇑π⁻¹)^[i.val + 1] x = π⁻¹ ((⇑π⁻¹)^[i.val] x) := iterate_succ_apply' _ _ _
-    rcases i.val_add_one_eq_or with h | h
-    · simp only [h, hsucc]
-    · rw [← hsucc, ← h, iterate_add_apply, hper]
 
 variable [Module.Free R U] [Module.Finite R U]
 
@@ -124,8 +100,11 @@ theorem charpoly_piMap_comp_funLeft_of_forall_sameCycle [Fintype α]
   classical
   set n := Fintype.card α
   set T := piMap B ∘ₗ funLeft R U π
-  -- `T` carries the coordinate at `p i` to the coordinate at `p (i + 1)`
-  obtain ⟨_, p, hp, hp0, hp_succ⟩ := exists_bijective_zmod_of_forall_sameCycle π hx
+  have : Nonempty α := ⟨x⟩
+  have : NeZero n := ⟨Fintype.card_ne_zero⟩
+  -- `T` carries the coordinate at `p i` to the coordinate at `p (i + 1) = π⁻¹ (p i)`
+  obtain ⟨p, hp0, hp_succ⟩ := Equiv.Perm.exists_equiv_zmod_of_forall_sameCycle
+    (σ := π⁻¹) fun y ↦ (hx y).inv
   let V : ZMod n → Submodule R (α → U) := fun i ↦ range (single R (fun _ : α ↦ U) (p i))
   let e (i : ZMod n) : U ≃ₗ[R] V i := LinearEquiv.ofInjective _
     fun _ _ h ↦ Pi.single_injective (M := fun _ : α ↦ U) (p i) h
@@ -134,20 +113,19 @@ theorem charpoly_piMap_comp_funLeft_of_forall_sameCycle [Fintype α]
   have hF (i : ZMod n) : Set.MapsTo T (V i) (V (i + 1)) := by
     rintro _ ⟨w, rfl⟩
     refine ⟨B (p (i + 1)) w, funext fun a ↦ ?_⟩
-    rw [hp_succ]
-    by_cases ha : a = π⁻¹ (p i)
-    · subst ha
-      simp [T]
-    · have ha' : π a ≠ p i := fun h ↦ ha (by rw [← h]; simp)
-      have ha'' : a ≠ π.symm (p i) := ha
-      simp [T, ha', ha'']
+    rw [← hp_succ, coe_single, coe_single]
+    simp only [T, comp_apply, coe_piMap, Pi.map_apply, funLeft_apply, Pi.single_apply,
+      Equiv.Perm.eq_inv_iff_eq]
+    split_ifs with ha
+    · rw [← Equiv.Perm.eq_inv_iff_eq.2 ha]
+    · rw [map_zero]
   have hrank (i j : ZMod n) : finrank R (V i) = finrank R (V j) := by
     rw [← (e i).finrank_eq, ← (e j).finrank_eq]
   -- the coordinate lines, listed along `p`, form an internal direct sum
   obtain ⟨hind, htop⟩ := (DirectSum.isInternal_submodule_iff_iSupIndep_and_iSup_eq_top _).1
     (isInternal_range_single (R := R) (φ := fun _ : α ↦ U))
   have hV : DirectSum.IsInternal V := DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top
-    (hind.comp hp.injective) ((hp.surjective.iSup_comp _).trans htop)
+    (hind.comp p.injective) ((p.surjective.iSup_comp _).trans htop)
   rw [charpoly_eq_expand_charpoly_restrict_pow hV hF hrank 0]
   refine congrArg (expand R n) ?_
   -- on the coordinate at `p 0 = x`, the power `T ^ n` is the return map
@@ -156,13 +134,11 @@ theorem charpoly_piMap_comp_funLeft_of_forall_sameCycle [Fintype α]
   obtain ⟨w, rfl⟩ := (e 0).surjective v
   refine Subtype.ext (funext fun a ↦ ?_)
   have hπn : π^[n] a = a := by
-    have h : minimalPeriod π a = n := by
-      rw [Equiv.Perm.minimalPeriod_eq_natCard_of_forall_sameCycle π hx a,
-        Nat.card_eq_fintype_card]
-    rw [← h]
-    exact iterate_minimalPeriod
+    have h : π^[minimalPeriod π a] a = a := iterate_minimalPeriod
+    rwa [Equiv.Perm.minimalPeriod_eq_natCard_of_forall_sameCycle π hx a,
+      Nat.card_eq_fintype_card] at h
   have he (w : U) : (e 0 w : α → U) = Pi.single (p 0) w :=
-    LinearEquiv.ofInjective_apply _ w
+    (LinearEquiv.ofInjective_apply _ w).trans (by rw [coe_single])
   rw [LinearEquiv.conj_apply_apply, LinearEquiv.symm_apply_apply,
     coe_restrict_apply (mapsTo_pow_self hF 0), he, he]
   simp only [T, piMap_comp_funLeft_pow_apply, hπn, hp0, Pi.single_apply]
@@ -199,16 +175,17 @@ theorem charpoly_piMap_comp_funLeft_inv_smul {K : Type*} [Group K] [MulAction K 
   let e : (α → U) ≃ₗ[R] ((q : Quotient (orbitRel (zpowers g) α)) → {a // c a = q} → U) :=
     (LinearEquiv.funCongrLeft R U (Equiv.sigmaFiberEquiv c)).trans
       (LinearEquiv.piCurry R fun _ _ ↦ U)
+  have he (u : α → U) (q : Quotient (orbitRel (zpowers g) α)) (a : {a // c a = q}) :
+      e u q a = u a := by
+    simp only [e, LinearEquiv.trans_apply, LinearEquiv.funCongrLeft_apply,
+      LinearEquiv.piCurry_apply, Sigma.curry, funLeft_apply, Equiv.sigmaFiberEquiv_apply]
   have hconj : e.conj (piMap B ∘ₗ funLeft R U (g⁻¹ • · : α → α)) =
       piMap fun q ↦ piMap (fun a : {a // c a = q} ↦ B a) ∘ₗ funLeft R U (πq q) := by
-    refine LinearMap.ext fun u ↦ funext fun q ↦ funext fun a ↦ ?_
-    have key (y : α) (hy : c y = q) :
-        Sigma.uncurry u ((Equiv.sigmaFiberEquiv c).symm y) = u q ⟨y, hy⟩ := by
-      subst hy
-      rfl
-    simp only [e, πq, π, LinearEquiv.conj_apply_apply, coe_comp, coe_piMap, Function.comp_apply,
-      Pi.map_apply, funLeft_apply]
-    exact congrArg (B a) (key _ _)
+    refine LinearMap.ext fun v ↦ funext fun q ↦ funext fun a ↦ ?_
+    obtain ⟨u, rfl⟩ := e.surjective v
+    rw [LinearEquiv.conj_apply_apply, LinearEquiv.symm_apply_apply, he]
+    simp only [comp_apply, coe_piMap, Pi.map_apply, funLeft_apply, he, πq,
+      Equiv.Perm.subtypePerm_apply, hπdef, toPerm_apply]
   rw [← e.charpoly_conj, hconj, charpoly_piMap]
   refine Finset.prod_congr rfl fun q _ ↦ ?_
   -- each orbit is a single cycle of `g⁻¹`, of length `minimalPeriod (g • ·) q.out`

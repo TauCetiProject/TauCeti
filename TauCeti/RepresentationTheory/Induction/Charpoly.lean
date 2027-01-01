@@ -79,9 +79,11 @@ private lemma prod_rightCosetFactor_inv_pow_smul (g : G) (q : G ⧸ S) (m : ℕ)
   induction m with
   | zero => simp [rightCosetFactor_out]
   | succ m ih =>
-    rw [List.prod_range_succ, ih, ← map_mul, inv_pow,
-      quotientRightRelEquivQuotientLeftRel_symm_smul, rightCosetFactor_mul_rightCosetFactor,
-      mul_assoc, ← pow_succ]
+    have hcoset : (quotientRightRelEquivQuotientLeftRel S).symm (g⁻¹ ^ m • q) =
+        Quotient.mk'' (((quotientRightRelEquivQuotientLeftRel S).symm q).out * g ^ m) := by
+      rw [inv_pow, quotientRightRelEquivQuotientLeftRel_symm_smul]
+    rw [List.prod_range_succ, ih, hcoset, ← map_mul, rightCosetFactor_mul_rightCosetFactor]
+    simp only [pow_succ, mul_assoc]
 
 /-- **The characteristic polynomial of an induced representation.** Let `ρ` be a representation of
 `S` on a finite free module whose induced module is finite free, as it is when `S` has finite index
@@ -104,7 +106,15 @@ theorem charpoly_coind_apply [Module.Free k V] [Module.Finite k V]
   · simp [LinearMap.charpoly_eq_one_of_subsingleton]
   have := finiteIndex_of_moduleFinite_coindV S ρ
   let _ : Fintype (G ⧸ S) := S.fintypeQuotientOfFiniteIndex
-  rw [← (coindVEquivPi S ρ).charpoly_conj, coindVEquivPi_conj_coind]
+  -- in coset coordinates `g` acts as a block monomial endomorphism
+  have hconj : (coindVEquivPi S ρ).conj (coind S.subtype ρ g) =
+      LinearMap.piMap (fun q : G ⧸ S ↦ ρ (rightCosetFactor
+        (((quotientRightRelEquivQuotientLeftRel S).symm q).out * g))) ∘ₗ
+        LinearMap.funLeft k V (g⁻¹ • · : G ⧸ S → G ⧸ S) := by
+    refine (coindVEquivPi_conj_coind S ρ g).trans (LinearMap.ext fun u ↦ funext fun q ↦ ?_)
+    simp only [LinearMap.comp_apply, LinearMap.pi_apply, LinearMap.proj_apply,
+      LinearMap.coe_piMap, Pi.map_apply]
+  rw [← (coindVEquivPi S ρ).charpoly_conj, hconj]
   refine (LinearMap.charpoly_piMap_comp_funLeft_inv_smul g _).trans
     (Finset.prod_congr rfl fun q _ ↦ congrArg (expand k _) ?_)
   set n := minimalPeriod (g • ·) q.out
@@ -122,10 +132,12 @@ theorem charpoly_coind_apply [Module.Free k V] [Module.Finite k V]
   obtain ⟨s, hs⟩ : ∃ s : S, (s : G) = q.out.out⁻¹ * t⁻¹ := ⟨⟨_, by
     rw [← QuotientGroup.eq, QuotientGroup.out_eq',
       mk_inv_out_quotientRightRelEquivQuotientLeftRel_symm]⟩, rfl⟩
-  convert charpoly_apply_conj ρ s⁻¹
-    ⟨q.out.out⁻¹ * g ^ n * q.out.out, out_conj_pow_minimalPeriod_mem S g q.out⟩ using 3
-  ext
-  simp only [Subgroup.coe_mul, Subgroup.coe_inv, inv_inv, hs, t]
-  group
+  have hst : (⟨t * g ^ n * t⁻¹, (S.out_mul_mul_out_inv_mem_iff (g ^ n) _).2 hmk⟩ : S) =
+      s⁻¹ * ⟨q.out.out⁻¹ * g ^ n * q.out.out, out_conj_pow_minimalPeriod_mem S g q.out⟩ *
+        s⁻¹⁻¹ := by
+    refine Subtype.ext ?_
+    simp only [Subgroup.coe_mul, Subgroup.coe_inv, inv_inv, hs]
+    group
+  rw [hst, charpoly_apply_conj]
 
 end Representation
