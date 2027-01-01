@@ -16,24 +16,23 @@ import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RationalPoints
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
 import TauCeti.Algebra.AlgebraicGroup.Torus.SmoothConnected
 import TauCeti.RingTheory.Ideal.Quotient.Ker.Equiv
-import TauCeti.RingTheory.TensorProduct.Injective
 
 /-!
 # Centralizers of regular cocharacters in a group with root groups
 
-Let `G` be an affine group of finite type over a commutative ring `R`, with a split maximal torus
-`T` and a system of root groups. A cocharacter of `T` is *regular* if it pairs to a nonzero integer
-with every root. This file shows that the centralizer of a regular cocharacter is `T`, in every
-connected fibre of `G` and, if `G` is smooth with connected geometric fibres, over `R`.
+Let `G` be an affine group of finite type over a commutative ring `R` with projective cotangent
+space, with a split maximal torus `T` and a system of root groups. A cocharacter of `T` is *regular*
+if it pairs to a nonzero integer with every root. This file shows that the centralizer of a regular
+cocharacter is `T`, in every connected fibre of `G` and, if the geometric fibres of `G` are
+connected, over `R`.
 
-Suppose that the cotangent space of `G` is projective, and let `k` be a field over `R` such that
-`G_k` is connected. The fibre `G_k` is smooth
+Let `k` be a field over `R` such that `G_k` is connected. The fibre `G_k` is smooth
 (`TauCeti.SplitMaximalTorus.RootGroups.algebraSmooth_baseChange`), so the centralizer can be
 compared with `T_k` on Lie algebras. There the weights of `T_k` are `1`, with weight space
 `Lie T_k`, and roots
 (`TauCeti.SplitMaximalTorus.RootGroups.nontrivialAdjointWeights_baseChange_subset_range_root`).
 Over `R` the torus `T` is a flat closed subgroup of the centralizer, and the two have the same
-fibres. The group is not assumed to be reductive.
+fibres. The group is not assumed to be flat or reductive.
 
 ## Main results
 
@@ -41,8 +40,8 @@ In the namespace `TauCeti.SplitMaximalTorus.RootGroups`:
 
 * `leviDefiningHopfIdeal_cocharacter_baseChange_eq_definingIdeal`: in a connected fibre `G_k` the
   torus is the centralizer of its regular cocharacters.
-* `leviDefiningHopfIdeal_cocharacter_eq_definingIdeal`: if `G` is smooth with connected geometric
-  fibres, then `T` is the centralizer of its regular cocharacters over `R`.
+* `leviDefiningHopfIdeal_cocharacter_eq_definingIdeal`: if the geometric fibres of `G` are
+  connected, then `T` is the centralizer of its regular cocharacters over `R`.
 
 ## References
 
@@ -59,8 +58,6 @@ open scoped TensorProduct
 universe u
 
 namespace TauCeti.SplitMaximalTorus.RootGroups
-
-section Fiber
 
 variable {R : Type u} [CommRing R] {H : CommHopfAlgCat.{u} R} [Algebra.FiniteType R H]
   [Module.Projective R (Bialgebra.CotangentSpace R H)] {r : ℕ} {T : SplitMaximalTorus R H r}
@@ -105,16 +102,12 @@ theorem leviDefiningHopfIdeal_cocharacter_baseChange_eq_definingIdeal
   · obtain ⟨i, rfl⟩ := D.nontrivialAdjointWeights_baseChange_subset_range_root k hχ
     exact hψ i
 
-end Fiber
-
 /-- **The centralizer of a regular cocharacter is the torus**, over every commutative ring `R`. Let
-`G` be a smooth affine group over `R` with connected geometric fibres, with root groups for a split
-maximal torus `T`. The centralizer of a cocharacter of `T` that pairs to a nonzero integer with
-every root is `T`. -/
-theorem leviDefiningHopfIdeal_cocharacter_eq_definingIdeal {R : Type u} [CommRing R]
-    {H : CommHopfAlgCat.{u} R} [Algebra.Smooth R H] {r : ℕ} {T : SplitMaximalTorus R H r}
-    {ι Y : Type*} [AddCommGroup Y] {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y}
-    {ψ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative ℤ} (D : T.RootGroups P)
+`G` be of finite type over `R` with projective cotangent space and connected geometric fibres, with
+root groups for a split maximal torus `T`. The centralizer of a cocharacter of `T` that pairs to a
+nonzero integer with every root is `T`. -/
+theorem leviDefiningHopfIdeal_cocharacter_eq_definingIdeal
+    {ψ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative ℤ}
     (hconn : ∀ (E : Type u) [Field E] [IsAlgClosed E] [Algebra R E],
       ConnectedSpace (PrimeSpectrum (E ⊗[R] H)))
     (hψ : ∀ i, DiagonalizableGroup.pairing (.ofAdd (P.root i)) ψ ≠ 0) :
@@ -122,7 +115,8 @@ theorem leviDefiningHopfIdeal_cocharacter_eq_definingIdeal {R : Type u} [CommRin
   let X := DiagonalizableGroup.coordinateRing R (SplitTorus.characterGroup (ULift.{u} (Fin r)))
   have : Algebra.Smooth R X := SplitTorus.algebraSmooth_coordinateRing R _
   let e : (H ⧸ T.definingIdeal.toIdeal) ≃ₐ[R] X :=
-    Ideal.quotientAlgEquivOfKerEq (f := T.coordinateMap.hom.toAlgHom) T.surjective (by
+    Ideal.quotientAlgEquivOfKerEq (f := T.coordinateMap.hom.toAlgHom)
+      (by simpa using T.surjective) (by
       rw [T.definingIdeal_eq_kerOfSurjective, HopfIdeal.kerOfSurjective_toIdeal])
   have : Algebra.Smooth R (H ⧸ T.definingIdeal.toIdeal) := .of_equiv e.symm
   refine HopfIdeal.eq_of_le_of_forall_residueField
@@ -130,11 +124,14 @@ theorem leviDefiningHopfIdeal_cocharacter_eq_definingIdeal {R : Type u} [CommRin
   -- The fibre of `G` at `p` is connected, because its geometric fibre is.
   have : ConnectedSpace (PrimeSpectrum (p.asIdeal.ResidueField ⊗[R] H)) := by
     have := hconn (AlgebraicClosure p.asIdeal.ResidueField)
-    let φ := IsScalarTower.toAlgHom R p.asIdeal.ResidueField
-      (AlgebraicClosure p.asIdeal.ResidueField)
-    exact (Algebra.TensorProduct.map φ
-      (.id R H)).toRingHom.connectedSpace_primeSpectrum_of_injective <|
-        Algebra.TensorProduct.map_id_injective φ φ.injective
+    let c := Algebra.TensorProduct.cancelBaseChange R p.asIdeal.ResidueField
+      (AlgebraicClosure p.asIdeal.ResidueField) (AlgebraicClosure p.asIdeal.ResidueField) H
+    exact (c.toRingEquiv.toRingHom.comp
+      (Algebra.TensorProduct.includeRight (R := p.asIdeal.ResidueField)
+        (A := AlgebraicClosure p.asIdeal.ResidueField)
+        (B := p.asIdeal.ResidueField ⊗[R] H)).toRingHom).connectedSpace_primeSpectrum_of_injective
+          (c.injective.comp (Algebra.TensorProduct.includeRight_injective
+            (FaithfulSMul.algebraMap_injective _ _)))
   have key := D.leviDefiningHopfIdeal_cocharacter_baseChange_eq_definingIdeal
     p.asIdeal.ResidueField hψ
   rw [definingIdeal_baseChange, hom_baseChange_coordinateMap,

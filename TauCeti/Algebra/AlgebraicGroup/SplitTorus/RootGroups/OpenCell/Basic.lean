@@ -34,9 +34,10 @@ By `TauCeti.SplitMaximalTorus.RootGroups.unipotentAlgEquiv` the two outer factor
 `U(-ψ)` and `U(ψ)`, and by
 `TauCeti.SplitMaximalTorus.RootGroups.leviDefiningHopfIdeal_cocharacter_eq_definingIdeal` the
 middle factor is the centralizer of `ψ`. So the open cell is the dynamic big cell
-`U(-ψ) × Z(ψ) × U(ψ)`, whose multiplication map is an open immersion. The uniqueness of the
-factorization and the description of the points of the open cell need neither smoothness nor
-connectedness.
+`U(-ψ) × Z(ψ) × U(ψ)`, whose multiplication map is an open immersion. The identification
+with the dynamic big cell does not need smoothness, only that the cotangent space at the identity is
+projective. The uniqueness of the factorization and the description of the points of the open cell
+need neither smoothness nor connectedness.
 
 ## Main declarations
 
@@ -247,15 +248,14 @@ theorem exists_comp_openCellCoordinateMap_eq_iff
 
 end FiniteType
 
-/-! ### The open immersion -/
+/-! ### Comparison with the dynamic big cell -/
 
-section OpenImmersion
+section DynamicBigCell
 
-variable [Algebra.Smooth R H] {T : SplitMaximalTorus R H r} (D : T.RootGroups P)
+variable [Algebra.FiniteType R H] [Module.Projective R (Bialgebra.CotangentSpace R H)]
+  {T : SplitMaximalTorus R H r} (D : T.RootGroups P)
   (hconn : ∀ (E : Type u) [Field E] [IsAlgClosed E] [Algebra R E],
     ConnectedSpace (PrimeSpectrum (E ⊗[R] H)))
-
-section Cocharacter
 
 variable (hψ : ∀ i, DiagonalizableGroup.pairing (.ofAdd (P.root i)) ψ ≠ 0)
   (hf : Set.BijOn f .univ {i | DiagonalizableGroup.pairing (.ofAdd (P.root i)) ψ < 0})
@@ -270,7 +270,8 @@ noncomputable def openCellAlgEquiv :
     ((Ideal.quotientEquivAlgOfEq R (by rw [BialgHom.cocharacter_inv])).trans
       (D.unipotentAlgEquiv (e := f) (ψ := ψ⁻¹)
         (by simpa [DiagonalizableGroup.pairing_inv_right] using hf)))
-    (Ideal.quotientAlgEquivOfKerEq (f := T.coordinateMap.hom.toAlgHom) T.surjective (by
+    (Ideal.quotientAlgEquivOfKerEq (f := T.coordinateMap.hom.toAlgHom)
+      (by simpa using T.surjective) (by
       rw [D.leviDefiningHopfIdeal_cocharacter_eq_definingIdeal hconn hψ,
         T.definingIdeal_eq_kerOfSurjective, HopfIdeal.kerOfSurjective_toIdeal])))
     (D.unipotentAlgEquiv he)
@@ -282,10 +283,10 @@ theorem openCellAlgEquiv_mk_tmul_mk_tmul_mk (x y z : H) :
     D.openCellAlgEquiv hconn hψ hf he
       ((Ideal.Quotient.mk _ x ⊗ₜ Ideal.Quotient.mk _ y) ⊗ₜ Ideal.Quotient.mk _ z) =
       (D.rootProdCoordinateMap f x ⊗ₜ T.coordinateMap.hom y) ⊗ₜ D.rootProdCoordinateMap e z := by
-  rw [openCellAlgEquiv, Algebra.TensorProduct.congr_apply, Algebra.TensorProduct.map_tmul]
-  refine congrArg₂ (· ⊗ₜ ·) (congrArg₂ (· ⊗ₜ ·) ?_ ?_) (D.unipotentAlgEquiv_mk he z)
-  · simp
-  · exact Ideal.quotientAlgEquivOfKerEq_mk _ _ y
+  simp only [openCellAlgEquiv, Algebra.TensorProduct.congr_apply, Algebra.TensorProduct.map_tmul,
+    AlgEquiv.coe_toAlgHom, AlgEquiv.trans_apply, Ideal.quotientEquivAlgOfEq_mk,
+    unipotentAlgEquiv_mk]
+  rw [Ideal.quotientAlgEquivOfKerEq_mk, BialgHom.coe_toAlgHom]
 
 /-- The inverse of the root coordinates on the dynamic big cell takes a product of pullbacks of
 three functions on `G` to the product of their restrictions. -/
@@ -352,20 +353,6 @@ private theorem exists_iso_specMap_openCellCoordinateMap :
   ext x
   simp
 
-/-- **The open cell.** Let `G` be a smooth affine group over a commutative ring `R` with connected
-geometric fibres, with root groups `x_i` for a split maximal torus `T`. Let `ψ` be a cocharacter of
-`T` that pairs to a nonzero integer with every root. Let `f` list the roots that pair negatively
-with `ψ`, and `e` those that pair positively, each once and in any order. Then multiplication
-`(a, t, b) ↦ x_{f 0}(a_0) x_{f 1}(a_1) ⋯ t x_{e 0}(b_0) ⋯` is an open immersion
-`𝔸ᵐ × T × 𝔸ⁿ → G`. -/
-theorem isOpenImmersion_specMap_openCellCoordinateMap :
-    IsOpenImmersion (Spec.map (CommRingCat.ofHom (S := OpenCellRing R r m n)
-      (D.openCellCoordinateMap f e).toRingHom)) := by
-  obtain ⟨E, hE⟩ := D.exists_iso_specMap_openCellCoordinateMap hconn hψ hf he
-  have := (T.coordinateMap.hom.cocharacter ψ).isOpenImmersion_specMap_tripleBigCellCoordinateMap
-  rw [hE]
-  infer_instance
-
 /-- **The open cell does not depend on the orders of the roots**: its underlying open subset is that
 of the dynamic big cell `U(-ψ) × Z(ψ) × U(ψ)` of the cocharacter `ψ`. -/
 theorem range_specMap_openCellCoordinateMap :
@@ -378,9 +365,34 @@ theorem range_specMap_openCellCoordinateMap :
   rw [hE, Scheme.Hom.comp_base, TopCat.coe_comp]
   exact E.hom.surjective.range_comp _
 
-end Cocharacter
+end DynamicBigCell
+
+/-! ### The open immersion -/
+
+section OpenImmersion
+
+variable [Algebra.Smooth R H] {T : SplitMaximalTorus R H r} (D : T.RootGroups P)
+  (hconn : ∀ (E : Type u) [Field E] [IsAlgClosed E] [Algebra R E],
+    ConnectedSpace (PrimeSpectrum (E ⊗[R] H)))
 
 include hconn
+
+/-- **The open cell.** Let `G` be a smooth affine group over a commutative ring `R` with connected
+geometric fibres, with root groups `x_i` for a split maximal torus `T`. Let `ψ` be a cocharacter of
+`T` that pairs to a nonzero integer with every root. Let `f` list the roots that pair negatively
+with `ψ`, and `e` those that pair positively, each once and in any order. Then multiplication
+`(a, t, b) ↦ x_{f 0}(a_0) x_{f 1}(a_1) ⋯ t x_{e 0}(b_0) ⋯` is an open immersion
+`𝔸ᵐ × T × 𝔸ⁿ → G`. -/
+theorem isOpenImmersion_specMap_openCellCoordinateMap
+    (hψ : ∀ i, DiagonalizableGroup.pairing (.ofAdd (P.root i)) ψ ≠ 0)
+    (hf : Set.BijOn f .univ {i | DiagonalizableGroup.pairing (.ofAdd (P.root i)) ψ < 0})
+    (he : Set.BijOn e .univ {i | 0 < DiagonalizableGroup.pairing (.ofAdd (P.root i)) ψ}) :
+    IsOpenImmersion (Spec.map (CommRingCat.ofHom (S := OpenCellRing R r m n)
+      (D.openCellCoordinateMap f e).toRingHom)) := by
+  obtain ⟨E, hE⟩ := D.exists_iso_specMap_openCellCoordinateMap hconn hψ hf he
+  have := (T.coordinateMap.hom.cocharacter ψ).isOpenImmersion_specMap_tripleBigCellCoordinateMap
+  rw [hE]
+  infer_instance
 
 /-- **The open cell of a base.** Let `G` be a smooth affine group over a commutative ring `R` with
 connected geometric fibres, with root groups `x_i` for a split maximal torus `T` and a root datum
