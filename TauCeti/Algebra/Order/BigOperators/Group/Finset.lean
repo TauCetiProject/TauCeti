@@ -140,6 +140,25 @@ theorem abs_sum_inf_abs_sum_eq_zero {ι : Type*} (u : ι → E) {A B : Finset ι
 
 end Ordered
 
+/-- If every factor is at least `c`, the product strictly exceeds `c ^ #s` exactly when
+some factor differs from `c`. -/
+@[to_additive card_nsmul_lt_sum_iff /-- If every term is at least `c`, the sum strictly
+exceeds `#s • c` exactly when some term differs from `c`. -/]
+theorem pow_card_lt_prod_iff {ι M : Type*} [CommMonoid M] [PartialOrder M] [MulLeftStrictMono M]
+    (s : Finset ι) {f : ι → M} {c : M} (h : ∀ i ∈ s, c ≤ f i) :
+    c ^ #s < ∏ i ∈ s, f i ↔ ∃ i ∈ s, f i ≠ c := by
+  classical
+  rw [← prod_const]
+  constructor
+  · intro hlt
+    by_contra! he
+    exact hlt.ne (prod_congr rfl fun i hi ↦ (he i hi).symm)
+  · rintro ⟨i, hi, hic⟩
+    have := mulLeftMono_of_mulLeftStrictMono M
+    rw [← prod_erase_mul _ _ hi, ← prod_erase_mul _ f hi]
+    exact mul_lt_mul_of_le_of_lt (prod_le_prod fun j hj ↦ h j (mem_of_mem_erase hj))
+      (lt_of_le_of_ne (h i hi) hic.symm)
+
 /-- A counting form of Markov's inequality for a finite family of weight functions. Each term
 counted by `s` reaches the common threshold `r` in at least one of the weights indexed by `I`. -/
 theorem card_nsmul_le_sum_sum_of_exists_le {α ι R : Type*} [AddCommMonoid R] [Preorder R]

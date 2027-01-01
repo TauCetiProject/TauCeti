@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ArithmeticProbability.Moments
 public import TauCeti.Probability.Distributions.Gaussian.Moments
-import TauCeti.Algebra.Order.BigOperators.Sum.Filter
+import TauCeti.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.NumberTheory.ArithmeticProbability.PairedSupports
 import TauCeti.Data.Fintype.Card.Embedding
 import TauCeti.Data.Nat.Factorial.DoubleFactorial
@@ -86,14 +86,17 @@ private lemma abs_integral_sub_paired_le (hP : (P : Set ℕ).Pairwise Nat.Coprim
     by_cases h : modelTerm P α = 0
     · simp [h]
     · unfold modelTerm at h
-      have htwo (p : ℕ) (hp : p ∈ P) (hp0 : α p ≠ 0) : 2 ≤ α p := by
+      have htwo (p : ℕ) (hp : p ∈ P.filter fun q ↦ α q ≠ 0) : 2 ≤ α p := by
+        obtain ⟨hp, hp0⟩ := mem_filter.1 hp
         have h1 : α p ≠ 1 := fun he ↦
           h (mul_eq_zero_of_right _ (prod_eq_zero hp (by rw [he]; ring)))
         omega
       have hcard : ¬ paired α ↔ #{p ∈ P | α p ≠ 0} ≤ (k - 1) / 2 := by
         simp only [paired, not_forall, exists_prop, not_or, ← ne_eq]
-        rw [← P.card_filter_ne_zero_nsmul_lt_sum_iff htwo, Nat.nsmul_eq_mul,
-          (mem_piAntidiag.1 hα).1]
+        have hstrict := card_nsmul_lt_sum_iff _ htwo
+        rw [sum_filter_ne_zero, (mem_piAntidiag.1 hα).1, Nat.nsmul_eq_mul] at hstrict
+        simp only [mem_filter, and_assoc] at hstrict
+        rw [← hstrict]
         omega
       simp only [hcard]
   rw [hrest]
