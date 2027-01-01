@@ -8,15 +8,14 @@ module
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.Basic
 public import TauCeti.Probability.BrownianMotion.LocalTime.Basic
 import TauCeti.Analysis.Normed.Group.Real
-import TauCeti.Analysis.Real.Sqrt
 import TauCeti.MeasureTheory.Integral.Bochner.SimpleFunc
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.HalfLine
 import TauCeti.MeasureTheory.Measure.WithDensity.Continuous
 import TauCeti.Probability.BrownianMotion.Integral.Ito.Formula
+import TauCeti.Probability.BrownianMotion.Integral.Ito.Moments
 import TauCeti.Probability.BrownianMotion.Predictable
 import TauCeti.Probability.BrownianMotion.Version
-import TauCeti.Probability.Martingale.Local.BurkholderDavisGundy
 import TauCeti.Probability.Process.ContinuousAE
 import TauCeti.Probability.Process.Indistinguishable
 import TauCeti.Probability.Process.Kolmogorov.Parameter
@@ -78,11 +77,6 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {ℱ : Filtration ℝ≥0 mΩ} 
 
 /-! ### Joint continuity in the level and the time -/
 
-/-- The fourth power of the root, in extended nonnegative reals. Both sides vanish for `x < 0`. -/
-private theorem ofReal_sqrt_rpow_four (x : ℝ) :
-    ENNReal.ofReal √x ^ (4 : ℝ) = ENNReal.ofReal x ^ 2 := by
-  rw [ENNReal.rpow_ofNat, show 4 = 2 * 2 from rfl, pow_mul, ENNReal.ofReal_sqrt_sq]
-
 /-- The squared difference of the indicators of the half-lines above `a ≤ b` is dominated by every
 nonnegative function that is one on `[a, b]`. -/
 private theorem indicator_Ioi_sub_sq_le {f : ℝ → ℝ} {a b : ℝ} (hab : a ≤ b) (h0 : ∀ x, 0 ≤ f x)
@@ -124,38 +118,27 @@ private theorem lintegral_iSup_edist_rpow_le (hW : IsFilteredPreBrownianReal ℱ
       (fun y hy ↦ coe_thickenedIndicator_Icc_eq_zero hδ hy) x).trans_eq ?_
     rw [Real.volume_real_Icc_of_le (by linarith)]
     ring
-  -- The difference of the integrals, in a predictable version, and its bracket.
   let H : ℝ≥0 → Ω → ℝ :=
     (fun s ω ↦ (Ioi a).indicator 1 (W s ω)) - fun s ω ↦ (Ioi b).indicator 1 (W s ω)
-  let A : ℝ≥0 → Ω → ℝ := fun t ω ↦ ∫ s, H s ω ^ 2 ∂timeMeasure t
-  obtain ⟨V, hVp, hV, hVD⟩ := (h₁.sub h₂).exists_isStronglyPredictable_indist hW.adapted
-  have hVprog := hVp.isStronglyProgressive
-  have hBDG := Locally.lintegral_iSup_eNorm_rpow_le (A := A) (p := 4)
-    (hV.locally_martingale hW hVprog) hV.ae_continuous
-    (by simpa only [Real.norm_eq_abs, sq_abs] using hV.locally_martingale_sq_sub hW hVprog)
-    (by filter_upwards [hV.locallyBrownianIntegrable.ae_monotone_integral_sq_timeMeasure,
-          hV.locallyBrownianIntegrable.ae_continuous_integral_sq_timeMeasure] with ω h h'
-        exact ⟨h, h'⟩)
-    hV.eval_zero_ae_eq_zero (by simp [A]) (by norm_num) T
-  have hbracket : ∀ᵐ ω ∂P, ENNReal.ofReal √(A T ω) ^ (4 : ℝ) ≤
+  have hbracket : ∀ᵐ ω ∂P, (∫⁻ s, ‖H s ω‖ₑ ^ 2 ∂timeMeasure T) ^ 2 ≤
       ‖∫ s, f (W s ω) ∂timeMeasure T‖ₑ ^ 2 := by
     filter_upwards [hc] with ω hω
-    rw [ofReal_sqrt_rpow_four]
-    refine pow_le_pow_left₀ zero_le
-      ((ENNReal.ofReal_le_ofReal ?_).trans (Real.ofReal_le_eNorm _)) 2
-    refine integral_mono_of_nonneg (ae_of_all _ fun _ ↦ sq_nonneg _)
+    refine pow_le_pow_left₀ zero_le (le_trans ?_ (Real.ofReal_le_eNorm _)) 2
+    rw [ofReal_integral_eq_lintegral_ofReal (f := fun s ↦ f (W s ω))
       (memLp_one_iff_integrable.1 ((hf.comp hω).memLp_timeMeasure 1 T))
-      (ae_of_all _ fun s ↦ ?_)
+      (ae_of_all _ fun _ ↦ hf0 _)]
+    refine lintegral_mono fun s ↦ ?_
+    rw [Real.enorm_sq_eq_ofReal_sq]
+    apply ENNReal.ofReal_le_ofReal
     exact indicator_Ioi_sub_sq_le hab.le hf0
       (fun x hx ↦ coe_thickenedIndicator_eq_one hδ _ hx) (W s ω)
   calc ∫⁻ ω, (⨆ t ≤ T, edist (J₁ t ω) (J₂ t ω)) ^ (4 : ℝ) ∂P
-      = ∫⁻ ω, (⨆ t ≤ T, ‖V t ω‖ₑ) ^ (4 : ℝ) ∂P := by
-        refine lintegral_congr_ae ?_
-        filter_upwards [hVD] with ω hω
-        simp only [hω, Pi.sub_apply, eDist_eq_eNorm_sub]
-    _ ≤ 2 ^ (((4 : ℝ) + 1) * (4 + 2) / 2) * ∫⁻ ω, ENNReal.ofReal √(A T ω) ^ (4 : ℝ) ∂P := hBDG
+      ≤ 2 ^ 15 * ∫⁻ ω, (∫⁻ s, ‖H s ω‖ₑ ^ 2 ∂timeMeasure T) ^ 2 ∂P := by
+        simpa only [eDist_eq_eNorm_sub, Pi.sub_apply, H,
+          show ((4 : ℝ) + 1) * (4 + 2) / 2 = 15 by norm_num,
+          show (4 : ℝ) / 2 = 2 by norm_num, ENNReal.rpow_ofNat] using
+          (h₁.sub h₂).lintegral_iSup_eNorm_rpow_le hW (p := 4) (by norm_num) T
     _ ≤ 2 ^ 15 * ENNReal.ofReal (16 * (3 * (b - a)) ^ 2 * T) := by
-        rw [show ((4 : ℝ) + 1) * (4 + 2) / 2 = 15 by norm_num, ENNReal.rpow_ofNat]
         gcongr
         exact (lintegral_mono_ae hbracket).trans
           (hW.lintegral_eNorm_integral_comp_sq_le hc hf _ hK T)

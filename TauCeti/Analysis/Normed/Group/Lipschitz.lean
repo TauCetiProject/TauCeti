@@ -59,6 +59,12 @@ open scoped NNReal
 
 namespace TauCeti
 
+/-- A Lipschitz bound relative to a base point gives linear growth from that point. -/
+theorem norm_le_add_mul_norm_sub {E F : Type*} [SeminormedAddGroup E] [SeminormedAddGroup F]
+    {u : E → F} {x x₀ : E} {L c : ℝ} (hu : ‖u x - u x₀‖ ≤ L * ‖x - x₀‖)
+    (hc : ‖u x₀‖ ≤ c) : ‖u x‖ ≤ c + L * ‖x - x₀‖ :=
+  (norm_le_norm_add_norm_sub' _ _).trans (add_le_add hc hu)
+
 /-- **Limits of translates of uniformly Lipschitz maps.** Let `u i` be `K`-Lipschitz maps on a
 seminormed additive group, and let `σ i`, `σ' i` be shifts whose difference `σ' i - σ i` tends to
 `δ`. If the translates `z ↦ u i (z + σ i)` converge pointwise to `g` and the translates

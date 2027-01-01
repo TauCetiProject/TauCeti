@@ -11,6 +11,7 @@ import TauCeti.Analysis.Asymptotics.GlobalBound
 import TauCeti.Analysis.Calculus.MeanValue.Quadratic
 import TauCeti.Analysis.MeanInequalities.Pow
 import TauCeti.Analysis.Normed.Group.ENorm
+import TauCeti.Analysis.Normed.Group.Lipschitz
 import TauCeti.Analysis.SpecialFunctions.Pow.ENorm
 import TauCeti.Probability.BrownianMotion.Integral.Ito.Isometry
 import TauCeti.Probability.BrownianMotion.Integral.Ito.Moments
@@ -69,37 +70,38 @@ namespace TauCeti.Probability
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {ℱ : Filtration ℝ≥0 mΩ} {P : Measure Ω}
   {W X H I : ℝ≥0 → Ω → ℝ} {f g : ℝ → ℝ} {x₀ d : ℝ} {T L : ℝ≥0}
 
-/-- A function which is Lipschitz at `x₀` grows at most linearly. -/
-private theorem abs_le_add_mul_abs_sub {u : ℝ → ℝ} (hu : ∀ x, |u x - u x₀| ≤ L * |x - x₀|) {c : ℝ}
-    (hc : |u x₀| ≤ c) (x : ℝ) : |u x| ≤ c + L * |x - x₀| := by
-  have h := abs_add_le (u x₀) (u x - u x₀)
-  rw [add_sub_cancel] at h
-  exact h.trans (add_le_add hc (hu x))
-
 /-- The second and fourth moments of the running maximum of `|X - x₀|`. -/
-private theorem exists_lintegral_iSup_sub_pow_le (hW : IsFilteredPreBrownianReal ℱ W P)
-    (hI : IsItoIntegral ℱ P W H I) (hfL : ∀ x, |f x - f x₀| ≤ L * |x - x₀|)
-    (hgL : ∀ x, |g x - g x₀| ≤ L * |x - x₀|)
-    (hH : ∀ᵐ q ∂(timeMeasure T).prod P, g (X q.1 q.2) = H q.1 q.2)
-    (hX : ∀ᵐ ω ∂P, ∀ t ≤ T, X t ω = x₀ + (∫ s, f (X s ω) ∂timeMeasure t) + I t ω) :
-    ∃ C : ℝ≥0, ∀ t ≤ T, ∫⁻ ω, (⨆ s ≤ t, ‖X s ω - x₀‖ₑ) ^ 2 ∂P ≤ C * t ∧
-      ∫⁻ ω, (⨆ s ≤ t, ‖X s ω - x₀‖ₑ) ^ 4 ∂P ≤ C * (t : ℝ≥0∞) ^ 2 := by
+private theorem exists_lintegral_iSup_sub_pow_le
+    (hfL : ∀ x, |f x - f x₀| ≤ L * |x - x₀|) (hgL : ∀ x, |g x - g x₀| ≤ L * |x - x₀|)
+    (T : ℝ≥0) :
+    ∃ C : ℝ≥0, ∀ {Ω : Type*} {mΩ : MeasurableSpace Ω}
+      {ℱ : Filtration ℝ≥0 mΩ} {P : Measure Ω} {W X H I : ℝ≥0 → Ω → ℝ},
+      IsItoIntegral ℱ P W H I → IsFilteredPreBrownianReal ℱ W P →
+      (∀ᵐ q ∂(timeMeasure T).prod P, g (X q.1 q.2) = H q.1 q.2) →
+      (∀ᵐ ω ∂P, ∀ t ≤ T, X t ω = x₀ + (∫ s, f (X s ω) ∂timeMeasure t) + I t ω) →
+      ∀ t ≤ T, ∫⁻ ω, (⨆ s ≤ t, ‖X s ω - x₀‖ₑ) ^ 2 ∂P ≤ C * t ∧
+        ∫⁻ ω, (⨆ s ≤ t, ‖X s ω - x₀‖ₑ) ^ 4 ∂P ≤ C * (t : ℝ≥0∞) ^ 2 := by
   let a : ℝ≥0 := max ‖f x₀‖₊ ‖g x₀‖₊
-  have key (p : ℝ) (hp : 0 ≤ p) : ∃ C : ℝ≥0, ∀ t ≤ T,
-      ∫⁻ ω, (⨆ s ≤ t, ‖X s ω - x₀‖ₑ) ^ p ∂P ≤ C * (t : ℝ≥0∞) ^ (p / 2) := by
-    obtain ⟨C, hC⟩ := IsItoIntegral.exists_lintegral_iSup_eNorm_rpow_le_of_le_add_mul hp T a L
-    exact ⟨C, hC (Z := fun t ω ↦ X t ω - x₀) (β := fun t ω ↦ f (X t ω)) hI hW
-      (hX.mono fun ω hω t ht ↦ by rw [hω t ht]; ring)
-      (.of_forall fun ω ↦ .of_forall fun s ↦ abs_le_add_mul_abs_sub hfL (by simp [a]) _)
-      (hH.mono fun q hq ↦ hq ▸ abs_le_add_mul_abs_sub hgL (by simp [a]) _)⟩
-  obtain ⟨C₂, h₂⟩ := key 2 (by norm_num)
-  obtain ⟨C₄, h₄⟩ := key 4 (by norm_num)
-  refine ⟨max C₂ C₄, fun t ht ↦ ⟨?_, ?_⟩⟩
-  · refine le_trans (by simpa using h₂ t ht) (mul_le_mul_left ?_ _)
+  obtain ⟨C₂, h₂⟩ := IsItoIntegral.exists_lintegral_iSup_eNorm_rpow_le_of_le_add_mul
+    (p := 2) (by norm_num) T a L
+  obtain ⟨C₄, h₄⟩ := IsItoIntegral.exists_lintegral_iSup_eNorm_rpow_le_of_le_add_mul
+    (p := 4) (by norm_num) T a L
+  refine ⟨max C₂ C₄, ?_⟩
+  intro Ω mΩ ℱ P W X H I hI hW hH hX t ht
+  have heq : ∀ᵐ ω ∂P, ∀ s ≤ T, X s ω - x₀ = (∫ r, f (X r ω) ∂timeMeasure s) + I s ω :=
+    hX.mono fun ω hω s hs ↦ by rw [hω s hs]; ring
+  have hβ : ∀ᵐ ω ∂P, ∀ᵐ s ∂timeMeasure T, |f (X s ω)| ≤ a + L * |X s ω - x₀| :=
+    .of_forall fun ω ↦ .of_forall fun s ↦
+      norm_le_add_mul_norm_sub (u := f) (hfL (X s ω)) (by simp [a])
+  have hg : ∀ᵐ q ∂(timeMeasure T).prod P, |H q.1 q.2| ≤ a + L * |X q.1 q.2 - x₀| :=
+    hH.mono fun q hq ↦ hq ▸ norm_le_add_mul_norm_sub (u := g) (hgL (X q.1 q.2)) (by simp [a])
+  specialize h₂ (Z := fun s ω ↦ X s ω - x₀) (β := fun s ω ↦ f (X s ω)) hI hW heq hβ hg t ht
+  specialize h₄ (Z := fun s ω ↦ X s ω - x₀) (β := fun s ω ↦ f (X s ω)) hI hW heq hβ hg t ht
+  constructor
+  · refine le_trans (by simpa using h₂) (mul_le_mul_left ?_ _)
     exact_mod_cast le_max_left C₂ C₄
-  · have h := h₄ t ht
-    rw [show (4 : ℝ) / 2 = 2 by norm_num] at h
-    refine le_trans (by simpa using h) (mul_le_mul_left ?_ _)
+  · rw [show (4 : ℝ) / 2 = 2 by norm_num] at h₄
+    refine le_trans (by simpa using h₄) (mul_le_mul_left ?_ _)
     exact_mod_cast le_max_right C₂ C₄
 
 /-- The mean square of the stochastic integral of `g (X) - g x₀` is of second order in time. -/
@@ -180,24 +182,29 @@ private theorem eNorm_sq_le_of_eq {G z D n : ℝ} {S : ℝ≥0∞} {M a s : ℝ�
 
 /-- The mean square of the integrand `g (X) - g x₀ - d g x₀ W` of the remainder is of second order
 in time. -/
-private theorem exists_lintegral_integrand_sq_le (hW : IsFilteredPreBrownianReal ℱ W P)
-    (hI : IsItoIntegral ℱ P W H I) (hWc : ∀ᵐ ω ∂P, Continuous (W · ω)) {M C : ℝ≥0}
+private theorem exists_lintegral_integrand_sq_le {M : ℝ≥0}
     (hfL : ∀ x, |f x - f x₀| ≤ L * |x - x₀|) (hgL : ∀ x, |g x - g x₀| ≤ L * |x - x₀|)
     (hgd : ∀ x, |g x - g x₀ - d * (x - x₀)| ≤ M * |x - x₀| ^ 2)
-    (hH : ∀ᵐ q ∂(timeMeasure T).prod P, g (X q.1 q.2) = H q.1 q.2)
-    (hX : ∀ᵐ ω ∂P, ∀ t ≤ T, X t ω = x₀ + (∫ s, f (X s ω) ∂timeMeasure t) + I t ω)
-    (hC : ∀ t ≤ T, ∫⁻ ω, (⨆ s ≤ t, ‖X s ω - x₀‖ₑ) ^ 2 ∂P ≤ C * t ∧
-      ∫⁻ ω, (⨆ s ≤ t, ‖X s ω - x₀‖ₑ) ^ 4 ∂P ≤ C * (t : ℝ≥0∞) ^ 2) :
-    ∃ C' : ℝ≥0, ∀ᵐ s ∂timeMeasure T,
-      ∫⁻ ω, ‖H s ω - g x₀ - d * g x₀ * W s ω‖ₑ ^ 2 ∂P ≤ C' * (s : ℝ≥0∞) ^ 2 := by
-  have : IsProbabilityMeasure P := (hW.hasLaw_eval 0).isProbabilityMeasure
-  have hN : IsItoIntegral ℱ P W (fun t ω ↦ H t ω - g x₀) (fun t ω ↦ I t ω - g x₀ * W t ω) := by
-    simpa [Pi.sub_def, Pi.smul_def] using
-      hI.sub ((IsItoIntegral.one hWc hW.eval_zero_ae_eq_zero).smul (g x₀))
+    (T C : ℝ≥0) :
+    ∃ C' : ℝ≥0, ∀ {Ω : Type*} {mΩ : MeasurableSpace Ω}
+      {ℱ : Filtration ℝ≥0 mΩ} {P : Measure Ω} {W X H I : ℝ≥0 → Ω → ℝ},
+      IsItoIntegral ℱ P W H I → IsFilteredPreBrownianReal ℱ W P →
+      (∀ᵐ ω ∂P, Continuous (W · ω)) →
+      (∀ᵐ q ∂(timeMeasure T).prod P, g (X q.1 q.2) = H q.1 q.2) →
+      (∀ᵐ ω ∂P, ∀ t ≤ T, X t ω = x₀ + (∫ s, f (X s ω) ∂timeMeasure t) + I t ω) →
+      (∀ t ≤ T, ∫⁻ ω, (⨆ s ≤ t, ‖X s ω - x₀‖ₑ) ^ 2 ∂P ≤ C * t ∧
+        ∫⁻ ω, (⨆ s ≤ t, ‖X s ω - x₀‖ₑ) ^ 4 ∂P ≤ C * (t : ℝ≥0∞) ^ 2) →
+      ∀ᵐ s ∂timeMeasure T,
+        ∫⁻ ω, ‖H s ω - g x₀ - d * g x₀ * W s ω‖ₑ ^ 2 ∂P ≤ C' * (s : ℝ≥0∞) ^ 2 := by
   set K₁ : ℝ≥0 := 2 * M ^ 2 + 8 * ‖d‖₊ ^ 2 * T ^ 2 * L ^ 2
   set K₂ : ℝ≥0 := 8 * ‖d‖₊ ^ 2 * (‖f x₀‖₊ ^ 2 + L ^ 2)
   set K₃ : ℝ≥0 := 4 * ‖d‖₊ ^ 2
   refine ⟨K₁ * C + K₂ + K₃ * (L ^ 2 * C), ?_⟩
+  intro Ω mΩ ℱ P W X H I hI hW hWc hH hX hC
+  have : IsProbabilityMeasure P := (hW.hasLaw_eval 0).isProbabilityMeasure
+  have hN : IsItoIntegral ℱ P W (fun t ω ↦ H t ω - g x₀) (fun t ω ↦ I t ω - g x₀ * W t ω) := by
+    simpa [Pi.sub_def, Pi.smul_def] using
+      hI.sub ((IsItoIntegral.one hWc hW.eval_zero_ae_eq_zero).smul (g x₀))
   filter_upwards [ae_mem_Ioc_timeMeasure T, Measure.ae_ae_of_ae_prod hH] with s hs hHs
   calc ∫⁻ ω, ‖H s ω - g x₀ - d * g x₀ * W s ω‖ₑ ^ 2 ∂P
       ≤ ∫⁻ ω, K₁ * (⨆ r ≤ s, ‖X r ω - x₀‖ₑ) ^ 4 + K₂ * (s : ℝ≥0∞) ^ 2 +
@@ -218,7 +225,7 @@ private theorem exists_lintegral_integrand_sq_le (hW : IsFilteredPreBrownianReal
                 refine le_trans ?_ (add_le_add_right (mul_le_mul_right (hle hr.2) _) _)
                 apply eNorm_le_add_mul_eNorm
                 simpa only [coe_nnNorm, Real.norm_eq_abs] using
-                  abs_le_add_mul_abs_sub hfL (le_refl |f x₀|) (X r ω)
+                  norm_le_add_mul_norm_sub (u := f) (hfL (X r ω)) (le_refl ‖f x₀‖)
             _ = _ := by rw [lintegral_const, timeMeasure_univ, mul_comm]
     _ = K₁ * ∫⁻ ω, (⨆ r ≤ s, ‖X r ω - x₀‖ₑ) ^ 4 ∂P + K₂ * (s : ℝ≥0∞) ^ 2 +
           K₃ * ∫⁻ ω, ‖I s ω - g x₀ * W s ω‖ₑ ^ 2 ∂P := by
@@ -262,15 +269,18 @@ private theorem lintegral_drift_sub_sq_le (hfL : ∀ x, |f x - f x₀| ≤ L * |
         ring
 
 /-- The local error bound for a driver with a predictable version `V` of continuous paths. -/
-private theorem exists_lintegral_sq_le_of_isStronglyPredictable {V : ℝ≥0 → Ω → ℝ}
-    (hV : IsFilteredPreBrownianReal ℱ V P) (hVp : IsStronglyPredictable ℱ V)
-    (hVc : ∀ᵐ ω ∂P, Continuous (V · ω)) (hI : IsItoIntegral ℱ P V H I) (hf : Measurable f)
+private theorem exists_lintegral_sq_le_of_isStronglyPredictable (hf : Measurable f)
     (hfL : ∀ x, |f x - f x₀| ≤ L * |x - x₀|) (hgL : ∀ x, |g x - g x₀| ≤ L * |x - x₀|)
     (hgd : (fun x ↦ g x - g x₀ - d * (x - x₀)) =O[𝓝 x₀] fun x ↦ (x - x₀) ^ 2)
-    (hH : ∀ᵐ q ∂(timeMeasure T).prod P, g (X q.1 q.2) = H q.1 q.2)
-    (hX : ∀ᵐ ω ∂P, ∀ t ≤ T, X t ω = x₀ + (∫ s, f (X s ω) ∂timeMeasure t) + I t ω) :
-    ∃ C : ℝ≥0, ∀ h ≤ T, ∫⁻ ω, ‖X h ω - x₀ - f x₀ * h - g x₀ * V h ω -
-      d * g x₀ / 2 * (V h ω ^ 2 - h)‖ₑ ^ 2 ∂P ≤ C * (h : ℝ≥0∞) ^ 3 := by
+    (T : ℝ≥0) :
+    ∃ C : ℝ≥0, ∀ {Ω : Type*} {mΩ : MeasurableSpace Ω}
+      {ℱ : Filtration ℝ≥0 mΩ} {P : Measure Ω} {V X H I : ℝ≥0 → Ω → ℝ},
+      IsFilteredPreBrownianReal ℱ V P → IsStronglyPredictable ℱ V →
+      (∀ᵐ ω ∂P, Continuous (V · ω)) → IsItoIntegral ℱ P V H I →
+      (∀ᵐ q ∂(timeMeasure T).prod P, g (X q.1 q.2) = H q.1 q.2) →
+      (∀ᵐ ω ∂P, ∀ t ≤ T, X t ω = x₀ + (∫ s, f (X s ω) ∂timeMeasure t) + I t ω) →
+      ∀ h ≤ T, ∫⁻ ω, ‖X h ω - x₀ - f x₀ * h - g x₀ * V h ω -
+        d * g x₀ / 2 * (V h ω ^ 2 - h)‖ₑ ^ 2 ∂P ≤ C * (h : ℝ≥0∞) ^ 3 := by
   have htop := IsBigO.top_sub_sub_of_nhds (g := g) (x₀ := x₀) (L := L)
     (φ := d • ContinuousLinearMap.id ℝ ℝ)
     (by simpa only [_root_.smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul,
@@ -279,8 +289,12 @@ private theorem exists_lintegral_sq_le_of_isStronglyPredictable {V : ℝ≥0 →
   have hbound (x : ℝ) : |g x - g x₀ - d * (x - x₀)| ≤ (⟨M, hM0⟩ : ℝ≥0) * |x - x₀| ^ 2 := by
     simpa only [_root_.smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul,
       norm_pow, Real.norm_eq_abs, abs_abs] using isBigOWith_top.1 hM x
-  obtain ⟨C, hC⟩ := exists_lintegral_iSup_sub_pow_le hV hI hfL hgL hH hX
-  obtain ⟨C', hC'⟩ := exists_lintegral_integrand_sq_le hV hI hVc hfL hgL hbound hH hX hC
+  obtain ⟨C, hC⟩ := exists_lintegral_iSup_sub_pow_le hfL hgL T
+  obtain ⟨C', hC'⟩ := exists_lintegral_integrand_sq_le hfL hgL hbound T C
+  refine ⟨2 * (L ^ 2 * C + C'), ?_⟩
+  intro Ω mΩ ℱ P V X H I hV hVp hVc hI hH hX h hh
+  specialize hC hI hV hH hX
+  specialize hC' hI hV hVc hH hX hC
   -- The stochastic part of the error is the Itô integral of `H - g x₀ - d g x₀ V`.
   have hR : IsItoIntegral ℱ P V (fun t ω ↦ H t ω - g x₀ - d * g x₀ * V t ω)
       fun t ω ↦ I t ω - g x₀ * V t ω - d * g x₀ * ((V t ω ^ 2 - t) / 2) := by
@@ -288,7 +302,6 @@ private theorem exists_lintegral_sq_le_of_isStronglyPredictable {V : ℝ≥0 →
     simpa [Pi.sub_def, Pi.smul_def] using
       (hI.sub ((IsItoIntegral.one hVc hV.eval_zero_ae_eq_zero).smul (g x₀))).sub
         (hsq.smul (d * g x₀))
-  refine ⟨2 * (L ^ 2 * C + C'), fun h hh ↦ ?_⟩
   have hRh := (hR.lintegral_eNorm_sq_le hV h).trans (lintegral_timeMeasure_prod_le (k := 2)
     (f := fun s ω ↦ ‖H s ω - g x₀ - d * g x₀ * V s ω‖ₑ ^ 2) (ae_mono (timeMeasure_mono hh) hC'))
   calc _ ≤ ∫⁻ ω, 2 * (‖∫ s, (f (X s ω) - f x₀) ∂timeMeasure h‖ₑ ^ 2 +
@@ -299,7 +312,7 @@ private theorem exists_lintegral_sq_le_of_isStronglyPredictable {V : ℝ≥0 →
         have hint := integrable_comp_timeMeasure_of_eq_integral_add (a := ‖f x₀‖₊)
           (L := L) (c := x₀) hf (fun y ↦ by
             simpa only [coe_nnNorm, Real.norm_eq_abs] using
-              abs_le_add_mul_abs_sub hfL (le_refl |f x₀|) y) hIω.continuousOn
+              norm_le_add_mul_norm_sub (u := f) (hfL y) (le_refl ‖f x₀‖)) hIω.continuousOn
               fun t ht ↦ hω t (ht.trans hh)
         rw [integral_sub hint (integrable_const _), hω h hh, integral_const, Measure.real,
           timeMeasure_univ, ENNReal.coe_toReal, smul_eq_mul]
@@ -321,20 +334,27 @@ to the filtration `ℱ` and let `X` solve `X t = x₀ + ∫₀ᵗ f (X s) ds + �
 the last term being an Itô integral `I` of a predictable process `H` that agrees with `g (X)`
 almost everywhere on `(0, T] × Ω`. Suppose that `f` is measurable, that `f` and `g` satisfy the
 Lipschitz bound `|u x - u x₀| ≤ L |x - x₀|` at `x₀`, and that
-`g x = g x₀ + d (x - x₀) + O((x - x₀) ^ 2)` as `x → x₀`. Then, for a constant `C` and all `h ≤ T`,
+`g x = g x₀ + d (x - x₀) + O((x - x₀) ^ 2)` as `x → x₀`. Then one constant `C` depending only
+on `f, g, x₀, d, L, T` gives, for all `h ≤ T`,
 `E |X h - x₀ - f(x₀) h - g(x₀) W h - d g(x₀) / 2 ((W h) ^ 2 - h)| ^ 2 ≤ C h ^ 3`. -/
 theorem IsItoIntegral.exists_lintegral_itoTaylor_remainder_sq_le
-    (hI : IsItoIntegral ℱ P W H I) (hW : IsFilteredPreBrownianReal ℱ W P) (hf : Measurable f)
+    (hf : Measurable f)
     (hfL : ∀ x, |f x - f x₀| ≤ L * |x - x₀|) (hgL : ∀ x, |g x - g x₀| ≤ L * |x - x₀|)
     (hgd : (fun x ↦ g x - g x₀ - d * (x - x₀)) =O[𝓝 x₀] fun x ↦ (x - x₀) ^ 2)
-    (hH : ∀ᵐ q ∂(timeMeasure T).prod P, g (X q.1 q.2) = H q.1 q.2)
-    (hX : ∀ᵐ ω ∂P, ∀ t ≤ T, X t ω = x₀ + (∫ s, f (X s ω) ∂timeMeasure t) + I t ω) :
-    ∃ C : ℝ≥0, ∀ h ≤ T, ∫⁻ ω, ‖X h ω - x₀ - f x₀ * h - g x₀ * W h ω -
-      d * g x₀ / 2 * (W h ω ^ 2 - h)‖ₑ ^ 2 ∂P ≤ C * (h : ℝ≥0∞) ^ 3 := by
+    (T : ℝ≥0) :
+    ∃ C : ℝ≥0, ∀ {Ω : Type*} {mΩ : MeasurableSpace Ω}
+      {ℱ : Filtration ℝ≥0 mΩ} {P : Measure Ω} {W X H I : ℝ≥0 → Ω → ℝ},
+      IsItoIntegral ℱ P W H I → IsFilteredPreBrownianReal ℱ W P →
+      (∀ᵐ q ∂(timeMeasure T).prod P, g (X q.1 q.2) = H q.1 q.2) →
+      (∀ᵐ ω ∂P, ∀ t ≤ T, X t ω = x₀ + (∫ s, f (X s ω) ∂timeMeasure t) + I t ω) →
+      ∀ h ≤ T, ∫⁻ ω, ‖X h ω - x₀ - f x₀ * h - g x₀ * W h ω -
+        d * g x₀ / 2 * (W h ω ^ 2 - h)‖ₑ ^ 2 ∂P ≤ C * (h : ℝ≥0∞) ^ 3 := by
+  obtain ⟨C, hC⟩ := exists_lintegral_sq_le_of_isStronglyPredictable hf hfL hgL hgd T
+  refine ⟨C, ?_⟩
+  intro Ω mΩ ℱ P W X H I hI hW hH hX h hh
   obtain ⟨V, hVp, hVB, hV, hVW⟩ := hW.exists_isStronglyPredictable_isBrownianReal_ae_eq
-  obtain ⟨C, hC⟩ := exists_lintegral_sq_le_of_isStronglyPredictable hV hVp hVB.cont
-    (hI.congr_integrator fun t ↦ (hVW t).symm) hf hfL hgL hgd hH hX
-  refine ⟨C, fun h hh ↦ (lintegral_congr_ae ?_).trans_le (hC h hh)⟩
+  refine (lintegral_congr_ae ?_).trans_le (hC hV hVp hVB.cont
+    (hI.congr_integrator fun t ↦ (hVW t).symm) hH hX h hh)
   filter_upwards [hVW h] with ω hω
   rw [hω]
 
@@ -343,15 +363,19 @@ relative to the filtration `ℱ`, and let `X` solve
 `X t = x₀ + ∫₀ᵗ f (X s) ds + ∫₀ᵗ g (X s) dW` on `[0, T]`, the last term being an Itô integral `I` of
 a predictable process `H` that agrees with `g (X)` almost everywhere on `(0, T] × Ω`. If `f` and `g`
 are Lipschitz and `g` is `C²` at `x₀`, then the mean-square error of one step of the Milstein scheme
-from `x₀` is at most `C h ^ 3` for all steps `h ≤ T`, with one constant `C`. The bound is stated for
-the lower integral, which is also finite when the square of the error is not measurable, and for the
-Bochner integral. -/
-theorem exists_itoTaylor_local_remainder_bound (hW : IsFilteredPreBrownianReal ℱ W P)
+from `x₀` is at most `C h ^ 3` for all steps `h ≤ T`, with `C` depending only on `f, g, x₀, T`.
+The bound holds for the lower integral even when the square of the error is not measurable,
+and also for the Bochner integral. -/
+theorem exists_itoTaylor_local_remainder_bound
     (hf : ∃ K, LipschitzWith K f) (hg : ∃ K, LipschitzWith K g) (hg₂ : ContDiffAt ℝ 2 g x₀)
-    (hH : uncurry (fun t ω ↦ g (X t ω)) =ᵐ[(timeMeasure T).prod P] uncurry H)
-    (hI : IsItoIntegral ℱ P W H I)
-    (hX : ∀ᵐ ω ∂P, ∀ t ≤ T, X t ω = x₀ + (∫ s, f (X s ω) ∂timeMeasure t) + I t ω) :
-    ∃ C : ℝ≥0, ∀ h ≤ T,
+    (T : ℝ≥0) :
+    ∃ C : ℝ≥0, ∀ {Ω : Type*} {mΩ : MeasurableSpace Ω}
+      {ℱ : Filtration ℝ≥0 mΩ} {P : Measure Ω} {W X H I : ℝ≥0 → Ω → ℝ},
+      IsFilteredPreBrownianReal ℱ W P →
+      (uncurry (fun t ω ↦ g (X t ω)) =ᵐ[(timeMeasure T).prod P] uncurry H) →
+      IsItoIntegral ℱ P W H I →
+      (∀ᵐ ω ∂P, ∀ t ≤ T, X t ω = x₀ + (∫ s, f (X s ω) ∂timeMeasure t) + I t ω) →
+      ∀ h ≤ T,
       ∫⁻ ω, ‖X h ω - milsteinScheme f g h W x₀ 1 ω‖ₑ ^ 2 ∂P ≤ C * (h : ℝ≥0∞) ^ 3 ∧
         ∫ ω, (X h ω - milsteinScheme f g h W x₀ 1 ω) ^ 2 ∂P ≤ C * (h : ℝ) ^ 3 := by
   obtain ⟨Kf, hKf⟩ := hf
@@ -363,20 +387,21 @@ theorem exists_itoTaylor_local_remainder_bound (hW : IsFilteredPreBrownianReal �
     have h := hg₂.isBigO_sub_sub_fderiv.comp_tendsto
       ((continuous_id.prodMk continuous_const).tendsto' x₀ (x₀, x₀) rfl)
     simpa [Function.comp_def, mul_comm] using h
-  obtain ⟨C, hC⟩ := hI.exists_lintegral_itoTaylor_remainder_sq_le hW hKf.continuous.measurable
-    (hL hKf (le_max_left _ _)) (hL hKg (le_max_right _ _)) hgd hH hX
-  have key (h : ℝ≥0) (hh : h ≤ T) :
+  obtain ⟨C, hC⟩ := IsItoIntegral.exists_lintegral_itoTaylor_remainder_sq_le
+    hKf.continuous.measurable (hL hKf (le_max_left _ _)) (hL hKg (le_max_right _ _)) hgd T
+  refine ⟨C, ?_⟩
+  intro Ω mΩ ℱ P W X H I hW hH hI hX h hh
+  have key :
       ∫⁻ ω, ‖X h ω - milsteinScheme f g h W x₀ 1 ω‖ₑ ^ 2 ∂P ≤ C * (h : ℝ≥0∞) ^ 3 := by
-    refine (lintegral_congr_ae ?_).trans_le (hC h hh)
+    refine (lintegral_congr_ae ?_).trans_le (hC hI hW hH hX h hh)
     filter_upwards [hW.eval_zero_ae_eq_zero] with ω hω
     have hω' : W 0 ω = 0 := hω
     congr 2
-    rw [milsteinScheme_succ, milsteinScheme_zero]
-    simp only [zero_add, Nat.cast_one, one_mul, Nat.cast_zero, zero_mul, hω', sub_zero]
+    rw [milsteinScheme_one, hω', sub_zero]
     ring
-  refine ⟨C, fun h hh ↦ ⟨key h hh, ?_⟩⟩
+  refine ⟨key, ?_⟩
   refine (Real.le_norm_self _).trans ((norm_integral_le_lintegral_norm _).trans ?_)
-  refine (ENNReal.toReal_mono (by finiteness) (le_trans (le_of_eq ?_) (key h hh))).trans_eq
+  refine (ENNReal.toReal_mono (by finiteness) (le_trans (le_of_eq ?_) key)).trans_eq
     (by simp)
   simp only [ofReal_norm, eNorm_pow]
 
