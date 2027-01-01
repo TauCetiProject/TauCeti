@@ -240,8 +240,9 @@ theorem cartanPProjection_eq_projection :
   rw [two_smul_cartanPProjection]
   linear_combination (norm := module) -hk
 
+-- High priority, so that `simp` tries this before unfolding membership with `mem_cartanP`.
 /-- The projection onto `𝔭` takes values in `𝔭`. -/
-@[simp]
+@[simp high]
 theorem cartanPProjection_mem_cartanP (x : L) : θ.cartanPProjection h2 hθ x ∈ θ.cartanP := by
   rw [cartanPProjection_eq_projection]
   exact Submodule.projection_apply_mem _ x

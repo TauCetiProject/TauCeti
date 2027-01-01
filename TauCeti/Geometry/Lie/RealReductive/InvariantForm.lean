@@ -195,8 +195,8 @@ Cartan datum. It exists because `B` is positive definite on `𝔭`. -/
 def orthogonalProjectionOnto : LeftInvariantDerivation I G →ₗ[ℝ] 𝔞 :=
   𝔞.projectionOnto (D.form.orthogonal 𝔞) (D.isCompl_orthogonal_form h𝔞)
 
-/-- `TauCeti.Lie.ReductiveCartanDatum.orthogonalProjectionOnto` is `Submodule.projectionOnto` for the
-decomposition of `𝔤` into `𝔞` and its orthogonal. -/
+/-- `TauCeti.Lie.ReductiveCartanDatum.orthogonalProjectionOnto` is `Submodule.projectionOnto` for
+the decomposition of `𝔤` into `𝔞` and its orthogonal. -/
 theorem orthogonalProjectionOnto_def :
     D.orthogonalProjectionOnto h𝔞 =
       𝔞.projectionOnto (D.form.orthogonal 𝔞) (D.isCompl_orthogonal_form h𝔞) :=
