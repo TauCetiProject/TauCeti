@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SemidirectProduct.Points
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.Conjugation.Coaction
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Conjugation.Tuple
 public import TauCeti.RingTheory.PiTensorProduct.Equiv
 import Mathlib.RingTheory.Spectrum.Maximal.Localization
 import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SemidirectProduct.LocallyConstant
+import TauCeti.GroupTheory.SemidirectProduct
 import TauCeti.RingTheory.Idempotents.Connected.Spectrum
 
 /-!
@@ -34,6 +36,8 @@ each point of `J` comes from a pair.
 * `TauCeti.ConstantGroup.tupleEval_semidirectPoint`: the value of a function at a tuple of pairs.
 * `TauCeti.ConstantGroup.mem_tupleInvariantsAlong_coordinateInl_iff`: the invariance of a function
   on `Jⁿ` can be tested on tuples of pairs.
+* `MonoidHom.tprod_semidirectProductAlgEquiv_symm_single_mem_tupleInvariantsAlong`: the
+  invariance of a conjugation-invariant function on `Spec H`, extended by zero to `J`.
 -/
 
 public section
@@ -120,6 +124,47 @@ theorem mem_tupleInvariantsAlong_coordinateInl_iff :
   · -- A commutative semiring that is an algebra over the ring `R` is a ring.
     let _ : CommRing S := (algebraMap R S).commSemiringToCommRing
     exact tupleEval_conj_of_forall ρ hf g x
+
+/-- A conjugation-invariant function `f` on the normal factor, extended by zero to the other
+components, is invariant under conjugation by the normal factor. -/
+theorem _root_.MonoidHom.tprod_semidirectProductAlgEquiv_symm_single_mem_tupleInvariantsAlong
+    [DecidableEq Q] {f : H} (hf : f ∈ conjugationInvariants R H) :
+    (tprod R fun _ : Fin 1 ↦ (semidirectProductAlgEquiv ρ).symm (Pi.single 1 f)) ∈
+      (action ρ).coordinateInl.hom.tupleInvariantsAlong (Fin 1) := by
+  refine (mem_tupleInvariantsAlong_coordinateInl_iff ρ).mpr fun A _ _ g x ↦ ?_
+  simp only [tupleEval_tprod, Fin.prod_univ_one, ofConv_semidirectPoint_apply,
+    AlgEquiv.apply_symm_apply, SemidirectProduct.conj_inl_left, SemidirectProduct.conj_inl_right]
+  obtain hx | hx := eq_or_ne (x 0).right 1
+  · simp only [hx, Pi.single_eq_same, map_one, MulAut.one_apply]
+    exact conjugationInvariants_apply_conj hf g _
+  · simp only [Pi.single_eq_of_ne hx, map_zero]
+
+variable {A : Type u} [CommRing A] [Algebra R A]
+
+/-- At each point `y` of `Spec H ⋊ Q_R`, conjugation by the normal factor does not change the value
+of a conjugation-invariant function `f` on the normal factor, extended by zero. -/
+theorem _root_.MonoidHom.ofConv_conj_semidirectProductAlgEquiv_symm_single_of_mem
+    [DecidableEq Q] {f : H} (hf : f ∈ conjugationInvariants R H) (h : WithConv (H →ₐ[R] A))
+    (y : WithConv ((action ρ).coordinateHopfAlgebra →ₐ[R] A)) :
+    (BialgHom.mapDomain (action ρ).coordinateInl.hom h * y *
+        (BialgHom.mapDomain (action ρ).coordinateInl.hom h)⁻¹).ofConv
+          ((semidirectProductAlgEquiv ρ).symm (Pi.single 1 f)) =
+      y.ofConv ((semidirectProductAlgEquiv ρ).symm (Pi.single 1 f)) := by
+  simpa only [tupleEval_tprod, Fin.prod_univ_one] using tupleEval_conj_mapDomain
+    (ρ.tprod_semidirectProductAlgEquiv_symm_single_mem_tupleInvariantsAlong hf) h fun _ ↦ y
+
+/-- If `H` is cocommutative, conjugation by the normal factor does not change the value of any
+function `f` on the normal factor, extended by zero to the other components. -/
+@[simp↓]
+theorem _root_.MonoidHom.ofConv_conj_semidirectProductAlgEquiv_symm_single
+    [DecidableEq Q] [Coalgebra.IsCocomm R H] (h : WithConv (H →ₐ[R] A))
+    (y : WithConv ((action ρ).coordinateHopfAlgebra →ₐ[R] A)) (f : H) :
+    (BialgHom.mapDomain (action ρ).coordinateInl.hom h * y *
+        (BialgHom.mapDomain (action ρ).coordinateInl.hom h)⁻¹).ofConv
+          ((semidirectProductAlgEquiv ρ).symm (Pi.single 1 f)) =
+      y.ofConv ((semidirectProductAlgEquiv ρ).symm (Pi.single 1 f)) :=
+  ρ.ofConv_conj_semidirectProductAlgEquiv_symm_single_of_mem
+    (by rw [conjugationInvariants_eq_classFunctions, classFunctions_eq_top]; trivial) h y
 
 end Invariance
 
