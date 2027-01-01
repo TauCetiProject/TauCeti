@@ -1,0 +1,518 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Topology.KTheory.Relative.LongExact
+
+import TauCeti.Algebra.Exact.Ladder
+import TauCeti.Topology.KTheory.Clutching
+import TauCeti.Topology.KTheory.Relative.Excision
+
+/-!
+# The Mayer–Vietoris sequence of relative topological `K`-theory
+
+Let a compact Hausdorff space `X` be the union of closed subspaces `A` and `B`, and let `Z` be a
+closed subspace of `X`. Write `K⁻ⁿ(S, Z)` for the relative group of the pair `(S, S ∩ Z)`, for
+`S ⊆ X`. This file constructs, for real and complex bundles, the relative Mayer–Vietoris sequence
+
+```text
+⋯ ──▶ K⁻⁽ⁿ⁺¹⁾(A, Z) × K⁻⁽ⁿ⁺¹⁾(B, Z) ──▶ K⁻⁽ⁿ⁺¹⁾(A ∩ B, Z)
+  ──∂──▶ K⁻ⁿ(X, Z) ──▶ K⁻ⁿ(A, Z) × K⁻ⁿ(B, Z) ──▶ K⁻ⁿ(A ∩ B, Z)
+```
+
+and proves that it is exact at its three middle terms for every `n`, and that the connecting map `∂`
+is natural. The map to the product is the pair of restrictions, and the map to `K⁻ⁿ(A ∩ B, Z)` sends
+`(a, b)` to `a|_{A ∩ B} - b|_{A ∩ B}`. For `Z = ∅` this is the absolute sequence, and for a point
+`Z = {x₀}` of `A ∩ B` the sequence of reduced groups.
+
+The connecting map is `K⁻⁽ⁿ⁺¹⁾(A ∩ B, Z) → K⁻ⁿ(A, B ∪ Z) ≅ K⁻ⁿ(X, B ∪ Z) → K⁻ⁿ(X, Z)`: the
+connecting map of the triple `(A, A ∩ (B ∪ Z), A ∩ Z)`, whose source is identified by excision,
+followed by the excision isomorphism of the cover and restriction to a smaller subspace. So the sign
+of `∂` is that of `TauCeti.RelativeTopologicalKNeg.connecting` for the triple
+`(A, A ∩ (B ∪ Z), A ∩ Z)`.
+
+Away from the end of the sequence, exactness is the Barratt–Whitehead lemma for the map from the
+long exact sequence of `(X, B ∪ Z, Z)` to that of `(A, A ∩ (B ∪ Z), A ∩ Z)`. At the end of the
+sequence, exactness at `K⁻⁰(A, Z) × K⁻⁰(B, Z)` is proved by gluing instead, as the long exact
+sequences stop there: bundles on `A` and `B` that are stably isomorphic on `A ∩ B` are, after adding
+trivial bundles, restricted from `X`. This gives the absolute sequence, the reduced sequence follows
+by splitting off the base point, and the relative one by collapsing `Z` to a point.
+
+## Main definitions
+
+* `TauCeti.RelativeTopologicalKNeg.mayerVietorisSub`: the difference of the restrictions to `A ∩ B`.
+* `TauCeti.RelativeTopologicalKNeg.mayerVietorisConnecting`: the connecting map.
+
+## Main results
+
+* `TauCeti.RelativeTopologicalKNeg.exact_prod_mayerVietorisSub`,
+  `TauCeti.RelativeTopologicalKNeg.exact_mayerVietorisSub_mayerVietorisConnecting`,
+  `TauCeti.RelativeTopologicalKNeg.exact_mayerVietorisConnecting_prod`: the sequence is exact.
+* `TauCeti.RelativeTopologicalKNeg.mayerVietorisConnecting_pullback`: the connecting map in terms of
+  the connecting map of a triple.
+* `TauCeti.RelativeTopologicalKNeg.mayerVietorisConnecting_naturality`: naturality.
+* `TauCeti.RelativeTopologicalKZero.exact_pullback_prod_pullback_sub`: the end of the sequence, for
+  the relative groups `K(X, Z)`.
+
+## References
+
+* A. Hatcher, *Vector Bundles and K-Theory*, version 2.2 (2017), §2.2.
+* M. Karoubi, *K-Theory: An Introduction*, Grundlehren **226**, Springer (1978), Chapter II, §4.
+* M. G. Barratt and J. H. C. Whitehead, *The first nonvanishing group of an `(n+1)`-ad*,
+  Proc. London Math. Soc. (3) 6 (1956), 417–439.
+-/
+
+public section
+
+open CategoryTheory Topology
+
+namespace TauCeti
+
+universe u u' v
+
+variable {𝕜 : Type v} [RCLike 𝕜] {X : Type u} [TopologicalSpace X] [CompactSpace X] [T2Space X]
+  {A B Z : Set X}
+
+namespace RelativeTopologicalKZero
+
+omit [CompactSpace X] [T2Space X] in
+/-- A point is a retract, so the reduced group of a based space embeds in its `K⁰`. -/
+private theorem toTopologicalKZero_injective_of_mem {S : Set X} {x₀ : X} (hx : x₀ ∈ S) :
+    Function.Injective (toTopologicalKZero 𝕜 S (Subtype.val ⁻¹' {x₀})) :=
+  toTopologicalKZero_injective_of_retraction (.const _ ⟨⟨x₀, hx⟩, rfl⟩)
+    (ContinuousMap.ext fun y ↦ Subtype.ext (Subtype.ext y.property.symm))
+
+/-- Relative to a point of `A ∩ B`, classes on `A` and `B` that agree on `A ∩ B` come from `X`. -/
+private theorem exists_of_eq_of_mem (hA : IsClosed A) (hB : IsClosed B)
+    (h : A ∪ B = Set.univ) {x₀ : X} (hxA : x₀ ∈ A) (hxB : x₀ ∈ B)
+    {a : RelativeTopologicalKZero 𝕜 A (Subtype.val ⁻¹' {x₀})}
+    {b : RelativeTopologicalKZero 𝕜 B (Subtype.val ⁻¹' {x₀})}
+    (hab : pullback 𝕜 (Y := Subtype.val ⁻¹' {x₀})
+      (.inclusion Set.inter_subset_left : C(↥(A ∩ B), A)) (fun _ h ↦ h) a =
+      pullback 𝕜 (.inclusion Set.inter_subset_right) (fun _ h ↦ h) b) :
+    ∃ c : RelativeTopologicalKZero 𝕜 X {x₀},
+      pullback 𝕜 (.subtypeVal A) (Set.mapsTo_preimage _ _) c = a ∧
+      pullback 𝕜 (.subtypeVal B) (Set.mapsTo_preimage _ _) c = b := by
+  have hab' := ((toTopologicalKZero_pullback _ _ a).symm.trans
+    (congrArg (toTopologicalKZero 𝕜 _ _) hab)).trans (toTopologicalKZero_pullback _ _ b)
+  obtain ⟨c, hc⟩ := (TopologicalKZero.exact_pullback_prod_pullback_sub_of_union_eq_univ hA hB h
+    (toTopologicalKZero 𝕜 _ _ a, toTopologicalKZero 𝕜 _ _ b)).1 (sub_eq_zero.2 hab')
+  have hcA : TopologicalKZero.pullback 𝕜 (.subtypeVal A) c = toTopologicalKZero 𝕜 _ _ a :=
+    congrArg Prod.fst hc
+  have hcB : TopologicalKZero.pullback 𝕜 (.subtypeVal B) c = toTopologicalKZero 𝕜 _ _ b :=
+    congrArg Prod.snd hc
+  -- The restriction of `c` to `x₀` factors through `A`, where it vanishes.
+  have hc : TopologicalKZero.pullback 𝕜 (.subtypeVal {x₀}) c = 0 := by
+    let k : C(({x₀} : Set X), ↥(Subtype.val ⁻¹' {x₀} : Set A)) :=
+      .const _ ⟨⟨x₀, hxA⟩, rfl⟩
+    have hk : (ContinuousMap.subtypeVal A).comp ((ContinuousMap.subtypeVal _).comp k) =
+        .subtypeVal {x₀} := ContinuousMap.ext fun x ↦ x.property.symm
+    rw [← hk, ← TopologicalKZero.pullback_pullback, hcA, ← TopologicalKZero.pullback_pullback,
+      topologicalKZeroPullback_subtypeVal_toTopologicalKZero_eq_zero, map_zero]
+  obtain ⟨z, rfl⟩ := (exact_toTopologicalKZero_topologicalKZeroPullback c).1 hc
+  exact ⟨z, toTopologicalKZero_injective_of_mem hxA ((toTopologicalKZero_pullback _ _ z).trans hcA),
+    toTopologicalKZero_injective_of_mem hxB ((toTopologicalKZero_pullback _ _ z).trans hcB)⟩
+
+omit [CompactSpace X] [T2Space X] in
+/-- Let `q : X → W` collapse `Z` to the point `w`. Pullback along the restriction `S → S'` of `q` to
+a subset `S` and its image `S'`, to which `w` may be added, is an isomorphism of relative groups. -/
+private theorem pullback_restrict_bijective {W : Type u} [TopologicalSpace W] [CompactSpace W]
+    [T2Space W] [T2Space X] {q : C(X, W)} {w : W} (hq : Set.MapsTo q Z {w})
+    (hbij : Set.BijOn q Zᶜ {w}ᶜ) {S : Set X} {S' : Set W} [CompactSpace S] (hS' : IsClosed S')
+    (hS : Set.MapsTo q S S') (hsurj : S' ⊆ insert w (q '' S)) :
+    Function.Bijective (pullback 𝕜 (Y := Subtype.val ⁻¹' Z) (Y' := Subtype.val ⁻¹' {w})
+      (⟨hS.restrict, q.continuous.restrict hS⟩ : C(S, S')) fun _ h ↦ hq h) := by
+  have : CompactSpace S' := isCompact_iff_compactSpace.1 hS'.isCompact
+  refine pullback_bijective_of_bijOn _ _ (isClosed_singleton.preimage continuous_subtypeVal)
+    ⟨fun x hx ↦ hbij.mapsTo hx, fun x hx y hy hxy ↦
+      Subtype.ext (hbij.injOn hx hy (congrArg Subtype.val hxy)), fun y hy ↦ ?_⟩
+  obtain ⟨x, hx, hxy⟩ := (hsurj y.property).resolve_left hy
+  exact ⟨⟨x, hx⟩, fun hxZ ↦ hy (hxy.symm.trans (hq hxZ)), Subtype.ext hxy⟩
+
+/-- A closed subspace of a compact Hausdorff space can be collapsed to a point, which is a new point
+if the subspace is empty. -/
+private theorem exists_collapse (hZ : IsClosed Z) : ∃ (W : Type u) (_ : TopologicalSpace W)
+    (_ : CompactSpace W) (_ : T2Space W) (w : W) (q : C(X, W)),
+    Set.MapsTo q Z {w} ∧ Set.BijOn q Zᶜ {w}ᶜ :=
+  let P := TopPair.ofSubset (X := .of X) Z
+  -- The ambient space of `P` is `X` only after unfolding, which instance search does not do.
+  have : CompactSpace P.fst := ‹CompactSpace X›
+  ⟨P.ordinaryPairQuotient, inferInstance, inferInstance, hZ.t2Space_ordinaryPairQuotient,
+    P.ordinaryPairQuotientBasepoint, P.ordinaryPairQuotientπ.hom,
+    TopPair.mapsTo_ordinaryPairQuotientπ_ofSubset (X := .of X) Z,
+    TopPair.bijOn_ordinaryPairQuotientπ_ofSubset (X := .of X) Z⟩
+
+omit [TopologicalSpace X] [CompactSpace X] [T2Space X] in
+/-- The images of `A` and `B` under a map that collapses `Z` to `w` meet, apart from `w`, in the
+image of `A ∩ B`. -/
+private theorem insert_image_inter_insert_image_subset {W : Type*} {q : X → W} {w : W}
+    (hq : Set.MapsTo q Z {w}) (hinj : Set.InjOn q Zᶜ) :
+    insert w (q '' A) ∩ insert w (q '' B) ⊆ insert w (q '' (A ∩ B)) := by
+  rintro _ ⟨rfl | ⟨x, hx, rfl⟩, hy⟩
+  · exact .inl rfl
+  by_cases hw : q x = w
+  · exact .inl hw
+  obtain ⟨y, hy, hyx⟩ := hy.resolve_left hw
+  have hxZ : x ∉ Z := fun hx ↦ hw (hq hx)
+  have hyZ : y ∉ Z := fun hy ↦ hw (hyx ▸ hq hy)
+  exact .inr ⟨x, ⟨hx, hinj hyZ hxZ hyx ▸ hy⟩, rfl⟩
+
+/-- Relative to a closed subspace `Z`, classes on `A` and `B` that agree on `A ∩ B` come from
+`X`. -/
+private theorem exists_of_eq (hA : IsClosed A) (hB : IsClosed B)
+    (h : A ∪ B = Set.univ) (hZ : IsClosed Z)
+    {a : RelativeTopologicalKZero 𝕜 A (Subtype.val ⁻¹' Z)}
+    {b : RelativeTopologicalKZero 𝕜 B (Subtype.val ⁻¹' Z)}
+    (hab : pullback 𝕜 (Y := Subtype.val ⁻¹' Z)
+      (.inclusion Set.inter_subset_left : C(↥(A ∩ B), A)) (fun _ h ↦ h) a =
+      pullback 𝕜 (.inclusion Set.inter_subset_right) (fun _ h ↦ h) b) :
+    ∃ c : RelativeTopologicalKZero 𝕜 X Z,
+      pullback 𝕜 (.subtypeVal A) (Set.mapsTo_preimage _ _) c = a ∧
+      pullback 𝕜 (.subtypeVal B) (Set.mapsTo_preimage _ _) c = b := by
+  have : CompactSpace A := isCompact_iff_compactSpace.1 hA.isCompact
+  have : CompactSpace B := isCompact_iff_compactSpace.1 hB.isCompact
+  have : CompactSpace ↥(A ∩ B) := isCompact_iff_compactSpace.1 (hA.inter hB).isCompact
+  -- Collapse `Z` to a point, which is added to the images of `A` and `B`.
+  obtain ⟨W, _, _, _, w, q, hq, hbij⟩ := exists_collapse hZ
+  have hS (S : Set X) (hS : IsClosed S) : IsClosed (insert w (q '' S)) :=
+    (hS.isCompact.image q.continuous).isClosed.insert w
+  have hm (S : Set X) : Set.MapsTo q S (insert w (q '' S)) := fun x hx ↦ .inr ⟨x, hx, rfl⟩
+  have hunion : insert w (q '' A) ∪ insert w (q '' B) = Set.univ := Set.eq_univ_of_forall fun y ↦ by
+    by_cases hy : y = w
+    · exact .inl (.inl hy)
+    obtain ⟨x, -, rfl⟩ := hbij.surjOn hy
+    exact (h.superset (Set.mem_univ x)).imp (hm A ·) (hm B ·)
+  obtain ⟨a, rfl⟩ := (pullback_restrict_bijective hq hbij (hS A hA) (hm A) subset_rfl).2 a
+  obtain ⟨b, rfl⟩ := (pullback_restrict_bijective hq hbij (hS B hB) (hm B) subset_rfl).2 b
+  have hab' := (pullback_restrict_bijective (𝕜 := 𝕜) hq hbij ((hS A hA).inter (hS B hB))
+    ((hm A).inter_inter (hm B))
+      (insert_image_inter_insert_image_subset hq hbij.injOn)).1
+  obtain ⟨c, rfl, rfl⟩ := exists_of_eq_of_mem (hS A hA) (hS B hB) hunion (.inl rfl) (.inl rfl)
+    (a := a) (b := b) <| hab' <| by
+      refine Eq.trans ?_ (hab.trans ?_)
+      · exact pullback_pullback_congr _ _ _ _ (fun _ ↦ by rfl) a
+      · exact pullback_pullback_congr _ _ _ _ (fun _ ↦ by rfl) b
+  refine ⟨pullback 𝕜 q hq c, ?_, ?_⟩
+  · exact pullback_pullback_congr _ _ _ _ (fun _ ↦ by rfl) c
+  · exact pullback_pullback_congr _ _ _ _ (fun _ ↦ by rfl) c
+
+/-- **The relative Mayer–Vietoris sequence in degree zero.** Let a compact Hausdorff space `X` be
+the union of closed subspaces `A` and `B`, and let `Z` be a closed subspace. Then
+`K(X, Z) → K(A, A ∩ Z) × K(B, B ∩ Z) → K(A ∩ B, A ∩ B ∩ Z)` is exact. -/
+theorem exact_pullback_prod_pullback_sub (hA : IsClosed A) (hB : IsClosed B)
+    (h : A ∪ B = Set.univ) (hZ : IsClosed Z) :
+    Function.Exact
+      ((pullback 𝕜 (.subtypeVal A) (Set.mapsTo_preimage Subtype.val Z)).prod
+        (pullback 𝕜 (.subtypeVal B) (Set.mapsTo_preimage Subtype.val Z)))
+      ((pullback 𝕜 (Y := Subtype.val ⁻¹' Z) (Y' := Subtype.val ⁻¹' Z)
+          (.inclusion Set.inter_subset_left : C(↥(A ∩ B), A)) fun _ h ↦ h).comp
+            (AddMonoidHom.fst _ (RelativeTopologicalKZero 𝕜 B (Subtype.val ⁻¹' Z))) -
+        (pullback 𝕜 (Y := Subtype.val ⁻¹' Z) (Y' := Subtype.val ⁻¹' Z)
+          (.inclusion Set.inter_subset_right : C(↥(A ∩ B), B)) fun _ h ↦ h).comp
+            (AddMonoidHom.snd (RelativeTopologicalKZero 𝕜 A (Subtype.val ⁻¹' Z)) _)) := by
+  rintro ⟨a, b⟩
+  refine ⟨fun hab ↦ ?_, ?_⟩
+  · obtain ⟨c, rfl, rfl⟩ := exists_of_eq hA hB h hZ (sub_eq_zero.1 hab)
+    exact ⟨c, rfl⟩
+  · rintro ⟨c, hc⟩
+    obtain ⟨rfl, rfl⟩ := Prod.ext_iff.1 hc
+    refine sub_eq_zero.2 ?_
+    exact pullback_pullback_congr _ _ _ _ (fun _ ↦ by rfl) c
+
+end RelativeTopologicalKZero
+
+namespace RelativeTopologicalKNeg
+
+open RelativeTopologicalKZero
+
+/-- The inclusion of `A ∩ B` in the subset `A ∩ (B ∪ Z)` of `A`. -/
+private def interInclusion (A B Z : Set X) :
+    C(↥(A ∩ B), ↥(Subtype.val ⁻¹' (B ∪ Z) : Set A)) :=
+  ⟨fun x ↦ ⟨⟨x, x.property.1⟩, .inl x.property.2⟩, by fun_prop⟩
+
+omit [CompactSpace X] [T2Space X] in
+/-- Excision data for `(A ∩ B, Z) → (A ∩ (B ∪ Z), Z)`. -/
+private theorem bijOn_interInclusion : Set.BijOn (interInclusion A B Z) (Subtype.val ⁻¹' Z)ᶜ
+    (Subtype.val ⁻¹' (Subtype.val ⁻¹' Z))ᶜ :=
+  ⟨fun _ h ↦ h, fun _ _ _ _ h ↦ Subtype.ext (congrArg (fun x ↦ x.val.val) h),
+    fun x hx ↦ ⟨⟨x, x.val.property, x.property.resolve_right hx⟩, hx, rfl⟩⟩
+
+omit [CompactSpace X] [T2Space X] in
+/-- Excision data for `(B, Z) → (B ∪ Z, Z)`. -/
+private theorem bijOn_inclusion_union : Set.BijOn
+    (ContinuousMap.inclusion (Set.subset_union_left : B ⊆ B ∪ Z)) (Subtype.val ⁻¹' Z)ᶜ
+      (Subtype.val ⁻¹' Z)ᶜ :=
+  ⟨fun _ h ↦ h, (Set.inclusion_injective (Set.subset_union_left : B ⊆ B ∪ Z)).injOn,
+    fun x hx ↦ ⟨⟨x, x.property.resolve_right hx⟩, hx, rfl⟩⟩
+
+omit [CompactSpace X] [T2Space X] in
+/-- Excision data for `(A, B ∪ Z) → (X, B ∪ Z)`. -/
+private theorem bijOn_subtypeVal_union (h : A ∪ B = Set.univ) :
+    Set.BijOn (ContinuousMap.subtypeVal A) (Subtype.val ⁻¹' (B ∪ Z))ᶜ (B ∪ Z)ᶜ :=
+  ⟨fun _ h ↦ h, Subtype.val_injective.injOn, fun x hx ↦
+    ⟨⟨x, (h.superset (Set.mem_univ x)).resolve_right fun hB ↦ hx (.inl hB)⟩, hx, rfl⟩⟩
+
+variable (𝕜) in
+/-- The excision isomorphism `K⁻ⁿ(X, B ∪ Z) ≃+ K⁻ⁿ(A, A ∩ (B ∪ Z))` of a closed cover. -/
+private noncomputable def coverExcision (n : ℕ) (hA : IsClosed A) (hB : IsClosed B)
+    (h : A ∪ B = Set.univ) (hZ : IsClosed Z) :
+    RelativeTopologicalKNeg 𝕜 n X (B ∪ Z) ≃+
+      RelativeTopologicalKNeg 𝕜 n A (Subtype.val ⁻¹' (B ∪ Z)) :=
+  have : CompactSpace A := isCompact_iff_compactSpace.1 hA.isCompact
+  excisionAddEquiv 𝕜 n (.subtypeVal A) (Set.mapsTo_preimage _ _) (hB.union hZ)
+    (bijOn_subtypeVal_union h)
+
+/-- The connecting map of the triple `(A, A ∩ (B ∪ Z), A ∩ Z)`, as a map
+`K⁻⁽ⁿ⁺¹⁾(A ∩ B, Z) → K⁻ⁿ(A, B ∪ Z)`. -/
+private noncomputable def connectingInter (n : ℕ) (hA : IsClosed A) (hB : IsClosed B)
+    (hZ : IsClosed Z) :
+    RelativeTopologicalKNeg 𝕜 (n + 1) ↥(A ∩ B) (Subtype.val ⁻¹' Z) →+
+      RelativeTopologicalKNeg 𝕜 n A (Subtype.val ⁻¹' (B ∪ Z)) :=
+  have : CompactSpace A := isCompact_iff_compactSpace.1 hA.isCompact
+  have : CompactSpace ↥(A ∩ B) := isCompact_iff_compactSpace.1 (hA.inter hB).isCompact
+  connectingOfBijOn n ((hB.union hZ).preimage continuous_subtypeVal)
+    (hZ.preimage continuous_subtypeVal) (Set.preimage_mono Set.subset_union_right)
+    (interInclusion A B Z) (fun _ h ↦ h) bijOn_interInclusion
+
+private theorem coverExcision_apply (n : ℕ) (hA : IsClosed A) (hB : IsClosed B)
+    (h : A ∪ B = Set.univ) (hZ : IsClosed Z) (z : RelativeTopologicalKNeg 𝕜 n X (B ∪ Z)) :
+    coverExcision 𝕜 n hA hB h hZ z =
+      pullback 𝕜 n (.subtypeVal A) (Set.mapsTo_preimage Subtype.val (B ∪ Z)) z := by
+  have : CompactSpace A := isCompact_iff_compactSpace.1 hA.isCompact
+  exact excisionAddEquiv_apply _ _ _ _ _ z
+
+/-- The excision isomorphism of a closed cover is compatible with passing to the subspace `Z`. -/
+private theorem pullback_comp_mapOfSubset_eq (n : ℕ) (hA : IsClosed A) (hB : IsClosed B)
+    (h : A ∪ B = Set.univ) (hZ : IsClosed Z) :
+    (pullback 𝕜 n (.subtypeVal A) (Set.mapsTo_preimage Subtype.val Z)).comp
+        (mapOfSubset 𝕜 (relativeCubeBoundary_mono Set.subset_union_right)) =
+      (mapOfSubset 𝕜 (relativeCubeBoundary_mono (Set.preimage_mono Set.subset_union_right))).comp
+        (coverExcision 𝕜 n hA hB h hZ).toAddMonoidHom := by
+  ext z
+  rw [AddMonoidHom.comp_apply, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom,
+    coverExcision_apply]
+  exact (pullback_mapOfSubset 𝕜 n Set.subset_union_right (.subtypeVal A) _ z).trans
+    (mapOfSubset_pullback 𝕜 n (Set.preimage_mono Set.subset_union_right)
+      (.subtypeVal A) (Set.mapsTo_preimage _ _) z).symm
+
+variable (𝕜 A B Z) in
+/-- The map `K⁻ⁿ(A, A ∩ Z) × K⁻ⁿ(B, B ∩ Z) → K⁻ⁿ(A ∩ B, A ∩ B ∩ Z)` of the Mayer–Vietoris sequence:
+the difference `a|_{A ∩ B} - b|_{A ∩ B}` of the restrictions. -/
+noncomputable def mayerVietorisSub (n : ℕ) :
+    RelativeTopologicalKNeg 𝕜 n A (Subtype.val ⁻¹' Z) ×
+        RelativeTopologicalKNeg 𝕜 n B (Subtype.val ⁻¹' Z) →+
+      RelativeTopologicalKNeg 𝕜 n ↥(A ∩ B) (Subtype.val ⁻¹' Z) :=
+  (pullback 𝕜 n (.inclusion Set.inter_subset_left) fun _ h ↦ h).comp (AddMonoidHom.fst _ _) -
+    (pullback 𝕜 n (.inclusion Set.inter_subset_right) fun _ h ↦ h).comp (AddMonoidHom.snd _ _)
+
+omit [CompactSpace X] [T2Space X] in
+@[simp]
+theorem mayerVietorisSub_apply (n : ℕ) (z : RelativeTopologicalKNeg 𝕜 n A (Subtype.val ⁻¹' Z) ×
+    RelativeTopologicalKNeg 𝕜 n B (Subtype.val ⁻¹' Z)) :
+    mayerVietorisSub 𝕜 A B Z n z =
+      pullback 𝕜 n (.inclusion Set.inter_subset_left) (fun _ h ↦ h) z.1 -
+        pullback 𝕜 n (.inclusion Set.inter_subset_right) (fun _ h ↦ h) z.2 := (rfl)
+
+/-- **The connecting map of the Mayer–Vietoris sequence**,
+`K⁻⁽ⁿ⁺¹⁾(A ∩ B, A ∩ B ∩ Z) → K⁻ⁿ(X, Z)`, for a compact Hausdorff space `X` that is the union of
+closed subspaces `A` and `B`. It is the connecting map of the triple `(A, A ∩ (B ∪ Z), A ∩ Z)`,
+followed by the excision isomorphism `K⁻ⁿ(A, A ∩ (B ∪ Z)) ≅ K⁻ⁿ(X, B ∪ Z)` and by restriction to
+`(X, Z)`; see
+`TauCeti.RelativeTopologicalKNeg.mayerVietorisConnecting_pullback`. -/
+noncomputable def mayerVietorisConnecting (n : ℕ) (hA : IsClosed A) (hB : IsClosed B)
+    (h : A ∪ B = Set.univ) (hZ : IsClosed Z) :
+    RelativeTopologicalKNeg 𝕜 (n + 1) ↥(A ∩ B) (Subtype.val ⁻¹' Z) →+
+      RelativeTopologicalKNeg 𝕜 n X Z :=
+  (mapOfSubset 𝕜 (relativeCubeBoundary_mono Set.subset_union_right)).comp
+    ((coverExcision 𝕜 n hA hB h hZ).symm.toAddMonoidHom.comp (connectingInter n hA hB hZ))
+
+/-- Naturality of the connecting map for the inclusion of the triple `(A, A ∩ (B ∪ Z), A ∩ Z)` in
+`(X, B ∪ Z, Z)`. -/
+private theorem connectingInter_pullback [CompactSpace B] (n : ℕ) (hA : IsClosed A)
+    (hB : IsClosed B) (h : A ∪ B = Set.univ) (hZ : IsClosed Z)
+    (z : RelativeTopologicalKNeg 𝕜 (n + 1) B (Subtype.val ⁻¹' Z)) :
+    connectingInter n hA hB hZ (pullback 𝕜 (n + 1)
+      (.inclusion (Set.inter_subset_right : A ∩ B ⊆ B)) (fun _ h ↦ h) z) =
+        coverExcision 𝕜 n hA hB h hZ (connectingOfBijOn n (hB.union hZ) hZ Set.subset_union_right
+          (.inclusion Set.subset_union_left) (fun _ h ↦ h) bijOn_inclusion_union z) := by
+  have : CompactSpace A := isCompact_iff_compactSpace.1 hA.isCompact
+  have : CompactSpace ↥(A ∩ B) := isCompact_iff_compactSpace.1 (hA.inter hB).isCompact
+  refine Eq.trans ?_ (coverExcision_apply n hA hB h hZ _).symm
+  exact connectingOfBijOn_naturality n ((hB.union hZ).preimage continuous_subtypeVal)
+    (hZ.preimage continuous_subtypeVal) (Set.preimage_mono Set.subset_union_right)
+    (k := interInclusion A B Z) (fun _ h ↦ h) bijOn_interInclusion (hB.union hZ) hZ
+    Set.subset_union_right (k' := .inclusion Set.subset_union_left) (fun _ h ↦ h)
+    bijOn_inclusion_union (.subtypeVal A) (Set.mapsTo_preimage _ _) (Set.mapsTo_preimage _ _)
+    (.inclusion Set.inter_subset_right) (fun _ h ↦ h) (fun _ ↦ rfl) z
+
+/-- **Exactness of the Mayer–Vietoris sequence at `K⁻⁽ⁿ⁺¹⁾(A ∩ B, A ∩ B ∩ Z)`.** -/
+theorem exact_mayerVietorisSub_mayerVietorisConnecting (n : ℕ) (hA : IsClosed A) (hB : IsClosed B)
+    (h : A ∪ B = Set.univ) (hZ : IsClosed Z) :
+    Function.Exact (mayerVietorisSub 𝕜 A B Z (n + 1))
+      (mayerVietorisConnecting (𝕜 := 𝕜) n hA hB h hZ) := by
+  have : CompactSpace A := isCompact_iff_compactSpace.1 hA.isCompact
+  have : CompactSpace B := isCompact_iff_compactSpace.1 hB.isCompact
+  have : CompactSpace ↥(A ∩ B) := isCompact_iff_compactSpace.1 (hA.inter hB).isCompact
+  refine Function.Exact.sub_comp (d := connectingOfBijOn n (hB.union hZ) hZ Set.subset_union_right
+    (.inclusion Set.subset_union_left) (fun _ h ↦ h) bijOn_inclusion_union) ?_ ?_ ?_
+  · intro z
+    rw [AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom, EmbeddingLike.map_eq_zero_iff]
+    exact exact_pullback_connectingOfBijOn n ((hB.union hZ).preimage continuous_subtypeVal)
+      (hZ.preimage continuous_subtypeVal) (Set.preimage_mono Set.subset_union_right)
+      (interInclusion A B Z) (fun _ h ↦ h) bijOn_interInclusion z
+  · exact exact_connectingOfBijOn_mapOfSubset n (hB.union hZ) hZ Set.subset_union_right _ _ _
+  · ext z
+    exact ((coverExcision 𝕜 n hA hB h hZ).symm_apply_eq).2 (connectingInter_pullback n hA hB h hZ z)
+
+/-- **Exactness of the Mayer–Vietoris sequence at `K⁻ⁿ(X, Z)`.** -/
+theorem exact_mayerVietorisConnecting_prod (n : ℕ) (hA : IsClosed A) (hB : IsClosed B)
+    (h : A ∪ B = Set.univ) (hZ : IsClosed Z) :
+    Function.Exact (mayerVietorisConnecting (𝕜 := 𝕜) n hA hB h hZ)
+      ((pullback 𝕜 n (.subtypeVal A) (Set.mapsTo_preimage Subtype.val Z)).prod
+        (pullback 𝕜 n (.subtypeVal B) (Set.mapsTo_preimage Subtype.val Z))) := by
+  have : CompactSpace A := isCompact_iff_compactSpace.1 hA.isCompact
+  have : CompactSpace B := isCompact_iff_compactSpace.1 hB.isCompact
+  have : CompactSpace ↥(A ∩ B) := isCompact_iff_compactSpace.1 (hA.inter hB).isCompact
+  refine Function.Exact.addMonoidHom_comp_prod (j' := (mapOfSubset 𝕜 (relativeCubeBoundary_mono
+    (Set.preimage_mono Set.subset_union_right))).comp
+      (coverExcision 𝕜 n hA hB h hZ).toAddMonoidHom) ?_ ?_ ?_
+  · intro z
+    refine (exact_connectingOfBijOn_mapOfSubset (𝕜 := 𝕜) n
+      ((hB.union hZ).preimage continuous_subtypeVal) (hZ.preimage continuous_subtypeVal)
+      (Set.preimage_mono Set.subset_union_right) (interInclusion A B Z) (fun _ h ↦ h)
+      bijOn_interInclusion (coverExcision 𝕜 n hA hB h hZ z)).trans ?_
+    exact exists_congr fun y ↦ (coverExcision 𝕜 n hA hB h hZ).symm_apply_eq.symm
+  · exact exact_mapOfSubset_pullback_of_bijOn n (hB.union hZ) hZ Set.subset_union_right
+      (.inclusion Set.subset_union_left) (fun _ h ↦ h) bijOn_inclusion_union
+  · exact pullback_comp_mapOfSubset_eq n hA hB h hZ
+
+/-- Exactness at the product in degrees below zero. -/
+private theorem exact_prod_mayerVietorisSub_succ (n : ℕ) (hA : IsClosed A) (hB : IsClosed B)
+    (h : A ∪ B = Set.univ) (hZ : IsClosed Z) :
+    Function.Exact ((pullback 𝕜 (n + 1) (.subtypeVal A) (Set.mapsTo_preimage Subtype.val Z)).prod
+        (pullback 𝕜 (n + 1) (.subtypeVal B) (Set.mapsTo_preimage Subtype.val Z)))
+      (mayerVietorisSub 𝕜 A B Z (n + 1)) := by
+  have : CompactSpace A := isCompact_iff_compactSpace.1 hA.isCompact
+  have : CompactSpace B := isCompact_iff_compactSpace.1 hB.isCompact
+  have : CompactSpace ↥(A ∩ B) := isCompact_iff_compactSpace.1 (hA.inter hB).isCompact
+  have hB' := exact_mapOfSubset_pullback_of_bijOn (𝕜 := 𝕜) (n + 1) (hB.union hZ) hZ
+    Set.subset_union_right (.inclusion Set.subset_union_left) (fun _ h ↦ h) bijOn_inclusion_union
+  have hA' := exact_mapOfSubset_pullback_of_bijOn (𝕜 := 𝕜) (n + 1)
+    ((hB.union hZ).preimage continuous_subtypeVal) (hZ.preimage continuous_subtypeVal)
+    (Set.preimage_mono Set.subset_union_right) (interInclusion A B Z) (fun _ h ↦ h)
+    bijOn_interInclusion
+  have hδ := exact_pullback_connectingOfBijOn (𝕜 := 𝕜) n
+    ((hB.union hZ).preimage continuous_subtypeVal) (hZ.preimage continuous_subtypeVal)
+    (Set.preimage_mono Set.subset_union_right) (interInclusion A B Z) (fun _ h ↦ h)
+    bijOn_interInclusion
+  refine Function.Exact.prod_sub
+    (i := mapOfSubset 𝕜 (relativeCubeBoundary_mono Set.subset_union_right))
+    (j := (mapOfSubset 𝕜 (relativeCubeBoundary_mono
+      (Set.preimage_mono Set.subset_union_right))).comp
+        (coverExcision 𝕜 (n + 1) hA hB h hZ).toAddMonoidHom)
+    (δ := (coverExcision 𝕜 n hA hB h hZ).symm.toAddMonoidHom.comp (connectingInter n hA hB hZ))
+    (exact_pullback_connectingOfBijOn (𝕜 := 𝕜) n (hB.union hZ) hZ Set.subset_union_right
+      (.inclusion Set.subset_union_left) (fun _ h ↦ h) bijOn_inclusion_union) ?_ ?_ ?_ ?_ ?_ ?_
+  · intro z
+    exact (hA' z).trans (coverExcision 𝕜 (n + 1) hA hB h hZ).surjective.exists
+  · ext z
+    exact (hB' _).2 ⟨z, rfl⟩
+  · ext z
+    exact (EmbeddingLike.map_eq_zero_iff (f := (coverExcision 𝕜 n hA hB h hZ).symm)).2
+      ((hδ _).2 ⟨z, rfl⟩)
+  · exact pullback_comp_mapOfSubset_eq (n + 1) hA hB h hZ
+  · ext z
+    exact pullback_pullback_congr 𝕜 (n + 1) _ _ _ _ (fun _ ↦ by rfl) z
+  · ext z
+    exact ((coverExcision 𝕜 n hA hB h hZ).symm_apply_eq).2 (connectingInter_pullback n hA hB h hZ z)
+
+/-- **Exactness of the Mayer–Vietoris sequence at `K⁻ⁿ(A, A ∩ Z) × K⁻ⁿ(B, B ∩ Z)`.** Classes on `A`
+and `B` with equal restrictions to `A ∩ B` come from a class on `X`. -/
+theorem exact_prod_mayerVietorisSub (n : ℕ) (hA : IsClosed A) (hB : IsClosed B)
+    (h : A ∪ B = Set.univ) (hZ : IsClosed Z) :
+    Function.Exact ((pullback 𝕜 n (.subtypeVal A) (Set.mapsTo_preimage Subtype.val Z)).prod
+        (pullback 𝕜 n (.subtypeVal B) (Set.mapsTo_preimage Subtype.val Z)))
+      (mayerVietorisSub 𝕜 A B Z n) := by
+  cases n with
+  | succ n => exact exact_prod_mayerVietorisSub_succ n hA hB h hZ
+  | zero =>
+    let e := zeroEquiv 𝕜 (X := ↥(A ∩ B)) (Subtype.val ⁻¹' Z)
+    refine (Function.Exact.iff_of_ladder_addEquiv (zeroEquiv 𝕜 Z)
+      ((zeroEquiv 𝕜 (X := A) (Subtype.val ⁻¹' Z)).prodCongr
+        (zeroEquiv 𝕜 (X := B) (Subtype.val ⁻¹' Z))) e ?_ ?_).1
+      (RelativeTopologicalKZero.exact_pullback_prod_pullback_sub hA hB h hZ)
+    · exact AddMonoidHom.ext fun z ↦
+        Prod.ext (zeroEquiv_pullback 𝕜 _ _ z).symm (zeroEquiv_pullback 𝕜 _ _ z).symm
+    · exact AddMonoidHom.ext fun z ↦ ((map_sub e _ _).trans
+        (congrArg₂ _ (zeroEquiv_pullback 𝕜 _ _ z.1) (zeroEquiv_pullback 𝕜 _ _ z.2))).symm
+
+/-- On a class of `A ∩ B` that is restricted from `K⁻⁽ⁿ⁺¹⁾(A ∩ (B ∪ Z), A ∩ Z)`, the connecting map
+of the Mayer–Vietoris sequence is computed by the connecting map of the triple
+`(A, A ∩ (B ∪ Z), A ∩ Z)`, by extending its value from `(A, A ∩ (B ∪ Z))` to `(X, B ∪ Z)`. Every
+class is so restricted, and every value so extended, by excision. -/
+theorem mayerVietorisConnecting_pullback [CompactSpace A] (n : ℕ) (hA : IsClosed A)
+    (hB : IsClosed B) (h : A ∪ B = Set.univ) (hZ : IsClosed Z)
+    (z : RelativeTopologicalKNeg 𝕜 (n + 1) ↥(Subtype.val ⁻¹' (B ∪ Z) : Set A)
+      (Subtype.val ⁻¹' (Subtype.val ⁻¹' Z))) (y : RelativeTopologicalKNeg 𝕜 n X (B ∪ Z))
+    (hy : pullback 𝕜 n (.subtypeVal A) (Set.mapsTo_preimage Subtype.val (B ∪ Z)) y =
+      connecting n ((hB.union hZ).preimage continuous_subtypeVal)
+        (hZ.preimage continuous_subtypeVal) (Set.preimage_mono Set.subset_union_right) z) :
+    mayerVietorisConnecting n hA hB h hZ
+      (pullback 𝕜 (n + 1) (Y := Subtype.val ⁻¹' Z)
+        (⟨fun x ↦ ⟨⟨x, x.property.1⟩, .inl x.property.2⟩, by fun_prop⟩ :
+          C(↥(A ∩ B), ↥(Subtype.val ⁻¹' (B ∪ Z) : Set A))) (fun _ h ↦ h) z) =
+      mapOfSubset 𝕜 (relativeCubeBoundary_mono Set.subset_union_right) y := by
+  have : CompactSpace ↥(A ∩ B) := isCompact_iff_compactSpace.1 (hA.inter hB).isCompact
+  refine congrArg (mapOfSubset 𝕜 _) (((coverExcision 𝕜 n hA hB h hZ).symm_apply_eq).2 ?_)
+  rw [coverExcision_apply, hy]
+  exact connectingOfBijOn_pullback n _ _ _ (interInclusion A B Z) _ bijOn_interInclusion z
+
+/-- **Naturality of the Mayer–Vietoris connecting map.** A map `f : X → X'` with `f(A) ⊆ A'`,
+`f(B) ⊆ B'` and `f(Z) ⊆ Z'` carries the connecting map of `(X'; A', B'; Z')` to the one of
+`(X; A, B; Z)`. -/
+theorem mayerVietorisConnecting_naturality {X' : Type u'} [TopologicalSpace X'] [CompactSpace X']
+    [T2Space X'] {A' B' Z' : Set X'} (n : ℕ) (hA : IsClosed A) (hB : IsClosed B)
+    (h : A ∪ B = Set.univ) (hZ : IsClosed Z) (hA' : IsClosed A') (hB' : IsClosed B')
+    (h' : A' ∪ B' = Set.univ) (hZ' : IsClosed Z') (f : C(X, X')) (hfA : Set.MapsTo f A A')
+    (hfB : Set.MapsTo f B B') (hfZ : Set.MapsTo f Z Z')
+    (z : RelativeTopologicalKNeg 𝕜 (n + 1) ↥(A' ∩ B') (Subtype.val ⁻¹' Z')) :
+    mayerVietorisConnecting n hA hB h hZ
+      (pullback 𝕜 (n + 1) (Y := Subtype.val ⁻¹' Z)
+        (⟨_, f.continuous.restrict (hfA.inter_inter hfB)⟩ : C(↥(A ∩ B), ↥(A' ∩ B')))
+        (fun _ h ↦ hfZ h) z) =
+      pullback 𝕜 n f hfZ (mayerVietorisConnecting n hA' hB' h' hZ' z) := by
+  have : CompactSpace A := isCompact_iff_compactSpace.1 hA.isCompact
+  have : CompactSpace A' := isCompact_iff_compactSpace.1 hA'.isCompact
+  have : CompactSpace ↥(A ∩ B) := isCompact_iff_compactSpace.1 (hA.inter hB).isCompact
+  have : CompactSpace ↥(A' ∩ B') := isCompact_iff_compactSpace.1 (hA'.inter hB').isCompact
+  have hfBZ : Set.MapsTo f (B ∪ Z) (B' ∪ Z') := hfB.union_union hfZ
+  let fA : C(A, A') := ⟨_, f.continuous.restrict hfA⟩
+  -- `y` is the class on `(X', B' ∪ Z')` from which the connecting map of `X'` is computed.
+  let y := (coverExcision 𝕜 n hA' hB' h' hZ').symm (connectingInter n hA' hB' hZ' z)
+  have hy : pullback 𝕜 n (.subtypeVal A') (Set.mapsTo_preimage Subtype.val (B' ∪ Z')) y =
+      connectingInter n hA' hB' hZ' z :=
+    (coverExcision_apply n hA' hB' h' hZ' y).symm.trans (AddEquiv.apply_symm_apply _ _)
+  have key : connectingInter n hA hB hZ (pullback 𝕜 (n + 1) (Y := Subtype.val ⁻¹' Z)
+        (⟨_, f.continuous.restrict (hfA.inter_inter hfB)⟩ : C(↥(A ∩ B), ↥(A' ∩ B')))
+        (fun _ h ↦ hfZ h) z) =
+      coverExcision 𝕜 n hA hB h hZ (pullback 𝕜 n f hfBZ y) := by
+    rw [coverExcision_apply]
+    refine (connectingOfBijOn_naturality n ((hB.union hZ).preimage continuous_subtypeVal)
+      (hZ.preimage continuous_subtypeVal) (Set.preimage_mono Set.subset_union_right)
+      (k := interInclusion A B Z) (fun _ h ↦ h) bijOn_interInclusion
+      ((hB'.union hZ').preimage continuous_subtypeVal) (hZ'.preimage continuous_subtypeVal)
+      (Set.preimage_mono Set.subset_union_right) (k' := interInclusion A' B' Z') (fun _ h ↦ h)
+      bijOn_interInclusion fA (fun _ h ↦ hfBZ h) (fun _ h ↦ hfZ h) _ _ (fun _ ↦ rfl) z).trans ?_
+    refine (congrArg (pullback 𝕜 n fA _) hy.symm).trans ?_
+    exact pullback_pullback_congr 𝕜 n _ _ _ _ (fun _ ↦ by rfl) y
+  refine (congrArg (mapOfSubset 𝕜 _)
+    (((coverExcision 𝕜 n hA hB h hZ).symm_apply_eq).2 key)).trans ?_
+  exact (mapOfSubset_pullback 𝕜 n Set.subset_union_right f hfBZ y).trans
+    (pullback_mapOfSubset 𝕜 n Set.subset_union_right f hfZ y).symm
+
+end RelativeTopologicalKNeg
+
+end TauCeti

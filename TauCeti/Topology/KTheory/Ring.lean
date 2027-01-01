@@ -9,6 +9,7 @@ public import TauCeti.CategoryTheory.GrothendieckGroup.Monoidal.Basic
 public import TauCeti.Topology.KTheory.Pullback
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Monoidal
 import TauCeti.Topology.LocallyConstant.Algebra
+import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Complement
 
 /-!
 # The ring structure on topological `K⁰`
@@ -32,6 +33,9 @@ map is a monoidal additive functor (`FiniteRankAtlas.instMonoidalPullbackFunctor
 `TauCeti.TopologicalKZero.pullbackRingHom`. It is functorial and, over a paracompact R₁ base and
 for real or complex scalars, homotopy invariant; a homotopy equivalence therefore induces a ring
 isomorphism. As for the additive pullback, no hypothesis on the map, such as properness, is needed.
+
+Over a compact normal base and for real or complex scalars, every class is `[E] - n` for a bundle
+`E` and a natural number `n` (`TauCeti.TopologicalKZero.exists_eq_of_sub_natCast`).
 
 ## Main definitions
 
@@ -216,6 +220,17 @@ theorem of_trivial_const (n : ℕ) :
     LocallyConstant.ext fun x ↦ by simp
   rw [← trivialHom_map_natCast, h, trivialHom_intCast, Int.cast_natCast]
 
+/-- Over a compact normal base, in particular a compact Hausdorff base, every class in `K⁰` of real
+or complex bundles is the difference of the class of a bundle and a natural number. -/
+theorem exists_eq_of_sub_natCast {𝕜 : Type v} [RCLike 𝕜] [CompactSpace X] [NormalSpace X]
+    (a : TopologicalKZero 𝕜 X) :
+    ∃ (A : FiniteRankAtlas 𝕜 X) (n : ℕ), a = SplitK0.of A - n := by
+  obtain ⟨A, D, rfl⟩ := SplitK0.exists_eq_sub a
+  obtain ⟨n, S, ⟨e⟩⟩ := D.exists_biprod_iso_trivial
+  refine ⟨A ⊞ S, n, ?_⟩
+  rw [← of_trivial_const, ← SplitK0.of_congr e, SplitK0.of_biprod, SplitK0.of_biprod,
+    add_sub_add_right_eq_sub]
+
 end Trivial
 
 section Pullback
@@ -241,6 +256,11 @@ theorem pullbackRingHom_toAddMonoidHom (f : C(X, Y)) :
 theorem pullbackRingHom_apply (f : C(X, Y)) (a : TopologicalKZero 𝕜 Y) :
     pullbackRingHom 𝕜 f a = pullback 𝕜 f a :=
   DFunLike.congr_fun (pullbackRingHom_toAddMonoidHom 𝕜 f) a
+
+/-- The class of a trivial bundle of constant rank is preserved by pullback. -/
+@[simp]
+theorem pullback_natCast (f : C(X, Y)) (n : ℕ) : pullback 𝕜 f n = n := by
+  rw [← pullbackRingHom_apply, map_natCast]
 
 variable (𝕜) in
 /-- Rank commutes with pullback: the rank of the pullback of a class is the rank of the class

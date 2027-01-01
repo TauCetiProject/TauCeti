@@ -42,6 +42,8 @@ excision.
 * `TauCeti.RelativeTopologicalKNeg.cubeSplitLastSubsetAddEquiv`: the excision isomorphism that
   identifies the source of the connecting map with `K⁻⁽ⁿ⁺¹⁾(Y, Z)`.
 * `TauCeti.RelativeTopologicalKNeg.connecting`: the connecting map.
+* `TauCeti.RelativeTopologicalKNeg.connectingOfBijOn`: the connecting map on the group of a pair
+  `(W, V)` that is identified with `(Y, Z)` by excision.
 
 ## Main results
 
@@ -53,6 +55,12 @@ excision.
 * `TauCeti.RelativeTopologicalKNeg.connecting_naturality`: naturality of the connecting map.
 * `TauCeti.RelativeTopologicalKNeg.connecting_pullback_cubeSymmAt_last`: reversing the last
   coordinate negates the connecting map.
+* `TauCeti.RelativeTopologicalKNeg.exact_mapOfSubset_pullback_of_bijOn`,
+  `TauCeti.RelativeTopologicalKNeg.exact_connectingOfBijOn_mapOfSubset`,
+  `TauCeti.RelativeTopologicalKNeg.exact_pullback_connectingOfBijOn`,
+  `TauCeti.RelativeTopologicalKNeg.connectingOfBijOn_naturality`: the long exact sequence and its
+  naturality with the groups of `(Y, Z)` replaced by those of `(W, V)`, as in
+  `⋯ → K⁻⁽ⁿ⁺¹⁾(W, V) → K⁻ⁿ(X, Y) → K⁻ⁿ(X, Z) → K⁻ⁿ(W, V)`.
 
 ## References
 
@@ -66,7 +74,7 @@ open CategoryTheory Topology
 
 namespace TauCeti
 
-universe u u' v
+universe u u' v w w'
 
 namespace RelativeTopologicalKNeg
 
@@ -85,19 +93,12 @@ theorem exact_mapOfSubset_pullback (n : ℕ) (hY : IsClosed Y) (hZ : IsClosed Z)
   have : CompactSpace Y := isCompact_iff_compactSpace.1 hY.isCompact
   have := compactSpace_relativeCubeBoundary (n := n) hY
   rw [pullback_def 𝕜 n (.subtypeVal Y) (Set.mapsTo_preimage Subtype.val Z)]
-  refine exact_mapOfSubset_pullback_of_bijOn (isClosed_relativeCubeBoundary hZ)
-    (relativeCubeBoundary_mono hZY) ((ContinuousMap.subtypeVal Y).prodMap (.id _))
-      (mapsTo_prodMap_relativeCubeBoundary (Set.mapsTo_preimage _ Z)) ?_
-  have hpre : (ContinuousMap.subtypeVal Y).prodMap (.id (Fin n → unitInterval)) ⁻¹'
-      (relativeCubeBoundary n Y \ relativeCubeBoundary n Z) =
-        (relativeCubeBoundary n (ContinuousMap.subtypeVal Y ⁻¹' Z))ᶜ := by
-    ext p
-    simp
-  rw [← hpre, Set.bijOn_preimage_iff]
-  refine ⟨(Subtype.val_injective.prodMap Function.injective_id).injOn, fun p hp ↦ ?_⟩
-  have hpY : p.1 ∈ Y := (mem_relativeCubeBoundary.1 hp.1).resolve_right fun h ↦
-    hp.2 (mem_relativeCubeBoundary.2 (.inr h))
-  exact ⟨(⟨p.1, hpY⟩, p.2), rfl⟩
+  refine RelativeTopologicalKZero.exact_mapOfSubset_pullback_of_bijOn
+    (isClosed_relativeCubeBoundary hZ) (relativeCubeBoundary_mono hZY)
+    ((ContinuousMap.subtypeVal Y).prodMap (.id _))
+    (mapsTo_prodMap_relativeCubeBoundary (Set.mapsTo_preimage _ Z)) ?_
+  refine bijOn_prodMap_relativeCubeBoundary ⟨fun y hy ↦ ⟨y.property, hy⟩,
+    Subtype.val_injective.injOn, fun x hx ↦ ⟨⟨x, hx.1⟩, hx.2, rfl⟩⟩
 
 variable (𝕜) in
 /-- Excision: for `B = Y × [0, 1]ⁿ ∪ X × ∂[0, 1]ⁿ`, pullback along `Y × [0, 1]ⁿ⁺¹ → B × [0, 1]`
@@ -108,7 +109,7 @@ noncomputable def cubeSplitLastSubsetAddEquiv (n : ℕ) (hY : IsClosed Y) (hZ : 
       RelativeTopologicalKNeg 𝕜 (n + 1) Y (Subtype.val ⁻¹' Z) :=
   have : CompactSpace Y := isCompact_iff_compactSpace.1 hY.isCompact
   have := compactSpace_relativeCubeBoundary (n := n) hY
-  excisionAddEquiv 𝕜 (cubeSplitLastSubset n Y) mapsTo_cubeSplitLastSubset
+  RelativeTopologicalKZero.excisionAddEquiv 𝕜 (cubeSplitLastSubset n Y) mapsTo_cubeSplitLastSubset
     (isClosed_relativeCylinderBoundary
       ((isClosed_relativeCubeBoundary hZ).preimage continuous_subtypeVal))
     bijOn_cubeSplitLastSubset
@@ -122,7 +123,7 @@ theorem cubeSplitLastSubsetAddEquiv_apply (n : ℕ) (hY : IsClosed Y) (hZ : IsCl
   have : CompactSpace Y := isCompact_iff_compactSpace.1 hY.isCompact
   have := compactSpace_relativeCubeBoundary (n := n) hY
   unfold cubeSplitLastSubsetAddEquiv
-  exact excisionAddEquiv_apply _ _ _ _ w
+  exact RelativeTopologicalKZero.excisionAddEquiv_apply _ _ _ _ w
 
 @[simp]
 theorem cubeSplitLastSubsetAddEquiv_symm_pullback (n : ℕ) (hY : IsClosed Y) (hZ : IsClosed Z)
@@ -175,7 +176,8 @@ theorem zeroEquiv_connecting (hY : IsClosed Y) (hZ : IsClosed Z) (hZY : Z ⊆ Y)
     ← RelativeTopologicalKZero.connecting_naturality hY hZ hZY _ _ _ _ _
       mapsTo_prodUnique_symm_relativeCubeBoundary, RelativeTopologicalKZero.pullback_pullback]
   -- Both maps from `Y × [0, 1]` are `(y, t) ↦ ((y, default), t)`.
-  refine congrArg _ (DFunLike.congr_fun (pullback_congr (ContinuousMap.ext fun p ↦ ?_) _ _) w)
+  refine congrArg _ (DFunLike.congr_fun
+    (RelativeTopologicalKZero.pullback_congr (ContinuousMap.ext fun p ↦ ?_) _ _) w)
   rw [ContinuousMap.comp_apply, cubeSplitLastSubset_apply]
   exact Prod.ext (Subtype.ext (Prod.ext rfl (Subsingleton.elim _ _))) rfl
 
@@ -214,7 +216,8 @@ theorem exact_pullback_connecting (n : ℕ) (hY : IsClosed Y) (hZ : IsClosed Z) 
     refine Eq.trans ?_ (cubeSplitLastSubsetAddEquiv_apply n hY hZ _).symm
     exact (RelativeTopologicalKZero.pullback_pullback _ _ _ _ z).trans <|
       (DFunLike.congr_fun
-        (pullback_congr (subsetCylinderInclusion_comp_cubeSplitLastSubset n Y).symm _ _) z).trans <|
+        (RelativeTopologicalKZero.pullback_congr
+          (subsetCylinderInclusion_comp_cubeSplitLastSubset n Y).symm _ _) z).trans <|
           (RelativeTopologicalKZero.pullback_pullback
             (subsetCylinderInclusion (relativeCubeBoundary n Y))
             (mapsTo_subsetCylinderInclusion_coneBoundary.mono_right
@@ -257,7 +260,7 @@ theorem connecting_naturality (n : ℕ) {X' : Type u'} [TopologicalSpace X'] [Co
             (mapsTo_prodMap_relativeCylinderBoundary hg) w) := by
     rw [pullback_def, RelativeTopologicalKZero.pullback_pullback,
       RelativeTopologicalKZero.pullback_pullback]
-    exact DFunLike.congr_fun (pullback_congr h _ _) w
+    exact DFunLike.congr_fun (RelativeTopologicalKZero.pullback_congr h _ _) w
   rw [key, connecting_pullback_cubeSplitLastSubset, pullback_def]
   exact RelativeTopologicalKZero.connecting_naturality _ _ _ _ _ _ _ _
     (mapsTo_prodMap_relativeCubeBoundary hfZ) w
@@ -273,9 +276,109 @@ theorem connecting_pullback_cubeSymmAt_last (n : ℕ) (hY : IsClosed Y) (hZ : Is
   rw [cubeSplitLastSubsetAddEquiv_apply, connecting_pullback_cubeSplitLastSubset,
     ← connecting_pullback_prodMap_symm, ← connecting_pullback_cubeSplitLastSubset,
     RelativeTopologicalKZero.pullback_pullback, RelativeTopologicalKZero.pullback_pullback,
-    pullback_congr cubeSplitLastSubset_comp_cubeSymmAt_last]
+    RelativeTopologicalKZero.pullback_congr cubeSplitLastSubset_comp_cubeSymmAt_last]
 
 end LongExact
+
+/-! ### The long exact sequence up to excision -/
+
+section OfBijOn
+
+variable {𝕜 : Type v} [RCLike 𝕜] {X : Type u} [TopologicalSpace X] [CompactSpace X] [T2Space X]
+  {Y Z : Set X} {W : Type w} [TopologicalSpace W] [CompactSpace W] [R1Space W] {V : Set W}
+
+/-- The connecting map `K⁻⁽ⁿ⁺¹⁾(W, V) → K⁻ⁿ(X, Y)` of a triple `(X, Y, Z)`, for a compact pair
+`(W, V)` with a map `k : (W, V) → (Y, Z)` that is a bijection from `W ∖ V` onto `Y ∖ Z`: the inverse
+of the excision isomorphism `K⁻⁽ⁿ⁺¹⁾(Y, Z) ≃+ K⁻⁽ⁿ⁺¹⁾(W, V)` followed by
+`TauCeti.RelativeTopologicalKNeg.connecting`. -/
+noncomputable def connectingOfBijOn (n : ℕ) (hY : IsClosed Y) (hZ : IsClosed Z) (hZY : Z ⊆ Y)
+    (k : C(W, Y)) (hk : Set.MapsTo k V (Subtype.val ⁻¹' Z))
+    (hbij : Set.BijOn k Vᶜ (Subtype.val ⁻¹' Z)ᶜ) :
+    RelativeTopologicalKNeg 𝕜 (n + 1) W V →+ RelativeTopologicalKNeg 𝕜 n X Y :=
+  have : CompactSpace Y := isCompact_iff_compactSpace.1 hY.isCompact
+  (connecting n hY hZ hZY).comp (excisionAddEquiv 𝕜 (n + 1) k hk
+    (hZ.preimage continuous_subtypeVal) hbij).symm.toAddMonoidHom
+
+/-- On classes pulled back from `(Y, Z)` the connecting map is the one of the triple `(X, Y, Z)`. -/
+@[simp]
+theorem connectingOfBijOn_pullback (n : ℕ) (hY : IsClosed Y) (hZ : IsClosed Z) (hZY : Z ⊆ Y)
+    (k : C(W, Y)) (hk : Set.MapsTo k V (Subtype.val ⁻¹' Z))
+    (hbij : Set.BijOn k Vᶜ (Subtype.val ⁻¹' Z)ᶜ)
+    (z : RelativeTopologicalKNeg 𝕜 (n + 1) Y (Subtype.val ⁻¹' Z)) :
+    connectingOfBijOn n hY hZ hZY k hk hbij (pullback 𝕜 (n + 1) k hk z) =
+      connecting n hY hZ hZY z := by
+  have : CompactSpace Y := isCompact_iff_compactSpace.1 hY.isCompact
+  exact congrArg (connecting n hY hZ hZY) (excisionAddEquiv_symm_pullback _ k hk _ hbij z)
+
+/-- Exactness at `K⁻ⁿ(X, Z)` up to excision: `K⁻ⁿ(X, Y) → K⁻ⁿ(X, Z) → K⁻ⁿ(W, V)` is exact. -/
+theorem exact_mapOfSubset_pullback_of_bijOn (n : ℕ) (hY : IsClosed Y) (hZ : IsClosed Z)
+    (hZY : Z ⊆ Y) (k : C(W, Y)) (hk : Set.MapsTo k V (Subtype.val ⁻¹' Z))
+    (hbij : Set.BijOn k Vᶜ (Subtype.val ⁻¹' Z)ᶜ) :
+    Function.Exact (mapOfSubset 𝕜 (relativeCubeBoundary_mono hZY))
+      (pullback 𝕜 n ((ContinuousMap.subtypeVal Y).comp k) ((Set.mapsTo_preimage _ Z).comp hk)) := by
+  have : CompactSpace Y := isCompact_iff_compactSpace.1 hY.isCompact
+  have hb := (pullback_bijective_of_bijOn (𝕜 := 𝕜) n k hk
+    (hZ.preimage continuous_subtypeVal) hbij).1
+  intro z
+  rw [← exact_mapOfSubset_pullback n hY hZ hZY z, ← map_eq_zero_iff _ hb]
+  exact Iff.of_eq (congrArg (· = 0)
+    (pullback_pullback 𝕜 n (.subtypeVal Y) (Set.mapsTo_preimage _ Z) k hk z).symm)
+
+/-- Exactness at `K⁻ⁿ(X, Y)` up to excision: `K⁻⁽ⁿ⁺¹⁾(W, V) → K⁻ⁿ(X, Y) → K⁻ⁿ(X, Z)` is exact. -/
+theorem exact_connectingOfBijOn_mapOfSubset (n : ℕ) (hY : IsClosed Y) (hZ : IsClosed Z)
+    (hZY : Z ⊆ Y) (k : C(W, Y)) (hk : Set.MapsTo k V (Subtype.val ⁻¹' Z))
+    (hbij : Set.BijOn k Vᶜ (Subtype.val ⁻¹' Z)ᶜ) :
+    Function.Exact (connectingOfBijOn (𝕜 := 𝕜) n hY hZ hZY k hk hbij)
+      (mapOfSubset 𝕜 (relativeCubeBoundary_mono hZY)) := by
+  have : CompactSpace Y := isCompact_iff_compactSpace.1 hY.isCompact
+  intro z
+  rw [exact_connecting_mapOfSubset n hY hZ hZY z, ← (pullback_bijective_of_bijOn (𝕜 := 𝕜) (n + 1) k
+    hk (hZ.preimage continuous_subtypeVal) hbij).2.range_comp]
+  simp only [Function.comp_def, connectingOfBijOn_pullback]
+
+/-- Exactness at `K⁻⁽ⁿ⁺¹⁾(W, V)` up to excision: `K⁻⁽ⁿ⁺¹⁾(X, Z) → K⁻⁽ⁿ⁺¹⁾(W, V) → K⁻ⁿ(X, Y)` is
+exact. -/
+theorem exact_pullback_connectingOfBijOn (n : ℕ) (hY : IsClosed Y) (hZ : IsClosed Z)
+    (hZY : Z ⊆ Y) (k : C(W, Y)) (hk : Set.MapsTo k V (Subtype.val ⁻¹' Z))
+    (hbij : Set.BijOn k Vᶜ (Subtype.val ⁻¹' Z)ᶜ) :
+    Function.Exact
+      (pullback 𝕜 (n + 1) ((ContinuousMap.subtypeVal Y).comp k) ((Set.mapsTo_preimage _ Z).comp hk))
+      (connectingOfBijOn (𝕜 := 𝕜) n hY hZ hZY k hk hbij) := by
+  have : CompactSpace Y := isCompact_iff_compactSpace.1 hY.isCompact
+  have hb := pullback_bijective_of_bijOn (𝕜 := 𝕜) (n + 1) k hk
+    (hZ.preimage continuous_subtypeVal) hbij
+  intro z
+  obtain ⟨z, rfl⟩ := hb.2 z
+  rw [connectingOfBijOn_pullback, exact_pullback_connecting n hY hZ hZY z]
+  refine exists_congr fun x ↦ hb.1.eq_iff.symm.trans (Iff.of_eq (congrArg (· = _) ?_))
+  exact pullback_pullback 𝕜 (n + 1) (.subtypeVal Y) (Set.mapsTo_preimage _ Z) k hk x
+
+/-- Naturality up to excision. Let `f : (X, Y, Z) → (X', Y', Z')` be a map of triples and
+`g : (W, V) → (W', V')` a map of pairs such that `k' ∘ g = f ∘ k` on `W`. Then the connecting maps
+turn pullback along `g` into pullback along `f`. -/
+theorem connectingOfBijOn_naturality (n : ℕ) {X' : Type u'} [TopologicalSpace X'] [CompactSpace X']
+    [T2Space X'] {Y' Z' : Set X'} {W' : Type w'} [TopologicalSpace W'] [CompactSpace W']
+    [R1Space W'] {V' : Set W'} (hY : IsClosed Y) (hZ : IsClosed Z) (hZY : Z ⊆ Y)
+    {k : C(W, Y)} (hk : Set.MapsTo k V (Subtype.val ⁻¹' Z))
+    (hbij : Set.BijOn k Vᶜ (Subtype.val ⁻¹' Z)ᶜ) (hY' : IsClosed Y') (hZ' : IsClosed Z')
+    (hZY' : Z' ⊆ Y') {k' : C(W', Y')} (hk' : Set.MapsTo k' V' (Subtype.val ⁻¹' Z'))
+    (hbij' : Set.BijOn k' V'ᶜ (Subtype.val ⁻¹' Z')ᶜ) (f : C(X, X')) (hfY : Set.MapsTo f Y Y')
+    (hfZ : Set.MapsTo f Z Z') (g : C(W, W')) (hg : Set.MapsTo g V V')
+    (h : ∀ x, (k' (g x) : X') = f (k x)) (z : RelativeTopologicalKNeg 𝕜 (n + 1) W' V') :
+    connectingOfBijOn n hY hZ hZY k hk hbij (pullback 𝕜 (n + 1) g hg z) =
+      pullback 𝕜 n f hfY (connectingOfBijOn n hY' hZ' hZY' k' hk' hbij' z) := by
+  have : CompactSpace Y' := isCompact_iff_compactSpace.1 hY'.isCompact
+  obtain ⟨z, rfl⟩ := (pullback_bijective_of_bijOn (𝕜 := 𝕜) (n + 1) k' hk'
+    (hZ'.preimage continuous_subtypeVal) hbij').2 z
+  let fY : C(Y, Y') := ⟨hfY.restrict f Y Y', f.continuous.restrict hfY⟩
+  have hfZ' : Set.MapsTo fY (Subtype.val ⁻¹' Z) (Subtype.val ⁻¹' Z') := fun _ h ↦ hfZ h
+  have key : pullback 𝕜 (n + 1) g hg (pullback 𝕜 (n + 1) k' hk' z) =
+      pullback 𝕜 (n + 1) k hk (pullback 𝕜 (n + 1) fY hfZ' z) :=
+    pullback_pullback_congr 𝕜 (n + 1) hk' hg hfZ' hk (fun x ↦ Subtype.ext (h x)) z
+  rw [key, connectingOfBijOn_pullback, connectingOfBijOn_pullback]
+  exact connecting_naturality n hY hZ hZY hY' hZ' hZY' f hfY hfZ z
+
+end OfBijOn
 
 end RelativeTopologicalKNeg
 
