@@ -12,14 +12,14 @@ import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
 /-!
 # Signed Möbius compatibility of normalized period changes
 
-The signed denominator map `UpperHalfPlane.denomLinear` takes the periods `(g • τ, 1)` to
+The signed denominator map `Matrix.GeneralLinearGroup.denomLinear` takes the periods `(g • τ, 1)` to
 `(num g τ, denom g τ)`. Their coefficients in the basis `(τ, 1)` depend only on `g`, so the map
 intertwines the real-linear changes of normalized periods.
 
 ## Main declaration
 
-* `UpperHalfPlane.periodChange_denom_mul_σ` gives the compatibility for every real invertible
-  matrix.
+* `Matrix.GeneralLinearGroup.periodChange_denom_mul_σ` gives the compatibility for every real
+  invertible matrix.
 
 ## References
 
@@ -37,7 +37,9 @@ noncomputable section
 
 open Matrix
 
-namespace UpperHalfPlane
+namespace Matrix.GeneralLinearGroup
+
+open UpperHalfPlane
 
 /-- The signed Möbius denominator maps intertwine the real-linear changes of normalized
 periods at `τ, ρ` and at `g • τ, g • ρ`. -/
@@ -45,8 +47,8 @@ theorem periodChange_denom_mul_σ (g : GL (Fin 2) ℝ) (τ ρ : ℍ) (z : ℂ) :
     τ.periodPair.periodChange ρ.periodPair (denom g τ * σ g z) =
       denom g ρ * σ g ((g • τ).periodPair.periodChange (g • ρ).periodPair z) := by
   let P := (τ.periodPair.periodChange ρ.periodPair).toLinearEquiv.toLinearMap
-  let F := P.comp (denomLinear g τ)
-  let G := (denomLinear g ρ).comp
+  let F := P.comp (g.denomLinear τ)
+  let G := (g.denomLinear ρ).comp
     ((g • τ).periodPair.periodChange (g • ρ).periodPair).toLinearEquiv.toLinearMap
   have transport (a b : ℝ) :
       τ.periodPair.periodChange ρ.periodPair ((a : ℂ) * τ + b) = (a : ℂ) * ρ + b := by
@@ -66,4 +68,4 @@ theorem periodChange_denom_mul_σ (g : GL (Fin 2) ℝ) (τ ρ : ℍ) (z : ℂ) :
   simpa only [F, P, G, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     ContinuousLinearEquiv.coe_toLinearEquiv, denomLinear_apply] using LinearMap.congr_fun hFG z
 
-end UpperHalfPlane
+end Matrix.GeneralLinearGroup

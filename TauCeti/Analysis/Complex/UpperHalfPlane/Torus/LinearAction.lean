@@ -63,7 +63,7 @@ theorem denom_mul_σ_periodChange_torusLinearLift (τ ρ : ℍ) (A : GL (Fin 2) 
       (τ.torusPeriod.torusLinearLift A z)) =
       (A.det : ℤ) • τ.periodPair.periodChange ρ.periodPair z := by
   let g := J * (GeneralLinearGroup.map (Int.castRingHom ℝ) A * J)
-  let F := (denomLinear g ρ).comp
+  let F := (g.denomLinear ρ).comp
     (τ.periodPair.periodChange (g • ρ).periodPair).toLinearEquiv.toLinearMap
   let G := (A.det : ℤ) • (τ.periodPair.periodChange ρ.periodPair).toLinearEquiv.toLinearMap
   let H := F.comp (τ.torusPeriod.torusLinearLift A).toLinearMap
@@ -76,10 +76,11 @@ theorem denom_mul_σ_periodChange_torusLinearLift (τ ρ : ℍ) (A : GL (Fin 2) 
     simp [num, hConj, sub_eq_add_neg]
   have hF₁ : F 1 = denom g ρ := by
     simp only [F, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      ContinuousLinearEquiv.coe_toLinearEquiv, periodChange_one, denomLinear_one]
+      ContinuousLinearEquiv.coe_toLinearEquiv, periodChange_one, GeneralLinearGroup.denomLinear_one]
   have hFτ : F τ = num g ρ := by
     simp only [F, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      ContinuousLinearEquiv.coe_toLinearEquiv, periodChange_coe, denomLinear_apply_smul]
+      ContinuousLinearEquiv.coe_toLinearEquiv, periodChange_coe,
+      GeneralLinearGroup.denomLinear_apply_smul]
   have mapColumn (m n : ℤ) :
       F ((m : ℂ) + (n : ℂ) * τ) = (m : ℂ) * denom g ρ + (n : ℂ) * num g ρ := by
     have h := F.map_add ((m : ℝ) • (1 : ℂ)) ((n : ℝ) • (τ : ℂ))
@@ -96,7 +97,8 @@ theorem denom_mul_σ_periodChange_torusLinearLift (τ ρ : ℍ) (A : GL (Fin 2) 
       simp only [zsmul_eq_mul, GeneralLinearGroup.val_det_apply, Matrix.det_fin_two,
         Int.cast_sub, Int.cast_mul] <;> ring
   simpa only [H, F, G, LinearMap.comp_apply, LinearMap.smul_apply, LinearEquiv.coe_toLinearMap,
-    ContinuousLinearEquiv.coe_toLinearEquiv, denomLinear_apply] using LinearMap.congr_fun hHG z
+    ContinuousLinearEquiv.coe_toLinearEquiv, GeneralLinearGroup.denomLinear_apply] using
+    LinearMap.congr_fun hHG z
 
 /-- On each marked first homology class, the action is given by the corresponding matrix
 column, with the periods ordered as `(1, τ)`. -/
