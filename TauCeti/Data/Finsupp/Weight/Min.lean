@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Finsupp.Weight
+public import Mathlib.Order.Filter.AtTopBot.Basic
 public import Mathlib.Order.Int.ConditionallyCompleteOrder
 import Mathlib.Order.ConditionallyCompleteLattice.Finset
+import Mathlib.Order.Filter.Finite
+import Mathlib.Tactic.Linarith
 
 /-!
 # The least weight of a finite set of exponents
@@ -16,6 +19,11 @@ For an integer weight vector `ν : K → ℤ` and a finite set `S` of exponents 
 **least weight** `TauCeti.minWeight ν S` is the minimum of the weights `⟨ν, α⟩ = ∑ᵢ νᵢ αᵢ`, `α ∈ S`,
 where `⟨ν, α⟩ = Finsupp.weight ν α`. It is the least value of the linear form of `ν` on the convex
 hull of `S`, and the weight of the initial form of a Laurent polynomial with support `S`.
+
+For two weight vectors `ν` and `μ` and every large `N`, the weight vector `N • ν + μ` compares the
+exponents in `S` lexicographically, first by `ν`-weight and then by `μ`-weight
+(`TauCeti.eventually_weight_nsmul_add_le_iff`). So the exponents of `S` of least weight for
+`N • ν + μ` are those of least `μ`-weight among the exponents of least `ν`-weight.
 
 ## Main definitions
 
@@ -27,6 +35,8 @@ hull of `S`, and the weight of the initial form of a Laurent polynomial with sup
   the weights, and it is attained when `S` is nonempty.
 * `Finset.Nonempty.le_minWeight_iff`: the least weight is the greatest lower bound of the weights.
 * `TauCeti.minWeight_le_minWeight_of_subset`: the least weight is antitone on nonempty sets.
+* `TauCeti.eventually_weight_nsmul_add_le_iff`: for large `N`, the weight `N • ν + μ` orders a
+  finite set of exponents lexicographically by `ν`-weight and then `μ`-weight.
 -/
 
 public section
@@ -82,5 +92,31 @@ theorem _root_.Finset.Nonempty.le_minWeight_iff (hS : S.Nonempty) {m : ℤ} :
 theorem minWeight_le_minWeight_of_subset {T : Finset (K →₀ ℤ)} (hS : S.Nonempty) (h : S ⊆ T) :
     minWeight ν T ≤ minWeight ν S :=
   hS.le_minWeight_iff.2 fun _ hα ↦ minWeight_le (h hα)
+
+/-- For every large `N`, the weight vector `N • ν + μ` compares the exponents in a finite set `S`
+lexicographically: first by their `ν`-weight, and then, among exponents of the same `ν`-weight, by
+their `μ`-weight. -/
+theorem eventually_weight_nsmul_add_le_iff (ν μ : K → ℤ) (S : Finset (K →₀ ℤ)) :
+    ∀ᶠ N : ℕ in Filter.atTop, ∀ α ∈ S, ∀ β ∈ S,
+      (Finsupp.weight (N • ν + μ) α ≤ Finsupp.weight (N • ν + μ) β ↔
+        Finsupp.weight ν α < Finsupp.weight ν β ∨
+          Finsupp.weight ν α = Finsupp.weight ν β ∧ Finsupp.weight μ α ≤ Finsupp.weight μ β) := by
+  have hw (N : ℕ) (α : K →₀ ℤ) :
+      Finsupp.weight (N • ν + μ) α = N * Finsupp.weight ν α + Finsupp.weight μ α := by
+    simp [Finsupp.weight_apply, mul_add, Finsupp.sum_add, Finsupp.mul_sum, mul_left_comm]
+  -- It suffices that `N` exceeds every difference of `μ`-weights of elements of `S`.
+  refine (Filter.eventually_all_finset S).2 fun α _ ↦ (Filter.eventually_all_finset S).2
+    fun β _ ↦ ?_
+  filter_upwards [Filter.eventually_gt_atTop (Finsupp.weight μ α - Finsupp.weight μ β).toNat,
+    Filter.eventually_gt_atTop (Finsupp.weight μ β - Finsupp.weight μ α).toNat] with N hαβ hβα
+  have hαβ' : Finsupp.weight μ α - Finsupp.weight μ β < N := by omega
+  have hβα' : Finsupp.weight μ β - Finsupp.weight μ α < N := by omega
+  rw [hw, hw]
+  rcases lt_trichotomy (Finsupp.weight ν α) (Finsupp.weight ν β) with h | h | h
+  · simp only [h, true_or, iff_true]
+    nlinarith [mul_le_mul_of_nonneg_left (Int.add_one_le_iff.2 h) N.cast_nonneg]
+  · simp [h]
+  · simp only [h.not_gt, h.ne', false_and, or_self, iff_false, not_le]
+    nlinarith [mul_le_mul_of_nonneg_left (Int.add_one_le_iff.2 h) N.cast_nonneg]
 
 end TauCeti
