@@ -8,7 +8,7 @@ module
 public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import TauCeti.LinearAlgebra.Projectivization.Reduction
 
-import TauCeti.NumberTheory.Padics.PadicInt.Basic
+import TauCeti.NumberTheory.Padics.RingHoms
 
 /-!
 # Checks for the reduction of points of the projective line
@@ -44,9 +44,8 @@ theorem reduction_mk_three_one :
     reduction ℤ_[2] (mk ℚ_[2] ![3, 1] (by simp)) = mk _ ![1, 1] (by simp) := by
   have h := reduction_mk_algebraMap_one (K := ℚ_[2]) (3 : ℤ_[2])
   simp only [map_ofNat] at h
-  -- `3 ≡ 1` modulo the maximal ideal, since the residue of `2` is `0`.
-  have h2 : residue ℤ_[2] 2 = 0 := PadicInt.residue_natCast_p (p := 2)
-  rw [map_ofNat] at h2
+  -- `3 ≡ 1` modulo the maximal ideal, since the residue field has characteristic `2`.
+  have h2 : (2 : ResidueField ℤ_[2]) = 0 := CharTwo.two_eq_zero
   rw [h]
   congr 1
   rw [show (3 : ResidueField ℤ_[2]) = 1 by linear_combination h2]

@@ -76,11 +76,13 @@ open scoped LinearAlgebra.Projectivization Polynomial
 
 namespace TauCeti
 
-variable {R K : Type*} [CommRing R] [Field K] [Algebra R K] {d e : ℕ}
-
 /-! ### Normalized lifts -/
 
 namespace HomogeneousLift
+
+section CommSemiring
+
+variable {R K : Type*} [CommSemiring R] [Field K] [Algebra R K] {d : ℕ}
 
 /-- The pair `P = (P₀, P₁)` of polynomials over `R` is a **normalized model** of the homogeneous
 lift `F` over `K`: its image over `K` is the pair of forms of `F`, and it has a unit coefficient. In
@@ -94,18 +96,12 @@ structure IsNormalizedModel (F : HomogeneousLift K d) (P : Fin 2 → MvPolynomia
 
 namespace IsNormalizedModel
 
-variable {F : HomogeneousLift K d} {G : HomogeneousLift K e} {P Q : Fin 2 → MvPolynomial (Fin 2) R}
+variable {F G : HomogeneousLift K d} {P Q : Fin 2 → MvPolynomial (Fin 2) R}
 
 /-- The polynomials of a normalized model are homogeneous, of the degree of the lift. -/
 theorem isHomogeneous [FaithfulSMul R K] (hF : F.IsNormalizedModel P) (i : Fin 2) :
     (P i).IsHomogeneous d :=
   .of_map (FaithfulSMul.algebraMap_injective R K) (hF.map_eq_forms i ▸ F.isHomogeneous_forms i)
-
-/-- The resultant of a normalized model is the resultant of the lift. -/
-theorem algebraMap_binaryResultant (hF : F.IsNormalizedModel P) :
-    algebraMap R K ((P 0).binaryResultant (P 1) d d) =
-      (F.forms 0).binaryResultant (F.forms 1) d d := by
-  rw [← binaryResultant_map, hF.map_eq_forms, hF.map_eq_forms]
 
 /-- The value of a lift at an integral vector is the value of its normalized model. -/
 theorem eval_algebraMap_comp (hF : F.IsNormalizedModel P) (y : Fin 2 → R) :
@@ -115,7 +111,7 @@ theorem eval_algebraMap_comp (hF : F.IsNormalizedModel P) (y : Fin 2 → R) :
 
 /-- **Normalized lifts are unique up to a unit.** Two normalized lifts of the same degree define the
 same rational map exactly when their models differ by a unit of `R`. -/
-theorem mk_eq_mk_iff [FaithfulSMul R K] {G : HomogeneousLift K d} (hF : F.IsNormalizedModel P)
+theorem mk_eq_mk_iff [FaithfulSMul R K] (hF : F.IsNormalizedModel P)
     (hG : G.IsNormalizedModel Q) : RationalMap.mk F = RationalMap.mk G ↔ ∃ u : Rˣ, u • P = Q := by
   rw [RationalMap.mk_eq_mk_iff]
   constructor
@@ -137,6 +133,39 @@ theorem mk_eq_mk_iff [FaithfulSMul R K] {G : HomogeneousLift K d} (hF : F.IsNorm
   · rintro ⟨u, rfl⟩
     refine ⟨Units.map (algebraMap R K) u, HomogeneousLift.ext (funext fun i ↦ ?_)⟩
     simp [← hF.map_eq_forms, ← hG.map_eq_forms, Units.smul_def, Algebra.smul_def]
+
+end IsNormalizedModel
+
+/-- The constant lift at a primitive integral vector is normalized. -/
+theorem isNormalizedModel_ofConst {y : Fin 2 → R} {i : Fin 2} (hi : IsUnit (y i)) :
+    (ofConst (algebraMap R K ∘ y) hi.algebraMap_comp_ne_zero).IsNormalizedModel
+      fun j ↦ C (y j) where
+  map_eq_forms j := by simp
+  exists_isUnit_coeff := ⟨i, 0, by simpa using hi⟩
+
+/-- The homogeneous lift of a polynomial with coefficients in `R` is normalized, provided that its
+degree does not drop over `K`. -/
+theorem isNormalizedModel_ofPolynomial_map {p : R[X]}
+    (hp : (p.map (algebraMap R K)).natDegree = p.natDegree) :
+    (ofPolynomial (p.map (algebraMap R K))).IsNormalizedModel p.toTupleMvPolynomial where
+  map_eq_forms i := by
+    rw [forms_ofPolynomial, Polynomial.toTupleMvPolynomial_map hp]
+  exists_isUnit_coeff := ⟨1, Finsupp.single 1 p.natDegree, by
+    simp [Polynomial.toTupleMvPolynomial_one_eq, coeff_X_pow]⟩
+
+end CommSemiring
+
+variable {R K : Type*} [CommRing R] [Field K] [Algebra R K] {d e : ℕ}
+
+namespace IsNormalizedModel
+
+variable {F : HomogeneousLift K d} {G : HomogeneousLift K e} {P Q : Fin 2 → MvPolynomial (Fin 2) R}
+
+/-- The resultant of a normalized model is the resultant of the lift. -/
+theorem algebraMap_binaryResultant (hF : F.IsNormalizedModel P) :
+    algebraMap R K ((P 0).binaryResultant (P 1) d d) =
+      (F.forms 0).binaryResultant (F.forms 1) d d := by
+  rw [← binaryResultant_map, hF.map_eq_forms, hF.map_eq_forms]
 
 /-- Whether the resultant of a normalized lift of a rational map is a unit does not depend on the
 lift. -/
@@ -208,8 +237,9 @@ theorem exists_isUnit_eval [FaithfulSMul R K] (hF : F.IsNormalizedModel P)
 the lift. -/
 theorem mk_reduction_eq_mk_reduction [FaithfulSMul R K] (hF : F.IsNormalizedModel P)
     (hG : G.IsNormalizedModel Q) (hP : IsUnit ((P 0).binaryResultant (P 1) d d))
-    (hQ : IsUnit ((Q 0).binaryResultant (Q 1) e e)) (h : RationalMap.mk F = RationalMap.mk G) :
-    RationalMap.mk (hF.reduction hP) = RationalMap.mk (hG.reduction hQ) := by
+    (h : RationalMap.mk F = RationalMap.mk G) :
+    RationalMap.mk (hF.reduction hP) =
+      RationalMap.mk (hG.reduction ((hF.isUnit_binaryResultant_iff hG h).mp hP)) := by
   obtain rfl : d = e := by simpa using congrArg RationalMap.degree h
   obtain ⟨u, rfl⟩ := (hF.mk_eq_mk_iff hG).mp h
   refine RationalMap.mk_eq_mk_iff.mpr ⟨Units.map (residue R) u, ?_⟩
@@ -249,23 +279,6 @@ theorem reduction_comp [FaithfulSMul R K] (hF : F.IsNormalizedModel P)
 
 end IsNormalizedModel
 
-/-- The constant lift at a primitive integral vector is normalized. -/
-theorem isNormalizedModel_ofConst {y : Fin 2 → R} {i : Fin 2} (hi : IsUnit (y i)) :
-    (ofConst (algebraMap R K ∘ y) hi.algebraMap_comp_ne_zero).IsNormalizedModel
-      fun j ↦ C (y j) where
-  map_eq_forms j := by simp
-  exists_isUnit_coeff := ⟨i, 0, by simpa using hi⟩
-
-/-- The homogeneous lift of a polynomial with coefficients in `R` is normalized, provided that its
-degree does not drop over `K`. -/
-theorem isNormalizedModel_ofPolynomial_map {p : R[X]}
-    (hp : (p.map (algebraMap R K)).natDegree = p.natDegree) :
-    (ofPolynomial (p.map (algebraMap R K))).IsNormalizedModel p.toTupleMvPolynomial where
-  map_eq_forms i := by
-    rw [forms_ofPolynomial, Polynomial.toTupleMvPolynomial_map hp]
-  exists_isUnit_coeff := ⟨1, Finsupp.single 1 p.natDegree, by
-    simp [Polynomial.toTupleMvPolynomial_one_eq, coeff_X_pow]⟩
-
 /-- The linear lift of a matrix in `GL₂(R)` is normalized. -/
 theorem isNormalizedModel_ofGL_map [IsLocalRing R] (γ : GL (Fin 2) R) :
     (ofGL (Matrix.GeneralLinearGroup.map (algebraMap R K) γ)).IsNormalizedModel
@@ -279,6 +292,8 @@ end HomogeneousLift
 namespace RationalMap
 
 open HomogeneousLift (ofGL ofConst)
+
+variable {R K : Type*} [CommRing R] [Field K] [Algebra R K] {d : ℕ}
 
 variable (R) in
 /-- **Normalized lifts exist.** Over a valuation ring `R` with fraction field `K`, every rational
@@ -369,16 +384,16 @@ noncomputable def reduction (h : HasGoodReduction R f) : RationalMap (ResidueFie
   mk (h'.2.1.reduction h'.2.2)
 
 /-- The reduction of a map is the class of the reduction of any of its normalized lifts. -/
-theorem reduction_eq_mk (h : HasGoodReduction R f) (hf : mk F = f) (hF : F.IsNormalizedModel P)
-    (hP : IsUnit ((P 0).binaryResultant (P 1) d d)) : h.reduction = mk (hF.reduction hP) :=
+theorem reduction_eq_mk (h : HasGoodReduction R f) (hf : mk F = f) (hF : F.IsNormalizedModel P) :
+    h.reduction = mk (hF.reduction (hF.hasGoodReduction_mk_iff.mp (hf.symm ▸ h))) :=
   have h' := ((hasGoodReduction_iff R).mp h).choose_spec.choose_spec.choose_spec
-  h'.2.1.mk_reduction_eq_mk_reduction hF h'.2.2 hP (h'.1.trans hf.symm)
+  h'.2.1.mk_reduction_eq_mk_reduction hF h'.2.2 (h'.1.trans hf.symm)
 
 /-- Reduction preserves the degree. -/
 @[simp]
 theorem degree_reduction (h : HasGoodReduction R f) : h.reduction.degree = f.degree := by
-  obtain ⟨d, F, P, rfl, hF, hP⟩ := (hasGoodReduction_iff R).mp h
-  rw [h.reduction_eq_mk rfl hF hP, degree_mk, degree_mk]
+  obtain ⟨d, F, P, rfl, hF, -⟩ := (hasGoodReduction_iff R).mp h
+  rw [h.reduction_eq_mk rfl hF, degree_mk, degree_mk]
 
 /-! ### Composition and iteration -/
 
@@ -396,9 +411,8 @@ theorem reduction_mul (hf : HasGoodReduction R f) (hg : HasGoodReduction R g) :
     (hf.mul hg).reduction = hf.reduction * hg.reduction := by
   obtain ⟨d, F, P, rfl, hF, hP⟩ := (hasGoodReduction_iff R).mp hf
   obtain ⟨e, G, Q, rfl, hG, hQ⟩ := (hasGoodReduction_iff R).mp hg
-  rw [hf.reduction_eq_mk rfl hF hP, hg.reduction_eq_mk rfl hG hQ,
-    (hf.mul hg).reduction_eq_mk (mk_comp F G) (hF.comp hG hP)
-      (hF.isUnit_binaryResultant_comp hG hP hQ), hF.reduction_comp hG hP hQ, mk_comp]
+  rw [hf.reduction_eq_mk rfl hF, hg.reduction_eq_mk rfl hG,
+    (hf.mul hg).reduction_eq_mk (mk_comp F G) (hF.comp hG hP), hF.reduction_comp hG hP hQ, mk_comp]
 
 end HasGoodReduction
 
@@ -420,7 +434,7 @@ theorem HasGoodReduction.reduction_mk_ofGL_map {γ : GL (Fin 2) R}
     (h : HasGoodReduction R (mk (ofGL (Matrix.GeneralLinearGroup.map (algebraMap R K) γ)))) :
     h.reduction = mk (ofGL (Matrix.GeneralLinearGroup.map (residue R) γ)) := by
   have hF := HomogeneousLift.isNormalizedModel_ofGL_map (K := K) γ
-  rw [h.reduction_eq_mk rfl hF (hF.hasGoodReduction_mk_iff.mp h)]
+  rw [h.reduction_eq_mk rfl hF]
   refine mk_eq_mk_of_forms_eq (funext fun i ↦ ?_)
   simp [Matrix.toMvPolynomial_map]
 
@@ -464,7 +478,7 @@ residue. -/
 theorem HasGoodReduction.reduction_mk_ofConst {y : Fin 2 → R} {i : Fin 2} (hi : IsUnit (y i))
     (h : HasGoodReduction R (mk (ofConst (algebraMap R K ∘ y) hi.algebraMap_comp_ne_zero))) :
     h.reduction = mk (ofConst (residue R ∘ y) hi.residue_comp_ne_zero) := by
-  rw [h.reduction_eq_mk rfl (HomogeneousLift.isNormalizedModel_ofConst hi) (by simp)]
+  rw [h.reduction_eq_mk rfl (HomogeneousLift.isNormalizedModel_ofConst hi)]
   refine mk_eq_mk_of_forms_eq (funext fun i ↦ ?_)
   simp
 
@@ -493,8 +507,7 @@ theorem HasGoodReduction.reduction_ofPolynomial_map {p : R[X]}
     (Polynomial.natDegree_map_eq_of_injective (FaithfulSMul.algebraMap_injective R K) p)
   have hp := Polynomial.natDegree_map_eq_iff.mpr <|
     (hasGoodReduction_ofPolynomial_map_iff.mp h).imp_left (residue_ne_zero_iff_isUnit _).mpr
-  have hP := hF.hasGoodReduction_mk_iff.mp (by rwa [mk_ofPolynomial])
-  rw [h.reduction_eq_mk (mk_ofPolynomial _) hF hP, ← mk_ofPolynomial]
+  rw [h.reduction_eq_mk (mk_ofPolynomial _) hF, ← mk_ofPolynomial (p.map (residue R))]
   refine mk_eq_mk_of_forms_eq (funext fun i ↦ ?_)
   rw [HomogeneousLift.IsNormalizedModel.forms_reduction, HomogeneousLift.forms_ofPolynomial,
     Polynomial.toTupleMvPolynomial_map hp]
@@ -519,7 +532,7 @@ theorem HasGoodReduction.toEnd_reduction_reduction [IsDomain R] [ValuationRing R
   obtain ⟨d, F, P, rfl, hF, hP⟩ := (hasGoodReduction_iff R).mp h
   obtain ⟨y, i, hi, rfl⟩ := Projectivization.exists_isUnit_mk_algebraMap_comp_eq (R := R) x
   obtain ⟨j, hj⟩ := hF.exists_isUnit_eval hP hi
-  rw [Projectivization.reduction_mk hi, h.reduction_eq_mk rfl hF hP, toEnd_mk, toEnd_mk,
+  rw [Projectivization.reduction_mk hi, h.reduction_eq_mk rfl hF, toEnd_mk, toEnd_mk,
     Projectivization.reduction_mk_of_eq _ (y := fun l ↦ MvPolynomial.eval y (P l)) hj
       (hF.eval_algebraMap_comp y).symm]
   congr 1

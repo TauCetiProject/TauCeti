@@ -98,7 +98,8 @@ theorem map_injective (σ : K →+* L) : Function.Injective (map σ) := by
     exact ⟨fun j ↦ (H.forms_map σ j).symm, i, m, hm.isUnit⟩
   rw [map_mk, map_mk, (hmodel F).mk_eq_mk_iff (hmodel G)] at h
   obtain ⟨u, hu⟩ := h
-  exact mk_eq_mk_iff.mpr ⟨u, HomogeneousLift.forms_injective hu⟩
+  exact mk_eq_mk_iff.mpr ⟨u, HomogeneousLift.forms_injective <| by
+    simpa only [HomogeneousLift.forms_smul, Units.smul_def] using hu⟩
 
 /-- Extending a point and evaluating the extended map gives the extension of its image. -/
 @[simp]

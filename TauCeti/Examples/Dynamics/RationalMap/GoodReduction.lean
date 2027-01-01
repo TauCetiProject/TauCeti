@@ -11,6 +11,7 @@ public import TauCeti.Dynamics.RationalMap.GoodReduction
 public import TauCeti.Examples.Dynamics.RationalMap.HomogeneousLift
 
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
+import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.RingTheory.Polynomial.Resultant.LinearSubst
 
 /-!
@@ -48,10 +49,6 @@ namespace TauCeti.Examples.RationalMap
 open TauCeti.Examples.HomogeneousLift
 
 variable (p : ℕ) [Fact p.Prime]
-
-/-- The residue of `2` in the residue field of `ℤ_[2]` is `0`. -/
-private theorem residue_two : IsLocalRing.residue ℤ_[2] 2 = 0 :=
-  PadicInt.residue_natCast_p (p := 2)
 
 /-! ### The map `(z² + 2) / z` -/
 
@@ -102,7 +99,7 @@ theorem sqAddTwoDiv_at_two :
     refine ⟨2, funext fun i ↦ ?_⟩
     fin_cases i <;> simp [map_ofNat]
   · intro i
-    fin_cases i <;> simp [residue_two]
+    fin_cases i <;> simp [map_ofNat, CharTwo.two_eq_zero]
 
 /-! ### Polynomial maps -/
 
@@ -184,7 +181,7 @@ theorem not_hasGoodReduction_half {a b : ℤ_[2]} (ha : a ≠ 0) (hab : IsUnit a
       (Polynomial.C (algebraMap ℤ_[2] ℚ_[2] a / 2) * Polynomial.X ^ 2 +
         Polynomial.C (algebraMap ℤ_[2] ℚ_[2] b / 2))) := by
   rw [← mk_halfLift a b ha, (isNormalizedModel_halfLift ha hab).hasGoodReduction_mk_iff_map_residue]
-  simp [residue_two]
+  simp [map_ofNat, CharTwo.two_eq_zero]
 
 /-- `z ↦ z² / 2` has bad reduction at `2`. -/
 theorem not_hasGoodReduction_half_X_sq :
@@ -230,7 +227,7 @@ theorem exists_isNormalizedModel_X_sq_add_half :
   · rw [binaryResultant_half]
     norm_num
   · intro i
-    fin_cases i <;> simp [residue_two]
+    fin_cases i <;> simp [map_ofNat, CharTwo.two_eq_zero]
 
 /-- `z ↦ z² + 1 / 2` has bad reduction at `2`. -/
 theorem not_hasGoodReduction_X_sq_add_half :
