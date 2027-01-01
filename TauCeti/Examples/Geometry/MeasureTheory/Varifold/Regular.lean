@@ -140,6 +140,13 @@ def weightedCross (ha : a ≠ 0) (hb : b ≠ 0) : Measure ((⊤ : Opens E) × gr
   lineVarifold 0 a (grassmannian.spanLine ℝ a ha) +
     (2 : ℝ≥0) • lineVarifold 0 b (grassmannian.spanLine ℝ b hb)
 
+omit [BorelSpace E] in
+/-- The defining formula of `weightedCross`. -/
+theorem weightedCross_def (ha : a ≠ 0) (hb : b ≠ 0) :
+    weightedCross ha hb = lineVarifold 0 a (grassmannian.spanLine ℝ a ha) +
+      (2 : ℝ≥0) • lineVarifold 0 b (grassmannian.spanLine ℝ b hb) :=
+  (rfl)
+
 variable {x : E} {ha : a ≠ 0} {hb : b ≠ 0} {U : Opens E}
 
 instance instIsFiniteMeasureOnCompactsWeightedCross :
@@ -151,13 +158,8 @@ instance instIsFiniteMeasureOnCompactsWeightedCross :
 
 /-- The two crossing lines form a stationary varifold. -/
 theorem isStationary_weightedCross : IsStationary (weightedCross ha hb) := by
-  have := isFiniteMeasureOnCompacts_lineVarifold (a := 0) ha (grassmannian.spanLine ℝ a ha)
-  have := isFiniteMeasureOnCompacts_lineVarifold (a := 0) hb (grassmannian.spanLine ℝ b hb)
-  refine isStationary_iff.2 fun X ↦ ?_
-  rw [weightedCross, firstVariation_add_measure, firstVariation_smul_measure,
-    add_apply, smul_apply,
-    isStationary_iff.1 (isStationary_lineVarifold 0 ha) X,
-    isStationary_iff.1 (isStationary_lineVarifold 0 hb) X, smul_zero, add_zero]
+  rw [weightedCross]
+  exact (isStationary_lineVarifold 0 ha).add ((isStationary_lineVarifold 0 hb).smul 2)
 
 /-- The support of the weight is the union of the two lines. -/
 theorem support_weight_weightedCross :
@@ -166,30 +168,14 @@ theorem support_weight_weightedCross :
     Measure.support_smul_measure _ _ (ENNReal.coe_ne_zero.2 (two_ne_zero (α := ℝ≥0))),
     support_weight_lineVarifold_zero]
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- The union of two lines `ℝu` and `ℝw` is a submanifold near each point of `ℝu` other than `0`. -/
-private theorem isEmbeddedSubmanifoldAt_span_singleton_union {u w : E} (hu : u ≠ 0)
-    (hx : x ∈ ℝ ∙ u) (hx0 : x ≠ 0) :
-    IsEmbeddedSubmanifoldAt 𝓘(ℝ, E) r 1 ((ℝ ∙ u : Set E) ∪ (ℝ ∙ w : Set E)) x := by
-  have hline := isEmbeddedSubmanifoldAt_span_singleton hu r hx
-  by_cases hxw : x ∈ ℝ ∙ w
-  · -- The two lines share the point `x ≠ 0`, so they are equal.
-    have hspan {v : E} (hv : x ∈ ℝ ∙ v) : ℝ ∙ x = ℝ ∙ v := by
-      obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hv
-      exact Submodule.span_singleton_smul_eq (IsUnit.mk0 c (left_ne_zero_of_smul hx0)) v
-    rwa [← hspan hxw, hspan hx, union_self]
-  · refine hline.congr ?_
-    filter_upwards [(ℝ ∙ w).isClosed_of_finiteDimensional.isOpen_compl.mem_nhds hxw] with y hy
-    exact ⟨.inl, fun h ↦ h.resolve_right hy⟩
-
 /-- The crossing lines are regular away from `0`, for every class `r`. -/
 theorem mem_regularSet_weightedCross (hx : x ∈ (ℝ ∙ a : Set E) ∪ (ℝ ∙ b : Set E)) (hx0 : x ≠ 0) :
     x ∈ regularSet r (weightedCross ha hb) := by
   rw [mem_regularSet, support_weight_weightedCross]
   refine ⟨hx, mem_univ x, hx.elim (fun h ↦ ?_) fun h ↦ ?_⟩
-  · exact isEmbeddedSubmanifoldAt_span_singleton_union ha h hx0
+  · exact isEmbeddedSubmanifoldAt_span_singleton_union_span_singleton h hx0
   · rw [union_comm]
-    exact isEmbeddedSubmanifoldAt_span_singleton_union hb h hx0
+    exact isEmbeddedSubmanifoldAt_span_singleton_union_span_singleton h hx0
 
 /-- Near a point of the line `ℝu` off the line `ℝw`, the sum `c μ + d ν` of multiples of the weights
 of these lines has density `c`. -/

@@ -10,6 +10,7 @@ public import TauCeti.Geometry.MeasureTheory.Density
 public import TauCeti.Geometry.MeasureTheory.Rectifiable.Basic
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
+import TauCeti.Analysis.Normed.Module.RelativeApproximation
 import TauCeti.Geometry.Euclidean.Volume.Density
 import TauCeti.Geometry.Euclidean.Volume.Measure
 import TauCeti.Geometry.Manifold.EmbeddedSubmanifold.LocallyClosed
@@ -33,8 +34,10 @@ Let `S` be a subset of a real normed space `E` that is, near each of its points,
   (`TauCeti.exists_countable_cover_isLocalParametrization`), hence countably `k`-rectifiable
   (`TauCeti.countablyRectifiable_of_forall_isEmbeddedSubmanifoldAt`).
 * If `E` is an inner product space, `μHE[k]⌞S` has `k`-dimensional density one at every point of `S`
-  (`TauCeti.IsEmbeddedSubmanifoldAt.hasDensity_euclideanHausdorffMeasure_restrict`). For a countably
-  `k`-rectifiable set this holds at almost every point only.
+  (`TauCeti.IsEmbeddedSubmanifoldAt.hasDensity_euclideanHausdorffMeasure_restrict`). For a
+  measurable countably `k`-rectifiable set with locally finite `μHE[k]` measure, the density theorem
+  `TauCeti.CountablyRectifiable.ae_tendsto_euclideanHausdorffMeasure_inter_closedBall_div` gives
+  this only at almost every point.
 
 The first two hold because a local parametrization and its retraction are Lipschitz near a point.
 The last one holds because a local parametrization `ψ` is, near a point `t`, within arbitrarily
@@ -142,12 +145,8 @@ private theorem IsEmbeddedSubmanifoldAt.density_bounds
     hstrict.approximates_deriv_on_nhds (c := ε / c) (.inr (div_pos hε0 hc))
   set P := s ∩ ball (ρ x) δ
   have hP : P ∈ 𝓝 (ρ x) := inter_mem hs (isOpen_ball.mem_nhds ht)
-  have happ' : ∀ u ∈ P, ∀ v ∈ P, ‖ψ u - ψ v - A (u - v)‖ ≤ ε * ‖A (u - v)‖ := fun u hu v hv ↦ by
-    have hc' : ‖u - v‖ ≤ c * ‖A (u - v)‖ := by simpa using hcA.le_mul_norm (map_zero _) (u - v)
-    calc ‖ψ u - ψ v - A (u - v)‖ ≤ (ε / c : ℝ≥0) * ‖u - v‖ := happ u hu.1 v hv.1
-      _ ≤ (ε / c : ℝ≥0) * (c * ‖A (u - v)‖) := by gcongr
-      _ = ε * ‖A (u - v)‖ := by
-        rw [NNReal.coe_div, ← mul_assoc, div_mul_cancel₀ _ (NNReal.coe_pos.2 hc).ne']
+  have happ' : ∀ u ∈ P, ∀ v ∈ P, ‖ψ u - ψ v - A (u - v)‖ ≤ ε * ‖A (u - v)‖ :=
+    (happ.mono_set inter_subset_left).norm_sub_sub_le_mul_norm_map_sub hcA
   -- Near `x`, the sets `S` and `ψ '' P` agree.
   have hN : O ∩ ρ ⁻¹' P ∈ 𝓝 x := inter_mem (hψ.isOpen_target.mem_nhds hxO)
     ((hψ.contDiffAt_retraction hxO).continuousAt.preimage_mem_nhds hP)
@@ -171,18 +170,11 @@ embedded `k`-submanifold of an inner product space with `r ≥ 1`, then
 theorem IsEmbeddedSubmanifoldAt.hasDensity_euclideanHausdorffMeasure_restrict
     (h : IsEmbeddedSubmanifoldAt 𝓘(ℝ, E) r k S x) (hr : r ≠ 0) (hx : x ∈ S) :
     (μHE[k].restrict S).HasDensity k x 1 := by
-  have hlim : Tendsto (fun ε : ℝ≥0 ↦ (((1 - ε)⁻¹ * (1 + ε) : ℝ≥0) : ℝ≥0∞) ^ k) (𝓝[>] 0) (𝓝 1) := by
-    have h : Tendsto (fun ε : ℝ≥0 ↦ (1 - ε)⁻¹ * (1 + ε)) (𝓝 0) (𝓝 ((1 - 0)⁻¹ * (1 + 0))) :=
-      ((tendsto_const_nhds.sub tendsto_id).inv₀ (by simp)).mul (tendsto_const_nhds.add tendsto_id)
-    simpa [Function.comp_def] using ((ENNReal.continuous_pow k).tendsto _).comp
-      ((ENNReal.continuous_coe.tendsto _).comp (h.mono_left nhdsWithin_le_nhds))
-  have hε : ∀ᶠ ε : ℝ≥0 in 𝓝[>] 0, ε ∈ Ioo 0 1 := Ioo_mem_nhdsGT one_pos
   have hone : Tendsto (fun r ↦ μHE[k] (S ∩ closedBall x r) /
       volume (closedBall (0 : EuclideanSpace ℝ (Fin k)) r)) (𝓝[>] 0) (𝓝 1) :=
-    tendsto_of_le_liminf_of_limsup_le
-      (le_of_tendsto (by simpa using tendsto_inv_iff.2 hlim)
-        (hε.mono fun ε hε ↦ (h.density_bounds hr hx hε.1 hε.2).2))
-      (ge_of_tendsto hlim (hε.mono fun ε hε ↦ (h.density_bounds hr hx hε.1 hε.2).1))
+    tendsto_one_of_limsup_le_of_le_liminf (m := 𝓝[>] (0 : ℝ≥0)) k
+      (tendsto_id.mono_left nhdsWithin_le_nhds)
+      (mem_of_superset (Ioo_mem_nhdsGT one_pos) fun ε hε ↦ h.density_bounds hr hx hε.1 hε.2)
   refine hasDensity_iff_tendsto_closedEBall.2 (hone.congr' ?_)
   filter_upwards [self_mem_nhdsWithin] with q (hq : 0 < q)
   rw [closedEBall_ofReal hq.le, Measure.restrict_apply measurableSet_closedBall, inter_comm,
