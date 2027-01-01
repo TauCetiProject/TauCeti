@@ -26,11 +26,13 @@ This file classifies its solutions of the form
 
 * `TauCeti.kgCoulombNu` and `TauCeti.kgCoulombEnergy`: the effective angular momentum index
   and the quantized energies. The radial solutions use `TauCeti.laguerreProfile`.
-* `TauCeti.kgCoulombProfile_solves_iff`: such a profile solves the radial equation if and only if
+* `TauCeti.laguerreProfile_equation_iff_kgCoulombEnergy`:
+  such a profile solves the radial equation if and only if
   the energy is quantized and the polynomial is a multiple of a generalized Laguerre polynomial.
-* `TauCeti.deriv_deriv_kgCoulombProfile_laguerre`,
-  `TauCeti.integrableOn_kgCoulombProfile_laguerre_sq`,
-  `TauCeti.exists_kgCoulombProfile_laguerre_ne_zero`: each quantized energy gives a nonzero
+* `TauCeti.deriv_deriv_laguerreProfile_laguerre_kgCoulombEnergy`,
+  `TauCeti.integrableOn_laguerreProfile_laguerre_sq_kgCoulombEnergy`,
+  `TauCeti.exists_laguerreProfile_laguerre_ne_zero_kgCoulombEnergy`: each quantized energy gives a
+  nonzero
   square-integrable solution.
 * `TauCeti.kgCoulombEnergy_sub_isBigO_pow_four`: the quantized energies
   have the nonrelativistic Rydberg expansion up to an error of order `a⁴` as `a → 0`.
@@ -254,7 +256,7 @@ private theorem kgCoulomb_polynomial_classification {m a ε : ℝ} {l : ℕ} (hm
 polynomial factor solves the reduced radial equation if and only if the energy is the quantized
 one for the degree of the polynomial and the polynomial is a multiple of the corresponding
 generalized Laguerre polynomial. -/
-theorem kgCoulombProfile_solves_iff {m a ε : ℝ} {l : ℕ} (hm : 0 < m) (ha : 0 < a)
+theorem laguerreProfile_equation_iff_kgCoulombEnergy {m a ε : ℝ} {l : ℕ} (hm : 0 < m) (ha : 0 < a)
     (has : a ≤ (l : ℝ) + 1 / 2) (hε : ε ^ 2 < m ^ 2)
     {P : ℝ[X]} (hP : P ≠ 0) :
     (∀ r : ℝ, 0 < r →
@@ -275,7 +277,8 @@ theorem kgCoulombProfile_solves_iff {m a ε : ℝ} {l : ℕ} (hm : 0 < m) (ha : 
 /-- **Solution property of the Klein–Gordon Coulomb bound states.** For a coupling
 `0 < a ≤ l + 1 / 2` and every radial quantum number, the generalized Laguerre profile at the
 quantized energy solves the reduced radial Klein–Gordon equation. -/
-theorem deriv_deriv_kgCoulombProfile_laguerre {m a : ℝ} {l : ℕ} (hm : 0 < m) (ha : 0 < a)
+theorem deriv_deriv_laguerreProfile_laguerre_kgCoulombEnergy
+    {m a : ℝ} {l : ℕ} (hm : 0 < m) (ha : 0 < a)
     (has : a ≤ (l : ℝ) + 1 / 2) (n : ℕ) {r : ℝ} (hr : 0 < r) :
     deriv (deriv (laguerreProfile (1 / 2 + kgCoulombNu a l)
         (Real.sqrt (m ^ 2 - kgCoulombEnergy m a l n ^ 2))
@@ -287,13 +290,13 @@ theorem deriv_deriv_kgCoulombProfile_laguerre {m a : ℝ} {l : ℕ} (hm : 0 < m)
         (laguerre (2 * kgCoulombNu a l) n) r := by
   have hε := sq_kgCoulombEnergy_lt hm.ne' ha.ne' l n
   have hne := Polynomial.laguerre_ne_zero (2 * kgCoulombNu a l) n
-  refine (kgCoulombProfile_solves_iff hm ha has hε hne).2 ?_ r hr
+  refine (laguerreProfile_equation_iff_kgCoulombEnergy hm ha has hε hne).2 ?_ r hr
   rw [Polynomial.natDegree_laguerre]
   exact ⟨rfl, 1, by simp⟩
 
 /-- For nonzero mass and coupling, the generalized Laguerre profile at each quantized energy is
 square-integrable on the positive half-line. -/
-theorem integrableOn_kgCoulombProfile_laguerre_sq {m a : ℝ} (hm : m ≠ 0) (ha : a ≠ 0)
+theorem integrableOn_laguerreProfile_laguerre_sq_kgCoulombEnergy {m a : ℝ} (hm : m ≠ 0) (ha : a ≠ 0)
     (l n : ℕ) :
     IntegrableOn (fun r => laguerreProfile (1 / 2 + kgCoulombNu a l)
       (Real.sqrt (m ^ 2 - kgCoulombEnergy m a l n ^ 2))
@@ -304,7 +307,7 @@ theorem integrableOn_kgCoulombProfile_laguerre_sq {m a : ℝ} (hm : m ≠ 0) (ha
 
 /-- For every mass and coupling, the generalized Laguerre profile at each quantized energy is
 nonzero somewhere on the positive half-line. -/
-theorem exists_kgCoulombProfile_laguerre_ne_zero (m a : ℝ) (l n : ℕ) :
+theorem exists_laguerreProfile_laguerre_ne_zero_kgCoulombEnergy (m a : ℝ) (l n : ℕ) :
     ∃ r : ℝ, 0 < r ∧
       laguerreProfile (1 / 2 + kgCoulombNu a l)
         (Real.sqrt (m ^ 2 - kgCoulombEnergy m a l n ^ 2))
