@@ -20,8 +20,9 @@ lifts to `K[X]`, so the mapped minimal polynomial of a point of the orbit divide
 domain, the point is therefore separable over `K`. Neither result asks that the action fix the
 image of `K`, so `K` may be strictly larger than the field of invariants.
 
-For a faithful finite group action with invariant ring `R`, the orbit polynomial of a generator
-of the `R`-algebra is its minimal polynomial, mapped to the algebra. Its derivative is therefore
+For a faithful action of a finite group on a domain with integrally closed ring of invariants `R`,
+the orbit polynomial of a generator of the `R`-algebra is its minimal polynomial, mapped to the
+algebra. Its derivative is therefore
 the product of the nonidentity displacements. This connects the different of a monogenic
 extension with its ramification filtration.
 
@@ -36,8 +37,8 @@ The orbit polynomial and its derivative are those of `MulSemiringAction.charpoly
 * `TauCeti.Algebra.IsInvariant.isSeparable_of_finite_orbit`: if moreover `L` is a domain, the
   element is separable over `K`.
 * `TauCeti.MulSemiringAction.map_minpoly_eq_charpoly_of_adjoin_eq_top`: for a generator of the
-  algebra and a faithful action of a finite group with integrally closed ring of invariants, the
-  minimal polynomial maps to the characteristic polynomial of the action.
+  algebra and a faithful action of a finite group on a domain with integrally closed ring of
+  invariants, the minimal polynomial maps to the characteristic polynomial of the action.
 * `TauCeti.MulSemiringAction.aeval_derivative_minpoly_eq_prod_of_adjoin_eq_top`: under the
   hypotheses of `map_minpoly_eq_charpoly_of_adjoin_eq_top`, the derivative of the minimal
   polynomial at the generator is the product of the nonidentity displacements.
@@ -71,9 +72,9 @@ theorem map_minpoly_dvd_prod_orbit {x : L} (hx : (orbit G x).Finite) :
   exact Polynomial.map_dvd _
     (minpoly.dvd K x (hroot x (hx.mem_toFinset.mpr (mem_orbit_self x))))
 
-/-- **An element with finite orbit is separable** over every field whose image contains the fixed
-elements, whatever the characteristic: its minimal polynomial divides a product of distinct linear
-factors. The action need not fix the image of `K`. -/
+/-- **An element of a domain with finite orbit is separable** over every field whose image contains
+the fixed elements, whatever the characteristic: its minimal polynomial divides a product of
+distinct linear factors. The action need not fix the image of `K`. -/
 theorem isSeparable_of_finite_orbit [IsDomain L] {x : L} (hx : (orbit G x).Finite) :
     IsSeparable K x := by
   rw [IsSeparable, ← separable_map ((algebraMap L (FractionRing L)).comp (algebraMap K L)),
@@ -92,8 +93,8 @@ variable {R S G : Type*} [CommRing R] [IsDomain R] [IsIntegrallyClosed R]
   [Group G] [Fintype G] [MulSemiringAction G S] [SMulCommClass G R S]
   [Algebra.IsInvariant R S G] [FaithfulSMul G S]
 
-/-- The minimal polynomial of an algebra generator is the orbit polynomial of a faithful
-finite group action with invariant ring `R`. -/
+/-- Let a finite group act faithfully on a domain with integrally closed ring of invariants `R`.
+The minimal polynomial over `R` of an algebra generator maps to its orbit polynomial. -/
 theorem map_minpoly_eq_charpoly_of_adjoin_eq_top {x : S}
     (hx : Algebra.adjoin R {x} = ⊤) :
     (minpoly R x).map (algebraMap R S) = MulSemiringAction.charpoly G x := by
@@ -113,7 +114,8 @@ theorem map_minpoly_eq_charpoly_of_adjoin_eq_top {x : S}
         (fun g ↦ by simp only [eval_map_algebraMap, aeval_smul, minpoly.aeval, smul_zero]))
       ((minpoly.monic hint).map _).ne_zero
 
-/-- At an algebra generator, the derivative of the minimal polynomial is the product of the
+/-- Let a finite group act faithfully on a domain with integrally closed ring of invariants `R`.
+At an algebra generator, the derivative of the minimal polynomial over `R` is the product of the
 nonidentity displacements under the group action. -/
 theorem aeval_derivative_minpoly_eq_prod_of_adjoin_eq_top [DecidableEq G] {x : S}
     (hx : Algebra.adjoin R {x} = ⊤) :

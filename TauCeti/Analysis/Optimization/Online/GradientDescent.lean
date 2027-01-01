@@ -10,7 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import TauCeti.Analysis.InnerProductSpace.Projection.MetricProj
 public import TauCeti.Analysis.Optimization.Online.Regret
 import Mathlib.NumberTheory.Harmonic.Bounds
-import TauCeti.Analysis.Real.SumInvSqrt
+import TauCeti.Analysis.Real.Sum.InvSqrt
 import TauCeti.NumberTheory.Harmonic.Basic
 
 /-!

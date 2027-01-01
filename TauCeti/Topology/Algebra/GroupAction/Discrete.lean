@@ -38,31 +38,32 @@ coinduced modules.
 The character `TauCeti.cyclicActionCharacter` of a continuous action on a finite discrete cyclic
 group is continuous (`TauCeti.continuous_cyclicActionCharacter`), being locally constant.
 
-For actions on discrete additive groups, the fixed-point subgroups over all open normal
-subgroups exhaust the group; the additive group need not be commutative. These results supply
-the openness and exhaustion properties used by the finite-quotient system for continuous
-cohomology.
+For continuous actions of a compact topological group on discrete additive groups, the fixed-point
+subgroups over all open normal subgroups exhaust the additive group; the additive group need not be
+commutative. These results supply the openness and exhaustion properties used by the finite-quotient
+system for continuous cohomology.
 
 For a faithful action on any type with open point stabilizers, the orbit maps separate points
 of the group. With separately continuous multiplication this makes the group totally separated
 (`TauCeti.totallySeparatedSpace_of_isOpen_stabilizer`).
 
-When every point stabilizer is compact and open, every orbit of every point stabilizer is finite
-(`TauCeti.FiniteStabilizerOrbits.of_isCompact_of_isOpen`): it is the quotient of a compact group
-by an open subgroup. More generally, whenever the stabilizer of a single point `x` is open in a
-group `G` with separately continuous multiplication, the orbit map `g ↦ g • x` is locally constant
-(`TauCeti.isLocallyConstant_smul_of_isOpen_stabilizer`, adapted from `New.isLocallyConstant_smul`
-in `src/Lib/ClassField/Places/ProfiniteGalois.lean` of grh-lean, Apache 2.0, Copyright 2026
-Anthropic, PBC). Consequently a map between such groups that is compatible with an injective map
-of the underlying sets is continuous when the target is compact and acts faithfully
+When every point stabilizer in a group with separately continuous multiplication is compact and
+open, every orbit of every point stabilizer is finite
+(`TauCeti.FiniteStabilizerOrbits.of_isCompact_of_isOpen`): it is the quotient of a compact group by
+an open subgroup. More generally, whenever the stabilizer of a single point `x` is open in a group
+`G` with separately continuous multiplication, the orbit map `g ↦ g • x` is locally constant
+(`TauCeti.isLocallyConstant_smul_of_isOpen_stabilizer`, adapted from `New.isLocallyConstant_smul` in
+`src/Lib/ClassField/Places/ProfiniteGalois.lean` of grh-lean, Apache 2.0, Copyright 2026 Anthropic,
+PBC). Consequently a map between such groups that is compatible with an injective map of the
+underlying sets is continuous when the target is compact and acts faithfully
 (`TauCeti.continuous_of_smul_eq_smul_of_isOpen_stabilizer`, adapted from
-`New.continuous_of_equivariant_emb` in the same file). If moreover both groups are compact and
-act faithfully, a compatible homomorphism is a closed embedding
+`New.continuous_of_equivariant_emb` in the same file). If both groups are compact and act faithfully
+on the same set with open point stabilizers, a compatible homomorphism is a closed embedding
 (`TauCeti.isClosedEmbedding_of_smul_eq_smul_of_isOpen_stabilizer`, adapted from
 `New.isClosedEmbedding_of_smul_eq_smul` in the same file). Fixing subgroups of sets of points with
-closed stabilizers are closed (`TauCeti.isClosed_fixingSubgroup_of_isClosed_stabilizer`). Along
-an open homomorphism `r : G →* H` into a topological group, an action of `H` on a discrete space
-with `r g • m = g • m` is continuous as soon as the action of `G` is
+closed stabilizers are closed (`TauCeti.isClosed_fixingSubgroup_of_isClosed_stabilizer`). Along an
+open homomorphism `r : G →* H` into a topological group, an action of `H` on a discrete space with
+`r g • m = g • m` is continuous as soon as the action of `G` is
 (`TauCeti.continuousSMul_of_isOpenMap`): each stabilizer in `H` contains the image of the
 corresponding open stabilizer in `G`. Similarly, an action of a group with separately continuous
 multiplication on a discrete space is continuous whenever an open subgroup acts trivially
@@ -126,9 +127,9 @@ variable {G : Type u} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
   {U : Subgroup G} {M : Type v} [TopologicalSpace M] [DiscreteTopology M] [MulAction U M]
   [ContinuousSMul U M]
 
-/-- A function on `G` that is equivariant for an open subgroup `U` acting continuously on a
-discrete space is locally constant: it is constant on the open neighbourhood `Stab(k g) * g`
-of `g`. -/
+/-- Let `G` have separately continuous multiplication. A function on `G` that is equivariant for an
+open subgroup `U` acting continuously on a discrete space is locally constant: it is constant on the
+open neighbourhood `Stab(k g) * g` of `g`. -/
 theorem isLocallyConstant_of_apply_mul (hU : IsOpen (U : Set G)) {k : G → M}
     (hk : ∀ (u : U) (g : G), k (u * g) = u • k g) : IsLocallyConstant k := by
   refine (IsLocallyConstant.iff_eventually_eq k).2 fun g ↦ ?_
@@ -179,8 +180,9 @@ theorem isClosed_fixingSubgroup_of_isClosed_stabilizer {S : Set X}
   rw [h_eq]
   exact isClosed_biInter h
 
-/-- A compact group acting faithfully on a Hausdorff space with open point stabilizers embeds
-as a closed subset of the space of functions `X → X` via its action. -/
+/-- A compact group with separately continuous multiplication acting faithfully on a Hausdorff
+space with open point stabilizers embeds as a closed subset of the space of functions `X → X` via
+its action. -/
 theorem isClosedEmbedding_smul_of_isOpen_stabilizer [SeparatelyContinuousMul G]
     [CompactSpace G] [FaithfulSMul G X] [TopologicalSpace X] [T2Space X]
     (h_open : ∀ x : X, IsOpen (MulAction.stabilizer G x : Set G)) :
@@ -209,8 +211,9 @@ theorem continuous_of_smul_eq_smul_of_isOpen_stabilizer [SeparatelyContinuousMul
     simpa only [hφ] using isLocallyConstant_smul_of_isOpen_stabilizer (h_open' x)
   exact h_const.desc _ j hj
 
-/-- Let compact groups `G` and `G'` act faithfully on `X` with open point stabilizers. A
-homomorphism `φ : G' →* G` compatible with both actions is a closed embedding. -/
+/-- Let compact groups `G` and `G'` with separately continuous multiplication act faithfully on `X`
+with open point stabilizers. A homomorphism `φ : G' →* G` compatible with both actions is a closed
+embedding. -/
 theorem isClosedEmbedding_of_smul_eq_smul_of_isOpen_stabilizer [SeparatelyContinuousMul G]
     [CompactSpace G] [FaithfulSMul G X] {G' : Type*} [Group G'] [TopologicalSpace G']
     [SeparatelyContinuousMul G'] [CompactSpace G'] [MulAction G' X] [FaithfulSMul G' X]
@@ -350,8 +353,8 @@ section StabilizerOrbits
 
 open _root_.MulAction
 
-/-- If every point stabilizer is compact and open, every orbit of every point stabilizer is
-finite. -/
+/-- If every point stabilizer in a group with separately continuous multiplication is compact and
+open, every orbit of every point stabilizer is finite. -/
 theorem FiniteStabilizerOrbits.of_isCompact_of_isOpen {G S : Type*} [Group G] [MulAction G S]
     [TopologicalSpace G] [SeparatelyContinuousMul G]
     (hc : ∀ x : S, IsCompact (stabilizer G x : Set G))

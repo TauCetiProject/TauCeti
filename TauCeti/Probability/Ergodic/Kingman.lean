@@ -57,6 +57,9 @@ ergodic identification assumes `Integrable (f n) μ` for all `n > 0`, giving the
   measure space (`[IsZeroOrProbabilityMeasure μ]`), for an ergodic map `T` and a subadditive
   process with `f n` integrable for all `n > 0`, `f n / n → subadditiveRate μ f` almost everywhere
   in `EReal`.
+* `TauCeti.IsSubadditiveProcess.tendsto_eLpNorm_sub_subadditiveRate_of_ergodic`: if moreover
+  `⊥ < subadditiveRate μ f`, then `f n / n` converges in `L¹` to the constant
+  `subadditiveRate μ f`.
 
 ## References
 
@@ -835,6 +838,33 @@ theorem IsSubadditiveProcess.ae_tendsto_subadditiveRate_of_ergodic [IsZeroOrProb
   · simp
   · simpa only [probReal_univ, EReal.coe_one, div_one] using
       hf.ae_tendsto_subadditiveRate_div_measureReal_univ_of_ergodic hT hint
+
+/-- **Kingman's theorem, ergodic `L¹` form.** For an ergodic map `T` on a zero or probability
+measure space and a subadditive process with `f n` integrable for all `n > 0` and
+`⊥ < subadditiveRate μ f`, `f n / n` converges in `L¹` to the constant `subadditiveRate μ f`. -/
+theorem IsSubadditiveProcess.tendsto_eLpNorm_sub_subadditiveRate_of_ergodic
+    [IsZeroOrProbabilityMeasure μ] (hT : Ergodic T μ) {f : ℕ → Ω → ℝ}
+    (hf : IsSubadditiveProcess μ T f) (hint : ∀ n, 0 < n → Integrable (f n) μ)
+    (hγ : ⊥ < subadditiveRate μ f) :
+    Tendsto (fun n : ℕ ↦ eLpNorm (fun x ↦ f n x / n - (subadditiveRate μ f).toReal) 1 μ) atTop
+      (𝓝 0) := by
+  obtain ⟨g, -, -, hg_lim, hL1, -⟩ :=
+    hf.exists_tendsto_integral_abs_sub_and_integral_eq_subadditiveRate
+      hT.toMeasurePreserving hint hγ
+  -- The `L¹` limit `g` is almost everywhere the almost everywhere limit, the constant rate.
+  have hg : g =ᵐ[μ] fun _ ↦ (subadditiveRate μ f).toReal := by
+    filter_upwards [hg_lim, hf.ae_tendsto_subadditiveRate_of_ergodic hT hint] with x hgx hx
+    rw [← coe_toReal_subadditiveRate hγ] at hx
+    exact tendsto_nhds_unique hgx (EReal.tendsto_coe.1 hx)
+  have hL1' := (ENNReal.continuous_ofReal.tendsto 0).comp hL1
+  rw [ENNReal.ofReal_zero] at hL1'
+  refine hL1'.congr' ?_
+  filter_upwards [eventually_gt_atTop 0] with n hn
+  have hi : Integrable (fun x ↦ f n x / n - (subadditiveRate μ f).toReal) μ :=
+    ((hint n hn).div_const _).sub (integrable_const _)
+  rw [hi.eLpNorm_one_eq_ofReal_integral_norm, comp_apply]
+  exact congrArg ENNReal.ofReal
+    (integral_congr_ae (hg.mono fun x hx ↦ by simp only [hx, Real.norm_eq_abs]))
 
 end Kingman
 

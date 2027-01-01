@@ -44,10 +44,10 @@ of moduli are shown to be finite over `ℚ`: the stabilizer of an object in a fi
 
 * `IntermediateField.isIntegral_fixedField_iff_finite_orbit`: `x` is integral over `M^U` exactly
   when its `U`-orbit is finite.
-* `IntermediateField.map_minpoly_fixedField_eq_prod_orbit`: the minimal polynomial of `x` over
-  `M^U` is the product of `X - y` over the orbit of `x`.
-* `IntermediateField.orbit_eq_rootSet_minpoly_fixedField`: the orbit is the root set of the
-  minimal polynomial.
+* `IntermediateField.map_minpoly_fixedField_eq_prod_orbit`: if the orbit of `x` is finite,
+  the minimal polynomial of `x` over `M^U` is the product of `X - y` over that orbit.
+* `IntermediateField.orbit_eq_rootSet_minpoly_fixedField`: if `x` is integral over `M^U`, its
+  orbit is the root set of its minimal polynomial.
 * `IntermediateField.natDegree_minpoly_fixedField_eq_index_stabilizer`: the degree of `x` over
   `M^U` is the index of its stabilizer in `U`.
 * `IntermediateField.natDegree_minpoly_eq_index_stabilizer`: in a Galois extension `M / K`, the

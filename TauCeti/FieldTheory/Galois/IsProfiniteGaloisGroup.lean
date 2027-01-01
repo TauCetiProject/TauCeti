@@ -73,7 +73,9 @@ subgroup of the larger base field `L`, with index `[L : K]`, and it is an open e
   `TauCeti.IsProfiniteGaloisGroup.restrictHom`,
   `TauCeti.IsProfiniteGaloisGroup.apply_restrictHom_smul`,
   `TauCeti.IsProfiniteGaloisGroup.eq_restrictHom`: the unique
-  equivariant restriction map along a field embedding.
+  continuous equivariant restriction map along a field embedding `Ω → Ω'`, for a group with
+  separately continuous multiplication acting on `Ω'` that fixes the image of `K` and has open
+  stabilizers at the image points.
 * `TauCeti.IsProfiniteGaloisGroup.range_eq_fixingSubgroup_of_smul_eq_smul`,
   `TauCeti.IsProfiniteGaloisGroup.index_range_eq_finrank_of_smul_eq_smul`,
   `TauCeti.IsProfiniteGaloisGroup.isOpenEmbedding_of_smul_eq_smul`: restriction to a smaller base
@@ -340,8 +342,9 @@ theorem range_eq_fixingSubgroup_of_smul_eq_smul {Γ Γ' L Ω : Type*} [Group Γ]
       (toRingHom Γ Ω g) (RingHom.ext h_agree_L)
   exact ⟨g', FaithfulSMul.eq_of_smul_eq_smul fun x ↦ (hφ g' x).trans (hg' x)⟩
 
-/-- For a tower `K ⊆ L ⊆ Ω`, the range of a compatible homomorphism `φ : Γ' →* Γ` has index
-`[L : K]` in `Γ` (both sides are `0` if `[L : K]` is infinite). -/
+/-- For a tower `K ⊆ L ⊆ Ω` and profinite Galois groups `Γ` of `Ω / K` and `Γ'` of `Ω / L`, the
+range of a compatible homomorphism `φ : Γ' →* Γ` has index `[L : K]` in `Γ` (both sides are `0` if
+`[L : K]` is infinite). -/
 theorem index_range_eq_finrank_of_smul_eq_smul {Γ Γ' K L Ω : Type*} [Group Γ] [TopologicalSpace Γ]
     [Group Γ'] [TopologicalSpace Γ'] [Field K] [Field L] [Field Ω] [Algebra K Ω] [Algebra L Ω]
     [Algebra K L] [IsScalarTower K L Ω] [MulSemiringAction Γ Ω] [MulSemiringAction Γ' Ω]
@@ -361,8 +364,8 @@ variable (L : Type*) [Field L] [Algebra L Ω] [MulSemiringAction Γ' Ω]
   [J : IsProfiniteGaloisGroup Γ' L Ω]
 
 include G J in
-/-- For a finite extension `L / K` inside `Ω`, a compatible homomorphism `φ : Γ' →* Γ` is an open
-embedding. -/
+/-- For a finite extension `L / K` inside `Ω` and profinite Galois groups `Γ` of `Ω / K` and `Γ'`
+of `Ω / L`, a compatible homomorphism `φ : Γ' →* Γ` is an open embedding. -/
 theorem isOpenEmbedding_of_smul_eq_smul [Algebra K L] [IsScalarTower K L Ω] [Module.Finite K L]
     (φ : Γ' →* Γ) (hφ : ∀ (g : Γ') (x : Ω), φ g • x = g • x) : IsOpenEmbedding φ := by
   have := J.faithful
