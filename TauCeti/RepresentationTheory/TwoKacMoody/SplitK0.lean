@@ -49,11 +49,7 @@ theorem splitK0_of_ef_sub_fe (i : I) {x y z : X} (h : x + D.root i = y)
     SplitK0.of ((G.E i h).toFunctor.obj ((G.F i h).toFunctor.obj M)) -
       SplitK0.of ((G.F i h').toFunctor.obj ((G.E i h').toFunctor.obj M)) =
         D.coroot i y • SplitK0.of M := by
-  let ev : (G.obj y ⟶ G.obj y) ⥤ G.obj y :=
-    inducedFunctor (@LinCat.Hom.toFunctor k _ (G.obj y) (G.obj y)) ⋙ (evaluation _ _).obj M
-  have : (inducedFunctor (@LinCat.Hom.toFunctor k _ (G.obj y) (G.obj y))).Additive :=
-    Functor.inducedFunctor_additive _
-  have : ev.Additive := by unfold ev; infer_instance
+  let ev := LinCat.homToFunctor (G.obj y) (G.obj y) ⋙ (evaluation _ _).obj M
   let ι := Mat_.embedding (G.obj y).carrier
   have : PreservesBinaryBiproducts ι := preservesBinaryBiproducts_of_preservesBiproducts ι
   let L := ev ⋙ ι
@@ -65,7 +61,7 @@ theorem splitK0_of_ef_sub_fe (i : I) {x y z : X} (h : x + D.root i = y)
       L.liftToBiproductsObjIso _)
   simp only [v, SplitK0.ofInvariant_obj, Function.comp_apply, rhoSource, rhoTarget,
     Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, Fintype.card_unit, one_smul, Finset.sum_const,
-    Finset.card_univ, Fintype.card_fin, ev, Functor.comp_obj, inducedFunctor_obj,
+    Finset.card_univ, Fintype.card_fin, ev, Functor.comp_obj, LinCat.homToFunctor_obj,
     evaluation_obj_obj, LinCat.comp_toFunctor, LinCat.id_toFunctor, Functor.id_obj] at e
   rw [← (D.coroot i y).toNat_sub_toNat_neg, sub_smul, natCast_zsmul, natCast_zsmul,
     sub_eq_sub_iff_add_eq_add]
@@ -80,6 +76,11 @@ abbrev TotalSplitK0 := DirectSum X (fun x ↦ SplitK0.{s} (G.obj x).carrier)
 def splitK0H (i : I) : Module.End ℤ G.TotalSplitK0 :=
   DirectSum.lmap fun x ↦ D.coroot i x • LinearMap.id
 
+@[simp]
+theorem splitK0H_apply (i : I) (m : G.TotalSplitK0) (x : X) :
+    G.splitK0H i m x = D.coroot i x • m x := by
+  simp [splitK0H]
+
 variable [DecidableEq X]
 
 /-- Raising by a simple root on the split Grothendieck group. -/
@@ -91,6 +92,20 @@ def splitK0E (i : I) : Module.End ℤ G.TotalSplitK0 :=
 def splitK0F (i : I) : Module.End ℤ G.TotalSplitK0 :=
   DirectSum.shiftLinearMap (-D.root i) fun y ↦
     (SplitK0.map (G.F i (neg_add_cancel_right y _)).toFunctor).toIntLinearMap
+
+@[simp]
+theorem splitK0E_apply_add (i : I) (m : G.TotalSplitK0) (x : X) :
+    G.splitK0E i m (x + D.root i) = SplitK0.map (G.E i rfl).toFunctor (m x) := by
+  simp [splitK0E]
+
+@[simp]
+theorem splitK0F_apply (i : I) (m : G.TotalSplitK0) (x : X) :
+    G.splitK0F i m x = SplitK0.map (G.F i rfl).toFunctor (m (x + D.root i)) := by
+  suffices ∀ y (h : x + D.root i = y),
+      G.splitK0F i m x = SplitK0.map (G.F i h).toFunctor (m y) from this _ rfl
+  intro y h
+  obtain rfl := ((eq_sub_iff_add_eq.mpr h).trans (sub_eq_add_neg _ _)).symm
+  simp [splitK0F]
 
 @[simp]
 theorem splitK0E_lof (i : I) (x : X) (m : SplitK0 (G.obj x).carrier) :
@@ -163,9 +178,9 @@ theorem lie_splitK0E_splitK0F_eq_zero (i j : I)
   have hi := sub_add_cancel y (D.root i)
   have hi' : y - D.root i + D.root j + D.root i = y + D.root j := by abel
   have := hσ hi rfl rfl hi'
-  have e := (inducedFunctor (@LinCat.Hom.toFunctor k _ _ _)).mapIso
+  have e := (LinCat.homToFunctor _ _).mapIso
     (asIso (G.sideways hi rfl rfl hi'))
-  simp only [inducedFunctor_obj, LinCat.comp_toFunctor] at e
+  simp only [LinCat.homToFunctor_obj, LinCat.comp_toFunctor] at e
   simp only [LinearMap.comp_apply, mul_apply_eq_comp]
   rw [splitK0F_lof, splitK0E_lof, splitK0E_lof, splitK0F_lof_of_eq G i hi']
   simp only [← AddMonoidHom.comp_apply, ← SplitK0.map_comp]
