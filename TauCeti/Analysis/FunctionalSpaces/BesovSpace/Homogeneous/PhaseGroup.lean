@@ -101,14 +101,13 @@ theorem phasePropagator_zero : phasePropagator G φ s q ω 0 = ContinuousLinearM
 theorem phasePropagator_add (t₁ t₂ : ℝ) :
     phasePropagator G φ s q ω (t₁ + t₂) =
       phasePropagator G φ s q ω t₁ ∘L phasePropagator G φ s q ω t₂ := by
-  rw [phasePropagator_def, phasePropagator_def, phasePropagator_def,
-    fourierMultiplierCLM_compL_fourierMultiplierCLM]
-  congr 1
-  apply Lp.ext
-  filter_upwards [(memLp_phaseSymbol ω (t₁ + t₂)).coeFn_toLp, (memLp_phaseSymbol ω t₁).coeFn_toLp,
-    (memLp_phaseSymbol ω t₂).coeFn_toLp, Lp.coeFn_lpSMul (r := ∞) ((memLp_phaseSymbol ω t₁).toLp _)
-      ((memLp_phaseSymbol ω t₂).toLp _)] with ξ h₁ h₂ h₃ h₄
-  rw [h₄, Pi.smul_apply', h₂, h₃, h₁, smul_eq_mul, phaseSymbol_add]
+  refine ContinuousLinearMap.ext <| SeparationQuotient.surjective_mk.forall.2 fun u ↦ ?_
+  obtain ⟨v, hv⟩ := SeparationQuotient.surjective_mk (phasePropagator G φ s q ω t₂ (.mk u))
+  obtain ⟨w, hw⟩ := SeparationQuotient.surjective_mk (phasePropagator G φ s q ω t₁ (.mk v))
+  rw [ContinuousLinearMap.comp_apply, ← hv, ← hw, phasePropagator_mk_eq_mk_iff]
+  intro j
+  rw [(phasePropagator_mk_eq_mk_iff ω).1 hw.symm, (phasePropagator_mk_eq_mk_iff ω).1 hv.symm,
+    TauCeti.phasePropagator_add_apply]
 
 /-- The group law applied to a class. -/
 theorem phasePropagator_add_apply (t₁ t₂ : ℝ)

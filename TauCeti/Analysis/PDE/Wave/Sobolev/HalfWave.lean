@@ -38,10 +38,11 @@ The propagators act on these classes through the Littlewood–Paley blocks
 in particular `‖W±(t) f‖ = ‖f‖` in `\dot H^γ` (`TauCeti.HomogeneousBesovSpace.phasePropagator_add`,
 `TauCeti.HomogeneousBesovSpace.norm_phasePropagator_apply` and
 `TauCeti.HomogeneousBesovSpace.continuous_phasePropagator_apply`). Since `γ ≤ n / 2`, the class
-`W±(t) f` is realised by one tempered distribution without low-frequency part
+`W±(t) f` has a unique representative in `𝓢'_h`, the space of tempered distributions whose low-pass
+truncations tend to zero in the tempered distributions as the cutoff frequency tends to zero
 (`TauCeti.HomogeneousBesovSpace.realizationQuotientL`). The theorems state that this distribution
-is an `L^r` function `U(t)`, and bound `‖U‖_{L^q_t L^r_x}`. For data that are `L²` functions it is
-the evolution in `L²`
+is an `L^r` function `U(t)`, for almost every `t` if `q < ∞` and for every `t` if `q = ∞`, and bound
+`‖U‖_{L^q_t L^r_x}`. For data that are `L²` functions it is the evolution in `L²`
 (`TauCeti.HomogeneousBesovSpace.realizationQuotientL_halfWavePropagator_mk_of_toDistr_eq`).
 
 ## Main declarations

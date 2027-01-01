@@ -9,7 +9,9 @@ public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Homogeneous.Complete
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Homogeneous.Annulus
 import TauCeti.Analysis.Fourier.LittlewoodPaley
-import Mathlib.Analysis.Normed.Group.Tannery
+import TauCeti.Analysis.Normed.Group.Tannery
+import TauCeti.Analysis.Normed.Module.Quotient
+import TauCeti.MeasureTheory.Function.Holder
 
 /-!
 # Bounded Fourier multipliers on homogeneous Besov spaces over `L²`
@@ -282,21 +284,17 @@ theorem realizationQuotientL_fourierMultiplierCLM_mk_eq_of_tendsto {r : ℝ≥0�
   simp only [Function.comp_apply, Lp.toTemperedDistribution_sum, ← hvb, coe_block]
 
 variable (m) in
+/-- The operator norm of the multiplier with symbol `m` is at most `‖m‖`. -/
+theorem norm_fourierMultiplierCLM_le : ‖fourierMultiplierCLM G φ s q m‖ ≤ ‖m‖ :=
+  (SeparationQuotient.norm_liftCLM _ _).trans_le
+    (LinearMap.mkContinuous_norm_le _ (norm_nonneg m) _)
+
+variable (m) in
 /-- The multiplier with symbol `m` is bounded by `‖m‖`. -/
 theorem norm_fourierMultiplierCLM_apply_le
     (x : SeparationQuotient (HomogeneousBesovSpace G φ s 2 q)) :
-    ‖fourierMultiplierCLM G φ s q m x‖ ≤ ‖m‖ * ‖x‖ := by
-  obtain ⟨u, rfl⟩ := SeparationQuotient.surjective_mk x
-  obtain ⟨v, hv, hvb⟩ := exists_fourierMultiplierCLM_mk_eq_mk m u
-  rw [hv, SeparationQuotient.norm_mk, SeparationQuotient.norm_mk]
-  exact norm_le_of_forall_norm_block_le (norm_nonneg m) fun j ↦ by
-    rw [hvb]
-    exact Lp.norm_fourierMultiplierCLM_apply_le _ _
-
-variable (m) in
-/-- The operator norm of the multiplier with symbol `m` is at most `‖m‖`. -/
-theorem norm_fourierMultiplierCLM_le : ‖fourierMultiplierCLM G φ s q m‖ ≤ ‖m‖ :=
-  ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg m) (norm_fourierMultiplierCLM_apply_le m)
+    ‖fourierMultiplierCLM G φ s q m x‖ ≤ ‖m‖ * ‖x‖ :=
+  ContinuousLinearMap.le_of_opNorm_le _ (norm_fourierMultiplierCLM_le m) x
 
 /-- The multiplier with symbol `0` is `0`. -/
 @[simp]
@@ -356,13 +354,8 @@ theorem fourierMultiplierCLM_fourierMultiplierCLM_comm
     (x : SeparationQuotient (HomogeneousBesovSpace G φ s 2 q)) :
     fourierMultiplierCLM G φ s q m₁ (fourierMultiplierCLM G φ s q m₂ x) =
       fourierMultiplierCLM G φ s q m₂ (fourierMultiplierCLM G φ s q m₁ x) := by
-  obtain ⟨u, rfl⟩ := SeparationQuotient.surjective_mk x
-  obtain ⟨v, hv, hvb⟩ := exists_fourierMultiplierCLM_mk_eq_mk m₁ u
-  obtain ⟨w, hw, hwb⟩ := exists_fourierMultiplierCLM_mk_eq_mk m₂ u
-  obtain ⟨z, hz, hzb⟩ := exists_fourierMultiplierCLM_mk_eq_mk m₂ v
-  rw [hv, hw, hz, fourierMultiplierCLM_mk_eq_mk_iff]
-  intro j
-  rw [hzb, hvb, hwb, Lp.fourierMultiplierCLM_fourierMultiplierCLM_comm]
+  rw [fourierMultiplierCLM_fourierMultiplierCLM_apply,
+    fourierMultiplierCLM_fourierMultiplierCLM_apply, Lp.lpSMul_comm]
 
 /-- A multiplier whose symbol is almost everywhere the constant `c` is multiplication by `c`. -/
 theorem fourierMultiplierCLM_of_ae_eq_const {c : ℂ} (hm : m =ᵐ[volume] fun _ ↦ c) :
@@ -392,28 +385,22 @@ theorem tendsto_fourierMultiplierCLM_apply (hq : q ≠ ∞) {ι : Type*} {l : Fi
   simp_rw [hv, hw]
   refine (SeparationQuotient.continuous_mk.tendsto w).comp ?_
   rw [tendsto_iff_norm_sub_tendsto_zero]
-  -- Dominated convergence for the sum over the blocks.
-  have hsum : Summable fun j : ℤ ↦ ((‖C‖ + ‖m₀‖) * ‖u.weightedBlocks j‖) ^ q.toReal := by
-    simp_rw [Real.mul_rpow (add_nonneg (norm_nonneg C) (norm_nonneg m₀)) (norm_nonneg _)]
-    exact ((lp.memℓp u.weightedBlocks).summable hq₀).mul_left _
-  have hlim : Tendsto (fun i ↦ ∑' j : ℤ, (2 ^ (s * j) * ‖(v i - w).block j‖) ^ q.toReal) l
-      (𝓝 (∑' _ : ℤ, 0)) := by
-    refine tendsto_tsum_of_dominated_convergence hsum (fun j ↦ ?_) (hC.mono fun i hi j ↦ ?_)
-    · have h := (tendsto_iff_norm_sub_tendsto_zero.1 (hm (u.block j))).const_mul (2 ^ (s * j))
-      simpa only [block_sub, hvb, hwb, mul_zero, Real.zero_rpow hq₀.ne'] using
-        h.rpow_const (p := q.toReal) (.inr hq₀.le)
-    · rw [Real.norm_of_nonneg (by positivity), norm_weightedBlocks_apply, mul_left_comm, block_sub,
-        hvb, hwb]
-      gcongr
-      calc _ ≤ ‖m i‖ * ‖u.block j‖ + ‖m₀‖ * ‖u.block j‖ := (norm_sub_le _ _).trans <|
-            add_le_add (Lp.norm_fourierMultiplierCLM_apply_le _ _)
-              (Lp.norm_fourierMultiplierCLM_apply_le _ _)
-        _ ≤ (‖C‖ + ‖m₀‖) * ‖u.block j‖ := by
-            rw [add_mul]
-            gcongr
-            exact hi.trans (Real.le_norm_self C)
   simp_rw [norm_eq_tsum_rpow hq]
-  simpa only [block_sub, one_div, tsum_zero, Real.zero_rpow (inv_ne_zero hq₀.ne')] using
-    hlim.rpow_const (p := 1 / q.toReal) (.inr (by positivity))
+  -- Dominated convergence for the sum over the blocks, on the set where `‖m i‖ ≤ C`.
+  rw [← tendsto_comap'_iff (i := ((↑) : {i | ‖m i‖ ≤ C} → ι)) (by rwa [Subtype.range_coe])]
+  refine tendsto_tsum_rpow_rpow_of_dominated hq₀
+    (a := fun j ↦ (‖C‖ + ‖m₀‖) * ‖u.weightedBlocks j‖) (fun i j ↦ by positivity)
+    (fun i j ↦ ?_) (fun j ↦ ?_) ?_
+  · rw [norm_weightedBlocks_apply, mul_left_comm, block_sub, hvb, hwb, add_mul]
+    gcongr
+    exact (norm_sub_le _ _).trans <| add_le_add
+      ((Lp.norm_fourierMultiplierCLM_apply_le _ _).trans <| by
+        gcongr
+        exact i.property.trans (Real.le_norm_self C))
+      (Lp.norm_fourierMultiplierCLM_apply_le _ _)
+  · have h := (tendsto_iff_norm_sub_tendsto_zero.1 (hm (u.block j))).const_mul (2 ^ (s * j))
+    simpa only [block_sub, hvb, hwb, mul_zero, Function.comp_def] using h.comp tendsto_comap
+  · simp_rw [Real.mul_rpow (add_nonneg (norm_nonneg C) (norm_nonneg m₀)) (norm_nonneg _)]
+    exact ((lp.memℓp u.weightedBlocks).summable hq₀).mul_left _
 
 end TauCeti.HomogeneousBesovSpace

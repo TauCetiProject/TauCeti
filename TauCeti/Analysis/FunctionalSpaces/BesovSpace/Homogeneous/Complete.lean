@@ -186,8 +186,9 @@ theorem realizationQuotientL_mk (hs : RealizationCondition E s p q)
 /-- A class is determined by its realisation. -/
 theorem realizationQuotientL_injective (hs : RealizationCondition E s p q) :
     Function.Injective (realizationQuotientL (F := F) (φ := φ) hs) :=
-  SeparationQuotient.surjective_mk.forall₂.2 fun u v h ↦
-    SeparationQuotient.mk_eq_mk.2 <| (realization_eq_realization_iff hs u v).1 h
+  SeparationQuotient.surjective_mk.forall₂.2 fun u v h ↦ by
+    simp only [realizationQuotientL_mk] at h
+    exact SeparationQuotient.mk_eq_mk.2 <| (realization_eq_realization_iff hs u v).1 h
 
 /-- **Limits of weighted blocks are weighted blocks.** If the weighted blocks of elements `uₙ` of
 `\dot B^s_{p,q}` converge in `ℓ^q(ℤ, Lᵖ)` to `w`, then `w` is the sequence of weighted blocks of an

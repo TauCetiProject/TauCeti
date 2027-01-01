@@ -19,20 +19,23 @@ propagators of a dispersive equation at the times `b`. They act on the classes o
 and `\dot H^σ = \dot B^σ_{2,2}` modulo distributions with spectrum at the origin
 (`TauCeti.HomogeneousBesovSpace.fourierMultiplierCLM`). Under the condition
 `TauCeti.HomogeneousBesovSpace.RealizationCondition`, `σ < n / 2` in dimension `n`, or `σ = n / 2`
-for `\dot B^σ_{2,1}`, each class is realised by one tempered distribution without low-frequency
-part (`TauCeti.HomogeneousBesovSpace.realizationQuotientL`), so the evolution `T(b) x` of a class
-`x` is a distribution. This file proves that the Strichartz estimates of the family on `L²` make it
-a function: for a class `x`, the realisation of `T(b) x` is an `L^r` function `U(b)` for almost
-every `b`, with
+for `\dot B^σ_{2,1}`, each class has a unique representative in `𝓢'_h`, the space of tempered
+distributions whose low-pass truncations tend to zero in the tempered distributions as the cutoff
+frequency tends to zero (`TauCeti.HomogeneousBesovSpace.realizationQuotientL`). So the evolution
+`T(b) x` of a class `x` is realised by a distribution. This file proves that the Strichartz
+estimates of the family on `L²` make it a function: for a class `x`, the realisation of `T(b) x` is
+an `L^r` function `U(b)` for almost every `b`, with
 
 `‖U‖_{L^q_b L^r_x} ≤ C ‖x‖`.
 
-The hypothesis is the one under which the dyadic series `∑ⱼ T(b) Pⱼ u` is known to converge in
-`L^q_b L^r_x`: for `\dot B^σ_{2,1}`, the frequency-localized estimates
+The hypotheses are those under which the dyadic series `∑ⱼ T(b) Pⱼ u` is known to converge in
+`L^q_b L^r_x`. The family is strongly measurable: `b ↦ T(b) f` is almost everywhere strongly
+measurable with values in `L²` for every `f ∈ L²`. It also satisfies a Strichartz estimate on `L²`:
+for `\dot B^σ_{2,1}`, the frequency-localized estimates
 `‖T(·) Pⱼ f‖_{L^q_b L^r_x} ≤ C 2^{jσ} ‖f‖₂`, and for `\dot H^σ` the square-sum estimate
-`‖T(·) f‖_{L^q_b L^r_x} ≤ C (∑ⱼ 2^{2jσ} ‖Pⱼ f‖₂²)^{1/2}`. If these hold for every `b`, and the
-blocks evolve continuously in `L^r`, then the realisation is an `L^r` function for every `b`, which
-depends continuously on `b`.
+`‖T(·) f‖_{L^q_b L^r_x} ≤ C (∑ⱼ 2^{2jσ} ‖Pⱼ f‖₂²)^{1/2}`. If instead the corresponding `L^r` bounds
+hold for every `b`, and the blocks evolve continuously in `L^r`, then the realisation is an `L^r`
+function for every `b`, which depends continuously on `b`.
 
 ## The argument
 
@@ -82,10 +85,11 @@ section MixedNorm
 variable {β : Type*} {mβ : MeasurableSpace β} {ρ : Measure β} {q r : ℝ≥0∞} [Fact (1 ≤ r)]
 
 /-- **Strichartz estimates for evolutions of classes in `\dot B^σ_{2,1}`.** Let `σ ≤ n / 2`, where
-`n` is the dimension of `V`, and let the multipliers `T(b)` with symbols `M(b)` satisfy the
-frequency-localized estimates `‖T(·) Pⱼ f‖_{L^q_b L^r_x} ≤ C 2^{jσ} ‖f‖₂`, with `1 ≤ q, r`. Then
-there is `C'` such that for every class `x` of `\dot B^σ_{2,1}` the realisation of `T(b) x` is an
-`L^r` function `U(b)` for almost every `b`, and `‖U‖_{L^q_b L^r_x} ≤ C' ‖x‖`. -/
+`n` is the dimension of `V`, and let `T(b)` be the multipliers with symbols `M(b)`. Suppose that
+`b ↦ T(b) f` is almost everywhere strongly measurable with values in `L²` for every `f ∈ L²`, and
+that the frequency-localized estimates `‖T(·) Pⱼ f‖_{L^q_b L^r_x} ≤ C 2^{jσ} ‖f‖₂` hold, with
+`1 ≤ q, r`. Then there is `C'` such that for every class `x` of `\dot B^σ_{2,1}` the realisation of
+`T(b) x` is an `L^r` function `U(b)` for almost every `b`, and `‖U‖_{L^q_b L^r_x} ≤ C' ‖x‖`. -/
 theorem exists_realizationQuotientL_fourierMultiplierCLM_eq_and_eLpNorm_le (hq : 1 ≤ q)
     (hσ : RealizationCondition V σ 2 1) (M : β → Lp ℂ ∞ (volume : Measure V))
     (hM : ∀ x, AEStronglyMeasurable (fun b ↦ Lp.fourierMultiplierCLM F (M b) x) ρ)
@@ -107,10 +111,12 @@ theorem exists_realizationQuotientL_fourierMultiplierCLM_eq_and_eLpNorm_le (hq :
   rwa [← ofReal_norm, SeparationQuotient.norm_mk, ofReal_norm]
 
 /-- **Strichartz estimates for evolutions of classes in `\dot H^σ`.** Let `σ < n / 2`, where `n` is
-the dimension of `V`, and let the multipliers `T(b)` with symbols `M(b)` satisfy the square-sum
-estimate `‖T(·) f‖_{L^q_b L^r_x} ≤ C (∑ⱼ 2^{2jσ} ‖Pⱼ f‖₂²)^{1/2}` on `L²`, with `1 ≤ q, r`. Then
-there is `C'` such that for every class `x` of `\dot H^σ = \dot B^σ_{2,2}` the realisation of
-`T(b) x` is an `L^r` function `U(b)` for almost every `b`, and `‖U‖_{L^q_b L^r_x} ≤ C' ‖x‖`. -/
+the dimension of `V`, and let `T(b)` be the multipliers with symbols `M(b)`. Suppose that
+`b ↦ T(b) f` is almost everywhere strongly measurable with values in `L²` for every `f ∈ L²`, and
+that the square-sum estimate `‖T(·) f‖_{L^q_b L^r_x} ≤ C (∑ⱼ 2^{2jσ} ‖Pⱼ f‖₂²)^{1/2}` holds on
+`L²`, with `1 ≤ q, r`. Then there is `C'` such that for every class `x` of
+`\dot H^σ = \dot B^σ_{2,2}` the realisation of `T(b) x` is an `L^r` function `U(b)` for almost every
+`b`, and `‖U‖_{L^q_b L^r_x} ≤ C' ‖x‖`. -/
 theorem exists_realizationQuotientL_fourierMultiplierCLM_eq_and_eLpNorm_le_of_le_tsum_sq_rpow
     (hq : 1 ≤ q) (hσ : RealizationCondition V σ 2 2) (M : β → Lp ℂ ∞ (volume : Measure V))
     (hM : ∀ x, AEStronglyMeasurable (fun b ↦ Lp.fourierMultiplierCLM F (M b) x) ρ)
