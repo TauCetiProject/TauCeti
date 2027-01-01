@@ -43,7 +43,9 @@ The compatibility of `ψ_n` with the Hopf structure of `Λ_R` over a commutative
 ## Main results
 
 * `TauCeti.SymmetricFunction.specialization_adams`: in `d` variables, `ψ_n` is `expand n`.
-* `TauCeti.SymmetricFunction.adams_of`: `ψ_n` multiplies the degree by `n`.
+* `TauCeti.SymmetricFunction.adams_of`: `ψ_n` multiplies the degree by `n`, and
+  `TauCeti.SymmetricFunction.adams_apply_mul`: its component of degree `n k` is the Adams operation
+  on the component of degree `k`.
 * `TauCeti.SymmetricFunction.adams_one`, `TauCeti.SymmetricFunction.adams_adams`: `ψ_1 = id` and
   `ψ_n ∘ ψ_m = ψ_(nm)`.
 * `TauCeti.stableSymmetricAdams_injective`, `TauCeti.SymmetricFunction.adams_injective`: `ψ_n` is
@@ -162,6 +164,21 @@ theorem adams_injective : Function.Injective (adams R n) :=
 theorem adams_of (x : stableSymmetricSubmodule R k) :
     adams R n (of _ k x) = of _ (n * k) (stableSymmetricAdams R n k x) :=
   adamsLinearMap_of n x
+
+/-- **The homogeneous component of `ψ_n(x)` of degree `n * k`** is the Adams operation applied to
+the component of `x` of degree `k`. -/
+@[simp]
+theorem adams_apply_mul (x : SymmetricFunction R) (k : ℕ) :
+    adams R n x (n * k) = stableSymmetricAdams R n k (x k) := by
+  induction x using DirectSum.induction_on with
+  | zero => simp
+  | of j x =>
+    rw [adams_of]
+    obtain rfl | hj := eq_or_ne j k
+    · simp only [of_eq_same]
+    · rw [of_eq_of_ne _ _ _ (mt (Nat.eq_of_mul_eq_mul_left (Nat.pos_of_neZero n)) hj.symm),
+        of_eq_of_ne _ _ _ hj.symm, map_zero]
+  | add x y hx hy => simp only [map_add, DirectSum.add_apply, hx, hy]
 
 variable (R) in
 /-- **`ψ_1` is the identity.** -/

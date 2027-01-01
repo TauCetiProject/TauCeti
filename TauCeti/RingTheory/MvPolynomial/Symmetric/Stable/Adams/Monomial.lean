@@ -141,14 +141,7 @@ theorem monomialBasis_repr_adams (f : SymmetricFunction R) :
 /-- The monomial coordinate of `ψ_n(f)` at `nμ` is the coordinate of `f` at `μ`. -/
 theorem monomialBasis_repr_adams_scale (f : SymmetricFunction R) (μ : k.Partition) :
     (monomialBasis R).repr (adams R n f) ⟨n * k, μ.scale n⟩ = (monomialBasis R).repr f ⟨k, μ⟩ := by
-  have hinj : Function.Injective
-      fun μ : Σ k : ℕ, k.Partition => (⟨n * μ.1, μ.2.scale n⟩ : Σ k : ℕ, k.Partition) := by
-    rintro ⟨j, μ⟩ ⟨l, ν⟩ h
-    obtain rfl : j = l := Nat.eq_of_mul_eq_mul_left (NeZero.pos n) (congrArg Sigma.fst h)
-    have hμ : μ.scale n = ν.scale n := sigma_mk_injective h
-    rw [Nat.Partition.scale_injective (NeZero.ne n) hμ]
-  rw [monomialBasis_repr_adams]
-  exact Finsupp.mapDomain_apply_of_injective hinj _ ⟨k, μ⟩
+  simp
 
 /-- The monomial coordinate of `ψ_n(f)` at a partition with a part not divisible by `n` is zero. In
 particular it is zero at the partitions of the numbers not divisible by `n`. -/
