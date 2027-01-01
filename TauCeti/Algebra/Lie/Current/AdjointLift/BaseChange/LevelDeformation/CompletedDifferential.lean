@@ -40,8 +40,8 @@ ordered substitution of the `x (i,j)` in `z`. For loops over `R` the elements `b
 extensions `1 ⊗ b (g, ξ)` of those of
 `TauCeti.CurrentAlgebra.MaurerCartanAction.completedCorrection`.
 
-Over a field lifts `x (i,j)` exist for every chart, so that every continuous derivation in the outer
-class `θ ξ` has an inner correction over `S`. The loops of `SLₙ` in characteristic zero fix
+Lifts `x (i,j)` exist for every chart, so that every continuous derivation in the outer class `θ ξ`
+has an inner correction over `S`. The loops of `SLₙ` in characteristic zero fix
 `1 ⊗ χ y` for every chart.
 
 ## Main definitions
@@ -63,8 +63,8 @@ class `θ ξ` has an inner correction over `S`. The loops of `SLₙ` in characte
   `_specialLinear`.
 * `exists_isInnerCorrection_baseChange_of_mkQ_eq_completedCotangentToOuterDerivation` and
   `existsUnique_isInnerCorrection_baseChange_of_mkQ_eq_completedCotangentToOuterDerivation`, in the
-  namespace `TauCeti.CurrentAlgebra`: over a field, inner corrections over `S` for every continuous
-  derivation in the class `θ ξ`, and their uniqueness for perfect groups.
+  namespace `TauCeti.CurrentAlgebra`: inner corrections over `S` for every continuous derivation in
+  the class `θ ξ`, and their uniqueness for perfect groups.
 
 ## References
 
@@ -138,7 +138,9 @@ all functions `y` in the chart `χ` of the center, and let `x (i,j)` be lifts of
 which tend to zero as `j → -∞`, uniformly in `i`. Then `b (g, ·)` sends `∑ f_(i,j) dq_(i,j)` to
 `∑ (1 ⊗ χ (f_(i,j))) * ((g x (i,j) - x (i,j)) / ℏ mod ℏ)`. The series converges in the completed
 enveloping algebra over `S`, by
-`TauCeti.CurrentAlgebra.hasSum_baseChangeLoopCompletedCorrection`. -/
+`TauCeti.CurrentAlgebra.hasSum_baseChangeLoopCompletedCorrection`. The unit and product laws in `g`
+are part of
+`TauCeti.CurrentAlgebra.isInnerCorrection_baseChange_completedLevelDividedDerivation`. -/
 def baseChangeLoopCompletedCorrection
     (hg : ∀ y, baseChangeLoopCompletedEnvelopingAut S hΦ hΦs a g (1 ⊗ₜ (χ y : Û)) =
       1 ⊗ₜ (χ y : Û)) :
@@ -303,43 +305,25 @@ theorem baseChangeLoopCompletedCorrection_adjointFormStabilizerMap
   rw [baseChangeLoopDividedChange_adjointFormStabilizerMap (by rw [hxχ, hg]),
     Algebra.TensorProduct.tmul_mul_tmul, one_mul]
 
-end Free
-
-/-! ### Derivations in the outer class of a differential, over a field -/
-
-section Field
-
-variable {K H : Type*} [Field K] [CommRing H] [HopfAlgebra K H]
-  [Module.Finite K (Bialgebra.CotangentSpace K H)]
-  {S : Type*} [CommRing S] [Algebra K S] [Module.Finite K S]
-  {Φ : LinearMap.BilinForm K (Module.Dual K (Bialgebra.CotangentSpace K H))}
-  {hΦ : Φ.lieInvariant (Module.Dual K (Bialgebra.CotangentSpace K H))} {hΦs : Φ.IsSymm} {a : K}
-
-local notation "Û" => CompletedEnveloping Φ hΦ hΦs a
-
-variable {ι : Type*}
-  {χ : LaurentCoordinateAlgebra ι K →ₐ[K] Subalgebra.center K (CompletedEnveloping Φ hΦ hΦs a)}
-  (hχ : Continuous χ)
-
-variable {P : PoissonBracket K (LaurentCoordinateAlgebra ι K)}
-  (hP : Continuous fun y : LaurentCoordinateAlgebra ι K × LaurentCoordinateAlgebra ι K ↦
+variable {P : PoissonBracket R (LaurentCoordinateAlgebra ι R)}
+  (hP : Continuous fun y : LaurentCoordinateAlgebra ι R × LaurentCoordinateAlgebra ι R ↦
     P y.1 y.2)
   (hχP : PoissonBracket.IsPoissonHom P (completedCenterPoissonBracket Φ hΦ hΦs a) χ)
 
 /-- **The outer derivations of continuous differentials have inner corrections over `S`.** Let a
 monoid `M` act through loops with coefficients in `S` which fix `1 ⊗ χ y` for all functions `y` in
 the chart `χ` of the center, and let `D` be a continuous derivation of `Û` in the class `θ ξ` of a
-continuous differential `ξ`. Then there are elements `b g` of `S ⊗[K] Û` with
+continuous differential `ξ`. Then there are elements `b g` of `S ⊗[R] Û` with
 `g ∘ (S ⊗ D) ∘ g⁻¹ = S ⊗ D + ad (b g)` and `b (g g') = b g + g · b g'`. -/
 theorem exists_isInnerCorrection_baseChange_of_mkQ_eq_completedCotangentToOuterDerivation
     {M : Type*} [Monoid M] (f : M →* Derivation.adjointFormStabilizer S⸨X⸩ Φ)
     (hfix : ∀ g y, baseChangeLoopCompletedEnvelopingAut S hΦ hΦs a (f g) (1 ⊗ₜ (χ y : Û)) =
       1 ⊗ₜ (χ y : Û))
-    (ξ : P.CompletedCotangent hP) {D : continuousDerivationLieAlgebra K Û}
+    (ξ : P.CompletedCotangent hP) {D : continuousDerivationLieAlgebra R Û}
     (hD : LieIdeal.mkQ _ D = completedCotangentToOuterDerivation hχ hP hχP ξ) :
-    ∃ b : M → S ⊗[K] Û, derivationLieAlgebra.IsInnerCorrection
+    ∃ b : M → S ⊗[R] Û, derivationLieAlgebra.IsInnerCorrection
       ((baseChangeLoopCompletedEnvelopingRingAut S hΦ hΦs a).comp f)
-      (derivationLieAlgebra.baseChange S (D : derivationLieAlgebra K Û)) b := by
+      (derivationLieAlgebra.baseChange S (D : derivationLieAlgebra R Û)) b := by
   obtain ⟨x, hx, hxχ⟩ := exists_tendsto_lift_coord hχ
   obtain ⟨c, hc⟩ := (isInnerCorrection_baseChange_completedLevelDividedDerivation hχ hx hxχ f hfix
     ((P.ofCompletedDifferential hP).symm ξ)).exists_baseChange_of_mkQ_eq
@@ -347,26 +331,26 @@ theorem exists_isInnerCorrection_baseChange_of_mkQ_eq_completedCotangentToOuterD
   exact ⟨_, hc⟩
 
 /-- **For a perfect group the inner correction over `S` is unique.** Let a perfect group `M` act
-through loops with coefficients in `S` which fix the center of `S ⊗[K] Û` pointwise. Then the
-extension to `S ⊗[K] Û` of every continuous derivation of `Û` in the class `θ ξ` of a continuous
+through loops with coefficients in `S` which fix the center of `S ⊗[R] Û` pointwise. Then the
+extension to `S ⊗[R] Û` of every continuous derivation of `Û` in the class `θ ξ` of a continuous
 differential `ξ` has exactly one inner correction. -/
 theorem existsUnique_isInnerCorrection_baseChange_of_mkQ_eq_completedCotangentToOuterDerivation
     {M : Type*} [Group M] [Group.IsPerfect M]
     (f : M →* Derivation.adjointFormStabilizer S⸨X⸩ Φ)
-    (hfix : ∀ g, ∀ z ∈ Subalgebra.center S (S ⊗[K] Û),
+    (hfix : ∀ g, ∀ z ∈ Subalgebra.center S (S ⊗[R] Û),
       baseChangeLoopCompletedEnvelopingAut S hΦ hΦs a (f g) z = z)
-    (ξ : P.CompletedCotangent hP) {D : continuousDerivationLieAlgebra K Û}
+    (ξ : P.CompletedCotangent hP) {D : continuousDerivationLieAlgebra R Û}
     (hD : LieIdeal.mkQ _ D = completedCotangentToOuterDerivation hχ hP hχP ξ) :
-    ∃! b : M → S ⊗[K] Û, derivationLieAlgebra.IsInnerCorrection
+    ∃! b : M → S ⊗[R] Û, derivationLieAlgebra.IsInnerCorrection
       ((baseChangeLoopCompletedEnvelopingRingAut S hΦ hΦs a).comp f)
-      (derivationLieAlgebra.baseChange S (D : derivationLieAlgebra K Û)) b :=
+      (derivationLieAlgebra.baseChange S (D : derivationLieAlgebra R Û)) b :=
   existsUnique_of_exists_of_unique
     (exists_isInnerCorrection_baseChange_of_mkQ_eq_completedCotangentToOuterDerivation hχ hP hχP f
       (fun g y ↦ hfix g _
         (Algebra.TensorProduct.tmul_mem_center_baseChange 1 (χ y).property)) ξ hD)
     fun _ _ hb hb' ↦ hb.unique hb' (by simpa using hfix)
 
-end Field
+end Free
 
 /-! ### Loops of the special linear group -/
 

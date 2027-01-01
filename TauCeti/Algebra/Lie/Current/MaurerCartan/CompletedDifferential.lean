@@ -14,10 +14,12 @@ public import TauCeti.Algebra.Lie.Derivation.DividedCommutator.InnerCorrection
 # Conjugating the outer derivations attached to continuous differentials
 
 Let `Û` be the completed enveloping algebra of the residue central extension of the currents
-`L((t))` at the central value `a`, let `A_ℏ` be its deformation in the level, and let `χ` be a chart
-of the center of `Û`: a continuous homomorphism from the coordinate algebra of the `ι`-tuples of
-Laurent series. Lifts `x (i,j)` of `χ q_(i,j)` to `A_ℏ` which tend to zero as `j → -∞`, uniformly
-in `i`, attach to a continuous differential `ξ = ∑ f_(i,j) dq_(i,j)` the derivation
+`L((t))` at the central value `a`, for a Lie algebra `L` over a commutative ring `R`, and let `A_ℏ`
+be its deformation in the level. Suppose that `L` and the modules of currents of order at least `n`
+are free, for instance that `R` is a field. Let `χ` be a chart of the center of `Û`: a continuous
+homomorphism from the coordinate algebra of the `ι`-tuples of Laurent series. Lifts `x (i,j)` of
+`χ q_(i,j)` to `A_ℏ` which tend to zero as `j → -∞`, uniformly in `i`, attach to a continuous
+differential `ξ = ∑ f_(i,j) dq_(i,j)` the derivation
 `D_ξ = ∑ χ (f_(i,j)) * [x (i,j), -] / ℏ mod ℏ` of `Û`
 (`TauCeti.CurrentAlgebra.completedLevelDividedDerivation`). Its class is the outer derivation `θ ξ`.
 
@@ -69,8 +71,6 @@ attribute [local instance 1100] HahnSeries.instAlgebra
 attribute [local instance 100] LieRing.ofAssociativeRing
 
 namespace TauCeti.CurrentAlgebra
-
-section Free
 
 -- Over a field the two freeness conditions are found by instance search.
 variable {ι R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] [Module.Free R L]
@@ -149,26 +149,8 @@ theorem isInnerCorrection_completedLevelDividedDerivation {M : Type*} [Monoid M]
     (fun g ↦ ρ.levelSpecialization_levelDeformationAut hΦ hΦs a (f g)) hfix hx
     (fun g p ↦ mem_equalizer_levelDeformationAut_iff.2 (by rw [hxχ, hfix])) ξ
 
-end MaurerCartanAction
-
-end Free
-
-section Field
-
-variable {ι K L : Type*} [Field K] [LieRing L] [LieAlgebra K L]
-  {Φ : LinearMap.BilinForm K L} {hΦ : Φ.lieInvariant L} {hΦs : Φ.IsSymm} {a : K}
-
-local notation "Û" => CompletedEnveloping Φ hΦ hΦs a
-
-variable
-  {χ : LaurentCoordinateAlgebra ι K →ₐ[K] Subalgebra.center K (CompletedEnveloping Φ hΦ hΦs a)}
-  (hχ : Continuous χ)
-
-namespace MaurerCartanAction
-
-variable {Γ : Type*} [Group Γ] (ρ : MaurerCartanAction Γ Φ)
-variable {P : PoissonBracket K (LaurentCoordinateAlgebra ι K)}
-  (hP : Continuous fun y : LaurentCoordinateAlgebra ι K × LaurentCoordinateAlgebra ι K ↦
+variable {P : PoissonBracket R (LaurentCoordinateAlgebra ι R)}
+  (hP : Continuous fun y : LaurentCoordinateAlgebra ι R × LaurentCoordinateAlgebra ι R ↦
     P y.1 y.2)
   (hχP : PoissonBracket.IsPoissonHom P (completedCenterPoissonBracket Φ hΦ hΦs a) χ)
 
@@ -179,11 +161,11 @@ fix the image of the chart `χ` of the center pointwise, and let `D` be a contin
 theorem exists_isInnerCorrection_of_mkQ_eq_completedCotangentToOuterDerivation {M : Type*}
     [Monoid M] (f : M →* Γ)
     (hfix : ∀ g y, ρ.completedEnvelopingAut hΦ hΦs a (f g) (χ y) = χ y)
-    (ξ : P.CompletedCotangent hP) {D : continuousDerivationLieAlgebra K Û}
+    (ξ : P.CompletedCotangent hP) {D : continuousDerivationLieAlgebra R Û}
     (hD : LieIdeal.mkQ _ D = completedCotangentToOuterDerivation hχ hP hχP ξ) :
     ∃ b : M → Û, derivationLieAlgebra.IsInnerCorrection
-      ((MulSemiringAction.toRingAut (Û ≃ₐ[K] Û) _).comp
-        ((ρ.completedEnvelopingAut hΦ hΦs a).comp f)) (D : derivationLieAlgebra K Û) b := by
+      ((MulSemiringAction.toRingAut (Û ≃ₐ[R] Û) _).comp
+        ((ρ.completedEnvelopingAut hΦ hΦs a).comp f)) (D : derivationLieAlgebra R Û) b := by
   obtain ⟨x, hx, hxχ⟩ := exists_tendsto_lift_coord hχ
   obtain ⟨c, hc⟩ := (ρ.isInnerCorrection_completedLevelDividedDerivation hχ f hfix hx hxχ
     ((P.ofCompletedDifferential hP).symm ξ)).exists_of_mkQ_eq
@@ -195,19 +177,17 @@ of `Û` pointwise. Then every continuous derivation of `Û` in the class `θ ξ`
 differential `ξ` has exactly one inner correction. -/
 theorem existsUnique_isInnerCorrection_of_mkQ_eq_completedCotangentToOuterDerivation {M : Type*}
     [Group M] [Group.IsPerfect M] (f : M →* Γ)
-    (hfix : ∀ g, ∀ z ∈ Subalgebra.center K Û, ρ.completedEnvelopingAut hΦ hΦs a (f g) z = z)
-    (ξ : P.CompletedCotangent hP) {D : continuousDerivationLieAlgebra K Û}
+    (hfix : ∀ g, ∀ z ∈ Subalgebra.center R Û, ρ.completedEnvelopingAut hΦ hΦs a (f g) z = z)
+    (ξ : P.CompletedCotangent hP) {D : continuousDerivationLieAlgebra R Û}
     (hD : LieIdeal.mkQ _ D = completedCotangentToOuterDerivation hχ hP hχP ξ) :
     ∃! b : M → Û, derivationLieAlgebra.IsInnerCorrection
-      ((MulSemiringAction.toRingAut (Û ≃ₐ[K] Û) _).comp
-        ((ρ.completedEnvelopingAut hΦ hΦs a).comp f)) (D : derivationLieAlgebra K Û) b :=
+      ((MulSemiringAction.toRingAut (Û ≃ₐ[R] Û) _).comp
+        ((ρ.completedEnvelopingAut hΦ hΦs a).comp f)) (D : derivationLieAlgebra R Û) b :=
   existsUnique_of_exists_of_unique
     (ρ.exists_isInnerCorrection_of_mkQ_eq_completedCotangentToOuterDerivation hχ hP hχP f
       (fun g y ↦ hfix g _ (χ y).property) ξ hD)
     fun _ _ hb hb' ↦ hb.unique hb' (by simpa using hfix)
 
 end MaurerCartanAction
-
-end Field
 
 end TauCeti.CurrentAlgebra
