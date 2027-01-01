@@ -50,6 +50,8 @@ On a finite measure, the expected conditional variance is also the least mean sq
   mean square difference `E(X - Y)²` of two square-integrable variables is that of their
   conditional means, plus the two expected conditional variances, minus twice the expected product
   of the residuals `X - E[X | m]` and `Y - E[Y | m]`.
+* `TauCeti.half_integral_sq_sub_of_condExp`: the half mean square difference of two conditionally
+  uncorrelated observations.
 
 ## References
 
@@ -201,3 +203,35 @@ theorem integral_sq_sub_eq_integral_sq_condExp_sub_add [IsFiniteMeasure μ] (hm 
   ring
 
 end ProbabilityTheory
+
+open ProbabilityTheory
+
+namespace TauCeti
+
+variable {Ω : Type*} {m m₀ : MeasurableSpace Ω} {P : Measure[m₀] Ω} {X Y : Ω → ℝ}
+
+/-- **Variogram of a conditionally specified model.** If, given a sub-σ-algebra `m`, the
+square-integrable observations `X` and `Y` have conditional means `μ` and `ν` and conditional
+variances `V` and `W`, and are conditionally uncorrelated, then
+`½ E(X - Y)² = ½ E(μ - ν)² + ½ (E V + E W)`. -/
+theorem half_integral_sq_sub_of_condExp [IsFiniteMeasure P] (hm : m ≤ m₀) {μ ν V W : Ω → ℝ}
+    (hX : MemLp X 2 P) (hY : MemLp Y 2 P)
+    (hXmean : P[X | m] =ᵐ[P] μ) (hYmean : P[Y | m] =ᵐ[P] ν)
+    (hXvar : P[fun ω ↦ (X ω - μ ω) ^ 2 | m] =ᵐ[P] V)
+    (hYvar : P[fun ω ↦ (Y ω - ν ω) ^ 2 | m] =ᵐ[P] W)
+    (hcorr : P[fun ω ↦ (X ω - μ ω) * (Y ω - ν ω) | m] =ᵐ[P] 0) :
+    (1 / 2) * ∫ ω, (X ω - Y ω) ^ 2 ∂P =
+      (1 / 2) * ∫ ω, (μ ω - ν ω) ^ 2 ∂P + (1 / 2) * (∫ ω, V ω ∂P + ∫ ω, W ω ∂P) := by
+  have hmeans : ∫ ω, (P[X | m] ω - P[Y | m] ω) ^ 2 ∂P = ∫ ω, (μ ω - ν ω) ^ 2 ∂P :=
+    integral_congr_ae (by filter_upwards [hXmean, hYmean] with ω h₁ h₂ using by rw [h₁, h₂])
+  have hresid : ∫ ω, (X ω - P[X | m] ω) * (Y ω - P[Y | m] ω) ∂P = 0 := by
+    calc
+      _ = ∫ ω, (X ω - μ ω) * (Y ω - ν ω) ∂P :=
+        integral_congr_ae (by filter_upwards [hXmean, hYmean] with ω h₁ h₂ using by rw [h₁, h₂])
+      _ = 0 := by rw [← integral_condExp hm, integral_eq_zero_of_ae hcorr]
+  rw [integral_sq_sub_eq_integral_sq_condExp_sub_add hm hX hY, hmeans, hresid,
+    integral_congr_ae ((condVar_ae_eq_condExp_sub_sq_of_condExp_ae_eq hXmean).trans hXvar),
+    integral_congr_ae ((condVar_ae_eq_condExp_sub_sq_of_condExp_ae_eq hYmean).trans hYvar)]
+  ring
+
+end TauCeti
