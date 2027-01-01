@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.LocalField.SquareClass
 public import TauCeti.NumberTheory.LocalField.Units.Decomposition
 public import TauCeti.NumberTheory.LocalField.PowerSubgroup.Open
 import TauCeti.NumberTheory.LocalField.MultiplicativeGroup
+import TauCeti.NumberTheory.LocalField.Padic
 
 /-!
 # Unit square classes of a local field

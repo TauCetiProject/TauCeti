@@ -16,6 +16,14 @@ public import TauCeti.RepresentationTheory.ToMultiplicative
 Applied to the dual root pairing, a weight gives a cocharacter of the dual torus.
 The inverse in the action on torus points cancels the inverse in the dual Galois
 action. Transporting a weight therefore transports its dual cocharacter.
+On the points of the torus with the weights as characters, the inverse of an
+automorphism is composition with its weight map.
+
+## Main results
+
+* `RootPairing.dualAction_weightRepresentation_apply`: the action on torus points, evaluated at a
+  weight.
+* `RootPairing.dualAction_cocharacterHom`: the action on the cocharacters of the dual torus.
 
 ## References
 
@@ -27,6 +35,15 @@ and Galois representations*, arXiv:1009.0785v3. See §2.1 for the dual action, a
 public section
 
 namespace RootPairing
+
+/-- The action on torus points that is dual to an action on weights: the value of `γ • t` at a
+weight `x` is the value of `t` at `γ⁻¹ • x`. -/
+theorem dualAction_weightRepresentation_apply {ι R M N A Γ : Type*} [CommRing R] [AddCommGroup M]
+    [Module R M] [AddCommGroup N] [Module R N] {P : RootPairing ι R M N} [CommMonoid A] [Group Γ]
+    (μ : Γ →* P.Aut) (γ : Γ) (t : Multiplicative M →* A) (x : Multiplicative M) :
+    (P.weightRepresentation μ).toMulAut.dualAction A γ t x = t (.ofAdd ((μ γ)⁻¹ • x.toAdd)) := by
+  rw [MonoidHom.dualAction_apply, Representation.toMulAut_symm_apply, weightRepresentation_apply,
+    map_inv]
 
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
   (P : RootPairing ι ℤ X Y) {A : Type*} [CommGroup A]
@@ -45,5 +62,16 @@ theorem dualAction_cocharacterHom {Γ : Type*} [Group Γ] (μ : Γ →* P.Aut)
     dualGaloisRepresentation_apply, dualGaloisAction_apply, map_inv, cocharacterHom_apply,
     RootPairing.flip_toLinearMap, LinearMap.flip_apply, toAdd_ofAdd]
   rw [← h (μ γ), smul_inv_smul]
+
+/-- For the action on homomorphisms out of the weights, the inverse of `γ` is composition with the
+weight map of `γ`. -/
+@[simp]
+theorem dualAction_weightRepresentation_symm_apply {Γ B : Type*} [Group Γ] [CommMonoid B]
+    (μ : Γ →* P.Aut) (γ : Γ) (t : Multiplicative X →* B) :
+    ((P.weightRepresentation μ).toMulAut.dualAction B γ).symm t =
+      t.comp (μ γ).weightEquiv.toAddMonoidHom.toMultiplicative := by
+  refine MonoidHom.ext fun x ↦ ?_
+  rw [← MulAut.inv_def, ← map_inv, MonoidHom.dualAction_apply]
+  simp [← Equiv.weightHom_apply_eq_smul]
 
 end RootPairing

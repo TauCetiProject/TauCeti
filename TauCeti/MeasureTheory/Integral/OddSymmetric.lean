@@ -14,6 +14,7 @@ import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import Mathlib.MeasureTheory.Measure.Lebesgue.Integral
 import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
+import TauCeti.MeasureTheory.Measure.Prod
 
 /-!
 # Integrals of odd and even functions over symmetric domains
@@ -40,6 +41,10 @@ On the whole line the same substitution folds the integral of `g` onto `(0, ∞)
 `∫ x, f x * k x = ∫ x in Ioi 0, (f x - f (-x)) * k x`
 (`MeasureTheory.integral_mul_eq_setIntegral_Ioi_of_odd`). Unlike the results above, these two
 require integrability (of `g`, respectively of `f * k`), since splitting the line at `0` uses it.
+On a product `μ.prod ν` whose second factor `ν` is invariant under negation, an integrable `g` may
+be symmetrized in the second variable:
+`∫ z, (g z + g (z.1, -z.2)) ∂μ.prod ν = 2 • ∫ z, g z ∂μ.prod ν`
+(`MeasureTheory.integral_add_comp_neg_snd`).
 In the same way, for a negation-invariant measure `μ` and a measurable set `s` disjoint from its
 reflection `-s`, the integral of an integrable `g` over `s ∪ -s` folds onto `s`:
 `∫ x in s ∪ -s, g x ∂μ = ∫ x in s, (g x + g (-x)) ∂μ`
@@ -76,6 +81,11 @@ functional has null kernel, yielding the half-space formula
   `g`, a set `s` with `-s = s`, and a measure `μ` invariant under negation.
 * `MeasureTheory.integral_eq_setIntegral_Ioi_add_comp_neg` — `∫ x, g x = ∫ x in Ioi 0, (g x +
   g (-x))` for integrable `g : ℝ → E`.
+* `MeasureTheory.Integrable.comp_neg_snd`, `MeasureTheory.integral_add_comp_neg_snd` — for
+  integrable `g` on a product whose second factor is invariant under negation, `z ↦ g (z.1, -z.2)`
+  is integrable and `∫ z, (g z + g (z.1, -z.2)) ∂μ.prod ν = (2 : ℝ) • ∫ z, g z ∂μ.prod ν`.
+* `TauCeti.setLIntegral_Ioi_add_smul_add_setLIntegral_Ioi_add_smul_neg` — for `f : E → ℝ≥0∞` on a
+  real vector space, the lower integrals over two opposite rays add up to the one over the line.
 * `MeasureTheory.setIntegral_union_neg_eq_setIntegral_add_comp_neg` — `∫ x in s ∪ -s, g x ∂μ =
   ∫ x in s, (g x + g (-x)) ∂μ` for negation-invariant `μ`, measurable `s` disjoint from `-s`, and
   `g` integrable on `s ∪ -s`.
@@ -84,6 +94,9 @@ functional has null kernel, yielding the half-space formula
 * `MeasureTheory.setIntegral_setOf_nonneg_of_even` — `∫ y in {y | 0 ≤ g y}, φ y ∂μ =
   (2 : ℝ)⁻¹ • ∫ y, φ y ∂μ` for almost-everywhere even `φ`, almost-everywhere measurable and
   almost-everywhere odd `g` with null zero set, and negation-invariant `μ`.
+* `MeasureTheory.integral_eq_two_smul_setIntegral_Ioi_of_even` — the whole-line integral is twice
+  the positive half-line integral for almost-everywhere even integrands and negation-invariant
+  measures on `ℝ` with no atom at zero.
 * `MeasureTheory.setIntegral_halfSpace_of_even` — `∫ y in {y | 0 ≤ L y}, φ y ∂μ =
   (2 : ℝ)⁻¹ • ∫ y, φ y ∂μ` for almost-everywhere even `φ`, nonzero `L : E →L[ℝ] ℝ`, and additive
   Haar measure `μ`.
@@ -181,6 +194,32 @@ theorem integral_eq_zero_of_odd {G E : Type*} [MeasurableSpace G] [InvolutiveNeg
   rw [neg_eq_iff_add_eq_zero, ← two_smul ℝ] at h
   exact (smul_eq_zero.1 h).resolve_left two_ne_zero
 
+section Prod
+
+variable {α G E : Type*} [MeasurableSpace α] [MeasurableSpace G] [Neg G] [MeasurableNeg G]
+  {μ : Measure α} {ν : Measure G} [ν.IsNegInvariant]
+
+/-- An integrable function on a product whose second factor is invariant under negation stays
+integrable after negating the second variable. -/
+theorem Integrable.comp_neg_snd [TopologicalSpace E] [ContinuousENorm E] {g : α × G → E}
+    (hg : Integrable g (μ.prod ν)) : Integrable (fun z ↦ g (z.1, -z.2)) (μ.prod ν) :=
+  ((MeasurePreserving.id μ).prodMap_of_sfinite_imp
+    (Measure.measurePreserving_neg ν) id).integrable_comp_of_integrable hg
+
+/-- **Symmetrization in the second variable.** For an integrable `g` on a product whose second
+factor is invariant under negation,
+`∫ z, (g z + g (z.1, -z.2)) ∂μ.prod ν = 2 • ∫ z, g z ∂μ.prod ν`. -/
+theorem integral_add_comp_neg_snd [NormedAddCommGroup E] [NormedSpace ℝ E] {g : α × G → E}
+    (hg : Integrable g (μ.prod ν)) :
+    ∫ z, (g z + g (z.1, -z.2)) ∂μ.prod ν = (2 : ℝ) • ∫ z, g z ∂μ.prod ν := by
+  have hp := (MeasurePreserving.id μ).prodMap_of_sfinite_imp (Measure.measurePreserving_neg ν) id
+  have h := integral_map hp.aemeasurable (hp.map_eq.symm ▸ hg.aestronglyMeasurable)
+  rw [hp.map_eq] at h
+  rw [integral_add hg hg.comp_neg_snd, two_smul]
+  exact congrArg _ h.symm
+
+end Prod
+
 /-- **Odd mixed moments vanish.** A monomial of odd total degree in the coordinates integrates to
 zero against a measure on `ι → R` invariant under negation. No integrability hypothesis is needed.
 -/
@@ -235,6 +274,21 @@ theorem integral_eq_setIntegral_Ioi_add_comp_neg {E : Type*} [NormedAddCommGroup
   rw [Set.neg_Ioi, neg_zero]
   exact Set.disjoint_left.2 fun _ h h' ↦ lt_asymm (Set.mem_Ioi.1 h) (Set.mem_Iio.1 h')
 
+open Set in
+open scoped ENNReal in
+/-- The integrals of a function over the two opposite rays from `x` in the directions `v` and `-v`
+add up to its integral over the line. -/
+theorem _root_.TauCeti.setLIntegral_Ioi_add_smul_add_setLIntegral_Ioi_add_smul_neg {E : Type*}
+    [AddCommGroup E] [Module ℝ E] (f : E → ℝ≥0∞) (x v : E) :
+    (∫⁻ r in Ioi (0 : ℝ), f (x + r • v)) + ∫⁻ r in Ioi (0 : ℝ), f (x + r • -v) =
+      ∫⁻ r : ℝ, f (x + r • v) := by
+  have h := (Measure.measurePreserving_neg (volume : Measure ℝ)).setLIntegral_comp_preimage_emb
+    measurableEmbedding_neg (fun r : ℝ => f (x + r • v)) (Iio 0)
+  simp only [neg_preimage, neg_Iio, neg_zero] at h
+  simp only [smul_neg, ← neg_smul, h]
+  rw [add_comm, setLIntegral_congr Ioi_ae_eq_Ici, ← compl_Iio,
+    lintegral_add_compl _ measurableSet_Iio]
+
 /-- Integrating `f` against an almost-everywhere odd kernel `k` over the real line only sees the
 odd part of `f`: `∫ x, f x * k x = ∫ x in Ioi 0, (f x - f (-x)) * k x`. This folds the integral
 onto `(0, ∞)` by `MeasureTheory.integral_eq_setIntegral_Ioi_add_comp_neg`. -/
@@ -285,6 +339,20 @@ theorem setIntegral_setOf_nonneg_of_even {G F : Type*} [MeasurableSpace G] [Invo
       ((hmp.integrable_comp_emb measurableEmbedding_neg).2 hP).congr hφN
     rw [← integrableOn_univ, ← Set.union_compl_self N, hNc]
     exact hN.union hP
+
+/-- The integral of an almost-everywhere even function against a negation-invariant measure on
+`ℝ` is twice its integral over the positive half-line if the measure has no atom at zero. -/
+theorem integral_eq_two_smul_setIntegral_Ioi_of_even {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {μ : Measure ℝ} [μ.IsNegInvariant] (h0 : μ {0} = 0)
+    {f : ℝ → E} (heven : ∀ᵐ x ∂μ, f (-x) = f x) :
+    ∫ x, f x ∂μ = (2 : ℝ) • ∫ x in Set.Ioi 0, f x ∂μ := by
+  have hhalf : ∫ x in Set.Ici 0, f x ∂μ = (2 : ℝ)⁻¹ • ∫ x, f x ∂μ := by
+    simpa only [Set.Ici_def] using
+      setIntegral_setOf_nonneg_of_even heven (g := fun x ↦ x)
+        measurable_id.aemeasurable (.of_forall fun _ ↦ rfl)
+        (by simpa only [Set.ofPred_eq_eq_singleton] using h0)
+  rw [integral_Ici_eq_integral_Ioi' h0] at hhalf
+  rw [hhalf, smul_inv_smul₀ two_ne_zero]
 
 /-- Integrating an almost-everywhere even function against an additive Haar measure over the
 closed half-space `{y : E | 0 ≤ L y}` defined by any nonzero continuous linear functional

@@ -12,8 +12,8 @@ public import TauCeti.Analysis.Calculus.DifferentialForm.Basic
 
 Evaluating an `n`-form on the tuples obtained by omitting one of `n + 1` vectors gives its
 signed coordinate coefficients. Summing the directional derivatives of these coefficients
-recovers the actual exterior derivative. The within-set identity is shared by the full-space
-and half-space Stokes proofs.
+recovers the actual exterior derivative. The within-set identity is shared by the Stokes
+proofs on boxes, half-spaces and quadrants.
 -/
 
 public section

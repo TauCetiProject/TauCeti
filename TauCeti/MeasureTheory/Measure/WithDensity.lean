@@ -100,8 +100,12 @@ requiring the reference measure itself to be sigma-finite.
   defines.
 * `AEMeasurable.mul_of_withDensity`: a function almost everywhere measurable for a weighted
   measure, multiplied by the weight, is almost everywhere measurable for the reference measure.
+* `MeasureTheory.isProbabilityMeasure_withDensity`: a density of total mass `1` defines a
+  probability measure.
 * `MeasureTheory.withDensity_apply_eq_self_of_eqOn_one`: a weight equal to one on a measurable set
   does not change the mass of that set.
+* `MeasureTheory.withDensity_add_left₀`: weighting by a sum of densities, the first of them almost
+  everywhere measurable, is the sum of the weighted measures.
 * `MeasureTheory.absolutelyContinuous_withDensity_ofReal`: a measure is absolutely continuous with
   respect to itself weighted by an almost-everywhere positive real density.
 * `MeasureTheory.absolutelyContinuous_withDensity_coe`: the same for an almost-everywhere positive
@@ -523,6 +527,11 @@ end MeasureTheory.Measure
 
 namespace MeasureTheory
 
+/-- A density of total mass `1` defines a probability measure. -/
+theorem isProbabilityMeasure_withDensity {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    {f : α → ℝ≥0∞} (h : ∫⁻ x, f x ∂μ = 1) : IsProbabilityMeasure (μ.withDensity f) :=
+  ⟨by rw [withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ, h]⟩
+
 /-- **A measure-preserving embedding preserves pulled-back weights.** Unlike
 `MeasureTheory.MeasurePreserving.withDensity_comp`, no measurability of the weight `g` is needed. -/
 theorem MeasurePreserving.withDensity_comp_of_measurableEmbedding {α β : Type*} [MeasurableSpace α]
@@ -571,6 +580,14 @@ theorem withDensity_apply_eq_self_of_eqOn_one {α : Type*} [MeasurableSpace α] 
     {f : α → ℝ≥0∞} {s : Set α} (hs : MeasurableSet s) (hf : Set.EqOn f 1 s) :
     μ.withDensity f s = μ s := by
   rw [withDensity_apply _ hs, setLIntegral_congr_fun hs hf, Pi.one_def, setLIntegral_one]
+
+/-- The almost everywhere measurable version of `MeasureTheory.withDensity_add_left`. -/
+theorem withDensity_add_left₀ {α : Type*} [MeasurableSpace α] {μ : Measure α} {f : α → ℝ≥0∞}
+    (hf : AEMeasurable f μ) (g : α → ℝ≥0∞) :
+    μ.withDensity (f + g) = μ.withDensity f + μ.withDensity g := by
+  ext s hs
+  simp only [withDensity_apply _ hs, add_apply, Pi.add_apply]
+  exact lintegral_add_left' hf.restrict _
 
 /-- The null-measurable version of `MeasureTheory.withDensity_indicator`: weighting `μ` by `f`
 extended by zero off a null-measurable set `s` is weighting `μ⌞s` by `f`. -/

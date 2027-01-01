@@ -26,7 +26,10 @@ acts on such tuples by `x ↦ ∑ i, f i (x i)`, and `TauCeti.jointDualNorm a p 
 this action. We identify it with a quotient norm of `L^{p'}(μ; X⋆)`. The joint sum norm is
 absolutely homogeneous (`TauCeti.jointSumNorm_smul`), and a coefficient functional of finite dual
 norm is bounded on every tuple of finite joint sum norm by the product of the two norms
-(`TauCeti.enorm_sum_apply_le_jointDualNorm_mul_jointSumNorm`).
+(`TauCeti.enorm_sum_apply_le_jointDualNorm_mul_jointSumNorm`). A bound of the coefficient sums for
+one family of coordinates by those for another bounds the dual norms in the opposite direction, if
+the sums and the dual norm for the first family are finite
+(`TauCeti.jointDualNorm_le_mul_jointDualNorm`).
 
 For one coordinate, `TauCeti.jointSumNorm_unique` and `TauCeti.jointDualNorm_unique` give the
 ordinary norm times the coordinate norm and the operator norm divided by it, respectively.
@@ -46,9 +49,11 @@ Hölder's inequality bounds the dual norm by the norm of any representative
 (`TauCeti.jointDualNorm_le_eLpNorm`). If the coordinates admit biorthogonal tests
 `b j ∈ L^{p'}(μ)` (`TauCeti.BiorthogonalAt`), then `∑ j, conj (b j) • f j` represents `f`
 (`TauCeti.BiorthogonalAt.integral_smul_sum_conj_smul`), and the dual norm is the infimum of the
-norms of all representatives (`TauCeti.BiorthogonalAt.jointDualNorm_eq_iInf`). No completeness of
-`X` and no Radon–Nikodým property of `X⋆` is needed, and the endpoints `p = 1` and `p = ∞` are
-included.
+norms of all representatives (`TauCeti.BiorthogonalAt.jointDualNorm_eq_iInf`). In the same way
+`∑ j, a j • f j` represents `f` for the coordinates `conj (b i)`, so the dual norm of `f` for these
+coordinates at the exponent `p'` is at most `‖∑ j, a j • f j‖_p`
+(`TauCeti.BiorthogonalAt.jointDualNorm_conj_le_jointSumNorm`). No completeness of `X` and no
+Radon–Nikodým property of `X⋆` is needed, and the endpoints `p = 1` and `p = ∞` are included.
 
 ## Implementation notes
 
@@ -97,12 +102,21 @@ theorem jointSumNorm_def (x : ι → X) :
     jointSumNorm a p μ x = eLpNorm (fun ω ↦ ∑ i, a i ω • x i) p μ :=
   (rfl)
 
+/-- The joint dual norm unfolded: the supremum over the closed unit ball. -/
+theorem jointDualNorm_def : jointDualNorm a p μ f =
+    ⨆ (x : ι → X) (_ : jointSumNorm a p μ x ≤ 1), ‖∑ i, f i (x i)‖ₑ :=
+  (rfl)
+
 /-- A coefficient sum `∑ i, a i • x i` with coordinates `a i ∈ Lᵖ(μ)` lies in `Lᵖ(μ; X)`. -/
 theorem memLp_sum_smul_const {𝕜 X : Type*} [NontriviallyNormedField 𝕜]
     [NormedAddCommGroup X] [NormedSpace 𝕜 X] {a : ι → Ω → 𝕜}
     (ha : ∀ i, MemLp (a i) p μ) (x : ι → X) :
     MemLp (fun ω ↦ ∑ i, a i ω • x i) p μ :=
   memLp_finsetSum _ fun i _ ↦ (ha i).smul (memLp_top_const (x i))
+
+/-- The joint sum norm is finite for coordinates in `Lᵖ(μ)`. -/
+theorem jointSumNorm_ne_top (ha : ∀ i, MemLp (a i) p μ) (x : ι → X) : jointSumNorm a p μ x ≠ ∞ :=
+  (memLp_sum_smul_const ha x).eLpNorm_ne_top
 
 /-- The coefficient functional is bounded by its dual norm on the closed unit ball. -/
 theorem enorm_sum_apply_le_jointDualNorm {x : ι → X} (hx : jointSumNorm a p μ x ≤ 1) :
@@ -147,6 +161,24 @@ theorem enorm_sum_apply_le_jointDualNorm_mul_jointSumNorm (hf : jointDualNorm a 
   · -- Normalize `x` to have joint sum norm one.
     exact ENNReal.le_mul_of_forall_enorm_mul_le 𝕜 h0 hx fun c hc ↦ key c hc.le
 
+/-- **Comparison of joint dual norms.** Suppose that the coefficient sums with the coordinates `a'`
+have finite norms, and that each is at most `B` times the norm of the sum with the coordinates `a`
+and the same vectors. If the dual norm of `f` for `a'` is finite, then the dual norm for `a` is at
+most `B` times the dual norm for `a'`. The coordinates may live on different measure spaces and have
+different exponents. -/
+theorem jointDualNorm_le_mul_jointDualNorm {Ω' : Type*} [MeasurableSpace Ω'] {μ' : Measure Ω'}
+    {a' : ι → Ω' → 𝕜} {p' B : ℝ≥0∞} (hf : jointDualNorm a' p' μ' f ≠ ∞)
+    (ha' : ∀ x : ι → X, jointSumNorm a' p' μ' x ≠ ∞)
+    (h : ∀ x : ι → X, jointSumNorm a' p' μ' x ≤ B * jointSumNorm a p μ x) :
+    jointDualNorm a p μ f ≤ B * jointDualNorm a' p' μ' f := by
+  refine jointDualNorm_le_iff.2 fun x hx ↦ ?_
+  calc ‖∑ i, f i (x i)‖ₑ ≤ jointDualNorm a' p' μ' f * jointSumNorm a' p' μ' x :=
+        enorm_sum_apply_le_jointDualNorm_mul_jointSumNorm hf (ha' x)
+    _ ≤ jointDualNorm a' p' μ' f * B := by
+        gcongr
+        exact (h x).trans (mul_le_of_le_one_right' hx)
+    _ = B * jointDualNorm a' p' μ' f := mul_comm _ _
+
 end Definitions
 
 /-- For a single coordinate the synthesis norm is the product of the two norms. -/
@@ -179,10 +211,13 @@ section Representatives
 
 variable {a : ι → Ω → 𝕜} [Fact (1 ≤ p)]
 
-/-- Bidual coefficients paired with the moments `∫ a i • F dμ` of an `X⋆`-valued function `F`
-give the integral pairing of `F` with the coefficient sum `∑ i, a i • z i` in `X⋆⋆`. -/
-theorem sum_apply_integral_smul (ha : ∀ i, MemLp (a i) p μ) {F : Ω → StrongDual 𝕜 X}
-    (hF : MemLp F p.conjExponent μ) (z : ι → StrongDual 𝕜 (StrongDual 𝕜 X)) :
+omit [Fact (1 ≤ p)] in
+/-- Functionals `z i` applied to the moments `∫ a i • F dμ` of a function `F` give the integral
+pairing of `F` with the coefficient sum `∑ i, a i • z i`, for coordinates and `F` in Lebesgue spaces
+of conjugate exponents. For `X⋆`-valued `F` the `z i` are bidual coefficients. -/
+theorem sum_apply_integral_smul {V : Type*} [NormedAddCommGroup V] [NormedSpace 𝕜 V]
+    [NormedSpace ℝ V] [CompleteSpace V] {q : ℝ≥0∞} [p.HolderConjugate q]
+    (ha : ∀ i, MemLp (a i) p μ) {F : Ω → V} (hF : MemLp F q μ) (z : ι → StrongDual 𝕜 V) :
     ∑ i, z i (∫ ω, a i ω • F ω ∂μ) = ∫ ω, (∑ i, a i ω • z i) (F ω) ∂μ := by
   have hint (i : ι) : Integrable (fun ω ↦ a i ω • F ω) μ := (ha i).integrable_smul hF
   have hpt (ω : Ω) : (∑ i, a i ω • z i) (F ω) = ∑ i, a i ω * z i (F ω) := by simp
@@ -238,6 +273,35 @@ theorem BiorthogonalAt.memLp_sum_conj_smul {b : ι → Ω → 𝕜} (hab : Biort
     (g : ι → StrongDual 𝕜 X) : MemLp (fun ω ↦ ∑ j, conj (b j ω) • g j) p.conjExponent μ :=
   memLp_finsetSum (ε' := StrongDual 𝕜 X) Finset.univ fun j _ ↦
     (hab.memLp_right j).star.smul (memLp_top_const (g j))
+
+/-- **Hölder's inequality for the tests of a biorthogonal system.** The joint dual norm of a tuple
+`f` of functionals for the conjugated tests `conj (b i)`, that is, the supremum of
+`|∑ i, f i (x i)|` over the vectors with `‖∑ i, conj (b i) • x i‖_{p'} ≤ 1`, is at most the
+coefficient norm `‖∑ i, a i • f i‖_p` of `f`. The space `X` need not be complete. -/
+theorem BiorthogonalAt.jointDualNorm_conj_le_jointSumNorm {b : ι → Ω → 𝕜}
+    (hab : BiorthogonalAt a b p μ) (f : ι → StrongDual 𝕜 X) :
+    jointDualNorm (fun i ω ↦ conj (b i ω)) p.conjExponent μ f ≤ jointSumNorm a p μ f := by
+  classical
+  have hF := memLp_sum_smul_const hab.memLp_left f
+  have hp : p.conjExponent.conjExponent = p := ENNReal.HolderConjugate.conjExponent_eq
+  -- For the coordinates `conj (b i)`, the function `∑ j, a j • f j` has moments `f`.
+  have hf (i : ι) : ∫ ω, conj (b i ω) • ∑ j, a j ω • f j ∂μ = f i := by
+    ext x
+    rw [ContinuousLinearMap.integral_apply (hab.integrable_conj_smul i hF)]
+    simpa [mul_comm] using integral_mul_sum_mul_of_biorthogonal (fun j ↦ f j x)
+      (fun j ↦ hab.integrable_conj_smul i (hab.memLp_left j))
+      fun j ↦ by simpa only [mul_comm] using hab.integral_mul_conj j i
+  simpa only [hp, jointSumNorm_def] using
+    jointDualNorm_le_eLpNorm (a := fun i ω ↦ conj (b i ω)) (p := p.conjExponent)
+      (fun i ↦ (hab.memLp_right i).star) (hp.symm ▸ hF) hf
+
+/-- For the conjugated tests of a biorthogonal system, the joint dual norm of every tuple of
+functionals is finite. -/
+theorem BiorthogonalAt.jointDualNorm_conj_ne_top {b : ι → Ω → 𝕜} (hab : BiorthogonalAt a b p μ)
+    (f : ι → StrongDual 𝕜 X) :
+    jointDualNorm (fun i ω ↦ conj (b i ω)) p.conjExponent μ f ≠ ∞ :=
+  ne_top_of_le_ne_top (jointSumNorm_ne_top hab.memLp_left f)
+    (hab.jointDualNorm_conj_le_jointSumNorm f)
 
 end Representatives
 

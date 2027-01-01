@@ -62,6 +62,8 @@ Push-forward of sections along `f : X ⟶ S` is multiplicative as well: the tens
   surjectivity of the multiplication of sections over `U` passes to `g^* F` and `g^* L` over `V`.
 * `AlgebraicGeometry.Scheme.Modules.pushforward_μ_app_tmulRight`: the tensor comparison
   `f_* F ⊗ f_* L ⟶ f_* (F ⊗ L)` sends `t ⊗ e` over `U` to `t ⊗ e` over `f ⁻¹ᵁ U`.
+* `AlgebraicGeometry.Scheme.Hom.surjective_pushforward_μ_app`: this comparison is surjective over
+  `U` if the multiplication of the sections of `F` and `L` over `f ⁻¹ᵁ U` is.
 * `AlgebraicGeometry.Scheme.Hom.tensorPushforwardHom_app_tmulRight`: on sections, the projection
   morphism `M ⊗ g_* N ⟶ g_* (g^* M ⊗ N)` sends `m ⊗ n` to `g^* m ⊗ n`.
 
@@ -366,6 +368,23 @@ theorem pushforward_μ_app_tmulRight (f : X ⟶ S) (F L : X.Modules) {U : S.Open
   rw [tmulRight_apply]
   exact (SheafOfModules.pushforward_μ_app_tmul f.toRingCatSheafHom F L (.op U) t e).trans
     (tmulRight_apply F (L := L) (U := f ⁻¹ᵁ U) e t).symm
+
+/-- **Multiplication of direct images.** If the multiplication of the sections of `F` and `L` over
+`f ⁻¹ᵁ U` is surjective, then the tensor comparison `f_* F ⊗ f_* L ⟶ f_* (F ⊗ L)` is surjective on
+sections over `U`. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.surjective_pushforward_μ_app (f : X ⟶ S)
+    {F L : X.Modules} {U : S.Opens}
+    (h : Function.Surjective (Functor.LaxMonoidal.μ (sectionsFunctor (f ⁻¹ᵁ U)) F L)) :
+    Function.Surjective ((Functor.LaxMonoidal.μ (pushforward f) F L).app U) := by
+  intro z
+  obtain ⟨w, rfl⟩ := h z
+  let P : AddSubgroup Γ(F ⊗ L, f ⁻¹ᵁ U) :=
+    ((Functor.LaxMonoidal.μ (pushforward f) F L).app U).hom.range
+  have hP (a : Γ(F, f ⁻¹ᵁ U)) (b : Γ(L, f ⁻¹ᵁ U)) : tmulRight F b a ∈ P :=
+    AddMonoidHom.mem_range.mpr
+      ⟨tmulRight ((pushforward f).obj F) b a, pushforward_μ_app_tmulRight f F L b a⟩
+  exact AddMonoidHom.mem_range.mp
+    (TauCeti.AlgebraicGeometry.Scheme.Modules.sectionsFunctor_μ_apply_mem hP w)
 
 end AlgebraicGeometry.Scheme.Modules
 

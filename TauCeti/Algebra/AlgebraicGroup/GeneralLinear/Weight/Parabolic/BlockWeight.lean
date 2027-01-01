@@ -35,6 +35,8 @@ All declarations below are in the `TauCeti.GeneralLinear` namespace.
   weights and their decreasing-weight criterion.
 * `standardWeight_compl_singleton_lt_iff`: the label `{a}ᶜ` separates the coordinates `≤ a`
   from the coordinates `> a`.
+* `unitriangularSubgroup_standardWeight_compl_singleton`: the block unitriangular matrices for the
+  label `{a}ᶜ` are the matrices `[1, *; 0, 1]` with first diagonal block of size `a + 1`.
 * `standardWeight_lt_iff_exists_orderEmbOfFin`: the weights of `J` drop exactly across a step
   `{0, …, a}`, `a ∉ J`, of the standard partial flag.
 * `standardWeight_empty_lt_iff_exists_mem_Iic`: the weights of the empty label drop exactly across
@@ -150,6 +152,20 @@ theorem standardWeight_compl_singleton_lt_iff (a : Fin n) (i j : Fin (n + 1)) :
     exact ⟨hbi, hjb⟩
   · rintro ⟨hi, hj⟩
     exact ⟨a, hj, hi, rfl⟩
+
+/-- **The unitriangular matrices of a maximal standard parabolic.** Rank the coordinates by
+decreasing standard weight for the label `{a}ᶜ`. The block unitriangular matrices for this ranking
+are those for the two blocks of the coordinates `≤ a` and `> a`, that is, the matrices
+`[1, *; 0, 1]` whose first diagonal block has size `a + 1`. -/
+theorem unitriangularSubgroup_standardWeight_compl_singleton (R : Type*) [CommRing R] (a : Fin n) :
+    unitriangularSubgroup (OrderDual.toDual ∘ standardWeight ({a}ᶜ : Finset (Fin n))) R =
+      unitriangularSubgroup (fun i ↦ decide (a.succ ≤ i)) R := by
+  ext g
+  simp only [mem_unitriangularSubgroup, Matrix.blockUnitriangular_iff_forall_le,
+    Function.comp_apply, OrderDual.toDual_le_toDual]
+  refine forall₂_congr fun i j ↦ imp_congr_left ?_
+  rw [← not_lt, ← not_lt, standardWeight_compl_singleton_lt_iff, Bool.lt_iff]
+  simp [Fin.le_def, and_comm]
 
 /-- **The weight of a standard parabolic separates the steps of its flag.** List the indices
 `a ∉ J` in increasing order as `a₀ < a₁ < ⋯`. The standard weight of `J` drops from `j` to `i`

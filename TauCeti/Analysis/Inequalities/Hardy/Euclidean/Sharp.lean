@@ -10,7 +10,6 @@ public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 import TauCeti.Analysis.Calculus.Hardy.Radial.Integral
 import TauCeti.Analysis.Calculus.IteratedDeriv.SlowDilation
-import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.Normed.Group.CompactSupport
 import TauCeti.MeasureTheory.Integral.Radial.LogPolar
 
@@ -79,25 +78,8 @@ private theorem exists_mul_lintegral_deriv_sub_mul_lt {p a : ℝ} (hp : 0 < p) {
   rw [ENNReal.div_eq_inv_mul, ← one_div]
   simpa [Fin.sum_univ_two, neg_add_eq_sub] using hlt
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-
-/-- The norm of the derivative of the radial function `‖x‖^(-a) φ(log ‖x‖)` is
-`‖x‖^(-a - 1) |φ' - a φ|(log ‖x‖)`. -/
-private theorem eNorm_fderiv_radialLogProfile_norm {a : ℝ} {φ : ℝ → ℝ} (hφ : ContDiff ℝ ∞ φ)
-    (hφc : HasCompactSupport φ) {x : E} (hx : x ≠ 0) :
-    ‖fderiv ℝ (fun y : E ↦ radialLogProfile a φ ‖y‖) x‖ₑ =
-      ENNReal.ofReal (‖x‖ ^ (-a - 1)) *
-        ‖deriv φ (Real.log ‖x‖) - a * φ (Real.log ‖x‖)‖ₑ := by
-  have hx' : 0 < ‖x‖ := norm_pos_iff.2 hx
-  have hd := hasDerivAt_radialLogProfile (a := a) hx'
-    (hφ.differentiable (by simp) (Real.log ‖x‖)).hasDerivAt
-  have hD := (hd.differentiableAt.hasFDerivAt_comp_norm
-    (hφc.zero_notMem_tsupport_radialLogProfile a)).fderiv
-  have hr : 0 ≤ ‖x‖ ^ (-a - 1) := by positivity
-  simp [hD, hd.deriv, ← ofReal_norm, norm_smul, hx, abs_of_nonneg hr, ENNReal.ofReal_mul hr]
-
-variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [Nontrivial E]
-  (μ : Measure E) [μ.IsAddHaarMeasure]
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] [Nontrivial E] (μ : Measure E) [μ.IsAddHaarMeasure]
 
 /-- The common form of the best constant and of the critical exponent: with
 `a = (n + s - p) / p`, no finite constant `c` with `c |a|^p < 1` is admissible in Hardy's
@@ -112,17 +94,8 @@ private theorem exists_mul_lintegral_fderiv_rpow_weight_lt {p s : ℝ} (hp : 0 <
   obtain ⟨φ, hφ, hφc, hlt⟩ := exists_mul_lintegral_deriv_sub_mul_lt hp hc h
   refine ⟨fun x ↦ radialLogProfile a φ ‖x‖, hφ.radialLogProfile_norm hφc a,
     (hφc.radialLogProfile a).comp_norm, hφc.zero_notMem_tsupport_radialLogProfile_norm a, ?_⟩
-  have hDu : ∫⁻ x, ‖fderiv ℝ (fun y : E ↦ radialLogProfile a φ ‖y‖) x‖ₑ ^ p *
-      ENNReal.ofReal (‖x‖ ^ s) ∂μ =
-        finrank ℝ E * μ (ball 0 1) * ∫⁻ t, ‖deriv φ t - a * φ t‖ₑ ^ p := by
-    have hm : Measurable fun t ↦ ‖deriv φ t - a * φ t‖ₑ :=
-      ((hφ.continuous_deriv (by simp)).sub (continuous_const.mul hφ.continuous)).eNorm.measurable
-    rw [← lintegral_rpow_mul_comp_log_norm_rpow_mul μ hm (b := -a - 1) (w := s)
-      (by linarith)]
-    refine lintegral_congr_ae ?_
-    filter_upwards [μ.ae_ne 0] with x hx
-    rw [eNorm_fderiv_radialLogProfile_norm hφ hφc hx]
-  rw [lintegral_radialLogProfile_norm_rpow_mul μ hφ.continuous.measurable (by linarith), hDu,
+  rw [lintegral_radialLogProfile_norm_rpow_mul μ hφ.continuous.aemeasurable (by linarith),
+    lintegral_fderiv_radialLogProfile_norm_rpow_mul μ (hφ.differentiable (by simp)) (by linarith),
     mul_left_comm]
   exact (finrank_mul_measure_ball_mul_lt_mul_iff μ).2 hlt
 

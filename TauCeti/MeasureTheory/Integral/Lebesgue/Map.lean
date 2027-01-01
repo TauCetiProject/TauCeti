@@ -5,20 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Dynamics.Ergodic.MeasurePreserving
-public import Mathlib.MeasureTheory.Constructions.Polish.Basic
-public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
+public import Mathlib.MeasureTheory.Measure.Prod
 
-import Mathlib.MeasureTheory.Integral.Lebesgue.Map
 import TauCeti.MeasureTheory.MeasurableSpace.Projection
 
 /-!
-# Lower integrals of arbitrary functions under measure-preserving maps
+# Lower integrals under measure-preserving maps
 
 Mathlib's change of variables `MeasureTheory.MeasurePreserving.lintegral_comp` asks for the
 integrand to be measurable. If the map starts from a standard Borel space and takes values in a
 space with measurable diagonal, and the target measure is s-finite, no measurability of the
 integrand is needed: images of measurable sets are null-measurable.
+
+If the source of the map is a product of three spaces, then Tonelli's theorem turns the integral
+over the source into an iterated integral.
 
 ## Main results
 
@@ -27,6 +27,8 @@ integrand is needed: images of measurable sets are null-measurable.
 * `MeasureTheory.MeasurePreserving.lintegral_comp_of_standardBorel`: composing with a
   measure-preserving map from a standard Borel space preserves every lower integral when
   the target has measurable diagonal and its measure is s-finite.
+* `MeasureTheory.MeasurePreserving.lintegral_lintegral_lintegral_comp`: Tonelli's theorem along a
+  measure-preserving map out of a product of three spaces.
 -/
 
 public section
@@ -70,5 +72,18 @@ theorem lintegral_map_of_standardBorelSpace (hp : AEMeasurable p μ) (f : X → 
   have h : MeasurePreserving (hp.mk p) μ (μ.map (hp.mk p)) := ⟨hp.measurable_mk, rfl⟩
   rw [← h.lintegral_comp_of_standardBorel]
   exact lintegral_congr_ae (hp.ae_eq_mk.mono fun ω hω ↦ by simp only [hω])
+
+/-- **Tonelli's theorem along a measure-preserving map out of a product of three spaces.** If `T`
+carries `(μ.prod ν).prod ρ` to `τ`, with `ν` and `ρ` s-finite, then the integral of an almost
+everywhere measurable function against `τ` is an iterated integral over the three factors. -/
+theorem MeasurePreserving.lintegral_lintegral_lintegral_comp {α β γ δ : Type*}
+    [MeasurableSpace α] [MeasurableSpace β] [MeasurableSpace γ] [MeasurableSpace δ]
+    {μ : Measure α} {ν : Measure β} {ρ : Measure γ} {τ : Measure δ} [SFinite ν] [SFinite ρ]
+    {T : (α × β) × γ → δ} (hT : MeasurePreserving T ((μ.prod ν).prod ρ) τ) {f : δ → ℝ≥0∞}
+    (hf : AEMeasurable f τ) :
+    ∫⁻ a, ∫⁻ b, ∫⁻ c, f (T ((a, b), c)) ∂ρ ∂ν ∂μ = ∫⁻ d, f d ∂τ := by
+  have h := hf.comp_quasiMeasurePreserving hT.quasiMeasurePreserving
+  rw [← hT.lintegral_comp' hf]
+  exact ((lintegral_prod _ h).trans (lintegral_prod _ h.lintegral_prod_right')).symm
 
 end MeasureTheory

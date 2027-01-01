@@ -14,14 +14,16 @@ public import Mathlib.Geometry.Manifold.HasGroupoid
 # Local homology along local homeomorphisms
 
 A local homeomorphism `π : M → N`, such as a covering map, is an open embedding near each point,
-so by excision it identifies the local homology `Hₖ(M, M ∖ {x})` with `Hₖ(N, N ∖ {π x})`
-(`TauCeti.localHomologyIsoOfIsLocalHomeomorph`). The identification is read through any open
+so for `T₁` spaces `M` and `N` excision identifies the local homology `Hₖ(M, M ∖ {x})` with
+`Hₖ(N, N ∖ {π x})` (`TauCeti.localHomologyIsoOfIsLocalHomeomorph`). The identification is read
+through any open
 embedding `j : W → M` along which `π ∘ j` is again an open embedding: the isomorphism of `j`
 followed by that of `π` at `j w` is the isomorphism of `π ∘ j`
 (`TauCeti.localHomologyIsoOfIsOpenEmbedding_trans_localHomologyIsoOfIsLocalHomeomorph`). In
 particular it does not depend on the neighbourhood of `x` used to define it, and a continuous
 map `a : M → M'` over `N` into another local homeomorphism `π' : M' → N`, such as a deck
-transformation of a covering, commutes with these isomorphisms: the map induced by `a` from the
+transformation of a covering, commutes with these isomorphisms at each `x` which is the only point
+that `a` sends to `a x`: the map induced by `a` from the
 local homology at `x` to that at `a x`, followed by the isomorphism of `π'` at `a x`, is the
 isomorphism of `π` at `x` (`TauCeti.localHomologyMap_comp_localHomologyIsoOfIsLocalHomeomorph_hom`).
 
@@ -38,8 +40,8 @@ along a path, so the transport along a long path is not computed in a single cha
 
 ## Main definitions
 
-* `TauCeti.localHomologyIsoOfIsLocalHomeomorph`: for a local homeomorphism `π`, the isomorphism
-  `Hₖ(M, M ∖ {x}) ≅ Hₖ(N, N ∖ {π x})`.
+* `TauCeti.localHomologyIsoOfIsLocalHomeomorph`: for a local homeomorphism `π` between `T₁` spaces,
+  the isomorphism `Hₖ(M, M ∖ {x}) ≅ Hₖ(N, N ∖ {π x})`.
 * `TauCeti.localHomologySystemIsoOfIsLocalHomeomorph`: the local homology system of `M` is the
   pullback along `π` of the local homology system of `N`, as a natural isomorphism.
 
@@ -53,12 +55,15 @@ along a path, so the transport along a long path is not computed in a single cha
   open partial homeomorphism which agrees with `π` near `x`.
 * `TauCeti.localHomologyIsoOfIsLocalHomeomorph_eq_localHomologyIsoOfIsOpenEmbedding`: for an open
   embedding it is the excision isomorphism.
-* `TauCeti.localHomologyIsoOfIsLocalHomeomorph_hom_comp_localHomologyMap`: continuous maps
-  intertwining two local homeomorphisms commute with their isomorphisms.
-* `TauCeti.localHomologyMap_comp_localHomologyIsoOfIsLocalHomeomorph_hom`: continuous maps over the
-  base commute with the isomorphisms of local homeomorphisms.
+* `TauCeti.localHomologyIsoOfIsLocalHomeomorph_hom_comp_localHomologyMap`: continuous maps `a` and
+  `F` intertwining two local homeomorphisms commute with their isomorphisms at `x`, when `x` is the
+  only point that `a` sends to `a x` and `π x` the only point that `F` sends to `F (π x)`.
+* `TauCeti.localHomologyMap_comp_localHomologyIsoOfIsLocalHomeomorph_hom`: a continuous map `a` over
+  the base commutes with the isomorphisms of local homeomorphisms at `x`, when `x` is the only point
+  that `a` sends to `a x`.
 * `TauCeti.localHomologyTransport_comp_localHomologyIsoOfIsLocalHomeomorph_hom`: local
-  homeomorphisms intertwine the transport of local homology.
+  homeomorphisms of Hausdorff spaces modelled on the same finite-dimensional real normed space
+  intertwine the transport of local homology.
 
 ## References
 
@@ -165,7 +170,9 @@ theorem localHomologyIsoOfIsLocalHomeomorph_eq_localHomologyIso (hπ : IsLocalHo
 /-- **Naturality of the local homology isomorphisms of local homeomorphisms.** Let
 `π : M → N` and `π' : M' → N'` be local homeomorphisms, and let continuous maps `a : M → M'` and
 `F : N → N'` intertwine them, `π' ∘ a = F ∘ π`, such as an equivariant action on a space and on
-its quotient by a free action. The isomorphism of `π` at `x` followed by the map
+its quotient by a free action. Let `x` be the only point of `M` that `a` sends to `a x`, and `π x`
+the only point of `N` that `F` sends to `F (π x) = π' (a x)`, so that `a` and `F` map the
+complements of these points as needed. The isomorphism of `π` at `x` followed by the map
 `Hₖ(N, N ∖ {π x}) ⟶ Hₖ(N', N' ∖ {π' (a x)})` induced by `F` is the map
 `Hₖ(M, M ∖ {x}) ⟶ Hₖ(M', M' ∖ {a x})` induced by `a` followed by the isomorphism of `π'` at
 `a x`. -/
@@ -348,8 +355,8 @@ local homology system of `M` is the pullback along `π` of the local homology sy
 isomorphisms `Hₖ(M, M ∖ {x}) ≅ Hₖ(N, N ∖ {π x})` of `TauCeti.localHomologyIsoOfIsLocalHomeomorph`
 form a natural isomorphism of functors out of the fundamental groupoid of `M`. In top degree with
 integral coefficients this identifies the orientation local system of `M` with the pullback of
-that of `N`; for the inclusion of an open subset `V` of `N` it is the restriction
-`or_N|_V ≅ or_V`, whose components are the excision isomorphisms
+that of `N`; for the inclusion of an open subset `V` of `N` it is the isomorphism
+`or_V ≅ or_N|_V`, whose components are the excision isomorphisms
 `TauCeti.localHomologyIsoOfIsOpenEmbedding`
 (`TauCeti.localHomologyIsoOfIsLocalHomeomorph_eq_localHomologyIsoOfIsOpenEmbedding`). -/
 def localHomologySystemIsoOfIsLocalHomeomorph (hπ : IsLocalHomeomorph π) (k : ℕ) :
