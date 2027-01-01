@@ -25,8 +25,8 @@ modules over a ring in `Type u`. Composition and base change are in
 
 When `j` is moreover a monomorphism, for instance an open immersion, `j.smallEtaleMap` is fully
 faithful, and an étale `Y`-scheme admitting a `Y`-morphism to an étale `X`-scheme is itself an
-étale `X`-scheme. Then `j_!` also exists for sheaves with values in any category with an initial object
-in which sheafification exists, and it is exact when the values have a zero object and finite
+étale `X`-scheme. Then `j_!` also exists for sheaves with values in any category with an initial
+object in which sheafification exists, and it is exact when the values have a zero object and finite
 limits. Its geometric stalks are computed as follows: at `s ≫ j` for a geometric point
 `s : Spec Ω ⟶ X` the stalk of `j_! F` is the stalk of `F` at `s`, and at a geometric point of
 `Y` not factoring through `j` it is zero when the coefficient category has zero morphisms (the

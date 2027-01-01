@@ -242,7 +242,8 @@ theorem smallEtaleExtensionByZeroBaseChangeMap_paste {U X U' X' U'' X'' : Scheme
         (CommSq.horiz_comp ⟨w'⟩ ⟨w⟩).w =
       ((TwoSquare.hComp (j.smallEtaleExtensionByZeroBaseChangeMap A g j' g' w)
         (j'.smallEtaleExtensionByZeroBaseChangeMap A h j'' h' w')).whiskerTop
-          (h'.smallEtalePullbackComp g' A).hom).whiskerBottom (h.smallEtalePullbackComp g A).inv := by
+          (h'.smallEtalePullbackComp g' A).hom).whiskerBottom
+            (h.smallEtalePullbackComp g A).inv := by
   apply (mateEquiv (j.smallEtaleExtensionByZeroAdjunction A)
     (j''.smallEtaleExtensionByZeroAdjunction A)).injective
   rw [Adjunction.mateEquiv_whiskerBottom, Adjunction.mateEquiv_whiskerTop,
