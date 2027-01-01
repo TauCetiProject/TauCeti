@@ -95,7 +95,7 @@ local notation "ι[" x ", " m "]" => envelopingι c a (HahnSeries.single m (1 : 
 
 /-- The negative currents whose coefficients have weights `≥ i`, for `i ≥ 0`. -/
 private abbrev layerLoops (h : L) {i : ℤ} (hi : 0 ≤ i) : LieSubalgebra K N :=
-  negativeLoopSubalgebra Φ hΦ hΦs ((LieFiltration.ofEigenspaceAd K h).layerLieSubalgebra hi)
+  negativeLoopSubalgebra Φ hΦ hΦs ((LieFiltration.ofEigenspaceAd K h).layerLieSubalgebra i hi)
 
 omit [CharZero K] in
 variable {Φ hΦ hΦs} in
@@ -110,7 +110,7 @@ private theorem negativeMode_mem_layerLoops {h x : L} {i : ℤ} (hi : 0 ≤ i)
     (hx : x ∈ (LieFiltration.ofEigenspaceAd K h).layer i) (n : ℕ) :
     negativeMode Φ hΦ hΦs n x ∈ layerLoops Φ hΦ hΦs h hi :=
   negativeMode_mem_negativeLoopSubalgebra_iff.2 <|
-    (LieFiltration.mem_layerLieSubalgebra_iff _ hi).2 hx
+    (LieFiltration.mem_layerLieSubalgebra_iff _ i hi).2 hx
 
 /-- Negative currents with coefficients of negative weight. -/
 private abbrev negLoops (h : L) : LieSubalgebra K N :=

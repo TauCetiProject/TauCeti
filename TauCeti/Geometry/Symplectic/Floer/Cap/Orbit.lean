@@ -358,6 +358,18 @@ class of it, with the orientation of discs. They are the generators of the cappe
 abbrev CappedOrbit (X : ℝ → (x : M) → TangentSpace I x) : Type :=
   Σ x : contractiblePeriodicSolutions X 1, OrbitCapClass ω c x
 
+variable {ω c} in
+/-- **Equality of capped orbits.** Two capped orbits of the same field are equal if the orbits are
+the same curve and the cap classes correspond under the identification
+`TauCeti.Floer.OrbitCapClass.congrOrbit` of the cap classes of the two orbits. -/
+theorem CappedOrbit.ext_of_congrOrbit {p p' : CappedOrbit ω c X}
+    (h : ∀ t, p'.1.val t = p.1.val t) (h' : OrbitCapClass.congrOrbit h p.2 = p'.2) : p = p' := by
+  obtain ⟨x, q⟩ := p
+  obtain ⟨x', q'⟩ := p'
+  obtain rfl : x = x' := Subtype.ext (funext fun t ↦ (h t).symm)
+  rw [OrbitCapClass.congrOrbit_refl] at h'
+  exact congrArg _ h'
+
 namespace CappedOrbit
 
 variable {ω c} [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M]
@@ -699,18 +711,14 @@ capped complexes of `X` and of `X'`. -/
 @[simp]
 theorem reflect_reflect (p : CappedOrbit ω c X) :
     reflect (X' := X) (fun t y ↦ by rw [hX'X, sub_sub_cancel, neg_neg]) (reflect hX'X p) = p := by
-  -- Capped orbits with equal orbits and cap classes identified along the equal loops are equal.
-  have key (y : contractiblePeriodicSolutions X 1) (h : p.1 = y) {hx} {hγ} :
-      (⟨y, OrbitCapClass.toSphericalCapClass.symm (SphericalCapClass.congrLoop hx hγ
-        (OrbitCapClass.toSphericalCapClass p.2))⟩ : CappedOrbit ω c X) = p := by
-    subst h
-    rw [SphericalCapClass.congrLoop_refl, Equiv.symm_apply_apply]
   rw [reflect_def, reflect_def]
   simp only [Equiv.apply_symm_apply, SphericalCapClass.reflect_congrLoop,
     SphericalCapClass.reflect_reflect]
   rw [SphericalCapClass.glue_eqToHom (Path.symm_symm _), SphericalCapClass.congrLoop_trans,
     SphericalCapClass.congrLoop_trans]
-  exact key _ (reflectOrbit_reflectOrbit hX'X p.1).symm
+  -- The cap classes are identified along the equal loops, by `OrbitCapClass.congrOrbit`.
+  exact (ext_of_congrOrbit (fun t ↦ congrArg (·.val t) (reflectOrbit_reflectOrbit hX'X p.1))
+    rfl).symm
 
 section Action
 

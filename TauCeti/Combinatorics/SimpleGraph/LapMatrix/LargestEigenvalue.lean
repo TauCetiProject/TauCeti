@@ -79,10 +79,10 @@ attains `M`, in the direction away from `x` and towards `y`, and `d(x) + d(y)` i
 connected graph this spreads to every edge, so that the tails of the edges attaining `M` form one
 side of a bipartition and every edge has the maximal degree sum; such a graph is bipartite
 semiregular (`SimpleGraph.Preconnected.isBipartiteSemiregular_iff`). Conversely, for a bipartite
-semiregular graph with degree sum `s` on its edges, the vector equal to `d(x)` on one colour class
-and to `-d(x)` on the other is an eigenvector of the Laplacian for `s`. The case `2Δ` follows,
-since if `max_{xy ∈ E} (d(x) + d(y)) = 2Δ` is attained on every edge, every vertex that is not
-isolated has degree `Δ`.
+semiregular graph with at least one edge and degree sum `s` on its edges, the vector equal to
+`d(x)` on one colour class and to `-d(x)` on the other is an eigenvector of the Laplacian for `s`.
+The case `2Δ` follows, since if `max_{xy ∈ E} (d(x) + d(y)) = 2Δ` is attained on every edge, every
+vertex that is not isolated has degree `Δ`.
 
 ## References
 
@@ -290,9 +290,10 @@ theorem Connected.largestLapEigenvalue_eq_maxDegree_add_one_iff [Nonempty V] (hG
     have hn : (G.maxDegree : ℝ) + 1 = Fintype.card V := by exact_mod_cast (by omega)
     exact le_antisymm (hn ▸ G.largestLapEigenvalue_le_card) (G.maxDegree_add_one_le hbot)
 
-/-- A bipartite semiregular graph attains the Anderson–Morley bound: `ν₁` is the largest degree
-sum along an edge. The signed degree vector, `d(x)` on one colour class and `-d(x)` on the other,
-is an eigenvector of the Laplacian for that degree sum. -/
+/-- A bipartite semiregular graph attains the Anderson–Morley bound: `ν₁` is
+`G.maxEdgeDegreeSum`, the largest degree sum along an edge. If the graph has an edge, the signed
+degree vector, `d(x)` on one colour class and `-d(x)` on the other, is an eigenvector of the
+Laplacian for that degree sum. Without edges that vector is `0`, and so are both sides. -/
 theorem IsBipartiteSemiregular.largestLapEigenvalue_eq [Nonempty V]
     (h : G.IsBipartiteSemiregular) : G.largestLapEigenvalue = G.maxEdgeDegreeSum := by
   refine le_antisymm G.largestLapEigenvalue_le_maxEdgeDegreeSum ?_
