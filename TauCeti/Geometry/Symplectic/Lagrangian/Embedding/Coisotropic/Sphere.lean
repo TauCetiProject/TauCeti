@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Geometry.Manifold.Instances.Sphere
 public import TauCeti.Geometry.Symplectic.Lagrangian.Embedding.Isotropic
-import TauCeti.Geometry.Manifold.Immersion.Differential
 import TauCeti.Geometry.Manifold.Instances.Sphere.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
 # The round sphere is coisotropic
@@ -61,10 +61,9 @@ constant form `ω`. -/
 theorem isCoisotropicEmbedding_coe_sphere :
     ω.isNondegenerate_constSmooth.IsCoisotropicEmbedding (𝓡 n)
       ((↑) : sphere (0 : E) 1 → E) := by
-  refine ⟨contMDiff_coe_sphere.isImmersion_of_injective_mfderiv (by simp)
-    injective_mvfderiv_subtypeVal_sphere, Topology.IsEmbedding.subtypeVal, ?_⟩
+  refine ⟨isSmoothEmbedding_coe_sphere.isImmersion, Topology.IsEmbedding.subtypeVal, ?_⟩
   refine ω.isNondegenerate_constSmooth.isCoisotropicMap_of_finrank_le_finrank_add_one ?_
-    injective_mvfderiv_subtypeVal_sphere
+    fun x ↦ injective_mvfderiv_iff.1 (injective_mvfderiv_subtypeVal_sphere x)
   rw [finrank_euclideanSpace_fin, (Fact.out : finrank ℝ E = n + 1)]
 
 end SymplecticForm

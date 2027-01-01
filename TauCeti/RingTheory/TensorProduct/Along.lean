@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Etale.Basic
+public import Mathlib.RingTheory.Etale.Weakly
 public import TauCeti.RingTheory.TensorProduct.Twist
 
 import TauCeti.RingTheory.TensorProduct.Maps
@@ -24,7 +24,8 @@ is not installed as an instance, so that `B = A` with `f` an endomorphism is all
 for commutative `S`, `B ⊗[A, f] S` is the twist `TauCeti.AlgebraTwist f S`
 (`TauCeti.TensorAlong.algebraTwistEquiv`).
 
-If `S` is commutative and formally étale or étale over `A`, then so is `B ⊗[A, f] S` over `B`.
+If `S` is commutative and formally étale, étale or weakly étale over `A`, then so is `B ⊗[A, f] S`
+over `B`.
 
 ## Main definitions
 
@@ -232,6 +233,11 @@ instance instFormallyEtale [Algebra.FormallyEtale A S] :
 instance instEtale [Algebra.Etale A S] : Algebra.Etale B (TensorAlong f S) :=
   letI := f.toAlgebra
   (inferInstance : Algebra.Etale B (B ⊗[A] S))
+
+/-- Weakly étale algebras are stable under base change along a ring homomorphism. -/
+instance instWeaklyEtale [Algebra.WeaklyEtale A S] : Algebra.WeaklyEtale B (TensorAlong f S) :=
+  letI := f.toAlgebra
+  (inferInstance : Algebra.WeaklyEtale B (B ⊗[A] S))
 
 end Ring
 

@@ -50,18 +50,16 @@ noncomputable def strictInverseObj (b : B) : A :=
 /-- At an object in the image of `F` the normalized quasi-inverse chooses a preimage. -/
 theorem obj_strictInverseObj_of_exists {b : B} (h : ∃ a, F.obj a = b) :
     F.obj (strictInverseObj F b) = b := by
-  unfold strictInverseObj Function.extend
-  rw [dite_eq_left h]
+  classical
+  rw [strictInverseObj, Function.extend_def, dite_eq_left h]
   exact h.choose_spec
 
 /-- The counit isomorphism of the normalized quasi-inverse. -/
 noncomputable def strictInverseObjIso (b : B) : F.obj (strictInverseObj F b) ≅ b := by
   classical
   exact if h : ∃ a, F.obj a = b then eqToIso (obj_strictInverseObj_of_exists F h)
-    else (by
-      unfold strictInverseObj Function.extend
-      rw [dite_eq_right h]
-      exact F.objObjPreimageIso b)
+    else eqToIso (congrArg F.obj (Function.extend_apply' id F.objPreimage b h)) ≪≫
+      F.objObjPreimageIso b
 
 /-- If `F` is injective on objects, the normalized quasi-inverse sends `F.obj a` to `a`. -/
 theorem strictInverseObj_obj (hi : Function.Injective F.obj) (a : A) :

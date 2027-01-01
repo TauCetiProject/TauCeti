@@ -56,9 +56,12 @@ private theorem isHomLift_map_left (h : RetractArrow f g) {R S : B} (k : R ⟶ S
   have hφ := IsHomLift.map_of_comp_eq (q := f.toFunctor) (p := g.toFunctor)
     (F := h.r.left.toFunctor) (f := h.r.right.toFunctor) (congrArg Cat.Hom.toFunctor h.r.w)
     (h.i.right.toFunctor.map k) φ
+  have hr : h.i.right.toFunctor ⋙ h.r.right.toFunctor = 𝟭 B := by
+    rw [← Cat.Hom.comp_toFunctor, h.retract_right, Cat.Hom.id_toFunctor]
+  have hk := congrArg (fun G : B ⥤ B ↦ G.mapArrow.obj (Arrow.mk k)) hr
+  simp only [Functor.mapArrow_obj, Arrow.mk_hom, Functor.comp_map, Functor.id_map] at hk
   rw [Functor.isHomLift_iff_arrow_mk_eq] at hφ ⊢
-  exact hφ.trans (congrArg (fun G : B ⥤ B ↦ G.mapArrow.obj (Arrow.mk k))
-    (congrArg Cat.Hom.toFunctor h.retract_right))
+  exact hφ.trans hk
 
 /-- A retract of a full functor is full. -/
 theorem full_toFunctor (h : RetractArrow f g) [g.toFunctor.Full] : f.toFunctor.Full where
@@ -80,12 +83,12 @@ theorem isIsofibration_toFunctor (h : RetractArrow f g) [g.toFunctor.IsIsofibrat
   intro a S e
   obtain ⟨x, ψ, hψ⟩ := Functor.IsIsofibration.exists_iso_lift_dom g.toFunctor
     (Functor.congr_obj (congrArg Cat.Hom.toFunctor h.i_w) a) (h.i.right.toFunctor.mapIso e)
-  have : g.toFunctor.IsHomLift (h.i.right.toFunctor.map e.hom) ψ.hom := hψ
+  rw [Functor.mapIso_hom] at hψ
   have := h.isHomLift_map_left e.hom ψ.hom
   have ha := Functor.congr_obj (congrArg Cat.Hom.toFunctor h.retract_left) a
-  exact ⟨_, eqToIso ha.symm ≪≫ h.r.left.toFunctor.mapIso ψ,
-    inferInstanceAs (f.toFunctor.IsHomLift e.hom
-      (eqToHom ha.symm ≫ h.r.left.toFunctor.map ψ.hom))⟩
+  refine ⟨_, eqToIso ha.symm ≪≫ h.r.left.toFunctor.mapIso ψ, ?_⟩
+  rw [Iso.trans_hom, eqToIso.hom, Functor.mapIso_hom]
+  infer_instance
 
 /-- A retract of an equivalence of categories is an equivalence of categories. -/
 theorem isEquivalence_toFunctor (h : RetractArrow f g) [g.toFunctor.IsEquivalence] :
