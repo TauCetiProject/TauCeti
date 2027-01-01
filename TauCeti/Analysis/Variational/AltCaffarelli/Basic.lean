@@ -88,6 +88,14 @@ private theorem volumeTerm_nonneg {X : Type*} (Q : ℝ) (v : X → ℝ) (x : X) 
     0 ≤ Q ^ 2 * indicator {y | 0 < v y} (1 : X → ℝ) x :=
   mul_nonneg (sq_nonneg _) (indicator_nonneg (by simp) _)
 
+/-- The Alt–Caffarelli energy is the sum of the Dirichlet energy and the volume term. -/
+theorem altCaffarelliEnergy_eq_lintegral_add [OpensMeasurableSpace E] (Q : ℝ) (v : E → ℝ)
+    (D : Set E) :
+    altCaffarelliEnergy Q v D = (∫⁻ x in D, ENNReal.ofReal (‖fderiv ℝ v x‖ ^ 2)) +
+      ∫⁻ x in D, ENNReal.ofReal (Q ^ 2 * indicator {y | 0 < v y} 1 x) := by
+  rw [← lintegral_add_left ((measurable_fderiv ℝ v).norm.pow_const 2).ennreal_ofReal]
+  simp only [altCaffarelliEnergy_def, ENNReal.ofReal_add (sq_nonneg _) (volumeTerm_nonneg Q v _)]
+
 /-- The Alt–Caffarelli energy is finite exactly when its two terms, the Dirichlet energy density and
 the volume term, are both integrable. -/
 theorem altCaffarelliEnergy_ne_top_iff [OpensMeasurableSpace E]
@@ -100,11 +108,10 @@ theorem altCaffarelliEnergy_ne_top_iff [OpensMeasurableSpace E]
       (volume.restrict D) :=
     (aestronglyMeasurable_const.indicator₀
       (nullMeasurableSet_lt aemeasurable_const hu)).const_mul _
-  rw [altCaffarelliEnergy_def]
-  exact (lintegral_ofReal_ne_top_iff_integrable (h₁.add h₂) (Eventually.of_forall fun x ↦
-    add_nonneg (sq_nonneg _) (volumeTerm_nonneg Q u x))).trans
-      (integrable_add_iff_of_nonneg h₁ (Eventually.of_forall fun x ↦ sq_nonneg _)
-        (Eventually.of_forall (volumeTerm_nonneg Q u)))
+  rw [altCaffarelliEnergy_eq_lintegral_add, ENNReal.add_ne_top,
+    lintegral_ofReal_ne_top_iff_integrable h₁ (Eventually.of_forall fun x ↦ sq_nonneg _),
+    lintegral_ofReal_ne_top_iff_integrable h₂ (Eventually.of_forall (volumeTerm_nonneg Q u)),
+    IntegrableOn, IntegrableOn]
 
 /-- A function locally Lipschitz on an open set has finite Alt–Caffarelli energy on its compact
 subsets. -/
@@ -151,8 +158,7 @@ theorem hasFirstInnerVariation_altCaffarelliEnergy (hu : AEMeasurable u (volume.
       (∫⁻ x in A, ENNReal.ofReal (‖fderiv ℝ v x‖ ^ 2)) +
         ∫⁻ x in A, ENNReal.ofReal (Q ^ 2 * indicator (Ioi 0) (1 : ℝ → ℝ) (v x)) := by
     ext v A
-    rw [← lintegral_add_left ((measurable_fderiv ℝ v).norm.pow_const 2).ennreal_ofReal]
-    simp only [altCaffarelliEnergy_def, hind, ENNReal.ofReal_add (sq_nonneg _) (hW _)]
+    simp only [altCaffarelliEnergy_eq_lintegral_add, hind]
   simp only [hind] at hi₂ ⊢
   rw [hE]
   convert (hasFirstInnerVariation_lintegral_norm_fderiv_sq hi₁ hξ hξc hξD).add
