@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.DeterminantCharacter
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Restriction
 public import TauCeti.RepresentationTheory.Langlands.HeckeSatake
+public import TauCeti.RepresentationTheory.Langlands.SatakeParameter.FiniteAdeleRing
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.GeneralLinearGroup
 
 import TauCeti.Algebra.Polynomial.Roots
@@ -48,6 +49,8 @@ Hecke character along that homomorphism.
 * `TauCeti.Langlands.glnHeckePolynomial_detRepresentation_eq_prod_map_heckeSatake`: its Satake
   parameters, and `TauCeti.Langlands.glnHeckePolynomial_detRepresentation_eq_prod_iff`: it has no
   others.
+* `TauCeti.Langlands.hasSatakeParameterAt_detRepresentation_fin_one_iff`: for `n = 1`, the Satake
+  parameter of `μ` at an unramified place is its value at the prime idele class.
 * `TauCeti.Langlands.glnHeckePolynomial_detRepresentation_ne_prod_nsmul`: for `n ≥ 2` it has the
   scalar parameters of `χ` at no finite place. In particular it does not have them at almost all
   places (`TauCeti.Langlands.not_eventually_glnHeckePolynomial_detRepresentation_eq`).
@@ -172,6 +175,30 @@ theorem glnHeckePolynomial_detRepresentation_eq_prod_iff
     (by simpa only [Multiset.map_map, Function.comp_def] using h)
   rw [RingHom.coe_id, Multiset.map_id, Multiset.map_id] at hmap
   exact (Multiset.map_injective (mul_right_injective₀ hq) hmap).symm
+
+/-- **The Satake parameter of a Hecke character**: as a representation of `GL₁`, the Hecke character
+`μ` has the Satake parameter `t` at `v` exactly if it is unramified at `v` and `t` is its value at
+the prime idele class at `v`. -/
+@[simp]
+theorem hasSatakeParameterAt_detRepresentation_fin_one_iff {t : GL (Fin 1) ℂ} :
+    (μ.detRepresentation (Fin 1)).HasSatakeParameterAt v t ↔
+      μ.conductorExponent v = 0 ∧ GeneralLinearGroup.det t = μ (primeIdeleClass K v) := by
+  obtain ⟨ϖ, π, hϖ, hπ⟩ :=
+    IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit (v.adicCompletionIntegers K)
+      (v.adicCompletion K)
+  have hval : Valued.v (π : v.adicCompletion K) = WithZero.exp (-1) :=
+    hπ ▸ v.valued_algebraMap_eq_exp_neg_one_of_irreducible hϖ
+  have hu : (∀ u : (v.adicCompletionIntegers K)ˣ, μ.finiteComponent v
+      (Units.map (algebraMap (v.adicCompletionIntegers K) (v.adicCompletion K) :
+        v.adicCompletionIntegers K →* v.adicCompletion K) u) = 1) ↔ μ.conductorExponent v = 0 := by
+    rw [HeckeCharacter.conductorExponent_eq_zero_iff,
+      ← v.range_unitsMap_adicCompletionIntegers_eq_unitFiltration_zero]
+    simp
+  rw [HeckeCharacter.detRepresentation_def,
+    Representation.hasSatakeParameterAt_ofLinearCharacter_det_iff hϖ hπ]
+  simp only [MonoidHom.coe_ofClass, HeckeCharacter.finitePart_unitsOfAdicCompletion, hu]
+  exact and_congr_right fun hv ↦ by
+    rw [HeckeCharacter.finiteComponent_eq_apply_primeIdeleClass hv hval]
 
 /-- **The parameters of `μ ∘ det` are not scalar.** For `n ≥ 1`, at no finite place `v` does the
 representation `μ ∘ det` of `GL_{n + 1}` have a spherical character with Satake parameters
