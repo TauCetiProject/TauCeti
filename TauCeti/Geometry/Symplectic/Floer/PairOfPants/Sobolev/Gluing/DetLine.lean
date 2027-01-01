@@ -133,7 +133,6 @@ theorem exists_forall_ge_exists_pos_endGluingDetLineEquiv_apply_eq_smul
                 (((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).coprod ι₂))
               t, (positiveEndBandChart q).endGluingDetLineEquiv hQ' hA₁ hA₂ h' t =
                 c • (positiveEndBandChart q).endGluingDetLineEquiv hQ hA₁ hA₂ h t := by
-  obtain ⟨τ, -, hτ⟩ := exists_forall_norm_transferCoeff_endCutoff_le (V := V) q
   have hb : endBandCoord q =
       fun z ↦ ((positiveEndCoord q z).1, Int.fract (positiveEndCoord q z).2) :=
     funext (endBandCoord_apply q)
@@ -141,7 +140,7 @@ theorem exists_forall_ge_exists_pos_endGluingDetLineEquiv_apply_eq_smul
     (positiveEndBandChart q).exists_forall_ge_exists_pos_endGluingDetLineEquiv_apply_eq_smul
       measurable_cylindricalWeight (contDiff_positiveEndBandChart_chart q)
       (fun _ hKS hK ↦ exists_forall_le_fst_positiveEndBandChart_chart_notMem q hKS hK)
-      (coe_farEndTransfer q) (memLp_transferCoeff_endCutoff q le_rfl) (hτ 1 le_rfl)
+      (coe_farEndTransfer q) (memLp_transferCoeff_endCutoff q le_rfl)
       (fun _ hζ ↦ transferCoeff_endCutoff_of_add_one_le hζ)
       (fun ζ _ ↦ by linarith [Real.two_le_pi,
         two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ]) hM hN
@@ -244,7 +243,6 @@ theorem exists_forall_ge_exists_pos_endGluingDetLineEquiv_apply_eq_smul_of_stabi
                 (((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).coprod ι₂'))
               t, (positiveEndBandChart q).endGluingDetLineEquiv hQ' hA₁' hA₂' h' t =
                 c • (positiveEndBandChart q).endGluingDetLineEquiv hQ hA₁ hA₂ h t := by
-  obtain ⟨τ, -, hτ⟩ := exists_forall_norm_transferCoeff_endCutoff_le (V := V) q
   have hb : endBandCoord q =
       fun z ↦ ((positiveEndCoord q z).1, Int.fract (positiveEndCoord q z).2) :=
     funext (endBandCoord_apply q)
@@ -253,7 +251,7 @@ theorem exists_forall_ge_exists_pos_endGluingDetLineEquiv_apply_eq_smul_of_stabi
       |>.exists_forall_ge_exists_pos_endGluingDetLineEquiv_apply_eq_smul_of_stabilizers
       measurable_cylindricalWeight (contDiff_positiveEndBandChart_chart q)
       (fun _ hKS hK ↦ exists_forall_le_fst_positiveEndBandChart_chart_notMem q hKS hK)
-      (coe_farEndTransfer q) (memLp_transferCoeff_endCutoff q le_rfl) (hτ 1 le_rfl)
+      (coe_farEndTransfer q) (memLp_transferCoeff_endCutoff q le_rfl)
       (fun _ hζ ↦ transferCoeff_endCutoff_of_add_one_le hζ)
       (fun ζ _ ↦ by linarith [Real.two_le_pi,
         two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ]) hM hN

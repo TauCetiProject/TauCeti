@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Reedy.WellOrder.Latching
-public import Mathlib.Order.Interval.Set.SuccPred
+public import Mathlib.CategoryTheory.Limits.Shapes.Preorder.PrincipalSeg
 public import Mathlib.CategoryTheory.SmallObject.Iteration.FunctorOfCocone
-public import Mathlib.CategoryTheory.SmallObject.WellOrderInductionData
+public import Mathlib.Order.Interval.Set.InitialSeg
 
 /-!
 # Extending natural transformations to a last vertex
@@ -31,87 +31,6 @@ namespace CategoryTheory.MorphismProperty.WellOrder
 open SmallObject SuccStruct
 
 variable {J : Type w} [LinearOrder J] {C : Type u} [Category.{v} C]
-
-/-- There is no element below the bottom element. -/
-instance isEmpty_Iio_bot [OrderBot J] : IsEmpty (Set.Iio (⊥ : J)) := ⟨fun a ↦ not_lt_bot a.property⟩
-
-/-- Inclusion of a closed interval into the strict interval of a later stage. -/
--- Restriction map statements require this embedding to compute on objects.
-@[expose]
-def iicToIio {i j : J} (h : i < j) : Set.Iic i ↪o Set.Iio j :=
-  Subtype.orderEmbedding (fun _ hk ↦ lt_of_le_of_lt hk h)
-
-/-- The value of the closed-to-strict interval inclusion. -/
-@[simp]
-lemma iicToIio_apply {i j : J} (h : i < j) (k : Set.Iic i) :
-    iicToIio h k = ⟨k.val, lt_of_le_of_lt k.property h⟩ := (rfl)
-
-/-- The image of a closed-interval element lies below the strict interval's top. -/
-lemma iicToIio_le {i j : J} (hi : i < j) (a : Set.Iic i) :
-    iicToIio hi a ≤ ⟨i, hi⟩ := a.property
-
-/-- The order isomorphism between a closed interval and its successor's strict interval. -/
--- Reindexing map statements require this equivalence to compute on objects.
-@[expose]
-def iicIioSuccEquiv [SuccOrder J] {j : J} (hj : ¬IsMax j) :
-    Set.Iic j ≃o Set.Iio (Order.succ j) :=
-  Set.orderIsoOfEq _ _ (Set.Iio_succ_eq_Iic_of_not_isMax hj).symm
-
-/-- The inverse successor-interval equivalence on an element. -/
-@[simp]
-lemma iicIioSuccEquiv_symm_apply [SuccOrder J] {j : J} (hj : ¬IsMax j)
-    (k : Set.Iio (Order.succ j)) :
-    (iicIioSuccEquiv hj).symm k =
-      ⟨k.val, (Order.lt_succ_iff_of_not_isMax hj).1 k.property⟩ := (rfl)
-
-/-- The source latching diagrams agree under the closed-interval index comparison. -/
-def iicTopLatchingDiagramIso (X : J ⥤ C) (j : J) :
-    (iicTopLatchingEquivalence j).functor ⋙ latchingDiagram (⊤ : MorphismProperty J) j ⋙ X ≅
-      latchingDiagram (⊤ : MorphismProperty (Set.Iic j)) ⟨j, le_rfl⟩ ⋙
-        subsetDiagram X (Set.Iic j) :=
-  NatIso.ofComponents (fun _ ↦ Iso.refl _) (by
-    intro a b f
-    simp only [Functor.comp_map, Iso.refl_hom]
-    exact (Category.comp_id _).trans <|
-      (congrArg (fun q ↦ X.map q) (Subsingleton.elim _ _)).trans (Category.id_comp _).symm)
-
-/-- The forward component of the latching-diagram comparison. -/
-@[simp]
-lemma iicTopLatchingDiagramIso_hom_app (X : J ⥤ C) (j : J)
-    (u : (latchingIndex (⊤ : MorphismProperty (Set.Iic j))
-      (⟨j, le_rfl⟩ : Set.Iic j)).FullSubcategory) :
-    (iicTopLatchingDiagramIso X j).hom.app u = 𝟙 _ := (rfl)
-
-/-- The inverse component of the latching-diagram comparison. -/
-@[simp]
-lemma iicTopLatchingDiagramIso_inv_app (X : J ⥤ C) (j : J)
-    (u : (latchingIndex (⊤ : MorphismProperty (Set.Iic j))
-      (⟨j, le_rfl⟩ : Set.Iic j)).FullSubcategory) :
-    (iicTopLatchingDiagramIso X j).inv.app u = 𝟙 _ := (rfl)
-
-/-- The source latching objects agree under the closed-interval index comparison. -/
-noncomputable def iicTopLatchingObjIso (X : J ⥤ C) (j : J)
-    [HasColimit (latchingDiagram (⊤ : MorphismProperty J) j ⋙ X)]
-    [HasColimit (latchingDiagram (⊤ : MorphismProperty (Set.Iic j)) ⟨j, le_rfl⟩ ⋙
-      subsetDiagram X (Set.Iic j))] :
-    MorphismProperty.latchingObj (⊤ : MorphismProperty (Set.Iic j)) (subsetDiagram X (Set.Iic j))
-      ⟨j, le_rfl⟩ ≅ MorphismProperty.latchingObj (⊤ : MorphismProperty J) X j :=
-  HasColimit.isoOfEquivalence (iicTopLatchingEquivalence j) (iicTopLatchingDiagramIso X j)
-
-/-- The injection formula for the latching-object comparison. -/
-@[reassoc (attr := simp)]
-lemma ι_iicTopLatchingObjIso_hom (X : J ⥤ C) (j : J)
-    [HasColimit (latchingDiagram (⊤ : MorphismProperty J) j ⋙ X)]
-    [HasColimit (latchingDiagram (⊤ : MorphismProperty (Set.Iic j)) ⟨j, le_rfl⟩ ⋙
-      subsetDiagram X (Set.Iic j))]
-    (u : (latchingIndex (⊤ : MorphismProperty (Set.Iic j))
-      (⟨j, le_rfl⟩ : Set.Iic j)).FullSubcategory) :
-    colimit.ι (latchingDiagram (⊤ : MorphismProperty (Set.Iic j)) ⟨j, le_rfl⟩ ⋙
-      subsetDiagram X (Set.Iic j)) u ≫ (iicTopLatchingObjIso X j).hom =
-    colimit.ι (latchingDiagram (⊤ : MorphismProperty J) j ⋙ X)
-      ((iicTopLatchingEquivalence j).functor.obj u) := by
-  rw [iicTopLatchingObjIso, HasColimit.ι_isoOfEquivalence_hom]
-  exact Category.id_comp _
 
 private lemma lt_or_eq_and_lt_or_eq_of_le_of_le {i₁ i₂ j : J}
     (f : i₁ ≤ i₂) (hi₂ : i₂ ≤ j) :

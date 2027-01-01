@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Assembly
+public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.F4.Rational.Basic
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.F4.SpecialMap
 public import TauCeti.LinearAlgebra.RootSystem.SpecialNodePermutations
 
@@ -36,6 +37,17 @@ theorem f4SpecialRootPerm_apply (γ : Fin F4.numRoots) :
 @[simp↓] theorem f4SpecialRootPerm_apply_apply (γ : Fin F4.numRoots) :
     f4SpecialRootPerm (f4SpecialRootPerm γ) = γ :=
   f4SpecialIsogenyIndexEquiv_f4SpecialIsogenyIndexEquiv γ
+
+/-- **The length-exchanging permutation of the F₄ roots preserves positivity**: a root is
+positive for the pinned base exactly when its image is. So the exceptional isogeny carries positive
+root subgroups to positive root subgroups. It is tagged `simp↓ high` so that it fires before
+`TauCeti.DynkinType.mem_posRoots_rationalRootSystem_F4_iff` turns positivity into an index bound. -/
+@[simp↓ high] theorem f4SpecialRootPerm_mem_posRoots_iff (ht : F4.Valid) {γ : Fin F4.numRoots} :
+    f4SpecialRootPerm γ ∈ posRoots (F4.rationalRootSystem ht) (F4.rationalBase ht) ↔
+      γ ∈ posRoots (F4.rationalRootSystem ht) (F4.rationalBase ht) := by
+  rw [mem_posRoots_rationalRootSystem_F4_iff, mem_posRoots_rationalRootSystem_F4_iff,
+    f4SpecialRootPerm_apply]
+  exact f4SpecialIsogenyIndex_lt_twentyFour_iff γ
 
 /-- The exponent on the root parameter for the exceptional isogeny in characteristic two. -/
 def f4SpecialRootExponent (γ : Fin F4.numRoots) : ℕ :=

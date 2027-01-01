@@ -41,7 +41,8 @@ open scoped ENNReal
 
 namespace ProbabilityTheory.iIndepFun
 
-variable {Ω κ 𝕜 E : Type*} [mΩ : MeasurableSpace Ω] [RCLike 𝕜] {μ : Measure Ω} {z : κ → Ω → 𝕜}
+variable {Ω κ 𝕜 E : Type*} [mΩ : MeasurableSpace Ω] [RCLike 𝕜] [MeasurableSpace 𝕜] [BorelSpace 𝕜]
+  {μ : Measure Ω} {z : κ → Ω → 𝕜}
 
 section CompleteSpace
 

@@ -42,6 +42,8 @@ invariants, is `TauCeti.InvariantQuotient.quotient`; the two are not compared he
 
 * `TauCeti.AlgebraicGeometry.RegularProperCurveCat.comp_fixedFieldQuotientMap`: the quotient
   morphism is invariant.
+* `RegularProperCurveCat.mem_range_functionFieldAlgHom_fixedFieldQuotientMap_iff` in
+  `TauCeti.AlgebraicGeometry`: the functions pulled back from `X / H` are the `H`-invariant ones.
 * `TauCeti.AlgebraicGeometry.RegularProperCurveCat.fixedFieldQuotientMap_fixedFieldQuotientDesc` and
   `TauCeti.AlgebraicGeometry.RegularProperCurveCat.eq_fixedFieldQuotientDesc`: its universal
   property.
@@ -103,6 +105,20 @@ theorem comp_fixedFieldQuotientMap {f : X ⟶ X} {σ : L ≃ₐ[k] L} (hσ : σ 
   refine functionFieldAlgHom_injective <| AlgHom.ext fun a ↦ e.injective ?_
   have h := (mem_fixedField_iff H _).1 (fixedFieldQuotientFunctionFieldEquiv e H a).property σ hσ
   simpa [Scheme.Hom.functionFieldMap_comp, hf] using h
+
+/-- **The functions pulled back from `X / H`** are exactly the functions on `X` whose image in `L`
+is fixed by `H`. -/
+theorem mem_range_functionFieldAlgHom_fixedFieldQuotientMap_iff (a : X.toScheme.functionField) :
+    a ∈ ((fixedFieldQuotientMap e H).hom.functionFieldAlgHom k).range ↔ e a ∈ fixedField H := by
+  rw [AlgHom.mem_range]
+  constructor
+  · rintro ⟨b, rfl⟩
+    rw [Scheme.Hom.functionFieldAlgHom_apply, apply_functionFieldMap_fixedFieldQuotientMap]
+    exact SetLike.coe_mem _
+  · intro ha
+    obtain ⟨b, hb⟩ := (fixedFieldQuotientFunctionFieldEquiv e H).surjective ⟨e a, ha⟩
+    refine ⟨b, e.injective ?_⟩
+    rw [Scheme.Hom.functionFieldAlgHom_apply, apply_functionFieldMap_fixedFieldQuotientMap, hb]
 
 section Desc
 

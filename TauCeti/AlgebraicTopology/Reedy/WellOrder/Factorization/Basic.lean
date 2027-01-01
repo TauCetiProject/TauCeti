@@ -31,19 +31,9 @@ open SmallObject SuccStruct
 
 variable {J : Type w} [LinearOrder J] {C : Type u} [Category.{v} C]
 
-/-- Restrict a natural transformation to a subset of its index type. -/
-abbrev subsetMap {X Y : J ⥤ C} (φ : X ⟶ Y) (s : Set J) :
-    subsetDiagram X s ⟶ subsetDiagram Y s :=
-  Functor.whiskerLeft _ φ
-
 namespace FactorizationOn
 
 variable {X Y : J ⥤ C} {φ : X ⟶ Y} {j : J} {s : Set J}
-
-/-- The factorization equation at one index. -/
-lemma fac_app (d : Factorisation (subsetMap φ s)) (a : s) :
-    d.ι.app a ≫ d.π.app a = φ.app a.val := by
-  exact congr_app d.ι_π a
 
 /-- The cocone over the previous intermediate diagram with point `Y.obj j`. -/
 -- The extension statements need the point of this cocone to compute to `Y.obj j`.
@@ -59,7 +49,7 @@ noncomputable def topI (d : Factorisation (subsetMap φ (Set.Iio j))) :
     -- Unfold `ToLast.Compatible` and the cocone legs of `targetCocone`.
     change X.map (homOfLE hs.le) ≫ φ.app j = d.ι.app ⟨s, hs⟩ ≫
       (d.π.app ⟨s, hs⟩ ≫ Y.map (homOfLE hs.le))
-    rw [← Category.assoc, fac_app]
+    rw [Factorisation.ι_π_app_assoc]
     exact φ.naturality (homOfLE hs.le))
 
 /-- The first extended factor at a stage below the new top. -/
@@ -79,7 +69,49 @@ lemma topI_app_top (d : Factorisation (subsetMap φ (Set.Iio j))) :
 section LatchingColimits
 
 variable [HasColimitsOfShape (latchingIndex (⊤ : MorphismProperty (Set.Iic j))
-  (⟨j, le_rfl⟩ : Set.Iic j)).FullSubcategory C] [HasPushouts C]
+  (⟨j, le_rfl⟩ : Set.Iic j)).FullSubcategory C]
+
+/-- For a cocone `c` under a diagram on `Set.Iio j`, the cocone formed by the legs of the latching
+object at `j` of the diagram `ofCocone c` on `Set.Iic j`. -/
+-- The point of `newCocone`, which extends this cocone, has to compute.
+@[expose, implicit_reducible]
+noncomputable def latchingCocone {F : Set.Iio j ⥤ C} (c : Cocone F) : Cocone F where
+  pt := MorphismProperty.latchingObj (⊤ : MorphismProperty (Set.Iic j)) (ofCocone c) ⟨j, le_rfl⟩
+  ι := (restrictionLTOfCoconeIso c).inv ≫
+    Functor.whiskerLeft ((Set.iicTopIioEquiv j).equivalence.functor ⋙
+        (latchingIndexIioEquivalence (J := Set.Iic j) ⟨j, le_rfl⟩).functor)
+      (colimit.cocone (latchingDiagram (⊤ : MorphismProperty (Set.Iic j)) ⟨j, le_rfl⟩ ⋙
+        ofCocone c)).ι
+
+/-- The legs of `latchingCocone c` followed by the latching map of `ofCocone c` are the legs of
+`c`. -/
+@[reassoc]
+lemma latchingCocone_ι_app_comp_latchingMap {F : Set.Iio j ⥤ C} (c : Cocone F) (s : Set.Iio j) :
+    (latchingCocone c).ι.app s ≫ MorphismProperty.latchingMap (⊤ : MorphismProperty (Set.Iic j))
+      (ofCocone c) ⟨j, le_rfl⟩ = c.ι.app s ≫ (ofCoconeObjIsoPt c).inv := by
+  have h := (MorphismProperty.ι_latchingMap (⊤ : MorphismProperty (Set.Iic j)) (ofCocone c)
+    ⟨j, le_rfl⟩ ((latchingIndexIioEquivalence (J := Set.Iic j) ⟨j, le_rfl⟩).functor.obj
+      (Set.iicTopIioEquiv j s))).trans (ofCocone_map_to_top c s.val s.property)
+  -- The leg at `s` unfolds to the isomorphism in `h` followed by the leg of the latching object.
+  exact (Category.assoc _ _ _).trans ((Iso.inv_comp_eq (ofCoconeObjIso c s.val s.property)).2 h)
+
+/-- Two maps out of the latching object of `ofCocone c` agree if they agree on the legs of
+`latchingCocone c`. -/
+lemma latchingCocone_hom_ext {F : Set.Iio j ⥤ C} {c : Cocone F} {W : C}
+    {f g : MorphismProperty.latchingObj (⊤ : MorphismProperty (Set.Iic j)) (ofCocone c)
+      ⟨j, le_rfl⟩ ⟶ W}
+    (h : ∀ s, (latchingCocone c).ι.app s ≫ f = (latchingCocone c).ι.app s ≫ g) : f = g := by
+  refine colimit.hom_ext fun u ↦ ?_
+  obtain ⟨s, rfl⟩ : ∃ s, (latchingIndexIioEquivalence (J := Set.Iic j) ⟨j, le_rfl⟩).functor.obj
+      (Set.iicTopIioEquiv j s) = u :=
+    ⟨(Set.iicTopIioEquiv j).symm
+      ((latchingIndexIioEquivalence (J := Set.Iic j) ⟨j, le_rfl⟩).inverse.obj u), by
+      rw [OrderIso.apply_symm_apply, latchingIndexIioEquivalence_functor_obj_inverse_obj]⟩
+  -- The leg at `s` unfolds to an isomorphism followed by the leg of the latching object.
+  exact (cancel_epi (ofCoconeObjIso c s.val s.property).inv).1
+    ((Category.assoc _ _ _).symm.trans ((h s).trans (Category.assoc _ _ _)))
+
+variable [HasPushouts C]
 
 /-- The relative-latching corner at the top of `Set.Iic j`. -/
 noncomputable def corner (d : Factorisation (subsetMap φ (Set.Iio j))) :
@@ -108,53 +140,18 @@ private lemma pushout_inr_corner (d : Factorisation (subsetMap φ (Set.Iio j))) 
 -- The extension statements need the point of this cocone to compute to the factorization object.
 @[expose, implicit_reducible]
 noncomputable def newCocone (d : Factorisation (subsetMap φ (Set.Iio j)))
-    (hf : MapFactorizationData I J' (corner d)) : Cocone d.mid where
-  pt := hf.Z
-  ι :=
-    { app s := (ofCoconeObjIso (targetCocone d) s.val s.property).inv ≫
-        colimit.ι (latchingDiagram (⊤ : MorphismProperty (Set.Iic j)) ⟨j, le_rfl⟩ ⋙
-          ofCocone (targetCocone d))
-          ((latchingIndexIioEquivalence (J := Set.Iic j) ⟨j, le_rfl⟩).functor.obj
-            (iicTopIioEquiv j ⟨s.val, s.property⟩)) ≫
-        pushout.inr (MorphismProperty.latchingMap (⊤ : MorphismProperty (Set.Iic j))
-          (subsetDiagram X (Set.Iic j)) ⟨j, le_rfl⟩) (latchingObjMap ⊤ ⟨j, le_rfl⟩ (topI d)) ≫ hf.i
-      naturality :=
-        -- These legs are the components of a composite of natural transformations.
-        ((restrictionLTOfCoconeIso (targetCocone d)).inv ≫
-          Functor.whiskerLeft ((iicTopIioEquiv j).equivalence.functor ⋙
-              (latchingIndexIioEquivalence (J := Set.Iic j) ⟨j, le_rfl⟩).functor)
-            (colimit.cocone (latchingDiagram (⊤ : MorphismProperty (Set.Iic j)) ⟨j, le_rfl⟩ ⋙
-              ofCocone (targetCocone d))).ι ≫
-          (Functor.const _).map (pushout.inr (MorphismProperty.latchingMap
-            (⊤ : MorphismProperty (Set.Iic j)) (subsetDiagram X (Set.Iic j)) ⟨j, le_rfl⟩)
-            (latchingObjMap ⊤ ⟨j, le_rfl⟩ (topI d)) ≫ hf.i)).naturality }
-
-/-- A strict-prefix `newCocone` leg is the corresponding corner leg. -/
-lemma newCocone_ι_app_heq (d : Factorisation (subsetMap φ (Set.Iio j)))
-    (hf : MapFactorizationData I J' (corner d))
-    (s : Set.Iio (⟨j, le_rfl⟩ : Set.Iic j)) :
-    ((colimit.ι (latchingDiagram (⊤ : MorphismProperty (Set.Iic j)) ⟨j, le_rfl⟩ ⋙
-      ofCocone (targetCocone d))
-      ((latchingIndexIioEquivalence (J := Set.Iic j) ⟨j, le_rfl⟩).functor.obj s) ≫
-        pushout.inr (MorphismProperty.latchingMap (⊤ : MorphismProperty (Set.Iic j))
-          (subsetDiagram X (Set.Iic j)) ⟨j, le_rfl⟩)
-            (latchingObjMap ⊤ ⟨j, le_rfl⟩ (topI d))) ≫ hf.i) ≍
-      (newCocone d hf).ι.app ⟨s.val.val, s.property⟩ := by
-  simp only [newCocone, ofCoconeObjIso, ofCocone.objIso, eqToIso]
-  apply (heq_eqToHom_comp_iff _ _ _).2
-  have hs : iicTopIioEquiv j ⟨s.val.val, s.property⟩ = s := by
-    apply Subtype.ext
-    -- Both strict-prefix indices have the same underlying value.
-    rfl
-  have hcol := colimit.eqToHom_comp_ι_assoc
-    (latchingDiagram (⊤ : MorphismProperty (Set.Iic j)) ⟨j, le_rfl⟩ ⋙
-      ofCocone (targetCocone d))
-    (congrArg (fun q ↦ (latchingIndexIioEquivalence (J := Set.Iic j)
-      ⟨j, le_rfl⟩).functor.obj q) hs.symm)
+    (hf : MapFactorizationData I J' (corner d)) : Cocone d.mid :=
+  (latchingCocone (targetCocone d)).extend
     (pushout.inr (MorphismProperty.latchingMap (⊤ : MorphismProperty (Set.Iic j))
       (subsetDiagram X (Set.Iic j)) ⟨j, le_rfl⟩) (latchingObjMap ⊤ ⟨j, le_rfl⟩ (topI d)) ≫ hf.i)
-  exact (heq_of_eq (Category.assoc _ _ _)).trans
-    ((heq_of_eq hcol.symm).trans (eqToHom_comp_heq _ _)).symm
+
+/-- The legs of `newCocone`. -/
+lemma newCocone_ι_app (d : Factorisation (subsetMap φ (Set.Iio j)))
+    (hf : MapFactorizationData I J' (corner d)) (s : Set.Iio j) :
+    (newCocone d hf).ι.app s = (latchingCocone (targetCocone d)).ι.app s ≫
+      pushout.inr (MorphismProperty.latchingMap (⊤ : MorphismProperty (Set.Iic j))
+        (subsetDiagram X (Set.Iic j)) ⟨j, le_rfl⟩) (latchingObjMap ⊤ ⟨j, le_rfl⟩ (topI d)) ≫ hf.i :=
+  (rfl)
 
 /-- Compatibility of the first map with the appended cocone. -/
 private lemma compatible_i (d : Factorisation (subsetMap φ (Set.Iio j)))
@@ -165,42 +162,19 @@ private lemma compatible_i (d : Factorisation (subsetMap φ (Set.Iio j)))
           (latchingObjMap ⊤ ⟨j, le_rfl⟩ (topI d)) ≫ hf.i) := by
   intro s hs
   let u := (latchingIndexIioEquivalence (J := Set.Iic j) ⟨j, le_rfl⟩).functor.obj
-    (iicTopIioEquiv j ⟨s, hs⟩)
-  -- Unfold `ToLast.Compatible` and the map of `subsetDiagram`.
+    (Set.iicTopIioEquiv j ⟨s, hs⟩)
+  have hu : colimit.ι (latchingDiagram (⊤ : MorphismProperty (Set.Iic j)) ⟨j, le_rfl⟩ ⋙
+      subsetDiagram X (Set.Iic j)) u ≫ latchingObjMap ⊤ ⟨j, le_rfl⟩ (topI d) =
+      d.ι.app ⟨s, hs⟩ ≫ (latchingCocone (targetCocone d)).ι.app ⟨s, hs⟩ := by
+    refine (MorphismProperty.ι_latchingObjMap _ _ _ _).trans ?_
+    -- The leg of `latchingCocone` at `s` starts with the inverse isomorphism in `topI_app_of_lt`.
+    exact (congrArg (fun q ↦ q ≫ _) (topI_app_of_lt d s hs)).trans (Category.assoc _ _ _)
+  -- Unfold the map of `subsetDiagram` at the latching index `u`.
   change (subsetDiagram X (Set.Iic j)).map u.obj.hom ≫ _ = _
   rw [← MorphismProperty.ι_latchingMap (W := ⊤) (X := subsetDiagram X (Set.Iic j))
-    (j := ⟨j, le_rfl⟩) u]
-  slice_lhs 2 3 => rw [pushout.condition]
-  slice_lhs 1 2 => rw [MorphismProperty.ι_latchingObjMap]
-  have ht : (topI d).app u.obj.left = d.ι.app ⟨s, hs⟩ ≫
-    (ofCoconeObjIso (targetCocone d) s hs).inv :=
-    topI_app_of_lt d s hs
-  dsimp [newCocone]
-  dsimp [u]
-  rw [ht]
-  dsimp [latchingIndexIioEquivalence, latchingIndexIioFunctor, iicTopIioEquiv]
-  simp only [Category.assoc]
-
-/-- The second corner leg computes the old second factor at every earlier stage. -/
-private lemma inr_corner_comp (d : Factorisation (subsetMap φ (Set.Iio j)))
-    (s : J) (hs : s < j) :
-    (ofCoconeObjIso (targetCocone d) s hs).inv ≫
-      colimit.ι (latchingDiagram (⊤ : MorphismProperty (Set.Iic j)) ⟨j, le_rfl⟩ ⋙
-        ofCocone (targetCocone d))
-        ((latchingIndexIioEquivalence (J := Set.Iic j) ⟨j, le_rfl⟩).functor.obj
-          (iicTopIioEquiv j ⟨s, hs⟩)) ≫
-      pushout.inr (MorphismProperty.latchingMap (⊤ : MorphismProperty (Set.Iic j))
-        (subsetDiagram X (Set.Iic j)) ⟨j, le_rfl⟩) (latchingObjMap ⊤ ⟨j, le_rfl⟩ (topI d)) ≫
-      corner d ≫ (ofCoconeObjIsoPt (targetCocone d)).hom =
-    (targetCocone d).ι.app ⟨s, hs⟩ := by
-  dsimp [latchingIndexIioEquivalence, latchingIndexIioFunctor, iicTopIioEquiv]
-  simp only [pushout_inr_corner_assoc, MorphismProperty.ι_latchingMap_assoc]
-  -- Unfold `ofCocone` and `targetCocone` in the map to the last vertex.
-  change (ofCoconeObjIso (targetCocone d) s hs).inv ≫
-    (ofCocone (targetCocone d)).map (homOfLE hs.le) ≫
-      (ofCoconeObjIsoPt (targetCocone d)).hom = _
-  rw [ofCocone_map_to_top (targetCocone d) s hs]
-  simp [Category.assoc]
+    (j := ⟨j, le_rfl⟩) u, newCocone_ι_app, Category.assoc, pushout.condition_assoc,
+    reassoc_of% hu]
+  exact Category.assoc _ _ _
 
 /-- Compatibility of the second map with the appended cocone. -/
 private lemma compatible_p (d : Factorisation (subsetMap φ (Set.Iio j)))
@@ -208,20 +182,16 @@ private lemma compatible_p (d : Factorisation (subsetMap φ (Set.Iio j)))
     FromLast.Compatible d.π (newCocone d hf)
       (hf.p ≫ (ofCoconeObjIsoPt (targetCocone d)).hom) := by
   intro s hs
-  dsimp only [newCocone]
-  have h := congrArg (fun q ↦ (ofCoconeObjIso (targetCocone d) s hs).inv ≫
-    colimit.ι (latchingDiagram (⊤ : MorphismProperty (Set.Iic j)) ⟨j, le_rfl⟩ ⋙
-      ofCocone (targetCocone d))
-      ((latchingIndexIioEquivalence (J := Set.Iic j) ⟨j, le_rfl⟩).functor.obj
-        (iicTopIioEquiv j ⟨s, hs⟩)) ≫
+  have h : (latchingCocone (targetCocone d)).ι.app ⟨s, hs⟩ ≫
       pushout.inr (MorphismProperty.latchingMap (⊤ : MorphismProperty (Set.Iic j))
-        (subsetDiagram X (Set.Iic j)) ⟨j, le_rfl⟩) (latchingObjMap ⊤ ⟨j, le_rfl⟩ (topI d)) ≫ q ≫
-      (ofCoconeObjIsoPt (targetCocone d)).hom) hf.fac
-  apply Eq.trans ?_ (inr_corner_comp d s hs)
-  dsimp [latchingIndexIioEquivalence, latchingIndexIioFunctor, iicTopIioEquiv] at h ⊢
-  simp only [Category.assoc] at h ⊢
-  dsimp [ofCoconeObjIso, ofCocone.objIso] at h ⊢
-  exact h
+        (subsetDiagram X (Set.Iic j)) ⟨j, le_rfl⟩) (latchingObjMap ⊤ ⟨j, le_rfl⟩ (topI d)) ≫
+      corner d = (targetCocone d).ι.app ⟨s, hs⟩ ≫ (ofCoconeObjIsoPt (targetCocone d)).inv := by
+    rw [pushout_inr_corner, latchingCocone_ι_app_comp_latchingMap]
+  rw [← hf.fac] at h
+  have h' := (Iso.eq_comp_inv _).1 h
+  simp only [newCocone_ι_app, Category.assoc] at h' ⊢
+  -- The leg of `targetCocone` at `s` unfolds to `d.π.app s` followed by a map of `Y`.
+  exact h'
 
 /-- The first natural transformation in an extension. -/
 noncomputable def extendI (d : Factorisation (subsetMap φ (Set.Iio j)))
@@ -238,6 +208,7 @@ noncomputable def extendP (d : Factorisation (subsetMap φ (Set.Iio j)))
     (hf.p ≫ (ofCoconeObjIsoPt (targetCocone d)).hom) (compatible_p d hf)
 
 /-- The first extended factor below the new stage. -/
+@[simp]
 lemma extendI_app_of_lt (d : Factorisation (subsetMap φ (Set.Iio j)))
     (hf : MapFactorizationData I J' (corner d)) (s : J) (hs : s < j) :
     (extendI d hf).app ⟨s, hs.le⟩ = d.ι.app ⟨s, hs⟩ ≫
@@ -245,6 +216,7 @@ lemma extendI_app_of_lt (d : Factorisation (subsetMap φ (Set.Iio j)))
   toLast_app_of_lt _ _ _ _ _ _
 
 /-- The second extended factor below the new stage. -/
+@[simp]
 lemma extendP_app_of_lt (d : Factorisation (subsetMap φ (Set.Iio j)))
     (hf : MapFactorizationData I J' (corner d)) (s : J) (hs : s < j) :
     (extendP d hf).app ⟨s, hs.le⟩ = (ofCoconeObjIso (newCocone d hf) s hs).hom ≫
@@ -252,6 +224,7 @@ lemma extendP_app_of_lt (d : Factorisation (subsetMap φ (Set.Iio j)))
   fromLast_app_of_lt _ _ _ _ _ _
 
 /-- The first extended factor at the new stage. -/
+@[simp]
 lemma extendI_app_top (d : Factorisation (subsetMap φ (Set.Iio j)))
     (hf : MapFactorizationData I J' (corner d)) :
     (extendI d hf).app ⟨j, by simp⟩ =
@@ -261,6 +234,7 @@ lemma extendI_app_top (d : Factorisation (subsetMap φ (Set.Iio j)))
   toLast_app_top _ _ _ _
 
 /-- The second extended factor at the new stage. -/
+@[simp]
 lemma extendP_app_top (d : Factorisation (subsetMap φ (Set.Iio j)))
     (hf : MapFactorizationData I J' (corner d)) :
     (extendP d hf).app ⟨j, by simp⟩ = (ofCoconeObjIsoPt (newCocone d hf)).hom ≫
@@ -278,38 +252,24 @@ noncomputable abbrev extend (d : Factorisation (subsetMap φ (Set.Iio j)))
     by_cases h : s < j
     · rw [NatTrans.comp_app, extendI_app_of_lt d hf s h, extendP_app_of_lt d hf s h]
       simp only [Category.assoc, Iso.inv_hom_id_assoc]
-      exact fac_app d ⟨s, h⟩
+      exact d.ι_π_app ⟨s, h⟩
     · obtain rfl : s = j := le_antisymm hs (by simpa using h)
+      have h : pushout.inl (MorphismProperty.latchingMap (⊤ : MorphismProperty (Set.Iic s))
+          (subsetDiagram X (Set.Iic s)) ⟨s, le_rfl⟩) (latchingObjMap ⊤ ⟨s, le_rfl⟩ (topI d)) ≫
+          corner d = φ.app s ≫ (ofCoconeObjIsoPt (targetCocone d)).inv := by
+        rw [pushout_inl_corner, topI_app_top]
+      rw [← hf.fac] at h
+      have h' := (Iso.eq_comp_inv _).1 h
+      have h'' : ((pushout.inl (MorphismProperty.latchingMap (⊤ : MorphismProperty (Set.Iic s))
+          (subsetDiagram X (Set.Iic s)) ⟨s, le_rfl⟩) (latchingObjMap ⊤ ⟨s, le_rfl⟩ (topI d)) ≫
+          hf.i) ≫ (ofCoconeObjIsoPt (newCocone d hf)).inv) ≫
+          (ofCoconeObjIsoPt (newCocone d hf)).hom ≫ hf.p ≫
+            (ofCoconeObjIsoPt (targetCocone d)).hom = φ.app s := by
+        simp only [Category.assoc, Iso.inv_hom_id_assoc] at h' ⊢
+        exact h'
       rw [NatTrans.comp_app, extendI_app_top d hf, extendP_app_top d hf]
-      calc
-        _ = (pushout.inl (MorphismProperty.latchingMap
-            (⊤ : MorphismProperty (Set.Iic s)) (subsetDiagram X (Set.Iic s)) ⟨s, le_rfl⟩)
-            (latchingObjMap ⊤ ⟨s, le_rfl⟩ (topI d)) ≫ hf.i) ≫
-          ((ofCoconeObjIsoPt (newCocone d hf)).inv ≫
-            (ofCoconeObjIsoPt (newCocone d hf)).hom ≫ hf.p ≫
-              (ofCoconeObjIsoPt (targetCocone d)).hom) := by
-            exact Category.assoc _ _ _
-        _ = (pushout.inl (MorphismProperty.latchingMap
-            (⊤ : MorphismProperty (Set.Iic s)) (subsetDiagram X (Set.Iic s)) ⟨s, le_rfl⟩)
-            (latchingObjMap ⊤ ⟨s, le_rfl⟩ (topI d)) ≫ hf.i) ≫
-          (hf.p ≫ (ofCoconeObjIsoPt (targetCocone d)).hom) := by
-            rw [Iso.inv_hom_id_assoc]
-        _ = (pushout.inl (MorphismProperty.latchingMap
-            (⊤ : MorphismProperty (Set.Iic s)) (subsetDiagram X (Set.Iic s)) ⟨s, le_rfl⟩)
-            (latchingObjMap ⊤ ⟨s, le_rfl⟩ (topI d)) ≫ (hf.i ≫ hf.p)) ≫
-              (ofCoconeObjIsoPt (targetCocone d)).hom := by
-            simp only [Category.assoc]
-        _ = (pushout.inl (MorphismProperty.latchingMap
-            (⊤ : MorphismProperty (Set.Iic s)) (subsetDiagram X (Set.Iic s)) ⟨s, le_rfl⟩)
-            (latchingObjMap ⊤ ⟨s, le_rfl⟩ (topI d)) ≫ corner d) ≫
-              (ofCoconeObjIsoPt (targetCocone d)).hom := by rw [hf.fac]
-        -- The point of `targetCocone` computes to `Y.obj s`, identifying this map.
-        _ = (show X.obj s ⟶ (targetCocone d).pt from φ.app s) := by
-          rw [pushout_inl_corner, topI_app_top]
-          exact (Category.assoc _ _ _).trans <|
-            (congrArg (fun q ↦ φ.app s ≫ q)
-              (ofCoconeObjIsoPt (targetCocone d)).inv_hom_id).trans
-                (Category.comp_id _)
+      -- The point of `targetCocone d` in `h''` computes to `Y.obj s`.
+      exact h''
 
 end LatchingColimits
 

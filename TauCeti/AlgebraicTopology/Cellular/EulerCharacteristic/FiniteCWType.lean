@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Field.ULift
 public import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.Singular
+public import TauCeti.AlgebraicTopology.Singular.BettiNumber
 public import TauCeti.AlgebraicTopology.Singular.Homotopy.Invariance
 public import TauCeti.Topology.CWComplex.Classical.FiniteCWType
 public import TauCeti.Topology.CWComplex.Classical.ULift
@@ -33,6 +34,8 @@ CW type.
   (`TauCeti.finiteDimensional_singularChains_homology`). Integral homology, with the integers lifted
   to the universe of the space, is finitely generated
   (`TauCeti.finite_singularHomology_int_of_finiteCWType`).
+* `TauCeti.eventually_bettiNumber_eq_zero_of_finiteCWType`: the Betti numbers of a space of finite
+  CW type vanish in all large degrees.
 * `TauCeti.eulerChar X`: the Euler characteristic of a space `X` of finite CW type, the
   alternating cell count of a finite CW complex homotopy equivalent to `X`.
 * `TauCeti.eulerChar_eq_cwEulerChar`: **independence of the model**; every finite CW complex
@@ -117,6 +120,14 @@ theorem eventually_isZero_singularHomology_of_finiteCWType :
   exact (eventually_isZero_singularHomology_complexBasePair C M).mono fun n hn ↦
     (hn.of_iso (asIso ((complexBasePair C).singularHomologyπ M n))).of_iso
       (e.singularHomologyIso M n)
+
+/-- The Betti numbers of a space of finite CW type, over any nontrivial ring, vanish in all
+sufficiently large degrees. -/
+theorem eventually_bettiNumber_eq_zero_of_finiteCWType (k : Type w) [Ring k] [Nontrivial k] :
+    ∀ᶠ n in Filter.atTop, bettiNumber k X n = 0 := by
+  filter_upwards [eventually_isZero_singularHomology_of_finiteCWType X (ModuleCat.of k k)] with n hn
+  have := ModuleCat.subsingleton_of_isZero hn
+  rw [bettiNumber_def, finrank_zero_of_subsingleton]
 
 /-- **Integral homology of a space of finite CW type is finitely generated** in every degree, for a
 space in any universe, with the integers lifted to that universe as coefficients. -/

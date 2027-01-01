@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Ring.Periodic
-public import Mathlib.Topology.Algebra.Support
-public import Mathlib.Topology.Connected.Clopen
 public import Mathlib.Topology.Order.Compact
+import Mathlib.Topology.Homeomorph.Lemmas
 
 /-!
 # Boundary extrema on compact sets
@@ -51,6 +50,9 @@ ultrafilter eventually lies in a closed interval, where it converges by compactn
 In a nonempty compact linear order whose closed rays are closed, every set, including the empty
 set, has a least upper bound (`TauCeti.exists_isLUB_of_compactSpace`), the least element of its
 closed set of upper bounds.
+
+A compact topology on a linear order that is finer than the order topology is equal to it
+(`TauCeti.orderTopology_of_le_preorderTopology`), since the order topology is Hausdorff.
 
 An order-connected subset of a preorder whose closed intervals are compact also has compact closed
 intervals (`Set.OrdConnected.compactIccSpace`), since its closed intervals are those of the ambient
@@ -283,5 +285,16 @@ theorem exists_isLUB_of_compactSpace {α : Type*} [TopologicalSpace α] [LinearO
     rw [show upperBounds s = ⋂ a ∈ s, Ici a by ext; simp [upperBounds]]
     exact isClosed_biInter fun _ _ ↦ isClosed_Ici
   exact hc.isCompact.exists_isLeast ⟨t, fun a _ ↦ ht.2 (mem_univ a)⟩
+
+/-- If the topology of a compact space with a linear order is finer than the order topology, then it
+is the order topology. -/
+theorem orderTopology_of_le_preorderTopology {α : Type*} [t : TopologicalSpace α] [LinearOrder α]
+    [CompactSpace α] (h : t ≤ Preorder.topology α) : OrderTopology α := by
+  -- The identity is a continuous bijection from a compact space to a Hausdorff space.
+  let _ : @OrderTopology α (Preorder.topology α) _ :=
+    @OrderTopology.mk _ (Preorder.topology α) _ rfl
+  exact ⟨h.antisymm <| continuous_id_iff_le.1 <|
+    @Continuous.continuous_symm_of_equiv_compact_to_t2 _ _ t (Preorder.topology α) _ _ (.refl α)
+      (continuous_id_of_le h)⟩
 
 end TauCeti

@@ -41,6 +41,8 @@ the base, stalk, and function-field algebra structures form a scalar tower.
 * `TauCeti.AlgebraicGeometry.Scheme.baseRingToStalk_eq_stalkMap_comp`: the map from the base
   ring to a stalk factors through the localization at the image point and the stalk map of the
   structure morphism.
+* `TauCeti.AlgebraicGeometry.Scheme.isScalarTower_globalSections_residueField`: compatibility of
+  the base, global-function, and residue-field algebra structures.
 * `Scheme.functionFieldBaseAlgebra_toSpecΓ`: the function-field algebra induced by the
   canonical map to the spectrum of global functions is induced by taking the generic germ.
 * `Scheme.isSeparable_globalSections_of_isSeparable_residueField`: when the global
@@ -343,6 +345,20 @@ instance baseStalkFunctionFieldIsScalarTower [IsIntegral X]
   simp only [Scheme.baseRingToFunctionField, Scheme.baseRingToStalk, RingHom.comp_apply]
   exact (X.algebraMap_germ_eq_germToFunctionField (U := ⊤) (x := x) trivial _).symm
 
+variable {X} in
+/-- Let `X` be a scheme over a commutative ring `k`. For each point `y` of `X`, the `k`-algebra
+structure of the residue field `κ(y)` is the one obtained from its `Γ(X, 𝒪_X)`-algebra structure
+and the `k`-algebra structure of `Γ(X, 𝒪_X)`. -/
+lemma _root_.TauCeti.AlgebraicGeometry.Scheme.isScalarTower_globalSections_residueField (y : X) :
+    letI : Algebra k Γ(X, ⊤) := (Scheme.Modules.baseRingToGlobalSections k X).toAlgebra
+    letI : X.Over (Spec (.of Γ(X, ⊤))) := ⟨X.toSpecΓ⟩
+    IsScalarTower k Γ(X, ⊤) (X.residueField y) := by
+  let _ : Algebra k Γ(X, ⊤) := (Scheme.Modules.baseRingToGlobalSections k X).toAlgebra
+  let _ : X.Over (Spec (.of Γ(X, ⊤))) := ⟨X.toSpecΓ⟩
+  refine IsScalarTower.of_algebraMap_eq fun c ↦ ?_
+  rw [Scheme.algebraMap_residueField_apply, Scheme.algebraMap_residueField_apply,
+    RingHom.algebraMap_toAlgebra, Scheme.baseRingToGlobalSections_toSpecΓ]
+
 /-- The algebra structure induced by the canonical map to the spectrum of global functions
 is the algebra structure given by taking the generic germ of a global function. -/
 theorem functionFieldBaseAlgebra_toSpecΓ (X : Scheme.{u}) [IsIntegral X] :
@@ -355,9 +371,7 @@ theorem functionFieldBaseAlgebra_toSpecΓ (X : Scheme.{u}) [IsIntegral X] :
   intro r
   rw [Scheme.algebraMap_functionField_eq_baseRingToFunctionField,
     Scheme.baseRingToFunctionField_apply, RingHom.algebraMap_toAlgebra]
-  apply congrArg (X.germToFunctionField ⊤)
-  simpa only [Category.id_comp, Scheme.Hom.id_appTop, CommRingCat.id_apply] using!
-    Scheme.Hom.baseRingToGlobalSections_eq_appTop (𝟙 X) r
+  exact congrArg (X.germToFunctionField ⊤) (Scheme.baseRingToGlobalSections_toSpecΓ X r)
 
 /-- The canonical morphism from the spectrum of a stalk to a scheme over `Spec k` is a morphism
 over `Spec k`; on rings, its composite with the structure morphism is the algebra map from `k`

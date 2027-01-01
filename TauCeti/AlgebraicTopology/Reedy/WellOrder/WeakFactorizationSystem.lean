@@ -6,21 +6,25 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Reedy.WellOrder.Factorization.Assembly
+public import TauCeti.AlgebraicTopology.Reedy.WellOrder.Lifting.Recursion
+public import Mathlib.CategoryTheory.MorphismProperty.FunctorCategory
 public import Mathlib.CategoryTheory.MorphismProperty.WeakFactorizationSystem
 
 /-!
 # The Reedy weak factorization system on a well-order
 
-Let `(L, R)` be a weak factorization system on a category `C` with colimits, and let `J` be a
-well-order. The morphisms of diagrams `J ⥤ C` whose relative latching maps are in `L`, and those
-that are levelwise in `R`, form a weak factorization system on `J ⥤ C`. For the two weak
+Let `(L, R)` be a weak factorization system on a category `C` with pushouts, and let `J` be a
+well-order such that `C` has the colimits which define latching objects, those over the intervals
+`Set.Iio j`. For `J = ℕ` finite colimits suffice. The morphisms of diagrams `J ⥤ C` whose relative
+latching maps are in `L`, and those that are levelwise in `R`, form a weak factorization system on
+`J ⥤ C`. For the two weak
 factorization systems of a model category, this gives the factorizations and liftings of the
 projective model structure on diagrams indexed by a well-order. The empty order is included.
 
 ## Main results
 
 * `CategoryTheory.MorphismProperty.hasFactorization_reedyLeft`: the factorizations, which only
-  need factorizations in `C`.
+  need factorizations in `C` and that `L` and `R` respect isomorphisms.
 * `CategoryTheory.MorphismProperty.isWeakFactorizationSystem_reedyLeft`: the weak factorization
   system.
 
@@ -44,7 +48,9 @@ namespace CategoryTheory.MorphismProperty
 open WellOrder
 
 variable {J : Type w} [LinearOrder J] [WellFoundedLT J]
-  {C : Type u} [Category.{v} C] [HasColimitsOfSize.{w, w} C] [HasPushouts C]
+  {C : Type u} [Category.{v} C]
+  [∀ j : J, HasColimitsOfShape (latchingIndex (⊤ : MorphismProperty J) j).FullSubcategory C]
+  [HasPushouts C]
   (L R : MorphismProperty C)
 
 /-- Let `J` be a well-order, possibly empty, and let `L` and `R` be classes of morphisms of `C` that
@@ -68,7 +74,7 @@ instance hasFactorization_reedyLeft [HasFactorization L R] [L.RespectsIso] [R.Re
       have _ : Nonempty J := hJ
       let _ : OrderBot J := WellFoundedLT.toOrderBot J
       let _ : SuccOrder J := SuccOrder.ofLinearWellFoundedLT J
-      exact FactorizationOn.hasFactorization_reedyLeft_nonempty
+      exact FactorizationOn.hasFactorization_reedyLeft_of_orderBot
 
 /-- For a weak factorization system `(L, R)` on `C` and a well-order `J`, the morphisms of diagrams
 `J ⥤ C` whose relative latching maps are in `L` and those that are levelwise in `R` form a weak
@@ -83,7 +89,7 @@ instance isWeakFactorizationSystem_reedyLeft [IsWeakFactorizationSystem L R] :
     infer_instance
   apply IsWeakFactorizationSystem.mk'
   intro S T X Y φ π hφ hπ
-  exact LiftOn.hasLiftingProperty_of_reedyLeft hφ
-    (fun i p hi hp ↦ hasLiftingProperty_of_wfs i p hi hp) hπ
+  exact LiftOn.hasLiftingProperty_of_relativeLatchingMap
+    fun j ↦ hasLiftingProperty_of_wfs _ _ ((reedyLeft_iff _ L φ).1 hφ j) (hπ j)
 
 end CategoryTheory.MorphismProperty
