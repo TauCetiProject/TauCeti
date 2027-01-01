@@ -12,8 +12,8 @@ public import Mathlib.Algebra.Polynomial.Eval.Defs
 
 For a polynomial `f` over a commutative ring and elements `γ`, `α`, the adjusted orbit is
 `c 1 = α - f(γ)` and `c n = f^[n](γ) - α` for `n ≠ 1`. When `γ` is a critical point of a
-quadratic polynomial this is Jones's adjusted critical orbit; for `f = X ^ 2 + a` and
-`γ = α = 0` it is Stoll's sequence `-a, a ^ 2 + a, …`.
+quadratic polynomial and `α = 0`, this is Jones's adjusted critical orbit; for `f = X ^ 2 + a`
+and `γ = α = 0` it is Stoll's sequence `-a, a ^ 2 + a, …`.
 
 ## Main definitions
 
@@ -29,6 +29,8 @@ quadratic polynomial this is Jones's adjusted critical orbit; for `f = X ^ 2 + a
 
 * M. Stoll, *Galois groups over ℚ of some iterated polynomials*, Arch. Math. (Basel) 59 (1992),
   239–244, Introduction.
+* R. Jones, *Galois representations from pre-image trees: an arboreal survey*, arXiv:1402.6018v1,
+  §5, Theorem 5.1.
 -/
 
 public section

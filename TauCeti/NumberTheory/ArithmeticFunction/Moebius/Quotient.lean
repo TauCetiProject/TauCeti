@@ -22,6 +22,7 @@ the divisors of `n` recovers `c n`. At a prime `p` it is `c p / c 1`.
 ## Main results
 
 * `TauCeti.prod_divisors_mobiusQuotient`: Möbius inversion.
+* `TauCeti.eq_mobiusQuotient_of_prod_divisors_eq`: uniqueness of the Möbius quotient.
 * `TauCeti.map_mobiusQuotient`: compatibility with homomorphisms.
 
 ## References
@@ -79,6 +80,18 @@ theorem prod_divisors_mobiusQuotient {c : ℕ → F} (hc : ∀ k, 0 < k → c k 
     (fun _ _ ↦ mobiusQuotient_ne_zero hc) hc).2 ?_) n hn
   intro k _
   exact (mobiusQuotient_eq_prod_divisorsAntidiagonal c k).symm
+
+/-- **Uniqueness of Möbius quotients.** If the products of `b` over the divisors of each positive
+index recover a sequence `c` that does not vanish at positive indices, then `b n` is the Möbius
+quotient of `c` at every positive index `n`. -/
+theorem eq_mobiusQuotient_of_prod_divisors_eq {b c : ℕ → F}
+    (hc : ∀ k, 0 < k → c k ≠ 0) (hb : ∀ k, 0 < k → ∏ d ∈ k.divisors, b d = c k)
+    {n : ℕ} (hn : 0 < n) : b n = mobiusQuotient c n := by
+  have hb0 : ∀ k, 0 < k → b k ≠ 0 := fun k hk h ↦ hc k hk (by
+    rw [← hb k hk]
+    exact Finset.prod_eq_zero (Nat.mem_divisors_self k hk.ne') h)
+  rw [mobiusQuotient_eq_prod_divisorsAntidiagonal]
+  exact ((ArithmeticFunction.prod_eq_iff_prod_pow_moebius_eq_of_ne_zero hb0 hc).1 hb n hn).symm
 
 /-- Homomorphisms of commutative groups with zero commute with taking Möbius quotients, in
 particular field homomorphisms. -/

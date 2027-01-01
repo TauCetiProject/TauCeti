@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.ArithmeticFunction.Moebius
 
 import Mathlib.Algebra.Order.Field.Power
 import Mathlib.Data.Nat.Factorization.Basic
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import TauCeti.Data.Nat.ExactDivisor
+public import TauCeti.NumberTheory.ArithmeticFunction.Moebius.Quotient
 
 /-!
 # Rigid divisibility over divisor products
@@ -29,8 +29,6 @@ of such a factorization can be restored by Möbius inversion.
 -/
 
 public section
-
-open scoped ArithmeticFunction.Moebius
 
 namespace TauCeti
 
@@ -132,21 +130,18 @@ theorem exists_prod_divisors_eq_of_prod_divisors_eq_natAbs {x : ℕ → ℤ}
     (hc : ∀ n, 0 < n → ∏ d ∈ n.divisors, c d = (x n).natAbs) :
     ∃ b : ℕ → ℤ, (∀ n, (b n).natAbs = c n) ∧ ∀ n, 0 < n → ∏ d ∈ n.divisors, b d = x n := by
   classical
-  have hc0 : ∀ n, 0 < n → c n ≠ 0 := fun n hn h ↦ Int.natAbs_ne_zero.2 (hx n hn) (by
-    rw [← hc n hn]; exact Finset.prod_eq_zero (Nat.mem_divisors_self n hn.ne') h)
-  have hM : ∀ n, 0 < n →
-      ∏ d ∈ n.divisorsAntidiagonal, ((x d.2).natAbs : ℚ) ^ μ d.1 = (c n : ℚ) :=
-    (ArithmeticFunction.prod_eq_iff_prod_pow_moebius_eq_of_ne_zero
-      (f := fun n ↦ (c n : ℚ)) (g := fun n ↦ ((x n).natAbs : ℚ))
-      (fun n hn ↦ by exact_mod_cast hc0 n hn)
-      (fun n hn ↦ by exact_mod_cast Int.natAbs_ne_zero.2 (hx n hn))).1
-      (fun n hn ↦ by exact_mod_cast hc n hn)
+  have hM : ∀ n, 0 < n → (c n : ℚ) = mobiusQuotient (fun k ↦ ((x k).natAbs : ℚ)) n :=
+    fun n hn ↦ eq_mobiusQuotient_of_prod_divisors_eq
+      (b := fun k ↦ (c k : ℚ)) (c := fun k ↦ ((x k).natAbs : ℚ))
+      (fun k hk ↦ by exact_mod_cast Int.natAbs_ne_zero.2 (hx k hk))
+      (fun k hk ↦ by exact_mod_cast hc k hk) hn
   -- the Möbius quotients of `x` in `ℚ`
-  obtain ⟨B, hB⟩ : ∃ B : ℕ → ℚ, ∀ n, B n = ∏ d ∈ n.divisorsAntidiagonal, (x d.2 : ℚ) ^ μ d.1 :=
+  obtain ⟨B, hB⟩ : ∃ B : ℕ → ℚ, ∀ n, B n = mobiusQuotient (fun k ↦ (x k : ℚ)) n :=
     ⟨_, fun _ ↦ rfl⟩
   have habs : ∀ n, 0 < n → |B n| = c n := by
     intro n hn
-    rw [hB, ← hM n hn, Finset.abs_prod]
+    rw [hB, hM n hn, mobiusQuotient_eq_prod_divisorsAntidiagonal,
+      mobiusQuotient_eq_prod_divisorsAntidiagonal, Finset.abs_prod]
     refine Finset.prod_congr rfl fun d _ ↦ ?_
     rw [abs_zpow, Nat.cast_natAbs, Int.cast_abs]
   -- `b n` is `c n` with the sign of `B n`
@@ -159,17 +154,15 @@ theorem exists_prod_divisors_eq_of_prod_divisors_eq_natAbs {x : ℕ → ℤ}
     · rw [Int.cast_natCast, ← habs n hn, abs_of_nonneg h]
     · rw [Int.cast_neg, Int.cast_natCast, ← habs n hn, abs_of_neg (not_le.1 h), neg_neg]
   refine ⟨b, fun n ↦ by rw [hb]; split_ifs <;> simp, fun n hn ↦ ?_⟩
-  have h := (ArithmeticFunction.prod_eq_iff_prod_pow_moebius_eq_of_ne_zero
-    (f := fun n ↦ (b n : ℚ)) (g := fun n ↦ (x n : ℚ))
-    (fun k hk ↦ by
-      -- beta-reduce
-      change (b k : ℚ) ≠ 0
-      rw [hbB k hk, ← abs_ne_zero, habs k hk]
-      exact_mod_cast hc0 k hk)
-    (fun k hk ↦ by exact_mod_cast hx k hk)).2 (fun k hk ↦ by
-      -- beta-reduce
-      change ∏ d ∈ k.divisorsAntidiagonal, (x d.2 : ℚ) ^ μ d.1 = (b k : ℚ)
-      rw [hbB k hk, hB]) n hn
+  have h : ((∏ d ∈ n.divisors, b d : ℤ) : ℚ) = (x n : ℚ) := by
+    push_cast
+    calc
+      ∏ d ∈ n.divisors, (b d : ℚ) =
+          ∏ d ∈ n.divisors, mobiusQuotient (fun k ↦ (x k : ℚ)) d :=
+        Finset.prod_congr rfl fun d hd ↦ by
+          rw [hbB d (Nat.pos_of_mem_divisors hd), hB]
+      _ = (x n : ℚ) :=
+        prod_divisors_mobiusQuotient (fun k hk ↦ by exact_mod_cast hx k hk) hn
   exact_mod_cast h
 
 end TauCeti

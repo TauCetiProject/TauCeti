@@ -28,11 +28,13 @@ products over divisors of pairwise coprime integers, the Möbius quotients `mobi
 * `TauCeti.iterate_sq_add_ne_zero`: the critical orbit of `t ^ 2 + a` does not vanish.
 * `TauCeti.exists_padicValInt_iterate_sq_add_eq_ite`,
   `TauCeti.exists_factorization_natAbs_iterate_sq_add_eq_ite`: the valuations along the orbit.
-* `TauCeti.exists_padicValInt_adjustedCriticalOrbit_eq_ite`: the valuations along Stoll's
+* `TauCeti.exists_padicValInt_adjustedCriticalOrbit_X_sq_add_C_eq_ite`: the valuations along Stoll's
   adjusted critical orbit.
-* `TauCeti.exists_prod_divisors_eq_adjustedCriticalOrbit_isCoprime`: Stoll's lemma, for Stoll's
+* `TauCeti.exists_prod_divisors_eq_adjustedCriticalOrbit_X_sq_add_C_isCoprime`:
+  Stoll's lemma, for Stoll's
   adjusted critical orbit (`c 1 = -a`).
-* `TauCeti.cast_eq_mobiusQuotient_of_prod_divisors_eq_adjustedCriticalOrbit`: such factors are the
+* `TauCeti.cast_eq_mobiusQuotient_of_prod_divisors_eq_adjustedCriticalOrbit_X_sq_add_C`:
+  such factors are the
   Möbius quotients of Stoll's adjusted critical orbit.
 
 ## References
@@ -172,7 +174,7 @@ theorem exists_factorization_natAbs_iterate_sq_add_eq_ite {a : ℤ} (ha : ¬IsSq
 
 /-- The adjusted critical orbit of `t ^ 2 + a`, with first term `-a`, has the same absolute
 values as the critical orbit. -/
-theorem natAbs_adjustedCriticalOrbit (a : ℤ) (n : ℕ) :
+theorem natAbs_adjustedCriticalOrbit_X_sq_add_C (a : ℤ) (n : ℕ) :
     (adjustedCriticalOrbit (X ^ 2 + C a : ℤ[X]) 0 0 n).natAbs =
       ((fun t : ℤ ↦ t ^ 2 + a)^[n] 0).natAbs := by
   rw [adjustedCriticalOrbit_X_sq_add_C]
@@ -185,13 +187,13 @@ theorem natAbs_adjustedCriticalOrbit (a : ℤ) (n : ℕ) :
 positive indices. -/
 theorem adjustedCriticalOrbit_X_sq_add_C_ne_zero {a : ℤ} (ha : ¬IsSquare (-a)) {n : ℕ}
     (hn : 0 < n) : adjustedCriticalOrbit (X ^ 2 + C a : ℤ[X]) 0 0 n ≠ 0 := by
-  rw [← Int.natAbs_ne_zero, natAbs_adjustedCriticalOrbit, Int.natAbs_ne_zero]
+  rw [← Int.natAbs_ne_zero, natAbs_adjustedCriticalOrbit_X_sq_add_C, Int.natAbs_ne_zero]
   exact iterate_sq_add_ne_zero ha hn
 
 /-- Let `c = adjustedCriticalOrbit (X ^ 2 + C a) 0 0`. A prime `p` dividing some
 `c n`, `n ≥ 1`, has an index `m ≥ 1` such that, for `n ≥ 1`, the `p`-adic valuation of `c n` is
 that of `c m` when `m ∣ n`, and `0` otherwise. -/
-theorem exists_padicValInt_adjustedCriticalOrbit_eq_ite {a : ℤ} {p : ℕ} (hp : p.Prime)
+theorem exists_padicValInt_adjustedCriticalOrbit_X_sq_add_C_eq_ite {a : ℤ} {p : ℕ} (hp : p.Prime)
     (hdvd : ∃ n, 0 < n ∧ (p : ℤ) ∣ adjustedCriticalOrbit (X ^ 2 + C a : ℤ[X]) 0 0 n) :
     ∃ m, 0 < m ∧ (p : ℤ) ∣ adjustedCriticalOrbit (X ^ 2 + C a : ℤ[X]) 0 0 m ∧
       ∀ n, 0 < n → padicValInt p (adjustedCriticalOrbit (X ^ 2 + C a : ℤ[X]) 0 0 n) =
@@ -199,7 +201,7 @@ theorem exists_padicValInt_adjustedCriticalOrbit_eq_ite {a : ℤ} {p : ℕ} (hp 
         else 0 := by
   let x : ℕ → ℤ := fun n ↦ (fun t : ℤ ↦ t ^ 2 + a)^[n] 0
   let c : ℕ → ℤ := adjustedCriticalOrbit (X ^ 2 + C a : ℤ[X]) 0 0
-  have habs : ∀ n, (c n).natAbs = (x n).natAbs := natAbs_adjustedCriticalOrbit a
+  have habs : ∀ n, (c n).natAbs = (x n).natAbs := natAbs_adjustedCriticalOrbit_X_sq_add_C a
   have hd : ∀ n, (p : ℤ) ∣ c n ↔ (p : ℤ) ∣ x n := fun n ↦ by
     rw [Int.ofNat_dvd_left, Int.ofNat_dvd_left, habs]
   have hv : ∀ n, padicValInt p (c n) = padicValInt p (x n) := fun n ↦ by
@@ -214,7 +216,8 @@ theorem exists_padicValInt_adjustedCriticalOrbit_eq_ite {a : ℤ} {p : ℕ} (hp 
 /-- **Stoll's lemma.** Let `c = adjustedCriticalOrbit (X ^ 2 + C a) 0 0`, the adjusted critical
 orbit of `t ^ 2 + a`. If `-a` is not a square, the terms of `c` are products over divisors of
 pairwise coprime integers. -/
-theorem exists_prod_divisors_eq_adjustedCriticalOrbit_isCoprime {a : ℤ} (ha : ¬IsSquare (-a)) :
+theorem exists_prod_divisors_eq_adjustedCriticalOrbit_X_sq_add_C_isCoprime
+    {a : ℤ} (ha : ¬IsSquare (-a)) :
     ∃ b : ℕ → ℤ,
       (∀ n, 0 < n → ∏ d ∈ n.divisors, b d = adjustedCriticalOrbit (X ^ 2 + C a : ℤ[X]) 0 0 n) ∧
       ∀ m n, m ≠ n → IsCoprime (b m) (b n) := by
@@ -225,7 +228,7 @@ theorem exists_prod_divisors_eq_adjustedCriticalOrbit_isCoprime {a : ℤ} (ha : 
   obtain ⟨b, hnat, hb⟩ := exists_prod_divisors_eq_of_prod_divisors_eq_natAbs
     (x := adjustedCriticalOrbit (X ^ 2 + C a : ℤ[X]) 0 0)
     (fun n hn ↦ adjustedCriticalOrbit_X_sq_add_C_ne_zero ha hn)
-    (fun n hn ↦ (hprod n hn).trans (natAbs_adjustedCriticalOrbit a n).symm)
+    (fun n hn ↦ (hprod n hn).trans (natAbs_adjustedCriticalOrbit_X_sq_add_C a n).symm)
   refine ⟨b, hb, fun m n hmn ↦ ?_⟩
   rw [Int.isCoprime_iff_gcd_eq_one, Int.gcd_eq_natAbs, hnat, hnat]
   exact hcop m n hmn
@@ -233,22 +236,16 @@ theorem exists_prod_divisors_eq_adjustedCriticalOrbit_isCoprime {a : ℤ} (ha : 
 /-- Let `c = adjustedCriticalOrbit (X ^ 2 + C a) 0 0`, the adjusted critical orbit of
 `t ^ 2 + a`. If `-a` is not a square, a sequence whose products over divisors are the terms of
 `c` is the sequence of Möbius quotients of `c`. -/
-theorem cast_eq_mobiusQuotient_of_prod_divisors_eq_adjustedCriticalOrbit {a : ℤ}
+theorem cast_eq_mobiusQuotient_of_prod_divisors_eq_adjustedCriticalOrbit_X_sq_add_C {a : ℤ}
     (ha : ¬IsSquare (-a)) {b : ℕ → ℤ}
     (hb : ∀ n, 0 < n → ∏ d ∈ n.divisors, b d =
       adjustedCriticalOrbit (X ^ 2 + C a : ℤ[X]) 0 0 n) {n : ℕ}
     (hn : 0 < n) :
     (b n : ℚ) = mobiusQuotient
-      (fun k ↦ (Int.cast (adjustedCriticalOrbit (X ^ 2 + C a : ℤ[X]) 0 0 k) : ℚ)) n := by
-  have hb0 : ∀ k, 0 < k → b k ≠ 0 := fun k hk h ↦
-    adjustedCriticalOrbit_X_sq_add_C_ne_zero ha hk
-      (by rw [← hb k hk]; exact Finset.prod_eq_zero (Nat.mem_divisors_self k hk.ne') h)
-  rw [mobiusQuotient_eq_prod_divisorsAntidiagonal]
-  exact ((ArithmeticFunction.prod_eq_iff_prod_pow_moebius_eq_of_ne_zero
-    (f := fun k ↦ (b k : ℚ))
-    (g := fun k ↦ (Int.cast (adjustedCriticalOrbit (X ^ 2 + C a : ℤ[X]) 0 0 k) : ℚ))
-    (fun k hk ↦ by exact_mod_cast hb0 k hk)
-    (fun k hk ↦ by exact_mod_cast adjustedCriticalOrbit_X_sq_add_C_ne_zero ha hk)).1
-    (fun k hk ↦ by exact_mod_cast hb k hk) n hn).symm
+      (fun k ↦ (Int.cast (adjustedCriticalOrbit (X ^ 2 + C a : ℤ[X]) 0 0 k) : ℚ)) n :=
+  eq_mobiusQuotient_of_prod_divisors_eq
+    (b := fun k ↦ (b k : ℚ))
+    (fun k hk ↦ by exact_mod_cast adjustedCriticalOrbit_X_sq_add_C_ne_zero ha hk)
+    (fun k hk ↦ by exact_mod_cast hb k hk) hn
 
 end TauCeti
