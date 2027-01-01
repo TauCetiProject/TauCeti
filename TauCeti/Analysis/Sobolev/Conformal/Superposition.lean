@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Conformal.W1p
-import TauCeti.Analysis.Calculus.ContinuousMap.Graph
+import TauCeti.Analysis.Calculus.ContinuousMap.Parameter
 
 /-!
 # Superposition with parameters in a Banach space, supported over a compact set

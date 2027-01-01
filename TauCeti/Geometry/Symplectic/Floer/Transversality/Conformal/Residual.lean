@@ -12,7 +12,7 @@ import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Fredholm.LevelSet.GlobalParametric
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Regularity
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation.CompactSupport
-import TauCeti.Topology.Algebra.Module.DenseRange
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Generic regularity of conformal Floer solutions

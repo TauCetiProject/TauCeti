@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Localized.Embedding
 import TauCeti.Analysis.Sobolev.Conformal.Superposition
 import TauCeti.Analysis.Sobolev.QuasilinearSection.Parametric
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Frame
-import TauCeti.Topology.Algebra.Module.DenseRange
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.Calculus.ContinuousMap.Basic
 import all TauCeti.Geometry.Symplectic.Floer.Transversality.Conformal.Manifold.Parametric
 
