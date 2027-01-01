@@ -7,15 +7,12 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
 public import TauCeti.NumberTheory.HeckeRing.AntiInvolution
-public import TauCeti.NumberTheory.HeckeRing.Commensurated
 public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Minuscule
 public import TauCeti.NumberTheory.HeckeRing.Normalizer
-public import TauCeti.RepresentationTheory.HeckeAlgebra.Level
 public import TauCeti.RepresentationTheory.HeckeOperator.Basic
 
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.GroupTheory.DoubleCoset.Basic
-import TauCeti.RepresentationTheory.HeckeAlgebra.HeckeRing
 
 /-!
 # The central coset and the inversion formula in the local Hecke ring of `GL_n`
@@ -52,8 +49,6 @@ In the Hecke ring `H = 𝕋 ⊤ GL_n(R) S` of `(GL_n(K), GL_n(R))`, over any coe
 
 * `HeckeRing.GLn.single_minusculeCoset_self_mul_single_inv`: `T^{(n)} [K η_j⁻¹ K] = T^{(n - j)}`.
 * `HeckeRing.GLn.single_inv_minusculeDiag_eq`: `[K η_j⁻¹ K] = (T^{(n)})⁻¹ T^{(n - j)}`.
-* `HeckeRing.GLn.dualCharacter_indicatorDoubleCoset_minusculeDiag_mul`: the values at the `T^{(j)}`
-  of the dual of a character of the algebra of Hecke functions.
 * `HeckeRing.GLn.heckeLinearEquiv_inv_single_minusculeCoset`:
   `ι(T^{(j)}) = (T^{(n)})⁻¹ T^{(n - j)}`, and
   `HeckeRing.GLn.heckeLinearEquiv_inv_val_scalarCosetUnit`: `ι(T^{(n)}) = (T^{(n)})⁻¹`.
@@ -174,23 +169,6 @@ theorem single_inv_minusculeDiag_eq (π : Kˣ) {j : ℕ} (hj : j ≤ n) :
       ↑(scalarCosetUnit R S π n)⁻¹ * single S (minusculeCoset R π n (n - j)) 1 := by
   rw [← single_minusculeCoset_self_mul_single_inv S π hj, ← _root_.mul_assoc,
     ← val_scalarCosetUnit, Units.inv_mul, _root_.one_mul]
-
-open Subgroup.HeckeFunctionAlgebra in
-/-- **The dual character at the standard Hecke operators** `T^{(j)}`: the dual
-`θ^∨(f) = θ(x ↦ f(x⁻¹))` of a character `θ` of the algebra of Hecke functions satisfies
-`θ^∨(T^{(j)}) θ(T^{(n)}) = θ(T^{(n - j)})`. For `n ≤ j` this holds because `η_j = η_n`. -/
-theorem dualCharacter_indicatorDoubleCoset_minusculeDiag_mul {A : Type*} [CommRing A]
-    (θ : (integralGL R K (Fin n)).HeckeFunctionAlgebra A →ₐ[A] A) (π : Kˣ) (j : ℕ) :
-    dualCharacter θ (indicatorDoubleCoset _ A (minusculeDiag π n j)) *
-        θ (indicatorDoubleCoset _ A (minusculeDiag π n n)) =
-      θ (indicatorDoubleCoset _ A (minusculeDiag π n (n - j))) := by
-  wlog hj : j ≤ n generalizing j
-  · rw [minusculeDiag_of_le π (not_le.1 hj).le, ← minusculeDiag_of_le π le_rfl,
-      Nat.sub_eq_zero_of_le (not_le.1 hj).le, ← Nat.sub_self n]
-    exact this n le_rfl
-  rw [dualCharacter_apply, compInv_indicatorDoubleCoset, _root_.mul_comm, ← map_mul]
-  refine congrArg θ <| (toHeckeRingAlgEquiv _ A).injective ?_
-  simpa [minusculeCoset_def] using single_minusculeCoset_self_mul_single_inv (R := R) A π hj
 
 end Units
 

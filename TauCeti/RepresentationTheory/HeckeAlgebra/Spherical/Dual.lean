@@ -99,9 +99,9 @@ end Twist
 
 section Pairing
 
-variable {G : Type*} [Group G] {K : Subgroup G} {A V W Z : Type*} [CommRing A]
+variable {G : Type*} [Group G] {K : Subgroup G} {A V W Z : Type*} [CommSemiring A]
   [FiniteStabilizerOrbits G (G ⧸ K)] [AddCommGroup V] [Module A V] [AddCommGroup W] [Module A W]
-  [AddCommGroup Z] [Module A Z] {π : Representation A G V} {σ : Representation A G W}
+  [AddCommMonoid Z] [Module A Z] {π : Representation A G V} {σ : Representation A G W}
   {χ : K.HeckeFunctionAlgebra A →ₐ[A] A}
 
 /-- One direction of `Representation.hasSphericalCharacter_dualCharacter_iff_of_pairing`. -/
@@ -121,15 +121,16 @@ private theorem HasSphericalCharacter.of_pairing (h : π.HasSphericalCharacter K
       hl v hv fun w hw ↦ by
         rw [hσ, Submodule.mem_bot] at hw
         rw [hw, map_zero]
-  · refine sub_mem ?_ (Submodule.smul_mem _ _ hw)
-    rw [mem_weightSpace_comp_subgroup_subtype_one_iff] at hw ⊢
-    exact fun k hk ↦ σ.heckeOp_mem_fixed f.isHeckeFunction hw hk
+  · rw [mem_weightSpace_comp_subgroup_subtype_one_iff] at hw ⊢
+    intro k hk
+    rw [map_sub, map_smul, hw k hk, σ.heckeOp_mem_fixed f.isHeckeFunction hw hk]
   · have hadj := (compInv K A f).isHeckeFunction.heckeOp_adjoint τ hτ (σ := .id A) B
       (mem_weightSpace_comp_subgroup_subtype_one_iff.1 hv)
       (mem_weightSpace_comp_subgroup_subtype_one_iff.1 hw) hB
     simp only [h.2 _ v hv, compInv_apply, inv_inv, RingHom.id_apply, map_smul,
       LinearMap.smul_apply] at hadj
-    rw [map_sub, map_smul, dualCharacter_apply, hadj, sub_self]
+    rw [dualCharacter_apply, sub_eq_add_neg, map_add, ← hadj, ← map_smul, ← map_add,
+      add_neg_cancel, map_zero]
 
 /-- **The spherical characters of two representations in duality.** Let `B` be an invariant pairing
 of `π` and `σ` that is nondegenerate on the vectors fixed by `K`, and let `τ` be an automorphism of

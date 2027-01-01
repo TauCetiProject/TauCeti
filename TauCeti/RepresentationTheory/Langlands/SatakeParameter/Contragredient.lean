@@ -13,11 +13,11 @@ import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Smul
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Semisimple
-import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Inversion
-import TauCeti.NumberTheory.HeckeRing.GLn.HeckePolynomial.Reciprocal
+import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.DualRoots
 import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
 import TauCeti.NumberTheory.HeckeRing.GLn.Topology
 import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
+import TauCeti.RepresentationTheory.HeckeAlgebra.HeckeRing
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralGL
 
@@ -36,9 +36,9 @@ Gelfand and Kazhdan. That theorem is not used here, and `ρ` is not assumed to b
 file proves that each of the two has the Satake parameter `ᵗt⁻¹` exactly if `ρ` has the Satake
 parameter `t`. The proof is the same for both: since `ᵗg` lies in `GL_n(R) g GL_n(R)`, the
 spherical Hecke algebra acts through the dual `θ^∨(f) = θ(x ↦ f(x⁻¹))` of the character `θ` through
-which it acts on `ρ`. For the standard Hecke operators this means `θ^∨(T_j) θ(T_n) = θ(T_{n-j})`, so
-the roots `λ` of the Hecke polynomial of `θ` become the roots `q^(n-1) λ⁻¹` of the Hecke polynomial
-of `θ^∨`.
+which it acts on `ρ`. The roots `λ` of the Hecke polynomial of `θ` become the roots `q^(n-1) λ⁻¹` of
+the Hecke polynomial of `θ^∨`
+(`HeckeRing.GLn.roots_map_comp_heckeRingEquivOfMulComm_glnHeckePolynomial`).
 
 The same holds for a representation `π` of `GL_n(𝔸ᶠ)`, over the finite adeles of the fraction field
 of a Dedekind domain, at every place `v`. Here the smooth dual is formed for the action of
@@ -91,11 +91,14 @@ private theorem HasSatakeParameter.inverseTranspose_of_dualCharacter (h : ρ.Has
   have hone (θ : (integralGL R K (Fin n)).HeckeFunctionAlgebra ℂ →ₐ[ℂ] ℂ) :
       θ (indicatorDoubleCoset _ ℂ (minusculeDiag π n (0 : Fin (n + 1)))) = 1 := by simp
   -- The roots of the Hecke polynomial of the dual character are the `c² λ⁻¹`,
-  have hroots := roots_glnHeckePolynomial_of_mul_eq_rev (hc2 ▸ mul_ne_zero hc0 hc0)
-    (T := fun j ↦ θ (indicatorDoubleCoset _ ℂ (minusculeDiag π n j)))
-    (T' := fun j ↦ dualCharacter θ (indicatorDoubleCoset _ ℂ (minusculeDiag π n j)))
-    (by rw [hone]; exact one_ne_zero) fun i ↦ by
-      simpa [Fin.val_rev] using dualCharacter_indicatorDoubleCoset_minusculeDiag_mul θ π i
+  have hroots : (glnHeckePolynomial n (Nat.card (ResidueField R) : ℂ) fun j ↦
+      dualCharacter θ (indicatorDoubleCoset _ ℂ (minusculeDiag π n j))).roots =
+        (glnHeckePolynomial n (Nat.card (ResidueField R) : ℂ) fun j ↦
+          θ (indicatorDoubleCoset _ ℂ (minusculeDiag π n j))).roots.map
+            fun x ↦ (Nat.card (ResidueField R) : ℂ) ^ (n - 1) * x⁻¹ := by
+    simpa [map_glnHeckePolynomial, minusculeCoset_def, HeckeAntiInvolution.onHeckeCoset_mk] using
+      roots_map_comp_heckeRingEquivOfMulComm_glnHeckePolynomial π (Nat.card (ResidueField R))
+        (θ.comp (toHeckeRingAlgEquiv _ ℂ).symm.toAlgHom).toRingHom (hc2 ▸ mul_ne_zero hc0 hc0)
   -- and those of the characteristic polynomial of `t⁻¹` are the inverses of those of `t`.
   have hinv : (t⁻¹).val.charpoly.roots = t.val.charpoly.roots.map (·⁻¹) := by
     simpa [aroots_def] using GeneralLinearGroup.aroots_charpoly_inv (Ω := ℂ) t
@@ -114,38 +117,38 @@ private theorem HasSatakeParameter.inverseTranspose_of_dualCharacter (h : ρ.Has
 
 /-- If the spherical Hecke algebra acts on `σ` through the dual of the character through which it
 acts on `ρ`, then the Satake parameters of `σ` are the inverse transposes of those of `ρ`. -/
-theorem hasSatakeParameter_inverseTranspose_iff_of_dualCharacter
+theorem hasSatakeParameter_iff_inverseTranspose_of_dualCharacter
     (h : ∀ θ : (integralGL R K (Fin n)).HeckeFunctionAlgebra ℂ →ₐ[ℂ] ℂ,
       σ.HasSphericalCharacter _ (dualCharacter θ) ↔ ρ.HasSphericalCharacter _ θ) :
-    σ.HasSatakeParameter R (GeneralLinearGroup.inverseTranspose t) ↔ ρ.HasSatakeParameter R t := by
-  refine ⟨fun hσ ↦ ?_, fun hρ ↦ hρ.inverseTranspose_of_dualCharacter fun θ ↦ (h θ).2⟩
-  simpa using hσ.inverseTranspose_of_dualCharacter (σ := ρ) fun θ hθ ↦
-    (h _).1 (by rwa [dualCharacter_dualCharacter])
+    σ.HasSatakeParameter R t ↔ ρ.HasSatakeParameter R (GeneralLinearGroup.inverseTranspose t) := by
+  refine ⟨fun hσ ↦ hσ.inverseTranspose_of_dualCharacter fun θ hθ ↦
+    (h _).1 (by rwa [dualCharacter_dualCharacter]), fun hρ ↦ ?_⟩
+  simpa using hρ.inverseTranspose_of_dualCharacter fun θ ↦ (h θ).2
 
 /-- **The Satake parameter of the twist by the inverse transpose**: `g ↦ ρ(ᵗg⁻¹)` has the Satake
-parameter `ᵗt⁻¹` exactly if `ρ` has the Satake parameter `t`. -/
+parameter `t` exactly if `ρ` has the Satake parameter `ᵗt⁻¹`. -/
 @[simp]
 theorem hasSatakeParameter_comp_inverseTranspose_iff :
     HasSatakeParameter (K := K) R
-      (ρ.comp ↑(GeneralLinearGroup.inverseTranspose (n := Fin n) (A := K)))
-      (GeneralLinearGroup.inverseTranspose t) ↔ ρ.HasSatakeParameter R t :=
-  hasSatakeParameter_inverseTranspose_iff_of_dualCharacter fun _ ↦
+      (ρ.comp ↑(GeneralLinearGroup.inverseTranspose (n := Fin n) (A := K))) t ↔
+        ρ.HasSatakeParameter R (GeneralLinearGroup.inverseTranspose t) :=
+  hasSatakeParameter_iff_inverseTranspose_of_dualCharacter fun _ ↦
     hasSphericalCharacter_comp_mulEquiv_dualCharacter_iff _
       (ValuationRing.exists_inverseTranspose_inv_mem_doubleCoset R)
 
 /-- **The Satake parameter of a restriction of the smooth dual.** Let `ρ` be a smooth representation
 of a group `G` with a compact open subgroup, and let `ι : GL_n(K) → G` be a homomorphism for which
 `ι(GL_n(R))` is compact. Then the restriction along `ι` of the smooth dual of `ρ` has the Satake
-parameter `ᵗt⁻¹` exactly if the restriction of `ρ` has the Satake parameter `t`. -/
+parameter `t` exactly if the restriction of `ρ` has the Satake parameter `ᵗt⁻¹`. -/
 theorem hasSatakeParameter_smoothDual_comp_iff {G : Type*} [Group G] [TopologicalSpace G]
     [SeparatelyContinuousMul G] {ρ : Representation ℂ G V} [ρ.IsSmooth] {ι : GL (Fin n) K →* G}
     (hι : IsCompact ((integralGL R K (Fin n)).map ι : Set G)) {U : OpenSubgroup G}
     (hU : IsCompact (U : Set G)) :
-    HasSatakeParameter (V := ρ.dual.smoothVectors.toSubmodule) R (ρ.smoothDual.comp ι)
-      (GeneralLinearGroup.inverseTranspose t) ↔ HasSatakeParameter R (ρ.comp ι) t :=
+    HasSatakeParameter (V := ρ.dual.smoothVectors.toSubmodule) R (ρ.smoothDual.comp ι) t ↔
+      HasSatakeParameter R (ρ.comp ι) (GeneralLinearGroup.inverseTranspose t) :=
   have : CompactSpace ((integralGL R K (Fin n)).map ι) := isCompact_iff_compactSpace.1 hι
   have : CompactSpace U := isCompact_iff_compactSpace.1 hU
-  hasSatakeParameter_inverseTranspose_iff_of_dualCharacter
+  hasSatakeParameter_iff_inverseTranspose_of_dualCharacter
     (W := ρ.dual.smoothVectors.toSubmodule) fun _ ↦
       hasSphericalCharacter_smoothDual_comp_iff hι (hasUnitProOrder_of_algebra ℚ) hU
         (hasUnitProOrder_of_algebra ℚ) _
@@ -160,13 +163,13 @@ namespace Representation
 open ValuativeRel in
 /-- **The Satake parameter of the smooth dual**: over a nonarchimedean local field `K` with ring of
 integers `𝒪[K]`, the smooth dual of a smooth representation `ρ` of `GL_n(K)` has the Satake
-parameter `ᵗt⁻¹` exactly if `ρ` has the Satake parameter `t`. -/
+parameter `t` exactly if `ρ` has the Satake parameter `ᵗt⁻¹`. -/
 @[simp]
 theorem hasSatakeParameter_smoothDual_iff {K : Type*} [Field K] [ValuativeRel K]
     [TopologicalSpace K] [IsNonarchimedeanLocalField K] {V : Type*} [AddCommGroup V] [Module ℂ V]
     {n : ℕ} {ρ : Representation ℂ (GL (Fin n) K) V} [ρ.IsSmooth] {t : GL (Fin n) ℂ} :
-    HasSatakeParameter (V := ρ.dual.smoothVectors.toSubmodule) 𝒪[K] ρ.smoothDual
-      (GeneralLinearGroup.inverseTranspose t) ↔ ρ.HasSatakeParameter 𝒪[K] t :=
+    HasSatakeParameter (V := ρ.dual.smoothVectors.toSubmodule) 𝒪[K] ρ.smoothDual t ↔
+      ρ.HasSatakeParameter 𝒪[K] (GeneralLinearGroup.inverseTranspose t) :=
   hasSatakeParameter_smoothDual_comp_iff (ι := .id _)
     (by simpa using isCompact_integralGL_integer K (Fin n))
     (U := ⟨_, isOpen_integralGL_integer K (Fin n)⟩) (isCompact_integralGL_integer K (Fin n))
@@ -177,12 +180,12 @@ variable {O F : Type*} [CommRing O] [IsDedekindDomain O] [Ring.HasFiniteQuotient
   {t : GL (Fin n) ℂ}
 
 /-- **The Satake parameter of the twist by the inverse transpose at a place**: `g ↦ π(ᵗg⁻¹)` has the
-Satake parameter `ᵗt⁻¹` at `v` exactly if `π` has the Satake parameter `t` at `v`. -/
+Satake parameter `t` at `v` exactly if `π` has the Satake parameter `ᵗt⁻¹` at `v`. -/
 @[simp]
 theorem hasSatakeParameterAt_comp_inverseTranspose_iff :
     HasSatakeParameterAt (F := F)
-      (π.comp ↑(GeneralLinearGroup.inverseTranspose (n := Fin n) (A := FiniteAdeleRing O F))) v
-      (GeneralLinearGroup.inverseTranspose t) ↔ π.HasSatakeParameterAt v t := by
+      (π.comp ↑(GeneralLinearGroup.inverseTranspose (n := Fin n) (A := FiniteAdeleRing O F))) v t ↔
+        π.HasSatakeParameterAt v (GeneralLinearGroup.inverseTranspose t) := by
   have h :
       MonoidHom.comp ↑(GeneralLinearGroup.inverseTranspose (n := Fin n) (A := FiniteAdeleRing O F))
           (FiniteAdeleRing.ofAdicCompletionGL (ι := Fin n) F v) =
@@ -195,12 +198,12 @@ theorem hasSatakeParameterAt_comp_inverseTranspose_iff :
   exact hasSatakeParameter_comp_inverseTranspose_iff
 
 /-- **The Satake parameter of the smooth dual at a place**: the smooth dual of a smooth
-representation `π` of `GL_n(𝔸ᶠ)` has the Satake parameter `ᵗt⁻¹` at `v` exactly if `π` has the
-Satake parameter `t` at `v`. -/
+representation `π` of `GL_n(𝔸ᶠ)` has the Satake parameter `t` at `v` exactly if `π` has the
+Satake parameter `ᵗt⁻¹` at `v`. -/
 @[simp]
 theorem hasSatakeParameterAt_smoothDual_iff [π.IsSmooth] :
-    HasSatakeParameterAt (V := π.dual.smoothVectors.toSubmodule) π.smoothDual v
-      (GeneralLinearGroup.inverseTranspose t) ↔ π.HasSatakeParameterAt v t := by
+    HasSatakeParameterAt (V := π.dual.smoothVectors.toSubmodule) π.smoothDual v t ↔
+      π.HasSatakeParameterAt v (GeneralLinearGroup.inverseTranspose t) := by
   rw [hasSatakeParameterAt_iff, hasSatakeParameterAt_iff]
   have : CompactSpace (integralGL (v.adicCompletionIntegers F) (v.adicCompletion F) (Fin n)) :=
     compactSpace_integralGL _ continuous_subtypeVal

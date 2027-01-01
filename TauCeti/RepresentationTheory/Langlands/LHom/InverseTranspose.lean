@@ -7,22 +7,15 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.InverseTranspose
 public import TauCeti.RepresentationTheory.Langlands.LHom.Admissible
-public import TauCeti.RepresentationTheory.Langlands.LHom.WeakLift
-public import TauCeti.RepresentationTheory.Langlands.SatakeParameter.Contragredient
+public import TauCeti.RepresentationTheory.Langlands.LHom.GeneralLinear
 
 /-!
-# The contragredient as a weak lift
+# The inverse transpose as an L-homomorphism
 
 The inverse transpose `t ↦ ᵗt⁻¹` is an automorphism of the algebraic group `GL_n`. It defines an
 L-homomorphism `(t, w) ↦ (ᵗt⁻¹, w)` from the L-group of `GL_n` to itself, which is an involution.
-This file proves that functoriality along it is the passage to the contragredient. Let `π` be a
-representation of `GL_n(𝔸ᶠ)`. Then the twist `g ↦ π(ᵗg⁻¹)`, and the smooth dual of `π` if `π` is
-smooth, are weak lifts of `π` along this L-homomorphism exactly if `π` has Satake parameters at
-almost all places. No irreducibility is needed.
-
-It follows that weak lifts can be dualized on either side. For example, if `P` is a weak lift of `π`
-along `φ`, then the smooth dual of `P` is a weak lift of the smooth dual of `π` along the
-L-homomorphism `(t, w) ↦ ᵗφ(ᵗt⁻¹, w)⁻¹`.
+Functoriality along it is the passage to the contragredient
+(`TauCeti.RepresentationTheory.Langlands.LHom.WeakLift.Contragredient`).
 
 ## Main definitions
 
@@ -35,12 +28,7 @@ L-homomorphism `(t, w) ↦ ᵗφ(ᵗt⁻¹, w)⁻¹`.
 * `TauCeti.Langlands.LHom.determinantZPow_comp_inverseTranspose`,
   `TauCeti.Langlands.LHom.inverseTranspose_one`: it inverts the powers of the determinant, and for
   `n = 1` it is the inversion of `GL₁`.
-* `TauCeti.Langlands.LHom.isWeakLift_inverseTranspose_iff`,
-  `TauCeti.Langlands.LHom.isWeakLift_inverseTranspose_smoothDual_iff`: the contragredient is a weak
-  lift.
-* `TauCeti.Langlands.LHom.isWeakLift_inverseTranspose_comp_iff`,
-  `TauCeti.Langlands.LHom.isWeakLift_comp_inverseTranspose_iff`, with versions for the smooth dual:
-  dualizing the target or the source of a weak lift.
+* `TauCeti.Langlands.LHom.isAdmissible_inverseTranspose`: it is admissible.
 
 ## References
 
@@ -49,7 +37,7 @@ L-homomorphism `(t, w) ↦ ᵗφ(ᵗt⁻¹, w)⁻¹`.
 
 public section
 
-open CategoryTheory Filter IsDedekindDomain Matrix
+open CategoryTheory Matrix
 open TauCeti.GeneralLinear (coordinateHopfAlgebra pointsMulEquiv)
 
 namespace TauCeti.Langlands.LHom
@@ -128,79 +116,5 @@ theorem isAdmissible_inverseTranspose {E : Type*} [Field E] [CharZero E] [Topolo
     [IsTopologicalRing E] {W : Type*} [Group W] [TopologicalSpace W] (n : ℕ) :
     (inverseTranspose E W n).IsAdmissible :=
   isAdmissible_ofEquivariant ..
-
-/-! ### Weak lifts -/
-
-variable {O F : Type*} [CommRing O] [IsDedekindDomain O] [Ring.HasFiniteQuotients O] [Field F]
-  [Algebra O F] [IsFractionRing O F]
-  {V V' : Type*} [AddCommGroup V] [Module ℂ V] [AddCommGroup V'] [Module ℂ V'] {m n : ℕ}
-  {W : Type*} [Group W] [TopologicalSpace W]
-  {φ : LHom (1 : W →* Aut (coordinateHopfAlgebra ℂ n)) (1 : W →* Aut (coordinateHopfAlgebra ℂ m))}
-  {Φ : HeightOneSpectrum O → Set W}
-  {π : Representation ℂ (GL (Fin n) (FiniteAdeleRing O F)) V}
-  {P : Representation ℂ (GL (Fin m) (FiniteAdeleRing O F)) V'}
-
-/-- **Dualizing the target of a weak lift**: `g ↦ P(ᵗg⁻¹)` is a weak lift of `π` along
-`(t, w) ↦ ᵗφ(t, w)⁻¹` exactly if `P` is a weak lift of `π` along `φ`. -/
-@[simp]
-theorem isWeakLift_inverseTranspose_comp_iff :
-    ((inverseTranspose ℂ W m).comp φ).IsWeakLift Φ π
-        (P.comp ↑(GeneralLinearGroup.inverseTranspose (n := Fin m) (A := FiniteAdeleRing O F))) ↔
-      φ.IsWeakLift Φ π P := by
-  simp only [isWeakLift_iff, generalLinearHom_comp_apply, generalLinearHom_inverseTranspose_apply,
-    Representation.hasSatakeParameterAt_comp_inverseTranspose_iff]
-
-/-- **Dualizing the target of a weak lift, for the smooth dual**: the smooth dual of `P` is a weak
-lift of `π` along `(t, w) ↦ ᵗφ(t, w)⁻¹` exactly if `P` is a weak lift of `π` along `φ`. -/
-@[simp]
-theorem isWeakLift_inverseTranspose_comp_smoothDual_iff [P.IsSmooth] :
-    ((inverseTranspose ℂ W m).comp φ).IsWeakLift (V' := P.dual.smoothVectors.toSubmodule) Φ π
-        P.smoothDual ↔ φ.IsWeakLift Φ π P := by
-  simp only [isWeakLift_iff, generalLinearHom_comp_apply, generalLinearHom_inverseTranspose_apply,
-    Representation.hasSatakeParameterAt_smoothDual_iff]
-
-/-- **Dualizing the source of a weak lift**: `P` is a weak lift of `g ↦ π(ᵗg⁻¹)` along
-`(t, w) ↦ φ(ᵗt⁻¹, w)` exactly if it is a weak lift of `π` along `φ`. -/
-@[simp]
-theorem isWeakLift_comp_inverseTranspose_iff :
-    (φ.comp (inverseTranspose ℂ W n)).IsWeakLift Φ
-        (π.comp ↑(GeneralLinearGroup.inverseTranspose (n := Fin n) (A := FiniteAdeleRing O F))) P ↔
-      φ.IsWeakLift Φ π P := by
-  simp only [isWeakLift_iff, generalLinearHom_comp_apply, generalLinearHom_inverseTranspose_apply]
-  refine eventually_congr <| .of_forall fun v ↦ ?_
-  rw [GeneralLinearGroup.inverseTranspose.surjective.exists]
-  simp only [Representation.hasSatakeParameterAt_comp_inverseTranspose_iff,
-    GeneralLinearGroup.inverseTranspose_inverseTranspose]
-
-/-- **Dualizing the source of a weak lift, for the smooth dual**: `P` is a weak lift of the smooth
-dual of `π` along `(t, w) ↦ φ(ᵗt⁻¹, w)` exactly if it is a weak lift of `π` along `φ`. -/
-@[simp]
-theorem isWeakLift_comp_inverseTranspose_smoothDual_iff [π.IsSmooth] :
-    (φ.comp (inverseTranspose ℂ W n)).IsWeakLift (V := π.dual.smoothVectors.toSubmodule) Φ
-        π.smoothDual P ↔ φ.IsWeakLift Φ π P := by
-  simp only [isWeakLift_iff, generalLinearHom_comp_apply, generalLinearHom_inverseTranspose_apply]
-  refine eventually_congr <| .of_forall fun v ↦ ?_
-  rw [GeneralLinearGroup.inverseTranspose.surjective.exists]
-  simp
-
-/-- **The twist by the inverse transpose is a weak lift**: `g ↦ π(ᵗg⁻¹)` is a weak lift of `π` along
-`(t, w) ↦ (ᵗt⁻¹, w)` exactly if `π` has Satake parameters at almost all places. -/
-@[simp]
-theorem isWeakLift_inverseTranspose_iff :
-    (inverseTranspose ℂ W n).IsWeakLift Φ π
-        (π.comp ↑(GeneralLinearGroup.inverseTranspose (n := Fin n) (A := FiniteAdeleRing O F))) ↔
-      ∀ᶠ v in cofinite, ∃ t, π.HasSatakeParameterAt v t := by
-  rw [← isWeakLift_id_iff (W := W) (Φ := Φ), ← isWeakLift_inverseTranspose_comp_iff
-    (φ := LHom.id (1 : W →* Aut (coordinateHopfAlgebra ℂ n))), comp_id]
-
-/-- **The smooth dual is a weak lift**: the smooth dual of a smooth representation `π` is a weak
-lift of `π` along `(t, w) ↦ (ᵗt⁻¹, w)` exactly if `π` has Satake parameters at almost all places. -/
-@[simp]
-theorem isWeakLift_inverseTranspose_smoothDual_iff [π.IsSmooth] :
-    (inverseTranspose ℂ W n).IsWeakLift (V' := π.dual.smoothVectors.toSubmodule) Φ π
-        π.smoothDual ↔
-      ∀ᶠ v in cofinite, ∃ t, π.HasSatakeParameterAt v t := by
-  rw [← isWeakLift_id_iff (W := W) (Φ := Φ), ← isWeakLift_inverseTranspose_comp_smoothDual_iff
-    (φ := LHom.id (1 : W →* Aut (coordinateHopfAlgebra ℂ n))), comp_id]
 
 end TauCeti.Langlands.LHom
