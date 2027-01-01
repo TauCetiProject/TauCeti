@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Integral.EReal.Basic
 import TauCeti.Analysis.Subadditive
 import TauCeti.MeasureTheory.Integral.EReal.Linear
 import TauCeti.Probability.Ergodic.Kingman
+import TauCeti.Topology.Instances.EReal
 import TauCeti.Topology.Instances.EReal.Truncation
 
 /-!
@@ -31,17 +32,20 @@ subadditive process `f` of real functions, whose integrals are Bochner integrals
 
 ## Main results
 
-* `TauCeti.tendsto_averagedGrowthRate`: `(1 / n) ∫ log (g n) dμ` converges to it.
-* `TauCeti.averagedGrowthRate_mul`: the process `n ↦ g (n * m)` has `m` times the rate of `g`.
+* `MeasureTheory.MeasurePreserving.tendsto_averagedGrowthRate`: `(1 / n) ∫ log (g n) dμ` converges
+  to it.
+* `MeasureTheory.MeasurePreserving.averagedGrowthRate_comp_mul_right`: the process `n ↦ g (n * m)`
+  has `m` times the rate of `g`.
 * `TauCeti.natCast_mul_averagedGrowthRate_le`, `TauCeti.averagedGrowthRate_add_le_two_mul`:
   inequalities between processes give inequalities between their averaged growth rates.
-* `TauCeti.ae_tendsto_limsup_and_averagedGrowthRate_eq`: **Kingman's theorem** for processes that
-  may vanish. On a finite measure space `(1 / n) log (g n)` converges almost everywhere in
+* `MeasureTheory.MeasurePreserving.ae_tendsto_limsup_and_averagedGrowthRate_eq`: **Kingman's
+  theorem** for processes that may vanish.
+  On a finite measure space `(1 / n) log (g n)` converges almost everywhere in
   `[-∞, ∞)`, and the integral of the limit is the averaged growth rate.
-* `TauCeti.tendsto_erealIntegral_log_div_sub`: the averages of the logarithm of a quotient converge
-  to the difference of the rates.
-* `TauCeti.averagedGrowthRate_eq_erealIntegral`: for a multiplicative process the averaged growth
-  rate is `∫ log (g 1) dμ`.
+* `TauCeti.tendsto_erealIntegral_log_div_of_eq_mul`: the averages of the logarithm of a quotient
+  converge to the difference of the rates.
+* `MeasureTheory.MeasurePreserving.averagedGrowthRate_eq_erealIntegral`: for a multiplicative
+  process the averaged growth rate is `∫ log (g 1) dμ`.
 
 The theorem on almost everywhere convergence is derived from
 `TauCeti.IsSubadditiveProcess.exists_tendsto_integral_abs_sub_and_integral_eq_subadditiveRate`,
@@ -93,16 +97,11 @@ theorem averagedGrowthRate_eq_of_forall_eq_mul {c : EReal}
   rw [averagedGrowthRate, iInf_congr fun n ↦ iInf_congr (h n)]
   exact le_antisymm (iInf₂_le 1 one_pos) (le_iInf₂ fun _ _ ↦ le_rfl)
 
-/-- A measure-preserving map does not change the extended integral. -/
-private theorem erealIntegral_comp {S : Ω → Ω} (hS : MeasurePreserving S μ μ) {f : Ω → EReal}
-    (hf : AEMeasurable f μ) : erealIntegral μ (fun x ↦ f (S x)) = erealIntegral μ f := by
-  rw [erealIntegral_def, erealIntegral_def, hS.lintegral_comp' hf.ereal_toENNReal,
-    hS.lintegral_comp' (f := fun x ↦ (-f x).toENNReal) hf.neg.ereal_toENNReal]
-
 /-- **Averaged growth rate of a multiplicative process.** Let `T` preserve the measure `μ`. If
 `g (n + 1) = g n * g 1 ∘ T^[n]` almost everywhere, then the averaged growth rate of `g` is
 `∫ log (g 1) dμ`. -/
-theorem averagedGrowthRate_eq_erealIntegral (hT : MeasurePreserving T μ μ)
+theorem _root_.MeasureTheory.MeasurePreserving.averagedGrowthRate_eq_erealIntegral
+    (hT : MeasurePreserving T μ μ)
     (hg : ∀ n, 0 < n → AEMeasurable (g n) μ)
     (hmul : ∀ n, 0 < n → ∀ᵐ x ∂μ, g (n + 1) x = g n x * g 1 (T^[n] x)) :
     averagedGrowthRate μ g = erealIntegral μ (fun x ↦ ENNReal.log (g 1 x)) := by
@@ -116,7 +115,7 @@ theorem averagedGrowthRate_eq_erealIntegral (hT : MeasurePreserving T μ μ)
   induction n, hn using Nat.le_induction with
   | base => simp
   | succ n hn ih =>
-    have hcomp := erealIntegral_comp (hT.iterate n) (hlog one_pos)
+    have hcomp := (hT.iterate n).erealIntegral_comp (hlog one_pos)
     have hn' : erealIntegral μ (fun x ↦ ENNReal.log (g n x)) ≠ ⊥ := by
       rw [ih, Ne, EReal.mul_eq_bot]
       simp [hbot, Nat.cast_nonneg' (α := EReal) n, not_lt_of_ge]
@@ -138,7 +137,7 @@ include hT hg h1
 
 /-- If `g (n + 1) ≤ g n * g 1 ∘ T^[n]` almost everywhere and the positive part of `log (g 1)` has
 finite integral, then so has the positive part of every `log (g n)` with `n > 0`. -/
-theorem lintegral_toENNReal_log_ne_top_of_submultiplicative
+theorem _root_.MeasureTheory.MeasurePreserving.lintegral_toENNReal_log_ne_top_of_submultiplicative
     (hsub : ∀ n, 0 < n → ∀ᵐ x ∂μ, g (n + 1) x ≤ g n x * g 1 (T^[n] x)) {n : ℕ} (hn : 0 < n) :
     ∫⁻ x, (ENNReal.log (g n x)).toENNReal ∂μ ≠ ∞ := by
   have hlog {n : ℕ} (hn : 0 < n) : AEMeasurable (fun x ↦ ENNReal.log (g n x)) μ :=
@@ -160,18 +159,18 @@ include hsub
 submultiplicative process over `T`, that is, `g (m + n) ≤ g m * g n ∘ T^[m]` almost everywhere. If
 the positive part of `log (g 1)` has finite integral, then `(1 / n) ∫ log (g n) dμ` converges in
 `[-∞, ∞)` to the averaged growth rate of `g`. -/
-theorem tendsto_averagedGrowthRate :
+theorem _root_.MeasureTheory.MeasurePreserving.tendsto_averagedGrowthRate :
     Tendsto (fun n : ℕ ↦ erealIntegral μ (fun x ↦ ENNReal.log (g n x)) / n) atTop
       (𝓝 (averagedGrowthRate μ g)) := by
   have hfin {n : ℕ} (hn : 0 < n) :=
-    lintegral_toENNReal_log_ne_top_of_submultiplicative hT hg h1
+    hT.lintegral_toENNReal_log_ne_top_of_submultiplicative hg h1
       (fun n hn ↦ hsub n 1 hn one_pos) hn
   have hlog {n : ℕ} (hn : 0 < n) : AEMeasurable (fun x ↦ ENNReal.log (g n x)) μ :=
     ENNReal.measurable_log.comp_aemeasurable (hg n hn)
   have htop {n : ℕ} (hn : 0 < n) : erealIntegral μ (fun x ↦ ENNReal.log (g n x)) ≠ ⊤ :=
     fun h ↦ hfin hn (erealIntegral_eq_top_iff.1 h).1
-  refine tendsto_div_of_subadditive_ereal (htop one_pos) fun m n hm hn ↦ ?_
-  have hcomp := erealIntegral_comp (hT.iterate m) (hlog hn)
+  refine EReal.tendsto_div_of_subadditive (htop one_pos) fun m n hm hn ↦ ?_
+  have hcomp := (hT.iterate m).erealIntegral_comp (hlog hn)
   rw [← hcomp, ← erealIntegral_add (g := fun x ↦ ENNReal.log (g n (T^[m] x))) (hlog hm)
     ((hlog hn).comp_quasiMeasurePreserving (hT.iterate m).quasiMeasurePreserving)
     (.inl ⟨hlog hm, .inl (hfin hm)⟩) (.inr (hcomp.trans_ne (htop hn))) (.inl (htop hm))]
@@ -180,15 +179,16 @@ theorem tendsto_averagedGrowthRate :
 
 /-- **Averaged growth rate along multiples.** For `m > 0`, the process `n ↦ g (n * m)`, which is
 submultiplicative over `T^[m]`, has `m` times the averaged growth rate of `g`. -/
-theorem averagedGrowthRate_mul {m : ℕ} (hm : 0 < m) :
+theorem _root_.MeasureTheory.MeasurePreserving.averagedGrowthRate_comp_mul_right
+    {m : ℕ} (hm : 0 < m) :
     averagedGrowthRate μ (fun n ↦ g (n * m)) = m * averagedGrowthRate μ g := by
-  have hlim := tendsto_averagedGrowthRate (g := fun n ↦ g (n * m)) (hT.iterate m)
+  have hlim := MeasurePreserving.tendsto_averagedGrowthRate (g := fun n ↦ g (n * m)) (hT.iterate m)
     (fun n hn ↦ hg _ (Nat.mul_pos hn hm)) (fun a b ha hb ↦ by
       simpa only [← Function.iterate_mul, mul_comm m, add_mul] using
         hsub (a * m) (b * m) (Nat.mul_pos ha hm) (Nat.mul_pos hb hm))
-    (lintegral_toENNReal_log_ne_top_of_submultiplicative hT hg h1
+    (hT.lintegral_toENNReal_log_ne_top_of_submultiplicative hg h1
       (fun n hn ↦ hsub n 1 hn one_pos) (Nat.mul_pos one_pos hm))
-  have hlim' := (tendsto_averagedGrowthRate hT hg hsub h1).comp (tendsto_id.atTop_mul_const' hm)
+  have hlim' := (hT.tendsto_averagedGrowthRate hg hsub h1).comp (tendsto_id.atTop_mul_const' hm)
   have hm₀ : (m : EReal) ≠ 0 := by exact_mod_cast hm.ne'
   have hmul := EReal.Tendsto.const_mul (a := m) hlim'
     (.inl (EReal.natCast_ne_bot m)) (.inl (EReal.natCast_ne_top m))
@@ -260,7 +260,7 @@ theorem averagedGrowthRate_add_le_two_mul (hg : ∀ n, 0 < n → AEMeasurable (g
 `g n` has positive part of finite integral, and let the averages of `log (g n)` and
 `log (h n)` converge to the averaged growth rates `a` and `b`. If `a ≠ -∞`, then the averages of
 `log (s n)` converge to `b - a`. -/
-theorem tendsto_erealIntegral_log_div_sub (hg : ∀ n, 0 < n → AEMeasurable (g n) μ)
+theorem tendsto_erealIntegral_log_div_of_eq_mul (hg : ∀ n, 0 < n → AEMeasurable (g n) μ)
     (hs : ∀ n, 0 < n → AEMeasurable (s n) μ)
     (hg₁ : ∀ n, 0 < n → ∫⁻ x, (ENNReal.log (g n x)).toENNReal ∂μ ≠ ∞)
     (hmul : ∀ n, 0 < n → ∀ᵐ x ∂μ, h n x = g n x * s n x)
@@ -271,9 +271,8 @@ theorem tendsto_erealIntegral_log_div_sub (hg : ∀ n, 0 < n → AEMeasurable (g
     Tendsto (fun n : ℕ ↦ erealIntegral μ (fun x ↦ ENNReal.log (s n x)) / n) atTop
       (𝓝 (averagedGrowthRate μ h - averagedGrowthRate μ g)) := by
   have htop := (averagedGrowthRate_lt_top (hg₁ 1 one_pos)).ne
-  have hsub := (EReal.continuousAt_add (p := (averagedGrowthRate μ h, -averagedGrowthRate μ g))
-    (.inr (by simpa using htop)) (.inr (by simpa using hbot))).tendsto.comp
-      (hhlim.prodMk_nhds (continuous_neg.tendsto _ |>.comp hglim))
+  have hsub := EReal.Tendsto.add hhlim hglim.neg
+    (.inr (by simpa using htop)) (.inr (by simpa using hbot))
   refine hsub.congr' ((eventually_gt_atTop 0).mono fun n hn ↦ ?_)
   have hlog {f : Ω → ℝ≥0∞} (hf : AEMeasurable f μ) : AEMeasurable (fun x ↦ ENNReal.log (f x)) μ :=
     ENNReal.measurable_log.comp_aemeasurable hf
@@ -289,7 +288,7 @@ theorem tendsto_erealIntegral_log_div_sub (hg : ∀ n, 0 < n → AEMeasurable (g
       (.inl ⟨hlog (hg n hn), .inl (hg₁ n hn)⟩) (.inl hgbot) (.inl hgtop)]
     exact erealIntegral_congr_ae ((hmul n hn).mono fun x hx ↦ by
       simp only [hx, ENNReal.log_mul_add])
-  simp only [Function.comp_apply, hadd]
+  rw [hadd]
   lift erealIntegral μ (fun x ↦ ENNReal.log (g n x)) to ℝ using ⟨hgtop, hgbot⟩ with a
   rw [EReal.add_div_of_nonneg_right (Nat.cast_nonneg' n), ← EReal.coe_natCast, ← EReal.coe_div,
     add_comm (a := ((a / n : ℝ) : EReal)), add_assoc, ← EReal.coe_neg, ← EReal.coe_add,
@@ -343,7 +342,7 @@ private theorem exists_tendsto_truncLog (hT : MeasurePreserving T μ μ)
         ⨅ (n : ℕ) (_ : 0 < n), erealIntegral μ (truncLog g c n) / n := by
   set f : ℕ → Ω → ℝ := fun n x ↦ (truncLog g c n x).toReal
   have hf (n : ℕ) (hn : 0 < n) := truncLog_integrable (c := c) (hg n hn)
-    (lintegral_toENNReal_log_ne_top_of_submultiplicative hT hg h1
+    (hT.lintegral_toENNReal_log_ne_top_of_submultiplicative hg h1
       (fun n hn ↦ hsub n 1 hn one_pos) hn)
   have hproc : IsSubadditiveProcess μ T f := by
     refine ⟨fun n hn ↦ (hf n hn).2.1.aestronglyMeasurable, fun m n hm hn ↦ ?_⟩
@@ -380,12 +379,14 @@ measure and let `g` be a submultiplicative process over `T` such that the positi
 `log (g 1)` has finite integral. Then `(1 / n) log (g n)` converges almost everywhere in
 `[-∞, ∞)` to its upper limit, and the integral of the limit is the averaged growth rate of `g`,
 which may be `-∞`. -/
-theorem ae_tendsto_limsup_and_averagedGrowthRate_eq (hT : MeasurePreserving T μ μ)
+theorem _root_.MeasureTheory.MeasurePreserving.ae_tendsto_limsup_and_averagedGrowthRate_eq
+    (hT : MeasurePreserving T μ μ)
     (hg : ∀ n, 0 < n → AEMeasurable (g n) μ)
     (hsub : ∀ m n, 0 < m → 0 < n → ∀ᵐ x ∂μ, g (m + n) x ≤ g m x * g n (T^[m] x))
     (h1 : ∫⁻ x, (ENNReal.log (g 1 x)).toENNReal ∂μ ≠ ∞) :
     (∀ᵐ x ∂μ, Tendsto (fun n : ℕ ↦ ENNReal.log (g n x) / n) atTop
-      (𝓝 (limsup (fun n : ℕ ↦ ENNReal.log (g n x) / n) atTop))) ∧
+      (𝓝 (limsup (fun n : ℕ ↦ ENNReal.log (g n x) / n) atTop)) ∧
+      limsup (fun n : ℕ ↦ ENNReal.log (g n x) / n) atTop < ⊤) ∧
     averagedGrowthRate μ g =
       erealIntegral μ (fun x ↦ limsup (fun n : ℕ ↦ ENNReal.log (g n x) / n) atTop) := by
   choose G hG hlim hrate using exists_tendsto_truncLog hT hg hsub h1
@@ -399,7 +400,8 @@ theorem ae_tendsto_limsup_and_averagedGrowthRate_eq (hT : MeasurePreserving T μ
     rw [truncLog, (EReal.monotone_div_right_of_nonneg (Nat.cast_nonneg' n)).map_max,
       ← EReal.coe_natCast (n := n), ← EReal.coe_div, neg_div, mul_div_cancel_right₀ _ hn₀,
       EReal.coe_natCast]
-  refine ⟨hχ.mono fun x hx ↦ hx.1, ?_⟩
+  refine ⟨hχ.mono fun x hx ↦ ⟨hx.1, ?_⟩, ?_⟩
+  · exact (le_max_left _ _).trans_lt ((hx.2 0).symm.trans_lt (EReal.coe_lt_top _))
   -- The integral of `χ` is the infimum of the integrals of its truncations.
   have hGm (c : ℕ) : AEMeasurable (fun x ↦ (G c x : EReal)) μ :=
     (hG c).aemeasurable.coe_real_ereal
@@ -420,7 +422,7 @@ theorem ae_tendsto_limsup_and_averagedGrowthRate_eq (hT : MeasurePreserving T μ
   · have hn₀ : (0 : EReal) < n := by exact_mod_cast hn
     have hrepr : erealIntegral μ (fun x ↦ ENNReal.log (g n x)) =
         ⨅ c, erealIntegral μ (truncLog g c n) := by
-      have hfin := lintegral_toENNReal_log_ne_top_of_submultiplicative hT hg h1
+      have hfin := hT.lintegral_toENNReal_log_ne_top_of_submultiplicative hg h1
         (fun n hn ↦ hsub n 1 hn one_pos) hn
       rw [← erealIntegral_iInf (g := fun c ↦ truncLog g c n)
         (fun c ↦ (ENNReal.measurable_log.comp_aemeasurable (hg n hn)).sup_const _)

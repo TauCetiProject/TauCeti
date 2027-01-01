@@ -10,7 +10,6 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 public import TauCeti.Dynamics.Cocycle.AveragedExponent
 import Mathlib.Analysis.Normed.Algebra.GelfandFormula
 import TauCeti.Analysis.Matrix.EuclideanLin
-import TauCeti.Analysis.Matrix.SingularValues
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.EckartYoung
 
 /-!
@@ -51,7 +50,7 @@ defined by the matrices.
 ## References
 
 * A. Avila, *Global theory of one-frequency Schrödinger operators*, Acta Math. 215 (2015), 1–54,
-  (4), p. 2, and §1.3, pp. 6–7.
+  arXiv:0905.3902v1, (4), p. 2, and §1.3, pp. 6–7.
 -/
 
 public section
@@ -104,27 +103,20 @@ theorem quasiPeriodicPartialExponent_def (α : UnitAddCircle) (A : UnitAddCircle
     (i : ℕ) : quasiPeriodicPartialExponent α A i =
       quasiPeriodicExponentSum α A (i + 1) - quasiPeriodicExponentSum α A i := (rfl)
 
-/-- The operators defined by the products of matrices are the products of the operators. -/
-theorem toEuclideanCLM_cocycle {Ω : Type*} (A : Ω → Matrix ι ι 𝕜) (T : Ω → Ω) (m : ℕ) (x : Ω) :
-    Matrix.toEuclideanCLM (𝕜 := 𝕜) (cocycle A T m x) =
-      cocycle (fun y ↦ Matrix.toEuclideanCLM (𝕜 := 𝕜) (A y)) T m x := by
-  induction m with
-  | zero => simp
-  | succ m ih => rw [cocycle_succ, cocycle_succ, map_mul, ih]
-
 /-- `L(α, A)` is the averaged growth rate of the norms of the operators defined by `A`. -/
 theorem quasiPeriodicExponent_eq_averagedGrowthRate (α : UnitAddCircle)
     (A : UnitAddCircle → Matrix ι ι 𝕜) :
     quasiPeriodicExponent α A = averagedGrowthRate volume fun m x ↦
       ‖cocycle (fun y ↦ Matrix.toEuclideanCLM (𝕜 := 𝕜) (A y)) (· + α) m x‖ₑ := by
-  simp only [quasiPeriodicExponent, toEuclideanCLM_cocycle]
+  simp only [quasiPeriodicExponent, map_cocycle]
 
 /-- `L^j(α, A)` is the sum of the first `j` averaged exponents of the operators defined by `A`. -/
 theorem quasiPeriodicExponentSum_eq_averagedExponentSum (α : UnitAddCircle)
     (A : UnitAddCircle → Matrix ι ι 𝕜) (j : ℕ) :
     quasiPeriodicExponentSum α A j = averagedExponentSum volume
       (fun y ↦ Matrix.toEuclideanCLM (𝕜 := 𝕜) (A y)) (· + α) j := by
-  simp only [quasiPeriodicExponentSum, averagedExponentSum_def, ← toEuclideanCLM_cocycle,
+  simp only [quasiPeriodicExponentSum, averagedExponentSum_def,
+    ← map_cocycle (Matrix.toEuclideanCLM (𝕜 := 𝕜)),
     Matrix.coe_toEuclideanCLM_eq_toEuclideanLin]
 
 /-- The exponent of index `i` is the averaged exponent of the operators defined by `A`. -/
@@ -148,11 +140,17 @@ theorem quasiPeriodicExponentSum_one :
   rw [quasiPeriodicExponentSum_eq_averagedExponentSum, averagedExponentSum_one,
     quasiPeriodicExponent_eq_averagedGrowthRate]
 
-private theorem norm_toEuclideanCLM (B : Matrix ι ι 𝕜) :
-    ‖Matrix.toEuclideanCLM (𝕜 := 𝕜) B‖ = (Matrix.toEuclideanLin B).singularValues 0 := by
-  rw [← Matrix.coe_toEuclideanCLM_eq_toEuclideanLin,
-    ← ContinuousLinearMap.singularValue_eq_linearMap_singularValues,
-    ContinuousLinearMap.singularValue_zero, coe_nnNorm]
+/-- The exponent of index zero is the averaged exponent. -/
+@[simp]
+theorem quasiPeriodicPartialExponent_zero :
+    quasiPeriodicPartialExponent α A 0 = quasiPeriodicExponent α A := by
+  simp [quasiPeriodicPartialExponent_def]
+
+/-- Once a sum of exponents is `-∞`, all later sums are `-∞`. -/
+theorem quasiPeriodicExponentSum_eq_bot_of_le {i j : ℕ} (hij : i ≤ j)
+    (hi : quasiPeriodicExponentSum α A i = ⊥) : quasiPeriodicExponentSum α A j = ⊥ := by
+  rw [quasiPeriodicExponentSum_eq_averagedExponentSum] at hi ⊢
+  exact averagedExponentSum_eq_bot_of_le hij hi
 
 private theorem integrable_posLog_norm_toEuclideanCLM (hA : Continuous A) :
     Integrable (fun x ↦ Real.posLog ‖Matrix.toEuclideanCLM (𝕜 := 𝕜) (A x)‖) volume :=
@@ -173,7 +171,8 @@ theorem tendsto_quasiPeriodicExponentSum (hA : Continuous A) (α : UnitAddCircle
       (𝓝 (quasiPeriodicExponentSum α A j)) := by
   have hB : Continuous fun y ↦ Matrix.toEuclideanCLM (𝕜 := 𝕜) (A y) :=
     Matrix.continuous_toEuclideanCLM.comp hA
-  simpa only [quasiPeriodicExponentSum_eq_averagedExponentSum, ← toEuclideanCLM_cocycle,
+  simpa only [quasiPeriodicExponentSum_eq_averagedExponentSum,
+    ← map_cocycle (Matrix.toEuclideanCLM (𝕜 := 𝕜)),
     Matrix.coe_toEuclideanCLM_eq_toEuclideanLin] using
     (measurePreserving_add α).tendsto_averagedExponentSum hB.aestronglyMeasurable
       (integrable_posLog_norm_toEuclideanCLM hA) j
@@ -186,7 +185,8 @@ theorem tendsto_quasiPeriodicExponent (hA : Continuous A) (α : UnitAddCircle) :
       (𝓝 (quasiPeriodicExponent α A)) := by
   have h := tendsto_quasiPeriodicExponentSum hA α 1
   simpa only [quasiPeriodicExponentSum_one, Finset.prod_range_one,
-    ← norm_toEuclideanCLM, ofReal_norm] using h
+    ← Matrix.coe_toEuclideanCLM_eq_toEuclideanLin,
+    ← ContinuousLinearMap.norm_eq_singularValues_zero, ofReal_norm] using h
 
 /-- **Single exponents as limits.** For continuous `A`, `(1 / m) ∫ log σ_i(A_m(x)) dx` converges to
 the exponent of index `i` in `[-∞, ∞)`. -/
@@ -199,7 +199,16 @@ theorem tendsto_quasiPeriodicPartialExponent (hA : Continuous A) (α : UnitAddCi
   rw [quasiPeriodicPartialExponent_eq_averagedExponent]
   refine ((measurePreserving_add α).tendsto_averagedExponent hB.aestronglyMeasurable
     (integrable_posLog_norm_toEuclideanCLM hA) i).congr fun m ↦ ?_
-  simp only [← toEuclideanCLM_cocycle, Matrix.coe_toEuclideanCLM_eq_toEuclideanLin]
+  simp only [← map_cocycle (Matrix.toEuclideanCLM (𝕜 := 𝕜)),
+    Matrix.coe_toEuclideanCLM_eq_toEuclideanLin]
+
+/-- The first `j` single exponents sum to `L^j(α, A)`. -/
+theorem sum_range_quasiPeriodicPartialExponent (hA : Continuous A) (α : UnitAddCircle) (j : ℕ) :
+    ∑ i ∈ Finset.range j, quasiPeriodicPartialExponent α A i = quasiPeriodicExponentSum α A j := by
+  simp only [quasiPeriodicPartialExponent_eq_averagedExponent,
+    quasiPeriodicExponentSum_eq_averagedExponentSum]
+  exact sum_range_averagedExponent (A := fun y ↦ Matrix.toEuclideanCLM (𝕜 := 𝕜) (A y))
+    (integrable_posLog_norm_toEuclideanCLM hA) _ j
 
 /-- The sums of the first exponents are not `∞`. -/
 theorem quasiPeriodicExponentSum_lt_top (hA : Continuous A) (α : UnitAddCircle) (j : ℕ) :
@@ -221,7 +230,7 @@ private theorem aestronglyMeasurable_toEuclideanCLM (hA : AEStronglyMeasurable A
 /-- **The exponents are in decreasing order.** This holds for every measurable `A`. -/
 theorem antitone_quasiPeriodicPartialExponent (hA : AEStronglyMeasurable A volume)
     (α : UnitAddCircle) : Antitone (quasiPeriodicPartialExponent α A) := by
-  have h := antitone_averagedExponent (measurePreserving_add α).quasiMeasurePreserving
+  have h := (measurePreserving_add α).quasiMeasurePreserving.antitone_averagedExponent
     (aestronglyMeasurable_toEuclideanCLM hA)
   rwa [← funext (quasiPeriodicPartialExponent_eq_averagedExponent α A)] at h
 
@@ -247,13 +256,28 @@ theorem quasiPeriodicExponentSum_nsmul (hA : Continuous A) (α : UnitAddCircle) 
     (integrable_posLog_norm_toEuclideanCLM hA) hm j
   rw [quasiPeriodicExponentSum_eq_averagedExponentSum,
     quasiPeriodicExponentSum_eq_averagedExponentSum, ← h, add_right_iterate]
-  simp only [toEuclideanCLM_cocycle]
+  simp only [map_cocycle]
+
+/-- Each single exponent scales by `m` under passage to the `m`-step cocycle. -/
+theorem quasiPeriodicPartialExponent_nsmul (hA : Continuous A) (α : UnitAddCircle) {m : ℕ}
+    (hm : 0 < m) (i : ℕ) :
+    quasiPeriodicPartialExponent (m • α) (cocycle A (· + α) m) i =
+      m * quasiPeriodicPartialExponent α A i := by
+  have h := (measurePreserving_add α).averagedExponent_iterate
+    (A := fun y ↦ Matrix.toEuclideanCLM (𝕜 := 𝕜) (A y))
+    (Matrix.continuous_toEuclideanCLM.comp hA).aestronglyMeasurable
+    (integrable_posLog_norm_toEuclideanCLM hA) hm i
+  rw [quasiPeriodicPartialExponent_eq_averagedExponent,
+    quasiPeriodicPartialExponent_eq_averagedExponent, ← h, add_right_iterate]
+  simp only [map_cocycle]
 
 private theorem ae_tendsto_and_eq (hA : Continuous A) (α : UnitAddCircle) :
     (∀ᵐ x, Tendsto (fun m : ℕ ↦ ENNReal.log
         ‖cocycle (fun y ↦ Matrix.toEuclideanCLM (𝕜 := 𝕜) (A y)) (· + α) m x‖ₑ / m) atTop
       (𝓝 (maxExponent fun m ↦
-        cocycle (fun y ↦ Matrix.toEuclideanCLM (𝕜 := 𝕜) (A y)) (· + α) m x))) ∧
+        cocycle (fun y ↦ Matrix.toEuclideanCLM (𝕜 := 𝕜) (A y)) (· + α) m x)) ∧
+      (maxExponent fun m ↦
+        cocycle (fun y ↦ Matrix.toEuclideanCLM (𝕜 := 𝕜) (A y)) (· + α) m x) < ⊤) ∧
     quasiPeriodicExponent α A = erealIntegral volume (fun x ↦ maxExponent fun m ↦
       cocycle (fun y ↦ Matrix.toEuclideanCLM (𝕜 := 𝕜) (A y)) (· + α) m x) := by
   rw [quasiPeriodicExponent_eq_averagedGrowthRate]
@@ -268,8 +292,9 @@ cocycle, in `[-∞, ∞)`. -/
 theorem ae_tendsto_maxExponent_quasiPeriodic (hA : Continuous A) (α : UnitAddCircle) :
     ∀ᵐ x, Tendsto (fun m : ℕ ↦ ENNReal.log
         ‖Matrix.toEuclideanCLM (𝕜 := 𝕜) (cocycle A (· + α) m x)‖ₑ / m) atTop
-      (𝓝 (maxExponent fun m ↦ Matrix.toEuclideanCLM (𝕜 := 𝕜) (cocycle A (· + α) m x))) := by
-  simp only [toEuclideanCLM_cocycle]
+      (𝓝 (maxExponent fun m ↦ Matrix.toEuclideanCLM (𝕜 := 𝕜) (cocycle A (· + α) m x))) ∧
+      (maxExponent fun m ↦ Matrix.toEuclideanCLM (𝕜 := 𝕜) (cocycle A (· + α) m x)) < ⊤ := by
+  simp only [map_cocycle]
   exact (ae_tendsto_and_eq hA α).1
 
 /-- **Agreement with the maximal exponent.** For continuous `A`, invertible or not, `L(α, A)` is the
@@ -278,34 +303,21 @@ theorem quasiPeriodicExponent_eq_erealIntegral_maxExponent (hA : Continuous A)
     (α : UnitAddCircle) :
     quasiPeriodicExponent α A = erealIntegral volume (fun x ↦
       maxExponent fun m ↦ Matrix.toEuclideanCLM (𝕜 := 𝕜) (cocycle A (· + α) m x)) := by
-  simp only [toEuclideanCLM_cocycle]
+  simp only [map_cocycle]
   exact (ae_tendsto_and_eq hA α).2
 
-/-- If `|det A(x)| ≥ 1` for every `x`, for instance if `A` has values of determinant `1`, then
-`L(α, A) ≥ 0`. -/
-theorem quasiPeriodicExponent_nonneg [Nonempty ι] (hdet : ∀ x, 1 ≤ ‖(A x).det‖) :
+/-- For measurable `A`, a nonnegative integral of `log |det A|` implies `L(α, A) ≥ 0`.
+This applies in particular to matrices of determinant one. -/
+theorem quasiPeriodicExponent_nonneg [Nonempty ι] (hA : AEStronglyMeasurable A volume)
+    (hdet : 0 ≤ erealIntegral volume (fun x ↦ ENNReal.log ‖(A x).det‖ₑ)) :
     0 ≤ quasiPeriodicExponent α A := by
-  rw [quasiPeriodicExponent_def]
-  refine le_iInf₂ fun m _ ↦ EReal.div_nonneg ?_ (Nat.cast_nonneg' m)
-  have hdet' (m : ℕ) (x : UnitAddCircle) : 1 ≤ ‖(cocycle A (· + α) m x).det‖ := by
-    induction m with
-    | zero => simp
-    | succ m ih =>
-      rw [cocycle_succ, Matrix.det_mul, norm_mul]
-      exact one_le_mul_of_one_le_of_one_le (hdet _) ih
-  have hnorm (x : UnitAddCircle) :
-      1 ≤ ‖Matrix.toEuclideanCLM (𝕜 := 𝕜) (cocycle A (· + α) m x)‖ := by
-    refine (one_le_pow_iff_of_nonneg (norm_nonneg _) (Fintype.card_ne_zero (α := ι))).1 ?_
-    refine (hdet' m x).trans ?_
-    rw [Matrix.norm_det_eq_prod_singularValues, norm_toEuclideanCLM,
-      Fin.prod_univ_eq_prod_range]
-    exact LinearMap.prod_range_singularValues_le_pow _ _
-  have hlog (x : UnitAddCircle) :
-      0 ≤ ENNReal.log ‖Matrix.toEuclideanCLM (𝕜 := 𝕜) (cocycle A (· + α) m x)‖ₑ := by
-    rw [ENNReal.zero_le_log_iff, ← ofReal_norm]
-    exact ENNReal.one_le_ofReal.2 (hnorm x)
-  have h := erealIntegral_mono (μ := (volume : Measure UnitAddCircle)) hlog
-  rwa [erealIntegral_const, mul_zero] at h
+  have h := (measurePreserving_add α).erealIntegral_log_norm_det_le_finrank_mul_averagedExponentSum
+    (aestronglyMeasurable_toEuclideanCLM hA)
+  simp only [← quasiPeriodicExponentSum_eq_averagedExponentSum, finrank_euclideanSpace,
+    Matrix.coe_toEuclideanCLM_eq_toEuclideanLin, LinearMap.det_toLpLin,
+    quasiPeriodicExponentSum_one] at h
+  have hd : (0 : EReal) < Fintype.card ι := by exact_mod_cast Fintype.card_pos
+  exact ((EReal.mul_nonneg_iff.mp (hdet.trans h)).resolve_right fun hn ↦ hd.not_ge hn.1).2
 
 /-- **Constant cocycles.** The averaged exponent of a constant complex matrix `B` is the logarithm
 of its spectral radius, which is `-∞` for nilpotent `B`. -/

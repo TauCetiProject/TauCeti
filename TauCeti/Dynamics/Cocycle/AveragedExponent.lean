@@ -26,8 +26,9 @@ exponents is
 the averaged exponent of index `i` is `L^(i+1) - L^i`.
 
 If `log⁺ ‖A‖` is integrable, Horn's inequality makes the products of singular values
-submultiplicative, and both quantities are limits. The averaged exponents are then the averaged
-growth rates of the single singular values. They decrease with the index, and if `L^i = -∞`, then
+submultiplicative, and both quantities are limits. The exponent of index `i` is the limit of
+`(1 / n) ∫ log σ_i(A_n) dμ`, which need not be the infimum for `i ≥ 1`.
+The exponents decrease with the index, and if `L^i = -∞`, then
 all later sums and the exponent of index `i` are `-∞`.
 
 ## Main definitions
@@ -39,7 +40,7 @@ all later sums and the exponent of index `i` are `-∞`.
 
 * `MeasureTheory.MeasurePreserving.tendsto_averagedExponentSum`,
   `MeasureTheory.MeasurePreserving.tendsto_averagedExponent`: both are limits.
-* `TauCeti.antitone_averagedExponent`: the averaged exponents decrease.
+* `MeasureTheory.QuasiMeasurePreserving.antitone_averagedExponent`: the averaged exponents decrease.
 * `TauCeti.averagedExponentSum_one`: `L^1` is the averaged growth rate of the operator norm.
 * `MeasureTheory.MeasurePreserving.averagedExponentSum_finrank`: `L^d = ∫ log |det A|` in
   dimension `d`.
@@ -93,54 +94,50 @@ theorem averagedExponentSum_zero : averagedExponentSum μ A T 0 = 0 := by
   rw [averagedExponentSum]
   exact averagedGrowthRate_eq_of_forall_eq_mul fun n _ ↦ by simp [erealIntegral_def]
 
-private theorem norm_eq_singularValues_zero (B : E →L[𝕜] E) :
-    ‖B‖ = B.toLinearMap.singularValues 0 := by
-  rw [← ContinuousLinearMap.singularValue_eq_linearMap_singularValues,
-    ContinuousLinearMap.singularValue_zero, coe_nnNorm]
+/-- The exponent of index zero equals the first partial sum. -/
+@[simp]
+theorem averagedExponent_zero : averagedExponent μ A T 0 = averagedExponentSum μ A T 1 := by
+  simp [averagedExponent_def]
 
 /-- The first averaged exponent is the averaged growth rate of the operator norm. -/
 theorem averagedExponentSum_one :
     averagedExponentSum μ A T 1 = averagedGrowthRate μ fun n x ↦ ‖cocycle A T n x‖ₑ := by
   rw [averagedExponentSum]
   congr! 3 with n x
-  rw [Finset.prod_range_one, ← norm_eq_singularValues_zero, ofReal_norm]
-
-private theorem continuous_singularValues (i : ℕ) :
-    Continuous fun B : E →L[𝕜] E ↦ B.toLinearMap.singularValues i := by
-  have h : Continuous fun B : E →L[𝕜] E ↦ (B.singularValue i : ℝ) :=
-    NNReal.continuous_coe.comp (ContinuousLinearMap.continuous_singularValue i)
-  simpa only [ContinuousLinearMap.singularValue_eq_linearMap_singularValues] using h
+  rw [Finset.prod_range_one, ← ContinuousLinearMap.norm_eq_singularValues_zero, ofReal_norm]
 
 /-- The products of singular values of a cocycle are almost everywhere measurable. -/
 private theorem aemeasurable_singularValues (hA : AEStronglyMeasurable A μ)
     (hT : QuasiMeasurePreserving T μ μ) (s : Finset ℕ) (n : ℕ) :
     AEMeasurable (fun x ↦ ENNReal.ofReal
       (∏ i ∈ s, (cocycle A T n x).toLinearMap.singularValues i)) μ :=
-  ((continuous_finsetProd s fun i _ ↦ continuous_singularValues i).comp_aestronglyMeasurable
+  ((continuous_finsetProd s fun i _ ↦
+      ContinuousLinearMap.continuous_singularValues i).comp_aestronglyMeasurable
     (hA.cocycle hT n)).aemeasurable.ennreal_ofReal
+
+private theorem log_ofReal_le_posLog (r : ℝ) :
+    ENNReal.log (ENNReal.ofReal r) ≤ (Real.posLog r : EReal) := by
+  rw [ENNReal.log_ofReal]
+  split_ifs
+  · exact bot_le
+  · exact EReal.coe_le_coe_iff.2 (le_max_right _ _)
 
 /-- The positive part of the logarithm of a product of singular values of `A` has finite
 integral. -/
 private theorem lintegral_log_singularValues_ne_top
-    (hA₁ : Integrable (fun x ↦ Real.posLog ‖A x‖) μ) (T : Ω → Ω) (s : Finset ℕ) :
+    (hA₁ : Integrable (fun x ↦ Real.posLog ‖A x‖) μ) (T : Ω → Ω) (j : ℕ) :
     ∫⁻ x, (ENNReal.log (ENNReal.ofReal
-      (∏ i ∈ s, (cocycle A T 1 x).toLinearMap.singularValues i))).toENNReal ∂μ ≠ ∞ := by
-  refine ne_top_of_le_ne_top (hA₁.const_mul (s.card : ℝ)).lintegral_lt_top.ne
+      (∏ i ∈ Finset.range j,
+        (cocycle A T 1 x).toLinearMap.singularValues i))).toENNReal ∂μ ≠ ∞ := by
+  refine ne_top_of_le_ne_top (hA₁.const_mul (j : ℝ)).lintegral_lt_top.ne
     (lintegral_mono fun x ↦ ?_)
-  rw [cocycle_one, ← EReal.real_coe_toENNReal (s.card * _)]
-  refine EReal.toENNReal_le_toENNReal ?_
-  have hle : ∏ i ∈ s, (A x).toLinearMap.singularValues i ≤ ‖A x‖ ^ s.card := by
-    refine (Finset.prod_le_prod₀ (fun i _ ↦ LinearMap.singularValues_nonneg _ i)
-      fun i _ ↦ ?_).trans_eq (Finset.prod_const _)
-    exact (LinearMap.singularValues_antitone _ (Nat.zero_le i)).trans_eq
-      (norm_eq_singularValues_zero _).symm
-  rw [ENNReal.log_ofReal]
-  split_ifs with h
-  · exact bot_le
-  refine EReal.coe_le_coe_iff.2 ?_
-  calc _ ≤ Real.posLog (∏ i ∈ s, (A x).toLinearMap.singularValues i) := le_max_right _ _
-    _ ≤ Real.posLog (‖A x‖ ^ s.card) := Real.posLog_le_posLog (by linarith) hle
-    _ = s.card * Real.posLog ‖A x‖ := Real.posLog_pow _ _
+  rw [cocycle_one, ← EReal.real_coe_toENNReal (j * _)]
+  refine EReal.toENNReal_le_toENNReal ((log_ofReal_le_posLog _).trans (EReal.coe_le_coe_iff.2 ?_))
+  rw [← Real.posLog_pow, ContinuousLinearMap.norm_eq_singularValues_zero]
+  exact Real.posLog_le_posLog
+    (le_trans (by norm_num : (-1 : ℝ) ≤ 0)
+      (Finset.prod_nonneg fun i _ ↦ LinearMap.singularValues_nonneg _ i))
+    ((A x).toLinearMap.prod_range_singularValues_le_pow j)
 
 omit [MeasurableSpace Ω] in
 /-- **Submultiplicativity.** The products of the first singular values of a cocycle form a
@@ -202,8 +199,21 @@ theorem sum_range_averagedExponent (hA₁ : Integrable (fun x ↦ Real.posLog �
         ⟨(averagedExponentSum_lt_top hA₁ T j).ne, hbot⟩ with a
       rw [add_comm, EReal.sub_add_cancel]
 
+private theorem sub_le_sub_of_add_le_two_mul {a b c : EReal} (hsum : c + a ≤ 2 * b)
+    (hbot : b = ⊥ → c = ⊥) : c - b ≤ b - a := by
+  induction b with
+  | bot => simp [hbot rfl]
+  | top => simp
+  | coe b =>
+    apply EReal.sub_le_of_le_add'
+    rw [← add_sub_assoc, ← EReal.coe_add,
+      EReal.le_sub_iff_add_le (.inr (EReal.coe_ne_bot _)) (.inr (EReal.coe_ne_top _))]
+    rwa [EReal.coe_add, ← one_mul (b : EReal), ← EReal.right_distrib_of_nonneg
+      zero_le_one zero_le_one, one_add_one_eq_two]
+
 /-- **The averaged exponents are in decreasing order.** -/
-theorem antitone_averagedExponent (hT : QuasiMeasurePreserving T μ μ)
+theorem _root_.MeasureTheory.QuasiMeasurePreserving.antitone_averagedExponent
+    (hT : QuasiMeasurePreserving T μ μ)
     (hA : AEStronglyMeasurable A μ) : Antitone (averagedExponent μ A T) := by
   refine antitone_nat_of_succ_le fun i ↦ ?_
   have hsum : averagedExponentSum μ A T (i + 2) + averagedExponentSum μ A T i ≤
@@ -218,35 +228,7 @@ theorem antitone_averagedExponent (hT : QuasiMeasurePreserving T μ μ)
     refine mul_le_mul_of_nonneg_left ?_ (h₀ _)
     rw [Finset.prod_range_succ _ i, mul_comm]
     exact mul_le_mul_of_nonneg_left (LinearMap.singularValues_antitone _ i.le_succ) (h₀ _)
-  have hbot := averagedExponentSum_eq_bot_of_le (μ := μ) (A := A) (T := T) i.le_succ
-  have hbot' := averagedExponentSum_eq_bot_of_le (μ := μ) (A := A) (T := T) (i + 1).le_succ
-  simp only [averagedExponent_def]
-  generalize averagedExponentSum μ A T (i + 1) = b at *
-  generalize averagedExponentSum μ A T (i + 2) = c at *
-  generalize averagedExponentSum μ A T i = a at *
-  induction b with
-  | bot => simp [hbot' rfl]
-  | top => simp
-  | coe b =>
-    have h₂ : (2 : EReal) * b = ((2 * b : ℝ) : EReal) := (EReal.coe_mul 2 b).symm
-    rw [h₂] at hsum
-    have hfin {y : EReal} (hy : y = ⊤) (h : y ≤ ((2 * b : ℝ) : EReal)) : False :=
-      EReal.coe_ne_top _ (top_le_iff.1 (hy ▸ h))
-    induction c with
-    | bot => simp
-    | top =>
-      induction a with
-      | bot => simp at hbot
-      | top => exact (hfin EReal.top_add_top hsum).elim
-      | coe a => exact (hfin (EReal.top_add_coe a) hsum).elim
-    | coe c =>
-      induction a with
-      | bot => simp at hbot
-      | top => exact (hfin (EReal.coe_add_top c) hsum).elim
-      | coe a =>
-        rw [← EReal.coe_add, EReal.coe_le_coe_iff] at hsum
-        rw [← EReal.coe_sub, ← EReal.coe_sub, EReal.coe_le_coe_iff]
-        linarith
+  exact sub_le_sub_of_add_le_two_mul hsum (averagedExponentSum_eq_bot_of_le (i + 1).le_succ)
 
 end TauCeti
 
@@ -269,9 +251,8 @@ theorem tendsto_averagedExponentSum (hT : MeasurePreserving T μ μ) (hA : AEStr
     (fun m n _ _ ↦ ae_of_all _ (ofReal_prod_singularValues_cocycle_add_le A T j m n))
     (lintegral_log_singularValues_ne_top hA₁ T _)
 
-/-- **Averaged exponents as limits.** If `T` preserves `μ` and `log⁺ ‖A‖` is integrable, then the
-averaged exponent of index `i` is the averaged growth rate of the `i`-th singular value:
-`(1 / n) ∫ log σ_i(A_n) dμ` converges to it in `[-∞, ∞)`. -/
+/-- **Averaged exponents as limits.** If `T` preserves `μ` and `log⁺ ‖A‖` is integrable, then
+`(1 / n) ∫ log σ_i(A_n) dμ` converges to the averaged exponent of index `i` in `[-∞, ∞)`. -/
 theorem tendsto_averagedExponent (hT : MeasurePreserving T μ μ) (hA : AEStronglyMeasurable A μ)
     (hA₁ : Integrable (fun x ↦ Real.posLog ‖A x‖) μ) (i : ℕ) :
     Tendsto (fun n : ℕ ↦ erealIntegral μ (fun x ↦ ENNReal.log (ENNReal.ofReal
@@ -285,9 +266,9 @@ theorem tendsto_averagedExponent (hT : MeasurePreserving T μ μ) (hA : AEStrong
       Tendsto (fun n : ℕ ↦ erealIntegral μ (fun x ↦ ENNReal.log (ENNReal.ofReal
         ((cocycle A T n x).toLinearMap.singularValues i))) / n) atTop
         (𝓝 (averagedExponent μ A T i)) :=
-    tendsto_erealIntegral_log_div_sub (fun n _ ↦ hmeas _ n) (fun n _ ↦ hs i n)
-      (fun n hn ↦ lintegral_toENNReal_log_ne_top_of_submultiplicative hT (fun n _ ↦ hmeas _ n)
-        (lintegral_log_singularValues_ne_top hA₁ T _)
+    tendsto_erealIntegral_log_div_of_eq_mul (fun n _ ↦ hmeas _ n) (fun n _ ↦ hs i n)
+      (fun n hn ↦ lintegral_toENNReal_log_ne_top_of_submultiplicative hT
+        (fun n _ ↦ hmeas (.range i) n) (lintegral_log_singularValues_ne_top hA₁ T i)
         (fun n _ ↦ ae_of_all _ (ofReal_prod_singularValues_cocycle_add_le A T i n 1)) hn)
       (fun n _ ↦ ae_of_all _ fun x ↦ by
         rw [Finset.prod_range_succ, ENNReal.ofReal_mul
@@ -324,22 +305,38 @@ theorem averagedExponentSum_finrank (hT : MeasurePreserving T μ μ)
   simp only [hdet] at h
   simpa only [averagedExponentSum_def, hdet, cocycle_one] using h
 
+/-- The integral of the log absolute determinant is bounded by the dimension times the
+first averaged exponent. -/
+theorem erealIntegral_log_norm_det_le_finrank_mul_averagedExponentSum
+    (hT : MeasurePreserving T μ μ) (hA : AEStronglyMeasurable A μ) :
+    erealIntegral μ (fun x ↦ ENNReal.log ‖LinearMap.det (A x).toLinearMap‖ₑ) ≤
+      finrank 𝕜 E * averagedExponentSum μ A T 1 := by
+  rw [← hT.averagedExponentSum_finrank hA]
+  rcases Nat.eq_zero_or_pos (finrank 𝕜 E) with hd | hd
+  · simp [hd]
+  simpa only [Nat.cast_one, one_mul] using
+    natCast_mul_averagedExponentSum_le (μ := μ) (A := A) (T := T) (i := 1) hd
+
 /-- **The averaged exponents of the `m`-step cocycle.** The cocycle generated by `A_m` over
 `T^[m]`, whose `n`-th product is `A_(n m)`, has `m` times the sums of averaged exponents of `A`. -/
 theorem averagedExponentSum_iterate (hT : MeasurePreserving T μ μ)
     (hA : AEStronglyMeasurable A μ) (hA₁ : Integrable (fun x ↦ Real.posLog ‖A x‖) μ) {m : ℕ}
     (hm : 0 < m) (j : ℕ) :
     averagedExponentSum μ (cocycle A T m) T^[m] j = m * averagedExponentSum μ A T j := by
-  have hcocycle (n : ℕ) (x : Ω) : cocycle (cocycle A T m) T^[m] n x = cocycle A T (n * m) x := by
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      rw [cocycle_succ, ih, Nat.add_mul, one_mul, cocycle_add, ← Function.iterate_mul, mul_comm m]
-  simp only [averagedExponentSum_def, hcocycle]
-  exact averagedGrowthRate_mul hT
+  simp only [averagedExponentSum_def, cocycle_cocycle_iterate]
+  exact hT.averagedGrowthRate_comp_mul_right
     (fun n _ ↦ aemeasurable_singularValues hA hT.quasiMeasurePreserving _ n)
     (fun m n _ _ ↦ ae_of_all _ (ofReal_prod_singularValues_cocycle_add_le A T j m n))
     (lintegral_log_singularValues_ne_top hA₁ T _) hm
+
+/-- Each averaged exponent scales by `m` for the `m`-step cocycle. -/
+theorem averagedExponent_iterate (hT : MeasurePreserving T μ μ)
+    (hA : AEStronglyMeasurable A μ) (hA₁ : Integrable (fun x ↦ Real.posLog ‖A x‖) μ) {m : ℕ}
+    (hm : 0 < m) (i : ℕ) :
+    averagedExponent μ (cocycle A T m) T^[m] i = m * averagedExponent μ A T i := by
+  rw [averagedExponent_def, averagedExponent_def, hT.averagedExponentSum_iterate hA hA₁ hm,
+    hT.averagedExponentSum_iterate hA hA₁ hm,
+    EReal.mul_sub_of_nonneg_of_ne_top (Nat.cast_nonneg' m) (EReal.natCast_ne_top m)]
 
 /-- **Agreement with the maximal exponent.** Let `T` preserve a finite measure and let `A` be a
 generator with values in the bounded operators of a seminormed space, invertible or not, such that
@@ -351,7 +348,7 @@ theorem ae_tendsto_maxExponent_and_averagedGrowthRate_eq {𝕜 V : Type*} [Nontr
     (hT : MeasurePreserving T μ μ) (hA : AEStronglyMeasurable A μ)
     (hA₁ : Integrable (fun x ↦ Real.posLog ‖A x‖) μ) :
     (∀ᵐ x ∂μ, Tendsto (fun n : ℕ ↦ ENNReal.log ‖cocycle A T n x‖ₑ / n) atTop
-      (𝓝 (maxExponent fun n ↦ cocycle A T n x))) ∧
+      (𝓝 (maxExponent fun n ↦ cocycle A T n x)) ∧ (maxExponent fun n ↦ cocycle A T n x) < ⊤) ∧
     averagedGrowthRate μ (fun n x ↦ ‖cocycle A T n x‖ₑ) =
       erealIntegral μ (fun x ↦ maxExponent fun n ↦ cocycle A T n x) := by
   simp only [maxExponent_def]
@@ -361,10 +358,7 @@ theorem ae_tendsto_maxExponent_and_averagedGrowthRate_eq {𝕜 V : Type*} [Nontr
     (ne_top_of_le_ne_top hA₁.lintegral_lt_top.ne (lintegral_mono fun x ↦ ?_))
   · rw [cocycle_add, mul_comm, eNorm_eq_nnNorm, eNorm_eq_nnNorm, eNorm_eq_nnNorm]
     exact_mod_cast nnNorm_mul_le (cocycle A T n (T^[m] x)) (cocycle A T m x)
-  · rw [cocycle_one, ← EReal.real_coe_toENNReal, ← ofReal_norm, ENNReal.log_ofReal]
-    refine EReal.toENNReal_le_toENNReal ?_
-    split_ifs
-    · exact bot_le
-    · exact EReal.coe_le_coe_iff.2 (le_max_right _ _)
+  · rw [cocycle_one, ← EReal.real_coe_toENNReal, ← ofReal_norm]
+    exact EReal.toENNReal_le_toENNReal (log_ofReal_le_posLog _)
 
 end MeasureTheory.MeasurePreserving

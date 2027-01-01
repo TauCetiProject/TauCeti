@@ -54,6 +54,22 @@ theorem cocycle_add (A : Ω → M) (T : Ω → Ω) (m n : ℕ) (x : Ω) :
     rw [Nat.add_succ, cocycle_succ, ih, cocycle_succ, mul_assoc,
       Nat.add_comm m n, Function.iterate_add_apply]
 
+/-- A monoid homomorphism sends a cocycle to the cocycle of the mapped generator. -/
+theorem map_cocycle {N F : Type*} [Monoid N] [FunLike F M N] [MonoidHomClass F M N]
+    (f : F) (A : Ω → M) (T : Ω → Ω) (n : ℕ) (x : Ω) :
+    f (cocycle A T n x) = cocycle (fun y ↦ f (A y)) T n x := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [cocycle_succ, cocycle_succ, map_mul, ih]
+
+/-- Iterating the generator of the `m`-step cocycle groups the original factors into blocks. -/
+theorem cocycle_cocycle_iterate (A : Ω → M) (T : Ω → Ω) (m n : ℕ) (x : Ω) :
+    cocycle (cocycle A T m) T^[m] n x = cocycle A T (n * m) x := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [cocycle_succ, ih, Nat.add_mul, one_mul, cocycle_add, ← Function.iterate_mul, mul_comm m]
+
 /-- Prepending a step multiplies on the right by the generator at the base point: the cocycle
 over `n + 1` steps from `x` is the cocycle over `n` steps from `T x` after the first factor. -/
 theorem cocycle_succ' (A : Ω → M) (T : Ω → Ω) (n : ℕ) (x : Ω) :

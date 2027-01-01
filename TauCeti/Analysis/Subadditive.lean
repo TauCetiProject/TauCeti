@@ -37,7 +37,7 @@ with a deterministic greedy covering bound for two-index subadditive arrays:
 * `Subadditive.tendsto_div_ereal`: Fekete's lemma in `EReal` without a lower bound.
 * `TauCeti.tendsto_div_ereal_of_subadditive`: Fekete's lemma in `EReal` assuming
   `u (m + n) ≤ u m + u n` only for `m, n > 0` (leaving `u 0` unconstrained).
-* `TauCeti.tendsto_div_of_subadditive_ereal`: Fekete's lemma for sequences with values in
+* `EReal.tendsto_div_of_subadditive`: Fekete's lemma for sequences with values in
   `[-∞, ∞]` and `u 1 ≠ ∞`.
 * `TauCeti.tendsto_div_ereal_of_superadditive`: superadditive dual in `EReal` without an upper
   bound, assuming `u m + u n ≤ u (m + n)` only for `m, n > 0` (leaving `u 0` unconstrained).
@@ -372,7 +372,7 @@ theorem tendsto_div_ereal_of_subadditive {u : ℕ → ℝ}
 /-- **Fekete's lemma** for sequences with values in `[-∞, ∞]`: if `u (m + n) ≤ u m + u n` for all
 `m, n > 0` (leaving `u 0` unconstrained) and `u 1 ≠ ∞`, then `u n / n` converges to
 `⨅ (n : ℕ) (_ : 0 < n), u n / n`, which may be `⊥`. -/
-theorem tendsto_div_of_subadditive_ereal {u : ℕ → EReal} (h1 : u 1 ≠ ⊤)
+theorem _root_.EReal.tendsto_div_of_subadditive {u : ℕ → EReal} (h1 : u 1 ≠ ⊤)
     (hu : ∀ m n, 0 < m → 0 < n → u (m + n) ≤ u m + u n) :
     Tendsto (fun n : ℕ ↦ u n / n) atTop (𝓝 (⨅ (n : ℕ) (_ : 0 < n), u n / n)) := by
   have htop (n : ℕ) (hn : 0 < n) : u n ≠ ⊤ := by
