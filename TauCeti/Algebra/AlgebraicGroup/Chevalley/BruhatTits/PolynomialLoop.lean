@@ -6,12 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.BruhatTits.Cartan
-public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Torus.Coordinate
-public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
 public import TauCeti.GroupTheory.DoubleCoset.Map
 public import TauCeti.RingTheory.LaurentSeries.Basic
 public import TauCeti.RingTheory.LaurentSeries.LaurentPolynomial
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Cover
+import TauCeti.Algebra.AlgebraicGroup.Chevalley.Torus.Cocharacter
 import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Polynomial.DoubleCoset
 import TauCeti.GroupTheory.DoubleCoset.Identity
 
@@ -35,8 +34,6 @@ groups (`TauCeti.Cocharacter.mapValue_toLaurentSeriesAlgHom_mem_doubleCoset_loop
 
 ## Main definitions
 
-* `TauCeti.DynkinType.ChevalleyDatum.torusCocharacter`: a cocharacter of the torus, as a morphism
-  `𝔾ₘ → 𝒢` of group schemes over `ℤ`, on coordinate algebras.
 * `TauCeti.DynkinType.ChevalleyDatum.dominantCocharactersEquivPolynomialDoubleCosetQuotient`: the
   bijection `X_*(T)⁺ ≃ 𝒢(F[t]) \ 𝒢(F[t, t⁻¹]) / 𝒢(F[t])`.
 
@@ -63,7 +60,7 @@ public section
 open CategoryTheory WithConv DoubleCoset TauCeti.LaurentSeries
 open scoped LaurentPolynomial LaurentSeries PowerSeries
 
-universe v w
+universe v
 
 -- The coefficientwise `ℤ`-algebra structure on Laurent series, as in `CommAlgCat.laurentSeries`.
 attribute [local instance 1100] HahnSeries.instAlgebra
@@ -71,59 +68,6 @@ attribute [local instance 1100] HahnSeries.instAlgebra
 namespace TauCeti.DynkinType.ChevalleyDatum
 
 variable {t : DynkinType} {ht : t.Valid} (D : ChevalleyDatum t ht)
-
-/-! ### Cocharacters of the torus -/
-
-/-- The cocharacter `l` of the torus `T`, in the coordinates of the chosen basis of its character
-lattice, as a morphism `𝔾ₘ → 𝒢` presented on coordinate algebras. On points it sends a unit `u` to
-the torus point `(u ^ l i)ᵢ` (`mulEquiv_pointsHom_torusCocharacter`). -/
-noncomputable def torusCocharacter (l : Fin t.rank → ℤ) :
-    D.coordinateHopfAlgebra →ₐc[ℤ] ℤ[T;T⁻¹] :=
-  D.torusCoordinateMap.hom.cocharacter
-    (freeAbelianCharEquiv.symm fun i ↦ Multiplicative.ofAdd (l i))
-
-/-- The cocharacter `l` of the torus sends a unit `u` to the torus point with coordinates
-`u ^ l i`. -/
-theorem mulEquiv_pointsHom_torusCocharacter (A : Type v) [CommRing A] [Algebra ℤ A]
-    (l : Fin t.rank → ℤ) (u : Aˣ) :
-    (D.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A)
-      (Cocharacter.pointsHom A (D.torusCocharacter l) u) =
-        D.torusPoints A fun i ↦ u ^ l i := by
-  rw [torusCocharacter, BialgHom.pointsHom_cocharacter]
-  refine (D.mulEquiv_mapDomain_torusCoordinateMap A _).trans (congrArg _ (funext fun i ↦ ?_))
-  rw [SplitTorus.pointsMulEquiv_eq_freeAbelianCharEquiv, freeAbelianCharEquiv_apply,
-    DiagonalizableGroup.pointsMulEquiv_cocharPoints_symm_zpowersHom,
-    DiagonalizableGroup.pairing_def]
-  simp
-
-/-! ### Transport to the Hopf-algebra points -/
-
-section Transport
-
-variable {A : Type v} {B : Type w} [CommRing A] [CommRing B] [Algebra ℤ A] [Algebra ℤ B]
-  (f : A →ₐ[ℤ] B) {φ : A →+* B}
-
-/-- The representing isomorphism `Hom(ℤ[𝒢], A) ≃ 𝒢(A)` is natural in the algebra `A`. -/
-private theorem map_mulEquiv (hφ : f.toRingHom = φ)
-    (q : WithConv (D.coordinateHopfAlgebra →ₐ[ℤ] A)) :
-    (D.pointsPresentation A).map (D.pointsPresentation B) φ
-        ((D.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A) q) =
-      (D.pointsPresentation B).mulEquiv (A := CommAlgCat.of ℤ B) (AlgHom.mapValue f q) := by
-  subst hφ
-  rw [AlgHom.mapValue_apply]
-  exact ((D.pointsPresentation A).mulEquiv_toConv_comp (A := CommAlgCat.of ℤ A)
-    (B := CommAlgCat.of ℤ B) (D.pointsPresentation B) f q.ofConv).symm
-
-/-- The range of `𝒢(A) → 𝒢(B)`, read through the representing isomorphisms. -/
-private theorem coe_range_map (hφ : f.toRingHom = φ) :
-    (((D.pointsPresentation A).map (D.pointsPresentation B) φ).range : Set (D.points B)) =
-      (D.pointsPresentation B).mulEquiv (A := CommAlgCat.of ℤ B) ''
-        (AlgHom.mapValue f : WithConv (D.coordinateHopfAlgebra →ₐ[ℤ] A) →* _).range := by
-  rw [MonoidHom.coe_range, MonoidHom.coe_range, ← Set.range_comp,
-    ← ((D.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A)).surjective.range_comp]
-  exact congrArg Set.range (funext (D.map_mulEquiv f hφ))
-
-end Transport
 
 /-- The inclusion `𝒢(R⟦t⟧) → 𝒢(R⸨t⸩)`. -/
 local notation "ι⁺(" R ")" => (GeneralLinear.IntegralPointsPresentation.map
@@ -146,34 +90,41 @@ section CommRing
 
 variable {R : Type v} [CommRing R]
 
-/-- `coe_range_map` for `R[t] → R[t, t⁻¹]`. -/
+/-- The range of `𝒢(R[t]) → 𝒢(R[t, t⁻¹])`, read through the representing isomorphism. -/
 private theorem coe_range_map_toLaurent :
     ((ιₚ⁺(R)).range : Set (D.points R[T;T⁻¹])) =
       (D.pointsPresentation R[T;T⁻¹]).mulEquiv (A := CommAlgCat.of ℤ R[T;T⁻¹]) ''
         (Cocharacter.ofPolyPoint R :
           WithConv (D.coordinateHopfAlgebra →ₐ[ℤ] Polynomial R) →* _).range := by
-  rw [Cocharacter.ofPolyPoint_def]
-  exact D.coe_range_map (A := Polynomial R) (B := R[T;T⁻¹])
-    (Polynomial.toLaurentAlg.restrictScalars ℤ) (RingHom.ext Polynomial.toLaurentAlg_apply)
+  have h : (Polynomial.toLaurentAlg.restrictScalars ℤ : Polynomial R →ₐ[ℤ] _).toRingHom =
+      Polynomial.toLaurent := RingHom.ext Polynomial.toLaurentAlg_apply
+  rw [Cocharacter.ofPolyPoint_def, ← h, GeneralLinear.IntegralPointsPresentation.range_map,
+    Subgroup.coe_map, MulEquiv.coe_toMonoidHom]
 
-/-- `map_mulEquiv` for `R[t, t⁻¹] → R⸨t⸩`. -/
+/-- The inclusion `𝒢(R[t, t⁻¹]) → 𝒢(R⸨t⸩)`, read through the representing isomorphisms. -/
 private theorem map_toLaurentSeries_mulEquiv
     (q : WithConv (D.coordinateHopfAlgebra →ₐ[ℤ] R[T;T⁻¹])) :
     ιₚ(R) ((D.pointsPresentation R[T;T⁻¹]).mulEquiv (A := CommAlgCat.of ℤ R[T;T⁻¹]) q) =
       (D.pointsPresentation R⸨X⸩).mulEquiv (A := CommAlgCat.of ℤ R⸨X⸩)
-        (AlgHom.mapValue (LaurentPolynomial.toLaurentSeriesAlgHom ℤ) q) :=
-  D.map_mulEquiv (φ := LaurentPolynomial.toLaurentSeries)
-    (LaurentPolynomial.toLaurentSeriesAlgHom ℤ)
-    (RingHom.ext (congrFun (LaurentPolynomial.coe_toLaurentSeriesAlgHom ℤ))) q
+        (AlgHom.mapValue (LaurentPolynomial.toLaurentSeriesAlgHom ℤ) q) := by
+  have h : (LaurentPolynomial.toLaurentSeriesAlgHom ℤ : R[T;T⁻¹] →ₐ[ℤ] R⸨X⸩).toRingHom =
+      LaurentPolynomial.toLaurentSeries :=
+    RingHom.ext (congrFun (LaurentPolynomial.coe_toLaurentSeriesAlgHom ℤ))
+  rw [AlgHom.mapValue_apply, ← h]
+  exact ((D.pointsPresentation _).mulEquiv_toConv_comp (A := CommAlgCat.of ℤ _)
+    (B := CommAlgCat.of ℤ _) (D.pointsPresentation _) _ q.ofConv).symm
 
-/-- `coe_range_map` for `R⟦t⟧ → R⸨t⸩`. -/
+/-- The range of `𝒢(R⟦t⟧) → 𝒢(R⸨t⸩)`, read through the representing isomorphism. -/
 private theorem coe_range_map_laurentSeries :
     ((ι⁺(R)).range : Set (D.points R⸨X⸩)) =
       (D.pointsPresentation R⸨X⸩).mulEquiv (A := CommAlgCat.of ℤ R⸨X⸩) ''
         (AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ ℤ) :
-          WithConv (D.coordinateHopfAlgebra →ₐ[ℤ] R⟦X⟧) →* _).range :=
-  D.coe_range_map (φ := algebraMap R⟦X⟧ R⸨X⸩) (HahnSeries.ofPowerSeriesAlg ℤ ℤ)
-    (RingHom.ext fun x ↦ congrFun (HahnSeries.coe_ofPowerSeriesAlg (A := R) ℤ ℤ) x)
+          WithConv (D.coordinateHopfAlgebra →ₐ[ℤ] R⟦X⟧) →* _).range := by
+  have h : (HahnSeries.ofPowerSeriesAlg ℤ ℤ : R⟦X⟧ →ₐ[ℤ] R⸨X⸩).toRingHom =
+      algebraMap R⟦X⟧ R⸨X⸩ :=
+    RingHom.ext (congrFun (HahnSeries.coe_ofPowerSeriesAlg (A := R) ℤ ℤ))
+  rw [← h, GeneralLinear.IntegralPointsPresentation.range_map, Subgroup.coe_map,
+    MulEquiv.coe_toMonoidHom]
 
 /-- Inside `𝒢(R⸨t⸩)`, the polynomial loops that are positive formal loops are the positive
 polynomial loops: `𝒢(R[t, t⁻¹]) ∩ 𝒢(R⟦t⟧) = 𝒢(R[t])`. -/
@@ -181,10 +132,21 @@ theorem comap_range_map_laurentSeries : (ι⁺(R)).range.comap ιₚ(R) = (ιₚ
   refine SetLike.coe_injective (Set.ext fun g ↦ ?_)
   obtain ⟨q, rfl⟩ :=
     ((D.pointsPresentation R[T;T⁻¹]).mulEquiv (A := CommAlgCat.of ℤ R[T;T⁻¹])).surjective g
-  rw [Subgroup.coe_comap, Set.mem_preimage, map_toLaurentSeries_mulEquiv,
-    coe_range_map_laurentSeries, (MulEquiv.injective _).mem_set_image,
-    coe_range_map_toLaurent, (MulEquiv.injective _).mem_set_image,
-    ← HopfAlgebra.comap_range_mapValue_ofPowerSeriesAlg, Subgroup.coe_comap, Set.mem_preimage]
+  -- Both sides are membership of `q` in a range of points of the coordinate algebra.
+  have hl : ιₚ(R) ((D.pointsPresentation R[T;T⁻¹]).mulEquiv (A := CommAlgCat.of ℤ R[T;T⁻¹]) q) ∈
+      ((ι⁺(R)).range : Set (D.points R⸨X⸩)) ↔
+        AlgHom.mapValue (LaurentPolynomial.toLaurentSeriesAlgHom ℤ) q ∈
+          (AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ ℤ) :
+            WithConv (D.coordinateHopfAlgebra →ₐ[ℤ] R⟦X⟧) →* _).range := by
+    rw [map_toLaurentSeries_mulEquiv, coe_range_map_laurentSeries]
+    exact (MulEquiv.injective _).mem_set_image
+  have hr : (D.pointsPresentation R[T;T⁻¹]).mulEquiv (A := CommAlgCat.of ℤ R[T;T⁻¹]) q ∈
+      ((ιₚ⁺(R)).range : Set (D.points R[T;T⁻¹])) ↔ q ∈ (Cocharacter.ofPolyPoint R :
+        WithConv (D.coordinateHopfAlgebra →ₐ[ℤ] Polynomial R) →* _).range := by
+    rw [coe_range_map_toLaurent]
+    exact (MulEquiv.injective _).mem_set_image
+  rw [← HopfAlgebra.comap_range_mapValue_ofPowerSeriesAlg, Subgroup.mem_comap] at hr
+  exact hl.trans hr.symm
 
 /-- **Polynomial and formal double cosets of `t^l` agree on polynomial loops.** For a cocharacter
 `l` of the torus and a commutative ring `R`, a polynomial loop `g ∈ 𝒢(R[t, t⁻¹])` lies in
@@ -197,11 +159,12 @@ theorem map_toLaurentSeries_mem_doubleCoset_torusPoints_iff (l : Fin t.rank → 
         (ιₚ⁺(R)).range (ιₚ⁺(R)).range := by
   obtain ⟨q, rfl⟩ :=
     ((D.pointsPresentation R[T;T⁻¹]).mulEquiv (A := CommAlgCat.of ℤ R[T;T⁻¹])).surjective g
-  rw [map_toLaurentSeries_mulEquiv, coe_range_map_laurentSeries, coe_range_map_toLaurent,
-    ← mulEquiv_pointsHom_torusCocharacter, ← mulEquiv_pointsHom_torusCocharacter,
-    mem_doubleCoset_image_iff (MulEquiv.injective _),
-    mem_doubleCoset_image_iff (MulEquiv.injective _), ← Cocharacter.loopPoint_def,
-    ← Cocharacter.genericPoint_eq_pointsHom]
+  -- Read both double cosets through the representing isomorphisms, which are injective.
+  rw [map_toLaurentSeries_mulEquiv, coe_range_map_laurentSeries, coe_range_map_toLaurent]
+  simp only [← mulEquiv_pointsHom_torusCocharacter]
+  refine (mem_doubleCoset_image_iff (MulEquiv.injective _) _ _ _ _).trans
+    (Iff.trans ?_ (mem_doubleCoset_image_iff (MulEquiv.injective _) _ _ _ _).symm)
+  rw [← Cocharacter.loopPoint_def, ← Cocharacter.genericPoint_eq_pointsHom]
   exact Cocharacter.mapValue_toLaurentSeriesAlgHom_mem_doubleCoset_loopPoint_iff _
 
 end CommRing

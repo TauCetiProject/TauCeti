@@ -157,8 +157,8 @@ theorem exists_congruenceSubgroup_le_positiveLoopStabilizer_loopPoint [Algebra.F
   have hinj : Function.Injective (HahnSeries.ofPowerSeriesAlg ℤ k : R⟦X⟧ →ₐ[k] R⸨X⸩) := by
     rw [HahnSeries.coe_ofPowerSeriesAlg]
     exact HahnSeries.ofPowerSeries_injective
-  rw [mem_positiveLoopStabilizer_iff]
-  refine (AlgHom.mem_mrange_mapValue_iff hinj).mpr ?_
+  rw [mem_positiveLoopStabilizer_iff, MonoidHom.mem_range, ← MonoidHom.mem_mrange,
+    AlgHom.mem_mrange_mapValue_iff hinj]
   suffices h : ⊤ ≤ (HahnSeries.ofPowerSeriesAlg ℤ k : R⟦X⟧ →ₐ[k] R⸨X⸩).range.comap
       (positiveLoopConjInv (loopPoint k l) R g).ofConv from fun x ↦ h (Algebra.mem_top (R := k))
   rw [← hs, Algebra.adjoin_le_iff]

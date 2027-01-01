@@ -7,19 +7,22 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Representability
 public import Mathlib.RingTheory.Smooth.Basic
-import Mathlib.RingTheory.AdicCompletion.Completeness
-import Mathlib.RingTheory.AdicCompletion.RingHom
-import TauCeti.Algebra.Polynomial.Laurent.ConstantCoeff
+import Mathlib.RingTheory.Ideal.Quotient.PowTransition
+import TauCeti.Algebra.MonoidAlgebra.CoeffOne
+import TauCeti.Algebra.Polynomial.Laurent.Scale
+import TauCeti.RingTheory.PowerSeries.Jet.Basic
 
 /-!
 # Lifting points of dynamic unipotent subgroups
 
-Let `λ : 𝔾ₘ → G` be a cocharacter of a formally smooth affine group `G = Spec H` over a commutative
-ring `R`. This file proves that the points of the dynamic unipotent subgroup `U(λ)` lift along
-every surjection `A → B` of commutative `R`-algebras: `U(λ)(A) → U(λ)(B)` is surjective. Formal
-smoothness of `U(λ)` alone gives this only for surjections with nilpotent kernel, and it can fail
-for `G` itself: a unit of `B` need not lift to a unit of `A`. The reason is that `λ` contracts
-`U(λ)` to the identity.
+Let `λ : 𝔾ₘ → G` be a cocharacter of an affine group `G = Spec H` over a commutative ring `R`, and
+suppose that the dynamic unipotent subgroup `U(λ)` is formally smooth. This holds if `G` is formally
+smooth (`BialgHom.formallySmooth_quotient_parabolicDefiningHopfIdeal` and
+`BialgHom.formallySmooth_quotient_unipotentDefiningHopfIdeal`). This file proves that the points of
+`U(λ)` lift along every surjection `A → B` of commutative `R`-algebras: `U(λ)(A) → U(λ)(B)` is
+surjective. The definition of formal smoothness gives this only for surjections with nilpotent
+kernel, and it can fail for smooth groups: a unit of `B` need not lift to a unit of `A`. The reason
+is that `λ` contracts `U(λ)` to the identity.
 
 ## The proof
 
@@ -30,7 +33,7 @@ the conjugation action of `λ` to a multiple of `Xⁿ`. We lift `F` to a homogen
 
 Let `Jⱼ` be the ideal of `A[X]` of the polynomials with coefficients in `I` and divisible by `Xʲ`.
 As `F(0) = 1` lifts to the identity over `A`, the point `F` lifts to `A[X] ⧸ J₁`. Since
-`Jⱼ² ≤ Jⱼ₊₁` for `j ≥ 1`, formal smoothness of `G` lifts a point over `A[X] ⧸ Jⱼ` to
+`Jⱼ² ≤ Jⱼ₊₁` for `j ≥ 1`, formal smoothness of `U(λ)` lifts a point over `A[X] ⧸ Jⱼ` to
 `A[X] ⧸ Jⱼ₊₁`. The constant coefficient of a twist of this lift by `λ` is a homogeneous lift, as in
 the proof that the dynamic parabolic is formally smooth. The resulting points have a limit over
 `A⟦X⟧`, whose values are polynomials because it is homogeneous.
@@ -91,51 +94,27 @@ private theorem ker_reduce_sq (hj : j ≠ 0) :
     Ideal.map_eq_bot_iff_le_ker, Ideal.mk_ker]
   exact jetIdeal_sq_le I j hj
 
-/-- The substitution `X ↦ X T` sends `p` to the Laurent polynomial with coefficients `pₙ Xⁿ`. -/
-private theorem coeff_aeval_C_X_mul_T (p : A[X]) (m : ℤ) :
-    (aeval (LaurentPolynomial.C X * LaurentPolynomial.T 1 : LaurentPolynomial A[X]) p).coeff m =
-      if 0 ≤ m then monomial m.toNat (p.coeff m.toNat) else 0 := by
-  induction p using Polynomial.induction_on' with
-  | add p q hp hq =>
-    simp only [map_add, AddMonoidAlgebra.coeff_add, add_apply, hp, hq]
-    split_ifs <;> simp
-  | monomial n a =>
-    rw [aeval_monomial, mul_pow, LaurentPolynomial.T_pow, ← map_pow, mul_one,
-      IsScalarTower.algebraMap_apply A A[X] (LaurentPolynomial A[X]),
-      ← LaurentPolynomial.C_eq_algebraMap, ← mul_assoc, ← map_mul, LaurentPolynomial.coeff_C_mul_T,
-      Polynomial.algebraMap_eq, C_mul_X_pow_eq_monomial]
-    split_ifs with h1 h2 h2
-    · subst h1
-      simp
-    · omega
-    · rw [coeff_monomial_of_ne _ (by omega), map_zero]
-    · rfl
-
 /-- The coaction `X ↦ X T` of the multiplicative group on `A[X] ⧸ Jⱼ`. -/
 private noncomputable def scale :
     A[X] ⧸ jetIdeal I j →ₐ[R] LaurentPolynomial (A[X] ⧸ jetIdeal I j) :=
   Ideal.Quotient.liftₐ _ ((AddMonoidAlgebra.mapAlgHom ℤ (Ideal.Quotient.mkₐ R (jetIdeal I j))).comp
-    ((aeval (LaurentPolynomial.C X * LaurentPolynomial.T 1 :
-      LaurentPolynomial A[X])).restrictScalars R)) fun p hp ↦ by
+    ((scaleAlgHom A).restrictScalars R)) fun p hp ↦ by
     ext m
-    rw [AlgHom.comp_apply, AddMonoidAlgebra.coeff_mapAlgHom, AlgHom.restrictScalars_apply,
-      coeff_aeval_C_X_mul_T]
+    simp only [AlgHom.comp_apply, AddMonoidAlgebra.coeff_mapAlgHom, AlgHom.restrictScalars_apply,
+      coeff_scaleAlgHom, Ideal.Quotient.mkₐ_eq_mk, AddMonoidAlgebra.coeff_zero, zero_apply]
     split_ifs
-    · rw [Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem.mpr]
-      · rfl
-      · rw [mem_jetIdeal] at hp ⊢
-        refine ⟨fun n hn ↦ ?_, fun n ↦ ?_⟩ <;>
-          rw [coeff_monomial, Finsupp.single_apply] <;> split_ifs with h
-        exacts [hp.1 _ (h ▸ hn), rfl, hp.2 _, I.zero_mem]
-    · simp
+    · rw [Ideal.Quotient.eq_zero_iff_mem, mem_jetIdeal]
+      rw [mem_jetIdeal] at hp
+      refine ⟨fun n hn ↦ ?_, fun n ↦ ?_⟩ <;>
+        rw [coeff_monomial, Finsupp.single_apply] <;> split_ifs with h
+      exacts [hp.1 _ (h ▸ hn), rfl, hp.2 _, I.zero_mem]
+    · exact map_zero _
 
 private theorem coeff_scale_mk (p : A[X]) (m : ℤ) :
     (scale (R := R) I j (Ideal.Quotient.mk _ p)).coeff m =
       if 0 ≤ m then Ideal.Quotient.mk _ (monomial m.toNat (p.coeff m.toNat)) else 0 := by
-  rw [scale, ← Ideal.Quotient.mkₐ_eq_mk R, ← AlgHom.comp_apply, Ideal.Quotient.liftₐ_comp,
-    AlgHom.comp_apply, AddMonoidAlgebra.coeff_mapAlgHom, AlgHom.restrictScalars_apply,
-    coeff_aeval_C_X_mul_T]
-  split_ifs <;> simp
+  rw [scale, ← Ideal.Quotient.mkₐ_eq_mk R, ← AlgHom.comp_apply, Ideal.Quotient.liftₐ_comp]
+  simp [apply_ite (Ideal.Quotient.mk (jetIdeal I j))]
 
 private theorem reduce_coeff_scale (q : A[X] ⧸ jetIdeal I (j + 1)) (m : ℤ) :
     reduce (R := R) I j ((scale (R := R) I (j + 1) q).coeff m) =
@@ -212,24 +191,36 @@ private theorem IsGraded.reduce_coeff_twist {f : H →ₐ[R] A[X] ⧸ jetIdeal I
   split_ifs <;> simp
 
 /-- Graded points lift from `A[X] ⧸ Jⱼ` to `A[X] ⧸ Jⱼ₊₁`. -/
-private theorem IsGraded.exists_lift [Algebra.FormallySmooth R H] (hj : j ≠ 0)
+private theorem IsGraded.exists_lift
+    [Algebra.FormallySmooth R (H ⧸ l.unipotentDefiningHopfIdeal.toIdeal)] (hj : j ≠ 0)
     {f : H →ₐ[R] A[X] ⧸ jetIdeal I j} (hf : IsGraded I j l f) :
     ∃ g : H →ₐ[R] A[X] ⧸ jetIdeal I (j + 1), IsGraded I (j + 1) l g ∧ (reduce I j).comp g = f := by
   have hK := ker_reduce_sq (R := R) I j hj
+  have hnil : IsNilpotent (RingHom.ker
+      (reduce (R := R) I j : A[X] ⧸ jetIdeal I (j + 1) →+* A[X] ⧸ jetIdeal I j)) := ⟨2, hK⟩
   have hsurj : Function.Surjective (reduce (R := R) I j) :=
     Ideal.Quotient.factor_surjective (jetIdeal_succ_le I j)
-  let F := Algebra.FormallySmooth.liftOfSurjective f (reduce I j) hsurj ⟨2, hK⟩
-  have hF : (reduce I j).comp F = f :=
-    Algebra.FormallySmooth.comp_liftOfSurjective f _ hsurj ⟨2, hK⟩
+  -- As `f` is graded, it is a point of `U(l)`, so it lifts to a point `F` by formal smoothness.
+  have hfU : l.unipotentDefiningHopfIdeal.toIdeal ≤ RingHom.ker f.toRingHom := by
+    rw [← ofConv_toConv f, ← l.mem_unipotent_iff_toIdeal_le_ker,
+      mem_unipotent_iff_forall_coeff_conjugationAlgHom, ofConv_toConv]
+    refine ⟨fun h _ hn ↦ hf.neg h hn, fun h ↦ (hf.zero h).trans ?_⟩
+    rw [← Ideal.Quotient.mkₐ_eq_mk R, ← Polynomial.algebraMap_eq,
+      ← IsScalarTower.algebraMap_apply, AlgHom.commutes]
+  let f' := Ideal.Quotient.liftₐ _ f fun _ hx ↦ RingHom.mem_ker.mp (hfU hx)
+  let F := (Algebra.FormallySmooth.liftOfSurjective f' (reduce I j) hsurj hnil).comp
+    (Ideal.Quotient.mkₐ R _)
+  have hF : (reduce I j).comp F = f := by
+    rw [← AlgHom.comp_assoc, Algebra.FormallySmooth.comp_liftOfSurjective,
+      Ideal.Quotient.liftₐ_comp]
   -- The lift `F` need not be graded; the constant coefficient `g` of its twist is.
-  let g := LaurentPolynomial.constantCoeffAlgHom (twist l ((scale I (j + 1)).comp F)) hK
+  let g := (twist l ((scale I (j + 1)).comp F)).coeffZero hK
     fun h n hn ↦ by rw [RingHom.mem_ker, RingHom.coe_coe, hf.reduce_coeff_twist hF, ite_eq_right hn]
   have hg (h : H) (n : ℤ) : g ((conjugationAlgHom l h).coeff n) =
       (scale (R := R) I (j + 1) (F ((conjugationAlgHom l h).coeff n))).coeff n := by
-    rw [LaurentPolynomial.constantCoeffAlgHom_apply, coeff_twist, zero_add, AlgHom.comp_apply]
+    rw [AlgHom.coeffZero_apply, coeff_twist, zero_add, AlgHom.comp_apply]
   have hgf : (reduce I j).comp g = f := AlgHom.ext fun h ↦ by
-    rw [AlgHom.comp_apply, LaurentPolynomial.constantCoeffAlgHom_apply, hf.reduce_coeff_twist hF,
-      ite_eq_left rfl]
+    rw [AlgHom.comp_apply, AlgHom.coeffZero_apply, hf.reduce_coeff_twist hF, ite_eq_left rfl]
   have hnat (h : H) (n : ℕ) : ∃ a : A, g ((conjugationAlgHom l h).coeff n) =
       Ideal.Quotient.mk _ (monomial n a) := by
     obtain ⟨p, hp⟩ := Ideal.Quotient.mk_surjective (F ((conjugationAlgHom l h).coeff n))
@@ -247,20 +238,6 @@ private theorem IsGraded.exists_lift [Algebra.FormallySmooth R H] (hj : j ≠ 0)
 
 variable {B : Type*} [CommRing B] [Algebra R B]
 
-/-- The extension over the origin of the conjugation family of a point of `U(l)` is homogeneous. -/
-private theorem ofConv_extend_coeff_conjugationAlgHom {u : WithConv (H →ₐ[R] B)}
-    (hu : u ∈ unipotent B l) (h : H) (n : ℤ) :
-    (extend B l ⟨u, unipotent_le_parabolic hu⟩).ofConv ((conjugationAlgHom l h).coeff n) =
-      if 0 ≤ n then monomial n.toNat (u.ofConv ((conjugationAlgHom l h).coeff n)) else 0 := by
-  ext m
-  rw [coeff_extend, conjugationCoeff_apply, coeff_conjugationAlgHom_coeff]
-  split_ifs with h1 h2 h2
-  · subst h1
-    simp
-  · omega
-  · rw [coeff_monomial_of_ne _ (by omega), map_zero]
-  · simp
-
 /-- A homomorphism to `A[X] ⧸ J₁` is a compatible pair of homomorphisms to `A` and `B[X]`. -/
 private theorem exists_injective_jetIdeal_one {φ : A →ₐ[R] B} (hI : ∀ a, a ∈ I ↔ φ a = 0) :
     ∃ ι : A[X] ⧸ jetIdeal I 1 →ₐ[R] A × B[X], Function.Injective ι ∧
@@ -268,17 +245,15 @@ private theorem exists_injective_jetIdeal_one {φ : A →ₐ[R] B} (hI : ∀ a, 
   let ψ : A[X] →ₐ[R] A × B[X] := ((aeval (0 : A)).restrictScalars R).prod (mapAlgHom φ)
   have hψ (p : A[X]) : ψ p = (p.coeff 0, mapAlgHom φ p) := by
     simp [ψ, coeff_zero_eq_aeval_zero]
-  have hker (p : A[X]) : p ∈ jetIdeal I 1 ↔ ψ p = 0 := by
-    have hp : mapAlgHom φ p = 0 ↔ ∀ n, φ (p.coeff n) = 0 :=
-      ⟨fun h n ↦ by simpa using congr(($h).coeff n), fun h ↦ by ext n; simpa using h n⟩
-    rw [mem_jetIdeal, hψ, Prod.mk_eq_zero, hp]
+  have hker : jetIdeal I 1 = RingHom.ker (ψ : A[X] →+* A × B[X]) := by
+    ext p
+    have hp : mapAlgHom φ p = 0 ↔ ∀ n, φ (p.coeff n) = 0 := by
+      simp [AddMonoidAlgebra.ext_iff, Finsupp.ext_iff]
+    rw [mem_jetIdeal, RingHom.mem_ker, RingHom.coe_coe, hψ, Prod.mk_eq_zero, hp]
     simp [hI]
-  have hι (p : A[X]) : Ideal.Quotient.liftₐ _ ψ (fun p hp ↦ (hker p).mp hp)
-      (Ideal.Quotient.mk _ p) = ψ p := by
-    rw [← Ideal.Quotient.mkₐ_eq_mk R, ← AlgHom.comp_apply, Ideal.Quotient.liftₐ_comp]
-  refine ⟨_, (injective_iff_map_eq_zero _).mpr fun q hq ↦ ?_, fun p ↦ (hι p).trans (hψ p)⟩
-  obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective q
-  exact Ideal.Quotient.eq_zero_iff_mem.mpr ((hker p).mpr ((hι p).symm.trans hq))
+  rw [hker]
+  exact ⟨Ideal.kerLiftAlg ψ, Ideal.kerLiftAlg_injective ψ,
+    fun p ↦ (Ideal.kerLiftAlg_mk ψ p).trans (hψ p)⟩
 
 /-- The first lift: a graded point over `A[X] ⧸ J₁` that reduces to the extension over the origin
 of the conjugation family of `u`. -/
@@ -289,7 +264,7 @@ private theorem exists_isGraded_one {φ : A →ₐ[R] B} (hφ : Function.Surject
         mapAlgHom φ p = (extend B l ⟨u, unipotent_le_parabolic hu⟩).ofConv h := by
   let F₀ := (extend B l ⟨u, unipotent_le_parabolic hu⟩).ofConv
   have hF₀ (h : H) (n : ℤ) : F₀ ((conjugationAlgHom l h).coeff n) = _ :=
-    ofConv_extend_coeff_conjugationAlgHom hu h n
+    ofConv_extend_coeff_conjugationAlgHom _ h n
   obtain ⟨ι, hι, hιmk⟩ := exists_injective_jetIdeal_one (R := R) hI
   obtain ⟨⟨f⟩, hf⟩ := (AlgHom.mem_mrange_mapValue_iff (H := H) hι
       (f := toConv (((Algebra.ofId R A).comp (Bialgebra.counitAlgHom R H)).prod F₀))).mpr
@@ -315,7 +290,8 @@ private theorem exists_isGraded_one {φ : A →ₐ[R] B} (hφ : Function.Surject
   · exact (congrArg Prod.snd ((hfι h).symm.trans ((congrArg ι hp).trans (hιmk p)))).symm
 
 /-- The tower of graded lifts over the rings `A[X] ⧸ Jⱼ`. -/
-private theorem exists_isGraded_tower [Algebra.FormallySmooth R H] {φ : A →ₐ[R] B}
+private theorem exists_isGraded_tower
+    [Algebra.FormallySmooth R (H ⧸ l.unipotentDefiningHopfIdeal.toIdeal)] {φ : A →ₐ[R] B}
     (hφ : Function.Surjective φ) (hI : ∀ a, a ∈ I ↔ φ a = 0) {u : WithConv (H →ₐ[R] B)}
     (hu : u ∈ unipotent B l) :
     ∃ f : ∀ j, H →ₐ[R] A[X] ⧸ jetIdeal I (j + 1), (∀ j, IsGraded I (j + 1) l (f j)) ∧
@@ -341,44 +317,29 @@ private theorem exists_powerSeries_of_tower {f : ∀ j, H →ₐ[R] A[X] ⧸ jet
     (hf : ∀ j, (reduce I (j + 1)).comp (f (j + 1)) = f j) :
     ∃ G : H →ₐ[R] PowerSeries A, ∀ j n, n < j → ∀ h p, f j h = Ideal.Quotient.mk _ p →
       PowerSeries.coeff n (G h) = p.coeff n := by
-  let 𝔪 : Ideal (PowerSeries A) := Ideal.span {PowerSeries.X}
-  have hmem {j : ℕ} {s : PowerSeries A} : s ∈ 𝔪 ^ j ↔ ∀ n < j, PowerSeries.coeff n s = 0 := by
-    rw [Ideal.span_singleton_pow, Ideal.mem_span_singleton, PowerSeries.X_pow_dvd_iff]
-  let q (j : ℕ) : A[X] ⧸ jetIdeal I (j + 1) →ₐ[R] PowerSeries A ⧸ 𝔪 ^ j :=
-    Ideal.Quotient.liftₐ _ ((Ideal.Quotient.mkₐ R (𝔪 ^ j)).comp
-      ((coeToPowerSeries.algHom (R := A) A).restrictScalars R)) fun p hp ↦ by
-      rw [AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem, hmem]
-      intro n hn
-      simpa [coeToPowerSeries.algHom_apply] using (mem_jetIdeal.mp hp).1 n (by omega)
-  have hq (j : ℕ) (p : A[X]) : q j (Ideal.Quotient.mk _ p) =
-      Ideal.Quotient.mk _ (p : PowerSeries A) := by
-    rw [← Ideal.Quotient.mkₐ_eq_mk R, ← AlgHom.comp_apply, Ideal.Quotient.liftₐ_comp]
-    simp [coeToPowerSeries.algHom_apply]
-  have hcompat {m n : ℕ} (hmn : m ≤ n) :
-      (Ideal.Quotient.factorₐ R (Ideal.pow_le_pow_right hmn)).comp ((q n).comp (f n)) =
-        (q m).comp (f m) := by
-    induction n, hmn using Nat.le_induction with
-    | base => rw [Ideal.Quotient.factorₐ_refl, AlgHom.id_comp]
-    | succ n hmn ih =>
-      rw [← ih]
-      ext h
-      obtain ⟨p, hp⟩ := Ideal.Quotient.mk_surjective (f (n + 1) h)
-      simp only [AlgHom.comp_apply, ← hf n, ← hp, reduce_mk, hq, Ideal.Quotient.factorₐ_apply_mk]
-  refine ⟨IsAdicComplete.liftAlgHom 𝔪 (fun n ↦ (q n).comp (f n)) hcompat, fun j n hn h p hp ↦ ?_⟩
-  have := IsAdicComplete.mk_liftAlgHom 𝔪 (fun n ↦ (q n).comp (f n)) hcompat j h
-  rw [AlgHom.comp_apply, hp, hq, Ideal.Quotient.eq, hmem] at this
-  simpa [sub_eq_zero] using this n hn
+  let π (j : ℕ) : A[X] ⧸ jetIdeal I (j + 1) →ₐ[R] AdjoinRoot (X ^ j : A[X]) :=
+    Ideal.Quotient.liftₐ _ ((AdjoinRoot.mkₐ (X ^ j : A[X])).restrictScalars R) fun p hp ↦ by
+      rw [AlgHom.restrictScalars_apply, AdjoinRoot.coe_mkₐ, AdjoinRoot.mk_eq_zero, X_pow_dvd_iff]
+      exact fun n hn ↦ (mem_jetIdeal.mp hp).1 n (by omega)
+  have hπ (j : ℕ) (p : A[X]) : π j (Ideal.Quotient.mk _ p) = AdjoinRoot.mk _ p := by simp [π]
+  obtain ⟨G, hG⟩ := PowerSeries.exists_algHom_forall_jet_comp_eq (fun j ↦ (π j).comp (f j))
+    fun j ↦ AlgHom.ext fun h ↦ by
+      obtain ⟨p, hp⟩ := Ideal.Quotient.mk_surjective (f (j + 1) h)
+      simp [← hf j, ← hp, reduce_mk, hπ]
+  refine ⟨G, fun j n hn h p hp ↦ PowerSeries.jet_eq_mk_iff.mp ?_ n hn⟩
+  simpa [hp, hπ] using DFunLike.congr_fun (hG j) h
 
 /-- The extension over the origin of the conjugation family of a point of `U(l)(B)` lifts to a
 point over `A[X]` that kills the functions of negative weight and is the counit on those of weight
 zero. -/
-private theorem exists_polynomial_lift [Algebra.FormallySmooth R H] {φ : A →ₐ[R] B}
+private theorem exists_polynomial_lift
+    [Algebra.FormallySmooth R (H ⧸ l.unipotentDefiningHopfIdeal.toIdeal)] {φ : A →ₐ[R] B}
     (hφ : Function.Surjective φ) {u : WithConv (H →ₐ[R] B)} (hu : u ∈ unipotent B l) :
     ∃ P : H →ₐ[R] A[X], (∀ h, ∀ n < 0, P ((conjugationAlgHom l h).coeff n) = 0) ∧
       (∀ h, P ((conjugationAlgHom l h).coeff 0) = C (algebraMap R A (Coalgebra.counit h))) ∧
       (mapAlgHom φ).comp P = (extend B l ⟨u, unipotent_le_parabolic hu⟩).ofConv := by
   obtain ⟨f, hf, hfs, hfu⟩ := exists_isGraded_tower (I := RingHom.ker (φ : A →+* B)) hφ
-    (fun _ ↦ Iff.rfl) hu
+    (fun a ↦ by simp only [RingHom.mem_ker, AlgHom.coe_toRingHom]) hu
   obtain ⟨G, hG⟩ := exists_powerSeries_of_tower hfs
   let c : A[X] →ₐ[R] PowerSeries A := (coeToPowerSeries.algHom (R := A) A).restrictScalars R
   have hc (p : A[X]) : c p = (p : PowerSeries A) := by simp [c, coeToPowerSeries.algHom_apply]
@@ -417,31 +378,33 @@ private theorem exists_polynomial_lift [Algebra.FormallySmooth R H] {φ : A →�
     rw [← hG _ n n.lt_succ_self h p hp.symm, ← hPG, hc, Polynomial.coeff_coe]
   rw [← hfu (n + 1) h p hp.symm, AlgHom.comp_apply, coe_mapAlgHom, coeff_map, coeff_map, hn]
 
-/-- **Points of dynamic unipotent subgroups lift along surjections.** Let `G = Spec H` be a formally
-smooth affine group over `R` with a cocharacter `l`, and let `φ : A → B` be a surjective
-homomorphism of commutative `R`-algebras. Every point of `U(l)(B)` is the image of a point of
-`U(l)(A)`. The kernel of `φ` need not be nilpotent. -/
-theorem exists_mem_unipotent_mapValue_eq [Algebra.FormallySmooth R H]
-    (l : H →ₐc[R] LaurentPolynomial R) {φ : A →ₐ[R] B} (hφ : Function.Surjective φ)
-    {u : WithConv (H →ₐ[R] B)} (hu : u ∈ unipotent B l) :
+/-- **Points of dynamic unipotent subgroups lift along surjections.** Let `G = Spec H` be an affine
+group over `R` with a cocharacter `l` such that `U(l)` is formally smooth, for instance a formally
+smooth group. Let `φ : A → B` be a surjective homomorphism of commutative `R`-algebras. Every point
+of `U(l)(B)` is the image of a point of `U(l)(A)`. The kernel of `φ` need not be nilpotent. -/
+theorem exists_mem_unipotent_mapValue_eq (l : H →ₐc[R] LaurentPolynomial R)
+    [Algebra.FormallySmooth R (H ⧸ l.unipotentDefiningHopfIdeal.toIdeal)]
+    {φ : A →ₐ[R] B} (hφ : Function.Surjective φ) {u : WithConv (H →ₐ[R] B)}
+    (hu : u ∈ unipotent B l) :
     ∃ v ∈ unipotent A l, AlgHom.mapValue φ v = u := by
   obtain ⟨P, hneg, hzero, hP⟩ := exists_polynomial_lift hφ hu
   have hu1 := toConv_aeval_one_comp_extend ⟨u, unipotent_le_parabolic hu⟩
   rw [← hP] at hu1
   let v : WithConv (H →ₐ[R] A) := toConv (((aeval (1 : A)).restrictScalars R).comp P)
   have hv (h : H) : v.ofConv h = (P h).eval 1 := by simp [v, coe_aeval_eq_eval]
-  refine ⟨v, mem_unipotent_iff.mpr ⟨mem_parabolic_iff_forall_coeff_conjugate_eq_zero.mpr
-    fun h n hn ↦ ?_, limit_eq_one_iff_coeff_conjugate.mpr fun h ↦ ?_⟩, ?_⟩
-  · rw [coeff_conjugate, hv, hneg h n hn, eval_zero]
-  · rw [coeff_conjugate, hv, hzero, eval_C]
+  refine ⟨v, mem_unipotent_iff_forall_coeff_conjugationAlgHom.mpr
+    ⟨fun h n hn ↦ ?_, fun h ↦ ?_⟩, ?_⟩
+  · rw [hv, hneg h n hn, eval_zero]
+  · rw [hv, hzero, eval_C]
   · refine Eq.trans ?_ hu1
     rw [AlgHom.mapValue_apply]
     refine WithConv.ext (AlgHom.ext fun h ↦ ?_)
     simp [v, coe_aeval_eq_eval, eval_map, eval₂_at_one]
 
-/-- For a formally smooth affine group `G` and a surjective homomorphism `A → B`, the image of
+/-- If `U(l)` is formally smooth and `A → B` is a surjective homomorphism, then the image of
 `U(l)(A)` in `G(B)` is `U(l)(B)`. -/
-theorem map_mapValue_unipotent_eq [Algebra.FormallySmooth R H] (l : H →ₐc[R] LaurentPolynomial R)
+theorem map_mapValue_unipotent_eq (l : H →ₐc[R] LaurentPolynomial R)
+    [Algebra.FormallySmooth R (H ⧸ l.unipotentDefiningHopfIdeal.toIdeal)]
     {φ : A →ₐ[R] B} (hφ : Function.Surjective φ) :
     (unipotent A l).map (AlgHom.mapValue φ) = unipotent B l :=
   le_antisymm (Subgroup.map_le_iff_le_comap.mpr (unipotent_le_comap φ))

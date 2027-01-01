@@ -10,7 +10,8 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Smooth.CommHopfAlgCat
 public import TauCeti.RingTheory.Smooth.GeometricallyReduced
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.FinitePresentation
-import TauCeti.Algebra.Polynomial.Laurent.ConstantCoeff
+import TauCeti.Algebra.MonoidAlgebra.CoeffOne
+import TauCeti.Algebra.Polynomial.Laurent.Coeff
 
 /-!
 # Smoothness of dynamic parabolic subgroups
@@ -122,13 +123,13 @@ private theorem coeff_mem_of_mapValue_eq_constPoint
   simp [hn]
 
 /-- The constant coefficient of `Ψ` lifts `g₀`. -/
-private theorem mkₐ_comp_constantCoeffAlgHom (hJ : J ^ 2 = ⊥)
+private theorem mkₐ_comp_coeffZero (hJ : J ^ 2 = ⊥)
     (hΨ : AlgHom.mapValue (AddMonoidAlgebra.mapAlgHom ℤ (Ideal.Quotient.mkₐ R J)) Ψ =
       constPoint (C ⧸ J) g₀) :
-    (Ideal.Quotient.mkₐ R J).comp (LaurentPolynomial.constantCoeffAlgHom Ψ.ofConv hJ
+    (Ideal.Quotient.mkₐ R J).comp (Ψ.ofConv.coeffZero hJ
       (coeff_mem_of_mapValue_eq_constPoint hΨ)) = g₀.ofConv := by
   refine AlgHom.ext fun h ↦ ?_
-  rw [AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk, LaurentPolynomial.constantCoeffAlgHom_apply,
+  rw [AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk, AlgHom.coeffZero_apply,
     mk_coeff_of_mapValue_eq_constPoint hΨ]
   simp
 
@@ -169,20 +170,19 @@ instance formallySmooth_quotient_parabolicDefiningHopfIdeal (l : H →ₐc[R] La
     rw [AlgHom.mapValue_apply, ofConv_toConv, hF, ofPolyPoint_apply, ofConv_toConv, hF₀,
       toConv_ofConv]
   -- Its constant coefficient is an algebra map lifting `g₀`.
-  let g := LaurentPolynomial.constantCoeffAlgHom Ψ.ofConv hJ
-    (coeff_mem_of_mapValue_eq_constPoint hΨ)
+  let g := Ψ.ofConv.coeffZero hJ (coeff_mem_of_mapValue_eq_constPoint hΨ)
   -- It vanishes on the negative coefficients of universal conjugation, which generate the
   -- defining ideal of the dynamic parabolic.
   have hgI : (parabolicDefiningHopfIdeal l).toIdeal ≤ RingHom.ker (g : H →+* C) := by
     rw [parabolicDefiningHopfIdeal_toIdeal, Ideal.span_le]
     rintro _ ⟨h, n, hn, rfl⟩
     rw [SetLike.mem_coe, RingHom.mem_ker, RingHom.coe_coe,
-      LaurentPolynomial.constantCoeffAlgHom_apply, twistedPoint_coeff_conjugationAlgHom,
+      AlgHom.coeffZero_apply, twistedPoint_coeff_conjugationAlgHom,
       LaurentPolynomial.coeff_mul_T, zero_sub, neg_neg]
     exact exists_toLaurent_eq_iff.mp ⟨_, rfl⟩ n hn
   refine ⟨Ideal.Quotient.liftₐ _ g fun x hx ↦ RingHom.mem_ker.mp (hgI hx),
     Ideal.Quotient.algHom_ext R ?_⟩
-  rw [AlgHom.comp_assoc, Ideal.Quotient.liftₐ_comp, mkₐ_comp_constantCoeffAlgHom hJ hΨ]
+  rw [AlgHom.comp_assoc, Ideal.Quotient.liftₐ_comp, mkₐ_comp_coeffZero hJ hΨ]
 
 /-- **The dynamic parabolic of a smooth affine group is smooth**, as an instance on the quotient
 algebra. -/

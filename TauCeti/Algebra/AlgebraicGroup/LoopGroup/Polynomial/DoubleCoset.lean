@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Representability
 public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Coweight.Stabilizer
 public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Polynomial.Basic
 public import TauCeti.GroupTheory.DoubleCoset.Map
 import Mathlib.RingTheory.AdicCompletion.Completeness
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IwahoriFactorization.Basic
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.Smooth
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Lifting
 import TauCeti.GroupTheory.DoubleCoset.Identity
 
@@ -73,10 +75,11 @@ namespace TauCeti.Cocharacter
 variable {k : Type u} [CommRing k] {H : Type v} [CommRing H] [HopfAlgebra k H]
   {R : Type w} [CommRing R] [Algebra k R]
 
-/-- **Polynomial approximation in `U(λ)`.** For a formally smooth affine group, every point `v` of
+/-- **Polynomial approximation in `U(λ)`.** If `U(λ)` is formally smooth, every point `v` of
 `U(λ)` over `R⟦t⟧` is a point over `R[t]` times a point congruent to `1` modulo `t ^ N`. -/
-theorem exists_mem_unipotent_mapValue_coeToPowerSeries_mul_eq [Algebra.FormallySmooth k H]
-    (l : H →ₐc[k] k[T;T⁻¹]) {v : WithConv (H →ₐ[k] R⟦X⟧)} (hv : v ∈ unipotent R⟦X⟧ l) (N : ℕ) :
+theorem exists_mem_unipotent_mapValue_coeToPowerSeries_mul_eq (l : H →ₐc[k] k[T;T⁻¹])
+    [Algebra.FormallySmooth k (H ⧸ l.unipotentDefiningHopfIdeal.toIdeal)]
+    {v : WithConv (H →ₐ[k] R⟦X⟧)} (hv : v ∈ unipotent R⟦X⟧ l) (N : ℕ) :
     ∃ p ∈ unipotent (Polynomial R) l,
       ∃ w ∈ congruenceSubgroup k H (Ideal.span {(PowerSeries.X : R⟦X⟧) ^ N}) ⊓ unipotent R⟦X⟧ l,
         AlgHom.mapValue ((Polynomial.coeToPowerSeries.algHom R).restrictScalars k) p * w = v := by
