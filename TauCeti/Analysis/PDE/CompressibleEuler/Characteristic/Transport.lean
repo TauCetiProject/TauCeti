@@ -694,7 +694,7 @@ theorem IsSolution.riccati (hsol : e.IsSolution D U) (h : e.IsSoundNullHypersurf
   -- Differentiate the equations along `u`.
   have hzero : lieDerivWithin ℝ (fun q ↦ e.residualL (U q) (fderivWithin ℝ U D q)) u D p = 0 := by
     rw [lieDerivWithin_congr (h := 0) (fun q hq ↦ by
-        rw [residualL_apply, hsol.residual_eq_zero hq, Pi.zero_apply]) hpD,
+        rw [residualL_apply, hsol.residual_eq_zero hq, Pi.zero_apply]) rfl hpD,
       lieDerivWithin_zero_left, Pi.zero_apply]
   rw [lieDerivWithin_quasilinear h.uniqueDiffOn h.subset_closure_interior
     ((e.contDiffOn_residualL.contDiffAt (e.isOpen_setOf_mem_domain.mem_nhds hm)).differentiableAt

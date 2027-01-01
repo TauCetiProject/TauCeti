@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Calculus.FDeriv.LieDeriv.Within
 public import Mathlib.Analysis.Calculus.TangentCone.Defs
 import Mathlib.Analysis.Calculus.ContDiff.Operations
-import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import TauCeti.Data.ENat.Monoid
 
 /-!
@@ -203,7 +202,7 @@ private theorem iteratedLieDerivWithin_comp_sub_comp_aux {F : Type v} {G : Type 
       rw [ih j (Nat.lt_succ_of_le hj) (hf'.of_le hjk) (hg.of_le (hjk.trans hk₁))
         (hh.of_le (hjk.trans hk₁)) ((hjk.trans hk₁).trans hn) hj₀
         (fun i hi ↦ h₀ i (by omega)), h₀ j (Nat.lt_succ_of_le hj), sub_self, map_zero]
-  rw [iteratedLieDerivWithin_succ', iteratedLieDerivWithin_congr hfirst k hx,
+  rw [iteratedLieDerivWithin_succ', iteratedLieDerivWithin_congr hfirst (eqOn_refl u s) k hx,
     iteratedLieDerivWithin_add (hfg.clm_apply (hLg.sub hLh)) ((hfg.sub hfh).clm_apply hLh)
       hu' hs le_self_add hx,
     iteratedLieDerivWithin_clm_apply_of_vanish hs hfg (hLg.sub hLh) hu' le_self_add
@@ -340,20 +339,7 @@ theorem fderivWithin_congr (hζ : IsTransverseConormal C u ζ) (hC : C ⊆ s)
 
 end IsTransverseConormal
 
-
 /-! ### The commutation rule -/
-
-/-- The commutation of one Lie derivative with `D`, on the region. -/
-private theorem lieDerivWithin_fderivWithin_eqOn (hs : UniqueDiffOn ℝ s)
-    (hsi : s ⊆ closure (interior s)) (hg : ContDiffOn ℝ 2 g s) (hu : DifferentiableOn ℝ u s) :
-    EqOn (lieDerivWithin ℝ (fderivWithin ℝ g s) u s)
-      (fun y ↦ fderivWithin ℝ (lieDerivWithin ℝ g u s) s y -
-        (ContinuousLinearMap.compL ℝ E E F).flip (fderivWithin ℝ u s y) (fderivWithin ℝ g s y)) s :=
-  fun y hy ↦ by
-    simpa only [ContinuousLinearMap.flip_apply, ContinuousLinearMap.compL_apply] using
-      lieDerivWithin_fderivWithin (hs y hy)
-        ((hg.fderivWithin hs (m := 1) (by norm_num)).differentiableOn one_ne_zero y hy) (hu y hy)
-        ((hg y hy).isSymmSndFDerivWithinAt (by simp) hs (hsi hy) hy)
 
 /-- **Transverse derivatives of a derivative.** If `g` vanishes to order `k` on `C`, then
 `L_u^k (D g) = D (L_u^k g) - k (ζ ∘ D u) ⊗ L_u^k g` on `C`. The points of the region `s` are limits
@@ -375,9 +361,7 @@ theorem IsTransverseConormal.iteratedLieDerivWithin_fderivWithin_of_vanish
     have hk₀ : ((k : ℕ∞ω) + 1) ≤ ((k + 1 : ℕ) : ℕ∞ω) := by exact_mod_cast le_rfl
     have hk₁ : (k : ℕ∞ω) ≤ ((k + 1 : ℕ) : ℕ∞ω) := by exact_mod_cast k.le_succ
     have h1 : ((k + 1 : ℕ) : ℕ∞ω) ≠ 0 := by exact_mod_cast k.succ_ne_zero
-    have h2 : (2 : ℕ∞ω) ≤ ((k + 1 + 1 : ℕ) : ℕ∞ω) := by exact_mod_cast (by omega : 2 ≤ k + 1 + 1)
     have hDg := hg.fderivWithin hs hk
-    have hDu := hu.fderivWithin hs hk₀
     have hLg := contDiffOn_lieDerivWithin hg hu hs hk
     -- The transverse derivatives of `D g` at the orders `j ≤ k`.
     have hlow (j : ℕ) (hj : j < k + 1) (y : E) (hy : y ∈ C) :
@@ -392,18 +376,22 @@ theorem IsTransverseConormal.iteratedLieDerivWithin_fderivWithin_of_vanish
         ((contDiffOn_iteratedLieDerivWithin (hg.of_le hjk) hu hs
           (by exact_mod_cast hjk)).differentiableOn one_ne_zero y (hC hy))
     -- Commute one Lie derivative with `D`.
-    have hcomm := lieDerivWithin_fderivWithin_eqOn hs hsi (hg.of_le h2) (hu.differentiableOn h1)
+    have hcomm : EqOn (lieDerivWithin ℝ (fderivWithin ℝ g s) u s)
+        (fun y ↦ fderivWithin ℝ (lieDerivWithin ℝ g u s) s y -
+          (ContinuousLinearMap.compL ℝ E E F).flip (fderivWithin ℝ u s y) (fderivWithin ℝ g s y))
+        s := fun y hy ↦ by
+      simpa only [ContinuousLinearMap.flip_apply, ContinuousLinearMap.compL_apply] using
+        lieDerivWithin_fderivWithin_of_contDiffWithinAt hs (hg y hy)
+          (by rw [minSmoothness_of_isRCLikeNormedField]; exact_mod_cast Nat.le_add_left 2 k)
+          (hu.differentiableOn h1 y hy) (hsi hy) hy
     have hpre : ContDiffOn ℝ k
         (fun y ↦ (ContinuousLinearMap.compL ℝ E E F).flip (fderivWithin ℝ u s y)) s :=
-      ContDiff.comp_contDiffOn (g := (ContinuousLinearMap.compL ℝ E E F).flip)
-        (ContinuousLinearMap.contDiff _) hDu
-    have hDLg := hLg.fderivWithin hs hk₀
-    rw [iteratedLieDerivWithin_succ', iteratedLieDerivWithin_congr hcomm k (hC hx),
-      iteratedLieDerivWithin_sub hDLg (hpre.clm_apply (hDg.of_le hk₁)) (hu.of_le hk₁) hs
-        le_self_add (hC hx),
-      ih k k.lt_succ_self hLg (hu.of_le hk₁) (fun j hj y hy ↦ by
-        rw [← iteratedLieDerivWithin_succ']
-        exact h₀ (j + 1) (by omega) y hy) hx,
+      contDiffOn_const.clm_apply (hu.fderivWithin hs hk₀)
+    rw [iteratedLieDerivWithin_succ', iteratedLieDerivWithin_congr hcomm (eqOn_refl u s) k (hC hx),
+      iteratedLieDerivWithin_sub (hLg.fderivWithin hs hk₀) (hpre.clm_apply (hDg.of_le hk₁))
+        (hu.of_le hk₁) hs le_self_add (hC hx),
+      ih k k.lt_succ_self hLg (hu.of_le hk₁) (fun j hj y hy ↦
+        iteratedLieDerivWithin_succ' ℝ j g u s ▸ h₀ (j + 1) (by omega) y hy) hx,
       iteratedLieDerivWithin_clm_apply_of_vanish hs hpre (hDg.of_le hk₁) hu
         (hk₁.trans le_self_add) (fun j hj ↦ by
           rw [hlow j (by omega) x hx, h₀ (j + 1) (by omega) x hx,

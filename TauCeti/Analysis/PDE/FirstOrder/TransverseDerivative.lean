@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Calculus.FDeriv.LieDeriv.Transverse
 import Mathlib.Analysis.Calculus.ContDiff.Operations
-import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 
 /-!
 # Transverse derivatives of quasilinear first-order operators
@@ -67,8 +66,7 @@ theorem lieDerivWithin_quasilinear (hs : UniqueDiffOn ℝ s) (hsi : s ⊆ closur
   have hUx : DifferentiableWithinAt ℝ U s x := hU.differentiableOn two_ne_zero x hx
   rw [lieDerivWithin_clm_apply (A := fun y ↦ P (U y)) (hs x hx)
       (hP.comp_differentiableWithinAt x hUx) hDU,
-    lieDerivWithin_fderivWithin (hs x hx) hDU hu
-      ((hU x hx).isSymmSndFDerivWithinAt (by simp) hs (hsi hx) hx),
+    lieDerivWithin_fderivWithin_of_contDiffWithinAt hs (hU x hx) (by simp) hu (hsi hx) hx,
     lieDerivWithin_comp (hs x hx) hP hUx]
 
 namespace IsTransverseConormal
@@ -101,7 +99,8 @@ private theorem iteratedLieDerivWithin_quasilinear_sub_eq_add (hs : UniqueDiffOn
   have hPU : ContDiffOn ℝ k (fun y ↦ P (U y)) s := hP.comp (hU.of_le hk₁) hUO
   have hPV : ContDiffOn ℝ k (fun y ↦ P (V y)) s := hP.comp (hV.of_le hk₁) hVO
   rw [iteratedLieDerivWithin_congr
-    (quasilinear_sub_eqOn hs (hU.differentiableOn h1) (hV.differentiableOn h1)) k hx]
+    (quasilinear_sub_eqOn hs (hU.differentiableOn h1) (hV.differentiableOn h1))
+    (eqOn_refl u s) k hx]
   exact iteratedLieDerivWithin_add (hPU.clm_apply ((hV.sub hU).fderivWithin hs hk₀))
     ((hPV.sub hPU).clm_apply (hV.fderivWithin hs hk₀)) hu hs le_self_add hx
 
