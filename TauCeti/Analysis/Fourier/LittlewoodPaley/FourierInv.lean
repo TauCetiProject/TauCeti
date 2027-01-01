@@ -44,6 +44,7 @@ def littlewoodPaleyFourierInv (φ : ContDiffBump (0 : V)) (j : ℤ)
     (f : Lp F 2 (volume : Measure V)) (x : V) : F :=
   𝓕⁻ (fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ) • (𝓕 f : Lp F 2 (volume : Measure V)) ξ) x
 
+/-- Evaluate the continuous Littlewood–Paley block by its defining inverse Fourier integral. -/
 theorem littlewoodPaleyFourierInv_apply (φ : ContDiffBump (0 : V)) (j : ℤ)
     (f : Lp F 2 (volume : Measure V)) (x : V) :
     littlewoodPaleyFourierInv φ j f x =
@@ -60,7 +61,8 @@ theorem integrable_littlewoodPaley_smul_fourier
   memLp_one_iff_integrable.1
     ((φ.memLp_ofReal_littlewoodPaley j 2 (by simp)).smul (r := 1) (Lp.memLp _))
 
-/-- The Littlewood–Paley multiplier agrees almost everywhere with its continuous representative. -/
+/-- The Littlewood–Paley multiplier agrees almost everywhere with its continuous representative.
+The multiplier symbol agrees almost everywhere with `fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ)`. -/
 theorem coeFn_fourierMultiplierCLM_ae_eq_littlewoodPaleyFourierInv
     (φ : ContDiffBump (0 : V)) (j : ℤ)
     {m : Lp ℂ ∞ (volume : Measure V)}
@@ -70,6 +72,7 @@ theorem coeFn_fourierMultiplierCLM_ae_eq_littlewoodPaleyFourierInv
   Lp.coeFn_fourierMultiplierCLM_of_integrable hm
     (ContDiffBump.integrable_littlewoodPaley_smul_fourier φ j f)
 
+/-- The inverse Fourier integral defining a Littlewood–Paley block is continuous. -/
 @[fun_prop]
 theorem continuous_littlewoodPaleyFourierInv (φ : ContDiffBump (0 : V)) (j : ℤ)
     (f : Lp F 2 (volume : Measure V)) :
@@ -114,13 +117,16 @@ theorem littlewoodPaleyFourierInv_smul (φ : ContDiffBump (0 : V)) (j : ℤ) (c 
   exact congrFun (Measure.eq_of_ae_eq hae (continuous_littlewoodPaleyFourierInv φ j _)
     ((continuous_littlewoodPaleyFourierInv φ j f).const_smul c)) x
 
+/-- The continuous Littlewood–Paley block of the zero input vanishes at every point. -/
 @[simp]
 theorem littlewoodPaleyFourierInv_zero (φ : ContDiffBump (0 : V)) (j : ℤ) (x : V) :
     littlewoodPaleyFourierInv φ j (0 : Lp F 2 (volume : Measure V)) x = 0 := by
   simpa using littlewoodPaleyFourierInv_smul φ j 0 (0 : Lp F 2 (volume : Measure V)) x
 
 /-- The continuous Littlewood–Paley block is bounded pointwise by the essential supremum of the
-corresponding Fourier multiplier. -/
+corresponding Fourier multiplier.
+The symbol agrees almost everywhere with `fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ)`.
+The bound is the essential supremum of the extended norm of the multiplier applied to `f`. -/
 theorem eNorm_littlewoodPaleyFourierInv_le_eLpNorm_top (φ : ContDiffBump (0 : V)) (j : ℤ)
     {m : Lp ℂ ∞ (volume : Measure V)}
     (hm : m =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ))
@@ -139,6 +145,7 @@ def littlewoodPaleyBesovSup (φ : ContDiffBump (0 : V))
     (((2 : ℝ) ^ j) ^ (-(((Module.finrank ℝ V : ℝ) - 2) / 2)) *
       ‖littlewoodPaleyFourierInv φ j f x‖)
 
+/-- Unfold the Besov supremum as the extended supremum of the weighted pointwise block norms. -/
 theorem littlewoodPaleyBesovSup_def (φ : ContDiffBump (0 : V))
     (f : Lp F 2 (volume : Measure V)) :
     littlewoodPaleyBesovSup φ f =

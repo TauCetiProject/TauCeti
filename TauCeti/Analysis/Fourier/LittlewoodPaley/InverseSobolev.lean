@@ -11,7 +11,7 @@ import TauCeti.Analysis.SpecificLimits.DyadicSum
 import TauCeti.Basic.ENNReal.Real
 import TauCeti.Analysis.Fourier.Bernstein
 import TauCeti.Analysis.Fourier.LittlewoodPaley.HomogeneousSobolev
-import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 
 /-!
 # The refined and inverse Sobolev inequalities
@@ -52,7 +52,8 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
   [MeasurableSpace V] [BorelSpace V]
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F]
 
-/-- The Besov supremum is controlled by the homogeneous Sobolev seminorm of order one. -/
+/-- The Besov supremum is controlled by the homogeneous Sobolev seminorm of order one.
+The constant depends on the bump `φ` and is uniform in Hilbert-valued `L²` inputs. -/
 theorem _root_.ContDiffBump.exists_littlewoodPaleyBesovSup_le_mul_eHomogeneousSobolevNorm
     (φ : ContDiffBump (0 : V)) :
     ∃ C : ℝ≥0, ∀ f : Lp F 2 (volume : Measure V),
@@ -71,15 +72,11 @@ theorem _root_.ContDiffBump.exists_littlewoodPaleyBesovSup_le_mul_eHomogeneousSo
   have hB := hCB j (m j) (hm j) f
   have hS : ENNReal.ofReal (((2 : ℝ) ^ j) ^ (1 : ℝ)) * ‖P‖ₑ ≤
       CS * Lp.eHomogeneousSobolevNorm f 1 := by
-    calc ENNReal.ofReal (((2 : ℝ) ^ j) ^ (1 : ℝ)) * ‖P‖ₑ
-        = ((ENNReal.ofReal (((2 : ℝ) ^ j) ^ (1 : ℝ)) * ‖P‖ₑ) ^ 2) ^ (2⁻¹ : ℝ) :=
-          (ENNReal.pow_rpow_inv_natCast (n := 2) (by norm_num) _).symm
-      _ ≤ (∑' i : ℤ, (ENNReal.ofReal (((2 : ℝ) ^ i) ^ (1 : ℝ)) *
-            ‖Lp.fourierMultiplierCLM F (m i) f‖ₑ) ^ 2) ^ (2⁻¹ : ℝ) :=
-          ENNReal.rpow_le_rpow (le_tsum (f := fun i : ℤ ↦
-            (ENNReal.ofReal (((2 : ℝ) ^ i) ^ (1 : ℝ)) *
-              ‖Lp.fourierMultiplierCLM F (m i) f‖ₑ) ^ 2) j) (by norm_num)
-      _ ≤ CS * Lp.eHomogeneousSobolevNorm f 1 := hCS m hm f
+    have hterm := ENNReal.rpow_le_rpow_tsum_rpow_div
+      (fun i : ℤ ↦ ENNReal.ofReal (((2 : ℝ) ^ i) ^ (1 : ℝ)) *
+        ‖Lp.fourierMultiplierCLM F (m i) f‖ₑ) j (p := 1) (r := 2) (by norm_num) (by norm_num)
+    exact (by simpa only [ENNReal.rpow_one, ENNReal.rpow_two, one_div, P] using hterm :
+      _ ≤ _).trans (hCS m hm f)
   have hexp : (2 : ℝ≥0∞).toReal⁻¹ - (∞ : ℝ≥0∞).toReal⁻¹ = (1 / 2 : ℝ) := by norm_num
   rw [hexp] at hB
   have hexp' : d * (1 / 2 : ℝ) + -((d - 2) / 2) = 1 := by ring
@@ -130,10 +127,8 @@ private theorem rpow_le_of_div_sq_le {d : ℝ} (hd : 3 ≤ d) {S T K B : ℝ≥0
   have hθ0 : 0 < θ := div_pos (by linarith) hdm
   have hB2 : B ^ 2 ≠ 0 := pow_ne_zero _ hB0
   have hB2t : B ^ 2 ≠ ∞ := ENNReal.pow_ne_top hBt
-  have hpow := ENNReal.rpow_le_rpow h hθ0.le
-  rw [ENNReal.mul_rpow_of_nonneg _ _ hθ0.le, ← ENNReal.rpow_mul,
-    inv_mul_cancel₀ hθ0.ne', ENNReal.rpow_one,
-    ENNReal.div_rpow_of_nonneg _ _ hθ0.le] at hpow
+  have hpow := ENNReal.rpow_one_div_le_rpow_one_div_mul_of_le_mul_rpow (inv_pos.2 hθ0) h
+  simp only [one_div, inv_inv, ENNReal.div_rpow_of_nonneg _ _ hθ0.le] at hpow
   have hpowB0 : (B ^ 2) ^ θ ≠ 0 := by
     rw [Ne, ENNReal.rpow_eq_zero_iff]
     simp [hB2, hB2t]
@@ -156,22 +151,6 @@ private theorem rpow_le_of_div_sq_le {d : ℝ} (hd : 3 ≤ d) {S T K B : ℝ≥0
         ac_rfl
     _ = K ^ θ * B ^ (4 / (d - 2)) * T := by rw [hexp]
 
-private theorem tsum_two_rpow_mul_div_mul_two_rpow (β γ : ℝ) (u : ℤ → ℝ≥0∞) (B : ℝ≥0∞) :
-    (∑' j : ℤ, ((2 : ℝ≥0∞) ^ ((j : ℝ) * (-β)) * u j / B ^ 2) *
-      (2 : ℝ≥0∞) ^ ((j : ℝ) * γ)) =
-      (∑' j : ℤ, (2 : ℝ≥0∞) ^ ((j : ℝ) * (-β + γ)) * u j) / B ^ 2 := by
-  simp only [div_eq_mul_inv]
-  rw [← ENNReal.tsum_mul_right]
-  congr 1
-  funext j
-  rw [mul_add, ENNReal.rpow_add _ _ (by norm_num) (by norm_num)]
-  ac_rfl
-
-private theorem tsum_eq_zero_of_forall_two_rpow_mul_eq_zero {β : ℝ} {u : ℤ → ℝ≥0∞}
-    (h : ∀ j : ℤ, (2 : ℝ≥0∞) ^ ((j : ℝ) * (-β)) * u j = 0) : ∑' j, u j = 0 := by
-  refine tsum_eq_zero_iff.2 fun j ↦ (mul_eq_zero.1 (h j)).resolve_left ?_
-  exact (ENNReal.rpow_pos (by norm_num) (by norm_num)).ne'
-
 private theorem tsum_weighted_sq_littlewoodPaleyFourierInv_le
     (hd : 3 ≤ Module.finrank ℝ V) (φ : ContDiffBump (0 : V))
     (f : Lp F 2 (volume : Measure V))
@@ -179,8 +158,7 @@ private theorem tsum_weighted_sq_littlewoodPaleyFourierInv_le
     let d : ℝ := Module.finrank ℝ V
     let B := littlewoodPaleyBesovSup φ f
     (∑' j : ℤ, ‖littlewoodPaleyFourierInv φ j f x‖ₑ ^ 2) ^ (d / (d - 2)) ≤
-      ((1 - (2 : ℝ≥0∞) ^ (-(d - 2)))⁻¹ +
-        (2 : ℝ≥0∞) ^ ((d - 2) * (d / (d - 2) - 1))) ^ (d / (d - 2)) *
+      ((1 - (2 : ℝ≥0∞) ^ (-(d - 2)))⁻¹ + 1) ^ (d / (d - 2)) *
         B ^ (4 / (d - 2)) *
           ∑' j : ℤ, (2 : ℝ≥0∞) ^ ((j : ℝ) * 2) *
             ‖littlewoodPaleyFourierInv φ j f x‖ₑ ^ 2 := by
@@ -191,14 +169,15 @@ private theorem tsum_weighted_sq_littlewoodPaleyFourierInv_le
   set θ : ℝ := d / (d - 2) with hθdef
   have hθ1 : 1 ≤ θ := by rw [hθdef, le_div_iff₀ hdm]; linarith
   have hθ0 : 0 < θ := lt_of_lt_of_le zero_lt_one hθ1
-  set K : ℝ≥0∞ := (1 - (2 : ℝ≥0∞) ^ (-β))⁻¹ + (2 : ℝ≥0∞) ^ (β * (θ - 1))
+  set K : ℝ≥0∞ := (1 - (2 : ℝ≥0∞) ^ (-β))⁻¹ + 1
   set S : ℝ≥0∞ := ∑' j : ℤ, ‖littlewoodPaleyFourierInv φ j f x‖ₑ ^ 2
   set T : ℝ≥0∞ := ∑' j : ℤ, (2 : ℝ≥0∞) ^ ((j : ℝ) * 2) *
     ‖littlewoodPaleyFourierInv φ j f x‖ₑ ^ 2
   have hsq := fun j ↦ two_rpow_mul_eNorm_littlewoodPaleyFourierInv_sq_le φ f j x
   by_cases hB0 : B = 0
-  · have hS0 : S = 0 := tsum_eq_zero_of_forall_two_rpow_mul_eq_zero (β := β)
-      (u := fun j ↦ ‖littlewoodPaleyFourierInv φ j f x‖ₑ ^ 2) (fun (j : ℤ) ↦ by
+  · have hS0 : S = 0 := (ENNReal.tsum_mul_two_rpow_eq_zero_iff (-β) _).1
+      (tsum_eq_zero_iff.2 fun j ↦ by
+        rw [mul_comm]
         have h : (2 : ℝ≥0∞) ^ ((j : ℝ) * (-β)) *
             ‖littlewoodPaleyFourierInv φ j f x‖ₑ ^ 2 ≤ B ^ 2 := hsq j
         exact le_antisymm (by simpa [hB0] using h) zero_le)
@@ -213,13 +192,13 @@ private theorem tsum_weighted_sq_littlewoodPaleyFourierInv_le
     simpa only [a, ENNReal.div_le_iff hB2 hB2t, one_mul] using hsq j
   have hsum1 : (∑' j : ℤ, a j * (2 : ℝ≥0∞) ^ ((j : ℝ) * β)) = S / B ^ 2 := by
     dsimp only [a, S]
-    rw [tsum_two_rpow_mul_div_mul_two_rpow]
+    rw [ENNReal.tsum_two_rpow_mul_div_mul_two_rpow]
     simp
   have hsum2 : (∑' j : ℤ, a j * (2 : ℝ≥0∞) ^ ((j : ℝ) * (β * θ))) = T / B ^ 2 := by
     dsimp only [a, T]
-    rw [tsum_two_rpow_mul_div_mul_two_rpow]
+    rw [ENNReal.tsum_two_rpow_mul_div_mul_two_rpow]
     rw [show -β + β * θ = 2 by rw [hβdef, hθdef, mul_div_cancel₀ _ hdm.ne']; ring]
-  have hseq := ENNReal.tsum_mul_two_rpow_le (β := β) (θ := θ) hdm hθ1 a ha
+  have hseq := ENNReal.tsum_mul_two_rpow_le (β := β) (θ := θ) hθ1 a ha
   rw [hsum1, hsum2] at hseq
   exact rpow_le_of_div_sq_le hd' hB0 hB hseq
 
@@ -274,9 +253,8 @@ private theorem lintegral_tsum_sq_littlewoodPaleyFourierInv_le_of_ne_top
     ContDiffBump.exists_littlewoodPaleyBesovSup_le_mul_eHomogeneousSobolevNorm (F := F) φ
   obtain ⟨CS, hCS⟩ :=
     exists_tsum_lintegral_two_rpow_mul_littlewoodPaleyFourierInv_sq_le (F := F) φ
-  set K : ℝ≥0∞ := (1 - (2 : ℝ≥0∞) ^ (-(d - 2)))⁻¹ +
-    (2 : ℝ≥0∞) ^ ((d - 2) * (d / (d - 2) - 1))
-  have hKt : K ≠ ∞ := ENNReal.inv_one_sub_two_rpow_add_two_rpow_ne_top hdm
+  set K : ℝ≥0∞ := (1 - (2 : ℝ≥0∞) ^ (-(d - 2)))⁻¹ + 1
+  have hKt : K ≠ ∞ := ENNReal.inv_one_sub_two_rpow_add_one_ne_top_iff.2 hdm
   have hθ0 : 0 < d / (d - 2) := div_pos (by linarith) hdm
   have hKθ : K ^ (d / (d - 2)) ≠ ∞ :=
     ENNReal.rpow_ne_top_of_nonneg hθ0.le hKt
@@ -403,7 +381,9 @@ private theorem exists_eLpNorm_le_mul_lintegral_tsum_sq_littlewoodPaleyFourierIn
 
 /-- **The refined Sobolev inequality.** In dimension d ≥ 3, the critical Lebesgue norm is bounded
 by a geometric interpolation between the homogeneous Sobolev seminorm and the supremum of the
-weighted continuous Littlewood–Paley blocks. -/
+weighted continuous Littlewood–Paley blocks.
+For a fixed bump `φ`, the constant is uniform in the Hilbert-valued `L²` input.
+The critical exponent is `2 * d / (d - 2)`. -/
 theorem exists_eLpNorm_le_mul_rpow_mul_littlewoodPaleyBesovSup_rpow (hd : 3 ≤ Module.finrank ℝ V)
     (φ : ContDiffBump (0 : V)) :
     ∃ C : ℝ≥0, ∀ f : Lp F 2 (volume : Measure V),
@@ -495,7 +475,9 @@ private theorem rpow_div_two_le_of_le_mul_rpow_mul_rpow {d C A ε b : ℝ}
 /-- **The inverse Sobolev inequality, obtained from Gérard–Meyer–Oru, Théorème 2.**
 In dimension d ≥ 3, if a function has homogeneous Sobolev seminorm at most A and critical
 Lebesgue norm at least ε > 0, then some weighted continuous Littlewood–Paley block
-is at least c A (ε / A) ^ (d / 2) at some point. -/
+is at least c A (ε / A) ^ (d / 2) at some point.
+The positive constant depends on the bump `φ` and is uniform in the Hilbert-valued `L²`
+input and in `A` and `ε`; the critical exponent is `2 * d / (d - 2)`. -/
 theorem exists_mul_rpow_le_rpow_mul_norm_littlewoodPaleyFourierInv
     (hd : 3 ≤ Module.finrank ℝ V) (φ : ContDiffBump (0 : V)) :
     ∃ c : ℝ, 0 < c ∧ ∀ (f : Lp F 2 (volume : Measure V)) (A ε : ℝ),
