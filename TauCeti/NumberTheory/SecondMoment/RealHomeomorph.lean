@@ -212,27 +212,16 @@ theorem realHomeomorph_ratEquiv_mul (Φ : CMType E)
   rw [coe_ratEquiv, FramedHermitianSpace.infinitePart_rationalEmbedding]
   funext v
   ext : 1
-  have hcomp : (Φ.unitaryAt v ε (V.infiniteRationalEmbedding
-      (MulEquiv.subgroupCongr (congrArg unitaryGroupOf hJ.symm) γ)) :
-      GL (BesselIndex ϱ κ) ℂ) =
-      (GeneralLinearGroup.map (Φ.infiniteAdeleToComplex v) V.frame.1)⁻¹ *
-        GeneralLinearGroup.map (Φ.embedding v) (γ : GL (BesselIndex ϱ κ) E) *
-        GeneralLinearGroup.map (Φ.infiniteAdeleToComplex v) V.frame.1 := by
-    apply Units.ext
-    rw [Φ.coe_unitaryAt]
-    simp only [FramedHermitianSpace.coe_infiniteRationalEmbedding, Units.val_mul, Matrix.map_mul]
-    congr 1
-    congr 1
-    exact Matrix.ext fun i j ↦ by simp [Φ.infiniteAdeleToComplex_algebraMap]
   simp only [Pi.mul_apply, Subgroup.coe_mul, coe_realHomeomorph_apply, S.coe_ratToInf_apply,
-    map_mul, hcomp, mul_assoc, mul_inv_cancel_left]
+    map_mul, V.unitaryAt_infiniteRationalEmbedding, MulEquiv.subgroupCongr_apply,
+    mul_assoc, mul_inv_cancel_left]
 
 /-! ### Measure preservation and convolution of the global Bessel function -/
 
 /-- `realHomeomorph` preserves product Haar measures: if `ν` on `G_∞(ε)` is carried by
-`Φ.placeEquiv ε` to `Measure.pi (fun _ ↦ μU)`, and `(unitaryGroupOf.frameEquiv hp).symm` carries
-`μU` to a left-invariant measure `μG₁` on `G₁`, then `realHomeomorph` carries `ν` to
-`Measure.pi (fun _ ↦ μG₁)`. -/
+`Φ.placeEquiv ε` to `Measure.pi μU`, and at each infinite place `v` the map
+`(unitaryGroupOf.frameEquiv hp).symm` carries `μU v` to a left-invariant measure `μG₁ v` on `G₁`,
+then `realHomeomorph` carries `ν` to `Measure.pi μG₁`. -/
 theorem measurePreserving_realHomeomorph (Φ : CMType E)
     (hJ : V.gram = splitGram ϱ (middleGram (κ := κ) (S.N : E)))
     {p : GL (BesselIndex ϱ κ) ℂ}
@@ -241,21 +230,20 @@ theorem measurePreserving_realHomeomorph (Φ : CMType E)
       diagonal fun i ↦ ((ε i : ℤ) : ℂ))
     [MeasurableSpace (infiniteAdelicUnitaryGroup E ε)]
     [MeasurableSpace (unitaryGroupOf (diagonal fun i ↦ ((ε i : ℤ) : ℂ)))]
-    [BorelSpace (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ))))]
+    [MeasurableMul (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ))))]
     {ν : Measure (infiniteAdelicUnitaryGroup E ε)}
-    {μU : Measure (unitaryGroupOf (diagonal fun i ↦ ((ε i : ℤ) : ℂ)))}
-    {μG₁ : Measure (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ))))}
-    [SigmaFinite μG₁] [μG₁.IsMulLeftInvariant]
-    (hν : MeasurePreserving (Φ.placeEquiv ε) ν (Measure.pi fun _ : InfinitePlace E ↦ μU))
-    (hframe : MeasurePreserving (unitaryGroupOf.frameEquiv hp).symm μU μG₁) :
-    MeasurePreserving (S.realHomeomorph V Φ hJ hp) ν
-      (Measure.pi fun _ : InfinitePlace E ↦ μG₁) := by
+    {μU : InfinitePlace E → Measure (unitaryGroupOf (diagonal fun i ↦ ((ε i : ℤ) : ℂ)))}
+    {μG₁ : InfinitePlace E →
+      Measure (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ))))}
+    [∀ v, SigmaFinite (μG₁ v)] [∀ v, (μG₁ v).IsMulLeftInvariant]
+    (hν : MeasurePreserving (Φ.placeEquiv ε) ν (Measure.pi μU))
+    (hframe : ∀ v, MeasurePreserving (unitaryGroupOf.frameEquiv hp).symm (μU v) (μG₁ v)) :
+    MeasurePreserving (S.realHomeomorph V Φ hJ hp) ν (Measure.pi μG₁) := by
   have hpi : MeasurePreserving
       (fun f : InfinitePlace E → unitaryGroupOf (diagonal fun i ↦ ((ε i : ℤ) : ℂ)) ↦
         fun v ↦ S.realFrameShift V Φ hJ hp v * (unitaryGroupOf.frameEquiv hp).symm (f v))
-      (Measure.pi fun _ : InfinitePlace E ↦ μU)
-      (Measure.pi fun _ : InfinitePlace E ↦ μG₁) :=
-    measurePreserving_pi _ _ fun v ↦ (measurePreserving_mul_left μG₁ _).comp hframe
+      (Measure.pi μU) (Measure.pi μG₁) :=
+    measurePreserving_pi _ _ fun v ↦ (measurePreserving_mul_left (μG₁ v) _).comp (hframe v)
   have hfun : (S.realHomeomorph V Φ hJ hp : infiniteAdelicUnitaryGroup E ε → _) =
       (fun f : InfinitePlace E → unitaryGroupOf (diagonal fun i ↦ ((ε i : ℤ) : ℂ)) ↦
         fun v ↦ S.realFrameShift V Φ hJ hp v * (unitaryGroupOf.frameEquiv hp).symm (f v)) ∘
@@ -267,9 +255,10 @@ theorem measurePreserving_realHomeomorph (Φ : CMType E)
   exact hpi.comp hν
 
 /-- **Right convolution of the global Bessel function with a product kernel.** If `ν` on `G_∞(ε)`
-is carried by `Φ.placeEquiv ε` to `Measure.pi (fun _ ↦ μU)`, and at each infinite place `v` right
-convolution against a local kernel `k v` fixes `(S.besselSystem v).full`, then right convolution
-against `z ↦ ∏ v, k v (Φ.unitaryAt v ε z)` fixes `S.besselFn (S.realHomeomorph V Φ hJ hp ·) i`. -/
+is carried by `Φ.placeEquiv ε` to `Measure.pi μU`, and at each infinite place `v` right
+convolution against a local kernel `k v` with respect to `μU v` fixes `(S.besselSystem v).full`,
+then right convolution against `z ↦ ∏ v, k v (Φ.unitaryAt v ε z)` fixes
+`S.besselFn (S.realHomeomorph V Φ hJ hp ·) i`. -/
 theorem integral_prod_mul_besselFn (Φ : CMType E)
     (hJ : V.gram = splitGram ϱ (middleGram (κ := κ) (S.N : E)))
     {p : GL (BesselIndex ϱ κ) ℂ}
@@ -281,12 +270,12 @@ theorem integral_prod_mul_besselFn (Φ : CMType E)
     [MeasurableSpace (unitaryGroupOf (diagonal fun i ↦ ((ε i : ℤ) : ℂ)))]
     [BorelSpace (unitaryGroupOf (diagonal fun i ↦ ((ε i : ℤ) : ℂ)))]
     {ν : Measure (infiniteAdelicUnitaryGroup E ε)}
-    {μU : Measure (unitaryGroupOf (diagonal fun i ↦ ((ε i : ℤ) : ℂ)))}
-    [SigmaFinite μU]
-    (hν : MeasurePreserving (Φ.placeEquiv ε) ν (Measure.pi fun _ : InfinitePlace E ↦ μU))
+    {μU : InfinitePlace E → Measure (unitaryGroupOf (diagonal fun i ↦ ((ε i : ℤ) : ℂ)))}
+    [∀ v, SigmaFinite (μU v)]
+    (hν : MeasurePreserving (Φ.placeEquiv ε) ν (Measure.pi μU))
     (k : InfinitePlace E → unitaryGroupOf (diagonal fun i ↦ ((ε i : ℤ) : ℂ)) → ℂ)
     (hk : ∀ v y i,
-      ∫ z, k v z * (S.besselSystem v).full (y * (unitaryGroupOf.frameEquiv hp).symm z) i ∂μU =
+      ∫ z, k v z * (S.besselSystem v).full (y * (unitaryGroupOf.frameEquiv hp).symm z) i ∂(μU v) =
         (S.besselSystem v).full y i)
     (x : infiniteAdelicUnitaryGroup E ε) (i : S.BesselCoord) :
     ∫ z, (∏ v, k v (Φ.unitaryAt v ε z)) *
@@ -303,54 +292,10 @@ theorem integral_prod_mul_besselFn (Φ : CMType E)
       Finset.prod_mul_distrib]
   rw [hfn, hν.integral_comp (Φ.placeEquiv ε).toHomeomorph.measurableEmbedding
       (fun y ↦ ∏ v, F v (y v)),
-    integral_fintype_prod_eq_prod (μ := fun _ : InfinitePlace E ↦ μU) F, besselFn_apply]
+    integral_fintype_prod_eq_prod (μ := μU) F, besselFn_apply]
   exact Finset.prod_congr rfl fun v _ ↦ hk v (S.realHomeomorph V Φ hJ hp x v) (i v)
 
 /-! ### Compatibility with the graded Levi section -/
-
-/-- At an infinite place `v`, conjugating the `Φ`-component of `V.besselLeviSection Y a` by the
-archimedean frame yields `splitInclusion ϱ S.N` of the `v`-component of `a`. -/
-private theorem conj_frameInfAt_besselLeviSection (Φ : CMType E) {c : E}
-    (Y : V.gram.Grading κ (2 * ϱ + 1) (S.N : E) c)
-    (hY : Y.indexEquiv = (gradedSplitEquiv κ ϱ).symm)
-    (a : adelicUnitaryGroup E (1 : κ → ℤˣ)) (v : InfinitePlace E) :
-    GeneralLinearGroup.map (Φ.infiniteAdeleToComplex v) V.frame.1 *
-        (Φ.unitaryAt v ε (adelicUnitaryGroup.infinitePart E ε (V.besselLeviSection Y a)) :
-          GL (BesselIndex ϱ κ) ℂ) *
-        (GeneralLinearGroup.map (Φ.infiniteAdeleToComplex v) V.frame.1)⁻¹ =
-      (splitInclusion ϱ (S.N : ℂ)
-        (unitaryEquivOfEq (by simp [diagonal_one, unitaryGroupOf_one])
-          (Φ.unitaryAt v 1 (adelicUnitaryGroup.infinitePart E 1 a))) :
-        GL (BesselIndex ϱ κ) ℂ) := by
-  -- The split-form coordinates of the Levi section over `E_∞`, as matrices.
-  have h := congrArg (fun u : unitaryGroupOf _ ↦ u.val.val)
-    (V.infiniteSplitCoords_besselLeviSection Y a)
-  simp only [V.infiniteSplitCoords_apply, Matrix.Grading.coe_unitaryGroupEquiv_symm,
-    splitGramGrading_indexEquiv, V.coe_infiniteGradedCoords, hY, submatrix_submatrix,
-    Equiv.symm_comp_self, submatrix_id_id, coe_splitInclusion, coe_unitaryEquivOfEq] at h
-  -- Read them in `ℂ` through `Φ`.
-  apply Units.ext
-  have h' := congrArg (Matrix.map · (Φ.infiniteAdeleToComplex v)) h
-  simp only [fromBlocks_map, Matrix.map_zero _ (map_zero _),
-    Matrix.map_one _ (map_zero _) (map_one _), ← adelicUnitaryGroup.coe_infinitePart,
-    Units.val_mul, Matrix.map_mul] at h'
-  rw [← map_inv]
-  simp only [Units.val_mul, GeneralLinearGroup.val_map_apply, Φ.coe_unitaryAt, coe_splitInclusion,
-    coe_unitaryEquivOfEq]
-  exact h'
-
-/-- The rescaling `S.basisScaleGL Φ v` fixes the `κ`-block, so it conjugates `splitInclusion ϱ S.N`
-to `splitInclusion ϱ 1`. -/
-private theorem basisScaleGL_conj_splitInclusion (Φ : CMType E) (v : InfinitePlace E)
-    (h : unitaryGroup κ ℂ) :
-    (S.basisScaleGL Φ v)⁻¹ * (splitInclusion ϱ (S.N : ℂ) h : GL (BesselIndex ϱ κ) ℂ) *
-        S.basisScaleGL Φ v =
-      (splitInclusion ϱ (1 : ℂ) h : GL (BesselIndex ϱ κ) ℂ) := by
-  rw [mul_assoc, inv_mul_eq_iff_eq_mul]
-  apply Units.ext
-  rw [Units.val_mul, Units.val_mul, coe_splitInclusion, coe_splitInclusion, S.coe_basisScaleGL]
-  -- After `simp`, only the isotropic blocks remain, where both sides vanish unless `i = j`.
-  ext (i | (i | ⟨⟩) | i) (j | (j | ⟨⟩) | j) <;> simp [Matrix.one_apply] <;> grind
 
 /-- For a standardly indexed grading `Y` of `V` (`Y.indexEquiv = (gradedSplitEquiv κ ϱ).symm`),
 left translation by the infinite part of the Levi section `V.besselLeviSection Y a` acts on
@@ -371,9 +316,10 @@ theorem realHomeomorph_besselLeviSection_mul (Φ : CMType E) {c : E}
           (unitaryEquivOfEq (by simp [diagonal_one, unitaryGroupOf_one])
             (Φ.unitaryAt v 1 (adelicUnitaryGroup.infinitePart E 1 a))) *
         S.realHomeomorph V Φ (Y.eq_splitGram hY) hp g v := by
+  have hlevi := V.frameInfAt_mul_unitaryAt_besselLeviSection_mul_inv Y hY Φ a v
+  rw [map_natCast] at hlevi
   apply Subtype.ext
-  rw [Subgroup.coe_mul, ← S.basisScaleGL_conj_splitInclusion Φ v,
-    ← S.conj_frameInfAt_besselLeviSection V Φ Y hY a v]
+  rw [Subgroup.coe_mul, ← S.inv_basisScaleGL_mul_splitInclusion_mul Φ v, ← hlevi]
   simp only [coe_realHomeomorph_apply, map_mul, Subgroup.coe_mul, mul_assoc,
     mul_inv_cancel_left, inv_mul_cancel_left]
 
