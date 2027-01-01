@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.CartanInvolution.AdjointGroup
 public import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Regular
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
+import TauCeti.Topology.Algebra.Module.Finite
 
 /-!
 # Conjugacy of maximal abelian subspaces of `𝔭`
@@ -29,12 +30,16 @@ The proof is the nearest-point argument on a compact orbit. The group `K_θ` is 
 `X ∈ 𝔨` and `s ∈ ℝ`. For `H ∈ 𝔭`, let `u ∈ K_θ` maximize `B_θ(H, u Y)`, where
 `B_θ(x, y) = -B(x, θ y)`. Then `s ↦ B_θ(H, exp (s ad X) (u Y))` is maximal at `s = 0`, so
 `B([X, u Y], H) = 0` for every `X ∈ 𝔨`. So `u Y` commutes with `H`
-(`LieEquiv.IsCartanInvolution.lie_eq_zero_of_forall_killingForm_lie_eq_zero`: taking
+(`LieEquiv.IsCartanInvolution.lie_eq_zero_of_killingForm_lie_lie_eq_zero`: taking
 `X = [u Y, H] ∈ 𝔨` gives `B(X, X) = 0`, and the Killing form is negative definite on `𝔨`). For `H`
-regular in `𝔞`, whose centralizer in `𝔭` is `𝔞`, this puts `u Y` in `𝔞`.
+regular in `𝔞`, whose centralizer in `𝔭` is `𝔞`, this puts `u Y` in `𝔞`. If `Y` and `H` commute with
+some `Z`, the same argument applies to the stabilizer of `Z` in `K_θ`, because this `X` commutes
+with `Z`.
 
 ## Main results
 
+* `LieEquiv.IsCartanInvolution.exists_mem_adjointFixedSubgroup_apply_eq_self_and_lie_eq_zero`: for
+  `Y, H ∈ 𝔭` commuting with `Z`, some `k ∈ K_θ` fixing `Z` makes `k Y` commute with `H`.
 * `LieEquiv.IsCartanInvolution.exists_mem_adjointFixedSubgroup_lie_eq_zero`: for `Y, H ∈ 𝔭`, some
   `k ∈ K_θ` makes `k Y` commute with `H`.
 * `LieEquiv.IsMaximalAbelianInP.exists_mem_adjointFixedSubgroup_apply_mem`: every element of `𝔭` is
@@ -64,24 +69,33 @@ namespace LieEquiv.IsCartanInvolution
 
 variable {L : Type*} [LieRing L] [LieAlgebra ℝ L] [FiniteDimensional ℝ L] {θ : L ≃ₗ⁅ℝ⁆ L}
 
-/-- **Moving an element of `𝔭` to commute with another.** For a Cartan involution `θ` and
-elements `Y` and `H` of `𝔭`, some `k ∈ K_θ` makes `k Y` commute with `H`. -/
-theorem exists_mem_adjointFixedSubgroup_lie_eq_zero (hθ : θ.IsCartanInvolution) {Y H : L}
-    (hY : Y ∈ θ.cartanP) (hH : H ∈ θ.cartanP) :
-    ∃ k ∈ θ.adjointFixedSubgroup, ⁅k Y, H⁆ = 0 := by
-  -- `k ↦ B_θ(H, k Y)` is continuous, so it has a maximizer `u` on the compact group `K_θ`.
+/-- **Moving an element of `𝔭` to commute with another, inside a stabilizer.** For a Cartan
+involution `θ`, let `Y` and `H` be elements of `𝔭` that both commute with `Z`. Some `k ∈ K_θ` fixing
+`Z` makes `k Y` commute with `H`. -/
+theorem exists_mem_adjointFixedSubgroup_apply_eq_self_and_lie_eq_zero (hθ : θ.IsCartanInvolution)
+    {Y H Z : L} (hY : Y ∈ θ.cartanP) (hH : H ∈ θ.cartanP) (hYZ : ⁅Y, Z⁆ = 0) (hHZ : ⁅H, Z⁆ = 0) :
+    ∃ k ∈ θ.adjointFixedSubgroup, k Z = Z ∧ ⁅k Y, H⁆ = 0 := by
+  -- `k ↦ B_θ(H, k Y)` is continuous, so it has a maximizer `u` on the compact stabilizer of `Z`.
   let _ : TopologicalSpace L := moduleTopology ℝ L
   have : IsModuleTopology ℝ L := ⟨rfl⟩
+  have : T2Space L := TauCeti.t2Space_moduleTopology_of_projective (A := ℝ)
+  have happly (x : L) : Continuous fun k : L ≃ₗ⁅ℝ⁆ L ↦ k x :=
+    TauCeti.continuous_lieEquiv_apply.comp (continuous_id.prodMk continuous_const)
   have hcont : Continuous fun k : L ≃ₗ⁅ℝ⁆ L ↦ θ.twistedKillingForm H (k Y) :=
-    (IsModuleTopology.continuous_of_linearMap (θ.twistedKillingForm H)).comp
-      (TauCeti.continuous_lieEquiv_apply.comp (continuous_id.prodMk continuous_const))
-  obtain ⟨u, hu, hmax⟩ := hθ.isCompact_adjointFixedSubgroup.exists_isMaxOn ⟨1, one_mem _⟩
-    hcont.continuousOn
-  refine ⟨u, hu, hθ.lie_eq_zero_of_forall_killingForm_lie_eq_zero
-    (apply_mem_cartanP_of_mem_centralizer (adjointFixedSubgroup_le_centralizer hu) hY) hH
-    fun X hX ↦ ?_⟩
-  -- `u` is critical along each `exp (s ad X)`, `X ∈ 𝔨`: `B_θ(H, [X, u Y]) = B([X, u Y], H)`
-  -- vanishes.
+    (IsModuleTopology.continuous_of_linearMap (θ.twistedKillingForm H)).comp (happly Y)
+  obtain ⟨u, ⟨hu, (huZ : u Z = Z)⟩, hmax⟩ := (hθ.isCompact_adjointFixedSubgroup.inter_right
+    (isClosed_eq (happly Z) (continuous_const (y := Z)))).exists_isMaxOn ⟨1, one_mem _, rfl⟩
+      hcont.continuousOn
+  have huY := apply_mem_cartanP_of_mem_centralizer (adjointFixedSubgroup_le_centralizer hu) hY
+  refine ⟨u, hu, huZ, hθ.lie_eq_zero_of_killingForm_lie_lie_eq_zero huY hH ?_⟩
+  -- `X = [u Y, H] ∈ 𝔨` commutes with `Z`, so `exp (s ad X)` fixes `Z`.
+  set X := ⁅u Y, H⁆
+  have hX : X ∈ θ.toLieHom.fixedSubalgebra := lie_mem_fixedSubalgebra_of_mem_cartanP huY hH
+  have huYZ : ⁅u Y, Z⁆ = 0 := by
+    have h := congrArg u hYZ
+    rwa [map_lie, huZ, map_zero] at h
+  have hXZ : ⁅X, Z⁆ = 0 := by rw [lie_lie, hHZ, huYZ, lie_zero, lie_zero, sub_zero]
+  -- `u` is critical along `exp (s ad X)`: `B_θ(H, [X, u Y]) = B([X, u Y], H)` vanishes.
   have hderiv := (LieDerivation.ad ℝ L X).hasDerivAt_normedExp_smul_apply
     (θ.twistedKillingForm H) (u Y) 0
   have h0 := IsLocalMax.hasDerivAt_eq_zero (Filter.Eventually.of_forall fun s ↦ ?_) hderiv
@@ -89,7 +103,19 @@ theorem exists_mem_adjointFixedSubgroup_lie_eq_zero (hθ : θ.IsCartanInvolution
       LieDerivation.ad_apply_apply] at h0
     rwa [hθ.isSymm_twistedKillingForm.eq, twistedKillingForm_apply_of_mem_cartanP_right θ hH] at h0
   · have hs := mul_mem (normedExp_ad_mem_adjointFixedSubgroup (SMulMemClass.smul_mem s hX)) hu
-    simpa using isMaxOn_iff.mp hmax _ hs
+    have hsZ : ((LieDerivation.ad ℝ L (s • X)).normedExp * u) Z = Z := by
+      simpa [huZ] using LieDerivation.normedExp_apply_of_apply_eq_zero
+        (LieDerivation.ad ℝ L (s • X)) (x := Z) (by simp [hXZ])
+    simpa using isMaxOn_iff.mp hmax _ ⟨hs, hsZ⟩
+
+/-- **Moving an element of `𝔭` to commute with another.** For a Cartan involution `θ` and
+elements `Y` and `H` of `𝔭`, some `k ∈ K_θ` makes `k Y` commute with `H`. -/
+theorem exists_mem_adjointFixedSubgroup_lie_eq_zero (hθ : θ.IsCartanInvolution) {Y H : L}
+    (hY : Y ∈ θ.cartanP) (hH : H ∈ θ.cartanP) :
+    ∃ k ∈ θ.adjointFixedSubgroup, ⁅k Y, H⁆ = 0 := by
+  obtain ⟨k, hk, -, hkY⟩ := hθ.exists_mem_adjointFixedSubgroup_apply_eq_self_and_lie_eq_zero hY hH
+    (lie_zero Y) (lie_zero H)
+  exact ⟨k, hk, hkY⟩
 
 end LieEquiv.IsCartanInvolution
 
