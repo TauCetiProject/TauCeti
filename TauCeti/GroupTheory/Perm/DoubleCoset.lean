@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.DoubleCoset
-public import TauCeti.Data.Fintype.Fiber.Basic
 public import TauCeti.GroupTheory.Perm.FiberSubgroup
 public import TauCeti.GroupTheory.Perm.LevelMatrix
 
@@ -38,18 +37,6 @@ namespace TauCeti
 
 variable {ι : Type*}
 
-/-- For every pair `b`, its count in the family `x ↦ (c' x, c (σ x))` is unchanged when
-`σ` is multiplied on the left by a permutation preserving `c` and on the right by one
-preserving `c'`. -/
-theorem occCount_pair_mul_mul {κ κ' : Type*} {c : ι → κ} {c' : ι → κ'}
-    {h k : Equiv.Perm ι} (hh : h ∈ fiberSubgroup c) (hk : k ∈ fiberSubgroup c')
-    (σ : Equiv.Perm ι) (b : κ' × κ) :
-    Function.occCount (fun x ↦ (c' x, c ((h * σ * k) x))) b =
-      Function.occCount (fun x ↦ (c' x, c (σ x))) b := by
-  rw [Function.occCount_def, Function.occCount_def]
-  exact Nat.card_congr (k.subtypeEquiv fun x ↦ by
-    simp only [Equiv.Perm.mul_apply, mem_fiberSubgroup.mp hh, mem_fiberSubgroup.mp hk])
-
 /-- On a finite type, `σ` and `τ` lie in the same double coset for the left subgroup
 preserving `c` and the right subgroup preserving `c'` exactly when every pair `b` has the
 same count in the families `x ↦ (c' x, c (σ x))` and `x ↦ (c' x, c (τ x))`. -/
@@ -62,7 +49,10 @@ theorem mem_doubleCoset_fiberSubgroup_iff_occCount_eq [Finite ι] {κ κ' : Type
   rw [DoubleCoset.mem_doubleCoset]
   constructor
   · rintro ⟨h, hh, k, hk, rfl⟩ b
-    exact (occCount_pair_mul_mul hh hk σ b).symm
+    rw [Function.occCount_def, Function.occCount_def]
+    symm
+    exact Nat.card_congr (k.subtypeEquiv fun x ↦ by
+      simp only [Equiv.Perm.mul_apply, mem_fiberSubgroup.mp hh, mem_fiberSubgroup.mp hk])
   · intro hfib
     obtain ⟨ρ, hρ⟩ := Function.exists_perm_of_occCount_eq
       (u := fun x ↦ (c' x, c (σ x))) (v := fun x ↦ (c' x, c (τ x)))
@@ -84,13 +74,6 @@ theorem mem_doubleCoset_fiberSubgroup_iff_occCount_eq [Finite ι] {κ κ' : Type
 section LevelMatrix
 
 variable {κ κ' : Type*} [Fintype ι] [DecidableEq κ] [DecidableEq κ']
-
-/-- For row labelling `c'` and column labelling `c` on a finite type, with decidable equality
-on both label types, the entry at `(a, b)` counts occurrences in `(c', c ∘ σ)`. -/
-theorem levelMatrix_apply_eq_occCount (c : ι → κ) (c' : ι → κ') (σ : Equiv.Perm ι)
-    (a : κ') (b : κ) :
-    levelMatrix c' c σ a b = Function.occCount (fun x ↦ (c' x, c (σ x))) (a, b) := by
-  simp only [levelMatrix_apply, Function.occCount_eq_card_filter, Prod.mk.injEq]
 
 /-- Two permutations of a finite type lie in the same double coset of the subgroups preserving
 the labellings if and only if their level matrices agree. Both label types have decidable

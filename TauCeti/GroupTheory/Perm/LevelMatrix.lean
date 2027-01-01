@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Permutation
 public import TauCeti.Combinatorics.Enumerative.MarginMatrix
 public import TauCeti.Data.Fin.Tuple.Standardize
+public import TauCeti.Data.Fintype.Fiber.Basic
 import TauCeti.Data.Fintype.Sort
 import TauCeti.GroupTheory.Perm.PermCongr
 import TauCeti.Order.Extension.Linear
@@ -93,6 +94,13 @@ def levelMatrix (f : X → ι) (g : X → κ) (w : Equiv.Perm X) : Matrix ι κ 
 theorem levelMatrix_apply (f : X → ι) (g : X → κ) (w : Equiv.Perm X) (i : ι) (j : κ) :
     levelMatrix f g w i j = #{x | f x = i ∧ g (w x) = j} :=
   (rfl)
+
+/-- For labellings of a finite type by types with decidable equality, the entry of the level
+matrix at `(i, j)` counts occurrences of `(i, j)` in the family `x ↦ (f x, g (w x))`. -/
+theorem levelMatrix_apply_eq_occCount (f : X → ι) (g : X → κ) (w : Equiv.Perm X)
+    (i : ι) (j : κ) :
+    levelMatrix f g w i j = Function.occCount (fun x ↦ (f x, g (w x))) (i, j) := by
+  simp only [levelMatrix_apply, Function.occCount_eq_card_filter, Prod.mk.injEq]
 
 /-- **Inverting the permutation exchanges the two labellings and transposes the matrix**: the
 transpose of `levelMatrix f g w` is `levelMatrix g f w⁻¹`. -/
