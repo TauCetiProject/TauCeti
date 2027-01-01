@@ -9,17 +9,19 @@ public import TauCeti.RepresentationTheory.SU2.SphericalHarmonic
 public import TauCeti.Analysis.InnerProductSpace.Sphere.SphericalCoordinates
 import TauCeti.RepresentationTheory.SU2.WignerSmallD.ODE
 import Mathlib.Analysis.SpecialFunctions.Exponential
-import Mathlib.Analysis.RCLike.Lemmas
 
 /-!
 # Herglotz's generating function for spherical harmonics
 
 The exponential of a suitable linear function on the sphere is the sum over the degrees of
-finite linear combinations of spherical harmonics. The coefficients follow from the generating
-function for the middle column of the Wigner small-d matrix.
+finite linear combinations of spherical harmonics. The term of degree `n` in the
+exponential series gives a combination of harmonics of degree `n`. Its coefficients follow
+from `sphericalHarmonic_spherePoint` and the middle-column case of
+`wignerSmallD_generatingFunction`.
 
 ## Main results
 
+* `TauCeti.SU2.herglotz_degree_sum_eq`: the finite spherical harmonic sum of each degree.
 * `TauCeti.SU2.hasSum_herglotz`: Herglotz's generating function.
 
 ## References
@@ -79,16 +81,18 @@ private theorem herglotz_summand (n i : ℕ) (θ φ : ℝ) (μ : ℂ) (hμ : μ 
       rw [hnorm, hphase]
       exact mul_div_mul_left _ _ hn
 
-private theorem herglotz_inner (n : ℕ) (t r θ φ : ℝ) (μ : ℂ) (hμ : μ ≠ 0) :
+/-- The finite sum of normalized degree-`n` spherical harmonics in Herglotz's generating
+function, for real angles `θ` and `φ` and a nonzero complex parameter `μ`. It is an
+`n`th power divided by `n!`. -/
+theorem herglotz_degree_sum_eq (n : ℕ) (θ φ : ℝ) {μ : ℂ} (hμ : μ ≠ 0) :
     (Real.sqrt (4 * π) : ℂ) *
         ∑ i ∈ Finset.range (2 * n + 1),
-          ((t : ℂ) ^ n * (r : ℂ) ^ n * μ ^ ((i : ℤ) - n) *
-              sphericalHarmonic n i (spherePoint θ φ)) /
+          (μ ^ ((i : ℤ) - n) * sphericalHarmonic n i (spherePoint θ φ)) /
             (Real.sqrt ((2 * n + 1) * (i.factorial : ℝ) *
               ((2 * n - i).factorial : ℝ)) : ℂ) =
       (n.factorial : ℂ)⁻¹ *
-        ((t : ℂ) * r * ((Real.cos θ : ℂ) + (-(μ * Real.sin θ * exp (φ * I))) / 2 +
-          (μ⁻¹ * Real.sin θ * exp (-(φ * I))) / 2)) ^ n := by
+        ((Real.cos θ : ℂ) + (-(μ * Real.sin θ * exp (φ * I))) / 2 +
+          (μ⁻¹ * Real.sin θ * exp (-(φ * I))) / 2) ^ n := by
   let w : ℂ := -μ * exp (φ * I)
   have he : exp ((φ : ℂ) * I) ≠ 0 := Complex.exp_ne_zero _
   have hc : (Real.cos θ : ℂ) =
@@ -111,39 +115,21 @@ private theorem herglotz_inner (n : ℕ) (t r θ φ : ℝ) (μ : ℂ) (hμ : μ 
   rw [show 2 * n - n = n by omega,
     Real.sqrt_mul_self (by positivity : 0 ≤ (n.factorial : ℝ)), Complex.ofReal_natCast] at hg
   calc
-    _ = ((t : ℂ) * r / w) ^ n * ∑ i ∈ range (2 * n + 1),
+    _ = (w ^ n)⁻¹ * ∑ i ∈ range (2 * n + 1),
         w ^ i * (wignerSmallD (2 * n) i n θ : ℂ) /
           (Real.sqrt (i.factorial * (2 * n - i).factorial) : ℂ) := by
       rw [Finset.mul_sum, Finset.mul_sum]
       refine Finset.sum_congr rfl fun i _ => ?_
-      calc
-        _ = ((t : ℂ) * r) ^ n * ((Real.sqrt (4 * π) : ℂ) *
-            (μ ^ ((i : ℤ) - n) * sphericalHarmonic n i (spherePoint θ φ)) /
-            (Real.sqrt ((2 * n + 1) * (i.factorial : ℝ) *
-              ((2 * n - i).factorial : ℝ)) : ℂ)) := by rw [mul_pow]; ring
-        _ = _ := by rw [herglotz_summand n i θ φ μ hμ, div_pow]; ring
+      rw [← mul_div_assoc, herglotz_summand n i θ φ μ hμ]
+      simp only [div_eq_mul_inv, w]
+      ring
     _ = _ := by
       rw [← hg, ← hbase]
-      simp only [mul_pow, div_eq_mul_inv]
+      simp only [mul_pow, div_eq_mul_inv, inv_pow]
       ring
 
-private theorem herglotz_exponent (r θ φ : ℝ) (μ : ℂ) :
-    (1 / (2 * μ) - μ / 2) * (r * Real.sin θ * Real.cos φ) +
-        (-I / (2 * μ) - I * μ / 2) * (r * Real.sin θ * Real.sin φ) +
-        (r * Real.cos θ) =
-      (r : ℂ) * ((Real.cos θ : ℂ) + (-(μ * Real.sin θ * exp (φ * I))) / 2 +
-        (μ⁻¹ * Real.sin θ * exp (-(φ * I))) / 2) := by
-  rw [show -((φ : ℂ) * I) = ((-φ : ℝ) : ℂ) * I by push_cast; ring,
-    Complex.exp_mul_I, Complex.exp_mul_I]
-  push_cast
-  rw [Complex.cos_neg, Complex.sin_neg]
-  rcases eq_or_ne μ 0 with rfl | hμ
-  · simp
-  · field_simp
-    ring
-
-/-- **Herglotz's generating function** (DLMF 14.30.8_5). Let `t`, `r`, `θ`, `φ` be real and
-let `μ ≠ 0` be complex. Write `x = spherePoint θ φ`, let `a` be the vector
+/-- **Herglotz's generating function** (DLMF 14.30.8_5). Let `r`, `θ`, `φ` be real,
+`t` be complex, and `μ ≠ 0` be complex. Write `x = spherePoint θ φ`, let `a` be the vector
 `(1 / (2μ) - μ / 2, -i / (2μ) - iμ / 2, 1)`, and write `Yₙᵐ` for `sphericalHarmonic n i`,
 where `m = i - n`. Then
 `exp(t (a ⬝ (r x))) = √(4π) ∑ₙ tⁿ rⁿ ∑_{m = i - n} μᵐ Yₙᵐ(x) / √((2n + 1) (n + m)! (n - m)!)`,
@@ -151,24 +137,51 @@ where the inner sum runs over `-n ≤ m ≤ n`, so that `n + m = i` and `n - m =
 The harmonic is evaluated at `spherePoint θ φ`, whose first two coordinates use the signed
 value `sin θ`. Therefore the identity holds for every real `θ`, rather than only for
 `0 ≤ θ ≤ π` as in the DLMF formula. -/
-theorem hasSum_herglotz (t r θ φ : ℝ) {μ : ℂ} (hμ : μ ≠ 0) :
+theorem hasSum_herglotz (t : ℂ) (r θ φ : ℝ) {μ : ℂ} (hμ : μ ≠ 0) :
     HasSum
       (fun n : ℕ => (Real.sqrt (4 * π) : ℂ) *
         ∑ i ∈ Finset.range (2 * n + 1),
-          ((t : ℂ) ^ n * (r : ℂ) ^ n * μ ^ ((i : ℤ) - n) *
+          (t ^ n * (r : ℂ) ^ n * μ ^ ((i : ℤ) - n) *
               sphericalHarmonic n i (spherePoint θ φ)) /
             (Real.sqrt ((2 * n + 1) * (i.factorial : ℝ) *
               ((2 * n - i).factorial : ℝ)) : ℂ))
-      (Complex.exp ((t : ℂ) *
+      (Complex.exp (t *
         ((1 / (2 * μ) - μ / 2) * (r * Real.sin θ * Real.cos φ) +
          (-I / (2 * μ) - I * μ / 2) * (r * Real.sin θ * Real.sin φ) +
          (r * Real.cos θ)))) := by
+  have hexponent :
+      (1 / (2 * μ) - μ / 2) * (r * Real.sin θ * Real.cos φ) +
+          (-I / (2 * μ) - I * μ / 2) * (r * Real.sin θ * Real.sin φ) +
+          (r * Real.cos θ) =
+        (r : ℂ) * ((Real.cos θ : ℂ) + (-(μ * Real.sin θ * exp (φ * I))) / 2 +
+          (μ⁻¹ * Real.sin θ * exp (-(φ * I))) / 2) := by
+    have hplus := spherePoint_zero_add_I_mul_one θ φ
+    have hminus := spherePoint_zero_sub_I_mul_one θ φ
+    simp only [spherePoint_apply_zero, spherePoint_apply_one] at hplus hminus
+    rw [mul_assoc μ, ← hplus, mul_assoc μ⁻¹, ← hminus]
+    push_cast
+    field_simp
+    ring
   have hs := NormedSpace.exp_series_hasSum_exp' (𝕂 := ℂ)
-    ((t : ℂ) * r * ((Real.cos θ : ℂ) + (-(μ * Real.sin θ * exp (φ * I))) / 2 +
+    (t * r * ((Real.cos θ : ℂ) + (-(μ * Real.sin θ * exp (φ * I))) / 2 +
       (μ⁻¹ * Real.sin θ * exp (-(φ * I))) / 2))
   rw [← Complex.exp_eq_exp_ℂ] at hs
-  rw [herglotz_exponent r θ φ μ, ← mul_assoc]
+  rw [hexponent, ← mul_assoc]
   refine hs.congr_fun fun n => ?_
-  rw [herglotz_inner n t r θ φ μ hμ, smul_eq_mul]
+  rw [smul_eq_mul, mul_pow, mul_pow]
+  symm
+  calc
+    _ = (t ^ n * (r : ℂ) ^ n) *
+        ((Real.sqrt (4 * π) : ℂ) * ∑ i ∈ range (2 * n + 1),
+          (μ ^ ((i : ℤ) - n) * sphericalHarmonic n i (spherePoint θ φ)) /
+            (Real.sqrt ((2 * n + 1) * (i.factorial : ℝ) *
+              ((2 * n - i).factorial : ℝ)) : ℂ)) := by
+      rw [herglotz_degree_sum_eq n θ φ hμ]
+      ac_rfl
+    _ = _ := by
+      rw [mul_left_comm (t ^ n * (r : ℂ) ^ n) (Real.sqrt (4 * π) : ℂ)]
+      simp only [Finset.mul_sum]
+      refine Finset.sum_congr rfl fun i _ => ?_
+      ring
 
 end TauCeti.SU2
