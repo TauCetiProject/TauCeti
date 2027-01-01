@@ -191,26 +191,27 @@ variable {K : ℕ} {q : Fin K → ι → ℂ}
 
 /-- If `q` is an orthonormal family of `Q` in which the vectors of `Q` expand,
 `P = orbitalDensity q` and `M` acts on `Q` as `c`, then `P (M y) = c • y` for `y ∈ Q`. -/
-private theorem projOf_mulVec_mulVec (hq : ∀ a, q a ∈ Q)
+private theorem orbitalDensity_mulVec_mulVec (hq : ∀ a, q a ∈ Q)
     (hqe : ∀ x ∈ Q, ∑ a, (star (q a) ⬝ᵥ x) • q a = x) {M : Matrix ι ι ℂ} {c : ℂ}
     (hM : ∀ ψ ∈ Q, ∀ φ ∈ Q, star ψ ⬝ᵥ (M *ᵥ φ) = c * (star ψ ⬝ᵥ φ)) {y : ι → ℂ} (hy : y ∈ Q) :
     orbitalDensity q *ᵥ (M *ᵥ y) = c • y := by
   rw [orbitalDensity_mulVec]
   simp_rw [hM _ (hq _) y hy, mul_smul, ← Finset.smul_sum, hqe y hy]
 
-private theorem projOf_mulVec_mem (hq : ∀ a, q a ∈ Q) (x : ι → ℂ) : orbitalDensity q *ᵥ x ∈ Q := by
+private theorem orbitalDensity_mulVec_mem (hq : ∀ a, q a ∈ Q) (x : ι → ℂ) :
+    orbitalDensity q *ᵥ x ∈ Q := by
   rw [orbitalDensity_mulVec]
   exact Q.sum_mem fun a _ ↦ Q.smul_mem _ (hq a)
 
-private theorem projOf_mulVec_of_mem (hqe : ∀ x ∈ Q, ∑ a, (star (q a) ⬝ᵥ x) • q a = x)
+private theorem orbitalDensity_mulVec_of_mem (hqe : ∀ x ∈ Q, ∑ a, (star (q a) ⬝ᵥ x) • q a = x)
     {y : ι → ℂ} (hy : y ∈ Q) : orbitalDensity q *ᵥ y = y := by
   rw [orbitalDensity_mulVec, hqe y hy]
 
-private theorem projOf_mul_projOf (hq : ∀ a, q a ∈ Q)
+private theorem orbitalDensity_mul_orbitalDensity (hq : ∀ a, q a ∈ Q)
     (hqe : ∀ x ∈ Q, ∑ a, (star (q a) ⬝ᵥ x) • q a = x) :
     orbitalDensity q * orbitalDensity q = orbitalDensity q :=
   ext_iff_mulVec.mpr fun x ↦ by
-    rw [← mulVec_mulVec, projOf_mulVec_of_mem hqe (projOf_mulVec_mem hq x)]
+    rw [← mulVec_mulVec, orbitalDensity_mulVec_of_mem hqe (orbitalDensity_mulVec_mem hq x)]
 
 /-- If every `(E k)ᴴ * E l` is detectable, so is `Fᴴ * G` for `F, G` in the span of the family:
 the condition is conjugate-linear in `F` and linear in `G`. -/
@@ -311,7 +312,7 @@ private theorem isCorrectable_of_orthonormal (hq : ∀ a, q a ∈ Q)
         orbitalDensity q *ᵥ ((F i)ᴴ *ᵥ (F j *ᵥ (orbitalDensity q *ᵥ ((F j)ᴴ *ᵥ x)))) =
         if i = j then orbitalDensity q *ᵥ ((F j)ᴴ *ᵥ x) else 0 := by
       rw [mulVec_mulVec _ (F i)ᴴ (F j),
-        projOf_mulVec_mulVec hq hqe (hFF i j) (projOf_mulVec_mem hq _)]
+        orbitalDensity_mulVec_mulVec hq hqe (hFF i j) (orbitalDensity_mulVec_mem hq _)]
       split_ifs <;> simp only [one_smul, zero_smul]
     simp only [mulVec_sum, hij, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
   refine IsCorrectable.of_kraus (ρ := Option (Fin m))
@@ -322,7 +323,7 @@ private theorem isCorrectable_of_orthonormal (hq : ∀ a, q a ∈ Q)
       conjTranspose_mul, conjTranspose_conjTranspose, (isHermitian_orbitalDensity q).eq]
     have hsum : ∑ i, F i * orbitalDensity q * (orbitalDensity q * (F i)ᴴ) = S := by
       simp only [hS, ← Matrix.mul_assoc, Matrix.mul_assoc _ (orbitalDensity q) (orbitalDensity q),
-        projOf_mul_projOf hq hqe]
+        orbitalDensity_mul_orbitalDensity hq hqe]
     rw [hsum]
     simp only [sub_mul, mul_sub, Matrix.one_mul, Matrix.mul_one, hSS]
     abel
@@ -331,8 +332,9 @@ private theorem isCorrectable_of_orthonormal (hq : ∀ a, q a ∈ Q)
         sub_eq_zero]
       conv_lhs => rw [hEF k ψ hψ]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
-      rw [mulVec_mulVec _ (F i)ᴴ (E k), projOf_mulVec_mulVec hq hqe (hFE i k) hψ, mulVec_smul]
-    · simpa [mulVec_mulVec, Matrix.mul_assoc] using projOf_mulVec_mulVec hq hqe (hFE i k) hψ
+      rw [mulVec_mulVec _ (F i)ᴴ (E k),
+        orbitalDensity_mulVec_mulVec hq hqe (hFE i k) hψ, mulVec_smul]
+    · simpa [mulVec_mulVec, Matrix.mul_assoc] using orbitalDensity_mulVec_mulVec hq hqe (hFE i k) hψ
 
 /-- The converse direction of the Knill–Laflamme theorem for a nonzero code. For a unit vector
 `ψ₀` of the code, every `Fᴴ * G` with `F, G` in the span `V` of the family acts on the code as

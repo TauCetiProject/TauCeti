@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.HartreeFock.OrbitalDensity
 public import TauCeti.LinearAlgebra.HartreeFock.Slater
 public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 import TauCeti.Analysis.Normed.Algebra.NilpotentExponential
@@ -76,7 +77,7 @@ theorem thouless_mul_self_eq_zero : X * X = 0 := by
 /-- The image of an operator of Thouless form is orthogonal to every occupied orbital. -/
 theorem star_dotProduct_thouless_mulVec_eq_zero (k : Fin N) (v : ι → ℂ) :
     star (φ k) ⬝ᵥ (X *ᵥ v) = 0 := by
-  rw [← inner_orbitalDensity hφ k (X *ᵥ v), mulVec_mulVec,
+  rw [← star_dotProduct_orbitalDensity_mulVec hφ k (X *ᵥ v), mulVec_mulVec,
     orbitalDensity_mul_eq_zero_of_thouless hφ hX, zero_mulVec, dotProduct_zero]
 
 /-- An operator of Thouless form is determined by its values on the occupied orbitals. -/
@@ -155,7 +156,7 @@ private lemma thouless_exists (φ ψ : Fin N → ι → ℂ)
     rw [Matrix.ext_iff_mulVec]
     intro v
     rw [← mulVec_mulVec, hXv, hXv]
-    simp only [inner_orbitalDensity hφ]
+    simp only [star_dotProduct_orbitalDensity_mulVec hφ]
   refine ⟨X, by rw [hleft, hright], ?_⟩
   have hfamily : (fun j ↦ φ j + X *ᵥ φ j) = χ := by
     funext j

@@ -59,7 +59,7 @@ theorem orbitalDensity_mulVec (φ : Fin N → ι → ℂ) (v : ι → ℂ) :
 
 /-- Inner products with the orbitals of an orthonormal family are unchanged by applying its
 density. -/
-theorem inner_orbitalDensity {φ : Fin N → ι → ℂ}
+theorem star_dotProduct_orbitalDensity_mulVec {φ : Fin N → ι → ℂ}
     (hφ : Orthonormal ℂ (fun i ↦ WithLp.toLp 2 (φ i))) (k : Fin N) (v : ι → ℂ) :
     star (φ k) ⬝ᵥ (orbitalDensity φ *ᵥ v) = star (φ k) ⬝ᵥ v := by
   have hφ := EuclideanSpace.orthonormal_toLp_iff_star_dotProduct.mp hφ
@@ -83,7 +83,7 @@ theorem orbitalDensity_mul_self {φ : Fin N → ι → ℂ}
     orbitalDensity φ *ᵥ (orbitalDensity φ *ᵥ v) =
         ∑ i, (star (φ i) ⬝ᵥ (orbitalDensity φ *ᵥ v)) • φ i := orbitalDensity_mulVec _ _
     _ = ∑ i, (star (φ i) ⬝ᵥ v) • φ i := by
-      simp only [inner_orbitalDensity hφ]
+      simp only [star_dotProduct_orbitalDensity_mulVec hφ]
     _ = orbitalDensity φ *ᵥ v := (orbitalDensity_mulVec _ _).symm
 
 end TauCeti.HartreeFock
