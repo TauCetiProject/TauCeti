@@ -18,15 +18,15 @@ import TauCeti.LinearAlgebra.RootSystem.ConsecutiveDifferenceBase
 # The roots and the standard base of `sl (Fin (r + 1))`
 
 Let `H = TauCeti.specialLinearDiagonalCartan r K` be the trace-zero diagonal matrices of
-`L = sl (Fin (r + 1)) K` over a field `K`, and let `εₖ` be the coordinate weights
-`TauCeti.specialLinearEpsilon`. This file computes the roots of `L` relative to `H` and, in
-characteristic zero, where `L` has a non-degenerate Killing form, equips its root system with the
-standard base. These are the data `(H, b)` over which the general highest-weight theory is stated,
-so that it can be evaluated on `sl (Fin (r + 1))`.
+`L = sl (Fin (r + 1)) K`, and let `εₖ` be the coordinate weights
+`TauCeti.specialLinearEpsilon`. This file computes the roots of `L` relative to `H` over a domain
+`K` and, over a field of characteristic zero, where `L` has a non-degenerate Killing form, equips
+its root system with the standard base. These are the data `(H, b)` over which the general
+highest-weight theory is stated, so that it can be evaluated on `sl (Fin (r + 1))`.
 
 * The signed matrix units together with the simple coroots form a basis of `H`-weight vectors
   (`TauCeti.lie_specialLinearDiagonalCartan_specialLinearRootBasis`), so `L` is triangularizable
-  over `H` over every field, with no algebraic closure assumed.
+  over `H` over every commutative ring, with no algebraic closure assumed.
 * The roots are the weights `εᵢ - εⱼ` for `i ≠ j` (`TauCeti.specialLinearRoot`), with root vector
   the matrix unit `Eᵢⱼ`, and every nonzero weight is one of them. The coroot of `εᵢ - εⱼ` is
   `Eᵢᵢ - Eⱼⱼ`, the `h` of the standard `sl₂` triple `TauCeti.isSl2Triple_single`.
@@ -67,9 +67,9 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 
 /-! ### The roots -/
 
-section Field
+section CommRing
 
-variable {r : ℕ} {K : Type*} [Field K]
+variable {r : ℕ} {K : Type*} [CommRing K] [Nontrivial K]
 
 variable (r K) in
 /-- **The root `εᵢ - εⱼ`** of `sl (Fin (r + 1)) K`, for `i ≠ j`, as a weight of the diagonal Cartan
@@ -78,10 +78,11 @@ subalgebra. Its root space contains the matrix unit `Eᵢⱼ`
 def specialLinearRoot (i j : Fin (r + 1)) (hij : i ≠ j) :
     Weight K (specialLinearDiagonalCartan r K) (sl (Fin (r + 1)) K) where
   toFun := specialLinearEpsilon r K i - specialLinearEpsilon r K j
-  genWeightSpace_ne_bot' := (genWeightSpace_specialLinear_ne_bot_iff _).mpr
-    ⟨.inr ⟨(i, j), hij⟩, by
-      rw [specialLinearRootBasisWeight_inr]
-      exact funext (LinearMap.sub_apply _ _)⟩
+  genWeightSpace_ne_bot' := by
+    have h := (specialLinearRootBasis r K).genWeightSpace_ne_bot_of_weight_basis
+      (fun p h => lie_specialLinearDiagonalCartan_specialLinearRootBasis h p) (.inr ⟨(i, j), hij⟩)
+    rw [specialLinearRootBasisWeight_inr] at h
+    exact h
 
 /-- The root `εᵢ - εⱼ` evaluates as the difference of two diagonal entries. -/
 @[simp]
@@ -97,19 +98,25 @@ theorem single_mem_rootSpace_specialLinearRoot {i j : Fin (r + 1)} (hij : i ≠ 
   weightSpace_le_genWeightSpace _ _ ((mem_weightSpace _ _).mpr fun h =>
     lie_specialLinearDiagonalCartan_single h hij c)
 
-/-- The root `εᵢ - εⱼ` as a linear form on the diagonal Cartan subalgebra. -/
-@[simp]
-theorem toLinear_specialLinearRoot {i j : Fin (r + 1)} (hij : i ≠ j) :
-    (specialLinearRoot r K i j hij).toLinear =
-      specialLinearEpsilon r K i - specialLinearEpsilon r K j :=
-  LinearMap.ext fun _ => by simp
-
 /-- The weight `εᵢ - εⱼ` is a root: it is nonzero, as it takes the value `2` on `Eᵢᵢ - Eⱼⱼ`. -/
 theorem specialLinearRoot_isNonZero [NeZero (2 : K)] {i j : Fin (r + 1)} (hij : i ≠ j) :
     (specialLinearRoot r K i j hij).IsNonZero := fun h => two_ne_zero (α := K) <| by
   have h2 := congrFun h ⟨_, singleSubSingle_mem_specialLinearDiagonalCartan i j 1⟩
   simp [val_singleSubSingle, hij, hij.symm] at h2
   linear_combination h2
+
+end CommRing
+
+section Domain
+
+variable {r : ℕ} {K : Type*} [CommRing K] [IsDomain K]
+
+/-- The root `εᵢ - εⱼ` as a linear form on the diagonal Cartan subalgebra. -/
+@[simp]
+theorem toLinear_specialLinearRoot {i j : Fin (r + 1)} (hij : i ≠ j) :
+    (specialLinearRoot r K i j hij).toLinear =
+      specialLinearEpsilon r K i - specialLinearEpsilon r K j :=
+  LinearMap.ext fun _ => by simp
 
 /-- **Every nonzero weight of `sl (Fin (r + 1)) K` is a root `εᵢ - εⱼ`.** -/
 theorem exists_eq_specialLinearRoot
@@ -122,7 +129,11 @@ theorem exists_eq_specialLinearRoot
     rw [← congrFun hp h, specialLinearRootBasisWeight_inr, specialLinearRoot_apply,
       LinearMap.sub_apply]
 
-variable [CharZero K]
+end Domain
+
+section Field
+
+variable {r : ℕ} {K : Type*} [Field K] [CharZero K]
 
 /-- The negative of the root `εᵢ - εⱼ` is the root `εⱼ - εᵢ`. -/
 @[simp]

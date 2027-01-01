@@ -29,9 +29,9 @@ The three basic modules have bases of `H`-weight vectors, so their formal charac
 * the adjoint module `sl (Fin (r + 1)) K` has the simple coroots, of weight `0`, and the signed
   matrix units `Eᵢⱼ` with `i ≠ j`, of weight `εᵢ - εⱼ`, the roots.
 
-In particular the adjoint module is triangularizable over `H` over every field
-(`TauCeti.instIsTriangularizableSpecialLinearDiagonalCartan`), with weights the weights of these
-basis vectors (`TauCeti.genWeightSpace_specialLinear_ne_bot_iff`).
+In particular the adjoint module is triangularizable over `H` over every commutative ring
+(`TauCeti.instIsTriangularizableSpecialLinearDiagonalCartan`), and over a domain its weights are the
+weights of these basis vectors (`TauCeti.genWeightSpace_specialLinear_ne_bot_iff`).
 
 These characters sum over the basis vectors, so they hold over every field. Distinct basis
 vectors can however have equal weights in positive characteristic, and then the multiplicities add:
@@ -252,21 +252,23 @@ end WeightVectors
 
 section Triangularizable
 
-variable {r : ℕ} {K : Type*} [Field K]
+variable {r : ℕ} {A : Type*} [CommRing A]
 
-/-- The weights of the adjoint action of the diagonal Cartan subalgebra are the weights of the
-vectors of `TauCeti.specialLinearRootBasis`. -/
-theorem genWeightSpace_specialLinear_ne_bot_iff (χ : specialLinearDiagonalCartan r K → K) :
-    genWeightSpace (sl (Fin (r + 1)) K) χ ≠ ⊥ ↔
-      ∃ p, (specialLinearRootBasisWeight p : specialLinearDiagonalCartan r K → K) = χ :=
-  (specialLinearRootBasis r K).genWeightSpace_ne_bot_iff_of_weight_basis
+/-- Over a domain, the weights of the adjoint action of the diagonal Cartan subalgebra are the
+weights of the vectors of `TauCeti.specialLinearRootBasis`. -/
+theorem genWeightSpace_specialLinear_ne_bot_iff [IsDomain A]
+    (χ : specialLinearDiagonalCartan r A → A) :
+    genWeightSpace (sl (Fin (r + 1)) A) χ ≠ ⊥ ↔
+      ∃ p, (specialLinearRootBasisWeight p : specialLinearDiagonalCartan r A → A) = χ :=
+  (specialLinearRootBasis r A).genWeightSpace_ne_bot_iff_of_weight_basis
     (fun p h => lie_specialLinearDiagonalCartan_specialLinearRootBasis h p) χ
 
-/-- **The diagonal Cartan subalgebra of `sl (Fin (r + 1))` is split over every field**: the signed
-matrix units and the simple coroots are simultaneous eigenvectors spanning `sl (Fin (r + 1)) K`. -/
+/-- **The diagonal Cartan subalgebra of `sl (Fin (r + 1))` is split over every commutative
+ring**: the signed matrix units and the simple coroots are simultaneous eigenvectors spanning
+`sl (Fin (r + 1)) A`. -/
 instance instIsTriangularizableSpecialLinearDiagonalCartan :
-    IsTriangularizable K (specialLinearDiagonalCartan r K) (sl (Fin (r + 1)) K) :=
-  (specialLinearRootBasis r K).isTriangularizable_of_weight_basis
+    IsTriangularizable A (specialLinearDiagonalCartan r A) (sl (Fin (r + 1)) A) :=
+  (specialLinearRootBasis r A).isTriangularizable_of_weight_basis
     (fun p h => lie_specialLinearDiagonalCartan_specialLinearRootBasis h p)
 
 end Triangularizable
