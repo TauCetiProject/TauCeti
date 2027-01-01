@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Convex.Slope
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Topology.Instances.EReal.Lemmas
-import Mathlib.Tactic.FieldSimp
+import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.Convex.Deriv
 import TauCeti.Topology.Instances.EReal
 
@@ -77,19 +77,13 @@ measured from any other point `(b, d)` have the same limit. -/
 private theorem tendsto_sub_div_sub_atTop_of_tendsto {U : ℝ → ℝ} {c a : ℝ} (d b : ℝ) {L : EReal}
     (h : Tendsto (fun s : ℝ ↦ (((U s - c) / (s - a) : ℝ) : EReal)) atTop (𝓝 L)) :
     Tendsto (fun s : ℝ ↦ (((U s - d) / (s - b) : ℝ) : EReal)) atTop (𝓝 L) := by
-  have hinv : Tendsto (fun s : ℝ ↦ (s - b)⁻¹) atTop (𝓝 0) :=
-    tendsto_inv_atTop_zero.comp (tendsto_atTop_add_const_right atTop (-b) tendsto_id)
-  have hr : Tendsto (fun s : ℝ ↦ 1 + (b - a) * (s - b)⁻¹) atTop (𝓝 1) := by
-    simpa using (hinv.const_mul (b - a)).const_add 1
-  have he : Tendsto (fun s : ℝ ↦ (c - d) * (s - b)⁻¹) atTop (𝓝 0) := by
-    simpa using hinv.const_mul (c - d)
+  have hr : Tendsto (fun s : ℝ ↦ (s - a) / (s - b)) atTop (𝓝 1) := by
+    simpa only [sub_eq_add_neg] using tendsto_add_div_add_atTop (-a) (-b)
+  have he : Tendsto (fun s : ℝ ↦ (c - d) / (s - b)) atTop (𝓝 0) :=
+    (tendsto_atTop_add_const_right atTop (-b) tendsto_id).const_div_atTop (c - d)
   refine (EReal.tendsto_coe_mul_add_of_tendsto_one_of_tendsto_zero h hr he).congr' ?_
-  filter_upwards [eventually_gt_atTop a, eventually_gt_atTop b] with s hsa hsb
-  have := sub_ne_zero.2 hsa.ne'
-  have := sub_ne_zero.2 hsb.ne'
-  congr 1
-  field_simp
-  ring
+  filter_upwards [eventually_gt_atTop a] with s hsa
+  rw [div_mul_div_cancel₀ (sub_ne_zero.2 hsa.ne'), ← add_div, sub_add_sub_cancel]
 
 /-- The slopes at infinity of `U` do not depend on the point they are measured from:
 `(U(s) - c) / (s - a)` and `U(s) / s` have the same limit as `s → ∞`, if any. -/
