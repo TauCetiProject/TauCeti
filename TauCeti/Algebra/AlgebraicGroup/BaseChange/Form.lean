@@ -68,11 +68,12 @@ section Cocycle
 variable [Algebra.IsIntegral k L]
 
 /-- The cocycle of the underlying isomorphism of algebras takes values in the automorphisms of the
-Hopf algebra. -/
-private theorem formCocycle_mem_range (e : baseChange (K := L) H₁ ≅ baseChange (K := L) H)
-    (σ : Gal(L/k)) :
-    ((CommHopfAlgCat.ofIso e.symm).toAlgEquiv : L ⊗[k] H ≃ₐ[L] L ⊗[k] H₁).formCocycle σ ∈
-      Set.range (autToAlgEquivHom L H) := by
+Hopf algebra: its value at `σ` is given by the composite of `σ(e)⁻¹` and `e`. -/
+private theorem exists_autToAlgEquivHom_eq_formCocycle
+    (e : baseChange (K := L) H₁ ≅ baseChange (K := L) H) (σ : Gal(L/k)) :
+    ∃ a : Aut (baseChange (K := L) H),
+      a.asIso.hom = ofHom (e.inv.hom.scalarConj σ) ≫ e.hom ∧ autToAlgEquivHom L H a =
+        ((CommHopfAlgCat.ofIso e.symm).toAlgEquiv : L ⊗[k] H ≃ₐ[L] L ⊗[k] H₁).formCocycle σ := by
   let a : Aut (baseChange (K := L) H) := .of
     { hom := ofHom (e.inv.hom.scalarConj σ) ≫ e.hom
       inv := e.inv ≫ ofHom (e.hom.hom.scalarConj σ)
@@ -80,11 +81,11 @@ private theorem formCocycle_mem_range (e : baseChange (K := L) H₁ ≅ baseChan
         rw [Category.assoc, e.hom_inv_id_assoc, ofHom_scalarConj_comp_eq_id e.inv_hom_id]
       inv_hom_id := by
         rw [Category.assoc, reassoc_of% ofHom_scalarConj_comp_eq_id e.hom_inv_id, e.inv_hom_id] }
-  refine ⟨a, AlgEquiv.ext fun x ↦ ?_⟩
+  refine ⟨a, rfl, AlgEquiv.ext fun x ↦ ?_⟩
   rw [autToAlgEquivHom_apply, CommHopfAlgCat.hom_comp, BialgHom.comp_apply, hom_ofHom,
     BialgHom.scalarConj_apply, AlgEquiv.formCocycle_apply]
-  -- By definition `CommHopfAlgCat.ofIso e.symm` is `e.inv`, with inverse `e.hom`.
-  rfl
+  exact ((CommHopfAlgCat.ofIso_symm_apply e.symm _).trans <|
+    congrArg (fun w : L ⊗[k] H₁ ↦ e.hom.hom (σ • w)) (CommHopfAlgCat.ofIso_apply e.symm _)).symm
 
 /-- **The cocycle of a form.** An isomorphism `ψ : G_L ≃ G₁_L`, with coordinate map
 `e : L ⊗[k] H₁ ≅ L ⊗[k] H`, gives the cocycle `σ ↦ ψ⁻¹ ∘ σ(ψ)`. Its value at `σ` is represented in
@@ -93,7 +94,8 @@ private theorem formCocycle_mem_range (e : baseChange (K := L) H₁ ≅ baseChan
 noncomputable def formCocycle (e : baseChange (K := L) H₁ ≅ baseChange (K := L) H) :
     NonabelianH1.Cocycle Gal(L/k) (Aut (baseChange (K := L) H)) :=
   .liftOfMemRange (autToAlgEquivHom L H) isEmbedding_autToAlgEquivHom
-    AlgEquiv.autToAlgEquivHom_smul _ (formCocycle_mem_range e)
+    AlgEquiv.autToAlgEquivHom_smul _ fun σ ↦
+      (exists_autToAlgEquivHom_eq_formCocycle e σ).imp fun _ ↦ And.right
 
 /-- The cocycle of a form lifts the cocycle of the underlying isomorphism of algebras. -/
 theorem autToAlgEquivHom_formCocycle (e : baseChange (K := L) H₁ ≅ baseChange (K := L) H)
@@ -101,24 +103,23 @@ theorem autToAlgEquivHom_formCocycle (e : baseChange (K := L) H₁ ≅ baseChang
       ((CommHopfAlgCat.ofIso e.symm).toAlgEquiv : L ⊗[k] H ≃ₐ[L] L ⊗[k] H₁).formCocycle σ :=
   NonabelianH1.Cocycle.apply_liftOfMemRange ..
 
-/-- The coordinate map of the cocycle of a form at `σ` sends `x` to `e (σ • e⁻¹ (σ⁻¹ • x))`. -/
-theorem formCocycle_asIso_hom_apply (e : baseChange (K := L) H₁ ≅ baseChange (K := L) H)
-    (σ : Gal(L/k)) (x : L ⊗[k] H) :
-    (e.formCocycle σ).asIso.hom.hom x =
-      e.hom.hom (σ • (e.inv.hom (σ⁻¹ • x) : L ⊗[k] H₁) : L ⊗[k] H₁) := by
-  rw [← autToAlgEquivHom_apply, autToAlgEquivHom_formCocycle, AlgEquiv.formCocycle_apply]
-  -- By definition `CommHopfAlgCat.ofIso e.symm` is `e.inv`, with inverse `e.hom`.
-  rfl
-
 /-- The value at `σ` of the cocycle of a form is represented by the composite of `σ(e)⁻¹`
 and `e`, the pullback along `σ(ψ)⁻¹ ∘ ψ`. -/
 @[simp]
 theorem formCocycle_asIso_hom (e : baseChange (K := L) H₁ ≅ baseChange (K := L) H)
     (σ : Gal(L/k)) :
-    (e.formCocycle σ).asIso.hom = ofHom (e.inv.hom.scalarConj σ) ≫ e.hom :=
-  CommHopfAlgCat.hom_ext <| BialgHom.ext fun x ↦ by
-    rw [formCocycle_asIso_hom_apply, CommHopfAlgCat.hom_comp, BialgHom.comp_apply, hom_ofHom,
-      BialgHom.scalarConj_apply]
+    (e.formCocycle σ).asIso.hom = ofHom (e.inv.hom.scalarConj σ) ≫ e.hom := by
+  obtain ⟨a, ha, h⟩ := exists_autToAlgEquivHom_eq_formCocycle e σ
+  rw [← ha, isEmbedding_autToAlgEquivHom.injective <|
+    h.trans (e.autToAlgEquivHom_formCocycle σ).symm]
+
+/-- The coordinate map of the cocycle of a form at `σ` sends `x` to `e (σ • e⁻¹ (σ⁻¹ • x))`. -/
+theorem formCocycle_asIso_hom_apply (e : baseChange (K := L) H₁ ≅ baseChange (K := L) H)
+    (σ : Gal(L/k)) (x : L ⊗[k] H) :
+    (e.formCocycle σ).asIso.hom.hom x =
+      e.hom.hom (σ • (e.inv.hom (σ⁻¹ • x) : L ⊗[k] H₁) : L ⊗[k] H₁) := by
+  rw [formCocycle_asIso_hom, CommHopfAlgCat.hom_comp, BialgHom.comp_apply, hom_ofHom,
+    BialgHom.scalarConj_apply]
 
 /-- The inverse of the value at `σ` of the cocycle of a form is represented by the composite of
 `e⁻¹` and `σ(e)`, the pullback along `ψ⁻¹ ∘ σ(ψ)`. -/
