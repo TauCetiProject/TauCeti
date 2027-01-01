@@ -8,6 +8,9 @@ module
 -- `Matrix.scalar` occurs in the statements below, and the `2 × 2` entry lemma `Fin.sum_univ_two`
 -- in the proofs.
 public import Mathlib.LinearAlgebra.Matrix.Notation
+-- The trace occurs in the statements below on matrices commuting with two others, and on matrices
+-- with a common eigenvector.
+public import Mathlib.LinearAlgebra.Matrix.Trace
 -- The line `K ∙ v` killed by a nonzero `2 × 2` matrix occurs in the statements below.
 public import Mathlib.LinearAlgebra.Span.Defs
 -- Non-public: a proper subspace of `Fin 2 → K` has dimension at most one, in the proofs only.
@@ -55,9 +58,16 @@ The commutant computation is what determines the centralizers of elements of `GL
   first column of the commuting matrix.
 * `TauCeti.commute_of_commute_fin_two`: over a commutative ring without zero divisors, two matrices
   commuting with a common non-scalar `2 × 2` matrix commute with each other.
+* `TauCeti.eq_zero_of_commute_of_trace_eq_zero_fin_two`: if moreover `2 ≠ 0`, a trace-free `2 × 2`
+  matrix commuting with two noncommuting matrices is `0`.
 * `Matrix.mem_span_singleton_of_mulVec_eq_zero_fin_two`: a nonzero `2 × 2` matrix over a field
   kills at most a line, and `Matrix.mulVec_eq_zero_of_commute_of_sq_eq_zero_fin_two`: a
   square-zero matrix commuting with it kills that line.
+* `Matrix.mem_span_singleton_of_not_commute_fin_two`: two common eigenvectors of `2 × 2` matrices
+  over a field that do not commute are proportional.
+* `Matrix.commute_of_mulVec_eq_smul_of_trace_eq_fin_two`: over a commutative ring without zero
+  divisors, two `2 × 2` matrices with a common nonzero eigenvector commute if the trace of each is
+  twice its eigenvalue.
 -/
 
 public section
@@ -131,6 +141,20 @@ theorem commute_of_commute_fin_two [NoZeroDivisors R]
     · refine ⟨mul_left_cancel₀ h10 ?_, mul_left_cancel₀ h10 ?_, mul_left_cancel₀ h10 ?_⟩ <;> grind
   · refine ⟨mul_left_cancel₀ h01 ?_, mul_left_cancel₀ h01 ?_, mul_left_cancel₀ h01 ?_⟩ <;> grind
 
+/-- **The trace-free centralizer of a noncommuting pair of `2 × 2` matrices vanishes**: over a
+commutative ring without zero divisors in which `2 ≠ 0`, a trace-free matrix `M` commuting with two
+matrices `N` and `P` which do not commute with each other is `0`. It is scalar by
+`TauCeti.commute_of_commute_fin_two`, and a scalar matrix `c • 1` has trace `2 * c`.
+
+In characteristic `2` the identity matrix is trace-free, so the hypothesis `2 ≠ 0` is needed. -/
+theorem eq_zero_of_commute_of_trace_eq_zero_fin_two [NoZeroDivisors R] [NeZero (2 : R)]
+    (hNP : ¬Commute N P) (hN : Commute M N) (hP : Commute M P) (htr : M.trace = 0) : M = 0 := by
+  by_contra h0
+  refine hNP (commute_of_commute_fin_two ?_ hN hP)
+  rintro ⟨c, rfl⟩
+  have hc : c = 0 := by simpa [Matrix.trace_fin_two, ← two_mul, NeZero.ne (2 : R)] using htr
+  exact h0 (by simp [hc])
+
 /-- **Coordinates in the commutant of a `2 × 2` matrix with invertible lower-left entry**, over
 any commutative ring. If `u * M 1 0 = 1`, a matrix `N` commuting with `M` is
 `a • 1 + c • M` with `c = u * N 1 0` and `a = N 0 0 - c * M 0 0`: the vector `(1, 0)` is cyclic
@@ -176,6 +200,23 @@ end TauCeti
 
 namespace Matrix
 
+/-- Over a commutative ring without zero divisors, two `2 × 2` matrices with a common nonzero
+eigenvector `v`, for the eigenvalues `a` and `b`, commute if their traces are `2 a` and `2 b`. -/
+theorem commute_of_mulVec_eq_smul_of_trace_eq_fin_two {R : Type*} [CommRing R] [NoZeroDivisors R]
+    {M N : Matrix (Fin 2) (Fin 2) R} {a b : R} (hM : M.trace = 2 * a) (hN : N.trace = 2 * b)
+    {v : Fin 2 → R} (hv : v ≠ 0) (hMv : M *ᵥ v = a • v) (hNv : N *ᵥ v = b • v) :
+    Commute M N := by
+  have hM₀ := congrFun hMv 0
+  have hM₁ := congrFun hMv 1
+  have hN₀ := congrFun hNv 0
+  have hN₁ := congrFun hNv 1
+  simp only [mulVec, dotProduct, Fin.sum_univ_two, Pi.smul_apply, smul_eq_mul, trace_fin_two]
+    at hM hN hM₀ hM₁ hN₀ hN₁
+  have hv' : v 0 ≠ 0 ∨ v 1 ≠ 0 := Fin.exists_fin_two.1 (Function.ne_iff.1 hv)
+  rw [TauCeti.commute_fin_two_iff_entries]
+  obtain h | h := hv' <;>
+    refine ⟨mul_left_cancel₀ h ?_, mul_left_cancel₀ h ?_, mul_left_cancel₀ h ?_⟩ <;> grind
+
 variable {K : Type*} [Field K]
 
 /-- A nonzero `2 × 2` matrix over a field kills at most a line: if `N ≠ 0` kills a nonzero
@@ -191,6 +232,19 @@ theorem mem_span_singleton_of_mulVec_eq_zero_fin_two {N : Matrix (Fin 2) (Fin 2)
   have heq := Submodule.eq_of_le_of_finrank_le hle (by rw [finrank_span_singleton hv]; omega)
   rw [heq]
   simpa using hNu
+
+/-- Two common eigenvectors `u` and `v ≠ 0` of `2 × 2` matrices over a field that do not commute
+are proportional: `u` lies on the line spanned by `v`. -/
+theorem mem_span_singleton_of_not_commute_fin_two {M N : Matrix (Fin 2) (Fin 2) K}
+    (hMN : ¬Commute M N) {u v : Fin 2 → K} {a b c d : K} (hv : v ≠ 0) (hMv : M *ᵥ v = a • v)
+    (hNv : N *ᵥ v = b • v) (hMu : M *ᵥ u = c • u) (hNu : N *ᵥ u = d • u) : u ∈ K ∙ v := by
+  -- The additive commutator of the matrices is nonzero and kills both vectors.
+  have h {w : Fin 2 → K} {s t : K} (hMw : M *ᵥ w = s • w) (hNw : N *ᵥ w = t • w) :
+      (M * N - N * M) *ᵥ w = 0 := by
+    rw [sub_mulVec, ← mulVec_mulVec, ← mulVec_mulVec, hMw, hNw, mulVec_smul, mulVec_smul, hMw, hNw,
+      smul_comm, sub_self]
+  exact mem_span_singleton_of_mulVec_eq_zero_fin_two (fun h0 ↦ hMN (sub_eq_zero.1 h0)) hv
+    (h hMv hNv) (h hMu hNu)
 
 /-- Over a field, a square-zero `2 × 2` matrix commuting with a nonzero `2 × 2` matrix `N` kills
 every vector that `N` kills. -/

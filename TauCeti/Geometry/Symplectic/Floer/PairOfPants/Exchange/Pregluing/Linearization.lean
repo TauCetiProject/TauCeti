@@ -1067,14 +1067,12 @@ theorem exists_eventually_exists_rightInverse_floerConformalSobolevOperator_preg
   obtain ⟨hN, hMGc, hNG, B, hglued⟩ :=
     exists_forall_pos_eventually_floerConformalJetCoeff_preglueAffineEnd_glued ω hH hHs hc₀ hc₁
       hJe hJep hJ hT₀ hJeq hKs hKt hK hx hxp hu hF hv hvp hvF hvB hκ hux' hdux' hvx' hdvx' hM
-  -- The bound on the transfer along the recentred output end.
-  obtain ⟨τ, hτ⟩ := exists_forall_norm_transferCoeff_translate_endCutoff_le (V := V) hc₀ hc₁
   -- The linear gluing estimate along the recentred chart.
   set Φc := (positiveEndBandChart inf).translate (c, 0)
   obtain ⟨hRot, hRot', hFv⟩ := memLp_endModelRotation_and_floerJetCoeff ω hHs hJe hv hvB
   obtain ⟨δ, hδ, R₀, Cg, hglue⟩ := Φc.exists_forall_ge_exists_rightInverse_jetOperator_endGluing
     (Tr := recenteredFarEndTransfer hc₀ hc₁) (coe_recenteredFarEndTransfer hc₀ hc₁)
-    (memLp_transferCoeff_translate_endCutoff hc₀ hc₁) hτ
+    (memLp_transferCoeff_translate_endCutoff hc₀ hc₁)
     (fun _ hζ ↦ transferCoeff_translate_endCutoff_of_three_le hζ) hM hN hMGc hNG (Q₁ := Qu)
     (by rwa [floerConformalSobolevOperator_def] at hQu)
     (jetOperator_comp_comp_operatorMultiplication_eq_id hRot hRot' hFv
@@ -1155,8 +1153,6 @@ theorem eventually_isFredholm_and_index_floerConformalSobolevOperator_preglueAff
   obtain ⟨hN, hMGc, hNG, B, hglued⟩ :=
     exists_forall_pos_eventually_floerConformalJetCoeff_preglueAffineEnd_glued ω hH hHs hc₀ hc₁
       hJe hJep hJ hT₀ hJeq hKs hKt hK hx hxp hu hF hv hvp hvF hvB hκ hux' hdux' hvx' hdvx' hM
-  -- The bound on the transfer along the recentred output end.
-  obtain ⟨τ, hτ⟩ := exists_forall_norm_transferCoeff_translate_endCutoff_le (V := V) hc₀ hc₁
   obtain ⟨hRot, hRot', hFv⟩ := memLp_endModelRotation_and_floerJetCoeff ω hHs hJe hv hvB
   rw [floerConformalSobolevOperator_def] at hDu
   rw [floerSobolevOperator_def] at hDv
@@ -1171,7 +1167,7 @@ theorem eventually_isFredholm_and_index_floerConformalSobolevOperator_preglueAff
   obtain ⟨δ, hδ, R₀, hglue⟩ := Φc.exists_forall_ge_isFredholm_and_index_jetOperator_endGluing_eq
     (Tr := recenteredFarEndTransfer hc₀ hc₁) (a := 3) measurable_cylindricalWeight hφ
     (fun _ _ hK ↦ exists_forall_le_fst_positiveEndBandChart_translate_chart_notMem c hK)
-    (coe_recenteredFarEndTransfer hc₀ hc₁) (memLp_transferCoeff_translate_endCutoff hc₀ hc₁) hτ
+    (coe_recenteredFarEndTransfer hc₀ hc₁) (memLp_transferCoeff_translate_endCutoff hc₀ hc₁)
     (fun _ hζ ↦ transferCoeff_translate_endCutoff_of_three_le hζ)
     (fun ζ hζ ↦ (by linarith [Real.two_le_pi] : (1 : ℝ) ≤ Real.pi).trans
       (pi_le_positiveEndBandChart_translate_scale_mul_sqrt_cylindricalWeight

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Matrix.EnergyNorm
 public import TauCeti.LinearAlgebra.Matrix.Krylov
-import TauCeti.Algebra.Polynomial.DivX
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
@@ -26,9 +25,10 @@ develops the properties of the iterates that follow from it.
 * The residuals of the iterates are mutually orthogonal, and their steps `x (k + 1) − x k` are
   mutually conjugate with respect to `A` (`Matrix.star_residual_dotProduct_residual_eq_zero`,
   `Matrix.star_step_dotProduct_mulVec_step_eq_zero`).
-* The error of the `k`-th iterate is `p(A) e₀`, `e₀ = x₀ − A⁻¹ b`, for a polynomial `p` of
-  degree at most `k` with `p(0) = 1`, and its energy norm is at most that of `p(A) e₀` for every
-  such `p` (`Matrix.IsCGIterate.exists_sub_inv_mulVec_eq_aeval_mulVec`,
+* The error of the `k`-th iterate, as of every point of `x₀ + K_k(A, r₀)`, is `p(A) e₀`,
+  `e₀ = x₀ − A⁻¹ b`, for a polynomial `p` of degree at most `k` with `p(0) = 1`, and its energy
+  norm is at most that of `p(A) e₀` for every such `p`
+  (`Matrix.exists_sub_inv_mulVec_eq_aeval_mulVec`,
   `Matrix.IsCGIterate.energyNorm_le_energyNorm_aeval_mulVec`). Bounding `p` on the spectrum of
   `A` turns this into convergence bounds.
 * The method terminates: once `k` reaches the grade of `r₀`, the dimension of the largest Krylov
@@ -95,10 +95,8 @@ theorem isCGIterate_zero_iff : IsCGIterate A b x₀ 0 x ↔ x = x₀ := by
 
 /-- The residual `b − A x` of a conjugate gradient iterate lies in `K_(k+1)(A, b − A x₀)`. -/
 theorem IsCGIterate.residual_mem_krylov (hx : IsCGIterate A b x₀ k x) :
-    b - A *ᵥ x ∈ krylov A (b - A *ᵥ x₀) (k + 1) := by
-  have h : b - A *ᵥ x = (b - A *ᵥ x₀) - A *ᵥ (x - x₀) := by rw [mulVec_sub]; abel
-  rw [h]
-  exact sub_mem (self_mem_krylov k.succ_pos) (mulVec_mem_krylov_succ hx.1)
+    b - A *ᵥ x ∈ krylov A (b - A *ᵥ x₀) (k + 1) :=
+  sub_mulVec_mem_krylov_succ hx.1
 
 /-- **The Galerkin characterisation.** For positive definite `A`, a point `x` is the `k`-th
 conjugate gradient iterate if and only if it lies in `x₀ + K_k(A, b − A x₀)` and its residual
@@ -167,42 +165,13 @@ theorem star_step_dotProduct_mulVec_step_eq_zero (hA : A.PosDef) {x : ℕ → ι
   · exact key h
   · rw [← hA.isHermitian.star_dotProduct_mulVec_comm, key h, star_zero]
 
-/-- **Polynomial form of the error.** For invertible `A`, the error of a `k`-th conjugate gradient
-iterate is `p(A) e₀`, where `e₀ = x₀ − A⁻¹ b`, for a polynomial `p` of degree at most `k` with
-`p(0) = 1`. -/
-theorem IsCGIterate.exists_sub_inv_mulVec_eq_aeval_mulVec (hA : IsUnit A)
-    (hx : IsCGIterate A b x₀ k x) :
-    ∃ p : 𝕜[X], p.natDegree ≤ k ∧ p.eval 0 = 1 ∧
-      x - A⁻¹ *ᵥ b = aeval A p *ᵥ (x₀ - A⁻¹ *ᵥ b) := by
-  obtain ⟨q, hq, hqx⟩ := mem_krylov_iff.1 hx.1
-  refine ⟨1 - q * X, ?_, by simp, ?_⟩
-  · refine (natDegree_sub_le _ _).trans (max_le (by simp) ?_)
-    rcases eq_or_ne q 0 with rfl | hq0
-    · simp
-    · rw [natDegree_mul_X hq0]
-      exact (natDegree_lt_iff_degree_lt hq0).2 hq
-  · -- `A e₀ = −r₀`, so `(1 − q(A) A) e₀ = e₀ + q(A) r₀ = e₀ + (x − x₀)`.
-    have hqx' : aeval A q *ᵥ (A *ᵥ x₀ - b) = x₀ - x := by
-      rw [← neg_sub, mulVec_neg, hqx, neg_sub]
-    simp [sub_mulVec, ← mulVec_mulVec, mulVec_sub_nonsing_inv_mulVec hA _ b, hqx']
-
 /-- **Polynomial optimality.** For invertible `A`, the error of a `k`-th conjugate gradient iterate
 has energy norm at most that of `p(A) e₀`, where `e₀ = x₀ − A⁻¹ b`, for every polynomial `p` of
 degree at most `k` with `p(0) = 1`. -/
 theorem IsCGIterate.energyNorm_le_energyNorm_aeval_mulVec (hA : IsUnit A)
     (hx : IsCGIterate A b x₀ k x) {p : 𝕜[X]} (hp : p.natDegree ≤ k) (hp0 : p.eval 0 = 1) :
     energyNorm A (x - A⁻¹ *ᵥ b) ≤ energyNorm A (aeval A p *ᵥ (x₀ - A⁻¹ *ᵥ b)) := by
-  have hmem : aeval A (-divX p) *ᵥ (b - A *ᵥ x₀) ∈ krylov A (b - A *ᵥ x₀) k :=
-    aeval_mulVec_mem_krylov <| by
-      rw [degree_neg]
-      exact degree_divX_lt_of_natDegree_le hp
-  convert hx.energyNorm_le (y := A⁻¹ *ᵥ b + aeval A p *ᵥ (x₀ - A⁻¹ *ᵥ b)) _ using 2
-  · abel
-  · convert hmem using 1
-    conv_lhs => rw [← one_sub_neg_divX_mul_X hp0]
-    simp only [map_sub, map_mul, aeval_X, map_one, sub_mulVec, one_mulVec, ← mulVec_mulVec,
-      mulVec_sub_nonsing_inv_mulVec hA _ b, mulVec_neg]
-    abel
+  simpa using hx.energyNorm_le (A.inv_mulVec_add_aeval_mulVec_sub_mem_krylov hA b x₀ hp hp0)
 
 /-- **Finite termination.** For positive definite `A`, once `k` reaches the grade of the initial
 residual `r₀ = b − A x₀`, the dimension of `K_n(A, r₀)` for `n` the size of `A`, the `k`-th

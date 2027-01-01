@@ -24,6 +24,8 @@ multiplication by `u` (`Matrix.GeneralLinearGroup.generalLinearEquiv_toLin_scala
 The determinant of the scalar matrix of `u ^ z` is `u ^ (n z)`, so a valuation with values in `ℤᵐ⁰`
 takes the value `exp (n z a)` at it if it takes the value `exp a` at `u`
 (`Matrix.GeneralLinearGroup.map_det_scalar_zpow`).
+
+Every entry of a scalar matrix belongs to any zero-containing subset that contains the scalar.
 -/
 
 public section
@@ -38,6 +40,13 @@ variable {n R : Type*} [Fintype n] [DecidableEq n]
 theorem scalar_val_eq_algebraMap [CommSemiring R] (n : Type*) [Fintype n] [DecidableEq n]
     (c : Rˣ) : (scalar n c).val = algebraMap R (Matrix n n R) (c : R) := by
   rw [coe_scalar, Matrix.scalar_apply, Algebra.algebraMap_eq_smul_one, Matrix.smul_one_eq_diagonal]
+
+/-- A zero-containing subset that contains the scalar also contains every matrix entry. -/
+theorem coe_scalar_apply_mem {S : Type*} [Semiring R]
+    [SetLike S R] [ZeroMemClass S R] {s : S} {a : Rˣ} (ha : (a : R) ∈ s) (i j : n) :
+    (scalar n a : Matrix n n R) i j ∈ s := by
+  rw [coe_scalar, Matrix.scalar_apply]
+  exact Set.mem_matrix.1 ((Matrix.diagonal_mem_matrix_iff (zero_mem s)).2 fun _ ↦ ha) i j
 
 /-- Left multiplication by the scalar matrix of `u` is scalar multiplication by `u`. -/
 theorem coe_scalar_mul [Semiring R] (u : Rˣ) (g : GL n R) :

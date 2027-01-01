@@ -15,9 +15,7 @@ public import TauCeti.LinearAlgebra.LinearMap.LocallyFinite
 import Mathlib.FieldTheory.Perfect
 import TauCeti.FieldTheory.Finite.FrobeniusFixed
 import TauCeti.FieldTheory.PolynomialFixedPoint
-import TauCeti.LinearAlgebra.Basis.Basic
-import TauCeti.LinearAlgebra.Basis.RangeSpan
-import TauCeti.LinearAlgebra.Basis.SpanExtend
+import TauCeti.LinearAlgebra.Basis.Span.Extend
 import TauCeti.LinearAlgebra.FiniteDimensional.Semilinear
 import TauCeti.LinearAlgebra.LinearIndependent.Iterate
 import TauCeti.LinearAlgebra.LinearIndependent.Semilinear
@@ -364,22 +362,12 @@ theorem IsLocallyFinite.isBaseChange_fixedPoints_of_linearIndependent {K Ω V : 
     IsBaseChange Ω W.subtype := by
   -- if `K` were infinite, then `σ 0 = 0 ^ 0 = 1`
   have : Finite K := Nat.finite_of_card_ne_zero fun h ↦ by simpa [h] using hσ 0
-  let b := Basis.ofVectorSpace K W
-  have hli : LinearIndependent Ω fun i ↦ (b i : V) := by
-    refine LinearIndependent.extend_scalars_of_semilinear_eq (F := K) (fun x hx ↦ ?_) F .id
-      injective_id (fun i ↦ (hW _).1 (b i).property)
-      b.linearIndependent_coe_basis
-    obtain ⟨a, ha⟩ := (TauCeti.FiniteField.pow_natCard_eq_self_iff_mem_range_algebraMap (K := K)
-      x).1 ((hσ x).symm.trans hx)
-    exact ⟨a, (Algebra.algebraMap_eq_smul_one a).symm.trans ha⟩
-  have htop : ⊤ ≤ span Ω (Set.range fun i ↦ (b i : V)) := by
-    intro v _
-    obtain ⟨U, hU, hUF, hv⟩ := isLocallyFinite_iff.1 hF v
-    have : FiniteDimensional Ω U := Module.Finite.iff_fg.2 hU
-    refine span_le.2 (fun w hw ↦ ?_) (le_span_fixedPoints_of_linearIndependent hσ hFli hUF hv)
-    exact span_le_restrictScalars K Ω _ (b.span_range_coe.ge ((hW w).2 hw))
-  have h := (Basis.mk hli htop).isBaseChange_span (A := K)
-  rwa [Basis.coe_mk, b.span_range_coe] at h
+  refine isBaseChange_subtype_of_coe_eq_fixedPoints (F := F) (fun x hx ↦
+    (TauCeti.FiniteField.pow_natCard_eq_self_iff_mem_range_algebraMap (K := K) x).1
+      ((hσ x).symm.trans hx)) (top_unique fun v _ ↦ ?_) (Set.ext hW)
+  obtain ⟨U, hU, hUF, hv⟩ := isLocallyFinite_iff.1 hF v
+  have : FiniteDimensional Ω U := Module.Finite.iff_fg.2 hU
+  exact le_span_fixedPoints_of_linearIndependent hσ hFli hUF hv
 
 end IsSepClosed
 

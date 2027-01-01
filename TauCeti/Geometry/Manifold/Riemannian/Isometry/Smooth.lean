@@ -349,8 +349,7 @@ theorem contMDiff (hf : Isometry f) : ContMDiff I J ∞ f := by
   -- finite distances (`TauCeti.eballTopOpens`).
   let g : TauCeti.eballTopOpens p → TauCeti.eballTopOpens (f p) :=
     (hf.mapsTo_eball p ∞).restrict _ _ _
-  have h : ContMDiffAt I J ∞ (Subtype.val ∘ g)
-      (⟨p, Metric.mem_eball_self ENNReal.zero_lt_top⟩ : TauCeti.eballTopOpens p) :=
+  have h : ContMDiffAt I J ∞ (Subtype.val ∘ g) (TauCeti.eballTopOpens.self p) :=
     (contMDiff_subtypeVal.comp (hf.mapsToRestrict _).contMDiff_of_metricSpace) _
   rw [show Subtype.val ∘ g = f ∘ Subtype.val from Set.MapsTo.restrict_commutes ..] at h
   exact contMDiffAt_subtype_iff.1 h

@@ -15,8 +15,9 @@ import TauCeti.Analysis.Complex.SlitPlane
 
 Mathlib's `Complex.regularizedHGFun a b z` is the sum of the regularized hypergeometric series
 `𝐅(𝐚; 𝐛; z) = ∑ₙ (a₁)ₙ ⋯ (a_p)ₙ zⁿ/(Γ(b₁ + n) ⋯ Γ(b_q + n) n!)`, where `p = a.card` and
-`q = b.card`. It converges on the whole plane when `p ≤ q`, but only on the unit disk when
-`p = q + 1`, and outside the disk Mathlib's value is that of a divergent sum. For `p = q + 1` the
+`q = b.card`. It converges on the whole plane when `p ≤ q`. When `p = q + 1` a series that does not
+terminate has radius of convergence `1`, and outside the closed disk Mathlib's value is that of a
+divergent sum. For `p = q + 1` the
 function `𝐅(𝐚; 𝐛; ·)` is instead the principal branch: the holomorphic function on the cut plane
 `ℂ \ [1, ∞) = {z | 1 - z ∈ slitPlane}` that equals the series on the unit disk.
 
@@ -59,6 +60,7 @@ numbers of upper and lower parameters fixed. Constructing principal continuation
   lower, respectively upper, parameter.
 * `Complex.not_isPrincipalContinuation_regularizedHGFun_singleton_one_zero`: Mathlib's series
   `regularizedHGFun {1} 0` is not a principal continuation.
+* `Complex.isPreconnected_slitPlane_inter_hgDomain`: the domain cut along `(-∞, 0]` is preconnected.
 * `Complex.eqOn_hgDomain_of_eqOn_ball`: two functions holomorphic on `Complex.hgDomain a b` that
   agree on the unit disk agree on the domain.
 
@@ -321,6 +323,16 @@ theorem isOpen_hgDomain (a b : Multiset ℂ) : IsOpen (hgDomain a b) := by
 /-- The open unit disk lies in the domain of `𝐅(𝐚; 𝐛; ·)`. -/
 theorem ball_subset_hgDomain (a b : Multiset ℂ) : Metric.ball 0 1 ⊆ hgDomain a b :=
   fun _ hz _ => one_sub_mem_slitPlane_of_norm_lt_one (mem_ball_zero_iff.1 hz)
+
+/-- The slit domain, that is the domain of `𝐅(𝐚; 𝐛; ·)` without the ray `(-∞, 0]`, is
+preconnected. -/
+theorem isPreconnected_slitPlane_inter_hgDomain (a b : Multiset ℂ) :
+    IsPreconnected (slitPlane ∩ hgDomain a b) := by
+  by_cases h : a.card = b.card + 1
+  · rw [hgDomain_of_card_eq h]
+    exact isPreconnected_slitPlane_inter_setOf_one_sub_mem_slitPlane
+  · rw [hgDomain_of_card_ne h, inter_univ]
+    exact (starConvex_one_slitPlane.isPathConnected one_mem_slitPlane).isConnected.isPreconnected
 
 /-- Two functions holomorphic on the domain of `𝐅(𝐚; 𝐛; ·)` that agree on the unit disk agree on
 the domain: the domain is connected. -/

@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.FunctorOfPoints
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.EntriesAndInv
 public import TauCeti.Topology.Algebra.PointTopology.Basic
+import TauCeti.Algebra.HopfAlgebra.Adjoin
+import TauCeti.Algebra.HopfAlgebra.Basic
 
 /-!
 # The matrix coefficients of a representation and its dual
@@ -22,8 +24,10 @@ When `r` is a closed immersion, that is when `φ` is surjective, this family gen
 when `A` is a topological ring whose topology is T1, the entries of `r(x)` and `r(x)⁻¹` embed `G(A)`
 as a closed subset of affine space
 (`TauCeti.GeneralLinear.isClosedEmbedding_entriesAndInv_mapDomain`). For every `R`-algebra `A`, the
-entries of any representation `r'` of `G` and its inverse are polynomials over `R`, independent of
-`x`, in those of `r` (`TauCeti.GeneralLinear.exists_entriesAndInv_mapDomain_eq_aeval`).
+values at `x` of any elements of `H` are polynomials over `R`, independent of `x`, in the entries of
+`r(x)` and `r(x)⁻¹` (`TauCeti.GeneralLinear.exists_apply_eq_aeval_entriesAndInv`); this applies to
+the entries of any representation `r'` of `G` and its inverse
+(`TauCeti.GeneralLinear.exists_entriesAndInv_mapDomain_eq_aeval`).
 
 ## Main definitions
 
@@ -73,12 +77,10 @@ theorem entriesAndInv_pointsMulEquiv_mapDomain (φ : coordinateHopfAlgebra R n �
 matrix, generate the coordinate ring. -/
 theorem adjoin_range_entryFamily {φ : coordinateHopfAlgebra R n →ₐc[R] H}
     (hφ : Function.Surjective φ) : Algebra.adjoin R (Set.range (entryFamily φ)) = ⊤ := by
-  have h := congrArg (Subalgebra.map (φ : coordinateHopfAlgebra R n →ₐ[R] H))
-    (adjoin_coordinateHopfAlgebra_X_union_antipode_X R n)
-  rw [Algebra.map_top, (AlgHom.range_eq_top _).2 hφ, AlgHom.map_adjoin, Set.image_union,
-    ← Set.range_comp, ← Set.range_comp] at h
   rw [entryFamily, Set.Sum.elim_range]
-  simpa only [genericMatrix_apply] using! h
+  simpa only [genericMatrix_apply, BialgHomClass.map_antipode] using
+    BialgHomClass.adjoin_range_union_antipode_eq_top hφ
+      (adjoin_coordinateHopfAlgebra_X_union_antipode_X R n)
 
 /-- If `r : G → GL_n` is a closed immersion, the entries of `r(x)` and `r(x)⁻¹` embed the points of
 `G` over a T1 topological ring as a closed subset of affine space. -/
@@ -90,6 +92,29 @@ theorem isClosedEmbedding_entriesAndInv_mapDomain {φ : coordinateHopfAlgebra R 
   simp only [entriesAndInv_pointsMulEquiv_mapDomain]
   exact (PointTopology.isClosedEmbedding_eval_generators (adjoin_range_entryFamily hφ)).comp
     PointTopology.isHomeomorph_ofConv.isClosedEmbedding
+
+/-- **Regular functions are polynomials in the entries of a closed immersion.** Let
+`r : G → GL_n` be a closed immersion and `h` a finite family of elements of the coordinate ring.
+There are polynomials over `R`, of total degree at most some `N ≥ 1`, which express the values of
+the `h j` at `x` through the entries of `r(x)` and `r(x)⁻¹`, for every point `x` of `G` with values
+in any `R`-algebra. -/
+theorem exists_apply_eq_aeval_entriesAndInv {φ : coordinateHopfAlgebra R n →ₐc[R] H}
+    (hφ : Function.Surjective φ) {κ : Type*} [Finite κ] (h : κ → H) :
+    ∃ (p : κ → MvPolynomial ((Fin n × Fin n) ⊕ (Fin n × Fin n)) R) (N : ℕ),
+      1 ≤ N ∧ (∀ j, (p j).totalDegree ≤ N) ∧
+      ∀ {A : Type w} [CommRing A] [Algebra R A] (x : WithConv (H →ₐ[R] A)),
+        (fun j ↦ x.ofConv (h j)) =
+          fun j ↦ aeval (pointsMulEquiv n (BialgHom.mapDomain φ x)).entriesAndInv (p j) := by
+  cases nonempty_fintype κ
+  have hp (h : H) : ∃ p : MvPolynomial _ R, aeval (entryFamily φ) p = h := by
+    rw [← AlgHom.mem_range, ← Algebra.adjoin_range_eq_range_aeval, adjoin_range_entryFamily hφ]
+    exact Algebra.mem_top
+  choose p hp using fun j ↦ hp (h j)
+  refine ⟨p, max 1 (Finset.univ.sup fun j ↦ (p j).totalDegree), le_max_left _ _, fun j ↦
+    (Finset.le_sup (f := fun j ↦ (p j).totalDegree) (Finset.mem_univ j)).trans (le_max_right _ _),
+    fun x ↦ ?_⟩
+  simp only [entriesAndInv_pointsMulEquiv_mapDomain]
+  exact funext fun j ↦ by rw [← hp j, comp_aeval_apply]
 
 /-- **Every representation is polynomial in a closed immersion.** Let `r : G → GL_n` be a closed
 immersion and `r' : G → GL_m` a representation. There are polynomials over `R`, of total degree at
@@ -103,14 +128,7 @@ theorem exists_entriesAndInv_mapDomain_eq_aeval {φ : coordinateHopfAlgebra R n 
       ∀ {A : Type w} [CommRing A] [Algebra R A] (x : WithConv (H →ₐ[R] A)),
         (pointsMulEquiv m (BialgHom.mapDomain ψ x)).entriesAndInv =
           fun j ↦ aeval (pointsMulEquiv n (BialgHom.mapDomain φ x)).entriesAndInv (p j) := by
-  have hp (h : H) : ∃ p : MvPolynomial _ R, aeval (entryFamily φ) p = h := by
-    rw [← AlgHom.mem_range, ← Algebra.adjoin_range_eq_range_aeval, adjoin_range_entryFamily hφ]
-    exact Algebra.mem_top
-  choose p hp using fun j ↦ hp (entryFamily ψ j)
-  refine ⟨p, max 1 (Finset.univ.sup fun j ↦ (p j).totalDegree), le_max_left _ _, fun j ↦
-    (Finset.le_sup (f := fun j ↦ (p j).totalDegree) (Finset.mem_univ j)).trans (le_max_right _ _),
-    fun x ↦ ?_⟩
-  simp only [entriesAndInv_pointsMulEquiv_mapDomain]
-  exact funext fun j ↦ by rw [← hp j, comp_aeval_apply]
+  obtain ⟨p, N, hN1, hN, hp⟩ := exists_apply_eq_aeval_entriesAndInv hφ (entryFamily ψ)
+  exact ⟨p, N, hN1, hN, fun x ↦ (entriesAndInv_pointsMulEquiv_mapDomain ψ x).trans (hp x)⟩
 
 end TauCeti.GeneralLinear

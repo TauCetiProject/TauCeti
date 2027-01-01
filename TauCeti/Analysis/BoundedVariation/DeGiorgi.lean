@@ -28,8 +28,7 @@ representation of the perimeter measure `|Dχ_s|` (`TauCeti.variationMeasure`) a
 
 as measures on `Ω` (`TauCeti.variationMeasure_eq_comap_restrict_reducedBoundary`), in every
 dimension. For `n ≥ 2`, in fact `|Dχ_s|(B) = Hⁿ⁻¹(B)` for every subset `B` of the reduced boundary,
-measurable or not (`TauCeti.variationMeasure_eq_euclideanHausdorffMeasure_image`). Consequently, for
-`n ≥ 2`:
+measurable or not (`TauCeti.variationMeasure_eq_euclideanHausdorffMeasure_image`). Consequently:
 
 * `TauCeti.perimeter_eq_euclideanHausdorffMeasure_reducedBoundary`: `P(s; Ω) = Hⁿ⁻¹(∂*s)`;
 * `TauCeti.integral_trace_fderiv_mul_indicator_eq_setIntegral_inner_outerNormal`: the
@@ -359,11 +358,10 @@ private theorem exists_forall_variationMeasure_le_mul_ediam_pow (hn : 2 ≤ finr
   · -- A set of diameter zero containing `y` lies in `{y}`, which is `Hⁿ⁻¹`-null as `n ≥ 2`.
     have hty : t ⊆ ((↑) : Ω → E) ⁻¹' {x} := fun z hz =>
       congrArg Subtype.val (ediam_eq_zero_iff.1 h0 hz hyt)
-    have := nullSingletonClass_hausdorff (X := E) (Nat.cast_pos.2 (by omega : 0 < finrank ℝ E - 1))
     refine (measure_mono_null hty ?_).trans_le zero_le
     rw [← Measure.map_apply measurable_subtypeVal (measurableSet_singleton x)]
     exact map_variationMeasure_absolutelyContinuous_euclideanHausdorffMeasure
-      (Measure.euclideanHausdorffMeasure_eq_zero_iff.2 (measure_singleton x))
+      ((countable_singleton x).euclideanHausdorffMeasure_eq_zero (by omega))
   have htop : ediam t ≠ ∞ := (ht.trans ENNReal.ofReal_lt_top).ne
   set r := (ediam t).toReal
   have hr : 0 < r := ENNReal.toReal_pos h0 htop
@@ -489,9 +487,9 @@ theorem restrict_reducedBoundary_apply {A : Set E}
   ext y
   exact ⟨fun h ↦ ⟨⟨h.1, reducedBoundary_subset h.2⟩, h.2⟩, fun h ↦ ⟨h.1.1, h.2⟩⟩
 
-/-- **The perimeter is the Hausdorff measure of the reduced boundary.** In dimension `n ≥ 2`, a set
-`s` of locally finite perimeter in `Ω` has `P(s; Ω) = Hⁿ⁻¹(∂*s)`. -/
-theorem perimeter_eq_euclideanHausdorffMeasure_reducedBoundary (hn : 2 ≤ finrank ℝ E)
+/-- **The perimeter is the Hausdorff measure of the reduced boundary.** A set `s` of locally
+finite perimeter in `Ω` has `P(s; Ω) = Hⁿ⁻¹(∂*s)`. -/
+theorem perimeter_eq_euclideanHausdorffMeasure_reducedBoundary
     (hu : LocallyIntegrableOn (s.indicator (1 : E → ℝ)) Ω volume)
     (hfin : ∀ K, IsCompact K → K ⊆ Ω →
       ∃ U : Opens E, K ⊆ (U : Set E) ∧ totalVariationOn volume U (s.indicator 1) ≠ ∞) :
@@ -499,18 +497,18 @@ theorem perimeter_eq_euclideanHausdorffMeasure_reducedBoundary (hn : 2 ≤ finra
   have hemb : MeasurableEmbedding ((↑) : Ω → E) :=
     MeasurableEmbedding.subtypeVal Ω.isOpen.measurableSet
   rw [perimeter_def, ← variationMeasure_univ hu hfin,
-    variationMeasure_eq_comap_restrict_reducedBoundary_of_two_le_finrank hn, hemb.comap_apply,
-    image_univ, Subtype.range_coe, Measure.restrict_apply Ω.isOpen.measurableSet,
+    variationMeasure_eq_comap_restrict_reducedBoundary, hemb.comap_apply, image_univ,
+    Subtype.range_coe, Measure.restrict_apply Ω.isOpen.measurableSet,
     inter_eq_right.2 reducedBoundary_subset]
 
-/-- **The Gauss–Green formula with surface measure, `Dχ_s = -ν_s Hⁿ⁻¹ ⌊ ∂*s`.** In dimension
-`n ≥ 2`, for a set `s` of locally finite perimeter in `Ω`,
+/-- **The Gauss–Green formula with surface measure, `Dχ_s = -ν_s Hⁿ⁻¹ ⌊ ∂*s`.** For a set
+`s` of locally finite perimeter in `Ω`,
 
 `∫_s div φ = ∫_{∂*s} ⟪φ, ν_s⟫ dHⁿ⁻¹`
 
 for every `C¹` vector field `φ` with compact support in `Ω`, where `div φ = tr (Dφ)`. -/
 theorem integral_trace_fderiv_mul_indicator_eq_setIntegral_inner_outerNormal
-    (hn : 2 ≤ finrank ℝ E) (hu : LocallyIntegrableOn (s.indicator (1 : E → ℝ)) Ω volume)
+    (hu : LocallyIntegrableOn (s.indicator (1 : E → ℝ)) Ω volume)
     (hfin : ∀ K, IsCompact K → K ⊆ Ω →
       ∃ U : Opens E, K ⊆ (U : Set E) ∧ totalVariationOn volume U (s.indicator 1) ≠ ∞)
     {φ : E → E} (hφ : ContDiff ℝ 1 φ) (hc : HasCompactSupport φ) (hs : tsupport φ ⊆ Ω) :
@@ -520,7 +518,7 @@ theorem integral_trace_fderiv_mul_indicator_eq_setIntegral_inner_outerNormal
   have hemb : MeasurableEmbedding ((↑) : Ω → E) :=
     MeasurableEmbedding.subtypeVal Ω.isOpen.measurableSet
   rw [integral_trace_fderiv_mul_indicator_eq_integral_inner_outerNormal hu hfin hφ hc hs,
-    variationMeasure_eq_comap_restrict_reducedBoundary_of_two_le_finrank hn,
+    variationMeasure_eq_comap_restrict_reducedBoundary,
     ← hemb.integral_map (g := fun x => ⟪φ x, outerNormal volume Ω s x⟫), hemb.map_comap,
     Subtype.range_coe, Measure.restrict_restrict Ω.isOpen.measurableSet,
     inter_eq_right.2 reducedBoundary_subset]

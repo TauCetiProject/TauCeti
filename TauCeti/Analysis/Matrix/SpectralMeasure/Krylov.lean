@@ -31,10 +31,15 @@ the Lanczos process and of conjugate gradients is read off the spectral measure.
 
 ## Main results
 
+* `Matrix.IsHermitian.integral_vectorSpectralMeasure_aeval_mulVec`: the scalar spectral measure of
+  `A` at `p(A) b` integrates `f` to `∫ |p|² f dμ`.
 * `Matrix.IsHermitian.aeval_mulVec_eq_zero_iff`: `p(A) b = 0` if and only if `p` vanishes on
   the support of `μ`.
 * `Matrix.IsHermitian.ncard_support_vectorSpectralMeasure_le_natDegree`: a nonzero `p` with
   `p(A) b = 0` has degree at least `|supp μ|`.
+* `Matrix.IsHermitian.ncard_support_vectorSpectralMeasure_le_of_sub_mem_krylov`: if
+  `x₀ + K_k(A, b - A x₀)` contains a solution of `A x = b`, then `k` is at least the number of
+  atoms of the scalar spectral measure of `A` at `b - A x₀`.
 * `Matrix.IsHermitian.finrank_krylov`: `dim K_k(A, b) = min k |supp μ|`.
 * `Matrix.IsHermitian.finrank_krylov_card`: the grade of `b` is `|supp μ|`.
 * `Matrix.IsHermitian.isGreatest_finrank_krylov`: the largest grade over all starting vectors
@@ -77,6 +82,16 @@ theorem eigenvectorBasis_repr_aeval_mulVec {R : Type*} [CommSemiring R] [Algebra
     (fun j ↦ Module.End.aeval_apply_of_mem_apply_eq_smul (hA.toEuclideanLin_eigenvectorBasis j))
     _ i
 
+/-- Integrals against the scalar spectral measure of `A` at `p(A) b` are integrals against the one
+at `b`, with the weight `|p|²`. -/
+theorem integral_vectorSpectralMeasure_aeval_mulVec {R : Type*} [CommSemiring R] [Algebra R 𝕜]
+    (hA : A.IsHermitian) (b : ι → 𝕜) (p : R[X]) {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] (f : ℝ → E) :
+    ∫ t, f t ∂hA.vectorSpectralMeasure (aeval A p *ᵥ b) =
+      ∫ t, ‖aeval (t : 𝕜) p‖ ^ 2 • f t ∂hA.vectorSpectralMeasure b := by
+  simp only [hA.integral_vectorSpectralMeasure, hA.eigenvectorBasis_repr_aeval_mulVec, norm_mul,
+    mul_pow, smul_smul, mul_comm]
+
 /-- For a Hermitian matrix `A`, a polynomial `p` annihilates `b`, that is `p(A) b = 0`, if and
 only if `p` vanishes on the support of the scalar spectral measure of `A` at `b`, the set of
 eigenvalues of `A` whose eigenspaces are not orthogonal to `b`. -/
@@ -105,6 +120,18 @@ theorem ncard_support_vectorSpectralMeasure_le_natDegree {R : Type*} [CommRing R
   (Set.ncard_le_ncard_of_injOn (fun t : ℝ ↦ (t : 𝕜))
     (fun t ht ↦ mem_rootSet.2 ⟨hp, (hA.aeval_mulVec_eq_zero_iff b).1 hpb t ht⟩)
     RCLike.ofReal_injective.injOn (rootSet_finite p 𝕜)).trans (ncard_rootSet_le p 𝕜)
+
+/-- For a Hermitian matrix `A`, if the affine Krylov space `x₀ + K_k(A, b - A x₀)` contains a
+solution of `A x = b`, then `k` is at least the number of atoms of the scalar spectral measure of
+`A` at the initial residual `b - A x₀`. The matrix may be singular or indefinite. -/
+theorem ncard_support_vectorSpectralMeasure_le_of_sub_mem_krylov (hA : A.IsHermitian)
+    {b x₀ x : ι → 𝕜} {k : ℕ} (hx : x - x₀ ∈ krylov A (b - A *ᵥ x₀) k) (h : A *ᵥ x = b) :
+    (hA.vectorSpectralMeasure (b - A *ᵥ x₀)).support.ncard ≤ k := by
+  obtain ⟨p, hpk, hp0, hpx⟩ := exists_sub_mulVec_eq_aeval_mulVec hx
+  -- the residual of the solution vanishes, so `p(A) (b - A x₀) = 0`
+  rw [h, sub_self] at hpx
+  exact (hA.ncard_support_vectorSpectralMeasure_le_natDegree _
+    (fun h0 ↦ by simp [h0] at hp0) hpx.symm).trans hpk
 
 /-- **The dimension of a Krylov space.** For a Hermitian matrix `A`, the Krylov space
 `K_k(A, b) = span {b, A b, …, A ^ (k - 1) b}` has dimension `min k |supp μ|`, where `μ` is the

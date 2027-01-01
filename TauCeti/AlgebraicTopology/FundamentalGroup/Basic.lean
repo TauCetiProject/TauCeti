@@ -31,12 +31,16 @@ drafts [#31449](https://github.com/leanprover-community/mathlib4/pull/31449),
 
 * `FundamentalGroup.map_id`: the identity induces the identity homomorphism.
 * `FundamentalGroup.map_comp`: induced maps preserve composition.
+* `FundamentalGroup.ker_map_le_ker_map_comp`, `FundamentalGroup.ker_map_comp_of_injective`: the
+  kernel of an induced map grows under composition with a further map, and it does not change if
+  that map is injective on fundamental groups.
 * `FundamentalGroup.toPath_fromPath`: converting a loop homotopy class to `FundamentalGroup` and
   back is the identity.
 * `Path.Homotopic.Quotient.asHom_fromPath` identifies the underlying groupoid arrow of a loop
   class in the fundamental group.
 * `FundamentalGroup.fromPath_mk_out`: every element of the fundamental group is the class of a
   chosen representative loop.
+* `Subgroup.loops`: loops representing the nontrivial elements of a subgroup of `π₁(X, x)`.
 * `FundamentalGroup.fromPath_mk_eq_one_iff`: the class of a loop is trivial exactly when the loop
   is nullhomotopic.
 * `FundamentalGroup.mapOfEq_comp`: the induced map of a composite is the composite of the
@@ -78,8 +82,8 @@ drafts [#31449](https://github.com/leanprover-community/mathlib4/pull/31449),
   exactly when every loop there is nullhomotopic.
 * `Path.homotopic_refl_of_forall_mem_of_subsingleton`: a loop lying in a set whose fundamental
   group at the basepoint is trivial is nullhomotopic.
-* `TauCeti.exists_functor_map_asHom_eq`: a homomorphism out of the fundamental group of a
-  path-connected space extends to a functor from its fundamental groupoid.
+* `TauCeti.exists_functor_map_asHom_eq`: a homomorphism out of the fundamental group at a
+  basepoint extends to a functor from the fundamental groupoid.
 * `TauCeti.simplyConnectedSpace_of_subsingleton_fundamentalGroup`: a path-connected space whose
   fundamental group at one basepoint is trivial is simply connected.
 * `ContinuousMap.simplyConnectedSpace_of_surjective_fundamentalGroupMap`: simple connectedness
@@ -110,6 +114,21 @@ theorem map_comp {X Y Z : Type*} [TopologicalSpace X] [TopologicalSpace Y] [Topo
     map (g.comp f) x = (map g (f x)).comp (map f x) :=
   MonoidHom.ext fun p ↦ End.ext (FundamentalGroupoid.map_comp_map g f p.asHom)
 
+/-- A loop killed by `f` is killed by every composite `g ∘ f`. -/
+theorem ker_map_le_ker_map_comp {X Y Z : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+    [TopologicalSpace Z] (g : C(Y, Z)) (f : C(X, Y)) (x : X) :
+    (map f x).ker ≤ (map (g.comp f) x).ker := by
+  rw [map_comp, ← MonoidHom.comap_ker]
+  exact MonoidHom.ker_le_comap _ _
+
+/-- If `g` is injective on fundamental groups at `f x`, then `g ∘ f` and `f` kill the same loops
+at `x`. -/
+theorem ker_map_comp_of_injective {X Y Z : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+    [TopologicalSpace Z] {g : C(Y, Z)} {f : C(X, Y)} {x : X}
+    (hg : Function.Injective (map g (f x))) :
+    (map (g.comp f) x).ker = (map f x).ker := by
+  rw [map_comp, MonoidHom.ker_comp_of_injective _ _ hg]
+
 /-- Converting a path-homotopy class of loops to the fundamental group and back is the identity. -/
 @[simp]
 theorem toPath_fromPath {X : Type*} [TopologicalSpace X] {x : X}
@@ -134,6 +153,20 @@ namespace FundamentalGroup
 theorem fromPath_mk_out {X : Type*} [TopologicalSpace X] {x : X} (g : FundamentalGroup X x) :
     fromPath (Path.Homotopic.Quotient.mk (Quotient.out (toPath g))) = g :=
   congrArg End.of (Quotient.out_eq _)
+
+/-- Loops representing the nontrivial elements of a subgroup `P` of `π₁(X, x)`. For the trivial
+subgroup there are none. -/
+noncomputable def _root_.Subgroup.loops {X : Type*} [TopologicalSpace X] {x : X}
+    (P : Subgroup (FundamentalGroup X x)) (g : {g : FundamentalGroup X x // g ∈ P ∧ g ≠ 1}) :
+    Path x x :=
+  Quotient.out (toPath g.val)
+
+/-- The loop `P.loops g` represents `g`. -/
+@[simp]
+theorem _root_.Subgroup.fromPath_loops {X : Type*} [TopologicalSpace X] {x : X}
+    (P : Subgroup (FundamentalGroup X x)) (g : {g : FundamentalGroup X x // g ∈ P ∧ g ≠ 1}) :
+    fromPath (Path.Homotopic.Quotient.mk (P.loops g)) = g.val :=
+  fromPath_mk_out _
 
 /-- **A loop class is trivial exactly when the loop is nullhomotopic.** The class of a loop `q`
 in the fundamental group is `1` if and only if `q` is homotopic, relative to its endpoints, to
@@ -498,22 +531,29 @@ theorem _root_.ContinuousMap.simplyConnectedSpace_of_surjective_fundamentalGroup
 
 variable {K : Type*} [Monoid K]
 
-/-- A homomorphism out of the fundamental group of a path connected space extends to a functor
-from its fundamental groupoid to the one-object category on the units of the target: the
-functor sends the based loops `g.asHom` to the image of `g` in the units. -/
-theorem exists_functor_map_asHom_eq {Y : Type*} [TopologicalSpace Y] [PathConnectedSpace Y]
+/-- For any topological space `Y`, a monoid homomorphism `f` from the fundamental group at a
+basepoint `y` to a monoid `K` extends to a functor from the fundamental groupoid of `Y` to the
+one-object category on the units of `K`: the functor sends the based loops `g.asHom` to the image
+of `g` in the units. The space need not be path connected. -/
+theorem exists_functor_map_asHom_eq {Y : Type*} [TopologicalSpace Y]
     (y : Y) (f : FundamentalGroup Y y →* K) :
     ∃ F : FundamentalGroupoid Y ⥤ SingleObj Kˣ,
       ∀ g : FundamentalGroup Y y, F.map g.asHom = f.toHomUnits g := by
   classical
   let b := FundamentalGroupoid.mk y
-  let τ (z : FundamentalGroupoid Y) : b ⟶ z :=
-    if hz : z = b then eqToHom hz.symm else (FundamentalGroupoid.nonempty_hom _ _).some
-  have hτ : τ b = 𝟙 _ := by simp [τ]
-  refine ⟨Groupoid.functorOfEndHom b τ f.toHomUnits, fun g ↦ ?_⟩
-  rw [Groupoid.functorOfEndHom_map]
-  -- Pin the chosen basepoint carrier before applying its normalized transport equation.
-  change f.toHomUnits (.of (τ b ≫ g.asHom ≫ inv (τ b))) = _
-  erw [hτ, IsIso.inv_id, Category.id_comp, Category.comp_id]
+  -- On the path component of `y`, conjugate by a chosen path from the basepoint; elsewhere send
+  -- every morphism to `1`. The chosen path at the basepoint itself is the identity.
+  let τ (z : FundamentalGroupoid Y) (h : Nonempty (b ⟶ z)) : b ⟶ z :=
+    if hz : z = b then eqToHom hz.symm else h.some
+  have hτ (h : Nonempty (b ⟶ b)) : τ b h = 𝟙 _ := by simp [τ]
+  refine ⟨Groupoid.functorOfEndHomDisconnected b τ f.toHomUnits, fun g ↦ ?_⟩
+  have h₀ : Nonempty (b ⟶ b) := ⟨𝟙 _⟩
+  rw [Groupoid.functorOfEndHomDisconnected_map _ _ _ _ h₀]
+  -- Both conjugating paths are the identity at the basepoint, so the conjugated loop is `g`.
+  refine congrArg f.toHomUnits (End.ext ?_)
+  -- The two endpoints of `g.asHom` are the basepoint, written once as `b` and once as `mk y`.
+  change τ b h₀ ≫ g.asHom ≫ inv (τ (FundamentalGroupoid.mk y) _) = g.asHom
+  -- The target endpoint of `g.asHom` is also the basepoint `b`.
+  rw [hτ h₀, IsIso.inv_id, Category.id_comp, Category.comp_id]
 
 end TauCeti

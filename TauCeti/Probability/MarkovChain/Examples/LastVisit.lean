@@ -6,7 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Probability.MarkovChain.Examples.Absorbing
-public import TauCeti.Probability.Process.StoppedValue
+public import TauCeti.Probability.Process.StoppedValue.Basic
 
 import TauCeti.Probability.MarkovChain.Returns
 

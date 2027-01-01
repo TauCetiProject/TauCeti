@@ -70,8 +70,11 @@ groups.
 
 ## References
 
-This follows the standard definition of a subcomodule: `N ≤ M` satisfies
-`ρ(N) ⊆ N ⊗ C`. See Sweedler, *Hopf Algebras*, Chapter 2.
+This follows the standard definition of a subcomodule over a field: `N ≤ M` satisfies
+`ρ(N) ⊆ N ⊗ C`. See Sweedler, *Hopf Algebras*, Chapter 2. Over a general ring the condition used
+here is that `ρ(N)` lies in the image of `N ⊗ C` in `M ⊗ C`. When `N ⊗ C → M ⊗ C` is not injective,
+`N` need not carry a comodule structure, so the condition is weaker than asking for a comodule
+structure on `N` compatible with that of `M`.
 
 The lightweight range-based API follows the pattern of `TauCeti.Subcoalgebra`.
 -/
@@ -92,7 +95,10 @@ variable [AddCommMonoid M] [Module R M] [Comodule R C M]
 /-- A subcomodule of a right `C`-comodule `M`.
 
 It is an `R`-submodule `carrier` such that the coaction of every element of `carrier` lies in
-the range of `carrier ⊗ C → M ⊗ C`. -/
+the range of `carrier ⊗ C → M ⊗ C`.
+
+This map can fail to be injective when `C` is not flat over `R`; in that case the submodule need not
+carry a comodule structure compatible with that of `M`. -/
 structure Subcomodule where
   /-- The underlying submodule of a subcomodule. -/
   carrier : Submodule R M
@@ -137,6 +143,11 @@ theorem mem_carrier {N : Subcomodule R C M} {m : M} : m ∈ N.carrier ↔ m ∈ 
 @[simp]
 theorem mem_toSubmodule {N : Subcomodule R C M} {m : M} : m ∈ N.toSubmodule ↔ m ∈ N :=
   Iff.rfl
+
+/-- A subcomodule and its underlying submodule have the same elements. -/
+@[simp]
+theorem coe_toSubmodule (N : Subcomodule R C M) : (N.toSubmodule : Set M) = N :=
+  rfl
 
 theorem toSubmodule_carrier (N : Subcomodule R C M) : N.toSubmodule = N.carrier :=
   rfl

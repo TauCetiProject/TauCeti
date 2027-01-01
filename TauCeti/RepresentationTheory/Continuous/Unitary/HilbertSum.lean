@@ -9,7 +9,9 @@ public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import TauCeti.Analysis.Normed.Lp.MapCLM
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
+public import TauCeti.RepresentationTheory.Continuous.Unitary.UnitarilyEquivalent
 public import TauCeti.RepresentationTheory.Continuous.WithLpProd
+import TauCeti.Analysis.Normed.Lp.Reindex
 
 /-!
 # Hilbert direct sums of unitary representations
@@ -19,6 +21,10 @@ A family of unitary continuous representations `π i` of a monoid `G` on inner p
 `lp H 2`, each operator being the direct sum `lp.mapCLM` of the uniformly bounded family
 `fun i ↦ π i g`. The result is again unitary, it sends coordinate vectors to coordinate vectors,
 and a vector of the sum is invariant under an element exactly when each of its coordinates is.
+
+Up to unitary equivalence the direct sum depends only on the classes of its summands, counted with
+multiplicity: families whose members are unitarily equivalent along a bijection of the index types
+have unitarily equivalent direct sums (`ContRepresentation.UnitarilyEquivalent.hilbertSum`).
 
 The direct sum `ContRepresentation.withLpProd` of two unitary representations on the Hilbert
 direct sum `WithLp 2 (E × F)` is unitary as well (`ContRepresentation.IsUnitary.withLpProd`).
@@ -71,6 +77,17 @@ theorem hilbertSum_apply_single [DecidableEq ι] (g : G) (i : ι) (v : H i) :
     hilbertSum π hπ g (lp.single 2 i v) = lp.single 2 i (π i g v) :=
   lp.mapCLM_single _ zero_le_one (fun i ↦ (hπ i).norm_le_one g) i v
 
+/-- The matrix coefficient of two vectors of the Hilbert direct sum supported on a finite set of
+indices is the sum of the matrix coefficients of their coordinates. -/
+theorem inner_sum_single_hilbertSum_apply [DecidableEq ι] (s : Finset ι) (f f' : ∀ i, H i)
+    (g : G) :
+    inner 𝕜 (∑ i ∈ s, lp.single 2 i (f i)) (hilbertSum π hπ g (∑ i ∈ s, lp.single 2 i (f' i))) =
+      ∑ i ∈ s, inner 𝕜 (f i) (π i g (f' i)) := by
+  simp only [map_sum, sum_inner, inner_sum, hilbertSum_apply_single, lp.inner_single_left]
+  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  rw [Finset.sum_eq_single_of_mem i hi fun j _ hj ↦ by
+    rw [lp.single_apply_ne _ _ _ hj, inner_zero_right], lp.single_apply_self]
+
 /-- A vector of the Hilbert direct sum is fixed by `g` exactly when each of its coordinates is. -/
 theorem hilbertSum_apply_eq_self_iff (g : G) (x : lp H 2) :
     hilbertSum π hπ g x = x ↔ ∀ i, π i g (x i) = x i := by
@@ -88,6 +105,32 @@ theorem restrict_hilbertSum {S : Type*} [Monoid S] (φ : S →* G) :
     (hilbertSum π hπ).restrict φ =
       hilbertSum (fun i ↦ (π i).restrict φ) fun i ↦ (hπ i).restrict φ :=
   (rfl)
+
+/-- Two families of unitary representations whose members are unitarily equivalent along a bijection
+of the index types have unitarily equivalent Hilbert direct sums. -/
+theorem UnitarilyEquivalent.hilbertSum {κ : Type*} {K : κ → Type*}
+    [∀ j, NormedAddCommGroup (K j)] [∀ j, InnerProductSpace 𝕜 (K j)]
+    {ρ : ∀ j, ContRepresentation 𝕜 G (K j)} (e : ι ≃ κ)
+    (h : ∀ i, (π i).UnitarilyEquivalent (ρ (e i))) (hρ : ∀ j, (ρ j).IsUnitary) :
+    (hilbertSum π hπ).UnitarilyEquivalent (hilbertSum ρ hρ) := by
+  choose V hV using fun i ↦ unitarilyEquivalent_iff.1 (h i)
+  -- Read a sequence over `κ` in the coordinates of `ι`.
+  let T : lp K 2 →ₗᵢ[𝕜] lp H 2 :=
+    { toFun y := ⟨fun i ↦ (V i).symm (y (e i)),
+        memℓp_norm_iff.1 (by simpa using memℓp_norm_iff.2 ((lp.memℓp y).comp_equiv e))⟩
+      map_add' y y' := by ext i; simp
+      map_smul' c y := by ext i; simp
+      norm_map' y := lp.norm_eq_of_forall_norm_eq_comp_equiv e fun i ↦ by simp }
+  have hT (y : lp K 2) (i : ι) : T y i = (V i).symm (y (e i)) := by simp [T]
+  have hsurj : Function.Surjective T := fun x ↦ by
+    let y : ∀ j, K j := Equiv.piCongrLeft K e fun i ↦ V i (x i)
+    have hy (i : ι) : y (e i) = V i (x i) := Equiv.piCongrLeft_apply_apply K e _ i
+    refine ⟨⟨y, e.memℓp_apply_iff.1 ?_⟩, by ext i; simp [hT, hy]⟩
+    simp only [hy]
+    exact memℓp_norm_iff.1 (by simpa using memℓp_norm_iff.2 (lp.memℓp x))
+  refine .symm (unitarilyEquivalent_iff.2 ⟨.ofSurjective T hsurj, fun g y ↦ ?_⟩)
+  ext i
+  simp [hT, (V i).symm_apply_eq, hV]
 
 /-- An element acts as the identity on the Hilbert direct sum if and only if it acts as the
 identity in every summand. -/

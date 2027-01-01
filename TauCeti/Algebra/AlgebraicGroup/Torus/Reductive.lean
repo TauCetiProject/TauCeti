@@ -29,7 +29,7 @@ are made after extension to an algebraic closure, where the torus is split.
 
 ## References
 
-* J. S. Milne, *Algebraic Groups* (2017), Corollary 12.41 and §21.a.
+* J. S. Milne, *Algebraic Groups* (2017), Theorem 20.1(c).
 * T. A. Springer, *Linear Algebraic Groups*, Chapter 8.
 -/
 

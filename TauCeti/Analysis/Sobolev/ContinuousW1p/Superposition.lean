@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Sobolev.ContinuousW1p.Basic
 public import Mathlib.Topology.OpenPartialHomeomorph.Basic
 public import Mathlib.Analysis.Calculus.ContDiff.Basic
 import TauCeti.Analysis.Calculus.ContDiff.IsOpen
-import TauCeti.Analysis.Calculus.ContinuousMap.Local
+import TauCeti.Analysis.Calculus.ContinuousMap.Parameter
 import TauCeti.Analysis.Sobolev.WeakDeriv.ChainRule
 import TauCeti.Analysis.Sobolev.GraphStep.ContDiff
 import TauCeti.MeasureTheory.Measure.Restrict
@@ -46,6 +46,9 @@ a local `C^n` diffeomorphism `u ↦ φ ∘ u`. The transition maps between chart
   `TauCeti.ContinuousW1p.contDiffOn_superposition`: superposition with a `C^{n+1}` map is `C^n`.
 * `TauCeti.ContinuousW1p.prev_fderiv_superposition_apply`: its derivative at `u` is
   `h ↦ (x ↦ f'(u x) (h x))`.
+* `TauCeti.ContinuousW1p.contDiffAt_mkD_comp_prodMk`,
+  `TauCeti.ContinuousW1p.fderiv_mkD_comp_prodMk_apply`: the values `x ↦ f (a, u x)` of a map
+  depending on a parameter are as regular in `(a, u)` as `f`, and their derivative is pointwise.
 * `TauCeti.ContinuousW1p.contDiffAt_superposition_idProd`,
   `TauCeti.ContinuousW1p.coeFn_weakFDeriv_superposition_idProd`: smoothness and the chain rule for
   `u ↦ (x ↦ g (x, u x))`.
@@ -79,14 +82,14 @@ variable {F G H : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpa
   [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G]
   [NormedAddCommGroup H] [NormedSpace ℝ H] [CompleteSpace H]
 
-omit [CompleteSpace G] in
+omit [FiniteDimensional ℝ E] [CompleteSpace G] in
 private theorem eventually_contDiffAt {n : ℕ∞ω} (hn : n ≠ (∞ : ℕ∞ω)) {f : F → G}
     {u : ContinuousW1p μ Ω p F} (hf : ∀ x, ContDiffAt ℝ n f (prev _ u x)) :
     ∀ᶠ v : ContinuousW1p μ Ω p F in 𝓝 u, ∀ x, ContDiffAt ℝ n f (prev _ v x) := by
   filter_upwards [(isOpen_mapsToSet (isOpen_setOf_contDiffAt (𝕜 := ℝ) (f := f) hn)).mem_nhds
     (mem_mapsToSet.2 hf)] with v hv using mem_mapsToSet.1 hv
 
-omit [CompleteSpace G] in
+omit [FiniteDimensional ℝ E] [CompleteSpace G] in
 private theorem contDiffAt_of_mem_mapsToSet {n : ℕ∞ω} {f : F → G} {W : Set F} (hW : IsOpen W)
     (hf : ContDiffOn ℝ n f W) {u : ContinuousW1p μ Ω p F} (hu : u ∈ mapsToSet W)
     (x : closure (Ω : Set E)) : ContDiffAt ℝ n f (prev _ u x) :=
@@ -98,7 +101,7 @@ private def compAlong (f : F → G) (u : ContinuousW1p μ Ω p F)
   ⟨fun x ↦ f (prev _ u x), continuous_iff_continuousAt.2 fun x ↦
     (hf x).continuousAt.comp (prev _ u).continuous.continuousAt⟩
 
-omit [CompleteSpace G] in
+omit [FiniteDimensional ℝ E] [CompleteSpace G] in
 private theorem compAlong_apply (f : F → G) (u : ContinuousW1p μ Ω p F)
     (hf : ∀ x, ContDiffAt ℝ 1 f (prev _ u x)) (x : closure (Ω : Set E)) :
     compAlong f u hf x = f (prev _ u x) := rfl
@@ -110,7 +113,7 @@ private def fderivAlong (f : F → G) (u : ContinuousW1p μ Ω p F)
     ((hf x).fderiv_right (m := 0) (by simp)).continuousAt.comp
       (prev _ u).continuous.continuousAt⟩
 
-omit [CompleteSpace G] in
+omit [FiniteDimensional ℝ E] [CompleteSpace G] in
 private theorem fderivAlong_apply (f : F → G) (u : ContinuousW1p μ Ω p F)
     (hf : ∀ x, ContDiffAt ℝ 1 f (prev _ u x)) (x : closure (Ω : Set E)) :
     fderivAlong f u hf x = fderiv ℝ f (prev _ u x) := rfl
@@ -118,16 +121,17 @@ private theorem fderivAlong_apply (f : F → G) (u : ContinuousW1p μ Ω p F)
 /-- The field `x ↦ f'(u x) ∘ Du x` of linear maps, in `Lᵖ(Ω)`. -/
 private def compFDeriv (f : F → G) (u : ContinuousW1p μ Ω p F)
     (hf : ∀ x, ContDiffAt ℝ 1 f (prev _ u x)) : Lp (E →L[ℝ] G) p (μ.restrict (Ω : Set E)) :=
-  (ContinuousLinearMap.compL ℝ E F G).closureToLpHolderL μ p (fderivAlong f u hf) (weakFDeriv _ u)
+  (ContinuousLinearMap.compL ℝ E F G).extendZeroHolderL measurableSet_closure.nullMeasurableSet p
+    (fderivAlong f u hf) (weakFDeriv _ u)
 
-omit [CompleteSpace G] in
+omit [FiniteDimensional ℝ E] [CompleteSpace G] in
 private theorem coeFn_compFDeriv (f : F → G) (u : ContinuousW1p μ Ω p F)
     (hf : ∀ x, ContDiffAt ℝ 1 f (prev _ u x)) :
     compFDeriv f u hf =ᵐ[μ.restrict (Ω : Set E)] fun x ↦
       (fderiv ℝ f ((prev _ u).extendZero x)).comp (weakFDeriv _ u x) := by
   filter_upwards [ae_restrict_mem Ω.isOpen.measurableSet,
-    (ContinuousLinearMap.compL ℝ E F G).coeFn_closureToLpHolderL μ p (fderivAlong f u hf)
-      (weakFDeriv _ u)] with x hx h
+    (ContinuousLinearMap.compL ℝ E F G).coeFn_extendZeroHolderL
+      measurableSet_closure.nullMeasurableSet p (fderivAlong f u hf) (weakFDeriv _ u)] with x hx h
   rw [compFDeriv, h, extendZero_of_mem _ (subset_closure hx),
     extendZero_of_mem _ (subset_closure hx), fderivAlong_apply, ContinuousLinearMap.compL_apply]
 
@@ -207,7 +211,7 @@ theorem superposition_superposition_eq_self {f : F → G} {g : G → F} {u : Con
 
 /-! ### Smoothness -/
 
-omit [CompleteSpace G] in
+omit [FiniteDimensional ℝ E] [CompleteSpace G] in
 private theorem contDiffAt_mkD_prev (n : ℕ∞) {f : F → G} {W : Set F} (hW : IsOpen W)
     (hf : ContDiffOn ℝ (n : ℕ∞ω) f W) {u : ContinuousW1p μ Ω p F} (hu : ∀ x, prev _ u x ∈ W) :
     ContDiffAt ℝ (n : ℕ∞ω) (fun v : ContinuousW1p μ Ω p F ↦
@@ -227,7 +231,8 @@ private theorem contDiffAt_superposition_nat (n : ℕ) {f : F → G} {u : Contin
     filter_upwards [eventually_contDiffAt hn hf] with v hv x
     exact (hv x).of_le le_add_self
   have hB : ContDiff ℝ n _ :=
-    ((ContinuousLinearMap.compL ℝ E F G).closureToLpHolderL (Ω := Ω) μ p
+    ((ContinuousLinearMap.compL ℝ E F G).extendZeroHolderL (s := closure (Ω : Set E))
+      (μ := μ.restrict (Ω : Set E)) measurableSet_closure.nullMeasurableSet p
       ).isBoundedBilinearMap.contDiff
   -- The two components are superpositions of continuous functions and a bounded bilinear map.
   refine contDiffAt_iff_prev_weakFDeriv (n := n).2
@@ -304,6 +309,62 @@ theorem superposition_continuousLinearMap (L : F →L[ℝ] G) (u : ContinuousW1p
     superposition L u = postcompL μ Ω p L u := by
   ext x
   rw [prev_superposition_apply fun _ ↦ L.contDiff.contDiffAt, prev_postcompL_apply]
+
+/-! ### Values of a map depending on a parameter -/
+
+section Parameter
+
+variable {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
+
+omit [FiniteDimensional ℝ E] [CompleteSpace G] in
+private theorem contDiffAt_mkD_comp_prodMk_nat (n : ℕ) {f : P × F → G} {a : P}
+    {u : ContinuousW1p μ Ω p F} (hf : ∀ x, ContDiffAt ℝ n f (a, prev _ u x)) :
+    ContDiffAt ℝ n (fun q : P × ContinuousW1p μ Ω p F ↦
+      ContinuousMap.mkD (fun x ↦ f (q.1, prev _ q.2 x)) 0) (a, u) := by
+  simp only [← prevL_apply] at hf ⊢
+  have hn : (n : ℕ∞ω) ≠ (∞ : ℕ∞ω) := by exact_mod_cast WithTop.coe_injective.ne (by simp)
+  exact (ContinuousMap.contDiffAt_mkD_comp_prodMk n
+    (isOpen_setOf_contDiffAt (𝕜 := ℝ) (f := f) hn) (fun _ hy ↦ ContDiffAt.contDiffWithinAt hy)
+    hf 0).comp (a, u) (contDiffAt_fst.prodMk
+      ((prevL (closureToLp μ p ℝ (Ω := Ω) (F := F))).contDiff.contDiffAt.comp _ contDiffAt_snd))
+
+omit [FiniteDimensional ℝ E] [CompleteSpace G] in
+/-- **The values of a map depending on a parameter** along an element, `(b, v) ↦ (x ↦ f (b, v x))`
+as a map to the continuous functions on the closure of `Ω`, are `C^n` at `(a, u)`, `n ≤ ∞`, if `f`
+is `C^n` at the pairs `(a, u x)`. No derivative of `f` is lost, since only the values of `v`
+enter. -/
+theorem contDiffAt_mkD_comp_prodMk (n : ℕ∞) {f : P × F → G} {a : P} {u : ContinuousW1p μ Ω p F}
+    (hf : ∀ x, ContDiffAt ℝ (n : ℕ∞ω) f (a, prev _ u x)) :
+    ContDiffAt ℝ (n : ℕ∞ω) (fun q : P × ContinuousW1p μ Ω p F ↦
+      ContinuousMap.mkD (fun x ↦ f (q.1, prev _ q.2 x)) 0) (a, u) := by
+  induction n using ENat.recTopCoe with
+  | top =>
+    rw [contDiffAt_infty]
+    exact fun m ↦ contDiffAt_mkD_comp_prodMk_nat m fun x ↦ (hf x).of_le (by simp)
+  | coe n => exact contDiffAt_mkD_comp_prodMk_nat n hf
+
+omit [FiniteDimensional ℝ E] [CompleteSpace G] in
+/-- The derivative of `(b, v) ↦ (x ↦ f (b, v x))` at `(a, u)` in the direction `(b, ξ)` is
+`x ↦ f'(a, u x) (b, ξ x)`, if `f` is `C¹` at the pairs `(a, u x)`. -/
+theorem fderiv_mkD_comp_prodMk_apply {f : P × F → G} {a : P} {u : ContinuousW1p μ Ω p F}
+    (hf : ∀ x, ContDiffAt ℝ 1 f (a, prev _ u x)) (b : P) (ξ : ContinuousW1p μ Ω p F)
+    (x : closure (Ω : Set E)) :
+    fderiv ℝ (fun q : P × ContinuousW1p μ Ω p F ↦
+      ContinuousMap.mkD (fun x ↦ f (q.1, prev _ q.2 x)) 0) (a, u) (b, ξ) x =
+      fderiv ℝ f (a, prev _ u x) (b, prev _ ξ x) := by
+  simp only [← prevL_apply] at hf ⊢
+  have h₀ := ContinuousMap.hasFDerivAt_mkD_comp_prodMk
+    (isOpen_setOf_contDiffAt (𝕜 := ℝ) (n := 1) (f := f) (by decide))
+    (fun _ hy ↦ ContDiffAt.contDiffWithinAt hy) hf 0
+  have h₁ : HasFDerivAt (fun q : P × ContinuousW1p μ Ω p F ↦
+      (q.1, prevL (closureToLp μ p ℝ (Ω := Ω) (F := F)) q.2)) _ (a, u) :=
+    hasFDerivAt_fst.prodMk ((prevL _).hasFDerivAt.comp _ hasFDerivAt_snd)
+  have h := (h₀.comp (a, u) h₁).fderiv
+  simp only [Function.comp_def] at h
+  rw [h]
+  simp
+
+end Parameter
 
 /-! ### Superposition with a map depending on the point -/
 

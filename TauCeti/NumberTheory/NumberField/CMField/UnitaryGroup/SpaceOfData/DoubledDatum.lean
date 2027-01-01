@@ -35,6 +35,8 @@ of the source introduces (`TauCeti.WeilData.pairWeilRep_negSource`).
 
 ## Main results
 
+* `TauCeti.WeilData.dataHeisenbergRep_fromCols_zero_doubledDatum`: the Heisenberg operator of a
+  map `(Y, 0)` vanishing on `V⁻` acts on the doubled datum by `ϱ(Y)` on `f`.
 * `TauCeti.WeilData.exists_norm_eq_one_apply_doubledDatum`: there is `c` with `‖c‖ = 1` and
   `Θ(f ⊠ c D f′) = conj θ(f′) · θ(f)`.
 * `TauCeti.WeilData.isLatticeInvariant_of_apply_doubledDatum`: a form with
@@ -56,6 +58,10 @@ from https://github.com/lsernau/grh-lean). There the constant is the canonical
 `New.SiegelWeil.negSourceFactor` and the theta functionals are the canonical ones; here the theta
 functionals are parameters, the constant `c` is an argument of the doubled datum, and its
 existence is a separate statement.
+
+`TauCeti.WeilData.dataHeisenbergRep_fromCols_zero_doubledDatum` is adapted from
+`New.SiegelWeil.rho_fromCols_zero_doubleDatum` in `grh/src/Lib/SiegelWeil/RallisInner/Doubling.lean`
+of https://github.com/lsernau/grh-lean at commit `72fead1` (Apache 2.0).
 -/
 
 public section
@@ -97,6 +103,23 @@ theorem doubledDatum_apply (c : ℂ) (f' f : W.spaceOfData (pairSigns s' s)) :
           (by simp)) f
         (c • (W.negSource hu (pairSigns_neg_right s' s)).map f') :=
   (rfl)
+
+/-- **Heisenberg operators supported on `V` at doubled data.** The Heisenberg operator of a map on
+`V ⊕ V⁻` that vanishes on `V⁻` moves only the factor `f` of the doubled datum:
+`ϱ(Y, 0)(f ⊠ c D f′) = ϱ(Y) f ⊠ c D f′`. -/
+theorem dataHeisenbergRep_fromCols_zero_doubledDatum (c : ℂ)
+    (Y : Matrix n' n (InfiniteAdeleRing E) × Matrix n' n 𝔸ᶠ[E])
+    (f' f : W.spaceOfData (pairSigns s' s)) :
+    W.dataHeisenbergRep (pairSigns s' (Sum.elim s (-s))) (adelicUncurry E n' (n ⊕ n)
+        (fromCols Y.1 0, fromCols Y.2 0)) (W.doubledDatum hu c f' f) =
+      W.doubledDatum hu c f' (W.dataHeisenbergRep (pairSigns s' s) (adelicUncurry E n' n Y) f) := by
+  have h := adelicSplitEquiv_adelicUncurry (e := Equiv.refl (n ⊕ n)) (A := Y)
+    (C := (0 : Matrix n' n (InfiniteAdeleRing E) × Matrix n' n 𝔸ᶠ[E]))
+  simp only [Equiv.refl_symm, Equiv.coe_refl, submatrix_id_id, Prod.fst_zero, Prod.snd_zero,
+    map_zero] at h
+  rw [doubledDatum_apply, doubledDatum_apply, dataHeisenbergRep_boxProd, ← h,
+    ContinuousAddEquiv.symm_apply_apply]
+  simp
 
 /-- **Theta functionals at doubled data**: for theta functionals `θ` of `Hom(V, T)` and `Θ` of
 `Hom(V ⊕ V⁻, T)`, for right-invariant probability measures on the quotients, there is a constant
@@ -193,22 +216,18 @@ theorem splitWeilRep_doubledDatum (a b : normOneAutomorphicCharacters E) (c : �
     W.splitWeilRep (Sum.elim s (-s)) s' h₄ h₇ (1, x) (W.doubledDatum hu c f' f) =
       W.doubledDatum hu c (W.pairWeilRep s s' a b h₄ h₇ (1, x) f')
         (W.pairWeilRep s s' a b h₄ h₇ (1, x) f) := by
-  -- At `(1, x)` the operator `ω_{χ,η}(1, x)` does not depend on `η`.
-  have hη {m : Type _} [Fintype m] [DecidableEq m] {t : m → ℤˣ}
-      (χ η η' : normOneAutomorphicCharacters E) :
-      W.pairWeilRep t s' χ η h₄ h₇ (1, x) = W.pairWeilRep t s' χ η' h₄ h₇ (1, x) := by
-    ext1 v
-    simp only [pairWeilRep_apply, pairCharacter_apply, map_one]
   have hs : Sum.elim s (-s) ∘ Equiv.refl (n ⊕ n) = Sum.elim s (-s) := by simp
   have hcard : Fintype.card (n ⊕ n) / 2 = Fintype.card n := by
     rw [Fintype.card_sum, ← two_mul, Nat.mul_div_cancel_left _ two_pos]
+  have hneg := W.pairWeilRep_negSource hu a b h₄ h₇ 1 x f'
+  simp only [map_one, pairWeilRep_one_mk_eq] at hneg
   -- `υ₁^{|n|} = a · a⁻¹ υ₁^{|n|}`, and `a⁻¹ υ₁^{|n|}` is the first character of `V⁻`.
   rw [splitWeilRep_def, hcard, ← mul_inv_cancel_left a (normOneAutomorphicRestriction W.υ ^ _),
-    hη _ 1 b, doubledDatum_apply, doubledDatum_apply,
-    W.pairWeilRep_boxProd_of_source_blocks h₄ h₇ hs a _ b x (g₁ := 1) (g₂ := 1)
+    doubledDatum_apply, doubledDatum_apply,
+    W.pairWeilRep_boxProd_of_source_blocks h₄ h₇ hs a _ 1 x (g₁ := 1) (g₂ := 1)
       (by rw [Prod.mk_one_one, map_one, map_one, OneMemClass.coe_one, OneMemClass.coe_one]),
-    map_smul, hη (a⁻¹ * _) b (b⁻¹ * normOneAutomorphicRestriction W.υ ^ Fintype.card n'),
-    ← pairWeilRep_negSource, map_one]
+    map_smul]
+  simp only [pairWeilRep_one_mk_eq, hneg]
 
 /-- **Theta functionals at split Weil translates of doubled data**: if
 `Θ(f ⊠ c D f′) = conj θ(f′) · θ(f)` for all data, then `Θ` at the split Weil translate by `(1, x)`

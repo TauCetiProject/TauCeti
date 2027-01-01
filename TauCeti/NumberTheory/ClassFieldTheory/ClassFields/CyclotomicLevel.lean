@@ -7,12 +7,16 @@ module
 
 public import TauCeti.NumberTheory.Chebotarev.GaloisCharacter.Cyclotomic.Conductor
 public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.KroneckerWeber
+public import TauCeti.NumberTheory.NumberField.RamifiedPrimes
 
 import TauCeti.FieldTheory.IntermediateField.NormalSubfield.Basic
+import TauCeti.NumberTheory.Chebotarev.RationalRamifiedPrimes
 import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.RaySubgroup
+import TauCeti.NumberTheory.ClassFieldTheory.Global.AdmissibleModulus.Ramification
 import TauCeti.NumberTheory.Cyclotomic.OddLevel
 import TauCeti.NumberTheory.NumberField.Cyclotomic.RootDiscr
 import TauCeti.NumberTheory.NumberField.Discriminant.Basic
+import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 
 /-!
 # The least cyclotomic field containing an abelian extension of `ℚ`
@@ -28,6 +32,8 @@ at most `f` (`rootDiscr_le_absNorm_abelianConductor_finitePart`).
 
 The level `f` is never `2` modulo `4` (`absNorm_abelianConductor_finitePart_mod_four_ne_two`):
 for odd `m` the fields `ℚ(ζ_{2m})` and `ℚ(ζ_m)` coincide, so a level `2m` can always be halved.
+Its prime factors are the primes ramified in `E`
+(`prime_dvd_absNorm_abelianConductor_finitePart_iff`).
 
 For the cyclotomic field `F = ℚ(ζ_n)` itself, the norm group is the ray subgroup of `(n)·∞`, so the
 conductor of `F/ℚ` is the conductor of the trivial subgroup of the ray class group modulo `(n)·∞`
@@ -47,6 +53,8 @@ trivial for `n ≤ 2` (`abelianConductor_cyclotomic_eq_one_of_le_two`), `(n)·�
   divides `m`.
 * `TauCeti.ClassFieldTheory.absNorm_abelianConductor_finitePart_mod_four_ne_two`: the least
   cyclotomic level is not `2` modulo `4`.
+* `TauCeti.ClassFieldTheory.prime_dvd_absNorm_abelianConductor_finitePart_iff`: the prime factors
+  of the least cyclotomic level are the ramified primes.
 * `TauCeti.ClassFieldTheory.abelianConductor_cyclotomic_eq_rayClassConductor_bot`: the conductor of
   `ℚ(ζ_n)/ℚ` is the conductor of the trivial subgroup of the ray class group modulo `(n)·∞`.
 * `TauCeti.ClassFieldTheory.abelianConductor_cyclotomic_eq_cyclotomicConductor`: the conductor of
@@ -129,6 +137,15 @@ theorem absNorm_abelianConductor_finitePart_mod_four_ne_two :
     (CyclotomicField f ℚ)).mp hE
   rw [hf] at hdvd
   exact absurd (Nat.le_of_dvd (by omega) hdvd) (by omega)
+
+/-- **The prime factors of the least cyclotomic level** of a finite abelian extension `E/ℚ` are the
+primes ramified in `E`. -/
+theorem prime_dvd_absNorm_abelianConductor_finitePart_iff {p : ℕ} (hp : p.Prime) :
+    p ∣ Ideal.absNorm (abelianConductor ℚ E).finitePart ↔ p ∈ ramifiedPrimes E := by
+  obtain ⟨v, rfl⟩ := Rat.HeightOneSpectrum.exists_absNorm_eq (𝓞 ℚ) hp
+  rw [← NumberField.Chebotarev.mem_ramifiedPrimes_rat_iff, ← mem_support_rat_iff, ← not_iff_not,
+    notMem_support_abelianConductor_iff,
+    NumberField.Chebotarev.notMem_ramifiedPrimes_iff_isUnramifiedIn]
 
 end LeastLevel
 

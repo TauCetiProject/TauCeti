@@ -46,13 +46,19 @@ can have a locus with two points on which the `σ`-centralizer acts trivially.
 
 * `TauCeti.ADLV.mk_mem_affineDeligneLusztigPoints_one_iff`,
   `TauCeti.ADLV.affineDeligneLusztigPoints_one_one`: the locus for `w = 1`, and for `b = w = 1`.
+* `TauCeti.ADLV.mem_affineDeligneLusztigPoints_one_iff_smul_cosetMap_eq`: the locus for `w = 1` is
+  the set of cosets fixed by `gI ↦ bσ(g)I`.
 * `TauCeti.ADLV.exists_twistedConjugate_eq_of_mem_affineDeligneLusztigPoints`: every point has a
   representative `g` with `g⁻¹ * b * σ g = w`, if `I w I` is a single `σ`-conjugacy class under
   `I`.
-* `TauCeti.ADLV.affineDeligneLusztigPoints_nonempty_iff_mk_eq_mk`: under the same hypothesis the
-  locus is nonempty exactly when `b` is `σ`-conjugate to `w`.
+* `TauCeti.ADLV.affineDeligneLusztigPoints_nonempty_iff_of_forall_mk_eq` and
+  `TauCeti.ADLV.affineDeligneLusztigPoints_nonempty_iff_mk_eq_mk`: if all elements of `I w I` are
+  `σ`-conjugate to `w`, in particular under the same hypothesis, the locus is nonempty exactly when
+  `b` is `σ`-conjugate to `w`.
 * `TauCeti.ADLV.isPretransitive_affineDeligneLusztigSubMulAction`: under the same hypothesis the
   `σ`-centralizer of `b` acts transitively on the locus.
+* `TauCeti.ADLV.exists_twistedConjugate_eq_mul_of_mem_doubleCoset`: every element of `I w I` is
+  `σ`-conjugate under `I` to an element of `I w`, if `I` is contained in its image under `σ`.
 * `TauCeti.ADLV.exists_twistedConjugate_eq_of_mem_doubleCoset` and
   `TauCeti.ADLV.exists_twistedConjugate_eq_one_of_surjOn`: the hypothesis follows from the same
   statement for `I w` if `I` is contained in its image under `σ`, and for `w = 1` from the
@@ -83,15 +89,22 @@ theorem mk_mem_affineDeligneLusztigPoints_one_iff (hσ : Set.MapsTo σ I I) {g :
     (g : H ⧸ I) ∈ affineDeligneLusztigPoints σ I b 1 ↔ σ.twistedConjugate b g ∈ I := by
   rw [mk_mem_affineDeligneLusztigPoints_iff σ hσ, doubleCoset_one_self, SetLike.mem_coe]
 
+/-- For a `σ`-stable subgroup `I`, the point locus for `b` and `w = 1` consists of the cosets fixed
+by the map `gI ↦ bσ(g)I`. -/
+theorem mem_affineDeligneLusztigPoints_one_iff_smul_cosetMap_eq (hI : I ≤ I.comap σ) {q : H ⧸ I} :
+    q ∈ affineDeligneLusztigPoints σ I b 1 ↔ b • σ.cosetMap hI q = q := by
+  induction q using QuotientGroup.induction_on with
+  | H g =>
+    have hσ : Set.MapsTo σ I I := fun _ hx ↦ hI hx
+    rw [mk_mem_affineDeligneLusztigPoints_one_iff hσ, twistedConjugate_apply, cosetMap_mk,
+      MulAction.Quotient.smul_coe, smul_eq_mul, eq_comm, QuotientGroup.eq, mul_assoc]
+
 /-- The point locus for `b = w = 1` consists of the cosets fixed by `σ`. -/
 theorem affineDeligneLusztigPoints_one_one (hI : I ≤ I.comap σ) :
     affineDeligneLusztigPoints σ I 1 1 = Function.fixedPoints (σ.cosetMap hI) := by
   ext q
-  induction q using QuotientGroup.induction_on with
-  | H g =>
-    have hσ : Set.MapsTo σ I I := fun _ hx ↦ hI hx
-    rw [mk_mem_affineDeligneLusztigPoints_one_iff hσ, mk_mem_fixedPoints_cosetMap_iff,
-      twistedConjugate_apply, mul_one]
+  rw [mem_affineDeligneLusztigPoints_one_iff_smul_cosetMap_eq hI, one_smul,
+    Function.mem_fixedPoints_iff]
 
 /-! ### Cells which are a single twisted conjugacy class -/
 
@@ -110,21 +123,27 @@ theorem exists_twistedConjugate_eq_of_mem_affineDeligneLusztigPoints
   exact ⟨g * x, by rw [← twistedConjugate_twistedConjugate, hxg],
     QuotientGroup.mk_mul_of_mem g hx⟩
 
-/-- **Nonemptiness.** If every element of `I w I` is `σ`-conjugate to `w` by an element of `I`, the
-point locus for `b` and `w` is nonempty exactly when `b` is `σ`-conjugate to `w`. -/
+/-- **Nonemptiness.** If every element of `I w I` is `σ`-conjugate to `w`, by any element of `H`,
+the point locus for `b` and `w` is nonempty exactly when `b` is `σ`-conjugate to `w`. -/
+theorem affineDeligneLusztigPoints_nonempty_iff_of_forall_mk_eq
+    (hw : ∀ x ∈ DoubleCoset.doubleCoset w I I,
+      TwistedConjClasses.mk σ x = TwistedConjClasses.mk σ w) :
+    (affineDeligneLusztigPoints σ I b w).Nonempty ↔
+      TwistedConjClasses.mk σ b = TwistedConjClasses.mk σ w := by
+  refine ⟨?_, affineDeligneLusztigPoints_nonempty_of_mk_eq_mk⟩
+  rintro ⟨q, hq⟩
+  obtain ⟨g, hg, -⟩ := mem_affineDeligneLusztigPoints_iff.mp hq
+  rw [← hw _ hg, twistedConjugate_apply, TwistedConjClasses.mk_inv_mul_mul]
+
+/-- If every element of `I w I` is `σ`-conjugate to `w` by an element of `I`, the point locus for
+`b` and `w` is nonempty exactly when `b` is `σ`-conjugate to `w`. -/
 theorem affineDeligneLusztigPoints_nonempty_iff_mk_eq_mk
     (hw : ∀ x ∈ DoubleCoset.doubleCoset w I I, ∃ g ∈ I, σ.twistedConjugate x g = w) :
     (affineDeligneLusztigPoints σ I b w).Nonempty ↔
-      TwistedConjClasses.mk σ b = TwistedConjClasses.mk σ w := by
-  constructor
-  · rintro ⟨q, hq⟩
-    obtain ⟨g, hg, -⟩ := exists_twistedConjugate_eq_of_mem_affineDeligneLusztigPoints hw hq
+      TwistedConjClasses.mk σ b = TwistedConjClasses.mk σ w :=
+  affineDeligneLusztigPoints_nonempty_iff_of_forall_mk_eq fun x hx ↦ by
+    obtain ⟨g, -, hg⟩ := hw x hx
     rw [← hg, twistedConjugate_apply, TwistedConjClasses.mk_inv_mul_mul]
-  · intro hb
-    obtain ⟨g, hg⟩ := TwistedConjClasses.mk_eq_mk_iff.mp hb.symm
-    refine ⟨((g⁻¹ : H) : H ⧸ I), mem_affineDeligneLusztigPoints_iff.mpr ⟨g⁻¹, ?_, rfl⟩⟩
-    rw [twistedConjugate_apply, inv_inv, map_inv, hg]
-    exact DoubleCoset.mem_doubleCoset_self I I w
 
 /-- **A single orbit.** If every element of `I w I` is `σ`-conjugate to `w` by an element of `I`,
 the `σ`-centralizer of `b` acts transitively on the point locus for `b` and `w`. -/
@@ -144,17 +163,23 @@ theorem isPretransitive_affineDeligneLusztigSubMulAction
     · rw [SubMulAction.val_smul, Subgroup.mk_smul, MulAction.Quotient.smul_mk, smul_eq_mul,
         inv_mul_cancel_right]
 
+/-- If `I` is contained in its image under `σ`, then every element of `I w I` is `σ`-conjugate by an
+element of `I` to an element of `I w`. -/
+theorem exists_twistedConjugate_eq_mul_of_mem_doubleCoset (hI : I ≤ I.map σ) {x : H}
+    (hx : x ∈ DoubleCoset.doubleCoset w I I) :
+    ∃ g ∈ I, ∃ y ∈ I, σ.twistedConjugate x g = y * w := by
+  obtain ⟨y, hy, z, hz, rfl⟩ := mem_twistedCell_iff.mp (doubleCoset_subset_twistedCell hI hx)
+  exact ⟨z⁻¹, I.inv_mem hz, z * y, I.mul_mem hz hy, by simp [mul_assoc]⟩
+
 /-- If every element of `I w` is `σ`-conjugate to `w` by an element of `I`
 (`TauCeti.ADLV.LangSurjOn`), and `I` is contained in its image under `σ`, then the same holds for
 every element of `I w I`. -/
 theorem exists_twistedConjugate_eq_of_mem_doubleCoset (hI : I ≤ I.map σ)
     (hw : LangSurjOn σ {w} I) {x : H} (hx : x ∈ DoubleCoset.doubleCoset w I I) :
     ∃ g ∈ I, σ.twistedConjugate x g = w := by
-  obtain ⟨y, hy, z, hz, rfl⟩ := mem_twistedCell_iff.mp (doubleCoset_subset_twistedCell hI hx)
-  obtain ⟨g, hg, h⟩ := langSurjOn_iff.mp hw w rfl (z * y) (I.mul_mem hz hy)
-  refine ⟨z⁻¹ * g, I.mul_mem (I.inv_mem hz) hg, ?_⟩
-  have hz' : σ.twistedConjugate (y * w * σ z) z⁻¹ = z * y * w := by simp [mul_assoc]
-  rw [← twistedConjugate_twistedConjugate, hz', h]
+  obtain ⟨g₁, hg₁, y, hy, h₁⟩ := exists_twistedConjugate_eq_mul_of_mem_doubleCoset hI hx
+  obtain ⟨g₂, hg₂, h₂⟩ := langSurjOn_iff.mp hw w rfl y hy
+  exact ⟨g₁ * g₂, I.mul_mem hg₁ hg₂, by rw [← twistedConjugate_twistedConjugate, h₁, h₂]⟩
 
 /-- If the Lang map `x ↦ x⁻¹ * σ x` sends `I` onto `I`, then every element of `I = I 1 I` is
 `σ`-conjugate to `1` by an element of `I`. -/

@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Presheaf.Sheafification
 import Mathlib.Algebra.Category.ModuleCat.Presheaf.EpiMono
 import Mathlib.Algebra.Category.ModuleCat.Sheaf.Abelian
 import TauCeti.Algebra.Category.ModuleCat.Presheaf.FreeYoneda
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Exactness
 
 /-!
 # Free sheaves of modules on representables
@@ -75,6 +76,18 @@ lemma freeYonedaEquiv_comp {U : C} {M N : SheafOfModules.{v} R}
     freeYonedaEquiv R U N (m ≫ φ) = φ.val.app (op U) (freeYonedaEquiv R U M m) := by
   rfl
 
+/-- The free sheaf of modules on `U` corepresents the functor of sections over `U`. -/
+def freeYonedaCorepresentableBy (U : C) :
+    (evaluation R (op U) ⋙ CategoryTheory.forget _).CorepresentableBy
+      ((freeYonedaFunctor R).obj U) where
+  homEquiv {M} := freeYonedaEquiv R U M
+  homEquiv_comp φ m := freeYonedaEquiv_comp R m φ
+
+@[simp]
+lemma freeYonedaCorepresentableBy_homEquiv (U : C) (M : SheafOfModules.{v} R) :
+    (freeYonedaCorepresentableBy R U).homEquiv (Y := M) = freeYonedaEquiv R U M :=
+  (rfl)
+
 /-- Precomposition with a map of representables corresponds to restriction of sections.
 
 This is a named equation: coefficient-composition simplification selects a different
@@ -111,6 +124,26 @@ lemma freeYonedaEquiv_naturality {U V : C} (i : U ⟶ V) (M : SheafOfModules.{v}
       ((((PresheafOfModules.sheafificationAdjunction (𝟙 R.obj)).homEquiv _ _ m).app
         (op V)) (ModuleCat.freeMk (𝟙 V))) at hn
   simpa using hn
+
+/-- The zero morphism from the free sheaf on `U` is the zero section. -/
+@[simp]
+lemma freeYonedaEquiv_zero (U : C) (M : SheafOfModules.{v} R) :
+    freeYonedaEquiv R U M 0 = 0 := by
+  rw [← Limits.comp_zero (X := (freeYonedaFunctor R).obj U) (Y := M) (f := 0), freeYonedaEquiv_comp]
+  rfl
+
+/-- Morphisms from the free sheaf on `V` lift along an epimorphism over the members of a cover
+of `V`. -/
+lemma exists_mem_comp_eq_freeYonedaFunctor_map_comp {V : C} {B M : SheafOfModules.{v} R}
+    (π : B ⟶ M) [Epi π] (m : (freeYonedaFunctor R).obj V ⟶ M) :
+    ∃ T ∈ J V, ∀ ⦃W : C⦄ (f : W ⟶ V), T f →
+      ∃ g : (freeYonedaFunctor R).obj W ⟶ B, g ≫ π = (freeYonedaFunctor R).map f ≫ m := by
+  refine ⟨_, Presheaf.imageSieve_mem J ((PresheafOfModules.toPresheaf R.obj).map π.val)
+    (freeYonedaEquiv R V M m), ?_⟩
+  rintro W f ⟨(b : B.val.obj (op W)), hb⟩
+  refine ⟨(freeYonedaEquiv R W B).symm b, (freeYonedaEquiv R W M).injective ?_⟩
+  rw [freeYonedaEquiv_comp, Equiv.apply_symm_apply, freeYonedaEquiv_naturality]
+  exact hb
 
 /-- The free module sheaves on representables form a separating family: two morphisms
 `M ⟶ N` agreeing after precomposition with every morphism out of every `freeYonedaFunctor R`

@@ -46,7 +46,8 @@ irreducible exactly when `V` is.
 
 Under the same hypothesis on `G`, the smooth dual of an admissible representation is admissible by
 `Representation.IsAdmissible.smoothDual`, and the isomorphism `V ≅ V^∨∨` for admissible `V` is
-`Representation.smoothDualEval_bijective_iff_isAdmissible`. The simplicity of `V^K` over the Hecke
+`Representation.smoothBidualEquiv`, with `TauCeti.SmoothRep.smoothBidualIso` for bundled smooth
+representations. The simplicity of `V^K` over the Hecke
 algebra of level `K` is `TauCeti.HeckeAlgebraLevel.isSimpleModule_invariants`.
 
 ## References
@@ -169,9 +170,9 @@ theorem smoothDualCoannihilator_top {A G V : Type*} [CommRing A] [Group G] [Topo
     [SeparatelyContinuousMul G] [AddCommGroup V] [Module A V] [Module.Projective A V]
     {ρ : Representation A G V} [IsSmooth ρ] (hG : TauCeti.HasCofinalUnitProOrder A G) :
     (⊤ : Subrepresentation ρ.smoothDual).smoothDualCoannihilator = ⊥ := by
-  refine eq_bot_iff.2 fun v hv ↦ mem_bot.2 <| ρ.smoothDualEval_injective hG ?_
-  exact Subtype.ext <| LinearMap.ext fun l ↦ by
-    simpa using mem_smoothDualCoannihilator.1 hv l mem_top
+  refine eq_bot_iff.2 fun v hv ↦ mem_bot.2 <| by_contra fun hv0 ↦ ?_
+  obtain ⟨l, hl, hlv⟩ := ρ.exists_mem_smoothVectors_dual_apply_ne_zero hG hv0
+  exact hlv (mem_smoothDualCoannihilator.1 hv ⟨l, hl⟩ mem_top)
 
 section Field
 

@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.ModularCurve.CoarseModuli.Basic
 public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.InvariantDescent
 import Mathlib.CategoryTheory.Sites.Hypercover.Subcanonical
-import TauCeti.AlgebraicGeometry.Sites.FppfAlgClosed
 
 /-!
 # Coarse moduli schemes from an atlas
@@ -27,6 +26,9 @@ The classifying morphism of a level structure `α` on `X` is obtained by descend
 
 ## Main definitions
 
+* `TauCeti.AlgebraicGeometry.ModuliProblem.IsUniversalOver s q i`: the base change of `q` along
+  `i : O ⟶ M` is universal among the morphisms which identify the points along which `s` has the
+  same pullback.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.IsCoarseAtlas s q f`: the morphism `q` presents `M`, with
   structure morphism `f`, as the coarse moduli scheme of `𝒫`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.IsCoarseAtlas.coarseModuliData`: the coarse moduli data
@@ -36,6 +38,8 @@ The classifying morphism of a level structure `α` on `X` is obtained by descend
 
 * `TauCeti.AlgebraicGeometry.ModuliProblem.IsCoarseAtlas.isZariskiLocal_coarseModuliData`: these
   data satisfy the universal property over every open subscheme of `M`.
+* `TauCeti.AlgebraicGeometry.CoarseModuliData.epi_classify`: for any coarse moduli scheme, a level
+  structure of which every other is fppf locally a pullback is classified by an epimorphism.
 
 ## References
 
@@ -52,6 +56,26 @@ namespace TauCeti.AlgebraicGeometry.ModuliProblem
 
 variable {B : Scheme.{u}} {P : ModuliProblem B} {V : EllObj B} {M : Scheme.{u}}
 
+/-- Let `s` be a level structure on `V`, and let `q : V.base ⟶ M` and `i : O ⟶ M` be morphisms. The
+morphism `q` is **universal over `i`** if its base change `V.base ×_M O ⟶ O` is universal among the
+morphisms which identify the points along which `s` has the same pullback. For `i = 𝟙 M` this is a
+universal property of `M`, which says that `M` is a quotient of `V.base`. -/
+def IsUniversalOver (s : P.obj (op V)) (q : V.base ⟶ M) {O : Scheme.{u}} (i : O ⟶ M) : Prop :=
+  ∀ ⦃Z : Scheme.{u}⦄ (h : pullback q i ⟶ Z),
+    (∀ {W : EllObj B} (k l : W ⟶ V) (c : W.base ⟶ O) (hk : k.base ≫ q = c ≫ i)
+      (hl : l.base ≫ q = c ≫ i), P.map k.op s = P.map l.op s →
+        pullback.lift k.base c hk ≫ h = pullback.lift l.base c hl ≫ h) →
+    ∃! φ : O ⟶ Z, pullback.snd q i ≫ φ = h
+
+/-- The defining condition of `IsUniversalOver`. -/
+theorem isUniversalOver_iff {s : P.obj (op V)} {q : V.base ⟶ M} {O : Scheme.{u}} {i : O ⟶ M} :
+    IsUniversalOver s q i ↔ ∀ ⦃Z : Scheme.{u}⦄ (h : pullback q i ⟶ Z),
+      (∀ {W : EllObj B} (k l : W ⟶ V) (c : W.base ⟶ O) (hk : k.base ≫ q = c ≫ i)
+        (hl : l.base ≫ q = c ≫ i), P.map k.op s = P.map l.op s →
+          pullback.lift k.base c hk ≫ h = pullback.lift l.base c hl ≫ h) →
+      ∃! φ : O ⟶ Z, pullback.snd q i ≫ φ = h :=
+  Iff.rfl
+
 /-- A **coarse atlas** for the moduli problem `P` over `Ell/B`: an elliptic curve `V` with a level
 structure `s` and a morphism `q` from its base to a `B`-scheme `M`, satisfying conditions which make
 `M` a coarse moduli scheme for `P`. -/
@@ -65,12 +89,7 @@ structure IsCoarseAtlas (s : P.obj (op V)) (q : V.base ⟶ M) (f : M ⟶ B) : Pr
     P.map k.op s = P.map l.op s → k.base ≫ q = l.base ≫ q
   /-- Over every open subscheme `O` of `M`, the morphism `q` is universal among the morphisms which
   identify the points along which `s` has the same pullback. -/
-  existsUnique_comp_eq {O Z : Scheme.{u}} (i : O ⟶ M) [IsOpenImmersion i]
-    (h : pullback q i ⟶ Z) :
-    (∀ {W : EllObj B} (k l : W ⟶ V) (c : W.base ⟶ O) (hk : k.base ≫ q = c ≫ i)
-      (hl : l.base ≫ q = c ≫ i), P.map k.op s = P.map l.op s →
-        pullback.lift k.base c hk ≫ h = pullback.lift l.base c hl ≫ h) →
-    ∃! φ : O ⟶ Z, pullback.snd q i ≫ φ = h
+  isUniversalOver {O : Scheme.{u}} (i : O ⟶ M) [IsOpenImmersion i] : IsUniversalOver s q i
   /-- Points of `M` over algebraically closed fields lift to `V.base`. -/
   exists_comp_eq {K : Type u} [Field K] [IsAlgClosed K] (t : Spec (.of K) ⟶ M) :
     ∃ x : Spec (.of K) ⟶ V.base, x ≫ q = t
@@ -85,23 +104,6 @@ namespace IsCoarseAtlas
 variable {s : P.obj (op V)} {q : V.base ⟶ M} {f : M ⟶ B} (h : IsCoarseAtlas s q f)
 
 include h
-
-/-- Over an algebraically closed field, every level structure is a pullback of `s`. -/
-theorem exists_map_eq_of_isAlgClosed {K : Type u} [Field K] [IsAlgClosed K]
-    {b : Spec (.of K) ⟶ B} {E : EllipticCurveGeom (Spec (.of K))} (α : P.obj (op ⟨_, b, E⟩)) :
-    ∃ r : (⟨_, b, E⟩ : EllObj B) ⟶ V, P.map r.op s = α := by
-  let X : EllObj B := ⟨_, b, E⟩
-  obtain ⟨𝒰, h𝒰⟩ := (isFppfLocallyPullback_iff s α).mp (h.isFppfLocallyPullback X α)
-  obtain ⟨i, x, hx⟩ := Scheme.Cover.exists_comp_eq_id_of_isAlgClosed 𝒰
-  obtain ⟨k, hk⟩ := h𝒰 i
-  let p := X.baseChangeFunctorHom (Over.mk (𝒰.f i))
-  -- the base of `X.baseChangeFunctor.obj T` is `T.left`, by definition of `baseChangeFunctor`
-  let a : X ⟶ _ := EllObj.Hom.lift p (𝟙 X) x
-    ((congrArg (x ≫ ·) (EllObj.baseChangeFunctorHom_base _)).trans hx)
-  have ha : a ≫ p = 𝟙 X := EllObj.Hom.lift_comp _ _ _ _
-  refine ⟨a ≫ k, ?_⟩
-  rw [op_comp, Functor.map_comp_apply, hk, ← Functor.map_comp_apply, ← op_comp, ha, op_id,
-    Functor.map_id_apply]
 
 /-- The classifying morphism of a level structure `α` on `X`, descended from the composites with `q`
 of the morphisms to `V.base` along which `α` is fppf locally a pullback of `s`. -/
@@ -164,7 +166,7 @@ theorem existsUnique_classify {O Z : Scheme.{u}} (i : O ⟶ M) [IsOpenImmersion 
     calc pullback.lift k.base c hk ≫ m = a.base ≫ m := congrArg (· ≫ m) hab.symm
       _ = _ := (hg a (P.map p.op s) (pullback.snd q i) hcO).symm
       _ = _ := hgc has hac _
-  obtain ⟨φ, hφ, hφu⟩ := h.existsUnique_comp_eq i m fun k l c hk hl hkl ↦ by
+  obtain ⟨φ, hφ, hφu⟩ := h.isUniversalOver i m fun k l c hk hl hkl ↦ by
     rw [hm, hm]; exact hgc hkl rfl _
   refine ⟨φ, fun X α c hc ↦ ?_, fun ψ hψ ↦ hφu ψ (hψ (V.baseChangeFunctor.obj _) (P.map p.op s)
     (pullback.snd q i) hcO)⟩
@@ -188,8 +190,8 @@ theorem exists_iso_of_classify_eq {K : Type u} [Field K] [IsAlgClosed K] {b : Sp
     {E E' : EllipticCurveGeom (Spec (.of K))} {α : P.obj (op ⟨_, b, E⟩)}
     {α' : P.obj (op ⟨_, b, E'⟩)} (hα : h.classify ⟨_, b, E⟩ α = h.classify ⟨_, b, E'⟩ α') :
     ∃ σ : (⟨_, b, E⟩ : EllObj B) ≅ ⟨_, b, E'⟩, σ.hom.base = 𝟙 _ ∧ P.map σ.hom.op α' = α := by
-  obtain ⟨r, rfl⟩ := h.exists_map_eq_of_isAlgClosed α
-  obtain ⟨r', rfl⟩ := h.exists_map_eq_of_isAlgClosed α'
+  obtain ⟨r, rfl⟩ := (h.isFppfLocallyPullback _ α).exists_map_eq_of_isAlgClosed
+  obtain ⟨r', rfl⟩ := (h.isFppfLocallyPullback _ α').exists_map_eq_of_isAlgClosed
   obtain ⟨W, k, l, e, hkl, hk, hl⟩ := h.exists_lifts (x := r.base) (y := r'.base)
     (by rw [← h.classify_map, ← h.classify_map, hα])
   let p := W.baseChangeFunctorHom (Over.mk e)
@@ -259,3 +261,19 @@ theorem isZariskiLocal_coarseModuliData : h.coarseModuliData.IsZariskiLocal :=
 end IsCoarseAtlas
 
 end TauCeti.AlgebraicGeometry.ModuliProblem
+
+namespace TauCeti.AlgebraicGeometry.CoarseModuliData
+
+/-- Suppose that every level structure is fppf locally a pullback of the level structure `s` on `V`.
+Then the morphism from the base of `V` to the coarse moduli scheme which classifies `s` is an
+epimorphism of schemes. -/
+theorem epi_classify {B : Scheme.{u}} {P : ModuliProblem B} (C : CoarseModuliData P) {V : EllObj B}
+    {s : P.obj (op V)}
+    (cover : ∀ (X : EllObj B) (a : P.obj (op X)), ModuliProblem.IsFppfLocallyPullback s a) :
+    Epi (C.classify V s) where
+  left_cancellation φ ψ h := C.hom_ext fun X a ↦ congrFun₂
+    (ModuliProblem.invariant_ext_of_isFppfLocallyPullback cover
+      (t := fun X a ↦ C.classify X a ≫ φ) (u := fun X a ↦ C.classify X a ≫ ψ)
+      (by simp) (by simp) h) X a
+
+end TauCeti.AlgebraicGeometry.CoarseModuliData

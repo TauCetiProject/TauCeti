@@ -5,27 +5,29 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import Mathlib.FieldTheory.IsAlgClosed.Spectrum
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 public import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
+import TauCeti.LinearAlgebra.Matrix.Charpoly.IsIntegral
 
 /-!
 # The trace of an integral matrix is integral
 
-Let `k` be a field which is an `R`-algebra. A square matrix `M` over `k` that is integral over
-`R`, in the `R`-algebra of matrices, has a trace integral over `R`. Over an algebraic closure the
-trace is the sum of the roots of the characteristic polynomial; each root lies in the spectrum, so
-the spectral mapping inclusion makes it a root of any monic polynomial over `R` killing `M`.
+Let `A` be a commutative `R`-algebra. A square matrix `M` over `A` that is integral over `R`, in the
+`R`-algebra of matrices, has a trace integral over `R`, because up to sign the trace is a
+coefficient of the characteristic polynomial. If `A` is a field, each root of the characteristic
+polynomial lies in the spectrum, so the spectral mapping inclusion makes it a root of any monic
+polynomial over `R` killing `M`; hence the roots are integral over `R` too.
 
-Over an integrally closed `R` with fraction field `k` this places the trace in `R`, which is how
+Over an integrally closed `R` with fraction field `A` this places the trace in `R`, which is how
 traces of integral elements of a noncommutative finite-dimensional algebra are controlled.
 
 ## Main results
 
 * `Matrix.isIntegral_of_isRoot_charpoly`: the roots of the characteristic polynomial of a matrix
   integral over `R` are integral over `R`.
-* `Matrix.isIntegral_trace`: the trace of a matrix integral over `R` is integral over `R`.
+* `Matrix.isIntegral_trace`: the trace of a matrix over a commutative ring which is integral over
+  `R` is integral over `R`.
 -/
 
 public section
@@ -51,17 +53,13 @@ theorem isIntegral_of_isRoot_charpoly {M : Matrix n n k}
     eval_map_algebraMap] at hσ
   exact ⟨p, hpm, by rwa [← aeval_def]⟩
 
-/-- **The trace of an integral matrix is integral.** If a square matrix `M` over a field `k` is
-integral over `R`, then so is its trace. -/
-theorem isIntegral_trace {M : Matrix n n k} (hM : IsIntegral R M) : IsIntegral R M.trace := by
-  let K := AlgebraicClosure k
-  have hM' : IsIntegral R (M.map (algebraMap k K)) :=
-    hM.map ((IsScalarTower.toAlgHom R k K).mapMatrix (m := n))
-  have htr : algebraMap k K M.trace = (M.map (algebraMap k K)).trace :=
-    AddMonoidHom.map_trace (algebraMap k K).toAddMonoidHom M
-  rw [← isIntegral_algebraMap_iff (B := K), htr,
-    Matrix.trace_eq_sum_roots_charpoly]
-  exact IsIntegral.multiset_sum fun μ hμ =>
-    isIntegral_of_isRoot_charpoly hM' (isRoot_of_mem_roots hμ)
+/-- **The trace of an integral matrix is integral.** If a square matrix `M` over a commutative ring
+`A` is integral over `R`, then so is its trace. -/
+theorem isIntegral_trace {A : Type*} [CommRing A] [Algebra R A] {M : Matrix n n A}
+    (hM : IsIntegral R M) : IsIntegral R M.trace := by
+  cases isEmpty_or_nonempty n
+  · simpa using isIntegral_zero
+  · rw [trace_eq_neg_charpoly_coeff]
+    exact (M.isIntegral_charpoly_coeff hM _).neg
 
 end Matrix

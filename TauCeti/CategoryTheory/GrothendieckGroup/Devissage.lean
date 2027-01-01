@@ -85,33 +85,20 @@ categories. If every object of `A` has a finite flag whose factors are in the es
 `F`, then `K₀(B) → K₀(A)` is bijective. -/
 theorem map_bijective_of_hasFiniteFlag (h : ∀ X, (abelian A).hasFiniteFlag F.essImage X) :
     Function.Bijective (map F : AbelianK0.{w'} B →+ AbelianK0.{w} A) := by
-  classical
-  -- The essential image is closed under kernels and cokernels, so under subobjects and quotients.
-  have : F.essImage.IsClosedUnderKernels :=
-    ObjectProperty.isClosedUnderKernels_of_isClosedUnderLimitsOfShape _
-  have : F.essImage.IsClosedUnderCokernels :=
-    ObjectProperty.isClosedUnderCokernels_of_isClosedUnderColimitsOfShape _
+  -- The essential image is closed under kernels and cokernels
+  -- (`Functor.isClosedUnderKernels_essImage`, `Functor.isClosedUnderCokernels_essImage`), so
+  -- under subobjects and quotients.
   have := isClosedUnderSubobjects_of_hasFiniteFlag h
   have := isClosedUnderQuotients_of_hasFiniteFlag h
   refine ⟨?_, map_surjective_of_hasFiniteFlag F h⟩
   -- The class in `K₀(B)` of an object of the essential image is additive, so it extends to `A`.
-  let v : A → AbelianK0.{w'} B := fun X ↦ if hX : F.essImage X then of hX.witness else 0
-  have hv {X : A} {Y : B} (e : F.obj Y ≅ X) : v X = of Y :=
-    have hX : F.essImage X := ⟨Y, ⟨e⟩⟩
-    (dite_eq_left hX).trans (of_congr (F.preimageIso (hX.getIso ≪≫ e.symm)))
-  have hadd : F.essImage.IsAdditiveOn v := (F.essImage.isAdditiveOn_iff v).mpr <| by
-    rintro S hS ⟨Y₁, ⟨e₁⟩⟩ ⟨Y₂, ⟨e₂⟩⟩ ⟨Y₃, ⟨e₃⟩⟩
-    let T := ShortComplex.mk (F.preimage (e₁.hom ≫ S.f ≫ e₂.inv))
-      (F.preimage (e₂.hom ≫ S.g ≫ e₃.inv)) (F.map_injective (by simp))
-    have hT : T.ShortExact := ShortExact.reflects_shortExact_of_faithful F <|
-      ShortComplex.shortExact_of_iso (ShortComplex.isoMk e₁.symm e₂.symm e₃.symm
-        (by simp [T]) (by simp [T])) hS
-    rw [hv e₁, hv e₂, hv e₃, of_shortExact hT]
+  obtain ⟨v, hadd, hv⟩ := F.exists_isAdditiveOn_essImage (of : B → AbelianK0.{w'} B) of_congr
+    fun _ hS ↦ of_shortExact (ShortExact.reflects_shortExact_of_faithful F hS)
   obtain ⟨u, hu, huv, -⟩ := hadd.exists_isAdditiveOn_hasFiniteFlag
   let a : AdditiveInvariant A (AbelianK0.{w'} B) :=
     ⟨u, fun _ hS ↦ hu.map_shortExact hS (h _) (h _) (h _)⟩
   have ha : (lift a).comp (map F) = AddMonoidHom.id _ := hom_ext fun Y ↦ by
-    simpa using (huv _ (F.obj_mem_essImage Y)).trans (hv (Iso.refl _))
+    simpa using (huv _ (F.obj_mem_essImage Y)).trans (hv Y)
   exact Function.LeftInverse.injective (g := lift a) (DFunLike.congr_fun ha)
 
 /-- Dévissage for a full subcategory: if `P` contains zero and is closed under kernels, cokernels

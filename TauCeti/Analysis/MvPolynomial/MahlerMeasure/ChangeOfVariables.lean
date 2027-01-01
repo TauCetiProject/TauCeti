@@ -31,6 +31,12 @@ replaces a variable by `1`.
   measure `M` are unchanged under an injective renaming of the variables; in particular they do not
   depend on variables that do not occur.
 * `MvPolynomial.logMahlerMeasure_aeval_X_pow`: `m` is unchanged under `xᵢ ↦ xᵢ^{aᵢ}`, `aᵢ ≥ 1`.
+* `MvPolynomial.mahlerMeasure_polynomial_aeval_X`,
+  `MvPolynomial.logMahlerMeasure_polynomial_aeval_X`: a one-variable polynomial `p`, read as the
+  polynomial `p(xᵢ)` in the variable `xᵢ`, has the Mahler measure of Mathlib's
+  `Polynomial.mahlerMeasure`.
+* `MvPolynomial.mahlerMeasure_C_mul_X_add_C`, `MvPolynomial.logMahlerMeasure_C_mul_X_add_C`:
+  `M(a xᵢ + b) = max ‖a‖ ‖b‖` and `m(a xᵢ + b) = log (max ‖a‖ ‖b‖)`.
 
 ## References
 
@@ -109,5 +115,41 @@ theorem logMahlerMeasure_aeval_X_pow {a : σ → ℕ} (ha : ∀ i, 0 < a i) (P :
   rw [logMahlerMeasure_eq_integral_unitAddTorus, ← integral_log_norm_eval_toCircle_comp hφ P]
   simp only [← coe_aeval_eq_eval, RingHom.coe_coe, comp_aeval_apply, map_pow, aeval_X,
     natCast_zsmul, AddCircle.toCircle_nsmul, Circle.coe_pow]
+
+/-- A one-variable polynomial `p`, read as the polynomial `p(xᵢ)` in the single variable `xᵢ` of
+`ℂ[xⱼ : j ∈ σ]`, has Mathlib's one-variable Mahler measure `M(p)`. -/
+@[simp]
+theorem mahlerMeasure_polynomial_aeval_X (i : σ) (p : Polynomial ℂ) :
+    mahlerMeasure (Polynomial.aeval (X i : MvPolynomial σ ℂ) p) = p.mahlerMeasure := by
+  -- `p(xᵢ)` is `Polynomial.toMvPolynomial i p`, the renaming `() ↦ i` of `p` read in the
+  -- variables `Unit`.
+  rw [← Polynomial.toMvPolynomial_X (R := ℂ), Polynomial.aeval_algHom_apply,
+    Polynomial.aeval_X_left_apply, Polynomial.toMvPolynomial_eq_rename_comp, AlgHom.comp_apply,
+    mahlerMeasure_rename (Function.injective_of_subsingleton _),
+    (logMahlerMeasure_eq_polynomial _).2, AlgEquiv.coe_toAlgHom, AlgEquiv.apply_symm_apply]
+
+/-- A one-variable polynomial `p`, read as the polynomial `p(xᵢ)` in the single variable `xᵢ` of
+`ℂ[xⱼ : j ∈ σ]`, has Mathlib's one-variable logarithmic Mahler measure `m(p)`. -/
+@[simp]
+theorem logMahlerMeasure_polynomial_aeval_X (i : σ) (p : Polynomial ℂ) :
+    logMahlerMeasure (Polynomial.aeval (X i : MvPolynomial σ ℂ) p) = p.logMahlerMeasure := by
+  rw [logMahlerMeasure_eq_log_mahlerMeasure, mahlerMeasure_polynomial_aeval_X,
+    Polynomial.logMahlerMeasure_eq_log_MahlerMeasure]
+
+/-- The Mahler measure of a polynomial of degree at most one in a single variable `xᵢ`:
+`M(a xᵢ + b) = max ‖a‖ ‖b‖`. -/
+@[simp]
+theorem mahlerMeasure_C_mul_X_add_C (i : σ) (a b : ℂ) :
+    mahlerMeasure (C a * X i + C b : MvPolynomial σ ℂ) = max ‖a‖ ‖b‖ := by
+  rw [show C a * X i + C b = Polynomial.aeval (X i : MvPolynomial σ ℂ)
+    (Polynomial.C a * Polynomial.X + Polynomial.C b) by simp, mahlerMeasure_polynomial_aeval_X,
+    Polynomial.mahlerMeasure_C_mul_X_add_C]
+
+/-- The logarithmic Mahler measure of a polynomial of degree at most one in a single variable
+`xᵢ`: `m(a xᵢ + b) = log (max ‖a‖ ‖b‖)`. -/
+@[simp]
+theorem logMahlerMeasure_C_mul_X_add_C (i : σ) (a b : ℂ) :
+    logMahlerMeasure (C a * X i + C b : MvPolynomial σ ℂ) = Real.log (max ‖a‖ ‖b‖) := by
+  rw [logMahlerMeasure_eq_log_mahlerMeasure, mahlerMeasure_C_mul_X_add_C]
 
 end MvPolynomial

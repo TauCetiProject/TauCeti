@@ -29,6 +29,8 @@ integration by parts (`TauCeti.Analysis.LaplaceTransform.IntegrationByParts`).
 * `TauCeti.norm_sub_le_gronwallBound_of_norm_deriv_right_le`: the bound for the increment of
   `f` from the bound for `f'`.
 * `TauCeti.norm_le_mul_exp_of_hasDerivWithinAt`: the resulting bound for `f`, for `α > 0`.
+* `TauCeti.norm_sub_le_div_of_norm_deriv_right_le_exp_neg`: a curve with exponentially decaying
+  velocity stays at bounded distance from its starting point.
 * `ContDiffOn.exists_norm_iteratedDerivWithin_le_mul_exp`: the bound for the lower derivatives
   of a `C^n` function.
 
@@ -85,6 +87,22 @@ theorem norm_le_mul_exp_of_hasDerivWithinAt {f f' : ℝ → E} {a α M t : ℝ} 
   have hMα : 0 ≤ M / α := div_nonneg hM hα.le
   calc ‖f t‖ ≤ ‖f a‖ + ‖f t - f a‖ := norm_le_norm_add_norm_sub' (f t) (f a)
     _ ≤ (‖f a‖ + M / α) * Real.exp (α * (t - a)) := by nlinarith [norm_nonneg (f a)]
+
+/-- A curve on `[a, ∞)` whose velocity decays exponentially stays at bounded distance from its
+starting point: if `f` has right derivative `f' x` at every `x ≥ a`, with
+`‖f' x‖ ≤ C e^{-γ(x - a)}` and `γ > 0`, then `‖f x - f a‖ ≤ C / γ` for every `x ≥ a`. -/
+theorem norm_sub_le_div_of_norm_deriv_right_le_exp_neg {f f' : ℝ → E} {a C γ : ℝ} (hγ : 0 < γ)
+    (hf : ContinuousOn f (Ici a)) (hf' : ∀ x ∈ Ici a, HasDerivWithinAt f (f' x) (Ici x) x)
+    (hb : ∀ x ∈ Ici a, ‖f' x‖ ≤ C * Real.exp (-(γ * (x - a)))) {x : ℝ} (hx : a ≤ x) :
+    ‖f x - f a‖ ≤ C / γ := by
+  have hC : 0 ≤ C := by simpa using (norm_nonneg _).trans (hb a self_mem_Ici)
+  refine (norm_sub_le_gronwallBound_of_norm_deriv_right_le (α := -γ)
+    (hf.mono Icc_subset_Ici_self) (fun y hy ↦ hf' y hy.1)
+    (fun y hy ↦ by simpa only [neg_mul] using hb y hy.1) x (right_mem_Icc.2 hx)).trans ?_
+  simp only [gronwallBound_of_K_ne_0 (neg_ne_zero.2 hγ.ne'), zero_mul, zero_add, div_neg]
+  rw [neg_mul, ← mul_neg]
+  exact mul_le_of_le_one_right (div_nonneg hC hγ.le)
+    (by linarith [Real.exp_pos (-γ * (x - a))])
 
 end TauCeti
 

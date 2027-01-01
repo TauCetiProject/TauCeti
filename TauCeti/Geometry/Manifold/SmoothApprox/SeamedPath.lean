@@ -10,7 +10,7 @@ public import TauCeti.Topology.PathSpace.Seamed.Basic
 import TauCeti.Geometry.Manifold.ContMDiff.Fract
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Geometry.Manifold.Instances.Icc.CollaredSmoothTransition
-import TauCeti.Topology.Homotopy.Path
+import TauCeti.Geometry.Manifold.Instances.UniversalCover
 
 /-!
 # Smooth representatives of paths of seamed paths

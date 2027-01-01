@@ -168,10 +168,10 @@ noncomputable def fullyFaithfulPullbackιOfTwoLeDepthStalk [IsLocallyNoetherian 
         (M := 𝒰.X i) (𝒰.f i ⁻¹ᵁ U) fun p hp ↦ p.asIdeal.depth_localizedModule_self.trans_ge <|
           (𝒰.f i).depth_stalk_eq_depth_localization p ▸ h _ hp
     -- `U` is dense: on each chart its preimage contains `D(a)` for a nonzerodivisor `a`.
-    have hdense : Dense (U : Set X) := 𝒰.openCover.dense_of_forall_dense_subset
-      (fun i ↦ PrimeSpectrum.dense_basicOpen_of_mem_nonZeroDivisors <|
+    have hdense : Dense (U : Set X) := 𝒰.openCover.dense_of_forall_dense_preimage fun i ↦
+      (PrimeSpectrum.dense_basicOpen_of_mem_nonZeroDivisors <|
         isRegular_iff_mem_nonZeroDivisors.mp <| isLeftRegular_iff_isRegular.mp <|
-          (isWeaklyRegular_cons_iff ..).mp (hab i) |>.1) ha
+          (isWeaklyRegular_cons_iff ..).mp (hab i) |>.1).mono (ha i)
     have := Opens.isDominant_ι hdense
     exact ⟨full_pullback_ι_of_openCover U hdense 𝒰.openCover fun i ↦
       (fullyFaithfulPullbackιOfIsWeaklyRegular _ (hab i) (ha i) (hb i)).full, inferInstance⟩

@@ -63,6 +63,8 @@ quadratic exponential correction used to construct the reduced sigma function in
 * `PeriodPair.eq_sigmaCorrection_iff`: uniqueness of the correction coefficient.
 * `PeriodPair.sigmaCorrection_eq_of_lattice_eq`: independence from the lattice generators.
 * `PeriodPair.sigmaCorrection_smul`: `s₂(c • Λ) = c⁻² s₂(Λ)` for `c ∈ ℂˣ`.
+* `PeriodPair.sigmaCorrection_eq_zero_of_lattice_smul_eq_self_of_sq_ne_one` gives `s₂ = 0`
+  if some `c ∈ ℂˣ` satisfies `c • Λ = Λ` and `c² ≠ 1`.
 
 ## References
 
@@ -319,5 +321,15 @@ theorem sigmaCorrection_smul (c : ℂˣ) :
   rw [← Complex.mul_conj']
   field_simp [hc, hconj, hcov_pos] at hL ⊢
   linear_combination hL
+
+/-- A scaling symmetry whose square differs from `1` forces the sigma correction to vanish. -/
+theorem sigmaCorrection_eq_zero_of_lattice_smul_eq_self_of_sq_ne_one {c : ℂˣ}
+    (hL : (c • L).lattice = L.lattice) (hc : (c : ℂ) ^ 2 ≠ 1) :
+    L.sigmaCorrection = 0 := by
+  by_contra hne
+  have hscale := (L.sigmaCorrection_smul c).symm.trans (sigmaCorrection_eq_of_lattice_eq hL)
+  have hinv := (mul_eq_right₀ hne).mp hscale
+  rw [inv_pow, inv_eq_one] at hinv
+  exact hc hinv
 
 end PeriodPair

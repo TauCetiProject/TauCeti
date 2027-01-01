@@ -68,11 +68,12 @@ example : ¬∀ g : Multiplicative ℤ, (MonoidHom.id (Multiplicative ℤ) (Mono
 variable {G : Type*} [Group G] {σ : G →* G} {κ : G →* Multiplicative A}
 
 -- The class represented by `1` is zero.
-example : (κ.toCoinvariants τ 1).toAdd = 0 := by simp
+example : (κ.toCoinvariants τ.zpowersRepresentation 1).toAdd = 0 := by simp
 
 -- The classes represented by `b` and `g * b * (σ g)⁻¹` agree.
 example (hκ : ∀ g, (κ (σ g)).toAdd = τ (κ g).toAdd) (g b : G) :
-    κ.toCoinvariants τ (g * b * (σ g)⁻¹) = κ.toCoinvariants τ b :=
+    κ.toCoinvariants τ.zpowersRepresentation (g * b * (σ g)⁻¹) =
+      κ.toCoinvariants τ.zpowersRepresentation b :=
   MonoidHom.toCoinvariants_mul_mul_inv_map hκ g b
 
 -- On twisted conjugacy classes, the class of `1` has invariant zero.
@@ -82,7 +83,7 @@ example (hκ : ∀ g, (κ (σ g)).toAdd = τ (κ g).toAdd) :
 
 -- A function on classes with the representative formula is the descended invariant.
 example (hκ : ∀ g, (κ (σ g)).toAdd = τ (κ g).toAdd) :
-    MonoidHom.TwistedConjClasses.lift (fun b ↦ (κ.toCoinvariants τ b).toAdd)
+    MonoidHom.TwistedConjClasses.lift (fun b ↦ (κ.toCoinvariants τ.zpowersRepresentation b).toAdd)
         (fun g b ↦ by rw [MonoidHom.toCoinvariants_mul_mul_inv_map hκ]) =
       MonoidHom.TwistedConjClasses.toCoinvariants κ hκ :=
   MonoidHom.TwistedConjClasses.eq_toCoinvariants hκ fun b ↦ by simp

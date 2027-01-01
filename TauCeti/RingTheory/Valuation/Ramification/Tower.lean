@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Dimension.Free
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.RingTheory.Valuation.Extension
+import TauCeti.RingTheory.LocalRing.ResidueField.Map
 
 /-!
 # Towers of valued fields
@@ -27,12 +28,15 @@ when the residue extension `k_M / k_K` is infinite.
 
 * `Valuation.HasExtension.comap_algebraMap`: restrictions of a valuation along a scalar tower are
   extensions of each other.
+* `Valuation.HasExtension.comap_algebraMap_self`: a valuation extends its restriction.
 * `Valuation.HasExtension.isScalarTower_integer`: the valuation integers of a tower of valued
   rings form a scalar tower.
 * `Valuation.HasExtension.isScalarTower_valuationSubring`: the valuation rings of a tower of
   valued fields form a scalar tower.
 * `Valuation.HasExtension.finrank_residueField_tower`: the residue degree is multiplicative in
   towers.
+* `Valuation.HasExtension.finrank_residueField_eq_of_isEquiv`: the residue degree is invariant under
+  equivalence of the valuation on the extension.
 
 ## References
 
@@ -53,6 +57,12 @@ instance comap_algebraMap {A B Ω Γ : Type*} [CommRing A] [CommRing B] [Ring Ω
     (w : Valuation Ω Γ) :
     (w.comap (algebraMap A Ω)).HasExtension (w.comap (algebraMap B Ω)) :=
   ⟨by rw [← comap_comp, ← IsScalarTower.algebraMap_eq]⟩
+
+/-- A valuation extends its restriction along an algebra map. -/
+instance comap_algebraMap_self {A B Γ : Type*} [CommRing A] [Ring B] [Algebra A B]
+    [LinearOrderedCommMonoidWithZero Γ] (w : Valuation B Γ) :
+    (w.comap (algebraMap A B)).HasExtension w :=
+  ⟨.refl⟩
 
 /-- **The valuation integers of a tower of valued rings form a scalar tower** `R₀ → A₀ → B₀`. -/
 instance isScalarTower_integer {R A B Γ₀ Γ₁ Γ₂ : Type*} [CommRing R] [CommRing A] [Ring B]
@@ -84,5 +94,29 @@ theorem finrank_residueField_tower :
       finrank (ResidueField vK.valuationSubring) (ResidueField vL.valuationSubring) *
         finrank (ResidueField vL.valuationSubring) (ResidueField vM.valuationSubring) :=
   (finrank_mul_finrank _ _ _).symm
+
+section Congr
+
+variable {K L Γ₀ Γ₀' Γ₁ Γ₁' : Type*} [Field K] [Field L] [Algebra K L]
+  [LinearOrderedCommGroupWithZero Γ₀] [LinearOrderedCommGroupWithZero Γ₀']
+  [LinearOrderedCommGroupWithZero Γ₁] [LinearOrderedCommGroupWithZero Γ₁']
+
+/-- **The residue degree only depends on the equivalence class of the valuation on `L`.** The
+valuations `v` and `v'` that `w` and `w'` extend are then equivalent as well. -/
+theorem finrank_residueField_eq_of_isEquiv {v : Valuation K Γ₀}
+    {v' : Valuation K Γ₀'} {w : Valuation L Γ₁} {w' : Valuation L Γ₁'} [v.HasExtension w]
+    [v'.HasExtension w'] (hw : w.IsEquiv w') :
+    finrank (ResidueField v.valuationSubring) (ResidueField w.valuationSubring) =
+      finrank (ResidueField v'.valuationSubring) (ResidueField w'.valuationSubring) :=
+  have hv : v.IsEquiv v' :=
+    (val_isEquiv_comap.trans (hw.comap (algebraMap K L))).trans val_isEquiv_comap.symm
+  ResidueField.finrank_eq_of_ringEquiv
+    (RingEquiv.subringCongr congr(($((isEquiv_iff_valuationSubring v v').1 hv)).toSubring))
+    (RingEquiv.subringCongr congr(($((isEquiv_iff_valuationSubring w w').1 hw)).toSubring))
+    fun x ↦ Subtype.ext <| by
+      rw [coe_algebraMap_valuationSubring_eq, RingEquiv.coe_subringCongr_apply,
+        RingEquiv.coe_subringCongr_apply, coe_algebraMap_valuationSubring_eq]
+
+end Congr
 
 end Valuation.HasExtension

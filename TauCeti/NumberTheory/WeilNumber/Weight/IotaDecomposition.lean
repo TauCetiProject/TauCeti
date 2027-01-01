@@ -12,15 +12,15 @@ public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.RingTheory.TensorProduct.Finite
 public import TauCeti.Algebra.Polynomial.Roots
 public import TauCeti.LinearAlgebra.Eigenspace.RootsFactor
-public import TauCeti.NumberTheory.WeilNumber.IotaWeight
+public import TauCeti.LinearAlgebra.Eigenspace.Weight.Filtration
 public import TauCeti.NumberTheory.WeilNumber.Weight.Decomposition
+public import TauCeti.NumberTheory.WeilNumber.Weight.Spectrum
 
-import Mathlib.LinearAlgebra.Charpoly.BaseChange
 import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 import TauCeti.LinearAlgebra.Charpoly.Inverse
+import TauCeti.LinearAlgebra.Eigenspace.Decomposition
 import TauCeti.LinearAlgebra.Eigenspace.Separation
-import TauCeti.NumberTheory.WeilNumber.Embedding
 
 /-!
 # Decomposition of a Frobenius module by real `ι`-weights
@@ -68,6 +68,8 @@ that of `G`. No semisimplicity is assumed.
   polynomial decomposes the space as the internal direct sum of its `ι`-weight parts.
 * `TauCeti.isInternal_iotaWeightPart_baseChange`: the same after extending the coefficients of an
   invertible endomorphism to a field over which its characteristic polynomial splits.
+* `TauCeti.weightFiltration_iotaWeight_eq_biSup`: the steps of the filtration of `F` by `ι`-weights
+  are sums of `ι`-weight parts.
 * `LinearMap.map_iotaWeightPart_le`: equivariant maps preserve `ι`-weight parts.
 * `TauCeti.le_iotaWeightPart`: the `ι`-weight-`β` part contains every `F`-stable subspace on
   which the characteristic polynomial of `F` splits and all its eigenvalues are `ι`-pure of
@@ -234,9 +236,10 @@ theorem prod_rootsFactor_isIotaPure {p : Ω[X]} (hp : p.Monic) (hs : p.Splits)
 of `F` is the product of the characteristic polynomials of the restrictions of `F` to its
 `ι`-weight parts, over the `ι`-weights of its eigenvalues. -/
 theorem prod_charpoly_restrict_iotaWeightPart (hF : IsUnit F) (hs : F.charpoly.Splits) :
-    ∏ β ∈ (F.charpoly.roots.map (iotaWeight ι q)).toFinset,
+    ∏ β ∈ ι.iotaWeights q F,
       (F.restrict (iotaWeightPart_le_comap (ι := ι) (q := q) (β := β))).charpoly = F.charpoly := by
   classical
+  rw [iotaWeights_def, aroots_def, Algebra.algebraMap_self, Polynomial.map_id]
   simp only [charpoly_restrict_iotaWeightPart]
   exact prod_rootsFactor_isIotaPure F.charpoly_monic hs
     (by simpa using LinearMap.zero_notMem_aroots_charpoly hF Ω)
@@ -250,6 +253,23 @@ theorem iSup_iotaWeightPart_eq_top (hF : IsUnit F) (hs : F.charpoly.Splits) :
     simpa using LinearMap.zero_notMem_aroots_charpoly hF Ω
   exact Module.End.iSup_ker_aeval_rootsFactor_eq_top hs fun α hα ↦
     ⟨iotaWeight ι q α, isIotaPure_iotaWeight fun h ↦ h0 (h ▸ hα)⟩
+
+/-- If `0` is not an eigenvalue of `F`, the filtration of `F` by the `ι`-weights of its eigenvalues
+has as step at `r` the sum of the `ι`-weight-`β` parts for `β ≤ r`. The condition is needed: the
+generalized eigenspace for `0` lies in no `ι`-weight part, but by the convention
+`iotaWeight ι q 0 = 0` it lies in the steps at `r ≥ 0`. -/
+theorem weightFiltration_iotaWeight_eq_biSup (hF : ¬F.HasEigenvalue 0) (r : ℝ) :
+    F.weightFiltration (iotaWeight ι q) r = ⨆ β ≤ r, iotaWeightPart ι q β F := by
+  refine le_antisymm (End.weightFiltration_le_iff.2 fun μ hμ ↦ ?_) (iSup₂_le fun β hβ ↦ ?_)
+  · rcases eq_or_ne μ 0 with rfl | hμ0
+    · rw [not_ne_iff.1 fun h ↦ hF (End.maxGenEigenspace_ne_bot_iff.1 h)]
+      exact bot_le
+    · refine le_iSup₂_of_le _ hμ ?_
+      rw [iotaWeightPart_eq_iSup_maxGenEigenspace]
+      exact le_iSup₂_of_le μ (isIotaPure_iotaWeight hμ0) le_rfl
+  · rw [iotaWeightPart_eq_iSup_maxGenEigenspace]
+    exact iSup₂_le fun μ hμ ↦
+      End.maxGenEigenspace_le_weightFiltration (hμ.iotaWeight_eq.trans_le hβ)
 
 /-- **Decomposition by `ι`-weights.** If `F` is invertible and its characteristic polynomial
 splits, `V` is the internal direct sum of the `ι`-weight parts of `F`. Each part is `F`-stable

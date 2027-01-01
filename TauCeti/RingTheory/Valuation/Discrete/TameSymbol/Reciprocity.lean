@@ -9,13 +9,12 @@ public import Mathlib.RingTheory.Ideal.Height
 public import Mathlib.RingTheory.OrderOfVanishing.Noetherian
 public import TauCeti.RingTheory.KrullDimension.Quotient
 public import TauCeti.RingTheory.Valuation.Discrete.LocalizationAtCenter
-public import TauCeti.RingTheory.Valuation.Discrete.TameSymbol.Basic
+public import TauCeti.RingTheory.Valuation.Discrete.TameSymbol.SymbolGroup
 public import TauCeti.RingTheory.Valuation.LocalizationAtCenter
 import TauCeti.RingTheory.Ideal.Height
 import TauCeti.RingTheory.Intersection.PrincipalDivisor
 import TauCeti.RingTheory.OrderOfVanishing.Basic
 import TauCeti.RingTheory.Valuation.Discrete.SteinbergPairing
-import TauCeti.RingTheory.Valuation.Discrete.TameSymbol.SymbolGroup
 
 /-!
 # Tame reciprocity on a two-dimensional domain
@@ -43,7 +42,14 @@ disjoint one by the Steinberg relation
 
 * `TauCeti.finsum_log_ordFrac_tameSymbol_eq_zero`: the reciprocity law, for any surjective
   valuations `v q : K → ℤᵐ⁰` centred at the primes `q` of height one.
+* `TauCeti.finsum_ord_sub_ord_eq_zero_of_tameUnit_eq_div`: the same with the tame units written as
+  fractions of elements of `A`, without residue fields.
 * `TauCeti.finite_support_log_ordFrac_tameSymbol`: the sum in the reciprocity law is finite.
+* `TauCeti.finsum_log_ordFrac_tameSymbolHom_eq_zero`: the reciprocity law for a class of `K₂(K)`
+  instead of a symbol.
+* `TauCeti.exists_isUnit_mk_and_coe_toMul_tameSymbolHom_eq_residue`: if all tame symbols of
+  a class but the one at `q` have finite order and `A ⧸ q` is a discrete valuation ring, the tame
+  symbol at `q` is the residue of an element of `A` with unit image in `A ⧸ q`.
 * `TauCeti.finsum_log_ordFrac_tameSymbol_fractionRing_eq_zero`: the reciprocity law for the
   valuations of the discrete valuation rings `A_q` on `FractionRing A`.
 
@@ -198,15 +204,22 @@ private lemma finsum_residueOrd_tameSymbol_of_disjoint (hsurj : ∀ q, Function.
   · exact (finite_support_toNat_divisorTerm hb a).subset fun q hq h ↦ hq (by simpa using h)
   · exact (finite_support_toNat_divisorTerm ha b).subset fun q hq h ↦ hq (by simpa using h)
 
+/-- The sum in the reciprocity law `TauCeti.finsum_log_ordFrac_tameSymbolHom_eq_zero` is finite. -/
+theorem finite_support_log_ordFrac_tameSymbolHom (c : SymbolGroup K) :
+    (Function.support fun q ↦ WithZero.log (Ring.ordFrac (A ⧸ q.val.asIdeal)
+      ((hv q).residueFieldEquiv.symm (((v q).tameSymbolHom c).toMul :
+        ResidueField (v q).valuationSubring)))).Finite :=
+  (SymbolGroup.finite_setOf_tameSymbolHom_ne_zero v (finite_setOf_ord_ne_zero_of_isCenteredAt hv)
+    c).subset fun q hq h ↦ hq (by simp only [← residueOrd_ofMul, ofMul_toMul, h, map_zero])
+
 /-- The sum in the reciprocity law `TauCeti.finsum_log_ordFrac_tameSymbol_eq_zero` is finite: the
 tame symbol of `x` and `y` has order of vanishing zero in `A ⧸ q` for all but finitely many primes
 `q` of height one. -/
 theorem finite_support_log_ordFrac_tameSymbol (x y : Kˣ) :
     (Function.support fun q ↦ WithZero.log (Ring.ordFrac (A ⧸ q.val.asIdeal)
       ((hv q).residueFieldEquiv.symm
-        ((v q).tameSymbol x y : ResidueField (v q).valuationSubring)))).Finite :=
-  (finite_setOf_tameSymbol_ne_one (finite_setOf_ord_ne_zero_of_isCenteredAt hv) x y).subset
-    fun q hq h ↦ hq (by simp only [← residueOrd_ofMul, h, ofMul_one, map_zero])
+        ((v q).tameSymbol x y : ResidueField (v q).valuationSubring)))).Finite := by
+  simpa using finite_support_log_ordFrac_tameSymbolHom hv (.symbol x y)
 
 /-- **Tame reciprocity on a two-dimensional domain.** Let `A` be a Noetherian domain of dimension
 at most two whose localization `A_q` at every prime `q` of height one is a discrete valuation ring,
@@ -257,6 +270,77 @@ theorem finsum_log_ordFrac_tameSymbol_eq_zero (hsurj : ∀ q, Function.Surjectiv
         hz hd fun q hq ↦ (hde q hq).1, hz he fun q hq ↦ (hde q hq).2, neg_zero, add_zero]
     rw [div_eq_mul_inv, hc.map_mul_left, hc.map_inv_left,
       key ha fun q hq ↦ (hab q hq).1, key hb fun q hq ↦ (hab q hq).2, neg_zero, add_zero]
+
+/-- **Tame reciprocity on a two-dimensional domain, for classes of `K₂`.** This is
+`TauCeti.finsum_log_ordFrac_tameSymbol_eq_zero` with the symbol `{x, y}` replaced by any class `c`
+of the symbol group `K₂(K)`: the orders of vanishing in `A ⧸ q` of the tame symbols
+`∂_q(c) ∈ κ(q)ˣ` add up to zero over the primes `q` of height one. -/
+theorem finsum_log_ordFrac_tameSymbolHom_eq_zero (hsurj : ∀ q, Function.Surjective (v q))
+    (c : SymbolGroup K) :
+    ∑ᶠ q, WithZero.log (Ring.ordFrac (A ⧸ q.val.asIdeal) ((hv q).residueFieldEquiv.symm
+      (((v q).tameSymbolHom c).toMul : ResidueField (v q).valuationSubring))) = 0 := by
+  induction c using SymbolGroup.induction_on with
+  | symbol x y => simpa using finsum_log_ordFrac_tameSymbol_eq_zero hv hsurj x y
+  | add c d hc hd =>
+    have h := finsum_add_distrib (finite_support_log_ordFrac_tameSymbolHom hv c)
+      (finite_support_log_ordFrac_tameSymbolHom hv d)
+    rw [hc, hd, add_zero] at h
+    simpa only [← residueOrd_ofMul, ofMul_toMul, map_add] using h
+
+/-- **A tame symbol with no zeros or poles.** Let `q` be a prime of height one such that `A ⧸ q` is
+a discrete valuation ring. If the tame symbols of a class `c` at all other primes of height one have
+finite order, then the tame symbol of `c` at `q` is the residue of an element `a` of `A`, whose
+image in `A ⧸ q` is a unit. -/
+theorem exists_isUnit_mk_and_coe_toMul_tameSymbolHom_eq_residue
+    (hsurj : ∀ q, Function.Surjective (v q))
+    (c : SymbolGroup K) (q : {q : PrimeSpectrum A // q.asIdeal.height = 1})
+    [IsDiscreteValuationRing (A ⧸ q.val.asIdeal)]
+    (h : ∀ q', q' ≠ q → IsOfFinAddOrder ((v q').tameSymbolHom c)) :
+    ∃ a : A, IsUnit (Ideal.Quotient.mk q.val.asIdeal a) ∧
+      (((v q).tameSymbolHom c).toMul : ResidueField (v q).valuationSubring) =
+        residue _ ⟨algebraMap A K a, (hv q).algebraMap_mem a⟩ := by
+  -- By reciprocity the order of vanishing of the tame symbol in `A ⧸ q` is zero.
+  have hsum := finsum_log_ordFrac_tameSymbolHom_eq_zero hv hsurj c
+  rw [finsum_eq_single _ q fun q' hq' ↦ by
+    rw [← residueOrd_ofMul, ofMul_toMul, ← isOfFinAddOrder_iff_eq_zero]
+    exact (residueOrd hv q').isOfFinAddOrder (h q' hq')] at hsum
+  have h1 : Ring.ordFrac (A ⧸ q.val.asIdeal) ((hv q).residueFieldEquiv.symm
+      (((v q).tameSymbolHom c).toMul : ResidueField (v q).valuationSubring)) = 1 := by
+    rw [← WithZero.exp_log (x := Ring.ordFrac _ _) (by simp), hsum, WithZero.exp_zero]
+  have h2 := h1
+  rw [Ring.ordFrac_eq_valuation_inv, inv_eq_one] at h2
+  obtain ⟨b, hb⟩ := IsDiscreteValuationRing.exists_lift_of_le_one h2.le
+  rw [← hb, ← Ring.isUnit_iff_ordFrac_one_of_isDiscreteValuationRing] at h1
+  obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective b
+  refine ⟨a, h1, (hv q).residueFieldEquiv.symm.injective ?_⟩
+  rw [(hv q).residueFieldEquiv_symm_residue_algebraMap, ← hb,
+    IsScalarTower.algebraMap_apply A (A ⧸ q.val.asIdeal), Ideal.Quotient.algebraMap_eq]
+
+include hv in
+/-- **Tame reciprocity through fractions.** If the tame unit of `x` and `y` at each prime `q` of
+height one is the fraction `a q / b q` of elements of `A` outside `q`, then the integers
+`ord_{A/q}(a q) - ord_{A/q}(b q)` add up to zero. This is
+`TauCeti.finsum_log_ordFrac_tameSymbol_eq_zero` without residue fields: that difference is the order
+of vanishing in `A ⧸ q` of the tame symbol. -/
+theorem finsum_ord_sub_ord_eq_zero_of_tameUnit_eq_div (hsurj : ∀ q, Function.Surjective (v q))
+    (x y : Kˣ) {a b : {q : PrimeSpectrum A // q.asIdeal.height = 1} → A}
+    (ha : ∀ q, a q ∉ q.val.asIdeal) (hb : ∀ q, b q ∉ q.val.asIdeal)
+    (h : ∀ q, ((v q).tameUnit x y : K) = algebraMap A K (a q) / algebraMap A K (b q)) :
+    ∑ᶠ q, (((Ring.ord (A ⧸ q.val.asIdeal) (Ideal.Quotient.mk q.val.asIdeal (a q))).toNat : ℤ) -
+      (Ring.ord (A ⧸ q.val.asIdeal) (Ideal.Quotient.mk q.val.asIdeal (b q))).toNat) = 0 := by
+  rw [← finsum_log_ordFrac_tameSymbol_eq_zero hv hsurj x y]
+  refine finsum_congr fun q ↦ ?_
+  have h0 {c : A} (hc : c ∉ q.val.asIdeal) : c ≠ 0 := fun h0 ↦ hc (h0 ▸ zero_mem _)
+  have hmem {c : A} (hc : c ∉ q.val.asIdeal) :
+      fracUnit K (h0 hc) ∈ (v q).valuationSubring.unitGroup :=
+    ((v q).mem_unitGroup_iff_ord_eq_zero _).2 <| by
+      rw [coe_fracUnit, (hv q).ord_algebraMap_eq_zero hc]
+  have hunit : (v q).tameUnit x y =
+      ((⟨_, hmem (ha q)⟩ / ⟨_, hmem (hb q)⟩ : (v q).valuationSubring.unitGroup) : Kˣ) :=
+    eq_fracUnit_div (h0 (ha q)) (h0 (hb q)) (h q)
+  rw [← residueOrd_ofMul, (v q).tameSymbol_eq_of_tameUnit_eq _ hunit, map_div, ofMul_div, map_sub,
+    residueOrd_unitGroupToResidueFieldUnits hv q (ha q) _ (coe_fracUnit (h0 (ha q))),
+    residueOrd_unitGroupToResidueFieldUnits hv q (hb q) _ (coe_fracUnit (h0 (hb q)))]
 
 end Reciprocity
 

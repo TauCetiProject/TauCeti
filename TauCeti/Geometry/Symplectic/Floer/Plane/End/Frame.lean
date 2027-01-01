@@ -9,11 +9,7 @@ public import TauCeti.Analysis.Complex.RealChart
 public import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.FrameCoeff
 public import TauCeti.Geometry.Symplectic.Floer.EndLinearization.OrbitFrame.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Basic
-import TauCeti.Analysis.Normed.Operator.ComplexSmulI
-import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.AlongMap
-import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.Pullback
-import TauCeti.Geometry.Symplectic.Floer.EndLinearization.OrbitFrame.Limit
-import TauCeti.Geometry.Symplectic.Floer.Plane.Curvature
+import TauCeti.Geometry.Symplectic.Floer.EndLinearization.OrbitFrame.HolomorphicChart
 import TauCeti.Geometry.Symplectic.Floer.Plane.End.Lift
 import TauCeti.Geometry.Symplectic.JHolomorphic.RealChart
 
@@ -34,7 +30,9 @@ frame `Θ` near `x` (`TauCeti.SmoothTwoForm.IsUnitaryOrbitFrame`), with the fami
 proves that `i conj(φ') C(φ)` then converges to `S_t = -Ψ_t⁻¹ Ψ'_t`, uniformly in `t ∈ [0, 1]`
 (`TauCeti.Floer.PSSPlane.tendstoUniformlyOn_floerFrameCoeff_cylindricalEndLift`): on the end the
 operator approaches `∂_s + i (∂_t - S_t)`. This is the hypothesis on the end under which the index
-of a Cauchy–Riemann operator on a PSS plane is computed.
+of a Cauchy–Riemann operator on a PSS plane is computed. It is the statement for holomorphic end
+charts `TauCeti.SmoothTwoForm.IsUnitaryOrbitFrame.tendstoUniformlyOn_floerFrameCoeff_comp`, applied
+to the end lift.
 
 ## Main results
 
@@ -53,7 +51,7 @@ of a Cauchy–Riemann operator on a PSS plane is computed.
 public section
 
 open Bundle CovariantDerivative Function Set Filter TauCeti.Manifold
-open TauCeti.Complex (realChart contDiff_realChart fderiv_realChart_apply)
+open TauCeti.Complex (realChart fderiv_realChart_apply)
 open scoped Topology Manifold ComplexConjugate
 
 namespace TauCeti.Floer.PSSPlane
@@ -69,75 +67,6 @@ variable {E H' M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDime
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
   {Φ : ∀ z, F ≃L[ℝ] TangentSpace I (u z)} {Θ : ℝ → ∀ y : M, F →L[ℝ] TangentSpace I y}
-
-/-- **The zeroth-order coefficient on the end.** At a point `ζ` beyond `T₀` of the end, where
-`K = H(t) dt`, `J = J_e(t)` and the frame is `Θ_t(u)`, the coefficient `C` of the linearized
-operator along `u`, multiplied by `conj(φ'(ζ))`, is the coefficient of the linearized operator of
-the cylinder along `u ∘ φ` in the frame `Θ_t(u ∘ φ)`. -/
-private theorem conj_smul_floerFrameCoeff_cylindricalEndLift (hω : ω.IsNondegenerate)
-    (cov : CovariantDerivative I E (TangentSpace I : M → Type _)) (p : PSSPlane)
-    (hKH : ∀ w x, w ≠ 0 → T₀ ≤ p.endSign * (p.endCoord w).re →
-      K w x = H (p.endCoord w).im x • p.endAngularForm w)
-    (hH : Periodic H 1)
-    (hJe : ∀ ζ : ℝ × ℝ, T₀ ≤ p.endSign * ζ.1 → ∀ y,
-      J (realChart p.cylindricalEndLift ζ) y = Jₑ ζ.2 y)
-    (hJ : ∀ z, ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 1
-      (fun q : (ℝ × ℝ) × M ↦ TotalSpace.mk' (E →L[ℝ] E)
-        (E := fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y) q.2
-          (J q.1 q.2).toLinearMap.toContinuousLinearMap) (z, u z))
-    (hK : ∀ v : ℂ, ∀ z, ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 2
-      (fun q : (ℝ × ℝ) × M ↦ K (Complex.equivRealProdCLM.symm q.1) q.2 v) (z, u z))
-    (hfl : ∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
-      (ω.perturbedMFDeriv (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y 1)
-        (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y Complex.I) u z).toLinearMap)
-    (hΦ : ∀ v, ContMDiff 𝓘(ℝ, ℝ × ℝ) I.tangent 1 fun z ↦ (⟨u z, Φ z v⟩ : TangentBundle I M))
-    (hΦJ : ∀ z v, J z (u z) (Φ z v) = Φ z (Complex.I • v))
-    (hΦe : ∀ ζ : ℝ × ℝ, T₀ ≤ p.endSign * ζ.1 → ∀ v,
-      Φ (realChart p.cylindricalEndLift ζ) v = Θ ζ.2 (u (realChart p.cylindricalEndLift ζ)) v)
-    {ζ : ℝ × ℝ} (hζ : T₀ < p.endSign * ζ.1) :
-    conj (deriv p.cylindricalEndLift (Complex.equivRealProdCLM.symm ζ)) •
-        ω.floerFrameCoeff cov (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-          (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y 1)
-          (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y Complex.I) u
-          (fun z ↦ (Φ z : F →L[ℝ] TangentSpace I (u z))) (realChart p.cylindricalEndLift ζ) =
-      ω.floerFrameCoeff cov (fun w y ↦ (Jₑ w.2 y).toLinearMap.toContinuousLinearMap)
-        (fun _ _ ↦ 0) (fun w ↦ H w.2) (u ∘ realChart p.cylindricalEndLift)
-        (fun w ↦ Θ w.2 (u (realChart p.cylindricalEndLift w))) ζ := by
-  have hφ := p.hasDerivAt_cylindricalEndLift (Complex.equivRealProdCLM.symm ζ)
-  rw [← deriv_cylindricalEndLift] at hφ
-  set ψ := realChart p.cylindricalEndLift
-  have hu : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u (ψ ζ) :=
-    ((Bundle.contMDiff_proj (TangentSpace I : M → Type _)).comp (hΦ 0)).mdifferentiableAt
-      one_ne_zero
-  have h := ω.floerFrameCoeff_perturbationPullback cov (ψ := ψ) (w := ζ) (J := J)
-    (Φ := fun z ↦ (Φ z : F →L[ℝ] TangentSpace I (u z)))
-    (TauCeti.Complex.hasFDerivAt_realChart hφ).differentiableAt
-    (isComplexLinearMap_fderiv_realChart hφ) ContinuousLinearMap.isInvertible_equiv
-    (fun v ↦ (hΦ v).mdifferentiableAt one_ne_zero) (hΦJ _)
-    (((hJ _).comp _ (contMDiffAt_const.prodMk contMDiffAt_id)).mdifferentiableAt one_ne_zero)
-    (eventually_mdifferentiableAt_perturbation (hK 1 _))
-    (eventually_mdifferentiableAt_perturbation (hK Complex.I _))
-    (hω.mdifferentiableAt_hamiltonianVectorField_perturbation (hK 1 _))
-    (hω.mdifferentiableAt_hamiltonianVectorField_perturbation (hK Complex.I _))
-    ((ω.floerOperator_eq_zero_iff J _ _ hu).2 (hfl _))
-  have hs :=
-    p.perturbationPullback_realChart_cylindricalEndLift_stdComplexLineReal_of_le hKH hζ.le
-  have ht :=
-    p.perturbationPullback_realChart_cylindricalEndLift_stdComplexLineImag_of_le hKH hH hζ.le
-  -- Far out on the end the pulled-back data are the data of the cylinder.
-  refine .trans ?_ (h.symm.trans (ω.floerFrameCoeff_congr cov _ _ _ _
-    (funext fun y ↦ by rw [hJe ζ hζ.le]) hs ht ?_))
-  · rw [stdComplexLineReal_eq, fderiv_realChart_apply hφ]
-    ext v
-    set d := deriv p.cylindricalEndLift (Complex.equivRealProdCLM.symm ζ)
-    have hd : conj d = (d.re : ℂ) - (d.im : ℂ) * Complex.I := Complex.ext (by simp) (by simp)
-    simp only [smul_apply, sub_apply, ContinuousLinearMap.comp_apply,
-      LinearMap.coe_toContinuousLinearMap', AlmostComplexStructure.ofComplexModule_apply, hd,
-      sub_smul, mul_smul, Complex.coe_smul]
-    simp
-  · filter_upwards [(isOpen_lt continuous_const (by fun_prop : Continuous
-      fun w : ℝ × ℝ ↦ p.endSign * w.1)).mem_nhds hζ] with w hw
-    exact ContinuousLinearMap.ext (hΦe w hw.le)
 
 variable [T2Space M] [BoundarylessManifold I M] {x : M} {Ψ : ℝ → F →L[ℝ] E}
 
@@ -199,36 +128,28 @@ theorem tendstoUniformlyOn_floerFrameCoeff_cylindricalEndLift (hω : ω.IsNondeg
       map (fun z : ℝ × ℝ ↦ (p.endSign * z.1, z.2)) (atTop ×ˢ 𝓝[Icc 0 1] t) := by
     simpa [Prod.map] using (prod_map_map_eq (f₁ := atTop) (m₁ := (p.endSign * ·))
       (f₂ := 𝓝[Icc (0 : ℝ) 1] t) (m₂ := id))
-  have hle : ∀ᶠ s in l, T₀ < p.endSign * s := by
-    refine eventually_map.2 ((eventually_gt_atTop T₀).mono fun s hs ↦ ?_)
-    rwa [← mul_assoc, endSign_mul_endSign, one_mul]
-  have hu (z : ℝ × ℝ) : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u z :=
-    ((Bundle.contMDiff_proj (TangentSpace I : M → Type _)).comp (hΦ 0)).mdifferentiableAt
-      one_ne_zero
-  have hud (z : ℝ × ℝ) : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I (u ∘ realChart p.cylindricalEndLift) z :=
-    (hu _).comp z ((contDiff_realChart (p.contDiff_cylindricalEndLift (n := 1))).differentiable
-      one_ne_zero z).mdifferentiableAt
-  have hus' (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : Tendsto (fun z : ℝ × ℝ ↦
-      (⟨(u ∘ realChart p.cylindricalEndLift) z, curveVelocity I
-        (fun s ↦ (u ∘ realChart p.cylindricalEndLift) (s, z.2)) z.1⟩ : TangentBundle I M))
-      (l ×ˢ 𝓝[Icc 0 1] t)
-      (𝓝 ⟨timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (H t)) 0 t x, 0⟩) :=
-    hprod t ▸ tendsto_map'_iff.2 (hus t ht)
-  -- The end solves the Floer equation of the cylinder.
-  have hlim := hΘ.tendstoUniformlyOn_floerFrameCoeff hω cov htor hHs isCompact_Icc
-    (fun t _ ↦ hJₑ.contMDiffAt) (fun t _ ↦ hx t) (.of_forall fun s t _ ↦ hud (s, t))
-    (hle.mono fun s hs t _ ↦ by
-      have h := ω.isComplexLinearMap_perturbedMFDeriv_comp_realChart_cylindricalEndLift
-        (ζ := (s, t)) hKH hH hs.le (hu _)
-        (fun v ↦ (eventually_mdifferentiableAt_perturbation (hK v _)).self_of_nhds) (hfl _)
-      rwa [hJe (s, t) hs.le] at h) hus'
+  have hle : ∀ᶠ s in l, ∀ t ∈ Icc (0 : ℝ) 1, (s, t) ∈ {ζ : ℝ × ℝ | T₀ < p.endSign * ζ.1} := by
+    refine eventually_map.2 ((eventually_gt_atTop T₀).mono fun s hs t _ ↦ ?_)
+    rwa [mem_ofPred_eq, ← mul_assoc, endSign_mul_endSign, one_mul]
+  have hφ (ζ : ℝ × ℝ) := p.hasDerivAt_cylindricalEndLift (Complex.equivRealProdCLM.symm ζ)
+  have hlim := hΘ.tendstoUniformlyOn_floerFrameCoeff_comp (ψ := realChart p.cylindricalEndLift)
+    (Φ := fun z ↦ (Φ z : F →L[ℝ] TangentSpace I (u z))) hω cov htor hHs isCompact_Icc
+    (fun t _ ↦ hJₑ.contMDiffAt) (fun t _ ↦ hx t)
+    (isOpen_lt continuous_const (by fun_prop : Continuous fun ζ : ℝ × ℝ ↦ p.endSign * ζ.1)) hle
+    (fun ζ _ ↦ (TauCeti.Complex.hasFDerivAt_realChart (hφ ζ)).differentiableAt)
+    (fun ζ _ ↦ isComplexLinearMap_fderiv_realChart (hφ ζ))
+    (fun ζ hζ ↦
+      p.perturbationPullback_realChart_cylindricalEndLift_stdComplexLineReal_of_le hKH hζ.le)
+    (fun ζ hζ ↦
+      p.perturbationPullback_realChart_cylindricalEndLift_stdComplexLineImag_of_le hKH hH hζ.le)
+    (fun ζ hζ ↦ funext (hJe ζ hζ.le)) (fun _ _ ↦ hJ _) (fun v _ _ ↦ hK v _) (fun _ _ ↦ hfl _)
+    (fun v _ _ ↦ (hΦ v).mdifferentiableAt one_ne_zero)
+    (fun _ _ ↦ ContinuousLinearMap.isInvertible_equiv) (fun _ _ ↦ hΦJ _)
+    (fun ζ hζ ↦ hΦe ζ hζ.le) (l := l) fun t ht ↦ hprod t ▸ tendsto_map'_iff.2 (hus t ht)
   refine Metric.tendstoUniformlyOn_iff.2 fun δ hδ ↦ ?_
-  filter_upwards [eventually_map.1 (Metric.tendstoUniformlyOn_iff.1 hlim δ hδ),
-    eventually_map.1 hle] with s hs hsT t ht
-  have hC := p.conj_smul_floerFrameCoeff_cylindricalEndLift hω cov hKH hH hJe hJ hK hfl hΦ hΦJ hΦe
-    (ζ := (p.endSign * s, t)) hsT
-  refine lt_of_eq_of_lt ?_ (lt_of_eq_of_lt (congrArg (dist _) hC) (hs t ht))
-  rw [Complex.equivRealProdCLM_symm_apply, mul_smul]
-  exact Complex.dist_I_smul_right (G := F →L[ℝ] F) _ _
+  filter_upwards [eventually_map.1 (Metric.tendstoUniformlyOn_iff.1 hlim δ hδ)] with s hs t ht
+  have h := hs t ht
+  rw [fderiv_realChart_apply (hφ _), ← deriv_cylindricalEndLift] at h
+  simpa [Complex.equivRealProdCLM_symm_apply] using h
 
 end TauCeti.Floer.PSSPlane

@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
-public import Mathlib.RingTheory.MvPolynomial.Symmetric.FundamentalTheorem
+public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
+import TauCeti.Data.Multiset.Fintype
 import TauCeti.Data.Multiset.Powerset
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Substitution
 
 /-!
 # Subdiscriminants of a multiset of roots
@@ -39,9 +41,9 @@ number of distinct elements of `s` is the largest `d` with `subdiscr d s ≠ 0`
 The subdiscriminant is a symmetric function of the elements of `s`, so for multisets of a fixed
 cardinality `m` it is a universal polynomial with integer coefficients in the elementary symmetric
 functions `e₁(s), …, e_m(s)` (`Multiset.exists_subdiscr_eq_aeval_esymm`), by the fundamental theorem
-of symmetric polynomials (`MvPolynomial.esymmAlgEquiv`). Thus, like the discriminant, it is a
-polynomial in the coefficients of `∏_{w ∈ s} (X - w)`, and the number of distinct roots of a monic
-polynomial is read off polynomial functions of its coefficients.
+of symmetric polynomials (`MvPolynomial.IsSymmetric.exists_aeval_eq_aeval_esymm`). Thus, like the
+discriminant, it is a polynomial in the coefficients of `∏_{w ∈ s} (X - w)`, and the number of
+distinct roots of a monic polynomial is read off polynomial functions of its coefficients.
 
 ## Main definitions
 
@@ -158,30 +160,17 @@ theorem subdiscr_ne_zero_iff [DecidableEq K] [IsDomain K] [CharZero K] {d : ℕ}
 theorem exists_subdiscr_eq_aeval_esymm (K : Type*) [CommRing K] (m d : ℕ) :
     ∃ q : MvPolynomial (Fin m) ℤ, ∀ s : Multiset K, card s = m →
       s.subdiscr d = MvPolynomial.aeval (fun i : Fin m ↦ s.esymm (i + 1)) q := by
-  -- The subdiscriminant `P` of the variables is symmetric, so it is a polynomial `q` in their
-  -- elementary symmetric functions.
+  -- The subdiscriminant `P` of the variables is symmetric, so its values are polynomials in the
+  -- elementary symmetric functions of the arguments.
   set P : MvPolynomial (Fin m) ℤ := (Finset.univ.val.map MvPolynomial.X).subdiscr d
   have hP : P.IsSymmetric := fun e ↦ by
     rw [← AlgHom.coe_toRingHom, map_subdiscr, map_map]
     simp only [Function.comp_def, AlgHom.coe_toRingHom, MvPolynomial.rename_X]
     rw [← Function.comp_def MvPolynomial.X e, ← map_map, Multiset.map_univ_val_equiv]
-  obtain ⟨q, hq⟩ := (MvPolynomial.esymmAlgEquiv (Fin m) ℤ (Fintype.card_fin m)).surjective ⟨P, hP⟩
-  have hq' : MvPolynomial.aeval (fun i : Fin m ↦ MvPolynomial.esymm (Fin m) ℤ (i + 1)) q = P := by
-    rw [← MvPolynomial.esymmAlgHom_apply]
-    exact congrArg Subtype.val hq
+  obtain ⟨q, hq⟩ := hP.exists_aeval_eq_aeval_esymm m (Fintype.card_fin m).le
   refine ⟨q, fun s hs ↦ ?_⟩
-  classical
-  -- Enumerate `s` as `f : Fin m → K` and evaluate the identity `q(e(X)) = P` at `f`.
-  have hcard : Fintype.card (Fin m) = Fintype.card s.ToType := by simp [hs]
-  set f : Fin m → K := fun i ↦ ((Fintype.equivOfCardEq hcard i : s.ToType) : K)
-  have hf : Finset.univ.val.map f = s := by
-    rw [← Multiset.map_univ_coe s, ← Multiset.map_univ_val_equiv (Fintype.equivOfCardEq hcard),
-      map_map, Function.comp_def]
-  have h := congrArg (MvPolynomial.aeval (R := ℤ) f) hq'
-  rw [MvPolynomial.comp_aeval_apply] at h
-  simp only [MvPolynomial.aeval_esymm_eq_multiset_esymm, hf] at h
-  rw [h, ← AlgHom.coe_toRingHom, map_subdiscr, map_map]
+  obtain ⟨f, rfl⟩ := exists_fin_univ_val_map_eq hs
+  rw [← hq f, ← AlgHom.coe_toRingHom, map_subdiscr, map_map]
   simp only [Function.comp_def, AlgHom.coe_toRingHom, MvPolynomial.aeval_X]
-  exact congrArg _ hf.symm
 
 end Multiset

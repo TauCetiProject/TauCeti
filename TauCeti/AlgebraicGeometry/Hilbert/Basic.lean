@@ -158,6 +158,17 @@ theorem IsFiniteLocallyFreeOfDegree.of_openCover {X S : Scheme.{u}} (f : X ⟶ S
   exact (J.finrank_comap_of_isPullback (pullback.fst T.hom f) _ _ _
     (Over.isPullback_pullback_map_left f (g i)) z).symm.trans ((hJ i).finrank z)
 
+/-- For a closed immersion, the closed family cut out by its kernel is finite locally free of
+degree `d` over the base exactly when the composite is finite, flat and of constant rank `d`. -/
+theorem isFiniteLocallyFreeOfDegree_ker_iff {X Y S : Scheme.{u}} (i : X ⟶ Y)
+    [IsClosedImmersion i] (p : Y ⟶ S) {d : ℕ} :
+    i.ker.IsFiniteLocallyFreeOfDegree p d ↔
+      IsFinite (i ≫ p) ∧ Flat (i ≫ p) ∧ (i ≫ p).finrank = fun _ ↦ d := by
+  rw [isFiniteLocallyFreeOfDegree_iff]
+  refine (Scheme.Hom.isFinite_flat_finrank_comp_left_iff_of_isIso i.toImage
+    (i.imageι ≫ p) d).symm.trans ?_
+  rw [← Category.assoc, Scheme.Hom.toImage_imageι]
+
 variable {X Y S : Scheme.{u}} (i : X ⟶ Y) [IsClosedImmersion i] (f : Y ⟶ S)
 
 /-- A closed immersion preserves the degree of a finite locally free closed family under
@@ -165,18 +176,8 @@ scheme-theoretic image. -/
 theorem IsFiniteLocallyFreeOfDegree.map_of_isClosedImmersion
     {d : ℕ} {J : X.IdealSheafData} (hJ : J.IsFiniteLocallyFreeOfDegree (i ≫ f) d) :
     (J.map i).IsFiniteLocallyFreeOfDegree f d := by
-  let c := J.subschemeι ≫ i
-  have : IsClosedImmersion c := inferInstance
-  have : IsIso c.toImage := inferInstance
-  have key : c.toImage ≫ c.imageι ≫ f = J.subschemeι ≫ i ≫ f := by
-    rw [← Category.assoc, Scheme.Hom.toImage_imageι]
-    simp only [c, Category.assoc]
-  rw [isFiniteLocallyFreeOfDegree_iff] at hJ ⊢
-  -- The pushforward ideal is the kernel of `c`, whose zero scheme is the image of `c`.
-  change IsFinite (c.imageι ≫ f) ∧ Flat (c.imageι ≫ f) ∧
-    (c.imageι ≫ f).finrank = fun _ ↦ d
-  rw [← key] at hJ
-  exact (Scheme.Hom.isFinite_flat_finrank_comp_left_iff_of_isIso _ _ d).mp hJ
+  rw [Scheme.IdealSheafData.map, isFiniteLocallyFreeOfDegree_ker_iff, Category.assoc]
+  exact isFiniteLocallyFreeOfDegree_iff.mp hJ
 
 /-- A finite locally free closed family contained in a closed ambient subscheme has the
 same degree when viewed inside that subscheme. -/

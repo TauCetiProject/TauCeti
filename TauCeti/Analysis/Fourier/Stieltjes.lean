@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Fourier.FourierTransformDeriv
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
+import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
 /-!
@@ -31,6 +32,8 @@ function with an approximation.
   the characteristic function of `volume.withDensity (ENNReal.ofReal ∘ g)`.
 * `TauCeti.fourierStieltjes_eq_fourier`: the transform is Mathlib's Fourier transform `𝓕` of `g`,
   with kernel `exp (-2π i x ξ)`, at the frequency `ξ = -t / (2π)`.
+* `TauCeti.fourierStieltjes_apply_neg`: the transform at `-t` is the conjugate of the transform at
+  `t`.
 * `TauCeti.norm_fourierStieltjes_le`: the bound `‖fourierStieltjes g t‖ ≤ ∫ |g|`.
 * `TauCeti.hasDerivAt_fourierStieltjes`: when `x g` is integrable, the transform is differentiable,
   with derivative `i ∫ x exp (i t x) g x dx`.
@@ -50,7 +53,7 @@ public section
 noncomputable section
 
 open MeasureTheory Complex
-open scoped FourierTransform Real
+open scoped ComplexConjugate FourierTransform Real
 
 namespace TauCeti
 
@@ -67,10 +70,6 @@ theorem fourierStieltjes_def (g : ℝ → ℝ) (t : ℝ) :
 /-- The kernel `exp (i t x)` has modulus one. -/
 private theorem norm_cexp_mul_mul_I (t x : ℝ) : ‖cexp (t * x * I)‖ = 1 := by
   rw [← ofReal_mul, norm_exp_ofReal_mul_I]
-
-private theorem integrable_cexp_mul_mul_I_mul {g : ℝ → ℝ} (hg : Integrable g) (t : ℝ) :
-    Integrable fun x : ℝ ↦ cexp (t * x * I) * g x :=
-  hg.ofReal.bdd_mul (by fun_prop) (ae_of_all _ fun x ↦ (norm_cexp_mul_mul_I t x).le)
 
 /-- For a nonnegative density `g`, the Fourier–Stieltjes transform is the characteristic function
 of the measure with density `g`. If `g` is not integrable, both sides are `0`. -/
@@ -105,7 +104,7 @@ theorem fourierStieltjes_zero : fourierStieltjes 0 = 0 := by
 theorem fourierStieltjes_add {f g : ℝ → ℝ} (hf : Integrable f) (hg : Integrable g) (t : ℝ) :
     fourierStieltjes (f + g) t = fourierStieltjes f t + fourierStieltjes g t := by
   simp only [fourierStieltjes_def, Pi.add_apply, ofReal_add, mul_add]
-  exact integral_add (integrable_cexp_mul_mul_I_mul hf t) (integrable_cexp_mul_mul_I_mul hg t)
+  exact integral_add (integrable_exp_mul_mul_I_mul hf t) (integrable_exp_mul_mul_I_mul hg t)
 
 @[simp]
 theorem fourierStieltjes_smul (c : ℝ) (g : ℝ → ℝ) (t : ℝ) :
@@ -119,6 +118,18 @@ theorem fourierStieltjes_neg (g : ℝ → ℝ) (t : ℝ) :
     fourierStieltjes (-g) t = -fourierStieltjes g t := by
   simpa using fourierStieltjes_smul (-1) g t
 
+/-- The transform of a real function at `-t` is the conjugate of its value at `t`, as for
+Mathlib's `charFun_neg`. -/
+@[simp]
+theorem fourierStieltjes_apply_neg (g : ℝ → ℝ) (t : ℝ) :
+    fourierStieltjes g (-t) = conj (fourierStieltjes g t) := by
+  rw [fourierStieltjes_def, fourierStieltjes_def, ← integral_conj]
+  congr 1 with x
+  rw [map_mul, conj_ofReal, ← Complex.exp_conj]
+  congr 2
+  simp only [map_mul, conj_ofReal, conj_I, ofReal_neg]
+  ring
+
 theorem fourierStieltjes_sub {f g : ℝ → ℝ} (hf : Integrable f) (hg : Integrable g) (t : ℝ) :
     fourierStieltjes (f - g) t = fourierStieltjes f t - fourierStieltjes g t := by
   rw [sub_eq_add_neg, fourierStieltjes_add hf hg.neg, fourierStieltjes_neg, sub_eq_add_neg]
@@ -127,7 +138,7 @@ theorem fourierStieltjes_sum {ι : Type*} (s : Finset ι) {f : ι → ℝ → �
     (hf : ∀ i ∈ s, Integrable (f i)) (t : ℝ) :
     fourierStieltjes (∑ i ∈ s, f i) t = ∑ i ∈ s, fourierStieltjes (f i) t := by
   simp only [fourierStieltjes_def, Finset.sum_apply, ofReal_sum, Finset.mul_sum]
-  exact integral_finsetSum s fun i hi ↦ integrable_cexp_mul_mul_I_mul (hf i hi) t
+  exact integral_finsetSum s fun i hi ↦ integrable_exp_mul_mul_I_mul (hf i hi) t
 
 /-- The Fourier–Stieltjes transform is bounded by the total variation `∫ |g|` of `g dx`. -/
 theorem norm_fourierStieltjes_le (g : ℝ → ℝ) (t : ℝ) :
@@ -139,7 +150,7 @@ theorem norm_fourierStieltjes_le (g : ℝ → ℝ) (t : ℝ) :
 theorem continuous_fourierStieltjes {g : ℝ → ℝ} (hg : Integrable g) :
     Continuous (fourierStieltjes g) :=
   continuous_of_dominated
-    (fun t ↦ (integrable_cexp_mul_mul_I_mul hg t).aestronglyMeasurable)
+    (fun t ↦ (integrable_exp_mul_mul_I_mul hg t).aestronglyMeasurable)
     (fun t ↦ ae_of_all _ fun x ↦ by simp [norm_cexp_mul_mul_I]) hg.abs
     (ae_of_all _ fun _ ↦ by fun_prop)
 

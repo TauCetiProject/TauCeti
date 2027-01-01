@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Module.ProjectiveLattice.AwayNatCast
 public import TauCeti.Algebra.Module.Submodule.Commensurable
 import TauCeti.LinearAlgebra.Quotient.Subquotient
+import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.Length.Subquotient
 
@@ -25,6 +26,8 @@ This file defines the quotient for any two lattices, as `Λ' ⧸ (Λ ∩ Λ')`, 
 over `B`: the base change `B' ⊗[B] (Λ' ⧸ Λ)` is the quotient of the base changed lattices. Over a
 Noetherian ring of dimension at most one the quotient has finite length.
 
+For the standard lattice `Bᶥ ⊆ Kᶥ` and an ideal `I` of `B`, the reduction modulo `I` is `(B ⧸ I)ᶥ`.
+
 ## Main declarations
 
 * `TauCeti.ProjectiveLattice.RelQuotient Λ' Λ`: the quotient `Λ' ⧸ (Λ ∩ Λ')`.
@@ -32,6 +35,8 @@ Noetherian ring of dimension at most one the quotient has finite length.
   quotient of the base changes of `Λ'` and `Λ`.
 * `TauCeti.ProjectiveLattice.relQuotientAwayNatCastBaseChangeEquiv`: the same for lattices in
   `B[1/n]^ι` and the base change along a ring map `B → B'`.
+* `TauCeti.ProjectiveLattice.standardQuotientEquiv`: the reduction of the standard lattice modulo an
+  ideal `I` is `(B ⧸ I)ᶥ`.
 * `TauCeti.ProjectiveLattice.toPiRelQuotient`: the diagonal map `F → ∏ i, L ⧸ Λ i` for `F ≤ L`,
   whose kernel is `F ∩ ⋂ i, Λ i` (`TauCeti.ProjectiveLattice.ker_toPiRelQuotient`).
 * `TauCeti.ProjectiveLattice.quotientRangeToPiRelQuotientBaseChangeEquiv`: the cokernel of this
@@ -434,5 +439,34 @@ theorem quotientRangeToPiRelQuotientAwayNatCastBaseChangeEquiv_tmul_mk {κ : Typ
     LinearEquiv.trans_apply]
 
 end AwayNatCast
+
+section Standard
+
+variable {B : Type*} (K : Type*) [CommRing B] [CommRing K] [Algebra B K] [FaithfulSMul B K]
+  (I : Ideal B) (ι : Type*) [Finite ι]
+
+/-- **The reduction of the standard lattice.** For an ideal `I` of `B`, the quotient of the standard
+lattice `Bᶥ ⊆ Kᶥ` by its multiple by `I` is `(B ⧸ I)ᶥ`: both are the base change of `Bᶥ` to
+`B ⧸ I`. -/
+noncomputable def standardQuotientEquiv :
+    ((standard B K ι).toSubmodule ⧸ I • (⊤ : Submodule B (standard B K ι).toSubmodule)) ≃ₗ[B ⧸ I]
+      (ι → B ⧸ I) :=
+  (I.isBaseChange_mkQ_smul_top _).equiv.symm.trans
+    (IsBaseChange.comp_equiv (standardEquiv B K ι).symm _
+      (.finitePow ι (.linearMap B (B ⧸ I)))).equiv
+
+/-- `standardQuotientEquiv` sends the class of the vector of the standard lattice with coordinates
+`x i` to the vector with coordinates `x i` modulo `I`. -/
+@[simp]
+theorem standardQuotientEquiv_mk_standardEquiv (x : ι → B) :
+    standardQuotientEquiv K I ι (Submodule.Quotient.mk (standardEquiv B K ι x)) =
+      fun i ↦ Ideal.Quotient.mk I (x i) := by
+  have h := (I.isBaseChange_mkQ_smul_top _).equiv_symm_apply (standardEquiv B K ι x)
+  rw [Submodule.mkQ_apply] at h
+  rw [standardQuotientEquiv, LinearEquiv.trans_apply, h, IsBaseChange.equiv_tmul, one_smul]
+  ext i
+  simp
+
+end Standard
 
 end TauCeti.ProjectiveLattice
