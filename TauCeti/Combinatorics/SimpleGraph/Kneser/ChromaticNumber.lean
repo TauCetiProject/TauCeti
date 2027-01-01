@@ -23,10 +23,10 @@ points, which hold no two disjoint `k`-subsets.
 
 For `k ≥ 1` no colouring with fewer colours exists, and so `KG(α, k)` has chromatic number
 `n + 2 - 2k`: this is Kneser's conjecture, proved by Lovász. The lower bound follows from
-Dol'nikov's theorem `TauCeti.dolnikov`. If `KG(α, k)` is `r`-colourable, then there are a set `Y`
-of at most `r` points and a 2-colouring of the other points under which no `k`-subset avoiding
-`Y` is monochromatic; each of the two colour classes outside `Y` then has fewer than `k` points,
-so `n - r ≤ 2k - 2`.
+Dol'nikov's theorem `TauCeti.twoColorabilityDefect_le_chromaticNumber`: the chromatic number is at
+least the 2-colourability defect of the family of `k`-subsets of `α`, the least number of points
+whose removal leaves a 2-colourable family, and that defect is `n + 2 - 2k`
+(`Set.twoColorabilityDefect_setOf_card_eq`).
 
 For the Petersen graph `KG(5, 2)` the bound is `3 = 5 + 2 - 4`. A closed walk of length `5`
 shows that two colours do not suffice, so `TauCeti.chromaticNumber_petersenGraph` computes its
@@ -114,21 +114,10 @@ colouring of `KG(α, k)` uses fewer than `|α| + 2 - 2k` colours. This is the lo
 Lovász's theorem. -/
 theorem card_add_two_le_of_colorable_kneserGraph (hk : 0 < k) {r : ℕ}
     (hr : (kneserGraph α k).Colorable r) : Fintype.card α + 2 ≤ r + 2 * k := by
-  classical
-  obtain ⟨Y, hY, c, hc⟩ := dolnikov (𝓕 := {s : Finset α | s.card = k})
-    (fun S (hS : #S = k) => card_pos.1 (hS ▸ hk))
-    (kneserGraph_eq_kneserGraphOf α k ▸ hr)
-  -- outside `Y`, each colour class of `c` has fewer than `k` points
-  have hlt (b : Bool) : #(Yᶜ.filter (c · = b)) < k := by
-    by_contra! h
-    obtain ⟨S, hS, hSk⟩ := exists_subset_card_eq h
-    obtain ⟨a, ha, a', ha', hne⟩ := hc S hSk
-      (disjoint_left.2 fun x hx => mem_compl.1 (mem_filter.1 (hS hx)).1)
-    exact hne ((mem_filter.1 (hS ha)).2.trans (mem_filter.1 (hS ha')).2.symm)
-  have hsum := card_filter_add_card_filter_not (s := Yᶜ) (c · = true)
-  simp only [Bool.not_eq_true, card_compl] at hsum
-  have := hlt true
-  have := hlt false
+  have h := (twoColorabilityDefect_le_chromaticNumber (𝓕 := {s : Finset α | #s = k})
+    fun h : #(∅ : Finset α) = k => hk.ne (card_empty.symm.trans h)).trans
+      ((kneserGraph_eq_kneserGraphOf α k ▸ hr).chromaticNumber_le)
+  rw [Set.twoColorabilityDefect_setOf_card_eq hk, Nat.cast_le] at h
   omega
 
 /-- **Kneser's conjecture** (Lovász's theorem). For `k ≥ 1` and `2k ≤ |α| + 1`, the Kneser graph
