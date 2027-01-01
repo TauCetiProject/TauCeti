@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.FixedSubmodule
 public import Mathlib.LinearAlgebra.RootSystem.CartanMatrix
 public import Mathlib.LinearAlgebra.RootSystem.WeylGroup
 public import TauCeti.LinearAlgebra.RootSystem.EquivComp
+import TauCeti.LinearAlgebra.RootSystem.Base.Basic
 
 /-!
 # Flipping root pairings, their Cartan matrices and their morphisms
@@ -49,6 +50,8 @@ construction of the Langlands dual group with its Galois action.
 * `RootPairing.Base.cartanMatrixIn_flip`: the Cartan matrix of the flipped base is the
   transpose of the Cartan matrix of the base, with entries in any `S` injecting into `R`;
   `RootPairing.Base.cartanMatrix_flip` is the case of integer entries.
+* `RootPairing.Base.map_flip_map_flip`: the flip of an equivalence `e` carries the dual of the base
+  `b.map e` back to the dual of `b`.
 * `RootPairing.Equiv.flip_mul`: flipping reverses products of automorphisms, and
   `RootPairing.Equiv.flip_mul_eq_flip_mul_flip_iff` shows that it preserves the product of two
   automorphisms only when they commute; so the inversion in `autFlip` cannot be omitted.
@@ -235,6 +238,16 @@ theorem weightEquiv_flip (e : P.Equiv Q) : e.flip.weightEquiv = e.coweightEquiv 
 @[simp]
 theorem coweightEquiv_flip (e : P.Equiv Q) : e.flip.coweightEquiv = e.weightEquiv :=
   (rfl)
+
+/-- **The transport of the dual base along the flip of an equivalence.** The flip of `e : P ≃ Q`
+goes from `Q.flip` to `P.flip`, and it carries the dual of the base `b.map e` of `Q` to the dual of
+the base `b` of `P`. -/
+@[simp]
+theorem _root_.RootPairing.Base.map_flip_map_flip (b : P.Base) (e : P.Equiv Q) :
+    (b.map e).flip.map e.flip = b.flip := by
+  classical
+  refine Base.ext (Finset.ext fun i ↦ ?_)
+  simp [Base.support_map_eq]
 
 /-- The flip of the identity equivalence is the identity equivalence of the flipped pairing. -/
 @[simp]

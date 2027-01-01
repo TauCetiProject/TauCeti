@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.RootSystem.Base
 public import TauCeti.LinearAlgebra.PerfectPairing.Prod
 import TauCeti.LinearAlgebra.Pi.SigmaSingle
+import TauCeti.LinearAlgebra.RootSystem.Base.Basic
 
 /-!
 # Orthogonal sums of root pairings
@@ -38,6 +39,8 @@ factor is.
   on the other factors, and likewise for coreflections.
 * `RootPairing.Base.pi`: the base of the orthogonal sum whose support is the disjoint union of the
   supports.
+* `RootPairing.Base.flip_pi_induction`: a property of the orthogonal sum of the dual root pairings
+  with the dual bases holds for the dual of the orthogonal sum with the dual base.
 
 ## References
 
@@ -302,6 +305,21 @@ theorem support_pi (b : ∀ k, (P k).Base) :
 theorem mem_support_pi_iff (b : ∀ k, (P k).Base) {i : Σ k, ι k} :
     i ∈ (Base.pi b).support ↔ i.2 ∈ (b i.1).support := by
   simp
+
+/-- **The dual base of an orthogonal sum.** To prove a property `p` of the dual of an orthogonal sum
+with the dual base, it is enough to prove it for the orthogonal sum of the duals with the dual bases
+of the factors. This is the version with bases of `RootPairing.flip_pi`: the bases have different
+types, so they cannot be compared by an equation. -/
+theorem flip_pi_induction (b : ∀ k, (P k).Base)
+    {p : ∀ Q : RootPairing (Σ k, ι k) R (∀ k, N k) (∀ k, M k), Q.Base → Prop}
+    (h : p (RootPairing.pi fun k ↦ (P k).flip) (Base.pi fun k ↦ (b k).flip)) :
+    p (RootPairing.pi P).flip (Base.pi b).flip := by
+  have key (Q : RootPairing (Σ k, ι k) R (∀ k, N k) (∀ k, M k)) (c : Q.Base)
+      (hQ : Q = RootPairing.pi fun k ↦ (P k).flip)
+      (hc : c.support = Finset.univ.sigma fun k ↦ (b k).support) : p Q c := by
+    subst hQ
+    rwa [Base.ext (b := c) (b' := Base.pi fun k ↦ (b k).flip) (by simp [hc])]
+  exact key _ _ (flip_pi P) (by simp)
 
 end Base
 
