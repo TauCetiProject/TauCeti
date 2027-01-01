@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Localization.FractionRing
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.PositiveMonoid
 public import TauCeti.NumberTheory.HeckeRing.Associativity
 
+import TauCeti.GroupTheory.Commensurable
 import TauCeti.NumberTheory.HeckeRing.Algebra
 import TauCeti.NumberTheory.HeckeRing.ExactMul
 import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
@@ -104,16 +105,9 @@ theorem isHeckeTriple_positiveParahoricMonoid {L : Type*} [Field L] [Algebra O L
     rw [inf_top_eq]
     exact Ring.HasFiniteQuotients.finiteQuotient hK
   refine .of_diagonal (fun _ ⟨q, hq, hqg⟩ ↦ hqg ▸ map_mem_positiveParahoricMonoid hq ϖ) ?_
-  -- `𝒬` is commensurable with `GL_I(O) = ⊤.map f`, whose commensurator is everything.
-  have hc : Subgroup.Commensurable
-      ((blockCongruenceSubgroup b ⊤ K).map (GeneralLinearGroup.map (algebraMap O L)))
-      (HeckeRing.GLn.integralGL O L I) := by
-    rw [HeckeRing.GLn.integralGL, MonoidHom.range_eq_map,
-      Subgroup.Commensurable.map_injective_iff
-        (GeneralLinearGroup.map_injective (IsFractionRing.injective O L)),
-      Subgroup.Commensurable.top_right_iff]
-    infer_instance
-  rw [Subgroup.Commensurable.eq hc, HeckeRing.GLn.commensurator_integralGL_eq_top]
+  -- `𝒬` is commensurable with `GL_I(O)`, whose commensurator is everything.
+  rw [(Subgroup.commensurable_map_range _ (blockCongruenceSubgroup b ⊤ K)).eq,
+    HeckeRing.GLn.commensurator_integralGL_eq_top]
   exact fun _ _ ↦ Subgroup.mem_top _
 
 end HeckePair
