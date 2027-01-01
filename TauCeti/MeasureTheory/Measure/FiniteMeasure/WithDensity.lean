@@ -120,9 +120,7 @@ theorem tendstoInDistribution_of_hasLaw_withDensity {ι : Type*} {l : Filter ι}
       (h : IsProbabilityMeasure (ν.withDensity fun x ↦ ENNReal.ofReal (u x))) :
       Integrable (fun x ↦ max (u x) 0) ν ∧ ∫ x, max (u x) 0 ∂ν = 1 := by
     refine ⟨?_, ?_⟩
-    · rw [hpos] at h
-      exact TauCeti.MeasureTheory.integrable_of_eq_withDensity rfl (hu.max aemeasurable_const)
-        (.of_forall fun x ↦ le_max_right _ _)
+    · exact TauCeti.MeasureTheory.integrable_max_zero_of_isFiniteMeasure_withDensity_ofReal hu
     · simpa using (TauCeti.MeasureTheory.integral_withDensity_ofReal_eq_integral_max_smul hu
         fun _ ↦ (1 : ℝ)).symm
   have hf1 (i : ι) := hone (hf i) ((hX i).isProbabilityMeasure_iff.1 inferInstance)

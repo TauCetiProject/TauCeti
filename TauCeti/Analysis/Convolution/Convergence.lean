@@ -22,9 +22,10 @@ be integrable individually: the difference of the convolution integrands has fin
 eventually, and the Bochner integral vanishes on non-integrable functions.
 
 If moreover `G` is a weakly locally compact topological group with its Borel sets and `μ` is
-regular, then `k ⋆[L, μ] f` is continuous for integrable `f`, and so is `f ⋆[L, μ] k` if `G` is
-commutative. For a scalar action on a group
-written multiplicatively see `MeasureTheory.Integrable.continuous_integral_smul_comp_inv_mul`.
+regular, then `k ⋆[L, μ] f` is continuous for integrable `f`. If `G` is commutative, see
+`MeasureTheory.MemLp.continuous_convolution` for all pairs of conjugate exponents, in either order.
+For a scalar action on a group written multiplicatively see
+`MeasureTheory.Integrable.continuous_integral_smul_comp_inv_mul`.
 
 ## Main declarations
 
@@ -34,8 +35,6 @@ written multiplicatively see `MeasureTheory.Integrable.continuous_integral_smul_
   uniform convergence of `f i ⋆[L, μ] k → g ⋆[L, μ] k`.
 * `MeasureTheory.continuous_convolution_of_ae_norm_le_of_integrable`: continuity of `k ⋆[L, μ] f`
   for integrable `f`, on a weakly locally compact topological group with regular `μ`.
-* `MeasureTheory.continuous_convolution_of_integrable_of_ae_norm_le`: the same for `f ⋆[L, μ] k`, on
-  a commutative group.
 -/
 
 public section
@@ -132,18 +131,5 @@ theorem continuous_convolution_of_ae_norm_le_of_integrable [TopologicalSpace G]
     (.of_forall fun n => (hint n).aestronglyMeasurable) hf.aestronglyMeasurable hlim).continuous
       (.of_forall fun n => (hu n).continuous_convolution_right L
         ((memLp_top_of_bound hk_meas M hk).locallyIntegrable le_top) (hcont n))
-
-/-- **Continuity of the convolution of an integrable and a bounded function.** This is
-`MeasureTheory.continuous_convolution_of_ae_norm_le_of_integrable` with the factors exchanged, for a
-commutative group `A`: `f ⋆[L, ν] k` is continuous if `f` is integrable and `k` is a.e. strongly
-measurable with `‖k‖ ≤ M` almost everywhere. -/
-theorem continuous_convolution_of_integrable_of_ae_norm_le {A : Type*} [AddCommGroup A]
-    [TopologicalSpace A] [IsTopologicalAddGroup A] [WeaklyLocallyCompactSpace A] [MeasurableSpace A]
-    [BorelSpace A] {ν : Measure A} [ν.IsAddLeftInvariant] [ν.IsNegInvariant] [ν.Regular]
-    [NormedSpace ℝ E] (L : E →L[𝕜] E' →L[𝕜] F) {f : A → E} (hf : Integrable f ν) {k : A → E'}
-    {M : ℝ} (hk_meas : AEStronglyMeasurable k ν) (hk : ∀ᵐ z ∂ν, ‖k z‖ ≤ M) :
-    Continuous (f ⋆[L, ν] k) := by
-  rw [← convolution_flip]
-  exact continuous_convolution_of_ae_norm_le_of_integrable L.flip hk_meas hk hf
 
 end MeasureTheory

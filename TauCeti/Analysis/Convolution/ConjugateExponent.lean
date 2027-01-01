@@ -14,15 +14,16 @@ import TauCeti.Analysis.Convolution.Basic
 /-!
 # Convolutions of functions with conjugate exponents
 
-On a commutative topological group, the convolution of `f ∈ Lᵖ` and `g ∈ L^q`, for conjugate
-exponents `1 ≤ p, q ≤ ∞`, is continuous. One of the two exponents is finite, say `q`. Then the
-translates of `g` move continuously in `L^q`, and Hölder's inequality pairs them continuously with
-the fixed function `f`.
+Let `G` be a commutative topological group with its Borel sets, and `μ` a measure on `G` invariant
+under translations and negation. If `μ` is moreover locally finite and inner regular for compact
+sets, then the convolution of `f ∈ Lᵖ` and `g ∈ L^q`, for conjugate exponents `1 ≤ p, q ≤ ∞`, is
+continuous. One of the two exponents is finite, say `q`. Then the translates of `g` move
+continuously in `L^q`, and Hölder's inequality pairs them continuously with the fixed function `f`.
 
 If `f` has compact support, then the values of the convolution on a compact set of observation
 points only involve the values of `g` on a compact set, so it is enough that `g` is locally `L^q`.
-This applies to kernels with an integrable singularity and no decay at infinity, such as the
-logarithmic and Riesz kernels.
+This applies to kernels that are locally but not globally `L^q`, such as the logarithmic and Riesz
+kernels.
 
 ## Main declarations
 
@@ -30,12 +31,8 @@ logarithmic and Riesz kernels.
   continuous.
 * `HasCompactSupport.convolutionExists_of_memLpLoc`: for `f ∈ Lᵖ` with compact support and `g`
   locally `L^q`, the convolution exists at every point.
-* `HasCompactSupport.continuous_convolution_of_memLpLoc`: under the same hypotheses it is
-  continuous.
-
-The cutoff of the second factor outside a compact set follows the proof of
-`TauCeti.continuous_cauchyTransform_of_memLp` in `TauCeti.Analysis.Complex.Pompeiu.Pointwise`, the
-analogous result for the Cauchy transform in the plane.
+* `HasCompactSupport.continuous_convolution_of_memLpLoc`: if moreover `G` is weakly locally compact
+  and `μ` is locally finite and inner regular for compact sets, it is continuous.
 -/
 
 public section
@@ -63,18 +60,19 @@ private theorem MemLp.continuous_convolution_of_ne_top (L : E →L[𝕜] E' →L
   have hT : Continuous T := ContinuousMap.continuous_of_continuous_uncurry T <| by
     dsimp only [T, Function.uncurry_apply_pair, ContinuousMap.coe_mk]
     fun_prop
-  have htrans : Continuous fun x ↦
-      Lp.compMeasurePreserving (T x) (μ.measurePreserving_sub_left x) (hg.toLp g) :=
-    continuous_const.compMeasurePreservingLp hT μ.measurePreserving_sub_left hq
+  have hTμ (x : G) : MeasurePreserving (T x) μ μ := μ.measurePreserving_sub_left x
+  have htrans : Continuous fun x ↦ Lp.compMeasurePreserving (T x) (hTμ x) (hg.toLp g) :=
+    continuous_const.compMeasurePreservingLp hT hTμ hq
   refine (continuous_integral.comp
     ((L.holderL μ p q 1 (hf.toLp f)).continuous.comp htrans)).congr fun x ↦ integral_congr_ae ?_
   filter_upwards [L.coeFn_holder (r := 1) (hf.toLp f)
-    (Lp.compMeasurePreserving (T x) (μ.measurePreserving_sub_left x) (hg.toLp g)),
-    hf.coeFn_toLp, (hg.comp_measurePreserving (μ.measurePreserving_sub_left x)).coeFn_toLp]
-    with t ht hft hgt
+    (Lp.compMeasurePreserving (T x) (hTμ x) (hg.toLp g)),
+    hf.coeFn_toLp, Lp.coeFn_compMeasurePreserving (hg.toLp g) (hTμ x),
+    (hTμ x).quasiMeasurePreserving.ae hg.coeFn_toLp]
+    with t ht hft hTt hgt
   simp only [Function.comp_apply, ContinuousLinearMap.holderL_apply_apply]
-  rw [ht, hft]
-  exact congrArg (L (f t)) hgt
+  rw [ht, hft, hTt, Function.comp_apply, hgt]
+  simp only [T, ContinuousMap.coe_mk]
 
 /-- **Continuity of the convolution for conjugate exponents.** If `f ∈ Lᵖ` and `g ∈ L^q` with
 `1/p + 1/q = 1` and `1 ≤ p, q ≤ ∞`, then `f ⋆[L] g` is continuous. -/

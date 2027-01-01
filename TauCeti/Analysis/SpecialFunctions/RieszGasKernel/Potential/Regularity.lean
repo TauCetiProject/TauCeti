@@ -95,7 +95,8 @@ theorem integrable_toReal_gasKernel_sub_withDensity_of_memLp (hs : s < (finrank 
     exists_holderConjugate_memLp_max_zero_memLpLoc_gasKernel hs hp hf
   rw [integrable_withDensity_iff_integrable_smul₀' hf.aemeasurable.ennreal_ofReal
     (.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
-  simpa only [ENNReal.toReal_ofReal', smul_eq_mul] using!
+  simpa only [ConvolutionExistsAt, ContinuousLinearMap.mul_apply', ENNReal.toReal_ofReal',
+    smul_eq_mul] using
     (hasCompactSupport_max_zero hfc).convolutionExists_of_memLpLoc (.mul ℝ ℝ) hfa hkb x
 
 /-- Let `d = dim E`, `s < d` and `p > d / (d - s)`, and let `f ∈ Lᵖ(ρ)` have compact support, for
@@ -110,9 +111,8 @@ theorem continuous_gasKernelPotential_of_memLp (hs : s < (finrank ℝ E : ℝ))
     exists_holderConjugate_memLp_max_zero_memLpLoc_gasKernel hs hp hf
   refine ((hasCompactSupport_max_zero hfc).continuous_convolution_of_memLpLoc
     (.mul ℝ ℝ) hfa hkb).congr fun x ↦ ?_
-  rw [gasKernelPotential_apply,
+  simp only [gasKernelPotential_apply, convolution_mul, smul_eq_mul,
     MeasureTheory.integral_withDensity_ofReal_eq_integral_max_smul hf.aemeasurable]
-  rfl
 
 /-- Let `d = dim E`, `s < d` and `p > d / (d - s)`, and let `f ∈ Lᵖ(ρ)` have compact support, for
 an additive Haar measure `ρ`. If the measure with density `ENNReal.ofReal ∘ f` (the positive part
