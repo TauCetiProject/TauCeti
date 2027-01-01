@@ -95,7 +95,8 @@ It is summed over the blocks as follows, along any time exponent `q ≥ 1`.
   `‖u‖_{L^q_t L^r_x} ≤ C ∑ₗ ∑_{|j - l| < L} 2^{j(γ + γ₁ - 1)} ‖Pₗ F‖_{L^{p₁}_t L^{r₁'}_x}`, and
   `2^{j(γ + γ₁ - 1)}` is comparable to `2^{l(γ + γ₁ - 1)}` for `|j - l| < L`.
 * **Square sums.** For `2 ≤ r < ∞`, the reverse Littlewood–Paley inequality
-  (`TauCeti.exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_fourierMultiplierCLM_littlewoodPaley_sq_rpow`)
+  (`exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq_rpow` in the namespace
+  `TauCeti.IsHomogeneousDyadicPartition`)
   bounds `‖u(t)‖_r` by the `L^r` norm of `(∑ₗ |Pₗ u(t)|²)^{1/2}`, and since `q, r ≥ 2`,
   Minkowski's inequality for square sums (`MeasureTheory.eLpNorm_tsum_sq_rpow_le`), first in
   `L^r_x` and then in `L^q_t`, leaves `(∑ₗ ‖Pₗ u‖²_{L^q_t L^r_x})^{1/2}`

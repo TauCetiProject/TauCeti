@@ -7,11 +7,20 @@ module
 
 public import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.MeanInequalities
+import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.Duality.L2
+import TauCeti.MeasureTheory.Function.Lp.SequenceValued
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 
 /-!
-# Reverse square function inequalities by duality
+# Square functions of families of operators
+
+This file proves general facts about the square function `S f = (∑ᵢ ‖Bᵢ f‖²)^{1/2}` of a countable
+family of bounded operators: the reverse square function inequality by duality, the extension of
+both square function inequalities from a dense subset, and the failure of the reverse inequality at
+`p = ∞` for lacunary data.
+
+## Reverse inequalities by duality
 
 Let `F` be an inner product space over `𝕜 = ℝ` or `ℂ`, let `Bᵢ` be bounded operators on
 `L²(μ, F)` over any measure space, and let `S f = (∑ᵢ ‖Bᵢ f‖²)^{1/2}` be their square function.
@@ -31,6 +40,15 @@ square function inequality for `g` bound this by `L C ‖S f‖_p ‖g‖_q`.
 This is the duality step of the Littlewood–Paley theorem, used both for Fourier multipliers on
 `ℝᵈ` and for the periodic blocks on the torus.
 
+## Extension from a dense subset
+
+Let now `Bᵢ` be bounded operators from a normed space `X`, such as `Lᵖ`, to `Lᵖ(μ, G)`. If
+`‖S f‖_p ≤ C ‖f‖` holds on a dense subset of `X`, then it holds on `X`, because each truncation of
+`S` is the norm of an operator with values in `Lᵖ(μ, ℓ²)`. If moreover `‖f‖ ≤ K ‖S f‖_p` holds on a
+dense subset, then it holds on `X`, because `S` is subadditive.
+
+## Failure at `p = ∞`
+
 At `p = ∞` the reverse inequality can fail. If pieces `gᵢ` have partial sums growing linearly in
 `L^∞`, while each `Bⱼ gᵢ` vanishes off a window `s i` of bounded size, the windows are disjoint and
 `‖Bⱼ gᵢ‖_∞` is bounded, then the square function of `∑_{i < N} gᵢ` only grows like `√N`, and no
@@ -41,6 +59,12 @@ sum of functions peaking at one point.
 
 * `TauCeti.eLpNorm_tsum_enorm_sq_rpow_eq_iSup`: the `Lᵖ` seminorm of a square function is the
   supremum of those of its truncations to finitely many terms.
+  `TauCeti.eLpNorm_tsum_enorm_sq_rpow_eq_iSup_finset` is the version for any countable index type,
+  with the supremum over all finite sets of indices.
+* `TauCeti.eLpNorm_tsum_enorm_sq_rpow_le_add`: the square function is subadditive in `Lᵖ`.
+* `TauCeti.eLpNorm_tsum_enorm_sq_rpow_le_of_dense` and
+  `TauCeti.enorm_le_mul_eLpNorm_tsum_enorm_sq_rpow_of_dense`: the square function inequality and its
+  reverse extend from a dense subset.
 * `TauCeti.eLpNorm_le_mul_mul_eLpNorm_of_enorm_inner_le`: the duality step, from any bound
   `|⟪f, g⟫| ≤ K ∫ S f · S' g` with `‖S' g‖_q ≤ C ‖g‖_q`.
 * `TauCeti.enorm_inner_sum_le_mul_lintegral_tsum_enorm_sq_rpow`: the pairing bound.
@@ -83,6 +107,114 @@ theorem eLpNorm_tsum_enorm_sq_rpow_eq_iSup {ε : Type*} [TopologicalSpace ε] [C
     (fun J ↦ (Finset.aemeasurable_fun_sum _ fun j _ ↦ (hg j).eNorm.pow_const 2).pow_const _)
     (.of_forall fun x a b hab ↦ ENNReal.rpow_le_rpow
       (Finset.sum_le_sum_of_subset (Finset.range_subset_range.2 hab)) (by norm_num))
+
+/-- **Truncation of the square function to finite sets of indices.** The `Lᵖ` seminorm of the square
+function `(∑ᵢ ‖gᵢ‖²)^{1/2}` of a countable family of almost everywhere strongly measurable functions
+is the supremum of the seminorms of its truncations `(∑_{i ∈ s} ‖gᵢ‖²)^{1/2}` to finite sets `s`. -/
+theorem eLpNorm_tsum_enorm_sq_rpow_eq_iSup_finset [Countable ι] {ε : Type*} [TopologicalSpace ε]
+    [ContinuousENorm ε] {g : ι → α → ε} (hg : ∀ i, AEStronglyMeasurable (g i) μ) {p : ℝ≥0∞} :
+    eLpNorm (fun x ↦ (∑' i, ‖g i x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p μ =
+      ⨆ s : Finset ι, eLpNorm (fun x ↦ (∑ i ∈ s, ‖g i x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p μ := by
+  have hmeas (s : Finset ι) : AEMeasurable (fun x ↦ (∑ i ∈ s, ‖g i x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) μ :=
+    (Finset.aemeasurable_fun_sum _ fun i _ ↦ (hg i).eNorm.pow_const 2).pow_const _
+  refine le_antisymm ?_ (iSup_le fun s ↦ eLpNorm_mono_eNorm (hmeas s).aestronglyMeasurable
+    fun x ↦ ?_)
+  · -- The square function is the increasing limit along a sequence of finite sets.
+    obtain ⟨t, ht, ht'⟩ := exists_seq_monotone_tendsto_atTop_atTop (Finset ι)
+    simp_rw [_root_.tsum_eq_iSup_sum' t fun s ↦ (ht'.eventually_ge_atTop s).exists,
+      ENNReal.iSup_rpow_of_pos (by norm_num : (0 : ℝ) < 2⁻¹)]
+    rw [eLpNorm_iSup_eq_iSup_eLpNorm (fun n ↦ hmeas (t n)) (.of_forall fun x a b hab ↦
+      ENNReal.rpow_le_rpow (Finset.sum_le_sum_of_subset (ht hab)) (by norm_num))]
+    exact iSup_le fun n ↦ le_iSup_of_le (t n) le_rfl
+  · simp only [eNorm_eq_self]
+    exact ENNReal.rpow_le_rpow (_root_.sum_le_tsum s) (by norm_num)
+
+/-! ### Extension from a dense subset -/
+
+section Dense
+
+variable {𝕂 X G : Type*} [NontriviallyNormedField 𝕂] [SeminormedAddCommGroup X] [NormedSpace 𝕂 X]
+  [NormedAddCommGroup G] [NormedSpace 𝕂 G] [Countable ι] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+  {B : ι → X →L[𝕂] Lp G p μ} {D : Set X}
+
+/-- **A square function inequality extends from a dense subset.** Let `Bᵢ` be countably many bounded
+operators from `X` to `Lᵖ(μ, G)`. If `‖(∑ᵢ ‖Bᵢ f‖²)^{1/2}‖_p ≤ C ‖f‖` for every `f` in a dense
+subset of `X`, then the inequality holds for every `f ∈ X`. -/
+theorem eLpNorm_tsum_enorm_sq_rpow_le_of_dense (hD : Dense D) {C : ℝ≥0}
+    (hC : ∀ f ∈ D, eLpNorm (fun x ↦ (∑' i, ‖B i f x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p μ ≤ C * ‖f‖ₑ) (f : X) :
+    eLpNorm (fun x ↦ (∑' i, ‖B i f x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p μ ≤ C * ‖f‖ₑ := by
+  classical
+  -- The truncated square function is the pointwise norm of `(Bᵢ u)_{i ∈ s}` in `ℓ²`.
+  have hT (s : Finset ι) (u : X) :
+      eLpNorm (fun x ↦ (∑ i ∈ s, ‖B i u x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p μ = ‖Lp.lpPi 2 s B u‖ₑ := by
+    rw [Lp.eNorm_def, ← eLpNorm_eNorm _ (Lp.aestronglyMeasurable _)]
+    refine eLpNorm_congr_ae ?_
+    filter_upwards [Lp.coeFn_lpPi 2 s B u] with x hx
+    rw [hx, lp.enorm_sum_single]
+  have hS (u : X) := eLpNorm_tsum_enorm_sq_rpow_eq_iSup_finset (p := p) (μ := μ)
+    (g := fun i ↦ B i u) fun i ↦ Lp.aestronglyMeasurable _
+  rw [hS]
+  refine iSup_le fun s ↦ ?_
+  rw [hT]
+  -- The truncated inequality is a closed condition on `f`.
+  refine hD.induction (fun u hu ↦ ?_) (isClosed_le
+    (continuous_eNorm.comp (Lp.lpPi 2 s B).continuous)
+    ((ENNReal.continuous_const_mul ENNReal.coe_ne_top).comp continuous_eNorm)) f
+  rw [← hT]
+  exact (le_iSup _ s).trans ((hS u).symm.trans_le (hC u hu))
+
+/-- **The square function is subadditive**: `‖S u‖_p ≤ ‖S v‖_p + ‖S (u - v)‖_p` for the square
+function `S = (∑ᵢ ‖Bᵢ ·‖²)^{1/2}` of bounded operators `Bᵢ` into `Lᵖ(μ, G)`, by Minkowski's
+inequality in `ℓ²` and in `Lᵖ`. -/
+theorem eLpNorm_tsum_enorm_sq_rpow_le_add (B : ι → X →L[𝕂] Lp G p μ) (u v : X) :
+    eLpNorm (fun x ↦ (∑' i, ‖B i u x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p μ ≤
+      eLpNorm (fun x ↦ (∑' i, ‖B i v x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p μ +
+        eLpNorm (fun x ↦ (∑' i, ‖B i (u - v) x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p μ := by
+  set S : X → α → ℝ≥0∞ := fun u x ↦ (∑' i, ‖B i u x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)
+  have hS (u : X) : AEStronglyMeasurable (S u) μ :=
+    ((AEMeasurable.tsum fun i ↦
+      (Lp.aestronglyMeasurable _).eNorm.pow_const 2).pow_const _).aestronglyMeasurable
+  refine (eLpNorm_mono_eNorm_ae (g := S v + S (u - v)) (hS u) ?_).trans
+    (eLpNorm_add_le (Fact.out : 1 ≤ p))
+  filter_upwards [ae_all_iff.2 fun i ↦ Lp.coeFn_sub (B i u) (B i v)] with x hx
+  have h := ENNReal.Lp_add_le_tsum (fun i ↦ ‖B i v x‖ₑ) (fun i ↦ ‖B i (u - v) x‖ₑ) one_le_two
+  simp only [ENNReal.rpow_two, one_div] at h
+  simp only [S, eNorm_eq_self, Pi.add_apply]
+  refine le_trans ?_ h
+  gcongr with i
+  rw [map_sub, hx i, Pi.sub_apply]
+  exact (eNorm_add_le _ _).trans_eq' (by rw [add_sub_cancel])
+
+/-- **A reverse square function inequality extends from a dense subset.** Let `Bᵢ` be countably many
+bounded operators from `X` to `Lᵖ(μ, G)` whose square function satisfies
+`‖(∑ᵢ ‖Bᵢ f‖²)^{1/2}‖_p ≤ C ‖f‖` for every `f ∈ X`. If `‖f‖ ≤ K ‖(∑ᵢ ‖Bᵢ f‖²)^{1/2}‖_p` for every
+`f` in a dense subset of `X`, then this holds for every `f ∈ X`, with the same constant `K`. -/
+theorem enorm_le_mul_eLpNorm_tsum_enorm_sq_rpow_of_dense (hD : Dense D) {C K : ℝ≥0}
+    (hC : ∀ f, eLpNorm (fun x ↦ (∑' i, ‖B i f x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p μ ≤ C * ‖f‖ₑ)
+    (hK : ∀ f ∈ D, ‖f‖ₑ ≤ K * eLpNorm (fun x ↦ (∑' i, ‖B i f x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p μ) (f : X) :
+    ‖f‖ₑ ≤ K * eLpNorm (fun x ↦ (∑' i, ‖B i f x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p μ := by
+  -- For `g` in the dense subset the inequality holds up to a multiple of `‖f - g‖`. This is a
+  -- closed condition on `g`, so it holds at `g = f`.
+  have h (g : X) : ‖f‖ₑ ≤ K * eLpNorm (fun x ↦ (∑' i, ‖B i f x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p μ +
+      (1 + K * C : ℝ≥0) * ‖f - g‖ₑ := by
+    refine hD.induction (fun g hg ↦ ?_) (isClosed_le continuous_const
+      (continuous_const.add ((ENNReal.continuous_const_mul ENNReal.coe_ne_top).comp
+        (continuous_eNorm.comp (continuous_const.sub continuous_id))))) g
+    calc ‖f‖ₑ = ‖(f - g) + g‖ₑ := by rw [sub_add_cancel]
+      _ ≤ ‖f - g‖ₑ + ‖g‖ₑ := eNorm_add_le _ _
+      _ ≤ ‖f - g‖ₑ + K * (eLpNorm (fun x ↦ (∑' i, ‖B i f x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p μ +
+            C * ‖f - g‖ₑ) := by
+          gcongr
+          refine (hK g hg).trans ?_
+          gcongr
+          refine (eLpNorm_tsum_enorm_sq_rpow_le_add B g f).trans ?_
+          gcongr
+          rw [eNorm_sub_rev f g]
+          exact hC _
+      _ = _ := by push_cast; ring
+  simpa using h f
+
+end Dense
 
 /-- **The pairing bound.** Let `Bᵢ` be bounded operators on `L²(μ, F)` and let `W i` be finite
 windows, each with at most `L` elements, such that every index lies in at most `L` of them and

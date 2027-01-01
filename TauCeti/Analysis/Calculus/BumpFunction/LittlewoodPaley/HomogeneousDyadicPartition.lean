@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley
+import TauCeti.Algebra.BigOperators.Finset.BoundedOverlap
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
 import TauCeti.Analysis.Normed.Module.Ball
@@ -37,6 +38,9 @@ of a bump function (`ContDiffBump.littlewoodPaley`) is of this form.
 * `TauCeti.IsHomogeneousDyadicPartition`: the predicate that `ψ` is a smooth homogeneous dyadic
   partition.
 * `TauCeti.IsHomogeneousDyadicFamily.exists_mul_eq_zero`: finite overlap, between two families.
+* `TauCeti.IsHomogeneousDyadicFamily.exists_sum_abs_le` and
+  `TauCeti.IsHomogeneousDyadicFamily.exists_sum_sq_le`: the finite sums of the absolute values and
+  of the squares of the pieces are bounded.
 * `TauCeti.IsHomogeneousDyadicFamily.exists_eq_sum_Ico_mul`: a piece of a family is the sum of its
   products with the nearby pieces of a partition.
 * `TauCeti.isHomogeneousDyadicFamily_comp_two_zpow_inv_smul`: the family of dilates of a function
@@ -125,6 +129,33 @@ theorem exists_mul_eq_zero (hψ : IsHomogeneousDyadicFamily ψ)
   have := h₁ j k ξ (left_ne_zero_of_mul h) (right_ne_zero_of_mul h)
   have := h₂ k j ξ (right_ne_zero_of_mul h) (left_ne_zero_of_mul h)
   omega
+
+/-- **The sums of the absolute values of the pieces are bounded.** There is `C` with
+`∑_{j ∈ s} |ψⱼ ξ| ≤ C` for every finite set `s` of indices and every `ξ`: the pieces are uniformly
+bounded, and boundedly many of them are nonzero at `ξ`. -/
+theorem exists_sum_abs_le (hψ : IsHomogeneousDyadicFamily ψ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (s : Finset ℤ) (ξ : E), ∑ j ∈ s, |ψ j ξ| ≤ C := by
+  obtain ⟨L, hL⟩ := hψ.exists_mul_eq_zero hψ
+  obtain ⟨B, hB⟩ := hψ.exists_norm_iteratedFDeriv_le 0
+  simp only [norm_iteratedFDeriv_zero, pow_zero, div_one, Real.norm_eq_abs] at hB
+  have hB0 : 0 ≤ B := (abs_nonneg _).trans (hB 0 0)
+  refine ⟨L * B, by positivity, fun s ξ ↦ ?_⟩
+  rw [← Finset.sum_filter_of_ne fun j _ h ↦ by simpa using h]
+  refine (Finset.sum_le_card_nsmul _ _ B fun j _ ↦ hB j ξ).trans ?_
+  rw [nsmul_eq_mul]
+  gcongr
+  exact card_filter_ne_zero_le_of_mul_eq_zero Function.injective_id
+    (fun j k hjk ↦ hL j k (.inl hjk) ξ) s
+
+/-- **The sums of the squares of the pieces are bounded.** There is `C` with
+`∑_{j ∈ s} ψⱼ ξ ² ≤ C` for every finite set `s` of indices and every `ξ`. -/
+theorem exists_sum_sq_le (hψ : IsHomogeneousDyadicFamily ψ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (s : Finset ℤ) (ξ : E), ∑ j ∈ s, ψ j ξ ^ 2 ≤ C := by
+  obtain ⟨C, -, hC⟩ := hψ.exists_sum_abs_le
+  refine ⟨C ^ 2, by positivity, fun s ξ ↦ ?_⟩
+  calc ∑ j ∈ s, ψ j ξ ^ 2 = ∑ j ∈ s, |ψ j ξ| ^ 2 := by simp only [sq_abs]
+    _ ≤ (∑ j ∈ s, |ψ j ξ|) ^ 2 := Finset.sum_sq_le_sq_sum_of_nonneg fun j _ ↦ abs_nonneg _
+    _ ≤ C ^ 2 := by gcongr; exact hC s ξ
 
 /-- **A homogeneous dyadic partition localizes a homogeneous dyadic family to nearby indices.** Each
 piece `ψⱼ` of a homogeneous dyadic family is the sum of its products `ψⱼ ψ'ₖ` with the pieces of a

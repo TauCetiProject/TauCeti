@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.HomogeneousDyadicPartition
 public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.Inhomogeneous
 public import TauCeti.Analysis.Fourier.L2Multiplier.Basic
 import Mathlib.Order.Filter.AtTopBot.Interval
@@ -14,14 +15,15 @@ import TauCeti.MeasureTheory.Function.Lp.Integral.Functional
 # Littlewood–Paley reconstruction in `L²`
 
 The partial sums of the inhomogeneous Littlewood–Paley blocks converge to the identity in
-`L²`. The homogeneous blocks have the same limit on a nontrivial space, since their symbols
-sum to one off the origin and the origin has measure zero. On the zero-dimensional space every
-homogeneous block vanishes.
+`L²`. On a nontrivial space, every function in `L²` is the unconditional sum of its blocks for any
+smooth homogeneous dyadic partition (`TauCeti.IsHomogeneousDyadicPartition`), such as the
+homogeneous Littlewood–Paley cutoffs of a bump function, since the symbols sum to one off the origin
+and the origin has measure zero. On the zero-dimensional space every homogeneous block vanishes.
 
 Both reconstruction theorems apply `MeasureTheory.Lp.tendsto_sum_fourierMultiplierCLM_of_tendsto`
-to the telescoping sums of the cutoff symbols. Lower semicontinuity then bounds the `Lʳ` norm
-of a bounded operator applied to a function by the sum of the `Lʳ` norms of its images of the
-homogeneous blocks for `1 ≤ r ≤ ∞`.
+to the partial sums of the symbols, which are uniformly bounded. Lower semicontinuity then bounds
+the `Lʳ` norm of a bounded operator applied to a function by the sum of the `Lʳ` norms of its images
+of the homogeneous blocks for `1 ≤ r ≤ ∞`.
 -/
 
 public section
@@ -58,6 +60,29 @@ theorem tendsto_sum_fourierMultiplierCLM_inhomogeneousLittlewoodPaley
 
 end MeasureTheory.Lp
 
+/-- **Homogeneous Littlewood–Paley reconstruction in `L²`.** Let `ψⱼ`, `j ∈ ℤ`, be a smooth
+homogeneous dyadic partition of a nontrivial space `V`. Then every `f ∈ L²(V, F)` is the
+unconditional sum in `L²` of its blocks `ψⱼ(D) f`. Each symbol enters as any element of `L^∞` almost
+everywhere equal to `ψⱼ`. The pieces sum to `1` only away from the origin, a null set on a
+nontrivial space; on the zero space every block vanishes. -/
+theorem TauCeti.IsHomogeneousDyadicPartition.hasSum_fourierMultiplierCLM {V F : Type*}
+    [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] [Nontrivial V]
+    [MeasurableSpace V] [BorelSpace V] [NormedAddCommGroup F] [InnerProductSpace ℂ F]
+    [CompleteSpace F] {ψ : ℤ → V → ℝ} (hψ : IsHomogeneousDyadicPartition ψ)
+    {m : ℤ → Lp ℂ ∞ (volume : Measure V)} (hm : ∀ j, m j =ᵐ[volume] fun ξ ↦ (ψ j ξ : ℂ))
+    (f : Lp F 2 (volume : Measure V)) :
+    HasSum (fun j ↦ Lp.fourierMultiplierCLM F (m j) f) f := by
+  obtain ⟨C, -, hC⟩ := hψ.exists_sum_abs_le
+  -- It suffices to sum along sequences of finite sets. The partial sums of the symbols are bounded
+  -- by `C` and tend to `1` away from the origin, which is a null set.
+  refine tendsto_of_seq_tendsto fun t ht ↦
+    Lp.tendsto_sum_fourierMultiplierCLM_of_tendsto hm t (C := C) (fun N ξ ↦ ?_) ?_ f
+  · refine (norm_sum_le _ _).trans ?_
+    simpa only [Complex.norm_real, Real.norm_eq_abs] using hC (t N) ξ
+  · filter_upwards [Measure.ae_ne volume 0] with ξ hξ
+    simpa only [Function.comp_def, Complex.ofReal_sum, Complex.ofReal_one] using
+      (Complex.continuous_ofReal.tendsto _).comp ((hψ.hasSum hξ).comp ht)
+
 namespace ContDiffBump
 
 variable {V F : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
@@ -76,28 +101,6 @@ theorem fourierMultiplierCLM_littlewoodPaley_eq_zero [Subsingleton V] {φ : Cont
   filter_upwards [hm] with ξ h
   rw [h, Subsingleton.elim ξ 0, φ.littlewoodPaley_apply_zero, Complex.ofReal_zero]
 
-/-- **Homogeneous Littlewood–Paley reconstruction in `L²`.** On a nontrivial space, the partial
-sums `∑_{-N < j ≤ N} Pⱼ f` of the homogeneous Littlewood–Paley blocks of `f ∈ L²(V, F)` converge
-to `f` in `L²`. Each symbol enters as any element of `L^∞` almost everywhere equal to `ψⱼ`. The
-cutoffs sum to `1` only away from the origin, a null set on a nontrivial space; on the zero space
-every block vanishes. -/
-theorem tendsto_sum_fourierMultiplierCLM_littlewoodPaley [Nontrivial V]
-    (φ : ContDiffBump (0 : V)) {m : ℤ → Lp ℂ ∞ (volume : Measure V)}
-    (hm : ∀ j, m j =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ))
-    (f : Lp F 2 (volume : Measure V)) :
-    Tendsto (fun N : ℕ ↦ ∑ j ∈ Finset.Ioc (-(N : ℤ)) N, Lp.fourierMultiplierCLM F (m j) f)
-      atTop (𝓝 f) := by
-  -- The partial sums of the symbols telescope to `φ (2^{-N} ·) - φ (2^N ·)`, with values in
-  -- `[-1, 1]`, and tend to `1` away from the origin, which is a null set.
-  refine Lp.tendsto_sum_fourierMultiplierCLM_of_tendsto hm _ (C := 1) (fun N ξ ↦ ?_) ?_ f
-  · rw [← Complex.ofReal_sum, Complex.norm_real, Real.norm_eq_abs,
-      φ.sum_littlewoodPaley_Ioc (by omega)]
-    exact abs_sub_le_of_nonneg_of_le φ.nonneg φ.le_one φ.nonneg φ.le_one
-  · filter_upwards [Measure.ae_ne volume 0] with ξ hξ
-    simpa only [Function.comp_def, Complex.ofReal_sum, Complex.ofReal_one] using
-      (Complex.continuous_ofReal.tendsto _).comp
-        ((φ.hasSum_littlewoodPaley hξ).comp (Finset.tendsto_Ioc_neg (R := ℤ)))
-
 /-- **The `Lʳ` norm is at most the sum of the `Lʳ` norms of the blocks.** On a nontrivial space,
 for a bounded operator `A` on `L²(V, F)`, every `f ∈ L²` and every `1 ≤ r ≤ ∞`,
 `‖A f‖_r ≤ ∑ⱼ ‖A Pⱼ f‖_r`, where `Pⱼ` is the `L²` Fourier multiplier with symbol `ψⱼ`: the partial
@@ -111,8 +114,8 @@ theorem eLpNorm_apply_le_tsum_eLpNorm_apply_fourierMultiplierCLM [Nontrivial V]
     eLpNorm (A f) r volume ≤ ∑' j, eLpNorm (A (Lp.fourierMultiplierCLM F (m j) f)) r volume := by
   by_contra! h
   have hlim := (A.continuous.tendsto f).comp
-    (φ.tendsto_sum_fourierMultiplierCLM_littlewoodPaley hm f)
-  obtain ⟨N, hN⟩ := (hlim.eventually (TauCeti.lowerSemicontinuous_eLpNorm_Lp
+    (φ.isHomogeneousDyadicPartition_littlewoodPaley.hasSum_fourierMultiplierCLM hm f)
+  obtain ⟨t, hN⟩ := (hlim.eventually (TauCeti.lowerSemicontinuous_eLpNorm_Lp
     (Measure.AbsolutelyContinuous.refl volume) r (A f) _ h)).exists
   rw [Function.comp_apply, map_sum] at hN
   dsimp only at hN

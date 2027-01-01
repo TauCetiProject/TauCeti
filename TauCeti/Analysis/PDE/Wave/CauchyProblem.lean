@@ -139,8 +139,8 @@ norms converges (`MeasureTheory.exists_tendsto_eLpNorm_eLpNorm_sub_sum_of_tsum_n
 For `L²` data and forcing, `Pⱼ` commutes with Duhamel's formula
 (`TauCeti.fourierMultiplierCLM_waveDuhamelSolution`), so the partial sums of the series are the
 partial sums `∑ⱼ Pⱼ u(t)` of the blocks of `u(t) = waveDuhamelSolution ℂ f₀ g₀ G₀ t`, which converge
-to `u(t)` in `L²` (`ContDiffBump.tendsto_sum_fourierMultiplierCLM_littlewoodPaley`). Limits in `L²`
-and in `L^r` are both limits in measure, so they agree almost everywhere
+to `u(t)` in `L²` (`TauCeti.IsHomogeneousDyadicPartition.hasSum_fourierMultiplierCLM`). Limits in
+`L²` and in `L^r` are both limits in measure, so they agree almost everywhere
 (`MeasureTheory.ae_eq_of_tendsto_eLpNorm_sub_sum_of_tendsto_sum`).
 
 ## Main declarations
@@ -464,9 +464,11 @@ theorem ae_ae_eq_waveDuhamelSolution_of_tendsto {r : ℝ≥0∞} [Fact (1 ≤ r)
   -- Along the partial sums over `(-N, N]`, the series tends to `U(t)` in `L^r` and to the
   -- solution in `L²`, since its partial sums are the partial sums of the blocks of the solution.
   refine ae_eq_of_tendsto_eLpNorm_sub_sum_of_tendsto_sum ht (Finset.tendsto_Ioc_neg (R := ℤ))
-    ((φ.tendsto_sum_fourierMultiplierCLM_littlewoodPaley hm _).congr fun N ↦ ?_)
+    (((φ.isHomogeneousDyadicPartition_littlewoodPaley.hasSum_fourierMultiplierCLM hm _).comp
+      (Finset.tendsto_Ioc_neg (R := ℤ))).congr fun N ↦ ?_)
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   -- The blocks of the Besov data are the `L²` blocks of `f₀` and `g₀`.
+  beta_reduce
   rw [fourierMultiplierCLM_waveDuhamelSolution _ _ _ hGt.waveSinPropagator_sub_apply,
     HomogeneousBesovSpace.block_eq_fourierMultiplierCLM hf (hm j),
     HomogeneousBesovSpace.block_eq_fourierMultiplierCLM hg (hm j)]

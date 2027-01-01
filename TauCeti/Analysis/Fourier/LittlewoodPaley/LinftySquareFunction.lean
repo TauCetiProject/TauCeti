@@ -20,8 +20,8 @@ the `L²` Fourier multipliers whose symbols are the homogeneous Littlewood–Pal
 `ψⱼ = φ (2^{-j} ·) - φ (2^{1-j} ·)`, `j ∈ ℤ`, or the pieces `ψ₀ = φ, ψ₁, ψ₂, …` of the
 inhomogeneous partition. For `1 < p < ∞` the norm of `f` in `Lᵖ` is bounded by a constant times
 that of its square function `S f = (∑ⱼ ‖Pⱼ f‖²)^{1/2}` when `V` is nonzero; for the homogeneous
-blocks this is, in the `TauCeti` namespace,
-`exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_fourierMultiplierCLM_littlewoodPaley_sq_rpow`.
+blocks this is, in the `TauCeti.IsHomogeneousDyadicPartition` namespace,
+`exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq_rpow`.
 This file shows that the reverse inequality `‖f‖_∞ ≤ C ‖S f‖_∞` fails at `p = ∞`, for functions
 with values in any nonzero complex Hilbert space `F`. In the `ContDiffBump` namespace, for the
 homogeneous blocks on every `V` this is
@@ -215,9 +215,9 @@ constant `C` satisfies
 
 for all `f ∈ L²(V, F)`. Each symbol enters as any element of `L^∞` almost everywhere equal to
 `ψⱼ`. On the zero space every cutoff vanishes and the square function is `0`, so the inequality
-fails for every `p`. For `1 < p < ∞` and nonzero `V` the inequality holds; in the `TauCeti`
-namespace this is
-`exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_fourierMultiplierCLM_littlewoodPaley_sq_rpow`. -/
+fails for every `p`. For `1 < p < ∞` and nonzero `V` the inequality holds; in the
+`TauCeti.IsHomogeneousDyadicPartition` namespace this is
+`exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq_rpow`. -/
 theorem
     not_exists_eLpNorm_top_le_mul_eLpNorm_tsum_enorm_fourierMultiplierCLM_littlewoodPaley_sq_rpow
     [Nontrivial F] {m : ℤ → Lp ℂ ∞ (volume : Measure V)}

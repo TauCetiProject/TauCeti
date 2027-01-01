@@ -59,13 +59,14 @@ frequency-localized estimate applied to `x = Pⱼ f` bounds `‖T(·) Pⱼ f‖_
 `K C 2^{jσ} ‖Pⱼ f‖₂`. This holds for every `x ∈ L²` reproduced by finitely many blocks
 (`TauCeti.eLpNorm_eLpNorm_apply_le_of_sum_fourierMultiplierCLM_eq`), such as the blocks of a
 tempered distribution in a homogeneous Besov space. The partial sums of the blocks converge to `f`
-in `L²` (`ContDiffBump.tendsto_sum_fourierMultiplierCLM_littlewoodPaley`), and the `L^r` seminorm
+in `L²` (`TauCeti.IsHomogeneousDyadicPartition.hasSum_fourierMultiplierCLM`), and the `L^r` seminorm
 is lower semicontinuous on `L²` (`TauCeti.lowerSemicontinuous_eLpNorm_Lp`), so at each `b`,
 `‖T(b) f‖_r ≤ ∑ⱼ ‖T(b) Pⱼ f‖_r`. Minkowski's inequality for countable sums in `L^q`
 (`eLpNorm_tsum_le`) finishes the proof.
 
 For the square sum, the reverse Littlewood–Paley inequality
-(`TauCeti.exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_fourierMultiplierCLM_littlewoodPaley_sq_rpow`)
+(`exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq_rpow` in the namespace
+`TauCeti.IsHomogeneousDyadicPartition`)
 bounds `‖T(b) f‖_r` by the `L^r` norm of `(∑ⱼ |Pⱼ T(b) f|²)^{1/2} = (∑ⱼ |T(b) Pⱼ f|²)^{1/2}`. Since
 `r ≥ 2` and `q ≥ 2`, Minkowski's inequality for square sums
 (`MeasureTheory.eLpNorm_tsum_sq_rpow_le`), first in `L^r` and then in `L^q`, moves the square sum
@@ -251,7 +252,8 @@ every almost everywhere strongly measurable `u : β → L²(V, F)` satisfies
 `‖u‖_{L^q_b L^r_x} ≤ A (∑ⱼ ‖Pⱼ u‖²_{L^q_b L^r_x})^{1/2}`.
 
 At each `b`, the reverse Littlewood–Paley inequality
-(`TauCeti.exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_fourierMultiplierCLM_littlewoodPaley_sq_rpow`)
+(`exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq_rpow` in the namespace
+`TauCeti.IsHomogeneousDyadicPartition`)
 and Minkowski's inequality in `L^{r/2}` bound `‖u(b)‖_r` by the square sum of the `‖Pⱼ u(b)‖_r`;
 Minkowski's inequality in `L^{q/2}` (`MeasureTheory.eLpNorm_tsum_sq_rpow_le`) then moves the
 square sum outside the norm in `b`. The constant `A` depends only on `φ`, `r` and `F`. Each symbol
@@ -265,8 +267,9 @@ theorem exists_eLpNorm_eLpNorm_le_mul_tsum_eLpNorm_eLpNorm_fourierMultiplierCLM_
           A * (∑' j : ℤ, eLpNorm (fun b ↦
             eLpNorm (Lp.fourierMultiplierCLM F (m j) (u b)) r volume) q ρ ^ 2) ^ (2⁻¹ : ℝ) := by
   obtain ⟨A, hA⟩ :=
-    TauCeti.exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_fourierMultiplierCLM_littlewoodPaley_sq_rpow
-      (F := F) φ (ENNReal.one_lt_two.trans_le hr) hr_top
+    φ.isHomogeneousDyadicPartition_littlewoodPaley
+      |>.exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq_rpow
+        (F := F) (ENNReal.one_lt_two.trans_le hr) hr_top
   refine ⟨A, fun m hm u hu ↦ ?_⟩
   set a : ℤ → β → ℝ≥0∞ := fun j b ↦ eLpNorm (Lp.fourierMultiplierCLM F (m j) (u b)) r volume
   have ha (j : ℤ) : AEMeasurable (a j) ρ :=
