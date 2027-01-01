@@ -400,8 +400,9 @@ private theorem exists_fixedBasis (ha : a ≠ 0) (hA : IsUnit A) :
     (wittFrobeniusMul_eq_map_iterateFrobenius A a Y).trans hy⟩
 
 omit [CharP R p] in
-/-- Given a fixed basis over `S`, any invertible fixed matrix `Z` over `T` lifts to an invertible
-matrix over the integral closure of `S` in `T`. -/
+/-- Suppose `T` has characteristic `p` and the Frobenius iterate `a` is positive. Given a fixed
+basis over `S`, any invertible fixed matrix `Z` over `T` lifts to an invertible matrix over the
+integral closure of `S` in `T`. -/
 private theorem exists_integral_fixedBasis_lift {T : Type*} [CommRing T] [Algebra R T]
     [Algebra S T] [IsScalarTower R S T] [CharP T p] (ha : a ≠ 0)
     (Y : (Matrix ι ι (TruncatedWittVector p n S))ˣ) (hY : A.wittFrobeniusMul a Y.val = Y.val)
