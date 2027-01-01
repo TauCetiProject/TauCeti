@@ -14,6 +14,7 @@ import TauCeti.RingTheory.Artinian.Finite
 import TauCeti.RingTheory.LocalRing.ResidueField.Fiber.Length
 import TauCeti.RingTheory.MilnorK.Transfer.KatoSquare
 import TauCeti.RingTheory.MilnorK.Transfer.Tower.BaseChange
+import TauCeti.RingTheory.TensorProduct.BaseChange.InseparableDegree
 
 /-!
 # Kato's theorem and the Milnor norm of a finite extension
@@ -59,6 +60,10 @@ The transfer is defined to be zero if `E / F` is infinite. With this convention,
   extension `F' / F`, a sum over the primes of `F' ⊗[F] E` weighted by the lengths of the local
   rings; `TauCeti.MilnorK.degreeMap_transfer_of_comp_algebraMap_eq` is the case in which
   `F' ⊗[F] E` is a field.
+* `TauCeti.MilnorK.degreeMap_algebraMap_transfer_eq_finsum_finInsepDegree`: the lengths in the base
+  change formula are the quotients `[E : F]_i / [κ(P) : F']_i` of inseparable degrees; and
+  `TauCeti.MilnorK.degreeMap_algebraMap_transfer_eq_finsum_of_isSeparable`: they are one if `E / F`
+  is separable.
 * `TauCeti.MilnorK.degreeMap_algebraMap_transfer_of_splits`: the restriction of `N_{E/F}(x)` to a
   splitting field is `[E : F]_i · Σ_σ σ_*(x)`.
 
@@ -366,6 +371,41 @@ theorem degreeMap_algebraMap_transfer_eq_finsum [FiniteDimensional F E] {F' : Ty
   rw [transfer_eq_towerTransfer h, degreeMap_algebraMap_towerTransfer_eq_finsum A h]
   exact finsum_congr fun P ↦ by
     rw [Ideal.ramificationIdx_eq_length_of_field, ← transfer_eq_towerTransfer]
+
+/-- **Base change of the Milnor norm, with inseparable degrees.** In the base change formula
+`TauCeti.MilnorK.degreeMap_algebraMap_transfer_eq_finsum`, the length of the local ring at `P` is
+the quotient `[E : F]_i / [κ(P) : F']_i` of inseparable degrees. The division is exact, by
+`Ideal.ramificationIdx_mul_finInsepDegree_residueField`. -/
+theorem degreeMap_algebraMap_transfer_eq_finsum_finInsepDegree [FiniteDimensional F E]
+    {F' : Type v} (A : Type v) [Field F'] [CommRing A] [Algebra F F'] [Algebra E A] [Algebra F' A]
+    [Algebra F A] [IsScalarTower F E A] [IsScalarTower F F' A] [Algebra.IsPushout F F' E A] {n : ℕ}
+    (x : degree E n) :
+    degreeMap (algebraMap F F') n (transfer F E n x) = ∑ᶠ P : PrimeSpectrum A,
+      (Field.finInsepDegree F E / Field.finInsepDegree F' P.asIdeal.ResidueField) •
+        transfer F' P.asIdeal.ResidueField n
+          (degreeMap (algebraMap E P.asIdeal.ResidueField) n x) := by
+  rw [degreeMap_algebraMap_transfer_eq_finsum A]
+  refine finsum_congr fun P ↦ ?_
+  have : FiniteDimensional F' P.asIdeal.ResidueField := .residueField_of_isPushout F F' E _
+  rw [← Ideal.ramificationIdx_eq_length_of_field F',
+    ← P.asIdeal.ramificationIdx_mul_finInsepDegree_residueField F E (F' := F'),
+    Nat.mul_div_cancel _ (NeZero.pos _)]
+
+/-- **Base change of the Milnor norm of a separable extension.** If `E / F` is finite separable,
+then all multiplicities in the base change formula are one:
+`res_{F'/F}(N_{E/F}(x)) = Σ_P N_{κ(P)/F'}(res_{κ(P)/E}(x))`, for every field extension `F' / F`, the
+sum over the primes `P` of `F' ⊗[F] E`. -/
+theorem degreeMap_algebraMap_transfer_eq_finsum_of_isSeparable [FiniteDimensional F E]
+    [Algebra.IsSeparable F E] {F' : Type v} (A : Type v) [Field F'] [CommRing A] [Algebra F F']
+    [Algebra E A] [Algebra F' A] [Algebra F A] [IsScalarTower F E A] [IsScalarTower F F' A]
+    [Algebra.IsPushout F F' E A] {n : ℕ} (x : degree E n) :
+    degreeMap (algebraMap F F') n (transfer F E n x) = ∑ᶠ P : PrimeSpectrum A,
+      transfer F' P.asIdeal.ResidueField n
+        (degreeMap (algebraMap E P.asIdeal.ResidueField) n x) := by
+  rw [degreeMap_algebraMap_transfer_eq_finsum A]
+  exact finsum_congr fun P ↦ by
+    rw [← Ideal.ramificationIdx_eq_length_of_field F',
+      Ideal.ramificationIdx_eq_one_of_isPushout_of_isSeparable (F := F) (E := E), one_smul]
 
 /-! ### Restriction to a splitting field, and surjectivity -/
 
