@@ -14,6 +14,7 @@ public import Mathlib.Analysis.Normed.Lp.lpHolder
 import Mathlib.Analysis.Real.Cardinality
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import TauCeti.Analysis.Normed.Lp.Holder
+import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.Normed.Operator.Dense.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Summable
 import TauCeti.LinearAlgebra.LinearIndependent.Sequence
@@ -227,6 +228,13 @@ theorem evalCLM_apply [Fact (1 ≤ p)] (i : ι) (x : lp E p) : evalCLM 𝕜 E p 
 /-- The ℓ¹ norm is the sum of the norms of the coordinates. -/
 theorem hasSum_norm_one (y : lp E 1) : HasSum (fun i ↦ ‖y i‖) ‖y‖ := by
   simpa using lp.hasSum_norm (p := 1) (by simp) y
+
+/-- A second difference of the norm of `E i` is at most that of the norm of the `ℓ¹` sum. -/
+theorem secondDiff_norm_apply_le [∀ i, NormedSpace ℝ (E i)] (x v : lp E 1) (i : ι) :
+    ‖x i + v i‖ + ‖x i - v i‖ - 2 * ‖x i‖ ≤ ‖x + v‖ + ‖x - v‖ - 2 * ‖x‖ :=
+  le_hasSum (((hasSum_norm_one (x + v)).add (hasSum_norm_one (x - v))).sub
+    ((hasSum_norm_one x).mul_left 2)) i fun _ _ ↦
+      sub_nonneg.2 (TauCeti.two_mul_norm_le_norm_add_norm_of_add_eq (add_add_sub_cancel _ _ _))
 
 /-- The square of the ℓ² norm is the sum of the squared norms of the coordinates. -/
 theorem hasSum_norm_sq (y : lp E 2) : HasSum (fun i ↦ ‖y i‖ ^ 2) (‖y‖ ^ 2) := by
@@ -644,6 +652,44 @@ theorem norm_sum_lsmul_comp_evalCLM_le (s : Finset ι) (a : ι → R) :
     _ ≤ ‖∑ i ∈ s, lp.single 2 i (a i)‖ * ‖w‖ := by rw [ha]; gcongr
 
 end Operator
+
+section NonzeroEntries
+
+variable {p : ℝ≥0∞} [Fact (1 ≤ p)] [Countable ι]
+
+/-- For a countable index set, the points of `lp E p` with no zero entry form a `G_δ` set. -/
+theorem isGδ_setOf_forall_apply_ne_zero : IsGδ {x : lp E p | ∀ i, x i ≠ 0} := by
+  rw [Set.ofPred_forall]
+  exact .iInter_of_isOpen fun i ↦
+    isOpen_ne_fun (lp.lipschitzWith_one_eval p i).continuous continuous_const
+
+/-- For a countable family of normed additive groups in which zero is not isolated, the
+points of `lp E p` with no zero entry are dense. -/
+theorem dense_setOf_forall_apply_ne_zero [∀ i, NeBot (𝓝[≠] (0 : E i))] :
+    Dense {x : lp E p | ∀ i, x i ≠ 0} := by
+  intro x
+  rw [Metric.mem_closure_iff]
+  intro ε hε
+  -- Perturb only the zero entries, with a total error less than ε.
+  obtain ⟨δ, hδ, c, hc, hcε⟩ :=
+    NNReal.exists_pos_sum_of_countable (Real.toNNReal_pos.mpr hε).ne' ι
+  have aux (i : ι) : ∃ w : E i, x i + w ≠ 0 ∧ ‖w‖ ≤ δ i := by
+    by_cases hi : x i = 0
+    · have h : (0 : E i) ∈ closure {0}ᶜ := mem_closure_iff_nhdsWithin_neBot.mpr inferInstance
+      obtain ⟨w, hw, hwδ⟩ := Metric.mem_closure_iff.mp h _ (NNReal.coe_pos.mpr (hδ i))
+      exact ⟨w, by simpa [hi] using hw, by simpa using hwδ.le⟩
+    · exact ⟨0, by simpa using hi, by simp⟩
+  choose w hw hle using aux
+  have hs := NNReal.hasSum_coe.mpr hc
+  have hw' := hs.summable.of_nonneg_of_le (fun i ↦ norm_nonneg (w i)) hle
+  let v : lp E p := ⟨w, Memℓp.of_exponent_ge
+    (memℓp_gen (by simpa using hw')) (Fact.out : 1 ≤ p)⟩
+  refine ⟨x + v, hw, ?_⟩
+  rw [dist_eq_norm, sub_add_cancel_left, norm_neg]
+  exact ((norm_le_tsum_norm v hw').trans (hw'.tsum_le_tsum hle hs.summable)).trans_lt
+    (by simpa [hs.tsum_eq, Real.toNNReal_of_nonneg hε.le] using NNReal.coe_lt_coe.mpr hcε)
+
+end NonzeroEntries
 
 section Density
 
