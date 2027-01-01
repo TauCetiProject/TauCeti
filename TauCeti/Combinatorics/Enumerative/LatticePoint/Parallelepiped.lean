@@ -232,11 +232,9 @@ theorem ratCombinations_eq_of_equiv_pos_smul (hI : ∀ x ∈ I, ∀ c : ℚ, 0 <
     ratCombinations I α = ratCombinations I β := by
   refine (ratCombinations_subset_of_equiv_pos_smul hI e hq h).antisymm
     (ratCombinations_subset_of_equiv_pos_smul hI e.symm (q := fun j => (q (e.symm j))⁻¹)
-      (fun j => inv_pos.2 (hq _)) fun j => ?_)
-  funext i
-  have hj := congrFun (h (e.symm j)) i
-  simp only [Equiv.apply_symm_apply, Pi.smul_apply, smul_eq_mul] at hj ⊢
-  rw [hj, ← mul_assoc, inv_mul_cancel₀ (hq _).ne', one_mul]
+      (fun j => inv_pos.2 (hq _)) fun j =>
+        (eq_inv_smul_iff₀ (hq (e.symm j)).ne').2
+          (by simpa only [Equiv.apply_symm_apply] using (h (e.symm j)).symm))
 
 end Rescaling
 
@@ -325,11 +323,11 @@ section Rescaling
 variable {κ' : Type*} [Fintype κ'] {β : κ' → ι → ℕ}
 
 omit [Fintype κ] [Fintype κ'] in
-/-- A reindexed positive rational rescaling of a family, indexed by any type, has the same
-simplicial monoid. -/
-theorem simplicialMonoid_eq_of_equiv_pos_smul (e : κ ≃ κ') {q : κ → ℚ}
-    (hq : ∀ k, 0 < q k) (h : ∀ k, (fun i => (α k i : ℚ)) = q k • fun i => (β (e k) i : ℚ)) :
-    simplicialMonoid α = simplicialMonoid β := by
+/-- If each member of `α` is a rational multiple of the corresponding member of `β`
+after reindexing, then the simplicial monoid of `α` is contained in that of `β`. -/
+theorem simplicialMonoid_le_of_equiv_smul (e : κ ≃ κ') {q : κ → ℚ}
+    (h : ∀ k, (fun i => (α k i : ℚ)) = q k • fun i => (β (e k) i : ℚ)) :
+    simplicialMonoid α ≤ simplicialMonoid β := by
   have key (x y : ι → ℕ) (r : ℚ) (hr : 0 ≤ r) (hxy : ∀ i, (x i : ℚ) = r * (y i : ℚ)) :
       ∃ n m : ℕ, 0 < n ∧ n • x = m • y := by
     obtain ⟨n, c, hn, hc⟩ :=
@@ -339,27 +337,37 @@ theorem simplicialMonoid_eq_of_equiv_pos_smul (e : κ ≃ κ') {q : κ → ℚ}
     exact_mod_cast (show ((n • x) i : ℚ) = ((c () • y) i : ℚ) by
       simp only [Pi.smul_apply, smul_eq_mul, Nat.cast_mul]
       rw [hxy i, ← mul_assoc, hc0])
-  apply le_antisymm
-  · refine (simplicialMonoid_le_iff (nsmulSaturated_simplicialMonoid β)).2 fun k => ?_
-    obtain ⟨n, m, hn, hnm⟩ := key (α k) (β (e k)) (q k) (hq k).le
+  refine (simplicialMonoid_le_iff (nsmulSaturated_simplicialMonoid β)).2 fun k => ?_
+  rcases le_or_gt 0 (q k) with hqk | hqk
+  · obtain ⟨n, m, hn, hnm⟩ := key (α k) (β (e k)) (q k) hqk
       (fun i => by simpa using congrFun (h k) i)
     rw [simplicialMonoid_eq_nsmulSaturation, AddSubmonoid.mem_nsmulSaturation]
     refine ⟨n, hn, ?_⟩
     rw [hnm]
     exact (AddSubmonoid.closure (Set.range β)).nsmul_mem
       (AddSubmonoid.subset_closure ⟨e k, rfl⟩) m
-  · refine (simplicialMonoid_le_iff (nsmulSaturated_simplicialMonoid α)).2 fun j => ?_
-    obtain ⟨k, rfl⟩ := e.surjective j
-    have hk : ∀ i, (β (e k) i : ℚ) = (q k)⁻¹ * (α k i : ℚ) := by
-      intro i
-      have := congrFun (h k) i
-      simp only [Pi.smul_apply, smul_eq_mul] at this
-      rw [this, ← mul_assoc, inv_mul_cancel₀ (hq k).ne', one_mul]
-    obtain ⟨n, m, hn, hnm⟩ := key (β (e k)) (α k) (q k)⁻¹ (inv_nonneg.2 (hq k).le) hk
-    rw [simplicialMonoid_eq_nsmulSaturation, AddSubmonoid.mem_nsmulSaturation]
-    refine ⟨n, hn, ?_⟩
-    rw [hnm]
-    exact (AddSubmonoid.closure (Set.range α)).nsmul_mem (AddSubmonoid.subset_closure ⟨k, rfl⟩) m
+  · -- A negative multiple of a natural vector is natural only when it is zero.
+    have hα : α k = 0 := by
+      ext i
+      have hi : (α k i : ℚ) = q k * (β (e k) i : ℚ) := by simpa using congrFun (h k) i
+      have hle : (α k i : ℚ) ≤ 0 := by
+        rw [hi]
+        exact mul_nonpos_of_nonpos_of_nonneg hqk.le (Nat.cast_nonneg _)
+      exact_mod_cast le_antisymm hle (Nat.cast_nonneg _)
+    rw [hα]
+    exact (simplicialMonoid β).zero_mem
+
+omit [Fintype κ] [Fintype κ'] in
+/-- A reindexed positive rational rescaling of a family, indexed by any type, has the same
+simplicial monoid. -/
+theorem simplicialMonoid_eq_of_equiv_pos_smul (e : κ ≃ κ') {q : κ → ℚ}
+    (hq : ∀ k, 0 < q k) (h : ∀ k, (fun i => (α k i : ℚ)) = q k • fun i => (β (e k) i : ℚ)) :
+    simplicialMonoid α = simplicialMonoid β :=
+  le_antisymm
+    (simplicialMonoid_le_of_equiv_smul e h)
+    (simplicialMonoid_le_of_equiv_smul e.symm (q := fun j => (q (e.symm j))⁻¹) fun j =>
+      (eq_inv_smul_iff₀ (hq (e.symm j)).ne').2
+        (by simpa only [Equiv.apply_symm_apply] using (h (e.symm j)).symm))
 
 /-- A reindexed positive rational rescaling of a family has the same interior. -/
 theorem simplicialInterior_eq_of_equiv_pos_smul (e : κ ≃ κ') {q : κ → ℚ} (hq : ∀ k, 0 < q k)

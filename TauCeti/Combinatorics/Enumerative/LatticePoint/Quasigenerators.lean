@@ -221,7 +221,7 @@ private theorem exists_pos_mul
     refine (sum_eq_single k (fun m _ hm => by simp [hBj j hj m hm]) (by simp)).trans ?_
     simp
   refine ⟨j, (B j k)⁻¹, inv_pos.2 hBjk, fun i => ?_, fun i => ?_⟩
-  · rw [hβj i, ← mul_assoc, inv_mul_cancel₀ hBjk.ne', one_mul]
+  · exact (eq_inv_smul_iff₀ hBjk.ne').2 (hβj i).symm
   · rw [hβj i]
     exact congrArg (· * (α k i : ℚ)) (inv_inv _).symm
 
@@ -256,8 +256,7 @@ theorem IsQuasigenerators.exists_equiv_pos_smul
   have hinj : Function.Injective f := by
     have hinv (k : κ) :
         ∃ p : ℚ, 0 < p ∧ (fun i => (β (f k) i : ℚ)) = p • fun i => (α k i : ℚ) := by
-      refine ⟨(q k)⁻¹, inv_pos.2 (hq k).1, ?_⟩
-      rw [(hq k).2, smul_smul, inv_mul_cancel₀ (hq k).1.ne', one_smul]
+      exact ⟨(q k)⁻¹, inv_pos.2 (hq k).1, (eq_inv_smul_iff₀ (hq k).1.ne').2 (hq k).2.symm⟩
     intro k k' hkk'
     have hk' := hinv k'
     rw [← hkk'] at hk'
@@ -284,8 +283,8 @@ theorem IsQuasigenerators.of_equiv_pos_smul (hα : IsQuasigenerators F α) (e : 
     {q : κ → ℚ} (hq : ∀ k, 0 < q k)
     (h : ∀ k, (fun i => (β (e k) i : ℚ)) = q k • fun i => (α k i : ℚ)) :
     IsQuasigenerators F β := by
-  have h' (k : κ) : (fun i => (α k i : ℚ)) = (q k)⁻¹ • fun i => (β (e k) i : ℚ) := by
-    rw [h k, smul_smul, inv_mul_cancel₀ (hq k).ne', one_smul]
+  have h' (k : κ) : (fun i => (α k i : ℚ)) = (q k)⁻¹ • fun i => (β (e k) i : ℚ) :=
+    (eq_inv_smul_iff₀ (hq k).ne').2 (h k).symm
   refine ⟨?_, ?_⟩
   · have h2 := (hα.linearIndependent.units_smul fun k => Units.mk0 (q k) (hq k).ne').comp
       e.symm e.symm.injective
