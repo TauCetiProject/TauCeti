@@ -65,6 +65,8 @@ dual.
   determined by its coordinates, and already by the one in a single trivialization.
 * `TauCeti.tensorZPow.trivialization_smul`: the trivialization of `L^{⊗j}` induced by `u • e` is
   `u ^ j` times the one induced by `e`.
+* `TauCeti.tensorZPow.natCard_eq`: `L^{⊗j}` has as many elements as `R`, if `L` has a
+  trivialization.
 * `TauCeti.tensorZPow.mul_trivialization`: the trivializations are multiplicative in the weight.
 * `TauCeti.tensorZPow.dualEquiv_trivialization`: the basis vectors of `L^{⊗(-j)}` and `L^{⊗j}`
   induced by `e` are dual to each other.
@@ -213,6 +215,19 @@ instance [Finite R] : Finite (tensorZPow R L j) := by
   | inr h =>
     obtain ⟨e⟩ := h
     exact .of_equiv R (trivialization e j).toEquiv
+
+/-- **`L^{⊗j}` is a cyclic group** when the base ring is, for example when it is `ℤ/n`. -/
+instance [IsAddCyclic R] : IsAddCyclic (tensorZPow R L j) := by
+  cases isEmpty_or_nonempty (R ≃ₗ[R] L) with
+  | inl h => exact inferInstance
+  | inr h =>
+    obtain ⟨e⟩ := h
+    exact isAddCyclic_of_surjective (trivialization e j) (trivialization e j).surjective
+
+variable (R L j) in
+/-- **`L^{⊗j}` has as many elements as the base ring**, if `L` has a trivialization. -/
+theorem natCard_eq [Nonempty (R ≃ₗ[R] L)] : Nat.card (tensorZPow R L j) = Nat.card R :=
+  Nat.card_congr (trivialization (Classical.arbitrary _) j).symm.toEquiv
 
 /-! ### Weights zero, one and minus one -/
 

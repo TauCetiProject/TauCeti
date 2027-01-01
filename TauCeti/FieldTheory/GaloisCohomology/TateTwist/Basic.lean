@@ -112,19 +112,10 @@ namespace FiniteTateTwist
 
 /-! ### The underlying group -/
 
-/-- **`ℤ/n(j)` is a cyclic group**, for every `n` and `j`. -/
-instance : IsAddCyclic (FiniteTateTwist K n j) := by
-  cases isEmpty_or_nonempty (ZMod n ≃ₗ[ZMod n] KummerCoeff K n) with
-  | inl h => exact inferInstance
-  | inr h =>
-    obtain ⟨e⟩ := h
-    exact isAddCyclic_of_surjective (trivialization e j) (trivialization e j).surjective
-
 variable (K n j) in
 /-- **`ℤ/n(j)` has `n` elements** for `n` invertible in `K`. -/
 theorem natCard_eq [NeZero (n : K)] : Nat.card (FiniteTateTwist K n j) = n := by
-  obtain ⟨e⟩ := nonempty_zmodLinearEquiv_kummerCoeff (K := K) (n := n)
-  rw [← Nat.card_congr (trivialization e j).toEquiv, Nat.card_zmod]
+  rw [tensorZPow.natCard_eq, Nat.card_zmod]
 
 /-! ### The Galois action -/
 
