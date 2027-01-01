@@ -32,6 +32,10 @@ measure is bounded by `1`, with no measurability assumption on `f`.
   `MeasureTheory.Integrable.coe_expNeg_lintegral_ofReal_add`: for nonnegative integrable functions,
   the negative exponential of a Lebesgue integral, or of a sum of two, is the real exponential of
   minus the Bochner integrals.
+* `MeasureTheory.integral_exp_neg_toReal`, `MeasureTheory.integral_one_sub_exp_neg_toReal`,
+  `MeasureTheory.integral_toReal_mul_exp_neg`: for a measurable `f` that is finite almost
+  everywhere, the Bochner integrals of `exp (-f)`, `1 - exp (-f)` and `f exp (-t f)` are the real
+  values of the corresponding Lebesgue integrals of `ENNReal.expNeg`.
 * `TauCeti.lintegral_le_of_lintegral_expNeg_le`: comparison of two means through their exponential
   transforms near `0`.
 * `AEMeasurable.tendsto_lintegral_one_sub_expNeg_mul`: `∫⁻ x, (1 - e^{-c f x}) ∂μ → 0` as `c → 0`,
@@ -94,6 +98,44 @@ theorem _root_.MeasureTheory.Integrable.coe_expNeg_lintegral_ofReal_add {β : Ty
   rw [ENNReal.expNeg_add, ENNReal.coe_mul, hf.coe_expNeg_lintegral_ofReal hf0,
     hg.coe_expNeg_lintegral_ofReal hg0, ← ENNReal.ofReal_mul (Real.exp_pos _).le, ← Real.exp_add,
     neg_add]
+
+/-- The Bochner integral of `exp (-f)`, for a measurable `f` that is finite almost everywhere, is
+the real value of the Lebesgue integral. -/
+theorem _root_.MeasureTheory.integral_exp_neg_toReal {f : α → ℝ≥0∞}
+    (hf : AEMeasurable f μ) (hfin : ∀ᵐ x ∂μ, f x ≠ ∞) :
+    ∫ x, Real.exp (-(f x).toReal) ∂μ = (∫⁻ x, ENNReal.expNeg (f x) ∂μ).toReal := by
+  rw [← integral_toReal (by fun_prop)
+    (ae_of_all _ fun _ ↦ ENNReal.coe_lt_top)]
+  refine integral_congr_ae (hfin.mono fun x hx ↦ ?_)
+  dsimp only
+  rw [ENNReal.coe_expNeg_eq_ofReal hx, ENNReal.toReal_ofReal (Real.exp_pos _).le]
+
+/-- The Bochner integral of `1 - exp (-f)`, for a measurable `f` that is finite almost everywhere,
+is the real value of the Lebesgue integral. -/
+theorem _root_.MeasureTheory.integral_one_sub_exp_neg_toReal {f : α → ℝ≥0∞}
+    (hf : AEMeasurable f μ) (hfin : ∀ᵐ x ∂μ, f x ≠ ∞) :
+    ∫ x, (1 - Real.exp (-(f x).toReal)) ∂μ =
+      (∫⁻ x, 1 - (ENNReal.expNeg (f x) : ℝ≥0∞) ∂μ).toReal := by
+  rw [← integral_toReal (by fun_prop)
+    (ae_of_all _ fun _ ↦ lt_of_le_of_lt tsub_le_self ENNReal.one_lt_top)]
+  refine integral_congr_ae (hfin.mono fun x hx ↦ ?_)
+  dsimp only
+  rw [ENNReal.toReal_sub_of_le (by simpa using ENNReal.expNeg_le_one (f x)) ENNReal.one_ne_top,
+    ENNReal.toReal_one, ENNReal.coe_expNeg_eq_ofReal hx, ENNReal.toReal_ofReal (Real.exp_pos _).le]
+
+/-- The Bochner integral of `f exp (-t f)`, for `t ≥ 0` and a measurable `f` that is finite almost
+everywhere, is the real value of the Lebesgue integral. -/
+theorem _root_.MeasureTheory.integral_toReal_mul_exp_neg {f : α → ℝ≥0∞}
+    (hf : AEMeasurable f μ) (hfin : ∀ᵐ x ∂μ, f x ≠ ∞) {t : ℝ} (ht : 0 ≤ t) :
+    ∫ x, (f x).toReal * Real.exp (-(t * (f x).toReal)) ∂μ =
+      (∫⁻ x, f x * ENNReal.expNeg (ENNReal.ofReal t * f x) ∂μ).toReal := by
+  rw [← integral_toReal (by fun_prop)
+    (hfin.mono fun _ hx ↦ ENNReal.mul_lt_top hx.lt_top ENNReal.coe_lt_top)]
+  refine integral_congr_ae (hfin.mono fun x hx ↦ ?_)
+  dsimp only
+  rw [ENNReal.toReal_mul,
+    ENNReal.coe_expNeg_eq_ofReal (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hx),
+    ENNReal.toReal_ofReal (Real.exp_pos _).le, ENNReal.toReal_mul, ENNReal.toReal_ofReal ht]
 
 /-- Comparison of means through exponential transforms near `0`: if
 `𝔼 e^{-T a} ≤ 𝔼 e^{-S b}` along `S → 0` with `T ≤ r S` and `r → 1`, then `𝔼 b ≤ 𝔼 a`. -/
