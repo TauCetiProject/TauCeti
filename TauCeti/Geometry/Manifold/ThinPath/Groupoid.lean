@@ -26,6 +26,8 @@ with curvature.
 * `TauCeti.ThinPathGroupoid I M`: the thin path groupoid, with its `CategoryTheory.Groupoid`
   instance.
 * `TauCeti.ThinPathGroupoid.homMk γ`: the arrow represented by a path with sitting instants.
+* `TauCeti.ThinPathGroupoid.homLift φ hφ`: the function on arrows given by a function `φ` of paths
+  with sitting instants which takes the same value on thinly homotopic paths.
 * `TauCeti.ThinPathGroupoid.toFundamentalGroupoid`: the comparison functor to the fundamental
   groupoid.
 
@@ -48,12 +50,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
 
-variable (I) in
-/-- Thin homotopy as a setoid on the paths with sitting instants from `x` to `y`. -/
-@[expose, instance_reducible]
-def SittingPath.thinSetoid (x y : M) : Setoid (SittingPath I x y) :=
-  ⟨SittingPath.ThinHomotopic, SittingPath.ThinHomotopic.equivalence I x y⟩
-
 /-- The **thin path groupoid** of a manifold `M`: a copy of `M`, whose arrows are the smooth paths
 with sitting instants up to thin homotopy. The model with corners `I` is a parameter because it
 determines which paths are smooth. -/
@@ -70,7 +66,6 @@ instance : Quiver (ThinPathGroupoid I M) where
 variable {x y z : ThinPathGroupoid I M}
 
 /-- The arrow of the thin path groupoid represented by a path with sitting instants. -/
-@[expose]
 def homMk (γ : SittingPath I x.as y.as) : x ⟶ y :=
   Quotient.mk (SittingPath.thinSetoid I x.as y.as) γ
 
@@ -86,48 +81,62 @@ theorem homMk_eq_homMk_iff {γ γ' : SittingPath I x.as y.as} :
 /-- To prove a property of all arrows of the thin path groupoid, prove it for the arrows represented
 by paths. -/
 @[elab_as_elim]
-theorem hom_ind {motive : (x ⟶ y) → Prop} (homMk : ∀ γ, motive (homMk γ)) (f : x ⟶ y) : motive f :=
+theorem hom_induction {motive : (x ⟶ y) → Prop} (homMk : ∀ γ, motive (homMk γ)) (f : x ⟶ y) :
+    motive f :=
   Quotient.ind homMk f
+
+/-- To define a function on the arrows of the thin path groupoid from `x` to `y`, define it on the
+paths with sitting instants, with the same value on thinly homotopic paths. -/
+def homLift {α : Sort*} (φ : SittingPath I x.as y.as → α)
+    (hφ : ∀ γ γ', γ.ThinHomotopic γ' → φ γ = φ γ') : (x ⟶ y) → α :=
+  Quotient.lift φ hφ
+
+/-- The function on arrows defined by `φ` takes the value `φ γ` on the arrow represented by `γ`. -/
+@[simp, grind =]
+theorem homLift_homMk {α : Sort*} (φ : SittingPath I x.as y.as → α)
+    (hφ : ∀ γ γ', γ.ThinHomotopic γ' → φ γ = φ γ') (γ : SittingPath I x.as y.as) :
+    homLift φ hφ (homMk γ) = φ γ :=
+  (rfl)
 
 instance : Groupoid (ThinPathGroupoid I M) where
   id x := homMk (.refl I x.as)
   comp := Quotient.map₂ SittingPath.trans fun _ _ h _ _ h' ↦ h.hcomp h'
   inv := Quotient.map SittingPath.symm fun _ _ h ↦ h.symm₂
   id_comp f := by
-    induction f using hom_ind with | homMk γ => exact homMk_eq_homMk_iff.2 (.refl_trans γ)
+    induction f using hom_induction with | homMk γ => exact homMk_eq_homMk_iff.2 (.refl_trans γ)
   comp_id f := by
-    induction f using hom_ind with | homMk γ => exact homMk_eq_homMk_iff.2 (.trans_refl γ)
+    induction f using hom_induction with | homMk γ => exact homMk_eq_homMk_iff.2 (.trans_refl γ)
   assoc f g h := by
-    induction f using hom_ind with | homMk γ =>
-    induction g using hom_ind with | homMk η =>
-    induction h using hom_ind with | homMk ζ =>
+    induction f using hom_induction with | homMk γ =>
+    induction g using hom_induction with | homMk η =>
+    induction h using hom_induction with | homMk ζ =>
     exact homMk_eq_homMk_iff.2 (.trans_assoc γ η ζ)
   inv_comp f := by
-    induction f using hom_ind with | homMk γ => exact homMk_eq_homMk_iff.2 (.symm_trans γ)
+    induction f using hom_induction with | homMk γ => exact homMk_eq_homMk_iff.2 (.symm_trans γ)
   comp_inv f := by
-    induction f using hom_ind with | homMk γ => exact homMk_eq_homMk_iff.2 (.trans_symm γ)
+    induction f using hom_induction with | homMk γ => exact homMk_eq_homMk_iff.2 (.trans_symm γ)
 
 /-- The constant path represents the identity. -/
-@[simp]
+@[simp, grind =]
 theorem homMk_refl (x : ThinPathGroupoid I M) : homMk (.refl I x.as) = 𝟙 x :=
   (rfl)
 
 /-- The concatenation of two paths represents the composite of their arrows, in the order in which
 the paths are traversed. -/
-@[simp]
+@[simp, grind =]
 theorem homMk_trans (γ : SittingPath I x.as y.as) (η : SittingPath I y.as z.as) :
     (homMk (γ.trans η) : x ⟶ z) = homMk γ ≫ homMk η :=
   (rfl)
 
 /-- The reversal of a path represents the inverse arrow. -/
-@[simp]
+@[simp, grind =]
 theorem homMk_symm (γ : SittingPath I x.as y.as) : (homMk γ.symm : y ⟶ x) = inv (homMk γ) :=
   (show homMk γ.symm = Groupoid.inv (homMk γ) from rfl).trans (Groupoid.inv_eq_inv _)
 
 /-- Reparametrizing a path by a smooth map of the unit interval fixing `0` and `1` does not change
 the arrow it represents. The map need not be monotone, so pauses and backtracking along the path do
 not matter. -/
-@[simp]
+@[simp, grind =]
 theorem homMk_reparam (γ : SittingPath I x.as y.as) (φ : unitInterval → unitInterval)
     (hφ : ContMDiff (𝓡∂ 1) (𝓡∂ 1) ∞ φ) (h₀ : φ 0 = 0) (h₁ : φ 1 = 1) :
     (homMk (γ.reparam φ hφ h₀ h₁) : x ⟶ y) = homMk γ :=
@@ -141,14 +150,15 @@ identity on points and sends the thin homotopy class of a path to its homotopy c
 @[expose]
 def toFundamentalGroupoid : ThinPathGroupoid I M ⥤ FundamentalGroupoid M where
   obj x := ⟨x.as⟩
-  map := Quotient.lift (fun γ ↦ Path.Homotopic.Quotient.mk γ.toPath)
+  map := homLift (fun γ ↦ Path.Homotopic.Quotient.mk γ.toPath)
     fun _ _ h ↦ Path.Homotopic.Quotient.eq.2 h.homotopic
   map_id x := by
-    rw [← homMk_refl]
+    rw [← homMk_refl, homLift_homMk, SittingPath.refl_toPath]
     rfl
   map_comp f g := by
-    induction f using hom_ind with | homMk γ =>
-    induction g using hom_ind with | homMk η =>
+    induction f using hom_induction with | homMk γ =>
+    induction g using hom_induction with | homMk η =>
+    rw [← homMk_trans, homLift_homMk, homLift_homMk, homLift_homMk, SittingPath.trans_toPath]
     exact Path.Homotopic.Quotient.mk_trans γ.toPath η.toPath
 
 @[simp]

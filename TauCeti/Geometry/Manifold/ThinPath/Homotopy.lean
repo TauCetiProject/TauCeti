@@ -8,8 +8,12 @@ module
 public import Mathlib.Topology.Homotopy.Path
 public import TauCeti.Geometry.Manifold.ThinPath.Map
 public import TauCeti.Geometry.Manifold.ThinPath.Sitting
-import Mathlib.Geometry.Manifold.Algebra.LieGroup
-import Mathlib.Geometry.Manifold.Algebra.Structures
+import TauCeti.Geometry.Manifold.ContMDiff.LineMap
+import TauCeti.Geometry.Manifold.ThinPath.Concat
+import TauCeti.Topology.Homotopy.ConcatProjIcc
+import TauCeti.Topology.Homotopy.Homotopic.Rel
+import TauCeti.Topology.Homotopy.TimeReparam
+import TauCeti.Topology.UnitInterval.Half
 import TauCeti.Topology.UnitInterval.ProjIcc
 
 /-!
@@ -23,17 +27,24 @@ through their arguments at double speed, preserve them. Requiring this does not 
 any smooth homotopy with fixed ends and rank at most one will do
 (`TauCeti.SittingPath.thinHomotopic_iff_exists_isThinMap`).
 
-If two paths run along the same smooth curve `δ`, as `δ ∘ φ` and `δ ∘ ψ`, then the straight-line
-homotopy from `φ` to `ψ` gives a homotopy which factors through `δ` and is therefore thin
-(`TauCeti.SittingPath.ThinHomotopic.of_comp`). This one construction gives invariance under
-reparametrizations, which may pause and backtrack (`TauCeti.SittingPath.ThinHomotopic.reparam`), and
-the unit, inverse and associativity laws of concatenation.
+Let two paths run along the same curve `δ`, as `δ ∘ φ` and `δ ∘ ψ` with smooth parameter maps `φ`
+and `ψ`, where `δ` is smooth at all parameters between `φ t` and `ψ t`. Then the straight-line
+homotopy from `φ` to `ψ` gives a homotopy which factors through `δ` and is therefore thin. It has
+fixed ends, and rests there, if for every time `t` near `0` or near `1` the curve `δ` is constant
+between `φ t` and `ψ t`; then the two paths are thinly homotopic
+(`TauCeti.SittingPath.ThinHomotopic.of_comp`). This condition at the ends is needed: a constant loop
+and a loop running once around the circle both run along the same smooth curve. This one
+construction gives invariance under smooth reparametrizations, which may pause and backtrack
+(`TauCeti.SittingPath.ThinHomotopic.reparam`), and the unit, inverse and associativity laws of
+concatenation.
 
 ## Main definitions
 
 * `TauCeti.IsThinHomotopy I F`: the homotopy `F` of paths is thin and rests near the four sides of
   the square.
 * `TauCeti.SittingPath.ThinHomotopic γ₀ γ₁`: thin homotopy of paths with sitting instants.
+* `TauCeti.SittingPath.thinSetoid I x y`: thin homotopy as a setoid on the paths with sitting
+  instants from `x` to `y`.
 
 ## Main results
 
@@ -63,63 +74,7 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
-  {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'}
-  {N : Type*} [TopologicalSpace N] [ChartedSpace H' N]
   {x y z : M}
-
-/-! ### Gluing thin families of paths -/
-
-section Glue
-
-variable {F G : N × unitInterval → M}
-
-private theorem IsThinMap.isThinMapAt_projIcc_snd (hF : IsThinMap (J.prod (𝓡∂ 1)) I F) {a : ℝ → ℝ}
-    (ha : ContDiff ℝ ∞ a) {p : N × unitInterval}
-    (hp : ∀ᶠ r : N × unitInterval in 𝓝 p, a r.2 ∈ Icc (0 : ℝ) 1) :
-    IsThinMapAt (J.prod (𝓡∂ 1)) I (fun r ↦ F (r.1, projIcc 0 1 zero_le_one (a r.2))) p := by
-  have h : ContMDiffAt (J.prod (𝓡∂ 1)) 𝓘(ℝ) ∞ (fun r : N × unitInterval ↦ a r.2) p :=
-    (ha.contMDiff.comp (contMDiff_subtypeVal_Icc.comp contMDiff_snd)).contMDiffAt
-  exact (hF.isThinMapAt _).comp_contMDiffAt
-    (f := fun r : N × unitInterval ↦ (r.1, projIcc 0 1 zero_le_one (a r.2)))
-    (contMDiffAt_fst.prodMk (((contMDiffOn_projIcc _ hp.self_of_nhds).comp p
-      h.contMDiffWithinAt fun _ hr ↦ hr).contMDiffAt hp))
-
-/-- **Concatenation of thin families of paths.** Let `F` and `G` be thin maps on `N × [0, 1]`, where
-`F` rests near the end of the interval, `G` rests near its start, and `F` ends where `G` starts.
-Running through each of them at double speed gives a thin map. -/
-theorem IsThinMap.ite_projIcc_snd (hF : IsThinMap (J.prod (𝓡∂ 1)) I F)
-    (hG : IsThinMap (J.prod (𝓡∂ 1)) I G)
-    (hF₁ : ∀ᶠ t in 𝓝 1, ∀ q, F (q, t) = F (q, 1)) (hG₀ : ∀ᶠ t in 𝓝 0, ∀ q, G (q, t) = G (q, 0))
-    (hFG : ∀ q, F (q, 1) = G (q, 0)) :
-    IsThinMap (J.prod (𝓡∂ 1)) I fun p : N × unitInterval ↦
-      if (p.2 : ℝ) ≤ 1 / 2 then F (p.1, projIcc 0 1 zero_le_one (2 * p.2))
-      else G (p.1, projIcc 0 1 zero_le_one (2 * p.2 - 1)) := by
-  have hcoe : Continuous fun p : N × unitInterval ↦ (p.2 : ℝ) :=
-    continuous_subtypeVal.comp continuous_snd
-  refine isThinMap_iff_forall_isThinMapAt.2 fun p ↦ ?_
-  rcases lt_trichotomy (p.2 : ℝ) (1 / 2) with hp | hp | hp
-  · have hlt := hcoe.continuousAt.eventually_lt_const hp
-    refine (hF.isThinMapAt_projIcc_snd (a := fun t ↦ 2 * t) (by fun_prop) (hlt.mono fun r hr ↦
-      ⟨by linarith [r.2.property.1], by linarith⟩)).congr_of_eventuallyEq ?_
-    filter_upwards [hlt] with r hr using ite_eq_left hr.le
-  · -- Near the junction both maps rest at their common value there.
-    obtain ⟨ε, hε, hε'⟩ := unitInterval.exists_forall_gt_projIcc hF₁
-    obtain ⟨δ, hδ, hδ'⟩ := unitInterval.exists_forall_lt_projIcc hG₀
-    refine ((hF.isThinMapAt _).comp_contMDiffAt (f := fun r : N × unitInterval ↦ (r.1, 1))
-      (contMDiffAt_fst.prodMk contMDiffAt_const)).congr_of_eventuallyEq ?_
-    filter_upwards [hcoe.continuousAt.eventually_const_lt
-        (show 1 / 2 - ε / 2 < (p.2 : ℝ) by linarith),
-      hcoe.continuousAt.eventually_lt_const
-        (show (p.2 : ℝ) < 1 / 2 + δ / 2 by linarith)] with r hr hr'
-    rw [hε' _ (by linarith), hδ' _ (by linarith), ← hFG, ite_self]
-    rfl
-  · have hlt := hcoe.continuousAt.eventually_const_lt hp
-    refine (hG.isThinMapAt_projIcc_snd (a := fun t ↦ 2 * t - 1) (by fun_prop) (hlt.mono fun r hr ↦
-      ⟨by linarith, by linarith [r.2.property.2]⟩)).congr_of_eventuallyEq ?_
-    filter_upwards [hlt] with r hr using ite_eq_right hr.not_ge
-
-end Glue
 
 /-! ### Thin homotopies -/
 
@@ -141,6 +96,19 @@ structure IsThinHomotopy {p q : Path x y} (F : p.Homotopy q) : Prop where
   eventually_eq_right : ∀ᶠ s in 𝓝 1, ∀ t, F (s, t) = q t
 
 namespace IsThinHomotopy
+
+/-- The constant homotopy of a path with sitting instants is thin. -/
+protected theorem refl (γ : SittingPath I x y) :
+    IsThinHomotopy I (Path.Homotopy.refl γ.toPath) where
+  isThinMap := by
+    rw [funext (Path.Homotopy.refl_apply γ.toPath)]
+    exact (γ.contMDiff.isThinMap_of_finrank_le_one (by simp)).comp_contMDiff contMDiff_snd
+  eventually_eq_source := γ.eventually_eq_source.mono fun _ h _ ↦
+    (Path.Homotopy.refl_apply _ _).trans h
+  eventually_eq_target := γ.eventually_eq_target.mono fun _ h _ ↦
+    (Path.Homotopy.refl_apply _ _).trans h
+  eventually_eq_left := .of_forall fun _ _ ↦ Path.Homotopy.refl_apply _ _
+  eventually_eq_right := .of_forall fun _ _ ↦ Path.Homotopy.refl_apply _ _
 
 variable {p q r : Path x y} {p' q' : Path y z} {F : p.Homotopy q}
 
@@ -172,67 +140,62 @@ protected theorem symm₂ (hF : IsThinHomotopy I F) : IsThinHomotopy I F.symm₂
   eventually_eq_left := hF.eventually_eq_left.mono fun _ h _ ↦ h _
   eventually_eq_right := hF.eventually_eq_right.mono fun _ h _ ↦ h _
 
-private theorem tendsto_projIcc_two_mul :
-    Tendsto (fun t : unitInterval ↦ projIcc (0 : ℝ) 1 zero_le_one (2 * t)) (𝓝 0) (𝓝 0) :=
-  (show Continuous fun t : unitInterval ↦ projIcc (0 : ℝ) 1 zero_le_one (2 * t) from
-    continuous_projIcc.comp (by fun_prop)).tendsto' _ _ (by simp)
-
-private theorem tendsto_projIcc_two_mul_sub_one :
-    Tendsto (fun t : unitInterval ↦ projIcc (0 : ℝ) 1 zero_le_one (2 * t - 1)) (𝓝 1) (𝓝 1) :=
-  (show Continuous fun t : unitInterval ↦ projIcc (0 : ℝ) 1 zero_le_one (2 * t - 1) from
-    continuous_projIcc.comp (by fun_prop)).tendsto' _ _ (by norm_num)
-
-private theorem eventually_le_half : ∀ᶠ t : unitInterval in 𝓝 0, (t : ℝ) ≤ 1 / 2 :=
-  continuous_subtypeVal.continuousAt.eventually_le_const (by norm_num)
-
-private theorem eventually_not_le_half : ∀ᶠ t : unitInterval in 𝓝 1, ¬(t : ℝ) ≤ 1 / 2 :=
-  (continuous_subtypeVal.continuousAt.eventually_const_lt
-    (show 1 / 2 < ((1 : unitInterval) : ℝ) by norm_num)).mono fun _ ↦ not_le_of_gt
-
 /-- Concatenating the paths of two thin homotopies gives a thin homotopy. -/
 protected theorem hcomp (hF : IsThinHomotopy I F) {G : p'.Homotopy q'} (hG : IsThinHomotopy I G) :
     IsThinHomotopy I (F.hcomp G) where
-  isThinMap := hF.isThinMap.ite_projIcc_snd hG.isThinMap
-    (hF.eventually_eq_target.mono fun _ h s ↦ (h s).trans (F.target s).symm)
-    (hG.eventually_eq_source.mono fun _ h s ↦ (h s).trans (G.source s).symm)
-    fun s ↦ (F.target s).trans (G.source s).symm
+  isThinMap := by
+    rw [show ⇑(F.hcomp G) = _ from funext fun r ↦ F.hcomp_apply_projIcc G r.1 r.2]
+    exact hF.isThinMap.ite_projIcc_snd hG.isThinMap
+      (fun q ↦ ((continuous_snd.tendsto (q, 1)).eventually hF.eventually_eq_target).mono
+        fun r h ↦ (h r.1).trans (F.target r.1).symm)
+      (fun q ↦ ((continuous_snd.tendsto (q, 0)).eventually hG.eventually_eq_source).mono
+        fun r h ↦ (h r.1).trans (G.source r.1).symm)
+      fun s ↦ (F.target s).trans (G.source s).symm
   eventually_eq_source := by
-    filter_upwards [eventually_le_half, tendsto_projIcc_two_mul.eventually hF.eventually_eq_source]
-      with t ht h s using (ite_eq_left ht).trans (h s)
+    filter_upwards [unitInterval.eventually_lt_half,
+      unitInterval.tendsto_projIcc_two_mul_zero.eventually hF.eventually_eq_source] with t ht h s
+    rw [Path.Homotopy.hcomp_apply_projIcc, ite_eq_left ht.le, h]
   eventually_eq_target := by
-    filter_upwards [eventually_not_le_half,
-      tendsto_projIcc_two_mul_sub_one.eventually hG.eventually_eq_target]
-      with t ht h s using (ite_eq_right ht).trans (h s)
+    filter_upwards [unitInterval.eventually_half_lt,
+      unitInterval.tendsto_projIcc_two_mul_sub_one_one.eventually hG.eventually_eq_target]
+      with t ht h s
+    rw [Path.Homotopy.hcomp_apply_projIcc, ite_eq_right ht.not_ge, h]
   eventually_eq_left := by
     filter_upwards [hF.eventually_eq_left, hG.eventually_eq_left] with s h h' t
-      using congrArg₂ (ite ((t : ℝ) ≤ 1 / 2)) (h _) (h' _)
+    rw [Path.Homotopy.hcomp_apply_projIcc, Path.trans_apply_projIcc, h, h']
   eventually_eq_right := by
     filter_upwards [hF.eventually_eq_right, hG.eventually_eq_right] with s h h' t
-      using congrArg₂ (ite ((t : ℝ) ≤ 1 / 2)) (h _) (h' _)
+    rw [Path.Homotopy.hcomp_apply_projIcc, Path.trans_apply_projIcc, h, h']
 
 /-- Running through one thin homotopy and then through another gives a thin homotopy. -/
 protected theorem trans (hF : IsThinHomotopy I F) {G : q.Homotopy r} (hG : IsThinHomotopy I G) :
     IsThinHomotopy I (F.trans G) where
-  isThinMap := ((hF.isThinMap.comp_contMDiff
-      (f := Prod.swap) (contMDiff_snd.prodMk contMDiff_fst)).ite_projIcc_snd
-    (hG.isThinMap.comp_contMDiff (f := Prod.swap) (contMDiff_snd.prodMk contMDiff_fst))
-    (hF.eventually_eq_right.mono fun _ h t ↦ (h t).trans (F.apply_one t).symm)
-    (hG.eventually_eq_left.mono fun _ h t ↦ (h t).trans (G.apply_zero t).symm)
-    fun t ↦ (F.apply_one t).trans (G.apply_zero t).symm).comp_contMDiff
-      (f := Prod.swap) (contMDiff_snd.prodMk contMDiff_fst)
+  isThinMap := by
+    have hswap : ContMDiff ((𝓡∂ 1).prod (𝓡∂ 1)) ((𝓡∂ 1).prod (𝓡∂ 1)) ∞
+        (Prod.swap : unitInterval × unitInterval → unitInterval × unitInterval) :=
+      contMDiff_snd.prodMk contMDiff_fst
+    rw [show ⇑(F.trans G) = _ from funext fun r ↦ F.trans_apply_projIcc G r.1 r.2]
+    exact ((hF.isThinMap.comp_contMDiff hswap).ite_projIcc_snd (hG.isThinMap.comp_contMDiff hswap)
+      (fun q ↦ ((continuous_snd.tendsto (q, 1)).eventually hF.eventually_eq_right).mono
+        fun r h ↦ (h r.1).trans (F.apply_one r.1).symm)
+      (fun q ↦ ((continuous_snd.tendsto (q, 0)).eventually hG.eventually_eq_left).mono
+        fun r h ↦ (h r.1).trans (G.apply_zero r.1).symm)
+      fun t ↦ (F.apply_one t).trans (G.apply_zero t).symm).comp_contMDiff hswap
   eventually_eq_source := by
     filter_upwards [hF.eventually_eq_source, hG.eventually_eq_source] with t h h' s
-      using (congrArg₂ (ite ((s : ℝ) ≤ 1 / 2)) (h _) (h' _)).trans (ite_self x)
+    rw [Path.Homotopy.trans_apply_projIcc, h, h', ite_self]
   eventually_eq_target := by
     filter_upwards [hF.eventually_eq_target, hG.eventually_eq_target] with t h h' s
-      using (congrArg₂ (ite ((s : ℝ) ≤ 1 / 2)) (h _) (h' _)).trans (ite_self y)
+    rw [Path.Homotopy.trans_apply_projIcc, h, h', ite_self]
   eventually_eq_left := by
-    filter_upwards [eventually_le_half, tendsto_projIcc_two_mul.eventually hF.eventually_eq_left]
-      with s hs h t using (ite_eq_left hs).trans (h t)
+    filter_upwards [unitInterval.eventually_lt_half,
+      unitInterval.tendsto_projIcc_two_mul_zero.eventually hF.eventually_eq_left] with s hs h t
+    rw [Path.Homotopy.trans_apply_projIcc, ite_eq_left hs.le, h]
   eventually_eq_right := by
-    filter_upwards [eventually_not_le_half,
-      tendsto_projIcc_two_mul_sub_one.eventually hG.eventually_eq_right]
-      with s hs h t using (ite_eq_right hs).trans (h t)
+    filter_upwards [unitInterval.eventually_half_lt,
+      unitInterval.tendsto_projIcc_two_mul_sub_one_one.eventually hG.eventually_eq_right]
+      with s hs h t
+    rw [Path.Homotopy.trans_apply_projIcc, ite_eq_right hs.not_ge, h]
 
 end IsThinHomotopy
 
@@ -257,57 +220,50 @@ namespace ThinHomotopic
 theorem homotopic (h : ThinHomotopic γ₀ γ₁) : γ₀.toPath.Homotopic γ₁.toPath :=
   ⟨h.choose⟩
 
-/-- **Paths along a common curve are thinly homotopic.** Let `γ₀ = δ ∘ φ` and `γ₁ = δ ∘ ψ` be paths
-running along a smooth curve `δ`. If near each end of the unit interval `δ` rests between the
-parameters `φ t` and `ψ t`, the paths are thinly homotopic, by moving the parameter from `φ` to `ψ`
-along straight lines. -/
-theorem of_comp {δ : ℝ → M} (hδ : ContMDiff 𝓘(ℝ) I ∞ δ) {φ ψ : unitInterval → ℝ}
+/-- **Paths along a common curve are thinly homotopic if the curve rests at the ends.** Let
+`γ₀ = δ ∘ φ` and `γ₁ = δ ∘ ψ` for smooth parameter maps `φ` and `ψ` and a curve `δ` which is smooth
+at all parameters between `φ t` and `ψ t`, for every time `t`. If for every `t` near `0` the curve
+`δ` is constantly `x` between `φ t` and `ψ t`, and for every `t` near `1` it is constantly `y`
+there, the paths are thinly homotopic, by moving the parameter from `φ` to `ψ` along straight
+lines. -/
+theorem of_comp {δ : ℝ → M} {φ ψ : unitInterval → ℝ}
+    (hδ : ∀ t, ∀ u ∈ uIcc (φ t) (ψ t), ContMDiffAt 𝓘(ℝ) I ∞ δ u)
     (hφ : ContMDiff (𝓡∂ 1) 𝓘(ℝ) ∞ φ) (hψ : ContMDiff (𝓡∂ 1) 𝓘(ℝ) ∞ ψ)
     (h₀ : ∀ t, γ₀.toPath t = δ (φ t)) (h₁ : ∀ t, γ₁.toPath t = δ (ψ t))
     (hx : ∀ᶠ t in 𝓝 0, ∀ u ∈ uIcc (φ t) (ψ t), δ u = x)
     (hy : ∀ᶠ t in 𝓝 1, ∀ u ∈ uIcc (φ t) (ψ t), δ u = y) : ThinHomotopic γ₀ γ₁ := by
-  let c : unitInterval → unitInterval := fun s ↦ collaredSmoothTransitionUnit s
-  let θ : unitInterval × unitInterval → ℝ := fun p ↦ φ p.2 + (c p.1 : ℝ) * (ψ p.2 - φ p.2)
-  have hc : ContMDiff (𝓡∂ 1) (𝓡∂ 1) ∞ c :=
-    (contMDiff_collaredSmoothTransitionUnit le_rfl).comp contMDiff_subtypeVal_Icc
-  have hθ : ContMDiff ((𝓡∂ 1).prod (𝓡∂ 1)) 𝓘(ℝ) ∞ θ := by
-    have hφ' : ContMDiff ((𝓡∂ 1).prod (𝓡∂ 1)) 𝓘(ℝ) ∞
-        fun p : unitInterval × unitInterval ↦ φ p.2 := hφ.comp contMDiff_snd
-    have hψ' : ContMDiff ((𝓡∂ 1).prod (𝓡∂ 1)) 𝓘(ℝ) ∞
-        fun p : unitInterval × unitInterval ↦ ψ p.2 := hψ.comp contMDiff_snd
-    have hc' : ContMDiff ((𝓡∂ 1).prod (𝓡∂ 1)) 𝓘(ℝ) ∞
-        fun p : unitInterval × unitInterval ↦ (c p.1 : ℝ) :=
-      contMDiff_subtypeVal_Icc.comp (hc.comp contMDiff_fst)
-    exact hφ'.add (hc'.mul (hψ'.sub hφ'))
+  let c := collaredSmoothTransitionMap (n := ∞) le_rfl
+  let θ : unitInterval × unitInterval → ℝ := fun p ↦ AffineMap.lineMap (φ p.2) (ψ p.2) (c p.1 : ℝ)
+  have hθ : ContMDiff ((𝓡∂ 1).prod (𝓡∂ 1)) 𝓘(ℝ) ∞ θ :=
+    (hφ.comp contMDiff_snd).lineMap (hψ.comp contMDiff_snd)
+      (contMDiff_subtypeVal_Icc.comp (c.contMDiff.comp contMDiff_fst))
   have hmem (s t : unitInterval) : θ (s, t) ∈ uIcc (φ t) (ψ t) := by
-    rw [← segment_eq_uIcc, segment_eq_image']
-    exact ⟨c s, (c s).property, rfl⟩
-  have hθ₀ {s : unitInterval} (hs : (s : ℝ) ≤ 1 / 4) (t : unitInterval) :
-      δ (θ (s, t)) = γ₀.toPath t := by
-    simp only [θ, c, collaredSmoothTransitionUnit_eq_zero_of_le hs, Icc.coe_zero, zero_mul,
-      add_zero, h₀]
-  have hθ₁ {s : unitInterval} (hs : 3 / 4 ≤ (s : ℝ)) (t : unitInterval) :
-      δ (θ (s, t)) = γ₁.toPath t := by
-    simp only [θ, c, collaredSmoothTransitionUnit_eq_one_of_ge hs, Icc.coe_one, one_mul,
-      add_sub_cancel, h₁]
+    rw [← segment_eq_uIcc]
+    exact lineMap_mem_segment ℝ _ _ (c s).property
+  have hthin : IsThinMap ((𝓡∂ 1).prod (𝓡∂ 1)) I (δ ∘ θ) :=
+    isThinMap_iff_forall_isThinMapAt.2 fun p ↦
+      ((hδ _ _ (hmem p.1 p.2)).isThinMapAt_of_finrank_le_one
+        (Module.finrank_self ℝ).le).comp_contMDiffAt (hθ p)
+  have hθ₀ {s : unitInterval} (hs : c s = 0) (t : unitInterval) : δ (θ (s, t)) = γ₀.toPath t := by
+    simp only [θ, hs, Icc.coe_zero, AffineMap.lineMap_apply_zero, h₀]
+  have hθ₁ {s : unitInterval} (hs : c s = 1) (t : unitInterval) : δ (θ (s, t)) = γ₁.toPath t := by
+    simp only [θ, hs, Icc.coe_one, AffineMap.lineMap_apply_one, h₁]
   let F : γ₀.toPath.Homotopy γ₁.toPath :=
     { toFun := δ ∘ θ
-      continuous_toFun := hδ.continuous.comp hθ.continuous
-      map_zero_left := hθ₀ (by norm_num)
-      map_one_left := hθ₁ (by norm_num)
+      continuous_toFun := hthin.contMDiff.continuous
+      map_zero_left := hθ₀ (collaredSmoothTransitionMap_zero le_rfl)
+      map_one_left := hθ₁ (collaredSmoothTransitionMap_one le_rfl)
       prop' := by
         rintro s t (rfl | rfl)
         · exact (hx.self_of_nhds _ (hmem s 0)).trans γ₀.toPath.source.symm
         · exact (hy.self_of_nhds _ (hmem s 1)).trans γ₀.toPath.target.symm }
-  refine ⟨F, ?_, hx.mono fun t ht s ↦ ht _ (hmem s t), hy.mono fun t ht s ↦ ht _ (hmem s t), ?_, ?_⟩
-  · exact (hδ.isThinMap_of_finrank_le_one (Module.finrank_self ℝ).le).comp_contMDiff hθ
-  · filter_upwards [continuous_subtypeVal.continuousAt.eventually_lt_const
-      (show ((0 : unitInterval) : ℝ) < 1 / 4 by norm_num)] with s hs using hθ₀ hs.le
-  · filter_upwards [continuous_subtypeVal.continuousAt.eventually_const_lt
-      (show 3 / 4 < ((1 : unitInterval) : ℝ) by norm_num)] with s hs using hθ₁ hs.le
+  exact ⟨F, hthin, hx.mono fun t ht s ↦ ht _ (hmem s t), hy.mono fun t ht s ↦ ht _ (hmem s t),
+    (collaredSmoothTransitionMap_eventually_eq_zero le_rfl).mono fun _ hs ↦ hθ₀ hs,
+    (collaredSmoothTransitionMap_eventually_eq_one le_rfl).mono fun _ hs ↦ hθ₁ hs⟩
 
-/-- Two paths which run along the extension of the same path `η` to the real line, from parameters
-at most `0` to parameters at least `1`, are thinly homotopic. -/
+/-- Two paths which run along the extension of the same path `η` to the real line, with smooth
+parameter maps leading from parameters at most `0` to parameters at least `1`, are thinly
+homotopic. -/
 theorem of_extend (η : SittingPath I x y) {φ ψ : unitInterval → ℝ}
     (hφ : ContMDiff (𝓡∂ 1) 𝓘(ℝ) ∞ φ) (hψ : ContMDiff (𝓡∂ 1) 𝓘(ℝ) ∞ ψ)
     (h₀ : ∀ t, γ₀.toPath t = η.toPath.extend (φ t))
@@ -315,7 +271,7 @@ theorem of_extend (η : SittingPath I x y) {φ ψ : unitInterval → ℝ}
     (hφ₀ : φ 0 ≤ 0) (hψ₀ : ψ 0 ≤ 0) (hφ₁ : 1 ≤ φ 1) (hψ₁ : 1 ≤ ψ 1) : ThinHomotopic γ₀ γ₁ := by
   obtain ⟨ε, hε, hx⟩ := η.exists_extend_eq_source
   obtain ⟨ε', hε', hy⟩ := η.exists_extend_eq_target
-  refine of_comp η.contMDiff_extend hφ hψ h₀ h₁ ?_ ?_
+  refine of_comp (fun _ _ _ ↦ η.contMDiff_extend _) hφ hψ h₀ h₁ ?_ ?_
   · filter_upwards [hφ.continuous.continuousAt.eventually_lt_const (hφ₀.trans_lt hε),
       hψ.continuous.continuousAt.eventually_lt_const (hψ₀.trans_lt hε)] with t ht ht' u hu
     exact hx u (hu.2.trans_lt (max_lt ht ht'))
@@ -334,17 +290,22 @@ theorem reparam (γ : SittingPath I x y) (φ : unitInterval → unitInterval)
     (hφ : ContMDiff (𝓡∂ 1) (𝓡∂ 1) ∞ φ) (h₀ : φ 0 = 0) (h₁ : φ 1 = 1) :
     ThinHomotopic (γ.reparam φ hφ h₀ h₁) γ :=
   of_extend γ (contMDiff_subtypeVal_Icc.comp hφ) contMDiff_subtypeVal_Icc
-    (fun t ↦ (γ.toPath.extend_extends' (φ t)).symm) (fun t ↦ (γ.toPath.extend_extends' t).symm)
+    (fun t ↦ by
+      rw [reparam_toPath, Path.coe_reparam]
+      exact (γ.toPath.extend_extends' (φ t)).symm)
+    (fun t ↦ (γ.toPath.extend_extends' t).symm)
     (by simp [h₀]) (by simp) (by simp [h₁]) (by simp)
 
 /-- A path is thinly homotopic to its reparametrization by the smooth step used in
-`TauCeti.SittingPath.ofPath`. -/
-theorem ofPath (γ : SittingPath I x y) : ThinHomotopic (ofPath γ.toPath γ.contMDiff) γ :=
-  reparam γ _ (ContMDiffMap.contMDiff _) _ _
+`Path.toSittingPath`. -/
+theorem toSittingPath (γ : SittingPath I x y) :
+    ThinHomotopic (γ.toPath.toSittingPath γ.contMDiff) γ := by
+  rw [toSittingPath_eq_reparam]
+  exact reparam γ _ _ _ _
 
 @[refl]
 protected theorem refl (γ : SittingPath I x y) : ThinHomotopic γ γ :=
-  reparam γ id contMDiff_id rfl rfl
+  ⟨.refl γ.toPath, .refl γ⟩
 
 @[symm]
 protected theorem symm (h : ThinHomotopic γ₀ γ₁) : ThinHomotopic γ₁ γ₀ :=
@@ -361,59 +322,47 @@ theorem equivalence : Equivalence (ThinHomotopic : SittingPath I x y → Sitting
   ⟨.refl, .symm, .trans⟩
 
 /-- Reversals of thinly homotopic paths are thinly homotopic. -/
-theorem symm₂ (h : ThinHomotopic γ₀ γ₁) : ThinHomotopic γ₀.symm γ₁.symm :=
-  h.elim fun F hF ↦ ⟨F.symm₂, hF.symm₂⟩
+theorem symm₂ (h : ThinHomotopic γ₀ γ₁) : ThinHomotopic γ₀.symm γ₁.symm := by
+  rw [thinHomotopic_iff, symm_toPath, symm_toPath]
+  exact h.elim fun F hF ↦ ⟨F.symm₂, hF.symm₂⟩
 
 /-- Concatenations of thinly homotopic paths are thinly homotopic. -/
 theorem hcomp (h : ThinHomotopic γ₀ γ₁) {γ₀' γ₁' : SittingPath I y z}
-    (h' : ThinHomotopic γ₀' γ₁') : ThinHomotopic (γ₀.trans γ₀') (γ₁.trans γ₁') :=
-  h.elim fun F hF ↦ h'.elim fun G hG ↦ ⟨F.hcomp G, hF.hcomp hG⟩
+    (h' : ThinHomotopic γ₀' γ₁') : ThinHomotopic (γ₀.trans γ₀') (γ₁.trans γ₁') := by
+  rw [thinHomotopic_iff, trans_toPath, trans_toPath]
+  exact h.elim fun F hF ↦ h'.elim fun G hG ↦ ⟨F.hcomp G, hF.hcomp hG⟩
 
 /-! ### The groupoid laws up to thin homotopy -/
 
-private theorem toPath_trans_apply_of_le (γ : SittingPath I x y) (η : SittingPath I y z)
-    {t : unitInterval} (ht : (t : ℝ) ≤ 1 / 2) :
-    (γ.trans η).toPath t = γ.toPath.extend (2 * t) := by
-  rw [trans_toPath, ← Path.extend_extends', Path.extend_trans_of_le_half _ _ ht]
-
-private theorem toPath_trans_apply_of_ge (γ : SittingPath I x y) (η : SittingPath I y z)
-    {t : unitInterval} (ht : 1 / 2 ≤ (t : ℝ)) :
-    (γ.trans η).toPath t = η.toPath.extend (2 * t - 1) := by
-  rw [trans_toPath, ← Path.extend_extends', Path.extend_trans_of_half_le _ _ ht]
-
-private theorem contMDiff_comp_val {a : ℝ → ℝ} (ha : ContDiff ℝ ∞ a) :
-    ContMDiff (𝓡∂ 1) 𝓘(ℝ) ∞ fun t : unitInterval ↦ a t :=
-  ha.contMDiff.comp contMDiff_subtypeVal_Icc
-
 /-- Concatenation with a constant path on the left does not change the thin homotopy class. -/
 theorem refl_trans (γ : SittingPath I x y) : ThinHomotopic ((SittingPath.refl I x).trans γ) γ := by
-  refine of_extend γ (contMDiff_comp_val (a := fun t ↦ 2 * t - 1) (by fun_prop))
+  refine of_extend γ (ContDiff.contMDiff_comp_subtypeVal_Icc (f := fun t ↦ 2 * t - 1) (by fun_prop))
     contMDiff_subtypeVal_Icc (fun t ↦ ?_) (fun t ↦ (γ.toPath.extend_extends' t).symm)
     (by simp) (by simp) (by norm_num) (by simp)
   rcases le_total (t : ℝ) (1 / 2) with ht | ht
-  · rw [toPath_trans_apply_of_le _ _ ht, refl_toPath, Path.refl_extend, ContinuousMap.const_apply,
-      Path.extend_of_le_zero _ (by linarith)]
-  · rw [toPath_trans_apply_of_ge _ _ ht]
+  · rw [trans_toPath_apply_of_le_half _ _ ht, refl_toPath, Path.refl_extend,
+      ContinuousMap.const_apply, Path.extend_of_le_zero _ (by linarith)]
+  · rw [trans_toPath_apply_of_half_le _ _ ht]
 
 /-- Concatenation with a constant path on the right does not change the thin homotopy class. -/
 theorem trans_refl (γ : SittingPath I x y) : ThinHomotopic (γ.trans (SittingPath.refl I y)) γ := by
-  refine of_extend γ (contMDiff_comp_val (a := fun t ↦ 2 * t) (by fun_prop))
+  refine of_extend γ (ContDiff.contMDiff_comp_subtypeVal_Icc (f := fun t ↦ 2 * t) (by fun_prop))
     contMDiff_subtypeVal_Icc (fun t ↦ ?_) (fun t ↦ (γ.toPath.extend_extends' t).symm)
     (by simp) (by simp) (by norm_num) (by simp)
   rcases le_total (t : ℝ) (1 / 2) with ht | ht
-  · rw [toPath_trans_apply_of_le _ _ ht]
-  · rw [toPath_trans_apply_of_ge _ _ ht, refl_toPath, Path.refl_extend, ContinuousMap.const_apply,
-      Path.extend_of_one_le _ (by linarith)]
+  · rw [trans_toPath_apply_of_le_half _ _ ht]
+  · rw [trans_toPath_apply_of_half_le _ _ ht, refl_toPath, Path.refl_extend,
+      ContinuousMap.const_apply, Path.extend_of_one_le _ (by linarith)]
 
 /-- A path followed by its reversal is thinly homotopic to the constant path. -/
 theorem trans_symm (γ : SittingPath I x y) :
     ThinHomotopic (γ.trans γ.symm) (SittingPath.refl I x) := by
   -- After flattening `γ` by the smooth step, both paths run along `γ`, the second one with
   -- constant parameter `0`.
-  refine ((ofPath γ).symm.hcomp (ofPath γ).symm.symm₂).trans ?_
+  refine ((toSittingPath γ).symm.hcomp (toSittingPath γ).symm.symm₂).trans ?_
   have hs := contDiff_collaredSmoothTransition (n := ∞) le_rfl
-  have hφ := contMDiff_comp_val
-    (a := fun t ↦ collaredSmoothTransition (2 * t) * collaredSmoothTransition (2 - 2 * t))
+  have hφ := ContDiff.contMDiff_comp_subtypeVal_Icc (a := 0) (b := 1)
+    (f := fun t ↦ collaredSmoothTransition (2 * t) * collaredSmoothTransition (2 - 2 * t))
     (by fun_prop)
   obtain ⟨ε, hε, hx⟩ := γ.exists_extend_eq_source
   have hrest {t₀ : unitInterval}
@@ -423,13 +372,14 @@ theorem trans_symm (γ : SittingPath I x y) :
           γ.toPath.extend u = x := by
     filter_upwards [hφ.continuous.continuousAt.eventually_lt_const (h.trans_lt hε)] with t ht u hu
     exact hx u (hu.2.trans_lt (max_lt ht hε))
-  refine of_comp γ.contMDiff_extend hφ (contMDiff_const (c := (0 : ℝ))) (fun t ↦ ?_)
+  refine of_comp (fun _ _ _ ↦ γ.contMDiff_extend _) hφ (contMDiff_const (c := (0 : ℝ))) (fun t ↦ ?_)
     (fun t ↦ by simp) (hrest (t₀ := 0) (by norm_num [collaredSmoothTransition_eq_zero_of_le]))
     (hrest (t₀ := 1) (by norm_num [collaredSmoothTransition_eq_zero_of_le]))
   rcases le_total (t : ℝ) (1 / 2) with ht | ht
-  · rw [toPath_trans_apply_of_le _ _ ht, extend_ofPath,
+  · rw [trans_toPath_apply_of_le_half _ _ ht, Path.extend_toSittingPath,
       collaredSmoothTransition_eq_one_of_ge (t := 2 - 2 * (t : ℝ)) (by linarith), mul_one]
-  · rw [toPath_trans_apply_of_ge _ _ ht, symm_toPath, Path.extend_symm_apply, extend_ofPath,
+  · rw [trans_toPath_apply_of_half_le _ _ ht, symm_toPath, Path.extend_symm_apply,
+      Path.extend_toSittingPath,
       collaredSmoothTransition_eq_one_of_ge (t := 2 * (t : ℝ)) (by linarith), one_mul]
     ring_nf
 
@@ -438,45 +388,85 @@ theorem symm_trans (γ : SittingPath I x y) :
     ThinHomotopic (γ.symm.trans γ) (SittingPath.refl I y) := by
   simpa only [symm_symm] using trans_symm γ.symm
 
+section Assoc
+
+/-! The two ways of concatenating three paths run through them in time intervals of different
+lengths. The following three lemmas compare the concatenation `(p'.trans q').trans r'` at a time `t`
+with `p.trans (q.trans r)` at a time `u`, when both are running through the first, the second or the
+third path. -/
+
+variable {w : M} (p p' : Path x y) (q q' : Path y z) (r r' : Path z w) {t u : ℝ}
+
+private theorem extend_trans_trans_first (ht : t ≤ 1 / 4) (hu : u ≤ 1 / 2)
+    (h : p'.extend (2 * (2 * t)) = p.extend (2 * u)) :
+    ((p'.trans q').trans r').extend t = (p.trans (q.trans r)).extend u := by
+  rw [Path.extend_trans_of_le_half (p'.trans q') r' (by linarith),
+    Path.extend_trans_of_le_half p' q' (by linarith),
+    Path.extend_trans_of_le_half p (q.trans r) hu, h]
+
+private theorem extend_trans_trans_second (ht : 1 / 4 ≤ t) (ht' : t ≤ 1 / 2) (hu : 1 / 2 ≤ u)
+    (hu' : u ≤ 3 / 4) (h : q'.extend (2 * (2 * t) - 1) = q.extend (2 * (2 * u - 1))) :
+    ((p'.trans q').trans r').extend t = (p.trans (q.trans r)).extend u := by
+  rw [Path.extend_trans_of_le_half (p'.trans q') r' ht',
+    Path.extend_trans_of_half_le p' q' (by linarith),
+    Path.extend_trans_of_half_le p (q.trans r) hu,
+    Path.extend_trans_of_le_half q r (by linarith), h]
+
+private theorem extend_trans_trans_third (ht : 1 / 2 ≤ t) (hu : 3 / 4 ≤ u)
+    (h : r'.extend (2 * t - 1) = r.extend (2 * (2 * u - 1) - 1)) :
+    ((p'.trans q').trans r').extend t = (p.trans (q.trans r)).extend u := by
+  rw [Path.extend_trans_of_half_le (p'.trans q') r' ht,
+    Path.extend_trans_of_half_le p (q.trans r) (by linarith),
+    Path.extend_trans_of_half_le q r (by linarith), h]
+
+end Assoc
+
 /-- Concatenation of paths is associative up to thin homotopy. -/
 theorem trans_assoc {w : M} (γ : SittingPath I x y) (η : SittingPath I y z)
     (ζ : SittingPath I z w) :
     ThinHomotopic ((γ.trans η).trans ζ) (γ.trans (η.trans ζ)) := by
   -- After flattening the three paths by the smooth step, the left-hand side runs along the
   -- right-hand side, whose three pieces have lengths `1 / 2`, `1 / 4` and `1 / 4`.
-  refine (((ofPath γ).symm.hcomp (ofPath η).symm).hcomp (ofPath ζ).symm).trans ?_
+  refine (((toSittingPath γ).symm.hcomp (toSittingPath η).symm).hcomp
+    (toSittingPath ζ).symm).trans ?_
   have hs := contDiff_collaredSmoothTransition (n := ∞) le_rfl
-  refine of_extend (γ.trans (η.trans ζ)) (contMDiff_comp_val
-      (a := fun t ↦ collaredSmoothTransition (4 * t) / 2 +
+  refine of_extend (γ.trans (η.trans ζ)) (ContDiff.contMDiff_comp_subtypeVal_Icc
+      (f := fun t ↦ collaredSmoothTransition (4 * t) / 2 +
         collaredSmoothTransition (4 * t - 1) / 4 + collaredSmoothTransition (2 * t - 1) / 4)
       (by fun_prop))
     contMDiff_subtypeVal_Icc (fun t ↦ ?_) (fun t ↦ (Path.extend_extends' _ t).symm)
     (by norm_num [collaredSmoothTransition_eq_zero_of_le]) (by simp)
     (by norm_num [collaredSmoothTransition_eq_one_of_ge]) (by simp)
+  have h₁ := collaredSmoothTransition_mem (4 * (t : ℝ))
+  have h₂ := collaredSmoothTransition_mem (4 * (t : ℝ) - 1)
+  have h₃ := collaredSmoothTransition_mem (2 * (t : ℝ) - 1)
+  rw [← Path.extend_extends']
+  simp only [trans_toPath]
   rcases le_total (t : ℝ) (1 / 2) with ht | ht
-  · rw [toPath_trans_apply_of_le _ _ ht, trans_toPath, trans_toPath, trans_toPath,
-      collaredSmoothTransition_eq_zero_of_le (t := 2 * (t : ℝ) - 1) (by linarith)]
-    have h := collaredSmoothTransition_mem (4 * (t : ℝ) - 1)
+  · have h₃' := collaredSmoothTransition_eq_zero_of_le (t := 2 * (t : ℝ) - 1) (by linarith)
     rcases le_total (t : ℝ) (1 / 4) with ht' | ht'
-    · rw [Path.extend_trans_of_le_half _ _ (by linarith), extend_ofPath,
-        collaredSmoothTransition_eq_zero_of_le (t := 4 * (t : ℝ) - 1) (by linarith),
-        Path.extend_trans_of_le_half _ _ (by
-          linarith [(collaredSmoothTransition_mem (4 * (t : ℝ))).2])]
+    · have h₂' := collaredSmoothTransition_eq_zero_of_le (t := 4 * (t : ℝ) - 1) (by linarith)
+      refine extend_trans_trans_first _ _ _ _ _ _ ht' (by linarith [h₁.2]) ?_
+      rw [Path.extend_toSittingPath, h₂', h₃']
       ring_nf
-    · rw [Path.extend_trans_of_half_le _ _ (by linarith), extend_ofPath,
-        collaredSmoothTransition_eq_one_of_ge (t := 4 * (t : ℝ)) (by linarith),
-        Path.extend_trans_of_half_le _ _ (by linarith [h.1]),
-        Path.extend_trans_of_le_half _ _ (by linarith [h.2])]
+    · have h₁' := collaredSmoothTransition_eq_one_of_ge (t := 4 * (t : ℝ)) (by linarith)
+      refine extend_trans_trans_second _ _ _ _ _ _ ht' ht (by linarith [h₂.1])
+        (by linarith [h₂.2]) ?_
+      rw [Path.extend_toSittingPath, h₁', h₃']
       ring_nf
-  · have h := (collaredSmoothTransition_mem (2 * (t : ℝ) - 1)).1
-    rw [toPath_trans_apply_of_ge _ _ ht, extend_ofPath, trans_toPath, trans_toPath,
-      collaredSmoothTransition_eq_one_of_ge (t := 4 * (t : ℝ)) (by linarith),
-      collaredSmoothTransition_eq_one_of_ge (t := 4 * (t : ℝ) - 1) (by linarith),
-      Path.extend_trans_of_half_le _ _ (by linarith),
-      Path.extend_trans_of_half_le _ _ (by linarith)]
+  · have h₁' := collaredSmoothTransition_eq_one_of_ge (t := 4 * (t : ℝ)) (by linarith)
+    have h₂' := collaredSmoothTransition_eq_one_of_ge (t := 4 * (t : ℝ) - 1) (by linarith)
+    refine extend_trans_trans_third _ _ _ _ _ _ ht (by linarith [h₃.1]) ?_
+    rw [Path.extend_toSittingPath, h₁', h₂']
     ring_nf
 
 end ThinHomotopic
+
+variable (I) in
+/-- Thin homotopy as a setoid on the paths with sitting instants from `x` to `y`. -/
+@[expose, instance_reducible]
+def thinSetoid (x y : M) : Setoid (SittingPath I x y) :=
+  ⟨ThinHomotopic, ThinHomotopic.equivalence I x y⟩
 
 /-- **Thin homotopies need not rest near the boundary.** Two paths with sitting instants are thinly
 homotopic as soon as they are joined by a smooth homotopy with fixed ends whose differential has
@@ -486,29 +476,34 @@ theorem thinHomotopic_iff_exists_isThinMap : ThinHomotopic γ₀ γ₁ ↔
   refine ⟨fun ⟨F, hF⟩ ↦ ⟨F, hF.isThinMap⟩, fun ⟨F, hF⟩ ↦ ?_⟩
   -- Running through both parameters of `F` along the smooth step makes `F` rest near the boundary.
   -- It then joins the reparametrizations of `γ₀` and `γ₁` by the smooth step.
-  refine (ThinHomotopic.ofPath γ₀).symm.trans (.trans ?_ (.ofPath γ₁))
   let β : C^∞⟮𝓡∂ 1, unitInterval; 𝓡∂ 1, unitInterval⟯ := collaredSmoothTransitionMap le_rfl
   have hβ₀ : ∀ᶠ t in 𝓝 0, β t = 0 := collaredSmoothTransitionMap_eventually_eq_zero le_rfl
   have hβ₁ : ∀ᶠ t in 𝓝 1, β t = 1 := collaredSmoothTransitionMap_eventually_eq_one le_rfl
-  let G : (ofPath γ₀.toPath γ₀.contMDiff).toPath.Homotopy (ofPath γ₁.toPath γ₁.contMDiff).toPath :=
-    { toFun := fun p ↦ F (β p.1, β p.2)
-      continuous_toFun := by fun_prop
-      map_zero_left := fun t ↦ (congrArg (fun s ↦ F (s, β t)) hβ₀.self_of_nhds).trans
-        (F.apply_zero _)
-      map_one_left := fun t ↦ (congrArg (fun s ↦ F (s, β t)) hβ₁.self_of_nhds).trans
-        (F.apply_one _)
-      prop' := by
-        rintro s t (rfl | rfl)
-        · exact ((congrArg (fun t ↦ F (β s, t)) hβ₀.self_of_nhds).trans (F.source _)).trans
-            (Path.source _).symm
-        · exact ((congrArg (fun t ↦ F (β s, t)) hβ₁.self_of_nhds).trans (F.target _)).trans
-            (Path.target _).symm }
-  exact ⟨G, hF.comp_contMDiff ((β.contMDiff.comp contMDiff_fst).prodMk
-      (β.contMDiff.comp contMDiff_snd)),
-    hβ₀.mono fun t ht s ↦ (congrArg (fun t ↦ F (β s, t)) ht).trans (F.source _),
-    hβ₁.mono fun t ht s ↦ (congrArg (fun t ↦ F (β s, t)) ht).trans (F.target _),
-    hβ₀.mono fun s hs t ↦ (congrArg (fun s ↦ F (s, β t)) hs).trans (F.apply_zero _),
-    hβ₁.mono fun s hs t ↦ (congrArg (fun s ↦ F (s, β t)) hs).trans (F.apply_one _)⟩
+  have h₀ : β 0 = 0 := hβ₀.self_of_nhds
+  have h₁ : β 1 = 1 := hβ₁.self_of_nhds
+  refine (ThinHomotopic.reparam γ₀ β β.contMDiff h₀ h₁).symm.trans
+    (.trans ?_ (.reparam γ₁ β β.contMDiff h₀ h₁))
+  rw [thinHomotopic_iff, reparam_toPath, reparam_toPath]
+  have hmaps : ({0, 1} : Set unitInterval) ⊆ β ⁻¹' {0, 1} := by
+    rintro t (rfl | rfl)
+    exacts [Or.inl h₀, Or.inr h₁]
+  let K := (ContinuousMap.HomotopyRel.precomp F ⟨β, β.contMDiff.continuous⟩).mono hmaps
+  let G : (γ₀.toPath.reparam β β.contMDiff.continuous h₀ h₁).Homotopy
+      (γ₁.toPath.reparam β β.contMDiff.continuous h₀ h₁) :=
+    ContinuousMap.HomotopyWith.reparamTime K β β.contMDiff.continuous h₀ h₁
+  have hG (s t : unitInterval) : G (s, t) = F (β s, β t) :=
+    (ContinuousMap.HomotopyWith.reparamTime_apply K _ h₀ h₁ (s, t)).trans <|
+      (ContinuousMap.HomotopyRel.mono_apply _ hmaps _).trans <|
+        ContinuousMap.HomotopyRel.precomp_apply F _ _
+  refine ⟨G, ?_, hβ₀.mono fun t ht s ↦ ?_, hβ₁.mono fun t ht s ↦ ?_, hβ₀.mono fun s hs t ↦ ?_,
+    hβ₁.mono fun s hs t ↦ ?_⟩
+  · rw [show ⇑G = fun p ↦ F (β p.1, β p.2) from funext fun p ↦ hG p.1 p.2]
+    exact hF.comp_contMDiff (f := fun p : unitInterval × unitInterval ↦ (β p.1, β p.2))
+      ((β.contMDiff.comp contMDiff_fst).prodMk (β.contMDiff.comp contMDiff_snd))
+  · rw [hG, ht, F.source]
+  · rw [hG, ht, F.target]
+  · simp [hG, hs]
+  · simp [hG, hs]
 
 end SittingPath
 

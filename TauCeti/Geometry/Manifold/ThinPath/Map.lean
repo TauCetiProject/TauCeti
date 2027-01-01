@@ -82,9 +82,9 @@ theorem isThinMap_iff :
   ⟨fun h ↦ ⟨fun x ↦ (h x).contMDiffAt, fun x ↦ (h x).rank_mfderiv_le_one⟩,
     fun h x ↦ ⟨h.1 x, h.2 x⟩⟩
 
-/-- Where the image of the differential is finite-dimensional, as it is when the source or the
-target is, a smooth map is thin exactly when the natural number `TauCeti.mfderivRank` is at most
-one. -/
+/-- Let the image of the differential of `f` at `x` be finite-dimensional, as it is when the source
+or the target is. Then `f` is thin at `x` exactly when it is smooth at `x` and the natural number
+`TauCeti.mfderivRank` is at most one at `x`. -/
 theorem isThinMapAt_iff_mfderivRank_le_one
     [FiniteDimensional 𝕜 (LinearMap.range (mfderiv I J f x).toLinearMap)] :
     IsThinMapAt I J f x ↔ ContMDiffAt I J ∞ f x ∧ mfderivRank I J f x ≤ 1 := by
@@ -107,7 +107,7 @@ theorem IsThinMapAt.congr_of_eventuallyEq (hf : IsThinMapAt I J f x) (h : g =ᶠ
   rw [h.mfderiv_eq, ContinuousLinearMap.toLinearMap_comp]
   exact (LinearMap.rank_comp_le_right _ _).trans hf.rank_mfderiv_le_one
 
-/-- A smooth map from a manifold of dimension at most one is thin. -/
+/-- A map from a manifold of dimension at most one is thin at every point where it is smooth. -/
 theorem _root_.ContMDiffAt.isThinMapAt_of_finrank_le_one [FiniteDimensional 𝕜 E]
     (hf : ContMDiffAt I J ∞ f x) (hE : finrank 𝕜 E ≤ 1) : IsThinMapAt I J f x :=
   isThinMapAt_iff_mfderivRank_le_one.2 ⟨hf, mfderivRank_le_finrank_source.trans hE⟩
@@ -117,7 +117,7 @@ theorem _root_.ContMDiff.isThinMap_of_finrank_le_one [FiniteDimensional 𝕜 E]
     (hf : ContMDiff I J ∞ f) (hE : finrank 𝕜 E ≤ 1) : IsThinMap I J f := fun x ↦
   (hf x).isThinMapAt_of_finrank_le_one hE
 
-/-- Precomposing a thin map with a smooth map gives a thin map. -/
+/-- If `f` is smooth at `x` and `g` is thin at `f x`, then `g ∘ f` is thin at `x`. -/
 theorem IsThinMapAt.comp_contMDiffAt {g : N → P} (hg : IsThinMapAt J K g (f x))
     (hf : ContMDiffAt I J ∞ f x) : IsThinMapAt I K (g ∘ f) x := by
   refine ⟨hg.contMDiffAt.comp x hf, ?_⟩

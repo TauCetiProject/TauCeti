@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Geometry.Manifold.Instances.Icc
 public import TauCeti.Geometry.Manifold.Instances.Icc.CollaredSmoothTransition
-import TauCeti.Geometry.Manifold.ThinPath.Map
+import TauCeti.Geometry.Manifold.ThinPath.Concat
+import TauCeti.Topology.Homotopy.ConcatProjIcc
+import TauCeti.Topology.UnitInterval.Half
 import TauCeti.Topology.UnitInterval.ProjIcc
 
 /-!
@@ -16,11 +17,12 @@ import TauCeti.Topology.UnitInterval.ProjIcc
 A *smooth path with sitting instants* in a manifold `M` is a path which is smooth on the closed unit
 interval and constant near both of its ends (`TauCeti.SittingPath I x y`). The sitting instants make
 such paths composable: Mathlib's concatenation `Path.trans`, which runs through each path at double
-speed, is again smooth, because it rests at the junction point. In the same way the extension
-`Path.extend` to the real line is smooth (`TauCeti.SittingPath.contMDiff_extend`).
+speed, is again smooth, because it rests at the junction point (`ContMDiff.path_trans`). In the same
+way the extension `Path.extend` to the real line is smooth
+(`TauCeti.SittingPath.contMDiff_extend`).
 
 Every smooth path becomes a path with sitting instants after reparametrization by the smooth step
-`TauCeti.collaredSmoothTransitionMap` (`TauCeti.SittingPath.ofPath`).
+`TauCeti.collaredSmoothTransitionMap` (`Path.toSittingPath`).
 
 ## Main definitions
 
@@ -28,7 +30,7 @@ Every smooth path becomes a path with sitting instants after reparametrization b
 * `TauCeti.SittingPath.refl`, `TauCeti.SittingPath.symm`, `TauCeti.SittingPath.trans`,
   `TauCeti.SittingPath.reparam`: constant paths, reversal, concatenation and reparametrization, with
   Mathlib's underlying paths.
-* `TauCeti.SittingPath.ofPath`: the path with sitting instants obtained from a smooth path.
+* `Path.toSittingPath`: the path with sitting instants obtained from a smooth path.
 
 ## References
 
@@ -88,13 +90,13 @@ theorem eventually_eq_target (γ : SittingPath I x y) :
 positive time. -/
 theorem exists_extend_eq_source (γ : SittingPath I x y) :
     ∃ ε > 0, ∀ u < ε, γ.toPath.extend u = x :=
-  unitInterval.exists_forall_lt_projIcc γ.eventually_eq_source
+  γ.eventually_eq_source.exists_forall_lt_projIcc
 
 /-- The extension of a path with sitting instants to the real line rests at the target from some
 time before `1` on. -/
 theorem exists_extend_eq_target (γ : SittingPath I x y) :
     ∃ ε > 0, ∀ u, 1 - ε < u → γ.toPath.extend u = y :=
-  unitInterval.exists_forall_gt_projIcc γ.eventually_eq_target
+  γ.eventually_eq_target.exists_forall_gt_projIcc
 
 /-- The extension of a path with sitting instants to the real line is smooth. -/
 theorem contMDiff_extend (γ : SittingPath I x y) : ContMDiff 𝓘(ℝ) I ∞ γ.toPath.extend := by
@@ -113,15 +115,18 @@ theorem contMDiff_extend (γ : SittingPath I x y) : ContMDiff 𝓘(ℝ) I ∞ γ
 
 variable (I) in
 /-- The constant path. -/
-@[expose, simps toPath]
 def refl (x : M) : SittingPath I x x where
   toPath := Path.refl x
   contMDiff_toFun := contMDiff_const
   eventually_toFun_eq_source := .of_forall fun _ ↦ rfl
   eventually_toFun_eq_target := .of_forall fun _ ↦ rfl
 
+/-- The path underlying a constant path with sitting instants is Mathlib's constant path. -/
+@[simp]
+theorem refl_toPath (x : M) : (SittingPath.refl I x).toPath = Path.refl x :=
+  (rfl)
+
 /-- The reversal of a path with sitting instants. -/
-@[expose, simps toPath]
 def symm (γ : SittingPath I x y) : SittingPath I y x where
   toPath := γ.toPath.symm
   contMDiff_toFun := γ.contMDiff.comp unitInterval.contMDiff_symm
@@ -132,54 +137,52 @@ def symm (γ : SittingPath I x y) : SittingPath I y x where
     (unitInterval.continuous_symm.tendsto' 1 0 unitInterval.symm_one).eventually
       γ.eventually_eq_source
 
+/-- The path underlying a reversal is Mathlib's reversed path. -/
+@[simp]
+theorem symm_toPath (γ : SittingPath I x y) : γ.symm.toPath = γ.toPath.symm :=
+  (rfl)
+
 @[simp]
 theorem symm_symm (γ : SittingPath I x y) : γ.symm.symm = γ :=
-  toPath_injective (Path.symm_symm γ.toPath)
-
-/-- The concatenation of two paths with sitting instants, running through the first and then through
-the second, is smooth. -/
-theorem contMDiff_trans (γ : SittingPath I x y) (γ' : SittingPath I y z) :
-    ContMDiff (𝓡∂ 1) I ∞ (γ.toPath.trans γ'.toPath) := by
-  obtain ⟨ε, hε, h₀⟩ := γ'.exists_extend_eq_source
-  obtain ⟨δ, hδ, h₁⟩ := γ.exists_extend_eq_target
-  have hsmooth {w w' : M} (η : SittingPath I w w') {a : ℝ → ℝ} (ha : ContDiff ℝ ∞ a) :
-      IsThinMap (𝓡∂ 1) I fun t : unitInterval ↦ η.toPath.extend (a t) :=
-    ((η.contMDiff_extend.comp ha.contMDiff).comp
-      contMDiff_subtypeVal_Icc).isThinMap_of_finrank_le_one (by simp)
-  refine ((hsmooth γ (a := fun t ↦ 2 * t) (by fun_prop)).ite_le
-    (hsmooth γ' (a := fun t ↦ 2 * t - 1) (by fun_prop)) continuous_subtypeVal
-    (c := 1 / 2) fun t ht ↦ ?_).contMDiff
-  filter_upwards [continuous_subtypeVal.continuousAt.eventually_lt_const
-      (show (t : ℝ) < 1 / 2 + ε / 2 by linarith),
-    continuous_subtypeVal.continuousAt.eventually_const_lt
-      (show 1 / 2 - δ / 2 < (t : ℝ) by linarith)] with s hs hs'
-  rw [h₁ _ (by linarith), h₀ _ (by linarith)]
+  toPath_injective (by rw [symm_toPath, symm_toPath, Path.symm_symm])
 
 /-- The concatenation of two paths with sitting instants: it runs through the first path and then
 through the second. -/
-@[expose, simps toPath]
 def trans (γ : SittingPath I x y) (γ' : SittingPath I y z) : SittingPath I x z where
   toPath := γ.toPath.trans γ'.toPath
-  contMDiff_toFun := γ.contMDiff_trans γ'
+  contMDiff_toFun :=
+    γ.contMDiff.path_trans γ'.contMDiff γ.eventually_eq_target γ'.eventually_eq_source
   eventually_toFun_eq_source := by
-    obtain ⟨ε, hε, h₀⟩ := γ.exists_extend_eq_source
-    filter_upwards [continuous_subtypeVal.continuousAt.eventually_lt_const
-        (show ((0 : unitInterval) : ℝ) < 1 / 2 by norm_num),
-      continuous_subtypeVal.continuousAt.eventually_lt_const
-        (show ((0 : unitInterval) : ℝ) < ε / 2 by simpa using hε)] with t ht ht'
-    exact (ite_eq_left ht.le).trans (h₀ _ (by linarith))
+    filter_upwards [unitInterval.eventually_lt_half,
+      unitInterval.tendsto_projIcc_two_mul_zero.eventually γ.eventually_eq_source] with t ht h
+    exact (γ.toPath.trans_apply_projIcc γ'.toPath t).trans ((ite_eq_left ht.le).trans h)
   eventually_toFun_eq_target := by
-    obtain ⟨ε, hε, h₁⟩ := γ'.exists_extend_eq_target
-    filter_upwards [continuous_subtypeVal.continuousAt.eventually_const_lt
-        (show 1 / 2 < ((1 : unitInterval) : ℝ) by norm_num),
-      continuous_subtypeVal.continuousAt.eventually_const_lt
-        (show 1 - ε / 2 < ((1 : unitInterval) : ℝ) by simpa using hε)] with t ht ht'
-    exact (ite_eq_right ht.not_ge).trans (h₁ _ (by linarith))
+    filter_upwards [unitInterval.eventually_half_lt,
+      unitInterval.tendsto_projIcc_two_mul_sub_one_one.eventually γ'.eventually_eq_target]
+      with t ht h
+    exact (γ.toPath.trans_apply_projIcc γ'.toPath t).trans ((ite_eq_right ht.not_ge).trans h)
+
+/-- The path underlying a concatenation is Mathlib's concatenated path. -/
+@[simp]
+theorem trans_toPath (γ : SittingPath I x y) (γ' : SittingPath I y z) :
+    (γ.trans γ').toPath = γ.toPath.trans γ'.toPath :=
+  (rfl)
+
+/-- Up to time `1 / 2`, a concatenation runs through its first path at double speed. -/
+theorem trans_toPath_apply_of_le_half (γ : SittingPath I x y) (γ' : SittingPath I y z)
+    {t : unitInterval} (ht : (t : ℝ) ≤ 1 / 2) :
+    (γ.trans γ').toPath t = γ.toPath.extend (2 * t) := by
+  rw [trans_toPath, ← Path.extend_extends', Path.extend_trans_of_le_half _ _ ht]
+
+/-- From time `1 / 2` on, a concatenation runs through its second path at double speed. -/
+theorem trans_toPath_apply_of_half_le (γ : SittingPath I x y) (γ' : SittingPath I y z)
+    {t : unitInterval} (ht : 1 / 2 ≤ (t : ℝ)) :
+    (γ.trans γ').toPath t = γ'.toPath.extend (2 * t - 1) := by
+  rw [trans_toPath, ← Path.extend_extends', Path.extend_trans_of_half_le _ _ ht]
 
 /-- The reparametrization of a path with sitting instants by a smooth map of the unit interval
 fixing `0` and `1`. The map need not be monotone, so the reparametrized path may pause and
 backtrack. -/
-@[expose, simps toPath]
 def reparam (γ : SittingPath I x y) (φ : unitInterval → unitInterval)
     (hφ : ContMDiff (𝓡∂ 1) (𝓡∂ 1) ∞ φ) (h₀ : φ 0 = 0) (h₁ : φ 1 = 1) : SittingPath I x y where
   toPath := γ.toPath.reparam φ hφ.continuous h₀ h₁
@@ -189,10 +192,22 @@ def reparam (γ : SittingPath I x y) (φ : unitInterval → unitInterval)
   eventually_toFun_eq_target :=
     (hφ.continuous.tendsto' 1 1 h₁).eventually γ.eventually_eq_target
 
+/-- The path underlying a reparametrization is Mathlib's reparametrized path. -/
+@[simp]
+theorem reparam_toPath (γ : SittingPath I x y) (φ : unitInterval → unitInterval)
+    (hφ : ContMDiff (𝓡∂ 1) (𝓡∂ 1) ∞ φ) (h₀ : φ 0 = 0) (h₁ : φ 1 = 1) :
+    (γ.reparam φ hφ h₀ h₁).toPath = γ.toPath.reparam φ hφ.continuous h₀ h₁ :=
+  (rfl)
+
+/-- Reparametrizing a path by the identity does not change it. -/
+@[simp]
+theorem reparam_id (γ : SittingPath I x y) : γ.reparam id contMDiff_id rfl rfl = γ :=
+  toPath_injective (by rw [reparam_toPath, Path.reparam_id])
+
 /-- The path with sitting instants obtained from a smooth path by reparametrization with the smooth
 step `TauCeti.collaredSmoothTransitionMap`, which is constant near both ends. -/
-@[expose, simps toPath]
-def ofPath (γ : Path x y) (hγ : ContMDiff (𝓡∂ 1) I ∞ γ) : SittingPath I x y where
+def _root_.Path.toSittingPath (γ : Path x y) (hγ : ContMDiff (𝓡∂ 1) I ∞ γ) :
+    SittingPath I x y where
   toPath := γ.reparam (collaredSmoothTransitionMap (n := ∞) le_rfl)
     (ContMDiffMap.contMDiff _).continuous
     (collaredSmoothTransitionMap_zero le_rfl) (collaredSmoothTransitionMap_one le_rfl)
@@ -202,10 +217,26 @@ def ofPath (γ : Path x y) (hγ : ContMDiff (𝓡∂ 1) I ∞ γ) : SittingPath 
   eventually_toFun_eq_target := (collaredSmoothTransitionMap_eventually_eq_one le_rfl).mono
     fun _ ht ↦ (congrArg γ ht).trans γ.target
 
+/-- The path underlying `Path.toSittingPath` is the reparametrization by the smooth step. -/
+@[simp]
+theorem _root_.Path.toSittingPath_toPath (γ : Path x y) (hγ : ContMDiff (𝓡∂ 1) I ∞ γ) :
+    (γ.toSittingPath hγ).toPath = γ.reparam (collaredSmoothTransitionMap (n := ∞) le_rfl)
+      (ContMDiffMap.contMDiff _).continuous
+      (collaredSmoothTransitionMap_zero le_rfl) (collaredSmoothTransitionMap_one le_rfl) :=
+  (rfl)
+
+/-- For a path which already has sitting instants, `Path.toSittingPath` is its reparametrization by
+the smooth step. -/
+theorem toSittingPath_eq_reparam (γ : SittingPath I x y) :
+    γ.toPath.toSittingPath γ.contMDiff =
+      γ.reparam (collaredSmoothTransitionMap (n := ∞) le_rfl) (ContMDiffMap.contMDiff _)
+        (collaredSmoothTransitionMap_zero le_rfl) (collaredSmoothTransitionMap_one le_rfl) :=
+  toPath_injective (by rw [Path.toSittingPath_toPath, reparam_toPath])
+
 /-- The extension to the real line of the path obtained from a smooth path runs through that path
 along the smooth step `TauCeti.collaredSmoothTransition`. -/
-theorem extend_ofPath (γ : Path x y) (hγ : ContMDiff (𝓡∂ 1) I ∞ γ) (u : ℝ) :
-    (ofPath γ hγ).toPath.extend u = γ.extend (collaredSmoothTransition u) := by
+theorem _root_.Path.extend_toSittingPath (γ : Path x y) (hγ : ContMDiff (𝓡∂ 1) I ∞ γ) (u : ℝ) :
+    (γ.toSittingPath hγ).toPath.extend u = γ.extend (collaredSmoothTransition u) := by
   rw [← coe_collaredSmoothTransitionUnit_eq, Path.extend_extends']
   rcases le_or_gt u 0 with h₀ | h₀
   · rw [Path.extend_of_le_zero _ h₀, collaredSmoothTransitionUnit_eq_zero_of_le (by linarith),
@@ -213,8 +244,8 @@ theorem extend_ofPath (γ : Path x y) (hγ : ContMDiff (𝓡∂ 1) I ∞ γ) (u 
   rcases le_or_gt 1 u with h₁ | h₁
   · rw [Path.extend_of_one_le _ h₁, collaredSmoothTransitionUnit_eq_one_of_ge (by linarith),
       γ.target]
-  · rw [Path.extend_apply _ ⟨h₀.le, h₁.le⟩, ofPath_toPath, Path.coe_reparam, Function.comp_apply,
-      collaredSmoothTransitionMap_apply]
+  · rw [Path.extend_apply _ ⟨h₀.le, h₁.le⟩, Path.toSittingPath_toPath, Path.coe_reparam,
+      Function.comp_apply, collaredSmoothTransitionMap_apply]
 
 end SittingPath
 
