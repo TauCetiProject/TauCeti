@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.LocalField.Basic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Basic
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 public import TauCeti.NumberTheory.LocalField.NormalizedValuation
 import TauCeti.NumberTheory.HeckeRing.GLn.Topology
 import TauCeti.NumberTheory.LocalField.Uniformizer
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Iwahori
 
 /-!
 # `GL_n` over the ring of integers of a nonarchimedean local field
@@ -23,11 +25,19 @@ valuation ring with finite residue field, `GL_n(𝒪[F])` is commensurated by `G
 (`HeckeRing.GLn.instIsHeckeTripleTopIntegralGL`), and its Hecke algebra is commutative
 (`Valuation.isMulCommutative_heckeAlgebraLevel_integralGL_integer`).
 
+The group `Z GL_n(𝒪[F])`, for the centre `Z` of `GL_n(F)`, is open, and compact modulo `Z`. The
+Iwahori subgroup of `GL_n(F)`, the matrices in `GL_n(𝒪[F])` that are upper triangular modulo the
+maximal ideal, is open.
+
 ## Main results
 
 * `HeckeRing.GLn.isOpen_integralGL_integer`: `GL_n(𝒪[F])` is open in `GL_n(F)`.
 * `HeckeRing.GLn.compactSpace_integralGL_integer`, `HeckeRing.GLn.isCompact_integralGL_integer`:
   `GL_n(𝒪[F])` is compact.
+* `HeckeRing.GLn.isOpen_center_sup_integralGL_integer`,
+  `HeckeRing.GLn.isCompact_image_center_sup_integralGL_integer`: `Z GL_n(𝒪[F])` is open, and compact
+  modulo `Z`.
+* `HeckeRing.GLn.isOpen_map_iwahori_integer`: the Iwahori subgroup of `GL_n(F)` is open.
 * `HeckeRing.GLn.exists_forall_le_toAdd_normalizedValuation_of_row_mem`: a row of `diag(t) k`, for
   `k ∈ GL_n(𝒪[F])`, lies in a compact set only if the order of the entry of `t` is bounded below.
 -/
@@ -54,6 +64,31 @@ instance compactSpace_integralGL_integer : CompactSpace (integralGL 𝒪[F] F n)
 /-- `GL_n(𝒪[F])` is a compact subset of `GL_n(F)`. -/
 theorem isCompact_integralGL_integer : IsCompact (integralGL 𝒪[F] F n : Set (GL n F)) :=
   isCompact_iff_compactSpace.2 (compactSpace_integralGL_integer F n)
+
+/-- The group `Z GL_n(𝒪[F])`, for the centre `Z` of `GL_n(F)`, is open in `GL_n(F)`. -/
+theorem isOpen_center_sup_integralGL_integer :
+    IsOpen ((Subgroup.center (GL n F) ⊔ integralGL 𝒪[F] F n : Subgroup (GL n F)) : Set (GL n F)) :=
+  Subgroup.isOpen_mono le_sup_right (isOpen_integralGL_integer F n)
+
+/-- The group `Z GL_n(𝒪[F])`, for the centre `Z` of `GL_n(F)`, is compact modulo `Z`. -/
+theorem isCompact_image_center_sup_integralGL_integer :
+    IsCompact ((↑) '' ((Subgroup.center (GL n F) ⊔ integralGL 𝒪[F] F n : Subgroup (GL n F)) :
+      Set (GL n F)) : Set (GL n F ⧸ Subgroup.center (GL n F))) := by
+  -- `Z GL_n(𝒪[F])` and `GL_n(𝒪[F])` have the same image modulo `Z`.
+  simp only [← QuotientGroup.coe_mk', ← Subgroup.coe_map]
+  rw [Subgroup.map_sup, QuotientGroup.map_mk'_self, bot_sup_eq, Subgroup.coe_map,
+    QuotientGroup.coe_mk']
+  exact (isCompact_integralGL_integer F n).image QuotientGroup.continuous_mk
+
+/-- The Iwahori subgroup of `GL_m(F)` is open for a nonarchimedean local field `F`. -/
+theorem isOpen_map_iwahori_integer (m : Type*) [Fintype m] [LinearOrder m] :
+    IsOpen ((iwahori m 𝒪[F]).map (GeneralLinearGroup.map (algebraMap 𝒪[F] F)) :
+      Set (GL m F)) := by
+  -- For the uniform structure of `F` as a topological group, `Valued.v` is by definition the
+  -- canonical valuation of `F`, and its valuation subring has the elements of `𝒪[F]`.
+  let := IsTopologicalAddGroup.rightUniformSpace F
+  have := isUniformAddGroup_of_addCommGroup (G := F)
+  exact isOpen_map_iwahori (K := F) (m := m)
 
 variable {F n} in
 /-- Let `F` be a nonarchimedean local field, `i` an index and `E` a compact set of vectors. For

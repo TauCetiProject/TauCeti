@@ -8,9 +8,13 @@ module
 -- `Matrix.GeneralLinearGroup.innerAut` occurs in `innerAut_atkinLehnerUnitGL_apply`.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
 public import Mathlib.LinearAlgebra.Matrix.Notation
+-- The Iwahori subgroup occurs in the statement that `w_ϖ` normalizes it.
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Basic
 -- Non-public: `fin_cases` and `Matrix.det_fin_two` are used only in proofs.
 import Mathlib.Tactic.FinCases
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+-- Non-public: `TauCeti.scalar_mem_center` is used only in a proof.
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 
 /-!
 # The Atkin–Lehner element of `GL₂` attached to a unit
@@ -43,11 +47,15 @@ attached to an integer matrix of a prescribed shape.
 
 ## Main results
 
-* `TauCeti.atkinLehnerUnitGL_mul_self`: `w_u² = u`.
+* `TauCeti.atkinLehnerUnitGL_mul_self`: `w_u² = u`; in particular `w_u²` is central
+  (`TauCeti.atkinLehnerUnitGL_mul_self_mem_center`).
 * `TauCeti.innerAut_atkinLehnerUnitGL_apply`: the entries of `w_u x w_u⁻¹`.
 * `TauCeti.inv_mul_mul_atkinLehnerUnitGL`: the entries of `w_u⁻¹ x w_u`, given by the same
   formula.
-* `TauCeti.det_coe_atkinLehnerUnitGL`: the determinant of `w_u` is `-u`.
+* `TauCeti.det_coe_atkinLehnerUnitGL`, `TauCeti.det_atkinLehnerUnitGL`: the determinant of `w_u` is
+  `-u`, as an element of `K` and as a unit.
+* `TauCeti.atkinLehnerUnitGL_mem_normalizer_map_iwahori`: over a local ring with maximal ideal
+  `(ϖ)`, `w_ϖ` normalizes the Iwahori subgroup of `GL₂`.
 
 ## References
 
@@ -93,6 +101,15 @@ theorem atkinLehnerUnitGL_mul_self (u : Kˣ) :
   ext i j
   fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Units.smul_def]
 
+/-- The square of the Atkin–Lehner element `w_u` is central. -/
+theorem atkinLehnerUnitGL_mul_self_mem_center (u : Kˣ) :
+    atkinLehnerUnitGL u * atkinLehnerUnitGL u ∈ Subgroup.center (GL (Fin 2) K) := by
+  have h : atkinLehnerUnitGL u * atkinLehnerUnitGL u = GeneralLinearGroup.scalar (Fin 2) u := by
+    rw [atkinLehnerUnitGL_mul_self]
+    ext i j
+    simp [Units.smul_def, Matrix.diagonal_apply, Matrix.one_apply]
+  exact h ▸ scalar_mem_center u
+
 /-- **Conjugation by the Atkin–Lehner element**: `w_u (a b; c d) w_u⁻¹ = (d, u⁻¹c; u b, a)`. This
 is not a simp lemma: simp rewrites `innerAut` with `innerAut_apply` first. -/
 theorem innerAut_atkinLehnerUnitGL_apply (u : Kˣ) (x : Matrix (Fin 2) (Fin 2) K) :
@@ -119,5 +136,45 @@ end CommSemiring
 theorem det_coe_atkinLehnerUnitGL {K : Type*} [CommRing K] (u : Kˣ) :
     (atkinLehnerUnitGL u : Matrix (Fin 2) (Fin 2) K).det = -u := by
   simp [Matrix.det_fin_two]
+
+/-- The determinant of the Atkin–Lehner element `w_u`, as a unit, is `-u`. -/
+@[simp]
+theorem det_atkinLehnerUnitGL {K : Type*} [CommRing K] (u : Kˣ) :
+    GeneralLinearGroup.det (atkinLehnerUnitGL u) = -u :=
+  Units.ext (det_coe_atkinLehnerUnitGL u)
+
+/-- **The Atkin–Lehner element of a generator of the maximal ideal normalizes the Iwahori
+subgroup.** For a local ring `R` with maximal ideal `(ϖ)` and a commutative `R`-algebra `K` in which
+`ϖ` is a unit, `w_ϖ⁻¹ (a b; ϖ c d) w_ϖ = (d c; ϖ b a)`. -/
+theorem atkinLehnerUnitGL_mem_normalizer_map_iwahori {R K : Type*} [CommRing R] [IsLocalRing R]
+    [CommRing K] [Algebra R K] {ϖ : R} (hϖ : IsLocalRing.maximalIdeal R = Ideal.span {ϖ}) {u : Kˣ}
+    (hu : (u : K) = algebraMap R K ϖ) :
+    atkinLehnerUnitGL u ∈ Subgroup.normalizer
+      ((iwahori (Fin 2) R).map (GeneralLinearGroup.map (algebraMap R K)) :
+        Set (GL (Fin 2) K)) := by
+  have key {x : GL (Fin 2) K}
+      (hx : x ∈ (iwahori (Fin 2) R).map (GeneralLinearGroup.map (algebraMap R K))) :
+      (atkinLehnerUnitGL u)⁻¹ * x * atkinLehnerUnitGL u ∈
+        (iwahori (Fin 2) R).map (GeneralLinearGroup.map (algebraMap R K)) := by
+    obtain ⟨g, hg, rfl⟩ := hx
+    obtain ⟨c, hc⟩ := Ideal.mem_span_singleton'.1
+      (hϖ ▸ mem_upperTriangularCongruenceSubgroup_iff.1 hg Fin.zero_lt_one)
+    have hdet : IsUnit (!![g 1 1, c; ϖ * g 0 1, g 0 0]).det := by
+      convert (GeneralLinearGroup.det g).isUnit using 1
+      rw [GeneralLinearGroup.val_det_apply, det_fin_two_of, det_fin_two, ← hc]
+      ring
+    refine ⟨GeneralLinearGroup.mk'' _ hdet, mem_upperTriangularCongruenceSubgroup_iff.2 ?_,
+      Units.ext ?_⟩
+    · simp [Fin.forall_fin_two, hϖ, Ideal.mul_mem_right]
+    · rw [Units.val_mul, Units.val_mul, inv_mul_mul_atkinLehnerUnitGL]
+      ext i j
+      fin_cases i <;> fin_cases j <;> simp [← hc, ← hu, mul_comm _ (u : K)]
+  refine Subgroup.mem_normalizer_iff''.2 fun x ↦ ⟨key, fun hx ↦ ?_⟩
+  -- Conjugating twice by `w_ϖ` changes nothing, as `w_ϖ²` is central.
+  convert key hx using 1
+  have h := Subgroup.mem_center_iff.1 (atkinLehnerUnitGL_mul_self_mem_center u) x
+  calc x = (atkinLehnerUnitGL u * atkinLehnerUnitGL u)⁻¹ *
+        (x * (atkinLehnerUnitGL u * atkinLehnerUnitGL u)) := by rw [h, inv_mul_cancel_left]
+    _ = _ := by group
 
 end TauCeti

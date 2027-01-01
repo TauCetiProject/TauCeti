@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Basic
 
 import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
+import TauCeti.LinearAlgebra.Matrix.Determinant.Valuation
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Parahoric.Conj
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Transvection
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
@@ -61,6 +62,9 @@ transvection membership properties:
   a valuation subring.
 * `TauCeti.transvectionUnit_mem_map_iwahori_iff`: membership of a transvection in the Iwahori
   subgroup.
+* `Valuation.map_iwahori_integer_eq` and `Valuation.mem_map_iwahori_integer_iff`: the Iwahori
+  subgroup over the ring of integers `v.integer` of a valuation `v`. For `GL₂`, membership is
+  `Valuation.mem_map_iwahori_integer_fin_two_iff`.
 * `Valuation.mem_map_iwahori_iff_le_exp` and
   `Valuation.transvectionUnit_mem_map_iwahori_iff_le_exp`: for a `ℤᵐ⁰`-valued
   valuation, membership in the Iwahori subgroup via the bounds `exp 0` and `exp (-1)`.
@@ -527,6 +531,51 @@ theorem diagGL_mem_normalizer_map_iwahoriOne_iff {t : m → Kˣ} :
     simp only [mem_map_iwahoriOne_iff, hval, diagGL_mul_mul_inv_apply_self]
 
 end
+
+section Integer
+
+variable {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation K Γ₀)
+
+/-- The Iwahori subgroup of `GL_m(K)` over the ring of integers `v.integer` of a valuation is the
+one over its valuation subring, which has the same elements. -/
+theorem _root_.Valuation.map_iwahori_integer_eq :
+    (iwahori m v.integer).map (GeneralLinearGroup.map (algebraMap v.integer K)) =
+      (iwahori m v.valuationSubring).map
+        (GeneralLinearGroup.map (algebraMap v.valuationSubring K)) :=
+  -- `v.valuationSubring` is by definition the subring `v.integer`, with the same ring structure.
+  (rfl)
+
+/-- **Membership in the Iwahori subgroup over the ring of integers of a valuation.** An invertible
+matrix lies in the Iwahori subgroup if and only if its entries have valuation at most `1`, and less
+than `1` below the diagonal, and its determinant has valuation `1`. -/
+theorem _root_.Valuation.mem_map_iwahori_integer_iff {g : GL m K} :
+    g ∈ (iwahori m v.integer).map (GeneralLinearGroup.map (algebraMap v.integer K)) ↔
+      (∀ i j, v (g i j) ≤ 1) ∧ (∀ ⦃i j⦄, j < i → v (g i j) < 1) ∧ v g.val.det = 1 := by
+  have h := v.isEquiv_valuation_valuationSubring
+  rw [v.map_iwahori_integer_eq, mem_map_iwahori_iff]
+  simp only [← h.le_one_iff_le_one, ← h.lt_one_iff_lt_one, ← h.eq_one_iff_eq_one]
+
+/-- **Membership in the Iwahori subgroup of `GL₂` over the ring of integers of a valuation**: the
+diagonal entries have valuation `1`, the upper right entry has valuation at most `1`, and the lower
+left entry has valuation less than `1`. -/
+theorem _root_.Valuation.mem_map_iwahori_integer_fin_two_iff {g : GL (Fin 2) K} :
+    g ∈ (iwahori (Fin 2) v.integer).map (GeneralLinearGroup.map (algebraMap v.integer K)) ↔
+      v (g 0 0) = 1 ∧ v (g 0 1) ≤ 1 ∧ v (g 1 0) < 1 ∧ v (g 1 1) = 1 := by
+  constructor
+  · intro h
+    obtain ⟨hle, hlt, -⟩ := v.mem_map_iwahori_integer_iff.1 h
+    obtain ⟨g, hg, rfl⟩ := h
+    have hdiag (i) := (Valuation.integer.integers v).one_of_isUnit
+      (isUnit_diag_of_mem_upperTriangularCongruenceSubgroup
+        (IsLocalRing.ringJacobson_eq_maximalIdeal v.integer).ge hg i)
+    exact ⟨hdiag 0, hle 0 1, hlt Fin.zero_lt_one, hdiag 1⟩
+  · rintro ⟨h00, h01, h10, h11⟩
+    refine v.mem_map_iwahori_integer_iff.2 ⟨by simp [Fin.forall_fin_two, h00, h01, h10.le, h11],
+      by simp [Fin.forall_fin_two, h10], ?_⟩
+    rw [valuation_det_eq_prod_diag_of_col _ v (by simp [Fin.forall_fin_two, h01, h11])
+      (by simp [Fin.forall_fin_two, h00, h10]), Fin.prod_univ_two, h00, h11, one_mul]
+
+end Integer
 
 section WithZeroInt
 

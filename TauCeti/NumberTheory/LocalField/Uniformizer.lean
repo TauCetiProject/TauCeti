@@ -36,7 +36,9 @@ Mathlib names that valuation without choosing an element: `ValuativeRel.uniformi
 largest value below `1`, and its integer powers decrease (`TauCeti.uniformizer_zpow_anti`). An
 irreducible element of `𝒪[K]` has this valuation
 (`TauCeti.valuation_eq_uniformizer_of_irreducible`), for any valued field with a discrete value
-group. In a nonarchimedean local field the valuation of a unit `x` is therefore
+group. If `a + b` has valuation below `1`, then `a b` does not have this valuation
+(`TauCeti.valuation_mul_ne_uniformizer`): an Eisenstein polynomial of degree two does not split.
+In a nonarchimedean local field the valuation of a unit `x` is
 `uniformizer K ^ v_K(x)` (`TauCeti.valuation_eq_uniformizer_zpow`), and the closed balls
 `{x | valuation K x ≤ uniformizer K ^ m}`, the fractional ideals `𝓂[K] ^ m` for `m : ℤ`, form a
 neighbourhood basis of `0` (`TauCeti.hasBasis_nhds_zero_valuation_le_uniformizer_zpow`). As
@@ -90,6 +92,24 @@ theorem valuation_eq_uniformizer_of_irreducible [IsDiscrete K] {ϖ : 𝒪[K]} (h
 theorem uniformizer_zpow_anti [IsDiscrete K] [IsNontrivial K] :
     Antitone fun n : ℤ ↦ uniformizer K ^ n :=
   zpow_right_anti₀ uniformizer_pos uniformizer_lt_one.le
+
+/-- An Eisenstein polynomial of degree two does not split: if `a + b` has valuation below `1`, then
+`a b` does not have the valuation of a uniformizer. -/
+theorem valuation_mul_ne_uniformizer [IsDiscrete K] [IsNontrivial K] {a b : K}
+    (h : valuation K (a + b) < 1) : valuation K (a * b) ≠ uniformizer K := by
+  intro hab
+  rw [map_mul] at hab
+  by_cases ha : valuation K a < 1
+  · have hb : valuation K b < 1 := by
+      simpa using (valuation K).map_sub_lt h ha
+    have := mul_le_mul' (le_uniformizer_iff.2 ha) (le_uniformizer_iff.2 hb)
+    rw [hab] at this
+    exact (mul_lt_of_lt_one_right uniformizer_pos uniformizer_lt_one).not_ge this
+  · have hb : valuation K b = valuation K a := by
+      have := (valuation K).map_sub_eq_of_lt_right (h.trans_le (not_lt.1 ha))
+      simpa using this
+    rw [hb] at hab
+    exact (uniformizer_lt_one.trans_le (one_le_mul (not_lt.1 ha) (not_lt.1 ha))).ne' hab
 
 section LocalField
 

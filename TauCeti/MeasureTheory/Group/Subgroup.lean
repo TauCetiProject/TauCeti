@@ -24,6 +24,9 @@ import TauCeti.MeasureTheory.Measure.Count.MeasurePreserving
 The product of a countable subgroup and a measurable set is measurable
 (`Subgroup.measurableSet_coe_mul`).
 
+A subgroup that contains a measurable subgroup of countable index is measurable
+(`Subgroup.measurableSet_of_countable_quotient`).
+
 A measurable embedding carries the graph of a family of subgroups to the graph
 of their images (`Subgroup.measurableSet_mem_map_of_measurableSet`). This applies
 to stabilizers of measures and to other subgroups that depend on a parameter.
@@ -57,6 +60,20 @@ theorem measurableSet_coe_mul {G : Type*} [Group G] [MeasurableSpace G]
     MeasurableSet ((H : Set G) * s) := by
   rw [H.coe_mul_eq_iUnion_smul]
   exact .iUnion fun h ↦ hs.const_smul h
+
+/-- If `H ≤ K`, `H` is measurable and `H` has countable index in `K`, then `K` is measurable: it is
+a countable union of translates of `H`. -/
+@[to_additive /-- If `H ≤ K`, `H` is measurable and `H` has countable index in `K`, then `K` is
+measurable: it is a countable union of translates of `H`. -/]
+theorem measurableSet_of_countable_quotient {G : Type*} [Group G] [MeasurableSpace G]
+    [MeasurableMul G] {H K : Subgroup G} [Countable (K ⧸ H.subgroupOf K)] (hHK : H ≤ K)
+    (hH : MeasurableSet (H : Set G)) : MeasurableSet (K : Set G) := by
+  convert MeasurableSet.iUnion fun q : K ⧸ H.subgroupOf K ↦ hH.const_smul (q.out : G)
+  ext x
+  simp only [Set.mem_iUnion, Set.mem_smul_set_iff_inv_smul_mem, smul_eq_mul, SetLike.mem_coe]
+  refine ⟨fun hx ↦ ⟨QuotientGroup.mk ⟨x, hx⟩, ?_⟩, fun ⟨q, hq⟩ ↦ ?_⟩
+  · exact mem_subgroupOf.1 (QuotientGroup.eq.1 (QuotientGroup.out_eq' _))
+  · exact (K.mul_mem_cancel_left (inv_mem q.out.property)).1 (hHK hq)
 
 variable {G Y Ω : Type*} [Group G] [MeasurableSpace G] [Group Y] [MeasurableSpace Y]
   [MeasurableSpace Ω]
