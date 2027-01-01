@@ -53,6 +53,8 @@ question, not addressed here.
   homomorphism is a complement of its kernel.
 * `CommHopfAlgCat.Hom.isComplement_kernelHopfIdeal_of_bijective`: a closed subgroup mapping
   isomorphically onto the target of a homomorphism is a complement of its kernel.
+* `TauCeti.HopfIdeal.IsComplement.isIso_coinvariantsι_comp_mkQuotient`: a complement of a normal
+  subgroup `N` of `G` maps isomorphically onto `G ⧸ N`.
 * `TauCeti.HopfIdeal.isComplement_augmentation_bot` and
   `TauCeti.HopfIdeal.isComplement_bot_augmentation`: the whole group is a complement of the
   trivial subgroup, and the trivial subgroup of the whole group.
@@ -101,6 +103,20 @@ theorem isComplement_iff :
     I.IsComplement J ↔
       Function.Bijective ((Ideal.Quotient.mkₐ R J.toIdeal).comp I.coinvariants.val) :=
   Iff.rfl
+
+/-- If `L` is a complement of the normal closed subgroup `N` of `G`, then the homomorphism
+`L → G ⧸ N` is an isomorphism. Here `G ⧸ N` has the invariant functions as its coordinates. -/
+theorem IsComplement.isIso_coinvariantsι_comp_mkQuotient {G : _root_.CommHopfAlgCat.{u} R}
+    {I J : HopfIdeal R G} [Module.Flat R G]
+    [Module.Flat R (G ⧸ Subalgebra.toSubmodule I.coinvariants)] (h : I.IsComplement J)
+    (hI : I.IsNormal) :
+    IsIso (CommHopfAlgCat.coinvariantsι hI ≫ CommHopfAlgCat.mkQuotient G J) := by
+  rw [ConcreteCategory.isIso_iff_bijective]
+  convert isComplement_iff.mp h using 1
+  funext x
+  rw [ConcreteCategory.comp_apply]
+  exact (CommHopfAlgCat.mkQuotient_apply _ _ _).trans
+    (congrArg _ (CommHopfAlgCat.hopfSubalgebraι_apply _ x))
 
 /-- The whole group is a complement of the trivial subgroup. -/
 theorem isComplement_augmentation_bot : (augmentation R H).IsComplement ⊥ := by

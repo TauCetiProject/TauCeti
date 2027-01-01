@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Unipotent.Geom
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.Weight.Unipotent.Pointwise
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.UnipotentRadical
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Reductive.Quotient
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 
 /-!
 # Unipotent radicals of weight parabolics
@@ -30,6 +31,8 @@ radical with the upper-unitriangular subgroup.
   the unipotent radical of the weight parabolic is its weight-unipotent kernel.
 * `TauCeti.GeneralLinear.unipotentRadical_weightParabolicDefiningHopfIdeal`: the same statement
   for closed subgroups of `GL_N`.
+* `TauCeti.GeneralLinear.map_unipotentRadicalPoints_weightParabolicDefiningHopfIdeal`: the rational
+  points of the unipotent radical are the block unitriangular matrices.
 
 ## References
 
@@ -39,7 +42,7 @@ radical with the upper-unitriangular subgroup.
 
 public section
 
-open CategoryTheory TauCeti.GeneralLinear.Dynamic TauCeti.FiniteTypeCommHopfAlgCat
+open CategoryTheory OrderDual TauCeti.GeneralLinear.Dynamic TauCeti.FiniteTypeCommHopfAlgCat
 
 namespace TauCeti.GeneralLinear
 
@@ -109,6 +112,23 @@ weight-unipotent subgroup. -/
   ext x
   rw [HopfIdeal.mem_unipotentRadical, HopfIdeal.mem_comapOfSurjective,
     weightParabolicCoordinateMap_def]
+
+/-- The rational points of the unipotent radical of the weight parabolic are the block unitriangular
+matrices. -/
+theorem map_unipotentRadicalPoints_weightParabolicDefiningHopfIdeal
+    (k : Type u) [Field k] (w : Fin N → ℤ) :
+    (HopfIdeal.unipotentRadicalPoints
+        (G := FiniteTypeCommHopfAlgCat.of k (coordinateHopfAlgebra k N))
+        (weightParabolicDefiningHopfIdeal k w)).map
+          (pointsMulEquiv (R := k) (A := k) N).toMonoidHom =
+      unitriangularSubgroup (toDual ∘ w) k := by
+  ext g
+  obtain ⟨g, rfl⟩ := (pointsMulEquiv (R := k) (A := k) N).surjective g
+  rw [Subgroup.mem_map_equiv, MulEquiv.symm_apply_apply, HopfIdeal.unipotentRadicalPoints,
+    unipotentRadical_weightParabolicDefiningHopfIdeal, mem_unitriangularSubgroup,
+    Matrix.blockUnitriangular_iff_forall_le]
+  simp only [Function.comp_apply, toDual_le_toDual]
+  exact mem_weightUnipotentDefiningPointsSubgroup_iff k w g
 
 end
 

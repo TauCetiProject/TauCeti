@@ -41,6 +41,10 @@ unipotent radical of a Borel subgroup enters the definition of horospherical sub
 * `TauCeti.HopfIdeal.unipotentRadical_conjugate`: `R_u(gBg⁻¹) = g R_u(B) g⁻¹`.
 * `TauCeti.HopfIdeal.unipotentRadical_baseChangeHopfIdeal_le`: `R_u(B)_K ⊆ R_u(B_K)` for a field
   extension `K`.
+* `TauCeti.HopfIdeal.quotientPointsSubgroup_le_stabilizer_unipotentRadical`: the rational points of
+  `B` normalize `R_u(B)` as a closed subgroup.
+* `TauCeti.HopfIdeal.unipotentRadicalPoints_eq_bot`: the group of rational points of a trivial
+  unipotent radical is trivial.
 * `TauCeti.HopfIdeal.normal_unipotentRadicalPoints_subgroupOf` and
   `TauCeti.HopfIdeal.unipotentRadicalPoints_conjugate`: the rational points of `R_u(B)` are normal
   in those of `B`, and compatible with conjugation.
@@ -137,6 +141,12 @@ theorem smoothUnipotent_unipotentRadical (B : HopfIdeal k G) :
   (smoothUnipotentCommHopfAlgProperty k).prop_of_iso B.unipotentRadicalQuotientIso.symm
     (FiniteTypeCommHopfAlgCat.smoothUnipotent_unipotentRadical _)
 
+/-- The unipotent radical of a closed subgroup is smooth, as an instance on the quotient
+coordinate algebra. -/
+instance smooth_quotient_unipotentRadical (B : HopfIdeal k G) :
+    Algebra.Smooth k (G ⧸ B.unipotentRadical.toIdeal) :=
+  ((smoothUnipotentCommHopfAlgProperty_iff k _).mp B.smoothUnipotent_unipotentRadical).1
+
 /-- A closed subgroup `B` normalises its unipotent radical: `B ⊆ N_G(R_u(B))`. The inclusion is
 reversed on defining ideals. -/
 theorem normalizer_unipotentRadical_le (B : HopfIdeal k G) : B.unipotentRadical.normalizer ≤ B := by
@@ -221,13 +231,41 @@ theorem unipotentRadicalPoints_le (B : HopfIdeal k G) :
       CommHopfAlgCat.quotientPointsSubgroup G.obj B (CommAlgCat.of k k) :=
   CommHopfAlgCat.quotientPointsSubgroup_le_of_le G.obj B.le_unipotentRadical _
 
+/-- If the unipotent radical of `B` is trivial, for instance because `B` is reductive, then its
+group of rational points is trivial. -/
+theorem unipotentRadicalPoints_eq_bot {B : HopfIdeal k G}
+    (hB : FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal
+        (FiniteTypeCommHopfAlgCat.quotient G B) =
+      augmentation k (FiniteTypeCommHopfAlgCat.quotient G B)) :
+    B.unipotentRadicalPoints = ⊥ := by
+  rw [unipotentRadicalPoints, unipotentRadical_def, hB, comapOfSurjective_augmentation]
+  ext g
+  rw [Subgroup.mem_bot]
+  exact CommHopfAlgCat.mem_quotientPointsSubgroup_augmentation_iff _ _ g
+
+/-- The rational points of a closed subgroup `B` normalize its unipotent radical `R_u(B)` as a
+closed subgroup. -/
+theorem quotientPointsSubgroup_le_stabilizer_unipotentRadical (B : HopfIdeal k G) :
+    CommHopfAlgCat.quotientPointsSubgroup G.obj B (CommAlgCat.of k k) ≤
+      MulAction.stabilizer (WithConv (G →ₐ[k] k)) B.unipotentRadical := fun g hg ↦ by
+  rw [mem_stabilizer_iff_conjugate_eq_self, ← unipotentRadical_conjugate,
+    conjugate_eq_self_of_mem_quotientPointsSubgroup B hg]
+
+/-- The rational points of a closed subgroup `B` normalize the rational points of its unipotent
+radical. -/
+theorem quotientPointsSubgroup_le_normalizer_unipotentRadicalPoints (B : HopfIdeal k G) :
+    CommHopfAlgCat.quotientPointsSubgroup G.obj B (CommAlgCat.of k k) ≤
+      Subgroup.normalizer (B.unipotentRadicalPoints : Set (WithConv (G →ₐ[k] k))) := fun g hg ↦
+  mem_normalizer_quotientPointsSubgroup_of_conjugate_eq_self _ g <|
+    mem_stabilizer_iff_conjugate_eq_self.mp
+      (B.quotientPointsSubgroup_le_stabilizer_unipotentRadical hg)
+
 /-- The rational points of `R_u(B)` form a normal subgroup of the rational points of `B`. -/
 instance normal_unipotentRadicalPoints_subgroupOf (B : HopfIdeal k G) :
     (B.unipotentRadicalPoints.subgroupOf
-      (CommHopfAlgCat.quotientPointsSubgroup G.obj B (CommAlgCat.of k k))).Normal := by
-  refine (Subgroup.normal_subgroupOf_iff_le_normalizer B.unipotentRadicalPoints_le).mpr
-    fun g hg ↦ mem_normalizer_quotientPointsSubgroup_of_conjugate_eq_self _ g ?_
-  rw [← unipotentRadical_conjugate, conjugate_eq_self_of_mem_quotientPointsSubgroup B hg]
+      (CommHopfAlgCat.quotientPointsSubgroup G.obj B (CommAlgCat.of k k))).Normal :=
+  (Subgroup.normal_subgroupOf_iff_le_normalizer B.unipotentRadicalPoints_le).mpr
+    B.quotientPointsSubgroup_le_normalizer_unipotentRadicalPoints
 
 open scoped Pointwise in
 /-- The rational points of `R_u(gBg⁻¹)` are the conjugates by `g` of those of `R_u(B)`. -/
