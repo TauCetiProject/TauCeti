@@ -61,14 +61,17 @@ variable (G : BrauerGraph D)
 def Truncated (d : D) : Prop :=
   G.map.vertexDegree d = 1 ∧ G.mult (G.map.vertexOf d) = 1
 
-theorem truncated_iff (d : D) :
+theorem truncated_iff (d : D) : G.Truncated d ↔
+    G.map.vertexDegree d = 1 ∧ G.mult (G.map.vertexOf d) = 1 := Iff.rfl
+
+theorem truncated_iff_σ_eq_self_and_mult_eq_one (d : D) :
     G.Truncated d ↔ G.map.σ d = d ∧ G.mult (G.map.vertexOf d) = 1 := by
-  rw [Truncated, G.map.vertexDegree_def, Function.minimalPeriod_eq_one_iff_isFixedPt,
+  rw [G.truncated_iff, G.map.vertexDegree_def, Function.minimalPeriod_eq_one_iff_isFixedPt,
     Function.IsFixedPt]
 
 @[simp]
 theorem truncated_σ (d : D) : G.Truncated (G.map.σ d) ↔ G.Truncated d := by
-  rw [Truncated, G.map.vertexDegree_σ, G.map.vertexOf_σ, Truncated]
+  rw [G.truncated_iff, G.map.vertexDegree_σ, G.map.vertexOf_σ, G.truncated_iff]
 
 /-- A component consisting of a single edge with two truncated ends. -/
 def Exceptional (d : D) : Prop := G.Truncated d ∧ G.Truncated (G.map.α d)
@@ -83,7 +86,7 @@ theorem exceptional_α (d : D) : G.Exceptional (G.map.α d) ↔ G.Exceptional d 
 @[simp]
 theorem exceptional_σ (d : D) : G.Exceptional (G.map.σ d) ↔ G.Exceptional d := by
   simp only [exceptional_iff, truncated_σ]
-  exact and_congr_right fun h => by rw [((G.truncated_iff d).mp h).1]
+  exact and_congr_right fun h => by rw [((G.truncated_iff_σ_eq_self_and_mult_eq_one d).mp h).1]
 
 /-- Darts indexing successor arrows, including one loop per exceptional component. -/
 def Active (d : D) : Prop :=
@@ -93,9 +96,6 @@ def Active (d : D) : Prop :=
 theorem truncated_iff_of_active {d : D} (h : G.Active d) :
     G.Truncated d ↔ G.Exceptional d :=
   ⟨fun ht => (h.resolve_left (not_not.mpr ht)).1, fun he => he.1⟩
-
-theorem truncated_iff_degree_mult (d : D) : G.Truncated d ↔
-    G.map.vertexDegree d = 1 ∧ G.mult (G.map.vertexOf d) = 1 := Iff.rfl
 
 theorem active_iff (d : D) : G.Active d ↔
     ¬ G.Truncated d ∨ G.Exceptional d ∧ (G.map.edgeOf d).out = d := Iff.rfl
@@ -120,7 +120,7 @@ theorem active_α_iff_of_exceptional {d : D} (h : G.Exceptional d) :
 @[simp]
 theorem active_σ (d : D) : G.Active (G.map.σ d) ↔ G.Active d := by
   by_cases h : G.Truncated d
-  · rw [((G.truncated_iff d).mp h).1]
+  · rw [((G.truncated_iff_σ_eq_self_and_mult_eq_one d).mp h).1]
   · simp [Active, h]
 
 end BrauerGraph

@@ -106,7 +106,7 @@ theorem length_poweredCycle (h : G.Active d) :
 /-- On an exceptional edge the powered cycle is the one extra arrow. -/
 theorem poweredCycle_of_exceptional (h : G.Active d) (he : G.Exceptional d) :
     (⟨_, _, poweredCycle h⟩ : TauCeti.Quiver.TotalPath G.Node) = ⟨_, _, (arrow h).toPath⟩ := by
-  obtain ⟨hd, hm⟩ := (G.truncated_iff_degree_mult d).mp ((G.truncated_iff_of_active h).mpr he)
+  obtain ⟨hd, hm⟩ := (G.truncated_iff d).mp ((G.truncated_iff_of_active h).mpr he)
   rw [poweredCycle, hm, Path.loopPow_one, cycle, Quiver.TotalPath.mk_cast,
     ← G.map.vertexDegree_def, hd, walk_one]
   -- The target index is the first iterate of the rotation.
@@ -127,7 +127,7 @@ omit [Finite D] in
 theorem length_poweredCycle_eq_one_iff (h : G.Active d) :
     (poweredCycle h).length = 1 ↔ G.Exceptional d := by
   rw [length_poweredCycle, mul_eq_one, and_comm]
-  rw [← G.truncated_iff_degree_mult, G.truncated_iff_of_active h]
+  rw [← G.truncated_iff, G.truncated_iff_of_active h]
 
 /-- At either end of a type I relation, the powered cycle has length at least two. -/
 theorem two_le_length_poweredCycle (h : G.Active d) (ho : G.Active (G.map.α d)) :

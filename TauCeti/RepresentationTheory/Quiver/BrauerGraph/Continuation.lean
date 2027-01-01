@@ -29,7 +29,7 @@ variable {D : Type*} (G : BrauerGraph D) (k : Type*) [Ring k] [Finite D]
 
 /-- The bisection is compatible with the relation ideal. A product of composable arrows
 whose signs disagree at the intermediate vertex belongs to the ideal. -/
-theorem bisection_compatible : G.bisection.Compatible (G.relationIdeal k) := by
+theorem compatible_bisection : G.bisection.Compatible (G.relationIdeal k) := by
   rw [Bisection.compatible_def]
   intro i j l a b hne
   apply Relation.mem
@@ -40,6 +40,6 @@ theorem bisection_compatible : G.bisection.Compatible (G.relationIdeal k) := by
 
 /-- An arrow admits at most one surviving continuation in either direction. -/
 theorem hasUniqueContinuation : HasUniqueContinuation (G.relationIdeal k) :=
-  (G.bisection_compatible k).hasUniqueContinuation
+  (G.compatible_bisection k).hasUniqueContinuation
 
 end TauCeti.BrauerGraph
