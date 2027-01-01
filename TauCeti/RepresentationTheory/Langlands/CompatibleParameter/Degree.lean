@@ -19,7 +19,8 @@ import TauCeti.GroupTheory.SemidirectProduct
 Let `F` be a function field over a finite field `𝔽` with Weil group `W_F`, and let a finite group
 `Q` act on an affine group `G` over a commutative ring `k`, usually a field. An element `x` of
 `G(k) ⋊ Q` gives the homomorphism `w ↦ x ^ deg w` from `W_F` to `G(K) ⋊ Q`, for every commutative
-algebra `K` over `k` (`TauCeti.Langlands.degreeParameter`). If `K` is a field and `x` is semisimple
+algebra `K` over `k` (`TauCeti.Langlands.degreeParameter`). Here `deg w` is an integer; in Lean it
+is `(TauCeti.WeilGroup.degree 𝔽 F E w).toAdd`. If `K` is a field and `x` is semisimple
 over `K`, this is a compatible global parameter, unramified at all places, whose class at a place
 `P` is that of `x ^ deg P`.
 
@@ -64,12 +65,14 @@ section Definition
 variable [CommRing k] {H : _root_.CommHopfAlgCat.{u} k} {ρ : Q →* Aut H} [CommRing K] [Algebra k K]
 
 variable (𝔽 F E K) in
-/-- **The parameter of an element `x` of `G(k) ⋊ Q`**, which sends an element of degree `n` of the
-Weil group to `x ^ n`. -/
+/-- **The parameter of an element `x` of `G(k) ⋊ Q`**, which sends an element `w` of the Weil group
+to the image of `x ^ n` in `G(K) ⋊ Q`, where `n` is the integer `(WeilGroup.degree 𝔽 F E w).toAdd`.
+-/
 def degreeParameter (x : LGroup ρ k) : WeilGroup 𝔽 F E →* LGroup ρ K :=
   (zpowersHom _ (mapValue ρ (Algebra.ofId k K) x)).comp (WeilGroup.degree 𝔽 F E)
 
-/-- The value of the parameter of `x` at an element of degree `n` is the image of `x ^ n`. -/
+/-- The value of the parameter of `x` at `w` is the image of `x ^ n`, where `n` is the degree of `w`
+as an integer. -/
 @[simp]
 theorem degreeParameter_apply (x : LGroup ρ k) (w : WeilGroup 𝔽 F E) :
     degreeParameter 𝔽 F E K x w =
