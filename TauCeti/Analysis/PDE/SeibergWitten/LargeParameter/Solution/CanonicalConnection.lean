@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Solution.GradientDecay
+import TauCeti.Analysis.SpecialFunctions.Exp.Limits
+import TauCeti.Topology.Order.OrderClosed
 
 /-!
 # Comparison of a large-parameter solution with its canonical connection
@@ -233,9 +235,9 @@ theorem exists_forall_norm_sub_unitSectionConnection_apply_le_of_forall_ne_zero 
       hcd hJs hJp hτo hκc hκJ hP hPadj hPP hPJ hjo hω hΩω hPκ hL hν hΛ one_pos
   refine ⟨C, hC, r₀, hr₀, fun r hr θ η χ h α hα hαχ hne σ z v ↦ ?_⟩
   -- The estimate holds for every `R ≥ 1 / √r`; let `R` tend to infinity.
-  refine le_of_eventually_le_add_mul_exp_neg (b := C * √r * ‖v‖ * ‖σ z‖)
-    (mul_pos hc' (Real.sqrt_pos.2 (by linarith))) ((eventually_ge_atTop (1 / √r)).mono
-      fun R hR ↦ ?_)
+  refine (Real.tendsto_const_mul_exp_neg_mul_atTop (C * √r * ‖v‖ * ‖σ z‖)
+    (mul_pos hc' (Real.sqrt_pos.2 (by linarith)))).le_of_eventually_le_add
+      ((eventually_ge_atTop (1 / √r)).mono fun R hR ↦ ?_)
   exact (hcmp r hr h hα hαχ z R hR (fun y hy ↦ absurd hy (hne y)) σ v).trans_eq (by ring)
 
 end TauCeti.SeibergWitten

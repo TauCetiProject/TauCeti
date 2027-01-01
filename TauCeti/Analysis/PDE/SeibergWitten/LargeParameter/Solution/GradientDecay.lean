@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Solution.Decay
 import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Projected.SolutionGradientBound
 import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Solution.CanonicalLine
+import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Geometry.Manifold.Riemannian.Codifferential.AlmostKahler
 import TauCeti.Geometry.Manifold.Riemannian.FormMetric
 import TauCeti.Geometry.Manifold.Riemannian.MaximumPrinciple.ExponentialDecay
@@ -45,9 +46,6 @@ the exponential decay, `q` can be taken of size `1 + r exp (-c √r R)` on the b
   of the gradient.
 * `TauCeti.SeibergWitten.exists_forall_innerCovariantDerivative_add_le_of_forall_ne_zero`: the
   bound `C / r²` for solutions without zeros.
-* `TauCeti.SeibergWitten.le_of_eventually_le_add_mul_exp_neg`: a bound `a + b exp (-k R)` for all
-  large `R`, with `k > 0`, gives the bound `a`. It derives the estimates without zeros from those
-  at distance `R`.
 
 ## References
 
@@ -101,15 +99,6 @@ private theorem le_mul_add_of_le_or {S A N r e e₁ e₂ E : ℝ} (hA : 0 ≤ A)
         gcongr
         · nlinarith [sq_nonneg N]
         · exact le_add_of_nonneg_left hi
-
-/-- **Letting the distance go to infinity.** If `s ≤ a + b exp (-k R)` for all large `R`, where
-`k > 0`, then `s ≤ a`. -/
-theorem le_of_eventually_le_add_mul_exp_neg {s a b k : ℝ} (hk : 0 < k)
-    (h : ∀ᶠ R in atTop, s ≤ a + b * Real.exp (-(k * R))) : s ≤ a := by
-  have he : Tendsto (fun R ↦ b * Real.exp (-(k * R))) atTop (𝓝 0) := by
-    simpa using (Real.tendsto_exp_neg_atTop_nhds_zero.comp
-      (tendsto_id.const_mul_atTop hk)).const_mul b
-  exact Filter.Tendsto.le_of_eventually_le_add he h
 
 /-- Taubes's gradient bound `a + r b ≤ C r w₊ + C`, for `a, b ≥ 0` and `w₊ ≤ 1`, gives
 `a + b ≤ 2 C r`. -/
@@ -426,8 +415,8 @@ theorem exists_forall_innerCovariantDerivative_add_le_of_forall_ne_zero {Λ : �
       hJp hτo hκc hκJ hP hPadj hPP hPJ hjo hω hΩω hPκ hL hν hΛ
   refine ⟨C, hC, r₀, hr₀, fun r hr θ η χ h α hα hαχ hne z ↦ ?_⟩
   -- The estimate holds for every `R`; let `R` tend to infinity.
-  refine le_of_eventually_le_add_mul_exp_neg (b := C * r) (mul_pos hc' (Real.sqrt_pos.2
-    (by linarith))) (.of_forall fun R ↦ ?_)
+  refine (Real.tendsto_const_mul_exp_neg_mul_atTop (C * r)
+    (mul_pos hc' (Real.sqrt_pos.2 (by linarith)))).le_of_eventually_le_add (.of_forall fun R ↦ ?_)
   exact (hdec r hr h hα hαχ z R fun y hy ↦ absurd hy (hne y)).trans_eq (by ring)
 
 end TauCeti.SeibergWitten

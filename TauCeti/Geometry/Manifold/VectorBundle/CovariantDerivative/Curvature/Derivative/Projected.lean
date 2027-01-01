@@ -461,12 +461,10 @@ theorem norm_sum_derivCurvatureTensor_projected_le_of_apply_eq_self {ι : Type*}
         Fintype.card ι * (2 * K * c₁ + 4 * c₁ * c₂) * ‖u‖ * ‖a‖ := by
   have := ContMDiffCovariantDerivative.projected cov hP
   have hPs := ContinuousLinearMap.isSymmetricProjection_of_apply (hPP x) hPadj
-  have h (i : ι) := norm_derivCurvatureTensor_projected_sub_le_of_apply_eq_self cov covT hP hPP
-    hPadj hR hP₁ hP₂ (b i) u (b i) ha
-  simp only [b.orthonormal.1, mul_one] at h
-  refine (TauCeti.norm_sum_le_norm_sum_add_card_mul (Q := P x)
-    (C := (2 * K * c₁ + 4 * c₁ * c₂) * ‖u‖ * ‖a‖) hPs.norm_apply_le fun i _ ↦ h i).trans_eq
-    (by rw [Finset.card_univ]; ring)
+  -- Compare with `P (∑ᵢ (∇_{bᵢ} R)(u, bᵢ) a)`, whose norm is at most that of the sum.
+  have h := norm_sum_derivCurvatureTensor_projected_sub_le_of_apply_eq_self cov covT hP hPP hPadj
+    hR hP₁ hP₂ b u ha
+  exact (norm_le_norm_add_norm_sub' _ _).trans (add_le_add (hPs.norm_apply_le _) h)
 
 /-- **The divergence of the curvature of the projected connection on the kernel of `P`.** Under
 the hypotheses of `CovariantDerivative.norm_derivCurvatureTensor_projected_sub_le_of_apply_eq_self`,
