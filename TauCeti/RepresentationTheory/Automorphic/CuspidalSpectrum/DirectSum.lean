@@ -15,17 +15,17 @@ import TauCeti.MeasureTheory.Group.QuotientMeasure.Subgroup
 /-!
 # The space of cusp forms as an algebraic direct sum
 
-Let `G` be the archimedean group and `D` the group of finite adelic points, `Γ` a closed subgroup of
-`G × D`, and `ν` a nonzero finite right invariant measure on `Γ \ (G × D)`. Suppose that the
-cuspidal subspace of `L²(Γ \ (G × D), ν)` has convolution bounds, in the sense of
-`Subgroup.HasConvolutionBounds`; this is so if `Γ \ (G × D)` is compact. By the theorem of Gelfand
-and Piatetski-Shapiro the cuspidal subspace is then a *Hilbert* direct sum of closed irreducible
-subrepresentations. This file treats the vectors of that space that come from functions finite under
-the maximal compact subgroup `K` and the centre of the enveloping algebra, which make up the
-subspace `automorphicLp I Γ 2 ν K`. Those in the cuspidal subspace are the classes of the
-square-integrable functions satisfying all conditions on a cusp form except the growth condition.
-Under the same hypothesis their space is the *algebraic* direct sum of its intersections with the
-irreducible subrepresentations.
+Let `G` be the archimedean group, assumed reductive for the direct sum decompositions, and `D` the
+group of finite adelic points, `Γ` a closed subgroup of `G × D`, and `ν` a nonzero finite right
+invariant measure on `Γ \ (G × D)`. Suppose that the cuspidal subspace of `L²(Γ \ (G × D), ν)` has
+convolution bounds, in the sense of `Subgroup.HasConvolutionBounds`; this is so if `Γ \ (G × D)` is
+compact. By the theorem of Gelfand and Piatetski-Shapiro the cuspidal subspace is then a *Hilbert*
+direct sum of closed irreducible subrepresentations. This file treats the vectors of that space that
+come from functions finite under the maximal compact subgroup `K` and the centre of the enveloping
+algebra, which make up the subspace `automorphicLp I Γ 2 ν K`. Those in the cuspidal subspace are
+the classes of the square-integrable functions satisfying all conditions on a cusp form except the
+growth condition. Under the same hypothesis their space is the *algebraic* direct sum of its
+intersections with the irreducible subrepresentations.
 
 Two facts are behind this. The orthogonal projection to a closed invariant subspace commutes with
 right translation, so it preserves the space of classes. And each class `u` in that space satisfies
@@ -150,10 +150,10 @@ section Criterion
 
 variable {μ : Measure (G × D)} [μ.IsHaarMeasure]
 
-/-- **The algebraic direct sum decomposition.** Let the closed invariant subspace `W` of
-`L²(Γ \ (G × D))` have convolution bounds, and let it be the Hilbert sum of invariant subspaces
-`V i`. Then the space of vectors of `W` in `automorphicLp` is the algebraic direct sum of its
-intersections with the `V i`. -/
+/-- **The algebraic direct sum decomposition.** Let `K` be the maximal compact subgroup of a
+reductive group `G`. Let the closed invariant subspace `W` of `L²(Γ \ (G × D))` have convolution
+bounds, and let it be the Hilbert sum of invariant subspaces `V i`. Then the space of vectors of `W`
+in `automorphicLp` is the algebraic direct sum of its intersections with the `V i`. -/
 theorem HasConvolutionBounds.isInternal_submoduleOf_automorphicLp {W : Submodule ℂ (Lp ℂ 2 ν)}
     [CompleteSpace W] (h : Γ.HasConvolutionBounds μ W)
     (hinv : ∀ g, ∀ u ∈ W, lpRightTranslation (G × D) ℂ ℂ 2 ν g u ∈ W)
@@ -176,10 +176,11 @@ theorem HasConvolutionBounds.isInternal_submoduleOf_automorphicLp {W : Submodule
     hinv).commute_starProjection_of_mem_adjoin_range hT (hV i), Subtype.ext ((hTu u).trans hφ)⟩
 
 open scoped Classical in
-/-- **The cuspidal spectrum and cusp forms, given convolution bounds.** Let the cuspidal subspace of
-`L²(Γ \ (G × D))` have convolution bounds. Then it is the Hilbert sum of a set of closed irreducible
-subrepresentations, and the space of its vectors that belong to `automorphicLp` is the algebraic
-direct sum of the intersections with these subrepresentations. -/
+/-- **The cuspidal spectrum and cusp forms, given convolution bounds.** Let `K` be the maximal
+compact subgroup of a reductive group `G`, and let the cuspidal subspace of `L²(Γ \ (G × D))` have
+convolution bounds. Then it is the Hilbert sum of a set of closed irreducible subrepresentations,
+and the space of its vectors that belong to `automorphicLp` is the algebraic direct sum of the
+intersections with these subrepresentations. -/
 theorem HasConvolutionBounds.exists_isHilbertSum_isInternal_cuspidalLp
     [LocallyCompactSpace G] [T2Space G] [NeZero ν]
     {ι : Type*} {N : ι → Subgroup (G × D)} [∀ i, LocallyCompactSpace (N i)]
@@ -203,11 +204,11 @@ theorem HasConvolutionBounds.exists_isHilbertSum_isInternal_cuspidalLp
 end Criterion
 
 open scoped Classical in
-/-- **The cuspidal spectrum and cusp forms for a compact quotient.** If `Γ \ (G × D)` is compact,
-then the cuspidal subspace of `L²(Γ \ (G × D))` is the Hilbert sum of a set of closed irreducible
-subrepresentations, and the space of its vectors that belong to `automorphicLp`, which are the
-classes of the cusp forms, is the algebraic direct sum of the intersections with these
-subrepresentations. -/
+/-- **The cuspidal spectrum and cusp forms for a compact quotient.** Let `K` be the maximal compact
+subgroup of a reductive group `G`. If `Γ \ (G × D)` is compact, then the cuspidal subspace of
+`L²(Γ \ (G × D))` is the Hilbert sum of a set of closed irreducible subrepresentations, and the
+space of its vectors that belong to `automorphicLp`, which are the classes of the cusp forms, is the
+algebraic direct sum of the intersections with these subrepresentations. -/
 theorem exists_isHilbertSum_isInternal_cuspidalLp [CompactSpace (orbitRel.Quotient Γ (G × D))]
     [LocallyCompactSpace G] [T2Space G] [NeZero ν]
     {ι : Type*} {N : ι → Subgroup (G × D)} [∀ i, LocallyCompactSpace (N i)]

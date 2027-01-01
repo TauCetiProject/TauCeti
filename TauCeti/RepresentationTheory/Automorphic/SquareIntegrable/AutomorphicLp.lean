@@ -54,7 +54,7 @@ hence elements of the enveloping algebra that annihilate `f` annihilate it too.
 
 ## Main results
 
-* `TauCeti.adelicSmoothFunctions.toLp_injective`: the map to `Lᵖ` is injective, and
+* `TauCeti.adelicSmoothFunctions.toLp_injective`: the map to `Lᵖ` is injective for `ν ≠ 0`, and
   `TauCeti.adelicSmoothFunctions.toLp_rightTranslate`: it commutes with right translation.
 * `TauCeti.adelicSmoothFunctions.lpRightTranslation_mem_automorphicLp`: right translation by
   `(a, t)` takes `automorphicLp` for `K` to `automorphicLp` for `a K a⁻¹`.
@@ -64,9 +64,9 @@ hence elements of the enveloping algebra that annihilate `f` annihilate it too.
 * `TauCeti.adelicSmoothFunctions.apply_mem_automorphicLp`: bounded operators that commute
   with right translation preserve `automorphicLp`, for the same `p` and `K`.
 * `TauCeti.adelicSmoothFunctions.starProjection_mem_automorphicLp`: orthogonal projections to closed
-  invariant subspaces of `L²(Γ \ (G × D))` preserve `automorphicLp`.
-* `TauCeti.adelicSmoothFunctions.mem_leftInvariantMemLp_of_compactSpace`: on a compact quotient every
-  left `Γ`-invariant smooth function of finite level has a class in `Lᵖ`.
+  invariant subspaces of `L²(Γ \ (G × D))` preserve `automorphicLp`, for the same `K`.
+* `TauCeti.adelicSmoothFunctions.mem_leftInvariantMemLp_of_compactSpace`: on a compact quotient
+  every left `Γ`-invariant smooth function of finite level has a class in `Lᵖ`.
 * `TauCeti.adelicSmoothFunctions.mem_automorphicLp_iff_of_compactSpace`: on a compact quotient the
   classes in `automorphicLp` are those of the automorphic forms.
 
@@ -204,8 +204,8 @@ variable [IsTopologicalGroup G] [SecondCountableTopology G] [BorelSpace G]
   [SMulInvariantMeasure (G × D)ᵐᵒᵖ (orbitRel.Quotient Γ (G × D)) ν]
   [IsFiniteMeasureOnCompacts ν] [NeZero ν]
 
-/-- Two left `Γ`-invariant smooth functions that agree almost everywhere on `Γ \ (G × D)` are
-equal. -/
+/-- Two left `Γ`-invariant smooth functions that agree almost everywhere on `Γ \ (G × D)`, for a
+measure `ν ≠ 0`, are equal. -/
 theorem eq_of_ae_eq_out (hf : f ∈ leftInvariant I Γ) (hg : g ∈ leftInvariant I Γ)
     (h : (fun q : orbitRel.Quotient Γ (G × D) ↦ f.val q.out) =ᵐ[ν] fun q ↦ g.val q.out) :
     f = g := by
@@ -215,14 +215,15 @@ theorem eq_of_ae_eq_out (hf : f ∈ leftInvariant I Γ) (hg : g ∈ leftInvarian
   exact Subtype.ext (((adelicSmoothFunctions.continuous f).ae_eq_iff_eq haar
     (adelicSmoothFunctions.continuous g)).1 h')
 
-/-- A left `Γ`-invariant smooth function of finite level is determined by its class. -/
+/-- For `ν ≠ 0`, a left `Γ`-invariant smooth function of finite level is determined by its
+class. -/
 theorem toLp_injective : Function.Injective (toLp I Γ p ν) := fun f g h ↦
   Subtype.ext <| eq_of_ae_eq_out (ν := ν) (mem_leftInvariantMemLp_iff.1 f.property).1
     (mem_leftInvariantMemLp_iff.1 g.property).1 <|
       (coeFn_toLp f).symm.trans (h ▸ coeFn_toLp g)
 
-/-- The class of `f` belongs to `automorphicLp` if and only if `f` is finite under `K` and the
-centre of the enveloping algebra. -/
+/-- For `ν ≠ 0`, the class of `f` belongs to `automorphicLp` if and only if `f` is finite under `K`
+and the centre of the enveloping algebra. -/
 theorem toLp_mem_automorphicLp_iff [LieGroup I ∞ G] [CompleteSpace E] {K : Subgroup G}
     (f : leftInvariantMemLp I Γ p ν) :
     toLp I Γ p ν f ∈ automorphicLp I Γ p ν K ↔
@@ -272,8 +273,8 @@ variable [IsTopologicalGroup G] [SecondCountableTopology G] [LocallyCompactSpace
   [IsTopologicalGroup D] [LocallyCompactSpace D] [T2Space D]
   [IsClosed (Γ : Set (G × D))] [IsFiniteMeasureOnCompacts ν] [NeZero ν]
 
-/-- A function is finite under a group acting by right translation exactly when its class in
-`Lᵖ(Γ \ (G × D))` is. -/
+/-- For `ν ≠ 0`, a function is finite under a monoid acting by right translation exactly when its
+class in `Lᵖ(Γ \ (G × D))` is. -/
 theorem isGFinite_toLp_iff {K : Type*} [Monoid K] (j : K →* G × D)
     (f : leftInvariantMemLp I Γ p ν) :
     Representation.IsGFinite ((lpRightTranslation (G × D) ℂ ℂ p ν).toRepresentation.comp j)
@@ -615,8 +616,9 @@ theorem apply_mem_automorphicLp {Γ' : Subgroup (G × D)} [IsClosed (Γ' : Set (
     rw [hβ g g fun x t ↦ (hαg x t).symm, ← hq, hq0]
     simp
 
-/-- The orthogonal projection to a closed invariant subspace of `L²(Γ \ (G × D))` preserves the
-classes of the smooth functions finite under `K` and the centre of the enveloping algebra. -/
+/-- Let `K` be the maximal compact subgroup of a reductive group `G`. The orthogonal projection to a
+closed invariant subspace of `L²(Γ \ (G × D))` preserves the classes of the smooth functions finite
+under `K` and the centre of the enveloping algebra. -/
 theorem starProjection_mem_automorphicLp {V : Submodule ℂ (Lp ℂ 2 ν)} [V.HasOrthogonalProjection]
     (hV : ∀ g, ∀ v ∈ V, lpRightTranslation (G × D) ℂ ℂ 2 ν g v ∈ V) {u : Lp ℂ 2 ν}
     (hu : u ∈ automorphicLp I Γ 2 ν C.fixedSubgroup) :
@@ -624,8 +626,9 @@ theorem starProjection_mem_automorphicLp {V : Submodule ℂ (Lp ℂ 2 ν)} [V.Ha
   ContRepresentation.IsUnitary.starProjectionIntertwiner_apply isUnitary_lpRightTranslation hV u ▸
     apply_mem_automorphicLp C ENNReal.ofNat_ne_top ENNReal.ofNat_ne_top _ hu
 
-/-- The orthogonal projection inside a closed invariant subspace `W` of `L²(Γ \ (G × D))` to a
-closed invariant subspace of `W` preserves the classes in `automorphicLp`. -/
+/-- Let `K` be the maximal compact subgroup of a reductive group `G`. The orthogonal projection
+inside a closed invariant subspace `W` of `L²(Γ \ (G × D))` to a closed invariant subspace of `W`
+preserves the classes in `automorphicLp`. -/
 theorem coe_starProjection_mem_automorphicLp {W : Submodule ℂ (Lp ℂ 2 ν)}
     (hinv : ∀ g, ∀ u ∈ W, lpRightTranslation (G × D) ℂ ℂ 2 ν g u ∈ W) {V : Submodule ℂ W}
     [CompleteSpace V]
