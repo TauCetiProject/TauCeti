@@ -31,6 +31,19 @@ The results on the automorphism are under the hypotheses above.
   continuous for the `(π, [ϖ])`-adic topology.
 * `TauCeti.RamifiedWittVector.frobeniusEquiv_pow_smul_teichmuller`: the `n`-th power of the
   Frobenius automorphism sends `[a]` to `[a] ^ (q ^ n)`.
+* `TauCeti.RamifiedWittVector.frobeniusEquiv_teichmuller_of_pow_eq` and
+  `TauCeti.RamifiedWittVector.frobeniusEquiv_symm_teichmuller_pow_of_pow_eq`: if `b ^ k = a ^ q`,
+  the Frobenius automorphism sends `[a]` to `[b] ^ k`, and its inverse sends `[b]` to a `k`-th root
+  of `[a]`.
+* `TauCeti.RamifiedWittVector.continuous_of_teichmuller_pow_eq`: for all `O`-algebras `A` and `B`,
+  an `O`-algebra homomorphism `f : W_π(A) → W_π(B)` with `f [ϖ] ^ j = [ψ] ^ k` and `k ≠ 0` is
+  continuous for the `(π, [ϖ])`-adic and the `(π, [ψ])`-adic topology.
+* `TauCeti.RamifiedWittVector.radical_span_algebraMap_teichmuller_eq` and
+  `TauCeti.RamifiedWittVector.isAdic_span_algebraMap_teichmuller_iff`: for every `O`-algebra `A`, if
+  `(ϖ)` and `(ϖ')` have the same radical, then so do `(π, [ϖ])` and `(π, [ϖ'])`, and a topology is
+  `(π, [ϖ])`-adic exactly when it is `(π, [ϖ'])`-adic.
+  `TauCeti.RamifiedWittVector.isAdic_span_algebraMap_teichmuller_of_pow_eq` is the case
+  `ϖ' ^ k = ϖ ^ l` with `k, l ≠ 0`.
 * `TauCeti.RamifiedWittVector.continuous_frobeniusEquiv` and
   `TauCeti.RamifiedWittVector.continuous_frobeniusEquiv_symm`: the Frobenius automorphism and its
   inverse are continuous for the `(π, [ϖ])`-adic topology.
@@ -41,7 +54,8 @@ The results on the automorphism are under the hypotheses above.
   Astérisque 406 (2018), §1.2.1.
 * Mathlib's `WittVector.frobeniusEquiv`, and `TauCeti.WittVector.continuous_frobenius` with
   `TauCeti.WittVector.continuous_frobeniusEquiv_symm`, are the `p`-typical case that this file
-  follows.
+  follows. The results on radicals follow `WittVector.radical_span_p_teichmuller_eq` and
+  `TauCeti.WittVector.isAdic_span_p_teichmuller_iff`.
 -/
 
 public section
@@ -109,19 +123,98 @@ theorem frobeniusEquiv_pow_smul_teichmuller (hπ : algebraMap O A π = 0)
     (frobeniusEquiv hπ hA ^ n) • (teichmuller a : W A) = teichmuller a ^ q ^ n := by
   rw [AlgEquiv.smul_def, frobeniusEquiv_pow_apply, frobenius_pow_teichmuller, map_pow]
 
-variable [TopologicalSpace (RamifiedWittVector π A)] {ϖ : A}
+/-- If `b ^ k = a ^ q`, the Frobenius automorphism sends `[a]` to `[b] ^ k`. -/
+theorem frobeniusEquiv_teichmuller_of_pow_eq (hπ : algebraMap O A π = 0)
+    (hA : Function.Bijective fun a : A ↦ a ^ q) {a b : A} {k : ℕ} (h : b ^ k = a ^ q) :
+    frobeniusEquiv hπ hA (teichmuller a : W A) = teichmuller b ^ k := by
+  rw [frobeniusEquiv_apply, frobenius_teichmuller, ← map_pow, h]
+
+/-- If `b ^ k = a ^ q`, the `k`-th power of the image of `[b]` under the inverse Frobenius
+automorphism is `[a]`. -/
+theorem frobeniusEquiv_symm_teichmuller_pow_of_pow_eq (hπ : algebraMap O A π = 0)
+    (hA : Function.Bijective fun a : A ↦ a ^ q) {a b : A} {k : ℕ} (h : b ^ k = a ^ q) :
+    (frobeniusEquiv hπ hA).symm (teichmuller b : W A) ^ k = teichmuller a := by
+  rw [← map_pow, AlgEquiv.symm_apply_eq, frobeniusEquiv_teichmuller_of_pow_eq hπ hA h]
+
+variable {ϖ ϖ' : A}
+
+/-- If `ϖ` lies in the radical of `(ϖ')`, then `[ϖ]` lies in the radical of `([ϖ'])`. -/
+theorem teichmuller_mem_radical_span_singleton (h : ϖ ∈ (Ideal.span {ϖ'}).radical) :
+    (teichmuller ϖ : W A) ∈ (Ideal.span {teichmuller ϖ'}).radical := by
+  obtain ⟨n, hn⟩ := h
+  rw [Ideal.mem_span_singleton] at hn
+  refine ⟨n, Ideal.mem_span_singleton.mpr ?_⟩
+  rw [← map_pow]
+  exact map_dvd _ hn
+
+/-- If `ϖ` lies in the radical of `(ϖ')`, then `(π, [ϖ])` lies in the radical of `(π, [ϖ'])`. -/
+private theorem span_algebraMap_teichmuller_le_radical (h : ϖ ∈ (Ideal.span {ϖ'}).radical) :
+    Ideal.span {algebraMap O (W A) π, teichmuller ϖ} ≤
+      (Ideal.span {algebraMap O (W A) π, teichmuller ϖ'}).radical := by
+  rw [Ideal.span_le, Set.insert_subset_iff, Set.singleton_subset_iff]
+  exact ⟨Ideal.le_radical (Ideal.subset_span (by simp)),
+    Ideal.radical_mono (Ideal.span_mono (by simp)) (teichmuller_mem_radical_span_singleton h)⟩
+
+/-- **The radical of `(π, [ϖ])` depends only on the radical of `(ϖ)`.** If `ϖ` and `ϖ'` generate
+ideals of `A` with the same radical, then `(π, [ϖ])` and `(π, [ϖ'])` have the same radical in
+`W_π(A)`. -/
+theorem radical_span_algebraMap_teichmuller_eq
+    (h : (Ideal.span {ϖ}).radical = (Ideal.span {ϖ'}).radical) :
+    (Ideal.span {algebraMap O (W A) π, teichmuller ϖ}).radical =
+      (Ideal.span {algebraMap O (W A) π, teichmuller ϖ'}).radical :=
+  le_antisymm
+    (Ideal.radical_le_radical_iff.mpr <| span_algebraMap_teichmuller_le_radical <|
+      h.le <| Ideal.le_radical <| Ideal.mem_span_singleton_self ϖ)
+    (Ideal.radical_le_radical_iff.mpr <| span_algebraMap_teichmuller_le_radical <|
+      h.ge <| Ideal.le_radical <| Ideal.mem_span_singleton_self ϖ')
+
+variable [TopologicalSpace (RamifiedWittVector π A)]
+
+/-- Let `f : W_π(A) → W_π(B)` be an `O`-algebra homomorphism with `f [ϖ] ^ j = [ψ] ^ k` and `k ≠ 0`.
+Then `f` is continuous for the `(π, [ϖ])`-adic and the `(π, [ψ])`-adic topology. -/
+theorem continuous_of_teichmuller_pow_eq {B : Type*} [CommRing B] [Algebra O B]
+    [TopologicalSpace (W B)] {ψ : B}
+    (hI : IsAdic (Ideal.span {algebraMap O (W A) π, teichmuller ϖ} : Ideal (W A)))
+    (hJ : IsAdic (Ideal.span {algebraMap O (W B) π, teichmuller ψ} : Ideal (W B)))
+    (f : W A →ₐ[O] W B) {j k : ℕ} (hk : k ≠ 0)
+    (hf : f (teichmuller ϖ) ^ j = teichmuller ψ ^ k) : Continuous f := by
+  refine hI.continuous_of_map_le_radical hJ (Submodule.fg_span (by simp))
+    (f := (f : W A →+* W B)) ?_
+  rw [Ideal.map_le_iff_le_comap, Ideal.span_le, Set.insert_subset_iff, Set.singleton_subset_iff]
+  refine ⟨Ideal.le_radical ?_, Ideal.mem_radical_iff.mpr ⟨j, ?_⟩⟩
+  · simpa using Ideal.subset_span (by simp)
+  · rw [RingHom.coe_coe, hf]
+    exact Ideal.pow_mem_of_mem _ (Ideal.subset_span (by simp)) k (Nat.pos_of_ne_zero hk)
+
+/-- **The `(π, [ϖ])`-adic topology depends only on the radical of `(ϖ)`.** If `ϖ` and `ϖ'` generate
+ideals of `A` with the same radical, then a topology on `W_π(A)` is the `(π, [ϖ])`-adic one exactly
+when it is the `(π, [ϖ'])`-adic one. -/
+theorem isAdic_span_algebraMap_teichmuller_iff
+    (h : (Ideal.span {ϖ}).radical = (Ideal.span {ϖ'}).radical) :
+    IsAdic (Ideal.span {algebraMap O (W A) π, teichmuller ϖ}) ↔
+      IsAdic (Ideal.span {algebraMap O (W A) π, teichmuller ϖ'}) :=
+  ⟨fun hI ↦ hI.of_radical_eq (Submodule.fg_span (by simp)) (Submodule.fg_span (by simp))
+      (radical_span_algebraMap_teichmuller_eq h),
+    fun hI ↦ hI.of_radical_eq (Submodule.fg_span (by simp)) (Submodule.fg_span (by simp))
+      (radical_span_algebraMap_teichmuller_eq h.symm)⟩
+
+/-- If `ϖ' ^ k = ϖ ^ l` with `k, l ≠ 0`, a `(π, [ϖ])`-adic topology on `W_π(A)` is also
+`(π, [ϖ'])`-adic. -/
+theorem isAdic_span_algebraMap_teichmuller_of_pow_eq {k l : ℕ}
+    (hI : IsAdic (Ideal.span {algebraMap O (W A) π, teichmuller ϖ} : Ideal (W A)))
+    (hk : k ≠ 0) (hl : l ≠ 0) (h : ϖ' ^ k = ϖ ^ l) :
+    IsAdic (Ideal.span {algebraMap O (W A) π, teichmuller ϖ'} : Ideal (W A)) := by
+  refine (isAdic_span_algebraMap_teichmuller_iff ?_).mp hI
+  rw [← Ideal.radical_pow (Ideal.span {ϖ}) hl, ← Ideal.radical_pow (Ideal.span {ϖ'}) hk,
+    Ideal.span_singleton_pow, Ideal.span_singleton_pow, h]
 
 /-- The Frobenius of `W_π(A)` is continuous for the `(π, [ϖ])`-adic topology, for every `O`-algebra
-`A`: it fixes `π` and sends `[ϖ]` to `[ϖ] ^ q`, so it carries the ideal `(π, [ϖ])` into itself. -/
+`A`: it fixes `π` and sends `[ϖ]` to `[ϖ] ^ q`. -/
 theorem continuous_frobenius
     (hI : IsAdic (Ideal.span {algebraMap O (W A) π, teichmuller ϖ} : Ideal (W A))) :
-    Continuous (frobenius : W A →ₐ[O] W A) := by
-  refine hI.continuous_of_map_le_radical hI (Submodule.fg_span (by simp))
-    (f := ((frobenius : W A →ₐ[O] W A) : W A →+* W A)) (le_trans ?_ Ideal.le_radical)
-  rw [Ideal.map_le_iff_le_comap, Ideal.span_le, Set.insert_subset_iff, Set.singleton_subset_iff]
-  refine ⟨?_, ?_⟩
-  · simpa using Ideal.subset_span (by simp)
-  · simpa using Ideal.pow_mem_of_mem _ (Ideal.subset_span (by simp)) q Nat.card_pos
+    Continuous (frobenius : W A →ₐ[O] W A) :=
+  continuous_of_teichmuller_pow_eq hI hI frobenius (j := 1) (k := q) Nat.card_pos.ne'
+    (by simp)
 
 /-- The Frobenius automorphism is continuous for the `(π, [ϖ])`-adic topology. -/
 theorem continuous_frobeniusEquiv
@@ -131,19 +224,14 @@ theorem continuous_frobeniusEquiv
   (continuous_frobenius hI).congr fun x ↦ (frobeniusEquiv_apply hπ hA x).symm
 
 /-- The inverse of the Frobenius automorphism is continuous for the `(π, [ϖ])`-adic topology: it
-fixes `π` and sends `[ϖ]` to a `q`-th root of `[ϖ]`, so it carries the ideal `(π, [ϖ])` into its
-radical. -/
+fixes `π` and sends `[ϖ]` to a `q`-th root of `[ϖ]`. -/
 theorem continuous_frobeniusEquiv_symm
     (hI : IsAdic (Ideal.span {algebraMap O (W A) π, teichmuller ϖ} : Ideal (W A)))
     (hπ : algebraMap O A π = 0) (hA : Function.Bijective fun a : A ↦ a ^ q) :
-    Continuous (frobeniusEquiv (π := π) hπ hA).symm := by
-  refine hI.continuous_of_map_le_radical hI (Submodule.fg_span (by simp))
-    (f := (((frobeniusEquiv (π := π) hπ hA).symm : W A ≃ₐ[O] W A) : W A →+* W A)) ?_
-  rw [Ideal.map_le_iff_le_comap, Ideal.span_le, Set.insert_subset_iff, Set.singleton_subset_iff]
-  refine ⟨Ideal.le_radical ?_, Ideal.mem_radical_iff.mpr ⟨q, ?_⟩⟩
-  · simpa using Ideal.subset_span (by simp)
-  · have h : (frobeniusEquiv hπ hA).symm (teichmuller ϖ : W A) ^ q = teichmuller ϖ := by
-      rw [← map_pow, AlgEquiv.symm_apply_eq, frobeniusEquiv_apply, frobenius_teichmuller, map_pow]
-    simpa [h] using Ideal.subset_span (by simp)
+    Continuous (frobeniusEquiv (π := π) hπ hA).symm :=
+  continuous_of_teichmuller_pow_eq hI hI
+    ((frobeniusEquiv (π := π) hπ hA).symm : W A →ₐ[O] W A) (j := q) one_ne_zero
+    (by rw [pow_one, AlgEquiv.toAlgHom_apply,
+      frobeniusEquiv_symm_teichmuller_pow_of_pow_eq hπ hA rfl])
 
 end TauCeti.RamifiedWittVector

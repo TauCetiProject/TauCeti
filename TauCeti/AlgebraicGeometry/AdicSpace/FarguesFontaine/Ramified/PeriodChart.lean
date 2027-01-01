@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Localization.BaseChange
 public import TauCeti.RingTheory.Huber.Adic
 public import TauCeti.RingTheory.Huber.LocalizationTopology.RatLoc
-public import TauCeti.RingTheory.Huber.Pair.Category
 public import TauCeti.RingTheory.WittVector.Ramified.Perfect
 
 /-!
@@ -27,9 +26,9 @@ The numerators are `πⁿ` and `[ϖ]`; the second one adds only the fraction `[�
 * `TauCeti.RamifiedWittVector.periodChartPairOfDefinition`: its pair of definition, with ring of
   definition `Cₙ`.
 * `TauCeti.RamifiedWittVector.periodChartPair`: the Huber pair `(Bₙ, Bₙ⁺)`.
-* `TauCeti.RamifiedWittVector.periodChartPairMap`: the extension to period charts of a continuous
+* `TauCeti.RamifiedWittVector.periodChartPairMap`: the extension to period charts of an
   `O`-algebra homomorphism `f : W_O(A) → W_O(B)` with `f [ϖ] ^ j = [ψ] ^ k`, where `j, k ≠ 0`, from
-  exponent `n` to exponent `m` with `n * j = m * k`.
+  exponent `n` to exponent `m` with `m * k ≤ n * j`.
 * `TauCeti.RamifiedWittVector.periodChartFrobeniusIso`: if `π = 0` in `A`, the `q`-th power map of
   `A` is bijective and `ψ ^ k = ϖ ^ q` with `k ≠ 0`, the Frobenius identifies the period chart of
   exponent `m * k` at `ϖ` with the one of exponent `m` at `ψ`.
@@ -44,7 +43,7 @@ The numerators are `πⁿ` and `[ϖ]`; the second one adds only the fraction `[�
 * `TauCeti.RamifiedWittVector.periodChartPairOfDefinition_ringOfDefinition`: `Cₙ` is the completion
   of the subring `W[πⁿ/[ϖ]]` of `W[1/[ϖ]]`.
 * `TauCeti.RamifiedWittVector.vle_algebraMap_periodChart`: the chart satisfies `|π|ⁿ ≤ |[ϖ]| ≠ 0`.
-* `TauCeti.RamifiedWittVector.periodChartPair_hom_ext`: a morphism from `(Bₙ, Bₙ⁺)` to a complete
+* `TauCeti.RamifiedWittVector.periodChartPair_hom_ext`: a morphism from `(Bₙ, Bₙ⁺)` to a
   Hausdorff Huber pair is determined by its restriction to `W`.
 * `TauCeti.RamifiedWittVector.periodChartPairMap_id`,
   `TauCeti.RamifiedWittVector.periodChartPairMap_comp`: `periodChartPairMap` respects identities and
@@ -291,20 +290,17 @@ theorem existsUnique_periodChartPair_hom {R : Type*} [CommRing R] [UniformSpace 
     rw [PairOfDefinition.toRingHom_toCompletionLocHom]
     exact hk
 
-/-- Two morphisms from a period chart pair to a complete Hausdorff Huber pair are equal if they
-agree on the ramified Witt vectors. -/
-theorem periodChartPair_hom_ext {R : Type*} [CommRing R] [UniformSpace R]
-    [IsUniformAddGroup R] [IsTopologicalRing R] [IsHuberRing R] [CompleteSpace R] [T0Space R]
+/-- Two morphisms from a period chart pair to a Hausdorff Huber pair are equal if they agree on the
+ramified Witt vectors. -/
+theorem periodChartPair_hom_ext {R : Type*} [CommRing R] [TopologicalSpace R]
+    [IsTopologicalRing R] [IsHuberRing R] [T2Space R]
     {V : Pair R} {g g' : Pair.Hom (periodChartPair hI n) V}
     (h : g.toRingHom.comp (algebraMap (W A) (PeriodChart hI n)) =
       g'.toRingHom.comp (algebraMap (W A) (PeriodChart hI n))) : g = g' := by
-  have : IsHuberRing (W A) := hHuber
-  refine (P₀).rationalLocalizationPair_hom_ext (Pair.powerBounded (W A)) hP₀ _ _ _ _
-    (Pair.Hom.ext ?_)
   rw [algebraMap_ratLoc] at h
-  refine (Pair.Hom.toRingHom_comp ..).trans (Eq.trans ?_ (Pair.Hom.toRingHom_comp ..).symm)
-  rw [PairOfDefinition.toRingHom_toCompletionLocHom]
-  exact h
+  exact Pair.Hom.ext ((P₀).completion_locTopology_ringHom_ext_of_continuous
+    (periodNumerators π ϖ n) τ (Localization.Away τ) (hasDenominatorPower_periodNumerators hI n _ _)
+    g.toRingHom g'.toRingHom g.continuous_toRingHom g'.continuous_toRingHom h)
 
 section Map
 
@@ -317,13 +313,33 @@ variable {B : Type*} [CommRing B] [Algebra O B]
 local notation "P₁" =>
   PairOfDefinition.adic _ hJ (id (α := Ideal.FG _) (Submodule.fg_span (Set.toFinite _)))
 
-/-- **Functoriality of period charts.** Let `f : W_O(A) → W_O(B)` be a continuous `O`-algebra
-homomorphism with `f [ϖ] ^ j = [ψ] ^ k` for some `j, k ≠ 0`. If `n * j = m * k`, then `f` extends to
-a morphism from the period chart pair `|π|ⁿ ≤ |[ϖ]| ≠ 0` of `A` to the period chart pair
-`|π|ᵐ ≤ |[ψ]| ≠ 0` of `B`. It is the only extension by `periodChartPair_hom_ext`. -/
-noncomputable def periodChartPairMap (f : W A →ₐ[O] W B) (hf : Continuous f)
-    (hj : j ≠ 0) (hk : k ≠ 0) (hfτ : f (teichmuller ϖ) ^ j = teichmuller ψ ^ k)
-    (hnm : n * j = m * k) :
+omit [TopologicalSpace (RamifiedWittVector π A)] [IsTopologicalRing (RamifiedWittVector π A)]
+  [TopologicalSpace (RamifiedWittVector π B)] [IsTopologicalRing (RamifiedWittVector π B)] in
+/-- The valuation estimate behind `periodChartPairMap`: if `|π| ≤ 1` and `|π|ᵐ ≤ |[ψ]|`, then
+`|f(π)|ⁿ ≤ |f([ϖ])|`. -/
+private theorem vle_map_pow_map_teichmuller {f : W A →ₐ[O] W B} (hj : j ≠ 0)
+    (hfτ : f (teichmuller ϖ) ^ j = teichmuller ψ ^ k) (hnm : m * k ≤ n * j)
+    {w : ValuationSpectrum (W B)} (hπ : w.toValuativeRel.vle (algebraMap O (W B) π) 1)
+    (hψ : w.toValuativeRel.vle (algebraMap O (W B) π ^ m) (teichmuller ψ)) :
+    w.toValuativeRel.vle (f (algebraMap O (W A) π ^ n)) (f (teichmuller ϖ)) := by
+  rw [← vle_pow_pow_iff w _ _ hj, hfτ, ← valuation_le_iff]
+  rw [← valuation_le_iff, map_one] at hπ
+  rw [← valuation_le_iff] at hψ
+  calc w.valuation (f (algebraMap O (W A) π ^ n) ^ j)
+      = w.valuation (algebraMap O (W B) π) ^ (n * j) := by
+        rw [map_pow f, f.commutes, ← pow_mul, map_pow]
+    _ ≤ w.valuation (algebraMap O (W B) π) ^ (m * k) := pow_le_pow_of_le_one zero_le hπ hnm
+    _ = w.valuation (algebraMap O (W B) π ^ m) ^ k := by rw [pow_mul, map_pow]
+    _ ≤ w.valuation (teichmuller ψ) ^ k := pow_le_pow_left₀ zero_le hψ k
+    _ = w.valuation (teichmuller ψ ^ k) := (map_pow ..).symm
+
+/-- **Functoriality of period charts.** Let `f : W_O(A) → W_O(B)` be an `O`-algebra homomorphism
+with `f [ϖ] ^ j = [ψ] ^ k` for some `j, k ≠ 0`. If `m * k ≤ n * j`, then `f` extends to a morphism
+from the period chart pair `|π|ⁿ ≤ |[ϖ]| ≠ 0` of `A` to the period chart pair `|π|ᵐ ≤ |[ψ]| ≠ 0`
+of `B`. For `f = id` and `j = k = 1` this is the restriction from exponent `n` to exponent `m ≤ n`.
+It is the only extension by `periodChartPair_hom_ext`. -/
+noncomputable def periodChartPairMap (f : W A →ₐ[O] W B) (hj : j ≠ 0) (hk : k ≠ 0)
+    (hfτ : f (teichmuller ϖ) ^ j = teichmuller ψ ^ k) (hnm : m * k ≤ n * j) :
     Pair.Hom (periodChartPair hI n) (periodChartPair hJ m) :=
   haveI : IsHuberRing (W A) := hHuber
   haveI : IsHuberRing (W B) :=
@@ -333,29 +349,25 @@ noncomputable def periodChartPairMap (f : W A →ₐ[O] W B) (hf : Continuous f)
     (periodNumerators π ϖ n) τ (Localization.Away τ) (hasDenominatorPower_periodNumerators hI n _ _)
     P₁ (Pair.powerBounded (W B)) hP₁ (periodNumerators π ψ m) (teichmuller ψ)
     (Localization.Away (teichmuller ψ : W B)) (hasDenominatorPower_periodNumerators hJ m _ _)
-    ⟨f, hf, fun a _ ↦ hP₁ (by simp)⟩ <| by
+    ⟨f, continuous_of_teichmuller_pow_eq hI hJ f hk hfτ, fun a _ ↦ hP₁ (by simp)⟩ <| by
       rintro _ ⟨w, hw, rfl⟩
       obtain ⟨-, h₁, h₂⟩ := (mem_rationalSubset_iff ..).mp hw
-      have h₁ := h₁ _ (mem_periodNumerators.mpr (.inl rfl))
-      have hpow {i : ℕ} (hi : i ≠ 0) (x y : W B) :
-          w.val.toValuativeRel.vle (x ^ i) (y ^ i) ↔ w.val.toValuativeRel.vle x y := by
-        rw [← valuation_le_iff, ← valuation_le_iff, map_pow, map_pow,
-          pow_le_pow_iff_left₀ zero_le zero_le hi]
+      have hπ := ((mem_spa_iff ..).mp w.property).2 (algebraMap O (W B) π) (hP₁ (by simp))
       refine (mem_rationalSubset_iff ..).mpr ⟨Subtype.property _, fun t ht ↦ ?_, ?_⟩
       · rcases mem_periodNumerators.mp ht with rfl | rfl
-        · rw [Pair.Hom.spaComap_val, comap_vle, RingHom.coe_coe, map_pow, f.commutes, ← hpow hj,
-            hfτ, ← pow_mul, hnm, pow_mul, hpow hk]
-          exact h₁
+        · rw [Pair.Hom.spaComap_val, comap_vle]
+          exact vle_map_pow_map_teichmuller hj hfτ hnm hπ
+            (h₁ _ (mem_periodNumerators.mpr (.inl rfl)))
         · exact (Pair.Hom.spaComap _ w).val.toValuativeRel.vle_refl _
-      · rwa [Pair.Hom.spaComap_val, comap_vle, map_zero, RingHom.coe_coe,
-          ← vle_pow_zero_iff _ _ hj, hfτ, vle_pow_zero_iff _ _ hk]
+      · rw [Pair.Hom.spaComap_val, comap_vle, map_zero, RingHom.coe_coe]
+        rwa [← vle_pow_zero_iff _ _ hj, hfτ, vle_pow_zero_iff _ _ hk]
 
 /-- The restriction of `periodChartPairMap` to `W_O(A)` is the given homomorphism `f`, as an
 equality of ring homomorphisms. -/
-theorem toRingHom_periodChartPairMap_comp_algebraMap (f : W A →ₐ[O] W B) (hf : Continuous f)
-    (hj : j ≠ 0) (hk : k ≠ 0) (hfτ : f (teichmuller ϖ) ^ j = teichmuller ψ ^ k)
-    (hnm : n * j = m * k) :
-    (periodChartPairMap hI hJ f hf hj hk hfτ hnm).toRingHom.comp
+@[simp]
+theorem toRingHom_periodChartPairMap_comp_algebraMap (f : W A →ₐ[O] W B) (hj : j ≠ 0)
+    (hk : k ≠ 0) (hfτ : f (teichmuller ϖ) ^ j = teichmuller ψ ^ k) (hnm : m * k ≤ n * j) :
+    (periodChartPairMap hI hJ f hj hk hfτ hnm).toRingHom.comp
         (algebraMap (W A) (PeriodChart hI n)) =
       (algebraMap (W B) (PeriodChart hJ m)).comp (f : W A →+* W B) := by
   have : IsHuberRing (W A) := hHuber
@@ -366,41 +378,44 @@ theorem toRingHom_periodChartPairMap_comp_algebraMap (f : W A →ₐ[O] W B) (hf
 
 /-- On `W_O(A)`, the morphism `periodChartPairMap` is the given homomorphism `f`. -/
 @[simp]
-theorem toRingHom_periodChartPairMap_algebraMap (f : W A →ₐ[O] W B) (hf : Continuous f)
-    (hj : j ≠ 0) (hk : k ≠ 0) (hfτ : f (teichmuller ϖ) ^ j = teichmuller ψ ^ k)
-    (hnm : n * j = m * k) (a : W A) :
-    (periodChartPairMap hI hJ f hf hj hk hfτ hnm).toRingHom
+theorem toRingHom_periodChartPairMap_algebraMap (f : W A →ₐ[O] W B) (hj : j ≠ 0) (hk : k ≠ 0)
+    (hfτ : f (teichmuller ϖ) ^ j = teichmuller ψ ^ k) (hnm : m * k ≤ n * j) (a : W A) :
+    (periodChartPairMap hI hJ f hj hk hfτ hnm).toRingHom
         (algebraMap (W A) (PeriodChart hI n) a) = algebraMap (W B) (PeriodChart hJ m) (f a) :=
-  DFunLike.congr_fun (toRingHom_periodChartPairMap_comp_algebraMap hI hJ f hf hj hk hfτ hnm) a
+  DFunLike.congr_fun (toRingHom_periodChartPairMap_comp_algebraMap hI hJ f hj hk hfτ hnm) a
 
 /-- The identity of `W_O(A)` induces the identity of each period chart pair. -/
 @[simp]
-theorem periodChartPairMap_id (hc : Continuous (AlgHom.id O (W A))) (hj : j ≠ 0) (hk : k ≠ 0)
-    (hϖ : AlgHom.id O (W A) (teichmuller ϖ) ^ j = teichmuller ϖ ^ k) (hn : n * j = n * k) :
-    periodChartPairMap hI hI (AlgHom.id O (W A)) hc hj hk hϖ hn =
+theorem periodChartPairMap_id (hj : j ≠ 0) (hk : k ≠ 0)
+    (hϖ : AlgHom.id O (W A) (teichmuller ϖ) ^ j = teichmuller ϖ ^ k) (hn : n * k ≤ n * j) :
+    periodChartPairMap hI hI (AlgHom.id O (W A)) hj hk hϖ hn =
       Pair.Hom.id (periodChartPair hI n) := by
-  refine periodChartPair_hom_ext hI n ?_
-  rw [toRingHom_periodChartPairMap_comp_algebraMap, Pair.Hom.toRingHom_id, RingHom.id_comp,
-    AlgHom.id_toRingHom, RingHom.comp_id]
+  refine periodChartPair_hom_ext hI n (RingHom.ext fun a ↦ ?_)
+  simp only [RingHom.comp_apply, toRingHom_periodChartPairMap_algebraMap, AlgHom.id_apply,
+    Pair.Hom.toRingHom_id, RingHom.id_apply]
 
 /-- The morphisms `periodChartPairMap` compose as the homomorphisms of ramified Witt vectors. -/
 theorem periodChartPairMap_comp {C : Type*} [CommRing C] [Algebra O C]
     [TopologicalSpace (W C)] [IsTopologicalRing (W C)] {χ : C}
     (hK : IsAdic (Ideal.span {algebraMap O (W C) π, teichmuller χ})) {l j' k' : ℕ}
-    (f : W A →ₐ[O] W B) (hf : Continuous f) (hj : j ≠ 0) (hk : k ≠ 0)
-    (hfτ : f (teichmuller ϖ) ^ j = teichmuller ψ ^ k) (hnm : n * j = m * k)
-    (g : W B →ₐ[O] W C) (hg : Continuous g) (hj' : j' ≠ 0) (hk' : k' ≠ 0)
-    (hgτ : g (teichmuller ψ) ^ j' = teichmuller χ ^ k') (hml : m * j' = l * k') :
-    (periodChartPairMap hJ hK g hg hj' hk' hgτ hml).comp
-        (periodChartPairMap hI hJ f hf hj hk hfτ hnm) =
-      periodChartPairMap hI hK (g.comp f) (by simpa using hg.comp hf)
-        (mul_ne_zero hj hj') (mul_ne_zero hk' hk)
-        (by rw [AlgHom.comp_apply, pow_mul, ← map_pow, hfτ, map_pow, pow_right_comm, hgτ, pow_mul])
-        (by rw [← mul_assoc, hnm, mul_right_comm, hml, mul_assoc]) := by
-  refine periodChartPair_hom_ext hI n ?_
-  rw [Pair.Hom.toRingHom_comp, RingHom.comp_assoc, toRingHom_periodChartPairMap_comp_algebraMap,
-    ← RingHom.comp_assoc, toRingHom_periodChartPairMap_comp_algebraMap,
-    toRingHom_periodChartPairMap_comp_algebraMap, RingHom.comp_assoc, AlgHom.comp_toRingHom]
+    (f : W A →ₐ[O] W B) (hj : j ≠ 0) (hk : k ≠ 0)
+    (hfτ : f (teichmuller ϖ) ^ j = teichmuller ψ ^ k) (hnm : m * k ≤ n * j)
+    (g : W B →ₐ[O] W C) (hj' : j' ≠ 0) (hk' : k' ≠ 0)
+    (hgτ : g (teichmuller ψ) ^ j' = teichmuller χ ^ k') (hml : l * k' ≤ m * j') :
+    (periodChartPairMap hJ hK g hj' hk' hgτ hml).comp (periodChartPairMap hI hJ f hj hk hfτ hnm) =
+      periodChartPairMap hI hK (g.comp f) (mul_ne_zero hj hj') (mul_ne_zero hk' hk)
+        (by calc g (f (teichmuller ϖ)) ^ (j * j')
+              = g (f (teichmuller ϖ) ^ j) ^ j' := by rw [pow_mul, map_pow]
+            _ = (g (teichmuller ψ) ^ j') ^ k := by rw [hfτ, map_pow, pow_right_comm]
+            _ = teichmuller χ ^ (k' * k) := by rw [hgτ, pow_mul])
+        (by calc l * (k' * k) = l * k' * k := by rw [mul_assoc]
+            _ ≤ m * j' * k := Nat.mul_le_mul_right k hml
+            _ = m * k * j' := mul_right_comm ..
+            _ ≤ n * j * j' := Nat.mul_le_mul_right j' hnm
+            _ = n * (j * j') := mul_assoc ..) := by
+  refine periodChartPair_hom_ext hI n (RingHom.ext fun a ↦ ?_)
+  simp only [Pair.Hom.toRingHom_comp, RingHom.comp_apply, toRingHom_periodChartPairMap_algebraMap,
+    AlgHom.comp_apply]
 
 end Map
 
@@ -408,40 +423,31 @@ section Frobenius
 
 open CategoryTheory HuberPairCat
 
-variable {ψ : A}
-  (hJ : IsAdic (Ideal.span {algebraMap O (RamifiedWittVector π A) π, teichmuller ψ}))
-  {n} {m k : ℕ} (hπ : algebraMap O A π = 0)
+variable {ψ : A} {n} {m k : ℕ} (hπ : algebraMap O A π = 0)
   (hA : Function.Bijective fun a : A ↦ a ^ Nat.card (ResidueField O))
   (hk : k ≠ 0) (hψ : ψ ^ k = ϖ ^ Nat.card (ResidueField O)) (hnm : n = m * k)
 
-omit [TopologicalSpace (RamifiedWittVector π A)] [IsTopologicalRing (RamifiedWittVector π A)] in
-include hψ in
-private theorem frobeniusEquiv_teichmuller_pow :
-    (frobeniusEquiv hπ hA : W A →ₐ[O] W A) (teichmuller ϖ) ^ 1 = teichmuller ψ ^ k := by
-  rw [pow_one, AlgEquiv.toAlgHom_apply, frobeniusEquiv_apply, frobenius_teichmuller, ← map_pow, hψ]
-
-omit [TopologicalSpace (RamifiedWittVector π A)] [IsTopologicalRing (RamifiedWittVector π A)] in
-include hψ in
-private theorem frobeniusEquiv_symm_teichmuller_pow :
-    ((frobeniusEquiv hπ hA).symm : W A →ₐ[O] W A) (teichmuller ψ) ^ k = teichmuller ϖ ^ 1 := by
-  rw [← map_pow, ← frobeniusEquiv_teichmuller_pow hπ hA hψ, ← map_pow, AlgEquiv.toAlgHom_apply,
-    AlgEquiv.toAlgHom_apply, AlgEquiv.symm_apply_apply]
+-- the topology of `W` is also `(π, [ψ])`-adic
+local notation "hJ" =>
+  isAdic_span_algebraMap_teichmuller_of_pow_eq hI hk (Nat.card_pos.ne') hψ
 
 /-- **The Frobenius identifies period charts.** Let `π = 0` in `A`, let the `q`-th power map of `A`
 be bijective, and let `ψ ^ k = ϖ ^ q` with `k ≠ 0`. The Frobenius of `W_O(A)` extends to an
 isomorphism from the period chart pair `|π| ^ (m * k) ≤ |[ϖ]| ≠ 0` to the period chart pair
-`|π| ^ m ≤ |[ψ]| ≠ 0`.
+`|π| ^ m ≤ |[ψ]| ≠ 0`. The topology is `(π, [ψ])`-adic by
+`isAdic_span_algebraMap_teichmuller_of_pow_eq`.
 
 For `ψ = ϖ` and `k = q` it compares the exponents `m * q` and `m` at the same `ϖ`; for `ψ = ϖ ^ q`
 and `k = 1` it compares `ϖ` and `ϖ ^ q` at the same exponent. -/
 noncomputable def periodChartFrobeniusIso :
     of (periodChartPair hI n) ≅ of (periodChartPair hJ m) :=
-  { hom := ofHom (periodChartPairMap hI hJ (frobeniusEquiv hπ hA)
-      (by simpa using continuous_frobeniusEquiv hI hπ hA) one_ne_zero hk
-      (frobeniusEquiv_teichmuller_pow hπ hA hψ) (by rw [mul_one, hnm]))
-    inv := ofHom (periodChartPairMap hJ hI (frobeniusEquiv hπ hA).symm
-      (by simpa using continuous_frobeniusEquiv_symm hI hπ hA) hk one_ne_zero
-      (frobeniusEquiv_symm_teichmuller_pow hπ hA hψ) (by rw [mul_one, hnm]))
+  { hom := ofHom (periodChartPairMap hI hJ (frobeniusEquiv hπ hA) one_ne_zero hk
+      (by rw [pow_one, AlgEquiv.toAlgHom_apply, frobeniusEquiv_teichmuller_of_pow_eq hπ hA hψ])
+      (by rw [mul_one, hnm]))
+    inv := ofHom (periodChartPairMap hJ hI (frobeniusEquiv hπ hA).symm hk one_ne_zero
+      (by rw [pow_one, AlgEquiv.toAlgHom_apply,
+        frobeniusEquiv_symm_teichmuller_pow_of_pow_eq hπ hA hψ])
+      (by rw [mul_one, hnm]))
     hom_inv_id := by
       rw [← ofHom_comp, ← ofHom_id]
       refine ofHom_inj.mpr ((periodChartPairMap_comp ..).trans ?_)
@@ -454,7 +460,7 @@ noncomputable def periodChartFrobeniusIso :
 /-- On `W_O(A)`, the isomorphism `periodChartFrobeniusIso` is the Frobenius. -/
 @[simp]
 theorem periodChartFrobeniusIso_hom_algebraMap (a : W A) :
-    (periodChartFrobeniusIso hI hJ hπ hA hk hψ hnm).hom.hom.toRingHom
+    (periodChartFrobeniusIso hI hπ hA hk hψ hnm).hom.hom.toRingHom
         (algebraMap (W A) (PeriodChart hI n) a) =
       algebraMap (W A) (PeriodChart hJ m) (frobenius a) := by
   rw [periodChartFrobeniusIso, hom_ofHom]
@@ -464,7 +470,7 @@ theorem periodChartFrobeniusIso_hom_algebraMap (a : W A) :
 /-- On `W_O(A)`, the inverse of `periodChartFrobeniusIso` is the inverse Frobenius. -/
 @[simp]
 theorem periodChartFrobeniusIso_inv_algebraMap (a : W A) :
-    (periodChartFrobeniusIso hI hJ hπ hA hk hψ hnm).inv.hom.toRingHom
+    (periodChartFrobeniusIso hI hπ hA hk hψ hnm).inv.hom.toRingHom
         (algebraMap (W A) (PeriodChart hJ m) a) =
       algebraMap (W A) (PeriodChart hI n) ((frobeniusEquiv hπ hA).symm a) := by
   rw [periodChartFrobeniusIso, hom_ofHom]
