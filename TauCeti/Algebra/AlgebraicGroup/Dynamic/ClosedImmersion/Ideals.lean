@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Parabolic
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Representability
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Representability
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
+import TauCeti.Algebra.Coalgebra.Cocommutative
 
 /-!
 # Defining ideals of dynamic subgroups under closed immersions
@@ -19,7 +20,7 @@ that compatibility as equality of defining Hopf ideals. In particular, different
 equalities allows a faithful matrix representation to compute dynamic tangent spaces.
 Read in the ambient group, the dynamic parabolic and unipotent subgroups of a closed subgroup `Z`
 are the intersections `Z ∩ P_G(λ)` and `Z ∩ U_G(λ)`, and its dynamic Levi subgroup is
-`Z ∩ Z_G(λ)`.
+`Z ∩ Z_G(λ)`. So the latter is commutative if `Z_G(λ)` is.
 
 The comparison retains the infinitesimal structure; no reducedness or smoothness
 assumption is required.
@@ -70,6 +71,22 @@ theorem leviDefiningHopfIdeal_eq_map_of_surjective
     parabolicDefiningHopfIdeal_eq_map_of_surjective φ hφ l,
     parabolicDefiningHopfIdeal_eq_map_of_surjective φ hφ l.oppositeCocharacter,
     oppositeCocharacter_comp]
+
+/-- If a cocharacter `λ` of `G` factors through a closed subgroup and the ambient dynamic Levi
+subgroup `Z_G(λ)` is commutative, then so is the dynamic Levi subgroup of the closed subgroup. -/
+theorem isCocomm_quotient_leviDefiningHopfIdeal_of_comp
+    (φ : H →ₐc[R] K) (hφ : Function.Surjective φ) (l : K →ₐc[R] LaurentPolynomial R)
+    [Coalgebra.IsCocomm R (H ⧸ (leviDefiningHopfIdeal (l.comp φ)).toIdeal)] :
+    Coalgebra.IsCocomm R (K ⧸ (leviDefiningHopfIdeal l).toIdeal) := by
+  refine TauCeti.Coalgebra.IsCocomm.of_surjective (Bialgebra.Quotient.liftBialgHom
+    (leviDefiningHopfIdeal (l.comp φ)).toIdeal
+    ((Bialgebra.Quotient.mkBialgHom (R := R) (leviDefiningHopfIdeal l).toIdeal).comp φ)
+    fun x hx ↦ Ideal.Quotient.eq_zero_iff_mem.mpr ?_) fun y ↦ ?_
+  · rw [leviDefiningHopfIdeal_eq_map_of_surjective φ hφ l]
+    exact HopfIdeal.mem_map_of_mem φ hx
+  · obtain ⟨y, rfl⟩ := Bialgebra.Quotient.mkBialgHom_surjective (R := R) _ y
+    obtain ⟨x, rfl⟩ := hφ y
+    exact ⟨_, Bialgebra.Quotient.liftBialgHom_mk ..⟩
 
 /-- The dynamic unipotent subgroup of a closed subgroup is the scheme-theoretic inverse
 image of the ambient dynamic unipotent subgroup. -/

@@ -8,15 +8,12 @@ module
 public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Borel.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Weights
-public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 import TauCeti.Algebra.AlgebraicGroup.Borel.Dynamic
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Smooth
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.LieAlgebra
-import TauCeti.Algebra.AlgebraicGroup.Reductive.Lie.Basic
 import TauCeti.Algebra.AlgebraicGroup.Solvable.TraceForm
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.ClosedSubgroup
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.GeometricPoints
-import TauCeti.Algebra.Lie.Reductive.Basic
 
 /-!
 # A Killing form criterion for dynamic Borel subgroups
@@ -33,16 +30,14 @@ the unipotent subgroup `U(λ)`, which is the sum of the `𝔤_n` with `n > 0`. S
 nonzero vector of negative weight, hence `Lie B = Lie P(λ)` and `B = P(λ)`.
 
 The hypothesis on the Killing form holds for every cocharacter of a reductive group in
-characteristic zero. Unlike a description of `P(λ)` by roots, it is a condition on finitely many
-pairings of finite modules, so it can be transported to almost all positive characteristics.
+characteristic zero, by `TauCeti.reductiveCommHopfAlgProperty.separatingLeft_killingForm`. Unlike a
+description of `P(λ)` by roots, it is a condition on finitely many pairings of finite modules, so it
+can be transported to almost all positive characteristics.
 
 ## Main results
 
 * `TauCeti.HopfIdeal.isBorelOverAlgClosed_parabolicDefiningHopfIdeal_of_killingForm`: the
   criterion.
-* `TauCeti.reductiveCommHopfAlgProperty.separatingLeft_killingForm`: in a reductive group over a
-  field of characteristic zero, no nonzero vector of a nonzero weight `n` of a cocharacter is
-  orthogonal to the vectors of weight `-n`.
 
 ## References
 
@@ -106,32 +101,5 @@ theorem HopfIdeal.isBorelOverAlgClosed_parabolicDefiningHopfIdeal_of_killingForm
     simp [hx0]
   · have h0 : l x = 0 := l.parabolicDefiningHopfIdeal_le_ker (hJP hx)
     simp [h0]
-
-/-- **Opposite weight spaces of a cocharacter pair without kernel.** In a reductive group over a
-field of characteristic zero, let `n ≠ 0` and let `x` be a tangent vector of weight `n` for a
-cocharacter. If `x` is orthogonal to all vectors of weight `-n` for the Killing form, then
-`x = 0`. -/
-theorem reductiveCommHopfAlgProperty.separatingLeft_killingForm
-    {k : Type u} [Field k] [CharZero k] {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
-    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
-    (l : H →ₐc[k] LaurentPolynomial k) {n : ℤ} (hn : n ≠ 0) :
-    ((killingForm k (Dual k (Bialgebra.CotangentSpace k H))).domRestrict₁₂
-      W(l, n) W(l, -n)).SeparatingLeft := by
-  rintro ⟨x, hx⟩ hxy
-  have := hH.hasCentralRadical_dual_cotangentSpace
-  have hW := l.adjointWeightSpace_cocharacter_eq_eigenspace
-  refine Subtype.ext <| eq_zero_of_mem_eigenspace_ad_of_forall_killingForm_eq_zero ?_
-    (Int.cast_ne_zero.mpr hn) (hW n ▸ hx) fun y hy ↦ hxy ⟨y, ?_⟩
-  · -- `isInternal_adjointWeightSpace` is stated with classical decidable equality of characters.
-    let _ : DecidableEq (Multiplicative ℤ) := Classical.decEq _
-    have h := (Derivation.isInternal_adjointWeightSpace
-      ((AddMonoidAlgebra.toMultiplicativeBialgEquiv k k ℤ).toBialgHom.comp l)).submodule_iSup_eq_top
-    rw [eq_top_iff, ← h]
-    refine iSup_le fun α ↦ ?_
-    obtain ⟨m, rfl⟩ := Multiplicative.ofAdd.surjective α
-    rw [hW m]
-    exact le_iSup (fun c : k ↦ Module.End.eigenspace _ c) (m : k)
-  · rw [hW (-n), Int.cast_neg]
-    exact hy
 
 end TauCeti

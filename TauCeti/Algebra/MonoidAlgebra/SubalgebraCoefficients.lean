@@ -15,12 +15,14 @@ import Mathlib.Algebra.MonoidAlgebra.MapDomain
 For an `R`-algebra `S` and a subalgebra `A` of `S`, the monoid algebra `A[M]` maps into `S[M]`
 by `MonoidAlgebra.mapAlgHom M A.val`, injectively by Mathlib's `MonoidAlgebra.map_injective`.
 An element of `S[M]` has only finitely many nonzero coefficients, so it lies in the image of
-`A[M]` as soon as `A` contains these finitely many scalars.
+`A[M]` as soon as `A` contains these finitely many scalars. The same holds for additive monoid
+algebras, in particular for Laurent polynomials.
 
 ## Main declarations
 
 * `MonoidAlgebra.exists_finset_mem_range_mapAlgHom`: an element of `S[M]` lies in `A[M]` for
-  every subalgebra `A` that contains a given finite set of scalars.
+  every subalgebra `A` that contains a given finite set of scalars. The additive version is
+  `AddMonoidAlgebra.exists_finset_mem_range_mapAlgHom`.
 -/
 
 public section
@@ -31,6 +33,9 @@ variable {R S M : Type*} [CommSemiring R] [Semiring S] [Algebra R S] [Monoid M]
 
 /-- An element of `S[M]` lies in `A[M]` for every subalgebra `A` of `S` that contains a given
 finite set of scalars, namely its coefficients. -/
+@[to_additive (dont_translate := R S)
+/-- An element of `S[M]`, for an additive monoid `M`, lies in `A[M]` for every subalgebra `A` of `S`
+that contains a given finite set of scalars, namely its coefficients. -/]
 theorem exists_finset_mem_range_mapAlgHom (x : MonoidAlgebra S M) :
     ∃ t : Finset S, ∀ A : Subalgebra R S, (t : Set S) ⊆ A →
       x ∈ (MonoidAlgebra.mapAlgHom M A.val).range := by

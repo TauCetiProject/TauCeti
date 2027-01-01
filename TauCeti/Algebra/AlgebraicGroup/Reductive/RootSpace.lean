@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Lie.TraceForm
+public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.TangentVector
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Representability
@@ -13,6 +15,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Tangent
 import TauCeti.Algebra.AlgebraicGroup.Center.Lie
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Differential
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Smooth
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Weights
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Differential
@@ -21,6 +24,7 @@ import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Tangent
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Differential
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.BaseChange
 import TauCeti.Algebra.Lie.Basic
+import TauCeti.Algebra.Lie.Reductive.Basic
 import TauCeti.Algebra.Lie.Reductive.Toral
 
 /-!
@@ -45,6 +49,10 @@ of its derived algebra, by the criterion of `LieHom.exists_isCartanSubalgebra_eq
 vectors commuting with `T` that are semisimple in a faithful representation of `G` belong to
 `Lie T`. Both statements then follow from the corresponding facts for semisimple Lie algebras.
 
+For any cocharacter of a reductive group in characteristic zero, the weight spaces of weights
+`n ≠ 0` and `-n` are paired without kernel by the Killing form of `Lie G`. This needs no maximal
+torus and no algebraic closure.
+
 ## Main declarations
 
 * `TauCeti.SplitMaximalTorus.mem_adjointWeightSpace_one_iff`: the zero weight space is `Lie T`.
@@ -65,6 +73,8 @@ vectors commuting with `T` that are semisimple in a faithful representation of `
 * `TauCeti.SplitMaximalTorus.finrank_adjointWeightSpace_eq_one`: root spaces are one-dimensional.
 * `TauCeti.SplitMaximalTorus.exists_smul_eq_of_mem_adjointWeightSpace`: a root space consists of
   the multiples of any of its nonzero vectors.
+* `TauCeti.reductiveCommHopfAlgProperty.separatingLeft_killingForm`: no nonzero vector of a nonzero
+  weight `n` of a cocharacter is orthogonal to the vectors of weight `-n` for the Killing form.
 
 ## References
 
@@ -382,3 +392,35 @@ theorem exists_smul_eq_of_mem_adjointWeightSpace
   exact ⟨c, congrArg Subtype.val hc⟩
 
 end TauCeti.SplitMaximalTorus
+
+/-- **Opposite weight spaces of a cocharacter pair without kernel.** In a reductive group over a
+field of characteristic zero, let `n ≠ 0` and let `x` be a tangent vector of weight `n` for a
+cocharacter. If `x` is orthogonal to all vectors of weight `-n` for the Killing form, then
+`x = 0`. -/
+theorem TauCeti.reductiveCommHopfAlgProperty.separatingLeft_killingForm
+    {k : Type u} [Field k] [CharZero k] {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
+    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
+    (l : H →ₐc[k] LaurentPolynomial k) {n : ℤ} (hn : n ≠ 0) :
+    ((killingForm k (Dual k (Bialgebra.CotangentSpace k H))).domRestrict₁₂
+      (Derivation.adjointWeightSpace
+        ((AddMonoidAlgebra.toMultiplicativeBialgEquiv k k ℤ).toBialgHom.comp l)
+        (Multiplicative.ofAdd n))
+      (Derivation.adjointWeightSpace
+        ((AddMonoidAlgebra.toMultiplicativeBialgEquiv k k ℤ).toBialgHom.comp l)
+        (Multiplicative.ofAdd (-n)))).SeparatingLeft := by
+  rintro ⟨x, hx⟩ hxy
+  have := hH.hasCentralRadical_dual_cotangentSpace
+  have hW := l.adjointWeightSpace_cocharacter_eq_eigenspace
+  refine Subtype.ext <| eq_zero_of_mem_eigenspace_ad_of_forall_killingForm_eq_zero ?_
+    (Int.cast_ne_zero.mpr hn) (hW n ▸ hx) fun y hy ↦ hxy ⟨y, ?_⟩
+  · -- `isInternal_adjointWeightSpace` is stated with classical decidable equality of characters.
+    let _ : DecidableEq (Multiplicative ℤ) := Classical.decEq _
+    have h := (Derivation.isInternal_adjointWeightSpace
+      ((AddMonoidAlgebra.toMultiplicativeBialgEquiv k k ℤ).toBialgHom.comp l)).submodule_iSup_eq_top
+    rw [eq_top_iff, ← h]
+    refine iSup_le fun α ↦ ?_
+    obtain ⟨m, rfl⟩ := Multiplicative.ofAdd.surjective α
+    rw [hW m]
+    exact le_iSup (fun c : k ↦ Module.End.eigenspace _ c) (m : k)
+  · rw [hW (-n), Int.cast_neg]
+    exact hy

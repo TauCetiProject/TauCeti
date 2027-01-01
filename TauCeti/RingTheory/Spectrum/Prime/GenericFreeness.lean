@@ -16,7 +16,7 @@ public import TauCeti.RingTheory.Spectrum.Prime.Topology
 
 import Mathlib.Algebra.Module.LocalizedModule.Exact
 import Mathlib.Algebra.Module.Torsion.Basic
-import Mathlib.LinearAlgebra.Dimension.Finite
+import Mathlib.LinearAlgebra.Dimension.Torsion.Finite
 import Mathlib.RingTheory.Flat.Equalizer
 import Mathlib.RingTheory.Ideal.Quotient.Noetherian
 import Mathlib.RingTheory.Localization.BaseChange
@@ -491,31 +491,25 @@ theorem exists_ne_zero_forall_free_tensorProduct (A : Type*) [CommRing A] [IsDom
   let f : (Fin (finrank A M) → A) →ₗ[A] M := Fintype.linearCombination A v
   have hf : Function.Injective f := linearIndependent_iff_injective_fintypeLinearCombination.mp hv
   -- The cokernel of `f` has rank zero, so it is killed by a nonzero element.
-  have hQ : ∀ q : M ⧸ LinearMap.range f, ∃ c : A, c ≠ 0 ∧ c • q = 0 := by
-    rw [← finrank_eq_zero_iff]
+  have hQ : Module.IsTorsion A (M ⧸ LinearMap.range f) := by
+    rw [← finrank_eq_zero_iff_isTorsion]
     have h := (LinearMap.range f).finrank_quotient_add_finrank
     rw [LinearMap.finrank_range_of_inj hf, finrank_fin_fun] at h
     lia
-  obtain ⟨c, hc, hcQ⟩ : ∃ c : A, c ≠ 0 ∧ ∀ q : M ⧸ LinearMap.range f, c • q = 0 := by
-    obtain ⟨m, w, hw⟩ := Module.Finite.exists_fin (R := A) (M := M ⧸ LinearMap.range f)
-    choose c hc₀ hc using fun j ↦ hQ (w j)
-    refine ⟨∏ j, c j, Finset.prod_ne_zero_iff.mpr fun j _ ↦ hc₀ j, fun q ↦ ?_⟩
-    have hle : Submodule.span A (Set.range w) ≤ Submodule.torsionBy A _ (∏ j, c j) := by
-      rw [Submodule.span_le]
-      rintro _ ⟨j, rfl⟩
-      obtain ⟨d, hd⟩ := Finset.dvd_prod_of_mem c (Finset.mem_univ j)
-      rw [SetLike.mem_coe, Submodule.mem_torsionBy_iff, hd, mul_comm, mul_smul]
-      exact (congrArg (d • ·) (hc j)).trans (smul_zero d)
-    exact (Submodule.mem_torsionBy_iff _ _).mp (hle (hw ▸ Submodule.mem_top))
+  obtain ⟨c, hcQ, hc⟩ := Submodule.annihilator_top_inter_nonZeroDivisors hQ
   obtain ⟨a, ha, hinj⟩ := LinearMap.exists_ne_zero_forall_lTensor_injective (A := A) (B := A) f hf
-  refine ⟨a * c, mul_ne_zero ha hc, fun R _ _ hR ↦ ?_⟩
+  refine ⟨a * c, mul_ne_zero ha (nonZeroDivisors.ne_zero hc), fun R _ _ hR ↦ ?_⟩
   rw [map_mul, IsUnit.mul_iff] at hR
   refine Module.Free.of_equiv (LinearEquiv.ofBijective (f.baseChange R) ⟨hinj R hR.1, fun z ↦ ?_⟩)
   induction z using TensorProduct.inductionOn with
-  | add z w hz hw => exact (hz.choose_spec ▸ hw.choose_spec ▸ ⟨_, map_add _ _ _⟩)
+  | add z w hz hw =>
+    obtain ⟨x, rfl⟩ := hz
+    obtain ⟨y, rfl⟩ := hw
+    exact ⟨x + y, map_add _ x y⟩
   | tmul r m =>
     obtain ⟨x, hx⟩ : c • m ∈ LinearMap.range f := by
-      rw [← Submodule.Quotient.mk_eq_zero, Submodule.Quotient.mk_smul, hcQ]
+      rw [← Submodule.Quotient.mk_eq_zero, Submodule.Quotient.mk_smul,
+        Submodule.mem_annihilator.mp hcQ _ Submodule.mem_top]
     obtain ⟨u, hu⟩ := hR.2
     refine ⟨(↑u⁻¹ * r) ⊗ₜ x, ?_⟩
     rw [LinearMap.baseChange_tmul, hx, ← TensorProduct.smul_tmul, Algebra.smul_def, ← hu,
@@ -533,12 +527,8 @@ theorem _root_.LinearMap.SeparatingLeft.exists_ne_zero_forall_baseChange₂ {A :
       (B.baseChange₂ R).SeparatingLeft := by
   obtain ⟨m, v, hv⟩ := Module.Finite.exists_fin (R := A) (M := N)
   let f : M →ₗ[A] Fin m → L := LinearMap.pi fun j ↦ B.flip (v j)
-  have hf : Function.Injective f := (injective_iff_map_eq_zero f).mpr fun x hx ↦ hB x fun y ↦ by
-    have hle : Submodule.span A (Set.range v) ≤ LinearMap.ker (B x) := by
-      rw [Submodule.span_le]
-      rintro _ ⟨j, rfl⟩
-      exact congrFun hx j
-    exact hle (hv ▸ Submodule.mem_top)
+  have hf : Function.Injective f := (injective_iff_map_eq_zero f).mpr fun x hx ↦ hB x <|
+    LinearMap.congr_fun (LinearMap.ext_on_range (g := 0) hv (congrFun hx))
   obtain ⟨a, ha, hinj⟩ := LinearMap.exists_ne_zero_forall_lTensor_injective (A := A) (B := A) f hf
   refine ⟨a, ha, fun R _ _ hR z hz ↦ (injective_iff_map_eq_zero (f.lTensor R)).mp (hinj R hR) z
     ((TensorProduct.piRight A A R fun _ : Fin m ↦ L).injective (funext fun j ↦ ?_))⟩

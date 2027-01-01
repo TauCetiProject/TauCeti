@@ -9,11 +9,9 @@ public import TauCeti.Algebra.AlgebraicGroup.Parabolic.Over
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 import Mathlib.RingTheory.Smooth.Flat
 import TauCeti.Algebra.AlgebraicGroup.Borel.Centralizer
-import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.Containment
 import TauCeti.Algebra.AlgebraicGroup.Borel.KillingForm
 import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Descent
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BaseChange.Ideals
-import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Ideals
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Smooth
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.FiniteType
 import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
@@ -23,9 +21,6 @@ import TauCeti.Algebra.AlgebraicGroup.Reductive.SpreadingOut
 import TauCeti.Algebra.AlgebraicGroup.Tangent.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.KillingForm
-import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Split
-import TauCeti.Algebra.Coalgebra.BaseChange
-import TauCeti.Algebra.Coalgebra.Cocommutative
 import TauCeti.RingTheory.FiniteType.GenericPointLifting
 import TauCeti.RingTheory.Smooth.Generic
 import TauCeti.RingTheory.Spectrum.Prime.GenericFreeness
@@ -78,21 +73,6 @@ open scoped TensorProduct
 namespace TauCeti
 
 universe u
-
-/-- The Levi subgroup of a base-changed cocharacter is commutative if the original one is. -/
-private theorem isCocomm_quotient_leviDefiningHopfIdeal_baseChange {R : Type u} [CommRing R]
-    {H : CommHopfAlgCat.{u} R} (l : H →ₐc[R] LaurentPolynomial R)
-    [Coalgebra.IsCocomm R (CommHopfAlgCat.quotient H (leviDefiningHopfIdeal l))] (S : Type u)
-    [CommRing S] [Algebra R S] :
-    Coalgebra.IsCocomm S (CommHopfAlgCat.quotient (CommHopfAlgCat.baseChange (K := S) H)
-      (leviDefiningHopfIdeal (l.baseChangeCocharacter S))) := by
-  rw [← baseChangeHopfIdeal_leviDefiningHopfIdeal]
-  let e := CommHopfAlgCat.quotientBaseChangeIso (K := S) (leviDefiningHopfIdeal l)
-  have : Coalgebra.IsCocomm S (CommHopfAlgCat.baseChange (K := S)
-      (CommHopfAlgCat.quotient H (leviDefiningHopfIdeal l))) :=
-    inferInstanceAs (Coalgebra.IsCocomm S
-      (S ⊗[R] CommHopfAlgCat.quotient H (leviDefiningHopfIdeal l)))
-  exact Coalgebra.IsCocomm.of_surjective e.inv.hom (ConcreteCategory.bijective_of_isIso e.inv).2
 
 /-- The weight space of weight `n` of a cocharacter `l` on the Lie algebra. -/
 local notation "W(" l ", " n ")" => Derivation.adjointWeightSpace
@@ -151,95 +131,41 @@ private theorem exists_ne_zero_forall_isBorelOverAlgClosed_parabolicDefiningHopf
   have : Algebra.Smooth k (FiniteTypeCommHopfAlgCat.baseChange (K := k) H) := hred.smooth
   have : ConnectedSpace (PrimeSpectrum (FiniteTypeCommHopfAlgCat.baseChange (K := k) H)) :=
     hred.geometricallyConnected.connectedSpace
-  have := isCocomm_quotient_leviDefiningHopfIdeal_baseChange (H := H.obj) l k
+  have := isCocomm_quotient_leviDefiningHopfIdeal_baseChangeCocharacter (H := H.obj) l k
   have h := HopfIdeal.isBorelOverAlgClosed_parabolicDefiningHopfIdeal_of_killingForm
     (H := FiniteTypeCommHopfAlgCat.baseChange (K := k) H) (l.baseChangeCocharacter k)
     (geometricallySolvablePointsCommHopfAlgProperty_of_isCocomm k _) (hκ k hk.isUnit)
   rw [← baseChangeHopfIdeal_parabolicDefiningHopfIdeal] at h
   exact h
 
-section Tower
-
-variable {A : Type u} [CommRing A] {H : FiniteTypeCommHopfAlgCat.{u, u} A} {A' L : Type u}
-  [CommRing A'] [Algebra A A'] [CommRing L] [Algebra A L] [Algebra A' L] [IsScalarTower A A' L]
-  {l : L ⊗[A] H →ₐc[L] LaurentPolynomial L} {l' : A' ⊗[A] H →ₐc[A'] LaurentPolynomial A'}
-
-/-- If a cocharacter `l` over `L` descends to `l'` over `A'`, then the dynamic subgroup `P(l)` is
-the one-step base change of `P(l')`. -/
-private theorem comapOfSurjective_baseChangeHopfIdeal_parabolicDefiningHopfIdeal
-    (hl : (l'.baseChangeCocharacter L).comp
-      (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv A A' H L).symm.toBialgHom = l) :
-    (CommHopfAlgCat.baseChangeHopfIdeal (H := (FiniteTypeCommHopfAlgCat.baseChange (K := A') H).obj)
-      (K := L) (parabolicDefiningHopfIdeal l')).comapOfSurjective
-        (FiniteTypeCommHopfAlgCat.toBialgHom
-          (FiniteTypeCommHopfAlgCat.baseChangeTowerIso (E := A') A L H).inv)
-        (ConcreteCategory.bijective_of_isIso
-          (FiniteTypeCommHopfAlgCat.baseChangeTowerIso (E := A') A L H).inv).2 =
-      parabolicDefiningHopfIdeal l := by
-  let e := TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv A A' H L
-  have hker : HopfIdeal.kerOfSurjective e.symm.toBialgHom (EquivLike.surjective e.symm) = ⊥ :=
-    (HopfIdeal.kerOfSurjective_eq_bot_iff _ _).mpr (EquivLike.injective e.symm)
-  have h := BialgHom.comapOfSurjective_parabolicDefiningHopfIdeal e.symm.toBialgHom
-    (EquivLike.surjective e.symm) (l'.baseChangeCocharacter L)
-  rw [hker, sup_bot_eq, hl, ← baseChangeHopfIdeal_parabolicDefiningHopfIdeal] at h
-  simpa only [FiniteTypeCommHopfAlgCat.toBialgHom,
+/-- Let a cocharacter `l` over `L` descend to `l'` over a subring `A'`, and let `I` cut out a closed
+subgroup defined over `A`. If this subgroup and `P(l')` are flat over `A'`, then each of the two
+containments between them holds over `L` exactly when it holds over `A'`. -/
+private theorem baseChangeHopfIdeal_le_iff_and_le_baseChangeHopfIdeal_iff {A A' L : Type u}
+    [CommRing A] [CommRing A'] [CommRing L] [Algebra A A'] [Algebra A L] [Algebra A' L]
+    [IsScalarTower A A' L] [FaithfulSMul A' L] {H : FiniteTypeCommHopfAlgCat.{u, u} A}
+    (I : HopfIdeal A H) {l : L ⊗[A] H →ₐc[L] LaurentPolynomial L}
+    {l' : A' ⊗[A] H →ₐc[A'] LaurentPolynomial A'} (hl : (l'.baseChangeCocharacter L).comp
+      (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv A A' H L).symm.toBialgHom = l)
+    [Module.Flat A' (CommHopfAlgCat.quotient (CommHopfAlgCat.baseChange (K := A') H.obj)
+      (CommHopfAlgCat.baseChangeHopfIdeal (K := A') I))]
+    [Module.Flat A' (CommHopfAlgCat.quotient (CommHopfAlgCat.baseChange (K := A') H.obj)
+      (parabolicDefiningHopfIdeal l'))] :
+    (CommHopfAlgCat.baseChangeHopfIdeal (K := L) I ≤ parabolicDefiningHopfIdeal l ↔
+      CommHopfAlgCat.baseChangeHopfIdeal (K := A') I ≤ parabolicDefiningHopfIdeal l') ∧
+    (parabolicDefiningHopfIdeal l ≤ CommHopfAlgCat.baseChangeHopfIdeal (K := L) I ↔
+      parabolicDefiningHopfIdeal l' ≤ CommHopfAlgCat.baseChangeHopfIdeal (K := A') I) := by
+  have hP := comapOfSurjective_baseChangeHopfIdeal_parabolicDefiningHopfIdeal (T := L) l'
+  rw [hl] at hP
+  have hI := FiniteTypeCommHopfAlgCat.comapOfSurjective_baseChangeTowerIso_inv (E := A') A L H I
+  simp only [FiniteTypeCommHopfAlgCat.toBialgHom,
     FiniteTypeCommHopfAlgCat.baseChangeTowerIso_inv_hom,
-    CommHopfAlgCat.hom_baseChangeTowerIso_inv] using h
-
-/-- If the centralizer `Z(l)` is commutative over `L`, then so is `Z(l')` over `A'`. -/
-private theorem isCocomm_quotient_leviDefiningHopfIdeal_descent [FaithfulSMul A' L]
-    [Algebra.Smooth A' (A' ⊗[A] H)]
-    [Coalgebra.IsCocomm L (CommHopfAlgCat.quotient
-      (FiniteTypeCommHopfAlgCat.baseChange (K := L) H).obj (leviDefiningHopfIdeal l))]
-    (hl : (l'.baseChangeCocharacter L).comp
-      (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv A A' H L).symm.toBialgHom = l) :
-    Coalgebra.IsCocomm A' (CommHopfAlgCat.quotient
-      (FiniteTypeCommHopfAlgCat.baseChange (K := A') H).obj (leviDefiningHopfIdeal l')) := by
-  let e := TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv A A' H L
-  let H' := (FiniteTypeCommHopfAlgCat.baseChange (K := A') H).obj
-  let Q := CommHopfAlgCat.quotient H' (leviDefiningHopfIdeal l')
-  -- The centralizer `Z(l')` becomes isomorphic to `Z(l)` over `L`.
-  have hmap : leviDefiningHopfIdeal (l'.baseChangeCocharacter L) =
-      (leviDefiningHopfIdeal l).map e.symm.toBialgHom := by
-    rw [← hl]
-    exact BialgHom.leviDefiningHopfIdeal_eq_map_of_surjective e.symm.toBialgHom
-      (EquivLike.surjective e.symm) _
-  have h1 : Coalgebra.IsCocomm L (CommHopfAlgCat.quotient (CommHopfAlgCat.baseChange (K := L) H')
-      (leviDefiningHopfIdeal (l'.baseChangeCocharacter L))) := by
-    let f : (FiniteTypeCommHopfAlgCat.baseChange (K := L) H).obj ⟶
-        CommHopfAlgCat.quotient (CommHopfAlgCat.baseChange (K := L) H')
-          (leviDefiningHopfIdeal (l'.baseChangeCocharacter L)) :=
-      _root_.CommHopfAlgCat.ofHom e.symm.toBialgHom ≫ CommHopfAlgCat.mkQuotient _ _
-    have hf : ∀ x ∈ leviDefiningHopfIdeal l, f.hom x = 0 := fun x hx ↦
-      (CommHopfAlgCat.mkQuotient_eq_zero_iff _ _ _).mpr
-        (hmap ▸ HopfIdeal.mem_map_of_mem e.symm.toBialgHom hx)
-    exact TauCeti.Coalgebra.IsCocomm.of_surjective (CommHopfAlgCat.liftQuotient _ f hf).hom
-      (CommHopfAlgCat.liftQuotient_surjective_of_surjective _ f hf
-        ((CommHopfAlgCat.mkQuotient_surjective _ _).comp (EquivLike.surjective e.symm)))
-  rw [← baseChangeHopfIdeal_leviDefiningHopfIdeal] at h1
-  let i := CommHopfAlgCat.quotientBaseChangeIso (K := L) (H := H') (leviDefiningHopfIdeal l')
-  have : Coalgebra.IsCocomm L (L ⊗[A'] Q) := TauCeti.Coalgebra.IsCocomm.of_surjective i.hom.hom
-    (ConcreteCategory.bijective_of_isIso i.hom).2
-  have : Algebra.Smooth A' Q := BialgHom.smooth_quotient_leviDefiningHopfIdeal l'
-  exact TauCeti.Coalgebra.IsCocomm.of_baseChange_of_flat (K := L)
-
-end Tower
-
-/-- Over an algebraically closed field of characteristic zero, every Borel subgroup of a reductive
-group is `P(l)` for a cocharacter `l` whose centralizer `Z(l)` is commutative. -/
-private theorem HopfIdeal.IsBorelOverAlgClosed.exists_eq_parabolicDefiningHopfIdeal {L : Type u}
-    [Field L] [CharZero L] {H : FiniteTypeCommHopfAlgCat.{u, u} L} {B : HopfIdeal L H}
-    (hB : IsBorelOverAlgClosed L H B) (hH : reductiveCommHopfAlgProperty L H) :
-    ∃ l : H →ₐc[L] LaurentPolynomial L, B = parabolicDefiningHopfIdeal l ∧
-      Coalgebra.IsCocomm L (CommHopfAlgCat.quotient H.obj (leviDefiningHopfIdeal l)) := by
-  have := ((isBorelOverAlgClosed_iff ..).mp hB).1
-  obtain ⟨J, hBJ, hJ⟩ := hB.exists_isMaximalTorus_ge
-  obtain ⟨T, hT⟩ := hJ.exists_splitMaximalTorus
-  obtain ⟨ψ, hψ, hBψ⟩ :=
-    hB.exists_eq_parabolicDefiningHopfIdeal_cocharacter hH T (hBJ.trans hT.ge)
-  refine ⟨T.coordinateMap.hom.cocharacter ψ, hBψ, ?_⟩
-  rw [T.leviDefiningHopfIdeal_cocharacter_eq_definingIdeal hH hψ]
-  exact (T.splitTorus_quotient.torus L _).isCocomm
+    CommHopfAlgCat.hom_baseChangeTowerIso_inv] at hI
+  have hinj := FaithfulSMul.algebraMap_injective A' L
+  rw [← hI, ← hP, HopfIdeal.comapOfSurjective_le_comapOfSurjective_iff,
+    HopfIdeal.comapOfSurjective_le_comapOfSurjective_iff,
+    CommHopfAlgCat.baseChangeHopfIdeal_le_iff hinj, CommHopfAlgCat.baseChangeHopfIdeal_le_iff hinj]
+  exact ⟨.rfl, .rfl⟩
 
 /-- Let `I` cut out a closed subgroup of `Spec H` over the domain `A`, and let `B` be a Borel
 subgroup of the fibre over an algebraically closed extension `L` of `A`. Outside a hypersurface, the
@@ -289,29 +215,27 @@ private theorem exists_ne_zero_forall_exists_isBorelOverAlgClosed {A : Type u} [
   have : Module.Free A' (A' ⊗[A] Bialgebra.CotangentSpace A H) := hfree A' hu₁
   have : Module.Free A' (Bialgebra.CotangentSpace A' H') :=
     .of_equiv (Bialgebra.cotangentSpaceBaseChangeEquiv A A' H)
-  have := isCocomm_quotient_leviDefiningHopfIdeal_descent hl
+  rw [← hl] at hc
+  have : Algebra.Smooth A' (CommHopfAlgCat.quotient H'.obj (leviDefiningHopfIdeal l')) :=
+    BialgHom.smooth_quotient_leviDefiningHopfIdeal l'
+  have := isCocomm_quotient_leviDefiningHopfIdeal_of_baseChangeTower (H := H.obj) l' L
   have : FaithfulSMul A A' := (faithfulSMul_iff_algebraMap_injective A A').mpr fun x y hxy ↦
     hinj (congrArg Subtype.val hxy)
   obtain ⟨b, hb, hbor⟩ :=
     exists_ne_zero_forall_isBorelOverAlgClosed_parabolicDefiningHopfIdeal L hH' l'
   obtain ⟨a, ha, hlift⟩ := exists_ne_zero_forall_exists_algHom_apply_ne_zero (A := A) hb
-  have hA'L : Function.Injective (algebraMap A' L) := Subtype.val_injective
-  have hP := comapOfSurjective_baseChangeHopfIdeal_parabolicDefiningHopfIdeal hl
-  have hI (S : Type u) [CommRing S] [Algebra A S] [Algebra A' S] [IsScalarTower A A' S] :=
-    FiniteTypeCommHopfAlgCat.comapOfSurjective_baseChangeTowerIso_inv (E := A') A S H I
+  obtain ⟨h₁, h₂⟩ := baseChangeHopfIdeal_le_iff_and_le_baseChangeHopfIdeal_iff I hl
   refine ⟨a, ha, fun k _ _ _ hk ↦ ?_⟩
   obtain ⟨q, hq⟩ := hlift hk
   algebraize [q.toRingHom]
   have : IsScalarTower A A' k := .of_algHom q
   refine ⟨_, (hbor k hq).comapOfIso
-    (FiniteTypeCommHopfAlgCat.baseChangeTowerIso (E := A') A k H).symm, ?_, ?_⟩
+    (FiniteTypeCommHopfAlgCat.baseChangeTowerIso (E := A') A k H).symm, fun h ↦ ?_, fun h ↦ ?_⟩
   -- Containments descend from `L` to `A'` and then pass to `k`.
   all_goals
-    intro h
-    rw [← hI L, ← hP, HopfIdeal.comapOfSurjective_le_comapOfSurjective_iff,
-      CommHopfAlgCat.baseChangeHopfIdeal_le_iff hA'L] at h
-    rw [← hI k]
-    exact HopfIdeal.comapOfSurjective_mono _ _ (CommHopfAlgCat.baseChangeHopfIdeal_mono h)
+    rw [← FiniteTypeCommHopfAlgCat.comapOfSurjective_baseChangeTowerIso_inv (E := A') A k H I]
+    refine HopfIdeal.comapOfSurjective_mono _ _ (CommHopfAlgCat.baseChangeHopfIdeal_mono ?_)
+  exacts [h₁.mp h, h₂.mp h]
 
 /-- Let `I` cut out a closed subgroup of `Spec H` over the domain `A` with fraction field `K` whose
 generic fibre is smooth, let the generic fibre of `Spec H` be reductive, and let `B` be a Borel

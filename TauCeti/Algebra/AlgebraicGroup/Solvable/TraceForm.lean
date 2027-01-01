@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.Differential
 public import TauCeti.Algebra.AlgebraicGroup.Solvable.LieKolchin
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Differential
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Comodule
+import TauCeti.LinearAlgebra.Trace.Basic
 
 /-!
 # Trace forms of connected solvable groups
@@ -64,7 +65,7 @@ theorem Comodule.trace_differential_mul_differential_eq_zero {k : Type u} [Field
   -- The trace is zero by convention if `M` is not finite-dimensional.
   by_cases hM : Module.Finite k M
   swap
-  · rw [LinearMap.trace, dite_eq_right fun ⟨_, ⟨b⟩⟩ ↦ hM (.of_basis b), LinearMap.zero_apply]
+  · rw [TauCeti.LinearMap.trace_eq_zero_of_not_finite hM, LinearMap.zero_apply]
   obtain ⟨n, b, hb, hχ⟩ :=
     exists_basis_coefficientMatrix_isUpperTriangular_of_geometricallySolvable (M := M) hconn hsolv
   -- The diagonal coefficients are characters, so they are trivial on the unipotent subgroup.
