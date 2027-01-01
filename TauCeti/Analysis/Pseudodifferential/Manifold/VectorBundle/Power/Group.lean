@@ -179,10 +179,7 @@ theorem exists_monoidHom_rpow
       ∀ (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ),
         sectionClassicalPrincipalSymbol (d * z) (Λ (.ofAdd z)).val x ξ =
           sectionSymbolRpow V (sectionClassicalPrincipalSymbol d P) z x ξ := by
-    obtain ⟨σ, rfl | rfl⟩ : ∃ σ : ℝ≥0, z = σ ∨ z = -σ := by
-      rcases le_total 0 z with hz | hz
-      · exact ⟨⟨z, hz⟩, .inl rfl⟩
-      · exact ⟨⟨-z, neg_nonneg.2 hz⟩, .inr (neg_neg z).symm⟩
+    obtain ⟨σ, rfl | rfl⟩ := z.nnreal_dichotomy
     · rw [hΛS]
       exact ⟨(hTS σ).2, hPe.sectionClassicalPrincipalSymbol_eq_sectionSymbolRpow_of_posPow hμ hψ hρψ
         he₀ hc hφ₀ hE hP hd hA h hpos hker (hSA σ)⟩
