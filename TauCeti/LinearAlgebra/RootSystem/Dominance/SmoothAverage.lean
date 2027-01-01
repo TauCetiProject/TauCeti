@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.Dominance.StrongLT
 public import TauCeti.LinearAlgebra.RootSystem.DualAction
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.DominantRepresentative
 public import TauCeti.RepresentationTheory.Smooth.Averaging
 import TauCeti.LinearAlgebra.RootSystem.Flip
 
@@ -26,12 +27,18 @@ in `x^◇` with a positive coefficient (`RootPairing.rootConeStrongLT_zero_smoot
 `x` itself may be supported in one component. An example is `A₁ × A₁` with the two factors
 exchanged, where the average of `(α^∨, 0)` is `(α^∨ / 2, α^∨ / 2)`.
 
+Averaging does not commute with passing to the dominant representative in the Weyl orbit, but one
+order gives at most the other. This comparison is stated for weights; for coweights it applies to
+`P.flip`.
+
 ## Main results
 
 * `RootPairing.rootConeLE_smoothAverage` and `RootPairing.rootConeStrongLT_smoothAverage`: averaging
   is monotone for cone dominance and for strong cone dominance.
 * `RootPairing.smoothAverage_mem_dominantChamber`: the average of a dominant coweight is dominant.
 * `RootPairing.rootConeStrongLT_zero_smoothAverage`: the strict positivity above.
+* `RootPairing.rootConeLE_dominantRepresentative_smoothAverage`: the dominant representative of the
+  average of a weight is at most the average of its dominant representative.
 
 ## References
 
@@ -48,10 +55,13 @@ namespace RootPairing
 variable {ι R M N Γ : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R] [AddCommGroup M]
   [Module R M] [AddCommGroup N] [Module R N] [Group Γ] [TopologicalSpace Γ]
   [SeparatelyContinuousMul Γ] [CompactSpace Γ] {P : RootPairing ι R M N} {b : P.Base}
-  {μ : Γ →* P.Aut} [IsSmooth (P.dualGaloisRepresentation μ)] (hΓ : HasUnitProOrder R Γ)
-  (hμ : ∀ γ, μ γ ∈ b.basedAut)
+  {μ : Γ →* P.Aut} (hΓ : HasUnitProOrder R Γ) (hμ : ∀ γ, μ γ ∈ b.basedAut)
 
 include hμ
+
+section Coweight
+
+variable [IsSmooth (P.dualGaloisRepresentation μ)]
 
 /-- **Averaging is monotone for cone dominance**: if `y - x` is a nonnegative combination of simple
 coroots, so is the difference of the averages. -/
@@ -127,5 +137,37 @@ theorem rootConeStrongLT_zero_smoothAverage [Finite ι] [P.IsCrystallographic] [
     rw [apply_smoothAverage_apply] at h
     rw [flip_coroot']
     exact h.trans_ne hi
+
+end Coweight
+
+/-- **Averages and dominant representatives**, for an action preserving the base: the dominant
+representative of the `Γ`-average of a weight is at most the `Γ`-average of its dominant
+representative. -/
+theorem rootConeLE_dominantRepresentative_smoothAverage [Finite ι] [P.IsCrystallographic]
+    [P.IsReduced] [IsSmooth (P.weightRepresentation μ)] (x : M) :
+    P.rootConeLE b (P.dominantRepresentative b ((P.weightRepresentation μ).smoothAverage hΓ x))
+      ((P.weightRepresentation μ).smoothAverage hΓ (P.dominantRepresentative b x)) := by
+  set ρ := P.weightRepresentation μ
+  set x' := P.dominantRepresentative b x
+  obtain ⟨w, hw⟩ := P.dominantRepresentative_mem_orbit b (ρ.smoothAverage hΓ x)
+  -- The pairs `(u, u')` with `w u ≤ u'` form a convex set. It contains the translates of `(x, x')`,
+  -- so it contains their average, which is the pair of the averages.
+  have h := ((PointedCone.convex (PointedCone.hull R
+      (P.root '' (b.support : Set ι)))).linear_preimage (LinearMap.snd R M M -
+      DistribSMul.toLinearMap R M w ∘ₗ LinearMap.fst R M M)).smoothAverage_mem
+    (σ := ρ.prod ρ) hΓ (v := (x, x')) fun γ ↦ by
+    -- The translate of `x'` is the dominant representative of that of `x`.
+    have hγ : ρ γ x' = P.dominantRepresentative b (w • ρ γ x) := by
+      rw [dominantRepresentative_weylGroup_smul, weightRepresentation_apply,
+        weightRepresentation_apply, dominantRepresentative_smul_of_mem_basedAut _ _ (hμ γ)]
+    have hle := rootConeLE_dominantRepresentative b (w • ρ γ x)
+    rw [← hγ, rootConeLE_iff_sub_mem_hull] at hle
+    simpa using hle
+  have h₁ := IntertwiningMap.map_smoothAverage _ hΓ (IntertwiningMap.fst R ρ ρ) (x, x')
+  have h₂ := IntertwiningMap.map_smoothAverage _ hΓ (IntertwiningMap.snd R ρ ρ) (x, x')
+  rw [IntertwiningMap.fst_apply, IntertwiningMap.fst_apply] at h₁
+  rw [IntertwiningMap.snd_apply, IntertwiningMap.snd_apply] at h₂
+  rw [← hw, rootConeLE_iff_sub_mem_hull, ← h₁, ← h₂]
+  simpa using h
 
 end RootPairing

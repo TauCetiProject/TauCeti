@@ -84,8 +84,9 @@ fixed by that element.
 * `RootPairing.Base.hodgeDiamond_sub_dominantNewtonPoint_mem_rootSpan_iff`: under the same
   assumptions, the dominant Newton point of `w` and the rational Hodge invariant `x^◇` agree modulo
   the rational span of the coroots exactly when the Kottwitz class of `w` is `x^♯` up to torsion.
-* `RootPairing.Base.dominantNewtonPoint_eq_sub_rootSpanProj`: if moreover `w` is basic, its dominant
-  Newton point is the central component of `x^◇`.
+* `RootPairing.Base.dominantNewtonPoint_eq_sub_rootSpanProj`: if moreover `w` is basic and its
+  Kottwitz class is `x^♯` up to torsion, its dominant Newton point is the central component of
+  `x^◇`.
 * `RootPairing.fundamentalGroupCoinvariantsRepresentation_extendedAffineWeylGroupToCoinvariants`:
   for a normal subgroup `I` of `Γ`, the Kottwitz homomorphism with values in `(N ⧸ ℤΦ^∨)_I` is
   equivariant for `Γ`.

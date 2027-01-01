@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.Levi.Pairing
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Acceptable
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Levi.HodgeInvariants
+import TauCeti.LinearAlgebra.RootSystem.Weyl.Levi.BaseChange
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.ConvexHull
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.Dominance
 
@@ -52,15 +53,17 @@ The assumptions on `σ`, `τ`, `Γ`, `φ` and `f` are those above.
 * `RootPairing.Base.dominantNewtonPoint_leviInclusion` and
   `RootPairing.Base.rootConeLE_dominantNewtonPoint_leviInclusion`: `ν_G` is the dominant
   representative of `ν_M`, and `ν_M ≤ ν_G`.
-* `RootPairing.Base.hodgeDiamond_sub_dominantNewtonPoint_leviBase_mem_span_coroot`: `x^◇ - ν_M` lies
-  in the rational span of the coroots of `J` if the Kottwitz classes for `M_J` agree.
+* `RootPairing.Base.hodgeDiamond_sub_dominantNewtonPoint_leviBase_mem_span_coroot`: for a dominant
+  `x`, `x^◇ - ν_M` lies in the rational span of the coroots of `J` if `f` and `x` have the same
+  Kottwitz class for `M_J`.
   `RootPairing.Base.hodgeDiamond_sub_dominantNewtonPoint_leviBase_mem_span_coroot_iff` is the
   criterion, in which the classes need only agree up to torsion.
-* `RootPairing.Base.dominantNewtonPoint_leviBase_eq_sub_rootSpanProj`: the Newton point of an
-  element basic in `M_J`.
+* `RootPairing.Base.dominantNewtonPoint_leviBase_eq_sub_rootSpanProj`: if `f` is basic in `M_J` and
+  has the Kottwitz class for `M_J` of a dominant `x`, up to torsion, then `ν_M` is the component of
+  `x^◇` central in `M_J`.
 * `RootPairing.Base.dominantRepresentative_mem_acceptableNewtonPoints_of_leviBase`: acceptable
-  Newton points of `M_J` give acceptable Newton points of `P`, if `Γ` preserves the base. In
-  particular basic elements of `M_J` do
+  Newton points of `M_J` for `x` give acceptable Newton points of `P` for `x`, if `Γ` preserves the
+  base. In particular elements basic in `M_J` with the same Kottwitz class for `M_J` as `x` do
   (`RootPairing.Base.dominantNewtonPoint_leviInclusion_mem_acceptableNewtonPoints`).
 
 ## References

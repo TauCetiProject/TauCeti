@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.HodgeInvariants
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Levi.Pairing
-import TauCeti.LinearAlgebra.RootSystem.RootSpan
 
 /-!
 # Hodge invariants for a standard Levi subgroup
@@ -24,10 +23,6 @@ and for `P`.
 * The rational invariant `x^◇` is the `Γ`-average of the dominant representative of `x`. If `x` is
   dominant for `P`, it is dominant for `M_J`, and the two rational invariants agree.
 
-The dominant representatives in `ℚ ⊗ N` are compared too: the Weyl group `W_J` of `M_J` is a
-subgroup of that of `P`, so a vector and its `M_J`-dominant representative have the same dominant
-representative for `P`.
-
 The kernel of the map `(N ⧸ Q_J^∨)_Γ → (N ⧸ ℤΦ^∨)_Γ` is studied in
 `TauCeti.LinearAlgebra.RootSystem.DualAction.LeviKernel`.
 
@@ -38,9 +33,8 @@ The kernel of the map `(N ⧸ Q_J^∨)_Γ → (N ⧸ ℤΦ^∨)_Γ` is studied i
 * `RootPairing.Base.hodgeDiamond_leviBase_of_mem_dominantChamber`: the rational Hodge invariants of
   a dominant cocharacter agree.
 * `RootPairing.Base.rootConeLE_dominantRepresentative_hodgeDiamond_leviBase`: for an arbitrary
-  cocharacter, the one for `M_J` has dominant representative at most the one for `P`.
-* `RootPairing.Base.dominantRepresentative_dominantRepresentative_leviBase`: the dominant
-  representative for `P` can be computed after passing to the one for `M_J`.
+  cocharacter, if `Γ` preserves the base, the one for `M_J` has dominant representative at most the
+  one for `P`.
 
 ## References
 
@@ -121,41 +115,6 @@ theorem hodgeDiamond_leviBase_of_mem_dominantChamber {Γ : Type*} [Group Γ] [To
       (b.dominantChamber_flip_subset_dominantChamber_flip_leviBase J hx),
     hodgeDiamond_of_mem_dominantChamber _ _ hx]
   simp only [dualGaloisRepresentation_leviAutHom]
-
-/-! ### Rational cocharacters -/
-
-section BaseChange
-
-variable (b J) (S : Type*) [CommRing S] [FaithfulSMul ℤ S] [Module.Free ℤ M] [Module.Finite ℤ M]
-
-/-- The span of the coroots of `M_J` in `S ⊗ N`, for instance in `ℚ ⊗ N`, is spanned by the simple
-coroots of `J`. -/
-theorem rootSpan_baseChange_flip_leviPairing [Finite ι] :
-    ((b.leviPairing J).flip.baseChange S).rootSpan S =
-      Submodule.span S ((fun j ↦ (1 : S) ⊗ₜ[ℤ] P.coroot j) '' (Subtype.val '' J)) := by
-  rw [rootSpan_baseChange, rootSpan_flip, corootSpan_leviPairing, Submodule.baseChange_span,
-    image_image]
-  simp only [TensorProduct.mk_apply]
-
-/-- The reflections of `S ⊗ N` in the roots of `M_J` are among those in the roots of `P`. -/
-theorem range_reflection_baseChange_flip_leviPairing_subset :
-    range ((b.leviPairing J).flip.baseChange S).reflection ⊆
-      range (P.flip.baseChange S).reflection :=
-  range_reflection_baseChange_subset S (b.range_reflection_flip_leviPairing_subset J)
-
-end BaseChange
-
-/-- **Passing through the Levi subgroup**: a rational cocharacter and its `M_J`-dominant
-representative have the same dominant representative for `P`. -/
-@[simp]
-theorem dominantRepresentative_dominantRepresentative_leviBase [Finite ι] [Module.Free ℤ M]
-    [Module.Finite ℤ M] [P.flip.IsReduced] (x : ℚ ⊗[ℤ] N) :
-    (P.flip.baseChange ℚ).dominantRepresentative (b.flip.baseChange ℚ)
-        (((b.leviPairing J).flip.baseChange ℚ).dominantRepresentative
-          ((b.leviBase J).flip.baseChange ℚ) x) =
-      (P.flip.baseChange ℚ).dominantRepresentative (b.flip.baseChange ℚ) x :=
-  dominantRepresentative_dominantRepresentative_of_range_reflection_subset _ _
-    (b.range_reflection_baseChange_flip_leviPairing_subset J ℚ) _ x
 
 /-- **The rational Hodge invariants of a cocharacter `x`** for `M_J` and for `P`, if `Γ` preserves
 the base: the dominant representative for `P` of the invariant for `M_J` is at most the invariant
