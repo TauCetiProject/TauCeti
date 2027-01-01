@@ -17,8 +17,9 @@ is `χ₀ ωⁱ`, for a character `χ₀` modulo `N` and a power of a character 
 algebraic-integer values lifting reduction modulo `ℓ`, such as a Teichmüller character. Suppose
 the `q`-expansion of `f` has algebraic-integer coefficients, and fix a reduction `red` of the
 algebraic integers to a ring of characteristic `ℓ` and an automorphism `τ` of `ℂ` inverting the
-Frobenius modulo `ℓ` on them. Then some cusp form of **level `Γ₁(N)`**, in some weight and with
-some nebentypus, has algebraic-integer coefficients reducing to those of `f`.
+Frobenius modulo `ℓ` on them. Then some cusp form of **level `Γ₁(N)`** has algebraic-integer
+coefficients reducing to those of `f`. Its weight is congruent to `k + i` modulo `ℓ - 1`, and at
+least `k` when `k ≥ 0`, and its nebentypus is `Φ^[r] χ₀`, where `Φ ψ = (τ ∘ ψ) ^ ℓ`.
 
 This is the `q`-expansion part of Ribet's removal of the coefficient prime from the level,
 composed of three steps on cusp forms with algebraic-integer `q`-expansions:
@@ -55,8 +56,8 @@ namespace TauCeti
 
 variable {N ℓ : ℕ} {R : Type*} [CommRing R]
 
-/-- Removal of the factor `ωⁱ` of the nebentypus for any exponent `i`, at the cost of an
-unspecified weight. -/
+/-- Removal of the factor `ωⁱ` of the nebentypus for any exponent `i`, in a weight `k' ≥ k`
+congruent to `k + i` modulo `ℓ - 1`. -/
 private theorem exists_mem_cuspFormCharSpace_qExpansion_eq_map_and_map_eq_of_mul_pow_aux
     {M : ℕ} (hℓ : ℓ.Prime) (hℓM : ℓ ∣ M) {χ : (ZMod M)ˣ →* ℂˣ}
     {ω : DirichletCharacter (integralClosure ℤ ℂ) ℓ} (i : ℕ) {k : ℤ}
@@ -66,12 +67,26 @@ private theorem exists_mem_cuspFormCharSpace_qExpansion_eq_map_and_map_eq_of_mul
     {F : (integralClosure ℤ ℂ)⟦X⟧} (hF : qExpansion 1 f = F.map (algebraMap _ ℂ))
     (red : integralClosure ℤ ℂ →+* R) [CharP R ℓ]
     (hω : ∀ a : ZMod ℓ, red (ω a) = a.val) :
-    ∃ k' : ℤ, ∃ g ∈ cuspFormCharSpace k' χ, ∃ G : (integralClosure ℤ ℂ)⟦X⟧,
+    ∃ k' : ℤ, k' ≡ k + i [ZMOD ℓ - 1] ∧ k ≤ k' ∧ ∃ g ∈ cuspFormCharSpace k' χ,
+      ∃ G : (integralClosure ℤ ℂ)⟦X⟧,
       qExpansion 1 g = G.map (algebraMap _ ℂ) ∧ G.map red = F.map red := by
-  have : NeZero ℓ := ⟨hℓ.ne_zero⟩
+  have := Fact.mk hℓ
   by_cases hωi : ω ^ i = 1
-  · simp only [hωi, MulChar.ringHomComp_one, MulChar.toUnitHom_one, MonoidHom.one_comp] at hf
-    exact ⟨k, f, (mul_one χ) ▸ hf, F, hF, rfl⟩
+  · -- `ω` lifts reduction modulo `ℓ`, so it has order `ℓ - 1`, which then divides `i`
+    have : Nontrivial R := CharP.nontrivial_of_char_ne_one hℓ.ne_one
+    obtain ⟨u, hu⟩ := IsCyclic.exists_generator (α := (ZMod ℓ)ˣ)
+    have hui : u ^ i = 1 := Units.ext <| (ZMod.castHom (dvd_refl ℓ) R).injective <| by
+      rw [Units.val_pow_eq_pow_val, map_pow, ZMod.castHom_apply, ZMod.cast_eq_val, ← hω,
+        ← map_pow, ← MulChar.pow_apply_coe, hωi, MulChar.one_apply_coe, map_one, Units.val_one,
+        map_one]
+    have hdvd : ℓ - 1 ∣ i := by
+      rw [← ZMod.card_units ℓ, ← Nat.card_eq_fintype_card,
+        ← orderOf_eq_card_of_forall_mem_zpowers hu]
+      exact orderOf_dvd_of_pow_eq_one hui
+    simp only [hωi, MulChar.ringHomComp_one, MulChar.toUnitHom_one, MonoidHom.one_comp] at hf
+    refine ⟨k, Int.modEq_iff_dvd.mpr ?_, le_rfl, f, (mul_one χ) ▸ hf, F, hF, rfl⟩
+    rw [add_sub_cancel_left, ← Nat.cast_one, ← Nat.cast_sub hℓ.one_le]
+    exact Int.natCast_dvd_natCast.mpr hdvd
   -- replace `i` by `i + 3 (ℓ - 1) ≥ 3`, which gives the same power of `ω`
   have hpow : ω ^ (i + 3 * Fintype.card (ZMod ℓ)ˣ) = ω ^ i := by
     rw [pow_add, pow_mul', MulChar.pow_card_eq_one, one_pow, mul_one]
@@ -82,7 +97,10 @@ private theorem exists_mem_cuspFormCharSpace_qExpansion_eq_map_and_map_eq_of_mul
   obtain ⟨g, hg, G, hG, hGF⟩ :=
     exists_mem_cuspFormCharSpace_qExpansion_eq_map_and_map_eq_of_mul_pow hℓ hℓM h3 hωi hf hF
       red hω
-  exact ⟨_, g, hg, G, hG, hGF⟩
+  refine ⟨_, (Int.modEq_iff_dvd.mpr ⟨3, ?_⟩).symm, by omega, g, hg, G, hG, hGF⟩
+  rw [ZMod.card_units]
+  push_cast [hℓ.one_le]
+  ring
 
 /-- The trace step from level `M` with `M / ℓ = N`, with the level `N` of the output as a
 variable. -/
@@ -92,16 +110,16 @@ private theorem exists_mem_cuspFormCharSpace_qExpansion_eq_map_and_map_eq_of_div
     (hf : f ∈ cuspFormCharSpace k (χ.comp (ZMod.unitsMap hNM)))
     {F : (integralClosure ℤ ℂ)⟦X⟧} (hF : qExpansion 1 f = F.map (algebraMap _ ℂ))
     (red : integralClosure ℤ ℂ →+* R) [CharP R ℓ] :
-    ∃ k' : ℤ, ∃ g ∈ cuspFormCharSpace (N := N) k' χ, ∃ G : (integralClosure ℤ ℂ)⟦X⟧,
+    ∃ j : ℕ, ∃ g ∈ cuspFormCharSpace (N := N) (k + j * (4 * (ℓ - 1) : ℕ)) χ,
+      ∃ G : (integralClosure ℤ ℂ)⟦X⟧,
       qExpansion 1 g = G.map (algebraMap _ ℂ) ∧ G.map red = F.map red := by
   -- `ℓ ∥ 0` would force `ℓ = 1`
   have : NeZero M := ⟨by
     rintro rfl
     exact hℓ.ne_one (by simpa using hℓM.coprime)⟩
   subst hMN
-  obtain ⟨i, g, hg, G, hG, hGF⟩ :=
-    exists_mem_cuspFormCharSpace_qExpansion_eq_map_and_map_eq_of_isExactDivisor hℓ hℓM hf hF red
-  exact ⟨_, g, hg, G, hG, hGF⟩
+  exact exists_mem_cuspFormCharSpace_qExpansion_eq_map_and_map_eq_of_isExactDivisor hℓ hℓM hf hF
+    red
 
 /-- **Removing the coefficient prime from the level modulo `ℓ`** (Ribet, proof of Theorem 2.1,
 Steps 2–4). Let `ℓ` be a prime not dividing `N` and `f ∈ S_k(Γ₁(N ℓ ^ (r + 1)), χ₀ ωⁱ)`, with `χ₀`
@@ -109,9 +127,10 @@ a character modulo `N` and `ω` a character modulo `ℓ` with algebraic-integer 
 reduction modulo `ℓ` along a reduction `red` of the algebraic integers to a ring of
 characteristic `ℓ`. Suppose the `q`-expansion of `f` is the image of an algebraic-integer series
 `F`, and let `τ` be an automorphism of `ℂ` restricting to `τO` on the algebraic integers, with
-`red (τ x) ^ ℓ = red x`. Then for some weight `k'` and character `χ₁` modulo `N`, some cusp form
-`g ∈ S_{k'}(Γ₁(N), χ₁)` has `q`-expansion the image of an algebraic-integer series with the same
-reduction as `F`. -/
+`red (τ x) ^ ℓ = red x`. Then for some weight `k' ≡ k + i` modulo `ℓ - 1`, with `k ≤ k'` when
+`0 ≤ k`, some cusp form `g ∈ S_{k'}(Γ₁(N), χ₁)` has `q`-expansion the image of an
+algebraic-integer series with the same reduction as `F`. Its nebentypus is `χ₁ = Φ^[r] χ₀`,
+where `Φ ψ = (τ ∘ ψ) ^ ℓ`. -/
 theorem exists_mem_cuspFormCharSpace_qExpansion_eq_map_and_map_eq_of_mul_pow_of_coprime
     (hℓ : ℓ.Prime) (hℓN : ℓ.Coprime N) (r : ℕ) {χ₀ : (ZMod N)ˣ →* ℂˣ}
     {ω : DirichletCharacter (integralClosure ℤ ℂ) ℓ} (i : ℕ) {k : ℤ}
@@ -125,23 +144,35 @@ theorem exists_mem_cuspFormCharSpace_qExpansion_eq_map_and_map_eq_of_mul_pow_of_
     (τO : integralClosure ℤ ℂ →+* integralClosure ℤ ℂ)
     (hτO : ∀ x, algebraMap _ ℂ (τO x) = τ (algebraMap _ ℂ x))
     (hred : ∀ x, red (τO x) ^ ℓ = red x) :
-    ∃ k' : ℤ, ∃ χ₁ : (ZMod N)ˣ →* ℂˣ, ∃ g ∈ cuspFormCharSpace (N := N) k' χ₁,
+    ∃ k' : ℤ, k' ≡ k + i [ZMOD ℓ - 1] ∧ (0 ≤ k → k ≤ k') ∧
+      ∃ g ∈ cuspFormCharSpace (N := N) k'
+        ((fun ψ : (ZMod N)ˣ →* ℂˣ ↦ ((Units.map τ.toMonoidHom).comp ψ) ^ ℓ)^[r] χ₀),
       ∃ G : (integralClosure ℤ ℂ)⟦X⟧,
       qExpansion 1 g = G.map (algebraMap _ ℂ) ∧ G.map red = F.map red := by
   -- `ℓ` is prime to `N`, so `N ≠ 0`
   have : NeZero N := ⟨by rintro rfl; exact hℓ.ne_one (Nat.coprime_zero_right ℓ |>.mp hℓN)⟩
   -- Step 2: remove `ωⁱ` from the nebentypus
-  obtain ⟨k₁, f₁, hf₁, F₁, hF₁, hF₁F⟩ :=
+  obtain ⟨k₁, hk₁, hkk₁, f₁, hf₁, F₁, hF₁, hF₁F⟩ :=
     exists_mem_cuspFormCharSpace_qExpansion_eq_map_and_map_eq_of_mul_pow_aux hℓ _ i hf hF red hω
   -- Step 3: lower the level to `N ℓ`
-  obtain ⟨χ₁, f₂, hf₂, F₂, hF₂, hF₂F₁⟩ :=
+  obtain ⟨f₂, hf₂, F₂, hF₂, hF₂F₁⟩ :=
     exists_mem_cuspFormCharSpace_qExpansion_eq_map_and_map_eq_of_pow_succ hℓ r hf₁
       (algebraMap _ ℂ) hF₁ τ τO hτO red hred
   -- Step 4: the trace from `Γ₁(N) ∩ Γ₀(ℓ)` down to `Γ₁(N)`
-  obtain ⟨k₃, f₃, hf₃, F₃, hF₃, hF₃F₂⟩ :=
+  obtain ⟨j, f₃, hf₃, F₃, hF₃, hF₃F₂⟩ :=
     exists_mem_cuspFormCharSpace_qExpansion_eq_map_and_map_eq_of_div_eq hℓ
       ⟨dvd_mul_left ℓ N, by rwa [Nat.mul_div_cancel _ hℓ.pos]⟩ (Nat.mul_div_cancel _ hℓ.pos)
       (dvd_mul_right N ℓ) hf₂ hF₂ red
-  exact ⟨k₃, χ₁, f₃, hf₃, F₃, hF₃, hF₃F₂.trans (hF₂F₁.trans hF₁F)⟩
+  refine ⟨_, ?_, fun hk ↦ ?_, f₃, hf₃, F₃, hF₃, hF₃F₂.trans (hF₂F₁.trans hF₁F)⟩
+  · -- the trace adds a multiple of `ℓ - 1`, and `ℓ ≡ 1` modulo `ℓ - 1`
+    have hℓ1 : (ℓ : ℤ) ≡ 1 [ZMOD ℓ - 1] := (Int.modEq_iff_dvd.mpr ⟨-1, by ring⟩)
+    calc (ℓ : ℤ) ^ r * k₁ + j * (4 * (ℓ - 1) : ℕ) ≡ 1 ^ r * k₁ + 0 [ZMOD ℓ - 1] :=
+          ((hℓ1.pow r).mul_right k₁).add <| Int.modEq_zero_iff_dvd.mpr
+            ⟨4 * j, by push_cast [hℓ.one_le]; ring⟩
+      _ = k₁ := by ring
+      _ ≡ k + i [ZMOD ℓ - 1] := hk₁
+  · -- each step can only raise a nonnegative weight
+    have h1 : (1 : ℤ) ≤ ℓ ^ r := one_le_pow₀ (by exact_mod_cast hℓ.one_le)
+    nlinarith [show (0 : ℤ) ≤ j * ((4 * (ℓ - 1) : ℕ) : ℤ) by positivity]
 
 end TauCeti
