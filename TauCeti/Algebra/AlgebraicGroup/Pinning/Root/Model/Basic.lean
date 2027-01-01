@@ -135,6 +135,26 @@ theorem isReduced : P.IsReduced := by
   have := M.finite_index
   exact b.isReduced
 
+/-- **Proper multiples of a root are not weights.** For a root `α_i` of a root model and `n ≥ 2` the
+character `n α_i` is not a weight of the torus on `Lie G`. -/
+theorem adjointWeightSpace_ofAdd_root_pow_eq_bot (i : ι) {n : ℕ} (hn : 2 ≤ n) :
+    Derivation.adjointWeightSpace T.coordinateMap.hom
+      (.ofAdd (M.characterEquiv (P.root i)) ^ n) = ⊥ := by
+  have := M.finite_index
+  have := M.isReduced
+  have : n.AtLeastTwo := ⟨hn⟩
+  have : HasUniqueDiv X :=
+    M.characterEquiv.injective.hasUniqueDiv M.characterEquiv.toLinearMap.toAddMonoidHom
+  have hpow := ofAdd_nsmul n (M.characterEquiv (P.root i))
+  refine Derivation.adjointWeightSpace_eq_bot_of_notMem_nontrivialAdjointWeights (fun h ↦ ?_)
+    fun h ↦ ?_
+  · have h := ofAdd_eq_one.mp (hpow.trans h)
+    rw [smul_eq_zero_iff_right (by lia), EmbeddingLike.map_eq_zero_iff] at h
+    exact P.ne_zero i h
+  · obtain ⟨j, hj⟩ := (M.mem_nontrivialAdjointWeights_iff _).mp h
+    exact P.nsmul_notMem_range_root (n := n) (i := i) ⟨j, M.characterEquiv.injective <|
+      (Multiplicative.ofAdd.injective (hj.trans hpow.symm)).trans (map_nsmul _ _ _).symm⟩
+
 include M in
 /-- The weight lattice of a root datum with a root model has the same rank as the torus,
 even when there are no roots. -/

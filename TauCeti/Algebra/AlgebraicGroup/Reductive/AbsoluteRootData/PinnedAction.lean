@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Faithful
+public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Lift
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.Basic
+import TauCeti.LinearAlgebra.RootSystem.DualAction.Cocharacter
 
 /-!
 # The Galois action on the pinned dual group
@@ -15,11 +17,16 @@ Let `G` be a reductive group over a field `k` with an absolute root datum `D`, a
 group with a homomorphism `f : W → Γ_k` to the absolute Galois group of `k`, for example `Γ_k` or
 the Weil group of `k`. Then `W` acts on the based root datum of `G`. A lift of the dual action to a
 pinned group with the dual root datum is the action of `W` on the dual group of `G`
-(`TauCeti.SplitMaximalTorus.RootModel.PinnedAction`).
+(`TauCeti.SplitMaximalTorus.RootModel.PinnedAction`). Over a field of characteristic zero, for
+example over `ℂ`, such a lift exists, and it is unique. It is
+`TauCeti.AbsoluteRootData.dualGroupAction`.
 
-This file shows that this action has the kernel that it should have: an element `w` acts trivially
-on the dual group exactly when `f w` acts trivially on the based root datum of `G`. So the kernel
-is open if `f` is continuous. The image is finite, by the instance
+On the points of the maximal torus of the dual group, which are the homomorphisms `t` from the
+coweights to the units, the action is `(w • t) y = t (w⁻¹ • y)`.
+
+This file also shows that this action has the kernel that it should have: an element `w` acts
+trivially on the dual group exactly when `f w` acts trivially on the based root datum of `G`. So the
+kernel is open if `f` is continuous. The image is finite, by the instance
 `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.finite_range_coordinate`. If `W` maps onto the
 Galois group of the splitting field of `D`, for example if `f` has dense range, then the action
 factors through this finite group. These are the conditions under which the L-group is a topological
@@ -31,11 +38,15 @@ The action of `W` on the dual based root datum is the dual of
 
 ## Main definitions
 
+* `TauCeti.AbsoluteRootData.dualGroupAction`: **the action of `W` on the dual group of `G`** over a
+  field of characteristic zero.
 * `TauCeti.AbsoluteRootData.descendSplittingField`: the action of the Galois group of the splitting
   field on the dual group, if `W` maps onto this group.
 
 ## Main results
 
+* `TauCeti.AbsoluteRootData.pinnedAction_pointsAction_torusPoints`: the action on the maximal torus
+  of the dual group.
 * `TauCeti.AbsoluteRootData.ker_pinnedAction_coordinate_eq_comap`: the kernel of the action on
   the dual group.
 * `TauCeti.AbsoluteRootData.pinnedAction_coordinate_eq_one_iff`: the action on the dual group is
@@ -109,5 +120,57 @@ theorem descendSplittingField_coordinate_apply
     (hf : Function.Surjective (D.restrictSplittingField.comp f)) (w : W) :
     (D.descendSplittingField L hf).coordinate (D.restrictSplittingField (f w)) = L.coordinate w :=
   DFunLike.congr_fun (D.descendSplittingField_coordinate_comp L hf) w
+
+/-! ### The action on the maximal torus -/
+
+section Torus
+
+variable {S : Type u} [CommRing S] [ConnectedSpace (PrimeSpectrum S)]
+  {H' : _root_.CommHopfAlgCat.{u} S} [Algebra.FiniteType S H'] [Algebra.Smooth S H']
+  {p' : Pinning S H' r} {N' : p'.torus.RootModel p'.borel D.base.flip}
+
+/-- **The action on the maximal torus of the dual group** is the action on homomorphisms out of the
+coweights: `(w • t) y = t (w⁻¹ • y)`, where `W` acts on the coweights through the Galois action on
+the based root datum. -/
+theorem pinnedAction_pointsAction_torusPoints
+    (L : N'.PinnedAction ((D.base.dualGaloisAction D.basedGaloisAction).comp f)) {A : Type*}
+    [CommRing A] [Algebra S A] (w : W) (t : Multiplicative Y →* Aˣ) :
+    CommHopfAlgCat.pointsAction L.coordinate A w (N'.torusPoints t) =
+      N'.torusPoints ((D.rootDatum.dualGaloisRepresentation D.galoisAction).toMulAut.dualAction Aˣ
+        (f w) t) := by
+  rw [L.pointsAction_torusPoints, ← RootPairing.weightRepresentation_dualGaloisAction]
+  refine congrArg N'.torusPoints (MonoidHom.ext fun y ↦ ?_)
+  rw [RootPairing.dualAction_weightRepresentation_apply,
+    RootPairing.dualAction_weightRepresentation_apply]
+  simp [RootPairing.dualGaloisAction_apply]
+
+end Torus
+
+/-! ### Existence of the action -/
+
+section Field
+
+variable {K : Type u} [Field K] [CharZero K] {H' : _root_.CommHopfAlgCat.{u} K}
+  [Algebra.FiniteType K H'] [Algebra.Smooth K H'] {p' : Pinning K H' r}
+  (N' : p'.torus.RootModel p'.borel D.base.flip)
+
+/-- **The action on the dual group of a reductive group.** Let `G` be a reductive group over `k`
+with an absolute root datum `D`, and let `N'` realize the dual based root datum on a pinned group
+over a field of characteristic zero. A group `W` over the absolute Galois group of `k` acts on this
+pinned group by the unique lift of its action on the dual based root datum. For the absolute Galois
+group itself take `f` to be the identity. -/
+def dualGroupAction (f : W →* Field.absoluteGaloisGroup k) :
+    N'.PinnedAction ((D.base.dualGaloisAction D.basedGaloisAction).comp f) :=
+  N'.pinnedLift _
+
+/-- The action of `W'` through a homomorphism `g : W' → W` over the absolute Galois group is the
+restriction of the action of `W` along `g`. -/
+@[simp]
+theorem dualGroupAction_coordinate_comp {W' : Type*} [Group W'] (g : W' →* W) :
+    (D.dualGroupAction N' (f.comp g)).coordinate = (D.dualGroupAction N' f).coordinate.comp g :=
+  (congrArg PinnedAction.coordinate (Subsingleton.elim (D.dualGroupAction N' (f.comp g))
+    ((D.dualGroupAction N' f).comp g))).trans (PinnedAction.comp_coordinate _ g)
+
+end Field
 
 end TauCeti.AbsoluteRootData

@@ -8,7 +8,9 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Pinning.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.SelfDual
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.PinnedAction
+public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.SimpleRootHom
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Adjoint
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Differential
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.WeylGroup
 
 /-!
@@ -35,6 +37,9 @@ realize the dual based root datum as well: `GL_{n+1}` is a dual group of itself.
   units, and the torus embedding is given by diagonal matrices.
 * `TauCeti.GeneralLinear.dualRootModel_characterEquiv_apply`: the dual realization takes a
   cocharacter `y : ℤ^{n+1}` of the diagonal torus to the character with the same coordinates.
+* `TauCeti.GeneralLinear.isSimpleRootHom_rootModel` and
+  `TauCeti.GeneralLinear.isSimpleRootHom_dualRootModel`: in both realizations the simple root
+  homomorphisms are the `a ↦ 1 + a e_{j,j+1}`.
 
 ## References
 
@@ -91,6 +96,20 @@ theorem rootModel_simpleRootVector (i : (diagonalRootBase.{u} n).support) {j : F
   dsimp only
   rw [standardPinningSimpleRootEquiv_apply, rootModel_characterEquiv, LinearEquiv.refl_apply, h]
 
+/-- The simple root homomorphisms of the standard model of `GL_{n+1}` are the `a ↦ 1 + a e_{j,j+1}`
+for the consecutive pairs of indices. -/
+theorem isSimpleRootHom_rootModel (i : (diagonalRootBase.{u} n).support) {j : Fin n}
+    (h : (i : DiagonalRootIndex.{u} (n + 1)) = diagonalSimpleRootIndex n j) :
+    (rootModel R n).IsSimpleRootHom i
+      (rootSubgroupCoordinateMap (R := R) (Fin.castSucc_lt_succ (i := j)).ne) := by
+  have hr : (standardPinningRootGroups R n).rootHom (diagonalSimpleRootIndex n j) =
+      rootSubgroupCoordinateMap (R := R) (Fin.castSucc_lt_succ (i := j)).ne := by
+    simp [diagonalSimpleRootIndex_fst, diagonalSimpleRootIndex_snd]
+  rw [← hr]
+  refine SplitMaximalTorus.RootGroups.isSimpleRootHom_rootHom _ ?_
+  rw [rootModel_simpleRootVector R n i h, SplitMaximalTorus.RootGroups.rootVector_def, hr]
+  exact cotangentDual_rootSubgroup_unit _
+
 /-- The torus embedding of the standard model of `GL_{n+1}` is the diagonal matrix of the values on
 the standard characters. -/
 theorem pointsMulEquiv_rootModel_torusPoints (A : Type*) [CommRing A] [Algebra R A]
@@ -126,6 +145,17 @@ theorem dualRootModel_eq_map :
     dualRootModel R n = (rootModel R n).map (diagonalRootDatumEquivFlip (n + 1))
       (diagonalRootBase_map_diagonalRootDatumEquivFlip n) :=
   (rfl)
+
+/-- The simple root homomorphisms of `GL_{n+1}` as its own dual group are the `a ↦ 1 + a e_{j,j+1}`,
+as for the standard realization. -/
+theorem isSimpleRootHom_dualRootModel (i : (diagonalRootBase.{u} n).flip.support) {j : Fin n}
+    (h : (i : DiagonalRootIndex.{u} (n + 1)) = diagonalSimpleRootIndex n j) :
+    (dualRootModel R n).IsSimpleRootHom i
+      (rootSubgroupCoordinateMap (R := R) (Fin.castSucc_lt_succ (i := j)).ne) := by
+  have hi : (i : DiagonalRootIndex.{u} (n + 1)) ∈ (diagonalRootBase.{u} n).support := i.property
+  rw [dualRootModel_eq_map]
+  exact ((rootModel R n).isSimpleRootHom_map_iff (i := ⟨i, hi⟩) (diagonalRootDatumEquivFlip (n + 1))
+    _ (by simp)).mpr (isSimpleRootHom_rootModel R n _ h)
 
 /-- The dual realization takes a cocharacter of the diagonal torus of `GL_{n+1}` to the character
 with the same coordinates. -/
