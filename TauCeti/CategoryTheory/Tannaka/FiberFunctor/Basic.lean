@@ -17,6 +17,7 @@ public import TauCeti.CategoryTheory.Monoidal.Braided.Functor
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Functor.Faithful
 import TauCeti.Algebra.Category.ModuleCat.Basic
 import TauCeti.Algebra.Category.ModuleCat.Monoidal.Unit
+import TauCeti.CategoryTheory.Monoidal.Rigid.Functor.Groupoid
 
 /-!
 # Fiber functors over a commutative algebra
@@ -34,7 +35,8 @@ transformations. The structure is stated for a braided `C`, as nothing here uses
 ## Properties
 
 * If `C` is rigid, the values of an exact `k`-linear braided functor are dualizable, so they are
-  automatically finite projective (`TauCeti.FiberFunctor.ofExact`).
+  automatically finite projective (`TauCeti.FiberFunctor.ofExact`), and every morphism of fiber
+  functors is an isomorphism (an instance of `CategoryTheory.IsGroupoid`).
 * If `C` is rigid with simple unit and `R` is nonzero, a fiber functor is faithful (an instance),
   so it reflects zero objects and isomorphisms. The unit is simple when `End (𝟙_ C)` is `k`, as in
   the definition of a tensor category (`TauCeti.simple_tensorUnit_of_bijective_algebraMap`).
@@ -232,6 +234,12 @@ theorem ofExact_toBraidedFunctor (F : C ⥤ ModuleCat.{u} R) [F.Braided] [F.Line
     [PreservesFiniteLimits F] [PreservesFiniteColimits F] :
     (ofExact k F).toBraidedFunctor = .of F :=
   (rfl)
+
+/-- If `C` is rigid, every morphism of fiber functors on `C` is an isomorphism. -/
+instance : IsGroupoid (FiberFunctor k C R) where
+  all_isIso u :=
+    have : IsIso ((forgetToBraided k C R).map u) := inferInstance
+    isIso_of_reflects_iso u (forgetToBraided k C R)
 
 end Rigid
 

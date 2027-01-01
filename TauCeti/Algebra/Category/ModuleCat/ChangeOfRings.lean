@@ -73,7 +73,9 @@ the extension of scalars of a complex `K` is `S ⊗[R]` the homology of `K`
 (`HomologicalComplex.homologyTensorIso_hom_naturality`); along a faithfully flat one a short
 complex, or a homological complex in a given degree, is exact as soon as its extension of scalars
 is (`RingHom.FaithfullyFlat.extendScalars_map_exact_iff`,
-`RingHom.FaithfullyFlat.extendScalars_map_exactAt_iff`). Along any ring map,
+`RingHom.FaithfullyFlat.extendScalars_map_exactAt_iff`), and along a finite family `R → Sᵢ` with
+`R → ∏ Sᵢ` faithfully flat it is exact as soon as all its extensions of scalars are
+(`RingHom.FaithfullyFlat.forall_extendScalars_map_exact_iff`). Along any ring map,
 extension of scalars carries flat (faithfully flat) modules to flat (faithfully flat) modules
 (`ModuleCat.flat_extendScalars`, `ModuleCat.faithfullyFlat_extendScalars`). An `R`-linear map
 `f : M → N` to an `S`-module exhibits `N` as the base change of `M` (`IsBaseChange S f`) exactly
@@ -1085,6 +1087,30 @@ universe. -/
 theorem Flat.preservesHomology_extendScalars {R : Type u} {S : Type v} [CommRing R]
     [CommRing S] {f : R →+* S} (hf : f.Flat) : (extendScalars.{u, v, w} f).PreservesHomology :=
   Functor.preservesHomology_of_map_exact _ hf.extendScalars_map_exact
+
+/-- **Exactness is local for fpqc covering families.** If `R → ∏ Sᵢ` is faithfully flat for a finite
+family of ring homomorphisms `fᵢ : R →+* Sᵢ`, then a short complex of `R`-modules is exact if and
+only if each of its extensions of scalars along the `fᵢ` is. -/
+theorem FaithfullyFlat.forall_extendScalars_map_exact_iff {R : Type u} [CommRing R] {ι : Type*}
+    [_root_.Finite ι] {S : ι → Type v} [∀ i, CommRing (S i)] {f : ∀ i, R →+* S i}
+    (hf : (RingHom.pi f).FaithfullyFlat) (X : ShortComplex (ModuleCat.{w} R)) :
+    (∀ i, (X.map (extendScalars (f i))).Exact) ↔ X.Exact := by
+  have hflat := ((TauCeti.faithfullyFlat_pi_iff f).1 hf).1
+  refine ⟨fun h ↦ ?_, fun h i ↦ (hflat i).extendScalars_map_exact X h⟩
+  let (i : ι) : Algebra R (S i) := (f i).toAlgebra
+  have := (TauCeti.faithfullyFlat_pi_iff_module f).1 hf
+  -- The homology of `X` vanishes, since its extensions of scalars are the homology of `X.map _`.
+  have hH (i : ι) : Subsingleton (TensorProduct R (S i) X.homology) := by
+    have := (hflat i).preservesHomology_extendScalars
+    exact ModuleCat.subsingleton_of_isZero <|
+      ((X.map (extendScalars (f i))).exact_iff_isZero_homology.1 (h i)).of_iso
+        (X.mapHomologyIso (extendScalars (f i))).symm
+  rw [X.exact_iff_isZero_homology]
+  have hz := LinearMap.bijective_of_lTensor_of_faithfullyFlat_pi (P := S)
+    (0 : X.homology →ₗ[R] PUnit.{w + 1}) fun i ↦
+      ⟨Function.injective_of_subsingleton _, fun y ↦ ⟨0, Subsingleton.elim _ _⟩⟩
+  have := hz.injective.subsingleton
+  exact ModuleCat.isZero_of_subsingleton _
 
 end Flat
 
