@@ -77,11 +77,9 @@ variable {K : Type u} [Field K] [IsAlgClosed K] (A : AbelianVariety K)
 private theorem isGloballyGenerated_tensorProduct_dual_of_isAlgClosed (hI : I.IsEffectiveCartier) :
     (hI.toInvertibleSheaf.dual.tensorProduct hI.toInvertibleSheaf.dual).IsGloballyGenerated := by
   obtain ⟨J, hJ, hL, -, hcover⟩ := A.exists_isEffectiveCartier_iSup_compl_support_eq_top hI
-  refine InvertibleSheaf.isGloballyGenerated_iff.mpr fun x ↦ ?_
-  obtain ⟨a, ha⟩ := TopologicalSpace.Opens.mem_iSup.mp
-    (hcover.symm ▸ TopologicalSpace.Opens.mem_top x)
-  obtain ⟨s, hs⟩ := (hJ a).exists_nonvanishingLocus_eq_support_compl _ (hL a)
-  exact ⟨s, hs ▸ ha⟩
+  choose s hs using fun a ↦ (hJ a).exists_nonvanishingLocus_eq_support_compl _ (hL a)
+  exact InvertibleSheaf.isGloballyGenerated_of_iSup_nonvanishingLocus_eq_top (s := s)
+    (by simpa only [hs] using hcover)
 
 /-- Let `C` be a proper integral curve over an algebraically closed field `K` in an abelian
 variety `A`, and let `D` be an effective Cartier divisor on `A` with `(D · C) ≤ 0`. If `a` and `b`
@@ -105,10 +103,8 @@ private theorem mul_inv_mem_translationStabilizer_of_intersectionNumber_nonpos
     have hmem (c : 𝟙_ (Over (Spec (.of K))) ⟶ Over.mk (C ↘ Spec (.of K))) :
         Over.pointValue ((c ≫ i) * x) ∈ I.support ↔
           Over.pointValue c ∉ f ⁻¹ᵁ hI.toInvertibleSheaf.dual.obj.nonvanishingLocus s := by
-      have hcomp : (c ≫ i) * x = c ≫ i ≫ (mulRight x).hom := by
-        rw [← Category.assoc, comp_mulRight_hom, toUnit_unit, Category.id_comp]
-      rw [hcomp, Over.pointValue_comp, Over.comp_left, hs, Scheme.Hom.mem_preimage,
-        TopologicalSpace.Closeds.mem_compl, not_not]
+      rw [Over.pointValue_mul_eq_mulRight, Over.pointValue_comp, hs, Scheme.Hom.mem_preimage,
+        TopologicalSpace.Closeds.mem_compl, not_not, Scheme.Hom.comp_apply]
     rw [hmem, hmem]
     open InvertibleSheaf in
     rcases preimage_nonvanishingLocus_eq_bot_or_eq_top_of_eulerDegree_pullback_nonpos
@@ -140,7 +136,7 @@ private theorem isAmple_of_finite_translationStabilizer (hI : I.IsEffectiveCarti
   have : Mono j.left := inferInstanceAs (Mono i)
   have : Mono j := (Over.forget _).mono_of_mono_map this
   have : Infinite (𝟙_ (Over (Spec (.of K))) ⟶ X) :=
-    Over.infinite_of_topologicalKrullDim_pos X (by
+    Over.infinite_points_of_topologicalKrullDim_pos X (by
       rw [show topologicalKrullDim X.left = 1 from hC]
       exact zero_lt_one)
   let b : 𝟙_ (Over (Spec (.of K))) ⟶ X := Classical.arbitrary _
@@ -174,18 +170,16 @@ private theorem finite_translationStabilizer_of_isAmple (hI : I.IsEffectiveCarti
     let b' : 𝟙_ (Over (Spec (.of K))) ⟶ B.toOver := Over.homMk b hb
     let y : 𝟙_ (Over (Spec (.of K))) ⟶ A.toOver := (b' ≫ Hom.toOverHom i) * x
     have hy : Over.pointValue y ∈ I.support := by
-      have : y = b' ≫ Hom.toOverHom i ≫ (mulRight x).hom := by
-        rw [← Category.assoc, comp_mulRight_hom, toUnit_unit, Category.id_comp]
-      rw [this, Over.pointValue_comp, Over.comp_left]
+      rw [Over.pointValue_mul_eq_mulRight, Over.pointValue_comp]
       -- The underlying point of `b'` is the image of the closed point under `b`.
       exact Set.mem_preimage.mp hbI
     have hx : (b'⁻¹ ≫ Hom.toOverHom i) * y = x := by
       rw [GrpObj.inv_comp, inv_mul_cancel_left]
     refine hpI (hsub y hy ⟨Over.pointValue b'⁻¹, ?_⟩)
-    have hy' : b'⁻¹ ≫ Hom.toOverHom i ≫ (mulRight y).hom = x := by
-      rw [← Category.assoc, comp_mulRight_hom, toUnit_unit, Category.id_comp, hx]
+    have hy' := Over.pointValue_mul_eq_mulRight (b'⁻¹ ≫ Hom.toOverHom i) y
+    rw [hx, Over.pointValue_comp] at hy'
     -- The underlying point of `x = Over.homMk p hp` is the image of the closed point under `p`.
-    exact (Over.pointValue_comp _ _).symm.trans (congrArg Over.pointValue hy')
+    exact hy'.symm
   refine not_isAmple_one hB ?_
   have h := ha.pullback f
   rwa [← LineBundleClass.inv_mk, LineBundleClass.pullback_inv,

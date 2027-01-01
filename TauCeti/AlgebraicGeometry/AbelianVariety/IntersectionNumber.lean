@@ -11,7 +11,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Cube.Basic
 import TauCeti.AlgebraicGeometry.AbelianVariety.Torsion.Divisibility
 import TauCeti.AlgebraicGeometry.LineBundle.Cube.Theorem
 import TauCeti.AlgebraicGeometry.LineBundle.Cube.Translation
-import TauCeti.GroupTheory.Divisible.Basic
+import TauCeti.GroupTheory.Divisible.DivisibleSubgroup
 
 /-!
 # Degrees on curves in an abelian variety are invariant under translation
@@ -25,7 +25,7 @@ translation `t_x`, that is the degree of `t_x^* c` along `i`
 By the theorem of the cube, the class of `t_x^* c ⊗ c⁻¹` is additive in `x`, so its degree along
 `i` is a homomorphism from the group `A(K)` to the integers. The group `A(K)` is divisible, and a
 homomorphism from a divisible group to the integers is zero
-(`AddMonoidHom.eq_zero_of_isDivisibleBy_nat`).
+(`AddMonoidHom.map_mem_divisibleSubgroup`, `TauCeti.AddCommGroup.divisibleSubgroup_int`).
 
 ## References
 
@@ -48,18 +48,21 @@ variable {K : Type u} [Field K] [IsAlgClosed K] (A : AbelianVariety K)
   {C : Scheme.{u}} [IsIntegral C] [C.Over (Spec (.of K))] [IsProper (C ↘ Spec (.of K))]
   [RelativeDimensionLE 1 (C ↘ Spec (.of K))] (i : C ⟶ A.toScheme) (c : LineBundleClass A.toScheme)
 
-/-- The pairing of the identity of an abelian variety with a constant point has degree zero on
-every proper integral curve. -/
-theorem intersectionNumber_pairing_toUnit_comp (x : 𝟙_ (Over (Spec (.of K))) ⟶ A.toOver) :
+/-- For a line-bundle class `c` on an abelian variety, the pairing of `c` at the identity and a
+constant point `x` has degree zero along every morphism from a proper integral curve. -/
+theorem intersectionNumber_pairing_toUnit_comp_eq_zero (x : 𝟙_ (Over (Spec (.of K))) ⟶ A.toOver) :
     intersectionNumber K i (pairing (G := A.toOver) c (𝟙 A.toOver) (toUnit A.toOver ≫ x)) = 0 := by
-  have : IsRootableBy (𝟙_ (Over (Spec (.of K))) ⟶ A.toOver) ℕ :=
-    ⟨fun x _ hn ↦ A.exists_pow_eq_of_ne_zero hn x⟩
   let f : Additive (𝟙_ (Over (Spec (.of K))) ⟶ A.toOver) →+ ℤ :=
     AddMonoidHom.mk' (fun x ↦ intersectionNumber K i
       (pairing (G := A.toOver) c (𝟙 A.toOver) (toUnit A.toOver ≫ x.toMul))) fun x y ↦ by
         rw [toMul_add, MonObj.comp_mul, pairing_mul_right_of_cubeClass_eq_one (cubeClass_eq_one c)]
         exact intersectionNumber_mul_of_isIntegral K i _ _
-  exact DFunLike.congr_fun f.eq_zero_of_isDivisibleBy_nat (Additive.ofMul x)
+  have hx : Additive.ofMul x ∈ AddCommGroup.divisibleSubgroup
+      (Additive (𝟙_ (Over (Spec (.of K))) ⟶ A.toOver)) :=
+    AddCommGroup.mem_divisibleSubgroup_iff.mpr fun n hn ↦
+      (A.exists_pow_eq_of_ne_zero hn x).imp fun _ hy ↦ congrArg Additive.ofMul hy
+  have h0 := f.map_mem_divisibleSubgroup hx
+  rwa [AddCommGroup.divisibleSubgroup_int, AddSubgroup.mem_bot] at h0
 
 /-- **Degrees are invariant under translation.** On an abelian variety over an algebraically closed
 field, a line-bundle class has the same degree along a morphism from a proper integral curve and
@@ -68,6 +71,7 @@ along its composite with the translation by a point. -/
 theorem intersectionNumber_comp_mulRight (x : 𝟙_ (Over (Spec (.of K))) ⟶ A.toOver) :
     intersectionNumber K (i ≫ (GrpObj.mulRight x).hom.left) c = intersectionNumber K i c := by
   rw [← intersectionNumber_pullback, pullback_mulRight (G := A.toOver) c x,
-    intersectionNumber_mul_of_isIntegral, intersectionNumber_pairing_toUnit_comp, add_zero]
+    intersectionNumber_mul_of_isIntegral, intersectionNumber_pairing_toUnit_comp_eq_zero,
+    add_zero]
 
 end TauCeti.AlgebraicGeometry.AbelianVariety

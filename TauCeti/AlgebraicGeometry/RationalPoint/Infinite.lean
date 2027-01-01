@@ -30,7 +30,7 @@ universe u
 
 /-- **Infinitely many rational points.** A scheme locally of finite type and of positive Krull
 dimension over an algebraically closed field has infinitely many rational points. -/
-theorem infinite_of_topologicalKrullDim_pos {K : Type u} [Field K] [IsAlgClosed K]
+theorem infinite_points_of_topologicalKrullDim_pos {K : Type u} [Field K] [IsAlgClosed K]
     (X : Over (Spec (.of K))) [LocallyOfFiniteType X.hom] (hdim : 0 < topologicalKrullDim X.left) :
     Infinite (𝟙_ (Over (Spec (.of K))) ⟶ X) := by
   by_contra hfin

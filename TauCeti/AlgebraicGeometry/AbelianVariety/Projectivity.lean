@@ -129,10 +129,10 @@ theorem iSup_preimage_mulRight_inf_preimage_mulRight_inv
   · exact (mulRight q).hom.left.mem_preimage.mpr (hpoint q ▸ hamem.1)
   · exact (mulRight q⁻¹).hom.left.mem_preimage.mpr (hpoint q⁻¹ ▸ hinv ▸ hamem.2)
 
-/-- **The opposite translates of an effective divisor have no common point.** Let `D` be an
-effective Cartier divisor on an abelian variety over an algebraically closed field. There is a
-family of effective Cartier divisors linearly equivalent to `2D`, indexed by the rational points,
-whose complements cover the abelian variety. The complement of the divisor at `a` is the
+/-- **The divisors `(D - a) + (D + a)`, for all rational points `a`, have no common point.** Let
+`D` be an effective Cartier divisor on an abelian variety over an algebraically closed field. There
+is a family of effective Cartier divisors linearly equivalent to `2D`, indexed by the rational
+points, whose complements cover the abelian variety. The complement of the divisor at `a` is the
 intersection of the preimages of the complement of `D` under translation by `a` and by `a⁻¹`. -/
 theorem exists_isEffectiveCartier_iSup_compl_support_eq_top {I : A.toScheme.IdealSheafData}
     (hI : I.IsEffectiveCartier) :

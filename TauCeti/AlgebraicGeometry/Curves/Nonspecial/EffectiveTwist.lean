@@ -72,9 +72,6 @@ private theorem finrank_cohomology_zero_eq_zero_of_notMem_support (L : Invertibl
   let T := tensorProduct (relativeDifferentials k X) L.dual
   let T' := tensorProduct (relativeDifferentials k X) M.dual
   -- The dimension of the sections of `T` drops after subtracting `p`.
-  let N : SheafOfModules X.ringCatSheaf := T.obj
-  have : T.obj.IsLocallyFree := inferInstanceAs N.IsLocallyFree
-  have : T.obj.IsFiniteType := inferInstanceAs N.IsFiniteType
   have := finite_cohomology_of_isProper k T.obj 0
   let e₀ : (ihom T.obj).obj (𝟙_ X.Modules) ≅ (InvertibleSheaf.dual T).obj :=
     eqToIso (InvertibleSheaf.dual_obj T).symm

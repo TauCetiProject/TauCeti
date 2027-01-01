@@ -219,11 +219,11 @@ theorem translationStabilizer_effectivePicardLocusTranslate_eq_bot (hd : d < X.g
       (∃ p : Spec (.of K) ⟶ I.subscheme, p ≫ I.subschemeι = (e y).left) ↔
         Over.pointValue y ∈ (I.comap (A.baseChangeπ K)).support := by
     have hy : (e y).left = y.left ≫ A.baseChangeπ K := Over.homMulEquivOfIsPullback_apply_left ..
-    refine (iff_of_eq (congrArg (fun q : Spec (.of K) ⟶ A.toScheme ↦
-      ∃ p : Spec (.of K) ⟶ I.subscheme, p ≫ I.subschemeι = q) hy)).trans
-        ((I.subschemeι.exists_comp_eq_iff_mem_range _).trans ?_)
-    rw [I.range_subschemeι, Scheme.IdealSheafData.support_comap]
-    exact Iff.rfl
+    have hpt : (y.left ≫ A.baseChangeπ K) (IsLocalRing.closedPoint K) =
+        A.baseChangeπ K (Over.pointValue y) := Scheme.Hom.comp_apply ..
+    rw [hy, I.subschemeι.exists_comp_eq_iff_mem_range, I.range_subschemeι, hpt,
+      Scheme.IdealSheafData.support_comap, ← SetLike.mem_coe, TopologicalSpace.Closeds.coe_preimage,
+      Set.mem_preimage]
   refine (Subgroup.eq_bot_iff_forall _).mpr fun a ha ↦ ?_
   have ha' := (mem_translationStabilizer_iff_forall_pointValue
     (I.comap (A.baseChangeπ K)).support.isClosed).mp ha
