@@ -93,6 +93,8 @@ logarithmic derivative of a gamma factor.
 
 * `TauCeti.locallyIntegrable_log_norm_pow`: `x ↦ (log ‖x‖) ^ k` is locally integrable.
 * `TauCeti.locallyIntegrable_log_norm`: `x ↦ log ‖x‖` is locally integrable.
+* `Bornology.IsBounded.memLp_log_norm_restrict`: `x ↦ log ‖x‖` belongs to every finite `Lᵖ`
+  space on a bounded set.
 * `TauCeti.integrable_log_norm_sub_of_notMem`: the log kernel is integrable against a finite
   measure when the pole lies outside a compact carrier.
 * `TauCeti.locallyIntegrable_log_norm_sub`, `TauCeti.locallyIntegrable_log_norm_sub_right`: the
@@ -372,6 +374,36 @@ theorem locallyIntegrable_log_norm_pow {E : Type*} [NormedAddCommGroup E] [Norme
   calc |Real.log ‖x‖| ^ k ≤ (‖x‖ ^ (-ε) / ε + ‖x‖) ^ k := pow_le_pow_left₀ (abs_nonneg _) hlog k
     _ ≤ 2 ^ (k - 1) * ((‖x‖ ^ (-ε) / ε) ^ k + ‖x‖ ^ k) := add_pow_le (by positivity) hx k
     _ = _ := by rw [hrpow]; ring
+
+/-- On a bounded set, the logarithm of the norm belongs to every finite `Lᵖ` space. -/
+theorem _root_.Bornology.IsBounded.memLp_log_norm_restrict {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
+    [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] {K : Set E}
+    (hK : Bornology.IsBounded K) {q : ℝ≥0∞} (hqtop : q ≠ ∞) :
+    MemLp (fun x : E ↦ Real.log ‖x‖) q (μ.restrict K) := by
+  rcases eq_or_ne q 0 with rfl | hq0
+  · let _ : IsFiniteMeasure (μ.restrict K) := isFiniteMeasure_restrict.2 hK.measure_lt_top.ne
+    exact memLp_zero_iff.2 ⟨(Real.measurable_log.comp measurable_norm).aestronglyMeasurable,
+      (measure_mono (Set.subset_univ _)).trans_lt (by simpa using hK.measure_lt_top)⟩
+  let n := ⌈q.toReal⌉₊
+  have hq0' : 0 < q.toReal := ENNReal.toReal_pos hq0 hqtop
+  have hn : 0 < n := by
+    dsimp [n]
+    exact Nat.ceil_pos.2 hq0'
+  have hqn : q ≤ (n : ℝ≥0∞) :=
+    (ENNReal.toReal_le_toReal hqtop (by simp)).1 (by simpa [n] using Nat.le_ceil q.toReal)
+  let _ : IsFiniteMeasure (μ.restrict (closure K)) :=
+    isFiniteMeasure_restrict.2 hK.isCompact_closure.measure_lt_top.ne
+  have hmem : MemLp (fun x : E ↦ Real.log ‖x‖) q (μ.restrict (closure K)) := by
+    refine MemLp.mono_exponent ?_ hqn
+    refine (integrable_norm_rpow_iff (Real.measurable_log.comp measurable_norm).aestronglyMeasurable
+      (by exact_mod_cast hn.ne') (by simp)).1 ?_
+    have hlog := (locallyIntegrable_log_norm_pow (E := E) (μ := μ) n).integrableOn_isCompact
+      hK.isCompact_closure
+    convert hlog.abs using 1
+    ext x
+    simp [Real.rpow_natCast, abs_pow]
+  exact hmem.mono_measure (Measure.restrict_mono subset_closure le_rfl)
 
 /-- The singular part of the logarithmic kernel is square integrable over the whole space.
 It is supported on the closed unit ball. -/
