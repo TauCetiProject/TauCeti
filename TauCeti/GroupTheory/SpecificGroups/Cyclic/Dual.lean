@@ -36,8 +36,8 @@ again cyclic: evaluation at a generator embeds it in the target.
 
 ## Main results
 
-* `IsCyclic.monoidHom`, `IsAddCyclic.addMonoidHom`: the homomorphisms from a cyclic group to a
-  commutative cyclic group form a cyclic group.
+* `TauCeti.isCyclic_monoidHom`, `TauCeti.isAddCyclic_addMonoidHom`: the homomorphisms from a cyclic
+  group to a commutative cyclic group form a cyclic group.
 * `IsCyclic.natCard_monoidHom_comp_powMonoidHom_eq_eq_gcd`: for `n ≠ 0`, exactly
   `gcd(|G|, n - 1)` characters of a finite cyclic group `G` are fixed by precomposition with the
   `n`-th power map.
@@ -49,15 +49,19 @@ again cyclic: evaluation at a generator embeds it in the target.
 
 public section
 
+namespace TauCeti
+
 /-- **The homomorphisms between cyclic groups form a cyclic group**: evaluation at a generator of
 the source is injective. -/
 @[to_additive /-- **The homomorphisms between cyclic groups form a cyclic group**: evaluation at a
 generator of the source is injective. -/]
-instance IsCyclic.monoidHom (G N : Type*) [Group G] [IsCyclic G] [CommGroup N] [IsCyclic N] :
+instance isCyclic_monoidHom (G N : Type*) [Group G] [IsCyclic G] [CommGroup N] [IsCyclic N] :
     IsCyclic (G →* N) := by
   obtain ⟨g, hg⟩ := IsCyclic.exists_generator (α := G)
   exact isCyclic_of_injective (MonoidHom.eval g) fun _ _ h ↦
     (MonoidHom.eq_iff_eq_on_generator hg _ _).2 h
+
+end TauCeti
 
 namespace IsCyclic
 
