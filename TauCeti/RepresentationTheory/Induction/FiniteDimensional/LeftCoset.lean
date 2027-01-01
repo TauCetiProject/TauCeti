@@ -8,6 +8,7 @@ module
 public import TauCeti.GroupTheory.Coset.Basic
 public import TauCeti.RepresentationTheory.Induction.FiniteDimensional.Basic
 import TauCeti.GroupTheory.GroupAction.Quotient.Basic
+import TauCeti.LinearAlgebra.Dimension.Pi
 
 /-!
 # Induction in free left-coset coordinates
@@ -29,7 +30,8 @@ left-coset coordinates `Representation.coindVEquivPi : coindV S.subtype ρ ≃�
 coinduction, with no finiteness assumption on `S`. In them `g` permutes the cosets by
 `q ↦ g⁻¹ • q` and acts blockwise by the right-coset factors
 (`Representation.coindVEquivPi_conj_coind`). An element of the normal core of `S` fixes every coset,
-so it acts diagonally (`Representation.coindVEquivPi_conj_coind_of_mem_normalCore`).
+so it acts diagonally (`Representation.coindVEquivPi_conj_coind_of_mem_normalCore`). The rank of the
+coinduced module is read off from these coordinates (`Representation.finrank_coindV`).
 
 ## References
 
@@ -167,6 +169,13 @@ moved by the right-coset factor of `x`. -/
 theorem coindVEquivPi_symm_apply (u : G ⧸ S → V) (x : G) :
     ((coindVEquivPi S ρ).symm u).val x = ρ (rightCosetFactor x) (u ((x⁻¹ : G) : G ⧸ S)) :=
   coindSubtypeEquivPi_symm_apply (Rep.of ρ) _ x
+
+/-- **The rank of a coinduced representation** on a free module is the index of the subgroup times
+the rank of the representation. Both sides are `0` when the index is infinite. -/
+@[simp]
+theorem finrank_coindV [Nontrivial k] [Module.Free k V] :
+    Module.finrank k (coindV S.subtype ρ) = S.index * Module.finrank k V := by
+  rw [(coindVEquivPi S ρ).finrank_eq, Module.finrank_fun_eq_nat_card_mul, Subgroup.index_eq_card]
 
 /-- **Coinduction in coset coordinates.** In the coordinates `Representation.coindVEquivPi`, `g`
 permutes the cosets by `q ↦ g⁻¹ • q` and then acts on the coordinate at `q` by the right-coset
