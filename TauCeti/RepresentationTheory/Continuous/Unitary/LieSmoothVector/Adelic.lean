@@ -12,6 +12,7 @@ public import TauCeti.RepresentationTheory.Continuous.Irreducible
 public import TauCeti.RepresentationTheory.Continuous.KFinite
 public import TauCeti.RepresentationTheory.Continuous.LieSmoothVector.CenterFinite
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
+import TauCeti.Algebra.Group.Prod
 import TauCeti.RepresentationTheory.Continuous.Integrated.LocallyConstant
 import TauCeti.RepresentationTheory.Continuous.Intertwining
 import TauCeti.RepresentationTheory.Continuous.Restriction
@@ -92,13 +93,14 @@ theorem dense_centerFiniteVectors_restrict_inl (hu : π.IsUnitary)
   refine ⟨T, VonNeumannAlgebra.adjoin_le_iff.2 ?_ hT, hTv⟩
   -- Each `π (g, x)` is the product of `π (g, 1)` and of `π (1, x)`, which commutes with `G`.
   rintro _ ⟨⟨g, x⟩, hg, rfl⟩
-  have hmul : π (g, x) = π (g, 1) * π (1, x) := ContinuousLinearMap.ext fun v ↦ by simp
+  have hmul : π (g, x) = π (g, 1) * π (1, x) := by
+    simpa only [toMonoidHom_apply] using (π.toMonoidHom.apply_mk_one_mul_apply_one_mk g x).symm
   rw [hmul]
   refine mul_mem (VonNeumannAlgebra.subset_adjoin _ (.inl ⟨g, hg, rfl⟩))
     (VonNeumannAlgebra.subset_adjoin _ (.inr ?_))
   rintro _ ⟨g', rfl⟩
-  rw [restrict_apply, MonoidHom.inl_apply]
-  exact π.commute_apply_mk_one_apply_one_mk g' x
+  simpa only [toMonoidHom_apply, restrict_apply, MonoidHom.inl_apply] using
+    (π.toMonoidHom.commute_apply_mk_one_apply_one_mk g' x).eq
 
 /-- **Density of the smooth `K`-finite vectors of finite level that are finite under the centre.**
 Suppose that `Gf` is locally profinite and that no nonzero vector is killed by all the compact

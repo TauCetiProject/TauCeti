@@ -71,14 +71,10 @@ theorem apply_one_mk_apply_mk_one (g : G) (x : Gf) (v : V) :
     π (1, x) (π (g, 1) v) = π (g, x) v := by
   rw [apply_apply, Prod.mk_mul_mk, mul_one, one_mul]
 
-/-- The operators `π (g, 1)` and `π (1, x)` of a representation of a product commute. -/
-theorem commute_apply_mk_one_apply_one_mk (g : G) (x : Gf) : Commute (π (g, 1)) (π (1, x)) :=
-  ContinuousLinearMap.ext fun v ↦ by simp
-
 /-- The operator `π (1, x)`, as an intertwining map of the restriction of `π` to the first factor
 with itself. -/
 def restrictInlIntertwiner (x : Gf) : π.restrict (.inl G Gf) →ⁱL π.restrict (.inl G Gf) :=
-  ⟨π (1, x), fun g ↦ (π.commute_apply_mk_one_apply_one_mk g x).symm⟩
+  ⟨π (1, x), fun g ↦ ContinuousLinearMap.ext fun v ↦ by simp⟩
 
 @[simp]
 theorem toContinuousLinearMap_restrictInlIntertwiner (x : Gf) :
@@ -93,7 +89,7 @@ theorem restrictInlIntertwiner_apply (x : Gf) (v : V) :
 /-- The operator `π (g, 1)`, as an intertwining map of the restriction of `π` to the second factor
 with itself. -/
 def restrictInrIntertwiner (g : G) : π.restrict (.inr G Gf) →ⁱL π.restrict (.inr G Gf) :=
-  ⟨π (g, 1), fun x ↦ π.commute_apply_mk_one_apply_one_mk g x⟩
+  ⟨π (g, 1), fun x ↦ ContinuousLinearMap.ext fun v ↦ by simp⟩
 
 @[simp]
 theorem toContinuousLinearMap_restrictInrIntertwiner (g : G) :
