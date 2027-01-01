@@ -84,6 +84,11 @@ theorem hasSatakeParameterAt_fin_zero_iff
 
 namespace HasSatakeParameterAt
 
+/-- A Satake parameter at a place is semisimple. -/
+theorem isSemisimple (h : π.HasSatakeParameterAt v t) :
+    Module.End.IsSemisimple t.val.mulVecLin :=
+  (hasSatakeParameterAt_iff.1 h).isSemisimple
+
 /-- **The Satake parameter at a place is unique up to conjugation.** -/
 theorem isConj (h : π.HasSatakeParameterAt v t) (h' : π.HasSatakeParameterAt v t') : IsConj t t' :=
   (hasSatakeParameterAt_iff.1 h).isConj (hasSatakeParameterAt_iff.1 h')

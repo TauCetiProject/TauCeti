@@ -274,6 +274,14 @@ omit [I.Boundaryless] in
   Iff.rfl
 
 omit [I.Boundaryless] in
+/-- A map into a normed space sends the whole target of a source chart into the chart of the normed
+space. -/
+@[simp] theorem chartPreimageDomain_modelWithCornersSelf {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] (u : M → F) (x₀ : M) (y₀ : F) :
+    chartPreimageDomain I 𝓘(𝕜, F) x₀ y₀ u = (extChartAt I x₀).target :=
+  ext fun y ↦ by simp
+
+omit [I.Boundaryless] in
 /-- The inverse chart at `x₀`, and `u` after it, send a point of `TauCeti.chartPreimageDomain`
 into the sources of the preferred charts at `x₀` and `y₀`. -/
 theorem symm_mem_chartAt_source_of_mem_chartPreimageDomain {x₀ : M} {y₀ : N} {y : E}
