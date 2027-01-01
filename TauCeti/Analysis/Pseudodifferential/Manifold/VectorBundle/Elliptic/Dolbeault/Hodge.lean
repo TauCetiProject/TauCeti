@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic
 public import TauCeti.Geometry.Manifold.DifferentialOperator.Dolbeault.FormalAdjoint
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.DeRham.Hodge.Defs
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.SmoothHodge.Basic
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.SmoothHodge.Green
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.SmoothHodge.ExactSymbol
 import TauCeti.Geometry.Manifold.DifferentialForm.AlmostComplexType.Vanishing
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmoothDensity
@@ -29,6 +30,8 @@ complexes applies. The harmonic sections are those killed by `∂bar*` and `∂b
 * Every smooth section of `ℂ ⊗ Λᵏ⁺¹ T*M`, `0 < k + 1 < 2d`, is a sum of a `∂bar`-exact, a harmonic
   and a `∂bar*`-exact one; the functions split as `ker ∂bar ⊕ range ∂bar*`. The harmonic sections
   form a finite-dimensional space in every positive degree. This uses no integrability of `J`.
+* The range and the kernel of the Laplacian are complementary in every degree, the functions and
+  the top degree included, and its kernel consists of the harmonic sections.
 * If `J` is integrable, that is, if its Nijenhuis tensor vanishes, then `∂bar ∘ ∂bar = 0` and the
   cohomology `ker ∂bar ⧸ range ∂bar` is represented by the harmonic sections, in every positive
   degree including the top one.
@@ -67,7 +70,14 @@ In the namespace `TauCeti.SmoothAlmostComplexStructure`:
 
 In the namespace `TauCeti.SmoothAlmostComplexStructure`:
 
-* `isSectionClassicalElliptic_delBarSection_comp_add_comp`: `∂bar ∂bar* + ∂bar* ∂bar` is elliptic.
+* `isSectionClassicalElliptic_delBarSection_comp_add_comp`: `∂bar ∂bar* + ∂bar* ∂bar` is elliptic;
+  so are `∂bar* ∂bar` on functions and `∂bar ∂bar*` in the top degree
+  (`isSectionClassicalElliptic_delBarSection_comp_delBarCodifferentialSection_top`).
+* `isCompl_range_ker_delBarSection_comp_add_comp`, `ker_delBarSection_comp_add_comp`: the range
+  and the kernel of the Laplacian are complementary, and its kernel consists of the harmonic
+  sections; likewise on functions and in the top degree. The Green operator built from this
+  splitting is `TauCeti.SmoothAlmostComplexStructure.delBarGreenOperator`, in
+  `TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Dolbeault.Green`.
 * `range_delBarSection_sup_ker_inf_ker_sup_range_eq_top`,
   `isCompl_ker_delBarSection_zero_range_delBarCodifferentialSection`: the Hodge decomposition.
 * `ker_delBarSection_eq_range_sup_ker_inf_ker`,
@@ -220,6 +230,155 @@ theorem isSectionClassicalElliptic_delBarCodifferentialSection_comp_delBarSectio
       rw [sectionClassicalPrincipalSymbol_zero]
       exact (LinearMap.exact_zero_iff_injective _ _).2 (hinj x ξ hξ)
   rwa [LinearMap.zero_comp, zero_add] at h
+
+omit [T2Space M] [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
+  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
+    (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)] [CompactSpace M] in
+include o in
+/-- The smooth sections of `ℂ ⊗ Λʲ T*M` vanish in the degrees `j` above the real dimension `2d`. -/
+private theorem section_eq_zero_of_two_mul_lt {j : ℕ} (hj : 2 * d < j)
+    (σ : Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin j]→L[ℝ] ℝ),
+      fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin j]→L[ℝ] Trivial M ℝ x)⟯) : σ = 0 :=
+  (complexifiedFormSectionEquiv I₀ M j).injective <| by
+    rw [map_zero]
+    exact SmoothForm.eq_zero_of_finrank_lt (by rw [← o.card_eq, Fintype.card_fin]; omega) _
+
+include hJ in
+/-- **The Laplacian `∂bar ∂bar*` in the top degree is elliptic** of order `2`, for every smooth
+almost complex structure `J` that is skew-adjoint for the metric at every point. -/
+theorem isSectionClassicalElliptic_delBarSection_comp_delBarCodifferentialSection_top
+    (hkl : k + 1 + 0 = 2 * d) :
+    IsSectionClassicalElliptic (2 * 1)
+      (J.delBarSection k ∘ₗ J.delBarCodifferentialSection o hkl) := by
+  have hP := J.delBarSection_mem_sectionClassicalPseudodifferentialOperators k
+  have hQ := J.delBarSection_mem_sectionClassicalPseudodifferentialOperators (k + 1)
+  have hex := fun x ξ (hξ : ξ ≠ 0) ↦
+    J.exact_sectionClassicalPrincipalSymbol_delBarSection (k := k) x (ξ := ξ) hξ
+  have h0 := section_eq_zero_of_two_mul_lt (M := M) o (j := k + 1 + 1) (by omega)
+  complexified_gram_metrics n M
+  -- This is the Laplacian of `Γ(ℂ ⊗ Λᵏ T*M) --∂bar--> Γ(ℂ ⊗ Λᵏ⁺¹ T*M) --∂bar--> Γ(ℂ ⊗ Λᵏ⁺² T*M)`,
+  -- whose last bundle is zero, so that the zero operator is the formal adjoint of the second map.
+  have h := isSectionClassicalElliptic_comp_add_comp_of_exact_of_forall_integral_inner_eq
+    (P := J.delBarSection k) (P' := J.delBarCodifferentialSection o hkl)
+    (Q := J.delBarSection (k + 1)) (Q' := 0) hasSmoothPositiveDensity_riemannianVolume
+    (gramMetric M k).isContMDiffRiemannianBundle_rclikeToReal_complexification
+    (gramMetric M (k + 1)).isContMDiffRiemannianBundle_rclikeToReal_complexification
+    (gramMetric M (k + 1 + 1)).isContMDiffRiemannianBundle_rclikeToReal_complexification hP hQ
+    (J.integral_inner_delBarSection o hkl hJ) (fun u v ↦ by simp [h0 v]) hex
+  rwa [LinearMap.zero_comp, add_zero] at h
+
+/-! ### The range and the kernel of the Laplacian -/
+
+include hJ in
+/-- **The range and the kernel of the Laplacian `∂bar ∂bar* + ∂bar* ∂bar` are complementary** in
+the smooth sections of `ℂ ⊗ Λᵏ⁺¹ T*M`, `0 < k + 1 < 2d`, for every smooth almost complex
+structure `J` that is skew-adjoint for the metric at every point. -/
+theorem isCompl_range_ker_delBarSection_comp_add_comp
+    (hkl : k + 1 + (l + 1) = 2 * d) (hkl' : k + 1 + 1 + l = 2 * d) :
+    IsCompl
+      (LinearMap.range (J.delBarSection k ∘ₗ J.delBarCodifferentialSection o hkl +
+        J.delBarCodifferentialSection o hkl' ∘ₗ J.delBarSection (k + 1)))
+      (LinearMap.ker (J.delBarSection k ∘ₗ J.delBarCodifferentialSection o hkl +
+        J.delBarCodifferentialSection o hkl' ∘ₗ J.delBarSection (k + 1))) := by
+  have hΔ := J.isSectionClassicalElliptic_delBarSection_comp_add_comp o hJ hkl hkl'
+  have hP := J.delBarSection_mem_sectionClassicalPseudodifferentialOperators k
+  have hP' := J.delBarCodifferentialSection_mem_sectionClassicalPseudodifferentialOperators o hJ hkl
+  have hQ := J.delBarSection_mem_sectionClassicalPseudodifferentialOperators (k + 1)
+  have hQ' :=
+    J.delBarCodifferentialSection_mem_sectionClassicalPseudodifferentialOperators o hJ hkl'
+  complexified_gram_metrics n M
+  exact IsSectionClassicalElliptic.isCompl_range_comp_add_comp_ker
+    hasSmoothPositiveDensity_riemannianVolume hΔ
+    (gramMetric M (k + 1)).isContMDiffRiemannianBundle_rclikeToReal_complexification hP hP' hQ hQ'
+    (J.integral_inner_delBarSection o hkl hJ) (J.integral_inner_delBarSection o hkl' hJ)
+
+include hJ in
+/-- **The kernel of the Laplacian `∂bar ∂bar* + ∂bar* ∂bar`** on `ℂ ⊗ Λᵏ⁺¹ T*M`, `0 < k + 1 < 2d`,
+consists of the harmonic sections, killed by `∂bar*` and `∂bar`. -/
+theorem ker_delBarSection_comp_add_comp
+    (hkl : k + 1 + (l + 1) = 2 * d) (hkl' : k + 1 + 1 + l = 2 * d) :
+    LinearMap.ker (J.delBarSection k ∘ₗ J.delBarCodifferentialSection o hkl +
+        J.delBarCodifferentialSection o hkl' ∘ₗ J.delBarSection (k + 1)) =
+      LinearMap.ker (J.delBarCodifferentialSection o hkl) ⊓
+        LinearMap.ker (J.delBarSection (k + 1)) := by
+  complexified_gram_metrics n M
+  exact ContMDiffSection.ker_comp_add_comp_eq_inf_ker (J.integral_inner_delBarSection o hkl hJ)
+    (J.integral_inner_delBarSection o hkl' hJ)
+
+include hJ in
+/-- **The range and the kernel of the Laplacian `∂bar* ∂bar` on functions are complementary**, for
+every smooth almost complex structure `J` that is skew-adjoint for the metric at every point. -/
+theorem isCompl_range_ker_delBarCodifferentialSection_comp_delBarSection_zero
+    (hkl : 0 + 1 + l = 2 * d) :
+    IsCompl (LinearMap.range (J.delBarCodifferentialSection o hkl ∘ₗ J.delBarSection 0))
+      (LinearMap.ker (J.delBarCodifferentialSection o hkl ∘ₗ J.delBarSection 0)) := by
+  have hΔ := J.isSectionClassicalElliptic_delBarCodifferentialSection_comp_delBarSection_zero o hJ
+    hkl
+  have hQ := J.delBarSection_mem_sectionClassicalPseudodifferentialOperators 0
+  have hQ' := J.delBarCodifferentialSection_mem_sectionClassicalPseudodifferentialOperators o hJ hkl
+  complexified_gram_metrics n M
+  -- This is the Laplacian of `Γ(ℂ ⊗ Λ⁰ T*M) --0--> Γ(ℂ ⊗ Λ⁰ T*M) --∂bar--> Γ(ℂ ⊗ Λ¹ T*M)`.
+  have h := IsSectionClassicalElliptic.isCompl_range_comp_add_comp_ker (m := 1)
+    (P := (0 : Module.End ℂ Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin 0]→L[ℝ] ℝ),
+      fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin 0]→L[ℝ] ℝ)⟯)) (P' := 0)
+    (Q := J.delBarSection 0) (Q' := J.delBarCodifferentialSection o hkl)
+    hasSmoothPositiveDensity_riemannianVolume (by rwa [LinearMap.zero_comp, zero_add])
+    (gramMetric M 0).isContMDiffRiemannianBundle_rclikeToReal_complexification
+    (zero_mem _) (zero_mem _) hQ hQ' (fun u v ↦ by simp)
+    (J.integral_inner_delBarSection o hkl hJ)
+  rwa [LinearMap.zero_comp, zero_add] at h
+
+include hJ in
+/-- **The kernel of the Laplacian `∂bar* ∂bar` on functions** consists of the functions killed by
+`∂bar`. -/
+theorem ker_delBarCodifferentialSection_comp_delBarSection_zero (hkl : 0 + 1 + l = 2 * d) :
+    LinearMap.ker (J.delBarCodifferentialSection o hkl ∘ₗ J.delBarSection 0) =
+      LinearMap.ker (J.delBarSection 0) := by
+  complexified_gram_metrics n M
+  have h := ContMDiffSection.ker_comp_add_comp_eq_inf_ker
+    (P := (0 : Module.End ℂ Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin 0]→L[ℝ] ℝ),
+      fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin 0]→L[ℝ] ℝ)⟯)) (P' := 0)
+    (Q := J.delBarSection 0) (Q' := J.delBarCodifferentialSection o hkl) (fun u v ↦ by simp)
+    (J.integral_inner_delBarSection o hkl hJ)
+  rwa [LinearMap.zero_comp, zero_add, LinearMap.ker_zero, top_inf_eq] at h
+
+include hJ in
+/-- **The range and the kernel of the Laplacian `∂bar ∂bar*` in the top degree are
+complementary**, for every smooth almost complex structure `J` that is skew-adjoint for the metric
+at every point. -/
+theorem isCompl_range_ker_delBarSection_comp_delBarCodifferentialSection_top
+    (hkl : k + 1 + 0 = 2 * d) :
+    IsCompl (LinearMap.range (J.delBarSection k ∘ₗ J.delBarCodifferentialSection o hkl))
+      (LinearMap.ker (J.delBarSection k ∘ₗ J.delBarCodifferentialSection o hkl)) := by
+  have hΔ := J.isSectionClassicalElliptic_delBarSection_comp_delBarCodifferentialSection_top o hJ
+    hkl
+  have hP := J.delBarSection_mem_sectionClassicalPseudodifferentialOperators k
+  have hP' := J.delBarCodifferentialSection_mem_sectionClassicalPseudodifferentialOperators o hJ hkl
+  complexified_gram_metrics n M
+  -- This is the Laplacian of `Γ(ℂ ⊗ Λᵏ T*M) --∂bar--> Γ(ℂ ⊗ Λᵏ⁺¹ T*M) --0--> Γ(ℂ ⊗ Λᵏ⁺¹ T*M)`.
+  have h := IsSectionClassicalElliptic.isCompl_range_comp_add_comp_ker (m := 1)
+    (P := J.delBarSection k) (P' := J.delBarCodifferentialSection o hkl)
+    (Q := (0 : Module.End ℂ Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin (k + 1)]→L[ℝ] ℝ),
+      fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin (k + 1)]→L[ℝ] ℝ)⟯)) (Q' := 0)
+    hasSmoothPositiveDensity_riemannianVolume (by rwa [LinearMap.zero_comp, add_zero])
+    (gramMetric M (k + 1)).isContMDiffRiemannianBundle_rclikeToReal_complexification
+    hP hP' (zero_mem _) (zero_mem _) (J.integral_inner_delBarSection o hkl hJ)
+    (fun u v ↦ by simp)
+  rwa [LinearMap.zero_comp, add_zero] at h
+
+include hJ in
+/-- **The kernel of the Laplacian `∂bar ∂bar*` in the top degree** consists of the sections killed
+by `∂bar*`. -/
+theorem ker_delBarSection_comp_delBarCodifferentialSection_top (hkl : k + 1 + 0 = 2 * d) :
+    LinearMap.ker (J.delBarSection k ∘ₗ J.delBarCodifferentialSection o hkl) =
+      LinearMap.ker (J.delBarCodifferentialSection o hkl) := by
+  complexified_gram_metrics n M
+  have h := ContMDiffSection.ker_comp_add_comp_eq_inf_ker
+    (P := J.delBarSection k) (P' := J.delBarCodifferentialSection o hkl)
+    (Q := (0 : Module.End ℂ Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin (k + 1)]→L[ℝ] ℝ),
+      fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin (k + 1)]→L[ℝ] ℝ)⟯)) (Q' := 0)
+    (J.integral_inner_delBarSection o hkl hJ) (fun u v ↦ by simp)
+  rwa [LinearMap.zero_comp, add_zero, LinearMap.ker_zero, inf_top_eq] at h
 
 /-! ### Orthogonality -/
 

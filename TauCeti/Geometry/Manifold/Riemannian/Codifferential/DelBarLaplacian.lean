@@ -99,6 +99,9 @@ integrability of `J` is needed.
   `TauCeti.SmoothAlmostComplexStructure.delBarLaplacian_delBarCodifferential_of_nijenhuis_eq_zero`,
   and their `Δ_∂` counterparts: on a complex manifold the Dolbeault Laplacian commutes with
   `∂bar` and `∂bar*`.
+* `TauCeti.SmoothAlmostComplexStructure.typeProjection_delBarLaplacian`: for `J` skew-adjoint for
+  the metric, the Dolbeault Laplacian commutes with the projections onto the forms of each type
+  `(p,q)`, with no integrability of `J`.
 
 ## References
 
@@ -334,6 +337,47 @@ theorem delLaplacian_delCodifferential_of_nijenhuis_eq_zero (hJ : J.nijenhuis = 
   laplacian_δ
     (fun hkl hkl' β ↦ J.delCodifferential_delCodifferential_of_nijenhuis_eq_zero hJ o hkl hkl' β)
     hkl hkl' β
+
+/-! ### The types of forms -/
+
+section Types
+
+open scoped RealInnerProductSpace
+
+variable {n : ℕ}
+
+/-- **The Dolbeault Laplacian preserves the type of forms**: the type-`(p,q)` component of
+`Δ_∂bar α` is `Δ_∂bar` of the type-`(p,q)` component of `α`, in real dimension `2 n` and for a
+smooth almost complex structure `J` that is skew-adjoint for the metric at every point. No
+integrability of `J` is needed: `∂bar` raises and `∂bar*` lowers the antiholomorphic degree by
+one. -/
+theorem typeProjection_delBarLaplacian (o : Manifold.Orientation I M (Fin (2 * n)))
+    (hkl : k + l = 2 * n) (hJ : ∀ x (u v : TangentSpace I x), ⟪J x u, v⟫ = -⟪u, J x v⟫)
+    (p q : ℕ) (α : SmoothForm I M ℂ k) :
+    J.typeProjection p q (J.delBarLaplacian o hkl α) =
+      J.delBarLaplacian o hkl (J.typeProjection p q α) := by
+  -- `∂bar* ∂bar` and `∂bar ∂bar*` both commute with the type projections.
+  have hup {l' : ℕ} (hkl' : k + 1 + l' = 2 * n) :
+      J.typeProjection p q (J.delBarCodifferential o hkl' (J.delBar α)) =
+        J.delBarCodifferential o hkl' (J.delBar (J.typeProjection p q α)) := by
+    rw [J.typeProjection_delBarCodifferential o hkl' hJ, typeProjection_delBar]
+  have hdown {k' : ℕ} (hkl' : k' + 1 + l = 2 * n) (β : SmoothForm I M ℂ (k' + 1)) :
+      J.typeProjection p q (J.delBar (J.delBarCodifferential o hkl' β)) =
+        J.delBar (J.delBarCodifferential o hkl' (J.typeProjection p q β)) := by
+    cases q with
+    | zero =>
+      rw [typeProjection_zero_right_delBar_eq_zero,
+        J.delBarCodifferential_typeProjection_zero_right_eq_zero o hkl' hJ, map_zero]
+    | succ q => rw [typeProjection_delBar, J.typeProjection_delBarCodifferential o hkl' hJ]
+  rcases k with _ | k <;> rcases l with _ | l
+  · simp
+  · rw [J.delBarLaplacian_zero_add_one o hkl (by omega),
+      J.delBarLaplacian_zero_add_one o hkl (by omega), hup]
+  · rw [delBarLaplacian_add_one_zero, delBarLaplacian_add_one_zero, hdown]
+  · rw [J.delBarLaplacian_add_one_add_one o hkl (by omega),
+      J.delBarLaplacian_add_one_add_one o hkl (by omega), map_add, hup, hdown]
+
+end Types
 
 /-! ### Leibniz rules and the principal symbol of the Dolbeault Laplacian -/
 
