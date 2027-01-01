@@ -13,7 +13,7 @@ public import TauCeti.GroupTheory.FixedSubgroup
 public import TauCeti.Topology.Algebra.PointTopology.Group
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.ScalarConjugation
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
-import TauCeti.Topology.Algebra.Group.SubgroupCongr
+import TauCeti.Topology.Algebra.Group.Subgroup.Congr
 
 /-!
 # Points of a form as fixed points of a twisted endomorphism
@@ -52,6 +52,8 @@ integral values has integral values too, as soon as these elements of `L` are in
 
 ## Main results
 
+* `BialgEquiv.formPointsMulEquiv_mapValue_apply`: the isomorphism `G(B) ≃ G'(B)` is natural in `B`,
+  for homomorphisms which act on `L` by `σ`, up to `γ`.
 * `BialgEquiv.symm_one_tmul_eq_smul_iff`: the condition on `γ` in terms of the scalar conjugate of
   `e⁻¹`.
 * `BialgEquiv.formPointsMulEquiv_comp_mapValue`: the isomorphism `G(B) ≃ G'(B)` intertwines `φ` with
@@ -146,15 +148,36 @@ theorem formPointsMulEquiv_trans {H'' : Type*} [Semiring H''] [Bialgebra k H'']
   rw [MulEquiv.trans_apply, formPointsMulEquiv_apply, formPointsMulEquiv_apply,
     baseChangePointsMulEquiv_formPointsMulEquiv_apply, symm_trans_apply]
 
+section Naturality
+
+variable {C : Type*} [CommSemiring C] [Algebra L C] [Algebra k C] [IsScalarTower k L C]
+
+/-- Let `γ` be an automorphism of `H'` over `k` with `e⁻¹ (1 ⊗ γ h) = σ (e⁻¹ (1 ⊗ h))`, and let
+`φ : B → C` be a homomorphism over `k` of `L`-algebras which acts on `L` by `σ`. If `y` is the point
+corresponding to `x`, then the value at `γ h` of the point corresponding to `φ ∘ x` is `φ (y h)`. -/
+theorem formPointsMulEquiv_mapValue_apply {σ : L ≃ₐ[k] L} {γ : H' ≃ₐc[k] H'}
+    (hγ : ∀ h, e.symm (1 ⊗ₜ γ h) = σ • e.symm (1 ⊗ₜ h)) {φ : B →ₐ[k] C}
+    (hφ : ∀ s, φ (algebraMap L B s) = algebraMap L C (σ s)) (x : WithConv (H →ₐ[k] B)) (h : H') :
+    (e.formPointsMulEquiv C (AlgHom.mapValue φ x)).ofConv (γ h) =
+      φ ((e.formPointsMulEquiv B x).ofConv h) := by
+  rw [formPointsMulEquiv_apply, hγ, σ.baseChangePointsMulEquiv_mapValue_smul hφ,
+    formPointsMulEquiv_apply]
+
 /-- `formPointsMulEquiv` is natural in the values, for homomorphisms of `L`-algebras. For
-homomorphisms which act on `L` by an automorphism see `formPointsMulEquiv_comp_mapValue`. -/
-theorem mapValue_formPointsMulEquiv {C : Type*} [CommSemiring C] [Algebra L C] [Algebra k C]
-    [IsScalarTower k L C] (f : B →ₐ[L] C) (x : WithConv (H →ₐ[k] B)) :
+homomorphisms which act on `L` by an automorphism see `formPointsMulEquiv_mapValue_apply`. -/
+theorem mapValue_formPointsMulEquiv (f : B →ₐ[L] C) (x : WithConv (H →ₐ[k] B)) :
     AlgHom.mapValue (f.restrictScalars k) (e.formPointsMulEquiv B x) =
       e.formPointsMulEquiv C (AlgHom.mapValue (f.restrictScalars k) x) := by
+  have hγ (h : H') :
+      e.symm (1 ⊗ₜ BialgEquiv.refl k H' h) = (1 : L ≃ₐ[k] L) • e.symm (1 ⊗ₜ h) := by
+    rw [refl_apply]
+    -- This is `one_smul` for the `SMul` instance of the tensor product, as in
+    -- `ScalarAut.mul_smul_tensor`; the two instances agree by definition.
+    exact (one_smul (L ≃ₐ[k] L) _).symm
   ext h
-  rw [formPointsMulEquiv_apply, ← AlgHom.mapValue_baseChangePointsMulEquiv]
-  simp
+  simpa using (e.formPointsMulEquiv_mapValue_apply (φ := f.restrictScalars k) hγ (by simp) x h).symm
+
+end Naturality
 
 /-- The trivial form satisfies the condition `e⁻¹ (1 ⊗ γ h) = σ (e⁻¹ (1 ⊗ h))` for the trivial
 automorphism `γ`. -/
@@ -184,7 +207,8 @@ theorem formPointsMulEquiv_comp_mapValue {σ : L ≃ₐ[k] L} {γ : H' ≃ₐc[k
       (γ.twistedMapValue φ).comp (e.formPointsMulEquiv B) := by
   ext x h
   obtain ⟨h, rfl⟩ := EquivLike.surjective γ h
-  simpa [hγ] using σ.baseChangePointsMulEquiv_mapValue_smul hφ x (e.symm (1 ⊗ₜ h))
+  rw [MonoidHom.comp_apply, MonoidHom.comp_apply, twistedMapValue_apply, symm_apply_apply]
+  exact e.formPointsMulEquiv_mapValue_apply hγ hφ x h
 
 section Topology
 

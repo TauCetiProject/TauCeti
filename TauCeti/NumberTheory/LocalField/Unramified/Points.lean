@@ -13,7 +13,7 @@ import TauCeti.GroupTheory.FixedSubgroup.Coset
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Subalgebra
 import TauCeti.NumberTheory.LocalField.Unramified.DiscreteValuation
 import TauCeti.RingTheory.LocalRing.Frobenius.Lift
-import TauCeti.Topology.Algebra.Group.SubgroupCongr
+import TauCeti.Topology.Algebra.Group.Subgroup.Congr
 
 /-!
 # Rational points as Frobenius fixed points over `Breve E`

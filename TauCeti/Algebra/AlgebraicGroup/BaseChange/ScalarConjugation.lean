@@ -19,8 +19,8 @@ description preserves the convolution product and hence transports group conjuga
 with values in the scalars, scalar conjugation is the automorphism of the points induced by the
 standard semilinear automorphism, `(TauCeti.SemilinearAut.standard H σ).toPointsAut`. The base
 change of a point with values in the ground ring commutes with the scalar automorphisms
-(`TauCeti.AlgHom.pointsBaseChange_smul`). For points with values in the scalars, or in an algebra
-over the scalars with an endomorphism which acts on them by the scalar automorphism, see
+(`TauCeti.AlgHom.pointsBaseChange_smul`). For points with values in the scalars, or in algebras
+over the scalars with a homomorphism which acts on them by the scalar automorphism, see
 `AlgEquiv.baseChangePointsMulEquiv_mapValue_smul`.
 
 For a composite of two isomorphisms after base change,
@@ -38,13 +38,14 @@ open scoped TensorProduct
 
 namespace TauCeti.AlgHom
 
-/-- Let `φ` be an endomorphism of the `K`-algebra `R` over `k` which acts on the scalars `K` by `σ`.
-For a point `g` with values in `R`, the value of the point `φ ∘ g` of the extended group at `σ • x`
-is `φ` applied to the value of `g` at `x`. -/
-theorem _root_.AlgEquiv.baseChangePointsMulEquiv_mapValue_smul {k K A R : Type*} [CommSemiring k]
-    [CommSemiring K] [Algebra k K] [Semiring A] [_root_.Bialgebra k A] [CommSemiring R]
-    [Algebra K R] [Algebra k R] [IsScalarTower k K R] (σ : K ≃ₐ[k] K) {φ : R →ₐ[k] R}
-    (hφ : ∀ s, φ (algebraMap K R s) = algebraMap K R (σ s)) (g : WithConv (A →ₐ[k] R))
+/-- Let `φ : R → R'` be a homomorphism over `k` of `K`-algebras which acts on the scalars `K` by
+`σ`. For a point `g` with values in `R`, the value of the point `φ ∘ g` of the extended group at
+`σ • x` is `φ` applied to the value of `g` at `x`. -/
+theorem _root_.AlgEquiv.baseChangePointsMulEquiv_mapValue_smul {k K A R R' : Type*}
+    [CommSemiring k] [CommSemiring K] [Algebra k K] [Semiring A] [_root_.Bialgebra k A]
+    [CommSemiring R] [Algebra K R] [Algebra k R] [IsScalarTower k K R] [CommSemiring R']
+    [Algebra K R'] [Algebra k R'] [IsScalarTower k K R'] (σ : K ≃ₐ[k] K) {φ : R →ₐ[k] R'}
+    (hφ : ∀ s, φ (algebraMap K R s) = algebraMap K R' (σ s)) (g : WithConv (A →ₐ[k] R))
     (x : K ⊗[k] A) :
     (baseChangePointsMulEquiv (K := K) (AlgHom.mapValue φ g)).ofConv (σ • x) =
       φ ((baseChangePointsMulEquiv g).ofConv x) := by
