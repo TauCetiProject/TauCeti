@@ -33,9 +33,11 @@ If `W` is not compact, for example a Weil group, then the values need not be sem
 `d : Γ → ℤ` has profinite kernel, as for the Weil group of a nonarchimedean local field, then it is
 enough to test one element of nonzero degree.
 
-The statements are false for `K = ℚ_p`, even for the absolute Galois group of `ℚ_p`: see
-`TauCeti.Langlands.LGroup.exists_continuous_not_isSemisimple_padic`. The action of `W` on `G` is not
-assumed to be continuous.
+The statements are false for `K = ℚ_p`, even for the absolute Galois group of `ℚ_p` or of a number
+field: see
+`TauCeti.Langlands.LHom.not_isAdmissible_ofUnipotent_localCyclotomicCharacter_of_padicField` and
+`TauCeti.Langlands.LHom.not_isAdmissible_ofUnipotent_localCyclotomicCharacter_of_numberField`. The
+action of `W` on `G` is not assumed to be continuous.
 
 ## Main results
 

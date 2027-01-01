@@ -34,6 +34,9 @@ preconnected.
 For a coinducing map with preconnected fibres, for instance a quotient map with connected fibres,
 every clopen subset of the source is a union of fibres, hence the preimage of a clopen subset of
 the target (`Topology.IsCoinducing.exists_isClopen_preimage_eq_of_isPreconnected`).
+A continuous map to a discrete space with connected fibres therefore identifies the connected
+components of the source with the points of the target
+(`ConnectedComponents.equivOfContinuousOfIsConnectedFiber`).
 
 A map that is both open and closed sends clopen sets to clopen sets. Over a preconnected space, all
 its nonempty clopen subsets therefore meet every fibre, so a single preconnected fibre forces the
@@ -128,6 +131,26 @@ theorem Topology.IsCoinducing.exists_isClopen_preimage_eq_of_isPreconnected
     (hfib (f y)).subset_isClopen hs ⟨z, hzy, hz⟩ rfl
   exact ⟨f '' s, ⟨hf.isClosed_preimage.mp (h.symm ▸ hs.isClosed),
     hf.isOpen_preimage.mp (h.symm ▸ hs.isOpen)⟩, h⟩
+
+namespace ConnectedComponents
+
+variable {β : Type*} [TopologicalSpace β] [DiscreteTopology β] {f : α → β}
+
+/-- A continuous map to a discrete space with connected fibres identifies the connected components
+of the source with the points of the target. -/
+noncomputable def equivOfContinuousOfIsConnectedFiber (hf : Continuous f)
+    (hconn : ∀ b, IsConnected (f ⁻¹' {b})) : ConnectedComponents α ≃ β :=
+  equivOfIsClopenOfIsConnected (fun b ↦ (isClopen_discrete {b}).preimage hf)
+    (pairwise_disjoint_fiber f) (iUnion_eq_univ_iff.2 fun x ↦ ⟨f x, mem_singleton _⟩) hconn
+
+/-- `equivOfContinuousOfIsConnectedFiber` sends the connected component of `x` to `f x`. -/
+@[simp]
+theorem equivOfContinuousOfIsConnectedFiber_mk (hf : Continuous f)
+    (hconn : ∀ b, IsConnected (f ⁻¹' {b})) (x : α) :
+    equivOfContinuousOfIsConnectedFiber hf hconn (.mk x) = f x :=
+  equivOfIsClopenOfIsConnected_mk _ _ _ _ x (mem_singleton _)
+
+end ConnectedComponents
 
 /-- **One preconnected fibre suffices for an open and closed map.** If `f` is an open and closed map
 to a preconnected space and one fibre of `f` is preconnected, then the source is preconnected. The

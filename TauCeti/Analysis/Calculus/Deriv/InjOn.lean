@@ -21,9 +21,9 @@ The criterion is commonly called the Noshiro--Warschawski criterion. Here the de
 condition itself implies differentiability, so the domain need not be open.
 
 For a real function continuous on an interval, a derivative that never vanishes in its
-interior already gives injectivity, by Darboux's theorem and the mean value theorem. By Darboux's
-theorem alone, a derivative that vanishes nowhere on `ℝ` and is positive at one point is positive
-everywhere (`TauCeti.deriv_pos_of_deriv_ne_zero`).
+interior already gives strict monotonicity in one direction, hence injectivity, by Darboux's
+theorem and the mean value theorem. By Darboux's theorem alone, a derivative that vanishes nowhere
+on `ℝ` and is positive at one point is positive everywhere (`TauCeti.deriv_pos_of_deriv_ne_zero`).
 -/
 
 public section
@@ -59,14 +59,22 @@ theorem Convex.injOn_of_re_mul_deriv_pos {U : Set 𝕜} (hU : Convex ℝ U) {f :
       (fun t ht => hf (p t) (hp t (interior_subset ht)))
   exact (hmono (by simp) (by simp) zero_lt_one).ne (by simp [g, p, hxy])
 
+/-- A continuous real function on an interval is strictly increasing or strictly decreasing if its
+derivative never vanishes in the interior. No derivative at either endpoint is required. -/
+theorem Convex.strictMonoOn_or_strictAntiOn_of_hasDerivWithinAt_ne_zero {s : Set ℝ}
+    (hs : Convex ℝ s) {f f' : ℝ → ℝ} (hf : ContinuousOn f s)
+    (hd : ∀ x ∈ interior s, HasDerivWithinAt f (f' x) (interior s) x)
+    (hne : ∀ x ∈ interior s, f' x ≠ 0) : StrictMonoOn f s ∨ StrictAntiOn f s :=
+  (hasDerivWithinAt_forall_lt_or_forall_gt_of_forall_ne hs.interior hd hne).symm.imp
+    (strictMonoOn_of_hasDerivWithinAt_pos hs hf hd) (strictAntiOn_of_hasDerivWithinAt_neg hs hf hd)
+
 /-- A continuous real function on an interval is injective if its derivative never vanishes
 in the interior. No derivative at either endpoint is required. -/
 theorem Convex.injOn_of_hasDerivWithinAt_ne_zero {s : Set ℝ} (hs : Convex ℝ s) {f f' : ℝ → ℝ}
     (hf : ContinuousOn f s) (hd : ∀ x ∈ interior s, HasDerivWithinAt f (f' x) (interior s) x)
-    (hne : ∀ x ∈ interior s, f' x ≠ 0) : InjOn f s := by
-  rcases hasDerivWithinAt_forall_lt_or_forall_gt_of_forall_ne hs.interior hd hne with hn | hp
-  · exact (strictAntiOn_of_hasDerivWithinAt_neg hs hf hd hn).injOn
-  · exact (strictMonoOn_of_hasDerivWithinAt_pos hs hf hd hp).injOn
+    (hne : ∀ x ∈ interior s, f' x ≠ 0) : InjOn f s :=
+  (hs.strictMonoOn_or_strictAntiOn_of_hasDerivWithinAt_ne_zero hf hd hne).elim
+    StrictMonoOn.injOn StrictAntiOn.injOn
 
 /-- A real function whose derivative vanishes nowhere on an order-connected set is injective on
 that set. -/

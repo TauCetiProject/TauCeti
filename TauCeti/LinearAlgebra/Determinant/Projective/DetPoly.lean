@@ -8,7 +8,9 @@ module
 public import TauCeti.Algebra.Module.LinearMap.Polynomial
 public import TauCeti.LinearAlgebra.Charpoly.Projective
 import TauCeti.LinearAlgebra.Determinant.ConstantRank
+import TauCeti.LinearAlgebra.Determinant.Projective.Operations
 import TauCeti.LinearAlgebra.TensorProduct.Tower
+import TauCeti.RingTheory.MvPolynomial.OrderAt
 
 /-!
 # The determinant polynomial of a family of endomorphisms of a projective module
@@ -39,6 +41,9 @@ locally free module `M` with an action of an order `O`, glued from local trivial
   the same span determine each other.
 * `LinearMap.projectiveDetPoly_smul_one`: scalars `c k` acting on a module of constant rank `d`
   have determinant polynomial `(∑ k, c k X k) ^ d`.
+* `LinearMap.projectiveDetPoly_eq_mul_of_exact`: it is multiplicative in short exact sequences.
+* `LinearMap.projectiveDetPoly_mem_nonZeroDivisors`: it is a nonzerodivisor if the determinant of
+  some combination of the family is a nonzerodivisor.
 * `LinearMap.aeval_projectiveDetPoly_eq_projectiveCharpolyRev`: if a combination of the family is
   the identity, the determinant polynomial determines the characteristic polynomial of every
   combination of the family.
@@ -172,5 +177,39 @@ theorem aeval_projectiveDetPoly_eq_projectiveCharpolyRev {φ : κ → Module.End
   simp_rw [baseChange_sum, h, Finset.smul_sum, smul_smul]
   refine LinearMap.ext fun x ↦ ?_
   simp [sub_smul, mul_comm Polynomial.X]
+
+/-- **Multiplicativity in short exact sequences.** Let `0 → M' → M → M'' → 0` be a short exact
+sequence of finite projective modules, given by an injective `i`, a surjective `p` and
+`Function.Exact i p`. If the families `φ'`, `φ` and `φ''` of endomorphisms of the three terms are
+intertwined by `i` and `p`, then the determinant polynomial of `φ` is the product of those of `φ'`
+and `φ''`. -/
+theorem projectiveDetPoly_eq_mul_of_exact {M' M'' : Type*} [AddCommGroup M'] [Module R M']
+    [Module.Finite R M'] [Module.Projective R M'] [AddCommGroup M''] [Module R M'']
+    [Module.Finite R M''] [Module.Projective R M''] {i : M' →ₗ[R] M} {p : M →ₗ[R] M''}
+    (hi : Function.Injective i) (hip : Function.Exact i p) (hp : Function.Surjective p)
+    {φ : κ → Module.End R M} {φ' : κ → Module.End R M'} {φ'' : κ → Module.End R M''}
+    (hφ' : ∀ k, φ k ∘ₗ i = i ∘ₗ φ' k) (hφ'' : ∀ k, p ∘ₗ φ k = φ'' k ∘ₗ p) :
+    projectiveDetPoly φ = projectiveDetPoly φ' * projectiveDetPoly φ'' := by
+  simp only [projectiveDetPoly_def]
+  set A := MvPolynomial κ R
+  refine projectiveDet_eq_mul_of_exact (i := i.baseChange A) (p := p.baseChange A)
+    (Module.Flat.lTensor_preserves_injective_linearMap i hi) (lTensor_exact A hip hp)
+    (p.baseChange_surjective A hp) ?_ ?_
+  · ext m
+    simp [← comp_apply (φ _) i, hφ']
+  · ext m
+    simp [← comp_apply p (φ _), hφ'']
+
+/-- If the determinant of some combination `∑ k, u k • φ k` of the family is a nonzerodivisor, then
+so is the determinant polynomial of the family. -/
+theorem projectiveDetPoly_mem_nonZeroDivisors {φ : κ → Module.End R M} {u : κ → R}
+    (hu : projectiveDet (∑ k, u k • φ k) ∈ nonZeroDivisors R) :
+    projectiveDetPoly φ ∈ nonZeroDivisors (MvPolynomial κ R) := by
+  -- the Taylor shift at `u` has constant coefficient `det (∑ k, u k • φ k)`
+  refine mem_nonZeroDivisors_of_injective
+    (f := (coeToMvPowerSeries.ringHom (R := R)).comp (taylor u).toRingHom)
+    ((MvPolynomial.coe_injective κ R).comp (taylor_injective u)) ?_
+  refine MvPowerSeries.mem_nonZeroDivisors_of_constantCoeff ?_
+  simpa [constantCoeff_taylor] using hu
 
 end LinearMap
