@@ -24,11 +24,11 @@ the intrinsic volumes. Two of them are Euclidean Hausdorff measures `μHE[k]`.
 * *Lower-dimensional bodies.* A convex set `K` in an affine subspace `A` of dimension `k`
   has `V_j(K) = 0` for `j > k`, and `V_k(K) = μHE[k](K)`
   (`Convex.intrinsicVolume_eq_zero_of_subset_affineSubspace`,
-  `Convex.intrinsicVolume_eq_euclideanHausdorffMeasure_of_subset_affineSubspace`). So `V_k` is the
-  `k`-dimensional volume of `K` in its own `k`-dimensional flat, whatever the ambient dimension,
-  and a segment has `V_1` equal to its length (`TauCeti.intrinsicVolume_one_segment`).
+  `Convex.intrinsicVolume_eq_euclideanHausdorffMeasure_real_of_subset_affineSubspace`). So `V_k`
+  is the `k`-dimensional volume of `K` in its own `k`-dimensional flat, whatever the ambient
+  dimension, and a segment has `V_1` equal to its length (`TauCeti.intrinsicVolume_one_segment`).
 * *Surface area.* A bounded convex set `K` with interior points has `2 V_(d-1)(K) = μHE[d-1]` of
-  its frontier (`Convex.two_mul_intrinsicVolume_eq_euclideanHausdorffMeasure_frontier`).
+  its frontier (`Convex.two_mul_intrinsicVolume_eq_euclideanHausdorffMeasure_real_frontier`).
 
 Both come from Steiner's formula `vol(K + ε B) = ∑_{j ≤ d} ε ^ (d - j) ω_(d - j) V_j(K)`
 (`Convex.steiner_formula`), with `ω_m` the volume of the unit ball of `ℝ ^ m`. For the first, the
@@ -50,10 +50,10 @@ while `μHE[1]` of two points is `0`.
 ## Main results
 
 * `Convex.intrinsicVolume_eq_zero_of_subset_affineSubspace`: `V_j(K) = 0` for `j > k`.
-* `Convex.intrinsicVolume_eq_euclideanHausdorffMeasure_of_subset_affineSubspace`:
+* `Convex.intrinsicVolume_eq_euclideanHausdorffMeasure_real_of_subset_affineSubspace`:
   `V_k(K) = μHE[k](K)`.
 * `TauCeti.intrinsicVolume_one_segment`: `V_1([a, b]) = dist a b`.
-* `Convex.two_mul_intrinsicVolume_eq_euclideanHausdorffMeasure_frontier`:
+* `Convex.two_mul_intrinsicVolume_eq_euclideanHausdorffMeasure_real_frontier`:
   `2 V_(d-1)(K) = μHE[d-1](∂K)`.
 
 ## References
@@ -128,7 +128,7 @@ theorem _root_.Convex.intrinsicVolume_eq_zero_of_subset_affineSubspace (hKc : Co
 /-- **Intrinsic volumes of lower-dimensional bodies.** If a convex set `K` lies in an affine
 subspace `A` of dimension at most `k`, then `V_k(K)` is the `k`-dimensional Euclidean Hausdorff
 measure of `K`. For unbounded `K` both are `0`, as `Measure.real` sends infinite measures to `0`. -/
-theorem _root_.Convex.intrinsicVolume_eq_euclideanHausdorffMeasure_of_subset_affineSubspace
+theorem _root_.Convex.intrinsicVolume_eq_euclideanHausdorffMeasure_real_of_subset_affineSubspace
     (hKc : Convex ℝ K) {A : AffineSubspace ℝ E} (hKA : K ⊆ A) {k : ℕ}
     (hk : finrank ℝ A.direction ≤ k) :
     intrinsicVolume k K = (μHE[k] : Measure E).real K := by
@@ -152,14 +152,15 @@ theorem intrinsicVolume_one_segment (a b : E) : intrinsicVolume 1 (segment ℝ a
   have hk : finrank ℝ line[ℝ, a, b].direction ≤ 1 := by
     rw [direction_affineSpan]
     exact collinear_iff_finrank_le_one.1 (collinear_pair ℝ a b)
-  rw [(convex_segment a b).intrinsicVolume_eq_euclideanHausdorffMeasure_of_subset_affineSubspace
-    hKA hk, Measure.euclideanHausdorffMeasure_one, measureReal_def,
-    hausdorffMeasure_segment, edist_dist, ENNReal.toReal_ofReal dist_nonneg]
+  have hKc := convex_segment (𝕜 := ℝ) a b
+  rw [hKc.intrinsicVolume_eq_euclideanHausdorffMeasure_real_of_subset_affineSubspace hKA hk,
+    Measure.euclideanHausdorffMeasure_one, measureReal_def, hausdorffMeasure_segment, edist_dist,
+    ENNReal.toReal_ofReal dist_nonneg]
 
 /-- **Surface area.** A bounded convex set `K` with interior points in a nontrivial real inner
 product space of dimension `d` has `2 V_(d - 1)(K) = μHE[d - 1](frontier K)`. -/
-theorem _root_.Convex.two_mul_intrinsicVolume_eq_euclideanHausdorffMeasure_frontier [Nontrivial E]
-    (hKc : Convex ℝ K) (hKb : Bornology.IsBounded K) (hKi : (interior K).Nonempty) :
+theorem _root_.Convex.two_mul_intrinsicVolume_eq_euclideanHausdorffMeasure_real_frontier
+    [Nontrivial E] (hKc : Convex ℝ K) (hKb : Bornology.IsBounded K) (hKi : (interior K).Nonempty) :
     2 * intrinsicVolume (finrank ℝ E - 1) K =
       (μHE[finrank ℝ E - 1] : Measure E).real (frontier K) := by
   -- The parallel volume agrees on `[0, ∞)` with the Steiner polynomial, whose right derivative
