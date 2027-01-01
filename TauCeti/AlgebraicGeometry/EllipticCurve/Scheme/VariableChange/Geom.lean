@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.AffineSection
+import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.VariableChange.Basic
 
 /-!
 # The isomorphism of elliptic curves given by a change of variables
@@ -24,6 +25,8 @@ the section `[x : y : 1]` to `[u²x + r : u³y + u²sx + t : 1]`.
 * `WeierstrassCurve.toEllipticCurveGeomVariableChangeIso_hom_structureMap` and
   `WeierstrassCurve.zero_toEllipticCurveGeomVariableChangeIso_hom`: it is an isomorphism of pointed
   schemes over `Spec R`.
+* `WeierstrassCurve.exists_eq_toEllipticCurveGeomVariableChangeIso_hom`: every isomorphism of
+  pointed schemes over `Spec R` is of this form.
 * `WeierstrassCurve.mulBy_left_toEllipticCurveGeomVariableChangeIso_hom`: it commutes with
   multiplication by integers.
 * `WeierstrassCurve.toEllipticCurveGeomVariableChangeIso_negVariableChange_hom`: for the change of
@@ -85,6 +88,26 @@ theorem zero_toEllipticCurveGeomVariableChangeIso_hom (hC : C • W = W') :
     toEllipticCurveGeomVariableChangeIso_hom_toEllipticCurveGeomIso_hom,
     zero_toEllipticCurveGeomIso_hom_assoc, projModelZero_eqToHom_assoc hC.symm,
     projModelZero_projModelVariableChangeIso_hom, zero_toEllipticCurveGeomIso_hom]
+
+/-- **Pointed isomorphisms are changes of variables.** Every isomorphism over `Spec R` between the
+elliptic curves of `W'` and `W` which preserves the zero sections is given by a change of variables
+`C` with `C • W = W'`. -/
+theorem exists_eq_toEllipticCurveGeomVariableChangeIso_hom
+    (e : W'.toEllipticCurveGeom.carrier ≅ W.toEllipticCurveGeom.carrier)
+    (he : e.hom ≫ W.toEllipticCurveGeom.structureMap = W'.toEllipticCurveGeom.structureMap)
+    (h0 : W'.toEllipticCurveGeom.zero ≫ e.hom = W.toEllipticCurveGeom.zero) :
+    ∃ (C : VariableChange R) (hC : C • W = W'),
+      e.hom = (toEllipticCurveGeomVariableChangeIso hC).hom := by
+  obtain ⟨C, ⟨hC, h⟩, -⟩ := existsUnique_eq_eqToHom_comp_projModelVariableChangeIso_hom
+    (W'.toEllipticCurveGeomIso.symm ≪≫ e ≪≫ W.toEllipticCurveGeomIso)
+    (by rw [← cancel_epi W'.toEllipticCurveGeomIso.hom]; simp [he])
+    (by
+      rw [← W'.zero_toEllipticCurveGeomIso_hom, ← W.zero_toEllipticCurveGeomIso_hom]
+      simp only [Iso.trans_hom, Iso.symm_hom, Category.assoc, Iso.hom_inv_id_assoc,
+        reassoc_of% h0])
+  refine ⟨C, hC, (cancel_mono W.toEllipticCurveGeomIso.hom).mp ?_⟩
+  rw [toEllipticCurveGeomVariableChangeIso_hom_toEllipticCurveGeomIso_hom, ← h]
+  simp
 
 /-- `toEllipticCurveGeomVariableChangeIso` commutes with multiplication by every integer. -/
 @[reassoc]

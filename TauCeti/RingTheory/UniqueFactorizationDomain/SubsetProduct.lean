@@ -28,8 +28,9 @@ For products of powers no hypothesis on the units is needed. The normalized fact
 `e p` times (`TauCeti.normalizedFactors_finset_prod_pow`,
 `TauCeti.count_normalizedFactors_finset_prod_pow`). Conversely, a nonzero normalized element is the
 product of its normalized factors with their multiplicities, over any finite set that contains
-them (`TauCeti.finset_prod_pow_count_normalizedFactors`). Every nonzero `a`, normalized or not, is
-associated to `∏ p ∈ primeFactors a, p ^ multiplicity p a`
+them (`TauCeti.finset_prod_pow_count_normalizedFactors`), such as the prime factors of a nonzero
+multiple (`TauCeti.prod_primeFactors_pow_count_normalizedFactors_of_dvd`). Every nonzero `a`,
+normalized or not, is associated to `∏ p ∈ primeFactors a, p ^ multiplicity p a`
 (`TauCeti.associated_prod_primeFactors_pow_multiplicity`). In a Bézout ring the powers `p ^ e p`
 are pairwise coprime for any exponents `e` (`TauCeti.pairwise_isCoprime_pow_primeFactors`).
 
@@ -123,6 +124,16 @@ theorem finset_prod_pow_count_normalizedFactors {a : α} (ha : a ≠ 0) (hna : n
     {S : Finset α} (hS : (normalizedFactors a).toFinset ⊆ S) :
     ∏ p ∈ S, p ^ (normalizedFactors a).count p = a := by
   rw [← Finset.prod_multiset_count_of_subset _ _ hS, prod_normalizedFactors_eq ha, hna]
+
+/-- A normalized divisor `a` of `b ≠ 0` is `∏ p ∈ primeFactors b, p ^ m p`, where `m p` is the
+number of times that `p` occurs as a normalized factor of `a`. -/
+theorem prod_primeFactors_pow_count_normalizedFactors_of_dvd {a b : α} (hb : b ≠ 0) (hab : a ∣ b)
+    (hna : normalize a = a) : ∏ p ∈ primeFactors b, p ^ (normalizedFactors a).count p = a := by
+  have ha : a ≠ 0 := ne_zero_of_dvd_ne_zero hb hab
+  refine finset_prod_pow_count_normalizedFactors ha hna ?_
+  rw [← toFinset_normalizedFactors (a := b)]
+  exact Multiset.toFinset_subset.mpr (Multiset.subset_of_le
+    ((dvd_iff_normalizedFactors_le_normalizedFactors ha hb).mp hab))
 
 end StrongNormalization
 

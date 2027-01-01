@@ -9,6 +9,7 @@ public import Mathlib.Probability.Process.LocalProperty
 public import Mathlib.Topology.EMetricSpace.BoundedVariation
 public import TauCeti.Probability.Process.Stopping
 import TauCeti.Order.WithBot
+import TauCeti.Probability.Process.StoppedValue.Basic
 import TauCeti.Topology.EMetricSpace.BoundedVariation
 
 /-!
@@ -52,12 +53,15 @@ constancy of its paths from `τ` on, its agreement with `X^τ` when `τ` is ever
 variations of the paths of `X` up to the times `t ≤ τ`
 (`MeasureTheory.eVariationOn_stopIndicator_univ_le_biSup`), stopping twice
 (`MeasureTheory.stopIndicator_stopIndicator`,
-`MeasureTheory.stoppedProcess_stopIndicator_apply`), its commutation with indicators of
+`MeasureTheory.stoppedProcess_stopIndicator_apply`), its commutation with stopping at another random
+time (`MeasureTheory.stopIndicator_stoppedProcess`), with indicators of
 events, with pointwise maps and operations vanishing at `0` (sums, differences, negation and
 scalar multiples among them), its almost-sure nonnegativity when `X` is nonnegative
 (`MeasureTheory.ae_nonneg_stopIndicator`), its compatibility with indistinguishability
-(`ProbabilityTheory.Indistinguishable.stopIndicator`), and the bound of its extended norm by the
-supremum of the extended norm of the path before `τ`.
+(`ProbabilityTheory.Indistinguishable.stopIndicator`), the bound of its extended norm by the
+supremum of the extended norm of the path before `τ`, and the bound of its norm when the norm of `X`
+is bounded strictly before `τ`
+(`MeasureTheory.norm_stopIndicator_le_add_norm_stoppedValue_min`).
 
 ## References
 
@@ -132,6 +136,12 @@ theorem stoppedProcess_stopIndicator_apply (σ τ : Ω → WithTop ι) (X : ι �
       if ⊥ < τ ω then X (min (min (t : WithTop ι) (σ ω)) (τ ω)).untopA ω else 0 := by
   have h : min (t : WithTop ι) (σ ω) ≠ ⊤ := ne_top_of_le_ne_top WithTop.coe_ne_top (min_le_left _ _)
   rw [stoppedProcess, stopIndicator_apply, WithTop.untopA_eq_untop h, WithTop.coe_untop]
+
+/-- `stopIndicator τ` commutes with stopping at another random time `σ`. -/
+theorem stopIndicator_stoppedProcess (τ σ : Ω → WithTop ι) (X : ι → Ω → E) :
+    stopIndicator τ (stoppedProcess X σ) = stoppedProcess (stopIndicator τ X) σ := by
+  rw [stopIndicator_eq_indicator', stopIndicator_eq_indicator', stoppedProcess_indicator_comm',
+    stoppedProcess_stoppedProcess, stoppedProcess_stoppedProcess, inf_comm]
 
 /-- The value of `stopIndicator τ X` at `(t, ω)` depends only on `τ ω` and on the path `X · ω`
 up to time `t`. -/
@@ -271,6 +281,14 @@ theorem stopIndicator_const_top (X : ι → Ω → E) : stopIndicator (fun _ ↦
 theorem stopIndicator_const_bot (X : ι → Ω → E) : stopIndicator (fun _ ↦ ⊥) X = 0 := by
   ext t ω
   exact stopIndicator_apply_of_eq_bot rfl
+
+/-- Let `T > ⊥` be a deterministic time, possibly infinite, such that cutting the times off at `T`
+is cutting them off at `w`. Then stopping at `T` is freezing the process at the time `w`. -/
+theorem stopIndicator_const_of_min_eq {T : WithTop ι} {w : ι} (hT : ⊥ < T)
+    (hw : ∀ t : ι, min (t : WithTop ι) T = (min w t : ι)) (X : ι → Ω → E) :
+    stopIndicator (fun _ ↦ T) X = fun t ↦ X (min w t) := by
+  ext t ω
+  rw [stopIndicator_apply, ite_eq_left hT, hw t, WithTop.untopA, WithTop.untopD_coe]
 
 /-- Stopping at `τ` after stopping at `σ` is stopping at `σ ⊓ τ`. -/
 @[simp]
@@ -444,6 +462,23 @@ theorem eNorm_stopIndicator_le_iSup (τ : Ω → WithTop ι) (X : ι → Ω → 
   (eNorm_stopIndicator_le_biSup τ X t ω).trans (iSup_mono fun _ ↦ iSup₂_le fun _ _ ↦ le_rfl)
 
 end ENorm
+
+/-- Suppose that `0 ≤ K` and that the norm of a path `X · ω` is at most `K` strictly before the time
+`τ ω`. Up to a time `T`, the path of `1_{τ > ⊥} X^τ` is bounded in norm by `K` plus the norm of `X`
+at the time `min (τ ω) T`. The value at `τ ω` itself may exceed `K`. -/
+theorem norm_stopIndicator_le_add_norm_stoppedValue_min [SeminormedAddGroup E] {X : ι → Ω → E}
+    {τ : Ω → WithTop ι} {ω : Ω} {K : ℝ} (hK : 0 ≤ K) (h : ∀ t : ι, t < τ ω → ‖X t ω‖ ≤ K)
+    {t T : ι} (htT : t ≤ T) :
+    ‖stopIndicator τ X t ω‖ ≤ K + ‖stoppedValue X (fun ω ↦ min (τ ω) T) ω‖ := by
+  have hle : ‖stopIndicator τ X t ω‖ₑ ≤
+      ENNReal.ofReal K + ‖stoppedValue X (fun ω ↦ min (τ ω) T) ω‖ₑ := by
+    rw [stopIndicator_eq_indicator]
+    refine (eNorm_indicator_le_eNorm_self _ _).trans <| (le_iSup₂ (f := fun s (_ : s ≤ T) ↦
+      ‖stoppedProcess X τ s ω‖ₑ) t htT).trans (iSup_eNorm_stoppedProcess_le_add fun s hs ↦ ?_)
+    rw [← ofReal_norm]
+    exact ENNReal.ofReal_le_ofReal (h s hs)
+  rwa [← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_add hK (norm_nonneg _),
+    ENNReal.ofReal_le_ofReal_iff (add_nonneg hK (norm_nonneg _))] at hle
 
 end MeasureTheory
 

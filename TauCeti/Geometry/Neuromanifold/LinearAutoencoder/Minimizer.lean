@@ -204,7 +204,7 @@ theorem isMinOn_linearAutoencoderLoss_iff_vecMulVec {X : Matrix (Fin n) ι ℝ} 
     {q : Matrix (Fin 1) (Fin n) ℝ × Matrix (Fin n) (Fin 1) ℝ} :
     IsMinOn (linearAutoencoderLoss X) Set.univ q ↔ q.2 * q.1 * X = vecMulVec θ θ * X := by
   rw [isMinOn_linearAutoencoderLoss_iff hc,
-    (isHermitian_mul_conjTranspose_self X).principalProjection_eq_vecMulVec hc
+    (isHermitian_mul_conjTranspose_self X).principalProjection_eq_vecMulVec hc.le
       (by simpa using hγ) le_rfl (by simpa using hθ), star_trivial]
 
 /-- **The minimizers for one hidden unit**, for a unit eigenvector `θ` in `EuclideanSpace`: if `θ`

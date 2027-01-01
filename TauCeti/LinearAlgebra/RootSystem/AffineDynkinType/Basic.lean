@@ -568,6 +568,20 @@ lemma cartanMatrix_apply_of_not_adj {t : AffineDynkinType} {i j : Fin t.nodes} (
     exact (h ((SimpleGraph.top_adj i j).2 hij)).elim
   · simp [cartanMatrix_apply ht, hij, h]
 
+/-- Every off-diagonal entry of the generalized Cartan matrix is nonpositive, `A₁` included. -/
+lemma cartanMatrix_apply_le_zero_of_ne (t : AffineDynkinType) {i j : Fin t.nodes} (hij : i ≠ j) :
+    t.cartanMatrix i j ≤ 0 := by
+  by_cases ht : t = A 1
+  · subst ht
+    rw [cartanMatrix_A_one_apply]
+    split_ifs with h
+    · exact absurd h hij
+    · omega
+  by_cases h : t.graph.Adj i j
+  · rw [cartanMatrix_apply_of_adj ht h]
+    omega
+  · rw [cartanMatrix_apply_of_not_adj hij h]
+
 open Fin.CommRing in
 /-- The entries of the affine `Aₘ` generalized Cartan matrix (`1 ≤ m`) in cyclic `ZMod (m + 1)`
 coordinates: `2` on the diagonal, minus `1` for each cyclic neighbour (which combine to `-2`

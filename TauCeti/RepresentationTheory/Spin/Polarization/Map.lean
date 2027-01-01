@@ -178,9 +178,7 @@ theorem map_trans (e' : Q₂.IsometryEquiv Q₃) : P.map (e.trans e') = (P.map e
 /-- Transporting along an isometry and then along its inverse recovers the original data. -/
 @[simp]
 theorem map_map_symm : (P.map e).map e.symm = P := by
-  rw [← map_trans]
-  convert P.map_refl
-  exact DFunLike.ext _ _ fun x ↦ e.symm_apply_apply x
+  rw [← map_trans, QuadraticMap.IsometryEquiv.self_trans_symm, map_refl]
 
 /-- Transporting along the inverse of an isometry and then along the isometry recovers the
 original data. -/

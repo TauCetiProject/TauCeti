@@ -28,8 +28,8 @@ weighted collection of points is specified on a finite set with prescribed multi
   sigma type `Σ i, Fin (N i)` gives `∑ i, replicate (N i) (a i)`.
 * `Multiset.count_sum_replicate`: the multiplicity of `b` in `∑ a ∈ s, replicate (f a) a` is
   `f b` when `b ∈ s` and `0` otherwise.
-* `Multiset.count_finsum_replicate`: for injective `c`, the value `c i` occurs `f i` times in
-  `∑ᶠ j, replicate (f j) (c j)`.
+* `Multiset.count_finsum_replicate`: for injective `c` and finitely supported `f`, the value `c i`
+  occurs `f i` times in `∑ᶠ j, replicate (f j) (c j)`.
 * `Multiset.mem_sum_nsmul_singleton`, `Multiset.count_sum_nsmul_singleton`,
   `Multiset.toFinset_sum_nsmul_singleton`: the same for a family, the multiset
   `∑ i ∈ s, l i • {u i}` listing the values `u i` with multiplicities `l i`. A value of positive

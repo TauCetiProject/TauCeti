@@ -10,6 +10,7 @@ public import Mathlib.Topology.Homeomorph.Lemmas
 public import Mathlib.Topology.Separation.Regular
 public import TauCeti.Topology.Category.TopCat.ClosedEmbedding
 
+import Mathlib.Topology.CompactOpen
 import TauCeti.Topology.Category.TopCat.DisjointOpens
 import TauCeti.Topology.Category.TopCat.Pushout
 import TauCeti.Topology.Category.TopPair
@@ -34,8 +35,13 @@ When the ambient space is compact, so is the quotient
 exactly the subspace, is injective off it and reaches every point except possibly the image of the
 subspace induces a homeomorphism from the quotient (`TopPair.ordinaryPairQuotientHomeomorph`).
 This is how concrete quotients, such as spheres obtained by collapsing cubes, are recognized.
-The quotient of a regular Hausdorff space by a closed subspace is Hausdorff
+The quotient of a Hausdorff space by a subspace is Hausdorff if every point off the subspace is
+separated from it by open sets (`TopPair.t2Space_ordinaryPairQuotient_of_separatedNhds`), for
+instance if the space is regular and the subspace is closed
 (`TopPair.t2Space_ordinaryPairQuotient`, `IsClosed.t2Space_ordinaryPairQuotient`).
+
+Maps out of the product of the quotient with a locally compact space are described in the same way
+as maps out of the quotient (`TopPair.continuous_ordinaryPairQuotient_prod_iff`).
 
 ## References
 
@@ -48,7 +54,7 @@ noncomputable section
 
 open CategoryTheory Limits Topology
 
-universe u v
+universe u v w
 
 namespace TopPair
 
@@ -174,6 +180,29 @@ lemma isQuotientMap_ordinaryPairQuotient (P : TopPair.{u}) :
     IsQuotientMap (Sum.elim P.ordinaryPairQuotientπ
       (fun _ : PUnit.{u + 1} ↦ P.ordinaryPairQuotientBasepoint)) :=
   TauCeti.TopCat.isQuotientMap_sumElim_of_isPushout P.isPushout_ordinaryPairQuotient
+
+/-- A map out of the product of the pointed quotient with a locally compact space `Y` is continuous
+exactly when it is continuous on the product of the ambient space with `Y` and on `{*} × Y`. -/
+lemma continuous_ordinaryPairQuotient_prod_iff (P : TopPair.{u}) {Y : Type v} [TopologicalSpace Y]
+    [LocallyCompactSpace Y] {Z : Type w} [TopologicalSpace Z] {f : P.ordinaryPairQuotient × Y → Z} :
+    Continuous f ↔ Continuous (fun p : P.fst × Y ↦ f (P.ordinaryPairQuotientπ p.1, p.2)) ∧
+      Continuous fun y ↦ f (P.ordinaryPairQuotientBasepoint, y) := by
+  refine ⟨fun h ↦ ⟨h.comp ((P.ordinaryPairQuotientπ.hom.continuous.comp continuous_fst).prodMk
+    continuous_snd), h.comp (.prodMk_right _)⟩, fun ⟨hX, hpt⟩ ↦ ?_⟩
+  refine P.isQuotientMap_ordinaryPairQuotient.continuous_lift_prod_left ?_
+  rw [← Homeomorph.sumProdDistrib.symm.comp_continuous_iff']
+  exact continuous_sum_dom.2 ⟨hX, hpt.comp continuous_snd⟩
+
+/-- A map out of the product of a locally compact space `Y` with the pointed quotient is continuous
+exactly when it is continuous on the product of `Y` with the ambient space and on `Y × {*}`. -/
+lemma continuous_prod_ordinaryPairQuotient_iff (P : TopPair.{u}) {Y : Type v} [TopologicalSpace Y]
+    [LocallyCompactSpace Y] {Z : Type w} [TopologicalSpace Z] {f : Y × P.ordinaryPairQuotient → Z} :
+    Continuous f ↔ Continuous (fun p : Y × P.fst ↦ f (p.1, P.ordinaryPairQuotientπ p.2)) ∧
+      Continuous fun y ↦ f (y, P.ordinaryPairQuotientBasepoint) := by
+  rw [← (Homeomorph.prodComm _ _).comp_continuous_iff', continuous_ordinaryPairQuotient_prod_iff,
+    ← (Homeomorph.prodComm Y P.fst).comp_continuous_iff']
+  -- The conditions are the same up to evaluating `Homeomorph.prodComm`.
+  rfl
 
 /-- When the subspace is nonempty, the collapse map alone is a quotient map: the added point is
 then the image of any point of the subspace. -/
@@ -439,15 +468,54 @@ lemma ordinaryPairQuotientHomeomorph_basepoint (hy : ∀ x, f x = y ↔ x ∈ Se
 
 end Homeomorph
 
+/-- The pointed quotient of a pair of a Hausdorff space and a subspace is Hausdorff if every point
+off the subspace is separated from it by open sets. -/
+theorem t2Space_ordinaryPairQuotient_of_separatedNhds (P : TopPair.{u}) [T2Space P.fst]
+    (hP : ∀ x ∉ Set.range P.map, SeparatedNhds {x} (Set.range P.map)) :
+    T2Space P.ordinaryPairQuotient := by
+  have sq := P.isPushout_ordinaryPairQuotient
+  have hpre {U : Set P.fst} (hU : Disjoint U (Set.range P.map)) : P.map ⁻¹' U = ∅ :=
+    Set.preimage_eq_empty hU
+  -- A point off the subspace is separated from the basepoint.
+  have key {x : P.fst} (hx : x ∉ Set.range P.map) :
+      SeparatedNhds {P.ordinaryPairQuotientπ x} {P.ordinaryPairQuotientBasepoint} := by
+    obtain ⟨U, V, hU, hV, hxU, hBV, hUV⟩ := hP x hx
+    obtain ⟨W, W', hW, hW', hWW', rfl, -, -, hpt⟩ :=
+      TauCeti.TopCat.exists_disjoint_isOpen_of_isPushout sq hU hV hUV isOpen_empty isOpen_univ
+        (Set.empty_disjoint _) (hpre (hUV.mono_right hBV))
+        (Set.preimage_eq_univ_iff.2 hBV)
+    exact ⟨W, W', hW, hW', Set.singleton_subset_iff.2 (hxU rfl),
+      Set.singleton_subset_iff.2 (hpt.superset (Set.mem_univ (PUnit.unit : PUnit.{u + 1}))), hWW'⟩
+  have hsep {p q : P.ordinaryPairQuotient} (h : SeparatedNhds {p} {q}) :
+      ∃ U V : Set P.ordinaryPairQuotient, IsOpen U ∧ IsOpen V ∧ p ∈ U ∧ q ∈ V ∧ Disjoint U V := by
+    simpa [SeparatedNhds] using h
+  -- Every point is the basepoint or the image of a point off the subspace.
+  have hcases (p : P.ordinaryPairQuotient) : p = P.ordinaryPairQuotientBasepoint ∨
+      ∃ x ∉ Set.range P.map, P.ordinaryPairQuotientπ x = p := by
+    refine or_iff_not_imp_left.2 fun hp ↦ ?_
+    obtain ⟨x, hx, rfl⟩ := P.bijOn_ordinaryPairQuotientπ.surjOn hp
+    exact ⟨x, hx, rfl⟩
+  refine ⟨fun p q hpq ↦ ?_⟩
+  obtain rfl | ⟨x, hx, rfl⟩ := hcases p <;> obtain rfl | ⟨y, hy, rfl⟩ := hcases q
+  · exact (hpq rfl).elim
+  · exact hsep (key hy).symm
+  · exact hsep (key hx)
+  · obtain ⟨U, V, hU, hV, hxU, hyV, hUV⟩ := t2_separation (ne_of_apply_ne _ hpq)
+    obtain ⟨Ux, Vx, hUx, -, hxUx, hBx, hx'⟩ := hP x hx
+    obtain ⟨Uy, Vy, hUy, -, hyUy, hBy, hy'⟩ := hP y hy
+    obtain ⟨W, W', hW, hW', hWW', hWU, hWV, -, -⟩ :=
+      TauCeti.TopCat.exists_disjoint_isOpen_of_isPushout sq (hU.inter hUx) (hV.inter hUy)
+        (hUV.mono Set.inter_subset_left Set.inter_subset_left) isOpen_empty isOpen_empty
+        (Set.empty_disjoint _) (hpre (hx'.mono Set.inter_subset_right hBx))
+        (hpre (hy'.mono Set.inter_subset_right hBy))
+    exact ⟨W, W', hW, hW', hWU.superset ⟨hxU, hxUx rfl⟩, hWV.superset ⟨hyV, hyUy rfl⟩, hWW'⟩
+
 /-- The pointed quotient of a pair of a regular Hausdorff space and a closed subspace is
 Hausdorff. -/
 theorem t2Space_ordinaryPairQuotient (P : TopPair.{u}) [T3Space P.fst]
     (hP : IsClosed (Set.range P.map)) : T2Space P.ordinaryPairQuotient :=
-  -- The inclusion of the basepoint extends disjoint open sets, as a point has a retraction.
-  TauCeti.TopCat.t2Space_of_isPushout P.isPushout_ordinaryPairQuotient.flip
-    (TauCeti.TopCat.extendsDisjointOpens_of_continuousOn _ IsInducing.id isOpen_univ
-      (ρ := fun _ ↦ PUnit.unit) continuousOn_const (fun _ ↦ Set.mem_univ _)
-      (fun _ _ ↦ ⟨PUnit.unit, rfl⟩) fun _ ↦ rfl) hP
+  P.t2Space_ordinaryPairQuotient_of_separatedNhds fun _ hx ↦
+    .of_isCompact_isClosed isCompact_singleton hP (Set.disjoint_singleton_left.2 hx)
 
 /-- The pointed quotient of a regular Hausdorff space by a closed subset is Hausdorff. -/
 theorem _root_.IsClosed.t2Space_ordinaryPairQuotient {M : Type u} [TopologicalSpace M] [T3Space M]

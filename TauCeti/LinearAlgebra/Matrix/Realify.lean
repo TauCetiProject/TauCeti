@@ -96,6 +96,11 @@ congruence of realifications. -/
 def realifyReflection (ι : Type*) [DecidableEq ι] : Matrix (ι ⊕ ι) (ι ⊕ ι) ℝ :=
   Matrix.fromBlocks 1 0 0 (-1)
 
+/-- Unfolding `TauCeti.realifyReflection` into its blocks. -/
+theorem realifyReflection_def [DecidableEq ι] :
+    realifyReflection ι = Matrix.fromBlocks 1 0 0 (-1) :=
+  (rfl)
+
 @[simp]
 theorem realifyReflection_transpose [DecidableEq ι] :
     (realifyReflection ι)ᵀ = realifyReflection ι := by
@@ -109,6 +114,12 @@ theorem realifyReflection_mul_self [Fintype ι] [DecidableEq ι] :
 theorem isUnit_det_realifyReflection [Fintype ι] [DecidableEq ι] :
     IsUnit (realifyReflection ι).det :=
   Matrix.isUnit_det_of_left_inverse realifyReflection_mul_self
+
+/-- The reflection negating the second summand of `ℝ^ι ⊕ ℝ^ι` has determinant `(-1) ^ |ι|`. -/
+@[simp]
+theorem det_realifyReflection [Fintype ι] [DecidableEq ι] :
+    (realifyReflection ι).det = (-1) ^ Fintype.card ι := by
+  simp [realifyReflection_def, Matrix.det_fromBlocks_zero₂₁, Matrix.det_neg]
 
 end TauCeti
 

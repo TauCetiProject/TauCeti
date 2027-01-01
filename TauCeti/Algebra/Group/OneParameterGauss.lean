@@ -7,8 +7,9 @@ module
 
 public import Mathlib.Algebra.Group.Hom.Defs
 public import Mathlib.Algebra.Group.TypeTags.Basic
+public import Mathlib.Algebra.Group.Units.Defs
 public import Mathlib.Algebra.Ring.Defs
-import Mathlib.Algebra.Group.Basic
+import Mathlib.Algebra.Group.Units.Hom
 
 /-!
 # Reversing triangular factorizations of additive one-parameter maps
@@ -40,6 +41,9 @@ convention on `1 ± r s`, and applies uniformly whether `t` is a single coroot c
 * `TauCeti.map_ofAdd_mul_map_ofAdd_eq_of_map_ofAdd_neg_mul_map_ofAdd_neg_eq`: group inversion
   turns a triangular factorization of `x(-r) y(-s)` into the opposite-order factorization of
   `y(s) x(r)` with inverted middle factor.
+* `TauCeti.apply_eq_one_of_map_ofAdd_mul_map_ofAdd_eq`: suppose that the Gauss relation
+  `x(a) y(b) = y(c⁻¹ b) t(c) x(c⁻¹ a)` holds for all `a`, `b` for which `c = 1 + a b` is a unit. If
+  `x` is trivial, then so is `t(c)` for every unit `c`.
 
 ## References
 
@@ -63,5 +67,29 @@ theorem map_ofAdd_mul_map_ofAdd_eq_of_map_ofAdd_neg_mul_map_ofAdd_neg_eq {A M G 
       x (Multiplicative.ofAdd (r * v)) * t m⁻¹ * y (Multiplicative.ofAdd (s * v)) := by
   simpa only [mul_inv_rev, ← map_inv, ofAdd_neg, inv_inv, neg_mul, neg_neg, mul_assoc]
     using congrArg Inv.inv h
+
+/-- **If one of two opposite root groups is trivial, then so is the coroot.** Let `x` and `y` be
+homomorphisms from the additive group of a ring `A` to a monoid, and let `t c` be elements with
+`x(a) y(b) = y(c⁻¹ b) t(c) x(c⁻¹ a)` for all `a`, `b` for which `c = 1 + ab` is a unit. If `x` is
+trivial, then all `t c` are trivial. -/
+theorem apply_eq_one_of_map_ofAdd_mul_map_ofAdd_eq {A G : Type*} [Ring A] [Monoid G]
+    {x y : Multiplicative A →* G} {t : Aˣ → G}
+    (h : ∀ (a b : A) (c : Aˣ), (c : A) = 1 + a * b →
+      x (Multiplicative.ofAdd a) * y (Multiplicative.ofAdd b) =
+        y (Multiplicative.ofAdd (↑c⁻¹ * b)) * t c * x (Multiplicative.ofAdd (↑c⁻¹ * a)))
+    (hx : x = 1) (c : Aˣ) : t c = 1 := by
+  subst hx
+  simp only [one_apply, one_mul, mul_one] at h
+  have hy (a : A) : IsUnit (y (Multiplicative.ofAdd a)) := (Group.isUnit _).map y
+  -- The relation at `(c - 1, 1)`, `(1, c - 1)` and `((c - 1) c⁻¹, c)`.
+  have h₁ := h (c - 1) 1 c (by rw [mul_one, add_sub_cancel])
+  have h₂ := h 1 (c - 1) c (by rw [one_mul, add_sub_cancel])
+  have h₃ := h ((c - 1) * ↑c⁻¹) c c (by rw [Units.inv_mul_cancel_right, add_sub_cancel])
+  -- The third gives `y (c - 1) = t c`, so the second gives `y (1 - c⁻¹) = 1`.
+  rw [Units.inv_mul, ← add_sub_cancel (1 : A) c, ofAdd_add, map_mul, (hy 1).mul_right_inj] at h₃
+  rw [← h₃, eq_comm, (hy _).mul_eq_right, mul_sub, Units.inv_mul, mul_one] at h₂
+  -- Hence `y 1 = y c⁻¹`, and the first gives `t c = 1`.
+  rwa [← add_sub_cancel (↑c⁻¹ : A) 1, ofAdd_add, map_mul, h₂, mul_one, add_sub_cancel, mul_one,
+    eq_comm, (hy _).mul_eq_left] at h₁
 
 end TauCeti

@@ -306,6 +306,22 @@ theorem transpose (h : IsUniformlyEllipticAE mu Ω a lam Lam) :
   refine ⟨h.pos, h.le, h.ae_bounds.mono fun x hx => ?_⟩
   simpa only [← transpose_nonsing_inv, dotProduct_transpose_mulVec] using hx
 
+/-- The symmetric part `(a + aᵀ) / 2` of an inverse-coercive coefficient field is inverse-coercive
+with the same constants: `a` and its symmetric part have the same quadratic form, which for a
+symmetric matrix controls the inverse. -/
+theorem coefficientSymmetricPart (h : IsUniformlyEllipticAE mu Ω a lam Lam) :
+    IsUniformlyEllipticAE mu Ω (fun x => coefficientSymmetricPart (a x)) lam Lam := by
+  refine ⟨h.pos, h.le, ?_⟩
+  filter_upwards [h.ae_bounds, h.ae_upper_bound] with x hx hu
+  have hl (ξ : EuclideanSpace ℝ ι) :
+      lam * ‖ξ‖ ^ 2 ≤ ξ ⬝ᵥ (PDE.coefficientSymmetricPart (a x) *ᵥ ξ) := by
+    rw [dotProduct_coefficientSymmetricPart_mulVec]
+    exact hx.1 ξ
+  refine ⟨hl, inverse_quadratic_lower_bound_of_isSymm h.pos
+    (coefficientSymmetricPart_isSymm (a x)) hl fun ξ => ?_⟩
+  rw [dotProduct_coefficientSymmetricPart_mulVec, pow_two, ← mul_assoc]
+  exact (le_abs_self _).trans (hu ξ ξ)
+
 /-- The principal bilinear form is essentially bounded by the inverse-coercive upper
 constant, as required for boundedness of the energy form. -/
 theorem ae_opNorm_matrixBilinearForm_le (h : IsUniformlyEllipticAE mu Ω a lam Lam) :

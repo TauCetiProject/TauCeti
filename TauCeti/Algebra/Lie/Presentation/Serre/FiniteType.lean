@@ -24,7 +24,9 @@ import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Symmetrizable
 Let `CM` be a Cartan matrix of finite type, possibly decomposable, and `K` a field of characteristic
 zero. The Lie algebra `Matrix.ToLieAlgebra K CM` presented by Serre's relations for `CM` is
 finite-dimensional, its Killing form is nondegenerate, and its generators `Hᵢ`, `Eᵢ`, `Fᵢ` form a
-`LieAlgebra.Basis`, so that the theory of highest-weight modules applies to it.
+`LieAlgebra.Basis`, so that the theory of highest-weight modules applies to it. Any Serre system
+for `CM` with nonzero Cartan elements generates a copy of it: the kernel of the induced
+homomorphism is an ideal meeting the span of the `Hᵢ` trivially, hence zero.
 
 Every Cartan matrix of finite type is, up to transposition and the numbering of its rows, the
 Cartan matrix of a base of a finite reduced root datum: take the simply connected Cartan datum with
@@ -38,6 +40,8 @@ Killing, and by Serre's theorem it is isomorphic to `Matrix.ToLieAlgebra K CM`.
 * `Matrix.IsFiniteCartan.finite_toLieAlgebra`: it is finite-dimensional.
 * `Matrix.IsFiniteCartan.linearIndependent_serreH`: its generators `Hᵢ` are linearly independent.
 * `Matrix.IsFiniteCartan.toLieAlgebraBasis`: its generators as a `LieAlgebra.Basis`.
+* `Matrix.IsFiniteCartan.serreLift_injective`: the homomorphism out of it induced by a Serre system
+  with nonzero Cartan elements is injective.
 
 ## References
 
@@ -143,5 +147,33 @@ theorem toLieAlgebraBasis_e (hCM : CM.IsFiniteCartan) :
 @[simp]
 theorem toLieAlgebraBasis_f (hCM : CM.IsFiniteCartan) :
     (hCM.toLieAlgebraBasis K).f = serreF K CM := (rfl)
+
+variable {K} in
+/-- For a Cartan matrix of finite type, the homomorphism out of the Lie algebra presented by Serre's
+relations induced by a Serre system `(H, E, F)` is injective, provided that the `H i` are nonzero.
+The target may be any Lie algebra over a field of characteristic zero. -/
+theorem serreLift_injective (hCM : CM.IsFiniteCartan) {L : Type*} [LieRing L] [LieAlgebra K L]
+    {H E F : n → L} (hs : IsSerreSystem K CM H E F) (hH : ∀ i, H i ≠ 0) :
+    Function.Injective (serreLift hs) := by
+  have := hCM.isKilling_toLieAlgebra K
+  have := hCM.finite_toLieAlgebra K
+  let b := hCM.toLieAlgebraBasis K
+  have := b.isCartanSubalgebra
+  rw [← LieHom.ker_eq_bot]
+  refine LieIdeal.eq_bot_of_disjoint_cartan
+    (H := LieSubalgebra.lieSpan K _ (Set.range (serreH K CM))) ?_
+  rw [LieHom.ker_toSubmodule, b.coe_cartan_eq_span, disjoint_comm]
+  refine Submodule.range_ker_disjoint ?_
+  suffices LinearIndependent K H by simpa [Function.comp_def, b] using this
+  -- Bracketing a linear relation between the `H i` with `E j` gives `c ᵥ* CM = 0`, and the Cartan
+  -- matrix is nonsingular.
+  refine Fintype.linearIndependent_iff.2 fun c hc ↦ congrFun ?_
+  refine (Matrix.isUnit_iff_isUnit_det _).1 (hCM.isUnit_map K) |>.ne_zero |>
+    Matrix.eq_zero_of_vecMul_eq_zero <| funext fun j ↦ ?_
+  have hE : E j ≠ 0 := (hs.isSl2Triple (hCM.diag j) (hH j)).e_ne_zero
+  have hj : (∑ i, c i * (CM i j : K)) • E j = 0 := by
+    simpa [sum_lie, hs.lie_H_E, Finset.sum_smul, mul_smul, Int.cast_smul_eq_zsmul]
+      using congrArg (⁅·, E j⁆) hc
+  simpa [Matrix.vecMul, dotProduct] using (smul_eq_zero.1 hj).resolve_right hE
 
 end Matrix.IsFiniteCartan

@@ -12,6 +12,7 @@ import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Topology.MetricSpace.UniformConvergence
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Parametric
 import TauCeti.Analysis.Calculus.MeanValue
@@ -39,14 +40,21 @@ checked and used.
   `s`.
 * `TauCeti.IsUniformlyC1On.smul_of_contDiffOn`: a jointly `C¹` family vanishing for `z` off a
   compact set, multiplied by a continuous weight in `z`, is uniformly `C¹` on smaller balls.
+* `TauCeti.IsUniformlyC1On.smul_of_norm_iteratedFDeriv_le`: a jointly `C¹` family, multiplied by a
+  continuous weight in `z`, is uniformly `C¹` on a convex open set if it is `C²` in `y` there, with
+  first and second derivatives bounded uniformly in `z`.
 * `TauCeti.IsUniformlyC1On.comp_right`: precomposition with a compactly supported `C¹` map `κ` into
   `s` gives a family uniformly `C¹` on the whole fibre. With the cutoffs `κ` of
   `TauCeti.exists_contDiff_eventuallyEq_id_forall_mem_ball`, which are the identity near the
   origin, this extends the germ at `y = 0` of a family given on a ball.
+* `TauCeti.IsUniformlyC1On.forall_hasFDerivAt_and_exists_norm_fderiv_le_and_uniformEquicontinuous`:
+  the bounds over the whole base, for a family that is zero over the points outside `U`.
 * `TauCeti.IsUniformlyContDiffOn n U s H`: the version of order `n`, in which the fibre derivatives
   of order less than `n` are uniformly `C¹`. By `TauCeti.isUniformlyContDiffOn_succ_iff` it can be
   checked and used one derivative at a time, and `TauCeti.IsUniformlyContDiffOn.smul_of_contDiffOn`
-  is the version for `C^n` families with compact support in the base. For `n ≠ 0` its members are
+  is the version for `C^n` families with compact support in the base. A `C^(n+1)` family whose fibre
+  derivatives of the orders `1, …, n + 1` are bounded on an open convex `s` is uniformly `C^n`
+  (`TauCeti.IsUniformlyContDiffOn.of_norm_iteratedFDeriv_le`). For `n ≠ 0` its members are
   `C^n` on `s` (`TauCeti.IsUniformlyContDiffOn.contDiffOn`). It is preserved by constant
   multiples (`TauCeti.IsUniformlyContDiffOn.const_smul`) and, for an open set of fibre points, it
   depends only on the values on `U × s` and is preserved by sums and by composition with continuous
@@ -240,19 +248,56 @@ theorem smul_of_contDiffOn {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X
     (hK : IsCompact K) (hKU : K ⊆ U) (hr : r' < r) (hw : ContinuousOn w U)
     (hH : ContDiffOn ℝ 1 (uncurry H) (U ×ˢ ball 0 r))
     (h0 : ∀ z ∉ K, ∀ y ∈ ball (0 : V) r, H z y = 0) :
-    IsUniformlyC1On U (ball 0 r') fun z y ↦ w z • H z y := by
-  have hopen : IsOpen (U ×ˢ ball (0 : V) r) := hU.prod isOpen_ball
-  have hw' : ContinuousOn (fun q : X × V ↦ w q.1) (U ×ˢ ball 0 r) :=
-    hw.comp continuousOn_fst fun q hq ↦ hq.1
-  have hd (z : X) (hz : z ∈ U) (y : V) (hy : y ∈ ball (0 : V) r) : HasFDerivAt (H z)
-      ((fderiv ℝ (uncurry H) (z, y)).comp (ContinuousLinearMap.inr ℝ X V)) y :=
-    ((hH.contDiffAt (hopen.mem_nhds ⟨hz, hy⟩)).differentiableAt one_ne_zero).hasFDerivAt.comp y
-      (hasFDerivAt_prodMk_right z y)
-  refine of_isCompact hK hKU hr (hw'.smul hH.continuousOn)
-    (fun z hz y hy ↦ ((hd z hz y hy).const_smul (w z)).differentiableAt) ?_
+    IsUniformlyC1On U (ball 0 r') fun z y ↦ w z • H z y :=
+  of_isCompact hK hKU hr
+    ((hw.comp continuousOn_fst fun _ hq ↦ (mem_prod.1 hq).1).smul hH.continuousOn)
+    (fun z hz y hy ↦ ((hH.contDiffAt ((hU.prod isOpen_ball).mem_nhds
+      (x := (z, y)) ⟨hz, hy⟩)).differentiableAt
+        one_ne_zero).hasFDerivAt_slice_snd.differentiableAt.const_smul (w z))
+    (hH.continuousOn_fderiv_const_smul_slice_right (hU.prod isOpen_ball)
+      (hw.comp continuousOn_fst fun _ hq ↦ (mem_prod.1 hq).1))
     fun z hz y hy ↦ by rw [h0 z hz y hy, smul_zero]
-  exact (hw'.smul ((hH.continuousOn_fderiv_of_isOpen hopen le_rfl).clm_comp
-    continuousOn_const)).congr fun q hq ↦ ((hd q.1 hq.1 q.2 hq.2).const_smul (w q.1)).fderiv
+
+/-- **A `C²` family with bounded derivatives is uniformly `C¹`.** Let `s` be a convex set, and let
+`H` and its fibre derivative be jointly continuous on `U × s`. If the members `H z`, `z ∈ U`, are
+`C²` at the points of `s`, with first and second derivatives bounded by `C`, then `H` is uniformly
+`C¹` on `s`: by the mean value inequality the fibre derivatives are Lipschitz with constant `C`. The
+base `U` need not be compact. -/
+theorem of_norm_iteratedFDeriv_le {C : ℝ} (hs : Convex ℝ s) (hH : ContinuousOn (uncurry H) (U ×ˢ s))
+    (hc : ContinuousOn (uncurry fun z ↦ fderiv ℝ (H z)) (U ×ˢ s))
+    (hd : ∀ z ∈ U, ∀ y ∈ s, ContDiffAt ℝ 2 (H z) y)
+    (h₁ : ∀ z ∈ U, ∀ y ∈ s, ‖iteratedFDeriv ℝ 1 (H z) y‖ ≤ C)
+    (h₂ : ∀ z ∈ U, ∀ y ∈ s, ‖iteratedFDeriv ℝ 2 (H z) y‖ ≤ C) : IsUniformlyC1On U s H where
+  continuousOn := hH
+  differentiableAt z hz y hy := (hd z hz y hy).differentiableAt two_ne_zero
+  continuousOn_fderiv := hc
+  exists_norm_fderiv_le := ⟨C.toNNReal, fun z hz y hy ↦
+    (norm_iteratedFDeriv_one (𝕜 := ℝ) (H z)).symm.trans_le
+      ((h₁ z hz y hy).trans (Real.le_coe_toNNReal C))⟩
+  uniformEquicontinuousOn_fderiv :=
+    LipschitzOnWith.uniformEquicontinuousOn _ C.toNNReal fun z ↦
+      hs.lipschitzOnWith_of_nnNorm_fderiv_le (𝕜 := ℝ)
+        (fun y hy ↦ (ContDiffAt.fderiv_right (m := 1) (hd z z.property y hy)
+          one_add_one_eq_two.le).differentiableAt one_ne_zero) fun y hy ↦ by
+            rw [← NNReal.coe_le_coe, coe_nnNorm, ← norm_iteratedFDeriv_one (𝕜 := ℝ),
+              norm_iteratedFDeriv_fderiv]
+            exact (h₂ z z.property y hy).trans (Real.le_coe_toNNReal C)
+
+/-- **A weighted `C¹` family with bounded derivatives is uniformly `C¹`.** If `H` is jointly `C¹` on
+`U × s`, for `U` open and `s` open and convex, the weight `w` is continuous on `U`, and the maps
+`w z • H z` are `C²` on `s` with first and second derivatives bounded by `C`, then
+`(z, y) ↦ w z • H z y` is uniformly `C¹` on `s`. The weight need not be differentiable. -/
+theorem smul_of_norm_iteratedFDeriv_le {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+    {U : Set X} {H : X → V → Y} {w : X → ℝ} {C : ℝ} (hU : IsOpen U) (hs : IsOpen s)
+    (hsc : Convex ℝ s) (hw : ContinuousOn w U) (hH : ContDiffOn ℝ 1 (uncurry H) (U ×ˢ s))
+    (hd : ∀ z ∈ U, ∀ y ∈ s, ContDiffAt ℝ 2 (fun y ↦ w z • H z y) y)
+    (h₁ : ∀ z ∈ U, ∀ y ∈ s, ‖iteratedFDeriv ℝ 1 (fun y ↦ w z • H z y) y‖ ≤ C)
+    (h₂ : ∀ z ∈ U, ∀ y ∈ s, ‖iteratedFDeriv ℝ 2 (fun y ↦ w z • H z y) y‖ ≤ C) :
+    IsUniformlyC1On U s fun z y ↦ w z • H z y :=
+  of_norm_iteratedFDeriv_le hsc
+    ((hw.comp continuousOn_fst fun _ hq ↦ (mem_prod.1 hq).1).smul hH.continuousOn)
+    (hH.continuousOn_fderiv_const_smul_slice_right (hU.prod hs)
+      (hw.comp continuousOn_fst fun _ hq ↦ (mem_prod.1 hq).1)) hd h₁ h₂
 
 /-- **Extension by a cutoff in the fibre.** If `H` is uniformly `C¹` on `s` and `κ` is a compactly
 supported `C¹` map with values in `s`, then `(z, y) ↦ H z (κ y)` is uniformly `C¹` on the whole
@@ -293,6 +338,29 @@ theorem comp_right (h : IsUniformlyC1On U s H) {κ : V → V} (hκ : ContDiff �
       (mul_le_mul (hK z hz _ (hκs y)) (hC' y) (norm_nonneg _) K.coe_nonneg)
   · exact (hA.clm_comp hB (fun z y _ ↦ hK z z.property _ (hκs y))
       fun _ y _ ↦ hC' y).congr fun z y _ ↦ (hd z z.property y).fderiv.symm
+
+/-- A family uniformly `C¹` on the whole fibre over `U`, and zero over the points outside `U`,
+satisfies its bounds over every point of the base: all members are differentiable, with derivatives
+that are bounded and uniformly equicontinuous. -/
+theorem forall_hasFDerivAt_and_exists_norm_fderiv_le_and_uniformEquicontinuous
+    (h : IsUniformlyC1On U univ H) (h0 : ∀ z ∉ U, H z = 0) :
+    (∀ z y, HasFDerivAt (H z) (fderiv ℝ (H z) y) y) ∧
+      (∃ K : ℝ≥0, ∀ z y, ‖fderiv ℝ (H z) y‖ ≤ K) ∧
+        UniformEquicontinuous fun z ↦ fderiv ℝ (H z) := by
+  have hd (z : X) (hz : z ∉ U) : fderiv ℝ (H z) = 0 := by rw [h0 z hz, fderiv_zero]
+  refine ⟨fun z y ↦ ?_, ?_, ?_⟩
+  · by_cases hz : z ∈ U
+    · exact (h.differentiableAt z hz y (mem_univ y)).hasFDerivAt
+    · simpa [hd z hz, h0 z hz] using hasFDerivAt_zero (𝕜 := ℝ) (F := Y) y
+  · obtain ⟨K, hK⟩ := h.exists_norm_fderiv_le
+    refine ⟨K, fun z y ↦ ?_⟩
+    by_cases hz : z ∈ U
+    · exact hK z hz y (mem_univ y)
+    · simp [hd z hz]
+  · convert UniformEquicontinuous.indicator (F := fun z ↦ fderiv ℝ (H z))
+      ((uniformEquicontinuousOn_univ _).1 h.uniformEquicontinuousOn_fderiv) using 1
+    funext z
+    by_cases hz : z ∈ U <;> simp [hz, hd]
 
 end IsUniformlyC1On
 
@@ -466,6 +534,44 @@ theorem smul_of_contDiffOn {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X
   · refine iteratedFDeriv_const_smul_apply' (ContDiffAt.of_le (n := n) ?_ (by exact_mod_cast hk.le))
     exact (hH.contDiffAt (hopen.mem_nhds ⟨hz, ball_subset_ball hr.le hy⟩)).comp y
       (contDiffAt_const.prodMk contDiffAt_id)
+
+/-- **Bounded fibre derivatives make a smooth family uniformly `C^n`.** If `H` is jointly `C^(n+1)`
+on `U × s`, for an open set `U` and an open convex set `s` of fibre points, and its fibre
+derivatives of the orders `1, …, n + 1` are bounded on `U × s`, then `H` is uniformly `C^n` on `s`:
+the bound on the derivative of order `n + 1` makes the derivatives of order `n` uniformly
+equicontinuous. -/
+theorem of_norm_iteratedFDeriv_le {X : Type*} [NormedAddCommGroup X]
+    [NormedSpace ℝ X] {U : Set X} {s : Set V} {H : X → V → Y} {n : ℕ} (hU : IsOpen U)
+    (hs : IsOpen s) (hsc : Convex ℝ s) (hH : ContDiffOn ℝ (n + 1) (uncurry H) (U ×ˢ s))
+    (hb : ∀ k, 1 ≤ k → k ≤ n + 1 → ∃ C, ∀ z ∈ U, ∀ y ∈ s, ‖iteratedFDeriv ℝ k (H z) y‖ ≤ C) :
+    IsUniformlyContDiffOn n U s H := by
+  intro k hk
+  have hopen : IsOpen (U ×ˢ s) := hU.prod hs
+  -- The fibre derivative of order `j ≤ k + 1` is jointly `C¹`.
+  have hj (j : ℕ) (hj : j ≤ k + 1) (q : X × V) (hq : q ∈ U ×ˢ s) :
+      ContDiffAt ℝ 1 (uncurry fun z ↦ iteratedFDeriv ℝ j (H z)) q :=
+    (hH.contDiffAt (hopen.mem_nhds hq)).iteratedFDeriv_snd (f := H) (m := 1) (i := j)
+      (by exact_mod_cast (by omega : 1 + j ≤ n + 1))
+  have hd (j : ℕ) (hj' : j ≤ k + 1) (z : X) (hz : z ∈ U) (y : V) (hy : y ∈ s) :
+      DifferentiableAt ℝ (iteratedFDeriv ℝ j (H z)) y :=
+    ((hj j hj' (z, y) ⟨hz, hy⟩).comp y
+      (contDiffAt_const.prodMk contDiffAt_id)).differentiableAt one_ne_zero
+  obtain ⟨C₁, hC₁⟩ := hb (k + 1) (by omega) (by omega)
+  obtain ⟨C₂, hC₂⟩ := hb (k + 2) (by omega) (by omega)
+  refine ⟨fun q hq ↦ (hj k k.le_succ q hq).continuousAt.continuousWithinAt,
+    hd k k.le_succ, fun q hq ↦ ?_, ⟨C₁.toNNReal, fun z hz y hy ↦ ?_⟩, ?_⟩
+  · exact ((continuousMultilinearCurryLeftEquiv ℝ (fun _ : Fin (k + 1) ↦ V)
+      Y).continuous.continuousAt.comp (hj (k + 1) le_rfl q hq).continuousAt).continuousWithinAt
+  · rw [norm_fderiv_iteratedFDeriv]
+    exact (hC₁ z hz y hy).trans (Real.le_coe_toNNReal C₁)
+  · refine LipschitzOnWith.uniformEquicontinuousOn _ C₂.toNNReal fun z ↦ ?_
+    have h := hsc.lipschitzOnWith_of_nnNorm_fderiv_le (𝕜 := ℝ) (hd (k + 1) le_rfl z z.property)
+      (C := C₂.toNNReal) fun y hy ↦ by
+        rw [← NNReal.coe_le_coe, coe_nnNorm, norm_fderiv_iteratedFDeriv]
+        exact (hC₂ z z.property y hy).trans (Real.le_coe_toNNReal C₂)
+    rw [fderiv_iteratedFDeriv]
+    simpa using (continuousMultilinearCurryLeftEquiv ℝ (fun _ : Fin (k + 1) ↦ V)
+      Y).isometry.lipschitzWith.comp_lipschitzOnWith h
 
 end IsUniformlyContDiffOn
 
