@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.SimpleGraph.Johnson.Basic
 
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.ArrowWalk
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 import TauCeti.Combinatorics.SimpleGraph.Walk.Chord
 import TauCeti.Data.Finset.Card
 
@@ -109,11 +110,8 @@ theorem card_eq_of_facetGraph_adj {C : Finset (Finset α)} {X Y : C} (h : C.face
 /-- Members of `C` joined by a walk in the facet graph have the same number of elements. In
 particular a family with a preconnected facet graph is pure. -/
 theorem card_eq_of_facetGraph_reachable {C : Finset (Finset α)} {X Y : C}
-    (h : C.facetGraph.Reachable X Y) : #(X : Finset α) = #(Y : Finset α) := by
-  obtain ⟨p⟩ := h
-  induction p with
-  | nil => rfl
-  | cons h _ ih => exact (card_eq_of_facetGraph_adj h).trans ih
+    (h : C.facetGraph.Reachable X Y) : #(X : Finset α) = #(Y : Finset α) :=
+  h.apply_eq_apply (f := fun Z : C ↦ #(Z : Finset α)) fun _ _ ↦ card_eq_of_facetGraph_adj
 
 /-- For a family of `k`-element sets, the facet graph is the induced subgraph of the Johnson
 graph `J(|α|, k)` on the members: the inclusion preserves and reflects adjacency. -/
@@ -280,11 +278,8 @@ theorem isNormalComplex_iff_of_card_eq {C : Finset (Finset α)} {d : ℕ} (hC : 
   refine SimpleGraph.Adj.reachable (SimpleGraph.induce_adj.2 ?_)
   refine (facetGraph_adj_iff_of_card_eq (hC X X.property) (hC Y Y.property)).2 ⟨hXY, ?_⟩
   have hle : #S ≤ #((X : Finset α) ∩ Y) := card_le_card (subset_inter hX hY)
-  have hlt : #((X : Finset α) ∩ Y) < d := by
-    rw [← hC X X.property]
-    refine card_lt_card (inter_subset_left.ssubset_of_ne fun he ↦ hXY (Subtype.ext ?_))
-    refine eq_of_subset_of_card_le (inter_eq_left.1 he) ?_
-    rw [hC X X.property, hC Y Y.property]
+  have hlt : #((X : Finset α) ∩ Y) < d :=
+    Set.powersetCard.card_inter_lt_of_ne ((facetGraphEmbedding hC).injective.ne hXY)
   omega
 
 /-- A family of sets with at most two elements is a normal complex exactly when its facet graph is
@@ -306,26 +301,24 @@ complex. The bases of a matroid have this property. -/
 theorem isNormalComplex_of_exists_exchange {C : Finset (Finset α)}
     (h : ∀ X ∈ C, ∀ Y ∈ C, X ≠ Y → ∃ a ∈ X \ Y, ∃ b ∈ Y \ X, insert b (X.erase a) ∈ C) :
     C.IsNormalComplex := by
-  refine isNormalComplex_iff.2 fun S X Y hX hY ↦ ?_
-  -- Each exchange keeps `S` and brings `X` closer to `Y`.
-  induction hn : #((X : Finset α) \ Y) using Nat.strong_induction_on generalizing X with
-  | _ n ih =>
-  by_cases hXY : X = Y
-  · subst hXY
-    exact ⟨.nil, by simpa using hX⟩
-  obtain ⟨a, ha, b, hb, hZ⟩ := h X X.property Y Y.property (Subtype.coe_ne_coe.2 hXY)
+  refine isNormalComplex_def.2 fun S V Y ↦ ?_
+  -- Each exchange keeps `S` and brings a member of the star closer to `Y`.
+  let μ : C.facetStar S → ℕ := fun X ↦ #((X.val : Finset α) \ Y.val)
+  let : LT (C.facetStar S) := ⟨fun X Z ↦ μ X < μ Z⟩
+  have : WellFoundedLT (C.facetStar S) := (measure μ).wf
+  refine (SimpleGraph.connected_of_exists_adj_lt Y fun ⟨X, hX⟩ hXY ↦ ?_).preconnected V Y
+  obtain ⟨a, ha, b, hb, hZ⟩ := h X X.property Y.val Y.val.property
+    fun he ↦ hXY (Subtype.ext (Subtype.ext he))
   rw [mem_sdiff] at ha hb
   have hab : a ≠ b := ne_of_mem_of_not_mem ha.1 hb.2
-  have hadj : C.facetGraph.Adj X ⟨_, hZ⟩ := by
-    refine facetGraph_adj.2 ⟨card_eq_one.2 ⟨a, ?_⟩, card_eq_one.2 ⟨b, ?_⟩⟩ <;> ext x <;>
-      simp only [mem_sdiff, mem_insert, mem_erase, mem_singleton] <;> grind
   have hSZ : S ⊆ insert b ((X : Finset α).erase a) := fun x hx ↦
-    mem_insert_of_mem (mem_erase.2 ⟨ne_of_mem_of_not_mem (hY hx) ha.2, hX hx⟩)
-  have hlt : #(insert b ((X : Finset α).erase a) \ Y) < n := by
-    rw [← hn, insert_sdiff_of_mem _ hb.1, erase_sdiff_comm]
+    mem_insert_of_mem (mem_erase.2 ⟨ne_of_mem_of_not_mem (Y.property hx) ha.2, hX hx⟩)
+  refine ⟨⟨⟨_, hZ⟩, hSZ⟩, ?_, SimpleGraph.induce_adj.2 (facetGraph_adj.2 ?_)⟩
+  · change #(insert b ((X : Finset α).erase a) \ Y.val) < #((X : Finset α) \ Y.val)
+    rw [insert_sdiff_of_mem _ hb.1, erase_sdiff_comm]
     exact card_erase_lt_of_mem (mem_sdiff.2 ha)
-  obtain ⟨p, hp⟩ := ih _ hlt ⟨_, hZ⟩ hSZ rfl
-  exact ⟨.cons hadj p, by simpa using ⟨hX, fun Z hZC hZp ↦ hp ⟨Z, hZC⟩ hZp⟩⟩
+  · refine ⟨card_eq_one.2 ⟨b, ?_⟩, card_eq_one.2 ⟨a, ?_⟩⟩ <;> ext x <;>
+      simp only [mem_sdiff, mem_insert, mem_erase, mem_singleton] <;> grind
 
 /-- The family of all `d`-element subsets of `V` is a normal complex. For `d + 1 = |V|` it consists
 of the facets of the boundary of the simplex on `V`. -/
