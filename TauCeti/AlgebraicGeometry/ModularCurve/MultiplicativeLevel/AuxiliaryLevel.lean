@@ -32,7 +32,9 @@ element is the value at `(E, α)` of the descended form.
 
 Over an algebraically closed field `K` in which `N` is invertible too, the descent condition need
 only be checked for marked curves over `K` itself
-(`IsWeakArithmeticForm.apply_eq_of_forall_apply_eq`).
+(`IsWeakArithmeticForm.apply_eq_of_forall_apply_eq`). For the same reason a form over a field is
+determined by its values over an algebraically closed extension: marked curves come from reduced
+finitely generated algebras, whose elements are determined by their values at points.
 
 Over a field, a form of level `N` satisfies the conditions at the cusps exactly when the form of
 level `N * M` which it gives does. So arithmetic modular forms and cusp forms descend by the same
@@ -49,6 +51,9 @@ criterion.
 * `TauCeti.mem_range_arithmeticFormsRestrict_iff` and
   `TauCeti.mem_range_arithmeticCuspFormsRestrict_iff`: the same for arithmetic modular forms and
   for arithmetic cusp forms over a field.
+* `TauCeti.IsWeakArithmeticForm.eq_of_forall_apply_eq`,
+  `TauCeti.IsWeakArithmeticForm.eq_of_forall_ofPoint_eq`: a form over a field `K` in which `N` is
+  nonzero is determined by its values over one algebraically closed field `L ⊇ K`.
 * `TauCeti.IsWeakArithmeticForm.apply_eq_of_forall_apply_eq`: over an algebraically closed field in
   which `N` and `M` are nonzero the descent condition may be checked at points.
 
@@ -61,8 +66,9 @@ criterion.
 
 public section
 
-open WeierstrassCurve TauCeti.WeierstrassCurve TauCeti.MuMarkedWeierstrassCurve
-open scoped TensorProduct
+open CategoryTheory AlgebraicGeometry WeierstrassCurve TauCeti.WeierstrassCurve
+open TauCeti.GroupScheme TauCeti.MuMarkedWeierstrassCurve
+open scoped MonoidalCategory TensorProduct
 
 universe u
 
@@ -275,7 +281,7 @@ theorem mem_range_arithmeticCuspFormsRestrict_iff (h : N.Coprime M)
 
 end Cusps
 
-/-! ### Checking the descent condition at points -/
+/-! ### Values at points -/
 
 section Points
 
@@ -333,6 +339,38 @@ theorem IsWeakArithmeticForm.apply_eq_of_forall_apply_eq [IsAlgClosed K] (h : N.
     · rw [restrict_map, hZM, hχ₂]
   rw [← hZ', hg.apply_map χ₂ Z, ← hZ, ← hg.apply_map χ₂, MuMarkedWeierstrassCurve.map_map,
     AlgHom.comp_toRingHom]
+
+/-- **Weak arithmetic modular forms are determined by their values at points.** Let `N` be nonzero
+in the field `K`, and `L ⊇ K` algebraically closed. Two forms over `K` which agree at the marked
+curves over `L` are equal. -/
+theorem IsWeakArithmeticForm.eq_of_forall_apply_eq {L : Type u} [Field L] [Algebra K L]
+    [IsAlgClosed L] (hN : (N : K) ≠ 0)
+    {f g : ∀ A : CommAlgCat.{u} K, MuMarkedWeierstrassCurve A N → A}
+    (hf : IsWeakArithmeticForm k f) (hg : IsWeakArithmeticForm k g)
+    (h : ∀ X : MuMarkedWeierstrassCurve L N, f (.of K L) X = g (.of K L) X) : f = g := by
+  funext A X
+  -- `X` comes from a marked curve over a reduced finitely generated `K`-algebra `R₁`
+  obtain ⟨R, _, _, _, _, V, _, φ, hφ, hφK⟩ := X.curve.exists_isReduced_map_eq (algebraMap K A)
+  obtain ⟨R₁, _, Z, _, _, -, huniv⟩ := exists_universal_marking_isReduced hN (.of K R) V
+  obtain ⟨χ, -, rfl⟩ := huniv A { φ with commutes' := RingHom.congr_fun hφK } X hφ.symm
+  rw [hf.apply_map, hg.apply_map]
+  refine congrArg χ (eq_of_forall_algHom_apply_eq (k := K) (K := L) fun ψ ↦ ?_)
+  rw [← hf.apply_map (B := .of K L) ψ, ← hg.apply_map (B := .of K L) ψ, h]
+
+/-- **Weak arithmetic modular forms are determined by their values at pointed curves.** Let `L ⊇ K`
+be algebraically closed, and fix a primitive section `ζ` of `μ_N` over `L`. Two forms over `K` are
+equal if they agree at the marked curves given by the elliptic curves over `L` with a point of exact
+order `N`. -/
+theorem IsWeakArithmeticForm.eq_of_forall_ofPoint_eq {L : Type u} [Field L] [Algebra K L]
+    [IsAlgClosed L] [DecidableEq L] {ζ : 𝟙_ (Over (Spec (.of L))) ⟶ (mu (Spec (.of L)) N).X}
+    (hζ : IsPrimitiveSection ζ)
+    {f g : ∀ A : CommAlgCat.{u} K, MuMarkedWeierstrassCurve A N → A}
+    (hf : IsWeakArithmeticForm k f) (hg : IsWeakArithmeticForm k g)
+    (h : ∀ X : PointedWeierstrassCurve.exactOrder L N,
+      f (.of K L) (ofPoint hζ X) = g (.of K L) (ofPoint hζ X)) : f = g := by
+  have hN : (N : K) ≠ 0 := fun h0 ↦
+    hζ.isUnit_natCast.ne_zero (by rw [← map_natCast (algebraMap K L), h0, map_zero])
+  exact hf.eq_of_forall_apply_eq hN hg ((ofPoint_bijective hζ).surjective.forall.mpr h)
 
 end Points
 

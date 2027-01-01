@@ -9,7 +9,9 @@ public import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Fiber.Relati
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Relative
 public import TauCeti.AlgebraicGeometry.Morphisms.Contraction.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Proper.Basic
+import TauCeti.AlgebraicGeometry.LineBundle.RelativelyAmple.Contraction
 import TauCeti.AlgebraicGeometry.Normalization.Proper
+import TauCeti.AlgebraicGeometry.ProjectiveBundle.Immersion
 import TauCeti.AlgebraicGeometry.ProjectiveBundle.Projection
 
 /-!
@@ -48,6 +50,17 @@ relatively semiample class this applies to a relatively globally generated posit
   `c^* b = L`.
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.isRelativelyAmple_contractionClass`: `b` is
   relatively ample for `q` when `q` is quasi-compact.
+* `TauCeti.AlgebraicGeometry.InvertibleSheaf.isIso_app_toContraction`: `c_* 𝒪_X = 𝒪_Q` when the
+  relative projective map of `L` is universally closed, for instance when `f` is.
+* `TauCeti.AlgebraicGeometry.InvertibleSheaf.existsUnique_iso_contraction`: `c` depends only on the
+  ray of the class of `L`. If `M` is relatively globally generated too and `Lᵐ` and `Mⁿ` have the
+  same class for some `m, n > 0`, the targets of the canonical morphisms of `L` and `M` are
+  isomorphic under `X`, by a unique isomorphism, provided that both morphisms are surjective and
+  isomorphisms on functions over every open. Both conditions hold for a sheaf whose relative
+  projective map is universally closed. For a power `M = Lⁿ`, take the exponents `n` and `1`.
+* `exists_isAffineOpen_preimage_toContraction_eq_nonvanishingLocus`, in the same namespace: `Q` is
+  covered by affine opens whose preimages in `X` are nonvanishing loci of sections of `L` over the
+  preimages of affine opens of `S`.
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.isContraction_toContraction`: `c` is a contraction
   when `f` is proper.
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.isProper_contractionToBase`: `q` is proper when `f`
@@ -76,7 +89,7 @@ relatively semiample class this applies to a relatively globally generated posit
 
 public section
 
-open CategoryTheory AlgebraicGeometry
+open CategoryTheory AlgebraicGeometry TopologicalSpace
 open AlgebraicGeometry.Scheme.Modules
 open TauCeti.AlgebraicGeometry.ProjectiveBundles
 
@@ -171,6 +184,27 @@ theorem isRelativelyAmple_contractionClass [QuasiCompact (L.contractionToBase f 
   rw [contractionClass_def]
   exact S.isRelativelyAmple_pullback_twistingSheaf _ _ one_pos
 
+/-- **Affine charts of `Q`.** Every point of `Q` has an affine open neighbourhood `D`, lying over an
+affine open `W` of `S`, whose preimage under the canonical morphism `c : X ⟶ Q` is the nonvanishing
+locus of a section of `L` over `f⁻¹ W`. -/
+theorem exists_isAffineOpen_preimage_toContraction_eq_nonvanishingLocus
+    (y : L.contraction f hL) :
+    ∃ (W : S.Opens) (s : Γ(L.obj, f ⁻¹ᵁ W)) (D : (L.contraction f hL).Opens), IsAffineOpen W ∧
+      IsAffineOpen D ∧ D ≤ L.contractionToBase f hL ⁻¹ᵁ W ∧ y ∈ D ∧
+        L.toContraction f hL ⁻¹ᵁ D = L.obj.nonvanishingLocus s := by
+  let φ := L.relativeProjectiveMap f hL
+  let E := (pushforward f).obj L.obj
+  obtain ⟨⟨W, e⟩, hy⟩ :=
+    (projectiveBundle.isOpenCover_affineBasicOpen S E).exists_mem (φ.fromNormalization y)
+  have := L.epi_relativeEvaluation f hL
+  refine ⟨W.toOpens, _, φ.fromNormalization ⁻¹ᵁ projectiveBundle.basicOpen S E W.toOpens e,
+    W.property, (projectiveBundle.isAffineOpen_basicOpen S E W e).preimage φ.fromNormalization,
+    ?_, hy, Eq.trans ?_ (projectiveBundle.classifyingMap_preimage_basicOpen ⟨E, inferInstance⟩ L
+      (L.relativeEvaluation f) e)⟩
+  · rw [contractionToBase_def, Scheme.Hom.comp_preimage]
+    exact φ.fromNormalization.preimage_mono (projectiveBundle.basicOpen_le S E W.toOpens e)
+  · rw [← Scheme.Hom.comp_preimage, toContraction_fromNormalization, relativeProjectiveMap_def]
+
 /-- The morphism `c : X ⟶ Q` is quasi-compact. -/
 instance quasiCompact_toContraction : QuasiCompact (L.toContraction f hL) := by
   rw [toContraction_def]
@@ -198,18 +232,52 @@ instance isSeparated_contractionToBase : IsSeparated (L.contractionToBase f hL) 
   rw [contractionToBase_def]
   infer_instance
 
+/-- The morphism `c : X ⟶ Q` is universally closed when the relative projective map of `L` is, for
+instance when `f` is universally closed. -/
+instance universallyClosed_toContraction [UniversallyClosed (L.relativeProjectiveMap f hL)] :
+    UniversallyClosed (L.toContraction f hL) := by
+  rw [toContraction_def]
+  infer_instance
+
+/-- The scheme `Q` is quasi-compact over `S` when `c : X ⟶ Q` is surjective, for instance when the
+relative projective map of `L` is universally closed. -/
+instance quasiCompact_contractionToBase_of_surjective [Surjective (L.toContraction f hL)] :
+    QuasiCompact (L.contractionToBase f hL) :=
+  have : QuasiCompact (L.toContraction f hL ≫ L.contractionToBase f hL) := by
+    rwa [toContraction_contractionToBase]
+  .of_comp_surjective (L.toContraction f hL) _
+
+/-- The morphism `c : X ⟶ Q` satisfies `c_* 𝒪_X = 𝒪_Q` when the relative projective map of `L` is
+universally closed, for instance when `f` is. -/
+instance isIso_app_toContraction [UniversallyClosed (L.relativeProjectiveMap f hL)]
+    (U : (L.contraction f hL).Opens) : IsIso ((L.toContraction f hL).app U) := by
+  rw [toContraction_def]
+  exact Scheme.Hom.isIso_app_toNormalization _ U
+
+/-- **The canonical morphism `X ⟶ Q` depends only on the ray of the class.** Let `f : X ⟶ S` be
+quasi-compact and quasi-separated, and `L` and `M` invertible sheaves on `X`, relatively globally
+generated for `f`. Suppose that the canonical morphisms `c_L : X ⟶ Q_L` and `c_M : X ⟶ Q_M` to the
+relative normalizations are surjective and induce isomorphisms on functions over every open, for
+instance since `f` is universally closed. If the classes of `Lᵐ` and `Mⁿ` are equal for some
+`m, n > 0`, then there is a unique isomorphism `e : Q_L ≅ Q_M` with `c_L ≫ e = c_M`. It is an
+isomorphism over `S`, as `c_L` is an epimorphism. -/
+theorem existsUnique_iso_contraction [Surjective (L.toContraction f hL)]
+    [∀ U, IsIso ((L.toContraction f hL).app U)] (M : InvertibleSheaf X)
+    (hM : (LineBundleClass.mk M).IsRelativelyGloballyGenerated f)
+    [Surjective (M.toContraction f hM)] [∀ U, IsIso ((M.toContraction f hM).app U)] {m n : ℕ}
+    (hm : 0 < m) (hn : 0 < n) (h : LineBundleClass.mk L ^ m = LineBundleClass.mk M ^ n) :
+    ∃! e : L.contraction f hL ≅ M.contraction f hM,
+      L.toContraction f hL ≫ e.hom = M.toContraction f hM :=
+  (L.isRelativelyAmple_contractionClass f hL).existsUnique_iso
+    (M.isRelativelyAmple_contractionClass f hM) _ _ inferInstance inferInstance (by simp) hm hn
+    (by simpa using h)
+
 end QuasiCompactQuasiSeparated
 
 section UniversallyClosed
 
 variable [UniversallyClosed f] [QuasiSeparated f]
   (hL : (LineBundleClass.mk L).IsRelativelyGloballyGenerated f)
-
-/-- The morphism `c : X ⟶ Q` is universally closed when `f` is universally closed and
-quasi-separated. -/
-instance universallyClosed_toContraction : UniversallyClosed (L.toContraction f hL) := by
-  rw [toContraction_def]
-  infer_instance
 
 /-- The scheme `Q` is universally closed over `S` when `f` is universally closed and
 quasi-separated, because `c : X ⟶ Q` is then surjective. -/

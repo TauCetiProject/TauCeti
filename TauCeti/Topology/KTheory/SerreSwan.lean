@@ -137,8 +137,8 @@ theorem kZeroEquiv_pullback (f : C(X, Y)) (a : TopologicalKZero 𝕜 Y) :
   | neg a ha => simp only [map_neg, ha]
 
 /-- The class of the trivial bundle of rank `n` goes to `n` times the class of the free module of
-rank one. -/
-@[simp]
+rank one.
+Not `@[simp]`: `simp` rewrites the class to `n` by `TauCeti.TopologicalKZero.of_trivial_const`. -/
 theorem kZeroEquiv_of_trivial (n : ℕ) :
     kZeroEquiv 𝕜 X (SplitK0.of (trivial 𝕜 X (.const X n))) =
       n • SplitK0.of.{max u v} (finiteProjectiveModulesRegular C(X, 𝕜)ᵐᵒᵖ) := by

@@ -25,6 +25,8 @@ All norms are Frobenius norms (`open scoped Matrix.Norms.Frobenius`).
 
 * `TauCeti.exists_eq_conj_of_two_sided_step`: a left and a right pass with relative error
   at most `K` each give a backward error of at most `2 K + K²` relative to the input.
+* `TauCeti.exists_eq_conj_of_forall_norm_col_row_le`: the same for a left pass bounded column by
+  column and a right pass bounded row by row, after clearing entries that vanish exactly.
 * `TauCeti.exists_eq_conj_of_two_sided_steps`: accumulation of two-sided unitary steps.
 * `TauCeti.abs_eigenvalues₀_sub_le_of_two_sided_steps`: backward stability of a symmetric
   diagonalization, with the eigenvalue bound from the Hoffman–Wielandt inequality.
@@ -85,6 +87,30 @@ theorem exists_eq_conj_of_two_sided_step
       have hp : Pᴴ ∈ unitaryGroup ι 𝕜 := Unitary.star_mem hP
       rw [← Matrix.sub_mul, UnitaryGroup.frobenius_norm_mul_right ⟨Pᴴ, hp⟩]
       linarith
+
+/-- **Two passes given column by column and row by row.** Let the columns of `C` be computed values
+of `P *ᵥ b` for the columns `b` of `B`, and the rows of `D` computed values of `x ᵥ* Pᴴ` for the
+rows `x` of `C`, each with relative Euclidean error at most `K`. If `B'` arises from `D` by setting
+to `0` entries at which the exact similarity `P * B * Pᴴ` vanishes, then `B' = P * (B + E) * Pᴴ`
+with `‖E‖ ≤ (2 K + K²) ‖B‖`. -/
+theorem exists_eq_conj_of_forall_norm_col_row_le
+    {P B C D B' : Matrix ι ι 𝕜} {K : ℝ} (hP : P ∈ unitaryGroup ι 𝕜)
+    (hC : ∀ j, ‖WithLp.toLp 2 (C.col j - P *ᵥ B.col j)‖ ≤ K * ‖WithLp.toLp 2 (B.col j)‖)
+    (hD : ∀ i, ‖WithLp.toLp 2 (D.row i - C.row i ᵥ* Pᴴ)‖ ≤ K * ‖WithLp.toLp 2 (C.row i)‖)
+    (hB' : ∀ i j, B' i j = D i j ∨ B' i j = 0 ∧ (P * B * Pᴴ) i j = 0) :
+    ∃ E : Matrix ι ι 𝕜, B' = P * (B + E) * Pᴴ ∧ ‖E‖ ≤ (2 * K + K ^ 2) * ‖B‖ := by
+  refine exists_eq_conj_of_two_sided_step (C := C) (D := D) hP ?_ ?_ ?_
+  · refine frobenius_norm_le_of_forall_norm_col_le fun j ↦ ?_
+    simpa only [Matrix.col_sub, Pi.sub_apply, Matrix.col_mul_eq_mulVec_col] using hC j
+  · rw [← frobenius_norm_transpose, ← frobenius_norm_transpose C]
+    refine frobenius_norm_le_of_forall_norm_col_le fun i ↦ ?_
+    simpa only [Matrix.col_transpose, Matrix.row_sub, Pi.sub_apply,
+      Matrix.row_mul_eq_vecMul_row] using hD i
+  · refine frobenius_norm_le_of_norm_le fun i j ↦ ?_
+    rcases hB' i j with h | ⟨h, h0⟩
+    · rw [Matrix.sub_apply, Matrix.sub_apply, h]
+    · rw [Matrix.sub_apply, h, h0, sub_zero, norm_zero]
+      exact norm_nonneg _
 
 /-- **Accumulation of two-sided unitary steps.** Let `B_(k+1) = P_k (B_k + E_k) P_kᴴ` for
 `k < N`, with `P_kᴴ P_k = 1` and `‖E_k‖ ≤ ζ ‖B_k‖` in the Frobenius norm. Then

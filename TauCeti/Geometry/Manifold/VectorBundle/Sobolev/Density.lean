@@ -124,9 +124,7 @@ theorem mem_range_ofContMDiffSection_comp_ofLE_iff {w : SobolevSection A μ p k}
       (ContMDiffSection.ofLE (I := 𝓘(ℝ, E)) (F := F) (V := V) ENat.LEInfty.out)) ↔
       ∃ s : Cₛ^∞⟮𝓘(ℝ, E); F, V⟯, ∀ i,
         A.sectionChartData.chartValueL μ p k i w =ᵐ[μ.restrict (A.image i)] A.coord i s := by
-  have h (s : Cₛ^∞⟮𝓘(ℝ, E); F, V⟯) (i : Fin A.n) := chartValueL_ofContMDiffSection_ae A μ p k
-    (ContMDiffSection.ofLE ENat.LEInfty.out s) i
-  simp only [ContMDiffSection.coe_ofLE] at h
+  have h := represents_ofContMDiffSection_ofLE (F := F) (V := V) A μ p (k := k) ENat.LEInfty.out
   refine ⟨?_, fun ⟨s, hs⟩ ↦ ⟨s, eq_of_ae_eq_coord (h s) hs⟩⟩
   rintro ⟨s, rfl⟩
   exact ⟨s, h s⟩

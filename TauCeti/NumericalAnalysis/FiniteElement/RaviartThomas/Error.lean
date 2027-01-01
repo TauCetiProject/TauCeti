@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Ellipticity.Basic
 public import TauCeti.NumericalAnalysis.FiniteElement.RaviartThomas.CommutingProjection
 public import TauCeti.NumericalAnalysis.FiniteElement.RaviartThomas.MixedPoisson
+import TauCeti.Analysis.InnerProductSpace.Projection.Inner
 import TauCeti.Analysis.PDE.EnergyForm.L2
 import TauCeti.MeasureTheory.Function.L2Space.Integral
 import TauCeti.NumericalAnalysis.FiniteElement.PolynomialNorm
@@ -147,6 +148,19 @@ theorem norm_sub_flux_le {lam : ℝ} (hC : UniformlyEllipticOn Ω C lam Lam)
   have hlam := hC.pos
   exact hest.trans (by gcongr; exact Metric.infDist_nonneg)
 
+/-- Testing the projected pressure error against a discrete divergence costs at most
+the essential compliance bound times the L² flux error and the L² test norm. -/
+theorem inner_starProjection_sub_pressure_le (hb : ∀ᵐ x ∂μ, ‖matrixBilinearForm (C x)‖ ≤ Lam)
+    {v : V} {q : W} (hv : (v, q) ∈ M.rtDivergenceGraph k) :
+    ⟪q, (M.brokenPolyLp 2 k).starProjection r - M.brokenPolyToLp 2 p⟫ ≤
+      |Lam| * ‖s - M.brokenPolyFieldToL2 σ‖ * ‖v‖ := by
+  have hq : q ∈ M.brokenPolyLp 2 k := (M.rtDivergenceGraph_le_prod k hv).2
+  rw [inner_sub_right, Submodule.inner_starProjection_right_of_mem hq, ← inner_sub_right,
+    ← h.galerkin_orthogonality hmeas hweak hb v q hv]
+  refine (Real.le_norm_self _).trans (((energyFormL2 hmeas hb).le_opNorm₂ _ _).trans ?_)
+  gcongr
+  exact norm_energyFormL2_le hmeas hb
+
 /-- **Pressure comparison.** Suppose the projected pressure minus the computed pressure
 has a discrete divergence lift of L² norm at most `D` times the L² norm of that difference.
 Then the squared L² pressure error is at most the squared L² projection error of the exact
@@ -159,8 +173,6 @@ theorem norm_sub_pressure_sq_le (hb : ∀ᵐ x ∂μ, ‖matrixBilinearForm (C x
     (hD : ‖v‖ ≤ D * ‖(M.brokenPolyLp 2 k).starProjection r - M.brokenPolyToLp 2 p‖) :
     ‖r - M.brokenPolyToLp 2 p‖ ^ 2 ≤ ‖r - (M.brokenPolyLp 2 k).starProjection r‖ ^ 2 +
       (Lam * D * ‖s - M.brokenPolyFieldToL2 σ‖) ^ 2 := by
-  let A := energyFormL2 hmeas hb
-  have hA : ‖A‖ ≤ |Lam| := norm_energyFormL2_le hmeas hb
   let q := (M.brokenPolyLp 2 k).starProjection r - M.brokenPolyToLp 2 p
   have hq : q ∈ M.brokenPolyLp 2 k := (M.rtDivergenceGraph_le_prod k hv).2
   have hperp := Submodule.starProjection_inner_eq_zero r q hq
@@ -171,20 +183,15 @@ theorem norm_sub_pressure_sq_le (hb : ∀ᵐ x ∂μ, ‖matrixBilinearForm (C x
   rcases (norm_nonneg q).eq_or_lt with hzero | hpos
   · rw [← hzero, zero_pow two_ne_zero]
     exact sq_nonneg _
-  have htest := h.galerkin_orthogonality hmeas hweak hb v q hv
-  rw [he, inner_add_right, ← real_inner_comm q, hperp, zero_add,
-    real_inner_self_eq_norm_sq] at htest
+  have htest := h.inner_starProjection_sub_pressure_le hmeas hweak hb hv
+  rw [real_inner_self_eq_norm_sq] at htest
   have hsq : (Lam * D * ‖s - M.brokenPolyFieldToL2 σ‖) ^ 2 =
       (|Lam| * D * ‖s - M.brokenPolyFieldToL2 σ‖) ^ 2 := by simp only [mul_pow, sq_abs]
   rw [hsq]
   refine pow_le_pow_left₀ (norm_nonneg _) (le_of_mul_le_mul_right ?_ hpos) 2
   calc
-    ‖q‖ * ‖q‖ = A (s - M.brokenPolyFieldToL2 σ) v := by rw [htest, sq]
-    _ ≤ ‖A‖ * ‖s - M.brokenPolyFieldToL2 σ‖ * ‖v‖ :=
-      (Real.le_norm_self _).trans (A.le_opNorm₂ _ _)
-    _ ≤ |Lam| * ‖s - M.brokenPolyFieldToL2 σ‖ * (D * ‖q‖) :=
-      mul_le_mul (mul_le_mul_of_nonneg_right hA (norm_nonneg _)) hD (norm_nonneg _)
-        (mul_nonneg (abs_nonneg _) (norm_nonneg _))
+    ‖q‖ * ‖q‖ ≤ |Lam| * ‖s - M.brokenPolyFieldToL2 σ‖ * ‖v‖ := by rwa [← sq]
+    _ ≤ |Lam| * ‖s - M.brokenPolyFieldToL2 σ‖ * (D * ‖q‖) := by gcongr
     _ = _ := by ring
 
 end TauCeti.SimplicialMesh.IsMixedPoissonSolution

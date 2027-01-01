@@ -41,8 +41,9 @@ hypotheses: `|χ|² ≤ 2`, the vector equation, and a lower and an upper densit
 the density bounds by the bound `r ∫ |1 - |χ|²| ≤ A`, the coarse estimates that do not involve `F⁻`
 (on `|χ|²`, `|χ - Pχ|²`, `F⁺` and the `ω`-component of `F`) and the growth bound for `|Pχ|`. It
 derives the coarse bound on `|F⁻|` from the first of these, and the density bounds for the defect
-energy from Taubes's monotonicity inequality. This file does not prove these hypotheses, so it does
-not yet give the Hermitian curvature theorem for solutions.
+energy from Taubes's monotonicity inequality. The Hermitian curvature theorem for solutions, under
+no hypotheses beyond the equations and bounds on the forcing, is
+`TauCeti.SeibergWitten.exists_forall_apply_vecCons_self_apply_le_of_isLargeParameterSolution`.
 
 ## Main results
 

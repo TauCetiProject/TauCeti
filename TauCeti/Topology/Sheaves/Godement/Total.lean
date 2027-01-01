@@ -89,11 +89,9 @@ lemma ι_godementTotal_d (K : CochainComplex (X.Sheaf C) ℕ) (p q : ℕ) :
           ((godementBicomplex C X).obj K).ιTotal (.up ℕ) p (q + 1) (p + q + 1)
             (by simp [add_assoc])) := by
   dsimp only [godementTotal, Functor.comp_obj, totalFunctor]
-  rw [total_d, Preadditive.comp_add, ι_D₁, ι_D₂,
-    d₁_eq _ _ (ComplexShape.up_mk p (p + 1) rfl) q (p + q + 1)
-      (by simp [add_assoc, add_comm, add_left_comm]),
-    d₂_eq _ _ p (ComplexShape.up_mk q (q + 1) rfl) (p + q + 1)
-      (by simp [add_assoc])]
+  rw [ιTotal_total_d_of_rel _ _ (ComplexShape.up_mk p (p + 1) rfl)
+    (ComplexShape.up_mk q (q + 1) rfl) (i₁₂ := p + q) rfl
+    (by simp [add_assoc, add_comm, add_left_comm])]
   simp
 
 /-- The map of Godement totals acts on a summand by the corresponding degree of the

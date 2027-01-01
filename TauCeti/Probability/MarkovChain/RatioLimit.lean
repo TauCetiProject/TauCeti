@@ -54,6 +54,11 @@ negligible. Dividing by the number `N_n` of visits to `x` before `n` gives
   `f` with values in a Banach space, `(∑_{k < n} g (X_k))⁻¹ • ∑_{k < n} f (X_k)` converging to
   `(∫ g ∂μ)⁻¹ • ∫ f ∂μ`.
 * `ProbabilityTheory.Kernel.Invariant.ae_tendsto_sum_div_sum`: the **ratio limit theorem**.
+* `ProbabilityTheory.Kernel.Invariant.ae_tendsto_visitCount_div_visitCount`: its case of occupation
+  counts, `N_n(y) / N_n(z) → μ {y} / μ {z}`.
+* `ProbabilityTheory.Kernel.Invariant.ae_frequently_lt_abs_sum_div_sum`: the hypothesis
+  `∫ g ∂μ ≠ 0` is needed. If `∫ g ∂μ = 0` with `g ≠ 0` and `∫ f ∂μ ≠ 0`, the ratios are almost
+  surely unbounded.
 * `ProbabilityTheory.Kernel.Invariant.ae_tendsto_inv_smul_sum_range_markovChainLaw`: the **strong
   law of large numbers** for an irreducible chain with an invariant probability, for observables
   with values in a Banach space.
@@ -217,6 +222,66 @@ theorem Invariant.ae_tendsto_sum_div_sum (hμ : κ.Invariant μ) (hx : κ.IsRecu
       Tendsto (fun n => (∑ k ∈ range n, f (w k)) / ∑ k ∈ range n, g (w k)) atTop
         (𝓝 ((∫ y, f y ∂μ) / ∫ y, g y ∂μ)) := by
   simpa only [smul_eq_mul, inv_mul_eq_div] using hμ.ae_tendsto_inv_sum_smul_sum hx hf hg0 ν
+
+/-- **Ratios of occupation counts.** Let `κ` be an irreducible chain, recurrent at a state `x`, and
+let `μ` be an invariant measure, finite or not, with `μ {x}` positive and finite. From every initial
+measure, almost surely, for all states `y` and `z`, the number of visits to `y` before `n` divided
+by the number of visits to `z` before `n` tends to `μ {y} / μ {z}`. -/
+theorem Invariant.ae_tendsto_visitCount_div_visitCount (hμ : κ.Invariant μ) (hx : κ.IsRecurrent x)
+    (hμx : μ.real {x} ≠ 0) (ν : Measure α) :
+    ∀ᵐ w ∂markovChainLaw ν κ, ∀ y z,
+      Tendsto (fun n => (visitCount w y n : ℝ) / visitCount w z n) atTop
+        (𝓝 (μ.real {y} / μ.real {z})) := by
+  have := countable_of_isIrreducible_count (κ := κ)
+  have hint (y : α) : ∫ u, ({y} : Set α).indicator (1 : α → ℝ) u ∂μ = μ.real {y} :=
+    integral_indicator_one (measurableSet_singleton y)
+  rw [← hint] at hμx
+  have hne0 := hμ.apply_singleton_ne_zero_of_integral_ne_zero hμx
+  have hnet := hμ.apply_singleton_ne_top_of_integral_ne_zero (.of_integral_ne_zero hμx) hμx
+  refine ae_all_iff.2 fun y => ae_all_iff.2 fun z => ?_
+  have h := hμ.ae_tendsto_sum_div_sum hx (f := ({y} : Set α).indicator 1)
+    (g := ({z} : Set α).indicator 1)
+    ((integrable_indicator_iff (measurableSet_singleton y)).2
+      (integrableOn_const (hnet y)))
+    (by rw [hint]; exact ENNReal.toReal_ne_zero.2 ⟨hne0 z, hnet z⟩) ν
+  simpa only [hint, ← cast_visitCount_eq_sum_indicator] using h
+
+/-- **The ratio limit theorem fails when the denominator has integral zero.** Let `κ` be an
+irreducible chain, recurrent at a state `x`, and let `μ` be an invariant measure, finite or not. If
+`∫ f ∂μ ≠ 0`, while `g` is `μ`-integrable with `∫ g ∂μ = 0` but is not the zero function, then from
+every initial measure, almost surely the ratios `(∑_{k < n} f (X_k)) / (∑_{k < n} g (X_k))` are
+unbounded: they exceed every constant in absolute value at infinitely many times `n`. In particular
+they have no real limit. -/
+theorem Invariant.ae_frequently_lt_abs_sum_div_sum (hμ : κ.Invariant μ) (hx : κ.IsRecurrent x)
+    {f g : α → ℝ} (hf : ∫ y, f y ∂μ ≠ 0) (hgi : Integrable g μ) (hg : ∫ y, g y ∂μ = 0)
+    (hg0 : g ≠ 0) (ν : Measure α) :
+    ∀ᵐ w ∂markovChainLaw ν κ, ∀ C : ℝ,
+      ∃ᶠ n in atTop, C < |(∑ k ∈ range n, f (w k)) / ∑ k ∈ range n, g (w k)| := by
+  obtain ⟨y, hy⟩ := Function.ne_iff.1 hg0
+  filter_upwards [hμ.ae_tendsto_sum_div_sum hx hgi hf ν,
+    hμ.ae_tendsto_sum_div_sum hx (Integrable.of_integral_ne_zero hf) hf ν,
+    hx.ae_forall_infinite_setOf_eq ν] with w hgf hff hinf C
+  rw [hg, zero_div] at hgf
+  rw [div_self hf] at hff
+  -- A visit to `y` changes the denominator, so the denominator is nonzero infinitely often.
+  have hfreq : ∃ᶠ n in atTop, ∑ k ∈ range n, g (w k) ≠ 0 := by
+    refine frequently_atTop.2 fun N => ?_
+    obtain ⟨n, hn, hNn⟩ := (hinf y).exists_gt N
+    by_cases h0 : ∑ k ∈ range n, g (w k) = 0
+    · refine ⟨n + 1, by omega, ?_⟩
+      rw [sum_range_succ, h0, zero_add, hn]
+      exact hy
+    · exact ⟨n, hNn.le, h0⟩
+  -- At those times the ratio is the inverse of a small nonzero number.
+  refine (hfreq.and_eventually ((hff.eventually_ne one_ne_zero).and
+    (hgf.abs.eventually_lt_const (u := (|C| + 1)⁻¹) (by rw [abs_zero]; positivity)))).mono ?_
+  rintro n ⟨hG, hF, hlt⟩
+  have hF0 : ∑ k ∈ range n, f (w k) ≠ 0 := fun h => hF (by simp [h])
+  have hpos : 0 < |(∑ k ∈ range n, g (w k)) / ∑ k ∈ range n, f (w k)| :=
+    abs_pos.2 (div_ne_zero hG hF0)
+  rw [← inv_div, abs_inv]
+  calc C < |C| + 1 := (le_abs_self C).trans_lt (lt_add_one _)
+    _ < _ := (lt_inv_comm₀ hpos (by positivity)).1 hlt
 
 /-- **The strong law of large numbers for an irreducible Markov chain.** If `π` is an invariant
 probability of an irreducible chain, then for every `π`-integrable `f` with values in a Banach

@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.Perm.Fin
 
 import Mathlib.Data.Sym.Card
+import TauCeti.Logic.Equiv.Basic
 
 /-!
 # Grid diagrams and grid states
@@ -387,14 +388,9 @@ theorem eq_swapColumns_of_agree {x y : GridState n} {c₁ c₂ : Fin n} (hxc₂ 
     (hagree : ∀ c, c ≠ c₁ → c ≠ c₂ → x c = y c) :
     y = x.swapColumns c₁ c₂ := by
   -- The column of `y` occupying the row `x c₁` can only be `c₂`.
-  have hyc₂ : y c₂ = x c₁ := by
-    have hyd : y (y.toPerm.symm (x c₁)) = x c₁ := y.toPerm.apply_symm_apply _
-    by_cases hd₁ : y.toPerm.symm (x c₁) = c₁
-    · rw [hd₁] at hyd
-      rwa [x.toPerm.injective (hxc₂.trans hyd)]
-    by_cases hd₂ : y.toPerm.symm (x c₁) = c₂
-    · rwa [hd₂] at hyd
-    · exact absurd (x.toPerm.injective ((hagree _ hd₁ hd₂).trans hyd)) hd₁
+  have hyc₂ : y c₂ = x c₁ :=
+    Equiv.apply_eq_apply_of_forall_ne (e := y.toPerm) (f := x.toPerm)
+      (fun c h₁ h₂ => (hagree c h₁ h₂).symm) hxc₂
   refine GridState.ext fun c => ?_
   rw [GridState.swapColumns_apply]
   by_cases h₁ : c = c₁

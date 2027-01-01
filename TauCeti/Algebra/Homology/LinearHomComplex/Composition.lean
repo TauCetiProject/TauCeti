@@ -8,7 +8,9 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Colimits
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Closed
 public import Mathlib.CategoryTheory.Monoidal.Closed.Braided
+public import Mathlib.Algebra.Homology.SingleHomology
 public import TauCeti.Algebra.Homology.LinearHomComplex.Basic
+public import TauCeti.Algebra.Homology.LinearHomComplex.Cohomology
 public import TauCeti.Algebra.Homology.Monoidal.Braiding
 public import TauCeti.Algebra.Homology.Monoidal.Tensor.Differential
 
@@ -74,6 +76,8 @@ the morphism universe of `C`.
   specializations.
 * `TauCeti.linearHomComplexOfHom_f_zero_apply`: a morphism of complexes gives its associated
   cochain in degree zero.
+* `TauCeti.homologyLinearEquiv_homologyMap_linearHomComplexUnit`: on cohomology in degree `0`,
+  the unit sends `1` to the class of the identity of `F`.
 
 The Leibniz rule `δ_comp` and the totalized monoidal structure are supplied by Mathlib.
 
@@ -609,5 +613,40 @@ lemma linearHomComplexComp_unit :
     linearHomComplexComp_ofHom (R := R) (F := F) (G := G) (F' := F) (𝟙 F)
 
 end CategoryLaws
+
+/-- **The homothety on cohomology.** The map `R[0] ⟶ Hom(F, F)` sending `1` to the identity cochain
+sends the generator `1` of the cohomology `R` of `R[0]` to the cohomology class of the identity of
+`F`. -/
+theorem homologyLinearEquiv_homologyMap_linearHomComplexUnit :
+    homologyLinearEquiv R F F 0
+        ((HomologicalComplex.homologyMap (linearHomComplexUnit R F) 0).hom
+          ((HomologicalComplex.singleObjHomologySelfIso (ComplexShape.up ℤ) 0
+            (ModuleCat.of R R)).inv.hom (1 : R))) =
+      CohomologyClass.mk (Cocycle.ofHom (𝟙 F)) := by
+  -- The tensor unit `𝟙_` of cochain complexes is by definition the single complex `R[0]`
+  -- (Mathlib's `HomologicalComplex.tensorUnit`), the source of the homothety; the statements of
+  -- `x`, `hx` and `hh` below are checked up to this unfolding.
+  let x : (𝟙_ (CochainComplex (ModuleCat.{v} R) ℤ)).cycles 0 :=
+    (HomologicalComplex.singleObjCyclesSelfIso (ComplexShape.up ℤ) 0 (ModuleCat.of R R)).inv.hom 1
+  have hπ := congrArg (fun φ ↦ ModuleCat.Hom.hom φ x)
+    (HomologicalComplex.homologyπ_naturality (linearHomComplexUnit R F) 0)
+  have hi := congrArg (fun φ ↦ ModuleCat.Hom.hom φ x)
+    (HomologicalComplex.cyclesMap_i (linearHomComplexUnit R F) 0)
+  have hx : ((𝟙_ (CochainComplex (ModuleCat.{v} R) ℤ)).iCycles 0).hom x =
+      (HomologicalComplex.singleObjXSelf (ComplexShape.up ℤ) 0 (ModuleCat.of R R)).inv.hom 1 :=
+    congrArg (fun φ ↦ ModuleCat.Hom.hom φ (1 : R))
+      (HomologicalComplex.singleObjCyclesSelfIso_inv_iCycles (ComplexShape.up ℤ) 0
+        (ModuleCat.of R R))
+  have hh : (HomologicalComplex.singleObjHomologySelfIso (ComplexShape.up ℤ) 0
+      (ModuleCat.of R R)).inv.hom (1 : R) =
+        ((𝟙_ (CochainComplex (ModuleCat.{v} R) ℤ)).homologyπ 0).hom x :=
+    congrArg (fun φ ↦ ModuleCat.Hom.hom φ (1 : R))
+      (HomologicalComplex.singleObjCyclesSelfIso_inv_homologyπ (ComplexShape.up ℤ) 0
+        (ModuleCat.of R R)).symm
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply] at hπ hi
+  rw [hh, hπ]
+  refine homologyLinearEquiv_homologyπ R _ _ (hi.trans ?_)
+  rw [hx]
+  exact (linearHomComplexUnit_f_zero_apply (R := R) (F := F) 1).trans (one_smul _ _)
 
 end TauCeti

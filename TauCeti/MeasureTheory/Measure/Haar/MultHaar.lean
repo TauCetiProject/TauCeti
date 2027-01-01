@@ -24,8 +24,9 @@ import TauCeti.MeasureTheory.Group.Arithmetic
 `(0, ∞)` with density `t⁻¹`. It is the image of Lebesgue measure under `Real.exp`
 (`TauCeti.map_volume_exp`, and `TauCeti.lintegral_multHaar_eq_lintegral_exp` for lower
 integrals and `TauCeti.eLpNorm_comp_log_multHaar` for `Lᵖ` seminorms) and under `u ↦ e ^ (-u)`
-(`TauCeti.map_volume_exp_neg`, `TauCeti.measurePreserving_exp_neg`), and `t ↦ -log t` carries it
-back to Lebesgue measure (`TauCeti.measurePreserving_neg_log`); in particular `Real.exp` is
+(`TauCeti.map_volume_exp_neg`, `TauCeti.measurePreserving_exp_neg`), and `Real.log` and
+`t ↦ -log t` carry it back to Lebesgue measure (`TauCeti.map_multHaar_log`,
+`TauCeti.measurePreserving_neg_log`); in particular `Real.exp` is
 quasi-measure-preserving from Lebesgue measure to Lebesgue measure on `(0, ∞)`
 (`TauCeti.quasiMeasurePreserving_exp`). It is invariant
 under every dilation `t ↦ c t` with `c > 0` (`TauCeti.map_multHaar_mul_left`,
@@ -169,6 +170,11 @@ theorem map_volume_exp : volume.map Real.exp = multHaar := by
   rw [abs_of_pos (Real.exp_pos u), ← ENNReal.ofReal_mul (Real.exp_pos u).le,
     mul_inv_cancel₀ (Real.exp_ne_zero u), ENNReal.ofReal_one]
 
+/-- The logarithm carries `dt / t` back to Lebesgue measure; it inverts the exponential
+(`TauCeti.map_volume_exp`) on `(0, ∞)`. -/
+theorem map_multHaar_log : multHaar.map Real.log = volume := by
+  rw [← map_volume_exp, map_map Real.measurable_log Real.measurable_exp, Real.log_comp_exp, map_id]
+
 /-- `dt / t` is also the image of Lebesgue measure under `u ↦ e ^ (-u)`, since Lebesgue measure is
 invariant under `u ↦ -u`. -/
 theorem map_volume_exp_neg : volume.map (fun u : ℝ ↦ Real.exp (-u)) = multHaar := by
@@ -203,6 +209,15 @@ theorem eLpNorm_comp_log_multHaar {ε : Type*} [TopologicalSpace ε] [Continuous
   rw [← map_volume_exp,
     (Real.continuous_exp.measurableEmbedding Real.exp_injective).eLpNorm_map_measure]
   simp [Function.comp_def]
+
+/-- The substitution `x = e^{-u}` for `Lᵖ` norms, without measurability assumptions. -/
+theorem eLpNorm_comp_exp_neg {E : Type*} [TopologicalSpace E] [ContinuousENorm E]
+    (φ : ℝ → E) (p : ℝ≥0∞) :
+    eLpNorm (fun u ↦ φ (Real.exp (-u))) p volume = eLpNorm φ p multHaar := by
+  have he : MeasurableEmbedding fun u : ℝ ↦ Real.exp (-u) :=
+    (Real.continuous_exp.comp continuous_neg).measurableEmbedding
+      (Real.exp_injective.comp neg_injective)
+  rw [← map_volume_exp_neg, he.eLpNorm_map_measure, Function.comp_def]
 
 /-- The exponential is quasi-measure-preserving from Lebesgue measure to Lebesgue measure on
 `(0, ∞)`: preimages under `Real.exp` of null subsets of `(0, ∞)` are null. -/
@@ -300,6 +315,13 @@ theorem multHaar_Ioo_zero {r : ℝ} (hr : 0 < r) : multHaar (Ioo 0 r) = ⊤ := b
     ext u
     simp [Real.exp_pos, Real.lt_log_iff_exp_lt hr]
   rw [← map_volume_exp, map_apply Real.measurable_exp measurableSet_Ioo, hpre, Real.volume_Iio]
+
+/-- Every right half-line has infinite mass for `dt / t`. -/
+@[simp] theorem multHaar_Ioi (r : ℝ) : multHaar (Ioi r) = ⊤ := by
+  rw [← map_volume_exp, map_apply Real.measurable_exp measurableSet_Ioi]
+  exact measure_mono_top (fun x hx ↦ lt_trans (mem_Ioi.mp hx)
+    ((lt_add_one x).trans_le (Real.add_one_le_exp x)))
+    (Real.volume_Ioi (a := r))
 
 /-- `dt / t` gives the interval `[1, e]` mass one. -/
 @[simp]

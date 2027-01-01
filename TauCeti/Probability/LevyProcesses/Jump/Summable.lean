@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Distributions.Gaussian.Real
+public import TauCeti.Analysis.SpecialFunctions.Exp.Negative
 public import TauCeti.Probability.InfinitelyDivisible.Exponent
 public import TauCeti.Probability.LevyProcesses.Basic
 public import TauCeti.Probability.LevyProcesses.Jump.Measure
+import TauCeti.MeasureTheory.Function.LpSeminorm.Truncation
 import TauCeti.MeasureTheory.Integral.Cadlag
 import TauCeti.MeasureTheory.Measure.Measurability
 import TauCeti.Probability.Distributions.Gaussian.MeanVariance
@@ -18,6 +20,7 @@ import TauCeti.Probability.LevyProcesses.Jump.Exponential
 import TauCeti.Probability.LevyProcesses.Jump.Poisson
 import TauCeti.Probability.PointProcess.Poisson.Dichotomy
 import TauCeti.Probability.Process.Indistinguishable
+import TauCeti.Topology.Order.LeftRightLim
 
 /-!
 # Lévy processes with summable jumps
@@ -41,6 +44,15 @@ As a consequence, `X` is almost surely the sum of finitely many jumps on every b
 if and only if `σ² = 0`, `ν` is finite and `d = 0`, that is, if and only if `X` is a compound
 Poisson process
 (`TauCeti.IsLevyProcess.ae_forall_levyJumpMeasure_lt_top_and_eq_setIntegral_iff`).
+
+If `σ² = 0`, then `X` follows the line `s ↦ d s` until its first jump: `X s = d s` for all `s ≤ t`
+with probability `exp (-t ν(ℝ))`
+(`TauCeti.IsLevyProcess.measure_forall_eq_drift_mul_eq_expNeg`), so `X t = d t` with at least this
+probability (`TauCeti.IsLevyProcessInLaw.expNeg_le_measure_eq_drift_mul`). In particular, a compound
+Poisson process vanishes on `[0, t]` with probability `exp (-t ν(ℝ))`
+(`TauCeti.IsLevyProcess.measure_forall_eq_zero_eq_expNeg`), and the law of `X t` has an atom at `0`
+of at least this mass (`TauCeti.IsLevyProcessInLaw.expNeg_le_measure_eq_zero`). The two bounds on
+the law of `X t` hold for every Lévy process in law, whatever its paths.
 
 The law of `X t` without its jumps comes from the joint exponential formula for `X t` and its jumps
 (`TauCeti.IsLevyProcess.integral_cexp_add_finsum_mem_jump`), which gives the characteristic function
@@ -281,14 +293,13 @@ theorem ae_forall_levyJumpMeasure_lt_top_and_eq_setIntegral_iff (hX : IsLevyProc
       T.gaussVar = 0 ∧ T.levyMeasure univ < ∞ ∧
         T.drift = ∫ x, Real.truncate 1 x ∂T.levyMeasure := by
   have := hX.isProbabilityMeasure
-  have hmin (h : T.levyMeasure univ < ∞) : ∫⁻ x, ENNReal.ofReal (min 1 |x|) ∂T.levyMeasure < ∞ :=
-    (lintegral_mono fun x ↦ ENNReal.ofReal_le_ofReal (min_le_left 1 |x|)).trans_lt
-      (by simpa using h)
   refine ⟨fun h ↦ ?_, fun ⟨hσ, hfin, hb⟩ ↦ ?_⟩
   · have hfin := hX.levyMeasure_univ_lt_top_of_ae_levyJumpMeasure_lt_top hT one_pos
       (h.mono fun ω hω ↦ (hω 1).1)
+    have : IsFiniteMeasure T.levyMeasure := ⟨hfin⟩
     -- At time `1`, the process without its jumps vanishes and has the law `N(d, σ²)`.
-    have hlaw := hX.hasLaw_sub_setIntegral_levyJumpMeasure hT (hmin hfin) 1
+    have hlaw := hX.hasLaw_sub_setIntegral_levyJumpMeasure hT
+      (T.levyMeasure.lintegral_min_abs_lt_top 1) 1
     have h0 : (fun ω ↦ X 1 ω - ∫ p in Ioc 0 1 ×ˢ univ, p.2 ∂levyJumpMeasure X ω) =ᵐ[P]
         0 := h.mono fun ω hω ↦ sub_eq_zero.2 (hω 1).2
     have hvar := hlaw.variance_gaussianReal
@@ -297,8 +308,10 @@ theorem ae_forall_levyJumpMeasure_lt_top_and_eq_setIntegral_iff (hX : IsLevyProc
     rw [integral_congr_ae h0] at hmean
     simp only [variance_zero, NNReal.coe_one, one_mul, Pi.zero_apply, integral_zero] at hvar hmean
     exact ⟨NNReal.coe_eq_zero.1 hvar.symm, hfin, by linarith⟩
-  · obtain ⟨N, hN, hXN⟩ := hX.exists_isPoissonRandomMeasure_ae_eq_levyJumpMeasure hT
-    filter_upwards [hX.ae_forall_eq_drift_add_setIntegral_levyJumpMeasure hT hσ (hmin hfin), hXN,
+  · have : IsFiniteMeasure T.levyMeasure := ⟨hfin⟩
+    obtain ⟨N, hN, hXN⟩ := hX.exists_isPoissonRandomMeasure_ae_eq_levyJumpMeasure hT
+    filter_upwards [hX.ae_forall_eq_drift_add_setIntegral_levyJumpMeasure hT hσ
+        (T.levyMeasure.lintegral_min_abs_lt_top 1), hXN,
       hN.ae_forall_integrableOn_Ioc_prod (f := fun _ ↦ (1 : ℝ)) aestronglyMeasurable_const .univ
         hfin] with ω hω hXω hNω t
     refine ⟨?_, by simpa [hb] using hω t⟩
@@ -307,6 +320,87 @@ theorem ae_forall_levyJumpMeasure_lt_top_and_eq_setIntegral_iff (hX : IsLevyProc
     rw [h, sdiff_empty, hXω]
     simpa using (integrableOn_const_iff (by simp)).1 (hNω t)
 
+/-- **Without a Gaussian part, a Lévy process follows its drift until its first jump.** Let `X` be a
+Lévy process with triplet `(b, 0, ν)` and let `d = b - ∫ x 1_{|x| ≤ 1} dν`. Then `X s = d s` for all
+`s ≤ t` with probability `exp (-t ν(ℝ))`. If `ν` is infinite, this is `0` for `t > 0` and `1` for
+`t = 0`, whatever the value of `d`. -/
+theorem measure_forall_eq_drift_mul_eq_expNeg (hX : IsLevyProcess X P)
+    (hT : HasLevyTriplet (P.map (X 1)) T) (hσ : T.gaussVar = 0) (t : ℝ≥0) :
+    P {ω | ∀ s ≤ t, X s ω = (T.drift - ∫ x, Real.truncate 1 x ∂T.levyMeasure) * s} =
+      ENNReal.expNeg (t * T.levyMeasure univ) := by
+  set d := T.drift - ∫ x, Real.truncate 1 x ∂T.levyMeasure
+  have huniv : T.levyMeasure {0}ᶜ = T.levyMeasure univ :=
+    measure_congr (eventuallyEqSet_univ.2 (compl_mem_ae_iff.2 T.measure_zero))
+  -- A path which is linear on `[0, t]` has no jump there.
+  have hsub (ω : Ω) (h : ∀ s ≤ t, X s ω = d * s) (s : ℝ≥0) (hs : s ≤ t) :
+      X s ω - leftLim (X · ω) s ∉ ({0}ᶜ : Set ℝ) := by
+    have hl : leftLim (X · ω) s = leftLim (fun u : ℝ≥0 ↦ d * u) s :=
+      leftLim_congr fun u hu ↦ h u (hu.trans hs)
+    have hd : Continuous fun u : ℝ≥0 ↦ d * u := by fun_prop
+    simp [hl, h s hs, hd.continuousWithinAt.leftLim_eq]
+  rw [← huniv, ← hX.measure_forall_sub_leftLim_notMem_eq_expNeg hT
+    (measurableSet_singleton 0).compl (by simp) t]
+  by_cases hfin : T.levyMeasure univ = ∞
+  · rcases eq_or_ne t 0 with rfl | ht
+    · refine measure_congr (eventuallyEqSet_iff.2 ?_)
+      filter_upwards [hX.ae_eval_zero] with ω h0
+      simp [h0, leftLim_eq_of_isBot isBot_zero]
+    · refine le_antisymm (measure_mono hsub) ?_
+      rw [hX.measure_forall_sub_leftLim_notMem_eq_expNeg hT (measurableSet_singleton 0).compl
+        (by simp) t, huniv, hfin, ENNReal.mul_top (by simpa using ht)]
+      simp
+  -- If `ν` is finite, then `X` is its drift plus the sum of its jumps.
+  · have : IsFiniteMeasure T.levyMeasure := ⟨lt_top_iff_ne_top.2 hfin⟩
+    refine measure_congr (eventuallyEqSet_iff.2 ?_)
+    filter_upwards [hX.ae_isCadlag,
+      hX.ae_forall_eq_drift_add_setIntegral_levyJumpMeasure hT hσ
+        (T.levyMeasure.lintegral_min_abs_lt_top 1)] with ω hc hω
+    refine ⟨hsub ω, fun h s hs ↦ ?_⟩
+    have h0 : levyJumpMeasure X ω (Ioc 0 s ×ˢ {0}ᶜ) = 0 :=
+      (hc.levyJumpMeasure_apply_eq_zero_iff (measurableSet_Ioc.prod
+        (measurableSet_singleton 0).compl) (by simp)).2 fun u hu ↦ h u (hu.1.2.trans hs) hu.2
+    rw [hω s, add_eq_left]
+    refine setIntegral_eq_zero_of_ae_eq_zero ?_
+    filter_upwards [measure_eq_zero_iff_ae_notMem.1 h0] with p hp hps
+    by_contra hne
+    exact hp ⟨hps.1, hne⟩
+
+/-- **A compound Poisson process stays at `0` until its first jump.** Let `X` be a Lévy process with
+triplet `(b, 0, ν)`, where `b = ∫ x 1_{|x| ≤ 1} dν`. Then `X` vanishes on `[0, t]` with probability
+`exp (-t ν(ℝ))`. If `ν` is infinite, this is `0` for `t > 0` and `1` for `t = 0`. -/
+theorem measure_forall_eq_zero_eq_expNeg (hX : IsLevyProcess X P)
+    (hT : HasLevyTriplet (P.map (X 1)) T) (hσ : T.gaussVar = 0)
+    (hb : T.drift = ∫ x, Real.truncate 1 x ∂T.levyMeasure) (t : ℝ≥0) :
+    P {ω | ∀ s ≤ t, X s ω = 0} = ENNReal.expNeg (t * T.levyMeasure univ) := by
+  simpa [hb] using hX.measure_forall_eq_drift_mul_eq_expNeg hT hσ t
+
 end IsLevyProcess
+
+namespace IsLevyProcessInLaw
+
+/-- **The probability that a Lévy process without Gaussian part lies on its drift.** Let `X` be a
+Lévy process in law with triplet `(b, 0, ν)` and let `d = b - ∫ x 1_{|x| ≤ 1} dν`. Then `X t = d t`
+with probability at least `exp (-t ν(ℝ))`, which is positive if `ν` is finite. Nothing is assumed of
+the paths. -/
+theorem expNeg_le_measure_eq_drift_mul (hX : IsLevyProcessInLaw X P)
+    (hT : HasLevyTriplet (P.map (X 1)) T) (hσ : T.gaussVar = 0) (t : ℝ≥0) :
+    ENNReal.expNeg (t * T.levyMeasure univ) ≤
+      P {ω | X t ω = (T.drift - ∫ x, Real.truncate 1 x ∂T.levyMeasure) * t} := by
+  -- A càdlàg modification follows its drift until its first jump.
+  obtain ⟨Y, -, hY, hYX⟩ := hX.exists_isLevyProcess_modification
+  rw [← hY.measure_forall_eq_drift_mul_eq_expNeg (by rwa [Measure.map_congr (hYX 1)]) hσ t]
+  refine measure_mono_ae ?_
+  filter_upwards [hYX t] with ω hω h using hω.symm.trans (h t le_rfl)
+
+/-- **A compound Poisson process has an atom at `0` at every time.** Let `X` be a Lévy process in
+law with triplet `(b, 0, ν)`, where `b = ∫ x 1_{|x| ≤ 1} dν`. Then `X t = 0` with probability at
+least `exp (-t ν(ℝ))`, which is positive if `ν` is finite. Nothing is assumed of the paths. -/
+theorem expNeg_le_measure_eq_zero (hX : IsLevyProcessInLaw X P)
+    (hT : HasLevyTriplet (P.map (X 1)) T) (hσ : T.gaussVar = 0)
+    (hb : T.drift = ∫ x, Real.truncate 1 x ∂T.levyMeasure) (t : ℝ≥0) :
+    ENNReal.expNeg (t * T.levyMeasure univ) ≤ P {ω | X t ω = 0} := by
+  simpa [hb] using hX.expNeg_le_measure_eq_drift_mul hT hσ t
+
+end IsLevyProcessInLaw
 
 end TauCeti

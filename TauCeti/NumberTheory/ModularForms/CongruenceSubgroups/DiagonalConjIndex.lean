@@ -16,7 +16,11 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.ConjGL
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.LevelSubgroup
 import TauCeti.NumberTheory.ModularForms.Degeneracy.ConjScale
+import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.GroupTheory.Coset.Basic
+import TauCeti.GroupTheory.GroupAction.ConjAct
+import TauCeti.GroupTheory.Index.Pointwise
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ModularGroup
 
 /-!
 # The degree of the determinant-`p` double coset at tame level
@@ -204,6 +208,52 @@ theorem relIndex_conj_diag_zmod_one (Γ : Subgroup SL(2, ℤ)) :
         (Γ.map (map (Int.castRingHom (ZMod 1)))).map toGL).relIndex
       ((Γ.map (map (Int.castRingHom (ZMod 1)))).map toGL) = 1 :=
   Subgroup.relIndex_eq_one.mpr fun x _ ↦ Subsingleton.elim x 1 ▸ Subgroup.one_mem _
+
+/-- **The tame index is invariant under conjugation by `S`.** For `p` prime to `N`, the tame index
+`[H' : H' ∩ g H' g⁻¹]` of the image `H'` of `S⁻¹ Γ S` in `GL(2, ℤ/N)` equals the tame index
+`[H : H ∩ g H g⁻¹]` of the image `H` of `Γ`, for `g = diag(p, 1)` and
+`S = [[0, -1], [1, 0]]`. Indeed `H' = s⁻¹ H s` for the reduction `s` of `S`, the first index is
+`[H : H ∩ g' H g'⁻¹]` for `g' = s g s⁻¹ = diag(1, p)`, `g' H g'⁻¹ = g⁻¹ H g` since `g' = p g⁻¹`
+with `p` a unit modulo `N`, and `H` is finite. At `N = 0` the coprimality forces `p = 1`, so
+`g = 1` and both indices are `1`. -/
+theorem relIndex_conj_diag_toConjAct_S_inv_smul {Γ : Subgroup SL(2, ℤ)} (hpN : p.Coprime N) :
+    (ConjAct.toConjAct (GeneralLinearGroup.diagonal ![ZMod.unitOfCoprime p hpN, 1]) •
+        ((ConjAct.toConjAct ModularGroup.S⁻¹ • Γ).map
+          (map (Int.castRingHom (ZMod N)))).map toGL).relIndex
+      (((ConjAct.toConjAct ModularGroup.S⁻¹ • Γ).map
+        (map (Int.castRingHom (ZMod N)))).map toGL) =
+    (ConjAct.toConjAct (GeneralLinearGroup.diagonal ![ZMod.unitOfCoprime p hpN, 1]) •
+        (Γ.map (map (Int.castRingHom (ZMod N)))).map toGL).relIndex
+      ((Γ.map (map (Int.castRingHom (ZMod N)))).map toGL) := by
+  rcases eq_or_ne N 0 with rfl | hN
+  · obtain rfl : p = 1 := Nat.coprime_zero_right p |>.mp hpN
+    have hg : GeneralLinearGroup.diagonal ![ZMod.unitOfCoprime 1 hpN, 1] = 1 := by
+      ext i j
+      fin_cases i <;> fin_cases j <;> simp [ZMod.unitOfCoprime]
+    simp only [hg, map_one, one_smul, Subgroup.relIndex_self]
+  have : NeZero N := ⟨hN⟩
+  -- the image of `Γ'` in `GL(2, ℤ/N)` is `Γ'.map (mapGL (ZMod N))`
+  have hmap (Γ' : Subgroup SL(2, ℤ)) : (Γ'.map (map
+      (Int.castRingHom (ZMod N)))).map toGL = Γ'.map (mapGL (ZMod N)) := by
+    rw [Subgroup.map_map, mapGL, algebraMap_int_eq]
+  set H := Γ.map (mapGL (ZMod N))
+  set s := mapGL (ZMod N) ModularGroup.S
+  set g := GeneralLinearGroup.diagonal ![ZMod.unitOfCoprime p hpN, 1]
+  -- the image of `S⁻¹ Γ S` is `s⁻¹ H s`
+  have hH : (ConjAct.toConjAct ModularGroup.S⁻¹ • Γ).map (mapGL (ZMod N)) =
+      ConjAct.toConjAct s⁻¹ • H := by
+    rw [Subgroup.conjAct_smul_eq_map, Subgroup.map_map_conj, map_inv (mapGL (ZMod N)),
+      ← Subgroup.conjAct_smul_eq_map]
+  -- `s g s⁻¹ = diag(1, p) = g⁻¹ (p I₂)`, and scalars are central
+  have hg : ConjAct.toConjAct g • ConjAct.toConjAct s⁻¹ • H =
+      ConjAct.toConjAct s⁻¹ • ConjAct.toConjAct g⁻¹ • H := by
+    rw [smul_smul, smul_smul, ← map_mul, ← map_mul,
+      show g * s⁻¹ = s⁻¹ * (s * g * s⁻¹) by group, mapGL_S_mul_diagonal_mul_inv,
+      eq_inv_mul_of_mul_eq (TauCeti.diagGL_fin_two_mul_swap _ 1), ← mul_assoc,
+      Subgroup.conjAct_smul_mul_right_of_mem_normalizer _ _
+        (Subgroup.center_le_normalizer _ (TauCeti.scalar_mem_center _))]
+  rw [hmap, hmap, hH, hg, Subgroup.relIndex_pointwise_smul, map_inv ConjAct.toConjAct g,
+    Subgroup.relIndex_inv_smul_eq_relIndex_smul]
 
 /-! ### The projective point of a left coset of `Γ g Γ` -/
 

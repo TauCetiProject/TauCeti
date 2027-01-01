@@ -187,28 +187,16 @@ theorem exists_chain_latticeElementaryDivisors_eq {m : ℕ} (x : Fin m → ι �
   obtain ⟨t, ht⟩ := IsDiscreteValuationRing.exists_irreducible R
   have ht₀ : algebraMap R K t ≠ 0 :=
     (map_ne_zero_iff _ (IsFractionRing.injective R K)).2 ht.ne_zero
-  obtain ⟨b, c, hbc⟩ := exists_basis_of_latticeElementaryDivisors_eq ht h
-  -- `v s` is the basis `t ^ s i • b i` of `V`, and `Λ j` is the span of `v (x 0 + ⋯ + x (j - 1))`.
-  obtain ⟨v, hv⟩ : ∃ v : (ι → ℤ) → Basis ι K V,
-      ∀ s i, v s i = algebraMap R K t ^ s i • (b i : V) :=
-    ⟨fun s ↦ (b.extendOfIsFullLattice K).unitsSMul fun i ↦ Units.mk0 _ ht₀ ^ s i,
-      fun s i ↦ by simp [Basis.unitsSMul_apply, Units.smul_def]⟩
-  let Λ (j : Fin (m + 1)) : Submodule R V := span R (Set.range (v (Fin.partialSum x j)))
-  have hΛ (j) : (Λ j).IsFullLattice K :=
-    isFullLattice_span (Set.finite_range _) (v (Fin.partialSum x j)).span_eq
-  refine ⟨Λ, hΛ, ?_, ?_, fun j ↦ ?_⟩
-  · rw [← b.span_range_extendOfIsFullLattice (K := K)]
-    refine congrArg (fun w ↦ span R (Set.range w)) (funext fun i ↦ ?_)
-    simp [hv]
-  · rw [← c.span_range_extendOfIsFullLattice (K := K)]
-    refine congrArg (fun w ↦ span R (Set.range w)) (funext fun i ↦ ?_)
-    simp [hv, hbc, Fin.partialSum_last]
-  · have hs : v (Fin.partialSum x j.succ) =
-        fun i ↦ algebraMap R K t ^ x j i • v (Fin.partialSum x j.castSucc) i := by
-      ext i
-      rw [hv, hv, smul_smul, ← zpow_add₀ ht₀, Fin.partialSum_succ, Pi.add_apply, add_comm]
-    exact latticeElementaryDivisors_eq_of_linearIndependent (L := Λ j.castSucc) (M := Λ j.succ)
-      (v (Fin.partialSum x j.castSucc)).linearIndependent rfl ht (x j) (by rw [← hs])
+  have hπ : (Units.mk0 _ ht₀ : K) = algebraMap R K t := Units.val_mk0 ht₀
+  -- In a basis `B` of `V` that puts `L` and `M` in diagonal form, the lattice `Λ j` is spanned by
+  -- `t ^ sᵢ • Bᵢ` for the partial sum `s = x 0 + ⋯ + x (j - 1)`.
+  obtain ⟨B, hL, hM⟩ := exists_eq_zpowLattice ht hπ h
+  refine ⟨fun j ↦ B.zpowLattice R (Units.mk0 _ ht₀) (Fin.partialSum x j), fun j ↦ inferInstance,
+    ?_, ?_, fun j ↦ ?_⟩
+  · simp only [Fin.partialSum_zero, hL]
+  · simp only [Fin.partialSum_last, hM]
+  · rw [latticeElementaryDivisors_eq_of_eq_zpowLattice ht hπ rfl rfl, Fin.partialSum_succ,
+      add_sub_cancel_left]
 
 /-- **Bounded chains reach every pair within the summed bound.** If the elementary divisors of
 `(L, M)` are bounded by `∑ j, μ j`, then there is a chain `L = Λ 0, Λ 1, …, Λ m = M` of full

@@ -25,7 +25,7 @@ orientation local system of `M`: a local orientation at `x` is a generator of
 `A = ModuleCat S` for a ring `S` it is a `TauCeti.LocalCoefficientSystem`.
 
 The transport is determined by compact convex sets in charts. Let `φ : M → E` be an open
-partial homeomorphism and let `K ⊆ φ.target` be compact and convex. For every `x` with
+partial homeomorphism and let `K ⊆ φ.target` be compact and convex. For every `x ∈ φ.source` with
 `φ x ∈ K`, the restriction `Hₖ(M, M ∖ φ.symm '' K) ⟶ Hₖ(M, M ∖ {x})` is an isomorphism
 (`TauCeti.isIso_localHomologyRestriction_symm_image`). The transport along a path inside
 `φ.symm '' K` is the unique map compatible with these restrictions at its two endpoints
@@ -88,7 +88,9 @@ compatibility with composition characterizes the transport
   chart, star-convex about one of its points, to that point is an isomorphism.
 * `TauCeti.exists_isCompact_subset_mem_nhds_isIso_localHomologyRestriction`: inside every
   neighbourhood of a point there is a compact neighbourhood `B` from which the restriction to each
-  of its points is an isomorphism.
+  of its points is an isomorphism;
+  `TauCeti.exists_isCompact_subset_mem_nhds_isIso_localHomologyRestriction_of_mem_source` is the
+  version for a single chart `φ` at the point.
 * `TauCeti.localHomologyTransport`: the transport of local homology along a path class.
 * `TauCeti.localHomologySystem`: the local homology groups as a functor out of the fundamental
   groupoid, with these transport maps.
@@ -174,7 +176,8 @@ theorem localHomologyPointClass_coefficient_naturality {R' : A} (ψ : R ⟶ R') 
   refine (congrArg (_ ≫ ·) h2).trans ?_
   exact (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _) h3).trans (Category.assoc _ _ _))
 
-/-- The inverse of a rank-zero chart's homology coordinate is the actual relative point class. -/
+/-- In a `T₁` space, the inverse of a rank-zero chart's homology coordinate is the actual relative
+point class. -/
 @[elementwise nosimp]
 lemma singularHomologyComplSingletonIsoOfFinrankEqZero_inv_eq_localHomologyPointClass
     {E : Type w} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -294,8 +297,8 @@ variable {M E : Type w} [TopologicalSpace M] [T1Space M] [NormedAddCommGroup E]
   [NormedSpace ℝ E] [FiniteDimensional ℝ E] (φ : OpenPartialHomeomorph M E)
   {x : M} (hx : x ∈ φ.source) {n : ℕ} (hn : Module.finrank ℝ E = n)
 
-/-- A chart of dimension `n` at `x` identifies `Hₙ(M, M ∖ {x}; R)` with `R`, including when
-`n = 0`. -/
+/-- In a `T₁` space `M`, a chart of dimension `n` at `x` identifies `Hₙ(M, M ∖ {x}; R)` with `R`,
+including when `n = 0`. -/
 def localHomologySingletonIso : localHomology R {x} n ≅ R :=
   eqToIso (congrArg (localHomology R {x}) hn.symm) ≪≫
     singularHomologyComplSingletonFinrankIso R φ hx
@@ -696,10 +699,10 @@ section ChartIso
 variable {M : Type w} [TopologicalSpace M] [T1Space M] {E : Type w} [TopologicalSpace E]
   [T1Space E] (φ : OpenPartialHomeomorph M E)
 
-/-- **The chart isomorphism through the source.** The local homology isomorphism of a chart `φ`
-at `a` (`TauCeti.singularHomologyComplSingletonIsoOfChart`) is the inverse of the excision
-isomorphism of the source of `φ`, followed by the map induced by its canonical source
-restriction `φ.sourceRestrict`. -/
+/-- **The chart isomorphism through the source.** For `T₁` spaces `M` and `E`, the local homology
+isomorphism of a chart `φ` at `a` (`TauCeti.singularHomologyComplSingletonIsoOfChart`) is the
+inverse of the excision isomorphism of the source of `φ`, followed by the map induced by its
+canonical source restriction `φ.sourceRestrict`. -/
 theorem localHomologyMap_subtypeVal_comp_singularHomologyComplSingletonIsoOfChart_hom
     {a : M} (ha : a ∈ φ.source)
     (h : φ.sourceRestrict ⁻¹' {φ a} ⊆ ContinuousMap.subtypeVal φ.source ⁻¹' {a}) (k : ℕ) :
@@ -743,8 +746,9 @@ section Chart
 
 variable {M : Type w} [TopologicalSpace M] {E : Type w} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- **Local homology is constant along a compact star-convex set in a chart.** If
-`K ⊆ φ.target` is compact and star-convex about `φ x ∈ K`, then the restriction
+/-- **Local homology is constant along a compact star-convex set in a chart.** Let `M` be a
+Hausdorff space. If
+`x ∈ φ.source` and `K ⊆ φ.target` is compact and star-convex about `φ x ∈ K`, then the restriction
 `Hₖ(M, M ∖ φ.symm '' K) ⟶ Hₖ(M, M ∖ {x})` is an isomorphism. -/
 theorem isIso_localHomologyRestriction_symm_image [T2Space M] (φ : OpenPartialHomeomorph M E)
     {K : Set E} {x : M} (hK : StarConvex ℝ (φ x) K) (hKc : IsCompact K) (hKφ : K ⊆ φ.target)
@@ -754,17 +758,16 @@ theorem isIso_localHomologyRestriction_symm_image [T2Space M] (φ : OpenPartialH
   isIso_singularHomologyMap_compl_of_chart R φ hx hK hxK hKc.isBounded
     hKc.isClosed (φ.isClosed_image_symm_of_isCompact hKc hKφ) hKφ k
 
-/-- **Every neighbourhood of a point of a manifold contains a compact neighbourhood along which
-local homology is constant.** If `M` is a Hausdorff space modelled on a finite-dimensional real
-normed space and `U` is a neighbourhood of `x ∈ M`, there is a compact neighbourhood `B ⊆ U` of
-`x`, the image under a chart of a closed ball, such that the restriction
-`Hₖ(M, M ∖ B) ⟶ Hₖ(M, M ∖ {y})` is an isomorphism for every `y ∈ B`. -/
-theorem exists_isCompact_subset_mem_nhds_isIso_localHomologyRestriction [T2Space M]
-    [ChartedSpace E M] [FiniteDimensional ℝ E] {x : M} {U : Set M} (hU : U ∈ 𝓝 x) (k : ℕ) :
+/-- **Inside a chart, every neighbourhood of a point contains a compact neighbourhood along which
+local homology is constant.** Let `M` be a Hausdorff space, `φ` a partial homeomorphism from `M` to
+a finite-dimensional real normed space with `x ∈ φ.source`, and `U` a neighbourhood of `x`. There is
+a compact neighbourhood `B ⊆ U` of `x` such that the restriction `Hₖ(M, M ∖ B) ⟶ Hₖ(M, M ∖ {y})`
+is an isomorphism for every `y ∈ B`. -/
+theorem exists_isCompact_subset_mem_nhds_isIso_localHomologyRestriction_of_mem_source [T2Space M]
+    [FiniteDimensional ℝ E] (φ : OpenPartialHomeomorph M E) {x : M} (hx : x ∈ φ.source)
+    {U : Set M} (hU : U ∈ 𝓝 x) (k : ℕ) :
     ∃ B ∈ 𝓝 x, IsCompact B ∧ B ⊆ U ∧
       ∀ y (hy : y ∈ B), IsIso (localHomologyRestriction R (singleton_subset_iff.2 hy) k) := by
-  let φ := chartAt E x
-  have hx := mem_chart_source E x
   -- A closed ball about `φ x` inside the target whose image under `φ.symm` lies in `U`.
   obtain ⟨ε, -, hKφ, hKU, hKn⟩ := φ.exists_symm_image_closedBall_subset hx hU
   have hKc : IsCompact (closedBall (φ x) ε) := isCompact_closedBall _ _
@@ -776,10 +779,22 @@ theorem exists_isCompact_subset_mem_nhds_isIso_localHomologyRestriction [T2Space
   exact isIso_localHomologyRestriction_symm_image R φ ((convex_closedBall _ _).starConvex hw'')
     hKc hKφ (φ.map_target hw') hw'' k
 
+/-- **Every neighbourhood of a point of a manifold contains a compact neighbourhood along which
+local homology is constant.** If `M` is a Hausdorff space modelled on a finite-dimensional real
+normed space and `U` is a neighbourhood of `x ∈ M`, there is a compact neighbourhood `B ⊆ U` of
+`x` such that the restriction `Hₖ(M, M ∖ B) ⟶ Hₖ(M, M ∖ {y})` is an isomorphism for every
+`y ∈ B`. -/
+theorem exists_isCompact_subset_mem_nhds_isIso_localHomologyRestriction [T2Space M]
+    [ChartedSpace E M] [FiniteDimensional ℝ E] {x : M} {U : Set M} (hU : U ∈ 𝓝 x) (k : ℕ) :
+    ∃ B ∈ 𝓝 x, IsCompact B ∧ B ⊆ U ∧
+      ∀ y (hy : y ∈ B), IsIso (localHomologyRestriction R (singleton_subset_iff.2 hy) k) :=
+  exists_isCompact_subset_mem_nhds_isIso_localHomologyRestriction_of_mem_source R (chartAt E x)
+    (mem_chart_source E x) hU k
+
 /-- **Every point of a manifold has a compact neighbourhood along which local homology is
 constant.** If `M` is a Hausdorff space modelled on a finite-dimensional real normed space, every
-`x ∈ M` has a compact neighbourhood `B`, the image under a chart of a closed ball, such that the
-restriction `Hₖ(M, M ∖ B) ⟶ Hₖ(M, M ∖ {y})` is an isomorphism for every `y ∈ B`. -/
+`x ∈ M` has a compact neighbourhood `B` such that the restriction
+`Hₖ(M, M ∖ B) ⟶ Hₖ(M, M ∖ {y})` is an isomorphism for every `y ∈ B`. -/
 theorem exists_isCompact_mem_nhds_isIso_localHomologyRestriction [T2Space M] [ChartedSpace E M]
     [FiniteDimensional ℝ E] (x : M) (k : ℕ) :
     ∃ B ∈ 𝓝 x, IsCompact B ∧
@@ -789,7 +804,8 @@ theorem exists_isCompact_mem_nhds_isIso_localHomologyRestriction [T2Space M] [Ch
       (Filter.univ_mem : univ ∈ 𝓝 x) k
   exact ⟨B, hB, hBc, hiso⟩
 
-/-- **Local homology is constant along compact convex sets of charts**, in the sense of
+/-- **Local homology of a Hausdorff space is constant along compact convex sets of charts**, in the
+sense of
 `TauCeti.IsChartConstant`. -/
 theorem isChartConstant_localHomologyFunctor [T2Space M] (k : ℕ) :
     IsChartConstant E (localHomologyFunctor R M k) :=

@@ -57,6 +57,8 @@ A morphism `f : S ⟶ T` sends geometric points of `S` to geometric points of `T
   geometric points induces an isomorphism of points, hence isomorphisms of stalks.
 * `TauCeti.AlgebraicGeometry.Scheme.GeometricPoint.ofPoint x`: the geometric point through the
   separable closure of the residue field at `x`.
+* `TauCeti.AlgebraicGeometry.Scheme.GeometricPoint.nonempty_hom_ofPoint_iff`: a geometric point
+  admits a morphism to `ofPoint x` exactly when it lies over `x`.
 * `TauCeti.AlgebraicGeometry.Scheme.GeometricPoint.ofPointAutMulEquiv x`: the automorphism group
   of `ofPoint x` is the opposite of the absolute Galois group of `κ(x)`.
 * `TauCeti.AlgebraicGeometry.Scheme.GeometricPoint.stalkAction s`: the right action of the
@@ -203,6 +205,26 @@ lemma ofPoint_hom (x : S) : (ofPoint x).hom =
 /-- The geometric point `ofPoint x` lies over `x`. -/
 lemma ofPoint_hom_apply (x : S) (y : Spec (.of (ofPoint x).Ω)) : (ofPoint x).hom y = x := by
   rw [ofPoint_hom, Scheme.Hom.comp_apply, Scheme.fromSpecResidueField_apply]
+
+/-- **Every geometric point factors through a separable closure of a residue field.** A geometric
+point `s` of `S` admits a morphism to `ofPoint x` exactly when it lies over `x`. The morphism need
+not be unique: it amounts to an embedding of `κ(x)ˢᵉᵖ` into the field of `s` over `κ(x)`. -/
+theorem nonempty_hom_ofPoint_iff {s : GeometricPoint S} {x : S} :
+    Nonempty (s ⟶ ofPoint x) ↔ s.hom default = x := by
+  constructor
+  · rintro ⟨φ⟩
+    exact (congr($(φ.w) default)).symm.trans (ofPoint_hom_apply x (φ.hom default))
+  · intro hx
+    obtain ⟨φ, hφ⟩ : ∃ φ : S.residueField x ⟶ .of s.Ω,
+        Spec.map φ ≫ S.fromSpecResidueField x = s.hom := by
+      obtain rfl := (congrArg s.hom (Subsingleton.elim (IsLocalRing.closedPoint s.Ω) _)).trans hx
+      exact ⟨_, Scheme.descResidueField_stalkClosedPointTo_fromSpecResidueField _ _ _⟩
+    algebraize [φ.hom]
+    let ψ : SeparableClosure (S.residueField x) →ₐ[S.residueField x] s.Ω := IsSepClosed.lift
+    have hψ : CommRingCat.ofHom (algebraMap (S.residueField x) (SeparableClosure _)) ≫
+        CommRingCat.ofHom ψ.toRingHom = φ := CommRingCat.hom_ext ψ.comp_algebraMap
+    exact ⟨homMk (Spec.map (CommRingCat.ofHom ψ.toRingHom)) (by
+      rw [ofPoint_hom, ← Spec.map_comp_assoc, hψ, hφ])⟩
 
 /-- A ring endomorphism `g` of `κ(x)ˢᵉᵖ` defines an endomorphism `Spec g` of the geometric point
 `ofPoint x` exactly when it fixes `κ(x)`. -/

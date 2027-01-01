@@ -116,7 +116,7 @@ theorem exists_openPartialHomeomorph_forall_sobolevGaugeTransform_mem_source
         B.ofContMDiffSection s '' (covariantDerivative (F := AdjointModule IG G)
           Θ).kuranishiThickening Q₀ (leviCivitaConnection I₀ M) := by
   have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
-  obtain ⟨φ, h0, hφ0, hφ', hφ, hφs, hφu, hφk⟩ :=
+  obtain ⟨φ, h0, hφ0, hφ', hφ, hφs, hφu, hφk, -⟩ :=
     exists_openPartialHomeomorph_preimage_harmonicOneForms hβ hΘ hcentral B hs
   obtain ⟨W, hWo, hW0, hW, hWφ⟩ := exists_isOpen_forall_sobolevGaugeTransform_mem_subset hΘ B s
     (φ.open_source.mem_nhds h0)

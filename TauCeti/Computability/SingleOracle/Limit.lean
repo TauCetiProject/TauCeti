@@ -50,8 +50,9 @@ consequences, for requirements that are not injured, are in
   and use that persists along converging answers is sound for the limit oracle.
 * `TauCeti.Oracle.Single.Code.evaln_setAnswers_eq_some_of_forall_notMem_fresh`,
   `TauCeti.Oracle.Single.Code.evaln_setAnswers_stageLimit_eq_some_of_forall_notMem_fresh`:
-  **preservation**, a stage computation below whose use nothing enters persists at a later stage
-  when nothing enters up to that stage, and against the limit set when nothing ever enters.
+  **preservation**, a stage computation against `A s` persists at a later stage `A t ⊇ A s` when
+  nothing enters below its use up to stage `t`, and against the limit set when `A s` contains all
+  earlier stages and nothing enters below its use after stage `s`.
 
 ## References
 
@@ -133,25 +134,26 @@ theorem exists_eventually_evaln_setAnswers_eq_some_of_mem_eval (hA : Monotone A)
 
 variable {s : ℕ}
 
-/-- **Preservation at later stages.** Under monotone stages, if a run against the set oracle of
-`A s` succeeds and no number below its use enters from stage `s` up to a later stage `t`, then it
+/-- **Preservation at later stages.** If `A s ⊆ A t` for `s ≤ t`, a run against the set oracle of
+`A s` succeeds, and no number below its use enters from stage `s` up to stage `t`, then it
 succeeds with the same output and use against the set oracle of `A t`. -/
-theorem evaln_setAnswers_eq_some_of_forall_notMem_fresh (hA : Monotone A)
+theorem evaln_setAnswers_eq_some_of_forall_notMem_fresh
     (h : evaln (setAnswers (A s)) k c n = some d) {t : ℕ}
-    (hst : s ≤ t) (hfresh : ∀ t', s ≤ t' → t' < t → ∀ z, z < d.use → z ∉ fresh A t') :
+    (hst : s ≤ t) (hsub : A s ⊆ A t)
+    (hfresh : ∀ t', s ≤ t' → t' < t → ∀ z, z < d.use → z ∉ fresh A t') :
     evaln (setAnswers (A t)) k c n = some d :=
   evaln_eq_some_of_eqOn h <| eqOn_setAnswers_iff.2 fun z hz =>
-    agrees_of_no_fresh_below hA hst hfresh z hz
+    mem_iff_mem_of_forall_notMem_fresh hst hsub fun t' h₁ h₂ => hfresh t' h₁ h₂ z hz
 
-/-- **Preservation in the limit.** Under monotone stages, if a run against the set oracle of `A s`
-succeeds and no number below its use enters after stage `s`, then it succeeds with the same output
-and use against the set oracle of the limit. -/
-theorem evaln_setAnswers_stageLimit_eq_some_of_forall_notMem_fresh (hA : Monotone A)
-    (h : evaln (setAnswers (A s)) k c n = some d)
+/-- **Preservation in the limit.** If every earlier stage is contained in `A s`, a run against
+the set oracle of `A s` succeeds, and no number below its use enters after stage `s`, then it
+succeeds with the same output and use against the set oracle of the limit. -/
+theorem evaln_setAnswers_stageLimit_eq_some_of_forall_notMem_fresh
+    (hA : ∀ r < s, A r ⊆ A s) (h : evaln (setAnswers (A s)) k c n = some d)
     (hfresh : ∀ t, s ≤ t → ∀ z, z < d.use → z ∉ fresh A t) :
     evaln (setAnswers (stageLimit A)) k c n = some d :=
   evaln_eq_some_of_eqOn h <| eqOn_setAnswers_iff.2 fun z hz =>
-    limit_agrees_of_no_fresh_below hA hfresh z hz
+    mem_iff_mem_stageLimit_of_forall_notMem_fresh hA fun t ht => hfresh t ht z hz
 
 end Oracle.Single.Code
 

@@ -11,12 +11,9 @@ public import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev
 import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Data.Set.Infinite
-import TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.SobolevConvergence
 import TauCeti.Geometry.Symplectic.Floer.Plane.End.Data
 import TauCeti.Geometry.Symplectic.Floer.Plane.Fredholm
-import TauCeti.Geometry.Symplectic.Floer.Plane.Rigid.Quadratic
-import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.Exhaustion
-import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Isolation.Quadratic
+import TauCeti.Geometry.Symplectic.Floer.Plane.Rigid.Family
 
 /-!
 # Rigid Floer planes are finite in number
@@ -40,7 +37,9 @@ end Hamiltonian, no bound on `J`, `K` or their derivatives is assumed outside `B
 * **Isolation.** Let `v` be a solution with `D_v` injective with closed range. Solutions `w_k` with
   the same action at the end that converge to `v` in `C¹`, locally uniformly on the plane, lose no
   energy at the end, so they converge to `v` in `W^{1,2}` and, by Morrey's estimate in `W^{1,3}`,
-  uniformly. The error of the linearization is quadratic, so `w_k = v` for large `k`.
+  uniformly. The error of the linearization is quadratic, so `w_k = v` for large `k`. This is the
+  case of a one-point space of parameters of the isolation theorem for families of data in
+  `TauCeti.Geometry.Symplectic.Floer.Plane.Rigid.Family`, where the steps are carried out.
 * **Excluding breaking.** A sequence of solutions has a subsequence converging in `C¹`, locally
   uniformly, to a solution whose action at the end is some `b ∈ [a - E, a]`, where `E` bounds the
   energy and `a` is the action of the sequence. This `b` is the action of a `1`-periodic orbit of
@@ -135,36 +134,17 @@ theorem eventually_eq_of_mem_floerPlanes_of_injective
     (hw : ∀ k, w k ∈ ω.floerPlanes K J H B E a) (hwv : TendstoLocallyUniformly w v l)
     (hdwv : TendstoLocallyUniformly (fun k ↦ fderiv ℝ (w k)) (fderiv ℝ v) l) :
     ∀ᶠ k in l, w k = v := by
-  have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
-  have hs {f : ℝ × ℝ → V} (hf : f ∈ ω.floerPlanes K J H B E a) : ContDiff ℝ 2 f :=
-    (contDiff_of_mem_floerPlanes (hKs.of_le (by simp)) (hKt.of_le (by simp)) hJ hf).of_le
-      (hle (n := 2))
-  have hsob (p : ℝ≥0∞) [Fact (1 ≤ p)] (hpt : p ≠ ∞) :=
-    eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_of_mem_floerPlanes hKH hH hB hJet hJeq
-      hL hnd hKs hKt hJ hv hw hwv hdwv p hpt
-  -- Convergence in `W^{1,3}` is uniform convergence, by Morrey's estimate.
-  have : Fact ((1 : ℝ≥0∞) ≤ ((3 : ℝ≥0) : ℝ≥0∞)) := ⟨by norm_num⟩
-  have hunif : TendstoUniformlyOn w v l univ :=
-    hasBoundedGeometry_cylindricalWeight.tendstoUniformlyOn_of_tendsto_eLpNorm_orthonormalJet_sub
-      (p := 3) (by norm_num)
-      (.of_forall fun k ↦ (((hs (hw k)).sub (hs hv)).of_le one_le_two).contDiffOn)
-      (hsob ((3 : ℝ≥0) : ℝ≥0∞) ENNReal.coe_ne_top).2
-  -- The error of the linearization at `v` is quadratic, uniformly on the plane.
-  obtain ⟨C, hC⟩ := exists_forall_norm_inv_sqrt_cylindricalWeight_smul_fderiv_le_of_mem_floerPlanes
-    hKH hH hB hJet hJeq hL hnd hKs hKt hJ hv
-  obtain ⟨δ, hδ, A, hA⟩ := exists_pos_forall_mem_floerPlanes_norm_floerLinearization_le hKH hH hB
-    hJeq (hKs.of_le (hle (n := 3))) (hKt.of_le (hle (n := 3))) (hJ.of_le (hle (n := 2))) hv hC
-  refine (eventually_eqOn_of_injective_floerConformalSobolevOperator isWeight_cylindricalWeight
-    (fun _ hξ ↦ toLp_orthonormalJet_mem_W1p ENNReal.ofNat_ne_top (contDiffOn_univ.1 hξ))
-    (hs hv).contDiffOn
-    (memLp_floerConformalJetCoeff_of_mem_floerPlanes hKH hH hB hJet hJeq hL hnd
-      (hKs.of_le (hle (n := 4))) (hKt.of_le (hle (n := 4))) (hJ.of_le (hle (n := 3))) hv)
-    hinj hclosed (fun k ↦ (hs (hw k)).contDiffOn) hunif (hsob 2 ENNReal.ofNat_ne_top).1 (A := A)
-    ?_).mono fun k hk ↦ (eqOn_univ _ _).1 hk
-  filter_upwards [Metric.tendstoUniformlyOn_iff.1 hunif δ hδ] with k hk z hz
-  refine hA E a (w k) (hw k) z ?_
-  rw [Pi.sub_apply, ← dist_eq_norm, dist_comm]
-  exact (hk z hz).le
+  -- This is the isolation of `((), v)` for the constant family of data over a point.
+  refine (eventually_eq_and_eq_of_injective_floerPlaneExtendedOperator (P := Unit)
+    (K := fun _ ↦ K) (J := fun _ ↦ J) isOpen_univ (fun _ _ ↦ hKH) hH hB hJet (fun _ _ ↦ hJeq) hL hnd
+    (hKs.contDiffOn.comp_prodMap_snd univ) (hKt.contDiffOn.comp_prodMap_snd univ)
+    (hJ.contDiffOn.comp_prodMap_snd univ) (mem_univ ()) hv ?_ ?_
+    (fun _ ↦ mem_univ _) tendsto_const_nhds hw hwv hdwv).mono fun _ h ↦ h.2
+  · rw [floerPlaneExtendedOperator_def, floerConformalSobolevExtendedOperator_def]
+    exact ω.injective_coprod_floerParameterOperator_const _ _ _ v () hinj
+  · rw [floerPlaneExtendedOperator_def, floerConformalSobolevExtendedOperator_def,
+      range_coprod_floerParameterOperator_const]
+    exact hclosed
 
 /-! ### Finiteness -/
 
@@ -402,16 +382,15 @@ theorem finite_floerPlanes_perturbation_negative (hH : Periodic H 1)
   have hrev {y : ℝ → V} := ω.hasDerivAt_comp_neg_of_hasDerivAt_hamiltonianVectorField_reverse
     (H := H) (x := y)
   refine finite_floerPlanes_perturbation_positive (T₀ := T₀) (Je := fun t ↦ Je (-t)) hH'
-    hHs.uncurry_neg_comp_neg hB (fun ζ hζ ↦ ?_) hL'
+    hHs.uncurry_neg_comp_neg hB
+    (fun _ hζ ↦ apply_realChart_positive_cylindricalEndLift_eq_of_negative hJeq hζ) hL'
     (ω.forall_isNondegenerateFixedPt_timeDependentHamiltonianFlow_reverse hL hL'
       (hHs.of_le (hle (n := 2))) hH hnd) hJ hJc hsurj hindex fun y hyper hy hyB hA ↦ ?_
-  · -- The end lift of the negative plane is that of the positive plane after `ζ ↦ -ζ`.
-    exact apply_realChart_positive_cylindricalEndLift_eq_of_negative hJeq hζ
-  · -- Reversing time negates the action.
-    have h := ω.hamiltonianAction_comp_neg hH hyper.comp_neg
-    simp only [neg_neg] at h
-    rw [h] at hA
-    exact hgap (fun t ↦ y (-t)) hyper.comp_neg (hrev hy) (fun t ↦ hyB (-t))
-      ⟨by linarith [hA.2], by linarith [hA.1]⟩
+  -- Reversing time negates the action.
+  have h := ω.hamiltonianAction_comp_neg hH hyper.comp_neg
+  simp only [neg_neg] at h
+  rw [h] at hA
+  exact hgap (fun t ↦ y (-t)) hyper.comp_neg (hrev hy) (fun t ↦ hyB (-t))
+    ⟨by linarith [hA.2], by linarith [hA.1]⟩
 
 end TauCeti.SymplecticForm

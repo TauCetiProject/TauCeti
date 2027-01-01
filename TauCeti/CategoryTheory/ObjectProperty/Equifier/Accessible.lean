@@ -10,9 +10,10 @@ public import TauCeti.CategoryTheory.ObjectProperty.CardinalInd
 public import TauCeti.CategoryTheory.ObjectProperty.Equifier.Basic
 
 import Mathlib.CategoryTheory.Presentable.Directed
-import Mathlib.CategoryTheory.Presentable.Retracts
-import Mathlib.CategoryTheory.Presentable.Uniformization
+import Mathlib.CategoryTheory.Presentable.SharplyLT.Lemmas
 import TauCeti.CategoryTheory.Presentable.IsCardinalFiltered
+import TauCeti.CategoryTheory.Presentable.Uniformization
+import TauCeti.SetTheory.Cardinal.HasCardinalLT
 
 /-!
 # Equifiers of accessible functors are accessible
@@ -42,8 +43,8 @@ For the factorization, the target `X` is written as a colimit of `κ`-presentabl
 at `a` become equal. A monotone map from `lam` to the index set that passes such an index at every
 step gives a chain, and the colimit of this chain is the intermediate object. The passage to a
 partially ordered set replaces the inductive construction of a functor on `lam` in the source by
-that of a monotone map. The step from `κ`-accessible to accessible is the same as for inserters in
-`TauCeti/CategoryTheory/Inserter/Accessible/Limits.lean`.
+that of a monotone map. The step from `κ`-accessible to accessible is, as for inserters, the choice
+of cardinals in `CategoryTheory.IsCardinalAccessibleCategory.exists_lt_uniformization_of_small`.
 
 ## References
 
@@ -171,11 +172,9 @@ theorem cardinalInd_jointEquifier_inf_isCardinalPresentable (hι : HasCardinalLT
     [∀ i, (F i).PreservesCardinalPresentable κ]
     [HasColimitsOfShape lam.ord.ToType K] [∀ i, PreservesColimitsOfShape lam.ord.ToType (F i)] :
     (jointEquifier φ ψ ⊓ isCardinalPresentable K κ).cardinalInd κ = jointEquifier φ ψ := by
-  have hlam : HasCardinalLT lam.ord.ToType κ := by
-    rw [hasCardinalLT_iff_cardinal_mk_lt, Cardinal.mk_toType, Cardinal.card_ord]
-    exact hlamκ
-  have : Nonempty lam.ord.ToType := Cardinal.nonempty_ord_toType
-    (ne_of_gt (Cardinal.aleph0_pos.trans_le hlam₀))
+  have hlam := Cardinal.hasCardinalLT_ord_toType_iff.2 hlamκ
+  have : Nonempty lam.ord.ToType :=
+    Cardinal.nonempty_ord_toType (Cardinal.aleph0_pos.trans_le hlam₀).ne'
   have : NoMaxOrder lam.ord.ToType := Cardinal.noMaxOrder hlam₀
   exact le_antisymm (ObjectProperty.cardinalInd_le_iff.2 inf_le_left) fun X hX ↦
     (ObjectProperty.cardinalInd_iff_exists inf_le_right).2 fun g _ ↦
@@ -225,28 +224,16 @@ instance isAccessibleCategory_jointEquifier [Small.{w} ι]
     IsAccessibleCategory.{w} (jointEquifier φ ψ).FullSubcategory := by
   have (j : ι ⊕ ι) : (Sum.elim F G j).IsAccessible.{w} := by
     cases j <;> dsimp <;> infer_instance
-  obtain ⟨κ₀, _, _, _, h₁, h₂⟩ :=
-    IsCardinalAccessibleCategory.uniformization_of_small (Sum.elim F G)
-  have (i : ι) : (F i).IsCardinalAccessible κ₀ := h₁ (.inl i)
-  have (i : ι) : (G i).IsCardinalAccessible κ₀ := h₁ (.inr i)
-  have (i : ι) : (F i).PreservesCardinalPresentable κ₀ := h₂ (.inl i)
-  have : HasColimitsOfShape κ₀.ord.ToType K :=
-    HasCardinalFilteredColimits.hasColimitsOfShape K κ₀ κ₀.ord.ToType
-  have (i : ι) : PreservesColimitsOfShape κ₀.ord.ToType (F i) :=
-    (F i).preservesColimitsOfShape_of_isCardinalAccessible κ₀ κ₀.ord.ToType
-  -- `κ` is sharply larger than `κ₀` and larger than the number of pairs.
-  obtain ⟨κ₁, _, hκ₁⟩ := HasCardinalLT.exists_regular_cardinal.{w} ι
-  have : Fact κ₁.IsRegular := ⟨‹_›⟩
-  obtain ⟨κ, _, hκ₀κ, hκ₁κ⟩ := Cardinal.SharplyLT.exists_of_pair κ₀ κ₁
-  have : IsCardinalAccessibleCategory K κ := hκ₀κ.isCardinalAccessibleCategory K
-  have (i : ι) : (F i).IsCardinalAccessible κ := Functor.isCardinalAccessible_of_le (F i) hκ₀κ.le
-  have (i : ι) : (G i).IsCardinalAccessible κ := Functor.isCardinalAccessible_of_le (G i) hκ₀κ.le
-  have (i : ι) : (F i).PreservesCardinalPresentable κ :=
-    IsCardinalAccessibleCategory.uniformization_aux (F i) hκ₀κ fun X hX ↦
-      isCardinalPresentable_monotone _ hκ₀κ.le _
-        (Functor.le_inverseImage_isCardinalPresentable (F i) κ₀ X hX)
+  -- `κ` is larger than the number of pairs.
+  obtain ⟨μ, _, hμ⟩ := HasCardinalLT.exists_regular_cardinal.{w} ι
+  obtain ⟨κ₀, κ, _, _, hκ₀κ, hμκ, _, _, _, h₁, h₂, h₃⟩ :=
+    IsCardinalAccessibleCategory.exists_lt_uniformization_of_small (Sum.elim F G) μ
+  have (i : ι) : PreservesColimitsOfShape κ₀.ord.ToType (F i) := h₁ (.inl i)
+  have (i : ι) : (F i).IsCardinalAccessible κ := h₂ (.inl i)
+  have (i : ι) : (G i).IsCardinalAccessible κ := h₂ (.inr i)
+  have (i : ι) : (F i).PreservesCardinalPresentable κ := h₃ (.inl i)
   exact ⟨κ, inferInstance, isCardinalAccessibleCategory_jointEquifier φ ψ κ κ₀
-    (hκ₁.of_le hκ₁κ.le) (Cardinal.IsRegular.aleph0_le (Fact.out : κ₀.IsRegular)) hκ₀κ.lt⟩
+    (hμ.of_le hμκ.le) (Cardinal.IsRegular.aleph0_le (Fact.out : κ₀.IsRegular)) hκ₀κ⟩
 
 /-- If `K` has `κ₀`-filtered colimits for some regular cardinal `κ₀` and the functors `F i` of a
 small family are accessible, then the inclusion into `K` of the joint equifier of
@@ -303,15 +290,25 @@ variable (κ lam : Cardinal.{w}) [Fact κ.IsRegular] [IsCardinalAccessibleCatego
 /-- Let `K` be `κ`-accessible, let `φ, ψ : F ⟶ G` be natural transformations between
 `κ`-accessible functors and let `F` preserve `κ`-presentable objects. Suppose that for some infinite
 cardinal `lam < κ` the category `K` has and `F` preserves colimits of `lam`-indexed chains. Then the
-equifier of `φ` and `ψ` is `κ`-accessible. -/
+objects of the equifier are exactly the `κ`-filtered colimits in `K` of objects of the equifier that
+are `κ`-presentable in `K`. -/
+theorem cardinalInd_equifier_inf_isCardinalPresentable (hlam₀ : Cardinal.aleph0 ≤ lam)
+    (hlamκ : lam < κ) :
+    (equifier φ ψ ⊓ isCardinalPresentable K κ).cardinalInd κ = equifier φ ψ := by
+  rw [← jointEquifier_const (ι := Unit) φ ψ]
+  exact cardinalInd_jointEquifier_inf_isCardinalPresentable _ _ κ lam
+    (hasCardinalLT_of_finite _ _ (Cardinal.IsRegular.aleph0_le Fact.out)) hlam₀ hlamκ
+
+/-- Under the hypotheses of `cardinalInd_equifier_inf_isCardinalPresentable`, the equifier of `φ`
+and `ψ` is `κ`-accessible. -/
 theorem isCardinalAccessibleCategory_equifier (hlam₀ : Cardinal.aleph0 ≤ lam) (hlamκ : lam < κ) :
     IsCardinalAccessibleCategory (equifier φ ψ).FullSubcategory κ := by
   rw [← jointEquifier_const (ι := Unit) φ ψ]
   exact isCardinalAccessibleCategory_jointEquifier _ _ κ lam
     (hasCardinalLT_of_finite _ _ (Cardinal.IsRegular.aleph0_le Fact.out)) hlam₀ hlamκ
 
-/-- Under the hypotheses of `isCardinalAccessibleCategory_equifier`, an object of the equifier is
-`κ`-presentable exactly when it is `κ`-presentable in `K`. -/
+/-- Under the hypotheses of `cardinalInd_equifier_inf_isCardinalPresentable`, an object of the
+equifier is `κ`-presentable exactly when it is `κ`-presentable in `K`. -/
 theorem isCardinalPresentable_equifier_iff (hlam₀ : Cardinal.aleph0 ≤ lam) (hlamκ : lam < κ)
     (X : (equifier φ ψ).FullSubcategory) :
     IsCardinalPresentable X κ ↔ IsCardinalPresentable X.obj κ := by
@@ -321,8 +318,8 @@ theorem isCardinalPresentable_equifier_iff (hlam₀ : Cardinal.aleph0 ≤ lam) (
   exact isCardinalPresentable_jointEquifier_iff _ _ κ lam
     (hasCardinalLT_of_finite _ _ (Cardinal.IsRegular.aleph0_le Fact.out)) hlam₀ hlamκ
 
-/-- Under the hypotheses of `isCardinalAccessibleCategory_equifier`, the inclusion of the equifier
-preserves `κ`-presentable objects. -/
+/-- Under the hypotheses of `cardinalInd_equifier_inf_isCardinalPresentable`, the inclusion of
+the equifier preserves `κ`-presentable objects. -/
 theorem preservesCardinalPresentable_ι_equifier (hlam₀ : Cardinal.aleph0 ≤ lam) (hlamκ : lam < κ) :
     (equifier φ ψ).ι.PreservesCardinalPresentable κ where
   le_inverseImage_isCardinalPresentable X hX :=

@@ -25,7 +25,7 @@ No vector-valued reconstruction, dimension, surjectivity or cokernel result is a
 
 public noncomputable section
 
-open UpperHalfPlane TauCeti.UpperHalfPlane
+open UpperHalfPlane TauCeti.UpperHalfPlane Filter Topology
 open scoped MatrixGroups
 
 namespace TauCeti
@@ -69,6 +69,18 @@ theorem weakFormPrincipalMap_eq_principalPart (Γ : Subgroup SL(2, ℤ))
   ext n
   rw [weakFormPrincipalMap_apply, principalPart_apply]
 
+/-- The principal part of a constant is that constant, in degree `0`. -/
+@[simp]
+theorem weakFormPrincipalMap_const (Γ : Subgroup SL(2, ℤ)) (c : ℂ) :
+    weakFormPrincipalMap Γ 0 ⟨fun _ ↦ c, (mem_weakFormCarrier_iff _ _ _).mpr (isWeakForm_const c)⟩ =
+      Finsupp.single 0 c := by
+  ext n
+  rw [weakFormPrincipalMap_apply, laurentQExpansion_const, HahnSeries.C_apply]
+  rcases n with _ | n
+  · simp
+  · rw [HahnSeries.coeff_single_of_ne (by omega)]
+    simp
+
 /-- The actual kernel consists of analytic cusp germs with zero constant value. -/
 theorem mem_weakFormPrincipalMap_ker_iff (Γ : Subgroup SL(2, ℤ))
     (k : ℤ) (f : weakFormCarrier Γ k) :
@@ -76,6 +88,25 @@ theorem mem_weakFormPrincipalMap_ker_iff (Γ : Subgroup SL(2, ℤ))
       AnalyticAt ℂ (cuspFunction Γ.strictLevel f) 0 ∧ cuspFunction Γ.strictLevel f 0 = 0 :=
   mem_principalMap_ker_iff_analytic_zero Γ.strictLevel (weakFormCarrier Γ k)
     (weakFormCarrier_meromorphic Γ k) f
+
+/-- A weak form in the kernel of the principal map tends to `0` at `i∞` when its strict level
+is nonzero. -/
+theorem tendsto_zero_of_mem_weakFormPrincipalMap_ker {Γ : Subgroup SL(2, ℤ)}
+    [NeZero Γ.strictLevel]
+    {k : ℤ} {f : weakFormCarrier Γ k}
+    (hker : f ∈ (weakFormPrincipalMap Γ k).ker) :
+    Tendsto (f : ℍ → ℂ) atImInfty (𝓝 0) := by
+  have hf : IsWeakForm Γ k f := (mem_weakFormCarrier_iff _ _ _).mp f.property
+  rw [mem_weakFormPrincipalMap_ker_iff] at hker
+  obtain ⟨han, h0⟩ := hker
+  have hm : MeromorphicAt (cuspFunction Γ.strictLevel (f : ℍ → ℂ)) 0 := han.meromorphicAt
+  have hord : 0 ≤ (laurentQExpansion Γ.strictLevel (f : ℍ → ℂ)).orderTop :=
+    (analyticAt_cuspFunction_iff_orderTop_laurentQExpansion_nonneg hm).mp han
+  have hper := hf.periodic_of_strictLevel_dvd (dvd_refl Γ.strictLevel)
+  have h := tendsto_laurentQExpansion_coeff_zero
+    (by exact_mod_cast Nat.pos_of_ne_zero (NeZero.ne Γ.strictLevel)) hper hm hord
+  rw [laurentQExpansion_coeff_zero_of_analyticAt han, h0] at h
+  exact h
 
 /-- An attained fibre is a translate of the identified analytic zero-cusp kernel. -/
 theorem weakFormPrincipalMap_fiber (Γ : Subgroup SL(2, ℤ))
