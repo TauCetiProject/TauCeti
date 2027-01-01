@@ -105,7 +105,9 @@ noncomputable def gammaZeroToSubgroupLocus (f : Y ⟶ X) (c : (gammaZero B N).ob
     Y.base ⟶ (torsionSubgroupLocus N X).left :=
   (((X.curve.torsion N).X.grassmannianHopfIdealLocusHomEquiv N f.base).symm
     ⟨(gammaZeroEquiv Y c).val.comap (EllipticCurveGeom.torsionPullbackι f.isPullback N),
-      EllipticCurveGeom.comap_torsionPullbackι_of_finrank f.isPullback f.zero_total
+      EllipticCurveGeom.exists_grpObj_isMonHom_comap_torsionPullbackι f.isPullback f.zero_total
+        (gammaZeroEquiv Y c).property.exists_grpObj_isMonHom,
+      EllipticCurveGeom.finiteLocallyFree_comap_torsionPullbackι f.isPullback f.zero_total
         (gammaZeroEquiv Y c).property.exists_grpObj_isMonHom (gammaZeroEquiv Y c).property.isFinite
         (gammaZeroEquiv Y c).property.flat (gammaZeroEquiv Y c).property.finrank_eq⟩).val
 
@@ -146,12 +148,14 @@ theorem comap_ker_grassmannianHopfIdealLocusFamilyToGrp_left_gammaZeroToSubgroup
 theorem gammaZeroToSubgroupLocus_injective (f : Y ⟶ X) :
     Function.Injective (gammaZeroToSubgroupLocus (N := N) f) := by
   intro c c' h
-  have h' := ((X.curve.torsion N).X.grassmannianHopfIdealLocusHomEquiv N f.base).symm.injective
-    (Subtype.ext h)
+  -- both cyclic subgroups are the pull-back of the universal subgroup along the same point
+  have h' := ((gammaZeroToSubgroupLocus_eq_iff f c _ (gammaZeroToSubgroupLocus_hom f c')).mp
+    h).symm.trans
+      (comap_ker_grassmannianHopfIdealLocusFamilyToGrp_left_gammaZeroToSubgroupLocus f c')
   exact (gammaZeroEquiv Y).injective <| Subtype.ext <|
     (EllipticCurveGeom.comap_torsionPullbackι_inj f.isPullback f.zero_total
       (gammaZeroEquiv Y c).property.ker_torsionι_le
-      (gammaZeroEquiv Y c').property.ker_torsionι_le).mp (congrArg Subtype.val h')
+      (gammaZeroEquiv Y c').property.ker_torsionι_le).mp h'
 
 /-- **The classifying point is natural.** For arrows `h : Z ⟶ Y` and `f : Y ⟶ X` of `Ell/B`, the
 point classifying the pull-back along `h` of a cyclic subgroup `c` on `Y` is the point classifying
@@ -166,18 +170,14 @@ theorem gammaZeroToSubgroupLocus_comp {Z : EllObj B} (h : Z ⟶ Y) (f : Y ⟶ X)
       (h ≫ f).isPullback rfl rfl,
     Scheme.IdealSheafData.comap_comp,
     ← comap_ker_grassmannianHopfIdealLocusFamilyToGrp_left_gammaZeroToSubgroupLocus f c]
-  -- `E[N]` occurs in the goal as the underlying object of the group object `Grp.mk E[N]`;
-  -- `dsimp only` reduces it to `E[N]`, so that the two morphisms of pullbacks can be compared
-  dsimp only
-  have hm := pullback.map_comp (f := (X.curve.torsion N).X.hom) (g := (h ≫ f).base)
-    (f' := (X.curve.torsion N).X.hom) (g' := f.base) (f'' := (X.curve.torsion N).X.hom)
-    (g'' := ((X.curve.torsion N).X.grassmannianHopfIdealLocus N).subschemeι ≫
-      Scheme.Modules.grassmannianToBase _ N)
-    (𝟙 _) (𝟙 _) h.base (gammaZeroToSubgroupLocus f c) (𝟙 _) (𝟙 _) (by simp) (by simp) (by simp)
-    ((Category.comp_id _).trans (gammaZeroToSubgroupLocus_hom f c).symm)
-  simp only [Category.comp_id] at hm
-  rw [← hm]
-  exact Scheme.IdealSheafData.comap_comp _ _ _
+  -- this is the naturality of the points of the Hopf-ideal locus, stated over `h.base ≫ f.base`,
+  -- which is `(h ≫ f).base` by definition (`EllObj.comp_base`); as it occurs in the type of the
+  -- ideal sheaves, the two are identified by `exact` rather than rewritten
+  have h' := Over.grassmannianHopfIdealLocusHomEquiv_comp_coe (G := (X.curve.torsion N).X) (k := N)
+    f.base h.base ⟨gammaZeroToSubgroupLocus f c, gammaZeroToSubgroupLocus_hom f c⟩
+  rw [Over.grassmannianHopfIdealLocusHomEquiv_apply_coe,
+    Over.grassmannianHopfIdealLocusHomEquiv_apply_coe] at h'
+  exact h'
 
 end Point
 
