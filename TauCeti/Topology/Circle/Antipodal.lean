@@ -20,6 +20,10 @@ the half-turn difference, centered at half of the lift's full-turn increment, is
 The intermediate value theorem gives a zero, which would yield equal images at an antipodal
 pair if the degree were even.
 
+The planar obstruction is motivated by [Epstein's observation][epstein] about reversing the
+orientation of a disc-bounding simple closed curve by isotopy. A continuous family of
+planar circle embeddings satisfies the antipodal separation hypothesis.
+
 For a continuous family of planar circle maps, the directions of the antipodal chords form
 a homotopy as long as the chords never vanish. Each direction map is odd under the antipodal
 map. Reversal by inversion would negate the direction map's degree, which is both odd and
@@ -34,10 +38,14 @@ constant throughout the homotopy.
 
 ## References
 
+D. B. A. Epstein, *Curves on 2-manifolds and isotopies*, Acta Math. 115 (1966), 83–107.
+[Remark 1 following Theorem 2.1, p. 86][epstein].
+
 The degree comparison uses the composition and conjugation formulas in the PaperLib
 contributors' circle-degree development. [Public adaptation][map-degree] ·
 [Apache License 2.0][paperlib-license].
 
+[epstein]: https://archive.ymsc.tsinghua.edu.cn/pacm_download/117/6005-11511_2006_Article_BF02392203.pdf#page=4
 [map-degree]: https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LowDimensionalTopology/External/PaperLib/Topology/Circle/MapDegree.lean#L591-L673
 [paperlib-license]: https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LowDimensionalTopology/External/PaperLib/LICENSE
 -/
