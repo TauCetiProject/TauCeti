@@ -5,10 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.Galois.Basic
+public import Mathlib.RingTheory.Smooth.Basic
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.BaseChange
 
+import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Finiteness
 import TauCeti.Algebra.Bialgebra.FaithfullyFlat
 import TauCeti.Algebra.TensorProduct.MapLinear
+import TauCeti.RingTheory.Smooth.SeparablePoint
 
 /-!
 # Affine torsors as comodule algebras
@@ -27,6 +31,10 @@ statement let `f : A → A'` be the algebra map of the morphism. The base change
 Galois map of `A` is the composite of the base change `A' ⊗[B] A → A' ⊗[B] A'` of `f` and the Galois
 map of `A'`. So the base change of `f` along the faithfully flat map `B → A'` is bijective.
 
+A torsor under a smooth affine group is smooth over its base
+(`TauCeti.ComoduleAlgebra.smooth_of_bijective_galoisMap`). Over a field it therefore has a point
+with values in a finite Galois extension.
+
 ## Main definitions
 
 * `TauCeti.ComoduleAlgebra.IsTorsor R H B A`: the comodule algebra `A` is a torsor over `B`.
@@ -40,12 +48,15 @@ map of `A'`. So the base change of `f` along the faithfully flat map `B → A'` 
   is bijective.
 * `TauCeti.ComoduleAlgebra.IsTorsor.bijective_algebraMap_of_trivial`: a torsor under the trivial
   group is trivial.
+* `TauCeti.ComoduleAlgebra.IsTorsor.exists_isGalois_nonempty_algHom`: a torsor over a field has a
+  point with values in a finite Galois extension if `H` is smooth over `R`.
 
 ## References
 
 * S. Montgomery, *Hopf Algebras and Their Actions on Rings*, CBMS Regional Conference Series in
   Mathematics 82, AMS, 1993, §8.1 and §8.5.
 * M. Demazure and P. Gabriel, *Groupes algébriques* I, North-Holland, 1970, Chapitre III, §4.
+* J. S. Milne, *Étale Cohomology*, Princeton Mathematical Series 33, 1980, Chapter III, §4.
 -/
 
 public section
@@ -123,6 +134,21 @@ theorem bijective_algebraMap_of_trivial {R B A : Type*} [CommSemiring R] [CommRi
   have ha : a ∈ coinvariants R R A := mem_coinvariants.2 <|
     Comodule.fixedSubcomodule_eq_top_iff.1 (Comodule.fixedSubcomodule_self_eq_top R A) a
   rwa [coinvariants_eq_range hA.algebraMap_mem hA.bijective_galoisMap.injective] at ha
+
+/-- **A torsor under a smooth affine group over a field has a point over a finite Galois
+extension.** On coordinate rings: if the comodule algebra `A` over the smooth bialgebra `H` is a
+torsor over the field `F`, then there are a finite Galois extension `L` of `F` and an `F`-algebra
+map `A → L`. In particular the torsor has a point over a finite separable extension of `F`. -/
+theorem exists_isGalois_nonempty_algHom.{w} {R H F : Type*} {A : Type w} [CommRing R] [CommRing H]
+    [Bialgebra R H] [Algebra.Smooth R H] [Field F] [Algebra R F] [CommRing A]
+    [Algebra R A] [ComoduleAlgebra R H A] [Algebra F A] [IsScalarTower R F A]
+    (hA : IsTorsor R H F A) :
+    ∃ (L : Type w) (_ : Field L) (_ : Algebra F L),
+      FiniteDimensional F L ∧ IsGalois F L ∧ Nonempty (A →ₐ[F] L) := by
+  have := hA.faithfullyFlat
+  have := smooth_of_bijective_galoisMap hA.algebraMap_mem hA.bijective_galoisMap
+  have : Nontrivial A := (FaithfulSMul.algebraMap_injective F A).nontrivial
+  exact Algebra.Smooth.exists_isGalois_nonempty_algHom F A
 
 end IsTorsor
 
