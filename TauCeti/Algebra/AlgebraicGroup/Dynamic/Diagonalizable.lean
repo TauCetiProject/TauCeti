@@ -14,6 +14,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Weights
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Map
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BaseChange.Ideals
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Basic
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Character
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Limit
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Cocharacter
@@ -140,16 +141,6 @@ theorem mem_range_mapDomain_sup_unipotent_cocharacter_iff {A : Type*} [CommRing 
         (Cocharacter.levi_le_parabolic (π.mapDomain_mem_levi_cocharacter ψ t)) hu
   · rintro ⟨t, u, hu, rfl⟩
     exact Subgroup.mul_mem_sup ⟨t, rfl⟩ hu
-
-open AdditiveGroup Cocharacter LaurentPolynomial in
-/-- The constant Laurent point of the point `x(a)` of a subgroup `𝔾ₐ` is `x(a)`, where `a` is viewed
-as a constant Laurent polynomial. -/
-private theorem constPoint_mapDomain_gaPointsMulEquiv_symm {R H A : Type*} [CommRing R] [CommRing H]
-    [HopfAlgebra R H] [CommRing A] [Algebra R A] (x : H →ₐc[R] SymmetricAlgebra R R) (a : A) :
-    constPoint A (x.mapDomain (gaPointsMulEquiv.symm (.ofAdd a))) =
-      x.mapDomain (gaPointsMulEquiv.symm (.ofAdd (C a))) := by
-  rw [constPoint_apply, ← AlgHom.mapValue_apply, mapValue_mapDomain_gaPointsMulEquiv_symm,
-    IsScalarTower.coe_toAlgHom', ← LaurentPolynomial.C_eq_algebraMap]
 
 open AdditiveGroup Cocharacter LaurentPolynomial in
 /-- **Conjugation of a subgroup `𝔾ₐ` by a cocharacter.** Let `D(X)` act on `x : 𝔾ₐ → G` through the

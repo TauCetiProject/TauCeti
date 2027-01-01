@@ -305,6 +305,13 @@ theorem borelOfBase_def : T.borelOfBase b =
     parabolicDefiningHopfIdeal (T.coordinateMap.hom.cocharacter (P.twoWeylCocharacter b)) :=
   (rfl)
 
+/-- The points of the closed subgroup of a base are the dynamic parabolic subgroup of `2ρ^∨`. -/
+@[simp]
+theorem quotientPointsSubgroup_borelOfBase {A : Type*} [CommRing A] [Algebra R A] :
+    CommHopfAlgCat.quotientPointsSubgroup H (T.borelOfBase b) (.of R A) =
+      parabolic A (T.coordinateMap.hom.cocharacter (P.twoWeylCocharacter b)) := by
+  rw [borelOfBase_def, quotientPointsSubgroup_parabolicDefiningHopfIdeal]
+
 /-- The closed subgroup of a base contains the torus. -/
 theorem borelOfBase_le_definingIdeal : T.borelOfBase b ≤ T.definingIdeal :=
   (parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal _).trans

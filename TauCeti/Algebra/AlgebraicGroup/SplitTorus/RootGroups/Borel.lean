@@ -241,16 +241,15 @@ theorem isBorelOver_borelOfBase
 
 /-- **The root groups in the closed subgroup of a base.** The point `x_i(a)` lies in it exactly when
 `α_i` is positive for the base or `a = 0`. -/
--- Rewrite first: plain `simp` unfolds the membership before this lemma can apply.
+-- Rewrite first: plain `simp` rewrites the group of points before this lemma can apply.
 @[simp↓]
 theorem rootPoints_mem_quotientPointsSubgroup_borelOfBase_iff {A : Type*} [CommRing A] [Algebra R A]
     (i : ι) (a : A) :
     D.rootPoints i (.ofAdd a) ∈
         CommHopfAlgCat.quotientPointsSubgroup H (T.borelOfBase b) (.of R A) ↔
       b.IsPos i ∨ a = 0 := by
-  rw [borelOfBase_def, quotientPointsSubgroup_parabolicDefiningHopfIdeal,
-    rootPoints_mem_parabolic_cocharacter_iff, P.pairing_ofAdd_root_twoWeylCocharacter_nonneg_iff,
-    mem_posRoots]
+  rw [quotientPointsSubgroup_borelOfBase, rootPoints_mem_parabolic_cocharacter_iff,
+    P.pairing_ofAdd_root_twoWeylCocharacter_nonneg_iff, mem_posRoots]
 
 /-- **The positive roots of the closed subgroup of a base**: over a nonzero ring, the root vector
 `X_i` is tangent to it exactly when `α_i` is positive for the base. -/
