@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
+public import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Module
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Sequence
 public import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
@@ -42,6 +43,11 @@ again effective Cartier
 The transpose of the comparison is the map `I ⟶ g_* (I.comap g)` given by pulling back functions
 along `g`. Pulling back functions also gives the map `𝒪_{V(I)} ⟶ g_* 𝒪_{g⁻¹ V(I)}` between the
 structure sheaves of the two closed subschemes, seen as modules on `Y`.
+
+For a commutative square of schemes, `CategoryTheory.CommSq.pullbackKerPowMap` compares the
+restrictions of powers of the kernel ideals of its vertical arrows. It respects identity
+squares and horizontal composition. The transport formula for pulled-back ideal sections
+comes from the Tau Ceti contributors in `TauCeti.AlgebraicGeometry.NormalCone.Sections`.
 
 ## Main declarations
 
@@ -385,3 +391,126 @@ lemma shortComplexToPushforward_τ₃ :
 end
 
 end AlgebraicGeometry.Scheme.IdealSheafData
+
+noncomputable section
+
+open AlgebraicGeometry AlgebraicGeometry.Scheme AlgebraicGeometry.Scheme.Modules
+
+/-- Transport along an equality of ideals preserves the function representing
+a pulled-back ideal section on any smaller open. -/
+theorem AlgebraicGeometry.Scheme.Hom.eqToHom_app_pullbackSectionsLE_sectionMk
+    {X Y : Scheme.{u}} (i : X ⟶ Y) {K K' : Y.IdealSheafData} (h : K = K')
+    {W : Y.Opens} {V : X.Opens} (hV : V ≤ i ⁻¹ᵁ W) {a : Γ(Y, W)} (ha : a ∈ K.sections W) :
+    (eqToHom (congrArg (fun K ↦ (Scheme.Modules.pullback i).obj K.sheaf) h)).app V
+        (i.pullbackSectionsLE K.sheaf W V hV (K.sectionMk a ha)) =
+      i.pullbackSectionsLE K'.sheaf W V hV (K'.sectionMk a (h ▸ ha)) := by
+  subst h
+  exact ConcreteCategory.congr_hom (Scheme.Modules.Hom.id_app _) _
+
+/-- Maps out of an iterated pullback of an ideal sheaf agree if they agree on
+the iterated pullbacks of all local functions in the ideal. -/
+lemma AlgebraicGeometry.Scheme.IdealSheafData.pullback_pullback_hom_ext
+    {X Y Z : Scheme.{u}} (I : Z.IdealSheafData) {f : X ⟶ Y} {g : Y ⟶ Z} {N : X.Modules}
+    {φ ψ : (Scheme.Modules.pullback f).obj ((Scheme.Modules.pullback g).obj I.sheaf) ⟶ N}
+    (h : ∀ (U : Z.Opens) (s : Γ(Z, U)) (hs : s ∈ I.sections U),
+      φ.app (f ⁻¹ᵁ g ⁻¹ᵁ U)
+        (f.pullbackSections _ _ (g.pullbackSections _ U (I.sectionMk s hs))) =
+      ψ.app (f ⁻¹ᵁ g ⁻¹ᵁ U)
+        (f.pullbackSections _ _ (g.pullbackSections _ U (I.sectionMk s hs)))) : φ = ψ := by
+  rw [← cancel_epi ((pullbackComp f g).inv.app I.sheaf)]
+  refine pullback_hom_ext fun U s ↦ ?_
+  simp only [Modules.Hom.comp_app, ConcreteCategory.comp_apply, Hom.pullbackSections_comp]
+  rw [← I.sectionMk_sheafι_app s]
+  exact h U _ (I.sheafι_app_mem U s)
+
+namespace CategoryTheory.CommSq
+
+open AlgebraicGeometry.Scheme.IdealSheafData
+
+variable {X X' P P' : Scheme.{u}} {δ : X ⟶ P} {δ' : X' ⟶ P'}
+  {a : X' ⟶ X} {b : P' ⟶ P}
+
+/-- Pull back a restricted kernel ideal power along a commuting square. -/
+def pullbackKerPowMap (w : CommSq a δ' δ b) (n : ℕ) :
+    (Scheme.Modules.pullback a).obj (δ.pullbackKerPow n) ⟶ δ'.pullbackKerPow n :=
+  (pullbackCompIsoOfCommSq w).hom.app _ ≫ (Scheme.Modules.pullback δ').map
+    ((δ.ker ^ n).pullbackSheafHom b ≫
+      ((δ.ker ^ n).comap b).sheafHomOfLE
+        (w.comap_ker_pow_le_ker_pow n))
+
+/-- The map on restricted powers factors through pullback of the ideal as a module,
+then the inverse image ideal and its inclusion in the target kernel power. -/
+lemma pullbackKerPowMap_def (w : CommSq a δ' δ b) (n : ℕ) :
+    pullbackKerPowMap w n =
+      (pullbackCompIsoOfCommSq w).hom.app (δ.ker ^ n).sheaf ≫ (Scheme.Modules.pullback δ').map
+        ((δ.ker ^ n).pullbackSheafHom b ≫
+          ((δ.ker ^ n).comap b).sheafHomOfLE (w.comap_ker_pow_le_ker_pow n)) :=
+  (rfl)
+
+/-- On a restricted representative, the map of kernel ideal powers pulls back the
+underlying function along `b`. -/
+lemma pullbackKerPowMap_app_pullbackSectionsLE (w : CommSq a δ' δ b) (n : ℕ) {U : P.Opens}
+    {V : X.Opens} (hV : V ≤ δ ⁻¹ᵁ U) {V' : P'.Opens} (hV' : V' ≤ b ⁻¹ᵁ U) {O : X'.Opens}
+    (hO : O ≤ a ⁻¹ᵁ V) (hO' : O ≤ δ' ⁻¹ᵁ V') {s : Γ(P, U)} (hs : s ∈ (δ.ker ^ n).sections U) :
+    (pullbackKerPowMap w n).app O (a.pullbackSectionsLE (δ.pullbackKerPow n) V O hO
+        (δ.pullbackSectionsLE _ U V hV ((δ.ker ^ n).sectionMk s hs))) =
+      δ'.pullbackSectionsLE _ V' O hO' ((δ'.ker ^ n).sectionMk (b.appLE U V' hV' s)
+        (sections_mono (w.comap_ker_pow_le_ker_pow n) V'
+          ((δ.ker ^ n).appLE_mem_sections_comap b hV' hs))) := by
+  rw [pullbackKerPowMap_def, Modules.Hom.comp_app, ConcreteCategory.comp_apply,
+    pullbackCompIsoOfCommSq_hom_app_pullbackSectionsLE w _ U V hV V' hV' O hO hO']
+  rw [Scheme.Hom.pullbackSectionsLE_naturality, Modules.Hom.comp_app, ConcreteCategory.comp_apply,
+    IdealSheafData.pullbackSheafHom_app_pullbackSectionsLE_sectionMk,
+    IdealSheafData.sheafHomOfLE_app_sectionMk]
+
+/-- On full inverse images the square map takes a representative to its pullback along
+the bottom arrow. -/
+@[simp]
+lemma pullbackKerPowMap_app_pullbackSections (w : CommSq a δ' δ b) (n : ℕ) {U : P.Opens}
+    {s : Γ(P, U)} (hs : s ∈ (δ.ker ^ n).sections U) :
+    (pullbackKerPowMap w n).app (a ⁻¹ᵁ δ ⁻¹ᵁ U)
+      (a.pullbackSections (δ.pullbackKerPow n) _ (δ.pullbackSections _ U
+        ((δ.ker ^ n).sectionMk s hs))) =
+      δ'.pullbackSectionsLE _ (b ⁻¹ᵁ U) _ (w.preimage_preimage_eq U).le
+        ((δ'.ker ^ n).sectionMk (b.app U s) (sections_mono (w.comap_ker_pow_le_ker_pow n) _
+          ((δ.ker ^ n).app_mem_sections_comap b hs))) := by
+  simpa only [Hom.pullbackSectionsLE_self, Hom.appLE_eq_app] using
+    w.pullbackKerPowMap_app_pullbackSectionsLE n le_rfl le_rfl le_rfl
+      (w.preimage_preimage_eq U).le hs
+
+/-- The identity square acts by the pullback identity comparison. -/
+@[simp]
+lemma pullbackKerPowMap_id (w : CommSq (𝟙 X) δ δ (𝟙 P)) (n : ℕ) :
+    pullbackKerPowMap w n = (pullbackId X).hom.app (δ.pullbackKerPow n) := by
+  refine (δ.ker ^ n).pullback_pullback_hom_ext fun U s hs ↦ ?_
+  refine (w.pullbackKerPowMap_app_pullbackSections n hs).trans ?_
+  refine Eq.trans ?_ (Hom.pullbackSections_id (δ.pullbackKerPow n) (δ ⁻¹ᵁ U) _).symm
+  refine (Hom.pullbackSectionsLE_self δ _ U _).trans ?_
+  apply congrArg (δ.pullbackSections _ U)
+  refine ((δ.ker ^ n).sectionMk_inj _ hs).mpr ?_
+  exact (ConcreteCategory.congr_hom (Scheme.Hom.id_app U) s).trans (ConcreteCategory.id_apply s)
+
+/-- The map for a horizontal composite agrees with successive pullbacks via the
+composition comparison. -/
+@[reassoc]
+lemma pullbackKerPowMap_horiz_comp {X'' P'' : Scheme.{u}} {δ'' : X'' ⟶ P''}
+    {a' : X'' ⟶ X'} {b' : P'' ⟶ P'} (w' : CommSq a' δ'' δ' b') (w : CommSq a δ' δ b) (n : ℕ) :
+    (pullbackComp a' a).inv.app (δ.pullbackKerPow n) ≫
+      (Scheme.Modules.pullback a').map (pullbackKerPowMap w n) ≫ pullbackKerPowMap w' n =
+        pullbackKerPowMap (w'.horiz_comp w) n := by
+  refine (δ.ker ^ n).pullback_pullback_hom_ext fun U s hs ↦ ?_
+  refine (pullbackComp_inv_comp_app_pullbackSections a' a (w.pullbackKerPowMap n)
+    (w'.pullbackKerPowMap n) (δ ⁻¹ᵁ U) _).trans ?_
+  have h := (w.preimage_preimage_eq U).le
+  have h' := ((w'.horiz_comp w).preimage_preimage_eq U).le
+  rw [pullbackKerPowMap_app_pullbackSections w n hs, ← Hom.pullbackSectionsLE_self a',
+    pullbackKerPowMap_app_pullbackSectionsLE w' n h (V' := b' ⁻¹ᵁ b ⁻¹ᵁ U) le_rfl le_rfl h']
+  refine Eq.trans ?_ (pullbackKerPowMap_app_pullbackSections (w'.horiz_comp w) n hs).symm
+  apply congrArg (δ''.pullbackSectionsLE _ _ _ h')
+  refine ((δ''.ker ^ n).sectionMk_inj _ _).mpr ?_
+  exact (congrArg (b'.appLE _ _ le_rfl) (ConcreteCategory.congr_hom b.app_eq_appLE s)).trans
+    (b'.appLE_appLE_eq_app b le_rfl le_rfl s)
+
+end CategoryTheory.CommSq
+
+end

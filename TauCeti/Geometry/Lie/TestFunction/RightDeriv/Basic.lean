@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Lie.Exponential.Derivative.Basic
 public import TauCeti.Geometry.Lie.InvariantVectorField.Basic
+public import TauCeti.Geometry.Lie.InvariantVectorField.Deriv
 public import TauCeti.Geometry.Lie.TestFunction.Topology
 
 import TauCeti.Geometry.Lie.InvariantVectorField.Commutation
@@ -25,6 +26,7 @@ right-invariant vector field.
 ## Main definitions
 
 * `TauCeti.LieTestFunction.rightDeriv X`: the right differentiation `R(X)` of test functions.
+* `TauCeti.LieTestFunction.rightDerivWord v`: the iterated right differentiation along a word `v`.
 
 ## Main results
 
@@ -32,16 +34,21 @@ right-invariant vector field.
   `TauCeti.LieTestFunction.hasDerivAt_apply_mulInvariantExp_smul_mul_zero`: over a complete model
   space, right and left differentiation are the derivatives along exponential lines,
   `R(X) a (g) = d/dt|₀ a (g exp(tX))` and `L_X a (g) = d/dt|₀ a (exp(tX) g)`.
-* `TauCeti.LieTestFunction.tsupport_rightDeriv_subset`: right differentiation does not enlarge
+* `TauCeti.LieTestFunction.tsupport_rightDeriv_subset`,
+  `TauCeti.LieTestFunction.tsupport_rightDerivWord_subset`: right differentiation does not enlarge
   supports.
 * `TauCeti.LieTestFunction.rightDeriv_add`, `TauCeti.LieTestFunction.rightDeriv_smul`: `R(X)` is
   real linear in `X`.
+* `TauCeti.LieTestFunction.coe_leftDerivWord_rightDerivWord`: iterated left and right
+  differentiation give the iterated invariant derivative `L_w R_v a`.
 * `TauCeti.LieTestFunction.rightDeriv_leftTranslate`: right differentiation commutes with left
   translation, `R(X) (L(g) a) = L(g) (R(X) a)`.
 * `TauCeti.LieTestFunction.leftDeriv_rightDeriv`: left and right differentiation commute,
   `L_X (R(Y) a) = R(Y) (L_X a)`.
 * `TauCeti.LieTestFunction.leftDerivWord_rightDeriv`: iterated left differentiation commutes with
   right differentiation, `L_w (R(X) a) = R(X) (L_w a)`.
+* `TauCeti.LieTestFunction.leftDerivWord_rightDerivWord`: iterated left and right differentiation
+  commute, `L_w (R_v a) = R_v (L_w a)`.
 
 ## References
 
@@ -130,6 +137,62 @@ theorem leftDerivWord_rightDeriv [CompleteSpace E] (w : List (GroupLieAlgebra I 
   induction w with
   | nil => simp
   | cons Y w ih => simp only [leftDerivWord_cons, LinearMap.comp_apply, ih, leftDeriv_rightDeriv]
+
+/-! ### Iterated right differentiation -/
+
+/-- The iterated right differentiation `R(X₁) ∘ ⋯ ∘ R(Xₖ)` along a word `v = [X₁, …, Xₖ]` in the Lie
+algebra; the empty word gives the identity. -/
+def rightDerivWord : List (GroupLieAlgebra I G) → LieTestFunction I G →ₗ[ℂ] LieTestFunction I G
+  | [] => LinearMap.id
+  | X :: v => rightDeriv X ∘ₗ rightDerivWord v
+
+@[simp]
+theorem rightDerivWord_nil : rightDerivWord (I := I) (G := G) [] = LinearMap.id :=
+  (rfl)
+
+@[simp]
+theorem rightDerivWord_cons (X : GroupLieAlgebra I G) (v : List (GroupLieAlgebra I G)) :
+    rightDerivWord (X :: v) = rightDeriv X ∘ₗ rightDerivWord v :=
+  (rfl)
+
+/-- Right differentiation along a concatenated word is the composite of the two iterated right
+differentiations. -/
+theorem rightDerivWord_append (v v' : List (GroupLieAlgebra I G)) :
+    rightDerivWord (v ++ v') = rightDerivWord v ∘ₗ rightDerivWord v' := by
+  induction v with
+  | nil => rw [List.nil_append, rightDerivWord_nil, LinearMap.id_comp]
+  | cons X v ih =>
+    rw [List.cons_append, rightDerivWord_cons, rightDerivWord_cons, ih, LinearMap.comp_assoc]
+
+/-- Iterated right differentiation of test functions is the iterated derivative along left-invariant
+vector fields. -/
+theorem coe_rightDerivWord (v : List (GroupLieAlgebra I G)) (a : LieTestFunction I G) :
+    ⇑(rightDerivWord v a) = frameDerivWord I mulInvariantVectorField v a := by
+  induction v with
+  | nil => simp
+  | cons X v ih =>
+    rw [rightDerivWord_cons, LinearMap.comp_apply, coe_rightDeriv, ih, frameDerivWord_cons]
+
+/-- Iterated right differentiation along a word does not enlarge the topological support. -/
+theorem tsupport_rightDerivWord_subset (v : List (GroupLieAlgebra I G))
+    (a : LieTestFunction I G) : tsupport (rightDerivWord v a) ⊆ tsupport a := by
+  rw [coe_rightDerivWord]
+  exact tsupport_frameDerivWord_subset _ v a
+
+/-- **Iterated left and right differentiation commute**: `L_w (R_v a) = R_v (L_w a)`. -/
+theorem leftDerivWord_rightDerivWord [CompleteSpace E] (w v : List (GroupLieAlgebra I G))
+    (a : LieTestFunction I G) :
+    leftDerivWord w (rightDerivWord v a) = rightDerivWord v (leftDerivWord w a) := by
+  induction v with
+  | nil => simp
+  | cons X v ih =>
+    simp only [rightDerivWord_cons, LinearMap.comp_apply, leftDerivWord_rightDeriv, ih]
+
+/-- The iterated invariant derivative `L_w R_v a` of a test function. -/
+theorem coe_leftDerivWord_rightDerivWord (w v : List (GroupLieAlgebra I G))
+    (a : LieTestFunction I G) :
+    ⇑(leftDerivWord w (rightDerivWord v a)) = invariantDeriv w v a := by
+  rw [coe_leftDerivWord, coe_rightDerivWord, invariantDeriv_def]
 
 /-! ### Differentiation along exponential lines -/
 

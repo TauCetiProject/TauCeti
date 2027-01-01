@@ -82,8 +82,8 @@ drafts [#31449](https://github.com/leanprover-community/mathlib4/pull/31449),
   exactly when every loop there is nullhomotopic.
 * `Path.homotopic_refl_of_forall_mem_of_subsingleton`: a loop lying in a set whose fundamental
   group at the basepoint is trivial is nullhomotopic.
-* `TauCeti.exists_functor_map_asHom_eq`: a homomorphism out of the fundamental group of a
-  path-connected space extends to a functor from its fundamental groupoid.
+* `TauCeti.exists_functor_map_asHom_eq`: a homomorphism out of the fundamental group at a
+  basepoint extends to a functor from the fundamental groupoid.
 * `TauCeti.simplyConnectedSpace_of_subsingleton_fundamentalGroup`: a path-connected space whose
   fundamental group at one basepoint is trivial is simply connected.
 * `ContinuousMap.simplyConnectedSpace_of_surjective_fundamentalGroupMap`: simple connectedness
@@ -531,22 +531,29 @@ theorem _root_.ContinuousMap.simplyConnectedSpace_of_surjective_fundamentalGroup
 
 variable {K : Type*} [Monoid K]
 
-/-- A homomorphism out of the fundamental group of a path connected space extends to a functor
-from its fundamental groupoid to the one-object category on the units of the target: the
-functor sends the based loops `g.asHom` to the image of `g` in the units. -/
-theorem exists_functor_map_asHom_eq {Y : Type*} [TopologicalSpace Y] [PathConnectedSpace Y]
+/-- For any topological space `Y`, a monoid homomorphism `f` from the fundamental group at a
+basepoint `y` to a monoid `K` extends to a functor from the fundamental groupoid of `Y` to the
+one-object category on the units of `K`: the functor sends the based loops `g.asHom` to the image
+of `g` in the units. The space need not be path connected. -/
+theorem exists_functor_map_asHom_eq {Y : Type*} [TopologicalSpace Y]
     (y : Y) (f : FundamentalGroup Y y →* K) :
     ∃ F : FundamentalGroupoid Y ⥤ SingleObj Kˣ,
       ∀ g : FundamentalGroup Y y, F.map g.asHom = f.toHomUnits g := by
   classical
   let b := FundamentalGroupoid.mk y
-  let τ (z : FundamentalGroupoid Y) : b ⟶ z :=
-    if hz : z = b then eqToHom hz.symm else (FundamentalGroupoid.nonempty_hom _ _).some
-  have hτ : τ b = 𝟙 _ := by simp [τ]
-  refine ⟨Groupoid.functorOfEndHom b τ f.toHomUnits, fun g ↦ ?_⟩
-  rw [Groupoid.functorOfEndHom_map]
-  -- Pin the chosen basepoint carrier before applying its normalized transport equation.
-  change f.toHomUnits (.of (τ b ≫ g.asHom ≫ inv (τ b))) = _
-  erw [hτ, IsIso.inv_id, Category.id_comp, Category.comp_id]
+  -- On the path component of `y`, conjugate by a chosen path from the basepoint; elsewhere send
+  -- every morphism to `1`. The chosen path at the basepoint itself is the identity.
+  let τ (z : FundamentalGroupoid Y) (h : Nonempty (b ⟶ z)) : b ⟶ z :=
+    if hz : z = b then eqToHom hz.symm else h.some
+  have hτ (h : Nonempty (b ⟶ b)) : τ b h = 𝟙 _ := by simp [τ]
+  refine ⟨Groupoid.functorOfEndHomDisconnected b τ f.toHomUnits, fun g ↦ ?_⟩
+  have h₀ : Nonempty (b ⟶ b) := ⟨𝟙 _⟩
+  rw [Groupoid.functorOfEndHomDisconnected_map _ _ _ _ h₀]
+  -- Both conjugating paths are the identity at the basepoint, so the conjugated loop is `g`.
+  refine congrArg f.toHomUnits (End.ext ?_)
+  -- The two endpoints of `g.asHom` are the basepoint, written once as `b` and once as `mk y`.
+  change τ b h₀ ≫ g.asHom ≫ inv (τ (FundamentalGroupoid.mk y) _) = g.asHom
+  -- The target endpoint of `g.asHom` is also the basepoint `b`.
+  rw [hτ h₀, IsIso.inv_id, Category.id_comp, Category.comp_id]
 
 end TauCeti
