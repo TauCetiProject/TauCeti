@@ -146,7 +146,8 @@ by vectors of that submodule does not change the product.
 * `TauCeti.ExteriorAlgebra.ι_mul_mem_exteriorPower` and `TauCeti.ExteriorAlgebra.wedgeLeft`:
   left multiplication by a vector carries `⋀ⁿ M` into `⋀ⁿ⁺¹ M`, packaged as the linear map
   `v ↦ m ∧ v` with values in degree `n + 1`; it squares to zero
-  (`TauCeti.ExteriorAlgebra.wedgeLeft_comp_wedgeLeft`), and
+  (`TauCeti.ExteriorAlgebra.wedgeLeft_comp_wedgeLeft`), exterior multiplications by two vectors
+  anticommute (`TauCeti.ExteriorAlgebra.wedgeLeft_comp_wedgeLeft_comm`), and
   `TauCeti.ExteriorAlgebra.wedgeLeftₗ` is exterior multiplication as a bilinear map.
 * `TauCeti.ExteriorAlgebra.ι_mul_coe_map_eq_zero`: if `⋀ⁿ⁺¹ M` vanishes, then left multiplication
   by `f m` kills the image of `⋀ⁿ M` under a linear map `f`.
@@ -1145,6 +1146,13 @@ is a differential on the exterior powers. -/
 theorem wedgeLeft_comp_wedgeLeft (m : M) (n : ℕ) :
     wedgeLeft (R := R) m (n + 1) ∘ₗ wedgeLeft m n = 0 :=
   LinearMap.ext fun x ↦ Subtype.ext <| by simp [← mul_assoc]
+
+/-- Exterior multiplication by vectors anticommutes, `u ∧ w ∧ v = -(w ∧ u ∧ v)`. -/
+theorem wedgeLeft_comp_wedgeLeft_comm (u w : M) (n : ℕ) :
+    wedgeLeft (R := R) u (n + 1) ∘ₗ wedgeLeft w n =
+      -(wedgeLeft w (n + 1) ∘ₗ wedgeLeft u n) :=
+  LinearMap.ext fun x ↦ Subtype.ext <| by
+    simp [← mul_assoc, eq_neg_of_add_eq_zero_left (_root_.ExteriorAlgebra.ι_add_mul_swap u w)]
 
 variable (R M) in
 /-- Exterior multiplication `(m, v) ↦ m ∧ v` as a bilinear map, linear in the vector `m` as well
