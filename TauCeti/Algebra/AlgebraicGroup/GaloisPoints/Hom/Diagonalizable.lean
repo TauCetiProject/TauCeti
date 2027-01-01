@@ -38,6 +38,8 @@ specialized along a homomorphism `A → L`, which exists by the Nullstellensatz.
 ## Main definitions
 
 * `TauCeti.DiagonalizableHomClasses k H X L`: the set of conjugacy classes.
+* `TauCeti.DiagonalizableHomClasses.lift`: the function on conjugacy classes given by a
+  conjugation-invariant function of homomorphisms.
 * `TauCeti.DiagonalizableHomClasses.map`, `TauCeti.DiagonalizableHomClasses.mapScalars`:
   functoriality in `G` and in `L`.
 * The action of `Gal(L/k)` on the conjugacy classes.
@@ -83,25 +85,25 @@ private theorem toPoint_injective :
     Function.Injective (toPoint : (L ⊗[k] H →ₐc[L] MonoidAlgebra L X) → _) := fun f f' h ↦
   BialgHom.ext_one_tmul fun x ↦ by simpa [toPoint_apply] using congrArg (·.ofConv x) h
 
-variable (k L X) in
-/-- The structure map `L → L[X]` as a homomorphism of `k`-algebras. -/
-private noncomputable def structureMap : L →ₐ[k] MonoidAlgebra L X :=
-  (Algebra.ofId L (MonoidAlgebra L X)).restrictScalars k
-
-private theorem mapAlgHom_comp_structureMap (ι : L →ₐ[k] M) :
-    (MonoidAlgebra.mapAlgHom X ι).comp (structureMap k L X) = (structureMap k M X).comp ι := by
+private theorem mapAlgHom_comp_toAlgHom (ι : L →ₐ[k] M) :
+    (MonoidAlgebra.mapAlgHom X ι).comp (IsScalarTower.toAlgHom k L (MonoidAlgebra L X)) =
+      (IsScalarTower.toAlgHom k M (MonoidAlgebra M X)).comp ι := by
   ext x : 1
-  simp [structureMap, Algebra.ofId_apply]
+  simp
 
 /-- In terms of points with values in `L[X]`, conjugation is conjugation by a constant point. -/
 private theorem toPoint_smul (g : GaloisPoints k H L) (f : L ⊗[k] H →ₐc[L] MonoidAlgebra L X) :
-    toPoint (g • f) = AlgHom.mapValue (structureMap k L X) ((equiv k H L).symm g) * toPoint f *
-      (AlgHom.mapValue (structureMap k L X) ((equiv k H L).symm g))⁻¹ := by
+    toPoint (g • f) =
+      AlgHom.mapValue (IsScalarTower.toAlgHom k L (MonoidAlgebra L X)) ((equiv k H L).symm g) *
+        toPoint f *
+      (AlgHom.mapValue (IsScalarTower.toAlgHom k L (MonoidAlgebra L X))
+        ((equiv k H L).symm g))⁻¹ := by
   have hg : AlgHom.baseChangePointsMulEquiv.symm
       (AlgHom.mapValue (Algebra.ofId L (MonoidAlgebra L X)) (baseChangeEquiv k L H g)) =
-        AlgHom.mapValue (structureMap k L X) ((equiv k H L).symm g) := by
+        AlgHom.mapValue (IsScalarTower.toAlgHom k L (MonoidAlgebra L X))
+          ((equiv k H L).symm g) := by
     ext h : 2
-    simp [structureMap]
+    simp [Algebra.ofId_apply]
   rw [toPoint, smul_bialgHom_def, HopfAlgebra.toConv_comp_pointConjugationBialgEquiv,
     map_mul, map_mul, map_inv, hg, toPoint]
 
@@ -121,7 +123,7 @@ theorem mapScalars_smul (ι : L →ₐ[k] M) (g : GaloisPoints k H L)
     ext a : 2
     simp
   simp only [toPoint_mapScalars, toPoint_smul, map_mul, map_inv, h, AlgHom.mapValue_mapValue,
-    mapAlgHom_comp_structureMap]
+    mapAlgHom_comp_toAlgHom]
 
 /-- **Descent of conjugacy.** Let `L` be an algebraically closed field and `G` of finite type. If
 the extensions of scalars of two homomorphisms `D(X)_L → G_L` to some nonzero `L`-algebra `M` are
@@ -194,6 +196,19 @@ homomorphism. -/
 @[elab_as_elim, induction_eliminator]
 theorem ind {P : DiagonalizableHomClasses k H X L → Prop} (h : ∀ f, P (mk f)) (c) : P c :=
   Quotient.ind h c
+
+/-- The function on conjugacy classes given by a function of homomorphisms `D(X)_L → G_L` which is
+invariant under conjugation. -/
+noncomputable def lift {α : Type*} (F : (L ⊗[k] H →ₐc[L] MonoidAlgebra L X) → α)
+    (hF : ∀ (g : GaloisPoints k H L) f, F (g • f) = F f) : DiagonalizableHomClasses k H X L → α :=
+  MulAction.orbitRelQuotientLift F hF
+
+/-- The value of a descended function at the class of `f` is its value at `f`. -/
+@[simp]
+theorem lift_mk {α : Type*} (F : (L ⊗[k] H →ₐc[L] MonoidAlgebra L X) → α)
+    (hF : ∀ (g : GaloisPoints k H L) f, F (g • f) = F f) (f : L ⊗[k] H →ₐc[L] MonoidAlgebra L X) :
+    lift F hF (mk f) = F f :=
+  MulAction.orbitRelQuotientLift_mk f
 
 /-- Two homomorphisms have the same class exactly when they are conjugate. -/
 theorem mk_eq_mk_iff {f f' : L ⊗[k] H →ₐc[L] MonoidAlgebra L X} :
@@ -269,6 +284,7 @@ theorem map_mapScalars (φ : H' →ₐc[k] H) (ι : L →ₐ[k] M) (c : Diagonal
 of `f`. -/
 @[no_expose] noncomputable instance : MulAction (L ≃ₐ[k] L) (DiagonalizableHomClasses k H X L) where
   smul σ := mapScalars (σ : L →ₐ[k] L)
+  -- As homomorphisms of algebras, `1` is the identity and `σ * τ` is `σ.comp τ` by definition.
   one_smul := mapScalars_id
   mul_smul σ τ c := (mapScalars_mapScalars (σ : L →ₐ[k] L) (τ : L →ₐ[k] L) c).symm
 
@@ -363,6 +379,7 @@ theorem mapScalars_eq_mapScalars_of_isAlgClosed {k H X L F M M' : Type*} [Field 
   let Ω := AlgebraicClosure F
   let j₀ : F →ₐ[k] Ω := IsScalarTower.toAlgHom k F Ω
   let κ : M →ₐ[k] AlgebraicClosure M := IsScalarTower.toAlgHom k M _
+  -- Restriction to `F`, in Mathlib's lemma, is composition with `j₀` by definition.
   obtain ⟨J, hJ⟩ : ∃ J : Ω →ₐ[k] AlgebraicClosure M, J.comp j₀ = κ.comp j :=
     IsAlgClosed.surjective_domRestrict_of_isAlgebraic (κ.comp j)
   obtain ⟨J', hJ'⟩ : ∃ J' : Ω →ₐ[k] M', J'.comp j₀ = j' :=

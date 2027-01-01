@@ -114,6 +114,7 @@ theorem exists_isAlgClosed_forall_exists_algEquiv_extends_galAction :
   have hE (a : E) : j (algebraMap E (Breve E) a) = ι (algebraMap E (AlgebraicClosure E) a) := by
     rw [IsScalarTower.algebraMap_apply E (Unramified E) (AlgebraicClosure E),
       IsScalarTower.algebraMap_apply E (Unramified E) (Breve E)]
+    -- The structure maps of `Breve E` and `E^{alg}` over `E^{ur}` are the coercions by definition.
     exact hj _
   let ιM : AlgebraicClosure E →ₐ[E] M := { toRingHom := i.comp ι, commutes' := fun a ↦ (hM a).symm }
   let jM : Breve E →ₐ[E] M :=

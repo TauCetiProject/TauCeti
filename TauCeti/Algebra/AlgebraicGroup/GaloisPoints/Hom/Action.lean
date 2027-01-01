@@ -50,7 +50,7 @@ variable {k L H H' B B' : Type*} [CommSemiring k] [CommSemiring L] [Algebra k L]
   [Semiring B] [Bialgebra L B] [Semiring B'] [Bialgebra L B']
 
 /-- The group `G(L)` acts on the homomorphisms `Spec B → G_L` by conjugation. -/
-noncomputable instance : SMul (GaloisPoints k H L) (L ⊗[k] H →ₐc[L] B) where
+@[no_expose] noncomputable instance : SMul (GaloisPoints k H L) (L ⊗[k] H →ₐc[L] B) where
   smul g f := f.comp (HopfAlgebra.pointConjugationBialgEquiv (baseChangeEquiv k L H g)).toBialgHom
 
 /-- The action of `G(L)` on the homomorphisms `Spec B → G_L` is conjugation. -/
