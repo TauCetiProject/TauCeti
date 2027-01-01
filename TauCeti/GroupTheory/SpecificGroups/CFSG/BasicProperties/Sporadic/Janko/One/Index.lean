@@ -909,7 +909,8 @@ private theorem checkEdge_table_zero (j : Fin 9240) :
     exacts [checkRangeNat_table_0, checkRangeNat_table_1, checkRangeNat_table_2,
       checkRangeNat_table_3, checkRangeNat_table_4, checkRangeNat_table_5, checkRangeNat_table_6,
       checkRangeNat_table_7, checkRangeNat_table_8, checkRangeNat_table_9]
-  exact (RankedCosetTable.checkRangeNat_eq_true_iff edge_eq).1 (h (j.val / 924) (by omega)) j
+  rw [← RankedCosetTable.checkEdgeNat_eq_checkEdge edge_eq]
+  exact (RankedCosetTable.checkRangeNat_eq_true_iff _).1 (h (j.val / 924) (by omega)) j
     (by omega) (by omega)
 
 /-- Every edge of the table passes the check. -/
@@ -954,7 +955,10 @@ private theorem prod_relWords : ∀ r ∈ relWords, (r.map gens).prod = 1 := by
     simpa [relWord5, gens, a, b] using h5
   simp only [relWords, List.forall_mem_append, List.forall_mem_map]
   refine ⟨⟨?_, fun i _ ↦ ?_⟩, fun i _ ↦ ?_⟩
-  · simpa [gens, a, b] using ⟨h1, h2, h3⟩
+  · simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq,
+      List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one, gens, a, b,
+      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
+    exact ⟨h1, h2, inv_mul_cancel _, h3⟩
   · rw [List.map_rotate]
     exact List.prod_rotate_eq_one_of_prod_eq_one h4' _
   · rw [List.map_rotate]

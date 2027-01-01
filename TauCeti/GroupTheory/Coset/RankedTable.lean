@@ -62,8 +62,11 @@ the words followed on these numbers. This takes the kernel far fewer steps.
 
 * `TauCeti.RankedCosetTable.smul_point`: if every edge passes the check, the table describes the
   action of the generators on the points it names.
+* `TauCeti.RankedCosetTable.checkEdgeNat_eq_true_iff` and
+  `TauCeti.RankedCosetTable.checkRangeNat_eq_true_iff`: what the checks on numbers say, whatever
+  the numbers are.
 * `TauCeti.RankedCosetTable.checkEdgeNat_eq_checkEdge`: the check on numbers is the check of the
-  edge.
+  edge, if the numbers describe the edges of the table.
 * `TauCeti.RankedCosetTable.index_le` and `TauCeti.RankedCosetTable.finiteIndex`: a nonempty
   such table on `k` points for a subgroup `H` shows `H.index ≤ k`, and in particular that `H` has
   finite index.
@@ -349,6 +352,42 @@ theorem closesNat_cons (k : ℕ) (edge : Fin m → ℕ → ℕ) (t : Fin m) (j :
   rw [closesNat, Nat.force_eq]
   rfl
 
+/-- An edge `(t, j)` passes `checkEdgeNat` exactly when it is an edge of the forest, or the
+rotation by `T.rot t j` of the relator at the position `T.rel t j` passes `closesNat`, or the
+position `T.rel t j` lies beyond the relators, `T.act t j` is a root and the subgroup generator at
+the position `T.rel t j - rels.length` passes `closesNat`. Nothing is assumed about the numbers
+`edge t j`. -/
+theorem checkEdgeNat_eq_true_iff {edge : Fin m → ℕ → ℕ} {rels stab : List (List (Fin m))}
+    {t : Fin m} {j : Fin k} :
+    T.checkEdgeNat edge rels stab t j = true ↔
+      T.isForestEdge t j = true ∨
+        (∃ w, rels[T.rel t j]? = some w ∧
+          closesNat k edge t j (w.rotate (T.rot t j)) = true) ∨
+        (rels.length ≤ T.rel t j ∧ ¬ T.parent (T.act t j) < T.act t j ∧
+          ∃ w, stab[T.rel t j - rels.length]? = some w ∧ closesNat k edge t j w = true) := by
+  have hrot (w : List (Fin m)) :
+      (if T.rot t j = 0 then w else w.rotate (T.rot t j)) = w.rotate (T.rot t j) := by
+    split_ifs with h <;> simp [h]
+  rw [checkEdgeNat, Bool.or_eq_true]
+  refine or_congr_right ?_
+  cases h : rels[T.rel t j]? with
+  | none => simp [List.getElem?_eq_none_iff.1 h, Option.any_eq_true]
+  | some w => simp [(List.getElem?_eq_some_iff.1 h).1, hrot]
+
+/-- An interval of points passes `checkRangeNat` for the generator `t` exactly when the edge of
+`t` at each of its points passes `checkEdgeNat`. Nothing is assumed about the numbers
+`edge t j`. -/
+@[simp]
+theorem checkRangeNat_eq_true_iff {edge : Fin m → ℕ → ℕ} {rels stab : List (List (Fin m))}
+    {t : Fin m} {lo len : ℕ} :
+    T.checkRangeNat edge rels stab t lo len = true ↔
+      ∀ j : Fin k, lo ≤ j → j < lo + len → T.checkEdgeNat edge rels stab t j = true := by
+  simp only [checkRangeNat, Nat.force_eq, List.all_eq_true, List.mem_range'_1, and_imp]
+  refine ⟨fun h j hlo hj ↦ by simpa using h j hlo hj, fun h n hlo hn ↦ ?_⟩
+  split
+  · next hk => exact h ⟨n, hk⟩ hlo hn
+  · rfl
+
 section Nat
 
 variable {T} {edge : Fin m → ℕ → ℕ}
@@ -389,22 +428,8 @@ theorem closesNat_eq_closes (t : Fin m) (j : Fin k) (w : List (Fin m)) :
 `k * T.rank t j + T.act t j` for every edge `(t, j)`. -/
 theorem checkEdgeNat_eq_checkEdge (rels stab : List (List (Fin m))) (t : Fin m) (j : Fin k) :
     T.checkEdgeNat edge rels stab t j = T.checkEdge rels stab t j := by
-  have hrot (w : List (Fin m)) :
-      (if T.rot t j = 0 then w else w.rotate (T.rot t j)) = w.rotate (T.rot t j) := by
-    split_ifs with h <;> simp [h]
-  simp only [checkEdgeNat, checkEdge, hrot, funext (closesNat_eq_closes hedge t j)]
-
-/-- An interval of points passes `checkRangeNat` for the generator `t` exactly when the edge of
-`t` at each of its points passes `checkEdge`. -/
-theorem checkRangeNat_eq_true_iff {rels stab : List (List (Fin m))} {t : Fin m} {lo len : ℕ} :
-    T.checkRangeNat edge rels stab t lo len = true ↔
-      ∀ j : Fin k, lo ≤ j → j < lo + len → T.checkEdge rels stab t j = true := by
-  simp only [checkRangeNat, Nat.force_eq, List.all_eq_true, List.mem_range'_1, and_imp,
-    checkEdgeNat_eq_checkEdge hedge]
-  refine ⟨fun h j hlo hj ↦ by simpa using h j hlo hj, fun h n hlo hn ↦ ?_⟩
-  split
-  · next hk => exact h ⟨n, hk⟩ hlo hn
-  · rfl
+  rw [Bool.eq_iff_iff, checkEdgeNat_eq_true_iff, checkEdge_eq_true_iff]
+  simp only [closesNat_eq_closes hedge]
 
 end Nat
 
