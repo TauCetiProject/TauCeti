@@ -8,14 +8,21 @@ module
 public import TauCeti.GroupTheory.TwistedConjClasses
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.Spherical
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+import TauCeti.Algebra.Module.ProjectiveLattice.Descent
+import TauCeti.GroupTheory.DoubleCoset.Identity
 import TauCeti.GroupTheory.FixedSubgroup.InnerTwist
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugacy.Descent
+import TauCeti.NumberTheory.HeckeStacks.ADLV.Lang
 import TauCeti.RingTheory.DiscreteValuationRing.Valuation
 import TauCeti.RingTheory.Isocrystal.SlopeSpace.WittVector
 import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.BaseChange
+import TauCeti.RingTheory.LocalRing.Frobenius.Lift
+import TauCeti.RingTheory.WittVector.Complete
 import TauCeti.RingTheory.WittVector.FractionRing
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
 import TauCeti.RingTheory.WittVector.Frobenius.Periodic
+import TauCeti.RingTheory.WittVector.Quotient
+import TauCeti.RingTheory.WittVector.ResidueField
 
 /-!
 # `σ`-conjugacy over an extension of algebraically closed fields
@@ -43,6 +50,9 @@ algebraic closure of the base field, and `X_w(b)` has dimension at most `0`. Thi
 * `TauCeti.ADLV.twistedConjClasses_mk_wittMapGL_eq_mk_wittMapGL_iff_of_isAlgClosed`: for matrices
   over any field `k` of characteristic `p`, `σ`-conjugacy over an algebraically closed extension
   field does not depend on this field.
+* `TauCeti.ADLV.exists_wittMapGL_smul_standard_eq`: for a perfect extension field `K` of `k` and a
+  nontrivial power `σ` of the Frobenius, every lattice over `K` which is fixed by
+  `bσ`, for a matrix `b` over `k`, is the translate of the standard lattice by a matrix over `k`.
 
 ## References
 
@@ -172,5 +182,56 @@ theorem twistedConjClasses_mk_wittMapGL_eq_mk_wittMapGL_iff_of_isAlgClosed (K K'
     (b' := wittMapGL E b')
   rw [wittMapGL_wittMapGL, wittMapGL_wittMapGL] at hE hE'
   exact hE.trans hE'.symm
+
+open ProjectiveLattice in
+/-- The case of an algebraically closed field `K` of
+`TauCeti.ADLV.exists_wittMapGL_smul_standard_eq`. -/
+private theorem exists_wittMapGL_smul_standard_eq_of_isAlgClosed [IsAlgClosed K]
+    {Λ : ProjectiveLattice (𝕎 K) (Localization.Away (p : 𝕎 K))
+      (ι → Localization.Away (p : 𝕎 K))} (hΛ : wittFrobeniusTwist r (wittMapGL K b) Λ = Λ) :
+    ∃ g : GL ι (Localization.Away (p : 𝕎 k)),
+      wittMapGL K g • standard (𝕎 K) (Localization.Away (p : 𝕎 K)) ι = Λ := by
+  let := IsFractionRing.toField (𝕎 K) (K := Localization.Away (p : 𝕎 K))
+  obtain ⟨g, rfl⟩ := exists_GL_smul_standard_eq (Submonoid.powers (p : 𝕎 K)) Λ
+  rw [wittFrobeniusTwist_smul_standard, eq_comm, smul_standard_eq_smul_standard_iff, ← mul_assoc,
+    ← twistedConjugate_apply] at hΛ
+  -- By Lang's theorem over `W(K)`, `(g h)⁻¹ b σ(g h) = 1` for some integral matrix `h`.
+  have hσ (x : GL ι (𝕎 K)) : wittFrobeniusGL p ι r K (GeneralLinearGroup.map (algebraMap _ _) x) =
+      GeneralLinearGroup.map (algebraMap _ _)
+        (GeneralLinearGroup.map ((WittVector.frobenius : 𝕎 K →+* 𝕎 K) ^ r) x) := by
+    ext i j
+    simp [wittFrobeniusGL_def, Localization.awayNatCastMap_algebraMap]
+  obtain ⟨h, hh, hgh⟩ := exists_twistedConjugate_eq_one_of_surjOn
+    (surjOn_inv_mul_map_range _ _ _ hσ
+      (IsLocalRing.surjective_commutatorMap_generalLinearGroup_map ι (IsNoetherian.noetherian _) hr
+        (WittVector.residue_frobenius_pow r))) (by rwa [doubleCoset_one_self])
+  rw [twistedConjugate_twistedConjugate] at hgh
+  obtain ⟨g', hg'⟩ := mem_range_wittMapGL_of_twistedConjugate_eq hr K (k := k) (b := b) (b' := 1)
+    (g := g * h) (by rw [map_one, hgh])
+  refine ⟨g', ?_⟩
+  rwa [hg', eq_comm, smul_standard_eq_smul_standard_iff, inv_mul_cancel_left]
+
+open ProjectiveLattice in
+/-- **Lattices fixed by `bσ` are defined over the small field.** Let `K` be a perfect extension
+field of the algebraically closed field `k` of characteristic `p`, let `σ` be the `r`-th power of
+the Frobenius, `r ≠ 0`, and let `b` be a matrix in `GL_n(W(k)[1/p])`. Every lattice over `K` with
+`bσ(Λ) = Λ` is the translate of the standard lattice by a matrix over `k`. -/
+theorem exists_wittMapGL_smul_standard_eq [PerfectRing K p]
+    {Λ : ProjectiveLattice (𝕎 K) (Localization.Away (p : 𝕎 K))
+      (ι → Localization.Away (p : 𝕎 K))} (hΛ : wittFrobeniusTwist r (wittMapGL K b) Λ = Λ) :
+    ∃ g : GL ι (Localization.Away (p : 𝕎 k)),
+      wittMapGL K g • standard (𝕎 K) (Localization.Away (p : 𝕎 K)) ι = Λ := by
+  let E := AlgebraicClosure K
+  have := charP_of_injective_algebraMap (algebraMap K E).injective p
+  -- The base change of `Λ` to the algebraic closure of `K` is a translate by a matrix over `k`.
+  obtain ⟨g, hg⟩ := exists_wittMapGL_smul_standard_eq_of_isAlgClosed hr E (b := b)
+    (Λ := Λ.awayNatCastBaseChange (WittVector.map (algebraMap K E))) (by
+      conv_rhs => rw [← hΛ, awayNatCastBaseChange_wittFrobeniusTwist, ← wittMapGL_def,
+        wittMapGL_wittMapGL])
+  refine ⟨g, awayNatCastBaseChange_injective (WittVector.map (algebraMap K E))
+    (fun _ ↦ (WittVector.natCast_dvd_map_iff (CharP.cast_eq_zero K p)
+      (algebraMap K E).injective).1) ?_⟩
+  rw [← hg, awayNatCastBaseChange_GL_smul, awayNatCastBaseChange_standard, ← wittMapGL_def,
+    wittMapGL_wittMapGL]
 
 end TauCeti.ADLV
