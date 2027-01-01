@@ -82,6 +82,8 @@ two shorter closed walks, one of them of odd length.
   `SimpleGraph.IsBipartiteWith.isVertexCover_right`,
   `SimpleGraph.IsBipartiteWith.isVertexCover_sdiff_union_biUnion_neighborSet`: vertex covers
   associated with a bipartition.
+* `SimpleGraph.IsBipartiteWith.pathGraph`: the even and the odd vertices form a bipartition of a
+  path.
 * `SimpleGraph.IsBipartiteWith.ncard_le_card_connectedComponent_induce_compl`: deleting one part of
   a bipartite graph leaves at least as many components as the other part has vertices.
 * `SimpleGraph.isIndepSet_completeBipartiteGraph_iff`,
@@ -282,6 +284,15 @@ theorem IsBipartiteWith.isVertexCover_left {G : SimpleGraph V} {L R : Set V}
 theorem IsBipartiteWith.isVertexCover_right {G : SimpleGraph V} {L R : Set V}
     (h : G.IsBipartiteWith L R) : G.IsVertexCover R :=
   h.symm.isVertexCover_left
+
+/-- The even and the odd vertices form a bipartition of the path on `n` vertices `0, …, n - 1`. -/
+protected theorem IsBipartiteWith.pathGraph (n : ℕ) :
+    (pathGraph n).IsBipartiteWith {i | Even (i : ℕ)} {i | Odd (i : ℕ)} where
+  disjoint := Set.disjoint_left.mpr fun _ h h' ↦ Nat.not_odd_iff_even.mpr h h'
+  mem_of_adj u v huv := by
+    rw [pathGraph_adj] at huv
+    simp only [Set.mem_ofPred_eq, Nat.even_iff, Nat.odd_iff]
+    omega
 
 /-- Removing any set `S` from the left side `L` of a bipartition and adjoining the neighbours of
 `S` yields a vertex cover of `G`. -/
