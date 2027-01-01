@@ -8,8 +8,8 @@ module
 public import TauCeti.Probability.Approximation.Poisson.LocalDependence
 public import TauCeti.Probability.RestrictedBoltzmannMachine.Examples
 import Mathlib.Analysis.Complex.ExponentialBounds
+import TauCeti.Examples.Probability.Approximation.Poisson.TwoPoint
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
-import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
 
 /-!
 # The hypotheses and the terms of the theorem of Arratia, Goldstein and Gordon
@@ -94,29 +94,12 @@ is at distance `2 - 3/e` from the Poisson law with the same mean. -/
 theorem tvDist_map_occurrences_parityLaw :
     tvDist (parityLaw.map occurrences) (poissonMeasure (intensity parityLaw)) =
       2 - 3 * Real.exp (-1) := by
-  have hM (k : ℕ) : (parityLaw.map occurrences).real {k} =
-      ((if k = 2 then 1 else 0) + if k = 0 then 1 else 0) / 2 := by
-    classical
-    rw [map_measureReal_apply (measurable_of_finite _) .of_discrete, parityLaw_real_apply]
-    simp only [Set.indicator_apply, Set.mem_preimage, Set.mem_singleton_iff, occurrences_def]
-    simp [eq_comm]
-  have hP (k : ℕ) : (poissonMeasure 1).real {k} = Real.exp (-1) / k.factorial := by
-    simp [poissonMeasure_real_singleton]
-  have hhi := Real.exp_neg_one_lt_half
-  -- the count has the larger mass exactly at `0` and `2`
-  rw [intensity_parityLaw,
-    tvDist_eq_two_mul_sum_measureReal_sub_of_forall_singleton_le (by simp) (s := {0, 2}) ?_ ?_]
-  · simp only [hM, hP]
-    norm_num [Nat.factorial]
-    ring
-  · intro k hk
-    rw [hM, hP]
-    fin_cases hk <;> norm_num [Nat.factorial] at hhi ⊢ <;> linarith
-  · intro k hk
-    simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hk
-    rw [hM, hP]
-    simp only [hk.1, hk.2, ite_false, add_zero, zero_div]
-    positivity
+  have : IsProbabilityMeasure (parityLaw.map occurrences) :=
+    (Measure.isProbabilityMeasure_map_iff (measurable_of_finite _).aemeasurable).2 inferInstance
+  rw [intensity_parityLaw]
+  refine tvDist_poissonMeasure_one_of_real_singleton_eq_half ?_ ?_ <;>
+  · rw [map_measureReal_apply (measurable_of_finite _) .of_discrete, parityLaw_real_apply]
+    simp [Set.indicator, occurrences_def]
 
 /-- **The term `b₃` cannot be dropped.** With the neighbourhood `{i}` of each index `i`, the law of
 the number of occurrences of `parityLaw` is farther from the Poisson law than
@@ -162,14 +145,17 @@ namespace SureIndicator
 noncomputable def sureLaw : Measure (Fin 1 → Bool) :=
   Measure.dirac fun _ ↦ true
 
+/-- The law of one sure indicator is the point mass at the configuration `true`. -/
+theorem sureLaw_def : sureLaw = Measure.dirac fun _ ↦ true := (rfl)
+
 instance : IsProbabilityMeasure sureLaw := by
-  rw [sureLaw]
+  rw [sureLaw_def]
   infer_instance
 
 /-- The indicator is `true` with probability `1`. -/
 @[simp]
 theorem sureLaw_real_setOf_eq_true (i : Fin 1) : sureLaw.real {x | x i = true} = 1 := by
-  simp [sureLaw, measureReal_def]
+  simp [sureLaw_def, measureReal_def]
 
 /-- The mean number of occurrences is `1`. -/
 @[simp]
@@ -177,19 +163,20 @@ theorem intensity_sureLaw : intensity sureLaw = 1 := by
   ext
   simp [coe_intensity]
 
-/-- The indicator is independent of every family of indicators, since it is constant. -/
+/-- The indicator is independent of the indicators outside any chosen neighbourhood `s`, since under
+`sureLaw` it is almost surely `true`. -/
 theorem indepFun_sureLaw (i : Fin 1) (s : Finset (Fin 1)) :
     IndepFun (fun x : Fin 1 → Bool ↦ x i)
       (fun (x : Fin 1 → Bool) (j : {j // j ∉ s}) ↦ x j) sureLaw := by
   refine (indepFun_const_left true _).congr ?_ .rfl
-  simp [sureLaw, Filter.EventuallyEq, ae_dirac_eq]
+  simp [sureLaw_def, Filter.EventuallyEq, ae_dirac_eq]
 
 /-- The count is always `1`, and its law is at distance `2 (1 - e⁻¹)` from the Poisson law with the
 same mean. -/
 theorem tvDist_map_occurrences_sureLaw :
     tvDist (sureLaw.map occurrences) (poissonMeasure (intensity sureLaw)) =
       2 * (1 - Real.exp (-1)) := by
-  rw [intensity_sureLaw, sureLaw, Measure.map_dirac]
+  rw [intensity_sureLaw, sureLaw_def, Measure.map_dirac]
   simp [occurrences_def, poissonMeasure_real_singleton]
 
 /-- **Each index must lie in its neighbourhood.** With the empty neighbourhood the indicator of

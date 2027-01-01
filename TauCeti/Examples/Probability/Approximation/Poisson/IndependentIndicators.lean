@@ -9,7 +9,7 @@ public import TauCeti.Probability.Approximation.Poisson.LeCam
 public import TauCeti.Probability.Approximation.Poisson.LocalDependence
 import Mathlib.Analysis.Complex.ExponentialBounds
 import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
-import TauCeti.Topology.UnitInterval.Half
+import TauCeti.Probability.Distributions.Poisson.MeanMass
 
 /-!
 # Checks for the Poisson approximation of independent indicators
@@ -20,23 +20,24 @@ of successes is within `2 (1 - e^(-λ)) / λ · ∑ (p i)²` of `Po(λ)`, the bo
 Le Cam (`TauCeti.Probability.tvDist_poissonBinomialMeasure_le_two_mul_sum_sq`). This file compares
 the two bounds with each other and with the distance itself.
 
-* If some `p i` is not `0`, the bound of Barbour and Hall is the smaller one.
+* If some `p i` is not `0`, the bound of Barbour and Hall is the smaller one
+  (`TauCeti.Probability.two_mul_one_sub_exp_neg_div_mul_sum_sq_lt`).
 * For one indicator, the bound of Barbour and Hall is attained, for every success probability. For
-  a sure event the distance is `2 (1 - e^(-1)) = 1.2642`, while Le Cam's bound is `2`.
+  a sure event the distance is `2 (1 - e^(-1)) ≈ 1.2642`, while Le Cam's bound is `2`.
 * For two and for ten indicators with mean number of successes `λ = 1`, the distance and the two
   bounds are as follows.
 
   | indicators          | distance                          | Barbour and Hall           | Le Cam |
   |---------------------|-----------------------------------|----------------------------|--------|
-  | `2`, with `p = 1/2` | `3/2 - 3 e^(-1) = 0.3964`         | `1 - e^(-1) = 0.6321`      | `1`    |
-  | `10`, with `p = 0.1` | `2.7 · 0.9⁸ - 3 e^(-1) = 0.0586` | `(1 - e^(-1))/5 = 0.1264`  | `0.2`  |
+  | `2`, with `p = 1/2` | `3/2 - 3 e^(-1) ≈ 0.3964`         | `1 - e^(-1) ≈ 0.6321`      | `1`    |
+  | `10`, with `p = 0.1` | `2.7 · 0.9⁸ - 3 e^(-1) ≈ 0.0586` | `(1 - e^(-1))/5 ≈ 0.1264`  | `0.2`  |
+
+The decimals after `≈` are correct to within `10⁻⁴`.
 
 ## Main statements
 
-* `TauCeti.Examples.IndependentIndicators.two_mul_one_sub_exp_neg_div_mul_sum_sq_lt`: the
-  comparison of the two bounds.
-* `TauCeti.Examples.IndependentIndicators.tvDist_poissonBinomialMeasure_of_unique`: for one
-  indicator the bound of Barbour and Hall is an equality.
+* `TauCeti.Examples.IndependentIndicators.tvDist_poissonBinomialMeasure_of_subsingleton`: for at
+  most one indicator the bound of Barbour and Hall is an equality.
 * `TauCeti.Examples.IndependentIndicators.tvDist_two_indicators` and
   `TauCeti.Examples.IndependentIndicators.tvDist_ten_indicators`: the distances for two and for ten
   indicators.
@@ -60,42 +61,24 @@ section Family
 
 variable {ι : Type*} [Fintype ι]
 
-/-! ### Comparison of the two bounds -/
-
-/-- **The bound of Barbour and Hall is smaller than the bound of Le Cam**, unless every success
-probability is `0`. -/
-theorem two_mul_one_sub_exp_neg_div_mul_sum_sq_lt {p : ι → I} {i : ι} (hi : p i ≠ 0) :
-    2 * ((1 - Real.exp (-((∑ i, unitInterval.toNNReal (p i) : ℝ≥0) : ℝ))) /
-        ((∑ i, unitInterval.toNNReal (p i) : ℝ≥0) : ℝ)) * ∑ i, (p i : ℝ) ^ 2 <
-      2 * ∑ i, (p i : ℝ) ^ 2 := by
-  have hpos : 0 < (p i : ℝ) := unitInterval.pos_iff_ne_zero.2 hi
-  have hsq : 0 < ∑ i, (p i : ℝ) ^ 2 :=
-    Finset.sum_pos' (fun _ _ ↦ by positivity) ⟨i, Finset.mem_univ i, by positivity⟩
-  have hlam : 0 < ((∑ i, unitInterval.toNNReal (p i) : ℝ≥0) : ℝ) := by
-    push_cast
-    exact Finset.sum_pos' (fun j _ ↦ unitInterval.nonneg (p j)) ⟨i, Finset.mem_univ i, hpos⟩
-  have hfac := (div_lt_one hlam).2 <| sub_lt_comm.1 <| Real.one_sub_lt_exp_neg hlam.ne'
-  nlinarith
-
 /-- If every success probability is `0`, there is no success, and the law of the number of
 successes is the Poisson law with mean `0`. -/
 example : tvDist (poissonBinomialMeasure fun _ : ι ↦ 0) (poissonMeasure 0) = 0 := by
   simp
 
-/-! ### One indicator -/
+/-! ### At most one indicator -/
 
-/-- **The bound of Barbour and Hall is attained for one indicator**, for every success
+/-- **The bound of Barbour and Hall is attained for at most one indicator**, for every success
 probability. -/
-theorem tvDist_poissonBinomialMeasure_of_unique [Unique ι] (p : ι → I) :
+theorem tvDist_poissonBinomialMeasure_of_subsingleton [Subsingleton ι] (p : ι → I) :
     tvDist (poissonBinomialMeasure p) (poissonMeasure (∑ i, unitInterval.toNNReal (p i))) =
       2 * ((1 - Real.exp (-((∑ i, unitInterval.toNNReal (p i) : ℝ≥0) : ℝ))) /
           ((∑ i, unitInterval.toNNReal (p i) : ℝ≥0) : ℝ)) * ∑ i, (p i : ℝ) ^ 2 := by
-  have hlaw : poissonBinomialMeasure p = bernoulliMeasure (1 : ℕ) 0 (p default) := by
-    rw [← map_sum_pi_bernoulliMeasure p]
-    simp only [Fintype.sum_unique]
-    exact (measurePreserving_eval _ default).map_eq
-  simp only [hlaw, Fintype.sum_unique, tvDist_bernoulliMeasure_poissonMeasure,
-    unitInterval.coe_toNNReal]
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · simp
+  have := Classical.choice (nonempty_unique ι)
+  simp only [poissonBinomialMeasure_of_unique, Fintype.sum_unique,
+    tvDist_bernoulliMeasure_poissonMeasure, unitInterval.coe_toNNReal]
   rcases eq_or_ne (p default : ℝ) 0 with h | h
   · simp [h]
   · field_simp
@@ -106,7 +89,7 @@ end Family
 `10⁻⁴`, while the bound of Le Cam is `2`. -/
 example :
     |tvDist (poissonBinomialMeasure fun _ : Fin 1 ↦ 1) (poissonMeasure 1) - 1.2642| < 1e-4 := by
-  have h := tvDist_poissonBinomialMeasure_of_unique fun _ : Fin 1 ↦ (1 : I)
+  have h := tvDist_poissonBinomialMeasure_of_subsingleton fun _ : Fin 1 ↦ (1 : I)
   simp only [Fintype.sum_unique, unitInterval.toNNReal_one, NNReal.coe_one, Set.Icc.coe_one] at h
   have hlo := Real.exp_neg_one_gt_d9
   have hhi := Real.exp_neg_one_lt_d9
@@ -115,24 +98,30 @@ example :
 
 /-! ### Two and ten indicators with one success in the mean -/
 
-private theorem poissonMeasure_one_real_singleton (k : ℕ) :
-    (poissonMeasure 1).real {k} = Real.exp (-1) / k.factorial := by
-  simp [poissonMeasure_real_singleton]
-
-/-- The bound of Barbour and Hall for `n ≥ 1` indicators with the same success probability `1 / n`,
-so that `λ = 1`, is `2 (1 - e^(-1)) / n`. -/
-theorem tvDist_poissonBinomialMeasure_const_le {n : ℕ} [NeZero n] {p : I}
-    (hp : (p : ℝ) = (n : ℝ)⁻¹) :
-    tvDist (poissonBinomialMeasure fun _ : Fin n ↦ p) (poissonMeasure 1) ≤
-      2 * (1 - Real.exp (-1)) / n := by
-  have hn : (n : ℝ) ≠ 0 := NeZero.ne _
-  have hlam : ∑ _i : Fin n, unitInterval.toNNReal p = 1 := NNReal.eq (by simp [hp, hn])
-  have h := tvDist_poissonBinomialMeasure_le fun _ : Fin n ↦ p
-  rw [hlam] at h
-  refine h.trans_eq ?_
-  simp only [NNReal.coe_one, hp, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
-    nsmul_eq_mul]
-  field_simp
+/-- If `Bin(n, p)` has at least the mass of `Po(1)` at `1` and at `2`, and at most the mass of
+`Po(1)` at the other points up to `n`, then these two points determine the distance. -/
+private theorem tvDist_binomial_poissonMeasure_one_eq {n : ℕ} {p : I}
+    (h1 : Real.exp (-1) ≤ (binomial n p).real {1})
+    (h2 : Real.exp (-1) / 2 ≤ (binomial n p).real {2})
+    (h : ∀ k ≤ n, k ≠ 1 → k ≠ 2 → (binomial n p).real {k} ≤ Real.exp (-1) / k.factorial) :
+    tvDist (binomial n p) (poissonMeasure 1) =
+      2 * ((binomial n p).real {1} + (binomial n p).real {2}) - 3 * Real.exp (-1) := by
+  rw [tvDist_eq_two_mul_sum_measureReal_sub_of_forall_singleton_le (by simp) (s := {1, 2}) ?_ ?_]
+  · rw [Finset.sum_pair (by norm_num)]
+    simp only [poissonMeasure_one_real_singleton]
+    norm_num [Nat.factorial]
+    ring
+  · intro k hk
+    rw [poissonMeasure_one_real_singleton]
+    fin_cases hk <;> simpa
+  · intro k hk
+    simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hk
+    rw [poissonMeasure_one_real_singleton]
+    rcases lt_or_ge n k with hn | hn
+    · rw [binomial_real_singleton, Nat.choose_eq_zero_of_lt hn]
+      simp only [Nat.cast_zero, zero_mul]
+      positivity
+    · exact h k hn hk.1 hk.2
 
 /-- **Two indicators with probability `1/2`.** The law of the number of successes is at distance
 `3/2 - 3 e^(-1)` from `Po(1)`. -/
@@ -141,24 +130,16 @@ theorem tvDist_two_indicators :
       3 / 2 - 3 * Real.exp (-1) := by
   have hlo := Real.exp_neg_one_gt_d9
   have hhi := Real.exp_neg_one_lt_d9
-  rw [poissonBinomialMeasure_const, Fintype.card_fin]
-  -- the count has the larger mass exactly at `1` and `2`
-  rw [tvDist_eq_two_mul_sum_measureReal_sub_of_forall_singleton_le (by simp) (s := {1, 2}) ?_ ?_]
-  · simp only [binomial_half_real_singleton, poissonMeasure_one_real_singleton]
-    norm_num [Nat.choose, Nat.factorial]
-    ring
-  · intro k hk
-    rw [binomial_half_real_singleton, poissonMeasure_one_real_singleton]
-    fin_cases hk <;> norm_num [Nat.choose, Nat.factorial] at hhi ⊢ <;> linarith
-  · intro k hk
-    rw [binomial_half_real_singleton, poissonMeasure_one_real_singleton]
-    match k with
-    | 0 => norm_num at hlo ⊢; linarith
-    | 1 | 2 => simp at hk
-    | k + 3 =>
-      rw [Nat.choose_eq_zero_of_lt (by omega)]
-      simp only [Nat.cast_zero, zero_div]
-      positivity
+  rw [poissonBinomialMeasure_const, Fintype.card_fin, tvDist_binomial_poissonMeasure_one_eq]
+  · norm_num [binomial_half_real_singleton, Nat.choose]
+  · norm_num [binomial_half_real_singleton, Nat.choose] at hhi ⊢
+    linarith
+  · norm_num [binomial_half_real_singleton, Nat.choose] at hhi ⊢
+    linarith
+  · intro k hk h1 h2
+    obtain rfl : k = 0 := by omega
+    norm_num [binomial_half_real_singleton] at hlo ⊢
+    linarith
 
 /-- For two indicators with probability `1/2`, the distance is `0.3964` to within `10⁻⁴`. -/
 theorem abs_tvDist_two_indicators_sub_lt :
@@ -176,24 +157,17 @@ theorem tvDist_ten_indicators {p : I} (hp : (p : ℝ) = 1 / 10) :
       27 / 10 * (9 / 10) ^ 8 - 3 * Real.exp (-1) := by
   have hlo := Real.exp_neg_one_gt_d9
   have hhi := Real.exp_neg_one_lt_d9
-  rw [poissonBinomialMeasure_const, Fintype.card_fin]
-  -- the count has the larger mass exactly at `1` and `2`
-  rw [tvDist_eq_two_mul_sum_measureReal_sub_of_forall_singleton_le (by simp) (s := {1, 2}) ?_ ?_]
-  · simp only [binomial_real_singleton, poissonMeasure_one_real_singleton, hp]
-    norm_num [Nat.choose, Nat.factorial]
-    ring
-  · intro k hk
-    rw [binomial_real_singleton, poissonMeasure_one_real_singleton, hp]
-    fin_cases hk <;> norm_num [Nat.choose, Nat.factorial] at hhi ⊢ <;> linarith
-  · intro k hk
-    rw [binomial_real_singleton, poissonMeasure_one_real_singleton, hp]
-    rcases lt_or_ge 10 k with h10 | h10
-    · rw [Nat.choose_eq_zero_of_lt h10]
-      simp only [Nat.cast_zero, zero_mul]
-      positivity
-    · interval_cases k <;> first
-        | exact absurd hk (by decide)
-        | (norm_num [Nat.choose, Nat.factorial] at hlo ⊢; linarith)
+  rw [poissonBinomialMeasure_const, Fintype.card_fin, tvDist_binomial_poissonMeasure_one_eq]
+  · norm_num [binomial_real_singleton, hp, Nat.choose]
+  · norm_num [binomial_real_singleton, hp, Nat.choose] at hhi ⊢
+    linarith
+  · norm_num [binomial_real_singleton, hp, Nat.choose] at hhi ⊢
+    linarith
+  · intro k hk h1 h2
+    rw [binomial_real_singleton, hp]
+    interval_cases k <;> first
+      | contradiction
+      | (norm_num [Nat.choose, Nat.factorial] at hlo ⊢; linarith)
 
 /-- For ten indicators with probability `1/10`, the distance is `0.0586` to within `10⁻⁴`. -/
 theorem abs_tvDist_ten_indicators_sub_lt {p : I} (hp : (p : ℝ) = 1 / 10) :
@@ -212,10 +186,14 @@ example :
       2 * ∑ _i : Fin 2, ((unitInterval.half : I) : ℝ) ^ 2 = 1 := by
   have hlo := Real.exp_neg_one_gt_d9
   have hhi := Real.exp_neg_one_lt_d9
-  refine ⟨(tvDist_poissonBinomialMeasure_const_le (by simp [unitInterval.coe_half])).trans_eq ?_,
-    ?_, ?_⟩
-  · push_cast
-    ring
+  have h := tvDist_binomial_poissonMeasure_mul_le 2 unitInterval.half
+  have hlam : ((2 : ℕ) : ℝ≥0) * unitInterval.toNNReal unitInterval.half = 1 :=
+    NNReal.eq (by simp [unitInterval.coe_half])
+  rw [hlam, unitInterval.coe_half] at h
+  refine ⟨?_, ?_, ?_⟩
+  · rw [poissonBinomialMeasure_const, Fintype.card_fin]
+    norm_num at h ⊢
+    linarith
   · rw [abs_lt]
     constructor <;> linarith
   · norm_num [unitInterval.coe_half]
@@ -229,9 +207,13 @@ example {p : I} (hp : (p : ℝ) = 1 / 10) :
       2 * ∑ _i : Fin 10, (p : ℝ) ^ 2 = 1 / 5 := by
   have hlo := Real.exp_neg_one_gt_d9
   have hhi := Real.exp_neg_one_lt_d9
-  refine ⟨(tvDist_poissonBinomialMeasure_const_le (by rw [hp]; norm_num)).trans_eq ?_, ?_, ?_⟩
-  · push_cast
-    ring
+  have h := tvDist_binomial_poissonMeasure_mul_le 10 p
+  have hlam : ((10 : ℕ) : ℝ≥0) * unitInterval.toNNReal p = 1 := NNReal.eq (by simp [hp])
+  rw [hlam, hp] at h
+  refine ⟨?_, ?_, ?_⟩
+  · rw [poissonBinomialMeasure_const, Fintype.card_fin]
+    norm_num at h ⊢
+    linarith
   · rw [abs_lt]
     constructor <;> linarith
   · norm_num [hp]
