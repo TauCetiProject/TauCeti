@@ -9,12 +9,12 @@ public import Mathlib.Analysis.Normed.Operator.Conformal
 public import Mathlib.Geometry.Euclidean.Inversion.Calculus
 public import TauCeti.Analysis.PDE.YangMills.Harmonic.Basic
 public import TauCeti.Analysis.PDE.YangMills.Rough.Energy
+import TauCeti.Analysis.Calculus.Conformal.Inverse
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem.DomRestrict
 import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.Distribution.TestFunction.ChangeOfVariables
-import TauCeti.Analysis.InnerProductSpace.ConformalLinearMap
 import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Conformal
 import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
 import TauCeti.Analysis.PDE.YangMills.Harmonic.GaugeInvariance
@@ -168,29 +168,16 @@ theorem IsHarmonicYangMills.comp_fderiv_of_isConformalMap (hd : finrank ℝ E = 
   exact fun x => h.comp_fderiv_of_injOn hd (hΦ.mono (hV x)) (fun y hy => hconf y (hV x hy))
     (hmaps.mono_left (hV x)) (hinj x)
 
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- A `C²` bijection with conformal derivative has an inverse of the same kind, and pulling back by
-both maps in turn gives back the one-form. -/
-private theorem exists_conformal_inverse (hΦ : ContDiffOn ℝ 2 Φ Ω')
-    (hconf : ∀ x ∈ (Ω' : Set E), IsConformalMap (fderiv ℝ Φ x)) (hbij : BijOn Φ Ω' Ω) :
-    ∃ Ψ : E → E, ContDiffOn ℝ 2 Ψ Ω ∧ (∀ y ∈ (Ω : Set E), IsConformalMap (fderiv ℝ Ψ y)) ∧
-      BijOn Ψ Ω Ω' ∧
-        ∀ y ∈ (Ω : Set E), (A (Φ (Ψ y)) ∘L fderiv ℝ Φ (Ψ y)) ∘L fderiv ℝ Ψ y = A y := by
-  obtain ⟨e, rfl, hes, he'⟩ := hΦ.exists_openPartialHomeomorph_source_eq two_ne_zero Ω'.isOpen
-    hbij.injOn fun x hx => ⟨(fderiv ℝ Φ x).toContinuousLinearEquivOfDetNeZero
-      (hconf x hx).det_ne_zero, by ext; simp⟩
-  have het : e.target = Ω := by rw [← e.image_source_eq_target, hes, hbij.image_eq]
-  have hmem (y : E) (hy : y ∈ (Ω : Set E)) : e.symm y ∈ (Ω' : Set E) :=
-    hes ▸ e.map_target (het ▸ hy)
-  have hid (y : E) (hy : y ∈ (Ω : Set E)) :
-      fderiv ℝ e (e.symm y) ∘L fderiv ℝ e.symm y = .id ℝ E :=
-    e.fderiv_comp_fderiv_symm (het ▸ hy)
-      ((hΦ.differentiableOn two_ne_zero).differentiableAt (Ω'.isOpen.mem_nhds (hmem y hy)))
-      ((he'.differentiableOn two_ne_zero).differentiableAt (e.open_target.mem_nhds (het ▸ hy)))
-  refine ⟨e.symm, het ▸ he', fun y hy => (hconf _ (hmem y hy)).of_comp_eq_id (hid y hy),
-    het ▸ hes ▸ e.symm.bijOn, fun y hy => ?_⟩
-  rw [ContinuousLinearMap.comp_assoc, hid y hy, ContinuousLinearMap.comp_id,
-    e.right_inv (het ▸ hy)]
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- Pulling back a potential by a `C²` change of variables `e` and then by its inverse gives back
+the potential. -/
+private theorem comp_fderiv_comp_fderiv_symm (e : OpenPartialHomeomorph E E)
+    (he : ContDiffOn ℝ 2 e e.source) (he' : ContDiffOn ℝ 2 e.symm e.target) {y : E}
+    (hy : y ∈ e.target) :
+    (A (e (e.symm y)) ∘L fderiv ℝ e (e.symm y)) ∘L fderiv ℝ e.symm y = A y := by
+  have hd := e.symm.differentiableAt_and_differentiableAt_symm_of_contDiffOn he' he two_ne_zero hy
+  rw [ContinuousLinearMap.comp_assoc, e.fderiv_comp_fderiv_symm hy hd.2 hd.1,
+    ContinuousLinearMap.comp_id, e.right_inv hy]
 
 /-- **Conformal invariance of the Yang–Mills equation in dimension four**, as an equivalence for
 bijections: if a `C²` map `Φ` with conformal derivative maps `Ω'` bijectively onto `Ω`, then the
@@ -201,9 +188,11 @@ theorem isHarmonicYangMills_comp_fderiv_iff_of_isConformalMap (hd : finrank ℝ 
     S.IsHarmonicYangMills Ω' (fun x => A (Φ x) ∘L fderiv ℝ Φ x) μ ↔
       S.IsHarmonicYangMills Ω A μ := by
   refine ⟨fun h => ?_, fun h => h.comp_fderiv_of_isConformalMap hd hΦ hconf hbij.mapsTo⟩
-  obtain ⟨Ψ, hΨ, hΨc, hΨb, hA⟩ := exists_conformal_inverse (A := A) hΦ hconf hbij
-  exact (h.comp_fderiv_of_isConformalMap hd hΨ hΨc hΨb.mapsTo).congr_ae
-    ((ae_restrict_mem Ω.isOpen.measurableSet).mono hA)
+  obtain ⟨e, rfl, hes, het, he', hec⟩ := hΦ.exists_openPartialHomeomorph_of_isConformalMap
+    two_ne_zero Ω'.isOpen rfl hconf hbij
+  exact (h.comp_fderiv_of_isConformalMap hd he' hec (het ▸ hes ▸ e.symm.mapsTo)).congr_ae
+    ((ae_restrict_mem Ω.isOpen.measurableSet).mono fun y hy =>
+      comp_fderiv_comp_fderiv_symm e (hes ▸ hΦ) (het ▸ he') (het ▸ hy))
 
 /-! ### The energy -/
 
@@ -231,9 +220,12 @@ theorem energy_comp_fderiv_of_isConformalMap (hd : finrank ℝ E = 4) (hΦ : Con
     (hconf : ∀ x ∈ (Ω' : Set E), IsConformalMap (fderiv ℝ Φ x)) (hbij : BijOn Φ Ω' Ω) :
     S.energy Ω' (fun x => A (Φ x) ∘L fderiv ℝ Φ x) μ = S.energy Ω A μ := by
   refine le_antisymm (energy_comp_fderiv_le hd hΦ hconf hbij) ?_
-  obtain ⟨Ψ, hΨ, hΨc, hΨb, hA⟩ := exists_conformal_inverse (A := A) hΦ hconf hbij
-  exact (energy_congr_ae ((ae_restrict_mem Ω.isOpen.measurableSet).mono hA)).symm.trans_le
-    (energy_comp_fderiv_le (A := fun x => A (Φ x) ∘L fderiv ℝ Φ x) hd hΨ hΨc hΨb)
+  obtain ⟨e, rfl, hes, het, he', hec⟩ := hΦ.exists_openPartialHomeomorph_of_isConformalMap
+    two_ne_zero Ω'.isOpen rfl hconf hbij
+  exact (energy_congr_ae ((ae_restrict_mem Ω.isOpen.measurableSet).mono fun y hy =>
+      comp_fderiv_comp_fderiv_symm e (hes ▸ hΦ) (het ▸ he') (het ▸ hy))).symm.trans_le
+    (energy_comp_fderiv_le (A := fun x => A (e x) ∘L fderiv ℝ e x) hd he' hec
+      (het ▸ hes ▸ e.symm.bijOn))
 
 /-! ### Inversions -/
 
@@ -242,11 +234,6 @@ section Inversion
 open EuclideanGeometry
 
 variable {c : E} {R : ℝ}
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-private theorem bijOn_inversion (hR : R ≠ 0) (hΩ : (Ω' : Set E) = inversion c R ⁻¹' Ω) :
-    BijOn (inversion c R) Ω' Ω :=
-  hΩ ▸ (inversion_bijective c hR).bijOn_preimage
 
 /-- **The Yang–Mills equation in dimension four is invariant under inversions.** Let `ι` be the
 inversion in the sphere of radius `R` about `c`, and let `Ω'` be an open set, not containing `c`,
@@ -259,7 +246,8 @@ theorem isHarmonicYangMills_inversion_iff (hd : finrank ℝ E = 4) (hR : R ≠ 0
   have hne (x : E) (hx : x ∈ (Ω' : Set E)) : x ≠ c := fun h => hc (h ▸ hx)
   isHarmonicYangMills_comp_fderiv_iff_of_isConformalMap hd
     (contDiffOn_const.inversion contDiffOn_const contDiffOn_id hne)
-    (fun x hx => isConformalMap_fderiv_inversion hR (hne x hx)) (bijOn_inversion hR hΩ)
+    (fun x hx => isConformalMap_fderiv_inversion hR (hne x hx))
+    (hΩ ▸ (inversion_bijective c hR).bijOn_preimage)
 
 /-- **The Yang–Mills energy in dimension four is invariant under inversions**: with the notation of
 `TauCeti.CompactMatrixStructureGroup.isHarmonicYangMills_inversion_iff`, the energy of
@@ -271,7 +259,8 @@ theorem energy_inversion (hd : finrank ℝ E = 4) (hR : R ≠ 0) (hc : c ∉ Ω'
   have hne (x : E) (hx : x ∈ (Ω' : Set E)) : x ≠ c := fun h => hc (h ▸ hx)
   energy_comp_fderiv_of_isConformalMap hd
     (contDiffOn_const.inversion contDiffOn_const contDiffOn_id hne)
-    (fun x hx => isConformalMap_fderiv_inversion hR (hne x hx)) (bijOn_inversion hR hΩ)
+    (fun x hx => isConformalMap_fderiv_inversion hR (hne x hx))
+    (hΩ ▸ (inversion_bijective c hR).bijOn_preimage)
 
 end Inversion
 
