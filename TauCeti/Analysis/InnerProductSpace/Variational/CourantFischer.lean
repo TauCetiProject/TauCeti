@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import TauCeti.Analysis.InnerProductSpace.Variational.Form.Eigenspace
+import Mathlib.Order.Interval.Set.Nat
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.ClosedForm.Basic
 import TauCeti.Analysis.InnerProductSpace.Variational.MinMax
 import TauCeti.Analysis.Normed.Operator.Compact.Finite.Codimension
@@ -34,8 +35,12 @@ small on a subspace of finite codimension.
 The main theorem is the **Courant–Fischer min–max principle on the form domain**
 (`TauCeti.CompactFormPair.eigenvalue_eq_rayleighMinMax`): if `j u₀, j u₁, …` is a Hilbert basis of
 `H` formed by variational eigenvectors, `a(uₖ, v) = λₖ ⟪j uₖ, j v⟫` for every `v`, with
-`λ₀ ≤ λ₁ ≤ ⋯`, then `λₙ = rayleighMinMax ⊤ n`. In particular the eigenvalue sequence does not
-depend on the choice of the eigenbasis
+`λ₀ ≤ λ₁ ≤ ⋯`, then `λₙ = rayleighMinMax ⊤ n`. When `H` has finite dimension `d` the same holds
+for an orthonormal basis `j u₀, …, j u_{d-1}` and `n < d`
+(`TauCeti.CompactFormPair.eigenvalue_eq_rayleighMinMax_fin`). Both are cases of the statement for a
+Hilbert basis indexed by any linear order, where `n` is the number of indices below the given one
+(`TauCeti.CompactFormPair.eigenvalue_eq_rayleighMinMax_ncard_Iio`). In particular the eigenvalues do
+not depend on the choice of the eigenbasis
 (`TauCeti.CompactFormPair.eigenvalue_eq_of_hilbertBasis`). If the eigenbasis comes from vectors of a
 space `S` along an injective linear map `φ : S → V`, for example smooth functions in a Sobolev
 space, the same formula holds over the `(n + 1)`-dimensional subspaces of `S`, with the minimum and
@@ -48,8 +53,9 @@ needed, and no density beyond the existence of the eigenbasis. The argument appl
 with `re B v v ≥ 0` and a linear map `J`, to `J = j` and to `B = a + ω ⟪j ·, j ·⟫` for a shift
 `ω` that makes this form nonnegative; the eigenvalues of the shifted form are `λₖ + ω`:
 
-* on the span of `u₀, …, uₙ` the form is diagonal, so `q(v) ≤ λₙ ‖j v‖²` there, with equality at
-  `uₙ` (`TauCeti.CompactFormPair.energy_le_mul_norm_sq_of_mem_span`,
+* on the span of any `uₖ` with `λₖ ≤ C` the form is diagonal, so `q(v) ≤ C ‖j v‖²` there; for
+  `u₀, …, uₙ` and `C = λₙ` there is equality at `uₙ`
+  (`TauCeti.CompactFormPair.energy_le_mul_norm_sq_of_mem_span`,
   `TauCeti.CompactFormPair.iSup_rayleigh_span_eq`);
 * **Bessel's inequality for the shifted energy**: for every finite set of indices,
   `∑ₖ (λₖ + α) |⟪j uₖ, j v⟫|² ≤ q(v) + α ‖j v‖²` whenever `q + α ‖j ·‖² ≥ 0`
@@ -60,7 +66,7 @@ with `re B v v ≥ 0` and a linear map `J`, to `J = j` and to `B = a + ω ⟪j �
   (`TauCeti.CompactFormPair.mul_norm_sq_le_energy_of_forall_inner_eq_zero`). Only the lower bound
   `λₖ ≥ λₙ` for `k ≥ n` is used;
 * every subspace of dimension at least `n + 1` contains a nonzero `v` with `j v` orthogonal to the
-  `n` vectors `j u₀, …, j uₙ₋₁`
+  `n` vectors `j u₀, …, j uₙ₋₁`, or to any `n` of the `j uₖ`
   (`TauCeti.CompactFormPair.exists_mem_ne_zero_mul_norm_sq_le_energy`).
 
 The obstacle count is the first `n` eigenvectors for an `(n + 1)`-dimensional subspace. No
@@ -300,22 +306,22 @@ theorem sum_mul_norm_inner_sq_le_energy_add {ι : Type*} {u : ι → V} {lam : �
     (shiftedForm_apply_of_mem_formEigenspace α heq) v s
   simpa only [ContinuousLinearMap.coe_coe, re_shiftedForm_toLinearMap₁₂_self] using this
 
-/-- **The upper half of Courant–Fischer.** Let `u₀, …, uₙ` be variational eigenvectors,
-`a(uₖ, v) = λₖ ⟪j uₖ, j v⟫`, with orthonormal images `j uₖ` and `λᵢ ≤ λₙ` for `i ≤ n`. Every `v`
-in the span of `u₀, …, uₙ` has `q(v) ≤ λₙ ‖j v‖²`. This is
+/-- **The upper half of Courant–Fischer.** Let the `uᵢ` be variational eigenvectors,
+`a(uᵢ, v) = λᵢ ⟪j uᵢ, j v⟫`, with orthonormal images `j uᵢ` and `λᵢ ≤ C`. Every `v` in the span of
+the `uᵢ` has `q(v) ≤ C ‖j v‖²`. This is
 `TauCeti.re_apply_self_le_mul_norm_sq_of_mem_span` for the form of `P`. -/
-theorem energy_le_mul_norm_sq_of_mem_span {u : ℕ → V} {lam : ℕ → ℝ} {n : ℕ}
-    (hlam : ∀ i ≤ n, lam i ≤ lam n) (hu : Orthonormal 𝕜 fun i : Fin (n + 1) ↦ P.inclusion (u i))
-    (heq : ∀ k ≤ n, u k ∈ P.formEigenspace (lam k)) {v : V}
-    (hv : v ∈ Submodule.span 𝕜 (Set.range fun i : Fin (n + 1) ↦ u i)) :
-    P.energy v ≤ lam n * ‖P.inclusion v‖ ^ 2 := by
+theorem energy_le_mul_norm_sq_of_mem_span {ι : Type*} {u : ι → V} {lam : ι → ℝ} {C : ℝ}
+    (hlam : ∀ i, lam i ≤ C) (hu : Orthonormal 𝕜 fun i ↦ P.inclusion (u i))
+    (heq : ∀ i, u i ∈ P.formEigenspace (lam i)) {v : V}
+    (hv : v ∈ Submodule.span 𝕜 (Set.range u)) :
+    P.energy v ≤ C * ‖P.inclusion v‖ ^ 2 := by
   simpa only [ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply, ContinuousLinearMap.coe_coe,
     energy_def] using re_apply_self_le_mul_norm_sq_of_mem_span (B := P.form.toLinearMap₁₂)
       (J := (P.inclusion : V →ₗ[𝕜] H)) hlam
       (by simpa only [ContinuousLinearMap.coe_coe] using hu)
-      (fun k hk ↦ by
+      (fun i ↦ by
         simpa only [ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply,
-          ContinuousLinearMap.coe_coe] using mem_formEigenspace.1 (heq k hk) v) hv
+          ContinuousLinearMap.coe_coe] using mem_formEigenspace.1 (heq i) v) hv
 
 /-- **The lower half of Courant–Fischer, with defect.** Let `j u₀, j u₁, …` be a Hilbert basis of
 `H` formed by variational eigenvectors, with eigenvalues `λₖ ≥ λₙ` for `k ≥ n`. Every `v` satisfies
@@ -349,15 +355,16 @@ theorem mul_norm_sq_le_energy_of_forall_inner_eq_zero (b : HilbertBasis ℕ 𝕜
   have h := P.mul_norm_sq_sub_sum_le_energy b hb hlam heq v
   rwa [Finset.sum_eq_zero fun k hk ↦ by simp [hv k (Finset.mem_range.1 hk)], sub_zero] at h
 
-/-- **The obstacle estimate.** In the setting of
-`TauCeti.CompactFormPair.mul_norm_sq_le_energy_of_forall_inner_eq_zero`, every submodule `M` of `V`
-of dimension at least `n + 1` contains some `v ≠ 0` with `λₙ ‖j v‖² ≤ q(v)`: the `n` conditions
-`⟪j uₖ, j v⟫ = 0`, `k < n`, have a nonzero common solution in `M`. -/
-theorem exists_mem_ne_zero_mul_norm_sq_le_energy (b : HilbertBasis ℕ 𝕜 H) {u : ℕ → V}
-    {lam : ℕ → ℝ} {n : ℕ} (hb : ∀ k, P.inclusion (u k) = b k) (hlam : ∀ k, n ≤ k → lam n ≤ lam k)
-    (heq : ∀ k, u k ∈ P.formEigenspace (lam k)) {M : Submodule 𝕜 V}
-    (hM : n + 1 ≤ Module.finrank 𝕜 M) :
-    ∃ v ∈ M, v ≠ 0 ∧ lam n * ‖P.inclusion v‖ ^ 2 ≤ P.energy v := by
+/-- **The obstacle estimate.** Let the `j uₖ` form a Hilbert basis of `H`, with `uₖ` variational
+eigenvectors whose eigenvalues satisfy `c ≤ λₖ` for `k` outside a finite set `s`. Every submodule
+`M` of `V` of dimension greater than the cardinality of `s` contains some `v ≠ 0` with
+`c ‖j v‖² ≤ q(v)`: the conditions `⟪j uₖ, j v⟫ = 0`, `k ∈ s`, have a nonzero common solution in
+`M`. -/
+theorem exists_mem_ne_zero_mul_norm_sq_le_energy {ι : Type*} (b : HilbertBasis ι 𝕜 H) {u : ι → V}
+    {lam : ι → ℝ} {c : ℝ} {s : Finset ι} (hb : ∀ k, P.inclusion (u k) = b k)
+    (hlam : ∀ k ∉ s, c ≤ lam k) (heq : ∀ k, u k ∈ P.formEigenspace (lam k)) {M : Submodule 𝕜 V}
+    (hM : s.card < Module.finrank 𝕜 M) :
+    ∃ v ∈ M, v ≠ 0 ∧ c * ‖P.inclusion v‖ ^ 2 ≤ P.energy v := by
   -- The shifted form `a + ω ⟪j ·, j ·⟫` is nonnegative, with eigenvalues `λₖ + ω`.
   obtain ⟨ω, hω⟩ := P.exists_re_shiftedForm_nonneg
   -- `j` is injective, so `j M` has the dimension of `M`.
@@ -365,7 +372,7 @@ theorem exists_mem_ne_zero_mul_norm_sq_le_energy (b : HilbertBasis ℕ 𝕜 H) {
     (Submodule.equivMapOfInjective _ P.injective M).finrank_eq.symm
   obtain ⟨v, hvM, hv0, hv⟩ := exists_mem_apply_ne_zero_mul_norm_sq_le_re_apply_self
     (B := (ContinuousLinearMap.shiftedForm P.inclusion P.form ω).toLinearMap₁₂)
-    (J := (P.inclusion : V →ₗ[𝕜] H)) (shiftedForm_toLinearMap₁₂_eq_star ω) hω b
+    (J := (P.inclusion : V →ₗ[𝕜] H)) (shiftedForm_toLinearMap₁₂_eq_star ω) hω b (c := c + ω)
     (fun k hk ↦ by linarith [hlam k hk]) (by simpa only [ContinuousLinearMap.coe_coe] using hb)
     (shiftedForm_apply_of_mem_formEigenspace ω heq) (hjM ▸ hM)
   refine ⟨v, hvM, fun h ↦ hv0 (by simp [h]), ?_⟩
@@ -388,30 +395,64 @@ theorem finrank_span_eq_of_orthonormal {u : ℕ → V} (hu : Orthonormal 𝕜 fu
         (hu.comp _ Fin.val_injective).linearIndependent)
   rw [finrank_span_eq_card hli, Fintype.card_fin]
 
-/-- **Attainment of the min–max value.** For variational eigenvectors `u₀, u₁, …` with orthonormal
-images and eigenvalues `λᵢ ≤ λₙ` for `i ≤ n`, the supremum of the Rayleigh quotient over the
-nonzero vectors of the span of `u₀, …, uₙ` is `λₙ`, attained at `uₙ`. -/
-theorem iSup_rayleigh_span_eq {u : ℕ → V} {lam : ℕ → ℝ} {n : ℕ}
-    (hlam : ∀ i ≤ n, lam i ≤ lam n) (hu : Orthonormal 𝕜 fun k ↦ P.inclusion (u k))
+/-- **Attainment of the min–max value.** For variational eigenvectors `uₖ` with orthonormal images
+and eigenvalues `λₖ ≤ λᵢ`, the supremum of the Rayleigh quotient over the nonzero vectors of the
+span of the `uₖ` is `λᵢ`, attained at `uᵢ`. -/
+theorem iSup_rayleigh_span_eq {ι : Type*} {u : ι → V} {lam : ι → ℝ} {i : ι}
+    (hlam : ∀ k, lam k ≤ lam i) (hu : Orthonormal 𝕜 fun k ↦ P.inclusion (u k))
     (heq : ∀ k, u k ∈ P.formEigenspace (lam k)) :
-    ⨆ v : {v : V // v ∈ Submodule.span 𝕜 (Set.range fun i : Fin (n + 1) ↦ u i) ∧ v ≠ 0},
-      P.energy v / ‖P.inclusion v‖ ^ 2 = lam n := by
-  have hun : u n ∈ Submodule.span 𝕜 (Set.range fun i : Fin (n + 1) ↦ u i) :=
-    Submodule.subset_span ⟨Fin.last n, rfl⟩
-  have hjun : ‖P.inclusion (u n)‖ = 1 := hu.1 n
-  have hun0 : u n ≠ 0 := fun h ↦ by simp [h] at hjun
-  have hle (v : {v : V // v ∈ Submodule.span 𝕜 (Set.range fun i : Fin (n + 1) ↦ u i) ∧ v ≠ 0}) :
-      P.energy v / ‖P.inclusion v‖ ^ 2 ≤ lam n := by
+    ⨆ v : {v : V // v ∈ Submodule.span 𝕜 (Set.range u) ∧ v ≠ 0},
+      P.energy v / ‖P.inclusion v‖ ^ 2 = lam i := by
+  have hui : u i ∈ Submodule.span 𝕜 (Set.range u) := Submodule.subset_span ⟨i, rfl⟩
+  have hjui : ‖P.inclusion (u i)‖ = 1 := hu.1 i
+  have hui0 : u i ≠ 0 := fun h ↦ by simp [h] at hjui
+  have hle (v : {v : V // v ∈ Submodule.span 𝕜 (Set.range u) ∧ v ≠ 0}) :
+      P.energy v / ‖P.inclusion v‖ ^ 2 ≤ lam i := by
     have hjv := P.norm_inclusion_pos v.property.2
     rw [div_le_iff₀ (by positivity)]
-    exact energy_le_mul_norm_sq_of_mem_span hlam (hu.comp _ Fin.val_injective) (fun k _ ↦ heq k)
-      v.property.1
-  have : Nonempty
-      {v : V // v ∈ Submodule.span 𝕜 (Set.range fun i : Fin (n + 1) ↦ u i) ∧ v ≠ 0} :=
-    ⟨⟨u n, hun, hun0⟩⟩
-  refine le_antisymm (ciSup_le hle) (le_ciSup_of_le ⟨lam n, Set.forall_mem_range.2 hle⟩
-    ⟨u n, hun, hun0⟩ ?_)
-  simp [hjun, energy_eq_of_mem_formEigenspace (heq n)]
+    exact energy_le_mul_norm_sq_of_mem_span hlam hu heq v.property.1
+  have : Nonempty {v : V // v ∈ Submodule.span 𝕜 (Set.range u) ∧ v ≠ 0} := ⟨⟨u i, hui, hui0⟩⟩
+  refine le_antisymm (ciSup_le hle) (le_ciSup_of_le ⟨lam i, Set.forall_mem_range.2 hle⟩
+    ⟨u i, hui, hui0⟩ ?_)
+  simp [hjui, energy_eq_of_mem_formEigenspace (heq i)]
+
+/-- **The Courant–Fischer min–max principle on the form domain, for any ordered eigenbasis.** Let
+`ι` be linearly ordered and let the `j uₖ`, `k : ι`, form a Hilbert basis of `H`, with `uₖ`
+variational eigenvectors, `a(uₖ, v) = λₖ ⟪j uₖ, j v⟫` for every `v`, whose eigenvalues `λₖ` are
+nondecreasing in `k`. Then `λᵢ` is the min–max value of the whole form domain over the subspaces
+of dimension `m + 1`, where `m` is the number of indices below `i`. This number is finite, because
+only finitely many eigenvalues are at most `λᵢ`. The infimum is attained on the span of the `uₖ`
+with `k ≤ i` (`TauCeti.CompactFormPair.iSup_rayleigh_span_eq`).
+
+For `ι = ℕ` this is `TauCeti.CompactFormPair.eigenvalue_eq_rayleighMinMax`, and for `ι = Fin d` it
+is `TauCeti.CompactFormPair.eigenvalue_eq_rayleighMinMax_fin`. -/
+theorem eigenvalue_eq_rayleighMinMax_ncard_Iio {ι : Type*} [LinearOrder ι]
+    (b : HilbertBasis ι 𝕜 H) {u : ι → V} {lam : ι → ℝ} (hb : ∀ k, P.inclusion (u k) = b k)
+    (hlam : Monotone lam) (heq : ∀ k, u k ∈ P.formEigenspace (lam k)) (i : ι) :
+    lam i = P.rayleighMinMax ⊤ (Set.Iio i).ncard := by
+  have hu := orthonormal_inclusion_of_hilbertBasis b hb
+  have hfin : (Set.Iic i).Finite :=
+    (finite_setOf_eigenvalue_le (linearIndependent_of_orthonormal_inclusion hu) heq (lam i)).subset
+      fun _ hk ↦ hlam hk
+  have hfin' : (Set.Iio i).Finite := hfin.subset Set.Iio_subset_Iic_self
+  have := hfin.fintype
+  -- The test space is the span of the `uₖ` with `k ≤ i`.
+  have hu' : Orthonormal 𝕜 fun k : Set.Iic i ↦ P.inclusion (u k) :=
+    hu.comp _ Subtype.val_injective
+  have hspan : Module.finrank 𝕜 (Submodule.span 𝕜 (Set.range fun k : Set.Iic i ↦ u k)) =
+      (Set.Iio i).ncard + 1 := by
+    rw [finrank_span_eq_card (linearIndependent_of_orthonormal_inclusion hu'),
+      ← Nat.card_eq_fintype_card, Nat.card_coe_set_eq, ← Set.insert_Iio,
+      Set.ncard_insert_of_notMem Set.self_notMem_Iio hfin']
+  refine le_antisymm (le_rayleighMinMax ⟨_, le_top, hspan⟩ fun M _ hM ↦ ?_) ?_
+  · obtain ⟨v, hvM, hv0, hv⟩ := exists_mem_ne_zero_mul_norm_sq_le_energy b (c := lam i)
+      (s := hfin'.toFinset) hb (fun k hk ↦ hlam (by simpa using hk)) heq (M := M)
+      (by rw [← Set.ncard_eq_toFinset_card _ hfin']; omega)
+    have hjv := P.norm_inclusion_pos hv0
+    exact ⟨v, hvM, hv0, (le_div_iff₀ (by positivity)).2 hv⟩
+  · exact rayleighMinMax_le_of_forall_mem le_top hspan fun v hv ↦
+      energy_le_mul_norm_sq_of_mem_span (fun k : Set.Iic i ↦ hlam k.property) hu'
+        (fun k ↦ heq k) hv
 
 /-- **The Courant–Fischer min–max principle on the form domain.** Let `j u₀, j u₁, …` be a Hilbert
 basis of `H` formed by variational eigenvectors, `a(uₖ, v) = λₖ ⟪j uₖ, j v⟫` for every `v`, with
@@ -422,15 +463,20 @@ theorem eigenvalue_eq_rayleighMinMax (b : HilbertBasis ℕ 𝕜 H) {u : ℕ → 
     (hb : ∀ k, P.inclusion (u k) = b k) (hlam : Monotone lam)
     (heq : ∀ k, u k ∈ P.formEigenspace (lam k)) (n : ℕ) :
     lam n = P.rayleighMinMax ⊤ n := by
-  have hu := orthonormal_inclusion_of_hilbertBasis b hb
-  have hspan := finrank_span_eq_of_orthonormal hu n
-  refine le_antisymm (le_rayleighMinMax ⟨_, le_top, hspan⟩ fun M _ hM ↦ ?_) ?_
-  · obtain ⟨v, hvM, hv0, hv⟩ :=
-      exists_mem_ne_zero_mul_norm_sq_le_energy b hb (fun _ hk ↦ hlam hk) heq (M := M) hM.ge
-    have hjv := P.norm_inclusion_pos hv0
-    exact ⟨v, hvM, hv0, (le_div_iff₀ (by positivity)).2 hv⟩
-  · exact (rayleighMinMax_le_iSup le_top hspan).trans
-      (iSup_rayleigh_span_eq (fun _ hi ↦ hlam hi) hu heq).le
+  simpa only [Set.ncard_Iio_nat] using eigenvalue_eq_rayleighMinMax_ncard_Iio b hb hlam heq n
+
+/-- **The Courant–Fischer min–max principle in finite dimension.** Let `j u₀, …, j u_{d-1}` be an
+orthonormal basis of `H` formed by variational eigenvectors, `a(uₖ, v) = λₖ ⟪j uₖ, j v⟫` for every
+`v`, with nondecreasing eigenvalues `λₖ`. Then, for `i < d`, `λᵢ` is the min–max value
+`inf_{dim M = i + 1} sup_{u ∈ M, u ≠ 0} q(u) / ‖j u‖²` of the whole form domain. -/
+theorem eigenvalue_eq_rayleighMinMax_fin {d : ℕ} (b : OrthonormalBasis (Fin d) 𝕜 H)
+    {u : Fin d → V} {lam : Fin d → ℝ} (hb : ∀ k, P.inclusion (u k) = b k) (hlam : Monotone lam)
+    (heq : ∀ k, u k ∈ P.formEigenspace (lam k)) (i : Fin d) :
+    lam i = P.rayleighMinMax ⊤ i := by
+  have : FiniteDimensional 𝕜 H := b.toBasis.finiteDimensional_of_finite
+  have := FiniteDimensional.completeSpace 𝕜 H
+  have h := eigenvalue_eq_rayleighMinMax_ncard_Iio b.toHilbertBasis (by simpa using hb) hlam heq i
+  rwa [Set.ncard_eq_toFinset_card', Set.toFinset_Iio, Fin.card_Iio] at h
 
 /-- **The min–max principle on a core.** Let `j (φ (s k))`, `k : ℕ`, be a Hilbert basis of `H`
 formed by variational eigenvectors with nondecreasing eigenvalues `λ k`, where `φ : S → V` is an
@@ -458,23 +504,26 @@ theorem isLeast_isGreatest_rayleigh {S : Type*} [AddCommGroup S] [Module 𝕜 S]
     · dsimp only
       rw [energy_eq_of_mem_formEigenspace (heq n), hu.1 n, one_pow, mul_one, div_one]
     · rintro _ ⟨v, ⟨hvW, hv⟩, rfl⟩
-      exact (div_le_iff₀ (hne hv)).2 (energy_le_mul_norm_sq_of_mem_span (fun _ hi ↦ hlam hi)
-        (hu.comp _ Fin.val_injective) (fun k _ ↦ heq k) (hW ▸ Submodule.mem_map_of_mem hvW))
+      exact (div_le_iff₀ (hne hv)).2 (energy_le_mul_norm_sq_of_mem_span
+        (fun i : Fin (n + 1) ↦ hlam i.is_le) (hu.comp _ Fin.val_injective) (fun i ↦ heq i)
+        (hW ▸ Submodule.mem_map_of_mem hvW))
   · rintro C ⟨W, hW, hC⟩
-    obtain ⟨_, ⟨v, hvW, rfl⟩, hv, hle⟩ := exists_mem_ne_zero_mul_norm_sq_le_energy b hb
-      (fun _ hk ↦ hlam hk) heq (M := W.map φ)
-      ((Submodule.equivMapOfInjective φ hφ W).finrank_eq.symm.trans hW).ge
+    obtain ⟨_, ⟨v, hvW, rfl⟩, hv, hle⟩ := exists_mem_ne_zero_mul_norm_sq_le_energy b
+      (s := Finset.range n) hb (fun _ hk ↦ hlam (by simpa using hk)) heq (M := W.map φ)
+      (by rw [Finset.card_range, ← (Submodule.equivMapOfInjective φ hφ W).finrank_eq]; omega)
     have hv0 : v ≠ 0 := fun h ↦ hv (by rw [h, map_zero])
     exact ((le_div_iff₀ (hne hv0)).2 hle).trans (hC.2 ⟨v, ⟨hvW, hv0⟩, rfl⟩)
 
 /-- **The eigenvalues do not depend on the eigenbasis.** Two Hilbert bases of `H` formed by
-variational eigenvectors with nondecreasing eigenvalues have the same eigenvalue sequence. -/
-theorem eigenvalue_eq_of_hilbertBasis (b b' : HilbertBasis ℕ 𝕜 H) {u u' : ℕ → V}
-    {lam lam' : ℕ → ℝ} (hb : ∀ k, P.inclusion (u k) = b k) (hb' : ∀ k, P.inclusion (u' k) = b' k)
+variational eigenvectors, indexed by the same linear order, with nondecreasing eigenvalues have the
+same eigenvalues. This covers sequences and, in finite dimension, families indexed by `Fin d`. -/
+theorem eigenvalue_eq_of_hilbertBasis {ι : Type*} [LinearOrder ι] (b b' : HilbertBasis ι 𝕜 H)
+    {u u' : ι → V} {lam lam' : ι → ℝ} (hb : ∀ k, P.inclusion (u k) = b k)
+    (hb' : ∀ k, P.inclusion (u' k) = b' k)
     (hlam : Monotone lam) (hlam' : Monotone lam') (heq : ∀ k, u k ∈ P.formEigenspace (lam k))
     (heq' : ∀ k, u' k ∈ P.formEigenspace (lam' k)) : lam = lam' :=
-  funext fun n ↦ (eigenvalue_eq_rayleighMinMax b hb hlam heq n).trans
-    (eigenvalue_eq_rayleighMinMax b' hb' hlam' heq' n).symm
+  funext fun i ↦ (eigenvalue_eq_rayleighMinMax_ncard_Iio b hb hlam heq i).trans
+    (eigenvalue_eq_rayleighMinMax_ncard_Iio b' hb' hlam' heq' i).symm
 
 end Eigenvectors
 

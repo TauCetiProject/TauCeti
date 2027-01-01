@@ -9,7 +9,7 @@ public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Self
 public import TauCeti.Analysis.CStarAlgebra.Module.InteriorTensor.Induced
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Extension
 import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Frame
-import TauCeti.Analysis.CStarAlgebra.Module.InteriorTensor.LeftUnit
+import TauCeti.Analysis.CStarAlgebra.Module.InteriorTensor.TmulLeft
 
 /-!
 # Extension of scalars for Hilbert C⋆-modules
@@ -88,21 +88,6 @@ theorem balancedExtensionMap_comp_map (T : AdjointableMap Bᵐᵒᵖ E F) :
       (rTensor f.leftAction T).toCoeffLinearMap ∘ₗ balancedExtensionMap E f :=
   BalancedExtension.hom_ext fun x ↦ by simp
 
-/-- The map `c ↦ x ⊗ c`, as an adjointable map. -/
-private def tmulLeft (x : E) : AdjointableMap Cᵐᵒᵖ C (InteriorTensorProduct E f.leftAction) :=
-  (rTensor f.leftAction (AdjointableMap.toSpanSingleton B x)).comp
-    (leftUnitor f.leftAction f.isNondegenerateAction_leftAction).symm.toAdjointableMap
-
-private theorem tmulLeft_apply (x : E) (c : C) : tmulLeft f x c = tmul E f.leftAction x c := by
-  have h : (leftUnitor f.leftAction f.isNondegenerateAction_leftAction).symm c =
-      tmul B f.leftAction 1 c := by
-    simpa using leftUnitor_symm_apply f.leftAction f.isNondegenerateAction_leftAction 1 c
-  simp [tmulLeft, h]
-
-private theorem adjoint_tmulLeft_tmul (x y : E) (c : C) :
-    (tmulLeft f x).adjoint (tmul E f.leftAction y c) = f (unop (inner Bᵐᵒᵖ x y)) * c := by
-  simp [tmulLeft]
-
 /-- For a finitely generated Hilbert C⋆-module `E`, the comparison map from the algebraic extension
 of scalars to the interior tensor product `E ⊗_B C` is bijective. -/
 theorem balancedExtensionMap_bijective [Module.Finite Bᵐᵒᵖ E] :
@@ -111,20 +96,20 @@ theorem balancedExtensionMap_bijective [Module.Finite Bᵐᵒᵖ E] :
   -- The inverse is `z ↦ ∑ i, (x i ⊗ -)* z ⊗ x i`.
   let g (z : InteriorTensorProduct E f.leftAction) :
       BalancedExtension (RingHom.op (f : B →+* C)) E :=
-    ∑ i, BalancedExtension.tmul _ (op ((tmulLeft f (x i)).adjoint z)) (x i)
+    ∑ i, BalancedExtension.tmul _ (op ((tmulLeft f.leftAction (x i)).adjoint z)) (x i)
   have hg (z : BalancedExtension (RingHom.op (f : B →+* C)) E) :
       g (balancedExtensionMap E f z) = z := by
     induction z using BalancedExtension.induction_on with
     | tmul c y =>
       conv_rhs => rw [← isParsevalFrame_iff.1 hx y, BalancedExtension.tmul_sum]
-      simp [g, adjoint_tmulLeft_tmul, BalancedExtension.tmul_smul]
+      simp [g, BalancedExtension.tmul_smul]
     | add z w hz hw =>
       conv_rhs => rw [← hz, ← hw]
       simp only [g, map_add, op_add, BalancedExtension.add_tmul, Finset.sum_add_distrib]
   -- The other composite is a continuous linear map that is the identity on elementary tensors.
-  let T := ∑ i, (tmulLeft f (x i)).comp (tmulLeft f (x i)).adjoint
+  let T := ∑ i, (tmulLeft f.leftAction (x i)).comp (tmulLeft f.leftAction (x i)).adjoint
   have hT (z : InteriorTensorProduct E f.leftAction) : balancedExtensionMap E f (g z) = T z := by
-    simp [g, T, tmulLeft_apply]
+    simp [g, T]
   have hT' : T = .id _ _ := AdjointableMap.toContinuousLinearMap_injective <| ext fun y c ↦ by
     have h := hT (balancedExtensionMap E f (BalancedExtension.tmul _ (op c) y))
     rw [hg] at h
