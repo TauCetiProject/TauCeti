@@ -49,11 +49,15 @@ any algebra, `w` is given, and `D(X) → G` need not be a closed immersion. The 
 * `BialgHom.ConjugatesBy.inv`: if `G` is a group and `n` acts through an automorphism `w`, then
   `n⁻¹` acts through `w⁻¹`.
 * `BialgHom.conjugatesBy_mapDomain`: the points of `D(X)` act trivially.
+* `BialgHom.ConjugatesBy.comp_eq_of_mul_groupLikePoint`: let `G` be a group and `B` nonzero, let
+  `n` act through `w`, and let `D(X) → G` be injective on points with values in `B[Y]`. For
+  homomorphisms `f, g : X →* Y` to a commutative group with points `t_f` and `t_g` of `D(X)` over
+  `B[Y]`, if `n t_f = t_g n`, then `f ∘ w = g`.
 * `BialgHom.ConjugatesBy.unique`: if `D(X)` is a closed subgroup of a group `G` and `B` is nonzero,
   then `n` determines `w`.
-* `BialgHom.ConjugatesBy.comp_eq_comp_of_mapDomain`: if `B` is nonzero, a homomorphism
-  `σ : G' → G` restricts to `D(X') → D(X)` as the homomorphism given by `f : X → X'`, `D(X)` is
-  closed in `G`, and `n` and `σ(n)` act on `D(X')` and `D(X)` through `w` and `w'`, then
+* `BialgHom.ConjugatesBy.comp_eq_comp_of_mapDomain`: if `G` is a group, `B` is nonzero, a
+  homomorphism `σ : G' → G` restricts to `D(X') → D(X)` as the homomorphism given by `f : X → X'`,
+  `D(X)` is closed in `G`, and `n` and `σ(n)` act on `D(X')` and `D(X)` through `w` and `w'`, then
   `w ∘ f = f ∘ w'`.
 * `BialgHom.ConjugatesBy.comp`, `BialgHom.conjugatesBy_comp_iff`: homomorphisms `G' → G` preserve
   the action, and if `G'` is closed in `G`, then the action of a point of `G'` can be computed in
@@ -267,12 +271,27 @@ theorem ConjugatesBy.inv {w : X ≃* X} (h : π.ConjugatesBy n w.toMonoidHom) :
     rw [map_inv, inv_mul_eq_iff_eq_mul, ← mul_assoc, h.mapValue_mul_mapDomain,
       pointsMap_pointsMap_symm, mul_assoc, mul_inv_cancel, mul_one]
 
+/-- Let `G` be a group, let `B` be nonzero and let `n` act on `D(X)` through `w`. Homomorphisms
+`f, g : X →* Y` to a commutative group give points `t_f` and `t_g` of `D(X)` with values in `B[Y]`.
+If `D(X) → G` is injective on points with values in `B[Y]` and `n t_f = t_g n` in `G`, then
+`f ∘ w = g`. -/
+theorem ConjugatesBy.comp_eq_of_mul_groupLikePoint [Nontrivial B] {Y : Type*} [CommGroup Y]
+    {w : X →* X} (hn : π.ConjugatesBy n w) {f g : X →* Y}
+    (hπ : Function.Injective fun t : WithConv (MonoidAlgebra R X →ₐ[R] MonoidAlgebra B Y) ↦
+      π.mapDomain t)
+    (h : AlgHom.mapValue (IsScalarTower.toAlgHom R B (MonoidAlgebra B Y)) n *
+        π.mapDomain (groupLikePoint R B f) =
+      π.mapDomain (groupLikePoint R B g) *
+        AlgHom.mapValue (IsScalarTower.toAlgHom R B (MonoidAlgebra B Y)) n) : f.comp w = g := by
+  rw [hn.mapValue_mul_mapDomain, pointsMap_groupLikePoint] at h
+  exact groupLikePoint_injective R B (hπ (mul_right_cancel h))
+
 /-- If `D(X)` is a closed subgroup of a group `G`, then a point of `G` with values in a nonzero ring
 acts on it through at most one endomorphism of the characters. -/
 theorem ConjugatesBy.unique [Nontrivial B] (hπ : Function.Surjective π) {w w' : X →* X}
-    (h : π.ConjugatesBy n w) (h' : π.ConjugatesBy n w') : w = w' :=
-  groupLikePoint_injective R B <| mapDomain_injective_of_surjective π hπ <| mul_right_cancel <|
-    (conjugatesBy_iff_groupLikePoint.mp h).symm.trans (conjugatesBy_iff_groupLikePoint.mp h')
+    (h : π.ConjugatesBy n w) (h' : π.ConjugatesBy n w') : w = w' := by
+  simpa only [MonoidHom.id_comp] using h.comp_eq_of_mul_groupLikePoint
+    (mapDomain_injective_of_surjective π hπ) (conjugatesBy_iff_groupLikePoint.mp h')
 
 /-- Let `σ : G' → G` be a homomorphism to a group `G` that restricts to `D(X') → D(X)` as the
 homomorphism given by `f : X → X'`, where `D(X)` is a closed subgroup of `G`. If the algebra `B` is
@@ -291,11 +310,8 @@ theorem ConjugatesBy.comp_eq_comp_of_mapDomain [Nontrivial B] (hπ : Function.Su
     rw [hσ, mapDomain_comp, MonoidHom.comp_apply, pointsMap]
   -- Compare the image under `σ` of `n t = w(t) n` with `σ(n) σ(t) = w'(σ(t)) σ(n)`.
   have h₁ := conjugatesBy_iff_groupLikePoint.mp (h.comp σ)
-  rw [hf, hf, h'.mapValue_mul_mapDomain] at h₁
-  have h₂ := mapDomain_injective_of_surjective π hπ (mul_right_cancel h₁)
-  rw [pointsMap_groupLikePoint, pointsMap_groupLikePoint, pointsMap_groupLikePoint,
-    MonoidHom.id_comp] at h₂
-  exact (groupLikePoint_injective R B h₂).symm
+  rw [hf, hf, pointsMap_groupLikePoint, pointsMap_groupLikePoint, MonoidHom.id_comp] at h₁
+  exact (h'.comp_eq_of_mul_groupLikePoint (mapDomain_injective_of_surjective π hπ) h₁).symm
 
 end HopfAlgebra
 

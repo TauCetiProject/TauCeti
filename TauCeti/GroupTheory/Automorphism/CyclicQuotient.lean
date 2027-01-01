@@ -9,42 +9,67 @@ public import Mathlib.GroupTheory.QuotientGroup.Basic
 public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.Algebra.Group.Subgroup.ZPowers.Lemmas
 public import Mathlib.SetTheory.Cardinal.Finite
-import Mathlib.Tactic.Abel
+import TauCeti.Algebra.Group.Hom.Lift
 
 /-!
 # Automorphisms trivial on a quotient by a cyclic subgroup
 
 A finite subgroup of automorphisms of a torsion-free abelian group acting trivially on the
 quotient by a cyclic subgroup embeds into the two possible images of its generator.
-In additive notation a nonidentity automorphism has the form of a reflection
-`x ↦ x - c(x) • a`, with an integral additive functional satisfying `c(a) = 2`.
+
+An endomorphism of an abelian group that is trivial on the quotient by an infinite cyclic subgroup
+`ℤa` has the form `x ↦ x - c(x) • a` for a unique homomorphism `c` to the integers. If it
+negates `a`, then `c(a) = 2` and it is a reflection.
 
 The cyclic subgroup need not be a direct summand.
+
+## Main results
+
+* `MulAut.apply_eq_self_or_inv_of_quotient_zpowers_of_not_isOfFinOrder`: in any group, an
+  automorphism that preserves the left cosets of the powers of `a`, for `a` of infinite order, fixes
+  or inverts `a`.
+* `Subgroup.enatCard_le_two_of_quotient_zpowers`: a finite group of automorphisms of a torsion-free
+  abelian group that act trivially modulo the powers of `a` has at most two elements.
+* `AddMonoidHom.existsUnique_apply_eq_sub_zsmul` and
+  `MonoidHom.existsUnique_apply_eq_mul_zpow_of_quotient_zpowers`: for `a` of infinite order in an
+  abelian group, the unique coefficient homomorphism of an endomorphism trivial modulo `a`, in
+  additive and multiplicative notation.
+* `AddMonoidHom.existsUnique_reflection_of_sub_mem_zmultiples`: for `a` of infinite order in an
+  abelian group, if an endomorphism trivial modulo `a` also negates `a`, then its coefficient
+  homomorphism takes the value two at `a`.
 -/
 
 public section
 
 namespace MulAut
 
-variable {G : Type*} [CommGroup G] [IsMulTorsionFree G] {a : G} {w : MulAut G}
-
-/-- An automorphism inducing the identity modulo a cyclic subgroup sends its
+/-- An automorphism preserving each left coset of an infinite cyclic subgroup sends its
 generator to itself or its inverse. -/
+theorem apply_eq_self_or_inv_of_quotient_zpowers_of_not_isOfFinOrder
+    {G : Type*} [Group G] {a : G} {w : MulAut G}
+    (hw : ∀ x : G, (w x : G ⧸ Subgroup.zpowers a) = x) (ha : ¬ IsOfFinOrder a) :
+    w a = a ∨ w a = a⁻¹ := by
+  have hmem (x : G) : w x ∈ Subgroup.zpowers a ↔ x ∈ Subgroup.zpowers a := by
+    rw [← QuotientGroup.mk_eq_one_iff, hw, QuotientGroup.mk_eq_one_iff]
+  have he : (Subgroup.zpowers a).map w.toMonoidHom = Subgroup.zpowers a := by
+    ext x
+    rw [Subgroup.mem_map_equiv]
+    simpa only [MulEquiv.apply_symm_apply] using (hmem (w.symm x)).symm
+  rw [MonoidHom.map_zpowers] at he
+  exact ((Subgroup.zpowers_eq_zpowers_iff ha).1 he.symm).imp Eq.symm Eq.symm
+
+/-- In a torsion-free group, an automorphism preserving each left coset of a cyclic subgroup
+sends its generator to itself or its inverse. -/
 theorem apply_eq_self_or_inv_of_quotient_zpowers
+    {G : Type*} [Group G] [IsMulTorsionFree G] {a : G} {w : MulAut G}
     (hw : ∀ x : G, (w x : G ⧸ Subgroup.zpowers a) = x) :
     w a = a ∨ w a = a⁻¹ := by
   by_cases ha : a = 1
   · simp [ha]
-  have hmem (x : G) : w x ∈ Subgroup.zpowers a ↔ x ∈ Subgroup.zpowers a := by
-    rw [← QuotientGroup.eq_one_iff, hw, QuotientGroup.eq_one_iff]
-  have he : (Subgroup.zpowers a).map w.toMonoidHom = Subgroup.zpowers a := by
-    ext x
-    rw [Subgroup.mem_map]
-    exact ⟨fun ⟨y, hy, hxy⟩ ↦ hxy ▸ (hmem y).2 hy,
-      fun hx ↦ ⟨w.symm x, (hmem _).1 (by simpa using hx), w.apply_symm_apply x⟩⟩
-  rw [MonoidHom.map_zpowers] at he
-  exact ((Subgroup.zpowers_eq_zpowers_iff
-    (not_isOfFinOrder_of_isMulTorsionFree ha)).1 he.symm).imp Eq.symm Eq.symm
+  exact apply_eq_self_or_inv_of_quotient_zpowers_of_not_isOfFinOrder
+    hw (not_isOfFinOrder_of_isMulTorsionFree ha)
+
+variable {G : Type*} [CommGroup G] [IsMulTorsionFree G] {a : G} {w : MulAut G}
 
 /-- A finite-order automorphism that fixes a cyclic subgroup pointwise and induces the
 identity on the quotient is the identity. -/
@@ -110,32 +135,56 @@ end Subgroup
 
 namespace AddMonoidHom
 
-variable {A : Type*} [AddCommGroup A] [IsAddTorsionFree A]
+/-- An endomorphism of an abelian group that induces the identity modulo `ℤa`, for `a` of infinite
+order, has the form `x ↦ x - c(x) • a` for a unique homomorphism `c` to the integers. -/
+theorem existsUnique_apply_eq_sub_zsmul {A : Type*} [AddCommGroup A] (w : A →+ A) {a : A}
+    (ha : ¬ IsOfFinAddOrder a) (hw : ∀ x : A, x - w x ∈ AddSubgroup.zmultiples a) :
+    ∃! c : A →+ ℤ, ∀ x : A, w x = x - c x • a := by
+  have he (c : A →+ ℤ) :
+      (∀ x, w x = x - c x • a) ↔ (zmultiplesHom A a).comp c = AddMonoidHom.id A - w := by
+    rw [DFunLike.ext_iff]
+    refine forall_congr' fun x ↦ ?_
+    rw [comp_apply, zmultiplesHom_apply, _root_.sub_apply, id_apply, eq_sub_iff_add_eq,
+      eq_sub_iff_add_eq, add_comm]
+  simp_rw [he]
+  have hi : Function.Injective (zmultiplesHom A a) := by
+    simpa only [Function.Injective, zmultiplesHom_apply] using
+      injective_zsmul_iff_not_isOfFinAddOrder.mpr ha
+  refine ((AddMonoidHom.id A - w).existsUnique_comp_eq_iff_of_injective (zmultiplesHom A a)
+    hi).mpr fun x ↦ ?_
+  simpa only [_root_.sub_apply, id_apply, Set.mem_range, zmultiplesHom_apply,
+    AddSubgroup.mem_zmultiples_iff] using hw x
 
-/-- An endomorphism inducing the identity modulo `ℤa` and negating `a ≠ 0` is a reflection
-with a unique integral coefficient homomorphism. -/
-theorem existsUnique_reflection_of_sub_mem_zmultiples (w : A →+ A) {a : A} (ha : a ≠ 0)
+/-- An endomorphism of an abelian group that induces the identity modulo `ℤa` and negates `a`, for
+`a` of infinite order, is a reflection with a unique integral coefficient homomorphism. -/
+theorem existsUnique_reflection_of_sub_mem_zmultiples {A : Type*} [AddCommGroup A]
+    (w : A →+ A) {a : A} (ha : ¬ IsOfFinAddOrder a)
     (hw : ∀ x : A, x - w x ∈ AddSubgroup.zmultiples a) (hneg : w a = -a) :
     ∃! c : A →+ ℤ, c a = 2 ∧ ∀ x : A, w x = x - c x • a := by
-  let d : A →+ A := AddMonoidHom.id A - w
-  let c : A →+ ℤ := (AddSubgroup.zmultiplesEquivInt ha).toAddMonoidHom.comp
-    (d.codRestrict (AddSubgroup.zmultiples a) hw)
-  have hc (x : A) : c x • a = x - w x := by
-    rw [← AddSubgroup.coe_zmultiplesEquivInt_symm_apply ha (c x)]
-    exact congrArg Subtype.val ((AddSubgroup.zmultiplesEquivInt ha).symm_apply_apply
-      (⟨x - w x, hw x⟩ : AddSubgroup.zmultiples a))
-  refine ⟨c, ⟨?_, ?_⟩, ?_⟩
-  · apply (IsAddTorsionFree.zsmul_left_injective ha)
-    dsimp only
-    rw [hc, hneg, sub_neg_eq_add, two_zsmul]
-  · intro x
-    rw [hc]
-    abel
-  · intro c' hc'
-    ext x
-    apply (IsAddTorsionFree.zsmul_left_injective ha)
-    dsimp only
-    rw [hc, hc'.2 x]
-    abel
+  obtain ⟨c, hc, hu⟩ := w.existsUnique_apply_eq_sub_zsmul ha hw
+  refine ⟨c, ⟨injective_zsmul_iff_not_isOfFinAddOrder.mpr ha ?_, hc⟩, fun d hd ↦ hu d hd.2⟩
+  have h := hc a
+  rw [hneg, eq_sub_iff_add_eq] at h
+  dsimp only
+  rw [two_zsmul, ← neg_add_eq_iff_eq_add, h]
 
 end AddMonoidHom
+
+namespace MonoidHom
+
+/-- An endomorphism of a commutative group that induces the identity modulo the powers of an element
+`a` of infinite order has the form `x ↦ x * a ^ (-c(x))` for a unique homomorphism `c` to the
+integers. -/
+theorem existsUnique_apply_eq_mul_zpow_of_quotient_zpowers {G : Type*} [CommGroup G] (w : G →* G)
+    {a : G} (ha : ¬ IsOfFinOrder a) (hw : ∀ x : G, (w x : G ⧸ Subgroup.zpowers a) = x) :
+    ∃! c : G →* Multiplicative ℤ, ∀ x, w x = x * a ^ (-(c x).toAdd) := by
+  have h := w.toAdditive.existsUnique_apply_eq_sub_zsmul (a := .ofMul a)
+    (by rwa [isOfFinAddOrder_ofMul_iff]) fun x ↦ by
+      rw [toAdditive_apply_apply, ← SetLike.mem_coe, ← ofMul_image_zpowers_eq_zmultiples_ofMul]
+      exact ⟨_, QuotientGroup.eq_iff_div_mem.mp (hw x.toMul).symm, by rw [ofMul_div, ofMul_toMul]⟩
+  refine (toAdditiveLeft.existsUnique_congr fun {c} ↦
+    Additive.ofMul.forall_congr fun {x} ↦ ?_).mpr h
+  rw [toAdditive_apply_apply, toMul_ofMul, toAdditiveLeft_apply_apply, toMul_ofMul, ← ofMul_zpow,
+    ← ofMul_div, Additive.ofMul.injective.eq_iff, zpow_neg, div_eq_mul_inv]
+
+end MonoidHom

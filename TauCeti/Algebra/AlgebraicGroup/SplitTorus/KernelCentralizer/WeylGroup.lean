@@ -139,19 +139,19 @@ theorem quotient_mk_apply_of_mem_centralizerKerWeylGroup (α : ULift.{u} (Fin r)
     (hw : w ∈ T.centralizerKerWeylGroup α)
     (χ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) : (w χ : KerCharacterGroup α) = χ := by
   obtain ⟨g, hg, rfl⟩ := (T.mem_centralizerKerWeylGroup_iff α w).1 hw
-  have hk := (T.mem_centralizerKerNormalizerPoints_iff α g⁻¹).1
-    ((T.centralizerKerNormalizerPoints α).inv_mem hg)
-  have hn := BialgHom.normalizerCharacterHom_comp T.coordinateMap.hom T.surjective g
-  obtain ⟨x, hx⟩ := T.surjective (MonoidAlgebra.single χ 1)
-  have hkx := AlgHom.congr_fun hk x
-  have hnx := AlgHom.congr_fun hn x
-  simp only [AlgHom.comp_apply, BialgHom.coe_toAlgHom, AlgEquiv.coe_toAlgHom, hx,
-    MonoidAlgebra.domCongr_single] at hnx
-  simp only [T.kerCoordinateMap_def, BialgHom.coe_toAlgHom, BialgHom.comp_apply,
-    AlgHom.comp_apply, Subgroup.coe_inv, hx, hnx,
-    MonoidAlgebra.mapDomainBialgHom_single] at hkx
-  let : Nontrivial R := PrimeSpectrum.nonempty_iff_nontrivial.mp inferInstance
-  exact MonoidAlgebra.single_left_injective (R := R) one_ne_zero hkx
+  have : Nontrivial R := PrimeSpectrum.nonempty_iff_nontrivial.mp inferInstance
+  -- The point `g⁻¹` acts trivially on `ker α` and through the automorphism of `g` on the torus.
+  have hk : (T.kerCoordinateMap α).ConjugatesBy (g : WithConv (H →ₐ[R] R))⁻¹ (.id _) :=
+    BialgHom.conjugatesBy_iff_comp_pointConjugationAlgHom.mpr <| by
+      rw [MonoidAlgebra.mapDomainAlgHom_id, AlgHom.id_comp, ← Subgroup.coe_inv]
+      exact (T.mem_centralizerKerNormalizerPoints_iff α g⁻¹).1 (inv_mem hg)
+  have hn := BialgHom.conjugatesBy_toMonoidHom_iff_comp_pointConjugationAlgHom.mpr
+    (BialgHom.normalizerCharacterHom_comp T.coordinateMap.hom T.surjective g)
+  have h := hk.comp_eq_comp_of_mapDomain T.surjective (σ := .id R H)
+    (by rw [BialgHom.comp_id, T.kerCoordinateMap_def])
+    (by rwa [BialgHom.mapDomain_id, MonoidHom.id_apply])
+  simpa only [MonoidHom.comp_apply, MonoidHom.id_apply, QuotientGroup.mk'_apply,
+    MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass] using (DFunLike.congr_fun h χ).symm
 
 /-- The generator of the character kernel's character relation is sent to itself
 or its inverse. -/
@@ -232,15 +232,15 @@ theorem existsUnique_reflection_of_mem_centralizerKerWeylGroup (α : ULift.{u} (
       congrArg toAdd hneg
   have hmem (χ : ULift.{u} (Fin r) →₀ ℤ) :
       χ - (AddEquiv.toMultiplicative.symm w).toAddMonoidHom χ ∈ AddSubgroup.zmultiples α := by
-    have h := QuotientGroup.eq_iff_div_mem.mp
+    rw [AddEquiv.coe_toAddMonoidHom, AddEquiv.toMultiplicative_symm_apply_apply,
+      ← SetLike.mem_coe, ← ofAdd.injective.mem_set_image, ofAdd_image_zmultiples_eq_zpowers_ofAdd,
+      SetLike.mem_coe, ofAdd_sub, ofAdd_toAdd]
+    exact QuotientGroup.eq_iff_div_mem.mp
       (T.quotient_mk_apply_of_mem_centralizerKerWeylGroup α hw (ofAdd χ)).symm
-    obtain ⟨n, hn⟩ := Subgroup.mem_zpowers_iff.mp h
-    rw [AddEquiv.coe_toAddMonoidHom, AddEquiv.toMultiplicative_symm_apply_apply]
-    exact AddSubgroup.mem_zmultiples_iff.mpr
-      ⟨n, by simpa only [toAdd_zpow, toAdd_div, toAdd_ofAdd] using congrArg toAdd hn⟩
   simpa only [AddEquiv.coe_toAddMonoidHom, AddEquiv.toMultiplicative_symm_apply_apply] using
     AddMonoidHom.existsUnique_reflection_of_sub_mem_zmultiples
-      (AddEquiv.toMultiplicative.symm w).toAddMonoidHom ha hmem hneg'
+      (AddEquiv.toMultiplicative.symm w).toAddMonoidHom
+      (not_isOfFinAddOrder_of_isAddTorsionFree ha) hmem hneg'
 
 end
 

@@ -63,6 +63,8 @@ picking out the coefficient of a character, this says how the weight projections
 * `BialgHom.HasConjugationWeight.mapDomain_mul_mapDomain` and
   `BialgHom.hasConjugationWeight_iff_forall`: normalization through `α` holds for the points
   with values in every commutative algebra, and can be checked on them.
+* `BialgHom.HasConjugationWeight.commute_of_apply_single_eq_one`: the points `t` of `D(X)` with
+  `α(t) = 1` commute with the points of `x`.
 * `BialgHom.hasConjugationWeight_mapDomainBialgHom_comp_iff`: conjugation weights can be computed
   after composition with a homomorphism `D(X) → D(Y)` given by an injective map `Y → X`.
 * `BialgHom.HasConjugationWeight.pointsHom_mul_mapDomain`: if `X` is a group, then a cocharacter `ψ`
@@ -184,6 +186,14 @@ theorem hasConjugationWeight_iff_forall :
     ((1 : MonoidAlgebra R X) ⊗ₜ[R] ι R R 1)
   rwa [hr, ofConv_toConv, Algebra.TensorProduct.includeLeft_apply,
     Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul] at key
+
+/-- If `D(X)` normalizes `x : 𝔾ₐ → G` through `α`, then every point `t` of `D(X)` with `α(t) = 1`
+commutes with all points `x(a)` in `G`. -/
+theorem HasConjugationWeight.commute_of_apply_single_eq_one (h : x.HasConjugationWeight π α)
+    {A : Type*} [CommSemiring A] [Algebra R A] {t : WithConv (MonoidAlgebra R X →ₐ[R] A)}
+    (ht : t.ofConv (MonoidAlgebra.single α 1) = 1) (a : A) :
+    Commute (x.mapDomain (gaPointsMulEquiv.symm (.ofAdd a))) (π.mapDomain t) := by
+  rw [commute_iff_eq, h.mapDomain_mul_mapDomain, ht, one_mul]
 
 /-- Normalization through a character is preserved by a homomorphism `G → G'`: if `D(X)`
 normalizes `x : 𝔾ₐ → G` through `α`, then it normalizes the composite `𝔾ₐ → G → G'` through `α`.

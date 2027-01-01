@@ -53,9 +53,9 @@ theorem HasConjugationWeight.centralizerHopfIdeal_comp_le_ker (h : x.HasConjugat
     (centralizerHopfIdeal ((MonoidAlgebra.mapDomainBialgHom R q).comp π)).toIdeal ≤
       RingHom.ker (x.toAlgHom : H →+* SymmetricAlgebra R R) :=
   (centralizerHopfIdeal_le_ker_iff _ (toConv x.toAlgHom)).mpr fun B _ _ φ t ↦ by
-    rw [mapValue_toConv_toAlgHom_eq_mapDomain_gaPointsMulEquiv_symm, commute_iff_eq, mapDomain_comp,
-      MonoidHom.comp_apply, h.mapDomain_mul_mapDomain]
-    simp [hq, ← MonoidAlgebra.one_def]
+    rw [mapValue_toConv_toAlgHom_eq_mapDomain_gaPointsMulEquiv_symm, mapDomain_comp,
+      MonoidHom.comp_apply]
+    exact h.commute_of_apply_single_eq_one (by simp [hq, ← MonoidAlgebra.one_def]) _
 
 /-- **Centralization is triviality of the character.** Let the base ring be nonzero, let the
 diagonalizable monoid scheme `D(X)` normalize the closed immersion `x : 𝔾ₐ → G` through `α`, and let
