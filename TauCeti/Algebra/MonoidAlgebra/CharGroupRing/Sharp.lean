@@ -82,8 +82,9 @@ private def piInv (Ψ : Set (G →* Oˣ)) : (Ψ → O) ≃ₐ[O] (↥(Ψ⁻¹) �
   (AlgEquiv.piCongrLeft O (fun _ ↦ O) Ψ.invEquiv).symm
 
 private theorem piInv_apply (y : Ψ → O) (ψ : (Ψ⁻¹ : Set (G →* Oˣ))) :
-    piInv Ψ y ψ = y ⟨ψ.val⁻¹, ψ.property⟩ :=
-  (rfl)
+    piInv Ψ y ψ = y ⟨ψ.val⁻¹, ψ.property⟩ := by
+  simp only [piInv, AlgEquiv.piCongrLeft_symm_apply, Equiv.piCongrLeft_symm_apply]
+  exact congrArg y (Subtype.ext (Ψ.coe_invEquiv_apply ψ))
 
 private theorem map_piInv_charGroupRing :
     Ψ.charGroupRing.map (piInv Ψ : (Ψ → O) →ₐ[O] (↥(Ψ⁻¹) → O)) = Ψ⁻¹.charGroupRing := by
@@ -107,8 +108,8 @@ noncomputable def sharpAlgEquiv (Ψ : Set (G →* Oˣ)) :
 /-- The sharp isomorphism reads the coordinate at the inverse character: `(#y)(ψ) = y(ψ⁻¹)`. -/
 @[simp]
 theorem coe_sharpAlgEquiv_apply (y : Ψ.charGroupRing) (ψ : (Ψ⁻¹ : Set (G →* Oˣ))) :
-    (sharpAlgEquiv Ψ y : ↥(Ψ⁻¹) → O) ψ = (y : Ψ → O) ⟨ψ.val⁻¹, ψ.property⟩ :=
-  (rfl)
+    (sharpAlgEquiv Ψ y : ↥(Ψ⁻¹) → O) ψ = (y : Ψ → O) ⟨ψ.val⁻¹, ψ.property⟩ := by
+  simp [sharpAlgEquiv, piInv_apply]
 
 /-- The sharp isomorphism is induced by the sharp involution of `O[G]`:
 `#(α_Ψ(x)) = α_{Ψ⁻¹}(x^#)`. -/
