@@ -245,9 +245,10 @@ theorem intersectionForm_homologyClass_nonneg_of_range_ne
     (hD : ∀ x, Function.Injective (mfderiv 𝓘(ℝ, ℂ) I D.toFun x))
     (hne : range C.toFun ≠ range D.toFun) : 0 ≤ BJ C.homologyClass D.homologyClass := by
   rw [homologyClass_def, homologyClass_def]
-  obtain ⟨hu, hJu, hdu, -⟩ := toContinuousMap_props hC
-  obtain ⟨hv, hJv, hdv, -⟩ := toContinuousMap_props hD
-  exact intersectionForm_mapFundamentalClass_nonneg_of_range_ne hE _ hu hJu hdu _ hv hJv hdv
+  obtain ⟨hu, hJu, -, hsu⟩ := toContinuousMap_props hC
+  obtain ⟨hv, hJv, -, hsv⟩ := toContinuousMap_props hD
+  exact intersectionForm_mapFundamentalClass_nonneg_of_range_ne hE _ hu hJu hsu.exists_apply_ne _ hv
+    hJv hsv.exists_apply_ne
     (by simpa only [coe_toContinuousMap] using hne)
 
 /-- **Immersed simple curves with distinct images are disjoint exactly when their classes have
@@ -258,10 +259,10 @@ theorem intersectionForm_homologyClass_eq_zero_iff_of_range_ne
     (hne : range C.toFun ≠ range D.toFun) :
     BJ C.homologyClass D.homologyClass = 0 ↔ Disjoint (range C.toFun) (range D.toFun) := by
   rw [homologyClass_def, homologyClass_def]
-  obtain ⟨hu, hJu, hdu, -⟩ := toContinuousMap_props hC
-  obtain ⟨hv, hJv, hdv, -⟩ := toContinuousMap_props hD
-  have h := intersectionForm_mapFundamentalClass_eq_zero_iff_of_range_ne hE _ hu hJu hdu _ hv hJv
-    hdv (by simpa only [coe_toContinuousMap] using hne)
+  obtain ⟨hu, hJu, -, hsu⟩ := toContinuousMap_props hC
+  obtain ⟨hv, hJv, -, hsv⟩ := toContinuousMap_props hD
+  have h := intersectionForm_mapFundamentalClass_eq_zero_iff_of_range_ne hE _ hu hJu
+    hsu.exists_apply_ne _ hv hJv hsv.exists_apply_ne (by simpa only [coe_toContinuousMap] using hne)
   rwa [C.coe_toContinuousMap, D.coe_toContinuousMap] at h
 
 end SimplePseudoholomorphicCurve
