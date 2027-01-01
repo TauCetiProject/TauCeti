@@ -171,23 +171,10 @@ theorem ae_eq_condExp [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [Orde
 theorem _root_.MeasureTheory.IsOptionalProjection.isPredictableProjection_iff [CompleteSpace E]
     [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] {𝓕 : Filtration ι mΩ} {Z : ι → Ω → E}
     (hZ : IsOptionalProjection 𝓕 P X Z) :
-    IsPredictableProjection 𝓕 P Z Y ↔ IsPredictableProjection 𝓕 P X Y := by
-  have key (τ : Ω → WithTop ι) (hτ : IsPredictableTime 𝓕 τ) :
-      P[{ω | τ ω ≠ ⊤}.indicator (stoppedValue Z τ) | 𝓕.leftMeasurableSpace τ] =ᵐ[P]
-        P[{ω | τ ω ≠ ⊤}.indicator (stoppedValue X τ) | 𝓕.leftMeasurableSpace τ] := by
-    have hle := hτ.isStoppingTime.measurableSpace_le
-    have hlt := hτ.isStoppingTime.leftMeasurableSpace_le
-    by_cases hσ : SigmaFinite (P.trim (hlt.trans hle))
-    · have : SigmaFinite (P.trim hle) := sigmaFiniteTrim_mono hle hlt
-      exact (condExp_congr_ae (hZ.indicator_stoppedValue_ae_eq τ hτ.isStoppingTime)).trans
-        (condExp_condExp_of_le hlt hle)
-    -- otherwise both conditional expectations vanish by convention
-    · rw [condExp_of_not_sigmaFinite (hlt.trans hle) hσ,
-        condExp_of_not_sigmaFinite (hlt.trans hle) hσ]
-  exact ⟨fun h ↦ ⟨h.stronglyMeasurable, fun τ hτ ↦
-      (h.indicator_stoppedValue_ae_eq τ hτ).trans (key τ hτ)⟩,
-    fun h ↦ ⟨h.stronglyMeasurable, fun τ hτ ↦
-      (h.indicator_stoppedValue_ae_eq τ hτ).trans (key τ hτ).symm⟩⟩
+    IsPredictableProjection 𝓕 P Z Y ↔ IsPredictableProjection 𝓕 P X Y :=
+  IsProjection.isProjection_iff_of_past_le hZ (fun _ hτ ↦ IsPredictableTime.isStoppingTime hτ)
+    (fun _ hτ ↦ (IsPredictableTime.isStoppingTime hτ).leftMeasurableSpace_le)
+    fun _ hτ ↦ (IsPredictableTime.isStoppingTime hτ).measurableSpace_le
 
 /-! ### Uniqueness and monotonicity -/
 

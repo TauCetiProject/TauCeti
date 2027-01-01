@@ -133,7 +133,7 @@ theorem IsStronglyOptional.isOptionalProjection_indicator_prod [Nonempty ι] [Me
     (hMG : ∀ t, M t =ᵐ[P] P[G.indicator fun _ ↦ (1 : ℝ) | 𝓕 t]) {S : Set ι}
     (hS : MeasurableSet S) :
     IsOptionalProjection 𝓕 P (curry ((S ×ˢ G).indicator fun _ ↦ (1 : ℝ))) (S.indicator M) :=
-  Set.curry_indicator_prod_const S G (1 : ℝ) ▸
+  Set.curry_indicator_prod S G (fun _ ↦ (1 : ℝ)) ▸
     hM.isOptionalProjection_indicator hcont ((integrable_const 1).indicator hG) hMG hS
 
 end Const
@@ -183,7 +183,7 @@ theorem StronglyAdapted.isPredictableProjection_indicator_prod {M : ι → Ω �
     (hS : MeasurableSet S) :
     IsPredictableProjection 𝓕 P (curry ((S ×ˢ G).indicator fun _ ↦ (1 : ℝ)))
       (S.indicator (leftLimProcess M)) :=
-  Set.curry_indicator_prod_const S G (1 : ℝ) ▸
+  Set.curry_indicator_prod S G (fun _ ↦ (1 : ℝ)) ▸
     hM.isPredictableProjection_indicator hc ((integrable_const 1).indicator hG) hMG hS
 
 end ConstPredictable

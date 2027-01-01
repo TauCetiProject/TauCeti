@@ -46,6 +46,8 @@ the class. They are the main tool for constructing compensators.
   `MeasureTheory.IsProjection.clm_comp`: linearity, for every projection setting. Sums and
   continuous linear maps require the values of the projected processes at the times of `S` to be
   integrable.
+* `MeasureTheory.IsProjection.isProjection_iff_of_past_le`: if `Z` is a projection of `X` for a
+  setting with more times and more information, then `Z` and `X` have the same projections.
 * `MeasureTheory.IsProjection.exists_norm_le`: for every projection setting, a process bounded by
   `C` which has a projection has a projection bounded by `C`.
 * `MeasureTheory.IsProjection.limUnder`, `MeasureTheory.IsProjection.limUnder_of_norm_le`:
@@ -224,6 +226,31 @@ theorem clm_comp [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
 end IsProjection
 
 end Linear
+
+/-! ### Tower property -/
+
+/-- *Tower property of projections*: let `Z` be a projection of `X` for a setting `T` which has all
+the times of `S` and knows at least as much as `S` at them. Then `Z` and `X` have the same
+projections for `S`. -/
+theorem IsProjection.isProjection_iff_of_past_le [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] {T : ProjectionSetting ι Ω} {X Y Z : ι → Ω → E} (hZ : IsProjection T P X Z)
+    (hsub : S.times ⊆ T.times) (hle : ∀ τ (hτ : τ ∈ S.times), S.past τ hτ ≤ T.past τ (hsub hτ))
+    (hT : ∀ τ (hτ : τ ∈ S.times), T.past τ (hsub hτ) ≤ mΩ) :
+    IsProjection S P Z Y ↔ IsProjection S P X Y := by
+  have key (τ) (hτ : τ ∈ S.times) :
+      P[{ω | τ ω ≠ ⊤}.indicator (stoppedValue Z τ) | S.past τ hτ] =ᵐ[P]
+        P[{ω | τ ω ≠ ⊤}.indicator (stoppedValue X τ) | S.past τ hτ] := by
+    have hS := (hle τ hτ).trans (hT τ hτ)
+    by_cases hσ : SigmaFinite (P.trim hS)
+    · have : SigmaFinite (P.trim (hT τ hτ)) := sigmaFiniteTrim_mono (hT τ hτ) (hle τ hτ)
+      exact (condExp_congr_ae (hZ.indicator_stoppedValue_ae_eq τ (hsub hτ))).trans
+        (condExp_condExp_of_le (hle τ hτ) (hT τ hτ))
+    -- otherwise both conditional expectations vanish by convention
+    · rw [condExp_of_not_sigmaFinite hS hσ, condExp_of_not_sigmaFinite hS hσ]
+  exact ⟨fun h ↦ ⟨h.stronglyMeasurable, fun τ hτ ↦
+      (h.indicator_stoppedValue_ae_eq τ hτ).trans (key τ hτ)⟩,
+    fun h ↦ ⟨h.stronglyMeasurable, fun τ hτ ↦
+      (h.indicator_stoppedValue_ae_eq τ hτ).trans (key τ hτ).symm⟩⟩
 
 /-! ### Bounded projections -/
 
