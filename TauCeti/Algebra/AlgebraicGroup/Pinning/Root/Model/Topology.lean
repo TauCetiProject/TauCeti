@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.CocharacterTwist
 public import TauCeti.Topology.Algebra.PointTopology.Group
-import TauCeti.Topology.Algebra.PointTopology.Dynamic
+import TauCeti.Topology.Algebra.PointTopology.Dynamic.Basic
 
 /-!
 # The point topology and the cocharacters of a pinned torus

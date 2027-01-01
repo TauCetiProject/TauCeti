@@ -7,7 +7,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Smooth.Admissible
-public import TauCeti.RepresentationTheory.Smooth.Induction.Parabolic
+public import TauCeti.RepresentationTheory.Smooth.Induction.Normalized
 import TauCeti.RepresentationTheory.Induction.Mackey.Topology
 import TauCeti.RepresentationTheory.Smooth.Induction.Invariants
 import TauCeti.Topology.Algebra.Group.FiniteType
@@ -25,6 +25,10 @@ The coefficient ring may be any commutative ring.
   preserves admissibility.
 * `TauCeti.SmoothRep.isAdmissible_parabolicInd_obj`: unnormalised parabolic induction
   preserves admissibility when the continuous homomorphism from `H` is open.
+* `TauCeti.SmoothRep.isAdmissible_twistedParabolicInd_obj`,
+  `TauCeti.SmoothRep.isAdmissible_normalizedParabolicInd_obj`: the same for parabolic induction
+  twisted by a character that is trivial on compact open subgroups, in particular for normalized
+  parabolic induction.
 
 ## References
 
@@ -41,6 +45,7 @@ The coefficient ring may be any commutative ring.
 public section
 
 open Representation
+open scoped NNRat
 
 namespace TauCeti.SmoothRep
 
@@ -75,5 +80,32 @@ theorem isAdmissible_parabolicInd_obj {M : Type v'} [Group M] [TopologicalSpace 
   have : IsAdmissible ((resFunctor A φ).obj W).obj.ρ :=
     IsAdmissible.comp (ρ := W.obj.ρ) (φ := φ.toMonoidHom) φ.continuous hφ
   exact isAdmissible_indFunctor_obj ((resFunctor A φ).obj W) hH
+
+/-- Parabolic induction twisted by a smooth character `δ` preserves admissibility if `δ` is trivial
+on every compact open subgroup of the inducing group, under the same hypotheses as for the
+unnormalised functor. -/
+theorem isAdmissible_twistedParabolicInd_obj {M : Type v'} [Group M] [TopologicalSpace M]
+    (W : SmoothRep.{max v w} A M) [IsAdmissible W.obj.ρ] (hH : IsClosed (H : Set G))
+    {φ : H →ₜ* M} (hφ : IsOpenMap φ) {δ : H →* Aˣ} (hδ : IsSmoothCharacter δ)
+    (h : ∀ U : OpenSubgroup H, IsCompact (U : Set H) → (U : Subgroup H) ≤ δ.ker) :
+    IsAdmissible ((twistedParabolicInd.{u, v, v', w} A H φ hδ).obj W).obj.ρ := by
+  have : IsAdmissible ((resFunctor A φ).obj W).obj.ρ :=
+    IsAdmissible.comp (ρ := W.obj.ρ) (φ := φ.toMonoidHom) φ.continuous hφ
+  have : IsAdmissible ((twist δ hδ).obj ((resFunctor A φ).obj W)).obj.ρ :=
+    hδ.isAdmissible_charTwist_of_forall_le_ker h _
+  exact isAdmissible_indFunctor_obj ((twist δ hδ).obj ((resFunctor A φ).obj W)) hH
+
+/-- **Normalized parabolic induction preserves admissibility**, over every commutative ring of
+coefficients, if the inducing group is closed with compact quotient and its homomorphism to the Levi
+quotient is open. -/
+theorem isAdmissible_normalizedParabolicInd_obj {G : Type v} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] {P N : Subgroup G} [CompactSpace (G ⧸ P)] [NonarchimedeanGroup N]
+    [WeaklyLocallyCompactSpace N] {M : Type v'} [Group M] [TopologicalSpace M]
+    (W : SmoothRep.{max v w} A M) [IsAdmissible W.obj.ρ] (hPc : IsClosed (P : Set G))
+    {φ : P →ₜ* M} (hφ : IsOpenMap φ) (hP : P ≤ Subgroup.normalizer (N : Set G)) {q : ℕ} (hq : 1 < q)
+    (h : ∀ p : P, ∃ k : ℤ, N.conjModulus (Subgroup.inclusion hP p) = (q : ℚ≥0) ^ k) (r : Aˣ) :
+    IsAdmissible ((normalizedParabolicInd.{u, v, v', w} A φ hP hq h r).obj W).obj.ρ :=
+  isAdmissible_twistedParabolicInd_obj W hPc hφ _ fun _ hU _ hp ↦
+    Subgroup.modulusChar_apply_eq_one_of_isCompact hP hq h r hU hp
 
 end TauCeti.SmoothRep
