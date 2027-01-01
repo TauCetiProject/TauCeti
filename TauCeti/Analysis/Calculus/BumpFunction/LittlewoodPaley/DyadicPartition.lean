@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.Inhomogeneous
 import TauCeti.Algebra.BigOperators.Finset.BoundedOverlap
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
@@ -38,10 +39,12 @@ this form.
 
 * `TauCeti.IsDyadicFamily`: the predicate that `ψ : ℕ → E → ℝ` is a smooth dyadic family.
 * `TauCeti.IsDyadicPartition`: the predicate that `ψ` is a smooth inhomogeneous dyadic partition.
+* `TauCeti.IsDyadicFamily.memLp_top_ofReal`: the pieces are essentially bounded.
 * `TauCeti.IsDyadicFamily.exists_lt_add_of_mem_tsupport` and
   `TauCeti.IsDyadicFamily.exists_mul_eq_zero`: finite overlap, between two families.
 * `TauCeti.IsDyadicFamily.exists_sum_norm_iteratedFDeriv_le`: the sums of the norms of the
-  derivatives of the pieces are bounded.
+  derivatives of the pieces are bounded; `TauCeti.IsDyadicFamily.exists_sum_sq_le`: so are the sums
+  of the squares of the pieces.
 * `TauCeti.IsDyadicFamily.exists_eq_sum_Ico_mul`: a piece of a family is the sum of its products
   with the nearby pieces of a partition.
 * `TauCeti.IsDyadicFamily.sum_of_forall_mem`: sums of neighbouring pieces form a dyadic family.
@@ -59,7 +62,7 @@ this form.
 public section
 
 open Filter Metric Topology
-open scoped ContDiff
+open scoped ContDiff ENNReal
 
 namespace TauCeti
 
@@ -104,6 +107,15 @@ theorem hasCompactSupport [ProperSpace E] (hψ : IsDyadicFamily ψ) (j : ℕ) :
   obtain ⟨a, b, -, hab⟩ := hψ.exists_norm_le_and_le_one_add_norm
   refine HasCompactSupport.of_support_subset_isCompact (isCompact_closedBall 0 (2 ^ j * b))
     fun ξ hξ ↦ mem_closedBall_zero_iff.2 (hab j ξ hξ).1
+
+/-- The pieces of a dyadic family, as complex functions, are essentially bounded: they are
+continuous and uniformly bounded. This is what makes them `L²` Fourier multipliers. -/
+theorem memLp_top_ofReal [MeasurableSpace E] [OpensMeasurableSpace E] (hψ : IsDyadicFamily ψ)
+    (j : ℕ) (μ : MeasureTheory.Measure E) : MeasureTheory.MemLp (fun ξ ↦ (ψ j ξ : ℂ)) ∞ μ := by
+  obtain ⟨B, -, hB⟩ := hψ.exists_nonneg_and_norm_iteratedFDeriv_le 0
+  refine (MeasureTheory.memLp_top_of_bound (hψ.contDiff j).continuous.aestronglyMeasurable B
+    (.of_forall fun ξ ↦ ?_)).ofReal
+  simpa using hB j ξ
 
 /-- On the closed support of the pieces of a dyadic family, `1 + ‖ξ‖ ^ 2` is comparable to
 `(2^j) ^ 2`, uniformly in `j`. -/
@@ -176,6 +188,17 @@ theorem exists_sum_norm_iteratedFDeriv_le (hψ : IsDyadicFamily ψ) (k : ℕ) :
         Finset.sum_le_card_nsmul _ _ _ fun j _ ↦
           (hB j ξ).trans (div_le_self hB0 (one_le_pow₀ (one_le_pow₀ one_le_two)))
     _ ≤ L * B := by rw [nsmul_eq_mul]; exact mul_le_mul_of_nonneg_right (mod_cast hcard) hB0
+
+/-- **Bounded sums of squares.** The sums `∑ⱼ ψⱼ(ξ)²` of the pieces of a dyadic family over finite
+sets of indices are bounded uniformly in `ξ`. -/
+theorem exists_sum_sq_le (hψ : IsDyadicFamily ψ) :
+    ∃ C : ℝ, ∀ (t : Finset ℕ) (ξ : E), ∑ j ∈ t, ψ j ξ ^ 2 ≤ C := by
+  obtain ⟨C, hC⟩ := hψ.exists_sum_norm_iteratedFDeriv_le 0
+  simp only [norm_iteratedFDeriv_zero] at hC
+  refine ⟨C ^ 2, fun t ξ ↦ ?_⟩
+  calc ∑ j ∈ t, ψ j ξ ^ 2 = ∑ j ∈ t, ‖ψ j ξ‖ ^ 2 := by simp
+    _ ≤ (∑ j ∈ t, ‖ψ j ξ‖) ^ 2 := Finset.sum_sq_le_sq_sum_of_nonneg fun _ _ ↦ norm_nonneg _
+    _ ≤ C ^ 2 := by gcongr; exact hC t ξ
 
 /-- **Sums of neighbouring pieces.** If the finite sets `S j` contain only indices within `L` of
 `j`, then the sums `∑_{k ∈ S j} ψₖ` of pieces of a dyadic family form a dyadic family. -/
