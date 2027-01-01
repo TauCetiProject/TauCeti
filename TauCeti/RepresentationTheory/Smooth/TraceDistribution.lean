@@ -202,6 +202,13 @@ def integratedActionInvariants (K : Subgroup G) :
     (fun _ _ _ ↦ by ext; simp)
     (fun _ _ _ ↦ by ext; simp)
 
+theorem integratedActionInvariants_apply (K : Subgroup G)
+    (f : invariants ((compactlySupportedRep A G G A).comp K.subtype))
+    (μ : HaarMeasureWithValues A G) :
+    ρ.integratedActionInvariants K f μ = (integratedAction μ ρ f).restrict fun v _ ↦
+      integratedAction_mem_invariants μ ρ f.property v :=
+  (rfl)
+
 @[simp]
 theorem coe_integratedActionInvariants_apply (K : Subgroup G)
     (f : invariants ((compactlySupportedRep A G G A).comp K.subtype))
@@ -231,36 +238,12 @@ theorem mem_leftSmoothEnd_iff [SeparatelyContinuousMul G] {T : Module.End A V} :
   · simpa using congr($(mem_stabilizer.1 (h k.property)) v)
   · exact mem_stabilizer.2 (LinearMap.ext fun v ↦ by simpa using h v ⟨k, hk⟩)
 
-omit [TopologicalSpace G] in
-private theorem conj_apply_mem_invariants {K : Subgroup G} {T : Module.End A V}
-    (hT : ∀ v, T v ∈ invariants (ρ.comp K.subtype)) (g : G) (v : V) :
-    (ρ g ∘ₗ T ∘ₗ ρ g⁻¹) v ∈ invariants (ρ.comp (K.map (MulAut.conj g)).subtype) :=
-  ρ.map_invariants_comp_subtype g K ▸ Submodule.mem_map_of_mem (hT (ρ g⁻¹ v))
-
 /-- Conjugation by the operators of the representation preserves `Representation.leftSmoothEnd`. -/
 theorem conj_mem_leftSmoothEnd [SeparatelyContinuousMul G] {T : Module.End A V}
     (hT : T ∈ ρ.leftSmoothEnd) (g : G) : ρ g ∘ₗ T ∘ₗ ρ g⁻¹ ∈ ρ.leftSmoothEnd := by
   obtain ⟨K, hK⟩ := mem_leftSmoothEnd_iff.1 hT
   exact mem_leftSmoothEnd_iff.2 ⟨⟨(K : Subgroup G).map (MulAut.conj g),
-    (Subgroup.isOpen_map_conj_iff g).2 K.isOpen⟩, conj_apply_mem_invariants hK g⟩
-
-omit [TopologicalSpace G] in
-/-- **The trace of an operator into the invariants does not depend on the level.** For subgroups
-`K' ≤ K` with finitely generated projective invariants and an operator `T` on `V` with image in
-`V^K`, the traces of `T` on `V^{K'}` and on `V^K` agree. -/
-theorem projectiveTrace_restrict_invariants_of_le {K K' : Subgroup G} (hK : K' ≤ K)
-    [Module.Finite A (invariants (ρ.comp K.subtype))]
-    [Module.Projective A (invariants (ρ.comp K.subtype))]
-    [Module.Finite A (invariants (ρ.comp K'.subtype))]
-    [Module.Projective A (invariants (ρ.comp K'.subtype))] {T : Module.End A V}
-    (hT : ∀ v, T v ∈ invariants (ρ.comp K.subtype)) :
-    LinearMap.projectiveTrace A (invariants (ρ.comp K'.subtype))
-        (T.restrict fun v _ ↦ invariants_comp_subtype_antitone hK (hT v)) =
-      LinearMap.projectiveTrace A (invariants (ρ.comp K.subtype)) (T.restrict fun v _ ↦ hT v) :=
-  -- `T` on `V^{K'}` is `ι ∘ S` and on `V^K` is `S ∘ ι`, for the inclusion `ι : V^K → V^{K'}` and
-  -- the corestriction `S : V^{K'} → V^K`.
-  LinearMap.projectiveTrace_cyclic (T.codRestrict _ hT ∘ₗ Submodule.subtype _)
-    (Submodule.inclusion (invariants_comp_subtype_antitone hK))
+    (Subgroup.isOpen_map_conj_iff g).2 K.isOpen⟩, conj_apply_mem_invariants_comp_subtype hK g⟩
 
 variable (ρ) [SeparatelyContinuousMul G] (hG : HasCofinalUnitProOrder A G)
 
@@ -299,10 +282,10 @@ private theorem smoothTraceAux_eq (K : OpenSubgroup G)
   have hu : HasUnitProOrder A (L ⊓ K : OpenSubgroup G) := h.2.1.mono_openSubgroup h.1 inf_le_left
   have := HasFiniteProjectiveInvariants.finite_invariants (ρ := ρ) _ hc hu
   have := HasFiniteProjectiveInvariants.projective_invariants (ρ := ρ) _ hc hu
-  exact (projectiveTrace_restrict_invariants_of_le
-      (OpenSubgroup.toSubgroup_le.2 (inf_le_left : L ⊓ K ≤ L)) h.2.2.2).symm.trans
-    (projectiveTrace_restrict_invariants_of_le
-      (OpenSubgroup.toSubgroup_le.2 (inf_le_right : L ⊓ K ≤ K)) hT)
+  exact (LinearMap.projectiveTrace_restrict_of_le
+      (invariants_comp_subtype_antitone (inf_le_left : L ⊓ K ≤ L)) h.2.2.2).symm.trans
+    (LinearMap.projectiveTrace_restrict_of_le
+      (invariants_comp_subtype_antitone (inf_le_right : L ⊓ K ≤ K)) hT)
 
 /-- **The trace of an operator into the invariants of an open subgroup**, for a representation with
 finite projective invariants: the linear form sending `T` to its trace on the finite projective
@@ -338,16 +321,14 @@ theorem smoothTrace_eq_projectiveTrace (K : OpenSubgroup G)
 
 /-- On a finitely generated projective module, the trace of an operator into the invariants of an
 open subgroup is its trace on the whole module. -/
-theorem smoothTrace_eq_projectiveTrace_self [Module.Finite A V] [Module.Projective A V]
+theorem smoothTrace_eq_projectiveTrace_coe [Module.Finite A V] [Module.Projective A V]
     (T : ρ.leftSmoothEnd) :
     ρ.smoothTrace hG T = LinearMap.projectiveTrace A V T := by
   obtain ⟨K, hc, hu, -, hT⟩ := exists_le_forall_apply_mem_invariants ρ hG ⊤ T.property
   have := HasFiniteProjectiveInvariants.finite_invariants (ρ := ρ) K hc hu
   have := HasFiniteProjectiveInvariants.projective_invariants (ρ := ρ) K hc hu
-  -- `T` is `ι ∘ S` and its restriction to `V^K` is `S ∘ ι`, for the inclusion `ι : V^K → V` and the
-  -- corestriction `S : V → V^K`.
-  rw [smoothTrace_eq_projectiveTrace ρ hG K T hT]
-  exact LinearMap.projectiveTrace_cyclic (Submodule.subtype _) (T.val.codRestrict _ hT)
+  rw [smoothTrace_eq_projectiveTrace ρ hG K T hT,
+    LinearMap.projectiveTrace_restrict_eq_of_forall_mem]
 
 end LeftSmoothEnd
 
@@ -369,34 +350,30 @@ theorem smoothTrace_conj [SeparatelyContinuousMul G] [ρ.HasFiniteProjectiveInva
   have : Module.Projective A (invariants (ρ.comp (K' : Subgroup G).subtype)) :=
     Module.Projective.of_equiv e
   rw [smoothTrace_eq_projectiveTrace ρ hG K T hT,
-    smoothTrace_eq_projectiveTrace ρ hG K' _ (conj_apply_mem_invariants hT g),
+    smoothTrace_eq_projectiveTrace ρ hG K' _ (conj_apply_mem_invariants_comp_subtype hT g),
     ← LinearMap.projectiveTrace_conj _ e]
   congr 1
   ext v
   rw [LinearEquiv.conj_apply_apply]
   simp [e, K']
 
-variable {ρ} in
-/-- A twist by a smooth character `ψ` does not change `Representation.leftSmoothEnd`: on a small
-subgroup, `ψ` is trivial. -/
-theorem mem_leftSmoothEnd_charTwist [SeparatelyContinuousMul G] {ψ : G →* Aˣ}
-    (hψ : IsSmoothCharacter ψ) {T : Module.End A V} (hT : T ∈ ρ.leftSmoothEnd) :
-    T ∈ (charTwist ψ ρ).leftSmoothEnd := by
-  obtain ⟨K, hK⟩ := mem_leftSmoothEnd_iff.1 hT
-  let L : OpenSubgroup G := ⟨ψ.ker, isSmoothCharacter_iff.1 hψ⟩
-  refine mem_leftSmoothEnd_iff.2 ⟨K ⊓ L, fun v ↦ ?_⟩
-  rw [charTwist_comp_subtype_of_le_ker ψ ρ (inf_le_right : K ⊓ L ≤ L)]
-  exact invariants_comp_subtype_antitone (inf_le_left : K ⊓ L ≤ K) (hK v)
+/-- A twist by a smooth character does not change `Representation.leftSmoothEnd`. -/
+theorem leftSmoothEnd_charTwist [SeparatelyContinuousMul G] {ψ : G →* Aˣ}
+    (hψ : IsSmoothCharacter ψ) : (charTwist ψ ρ).leftSmoothEnd = ρ.leftSmoothEnd := by
+  have h : (trivial A G V).linHom (charTwist ψ ρ) = charTwist ψ ((trivial A G V).linHom ρ) := by
+    ext
+    simp
+  rw [leftSmoothEnd, h, hψ.toSubmodule_smoothVectors_charTwist, leftSmoothEnd]
 
-/-- **The trace does not change under a twist by a smooth character `ψ`**: on a small subgroup
-`K`, on which `ψ` is trivial, the representations `ρ` and `ρ ⊗ ψ` have the same invariants. -/
+/-- **The trace does not change under a twist by a smooth character `ψ`.** -/
 theorem smoothTrace_charTwist [SeparatelyContinuousMul G] [ρ.HasFiniteProjectiveInvariants]
     (hG : HasCofinalUnitProOrder A G) {ψ : G →* Aˣ} (hψ : IsSmoothCharacter ψ)
     (T : ρ.leftSmoothEnd) :
     haveI := HasFiniteProjectiveInvariants.charTwist (ρ := ρ) hψ
-    (charTwist ψ ρ).smoothTrace hG ⟨T, mem_leftSmoothEnd_charTwist hψ T.property⟩ =
+    (charTwist ψ ρ).smoothTrace hG ⟨T, (ρ.leftSmoothEnd_charTwist hψ).symm ▸ T.property⟩ =
       ρ.smoothTrace hG T := by
   have := HasFiniteProjectiveInvariants.charTwist (ρ := ρ) hψ
+  -- On a small subgroup `K`, on which `ψ` is trivial, `ρ` and its twist have the same invariants.
   obtain ⟨K, hc, hu, hK, hKT⟩ := exists_le_forall_apply_mem_invariants ρ hG
     ⟨ψ.ker, isSmoothCharacter_iff.1 hψ⟩ T.property
   have := HasFiniteProjectiveInvariants.finite_invariants (ρ := ρ) K hc hu
@@ -426,8 +403,10 @@ theorem projectiveTrace_integratedActionInvariants_of_le [ContinuousConstSMul G 
     (μ : HaarMeasureWithValues A G) :
     LinearMap.projectiveTrace A _
         (ρ.integratedActionInvariants K' ⟨f, invariants_comp_subtype_antitone hK hf⟩ μ) =
-      LinearMap.projectiveTrace A _ (ρ.integratedActionInvariants K ⟨f, hf⟩ μ) :=
-  projectiveTrace_restrict_invariants_of_le hK (integratedAction_mem_invariants μ ρ hf)
+      LinearMap.projectiveTrace A _ (ρ.integratedActionInvariants K ⟨f, hf⟩ μ) := by
+  rw [integratedActionInvariants_apply, integratedActionInvariants_apply]
+  exact LinearMap.projectiveTrace_restrict_of_le (invariants_comp_subtype_antitone hK)
+    (integratedAction_mem_invariants μ ρ hf)
 
 section TraceDistribution
 
@@ -471,8 +450,9 @@ theorem traceDistribution_eq_projectiveTrace (K : OpenSubgroup G)
     (hf : f ∈ invariants ((compactlySupportedRep A G G A).comp (K : Subgroup G).subtype))
     (μ : HaarMeasureWithValues A G) :
     ρ.traceDistribution hG f μ =
-      LinearMap.projectiveTrace A _ (ρ.integratedActionInvariants K ⟨f, hf⟩ μ) :=
-  ρ.smoothTrace_eq_projectiveTrace hG K _ (integratedAction_mem_invariants μ ρ hf)
+      LinearMap.projectiveTrace A _ (ρ.integratedActionInvariants K ⟨f, hf⟩ μ) := by
+  rw [traceDistribution_apply, integratedActionInvariants_apply,
+    ρ.smoothTrace_eq_projectiveTrace hG K _ (integratedAction_mem_invariants μ ρ hf)]
 
 /-- The trace distribution of `f` at a compact open level `K` of invertible pro-order: the
 invariants `V^K` are finitely generated projective, and the trace distribution is the trace of
@@ -524,8 +504,8 @@ variable [IsTopologicalGroup G] [T2Space G] [Module.Finite A V] [Module.Projecti
 action on the whole module. -/
 theorem traceDistribution_eq_projectiveTrace_integratedAction [ρ.IsSmooth]
     (f : compactlySupported A G A) (μ : HaarMeasureWithValues A G) :
-    ρ.traceDistribution hG f μ = LinearMap.projectiveTrace A V (μ.integratedAction ρ f) :=
-  ρ.smoothTrace_eq_projectiveTrace_self hG _
+    ρ.traceDistribution hG f μ = LinearMap.projectiveTrace A V (μ.integratedAction ρ f) := by
+  rw [traceDistribution_apply, smoothTrace_eq_projectiveTrace_coe]
 
 /-- **The trace distribution of a trivial representation.** On a finitely generated projective
 module `V` with trivial action, `tr.dist(f, μ) = (∫ f dμ) · tr(id_V)`. -/

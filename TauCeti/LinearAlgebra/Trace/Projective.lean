@@ -41,6 +41,9 @@ the identity of `M` has projective trace `e` and Mathlib trace `0`
   tensor `t : P ⊗ N` and a pairing `e : N ⊗ M → R`, around a map `f : P → M`.
 * `LinearMap.projectiveTrace_cyclic`: `tr_M (g ∘ f) = tr_N (f ∘ g)` for linear maps
   `f : M → N` and `g : N → M` between finite projective modules.
+* `LinearMap.projectiveTrace_restrict_of_le`,
+  `LinearMap.projectiveTrace_restrict_eq_of_forall_mem`: the trace of an endomorphism with image in
+  a finite projective submodule may be taken on that submodule.
 * `LinearMap.projectiveTrace_eq_trace`: on finite free modules the projective trace is Mathlib's
   `LinearMap.trace`.
 * `LinearMap.projectiveTrace_baseChange`: the trace commutes with extension of scalars.
@@ -106,6 +109,29 @@ theorem projectiveTrace_cyclic {N : Type*} [AddCommMonoid N] [Module R N] [Modul
     have h₂ : f ∘ₗ ψ.smulRight m = ψ.smulRight (f m) := by ext; simp
     simp [h₁, h₂]
   | add g₁ g₂ h₁ h₂ => simp [add_comp, comp_add, h₁, h₂]
+
+/-- For finite projective submodules `p ≤ q` and an endomorphism `f` with image in `p`, the traces
+of `f` on `q` and on `p` agree. -/
+theorem projectiveTrace_restrict_of_le {N : Type*} [AddCommMonoid N] [Module R N]
+    {p q : Submodule R N} (h : p ≤ q) [Module.Finite R p] [Module.Projective R p]
+    [Module.Finite R q] [Module.Projective R q] {f : N →ₗ[R] N} (hf : ∀ x, f x ∈ p) :
+    projectiveTrace R q (f.restrict fun x _ ↦ h (hf x)) =
+      projectiveTrace R p (f.restrict fun x _ ↦ hf x) := by
+  -- With the inclusion `ι : p → q` and the corestriction `s : q → p` of `f`, the two restrictions
+  -- are `ι ∘ s` and `s ∘ ι`.
+  have h₁ : f.restrict (fun x _ ↦ h (hf x)) =
+      Submodule.inclusion h ∘ₗ f.codRestrict p hf ∘ₗ q.subtype := by ext; simp
+  have h₂ : f.restrict (fun x _ ↦ hf x) =
+      (f.codRestrict p hf ∘ₗ q.subtype) ∘ₗ Submodule.inclusion h := by ext; simp
+  rw [h₁, h₂, projectiveTrace_cyclic]
+
+/-- The trace of an endomorphism `f` of a finite projective module with image in a finite projective
+submodule `p` is its trace on `p`. -/
+theorem projectiveTrace_restrict_eq_of_forall_mem {p : Submodule R M} [Module.Finite R p]
+    [Module.Projective R p] {f : M →ₗ[R] M} (hf : ∀ x, f x ∈ p) :
+    projectiveTrace R p (f.restrict fun x _ ↦ hf x) = projectiveTrace R M f := by
+  have h : f.restrict (fun x _ ↦ hf x) = f.codRestrict p hf ∘ₗ p.subtype := by ext; simp
+  rw [h, projectiveTrace_cyclic, subtype_comp_codRestrict]
 
 theorem projectiveTrace_mul_comm (f g : Module.End R M) :
     projectiveTrace R M (f * g) = projectiveTrace R M (g * f) :=

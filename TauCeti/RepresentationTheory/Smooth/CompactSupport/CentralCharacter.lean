@@ -45,6 +45,8 @@ induction of `χ⁻¹` from `Z`.
 * `LocallyConstant.mem_compactlySupportedMod_of_support_subset_mul`: a function with central
   character `χ` and support in `C Z`, for `C` compact, has compact support modulo `Z`.
 * `TauCeti.isSmooth_compactlySupportedModRep`: left translation is a smooth representation.
+* `TauCeti.toQuotient_compactlySupportedModRep`, `TauCeti.compactlySupportedModRep_mulCharacter`:
+  the compatibility of left translation with the two maps above.
 
 ## References
 
@@ -137,8 +139,9 @@ def compactlySupportedMod.toQuotient :
   invFun F := ⟨F.val.comap ⟨(↑), QuotientGroup.continuous_mk⟩,
     hasCentralCharacter_one_iff.2 fun z g ↦ by simp, by
       have hF := hasCompactSupport_iff_isCompact_support.1 (mem_compactlySupported.1 F.property)
-      rw [← image_preimage_eq (support F.val) QuotientGroup.mk_surjective] at hF
-      exact hF⟩
+      rw [← image_preimage_eq (support F.val) QuotientGroup.mk_surjective,
+        ← support_comp_eq_preimage] at hF
+      rwa [coe_comap]⟩
   left_inv _ := by ext; simp
   right_inv _ := by ext q; induction q using QuotientGroup.induction_on; simp
 
@@ -163,21 +166,21 @@ the equation `χ' = χ ψ|_Z` as a hypothesis. -/
 def compactlySupportedMod.mulCharacter {ψ : G →* Aˣ} (hψ : IsSmoothCharacter ψ)
     (h : ∀ z : Z, χ' z = χ z * ψ z) : compactlySupportedMod χ →ₗ[A] compactlySupportedMod χ' where
   toFun f :=
-    ⟨⟨fun g ↦ (f : LocallyConstant G A) g * ψ g, f.val.isLocallyConstant.mul
-        ((ψ.isLocallyConstant_of_isOpen_ker (isSmoothCharacter_iff.1 hψ)).comp Units.val)⟩, by
+    ⟨f.val * hψ.toLocallyConstant, by
       have hχ : χ' = χ * ψ.comp Z.subtype := MonoidHom.ext h
+      rw [mem_compactlySupportedMod, FunLike.coe_mul, hψ.coe_toLocallyConstant]
       refine ⟨hχ ▸ (hasCentralCharacter f).mul (hasCentralCharacter_val Z ψ), ?_⟩
       convert isCompact_image_support f using 2
       ext g
       simp⟩
   map_add' f f' := by ext; simp [add_mul]
-  map_smul' c f := by ext; simp [mul_assoc]
+  map_smul' c f := by ext; simp
 
 @[simp]
 theorem compactlySupportedMod.mulCharacter_apply {ψ : G →* Aˣ} (hψ : IsSmoothCharacter ψ)
     (h : ∀ z : Z, χ' z = χ z * ψ z) (f : compactlySupportedMod χ) (g : G) :
-    (mulCharacter hψ h f : LocallyConstant G A) g = (f : LocallyConstant G A) g * ψ g :=
-  (rfl)
+    (mulCharacter hψ h f : LocallyConstant G A) g = (f : LocallyConstant G A) g * ψ g := by
+  simp [mulCharacter]
 
 end Twist
 
@@ -193,16 +196,14 @@ The subgroup `Z` acts on the right, so it need not be central. -/
 def compactlySupportedModRep [SeparatelyContinuousMul G] :
     Representation A G (compactlySupportedMod χ) :=
   (locallyConstantRep A G G A).subrepresentation _ fun g f hf ↦ by
+    have hs : support (locallyConstantRep A G G A g f) = g • support f := by
+      rw [← support_comp_inv_smul]
+      congr 1
+      ext
+      simp
     refine ⟨by simpa [hasCentralCharacter_iff] using hf.1.leftTranslate g⁻¹, ?_⟩
-    convert hf.2.image (continuous_const_smul g) using 1
-    rw [image_image]
-    ext q
-    constructor
-    · rintro ⟨x, hx, rfl⟩
-      exact ⟨g⁻¹ * x, by simpa using hx, by
-        simp only [MulAction.Quotient.smul_coe, smul_eq_mul, mul_inv_cancel_left]⟩
-    · rintro ⟨x, hx, rfl⟩
-      exact ⟨g * x, by simpa using hx, by simp⟩
+    rw [hs, image_smul_comm _ _ _ fun x ↦ (MulAction.Quotient.smul_coe Z g x).symm]
+    exact hf.2.smul g
 
 @[simp]
 theorem compactlySupportedModRep_apply_coe [SeparatelyContinuousMul G] (g : G)
@@ -210,6 +211,27 @@ theorem compactlySupportedModRep_apply_coe [SeparatelyContinuousMul G] (g : G)
     (compactlySupportedModRep χ g f : LocallyConstant G A) x =
       (f : LocallyConstant G A) (g⁻¹ * x) :=
   locallyConstantRep_apply g f.val x
+
+/-- For the trivial character, the identification with test functions on `G ⧸ Z` commutes with left
+translation. -/
+@[simp]
+theorem toQuotient_compactlySupportedModRep [IsTopologicalGroup G] (g : G)
+    (f : compactlySupportedMod (A := A) (1 : Z →* Aˣ)) :
+    compactlySupportedMod.toQuotient (compactlySupportedModRep 1 g f) =
+      compactlySupportedRep A G (G ⧸ Z) A g (compactlySupportedMod.toQuotient f) := by
+  ext q
+  induction q using QuotientGroup.induction_on
+  simp
+
+/-- Multiplication by a smooth character `ψ` commutes with left translation by `g` up to the factor
+`ψ(g)⁻¹`. -/
+theorem compactlySupportedModRep_mulCharacter [SeparatelyContinuousMul G] {ψ : G →* Aˣ}
+    (hψ : IsSmoothCharacter ψ) (h : ∀ z : Z, χ' z = χ z * ψ z) (g : G)
+    (f : compactlySupportedMod χ) :
+    compactlySupportedModRep χ' g (compactlySupportedMod.mulCharacter hψ h f) =
+      (ψ g)⁻¹ • compactlySupportedMod.mulCharacter hψ h (compactlySupportedModRep χ g f) := by
+  ext x
+  simp [Units.smul_def, mul_left_comm]
 
 /-- **A test function with a central character is uniformly locally constant**: it is invariant
 under left translation by an open subgroup. So left translation is a smooth representation. -/

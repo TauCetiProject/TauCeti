@@ -36,8 +36,8 @@ in the trace formula with fixed central character.
 
 * `Representation.traceDistributionMod_eq_projectiveTrace`: the trace is computed on the invariants
   of any open subgroup that leaves `f` invariant and has finite projective invariants.
-* `Representation.traceDistributionMod_eq_projectiveTrace_self`: on a finite projective module the
-  trace may be taken on the whole module.
+* `Representation.traceDistributionMod_eq_projectiveTrace_integratedActionMod`: on a finite
+  projective module the trace may be taken on the whole module.
 * `Representation.traceDistributionMod_eq_add_of_exact`,
   `Representation.traceDistributionMod_congr`: additivity along short exact sequences and invariance
   under equivalence.
@@ -115,8 +115,9 @@ theorem traceDistributionMod_eq_projectiveTrace (K : OpenSubgroup G)
     ρ.traceDistributionMod hρ hG f μ =
       LinearMap.projectiveTrace A (invariants (ρ.comp (K : Subgroup G).subtype))
         ((μ.integratedActionMod ρ hρ f).restrict fun v _ ↦
-          integratedActionMod_mem_invariants μ ρ hρ hf v) :=
-  ρ.smoothTrace_eq_projectiveTrace hG K _ (integratedActionMod_mem_invariants μ ρ hρ hf)
+          integratedActionMod_mem_invariants μ ρ hρ hf v) := by
+  rw [traceDistributionMod_apply,
+    ρ.smoothTrace_eq_projectiveTrace hG K _ (integratedActionMod_mem_invariants μ ρ hρ hf)]
 
 variable {ρ}
 
@@ -164,11 +165,12 @@ variable (hG : HasCofinalUnitProOrder A G)
 
 /-- On a finitely generated projective module, the trace distribution is the trace of `ρ(f)` on the
 whole module. -/
-theorem traceDistributionMod_eq_projectiveTrace_self [Module.Finite A V] [Module.Projective A V]
+theorem traceDistributionMod_eq_projectiveTrace_integratedActionMod [Module.Finite A V]
+    [Module.Projective A V]
     (f : compactlySupportedMod ω⁻¹) (μ : HaarMeasureWithValues A (G ⧸ Z)) :
     ρ.traceDistributionMod hρ hG f μ =
-      LinearMap.projectiveTrace A V (μ.integratedActionMod ρ hρ f) :=
-  ρ.smoothTrace_eq_projectiveTrace_self hG _
+      LinearMap.projectiveTrace A V (μ.integratedActionMod ρ hρ f) := by
+  rw [traceDistributionMod_apply, smoothTrace_eq_projectiveTrace_coe]
 
 /-- **The trace on a character.** The trace of `f` on the one-dimensional representation given by a
 smooth character `η` of `G` is `∫_{G ⧸ Z} f η dμ`. -/
@@ -180,9 +182,9 @@ theorem traceDistributionMod_ofLinearCharacter {η : G →* Aˣ} (hη : IsSmooth
       μ.integral (compactlySupportedMod.toQuotient
         (compactlySupportedMod.mulCharacter hη (χ' := 1) (fun z ↦ by simp [h]) f)) := by
   have := isSmooth_ofLinearCharacter_iff.2 hη
-  rw [traceDistributionMod_eq_projectiveTrace_self, integratedActionMod_ofLinearCharacter μ hη h,
-    LinearMap.projectiveTrace_self_apply, LinearMap.smul_apply, LinearMap.id_apply, smul_eq_mul,
-    mul_one]
+  rw [traceDistributionMod_eq_projectiveTrace_integratedActionMod,
+    integratedActionMod_ofLinearCharacter μ hη h, LinearMap.projectiveTrace_self_apply]
+  simp
 
 end FiniteProjective
 

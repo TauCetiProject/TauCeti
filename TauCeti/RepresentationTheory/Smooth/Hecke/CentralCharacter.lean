@@ -82,8 +82,7 @@ def orbitIntegrandMod :
       let F : LocallyConstant G V := ⟨fun g ↦ (f : LocallyConstant G A) g • ρ g v,
         f.val.isLocallyConstant.comp₂ (ρ.isLocallyConstant_orbit v) (· • ·)⟩
       have hF : ∀ a, ∀ z ∈ Z, F (a * z) = F a := fun a z hz ↦ by
-        -- Unfold the values of `F`.
-        change f.val (a * z) • ρ (a * z) v = f.val a • ρ a v
+        simp only [F, coe_mk]
         simp [compactlySupportedMod.apply_mul f ⟨z, hz⟩, hρ ⟨z, hz⟩, Units.smul_def, smul_smul,
           mul_comm _ (f.val a), mul_assoc]
       ⟨F.liftQuotient hF, mem_compactlySupported.2 <| hasCompactSupport_iff_isCompact_support.2 <|
@@ -189,8 +188,8 @@ theorem integratedActionMod_comp_mk' (τ : Representation A (G ⧸ Z) V) [τ.IsS
     (hf : HasCentralCharacter Z (1 : Z →* Aˣ) (f : LocallyConstant G A)) :
     haveI : IsSmooth (τ.comp (QuotientGroup.mk' Z)) := .comp QuotientGroup.continuous_mk
     integratedActionMod μ (τ.comp (QuotientGroup.mk' Z)) hτ f =
-      integratedAction μ τ (compactlySupportedMod.toQuotient
-        ⟨f, mem_compactlySupportedMod.2 ⟨hf, compactlySupportedMod.isCompact_image_support f⟩⟩) := by
+      integratedAction μ τ (compactlySupportedMod.toQuotient ⟨f, mem_compactlySupportedMod.2
+        ⟨hf, compactlySupportedMod.isCompact_image_support f⟩⟩) := by
   have : IsSmooth (τ.comp (QuotientGroup.mk' Z)) := .comp QuotientGroup.continuous_mk
   ext v
   rw [integratedActionMod_apply, integratedAction_apply]
