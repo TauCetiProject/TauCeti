@@ -170,8 +170,9 @@ private theorem differentiableAt_connectionCovariantDerivative (hA : Differentia
 
 /-- The components of the first variation of the curvature are differentiable where the connection
 is differentiable and the variation is `C²`. -/
-theorem differentiableAt_curvatureVariation (hA : DifferentiableAt ℝ A x) (hB : ContDiffAt ℝ 2 B x)
-    (v w : W) : DifferentiableAt ℝ (fun y ↦ curvatureVariation A B y v w) x := by
+theorem _root_.DifferentiableAt.curvatureVariation (hA : DifferentiableAt ℝ A x)
+    (hB : ContDiffAt ℝ 2 B x) (v w : W) :
+    DifferentiableAt ℝ (fun y ↦ curvatureVariation A B y v w) x := by
   simp only [curvatureVariation_def]
   have h (u a : W) := differentiableAt_connectionCovariantDerivative hA
     (hB.clm_apply (contDiffAt_const (c := u))) a
@@ -614,8 +615,7 @@ theorem curvatureDivergenceVariation_add_right (hA : DifferentiableAt ℝ A x)
     filter_upwards [hB.eventually (by simp)] with y hy
     exact curvatureVariation_add_right (hy.differentiableAt two_ne_zero) _ _ _
   rw [connectionCovariantDerivative_congr rfl hev, connectionCovariantDerivative_add
-    (differentiableAt_curvatureVariation hA hB _ _)
-    (differentiableAt_curvatureVariation hA hB _ _), map_add, lie_add, add_apply]
+    (hA.curvatureVariation hB _ _) (hA.curvatureVariation hB _ _), map_add, lie_add, add_apply]
   abel
 
 /-- The first variation of `D^ℓ F_ℓ` is homogeneous in its free argument. -/
@@ -724,8 +724,7 @@ theorem curvatureDivergenceVariation_add (hA : DifferentiableAt ℝ A x) (hB : C
     exact curvatureVariation_add (hy.differentiableAt two_ne_zero)
       (hy'.differentiableAt two_ne_zero) _ _
   rw [connectionCovariantDerivative_congr rfl hev, connectionCovariantDerivative_add
-    (differentiableAt_curvatureVariation hA hB _ _)
-    (differentiableAt_curvatureVariation hA hB' _ _)]
+    (hA.curvatureVariation hB _ _) (hA.curvatureVariation hB' _ _)]
   simp only [add_apply, add_lie]
   abel
 
@@ -799,7 +798,7 @@ theorem hasDerivAt_curvatureDivergence_add_smul (hA : ContDiffAt ℝ 2 A x)
   have hF : DifferentiableAt ℝ (fun y ↦ connectionCurvature ℝ A y (e ℓ) v) x :=
     (hA.connectionCurvature_apply (m := 1) (by norm_num) _ _).differentiableAt one_ne_zero
   have hV : DifferentiableAt ℝ (fun y ↦ curvatureVariation A B y (e ℓ) v) x :=
-    differentiableAt_curvatureVariation (hA.differentiableAt two_ne_zero) hB _ _
+    (hA.differentiableAt two_ne_zero).curvatureVariation hB _ _
   have hQ : DifferentiableAt ℝ (fun y ↦ ⁅B y (e ℓ), B y v⁆) x := by
     have h (w : W) : DifferentiableAt ℝ (fun y ↦ B y w) x :=
       (hB.differentiableAt two_ne_zero).clm_apply (differentiableAt_const w)
@@ -856,7 +855,7 @@ theorem curvatureDivergenceVariation_comp_orthonormalBasis {E κ κ' : Type*} [F
   simp only [curvatureDivergenceVariation_def, Finset.sum_add_distrib]
   exact congrArg₂ (· + ·) (sum_connectionCovariantDerivative_comp_orthonormalBasis b b' L
     (G := fun y u ↦ curvatureVariation A B y u v)
-    (fun u ↦ differentiableAt_curvatureVariation hA hB u v)
+    (fun u ↦ hA.curvatureVariation hB u v)
     (fun u₁ u₂ ↦ (hB.eventually (by simp)).mono fun y hy ↦
       curvatureVariation_add_left (hy.differentiableAt two_ne_zero) u₁ u₂ v)
     (fun c u y ↦ curvatureVariation_smul_left c u v))
@@ -899,7 +898,7 @@ theorem curvatureDivergenceVariation_gaugeAction (hO : ContDiffAt ℝ 2 O x) (hO
   simp only [curvatureDivergenceVariation_def, Finset.mul_sum, Finset.sum_mul]
   refine Finset.sum_congr rfl fun ℓ _ ↦ ?_
   rw [connectionCovariantDerivative_congr rfl (hev ℓ), connectionCovariantDerivative_gaugeAction
-    hO1 hOx (differentiableAt_curvatureVariation hA hB _ _), connectionCurvature_gaugeAction hO
+    hO1 hOx (hA.curvatureVariation hB _ _), connectionCurvature_gaugeAction hO
       (by simp [minSmoothness_of_isRCLikeNormedField]) hOx hA]
   simp only [comp_apply, mulLeftRight_apply, Ring.lie_def, mul_add, add_mul, mul_sub, sub_mul,
     mul_assoc, Ring.inverse_mul_cancel_left _ _ hOx]
@@ -971,7 +970,7 @@ theorem curvatureDivergenceVariation_comp_affine (e : ι → W') (hA : Different
     exact curvatureVariation_comp_affine L b (hy.differentiableAt two_ne_zero) _ _
   rw [connectionCovariantDerivative_congr rfl hev, connectionCovariantDerivative_comp_affine L b
     (B := fun y ↦ curvatureVariation A B y (L (e ℓ)) (L v))
-    (differentiableAt_curvatureVariation hA hB _ _),
+    (hA.curvatureVariation hB _ _),
     connectionCurvature_comp_affine L b hA, comp_apply]
 
 end Affine
