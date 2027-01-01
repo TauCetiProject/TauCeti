@@ -78,6 +78,15 @@ theorem map_def (f : R →+* S) (n : ℕ) :
     map f n = NilGroup.map.{u} f.isConflationExact_finiteProjectiveModulesExtendScalars n :=
   (rfl)
 
+/-- The map of Nil groups of a ring homomorphism is the restriction of the map of K-groups of the
+Nil categories. -/
+@[simp]
+theorem coe_map (f : R →+* S) (n : ℕ) (x : AlgebraicNilGroup R n) :
+    (map f n x : (finiteProjectiveModulesExactStructure S).nilpotentPair.SmallKGroup.{u} n) =
+      SmallKGroup.map.{u}
+        f.isConflationExact_finiteProjectiveModulesExtendScalars.nilpotentPairMap n x := by
+  rw [map_def, NilGroup.coe_map]
+
 variable (R) in
 /-- The identity of a ring induces the identity of its Nil groups. -/
 @[simp]
@@ -111,7 +120,9 @@ def functor (n : ℕ) : RingCat.{u} ⥤ CommGrpCat.{u} where
   map_id R := by ext x; simp
   map_comp f g := by ext x; simp
 
-/-- **The decomposition of the K-groups of the Nil category is natural in the ring.** -/
+/-- **The decomposition of the K-groups of the Nil category is natural in the ring.** The
+priority is high so that `simp` uses this lemma before the one for conflation-exact functors. -/
+@[simp high]
 theorem prodEquiv_map (f : R →+* S) (n : ℕ)
     (x : (finiteProjectiveModulesExactStructure R).nilpotentPair.SmallKGroup.{u} n) :
     NilGroup.prodEquiv.{u} _ n (SmallKGroup.map.{u}

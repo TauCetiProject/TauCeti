@@ -297,11 +297,12 @@ open ZeroObject in
 `S.X₁ ⟶ 0` detects kernel–cokernel pairs, since these are the kernel of `S.g` and the cokernel of
 `S.f`. -/
 theorem of_map_of_reflectsLimit_cospan_of_reflectsColimit_span [HasZeroObject C]
-    {D : Type u'} [Category.{v'} D] [HasZeroMorphisms D] [HasZeroObject D]
+    {D : Type u'} [Category.{v'} D] [HasZeroMorphisms D]
     (F : C ⥤ D) [F.PreservesZeroMorphisms] [ReflectsLimit (cospan S.g (0 : 0 ⟶ S.X₃)) F]
     [ReflectsColimit (span S.f (0 : S.X₁ ⟶ 0)) F]
     (h : IsKernelCokernelPair (S.map F)) : IsKernelCokernelPair S := by
   have h₀ : IsZero (F.obj 0) := F.map_isZero (isZero_zero C)
+  have : HasZeroObject D := ⟨_, h₀⟩
   have hf : IsPullback (F.map S.f) (F.map (0 : S.X₁ ⟶ 0)) (F.map S.g) (F.map (0 : 0 ⟶ S.X₃)) :=
     (IsPullback.of_isLimit_kernelFork h.fIsKernel).of_iso (Iso.refl _) (Iso.refl _)
       ((isZero_zero D).iso h₀) (Iso.refl _) (by simp) (h₀.eq_of_tgt _ _) (by simp)

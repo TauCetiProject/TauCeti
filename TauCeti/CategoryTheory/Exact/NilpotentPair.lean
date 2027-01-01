@@ -111,13 +111,11 @@ endomorphism induced on the cokernel is nilpotent. -/
 theorem nilpotentPair_isInflation_iff {A B : NilpotentPair C} (i : A ⟶ B) :
     E.nilpotentPair.IsInflation i ↔ E.IsInflation i.hom.f := by
   refine ⟨E.isConflationExact_nilpotentPairForget.map_isInflation, fun h ↦ ?_⟩
-  obtain ⟨Z, p, zero, hS⟩ := (ConflationClass.isInflation_iff _ _).1
-    ((created_isInflation_iff (U := Endofunctor.Algebra.forget (𝟭 C)) i.hom).2 h)
-  have hS' := (created_conflation_iff _).1 hS
-  have : Epi p.f := (E.isKernelCokernelPair _ hS').epi_g
-  exact (ConflationClass.isInflation_iff _ _).2
-    ⟨⟨Z, isNilpotentEndomorphism_of_epi p B.property⟩, ObjectProperty.homMk p,
-      ObjectProperty.hom_ext _ zero, (nilpotentPair_conflation_iff _).2 hS'⟩
+  refine (reflectsConflations_ι E.isExtensionClosed_isNilpotentEndomorphism)
+    |>.isInflation_of_isInflation_map ((created_isInflation_iff _).2 h) fun {Z p} _ hS ↦ ?_
+  have : Epi p.f := (E.isKernelCokernelPair _ ((created_conflation_iff _).1 hS)).epi_g
+  exact (isNilpotentEndomorphism C).ι.obj_mem_essImage
+    ⟨Z, isNilpotentEndomorphism_of_epi p B.property⟩
 
 /-- A morphism of nilpotent pairs is a deflation exactly when its underlying morphism is: the
 endomorphism induced on the kernel is nilpotent. -/
@@ -125,13 +123,11 @@ endomorphism induced on the kernel is nilpotent. -/
 theorem nilpotentPair_isDeflation_iff {A B : NilpotentPair C} (p : A ⟶ B) :
     E.nilpotentPair.IsDeflation p ↔ E.IsDeflation p.hom.f := by
   refine ⟨E.isConflationExact_nilpotentPairForget.map_isDeflation, fun h ↦ ?_⟩
-  obtain ⟨Z, i, zero, hS⟩ := (ConflationClass.isDeflation_iff _ _).1
-    ((created_isDeflation_iff (U := Endofunctor.Algebra.forget (𝟭 C)) p.hom).2 h)
-  have hS' := (created_conflation_iff _).1 hS
-  have : Mono i.f := (E.isKernelCokernelPair _ hS').mono_f
-  exact (ConflationClass.isDeflation_iff _ _).2
-    ⟨⟨Z, isNilpotentEndomorphism_of_mono i A.property⟩, ObjectProperty.homMk i,
-      ObjectProperty.hom_ext _ zero, (nilpotentPair_conflation_iff _).2 hS'⟩
+  refine (reflectsConflations_ι E.isExtensionClosed_isNilpotentEndomorphism)
+    |>.isDeflation_of_isDeflation_map ((created_isDeflation_iff _).2 h) fun {Z i} _ hS ↦ ?_
+  have : Mono i.f := (E.isKernelCokernelPair _ ((created_conflation_iff _).1 hS)).mono_f
+  exact (isNilpotentEndomorphism C).ι.obj_mem_essImage
+    ⟨Z, isNilpotentEndomorphism_of_mono i A.property⟩
 
 variable {D : Type u'} [Category.{v'} D] [Preadditive D] [HasZeroObject D] [HasBinaryBiproducts D]
   {E' : ExactStructure D}

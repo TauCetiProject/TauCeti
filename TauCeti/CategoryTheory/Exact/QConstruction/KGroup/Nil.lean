@@ -85,8 +85,8 @@ theorem map_forget_map_zeroSection (n : ℕ) (x : E.SmallKGroup.{w} n) :
     SmallKGroup.map E.isConflationExact_nilpotentPairForget n
       (SmallKGroup.map E.isConflationExact_nilpotentPairZeroSection n x) = x := by
   rw [← MonoidHom.comp_apply, ← SmallKGroup.map_comp,
-    SmallKGroup.map_eq_of_iso _ .id (eqToIso NilpotentPair.zeroSection_comp_forget),
-    SmallKGroup.map_id, MonoidHom.id_apply]
+    SmallKGroup.map_eq_of_iso _ .id (eqToIso NilpotentPair.zeroSection_comp_forget)]
+  simp
 
 /-- **The K-groups of nilpotent pairs split** as `Nil_n(E) × K_n(E)`. -/
 def prodEquiv (n : ℕ) :
@@ -202,11 +202,8 @@ theorem prodEquiv_map (hF : E.IsConflationExact E' F) (n : ℕ)
     prodEquiv E' n (SmallKGroup.map hF.nilpotentPairMap n x) =
       (map hF n).prodMap (SmallKGroup.map hF n) (prodEquiv E n x) := by
   refine Prod.ext (Subtype.ext ?_) ?_
-  · rw [MonoidHom.coe_prodMap, Prod.map_fst, coe_map, coe_prodEquiv_apply_fst,
-      coe_prodEquiv_apply_fst, map_mul, map_inv, map_forget_map_nilpotentPairMap hF,
-      map_nilpotentPairMap_map_zeroSection hF]
-  · rw [MonoidHom.coe_prodMap, Prod.map_snd, prodEquiv_apply_snd, prodEquiv_apply_snd,
-      map_forget_map_nilpotentPairMap hF]
+  · simp [map_forget_map_nilpotentPairMap hF, map_nilpotentPairMap_map_zeroSection hF]
+  · simp [map_forget_map_nilpotentPairMap hF]
 
 end Map
 
@@ -239,8 +236,7 @@ theorem coe_ofPair (A : NilpotentPair C) :
 theorem ofPair_zeroSection (x : C) :
     ofPair.{w} E ((NilpotentPair.zeroSection C).obj x) = 1 := by
   ext
-  rw [coe_ofPair, NilpotentPair.zeroSection_obj_obj_a, sub_self, ofAdd_zero, map_one,
-    OneMemClass.coe_one]
+  simp [coe_ofPair]
 
 /-- **The class in `Nil_0(E)` is additive on conflations** of nilpotent pairs. -/
 theorem ofPair_conflation {S : ShortComplex (NilpotentPair C)} (hS : E.nilpotentPair.Conflation S) :
