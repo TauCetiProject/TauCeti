@@ -5,33 +5,75 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.FDeriv.Defs
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
+public import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 public import Mathlib.Analysis.Normed.Operator.NormedSpace
+import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.Calculus.FDeriv.CompCLM
-import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.RCLike.Basic
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 
 /-!
-# Exterior derivatives of pullbacks by `C¹` maps
+# Derivatives and exterior derivatives of pullbacks of one-forms
 
-Let `Y : E → F` be a map and `A : E → F →L[ℝ] G` a one-form along `Y`. The pullback of `A` is the
-one-form `y ↦ A y ∘ DY(y)` on `E`. When `Y` is `C²`, the symmetry of `D²Y` shows that the exterior
-derivative of the pullback is the antisymmetric part of `(h, k) ↦ DA(h) (DY k)`. When `Y` is only
-`C¹`, the pullback need not be differentiable. This file proves the following substitute: if the
-pullback differs from a differentiable one-form `V` by an exact form, then the antisymmetric parts
-of `DA(h) (DY k)` and of `DV(h) k` agree.
+The pullback of a one-form `a : F → F →L[𝕜] G` under a map `φ : E → F` is
+`x ↦ (a (φ x)).comp (fderiv 𝕜 φ x)`. For a `C²` map `φ` this file computes its derivative. The
+antisymmetric part of the derivative is the pullback of the antisymmetric part of `Da`: the exterior
+derivative commutes with pullback.
+
+There is a substitute for maps that are only `C¹`. Let `Y : E → F` be a map and `A : E → F →L[ℝ] G`
+a one-form along `Y`. The pullback of `A` is the one-form `y ↦ A y ∘ DY(y)` on `E`. When `Y` is
+`C²`, the symmetry of `D²Y` shows that the exterior derivative of the pullback is the antisymmetric
+part of `(h, k) ↦ DA(h) (DY k)`. When `Y` is only `C¹`, the pullback need not be differentiable.
+This file proves the following substitute: if the pullback differs from a differentiable one-form
+`V` by an exact form, then the antisymmetric parts of `DA(h) (DY k)` and of `DV(h) k` agree.
 
 This is the form needed for the flow of a vector field which is only `C¹`.
 
 ## Main results
 
+* `HasFDerivAt.comp_clm_comp_fderiv`: the derivative of the pullback of a one-form by a `C²` map.
+* `ContDiffAt.fderiv_comp_clm_comp_fderiv_sub_flip`: its antisymmetric part.
 * `TauCeti.sub_eq_sub_of_hasFDerivAt_comp_sub`: the exterior derivatives agree.
 -/
 
 public section
 
 open Filter Topology
+
+section Pullback
+
+variable {𝕜 E F G : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedAddCommGroup G] [NormedSpace 𝕜 G] {φ : E → F}
+  {a : F → F →L[𝕜] G} {x : E}
+
+/-- **The derivative of the pullback of a one-form.** If `a` has derivative `A` at `φ x`, then the
+pullback `y ↦ a (φ y) ∘ Dφ y` has derivative `v ↦ w ↦ A (Dφ v) (Dφ w) + a (φ x) (D²φ v w)`. -/
+theorem HasFDerivAt.comp_clm_comp_fderiv {A : F →L[𝕜] F →L[𝕜] G} (ha : HasFDerivAt a A (φ x))
+    (hφ : ContDiffAt 𝕜 2 φ x) :
+    HasFDerivAt (fun y ↦ (a (φ y)).comp (fderiv 𝕜 φ y))
+      (A.bilinearComp (fderiv 𝕜 φ x) (fderiv 𝕜 φ x) +
+        (ContinuousLinearMap.compL 𝕜 E F G (a (φ x))).comp (fderiv 𝕜 (fderiv 𝕜 φ) x)) x := by
+  have h1 : HasFDerivAt φ (fderiv 𝕜 φ x) x := (hφ.differentiableAt two_ne_zero).hasFDerivAt
+  have h2 : HasFDerivAt (fderiv 𝕜 φ) (fderiv 𝕜 (fderiv 𝕜 φ) x) x :=
+    ((hφ.fderiv_right (m := 1) (by norm_num)).differentiableAt one_ne_zero).hasFDerivAt
+  refine ((ha.comp x h1).clm_comp h2).congr_fderiv ?_
+  ext v w
+  simp [add_comm]
+
+/-- **The exterior derivative commutes with pullback.** The antisymmetric part of the derivative of
+the pullback `y ↦ a (φ y) ∘ Dφ y` is the pullback of the antisymmetric part of the derivative of
+`a`. -/
+theorem ContDiffAt.fderiv_comp_clm_comp_fderiv_sub_flip {r : WithTop ℕ∞}
+    (ha : DifferentiableAt 𝕜 a (φ x)) (hφ : ContDiffAt 𝕜 r φ x) (hr : minSmoothness 𝕜 2 ≤ r) :
+    fderiv 𝕜 (fun y ↦ (a (φ y)).comp (fderiv 𝕜 φ y)) x -
+        (fderiv 𝕜 (fun y ↦ (a (φ y)).comp (fderiv 𝕜 φ y)) x).flip =
+      (fderiv 𝕜 a (φ x) - (fderiv 𝕜 a (φ x)).flip).bilinearComp (fderiv 𝕜 φ x) (fderiv 𝕜 φ x) := by
+  rw [(ha.hasFDerivAt.comp_clm_comp_fderiv (hφ.of_le (le_minSmoothness.trans hr))).fderiv]
+  ext v w
+  simp [hφ.isSymmSndFDerivAt hr v w]
+
+end Pullback
 
 namespace TauCeti
 

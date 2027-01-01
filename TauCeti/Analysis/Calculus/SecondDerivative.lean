@@ -23,6 +23,7 @@ import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
 import TauCeti.Analysis.Calculus.Deriv.Second
 import TauCeti.Analysis.Calculus.FDeriv.Basic
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
+import TauCeti.Analysis.Calculus.FDeriv.ExactPullback
 import TauCeti.Analysis.Calculus.FDeriv.Pi.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
@@ -309,13 +310,6 @@ theorem fderiv_fderiv_comp_apply {f : E → G} {φ : F → E} {b : F}
     fderiv 𝕜 (fderiv 𝕜 (f ∘ φ)) b v w =
       fderiv 𝕜 (fderiv 𝕜 f) (φ b) (fderiv 𝕜 φ b v) (fderiv 𝕜 φ b w) +
         fderiv 𝕜 f (φ b) (fderiv 𝕜 (fderiv 𝕜 φ) b v w) := by
-  have hf1 : HasFDerivAt (fderiv 𝕜 f) (fderiv 𝕜 (fderiv 𝕜 f) (φ b)) (φ b) :=
-    ContDiffAt.hasFDerivAt_fderiv hf le_rfl
-  have hφ1 : HasFDerivAt (fderiv 𝕜 φ) (fderiv 𝕜 (fderiv 𝕜 φ) b) b :=
-    ContDiffAt.hasFDerivAt_fderiv hφ le_rfl
-  have hφ0 : HasFDerivAt φ (fderiv 𝕜 φ b) b := (hφ.differentiableAt (by norm_num)).hasFDerivAt
-  have hA : HasFDerivAt (fun y ↦ fderiv 𝕜 f (φ y))
-      ((fderiv 𝕜 (fderiv 𝕜 f) (φ b)).comp (fderiv 𝕜 φ b)) b := hf1.comp b hφ0
   have hev : ∀ᶠ y in 𝓝 b, fderiv 𝕜 (f ∘ φ) y = (fderiv 𝕜 f (φ y)).comp (fderiv 𝕜 φ y) := by
     have h1 : ∀ᶠ y in 𝓝 b, DifferentiableAt 𝕜 φ y :=
       ((hφ.of_le (by norm_num)).eventually (by norm_num)).mono fun _ hy ↦
@@ -325,8 +319,8 @@ theorem fderiv_fderiv_comp_apply {f : E → G} {φ : F → E} {b : F}
         (((hf.of_le (by norm_num)).eventually (by norm_num)).mono fun _ hy ↦
           hy.differentiableAt one_ne_zero)
     filter_upwards [h1, h2] with y hy1 hy2 using fderiv_comp (x := y) hy2 hy1
-  rw [((hA.clm_comp hφ1).congr_of_eventuallyEq hev).fderiv]
-  simp [add_comm]
+  rw [(((hf.hasFDerivAt_fderiv le_rfl).comp_clm_comp_fderiv hφ).congr_of_eventuallyEq hev).fderiv]
+  simp
 
 /-- **The second-order chain rule, as an identity of bilinear maps.** If `f` is `C²` at `φ b` and
 `φ` is `C²` at `b`, then `D²(f ∘ φ)(b) = D²f(φ b)(Dφ b, Dφ b) + Df(φ b) ∘ D²φ(b)`. -/

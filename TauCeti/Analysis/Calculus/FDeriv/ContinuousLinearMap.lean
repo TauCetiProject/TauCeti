@@ -26,7 +26,8 @@ contributes nothing to the derivative, so the operator-valued map need only be c
 field pulled back by a local inverse pair of `C¹` maps has, at a zero, a derivative conjugate to the
 original one, with the same determinant. It also
 records the derivative of the pairing `(x, φ) ↦ φ x` of a space with its continuous linear maps
-(in particular with its continuous dual), the derivative of the application of a varying continuous
+(in particular with its continuous dual), the derivative of `y ↦ c y y` for a varying continuous
+linear map `c`, the derivative of the application of a varying continuous
 linear map to a fixed vector (or of a varying bilinear map to two fixed vectors, together with the
 second derivative of the latter), the product rule for a varying bilinear map applied to two varying
 vectors, and the fact that the derivative of a field of bilinear maps symmetric on a pair of vectors
@@ -52,6 +53,7 @@ affine expression vanish.
   that of `U`, so with the same determinant.
 * `TauCeti.hasFDerivAt_pairing`: the derivative of the evaluation pairing `(x, φ) ↦ φ x` of a
   seminormed space with its continuous linear maps, in particular with its continuous dual.
+* `HasFDerivAt.clm_apply_id`: the derivative of `y ↦ c y y`.
 * `TauCeti.fderiv_clm_apply_const_apply`: the derivative of `y ↦ c y v` in the direction `w` is
   `Dc(w) v`, so its norm is at most `‖Dc‖ ‖v‖` (`TauCeti.norm_fderiv_clm_apply_const_le`);
   `TauCeti.fderiv_clm_apply_const_apply₂` is the form for fields of bilinear maps,
@@ -104,6 +106,14 @@ public section
 
 open Asymptotics Filter Set
 open scoped Topology
+
+/-- The derivative of `y ↦ c y y`, the contraction of the one-form `c` with the position vector
+field. -/
+theorem HasFDerivAt.clm_apply_id {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E]
+    [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F] {c : E → E →L[𝕜] F}
+    {c' : E →L[𝕜] E →L[𝕜] F} {x : E} (hc : HasFDerivAt c c' x) :
+    HasFDerivAt (fun y ↦ c y y) (c x + c'.flip x) x := by
+  simpa using hc.clm_apply (hasFDerivAt_id x)
 
 section Seminormed
 

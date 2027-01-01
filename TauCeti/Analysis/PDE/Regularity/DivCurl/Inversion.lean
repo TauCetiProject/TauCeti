@@ -9,12 +9,14 @@ public import TauCeti.Analysis.PDE.Regularity.DivCurl
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+import TauCeti.Analysis.Calculus.FDeriv.ExactPullback
 import TauCeti.Analysis.Convex.Lipschitz
 import TauCeti.Analysis.Sobolev.WeakDeriv.Lipschitz
 import TauCeti.Geometry.Euclidean.Inversion
 import TauCeti.Geometry.Euclidean.Inversion.Pullback
 import TauCeti.MeasureTheory.Function.Jacobian
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
+import TauCeti.Topology.MetricSpace.Lipschitz.Compact
 
 /-!
 # The div–curl estimate up to the boundary of the unit ball, with an error of order zero
@@ -33,7 +35,8 @@ divergence and the exterior derivative of the extension outside the ball are bou
 
 ## Main statement
 
-* `TauCeti.exists_eLpNorm_fderiv_unitBall_le_of_apply_self_eq_zero`.
+* The estimate above, in the namespace `TauCeti`:
+  `exists_eLpNorm_fderiv_ball_le_eLpNorm_sum_add_eLpNorm_sub_flip_add_eLpNorm_of_apply_self_eq_zero`
 
 ## References
 
@@ -71,6 +74,60 @@ private def reflectExt (a : E → E →L[ℝ] V) : E → E →L[ℝ] V :=
 private def divCurlSize [Fintype ι] (e : OrthonormalBasis ι ℝ E) (a : E → E →L[ℝ] V) (y : E) : ℝ :=
   ‖∑ k, fderiv ℝ a y (e k) (e k)‖ + ‖fderiv ℝ a y - (fderiv ℝ a y).flip‖ + ‖a y‖
 
+omit [FiniteDimensional ℝ E] in
+private theorem invPullback_eq (a : E → E →L[ℝ] V) (x : E) :
+    invPullback a x = (a (inversion 0 1 x)).comp (fderiv ℝ (inversion 0 1) x) := by
+  rw [invPullback]
+
+omit [FiniteDimensional ℝ E] in
+private theorem invPullback_eq_fun (a : E → E →L[ℝ] V) :
+    invPullback a = fun x ↦ (a (inversion 0 1 x)).comp (fderiv ℝ (inversion 0 1) x) :=
+  funext (invPullback_eq a)
+
+omit [FiniteDimensional ℝ E] in
+/-- The derivative of the pullback. -/
+private theorem fderiv_invPullback (ha : ContDiff ℝ 1 a) (hx : x ≠ 0) :
+    fderiv ℝ (invPullback a) x =
+      (fderiv ℝ a (inversion 0 1 x)).bilinearComp (fderiv ℝ (inversion 0 1) x)
+          (fderiv ℝ (inversion 0 1) x) +
+        (compL ℝ E E V (a (inversion 0 1 x))).comp (fderiv ℝ (fderiv ℝ (inversion 0 1)) x) := by
+  rw [invPullback_eq_fun]
+  exact ((ha.contDiffAt.differentiableAt one_ne_zero).hasFDerivAt.comp_clm_comp_fderiv
+    (contDiffAt_inversion hx)).fderiv
+
+omit [FiniteDimensional ℝ E] in
+/-- The exterior derivative of the pullback. -/
+private theorem fderiv_invPullback_sub_flip (ha : ContDiff ℝ 1 a) (hx : x ≠ 0) :
+    fderiv ℝ (invPullback a) x - (fderiv ℝ (invPullback a) x).flip =
+      (fderiv ℝ a (inversion 0 1 x) - (fderiv ℝ a (inversion 0 1 x)).flip).bilinearComp
+        (fderiv ℝ (inversion 0 1) x) (fderiv ℝ (inversion 0 1) x) := by
+  rw [invPullback_eq_fun]
+  exact ContDiffAt.fderiv_comp_clm_comp_fderiv_sub_flip
+    (ha.contDiffAt.differentiableAt one_ne_zero) (contDiffAt_inversion (n := 2) hx) (by simp)
+
+omit [FiniteDimensional ℝ E] in
+private theorem divCurlSize_eq [Fintype ι] (e : OrthonormalBasis ι ℝ E) (a : E → E →L[ℝ] V) :
+    divCurlSize e a = ((fun y ↦ ‖∑ k, fderiv ℝ a y (e k) (e k)‖) +
+      fun y ↦ ‖fderiv ℝ a y - (fderiv ℝ a y).flip‖) + fun y ↦ ‖a y‖ := by
+  ext y
+  simp only [divCurlSize, Pi.add_apply]
+
+omit [FiniteDimensional ℝ E] in
+private theorem norm_div_add_norm_le_divCurlSize [Fintype ι] (e : OrthonormalBasis ι ℝ E)
+    (a : E → E →L[ℝ] V) (y : E) :
+    ‖∑ k, fderiv ℝ a y (e k) (e k)‖ + ‖a y‖ ≤ divCurlSize e a y := by
+  rw [divCurlSize]
+  gcongr
+  exact le_add_of_nonneg_right (opNorm_nonneg _)
+
+omit [FiniteDimensional ℝ E] in
+private theorem norm_curl_add_norm_le_divCurlSize [Fintype ι] (e : OrthonormalBasis ι ℝ E)
+    (a : E → E →L[ℝ] V) (y : E) :
+    ‖fderiv ℝ a y - (fderiv ℝ a y).flip‖ + ‖a y‖ ≤ divCurlSize e a y := by
+  rw [divCurlSize]
+  gcongr
+  exact le_add_of_nonneg_left (norm_nonneg _)
+
 private theorem cutoff_eq_one (hx : ‖x‖ ≤ 1) : cutoff E x = 1 :=
   (cutoff E).one_of_mem_closedBall (by simpa [cutoff] using hx)
 
@@ -90,14 +147,16 @@ private theorem norm_fderiv_inversion_le_one (hx : 1 ≤ ‖x‖) :
 
 omit [FiniteDimensional ℝ E] in
 private theorem norm_invPullback_le (hx : 1 ≤ ‖x‖) :
-    ‖invPullback a x‖ ≤ ‖a (inversion 0 1 x)‖ :=
-  (opNorm_comp_le _ _).trans
+    ‖invPullback a x‖ ≤ ‖a (inversion 0 1 x)‖ := by
+  rw [invPullback_eq]
+  exact (opNorm_comp_le _ _).trans
     (mul_le_of_le_one_right (norm_nonneg _) (norm_fderiv_inversion_le_one hx))
 
 omit [FiniteDimensional ℝ E] in
 private theorem contDiffAt_invPullback (ha : ContDiff ℝ 1 a) (hx : x ≠ 0) :
-    ContDiffAt ℝ 1 (invPullback a) x :=
-  (ha.contDiffAt.comp x (contDiffAt_inversion hx)).clm_comp
+    ContDiffAt ℝ 1 (invPullback a) x := by
+  rw [invPullback_eq_fun]
+  exact (ha.contDiffAt.comp x (contDiffAt_inversion hx)).clm_comp
     ((contDiffAt_inversion (n := 2) hx).fderiv_right (by norm_num))
 
 private theorem locallyLipschitz_reflectExt (ha : ContDiff ℝ 1 a)
@@ -122,7 +181,7 @@ private theorem locallyLipschitz_reflectExt (ha : ContDiff ℝ 1 a)
   convert LipschitzOnWith.piecewise_of_convex (convex_ball x ε) continuous_norm.continuousOn
     (hK.mono (inter_subset_left.trans (hεtu.trans inter_subset_left)))
     (hL.mono (inter_subset_inter_left _ (hεtu.trans inter_subset_right))) fun y _ hy ↦ ?_
-  rw [cutoff_eq_one hy.le, one_smul, invPullback, inversion_of_mem_sphere (by simpa using hy),
+  rw [cutoff_eq_one hy.le, one_smul, invPullback_eq, inversion_of_mem_sphere (by simpa using hy),
     comp_fderiv_inversion_eq_self one_ne_zero (by simpa using hy) (by simpa using h0 y hy)]
 
 private theorem reflectExt_eventuallyEq_of_norm_lt (hx : ‖x‖ < 1) : reflectExt a =ᶠ[𝓝 x] a := by
@@ -185,14 +244,10 @@ private theorem norm_curl_reflectExt_le (ha : ContDiff ℝ 1 a) {M : ℝ}
   set W := fderiv ℝ a (inversion 0 1 x) - (fderiv ℝ a (inversion 0 1 x)).flip
   have hx0 : x ≠ 0 := ne_zero_of_one_le_norm hx.le
   have hD := norm_fderiv_inversion_le_one hx.le
-  have hcurl : fderiv ℝ (invPullback a) x - (fderiv ℝ (invPullback a) x).flip =
-      W.bilinearComp (fderiv ℝ (inversion 0 1) x) (fderiv ℝ (inversion 0 1) x) :=
-    ContDiffAt.fderiv_comp_fderiv_sub_flip (ha.contDiffAt.differentiableAt one_ne_zero)
-      (contDiffAt_inversion hx0)
   have hsplit : fderiv ℝ (reflectExt a) x - (fderiv ℝ (reflectExt a) x).flip =
       cutoff E x • W.bilinearComp (fderiv ℝ (inversion 0 1) x) (fderiv ℝ (inversion 0 1) x) +
         (S - S.flip) := by
-    rw [fderiv_reflectExt_of_lt_norm ha hx, ← hcurl]
+    rw [fderiv_reflectExt_of_lt_norm ha hx, ← fderiv_invPullback_sub_flip ha hx0]
     ext v w
     simp [S, smul_sub]
     abel
@@ -234,10 +289,7 @@ private theorem norm_div_reflectExt_le [Fintype ι] (e : OrthonormalBasis ι ℝ
           (fderiv ℝ (inversion 0 1) x (e k)) +
         (cutoff E x • a (inversion 0 1 x) (fderiv ℝ (fderiv ℝ (inversion 0 1)) x (e k) (e k)) +
           fderiv ℝ (cutoff E) x (e k) • invPullback a x (e k)) := fun k ↦ by
-    rw [fderiv_reflectExt_of_lt_norm ha hx,
-      show fderiv ℝ (invPullback a) x = _ from
-        ((ha.contDiffAt.differentiableAt one_ne_zero).hasFDerivAt.comp_fderiv
-          (contDiffAt_inversion hx0)).fderiv]
+    rw [fderiv_reflectExt_of_lt_norm ha hx, fderiv_invPullback ha hx0]
     simp [add_assoc]
   have hbound : ∀ k,
       ‖cutoff E x • a (inversion 0 1 x) (fderiv ℝ (fderiv ℝ (inversion 0 1)) x (e k) (e k)) +
@@ -357,43 +409,34 @@ omit [MeasurableSpace E] [BorelSpace E] in
 private theorem exists_norm_fderiv_reflectExt_le (ha : ContDiff ℝ 1 a)
     (h0 : ∀ x, ‖x‖ = 1 → a x x = 0) : ∃ K : ℝ, ∀ x, ‖fderiv ℝ (reflectExt a) x‖ ≤ K := by
   obtain ⟨K, hK⟩ := (locallyLipschitz_reflectExt ha
-    h0).locallyLipschitzOn.exists_lipschitzOnWith_of_compact (isCompact_closedBall (0 : E) 3)
-  refine ⟨K, fun x ↦ ?_⟩
-  rcases lt_or_ge 2 ‖x‖ with hx | hx
-  · rw [fderiv_reflectExt_eq_zero hx, opNorm_zero]
-    exact K.val_nonneg
-  · have h3 : closedBall (0 : E) 3 ∈ 𝓝 x :=
-      closedBall_mem_nhds_of_mem (by simpa using hx.trans_lt (by norm_num))
-    exact norm_fderiv_le_of_lipschitzOn ℝ h3 hK
-
-private theorem memLp_of_norm_le {W : Type*} [NormedAddCommGroup W] {f : E → W} {K : ℝ}
-    (hf : HasCompactSupport f) (hm : StronglyMeasurable f) (hK : ∀ x, ‖f x‖ ≤ K) :
-    MemLp f 2 volume :=
-  hf.memLp_of_bound hm.aestronglyMeasurable K (ae_of_all _ hK)
+    h0).exists_lipschitzWith_of_hasCompactSupport hasCompactSupport_reflectExt
+  exact ⟨K, fun _ ↦ norm_fderiv_le_of_lipschitz ℝ hK⟩
 
 /-- The derivative of a compactly supported one-form is in `L²` if it is bounded. -/
 private theorem memLp_fderiv_of_norm_le [FiniteDimensional ℝ V] {R : E → E →L[ℝ] V}
     (hR : HasCompactSupport R) {K : ℝ} (hK : ∀ x, ‖fderiv ℝ R x‖ ≤ K) :
-    MemLp (fderiv ℝ R) 2 volume :=
-  memLp_of_norm_le (W := E →L[ℝ] E →L[ℝ] V) (hR.fderiv (𝕜 := ℝ))
-    (measurable_fderiv ℝ R).stronglyMeasurable hK
+    MemLp (fderiv ℝ R) 2 volume := by
+  have hm := (measurable_fderiv ℝ R).stronglyMeasurable
+  exact HasCompactSupport.memLp_of_bound (E := E →L[ℝ] E →L[ℝ] V) (hR.fderiv (𝕜 := ℝ))
+    hm.aestronglyMeasurable K (ae_of_all _ hK)
 
 section Bounds
 
 variable [Fintype ι] (e : OrthonormalBasis ι ℝ E) {p : ℝ≥0∞} {K M : ℝ}
 
-private theorem eLpNorm_divCurlSize_le [FiniteDimensional ℝ V] (ha : ContDiff ℝ 1 a) (hp : 1 ≤ p)
-    (μ : Measure E) :
+private theorem eLpNorm_divCurlSize_le (ha : ContDiff ℝ 1 a) (hp : 1 ≤ p) (μ : Measure E) :
     eLpNorm (divCurlSize e a) p μ ≤ eLpNorm (fun x ↦ ∑ k, fderiv ℝ a x (e k) (e k)) p μ +
       eLpNorm (fun x ↦ fderiv ℝ a x - (fderiv ℝ a x).flip) p μ + eLpNorm a p μ := by
   have hDa : Continuous (fderiv ℝ a) := ha.continuous_fderiv one_ne_zero
   have hdiv : Continuous fun x ↦ ∑ k, fderiv ℝ a x (e k) (e k) := by fun_prop
   have hcurl : Continuous fun x ↦ fderiv ℝ a x - (fderiv ℝ a x).flip :=
     hDa.sub ((flipₗᵢ ℝ E E V).continuous.comp hDa)
-  refine (eLpNorm_add_le (f := fun y ↦ ‖∑ k, fderiv ℝ a y (e k) (e k)‖ +
-    ‖fderiv ℝ a y - (fderiv ℝ a y).flip‖) (g := fun y ↦ ‖a y‖) hp).trans ?_
-  refine add_le_add ((eLpNorm_add_le (f := fun y ↦ ‖∑ k, fderiv ℝ a y (e k) (e k)‖)
-    (g := fun y ↦ ‖fderiv ℝ a y - (fderiv ℝ a y).flip‖) hp).trans (add_le_add ?_ ?_)) ?_
+  -- Instance synthesis does not find this, although the topology is the one of the norm.
+  have : TopologicalSpace.PseudoMetrizableSpace (E →L[ℝ] E →L[ℝ] V) :=
+    PseudoEMetricSpace.pseudoMetrizableSpace (X := E →L[ℝ] E →L[ℝ] V)
+  rw [divCurlSize_eq]
+  refine (eLpNorm_add_le hp).trans
+    (add_le_add ((eLpNorm_add_le hp).trans (add_le_add ?_ ?_)) ?_)
   · exact (eLpNorm_norm _ hdiv.aestronglyMeasurable).le
   · exact (eLpNorm_norm (fun x ↦ fderiv ℝ a x - (fderiv ℝ a x).flip)
       hcurl.aestronglyMeasurable).le
@@ -420,8 +463,7 @@ private theorem eLpNorm_div_reflectExt_le [FiniteDimensional ℝ V] (ha : ContDi
           (mul_le_mul_of_nonneg_right hKM (norm_nonneg _))
     _ ≤ K * divCurlSize e a (inversion 0 1 x) := by
         rw [← mul_add]
-        refine mul_le_mul_of_nonneg_left (add_le_add ?_ le_rfl) hK0
-        exact le_add_of_nonneg_right (opNorm_nonneg _)
+        exact mul_le_mul_of_nonneg_left (norm_div_add_norm_le_divCurlSize e a _) hK0
 
 /-- The `Lᵖ` norm of the exterior derivative of the extension. -/
 private theorem eLpNorm_curl_reflectExt_le [FiniteDimensional ℝ V] (ha : ContDiff ℝ 1 a)
@@ -444,8 +486,7 @@ private theorem eLpNorm_curl_reflectExt_le [FiniteDimensional ℝ V] (ha : ContD
           (mul_le_mul_of_nonneg_right hKM (norm_nonneg _))
     _ ≤ K * divCurlSize e a (inversion 0 1 x) := by
         rw [← mul_add]
-        exact mul_le_mul_of_nonneg_left
-          (add_le_add (le_add_of_nonneg_left (norm_nonneg _)) le_rfl) hK0
+        exact mul_le_mul_of_nonneg_left (norm_curl_add_norm_le_divCurlSize e a _) hK0
 
 end Bounds
 
@@ -454,8 +495,9 @@ end Bounds
 one-form `a` with `a x x = 0` on the unit sphere satisfies
 `‖∇a‖_{Lᵖ(B)} ≤ C (‖div a‖_{Lᵖ(B)} + ‖da‖_{Lᵖ(B)} + ‖a‖_{Lᵖ(B)})` on the unit ball `B`, where
 `div a = ∑ₖ ∂ₖ (a eₖ)` for an orthonormal basis `eₖ`, and `da = Da - (Da).flip`. -/
-theorem exists_eLpNorm_fderiv_unitBall_le_of_apply_self_eq_zero [FiniteDimensional ℝ V]
-    [Fintype ι] {p : ℝ≥0∞} (hp : 1 < p) (hp_top : p ≠ ∞) :
+theorem
+    exists_eLpNorm_fderiv_ball_le_eLpNorm_sum_add_eLpNorm_sub_flip_add_eLpNorm_of_apply_self_eq_zero
+    [FiniteDimensional ℝ V] [Fintype ι] {p : ℝ≥0∞} (hp : 1 < p) (hp_top : p ≠ ∞) :
     ∃ C : ℝ≥0, ∀ (e : OrthonormalBasis ι ℝ E) {a : E → E →L[ℝ] V}, ContDiff ℝ 1 a →
       (∀ x, ‖x‖ = 1 → a x x = 0) →
       eLpNorm (fderiv ℝ a) p (volume.restrict (ball 0 1)) ≤

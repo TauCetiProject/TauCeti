@@ -8,11 +8,12 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Harmonic.Weyl
 public import TauCeti.Analysis.Normed.Module.Ball.Opens
 public import TauCeti.Analysis.Sobolev.W1p.Zero
+import TauCeti.Analysis.Calculus.DifferentialForm.Gradient
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.InnerProductSpace.Harmonic.ZeroTrace
 import TauCeti.Analysis.InnerProductSpace.Laplacian.ApplySelf
 import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
-import Mathlib.Analysis.Calculus.MeanValue
+import Mathlib.Analysis.Normed.Operator.CompleteCodomain
 
 /-!
 # Harmonic one-forms and their normal component on the unit ball
@@ -25,14 +26,12 @@ weakly harmonic, hence almost everywhere equal to a harmonic one-form.
 On the unit ball such a one-form is determined by its normal component: if the function `x ↦ u x x`
 lies in `W^{1,p}_0`, then `u = 0`. Indeed `x ↦ u x x` is then a harmonic function with zero trace,
 so it vanishes, and a closed one-form whose contraction with the position vector field vanishes is
-zero, since `t ↦ t u(tx)` is constant.
+zero (`TauCeti.eqOn_zero_of_apply_self_eq_zero_of_fderiv_flip_eq`).
 
 ## Main statements
 
 * `TauCeti.HasWeakFDerivOn.weaklyHarmonicOn_of_sum_eq_zero_of_flip_eq`: closed divergence-free
   one-forms are weakly harmonic.
-* `TauCeti.eqOn_zero_of_apply_self_eq_zero_of_fderiv_flip_eq`: a closed one-form on a star-shaped
-  open set whose contraction with the position vector field vanishes is zero.
 * `TauCeti.HasWeakFDerivOn.ae_eq_zero_of_sum_eq_zero_of_flip_eq_of_w1p0`: a closed divergence-free
   one-form on the unit ball with zero normal component on the sphere is zero.
 -/
@@ -47,55 +46,23 @@ open ContinuousLinearMap Filter InnerProductSpace Laplacian LineDeriv MeasureThe
   TopologicalSpace
 open scoped Distributions ENNReal Topology
 
-variable {E V ι : Type*} [NormedAddCommGroup E] [NormedAddCommGroup V] [NormedSpace ℝ V]
-
-/-- **A closed one-form without radial component is zero.** Let `α` be a one-form, differentiable
-with symmetric derivative on an open set `s` that is star-shaped about `0`. If `α x x = 0` for every
-`x ∈ s`, then `α = 0` on `s`. -/
-theorem eqOn_zero_of_apply_self_eq_zero_of_fderiv_flip_eq [NormedSpace ℝ E] {s : Set E}
-    {α : E → E →L[ℝ] V} (hs : IsOpen s) (hstar : StarConvex ℝ 0 s) (hα : DifferentiableOn ℝ α s)
-    (hsymm : ∀ x ∈ s, (fderiv ℝ α x).flip = fderiv ℝ α x) (h0 : ∀ x ∈ s, α x x = 0) :
-    EqOn α 0 s := by
-  intro x hx
-  ext v
-  have hmem : ∀ t ∈ Icc (0 : ℝ) 1, t • x ∈ s := fun t ht ↦ by
-    simpa using hstar hx (sub_nonneg.2 ht.2) ht.1 (by simp)
-  have hat : ∀ y ∈ s, HasFDerivAt α (fderiv ℝ α y) y := fun y hy ↦
-    ((hα y hy).differentiableAt (hs.mem_nhds hy)).hasFDerivAt
-  -- Differentiating `α y y = 0` and using the symmetry of the derivative.
-  have hrad : ∀ y ∈ s, α y v + fderiv ℝ α y y v = 0 := fun y hy ↦ by
-    have h1 := (hat y hy).apply_self
-    have h2 : HasFDerivAt (fun z ↦ α z z) (0 : E →L[ℝ] V) y :=
-      (hasFDerivAt_const (0 : V) y).congr_of_eventuallyEq
-        (eventuallyEq_of_mem (hs.mem_nhds hy) h0)
-    have h3 := congrArg (fun L : E →L[ℝ] V ↦ L v) (h1.unique h2)
-    rw [hsymm y hy] at h3
-    simpa using h3
-  have hderiv : ∀ t ∈ Icc (0 : ℝ) 1, HasDerivAt (fun t : ℝ ↦ t • α (t • x) v) 0 t := fun t ht ↦ by
-    have h1 : HasDerivAt (fun t : ℝ ↦ α (t • x)) (fderiv ℝ α (t • x) x) t := by
-      simpa [Function.comp_def] using
-        (hat _ (hmem t ht)).comp_hasDerivAt t ((hasDerivAt_id t).smul_const x)
-    have h2 : HasDerivAt (fun t : ℝ ↦ α (t • x) v) (fderiv ℝ α (t • x) x v) t := by
-      simpa using h1.clm_apply (hasDerivAt_const t v)
-    have h3 := (hasDerivAt_id' t).fun_smul h2
-    have h4 := hrad _ (hmem t ht)
-    rwa [one_smul, add_comm, ← smul_apply, ← map_smul_of_tower, h4] at h3
-  have hconst := constant_of_has_deriv_right_zero
-    (fun t ht ↦ (hderiv t ht).continuousAt.continuousWithinAt)
-    (fun t ht ↦ (hderiv t (Ico_subset_Icc_self ht)).hasDerivWithinAt) 1 (by simp)
-  simpa using hconst
-
-variable [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-  [Fintype ι] {μ : Measure E} {Ω : Opens E}
+variable {E V ι : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup V] [NormedSpace ℝ V] [Fintype ι]
+  {μ : Measure E} {Ω : Opens E}
 
 /-- **Closed divergence-free one-forms are weakly harmonic.** If the one-form `u` has a weak
 derivative `U` on `Ω` which is symmetric and has `∑ₖ U x bₖ bₖ = 0` for almost every `x ∈ Ω`, then
 `u` is weakly harmonic on `Ω`. -/
-theorem HasWeakFDerivOn.weaklyHarmonicOn_of_sum_eq_zero_of_flip_eq [CompleteSpace V]
+theorem HasWeakFDerivOn.weaklyHarmonicOn_of_sum_eq_zero_of_flip_eq
     {u : E → E →L[ℝ] V} {U : E → E →L[ℝ] E →L[ℝ] V} (h : HasWeakFDerivOn μ Ω u U)
     (b : OrthonormalBasis ι ℝ E) (hdiv : ∀ᵐ x ∂μ.restrict Ω, ∑ k, U x (b k) (b k) = 0)
     (hcurl : ∀ᵐ x ∂μ.restrict Ω, (U x).flip = U x) : WeaklyHarmonicOn μ Ω u := by
   refine weaklyHarmonicOn_iff.2 ⟨h.locallyIntegrableOn, fun φ ↦ ?_⟩
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · ext v
+    simp [Subsingleton.elim v 0]
+  have := h.completeSpace
+  have : CompleteSpace V := (SeparatingDual.completeSpace_continuousLinearMap_iff ℝ E V).1 this
   ext v
   rw [ContinuousLinearMap.integral_apply (φ.integrable_laplacian_smul le_top
     h.locallyIntegrableOn) v]
@@ -165,7 +132,7 @@ theorem HasWeakFDerivOn.ae_eq_zero_of_sum_eq_zero_of_flip_eq_of_w1p0
     Measure.eqOn_open_of_ae_eq (μ := μ) (by
       filter_upwards [hcurl, hUg] with x hx hx'
       rw [← hx', hx]) hopen ((flipₗᵢ ℝ E E ℝ).continuous.comp_continuousOn hgD) hgD
-  have hrad : HarmonicOnNhd (fun x ↦ g x x) (unitBallOpens E) := hg.apply_self hopen b hdivg
+  have hrad : HarmonicOnNhd (fun x ↦ g x x) (unitBallOpens E) := hg.clm_apply_id hopen b hdivg
   have hzero := (W1p0.eq_zero_and_eqOn_of_harmonicOnNhd_unitBall
     (by simpa using hrad) w (by
       rw [← coe_unitBallOpens]

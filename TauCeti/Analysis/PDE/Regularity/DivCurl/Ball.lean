@@ -8,7 +8,9 @@ module
 public import TauCeti.Analysis.Normed.Module.Ball.Opens
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Intrinsic
 public import TauCeti.Analysis.Sobolev.W1p.Zero
-import TauCeti.Analysis.InnerProductSpace.Trace.Basic
+import TauCeti.Analysis.InnerProductSpace.Trace.Continuous
+import TauCeti.Analysis.Normed.Group.Pi
+import TauCeti.Analysis.Normed.Operator.Bilinear
 import TauCeti.Analysis.Normed.Operator.Compact.Estimate.Subspace
 import TauCeti.Analysis.Normed.Operator.Compact.Pi
 import TauCeti.Analysis.PDE.Regularity.DivCurl.Harmonic
@@ -16,9 +18,11 @@ import TauCeti.Analysis.PDE.Regularity.DivCurl.Inversion
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Ball.Basic
 import TauCeti.Analysis.Sobolev.LipschitzDomain.RellichKondrachov
 import TauCeti.Analysis.Sobolev.W1p.ContDiff
+import TauCeti.Analysis.Sobolev.W1p.Contraction
 import TauCeti.Analysis.Sobolev.W1p.Multiplication
 import TauCeti.Analysis.Sobolev.W1p.VanishingBoundary
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Function.Lp.FiniteDimensional
 import TauCeti.MeasureTheory.Function.LpSeminorm.OperatorField.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.OperatorField.Comp
 
@@ -39,23 +43,25 @@ weak derivative is `U : E → E →L[ℝ] E →L[ℝ] V` with `U x v w = ∂ᵥ 
 
 ## Main statements
 
-* `TauCeti.exists_eLpNorm_add_eLpNorm_unitBall_le_of_w1p0`: the estimate for `W^{1,p}` one-forms
-  such that `x ↦ ℓ (a x x)` is in `W^{1,p}_0` for every continuous linear functional `ℓ` on `V`.
-* `TauCeti.exists_eLpNorm_add_eLpNorm_unitBall_le_of_frontierTrace_eq_zero`: the same, with the
-  boundary condition stated by the trace operator on the unit sphere.
-* `TauCeti.exists_eLpNorm_add_eLpNorm_fderiv_unitBall_le_of_contDiffOn`: the estimate for one-forms
-  that are `C¹` up to the boundary.
-* `TauCeti.HasWeakFDerivOn.exists_w1p_value_ae_eq_apply_self`: for a `W^{1,p}` one-form `a` the
-  function `x ↦ ℓ (a x x)` is in `W^{1,p}`.
+The names are in the namespace `TauCeti`.
+
+* `exists_eLpNorm_add_eLpNorm_unitBall_le_eLpNorm_sum_add_eLpNorm_sub_flip_of_w1p0`:
+  the estimate for `W^{1,p}` one-forms such that `x ↦ ℓ (a x x)` is in `W^{1,p}_0` for every
+  continuous linear functional `ℓ` on `V`.
+* The same, with the boundary condition stated by the trace operator on the unit sphere:
+  `exists_eLpNorm_add_eLpNorm_unitBall_le_eLpNorm_sum_add_eLpNorm_sub_flip_of_frontierTrace_eq_zero`
+* The estimate for one-forms that are `C¹` up to the boundary:
+  `exists_eLpNorm_add_eLpNorm_fderiv_ball_le_eLpNorm_sum_add_eLpNorm_sub_flip_of_apply_self_eq_zero`
 
 ## Implementation notes
 
 The estimate is proved for real one-forms, which are given by their components in an orthonormal
 basis, elements of `W^{1,p}(B)`. For a `C¹` one-form on the whole space with zero normal component
-on the sphere, `TauCeti.exists_eLpNorm_fderiv_unitBall_le_of_apply_self_eq_zero` gives the estimate
-with the term `‖a‖_p` added on the right. These one-forms are dense in the closed subspace of
-`W^{1,p}` one-forms with zero normal component: if `a` is approximated by restrictions of test
-functions `φ` and the function `a x x` by test functions `g` on `B`, then the one-forms
+on the sphere,
+`exists_eLpNorm_fderiv_ball_le_eLpNorm_sum_add_eLpNorm_sub_flip_add_eLpNorm_of_apply_self_eq_zero`
+gives the estimate with the term `‖a‖_p` added on the right. These one-forms are dense in the closed
+subspace of `W^{1,p}` one-forms with zero normal component: if `a` is approximated by restrictions
+of test functions `φ` and the function `a x x` by test functions `g` on `B`, then the one-forms
 `φ x + (g x - φ x x) ⟪x, ·⟫` have zero normal component on the sphere and converge to `a`. By the
 Rellich–Kondrachov theorem the term `‖a‖_p` is compact, and by
 `TauCeti.HasWeakFDerivOn.ae_eq_zero_of_sum_eq_zero_of_flip_eq_of_w1p0` a closed divergence-free
@@ -81,67 +87,11 @@ variable {E V ι : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Fini
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup V] [NormedSpace ℝ V] [Fintype ι]
   {p : ℝ≥0∞}
 
-/-! ### Auxiliary bounds
-
-The following lemmas are stated for abstract normed spaces. Elaborating the lemmas they use directly
-at `E →L[ℝ] E →L[ℝ] V` or at tuples of Sobolev functions is slow. -/
-
-section Auxiliary
-
-variable {X κ F G W Z : Type*} [MeasurableSpace X] {μ : Measure X} [NormedAddCommGroup F]
-  [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G] [NormedAddCommGroup W]
-  [NormedSpace ℝ W] [NormedAddCommGroup Z] [NormedSpace ℝ Z]
-
-omit [NormedSpace ℝ F] in
-private theorem eLpNorm_eq_zero_of_subsingleton [Subsingleton F] (f : X → F) :
-    eLpNorm f p μ = 0 := by
-  rw [Subsingleton.elim f 0]
-  exact eLpNorm_zero
-
-omit [NormedSpace ℝ F] [NormedSpace ℝ G] in
-/-- An `Lᵖ` bound from a pointwise bound by a finite sum of norms. -/
-private theorem eLpNorm_le_sum_mul_of_norm_le [Fact (1 ≤ p)] [Fintype κ] {f : X → F}
-    {g : κ → X → G} (c : κ → ℝ≥0) (hf : AEStronglyMeasurable f μ)
-    (hg : ∀ j, AEStronglyMeasurable (g j) μ) (h : ∀ x, ‖f x‖ ≤ ∑ j, c j * ‖g j x‖) :
-    eLpNorm f p μ ≤ ∑ j, c j * eLpNorm (g j) p μ := by
-  calc eLpNorm f p μ ≤ eLpNorm (∑ j, (c j : ℝ) • fun x ↦ ‖g j x‖) p μ :=
-        eLpNorm_mono_real hf fun x ↦ by simpa [Finset.sum_apply] using h x
-    _ ≤ ∑ j, eLpNorm ((c j : ℝ) • fun x ↦ ‖g j x‖) p μ := eLpNorm_sum_le Fact.out
-    _ = _ := Finset.sum_congr rfl fun j _ ↦ by
-        rw [eLpNorm_const_smul, eLpNorm_norm _ (hg j), Real.eNorm_eq_ofReal (c j).coe_nonneg,
-          ENNReal.ofReal_coe_nnreal]
-
-/-- Removal of a compact error under a closed linear side condition `N x ∈ Z₀`. -/
-private theorem exists_norm_le_of_compact_estimate [CompleteSpace F] {T : F →L[ℝ] G}
-    {S : F →L[ℝ] W} (hS : IsCompactOperator S) (N : F →L[ℝ] Z) {Z₀ : Submodule ℝ Z}
-    (hZ₀ : IsClosed (Z₀ : Set Z)) {C : ℝ}
-    (hC : ∀ x, N x ∈ Z₀ → ‖x‖ ≤ C * (‖T x‖ + ‖S x‖)) (h0 : ∀ x, T x = 0 → N x ∈ Z₀ → x = 0) :
-    ∃ C' : ℝ≥0, ∀ x, N x ∈ Z₀ → ‖x‖ ≤ C' * ‖T x‖ := by
-  obtain ⟨c, hc, hcx⟩ := T.exists_pos_mul_norm_le_of_forall_mem_compact_estimate
-    (M := Z₀.comap N.toLinearMap) hS (hZ₀.preimage N.continuous) (fun x hx ↦ hC x hx)
-    (Submodule.disjoint_def.2 fun x hT hN ↦ h0 x (LinearMap.mem_ker.1 hT) hN)
-  refine ⟨c⁻¹.toNNReal, fun x hx ↦ ?_⟩
-  rw [Real.coe_toNNReal _ (inv_nonneg.2 hc.le), le_inv_mul_iff₀ hc]
-  exact hcx x hx
-
-end Auxiliary
-
 variable [Fact (1 ≤ p)]
 
 section Coordinates
 
 variable {a : E → E →L[ℝ] ℝ} {U : E → E →L[ℝ] E →L[ℝ] ℝ}
-
-/-- An extended-norm version of `pi_norm_le_iff_of_nonneg`, in one direction. -/
-private theorem eNorm_pi_le {κ G : Type*} [Fintype κ] [SeminormedAddCommGroup G] {f : κ → G}
-    {r : ℝ≥0∞} (h : ∀ i, ‖f i‖ₑ ≤ r) : ‖f‖ₑ ≤ r := by
-  induction r with
-  | top => exact le_top
-  | coe r => exact eNorm_le_coe.2 (pi_nnNorm_le_iff.2 fun i ↦ eNorm_le_coe.1 (h i))
-
-private theorem eNorm_apply_le_pi {κ G : Type*} [Fintype κ] [SeminormedAddCommGroup G] (f : κ → G)
-    (i : κ) : ‖f i‖ₑ ≤ ‖f‖ₑ :=
-  eNorm_le_iff_norm_le.2 (norm_le_pi_norm f i)
 
 /-- Multiplication by the linear coordinates `x ↦ ⟪e k, x⟫` on `W^{1,p}` of the unit ball. -/
 private theorem exists_coordMul (e : OrthonormalBasis ι ℝ E) :
@@ -243,7 +193,7 @@ private theorem eNorm_divCurlL_le (e : OrthonormalBasis ι ℝ E)
     rw [Lp.eNorm_def, eLpNorm_congr_ae (divCurlL_fst_ae_eq e h hu)]
   have h2 : ‖(divCurlL e u).2‖ₑ ≤
       eLpNorm (fun x ↦ U x - (U x).flip) p (volume.restrict (unitBallOpens E)) := by
-    refine eNorm_pi_le fun ij ↦ ?_
+    refine pi_eNorm_le_iff.2 fun ij ↦ ?_
     rw [Lp.eNorm_def]
     refine eLpNorm_mono_ae (G := E →L[ℝ] E →L[ℝ] ℝ) (Lp.aestronglyMeasurable _) ?_
     filter_upwards [divCurlL_snd_ae_eq e h hu ij.1 ij.2] with x hx
@@ -275,7 +225,7 @@ private theorem eLpNorm_div_add_curl_le (e : OrthonormalBasis ι ℝ E)
     refine ((hWm.apply_continuousLinearMap (e i)).eLpNorm_le_sum_eLpNorm_apply e hp).trans
       (Finset.sum_le_sum fun j _ ↦ ?_)
     rw [← eLpNorm_congr_ae (divCurlL_snd_ae_eq e h hu i j), ← Lp.eNorm_def, h3]
-    exact (eNorm_apply_le_pi _ (i, j)).trans (le_max_right _ _)
+    exact (eNorm_le_pi_eNorm _ (i, j)).trans (le_max_right _ _)
   rw [add_mul, one_mul]
   refine add_le_add ?_ (hcurl.trans_eq (by simp [mul_assoc]))
   rw [← eLpNorm_congr_ae (divCurlL_fst_ae_eq e h hu), ← Lp.eNorm_def, h3]
@@ -302,13 +252,13 @@ private theorem eLpNorm_add_eLpNorm_le (e : OrthonormalBasis ι ℝ E)
           filter_upwards [W1p.coeFn_directionalGradientL (e i) (u j)] with x hx
           rw [hx]
           simpa using norm_inner_le_norm (𝕜 := ℝ) (e i) (W1p.gradient (u j) x)
-      _ ≤ _ := (W1p.enorm_gradient_le _).trans (eNorm_apply_le_pi u j)
+      _ ≤ _ := (W1p.enorm_gradient_le _).trans (eNorm_le_pi_eNorm u j)
   rw [add_mul]
   refine add_le_add (((h.locallyIntegrableOn.aestronglyMeasurable).eLpNorm_le_sum_eLpNorm_apply e
     hp).trans ?_) (hU.trans_eq (by simp [mul_assoc]))
   calc _ ≤ ∑ _i : ι, ‖u‖ₑ := Finset.sum_le_sum fun k _ ↦ by
         rw [← eLpNorm_congr_ae (hu k), ← Lp.eNorm_def]
-        exact (W1p.enorm_value_le _).trans (eNorm_apply_le_pi u k)
+        exact (W1p.enorm_value_le _).trans (eNorm_le_pi_eNorm u k)
     _ = _ := by simp
 
 /-- Every tuple of `W^{1,p}` functions consists of the components of a one-form with a weak
@@ -360,6 +310,11 @@ private def valueL (ι E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ 
   ContinuousLinearMap.pi fun k ↦ W1p.value.comp (proj k)
 
 omit [Fintype ι] in
+private theorem valueL_apply (u : ι → W1p volume (unitBallOpens E) p) (k : ι) :
+    valueL ι E p u k = W1p.value (u k) := by
+  simp [valueL]
+
+omit [Fintype ι] in
 private theorem isCompactOperator_valueL [Finite ι] [Nontrivial E] :
     IsCompactOperator (valueL ι E p) := by
   have hball : unitBallOpens E = ⟨ball 0 1, isOpen_ball⟩ := Opens.ext (coe_unitBallOpens E)
@@ -370,6 +325,8 @@ private theorem isCompactOperator_valueL [Finite ι] [Nontrivial E] :
   have hk (k : ι) : IsCompactOperator fun u : ι → W1p volume (unitBallOpens E) p ↦
       W1p.value (u k) :=
     h.comp_clm (proj (R := ℝ) (φ := fun _ : ι ↦ W1p (volume : Measure E) (unitBallOpens E) p) k)
+  have hv : ⇑(valueL ι E p) = fun u k ↦ W1p.value (u k) := funext₂ valueL_apply
+  rw [hv]
   exact IsCompactOperator.pi hk
 
 /-- The estimate with a compact error, for one-forms of class `C¹` on the whole space. -/
@@ -379,8 +336,9 @@ private theorem exists_eNorm_le_of_contDiff (hp : 1 < p) (hp_top : p ≠ ⊤)
       ContDiff ℝ 1 b → (∀ x, ‖x‖ = 1 → b x x = 0) →
       (∀ k, W1p.value (u k) =ᵐ[volume.restrict (unitBallOpens E)] fun x ↦ b x (e k)) →
       ‖u‖ₑ ≤ C * (‖divCurlL e u‖ₑ + ‖valueL ι E p u‖ₑ) := by
-  obtain ⟨C, hC⟩ := exists_eLpNorm_fderiv_unitBall_le_of_apply_self_eq_zero (E := E) (V := ℝ)
-    (ι := ι) hp hp_top
+  obtain ⟨C, hC⟩ :=
+    exists_eLpNorm_fderiv_ball_le_eLpNorm_sum_add_eLpNorm_sub_flip_add_eLpNorm_of_apply_self_eq_zero
+      (E := E) (V := ℝ) (ι := ι) hp hp_top
   set n : ℝ≥0 := (Fintype.card ι : ℝ≥0)
   refine ⟨(1 + C) * (1 + n * n + n), fun {b u} hb h0 hu ↦ ?_⟩
   have hw : HasWeakFDerivOn volume (unitBallOpens E) b (fderiv ℝ b) :=
@@ -389,12 +347,12 @@ private theorem exists_eNorm_le_of_contDiff (hp : 1 < p) (hp_top : p ≠ ⊤)
     calc _ ≤ ∑ _k : ι, ‖valueL ι E p u‖ₑ :=
           (hb.continuous.aestronglyMeasurable.eLpNorm_le_sum_eLpNorm_apply e hp.le).trans
             (Finset.sum_le_sum fun k _ ↦ by
-              rw [← eLpNorm_congr_ae (hu k), ← Lp.eNorm_def]
-              exact eNorm_apply_le_pi (valueL ι E p u) k)
+              rw [← eLpNorm_congr_ae (hu k), ← Lp.eNorm_def, ← valueL_apply]
+              exact eNorm_le_pi_eNorm _ k)
       _ = _ := by simp [n]
   have hE := hC e hb h0
   rw [← coe_unitBallOpens] at hE
-  refine eNorm_pi_le fun k ↦ (eNorm_le_of_value_ae_eq hw (e.norm_eq_one k) (hu k)).trans ?_
+  refine pi_eNorm_le_iff.2 fun k ↦ (eNorm_le_of_value_ae_eq hw (e.norm_eq_one k) (hu k)).trans ?_
   set T := ‖divCurlL e u‖ₑ
   have hD : eLpNorm (fun x ↦ ∑ k, fderiv ℝ b x (e k) (e k)) p (volume.restrict (unitBallOpens E)) +
       eLpNorm (fun x ↦ fderiv ℝ b x - (fderiv ℝ b x).flip) p (volume.restrict (unitBallOpens E)) ≤
@@ -538,10 +496,13 @@ private theorem exists_norm_le_divCurlL (hp : 1 < p) (hp_top : p ≠ ⊤) [Nontr
     ∃ C : ℝ≥0, ∀ u : ι → W1p volume (unitBallOpens E) p,
       normalL e u ∈ w1p0Submodule volume (unitBallOpens E) p → ‖u‖ ≤ C * ‖divCurlL e u‖ := by
   obtain ⟨C, hC⟩ := exists_norm_le_of_normalL_mem hp hp_top e
-  exact exists_norm_le_of_compact_estimate (F := ι → W1p volume (unitBallOpens E) p)
-    (T := divCurlL e) isCompactOperator_valueL (normalL e)
-    (Z₀ := W1p0 volume (unitBallOpens E) p) (w1p0Submodule volume (unitBallOpens E) p).isClosed hC
+  obtain ⟨c, hc, hcx⟩ := exists_pos_mul_norm_le_of_forall_map_mem_compact_estimate
+    (E := ι → W1p volume (unitBallOpens E) p) (divCurlL e) isCompactOperator_valueL (normalL e)
+    (Z := W1p0 volume (unitBallOpens E) p) (w1p0Submodule volume (unitBallOpens E) p).isClosed hC
     fun u h0 hu ↦ eq_zero_of_divCurlL_eq_zero e h0 hu
+  refine ⟨c⁻¹.toNNReal, fun u hu ↦ ?_⟩
+  rw [Real.coe_toNNReal _ (inv_nonneg.2 hc.le), le_inv_mul_iff₀ hc]
+  exact hcx u hu
 
 /-- The components of a one-form in `Lᵖ` with derivative in `Lᵖ` are `W^{1,p}` functions. -/
 private theorem exists_w1p_components (e : OrthonormalBasis ι ℝ E)
@@ -591,56 +552,6 @@ private theorem exists_eLpNorm_add_eLpNorm_le_real (hp : 1 < p) (hp_top : p ≠ 
 
 end Coordinates
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- The operator norm of a map into a finite-dimensional space is bounded by those of its
-coordinates. -/
-private theorem norm_le_sum_norm_coord {X κ : Type*} [Fintype κ] [NormedAddCommGroup X]
-    [NormedSpace ℝ X] [FiniteDimensional ℝ V] (c : Module.Basis κ ℝ V) (A : X →L[ℝ] V) :
-    ‖A‖ ≤ ∑ j, ‖c j‖₊ * ‖(LinearMap.toContinuousLinearMap (c.coord j)).comp A‖ := by
-  refine A.opNorm_le_bound (by positivity) fun x ↦ ?_
-  conv_lhs => rw [← c.sum_repr (A x)]
-  rw [Finset.sum_mul]
-  refine norm_sum_le_of_le _ fun j _ ↦ ?_
-  rw [norm_smul, coe_nnNorm, mul_comm, mul_assoc]
-  gcongr
-  exact ((LinearMap.toContinuousLinearMap (c.coord j)).comp A).le_opNorm x
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- The operator norm of a bilinear map into a finite-dimensional space is bounded by those of its
-coordinates. -/
-private theorem norm_le_sum_norm_coord_comp {κ : Type*} [Fintype κ] [FiniteDimensional ℝ V]
-    (c : Module.Basis κ ℝ V) (B : E →L[ℝ] E →L[ℝ] V) :
-    ‖B‖ ≤ ∑ j, ‖c j‖₊ *
-      ‖(compL ℝ E V ℝ (LinearMap.toContinuousLinearMap (c.coord j))).comp B‖ := by
-  refine B.opNorm_le_bound (Finset.sum_nonneg fun j _ ↦
-    mul_nonneg (NNReal.coe_nonneg _) (opNorm_nonneg _)) fun v ↦ ?_
-  refine (norm_le_sum_norm_coord c (B v)).trans ?_
-  rw [Finset.sum_mul]
-  refine Finset.sum_le_sum fun j _ ↦ ?_
-  rw [mul_assoc]
-  gcongr
-  exact ((compL ℝ E V ℝ (LinearMap.toContinuousLinearMap (c.coord j))).comp B).le_opNorm v
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- The antisymmetric part of `ℓ ∘ B` is bounded by that of `B`. -/
-private theorem norm_compL_comp_sub_flip_le (ℓ : V →L[ℝ] ℝ) (B : E →L[ℝ] E →L[ℝ] V) :
-    ‖(compL ℝ E V ℝ ℓ).comp B - ((compL ℝ E V ℝ ℓ).comp B).flip‖ ≤ ‖ℓ‖ * ‖B - B.flip‖ := by
-  refine opNorm_le_bound₂ _ (mul_nonneg (norm_nonneg _) (opNorm_nonneg _)) fun v w ↦ ?_
-  have h : ((compL ℝ E V ℝ ℓ).comp B - ((compL ℝ E V ℝ ℓ).comp B).flip) v w =
-      ℓ ((B - B.flip) v w) := by simp
-  rw [h, mul_assoc, mul_assoc]
-  refine (ℓ.le_opNorm _).trans ?_
-  gcongr
-  exact ((B - B.flip).le_opNorm₂ v w).trans_eq (mul_assoc _ _ _)
-
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- The trace of a bilinear map does not depend on the orthonormal basis. -/
-private theorem sum_apply_apply_eq {κ : Type*} [Fintype κ] (e : OrthonormalBasis ι ℝ E)
-    (e' : OrthonormalBasis κ ℝ E) (B : E →L[ℝ] E →L[ℝ] V) :
-    ∑ k, B (e k) (e k) = ∑ k, B (e' k) (e' k) := by
-  simpa using (LinearMap.BilinMap.metricTrace_eq_sum B.toLinearMap₁₂ e).symm.trans
-    (LinearMap.BilinMap.metricTrace_eq_sum B.toLinearMap₁₂ e')
-
 omit [BorelSpace E] [Fact (1 ≤ p)] in
 /-- The divergence and the exterior derivative of `ℓ ∘ a` are bounded by those of `a`. -/
 private theorem eLpNorm_compL_le {κ : Type*} [Fintype κ] {ν : Measure E} (ℓ : V →L[ℝ] ℝ)
@@ -658,7 +569,7 @@ private theorem eLpNorm_compL_le {κ : Type*} [Fintype κ] {ν : Measure E} (ℓ
         (hU.aestronglyMeasurable.apply_continuousLinearMap (e₀ k)).apply_continuousLinearMap
           (e₀ k)) (ae_of_all _ fun x ↦ ?_) p
     have hx : ∑ k, (compL ℝ E V ℝ ℓ).comp (U x) (e₀ k) (e₀ k) = ℓ (∑ k, U x (e k) (e k)) := by
-      rw [sum_apply_apply_eq e e₀]
+      rw [← traceL_apply_eq_sum _ e₀, traceL_apply_eq_sum _ e]
       simp
     rw [hx]
     exact ℓ.le_opNorm _
@@ -668,24 +579,52 @@ private theorem eLpNorm_compL_le {κ : Type*} [Fintype κ] {ν : Measure E} (ℓ
         hU.aestronglyMeasurable))
       (ae_of_all _ fun x ↦ norm_compL_comp_sub_flip_le ℓ (U x)) p
 
+omit [FiniteDimensional ℝ E] [BorelSpace E] in
+/-- The `Lᵖ` norms of a one-form `a` and of a field `U` of bilinear maps are bounded by those of
+their coordinates in a basis `c` of the space of values. -/
+private theorem eLpNorm_add_eLpNorm_le_sum_coord {κ κ' : Type*} [Fintype κ] [Fintype κ']
+    [FiniteDimensional ℝ V] (e₀ : OrthonormalBasis κ ℝ E) (c : Module.Basis κ' ℝ V) {ν : Measure E}
+    {a : E → E →L[ℝ] V} {U : E → E →L[ℝ] E →L[ℝ] V} (ha : AEStronglyMeasurable a ν)
+    (hU : AEStronglyMeasurable U ν) :
+    eLpNorm a p ν + eLpNorm U p ν ≤
+      (Fintype.card κ + Fintype.card κ * Fintype.card κ) * ∑ j, ‖c j‖ₑ *
+        (eLpNorm (fun x ↦ compL ℝ E V ℝ (c.coord j).toContinuousLinearMap (a x)) p ν +
+          eLpNorm (fun x ↦ (compL ℝ E V ℝ (c.coord j).toContinuousLinearMap).comp (U x)) p ν) := by
+  have hp : 1 ≤ p := Fact.out
+  set L : κ' → (E →L[ℝ] V) →L[ℝ] E →L[ℝ] ℝ := fun j ↦
+    compL ℝ E V ℝ (c.coord j).toContinuousLinearMap
+  set A := ∑ j, ‖c j‖ₑ * eLpNorm (fun x ↦ L j (a x)) p ν
+  set B := ∑ j, ‖c j‖ₑ * eLpNorm (fun x ↦ (L j).comp (U x)) p ν
+  -- Each entry of the matrix of `a x` or `U x` is bounded by the norm of a coordinate.
+  have hai (i : κ) (j : κ') : eLpNorm (fun x ↦ c.coord j (a x (e₀ i))) p ν ≤
+      eLpNorm (fun x ↦ L j (a x)) p ν :=
+    eLpNorm_mono ((c.coord j).toContinuousLinearMap.continuous.comp_aestronglyMeasurable
+      (ha.apply_continuousLinearMap (e₀ i))) fun x ↦ by
+        simpa [L] using (L j (a x)).le_opNorm (e₀ i)
+  have hUi (i k : κ) (j : κ') : eLpNorm (fun x ↦ c.coord j (U x (e₀ i) (e₀ k))) p ν ≤
+      eLpNorm (fun x ↦ (L j).comp (U x)) p ν :=
+    eLpNorm_mono (G := E →L[ℝ] E →L[ℝ] ℝ)
+      ((c.coord j).toContinuousLinearMap.continuous.comp_aestronglyMeasurable
+        ((hU.apply_continuousLinearMap (e₀ i)).apply_continuousLinearMap (e₀ k))) fun x ↦ by
+          simpa [L] using ((L j).comp (U x)).le_opNorm₂ (e₀ i) (e₀ k)
+  have hA : eLpNorm a p ν ≤ ∑ _i : κ, A :=
+    (ha.eLpNorm_le_sum_eLpNorm_apply e₀ hp).trans <| Finset.sum_le_sum fun i _ ↦
+      (c.eLpNorm_le_sum_enorm_mul_eLpNorm_coord (ha.apply_continuousLinearMap (e₀ i))).trans <|
+        Finset.sum_le_sum fun j _ ↦ mul_le_mul' le_rfl (hai i j)
+  have hB : eLpNorm U p ν ≤ ∑ _i : κ, ∑ _k : κ, B :=
+    (hU.eLpNorm_le_sum_eLpNorm_apply e₀ hp).trans <| Finset.sum_le_sum fun i _ ↦
+      ((hU.apply_continuousLinearMap (e₀ i)).eLpNorm_le_sum_eLpNorm_apply e₀ hp).trans <|
+        Finset.sum_le_sum fun k _ ↦ (c.eLpNorm_le_sum_enorm_mul_eLpNorm_coord
+          ((hU.apply_continuousLinearMap (e₀ i)).apply_continuousLinearMap (e₀ k))).trans <|
+            Finset.sum_le_sum fun j _ ↦ mul_le_mul' le_rfl (hUi i k j)
+  simp only [mul_add, Finset.sum_add_distrib]
+  simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ← mul_assoc] at hA hB
+  exact add_le_add (hA.trans (mul_le_mul' le_self_add le_rfl))
+    (hB.trans (mul_le_mul' le_add_self le_rfl))
+
 section Main
 
 variable {a : E → E →L[ℝ] V} {U : E → E →L[ℝ] E →L[ℝ] V}
-
-/-- **The normal component of a `W^{1,p}` one-form is a `W^{1,p}` function.** If the one-form `a`
-with values in `V` lies in `Lᵖ` of the unit ball together with its weak derivative, then for every
-continuous linear functional `ℓ` on `V` the function `x ↦ ℓ (a x x)` belongs to `W^{1,p}`. On the
-unit sphere it is the normal component of `ℓ ∘ a`. -/
-theorem HasWeakFDerivOn.exists_w1p_value_ae_eq_apply_self
-    (h : HasWeakFDerivOn volume (unitBallOpens E) a U)
-    (ha : MemLp a p (volume.restrict (unitBallOpens E)))
-    (hU : MemLp U p (volume.restrict (unitBallOpens E))) (ℓ : V →L[ℝ] ℝ) :
-    ∃ w : W1p volume (unitBallOpens E) p,
-      W1p.value w =ᵐ[volume.restrict (unitBallOpens E)] fun x ↦ ℓ (a x x) := by
-  set L := compL ℝ E V ℝ ℓ
-  obtain ⟨u, hu⟩ := exists_w1p_components (stdOrthonormalBasis ℝ E) (h.clm_comp L)
-    (L.comp_memLp' ha) (hU.const_clm_comp L)
-  exact ⟨_, value_normalL _ hu⟩
 
 /-- **The div–curl estimate on the unit ball for one-forms with zero normal component.** Let `E` be
 a finite-dimensional real inner product space, `V` a finite-dimensional real normed space and
@@ -695,8 +634,8 @@ normal component has zero boundary values, satisfies `‖a‖_p + ‖U‖_p ≤ 
 Here `U x v w = ∂ᵥ (a w)`, `div a = ∑ₖ U eₖ eₖ` for an orthonormal basis `eₖ`, and
 `da = U - U.flip`. The boundary condition is that for every continuous linear functional `ℓ` on `V`
 the function `x ↦ ℓ (a x x)` belongs to `W^{1,p}_0`. -/
-theorem exists_eLpNorm_add_eLpNorm_unitBall_le_of_w1p0 [FiniteDimensional ℝ V] (hp : 1 < p)
-    (hp_top : p ≠ ⊤) :
+theorem exists_eLpNorm_add_eLpNorm_unitBall_le_eLpNorm_sum_add_eLpNorm_sub_flip_of_w1p0
+    [FiniteDimensional ℝ V] (hp : 1 < p) (hp_top : p ≠ ⊤) :
     ∃ C : ℝ≥0, ∀ (e : OrthonormalBasis ι ℝ E) {a : E → E →L[ℝ] V} {U : E → E →L[ℝ] E →L[ℝ] V},
       HasWeakFDerivOn volume (unitBallOpens E) a U →
       MemLp a p (volume.restrict (unitBallOpens E)) →
@@ -709,19 +648,21 @@ theorem exists_eLpNorm_add_eLpNorm_unitBall_le_of_w1p0 [FiniteDimensional ℝ V]
         C * (eLpNorm (fun x ↦ ∑ k, U x (e k) (e k)) p (volume.restrict (unitBallOpens E)) +
           eLpNorm (fun x ↦ U x - (U x).flip) p (volume.restrict (unitBallOpens E))) := by
   rcases subsingleton_or_nontrivial E with hE | hE
-  · refine ⟨0, fun e a U _ _ _ _ ↦ ?_⟩
-    have h1 : Subsingleton (E →L[ℝ] V) := ⟨fun f g ↦ by ext v; simp [Subsingleton.elim v 0]⟩
-    have h2 : Subsingleton (E →L[ℝ] E →L[ℝ] V) :=
-      ⟨fun f g ↦ by ext v; simp [Subsingleton.elim v 0]⟩
-    rw [eLpNorm_eq_zero_of_subsingleton (F := E →L[ℝ] V) a,
-      eLpNorm_eq_zero_of_subsingleton (F := E →L[ℝ] E →L[ℝ] V) U, add_zero]
-    exact zero_le
+  · refine ⟨0, fun e a U _ ha hU _ ↦ ?_⟩
+    have ha0 : a = 0 := by ext x v; simp [Subsingleton.elim v 0]
+    have hU0 : U = 0 := by ext x v; simp [Subsingleton.elim v 0]
+    refine (add_le_add
+      (eLpNorm_mono_real (g := fun _ ↦ 0) ha.aestronglyMeasurable fun x ↦ by simp [ha0])
+      (eLpNorm_mono_real (F := E →L[ℝ] E →L[ℝ] V) (g := fun _ ↦ 0) hU.aestronglyMeasurable
+        fun x ↦ by simp [hU0])).trans ?_
+    simp
   set e₀ := stdOrthonormalBasis ℝ E
   obtain ⟨C, hC⟩ := exists_eLpNorm_add_eLpNorm_le_real (E := E) hp hp_top e₀
   set c := Module.finBasis ℝ V
   set ℓ : Fin (Module.finrank ℝ V) → V →L[ℝ] ℝ := fun j ↦
     LinearMap.toContinuousLinearMap (c.coord j)
-  refine ⟨∑ j, ‖c j‖₊ * (C * ‖ℓ j‖₊), fun e a U h ha hU hn ↦ ?_⟩
+  set n : ℝ≥0 := (Fintype.card (Fin (Module.finrank ℝ E)) : ℝ≥0)
+  refine ⟨(n + n * n) * ∑ j, ‖c j‖₊ * (C * ‖ℓ j‖₊), fun e a U h ha hU hn ↦ ?_⟩
   set ν : Measure E := volume.restrict (unitBallOpens E)
   set D := eLpNorm (fun x ↦ ∑ k, U x (e k) (e k)) p ν
   set W := eLpNorm (fun x ↦ U x - (U x).flip) p ν
@@ -734,63 +675,57 @@ theorem exists_eLpNorm_add_eLpNorm_unitBall_le_of_w1p0 [FiniteDimensional ℝ V]
     refine (hC (h.clm_comp (L j)) (haj j) (hUj j) (hn (ℓ j))).trans ?_
     gcongr
     exact eLpNorm_compL_le (ℓ j) e e₀ (hUj j)
-  calc eLpNorm a p ν + eLpNorm U p ν
-      ≤ (∑ j, ‖c j‖₊ * eLpNorm (fun x ↦ L j (a x)) p ν) +
-          ∑ j, ‖c j‖₊ * eLpNorm (fun x ↦ (L j).comp (U x)) p ν :=
-        add_le_add
-          (eLpNorm_le_sum_mul_of_norm_le _ ha.aestronglyMeasurable
-            (fun j ↦ (haj j).aestronglyMeasurable) fun x ↦ norm_le_sum_norm_coord c (a x))
-          (eLpNorm_le_sum_mul_of_norm_le (F := E →L[ℝ] E →L[ℝ] V) (G := E →L[ℝ] E →L[ℝ] ℝ) _
-            hU.aestronglyMeasurable
-            (fun j ↦ (hUj j).aestronglyMeasurable) fun x ↦ norm_le_sum_norm_coord_comp c (U x))
-    _ ≤ ∑ j, ‖c j‖₊ * (C * (‖ℓ j‖₊ * (D + W))) := by
-        rw [← Finset.sum_add_distrib]
-        refine Finset.sum_le_sum fun j _ ↦ ?_
-        rw [← mul_add]
-        gcongr
+  calc _ ≤ (n + n * n) * ∑ j, ‖c j‖ₑ *
+          (eLpNorm (fun x ↦ L j (a x)) p ν + eLpNorm (fun x ↦ (L j).comp (U x)) p ν) :=
+        eLpNorm_add_eLpNorm_le_sum_coord e₀ c ha.aestronglyMeasurable hU.aestronglyMeasurable
+    _ ≤ (n + n * n) * ∑ j, ‖c j‖ₑ * (C * (‖ℓ j‖₊ * (D + W))) := by
+        gcongr with j
         exact hj j
     _ = _ := by
         push_cast
-        rw [Finset.sum_mul]
-        exact Finset.sum_congr rfl fun j _ ↦ by ring
+        rw [mul_assoc, Finset.sum_mul]
+        congr 1
+        exact Finset.sum_congr rfl fun j _ ↦ by rw [eNorm_eq_nnNorm]; ring
 
 /-- **The div–curl estimate on the unit ball, with the boundary condition in terms of traces.** This
-is `exists_eLpNorm_add_eLpNorm_unitBall_le_of_w1p0` for one-forms whose normal component has zero
-trace on the unit sphere: for every continuous linear functional `ℓ` on `V`, the Sobolev function
-`x ↦ ℓ (a x x)`, which exists by `HasWeakFDerivOn.exists_w1p_value_ae_eq_apply_self`, has zero
-trace.
-The hypotheses `hΩ` and `hb` are the data that the trace operator
-`W1p.frontierTraceOfIsLipschitzDomain` takes. They hold for the unit ball, by
-`isLipschitzDomain_ball` and `isBounded_unitBallOpens`. -/
-theorem exists_eLpNorm_add_eLpNorm_unitBall_le_of_frontierTrace_eq_zero [Nontrivial E]
-    [FiniteDimensional ℝ V] {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] (hp : 1 < p)
-    (hp_top : p ≠ ⊤)
-    (hΩ : (unitBallOpens E : Set E).IsLipschitzDomain E')
-    (hb : Bornology.IsBounded (unitBallOpens E : Set E)) :
+is `exists_eLpNorm_add_eLpNorm_unitBall_le_eLpNorm_sum_add_eLpNorm_sub_flip_of_w1p0` for one-forms
+whose normal component has zero trace on the unit sphere: for every continuous linear functional `ℓ`
+on `V`, the Sobolev function `x ↦ ℓ (a x x)`, which exists by
+`HasWeakFDerivOn.exists_w1p_value_ae_eq_apply_self`, has zero trace.
+The hypothesis `hΩ` is the datum that the trace operator `W1p.frontierTraceOfIsLipschitzDomain`
+takes: `E'` is the tangential model space of the Lipschitz boundary charts. For `E' = (ℝ ∙ ν)ᗮ` with
+`ν` a unit vector of `E`, `hΩ` holds by `isLipschitzDomain_ball`. -/
+theorem
+    exists_eLpNorm_add_eLpNorm_unitBall_le_eLpNorm_sum_add_eLpNorm_sub_flip_of_frontierTrace_eq_zero
+    [Nontrivial E] [FiniteDimensional ℝ V] {E' : Type*} [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] (hp : 1 < p) (hp_top : p ≠ ⊤)
+    (hΩ : (unitBallOpens E : Set E).IsLipschitzDomain E') :
     ∃ C : ℝ≥0, ∀ (e : OrthonormalBasis ι ℝ E) {a : E → E →L[ℝ] V} {U : E → E →L[ℝ] E →L[ℝ] V},
       HasWeakFDerivOn volume (unitBallOpens E) a U →
       MemLp a p (volume.restrict (unitBallOpens E)) →
       MemLp U p (volume.restrict (unitBallOpens E)) →
       (∀ (ℓ : V →L[ℝ] ℝ) (w : W1p volume (unitBallOpens E) p),
         W1p.value w =ᵐ[volume.restrict (unitBallOpens E)] (fun x ↦ ℓ (a x x)) →
-          W1p.frontierTraceOfIsLipschitzDomain hp_top hΩ hb w = 0) →
+          W1p.frontierTraceOfIsLipschitzDomain hp_top hΩ (isBounded_unitBallOpens E) w = 0) →
       eLpNorm a p (volume.restrict (unitBallOpens E)) +
           eLpNorm U p (volume.restrict (unitBallOpens E)) ≤
         C * (eLpNorm (fun x ↦ ∑ k, U x (e k) (e k)) p (volume.restrict (unitBallOpens E)) +
           eLpNorm (fun x ↦ U x - (U x).flip) p (volume.restrict (unitBallOpens E))) := by
-  obtain ⟨C, hC⟩ := exists_eLpNorm_add_eLpNorm_unitBall_le_of_w1p0 (E := E) (V := V) (ι := ι)
-    hp hp_top
+  obtain ⟨C, hC⟩ := exists_eLpNorm_add_eLpNorm_unitBall_le_eLpNorm_sum_add_eLpNorm_sub_flip_of_w1p0
+    (E := E) (V := V) (ι := ι) hp hp_top
   refine ⟨C, fun e a U h ha hU hn ↦ hC e h ha hU fun ℓ ↦ ?_⟩
-  obtain ⟨w, hw⟩ := h.exists_w1p_value_ae_eq_apply_self ha hU ℓ
-  exact ⟨⟨w, (W1p.mem_w1p0Submodule_iff_frontierTraceOfIsLipschitzDomain_eq_zero hp_top hΩ hb
-    w).2 (hn ℓ w hw)⟩, hw⟩
+  obtain ⟨w, hw⟩ := h.exists_w1p_value_ae_eq_apply_self (isBounded_unitBallOpens E) ha hU ℓ
+  exact ⟨⟨w, (W1p.mem_w1p0Submodule_iff_frontierTraceOfIsLipschitzDomain_eq_zero hp_top hΩ
+    (isBounded_unitBallOpens E) w).2 (hn ℓ w hw)⟩, hw⟩
 
+omit [Fact (1 ≤ p)] in
 /-- **The div–curl estimate on the unit ball for `C¹` one-forms.** For `1 < p < ∞` there is a
 constant `C`, depending only on `E`, `V` and `p`, such that every one-form `a` that is `C¹` up to
 the boundary of the unit ball `B` and has `a x x = 0` on the unit sphere satisfies
 `‖a‖_{Lᵖ(B)} + ‖∇a‖_{Lᵖ(B)} ≤ C (‖div a‖_{Lᵖ(B)} + ‖da‖_{Lᵖ(B)})`. -/
-theorem exists_eLpNorm_add_eLpNorm_fderiv_unitBall_le_of_contDiffOn [FiniteDimensional ℝ V]
-    (hp : 1 < p) (hp_top : p ≠ ⊤) :
+theorem
+    exists_eLpNorm_add_eLpNorm_fderiv_ball_le_eLpNorm_sum_add_eLpNorm_sub_flip_of_apply_self_eq_zero
+    [FiniteDimensional ℝ V] (hp : 1 < p) (hp_top : p ≠ ⊤) :
     ∃ C : ℝ≥0, ∀ (e : OrthonormalBasis ι ℝ E) {a : E → E →L[ℝ] V},
       ContDiffOn ℝ 1 a (closedBall 0 1) → (∀ x, ‖x‖ = 1 → a x x = 0) →
       eLpNorm a p (volume.restrict (ball 0 1)) +
@@ -798,8 +733,9 @@ theorem exists_eLpNorm_add_eLpNorm_fderiv_unitBall_le_of_contDiffOn [FiniteDimen
         C * (eLpNorm (fun x ↦ ∑ k, fderiv ℝ a x (e k) (e k)) p (volume.restrict (ball 0 1)) +
           eLpNorm (fun x ↦ fderiv ℝ a x - (fderiv ℝ a x).flip) p
             (volume.restrict (ball 0 1))) := by
-  obtain ⟨C, hC⟩ := exists_eLpNorm_add_eLpNorm_unitBall_le_of_w1p0 (E := E) (V := V) (ι := ι)
-    hp hp_top
+  have : Fact (1 ≤ p) := ⟨hp.le⟩
+  obtain ⟨C, hC⟩ := exists_eLpNorm_add_eLpNorm_unitBall_le_eLpNorm_sum_add_eLpNorm_sub_flip_of_w1p0
+    (E := E) (V := V) (ι := ι) hp hp_top
   refine ⟨C, fun e a ha h0 ↦ ?_⟩
   have hsub : (unitBallOpens E : Set E) ⊆ closedBall 0 1 := by
     simpa using ball_subset_closedBall
@@ -819,7 +755,7 @@ theorem exists_eLpNorm_add_eLpNorm_fderiv_unitBall_le_of_contDiffOn [FiniteDimen
     exact fderivWithin_of_mem_nhds
       (mem_of_superset ((unitBallOpens E).isOpen.mem_nhds hx) hsub)
   have h := hC e hw ha' hU' fun ℓ ↦ by
-    obtain ⟨w, hw'⟩ := hw.exists_w1p_value_ae_eq_apply_self ha' hU' ℓ
+    obtain ⟨w, hw'⟩ := hw.exists_w1p_value_ae_eq_apply_self (isBounded_unitBallOpens E) ha' hU' ℓ
     refine ⟨⟨w, W1p.mem_w1p0Submodule_of_continuousOn_closure hp_top (isBounded_unitBallOpens E)
       ?_ (fun x hx ↦ ?_) hw'⟩, hw'⟩
     · exact (ℓ.continuous.comp_continuousOn (ha.continuousOn.clm_apply continuousOn_id)).mono
