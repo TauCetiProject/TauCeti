@@ -21,9 +21,10 @@ interlace (`TauCeti.OneSidedBound.sum_ite_targetParameter_sub_mem_Icc`). This is
 
 ## Main results
 
-* `TauCeti.OneSidedBound.sum_ite_targetParameter_sub_mem_Icc`: comparing the upper-tail counts of
-  the first `k` entries of `-(2 ς_n) - 1` and the first `k - 1` entries of `2 ς_n` yields a
-  difference bounded between the indicators of `x < 2 ς_{k - 1}` and `x < -(2 ς_{k - 1}) - 1`.
+* `TauCeti.OneSidedBound.sum_ite_targetParameter_sub_mem_Icc`: for positive even `k` with
+  `k ≤ 2 κ + 4 g` and every integer `x`, the number of the first `k` entries of `-(2 ς_n) - 1`
+  strictly above `x`, minus the number of the first `k - 1` entries of `2 ς_n` strictly above `x`,
+  lies between the indicators of `x < 2 ς_{k - 1}` and `x < -(2 ς_{k - 1}) - 1`.
 
 ## Attribution
 
@@ -39,8 +40,9 @@ open Finset
 
 namespace TauCeti.OneSidedBound
 
-/-- Comparing the first `k` entries of `-(2 ς_n) - 1` against the first `k - 1` entries of `2 ς_n`
-(where `ς = targetParameter k κ g`) yields a difference bounded between the indicators of
+/-- For positive even `k` with `k ≤ 2 κ + 4 g` and every integer `x`, the number of the first `k`
+entries of `-(2 ς_n) - 1` strictly above `x`, minus the number of the first `k - 1` entries of
+`2 ς_n` strictly above `x` (where `ς = targetParameter k κ g`), lies between the indicators of
 `x < 2 ς_{k - 1}` and `x < -(2 ς_{k - 1}) - 1`. -/
 theorem sum_ite_targetParameter_sub_mem_Icc {k κ g : ℕ} (hk : 0 < k) (hke : Even k)
     (hkg : k ≤ 2 * κ + 4 * g) (x : ℤ) :

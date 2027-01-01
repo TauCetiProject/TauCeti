@@ -18,18 +18,21 @@ At the node `(m, m)` with offset `0` of the two theta-lift grids (`enlarged = fa
 `enlarged = true`), the doubled grid parameters are `gridParam false k κ g m t 0 m m` and
 `-gridParam true k κ g m t 0 m m`. When `k` is positive and even, `0 < t ≤ 2 g`, and
 `k ≤ 2 κ + 4 g`, these two parameters interlace: for every integer `x`, the number of entries of
-`-gridParam true` strictly above `x` minus the number of entries of `gridParam false` strictly
-above `x` is `0` or `1` (`TauCeti.ThetaLift.card_filter_lt_neg_gridParam_sub_mem_Icc`).
+`-gridParam true` strictly above `x` is at least that of `gridParam false` and exceeds it by at
+most `1` (`TauCeti.ThetaLift.card_filter_lt_gridParam_le_and_le_add_one`).
 
-For admissible data, where these doubled grid parameters are the doubled Harish-Chandra parameters
-along the last path, this interlacing is the arithmetic input to the branching pairing between the
-Weyl modules at the middle of the last path of the two grids.
+For admissible data, `-gridParam true k κ g m t 0 m m` is the doubled Harish-Chandra parameter of
+the `enlarged = true` last-path weight at `(m, m)`, while `gridParam false k κ g m t 0 m m` is the
+negative of the doubled Harish-Chandra parameter of the `enlarged = false` weight (the doubled
+Harish-Chandra parameter of its dual). This interlacing is the arithmetic input to the branching
+pairing between the Weyl modules at the middle of the last path of the two grids.
 
 ## Main results
 
-* `TauCeti.ThetaLift.card_filter_lt_neg_gridParam_sub_mem_Icc`: for positive even `k`,
+* `TauCeti.ThetaLift.card_filter_lt_gridParam_le_and_le_add_one`: for positive even `k`,
   `0 < t ≤ 2 g`, and `k ≤ 2 κ + 4 g`, the doubled grid parameters
-  `-gridParam true k κ g m t 0 m m` and `gridParam false k κ g m t 0 m m` interlace.
+  `gridParam false k κ g m t 0 m m` and `-gridParam true k κ g m t 0 m m` interlace in upper tail
+  counts.
 
 ## Attribution
 
@@ -129,15 +132,16 @@ private theorem sum_ite_lt_neg_gridParam_true (k κ g m t : ℕ) (x : ℤ) :
   simp_rw [h_base, h_inl, h_inr, ← add_assoc]
 
 /-- **Interlacing of the doubled grid parameters at `(m, m)`.** For positive even `k`,
-`0 < t ≤ 2 g`, and `k ≤ 2 κ + 4 g`, the entries of `-gridParam true k κ g m t 0 m m` and
-`gridParam false k κ g m t 0 m m` interlace: for every integer `x`, the number of entries of the
-first strictly above `x` minus that of the second is `0` or `1`. -/
-theorem card_filter_lt_neg_gridParam_sub_mem_Icc {k κ g m t : ℕ} (hk : 0 < k) (hke : Even k)
+`0 < t ≤ 2 g`, and `k ≤ 2 κ + 4 g`, the entries of `gridParam false k κ g m t 0 m m` and
+`-gridParam true k κ g m t 0 m m` interlace: for every integer `x`, the number of entries of
+`-gridParam true` strictly above `x` is at least that of `gridParam false` and exceeds it by at
+most `1`. -/
+theorem card_filter_lt_gridParam_le_and_le_add_one {k κ g m t : ℕ} (hk : 0 < k) (hke : Even k)
     (ht : 0 < t) (htg : t ≤ 2 * g) (hkg : k ≤ 2 * κ + 4 * g) (x : ℤ) :
-    (#(Finset.univ.filter fun y' : GridIndex true (k - 1 + m) t m m ↦
-        x < -gridParam true k κ g m t 0 m m y') -
-      #(Finset.univ.filter fun y : GridIndex false (k - 1 + m) t m m ↦
-        x < gridParam false k κ g m t 0 m m y) : ℤ) ∈ Set.Icc 0 1 := by
+    #{y : GridIndex false (k - 1 + m) t m m | x < gridParam false k κ g m t 0 m m y} ≤
+        #{y' : GridIndex true (k - 1 + m) t m m | x < -gridParam true k κ g m t 0 m m y'} ∧
+      #{y' : GridIndex true (k - 1 + m) t m m | x < -gridParam true k κ g m t 0 m m y'} ≤
+        #{y : GridIndex false (k - 1 + m) t m m | x < gridParam false k κ g m t 0 m m y} + 1 := by
   let φ (y : ℤ) : ℤ := if x < y then 1 else 0
   let G (n y : ℤ) : ℤ := max 0 (min n ((y - x) / 2))
   let w (l : ℕ) : ℤ := (κ : ℤ) + (2 * (l : ℤ) + 3) * g
@@ -177,9 +181,15 @@ theorem card_filter_lt_neg_gridParam_sub_mem_Icc {k κ g m t : ℕ} (hk : 0 < k)
         convert h using 2 <;> dsimp only [G] <;> ring_nf
       simp only [countY, countYTilde, ← add_assoc, sum_range_succ, Set.mem_Icc] at ih h_down h_up ⊢
       omega
-  simp only [Finset.card_filter, Nat.cast_sum, Nat.cast_ite, Nat.cast_one, Nat.cast_zero,
-    sum_ite_lt_neg_gridParam_true, sum_ite_lt_gridParam_false]
-  exact Set.Icc_subset_Icc (by dsimp only [φ]; split_ifs <;> norm_num)
-    (by dsimp only [φ]; split_ifs <;> norm_num) (h_bound m)
+  have h_diff : ((#{y' : GridIndex true (k - 1 + m) t m m |
+      x < -gridParam true k κ g m t 0 m m y'} : ℤ) -
+      #{y : GridIndex false (k - 1 + m) t m m |
+        x < gridParam false k κ g m t 0 m m y}) ∈ Set.Icc 0 1 := by
+    simp only [Finset.card_filter, Nat.cast_sum, Nat.cast_ite, Nat.cast_one, Nat.cast_zero,
+      sum_ite_lt_neg_gridParam_true, sum_ite_lt_gridParam_false]
+    exact Set.Icc_subset_Icc (by dsimp only [φ]; split_ifs <;> norm_num)
+      (by dsimp only [φ]; split_ifs <;> norm_num) (h_bound m)
+  rw [Set.mem_Icc] at h_diff
+  omega
 
 end TauCeti.ThetaLift
