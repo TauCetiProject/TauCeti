@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Distribution.HopfAlgebra
 import Mathlib.Algebra.Order.Interval.Set.SuccPred
 import TauCeti.Algebra.HopfAlgebra.SymmetricAlgebra.Augmentation
 import TauCeti.Algebra.MonoidAlgebra.Ideal
+import TauCeti.Algebra.WithConv
 import TauCeti.Data.Nat.Choose.Lucas
 
 /-!
@@ -58,6 +59,11 @@ vector act on the representations of `G`.
 * `TauCeti.AdditiveGroup.toConv_coeff_mul_toConv_coeff`,
   `TauCeti.AdditiveGroup.toConv_coeff_one_pow`: the divided-power relations
   `γᵢ * γⱼ = (i + j choose i) γᵢ₊ⱼ` and `γ₁ ^ n = n! γₙ` in the convolution dual of `R[x]`.
+* `BialgHom.factorial_smul_convPrecomp_coeff` and `BialgHom.exists_equivPolynomial_eq_hasseDeriv`:
+  the consequences for a homomorphism `x : 𝔾ₐ → G`. Its coefficients are divided powers of the
+  linear one, and the functions `a ∘ x` are stable under divided derivatives.
+* `BialgHom.eq_iff_forall_coeff_one_eq`: a homomorphism `𝔾ₐ → G` is determined by its linear
+  coefficient, over a base ring without additive torsion.
 * `TauCeti.AdditiveGroup.toConv_coeff_mem_adjoin_iff`: `γₙ` is a polynomial in `γ₁` exactly when
   `n!` is invertible.
 * `TauCeti.AdditiveGroup.mem_distributions_iff_forall_ofConv_pow_eq_zero`: a functional is a
@@ -141,6 +147,51 @@ theorem toConv_coeff_one_pow (n : ℕ) :
   | succ n ih =>
     rw [pow_succ, ih, smul_mul_assoc, toConv_coeff_mul_toConv_coeff, smul_smul,
       Nat.choose_succ_self_right, Nat.factorial_succ, mul_comm]
+
+variable {R} in
+/-- **The coefficients of a homomorphism `x : 𝔾ₐ → G` are divided powers of its linear
+coefficient**: `n! (γₙ ∘ x) = (γ₁ ∘ x) ^ n` in the convolution algebra of the coordinate ring of
+`G`. -/
+theorem _root_.BialgHom.factorial_smul_convPrecomp_coeff {H : Type*} [Semiring H] [Bialgebra R H]
+    (x : H →ₐc[R] SymmetricAlgebra R R) (n : ℕ) :
+    n ! • x.toCoalgHom.convPrecomp (toConv (coeff R n)) =
+      x.toCoalgHom.convPrecomp (toConv (coeff R 1)) ^ n := by
+  rw [← map_pow, toConv_coeff_one_pow, map_nsmul]
+
+variable {R} in
+/-- A homomorphism `𝔾ₐ → G` is determined by its linear coefficient, if the additive group of the
+base ring has no torsion. -/
+theorem _root_.BialgHom.eq_iff_forall_coeff_one_eq [HasUniqueDiv R] {H : Type*} [Semiring H]
+    [Bialgebra R H] {x y : H →ₐc[R] SymmetricAlgebra R R} :
+    x = y ↔ ∀ a, coeff R 1 (x a) = coeff R 1 (y a) := by
+  refine ⟨fun h a ↦ h ▸ rfl, fun h ↦ BialgHom.ext fun a ↦ (monomialBasis R).ext_elem fun n ↦ ?_⟩
+  have h₁ : x.toCoalgHom.convPrecomp (toConv (coeff R 1)) =
+      y.toCoalgHom.convPrecomp (toConv (coeff R 1)) := by
+    ext a
+    simpa using h a
+  have h₂ : x.toCoalgHom.convPrecomp (toConv (coeff R n)) =
+      y.toCoalgHom.convPrecomp (toConv (coeff R n)) :=
+    smul_right_injective _ n.factorial_ne_zero <| by
+      simp only [BialgHom.factorial_smul_convPrecomp_coeff, h₁]
+  simpa [coeff_eq_coord] using congrArg (fun z ↦ z.ofConv a) h₂
+
+variable {R} in
+/-- **The functions on `𝔾ₐ` that extend to `G` are stable under divided derivatives**: for a
+homomorphism `x : 𝔾ₐ → G` and a function `a` on `G`, the divided derivative of order `d` of the
+polynomial `a ∘ x` is again of the form `b ∘ x`. -/
+theorem _root_.BialgHom.exists_equivPolynomial_eq_hasseDeriv {H : Type*} [Semiring H]
+    [Bialgebra R H] (x : H →ₐc[R] SymmetricAlgebra R R) (a : H) (d : ℕ) :
+    ∃ b : H, equivPolynomial (x b) = Polynomial.hasseDeriv d (equivPolynomial (x a)) := by
+  refine ⟨LinearMap.tensorComponent (x.toCoalgHom.convPrecomp (toConv (coeff R d))).ofConv
+    (Coalgebra.comul (R := R) a), ?_⟩
+  ext m
+  have h := congrArg (fun z ↦ (x.toCoalgHom.convPrecomp z).ofConv a)
+    (toConv_coeff_mul_toConv_coeff R m d)
+  rw [Polynomial.hasseDeriv_coeff, coeff_equivPolynomial, coeff_equivPolynomial,
+    ← Nat.choose_symm_add, ← nsmul_eq_mul]
+  simpa only [map_mul, map_nsmul, LinearMap.convMul_eq_comp_tensorComponent, ofConv_smul,
+    LinearMap.smul_apply, CoalgHom.convPrecomp_apply_ofConv, LinearMap.comp_apply,
+    LinearMap.coe_ofClass, BialgHom.coe_toCoalgHom] using h
 
 /-- The coefficient functionals of the coordinate algebra of `𝔾ₐ` are linearly independent. -/
 theorem linearIndependent_toConv_coeff :
