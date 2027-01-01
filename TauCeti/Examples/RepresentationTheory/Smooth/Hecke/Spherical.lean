@@ -18,7 +18,7 @@ public import TauCeti.RingTheory.DiscreteValuationRing.Basic
 /-!
 # Examples for the spherical line of `GL_n`
 
-Let `F` be a nonarchimedean local field. The `GL_n(𝒪[F])`-invariants of an irreducible smooth
+Let `F` be a nonarchimedean local field. The `GL_n(𝒪[F])`-invariants of an irreducible
 representation of `GL_n(F)` over `ℂ` have dimension at most one. When they are finite-dimensional,
 each nonzero invariant vector spans them, and the Hecke algebra of level `GL_n(𝒪[F])` acts on them,
 if they are nonzero, through a unique character. The trivial representation has a
@@ -39,16 +39,16 @@ example {k V : Type*} [Field k] [IsAlgClosed k] [CharZero k] [AddCommGroup V] [M
     Module.finrank k (invariants (ρ.comp (integralGL 𝒪[F] F (Fin n)).subtype)) ≤ 1 :=
   ρ.finrank_spherical_le_one
 
--- Complex coefficients need no admissibility hypothesis.
+-- Complex coefficients need no admissibility or smoothness hypothesis.
 example {V : Type*} [AddCommGroup V] [Module ℂ V] (ρ : Representation ℂ (GL (Fin n) F) V)
-    [ρ.IsIrreducible] [IsSmooth ρ] :
+    [ρ.IsIrreducible] :
     Module.rank ℂ (invariants (ρ.comp (integralGL 𝒪[F] F (Fin n)).subtype)) ≤ 1 :=
   ρ.rank_spherical_le_one_of_uncountable
 
 section Line
 
 variable {k V : Type*} [Field k] [IsAlgClosed k] [CharZero k] [AddCommGroup V] [Module k V]
-  (ρ : Representation k (GL (Fin n) F) V) [ρ.IsIrreducible] [IsSmooth ρ]
+  (ρ : Representation k (GL (Fin n) F) V) [ρ.IsIrreducible]
   [Module.Finite k (invariants (ρ.comp (integralGL 𝒪[F] F (Fin n)).subtype))]
 
 -- A nonzero spherical vector spans the invariants.

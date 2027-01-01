@@ -53,6 +53,9 @@ is not claimed, and is false in general.
 
 ## Main results
 
+* `Matrix.GeneralLinearGroup.existsUnique_unitsMap_eq_and_unitsMap_eq`: invertible matrices glue
+  uniquely over a commutative square of semirings which is a fibre product;
+  `Matrix.GeneralLinearGroup.existsUnique_map_eq_and_map_eq` is the case of commutative rings.
 * `TauCeti.exists_unitsMap_doubleFst_eq_and_unitsMap_doubleSnd_eq_one`: a matrix in the congruence
   subgroup `GLₙ(R, I)` lifts to an invertible matrix over the double `R ×_{R/I} R` whose second
   projection is the identity.
@@ -140,6 +143,52 @@ theorem unitsMap_pullbackSnd_pullbackGLEquiv_symm
   rw [← coe_pullbackGLEquiv_apply_snd, MulEquiv.apply_symm_apply]
 
 end RingHom
+
+namespace Matrix.GeneralLinearGroup
+
+variable {R₁ R₂ R₃ R₄ n : Type*} [Fintype n] [DecidableEq n]
+
+/-- **Gluing invertible matrices over a fibre-product square of semirings.** If every pair `(a, b)`
+with `f' a = j b` is `(i r, f r)` for exactly one `r`, then invertible matrices over `R₂` and `R₃`
+with the same image over `R₄` come from exactly one invertible matrix over `R₁`. For the fibre
+product ring itself see `RingHom.pullbackGLEquiv`. -/
+theorem existsUnique_unitsMap_eq_and_unitsMap_eq [Semiring R₁] [Semiring R₂] [Semiring R₃]
+    [Semiring R₄] {i : R₁ →+* R₂} {f' : R₂ →+* R₄} {f : R₁ →+* R₃} {j : R₃ →+* R₄}
+    (hcart : ∀ (a : R₂) (b : R₃), f' a = j b → ∃! r : R₁, i r = a ∧ f r = b)
+    {B : GL n R₂} {C : GL n R₃}
+    (hBC : Units.map (f'.mapMatrix (m := n) : Matrix n n R₂ →* Matrix n n R₄) B =
+      Units.map (j.mapMatrix (m := n) : Matrix n n R₃ →* Matrix n n R₄) C) :
+    ∃! A : GL n R₁, Units.map (i.mapMatrix (m := n) : Matrix n n R₁ →* Matrix n n R₂) A = B ∧
+      Units.map (f.mapMatrix (m := n) : Matrix n n R₁ →* Matrix n n R₃) A = C := by
+  have hB : B.val.map f' = C.val.map j := by simpa using congrArg Units.val hBC
+  have hB' : (B⁻¹).val.map f' = (C⁻¹).val.map j := by
+    simpa using congrArg (fun U ↦ (U⁻¹).val) hBC
+  obtain ⟨A, hA, huniq⟩ := Matrix.existsUnique_map_eq_and_map_eq hcart hB
+  obtain ⟨A', hA', -⟩ := Matrix.existsUnique_map_eq_and_map_eq hcart hB'
+  have hone := Matrix.existsUnique_map_eq_and_map_eq (X := (1 : Matrix n n R₂)) (Y := 1) hcart
+    (by simp)
+  have h₁ : A * A' = 1 := hone.unique
+    ⟨by rw [Matrix.map_mul, hA.1, hA'.1, Units.mul_inv],
+      by rw [Matrix.map_mul, hA.2, hA'.2, Units.mul_inv]⟩ ⟨by simp, by simp⟩
+  have h₂ : A' * A = 1 := hone.unique
+    ⟨by rw [Matrix.map_mul, hA.1, hA'.1, Units.inv_mul],
+      by rw [Matrix.map_mul, hA.2, hA'.2, Units.inv_mul]⟩ ⟨by simp, by simp⟩
+  refine ⟨⟨A, A', h₁, h₂⟩, ⟨Units.ext (by simpa using hA.1), Units.ext (by simpa using hA.2)⟩,
+    fun D hD ↦ Units.ext (huniq D ⟨?_, ?_⟩)⟩
+  · simpa using congrArg Units.val hD.1
+  · simpa using congrArg Units.val hD.2
+
+/-- **Gluing invertible matrices over a fibre-product square of commutative rings**, in terms of
+`Matrix.GeneralLinearGroup.map`. -/
+theorem existsUnique_map_eq_and_map_eq [CommRing R₁] [CommRing R₂] [CommRing R₃] [CommRing R₄]
+    {i : R₁ →+* R₂} {f' : R₂ →+* R₄} {f : R₁ →+* R₃} {j : R₃ →+* R₄}
+    (hcart : ∀ (a : R₂) (b : R₃), f' a = j b → ∃! r : R₁, i r = a ∧ f r = b)
+    {B : GL n R₂} {C : GL n R₃} (hBC : map f' B = map j C) :
+    ∃! A : GL n R₁, map i A = B ∧ map f A = C := by
+  simp only [map_eq_unitsMap] at hBC ⊢
+  exact existsUnique_unitsMap_eq_and_unitsMap_eq hcart hBC
+
+end Matrix.GeneralLinearGroup
 
 namespace AlgHom
 

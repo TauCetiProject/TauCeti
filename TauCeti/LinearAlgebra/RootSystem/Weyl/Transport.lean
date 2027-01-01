@@ -83,8 +83,9 @@ theorem _root_.RootPairing.Equiv.autCongr_reflection (e : P.Equiv Q) (i : ι) :
     e.autCongr (reflection P i) = reflection Q (e.indexEquiv i) := by
   refine RootPairing.Equiv.weightHom_injective Q (LinearEquiv.ext fun x ↦ ?_)
   obtain ⟨y, rfl⟩ := e.weightEquiv.surjective x
-  simp only [RootPairing.Equiv.weightHom_apply, RootPairing.Equiv.weightEquiv_autCongr_apply,
-    RootPairing.Equiv.reflection_weightEquiv, LinearEquiv.symm_apply_apply]
+  simp only [RootPairing.Equiv.weightHom_apply, RootPairing.Equiv.weightEquiv_autCongr,
+    LinearEquiv.trans_apply, RootPairing.Equiv.reflection_weightEquiv,
+    LinearEquiv.symm_apply_apply]
   exact e.weightEquiv_reflection i y
 
 /-- Conjugation carries the range of the reflections of `P` onto the range of the reflections
@@ -138,12 +139,11 @@ theorem _root_.RootPairing.Equiv.mul_inv_autCongr_comp_mem_weylGroup (e : P.Equi
 theorem _root_.RootPairing.Equiv.mul_inv_autCongr_symm_mem_weylGroup (e : P.Equiv Q)
     {g : Aut P} {g' : Aut Q} (h : g' * (e.autCongr g)⁻¹ ∈ weylGroup Q) :
     g * ((RootPairing.Equiv.symm P Q e).autCongr g')⁻¹ ∈ weylGroup P := by
-  have he : (RootPairing.Equiv.symm P Q e).autCongr ((g' * (e.autCongr g)⁻¹)⁻¹) ∈ weylGroup P :=
-    (RootPairing.Equiv.symm P Q e).map_weylGroup ▸ Subgroup.mem_map_of_mem
-      ((RootPairing.Equiv.symm P Q e).autCongr : Aut Q →* Aut P) (inv_mem h)
+  have he := Subgroup.mem_map_of_mem
+    ((RootPairing.Equiv.symm P Q e).autCongr : Aut Q →* Aut P) (inv_mem h)
+  rw [RootPairing.Equiv.map_weylGroup, MonoidHom.coe_ofClass] at he
   have hg : (RootPairing.Equiv.symm P Q e).autCongr (e.autCongr g) = g := by
-    rw [← MulEquiv.trans_apply, ← RootPairing.Equiv.autCongr_comp,
-      RootPairing.Equiv.symm_comp_self, RootPairing.Equiv.autCongr_id, MulEquiv.refl_apply]
+    rw [← RootPairing.Equiv.autCongr_symm, MulEquiv.symm_apply_apply]
   rwa [mul_inv_rev, inv_inv, map_mul, map_inv, hg] at he
 
 /-- **The Weyl group transported along an equivalence of root pairings.** Conjugation by `e`

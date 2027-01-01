@@ -57,7 +57,7 @@ Chevalley--Demazure construction.
   the matrix of a point.
 * `TauCeti.GeneralLinear.pointToGeneralLinear_pointsBaseChange`: base change of a base-valued
   point maps its matrix along `R → K`.
-* `TauCeti.GeneralLinear.generalLinearToPoint_coordinateHopfAlgebraBaseChangeIso_hom_one_tmul`:
+* `TauCeti.GeneralLinear.generalLinearToPoint_coordinateHopfAlgebraBaseChangeBialgEquiv_one_tmul`:
   evaluating the scalar extension of a coordinate function at an invertible matrix is evaluating
   the function.
 
@@ -609,25 +609,39 @@ theorem pointToGeneralLinear_pointsBaseChange
 
 /-- Evaluating the scalar extension `1 ⊗ x` of a coordinate function of `GLₙ/R`, read in
 `O(GLₙ/K)`, at an invertible matrix is evaluating `x` at that matrix. -/
+theorem generalLinearToPoint_coordinateHopfAlgebraBaseChangeBialgEquiv_one_tmul
+    {R : Type u} {K : Type v} [CommRing R] [CommRing K] [Algebra R K] (n : ℕ)
+    {A : Type w} [CommRing A] [Algebra K A] [Algebra R A] [IsScalarTower R K A]
+    (g : Matrix.GeneralLinearGroup (Fin n) A) (x : coordinateHopfAlgebra R n) :
+    (generalLinearToPoint (R := K) n g).ofConv
+        (coordinateHopfAlgebraBaseChangeBialgEquiv R K n (1 ⊗ₜ[R] x)) =
+      (generalLinearToPoint (R := R) n g).ofConv x := by
+  have h : (AlgHom.restrictScalars R
+        (((generalLinearToPoint (R := K) n g).ofConv.comp
+          (coordinateHopfAlgebraBaseChangeBialgEquiv R K n).toBialgHom.toAlgHom :
+            K ⊗[R] coordinateHopfAlgebra R n →ₐ[K] A))).comp
+      Algebra.TensorProduct.includeRight = (generalLinearToPoint (R := R) n g).ofConv := by
+    apply coordinateHopfAlgebra_algHom_ext R n
+    intro i j
+    simp only [AlgHom.comp_apply, AlgHom.restrictScalars_apply,
+      Algebra.TensorProduct.includeRight_apply, BialgHom.coe_toAlgHom,
+      BialgEquiv.toBialgHom_eq_ofClass, BialgHom.coe_ofClass]
+    rw [coordinateHopfAlgebraBaseChangeBialgEquiv_one_tmul_X, generalLinearToPoint_apply,
+      generalLinearToPoint_apply]
+  exact DFunLike.congr_fun h x
+
+/-- The form of
+`TauCeti.GeneralLinear.generalLinearToPoint_coordinateHopfAlgebraBaseChangeBialgEquiv_one_tmul` for
+the categorical base-change isomorphism. -/
 theorem generalLinearToPoint_coordinateHopfAlgebraBaseChangeIso_hom_one_tmul
     {R : Type u} {K : Type max u v} [CommRing R] [CommRing K] [Algebra R K] (n : ℕ)
     {A : Type w} [CommRing A] [Algebra K A] [Algebra R A] [IsScalarTower R K A]
     (g : Matrix.GeneralLinearGroup (Fin n) A) (x : coordinateHopfAlgebra R n) :
     (generalLinearToPoint (R := K) n g).ofConv
         ((coordinateHopfAlgebraBaseChangeIso R K n).hom.hom (1 ⊗ₜ[R] x)) =
-      (generalLinearToPoint (R := R) n g).ofConv x := by
-  have h : (AlgHom.restrictScalars R
-        (((generalLinearToPoint (R := K) n g).ofConv.comp
-          (coordinateHopfAlgebraBaseChangeIso R K n).hom.hom.toAlgHom :
-            K ⊗[R] coordinateHopfAlgebra R n →ₐ[K] A))).comp
-      Algebra.TensorProduct.includeRight = (generalLinearToPoint (R := R) n g).ofConv := by
-    apply coordinateHopfAlgebra_algHom_ext R n
-    intro i j
-    simp only [AlgHom.comp_apply, AlgHom.restrictScalars_apply,
-      Algebra.TensorProduct.includeRight_apply, BialgHom.coe_toAlgHom]
-    rw [coordinateHopfAlgebraBaseChangeIso_hom_one_tmul_X.{u, v}, generalLinearToPoint_apply,
-      generalLinearToPoint_apply]
-  exact DFunLike.congr_fun h x
+      (generalLinearToPoint (R := R) n g).ofConv x :=
+  (congrArg _ (coordinateHopfAlgebraBaseChangeIso_hom_eq_bialgEquiv R K n _)).trans
+    (generalLinearToPoint_coordinateHopfAlgebraBaseChangeBialgEquiv_one_tmul n g x)
 
 /-- The canonical isomorphism
 `baseChange K (finiteTypeCoordinateHopfAlgebra R n) ≅ finiteTypeCoordinateHopfAlgebra K n`
