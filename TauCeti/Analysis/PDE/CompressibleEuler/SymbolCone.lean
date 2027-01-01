@@ -61,7 +61,6 @@ variable {n : ℕ} {e : EquationOfState} {U : ℝ × EuclideanSpace ℝ (Fin n) 
 /-- The quadratic form of the symbol of the Euler system, for the spatial covector `k`. -/
 private theorem dotProduct_symbol_mulVec_stateEquiv (hU : (U.1, U.2.2) ∈ e.domain)
     {ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ} {k : EuclideanSpace ℝ (Fin n)}
-    (hk : ∀ i, ζ (0, EuclideanSpace.single i 1) = k i)
     (hζ : ∀ w, ζ (1, w) = ζ (1, 0) + ⟪k, w⟫) (Y : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
     (stateEquiv n Y).ofLp ⬝ᵥ (e.quasilinearSystem n).symbol (stateEquiv n U) ζ *ᵥ
         (stateEquiv n Y).ofLp =
@@ -70,15 +69,13 @@ private theorem dotProduct_symbol_mulVec_stateEquiv (hU : (U.1, U.2.2) ∈ e.dom
         2 * e.pressureVariation U Y * ⟪k, Y.2.1⟫ := by
   have hρ : U.1 ≠ 0 := (e.domain_subset hU).1.ne'
   have hP := (e.densityDerivative_pos hU).ne'
-  rw [quasilinearSystem_symbol hU, ← mulVec_mulVec, add_mulVec, smul_mulVec, one_mulVec]
-  simp only [hk]
-  rw [sum_smul_materialCoefficient_mulVec]
-  simp only [← WithLp.ofLp_smul, ← WithLp.ofLp_add, ← map_smul, ← map_add]
-  rw [dotProduct_symmetrizer_mulVec hU, hζ U.2.1, e.soundSpeed_sq hU]
-  simp only [Prod.smul_fst, Prod.smul_snd, Prod.fst_add, Prod.snd_add, inner_add_right,
-    real_inner_smul_right, real_inner_self_eq_norm_sq, smul_eq_mul, real_inner_comm Y.2.1 k]
-  simp only [pressureVariation_def, Prod.smul_fst, Prod.smul_snd, Prod.fst_add, Prod.snd_add,
-    smul_eq_mul]
+  have hk (w : EuclideanSpace ℝ (Fin n)) : ⟪k, w⟫ = ζ (0, w) := by
+    rw [← add_right_inj (ζ (1, 0)), ← hζ, ← map_add]
+    simp
+  rw [quasilinearSystem_symbol_mulVec hU, dotProduct_symmetrizer_mulVec hU,
+    materialSymbol_apply_of_inner_eq _ U hk, e.soundSpeed_sq hU]
+  simp only [inner_add_right, real_inner_smul_right, real_inner_self_eq_norm_sq,
+    real_inner_comm Y.2.1 k, pressureVariation_def]
   field_simp
   ring
 
@@ -107,7 +104,6 @@ private theorem exists_symbol_form_eq (hU : (U.1, U.2.2) ∈ e.domain) (θ : ℝ
   have hρ : 0 < U.1 := (e.domain_subset hU).1
   have hP := e.densityDerivative_pos hU
   have hc := e.soundSpeed_pos hU
-  have hc₂ := e.soundSpeed_sq hU
   set c := e.soundSpeed (U.1, U.2.2)
   by_cases hk : k = 0
   · -- The entropy variation at constant pressure.
@@ -124,7 +120,7 @@ private theorem exists_symbol_form_eq (hU : (U.1, U.2.2) ∈ e.domain) (θ : ℝ
     refine ⟨(U.1 * ‖k‖ / c, -k, 0), fun h ↦ hk (by simpa using congr_arg (·.2.1) h),
       2 * U.1 * ‖k‖ ^ 2, by positivity, ?_⟩
     have h₀ : e.pressureVariation U (U.1 * ‖k‖ / c, -k, 0) = U.1 * c * ‖k‖ := by
-      rw [pressureVariation_def, ← hc₂]
+      rw [pressureVariation_eq_soundSpeed_sq_mul_add hU]
       field_simp
       ring
     rw [h₀]
@@ -139,7 +135,7 @@ theorem posSemidef_quasilinearSystem_symbol_iff (hU : (U.1, U.2.2) ∈ e.domain)
     ((e.quasilinearSystem n).symbol (stateEquiv n U) ζ).PosSemidef ↔
       e.soundSpeed (U.1, U.2.2) * ‖ζ.comp (inr ℝ ℝ (EuclideanSpace ℝ (Fin n)))‖ ≤
         ζ (1, U.2.1) := by
-  obtain ⟨k, hnorm, hk, hζ⟩ := ζ.exists_spatial_representative
+  obtain ⟨k, hnorm, -, hζ⟩ := ζ.exists_spatial_representative
   have hρ : 0 < U.1 := (e.domain_subset hU).1
   have hc := e.soundSpeed_pos hU
   rw [hnorm, posSemidef_iff_dotProduct_mulVec]
@@ -147,12 +143,12 @@ theorem posSemidef_quasilinearSystem_symbol_iff (hU : (U.1, U.2.2) ∈ e.domain)
   · rintro ⟨-, h⟩
     obtain ⟨Y, -, a, ha, hY⟩ := exists_symbol_form_eq hU (ζ (1, U.2.1)) k
     have h₀ := h (stateEquiv n Y).ofLp
-    rw [star_trivial, dotProduct_symbol_mulVec_stateEquiv hU hk hζ, hY] at h₀
+    rw [star_trivial, dotProduct_symbol_mulVec_stateEquiv hU hζ, hY] at h₀
     linarith [nonneg_of_mul_nonneg_right h₀ ha]
   · refine fun h ↦ ⟨QuasilinearSystem.isHermitian_symbol _ _ _, fun x ↦ ?_⟩
     obtain ⟨Y, rfl⟩ : ∃ Y, x = (stateEquiv n Y).ofLp :=
       ⟨(stateEquiv n).symm (WithLp.toLp 2 x), by simp⟩
-    rw [star_trivial, dotProduct_symbol_mulVec_stateEquiv hU hk hζ]
+    rw [star_trivial, dotProduct_symbol_mulVec_stateEquiv hU hζ]
     refine le_trans ?_ (mul_le_symbol_form hρ hc k Y.2.1)
     have hθ : 0 ≤ ζ (1, U.2.1) := (by positivity : 0 ≤ _ * ‖k‖).trans h
     have := sub_nonneg.2 h
@@ -165,7 +161,7 @@ theorem posDef_quasilinearSystem_symbol_iff (hU : (U.1, U.2.2) ∈ e.domain)
     ((e.quasilinearSystem n).symbol (stateEquiv n U) ζ).PosDef ↔
       e.soundSpeed (U.1, U.2.2) * ‖ζ.comp (inr ℝ ℝ (EuclideanSpace ℝ (Fin n)))‖ <
         ζ (1, U.2.1) := by
-  obtain ⟨k, hnorm, hk, hζ⟩ := ζ.exists_spatial_representative
+  obtain ⟨k, hnorm, -, hζ⟩ := ζ.exists_spatial_representative
   have hρ : 0 < U.1 := (e.domain_subset hU).1
   have hc := e.soundSpeed_pos hU
   rw [hnorm, posDef_iff_dotProduct_mulVec]
@@ -173,12 +169,12 @@ theorem posDef_quasilinearSystem_symbol_iff (hU : (U.1, U.2.2) ∈ e.domain)
   · rintro ⟨-, h⟩
     obtain ⟨Y, hY₀, a, ha, hY⟩ := exists_symbol_form_eq hU (ζ (1, U.2.1)) k
     have h₀ := h (x := (stateEquiv n Y).ofLp) (by simpa using hY₀)
-    rw [star_trivial, dotProduct_symbol_mulVec_stateEquiv hU hk hζ, hY] at h₀
+    rw [star_trivial, dotProduct_symbol_mulVec_stateEquiv hU hζ, hY] at h₀
     linarith [pos_of_mul_pos_right h₀ ha.le]
   · refine fun h ↦ ⟨QuasilinearSystem.isHermitian_symbol _ _ _, fun x hx ↦ ?_⟩
     obtain ⟨Y, rfl⟩ : ∃ Y, x = (stateEquiv n Y).ofLp :=
       ⟨(stateEquiv n).symm (WithLp.toLp 2 x), by simp⟩
-    rw [star_trivial, dotProduct_symbol_mulVec_stateEquiv hU hk hζ]
+    rw [star_trivial, dotProduct_symbol_mulVec_stateEquiv hU hζ]
     refine lt_of_lt_of_le ?_ (mul_le_symbol_form hρ hc k Y.2.1)
     have hθ : 0 < ζ (1, U.2.1) := (by positivity : 0 ≤ _ * ‖k‖).trans_lt h
     have hθ' := sub_pos.2 h

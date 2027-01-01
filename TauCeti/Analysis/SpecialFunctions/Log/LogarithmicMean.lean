@@ -49,4 +49,14 @@ theorem log_div_le_sub_div_sqrt_mul {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
   rw [hlog, hsqrt, hba, show a * (y ^ 2 - 1) / (a * y) = y - y⁻¹ by field_simp]
   linarith
 
+/-- Symmetric form of the logarithmic mean bound for two positive arguments. -/
+theorem abs_log_sub_log_le_abs_sub_div_sqrt_mul {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
+    |log b - log a| ≤ |b - a| / √(a * b) := by
+  wlog h : a ≤ b generalizing a b
+  · rw [abs_sub_comm, abs_sub_comm b, mul_comm a]
+    exact this hb ha (le_of_not_ge h)
+  rw [abs_of_nonneg (sub_nonneg.2 (log_le_log ha h)), abs_of_nonneg (sub_nonneg.2 h),
+    ← log_div hb.ne' ha.ne']
+  exact log_div_le_sub_div_sqrt_mul ha h
+
 end Real

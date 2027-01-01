@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Nat.Factorial.DoubleFactorial
 public import Mathlib.Probability.BrownianMotion.Basic
+public import TauCeti.Probability.Process.Occupation.DiffuseTime
 import TauCeti.Probability.BrownianMotion.Filtered
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
@@ -24,6 +25,7 @@ Basic unfiltered properties of a standard real pre-Brownian motion
   Gaussian law `gaussianReal 0 1`;
 * the value of `σ B` at time `t` has centred Gaussian law of variance `σ² t`, including
   `σ = 0` and `t = 0`;
+* a pre-Brownian motion spends no time at zero (`TauCeti.DiffuseTime`);
 * a linear combination `∑ i, a i * B (t i)` has the centred Gaussian law of variance
   `∑ i, j, a i * a j * min (t i) (t j)`;
 * the increments along nondecreasing dates are independent and centred Gaussian, with the lengths of
@@ -40,6 +42,7 @@ Basic unfiltered properties of a standard real pre-Brownian motion
   motion assigns zero mass to singletons.
 * `ProbabilityTheory.IsPreBrownianReal.hasLaw_const_mul_eval`: the marginal law of scaled
   pre-Brownian motion.
+* `ProbabilityTheory.IsPreBrownianReal.diffuseTime`: a pre-Brownian motion spends no time at zero.
 * `ProbabilityTheory.IsPreBrownianReal.hasLaw_sum_mul`: the law of a linear combination of values.
 * `ProbabilityTheory.IsPreBrownianReal.hasLaw_increments`: the joint law of finitely many
   increments.
@@ -72,6 +75,14 @@ The law is the point mass at zero when `σ = 0` or `t = 0`. -/
 theorem IsPreBrownianReal.hasLaw_const_mul_eval (hB : IsPreBrownianReal B P) (σ : ℝ) (t : ℝ≥0) :
     HasLaw (fun ω ↦ σ * B t ω) (gaussianReal 0 (NNReal.mk (σ ^ 2) (sq_nonneg σ) * t)) P := by
   simpa only [mul_zero] using gaussianReal_const_mul (hB.hasLaw_eval t) σ
+
+/-- A pre-Brownian motion spends no time at zero, since its laws at positive times are nondegenerate
+Gaussian laws. -/
+theorem IsPreBrownianReal.diffuseTime (hB : IsPreBrownianReal B P) : TauCeti.DiffuseTime B P := by
+  refine TauCeti.diffuseTime_iff_ae_ne.2 ?_
+  filter_upwards [Measure.ae_ne TauCeti.nnvolume 0] with t ht
+  have := nullSingletonClass_gaussianReal (μ := 0) ht
+  exact (hB.hasLaw_eval t).ae (p := (· ≠ 0)) (Measure.ae_ne _ 0)
 
 /-- A linear combination `∑ i ∈ s, a i * B (t i)` of values of a pre-Brownian motion is a centred
 Gaussian random variable, of variance `∑ i, j ∈ s, a i * a j * min (t i) (t j)`. -/

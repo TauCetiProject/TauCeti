@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Integral.Entropy.Basic
+public import TauCeti.MeasureTheory.Integral.Entropy.Exp
 public import TauCeti.Probability.Moments.SubGamma
 import Mathlib.Probability.Moments.MGFAnalytic
 import TauCeti.Analysis.ODE.ScalarComparison
@@ -29,10 +29,8 @@ right side `v / 2` then gives `ψ(t) ≤ v t² / 2`.
 
 ## Main results
 
-* `TauCeti.entropy_exp_mul_eq`: the entropy of `exp (t X)` is `t E[X exp (t X)] - M log M`
-  with `M = E exp (t X)`;
-* `TauCeti.entropy_exp_mul_div_mgf_eq`: at interior rates, dividing the entropy by `M` gives
-  `t K′(t) - K(t)` for the cumulant generating function `K`;
+* `TauCeti.entropy_exp_mul_div_mgf_eq`: at interior rates, dividing the entropy of `exp (t X)` by
+  `E exp (t X)` gives `t K′(t) - K(t)` for the cumulant generating function `K`;
 * `TauCeti.cgf_le_of_entropy_le`: Herbst's argument in the form `cgf X μ t ≤ t E X + v t² / 2`;
 * `TauCeti.hasSubgammaMGF_zero_of_entropy_le`: Herbst's argument in the form
   `HasSubgammaMGF (Z - E Z) v 0`.
@@ -53,19 +51,6 @@ open scoped NNReal Topology
 namespace TauCeti
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} {X : Ω → ℝ}
-
-/-- The entropy of `exp (t X)` in terms of the moment generating function `M = E exp (t X)`:
-`Ent(exp (t X)) = t E[X exp (t X)] - M log M`. No integrability is needed, since both sides use
-the same Bochner integrals. -/
-theorem entropy_exp_mul_eq (t : ℝ) :
-    μ.entropy (fun ω ↦ exp (t * X ω)) =
-      t * ∫ ω, X ω * exp (t * X ω) ∂μ - mgf X μ t * log (mgf X μ t) := by
-  have h : (fun ω ↦ exp (t * X ω) * log (exp (t * X ω))) =
-      fun ω ↦ t * (X ω * exp (t * X ω)) := by
-    ext ω
-    rw [log_exp]
-    ring
-  rw [Measure.entropy_def, h, integral_const_mul, mgf]
 
 /-- At an interior point of the exponential-integrability domain, the entropy of `exp (t X)`
 divided by its expectation is `t K′(t) - K(t)`, where `K` is the cumulant generating function

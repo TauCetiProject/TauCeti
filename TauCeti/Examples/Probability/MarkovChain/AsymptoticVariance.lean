@@ -53,10 +53,11 @@ def third : unitInterval := ⟨1 / 3, by norm_num, by norm_num⟩
 /-- The value of `third`. -/
 theorem coe_third : (third : ℝ) = 1 / 3 := (rfl)
 
--- With `f` the indicator of `false`, the asymptotic variance is
--- `a b (2 - a - b) / (a + b) ^ 3 = (1/6) (7/6) / (5/6) ^ 3 = 42/125`.
-example : (twoStateChain third half).asymptoticVariance (twoStateEquilibrium third half)
-    (fun x => bif x then 0 else 1) = 42 / 125 := by
+/-- For switching probabilities `1/3` and `1/2`, the asymptotic variance of the indicator of
+`false` is `42/125`. -/
+theorem twoStateChain_third_half_asymptoticVariance :
+    (twoStateChain third half).asymptoticVariance (twoStateEquilibrium third half)
+      (fun x => bif x then 0 else 1) = 42 / 125 := by
   rw [twoStateChain_asymptoticVariance, coe_third, coe_half]
   norm_num
 

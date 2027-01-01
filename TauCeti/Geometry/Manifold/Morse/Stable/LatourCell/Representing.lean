@@ -225,12 +225,13 @@ private theorem nonempty_chartedSpace_toNat_compl_morseLatourCellBoundary
 include h hf hc in
 /-- The boundaries of the Latour cells, written as the complements of the unbroken
 half-trajectories, are manifolds of dimension `ind x - 1`. -/
-private theorem nonempty_chartedSpace_compl_range [Countable ι] (x : criticalPoints 𝓘(ℝ, E) f)
+theorem nonempty_chartedSpace_compl_range_subtypeVal_compl_morseLatourCellBoundary [Countable ι]
+    (x : criticalPoints 𝓘(ℝ, E) f)
     (hdense : ∀ y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c)) :
     Nonempty (ChartedSpace (EuclideanSpace ℝ (Fin ((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) - 1).toNat))
       ↥(range (Subtype.val : ↥(hX.morseLatourCellBoundary c x)ᶜ →
         TopCat.of (hX.morseLatourCell c x)))ᶜ) := by
-  rw [Subtype.range_coe, compl_compl]
+  rw [compl_range_subtypeVal_compl]
   exact h.nonempty_chartedSpace_morseLatourCellBoundary hf hc hdense fun _ ↦ by omega
 
 include h hf hc in
@@ -335,10 +336,12 @@ theorem isOpenEmbedding_codRestrict_morseLatourCellComp [Countable ι]
   exact Subtype.ext (ContinuousMap.coe_codRestrict_apply _ _ _ _)
 
 omit h hf hdense in
+variable (hX) in
 open MonoidalCategory in
 /-- The composition map carries the boundary of the product of a trajectory space and a Latour
 cell off the pairs of an unbroken trajectory and an unbroken half-trajectory. -/
-private theorem mapsTo_codRestrict_morseLatourCellComp (x y : criticalPoints 𝓘(ℝ, E) f)
+theorem _root_.TauCeti.IsAdaptedPseudoGradient.mapsTo_codRestrict_morseLatourCellComp
+    (x y : criticalPoints 𝓘(ℝ, E) f)
     (hA : ∀ p, hX.morseLatourCellComp hc x y p ∈
       (range (Subtype.val : ↥(hX.morseLatourCellBoundary c x)ᶜ → hX.morseLatourCell c x))ᶜ) :
     MapsTo (TopCat.ofHom (X := ↑((TopPair.ofSubset ((range (Subtype.val :
@@ -458,7 +461,8 @@ private theorem exists_cellChainSystem_isRepresenting_compl_range [Countable ι]
     (h.nonempty_chartedSpace_compl_morseBrokenTrajectorySpaceBoundary hf hc hdense
       fun _ ↦ by omega).some
   let (x : criticalPoints 𝓘(ℝ, E) f) :=
-    (h.nonempty_chartedSpace_compl_range hf hc x (hdense x)).some
+    (h.nonempty_chartedSpace_compl_range_subtypeVal_compl_morseLatourCellBoundary hf hc x
+      (hdense x)).some
   have := fun x : criticalPoints 𝓘(ℝ, E) f ↦ h.compactSpace_morseLatourCell hf
     (mfderiv_ne_zero_of_apply_eq hc) (x : M)
   choose ν hν using fun x : criticalPoints 𝓘(ℝ, E) f ↦
@@ -481,7 +485,7 @@ private theorem exists_cellChainSystem_isRepresenting_compl_range [Countable ι]
     (fun x y y' _ _ hy ↦ by
       rw [Set.range_restrict_prod]
       exact hX.disjoint_range_morseLatourCellComp_image hc hdense hy)
-    (fun x y _ _ ↦ mapsTo_codRestrict_morseLatourCellComp hc x y _)⟩
+    (fun x y _ _ ↦ hX.mapsTo_codRestrict_morseLatourCellComp hc x y _)⟩
 
 /-- **Representing cell chain systems on the Latour cells.** Let `k` be a commutative ring whose
 only unit is `1`, such as `ZMod 2`, and let `S` be a twisting chain system on the trajectory spaces
@@ -681,7 +685,7 @@ private theorem exists_cellChainSystem_isRepresenting_of_boundaryOrientation_com
     (fun x y y' _ _ hy ↦ by
       rw [Set.range_restrict_prod]
       exact hX.disjoint_range_morseLatourCellComp_image hc hdense hy)
-    (fun x y _ _ ↦ mapsTo_codRestrict_morseLatourCellComp hc x y _) fun x y _ hyx r ↦ ?_
+    (fun x y _ _ ↦ hX.mapsTo_codRestrict_morseLatourCellComp hc x y _) fun x y _ hyx r ↦ ?_
   rw [HomologicalOrientation.boundary_congr _ _ _ (by rw [Subtype.range_coe, Subtype.range_coe])
     (h.isCollared_morseLatourCellBoundary hf hc (hdense x))]
   exact horL x y hyx (hX.morseLatourCellComp_mem_compl_range hc (hdense x y)) _ r

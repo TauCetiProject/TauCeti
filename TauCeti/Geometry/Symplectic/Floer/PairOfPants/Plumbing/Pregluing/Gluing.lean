@@ -285,8 +285,6 @@ theorem exists_eventually_exists_norm_le_ae_floerConformal_preglueComposition_ad
         Complex.I) z) (G' R z y) y)
     (hG'K : ∀ᶠ R in atTop, ∀ z y, ‖G' R z y‖ ≤ L)
     (hG'L : ∀ᶠ R in atTop, ∀ z, LipschitzWith N (G' R z))
-    (hKs : ∀ᶠ R in atTop, ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
-      (fun x ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z) x 1)) y)
     (hKt : ∀ᶠ R in atTop, ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
       (fun x ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z) x
         Complex.I)) y)
@@ -350,7 +348,7 @@ theorem exists_eventually_exists_norm_le_ae_floerConformal_preglueComposition_ad
     (fun R ↦ hasBoundedGeometry_movingEndsWeight _)
     (.of_forall fun _ ↦ finite_compl_setOf_forall_equivRealProdCLM_symm_ne _) hκ hp hpt
     (.of_forall fun _ ↦ hE _) hw hB' hF hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG
-    hG'K hG'L hKs hKt hQ
+    hG'K hG'L hKt hQ
 
 /-- **Gluing two Floer pairs of pants broken at an orbit gives classical solutions.** Under the
 hypotheses of `TauCeti.SymplecticForm.`
@@ -432,8 +430,6 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueComposition
         Complex.I) z) (G' R z y) y)
     (hG'K : ∀ᶠ R in atTop, ∀ z y, ‖G' R z y‖ ≤ L)
     (hG'L : ∀ᶠ R in atTop, ∀ z, LipschitzWith N (G' R z))
-    (hKs : ∀ᶠ R in atTop, ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
-      (fun x ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z) x 1)) y)
     (hKt : ∀ᶠ R in atTop, ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
       (fun x ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z) x
         Complex.I)) y)
@@ -488,6 +484,6 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueComposition
     (fun R ↦ hasBoundedGeometry_movingEndsWeight _)
     (.of_forall fun _ ↦ finite_compl_setOf_forall_equivRealProdCLM_symm_ne _) hℓ hκ hp hpt
     (.of_forall fun _ ↦ hE _) hw hB' hF hJℓ (hK 1) (hK Complex.I) hJ'c hG'c hJC
-    hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ
+    hJ hJ'K hJ'L hG hG'K hG'L hKt hQ
 
 end TauCeti.SymplecticForm

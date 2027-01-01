@@ -120,8 +120,8 @@ theorem exists_parametrization_expChart_isPseudoholomorphic (hp_top : p ≠ ⊤)
   have hsrc := (isOpen_expChart_source (A := A) (u := ⟨u, u.contMDiff.continuous⟩) u.contMDiff
     (.of_finrank_lt hp) hU hr).mem_nhds (zero_mem_expChart_source
       (u := ⟨u, u.contMDiff.continuous⟩) u.contMDiff (.of_finrank_lt hp) hU hr huU)
-  have hz := eventually_zeroOneCauchyRiemannExpChart_eq_zero_iff (A := A) (B := B) u J cov hp hU hr
-    huU
+  have hz := eventually_zeroOneCauchyRiemannExpChart_eq_zero_iff_contMDiff_and_isPseudoholomorphic
+    (A := A) (B := B) u J cov hp hU hr huU
   have := IsRealCauchyRiemannOperator.finiteDimensional_ker_sobolevL B
     (isRealCauchyRiemannOperator_linearizedCauchyRiemannOperator u J G hJ)
     (contMDiffCovariantDerivativeOn_linearizedCauchyRiemannOperator u J G hJ) hp1 hp_top
@@ -135,12 +135,9 @@ theorem exists_parametrization_expChart_isPseudoholomorphic (hp_top : p ≠ ⊤)
   obtain ⟨φ, ψ, W, hW, hWs, hφ0, hφ, hφ', hψ, hφψ, hev⟩ := exists_parametrization_zeros
     (by simp) (pullbackFiberEquivL u J A B p) hg h0 hd hs (.of_finiteDimensional _)
       (inter_mem hsrc hz)
-  have hiff {ξ : SobolevSection A volume p 1} (hξ : ξ ∈ W) :=
-    (hWs hξ).2.trans (cauchyRiemannExpChart_eq_zero_iff_contMDiff_and_isPseudoholomorphic
-      (u := ⟨u, u.contMDiff.continuous⟩) u.contMDiff J cov hp hU hr (hWs hξ).1)
   exact ⟨φ, ψ, W, hW, fun ξ hξ ↦ (hWs hξ).1, hφ0, hφ, hφ', hψ,
-    fun ξ hξ hs hJξ ↦ hφψ ξ hξ ((hiff hξ).2 ⟨hs, hJξ⟩),
-    hev.mono fun k hk ↦ ⟨hk.1, hk.2.1, (hiff hk.1).1 hk.2.2⟩⟩
+    fun ξ hξ hs hJξ ↦ hφψ ξ hξ ((hWs hξ).2.2 ⟨hs, hJξ⟩),
+    hev.mono fun k hk ↦ ⟨hk.1, hk.2.1, (hWs hk.1).2.1 hk.2.2⟩⟩
 
 end SobolevSection
 

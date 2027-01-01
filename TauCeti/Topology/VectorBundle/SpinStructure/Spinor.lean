@@ -154,6 +154,8 @@ pullback, as for a product `S¹ × Y` with a `Spinᶜ` structure pulled back fro
 * `TauCeti.SpinCStructure.norm_cliffordMul`: `‖c(v) ψ‖ = ‖v‖ ‖ψ‖`.
 * `TauCeti.SpinCStructure.bijective_cliffordMul_apply`: for a nonzero `ψ ∈ W^ε_x`, `v ↦ c(v) ψ` is a
   bijection from `E x` onto `W^{-ε}_x`.
+* `TauCeti.SpinCStructure.eq_zero_of_forall_re_inner_cliffordMul_eq_zero`: for a nonzero
+  `ψ ∈ W^ε_x`, only `0` is orthogonal to all `c(v) ψ`.
 * `TauCeti.SpinCStructure.halfSpinorFrame_cliffordMul`: read in a frame `p` as vectors of the
   model Clifford module (`TauCeti.SpinCStructure.halfSpinorFrame`), `c(v)` is model Clifford
   multiplication by `κ_p v`.
@@ -854,6 +856,16 @@ theorem bijective_cliffordMul_apply (s : SpinCStructure F E 4) {ε' : ℂ} (hε 
   refine ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank ?_).1 hinj⟩
   rw [κ.finrank_eq, (Fact.out : finrank ℝ V = 4), ← finrank_mul_finrank ℝ ℂ,
     Complex.finrank_real_complex, finrank_halfSpinorBundle, finrank_eigenspace_chirality_neg, h₂]
+
+/-- **Clifford multiplication on a nonzero half-spinor has no cokernel**: if `W^ε` has complex rank
+two, `ψ ∈ W^ε_x` is nonzero and `χ ∈ W^{ε'}_x`, `ε' = -ε`, satisfies `Re⟪χ, c(v) ψ⟫ = 0` for every
+`v ∈ E x`, then `χ = 0`. -/
+theorem eq_zero_of_forall_re_inner_cliffordMul_eq_zero (s : SpinCStructure F E 4) {ε' : ℂ}
+    (hε : ε' = -ε) (h₂ : finrank ℂ (eigenspace (ρ (chirality Q o)) ε) = 2) {x : X}
+    {ψ : s.halfSpinorBundle o hQ b ρ hρ ε x} (hψ : ψ ≠ 0) {χ : s.halfSpinorBundle o hQ b ρ hρ ε' x}
+    (h : ∀ v, (⟪χ, s.cliffordMul o hQ b ρ hρ hε x v ψ⟫_ℂ).re = 0) : χ = 0 := by
+  obtain ⟨v, rfl⟩ := (s.bijective_cliffordMul_apply hε h₂ hψ).2 χ
+  exact (re_inner_self_nonpos (𝕜 := ℂ)).1 (h v).le
 
 /-! ### Half-spinors read in a frame -/
 

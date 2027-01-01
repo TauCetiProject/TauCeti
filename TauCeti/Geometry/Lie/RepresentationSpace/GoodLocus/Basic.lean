@@ -127,7 +127,7 @@ theorem isOpen_homGoodLocus : IsOpen (homGoodLocus G Γ : Set (Γ →* G)) := by
   rw [isOpen_iff_mem_nhds]
   intro ρ hρ
   have hρ' := homGoodLocus_subset_homRegularLocus I G Γ hρ
-  rw [← map_nhds_subtypeVal_eq_nhds hρ' ((isOpen_homRegularLocus e hB hB').mem_nhds hρ'),
+  rw [← map_nhds_subtypeVal_eq_nhds hρ' ((isOpen_homRegularLocus I G Γ).mem_nhds hρ'),
     Filter.mem_map]
   filter_upwards [ProperSMul.eventually_stabilizer_eq_of_le I 𝓚 (G := ConjAct G)
     (⟨ρ, hρ'⟩ : homRegularLocus I G Γ)] with σ hσ

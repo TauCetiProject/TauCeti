@@ -13,12 +13,24 @@ public import TauCeti.RingTheory.GradedAlgebra.BraidedTensorProduct.Grading
 A scalar-valued augmentation supported in degree zero can be applied to either factor of a
 braided tensor product as an algebra homomorphism. The bicharacter acts trivially in degree zero.
 The two homomorphisms are natural with respect to homomorphisms of the factors that are compatible
-with the augmentations.
+with the augmentations. The composite of an augmentation supported in degree zero with a graded
+homomorphism is again supported in degree zero.
 -/
 
 public section
 
 noncomputable section
+
+/-- If an augmentation `ε` vanishes on the pieces of nonzero degree, then so does its composite
+`ε π` with a graded algebra homomorphism `π`. -/
+theorem GradedAlgHom.augmentation_comp_eq_zero_of_ne {ι R A B : Type*} [CommSemiring R]
+    [AddMonoid ι] [DecidableEq ι] [Semiring A] [Semiring B] [Algebra R A] [Algebra R B]
+    {𝒜 : ι → Submodule R A} {ℬ : ι → Submodule R B} [GradedAlgebra 𝒜] [GradedAlgebra ℬ]
+    (π : 𝒜 →ₐᵍ[R] ℬ) {ε : B →ₐ[R] R}
+    (hε : ∀ ⦃i b⦄, i ≠ 0 → b ∈ ℬ i → ε b = 0) ⦃i : ι⦄ ⦃a : A⦄ (hi : i ≠ 0) (ha : a ∈ 𝒜 i) :
+    ε.comp π.toAlgHom a = 0 := by
+  rw [AlgHom.comp_apply, GradedAlgHom.coe_toAlgHom]
+  exact hε hi (π.map_mem ha)
 
 namespace TauCeti.BraidedTensorProduct
 
