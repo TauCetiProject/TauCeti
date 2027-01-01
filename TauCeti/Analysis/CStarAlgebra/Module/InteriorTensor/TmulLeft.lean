@@ -20,6 +20,7 @@ Let `E` be a right Hilbert `B`-module and `(F, φ)` a Hilbert `A`-module with a 
 * `TauCeti.InteriorTensorProduct.tmulLeft φ x`: the adjointable map `y ↦ x ⊗ y`, with
   `adjoint_tmulLeft_tmul`, `adjoint_tmulLeft_comp_tmulLeft` and `rTensor_comp_tmulLeft`, and the
   balancing relation `tmulLeft_op_smul`.
+* `TauCeti.InteriorTensorProduct.rTensor_injective`: `T ↦ T ⊗ 1` is injective when `φ` is.
 
 ## References
 
@@ -128,6 +129,23 @@ theorem adjoint_tmulLeft_comp_tmulLeft (x x' : E) :
 theorem rTensor_comp_tmulLeft [CompleteSpace E] [CompleteSpace E'] (T : AdjointableMap Bᵐᵒᵖ E E')
     (x : E) : (rTensor φ T).comp (tmulLeft φ x) = tmulLeft φ (T x) :=
   AdjointableMap.ext fun y ↦ by simp
+
+omit [CompleteSpace F] in
+/-- `T ↦ T ⊗ 1` is injective when `φ` is. -/
+theorem rTensor_injective [CompleteSpace E] [CompleteSpace E'] (hφ : Function.Injective φ) :
+    Function.Injective (rTensor (E := E) (E' := E') φ) := fun S T h ↦ by
+  refine AdjointableMap.ext fun x ↦ sub_eq_zero.mp ?_
+  have hd (y : F) : tmul E' φ (S x - T x) y = 0 := by
+    rw [sub_tmul, ← rTensor_tmul (φ := φ) S, ← rTensor_tmul (φ := φ) T, h, sub_self]
+  generalize S x - T x = d at hd ⊢
+  -- `⟨d ⊗ φ⟨d, d⟩ y, d ⊗ y⟩ = ⟨φ⟨d, d⟩ y, φ⟨d, d⟩ y⟩` vanishes, so `φ⟨d, d⟩ = 0`.
+  have h0 : φ (unop (inner Bᵐᵒᵖ d d)) = 0 := AdjointableMap.ext fun y ↦ by
+    have h' : inner A (φ (unop (inner Bᵐᵒᵖ d d)) y) (φ (unop (inner Bᵐᵒᵖ d d)) y) = 0 := by
+      rw [← inner_tmul_tmul, hd]
+      simp
+    simpa using CStarModule.inner_self.mp h'
+  rw [← map_zero φ] at h0
+  exact CStarModule.inner_self.mp (unop_injective ((hφ h0).trans unop_zero.symm))
 
 end InteriorTensorProduct
 

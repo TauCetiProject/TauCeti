@@ -7,8 +7,9 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Compact
 public import TauCeti.Analysis.CStarAlgebra.Module.InteriorTensor.TmulLeft
-import Mathlib.Analysis.CStarAlgebra.Hom
 import TauCeti.Analysis.CStarAlgebra.Module.Factorization
+import TauCeti.Analysis.CStarAlgebra.Quotient
+import TauCeti.Topology.Algebra.Module.Span
 
 /-!
 # Module-compact operators on interior tensor products
@@ -28,6 +29,8 @@ possible. If `φ` is an isomorphism of `B` onto `K_A(F)`, then `T ↦ T ⊗ 1` i
   `θ_{x b, y} ⊗ 1`.
 * `TauCeti.InteriorTensorProduct.rTensor_mem_compactOperator`: `T ⊗ 1` is module-compact when `T`
   is and `B` acts by module-compact operators.
+* `NonUnitalStarAlgHom.compactOperatorStarAlgEquiv`: the `⋆`-isomorphism
+  `K_B(E) ≅ K_A(E ⊗_B F)`, `T ↦ T ⊗ 1`, when `φ` is an isomorphism of `B` onto `K_A(F)`.
 
 ## References
 
@@ -84,27 +87,19 @@ theorem rTensor_mem_compactOperator (hφ : ∀ b, φ b ∈ AdjointableMap.compac
 
 open AdjointableMap
 
-/-- `T ↦ T ⊗ 1` is injective when `φ` is. -/
-theorem rTensor_injective (hφ : Function.Injective φ) :
-    Function.Injective (rTensor (E := E) (E' := E') φ) := fun S T h ↦ by
-  refine AdjointableMap.ext fun x ↦ ?_
-  have h0 : φ (unop (inner Bᵐᵒᵖ (S x - T x) (S x - T x))) = 0 := by
-    refine AdjointableMap.ext fun y ↦ ?_
-    rw [← adjoint_tmulLeft_tmul (φ := φ), sub_tmul, ← rTensor_tmul (φ := φ) S,
-      ← rTensor_tmul (φ := φ) T, h, sub_self, map_zero, zero_apply]
-  rw [← map_zero φ] at h0
-  exact sub_eq_zero.mp <| CStarModule.inner_self.mp <|
-    unop_injective ((hφ h0).trans unop_zero.symm)
-
+/-- A closed submodule of operators on `E ⊗_B F` that contains every `θ_{x b, x'} ⊗ 1` contains
+all module-compact operators when the image of `φ` contains `K_A(F)`. -/
 private theorem compactOperator_subset_of_surjective
     (hφ : ∀ T ∈ compactOperator A F F, ∃ b, φ b = T)
     (R : Submodule ℂ
       (AdjointableMap A (InteriorTensorProduct E φ) (InteriorTensorProduct E φ)))
     (hR : IsClosed (R : Set (AdjointableMap A (InteriorTensorProduct E φ)
       (InteriorTensorProduct E φ))))
-    (hstar : ∀ T ∈ R, T.adjoint ∈ R)
     (hmem : ∀ (x x' : E) (b : B), rTensor φ (rankOne Bᵐᵒᵖ (op b • x) x') ∈ R) :
     compactOperator A (InteriorTensorProduct E φ) (InteriorTensorProduct E φ) ≤ R := by
+  have hdense : Dense (Submodule.span ℂ (Set.range fun p : E × F ↦ tmul E φ p.1 p.2) :
+      Set (InteriorTensorProduct E φ)) :=
+    Submodule.dense_iff_topologicalClosure_eq_top.2 (topologicalClosure_span_range_tmul E φ)
   have helem (x x' : E) (y y' : F) :
       rankOne A (tmul E φ x y) (tmul E φ x' y') ∈ R := by
     obtain ⟨b, hb⟩ := hφ _ (rankOne_mem_compactOperator (A := A) y y')
@@ -114,87 +109,84 @@ private theorem compactOperator_subset_of_surjective
         tmulLeft_apply]
     rw [h]
     exact hmem x x' b
-  have hleft (y : InteriorTensorProduct E φ)
-      (hy : ∀ (x : E) (z : F), rankOne A (tmul E φ x z) y ∈ R)
-      (x : InteriorTensorProduct E φ) : rankOne A x y ∈ R := by
-    have hcont : Continuous fun x : InteriorTensorProduct E φ ↦ rankOne A x y :=
-      (continuous_subtypeVal.comp (rankOneIdealLeft A y).continuous).congr fun x ↦ by
-        rw [Function.comp_apply, rankOneIdealLeft_apply, coe_rankOneIdeal]
-    let p : Submodule ℂ (InteriorTensorProduct E φ) :=
-      { carrier := {x | rankOne A x y ∈ R}
-        add_mem' h₁ h₂ := by
-          change rankOne A (_ + _) y ∈ R
-          rw [rankOne_add_left]
-          exact add_mem h₁ h₂
-        zero_mem' := by
-          change rankOne A 0 y ∈ R
-          rw [rankOne_zero_left]
-          exact zero_mem R
-        smul_mem' c x h := by
-          change rankOne A (c • x) y ∈ R
-          rw [rankOne_smul_left]
-          exact R.smul_mem c h }
-    have hle : (⊤ : Submodule ℂ (InteriorTensorProduct E φ)) ≤ p := by
-      rw [← topologicalClosure_span_range_tmul E φ]
-      refine Submodule.topologicalClosure_minimal _ (Submodule.span_le.mpr ?_)
-        (hR.preimage hcont)
-      rintro _ ⟨⟨x, z⟩, rfl⟩
-      exact hy x z
-    exact hle Submodule.mem_top
-  refine (compactOperator_le_iff hR).mpr fun z w ↦ hleft w (fun x y ↦ ?_) z
-  rw [← adjoint_rankOne]
-  exact hstar _ (hleft _ (fun x' y' ↦ helem x' x y' y) w)
+  -- Both arguments of `θ_{z, w}` are reached from elementary tensors by continuity.
+  refine (compactOperator_le_iff hR).mpr fun z w ↦ ?_
+  have hz (z : InteriorTensorProduct E φ) (x' : E) (y' : F) :
+      rankOne A z (tmul E φ x' y') ∈ R := by
+    have h := ((rankOneSL A _ _).flip (tmul E φ x' y')).continuous.apply_mem_of_dense_span
+      hdense hR (by
+        rintro _ ⟨⟨x, y⟩, rfl⟩
+        rw [ContinuousLinearMap.flip_apply, rankOneSL_apply]
+        exact helem x x' y y') z
+    rwa [ContinuousLinearMap.flip_apply, rankOneSL_apply] at h
+  have h := (rankOneSL A _ _ z).continuous.apply_mem_of_dense_span hdense hR (by
+    rintro _ ⟨⟨x', y'⟩, rfl⟩
+    rw [rankOneSL_apply]
+    exact hz z x' y') w
+  rwa [rankOneSL_apply] at h
 
+/-- `T ↦ T ⊗ 1` on the module-compact operators of `E`, as a map to the adjointable operators of
+`E ⊗_B F`. -/
+private noncomputable def rTensorCompactAux :
+    (compactOperatorIdeal Bᵐᵒᵖ E).toNonUnitalStarSubalgebra →⋆ₙₐ[ℂ]
+      AdjointableMap A (InteriorTensorProduct E φ) (InteriorTensorProduct E φ) :=
+  (NonUnitalStarAlgHom.ofClass (rTensorStarAlgHom E φ)).comp
+    (NonUnitalStarSubalgebraClass.subtype _)
+
+omit [CompleteSpace F] in
+private theorem rTensorCompactAux_apply
+    (S : (compactOperatorIdeal Bᵐᵒᵖ E).toNonUnitalStarSubalgebra) :
+    rTensorCompactAux (φ := φ) S = rTensor φ (S : AdjointableMap Bᵐᵒᵖ E E) :=
+  rTensorStarAlgHom_apply _
+
+/-- `T ↦ T ⊗ 1` between the module-compact operators, when `B` acts by module-compact
+operators. -/
 private noncomputable def rTensorCompact (hφ : ∀ b, φ b ∈ compactOperator A F F) :
     (compactOperatorIdeal Bᵐᵒᵖ E).toNonUnitalStarSubalgebra →⋆ₙₐ[ℂ]
-      (compactOperatorIdeal A (InteriorTensorProduct E φ)).toNonUnitalStarSubalgebra where
-  toFun T := ⟨rTensor φ (T : AdjointableMap Bᵐᵒᵖ E E),
-    (TwoSidedIdeal.mem_toNonUnitalStarSubalgebra _).mpr <| mem_compactOperatorIdeal.mpr <|
-      rTensor_mem_compactOperator hφ <| mem_compactOperatorIdeal.mp <|
-        (TwoSidedIdeal.mem_toNonUnitalStarSubalgebra _).mp T.property⟩
-  map_smul' c T := Subtype.ext (rTensor_smul c (T : AdjointableMap Bᵐᵒᵖ E E))
-  map_zero' := Subtype.ext rTensor_zero
-  map_add' S T := Subtype.ext
-    (rTensor_add (S : AdjointableMap Bᵐᵒᵖ E E) (T : AdjointableMap Bᵐᵒᵖ E E))
-  map_mul' S T := Subtype.ext
-    (rTensor_comp (S : AdjointableMap Bᵐᵒᵖ E E) (T : AdjointableMap Bᵐᵒᵖ E E))
-  map_star' T := Subtype.ext (adjoint_rTensor (T : AdjointableMap Bᵐᵒᵖ E E)).symm
+      (compactOperatorIdeal A (InteriorTensorProduct E φ)).toNonUnitalStarSubalgebra :=
+  rTensorCompactAux.codRestrict _ fun S ↦ by
+    rw [TwoSidedIdeal.mem_toNonUnitalStarSubalgebra, mem_compactOperatorIdeal,
+      rTensorCompactAux_apply]
+    exact rTensor_mem_compactOperator hφ <| mem_compactOperatorIdeal.mp <|
+      (TwoSidedIdeal.mem_toNonUnitalStarSubalgebra _).mp S.property
+
+private theorem coe_rTensorCompact_apply (hφ : ∀ b, φ b ∈ compactOperator A F F)
+    (S : (compactOperatorIdeal Bᵐᵒᵖ E).toNonUnitalStarSubalgebra) :
+    (rTensorCompact hφ S : AdjointableMap A (InteriorTensorProduct E φ)
+      (InteriorTensorProduct E φ)) = rTensor φ (S : AdjointableMap Bᵐᵒᵖ E E) :=
+  (NonUnitalStarAlgHom.coe_codRestrict _ _ _ _).trans (rTensorCompactAux_apply S)
 
 private theorem rTensorCompact_bijective (hφ : Function.Injective φ)
     (hrange : Set.range φ = compactOperator A F F) :
     Function.Bijective
       (rTensorCompact (E := E) fun b ↦ hrange.subset (Set.mem_range_self b)) := by
-  set ρ := rTensorCompact (E := E) fun b ↦ hrange.subset (Set.mem_range_self b)
-  have hcoe (S : (compactOperatorIdeal Bᵐᵒᵖ E).toNonUnitalStarSubalgebra) :
-      (ρ S : AdjointableMap A (InteriorTensorProduct E φ) (InteriorTensorProduct E φ)) =
-        rTensor φ (S : AdjointableMap Bᵐᵒᵖ E E) := (rfl)
-  have hinj : Function.Injective ρ := fun S S' h ↦ Subtype.ext <| rTensor_injective hφ <| by
-    rw [← hcoe, ← hcoe, h]
-  refine ⟨hinj, fun T ↦ ?_⟩
-  let g : (compactOperatorIdeal Bᵐᵒᵖ E).toNonUnitalStarSubalgebra →ₗ[ℂ]
-      AdjointableMap A (InteriorTensorProduct E φ) (InteriorTensorProduct E φ) :=
-    { toFun S := rTensor φ (S : AdjointableMap Bᵐᵒᵖ E E)
-      map_add' S S' := rTensor_add (S : AdjointableMap Bᵐᵒᵖ E E) (S' : AdjointableMap Bᵐᵒᵖ E E)
-      map_smul' c S := rTensor_smul c (S : AdjointableMap Bᵐᵒᵖ E E) }
-  have hg : Isometry g :=
-    isometry_subtypeVal.comp (NonUnitalStarAlgHom.isometry ρ hinj)
+  have hg : Function.Injective (rTensorCompactAux (E := E) (φ := φ)) := fun S S' h ↦
+    Subtype.ext <| rTensor_injective hφ <| by
+      rw [← rTensorCompactAux_apply, ← rTensorCompactAux_apply, h]
+  refine ⟨(NonUnitalStarAlgHom.injective_codRestrict _ _ _).2 hg, fun T ↦ ?_⟩
   have hle := compactOperator_subset_of_surjective (fun S hS ↦ hrange.superset hS)
-    (LinearMap.range g) hg.isClosedEmbedding.isClosed_range
-    (fun _ ⟨S, hS⟩ ↦ ⟨star S, by
-      rw [← hS]
-      exact (adjoint_rTensor (S : AdjointableMap Bᵐᵒᵖ E E)).symm⟩)
-    fun x x' b ↦ ⟨⟨rankOne Bᵐᵒᵖ (op b • x) x',
-      (TwoSidedIdeal.mem_toNonUnitalStarSubalgebra _).mpr <| mem_compactOperatorIdeal.mpr
-        (rankOne_mem_compactOperator (op b • x) x')⟩, rfl⟩
-  obtain ⟨S, hS⟩ := hle <| mem_compactOperatorIdeal.mp <|
+    (rTensorCompactAux (E := E) (φ := φ)).range.toSubmodule
+    (by simpa using (rTensorCompactAux (E := E) (φ := φ)).isClosed_setRange) fun x x' b ↦
+      (NonUnitalStarAlgHom.mem_range _).2 ⟨⟨rankOne Bᵐᵒᵖ (op b • x) x',
+        (TwoSidedIdeal.mem_toNonUnitalStarSubalgebra _).mpr <| mem_compactOperatorIdeal.mpr
+          (rankOne_mem_compactOperator (op b • x) x')⟩, rTensorCompactAux_apply _⟩
+  obtain ⟨S, hS⟩ := (NonUnitalStarAlgHom.mem_range _).1 <| hle <| mem_compactOperatorIdeal.mp <|
     (TwoSidedIdeal.mem_toNonUnitalStarSubalgebra _).mp T.property
-  exact ⟨S, Subtype.ext ((hcoe S).trans hS)⟩
+  refine ⟨S, Subtype.ext ?_⟩
+  rw [coe_rTensorCompact_apply, ← rTensorCompactAux_apply]
+  exact hS
+
+end InteriorTensorProduct
+
+open AdjointableMap InteriorTensorProduct
+
+variable [CompleteSpace E]
 
 variable (φ) in
 /-- **Module-compact operators on an interior tensor product.** If the left action `φ` is injective
 with image `K_A(F)`, then `T ↦ T ⊗ 1` is a `⋆`-isomorphism `K_B(E) ≅ K_A(E ⊗_B F)`. -/
-noncomputable def compactOperatorStarAlgEquiv (hφ : Function.Injective φ)
-    (hrange : Set.range φ = compactOperator A F F) :
+noncomputable def _root_.NonUnitalStarAlgHom.compactOperatorStarAlgEquiv
+    (hφ : Function.Injective φ) (hrange : Set.range φ = compactOperator A F F) :
     compactOperatorIdeal Bᵐᵒᵖ E ≃⋆ₐ[ℂ] compactOperatorIdeal A (InteriorTensorProduct E φ) :=
   ((compactOperatorIdeal Bᵐᵒᵖ E).toNonUnitalStarSubalgebraEquiv.trans
       (StarAlgEquiv.ofBijective _ (rTensorCompact_bijective hφ hrange))).trans
@@ -202,14 +194,15 @@ noncomputable def compactOperatorStarAlgEquiv (hφ : Function.Injective φ)
 
 variable (φ) in
 @[simp]
-theorem coe_compactOperatorStarAlgEquiv_apply (hφ : Function.Injective φ)
-    (hrange : Set.range φ = compactOperator A F F) (T : compactOperatorIdeal Bᵐᵒᵖ E) :
-    (compactOperatorStarAlgEquiv φ hφ hrange T :
+theorem _root_.NonUnitalStarAlgHom.coe_compactOperatorStarAlgEquiv_apply
+    (hφ : Function.Injective φ) (hrange : Set.range φ = compactOperator A F F)
+    (T : compactOperatorIdeal Bᵐᵒᵖ E) :
+    (φ.compactOperatorStarAlgEquiv hφ hrange T :
         AdjointableMap A (InteriorTensorProduct E φ) (InteriorTensorProduct E φ)) =
       rTensor φ (T : AdjointableMap Bᵐᵒᵖ E E) := by
-  refine (TwoSidedIdeal.coe_toNonUnitalStarSubalgebraEquiv_symm_apply _ _).trans ?_
-  exact congrArg (rTensor φ) (TwoSidedIdeal.coe_toNonUnitalStarSubalgebraEquiv_apply _ T)
-
-end InteriorTensorProduct
+  rw [NonUnitalStarAlgHom.compactOperatorStarAlgEquiv, StarAlgEquiv.trans_apply,
+    StarAlgEquiv.trans_apply, TwoSidedIdeal.coe_toNonUnitalStarSubalgebraEquiv_symm_apply,
+    StarAlgEquiv.ofBijective_apply, coe_rTensorCompact_apply,
+    TwoSidedIdeal.coe_toNonUnitalStarSubalgebraEquiv_apply]
 
 end TauCeti
