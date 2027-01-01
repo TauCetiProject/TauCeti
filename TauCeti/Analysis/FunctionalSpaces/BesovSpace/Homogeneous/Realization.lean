@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Distribution.TemperedDistribution.VanishingAtLowFrequencies
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Homogeneous.Basic
 import TauCeti.Analysis.Distribution.Support
+import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Homogeneous.ChangeOfBump
 import TauCeti.Analysis.Normed.Lp.Reindex
 import TauCeti.Data.ENNReal.Finrank
 

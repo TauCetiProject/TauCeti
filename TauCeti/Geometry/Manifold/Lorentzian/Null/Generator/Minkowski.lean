@@ -5,12 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Lorentzian.Null.Generator.Basic
+public import TauCeti.Geometry.Manifold.Lorentzian.Null.Generator.Foliation
 public import TauCeti.Geometry.Manifold.Lorentzian.Null.Minkowski
-import TauCeti.Geometry.Manifold.IntegralCurve.Basic
+import TauCeti.Geometry.Manifold.Flow.NormedSpace
 import TauCeti.Geometry.Manifold.Lorentzian.Model.Minkowski.LeviCivita
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.IntegralCurve
-import TauCeti.Geometry.Manifold.VectorField.Regularity
 import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
 
@@ -24,6 +23,8 @@ the light cones without their vertices. The Levi-Civita connection is the Fréch
 (`TauCeti.Manifold.isGeodesicOn_add_smul_minkowskiMetric`).
 
 * The lines `s ↦ p + s (1, e)` are integral curves of the null normal `(1, e)` of the null planes.
+  On the null plane parametrized by `x ↦ (⟪e, x⟫ + c, x)`, the leaves of the generator foliation are
+  the lines `s ↦ x + s e` of `E`.
 * The rays `s ↦ (c, 0) + s (1, e)`, for `s > 0` and `‖e‖ = 1`, are integral curves of the null
   normal `L = (1, x / ‖x‖)`, defined for `x ≠ 0`, of the light cone with vertex `(c, 0)`, and
   `∇_L L = 0` there.
@@ -35,6 +36,8 @@ the light cones without their vertices. The Levi-Civita connection is the Fréch
 ## Main results
 
 * `TauCeti.Manifold.isMIntegralCurveOn_neg_gradient_fst_sub_inner`: generators of null planes.
+* `TauCeti.Manifold.leaf_generatorFoliation_inner_add_const_prodMk`: the generator foliation of a
+  null plane.
 * `TauCeti.Manifold.isMIntegralCurveOn_neg_gradient_fst_sub_norm` and
   `TauCeti.Manifold.leviCivita_minkowskiMetric_one_inv_norm_smul_eq_zero`: generators of light
   cones.
@@ -75,6 +78,37 @@ theorem isMIntegralCurveOn_neg_gradient_fst_sub_inner (e : E) (p : ℝ × E) :
 example {e : E} (he : ‖e‖ = 1) (p : ℝ × E) (s : ℝ) :
     (p + s • ((1, e) : ℝ × E)).1 - ⟪e, (p + s • ((1, e) : ℝ × E)).2⟫_ℝ = p.1 - ⟪e, p.2⟫_ℝ := by
   simp [inner_add_right, inner_smul_right, he]
+
+/-- **The generator foliation of a null plane.** For a unit vector `e`, the leaf through `x` of the
+generator foliation of the null plane parametrized by `x ↦ (⟪e, x⟫ + c, x)` is the line through `x`
+with direction `e`, which corresponds to the null line with direction `(1, e)`. -/
+theorem leaf_generatorFoliation_inner_add_const_prodMk {n : ℕ∞ω} (hn : 1 ≤ n) (hnk : n ≤ k) {e : E}
+    (he : ‖e‖ = 1) (c : ℝ) (x : E) :
+    ((isNullHypersurface_inner_add_const_prodMk (k := k) he c).generatorFoliation
+      (contMDiff_inner_add_const_prodMk e c) hn hnk).leaf x = range fun s : ℝ ↦ x + s • e := by
+  have hF := isNullHypersurface_inner_add_const_prodMk (k := k) he c
+  have hL : (minkowskiMetric E k).val.IsNormalOn 𝓘(ℝ, E) (fun x : E ↦ (⟪e, x⟫_ℝ + c, x))
+      (fun x ↦ -(minkowskiMetric E k).val.gradient (fun q : ℝ × E ↦ q.1 - ⟪e, q.2⟫_ℝ)
+        (⟪e, x⟫_ℝ + c, x)) univ :=
+    (isOpticalFunctionOn_fst_sub_inner he).isNormalOn_neg_gradient hF.continuous.continuousOn
+      (fun _ _ ↦ mem_univ _) fun _ _ ↦ .of_forall fun _ ↦ by simp
+  -- The constant field `e` is the tangent field of the null normal `(1, e)`.
+  have hd (y : E) : HasFDerivAt (fun x : E ↦ (⟪e, x⟫_ℝ + c, x))
+      ((innerSL ℝ e).prod (.id ℝ E)) y :=
+    ((innerSL ℝ e).hasFDerivAt.add_const c).prodMk (hasFDerivAt_id y)
+  have he1 : ((innerSL ℝ e).prod (.id ℝ E)) e = ((1, e) : ℝ × E) := by simp [he]
+  have hX (y : E) : mfderiv 𝓘(ℝ, E) 𝓘(ℝ, ℝ × E) (fun x : E ↦ (⟪e, x⟫_ℝ + c, x)) y e =
+      -(minkowskiMetric E k).val.gradient (fun q : ℝ × E ↦ q.1 - ⟪e, q.2⟫_ℝ) (⟪e, y⟫_ℝ + c, y) := by
+    rw [neg_gradient_fst_sub_inner, (hd y).hasMFDerivAt.mfderiv]
+    -- The tangent spaces of `E` and of `ℝ × E` are `E` and `ℝ × E` by definition.
+    exact he1
+  refine (Foliation.leaf_eq_image_flowOf (v := fun _ : E ↦ e)
+    (contMDiff_vectorSpace_iff_contDiff.2 contDiff_const) (fun y ↦ ?_)
+    (fun _ ↦ norm_ne_zero_iff.1 (he ▸ one_ne_zero)) x).trans ?_
+  · exact hL.mem_generatorFoliation_distribution hF _ hn hnk (mem_univ y) (hX y)
+  · have huniv : {t : ℝ | (t, x) ∈ flowDomain (I := 𝓘(ℝ, E)) fun _ : E ↦ e} = univ :=
+      eq_univ_of_forall fun t ↦ (isCompleteVectorField_const e).mem_flowDomain t x
+    simp only [huniv, image_univ, flowOf_const]
 
 /-! ### Light cones -/
 
