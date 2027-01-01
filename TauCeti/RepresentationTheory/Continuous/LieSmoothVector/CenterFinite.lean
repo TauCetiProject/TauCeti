@@ -112,7 +112,8 @@ theorem exists_ideal_forall_centralAction_lieSmoothVectorsAction_eq_zero
   have hc : g * g'⁻¹ ∈ connectedComponent (1 : G) := by
     have h := ConnectedComponents.coe_eq_coe'.1 hgg'.symm
     rw [← Subgroup.smul_connectedComponentOfOne, mem_leftCoset_iff] at h
-    exact (inferInstance : (Subgroup.connectedComponentOfOne G).Normal).mem_comm h
+    exact Subgroup.mem_connectedComponentOfOne_iff.1
+      (Subgroup.normal_connectedComponentOfOne.mem_comm h)
   rw [← inv_mul_cancel_right g g', map_mul, mul_apply_eq_comp,
     centralAction_lieSmoothVectorsAction_of_mem_connectedComponent hc,
     h z hz _ (Submodule.subset_span (Set.mem_image_of_mem _ hg')), map_zero]

@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.SmulRight
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalSobolev.Product
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Lp.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleDistribution.Surjective
-public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.BesselPotential.Smooth
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.BesselPotential.Smooth.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleMap.Lp
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.LowerExponent
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.HomMultiplication.Basic

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Automorphic.CuspidalSpectrum.Basic
-public import TauCeti.RepresentationTheory.Automorphic.RightTranslation
+public import TauCeti.RepresentationTheory.Automorphic.RightTranslation.Basic
 public import TauCeti.RepresentationTheory.Continuous.Unitary.DiscreteDecomposition
 
 /-!
@@ -22,8 +22,8 @@ bounds themselves are a hypothesis. When `Γ \ 𝒢` is compact, the decompositi
 unconditionally.
 
 Both are instances of results on closed invariant subspaces of `L²(Γ \ 𝒢)`, in
-`TauCeti/RepresentationTheory/Automorphic/RightTranslation.lean`. By these the bound is only at
-issue outside a compact subset of `Γ \ 𝒢`, which may depend on `f`. It is there that cuspidality
+`TauCeti/RepresentationTheory/Automorphic/RightTranslation/Basic.lean`. By these the bound is only
+at issue outside a compact subset of `Γ \ 𝒢`, which may depend on `f`. It is there that cuspidality
 enters, through the geometry of `Γ \ 𝒢` near infinity. The hypothesis is
 `Subgroup.HasConvolutionBounds`, for the cuspidal subspace.
 

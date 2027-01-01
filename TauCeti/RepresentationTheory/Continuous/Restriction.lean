@@ -19,9 +19,9 @@ along monoid homomorphisms, among them the inclusions of the factors of a produc
 * `ContRepresentation.toRepresentation_restrict`: restriction commutes with forgetting continuity.
 * `ContRepresentation.restrict_trivial`: restriction of a trivial representation is trivial on
   the nose.
-* `ContRepresentation.restrictInlIntertwiner` and `ContRepresentation.restrictInrIntertwiner`: in a
-  representation of `G × Gf`, the operators of each factor are intertwining maps of the restriction
-  to the other factor.
+* `ContRepresentation.inrIntertwiner` and `ContRepresentation.inlIntertwiner`: for a representation
+  of `G × H`, the operators of each factor are intertwining maps of the restriction to the other
+  factor.
 * `TopRep.full_res`: restriction along a surjective monoid homomorphism is full; it is always
   faithful and additive.
 -/
@@ -54,56 +54,74 @@ theorem toRepresentation_restrict {H : Type*} [Monoid H] (π : ContRepresentatio
   ext h v
   rw [toRepresentation_apply, restrict_apply_apply, MonoidHom.comp_apply, toRepresentation_apply]
 
-section RestrictProd
+section Prod
 
-variable {R G Gf V : Type*} [Ring R] [Monoid G] [Monoid Gf] [AddCommGroup V] [TopologicalSpace V]
-  [IsTopologicalAddGroup V] [Module R V] (π : ContRepresentation R (G × Gf) V)
+variable {R G V} {H : Type*} [Monoid H] (π : ContRepresentation R (G × H) V)
 
-/-- The operator `π (g, x)` is the composite of `π (g, 1)` and `π (1, x)`. -/
+/-- The operator `π (g, h)` is the composite of `π (g, 1)` and `π (1, h)`. -/
 @[simp]
-theorem apply_mk_one_apply_one_mk (g : G) (x : Gf) (v : V) :
-    π (g, 1) (π (1, x) v) = π (g, x) v := by
+theorem apply_mk_one_apply_one_mk (g : G) (h : H) (v : V) :
+    π (g, 1) (π (1, h) v) = π (g, h) v := by
   rw [apply_apply, Prod.mk_mul_mk, mul_one, one_mul]
 
-/-- The operator `π (g, x)` is the composite of `π (1, x)` and `π (g, 1)`. -/
+/-- The operator `π (g, h)` is the composite of `π (1, h)` and `π (g, 1)`. -/
 @[simp]
-theorem apply_one_mk_apply_mk_one (g : G) (x : Gf) (v : V) :
-    π (1, x) (π (g, 1) v) = π (g, x) v := by
+theorem apply_one_mk_apply_mk_one (g : G) (h : H) (v : V) :
+    π (1, h) (π (g, 1) v) = π (g, h) v := by
   rw [apply_apply, Prod.mk_mul_mk, mul_one, one_mul]
 
-/-- The operator `π (1, x)`, as an intertwining map of the restriction of `π` to the first factor
-with itself. -/
-def restrictInlIntertwiner (x : Gf) : π.restrict (.inl G Gf) →ⁱL π.restrict (.inl G Gf) :=
-  ⟨π (1, x), fun g ↦ ContinuousLinearMap.ext fun v ↦ by simp⟩
+/-- For a representation `π` of a product `G × H`, the operator `π (1, h)` commutes with the
+operators `π (g, 1)`, so it is an intertwining map of the restriction of `π` to `G`. -/
+def inrIntertwiner (h : H) : π.restrict (.inl G H) →ⁱL π.restrict (.inl G H) where
+  toContinuousLinearMap := π (1, h)
+  isIntertwining' g := by
+    simp only [restrict_apply, MonoidHom.inl_apply, ← ContinuousLinearMap.mul_def, ← map_mul,
+      Prod.mk_mul_mk, one_mul, mul_one]
 
 @[simp]
-theorem toContinuousLinearMap_restrictInlIntertwiner (x : Gf) :
-    (π.restrictInlIntertwiner x).toContinuousLinearMap = π (1, x) :=
+theorem inrIntertwiner_apply (h : H) (v : V) : π.inrIntertwiner h v = π (1, h) v :=
   (rfl)
 
 @[simp]
-theorem restrictInlIntertwiner_apply (x : Gf) (v : V) :
-    π.restrictInlIntertwiner x v = π (1, x) v :=
+theorem toContinuousLinearMap_inrIntertwiner (h : H) :
+    (π.inrIntertwiner h).toContinuousLinearMap = π (1, h) :=
   (rfl)
 
-/-- The operator `π (g, 1)`, as an intertwining map of the restriction of `π` to the second factor
-with itself. -/
-def restrictInrIntertwiner (g : G) : π.restrict (.inr G Gf) →ⁱL π.restrict (.inr G Gf) :=
-  ⟨π (g, 1), fun x ↦ ContinuousLinearMap.ext fun v ↦ by simp⟩
+/-- For a representation `π` of a product `G × H`, the operator `π (g, 1)` commutes with the
+operators `π (1, h)`, so it is an intertwining map of the restriction of `π` to `H`. -/
+def inlIntertwiner (g : G) : π.restrict (.inr G H) →ⁱL π.restrict (.inr G H) where
+  toContinuousLinearMap := π (g, 1)
+  isIntertwining' h := by
+    simp only [restrict_apply, MonoidHom.inr_apply, ← ContinuousLinearMap.mul_def, ← map_mul,
+      Prod.mk_mul_mk, one_mul, mul_one]
 
 @[simp]
-theorem toContinuousLinearMap_restrictInrIntertwiner (g : G) :
-    (π.restrictInrIntertwiner g).toContinuousLinearMap = π (g, 1) :=
+theorem inlIntertwiner_apply (g : G) (v : V) : π.inlIntertwiner g v = π (g, 1) v :=
   (rfl)
 
 @[simp]
-theorem restrictInrIntertwiner_apply (g : G) (v : V) :
-    π.restrictInrIntertwiner g v = π (g, 1) v :=
+theorem toContinuousLinearMap_inlIntertwiner (g : G) :
+    (π.inlIntertwiner g).toContinuousLinearMap = π (g, 1) :=
   (rfl)
 
-end RestrictProd
+end Prod
 
 end ContRepresentation
+
+namespace ContIntertwiningMap
+
+/-- An intertwining map `A` from `σ` into the restriction to `G` of a representation `π` of `G × H`
+satisfies `π (g, h) (A w) = π (1, h) (A (σ g w))`. -/
+theorem apply_prod_apply_eq {R G H V W : Type*} [Monoid G] [Monoid H] [Ring R]
+    [AddCommGroup V] [Module R V] [TopologicalSpace V] [IsTopologicalAddGroup V]
+    [AddCommGroup W] [Module R W] [TopologicalSpace W] [IsTopologicalAddGroup W]
+    {σ : ContRepresentation R G W} {π : ContRepresentation R (G × H) V}
+    (A : σ →ⁱL π.restrict (.inl G H)) (p : G × H) (w : W) :
+    π p (A w) = π (1, p.2) (A (σ p.1 w)) := by
+  rw [A.isIntertwining, ContRepresentation.restrict_apply_apply, MonoidHom.inl_apply,
+    ← mul_apply_eq_comp, ← map_mul, Prod.mk_mul_mk, one_mul, mul_one]
+
+end ContIntertwiningMap
 
 namespace TopRep
 

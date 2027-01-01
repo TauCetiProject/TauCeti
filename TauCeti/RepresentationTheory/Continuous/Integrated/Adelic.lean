@@ -141,8 +141,8 @@ private theorem comp_lieIntegratedOperator_restrict_inl (h : Gf) (a : LieTestFun
       lieIntegratedOperator (π.restrict (.inl G Gf))
         (continuous_restrict_apply hπ (.prodMk_left 1)) μ a ∘L π (1, h) := by
   simpa only [lieIntegratedOperator_eq_integratedOperatorCc,
-    toContinuousLinearMap_restrictInlIntertwiner] using
-    (π.restrictInlIntertwiner h).comp_integratedOperatorCc μ _ _
+    toContinuousLinearMap_inrIntertwiner] using
+    (π.inrIntertwiner h).comp_integratedOperatorCc μ _ _
       (LieTestFunction.toCompactlySupportedContinuousMap I G a)
 
 section SFinite

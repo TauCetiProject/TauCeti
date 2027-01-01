@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Quaternion.Adelic.Cocompact
-public import TauCeti.RepresentationTheory.Automorphic.RightTranslation
+public import TauCeti.RepresentationTheory.Automorphic.RightTranslation.Basic
 public import TauCeti.RepresentationTheory.Continuous.CentralCharacter
 import TauCeti.NumberTheory.NumberField.Countable
 import TauCeti.NumberTheory.NumberField.Global.Adeles.LocallyCompact
@@ -31,8 +31,9 @@ The scalars of norm one are such a central subgroup
 determined by its restriction to `D(𝔸)¹`, on which the scalars of norm one act through `ω`. For
 unitary `ω`, the irreducible constituents of the space of square integrable functions of this kind
 are the automorphic representations of `Dˣ` that the Jacquet–Langlands correspondence compares with
-those of `GL₂`. For `GL₂` itself the quotient is not compact, and the `L²` space has a continuous
-part.
+those of `GL₂`. That space, as a representation of `D(𝔸)ˣ`, and its one-dimensional constituents are
+the subject of `TauCeti/NumberTheory/Quaternion/Adelic/CentralCharacterL2.lean`. For `GL₂` itself
+the quotient is not compact, and the `L²` space has a continuous part.
 
 The `L²` space is formed with any finite right invariant measure on `Dˣ \ D(𝔸)¹`. A nonzero one is
 given by `Subgroup.exists_smulInvariantMeasure_isFiniteMeasure_ne_zero`, applied to

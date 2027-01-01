@@ -60,6 +60,11 @@ theorem chiMeasure_eq_map_gammaMeasure (hk : 0 < k) (hs : 0 < s) :
 theorem chiMeasure_of_scale_nonpos (hs : s ≤ 0) : chiMeasure k s = 0 := by
   simp [chiMeasure, not_lt.mpr hs]
 
+/-- For `a ≤ 0` the scale `(√a)⁻¹` is zero, and so is the chi measure with this scale. -/
+@[simp]
+theorem chiMeasure_inv_sqrt_of_nonpos {a : ℝ} (ha : a ≤ 0) (k : ℝ) : chiMeasure k (√a)⁻¹ = 0 :=
+  chiMeasure_of_scale_nonpos (by rw [sqrt_eq_zero_of_nonpos ha, _root_.inv_zero])
+
 /-- Negative degrees give the zero measure at every scale. -/
 @[simp]
 theorem chiMeasure_of_neg (hk : k < 0) : chiMeasure k s = 0 := by

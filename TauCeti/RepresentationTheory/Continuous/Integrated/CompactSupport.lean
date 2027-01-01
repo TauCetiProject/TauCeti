@@ -7,10 +7,13 @@ module
 
 public import Mathlib.RepresentationTheory.Continuous.Basic
 public import Mathlib.Topology.ContinuousMap.CompactlySupported
+public import TauCeti.Analysis.VonNeumannAlgebra.Adjoin
 public import TauCeti.MeasureTheory.Group.Convolution.Basic
+public import TauCeti.RepresentationTheory.Continuous.StronglyContinuous
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Group.Integral
+import TauCeti.Analysis.VonNeumannAlgebra.Integral
 import TauCeti.MeasureTheory.Integral.Bochner.Orbit
 import TauCeti.MeasureTheory.Integral.CompactlySupported
 
@@ -54,7 +57,11 @@ operator is `ContRepresentation.integratedOperatorL1`.
   a topological group and a left-invariant measure.
 * `ContRepresentation.IsUnitary.adjoint_integratedOperatorCc`: `π(f)† = π(f^*)` for a unitary
   representation and an inversion-invariant measure.
+* `ContRepresentation.integratedOperatorCc_mem_adjoin_range`: on a Hilbert space, the operators
+  `π(f)` lie in the von Neumann algebra that the operators `π g` generate.
 * `ContIntertwiningMap.comp_integratedOperatorCc`: intertwining maps commute with the operators.
+* `ContRepresentation.coe_integratedOperatorCc_subrepresentation`: on a closed invariant subspace,
+  the integrated operator is the restriction of `π(f)`.
 
 ## References
 
@@ -153,6 +160,20 @@ theorem exists_integratedOperatorCc_apply_ne_zero [RegularSpace G] [LocallyCompa
     (integrable_compactlySupported_smul π hπ μ f v), map_zero] at h0
   simpa using h0
 
+/-- **Invariant subspaces.** On a closed subspace `W` invariant under `π`, the integrated operator
+of the subrepresentation is the restriction of `π(f)`. -/
+@[simp]
+theorem coe_integratedOperatorCc_subrepresentation {W : Submodule 𝕜 V} [CompleteSpace W]
+    (hW : ∀ g, ∀ v ∈ W, π g v ∈ W) (f : C_c(G, 𝕜)) (w : W) :
+    (integratedOperatorCc (π.subrepresentation W hW) (continuous_subrepresentation_apply hπ) μ f w :
+      V) = integratedOperatorCc π hπ μ f w := by
+  let ι : π.subrepresentation W hW →ⁱL π :=
+    π.subrepresentationInclusion ⟨W, fun g v ↦ hW g v⟩
+  have hι (w : W) : ι w = w := π.subrepresentationInclusion_apply ⟨W, fun g v ↦ hW g v⟩ w
+  simpa only [ContinuousLinearMap.comp_apply, ContIntertwiningMap.toContinuousLinearMap_apply, hι]
+    using DFunLike.congr_fun
+      (ι.comp_integratedOperatorCc μ (continuous_subrepresentation_apply hπ) hπ f) w
+
 end Monoid
 
 section Group
@@ -238,6 +259,17 @@ theorem IsUnitary.adjoint_integratedOperatorCc [Group G] [MeasurableInv G] [μ.I
   rw [← inner_conj_symm, inner_integratedOperatorCc_apply, inner_integratedOperatorCc_apply,
     ← integral_conj, ← integral_inv_eq_self (fun g ↦ f g * ⟪w, π g v⟫_𝕜)]
   simp [hf', hu.inner_map_left]
+
+/-- The integrated operators of a representation on a Hilbert space lie in the von Neumann algebra
+that its operators generate. -/
+theorem integratedOperatorCc_mem_adjoin_range {G V : Type*} [Monoid G] [TopologicalSpace G]
+    [MeasurableSpace G] [OpensMeasurableSpace G] [NormedAddCommGroup V] [InnerProductSpace ℂ V]
+    [CompleteSpace V] (π : ContRepresentation ℂ G V) (hπ : ∀ v, Continuous fun g ↦ π g v)
+    (μ : Measure G) [IsFiniteMeasureOnCompacts μ] (f : C_c(G, ℂ)) :
+    integratedOperatorCc π hπ μ f ∈ VonNeumannAlgebra.adjoin (Set.range π) :=
+  -- By definition, `integratedOperatorCc` is an `orbitIntegralCLM`.
+  Set.image_univ ▸ VonNeumannAlgebra.orbitIntegralCLM_smul_mem_adjoin_image f π
+    (Set.subset_univ _) (integrable_compactlySupported_smul π hπ μ f)
 
 end Unitary
 

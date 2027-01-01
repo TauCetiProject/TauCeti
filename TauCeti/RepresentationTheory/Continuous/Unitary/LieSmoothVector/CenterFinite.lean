@@ -164,7 +164,7 @@ private theorem prodMk_apply_mem_topologicalClosure_graph (hu : π.IsUnitary)
   refine VonNeumannAlgebra.prodMk_apply_mem_of_mem_adjoin ?_
     (Submodule.isClosed_topologicalClosure _) ?_ hT hp
   · rintro _ (⟨g, hg, rfl⟩ | ht)
-    · exact .inl ⟨g⁻¹, (Subgroup.connectedComponentOfOne G).inv_mem hg, (hu.star_eq_inv g).symm⟩
+    · exact .inl ⟨g⁻¹, inv_mem_connectedComponent_one hg, (hu.star_eq_inv g).symm⟩
     · refine .inr (Set.star_mem_centralizer' ?_ ht)
       rintro _ ⟨g, rfl⟩
       exact ⟨g⁻¹, (hu.star_eq_inv g).symm⟩

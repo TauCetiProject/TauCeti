@@ -133,8 +133,8 @@ theorem dense_centerFiniteVectors_and_isKFinite_and_exists_mem_invariants
       (HaarMeasureWithValues.isUnit_ofMeasureRCLike_apply ℂ Measure.haar J hJ)).toCompactlySupported
   let f : π.restrict (.inl G Gf) →ⁱL π.restrict (.inl G Gf) := ⟨P, fun g ↦ by
     simpa only [P, locallyConstantIntegratedOperator_eq_integratedOperatorCc, restrict_apply,
-      MonoidHom.inl_apply, toContinuousLinearMap_restrictInrIntertwiner] using
-      ((π.restrictInrIntertwiner g).comp_integratedOperatorCc Measure.haar hinr hinr _).symm⟩
+      MonoidHom.inl_apply, toContinuousLinearMap_inlIntertwiner] using
+      ((π.inlIntertwiner g).comp_integratedOperatorCc Measure.haar hinr hinr _).symm⟩
   have hf : ⇑f = P := ContIntertwiningMap.coe_mk _ _
   have hPv : P v ∈ centerFiniteVectors I (π.restrict (.inl G Gf)) := by
     rw [← hf]
@@ -185,13 +185,14 @@ theorem exists_ideal_forall_centralAction_eq_zero_of_mem
     refine Submodule.span_le.2 (Set.range_subset_iff.2 fun p ↦ ?_)
     have h0 := hz z hzJ p.1 (Set.mem_univ _)
     rw [centralAction_apply] at h0
-    refine ⟨(π.restrictInlIntertwiner p.2).mapLieSmoothVectors
+    refine ⟨(π.inrIntertwiner p.2).mapLieSmoothVectors
       (lieSmoothVectorsAction I _ p.1 ⟨v, hvs⟩), LinearMap.mem_ker.2 ?_, ?_⟩
     · rw [← ContIntertwiningMap.mapLieSmoothVectors_representation, h0, map_zero]
     · simp
-  have hd : Dense ((↑) '' (N : Set (lieSmoothVectors I (π.restrict (.inl G Gf)))) : Set V) :=
-    (Submodule.dense_iff_topologicalClosure_eq_top.2
-      (hirr.topologicalClosure_span_eq_top hv0)).mono hN
+  have hd : Dense ((↑) '' (N : Set (lieSmoothVectors I (π.restrict (.inl G Gf)))) : Set V) := by
+    rw [← Submodule.coe_subtype, ← Submodule.map_coe]
+    exact (Submodule.dense_iff_topologicalClosure_eq_top.2
+      (hirr.topologicalClosure_span_eq_top hv0)).mono (SetLike.coe_subset_coe.2 hN)
   rw [centralAction_apply, (hu.restrict (.inl G Gf)).representation_eq_zero_of_dense hd
     fun w hw ↦ LinearMap.mem_ker.1 hw, LinearMap.zero_apply]
 
