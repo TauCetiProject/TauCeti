@@ -21,9 +21,13 @@ This file defines `n` directly by the exponentials.
 
 On a finite-dimensional representation `n` acts by the product of the three exponentials of
 operators. In the adjoint representation this gives the reflection `y ↦ y - c • h` on the elements
-`y` with `⁅y, e⁆ = c • e` and `⁅y, f⁆ = -(c • f)`. If `h` is a coroot of a torus, then the elements
-of the Lie algebra of the torus have this property, and `n` represents the reflection in the Weyl
-group.
+`y` with `⁅y, e⁆ = c • e` and `⁅y, f⁆ = -(c • f)`. Suppose that `T` is a split maximal torus of a
+reductive group `G`, that `h` is the coroot of a root `α` of `T`, and that `e` and `f` belong to the
+root spaces of `α` and `-α`. Then every element `y` of the Lie algebra of `T` has this property,
+with `c` the value of the differential of `α` at `y`, and `n` represents the reflection in `α`. It
+is not enough that `h` is a coroot, because `e` and `f` need not be root vectors for `T`. For the
+simple roots of a pinned group see
+`TauCeti.SplitMaximalTorus.RootModel.conjugatesBy_simpleWeylPoint`.
 
 ## Main definitions
 
