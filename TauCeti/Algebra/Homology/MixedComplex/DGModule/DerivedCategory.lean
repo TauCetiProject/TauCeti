@@ -33,6 +33,8 @@ between the derived categories, the localizations at the quasi-isomorphisms.
 
 ## Main results
 
+* `TauCeti.DGRightModuleCat.toMixedComplexHomologyEquiv_homologyπ`: the identification of the
+  homology sends the class of a cycle to the class of the same element.
 * `TauCeti.DGRightModuleCat.quasiIso_toMixedComplexMap_iff`: a morphism of right DG modules is a
   quasi-isomorphism exactly when its morphism of mixed complexes is one.
 
@@ -70,8 +72,8 @@ noncomputable def toMixedComplexHomologyEquiv (n : ℤ) :
       rfl).toLinearEquiv ≪≫ₗ M.isDGRightModule.toCochainComplexHomologyEquiv (-n)
 
 /-- `toMixedComplexHomologyEquiv` is the composite of the regrading of the homology of the cochain
-complex of `M` and of `TauCeti.IsDGRightModule.toCochainComplexHomologyEquiv`, each of which sends
-the class of a cycle to the class of the same element. -/
+complex of `M` and of `TauCeti.IsDGRightModule.toCochainComplexHomologyEquiv`. For its values on
+classes of cycles, see `TauCeti.DGRightModuleCat.toMixedComplexHomologyEquiv_homologyπ`. -/
 theorem toMixedComplexHomologyEquiv_apply (n : ℤ) (x : M.toMixedComplex.complex.homology n) :
     M.toMixedComplexHomologyEquiv n x =
       M.isDGRightModule.toCochainComplexHomologyEquiv (-n)
@@ -79,6 +81,58 @@ theorem toMixedComplexHomologyEquiv_apply (n : ℤ) (x : M.toMixedComplex.comple
           neg_surjective n (-n) rfl).hom.hom
             ((HomologicalComplex.homologyMap M.toMixedComplexComplexIso.hom n).hom x)) :=
   (rfl)
+
+/-- The additive group of cycles of a right DG module over the dual numbers. This is
+`Submodule.addCommGroup`, given explicitly because instance search does not find it here: for the
+concrete algebra `R[ε]` it does not recover the ring structure on the cycles of the algebra from
+their semiring structure. -/
+noncomputable instance instAddCommGroupCycles : AddCommGroup M.isDGRightModule.cycles :=
+  @Submodule.addCommGroup (isDGAlgebra_dualNumber R).cyclesᵐᵒᵖ M MulOpposite.instRing
+    M.addCommGroup (IsDGAlgebra.instModuleOppositeCycles _) M.isDGRightModule.cycles
+
+/-- The identification `toMixedComplexHomologyEquiv` sends the class of a `b`-cycle to the class of
+the same element of `M`. -/
+@[simp]
+theorem toMixedComplexHomologyEquiv_homologyπ (n : ℤ) (z : M.toMixedComplex.complex.cycles n) :
+    (M.toMixedComplexHomologyEquiv n (M.toMixedComplex.complex.homologyπ n z) :
+        M.isDGRightModule.Cohomology) =
+      Submodule.Quotient.mk ⟨M.toMixedComplexXEquiv n (M.toMixedComplex.complex.iCycles n z),
+        M.isDGRightModule.mem_cycles.2 ((M.toMixedComplex_d_eq_zero_iff (sub_add_cancel n 1) _).1
+          (HomologicalComplex.moduleCat_d_iCycles_apply _ n _ z))⟩ := by
+  let w := (HomologicalComplex.cyclesMap M.toMixedComplexComplexIso.hom n).hom z
+  have hπ := congrArg (fun φ ↦ φ.hom w)
+    (M.toCochainComplex.homologyπ_restrictionHomologyIsoOfSurjective_hom
+      ComplexShape.embeddingDownIntUpInt neg_surjective n (-n) rfl)
+  have hi := congrArg (fun φ ↦ φ.hom w)
+    (M.toCochainComplex.restrictionCyclesIsoOfSurjective_hom_iCycles
+      ComplexShape.embeddingDownIntUpInt neg_surjective n (-n) rfl)
+  have hw := HomologicalComplex.moduleCat_iCycles_cyclesMap_apply _ n
+    M.toMixedComplexComplexIso.hom z
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply] at hπ hi
+  rw [toMixedComplexHomologyEquiv_apply, HomologicalComplex.moduleCat_homologyMap_homologyπ, hπ,
+    IsDGRightModule.toCochainComplexHomologyEquiv_homologyπ]
+  refine congrArg Submodule.Quotient.mk (Subtype.ext ?_)
+  -- `restrictionXIso` at `rfl` is `eqToIso rfl`, the identity, so `hi` and `hw` compose.
+  have h := (congrArg (gradedCochainComplexXEquiv (-n)) (hi.trans hw)).trans
+    (M.gradedCochainComplexXEquiv_toMixedComplexComplexIso_hom n _)
+  exact congrArg (fun y : M.grading (-n) ↦ (y : M)) h
+
+/-- The inverse of `toMixedComplexHomologyEquiv` takes the class of a homogeneous cycle of `M` to
+the class of the same element in the `b`-homology. -/
+@[simp]
+theorem toMixedComplexHomologyEquiv_symm_mk (n : ℤ) (z : M.isDGRightModule.cycles)
+    (hz : (z : M) ∈ M.grading (-n)) :
+    (M.toMixedComplexHomologyEquiv n).symm
+        ⟨Submodule.Quotient.mk z, M.isDGRightModule.quotientMk_mem_cohomologyGrading hz⟩ =
+      M.toMixedComplex.complex.homologyπ n
+        (M.toMixedComplex.complex.moduleCatCyclesMk ((M.toMixedComplexXEquiv n).symm ⟨z, hz⟩)
+          (n - 1) (by simp) ((M.toMixedComplex_d_eq_zero_iff (sub_add_cancel n 1) _).2 (by
+            rw [LinearEquiv.apply_symm_apply]
+            exact M.isDGRightModule.mem_cycles.1 z.property))) := by
+  rw [LinearEquiv.symm_apply_eq]
+  apply Subtype.ext
+  rw [toMixedComplexHomologyEquiv_homologyπ]
+  exact congrArg Submodule.Quotient.mk (Subtype.ext (by simp))
 
 variable {M} {N : DGRightModuleCat.{u, u, v} (isDGAlgebra_dualNumber R)}
 

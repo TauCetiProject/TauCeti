@@ -79,6 +79,12 @@ private theorem signedEps_mem {i j : ℤ} (hij : i + -1 = j) (x : M.toCochainCom
   subst hij
   exact zsmul_mem (M.isHomogeneous_epsAction.map_mem (gradedCochainComplexXEquiv i x).property) _
 
+/-- The sign in `signedEps` makes it anticommute with the differential. -/
+private theorem signedEps_d {p q : ℤ} (h : p + 1 = q) (x : M.toCochainComplex.X p) :
+    signedEps M q ((M.toCochainComplex.d p q).hom x) = -M.differential (signedEps M p x) := by
+  rw [signedEps_apply, signedEps_apply, gradedCochainComplexXEquiv_d_of_add_one_eq h, ← h]
+  simp [Int.negOnePow_succ, differential_op_eps_smul]
+
 /-- The **mixed complex of a right DG module over the dual numbers**. Its term of degree `n` is the
 piece of cohomological degree `-n`, its differential `b` is the differential of the DG module, and
 `B x = (-1) ^ |x| x · ε`. The sign turns the operator `x ↦ x · ε`, which commutes with the
@@ -107,12 +113,10 @@ noncomputable def toMixedComplex : MixedComplex (ModuleCat.{v} R) where
     simp only [HomologicalComplex.restriction_d, ComplexShape.embeddingDownIntUpInt_f,
       ModuleCat.hom_add, ModuleCat.hom_comp, LinearMap.add_apply, LinearMap.comp_apply, map_add,
       Submodule.coe_add]
-    rw [gradedCochainComplexXEquiv_gradedCochainComplexHomOfMem _ _ (by omega), signedEps_apply,
+    rw [gradedCochainComplexXEquiv_gradedCochainComplexHomOfMem _ _ (by omega),
       gradedCochainComplexXEquiv_d_of_add_one_eq (by omega),
-      gradedCochainComplexXEquiv_d_of_add_one_eq (by omega),
-      gradedCochainComplexXEquiv_gradedCochainComplexHomOfMem _ _ (by omega), signedEps_apply,
-      LinearMap.map_smul_of_tower, differential_op_eps_smul,
-      show -(i - 1) = -i + 1 by ring, Int.negOnePow_succ]
+      gradedCochainComplexXEquiv_gradedCochainComplexHomOfMem _ _ (by omega),
+      signedEps_d M (by omega)]
     simp
 
 /-- The term of degree `n` of `M.toMixedComplex` is the homogeneous piece of cohomological degree
@@ -140,8 +144,20 @@ theorem gradedCochainComplexXEquiv_toMixedComplexComplexIso_hom (n : ℤ)
 @[simp]
 theorem toMixedComplexXEquiv_d {i j : ℤ} (hij : j + 1 = i) (x : M.toMixedComplex.complex.X i) :
     (M.toMixedComplexXEquiv j ((M.toMixedComplex.complex.d i j).hom x) : M) =
-      M.differential (M.toMixedComplexXEquiv i x) :=
-  gradedCochainComplexXEquiv_d_of_add_one_eq (show -i + 1 = -j by omega) _
+      M.differential (M.toMixedComplexXEquiv i x) := by
+  have h := congrArg (fun φ ↦ (gradedCochainComplexXEquiv (-j) (φ.hom x) : M))
+    (M.toMixedComplexComplexIso.hom.comm i j)
+  simp only [HomologicalComplex.restriction_d, ComplexShape.embeddingDownIntUpInt_f,
+    ModuleCat.hom_comp, LinearMap.comp_apply] at h
+  rw [gradedCochainComplexXEquiv_d_of_add_one_eq (by omega)] at h
+  simpa only [gradedCochainComplexXEquiv_toMixedComplexComplexIso_hom] using h.symm
+
+/-- The `b`-cycles of `M.toMixedComplex` are the homogeneous cycles of `M`. -/
+theorem toMixedComplex_d_eq_zero_iff {i j : ℤ} (hij : j + 1 = i)
+    (x : M.toMixedComplex.complex.X i) :
+    (M.toMixedComplex.complex.d i j).hom x = 0 ↔
+      M.differential (M.toMixedComplexXEquiv i x) = 0 := by
+  rw [← M.toMixedComplexXEquiv_d hij, Submodule.coe_eq_zero, LinearEquiv.map_eq_zero_iff]
 
 /-- The operator `B` of `M.toMixedComplex` is `x ↦ (-1) ^ |x| x · ε`. -/
 @[simp]
@@ -149,6 +165,8 @@ theorem toMixedComplexXEquiv_B {i j : ℤ} (hij : i + 1 = j) (x : M.toMixedCompl
     (M.toMixedComplexXEquiv j ((M.toMixedComplex.B i j).hom x) : M) =
       i.negOnePow • (op (ε : R[ε]) • (M.toMixedComplexXEquiv i x : M)) := by
   rw [← Int.negOnePow_neg i]
+  -- This lemma unfolds the definition of `toMixedComplex`, whose operator `B` is the map
+  -- `gradedCochainComplexHomOfMem` and whose terms are those of the cochain complex of `M`.
   exact (gradedCochainComplexXEquiv_gradedCochainComplexHomOfMem (signedEps M) (signedEps_mem M)
     (show -i + -1 = -j by omega) x).trans (signedEps_apply M (-i) x)
 
@@ -174,11 +192,22 @@ private noncomputable def toMixedComplexMapHom (f : M ⟶ N) :
     HomologicalComplex.restrictionMap (toCochainMap f) ComplexShape.embeddingDownIntUpInt ≫
       N.toMixedComplexComplexIso.inv
 
+private theorem toMixedComplexMapHom_comp_toMixedComplexComplexIso_hom (f : M ⟶ N) :
+    toMixedComplexMapHom f ≫ N.toMixedComplexComplexIso.hom =
+      M.toMixedComplexComplexIso.hom ≫
+        HomologicalComplex.restrictionMap (toCochainMap f) ComplexShape.embeddingDownIntUpInt := by
+  simp [toMixedComplexMapHom]
+
 private theorem toMixedComplexXEquiv_toMixedComplexMapHom (f : M ⟶ N) (n : ℤ)
     (x : M.toMixedComplex.complex.X n) :
     (N.toMixedComplexXEquiv n (((toMixedComplexMapHom f).f n).hom x) : N) =
-      f (M.toMixedComplexXEquiv n x) :=
-  toCochainMap_f_apply f (-n) x
+      f (M.toMixedComplexXEquiv n x) := by
+  have h := congrArg (fun φ ↦ (gradedCochainComplexXEquiv (-n) ((φ.f n).hom x) : N))
+    (toMixedComplexMapHom_comp_toMixedComplexComplexIso_hom f)
+  simp only [HomologicalComplex.comp_f, HomologicalComplex.restrictionMap_f,
+    ComplexShape.embeddingDownIntUpInt_f, ModuleCat.hom_comp, LinearMap.comp_apply] at h
+  rw [toCochainMap_f_apply] at h
+  simpa only [gradedCochainComplexXEquiv_toMixedComplexComplexIso_hom] using h
 
 /-- The morphism of mixed complexes of a morphism of right DG modules over the dual numbers. -/
 noncomputable def toMixedComplexMap (f : M ⟶ N) : M.toMixedComplex ⟶ N.toMixedComplex where
@@ -208,7 +237,7 @@ theorem toMixedComplexMap_hom_comp_toMixedComplexComplexIso_hom (f : M ⟶ N) :
     (toMixedComplexMap f).hom ≫ N.toMixedComplexComplexIso.hom =
       M.toMixedComplexComplexIso.hom ≫
         HomologicalComplex.restrictionMap (toCochainMap f) ComplexShape.embeddingDownIntUpInt := by
-  simp [toMixedComplexMap, toMixedComplexMapHom]
+  simp only [toMixedComplexMap, toMixedComplexMapHom_comp_toMixedComplexComplexIso_hom]
 
 /-- Morphisms into the mixed complex of a right DG module over the dual numbers agree when their
 values agree in the DG module. -/

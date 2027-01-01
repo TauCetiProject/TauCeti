@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.DualNumber.RightModule
 public import TauCeti.Algebra.Homology.DG.Algebra.DualNumber
 public import TauCeti.Algebra.Homology.DG.Module.Right.Category
-public import TauCeti.Algebra.TrivSqZeroExt.DualNumber
 
 /-!
 # Right DG modules over the dual numbers
@@ -54,8 +54,8 @@ noncomputable def ofSqZero : DGRightModuleCat.{u, u, v} (isDGAlgebra_dualNumber 
   letI := DualNumber.moduleOpOfSqZero e (LinearMap.ext hesq)
   haveI : IsScalarTower R R[ε]ᵐᵒᵖ M := ⟨fun r a x ↦ by
     rw [← op_unop a, ← op_smul, DualNumber.moduleOpOfSqZero_op_smul,
-      DualNumber.moduleOpOfSqZero_op_smul, smul_add, smul_smul, smul_smul, TrivSqZeroExt.fst_smul,
-      TrivSqZeroExt.snd_smul, smul_eq_mul, smul_eq_mul]⟩
+      DualNumber.moduleOpOfSqZero_op_smul]
+    simp [smul_smul]⟩
   haveI : SetLike.GradedSMul
       (InternalGrading.ofDecomposition (dualNumberNegGrading R)).opposite.piece ℳ :=
     ⟨fun {i j a x} ha hx ↦ by
@@ -84,6 +84,10 @@ noncomputable def ofSqZero : DGRightModuleCat.{u, u, v} (isDGAlgebra_dualNumber 
 /-- The elements of `ofSqZero` are those of the given graded module. -/
 noncomputable def ofSqZeroEquiv : M ≃ₗ[R] ofSqZero ℳ dM e hdeg hsq hedeg hesq hcomm :=
   LinearEquiv.refl R M
+
+/- `ofSqZeroEquiv` is the identity map of `M`, and the grading, the differential and the action of
+`ofSqZero` are the given data by definition. The next three lemmas state this, so that later proofs
+need not unfold `ofSqZero`. -/
 
 /-- The homogeneous elements of `ofSqZero` are those of the given graded module. -/
 @[simp]

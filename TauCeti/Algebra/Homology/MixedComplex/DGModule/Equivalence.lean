@@ -135,6 +135,10 @@ noncomputable def ofMixedComplex : DGRightModuleCat.{u, u, v} (isDGAlgebra_dualN
 noncomputable def ofMixedComplexIncl (n : ℤ) : K.complex.X n →ₗ[R] ofMixedComplex K :=
   (ofSqZeroEquiv _ _ _ _ _ _ _ _).toLinearMap ∘ₗ DirectSum.lof R ℤ (fun n ↦ K.complex.X n) n
 
+/- The next five lemmas characterize `ofMixedComplex` and `ofMixedComplexIncl`. Their proofs unfold
+these two definitions, to `ofSqZero` and to the inclusion of a summand followed by `ofSqZeroEquiv`,
+and then apply the lemmas on `ofSqZero`. -/
+
 /-- The inclusion of a term of a mixed complex into its DG module is injective. -/
 theorem ofMixedComplexIncl_injective (n : ℤ) : Function.Injective (ofMixedComplexIncl K n) :=
   (ofSqZeroEquiv _ _ _ _ _ _ _ _).injective.comp
@@ -232,6 +236,10 @@ variable (R) in
 numbers `R[ε]`**, with `ε` in cohomological degree `-1` and zero differential. The functor sends a
 DG module `M` to the mixed complex `TauCeti.DGRightModuleCat.toMixedComplex M`, whose operator is
 `B x = (-1) ^ |x| x · ε`. -/
+-- The body is exposed because the statement of
+-- `toMixedComplexMap_dgModuleEquivalenceInverseObjIso_hom` composes the counit with a morphism out
+-- of `K`, and compares it with a morphism out of `toMixedComplex`: it typechecks only when the
+-- functor of this equivalence unfolds to `toMixedComplexFunctor`.
 @[expose]
 noncomputable def dgModuleEquivalence :
     DGRightModuleCat.{u, u, v} (isDGAlgebra_dualNumber R) ≌ MixedComplex (ModuleCat.{v} R) :=

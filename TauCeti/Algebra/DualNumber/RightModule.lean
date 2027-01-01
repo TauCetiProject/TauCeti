@@ -46,6 +46,7 @@ theorem DualNumber.op_smul_eq (a : R[ε]) (x : M) :
 
 omit [Module R M] [IsScalarTower R R[ε]ᵐᵒᵖ M] in
 /-- Acting twice by `ε` is zero. -/
+@[simp]
 theorem DualNumber.op_eps_smul_op_eps_smul (x : M) :
     op (ε : R[ε]) • op (ε : R[ε]) • x = 0 := by
   rw [smul_smul, ← op_mul, eps_mul_eps, op_zero]

@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.DualNumber
+public import TauCeti.Algebra.DualNumber.NegGrading
 public import TauCeti.Algebra.Homology.DG.Algebra.Defs
-public import TauCeti.Algebra.TrivSqZeroExt.Grading
-public import TauCeti.RingTheory.GradedAlgebra.Coarsen
 
 /-!
 # The dual numbers as a differential graded algebra
@@ -19,12 +17,7 @@ algebra. It is the exterior algebra on one generator of homological degree `1`, 
 algebra of the circle, and its differential graded modules are the mixed complexes
 (`TauCeti.MixedComplex.dgModuleEquivalence`).
 
-The grading is the one of a trivial square-zero extension (`TauCeti.trivSqZeroExtGrading`, with `ε`
-in degree `1`), with its degrees reversed.
-
-## Main definitions
-
-* `TauCeti.dualNumberNegGrading`: the grading of `R[ε]` with `ε` in degree `-1`.
+The grading is `TauCeti.dualNumberNegGrading`.
 
 ## Main results
 
@@ -47,37 +40,6 @@ namespace TauCeti
 
 variable (R : Type*) [CommRing R]
 
-/-- The grading of the dual numbers `R[ε]` with `R` in degree `0` and `ε` in degree `-1`: the
-reverse of `TauCeti.trivSqZeroExtGrading` (see `TauCeti.dualNumberNegGrading_apply`). -/
-def dualNumberNegGrading : ℤ → Submodule R R[ε] :=
-  coarsenGrading (trivSqZeroExtGrading R R R) (-AddMonoidHom.id ℤ)
-
-/-- The dual numbers are a graded algebra with `ε` in degree `-1`. -/
-noncomputable instance : GradedAlgebra (dualNumberNegGrading R) :=
-  inferInstanceAs (GradedAlgebra (coarsenGrading (trivSqZeroExtGrading R R R)
-    (-AddMonoidHom.id ℤ)))
-
-variable {R}
-
-/-- The piece of degree `p` of `dualNumberNegGrading` is the piece of degree `-p` of
-`trivSqZeroExtGrading`. -/
-theorem dualNumberNegGrading_apply (p : ℤ) :
-    dualNumberNegGrading R p = trivSqZeroExtGrading R R R (-p) := by
-  simpa [dualNumberNegGrading] using coarsenGrading_apply_of_injective
-    (trivSqZeroExtGrading R R R) (f := (-AddMonoidHom.id ℤ : ℤ →+ ℤ)) neg_injective (-p)
-
-/-- A dual number has degree `p` when its constant term vanishes unless `p = 0` and its
-`ε`-coefficient vanishes unless `p = -1`. -/
-theorem mem_dualNumberNegGrading_iff {p : ℤ} {a : R[ε]} :
-    a ∈ dualNumberNegGrading R p ↔ (p ≠ 0 → a.fst = 0) ∧ (p ≠ -1 → a.snd = 0) := by
-  rw [dualNumberNegGrading_apply, mem_trivSqZeroExtGrading_iff, neg_ne_zero, Ne, Ne,
-    neg_eq_iff_eq_neg]
-
-/-- The generator `ε` has degree `-1`. -/
-theorem eps_mem_dualNumberNegGrading : (ε : R[ε]) ∈ dualNumberNegGrading R (-1) := by
-  simp [mem_dualNumberNegGrading_iff]
-
-variable (R) in
 /-- The dual numbers `R[ε]`, with `ε` in degree `-1` and zero differential, are a **differential
 graded algebra**. -/
 theorem isDGAlgebra_dualNumber :
