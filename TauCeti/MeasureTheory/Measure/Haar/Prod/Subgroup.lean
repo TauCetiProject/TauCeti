@@ -208,8 +208,8 @@ and `G = P K` with `P` locally compact and `K` compact, every continuous `φ : G
 `φ (p * x) = δ_P(p) • φ x` has `∫_K φ (k * g) dμK = ∫_K φ k dμK` for every Haar measure `μK` on
 `K` and every `g : G`. -/
 theorem integral_mul_right_eq_of_modularCharacter_smul {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [LocallyCompactSpace G] (hG : (modularCharacter : G →* ℝ≥0) = 1)
-    (P K : Subgroup G) [LocallyCompactSpace ↥P] [CompactSpace ↥K]
+    [NormedSpace ℝ E] [LocallyCompactSpace G] (P K : Subgroup G) [LocallyCompactSpace ↥P]
+    [CompactSpace ↥K] (hG : (modularCharacter : G →* ℝ≥0) = 1)
     (hPK : (P : Set G) * (K : Set G) = univ) (μK : Measure ↥K) [μK.IsHaarMeasure]
     {φ : G → E} (hφ : Continuous φ)
     (hφP : ∀ (p : ↥P) (x : G), φ ((p : G) * x) = (modularCharacter p : ℝ) • φ x) (g : G) :
