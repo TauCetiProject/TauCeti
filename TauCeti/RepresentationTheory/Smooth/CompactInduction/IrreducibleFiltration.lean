@@ -19,8 +19,8 @@ import TauCeti.RingTheory.Artinian.FiniteLength
 
 Let `G` be a topological group with a compact open subgroup `K`, and let `ρ` be a smooth
 representation of `G` over a commutative ring `A` whose finitely generated `A`-submodules have
-finite length, for instance any smooth representation over a field. This file proves that `ρ` is
-finitely generated over `A[G]` exactly when it has a finite filtration
+finite length, for instance any smooth representation over an Artinian ring. This file proves that
+`ρ` is finitely generated over `A[G]` exactly when it has a finite filtration
 `0 = V₀ ≤ V₁ ≤ ⋯ ≤ V_r = ρ` by subrepresentations such that each `V_{i+1} ⧸ V_i` is a quotient of
 `c-Ind_K^G W_i` for an irreducible smooth representation `W_i` of `K`.
 
@@ -50,14 +50,14 @@ over a field is `Representation.IsIrreducible σ`.
   smooth representations.
   Its two directions are `Representation.exists_relSeries_of_compactInduction_surjective`, for any
   quotient of the compact induction of a finite-length representation of an open subgroup `K`, and
-  `Representation.finite_asModule_of_relSeries`.
-* `Representation.finite_asModule_iff_exists_relSeries_of_field`: the same over a field, without
-  the hypothesis on submodules.
+  `Representation.finite_asModule_of_relSeries_isQuotientOfCompactInductionOfIrreducible`.
+* `Representation.finite_asModule_iff_exists_relSeries_of_isArtinianRing`: the same over an Artinian
+  ring, for instance a field, without the hypothesis on submodules.
 * `Representation.isQuotientOfCompactInductionOfIrreducible_of_isSimpleOrder`: an irreducible smooth
   representation whose finitely generated submodules have finite length is itself a quotient of such
-  a compact induction, for `K` compact open; over a field, where the condition on submodules is
-  automatic, this is
-  `Representation.isQuotientOfCompactInductionOfIrreducible_of_isIrreducible`.
+  a compact induction, for `K` compact open; over an Artinian ring, where the condition on
+  submodules is automatic, this is
+  `Representation.isQuotientOfCompactInductionOfIrreducible_of_isArtinianRing`.
 
 ## References
 
@@ -311,39 +311,16 @@ theorem exists_relSeries_of_compactInduction_surjective [Small.{u} W]
   · simp only [RelSeries.head, Fin.val_zero, hF0]
   · simp only [RelSeries.last, Fin.val_last, hFn]
 
-/-- **Finite generation from a filtration.** A representation with a finite filtration whose graded
-pieces are quotients of compact inductions, from an open subgroup, of irreducible smooth
-representations is finitely generated over `A[G]`. -/
-theorem finite_asModule_of_relSeries
-    (s : RelSeries {(S, T) : Subrepresentation ρ × Subrepresentation ρ | S ≤ T ∧
+/-- **Finite generation from a filtration by compact inductions.** A representation with a finite
+filtration whose graded pieces are quotients of compact inductions, from an open subgroup, of
+irreducible smooth representations is finitely generated over `A[G]`. As in
+`Representation.finite_asModule_of_relSeries`, consecutive terms `S`, `T` need not be nested, and
+the piece attached to them is `T ⧸ (S ⊓ T)`. -/
+theorem finite_asModule_of_relSeries_isQuotientOfCompactInductionOfIrreducible
+    (s : RelSeries {(S, T) : Subrepresentation ρ × Subrepresentation ρ |
       (S.comap T.subtype).quotient.IsQuotientOfCompactInductionOfIrreducible (K : Subgroup G)})
-    (h0 : s.head = ⊥) (h1 : s.last = ⊤) : Module.Finite A[G] ρ.asModule := by
-  have key (i : Fin (s.length + 1)) : Module.Finite A[G] (s i).toRepresentation.asModule := by
-    induction i using Fin.induction with
-    | zero =>
-      rw [s.apply_zero, h0]
-      have : Subsingleton (⊥ : Subrepresentation ρ).toSubmodule := by
-        rw [Subrepresentation.toSubmodule_bot]
-        infer_instance
-      have := (⊥ : Subrepresentation ρ).toRepresentation.asModuleEquiv.toEquiv.subsingleton
-      infer_instance
-    | succ i ih =>
-      obtain ⟨hle, hq⟩ := s.step i
-      let S := (s i.castSucc).comap (s i.succ).subtype
-      let j := (s i.castSucc).subtype.codRestrict (s i.succ) fun x ↦ by
-        simpa only [Subrepresentation.coe_subtype] using
-          Subrepresentation.toSubmodule_le_toSubmodule.2 hle x.property
-      have hj (x) : (j x : V) = x := by simp [j]
-      have hex : Function.Exact j S.mkQ := fun y ↦
-        (Subrepresentation.mkQ_comap_subtype_eq_zero_iff y).trans
-          ⟨fun hy ↦ ⟨⟨y, hy⟩, Subtype.ext (hj _)⟩, by
-            rintro ⟨x, rfl⟩
-            exact (hj x).symm ▸ x.property⟩
-      have := hq.finite_asModule
-      exact finite_asModule_of_exact (f := j) hex S.mkQ_surjective
-  have := key (Fin.last _)
-  exact finite_asModule_of_surjective (s (Fin.last _)).subtype
-    ((Subrepresentation.subtype_surjective_iff _).2 (s.apply_last.trans h1))
+    (h0 : s.head = ⊥) (h1 : s.last = ⊤) : Module.Finite A[G] ρ.asModule :=
+  finite_asModule_of_relSeries (s.map ⟨id, fun h ↦ h.finite_asModule⟩) h0 h1
 
 /-- **Smooth representations of finite type are filtered by quotients of compact inductions of
 irreducible representations.** Let `K` be a compact open subgroup of `G` and `ρ` a smooth
@@ -357,7 +334,9 @@ theorem finite_asModule_iff_exists_relSeries [IsSmooth ρ] (hK : IsCompact (K : 
       ∃ s : RelSeries {(S, T) : Subrepresentation ρ × Subrepresentation ρ | S ≤ T ∧
           (S.comap T.subtype).quotient.IsQuotientOfCompactInductionOfIrreducible (K : Subgroup G)},
         s.head = ⊥ ∧ s.last = ⊤ := by
-  refine ⟨fun _ ↦ ?_, fun ⟨s, h0, h1⟩ ↦ finite_asModule_of_relSeries s h0 h1⟩
+  refine ⟨fun _ ↦ ?_, fun ⟨s, h0, h1⟩ ↦
+    finite_asModule_of_relSeries_isQuotientOfCompactInductionOfIrreducible
+      (s.map ⟨id, And.right⟩) h0 h1⟩
   obtain ⟨S, hS, hf⟩ :=
     OpenSubgroup.exists_subrepresentation_compactInductionLift_surjective (ρ := ρ) K hK
   have : Small.{u} S.toSubmodule := Module.Finite.small A _
@@ -395,35 +374,38 @@ theorem isQuotientOfCompactInductionOfIrreducible_of_isSimpleOrder [IsSmooth ρ]
 
 end Filtration
 
-section Field
+section Artinian
 
-variable {k : Type u} {G V : Type*} [Field k] [Group G] [TopologicalSpace G]
-  [SeparatelyContinuousMul G] [AddCommGroup V] [Module k V]
-  {ρ : Representation k G V} {K : OpenSubgroup G}
+variable {A : Type u} {G V : Type*} [CommRing A] [IsArtinianRing A] [Group G] [TopologicalSpace G]
+  [SeparatelyContinuousMul G] [AddCommGroup V] [Module A V]
+  {ρ : Representation A G V} {K : OpenSubgroup G}
 
-/-- **Filtration by compact inductions of irreducible representations, over a field.** For a compact
-open subgroup `K` of `G`, a smooth representation over a field `k` is finitely generated over `k[G]`
-if and only if it has a finite filtration by subrepresentations whose graded pieces are quotients of
-compact inductions `c-Ind_K^G W_i` of irreducible smooth representations `W_i` of `K`.
+/-- **Filtration by compact inductions of irreducible representations, over an Artinian ring.** For
+a compact open subgroup `K` of `G`, a smooth representation over a commutative Artinian ring `A`,
+for instance a field, is finitely generated over `A[G]` if and only if it has a finite filtration by
+subrepresentations whose graded pieces are quotients of compact inductions `c-Ind_K^G W_i` of
+irreducible smooth representations `W_i` of `K`.
 See Colmez–Dospinescu–Nizioł (2023), Proposition 1.19, p. 17. -/
-theorem finite_asModule_iff_exists_relSeries_of_field [IsSmooth ρ] (hK : IsCompact (K : Set G)) :
-    Module.Finite k[G] ρ.asModule ↔
+theorem finite_asModule_iff_exists_relSeries_of_isArtinianRing [IsSmooth ρ]
+    (hK : IsCompact (K : Set G)) :
+    Module.Finite A[G] ρ.asModule ↔
       ∃ s : RelSeries {(S, T) : Subrepresentation ρ × Subrepresentation ρ | S ≤ T ∧
           (S.comap T.subtype).quotient.IsQuotientOfCompactInductionOfIrreducible (K : Subgroup G)},
         s.head = ⊥ ∧ s.last = ⊤ :=
   finite_asModule_iff_exists_relSeries hK fun S hS ↦
-    have : Module.Finite k S := Module.Finite.iff_fg.2 hS
-    TauCeti.isFiniteLength_of_finite k S
+    have : Module.Finite A S := Module.Finite.iff_fg.2 hS
+    TauCeti.isFiniteLength_of_finite A S
 
-/-- **An irreducible smooth representation over a field is a quotient of `c-Ind_K^G W`** for an
-irreducible smooth representation `W` of any given compact open subgroup `K`. -/
-theorem isQuotientOfCompactInductionOfIrreducible_of_isIrreducible [IsSmooth ρ] [ρ.IsIrreducible]
-    (hK : IsCompact (K : Set G)) :
+/-- **An irreducible smooth representation over an Artinian ring is a quotient of `c-Ind_K^G W`**
+for an irreducible smooth representation `W` of any given compact open subgroup `K`. Over a field
+the irreducibility hypothesis is `ρ.IsIrreducible`. -/
+theorem isQuotientOfCompactInductionOfIrreducible_of_isArtinianRing [IsSmooth ρ]
+    [IsSimpleOrder (Subrepresentation ρ)] (hK : IsCompact (K : Set G)) :
     ρ.IsQuotientOfCompactInductionOfIrreducible (K : Subgroup G) :=
   isQuotientOfCompactInductionOfIrreducible_of_isSimpleOrder hK fun S hS ↦
-    have : Module.Finite k S := Module.Finite.iff_fg.2 hS
-    TauCeti.isFiniteLength_of_finite k S
+    have : Module.Finite A S := Module.Finite.iff_fg.2 hS
+    TauCeti.isFiniteLength_of_finite A S
 
-end Field
+end Artinian
 
 end Representation
