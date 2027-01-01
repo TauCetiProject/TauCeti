@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.SimpleGraph.Paths
 public import TauCeti.Combinatorics.SimpleGraph.Walk.Chord
 import Mathlib.Combinatorics.SimpleGraph.Hasse
 import Mathlib.SetTheory.Cardinal.NatCard
+import TauCeti.Combinatorics.SimpleGraph.CycleGraph
 
 /-!
 # Induced paths and holes
@@ -39,12 +40,19 @@ induced paths is `SimpleGraph.Reachable.exists_isPath_isChordless`, and, inside 
   by graph embeddings, in particular by passing to and from induced subgraphs.
 * `SimpleGraph.Walk.IsInducedPath.concat`: extending an induced path by an edge to a new vertex
   with no other neighbour on the path gives an induced path.
+* `SimpleGraph.Walk.IsInducedPath.mem_support_of_adj_of_mem_interior`,
+  `SimpleGraph.Walk.IsHole.mem_support_of_adj_of_mem_interior`: on an induced path or a hole, the
+  neighbours of an interior vertex of a segment lie on the segment.
 * `SimpleGraph.Walk.IsInducedPath.isHole_append_reverse`: the closing-up lemma.
 * `SimpleGraph.Walk.IsInducedPath.isHole_concat_concat`: a vertex adjacent to both ends of an
   induced path of length at least two and to no interior vertex closes it up into a hole.
-* `SimpleGraph.Walk.IsHole.reverse`, `SimpleGraph.Walk.isHole_map_iff`,
-  `SimpleGraph.Walk.isHole_induce_iff`: holes are preserved by reversal and are preserved and
-  reflected by graph embeddings and by passing to and from induced subgraphs.
+* `SimpleGraph.Walk.IsHole.isInducedPath_of_append_left`: an arc of a hole between nonadjacent
+  vertices is an induced path.
+* `SimpleGraph.Walk.IsHole.not_adj_of_adj_of_adj`: a hole contains no triangle.
+* `SimpleGraph.Walk.IsHole.reverse`, `SimpleGraph.Walk.isHole_rotate_iff`,
+  `SimpleGraph.Walk.isHole_map_iff`, `SimpleGraph.Walk.isHole_induce_iff`: holes are preserved by
+  reversal and by a change of starting vertex, and are preserved and reflected by graph embeddings
+  and by passing to and from induced subgraphs.
 * `SimpleGraph.Walk.IsHole.cycleGraph_isIndContained`: a hole of length `n` is an induced copy of
   `cycleGraph n`.
 
@@ -236,6 +244,21 @@ theorem IsInducedPath.length_eq_two_of_mem_support {p : G.Walk u v} (hp : p.IsIn
   simpa using (hp.interior_eq_of_isSubwalk (p.isSubwalk_nil_iff_mem_support.mpr hw)
     (by simp [hu.ne]) (by simp [hv.ne]) ⟨w, by simp, hu.symm⟩ ⟨w, by simp, hv.symm⟩).1
 
+/-- The neighbours on an induced path of an interior vertex of a segment lie on the segment. -/
+theorem IsInducedPath.mem_support_of_adj_of_mem_interior {s t : V} {p : G.Walk u v}
+    {q : G.Walk s t} (hp : p.IsInducedPath) (hsub : q.IsSubwalk p) (hw : w ∈ q.interior)
+    (hx : x ∈ p.support) (h : G.Adj w x) : x ∈ q.support := by
+  obtain ⟨hwq, hws, hwt⟩ := mem_interior.mp hw
+  have hm := hp.isChordless.mem_edges (hsub.support_subset hwq) hx h
+  obtain ⟨l, r, rfl⟩ := hsub
+  rw [edges_append, edges_append, List.mem_append, List.mem_append] at hm
+  rcases hm with (he | he) | he
+  · exact (hp.isPath.of_append_left.ne_of_mem_support_of_append hws
+      (l.fst_mem_support_of_mem_edges he) hwq rfl).elim
+  · exact q.snd_mem_support_of_mem_edges he
+  · exact (hp.isPath.ne_of_mem_support_of_append hwt
+      (support_subset_support_append_right _ _ hwq) (r.fst_mem_support_of_mem_edges he) rfl).elim
+
 /-! ### Holes -/
 
 /-- A closed walk is a *hole* if it is a chordless cycle of length at least four. A hole of the
@@ -265,6 +288,16 @@ theorem IsHole.reverse {c : G.Walk u u} (hc : c.IsHole) : c.reverse.IsHole :=
 theorem isHole_reverse_iff {c : G.Walk u u} : c.reverse.IsHole ↔ c.IsHole :=
   ⟨fun h ↦ by simpa using h.reverse, IsHole.reverse⟩
 
+/-- A closed walk is a hole exactly when the same walk started at another of its vertices is one. -/
+@[simp]
+theorem isHole_rotate_iff [DecidableEq V] {c : G.Walk u u} (h : v ∈ c.support) :
+    (c.rotate v h).IsHole ↔ c.IsHole := by
+  simp [isHole_iff, isChordless_iff_forall_mem_edges, (c.rotate_edges v h).perm.mem_iff]
+
+theorem IsHole.rotate [DecidableEq V] {c : G.Walk u u} (hc : c.IsHole) (h : v ∈ c.support) :
+    (c.rotate v h).IsHole :=
+  (isHole_rotate_iff h).2 hc
+
 /-- An embedding carries holes to holes. -/
 theorem IsHole.map (f : G ↪g H) {c : G.Walk u u} (hc : c.IsHole) : (c.map f.toHom).IsHole :=
   ⟨hc.isCycle.map f.injective, hc.isChordless.map f, by simpa using hc.four_le_length⟩
@@ -285,6 +318,49 @@ theorem isHole_induce_iff {s : Set V} {c : G.Walk u u} (hs : ∀ y ∈ c.support
 theorem IsHole.cycleGraph_isIndContained {c : G.Walk u u} (hc : c.IsHole) :
     cycleGraph c.length ⊴ G :=
   hc.isChordless.cycleGraph_isIndContained hc.isCycle
+
+/-- A hole contains no triangle. -/
+theorem IsHole.not_adj_of_adj_of_adj {c : G.Walk u u} (hc : c.IsHole) {x y z : V}
+    (hx : x ∈ c.support) (hy : y ∈ c.support) (hz : z ∈ c.support)
+    (hxy : G.Adj x y) (hxz : G.Adj x z) : ¬G.Adj y z := by
+  have pos {w : V} (hw : w ∈ c.support) : ∃ i : Fin c.length, c.getVert i = w := by
+    obtain ⟨i, rfl, hi⟩ := mem_support_iff_exists_getVert.mp hw
+    rcases hi.lt_or_eq with hi | rfl
+    · exact ⟨⟨i, hi⟩, rfl⟩
+    · exact ⟨⟨0, by have := hc.four_le_length; omega⟩, by simp⟩
+  obtain ⟨i, rfl⟩ := pos hx
+  obtain ⟨j, rfl⟩ := pos hy
+  obtain ⟨k, rfl⟩ := pos hz
+  rw [hc.isChordless.adj_getVert_iff hc.isCycle] at hxy hxz ⊢
+  exact fun h ↦ TauCeti.cliqueFree_three_cycleGraph hc.four_le_length {i, j, k}
+    (is3Clique_triple_iff.mpr ⟨hxy, hxz, h⟩)
+
+/-- On a hole written as the concatenation of two arcs, the neighbours of an interior vertex of
+an arc lie on that arc. -/
+theorem IsHole.mem_support_of_adj_of_mem_interior {s t : V} {p : G.Walk s t} {q : G.Walk t s}
+    (hc : (p.append q).IsHole) (hw : w ∈ p.interior) (hx : x ∈ (p.append q).support)
+    (h : G.Adj w x) : x ∈ p.support := by
+  obtain ⟨hwp, hws, hwt⟩ := mem_interior.mp hw
+  have hm := hc.isChordless.mem_edges (support_subset_support_append_left _ _ hwp) hx h
+  rw [edges_append, List.mem_append] at hm
+  refine hm.elim p.snd_mem_support_of_mem_edges fun he ↦ ?_
+  have hd := internallyDisjoint_def.mp hc.isCycle.internallyDisjoint_reverse_of_append w hwp
+    (by simpa using q.fst_mem_support_of_mem_edges he)
+  exact (hd.elim hws hwt).elim
+
+/-- An arc of a hole between two distinct nonadjacent vertices is an induced path. -/
+theorem IsHole.isInducedPath_of_append_left {s t : V} {p : G.Walk s t} {q : G.Walk t s}
+    (hc : (p.append q).IsHole) (hst : s ≠ t) (hn : ¬G.Adj s t) : p.IsInducedPath := by
+  refine ⟨hc.isCycle.isPath_of_append_left (not_nil_of_ne hst.symm),
+    isChordless_iff_forall_mem_edges.mpr fun y z hy hz h ↦ ?_⟩
+  have hm := hc.isChordless.mem_edges (support_subset_support_append_left _ _ hy)
+    (support_subset_support_append_left _ _ hz) h
+  rw [edges_append, List.mem_append] at hm
+  refine hm.resolve_right fun he ↦ ?_
+  have hd := internallyDisjoint_def.mp hc.isCycle.internallyDisjoint_reverse_of_append
+  have hy' := hd y hy (by simpa using q.fst_mem_support_of_mem_edges he)
+  have hz' := hd z hz (by simpa using q.snd_mem_support_of_mem_edges he)
+  grind [G.adj_symm h, h.ne]
 
 /-- **Closing up two induced paths.** Let `p` and `q` be internally disjoint induced paths between
 two distinct nonadjacent vertices `u` and `v`, with no edge between the interior of `p` and the

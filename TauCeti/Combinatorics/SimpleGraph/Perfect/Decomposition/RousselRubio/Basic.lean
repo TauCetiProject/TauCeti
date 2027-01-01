@@ -82,6 +82,12 @@ theorem completeEdges_reverse (p : G.Walk u v) (X : Set V) :
   simp
 
 @[simp]
+theorem completeEdges_rotate [DecidableEq V] (c : G.Walk u u) (h : v ∈ c.support) (X : Set V) :
+    (c.rotate v h).completeEdges X = c.completeEdges X := by
+  ext
+  simp [(c.rotate_edges v h).perm.mem_iff]
+
+@[simp]
 theorem completeEdges_append [DecidableEq V] (p : G.Walk u s) (q : G.Walk s v) (X : Set V) :
     (p.append q).completeEdges X = p.completeEdges X ∪ q.completeEdges X := by
   ext
@@ -151,6 +157,21 @@ theorem IsLeap.reverse (h : p.IsLeap a b) : p.reverse.IsLeap b a where
 @[simp]
 theorem isLeap_reverse_iff : p.reverse.IsLeap a b ↔ p.IsLeap b a :=
   ⟨fun h ↦ by simpa using h.reverse, IsLeap.reverse⟩
+
+/-- On a path, the neighbours of the first vertex of a leap are at positions `0`, `1` and
+`p.length`. -/
+theorem IsLeap.getVert_adj_left_iff (h : p.IsLeap a b) (hp : p.IsPath) {i : ℕ}
+    (hi : i ≤ p.length) : G.Adj (p.getVert i) a ↔ i = 0 ∨ i = 1 ∨ i = p.length := by
+  have := h.two_le_length
+  rw [h.adj_left _ (p.getVert_mem_support i), hp.getVert_eq_start_iff hi,
+    hp.getVert_eq_end_iff hi, snd, hp.getVert_injOn.eq_iff hi (by simp; omega)]
+
+/-- On a path, the neighbours of the second vertex of a leap are at positions `0`,
+`p.length - 1` and `p.length`. -/
+theorem IsLeap.getVert_adj_right_iff (h : p.IsLeap a b) (hp : p.IsPath) {i : ℕ}
+    (hi : i ≤ p.length) : G.Adj (p.getVert i) b ↔ i = 0 ∨ i = p.length - 1 ∨ i = p.length := by
+  rw [h.adj_right _ (p.getVert_mem_support i), hp.getVert_eq_start_iff hi,
+    hp.getVert_eq_end_iff hi, penultimate, hp.getVert_injOn.eq_iff hi (by simp)]
 
 /-- A leap on a path of length three gives an antipath of length three between
 the two internal vertices, with precisely the leap as interior (CRST 2.1). -/

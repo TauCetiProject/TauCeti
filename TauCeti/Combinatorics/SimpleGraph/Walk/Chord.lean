@@ -41,6 +41,8 @@ in the theory of chordal graphs.
   chordless.
 * `SimpleGraph.Walk.IsChordless.append_of_forall_mem_support`: two chordless walks with no edges
   between their private parts append to a chordless walk.
+* `SimpleGraph.Walk.IsChordless.adj_getVert_iff`: the vertices of a chordless cycle of length `n`
+  are adjacent exactly when their positions are adjacent in `cycleGraph n`.
 * `SimpleGraph.Walk.IsChordless.cycleGraph_isIndContained`: a chordless cycle of length `n` gives an
   induced copy of `cycleGraph n`.
 * `SimpleGraph.cycleGraph_isIndContained_iff` shows that for `n ≥ 3`, a graph contains an induced
@@ -171,15 +173,13 @@ theorem IsChordless.append_of_forall_mem_support {A B : Set V} {x y z : V} {P : 
       · exact absurd huw.symm (hAB w hw' u hu')
   · exact .inr (hQc.mem_edges hu hw huw)
 
-/-- **A chordless cycle is an induced cycle graph.** If `p` is a chordless cycle of length `n`,
-then listing its vertices in order embeds `cycleGraph n` into `G` as an induced subgraph. -/
-theorem IsChordless.cycleGraph_isIndContained {p : G.Walk u u} (hc : p.IsChordless)
-    (hp : p.IsCycle) : cycleGraph p.length ⊴ G := by
+/-- Two vertices of a chordless cycle of length `n` are adjacent exactly when their positions are
+adjacent in `cycleGraph n`. -/
+theorem IsChordless.adj_getVert_iff {p : G.Walk u u} (hc : p.IsChordless) (hp : p.IsCycle)
+    (i j : Fin p.length) :
+    G.Adj (p.getVert i) (p.getVert j) ↔ (cycleGraph p.length).Adj i j := by
   have hinj := hp.getVert_injOn'
   have hlen := hp.three_le_length
-  suffices h : ∀ i j : Fin p.length, G.Adj (p.getVert i) (p.getVert j) ↔ (cycleGraph _).Adj i j from
-    ⟨⟨⟨fun i : Fin p.length ↦ p.getVert i, fun i j h ↦ Fin.ext (hinj i.isLt j.isLt h)⟩, h _ _⟩⟩
-  intro i j
   have := i.isLt
   have := j.isLt
   have h0 : p.getVert 0 = p.getVert p.length := by simp
@@ -205,6 +205,13 @@ theorem IsChordless.cycleGraph_isIndContained {p : G.Walk u u} (hc : p.IsChordle
     · rw [h]; exact (p.adj_getVert_succ (by lia)).symm
     · simpa [hi, hj] using (p.adj_getVert_succ (i := j) (by lia)).symm
     · simpa [hi, hj] using p.adj_getVert_succ (i := i) (by lia)
+
+/-- **A chordless cycle is an induced cycle graph.** If `p` is a chordless cycle of length `n`,
+then listing its vertices in order embeds `cycleGraph n` into `G` as an induced subgraph. -/
+theorem IsChordless.cycleGraph_isIndContained {p : G.Walk u u} (hc : p.IsChordless)
+    (hp : p.IsCycle) : cycleGraph p.length ⊴ G :=
+  ⟨⟨⟨fun i : Fin p.length ↦ p.getVert i,
+    fun i j h ↦ Fin.ext (hp.getVert_injOn' i.isLt j.isLt h)⟩, hc.adj_getVert_iff hp _ _⟩⟩
 
 end Walk
 
