@@ -13,7 +13,6 @@ public import TauCeti.RepresentationTheory.HeckeAlgebra.FunctionAlgebra
 import Mathlib.SetTheory.Cardinal.ENNReal
 import TauCeti.Algebra.BigOperators.FiberCard
 import TauCeti.Algebra.BigOperators.Finset.Pairs.Perm
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
 import TauCeti.NumberTheory.HeckeRing.GLn.ConstantTerm.WeylInvariance
 import TauCeti.NumberTheory.HeckeRing.GLn.InfiniteResidueField
 import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
@@ -249,7 +248,7 @@ theorem pow_mul_finsum_apply_diagonal_comp_perm
   let e : R ≃+* v.valuationSubring := hv.equivInteger.trans hO.equivInteger.symm
   have := IsDiscreteValuationRing.RingEquivClass.isDiscreteValuationRing e
   have hGL : integralGL R K m = integralGL v.valuationSubring K m :=
-    hv.range_map_algebraMap_integer.symm.trans v.integralGL_integer_eq
+    (ValuationRing.integralGL_valuationSubring_eq R K).symm
   have hq : Nat.card (ResidueField R) = Nat.card (ResidueField v.valuationSubring) :=
     Nat.card_congr (ResidueField.mapEquiv e).toEquiv
   have he : algebraMap v.valuationSubring K (e ϖ') = ϖ := by

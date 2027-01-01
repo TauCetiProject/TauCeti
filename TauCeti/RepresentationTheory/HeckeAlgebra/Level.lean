@@ -37,7 +37,9 @@ the `K`-bi-invariant functions supported on finitely many double cosets
 Hecke function `f` (`Subgroup.IsHeckeFunction.comp_inv`), which gives an `A`-linear involution
 `f ↦ f^ι` of `𝓗(G, K; A)` (`Subgroup.HeckeFunctionAlgebra.compInv`). It sends the indicator of
 `K g K` to the indicator of `K g⁻¹ K`
-(`Subgroup.HeckeFunctionAlgebra.compInv_indicatorDoubleCoset`), and every Hecke function is the
+(`Subgroup.HeckeFunctionAlgebra.compInv_indicatorDoubleCoset`) and reverses products
+(`Subgroup.HeckeFunctionAlgebra.compInv_mul`), so a character `χ` of the algebra has a dual
+character `f ↦ χ (f^ι)` (`Subgroup.HeckeFunctionAlgebra.dualCharacter`). Every Hecke function is the
 finite sum of its values times the indicators of the double cosets
 (`Subgroup.HeckeFunctionAlgebra.eq_finsum_smul_indicatorDoubleCoset`).
 
@@ -171,6 +173,43 @@ theorem Subgroup.HeckeFunctionAlgebra.compInv_indicatorDoubleCoset (g : G) :
   ext x
   rw [compInv_apply, coe_indicatorDoubleCoset, coe_indicatorDoubleCoset]
   exact congrFun (DoubleCoset.indicator_doubleCoset_inv_map K K g id rfl rfl) x
+
+/-- The involution `f ↦ f^ι`, `f^ι x = f x⁻¹`, reverses products: `(f * f')^ι = f'^ι * f^ι`. -/
+@[simp]
+theorem Subgroup.HeckeFunctionAlgebra.compInv_mul (f f' : K.HeckeFunctionAlgebra A) :
+    compInv K A (f * f') = compInv K A f' * compInv K A f := by
+  ext x
+  -- Reindex the convolution at `x⁻¹` along the cosets `x⁻¹ • q`.
+  rw [compInv_apply, mul_apply, mul_apply,
+    ← finsum_comp_equiv (MulAction.toPerm x⁻¹ : Equiv.Perm (G ⧸ K))]
+  refine finsum_congr fun q ↦ ?_
+  induction q using QuotientGroup.induction_on with | H w => ?_
+  rw [MulAction.toPerm_apply, MulAction.Quotient.smul_mk, smul_eq_mul, apply_out, apply_out,
+    f'.isHeckeFunction.apply_out_inv_mul, (compInv K A f).isHeckeFunction.apply_out_inv_mul]
+  simp [mul_comm]
+
+/-- The involution `f ↦ f^ι`, `f^ι x = f x⁻¹`, fixes the unit, the indicator function of `K`. -/
+@[simp]
+theorem Subgroup.HeckeFunctionAlgebra.compInv_one : compInv K A 1 = 1 := by
+  rw [← indicatorDoubleCoset_one, compInv_indicatorDoubleCoset, inv_one]
+
+/-- **The dual character** `f ↦ χ (f^ι)`, `f^ι x = f x⁻¹`, of a character `χ` of the algebra of
+Hecke functions. -/
+def Subgroup.HeckeFunctionAlgebra.dualCharacter (χ : K.HeckeFunctionAlgebra A →ₐ[A] A) :
+    K.HeckeFunctionAlgebra A →ₐ[A] A :=
+  .ofLinearMap (χ.toLinearMap ∘ₗ (compInv K A).toLinearMap) (by simp) (by simp [mul_comm])
+
+@[simp]
+theorem Subgroup.HeckeFunctionAlgebra.dualCharacter_apply (χ : K.HeckeFunctionAlgebra A →ₐ[A] A)
+    (f : K.HeckeFunctionAlgebra A) : dualCharacter χ f = χ (compInv K A f) :=
+  (rfl)
+
+/-- Every character is the dual of its dual character. -/
+@[simp]
+theorem Subgroup.HeckeFunctionAlgebra.dualCharacter_dualCharacter
+    (χ : K.HeckeFunctionAlgebra A →ₐ[A] A) : dualCharacter (dualCharacter χ) = χ := by
+  ext f
+  simp
 
 /-- **A Hecke function is a combination of double-coset indicators**: the indicator of a double
 coset `d` has as coefficient the value on `d`. The sum is finite by

@@ -22,6 +22,7 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.FinTwo
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Valuation
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.IwasawaBruhat
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
 import TauCeti.LinearAlgebra.Matrix.HermiteNormalForm.Valuation.Pair
 
 /-!
@@ -53,6 +54,10 @@ Combining the symmetrizing right factor over a valuation pair
   `integralGL O F n` over a commutative ring is commutative.
 * `Valuation.integralGL_integer_eq`: the integral points over the ring of integers of a
   valuation are those over its valuation subring.
+* `ValuationRing.integralGL_valuationSubring_eq`,
+  `ValuationRing.exists_inverseTranspose_inv_mem_doubleCoset`: the integral points over a valuation
+  ring with fraction field `F` are those over a valuation subring of `F`, so
+  `inverseTranspose g⁻¹ ∈ integralGL R F n * g * integralGL R F n` holds over every valuation ring.
 * `Valuation.isMulCommutative_heckeAlgebraLevel_integralGL_integer`: the Hecke algebra of level
   `integralGL v.integer F n` over a commutative ring is commutative, for a valuation `v` of `F`.
 
@@ -216,6 +221,24 @@ theorem Valuation.integralGL_integer_eq {F Γ₀ : Type*} [Field F]
     [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation F Γ₀) :
     integralGL v.integer F n = integralGL v.valuationSubring F n :=
   (rfl)
+
+/-- The integral points over a valuation ring `R` with fraction field `F` are the integral points
+over the valuation subring of `F` of the valuation defined by `R`. -/
+theorem ValuationRing.integralGL_valuationSubring_eq (R F : Type*) [CommRing R] [IsDomain R]
+    [ValuationRing R] [Field F] [Algebra R F] [IsFractionRing R F] :
+    integralGL (ValuationRing.valuation R F).valuationSubring F n = integralGL R F n :=
+  (Valuation.integralGL_integer_eq _).symm.trans
+    (ValuationRing.integers R F).range_map_algebraMap_integer
+
+/-- **Gelfand's double-coset condition for `GL_n` over a valuation ring.** Let `R` be a valuation
+ring with fraction field `F`. For every `g ∈ GL n F`, the transpose `inverseTranspose g⁻¹` of `g`
+lies in the double coset of `g` for `integralGL R F n`. -/
+theorem ValuationRing.exists_inverseTranspose_inv_mem_doubleCoset (R : Type*) {F : Type*}
+    [CommRing R] [IsDomain R] [ValuationRing R] [Field F] [Algebra R F] [IsFractionRing R F]
+    (g : GL n F) :
+    ∃ a ∈ integralGL R F n, ∃ b ∈ integralGL R F n, inverseTranspose g⁻¹ = a * g * b := by
+  rw [← ValuationRing.integralGL_valuationSubring_eq R F]
+  exact ValuationSubring.exists_inverseTranspose_inv_mem_doubleCoset _ g
 
 /-- **The Hecke algebra of level `GL_n(𝒪)` is commutative**, for the ring of integers
 `𝒪 = v.integer` of a valuation `v` on a field `F`, such as `𝒪[F]`, when every double coset of
