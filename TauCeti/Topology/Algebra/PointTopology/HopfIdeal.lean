@@ -31,9 +31,9 @@ zero sets of the continuous evaluations at the elements of `I`.
   homomorphism from the closed subgroup to another affine group. Its kernel, inverse images and
   surjectivity do not depend on the topology, see
   `TauCeti/Algebra/AlgebraicGroup/HopfIdeal/Points/Map.lean`.
-  `TauCeti.PointTopology.isQuotientMap_quotientPointsMap` says that it is a quotient map if it is
-  surjective, for a `σ`-compact locally compact Hausdorff topological ring `A` and groups whose base
-  changes to `A` are of finite type.
+  `TauCeti.PointTopology.isOpenQuotientMap_quotientPointsMap` says that it is an open quotient map
+  if it is surjective, for a `σ`-compact locally compact Hausdorff topological ring `A` and groups
+  whose base changes to `A` are of finite type.
 * `coe_quotientPointsSubgroupContinuousMulEquiv_mapDomain_quotientConjugationEquiv`:
   under these identifications, the coordinate isomorphism between a closed subgroup and its
   conjugate by a rational point is conjugation on the points with values in any algebra.
@@ -218,22 +218,23 @@ variable {A}
 
 open scoped TensorProduct in
 omit [T1Space A] in
-/-- **Surjective homomorphisms on points are quotient maps**, for points in a `σ`-compact locally
-compact Hausdorff topological ring `A`, for instance a second countable one, of affine groups `P`
-and `M` whose base changes to `A` are of finite type, in particular if `P` and `M` are. Here `P(A)`
-is realised as a subgroup of `G(A)`; see `BialgHom.isOpenQuotientMap_mapDomain` for a homomorphism
-without an ambient group. -/
-theorem isQuotientMap_quotientPointsMap [IsTopologicalRing A] [T2Space A] [LocallyCompactSpace A]
-    [SigmaCompactSpace A] {H K : _root_.CommHopfAlgCat.{u} R} {I : HopfIdeal R H}
+/-- **Surjective homomorphisms on points are open quotient maps**, for points in a `σ`-compact
+locally compact Hausdorff topological ring `A`, for instance a second countable one, of affine
+groups `P` and `M` whose base changes to `A` are of finite type, in particular if `P` and `M` are.
+Here `P(A)` is realised as a subgroup of `G(A)`; see `BialgHom.isOpenQuotientMap_mapDomain` for a
+homomorphism without an ambient group. -/
+theorem isOpenQuotientMap_quotientPointsMap [IsTopologicalRing A] [T2Space A]
+    [LocallyCompactSpace A] [SigmaCompactSpace A] {H K : _root_.CommHopfAlgCat.{u} R}
+    {I : HopfIdeal R H}
     [Algebra.FiniteType A (A ⊗[R] CommHopfAlgCat.quotient H I)] [Algebra.FiniteType A (A ⊗[R] K)]
     (p : K ⟶ CommHopfAlgCat.quotient H I) (hp : Function.Surjective (quotientPointsMap A p)) :
-    Topology.IsQuotientMap (quotientPointsMap A p) := by
+    IsOpenQuotientMap (quotientPointsMap A p) := by
   have h : ⇑(quotientPointsMap A p) = BialgHom.mapDomain (A := A) p.hom ∘
       (quotientPointsSubgroupContinuousMulEquiv A H I).symm := funext fun g ↦ by
     rw [coe_quotientPointsMap, quotientPointsMap_apply, Function.comp_apply,
       quotientPointsSubgroupContinuousMulEquiv_symm_apply]
   rw [h] at hp ⊢
-  exact (p.hom.isOpenQuotientMap_mapDomain hp.of_comp).isQuotientMap.comp
-    (quotientPointsSubgroupContinuousMulEquiv A H I).symm.toHomeomorph.isQuotientMap
+  exact (p.hom.isOpenQuotientMap_mapDomain hp.of_comp).comp
+    (quotientPointsSubgroupContinuousMulEquiv A H I).symm.toHomeomorph.isOpenQuotientMap
 
 end TauCeti.PointTopology

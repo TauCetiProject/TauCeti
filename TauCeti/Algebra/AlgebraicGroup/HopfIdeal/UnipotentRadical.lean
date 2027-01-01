@@ -48,6 +48,8 @@ unipotent radical of a Borel subgroup enters the definition of horospherical sub
 * `TauCeti.HopfIdeal.unipotentRadical_conjugate`: `R_u(gBg⁻¹) = g R_u(B) g⁻¹`.
 * `TauCeti.HopfIdeal.unipotentRadical_baseChangeHopfIdeal_le`: `R_u(B)_K ⊆ R_u(B_K)` for a field
   extension `K`.
+* `TauCeti.HopfIdeal.quotientPointsSubgroup_le_stabilizer_unipotentRadical`: conjugation by a
+  rational point of `B` preserves the closed subgroup `R_u(B)`.
 * `TauCeti.HopfIdeal.quotientPointsSubgroup_le_normalizer_unipotentRadicalPoints`,
   `TauCeti.HopfIdeal.normal_unipotentRadicalPoints_subgroupOf` and
   `TauCeti.HopfIdeal.unipotentRadicalPoints_conjugate`: the rational points of `R_u(B)` are normal
@@ -284,12 +286,21 @@ theorem unipotentRadicalPoints_le (B : HopfIdeal k G) :
       CommHopfAlgCat.quotientPointsSubgroup G.obj B (CommAlgCat.of k k) :=
   CommHopfAlgCat.quotientPointsSubgroup_le_of_le G.obj B.le_unipotentRadical _
 
+/-- The rational points of `B` normalize the closed subgroup `R_u(B)`: they lie in the stabilizer of
+its Hopf ideal for the conjugation action. -/
+theorem quotientPointsSubgroup_le_stabilizer_unipotentRadical (B : HopfIdeal k G) :
+    CommHopfAlgCat.quotientPointsSubgroup G.obj B (CommAlgCat.of k k) ≤
+      MulAction.stabilizer (WithConv (G →ₐ[k] k)) B.unipotentRadical := fun g hg ↦ by
+  rw [mem_stabilizer_iff_conjugate_eq_self, ← unipotentRadical_conjugate,
+    conjugate_eq_self_of_mem_quotientPointsSubgroup B hg]
+
 /-- The rational points of `B` normalize those of `R_u(B)`. -/
 theorem quotientPointsSubgroup_le_normalizer_unipotentRadicalPoints (B : HopfIdeal k G) :
     CommHopfAlgCat.quotientPointsSubgroup G.obj B (CommAlgCat.of k k) ≤
-      Subgroup.normalizer (B.unipotentRadicalPoints : Set (WithConv (G →ₐ[k] k))) := by
-  refine fun g hg ↦ mem_normalizer_quotientPointsSubgroup_of_conjugate_eq_self _ g ?_
-  rw [← unipotentRadical_conjugate, conjugate_eq_self_of_mem_quotientPointsSubgroup B hg]
+      Subgroup.normalizer (B.unipotentRadicalPoints : Set (WithConv (G →ₐ[k] k))) :=
+  fun g hg ↦ mem_normalizer_quotientPointsSubgroup_of_conjugate_eq_self _ g <|
+    mem_stabilizer_iff_conjugate_eq_self.mp
+      (B.quotientPointsSubgroup_le_stabilizer_unipotentRadical hg)
 
 /-- The rational points of `R_u(B)` form a normal subgroup of the rational points of `B`. -/
 instance normal_unipotentRadicalPoints_subgroupOf (B : HopfIdeal k G) :

@@ -59,7 +59,7 @@ Levi quotients always exist (`TauCeti.FiniteTypeCommHopfAlgCat.exists_isLeviQuot
 `G(F) ⧸ P(F)` is compact
 (`TauCeti.HopfIdeal.IsParabolic.compactSpace_quotient_of_isNonarchimedeanLocalField`).
 Suppose that `X` is irreducible and that `P(F) → M(F)` is surjective. Then `P(F) → M(F)` is a
-quotient map (`TauCeti.PointTopology.isQuotientMap_quotientPointsMap`), and `X` embeds into the
+quotient map (`TauCeti.PointTopology.isOpenQuotientMap_quotientPointsMap`), and `X` embeds into the
 parabolic induction of some irreducible `σ`
 (`TauCeti.SmoothRep.exists_injective_hom_twistedParabolicInd`), which is cuspidal by the above. This
 is the theorem. The surjectivity holds in characteristic zero
@@ -277,21 +277,21 @@ theorem isCuspidal_of_hom_twistedParabolicInd_ne_zero
   exact congr($(resFunctor_obj_obj_ρ_apply (PointTopology.quotientPointsMap F p) σ g) (π x))
 
 /-- **Maps into normalized parabolically induced representations have cuspidal inducing data.** Let
-`F` be a nonarchimedean local field of residue characteristic `ℓ`, let `X` be a smooth
+`F` be a nonarchimedean local field with residue field of order `q`, let `X` be a smooth
 representation of `G(F)`, let `P` be a parabolic subgroup such that the Jacquet module of `X` is
 zero for all parabolic subgroups strictly contained in `P`, for instance a minimal one with nonzero
 Jacquet module, and let `P → M` be a quotient homomorphism with smooth kernel, for instance a Levi
 quotient. If `σ` is an irreducible smooth representation of `M(F)` with a nonzero map from `X` to
 the normalized parabolic induction of `σ`, then `σ` is cuspidal. The normalization uses a unit `r`
-of the coefficient ring. If `r` is a square root of `ℓ`, the twist is `δ_P^{1/2}`. If `X` is
+of the coefficient ring. If `r` is a square root of `q`, the twist is `δ_P^{1/2}`. If `X` is
 irreducible, the map is an embedding. -/
 theorem isCuspidal_of_hom_normalizedParabolicInd_ne_zero [ValuativeRel F]
-    [IsNonarchimedeanLocalField F] (ℓ : ℕ) [CharP 𝓀[F] ℓ] (r : Aˣ)
+    [IsNonarchimedeanLocalField F] (r : Aˣ)
     {σ : SmoothRep.{max u w} A (WithConv (M →ₐ[F] F))} [IsSimpleOrder (Subrepresentation σ.obj.ρ)]
     {f : X ⟶ (normalizedParabolicInd.{a, u, u, w} A (PointTopology.quotientPointsMap F p)
       I.quotientPointsSubgroup_le_normalizer_unipotentRadicalPoints
-      (CharP.char_is_prime 𝓀[F] ℓ).one_lt
-      (I.exists_conjModulus_unipotentRadicalPoints_apply_eq_zpow ℓ) r).obj σ}
+      (one_lt_natCard_residueField (K := F) (R := ℕ))
+      (fun g ↦ ⟨_, I.conjModulus_unipotentRadicalPoints_eq_zpow g⟩) r).obj σ}
     (hf : f ≠ 0) : IsCuspidal σ.obj.ρ :=
   isCuspidal_of_hom_twistedParabolicInd_ne_zero.{a, u, w} hI hX hp hN _
     (fun K _ _ _ hg ↦ MonoidHom.apply_eq_one_of_coe_mem_unipotentRadicalPoints
@@ -323,8 +323,9 @@ theorem exists_isCuspidal_injective_hom_twistedParabolicInd [ValuativeRel F]
   have := hI.compactSpace_quotient_of_isNonarchimedeanLocalField
   let P : Subgroup (WithConv (G →ₐ[F] F)) := CommHopfAlgCat.quotientPointsSubgroup G.obj I (.of F F)
   let φ : P →ₜ* WithConv (M →ₐ[F] F) := PointTopology.quotientPointsMap F p
-  have hφ : Topology.IsQuotientMap φ := PointTopology.isQuotientMap_quotientPointsMap p <| by
-    rwa [PointTopology.coe_quotientPointsMap]
+  have hφ : Topology.IsQuotientMap φ :=
+    (PointTopology.isOpenQuotientMap_quotientPointsMap p <| by
+      rwa [PointTopology.coe_quotientPointsMap]).isQuotientMap
   -- The kernel of `φ` is `R_u(P)(F)`, so the Jacquet module for this kernel is not zero.
   have hker (g) : φ g = 1 ↔ g.val ∈ I.unipotentRadicalPoints := by
     rw [PointTopology.coe_quotientPointsMap, ← MonoidHom.mem_ker, hL.ker_quotientPointsMap,
@@ -349,24 +350,24 @@ theorem exists_isCuspidal_injective_hom_twistedParabolicInd [ValuativeRel F]
 
 omit hI hX hp hN in
 /-- **Jacquet's subrepresentation theorem** in characteristic zero. Let `F` be a nonarchimedean
-local field of characteristic zero and residue characteristic `ℓ`, and let `G` be an affine group of
-finite type over `F` with trivial unipotent radical, for instance a reductive group. Every
+local field of characteristic zero with residue field of order `q`, and let `G` be an affine group
+of finite type over `F` with trivial unipotent radical, for instance a reductive group. Every
 irreducible smooth representation `X` of `G(F)` embeds into the normalized parabolic induction of an
 irreducible cuspidal representation `σ` of `M(F)`, for a parabolic subgroup `P` of `G` with Levi
 quotient `P → M`. The normalization uses a unit `r` of the coefficient ring. If `r` is a square root
-of `ℓ`, the twist is `δ_P^{1/2}`. -/
+of `q`, the twist is `δ_P^{1/2}`. -/
 theorem exists_isCuspidal_injective_hom_normalizedParabolicInd [ValuativeRel F]
     [IsNonarchimedeanLocalField F] [CharZero F]
     (hG : FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal G = HopfIdeal.augmentation F G)
-    (ℓ : ℕ) [CharP 𝓀[F] ℓ] (r : Aˣ) (X : SmoothRep.{max u w} A (WithConv (G →ₐ[F] F)))
+    (r : Aˣ) (X : SmoothRep.{max u w} A (WithConv (G →ₐ[F] F)))
     [IsSimpleOrder (Subrepresentation X.obj.ρ)] :
     ∃ (I : HopfIdeal F G) (M : FiniteTypeCommHopfAlgCat.{u, u} F)
       (p : M.obj ⟶ CommHopfAlgCat.quotient G.obj I)
       (σ : SmoothRep.{max u w} A (WithConv (M →ₐ[F] F)))
       (f : X ⟶ (normalizedParabolicInd.{a, u, u, w} A (PointTopology.quotientPointsMap F p)
         I.quotientPointsSubgroup_le_normalizer_unipotentRadicalPoints
-        (CharP.char_is_prime 𝓀[F] ℓ).one_lt
-        (I.exists_conjModulus_unipotentRadicalPoints_apply_eq_zpow ℓ) r).obj σ),
+        (one_lt_natCard_residueField (K := F) (R := ℕ))
+        (fun g ↦ ⟨_, I.conjModulus_unipotentRadicalPoints_eq_zpow g⟩) r).obj σ),
       I.IsParabolic F G.obj ∧
         FiniteTypeCommHopfAlgCat.IsLeviQuotient (P := FiniteTypeCommHopfAlgCat.quotient G I) p ∧
         IsSimpleOrder (Subrepresentation σ.obj.ρ) ∧ IsCuspidal σ.obj.ρ ∧
@@ -382,8 +383,8 @@ theorem exists_isCuspidal_injective_hom_normalizedParabolicInd [ValuativeRel F]
   obtain ⟨σ, f, h⟩ := exists_isCuspidal_injective_hom_twistedParabolicInd.{a, u, w} hI hX hL
     (hL.quotientPointsMap_surjective F) (Subgroup.isSmoothCharacter_modulusChar
       I.quotientPointsSubgroup_le_normalizer_unipotentRadicalPoints
-      (CharP.char_is_prime 𝓀[F] ℓ).one_lt
-      (I.exists_conjModulus_unipotentRadicalPoints_apply_eq_zpow ℓ) r)
+      (one_lt_natCard_residueField (K := F) (R := ℕ))
+      (fun g ↦ ⟨_, I.conjModulus_unipotentRadicalPoints_eq_zpow g⟩) r)
     (fun K _ _ _ hg ↦ MonoidHom.apply_eq_one_of_coe_mem_unipotentRadicalPoints
       (PointTopology.isClosed_quotientPointsSubgroup F G.obj I) _
       (fun _ hK _ hg ↦ Subgroup.modulusChar_apply_eq_one_of_isCompact _ _ _ r hK hg) K hg)

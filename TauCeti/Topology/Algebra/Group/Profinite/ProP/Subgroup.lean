@@ -8,9 +8,7 @@ module
 public import TauCeti.Topology.Algebra.Group.Profinite.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Basic
 public import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Basic
-import Mathlib.Topology.Separation.Connected
 import TauCeti.Topology.Algebra.Group.ClosedSubgroup
-import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
 /-!
 # Subgroups of pro-p groups
@@ -32,7 +30,7 @@ algebraically and then promoted to a profinite subgroup.
 
 * `Subgroup.isProP_iff_isPGroup_map_mk'`: a subgroup is pro-`p` exactly when all its images
   in the ambient finite continuous quotients are `p`-groups.
-* `IsProP.subgroup`, `IsProP.mono`: in a profinite group, the pro-`p` property passes to subgroups.
+* `IsProP.subgroup`, `IsProP.mono`: the pro-`p` property passes to subgroups.
 * `IsProP.comap_of_continuousMulEquiv`: the preimage of a pro-`p` subgroup under a homomorphism
   that is a topological group isomorphism onto a subgroup is pro-`p`.
 * `IsProP.topologicalAbelianization`: the topological abelianization of a subgroup of a pro-`p`
@@ -41,11 +39,6 @@ algebraically and then promoted to a profinite subgroup.
   of a pro-`p` subgroup is pro-`p`, and the converse holds as well.
 * `IsProP.tendsto_pow_pow_of_mem`: if `g` belongs to a compact, totally disconnected
   pro-`p` subgroup, the powers `g ^ (p ^ n)` converge to the identity.
-* `IsProP.of_isInducing`: a topological group with the topology induced by a homomorphism to a
-  topological group is pro-`p` if the image lies in a compact, totally disconnected pro-`p`
-  subgroup.
-* `IsProP.exists_index_eq_pow`: in a pro-`p` group the index of an open subgroup of finite index is
-  a power of `p`.
 
 ## References
 
@@ -137,29 +130,5 @@ theorem IsProP.tendsto_pow_pow_of_mem {H : Subgroup G} {g : G}
   have hlim := hH.tendsto_pow_pow ⟨g, hg⟩
   simpa only [Function.comp_def, Subgroup.coe_pow, Subgroup.coe_one] using
     (continuous_subtypeVal.tendsto (1 : H)).comp hlim
-
-omit [CompactSpace G] [TotallyDisconnectedSpace G] in
-/-- Let `P` be a compact, totally disconnected pro-`p` subgroup of a topological group `G`. A
-topological group that carries the topology induced by a homomorphism to `G` with image in `P` is
-pro-`p`. -/
-theorem IsProP.of_isInducing {P : Subgroup G} (hP : IsProP p P) (hc : IsCompact (P : Set G))
-    [TotallyDisconnectedSpace P] {H : Type*} [Group H] [TopologicalSpace H] {f : H →* G}
-    (hf : Topology.IsInducing f) (hfP : f.range ≤ P) : IsProP p H := by
-  refine isProP_of_tendsto_pow_pow fun x ↦ hf.tendsto_nhds_iff.mpr ?_
-  simpa only [Function.comp_def, map_pow, map_one] using
-    hP.tendsto_pow_pow_of_mem hc (hfP ⟨x, rfl⟩)
-
-/-- In a pro-`p` group with separately continuous multiplication, for instance a topological group,
-the index of an open subgroup of finite index is a power of `p`. If the group is compact, every open
-subgroup has finite index (`OpenSubgroup.finiteIndex_toSubgroup`). -/
-theorem IsProP.exists_index_eq_pow {G : Type*} [Group G] [TopologicalSpace G]
-    [SeparatelyContinuousMul G] [Fact p.Prime] (hG : IsProP p G) (U : OpenSubgroup G)
-    [U.toSubgroup.FiniteIndex] : ∃ n : ℕ, U.toSubgroup.index = p ^ n := by
-  obtain ⟨V, hVU, _⟩ := U.exists_openNormalSubgroup_le
-  -- The index of `U` is that of its image in the finite `p`-group `G ⧸ V`.
-  obtain ⟨n, hn⟩ := (isProP_iff.mp hG V).index (U.toSubgroup.map (QuotientGroup.mk' V.toSubgroup))
-  rw [Subgroup.index_map_eq _ (QuotientGroup.mk'_surjective _)
-    (by rwa [QuotientGroup.ker_mk'])] at hn
-  exact ⟨n, hn⟩
 
 end TauCeti
