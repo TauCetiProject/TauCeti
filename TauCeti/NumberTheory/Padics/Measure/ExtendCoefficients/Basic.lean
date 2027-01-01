@@ -177,6 +177,22 @@ private theorem locallyConstantIntegral_apply (φ : LocallyConstant X K) {A : Ty
     locallyConstantIntegral j μ φ = cylinderSum j μ q g :=
   locallyConstantSum_eq j μ φ q g h
 
+private theorem apply_locallyConstant_eq_of_finiteProjection (ν : D(X, K))
+    (f : LocallyConstant X O)
+    (hproj : finiteProjection f.discreteQuotient.projContinuousMap ν =
+      (finiteProjection f.discreteQuotient.projContinuousMap μ).mapRange j (map_zero j)) :
+    ν (f.map j) = j (μ f) := by
+  let q := f.discreteQuotient.projContinuousMap
+  have hf : (f : C(X, O)) = (equivFnOfDiscrete.symm f.lift).comp q := by
+    ext x
+    simp [q]
+  have hjf : (f.map j : C(X, K)) =
+      (equivFnOfDiscrete.symm (j ∘ f.lift)).comp q := by
+    ext x
+    simp [q]
+  rw [hjf, hf, apply_comp_eq_sum_finiteProjection, apply_comp_eq_sum_finiteProjection, hproj]
+  simp [q]
+
 variable [IsUltrametricDist K] {B : ℝ}
 
 /-- The ultrametric bound on a locally constant function. -/
@@ -302,20 +318,9 @@ without assuming that the coefficient homomorphism is continuous. -/
 @[simp↓]
 theorem extendCoefficients_apply_locallyConstant
     (f : LocallyConstant X O) :
-    extendCoefficients j hj μ (f.map j) = j (μ f) := by
-  classical
-  let q := f.discreteQuotient.projContinuousMap
-  let := Fintype.ofFinite f.discreteQuotient
-  have hf : (f : C(X, O)) = (equivFnOfDiscrete.symm f.lift).comp q := by
-    ext x
-    simp [q]
-  have hjf : (f.map j : C(X, K)) =
-      (equivFnOfDiscrete.symm (j ∘ f.lift)).comp q := by
-    ext x
-    simp [q]
-  rw [hjf, extendCoefficients_apply_comp_eq_sum, hf,
-    apply_comp_eq_sum_finiteProjection, map_sum]
-  simp
+    extendCoefficients j hj μ (f.map j) = j (μ f) :=
+  apply_locallyConstant_eq_of_finiteProjection j μ _ f
+    (finiteProjection_extendCoefficients j μ hj _)
 
 /-- Extension of coefficients is semilinear along `j`. -/
 @[simp]
@@ -369,18 +374,15 @@ theorem map_extendCoefficients_apply {L : Type*} [NormedCommRing L] [CompleteSpa
     (hkc.comp (map_continuous (extendCoefficients j hj μ)))
     ((map_continuous (extendCoefficients (k.comp j) hkj μ)).comp (continuous_postcomp _))
     (funext fun φ ↦ ?_)) f
-  classical
-  let q := φ.discreteQuotient.projContinuousMap
-  let := Fintype.ofFinite φ.discreteQuotient
-  have hφ : (φ : C(X, K)) = (equivFnOfDiscrete.symm φ.lift).comp q := by
+  have hkφ : (⟨k, hkc⟩ : C(K, L)).comp φ = (φ.map k : C(X, L)) := by
     ext x
-    simp [q]
-  have hkφ : (⟨k, hkc⟩ : C(K, L)).comp φ = (equivFnOfDiscrete.symm (k ∘ φ.lift)).comp q := by
-    ext x
-    simp [q]
-  simp only [Function.comp_apply]
-  rw [hkφ, hφ, extendCoefficients_apply_comp_eq_sum, extendCoefficients_apply_comp_eq_sum]
-  simp only [map_sum, map_mul, Function.comp_apply, RingHom.comp_apply]
+    simp
+  simp only [Function.comp_apply, hkφ]
+  symm
+  apply apply_locallyConstant_eq_of_finiteProjection
+  rw [finiteProjection_extendCoefficients, finiteProjection_extendCoefficients]
+  ext a
+  simp
 
 /-- A `K`-valued measure taking the value `j (μ f)` on every test function `j ∘ f` is the extension
 of coefficients of `μ`. -/
