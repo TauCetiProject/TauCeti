@@ -9,6 +9,7 @@ public import TauCeti.InformationTheory.Coding.Binary.Generators
 public import TauCeti.InformationTheory.Coding.Binary.TypeII
 public import TauCeti.InformationTheory.Coding.Weight.Enumerator
 
+import TauCeti.Data.Matrix.ColumnRowPartitioned
 import TauCeti.Data.ZMod.Two
 import TauCeti.InformationTheory.Coding.MinimumDistance.Operations
 import Mathlib.Tactic.FinCases
@@ -95,11 +96,8 @@ theorem generator_addNat (i j : Fin 12) : generator i (j.addNat 12) = block i j 
 @[simp]
 theorem vecMul_generator (a : Fin 12 → ZMod 2) :
     a ᵥ* generator = Fin.append a (a ᵥ* block) := by
-  ext j
-  refine Fin.addCases (m := 12) (n := 12) (fun i ↦ ?_) (fun i ↦ ?_) j
-  · simp [Matrix.vecMul, dotProduct]
-  · rw [Fin.append_right]
-    simp only [Matrix.vecMul, dotProduct, Fin.natAdd_eq_addNat, generator_addNat]
+  rw [generator_def]
+  exact (vecMul_of_append a 1 block).trans (by rw [vecMul_one])
 
 /-- Membership in the extended Golay code is systematic encoding of a message. -/
 @[simp]
