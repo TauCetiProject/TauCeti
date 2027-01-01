@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Algebra.Pi
 public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.TensorProduct.Maps
 import Mathlib.RingTheory.TensorProduct.Finite
+import TauCeti.RingTheory.IsTensorProduct.Pushout
 import TauCeti.RingTheory.TensorProduct.Compatible
 import TauCeti.RingTheory.TensorProduct.Pi
 
@@ -34,6 +35,8 @@ of the two different actions needs the homomorphisms as arguments.
 * `AlgHom.Pushout.hom_ext`: a homomorphism from the pushout is determined by its two restrictions.
 * `AlgHom.Pushout.finite_inl`, `AlgHom.Pushout.finite_inr`: the first (second) map to the pushout
   is finite if the second (first) homomorphism is.
+* `AlgHom.Pushout.inl_surjective`, `AlgHom.Pushout.inr_surjective`: the first (second) map to the
+  pushout is surjective if the second (first) homomorphism is.
 -/
 
 public section
@@ -137,17 +140,23 @@ theorem finite_inr (hf : f.Finite) : (inr f g).Finite := by
   let := f.toRingHom.toAlgebra
   let := g.toRingHom.toAlgebra
   have : Module.Finite B A₁ := hf
-  -- `inr f g` is the algebra map of the base change `A₂ ⊗[B] A₁` of `A₁` to `A₂`, followed by
-  -- swapping the two factors.
-  have h (x : A₂) :
-      inr f g x = Algebra.TensorProduct.comm B A₂ A₁ (algebraMap A₂ (A₂ ⊗[B] A₁) x) := by
-    rw [inr_apply, Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self_apply,
-      Algebra.TensorProduct.comm_tmul]
-  have hcomp : (inr f g).toRingHom = (Algebra.TensorProduct.comm B A₂ A₁).toRingHom.comp
-      (algebraMap A₂ (A₂ ⊗[B] A₁)) := RingHom.ext h
-  rw [AlgHom.Finite, hcomp]
-  exact (Algebra.TensorProduct.comm B A₂ A₁).toRingEquiv.finite.comp
-    (RingHom.finite_algebraMap.mpr inferInstance)
+  -- `inr f g` is the algebra map of `A₁ ⊗[B] A₂` as an `A₂`-algebra, the base change of `A₁`.
+  let : Algebra A₂ (A₁ ⊗[B] A₂) := Algebra.TensorProduct.rightAlgebra
+  exact RingHom.finite_algebraMap.mpr (Module.Finite.of_isPushout B A₁ A₂ (A₁ ⊗[B] A₂))
+
+/-- **Surjectivity is stable under pushout.** If `g : B → A₂` is surjective, then so is the first
+map `A₁ → A₁ ⊗[B] A₂` to the pushout. -/
+theorem inl_surjective (hg : Function.Surjective g) : Function.Surjective (inl f g) := by
+  let := f.toRingHom.toAlgebra
+  let := g.toRingHom.toAlgebra
+  exact Algebra.TensorProduct.includeLeft_surjective (R := B) (T := A₂) B A₁ hg
+
+/-- **Surjectivity is stable under pushout.** If `f : B → A₁` is surjective, then so is the
+second map `A₂ → A₁ ⊗[B] A₂` to the pushout. -/
+theorem inr_surjective (hf : Function.Surjective f) : Function.Surjective (inr f g) := by
+  let := f.toRingHom.toAlgebra
+  let := g.toRingHom.toAlgebra
+  exact Algebra.TensorProduct.includeRight_surjective A₂ hf
 
 /-- The homomorphism from the pushout that a pair of homomorphisms defines, if they agree on `B`. -/
 def lift (u : A₁ →ₐ[k] R) (v : A₂ →ₐ[k] R) (h : u.comp f = v.comp g) : Pushout f g →ₐ[k] R :=
