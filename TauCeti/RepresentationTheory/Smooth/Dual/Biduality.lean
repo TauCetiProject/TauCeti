@@ -130,11 +130,11 @@ theorem smoothDualEval_invariantsMap_bijective_iff :
 
 end Invariants
 
-/-- The smooth dual of a smooth representation on a projective module separates points if
-compact open subgroups of invertible pro-order form a neighbourhood basis of the identity. -/
-theorem smoothDualEval_injective [Module.Projective A V] (hG : TauCeti.HasCofinalUnitProOrder A G) :
+/-- The smooth dual of a smooth representation on a projective module separates points if there is a
+compact open subgroup of invertible pro-order. -/
+theorem smoothDualEval_injective [Module.Projective A V] {U₀ : OpenSubgroup G}
+    (hU₀ : IsCompact (U₀ : Set G)) (hA : TauCeti.HasUnitProOrder A U₀) :
     Function.Injective ρ.smoothDualEval := by
-  obtain ⟨U₀, hU₀, hA, -⟩ := hG.exists_le ⊤
   refine (injective_iff_map_eq_zero ρ.smoothDualEval).2 fun v hv ↦ ?_
   by_contra hv0
   obtain ⟨l, hl⟩ := ρ.exists_smoothDual_apply_ne_zero hU₀ hA hv0
@@ -250,8 +250,9 @@ theorem isAdmissible_smoothDual_iff [Module.Projective A V]
     IsAdmissible (V := ρ.dual.smoothVectors.toSubmodule) ρ.smoothDual ↔ IsAdmissible ρ := by
   refine ⟨fun _ ↦ ?_, fun _ ↦ .smoothDual hG⟩
   have := IsAdmissible.smoothDual (V := ρ.dual.smoothVectors.toSubmodule) (ρ := ρ.smoothDual) hG
+  obtain ⟨U₀, hU₀, hA, -⟩ := hG.exists_le ⊤
   exact .of_injective (W := ρ.smoothDual.dual.smoothVectors.toSubmodule)
-    (σ := ρ.smoothDual.smoothDual) ρ.smoothDualEval (ρ.smoothDualEval_injective hG)
+    (σ := ρ.smoothDual.smoothDual) ρ.smoothDualEval (ρ.smoothDualEval_injective hU₀ hA)
 
 end Admissible
 

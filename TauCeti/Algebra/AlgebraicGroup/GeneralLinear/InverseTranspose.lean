@@ -225,23 +225,11 @@ theorem toConv_comp_inverseTransposeCoordinateIso_eq_self_iff (A : Type v)
 @[simp]
 theorem mapGroupLike_inverseTransposeCoordinateIso_determinantGroupLike :
     (inverseTransposeCoordinateIso R n).hom.hom.mapGroupLike (determinantGroupLike R n) =
-      (determinantGroupLike R n)⁻¹ := by
-  -- A group-like element is its own value at the universal point.
-  let x : WithConv (coordinateHopfAlgebra R n →ₐ[R] coordinateHopfAlgebra R n) :=
-    toConv (AlgHom.id R _)
-  have hx : (inverseTransposeCoordinateIso R n).hom.hom.mapDomain x =
-      toConv (x.ofConv.comp ((inverseTransposeCoordinateIso R n).hom.hom :
-        coordinateHopfAlgebra R n →ₐ[R] coordinateHopfAlgebra R n)) := by
-    simp
-  have h : ((inverseTransposeCoordinateIso R n).hom.hom.mapGroupLike
-      (determinantGroupLike R n)).characterValue _ x =
-        (determinantGroupLike R n)⁻¹.characterValue _ x := by
-    rw [← GroupLike.characterValue_mapDomain, hx, characterValue_determinantGroupLike,
-      pointsMulEquiv_toConv_comp_inverseTransposeCoordinateIso,
-      Matrix.GeneralLinearGroup.det_inverseTranspose, GroupLike.characterValue_inv,
-      characterValue_determinantGroupLike]
-  exact GroupLike.val_injective <| by
-    simpa only [GroupLike.val_characterValue, x, ofConv_toConv, AlgHom.id_apply] using
-      congrArg Units.val h
+      (determinantGroupLike R n)⁻¹ :=
+  GroupLike.val_injective <| by
+    have h := map_genericMatrix_comp_inverseTransposeCoordinateIso (R := R) (n := n) (.id R _)
+    rw [AlgHom.id_comp, AlgHom.coe_id, Matrix.map_id, BialgHom.coe_toAlgHom] at h
+    rw [val_mapGroupLike_determinantGroupLike, h, Matrix.det_transpose, Matrix.det_nonsing_inv,
+      ringInverse_det_genericMatrix, GroupLike.val_inv]
 
 end TauCeti.GeneralLinear

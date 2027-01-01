@@ -170,7 +170,8 @@ theorem smoothDualCoannihilator_top {A G V : Type*} [CommRing A] [Group G] [Topo
     [SeparatelyContinuousMul G] [AddCommGroup V] [Module A V] [Module.Projective A V]
     {ρ : Representation A G V} [IsSmooth ρ] (hG : TauCeti.HasCofinalUnitProOrder A G) :
     (⊤ : Subrepresentation ρ.smoothDual).smoothDualCoannihilator = ⊥ := by
-  refine eq_bot_iff.2 fun v hv ↦ mem_bot.2 <| ρ.smoothDualEval_injective hG ?_
+  obtain ⟨U₀, hU₀, hA, -⟩ := hG.exists_le ⊤
+  refine eq_bot_iff.2 fun v hv ↦ mem_bot.2 <| ρ.smoothDualEval_injective hU₀ hA ?_
   exact Subtype.ext <| LinearMap.ext fun l ↦ by
     simpa using mem_smoothDualCoannihilator.1 hv l mem_top
 
@@ -188,7 +189,8 @@ theorem smoothDualAnnihilator_smoothDualCoannihilator_eq [IsSmooth ρ]
   refine le_antisymm (fun v hv ↦ ?_)
     (le_smoothDualCoannihilator_iff_le_smoothDualAnnihilator.2 le_rfl)
   rw [← mem_toSubmodule, ← Submodule.Quotient.mk_eq_zero]
-  refine S.quotient.smoothDualEval_injective hG (Subtype.ext (LinearMap.ext fun l ↦ ?_))
+  obtain ⟨U₀, hU₀, hA, -⟩ := hG.exists_le ⊤
+  refine S.quotient.smoothDualEval_injective hU₀ hA (Subtype.ext (LinearMap.ext fun l ↦ ?_))
   have h := mem_smoothDualCoannihilator.1 hv (S.mkQ.smoothDualMap l)
     (mem_smoothDualAnnihilator.2 fun w hw ↦ by
       simp [(Submodule.Quotient.mk_eq_zero S.toSubmodule).2 hw])

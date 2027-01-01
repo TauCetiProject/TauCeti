@@ -38,7 +38,8 @@ Hecke function `f` (`Subgroup.IsHeckeFunction.comp_inv`), which gives an `A`-lin
 `f ↦ f^ι` of `𝓗(G, K; A)` (`Subgroup.HeckeFunctionAlgebra.compInv`). It sends the indicator of
 `K g K` to the indicator of `K g⁻¹ K`
 (`Subgroup.HeckeFunctionAlgebra.compInv_indicatorDoubleCoset`) and reverses products
-(`Subgroup.HeckeFunctionAlgebra.compInv_mul`), and every Hecke function is the
+(`Subgroup.HeckeFunctionAlgebra.compInv_mul`), so a character `χ` of the algebra has a dual
+character `f ↦ χ (f^ι)` (`Subgroup.HeckeFunctionAlgebra.dualCharacter`). Every Hecke function is the
 finite sum of its values times the indicators of the double cosets
 (`Subgroup.HeckeFunctionAlgebra.eq_finsum_smul_indicatorDoubleCoset`).
 
@@ -191,6 +192,24 @@ theorem Subgroup.HeckeFunctionAlgebra.compInv_mul (f f' : K.HeckeFunctionAlgebra
 @[simp]
 theorem Subgroup.HeckeFunctionAlgebra.compInv_one : compInv K A 1 = 1 := by
   rw [← indicatorDoubleCoset_one, compInv_indicatorDoubleCoset, inv_one]
+
+/-- **The dual character** `f ↦ χ (f^ι)`, `f^ι x = f x⁻¹`, of a character `χ` of the algebra of
+Hecke functions. -/
+def Subgroup.HeckeFunctionAlgebra.dualCharacter (χ : K.HeckeFunctionAlgebra A →ₐ[A] A) :
+    K.HeckeFunctionAlgebra A →ₐ[A] A :=
+  .ofLinearMap (χ.toLinearMap ∘ₗ (compInv K A).toLinearMap) (by simp) (by simp [mul_comm])
+
+@[simp]
+theorem Subgroup.HeckeFunctionAlgebra.dualCharacter_apply (χ : K.HeckeFunctionAlgebra A →ₐ[A] A)
+    (f : K.HeckeFunctionAlgebra A) : dualCharacter χ f = χ (compInv K A f) :=
+  (rfl)
+
+/-- Every character is the dual of its dual character. -/
+@[simp]
+theorem Subgroup.HeckeFunctionAlgebra.dualCharacter_dualCharacter
+    (χ : K.HeckeFunctionAlgebra A →ₐ[A] A) : dualCharacter (dualCharacter χ) = χ := by
+  ext f
+  simp
 
 /-- **A Hecke function is a combination of double-coset indicators**: the indicator of a double
 coset `d` has as coefficient the value on `d`. The sum is finite by

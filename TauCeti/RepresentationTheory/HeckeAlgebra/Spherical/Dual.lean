@@ -13,30 +13,29 @@ import TauCeti.RepresentationTheory.HeckeOperator.Pullback
 import TauCeti.RepresentationTheory.Smooth.Dual.Invariants
 
 /-!
-# The dual of a character of the spherical Hecke algebra
+# Spherical characters of contragredient representations
 
 Let `K` be a subgroup of a group `G` for which every double coset is a finite union of left cosets.
 The involution `f ↦ f^ι`, `f^ι x = f x⁻¹`, of the algebra of Hecke functions of `(G, K)` reverses
-products, so every character `χ` of the algebra has a *dual character* `f ↦ χ (f^ι)`.
+products, so every character `χ` of the algebra has a *dual character* `f ↦ χ (f^ι)`
+(`Subgroup.HeckeFunctionAlgebra.dualCharacter`).
 
 Suppose moreover that `G` has an automorphism `τ` with `τ g⁻¹ ∈ K g K` for all `g`, as in Gelfand's
-trick. For `GL_n` over a nonarchimedean local field this holds for the inverse transpose. Then `K`
-acts on a representation `π` through `χ` exactly if it acts through the dual character
+trick. For `GL_n` over a nonarchimedean local field this holds for the inverse transpose. Then the
+algebra of Hecke functions acts through `χ` on the vectors fixed by `K` in a representation `π`
+exactly if it acts through the dual character on the vectors fixed by `K`
 
-* on `g ↦ π (τ g)`, and
-* on every representation `σ` in duality with `π`, for an invariant pairing that is nondegenerate on
+* in `g ↦ π (τ g)`, and
+* in every representation `σ` in duality with `π`, for an invariant pairing that is nondegenerate on
   the vectors fixed by `K`.
 
-The second statement applies to the smooth dual of a smooth representation. It is proved for the
-restriction along a homomorphism `ι : H → G` of the smooth dual of a representation of `G`, where
-the image in `G` of the subgroup `K` of `H` is compact but need not be open. In the application `G`
-is the group of points over the finite adeles and `H` the group of points at one place. A functional
-that is smooth for `G` is then smooth for `H`, but not conversely, so this is not the smooth dual of
-the restriction.
-
-## Main definitions
-
-* `Subgroup.HeckeFunctionAlgebra.dualCharacter`: the dual character `f ↦ χ (f^ι)`.
+The second statement applies to the smooth dual of a smooth representation on a projective module,
+when the pro-orders of the image of `K` and of one compact open subgroup are invertible. It is
+proved for the restriction along a homomorphism `ι : H → G` of the smooth dual of a representation
+of `G`, where the image in `G` of the subgroup `K` of `H` is compact but need not be open. In the
+application `G` is the group of points over the finite adeles and `H` the group of points at one
+place. A functional that is smooth for `G` is then smooth for `H`, but not conversely, so this is
+not the smooth dual of the restriction.
 
 ## Main results
 
@@ -55,31 +54,6 @@ the restriction.
 public section
 
 open TauCeti Module Subgroup.HeckeFunctionAlgebra
-
-namespace Subgroup.HeckeFunctionAlgebra
-
-variable {G : Type*} [Group G] {K : Subgroup G} {A : Type*} [CommSemiring A]
-  [FiniteStabilizerOrbits G (G ⧸ K)]
-
-/-- **The dual character** `f ↦ χ (f^ι)`, `f^ι x = f x⁻¹`, of a character `χ` of the algebra of
-Hecke functions. -/
-noncomputable def dualCharacter (χ : K.HeckeFunctionAlgebra A →ₐ[A] A) :
-    K.HeckeFunctionAlgebra A →ₐ[A] A :=
-  .ofLinearMap (χ.toLinearMap ∘ₗ (compInv K A).toLinearMap) (by simp) (by simp [mul_comm])
-
-@[simp]
-theorem dualCharacter_apply (χ : K.HeckeFunctionAlgebra A →ₐ[A] A)
-    (f : K.HeckeFunctionAlgebra A) : dualCharacter χ f = χ (compInv K A f) :=
-  (rfl)
-
-/-- Every character is the dual of its dual character. -/
-@[simp]
-theorem dualCharacter_dualCharacter (χ : K.HeckeFunctionAlgebra A →ₐ[A] A) :
-    dualCharacter (dualCharacter χ) = χ := by
-  ext f
-  simp
-
-end Subgroup.HeckeFunctionAlgebra
 
 namespace Representation
 
@@ -181,12 +155,12 @@ variable {A G H V : Type*} [CommRing A] [Group G] [TopologicalSpace G] [Separate
   [IsSmooth ρ] {ι : H →* G} {K : Subgroup H} [FiniteStabilizerOrbits H (H ⧸ K)]
   {χ : K.HeckeFunctionAlgebra A →ₐ[A] A}
 
-/-- **The spherical character of the smooth dual.** Let `ρ` be a smooth representation of `G`,
-let `ι : H → G` be a homomorphism, and let `K` be a subgroup of `H` with compact image in `G`. If
-`τ` is an automorphism of `H` with `τ g⁻¹ ∈ K g K` for all `g`, then the Hecke algebra of `(H, K)`
-acts on the restriction along `ι` of the smooth dual of `ρ` through the dual of the character
-through which it acts on the restriction of `ρ`. The pro-order of `ι(K)`, and that of one compact
-open subgroup of `G`, must be invertible in the coefficient ring. -/
+/-- **The spherical character of the smooth dual.** Let `ρ` be a smooth representation of `G` on a
+projective module, let `ι : H → G` be a homomorphism, and let `K` be a subgroup of `H` with compact
+image in `G`. If `τ` is an automorphism of `H` with `τ g⁻¹ ∈ K g K` for all `g`, then the Hecke
+algebra of `(H, K)` acts on the restriction along `ι` of the smooth dual of `ρ` through the dual of
+the character through which it acts on the restriction of `ρ`. The pro-order of `ι(K)`, and that of
+one compact open subgroup of `G`, must be invertible in the coefficient ring. -/
 theorem hasSphericalCharacter_smoothDual_comp_iff (hK : IsCompact (K.map ι : Set G))
     (hKA : HasUnitProOrder A (K.map ι)) {U : OpenSubgroup G} (hU : IsCompact (U : Set G))
     (hUA : HasUnitProOrder A U) (τ : H ≃* H) (hτ : ∀ g, ∃ a ∈ K, ∃ b ∈ K, τ g⁻¹ = a * g * b) :

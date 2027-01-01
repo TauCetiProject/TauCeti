@@ -18,7 +18,6 @@ import TauCeti.NumberTheory.HeckeRing.GLn.HeckePolynomial.Reciprocal
 import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
 import TauCeti.NumberTheory.HeckeRing.GLn.Topology
 import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
-import TauCeti.RepresentationTheory.HeckeAlgebra.HeckeRing
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralGL
 
@@ -47,8 +46,6 @@ of a Dedekind domain, at every place `v`. Here the smooth dual is formed for the
 
 ## Main results
 
-* `HeckeRing.GLn.dualCharacter_indicatorDoubleCoset_minusculeDiag_mul`: the values of the dual
-  character at the standard Hecke operators.
 * `Representation.hasSatakeParameter_comp_inverseTranspose_iff`,
   `Representation.hasSatakeParameter_smoothDual_iff`: the parameter of the contragredient.
 * `Representation.hasSatakeParameterAt_comp_inverseTranspose_iff`,
@@ -71,22 +68,6 @@ section Local
 
 variable {R K : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
   [Finite (ResidueField R)] [Field K] [Algebra R K] [IsFractionRing R K] {n : ℕ}
-
-/-- **The dual character at the standard Hecke operators** `T_j`, the double cosets of
-`diag(π, …, π, 1, …, 1)` with `j` entries `π`: it satisfies `θ^∨(T_j) θ(T_n) = θ(T_{n-j})`. -/
-theorem HeckeRing.GLn.dualCharacter_indicatorDoubleCoset_minusculeDiag_mul {A : Type*} [CommRing A]
-    (θ : (integralGL R K (Fin n)).HeckeFunctionAlgebra A →ₐ[A] A) (π : Kˣ) (j : ℕ) :
-    dualCharacter θ (indicatorDoubleCoset _ A (minusculeDiag π n j)) *
-        θ (indicatorDoubleCoset _ A (minusculeDiag π n n)) =
-      θ (indicatorDoubleCoset _ A (minusculeDiag π n (n - j))) := by
-  wlog hj : j ≤ n generalizing j
-  · -- For `n ≤ j` the diagonal matrix is the scalar matrix `π`.
-    have h := (minusculeDiag_of_le π (not_le.1 hj).le).trans (minusculeDiag_of_le π le_rfl).symm
-    rw [h, Nat.sub_eq_zero_of_le (not_le.1 hj).le, ← Nat.sub_self n]
-    exact this n le_rfl
-  rw [dualCharacter_apply, compInv_indicatorDoubleCoset, mul_comm, ← map_mul]
-  refine congrArg θ <| (toHeckeRingAlgEquiv _ A).injective ?_
-  simpa [minusculeCoset_def] using single_minusculeCoset_self_mul_single_inv (R := R) A π hj
 
 namespace Representation
 
