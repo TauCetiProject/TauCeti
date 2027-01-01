@@ -7,6 +7,9 @@ module
 
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Basic
 public import TauCeti.RepresentationTheory.Smooth.Basic
+public import TauCeti.Topology.Algebra.Module.GeneralLinearGroup
+import TauCeti.Topology.Algebra.Group.Units
+import TauCeti.Topology.Algebra.Module.End.Continuity
 
 /-!
 # Continuity constructors and discrete comparison for continuous representations
@@ -43,6 +46,11 @@ Equivariance under an open subgroup `H ≤ Γ` also implies continuity
 `TauCeti.ContinuousRep.ofEqOnOpenSubgroup` promotes an algebraic representation on a module
 carrying its `A`-module topology to a `ContinuousRep` once it agrees with a `ContinuousRep` on `H`.
 
+On a finite projective module with its module topology, joint continuity implies that `ρ` is
+continuous as a map to the endomorphism algebra, also with its module topology, and, for a group
+with continuous inversion, as a homomorphism to the general linear group
+(`TauCeti.ContinuousRep.continuous_asGroupHom`).
+
 ## Main definitions
 
 * `TauCeti.ContinuousRep.ofOrbitOfSpanEqTop`, `TauCeti.ContinuousRep.ofOrbit`,
@@ -61,6 +69,9 @@ carrying its `A`-module topology to a `ContinuousRep` once it agrees with a `Con
   and only if every orbit map is continuous.
 * `TauCeti.ContinuousRep.continuous_matrixCoeff`: every matrix coefficient `g ↦ φ (ρ g x)` is
   continuous when `M` carries its module topology.
+* `TauCeti.ContinuousRep.continuous`, `TauCeti.ContinuousRep.continuous_asGroupHom`: a
+  continuous representation on a finite projective module with its module topology is continuous as
+  a map to `End(M)` and, for a group with continuous inversion, to `GL(M)`.
 * `TauCeti.ContinuousRep.isSmooth_toRepresentation_of_discrete`: on a discrete carrier, the
   underlying algebraic representation of a `ContinuousRep` of a group is smooth.
 * `TauCeti.ContinuousRep.continuous_uncurry_of_apply_mul`,
@@ -219,6 +230,32 @@ theorem toRepresentation_ofToMatrix {ι : Type*} [Fintype ι] [DecidableEq ι]
   (rfl)
 
 end OfToMatrix
+
+/-! ### Continuity into the general linear group -/
+
+section GeneralLinearGroup
+
+variable {Γ A M : Type*} [TopologicalSpace Γ] [CommSemiring A] [TopologicalSpace A]
+  [AddCommMonoid M] [Module A M] [TopologicalSpace M]
+  [IsModuleTopology A M] [Module.Finite A M] [Module.Projective A M]
+
+/-- The operators of a continuous representation on a finite projective module with its module
+topology depend continuously on the group element, for the module topology on the endomorphism
+algebra. -/
+@[fun_prop]
+protected theorem continuous [Monoid Γ] (ρ : ContinuousRep Γ A M) : Continuous ρ :=
+  (continuous_moduleEnd_iff_forall_apply _).2 ρ.continuous_orbit
+
+/-- **A continuous representation is a continuous homomorphism to the general linear group.** For a
+group with continuous inversion acting on a finite projective module with its module topology,
+`ρ : Γ → GL(M)` is continuous for the units topology on `GL(M)`. -/
+@[fun_prop]
+theorem continuous_asGroupHom [Group Γ] [ContinuousInv Γ] (ρ : ContinuousRep Γ A M) :
+    Continuous ρ.toRepresentation.asGroupHom :=
+  (MonoidHom.continuous_iff_continuous_val _).2 <|
+    ρ.continuous.congr fun g ↦ by rw [Representation.asGroupHom_apply, coe_toRepresentation]
+
+end GeneralLinearGroup
 
 /-! ### Discrete stabilizers and smooth representations -/
 

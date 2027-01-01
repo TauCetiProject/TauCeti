@@ -15,8 +15,9 @@ public import TauCeti.RepresentationTheory.Invariants
 
 The point isomorphism of a quadratic twist induces a linear isomorphism of Tate modules.
 It intertwines the Galois actions up to the quadratic character, over any field and in
-characteristic two as well. The isomorphism and its inverse are continuous for the
-inverse-limit topologies.
+characteristic two as well. Like all additive maps between Tate modules
+(`TauCeti.TateModule.continuous_of_addMonoidHom`), the isomorphism and its inverse are
+continuous for the inverse-limit topologies.
 
 On a subgroup fixing the quadratic extension, the character is trivial and the two
 restricted representations are equivalent. In particular an unramified quadratic twist
@@ -69,21 +70,6 @@ theorem coe_proj_quadraticTwistTateModuleEquiv_symm
       ((W.quadraticTwist L)⁄M).toAffine.Point) =
         (W.quadraticTwistPointEquiv L M).symm (TateModule.proj n x) := by
   simp [quadraticTwistTateModuleEquiv]
-
-/-- The twist isomorphism is continuous for the inverse-limit topologies. -/
-theorem continuous_quadraticTwistTateModuleEquiv :
-    Continuous (W.quadraticTwistTateModuleEquiv L M ℓ) :=
-  (TateModule.continuous_map (p := ℓ)
-    (W.quadraticTwistPointEquiv L M).toAddMonoidHom).congr fun x ↦
-      (TateModule.mapLinearEquiv_apply _ x).symm
-
-/-- The inverse twist isomorphism is continuous for the inverse-limit topologies. -/
-theorem continuous_quadraticTwistTateModuleEquiv_symm :
-    Continuous (W.quadraticTwistTateModuleEquiv L M ℓ).symm := by
-  rw [quadraticTwistTateModuleEquiv, TateModule.mapLinearEquiv_symm]
-  exact (TateModule.continuous_map (p := ℓ)
-    (W.quadraticTwistPointEquiv L M).symm.toAddMonoidHom).congr fun x ↦
-      (TateModule.mapLinearEquiv_apply _ x).symm
 
 /-- The Galois action on the Tate module of a quadratic twist is the original action
 multiplied by the quadratic character. The character acts by integer scalars. -/

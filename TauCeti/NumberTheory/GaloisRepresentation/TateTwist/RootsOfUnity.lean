@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.GaloisRepresentation.TateTwist
 public import TauCeti.RingTheory.RootsOfUnity.PadicTateTwist
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
-import TauCeti.Topology.Algebra.Module.AutomaticContinuity
 
 /-!
 # `ℤ_ℓ(1)` as the Tate module of roots of unity
@@ -98,8 +97,6 @@ the compatible system of primitive `ℓ^n`-th roots of unity given by the levels
 def cyclotomicLineIsoPadicTateTwist (e : ℤ_[ℓ] ≃ₗ[ℤ_[ℓ]] PadicTateTwist ℓ (AlgebraicClosure F)) :
     Iso (cyclotomicLine ℓ F) (padicTateTwist ℓ F) :=
   have : Module.Finite ℤ_[ℓ] (PadicTateTwist ℓ (AlgebraicClosure F)) := .equiv e
-  have := isModuleTopology_of_finite_of_compactSpace (R := ℤ_[ℓ])
-    (M := PadicTateTwist ℓ (AlgebraicClosure F))
   Iso.ofEquiv (.mk e fun σ ↦ LinearMap.ext fun a ↦ by simp [← smul_eq_mul])
 
 @[simp]
