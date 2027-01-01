@@ -23,7 +23,6 @@ import TauCeti.Algebra.Module.Lattice.Subspace
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
 import TauCeti.Algebra.Module.Submodule.Pointwise
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
-import TauCeti.LinearAlgebra.Pi
 
 /-!
 # Full submodule lattices
