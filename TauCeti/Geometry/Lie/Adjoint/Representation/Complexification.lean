@@ -121,8 +121,8 @@ theorem isContinuousGFinite_complexAd_comp [FiniteDimensional ℝ E] {K : Type*}
       have h : Continuous (f.restrictScalars ℝ ∘ₗ TensorProduct.mk ℝ ℂ (GroupLieAlgebra I G) c) :=
         LinearMap.continuous_of_finiteDimensional _
       refine (h.comp (X.continuous_adjointContinuousLinearMap_apply.comp hj)).congr fun g ↦ ?_
-      rw [MonoidHom.comp_apply, complexAd_tmul, tangentAd_apply]
-      rfl -- unfolds the compositions of functions
+      simp only [Function.comp_apply, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
+        TensorProduct.mk_apply, MonoidHom.comp_apply, complexAd_tmul, tangentAd_apply]
     | add x y hx hy => simp only [map_add]; exact hx.add hy
 
 end TauCeti.Lie

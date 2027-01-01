@@ -23,7 +23,6 @@ subrepresentation of `σ`. Consequently, if `σ'` is a second action commuting w
 `G`-finite vector whose `σ'`-orbit stays in a subrepresentation of `ρ` with finite multiplicities is
 finite for `σ'`. The file also shows that quotients of `ρ` have finite multiplicities when `ρ`
 is semisimple, a quotient of a semisimple representation being isomorphic to a subrepresentation.
-The same splitting lifts maps into a quotient of a semisimple representation.
 
 Semisimplicity is what the quotient statement needs: maps from an irreducible `σ` to a quotient of
 `ρ` need not lift to `ρ`. The actions of `K` on the `(𝔤, K)`-modules of harmonic analysis are
@@ -42,8 +41,6 @@ semisimple, since `K` is compact
   finite multiplicities has finite multiplicities.
 * `Representation.HasFiniteMultiplicities.finiteDimensional_intertwiningMap_right`: from such a
   representation, the intertwining maps to an irreducible one form a finite-dimensional space.
-* `Representation.IntertwiningMap.exists_sub_apply_mem`: lifting an intertwining map through one
-  with semisimple source, modulo a subrepresentation of the target.
 -/
 
 public section
@@ -52,35 +49,6 @@ namespace Representation
 
 variable {k G V W : Type*} [Field k] [Monoid G] [AddCommGroup V] [Module k V] [AddCommGroup W]
   [Module k W] {ρ : Representation k G V} {σ : Representation k G W}
-
-/-- **Lifting modulo a subrepresentation.** Let `ρ` be semisimple and let `f : ρ → σ` and
-`g : τ → σ` be intertwining maps. If the image of `g` lies in the sum of the image of `f` and a
-subrepresentation `N` of `σ`, then `g` lifts through `f` modulo `N`. -/
-theorem IntertwiningMap.exists_sub_apply_mem {X : Type*} [AddCommGroup X] [Module k X]
-    {τ : Representation k G X} [ρ.IsSemisimpleRepresentation] (f : ρ.IntertwiningMap σ)
-    (N : Subrepresentation σ) (g : τ.IntertwiningMap σ) (h : ∀ x, g x ∈ f.range ⊔ N) :
-    ∃ F : τ.IntertwiningMap ρ, ∀ x, g x - f (F x) ∈ N := by
-  have hN (v w : W) : N.mkQ v = N.mkQ w ↔ v - w ∈ N := by
-    rw [Subrepresentation.coe_mkQ, Submodule.mkQ_apply, Submodule.mkQ_apply, Submodule.Quotient.eq,
-      Subrepresentation.mem_toSubmodule]
-  -- The composite `f'` of `f` with the quotient map has a section `s` over its range.
-  let f' := N.mkQ.comp f
-  obtain ⟨s, hs⟩ := (f'.codRestrict f'.range fun v ↦ ⟨v, rfl⟩).exists_comp_eq_id_of_surjective
-    fun ⟨_, v, hv⟩ ↦ ⟨v, Subtype.ext ((f'.codRestrict_apply_coe _ _ v).trans hv)⟩
-  have hf' (v) : f' v = N.mkQ (f v) := comp_apply ..
-  have hs' (y) : f' (s y) = y := by
-    have h := congrArg Subtype.val (DFunLike.congr_fun hs y)
-    rw [comp_apply, id_apply] at h
-    exact (f'.codRestrict_apply_coe _ _ _).symm.trans h
-  let g' := (N.mkQ.comp g).codRestrict f'.range fun x ↦ by
-    have hx := h x
-    rw [← Subrepresentation.mem_toSubmodule, Subrepresentation.toSubmodule_sup,
-      IntertwiningMap.range_toSubmodule] at hx
-    obtain ⟨_, ⟨v, rfl⟩, n, hn, hx⟩ := Submodule.mem_sup.1 hx
-    exact ⟨v, ((hN _ _).2 (by simpa [← hx] using hn)).symm⟩
-  have hg' (x) : (g' x : W ⧸ N.toSubmodule) = N.mkQ (g x) :=
-    ((N.mkQ.comp g).codRestrict_apply_coe _ _ x).trans (comp_apply ..)
-  exact ⟨s.comp g', fun x ↦ (hN _ _).1 <| by rw [← hg', comp_apply, ← hf', hs']⟩
 
 namespace HasFiniteMultiplicities
 

@@ -86,7 +86,7 @@ private theorem genericMatrix_map_map_lift (hB : B.Nondegenerate) (hBs : ∀ x y
     ((genericMatrix φ hB).map (SymmetricAlgebra.map k g)).map (SymmetricAlgebra.lift f) = φ y := by
   rw [← genericMatrix_map_lift (f := f ∘ₗ g) hB hBs hf]
   ext i j
-  exact SymmetricAlgebra.lift_map_apply ..
+  simp [SymmetricAlgebra.lift_map_apply]
 
 /-- The coefficients of the characteristic polynomial of the generic matrix are invariant under `K`,
 which acts on the matrix by conjugation with constant matrices. -/

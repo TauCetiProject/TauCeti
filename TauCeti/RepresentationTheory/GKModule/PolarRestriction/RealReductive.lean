@@ -161,15 +161,19 @@ theorem exists_isPolarRestriction_complexAd [IsTopologicalGroup G] {E' H' : Type
     let ψ := ContinuousMonoidHom.toContMDiffMonoidMorphism J I
       (ContinuousMonoidHom.subgroupSubtype L)
     have hψ : L.subtype = ψ.toMonoidHom := MonoidHom.ext fun g ↦ by simp [ψ]
-    have hZ := leftInvariantDerivationLieEquivGroupLieAlgebra_lieMap ψ Z
+    -- The differential of `L → G` at the identity, on the tangent vector corresponding to `Z`.
+    have hZ : L.subtype.groupLieAlgebraMap J I
+        (leftInvariantDerivationLieEquivGroupLieAlgebra BoundarylessManifold.isInteriorPoint Z) =
+          X - π X := by
+      rw [← hXY, hψ, ContinuousMonoidHom.lieMap_def, LinearEquiv.coe_toLinearMap,
+        LieEquiv.coe_toLinearEquiv, ← LieEquiv.symm_apply_eq]
+      exact leftInvariantDerivationLieEquivGroupLieAlgebra_symm_groupLieAlgebraMap ψ Z
     have hc : c ⊗ₜ[ℝ] X - c ⊗ₜ[ℝ] π X = c • (1 : ℂ) ⊗ₜ[ℝ] (X - π X) := by
       rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one, TensorProduct.tmul_sub]
     rw [LinearMap.baseChange_tmul, hc]
     refine Submodule.smul_mem _ c (Submodule.subset_span
       ⟨leftInvariantDerivationLieEquivGroupLieAlgebra BoundarylessManifold.isInteriorPoint Z, ?_⟩)
-    rw [← hXY, LinearMap.comp_apply, LieHom.coe_toLinearMap, LieAlgebra.includeRight_apply,
-      ContinuousMonoidHom.lieMap_def, hψ, ContinuousLinearMap.coe_coe,
-      MonoidHom.groupLieAlgebraMap_apply, ContMDiffMonoidMorphism.coe_toMonoidHom, ← hZ,
-      LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv]
+    rw [← hZ]
+    simp
 
 end TauCeti.Lie.CartanInvolution

@@ -201,9 +201,17 @@ noncomputable def symmetricAlgebraProj (n : ℕ) :
   isIntertwining' g := LinearMap.ext fun p ↦ by
     simp [GradedAlgebra.proj_apply, decompose_symmetricAlgebra, -symmetricAlgebra_apply]
 
+/-- The linear map underlying `symmetricAlgebraProj` is the projection onto the component of degree
+`n`. -/
 @[simp]
 theorem toLinearMap_symmetricAlgebraProj (n : ℕ) :
     (ρ.symmetricAlgebraProj n).toLinearMap = GradedAlgebra.proj (homogeneousSubmodule R M) n :=
+  (rfl)
+
+/-- `symmetricAlgebraProj` is the projection onto the component of degree `n` on elements. -/
+@[simp]
+theorem symmetricAlgebraProj_apply (n : ℕ) (p : SymmetricAlgebra R M) :
+    ρ.symmetricAlgebraProj n p = GradedAlgebra.proj (homogeneousSubmodule R M) n p :=
   (rfl)
 
 /-- The action of `G` on `Sym M` induced by `ρ`, bundled as an action by semiring

@@ -11,10 +11,11 @@ public import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Symmetrization.Module
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Functoriality
 import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Symmetrization.Product
-import TauCeti.RepresentationTheory.Admissible.Quotient
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Semilinear
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 import TauCeti.LinearAlgebra.TensorProduct.Tower
+import TauCeti.RepresentationTheory.Intertwining.Tprod
+import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 
 /-!
 # Finiteness of isotypic spaces over invariant polynomials
@@ -256,10 +257,8 @@ private theorem symmetrizationAction_mem_moduleFiltration {Q : Type*} [AddCommGr
   have hr : (SymmetricAlgebra.map k r).toLinearMap ∘ₗ (pr n) =
       GradedAlgebra.proj (homogeneousSubmodule k Q) n ∘ₗ (SymmetricAlgebra.map k r).toLinearMap :=
     LinearMap.ext fun p ↦ by simp [GradedAlgebra.proj_apply]
-  have hP (n : ℕ) (z) : (Ad.symmetricAlgebraProj n).rTensor E.toRepresentation z =
-      (pr n).rTensor E.toSubmodule z := by
-    rw [← IntertwiningMap.toLinearMap_apply, IntertwiningMap.toLinearMap_rTensor,
-      toLinearMap_symmetricAlgebraProj]
+  let P := (Ad.symmetricAlgebraProj n).rTensor E.toRepresentation
+  have hP : ⇑P = (pr n).rTensor E.toSubmodule := by simp [P]
   have hz : (SymmetricAlgebra.map k π).toLinearMap.rTensor _ ((pr n).rTensor _ (D w)) = 0 :=
     rTensor_map_eq_zero_of_forall E.toRepresentation r π hπ fun g ↦ by
       rw [← hP, ← IntertwiningMap.isIntertwining, ← hD, hP,
@@ -296,10 +295,7 @@ private theorem exists_finset_step [FiniteDimensional k W] [FiniteDimensional k 
   refine ⟨t, fun p ↦ Ψ.comp ((P p.1).comp p.2), fun n φ hφ ↦ ?_⟩
   let N : Subrepresentation M.ρ :=
     ⟨moduleFiltration k 𝔤 E.toSubmodule n, fun g _ ↦ M.ρ_mem_moduleFiltration E g⟩
-  have hP (n : ℕ) (z) : (Ad.symmetricAlgebraProj n).rTensor E.toRepresentation z =
-      (pr n).rTensor E.toSubmodule z := by
-    rw [← IntertwiningMap.toLinearMap_apply, IntertwiningMap.toLinearMap_rTensor,
-      toLinearMap_symmetricAlgebraProj]
+  have hP (n : ℕ) : ⇑(P n) = (pr n).rTensor E.toSubmodule := by simp [P]
   have hΨ : (Ψ.comp (P n)).toLinearMap =
       symmetrizationAction E.toSubmodule ∘ₗ (pr n).rTensor E.toSubmodule :=
     LinearMap.ext fun z ↦ by simp [Ψ, P]
@@ -310,12 +306,13 @@ private theorem exists_finset_step [FiniteDimensional k W] [FiniteDimensional k 
   obtain ⟨β, hβ, hβF⟩ := ht n F
   choose u hu huβ using fun p : ℕ × σ.IntertwiningMap _ ↦ exists_smul_mem M E hbh (hβ p) p.1 n
   refine ⟨u, hu, fun w ↦ ?_⟩
-  let D (w : W) := (pr n).rTensor E.toSubmodule (F w) - ∑ p ∈ t, β p • (pr p.1).rTensor _ (p.2 w)
+  let D (w : W) := P n (F w) - ∑ p ∈ t, β p • P p.1 (p.2 w)
   have hD (g : K) (w : W) : D (σ g w) = Ad.symmetricAlgebra.tprod E.toRepresentation g (D w) := by
     have hinv (p) : β p ∈ Ad.symmetricAlgebraInvariants := Algebra.adjoin_le hbK (hβ p)
-    simp only [D, ← hP, IntertwiningMap.isIntertwining, map_sub, map_sum,
+    simp only [D, IntertwiningMap.isIntertwining, map_sub, map_sum,
       symmetricAlgebra_tprod_smul _ _ g (hinv _)]
-  have hDn := symmetrizationAction_mem_moduleFiltration M E r π hE hπ hD hβF n w
+  have hDn := symmetrizationAction_mem_moduleFiltration M E r π hE hπ hD
+    (fun w ↦ by simpa only [D, hP] using hβF w) n w
   have key : φ w - ∑ p ∈ t, representation k 𝔤 V (u p) (Ψ.comp ((P p.1).comp p.2) w) =
       (φ w - Ψ.comp (P n) (F w)) + symmetrizationAction E.toSubmodule ((pr n).rTensor _ (D w)) +
         ∑ p ∈ t, (symmetrizationAction E.toSubmodule
@@ -323,7 +320,7 @@ private theorem exists_finset_step [FiniteDimensional k W] [FiniteDimensional k 
             representation k 𝔤 V (u p) (symmetrizationAction E.toSubmodule
               ((pr p.1).rTensor _ (p.2 w)))) := by
     have hpr : (pr n) ∘ₗ (pr n) = pr n := LinearMap.ext fun p ↦ by simp [GradedAlgebra.proj_apply]
-    simp only [Ψ, P, D, IntertwiningMap.comp_apply, symmetrizationIntertwiningMap_apply,
+    simp only [Ψ, D, IntertwiningMap.comp_apply, symmetrizationIntertwiningMap_apply,
       hP, map_sub, map_sum, Finset.sum_sub_distrib,
       ← LinearMap.rTensor_comp_apply _ (pr n) (pr n), hpr]
     abel
