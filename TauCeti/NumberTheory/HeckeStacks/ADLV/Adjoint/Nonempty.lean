@@ -52,7 +52,11 @@ of the entries.
 ## References
 
 * U. Görtz, X. He and S. Nie, *P-alcoves and non-emptiness of affine Deligne–Lusztig varieties*,
-  Ann. Sci. Éc. Norm. Supér. 48 (2015), 647–665, §2.2, for the reduction to adjoint groups.
+  Ann. Sci. Éc. Norm. Supér. 48 (2015), 647–665, Corollary 2.2.2, for the reduction to
+  adjoint groups.
+* U. Görtz, X. He and S. Nie, *Erratum: P-alcoves and nonemptiness of affine Deligne–Lusztig
+  varieties*, [author's version](https://www.esaga.uni-due.de/f/ulrich.goertz/pdf/Erratum-GHN.pdf),
+  Proposition 0.0.1, which corrects Proposition 2.2.1 of the paper.
 * X. He, *Geometric and homological properties of affine Deligne–Lusztig varieties*, Ann. of Math.
   179 (2014), 367–404, Theorem 7.1 and Theorem 12.1, for the two criteria.
 -/

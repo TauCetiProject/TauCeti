@@ -49,7 +49,10 @@ Let `b` and `w` be invertible matrices, with images `b'` and `w'` in `PGL_n(L)`.
 ## References
 
 * U. Görtz, X. He and S. Nie, *P-alcoves and non-emptiness of affine Deligne–Lusztig varieties*,
-  Ann. Sci. Éc. Norm. Supér. 48 (2015), 647–665, §2.2.
+  Ann. Sci. Éc. Norm. Supér. 48 (2015), 647–665, Corollary 2.2.2.
+* U. Görtz, X. He and S. Nie, *Erratum: P-alcoves and nonemptiness of affine Deligne–Lusztig
+  varieties*, [author's version](https://www.esaga.uni-due.de/f/ulrich.goertz/pdf/Erratum-GHN.pdf),
+  Proposition 0.0.1, which corrects Proposition 2.2.1 of the paper.
 -/
 
 public section
@@ -97,16 +100,14 @@ theorem bijOn_PGL_affineDeligneLusztigPoints_inter_flagComponent (hv : ∀ x, v 
       (GeneralLinearGroup.range_map_le_ker_kottwitzHom hvO.map_le_one))
     (ProjGenLinGroup.ker_mk_inf_ker_kottwitzHom_le_map hvO hJ) ?_ ?_
   · intro m hm
-    rw [mem_ker, ← toAdd_eq_zero, AddMonoidHom.toMultiplicative_apply_apply, toAdd_ofAdd,
-      Int.coe_castAddHom, ZMod.intCast_zmod_eq_zero_iff_dvd] at hm
-    obtain ⟨k, hk⟩ := hm
+    obtain ⟨k, hk⟩ : (Fintype.card ι : ℤ) ∣ m.toAdd := by
+      simpa [ZMod.intCast_zmod_eq_zero_iff_dvd] using hm
     obtain ⟨x, hx⟩ := hvs k
     refine ⟨GeneralLinearGroup.scalar ι x, ?_, Multiplicative.toAdd.injective ?_⟩
     · simp [scalar_mem_center]
     · rw [GeneralLinearGroup.toAdd_kottwitzHom_scalar, hk]
       exact congrArg _ hx
-  · rw [twistedConjugate_apply, MonoidHom.id_apply, mul_right_comm, inv_mul_cancel, one_mul]
-    exact Multiplicative.toAdd.injective (by simpa using hκ)
+  · exact Multiplicative.toAdd.injective (by simpa using hκ)
 
 /-- **Nonemptiness for `GL_n` and for `PGL_n`.** Let `J` be a subgroup of `GL_n(O)` which contains
 the scalar matrices. The affine Deligne–Lusztig set of `b` and `w` at level `J` is nonempty if and
@@ -118,14 +119,14 @@ theorem affineDeligneLusztigPoints_nonempty_iff_ord_det_eq_and_nonempty_PGL
       v.ord (b : Matrix ι ι L).det = v.ord (w : Matrix ι ι L).det ∧
         (affineDeligneLusztigPoints (ProjGenLinGroup.map σ) I' (ProjGenLinGroup.mk b)
           (ProjGenLinGroup.mk w)).Nonempty := by
-  rw [affineDeligneLusztigPoints_nonempty_iff_twistedConjugate_eq_and_nonempty_map
+  rw [affineDeligneLusztigPoints_nonempty_iff_exists_twistedConjugate_eq_and_nonempty_map
     (ProjGenLinGroup.mk_comp_map σ) ProjGenLinGroup.mk_surjective (τ := .id _)
     (MonoidHom.ext fun g ↦ GeneralLinearGroup.kottwitzHom_map hv g)
     ((J.map_le_range _).trans
       (GeneralLinearGroup.range_map_le_ker_kottwitzHom hvO.map_le_one))
     (ProjGenLinGroup.ker_mk_inf_ker_kottwitzHom_le_map hvO hJ)
     fun z _ a hz ↦ ⟨1, one_mem _, by simpa using hz⟩]
-  simp [mul_right_comm, ← Multiplicative.toAdd.injective.eq_iff]
+  simp [← Multiplicative.toAdd.injective.eq_iff]
 
 /-- **Nonemptiness for `PGL_n` in terms of `GL_n`.** Let `J` be a subgroup of `GL_n(O)` which
 contains the scalar matrices, and let `u` be a unit of `L` of order `1`. The affine Deligne–Lusztig
@@ -150,13 +151,10 @@ theorem affineDeligneLusztigPoints_PGL_nonempty_iff_exists_zpow (hvO : v.Integer
     · rw [ProjGenLinGroup.ker_mk]
       exact scalar_mem_center _
     · rw [mem_ker, ← toAdd_eq_zero]
-      simp only [map_mul, map_inv, map_zpow, toAdd_mul, toAdd_inv, toAdd_zpow, smul_eq_mul,
-        GeneralLinearGroup.toAdd_kottwitzHom_scalar, hu]
-      ring
-  rwa [← affineDeligneLusztigPoints_congr _ b
-    (DoubleCoset.doubleCoset_eq_of_mem (DoubleCoset.mem_doubleCoset.2
-      ⟨_, hz, 1, one_mem _, ?_⟩))]
-  rw [mul_one, ← mul_assoc, ← map_mul, inv_mul_cancel_right]
+      simp [-GeneralLinearGroup.toAdd_kottwitzHom_apply,
+        GeneralLinearGroup.toAdd_kottwitzHom_scalar, hu, mul_comm]
+  rwa [← affineDeligneLusztigPoints_mul_left_of_mem _ b hz, ← mul_assoc, ← map_mul,
+    inv_mul_cancel_right]
 
 /-- **The Kottwitz obstruction for `PGL_n`.** If the affine Deligne–Lusztig set of `b` and `w` in
 `PGL_n(L)` at the level of the image of a subgroup of `GL_n(O)` is nonempty, then `b` and `w` have
@@ -168,8 +166,7 @@ theorem kottwitzHom_eq_of_affineDeligneLusztigPoints_PGL_nonempty
   have hI : I' ≤ (ProjGenLinGroup.kottwitzHom v).ker :=
     (Subgroup.map_mono (J.map_le_range _)).trans
       (ProjGenLinGroup.map_mk_range_map_le_ker_kottwitzHom hvO)
-  obtain ⟨a, ha⟩ := exists_twistedConjugate_eq_of_nonempty
+  simpa using exists_twistedConjugate_eq_of_nonempty
     (τ := .id _) (MonoidHom.ext fun x ↦ ProjGenLinGroup.kottwitzHom_map hv x) hI h
-  rwa [twistedConjugate_apply, MonoidHom.id_apply, mul_right_comm, inv_mul_cancel, one_mul] at ha
 
 end TauCeti.ADLV

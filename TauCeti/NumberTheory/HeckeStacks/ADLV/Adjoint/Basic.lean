@@ -45,16 +45,21 @@ not injective.
   `X_{φ(w)}(φ(b))` is the union of the `X_{z w}(b)`.
 * `TauCeti.ADLV.bijOn_quotientMapₑ_affineDeligneLusztigPoints_inter_flagComponent`: the comparison
   of one component.
-* `TauCeti.ADLV.affineDeligneLusztigPoints_nonempty_iff_twistedConjugate_eq_and_nonempty_map`:
-  suppose that `φ` is surjective, that `A` is commutative and that the `τ`-coinvariants of
-  `κ(ker φ)` embed into those of `A`, for instance because `τ` is the identity. Then `X_w(b)` is
-  nonempty if and only if `X_{φ(w)}(φ(b))` is nonempty and the labels of `b` and `w` are
-  `τ`-conjugate.
+* `affineDeligneLusztigPoints_nonempty_iff_exists_twistedConjugate_eq_and_nonempty_map`, in the
+  namespace `TauCeti.ADLV`: suppose that `φ` is surjective, that `A` is commutative and that the
+  `τ`-coinvariants of `κ(ker φ)` embed into those of `A`, for instance because `τ` is the identity.
+  Then `X_w(b)` is nonempty if and only if `X_{φ(w)}(φ(b))` is nonempty and the labels of `b` and
+  `w` are `τ`-conjugate.
 
 ## References
 
 * U. Görtz, X. He and S. Nie, *P-alcoves and non-emptiness of affine Deligne–Lusztig varieties*,
-  Ann. Sci. Éc. Norm. Supér. 48 (2015), 647–665, §2.2.
+  Ann. Sci. Éc. Norm. Supér. 48 (2015), 647–665, Corollary 2.2.2.
+* U. Görtz, X. He and S. Nie, *Erratum: P-alcoves and nonemptiness of affine Deligne–Lusztig
+  varieties*, [author's version](https://www.esaga.uni-due.de/f/ulrich.goertz/pdf/Erratum-GHN.pdf),
+  Proposition 0.0.1. It corrects Proposition 2.2.1 of the paper, on which the corollary rests: the
+  projection to the adjoint group is an isomorphism on each component of the affine flag variety,
+  but in general not injective.
 * P. Hamacher, *The dimension of affine Deligne–Lusztig varieties in the affine Grassmannian*,
   Int. Math. Res. Not. 2015, 12804–12839, §2.
 -/
@@ -127,7 +132,9 @@ theorem affineDeligneLusztigPoints_map_nonempty_iff (hφ : φ.comp σ = σ'.comp
 
 section Component
 
-variable [Group A] [Group A']
+section MulOneClass
+
+variable [MulOneClass A] {κ : H →* A} {a : A}
 
 /-- The component of `H ⧸ I` with the label `a`, for a homomorphism `κ` on `H`: the set of cosets
 with a representative `g` such that `κ g = a`. If `H` is the loop group of a reductive group, `I` is
@@ -135,8 +142,6 @@ an Iwahori subgroup and `κ` is the Kottwitz homomorphism, these are the sets of
 connected components of the affine flag variety. -/
 def flagComponent (κ : H →* A) (I : Subgroup H) (a : A) : Set (H ⧸ I) :=
   QuotientGroup.mk '' (κ ⁻¹' {a})
-
-variable {κ : H →* A} {κ' : H' →* A'} {ψ : A →* A'} {τ : A →* A} {a : A}
 
 /-- A coset lies in the component with the label `a` exactly when it has a representative `g` with
 `κ g = a`. -/
@@ -165,6 +170,10 @@ theorem pairwise_disjoint_flagComponent (hI : I ≤ κ.ker) :
   refine Set.disjoint_left.2 ?_
   rintro _ ⟨g, rfl, rfl⟩ h
   exact ha ((mk_mem_flagComponent_iff hI).1 h)
+
+end MulOneClass
+
+variable [Group A] [MulOneClass A'] {κ : H →* A} {κ' : H' →* A'} {ψ : A →* A'} {τ : A →* A} {a : A}
 
 /-- Left multiplication by `g` maps the component with the label `a` to that with the label
 `κ g * a`. -/
@@ -242,9 +251,7 @@ theorem mk_map_mem_affineDeligneLusztigPoints_iff_of_twistedConjugate_eq
   have hκz : κ z = 1 := by
     have := twistedConjugate_eq_of_mk_mem_affineDeligneLusztigPoints hκσ hI h
     rwa [hg, map_mul, right_eq_mul] at this
-  rwa [affineDeligneLusztigPoints_congr σ b
-    (DoubleCoset.doubleCoset_eq_of_mem (DoubleCoset.mem_doubleCoset.2
-      ⟨z, hker ⟨hz, hκz⟩, 1, one_mem I, (mul_one _).symm⟩))] at h
+  rwa [affineDeligneLusztigPoints_mul_left_of_mem σ b (hker ⟨hz, hκz⟩)] at h
 
 /-- **Componentwise comparison of affine Deligne–Lusztig sets.** In the situation of
 `TauCeti.ADLV.bijOn_quotientMapₑ_flagComponent`, let `φ` intertwine `σ` with `σ'` and let `κ`
@@ -279,7 +286,7 @@ the kernels of `φ` and `κ`. Suppose that every label of the form `a⁻¹ * τ 
 `τ`-coinvariants of `κ(ker φ)` embed into those of the group of all labels. This holds if `τ` is the
 identity. Then the affine Deligne–Lusztig set of `b` and `w` at level `I` is nonempty if and only if
 `κ b` and `κ w` are `τ`-conjugate and the set of `φ b` and `φ w` at level `φ(I)` is nonempty. -/
-theorem affineDeligneLusztigPoints_nonempty_iff_twistedConjugate_eq_and_nonempty_map
+theorem affineDeligneLusztigPoints_nonempty_iff_exists_twistedConjugate_eq_and_nonempty_map
     [CommGroup A] {κ : H →* A} {τ : A →* A} (hφ : φ.comp σ = σ'.comp φ) (hs : Function.Surjective φ)
     (hκσ : κ.comp σ = τ.comp κ) (hI : I ≤ κ.ker) (hker : φ.ker ⊓ κ.ker ≤ I)
     (hτ : ∀ z ∈ φ.ker, ∀ a, κ z = a⁻¹ * τ a → ∃ z' ∈ φ.ker, κ z = (κ z')⁻¹ * τ (κ z')) :
@@ -292,18 +299,22 @@ theorem affineDeligneLusztigPoints_nonempty_iff_twistedConjugate_eq_and_nonempty
   obtain ⟨z, hz, q, hq⟩ := (affineDeligneLusztigPoints_map_nonempty_iff hφ hs).1 h
   induction q using QuotientGroup.induction_on with | _ g
   have hg := twistedConjugate_eq_of_mk_mem_affineDeligneLusztigPoints hκσ hI hq
-  -- the label of `z` is `c⁻¹ * τ c`, where `a * c` is the label of `g`
-  obtain ⟨z', hz', hzz'⟩ := hτ z hz (a⁻¹ * κ g) <| by
-    rw [← mul_inv_cancel_left a (κ g), twistedConjugate_mul, ha, map_mul κ z,
-      mul_right_comm] at hg
-    exact (mul_right_cancel hg).symm
+  have hmul (x c : A) :
+      τ.twistedConjugate (κ b) (x * c) = c⁻¹ * τ c * τ.twistedConjugate (κ b) x := by
+    rw [twistedConjugate_mul, mul_right_comm]
+  have hz_eq : κ z = (a⁻¹ * κ g)⁻¹ * τ (a⁻¹ * κ g) := mul_right_cancel (b := κ w) <| calc
+    κ z * κ w = τ.twistedConjugate (κ b) (a * (a⁻¹ * κ g)) := by
+      rw [mul_inv_cancel_left, hg, map_mul]
+    _ = (a⁻¹ * κ g)⁻¹ * τ (a⁻¹ * κ g) * κ w := by rw [hmul, ha]
+  obtain ⟨z', hz', hzz'⟩ := hτ z hz _ hz_eq
+  have hg' : τ.twistedConjugate (κ b) (κ (g * z'⁻¹)) = κ w := mul_left_cancel (a := κ z) <| calc
+    κ z * τ.twistedConjugate (κ b) (κ (g * z'⁻¹)) =
+        τ.twistedConjugate (κ b) (κ (g * z'⁻¹) * κ z') := by rw [hmul, hzz']
+    _ = κ z * κ w := by rw [← map_mul κ, inv_mul_cancel_right, hg, map_mul]
+  have hφg : φ (g * z'⁻¹) = φ g := by simp [mem_ker.1 hz']
   refine ⟨(g * z'⁻¹ : H),
-    (mk_map_mem_affineDeligneLusztigPoints_iff_of_twistedConjugate_eq hφ hκσ hI hker ?_).1 ?_⟩
-  · rw [map_mul κ g, twistedConjugate_mul, hg, map_mul κ z, hzz', map_inv κ, map_inv τ, inv_inv]
-    simp only [mul_assoc, mul_inv_cancel_left]
-    rw [mul_comm (κ w), mul_inv_cancel_left]
-  · rw [map_mul, map_inv, mem_ker.1 hz', inv_one, mul_one,
-      mk_map_mem_affineDeligneLusztigPoints_iff hφ]
-    exact ⟨z, hz, hq⟩
+    (mk_map_mem_affineDeligneLusztigPoints_iff_of_twistedConjugate_eq hφ hκσ hI hker hg').1 ?_⟩
+  rw [hφg, mk_map_mem_affineDeligneLusztigPoints_iff hφ]
+  exact ⟨z, hz, hq⟩
 
 end TauCeti.ADLV

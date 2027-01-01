@@ -69,9 +69,7 @@ theorem kottwitzHom_comp_mk (v : Valuation R ℤᵐ⁰) :
 @[simp]
 theorem toAdd_kottwitzHom_mk (v : Valuation R ℤᵐ⁰) (b : GL ι R) :
     (kottwitzHom v (mk b)).toAdd = (v.ord (b : Matrix ι ι R).det : ZMod (Fintype.card ι)) := by
-  rw [← MonoidHom.comp_apply, kottwitzHom_comp_mk, MonoidHom.comp_apply,
-    AddMonoidHom.toMultiplicative_apply_apply, toAdd_ofAdd, Int.coe_castAddHom,
-    GeneralLinearGroup.toAdd_kottwitzHom_apply]
+  simp [← MonoidHom.comp_apply, kottwitzHom_comp_mk]
 
 variable {v : Valuation R ℤᵐ⁰}
 
