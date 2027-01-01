@@ -306,6 +306,15 @@ theorem autWeight_mk_of_finrank_eq_two (L : Type v) [Field L] [Algebra K L] [Mod
   have : Algebra.IsQuadraticExtension K L := ⟨h⟩
   autWeight_mk_of_isGalois L
 
+/-- A separable class of degree two is Galois, so it has weight `1`. -/
+theorem autWeight_eq_one_of_finrank_eq_two {c : FiniteExtensionClass K} (hs : c.IsSeparable)
+    (hc : c.finrank = 2) : c.autWeight = 1 := by
+  induction c using induction_on with
+  | h L =>
+    rw [isSeparable_mk_iff] at hs
+    rw [finrank_mk] at hc
+    exact autWeight_mk_of_finrank_eq_two L hc
+
 end Invariants
 
 section RestrictScalars

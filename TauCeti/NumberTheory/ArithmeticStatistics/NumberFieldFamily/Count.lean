@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Set.Card.Arithmetic
-public import Mathlib.NumberTheory.NumberField.Discriminant.Basic
 public import TauCeti.NumberTheory.ArithmeticStatistics.NumberFieldFamily.Basic
-public import TauCeti.NumberTheory.NumberField.InfinitePlace.Transport
 
 /-!
 # Counting number fields in a signed discriminant interval
@@ -22,10 +20,11 @@ count fields up to isomorphism and treat positive and negative discriminants sep
 
 A predicate invariant under `ℚ`-algebra isomorphism is the same thing as a predicate on the type
 `TauCeti.FiniteExtensionClass ℚ` of isomorphism classes (`TauCeti.FiniteExtensionClass.lift`), so
-the predicates here are predicates on classes. The signed discriminant and the number `r₂` of
-complex places are isomorphism invariants, and descend to classes. The sign of the discriminant is
-`(-1) ^ r₂` (`NumberField.sign_discr`), so the classes with negative discriminant are exactly those
-with `r₂` odd.
+the predicates here are predicates on classes. The signed discriminant
+`TauCeti.FiniteExtensionClass.discr` and the number `r₂` of complex places
+`TauCeti.FiniteExtensionClass.nrComplexPlaces` are isomorphism invariants, and descend to classes.
+The sign of the discriminant is `(-1) ^ r₂` (`TauCeti.FiniteExtensionClass.sign_discr`), so the
+classes with negative discriminant are exactly those with `r₂` odd.
 
 The counted classes have height `|Disc(K)| ≤ max |ξ| |η|` in the family
 `TauCeti.NumberFieldFamily.isoFamily`, so there are finitely many by Hermite's theorem. Since the
@@ -42,8 +41,6 @@ fields.
 
 ## Main definitions
 
-* `TauCeti.FiniteExtensionClass.discr`: the signed discriminant of a class of number fields.
-* `TauCeti.FiniteExtensionClass.nrComplexPlaces`: the number `r₂` of complex places of a class.
 * `TauCeti.NumberFieldFamily.fieldCountSet`: the classes counted by `N_n(P; ξ, η)`.
 * `TauCeti.NumberFieldFamily.fieldCount`: the number field counting function `N_n(P; ξ, η)`.
 * `TauCeti.NumberFieldFamily.autWeightedFieldCount`: the automorphism-weighted count
@@ -55,7 +52,8 @@ fields.
 * `TauCeti.NumberFieldFamily.fieldCount_mono` and `TauCeti.NumberFieldFamily.fieldCount_or`:
   monotonicity, and additivity over disjoint predicates.
 * `TauCeti.NumberFieldFamily.fieldCount_eq_sum_nrComplexPlaces`: the decomposition by signature,
-  and `TauCeti.NumberFieldFamily.fieldCount_eq_add_fieldCount`: the splitting at discriminant `0`.
+  and `TauCeti.NumberFieldFamily.fieldCount_eq_add_fieldCount`: the splitting at discriminant `0`
+  (`TauCeti.NumberFieldFamily.fieldCountSet_union` on counted sets).
 * `TauCeti.NumberFieldFamily.fieldCount_zero_eq_countLT`,
   `TauCeti.NumberFieldFamily.fieldCount_neg_zero_eq_countLT` and
   `TauCeti.NumberFieldFamily.fieldCount_neg_eq_countLT`: the strict counts of `isoFamily` at
@@ -81,116 +79,9 @@ namespace TauCeti
 
 open Module NumberField
 
-namespace FiniteExtensionClass
-
-/-- Induction principle for classes of number fields: it suffices to prove a property for the
-classes `mk ℚ L` of number fields `L`, with their canonical `ℚ`-algebra structure. -/
-@[elab_as_elim]
-theorem induction_on_numberField {motive : FiniteExtensionClass ℚ → Prop}
-    (c : FiniteExtensionClass ℚ) (h : ∀ (L : Type) [Field L] [NumberField L], motive (mk ℚ L)) :
-    motive c :=
-  c.induction_on fun L _ _ _ ↦ by
-    have := charZero_of_injective_algebraMap (algebraMap ℚ L).injective
-    obtain rfl : ‹Algebra ℚ L› = DivisionRing.toRatAlgebra := Subsingleton.elim _ _
-    have := NumberField.of_module_finite ℚ L
-    exact h L
-
-/-- The **signed discriminant** `Disc(K) ∈ ℤ` of a class of number fields. -/
-noncomputable def discr (c : FiniteExtensionClass ℚ) : ℤ :=
-  c.lift (fun L _ _ _ ↦ haveI := NumberField.of_module_finite ℚ L; NumberField.discr L)
-    fun L₁ L₂ _ _ _ _ _ _ e ↦ by
-      have := NumberField.of_module_finite ℚ L₁
-      have := NumberField.of_module_finite ℚ L₂
-      exact discr_eq_discr_of_ringEquiv _ e.toRingEquiv
-
-/-- The discriminant of the class of a number field `L` is `Disc(L)`. -/
-@[simp]
-theorem discr_mk (L : Type*) [Field L] [NumberField L] :
-    (mk ℚ L).discr = NumberField.discr L := by
-  obtain ⟨M, _, _, _, hM⟩ := exists_mk (mk ℚ L)
-  obtain ⟨e⟩ := (mk_eq_mk_iff L M).1 hM
-  have := NumberField.of_module_finite ℚ M
-  rw [hM, discr, lift_mk, discr_eq_discr_of_ringEquiv _ e.toRingEquiv]
-
-/-- The class of `ℚ` has discriminant `1`. -/
-@[simp]
-theorem discr_self : (self ℚ).discr = 1 := by
-  rw [self_def, discr_mk, discr_rat]
-
-/-- The discriminant of a number field is nonzero. -/
-theorem discr_ne_zero (c : FiniteExtensionClass ℚ) : c.discr ≠ 0 := by
-  induction c using induction_on_numberField with
-  | h L => rw [discr_mk]; exact NumberField.discr_ne_zero L
-
-/-- The number `r₂` of **complex places** of a class of number fields. -/
-noncomputable def nrComplexPlaces (c : FiniteExtensionClass ℚ) : ℕ :=
-  c.lift (fun L _ _ _ ↦ haveI := NumberField.of_module_finite ℚ L; InfinitePlace.nrComplexPlaces L)
-    fun L₁ L₂ _ _ _ _ _ _ e ↦ by
-      have := NumberField.of_module_finite ℚ L₁
-      have := NumberField.of_module_finite ℚ L₂
-      classical
-      exact Fintype.card_congr <| (InfinitePlace.equivOfRingEquiv e.toRingEquiv).subtypeEquiv
-        fun w ↦ (InfinitePlace.isComplex_equivOfRingEquiv_iff _ w).symm
-
-/-- The number of complex places of the class of a number field `L` is that of `L`. -/
-@[simp]
-theorem nrComplexPlaces_mk (L : Type*) [Field L] [NumberField L] :
-    (mk ℚ L).nrComplexPlaces = InfinitePlace.nrComplexPlaces L := by
-  obtain ⟨M, _, _, _, hM⟩ := exists_mk (mk ℚ L)
-  obtain ⟨e⟩ := (mk_eq_mk_iff L M).1 hM
-  have := NumberField.of_module_finite ℚ M
-  rw [hM, nrComplexPlaces, lift_mk]
-  classical
-  exact Fintype.card_congr <| (InfinitePlace.equivOfRingEquiv e.symm.toRingEquiv).subtypeEquiv
-    fun w ↦ (InfinitePlace.isComplex_equivOfRingEquiv_iff _ w).symm
-
-/-- The class of `ℚ` has no complex place. -/
-@[simp]
-theorem nrComplexPlaces_self : (self ℚ).nrComplexPlaces = 0 := by
-  rw [self_def, nrComplexPlaces_mk]
-  exact InfinitePlace.nrComplexPlaces_eq_zero_of_finrank_eq_one (Module.finrank_self ℚ)
-
-/-- A number field of degree `n` has at most `n / 2` complex places, since `r₁ + 2 r₂ = n`. -/
-theorem nrComplexPlaces_le_finrank_div_two (c : FiniteExtensionClass ℚ) :
-    c.nrComplexPlaces ≤ c.finrank / 2 := by
-  induction c using induction_on_numberField with
-  | h L =>
-    rw [nrComplexPlaces_mk, finrank_mk, ← InfinitePlace.card_add_two_mul_card_eq_rank]
-    omega
-
-/-- Quadratic fields are Galois, so a class of degree two has weight `1`. -/
-theorem autWeight_eq_one_of_finrank_eq_two {c : FiniteExtensionClass ℚ} (hc : c.finrank = 2) :
-    c.autWeight = 1 := by
-  induction c using FiniteExtensionClass.induction_on with
-  | h L =>
-    rw [finrank_mk] at hc
-    exact autWeight_mk_of_finrank_eq_two L hc
-
-/-- **Sign of the discriminant.** `sign Disc(K) = (-1) ^ r₂(K)`. -/
-theorem sign_discr (c : FiniteExtensionClass ℚ) : c.discr.sign = (-1) ^ c.nrComplexPlaces := by
-  induction c using induction_on_numberField with
-  | h L => rw [discr_mk, nrComplexPlaces_mk, NumberField.sign_discr]
-
-/-- A number field has positive discriminant exactly when `r₂` is even. -/
-theorem discr_pos_iff (c : FiniteExtensionClass ℚ) : 0 < c.discr ↔ Even c.nrComplexPlaces := by
-  rw [← Int.sign_eq_one_iff_pos, sign_discr, neg_one_pow_eq_one_iff_even (by decide)]
-
-/-- A number field has negative discriminant exactly when `r₂` is odd. -/
-theorem discr_neg_iff (c : FiniteExtensionClass ℚ) : c.discr < 0 ↔ Odd c.nrComplexPlaces := by
-  rw [← Nat.not_even_iff_odd, ← discr_pos_iff, not_lt, le_iff_lt_or_eq]
-  exact (or_iff_left c.discr_ne_zero).symm
-
-end FiniteExtensionClass
-
 namespace NumberFieldFamily
 
 open FiniteExtensionClass
-
-/-- The height of a class in `isoFamily` is the absolute value of its discriminant. -/
-theorem height_isoFamily (c : FiniteExtensionClass ℚ) :
-    isoFamily.height c = |(c.discr : ℝ)| := by
-  induction c using induction_on_numberField with
-  | h L => rw [height_isoFamily_mk, discr_mk]
 
 /-- **The classes counted by `N_n(P; ξ, η)`**: the classes of number fields `K` of degree `n` with
 `ξ < Disc(K) < η` and `P(K)`, for the signed discriminant `Disc(K)`. -/
@@ -199,7 +90,7 @@ def fieldCountSet (n : ℕ) (P : FiniteExtensionClass ℚ → Prop) (ξ η : ℝ
   {c | c.finrank = n ∧ ξ < c.discr ∧ (c.discr : ℝ) < η ∧ P c}
 
 /-- Membership in the counted set of classes. -/
-@[simp]
+@[simp, grind =]
 theorem mem_fieldCountSet {n : ℕ} {P : FiniteExtensionClass ℚ → Prop} {ξ η : ℝ}
     {c : FiniteExtensionClass ℚ} :
     c ∈ fieldCountSet n P ξ η ↔ c.finrank = n ∧ ξ < c.discr ∧ (c.discr : ℝ) < η ∧ P c :=
@@ -209,10 +100,8 @@ theorem mem_fieldCountSet {n : ℕ} {P : FiniteExtensionClass ℚ → Prop} {ξ 
 theorem fieldCountSet_subset (n : ℕ) (P : FiniteExtensionClass ℚ → Prop) (ξ η : ℝ) :
     fieldCountSet n P ξ η ⊆ {c | isoFamily.height c ≤ max |ξ| |η|} := by
   rintro c ⟨-, hξ, hη, -⟩
-  rw [Set.mem_ofPred_eq, height_isoFamily, abs_le]
-  constructor
-  · exact (neg_le.mpr ((neg_le_abs ξ).trans (le_max_left _ _))).trans hξ.le
-  · exact hη.le.trans ((le_abs_self η).trans (le_max_right _ _))
+  rw [Set.mem_ofPred_eq, height_isoFamily]
+  exact abs_le_max_abs_abs hξ.le hη.le
 
 /-- **Finiteness of the field count**, by Hermite's theorem. -/
 theorem finite_fieldCountSet (n : ℕ) (P : FiniteExtensionClass ℚ → Prop) (ξ η : ℝ) :
@@ -231,9 +120,9 @@ theorem fieldCount_def (n : ℕ) (P : FiniteExtensionClass ℚ → Prop) (ξ η 
 variable {n : ℕ} {P P' : FiniteExtensionClass ℚ → Prop} {ξ η ξ' η' : ℝ}
 
 /-- `N_n(P; ξ, η)` is monotone in the predicate and in the interval. -/
-theorem fieldCount_mono (hP : ∀ c, P c → P' c) (hξ : ξ' ≤ ξ) (hη : η ≤ η') :
-    fieldCount n P ξ η ≤ fieldCount n P' ξ' η' :=
-  Set.ncard_le_ncard (fun _ ⟨hn, h₁, h₂, h₃⟩ ↦ ⟨hn, hξ.trans_lt h₁, h₂.trans_le hη, hP _ h₃⟩)
+theorem fieldCount_mono (hP : ∀ c : FiniteExtensionClass ℚ, c.finrank = n → P c → P' c)
+    (hξ : ξ' ≤ ξ) (hη : η ≤ η') : fieldCount n P ξ η ≤ fieldCount n P' ξ' η' :=
+  Set.ncard_le_ncard (fun _ ⟨hn, h₁, h₂, h₃⟩ ↦ ⟨hn, hξ.trans_lt h₁, h₂.trans_le hη, hP _ hn h₃⟩)
     (finite_fieldCountSet n P' ξ' η')
 
 /-- `N_n(P; ξ, η)` depends only on the values of `P` on classes of degree `n`. -/
@@ -246,10 +135,10 @@ theorem fieldCount_congr (h : ∀ c : FiniteExtensionClass ℚ, c.finrank = n �
   grind
 
 /-- `N_n(P ∨ P'; ξ, η) = N_n(P; ξ, η) + N_n(P'; ξ, η)` for disjoint predicates. -/
-theorem fieldCount_or (h : ∀ c, P c → ¬P' c) :
+theorem fieldCount_or (h : ∀ c : FiniteExtensionClass ℚ, c.finrank = n → P c → ¬P' c) :
     fieldCount n (fun c ↦ P c ∨ P' c) ξ η = fieldCount n P ξ η + fieldCount n P' ξ η := by
   have hdisj : Disjoint (fieldCountSet n P ξ η) (fieldCountSet n P' ξ η) :=
-    Set.disjoint_left.mpr fun c hc hc' ↦ h c hc.2.2.2 hc'.2.2.2
+    Set.disjoint_left.mpr fun c hc hc' ↦ h c hc.1 hc.2.2.2 hc'.2.2.2
   rw [fieldCount_def, fieldCount_def, fieldCount_def, ← Set.ncard_union_eq hdisj
     (finite_fieldCountSet _ _ _ _) (finite_fieldCountSet _ _ _ _)]
   congr 1
@@ -275,25 +164,24 @@ theorem fieldCount_eq_sum_nrComplexPlaces :
   simp only [Finset.coe_filter, Set.Finite.mem_toFinset, mem_fieldCountSet, Set.mem_ofPred_eq]
   grind
 
+/-- For `ξ ≤ 0 ≤ η`, the classes counted by `N_n(P; ξ, η)` are those counted by `N_n(P; ξ, 0)` and
+by `N_n(P; 0, η)`, since no discriminant is zero. -/
+theorem fieldCountSet_union (hξ : ξ ≤ 0) (hη : 0 ≤ η) :
+    fieldCountSet n P ξ 0 ∪ fieldCountSet n P 0 η = fieldCountSet n P ξ η := by
+  ext c
+  have h := congrArg ((c.discr : ℝ) ∈ ·) (Set.Ioo_union_Ioo_eq_Ioo_sdiff_singleton hξ hη)
+  simp only [Set.mem_union, Set.mem_Ioo, Set.mem_sdiff, Set.mem_singleton_iff,
+    Int.cast_eq_zero, c.discr_ne_zero, not_false_eq_true, and_true, eq_iff_iff] at h
+  simp only [Set.mem_union, mem_fieldCountSet]
+  grind
+
 /-- `N_n(P; ξ, η) = N_n(P; ξ, 0) + N_n(P; 0, η)` for `ξ ≤ 0 ≤ η`, since no discriminant is zero. -/
 theorem fieldCount_eq_add_fieldCount (hξ : ξ ≤ 0) (hη : 0 ≤ η) :
     fieldCount n P ξ η = fieldCount n P ξ 0 + fieldCount n P 0 η := by
   have hdisj : Disjoint (fieldCountSet n P ξ 0) (fieldCountSet n P 0 η) :=
     Set.disjoint_left.mpr fun c hc hc' ↦ hc.2.2.1.not_gt hc'.2.1
-  rw [fieldCount_def, fieldCount_def, fieldCount_def, ← Set.ncard_union_eq hdisj
-    (finite_fieldCountSet _ _ _ _) (finite_fieldCountSet _ _ _ _)]
-  congr 1
-  ext c
-  have hc : (c.discr : ℝ) ≠ 0 := Int.cast_ne_zero.mpr c.discr_ne_zero
-  simp only [mem_fieldCountSet, Set.mem_union]
-  constructor
-  · rintro ⟨hn, h₁, h₂, hP⟩
-    rcases hc.lt_or_gt with h | h
-    · exact .inl ⟨hn, h₁, h, hP⟩
-    · exact .inr ⟨hn, h, h₂, hP⟩
-  · rintro (⟨hn, h₁, h₂, hP⟩ | ⟨hn, h₁, h₂, hP⟩)
-    · exact ⟨hn, h₁, h₂.trans_le hη, hP⟩
-    · exact ⟨hn, hξ.trans_lt h₁, h₂, hP⟩
+  rw [fieldCount_def, fieldCount_def, fieldCount_def, ← fieldCountSet_union hξ hη,
+    Set.ncard_union_eq hdisj (finite_fieldCountSet _ _ _ _) (finite_fieldCountSet _ _ _ _)]
 
 /-- **Positive discriminants.** `N_n^+(P; X) = N_n(P; 0, X)` is the strict count at cutoff `X`
 of the classes of degree `n` satisfying `P` with `r₂` even. -/
@@ -338,6 +226,7 @@ theorem fieldCount_neg_eq_countLT (X : ℝ) :
   grind
 
 /-- A positive discriminant forces `r₂` even, so `N_n(P ∧ r₂ odd; 0, X) = 0`. -/
+@[simp]
 theorem fieldCount_zero_odd_eq_zero (X : ℝ) :
     fieldCount n (fun c ↦ P c ∧ Odd c.nrComplexPlaces) 0 X = 0 := by
   rw [fieldCount_def, Set.ncard_eq_zero (finite_fieldCountSet _ _ _ _),
@@ -404,21 +293,36 @@ theorem natCast_mul_autWeightedFieldCount_add (X : ℝ) :
     (n : ℚ) * (autWeightedFieldCount n P 0 X + autWeightedFieldCount n P (-X) 0) =
       (embeddedFamily A).countLT
         (Embedded.toFiniteExtensionClass ⁻¹' {c | c.finrank = n ∧ P c}) X := by
+  -- the counted sets at `(0, X)` and `(-X, 0)` partition that at `(-X, X)`; for `X < 0` all three
+  -- are empty
+  have hU : fieldCountSet n P 0 X ∪ fieldCountSet n P (-X) 0 = fieldCountSet n P (-X) X := by
+    rcases le_or_gt 0 X with hX | hX
+    · rw [Set.union_comm, fieldCountSet_union (neg_nonpos.mpr hX) hX]
+    · ext c
+      simp only [Set.mem_union, mem_fieldCountSet]
+      grind
   have hdisj : Disjoint
       (Embedded.toFiniteExtensionClass ⁻¹' fieldCountSet n P 0 X : Set (Embedded A))
       (Embedded.toFiniteExtensionClass ⁻¹' fieldCountSet n P (-X) 0) :=
     Set.disjoint_left.mpr fun _ hc hc' ↦ hc.2.1.not_gt hc'.2.2.1
-  rw [mul_add, natCast_mul_autWeightedFieldCount A, natCast_mul_autWeightedFieldCount A,
-    ← Nat.cast_add, ← Set.ncard_union_eq hdisj (Filter.TendstoCofinite.finite_preimage _
-      (finite_fieldCountSet _ _ _ _)) (Filter.TendstoCofinite.finite_preimage _
-      (finite_fieldCountSet _ _ _ _)), ← Set.preimage_union, ArithmeticFamily.countLT_eq_ncard]
-  congr 2
-  ext K
-  have hc : (K.toFiniteExtensionClass.discr : ℝ) ≠ 0 :=
-    Int.cast_ne_zero.mpr K.toFiniteExtensionClass.discr_ne_zero
-  simp only [Set.mem_preimage, Set.mem_union, mem_fieldCountSet, Set.mem_ofPred_eq,
-    ← height_isoFamily_toFiniteExtensionClass, height_isoFamily, abs_lt]
-  grind
+  calc (n : ℚ) * (autWeightedFieldCount n P 0 X + autWeightedFieldCount n P (-X) 0)
+      = (Embedded.toFiniteExtensionClass ⁻¹' fieldCountSet n P 0 X : Set (Embedded A)).ncard +
+          (Embedded.toFiniteExtensionClass ⁻¹' fieldCountSet n P (-X) 0 :
+            Set (Embedded A)).ncard := by
+        rw [mul_add, natCast_mul_autWeightedFieldCount A, natCast_mul_autWeightedFieldCount A]
+    _ = (Embedded.toFiniteExtensionClass ⁻¹' fieldCountSet n P (-X) X :
+          Set (Embedded A)).ncard := by
+        rw [← Nat.cast_add, ← Set.ncard_union_eq hdisj (Filter.TendstoCofinite.finite_preimage _
+          (finite_fieldCountSet _ _ _ _)) (Filter.TendstoCofinite.finite_preimage _
+          (finite_fieldCountSet _ _ _ _)), ← Set.preimage_union, hU]
+    _ = (embeddedFamily A).countLT
+          (Embedded.toFiniteExtensionClass ⁻¹' {c | c.finrank = n ∧ P c}) X := by
+        rw [ArithmeticFamily.countLT_eq_ncard]
+        congr 2
+        ext K
+        simp only [Set.mem_preimage, mem_fieldCountSet, Set.mem_ofPred_eq,
+          ← height_isoFamily_toFiniteExtensionClass, height_isoFamily, abs_lt]
+        grind
 
 /-- **Quadratic fields.** Every quadratic field is Galois, so over a separably closed field `A`,
 such as `AlgebraicClosure ℚ`, `N₂(P; ξ, η)` is the number of embedded quadratic fields `K ⊆ A` with
@@ -428,7 +332,8 @@ theorem fieldCount_two :
       {K : Embedded A | finrank ℚ K.val = 2 ∧ ξ < discr K.val ∧ (discr K.val : ℝ) < η ∧
         P K.toFiniteExtensionClass}.ncard := by
   rw [fieldCount_def, ← finsum_one, ← finsum_mem_congr rfl fun c hc ↦
-      autWeight_eq_one_of_finrank_eq_two (mem_fieldCountSet.mp hc).1,
+      autWeight_eq_one_of_finrank_eq_two (c.induction_on fun L _ _ _ ↦ by
+        rw [isSeparable_mk_iff]; infer_instance) (mem_fieldCountSet.mp hc).1,
     ← ncard_toFiniteExtensionClass_preimage (A := A)]
   congr 1
   ext K
