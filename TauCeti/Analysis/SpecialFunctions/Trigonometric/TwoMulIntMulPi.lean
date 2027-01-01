@@ -25,6 +25,7 @@ and at the half-odd multiples `(k + 1/2)π` of `π`,
 
 ## Main results
 
+* `Int.abs_sin_pi_mul_intCast_add_half`: `|sin (π (n + 1/2))| = 1` for every integer `n`.
 * `Real.sin_two_mul_int_mul_pi_add`: `sin (2 k π + x) = sin x`.
 * `Real.sin_two_mul_int_mul_pi_sub`: `sin (2 k π − x) = −sin x`.
 * `Real.cos_two_mul_int_mul_pi_add`: `cos (2 k π + x) = cos x`.
@@ -40,6 +41,12 @@ and at the half-odd multiples `(k + 1/2)π` of `π`,
 public section
 
 namespace Real
+
+/-- The sine of `π` times a half-integer has absolute value `1`. -/
+@[simp]
+theorem _root_.Int.abs_sin_pi_mul_intCast_add_half (n : ℤ) :
+    |Real.sin (π * (n + 2⁻¹))| = 1 := by
+  rw [mul_add, ← div_eq_mul_inv, mul_comm π, Real.sin_add_pi_div_two, Real.abs_cos_int_mul_pi]
 
 /-- `sin (2 k π + x) = sin x` for an integer `k`. -/
 @[simp]

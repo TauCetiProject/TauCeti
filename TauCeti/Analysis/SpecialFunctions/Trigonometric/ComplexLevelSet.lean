@@ -30,7 +30,6 @@ zero of `ν ↦ cos πν - c` if `ν ∉ ℤ` and a double zero if `ν ∈ ℤ`.
 
 * `Complex.sin_pi_mul_eq_zero_iff`: `sin πz = 0` exactly at the integers `z`.
 * `Complex.sin_ne_zero_of_sin_re_ne_zero`: `sin z ≠ 0` if `sin (Re z) ≠ 0`.
-* `Real.abs_sin_pi_mul_intCast_add_half`: `|sin (π (n + 1/2))| = 1` for every integer `n`.
 * `Complex.exists_cos_eq_re_mem_Icc`: every `c ∈ ℂ` is `cos θ` for some `θ` with
   `0 ≤ Re θ ≤ π`.
 * `Complex.exists_re_mem_Icc_forall_cos_pi_mul_eq_iff`: the solutions of `cos πν = c` are the
@@ -65,11 +64,6 @@ theorem sin_pi_mul_eq_zero_iff {z : ℂ} : sin (π * z) = 0 ↔ ∃ n : ℤ, z =
 theorem sin_ne_zero_of_sin_re_ne_zero {z : ℂ} (hz : Real.sin z.re ≠ 0) : sin z ≠ 0 := fun h ↦ by
   obtain ⟨n, rfl⟩ := sin_eq_zero_iff.1 h
   exact hz (by simp)
-
-/-- The sine of `π` times a half-integer has absolute value `1`. -/
-theorem _root_.Real.abs_sin_pi_mul_intCast_add_half (n : ℤ) :
-    |Real.sin (π * (n + 1 / 2))| = 1 := by
-  rw [mul_add, mul_one_div, mul_comm π, Real.sin_add_pi_div_two, Real.abs_cos_int_mul_pi]
 
 /-- The normalized sine `sin (π c) / π` vanishes exactly at the integers. -/
 theorem sin_pi_mul_div_pi_ne_zero_iff {c : ℂ} :
