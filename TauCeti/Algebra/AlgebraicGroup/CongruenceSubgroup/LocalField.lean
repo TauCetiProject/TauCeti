@@ -17,6 +17,7 @@ import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.Topology.Algebra.Group.ClosedSubgroup
 import TauCeti.Topology.Algebra.Group.Units.TotallyDisconnected
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.PrincipalCongruence
 import TauCeti.Topology.Instances.Matrix
 
 /-!
@@ -35,6 +36,8 @@ subgroup of the group of invertible matrices over `E`.
   pro-`p` subgroup.
 * `TauCeti.GeneralLinear.hasCofinalUnitProOrder`: arbitrarily small compact open subgroups of
   `GL_m(E)` have pro-order invertible in `A`, if the order of the residue field is a unit in `A`.
+* `TauCeti.GeneralLinear.exists_map_ker_map_quotientMk_subset_hasUnitProOrder`: arbitrarily small
+  principal congruence subgroups of `GL_m(E)` have this property.
 
 ## References
 
@@ -105,6 +108,25 @@ theorem hasCofinalUnitProOrder {A : Type*} [Semiring A] (E : Type*) [Field E] [V
   -- The residue characteristic divides the order of the residue field, so it is a unit in `A`.
   exact U.hasCofinalUnitProOrder_iff.1 <| HasUnitProOrder.hasCofinalUnitProOrder <|
     hU.hasUnitProOrder <| hq.natCast_of_dvd <| ringChar_dvd_natCard _
+
+/-- **Small principal congruence subgroups of invertible pro-order.** If the order of the residue
+field of `E` is a unit in `A`, then every neighbourhood of `1` in `GL_m(E)` contains the image of
+the principal congruence subgroup of some level `𝓂[E] ^ r`, `r ≠ 0`, of invertible pro-order in
+`A`. -/
+theorem exists_map_ker_map_quotientMk_subset_hasUnitProOrder {A : Type*} [Semiring A] {E : Type*}
+    [Field E] [ValuativeRel E] [TopologicalSpace E] [IsNonarchimedeanLocalField E] {m : Type*}
+    [Fintype m] [DecidableEq m] (hq : IsUnit (Nat.card 𝓀[E] : A))
+    {s : Set (Matrix.GeneralLinearGroup m E)} (hs : s ∈ 𝓝 1) :
+    ∃ r ≠ 0, ((Matrix.GeneralLinearGroup.map (n := m) (Ideal.Quotient.mk (𝓂[E] ^ r))).ker.map
+        (Matrix.GeneralLinearGroup.map (algebraMap 𝒪[E] E)) : Set _) ⊆ s ∧
+      HasUnitProOrder A ((Matrix.GeneralLinearGroup.map (n := m)
+        (Ideal.Quotient.mk (𝓂[E] ^ r))).ker.map
+          (Matrix.GeneralLinearGroup.map (algebraMap 𝒪[E] E))) := by
+  obtain ⟨U, hUc, hU, hUs⟩ := (hasCofinalUnitProOrder E m hq).exists_openSubgroup_subset hs
+  obtain ⟨r, hr, hrU⟩ := (hasBasis_nhds_one_map_ker_map_quotientMk m E).mem_iff.1
+    (U.isOpen.mem_nhds U.one_mem)
+  exact ⟨r, hr, hrU.trans hUs,
+    hU.mono_openSubgroup (H := ⟨_, isOpen_map_ker_map_quotientMk r⟩) hUc hrU⟩
 
 end GeneralLinear
 

@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.RootSystem.Dominance.Monoid
 public import TauCeti.LinearAlgebra.RootSystem.Positive
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Rational
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Weyl.Word
+import TauCeti.Algebra.Group.Submonoid.Finiteness
 import TauCeti.LinearAlgebra.RootSystem.Weyl.DominantIntegral
 
 /-!
@@ -32,6 +33,8 @@ dominant cocharacter `l`, a dominant character `μ` and a Weyl-group element `w`
 
 * `TauCeti.DynkinType.ChevalleyDatum.dotProduct_nonneg_of_mem_dominantCocharacters`: a dominant
   cocharacter is nonnegative on the cone spanned by the positive roots.
+* `TauCeti.DynkinType.ChevalleyDatum.fg_dominantCocharacters`: the monoid `X_*(T)⁺` is finitely
+  generated.
 * `dotProduct_list_prod_simpleReflectionCharacterMap_le_of_mem_dominantCocharacters`, in the
   namespace `TauCeti.DynkinType.ChevalleyDatum`: the inequality `⟨l, w μ⟩ ≤ ⟨l, μ⟩`.
 
@@ -92,6 +95,32 @@ theorem dotProduct_nonneg_of_mem_dominantCocharacters {l χ : Fin t.rank → ℤ
   obtain ⟨i, rfl⟩ := exists_simpleIndex_eq_of_mem_support (by rwa [support_rationalBase])
   rw [dotProduct_smul]
   exact nsmul_nonneg (D.mem_dominantCocharacters_iff.mp hl i) _
+
+/-- A dominant cocharacter is nonnegative on every positive root. -/
+theorem dotProduct_coordinateRoot_nonneg_of_mem_posRoots {l : Fin t.rank → ℤ}
+    (hl : l ∈ D.dominantCocharacters) {γ : Fin t.numRoots}
+    (hγ : γ ∈ posRoots (t.rationalRootSystem ht) (t.rationalBase ht)) :
+    0 ≤ l ⬝ᵥ D.coordinateRoot γ := by
+  refine D.dotProduct_nonneg_of_mem_dominantCocharacters hl ?_
+  rw [weightLatticeEmbedding_coordinateRoot]
+  exact root_mem_posRootCone_of_mem_posRoots _ _ (t.posRoots_rationalRootSystem ht ▸ hγ)
+
+/-- A dominant cocharacter is nonpositive on every negative root. -/
+theorem dotProduct_coordinateRoot_nonpos_of_mem_negRoots {l : Fin t.rank → ℤ}
+    (hl : l ∈ D.dominantCocharacters) {γ : Fin t.numRoots}
+    (hγ : γ ∈ negRoots (t.rationalRootSystem ht) (t.rationalBase ht)) :
+    l ⬝ᵥ D.coordinateRoot γ ≤ 0 := by
+  rw [← neg_nonneg, ← dotProduct_neg]
+  refine D.dotProduct_nonneg_of_mem_dominantCocharacters hl ?_
+  rw [map_neg, weightLatticeEmbedding_coordinateRoot, neg_root_mem_posRootCone_iff,
+    ← mem_negRoots]
+  exact t.negRoots_rationalRootSystem ht ▸ hγ
+
+/-- The dominant cocharacters form a finitely generated monoid. -/
+theorem fg_dominantCocharacters : D.dominantCocharacters.FG :=
+  (D.rootDatum.flip.fg_dominantWeights D.rootDatumBase.flip).comap
+    (D.weightLatticeBasis.equivFun.toLinearMap.dualMap ∘ₗ
+      (dotProductEquiv ℤ _).toLinearMap).toAddMonoidHom
 
 /-- **A dominant cocharacter is largest on the dominant character of a Weyl orbit**:
 `⟨l, w μ⟩ ≤ ⟨l, μ⟩` for dominant `l` and `μ`, where the Weyl-group element `w` is spelled by a word

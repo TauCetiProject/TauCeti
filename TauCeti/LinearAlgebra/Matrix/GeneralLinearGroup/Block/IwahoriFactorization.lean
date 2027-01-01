@@ -26,6 +26,8 @@ discretely valued field are in
 
 * `TauCeti.hasIwahoriFactorization_map_ker_map_quotientMk`: the factorization, with unique factors.
 * `TauCeti.blockCocharacter_mem_positiveSubmonoid`: positive elements.
+* `TauCeti.positiveCocharacterSubmonoid_le_contractingSubmonoid_map_ker`: these elements are
+  contracting if `J` lies in the Jacobson radical.
 
 ## References
 
@@ -99,5 +101,26 @@ theorem hasIwahoriFactorization_map_ker_map_quotientMk (hJ : J ≤ Ring.jacobson
     obtain ⟨h₁, h₂, h₃⟩ := eq_of_unitriangular_mul_levi_mul_unitriangular_eq hu.2 d.property hn.2
       hu'.2 d'.property hn'.2 h
     exact Prod.ext h₁ (Prod.ext (Subtype.ext h₂) h₃)
+
+/-- **The positive cocharacters are contracting for the principal congruence subgroups.** If `J`
+lies in the Jacobson radical of `O` and `ϖ` is the image of an element of `O`, then the values
+`ν_a(ϖ)` of the antitone block-central cocharacters are contracting for the principal congruence
+subgroup of level `J` and the block upper unitriangular subgroup. The corresponding statement for
+parahoric subgroups is `TauCeti.positiveCocharacterSubmonoid_le_contractingSubmonoid`. -/
+theorem positiveCocharacterSubmonoid_le_contractingSubmonoid_map_ker (hJ : J ≤ Ring.jacobson O)
+    {π : O} {ϖ : Lˣ} (hπ : algebraMap O L π = ϖ) :
+    positiveCocharacterSubmonoid b ϖ ≤ Subgroup.contractingSubmonoid
+      ((GeneralLinearGroup.map (n := I) (Ideal.Quotient.mk J)).ker.map
+        (GeneralLinearGroup.map (algebraMap O L))) (unitriangularSubgroup b L) := by
+  intro t ht
+  obtain ⟨a, ha, rfl⟩ := mem_positiveCocharacterSubmonoid_iff.1 ht
+  have hM := blockCocharacter_mem_leviSubgroup (b := b) ϖ a
+  refine (hasIwahoriFactorization_map_ker_map_quotientMk hJ).mem_contractingSubmonoid
+    (blockCocharacter_mem_positiveSubmonoid hπ (ha.antitoneOn _)) (fun m hm ↦ ?_)
+    (leviSubgroup_le_normalizer_unitriangularSubgroup L b hM)
+  -- The value `ν_a(ϖ)` is central in the Levi subgroup.
+  have h : Commute m ⟨blockCocharacter b ϖ a, hM⟩ :=
+    Subtype.ext (commute_blockCocharacter m.property ϖ a).eq.symm
+  rwa [mul_assoc, h.eq, inv_mul_cancel_left]
 
 end TauCeti
