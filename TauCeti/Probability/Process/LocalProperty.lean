@@ -54,7 +54,10 @@ indicator-restricted stopped stages suffice to establish any local property
 (`ProbabilityTheory.IsLocalizingSequence.locally_of_indicator`). In particular, a process
 constant in time, whose value `f` is strongly measurable with respect to the initial σ-algebra, has
 locally every property which holds for all the bounded processes `1_{‖f‖ ≤ n} f`
-(`ProbabilityTheory.locally_const_of_stronglyMeasurable`).
+(`ProbabilityTheory.locally_const_of_stronglyMeasurable`). If, for every process with a property
+`p`, the process constant in time equal to its initial value has a property `q`, then, for every
+process which has `p` locally, the process constant in time equal to its initial value has `q`
+locally (`ProbabilityTheory.Locally.const_bot`).
 
 On a complete filtration, random times almost surely equal to `⊤` form a localizing sequence
 (`ProbabilityTheory.isLocalizingSequence_of_ae_eq_top`).
@@ -64,10 +67,15 @@ Deterministic times increasing to infinity form a localizing sequence
 `ProbabilityTheory.isLocalizingSequence_coe`). On every nonempty time set with a countable cofinal
 subset, with or without a greatest element, some localizing sequence consists of deterministic
 times, each of which cuts the times at a time of the index
-(`ProbabilityTheory.exists_isLocalizingSequence_const`). So if `atTop` is countably generated on the
-time index, a process `X` has locally every property which holds for `X` frozen at each
-deterministic time (`ProbabilityTheory.locally_of_forall_min`). Joint strong measurability of a
-process is stable under stopping
+(`ProbabilityTheory.exists_isLocalizingSequence_const`), and these times can be chosen greater than
+a given element (`ProbabilityTheory.exists_isLocalizingSequence_const_min_eq`). Hence, if `atTop` is
+countably generated on a time index with a bottom element, a process which has locally a property
+`p` has locally every property which holds for the processes with `p` frozen at a deterministic time
+(`ProbabilityTheory.Locally.mono_of_comp_min`). In particular, a process `X` has locally every
+property which holds for `X` frozen at each deterministic time
+(`ProbabilityTheory.locally_of_forall_min`).
+
+Joint strong measurability of a process is stable under stopping
 (`MeasureTheory.Filtration.isStable_stronglyMeasurable_uncurry`).
 
 For strongly progressive processes with almost-surely continuous or right-continuous paths,
@@ -217,6 +225,21 @@ theorem isLocalizingSequence_coe {ι Ω : Type*} [LinearOrder ι] [NoMaxOrder ι
     IsLocalizingSequence ℱ (fun n _ ↦ (v n : WithTop ι)) P :=
   ℱ.isLocalizingSequence_const P (WithTop.coe_mono.comp hv) (WithTop.tendsto_coe_atTop.comp hv_top)
 
+/-- If `atTop` is countably generated, then for every filtration, measure and time `i` there are
+deterministic times `T n > i` which form a localizing sequence, each of them truncating the time
+index at one of its elements. The index may have a greatest element. -/
+theorem exists_isLocalizingSequence_const_min_eq {ι Ω : Type*} [LinearOrder ι]
+    [TopologicalSpace ι] [OrderTopology ι] [(atTop : Filter ι).IsCountablyGenerated]
+    {mΩ : MeasurableSpace Ω} (ℱ : Filtration ι mΩ) (P : Measure Ω) (i : ι) :
+    ∃ T : ℕ → WithTop ι, IsLocalizingSequence ℱ (fun n _ ↦ T n) P ∧ (∀ n, i < T n) ∧
+      ∀ n, ∃ w : ι, ∀ t : ι, min (t : WithTop ι) (T n) = (min w t : ι) := by
+  have : Nonempty ι := ⟨i⟩
+  obtain ⟨T, hT_mono, hT_top, hT⟩ := WithTop.exists_monotone_tendsto_top_min_eq (ι := ι)
+  obtain ⟨N, hN⟩ := eventually_atTop.1 (hT_top.eventually (lt_mem_nhds (WithTop.coe_lt_top i)))
+  exact ⟨fun n ↦ T (n + N), ℱ.isLocalizingSequence_const P (hT_mono.comp (add_left_mono (a := N)))
+      (hT_top.comp (tendsto_add_atTop_nat N)),
+    fun n ↦ hN _ (Nat.le_add_left N n), fun n ↦ hT _⟩
+
 /-- If `atTop` on a nonempty time set `ι` is countably generated, there is a localizing sequence of
 deterministic times `T n` such that, for each `n`, taking the minimum with `T n` is taking the
 minimum with an element of `ι`. The time set may have a greatest element. -/
@@ -225,8 +248,8 @@ theorem exists_isLocalizingSequence_const {ι Ω : Type*} [LinearOrder ι] [None
     {mΩ : MeasurableSpace Ω} (ℱ : Filtration ι mΩ) (P : Measure Ω) :
     ∃ T : ℕ → WithTop ι, IsLocalizingSequence ℱ (fun n _ ↦ T n) P ∧
       ∀ n, ∃ w : ι, ∀ t : ι, min (t : WithTop ι) (T n) = (min w t : ι) := by
-  obtain ⟨T, hT_mono, hT_top, hT⟩ := WithTop.exists_monotone_tendsto_top_min_eq (ι := ι)
-  exact ⟨T, ℱ.isLocalizingSequence_const P hT_mono hT_top, hT⟩
+  obtain ⟨T, hT, -, hTw⟩ := exists_isLocalizingSequence_const_min_eq ℱ P (Classical.arbitrary ι)
+  exact ⟨T, hT, hTw⟩
 
 /-- Cutting a localizing sequence off at the initial time outside increasing initial-measurable
 events which eventually contain almost every sample point preserves localization. -/
@@ -282,6 +305,33 @@ theorem IsLocalizingSequence.locally_of_indicator (hτ : IsLocalizingSequence �
   ext t ω
   by_cases hω : ω ∈ A n <;> simp [stopIndicator_apply, hω]
 
+/-- Suppose that `atTop` is countably generated, and that freezing a process with the property `p`
+at any deterministic time `w` gives a process with the property `q`. Then every process which has
+`p` locally has `q` locally. -/
+theorem Locally.mono_of_comp_min [(atTop : Filter ι).IsCountablyGenerated]
+    {p q : (ι → Ω → E) → Prop} (hX : Locally p ℱ X P)
+    (hpq : ∀ Y, p Y → ∀ w : ι, q fun t ↦ Y (min w t)) : Locally q ℱ X P := by
+  obtain ⟨τ, hτ, h⟩ := locally_iff_stopIndicator.1 hX
+  obtain ⟨T, hT_loc, hT_gt, hT⟩ := exists_isLocalizingSequence_const_min_eq ℱ P ⊥
+  refine locally_iff_stopIndicator.2 ⟨_, hT_loc.min hτ, fun n ↦ ?_⟩
+  obtain ⟨w, hw⟩ := hT n
+  have hstage : stopIndicator (min (fun n _ ↦ T n) τ n) X =
+      stopIndicator (fun _ ↦ T n) (stopIndicator (τ n) X) :=
+    (stopIndicator_stopIndicator _ _ _).symm
+  rw [hstage]
+  have hbot : ⊥ < T n := by simpa only [WithTop.coe_bot] using hT_gt n
+  rw [stopIndicator_const_of_min_eq hbot hw]
+  exact hpq _ (h n) w
+
+/-- If a process `X` has locally the property `p`, and the constant process `fun _ ↦ Y ⊥` has the
+property `q` for every `Y` with the property `p`, then the process constant in time equal to the
+initial value of `X` has locally the property `q`. -/
+theorem Locally.const_bot {p q : (ι → Ω → E) → Prop} (hX : Locally p ℱ X P)
+    (hpq : ∀ Y, p Y → q fun _ ↦ Y ⊥) : Locally q ℱ (fun _ ↦ X ⊥) P := by
+  obtain ⟨τ, hτ, h⟩ := locally_iff_stopIndicator.1 hX
+  refine locally_iff_stopIndicator.2 ⟨τ, hτ, fun n ↦ ?_⟩
+  simpa only [stopIndicator_const, stopIndicator_bot] using hpq _ (h n)
+
 /-- A process constant in time, whose value `f` is `ℱ ⊥`-strongly measurable, has locally every
 property which holds for the bounded processes `1_{‖f‖ ≤ n} f`. No integrability of `f` is
 needed. -/
@@ -298,15 +348,8 @@ theorem locally_const_of_stronglyMeasurable {F : Type*} [SeminormedAddCommGroup 
 /-- If `atTop` is countably generated on the time index, a process `X` has a property locally as
 soon as all the processes `t ↦ X (min w t)`, for deterministic times `w`, have it. -/
 theorem locally_of_forall_min [(atTop : Filter ι).IsCountablyGenerated]
-    {p : (ι → Ω → E) → Prop} (h : ∀ w : ι, p fun t ↦ X (min w t)) : Locally p ℱ X P := by
-  obtain ⟨T, hT, hT_top, hTw⟩ := WithTop.exists_monotone_tendsto_top_min_eq (ι := ι)
-  -- Drop the first times of the sequence, so that all of them are positive.
-  obtain ⟨N, hN⟩ := eventually_atTop.1 (hT_top.eventually_const_lt (WithTop.coe_lt_top (⊥ : ι)))
-  refine locally_iff_stopIndicator.2 ⟨_, ℱ.isLocalizingSequence_const P
-    (hT.comp (add_left_mono (a := N))) (hT_top.comp (tendsto_add_atTop_nat N)), fun n ↦ ?_⟩
-  obtain ⟨w, hw⟩ := hTw (n + N)
-  simpa only [Function.comp_apply, stopIndicator_const_of_min_eq (hN _ (Nat.le_add_left N n)) hw]
-    using h w
+    {p : (ι → Ω → E) → Prop} (h : ∀ w : ι, p fun t ↦ X (min w t)) : Locally p ℱ X P :=
+  (Locally.of_prop (p := fun Y ↦ ∀ w : ι, p fun t ↦ Y (min w t)) h).mono_of_comp_min fun _ hY ↦ hY
 
 /-- On one common full-measure event, native stopped stages along a localizing sequence
 are eventually equal to the original path on each bounded initial time interval.

@@ -311,8 +311,7 @@ equivalences, so is `g`. -/
 lemma of_comp_left {f : X ⟶ Y} {g : Y ⟶ Z} (hf : IsCategoricalEquivalence f)
     (hfg : IsCategoricalEquivalence (f ≫ g)) : IsCategoricalEquivalence g := by
   obtain ⟨e, rfl⟩ := (isCategoricalEquivalence_iff_exists_equivalence f).1 hf
-  exact of_iso ((Bicategory.associator _ _ _).symm ≪≫ Bicategory.whiskerRightIso e.counit g ≪≫
-    Bicategory.leftUnitor g)
+  exact of_iso (e.invCompCompIso g)
     (((isCategoricalEquivalence_iff_exists_equivalence _).2 ⟨e.symm, rfl⟩).comp hfg)
 
 /-- **Two out of three** for categorical equivalences: if `g` and `f ≫ g` are categorical
@@ -320,8 +319,7 @@ equivalences, so is `f`. -/
 lemma of_comp_right {f : X ⟶ Y} {g : Y ⟶ Z} (hg : IsCategoricalEquivalence g)
     (hfg : IsCategoricalEquivalence (f ≫ g)) : IsCategoricalEquivalence f := by
   obtain ⟨e, rfl⟩ := (isCategoricalEquivalence_iff_exists_equivalence _).1 hg
-  exact of_iso (Bicategory.associator _ _ _ ≪≫ Bicategory.whiskerLeftIso f e.unit.symm ≪≫
-    Bicategory.rightUnitor f)
+  exact of_iso (e.compCompInvIso f)
     (hfg.comp ((isCategoricalEquivalence_iff_exists_equivalence _).2 ⟨e.symm, rfl⟩))
 
 /-- Categorical equivalences are invariant under isomorphisms of maps: in a commuting square of
