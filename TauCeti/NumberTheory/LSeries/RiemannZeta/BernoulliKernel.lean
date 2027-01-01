@@ -17,6 +17,11 @@ import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.Exp.DividedDifference
 import TauCeti.Analysis.SpecialFunctions.Exp.InvSubOne
+import Mathlib.Analysis.SpecialFunctions.Exp
+import Mathlib.Analysis.Calculus.Deriv.Add
+import Mathlib.Analysis.Calculus.Deriv.Mul
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import TauCeti.Analysis.Calculus.MeanValue
 
 /-!
 # The Bernoulli kernel `t / (exp t - 1)`
@@ -41,6 +46,9 @@ Mellin transform by `Γ(s)` gives `s ζ(s + 1)`, whose removable singularity at 
 
 * `TauCeti.bernoulliKernel_of_ne_zero`, `TauCeti.bernoulliKernel_zero`: its values.
 * `TauCeti.exp_sub_one_mul_bernoulliKernel`: `(exp t - 1) β(t) = t` for every real `t`.
+* `TauCeti.bernoulliKernel_eq_bernoulliKernel_neg_sub`: the reflection identity.
+* `TauCeti.one_sub_div_add_sq_sub_lt_bernoulliKernel`,
+  `TauCeti.bernoulliKernel_lt_one_sub_div_add_sq_sub_add`: strict polynomial bounds for `t ≠ 0`.
 * `TauCeti.analyticOnNhd_bernoulliKernel`: the kernel is real analytic on `ℝ`.
 * `TauCeti.eq_bernoulliKernel_of_continuousAt`: it is the only extension of `t / (exp t - 1)`
   continuous at `0`.
@@ -162,6 +170,247 @@ theorem iteratedDeriv_bernoulliKernel_zero (n : ℕ) :
     apply mul_left_cancel₀ (by positivity : (n + 1 : ℝ) ≠ 0)
     push_cast at h hB
     split_ifs at h hB <;> push_cast at hB <;> linarith
+
+/-! ### Reflection and polynomial bounds -/
+
+/-- Reflection of the Bernoulli kernel: `β(t) = β(-t) - t` for every real `t`. -/
+theorem bernoulliKernel_eq_bernoulliKernel_neg_sub (t : ℝ) :
+    bernoulliKernel t = bernoulliKernel (-t) - t := by
+  rcases eq_or_ne t 0 with rfl | ht
+  · simp
+  have h1 := exp_sub_one_mul_bernoulliKernel t
+  have h2 := exp_sub_one_mul_bernoulliKernel (-t)
+  have h3 : (Real.exp t - 1) * bernoulliKernel (-t) = t * Real.exp t := by
+    rw [Real.exp_sub_one_eq_one_sub_exp_neg_mul t]
+    linear_combination -Real.exp t * h2
+  apply mul_left_cancel₀ (Real.exp_sub_one_ne_zero ht)
+  rw [h1, mul_sub, h3]
+  ring
+
+-- auxExp2_(k+1) is the derivative of auxExp2_k, and likewise for auxExp3.
+-- All functions except the last of each chain vanish at zero. On (0, ∞), auxExp2_5 is
+-- negative and auxExp3_7 is positive; propagating these signs backwards gives both bounds.
+
+private noncomputable def auxExp2_0 (z : ℝ) : ℝ :=
+  Real.exp z * (1 - z / 2 + z ^ 2 / 12 - z ^ 4 / 720) - (1 + z / 2 + z ^ 2 / 12 - z ^ 4 / 720)
+
+private noncomputable def auxExp2_1 (z : ℝ) : ℝ :=
+  Real.exp z * (1 / 2 - z / 3 + z ^ 2 / 12 - z ^ 3 / 180 - z ^ 4 / 720) - (1 / 2 + z / 6
+      - z ^ 3 / 180)
+
+private noncomputable def auxExp2_2 (z : ℝ) : ℝ :=
+  Real.exp z * (1 / 6 - z / 6 + z ^ 2 / 15 - z ^ 3 / 90 - z ^ 4 / 720) - (1 / 6 - z ^ 2 / 60)
+
+private noncomputable def auxExp2_3 (z : ℝ) : ℝ :=
+  Real.exp z * (-z / 30 + z ^ 2 / 30 - z ^ 3 / 60 - z ^ 4 / 720) - (-z / 30)
+
+private noncomputable def auxExp2_4 (z : ℝ) : ℝ :=
+  Real.exp z * (-1 / 30 + z / 30 - z ^ 2 / 60 - z ^ 3 / 45 - z ^ 4 / 720) - (-1 / 30)
+
+private noncomputable def auxExp2_5 (z : ℝ) : ℝ :=
+  Real.exp z * (-z ^ 2 / 12 - z ^ 3 / 36 - z ^ 4 / 720) - (0)
+
+private theorem hasDerivAt_auxExp2_0 (z : ℝ) :
+    HasDerivAt auxExp2_0 (auxExp2_1 z) z := by
+  have hd : DifferentiableAt ℝ auxExp2_0 z := by unfold auxExp2_0; fun_prop
+  refine hd.hasDerivAt.congr_deriv ?_
+  unfold auxExp2_0 auxExp2_1
+  simp (disch := fun_prop)
+  ring
+
+private theorem hasDerivAt_auxExp2_1 (z : ℝ) :
+    HasDerivAt auxExp2_1 (auxExp2_2 z) z := by
+  have hd : DifferentiableAt ℝ auxExp2_1 z := by unfold auxExp2_1; fun_prop
+  refine hd.hasDerivAt.congr_deriv ?_
+  unfold auxExp2_1 auxExp2_2
+  simp (disch := fun_prop)
+  ring
+
+private theorem hasDerivAt_auxExp2_2 (z : ℝ) :
+    HasDerivAt auxExp2_2 (auxExp2_3 z) z := by
+  have hd : DifferentiableAt ℝ auxExp2_2 z := by unfold auxExp2_2; fun_prop
+  refine hd.hasDerivAt.congr_deriv ?_
+  unfold auxExp2_2 auxExp2_3
+  simp (disch := fun_prop)
+  ring
+
+private theorem hasDerivAt_auxExp2_3 (z : ℝ) :
+    HasDerivAt auxExp2_3 (auxExp2_4 z) z := by
+  have hd : DifferentiableAt ℝ auxExp2_3 z := by unfold auxExp2_3; fun_prop
+  refine hd.hasDerivAt.congr_deriv ?_
+  unfold auxExp2_3 auxExp2_4
+  simp (disch := fun_prop)
+  ring
+
+private theorem hasDerivAt_auxExp2_4 (z : ℝ) :
+    HasDerivAt auxExp2_4 (auxExp2_5 z) z := by
+  have hd : DifferentiableAt ℝ auxExp2_4 z := by unfold auxExp2_4; fun_prop
+  refine hd.hasDerivAt.congr_deriv ?_
+  unfold auxExp2_4 auxExp2_5
+  simp (disch := fun_prop)
+  ring
+
+private noncomputable def auxExp3_0 (z : ℝ) : ℝ :=
+  Real.exp z * (1 - z / 2 + z ^ 2 / 12 - z ^ 4 / 720 + z ^ 6 / 30240) - (1 + z / 2 + z ^ 2 / 12
+      - z ^ 4 / 720 + z ^ 6 / 30240)
+
+private noncomputable def auxExp3_1 (z : ℝ) : ℝ :=
+  Real.exp z * (1 / 2 - z / 3 + z ^ 2 / 12 - z ^ 3 / 180 - z ^ 4 / 720 + z ^ 5 / 5040
+      + z ^ 6 / 30240) - (1 / 2 + z / 6 - z ^ 3 / 180 + z ^ 5 / 5040)
+
+private noncomputable def auxExp3_2 (z : ℝ) : ℝ :=
+  Real.exp z * (1 / 6 - z / 6 + z ^ 2 / 15 - z ^ 3 / 90 - z ^ 4 / 2520 + z ^ 5 / 2520
+      + z ^ 6 / 30240) - (1 / 6 - z ^ 2 / 60 + z ^ 4 / 1008)
+
+private noncomputable def auxExp3_3 (z : ℝ) : ℝ :=
+  Real.exp z * (-z / 30 + z ^ 2 / 30 - (4 * z ^ 3) / 315 + z ^ 4 / 630 + z ^ 5 / 1680
+      + z ^ 6 / 30240) - (-z / 30 + z ^ 3 / 252)
+
+private noncomputable def auxExp3_4 (z : ℝ) : ℝ :=
+  Real.exp z * (-1 / 30 + z / 30 - z ^ 2 / 210 - (2 * z ^ 3) / 315 + (23 * z ^ 4) / 5040
+      + z ^ 5 / 1260 + z ^ 6 / 30240) - (-1 / 30 + z ^ 2 / 84)
+
+private noncomputable def auxExp3_5 (z : ℝ) : ℝ :=
+  Real.exp z * (z / 42 - z ^ 2 / 42 + z ^ 3 / 84 + (43 * z ^ 4) / 5040 + z ^ 5 / 1008
+      + z ^ 6 / 30240) - (z / 42)
+
+private noncomputable def auxExp3_6 (z : ℝ) : ℝ :=
+  Real.exp z * (1 / 42 - z / 42 + z ^ 2 / 84 + (29 * z ^ 3) / 630 + (17 * z ^ 4) / 1260
+      + z ^ 5 / 840 + z ^ 6 / 30240) - (1 / 42)
+
+private noncomputable def auxExp3_7 (z : ℝ) : ℝ :=
+  Real.exp z * ((3 * z ^ 2) / 20 + z ^ 3 / 10 + (7 * z ^ 4) / 360 + z ^ 5 / 720 + z ^ 6 / 30240)
+      - (0)
+
+private theorem hasDerivAt_auxExp3_0 (z : ℝ) :
+    HasDerivAt auxExp3_0 (auxExp3_1 z) z := by
+  have hd : DifferentiableAt ℝ auxExp3_0 z := by unfold auxExp3_0; fun_prop
+  refine hd.hasDerivAt.congr_deriv ?_
+  unfold auxExp3_0 auxExp3_1
+  simp (disch := fun_prop)
+  ring
+
+private theorem hasDerivAt_auxExp3_1 (z : ℝ) :
+    HasDerivAt auxExp3_1 (auxExp3_2 z) z := by
+  have hd : DifferentiableAt ℝ auxExp3_1 z := by unfold auxExp3_1; fun_prop
+  refine hd.hasDerivAt.congr_deriv ?_
+  unfold auxExp3_1 auxExp3_2
+  simp (disch := fun_prop)
+  ring
+
+private theorem hasDerivAt_auxExp3_2 (z : ℝ) :
+    HasDerivAt auxExp3_2 (auxExp3_3 z) z := by
+  have hd : DifferentiableAt ℝ auxExp3_2 z := by unfold auxExp3_2; fun_prop
+  refine hd.hasDerivAt.congr_deriv ?_
+  unfold auxExp3_2 auxExp3_3
+  simp (disch := fun_prop)
+  ring
+
+private theorem hasDerivAt_auxExp3_3 (z : ℝ) :
+    HasDerivAt auxExp3_3 (auxExp3_4 z) z := by
+  have hd : DifferentiableAt ℝ auxExp3_3 z := by unfold auxExp3_3; fun_prop
+  refine hd.hasDerivAt.congr_deriv ?_
+  unfold auxExp3_3 auxExp3_4
+  simp (disch := fun_prop)
+  ring
+
+private theorem hasDerivAt_auxExp3_4 (z : ℝ) :
+    HasDerivAt auxExp3_4 (auxExp3_5 z) z := by
+  have hd : DifferentiableAt ℝ auxExp3_4 z := by unfold auxExp3_4; fun_prop
+  refine hd.hasDerivAt.congr_deriv ?_
+  unfold auxExp3_4 auxExp3_5
+  simp (disch := fun_prop)
+  ring
+
+private theorem hasDerivAt_auxExp3_5 (z : ℝ) :
+    HasDerivAt auxExp3_5 (auxExp3_6 z) z := by
+  have hd : DifferentiableAt ℝ auxExp3_5 z := by unfold auxExp3_5; fun_prop
+  refine hd.hasDerivAt.congr_deriv ?_
+  unfold auxExp3_5 auxExp3_6
+  simp (disch := fun_prop)
+  ring
+
+private theorem hasDerivAt_auxExp3_6 (z : ℝ) :
+    HasDerivAt auxExp3_6 (auxExp3_7 z) z := by
+  have hd : DifferentiableAt ℝ auxExp3_6 z := by unfold auxExp3_6; fun_prop
+  refine hd.hasDerivAt.congr_deriv ?_
+  unfold auxExp3_6 auxExp3_7
+  simp (disch := fun_prop)
+  ring
+
+private theorem pos_of_zero_of_deriv_pos {f f' : ℝ → ℝ} (hf : ∀ y, HasDerivAt f (f' y) y)
+    (h0 : f 0 = 0) (hf' : ∀ y, 0 < y → 0 < f' y) : ∀ x, 0 < x → 0 < f x := by
+  intro x hx
+  have h := lt_of_hasDerivAt_pos hx (fun y _ => (hf y).continuousAt.continuousWithinAt)
+    (fun y _ => hf y) (fun y hy => hf' y hy.1)
+  rwa [h0] at h
+
+private theorem neg_of_zero_of_deriv_neg {f f' : ℝ → ℝ} (hf : ∀ y, HasDerivAt f (f' y) y)
+    (h0 : f 0 = 0) (hf' : ∀ y, 0 < y → f' y < 0) : ∀ x, 0 < x → f x < 0 := by
+  intro x hx
+  have h := lt_of_hasDerivAt_neg hx (fun y _ => (hf y).continuousAt.continuousWithinAt)
+    (fun y _ => hf y) (fun y hy => hf' y hy.1)
+  rwa [h0] at h
+
+private theorem one_sub_div_add_sq_sub_lt_of_pos {z : ℝ} (hz : 0 < z) :
+    1 - z / 2 + z ^ 2 / 12 - z ^ 4 / 720 < z / (Real.exp z - 1) := by
+  have h5 : ∀ t : ℝ, 0 < t → auxExp2_5 t < 0 := by
+    intro t ht
+    have hp : 0 < Real.exp t * (t ^ 4 / 720 + t ^ 3 / 36 + t ^ 2 / 12) := by positivity
+    unfold auxExp2_5
+    nlinarith
+  have h4 := neg_of_zero_of_deriv_neg hasDerivAt_auxExp2_4 (by norm_num [auxExp2_4]) h5
+  have h3 := neg_of_zero_of_deriv_neg hasDerivAt_auxExp2_3 (by norm_num [auxExp2_3]) h4
+  have h2 := neg_of_zero_of_deriv_neg hasDerivAt_auxExp2_2 (by norm_num [auxExp2_2]) h3
+  have h1 := neg_of_zero_of_deriv_neg hasDerivAt_auxExp2_1 (by norm_num [auxExp2_1]) h2
+  have h0 := neg_of_zero_of_deriv_neg hasDerivAt_auxExp2_0 (by norm_num [auxExp2_0]) h1
+  have h := h0 z hz
+  unfold auxExp2_0 at h
+  rw [lt_div_iff₀ (sub_pos.2 (Real.one_lt_exp_iff.2 hz))]
+  nlinarith
+
+private theorem div_exp_sub_one_lt_of_pos {z : ℝ} (hz : 0 < z) :
+    z / (Real.exp z - 1) < 1 - z / 2 + z ^ 2 / 12 - z ^ 4 / 720 + z ^ 6 / 30240 := by
+  have k7 : ∀ t : ℝ, 0 < t → 0 < auxExp3_7 t := by
+    intro t ht
+    unfold auxExp3_7
+    rw [sub_zero]
+    positivity
+  have k6 := pos_of_zero_of_deriv_pos hasDerivAt_auxExp3_6 (by norm_num [auxExp3_6]) k7
+  have k5 := pos_of_zero_of_deriv_pos hasDerivAt_auxExp3_5 (by norm_num [auxExp3_5]) k6
+  have k4 := pos_of_zero_of_deriv_pos hasDerivAt_auxExp3_4 (by norm_num [auxExp3_4]) k5
+  have k3 := pos_of_zero_of_deriv_pos hasDerivAt_auxExp3_3 (by norm_num [auxExp3_3]) k4
+  have k2 := pos_of_zero_of_deriv_pos hasDerivAt_auxExp3_2 (by norm_num [auxExp3_2]) k3
+  have k1 := pos_of_zero_of_deriv_pos hasDerivAt_auxExp3_1 (by norm_num [auxExp3_1]) k2
+  have k0 := pos_of_zero_of_deriv_pos hasDerivAt_auxExp3_0 (by norm_num [auxExp3_0]) k1
+  have k := k0 z hz
+  unfold auxExp3_0 at k
+  rw [div_lt_iff₀ (sub_pos.2 (Real.one_lt_exp_iff.2 hz))]
+  nlinarith
+
+/-- For every real `t ≠ 0`, the Bernoulli kernel satisfies
+`1 - t / 2 + t ^ 2 / 12 - t ^ 4 / 720 < bernoulliKernel t`. -/
+theorem one_sub_div_add_sq_sub_lt_bernoulliKernel {t : ℝ} (ht : t ≠ 0) :
+    1 - t / 2 + t ^ 2 / 12 - t ^ 4 / 720 < bernoulliKernel t := by
+  rcases lt_or_gt_of_ne ht with hneg | hpos
+  · have h := one_sub_div_add_sq_sub_lt_of_pos (neg_pos.2 hneg)
+    rw [bernoulliKernel_eq_bernoulliKernel_neg_sub t,
+      bernoulliKernel_of_ne_zero (neg_ne_zero.2 ht)]
+    nlinarith
+  · rw [bernoulliKernel_of_ne_zero ht]
+    exact one_sub_div_add_sq_sub_lt_of_pos hpos
+
+/-- For every real `t ≠ 0`, the Bernoulli kernel satisfies
+`bernoulliKernel t < 1 - t / 2 + t ^ 2 / 12 - t ^ 4 / 720 + t ^ 6 / 30240`. -/
+theorem bernoulliKernel_lt_one_sub_div_add_sq_sub_add {t : ℝ} (ht : t ≠ 0) :
+    bernoulliKernel t < 1 - t / 2 + t ^ 2 / 12 - t ^ 4 / 720 + t ^ 6 / 30240 := by
+  rcases lt_or_gt_of_ne ht with hneg | hpos
+  · have h := div_exp_sub_one_lt_of_pos (neg_pos.2 hneg)
+    rw [bernoulliKernel_eq_bernoulliKernel_neg_sub t,
+      bernoulliKernel_of_ne_zero (neg_ne_zero.2 ht)]
+    nlinarith
+  · rw [bernoulliKernel_of_ne_zero ht]
+    exact div_exp_sub_one_lt_of_pos hpos
 
 /-! ### Exponential decay of the derivatives -/
 

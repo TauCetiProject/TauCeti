@@ -9,7 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Polygamma
 
 import TauCeti.Analysis.Calculus.Deriv.ZPow
 import TauCeti.Analysis.Calculus.MeanValue
-import TauCeti.Analysis.SpecialFunctions.Exp.BernoulliGeneratingFunction
+import TauCeti.NumberTheory.LSeries.RiemannZeta.BernoulliKernel
 
 /-!
 # Mortici's estimate for the digamma function plus a logarithm
@@ -97,14 +97,15 @@ private theorem logarithmic_bracket {x : ℝ} (hx : 0 < x) :
   have hx1 : 0 < x + 1 := by positivity
   have hz : 0 < zz := by positivity
   have he : 0 < Real.exp zz - 1 := sub_pos.2 (Real.one_lt_exp_iff.2 hz)
-  have h2 : w2 zz < zz / (Real.exp zz - 1) := one_sub_div_add_sq_sub_lt_div_exp_sub_one hz.ne'
-  have h3 : zz / (Real.exp zz - 1) < w3 zz := div_exp_sub_one_lt_one_sub_div_add_sq_sub_add zz
-  have hq : 0 < zz / (Real.exp zz - 1) := div_pos hz he
+  have h2 : w2 zz < bernoulliKernel zz := one_sub_div_add_sq_sub_lt_bernoulliKernel hz.ne'
+  have h3 : bernoulliKernel zz < w3 zz := bernoulliKernel_lt_one_sub_div_add_sq_sub_add hz.ne'
+  have hq : 0 < bernoulliKernel zz := bernoulliKernel_pos zz
   have l2 := Real.log_lt_log (w2_pos hx) h2
   have l3 := Real.log_lt_log hq h3
-  have hmid : Real.log (zz / (Real.exp zz - 1)) =
+  have hmid : Real.log (bernoulliKernel zz) =
       -Real.log (x + 1) - Real.log (Real.exp zz - 1) := by
-    rw [Real.log_div hz.ne' he.ne', hzdef, one_div, Real.log_inv]
+    rw [bernoulliKernel_of_ne_zero hz.ne', Real.log_div hz.ne' he.ne', hzdef, one_div,
+      Real.log_inv]
   have hd1 := log_sub_inv_two_mul_sub_add_sub_lt_digamma hx1
   have hd2 := digamma_lt_log_sub_inv_two_mul_sub_add hx1
   have eneg : -1 / (2 * (x + 1)) = -(1 / (2 * (x + 1))) := by ring
