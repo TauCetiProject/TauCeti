@@ -10,6 +10,7 @@ public import TauCeti.Probability.BrownianMotion.Integral.Ito.StochasticExponent
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.Probability.BrownianMotion.Integral.Ito.Energy
 import TauCeti.Probability.BrownianMotion.Integral.Ito.Local
+import TauCeti.Probability.BrownianMotion.Integral.Ito.Novikov
 import TauCeti.Probability.BrownianMotion.Predictable
 import TauCeti.Probability.Independence.ConvergingDensities
 import TauCeti.Probability.Independence.ExponentialMoments
@@ -28,8 +29,9 @@ at `T`, so that the statement concerns all times; without stopping it, the proce
 motion on `[0, T]` if the paths of `W` are almost surely continuous there. For a constant `H` see
 `TauCeti.Probability.IsFilteredPreBrownianReal.sub_mul_min_tilted_mul_eval`.
 
-The expectation is one if `H` is bounded on `(0, T]`
-(`TauCeti.Probability.IsItoIntegral.integral_stochasticExponential`), and this case is proved first.
+The expectation is one under Novikov's condition, that `exp (1/2 ∫ s in (0, T], H s ^ 2)` is
+integrable (`TauCeti.Probability.IsItoIntegral.integral_stochasticExponential_of_integrable_exp`).
+It holds if `H` is bounded on `(0, T]`, and this case of the theorem is proved first.
 Cut `H` off after `T`, which stops `I` at `T`, and then add a constant `a` on an interval `(s, t]`.
 The conditional expectations given the past of `s` of the exponentials of the integrals with and
 without this addition, taken at the time `max t T`, are the values at `s`, where the two

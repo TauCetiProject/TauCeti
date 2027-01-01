@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Lie.UniversalEnveloping.InfinitesimalCharacter.Basic
 public import TauCeti.RingTheory.Finiteness.Cofinite
 import TauCeti.Algebra.Lie.UniversalEnveloping.CenterFinite
-import TauCeti.Algebra.Lie.UniversalEnveloping.Functoriality
 import TauCeti.Algebra.Lie.UniversalEnveloping.Module
 import Mathlib.Algebra.Module.LinearMap.FiniteRange
 import Mathlib.Algebra.Module.Torsion.Basic
@@ -19,11 +18,12 @@ import Mathlib.Algebra.Module.Torsion.Basic
 A vector of a Lie module is finite under the centre of the universal enveloping
 algebra if some ideal of the centre of finite codimension annihilates it.
 Equivalently, its orbit under the centre spans a finitely generated submodule
-over the base ring. Negation preserves this condition over every base ring.
-Over a Noetherian ring it is also stable under sums and differences and defines a Lie submodule, and
-a single ideal kills finitely many such vectors. The condition can then be tested on the images
-under finitely many homomorphisms that have no common kernel on the orbit of the vector under the
-centre.
+over the base ring. More generally, the images of a finitely generated submodule of such vectors
+under the centre together span a finitely generated submodule. Negation preserves this condition
+over every base ring. Over a Noetherian ring it is also stable under sums and differences and
+defines a Lie submodule, and a single ideal kills finitely many such vectors. The condition can then
+be tested on the images under finitely many homomorphisms that have no common kernel on the orbit of
+the vector under the centre.
 
 For automorphic forms this is a condition on one function at a time. The ideal
 may depend on the function. The result on intertwining the centre allows the
@@ -87,19 +87,6 @@ theorem isCenterFinite_iff_fg_range :
       rw [Submodule.restrictScalars_mem, mem, LinearMap.mem_ker, LinearMap.flip_apply,
         AlgHom.toLinearMap_apply]
     rwa [hker]
-
-/-- A linear map intertwining the Lie actions along an isomorphism `e` of Lie algebras intertwines
-the actions of the centres along the isomorphism induced by `e`. -/
-theorem map_centralAction_of_map_lie {L' N' : Type*} [LieRing L'] [LieAlgebra R L']
-    [AddCommGroup N'] [Module R N'] [LieRingModule L' N'] [LieModule R L' N'] (e : L ≃ₗ⁅R⁆ L')
-    (f : M →ₗ[R] N') (hf : ∀ x v, f ⁅x, v⁆ = ⁅e x, f v⁆) (z : Z) (m : M) :
-    f (centralAction R L M z m) =
-      centralAction R L' N' (Subalgebra.centerCongr (mapEquiv R e) z) (f m) := by
-  have h : (Subalgebra.centerCongr (mapEquiv R e) z : _) = mapEquiv R e z :=
-    Subalgebra.centerCongr_apply_coe _ z
-  rw [centralAction_apply, centralAction_apply, h,
-    _root_.UniversalEnvelopingAlgebra.map_representation_of_map_lie e.toLieHom f hf,
-    ← mapEquiv_toAlgHom, AlgEquiv.toAlgHom_apply]
 
 namespace IsCenterFinite
 

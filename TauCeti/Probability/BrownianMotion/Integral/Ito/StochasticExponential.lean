@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Probability.BrownianMotion.ExponentialMartingale
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.Basic
-import TauCeti.MeasureTheory.Function.ConditionalExpectation.WithDensity
-import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.Probability.BrownianMotion.GridExponential.Congruence
 import TauCeti.Probability.BrownianMotion.GridExponential.Limit
 import TauCeti.Probability.BrownianMotion.Integral.Energy.Localization
@@ -16,21 +14,22 @@ import TauCeti.Probability.Finance.SimpleStrategy.BoundedApproximation
 import TauCeti.Probability.Process.TimeIntegral
 
 /-!
-# The stochastic exponential of an Itô integral with bounded integrand
+# The stochastic exponential of an Itô integral
 
 Let `W` be a real Brownian motion and `I` an Itô integral of a predictable process `H` against
-`W`. The stochastic exponential of `I` is `exp (I t - 1/2 ∫ s in (0, t], H s ^ 2)`. If `H` is
-bounded on a finite horizon `(0, T]`, then its value at `T` is square integrable with expectation
-one, so that it is the density of a probability measure, and the conditional expectation of this
-value given the σ-algebra at a time `s ≤ T` is the value at `s`. An Itô integral is only determined
-up to indistinguishability and need not be adapted; if `I` is adapted, and `H` is bounded on every
-finite horizon, then the stochastic exponential is a martingale.
+`W`. The stochastic exponential of `I` is `exp (I t - 1/2 ∫ s in (0, t], H s ^ 2)`. This file gives
+its algebraic and measurability properties, and shows that its value at `T` is square integrable if
+`H` is bounded on the finite horizon `(0, T]`. That this value has expectation one, and that its
+conditional expectation given the σ-algebra at a time `s ≤ T` is the value at `s`, is proved under
+Novikov's condition, and in particular for bounded `H`, in
+`TauCeti.Probability.BrownianMotion.Integral.Ito.Novikov`. An Itô integral is only determined up to
+indistinguishability and need not be adapted.
 
 For a step process `H` the exponential is the finite Gaussian product of
-`TauCeti.Probability.gridExponentialProcess`, which is a martingale with second moments bounded in
-terms of the time and a bound for the heights, not of the grid. A bounded predictable process is a
-limit of step processes with the same bound. The exponentials converge in probability, and in mean
-because of the second moments.
+`TauCeti.Probability.gridExponentialProcess`, whose second moments are bounded in terms of the time
+and a bound for the heights, not of the grid. A bounded predictable process is a limit of step
+processes with the same bound. The exponentials converge in probability, so that the bound of the
+second moments passes to the limit.
 
 ## Main definitions
 
@@ -52,21 +51,11 @@ because of the second moments.
   `TauCeti.Probability.IsItoIntegral.ae_continuous_stochasticExponential`: without a bound on `H`,
   the exponential is almost everywhere strongly measurable at every time if `W` is adapted, and
   almost all its paths are continuous.
-* `TauCeti.Probability.IsItoIntegral.memLp_two_stochasticExponential`,
-  `TauCeti.Probability.IsItoIntegral.integral_stochasticExponential` and
-  `TauCeti.Probability.IsItoIntegral.condExp_stochasticExponential`: for `H` bounded on `(0, T]`,
-  the exponential is square integrable at `T` with expectation one, and its conditional expectation
-  given the σ-algebra at a time `s ≤ T` is its value at `s`.
-* `TauCeti.Probability.IsItoIntegral.martingale_stochasticExponential`: for `H` bounded on every
-  finite horizon the exponential of an adapted integral is a martingale.
-* `TauCeti.Probability.IsItoIntegral.isProbabilityMeasure_withDensity_stochasticExponential` and
-  `TauCeti.Probability.IsItoIntegral.absolutelyContinuous_withDensity_stochasticExponential`: for
-  `H` bounded on `(0, T]` the exponential at `T` is the density of a probability measure, and for
+* `TauCeti.Probability.IsItoIntegral.memLp_two_stochasticExponential`: for `H` bounded on `(0, T]`,
+  the exponential is square integrable at `T`.
+* `TauCeti.Probability.IsItoIntegral.absolutelyContinuous_withDensity_stochasticExponential`: for
   every `H` and every adapted `W` the original measure is absolutely continuous with respect to the
-  one with this density.
-* `TauCeti.Probability.IsItoIntegral.withDensity_stochasticExponential_apply`: for `H` bounded on
-  `(0, T]` and `s ≤ T`, the measures with the exponential at `T` and at `s` as density agree on the
-  events known at time `s`.
+  one with the exponential at `T` as density.
 
 ## References
 
@@ -164,7 +153,7 @@ theorem _root_.MeasureTheory.StronglyAdapted.stochasticExponential (hI : Strongl
 
 /-- On a horizon `[0, T]` on which `H` is bounded by `K`, there are elementary exponentials whose
 heights are bounded by `K` and which converge in probability to the stochastic exponential of an Itô
-integral of `H` against Brownian motion, at every time of the horizon. -/
+integral of `H` against Brownian motion at time `T`. -/
 private theorem exists_tendstoInMeasure_gridExponentialProcess
     (hW : IsFilteredPreBrownianReal ℱ W P) (hI : IsItoIntegral ℱ P W H I) {T : ℝ≥0} {K : ℝ}
     (hK : ∀ᵐ p ∂(timeMeasure T).prod P, |H p.1 p.2| ≤ K) :
@@ -172,71 +161,35 @@ private theorem exists_tendstoInMeasure_gridExponentialProcess
       (∀ m, MonotoneOn (τ m) (Iic (n m))) ∧
       (∀ m j, j < n m → Measurable[ℱ (τ m j)] (a m j)) ∧
       (∀ m j, j < n m → ∀ ω, |a m j ω| ≤ K) ∧
-      ∀ t ≤ T, TendstoInMeasure P (fun m ↦ gridExponentialProcess (τ m) (a m) W (n m) t) atTop
-        (stochasticExponential I H t) := by
+      TendstoInMeasure P (fun m ↦ gridExponentialProcess (τ m) (a m) W (n m) T) atTop
+        (stochasticExponential I H T) := by
   have := (hW.hasLaw_eval 0).isProbabilityMeasure
   obtain ⟨n, τ, a, -, hτ, ha, haK, hlim⟩ :=
     ℱ.exists_seq_simpleHolding_tendsto_eLpNorm_timeMeasure_of_bound P T hI.isStronglyPredictable hK
   have hτ' m := (hτ m).monotoneOn
-  refine ⟨n, τ, a, hτ', fun m j hj ↦ (ha m j hj).measurable, haK, fun t ht ↦ ?_⟩
+  refine ⟨n, τ, a, hτ', fun m j hj ↦ (ha m j hj).measurable, haK, ?_⟩
   have hpred m := Finance.isStronglyPredictable_simpleHolding (ha m)
   -- the elementary integrals converge
-  have hgain := hI.tendstoInMeasure_simpleGains_of_le hW ht hτ' ha fun ε hε ↦
+  have hgain := hI.tendstoInMeasure_simpleGains_of_le hW le_rfl hτ' ha fun ε hε ↦
     IsStronglyPredictable.tendsto_measure_lintegral_enorm_sub_sq_of_tendsto_eLpNorm hpred
       (fun _ ↦ hI.isStronglyPredictable) hlim hε
   -- the energies converge
-  have hle : (timeMeasure t).prod P ≤ (timeMeasure T).prod P :=
-    Measure.prod_mono (timeMeasure_mono ht) le_rfl
   have hHT : MemLp (Function.uncurry H) 2 ((timeMeasure T).prod P) :=
     .of_bound (hI.isStronglyPredictable.mono ℱ.predictable_le_prod).aestronglyMeasurable K hK
   have henergy : TendstoInMeasure P
-      (fun m ω ↦ ∫ s, Finance.simpleHolding (τ m) (n m) (a m) s ω ^ 2 ∂timeMeasure t) atTop
-      (fun ω ↦ ∫ s, H s ω ^ 2 ∂timeMeasure t) := by
-    have h := tendsto_eLpNorm_integral_norm_sq_sub (hHT.mono_measure hle)
-      (tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim (fun _ ↦ zero_le)
-        fun m ↦ eLpNorm_mono_measure _ hle)
+      (fun m ω ↦ ∫ s, Finance.simpleHolding (τ m) (n m) (a m) s ω ^ 2 ∂timeMeasure T) atTop
+      (fun ω ↦ ∫ s, H s ω ^ 2 ∂timeMeasure T) := by
+    have h := tendsto_eLpNorm_integral_norm_sq_sub hHT hlim
     simp only [Real.norm_eq_abs, sq_abs] at h
     exact tendstoInMeasure_of_tendsto_eLpNorm one_ne_zero h
   have hexp m := funext (gridExponentialProcess_eq_exp_simpleGains_sub_integral_sq_div_two
-    (a := a m) (W := W) (hτ' m) t)
-  simp only [hexp, funext (stochasticExponential_def I H t)]
+    (a := a m) (W := W) (hτ' m) T)
+  simp only [hexp, funext (stochasticExponential_def I H T)]
   refine hgain.continuous_comp₂ henergy (φ := fun x y ↦ exp (x - y / 2)) (by fun_prop)
     (.of_forall fun m ↦ ?_)
   rw [← hexp]
   exact ((hW.adapted.stronglyAdapted_gridExponentialProcess (hτ' m)
-    (fun j hj ↦ (ha m j hj).measurable) t).mono (ℱ.le t)).aestronglyMeasurable
-
-/-- On a horizon `[0, T]` on which `H` is bounded, the stochastic exponential of an Itô integral of
-`H` against Brownian motion is square integrable with expectation one, and it is the limit in mean,
-at every time of the horizon, of martingales. -/
-private theorem exists_martingale_tendsto_eLpNorm_sub
-    (hW : IsFilteredPreBrownianReal ℱ W P) (hI : IsItoIntegral ℱ P W H I) {T : ℝ≥0} {K : ℝ}
-    (hK : ∀ᵐ p ∂(timeMeasure T).prod P, |H p.1 p.2| ≤ K) :
-    ∃ Y : ℕ → ℝ≥0 → Ω → ℝ, (∀ m, Martingale (Y m) ℱ P) ∧
-      ∀ t ≤ T, MemLp (stochasticExponential I H t) 2 P ∧
-        ∫ ω, stochasticExponential I H t ω ∂P = 1 ∧
-        Tendsto (fun m ↦ eLpNorm (Y m t - stochasticExponential I H t) 1 P) atTop (𝓝 0) := by
-  obtain ⟨n, τ, a, hτ, ha, haK, hlim⟩ := exists_tendstoInMeasure_gridExponentialProcess hW hI hK
-  refine ⟨fun m ↦ gridExponentialProcess (τ m) (a m) W (n m),
-    fun m ↦ hW.martingale_gridExponentialProcess (hτ m) (ha m), fun t ht ↦ ?_⟩
-  -- clip the grids at time `t`
-  have hZ := hlim t ht
-  simp only [fun m ↦ gridExponentialProcess_eq_gridExponential_ite (hτ m) (a m) W t] at hZ ⊢
-  have hσ m : MonotoneOn (fun j ↦ min t (τ m j)) (Iic (n m)) :=
-    fun i hi j hj hij ↦ min_le_min_left t (hτ m hi hj hij)
-  have hb m j (hj : j < n m) :
-      Measurable[ℱ (min t (τ m j))] (if τ m j ≤ t then a m j else 0) :=
-    min_comm t (τ m j) ▸ (Finance.stronglyMeasurable_ite_le_min
-      (fun j hj ↦ (ha m j hj).stronglyMeasurable) t hj).measurable
-  have hbK m j (hj : j < n m) : ∀ᵐ ω ∂P, |(if τ m j ≤ t then a m j else 0) ω| ≤ K :=
-    .of_forall fun ω ↦ by
-      split_ifs
-      exacts [haK m j hj ω, abs_zero.trans_le ((abs_nonneg _).trans (haK m j hj ω))]
-  have hσt m : ((min t (τ m (n m)) : ℝ≥0) : ℝ) - (min t (τ m 0) : ℝ≥0) ≤ t :=
-    (sub_le_self _ (NNReal.coe_nonneg _)).trans (NNReal.coe_le_coe.2 (min_le_left _ _))
-  exact ⟨hW.memLp_two_of_tendstoInMeasure_gridExponential hσ hb hbK hσt hZ,
-    hW.integral_eq_one_of_tendstoInMeasure_gridExponential hσ hb hbK hσt hZ,
-    hW.tendsto_eLpNorm_gridExponential_sub hσ hb hbK hσt hZ⟩
+    (fun j hj ↦ (ha m j hj).measurable) T).mono (ℱ.le T)).aestronglyMeasurable
 
 variable {T : ℝ≥0} {K : ℝ}
 
@@ -270,71 +223,17 @@ against Brownian motion is square integrable at time `T`. -/
 theorem memLp_two_stochasticExponential (hI : IsItoIntegral ℱ P W H I)
     (hW : IsFilteredPreBrownianReal ℱ W P) (hK : ∀ᵐ p ∂(timeMeasure T).prod P, |H p.1 p.2| ≤ K) :
     MemLp (stochasticExponential I H T) 2 P := by
-  obtain ⟨_, _, h⟩ := exists_martingale_tendsto_eLpNorm_sub hW hI hK
-  exact (h T le_rfl).1
-
-/-- Let `H` be bounded on `(0, T]`. Then the stochastic exponential of an Itô integral of `H`
-against Brownian motion has expectation one at time `T`. -/
-theorem integral_stochasticExponential (hI : IsItoIntegral ℱ P W H I)
-    (hW : IsFilteredPreBrownianReal ℱ W P) (hK : ∀ᵐ p ∂(timeMeasure T).prod P, |H p.1 p.2| ≤ K) :
-    ∫ ω, stochasticExponential I H T ω ∂P = 1 := by
-  obtain ⟨_, _, h⟩ := exists_martingale_tendsto_eLpNorm_sub hW hI hK
-  exact (h T le_rfl).2.1
-
-/-- Let `H` be bounded on `(0, T]`, and let `s ≤ T`. Then the conditional expectation given `ℱ s` of
-the stochastic exponential at `T` of an Itô integral of `H` against Brownian motion is its value at
-`s`. The integral need not be adapted. -/
-theorem condExp_stochasticExponential (hI : IsItoIntegral ℱ P W H I)
-    (hW : IsFilteredPreBrownianReal ℱ W P) (hK : ∀ᵐ p ∂(timeMeasure T).prod P, |H p.1 p.2| ≤ K)
-    {s : ℝ≥0} (hs : s ≤ T) :
-    P[stochasticExponential I H T | ℱ s] =ᵐ[P] stochasticExponential I H s := by
-  have := (hW.hasLaw_eval 0).isProbabilityMeasure
-  obtain ⟨Y, hY, h⟩ := exists_martingale_tendsto_eLpNorm_sub hW hI hK
-  have hZ := (h T le_rfl).1.integrable one_le_two
-  refine tendstoInMeasure_ae_unique (f := fun m ↦ Y m s) (u := atTop) ?_
-    (tendstoInMeasure_of_tendsto_eLpNorm one_ne_zero (h s hs).2.2)
-  refine tendstoInMeasure_of_tendsto_eLpNorm one_ne_zero <|
-    tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds (h T le_rfl).2.2
-      (fun _ ↦ zero_le) fun m ↦ ?_
-  refine (eLpNorm_congr_ae ?_).trans_le (eLpNorm_condExp_le_eLpNorm (m := ℱ s) _ le_rfl)
-  exact (((hY m).condExp_ae_eq hs).symm.sub .rfl).trans
-    (condExp_sub ((hY m).integrable T) hZ _).symm
-
-/-- **The stochastic exponential is a true martingale for bounded integrands.** Let `I` be an
-adapted Itô integral of `H` against Brownian motion, and let `H` be bounded on every finite
-horizon. Then `exp (I t - 1/2 ∫ s in (0, t], H s ^ 2)` is a martingale. -/
-theorem martingale_stochasticExponential (hI : IsItoIntegral ℱ P W H I)
-    (hW : IsFilteredPreBrownianReal ℱ W P) (hIa : StronglyAdapted ℱ I)
-    (hK : ∀ T : ℝ≥0, ∃ K : ℝ, ∀ᵐ p ∂(timeMeasure T).prod P, |H p.1 p.2| ≤ K) :
-    Martingale (stochasticExponential I H) ℱ P :=
-  ⟨hIa.stochasticExponential hI.isStronglyPredictable.isStronglyProgressive, fun {_ t} hst ↦
-    (hK t).elim fun _ h ↦ hI.condExp_stochasticExponential hW h hst⟩
-
-/-- Let `H` be bounded on `(0, T]`. Then the measure whose density is the stochastic exponential at
-`T` of an Itô integral of `H` against Brownian motion is a probability measure. -/
-theorem isProbabilityMeasure_withDensity_stochasticExponential (hI : IsItoIntegral ℱ P W H I)
-    (hW : IsFilteredPreBrownianReal ℱ W P) (hK : ∀ᵐ p ∂(timeMeasure T).prod P, |H p.1 p.2| ≤ K) :
-    IsProbabilityMeasure
-      (P.withDensity fun ω ↦ ENNReal.ofReal (stochasticExponential I H T ω)) :=
-  isProbabilityMeasure_withDensity_ofReal
-    (.of_forall fun ω ↦ (stochasticExponential_pos I H T ω).le)
-    (hI.integral_stochasticExponential hW hK)
-
-/-- Let `H` be bounded on `(0, T]`, and let `s ≤ T`. On the events known at time `s`, the measures
-whose densities are the stochastic exponential at `T` and at `s` of an Itô integral of `H` against
-Brownian motion agree. -/
-theorem withDensity_stochasticExponential_apply (hI : IsItoIntegral ℱ P W H I)
-    (hW : IsFilteredPreBrownianReal ℱ W P) (hK : ∀ᵐ p ∂(timeMeasure T).prod P, |H p.1 p.2| ≤ K)
-    {s : ℝ≥0} (hs : s ≤ T) {A : Set Ω} (hA : MeasurableSet[ℱ s] A) :
-    P.withDensity (fun ω ↦ ENNReal.ofReal (stochasticExponential I H T ω)) A =
-      P.withDensity (fun ω ↦ ENNReal.ofReal (stochasticExponential I H s ω)) A := by
-  have := (hW.hasLaw_eval 0).isProbabilityMeasure
-  have := hI.isProbabilityMeasure_withDensity_stochasticExponential hW hK
-  rw [withDensity_apply_eq_setLIntegral_of_ae_eq_condExp (ℱ.le s)
-    (hI.memLp_two_stochasticExponential hW hK).aemeasurable.ennreal_ofReal ?_ hA,
-    withDensity_apply _ (ℱ.le s A hA)]
-  simpa only [ENNReal.toReal_ofReal (stochasticExponential_pos I H T _).le] using
-    (hI.condExp_stochasticExponential hW hK hs).symm
+  obtain ⟨n, τ, a, hτ, ha, haK, hZ⟩ := exists_tendstoInMeasure_gridExponentialProcess hW hI hK
+  -- clip the grids at time `T`
+  simp only [fun m ↦ gridExponentialProcess_eq_gridExponential_ite (hτ m) (a m) W T] at hZ
+  refine hW.memLp_two_of_tendstoInMeasure_gridExponential (K := K) (T := T)
+    (fun m i hi j hj hij ↦ min_le_min_left T (hτ m hi hj hij))
+    (fun m j hj ↦ min_comm T (τ m j) ▸ (Finance.stronglyMeasurable_ite_le_min
+      (fun j hj ↦ (ha m j hj).stronglyMeasurable) T hj).measurable)
+    (fun m j hj ↦ .of_forall fun ω ↦ ?_)
+    (fun m ↦ (sub_le_self _ (NNReal.coe_nonneg _)).trans (NNReal.coe_le_coe.2 (min_le_left _ _))) hZ
+  split_ifs
+  exacts [haK m j hj ω, abs_zero.trans_le ((abs_nonneg _).trans (haK m j hj ω))]
 
 /-- The stochastic exponential of an Itô integral against an adapted process `W` is a strictly
 positive density: the original measure is absolutely continuous with respect to the measure with

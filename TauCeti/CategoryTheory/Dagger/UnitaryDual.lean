@@ -57,7 +57,9 @@ definition of `φ_X` computes it as `Xᘁ ◁ φ_X† ≫ ε_ X Xᘁ`.
   `TauCeti.leftTrace_pivotalCategoryOfUnitaryDual` and
   `TauCeti.rightTrace_pivotalCategoryOfUnitaryDual`;
 * `TauCeti.isStandard_iff_leftTrace_eq_rightTrace_pivotalCategoryOfUnitaryDual`: the chosen pairing
-  of `X` is standard exactly when the two traces agree on the endomorphisms of `X`.
+  of `X` is standard exactly when the two traces agree on the endomorphisms of `X`;
+* `TauCeti.sphericalCategory_pivotalCategoryOfUnitaryDual_iff`: hence the induced pivotal structure
+  is spherical exactly when every chosen pairing is standard.
 
 ## References
 

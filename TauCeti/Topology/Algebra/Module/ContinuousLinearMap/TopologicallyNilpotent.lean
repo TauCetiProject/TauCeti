@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.Module.Equiv.Basic
 import Mathlib.Order.Filter.AtTopBot.Archimedean
+import TauCeti.Topology.Algebra.Equicontinuity
 
 /-!
 # Topologically nilpotent endomorphisms of topological modules
@@ -80,17 +81,9 @@ theorem tendsto_pow_apply (hT : T.IsTopologicallyNilpotent) (m : M) :
 /-- The powers of a topologically nilpotent endomorphism are equicontinuous at zero: every
 neighbourhood `U` of zero contains `Tⁿ m` for all `n`, for all `m` near zero. -/
 theorem eventually_forall_pow_apply_mem (hT : T.IsTopologicallyNilpotent) {U : Set M}
-    (hU : U ∈ 𝓝 0) : ∀ᶠ m in 𝓝 (0 : M), ∀ n : ℕ, (T ^ n) m ∈ U := by
-  obtain ⟨A, hA, V, hV, h⟩ := mem_prod_iff.mp (hT 0 hU)
-  obtain ⟨N, hN⟩ := mem_atTop_sets.mp hA
-  -- The powers `Tⁿ` with `n < N` are finitely many continuous maps.
-  have hfin : ∀ᶠ m in 𝓝 (0 : M), ∀ n ∈ Finset.range N, (T ^ n) m ∈ U :=
-    (Finset.eventually_all _).mpr fun n _ ↦
-      (T ^ n).continuous.tendsto' 0 0 (map_zero _) hU
-  filter_upwards [hV, hfin] with m hm hm' n
-  obtain hn | hn := lt_or_ge n N
-  · exact hm' n (Finset.mem_range.mpr hn)
-  · exact h (a := (n, m)) ⟨hN n hn, hm⟩
+    (hU : U ∈ 𝓝 0) : ∀ᶠ m in 𝓝 (0 : M), ∀ n : ℕ, (T ^ n) m ∈ U :=
+  Tendsto.eventually_forall_apply_mem (φ := fun n : ℕ ↦ T ^ n)
+    (by simpa [Nat.cofinite_eq_atTop] using hT 0) hU
 
 /-- The zero endomorphism is topologically nilpotent. -/
 @[simp]
