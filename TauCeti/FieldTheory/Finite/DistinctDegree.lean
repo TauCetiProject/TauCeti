@@ -145,6 +145,13 @@ theorem normalize_distinctDegreeFactor (f : K[X]) (i : ℕ) :
     normalize (distinctDegreeFactor f i) = distinctDegreeFactor f i := by
   rw [distinctDegreeFactor_def, normalize_gcd]
 
+/-- Every remainder of `0` is `0`. -/
+@[simp]
+theorem distinctDegreeRemainder_zero_left (i : ℕ) : distinctDegreeRemainder (0 : K[X]) i = 0 := by
+  induction i with
+  | zero => rw [distinctDegreeRemainder_zero]
+  | succ i ih => rw [distinctDegreeRemainder_succ, ih, EuclideanDomain.zero_div]
+
 /-- Every remainder of `1` is `1`. -/
 @[simp]
 theorem distinctDegreeRemainder_one_left (i : ℕ) : distinctDegreeRemainder (1 : K[X]) i = 1 := by
@@ -203,13 +210,11 @@ theorem monic_distinctDegreeFactor {f : K[X]} (hf : f ≠ 0) (i : ℕ) :
   exact normalize_distinctDegreeFactor f i ▸ monic_normalize hg
 
 /-- Every remainder of `f` has the leading coefficient of `f`. -/
+@[simp]
 theorem leadingCoeff_distinctDegreeRemainder (f : K[X]) (i : ℕ) :
     (distinctDegreeRemainder f i).leadingCoeff = f.leadingCoeff := by
   obtain rfl | hf := eq_or_ne f 0
-  · congr 1
-    induction i with
-    | zero => rw [distinctDegreeRemainder_zero]
-    | succ i ih => rw [distinctDegreeRemainder_succ, ih, EuclideanDomain.zero_div]
+  · rw [distinctDegreeRemainder_zero_left]
   · conv_rhs => rw [← prod_distinctDegreeFactor_mul_distinctDegreeRemainder f i,
       leadingCoeff_monic_mul (monic_prod_of_monic _ _ fun j _ ↦ monic_distinctDegreeFactor hf j)]
 
