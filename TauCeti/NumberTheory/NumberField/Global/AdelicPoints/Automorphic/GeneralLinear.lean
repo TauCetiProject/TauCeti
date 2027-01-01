@@ -21,8 +21,8 @@ or the unitary group `U(n)`, if `w` is complex.
 
 Over `ℚ` the points at the infinite places are the matrices in `GLₙ(ℝ)`. There the standard maximal
 compact subgroup at infinity is `O(n)`, and the standard height is the height of the adelic matrix,
-with finite adeles formed for any Dedekind domain with fraction field `ℚ` over which `𝓞 ℚ` is
-integral, for example `ℤ`.
+read over the adeles for `𝓞 ℚ`; the matrix itself may be given over the adeles for any Dedekind
+domain with fraction field `ℚ` over which `𝓞 ℚ` is integral, for example `ℤ`.
 
 ## Main definitions
 
@@ -38,7 +38,8 @@ integral, for example `ℤ`.
 * `TauCeti.AdelicPoints.AutomorphicData.mem_compactSubgroupAtInfinity_generalLinear_rat_iff`: over
   `ℚ`, `K_∞` is `O(n)`.
 * `TauCeti.AdelicPoints.AutomorphicData.height_generalLinear_eq_of_ratEquiv`: over `ℚ`, the height
-  is the height of the adelic matrix with a given real and finite part.
+  is the height of the adelic matrix with a given real and finite part, read over the adeles for
+  `𝓞 ℚ`.
 -/
 
 public section
@@ -160,7 +161,8 @@ variable {R : Type*} [CommRing R] [IsDedekindDomain R] [Algebra R ℚ] [IsFracti
 
 /-- **The standard height on `GLₙ` over `ℚ` is the height of the adelic matrix.** If the real matrix
 and the finite adelic matrix of `g` are the two components of an invertible matrix `x` over the
-adeles for the ring of integers `R`, then the height of `g` is the height of `x`. -/
+adeles for the ring of integers `R`, then the height of `g` is the height of the image of `x` in the
+invertible matrices over the adeles for `𝓞 ℚ`. -/
 theorem height_generalLinear_eq_of_ratEquiv
     {g : (∀ w, InfiniteLocalPoints ℚ (coordinateHopfAlgebra ℚ n) w) ×
       FiniteAdelicPoints (𝓞 ℚ) ℚ (coordinateHopfAlgebra ℚ n)} {x : GL (Fin n) (AdeleRing R ℚ)}

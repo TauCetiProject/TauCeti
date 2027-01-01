@@ -219,7 +219,8 @@ theorem comapEquiv_apply (f : adelicSmoothFunctions I G D) (x : P × D') :
 @[simp]
 theorem comapEquiv_symm :
     (comapEquiv I I' e ψ).symm = comapEquiv I' I e.symm ψ.symm :=
-  (rfl)
+  AlgEquiv.ext fun f ↦ (comapEquiv I I' e ψ).symm_apply_eq.2 <|
+    Subtype.ext (funext fun x ↦ by simp)
 
 theorem comapEquiv_symm_apply (f : adelicSmoothFunctions I' P D') (x : G × D) :
     ((comapEquiv I I' e ψ).symm f).val x = f.val (e.symm x.1, ψ.symm x.2) := by
