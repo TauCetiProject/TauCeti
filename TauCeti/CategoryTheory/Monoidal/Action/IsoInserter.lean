@@ -26,7 +26,10 @@ given by `e` and the lineators of `F` and `G`.
 * `CategoryTheory.Inserter.IsoInserter.leftLinearForget`: the forgetful functor to `D` is
   left-linear, with identity lineators;
 * `CategoryTheory.Inserter.IsoInserter.isLeftLinear_structureIso_hom`: the universal isomorphism
-  `F X ≅ G X` is left-linear.
+  `F X ≅ G X` is left-linear;
+* `CategoryTheory.Inserter.IsoInserter.leftLinearLift`: the functor into the iso-inserter given by a
+  left-linear functor `H` and a left-linear isomorphism `H ⋙ F ≅ H ⋙ G` is left-linear, with the
+  lineators of `H`.
 -/
 
 public noncomputable section
@@ -203,5 +206,50 @@ instance isLeftLinear_structureIso_hom :
       Functor.LaxLeftLinear.comp_μₗ, forget_μₗ, actionObj_obj_hom]
     -- The goal has `(forget F G).obj X` in place of `X.obj.obj`, which is the same by definition.
     exact h
+
+section Lift
+
+variable {J : Type*} [Category* J] [MonoidalLeftAction C J] (H : J ⥤ D) [H.LeftLinear C]
+  (η : H ⋙ F ≅ H ⋙ G) [NatTrans.IsLeftLinear η.hom C]
+
+private theorem lift_μₗ_comm (c : C) (j : J) :
+    F.map (μₗ H c j) ≫ η.hom.app (c ⊙ₗ j) =
+      (δₗ F c (H.obj j) ≫ c ⊴ₗ η.hom.app j ≫ μₗ G c (H.obj j)) ≫ G.map (μₗ H c j) := by
+  have h := NatTrans.IsLeftLinear.μₗ_comp_app η.hom c j
+  rw [Functor.LaxLeftLinear.comp_μₗ, Functor.LaxLeftLinear.comp_μₗ, Category.assoc] at h
+  rw [← cancel_epi (μₗ F c (H.obj j)), h]
+  simp
+
+/-- The functor into the iso-inserter given by a left-linear functor `H` and a left-linear
+isomorphism `H ⋙ F ≅ H ⋙ G` is left-linear, with the lineators of `H`. -/
+-- The morphisms of `D` underlying the lineators and the action are those of `H` and of the action
+-- on `D`, by definition, so every axiom is the same axiom for `H`.
+instance leftLinearLift : (lift H η).LeftLinear C :=
+  letI i (c : C) (j : J) : c ⊙ₗ (lift H η).obj j ≅ (lift H η).obj (c ⊙ₗ j) :=
+    isoMk (Functor.LeftLinear.μₗIso H c j) (by exact lift_μₗ_comm H η c j)
+  { μₗ c j := (i c j).hom
+    δₗ c j := (i c j).inv
+    μₗ_naturality_left f j := hom_ext (μₗ_naturality_left H f j)
+    μₗ_naturality_right c _ _ f := hom_ext (μₗ_naturality_right H c f)
+    μₗ_associativity c c' j := hom_ext (μₗ_associativity H c c' j)
+    μₗ_unitality j := hom_ext (μₗ_unitality H j)
+    δₗ_naturality_left f j := hom_ext (δₗ_naturality_left H f j)
+    δₗ_naturality_right c _ _ f := hom_ext (δₗ_naturality_right H c f)
+    δₗ_associativity c c' j := hom_ext (δₗ_associativity H c c' j)
+    δₗ_unitality_inv j := hom_ext (δₗ_unitality_inv H j)
+    μₗ_comp_δₗ c j := (i c j).hom_inv_id
+    δₗ_comp_μₗ c j := (i c j).inv_hom_id }
+
+/-- The lineator `μₗ` of a lift is that of the underlying functor. -/
+@[simp]
+theorem lift_μₗ_hom_hom (c : C) (j : J) : (μₗ (lift H η) c j).hom.hom = μₗ H c j :=
+  (rfl)
+
+/-- The lineator `δₗ` of a lift is that of the underlying functor. -/
+@[simp]
+theorem lift_δₗ_hom_hom (c : C) (j : J) : (δₗ (lift H η) c j).hom.hom = δₗ H c j :=
+  (rfl)
+
+end Lift
 
 end CategoryTheory.Inserter.IsoInserter
