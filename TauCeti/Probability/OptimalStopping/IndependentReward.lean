@@ -25,6 +25,8 @@ together with `w N ≤ Z N` almost surely. This lets a closed form of `w` be che
 ## Main results
 
 * `TauCeti.snellEnvelope_ae_eq_max_of_indep`: the Snell envelope at time `n` is `max (Z n) (w n)`.
+* `TauCeti.condExp_snellEnvelope_succ_ae_eq_of_indep`: for `n < N` the conditional expectation of
+  the envelope at time `n + 1` given `𝓕 n` is the constant `w n`.
 * `TauCeti.isGreatest_integral_stoppedValue_of_indep`: the greatest expected reward is
   `E[max (Z 0) (w 0)]`.
 * `TauCeti.integral_stoppedValue_eq_of_indep`: a stopping time that stops only where `w k ≤ Z k` and
@@ -73,6 +75,16 @@ theorem snellEnvelope_ae_eq_max_of_indep (hZ : ∀ k ≤ N, Measurable (Z k))
   · filter_upwards [hwN] with ω hω
     rw [snellEnvelope_self, max_eq_left hω]
 
+/-- **The continuation value of independent rewards.** Under the hypotheses of
+`TauCeti.snellEnvelope_ae_eq_max_of_indep`, the conditional expectation given `𝓕 n` of the Snell
+envelope at time `n + 1 ≤ N` is almost surely the constant `w n`. -/
+theorem condExp_snellEnvelope_succ_ae_eq_of_indep (hZ : ∀ k ≤ N, Measurable (Z k))
+    (hind : ∀ k < N, Indep (MeasurableSpace.comap (Z (k + 1)) inferInstance) (𝓕 k) μ)
+    (hw : ∀ k < N, ∫ ω, max (Z (k + 1) ω) (w (k + 1)) ∂μ = w k)
+    (hwN : ∀ᵐ ω ∂μ, w N ≤ Z N ω) (hn : n < N) :
+    μ[snellEnvelope μ 𝓕 Z N (n + 1) | 𝓕 n] =ᵐ[μ] fun _ ↦ w n :=
+  condExp_ae_eq_of_ae_eq_max hZ hind hw hn (snellEnvelope_ae_eq_max_of_indep hZ hind hw hwN hn)
+
 /-- **The value of stopping independent rewards.** For adapted, integrable rewards with `Z (k + 1)`
 independent of `𝓕 k`, and continuation values `w` as in `TauCeti.snellEnvelope_ae_eq_max_of_indep`,
 the greatest expected reward over stopping times bounded by `N` is `E[max (Z 0) (w 0)]`. -/
@@ -110,7 +122,7 @@ theorem integral_stoppedValue_eq_of_indep
     rw [stoppedValue_of_eq hk.symm, stoppedValue_of_eq hk.symm, hUω k hkN,
       max_eq_left (hstopω k hkN (hk.symm.trans (Nat.cast_withTop k).symm))]
   · filter_upwards [hU k hk.le, hcont k hk,
-      condExp_ae_eq_of_ae_eq_max hZ hind hw hk (hU (k + 1) hk)] with ω hω hcω hE hωτ
+      condExp_snellEnvelope_succ_ae_eq_of_indep hZ hind hw hwN hk] with ω hω hcω hE hωτ
     rw [hω, hE, max_eq_right (hcω hωτ)]
 
 end TauCeti

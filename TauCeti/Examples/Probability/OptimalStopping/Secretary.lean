@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.OptimalStopping.Secretary.Optimality
+import TauCeti.Probability.OptimalStopping.Secretary.SnellEnvelope
 
 /-!
 # Small secretary problems
@@ -19,6 +20,10 @@ candidates the second threshold wins with probability `11 / 24`.
 `TauCeti.Examples.secretaryThreshold_two_table` gives both winning probabilities for two
 candidates, and `TauCeti.Examples.secretaryThreshold_secretaryValue_table` gives the exact optimal
 thresholds and winning probabilities for three through ten candidates.
+
+For four candidates the values of passing over candidates `0`, `1`, `2` and `3` are `11 / 24`,
+`5 / 12`, `1 / 4` and `0`. A relatively best candidate `i` is worth `(i + 1) / 4`, so it is passed
+over for `i = 0` and accepted from `i = 1` on. The Snell envelope is the larger of the two.
 
 ## References
 
@@ -86,6 +91,27 @@ public theorem secretaryThreshold_secretaryValue_table :
     · intro ht
       rw [secretaryValue_def, ht, thresholdWinProb_of_ne_one (by decide)]
       norm_num [sum_Icc_succ_top]
+
+-- The values of passing over each of four candidates, by backward induction from the last one.
+example : secretaryContinuationValue 4 3 = 0 ∧ secretaryContinuationValue 4 2 = 1 / 4 ∧
+    secretaryContinuationValue 4 1 = 5 / 12 ∧ secretaryContinuationValue 4 0 = 11 / 24 := by
+  have h3 : secretaryContinuationValue 4 3 = 0 := secretaryContinuationValue_of_le le_rfl
+  have h2 : secretaryContinuationValue 4 2 = 1 / 4 := by
+    norm_num [secretaryContinuationValue_eq (show 2 + 1 < 4 by decide), h3]
+  have h1 : secretaryContinuationValue 4 1 = 5 / 12 := by
+    norm_num [secretaryContinuationValue_eq (show 1 + 1 < 4 by decide), h2]
+  have h0 : secretaryContinuationValue 4 0 = 11 / 24 := by
+    norm_num [secretaryContinuationValue_eq (show 0 + 1 < 4 by decide), h1]
+  exact ⟨h3, h2, h1, h0⟩
+
+-- With four candidates, the first time the Snell envelope meets the reward passes over the first
+-- candidate and accepts the next relatively best one.
+example {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {R : ℕ → Ω → ℕ}
+    (hR : ∀ i, Measurable (R i)) (h : IsRelativeRanks μ 4 R) :
+    optimalStoppingTime μ (rankFiltration R hR) (secretaryAdaptedReward 4 R) 3 0 =ᵐ[μ]
+      thresholdRule 4 2 R := by
+  simpa [secretaryThreshold_secretaryValue_table] using
+    optimalStoppingTime_secretaryAdaptedReward hR h 0
 
 -- Unlike the two-candidate tie, the maximizing threshold is unique in each row.
 example : ∀ n ∈ Set.Icc 3 10, ∀ r ∈ Set.Icc 1 n,

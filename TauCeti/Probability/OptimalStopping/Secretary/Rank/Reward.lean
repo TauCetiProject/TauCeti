@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.OptimalStopping.Secretary.RelativeRanks
+public import TauCeti.Probability.OptimalStopping.SnellEnvelope
 import TauCeti.Probability.Martingale.OptionalSampling
 import TauCeti.Probability.OptimalStopping.IndependentReward
 
@@ -27,6 +28,10 @@ hypothesis, so that a closed form can be checked directly.
 
 ## Main results
 
+* `TauCeti.IsRelativeRanks.snellEnvelope_ae_eq_max`: the Snell envelope of the rewards `p i (R i)`
+  is `max (p i (R i)) (w i)`.
+* `TauCeti.IsRelativeRanks.condExp_snellEnvelope_succ_ae_eq`: the conditional expectation of the
+  envelope one step later, given the relative ranks up to time `i`, is the constant `w i`.
 * `TauCeti.IsRelativeRanks.isGreatest_integral_stoppedValue`: the greatest expected reward over the
   stopping times that stop at one of the `n` candidates is `max (p 0 0) (w 0)`.
 * `TauCeti.IsRelativeRanks.integral_stoppedValue_eq`: a rule attains it if it stops only where
@@ -48,14 +53,12 @@ namespace TauCeti.IsRelativeRanks
 variable {Ω : Type*} {m0 : MeasurableSpace Ω} {μ : Measure Ω} {R : ℕ → Ω → ℕ} {n : ℕ}
   {Y : ℕ → Ω → ℝ} {p : ℕ → ℕ → ℝ} {w : ℕ → ℝ}
 
-/-- The conditional expectations `p i (R i)` are independent rewards, to which the results on
-independent rewards apply. -/
+/-- The rewards `p i (R i)` are independent, and the results on independent rewards apply to
+them. -/
 private theorem independentReward (h : IsRelativeRanks μ n R) (hR : ∀ i, Measurable (R i))
-    (hn : 0 < n) (hp : ∀ i < n, μ[Y i | rankFiltration R hR i] =ᵐ[μ] fun ω ↦ p i (R i ω))
-    (hw : ∀ i, i + 1 < n → ((i : ℝ) + 2)⁻¹ * ∑ r ∈ Finset.range (i + 2),
+    (hn : 0 < n) (hw : ∀ i, i + 1 < n → ((i : ℝ) + 2)⁻¹ * ∑ r ∈ Finset.range (i + 2),
       max (p (i + 1) r) (w (i + 1)) = w i) (hwn : ∀ r < n, w (n - 1) ≤ p (n - 1) r) :
     (∀ k, StronglyMeasurable[rankFiltration R hR k] fun ω ↦ p k (R k ω)) ∧
-    (∀ k ≤ n - 1, Integrable (fun ω ↦ p k (R k ω)) μ) ∧
     (∀ k < n - 1, Indep (MeasurableSpace.comap (fun ω ↦ p (k + 1) (R (k + 1) ω)) inferInstance)
       (rankFiltration R hR k) μ) ∧
     (∀ k < n - 1, ∫ ω, max (p (k + 1) (R (k + 1) ω)) (w (k + 1)) ∂μ = w k) ∧
@@ -63,7 +66,7 @@ private theorem independentReward (h : IsRelativeRanks μ n R) (hR : ∀ i, Meas
     ∫ ω, max (p 0 (R 0 ω)) (w 0) ∂μ = max (p 0 0) (w 0) := by
   have hmeas (k : ℕ) : Measurable (p k) := measurable_of_countable _
   refine ⟨fun k ↦ ((hmeas k).comp (measurable_rankFiltration hR le_rfl)).stronglyMeasurable,
-    fun k hk ↦ integrable_condExp.congr (hp k (by omega)), fun k hk ↦ ?_, fun k hk ↦ ?_, ?_, ?_⟩
+    fun k hk ↦ ?_, fun k hk ↦ ?_, ?_, ?_⟩
   · refine indep_of_indep_of_le_left (h.indep_comap_rankFiltration hR k.lt_succ_self (by omega)) ?_
     exact ((hmeas (k + 1)).comp (comap_measurable (R (k + 1)))).comap_le
   · rw [h.integral_comp_rank (hR _).aemeasurable (show k + 1 < n by omega)
@@ -74,6 +77,36 @@ private theorem independentReward (h : IsRelativeRanks μ n R) (hR : ∀ i, Meas
     exact hwn _ (by omega)
   · rw [h.integral_comp_rank (hR _).aemeasurable hn (fun r ↦ max (p 0 r) (w 0))]
     simp
+
+/-- **The Snell envelope of rewards that depend on the relative rank.** Let `R` be the relative
+ranks of `n ≥ 1` candidates in uniformly random order. If the numbers `w i` satisfy the backward
+recursion `w i = (i + 2)⁻¹ * ∑ r ≤ i + 1, max (p (i + 1) r) (w (i + 1))` for `i + 1 < n`, and
+`w (n - 1)` is at most every value of `p (n - 1)`, then the Snell envelope of the rewards
+`p i (R i)` with horizon `n - 1` is almost surely `max (p i (R i)) (w i)` at every `i ≤ n - 1`. -/
+theorem snellEnvelope_ae_eq_max (h : IsRelativeRanks μ n R) (hR : ∀ i, Measurable (R i))
+    (hn : 0 < n) (hw : ∀ i, i + 1 < n → ((i : ℝ) + 2)⁻¹ * ∑ r ∈ Finset.range (i + 2),
+      max (p (i + 1) r) (w (i + 1)) = w i) (hwn : ∀ r < n, w (n - 1) ≤ p (n - 1) r)
+    {i : ℕ} (hi : i ≤ n - 1) :
+    snellEnvelope μ (rankFiltration R hR) (fun k ω ↦ p k (R k ω)) (n - 1) i =ᵐ[μ]
+      fun ω ↦ max (p i (R i ω)) (w i) := by
+  have := h.isProbabilityMeasure
+  obtain ⟨hZ, hind, hw', hwN, -⟩ := h.independentReward hR hn hw hwn
+  exact snellEnvelope_ae_eq_max_of_indep
+    (fun k _ ↦ (hZ k).measurable.mono ((rankFiltration R hR).le k) le_rfl) hind hw' hwN hi
+
+/-- **The continuation value on relative ranks.** Under the hypotheses of
+`TauCeti.IsRelativeRanks.snellEnvelope_ae_eq_max`, the conditional expectation of the Snell envelope
+at `i + 1 < n`, given the relative ranks up to time `i`, is almost surely the constant `w i`. -/
+theorem condExp_snellEnvelope_succ_ae_eq (h : IsRelativeRanks μ n R) (hR : ∀ i, Measurable (R i))
+    (hw : ∀ i, i + 1 < n → ((i : ℝ) + 2)⁻¹ * ∑ r ∈ Finset.range (i + 2),
+      max (p (i + 1) r) (w (i + 1)) = w i) (hwn : ∀ r < n, w (n - 1) ≤ p (n - 1) r)
+    {i : ℕ} (hi : i + 1 < n) :
+    μ[snellEnvelope μ (rankFiltration R hR) (fun k ω ↦ p k (R k ω)) (n - 1) (i + 1) |
+      rankFiltration R hR i] =ᵐ[μ] fun _ ↦ w i := by
+  have := h.isProbabilityMeasure
+  obtain ⟨hZ, hind, hw', hwN, -⟩ := h.independentReward hR (by omega) hw hwn
+  exact condExp_snellEnvelope_succ_ae_eq_of_indep
+    (fun k _ ↦ (hZ k).measurable.mono ((rankFiltration R hR).le k) le_rfl) hind hw' hwN (by omega)
 
 /-- **The value of stopping on relative ranks.** Let `R` be the relative ranks of `n ≥ 1` candidates
 in uniformly random order, and suppose that the conditional expectation of the reward `Y i`, given
@@ -89,7 +122,9 @@ theorem isGreatest_integral_stoppedValue (h : IsRelativeRanks μ n R)
     IsGreatest {x | ∃ τ : Ω → WithTop ℕ, IsStoppingTime (rankFiltration R hR) τ ∧
       (∀ ω, τ ω < n) ∧ ∫ ω, stoppedValue Y τ ω ∂μ = x} (max (p 0 0) (w 0)) := by
   have := h.isProbabilityMeasure
-  obtain ⟨hZ, hint, hind, hw', hwN, hval⟩ := h.independentReward hR hn hp hw hwn
+  obtain ⟨hZ, hind, hw', hwN, hval⟩ := h.independentReward hR hn hw hwn
+  have hint (k : ℕ) (hk : k ≤ n - 1) : Integrable (fun ω ↦ p k (R k ω)) μ :=
+    integrable_condExp.congr (hp k (by omega))
   have hlt (x : WithTop ℕ) : x < n ↔ x ≤ (n - 1 : ℕ) := by
     induction x with
     | top => simp
@@ -126,7 +161,9 @@ theorem integral_stoppedValue_eq (h : IsRelativeRanks μ n R)
     (hcont : ∀ k < n - 1, ∀ᵐ ω ∂μ, (k : WithTop ℕ) < τ ω → p k (R k ω) ≤ w k) :
     ∫ ω, stoppedValue Y τ ω ∂μ = max (p 0 0) (w 0) := by
   have := h.isProbabilityMeasure
-  obtain ⟨hZ, hint, hind, hw', hwN, hval⟩ := h.independentReward hR hn hp hw hwn
+  obtain ⟨hZ, hind, hw', hwN, hval⟩ := h.independentReward hR hn hw hwn
+  have hint (k : ℕ) (hk : k ≤ n - 1) : Integrable (fun ω ↦ p k (R k ω)) μ :=
+    integrable_condExp.congr (hp k (by omega))
   rw [hτ.integral_stoppedValue_eq_of_condExp_ae_eq hτn (fun i hi ↦ hY i (by omega))
     fun i hi ↦ hp i (by omega), ← hval]
   refine integral_stoppedValue_eq_of_indep
