@@ -139,7 +139,8 @@ theorem HasCompactMatrixCoefficients.exists_comp_eq_of_injective [HasCompactMatr
     ∃ g : σ.IntertwiningMap ρ, g.comp i = f := by
   have : IsSmooth τ := .of_injective i hi
   have : HasCompactMatrixCoefficients (V := ρ.dual.smoothVectors.toSubmodule) ρ.smoothDual :=
-    smoothDual hG
+    have ⟨_, hU₀, hA, _⟩ := hG.exists_le ⊤
+    smoothDual hU₀ hA
   -- Lift the transpose of `f` along the transpose of `i`, and transpose back.
   obtain ⟨g, hg⟩ := exists_comp_eq_of_surjective
     (V := ρ.dual.smoothVectors.toSubmodule) (U := σ.dual.smoothVectors.toSubmodule)

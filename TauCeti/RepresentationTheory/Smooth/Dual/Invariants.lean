@@ -254,10 +254,9 @@ surjective when compact open subgroups of invertible pro-order form a neighbourh
 theorem IntertwiningMap.smoothDualMap_surjective_of_injective (f : IntertwiningMap ρ σ)
     (hf : Function.Injective f) (hG : TauCeti.HasCofinalUnitProOrder k G) :
     Function.Surjective f.smoothDualMap :=
-  have ⟨_, hU₀, hA⟩ := hG.exists_openSubgroup
   IntertwiningMap.surjective_of_forall_invariantsMap (V := σ.dual.smoothVectors.toSubmodule)
     (W := ρ.dual.smoothVectors.toSubmodule) (U := fun U : OpenSubgroup G ↦ U.toSubgroup)
-    (hA.exists_openSubgroup_le hU₀) f.smoothDualMap fun U ⟨hUc, hU⟩ ↦
+    hG.hasBasis_nhds_one f.smoothDualMap fun U ⟨hUc, hU⟩ ↦
       have : CompactSpace U := isCompact_iff_compactSpace.mp hUc
       f.smoothDualMap_invariantsMap_surjective_of_injective hf U hU
 

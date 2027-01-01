@@ -117,8 +117,8 @@ theorem exists_openSubgroup_forall_apply_eq_self_of_mem_smoothVectors {A G V : T
     ∃ (K : OpenSubgroup G) (_ : IsCompact (K : Set G)), TauCeti.HasUnitProOrder A K ∧
       ∀ k ∈ K, ρ k v = v :=
   have ⟨W, hW⟩ := mem_smoothVectors_iff_exists_openSubgroup.1 hv
-  have ⟨K, ⟨hK, hKA⟩, hKW⟩ := hA.exists_openSubgroup_le hU₀ W
-  ⟨K, hK, hKA, fun _ hk ↦ mem_stabilizer.1 (hW (hKW hk))⟩
+  ⟨U₀ ⊓ W, hU₀.inter_right W.isClosed, hA.mono_openSubgroup hU₀ inf_le_left,
+    fun _ hk ↦ mem_stabilizer.1 (hW (OpenSubgroup.mem_inf.1 hk).2)⟩
 
 /-- **Every vector of a smooth representation has a level.** If the compact open subgroups of
 invertible pro-order form a basis at `1`, then each vector of a smooth representation is fixed by

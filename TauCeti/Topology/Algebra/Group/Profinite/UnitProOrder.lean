@@ -83,8 +83,6 @@ non-discrete totally disconnected topological group admitting a compact open pro
 * `TauCeti.hasCofinalUnitProOrder_iff_hasBasis_nhds_one`,
   `TauCeti.hasCofinalUnitProOrder_iff_forall_openSubgroup_exists_le`: neighbourhood-basis and
   coinitiality characterizations of `HasCofinalUnitProOrder`.
-* `TauCeti.HasUnitProOrder.exists_openSubgroup_le`: if one compact open subgroup has invertible
-  pro-order in `A`, then every open subgroup contains such a subgroup.
 * `TauCeti.HasCofinalUnitProOrder.exists_openNormalSubgroup`: if `G` has cofinal invertible
   pro-order in `A`, then every compact subgroup has an open normal subgroup of invertible pro-order.
 * `TauCeti.HasCofinalUnitProOrder.isTopologicalGroup`: a group with separately continuous
@@ -629,12 +627,6 @@ theorem HasCofinalUnitProOrder.exists_le (hG : HasCofinalUnitProOrder A G) (U : 
     ∃ K : OpenSubgroup G, IsCompact (K : Set G) ∧ HasUnitProOrder A K ∧ K ≤ U :=
   hG (U : Set G) (U.isOpen.mem_nhds U.one_mem)
 
-/-- A group with `HasCofinalUnitProOrder A G` has a compact open subgroup of invertible pro-order in
-`A`. -/
-theorem HasCofinalUnitProOrder.exists_openSubgroup (hG : HasCofinalUnitProOrder A G) :
-    ∃ K : OpenSubgroup G, IsCompact (K : Set G) ∧ HasUnitProOrder A K :=
-  (hG.exists_le ⊤).imp fun _ h ↦ ⟨h.1, h.2.1⟩
-
 /-- Under `HasCofinalUnitProOrder A G`, every compact subgroup `K` of `G` has an open normal
 subgroup of invertible pro-order in `A`. -/
 theorem HasCofinalUnitProOrder.exists_openNormalSubgroup [SeparatelyContinuousMul G]
@@ -642,7 +634,7 @@ theorem HasCofinalUnitProOrder.exists_openNormalSubgroup [SeparatelyContinuousMu
     ∃ N : OpenNormalSubgroup K, HasUnitProOrder A N.toSubgroup := by
   have : CompactSpace K := isCompact_iff_compactSpace.1 hK
   have : SeparatelyContinuousMul K := K.toSubmonoid.separatelyContinuousMul
-  obtain ⟨V, hVc, hV⟩ := hG.exists_openSubgroup
+  obtain ⟨V, hVc, hV, -⟩ := hG.exists_openSubgroup_subset Filter.univ_mem
   have : CompactSpace V := isCompact_iff_compactSpace.1 hVc
   have : SeparatelyContinuousMul V := V.toSubgroup.toSubmonoid.separatelyContinuousMul
   let V' : OpenSubgroup K := ⟨V.toSubgroup.subgroupOf K, V.isOpen.preimage continuous_subtypeVal⟩
@@ -683,7 +675,7 @@ theorem HasCofinalUnitProOrder.nonarchimedeanGroup [IsTopologicalGroup G]
 open subgroup, which is a compact neighbourhood of `1`. -/
 theorem HasCofinalUnitProOrder.locallyCompactSpace [IsTopologicalGroup G]
     (hG : HasCofinalUnitProOrder A G) : LocallyCompactSpace G := by
-  obtain ⟨K, hKc, -⟩ := hG.exists_openSubgroup
+  obtain ⟨K, hKc, -, -⟩ := hG.exists_openSubgroup_subset Filter.univ_mem
   exact hKc.locallyCompactSpace_of_mem_nhds_of_group K.mem_nhds_one
 
 /-- In a group with separately continuous multiplication, the compact open subgroups of invertible
@@ -694,14 +686,6 @@ theorem directedOn_ge_isCompact_hasUnitProOrder [SeparatelyContinuousMul G] :
   rintro K₁ ⟨hK₁c, hK₁u⟩ K₂ -
   exact ⟨K₁ ⊓ K₂, ⟨hK₁c.inter_right K₂.isClosed, hK₁u.mono_openSubgroup hK₁c inf_le_left⟩,
     inf_le_left, inf_le_right⟩
-
-/-- If one compact open subgroup has invertible pro-order in `A`, then every open subgroup contains
-a compact open subgroup of invertible pro-order in `A`, even without `HasCofinalUnitProOrder A G`:
-open subgroups need not form a neighbourhood basis of `1`. -/
-theorem HasUnitProOrder.exists_openSubgroup_le [SeparatelyContinuousMul G] {U₀ : OpenSubgroup G}
-    (hA : HasUnitProOrder A U₀) (hU₀ : IsCompact (U₀ : Set G)) (H : OpenSubgroup G) :
-    ∃ K : OpenSubgroup G, (IsCompact (K : Set G) ∧ HasUnitProOrder A K) ∧ K ≤ H :=
-  ⟨U₀ ⊓ H, ⟨hU₀.inter_right H.isClosed, hA.mono_openSubgroup hU₀ inf_le_left⟩, inf_le_right⟩
 
 /-- In a nonarchimedean topological group (and hence in every locally profinite group),
 `HasCofinalUnitProOrder A G` holds if and only if every open subgroup contains a compact open
