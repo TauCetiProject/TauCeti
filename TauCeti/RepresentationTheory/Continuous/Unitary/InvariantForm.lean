@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.PairingSpace
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
-public import TauCeti.RepresentationTheory.InvariantForm.Hermitian
+public import TauCeti.RepresentationTheory.InvariantForm.Unitarizable
 import TauCeti.RepresentationTheory.Continuous.Basic
 
 /-!
@@ -36,6 +36,8 @@ unitary.
   representation is an invariant sesquilinear form.
 * `Representation.IsInvariantSesqForm.isUnitary_contRepresentation`: the representation on
   `LinearMap.PairingSpace B` is unitary.
+* `ContRepresentation.IsUnitary.isUnitarizable`: unitary representations are unitarizable
+  (`Representation.IsUnitarizable`).
 -/
 
 public section
@@ -57,6 +59,11 @@ theorem _root_.ContinuousLinearMap.isInvariantSesqForm_toLinearMap₁₂ {X : Ty
 theorem IsUnitary.isInvariantSesqForm_innerₛₗ {π : ContRepresentation 𝕜 G V} (hπ : IsUnitary π) :
     Representation.IsInvariantSesqForm π.toRepresentation (innerₛₗ 𝕜 (E := V)) :=
   Representation.isInvariantSesqForm_iff.mpr fun g x y ↦ hπ.inner_map_map g x y
+
+/-- A unitary representation is unitarizable, by its inner product. -/
+theorem IsUnitary.isUnitarizable {π : ContRepresentation 𝕜 G V} (hπ : IsUnitary π) :
+    π.toRepresentation.IsUnitarizable :=
+  Representation.isUnitarizable_iff.2 ⟨innerₛₗ 𝕜, inferInstance, hπ.isInvariantSesqForm_innerₛₗ⟩
 
 end ContRepresentation
 
