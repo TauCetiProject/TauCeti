@@ -80,6 +80,7 @@ attribute [local instance] algebraMvPolynomial in
 /-- **Divisibility descends along a faithfully flat extension of scalars.** For polynomials `f, g`
 over `R` and a faithfully flat `R`-algebra `S`, for instance a nontrivial algebra over a field `R`,
 `f` divides `g` over `S` exactly when it does over `R`. -/
+@[simp]
 theorem map_dvd_map_iff {R S σ : Type*} [CommRing R] [CommRing S] [Algebra R S]
     [Module.FaithfullyFlat R S] {f g : MvPolynomial σ R} :
     map (algebraMap R S) f ∣ map (algebraMap R S) g ↔ f ∣ g := by
