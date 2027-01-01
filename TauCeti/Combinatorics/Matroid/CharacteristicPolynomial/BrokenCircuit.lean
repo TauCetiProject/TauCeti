@@ -22,17 +22,20 @@ theorem (`Matroid.characteristicPolynomial_eq_sum_noBrokenCircuit`) expands the 
 polynomial over the subsets of the ground set that contain no broken circuit:
 `χ_M(q) = ∑_S (-1)^|S| q^(r - |S|)`. Such sets are independent, so `|S| ≤ r` and the exponent
 does not truncate. Comparing coefficients
-(`Matroid.neg_one_pow_mul_coeff_characteristicPolynomial`), `(-1)^i` times the coefficient of
-`q^(r - i)` in `χ_M` is the number of `i`-element sets without a broken circuit. In particular the
-coefficients of `χ_M` alternate in sign. If `M` has a loop, the empty set is a broken circuit and
-both sides vanish.
+(`Matroid.neg_one_pow_mul_coeff_characteristicPolynomial`), for `i ≤ r`, `(-1)^i` times the
+coefficient of `q^(r - i)` in `χ_M` is the number of `i`-element sets without a broken circuit. In
+particular this coefficient is zero or has the sign `(-1)^i`. If `M` has a loop, the empty set is a
+broken circuit and both sides vanish.
 
-The proof is by induction on the size of the ground set, splitting at its smallest element `e`.
-A set without `e` contains no broken circuit of `M` exactly when it contains none of `M ＼ {e}`,
-and a set `insert e T` contains no broken circuit of `M` exactly when `T` contains none of
-`M ／ {e}` (`Matroid.noBrokenCircuit_delete_iff`, `Matroid.noBrokenCircuit_contract_iff`). The
-two halves of the sum are therefore the sums for the deletion and the contraction, and the
-deletion–contraction recursion for `χ_M` finishes the induction.
+The proof is by induction on the size of the ground set, splitting at its smallest element `e`. If
+`e` is a loop, both sides vanish. Suppose that `e` is not a loop. Then a set without `e` contains no
+broken circuit of `M` exactly when it contains none of `M ＼ {e}`, and for `e ∉ T` the set
+`insert e T` contains no broken circuit of `M` exactly when `T` contains none of `M ／ {e}`
+(`Matroid.noBrokenCircuit_delete_iff`, `Matroid.noBrokenCircuit_contract_iff`). By induction the
+sets containing `e` contribute `-χ_(M ／ {e})`. The sets without `e` contribute `χ_(M ＼ {e})` if
+`e` is not a coloop, and `q * χ_(M ＼ {e})` if it is, since deleting a coloop lowers the rank by
+one. The sum is `χ_M` by the deletion–contraction recursion in the first case, and by
+`χ_M = (q - 1) * χ_(M ／ {e})` and `M ＼ {e} = M ／ {e}` in the second.
 
 ## References
 

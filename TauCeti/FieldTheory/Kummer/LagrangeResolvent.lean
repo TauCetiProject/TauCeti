@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import TauCeti.Algebra.Algebra.Equiv
 import TauCeti.Algebra.BigOperators.Finset.Periodic
-import TauCeti.FieldTheory.Galois.Cyclic
+import TauCeti.FieldTheory.Galois.Cyclic.Basic
 import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.RingTheory.RootsOfUnity.Orthogonality
 

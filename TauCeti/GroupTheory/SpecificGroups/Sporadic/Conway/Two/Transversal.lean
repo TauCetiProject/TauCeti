@@ -47,7 +47,7 @@ and the three main declarations, which are the counterparts of
 `TauCeti.Sporadic.Suz.instIsPretransitive`, `TauCeti.Sporadic.le_natCard_Suz` and
 `TauCeti.Sporadic.le_natCard_group_Suz`.
 
-That the model has at most `42305421312000` elements, and hence exactly that many, is shown in
+That the model has exactly `42305421312000` elements is shown in
 `TauCeti.GroupTheory.SpecificGroups.Sporadic.Conway.Two.Order`. The lower bound is what
 a comparison of the model with a group of at most that order needs. A surjection from a finite
 group with at most `42305421312000` elements onto the model is injective, so a proof of
@@ -55,11 +55,13 @@ group with at most `42305421312000` elements onto the model is injective, so a p
 `Nat.card SporadicName.Co2.Group ≤ 42305421312000` would identify the presented group with the
 model and give the exact order of both; the finiteness is needed separately, because `Nat.card`
 of an infinite group is `0`. In the other direction, an injective homomorphism from the model
-into a finite group with at most `42305421312000` elements is surjective. This is the form in
-which the bound serves a comparison of the model with the stabilizer of a minimal vector in the
-automorphism group of the Leech lattice: by the provenance recorded in the module
-`TauCeti.GroupTheory.SpecificGroups.Sporadic.Conway.Two.Basic`, the points of the model stand
-for pairs of minimal vectors of that lattice.
+into a finite group with at most `42305421312000` elements is surjective.
+
+`TauCeti.GroupTheory.SpecificGroups.Sporadic.Conway.Two.Stabilizer` uses the bound for a subgroup
+of `Co₀ × Sym(2300)` that embeds into the stabilizer in `Co₁` of the class of a minimal vector of
+the Leech lattice and maps onto the model. The stabilizer has order `42305421312000`, so both
+homomorphisms are bijective and the model is isomorphic to the stabilizer. This gives the order of
+the model.
 
 ## Main declarations
 

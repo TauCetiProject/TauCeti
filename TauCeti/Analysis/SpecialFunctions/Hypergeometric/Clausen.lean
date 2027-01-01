@@ -10,7 +10,6 @@ public import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 import TauCeti.RingTheory.PowerSeries.Derivative
-import TauCeti.RingTheory.PowerSeries.EvalAt
 import TauCeti.Data.Nat.Cast.Field
 
 /-!
@@ -40,7 +39,7 @@ functions on the open unit ball.
   equation with `c = a + b + 1/2` solves the third-order `₃F₂` equation.
 * `TauCeti.mk_ordinaryHypergeometricCoefficient_sq`: Clausen's formula for formal power series.
 * `TauCeti.hasSum_ordinaryHypergeometric_sq`: Clausen's formula on the open unit ball of a complete
-  normed division algebra over `ℝ` or `ℂ`.
+  normed algebra over `ℝ` or `ℂ`.
 * `TauCeti.ordinaryHypergeometric_sq_eq_regularizedHGFun`: the same identity over `ℂ`, with the
   right side written through the regularized function `Complex.regularizedHGFun`.
 
@@ -75,52 +74,18 @@ theorem sq_hypergeometricEquation_of_gaussEquation {a b c : K} (habc : a + b + 1
         C (3 * (a + b)) * (X * d⁄dX (X * d⁄dX (u ^ 2))) +
         C (2 * (a + b) ^ 2 + 4 * (a * b)) * (X * d⁄dX (u ^ 2)) +
         C (4 * (a * b) * (a + b)) * u ^ 2) := by
-  have hD (f g : K⟦X⟧) : X * d⁄dX (f * g) = X * d⁄dX f * g + f * (X * d⁄dX g) :=
-    X_mul_derivative_mul f g
-  have hadd (f g : K⟦X⟧) : X * d⁄dX (f + g) = X * d⁄dX f + X * d⁄dX g := by
-    rw [map_add, mul_add]
-  have hC (k : K) (f : K⟦X⟧) : X * d⁄dX (C k * f) = C k * (X * d⁄dX f) := by
-    rw [hD, derivative_C, mul_zero, zero_mul, zero_add]
-  have hX (f : K⟦X⟧) : X * d⁄dX (X * f) = X * f + X * (X * d⁄dX f) := by
-    rw [hD, derivative_X, mul_one]
-  -- The Euler operator applied to the equation of `u`. The rewrites carry explicit arguments so
-  -- that they do not fire inside the nested Euler operators.
-  have hu' : X * d⁄dX (X * d⁄dX (X * d⁄dX u)) + C (c - 1) * (X * d⁄dX (X * d⁄dX u)) =
-      X * (X * d⁄dX (X * d⁄dX u) + C (a + b) * (X * d⁄dX u) + C (a * b) * u) +
-        X * (X * d⁄dX (X * d⁄dX (X * d⁄dX u)) + C (a + b) * (X * d⁄dX (X * d⁄dX u)) +
-          C (a * b) * (X * d⁄dX u)) := by
-    have h := congrArg (fun f ↦ X * d⁄dX f) hu
-    rw [hX (X * d⁄dX (X * d⁄dX u) + C (a + b) * (X * d⁄dX u) + C (a * b) * u),
-      hadd (X * d⁄dX (X * d⁄dX u) + C (a + b) * (X * d⁄dX u)),
-      hadd (X * d⁄dX (X * d⁄dX u)), hadd (X * d⁄dX (X * d⁄dX u)), hC (a + b), hC (a * b),
-      hC (c - 1)] at h
-    exact h
-  have h1 : X * d⁄dX (u ^ 2) = C 2 * (u * (X * d⁄dX u)) := by
-    rw [pow_two, hD, map_ofNat]; ring
-  have h2 : X * d⁄dX (X * d⁄dX (u ^ 2)) =
-      C 2 * ((X * d⁄dX u) ^ 2 + u * (X * d⁄dX (X * d⁄dX u))) := by
-    rw [h1, hC, hD, pow_two]
-  have h3 : X * d⁄dX (X * d⁄dX (X * d⁄dX (u ^ 2))) =
-      C 2 * (3 * (X * d⁄dX u) * (X * d⁄dX (X * d⁄dX u)) +
-        u * (X * d⁄dX (X * d⁄dX (X * d⁄dX u)))) := by
-    rw [h2, hC, hadd, pow_two, hD (X * d⁄dX u), hD u]; ring
-  -- After expressing `θ (u²)`, `θ² (u²)` and `θ³ (u²)` through `u` and its Euler derivatives, the
-  -- claim is a polynomial identity in `u`, `θ u`, `θ² u` and `θ³ u` modulo the two equations.
-  rw [h3, h2, h1]
-  generalize X * d⁄dX (X * d⁄dX (X * d⁄dX u)) = w' at hu' ⊢
-  generalize X * d⁄dX (X * d⁄dX u) = w at hu hu' ⊢
-  generalize X * d⁄dX u = v at hu hu' ⊢
-  have hc : C c = C a + C b + C (1 / 2) := by rw [← habc, map_add, map_add]
-  -- `4 * (1 / 2) = 2` in every field, including those of characteristic two
-  have hhalf : C (1 / 2 : K) * 4 = 2 := by
-    rw [← map_ofNat C 4, ← map_mul, ← map_ofNat C 2]
-    congr 1
-    rcases eq_or_ne (2 : K) 0 with h2 | h2
-    · simp [show (4 : K) = 2 * 2 by norm_num, h2]
-    · field_simp; norm_num
-  simp only [map_mul, map_sub, map_add, map_pow, map_ofNat, map_one, hc] at hu hu' ⊢
-  linear_combination (2 * u) * hu' + (6 * v + 4 * (C a + C b + C (1 / 2) - 1) * u) * hu +
-    (X * ((C a + C b) * u * v + u * w + C a * C b * u ^ 2)) * hhalf
+  rcases eq_or_ne (2 : K) 0 with h | h
+  · have hd : d⁄dX (u ^ 2) = 0 := by
+      rw [sq, Derivation.leibniz, smul_eq_mul, ← two_mul, ← map_ofNat C 2, h, map_zero, zero_mul]
+    simp [hd, show (4 : K) = 2 * 2 by norm_num, h]
+  have hhalf : 2 * C (1 / 2 : K) = 1 := by
+    rw [← map_ofNat C 2, ← map_mul, mul_one_div_cancel h, map_one]
+  have hY := symmetricSquareEquation_of_gaussEquation hu
+  have hunit : IsUnit (1 - X : K⟦X⟧) := isUnit_iff_constantCoeff.mpr (by simp)
+  apply hunit.mul_right_inj.mp
+  simp only [← habc, map_mul, map_sub, map_add, map_pow, map_ofNat, map_one] at hY ⊢
+  linear_combination hY + (X * ((1 - C (1 / 2 : K)) * (X * d⁄dX (u ^ 2)) +
+    2 * C a * C b * u ^ 2)) * hhalf
 
 /-- **Clausen's formula**, as an identity of formal power series: if `2a + 2b` is not a nonpositive
 integer, the square of the Gauss series `∑ (a)ₙ (b)ₙ / ((a + b + 1/2)ₙ n!) Xⁿ` is the series
@@ -174,7 +139,7 @@ theorem mk_ordinaryHypergeometricCoefficient_sq [CharZero K] (a b : K)
 
 section Analytic
 
-variable {𝕂 𝔸 : Type*} [RCLike 𝕂] [NormedDivisionRing 𝔸] [NormedAlgebra 𝕂 𝔸] [CompleteSpace 𝔸]
+variable {𝕂 𝔸 : Type*} [RCLike 𝕂] [NormedRing 𝔸] [NormedAlgebra 𝕂 𝔸] [CompleteSpace 𝔸]
 
 /-- **Clausen's formula** on the open unit ball: if `2a + 2b` is not a nonpositive integer, then for
 `‖x‖ < 1` the series `∑ (2a)ₙ (2b)ₙ (a + b)ₙ / ((2a + 2b)ₙ (a + b + 1/2)ₙ n!) xⁿ` sums to
@@ -185,19 +150,8 @@ theorem hasSum_ordinaryHypergeometric_sq (a b : 𝕂) (hab : ∀ k : ℕ, (k : �
         (ascPochhammer 𝕂 n).eval (a + b) / ((ascPochhammer 𝕂 n).eval (2 * a + 2 * b) *
           (ascPochhammer 𝕂 n).eval (a + b + 1 / 2) * n.factorial)) • x ^ n)
       (₂F₁ a b (a + b + 1 / 2) x ^ 2) := by
-  set F : 𝕂⟦X⟧ := mk (ordinaryHypergeometricCoefficient a b (a + b + 1 / 2)) with hFdef
-  have hF : Summable fun n ↦ ‖coeff n F • x ^ n‖ := by
-    simpa only [hFdef, coeff_mk] using
-      summable_norm_ordinaryHypergeometricCoefficient_smul_pow a b (a + b + 1 / 2) hx
-  have hFx : F.evalAt x = ₂F₁ a b (a + b + 1 / 2) x :=
-    (hasSum_evalAt_of_summable_norm hF).unique <| by
-      simpa only [hFdef, coeff_mk] using hasSum_ordinaryHypergeometric a b (a + b + 1 / 2) hx
-  have hF2 : Summable fun n ↦ ‖coeff n (F ^ 2) • x ^ n‖ := by
-    simpa only [sq] using summable_norm_coeff_mul_smul_pow hF hF
-  have h := hasSum_evalAt_of_summable_norm hF2
-  rw [sq, evalAt_mul_of_summable_norm hF hF, hFx, ← sq, hFdef,
-    mk_ordinaryHypergeometricCoefficient_sq a b hab] at h
-  simpa only [coeff_mk, sq] using h
+  exact hasSum_ordinaryHypergeometric_pow_of_mk_eq
+    (mk_ordinaryHypergeometricCoefficient_sq a b hab) hx
 
 /-- **Clausen's formula** in its classical form
 `₂F₁(a, b; a + b + 1/2; z)² = ₃F₂(2a, 2b, a + b; 2a + 2b, a + b + 1/2; z)` on the open unit disc,

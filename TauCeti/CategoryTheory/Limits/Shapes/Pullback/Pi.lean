@@ -8,9 +8,11 @@ module
 public import Mathlib.CategoryTheory.Comma.Over.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.Products
+import Mathlib.CategoryTheory.Limits.Shapes.Opposites.Products
+import Mathlib.CategoryTheory.Limits.Shapes.Opposites.Pullbacks
 
 /-!
-# Products and pullback squares
+# Products and pullback squares, coproducts and pushout squares
 
 ## Products of morphisms that are invertible away from one index
 
@@ -25,6 +27,9 @@ This is the analogue for arbitrary products of Mathlib's
 transition maps of the tower `CategoryTheory.Limits.SequentialProduct.functorMap`, which change
 one factor of a product at a time, are epimorphisms whenever the morphisms `f n` defining the
 tower are epimorphisms and the category's epimorphisms are stable under base change.
+
+Dually, `Sigma.map g` is a cobase change of `g i₀` along the inclusion of the summand `i₀`
+(`CategoryTheory.IsPushout.of_sigma_map_of_isIso`).
 
 ## Products over a base
 
@@ -104,3 +109,29 @@ theorem of_isLimit_fan_over {S T : C} {f : T ⟶ S} {A : ι → Over S} {B : ι 
     exact ⟨l.left, hw, congrArg (·.left) he⟩
 
 end CategoryTheory.IsPullback
+
+namespace CategoryTheory.IsPushout
+
+variable {C : Type u} [Category.{v} C] {ι : Type w} {X Y : ι → C} [HasCoproduct X] [HasCoproduct Y]
+
+/-- If `g i : X i ⟶ Y i` is an isomorphism for every `i ≠ i₀`, then `Sigma.map g` is the cobase
+change of `g i₀` along the inclusion `X i₀ ⟶ ∐ X`. -/
+theorem of_sigma_map_of_isIso (g : ∀ i, X i ⟶ Y i) (i₀ : ι) (hg : ∀ i, i ≠ i₀ → IsIso (g i)) :
+    IsPushout (Sigma.ι X i₀) (g i₀) (Limits.Sigma.map g) (Sigma.ι Y i₀) := by
+  have h : IsPullback (Sigma.ι Y i₀).op (Limits.Sigma.map g).op (g i₀).op (Sigma.ι X i₀).op := by
+    refine (IsPullback.of_pi_map_of_isIso (fun i ↦ (g i).op) i₀ fun i hi ↦ ?_).of_iso
+      (opCoproductIsoProduct Y).symm (Iso.refl _) (opCoproductIsoProduct X).symm (Iso.refl _)
+      ?_ ?_ ?_ ?_
+    · have := hg i hi
+      infer_instance
+    · simp [opCoproductIsoProduct_inv_comp_ι]
+    · rw [Iso.symm_hom, Iso.symm_hom, Iso.comp_inv_eq]
+      refine Pi.hom_ext _ _ fun i ↦ ?_
+      have hι := congrArg Quiver.Hom.op (Sigma.ι_map g i)
+      simp only [op_comp] at hι
+      simp [hι, reassoc_of% opCoproductIsoProduct_inv_comp_ι Y i]
+    · simp
+    · simp [opCoproductIsoProduct_inv_comp_ι]
+  exact h.unop
+
+end CategoryTheory.IsPushout

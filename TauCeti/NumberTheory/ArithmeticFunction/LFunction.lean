@@ -35,6 +35,7 @@ theorem only needs it for the source family: the mapped partial products already
   domination of finite and of formal Euler products.
 * `ArithmeticFunction.eulerProduct_eq_of_eventually_prod_eq`: identify a coefficientwise limit.
 * `ArithmeticFunction.eulerProduct_comp_equiv`: reindex an Euler product along a bijection.
+* `ArithmeticFunction.eulerProduct_one`: the Euler product of the constant family `1` is `1`.
 * `RingHom.map_arithmeticFunction_eulerProduct_apply`: compatibility with a ring homomorphism.
 -/
 
@@ -131,6 +132,12 @@ theorem eulerProduct_comp_equiv {κ R : Type*} [CommSemiring R] (e : κ ≃ ι)
   let : UniformSpace (ArithmeticFunction R) :=
     .comap ((↑) : ArithmeticFunction R → (ℕ → R)) inferInstance
   exact e.tprod_eq f
+
+/-- The formal Euler product of the constant family `1` is `1`. -/
+@[simp]
+theorem eulerProduct_one {R : Type*} [CommSemiring R] :
+    eulerProduct (fun _ : ι ↦ (1 : ArithmeticFunction R)) = 1 := by
+  simp [eulerProduct]
 
 end ArithmeticFunction
 

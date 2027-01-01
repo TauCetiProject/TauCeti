@@ -23,7 +23,8 @@ and let `u` be a compactly supported real `C²` function on `E`. Rellich's inequ
 
 `(n (n - 4) / 4)² ∫ u² / ‖x‖⁴ ≤ ∫ (Δu)²`.
 
-For `n ≥ 5` both sides are finite. For `n = 4` the constant is zero and the inequality is trivial.
+For `n ≥ 5` both sides are finite. For `n = 4` the constant is zero and the inequality is trivial;
+the integral of `u² / ‖x‖⁴` is then infinite unless `u` vanishes at the origin.
 The constant is best possible (`TauCeti.rellich_sharp`, in the file
 `TauCeti.Analysis.Inequalities.Rellich.Sharp`).
 
@@ -32,6 +33,10 @@ The constant is best possible (`TauCeti.rellich_sharp`, in the file
 * `TauCeti.integral_norm_gradient_sq_div_norm_sq_eq`: for `n ≥ 5`,
   `∫ ‖∇u‖² / ‖x‖² = -∫ u Δu / ‖x‖² - (n - 4) ∫ u² / ‖x‖⁴`.
 * `TauCeti.rellich_integral_le`: Rellich's inequality between Bochner integrals, for `n ≥ 4`.
+* `ContinuousAt.lintegral_enorm_sq_div_enorm_pow_four_eq_top`: for `n ≤ 4` the integral of
+  `‖u‖² / ‖x‖⁴` is infinite when `u` is continuous at the origin and `u 0 ≠ 0`.
+* `Continuous.lintegral_enorm_sq_div_enorm_pow_four_lt_top_iff`: for continuous compactly supported
+  `u` with `u 0 ≠ 0`, the integral of `‖u‖² / ‖x‖⁴` is finite exactly when `n ≥ 5`.
 * `TauCeti.rellich_le`: Rellich's inequality between extended integrals, for `n ≥ 4`.
 
 ## Method
@@ -59,6 +64,50 @@ namespace TauCeti
 
 open MeasureTheory Module Filter Set
 open scoped ContDiff Laplacian Gradient Topology ENNReal
+
+section NormedSpace
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
+
+/-- For continuous compactly supported `u` in dimension at least five, `u² / ‖x‖⁴` is
+integrable. -/
+private theorem integrable_sq_div_norm_pow_four {u : E → ℝ} (hn : 5 ≤ finrank ℝ E)
+    (hu : Continuous u) (hc : HasCompactSupport u) :
+    Integrable (fun x ↦ u x ^ 2 / ‖x‖ ^ 4) μ :=
+  integrable_div_norm_pow (g := fun x ↦ u x ^ 2) hn (hu.pow 2)
+    (hc.comp_left (g := fun t : ℝ ↦ t ^ 2) (by simp))
+
+variable {F : Type*} [NormedAddGroup F] {u : E → F}
+
+/-- **Divergence of the integral in Rellich's inequality.** In dimension at most four, the integral
+of `‖u‖² / ‖x‖⁴` is infinite for every `u` with values in a normed group that is continuous at the
+origin with `u 0 ≠ 0`. -/
+theorem _root_.ContinuousAt.lintegral_enorm_sq_div_enorm_pow_four_eq_top (hu : ContinuousAt u 0)
+    (h0 : u 0 ≠ 0) (hn : finrank ℝ E ≤ 4) : ∫⁻ x, ‖u x‖ₑ ^ 2 / ‖x‖ₑ ^ 4 ∂μ = ⊤ :=
+  ((ENNReal.continuous_pow 2).continuousAt.comp hu.eNorm).lowerSemicontinuousAt
+    |>.lintegral_div_enorm_pow_eq_top (by simpa using h0) four_ne_zero hn
+
+omit [FiniteDimensional ℝ E] in
+/-- **Finiteness of the integral in Rellich's inequality.** For a continuous compactly supported
+function `u` with values in a normed group and `u 0 ≠ 0`, the integral of `‖u‖² / ‖x‖⁴` is finite
+exactly when the dimension is at least five. -/
+theorem _root_.Continuous.lintegral_enorm_sq_div_enorm_pow_four_lt_top_iff (hu : Continuous u)
+    (hc : HasCompactSupport u) (h0 : u 0 ≠ 0) :
+    ∫⁻ x, ‖u x‖ₑ ^ 2 / ‖x‖ₑ ^ 4 ∂μ < ⊤ ↔ 5 ≤ finrank ℝ E := by
+  have : FiniteDimensional ℝ E :=
+    (hc.eq_zero_or_finiteDimensional ℝ hu).resolve_left fun h ↦ h0 (congrFun h 0)
+  refine ⟨fun h ↦ ?_, fun hn ↦ ?_⟩
+  · by_contra! hn
+    exact h.ne (hu.continuousAt.lintegral_enorm_sq_div_enorm_pow_four_eq_top h0 (by omega))
+  · have h (x : E) : ‖u x‖ₑ ^ 2 = ENNReal.ofReal (‖u x‖ ^ 2) := by
+      rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
+    simp_rw [h]
+    rw [lintegral_ofReal_div_enorm_pow_eq (g := fun x ↦ ‖u x‖ ^ 2) hn (hu.norm.pow 2)
+      (hc.comp_left (g := fun v : F ↦ ‖v‖ ^ 2) (by simp)) fun x ↦ sq_nonneg _]
+    exact ENNReal.ofReal_lt_top
+
+end NormedSpace
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
 
@@ -112,13 +161,6 @@ private theorem tendsto_laplacian_inv_norm_sq_add {x : E} (hx : x ≠ 0) :
     (laplacian_inv_norm_sq_add hε x).symm
 
 variable [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] {u : E → ℝ}
-
-/-- For continuous compactly supported `u` in dimension at least five, `u² / ‖x‖⁴` is
-integrable. -/
-private theorem integrable_sq_div_norm_pow_four (hn : 5 ≤ finrank ℝ E) (hu : Continuous u)
-    (hc : HasCompactSupport u) : Integrable (fun x ↦ u x ^ 2 / ‖x‖ ^ 4) μ :=
-  integrable_div_norm_pow (g := fun x ↦ u x ^ 2) hn (hu.pow 2)
-    (hc.comp_left (g := fun t : ℝ ↦ t ^ 2) (by simp))
 
 /-- Integrals against the regularized weights `(‖x‖² + ε)⁻¹` tend to the integral against
 `‖x‖⁻²`. -/
@@ -275,18 +317,12 @@ theorem rellich_le (hn : 4 ≤ finrank ℝ E) (hu : ContDiff ℝ 2 u) (hc : HasC
       ∫⁻ x, ‖Δ u x‖ₑ ^ 2 ∂μ := by
   obtain hn4 | hn5 := hn.eq_or_lt
   · simp [← hn4]
-  have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
-  have hI := integrable_sq_div_norm_pow_four (μ := μ) hn5 hu.continuous hc
   have hD : Integrable (fun x ↦ Δ u x ^ 2) μ :=
     hu.continuous_laplacian.integrable_sq_of_hasCompactSupport hc.laplacian
-  have hL : ∫⁻ x, ‖u x‖ₑ ^ 2 / ‖x‖ₑ ^ 4 ∂μ = ENNReal.ofReal (∫ x, u x ^ 2 / ‖x‖ ^ 4 ∂μ) := by
-    rw [ofReal_integral_eq_lintegral_ofReal hI (.of_forall fun x ↦ by positivity)]
-    refine lintegral_congr_ae ?_
-    filter_upwards [μ.ae_ne 0] with x hx
-    rw [ENNReal.ofReal_div_of_pos (by positivity), Real.enorm_sq_eq_ofReal_sq, ← ofReal_norm x,
-      ENNReal.ofReal_pow (norm_nonneg x)]
-  simp_rw [hL, Real.enorm_sq_eq_ofReal_sq]
-  rw [← ofReal_integral_eq_lintegral_ofReal hD (.of_forall fun x ↦ sq_nonneg _),
+  simp_rw [Real.enorm_sq_eq_ofReal_sq]
+  rw [lintegral_ofReal_div_enorm_pow_eq (g := fun x ↦ u x ^ 2) hn5 (hu.continuous.pow 2)
+      (hc.comp_left (g := fun t : ℝ ↦ t ^ 2) (by simp)) fun x ↦ sq_nonneg _,
+    ← ofReal_integral_eq_lintegral_ofReal hD (.of_forall fun x ↦ sq_nonneg _),
     ← ENNReal.ofReal_mul (sq_nonneg _)]
   exact ENNReal.ofReal_le_ofReal (rellich_integral_le hn hu hc)
 

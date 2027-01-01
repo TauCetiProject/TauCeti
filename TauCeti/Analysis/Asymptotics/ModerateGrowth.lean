@@ -20,8 +20,11 @@ constant can depend on the derivative. No smoothness or
 bounds on derivatives are part of the single-function condition.
 
 * `TauCeti.HasModerateGrowth.iff_nat` allows natural exponents for heights at least one,
-  in the form used for adelic unitary groups.
+  in the form used for adelic unitary groups, and `TauCeti.HasModerateGrowth.exists_nonneg_nat`
+  gives them with a nonnegative constant.
 * `TauCeti.HasModerateGrowth.height_change` compares polynomially equivalent heights.
+* `TauCeti.HasModerateGrowth.exists_rpow_isBigO_pow` bounds every real power of a height by a
+  power of a height which bounds it polynomially.
 * `Asymptotics.IsBigO.comp_mul_right_rpow` keeps the exponent for submultiplicative
   heights. A polynomial multiplication bound may increase it.
 
@@ -119,6 +122,14 @@ theorem iff_nat (hH : ∀ x, 1 ≤ H x) :
     refine ⟨n, Nat.cast_nonneg _, isBigO_of_le' ⊤ (c := C) fun x ↦ ?_⟩
     simpa only [Real.rpow_natCast, Real.norm_of_nonneg (pow_nonneg (h₀ x) n)] using h x
 
+/-- For heights at least one, moderate growth gives a bound with a natural exponent and a
+nonnegative constant. -/
+theorem exists_nonneg_nat (hf : HasModerateGrowth H f) (hH : ∀ x, 1 ≤ H x) :
+    ∃ (C : ℝ) (n : ℕ), 0 ≤ C ∧ ∀ x, ‖f x‖ ≤ C * H x ^ n := by
+  obtain ⟨C, n, h⟩ := (iff_nat hH).1 hf
+  exact ⟨max C 0, n, le_max_right _ _, fun x ↦ (h x).trans <|
+    mul_le_mul_of_nonneg_right (le_max_left _ _) (pow_nonneg (zero_le_one.trans (hH x)) _)⟩
+
 /-- A map of moderate height growth pulls back functions of moderate growth when
 the source height is nonnegative. -/
 theorem comp (hf : HasModerateGrowth H f)
@@ -129,11 +140,41 @@ theorem comp (hf : HasModerateGrowth H f)
   exact (iff_isBigO hF).mpr ⟨m * n, mul_nonneg hm hn,
     hf.comp_rpow hn tendsto_top hφ (.of_forall hF)⟩
 
+/-- Moderate growth can be tested after composing the height and the function with a surjective
+map. -/
+theorem comp_surjective_iff {φ : Y → X} (hφ : Function.Surjective φ) :
+    HasModerateGrowth (H ∘ φ) (f ∘ φ) ↔ HasModerateGrowth H f := by
+  simp only [hasModerateGrowth_iff, Function.comp_apply]
+  exact exists_congr fun n ↦ and_congr_right fun _ ↦ exists_congr fun C ↦ and_congr_right fun _ ↦
+    (hφ.forall (p := fun x ↦ ‖f x‖ ≤ C * H x ^ n)).symm
+
 /-- Polynomially equivalent nonnegative heights give the same growth condition. -/
 theorem height_change (hH : ∀ x, 0 ≤ H x) (hH' : ∀ x, 0 ≤ H' x)
     (h : HasModerateGrowth H' H) (h' : HasModerateGrowth H H') :
     HasModerateGrowth H f ↔ HasModerateGrowth H' f :=
   ⟨fun hf ↦ hf.comp (φ := id) h hH', fun hf ↦ hf.comp (φ := id) h' hH⟩
+
+/-- If a height `H` which is at least one is polynomially bounded by `H'`, every real power of `H`
+is bounded by a natural power of `H'`. No sign condition on `H'` is needed. -/
+theorem exists_rpow_isBigO_pow (hH : ∀ x, 1 ≤ H x) (h : HasModerateGrowth H' H) (r : ℝ) :
+    ∃ k : ℕ, (fun x ↦ H x ^ r) =O[⊤] fun x ↦ H' x ^ k := by
+  obtain ⟨n, hn, C, hC, h⟩ := hasModerateGrowth_iff.1 h
+  -- An even integer exponent for `H'` does not see the sign of `H'`.
+  obtain ⟨j, k, hrj, hj, hk⟩ : ∃ (j : ℝ) (k : ℕ), r ≤ j ∧ 0 ≤ j ∧ n * j = (2 * k : ℕ) := by
+    rcases hn.eq_or_lt with rfl | hn
+    · exact ⟨max r 0, 0, le_max_left _ _, le_max_right _ _, by simp⟩
+    · obtain ⟨k, hk⟩ := exists_nat_ge (r * n)
+      refine ⟨2 * k / n, k, (le_div_iff₀ hn).2 ?_, by positivity, ?_⟩
+      · linarith [k.cast_nonneg (α := ℝ)]
+      push_cast
+      field_simp
+  have hO : H =O[⊤] fun x ↦ |H' x| ^ n := isBigO_of_le' ⊤ (c := C) fun x ↦ (h x).trans <|
+    mul_le_mul_of_nonneg_left (((le_abs_self _).trans (Real.abs_rpow_le_abs_rpow _ _)).trans
+      (Real.le_norm_self _)) hC
+  refine ⟨2 * k, ((isBigO_refl _ _).rpow_right_of_le (.of_forall hH) hrj).trans ?_⟩
+  have := (isBigO_refl (fun x ↦ H x ^ j) ⊤).comp_rpow (φ := id) hj tendsto_top hO
+    (.of_forall fun x ↦ abs_nonneg _)
+  simpa only [Function.comp_id, hk, Real.rpow_natCast, (even_two_mul k).pow_abs] using this
 
 /-- Right translation preserves moderate growth if it raises the nonnegative height
 by at most a nonnegative power, up to a constant. -/
@@ -182,6 +223,14 @@ of the zero element is not zero. -/
 /-- A nonnegative height has moderate growth in itself. -/
 theorem height (hH : ∀ x, 0 ≤ H x) : HasModerateGrowth H H :=
   ⟨1, zero_le_one, 1, zero_le_one, fun x ↦ by simp [Real.norm_of_nonneg (hH x)]⟩
+
+/-- For a nonnegative height, a nonnegative real power of a real function of moderate growth has
+moderate growth. -/
+theorem rpow_const {a : X → ℝ} (ha : HasModerateGrowth H a) (hH : ∀ x, 0 ≤ H x) {r : ℝ}
+    (hr : 0 ≤ r) : HasModerateGrowth H fun x ↦ a x ^ r := by
+  have h : HasModerateGrowth (fun x ↦ |a x|) fun x ↦ a x ^ r := ⟨r, hr, 1, zero_le_one, fun x ↦ by
+    simpa using Real.abs_rpow_le_abs_rpow (a x) r⟩
+  exact h.comp (φ := id) (ha.of_norm_le fun x ↦ by simp) hH
 
 end HasModerateGrowth
 
