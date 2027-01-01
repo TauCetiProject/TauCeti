@@ -49,6 +49,13 @@ theorem X_notMem_adjoin_X_sq {R : Type*} [CommSemiring R] [Nontrivial R] :
   rw [coeff_expand two_pos] at h
   simp at h
 
+/-- The witness in the symmetrization identity has at most half the original degree bound. -/
+theorem natDegree_two_mul_contract_two_le {R : Type*} [CommSemiring R] {p : R[X]} {m : ℕ}
+    (hp : p.natDegree ≤ m) : (2 * contract 2 p).natDegree ≤ m / 2 := by
+  rw [← C_ofNat 2]
+  exact (natDegree_C_mul_le 2 _).trans
+    ((natDegree_contract_le two_ne_zero p).trans (Nat.div_le_div_right hp))
+
 section CommRing
 
 variable {R : Type*} [CommRing R]

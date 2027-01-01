@@ -9,7 +9,6 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import TauCeti.Analysis.Approximation.Rational.Basic
 import Mathlib.Topology.Instances.Sign
 import TauCeti.Algebra.Polynomial.EvenComp
-import TauCeti.Algebra.Polynomial.Expand
 import TauCeti.Analysis.Approximation.Rational.AbsLowerBound
 import TauCeti.Analysis.Approximation.Rational.Newman
 
@@ -82,12 +81,25 @@ theorem exists_mem_rationalSet_apply_eq_apply_sq {s : C(Icc 0 b, ℝ)}
   · intro x y hy
     exact congrArg s (Subtype.ext hy.symm)
 
-/-- If `p` has degree at most `m`, the polynomial `p₀` with `p₀(x²) = p(x) + p(-x)` has degree at
-most `⌊m / 2⌋`. -/
-private theorem natDegree_two_mul_contract_two_le {p : ℝ[X]} (hp : p.natDegree ≤ m) :
-    (2 * contract 2 p).natDegree ≤ m / 2 :=
-  (natDegree_C_mul_le 2 _).trans
-    ((natDegree_contract_le two_ne_zero p).trans (Nat.div_le_div_right hp))
+private theorem add_ne_zero_of_mul_pos {u v : ℝ} (h : 0 < u * v) : u + v ≠ 0 := fun h0 ↦ by
+  rw [eq_neg_of_add_eq_zero_left h0] at h
+  linarith [mul_self_nonneg v]
+
+/-- With denominators of the same strict sign, the mediant is a convex combination
+of the two quotients. -/
+private theorem mediant_mem_uIcc {a b u v : ℝ} (hx : 0 < u * v) :
+    (a + b) / (u + v) ∈ uIcc (a / u) (b / v) := by
+  have hD := add_ne_zero_of_mul_pos hx
+  have hu := left_ne_zero_of_mul hx.ne'
+  have hv := right_ne_zero_of_mul hx.ne'
+  have hweight {w z : ℝ} (h : 0 < w * z) : 0 ≤ w / (w + z) := by
+    rw [← mul_div_mul_right _ _ (add_ne_zero_of_mul_pos h)]
+    exact div_nonneg (by nlinarith [mul_self_nonneg w]) (mul_self_nonneg _)
+  have hconv : Convex ℝ (uIcc (a / u) (b / v)) := convex_uIcc _ _
+  have h := hconv left_mem_uIcc right_mem_uIcc (hweight hx)
+    (add_comm v u ▸ hweight (mul_comm u v ▸ hx)) (by rw [← add_div, div_self hD])
+  rwa [smul_eq_mul, smul_eq_mul, div_mul_div_cancel₀' hu, div_mul_div_cancel₀' hv,
+    ← add_div] at h
 
 /-- If `r` is a rational function of type `(m, n)` on `[-a, a]` and `b ≤ a²`, then there is a
 rational function `s` of type `(⌊m / 2⌋, ⌊n / 2⌋)` on `[0, b]` such that `s(x²)` lies between `r(x)`
@@ -107,9 +119,6 @@ theorem exists_mem_rationalSet_apply_sq_mem_uIcc {r : C(Icc (-a) a, ℝ)}
       (fun z hz ↦ mul_ne_zero (hq₀ z hz) (hq₀ _ ⟨neg_le_neg hz.2, neg_le.1 hz.1⟩)) hx h0
     rw [neg_zero, sign_pos (mul_self_pos.2 (hq₀ 0 h0))] at hsign
     exact sign_eq_one_iff.1 hsign
-  have hsum {u v : ℝ} (h : 0 < u * v) : u + v ≠ 0 := fun h0 ↦ by
-    rw [eq_neg_of_add_eq_zero_left h0] at h
-    linarith [mul_self_nonneg v]
   -- The even polynomials `p(x) + p(-x)` and `q(x) + q(-x)` are `p₀(x²)` and `q₀(x²)`.
   have heven (f : ℝ[X]) (x : ℝ) :
       (2 * contract 2 f).eval (x ^ 2) = f.eval x + f.eval (-x) := by
@@ -120,29 +129,14 @@ theorem exists_mem_rationalSet_apply_sq_mem_uIcc {r : C(Icc (-a) a, ℝ)}
     rintro y ⟨hy0, hyb⟩
     have hy : √y ≤ a := (sqrt_le_left ha).2 (hyb.trans hb)
     rw [← sq_sqrt hy0, heven]
-    exact hsum (hpos _ ⟨(neg_nonpos.2 ha).trans (sqrt_nonneg y), hy⟩)
+    exact add_ne_zero_of_mul_pos (hpos _ ⟨(neg_nonpos.2 ha).trans (sqrt_nonneg y), hy⟩)
   refine ⟨⟨fun y ↦ p₀.eval (y : ℝ) / q₀.eval (y : ℝ),
     Continuous.div (by fun_prop) (by fun_prop) fun y ↦ hne y y.property⟩,
     mem_rationalSet_iff_exists_polynomial.2 ⟨p₀, q₀,
       natDegree_two_mul_contract_two_le hp, natDegree_two_mul_contract_two_le hq, hne, by simp⟩, ?_⟩
   intro x x' y hx' hy
-  -- The new quotient is a convex combination of `r(x)` and `r(-x)`, with weights proportional to
-  -- `q(x)` and `q(-x)`.
-  have hx := hpos x x.property
-  have hD := hsum hx
-  have hu := left_ne_zero_of_mul hx.ne'
-  have hv := right_ne_zero_of_mul hx.ne'
   simp only [ContinuousMap.coe_mk, hr, hx', hy, p₀, q₀, heven]
-  set u := q.eval (x : ℝ)
-  set v := q.eval (-x : ℝ)
-  have hweight {w z : ℝ} (h : 0 < w * z) : 0 ≤ w / (w + z) := by
-    rw [← mul_div_mul_right _ _ (hsum h)]
-    exact div_nonneg (by nlinarith [mul_self_nonneg w]) (mul_self_nonneg _)
-  have hconv : Convex ℝ (uIcc (p.eval (x : ℝ) / u) (p.eval (-x : ℝ) / v)) := convex_uIcc _ _
-  have h := hconv left_mem_uIcc right_mem_uIcc (hweight hx)
-    (add_comm v u ▸ hweight (mul_comm u v ▸ hx)) (by rw [← add_div, div_self hD])
-  rwa [smul_eq_mul, smul_eq_mul, div_mul_div_cancel₀' hu, div_mul_div_cancel₀' hv,
-    ← add_div] at h
+  exact mediant_mem_uIcc (hpos x x.property)
 
 /-- **The substitution `x ↦ x²` in rational approximation**: if `a ≥ 0` and `f(x) = g(x²)` on
 `[-a, a]`, then the error of best approximation of `f` on `[-a, a]` by rational functions of type
