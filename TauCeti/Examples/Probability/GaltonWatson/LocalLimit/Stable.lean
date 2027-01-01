@@ -140,6 +140,15 @@ theorem integral_pow_stableOffspring (hα : α ∈ Set.Ioc 1 2) {w : ℂ} (hw : 
   · simp [hk]
     ring
 
+/-- On `[-1, 1]`, the generating function of `stableOffspring α` is `s + (1 - s) ^ α / α`. -/
+theorem pgf_stableOffspring (hα : α ∈ Set.Ioc 1 2) {s : ℝ} (hs : |s| ≤ 1) :
+    pgf id (stableOffspring α) s = s + (1 - s) ^ α / α := by
+  have h := integral_pow_stableOffspring hα (w := s) (by simpa using hs)
+  rw [← Complex.ofReal_inj, pgf_def, ← integral_complex_ofReal]
+  simp only [id_eq, Complex.ofReal_pow, h, Complex.ofReal_add, Complex.ofReal_div,
+    Complex.ofReal_one, Complex.ofReal_cpow (sub_nonneg.2 (abs_le.1 hs).2), Complex.ofReal_sub]
+  ring
+
 /-- The span of `stableOffspring α` is `1` for `1 < α < 2`, since it charges `2` and `3`. For
 `α = 2` it is the law `½ δ₀ + ½ δ₂`, of span `2`. -/
 theorem offspringSpan_stableOffspring (hα : α ∈ Set.Ioo 1 2) :
@@ -166,6 +175,12 @@ theorem isLittleO_integral_pow_stableOffspring (hα : α ∈ Set.Ioc 1 2) :
   filter_upwards [self_mem_nhdsWithin] with w hw
   rw [integral_pow_stableOffspring hα (mem_sphere_zero_iff_norm.1 hw).le]
   ring
+
+/-- `stableOffspring α` is a probability measure. -/
+theorem isProbabilityMeasure_stableOffspring (hα : α ∈ Set.Ioc 1 2) :
+    IsProbabilityMeasure (stableOffspring α) :=
+  isProbabilityMeasure_of_isLittleO_integral_pow_sub_cpow (zero_lt_one.trans hα.1).ne'
+    (isLittleO_integral_pow_stableOffspring hα)
 
 /-- For the offspring law with generating function `w + (1 - w) ^ α / α`, `1 < α < 2`,
 `n ^ (1 + 1 / α) P(|T| = n) → α ^ (1 / α) / (α Γ(1 - 1 / α))`. -/
