@@ -283,10 +283,7 @@ theorem exists_subseq_tendstoLocallyUniformlyOn_of_mem_floerPairsOfPants_endConc
     refine (iUnion_subset fun j ↦ inter_subset_left).antisymm fun z hz ↦ ?_
     obtain ⟨j, hj⟩ := exists_nat_gt (positiveEndCoord q z).1
     exact mem_iUnion.2 ⟨j, hz, hj⟩
-  have hUo (j : ℕ) : IsOpen (U j) :=
-    ContinuousOn.isOpen_inter_preimage (t := Iio (j : ℝ)) (fun z hz ↦
-      (contDiffAt_fst_positiveEndCoord_of_mem q hz (n := 0)).continuousAt.continuousWithinAt)
-      isOpen_thricePuncturedSphereReal isOpen_Iio
+  have hUo (j : ℕ) : IsOpen (U j) := isOpen_fst_positiveEndCoord_lt q j
   have hmono : Monotone U := fun i j hij z hz ↦
     ⟨hz.1, (show _ < (i : ℝ) from hz.2).trans_le (Nat.cast_le.2 hij)⟩
   -- Below a fixed height the concatenated data are `(K, J)` for large `n`.
