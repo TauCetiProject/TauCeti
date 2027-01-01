@@ -164,7 +164,8 @@ theorem isIso_fppfHomogeneousQuotientToCoinvariantsPoints [Module.Flat R H]
   have := I.isLocallySurjective_toCoinvariantsPoints hflat hfp
   -- The fibres of restriction to the coinvariants are exactly the cosets.
   exact CommHopfAlgCat.isIso_fppfHomogeneousQuotientHomEquiv_symm H I _ _ _ fun A g g' h ↦
-    (inv_mul_mem_quotientPointsSubgroup_iff_comp_val_eq hI _ _).mpr
+    (inv_mul_mem_quotientPointsSubgroup_iff_comp_val_eq
+      ((canonicalMap_injective_iff_toIdeal_eq_span_coinvariants_counit_eq_zero I).mpr hI) _ _).mpr
       (congrArg (fun t ↦ t.down.unop.hom) h)
 
 /-- **Universal property of `Spec H^{co H/I}`.** When restriction to the coinvariants identifies

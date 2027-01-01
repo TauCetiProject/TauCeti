@@ -11,7 +11,7 @@ public import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.GroupTheory.Coset.Fiber
 import TauCeti.GroupTheory.QuotientGroup.PowMonoidHom
-import TauCeti.GroupTheory.ResiduallyFinite
+import TauCeti.GroupTheory.ResiduallyFinite.Basic
 
 /-!
 # The character group of a finite group is the dual of its abelianization
