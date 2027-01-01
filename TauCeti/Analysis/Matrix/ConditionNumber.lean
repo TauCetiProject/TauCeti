@@ -32,12 +32,20 @@ both sides are `0` as well.
 * `Matrix.l2_opNorm_inv_le_inv_of_forall_mul_norm_le`: a matrix with `c ‖v‖ ≤ ‖A v‖` for all
   `v`, `c > 0`, has `‖A⁻¹‖ ≤ c⁻¹`.
 
+* `Matrix.condTwo`: the spectral condition number `σ₀ / σ_(n-1)` of a rectangular `m × n`
+  matrix, the ratio of its largest and its least singular value. It equals
+  `‖A‖ / ℓ(A)` (`Matrix.condTwo_eq_l2_opNorm_div`) and agrees with `TauCeti.conditionNumber` on
+  square matrices (`Matrix.conditionNumber_eq_condTwo`). It is the condition number in which
+  perturbation bounds for least-squares problems are stated.
+
 * `Matrix.l2_opNorm_aeval_le_conditionNumber_mul`: `‖p(A)‖ ≤ κ(V) M` if `A = V diag(d) V⁻¹` and
   `|p(d i)| ≤ M` for every `i`.
 
 ## References
 
 * L. N. Trefethen and D. Bau, *Numerical Linear Algebra*, SIAM, 1997, Lecture 12, (12.16).
+* N. J. Higham, *Accuracy and Stability of Numerical Algorithms*, SIAM, 1996, §19.1, p. 392,
+  for the condition number `κ₂(A) = σ₀ / σ_(n-1)` of a rectangular matrix.
 -/
 
 public section
@@ -97,6 +105,43 @@ theorem l2_opNorm_inv_le_inv_of_forall_mul_norm_le (A : Matrix n n 𝕜) {c : �
   · rw [A.toEuclideanLin.minimalStretch_of_subsingleton, _root_.inv_zero]
     exact inv_nonneg.2 hc.le
   · exact inv_anti₀ hc ((A.toEuclideanLin.le_minimalStretch_iff).2 h)
+
+/-! ### The condition number of a rectangular matrix -/
+
+section Rectangular
+
+variable {m : Type*} [Fintype m]
+
+/-- The spectral condition number `κ₂(A) = σ₀ / σ_(n-1)` of an `m × n` matrix: the ratio of
+its largest singular value to its least one, the singular values of `Matrix.toEuclideanLin A`
+being indexed from zero in decreasing order. The least singular value `σ_(n-1)` is positive
+exactly when `A` has full column rank; otherwise it vanishes and `κ₂(A)` takes the junk value
+`0`. -/
+noncomputable def condTwo (A : Matrix m n 𝕜) : ℝ :=
+  A.toEuclideanLin.singularValues 0 / A.toEuclideanLin.singularValues (Fintype.card n - 1)
+
+theorem condTwo_def (A : Matrix m n 𝕜) :
+    A.condTwo =
+      A.toEuclideanLin.singularValues 0 / A.toEuclideanLin.singularValues (Fintype.card n - 1) :=
+  (rfl)
+
+/-- The condition number of a rectangular matrix is its `ℓ²` operator norm divided by its
+least singular value, the minimal stretch `ℓ(A)`. -/
+theorem condTwo_eq_l2_opNorm_div (A : Matrix m n 𝕜) :
+    A.condTwo = ‖A‖ / A.toEuclideanLin.minimalStretch := by
+  rw [condTwo_def, l2_opNorm_eq_singularValues_zero, LinearMap.minimalStretch_def,
+    finrank_euclideanSpace]
+
+theorem condTwo_nonneg (A : Matrix m n 𝕜) : 0 ≤ A.condTwo :=
+  div_nonneg (LinearMap.singularValues_nonneg _ _) (LinearMap.singularValues_nonneg _ _)
+
+/-- On square matrices, the condition number `κ₂` of a rectangular matrix is the spectral
+condition number `‖A‖ ‖A⁻¹‖`. -/
+theorem conditionNumber_eq_condTwo (A : Matrix n n 𝕜) :
+    TauCeti.conditionNumber A = A.condTwo := by
+  rw [conditionNumber_eq_singularValues_div, condTwo_def]
+
+end Rectangular
 
 open Polynomial
 
