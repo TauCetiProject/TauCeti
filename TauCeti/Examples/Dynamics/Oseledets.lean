@@ -19,7 +19,8 @@ import TauCeti.Examples.Dynamics.HyperbolicSet.Linear.Basic
 # Oseledets' theorem for constant diagonal and unipotent generators
 
 For the constant generator `diag(c)` with nonzero entries, over any map, the slow subspace `V_t` is
-spanned by the coordinate vectors with `log |c i| ≤ t`, and the Oseledets space `E_t` by those with
+spanned by the coordinate vectors with `log |c i| ≤ t`. The Oseledets space `E_t` is defined over an
+invertible base map, here a measurable equivalence, and is spanned by the coordinate vectors with
 `log |c i| = t`. For `diag(2, 1/2)` the Lyapunov exponents are `log 2` and `-log 2`, the vector
 `(1, 1)` grows at the top rate although it is not an eigenvector, the dimension of `V_t` is `0`, `1`
 or `2`, and the Oseledets spaces are the two coordinate axes.
@@ -86,7 +87,8 @@ theorem ringInverse_diagGenerator (hc : ∀ i, c i ≠ 0) :
   exact Ring.inverse_unit (⟨diagGenerator c, diagGenerator c⁻¹,
     h _ _ fun i ↦ mul_inv_cancel₀ (hc i), h _ _ fun i ↦ inv_mul_cancel₀ (hc i)⟩ : Units _)
 
-/-- The vectors of the coordinate axes are eigenvectors of `diag(c)`. -/
+/-- The operator `diag(c)` multiplies every vector of the `i`-th coordinate axis by `c i`; the
+nonzero ones are eigenvectors. -/
 theorem diagGenerator_single (i : ι) (a : ℝ) :
     diagGenerator c (EuclideanSpace.single i a) = c i • EuclideanSpace.single i a := by
   ext j
@@ -127,8 +129,9 @@ theorem slowSubspace_diagGenerator (hc : ∀ i, c i ≠ 0) (T : Ω → Ω) (x : 
   ext v
   simp [mem_slowSubspace_diagGenerator_iff hc, not_imp_comm]
 
-/-- For nonzero entries, the Oseledets space `E_t` of the constant generator `diag(c)` is spanned by
-the coordinate vectors with index `i` such that `log |c i| = t`. -/
+/-- For nonzero entries and over a measurable equivalence `T`, the Oseledets space `E_t` of the
+constant generator `diag(c)` is spanned by the coordinate vectors with index `i` such that
+`log |c i| = t`. -/
 theorem oseledetsSpace_diagGenerator [MeasurableSpace Ω] (hc : ∀ i, c i ≠ 0) (T : Ω ≃ᵐ Ω) (x : Ω)
     (t : ℝ) : oseledetsSpace (fun _ ↦ diagGenerator c) T x t =
       (EuclideanSpace.basisFun ι ℝ).spanIndices {i | Real.log |c i| = t} := by
@@ -224,8 +227,9 @@ theorem finrank_slowSubspace_diagGenerator_two_half (t : ℝ) :
   simp only [↓reduceIte, one_ne_zero]
   split_ifs <;> first | rfl | (exfalso; linarith)
 
-/-- For the constant generator `diag(2, 1/2)` the Oseledets space at `log 2` is the first axis, that
-at `-log 2` is the second axis, and `E_t` is zero for all other `t`. -/
+/-- For the constant generator `diag(2, 1/2)` over a measurable equivalence, the Oseledets space
+`E_t` is the first axis for `t = log 2`, the second axis for `t = -log 2`, and zero for all other
+`t`. -/
 theorem oseledetsSpace_diagGenerator_two_half [MeasurableSpace Ω] (T : Ω ≃ᵐ Ω) :
     oseledetsSpace (fun _ ↦ diagGenerator ![2, 1 / 2]) T x (Real.log 2) =
         Submodule.span ℝ {EuclideanSpace.single 0 1} ∧
@@ -282,7 +286,8 @@ theorem tendsto_log_norm_cocycle_one_add (hN : N * N = 0) (T : Ω → Ω) (x : �
   tendsto_inv_mul_log_zero_of_linear_bounds (norm_pos_iff.2 hv) (norm_nonneg N)
     fun n ↦ norm_cocycle_one_add_bounds hN T x n v
 
-/-- For `N² = 0`, the operator norm of the powers of `1 + N` has exponential rate `0`. -/
+/-- For `N² = 0` on a nontrivial space, the operator norm of the powers of `1 + N` has exponential
+rate `0`. -/
 private theorem tendsto_log_opNorm_cocycle_one_add [Nontrivial E] (hN : N * N = 0) (T : Ω → Ω)
     (x : Ω) :
     Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ * Real.log ‖cocycle (fun _ ↦ 1 + N) T n x‖) atTop (𝓝 0) := by
@@ -317,8 +322,8 @@ private theorem backwardGenerator_one_add (hN : N * N = 0) (T : Ω ≃ᵐ Ω) :
   rw [backwardGenerator_apply]
   exact (left_inv_eq_right_inv hinv (Ring.mul_inverse_cancel _ hunit)).symm
 
-/-- For `N² = 0`, the Oseledets space `E_t` of the constant generator `1 + N` is the whole space for
-`t = 0` and zero for all other `t`. -/
+/-- For `N² = 0` and over a measurable equivalence, the Oseledets space `E_t` of the constant
+generator `1 + N` is the whole space for `t = 0` and zero for all other `t`. -/
 theorem oseledetsSpace_one_add (hN : N * N = 0) (T : Ω ≃ᵐ Ω) (x : Ω) (t : ℝ) :
     oseledetsSpace (fun _ ↦ 1 + N) T x t = if t = 0 then ⊤ else ⊥ := by
   rw [oseledetsSpace_def, backwardGenerator_one_add hN, slowSubspace_one_add hN,
@@ -393,8 +398,8 @@ theorem slowSubspace_jordanBlock (T : Ω → Ω) (x : Ω) (t : ℝ) :
     slowSubspace (fun _ ↦ jordanBlock) T x t = if t < 0 then ⊥ else ⊤ :=
   jordanBlock_eq_one_add ▸ slowSubspace_one_add toEuclideanCLM_nilpotent_mul_self T x t
 
-/-- The Oseledets space `E_t` of the Jordan block is the whole plane for `t = 0` and zero for all
-other `t`. -/
+/-- Over a measurable equivalence, the Oseledets space `E_t` of the Jordan block is the whole plane
+for `t = 0` and zero for all other `t`. -/
 theorem oseledetsSpace_jordanBlock [MeasurableSpace Ω] (T : Ω ≃ᵐ Ω) (x : Ω) (t : ℝ) :
     oseledetsSpace (fun _ ↦ jordanBlock) T x t = if t = 0 then ⊤ else ⊥ :=
   jordanBlock_eq_one_add ▸ oseledetsSpace_one_add toEuclideanCLM_nilpotent_mul_self T x t
