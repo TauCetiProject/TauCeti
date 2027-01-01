@@ -101,6 +101,14 @@ variable {R X Y A V : Type*} [CommSemiring R] [AddCommGroup X] [Module R X] [Top
   {L : X →ₗ[R] Y →ₗ[R] R} {ψ : AddChar R Aˣ} {τ : Representation A (Multiplicative X) V}
 
 omit [TopologicalSpace X] [TopologicalSpace Y] in
+/-- The value of the character of `y` at `x` is that of `y - t` times that of `t`. The ring `R` may
+be a semiring, so this is `LinearMap.pairingChar_add` and not the additivity of `ψ` at a
+difference. -/
+private theorem apply_eq_apply_sub_mul (x : X) (y t : Y) :
+    ψ (L x y) = ψ (L x (y - t)) * ψ (L x t) := by
+  simpa using DFunLike.congr_fun (L.pairingChar_add ψ (y - t) t) (ofAdd x)
+
+omit [TopologicalSpace X] [TopologicalSpace Y] in
 /-- On a subgroup `C`, the twists by two characters which differ by an element of the annihilator
 of `C` agree. -/
 private theorem charTwist_comp_subtype_congr (τ : Representation A (Multiplicative X) V)
@@ -110,8 +118,7 @@ private theorem charTwist_comp_subtype_congr (τ : Representation A (Multiplicat
   ext x v
   have hx := AddSubgroup.mem_characterAnnihilator.1 h _
     ((Multiplicative.mem_toSubgroup _ _).1 x.property)
-  rw [← L.pairingChar_apply, LinearMap.pairingChar_sub, div_apply, div_eq_one] at hx
-  simp [hx, -LinearMap.pairingChar_apply]
+  simp [apply_eq_apply_sub_mul _ y t, hx]
 
 omit [TopologicalSpace X] [TopologicalSpace Y] in
 /-- A vector on which a subgroup `C` acts by the character of `t` dies in the fibre at every `y`
@@ -125,10 +132,11 @@ private theorem mem_ker_of_forall_apply_eq_smul (hψ : ∀ r, ψ r ≠ 1 → IsU
   push Not at h
   obtain ⟨x, hx, hne⟩ := h
   refine mem_coinvariantsKer_charTwist_inv_of_apply_eq_smul (hm x hx) ?_
-  have hy := DFunLike.congr_fun (L.pairingChar_add ψ (y - t) t) (ofAdd x)
-  rw [sub_add_cancel] at hy
-  have := ((hψ _ hne).mul (ψ (L x t)).isUnit).neg
-  simpa [hy, sub_mul] using this
+  have hsub : (ψ (L x t) : A) - ψ (L x y) = -((ψ (L x (y - t)) - 1) * ψ (L x t)) := by
+    rw [apply_eq_apply_sub_mul x y t, Units.val_mul]
+    ring
+  rw [LinearMap.pairingChar_apply, toAdd_ofAdd, hsub]
+  exact ((hψ _ hne).mul (ψ (L x t)).isUnit).neg
 
 omit [TopologicalSpace X] in
 /-- **The support of a vector is closed**: the set of `y` such that `v` dies in the fibre at `y` is
@@ -147,8 +155,8 @@ theorem isOpen_setOf_mem_coinvariantsKer_charTwist_inv [ContinuousSub Y]
   have hx : ∀ᶠ t in 𝓝 y, ψ (L x.toAdd (t - y)) = 1 :=
     ((continuous_id.sub continuous_const).tendsto' y 0 (sub_self y)) (hLψ x.toAdd)
   refine hx.mono fun t ht ↦ ?_
-  rw [← L.pairingChar_apply, LinearMap.pairingChar_sub, div_apply, div_eq_one] at ht
-  rw [← ht]
+  rw [LinearMap.pairingChar_apply, ← one_mul (ψ (L x.toAdd y)), ← ht, ← apply_eq_apply_sub_mul,
+    ← LinearMap.pairingChar_apply]
   exact apply_sub_smul_mem_coinvariantsKer_charTwist_inv x w
 
 section Exhaustion
@@ -279,7 +287,8 @@ private theorem sum_inv_smul_apply_out_eq_zero (hL : L.HasCharacterReflexiveSubg
   have h := relNorm_apply_eq_zero_of_mem_coinvariantsKer
     ((charTwist (L.pairingChar ψ y)⁻¹ τ).comp C.toSubgroup.subtype)
     hCA (H := U.toSubgroup.subgroupOf C.toSubgroup)
-    ((AddSubgroup.isOpen_toSubgroup_iff.2 hU.isOpen).preimage continuous_subtypeVal) (fun x hx ↦ mem_stabilizer.2 ?_) hv
+    ((AddSubgroup.isOpen_toSubgroup_iff.2 hU.isOpen).preimage continuous_subtypeVal)
+    (fun x hx ↦ mem_stabilizer.2 ?_) hv
   · simpa [relNorm_apply] using h
   · have hx' : (x : Multiplicative X).toAdd ∈ U := by
       rwa [Subgroup.mem_subgroupOf, Multiplicative.mem_toSubgroup] at hx
@@ -324,7 +333,7 @@ theorem eq_zero_of_forall_mem_coinvariantsKer_charTwist_inv {v : V}
   rw [Finset.sum_eq_zero fun b _ ↦ ?_, ← Nat.cast_smul_eq_nsmul A, ← Nat.card_eq_fintype_card]
     at hsum
   · refine IsUnit.smul_eq_zero ?_ |>.1 hsum.symm
-    refine isUnit_card_quotient_of_forall_notMem (L := L.flip) hψ fun y _ hy ↦ ?_
+    refine isUnit_natCard_quotient_of_forall_notMem (L := L.flip) hψ fun y _ hy ↦ ?_
     rw [AddSubgroup.mem_characterAnnihilator] at hy
     push Not at hy
     obtain ⟨x, hx, hxy⟩ := hy

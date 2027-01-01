@@ -19,7 +19,7 @@ character with values in the units of a ring `A`, and suppose that the pairing h
 character-reflexive subgroups. If distinct values of `ψ` differ by units of `A`, then every compact
 subgroup of `X` has invertible pro-order in `A`.
 
-This follows from `TauCeti.isUnit_card_quotient_of_forall_notMem`, since the
+This follows from `TauCeti.isUnit_natCard_quotient_of_forall_notMem`, since the
 points of sufficiently many finite quotients are separated by the characters.
 
 ## Main results
@@ -58,7 +58,7 @@ theorem HasCharacterReflexiveSubgroups.hasUnitProOrder [TopologicalSpace X]
   rw [← Subgroup.index_eq_card]
   refine IsUnit.natCast_of_dvd ?_ (Subgroup.index_dvd_of_le hUN)
   rw [Subgroup.index_eq_card]
-  refine isUnit_card_quotient_of_forall_notMem (L := L) hψ fun x _ hx ↦ ?_
+  refine isUnit_natCard_quotient_of_forall_notMem (L := L) hψ fun x _ hx ↦ ?_
   rw [hU.mem_iff] at hx
   push Not at hx
   obtain ⟨y, hy, hxy⟩ := hx

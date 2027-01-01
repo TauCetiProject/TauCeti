@@ -13,6 +13,7 @@ import Mathlib.LinearAlgebra.Basis.VectorSpace
 import TauCeti.RepresentationTheory.Coinvariants.Restriction
 import TauCeti.RepresentationTheory.Heisenberg.Schroedinger.Induced
 import TauCeti.RepresentationTheory.Irreducible
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.TypeTags
 
 /-!
 # Uniqueness of the smooth Schrödinger model
@@ -259,12 +260,14 @@ private theorem notMem_coinvariantsKer [CharZero k] [ρ.IsSmooth]
   -- `w` is fixed by `τ(L^⊥)` and lies in the span of the `τ(y) ξ - ξ` with `y ∈ L₂^⊥`, so its
   -- relative norm over `L₂^⊥ / L^⊥` vanishes.
   have : CompactSpace (AddSubgroup.toSubgroup (L₂.characterAnnihilator ψ B)) :=
-    isCompact_iff_compactSpace.1 hL₂.isCompact_characterAnnihilator
+    isCompact_iff_compactSpace.1 <|
+      AddSubgroup.isCompact_toSubgroup_iff.2 hL₂.isCompact_characterAnnihilator
   have hrel := relNorm_apply_eq_zero_of_mem_coinvariantsKer
     ((ρ.comp B.heisenbergModulationHom).comp
       (AddSubgroup.toSubgroup (L₂.characterAnnihilator ψ B)).subtype)
     (hasUnitProOrder_of_algebra k)
-    (hL.isOpen_characterAnnihilator.preimage continuous_subtypeVal)
+    ((AddSubgroup.isOpen_toSubgroup_iff.2 hL.isOpen_characterAnnihilator).preimage
+      continuous_subtypeVal)
     (fun _ hh ↦ mem_stabilizer.2 <|
       hwM _ ((Multiplicative.mem_toSubgroup _ _).1 (Subgroup.mem_subgroupOf.1 hh))) hw₂
   have key := sum_inv_relNorm_apply (σ := ρ.comp B.heisenbergModulationHom)
