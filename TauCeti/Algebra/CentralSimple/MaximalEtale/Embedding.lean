@@ -76,18 +76,23 @@ private theorem splitHom_injective {f : E →ₐ[K] A} (hf : Function.Injective 
 
 variable [Algebra.IsSeparable K L] [IsReduced E] [FiniteDimensional K A]
 
+/-- If `E` has dimension `n`, then the action of `L ⊗[K] E` on `Fin n → L` is isomorphic to the
+regular representation. -/
+private theorem exists_linearEquiv_splitHom (hE : finrank K E = n) {f : E →ₐ[K] A}
+    (hf : Function.Injective f) :
+    ∃ ef : L ⊗[K] E ≃ₗ[L] (Fin n → L), ∀ r s, ef (r * s) = splitHom e f r (ef s) := by
+  have : FiniteDimensional K E := .of_injective f.toLinearMap hf
+  have : IsArtinianRing E := .of_finite K E
+  have := IsArtinianRing.isSemisimpleRing_of_isReduced E
+  exact (splitHom e f).exists_linearEquiv_map_mul_eq (splitHom_injective e hf) (by simpa using hE)
+
 include e in
 private theorem exists_units_conj_of_splitting (hE : finrank K E = n) {f g : E →ₐ[K] A}
     (hf : Function.Injective f) (hg : Function.Injective g) :
     ∃ u : Aˣ, ∀ x, g x = (u : A) * f x * (↑u⁻¹ : A) := by
-  have : FiniteDimensional K E := .of_injective f.toLinearMap hf
-  have : IsArtinianRing E := .of_finite K E
-  have := IsArtinianRing.isSemisimpleRing_of_isReduced E
   -- Both actions of `L ⊗[K] E` are isomorphic to the regular one, by `ef` and `eg`.
-  obtain ⟨ef, hef⟩ := (splitHom e f).exists_linearEquiv_map_mul_eq
-    (splitHom_injective e hf) (by simpa using hE)
-  obtain ⟨eg, heg⟩ := (splitHom e g).exists_linearEquiv_map_mul_eq
-    (splitHom_injective e hg) (by simpa using hE)
+  obtain ⟨ef, hef⟩ := exists_linearEquiv_splitHom e hE hf
+  obtain ⟨eg, heg⟩ := exists_linearEquiv_splitHom e hE hg
   let Φ := e.trans Matrix.toLinAlgEquiv'
   let u : (L ⊗[K] A)ˣ := Units.map (Φ.symm : _ →* _)
     (LinearMap.GeneralLinearGroup.ofLinearEquiv (ef.symm.trans eg))
@@ -103,11 +108,7 @@ private theorem exists_units_conj_of_splitting (hE : finrank K E = n) {f g : E �
 include e in
 private theorem mem_range_of_splitting (hE : finrank K E = n) {f : E →ₐ[K] A}
     (hf : Function.Injective f) {a : A} (ha : ∀ x, Commute a (f x)) : a ∈ f.range := by
-  have : FiniteDimensional K E := .of_injective f.toLinearMap hf
-  have : IsArtinianRing E := .of_finite K E
-  have := IsArtinianRing.isSemisimpleRing_of_isReduced E
-  obtain ⟨ef, hef⟩ := (splitHom e f).exists_linearEquiv_map_mul_eq
-    (splitHom_injective e hf) (by simpa using hE)
+  obtain ⟨ef, hef⟩ := exists_linearEquiv_splitHom e hE hf
   let Φ := e.trans Matrix.toLinAlgEquiv'
   have hcomm (z : L ⊗[K] E) : Commute (Φ (1 ⊗ₜ a)) (splitHom e f z) := by
     rw [splitHom_apply]

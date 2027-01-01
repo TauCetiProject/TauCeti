@@ -79,7 +79,7 @@ theorem exists_units_forall_mul_eq_mul_of_baseChange [FiniteDimensional K A] (L 
   -- Left multiplication by `u` is an equivalence of the representations after base change.
   let e : (L ⊗[K] A) ≃ₗ[L] (L ⊗[K] A) := LinearEquiv.ofBijective (LinearMap.mulLeft L u.val)
     ⟨u.isUnit.mul_right_injective, fun y ↦ ⟨↑u⁻¹ * y, by simp⟩⟩
-  have he (z : L ⊗[K] A) : e z = u.val * z := rfl
+  have he (z : L ⊗[K] A) : e z = u.val * z := LinearEquiv.ofBijective_apply ..
   obtain ⟨φ⟩ := Representation.nonempty_equiv_of_nonempty_equiv_baseChange (L := L)
     (mulLeftRightRep (K := K) a) (mulLeftRightRep b) ⟨.mk e fun p ↦ LinearMap.ext fun z ↦ by
       simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,

@@ -68,8 +68,8 @@ theorem exists_toSpanSingleton_injective (R M : Type*) [CommRing R] [IsSemisimpl
     simpa [h0] using hx
   · simpa [hev, smul_smul, he.eq] using h.ge (hspan.ge (Ideal.mem_span_singleton_self e))
 
-/-- A faithful module over a commutative semisimple `K`-algebra `R` is free of rank one if it has
-the same dimension as `R`. -/
+/-- A faithful module over a commutative semisimple `K`-algebra `R` is free of rank one if it is
+finite-dimensional over `K`, of the same dimension as `R`. -/
 theorem nonempty_linearEquiv_of_finrank_eq (K R M : Type*) [Field K] [CommRing R] [Algebra K R]
     [IsSemisimpleRing R] [AddCommGroup M] [Module K M] [Module R M] [IsScalarTower K R M]
     [FaithfulSMul R M] [FiniteDimensional K M] (h : finrank K R = finrank K M) :
@@ -83,8 +83,8 @@ theorem nonempty_linearEquiv_of_finrank_eq (K R M : Type*) [Field K] [CommRing R
 end IsSemisimpleRing
 
 /-- An injective homomorphism `f` from a commutative semisimple `K`-algebra `R` to the endomorphism
-algebra of a vector space `M` of the same dimension is isomorphic to the regular representation
-of `R`. -/
+algebra of a finite-dimensional vector space `M` of the same dimension is isomorphic to the regular
+representation of `R`. -/
 theorem AlgHom.exists_linearEquiv_map_mul_eq {K R M : Type*} [Field K] [CommRing R] [Algebra K R]
     [IsSemisimpleRing R] [AddCommGroup M] [Module K M] [FiniteDimensional K M]
     (f : R →ₐ[K] Module.End K M) (hf : Function.Injective f) (h : finrank K R = finrank K M) :

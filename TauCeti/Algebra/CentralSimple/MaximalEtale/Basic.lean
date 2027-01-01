@@ -7,12 +7,14 @@ module
 
 public import Mathlib.Algebra.Ring.Action.ConjAct
 public import Mathlib.FieldTheory.Separable
+public import Mathlib.RingTheory.Etale.Basic
 public import TauCeti.Algebra.CentralSimple.ReducedCharpoly
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
-import TauCeti.Algebra.Algebra.Subalgebra.Range
+import TauCeti.Algebra.Algebra.Subalgebra.Pointwise
 import TauCeti.Algebra.CentralSimple.MaximalEtale.Embedding
 import TauCeti.Algebra.CentralSimple.ReducedCharpoly.Separable
 import TauCeti.FieldTheory.Separable.Adjoin
+import TauCeti.RingTheory.Etale.Field
 
 /-!
 # Maximal étale subalgebras of a central simple algebra
@@ -81,16 +83,14 @@ theorem IsMaximalEtale.map {B : Type*} [Ring B] [Algebra K B] {E : Subalgebra K 
     AlgEquiv.Algebra.isSeparable e, by
       rw [← e.toLinearEquiv.finrank_eq, h.finrank_eq, deg_eq_of_algEquiv f]⟩
 
-/-- A maximal étale subalgebra is reduced. -/
-theorem IsMaximalEtale.isReduced {E : Subalgebra K A} (h : E.IsMaximalEtale) : IsReduced E := by
+/-- A maximal étale subalgebra of a finite-dimensional algebra is an étale algebra over the base
+field. -/
+theorem IsMaximalEtale.etale [FiniteDimensional K A] {E : Subalgebra K A} (h : E.IsMaximalEtale) :
+    have := h.isMulCommutative
+    Algebra.Etale K E :=
   have := h.isMulCommutative
   have := h.isSeparable
-  refine ⟨fun x ⟨k, hk⟩ ↦ ?_⟩
-  -- The minimal polynomial of `x` is squarefree and divides `X ^ k`, so it divides `X`.
-  have hsq := (Algebra.IsSeparable.isSeparable K x).squarefree
-  have hdvd : minpoly K x ∣ Polynomial.X :=
-    hsq.isRadical k _ (minpoly.dvd K x (by simpa using hk))
-  simpa using Polynomial.aeval_eq_zero_of_dvd_aeval_eq_zero hdvd (minpoly.aeval K x)
+  .of_isSeparable K E
 
 end Def
 
@@ -101,7 +101,8 @@ variable {K A : Type*} [Field K] [Ring A] [Algebra K A] [Algebra.IsCentral K A] 
 theorem IsMaximalEtale.centralizer_eq (h : E.IsMaximalEtale) :
     centralizer K (E : Set A) = E := by
   have := h.isMulCommutative
-  have := h.isReduced
+  have := h.etale
+  have := Algebra.FormallyUnramified.isReduced_of_field K E
   refine le_antisymm (fun a ha ↦ ?_) fun a ha ↦
     (mem_centralizer_iff K).2 fun b hb ↦ setLike_mul_comm hb ha
   simpa using mem_range_of_forall_commute h.finrank_eq (f := E.val) Subtype.val_injective
@@ -123,7 +124,8 @@ theorem IsMaximalEtale.nonempty_algEquiv_iff (hE : E.IsMaximalEtale) :
   constructor
   · rintro ⟨e⟩
     have := hE.isMulCommutative
-    have := hE.isReduced
+    have := hE.etale
+    have := Algebra.FormallyUnramified.isReduced_of_field K E
     obtain ⟨u, hu⟩ := exists_units_conj_of_finrank_eq_deg hE.finrank_eq (f := E.val)
       (g := F.val.comp e.toAlgHom) Subtype.val_injective (Subtype.val_injective.comp e.injective)
     have hu (x : E) : ConjAct.toConjAct u • (x : A) = e x := by

@@ -7,10 +7,9 @@ module
 
 public import TauCeti.Algebra.CentralSimple.MaximalEtale.Basic
 public import TauCeti.FieldTheory.Galois.GaloisSet.Basic
-import TauCeti.Algebra.Algebra.Subalgebra.Range
+import TauCeti.Algebra.Algebra.Subalgebra.Pointwise
 import TauCeti.Algebra.CentralSimple.ReducedCharpoly.Separable
 import TauCeti.FieldTheory.Galois.GaloisSet.Etale
-import TauCeti.RingTheory.Etale.Field
 import TauCeti.RingTheory.Etale.Splitting
 
 /-!
@@ -94,9 +93,7 @@ private theorem exists_orbit_forall_nonempty_algEquiv [FiniteDimensional K A] :
         MulAction.orbitRel.Quotient (Equiv.Perm (Fin (deg K A))) (GaloisSet K (deg K A)),
       ∀ E F, Φ E = Φ F → Nonempty (F.val ≃ₐ[K] E.val) := by
   have (E : {E : Subalgebra K A // E.IsMaximalEtale}) := E.property.isMulCommutative
-  have (E : {E : Subalgebra K A // E.IsMaximalEtale}) : Algebra.Etale K E.val :=
-    have := E.property.isSeparable
-    .of_isSeparable K E.val
+  have (E : {E : Subalgebra K A // E.IsMaximalEtale}) : Algebra.Etale K E.val := E.property.etale
   have hℓ (E : {E : Subalgebra K A // E.IsMaximalEtale}) :
       Nonempty (Fin (deg K A) ≃ (E.val →ₐ[K] SeparableClosure K)) :=
     ⟨(Finite.equivFinOfCardEq
