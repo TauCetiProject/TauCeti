@@ -51,6 +51,8 @@ in the opposite order, so the Möbius part is a homomorphism to `GL₂(R)ᵐᵒ�
 * `Model.exists_map_transform`: every `Model.transform` is the image under a ring homomorphism of
   one over a domain of characteristic zero.
 * `CoordChange.scalar_smul`, `Model.involution_smul`: these changes of coordinates fix the model.
+* `Model.commute_involution`: the hyperelliptic involution commutes with every change of
+  coordinates fixing the model.
 
 ## Implementation notes
 
@@ -270,6 +272,10 @@ theorem scalar_mem_center (l : Rˣ) :
   · simp only [mul_t, scalar_M, scalar_t, scalar_e]
     rw [Matrix.GeneralLinearGroup.coe_scalar, homogSubst_scalar _ γ.natDegree_t_le]
     simp
+
+/-- The scalar triples form a normal subgroup, since they are central. -/
+instance normal_range_scalar : (scalar : Rˣ →* CoordChange R g).range.Normal :=
+  Subgroup.normal_of_le_center (by rintro _ ⟨l, rfl⟩; exact scalar_mem_center l)
 
 /-! ### Rescaling -/
 
@@ -625,6 +631,23 @@ theorem involution_smul (W : Model R g) : W.involution • W = W := by
 @[simp]
 theorem involution_mul_involution (W : Model R g) : W.involution * W.involution = 1 := by
   ext : 1 <;> simp [homogSubst_one _ W.natDegree_h_le]
+
+/-- **The hyperelliptic involution commutes with every change of coordinates fixing the model.** -/
+theorem commute_involution (W : Model R g) {γ : CoordChange R g} (hγ : γ • W = W) :
+    Commute W.involution γ := by
+  -- Both products are `(M, -e, t')`; the two shears `t - e h` and `-t - h ∘ M` agree because `γ`
+  -- fixes `h`, that is, `2t + h ∘ M = e h`.
+  have hh := congrArg Model.h hγ
+  rw [CoordChange.smul_h] at hh
+  have hu : C (γ.e : R) * C ((γ.e⁻¹ : Rˣ) : R) = 1 := by rw [← C_mul, Units.mul_inv, C_1]
+  have key : 2 * γ.t + W.h.homogSubst (g + 1) γ.M = C (γ.e : R) * W.h := by
+    linear_combination C (γ.e : R) * hh - (2 * γ.t + W.h.homogSubst (g + 1) γ.M) * hu
+  ext : 1
+  · simp
+  · simp [mul_comm]
+  · simp only [CoordChange.mul_t, involution_t, involution_e, involution_M, Units.val_neg,
+      Units.val_one, map_neg, map_one, homogSubst_one _ γ.natDegree_t_le, neg_homogSubst]
+    linear_combination key
 
 end Model
 
