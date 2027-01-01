@@ -30,9 +30,9 @@ namespace TauCeti.LFunctions
 /-- The zeta zero count at a height at most T is the sum of the multiplicities of the positive
 ordinates at most that height among the zeros in the window of height T. -/
 theorem zeroCountingFunction_riemannZetaData_eq_sum {T t : ℝ} (ht : t ≤ T) :
-    (riemannZetaData.zeroCountingFunction t : ℝ) =
+    riemannZetaData.zeroCountingFunction t =
       ∑ ρ ∈ zetaZerosWithinHeight T,
-        if 0 < ρ.im ∧ ρ.im ≤ t then (zetaZeroMult ρ : ℝ) else 0 := by
+        if 0 < ρ.im ∧ ρ.im ≤ t then zetaZeroMult ρ else 0 := by
   classical
   have hnat : riemannZetaData.zeroCountingFunction t =
       ∑ ρ ∈ (zetaZerosWithinHeight T).filter (fun ρ ↦ 0 < ρ.im ∧ ρ.im ≤ t),
@@ -50,6 +50,6 @@ theorem zeroCountingFunction_riemannZetaData_eq_sum {T t : ℝ} (ht : t ≤ T) :
       simp only [Finset.coe_filter, mem_ofPred_eq, mem_zetaZerosWithinHeight] at hρ
       have hr := re_mem_Ioo_of_zetaZeroMult_ne_zero hρ.1.1
       exact ⟨⟨hr.1.le, hr.2.le⟩, hρ.2.1, hρ.2.2⟩
-  rw [hnat, Nat.cast_sum, Finset.sum_filter]
+  rw [hnat, Finset.sum_filter]
 
 end TauCeti.LFunctions

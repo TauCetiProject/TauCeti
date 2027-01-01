@@ -17,13 +17,14 @@ import Mathlib.MeasureTheory.VectorMeasure.Order
 /-!
 # Monotone weighted sums over finite families
 
-A continuous nonincreasing function on a compact interval is the tail of a finite Stieltjes
-measure. Integration by parts for functions of bounded variation then compares a weighted sum
+On a compact interval [a, b], a continuous nonincreasing function is its value at b plus the
+tail of a finite Stieltjes measure concentrated on (a, b]. Integration by parts for functions
+of bounded variation then compares a weighted sum
 over a finite family of real points with an integral, when the cumulative sums of the family are
-close to a continuously differentiable function. The endpoints of the interval are counted
-with weight one half. The exact discrepancy
-is expressed through the differences between the cumulative sums and that function; bounding it
-gives Lehman's estimate for an arbitrary differentiable error bound.
+close to a differentiable function with integrable derivative on the interval. The endpoints are
+counted with weight one half. The exact discrepancy is expressed through the differences between
+the cumulative sums and that function. Bounding it gives Lehman's estimate for a differentiable
+error bound with integrable derivative.
 
 ## Main results
 
@@ -196,20 +197,14 @@ private lemma eventually_cumulative_eq_left {ι : Type*} (s : Finset ι) (m γ :
   filter_upwards [hall] with t ht
   exact Finset.sum_congr rfl fun i hi ↦ by simp [ht i hi]
 
-private lemma cumulativeLeft_measurable {ι : Type*} (s : Finset ι) (m γ : ι → ℝ) :
-    Measurable (cumulativeLeft s m γ) := by
-  unfold cumulativeLeft
-  exact Finset.measurable_sum _ fun i _ ↦
-    Measurable.ite (measurableSet_lt measurable_const measurable_id) measurable_const
-      measurable_const
-
 private lemma cumulativeLeft_integrable {ι : Type*} (s : Finset ι) (m γ : ι → ℝ)
     {μ : Measure ℝ} [IsFiniteMeasure μ] : Integrable (cumulativeLeft s m γ) μ := by
-  refine (integrable_const (∑ i ∈ s, |m i|)).mono'
-    (cumulativeLeft_measurable s m γ).aestronglyMeasurable (Eventually.of_forall fun t ↦ ?_)
   unfold cumulativeLeft
-  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
-  split_ifs <;> simp
+  apply integrable_finsetSum
+  intro i _
+  convert (integrable_const (μ := μ) (m i)).indicator (measurableSet_Ioi (a := γ i)) using 1
+  funext t
+  by_cases ht : γ i < t <;> simp [ht, Set.indicator]
 
 private lemma abs_cumulativeLeft_sub_le {ι : Type*} (s : Finset ι) (m γ : ι → ℝ) {b T₀ : ℝ}
     {G E : ℝ → ℝ} {u : ℝ} (hub : u ≤ b) (hT : T₀ < u)
@@ -407,7 +402,8 @@ private lemma abs_integral_cumulativeLeft_sub_le {ι : Type*} (s : Finset ι) (m
   linarith
 
 /-- **Weighted sums over a finite family.** Let the cumulative sums of a finite family of real
-points differ from a function G by at most an error E, where G and E have integrable derivatives
+points with masses m differ from a function G by at most an error E on [T₀, b], where T₀ < a.
+The bound below a controls the left limit at a. Suppose G and E have integrable derivatives
 g and e on [a, b]. For a continuous nonnegative nonincreasing weight, the weighted sum over the
 points in [a, b], with endpoints counted at half weight, differs from the corresponding integral
 by at most 2 φ(a) E(a) + ∫_a^b φ(t) e(t) dt. For E(t) = A log t this is Lehman's estimate

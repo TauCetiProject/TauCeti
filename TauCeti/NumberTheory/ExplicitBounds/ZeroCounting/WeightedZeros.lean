@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.LFunctions.Data.RiemannZeta
 public import TauCeti.NumberTheory.LFunctions.Zeros.Counting.Basic
 public import TauCeti.NumberTheory.LFunctions.Zeros.Completion.RiemannZeta.Multiplicity
-public import TauCeti.MeasureTheory.Measure.Stieltjes.WeightedSum
+import TauCeti.MeasureTheory.Measure.Stieltjes.WeightedSum
 import TauCeti.NumberTheory.LFunctions.Zeros.Counting.RiemannZeta
 import TauCeti.NumberTheory.LFunctions.Zeros.RiemannVonMangoldt.Formula
 
@@ -53,26 +53,6 @@ private lemma sum_zetaZerosWithinHeight_filter_ite_eq {T₁ T₂ : ℝ} (hT₁ :
   simp only [mem_Icc]
   split_ifs <;> grind
 
-private lemma integral_mul_log_identities {A a b : ℝ} (φ : ℝ → ℝ) :
-    ((∫ t in a..b, φ t * (1 / (2 * π) * Real.log (t / (2 * π)))) =
-      1 / (2 * π) * ∫ t in a..b, φ t * Real.log (t / (2 * π))) ∧
-    (2 * φ a * (A * Real.log a) + ∫ t in a..b, φ t * (A * t⁻¹) =
-      A * (2 * φ a * Real.log a + ∫ t in a..b, φ t / t)) := by
-  constructor
-  · rw [← intervalIntegral.integral_const_mul]
-    apply intervalIntegral.integral_congr
-    intro x _
-    dsimp only
-    ring
-  · have : (∫ t in a..b, φ t * (A * t⁻¹)) = A * ∫ t in a..b, φ t / t := by
-      rw [← intervalIntegral.integral_const_mul]
-      apply intervalIntegral.integral_congr
-      intro x _
-      dsimp only
-      ring
-    rw [this]
-    ring
-
 /-- **Lehman's lemma.** Suppose the number of zeta zeros of positive ordinate at most t differs
 from (t / 2π) log (t / 2πe) + 7/8 by at most A log t, starting strictly below T₁.
 For a continuous nonnegative nonincreasing weight φ on [T₁, T₂], the weighted sum over the
@@ -115,7 +95,9 @@ theorem abs_sum_zetaZerosWithinHeight_sub_integral_le {A T₀ T₁ T₂ : ℝ}
     ((by simpa [uIcc_of_le hT] using he :
       ContinuousOn _ (uIcc T₁ T₂)).intervalIntegrable)
     (fun t ht ht2 ↦ by
-      have hc := zeroCountingFunction_riemannZetaData_eq_sum (T := T₂) ht2
+      have hc := congrArg (fun n : ℕ ↦ (n : ℝ))
+        (zeroCountingFunction_riemannZetaData_eq_sum (T := T₂) ht2)
+      push_cast at hc
       have hs : (∑ ρ ∈ s, if ρ.im ≤ t then (zetaZeroMult ρ : ℝ) else 0) =
           (riemannZetaData.zeroCountingFunction t : ℝ) := by
         rw [hc]
@@ -126,9 +108,11 @@ theorem abs_sum_zetaZerosWithinHeight_sub_integral_le {A T₀ T₁ T₂ : ℝ}
       convert hbound t ht ht2 using 2
       ring)
   rw [sum_zetaZerosWithinHeight_filter_ite_eq hT₁ φ] at h
-  obtain ⟨hint, hEI⟩ := integral_mul_log_identities (A := A) (a := T₁) (b := T₂) φ
-  rw [hint] at h
-  exact h.trans_eq hEI
+  simp_rw [mul_left_comm (φ _) (1 / (2 * π)), mul_left_comm (φ _) A,
+    intervalIntegral.integral_const_mul] at h
+  convert h using 1
+  simp only [div_eq_mul_inv]
+  ring
 
 /-- The Riemann--von Mangoldt formula supplies a constant for which Lehman's estimate holds
 uniformly for every continuous nonnegative nonincreasing weight starting above height 2. -/
@@ -160,4 +144,3 @@ theorem exists_abs_sum_zetaZerosWithinHeight_sub_integral_le :
   linarith
 
 end TauCeti.LFunctions
-
