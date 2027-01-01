@@ -72,20 +72,6 @@ theorem toConjLinearSpace_j (X : WeightRep.{u} n) (x : X.space) :
     (X.toConjLinearSpace hc).j x = X.action.val j x :=
   weightActionEquiv_apply X.action x
 
-/-- Forgetting the action on a representation is faithful. -/
-private theorem forget_action_faithful :
-    (inducedFunctor (toEquivariant (n := n)) ⋙ EquivariantModuleCat.forget ℂ WeilGroupReal :
-      WeightRep.{u} n ⥤ ModuleCat.{u} ℂ).Faithful :=
-  ⟨fun {_ _} _ _ h ↦
-    InducedCategory.hom_ext ((EquivariantModuleCat.forget ℂ WeilGroupReal).map_injective h)⟩
-
-/-- Forgetting the conjugate-linear operator is faithful. -/
-private theorem forget_operator_faithful :
-    (inducedFunctor (ConjLinearSpace.toCoalgebra (c := c)) ⋙ Endofunctor.Coalgebra.forget _ :
-      ConjLinearSpace.{u} c ⥤ ModuleCat.{u} ℂ).Faithful :=
-  ⟨fun {_ _} _ _ h ↦
-    InducedCategory.hom_ext ((Endofunctor.Coalgebra.forget _).map_injective h)⟩
-
 /-- The linear map of an equivariant map intertwines the operators of the associated spaces. -/
 private theorem ofHom_toConjLinearSpace_j {X Y : WeightRep.{u} n} (f : X ⟶ Y) (x : X.space) :
     (ModuleCat.ofHom f.hom.hom : X.space ⟶ Y.space) ((X.toConjLinearSpace hc).j x) =
@@ -100,7 +86,7 @@ private theorem ofHom_toConjLinearSpace_j {X Y : WeightRep.{u} n} (f : X ⟶ Y) 
   @Functor.Faithful.div _ _ _ _ _ _
     (inducedFunctor (toEquivariant (n := n)) ⋙ EquivariantModuleCat.forget ℂ WeilGroupReal)
     (inducedFunctor (ConjLinearSpace.toCoalgebra (c := c)) ⋙ Endofunctor.Coalgebra.forget _)
-    (by exact forget_operator_faithful)
+    (by exact @Functor.Faithful.comp _ _ _ _ _ _ _ _ (InducedCategory.faithful _) inferInstance)
     (fun X ↦ X.toConjLinearSpace hc)
     (fun X ↦ congrArg Endofunctor.Coalgebra.V (X.toConjLinearSpace hc).toCoalgebra_def)
     (fun {X Y} f ↦ ConjLinearSpace.homMk (X := X.toConjLinearSpace hc)
@@ -121,8 +107,10 @@ private theorem ofHom_toConjLinearSpace_j {X Y : WeightRep.{u} n} (f : X ⟶ Y) 
 
 /-- An equivariant map is determined by its linear map, which evaluation at `j` preserves. -/
 instance : (toConjLinearSpaceFunctor.{u} hc).Faithful := by
-  exact @Functor.Faithful.div_faithful _ _ _ _ _ _ _ forget_action_faithful _
-    forget_operator_faithful _ _ _ _
+  exact @Functor.Faithful.div_faithful _ _ _ _ _ _
+    _ (@Functor.Faithful.comp _ _ _ _ _ _ _ _ (InducedCategory.faithful _) inferInstance)
+    _ (@Functor.Faithful.comp _ _ _ _ _ _ _ _ (InducedCategory.faithful _) inferInstance)
+    _ _ _ _
 
 /-- Every conjugate-linear operator of square `(-1) ^ n` extends to an action of weight `n`,
 and its intertwiners are equivariant. -/
