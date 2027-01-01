@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.Subgroup.OneParameter
-public import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.TangentLattice
+public import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Tangent.Lattice
 public import Mathlib.NumberTheory.Real.Irrational
 
 import TauCeti.Algebra.Module.ZLattice.Quotient
