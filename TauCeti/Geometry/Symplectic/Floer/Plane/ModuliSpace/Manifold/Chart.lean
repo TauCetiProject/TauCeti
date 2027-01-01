@@ -37,6 +37,11 @@ The chart is the exponential chart `Φ z y = exp_{u z} (χ z y)` of a Riemannian
 unitary frame `χ` along `u` which, far out on the end, is a unitary frame near the orbit
 (`TauCeti.Floer.PSSPlane.exists_unitary_frame_forall_norm_iteratedFDeriv_le`).
 
+This is the plane counterpart of
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Chart`, whose statements and proofs are
+adapted here. The criterion for index `0` is adapted from
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Isolation`.
+
 ## References
 
 * D. McDuff and D. Salamon, *J-holomorphic curves and symplectic topology*, 2nd ed., AMS

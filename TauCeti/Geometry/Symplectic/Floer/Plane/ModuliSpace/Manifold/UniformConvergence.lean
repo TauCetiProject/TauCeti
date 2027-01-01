@@ -10,7 +10,8 @@ import Mathlib.Geometry.Manifold.WhitneyEmbedding
 import TauCeti.Geometry.Symplectic.Floer.Compactness.LowerSemicontinuity
 import TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.Uniform
 import TauCeti.Geometry.Symplectic.Floer.Plane.End.Structure
-import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Breaking
+import TauCeti.Geometry.Symplectic.Floer.Tameness
+import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.CompactSet
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Topology.MetricSpace.Lebesgue
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
@@ -21,9 +22,10 @@ import TauCeti.Topology.UniformSpace.UniformConvergence.Periodic
 
 Let `(M, ω)` be a closed manifold with a nondegenerate two-form, and let `K` and `J` be smooth Floer
 data on a PSS plane, equal to `H(t) dt` and `J_e(t)` far out on the end, with `J` tamed by `ω` and
-nondegenerate one-periodic orbits of `H`. This file shows that if Floer planes `u k` converge
-locally uniformly on the plane to a Floer plane `v`, and their energies converge to the energy of
-`v`, then `u k` tends to `v` uniformly on the whole plane, also along the end
+`H` of class `C³` with isolated one-periodic orbits, as nondegenerate orbits are. This file shows
+that if Floer planes `u k` converge locally uniformly on the plane to a Floer plane `v`, and their
+energies converge to the energy of `v`, then `u k` tends to `v` uniformly on the whole plane, also
+along the end
 (`TauCeti.SmoothTwoForm.IsFloerPlane.eventually_forall_mem_of_tendsto_integral_floerEnergyDensity`).
 
 ## The proof
@@ -34,6 +36,10 @@ locally uniformly on the plane to a Floer plane `v`, and their energies converge
 * **Uniform convergence on the end.** As the orbits of `H` are isolated, `u k` is then near an orbit
   far out on the end, and tends to `v` uniformly there. On the compact rest of the plane locally
   uniform convergence is uniform.
+
+This is the plane counterpart of
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.UniformConvergence`, whose statements and
+proofs are adapted here to the single end of the plane.
 
 ## References
 
@@ -68,7 +74,7 @@ variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
     (uncurry fun z x ↦ K (equivRealProdCLM.symm z) x v))
   (hKH : ∀ w x, w ≠ 0 → T₀ ≤ p.endSign * (p.endCoord w).re →
     K w x = H (p.endCoord w).im x • p.endAngularForm w)
-  (hH : Periodic H 1) (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry H))
+  (hH : Periodic H 1) (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry H))
   (hJ : ∀ α, ContDiffOn ℝ (⊤ : ℕ∞) (almostComplexInChartAt I α J)
     (univ ×ˢ (extChartAt I α).target))
   (hJt : ∀ z x, (hω.symplecticFormAt x).Tames (J z x))
@@ -138,11 +144,11 @@ private theorem exists_eventually_setLIntegral_end_lt {δ : ℝ} (hδ : 0 < δ) 
     (ae_of_all _ hρ) (subset_univ _) (subset_univ _) hB.measurableSet hdisj
     (by rw [setIntegral_univ]; linarith)
 
-variable (hnd : ∀ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
-  IsNondegenerateFixedPt I
-    (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (H t)) 0 1) (y 0))
+variable (hiso : ∀ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
+  ∀ᶠ m in 𝓝 (y 0), ∀ y' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
+    y' 0 = m → y' = y)
 
-include hKH hH hHs hJe hnd
+include hKH hH hHs hJe hiso
 
 /-- **Uniform convergence along the end.** Outside a disc `u k` tends to `v` uniformly, measured by
 an embedding `e` of `M` in a Euclidean space. -/
@@ -154,10 +160,13 @@ private theorem exists_tendstoUniformlyOn_setOf_le_norm {N : ℕ}
       {z | R ≤ ‖equivRealProdCLM.symm z‖} := by
   obtain ⟨hJ₁, hJₑs, hJₑt, hJₑp⟩ :=
     hω.apply_eq_and_contDiffOn_and_tames_and_periodic_endStructure hJ hJt hJe
-  obtain ⟨hJ', -, ⟨c, hc, hJc⟩, hiso⟩ :=
-    hω.contDiffOn_and_exists_pos_and_eventually_eq_of_isNondegenerateFixedPt
-      (H := H) (hHs.of_le (by norm_num)) (fun α ↦ (hJₑs α).of_le (by norm_num)) hJₑt hJₑp he₁ hinj
-      hnd
+  have hJ' (α : M) :=
+    (hω.contDiffOn_almostComplexInChartAt_and_hamiltonianVectorFieldInChartAt_cylindrical (n := 2)
+      hHs (fun α ↦ (hJₑs α).of_le (by norm_num)) α).1
+  -- The end structures are uniformly tame, by periodicity.
+  obtain ⟨c, hc, hJc⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le_of_periodic one_pos hJₑp
+    isCompact_univ (fun α _ ↦ (hJₑs α).continuousOn.mono fun _ hq ↦ ⟨mem_univ _, hq.2⟩)
+    (fun t _ x _ ↦ hJₑt t x) he₁
   -- Outside the disc of radius `r` the perturbation is that of the plane `p` for `H`.
   set r := Real.exp (2 * Real.pi * max T₀ 2)
   have hKp (z : ℝ × ℝ) (hz : r < ‖equivRealProdCLM.symm z‖) (w : ℂ) :
@@ -172,7 +181,7 @@ private theorem exists_tendstoUniformlyOn_setOf_le_norm {N : ℕ}
       (fun s t ↦ congrArg e (p.periodic_endLoopMap v s t))
       fun t ↦ (he₁.continuous.tendsto _).comp (hv.tendsto t)
   refine ⟨_, hω.tendstoUniformlyOn_setOf_exp_le_norm_of_floer_pssPlanePerturbation p hH
-    (hHs.of_le (by simp)) hJ₁ hJ' he₁ hinj hde hc hJc hiso (r := r)
+    hHs hJ₁ hJ' he₁ hinj hde hc (fun t x v ↦ hJc t x (mem_univ x) v) hiso (r := r)
     (fun k ↦ (((hu k).contMDiff hω hK hJ).of_le (by simp)).contMDiffOn) (fun k z hz ↦ ?_)
     (fun δ hδ ↦ ?_) hloc (R₀ := 0) (fun _ _ ↦ mem_univ _) hvy one_pos⟩
   · rw [← ω.perturbedMFDeriv_congr_perturbation (Ks := fun z x ↦ K (equivRealProdCLM.symm z) x 1)
@@ -197,11 +206,12 @@ private theorem exists_tendstoUniformlyOn_setOf_le_norm {N : ℕ}
 
 /-- **Uniform convergence without loss of energy.** Let `(M, ω)` be a closed manifold with a
 nondegenerate two-form, and let `K` and `J` be smooth Floer data on the PSS plane `p`, equal beyond
-the height `T₀` of its end to `H(t) dt` and `J_e(t)`, with `J` tamed by `ω` and nondegenerate
-one-periodic orbits of `H`. Let the Floer planes `u k` converge locally uniformly to a Floer plane
-`v`, and their energies to the energy of `v`. Then `u k` tends to `v` uniformly on the plane, also
-along the end: for every neighbourhood `D` of the diagonal of `M`, almost all `u k` satisfy
-`(v z, u k z) ∈ D` for all `z`. The asymptotic loops may be different. -/
+the height `T₀` of its end to `H(t) dt` and `J_e(t)`, with `J` tamed by `ω` and `H` of class `C³`.
+Let every one-periodic orbit of `H` be isolated at `t = 0` among these orbits, as nondegenerate
+orbits are. Let the Floer planes `u k` converge locally uniformly to a Floer plane `v`, and their
+energies to the energy of `v`. Then `u k` tends to `v` uniformly on the plane, also along the end:
+for every neighbourhood `D` of the diagonal of `M`, almost all `u k` satisfy `(v z, u k z) ∈ D` for
+all `z`. The asymptotic loops may be different. -/
 theorem eventually_forall_mem_of_tendsto_integral_floerEnergyDensity {D : Set (M × M)}
     (hD : IsOpen D) (hdiag : ∀ x, (x, x) ∈ D) : ∀ᶠ k in atTop, ∀ z, (v z, u k z) ∈ D := by
   obtain ⟨N, e, he, hemb, hde⟩ := exists_embedding_euclidean_of_compact (I := I) (M := M)
@@ -210,7 +220,7 @@ theorem eventually_forall_mem_of_tendsto_integral_floerEnergyDensity {D : Set (M
       (hemb.continuous.comp hv.contMDiff_one.continuous).continuousOn).2 fun z _ ↦
         (hemb.continuous.tendsto _).comp (hlim z)
   obtain ⟨R, hend⟩ := exists_tendstoUniformlyOn_setOf_le_norm hu hv hω hK hKH hH hHs hJ hJt hJe
-    hlim hE hnd (he.of_le (by simp)) hemb.injective (fun x ↦ injective_mvfderiv_iff.2 (hde x)) hloc
+    hlim hE hiso (he.of_le (by simp)) hemb.injective (fun x ↦ injective_mvfderiv_iff.2 (hde x)) hloc
   have hcore := (tendstoLocallyUniformlyOn_iff_tendstoUniformlyOn_of_compact
     (equivRealProdCLM.symm.toHomeomorph.isCompact_preimage.2 (isCompact_closedBall 0 R))).1
       (hloc.mono (subset_univ _))

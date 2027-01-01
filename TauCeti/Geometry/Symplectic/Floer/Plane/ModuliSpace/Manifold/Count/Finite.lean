@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Plane.ModuliSpace.Manifold.Count.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Plane.ModuliSpace.Manifold.Isolation
+import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 
 /-!
 # Finiteness of the counts of rigid Floer planes
@@ -28,12 +29,17 @@ operator is onto
 (`exists_isFloerChart_hasBijectiveFloerLinearization_of_surjective_of_index_eq_zero` in the
 namespace `TauCeti.SmoothTwoForm.IsFloerPlane`).
 
+This is the plane counterpart of
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Count.Finite`, whose statements and
+proofs are adapted here.
+
 ## Main results
 
 In the namespace `TauCeti.SmoothTwoForm`:
 
 * `isDiscrete_rigidFloerPlaneSpace`: the space of rigid Floer planes with a given capped orbit is
-  discrete if they are nondegenerate. The manifold need not be monotone.
+  discrete if they are nondegenerate. The manifold need not be monotone, and the one-periodic orbits
+  of `H` need only be isolated.
 * `finite_rigidFloerPlaneSpace_of_forall_hasBijectiveFloerLinearization`: in a positively
   spherically monotone manifold there are finitely many rigid planes with a given capped orbit, for
   regular data, if Floer planes and end trajectories have nonnegative index and the trajectories of
@@ -52,7 +58,7 @@ public section
 
 open Complex Function Set AlgebraicTopology HomotopyGroup
 open TauCeti.Complex (realChart)
-open scoped Manifold
+open scoped Manifold Topology
 
 namespace TauCeti.SmoothTwoForm
 
@@ -63,7 +69,6 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDim
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [I.Boundaryless]
   {M : Type} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M]
   [CompactSpace M] [T2Space M] {σ : SmoothTwoForm I M} {p : PSSPlane}
-  {hσ₁ : IsSmoothForm I 1 σ.val} {hdσ : mextDeriv σ.val = 0}
   {a : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
     (TopCat.of M) →+ ℝ}
   {c : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
@@ -73,7 +78,8 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDim
   {Jₑ : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
   {x : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1}
   (hσ : σ.IsSymplectic)
-  (ha : ∀ y b, a (hurewiczIntHom M y 1 b) = sphereIntegralHom y hσ₁ hdσ b)
+  (ha : ∀ y b, a (hurewiczIntHom M y 1 b) = sphereIntegralHom y
+    (σ.isSmoothForm.of_le (by simp)) ((SmoothForm.isClosed_def σ).1 hσ.isClosed) b)
   (hc : ∀ y b, c (hurewiczIntHom M y 1 b) = hσ.isNondegenerate.firstChernHom y b)
   (hK : ∀ v : ℂ, ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (⊤ : ℕ∞)
     (uncurry fun z x ↦ K (equivRealProdCLM.symm z) x v))
@@ -86,30 +92,30 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDim
   (hJt : ∀ z x, (hσ.isNondegenerate.symplecticFormAt x).Tames (J z x))
   (hJe : ∀ ζ : ℝ × ℝ, T₀ ≤ p.endSign * ζ.1 → ∀ y,
     J (realChart p.cylindricalEndLift ζ) y = Jₑ ζ.2 y)
-  (hnd : ∀ y ∈ periodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1,
-    IsNondegenerateFixedPt I
-      (timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H t)) 0 1) (y 0))
   (κ : OrbitCapClass a c x)
   (hreg : ∀ ⦃u : ℝ × ℝ → M⦄ (hu : IsFloerPlane σ p K J x.val u),
     hu.index a hσ hc hHs = 0 → hu.capClass a c = κ →
       HasBijectiveFloerLinearization F σ univ cylindricalWeight K J u)
 
-include ha hK hKH hH hJ hJt hJe hnd hreg
+include ha hK hKH hH hJ hJt hJe hreg
 
 /-- **Regular rigid Floer planes are isolated.** Let `σ` be a symplectic form on a closed manifold
 `M`, and `a` its integral on spherical classes. Let `K` and `J` be smooth Floer data on the PSS
-plane `p`, equal beyond the height `T₀` of its end to `H(t) dt` and `J_e(t)`, with `J` tamed by `σ`
-and nondegenerate one-periodic orbits of `H`. If the Floer planes of index `0` with the contractible
-orbit `x` which sweep out the cap class `κ` are nondegenerate, then they form a discrete subset of
-`C(ℂ, M)`. -/
-theorem isDiscrete_rigidFloerPlaneSpace :
+plane `p`, equal beyond the height `T₀` of its end to `H(t) dt` and `J_e(t)`, with `J` tamed by
+`σ`. Let every one-periodic orbit of `H` be isolated at `t = 0` among these orbits, as nondegenerate
+orbits are. If the Floer planes of index `0` with the contractible orbit `x` which sweep out the cap
+class `κ` are nondegenerate, then they form a discrete subset of `C(ℂ, M)`. -/
+theorem isDiscrete_rigidFloerPlaneSpace
+    (hiso : ∀ y ∈ periodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1,
+      ∀ᶠ m in 𝓝 (y 0), ∀ y' ∈ periodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1,
+        y' 0 = m → y' = y) :
     IsDiscrete (rigidFloerPlaneSpace hσ hc hHs p K J κ) := by
   rw [isDiscrete_iff_forall_mem_exists_isOpen]
   intro f hfκ
   obtain ⟨hf, hf₀, hκ⟩ := mem_rigidFloerPlaneSpace.1 hfκ
   obtain ⟨U, hU, hUo, hfU⟩ := eventually_nhds_iff.1 <|
     (hreg hf hf₀ hκ).eventually_nhds_isFloerPlane_eq (a := a) (c := c) hσ.isNondegenerate ha hK hKH
-      hH hHs hJ hJt hJe hnd hf
+      hH hHs hJ hJt hJe hiso hf
   refine ⟨U, hUo, subset_antisymm ?_ (singleton_subset_iff.2 ⟨hfU, hfκ⟩)⟩
   rintro g ⟨hgU, hgκ⟩
   obtain ⟨hg, -, hκ'⟩ := mem_rigidFloerPlaneSpace.1 hgκ
@@ -123,6 +129,9 @@ equal ends. If the Floer planes of index `0` with the orbit `x` which sweep out 
 are nondegenerate, then there are finitely many, so `TauCeti.SmoothTwoForm.floerPlaneCount` is their
 number. -/
 theorem finite_rigidFloerPlaneSpace_of_forall_hasBijectiveFloerLinearization
+    (hnd : ∀ y ∈ periodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1,
+      IsNondegenerateFixedPt I
+        (timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H t)) 0 1) (y 0))
     (hτ : 0 < τ) (hmon : ∀ s ∈ sphericalClasses M 1, a s = τ * c s)
     (hplane : ∀ ⦃y : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1⦄
       ⦃v : ℝ × ℝ → M⦄ (hv : IsFloerPlane σ p K J y.val v), 0 ≤ hv.index a hσ hc hHs)
@@ -149,6 +158,9 @@ theorem finite_rigidFloerPlaneSpace_of_forall_hasBijectiveFloerLinearization
       (h.trans h₀.symm)).trans hκ₀⟩, fun ⟨hf, h, _⟩ ↦ ⟨hf, h⟩⟩
   refine finite_rigidFloerPlaneSpace hσ ha hc hH hHs hnd hτ hmon hK hKH hJ hJt hJe hplane hind ?_ κ
   rw [heq]
-  exact isDiscrete_rigidFloerPlaneSpace hσ ha hc hK hKH hH hHs hJ hJt hJe hnd κ hreg
+  -- Nondegenerate orbits are isolated.
+  exact isDiscrete_rigidFloerPlaneSpace hσ ha hc hK hKH hH hHs hJ hJt hJe κ hreg fun y hy ↦
+    hσ.isNondegenerate.eventually_forall_mem_periodicSolutions_hamiltonianVectorField_eq
+      (hHs.of_le (by simp)) hy (hnd y hy)
 
 end TauCeti.SmoothTwoForm

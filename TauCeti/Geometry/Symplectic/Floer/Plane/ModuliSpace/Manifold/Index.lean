@@ -168,10 +168,12 @@ theorem cast_index_eq_endSign_mul_grading_add_chern (κ : OrbitCapClass a c x) :
 
 /-- **The index of a Floer plane determines its cap class** if the first Chern number determines the
 classes of the period group, for instance in a spherically monotone manifold: two Floer planes with
-the same orbit and the same index sweep out the same cap class. -/
+the same orbit and the same index sweep out the same cap class. Their perturbations and almost
+complex structures may be different. -/
 theorem capClass_eq_of_index_eq
     (hinj : Injective (PeriodGroup.chern _ _ : SphericalPeriodGroup a c → ℤ))
-    {v : ℝ × ℝ → M} (hv : IsFloerPlane σ p K J x.val v)
+    {K' : ℂ → M → ℂ →L[ℝ] ℝ} {J' : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    {v : ℝ × ℝ → M} (hv : IsFloerPlane σ p K' J' x.val v)
     (h : hv.index a hσ hc hHs = hu.index a hσ hc hHs) : hv.capClass a c = hu.capClass a c := by
   refine OrbitCapClass.vsub_eq_zero_iff_eq.1 (hinj ?_)
   rw [map_zero]

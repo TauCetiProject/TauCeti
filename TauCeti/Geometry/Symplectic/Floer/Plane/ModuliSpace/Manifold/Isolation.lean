@@ -17,13 +17,14 @@ import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.Height
 # Nondegenerate Floer planes are isolated
 
 Let `(M, σ)` be a closed symplectic manifold, and let `K` and `J` be smooth Floer data on a PSS
-plane, equal to `H(t) dt` and `J_e(t)` far out on the end, with `J` tamed by `σ` and nondegenerate
-one-periodic orbits of `H`. A Floer plane `u` is **nondegenerate** if its linearized Floer operator
-is an isomorphism `W^{1,q}(ℂ, F) → L^q(ℂ, F)` for the cylindrical metric of the plane, in a chart
-along `u` with uniform coefficients (`TauCeti.SmoothTwoForm.HasBijectiveFloerLinearization`). For
-`J` compatible with `σ` and a plane of index `0`, it is enough that the operator is onto, as for
-regular data (`exists_isFloerChart_hasBijectiveFloerLinearization_of_surjective_of_index_eq_zero`,
-in the namespace `TauCeti.SmoothTwoForm.IsFloerPlane`).
+plane, equal to `H(t) dt` and `J_e(t)` far out on the end, with `J` tamed by `σ` and isolated
+one-periodic orbits of `H`, as nondegenerate orbits are. A Floer plane `u` is **nondegenerate** if
+its linearized Floer operator is an isomorphism `W^{1,q}(ℂ, F) → L^q(ℂ, F)` for the cylindrical
+metric of the plane, in a chart along `u` with uniform coefficients
+(`TauCeti.SmoothTwoForm.HasBijectiveFloerLinearization`). For `J` compatible with `σ` and a
+plane of index `0`, it is enough that the operator is onto, as for regular data
+(`exists_isFloerChart_hasBijectiveFloerLinearization_of_surjective_of_index_eq_zero`, in the
+namespace `TauCeti.SmoothTwoForm.IsFloerPlane`).
 
 This file shows that a nondegenerate Floer plane is isolated in the space `C(ℂ, M)`, with the
 topology of locally uniform convergence, among the Floer planes with the same contractible orbit and
@@ -39,6 +40,10 @@ convergence is uniform on the whole plane
 (`TauCeti.SmoothTwoForm.IsFloerPlane.eventually_forall_mem_of_tendsto_integral_floerEnergyDensity`),
 and solutions uniformly near a nondegenerate one are equal to it
 (`TauCeti.SmoothTwoForm.IsFloerChart.exists_isOpen_forall_eqOn`).
+
+This is the plane counterpart of
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Isolation`, whose statements and proofs
+are adapted here.
 
 ## Main result
 
@@ -80,8 +85,9 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDim
   {J : ℝ × ℝ → ∀ x : M, AlmostComplexStructure (TangentSpace I x)}
   {Jₑ : ℝ → ∀ x : M, AlmostComplexStructure (TangentSpace I x)}
   {x : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1}
-  (hσ : σ.IsNondegenerate) {hσ₁ : IsSmoothForm I 1 σ.val} {hdσ : mextDeriv σ.val = 0}
-  (ha : ∀ y b, a (hurewiczIntHom M y 1 b) = sphereIntegralHom y hσ₁ hdσ b)
+  (hσ : σ.IsNondegenerate) {hdσ : mextDeriv σ.val = 0}
+  (ha : ∀ y b, a (hurewiczIntHom M y 1 b) =
+    sphereIntegralHom y (σ.isSmoothForm.of_le (by simp)) hdσ b)
   (hK : ∀ v : ℂ, ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (⊤ : ℕ∞)
     (uncurry fun z x ↦ K (equivRealProdCLM.symm z) x v))
   (hKH : ∀ w x, w ≠ 0 → T₀ ≤ p.endSign * (p.endCoord w).re →
@@ -114,19 +120,19 @@ private theorem tendsto_integral_floerEnergyDensity_of_capClass_eq {v : ℕ → 
       isCompact_univ (fun k ↦ (hv k).contMDiff_one.continuous) (fun _ _ ↦ mem_univ _)
       (ae_of_all _ hlim)
 
-variable (hnd : ∀ y ∈ periodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1,
-  IsNondegenerateFixedPt I
-    (timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H t)) 0 1) (y 0))
+variable (hiso : ∀ y ∈ periodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1,
+  ∀ᶠ m in 𝓝 (y 0), ∀ y' ∈ periodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1,
+    y' 0 = m → y' = y)
 
-include hnd
+include hiso
 
 /-- **Nondegenerate Floer planes are isolated.** Let `σ` be a closed nondegenerate two-form on a
 closed manifold `M`, whose integral over spheres is `a` of their Hurewicz classes. Let `K` and `J`
 be smooth Floer data on the PSS plane `p`, equal beyond the height `T₀` of its end to `H(t) dt` and
-`J_e(t)`, with `J` tamed by `σ` and nondegenerate one-periodic orbits of `H`. Let `f` be a
-nondegenerate Floer plane with a contractible orbit `x`. Then no other Floer plane with the orbit
-`x` and the cap class of `f` lies in a small neighbourhood of `f` in `C(ℂ, M)`, that is, near `f`
-locally uniformly. -/
+`J_e(t)`, with `J` tamed by `σ`. Let every one-periodic orbit of `H` be isolated at `t = 0` among
+these orbits, as nondegenerate orbits are. Let `f` be a nondegenerate Floer plane with a
+contractible orbit `x`. Then no other Floer plane with the orbit `x` and the cap class of `f` lies
+in a small neighbourhood of `f` in `C(ℂ, M)`, that is, near `f` locally uniformly. -/
 theorem HasBijectiveFloerLinearization.eventually_nhds_isFloerPlane_eq {f : C(ℝ × ℝ, M)}
     (hnu : HasBijectiveFloerLinearization F σ univ cylindricalWeight K J f)
     (hf : IsFloerPlane σ p K J x.val f) :
@@ -142,14 +148,14 @@ theorem HasBijectiveFloerLinearization.eventually_nhds_isFloerPlane_eq {f : C(�
       have hlim' (z : ℝ × ℝ) := hlim z (mem_univ z)
       simpa only [mem_univ, true_imp_iff] using
         IsFloerPlane.eventually_forall_mem_of_tendsto_integral_floerEnergyDensity (fun k ↦ (hv k).1)
-          hf hσ hK hKH hH hHs hJ hJt hJe hlim' (tendsto_integral_floerEnergyDensity_of_capClass_eq
-            hσ ha hK hKH hH hHs hJ hJt hJe (fun k ↦ (hv k).1) hf (fun k ↦ (hv k).2) fun z ↦
-              (hlim' z).comp (tendsto_id.prodMk tendsto_const_nhds)) hnd hDo hdiag)
-    (f := f.restrict univ) fun _ ↦ rfl
+          hf hσ hK hKH hH (hHs.of_le (by simp)) hJ hJt hJe hlim'
+          (tendsto_integral_floerEnergyDensity_of_capClass_eq hσ ha hK hKH hH hHs hJ hJt hJe
+            (fun k ↦ (hv k).1) hf (fun k ↦ (hv k).2) fun z ↦
+              (hlim' z).comp (tendsto_id.prodMk tendsto_const_nhds)) hiso hDo hdiag)
+    (f := f.restrict univ) (f.restrict_apply univ)
   -- Maps on the plane are determined by their restrictions to `univ`.
   filter_upwards [(ContinuousMap.continuous_restrict univ).continuousAt.eventually h]
     with g hg hgF hgf
-  exact ContinuousMap.ext fun z ↦
-    congrArg (fun h : C((univ : Set (ℝ × ℝ)), M) ↦ h ⟨z, mem_univ z⟩) (hg g ⟨hgF, hgf⟩ fun _ ↦ rfl)
+  exact ContinuousMap.injective_restrict dense_univ (hg g ⟨hgF, hgf⟩ (g.restrict_apply univ))
 
 end TauCeti.SmoothTwoForm
