@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.ChernConnection.Frame
-import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.InnerDerivative
 
 /-!
 # Chern connections and the Riesz isomorphism

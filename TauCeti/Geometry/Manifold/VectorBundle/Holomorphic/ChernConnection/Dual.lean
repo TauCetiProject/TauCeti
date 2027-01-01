@@ -11,7 +11,6 @@ import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.ChernConnection.Dual
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Hom
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Trivial
 import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.Bilinear
-import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 
 /-!
 # The Chern connection of the dual bundle
