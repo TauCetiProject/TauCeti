@@ -10,7 +10,6 @@ public import Mathlib.Order.Extension.Linear
 public import TauCeti.Combinatorics.Digraph.ArrowWalk
 public import TauCeti.Combinatorics.Digraph.Basic
 public import TauCeti.RepresentationTheory.Quiver.Acyclic.Basic
-import TauCeti.Combinatorics.Quiver.Reachable
 
 /-!
 # Acyclic digraphs, parents, ancestors and descendants
@@ -172,18 +171,16 @@ is trivial. -/
 theorem isAcyclic_iff_quiver_isAcyclic :
     G.IsAcyclic ↔ @TauCeti.Quiver.IsAcyclic V ⟨G.AdjHom⟩ := by
   let : Quiver V := ⟨G.AdjHom⟩
-  have hreach {a b : V} : Quiver.Reachable a b ↔ ReflTransGen G.Adj a b := by
-    rw [Quiver.reachable_iff_reflTransGen]
-    exact iff_of_eq (congrArg (ReflTransGen · a b) (funext₂ fun _ _ ↦ propext nonempty_adjHom_iff))
   rw [TauCeti.Quiver.isAcyclic_iff_forall_not_length_pos]
   constructor
   · intro hG a p hp
     cases p with
     | nil => exact lt_irrefl 0 hp
-    | cons q e => exact hG.not_adj_of_reflTransGen (hreach.1 q.reachable) e.down
+    | cons q e =>
+      exact hG.not_adj_of_reflTransGen (nonempty_arrowWalk_iff_reflTransGen.1 ⟨q⟩) e.down
   · intro h a ha
     obtain ⟨b, hab, hba⟩ := TransGen.tail'_iff.1 ha
-    obtain ⟨q⟩ := hreach.2 hab
+    obtain ⟨q⟩ := nonempty_arrowWalk_iff_reflTransGen.2 hab
     exact h (q.cons ⟨hba⟩) (by simp)
 
 /-! ### Parents, descendants and ancestors -/
