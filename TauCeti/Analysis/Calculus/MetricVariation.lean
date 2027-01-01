@@ -8,6 +8,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.ContDiff
 public import TauCeti.MeasureTheory.Function.MetricDerivative.Variation
+import TauCeti.MeasureTheory.Integral.Lebesgue.Variation
 import TauCeti.Topology.EMetricSpace.VariationOnFromTo
 
 /-!
@@ -18,6 +19,10 @@ metric total variation equals the integral of the norm of its derivative.
 
 The metric derivative identity for absolutely continuous curves, together with identification
 of the derivative at interior points, gives the equality.
+
+The upper bound needs less. On any interval, the variation of a continuous path that is
+differentiable at the interior points is at most the integral of the norm of its derivative, which
+may be discontinuous or unbounded. For example, `√t` on `[0, 1]` has no finite derivative at `0`.
 
 On a `C¹` piece `[c, d]` of a set `s`, the cumulative variation `variationOnFromTo γ s a`, from a
 basepoint `a ∈ s`, of a curve of locally bounded variation on `s` is therefore its value at `c`
@@ -30,9 +35,9 @@ increasing, for where it is flat the curve is constant.
 
 * `TauCeti.eVariationOn_eq_lintegral_enorm_derivWithin`: metric variation
   equals the integral of the derivative norm.
-* `Set.OrdConnected.eVariationOn_le_lintegral_enorm_of_hasDerivWithinAt`: on an order-connected set
-  the variation of a path with continuous derivative within the set is at most the integral of the
-  derivative norm.
+* `Set.OrdConnected.eVariationOn_le_lintegral_enorm_of_hasDerivAt_interior`: on an order-connected
+  set the variation of a continuous path that is differentiable at the interior points is at most
+  the integral of the derivative norm.
 * `LocallyBoundedVariationOn.variationOnFromTo_eq_add_integral`: on a `C¹` piece, cumulative
   variation from a basepoint `a ∈ s` grows by the integral of the speed.
 * `LocallyBoundedVariationOn.hasDerivAt_variationOnFromTo`: at a point `t` with `s ∈ 𝓝 t` at
@@ -82,28 +87,40 @@ theorem eVariationOn_eq_lintegral_enorm_derivWithin {f : ℝ → F} {a b : ℝ}
   rw [hd.hasDerivAt.metricDerivative_eq,
     derivWithin_of_mem_nhds (Icc_mem_nhds ht.1 ht.2)]
 
-/-- On an order-connected set `s`, that is, on any interval, the variation of a path with continuous
-derivative `g` within `s` is at most the integral of `‖g‖`, which may be infinite. Completeness of
-the target is not needed. -/
-theorem _root_.Set.OrdConnected.eVariationOn_le_lintegral_enorm_of_hasDerivWithinAt {f g : ℝ → F}
-    {s : Set ℝ} (hs : s.OrdConnected) (hf : ∀ t ∈ s, HasDerivWithinAt f (g t) s t)
-    (hg : ContinuousOn g s) : eVariationOn f s ≤ ∫⁻ t in s, ‖g t‖ₑ := by
-  -- It suffices to bound the variation on nondegenerate compact subintervals.
+/-- On an order-connected set `s`, that is, on any interval, the variation of a path that is
+continuous on `s` and has derivative `g` at the interior points of `s` is at most the integral of
+`‖g‖` over `s`, which may be infinite. Neither continuity of `g` nor completeness of the target is
+needed. -/
+theorem _root_.Set.OrdConnected.eVariationOn_le_lintegral_enorm_of_hasDerivAt_interior
+    {f g : ℝ → F} {s : Set ℝ} (hs : s.OrdConnected) (hf : ContinuousOn f s)
+    (hf' : ∀ t ∈ interior s, HasDerivAt f (g t) t) : eVariationOn f s ≤ ∫⁻ t in s, ‖g t‖ₑ := by
+  -- It suffices to bound the increments of `f` on compact subintervals.
   rw [eVariationOn.eq_biSup_inter_Icc]
-  refine iSup₂_le fun ⟨c, d⟩ ⟨hc, hd, _⟩ ↦ (eVariationOn.mono f inter_subset_right).trans ?_
-  rcases le_or_gt d c with hdc | hcd
-  · rw [eVariationOn.subsingleton f (subsingleton_Icc_of_ge hdc)]
-    exact zero_le
-  have hsub : Icc c d ⊆ s := hs.out hc hd
-  have hder (t : ℝ) (ht : t ∈ Icc c d) : HasDerivWithinAt f (g t) (Icc c d) t :=
-    (hf t (hsub ht)).mono hsub
-  have heq : EqOn (derivWithin f (Icc c d)) g (Icc c d) := fun t ht ↦
-    (hder t ht).derivWithin (uniqueDiffOn_Icc hcd t ht)
-  have hC : ContDiffOn ℝ 1 f (Icc c d) := (contDiffOn_one_iff_derivWithin (uniqueDiffOn_Icc hcd)).2
-    ⟨fun t ht ↦ (hder t ht).differentiableWithinAt, (hg.mono hsub).congr heq⟩
-  rw [eVariationOn_eq_lintegral_enorm_derivWithin hC,
-    setLIntegral_congr_fun measurableSet_Icc fun t ht ↦ by rw [heq ht]]
-  exact lintegral_mono_set hsub
+  refine iSup₂_le fun ⟨c, d⟩ ⟨hc, hd, _⟩ ↦ (eVariationOn.mono f inter_subset_right).trans <|
+    (eVariationOn.le_lintegral_of_edist_le_lintegral fun x y hx hxy hy ↦ ?_).trans <|
+      lintegral_mono_set (Ioc_subset_Icc_self.trans (hs.out hc hd))
+  have hsub : Icc x y ⊆ s := (Icc_subset_Icc hx hy).trans (hs.out hc hd)
+  rcases eq_or_ne (∫⁻ t in Ioc x y, ‖g t‖ₑ) ∞ with htop | hfin
+  · exact htop ▸ le_top
+  -- In the completion, into which `j` embeds `F`, the increment is the integral of the derivative.
+  let j := UniformSpace.Completion.toComplₗᵢ (𝕜 := ℝ) (E := F)
+  have hder (t : ℝ) (ht : t ∈ Ioo x y) : HasDerivAt (fun r ↦ j (f r)) (j (g t)) t :=
+    j.toContinuousLinearMap.hasFDerivAt.comp_hasDerivAt t
+      (hf' t (interior_maximal (Ioo_subset_Icc_self.trans hsub) isOpen_Ioo ht))
+  have hint : IntervalIntegrable (fun t ↦ j (g t)) volume x y := by
+    rw [intervalIntegrable_iff_integrableOn_Ioc_of_le hxy]
+    refine ⟨?_, by simpa only [HasFiniteIntegral, j.eNorm_map] using hfin.lt_top⟩
+    rw [← restrict_Ioo_eq_restrict_Ioc]
+    exact (aestronglyMeasurable_deriv (fun r ↦ j (f r)) _).congr
+      (ae_restrict_of_forall_mem measurableSet_Ioo fun t ht ↦ (hder t ht).deriv)
+  calc edist (f x) (f y) = ‖j (f y) - j (f x)‖ₑ := by
+        rw [← map_sub, j.eNorm_map, edist_comm, eDist_eq_eNorm_sub]
+    _ = ‖∫ t in Ioc x y, j (g t)‖ₑ := by
+        rw [← intervalIntegral.integral_of_le hxy,
+          intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le hxy
+            (j.continuous.comp_continuousOn' (hf.mono hsub)) hder hint]
+    _ ≤ ∫⁻ t in Ioc x y, ‖j (g t)‖ₑ := eNorm_integral_le_lintegral_eNorm _
+    _ = ∫⁻ t in Ioc x y, ‖g t‖ₑ := by simp only [j.eNorm_map]
 
 section variationOnFromTo
 
