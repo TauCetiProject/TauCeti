@@ -22,6 +22,8 @@ time orientation `[∂_t]`.
   `TauCeti.Hyperboloid.parametrization`, is a spacelike hypersurface. Its future unit normal is the
   position vector and its induced Riemannian metric is the hyperbolic metric
   `TauCeti.Manifold.hyperboloidGraphMetric`.
+
+For contrast, the time axis `t ↦ (t, 0)` is a timelike immersion.
 -/
 
 public section
@@ -163,6 +165,26 @@ theorem inducedRiemannianMetric_hyperboloid :
   rw [IsSpacelikeImmersion.inducedRiemannianMetric_inner,
     hyperboloidGraphMetric_inner_eq_lorentzForm,
     minkowskiMetric_apply, ← toBilinForm_lorentzForm, mfderiv_eq_fderiv]
-  rfl
+  -- `key` is stated for vectors of `ℝ × E`, and is read at the images of `v` and `w` through the
+  -- identity maps `NormedSpace.fromTangentSpace`.
+  have key (a b : ℝ × E) : lorentzForm.toBilinForm a b = lorentzForm a b :=
+    ContinuousLinearMap.toBilinForm_apply _ a b
+  exact key _ _
+
+/-! ### The time axis -/
+
+/-- **The time axis** `t ↦ (t, 0)` of Minkowski space is a timelike immersion. -/
+theorem isTimelikeImmersion_timeAxis :
+    (minkowskiMetric E k).IsTimelikeImmersion 𝓘(ℝ) fun t : ℝ ↦ ((t, 0) : ℝ × E) := by
+  have hderiv (t : ℝ) : mfderiv 𝓘(ℝ) 𝓘(ℝ, ℝ × E) (fun t : ℝ ↦ ((t, 0) : ℝ × E)) t =
+      ContinuousLinearMap.inl ℝ ℝ E :=
+    (ContinuousLinearMap.inl ℝ ℝ E).hasFDerivAt.hasMFDerivAt.mfderiv
+  refine ⟨ContMDiff.isImmersion_of_injective_mfderiv (n := 1)
+    (contMDiff_iff_contDiff.2 (contDiff_id.prodMk contDiff_const)) le_rfl fun t ↦ ?_,
+    fun t ↦ isTimelikeAt_iff.2 ⟨(1 : ℝ), ?_⟩⟩
+  · rw [hderiv]
+    exact LinearMap.inl_injective
+  · rw [hderiv]
+    exact isTimelike_minkowskiMetric_one_zero _
 
 end TauCeti.Manifold.MinkowskiHypersurface

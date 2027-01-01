@@ -19,8 +19,8 @@ manifold.
 
 ## Main definitions
 
-* `TauCeti.Manifold.ContMDiffNondegenerateMetric.toRiemannianMetric`: the Riemannian metric of a
-  positive definite nondegenerate metric.
+* `TauCeti.Manifold.ContMDiffNondegenerateMetric.toContMDiffRiemannianMetric`: the Riemannian
+  metric of a positive definite nondegenerate metric.
 -/
 
 public section
@@ -38,7 +38,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 /-- A nondegenerate metric that is positive definite on every tangent space, as a Riemannian metric
 of the same class. -/
-def toRiemannianMetric (g : ContMDiffNondegenerateMetric (I := I) (M := M) k)
+def toContMDiffRiemannianMetric (g : ContMDiffNondegenerateMetric (I := I) (M := M) k)
     (hpos : ∀ (x : M) (v : TangentSpace I x), v ≠ 0 → 0 < g x v v) :
     ContMDiffRiemannianMetric I k E (TangentSpace I : M → Type _) :=
   ContMDiffRiemannianMetric.ofPositiveDefiniteSection g.toContMDiffSection <|
@@ -47,29 +47,29 @@ def toRiemannianMetric (g : ContMDiffNondegenerateMetric (I := I) (M := M) k)
 
 /-- The Riemannian metric of a positive definite nondegenerate metric has the same values. -/
 @[simp]
-theorem toRiemannianMetric_inner (g : ContMDiffNondegenerateMetric (I := I) (M := M) k)
+theorem toContMDiffRiemannianMetric_inner (g : ContMDiffNondegenerateMetric (I := I) (M := M) k)
     (hpos : ∀ (x : M) (v : TangentSpace I x), v ≠ 0 → 0 < g x v v) (x : M) :
-    (g.toRiemannianMetric hpos).inner x = g x := by
+    (g.toContMDiffRiemannianMetric hpos).inner x = g x := by
   ext v w
   exact ContMDiffRiemannianMetric.ofPositiveDefiniteSection_inner _ _ x v w
 
 /-- Forgetting that the Riemannian metric of a positive definite nondegenerate metric is positive
 definite gives back the metric. -/
 @[simp]
-theorem toNondegenerateMetric_toRiemannianMetric
+theorem toNondegenerateMetric_toContMDiffRiemannianMetric
     (g : ContMDiffNondegenerateMetric (I := I) (M := M) k)
     (hpos : ∀ (x : M) (v : TangentSpace I x), v ≠ 0 → 0 < g x v v) :
-    (g.toRiemannianMetric hpos).toNondegenerateMetric = g :=
+    (g.toContMDiffRiemannianMetric hpos).toNondegenerateMetric = g :=
   ext fun x v w ↦ by
-    rw [ContMDiffRiemannianMetric.toNondegenerateMetric_eq_inner, toRiemannianMetric_inner]
+    rw [ContMDiffRiemannianMetric.toNondegenerateMetric_eq_inner, toContMDiffRiemannianMetric_inner]
 
 /-- A Riemannian metric is recovered from its nondegenerate metric. -/
 @[simp]
-theorem _root_.Bundle.ContMDiffRiemannianMetric.toRiemannianMetric_toNondegenerateMetric
+theorem _root_.Bundle.ContMDiffRiemannianMetric.toContMDiffRiemannianMetric_toNondegenerateMetric
     (g : ContMDiffRiemannianMetric I k E (TangentSpace I : M → Type _))
     (hpos : ∀ (x : M) (v : TangentSpace I x), v ≠ 0 → 0 < g.toNondegenerateMetric x v v) :
-    g.toNondegenerateMetric.toRiemannianMetric hpos = g :=
+    g.toNondegenerateMetric.toContMDiffRiemannianMetric hpos = g :=
   ContMDiffRiemannianMetric.ext fun x v w ↦ by
-    rw [toRiemannianMetric_inner, ContMDiffRiemannianMetric.toNondegenerateMetric_eq_inner]
+    rw [toContMDiffRiemannianMetric_inner, ContMDiffRiemannianMetric.toNondegenerateMetric_eq_inner]
 
 end TauCeti.Manifold.ContMDiffNondegenerateMetric

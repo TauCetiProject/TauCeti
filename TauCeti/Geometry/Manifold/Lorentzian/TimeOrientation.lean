@@ -216,6 +216,16 @@ end ModelSpace
 
 end TimelikeVectorField
 
+/-- **The timelike vectors form an open subset of the tangent bundle**, for a metric of any class
+`C^k`, continuous metrics included. -/
+theorem isOpen_setOf_isTimelike :
+    IsOpen {p : TangentBundle I M | (g p.proj).toBilinForm.IsTimelike p.snd} := by
+  simp only [LinearMap.BilinForm.isTimelike_iff, ContinuousLinearMap.toBilinForm_apply]
+  refine isOpen_lt (continuous_iff_continuousAt.2 fun p ↦ (continuousWithinAt_univ _ _).1 ?_)
+    continuous_const
+  simpa only [val_apply] using g.val.continuousWithinAt_apply_along (F := TotalSpace.proj)
+    continuous_id.continuousWithinAt continuous_id.continuousWithinAt
+
 /-- A *time orientation* of a Lorentzian metric: an equivalence class of timelike vector fields,
 two fields being equivalent when they pair negatively at every point. -/
 def TimeOrientation : Type _ :=
@@ -458,21 +468,18 @@ metric of any class `C^k`, continuous metrics included. -/
 theorem isOpen_setOf_isFutureTimelike (τ : g.TimeOrientation) :
     IsOpen {p : TangentBundle I M | τ.IsFutureTimelike p.snd} := by
   induction τ using TimeOrientation.ind with | h T => ?_
-  -- Pairing the fibre component of a point of `TM` with a continuous field along the projection.
-  have hcont {Z : (p : TangentBundle I M) → TangentSpace I p.proj}
-      (hZ : Continuous fun p ↦ TotalSpace.mk' E (E := TangentSpace I) p.proj (Z p)) :
-      Continuous fun p : TangentBundle I M ↦ g p.proj p.snd (Z p) := by
+  -- Pairing the fibre component of a point of `TM` with the value of `T` at its base point.
+  have hcont : Continuous fun p : TangentBundle I M ↦ g p.proj p.snd (T p.proj) := by
     refine continuous_iff_continuousAt.2 fun p ↦ (continuousWithinAt_univ _ _).1 ?_
     simpa only [val_apply] using g.val.continuousWithinAt_apply_along (F := TotalSpace.proj)
-      continuous_id.continuousWithinAt hZ.continuousWithinAt
+      continuous_id.continuousWithinAt
+      (T.continuous.comp (FiberBundle.continuous_proj E (TangentSpace I))).continuousWithinAt
   have hset : {p : TangentBundle I M | (mk T).IsFutureTimelike p.snd} =
-      {p | g p.proj p.snd p.snd < 0} ∩ {p | g p.proj p.snd (T p.proj) < 0} := by
+      {p | (g p.proj).toBilinForm.IsTimelike p.snd} ∩ {p | g p.proj p.snd (T p.proj) < 0} := by
     ext p
-    simp [LinearMap.BilinForm.isTimelike_iff]
+    simp
   rw [hset]
-  exact (isOpen_lt (hcont continuous_id) continuous_const).inter
-    (isOpen_lt (hcont (T.continuous.comp (FiberBundle.continuous_proj E (TangentSpace I))))
-      continuous_const)
+  exact g.isOpen_setOf_isTimelike.inter (isOpen_lt hcont continuous_const)
 
 end TimeOrientation
 
@@ -529,16 +536,6 @@ theorem TimeOrientation.exists_contMDiff_mk_eq (τ : g.TimeOrientation) :
 end Smooth
 
 /-! ### Time orientations as continuous choices of time cones -/
-
-/-- **The timelike vectors form an open subset of the tangent bundle**, for a metric of any class
-`C^k`, continuous metrics included. -/
-theorem isOpen_setOf_isTimelike :
-    IsOpen {p : TangentBundle I M | (g p.proj).toBilinForm.IsTimelike p.snd} := by
-  simp only [LinearMap.BilinForm.isTimelike_iff, ContinuousLinearMap.toBilinForm_apply]
-  refine isOpen_lt (continuous_iff_continuousAt.2 fun p ↦ (continuousWithinAt_univ _ _).1 ?_)
-    continuous_const
-  simpa only [val_apply] using g.val.continuousWithinAt_apply_along (F := TotalSpace.proj)
-    continuous_id.continuousWithinAt continuous_id.continuousWithinAt
 
 /-- The set of points of an open set where a vector field continuous on this set is timelike is
 open. -/

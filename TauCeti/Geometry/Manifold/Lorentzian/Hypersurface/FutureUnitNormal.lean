@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Lorentzian.Hypersurface.CausalType
+public import TauCeti.Geometry.Manifold.Lorentzian.Immersion.CausalType
 import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
 import TauCeti.Geometry.Manifold.RegularValue.Rank
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
@@ -224,7 +224,7 @@ a metric of class `C^k`, `n ≤ k` and `n + 1 ≤ m`. -/
 theorem contMDiff_futureUnitNormal (hdim : finrank ℝ E' + 1 = finrank ℝ E)
     (hF : g.IsSpacelikeImmersion J F) (hFm : ContMDiff J I m F) (hnk : n ≤ k) (hnm : n + 1 ≤ m) :
     ContMDiff J I.tangent n (fun z ↦ TotalSpace.mk' E (F z) (τ.futureUnitNormal J F z)) :=
-  fun y ↦ τ.contMDiffAt_futureUnitNormal hdim (hFm y) hnk hnm (hF.injective_mfderiv y)
+  fun y ↦ τ.contMDiffAt_futureUnitNormal hdim (hFm y) hnk hnm (hF.mfderiv_injective y)
     (hF.isSpacelikeAt y)
 
 variable (τ) in

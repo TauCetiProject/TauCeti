@@ -43,7 +43,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 Its inner product is the original family coefficient; see `riemannianMetric_inner`. -/
 def riemannianMetric (p : P) :
     ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _) :=
-  (g.metric p).toRiemannianMetric fun x v hv ↦ by
+  (g.metric p).toContMDiffRiemannianMetric fun x v hv ↦ by
     rw [metric_apply]
     exact hpos (p, x) v hv
 
@@ -51,7 +51,8 @@ def riemannianMetric (p : P) :
 @[simp]
 theorem riemannianMetric_inner (p : P) (x : M) (v w : TangentSpace I x) :
     (g.riemannianMetric hpos p).inner x v w = g (p, x) v w := by
-  rw [riemannianMetric, ContMDiffNondegenerateMetric.toRiemannianMetric_inner, metric_apply]
+  rw [riemannianMetric, ContMDiffNondegenerateMetric.toContMDiffRiemannianMetric_inner,
+    metric_apply]
 
 /-- The native Riemannian coefficients retain the family's joint smoothness. -/
 theorem contMDiff_riemannianMetric_inner :

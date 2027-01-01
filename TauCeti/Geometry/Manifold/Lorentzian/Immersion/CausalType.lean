@@ -277,7 +277,7 @@ theorem isNullHypersurface_iff_isNullImmersion :
 namespace IsSpacelikeImmersion
 
 /-- The differential of a spacelike immersion is injective. -/
-theorem injective_mfderiv (hF : g.IsSpacelikeImmersion J F) (y : S) :
+theorem mfderiv_injective (hF : g.IsSpacelikeImmersion J F) (y : S) :
     Injective (mfderiv J I F y) :=
   hF.isImmersion.mfderiv_injective one_ne_zero y
 
@@ -288,10 +288,11 @@ metric of class `C^k`. It has class `C^n` for every `n ≤ k` with `n + 1 ≤ m`
 def inducedRiemannianMetric (hF : g.IsSpacelikeImmersion J F) (hFm : ContMDiff J I m F)
     (hnk : n ≤ k) (hnm : n + 1 ≤ m) :
     ContMDiffRiemannianMetric J n E' (TangentSpace J : S → Type _) :=
-  (g.val.inducedMetric J F hFm hnk hnm fun y ↦
-    (hF.isSpacelikeAt y).nondegenerate_inducedForm (hF.injective_mfderiv y)).toRiemannianMetric
-      fun y v hv ↦ by
-        simpa using (hF.isSpacelikeAt y).inducedForm_pos (hF.injective_mfderiv y) hv
+  ContMDiffNondegenerateMetric.toContMDiffRiemannianMetric
+    (g.val.inducedMetric J F hFm hnk hnm fun y ↦
+      (hF.isSpacelikeAt y).nondegenerate_inducedForm (hF.mfderiv_injective y))
+    fun y v hv ↦ by
+      simpa using (hF.isSpacelikeAt y).inducedForm_pos (hF.mfderiv_injective y) hv
 
 /-- The induced Riemannian metric pairs two tangent vectors as `g` pairs their images. -/
 @[simp]
@@ -307,8 +308,8 @@ theorem toNondegenerateMetric_inducedRiemannianMetric (hF : g.IsSpacelikeImmersi
     (hFm : ContMDiff J I m F) (hnk : n ≤ k) (hnm : n + 1 ≤ m) :
     (hF.inducedRiemannianMetric hFm hnk hnm).toNondegenerateMetric =
       g.val.inducedMetric J F hFm hnk hnm fun y ↦
-        (hF.isSpacelikeAt y).nondegenerate_inducedForm (hF.injective_mfderiv y) :=
-  ContMDiffNondegenerateMetric.toNondegenerateMetric_toRiemannianMetric _ _
+        (hF.isSpacelikeAt y).nondegenerate_inducedForm (hF.mfderiv_injective y) :=
+  ContMDiffNondegenerateMetric.toNondegenerateMetric_toContMDiffRiemannianMetric _ _
 
 end IsSpacelikeImmersion
 
