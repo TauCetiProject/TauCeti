@@ -48,6 +48,8 @@ group, see `TauCeti.MultiplicativeTypeCommHopfAlgCat.cocharacterGaloisRepresenta
   action on characters.
 * `TauCeti.mem_invariants_rationalCocharacterRepresentation_iff`: a rational cocharacter is
   invariant exactly when pairing with it is a `Γ`-invariant function on `X(T)`.
+* `TauCeti.rationalAverage_cocharacterRepresentation_mem_invariants`: if `Γ` is finite, averages of
+  cocharacters over `Γ` are invariant.
 * `TauCeti.dualTensorHom_rationalAverage_cocharacterRepresentation_mk`: if `Γ` is finite, the
   average of a cocharacter `λ` over `Γ` pairs with a character `χ` as the average of the integers
   `⟨λ, γ χ⟩`.
@@ -143,6 +145,15 @@ theorem mem_invariants_rationalCocharacterRepresentation_iff
     Representation.mem_invariants_dual_tprod_iff (dualTensorHom_injective_of_isFractionRing _ _ _)]
   simp only [Representation.trivial_apply, Representation.ofMulDistribMulAction_apply_apply,
     Additive.forall, toMul_ofMul]
+
+/-- If `Γ` is finite, the averages of cocharacters over `Γ` are Galois-invariant rational
+cocharacters. -/
+theorem rationalAverage_cocharacterRepresentation_mem_invariants [Finite (L ≃ₐ[k] L)]
+    (c : (cocharacterRepresentation k L H).Coinvariants) :
+    (cocharacterRepresentation k L H).rationalAverage c ∈
+      (rationalCocharacterRepresentation k L H).invariants := by
+  rw [rationalCocharacterRepresentation_def]
+  exact rationalAverage_mem_invariants _ c
 
 /-- **The pairing of a Galois average with characters.** If `Γ` is finite, the average of a
 cocharacter `λ` over `Γ` pairs with a character `χ` as the average of the integers `⟨λ, γ χ⟩`. -/
