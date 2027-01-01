@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Prod
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stable.BlockSum
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary.Permutation
 
 /-!
 # Calculations in algebraic `K₁`
@@ -68,6 +69,8 @@ product of the classes of the matrices `(u, 1)` and `(1, v)`.
   elementary for an identity block of some size.
 * `TauCeti.AlgebraicK1.mkOfFintype_diagGL`, `TauCeti.AlgebraicK1.mkOfFintype_scalar`: the class of
   an invertible diagonal matrix is the sum of the classes of its diagonal entries.
+* `TauCeti.AlgebraicK1.mkOfFintype_permutationGL`: the class of a permutation matrix is the class
+  of the sign of the permutation.
 * `TauCeti.AlgebraicK1.mkOfFintype_eq_mkOfFintype_of_coe_eq_one_add_mul`: `[1 + ab] = [1 + ba]` for
   rectangular matrices `a` and `b`; `TauCeti.AlgebraicK1.ofUnits_eq_ofUnits_of_coe_eq_one_add_mul`
   is the case of ring elements.
@@ -330,6 +333,33 @@ one element it is the class `TauCeti.AlgebraicK1.ofUnits A a` of the unit `a`. -
 theorem mkOfFintype_scalar (a : Aˣ) :
     mkOfFintype A ι (GeneralLinearGroup.scalar ι a) = ofUnits A a ^ Fintype.card ι := by
   rw [← diagGL_const, mkOfFintype_diagGL, Finset.prod_const, Finset.card_univ]
+
+/-! ## Permutation matrices -/
+
+/-- The class in `K₁(A)` of the permutation matrix of a transposition is the class of `-1`. -/
+theorem mkOfFintype_permutationGL_swap {i j : ι} (hij : i ≠ j) :
+    mkOfFintype A ι (permutationGL (Equiv.swap i j)) = ofUnits A (-1) := by
+  -- The signed Weyl word `diag(1, …, -1, …, 1) · P(i j)` is elementary.
+  have h := elementarySubgroup_le_ker_mkOfFintype (A := A)
+    (transvectionWeylElement_mem_elementarySubgroup hij)
+  rw [MonoidHom.mem_ker, transvectionWeylElement_eq_diagGL_mul_permutationGL, map_mul,
+    mkOfFintype_diagGL] at h
+  have hp : ∏ k, ofUnits A ((Pi.mulSingle j (-1) : ι → Aˣ) k) = ofUnits A (-1) := by
+    simp [Pi.mulSingle_apply, apply_ite]
+  rw [hp] at h
+  rw [eq_inv_of_mul_eq_one_right h, ← map_inv, inv_neg_one]
+
+/-- **The class of a permutation matrix is the class of the sign**: in `K₁(A)`, the permutation
+matrix of `σ` has the class of the unit `sign σ = ±1` of `A`. -/
+theorem mkOfFintype_permutationGL (σ : Equiv.Perm ι) :
+    mkOfFintype A ι (permutationGL σ) =
+      ofUnits A (Units.map (Int.castRingHom A : ℤ →* A) (Equiv.Perm.sign σ)) := by
+  suffices h : (mkOfFintype A ι).comp permutationGL =
+      ((ofUnits A).comp (Units.map (Int.castRingHom A : ℤ →* A))).comp Equiv.Perm.sign from
+    DFunLike.congr_fun h σ
+  refine MonoidHom.eq_of_eqOn_denseM Equiv.Perm.mclosure_isSwap ?_
+  rintro _ ⟨i, j, hij, rfl⟩
+  simp [Equiv.Perm.sign_swap hij, mkOfFintype_permutationGL_swap hij]
 
 /-! ## The classes of `1 + ab` and `1 + ba` -/
 

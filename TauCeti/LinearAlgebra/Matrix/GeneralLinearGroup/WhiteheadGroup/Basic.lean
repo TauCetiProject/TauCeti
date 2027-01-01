@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.MonoidAlgebra.Units
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stable
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ReducedK1
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.AlgebraicK1
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.DeterminantK1
 
@@ -22,7 +23,9 @@ is the quotient of the algebraic `K₁` of `ℤ[G]` by the classes of these triv
 It is the group in which the torsion of a homotopy equivalence of finite CW complexes with
 fundamental group `G`, and that of an h-cobordism, take their values: a based free `ℤ[G]`-module
 coming from the cells of a universal cover has a basis which is only defined up to trivial units.
-Like `TauCeti.AlgebraicK1`, it is written multiplicatively.
+Like `TauCeti.AlgebraicK1`, it is written multiplicatively. Since `-1` is a trivial unit, the
+projection from `K₁(ℤ[G])` factors through the reduced `K₁` group `K₁(ℤ[G]) / ⟨[-1]⟩`, in which
+the torsion of a based chain complex takes its values.
 
 A group homomorphism `φ : G →* H` sends trivial units to trivial units, so `Wh` is a functor.
 Homomorphisms which are conjugate in `H` induce the same map, so that inner automorphisms act
@@ -35,6 +38,8 @@ point. The Whitehead group of the trivial group is trivial, because `K₁(ℤ) =
 * `TauCeti.WhiteheadGroup`: the Whitehead group `Wh(G)`.
 * `TauCeti.WhiteheadGroup.mk`: the projection `K₁(ℤ[G]) →* Wh(G)`.
 * `TauCeti.WhiteheadGroup.lift`: the universal property of `Wh(G)`.
+* `TauCeti.WhiteheadGroup.ofReducedK1`: the projection from the reduced `K₁` of `ℤ[G]` to
+  `Wh(G)`.
 * `TauCeti.WhiteheadGroup.map`, `TauCeti.WhiteheadGroup.mapEquiv`: functoriality.
 
 ## Main results
@@ -156,6 +161,30 @@ theorem lift_mk {A : Type*} [Monoid A] (f : AlgebraicK1 (MonoidAlgebra ℤ G) �
     (x : AlgebraicK1 (MonoidAlgebra ℤ G)) : lift f hf (mk G x) = f x :=
   (rfl)
 
+/-- The class of `-1` is trivial in the Whitehead group. -/
+@[simp]
+theorem mk_ofUnits_neg_one : mk G (AlgebraicK1.ofUnits (MonoidAlgebra ℤ G) (-1)) = 1 := by
+  have h : MonoidAlgebra.unitsSingle ((-1 : ℤˣ), (1 : Gˣ)) = -1 :=
+    Units.ext (by simp [MonoidAlgebra.coe_unitsSingle, MonoidAlgebra.one_def])
+  rw [← h, mk_ofUnits_unitsSingle]
+
+variable (G) in
+/-- The projection to `Wh(G)` from the reduced `K₁` of the integral group ring: the projection
+from `K₁(ℤ[G])` kills the class of `-1`. -/
+def ofReducedK1 : ReducedK1 (MonoidAlgebra ℤ G) →* WhiteheadGroup G :=
+  ReducedK1.lift (mk G) mk_ofUnits_neg_one
+
+/-- The projection from the reduced `K₁` sends the class of `x ∈ K₁(ℤ[G])` to its class. -/
+@[simp]
+theorem ofReducedK1_mk (x : AlgebraicK1 (MonoidAlgebra ℤ G)) :
+    ofReducedK1 G (ReducedK1.mk (MonoidAlgebra ℤ G) x) = mk G x :=
+  ReducedK1.lift_mk ..
+
+/-- Every element of the Whitehead group is the class of an element of the reduced `K₁`. -/
+theorem ofReducedK1_surjective : Function.Surjective (ofReducedK1 G) := fun y ↦ by
+  obtain ⟨x, rfl⟩ := mk_surjective y
+  exact ⟨ReducedK1.mk _ x, ofReducedK1_mk x⟩
+
 /-! ### Functoriality -/
 
 /-- The homomorphism of Whitehead groups induced by a group homomorphism `φ : G →* H`, through the
@@ -170,6 +199,15 @@ def map (φ : G →* H) : WhiteheadGroup G →* WhiteheadGroup H :=
 theorem map_mk (φ : G →* H) (x : AlgebraicK1 (MonoidAlgebra ℤ G)) :
     map φ (mk G x) = mk H (AlgebraicK1.map (MonoidAlgebra.mapDomainRingHom ℤ φ) x) :=
   lift_mk ..
+
+/-- The projection from the reduced `K₁` is natural: it commutes with the homomorphisms induced
+by `φ : G →* H` on the reduced `K₁` of the integral group rings and on the Whitehead groups. -/
+@[simp]
+theorem map_ofReducedK1 (φ : G →* H) (x : ReducedK1 (MonoidAlgebra ℤ G)) :
+    map φ (ofReducedK1 G x) =
+      ofReducedK1 H (ReducedK1.map (MonoidAlgebra.mapDomainRingHom ℤ φ) x) := by
+  obtain ⟨x, rfl⟩ := ReducedK1.mk_surjective x
+  simp
 
 variable (G) in
 /-- The identity homomorphism induces the identity of the Whitehead group. -/
