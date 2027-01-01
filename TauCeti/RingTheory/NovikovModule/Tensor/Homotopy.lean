@@ -79,72 +79,6 @@ variable {R S₁ S₂ S₃ S₀ : Type*} [CommRing R]
   (hδ₀fin : ∀ p, δ₀ p ∈ NovikovModule R F₀)
   {d₁ : S₁ → ℤ} {d₂ : S₂ → ℤ}
 
-section TripleDifferential
-
-variable [DecidableEq S₁] [DecidableEq S₂] [DecidableEq S₃]
-
-variable (d₁ d₂ δ₁ δ₂ δ₃) in
-/-- The kernel of the differential `(δ₁ ⊗ 1 + (-1)^(d₁) ⊗ δ₂) ⊗ 1 + (-1)^(d₁ + d₂) ⊗ δ₃` of the
-triple tensor product. -/
-private abbrev tripleDifferential : (S₁ × S₂) × S₃ → (S₁ × S₂) × S₃ → R :=
-  tensorDifferential (fun q : S₁ × S₂ ↦ d₁ q.1 + d₂ q.2) (tensorDifferential d₁ δ₁ δ₂) δ₃
-
-include hδ₁ hδ₂ hδ₃ in
-private theorem potential_le_of_tripleDifferential_ne_zero (p q : (S₁ × S₂) × S₃)
-    (h : tripleDifferential δ₁ δ₂ δ₃ d₁ d₂ p q ≠ 0) :
-    F₁ q.1.1 + F₂ q.1.2 + F₃ q.2 ≤ F₁ p.1.1 + F₂ p.1.2 + F₃ p.2 + max (max C₁ C₂) C₃ :=
-  potential_le_of_tensorDifferential_ne_zero (F₁ := fun q : S₁ × S₂ ↦ F₁ q.1 + F₂ q.2)
-    (fun _ _ h ↦ potential_le_of_tensorDifferential_ne_zero hδ₁ hδ₂ h) hδ₃ h
-
-include hδ₁fin hδ₂fin hδ₃fin in
-private theorem tripleDifferential_mem (p : (S₁ × S₂) × S₃) :
-    tripleDifferential δ₁ δ₂ δ₃ d₁ d₂ p ∈
-      NovikovModule R fun q : (S₁ × S₂) × S₃ ↦ F₁ q.1.1 + F₂ q.1.2 + F₃ q.2 :=
-  tensorDifferential_mem (F₁ := fun q : S₁ × S₂ ↦ F₁ q.1 + F₂ q.2)
-    (tensorDifferential_mem hδ₁fin hδ₂fin) hδ₃fin p
-
-include hk hδ₁fin hδ₂fin hδ₃fin in
-/-- The composite of the differential of the triple tensor product with a supported kernel. -/
-private theorem kernelComp_tripleDifferential (p₁ : S₁) (p₂ : S₂) (p₃ : S₃) (p₀ : S₀) :
-    kernelComp (tripleDifferential δ₁ δ₂ δ₃ d₁ d₂) k ((p₁, p₂), p₃) p₀ =
-      kernelComp δ₁ (fun p ↦ k ((p, p₂), p₃)) p₁ p₀ +
-        negOnePowCast R (d₁ p₁) * kernelComp δ₂ (fun p ↦ k ((p₁, p), p₃)) p₂ p₀ +
-        negOnePowCast R (d₁ p₁ + d₂ p₂) * kernelComp δ₃ (fun p ↦ k ((p₁, p₂), p)) p₃ p₀ := by
-  rw [kernelComp_tensorDifferential k (p₁, p₂) p₃ p₀
-      (finite_support_mul (T := F₀ p₀ - F₃ p₃ - D) (fun p hp ↦ by linarith [hk _ _ hp])
-        ⟨_, tensorDifferential_mem (d₁ := d₁) hδ₁fin hδ₂fin (p₁, p₂)⟩)
-      (finite_support_mul (T := F₀ p₀ - F₁ p₁ - F₂ p₂ - D)
-        (fun p hp ↦ by linarith [hk _ _ hp]) ⟨_, hδ₃fin p₃⟩),
-    kernelComp_tensorDifferential (fun q ↦ k (q, p₃)) p₁ p₂ p₀
-      (finite_support_mul (T := F₀ p₀ - F₂ p₂ - F₃ p₃ - D)
-        (fun p hp ↦ by linarith [hk _ _ hp]) ⟨_, hδ₁fin p₁⟩)
-      (finite_support_mul (T := F₀ p₀ - F₁ p₁ - F₃ p₃ - D)
-        (fun p hp ↦ by linarith [hk _ _ hp]) ⟨_, hδ₂fin p₂⟩)]
-  simp only [negOnePowCast_eq_intCast]
-
-/-- The differential of the triple tensor product on `(a ⊗ b) ⊗ c`, followed by a kernel map. -/
-private theorem kernelMap_kernelMap_tripleDifferential {C : ℝ}
-    (hD : ∀ p q, tripleDifferential δ₁ δ₂ δ₃ d₁ d₂ p q ≠ 0 →
-      F₁ q.1.1 + F₂ q.1.2 + F₃ q.2 ≤ F₁ p.1.1 + F₂ p.1.2 + F₃ p.2 + C)
-    (hDfin : ∀ p, tripleDifferential δ₁ δ₂ δ₃ d₁ d₂ p ∈
-      NovikovModule R fun q : (S₁ × S₂) × S₃ ↦ F₁ q.1.1 + F₂ q.1.2 + F₃ q.2)
-    {i j : ℤ} {a : NovikovModule R F₁} (ha : a ∈ gradeBy R F₁ d₁ i)
-    {b : NovikovModule R F₂} (hb : b ∈ gradeBy R F₂ d₂ j) (c : NovikovModule R F₃) :
-    kernelMap hk hkfin (kernelMap hD hDfin (tensor (tensor a b) c)) =
-      kernelMap hk hkfin (tensor (tensor (kernelMap hδ₁ hδ₁fin a) b) c) +
-        negOnePowCast R i • kernelMap hk hkfin (tensor (tensor a (kernelMap hδ₂ hδ₂fin b)) c) +
-        negOnePowCast R (i + j) •
-          kernelMap hk hkfin (tensor (tensor a b) (kernelMap hδ₃ hδ₃fin c)) := by
-  have hD₁₂ (p q : S₁ × S₂) (h : tensorDifferential d₁ δ₁ δ₂ p q ≠ 0) :=
-    potential_le_of_tensorDifferential_ne_zero hδ₁ hδ₂ h
-  have hD₁₂fin := tensorDifferential_mem (d₁ := d₁) hδ₁fin hδ₂fin
-  rw [kernelMap_tensorDifferential_tensor hD₁₂ hD₁₂fin hδ₃ hδ₃fin hD hDfin
-      (tensor_mem_gradeBy ha hb),
-    kernelMap_tensorDifferential_tensor hδ₁ hδ₁fin hδ₂ hδ₂fin hD₁₂ hD₁₂fin ha]
-  simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, negOnePowCast_eq_intCast]
-
-end TripleDifferential
-
 /-- **The homotopy equation between two operations with three inputs.** Suppose that the kernels
 `m`, `m'` and `k` out of the triple product of the generators and the kernels `δ₁`, `δ₂`, `δ₃`, `δ₀`
 satisfy the identity
@@ -168,13 +102,19 @@ theorem kernelMap_tensor_tensor_sub_kernelMap_tensor_tensor_eq_add
           negOnePowCast R (i + j) •
             kernelMap hk hkfin (tensor (tensor a b) (kernelMap hδ₃ hδ₃fin c))) := by
   classical
-  have hD := potential_le_of_tripleDifferential_ne_zero (d₁ := d₁) (d₂ := d₂) hδ₁ hδ₂ hδ₃
-  have hDfin := tripleDifferential_mem (d₁ := d₁) (d₂ := d₂) hδ₁fin hδ₂fin hδ₃fin
-  rw [← kernelMap_kernelMap_tripleDifferential hk hkfin hδ₁ hδ₁fin hδ₂ hδ₂fin hδ₃ hδ₃fin hD hDfin
-    ha hb c]
+  have hD (p q : (S₁ × S₂) × S₃) (h : tensorDifferential (fun q : S₁ × S₂ ↦ d₁ q.1 + d₂ q.2)
+      (tensorDifferential d₁ δ₁ δ₂) δ₃ p q ≠ 0) :=
+    potential_le_of_tensorDifferential_tensorDifferential_ne_zero hδ₁ hδ₂ hδ₃ h
+  have hDfin := tensorDifferential_tensorDifferential_mem (d₁ := d₁) (d₂ := d₂) hδ₁fin hδ₂fin hδ₃fin
+  have hdiff := congrArg (kernelMap hk hkfin) <|
+    kernelMap_tensorDifferential_tensorDifferential_tensor hδ₁ hδ₁fin hδ₂ hδ₂fin hδ₃ hδ₃fin hD hDfin
+      ha hb c
+  simp only [map_add, map_smul, ← negOnePowCast_eq_intCast] at hdiff
+  rw [← hdiff]
   refine kernelMap_sub_kernelMap hm hmfin hm' hmfin' hk hkfin hD hDfin hδ₀ hδ₀fin
     (fun ⟨⟨p₁, p₂⟩, p₃⟩ p₀ ↦ ?_) _
-  rw [h, kernelComp_tripleDifferential hk hδ₁fin hδ₂fin hδ₃fin]
+  rw [h, kernelComp_tensorDifferential_tensorDifferential hδ₁fin hδ₂fin hδ₃fin hk]
+  simp only [negOnePowCast_eq_intCast]
 
 /-- **The homotopy equation between two operations with three inputs is an identity between
 kernels.** The equation of
@@ -200,19 +140,25 @@ theorem forall_kernelMap_tensor_tensor_sub_kernelMap_tensor_tensor_eq_add_iff :
   refine ⟨fun h p₁ p₂ p₃ p₀ ↦ ?_, fun h _ _ _ ha _ hb c ↦
     kernelMap_tensor_tensor_sub_kernelMap_tensor_tensor_eq_add hm hmfin hm' hmfin' hk hkfin hδ₁
       hδ₁fin hδ₂ hδ₂fin hδ₃ hδ₃fin hδ₀ hδ₀fin h ha hb c⟩
-  have hD := potential_le_of_tripleDifferential_ne_zero (d₁ := d₁) (d₂ := d₂) hδ₁ hδ₂ hδ₃
-  have hDfin := tripleDifferential_mem (d₁ := d₁) (d₂ := d₂) hδ₁fin hδ₂fin hδ₃fin
+  have hD (p q : (S₁ × S₂) × S₃) (h : tensorDifferential (fun q : S₁ × S₂ ↦ d₁ q.1 + d₂ q.2)
+      (tensorDifferential d₁ δ₁ δ₂) δ₃ p q ≠ 0) :=
+    potential_le_of_tensorDifferential_tensorDifferential_ne_zero hδ₁ hδ₂ hδ₃ h
+  have hDfin := tensorDifferential_tensorDifferential_mem (d₁ := d₁) (d₂ := d₂) hδ₁fin hδ₂fin hδ₃fin
   have h₁ := h (d₁ p₁) (d₂ p₂) (single p₁ 1) (single_mem_gradeBy d₁ p₁ 1) (single p₂ 1)
     (single_mem_gradeBy d₂ p₂ 1) (single p₃ 1)
-  rw [← kernelMap_kernelMap_tripleDifferential hk hkfin hδ₁ hδ₁fin hδ₂ hδ₂fin hδ₃ hδ₃fin hD hDfin
-    (single_mem_gradeBy d₁ p₁ 1) (single_mem_gradeBy d₂ p₂ 1), tensor_single, tensor_single] at h₁
+  have hdiff := congrArg (kernelMap hk hkfin) <|
+    kernelMap_tensorDifferential_tensorDifferential_tensor hδ₁ hδ₁fin hδ₂ hδ₂fin hδ₃ hδ₃fin hD hDfin
+      (single_mem_gradeBy d₁ p₁ 1) (single_mem_gradeBy d₂ p₂ 1) (single p₃ 1)
+  simp only [map_add, map_smul, ← negOnePowCast_eq_intCast] at hdiff
+  rw [← hdiff, tensor_single, tensor_single] at h₁
   have h₂ := congrFun (congrArg Subtype.val h₁) p₀
   -- Evaluate the two composites as sums over the intermediate generators.
   simp only [Submodule.coe_sub, Submodule.coe_add, Pi.sub_apply, Pi.add_apply, mul_one,
     kernelMap_apply_val hδ₀, kernelMap_apply_val hk hkfin (kernelMap hD hDfin _),
     kernelMap_single_apply_val, one_mul] at h₂
-  rw [h₂, ← kernelComp_tripleDifferential hk hδ₁fin hδ₂fin hδ₃fin, kernelComp_apply,
-    kernelComp_apply]
+  simp only [negOnePowCast_eq_intCast]
+  rw [h₂, ← kernelComp_tensorDifferential_tensorDifferential hδ₁fin hδ₂fin hδ₃fin hk,
+    kernelComp_apply, kernelComp_apply]
 
 end NovikovModule
 

@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Associativity.Moduli
 public import TauCeti.RingTheory.NovikovModule.Tensor.Topology
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Geometry.Symplectic.ExistsCompatible
-import TauCeti.Geometry.Symplectic.Floer.Cap.NovikovModule
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Associativity.ModuliSpace.Count.Support
 
 /-!
@@ -53,6 +52,11 @@ The coefficients are numbers of pairs when these are finite in number. A coeffic
 are infinitely many pairs is `0` by convention, and then the operator has no geometric meaning. The
 construction itself does not need the finiteness. The chain homotopy equation is not proved here.
 
+The construction is adapted from that of the pair-of-pants product in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Count.Product`. In particular the proof
+that finitely many outputs above every action level have a rigid pair follows that of
+`TauCeti.SmoothTwoForm.finite_setOf_nonempty_rigidCappedPairOfPantsSpace_and_le_hamiltonianAction`.
+
 ## Main definitions
 
 In the namespace `TauCeti.SmoothTwoForm`:
@@ -68,6 +72,9 @@ In the namespace `TauCeti.SmoothTwoForm`:
 
 * `associativityKernel_def`, `associativityKernel_eq_ncard`: the coefficients as counts of rigid
   pairs and as numbers of elements of `rigidCappedAssociativitySpace`.
+* `mem_rigidCappedAssociativitySpace`: the elements of the rigid spaces, and
+  `rigidCappedAssociativitySpace_vadd`, `rigidCappedAssociativitySpace_vadd_out`: their recapping
+  laws.
 * `finite_setOf_nonempty_rigidCappedAssociativitySpace_and_le_hamiltonianAction`: only finitely many
   capped outputs of action at least a given level have a rigid pair.
 * `associativityKernel_vadd`: the recapping law of the coefficients, and
@@ -78,7 +85,8 @@ In the namespace `TauCeti.SmoothTwoForm`:
 * `associativityOperator_apply_val`: the coefficients of the image of a chain, and
   `associativityOperator_tensor_apply_val` those of `h(a ⊗ b ⊗ c)`.
 * `associativityOperator_mem_potentialFiltration`: the shift of the action filtration.
-* `associativityOperator_tensor_mem_gradeBy`: the operator has degree `-d`.
+* `associativityOperator_mem_gradeBy`: the operator has degree `-d`, and
+  `associativityOperator_tensor_mem_gradeBy` its case for `h(a ⊗ b ⊗ c)`.
 * `continuous_associativityOperator`: continuity.
 
 ## References
@@ -212,13 +220,23 @@ parameters of dimension `d`: the pairs `(τ, u)` of a parameter `τ ∈ Q` and a
 `S_τ` of index `-d` with the orbits of the capped orbits `p i` at the inputs and of `p'` at the
 output, for which the cap of `p'` is glued from those of the `p i` along `u`, so that the class of
 `u` relative to the four caps is zero. -/
-abbrev rigidCappedAssociativitySpace
+def rigidCappedAssociativitySpace
     (p : ∀ i, CappedOrbit a ch fun t ↦ σ.hamiltonianVectorField (H i t))
     (p' : CappedOrbit a ch fun t ↦ σ.hamiltonianVectorField (Hout t)) :
     Set (Σ τ : ℝ,
       C(movingEndsDomain (associativityCenter (Real.exp (-(2 * Real.pi * L)) / 4) τ), M)) :=
   rigidAssociativitySpace hL hσ hc hHs hHouts d Q K J (x := fun i ↦ (p i).1) (fun i ↦ (p i).2)
     p'.2 0
+
+/-- The defining equation of `TauCeti.SmoothTwoForm.rigidCappedAssociativitySpace`: the rigid pairs
+of class `0` relative to the caps of the `p i` and of `p'`. -/
+theorem rigidCappedAssociativitySpace_def
+    (p : ∀ i, CappedOrbit a ch fun t ↦ σ.hamiltonianVectorField (H i t))
+    (p' : CappedOrbit a ch fun t ↦ σ.hamiltonianVectorField (Hout t)) :
+    rigidCappedAssociativitySpace hL hσ hc hHs hHouts d Q K J p p' =
+      rigidAssociativitySpace hL hσ hc hHs hHouts d Q K J (x := fun i ↦ (p i).1)
+        (fun i ↦ (p i).2) p'.2 0 :=
+  (rfl)
 
 /-- **The coefficients of the associativity operator.** The coefficient of the capped orbit `p'` of
 `Hout` at the capped orbits `q = ((p₀, p₁), p₂)` of `H₀`, `H₁` and `H₂` is the number modulo two of
@@ -257,7 +275,7 @@ theorem associativityKernel_eq_ncard
     associativityKernel hL hσ hc hHs hHouts d Q K J q p' =
       (rigidCappedAssociativitySpace hL hσ hc hHs hHouts d Q K J (associativityInputs q)
         p').ncard := by
-  rw [associativityKernel_def, associativityCount_def]
+  rw [associativityKernel_def, associativityCount_def, rigidCappedAssociativitySpace_def]
 
 /-- The coefficients of the associativity operator at orbits `x i` and `y` with cap classes `κ i`
 and `κ'` are the counts of `TauCeti.SmoothTwoForm.associativityCount` in the class `0`, modulo
@@ -281,6 +299,25 @@ theorem associativityKernel_mk
 
 variable {hL hσ hc hHs hHouts d Q K J}
 
+/-- A pair `(τ, f)` of a parameter and a map `S_τ → M` is a rigid pair with the capped orbits `p i`
+at the inputs and `p'` at the output exactly when `τ ∈ Q` and `f` is the restriction of a Floer
+solution `u` on `S_τ` with these orbits, of index `-d` and of class `0` relative to their caps. -/
+@[simp]
+theorem mem_rigidCappedAssociativitySpace
+    {p : ∀ i, CappedOrbit a ch fun t ↦ σ.hamiltonianVectorField (H i t)}
+    {p' : CappedOrbit a ch fun t ↦ σ.hamiltonianVectorField (Hout t)}
+    {f : Σ τ : ℝ,
+      C(movingEndsDomain (associativityCenter (Real.exp (-(2 * Real.pi * L)) / 4) τ), M)} :
+    f ∈ rigidCappedAssociativitySpace hL hσ hc hHs hHouts d Q K J p p' ↔
+      f.1 ∈ Q ∧ ∃ (u : ℝ × ℝ → M)
+        (hu : IsFloerPuncturedSphere σ
+          (associativityCenter (Real.exp (-(2 * Real.pi * L)) / 4) f.1)
+          (associativityScale (Real.exp (-(2 * Real.pi * L)) / 4) f.1) (K f.1) (J f.1)
+          (fun i ↦ (p i).1.val) p'.1.val u),
+        hu.associativityIndex hL hσ hc hHs hHouts (fun i ↦ (p i).2) p'.2 = -d ∧
+          hu.associativityClass hL (fun i ↦ (p i).2) p'.2 = 0 ∧ ∀ z, f.2 z = u z := by
+  rw [rigidCappedAssociativitySpace_def, mem_rigidAssociativitySpace]
+
 /-- If a coefficient of the associativity operator is nonzero, there is a rigid pair with the four
 capped orbits. -/
 theorem nonempty_rigidCappedAssociativitySpace_of_associativityKernel_ne_zero
@@ -302,6 +339,7 @@ theorem hamiltonianGrading_eq_of_nonempty_rigidCappedAssociativitySpace
     (h : (rigidCappedAssociativitySpace hL hσ hc hHs hHouts d Q K J p p').Nonempty) :
     CappedOrbit.hamiltonianGrading hσ hc hHouts p' =
       ∑ i, CappedOrbit.hamiltonianGrading hσ hc (hHs i) (p i) - Module.finrank ℝ E + d := by
+  rw [rigidCappedAssociativitySpace_def] at h
   simpa using hamiltonianGrading_eq_of_nonempty_rigidAssociativitySpace h
 
 /-- **The degree of the coefficients.** If the coefficient of `p'` at `((p₀, p₁), p₂)` is nonzero,
@@ -324,6 +362,32 @@ section Recapping
 variable [PathConnectedSpace M]
 
 variable (hL hσ hc hHs hHouts d Q K J)
+
+/-- **The recapping law of the rigid spaces.** Recapping the inputs by classes `B i`, and the output
+by their sum, does not change the rigid pairs. -/
+@[simp]
+theorem rigidCappedAssociativitySpace_vadd (B : Fin 3 → SphericalPeriodGroup a ch)
+    {x : ∀ i, contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H i t)) 1}
+    {y : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (Hout t)) 1}
+    (κ : ∀ i, OrbitCapClass a ch (x i)) (κ' : OrbitCapClass a ch y) :
+    rigidCappedAssociativitySpace hL hσ hc hHs hHouts d Q K J (fun i ↦ ⟨x i, B i +ᵥ κ i⟩)
+        ⟨y, (∑ i, B i) +ᵥ κ'⟩ =
+      rigidCappedAssociativitySpace hL hσ hc hHs hHouts d Q K J (fun i ↦ ⟨x i, κ i⟩) ⟨y, κ'⟩ := by
+  rw [rigidCappedAssociativitySpace_def, rigidCappedAssociativitySpace_def,
+    rigidAssociativitySpace_vadd, zero_add, sub_self]
+
+/-- **The rigid spaces at a recapped output.** The rigid pairs with the capped orbits `p i` whose
+output is recapped by `B` are those of class `-B` relative to the original caps. -/
+theorem rigidCappedAssociativitySpace_vadd_out
+    (p : ∀ i, CappedOrbit a ch fun t ↦ σ.hamiltonianVectorField (H i t))
+    {y : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (Hout t)) 1}
+    (κ' : OrbitCapClass a ch y) (B : SphericalPeriodGroup a ch) :
+    rigidCappedAssociativitySpace hL hσ hc hHs hHouts d Q K J p ⟨y, B +ᵥ κ'⟩ =
+      rigidAssociativitySpace hL hσ hc hHs hHouts d Q K J (x := fun i ↦ (p i).1)
+        (fun i ↦ (p i).2) κ' (-B) := by
+  have h := rigidAssociativitySpace_vadd hL hσ hc hHs hHouts d Q K J (fun i ↦ (p i).2) κ' 0 0 B
+  rw [rigidCappedAssociativitySpace_def]
+  simpa using h
 
 /-- **The recapping law of the coefficients.** Recapping the inputs by classes `B i`, and the output
 by their sum, does not change the coefficients of the associativity operator. -/
@@ -473,7 +537,7 @@ theorem hamiltonianAction_le_of_nonempty_rigidCappedAssociativitySpace
     CappedOrbit.hamiltonianAction hσ ha hHouts p' ≤
       ∑ i, CappedOrbit.hamiltonianAction hσ ha (hHs i) (p i) + C := by
   obtain ⟨f, hf⟩ := h
-  obtain ⟨hτQ, u, hu, -, huA, -⟩ := mem_rigidAssociativitySpace.1 hf
+  obtain ⟨hτQ, u, hu, -, huA, -⟩ := mem_rigidCappedAssociativitySpace.1 hf
   have hτ := hQ hτQ
   have := hu.hamiltonianAction_le_sum_add_area_associativityClass_add hL hσ ha (hK _ hτ)
     (hKin _ hτ) (hKout _ hτ) hH hHs hHout hHouts (hJ _ hτ) (hJt _ hτ) (hJin _ hτ) (hJout _ hτ)
@@ -640,9 +704,8 @@ theorem finite_setOf_nonempty_rigidCappedAssociativitySpace_and_le_hamiltonianAc
   refine ((finite_setOf_associativityClass_eq_and_area_lt hL hP hK hKin hKout hH hHs hHout hHouts hJ
     hJin hJout hnd hndout hσ hJt ha (fun i ↦ (p i).2) (k y) C).image Neg.neg).subset
       fun B ⟨⟨f, hf⟩, hC⟩ ↦ ⟨-B, ⟨?_, ?_⟩, neg_neg B⟩
-  · have h := rigidAssociativitySpace_vadd hL hσ hc hHs hHouts d Q K J (fun i ↦ (p i).2) (k y) 0 0 B
-    simp only [Pi.zero_apply, zero_vadd, Finset.sum_const_zero, add_zero, zero_sub] at h
-    obtain ⟨hτ, u, hu, -, huB, -⟩ := mem_rigidAssociativitySpace.1 (h.subset hf)
+  · rw [rigidCappedAssociativitySpace_vadd_out] at hf
+    obtain ⟨hτ, u, hu, -, huB, -⟩ := mem_rigidAssociativitySpace.1 hf
     exact ⟨f.1, hQ hτ, u, hu, huB⟩
   · simpa using hC
 
@@ -787,8 +850,36 @@ theorem associativityOperator_mem_potentialFiltration {C : ℝ}
   exact kernelMap_mem_potentialFiltration _ _ hf
 
 /-- **The associativity operator has degree `-d`.** Let the capped orbits be graded by the cochain
-degree `n - μ`, where `2n` is the dimension of the manifold. For chains `a`, `b` and `c` of degrees
-`i`, `j` and `l`, the chain `h(a ⊗ b ⊗ c)` has degree `i + j + l - d`. -/
+degree `n - μ`, where `2n` is the dimension of the manifold, and the triples of capped orbits by the
+sum of the three degrees. The operator sends chains of degree `k` to chains of degree `k - d`. -/
+theorem associativityOperator_mem_gradeBy {k : ℤ}
+    {f : NovikovModule (ZMod 2)
+      (fun q : (CappedOrbit a ch (fun t ↦ σ.hamiltonianVectorField (H 0 t)) ×
+      CappedOrbit a ch (fun t ↦ σ.hamiltonianVectorField (H 1 t))) ×
+      CappedOrbit a ch (fun t ↦ σ.hamiltonianVectorField (H 2 t)) ↦
+        CappedOrbit.hamiltonianAction hσ ha (hHs 0) q.1.1 +
+          CappedOrbit.hamiltonianAction hσ ha (hHs 1) q.1.2 +
+          CappedOrbit.hamiltonianAction hσ ha (hHs 2) q.2)}
+    (hf : f ∈ gradeBy (ZMod 2) _
+      (fun q ↦ (Module.finrank ℝ E / 2 : ℕ) - CappedOrbit.hamiltonianGrading hσ hc (hHs 0) q.1.1 +
+        ((Module.finrank ℝ E / 2 : ℕ) - CappedOrbit.hamiltonianGrading hσ hc (hHs 1) q.1.2) +
+        ((Module.finrank ℝ E / 2 : ℕ) - CappedOrbit.hamiltonianGrading hσ hc (hHs 2) q.2)) k) :
+    associativityOperator hL hσ ha hc hHs hHouts d hP hQ hK hKin hKout hH hHout hJ hJt hJin hJout
+        hnd hndout f ∈
+      gradeBy (ZMod 2) (CappedOrbit.hamiltonianAction (c := ch) hσ ha hHouts)
+        (fun p ↦ (Module.finrank ℝ E / 2 : ℕ) - CappedOrbit.hamiltonianGrading hσ hc hHouts p)
+        (k - d) := by
+  rw [associativityOperator, sub_eq_add_neg]
+  refine kernelMap_mem_gradeBy _ _ (fun q p' h ↦ ?_) hf
+  have hn : 2 * (Module.finrank ℝ E / 2) = Module.finrank ℝ E :=
+    Nat.two_mul_div_two_of_even
+      (hσ.isNondegenerate.symplecticFormAt (p'.1.val 0)).even_finrank
+  rw [hamiltonianGrading_eq_of_associativityKernel_ne_zero h]
+  lia
+
+/-- **The degree of `h(a ⊗ b ⊗ c)`.** Let the capped orbits be graded by the cochain degree `n - μ`,
+where `2n` is the dimension of the manifold. For chains `a`, `b` and `c` of degrees `i`, `j` and
+`l`, the chain `h(a ⊗ b ⊗ c)` has degree `i + j + l - d`. -/
 theorem associativityOperator_tensor_mem_gradeBy {i j l : ℤ}
     {f₀ : NovikovModule (ZMod 2) (CappedOrbit.hamiltonianAction (c := ch) hσ ha (hHs 0))}
     {f₁ : NovikovModule (ZMod 2) (CappedOrbit.hamiltonianAction (c := ch) hσ ha (hHs 1))}
@@ -803,15 +894,9 @@ theorem associativityOperator_tensor_mem_gradeBy {i j l : ℤ}
         hnd hndout (tensor (tensor f₀ f₁) f₂) ∈
       gradeBy (ZMod 2) (CappedOrbit.hamiltonianAction (c := ch) hσ ha hHouts)
         (fun p ↦ (Module.finrank ℝ E / 2 : ℕ) - CappedOrbit.hamiltonianGrading hσ hc hHouts p)
-        (i + j + l - d) := by
-  rw [associativityOperator, sub_eq_add_neg]
-  refine kernelMap_mem_gradeBy _ _ (fun q p' h ↦ ?_)
-    (tensor_mem_gradeBy (tensor_mem_gradeBy hf₀ hf₁) hf₂)
-  have hn : 2 * (Module.finrank ℝ E / 2) = Module.finrank ℝ E :=
-    Nat.two_mul_div_two_of_even
-      (hσ.isNondegenerate.symplecticFormAt (p'.1.val 0)).even_finrank
-  rw [hamiltonianGrading_eq_of_associativityKernel_ne_zero h]
-  lia
+        (i + j + l - d) :=
+  associativityOperator_mem_gradeBy hL hσ ha hc hHs hHouts d hP hQ hK hKin hKout hH hHout hJ hJt
+    hJin hJout hnd hndout (tensor_mem_gradeBy (tensor_mem_gradeBy hf₀ hf₁) hf₂)
 
 /-- The associativity operator is continuous for the topologies given by the action
 filtrations. -/

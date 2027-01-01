@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Associativity.Moduli
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Count.Differential
 import Mathlib.Algebra.CharP.Two
 import TauCeti.Algebra.CharP.NegOnePow
+import TauCeti.Data.Finite.Sigma
 import TauCeti.RingTheory.NovikovModule.Tensor.Homotopy
 import TauCeti.SetTheory.Cardinal.Finite
 
@@ -22,8 +23,10 @@ and fixed almost complex structures on the ends. For a single parameter `τ` the
 `0` on `S_τ` give an operation `T_τ` with three inputs on completed Floer chains modulo two, and for
 `τ₀ ≤ τ₁` the pairs `(τ, u)` of a parameter `τ ∈ [τ₀, τ₁]` and a solution `u` of index `-1` on `S_τ`
 give an operation `h`. Both are `TauCeti.SmoothTwoForm.associativityOperator`, for the sets of
-parameters `{τ}`, of dimension `0`, and `[τ₀, τ₁]`, of dimension `1`. This file relates the homotopy
-equation
+parameters `{τ}`, with the dimension label `0`, and `[τ₀, τ₁]`, with the dimension label `1`. The
+label fixes the index of the solutions counted. It is the dimension of the interval if `τ₀ < τ₁`.
+The statements also hold for `τ₀ = τ₁`, where the label `1` is only formal. This file relates the
+homotopy equation
 
 `T_{τ₀} (a ⊗ b ⊗ c) - T_{τ₁} (a ⊗ b ⊗ c)
   = d h (a ⊗ b ⊗ c) + h (d a ⊗ b ⊗ c) + h (a ⊗ d b ⊗ c) + h (a ⊗ b ⊗ d c)`
@@ -34,20 +37,24 @@ The **boundary points** (`TauCeti.SmoothTwoForm.AssociativityHomotopyBoundary`) 
 index `0` on `S_{τ₀}` and on `S_{τ₁}`, and the once-broken pairs over `[τ₀, τ₁]`
 (`TauCeti.SmoothTwoForm.OnceBrokenAssociativityPair`): a pair `(τ, u)` in which `u` has index `-1`,
 and a Floer trajectory of index one, up to translation, at one of the four ends, with a common
-capped orbit. They are the expected boundary points of the one-dimensional space of pairs `(τ, u)`
-in which `u` has index `0`. For capped orbits `p i` at the inputs and `p'` at the output:
+capped orbit. If `τ₀ < τ₁` and the data are regular, they are the expected boundary points of the
+one-dimensional space of pairs `(τ, u)` in which `u` has index `0`. If `τ₀ = τ₁` they have no such
+interpretation: the solutions on `S_{τ₀} = S_{τ₁}` are then counted twice, as two labelled copies of
+the same space. For capped orbits `p i` at the inputs and `p'` at the output:
 
 * There are none unless `μ(p') = ∑ i, μ(p i) - 2n`.
 * There are finitely many if the rigid spaces are finite, although the breaking orbit runs over
   infinitely many capped orbits. The action bounds its action from below, and only finitely many
   capped orbits of action at least a given level occur. This holds also if the periods of the action
   are dense in `ℝ`.
-* The homotopy equation holds for all completed chains if and only if the number of boundary points
-  is even for all capped orbits
+* If the rigid spaces are finite, the homotopy equation holds for all completed chains if and only
+  if the number of boundary points is even for all capped orbits
   (`TauCeti.SmoothTwoForm.forall_associativityOperator_sub_associativityOperator_eq_add_iff`).
 
-In the same way `T_τ` commutes with the differentials if and only if the numbers of once-broken
-solutions on `S_τ` are even
+Here and below the rigid spaces are those of the solutions and pairs counted by the operators, and
+those of the Floer trajectories of index one, up to translation, at the four ends, for all capped
+orbits. In the same way, if the rigid spaces are finite, `T_τ` commutes with the differentials if
+and only if the numbers of once-broken solutions on `S_τ` are even
 (`TauCeti.SmoothTwoForm.forall_floerDifferential_associativityOperator_eq_add_iff`).
 
 For `[τ₀, τ₁] = [-1, 2]` and data which for `τ ≤ -1` and `τ ≥ 2` are the plumbed data of
@@ -76,12 +83,22 @@ In the namespace `TauCeti.SmoothTwoForm`:
   spaces are finite.
 * `natCast_card_onceBrokenAssociativityPair`: their number modulo two in terms of the coefficients
   of the operators and the differentials.
-* `forall_floerDifferential_associativityOperator_eq_add_iff`: an operator of the family commutes
-  with the differentials if and only if the numbers of once-broken pairs are even.
-* `forall_associativityOperator_sub_associativityOperator_eq_add_iff`: the homotopy equation holds
-  if and only if the numbers of boundary points are even.
-* `associativityOperator_sub_associativityOperator_eq_floerDifferential_of_even`: if these numbers
-  are even, the two operations on three cycles differ by a boundary.
+* `forall_floerDifferential_associativityOperator_eq_add_iff`: if the rigid spaces are finite, an
+  operator of the family commutes with the differentials if and only if the numbers of once-broken
+  pairs are even.
+* `forall_associativityOperator_sub_associativityOperator_eq_add_iff`: if the rigid spaces are
+  finite, the homotopy equation holds if and only if the numbers of boundary points are even.
+* `associativityOperator_sub_associativityOperator_eq_floerDifferential_of_even`: if the rigid
+  spaces are finite and these numbers are even, the two operations on three cycles differ by a
+  boundary.
+
+## Implementation notes
+
+The definitions and proofs are adapted from those for the Leibniz rule of the pair-of-pants product
+in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Count.Leibniz`:
+`OnceBrokenAssociativityPair` from `TauCeti.SmoothTwoForm.OnceBrokenPairOfPants`, its finiteness
+from `TauCeti.SmoothTwoForm.finite_onceBrokenPairOfPants`, and the two parity equivalences from
+`TauCeti.SmoothTwoForm.forall_floerDifferential_pairOfPantsProduct_eq_add_iff`.
 
 ## References
 
@@ -148,9 +165,10 @@ abbrev OnceBrokenAssociativityPair : Type _ :=
 
 /-- The **boundary points of the associativity family** over the interval `[τ₀, τ₁]`, with the
 capped orbits `p i` at the inputs and `p'` at the output: the Floer solutions of index `0` on the
-spheres `S_{τ₀}` and `S_{τ₁}`, and the once-broken pairs over `[τ₀, τ₁]`. For regular data they are
-the expected boundary points of the one-dimensional space of pairs `(τ, u)` in which `u` has index
-`0`. -/
+spheres `S_{τ₀}` and `S_{τ₁}`, and the once-broken pairs over `[τ₀, τ₁]`. For `τ₀ < τ₁` and regular
+data they are the expected boundary points of the one-dimensional space of pairs `(τ, u)` in which
+`u` has index `0`. For `τ₀ = τ₁` the two spaces of solutions are two labelled copies of the same
+space, and the dimension `1` in the once-broken pairs is a formal label. -/
 abbrev AssociativityHomotopyBoundary (τ₀ τ₁ : ℝ) : Type _ :=
   (rigidCappedAssociativitySpace hL hσ hc hHs hHouts 0 {τ₀} K J p p' ⊕
     rigidCappedAssociativitySpace hL hσ hc hHs hHouts 0 {τ₁} K J p p') ⊕
@@ -310,20 +328,16 @@ theorem finite_onceBrokenAssociativityPair (hQ : Q ⊆ P)
     (p : ∀ i, CappedOrbit a ch fun t ↦ σ.hamiltonianVectorField (H i t))
     (p' : CappedOrbit a ch fun t ↦ σ.hamiltonianVectorField (Hout t)) :
     Finite (OnceBrokenAssociativityPair hL hσ hc hHs hHouts d Q K J Jin Jout p p') := by
-  -- A sigma type with finite fibres, of which finitely many are nonempty, is finite.
-  have key {ι : Type} {β : ι → Type} [∀ i, Finite (β i)] {s : Set ι} (hs : s.Finite)
-      (h : ∀ i, β i → i ∈ s) : Finite (Σ i, β i) :=
-    have := hs.to_subtype
-    .of_equiv _ (Equiv.sigmaSubtypeEquivOfSubset β (· ∈ s) h)
   have hrig' (p p') := (hrig p p').to_subtype
   have htraj' (i r r') := (htraj i r r').to_subtype
   have htrajout' (r r') := (htrajout r r').to_subtype
   have hout : Finite (Σ r : CappedOrbit a ch fun t ↦ σ.hamiltonianVectorField (Hout t),
       rigidCappedAssociativitySpace hL hσ hc hHs hHouts d Q K J p r ×
         rigidFloerTrajectorySpace hσ hc hHouts Jout p'.2 r.2 0) := by
-    refine key (finite_setOf_nonempty_rigidCappedAssociativitySpace_and_le_hamiltonianAction hL hσ
+    refine (finite_setOf_nonempty_rigidCappedAssociativitySpace_and_le_hamiltonianAction hL hσ
       ha hc hHs hHouts d hP hQ hK hKin hKout hH hHout hJ hJt hJin hJout hnd hndout p
-      (CappedOrbit.hamiltonianAction hσ ha hHouts p')) fun r ⟨u, v⟩ ↦ ⟨⟨_, u.property⟩, ?_⟩
+      (CappedOrbit.hamiltonianAction hσ ha hHouts p')).finite_sigma (fun _ _ ↦ inferInstance)
+      fun r ⟨u, v⟩ ↦ ⟨⟨_, u.property⟩, ?_⟩
     simpa using (hamiltonianAction_lt_add_area_of_nonempty_rigidFloerTrajectorySpace ha hHout hJouts
       hJoutper hJoutt ⟨_, v.property⟩).le
   obtain ⟨C, hC⟩ := exists_hamiltonianAction_le_of_nonempty_rigidCappedAssociativitySpace (d := d)
@@ -332,11 +346,11 @@ theorem finite_onceBrokenAssociativityPair (hQ : Q ⊆ P)
   have hin (i : Fin 3) : Finite (Σ r : CappedOrbit a ch fun t ↦ σ.hamiltonianVectorField (H i t),
       rigidFloerTrajectorySpace hσ hc (hHs i) (Jin i) r.2 (p i).2 0 ×
         rigidCappedAssociativitySpace hL hσ hc hHs hHouts d Q K J (update p i r) p') := by
-    refine key (finite_setOf_nonempty_rigidFloerTrajectorySpace_and_le_hamiltonianAction hσ ha hc
+    refine (finite_setOf_nonempty_rigidFloerTrajectorySpace_and_le_hamiltonianAction hσ ha hc
       (hHs i) (hH i) (hJins i) (hJinper i) (hJint i) (hnd i) (p i)
       (CappedOrbit.hamiltonianAction hσ ha hHouts p' -
-        ∑ j ∈ Finset.univ \ {i}, CappedOrbit.hamiltonianAction hσ ha (hHs j) (p j) - C))
-      fun r ⟨v, u⟩ ↦ ⟨⟨_, v.property⟩, ?_⟩
+        ∑ j ∈ Finset.univ \ {i}, CappedOrbit.hamiltonianAction hσ ha (hHs j) (p j) -
+        C)).finite_sigma (fun _ _ ↦ inferInstance) fun r ⟨v, u⟩ ↦ ⟨⟨_, v.property⟩, ?_⟩
     have := hC _ _ ⟨_, u.property⟩
     simp only [apply_update (fun j ↦ CappedOrbit.hamiltonianAction hσ ha (hHs j)),
       Finset.sum_update_of_mem (Finset.mem_univ i)] at this
@@ -540,8 +554,15 @@ theorem forall_associativityOperator_sub_associativityOperator_eq_add_iff {τ₀
       (forall₂_congr fun p p' ↦ ?_)
   have := (hrig₀ p p').to_subtype
   have := (hrig₁ p p').to_subtype
-  rw [CharTwo.sub_eq_add, ← CharTwo.add_eq_zero, ← Nat.card_coe_set_eq, ← Nat.card_coe_set_eq,
-    ← Nat.cast_add, ← Nat.cast_add, ← Nat.card_sum, ← Nat.card_sum, ZMod.natCast_eq_zero_iff_even]
+  have hparity :
+      ((rigidCappedAssociativitySpace hL hσ hc hHs hHouts 0 {τ₀} K J p p').ncard : ZMod 2) -
+          (rigidCappedAssociativitySpace hL hσ hc hHs hHouts 0 {τ₁} K J p p').ncard =
+        Nat.card (OnceBrokenAssociativityPair hL hσ hc hHs hHouts 1 (Icc τ₀ τ₁) K J Jin Jout p p') ↔
+      Even (Nat.card
+        (AssociativityHomotopyBoundary hL hσ hc hHs hHouts K J Jin Jout p p' τ₀ τ₁)) := by
+    rw [← ZMod.natCast_eq_zero_iff_even, CharTwo.sub_eq_add, ← CharTwo.add_eq_zero]
+    simp only [AssociativityHomotopyBoundary, Nat.card_sum, Nat.cast_add, Nat.card_coe_set_eq]
+  rw [hparity]
   refine ⟨fun h _ ↦ h, fun h ↦ ?_⟩
   by_cases hne : Nonempty
       (AssociativityHomotopyBoundary hL hσ hc hHs hHouts K J Jin Jout p p' τ₀ τ₁)
@@ -550,9 +571,11 @@ theorem forall_associativityOperator_sub_associativityOperator_eq_add_iff {τ₀
     simp
 
 /-- **The operations of two members of the associativity family agree on cycles up to a boundary.**
-If the numbers of boundary points over `[τ₀, τ₁]` are even, then for cycles `a`, `b` and `c` the
-chains `T_{τ₀} (a ⊗ b ⊗ c)` and `T_{τ₁} (a ⊗ b ⊗ c)` differ by the boundary of `h (a ⊗ b ⊗ c)`, in
-the notation of
+Suppose that the solutions of index `0` on `S_{τ₀}` and `S_{τ₁}` and the pairs over `[τ₀, τ₁]` of
+index `-1` are finite in number for any four capped orbits, and that there are finitely many Floer
+trajectories of index one, up to translation, for any two. If the numbers of boundary points over
+`[τ₀, τ₁]` are even, then for cycles `a`, `b` and `c` the chains `T_{τ₀} (a ⊗ b ⊗ c)` and
+`T_{τ₁} (a ⊗ b ⊗ c)` differ by the boundary of `h (a ⊗ b ⊗ c)`, in the notation of
 `TauCeti.SmoothTwoForm.forall_associativityOperator_sub_associativityOperator_eq_add_iff`. -/
 theorem associativityOperator_sub_associativityOperator_eq_floerDifferential_of_even {τ₀ τ₁ : ℝ}
     (h : τ₀ ≤ τ₁) (hI : Icc τ₀ τ₁ ⊆ P)
