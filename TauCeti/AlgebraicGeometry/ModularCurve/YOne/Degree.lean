@@ -170,7 +170,7 @@ theorem finrank_yOneQuotientToJLine_comap_mul_natCard
     (H : Subgroup ((ZMod N)ˣ ⧸ Subgroup.zpowers (-1 : (ZMod N)ˣ))) (x : Spec (.of R[X])) :
     ((yOneQuotientToJLine hN h4 (H.comap (QuotientGroup.mk' _))).finrank x *
       (2 * Nat.card H) : ℤ) = ArithmeticFunction.jordanTotient 2 N := by
-  rw [← finrank_yOneQuotientToJLine_mul_natCard hN h4 _ x, 
+  rw [← finrank_yOneQuotientToJLine_mul_natCard hN h4 _ x,
     sup_eq_left.mpr (QuotientGroup.le_comap_mk' _ H)]
   have hcard : Nat.card (H.comap (QuotientGroup.mk' (Subgroup.zpowers (-1 : (ZMod N)ˣ)))) =
       2 * Nat.card H := by

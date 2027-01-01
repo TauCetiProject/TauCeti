@@ -534,6 +534,19 @@ theorem yOneQuotientπ_comp_yOneQuotientBaseChangeMap :
   -- `yOneQuotientCoarseModuliData_M`
   exact h
 
+/-- The base change maps of the curves `Y_H` are natural in `H`: for `H ≤ K` they are compatible with
+the projections `Y_H ⟶ Y_K` over `B'` and over `B`. -/
+@[reassoc (attr := simp)]
+theorem yOneQuotientMap_comp_yOneQuotientBaseChangeMap {H K : Subgroup (ZMod N)ˣ} (h : H ≤ K) :
+    yOneQuotientMap hN' h4 h ≫ yOneQuotientBaseChangeMap hN h4 K hN' p =
+      yOneQuotientBaseChangeMap hN h4 H hN' p ≫ yOneQuotientMap hN h4 h := by
+  rw [← cancel_epi (yOneQuotientπ hN' h4 H), yOneQuotientπ_comp_yOneQuotientMap_assoc,
+    yOneQuotientπ_comp_yOneQuotientBaseChangeMap,
+    yOneQuotientπ_comp_yOneQuotientBaseChangeMap_assoc]
+  -- the coarse moduli scheme of `[Γ₁(N)]` is the base of `EllObj.yOne`, by `ofRepresentableBy_M`
+  exact ((Category.assoc _ _ _).trans
+    (congrArg (_ ≫ ·) (yOneQuotientπ_comp_yOneQuotientMap hN h4 h))).symm
+
 /-- **The formation of `Y_H` commutes with every base change** `p : B' ⟶ B`, also when the order of
 `H` is not invertible. -/
 theorem isPullback_yOneQuotientBaseChangeMap :

@@ -55,9 +55,8 @@ scheme of cusps, or on the smoothness of `X_H` at the cusps.
   is finite locally free over `R`.
 * `TauCeti.AlgebraicGeometry.isRelativeEffectiveCartier_ker_xOneQuotientCuspsι`: the cusp scheme is
   a relative effective Cartier divisor in `X_H`.
-* `TauCeti.AlgebraicGeometry.finrank_xOneQuotientCuspsToBase` and
-  `TauCeti.AlgebraicGeometry.finrank_xOneQuotientCuspsToBase_eq`: the rank of the cusp scheme is the
-  degree of the `j`-map of `Y_H`.
+* `TauCeti.AlgebraicGeometry.finrank_xOneQuotientCuspsToBase_eq`: the rank of the cusp scheme, at
+  every point of `Spec R`, is the degree of the `j`-map of `Y_H`.
 * `TauCeti.AlgebraicGeometry.finrank_xOneQuotientCuspsToBase_mul_natCard`,
   `TauCeti.AlgebraicGeometry.finrank_xOneQuotientCuspsToBase_comap_mul_natCard`,
   `TauCeti.AlgebraicGeometry.finrank_xOneQuotientCuspsToBase_comap_of_prime` and
@@ -175,38 +174,29 @@ theorem isRelativeEffectiveCartier_ker_xOneQuotientCuspsι :
   rw [ker_xOneQuotientCuspsι, ← xOneQuotientToProjectiveJLine_over]
   exact (projectiveLine.isRelativeEffectiveCartier_ker_infinitySection R).comap_of_flat _
 
-/-- **The rank of the cusp scheme is the degree of the `j`-map**: the rank of `Cusps_H` over `R` at
-the image `s` in `Spec R` of a point `x` of the affine `j`-line is the rank at `x` of the finite
-locally free morphism `Y_H ⟶ 𝔸¹_j`. -/
-theorem finrank_xOneQuotientCuspsToBase (x : Spec (.of R[X])) :
-    (xOneQuotientCuspsToBase hN h4 H).finrank
-        (Spec.map (CommRingCat.ofHom (C : R →+* R[X])) x) =
-      (yOneQuotientToJLine hN h4 H).finrank x := by
-  have : LocallyOfFinitePresentation (xOneQuotientToProjectiveJLine hN h4 H) :=
-    LocallyOfFinitePresentation.iff_locallyOfFiniteType.mpr inferInstance
-  -- `x` and the point at infinity lie in the same fibre of the projective line, which is connected
-  let p := projectiveLine R ↘ Spec (.of R)
-  let y := projectiveLine.polynomialChartι R 0 x
-  have hy : p y = Spec.map (CommRingCat.ofHom (C : R →+* R[X])) x := by
-    rw [← Scheme.Hom.comp_apply, projectiveLine.polynomialChartι_over, algebraMap_eq]
-  have hp : p (projectiveLine.infinitySection R (p y)) = p y := by
-    rw [← Scheme.Hom.comp_apply, projectiveLine.infinitySection_over]
-    simp
-  rw [← hy, Scheme.Hom.finrank_of_isPullback _ _ _ _ (isPullback_xOneQuotientCuspsι hN h4 H),
-    Scheme.Hom.finrank_eq_of_apply_eq _ p hp,
-    Scheme.Hom.finrank_of_isPullback _ _ _ _ (isPullback_yOneQuotientToXOneQuotient hN h4 H)]
-
-/-- The rank of the cusp scheme at a point of `Spec R` is the rank of the `j`-map at some point of
-the affine `j`-line, for instance at `j = 0` over the given point. -/
+/-- The rank of the cusp scheme at a point `s` of `Spec R` is the rank of the `j`-map at some point
+of the affine `j`-line, for instance at `j = 0` over `s`. -/
 private theorem exists_finrank_xOneQuotientCuspsToBase_eq (s : Spec (.of R)) :
     ∃ x : Spec (.of R[X]),
       (xOneQuotientCuspsToBase hN h4 H).finrank s = (yOneQuotientToJLine hN h4 H).finrank x := by
+  have : LocallyOfFinitePresentation (xOneQuotientToProjectiveJLine hN h4 H) :=
+    LocallyOfFinitePresentation.iff_locallyOfFiniteType.mpr inferInstance
+  -- the points `j = 0` and `j = ∞` over `s` lie in the same fibre of the projective line, which is
+  -- connected
+  let p := projectiveLine R ↘ Spec (.of R)
   let x : Spec (.of R[X]) := Spec.map (CommRingCat.ofHom (evalRingHom 0)) s
-  have hx : Spec.map (CommRingCat.ofHom (C : R →+* R[X])) x = s := by
+  have hx : p (projectiveLine.polynomialChartι R 0 x) = s := by
     have h : (evalRingHom 0).comp C = RingHom.id R := RingHom.ext fun _ ↦ eval_C
-    rw [← Scheme.Hom.comp_apply, ← Spec.map_comp, ← CommRingCat.ofHom_comp, h]
+    rw [← Scheme.Hom.comp_apply, projectiveLine.polynomialChartι_over, algebraMap_eq,
+      ← Scheme.Hom.comp_apply, ← Spec.map_comp, ← CommRingCat.ofHom_comp, h]
     simp
-  exact ⟨x, by rw [← finrank_xOneQuotientCuspsToBase, hx]⟩
+  have hp : p (projectiveLine.infinitySection R s) = s := by
+    rw [← Scheme.Hom.comp_apply, projectiveLine.infinitySection_over]
+    simp
+  refine ⟨x, ?_⟩
+  rw [Scheme.Hom.finrank_of_isPullback _ _ _ _ (isPullback_xOneQuotientCuspsι hN h4 H),
+    Scheme.Hom.finrank_eq_of_apply_eq _ p (hp.trans hx.symm),
+    Scheme.Hom.finrank_of_isPullback _ _ _ _ (isPullback_yOneQuotientToXOneQuotient hN h4 H)]
 
 /-- **The cusp scheme has constant rank, the degree of the `j`-map**: its rank at every point of
 `Spec R` is the rank of `Y_H ⟶ 𝔸¹_j` at every point of the affine `j`-line. -/
