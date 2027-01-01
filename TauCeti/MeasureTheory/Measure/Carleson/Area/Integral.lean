@@ -16,8 +16,8 @@ import TauCeti.MeasureTheory.Integral.Prod.Basic
 
 Integrating in `x` the integrals over the cones `Γ_α(x) = {(y, t) | dist y x < α * t}` of a
 pseudometric space `X` (`TauCeti.Carleson.coneAt`) exchanges two integrals: `(y, t)` lies in
-`Γ_α(x)` exactly when `x` lies in the ball `B(y, α * t)`. The argument is that of
-`TauCeti.lintegral_setLIntegral_ball`, which integrates over balls of a fixed radius.
+`Γ_α(x)` exactly when `x` lies in the ball `B(y, α * t)`. For balls of a fixed radius
+see `TauCeti.lintegral_setLIntegral_ball`.
 
 ## Main results
 
