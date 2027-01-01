@@ -54,7 +54,7 @@ theorem isGroebnerBasis_range_X_pow_sub_C :
     dsimp only [Function.onFun]
     rw [m.degree_X_pow_sub_C, m.degree_X_pow_sub_C]
     exact (Finsupp.disjoint_iff.mpr
-      ((Finsupp.support_single_disjoint (hn i) (hn j)).mpr hij)).eq_bot
+      ((Finsupp.support_single_disjoint (hn i) (hn j)).mpr hij)).eq_bot.trans _root_.bot_eq_zero
 
 variable [Nontrivial R]
 include hn in

@@ -75,8 +75,8 @@ private theorem exists_bounded_radical_monomial_basis [HenselianLocalRing V] [Fi
     funext a i
     rw [Function.comp_apply, hmon]
     simp only [aEquiv, Equiv.trans_apply, Equiv.piCongrRight_apply,
-      Pi.map_apply, Finsupp.boundedEquivPiFin_apply]
-    exact congrArg Multiplicative.ofAdd (ZMod.finEquiv_apply ⟨a.val i, a.property i⟩).symm
+      Pi.map_apply, Finsupp.boundedEquivPiFin_apply, RingEquiv.toEquiv_eq_coe,
+      RingEquiv.coe_toEquiv, ZMod.finEquiv_apply]
   have hquot : Function.Bijective ((QuotientGroup.mk' H) ∘ mon) := by
     apply (e.bijective.of_comp_iff' _).mp
     simpa only [← Function.comp_assoc, ← hg, heq] using aEquiv.bijective
