@@ -830,8 +830,8 @@ private def subgroupWords : List (List (Fin 3)) := [[0, 1, 0, 2]]
 
 /-- The numbers `edge t j` describe the edges of the table. -/
 private theorem edge_eq (t : Fin 3) (j : Fin 9240) :
-    edge t j = 9240 * table.rank t j + table.act t j :=
-  (Nat.div_add_mod (edge t j) 9240).symm
+    edge t j = 9240 * table.rank t j + table.act t j := by
+  simp only [table, Fin.val_ofNat, Nat.div_add_mod]
 
 /-! ### The edges of `b` and `b⁻¹` -/
 
@@ -843,7 +843,10 @@ private theorem checkEdge_table_one (j : Fin 9240) :
   by_cases h : j.val % 3 = 2
   · refine .inr (.inl ⟨[1, 1, 1], rfl, ?_⟩)
     rw [← RankedCosetTable.closesNat_eq_closes edge_eq]
-    simp [table, edge]
+    simp only [table, edge, Nat.reducePow, Nat.reduceMul, Fin.ofNat_eq_cast, List.rotate_zero,
+      RankedCosetTable.closesNat_cons, RankedCosetTable.scanNat_cons, RankedCosetTable.scanNat_nil,
+      decide_true, Nat.reduceDvd, Nat.mod_mod_of_dvd, Bool.true_and, Bool.and_eq_true,
+      decide_eq_true_eq, beq_iff_eq]
     grind
   · left
     simp only [RankedCosetTable.isForestEdge_eq_true_iff, table, edge, Fin.lt_def, Fin.ext_iff,
@@ -855,7 +858,10 @@ private theorem checkEdge_table_two (j : Fin 9240) :
     table.checkEdge relWords subgroupWords 2 j = true := by
   refine (RankedCosetTable.checkEdge_eq_true_iff _).2 (.inr (.inl ⟨[2, 1], rfl, ?_⟩))
   rw [← RankedCosetTable.closesNat_eq_closes edge_eq]
-  simp [table, edge]
+  simp only [table, edge, Nat.reducePow, Nat.reduceMul, Fin.ofNat_eq_cast, List.rotate_zero,
+    RankedCosetTable.closesNat_cons, RankedCosetTable.scanNat_cons, RankedCosetTable.scanNat_nil,
+    decide_true, Nat.reduceDvd, Nat.mod_mod_of_dvd, Bool.true_and, Bool.and_eq_true,
+    decide_eq_true_eq, beq_iff_eq]
   grind
 
 /-! ### The kernel checks of the edges of `a`, one block of points at a time -/
@@ -950,9 +956,11 @@ private theorem prod_relWords : ∀ r ∈ relWords, (r.map gens).prod = 1 := by
     Relator.eval_gen, pow_succ, pow_zero, one_mul, mul_assoc] at key
   obtain ⟨h1, h2, h3, h4, h5⟩ := key
   have h4' : (relWord4.map gens).prod = 1 := by
-    simpa [relWord4, gens, a, b] using h4
+    simpa only [relWord4, List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one, gens,
+      a, b, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] using h4
   have h5' : (relWord5.map gens).prod = 1 := by
-    simpa [relWord5, gens, a, b] using h5
+    simpa only [relWord5, List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one, gens,
+      a, b, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] using h5
   simp only [relWords, List.forall_mem_append, List.forall_mem_map]
   refine ⟨⟨?_, fun i _ ↦ ?_⟩, fun i _ ↦ ?_⟩
   · simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq,
