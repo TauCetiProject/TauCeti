@@ -8,17 +8,20 @@ module
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import TauCeti.MeasureTheory.Integral.Entropy.Basic
 import Mathlib.MeasureTheory.Function.L2Space
-import TauCeti.Analysis.SpecialFunctions.Log.Bounds
+import TauCeti.InformationTheory.ChiSquaredDivergence.KullbackLeibler
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Integral.Entropy.Duality
+import TauCeti.MeasureTheory.Integral.Entropy.RelativeEntropy
 
 /-!
 # Entropy and the second moment
 
 The entropy of a nonnegative square-integrable function `g` is at most
-`(∫ g) * log ((∫ g ^ 2) / (∫ g) ^ 2)`. For a probability density `g` this compares the relative
-entropy with the Rényi divergence of order `2`. Together with the entropy inequality it bounds
-`∫ W * g` by the exponential integral of `W` and the first two moments of `g`.
+`(∫ g) * log ((∫ g ^ 2) / (∫ g) ^ 2)`. Under a probability measure `μ` this is the bound
+`KL(ν ‖ μ) ≤ log (1 + χ²(ν ‖ μ))` for the measure `ν` with density `g / ∫ g`, from which it is
+derived. Together with the entropy inequality it bounds `∫ W * g` by the exponential integral of `W`
+and the first two moments of `g`.
 
 ## Main results
 
@@ -29,7 +32,8 @@ entropy with the Rényi divergence of order `2`. Together with the entropy inequ
 
 public section
 
-open Real
+open Real TauCeti
+open scoped ENNReal
 
 namespace MeasureTheory
 
@@ -37,34 +41,64 @@ variable {α : Type*} [MeasurableSpace α]
 
 namespace Measure
 
+/-- The entropy bound under a probability measure: it is the bound of the Kullback–Leibler
+divergence of `(g / ∫ g) μ` from `μ` by the chi-squared divergence. -/
+private theorem entropy_le_integral_mul_log_of_isProbabilityMeasure (μ : Measure α)
+    [IsProbabilityMeasure μ] {g : α → ℝ} (hg : 0 ≤ᵐ[μ] g) (hg2 : MemLp g 2 μ)
+    (hm : 0 < ∫ x, g x ∂μ) :
+    entropy μ g ≤ (∫ x, g x ∂μ) * log ((∫ x, g x ^ 2 ∂μ) / (∫ x, g x ∂μ) ^ 2) := by
+  have hgi : Integrable g μ := hg2.integrable one_le_two
+  rw [entropy_eq_mul_toReal_klDiv μ hg hgi hg2.integrable_mul_log]
+  set m := ∫ x, g x ∂μ with hm_def
+  have hg0 : 0 ≤ᵐ[μ] fun x ↦ g x / m := hg.mono fun x hx ↦ div_nonneg hx hm.le
+  have : IsProbabilityMeasure (μ.withDensity fun x ↦ ENNReal.ofReal (g x / m)) :=
+    TauCeti.MeasureTheory.isProbabilityMeasure_withDensity_ofReal hg0
+      (by rw [integral_div, ← hm_def, div_self hm.ne'])
+  have hχ : 1 + chiSqDiv (μ.withDensity fun x ↦ ENNReal.ofReal (g x / m)) μ =
+      ENNReal.ofReal ((∫ x, g x ^ 2 ∂μ) / m ^ 2) := by
+    rw [one_add_chiSqDiv_of_absolutelyContinuous (withDensity_absolutelyContinuous μ _),
+      ← integral_div, ofReal_integral_eq_lintegral_ofReal (hg2.integrable_sq.div_const _)
+        (.of_forall fun x ↦ by positivity)]
+    refine lintegral_congr_ae ?_
+    filter_upwards [rnDeriv_withDensity₀ μ (hgi.div_const m).aemeasurable.ennreal_ofReal, hg0]
+      with x hx hx0
+    rw [hx, ← ENNReal.ofReal_pow hx0, div_pow]
+  have hfin := (ENNReal.add_ne_top.1 (hχ.trans_ne ENNReal.ofReal_ne_top)).2
+  have hχ' := congrArg ENNReal.toReal hχ
+  rw [ENNReal.toReal_add ENNReal.one_ne_top hfin, ENNReal.toReal_one,
+    ENNReal.toReal_ofReal (by positivity)] at hχ'
+  rw [← hχ']
+  exact mul_le_mul_of_nonneg_left (ENNReal.toReal_le_of_le_ofReal
+    (log_nonneg (le_add_of_nonneg_right ENNReal.toReal_nonneg))
+    (klDiv_le_log_one_add_chiSqDiv _ μ hfin)) hm.le
+
 /-- The entropy of a nonnegative square-integrable function is at most
 `(∫ g) * log ((∫ g ^ 2) / (∫ g) ^ 2)`. -/
 theorem entropy_le_integral_mul_log_integral_sq_div (μ : Measure α) [IsFiniteMeasure μ]
     {g : α → ℝ} (hg : 0 ≤ᵐ[μ] g) (hg2 : MemLp g 2 μ) :
     entropy μ g ≤ (∫ x, g x ∂μ) * log ((∫ x, g x ^ 2 ∂μ) / (∫ x, g x ∂μ) ^ 2) := by
-  have hgi : Integrable g μ := hg2.integrable one_le_two
   rcases (integral_nonneg_of_ae hg).eq_or_lt with hm | hm
-  · have h0 : entropy μ g = entropy μ fun _ ↦ 0 :=
-      entropy_congr_ae μ ((integral_eq_zero_iff_of_nonneg_ae hg hgi).1 hm.symm)
+  · have h0 : entropy μ g = entropy μ fun _ ↦ 0 := entropy_congr_ae μ
+      ((integral_eq_zero_iff_of_nonneg_ae hg (hg2.integrable one_le_two)).1 hm.symm)
     rw [h0, entropy_zero, ← hm, zero_mul]
-  set m := ∫ x, g x ∂μ with hm_def
-  set E := ∫ x, g x ^ 2 ∂μ with hE_def
-  have hE : 0 < E := hg2.integral_sq_pos_of_integral_ne_zero hm.ne'
-  -- Integrate the tangent line bound `log y ≤ (m / E) y - log (m / E) - 1` at `y = g x`.
-  have hpt : ∀ᵐ x ∂μ, g x * log (g x) ≤ m / E * g x ^ 2 - (log (m / E) + 1) * g x := by
-    filter_upwards [hg] with x hx
-    rcases (show 0 ≤ g x from hx).eq_or_lt with h0 | h0
-    · simp [← h0]
-    · linarith [mul_le_mul_of_nonneg_left (log_le_mul_sub_log_sub_one h0 (div_pos hm hE)) h0.le]
-  have h := integral_mono_ae hg2.integrable_mul_log
-    (Integrable.sub (f := fun x ↦ m / E * g x ^ 2) (g := fun x ↦ (log (m / E) + 1) * g x)
-      (hg2.integrable_sq.const_mul _) (hgi.const_mul _)) hpt
-  simp only [Pi.sub_apply] at h
-  rw [integral_sub (hg2.integrable_sq.const_mul _) (hgi.const_mul _), integral_const_mul,
-    integral_const_mul, ← hm_def, ← hE_def, div_mul_cancel₀ _ hE.ne', log_div hm.ne' hE.ne'] at h
-  rw [entropy_def, ← hm_def, log_div hE.ne' (by positivity), log_pow]
-  push_cast
-  linarith
+  have : NeZero μ := ⟨fun h ↦ by simp [h] at hm⟩
+  have hE : 0 < ∫ x, g x ^ 2 ∂μ := hg2.integral_sq_pos_of_integral_ne_zero hm.ne'
+  -- Both sides change in the same way when `μ` is normalized.
+  have hc : (μ Set.univ)⁻¹ ≠ ∞ := ENNReal.inv_ne_top.2 (NeZero.ne _)
+  have hc0 : 0 < (μ Set.univ)⁻¹.toReal :=
+    ENNReal.toReal_pos (ENNReal.inv_ne_zero.2 (measure_ne_top μ _)) hc
+  have h := entropy_le_integral_mul_log_of_isProbabilityMeasure ((μ Set.univ)⁻¹ • μ)
+    (ae_smul_measure hg _) (hg2.smul_measure hc)
+    (by rw [integral_smul_measure]; exact mul_pos hc0 hm)
+  simp only [entropy_smul_measure, integral_smul_measure, smul_eq_mul] at h
+  set c := (μ Set.univ)⁻¹.toReal
+  have hlog : log (c * (∫ x, g x ^ 2 ∂μ) / (c * ∫ x, g x ∂μ) ^ 2) =
+      log ((∫ x, g x ^ 2 ∂μ) / (∫ x, g x ∂μ) ^ 2) - log c := by
+    rw [← log_div (by positivity) hc0.ne']
+    congr 1
+    field_simp
+  rw [hlog] at h
+  exact le_of_mul_le_mul_left (by linarith) hc0
 
 /-- **The entropy inequality with second moments.** For a nonnegative square-integrable `g` and
 every `W` with `exp W` and `W g` integrable,

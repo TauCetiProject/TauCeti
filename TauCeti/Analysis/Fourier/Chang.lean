@@ -119,28 +119,6 @@ end MulDissociated
 
 namespace TauCeti
 
-/-- If `c ψ` is at least `η * P` on `S`, and the sum of the squares of `c` over every dissociated
-subset of `S` is at most `B * P ^ 2`, then `S` is spanned by a dissociated subset of size at most
-`B * η⁻²`. -/
-private theorem exists_mulDissociated_card_le_of_sum_sq_le {α : Type*} [CommGroup α] {S : Set α}
-    {c : α → ℝ} {η P B : ℝ} (hη : 0 < η) (hP : 0 < P) (hc : ∀ ψ ∈ S, η * P ≤ c ψ)
-    (hB : ∀ Δ : Finset α, (Δ : Set α) ⊆ S → MulDissociated (Δ : Set α) →
-      ∑ ψ ∈ Δ, c ψ ^ 2 ≤ B * P ^ 2) :
-    ∃ Δ : Finset α, (Δ : Set α) ⊆ S ∧ MulDissociated (Δ : Set α) ∧ #Δ ≤ B * η⁻¹ ^ 2 ∧
-      ∀ ψ ∈ S, ∃ ε : α → ℤ, (∀ φ, ε φ = -1 ∨ ε φ = 0 ∨ ε φ = 1) ∧ ∏ φ ∈ Δ, φ ^ ε φ = ψ := by
-  have hcard (Δ : Finset α) (hΔS : (Δ : Set α) ⊆ S) (hΔ : MulDissociated (Δ : Set α)) :
-      (#Δ : ℝ) ≤ B * η⁻¹ ^ 2 := by
-    have h : #Δ * (η * P) ^ 2 ≤ B * P ^ 2 := by
-      refine le_trans ?_ (hB Δ hΔS hΔ)
-      rw [← nsmul_eq_mul]
-      exact Δ.card_nsmul_le_sum _ _ fun ψ hψ ↦
-        pow_le_pow_left₀ (by positivity) (hc ψ (hΔS hψ)) 2
-    rw [mul_pow, ← mul_assoc, mul_le_mul_iff_left₀ (by positivity)] at h
-    rwa [inv_pow, ← div_eq_mul_inv, le_div_iff₀ (by positivity)]
-  obtain ⟨Δ, hΔS, hΔ, hspan⟩ := exists_mulDissociated_forall_eq_prod_zpow
-    fun Δ hΔS hΔ ↦ Nat.le_floor (hcard Δ hΔS hΔ)
-  exact ⟨Δ, hΔS, hΔ, hcard Δ hΔS hΔ, hspan⟩
-
 variable {S : Set (AddChar G Circle)} {η : ℝ}
 
 /-- **Chang's lemma.** Let `f` be a square-integrable function that is not almost everywhere zero,

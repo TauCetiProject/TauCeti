@@ -39,6 +39,7 @@ invariant, such as smoothed uniform measures on Bohr sets.
 * `TauCeti.sum_norm_integral_mul_sq_le_of_nonneg`: the bound above, for `f ≥ 0`.
 * `TauCeti.sum_norm_integral_mul_sq_le`: the same for complex `f`, with constant `64` and an
   additional factor `e` in the logarithm.
+* `AddChar.integrable_prod_one_add_re`: a Riesz product of characters is integrable.
 * `AddChar.abs_integral_prod_one_add_re_mul_sub_le`: the integral of a Riesz product of characters
   differs from the total mass by at most `(2 ^ #Δ - 1) * δ`.
 * `AddChar.integral_prod_one_add_re_mul_le`: the resulting upper bound for the integral.
@@ -328,8 +329,9 @@ namespace AddChar
 variable {G : Type*} [AddCommGroup G] [MeasurableSpace G] {ν : Measure G} [IsFiniteMeasure ν]
   {Δ : Finset (AddChar G Circle)} {δ : ℝ}
 
-/-- The Riesz product of finitely many measurable characters is integrable. -/
-private theorem integrable_prod_one_add_re
+/-- The Riesz product `∏ ψ ∈ Δ, (1 + Re (d ψ * ψ))` of finitely many almost everywhere strongly
+measurable characters, with `‖d ψ‖ ≤ 1`, is integrable. -/
+theorem integrable_prod_one_add_re
     (hmeas : ∀ ψ ∈ Δ, AEStronglyMeasurable (fun x ↦ (ψ x : ℂ)) ν) {d : AddChar G Circle → ℂ}
     (hd : ∀ ψ ∈ Δ, ‖d ψ‖ ≤ 1) :
     Integrable (fun x ↦ ∏ ψ ∈ Δ, (1 + (d ψ * ψ x).re)) ν := by
