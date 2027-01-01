@@ -50,6 +50,8 @@ dual for `S ⊗[R] H`, again with no flatness assumption.
 
 * `TauCeti.tangentBaseChangeLieEquiv`: tangent vectors of `K ⊗[R] H` over `K` are the
   `K`-valued tangent vectors of `H`.
+* `TauCeti.sum_basis_smul_tangentBaseChangeLieEquiv`: for a finite basis of `K` over `R`, a tangent
+  vector of `K ⊗[R] H` in terms of tangent vectors of `H`.
 * `Derivation.tangentBaseChangeScalarLieEquiv`: if the cotangent space at the identity is finite
   projective, the Lie algebra of `Spec (K ⊗[R] H)` is the extension of scalars of the Lie algebra
   of `Spec H`, both as Lie algebras of derivations.
@@ -286,6 +288,28 @@ theorem tangentBaseChangeLieEquiv_symm_apply
     (tangentBaseChangeLinearEquiv.symm d h) = _
   rw [tangentBaseChangeLinearEquiv_symm_apply]
   exact restrictTangent_apply d h
+
+/-- **Real and imaginary parts of a tangent vector, for any basis.** If `K` has a finite basis `b`
+over `R`, then a tangent vector of `K ⊗[R] H` over `K` is the combination with coefficients `b i` of
+the extensions of tangent vectors of `H` over `R`, namely of its coordinates for `b`. For `ℂ` over
+`ℝ` and the basis `1, i`, these are its real and imaginary part. -/
+theorem sum_basis_smul_tangentBaseChangeLieEquiv {ι : Type*} [Fintype ι] (b : Module.Basis ι R K)
+    (D : Derivation K (K ⊗[R] H) (Bialgebra.CounitAlgebra K (K ⊗[R] H) K)) :
+    ∑ i, b i • tangentBaseChangeLieEquiv (Derivation.mapValue (Algebra.ofId R K)
+      (Derivation.mapValueLinear (b.coord i) (tangentBaseChangeLieEquiv.symm D))) = D := by
+  have h : ∑ i, b i • Derivation.mapValue (Algebra.ofId R K)
+      (Derivation.mapValueLinear (b.coord i) (tangentBaseChangeLieEquiv.symm D)) =
+        tangentBaseChangeLieEquiv.symm D := by
+    refine Derivation.ext fun h ↦ (Bialgebra.CounitAlgebra.algEquivSelf R H K).injective ?_
+    rw [_root_.sum_apply, map_sum]
+    simp only [algEquivSelf_derivation_smul_apply, Derivation.mapValue_apply,
+      Bialgebra.CounitAlgebra.algEquivSelf_map, Derivation.algEquivSelf_mapValueLinear_apply,
+      Algebra.ofId_apply, Module.Basis.coord_apply, mul_comm (b _), ← Algebra.smul_def, b.sum_repr]
+  let e := (tangentBaseChangeLieEquiv (R := R) (K := K) (H := H)).toLinearEquiv
+  -- `e` is linear for the scalar action in the Lie algebra structure of the tangent vectors. It is
+  -- the action on derivations only after unfolding instances, so `map_smul` does not rewrite here.
+  refine (Finset.sum_congr rfl fun i _ ↦ (e.map_smul (b i) _).symm).trans ?_
+  rw [← map_sum, h, LieEquiv.coe_toLinearEquiv, LieEquiv.apply_symm_apply]
 
 /-- **The comparison of tangent vectors is natural in the monoid**: for a bialgebra morphism
 `φ : H →ₐc[R] L`, extending the pullback of a `K`-valued tangent vector `d` of `L` along `φ`
