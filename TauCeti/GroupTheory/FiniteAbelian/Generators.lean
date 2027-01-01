@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.FiniteAbelian.Basic
 public import Mathlib.Data.ZMod.Basic
+import TauCeti.Data.ZMod.MonoidHomEquiv
 
 /-!
 # A basis of a finite abelian group
@@ -19,6 +20,9 @@ distinguishes such a basis from an arbitrary finite generating family, whose ord
 multiple of `|G|`; it is the input to determinant arguments over the group ring of `G`, where the
 order of each basis element appears as a diagonal entry.
 
+For a specified product decomposition of a group quotient, `MulEquiv.exists_generator_lifts`
+chooses lifts whose powers have the prescribed cyclic coordinates.
+
 Applied to the quotient by a subgroup `H` of finite index of a commutative group `A`, and with the
 trivial generators dropped, it gives elements `a i` of `A` and integers `n i ≥ 2` with
 `∏ n i = [A : H]` and `a i ^ n i ∈ H`, such that a homomorphism trivial on `H` and at the `a i` is
@@ -26,6 +30,25 @@ trivial (`CommGroup.exists_generators_quotient`).
 -/
 
 public section
+
+/-- Given a product decomposition of a group quotient into cyclic groups, the coordinate
+generators lift to elements whose powers represent the corresponding cyclic coordinates.
+The `n i`-th power of each lift belongs to the subgroup. -/
+theorem MulEquiv.exists_generator_lifts {G ι : Type*} [Group G] {H : Subgroup G} [H.Normal]
+    [DecidableEq ι] {n : ι → ℕ} (e : G ⧸ H ≃* ((i : ι) → Multiplicative (ZMod (n i)))) :
+    ∃ t : ι → G,
+      (∀ (i : ι) (k : ℕ), e (QuotientGroup.mk (t i ^ k)) =
+        Pi.mulSingle i (Multiplicative.ofAdd (k : ZMod (n i)))) ∧
+      ∀ i, t i ^ n i ∈ H := by
+  have hg : Function.Surjective (fun t : G ↦ e (QuotientGroup.mk t)) :=
+    e.surjective.comp QuotientGroup.mk_surjective
+  choose t ht using fun i ↦ hg (Pi.mulSingle i (Multiplicative.ofAdd (1 : ZMod (n i))))
+  dsimp only at ht
+  have htp (i : ι) (k : ℕ) :
+      e (QuotientGroup.mk (t i ^ k)) = Pi.mulSingle i (Multiplicative.ofAdd (k : ZMod (n i))) := by
+    rw [QuotientGroup.mk_pow, map_pow, ht, ← Pi.mulSingle_pow, Multiplicative.ofAdd_natCast]
+  refine ⟨t, htp, fun i ↦ (QuotientGroup.eq_one_iff _).mp (e.map_eq_one_iff.mp ?_)⟩
+  simpa [ZMod.natCast_self] using htp i (n i)
 
 namespace CommGroup
 

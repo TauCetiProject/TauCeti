@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Defs
 public import Mathlib.GroupTheory.Torsion
 import TauCeti.Algebra.Group.Units.Basic
-import TauCeti.Data.ZMod.MonoidHomEquiv
+import TauCeti.GroupTheory.FiniteAbelian.Generators
 
 /-!
 # Radicals in a field extension
@@ -62,17 +62,7 @@ theorem _root_.MulEquiv.exists_radical_generator_lifts {ι : Type*} [DecidableEq
         Pi.mulSingle i (Multiplicative.ofAdd (k : ZMod (n i)))) ∧
       (∀ i, ((t i).val : L) ^ n i = algebraMap K L (c i)) := by
   let T := radicalSubgroup K L
-  let H := (Units.map (algebraMap K L : K →* L)).range.subgroupOf T
-  let g := e.toMonoidHom.comp (QuotientGroup.mk' H)
-  have hg : Function.Surjective g := e.surjective.comp QuotientGroup.mk_surjective
-  choose t ht using fun i ↦ hg (Pi.mulSingle i (Multiplicative.ofAdd (1 : ZMod (n i))))
-  have htp (i : ι) (k : ℕ) :
-      g (t i ^ k) = Pi.mulSingle i (Multiplicative.ofAdd (k : ZMod (n i))) := by
-    rw [map_pow, ht, ← Pi.mulSingle_pow, Multiplicative.ofAdd_natCast]
-  have hbase (i : ι) : t i ^ n i ∈ H := by
-    apply (QuotientGroup.eq_one_iff _).mp
-    apply e.map_eq_one_iff.mp
-    simpa [g, ZMod.natCast_self, QuotientGroup.mk'_apply] using htp i (n i)
+  obtain ⟨t, htp, hbase⟩ := e.exists_generator_lifts
   have hx (i : ι) : ∃ c : K, ((t i).val : L) ^ n i = algebraMap K L c := by
     simpa only [Set.mem_range, Subgroup.coe_pow, Units.val_pow_eq_pow_val, eq_comm] using
       (mem_range_iff_exists_units_map_eq (algebraMap K L) ((t i ^ n i : T) : Lˣ)).mpr

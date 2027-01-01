@@ -133,7 +133,9 @@ theorem exists_algEquiv_quotient_span_range_X_pow_sub_C
   let P := Algebra.Presentation.naive (v := fun i ↦ X i ^ n i - C (c i))
   have hrel (i : ι) : aeval x (P.relation i) = 0 := by simp [P, hx]
   let f := P.lift x hrel
-  have hval (i : ι) : f (Ideal.Quotient.mk _ (X i)) = x i := P.lift_val x hrel i
+  have hval (i : ι) : f (Ideal.Quotient.mk _ (X i)) = x i := by
+    simpa only [P, Algebra.Presentation.naive_toGenerators, Algebra.Generators.naive_val]
+      using P.lift_val x hrel i
   let b₀ := basisQuotientSpanRangeXPowSubC hn c
   have he : f.toLinearMap ∘ b₀ = b := by
     funext d
