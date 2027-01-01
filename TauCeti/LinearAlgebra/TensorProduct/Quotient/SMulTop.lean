@@ -22,6 +22,10 @@ Mathlib's `QuotSMulTop.tensorQuotSMulTopEquivQuotSMulTop`, and for `N = R` it is
 `TensorProduct.tensorQuotEquivQuotSMul`. The isomorphism is compatible with the projections
 `N ⧸ I • N → N ⧸ J • N` for `I ≤ J`, so it identifies the `I`-adic towers of reductions.
 
+For a module `M` over an `R`-algebra `O` and an ideal `I` of `R`, both `(R ⧸ I) ⊗[R] M` and
+`(O ⧸ I O) ⊗[O] M` are `M ⧸ I M`, so an element of `M` vanishes in one if and only if it vanishes in
+the other (`TensorProduct.one_tmul_eq_zero_iff_one_tmul_map_eq_zero`).
+
 For a module `P` over an `R`-algebra `O` and `u : O`, the image of the `R`-linear map
 `Algebra.lsmul R R P u` is `(u) • P`, and `(O ⧸ (u)) ⊗[O] P` is the quotient of `P` by it, as an
 `R`-module (`TensorProduct.quotSpanTensorEquivQuotRangeLsmul`).
@@ -77,6 +81,16 @@ theorem factor_tensorQuotSMulTopEquiv {J : Ideal R} (h : I ≤ J)
     simp only [LinearMap.lTensor_tmul, mkQ_apply, tensorQuotSMulTopEquiv_tmul_mk, factor,
       mapQ_apply, LinearMap.id_apply]
   | add s t hs ht => simp only [map_add, hs, ht]
+
+/-- An element of a module `M` over an `R`-algebra `O` vanishes in `(R ⧸ I) ⊗[R] M` if and only if
+it vanishes in `(O ⧸ I O) ⊗[O] M`, since both are `M ⧸ I M`. -/
+theorem one_tmul_eq_zero_iff_one_tmul_map_eq_zero {O M : Type*} [CommRing O] [Algebra R O]
+    [AddCommGroup M] [Module O M] [Module R M] [IsScalarTower R O M] (I : Ideal R) (m : M) :
+    (1 : R ⧸ I) ⊗ₜ[R] m = 0 ↔ (1 : O ⧸ I.map (algebraMap R O)) ⊗ₜ[O] m = 0 := by
+  rw [← mk_apply, ← mk_apply, ← LinearMap.mem_ker, ← LinearMap.mem_ker,
+    LinearMap.ker_tensorProductMk, LinearMap.ker_tensorProductMk,
+    ← Submodule.restrictScalars_top R O M, ← Ideal.smul_restrictScalars,
+    Submodule.restrictScalars_mem]
 
 end TensorProduct
 

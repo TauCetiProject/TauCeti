@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.ModuleCat.FlatQuotient
 public import TauCeti.RingTheory.LocalProperties.Fiber.Homology
 
+import TauCeti.Algebra.Homology.HomologicalComplex.Projective.Truncation
 import TauCeti.Algebra.Module.Projective.Complement
 import TauCeti.Algebra.Module.Projective.Schanuel
 import TauCeti.Algebra.Module.Submodule.Finite
@@ -38,7 +39,9 @@ the stated finiteness and projectivity hypotheses, `H_j(K)` is finite projective
 
 For cochain complexes, vanishing just outside a truncation bound gives finite projective
 terms in the corresponding truncation under finiteness and projectivity hypotheses near
-the boundary and in the retained degrees.
+the boundary and in the retained degrees. If the fibre homology of a bounded complex of finite
+projective modules vanishes above a degree `b`, the complex is homotopy equivalent to one with no
+terms above `b` (`CochainComplex.exists_homotopyEquiv_finite_projective_of_fiber_vanishing`).
 
 This is the vanishing case of the theorem on cohomology and base change, for complexes in
 `ModuleCat R` whose base change is taken with `ModuleCat.extendScalars`, as for the finite
@@ -260,5 +263,30 @@ theorem finite_projective_truncLE_of_fiber_vanishing (b : ℤ)
     exact ⟨Module.Finite.equiv e.symm, Module.Projective.of_equiv e.symm⟩
   · have := ModuleCat.subsingleton_of_isZero ((P.truncLE b).isZero_of_isStrictlyLE b i hi)
     exact ⟨inferInstance, inferInstance⟩
+
+/-- **Shortening a complex with vanishing fibre homology.** Let `P` be a bounded complex of finite
+projective modules, whose fibre at every maximal ideal has no homology in degrees above `b`. Then
+`P` is homotopy equivalent to a complex of finite projective modules with no terms in degrees above
+`b`, nor in degrees below `a` if `P` has none. -/
+theorem exists_homotopyEquiv_finite_projective_of_fiber_vanishing {b c : ℤ}
+    [P.IsStrictlyLE c] [∀ i, Module.Finite R (P.X i)] [∀ i, Module.Projective R (P.X i)]
+    (h : ∀ (m : Ideal R) [m.IsMaximal] (i : ℤ), b < i → Subsingleton
+      ((((ModuleCat.extendScalars (algebraMap R m.ResidueField)).mapHomologicalComplex
+        (.up ℤ)).obj P).homology i)) :
+    ∃ L : CochainComplex (ModuleCat.{u} R) ℤ,
+      (∀ a, P.IsStrictlyGE a → L.IsStrictlyGE a) ∧ L.IsStrictlyLE b ∧
+      (∀ i, Module.Finite R (L.X i) ∧ Module.Projective R (L.X i)) ∧
+      Nonempty (HomotopyEquiv L P) := by
+  have hex (i : ℤ) (hi : b < i) : P.ExactAt i := by
+    rw [HomologicalComplex.exactAt_iff_isZero_homology, ModuleCat.isZero_iff_subsingleton]
+    exact P.subsingleton_homology_of_forall_subsingleton (i := i - 1) (k := i + 1)
+      (by simp) (by simp) (fun m _ ↦ h m i hi)
+  have : P.IsLE b := (P.isLE_iff b).2 hex
+  have hP (i : ℤ) : CategoryTheory.Projective (P.X i) :=
+    (IsProjective.iff_projective _).1 inferInstance
+  obtain ⟨e, -⟩ := P.homotopyEquivalences_ιTruncLE_of_projective b c fun i _ ↦ hP i
+  exact ⟨P.truncLE b, fun _ _ ↦ inferInstance, inferInstance,
+    P.finite_projective_truncLE_of_fiber_vanishing b (fun _ _ ↦ inferInstance)
+      (fun _ _ ↦ inferInstance) (fun m _ ↦ h m (b + 1) (by lia)), ⟨e⟩⟩
 
 end CochainComplex

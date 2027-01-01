@@ -6,15 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.BaseChange
-public import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Class
-public import TauCeti.AlgebraicGeometry.LineBundle.TrivialLocus.ClosedSubscheme
+public import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Fiber.Basic
 public import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Basic
-public import TauCeti.AlgebraicGeometry.Pullback.Over
-import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
 import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.Criterion
 import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.Points
 import TauCeti.AlgebraicGeometry.IdealSheaf.Over
-import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 
 /-!
@@ -51,6 +47,8 @@ one divides `A` by in order to construct the dual.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.pairingKernelIdeal_le_ker_iff` and
   `TauCeti.AlgebraicGeometry.LineBundleClass.exists_comp_pairingKernelScheme_arrow_iff`: a
   `T`-point of `G` factors through `K(c)` exactly when it lies in `K(c)(T)`.
+* `TauCeti.AlgebraicGeometry.LineBundleClass.pairingKernelScheme_hom_iff`: `K(c) ⟶ S` has the same
+  properties as the structure morphism of the closed subscheme cut out by `pairingKernelIdeal c`.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.le_pairingKernelScheme_iff`: `K(c)` is the largest
   closed subgroup scheme whose inclusion lies in the kernel of the pairing of `c`.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.pairingKernelIdeal_eq_bot_iff` and
@@ -100,11 +98,11 @@ theorem pairingKernelIdeal_def (c : LineBundleClass G.left) :
     c.pairingKernelIdeal = (mumfordClass G c).trivialLocus (Limits.pullback.fst G.hom G.hom) :=
   (rfl)
 
-/-- The morphism `x ↦ (x, 1)` is a section of the first projection of `G ×_S G`. -/
-private theorem lift_id_unit_left_comp_fst (G : Over S) [GrpObj G] :
-    (CartesianMonoidalCategory.lift (𝟙 G) (toUnit G ≫ η[G])).left ≫
-      Limits.pullback.fst G.hom G.hom = 𝟙 G.left := by
-  simp
+/-- The closed subscheme `φ_c⁻¹(1)` is the kernel `K(c)`. -/
+@[simp]
+theorem pairingFiberIdeal_one (c : LineBundleClass G.left) :
+    c.pairingFiberIdeal 1 = c.pairingKernelIdeal := by
+  rw [pairingFiberIdeal_def, pairingKernelIdeal_def, pairingFiberClass_one]
 
 variable [IsLocallyNoetherian S] [IsProper G.hom] [Flat G.hom] [GeometricallyIntegral G.hom]
   {T : Over S}
@@ -114,10 +112,8 @@ factors through the closed subscheme of `pairingKernelIdeal c` if and only if it
 kernel of the pairing of `c`. -/
 theorem pairingKernelIdeal_le_ker_iff {c : LineBundleClass G.left} {a : T ⟶ G} :
     c.pairingKernelIdeal ≤ a.left.ker ↔ a ∈ pairingKernel c T := by
-  have : IsLocallyNoetherian G.left := LocallyOfFiniteType.isLocallyNoetherian G.hom
-  rw [pairingKernelIdeal_def, trivialLocus_le_ker_iff_of_isPullback (lift_id_unit_left_comp_fst G) _
-    (pullback_lift_id_unit_mumfordClass G c) (Over.isPullback_whiskerRight a G).flip,
-    mem_pairingKernel_iff_pullback_mumfordClass]
+  rw [← pairingFiberIdeal_one, pairingFiberIdeal_le_ker_iff (pullback_one _), pullback_one,
+    mem_pairingKernel_iff]
 
 /-- The kernel of the pairing of `c` is all of `G` exactly when the Mumford class of `c` is
 trivial. -/
@@ -137,17 +133,8 @@ theorem pairingKernelIdeal_pullback_fst {S' : Scheme.{u}} (s : S' ⟶ S)
     pairingKernelIdeal (G := (Over.pullback s).obj G)
         (pullback (Limits.pullback.fst G.hom s) c) =
       c.pairingKernelIdeal.comap (Limits.pullback.fst G.hom s) := by
-  have : IsLocallyNoetherian G.left := LocallyOfFiniteType.isLocallyNoetherian G.hom
-  have hp := Limits.pullback.condition (f := G.hom) (g := s)
-  -- Let `G' = G ×_S S'`. The projection `G' ×_{S'} G' ⟶ G ×_S G`, along which the Mumford class of
-  -- `c` pulls back to that of its pullback, is the base change of `G' ⟶ G` along the first
-  -- projection.
-  have hm := pullback_map_mumfordClass (H := (Over.pullback s).obj G) s _ hp.symm
-    (pullback_mapGrp_one_left_fst s (Grp.mk G) (𝟙_ (Over S'))) (pullback_mul_left_fst s) c
-  rw [pairingKernelIdeal_def, pairingKernelIdeal_def, ← hm]
-  exact (comap_trivialLocus (lift_id_unit_left_comp_fst G) _
-    (pullback_lift_id_unit_mumfordClass G c)
-    (IsPullback.pullback_map_fst hp.symm (IsPullback.of_hasPullback G.hom s).flip)).symm
+  rw [← pairingFiberIdeal_one, ← pairingFiberIdeal_one,
+    ← pairingFiberIdeal_pullback_fst s c (pullback_one _), pullback_one]
 
 variable (c : LineBundleClass G.left)
 
@@ -201,6 +188,24 @@ theorem ker_pairingKernelScheme_arrow :
     c.pairingKernelScheme.val.arrow.hom.hom.left.ker = c.pairingKernelIdeal := by
   rw [pairingKernelScheme, ClosedSubgroupScheme.ker_mk_arrow]
   exact ker_pairingKernelInclusion_left c
+
+/-- The structure morphism of `K(c)` agrees, up to an isomorphism, with that of the closed subscheme
+cut out by `pairingKernelIdeal c`. So both have the same properties. -/
+theorem pairingKernelScheme_hom_iff (P : MorphismProperty Scheme.{u}) [P.RespectsIso] :
+    P (c.pairingKernelScheme.val : Grp (Over S)).X.hom ↔
+      P (c.pairingKernelIdeal.subschemeι ≫ G.hom) := by
+  let i := c.pairingKernelScheme.val.arrow.hom.hom
+  have hi : IsClosedImmersion i.left := inferInstance
+  have h : (c.pairingKernelScheme.val : Grp (Over S)).X.hom =
+      i.left.toImage ≫ i.left.ker.subschemeι ≫ G.hom := by
+    -- `i.left.imageι` is by definition the inclusion of the closed subscheme cut out by
+    -- `i.left.ker`.
+    rw [← Category.assoc]
+    exact (Over.w i).symm.trans (congrArg (· ≫ G.hom) i.left.toImage_imageι.symm)
+  have hJ (J : G.left.IdealSheafData) (hJ : i.left.ker = J) :
+      P (i.left.ker.subschemeι ≫ G.hom) ↔ P (J.subschemeι ≫ G.hom) := by rw [hJ]
+  rw [h, P.cancel_left_of_respectsIso]
+  exact hJ _ (ker_pairingKernelScheme_arrow c)
 
 variable {c}
 

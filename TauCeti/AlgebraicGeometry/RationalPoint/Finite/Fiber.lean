@@ -7,7 +7,9 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import TauCeti.AlgebraicGeometry.Fibers.Finite
+import TauCeti.AlgebraicGeometry.Descent.LocallyQuasiFinite
 import TauCeti.AlgebraicGeometry.RationalPoint.Finite.Affine
+import TauCeti.AlgebraicGeometry.RationalPoint.Finite.AlgClosed
 
 /-!
 # Finite fibres of field-valued points
@@ -21,6 +23,9 @@ homomorphism of group schemes this says that its kernel has finitely many `Ω`-v
 
 * `AlgebraicGeometry.Scheme.Hom.finite_comp_eq`: a quasi-compact, locally quasi-finite morphism has
   finitely many `Ω`-valued points above each `Ω`-valued point of the target.
+* `AlgebraicGeometry.LocallyQuasiFinite.of_finite_comp_eq`: conversely, a morphism locally of finite
+  type with finitely many points above each point of the target with values in an algebraically
+  closed field is locally quasi-finite.
 * `CategoryTheory.Over.Hom.finite_rationalFiber`: the same for rational points of schemes over a
   field.
 -/
@@ -49,6 +54,35 @@ theorem AlgebraicGeometry.Scheme.Hom.finite_comp_eq {X Y : Scheme.{u}} (f : X �
   simpa only [F, Over.homMk_left, pullback.lift_fst] using
     congrArg (fun s : 𝟙_ (Over (Spec (.of Ω))) ⟶ Over.mk (pullback.snd f y) ↦
       s.left ≫ pullback.fst f y) h
+
+/-- **A morphism with finite geometric fibres is locally quasi-finite.** Let `f : X ⟶ Y` be locally
+of finite type. If for every algebraically closed field `Ω` and every `y : Spec Ω ⟶ Y` there are
+only finitely many `x : Spec Ω ⟶ X` with `x ≫ f = y`, then `f` is locally quasi-finite. -/
+theorem AlgebraicGeometry.LocallyQuasiFinite.of_finite_comp_eq {X Y : Scheme.{u}} (f : X ⟶ Y)
+    [LocallyOfFiniteType f] (h : ∀ (Ω : Type u) [Field Ω] [IsAlgClosed Ω] (y : Spec (.of Ω) ⟶ Y),
+      Finite {x : Spec (.of Ω) ⟶ X // x ≫ f = y}) : LocallyQuasiFinite f := by
+  refine .of_fiberToSpecResidueField f fun y ↦ ?_
+  let Ω : Type u := AlgebraicClosure (Y.residueField y)
+  let q : Spec (.of Ω) ⟶ Spec (Y.residueField y) :=
+    Spec.map (CommRingCat.ofHom (algebraMap (Y.residueField y) Ω))
+  let r := pullback.snd (f.fiberToSpecResidueField y) q
+  have hfiber : IsPullback (f.fiberι y) (f.fiberToSpecResidueField y) f
+    (Y.fromSpecResidueField y) := .of_hasPullback _ _
+  have H := (IsPullback.of_hasPullback (f.fiberToSpecResidueField y) q).paste_horiz hfiber
+  have : LocallyOfFiniteType (f.fiberToSpecResidueField y) :=
+    MorphismProperty.of_isPullback hfiber ‹_›
+  have := h Ω (q ≫ Y.fromSpecResidueField y)
+  -- the rational points of the geometric fibre are the points of `X` above the geometric point
+  let F (x : 𝟙_ (Over (Spec (.of Ω))) ⟶ Over.mk r) :
+      {x : Spec (.of Ω) ⟶ X // x ≫ f = q ≫ Y.fromSpecResidueField y} :=
+    ⟨x.left ≫ pullback.fst _ _ ≫ f.fiberι y, by
+      have hx : x.left ≫ r = 𝟙 _ := by simpa using Over.w x
+      rw [Category.assoc, H.w, reassoc_of% hx]⟩
+  have : Finite (𝟙_ (Over (Spec (.of Ω))) ⟶ Over.mk r) :=
+    .of_injective F fun a b hab ↦ Over.OverMorphism.ext
+      (H.hom_ext (congrArg Subtype.val hab) (by simpa using (Over.w a).trans (Over.w b).symm))
+  have : IsFinite r := r.isFinite_of_finite_points
+  exact .of_isPullback_of_surjective (.of_hasPullback (f.fiberToSpecResidueField y) q)
 
 /-- A quasi-compact, locally quasi-finite morphism of schemes over a field has finitely many
 rational lifts of a fixed rational point. -/

@@ -9,7 +9,8 @@ public import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.ClosedSubgroup
 public import TauCeti.AlgebraicGeometry.LineBundle.RelativelyAmple
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Ample
-import TauCeti.AlgebraicGeometry.RationalPoint.Finite.Affine
+import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
+import TauCeti.AlgebraicGeometry.RationalPoint.Finite.Fiber
 
 /-!
 # Finiteness of `K(L)` for a relatively ample line bundle
@@ -28,17 +29,23 @@ correspondence of the proper group scheme `K(c)`, and `[-1]^*` inverts such a cl
 from the base, so `K(c)` is finite
 (`TauCeti.GroupScheme.isFinite_hom_of_isRelativelyAmple_of_mem_pairingKernel`).
 
-A finite scheme over a field has finitely many rational points. So for every field `F` and every
-point `s : Spec F ⟶ S` the group of points of `K(c)` above `s` is finite
+Finiteness of `K(c)` is preserved by base change
+(`TauCeti.GroupScheme.isFinite_pairingKernelScheme_pullback_fst`). A finite scheme has finitely many
+points above each field-valued point `s : Spec F ⟶ S`, so if `K(c)` is finite, then so is the group
+of its points above `s` (`TauCeti.GroupScheme.finite_pairingKernel_of_isFinite`). For relatively
+ample `c` this also holds over an arbitrary scheme `S` and without flatness of `G`
 (`TauCeti.GroupScheme.finite_pairingKernel_of_isRelativelyAmple`), as one sees after base change to
-`F`, where `G` is automatically flat; here `S` is an arbitrary scheme and `G` need not be flat. For
-`S` the spectrum of a field `K` this includes the rational points and the points with values in an
-algebraic closure of `K`.
+`F`, where `G` is automatically flat. For `S` the spectrum of a field `K` this includes the rational
+points and the points with values in an algebraic closure of `K`.
 
 ## Main results
 
 * `TauCeti.GroupScheme.isFinite_pairingKernelScheme_of_isRelativelyAmple`: for relatively ample `c`
   the closed subgroup scheme `K(c)` is finite over `S`.
+* `TauCeti.GroupScheme.isFinite_pairingKernelScheme_pullback_fst`: if `K(c)` is finite over `S`,
+  then the same holds after base change to a locally Noetherian scheme.
+* `TauCeti.GroupScheme.finite_pairingKernel_of_isFinite`: if `K(c)` is finite over `S`, the group of
+  its points above a field-valued point of `S` is finite.
 * `TauCeti.GroupScheme.finite_pairingKernel_of_isRelativelyAmple`: for relatively ample `c`, the
   group of points of `K(c)` above a field-valued point of `S` is finite.
 
@@ -69,6 +76,32 @@ theorem isFinite_pairingKernelScheme_of_isRelativelyAmple (hc : c.IsRelativelyAm
     (pairingKernelScheme_arrow_mem_pairingKernel c)
 
 open scoped CategoryTheory.Obj in
+/-- If `K(c)` is finite over `S`, then `K(c')` is finite over `S'`, for the pullback `c'` of `c` to
+the base change of `G` along a morphism `S' ⟶ S` from a locally Noetherian scheme. -/
+theorem isFinite_pairingKernelScheme_pullback_fst
+    (hc : IsFinite (c.pairingKernelScheme.val : Grp (Over S)).X.hom) {S' : Scheme.{u}}
+    [IsLocallyNoetherian S'] (s : S' ⟶ S) :
+    IsFinite ((pairingKernelScheme (G := (Over.pullback s).obj G)
+      (pullback (Limits.pullback.fst G.hom s) c)).val : Grp (Over S')).X.hom := by
+  rw [pairingKernelScheme_hom_iff _ @IsFinite] at hc ⊢
+  rw [pairingKernelIdeal_pullback_fst]
+  have h := (c.pairingKernelIdeal.isPullback_comap_subschemeι (Limits.pullback.fst G.hom s)).flip
+  exact MorphismProperty.of_isPullback (h.paste_vert (IsPullback.of_hasPullback G.hom s)) hc
+
+/-- If `K(c)` is finite over `S`, then it has finitely many points above each point `s` of `S` with
+values in a field. -/
+theorem finite_pairingKernel_of_isFinite
+    (hc : IsFinite (c.pairingKernelScheme.val : Grp (Over S)).X.hom) {F : Type u} [Field F]
+    (s : Spec (.of F) ⟶ S) : Finite (pairingKernel c (Over.mk s)) := by
+  let K : Over S := (c.pairingKernelScheme.val : Grp (Over S)).X
+  have : Finite {x : Spec (.of F) ⟶ K.left // x ≫ K.hom = s} := K.hom.finite_comp_eq s
+  choose f hf using fun a : pairingKernel c (Over.mk s) ↦
+    exists_comp_pairingKernelScheme_arrow_iff.2 a.property
+  refine .of_injective (fun a ↦ (⟨(f a).left, Over.w (f a)⟩ :
+    {x : Spec (.of F) ⟶ K.left // x ≫ K.hom = s})) fun a b hab ↦ Subtype.ext ?_
+  rw [← hf a, ← hf b, Over.OverMorphism.ext (congrArg Subtype.val hab)]
+
+open scoped CategoryTheory.Obj in
 omit [IsLocallyNoetherian S] [Flat G.hom] in
 /-- **`K(L)` has finitely many points for relatively ample `L`.** For a class `c`, ample relative to
 `S`, on a proper group scheme `G` with geometrically integral fibres over a scheme `S`, and a point
@@ -77,23 +110,20 @@ finite. For `S` the spectrum of an algebraically closed field `F` and `s` the id
 finiteness of the kernel of the Mumford map `φ_L` on rational points. -/
 theorem finite_pairingKernel_of_isRelativelyAmple (hc : c.IsRelativelyAmple G.hom) {F : Type u}
     [Field F] (s : Spec (.of F) ⟶ S) : Finite (pairingKernel c (Over.mk s)) := by
-  -- These points are rational points of the finite scheme `K(c')`, for the pullback `c'` of `c` to
-  -- the fibre `G'` of `G` over `s`.
+  -- These points are the rational points of `K(c')`, for the pullback `c'` of `c` to the fibre `G'`
+  -- of `G` over `s`.
   let G' := (Over.pullback s).obj G
   let c' : LineBundleClass G'.left := pullback (Limits.pullback.fst G.hom s) c
-  have := isFinite_pairingKernelScheme_of_isRelativelyAmple G' (c := c')
-    (hc.of_isPullback (IsPullback.of_hasPullback G.hom s))
-  let K : Over (Spec (.of F)) := (c'.pairingKernelScheme.val : Grp (Over (Spec (.of F)))).X
-  have : Finite (𝟙_ (Over (Spec (.of F))) ⟶ K) := K.hom.finite_points_of_isFinite
+  have : Finite (pairingKernel c' (𝟙_ (Over (Spec (.of F))))) :=
+    finite_pairingKernel_of_isFinite G' (isFinite_pairingKernelScheme_of_isRelativelyAmple G'
+      (hc.of_isPullback (IsPullback.of_hasPullback G.hom s))) (𝟙 _)
   let e : (Over.map s).obj (𝟙_ (Over (Spec (.of F)))) ≅ Over.mk s :=
     Over.isoMk (Iso.refl _) (Category.id_comp _)
   let φ := (Over.mapPullbackAdj s).homEquiv (𝟙_ (Over (Spec (.of F)))) G
   have hφ (a : pairingKernel c (Over.mk s)) : φ (e.hom ≫ a) ∈ pairingKernel c' _ := by
     rw [mem_pairingKernel_pullback_fst_iff, Equiv.symm_apply_apply]
     exact comp_mem_pairingKernel a.property e.hom
-  choose f hf using fun a : pairingKernel c (Over.mk s) ↦
-    exists_comp_pairingKernelScheme_arrow_iff.2 (hφ a)
-  refine .of_injective f fun a b hab ↦ Subtype.ext ((cancel_epi e.hom).1 (φ.injective ?_))
-  rw [← hf a, ← hf b, hab]
+  exact .of_injective (fun a ↦ (⟨_, hφ a⟩ : pairingKernel c' _)) fun a b hab ↦
+    Subtype.ext ((cancel_epi e.hom).1 (φ.injective (congrArg Subtype.val hab)))
 
 end TauCeti.GroupScheme

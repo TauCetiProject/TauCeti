@@ -34,7 +34,10 @@ then
 * it is bijective on points with values in every `S`-scheme, so that `H` represents `Pic⁰`, exactly
   when `φ_L` is locally surjective for `J`: every family of line bundles in `Pic⁰` is, on the
   members of a covering sieve of the parameter scheme, of the form `t_a^* L ⊗ L⁻¹`, up to
-  normalization along the unit section.
+  normalization along the unit section. For a relatively ample `L` on a proper flat group scheme
+  with geometrically integral fibres over a locally Noetherian base this holds for the fppf and the
+  fpqc topology
+  (`TauCeti.GroupScheme.isLocallySurjective_mumfordPicardZeroMap_of_isRelativelyAmple`).
 
 The condition that the kernel of `q` is `K(L)` is stated on points: `a ≫ q = 1` if and only if
 `a ∈ K(L)(T)`, for all `T`-points `a` of `G`. No scheme representing `K(L)` is needed.

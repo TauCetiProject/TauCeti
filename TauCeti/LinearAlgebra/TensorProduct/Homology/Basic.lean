@@ -47,6 +47,8 @@ cohomology and base change.
   exact sequence `0 → H → M₂ ⧸ range f → range g → 0` presenting homology.
 * `LinearMap.injective_baseChange_liftQ_iff`: the homology of the base-changed complex vanishes
   exactly when the base change of the map `M₂ ⧸ range f → M₃` induced by `g` is injective.
+* `LinearMap.exact_lTensor_baseChange_iff`: exactness after tensoring with an `S`-module is the
+  same for a complex and for its base change to `S`.
 * `LinearMap.flat_homology`, `LinearMap.finite_homology`, `LinearMap.finitePresentation_homology`:
   flatness and finiteness of homology, from the short exact sequence
   `0 → H → M₂ ⧸ range f → range g → 0`.
@@ -260,5 +262,19 @@ theorem homologyBaseChange_bijective_of_flat [Module.Flat R S] :
       (range (f.baseChange S)).mkQ ∘ₗ (ker g).subtype.baseChange S := by
     ext; simp
   exact DFunLike.congr_fun key t
+
+omit [CommRing S] [Algebra R S] in
+/-- **Exactness after successive base changes.** Extending the scalars of `M₁ --f--> M₂ --g--> M₃`
+to an `R`-algebra `A` does not change exactness after tensoring with an `A`-module `B`. -/
+theorem exact_lTensor_baseChange_iff (A B : Type*) [CommRing A] [Algebra R A] [AddCommGroup B]
+    [Module A B] [Module R B] [IsScalarTower R A B] :
+    Function.Exact ((f.baseChange A).lTensor B) ((g.baseChange A).lTensor B) ↔
+      Function.Exact (f.lTensor B) (g.lTensor B) :=
+  (Function.Exact.iff_of_ladder_linearEquiv
+    (e₁ := AlgebraTensorModule.cancelBaseChange R A A B M₁)
+    (e₂ := AlgebraTensorModule.cancelBaseChange R A A B M₂)
+    (e₃ := AlgebraTensorModule.cancelBaseChange R A A B M₃)
+    (AlgebraTensorModule.lTensor_comp_cancelBaseChange R A A f)
+    (AlgebraTensorModule.lTensor_comp_cancelBaseChange R A A g)).symm
 
 end LinearMap

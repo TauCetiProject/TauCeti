@@ -22,7 +22,8 @@ Triviality of the normalized Mumford class at a field-valued point depends only 
 image. For a proper flat monoid scheme with geometrically integral fibres, the locus
 of residue points where the Mumford class is trivial is closed on a locally Noetherian
 test scheme. If the base is locally Noetherian, the Mumford class is trivial on an arbitrary test
-scheme as soon as it is trivial at one residue point of each connected component. Over a field,
+scheme as soon as it is trivial at one residue point of each connected component, and the points of
+a test scheme over whose fibres it is trivial form an open and closed subset. Over a field,
 triviality of the Mumford class is detected after any nonempty base change, such as passing to an
 algebraic closure, and, for a proper geometrically integral monoid scheme `G`, by triviality on the
 fibres of the first projection `G ×_K G ⟶ G` over a dense set of points (the seesaw principle).
@@ -60,6 +61,29 @@ theorem mumfordClass_fiber_eq_one_iff [UniversallyClosed G.hom]
   rw [← pullback_map_mumfordClass_baseChange (G := G) T.hom b c]
   exact LineBundleClass.pullback_eq_one_iff_pullback_fiberι_eq_one
     (mumfordClass (Over.mk f) c) p (IsPullback.pullback_map h h).flip
+
+open scoped CategoryTheory.Obj in
+/-- Let `s` be a field-valued point of `S`. The restriction of a line-bundle class `c` to the fibre
+of `G` over `s` lies in the kernel of the Mumford correspondence if and only if the Mumford class of
+`c` is trivial on the fibre of `G ×_S G` over the image of `s`. This is
+`mumfordClass_fiber_eq_one_iff` for a class on `G` itself and the fibre as the base change of a
+monoid scheme. -/
+theorem pullback_fst_mem_ker_mumfordClass_iff [UniversallyClosed G.hom] [QuasiSeparated G.hom]
+    [LocallyOfFiniteType G.hom] [GeometricallyIntegral G.hom]
+    {K : Type u} [Field K] (s : Spec (.of K) ⟶ S) (c : LineBundleClass G.left) :
+    (LineBundleClass.pullback (pullback.fst G.hom s) c :
+      LineBundleClass ((Over.pullback s).obj G).left) ∈
+        (mumfordClass ((Over.pullback s).obj G)).ker ↔
+      LineBundleClass.pullback
+        ((pullback.fst G.hom G.hom ≫ G.hom).fiberι (s (IsLocalRing.closedPoint K)))
+        (mumfordClass G c) = 1 := by
+  have h := (IsPullback.of_hasPullback G.hom s).flip
+  have : GeometricallyIntegral (pullback.fst G.hom G.hom ≫ G.hom) :=
+    GeometricallyIntegral.pullback_fst_comp _ _
+  rw [MonoidHom.mem_ker, ← LineBundleClass.pullback_eq_one_iff_pullback_fiberι_eq_one _ _
+    (IsPullback.pullback_map h h).flip]
+  -- The base change in `Over` has the second projection as structure morphism by definition.
+  exact (iff_of_eq (congrArg (· = 1) (pullback_map_fst_mumfordClass s c))).symm
 
 /-- The Mumford class over the residue field at a point is trivial exactly when the
 Mumford class of the original line bundle is trivial on the corresponding fibre. -/
@@ -158,6 +182,38 @@ section Families
 open MonoidalCategory CartesianMonoidalCategory
 open scoped CategoryTheory.MonObj
 
+/-- Let `H` over `T` be the base change of a monoid scheme `G` over `S`, compatibly with the unit
+sections, and let `q : H ×_T H ⟶ G ×_S G` be the induced morphism. The Mumford class of `H` is
+trivial on the inverse images under `q` of the slices `G × {e}` and `{e} × G`. -/
+private theorem pullback_fst_slices_mumfordClass_eq_one {T : Scheme.{u}} {H : Over T} [MonObj H]
+    {t : T ⟶ S} {i : H.left ⟶ G.left} (h : IsPullback H.hom i t G.hom)
+    (hone : η[H].left ≫ i = t ≫ η[G].left) (c : LineBundleClass H.left) :
+    LineBundleClass.pullback (pullback.fst (pullback.map _ _ _ _ i i t h.w h.w)
+        (lift (𝟙 G) (toUnit G ≫ η[G])).left) (mumfordClass H c) = 1 ∧
+      LineBundleClass.pullback (pullback.fst (pullback.map _ _ _ _ i i t h.w h.w)
+        (lift (toUnit G ≫ η[G]) (𝟙 G)).left) (mumfordClass H c) = 1 := by
+  have HQ := (IsPullback.pullback_map h h).flip
+  have hX : (lift (𝟙 H) (toUnit H ≫ η[H])).left ≫ pullback.map _ _ _ _ i i t h.w h.w =
+      i ≫ (lift (𝟙 G) (toUnit G ≫ η[G])).left := by
+    apply pullback.hom_ext
+    · simp [Over.lift_left]
+    · simp [Over.lift_left, hone, reassoc_of% h.w]
+  have hB : (lift (toUnit H ≫ η[H]) (𝟙 H)).left ≫ pullback.map _ _ _ _ i i t h.w h.w =
+      i ≫ (lift (toUnit G ≫ η[G]) (𝟙 G)).left := by
+    apply pullback.hom_ext
+    · simp [Over.lift_left, hone, reassoc_of% h.w]
+    · simp [Over.lift_left]
+  have hface {s : G ⟶ G ⊗ G} {s' : H ⟶ H ⊗ H}
+      (hs : s'.left ≫ pullback.map _ _ _ _ i i t h.w h.w = i ≫ s.left)
+      (hs' : LineBundleClass.pullback s'.left (mumfordClass H c) = 1) :
+      LineBundleClass.pullback (pullback.fst (pullback.map _ _ _ _ i i t h.w h.w) s.left)
+        (mumfordClass H c) = 1 := by
+    have Hs := (h.flip.of_bot_of_comp_eq HQ (Over.w s) hs (Over.w s')).flip
+    rw [← Hs.isoPullback_inv_fst, ← LineBundleClass.pullback_comp, hs',
+      LineBundleClass.pullback_one]
+  exact ⟨hface hX (pullback_lift_id_unit_mumfordClass H c),
+    hface hB (pullback_lift_unit_id_mumfordClass H c)⟩
+
 /-- Let `G` be a proper, flat and geometrically integral monoid scheme over a locally Noetherian
 scheme `S`. The Mumford class of a line bundle on the base change of `G` to a scheme `T` over `S` is
 trivial if, for every connected component of `T`, it is trivial on the residue fibre at one of its
@@ -169,39 +225,34 @@ theorem mumfordClass_eq_one_of_forall_exists_residueFiber [IsLocallyNoetherian S
       mumfordClass (Over.mk (pullback.fst (T.left.fromSpecResidueField t ≫ T.hom) G.hom))
         (LineBundleClass.pullback (fiberToBaseChange G.hom (T.left.fromSpecResidueField t)) c) =
         1) : mumfordClass (Over.mk (pullback.fst T.hom G.hom)) c = 1 := by
-  let f := pullback.fst T.hom G.hom
-  let P := Over.mk f
-  let i := pullback.snd T.hom G.hom
-  have h : IsPullback f i T.hom G.hom := .of_hasPullback _ _
-  have HQ := (IsPullback.pullback_map h h).flip
-  let q := pullback.map _ _ _ _ i i T.hom h.w h.w
-  let sX := lift (𝟙 G) (toUnit G ≫ η[G])
-  let sB := lift (toUnit G ≫ η[G]) (𝟙 G)
-  let sX' := lift (𝟙 P) (toUnit P ≫ η[P])
-  let sB' := lift (toUnit P ≫ η[P]) (𝟙 P)
-  have hX : sX'.left ≫ q = i ≫ sX.left := by
-    apply pullback.hom_ext
-    · simp [q, sX, sX', P, f, Over.lift_left]
-    · simp [q, sX, sX', P, f, i, Over.lift_left, ← pullback.condition_assoc]
-  have hB : sB'.left ≫ q = i ≫ sB.left := by
-    apply pullback.hom_ext
-    · simp [q, sB, sB', P, f, i, Over.lift_left, ← pullback.condition_assoc]
-    · simp [q, sB, sB', P, f, Over.lift_left]
-  have hface {s : G ⟶ G ⊗ G} {s' : P ⟶ P ⊗ P}
-      (hs : s'.left ≫ q = i ≫ s.left)
-      (hs' : LineBundleClass.pullback s'.left (mumfordClass P c) = 1) :
-      LineBundleClass.pullback (pullback.fst q s.left) (mumfordClass P c) = 1 := by
-    have Hs := (h.flip.of_bot_of_comp_eq HQ (Over.w s) hs (Over.w s')).flip
-    rw [← Hs.isoPullback_inv_fst, ← LineBundleClass.pullback_comp, hs',
-      LineBundleClass.pullback_one]
+  let P := Over.mk (pullback.fst T.hom G.hom)
+  have h : IsPullback P.hom (pullback.snd T.hom G.hom) T.hom G.hom := .of_hasPullback _ _
+  have hc' := pullback_fst_slices_mumfordClass_eq_one h (by simp [P]) c
   refine LineBundleClass.eq_one_of_isPullback_of_slices
-    (IsPullback.of_hasPullback G.hom G.hom) (sX := sX.left) (sB := sB.left) (b₀ := η[G].left)
-    (x₀ := η[G].left) (by simp [sX])
-    (by simp [sX]) (by simp [sB]) (by simp [sB]) HQ (mumfordClass P c)
-    (hface hX (pullback_lift_id_unit_mumfordClass P c))
-    (hface hB (pullback_lift_unit_id_mumfordClass P c)) ?_
+    (IsPullback.of_hasPullback G.hom G.hom) (sX := (lift (𝟙 G) (toUnit G ≫ η[G])).left)
+    (sB := (lift (toUnit G ≫ η[G]) (𝟙 G)).left) (b₀ := η[G].left) (x₀ := η[G].left)
+    (by simp) (by simp) (by simp) (by simp) (IsPullback.pullback_map h h).flip (mumfordClass P c)
+    hc'.1 hc'.2 ?_
   exact fun s ↦ (hc s).imp fun t ht ↦
     ⟨ht.1, (mumfordClass_residueFiber_eq_one_iff (G := G) t c).mp ht.2⟩
+
+/-- Let `G` be a proper, flat and geometrically integral monoid scheme over a locally Noetherian
+scheme `S`, and let `H` be its base change along `t : T ⟶ S`, compatibly with the unit sections, for
+instance `H = G`. The points of `T` over which the Mumford class of a line bundle on `H` is trivial
+on the fibre of `H ×_T H` form an open and closed subset. The scheme `T` need not be locally
+Noetherian. -/
+theorem isClopen_setOf_pullback_fiberι_mumfordClass_eq_one [IsLocallyNoetherian S] [IsProper G.hom]
+    [Flat G.hom] [GeometricallyIntegral G.hom] {T : Scheme.{u}} {H : Over T} [MonObj H]
+    {t : T ⟶ S} {i : H.left ⟶ G.left} (h : IsPullback H.hom i t G.hom)
+    (hone : η[H].left ≫ i = t ≫ η[G].left) (c : LineBundleClass H.left) :
+    IsClopen {s : T | LineBundleClass.pullback
+      ((pullback.fst H.hom H.hom ≫ H.hom).fiberι s) (mumfordClass H c) = 1} := by
+  have hc' := pullback_fst_slices_mumfordClass_eq_one h hone c
+  exact LineBundleClass.isClopen_setOf_pullback_fiberι_eq_one_of_slices
+    (IsPullback.of_hasPullback G.hom G.hom) (sX := (lift (𝟙 G) (toUnit G ≫ η[G])).left)
+    (sB := (lift (toUnit G ≫ η[G]) (𝟙 G)).left) (b₀ := η[G].left) (x₀ := η[G].left)
+    (by simp) (by simp) (by simp) (by simp) (IsPullback.pullback_map h h).flip (mumfordClass H c)
+    hc'.1 hc'.2
 
 end Families
 

@@ -498,6 +498,53 @@ theorem mumfordPicardMap_app_baseChange (L : InvertibleSheaf G.left) {T : Over S
   rw [RigidifiedLineBundleClass.toLineBundleClass_pullback]
   exact pullback_toLineBundleClass_mumfordPicardMap_app_baseChange g L a _ rfl
 
+open scoped CategoryTheory.Obj in
+/-- **Solving `φ_L(a) = ξ` on the base change.** Let `ξ` be a family of rigidified classes over `T`,
+with underlying class `d` on the base change `G_T`, and let `b : U ⟶ G_T` be a point over `T` whose
+value under the Mumford family of `L_T` is the pullback of `d`. Then the point of `G` corresponding
+to `b` has value `ξ|_U` under the Mumford family of `L`. -/
+theorem mumfordPicardMap_app_homEquiv_symm_eq_map (L : InvertibleSheaf G.left) {T : Over S}
+    (ξ : (rigidifiedPicardFunctor G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom)).obj (op T))
+    {U : Over T.left} (b : U ⟶ (Over.pullback T.hom).obj G)
+    {d : LineBundleClass ((Over.pullback T.hom).obj G).left}
+    (hd : LineBundleClass.pullback (pullbackSymmetry T.hom G.hom).hom d =
+      RigidifiedLineBundleClass.toLineBundleClass ξ)
+    (h : LineBundleClass.pairing (G := (Over.pullback T.hom).obj G)
+      (LineBundleClass.pullback (pullback.fst G.hom T.hom) (LineBundleClass.mk L))
+      (fst U _ ≫ b) (snd U ((Over.pullback T.hom).obj G)) =
+        LineBundleClass.pullback (snd U ((Over.pullback T.hom).obj G)).left d) :
+    (mumfordPicardMap L).app (op ((Over.map T.hom).obj U))
+        ⟨((Over.mapPullbackAdj T.hom).homEquiv U G).symm b⟩ =
+      (rigidifiedPicardFunctor G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom)).map
+        (Over.homMk U.hom : (Over.map T.hom).obj U ⟶ T).op ξ := by
+  let G' := (Over.pullback T.hom).obj G
+  let E (X : Over T.left) := (Over.mapPullbackAdj T.hom).homEquiv X G
+  let g : (Over.map T.hom).obj U ⟶ T := Over.homMk U.hom
+  -- The comparison of `U ×_S G` with `U ×_T G_T`.
+  let j : (Over.map T.hom).obj U ⊗ G ⟶ (Over.map T.hom).obj (U ⊗ G') :=
+    Over.homMk (pullback.lift (pullback.fst _ _)
+      (pullback.lift (pullback.snd _ _) (pullback.fst _ _ ≫ U.hom)
+        (by simpa using pullback.condition.symm)) (by simp [G']))
+      (by simp [G'])
+  have hfst : j ≫ (E _).symm (fst U G' ≫ b) = fst _ G ≫ (E _).symm b := by
+    rw [Adjunction.homEquiv_naturality_left_symm, ← Category.assoc]
+    congr 1
+    ext
+    simp [j, G']
+  have hsnd : j ≫ (E _).symm (snd U G') = snd _ G := by
+    ext
+    simp [j, E, G']
+  have hj : j.left ≫ (snd U G').left =
+      baseChangeMap G.hom g ≫ (pullbackSymmetry T.hom G.hom).hom := by
+    apply pullback.hom_ext <;> simp [j, g, G']
+  apply toLineBundleClass_injective_baseChangeUnit (G := G)
+  rw [toLineBundleClass_mumfordPicardMap_app_eq_pairing]
+  refine Eq.trans ?_ ((congrArg RigidifiedLineBundleClass.toLineBundleClass
+    (rigidifiedPicardFunctor_map_apply ..)).trans
+      (RigidifiedLineBundleClass.toLineBundleClass_pullback _ _)).symm
+  rw [← hfst, ← hsnd, ← LineBundleClass.pullback_pairing, ← LineBundleClass.pairing_pullback_fst, h]
+  refine (LineBundleClass.pullback_comp _ _ _).trans ?_
+  rw [hj, ← LineBundleClass.pullback_comp, hd, Quiver.Hom.unop_op]
 
 end BaseChange
 

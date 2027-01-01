@@ -384,6 +384,24 @@ theorem eq_one_of_isPullback_of_slices {T : Scheme.{u}} {t : T ⟶ S} {r : Q ⟶
   dsimp only [e]
   rw [HQ.lift_fst, Category.assoc]
 
+include H hsX hsXb hsB hsBx in
+/-- Let `X` and `B` be proper, flat and geometrically integral over a locally Noetherian scheme `S`,
+with sections `x₀` and `b₀`, and `Q` the base change of `X ×_S B` along any `T ⟶ S`. For a
+line-bundle class on `Q` that is trivial on the inverse images of the two slices through `x₀` and
+`b₀`, the set of points of `T` over which it is trivial on the fibre is open and closed. -/
+theorem isClopen_setOf_pullback_fiberι_eq_one_of_slices {T : Scheme.{u}} {t : T ⟶ S} {r : Q ⟶ T}
+    (HQ : IsPullback q r (pX ≫ f) t) (c : LineBundleClass Q)
+    (hcX : pullback (Limits.pullback.fst q sX) c = 1)
+    (hcB : pullback (Limits.pullback.fst q sB) c = 1) :
+    IsClopen {s : T | pullback (r.fiberι s) c = 1} := by
+  have : IsProper pX := MorphismProperty.of_isPullback H.flip inferInstance
+  have : Flat pX := MorphismProperty.of_isPullback H.flip inferInstance
+  have := GeometricallyIntegral.comp_of_isPullback H
+  have : Epi b := Flat.epi_of_flat_of_surjective b
+  have hx₀ : x₀ ≫ f = 𝟙 _ := H.flip.toCommSq.section_comp_eq_id_of_slice hsB hsBx
+  exact isClopen_setOf_pullback_fiberι_eq_one HQ c
+    (pullback_fromSpecStalk_eq_one_of_slices H hsX hsXb hsB hsBx hx₀ HQ c hcX hcB)
+
 /-! ### Products in the category of schemes over `S` -/
 
 section Over
