@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.SpecialLinear.BaseChange
-public import TauCeti.Algebra.Lie.SpecialLinear.Diagonal.Basic
+public import TauCeti.Algebra.Lie.SpecialLinear.Diagonal
 
 /-!
 # Extension of scalars of the diagonal Cartan subalgebra of `sl (Fin (m + 1))`
