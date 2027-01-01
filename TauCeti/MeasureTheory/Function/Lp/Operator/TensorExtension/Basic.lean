@@ -735,8 +735,8 @@ private theorem ae_norm_tensorToLp_rTensor_le
   exact (abs_re_le_norm _).trans (hr.trans hm)
 
 omit [NormedSpace 𝕜 X] in
-/-- A pointwise bound by `D ‖f‖` gives the norm bound `‖D‖ ‖f‖`. -/
-private theorem norm_le_of_ae_norm_le {u : Lp X q ν} {f : Lp X p μ}
+/-- A pointwise bound `‖u‖ ≤ D ‖f‖` almost everywhere gives the norm bound `‖u‖ ≤ ‖D‖ ‖f‖`. -/
+theorem norm_le_opNorm_mul_norm_of_ae_norm_le {u : Lp X q ν} {f : Lp X p μ}
     (hu : ∀ᵐ r ∂ν, ‖u r‖ ≤ D (Lp.normLp f) r) : ‖u‖ ≤ ‖D‖ * ‖f‖ :=
   calc ‖u‖ ≤ ‖D (Lp.normLp f)‖ :=
         Lp.norm_le_norm_of_ae_le (by
@@ -752,7 +752,7 @@ theorem norm_tensorToLp_rTensor_le_of_ae_norm_le
     (hTD : ∀ φ : Lp 𝕜 p μ, ∀ᵐ t ∂ν, ‖T φ t‖ ≤ D (Lp.normLp φ) t) (t : Lp 𝕜 p μ ⊗[𝕜] X) :
     ‖Lp.tensorToLp 𝕜 X q ν ((T : Lp 𝕜 p μ →ₗ[𝕜] Lp 𝕜 q ν).rTensor X t)‖ ≤
       ‖D‖ * ‖Lp.tensorToLp 𝕜 X p μ t‖ :=
-  norm_le_of_ae_norm_le (ae_norm_tensorToLp_rTensor_le hTD t)
+  norm_le_opNorm_mul_norm_of_ae_norm_le (ae_norm_tensorToLp_rTensor_le hTD t)
 
 variable (X) in
 /-- **Operators with a positive majorant extend to Bochner spaces.** For `p < ∞`, if a bounded
@@ -809,7 +809,7 @@ theorem norm_tensorExtension_le_of_ae_norm_le (hp : p ≠ ∞)
     (hTD : ∀ φ : Lp 𝕜 p μ, ∀ᵐ t ∂ν, ‖T φ t‖ ≤ D (Lp.normLp φ) t) :
     ‖T.tensorExtension X‖ ≤ ‖D‖ :=
   opNorm_le_bound _ (norm_nonneg _) fun f ↦
-    norm_le_of_ae_norm_le (ae_norm_tensorExtension_le_normLp hp hTD f)
+    norm_le_opNorm_mul_norm_of_ae_norm_le (ae_norm_tensorExtension_le_normLp hp hTD f)
 
 /-- At `q = ∞` and `p < ∞`, if `|T φ| ≤ D |φ|` almost everywhere for every `φ` and `D` takes values
 in the classes supported on a σ-finite set (`TauCeti.linftySigma`), then so does the extension of
@@ -887,7 +887,7 @@ theorem IsPositiveOnLp.exists_real_restriction (hT : T.IsPositiveOnLp) :
   refine ⟨reRestrict T, isPositiveOnLp_of_ae_norm_le hT.ae_norm_le_reRestrict,
     norm_reRestrict_le.antisymm ?_, fun g ↦ Lp.ext ?_⟩
   · exact opNorm_le_bound _ (norm_nonneg _) fun φ ↦
-      norm_le_of_ae_norm_le (hT.ae_norm_le_reRestrict φ)
+      norm_le_opNorm_mul_norm_of_ae_norm_le (hT.ae_norm_le_reRestrict φ)
   · have hle := hT.ae_le_of_ae_le (φ := Lp.ofRealLI 𝕜 p μ g)
       (ψ := Lp.ofRealLI 𝕜 p μ (Lp.normLp g)) (by
         filter_upwards [Lp.coeFn_ofRealLI (𝕜 := 𝕜) g, Lp.coeFn_ofRealLI_normLp (𝕜 := 𝕜) g]
