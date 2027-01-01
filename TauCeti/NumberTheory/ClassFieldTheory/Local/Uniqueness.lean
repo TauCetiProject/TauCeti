@@ -200,9 +200,9 @@ theorem forall_isArithFrobeniusLift_iff_unramifiedCoordinate_eq
   · obtain ⟨σ, hσ⟩ := QuotientGroup.mk_surjective (r π)
     rw [MonoidHom.comp_apply, MonoidHom.comp_apply, MonoidHom.coe_ofClass, ← hσ,
       (unramifiedCoordinate_mk_eq_gen_iff σ).2 (h π hπ σ hσ), (isUniformizer_def π).1 hπ,
-      zHat.ofInt_ofAdd, zpow_one]
-  · rw [← unramifiedCoordinate_mk_eq_gen_iff, hσ, h, (isUniformizer_def π).1 hπ, zHat.ofInt_ofAdd,
-      zpow_one]
+      zHat.ofInt_ofAdd_one]
+  · rw [← unramifiedCoordinate_mk_eq_gen_iff, hσ, h, (isUniformizer_def π).1 hπ,
+      zHat.ofInt_ofAdd_one]
 
 variable (K) in
 /-- **The Frobenius condition cannot be dropped from the uniqueness of the local Artin map.** Some
@@ -259,9 +259,8 @@ theorem not_forall_isArithFrobeniusLift_of_mk_eq_one :
         IsArithFrobeniusLift K σ := fun h ↦ by
   obtain ⟨π, hπ⟩ := exists_isUniformizer K
   have := (forall_isArithFrobeniusLift_iff_unramifiedCoordinate_eq K 1).1 h π
-  rw [one_apply, map_one, (isUniformizer_def π).1 hπ, ← map_one zHat.ofInt,
-    zHat.ofInt_injective.eq_iff] at this
-  exact absurd this (by decide)
+  rw [one_apply, map_one, (isUniformizer_def π).1 hπ, zHat.ofInt_ofAdd_one] at this
+  exact zHat.gen_ne_one this.symm
 
 variable (K) in
 open scoped IsMulCommutative in

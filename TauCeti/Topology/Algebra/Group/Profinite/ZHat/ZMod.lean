@@ -69,7 +69,8 @@ is `ℤ`, which is not profinite, and no lift exists.
 * `TauCeti.zHat.exists_eq_of_forall_exists_toZMod_eq`: a continuous map from a compact space
   into `Additive zHat` attains every value that it attains modulo each `n`.
 * The `CharZero (Additive zHat)` instance and `TauCeti.zHat.ofInt_injective`: the integers embed
-  into the profinite integers.
+  into the profinite integers. So the generator is neither trivial (`TauCeti.zHat.gen_ne_one`) nor
+  its own inverse (`TauCeti.zHat.inv_gen_ne_gen`).
 
 ## References
 
@@ -265,6 +266,16 @@ theorem ofInt_injective : Function.Injective (ofInt : Multiplicative ℤ →* zH
     have h' := congrArg ofMul h
     rw [ofMul_ofInt, ofMul_ofInt, Int.cast_inj] at h'
     exact toAdd.injective h'
+
+/-- The generator of `ℤ̂` is not the identity. -/
+theorem gen_ne_one : (gen : zHat.{u}) ≠ 1 := fun h ↦
+  one_ne_zero <| ofAdd_eq_one.1 <| ofInt_injective.{u} <| by rw [ofInt_ofAdd_one, h, map_one]
+
+/-- The generator of `ℤ̂` is not its own inverse. -/
+theorem inv_gen_ne_gen : (gen : zHat.{u})⁻¹ ≠ gen := fun h ↦ by
+  have := ofInt_injective.{u} (a₁ := .ofAdd (-1)) (a₂ := .ofAdd 1) <| by
+    rw [ofInt_ofAdd, zpow_neg_one, h, ofInt_ofAdd_one]
+  exact absurd this (by decide)
 
 /-- **The profinite integers are the inverse limit of the `ZMod n`.** A family of residues
 `x n : ZMod n`, compatible along the reduction maps, is realized by a unique profinite

@@ -144,9 +144,8 @@ theorem not_isArithFrobeniusLift_of_mk_eq_geometricArtinMap_uniformizer {π : K�
     (hσ : (σ : Field.absoluteGaloisGroupAbelianization K) = geometricArtinMap K π) :
     ¬ IsArithFrobeniusLift K σ := by
   rw [← unramifiedCoordinate_mk_eq_gen_iff, hσ, unramifiedCoordinate_geometricArtinMap,
-    (isUniformizer_def π).1 hπ, ← map_inv, ← zpow_one zHat.gen, ← zHat.ofInt_ofAdd,
-    zHat.ofInt_injective.eq_iff]
-  decide
+    (isUniformizer_def π).1 hπ, zHat.ofInt_ofAdd_one]
+  exact zHat.inv_gen_ne_gen
 
 /-- **The geometric and arithmetic local Artin maps differ.** They disagree at every uniformizer,
 whose arithmetic Artin symbol is the class of an arithmetic Frobenius lift
@@ -202,9 +201,11 @@ theorem mem_normGroup_of_mk_eq_geometricArtinMap_of_fixes {x : Kˣ}
     x ∈ normGroup K M :=
   mem_normGroup_of_mk_eq_artinMap_of_fixes K σ⁻¹
     (by rw [QuotientGroup.mk_inv, hσ, geometricArtinMap_apply, inv_inv]) M fun z ↦ by
-      -- `σ⁻¹` is `σ.symm` in `Gal(AlgebraicClosure K/K)`, and `σ` fixes `z`.
-      conv_lhs => rw [← hσM z]
-      exact σ.symm_apply_apply _
+      -- An automorphism fixing a point has inverse fixing it too, as `τ⁻¹ = τ.symm`.
+      have key (τ : Gal(AlgebraicClosure K/K)) {y : AlgebraicClosure K} (h : τ y = y) :
+          τ⁻¹ y = y := by
+        rw [AlgEquiv.aut_inv, AlgEquiv.symm_apply_eq, h]
+      exact key σ (hσM z)
 
 section Norm
 
