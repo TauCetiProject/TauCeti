@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Group.Units.Hom
-public import TauCeti.Analysis.Normed.Ring.BerkovichSpectrum.ResidueField
+public import TauCeti.Analysis.Normed.Ring.BerkovichSpectrum.Analytic
 public import TauCeti.Analysis.Normed.Ring.WeightedLaurent
 
 import TauCeti.Analysis.Normed.Ring.BerkovichSpectrum.SpectralFormula
@@ -25,6 +25,9 @@ normalization `‖1‖ = 1` is needed. Consequently, when `r ≠ 1`, the complet
 every point contains an element of norm different from `0` and `1`, so its norm is not the trivial
 one (`TauCeti.WeightedLaurentCompletion.exists_one_lt_norm_residueField`). For `r = 1/2` this is
 the statement that all completed residue fields of Scholze's ring `A((T))_{1/2}` are nondiscrete.
+Equivalently, `A((T))_r` is analytic for `r ≠ 1`: its topologically nilpotent elements generate
+the unit ideal (`TauCeti.WeightedLaurentCompletion.isAnalyticRing`). For `r < 1` the unit `T`
+itself is topologically nilpotent (`TauCeti.WeightedLaurentCompletion.isTopologicallyNilpotent_T`).
 
 The restriction map `M(A((T))_r) → M(A)` along the structure map `A → A((T))_r` is surjective
 (`TauCeti.WeightedLaurentCompletion.comap_C_surjective`). A point `x ∈ M(A)` is the norm of its
@@ -42,6 +45,7 @@ the spectra of finitely many of its targets jointly surject onto `M(A)`.
   value `rⁿ` at `Tⁿ`.
 * `TauCeti.WeightedLaurentCompletion.exists_one_lt_norm_residueField`: for `r ≠ 1` the completed
   residue field at every point of `M(A((T))_r)` has an element of norm greater than `1`.
+* `TauCeti.WeightedLaurentCompletion.isAnalyticRing`: for `r ≠ 1` the ring `A((T))_r` is analytic.
 * `TauCeti.WeightedLaurentCompletion.comap_C_surjective`: every point of `M(A)` extends to a point
   of `M(A((T))_r)`.
 
@@ -92,6 +96,12 @@ theorem exists_one_lt_norm_residueField (hr : r ≠ 1)
     simpa using (one_lt_inv₀ hr0).2 hr1
   · refine ⟨y.toMulRingSeminorm.residueMap (T A r : WeightedLaurentCompletion A r), ?_⟩
     simpa using hr1
+
+/-- **`A((T))_r` is analytic** for `r ≠ 1`: its topologically nilpotent elements generate the unit
+ideal. -/
+theorem isAnalyticRing (hr : r ≠ 1) : IsAnalyticRing (WeightedLaurentCompletion A r) :=
+  Spectrum.isAnalyticRing_iff_forall_exists_one_lt_norm_residueField.2
+    (exists_one_lt_norm_residueField hr)
 
 /-- **`A → A((T))_r` is surjective on Berkovich spectra.** Every point of `M(A)` is the
 restriction of a point of `M(A((T))_r)` along the structure map `A → A((T))_r`. -/
