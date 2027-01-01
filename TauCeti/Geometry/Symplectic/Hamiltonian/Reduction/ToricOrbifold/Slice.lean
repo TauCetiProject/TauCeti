@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ToricOrbifold.Ba
 public import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Basic
 import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Character
 import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.TangentLattice
-import TauCeti.Geometry.Lie.Subgroup.NormalQuotient
 import TauCeti.Geometry.Manifold.GroupAction.TransverseSlice
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Symplectic.Duality
@@ -277,9 +276,7 @@ private theorem finrank_eq_of_linearEquiv (h : σ.IsToricOrbifoldPresentation I 
   have : T2Space G := I.t2Space_of_lieGroup ∞
   have := d.finiteDimensional
   have he := e.finrank_eq
-  have hdim := Subgroup.finrank_add_finrank_of_ker_eq ⟨π, h.contMDiff_hom⟩ rfl h.surjective_hom
-    h.surjective_groupLieAlgebraMap d
-  have := h.finrank_eq
+  have := h.finrank_eq_finrank_ker_add d
   simp only [finrank_prod, finrank_euclideanSpace_fin] at he
   omega
 

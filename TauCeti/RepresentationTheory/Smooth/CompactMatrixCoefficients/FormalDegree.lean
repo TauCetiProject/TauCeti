@@ -9,7 +9,7 @@ public import TauCeti.RepresentationTheory.Smooth.CompactMatrixCoefficients.TwoS
 public import TauCeti.RepresentationTheory.Smooth.ExternalLinHom.IntegratedAction
 import TauCeti.LinearAlgebra.LinearMap.Comp
 import TauCeti.RepresentationTheory.HeckeAlgebra.Convolution
-import TauCeti.RepresentationTheory.Smooth.CompactMatrixCoefficients.Projective
+import TauCeti.RepresentationTheory.Smooth.CompactMatrixCoefficients.Lifting
 import TauCeti.RepresentationTheory.Smooth.Dual.Invariants
 
 /-!
