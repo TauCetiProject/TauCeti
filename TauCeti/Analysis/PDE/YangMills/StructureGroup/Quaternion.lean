@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Quaternion.ComplexMatrix
-public import TauCeti.Analysis.PDE.YangMills.StructureGroup.Basic
+public import TauCeti.Analysis.PDE.YangMills.StructureGroup.Examples
 import TauCeti.Algebra.Quaternion.Basic
 
 /-!
@@ -34,7 +34,13 @@ potentials with values in the Lie algebra of the structure group.
 ## Main results
 
 * `TauCeti.YangMills.coe_su2OfQuaternion`: its matrix is `Φ(Im q)`.
+* `TauCeti.YangMills.toMatrixLieAlgebra_su2OfQuaternion_i`,
+  `TauCeti.YangMills.toMatrixLieAlgebra_su2OfQuaternion_j`,
+  `TauCeti.YangMills.toMatrixLieAlgebra_su2OfQuaternion_k`: `Φ(i)`, `Φ(j)` and `Φ(k)` are the basis
+  elements `su2K`, `su2I` and `su2J`.
 * `TauCeti.YangMills.su2OfQuaternion_eq_zero_iff`: its kernel is the real quaternions.
+* `TauCeti.YangMills.su2OfQuaternion_surjective`: every element of `𝔰𝔲(2)` is `Φ(Im q)` for some
+  quaternion `q`.
 * `TauCeti.YangMills.lie_su2OfQuaternion`: `[Φ(Im p), Φ(Im q)] = Φ(Im (p q - q p))`.
 * `TauCeti.YangMills.inner_su2OfQuaternion`: `⟨Φ(Im p), Φ(Im q)⟩ = 2 ⟪Im p, Im q⟫`, and
   `TauCeti.YangMills.norm_su2OfQuaternion_sq`: `|Φ(Im q)|² = 2 |Im q|²`.
@@ -67,7 +73,10 @@ private theorem toComplexMatrix_im_mem_matrixLieAlgebra (q : ℍ[ℝ]) :
     simp
 
 /-- The element `Φ(Im q)` of the Lie algebra `𝔰𝔲(2)` attached to a quaternion `q`, where `Φ` is the
-matrix of a quaternion (`Quaternion.toComplexMatrix`). The real part of `q` is discarded. -/
+matrix of a quaternion (`Quaternion.toComplexMatrix`). The real part of `q` is discarded.
+
+The labels of the basis `su2I`, `su2J`, `su2K` of `𝔰𝔲(2)` are shifted cyclically from those of the
+quaternion units: `Φ(i) = su2K`, `Φ(j) = su2I` and `Φ(k) = su2J`. -/
 def su2OfQuaternion : ℍ[ℝ] →L[ℝ] (specialUnitary (Fin 2)).NormedLieAlgebra :=
   LinearMap.toContinuousLinearMap
     { toFun q := ⟨⟨toComplexMatrix q.im, toComplexMatrix_im_mem_matrixLieAlgebra q⟩⟩
@@ -81,6 +90,27 @@ def su2OfQuaternion : ℍ[ℝ] →L[ℝ] (specialUnitary (Fin 2)).NormedLieAlgeb
 theorem coe_su2OfQuaternion (q : ℍ[ℝ]) :
     (su2OfQuaternion q : Matrix (Fin 2) (Fin 2) ℂ) = toComplexMatrix q.im :=
   (rfl)
+
+/-- The quaternion unit `i` goes to the basis element `su2K = !![I, 0; 0, -I]` of `𝔰𝔲(2)`. -/
+theorem toMatrixLieAlgebra_su2OfQuaternion_i :
+    (su2OfQuaternion ⟨0, 1, 0, 0⟩).toMatrixLieAlgebra = su2K :=
+  Subtype.ext <| by
+    rw [coe_su2OfQuaternion, coe_su2K, toComplexMatrix_apply]
+    simp
+
+/-- The quaternion unit `j` goes to the basis element `su2I = !![0, 1; -1, 0]` of `𝔰𝔲(2)`. -/
+theorem toMatrixLieAlgebra_su2OfQuaternion_j :
+    (su2OfQuaternion ⟨0, 0, 1, 0⟩).toMatrixLieAlgebra = su2I :=
+  Subtype.ext <| by
+    rw [coe_su2OfQuaternion, coe_su2I, toComplexMatrix_apply]
+    simp
+
+/-- The quaternion unit `k` goes to the basis element `su2J = !![0, I; I, 0]` of `𝔰𝔲(2)`. -/
+theorem toMatrixLieAlgebra_su2OfQuaternion_k :
+    (su2OfQuaternion ⟨0, 0, 0, 1⟩).toMatrixLieAlgebra = su2J :=
+  Subtype.ext <| by
+    rw [coe_su2OfQuaternion, coe_su2J, toComplexMatrix_apply]
+    simp
 
 /-- `su2OfQuaternion` is determined by the imaginary part. -/
 @[simp]
@@ -98,6 +128,28 @@ theorem su2OfQuaternion_eq_zero_iff {q : ℍ[ℝ]} : su2OfQuaternion q = 0 ↔ q
   · rw [← coe_su2OfQuaternion, h, map_zero, NormedLieAlgebra.toMatrixLieAlgebra_zero,
       ZeroMemClass.coe_zero]
   · rw [← su2OfQuaternion_im, h, map_zero]
+
+/-- **Every element of `𝔰𝔲(2)` is `Φ(Im q)` for some quaternion `q`.** By `su2OfQuaternion_im` and
+`su2OfQuaternion_eq_zero_iff`, there is exactly one such `q` with real part `0`. -/
+theorem su2OfQuaternion_surjective : Function.Surjective su2OfQuaternion := by
+  rintro ⟨M, hM⟩
+  obtain ⟨hskew, htr⟩ : M.conjTranspose = -M ∧ M.trace = 0 := by
+    rwa [specialUnitary_group, ClosedSubgroup.mem_matrixLieAlgebra_specialUnitary_iff] at hM
+  rw [Matrix.trace_fin_two] at htr
+  have h₀₀ := congr_fun₂ hskew 0 0
+  have h₀₁ := congr_fun₂ hskew 1 0
+  rw [Matrix.conjTranspose_apply, Matrix.neg_apply] at h₀₀ h₀₁
+  obtain ⟨q, hq⟩ := mem_range_toComplexMatrix_iff.mpr
+    ⟨by rw [h₀₀]; exact eq_neg_of_add_eq_zero_right htr, by rw [h₀₁, neg_neg]⟩
+  have hre : q.re = 0 := by
+    have h := trace_toComplexMatrix q
+    rw [hq, Matrix.trace_fin_two, htr] at h
+    simpa using h.symm
+  refine ⟨q, NormedLieAlgebra.coe_injective _ ?_⟩
+  dsimp only
+  rw [coe_su2OfQuaternion, ← hq]
+  congr 1
+  ext <;> simp [hre]
 
 /-- **`su2OfQuaternion` turns commutators into brackets**:
 `[Φ(Im p), Φ(Im q)] = Φ(Im (p q - q p))`. -/

@@ -33,7 +33,9 @@ curvature,
 
 and derives its basic invariants. The curvature is anti-self-dual for the standard orientation of
 `ℝ⁴`: in the standard frame `F₀₁ = -F₂₃ = 2Φ(i)`, `F₀₂ = F₁₃ = 2Φ(j)` and `F₀₃ = -F₁₂ = 2Φ(k)`,
-up to the factor `(1 + |x|²)⁻²`. Its energy density is `|F|² = 48 / (1 + |x|²)⁴`, so that
+up to the factor `(1 + |x|²)⁻²`. In the basis `su2I`, `su2J`, `su2K` of `𝔰𝔲(2)` these are
+`Φ(i) = su2K`, `Φ(j) = su2I` and `Φ(k) = su2J`. Its energy density is
+`|F|² = 48 / (1 + |x|²)⁴`, so that
 
 `ℰ = ∫_{ℝ⁴} |F|² = 4 · vol(B₁) · ∫₀^∞ 48 r³ / (1 + r²)⁴ dr = 4 · (π² / 2) · 4 = 8π²`.
 
