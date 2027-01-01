@@ -72,20 +72,6 @@ universe u w
 
 namespace TauCeti.ClassFieldTheory
 
-/-- If `Gal(H/K)` acts trivially on a representation of `Gal(H/F)`, then `Gal(L/K)` acts trivially
-through restriction to `H`. -/
-theorem _root_.Rep.ρ_restrictNormalHom_restrictScalars_eq_one {k : Type u} [Semiring k]
-    {F K H L : Type*} [Field F] [Field K] [Field H] [Field L] [Algebra F K] [Algebra F H]
-    [Algebra F L] [Algebra K H] [Algebra K L] [Algebra H L] [IsScalarTower F K H]
-    [IsScalarTower F K L] [IsScalarTower F H L] [IsScalarTower K H L] [Normal F H]
-    (M : Rep.{w} k Gal(H/F)) (hM : ∀ σ : Gal(H/K), M.ρ (σ.restrictScalars F) = 1) (τ : Gal(L/K)) :
-    M.ρ (AlgEquiv.restrictNormalHom H (τ.restrictScalars F)) = 1 := by
-  have : Normal K H := .tower_top_of_normal F K H
-  have h : AlgEquiv.restrictNormalHom H (τ.restrictScalars F) =
-      (AlgEquiv.restrictNormalHom H τ).restrictScalars F :=
-    DFunLike.congr_fun (AlgEquiv.restrictNormalHom_comp_restrictScalarsHom F H L K) τ
-  rw [h, hM]
-
 variable {p n : ℕ} {K : Type} [Field K] [NumberField K] {H : Type*} [Field H] [Algebra K H]
   (e : pHilbertClassField p K ≃ₐ[K] H) {L : Type*} [Field L] [NumberField L] [Algebra K L]
   [Algebra H L] [IsScalarTower K H L]
@@ -168,7 +154,11 @@ theorem relativeBarH1_map_restrictNormalHom_bijective (hodd : Odd p) (P : Ideal 
     Function.bijective_id).2 fun σ hσ ↦
       relativeBarH1_mk_stabilizer_eq_zero_of_forall_apply_eq e hodd P hur _
         (fun τ ↦ ?_) htors fun x ↦ ?_
-  · rw [Rep.res_obj_ρ, MonoidHom.comp_apply, M.ρ_restrictNormalHom_restrictScalars_eq_one hM]
+  · have : Normal K H := .tower_top_of_normal F K H
+    have h : AlgEquiv.restrictNormalHom H (τ.restrictScalars F) =
+        (AlgEquiv.restrictNormalHom H τ).restrictScalars F :=
+      DFunLike.congr_fun (AlgEquiv.restrictNormalHom_comp_restrictScalarsHom F H L K) τ
+    rw [Rep.res_obj_ρ, MonoidHom.comp_apply, h, hM]
   · exact (AlgEquiv.restrictNormal_eq_one_iff_algebraMap F H L σ).1 hσ x
 
 end Descent

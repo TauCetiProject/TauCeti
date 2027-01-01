@@ -239,8 +239,11 @@ theorem completedRelativeBarH1_map_restrictNormalHom_bijective (I : Ideal R) (ho
     (Rep.res (AlgEquiv.restrictNormalHom H) M) (I ^ j) (fun τ m ↦ ?_) (htors j) U
     ((AlgEquiv.restrictNormal_eq_one_iff_algebraMap F H L σ).1 hσ)
   · simpa using LinearMap.congr_fun h m
-  · rw [Rep.res_obj_ρ, MonoidHom.comp_apply, M.ρ_restrictNormalHom_restrictScalars_eq_one hM,
-      one_apply_eq_self, sub_self]
+  · have : Normal K H := .tower_top_of_normal F K H
+    have h : AlgEquiv.restrictNormalHom H (τ.restrictScalars F) =
+        (AlgEquiv.restrictNormalHom H τ).restrictScalars F :=
+      DFunLike.congr_fun (AlgEquiv.restrictNormalHom_comp_restrictScalarsHom F H L K) τ
+    rw [Rep.res_obj_ρ, MonoidHom.comp_apply, h, hM, one_apply_eq_self, sub_self]
     exact zero_mem _
 
 section Cyclotomic
