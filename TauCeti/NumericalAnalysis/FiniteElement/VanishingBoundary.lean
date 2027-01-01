@@ -17,9 +17,15 @@ import TauCeti.NumericalAnalysis.FiniteElement.ContinuousRepresentative
 /-!
 # Continuous representatives with zero boundary values on a mesh
 
-Let `Ω` be the open region covered by a simplicial mesh. If `u ∈ W^{1,p}_0(Ω)`, `1 ≤ p ≤ ∞`, also
-belongs to `W^{r,p}(Ω)` with `r` above the critical order, `d < r p`, or `p = 1` and `d ≤ r`, then
-`u` has a representative that is continuous on the closed mesh region and vanishes on its frontier
+Let `Ω` be the open region covered by a simplicial mesh. A representative of `u ∈ W^{1,p}_0(Ω)`,
+`1 ≤ p ≤ ∞`, that is continuous on the closed mesh region vanishes on its frontier
+(`TauCeti.SimplicialMesh.eqOn_zero_frontier_of_continuousOn_of_value_ae_eq`), because the frontier
+is covered by boundary facets and the trace of `u` vanishes on them. The existence of such a
+representative requires more regularity.
+
+If `u ∈ W^{1,p}_0(Ω)`, `1 ≤ p ≤ ∞`, also belongs to `W^{r,p}(Ω)` with `r` above the critical
+order, `d < r p`, or `p = 1` and `d ≤ r`, then `u` has a representative that is continuous on the
+closed mesh region and vanishes on its frontier
 (`TauCeti.SimplicialMesh.exists_continuousOn_domain_eqOn_zero_frontier`). So the nodal interpolant
 of `u` is defined and has zero boundary values. No regularity of the region is assumed.
 Zero boundary values are needed even for continuity up to the frontier: if two parts of `Ω` touch
@@ -111,6 +117,28 @@ private theorem eqOn_zero_faceOpposite_of_mem_w1p0Submodule {n : ℕ} (M : Simpl
     continuousOn_const ?_
   rw [Filter.EventuallyEq, ← Measure.ae_restrict_euclideanHausdorffMeasure]
   exact htr.symm.trans (Lp.coeFn_zero _ _ _)
+
+/-- **Zero boundary values of a continuous representative.** Let `1 ≤ p ≤ ∞`. If a function of
+`W^{1,p}_0` of the open mesh domain is represented by a function `g` continuous on the closed mesh
+region, then `g` vanishes on the frontier of the region. No regularity of the region is assumed. -/
+theorem eqOn_zero_frontier_of_continuousOn_of_value_ae_eq (M : SimplicialMesh d) {p : ℝ≥0∞}
+    [Fact (1 ≤ p)] {u : W1p volume M.domainOpens p} (hu : u ∈ w1p0Submodule volume M.domainOpens p)
+    {g : EuclideanSpace ℝ (Fin d) → ℝ} (hg : ContinuousOn g M.domain)
+    (hug : W1p.value u =ᵐ[volume.restrict M.domainOpens] g) : EqOn g 0 (frontier M.domain) := by
+  cases d with
+  | zero =>
+    rw [(isClopen_discrete M.domain).frontier_eq]
+    exact eqOn_empty _ _
+  | succ n =>
+    -- The domain has finite measure, so the exponent can be lowered to `1`.
+    have hu₁ := W1p.ofExponentLE_mem_w1p0Submodule (Fact.out : 1 ≤ p) hu
+    rw [← W1p.coeFn_value_ofExponentLE (Fact.out : 1 ≤ p)] at hug
+    intro x hx
+    obtain ⟨i, j, hxj, hj⟩ := M.mem_frontier_domain_iff.1 hx
+    exact M.eqOn_zero_faceOpposite_of_mem_w1p0Submodule ENNReal.one_ne_top hu₁
+      (hg.mono (M.closedInterior_subset_domain i))
+      (ae_restrict_of_ae_restrict_of_subset
+        (SetLike.coe_subset_coe.2 (M.cellOpen_le_domainOpens i)) hug) hj hxj
 
 /-- `TauCeti.SimplicialMesh.exists_continuousOn_domain_eqOn_zero_frontier` for finite exponents,
 where facet traces are available. -/

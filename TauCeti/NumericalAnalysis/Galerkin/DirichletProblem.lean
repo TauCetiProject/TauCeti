@@ -55,8 +55,8 @@ the gradient seminorm, and that its error in `L²(Ω)` is controlled by duality:
   the Galerkin problem in `V_h`.
 * `TauCeti.IsGalerkinSolution.energyFormH1_sub_eq_zero`: Galerkin orthogonality,
   `a(u - u_h, v) = 0` for `v ∈ V_h`.
-* `TauCeti.IsGalerkinSolution.energyFormH1_sub_sub_eq`: for Galerkin solutions in nested spaces
-  `V_h ⊆ V_f`, `a(u_f - u_h, u_f - u_h) = a(u - u_h, u_f - u_h - w)` for every `w ∈ V_h`.
+* `TauCeti.IsGalerkinSolution.energyFormH1_sub_eq_zero_of_le`: for Galerkin solutions in nested
+  spaces `V_h ⊆ V_f`, `a(u_f - u_h, v) = 0` for `v ∈ V_h`.
 * `TauCeti.existsUnique_isGalerkinSolution_of_separatingLeft`: unique solvability in a
   finite-dimensional `V_h` whenever the energy form separates `V_h` on the left, that is,
   `a(w, ·) = 0` on `V_h` forces `w = 0` for `w ∈ V_h`.
@@ -154,37 +154,27 @@ theorem PDE.IsWeakSolutionDirichlet.isGalerkinSolution
     (hu : IsWeakSolutionDirichlet a b c f u) (hmem : u ∈ Vh) : IsGalerkinSolution a b c f Vh u :=
   ⟨hmem, fun v _ => hu.energyFormH1_eq_dirichletForcing v⟩
 
+/-- **Galerkin orthogonality for nested trial spaces.** If `u_h` and `u_f` are Galerkin solutions in
+trial spaces `V_h ⊆ V_f`, their difference is `a`-orthogonal to `V_h`: `a(u_f - u_h, v) = 0` for
+every `v ∈ V_h`. No weak solution in `H¹₀(Ω)` is needed. -/
+theorem IsGalerkinSolution.energyFormH1_sub_eq_zero_of_le
+    (hcoeff : MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
+    (huh : IsGalerkinSolution a b c f Vh uh) {Vf : Submodule ℝ (W1p0 mu Omega 2)}
+    {uf : W1p0 mu Omega 2} (huf : IsGalerkinSolution a b c f Vf uf) (hle : Vh ≤ Vf)
+    {v : W1p0 mu Omega 2} (hv : v ∈ Vh) :
+    energyFormH1 a b c ((uf : W1p mu Omega 2) - (uh : W1p mu Omega 2)) (v : W1p mu Omega 2) =
+      0 := by
+  rw [energyFormH1_sub_left hcoeff, huf.energyFormH1_eq v (hle hv), huh.energyFormH1_eq v hv,
+    sub_self]
+
 /-- **Galerkin orthogonality.** If `u` is the weak solution and `u_h` the Galerkin solution in
 `V_h`, the error `u - u_h` is `a`-orthogonal to `V_h`: `a(u - u_h, v) = 0` for every `v ∈ V_h`. -/
 theorem IsGalerkinSolution.energyFormH1_sub_eq_zero
     (hcoeff : MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
     (huh : IsGalerkinSolution a b c f Vh uh) (hu : IsWeakSolutionDirichlet a b c f u)
     {v : W1p0 mu Omega 2} (hv : v ∈ Vh) :
-    energyFormH1 a b c ((u : W1p mu Omega 2) - (uh : W1p mu Omega 2)) (v : W1p mu Omega 2) = 0 := by
-  rw [energyFormH1_sub_left hcoeff, hu.energyFormH1_eq_dirichletForcing v,
-    huh.energyFormH1_eq v hv, sub_self]
-
-/-- **The difference of nested Galerkin solutions.** Let `u` be the weak solution and `u_h`, `u_f`
-the Galerkin solutions in trial spaces `V_h ⊆ V_f`. Then for every `w ∈ V_h` the energy of
-`u_f - u_h` is the residual of `u_h` tested against `u_f - u_h - w`:
-`a(u_f - u_h, u_f - u_h) = a(u - u_h, u_f - u_h - w)`. -/
-theorem IsGalerkinSolution.energyFormH1_sub_sub_eq
-    (hcoeff : MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
-    (hu : IsWeakSolutionDirichlet a b c f u) (huh : IsGalerkinSolution a b c f Vh uh)
-    {Vf : Submodule ℝ (W1p0 mu Omega 2)} {uf : W1p0 mu Omega 2}
-    (huf : IsGalerkinSolution a b c f Vf uf) (hle : Vh ≤ Vf) {w : W1p0 mu Omega 2}
-    (hw : w ∈ Vh) :
-    energyFormH1 a b c ((uf : W1p mu Omega 2) - (uh : W1p mu Omega 2))
-        ((uf : W1p mu Omega 2) - (uh : W1p mu Omega 2)) =
-      energyFormH1 a b c ((u : W1p mu Omega 2) - (uh : W1p mu Omega 2))
-        ((uf : W1p mu Omega 2) - (uh : W1p mu Omega 2) - (w : W1p mu Omega 2)) := by
-  have h₁ := huf.energyFormH1_sub_eq_zero hcoeff hu
-    (Vf.sub_mem (Vf.sub_mem huf.mem (hle huh.mem)) (hle hw))
-  have h₂ := huh.energyFormH1_sub_eq_zero hcoeff hu hw
-  have h₃ := huf.energyFormH1_sub_eq_zero hcoeff hu (hle hw)
-  simp only [Submodule.coe_sub, energyFormH1_sub_left hcoeff, energyFormH1_sub_right hcoeff]
-    at h₁ h₂ h₃ ⊢
-  linarith
+    energyFormH1 a b c ((u : W1p mu Omega 2) - (uh : W1p mu Omega 2)) (v : W1p mu Omega 2) = 0 :=
+  huh.energyFormH1_sub_eq_zero_of_le hcoeff (isGalerkinSolution_top_iff.2 hu) le_top hv
 
 /-- **Uniqueness of the Galerkin solution.** If `a(w, v) = 0` for all `v ∈ V_h` forces `w = 0`
 for `w ∈ V_h`, the Galerkin problem in `V_h` has at most one solution. -/
