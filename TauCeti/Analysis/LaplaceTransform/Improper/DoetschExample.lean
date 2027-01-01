@@ -152,27 +152,25 @@ private theorem exists_tendsto_intervalIntegral_doetschExample (x : ℝ) :
   -- on `[log log 3, ∞)` the integrand is `φ(t) = exp(-(x + 1) t - eᵗ / 2)` times `signedDeriv`
   set φ : ℝ → ℝ := fun t ↦ Real.exp (-(x + 1) * t - 1 / 2 * Real.exp t)
   have hφ := superexponentialDecay_exp_mul_sub_mul_exp (-(x + 1)) one_half_pos
-  have hderiv : deriv φ = fun t ↦ -(x + 1) * φ t -
-      1 / 2 * Real.exp (-x * t - 1 / 2 * Real.exp t) := by
-    ext t
+  have hderiv (t : ℝ) : HasDerivAt φ
+      (-(x + 1) * φ t - 1 / 2 * Real.exp (-x * t - 1 / 2 * Real.exp t)) t := by
     have h : HasDerivAt φ (φ t * (-(x + 1) * 1 - 1 / 2 * Real.exp t)) t :=
       (((hasDerivAt_id t).const_mul _).sub ((Real.hasDerivAt_exp t).const_mul _)).exp
     have hexp : Real.exp (-x * t - 1 / 2 * Real.exp t) = φ t * Real.exp t := by
       rw [← Real.exp_add]
       ring_nf
-    rw [h.deriv, hexp]
+    convert h using 1
+    rw [hexp]
     ring
-  have hφ' : IntegrableOn (deriv φ) (Ioi (Real.log (Real.log 3))) := by
-    rw [hderiv]
-    exact ((hφ.const_smul (-(x + 1))).sub
-      ((superexponentialDecay_exp_mul_sub_mul_exp (-x) one_half_pos).const_smul
-        (1 / 2 : ℝ))).integrableOn_Ioi _
+  have hφ' := ((hφ.const_smul (-(x + 1))).sub
+    ((superexponentialDecay_exp_mul_sub_mul_exp (-x) one_half_pos).const_smul
+      (1 / 2 : ℝ))).integrableOn_Ioi (Real.log (Real.log 3))
   have hbdd : (fun T : ℝ ↦ ∫ t in Real.log (Real.log 3)..T, signedDeriv t) =O[atTop]
       (1 : ℝ → ℝ) :=
     .of_bound 1 <| .of_forall fun T ↦ by simpa using abs_intervalIntegral_signedDeriv_le _ T
   refine ⟨_, ((locallyIntegrable_signedDeriv.locallyIntegrableOn
-    _).tendsto_intervalIntegral_smul_of_isBigO_one hbdd (by fun_prop) hφ'
-      hφ.tendsto_zero).congr' ?_⟩
+    _).tendsto_intervalIntegral_smul_of_isBigO_one hbdd
+      (fun t _ ↦ hderiv t) hφ' hφ.tendsto_zero).congr' ?_⟩
   filter_upwards [eventually_ge_atTop (Real.log (Real.log 3))] with T hT
   refine intervalIntegral.integral_congr fun t ht ↦ ?_
   rw [uIcc_of_le hT] at ht
