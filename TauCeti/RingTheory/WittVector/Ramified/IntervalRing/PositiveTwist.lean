@@ -160,6 +160,23 @@ private theorem mulVec_boundaryFrobenius_zpow_smul_sub_sub_eq {U : Matrix κ κ 
   rw [hu, hu, Matrix.mulVec_sub, Matrix.mulVec_smul, smul_sub, zpow_neg, inv_smul_smul, ← hab]
   abel
 
+/-- The left side `π ^ (-n) ρ(U) φ(x) - ρ(x)` of the Frobenius equation is a continuous additive map
+of `x`. -/
+private theorem exists_continuousLinearMap_apply_eq (U : Matrix κ κ B₁) (n : ℤ) :
+    ∃ L : (κ → B₁) →L[ℤ] (κ → B₀),
+      ∀ x, L x = u₀ ^ (-n) • U.map ρ *ᵥ (φ ∘ x) - ρ ∘ x := by
+  have hadd (g : B₁ →ₐ[O] B₀) (x y : κ → B₁) : g ∘ (x + y) = g ∘ x + g ∘ y := by
+    ext
+    simp
+  let T : (κ → B₁) →+ (κ → B₀) :=
+    .mk' (fun x ↦ u₀ ^ (-n) • U.map ρ *ᵥ (φ ∘ x) - ρ ∘ x) fun x y ↦ by
+      rw [hadd, hadd, Matrix.mulVec_add, smul_add]
+      abel
+  have hT : Continuous T.toIntLinearMap := by
+    simp only [T, AddMonoidHom.coe_toIntLinearMap, AddMonoidHom.mk'_apply]
+    fun_prop
+  exact ⟨⟨T.toIntLinearMap, hT⟩, fun x ↦ by simp [T]⟩
+
 /-- **The Frobenius equation on the fundamental annulus after a positive twist.** Let `U` be a
 matrix over the ring of functions on the fundamental annulus, such that its restriction `ρ(U)` to
 the boundary circle is invertible, for instance an invertible matrix. For all sufficiently large
@@ -182,16 +199,9 @@ theorem exists_forall_mulVec_boundaryFrobenius_sub_eq_norm_le [DecidableEq κ] {
   have hKθ : (K * θ ^ n : ℝ) ≤ K * θ ^ N := by
     gcongr ?_ * ?_
     exact pow_le_pow_of_le_one hθ0.le hθ.le (by exact_mod_cast hn)
-  let T : (κ → B₁) →+ (κ → B₀) :=
-    (DistribSMul.toAddMonoidHom _ (u₀ ^ (-n : ℤ))).comp
-      ((U.map ρ).mulVecLin.toAddMonoidHom.comp ((φ : B₁ →+ B₀).compLeft κ)) -
-        (ρ : B₁ →+ B₀).compLeft κ
-  have hT (x : κ → B₁) : T x = u₀ ^ (-n : ℤ) • U.map ρ *ᵥ (φ ∘ x) - ρ ∘ x := rfl
-  have hTc : Continuous T := by
-    refine .congr (f := fun x ↦ u₀ ^ (-n : ℤ) • U.map ρ *ᵥ (φ ∘ x) - ρ ∘ x) ?_ fun x ↦ (hT x).symm
-    fun_prop
-  refine ContinuousLinearMap.exists_preimage_norm_le_of_approx (⟨T.toIntLinearMap, hTc⟩) hN
-    fun y ↦ ?_
+  obtain ⟨L, hL⟩ := exists_continuousLinearMap_apply_eq U n
+  simp only [← hL]
+  refine L.exists_preimage_norm_le_of_approx hN fun y ↦ ?_
   -- Split `y = ρ(U) φ(a) + ρ(b)`. Then `π ^ n a - b` is an approximate solution.
   obtain ⟨a, b, hab, ha, hb, ha', hb'⟩ := hK (θ ^ n * w⁻¹) (θ ^ n * w) w⁻¹ 1 (fun y ↦ by
     obtain ⟨a, b, hab, ha, hb, ha', hb'⟩ := h n y
@@ -200,9 +210,8 @@ theorem exists_forall_mulVec_boundaryFrobenius_sub_eq_norm_le [DecidableEq κ] {
     · rwa [mul_right_comm, ← div_eq_mul_inv, le_div_iff₀' hw0]
     · rwa [le_inv_mul_iff₀ hw0]) y
   refine ⟨u₁ ^ (n : ℤ) • a - b, ?_, ?_⟩
-  · refine (dist_eq_norm _ _).trans_le ((congrArg norm
-      (mulVec_boundaryFrobenius_zpow_smul_sub_sub_eq hab n)).trans_le
-        ((IsUltrametricDist.norm_sub_le_max _ _).trans (max_le ?_ ?_)))
+  · rw [dist_eq_norm, hL, mulVec_boundaryFrobenius_zpow_smul_sub_sub_eq hab]
+    refine (IsUltrametricDist.norm_sub_le_max _ _).trans (max_le ?_ ?_)
     · rw [norm_neg, norm_intervalRingUniformizer_zpow_smul, zpow_natCast, ← hw]
       refine (mul_le_mul_of_nonneg_left ha hw0.le).trans (le_of_eq_of_le ?_
         (mul_le_mul_of_nonneg_right hKθ (norm_nonneg y)))
