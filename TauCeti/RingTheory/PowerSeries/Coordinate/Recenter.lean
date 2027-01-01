@@ -55,40 +55,37 @@ namespace TauCeti.FormalCoordinate
 
 variable {R : Type*} [CommRing R]
 
-/-- The Taylor coefficients of `f(w + t) - f(w)` are the Hasse derivatives of positive order. -/
-private theorem coeff_diagonalTaylor_map_C_sub_C (f : R⟦X⟧) (j : ℕ) :
-    coeff j (diagonalTaylor (PowerSeries.map C f - C f)) =
-      hasseDeriv j f - if j = 0 then f else 0 := by
-  rw [map_sub, diagonalTaylor_C, map_sub, coeff_diagonalTaylor_map_C, coeff_C]
-
 /-- **The recentred coordinate** `φ(w + t) - φ(w)`, a formal coordinate in `t` with coefficients in
-`R⟦w⟧`. -/
-def recenter (φ : FormalCoordinate R) : FormalCoordinate R⟦X⟧ where
-  toPowerSeries := diagonalTaylor (PowerSeries.map C φ.toPowerSeries - C φ.toPowerSeries)
-  constantCoeff_toPowerSeries := by
-    simp
-  isUnit_coeff_one := by
-    simpa [coeff_diagonalTaylor_map_C_sub_C] using φ.isUnit_derivative_toPowerSeries
+`R⟦w⟧`. It is the formal coordinate attached to the Taylor expansion `φ(w + t)`, whose constant
+coefficient is `φ(w)`. -/
+def recenter (φ : FormalCoordinate R) : FormalCoordinate R⟦X⟧ :=
+  (diagonalTaylor (PowerSeries.map C φ.toPowerSeries)).toFormalCoordinate <| by
+    rw [coeff_diagonalTaylor_map_C, hasseDeriv_one_apply]
+    exact φ.isUnit_derivative_toPowerSeries
 
 /-- The series of the recentred coordinate is the diagonal Taylor expansion of `φ(z) - φ(w)`. -/
 @[simp]
 theorem toPowerSeries_recenter (φ : FormalCoordinate R) : φ.recenter.toPowerSeries =
-    diagonalTaylor (PowerSeries.map C φ.toPowerSeries - C φ.toPowerSeries) := (rfl)
+    diagonalTaylor (PowerSeries.map C φ.toPowerSeries - C φ.toPowerSeries) := by
+  rw [recenter, toPowerSeries_toFormalCoordinate, constantCoeff_diagonalTaylor,
+    restrictDiagonal_map_C, map_sub, diagonalTaylor_C]
 
 /-- The linear coefficient of the recentred coordinate is the derivative of the coordinate. -/
 theorem val_linearCoeff_recenter (φ : FormalCoordinate R) :
     (φ.recenter.linearCoeff : R⟦X⟧) = PowerSeries.derivative φ.toPowerSeries := by
-  rw [val_linearCoeff, toPowerSeries_recenter, coeff_diagonalTaylor_map_C_sub_C,
-    hasseDeriv_one_apply, ite_eq_right one_ne_zero, sub_zero]
+  rw [recenter, linearCoeff_toFormalCoordinate, IsUnit.unit_spec, coeff_diagonalTaylor_map_C,
+    hasseDeriv_one_apply]
 
 /-- The recentred coordinate at the origin `w = 0` is the coordinate itself. -/
 @[simp]
 theorem map_constantCoeff_recenter (φ : FormalCoordinate R) :
     FormalCoordinate.map (constantCoeff (R := R)) φ.recenter = φ := by
-  refine FormalCoordinate.ext (PowerSeries.ext fun j ↦ ?_)
-  rw [toPowerSeries_map, coeff_map, toPowerSeries_recenter, coeff_diagonalTaylor_map_C_sub_C,
-    map_sub, ← coeff_zero_eq_constantCoeff_apply, coeff_hasseDeriv]
-  split_ifs with hj <;> simp [hj]
+  rw [recenter, map_toFormalCoordinate]
+  refine (toFormalCoordinate_congr _ φ.isUnit_coeff_one fun j _ ↦ ?_).trans
+    (toFormalCoordinate_toPowerSeries φ)
+  rw [coeff_map, coeff_diagonalTaylor_map_C, ← coeff_zero_eq_constantCoeff_apply,
+    coeff_hasseDeriv]
+  simp
 
 /-- Recentring commutes with base change of the coefficients. -/
 @[simp]
@@ -98,9 +95,7 @@ theorem map_recenter {S : Type*} [CommRing S] (f : R →+* S) (φ : FormalCoordi
       PowerSeries.map C (PowerSeries.map f φ.toPowerSeries) := by
     ext1 k
     simp
-  refine FormalCoordinate.ext ?_
-  rw [toPowerSeries_map, toPowerSeries_recenter, toPowerSeries_recenter, map_diagonalTaylor,
-    map_sub, map_C, toPowerSeries_map, hC]
+  simp only [recenter, map_toFormalCoordinate, map_diagonalTaylor, hC, toPowerSeries_map]
 
 /-- A homothety is linear, so the recentred coordinate is the same homothety. -/
 @[simp]
