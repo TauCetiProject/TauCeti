@@ -197,9 +197,11 @@ theorem continuous_smoothing [T2Space Gf] :
   let q := (AdelicSchwartzFunction.integralSeminorm I m hK k).comp
     (UniversalEnvelopingAlgebra.lift ℂ (AdelicSchwartzFunction.leftDerivedAction I Gf _) u ∘ₗ
       AdelicSchwartzFunction.ofStage C J')
-  have hq : Continuous q := (AdelicSchwartzFunction.continuous_integralSeminorm hK k).comp
-    ((AdelicSchwartzFunction.continuous_lift_leftDerivedAction u).comp
-      (AdelicSchwartzFunction.continuous_ofStage C J'))
+  have hq : Continuous q := by
+    rw [Seminorm.coe_comp, LinearMap.coe_comp]
+    exact (AdelicSchwartzFunction.continuous_integralSeminorm hK k).comp
+      ((AdelicSchwartzFunction.continuous_lift_leftDerivedAction u).comp
+        (AdelicSchwartzFunction.continuous_ofStage C J'))
   obtain ⟨s, b, -, hb⟩ := Seminorm.bound_sum_of_continuous hS q hq
   refine ⟨s, {1}, A * b, fun φ f ↦ ?_⟩
   rw [Finset.sum_singleton, seminormFamily_apply, seminormFamily_apply, mul_assoc A]

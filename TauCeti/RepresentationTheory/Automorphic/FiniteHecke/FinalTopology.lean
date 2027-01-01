@@ -20,8 +20,9 @@ Hecke operators `R(a) f (x, t) = ∫ a(s) f (x, t s) dν(s)`, for `a` locally co
 support on `D`, are continuous on it. So the Hecke algebra of `D` acts on it by continuous
 operators, which commute with the enveloping algebra and with right translation by `G`.
 
-For the space with its topology, and not only for a stage, source and target of `R(a)` agree, so the
-operators can be composed without changing the level.
+On a stage, `R(a)` takes values in the stage of a level which fixes `a`, in general a different one.
+On the whole space source and target of `R(a)` agree, so the operators can be composed without
+keeping track of levels.
 
 ## Main definitions
 

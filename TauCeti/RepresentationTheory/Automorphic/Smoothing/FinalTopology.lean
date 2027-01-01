@@ -160,9 +160,12 @@ theorem continuous_smoothing_ofStage (C : Compacts Gf) (J J' : OpenSubgroup Gf) 
 Schwartz functions. -/
 theorem continuous_smoothing_left : Continuous fun Φ ↦ smoothing (m := m) hK Φ f := by
   obtain ⟨J, N, g, rfl⟩ := exists_ofStage_eq f
-  exact (AdelicSchwartzFunction.continuous_iff_continuous_comp
+  have h := (AdelicSchwartzFunction.continuous_iff_continuous_comp
     ((ContinuousLinearMap.coeLM ℂ ∘ₗ smoothing (m := m) hK).flip (ofStage I K Γ J N g))).2
-      fun C J' ↦ (continuous_smoothing_ofStage Γ hK C J J' N).comp (.prodMk_left g)
+      fun C J' ↦ by
+        simpa [Function.comp_def] using
+          (continuous_smoothing_ofStage Γ hK C J J' N).comp (.prodMk_left g)
+  exact h.congr fun Φ ↦ by simp
 
 /-! ### Convolution, derivatives and translations -/
 
