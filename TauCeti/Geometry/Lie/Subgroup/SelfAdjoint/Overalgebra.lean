@@ -253,13 +253,14 @@ private theorem exists_forall_nonneg_and_transpose_mem
     ∃ Y : 𝔞, ∀ (μ : Dual ℝ 𝔞) (X : Matrix m m ℝ), X ∈ G.restrictedRootSpace 𝔞 μ → X ∈ 𝔮 → X ≠ 0 →
       0 ≤ μ Y ∧ (μ ≠ 0 → μ Y = 0 → Xᵀ ∈ 𝔮) := by
   -- `Y` represents the linear form `χ`, whose value at `H` is the trace of `ad H` on `𝔮`.
-  let χ : Dual ℝ 𝔞 := LinearMap.trace ℝ 𝔮 ∘ₗ (ad ℝ 𝔮 : 𝔮 →ₗ[ℝ] End ℝ 𝔮) ∘ₗ
-    Submodule.inclusion fun H hH ↦ (LieSubalgebra.mem_toSubmodule 𝔮).2 (h𝔞𝔮 H hH)
+  let r : 𝔞 →ₗ[ℝ] 𝔮 :=
+    { toFun H := ⟨H, h𝔞𝔮 H H.property⟩
+      map_add' _ _ := Subtype.ext (by simp)
+      map_smul' _ _ := Subtype.ext (by simp) }
+  let χ : Dual ℝ 𝔞 := LinearMap.trace ℝ 𝔮 ∘ₗ (ad ℝ 𝔮 : 𝔮 →ₗ[ℝ] End ℝ 𝔮) ∘ₗ r
   have hχ (H : Matrix m m ℝ) (hH : H ∈ 𝔞) :
       χ ⟨H, hH⟩ = LinearMap.trace ℝ 𝔮 (ad ℝ 𝔮 ⟨H, h𝔞𝔮 H hH⟩) := by
-    simp only [χ, LinearMap.comp_apply, LieHom.coe_toLinearMap]
-    exact congrArg (fun A : 𝔮 ↦ LinearMap.trace ℝ 𝔮 (ad ℝ 𝔮 A))
-      (Subtype.ext (Submodule.coe_inclusion _ _))
+    simp [χ, r]
   obtain ⟨Y, hY⟩ := LinearMap.BilinForm.exists_forall_apply_eq
     (TauCeti.posDef_reTraceForm_restrict 𝔞).anisotropic χ
   refine ⟨Y, fun μ X hX hX𝔮 hX0 ↦ ?_⟩
