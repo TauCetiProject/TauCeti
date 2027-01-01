@@ -9,7 +9,6 @@ public import TauCeti.Dynamics.Annulus.RotationalInvariantCurve
 public import TauCeti.Dynamics.Billiard.ConvexTable.BilliardMap
 import TauCeti.Dynamics.Annulus.Sides
 import TauCeti.Dynamics.Billiard.ConvexTable.RotationalInvariantCurve
-import TauCeti.Topology.Order.RegionBetween
 
 /-!
 # The invariant regions between invariant curves of convex billiards
@@ -26,9 +25,9 @@ onto itself (`TauCeti.ConvexTable.image_billiardMap_setOf_lt_graph`,
 below a curve together with the curve
 (`TauCeti.ConvexTable.image_billiardMap_setOf_le_graph`).
 
-The regions below a curve, above a curve and between two curves are open
-(`TauCeti.ConvexTable.isOpen_setOf_lt_graph`, `TauCeti.ConvexTable.isOpen_setOf_graph_lt`,
-`TauCeti.ConvexTable.isOpen_setOf_graph_lt_lt_graph`), and `T` is injective on `A`
+The regions below a curve, above a curve and between two curves are the regions between the graphs
+of two continuous functions, one of which can be the constant `0` or `π`, so they are open by
+`TauCeti.isOpen_regionBetween`. The map `T` is injective on `A`
 (`TauCeti.ConvexTable.injOn_billiardMap`).
 -/
 
@@ -41,34 +40,12 @@ namespace TauCeti.ConvexTable
 variable {k : ℕ∞} {ℓ : ℝ} [Fact (0 < ℓ)] (T : ConvexTable k ℓ)
   {ψ ψ₁ ψ₂ : AddCircle ℓ → Ioo 0 Real.pi}
 
-omit [Fact (0 < ℓ)] in
-/-- The region `{ψ₁(s) < δ < ψ₂(s)}` between the graphs of two continuous functions is open. -/
-theorem isOpen_setOf_graph_lt_lt_graph (hψ₁ : Continuous ψ₁) (hψ₂ : Continuous ψ₂) :
-    IsOpen {z : AddCircle ℓ × ℝ | (ψ₁ z.1 : ℝ) < z.2 ∧ z.2 < (ψ₂ z.1 : ℝ)} := by
-  simpa [regionBetween] using isOpen_regionBetween isOpen_univ
-    (continuous_subtypeVal.comp hψ₁).continuousOn (continuous_subtypeVal.comp hψ₂).continuousOn
-
-omit [Fact (0 < ℓ)] in
-/-- The region `{0 < δ < ψ(s)}` below the graph of a continuous function is open. -/
-theorem isOpen_setOf_lt_graph (hψ : Continuous ψ) :
-    IsOpen {z : AddCircle ℓ × ℝ | 0 < z.2 ∧ z.2 < (ψ z.1 : ℝ)} := by
-  simpa [regionBetween] using isOpen_regionBetween isOpen_univ
-    (continuousOn_const (c := (0 : ℝ))) (continuous_subtypeVal.comp hψ).continuousOn
-
-omit [Fact (0 < ℓ)] in
-/-- The region `{ψ(s) < δ < π}` above the graph of a continuous function is open. -/
-theorem isOpen_setOf_graph_lt (hψ : Continuous ψ) :
-    IsOpen {z : AddCircle ℓ × ℝ | (ψ z.1 : ℝ) < z.2 ∧ z.2 < Real.pi} := by
-  simpa [regionBetween] using isOpen_regionBetween isOpen_univ
-    (continuous_subtypeVal.comp hψ).continuousOn (continuousOn_const (c := Real.pi))
-
 /-- The extension of the billiard ball map to the closed cylinder maps the region below an invariant
 curve onto itself. -/
 private theorem image_closedBilliardHomeomorph_setOf_lt_graph {ψ' : AddCircle ℓ → Icc 0 Real.pi}
     (hψ' : Continuous ψ') (hψI : ∀ θ, (ψ' θ : ℝ) ∈ Ioo 0 Real.pi)
     (hC : IsRotationalInvariantCurve T.closedBilliardHomeomorph {z | z.2 = ψ' z.1}) :
     T.closedBilliardHomeomorph '' {z | z.2 < ψ' z.1} = {z | z.2 < ψ' z.1} := by
-  have hℓ : ℓ ≠ 0 := (Fact.out : 0 < ℓ).ne'
   have hlow (θ : AddCircle ℓ) : ¬ IsMin (ψ' θ) :=
     not_isMin_iff.2 ⟨⟨0, le_rfl, Real.pi_pos.le⟩, (hψI θ).1⟩
   have hup (θ : AddCircle ℓ) : ¬ IsMax (ψ' θ) :=
@@ -76,8 +53,8 @@ private theorem image_closedBilliardHomeomorph_setOf_lt_graph {ψ' : AddCircle �
   have hj : (range (OrderEmbedding.subtype (· ∈ Icc 0 Real.pi))).OrdConnected := by
     rw [OrderEmbedding.coe_subtype, Subtype.range_coe]
     exact ordConnected_Icc
-  rw [← lowerSide_graph hℓ hj hψ' hlow hup]
-  refine hC.image_lowerSide_eq hℓ hj (fun z hz ↦ ?_) (fun z hz ↦ ?_) ?_
+  rw [← lowerSide_graph hj hψ' hlow]
+  refine hC.image_lowerSide_eq (Fact.out : 0 < ℓ).ne' hj (fun z hz ↦ ?_) (fun z hz ↦ ?_) ?_
   · rw [mem_ofPred_eq] at hz
     rw [hz]
     exact hlow z.1

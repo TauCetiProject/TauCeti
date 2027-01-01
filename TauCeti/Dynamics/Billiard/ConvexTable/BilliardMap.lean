@@ -76,7 +76,8 @@ derivative of the map enters. In the coordinates `AddCircle ℓ × ℝ`, the map
 (`TauCeti.ConvexTable.billiardMap_billiardMap_fst_pi_sub`).
 
 On the circle of radius `R`, `F(s, δ) = (s + 2Rδ, δ)` (`TauCeti.ConvexTable.billiardLift_circle`),
-so `T(s, δ) = (s + 2Rδ, δ)` (`TauCeti.ConvexTable.billiardHomeomorph_circle_mk`).
+so `T(s, δ) = (s + 2Rδ, δ)` (`TauCeti.ConvexTable.billiardHomeomorph_circle_mk`, and
+`TauCeti.ConvexTable.billiardMap_circle_mk` in the coordinates `AddCircle ℓ × ℝ`).
 
 ## References
 
@@ -752,6 +753,22 @@ theorem billiardHomeomorph_circle_mk (R : ℝ) [Fact (0 < 2 * Real.pi * R)] (s :
   have h := billiardLift_circle R s δ.property
   rw [billiardHomeomorph_apply_mk]
   ext <;> simp [h]
+
+/-- In the coordinates `AddCircle ℓ × ℝ`, the billiard map of the circle of radius `R` is
+`T(s, δ) = (s + 2Rδ, δ)` on the phase cylinder. -/
+theorem billiardMap_circle_mk (R : ℝ) [Fact (0 < 2 * Real.pi * R)] (s : ℝ) {δ : ℝ}
+    (hδ : δ ∈ Ioo 0 Real.pi) :
+    (circle R).billiardMap ((s : AddCircle (2 * Real.pi * R)), δ) =
+      (((s + 2 * R * δ : ℝ) : AddCircle (2 * Real.pi * R)), δ) := by
+  rw [billiardMap_mk _ s hδ, billiardLift_circle R s hδ]
+
+/-- On the phase cylinder, the billiard map of the circle preserves `δ`. -/
+theorem billiardMap_circle_snd (R : ℝ) [Fact (0 < 2 * Real.pi * R)]
+    {x : AddCircle (2 * Real.pi * R) × ℝ} (hx : x.2 ∈ Ioo 0 Real.pi) :
+    ((circle R).billiardMap x).2 = x.2 := by
+  obtain ⟨θ, δ⟩ := x
+  obtain ⟨s, rfl⟩ := QuotientAddGroup.mk_surjective θ
+  rw [billiardMap_circle_mk R s hx]
 
 end ConvexTable
 

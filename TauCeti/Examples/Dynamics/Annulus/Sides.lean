@@ -15,8 +15,7 @@ import Mathlib.Order.Interval.Set.OrdConnected
 
 Checks for `TauCeti.IsRotationalInvariantCurve`, `TauCeti.lowerSide` and `TauCeti.upperSide`.
 
-* The hypotheses of `TauCeti.lowerSide_horizontal` are met by the annulus `AddCircle 1 × ℝ`: there
-  the lower side of the horizontal circle `{y = c}` is `{y < c}`.
+* In the annulus `AddCircle 1 × ℝ` the lower side of the horizontal circle `{y = c}` is `{y < c}`.
 * In `AddCircle 1 × [0, 1]`, the hypotheses of
   `TauCeti.IsRotationalInvariantCurve.nonempty_homeomorph_lowerSide_addCircle_prod_Ico` are met by
   `{y = 1/2}`, whose lower side is `{y < 1/2}`; so this region, with the lower boundary circle, is a
@@ -37,10 +36,9 @@ open Set Filter Topology
 
 namespace TauCeti.Examples.AnnulusSides
 
-/-- The hypotheses are met by the open annulus over `ℝ` itself. -/
+/-- The lower side of a horizontal circle of the open annulus over `ℝ` itself. -/
 example (c : ℝ) : lowerSide {z : AddCircle (1 : ℝ) × ℝ | z.2 = c} = {z | z.2 < c} :=
-  lowerSide_horizontal (j := RelEmbedding.refl _) one_ne_zero (by simpa using ordConnected_univ)
-    (not_isMin c) (not_isMax c)
+  lowerSide_horizontal c
 
 /-- The region `{y < 1/2}` of `AddCircle 1 × [0, 1]` is a half-open annulus. -/
 example : Nonempty ({z : AddCircle (1 : ℝ) × Icc (0 : ℝ) 1 | (z.2 : ℝ) < 1 / 2} ≃ₜ
@@ -55,7 +53,7 @@ example : Nonempty ({z : AddCircle (1 : ℝ) × Icc (0 : ℝ) 1 | (z.2 : ℝ) < 
     isRotationalInvariantCurve_horizontal one_ne_zero (image_id _)
   have h := hC.nonempty_homeomorph_lowerSide_addCircle_prod_Ico one_ne_zero hj
     (fun z hz ↦ (mem_ofPred.1 hz).symm ▸ hmin) (fun z hz ↦ (mem_ofPred.1 hz).symm ▸ hmax)
-  rwa [lowerSide_horizontal one_ne_zero hj hmin hmax] at h
+  rwa [lowerSide_horizontal] at h
 
 /-- The union of two horizontal circles is not a Jordan curve, since it is not connected. -/
 example : ¬ IsJordanCurve {z : AddCircle (1 : ℝ) × ℝ | z.2 = 0 ∨ z.2 = 1} := by

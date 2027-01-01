@@ -41,8 +41,11 @@ relates, also when the trajectory or the leaf that joins them leaves `U` in betw
   the same first integrals on `U`.
 * `TauCeti.IsFirstIntegral.comp_right_of_reversing`: a map that reverses `S` into `T` pulls first
   integrals of `T` back to first integrals of `S`.
-* `TauCeti.isFirstIntegral_flowRel_iff_eqOn`: on an invariant set, the first integrals of a family
-  are the common first integrals of its maps.
+* `TauCeti.isFirstIntegral_flowRel_iff_eqOn`: on an invariant set `U`, the first integrals of a
+  family of maps `φ t` defined on sets `D t` are the functions with `F ∘ φ t = F` on `U ∩ D t` for
+  every `t`.
+* `TauCeti.isFirstIntegral_flowRel_univ_iff`: for a family of maps defined everywhere, the first
+  integrals on any set, invariant or not, are the common first integrals of the maps.
 * `TauCeti.isFirstIntegral_flowRel_smul_iff_orbit`,
   `TauCeti.isFirstIntegral_flowRel_vadd_iff_orbit`: for an action, the first integrals on an
   invariant set are the functions constant on the orbit of each of its points.
@@ -126,6 +129,7 @@ theorem isFirstIntegral_pi_iff {ι : Type*} {Y : ι → Type*} {F : X → ∀ i,
     fun h _ hx _ hy hxy ↦ funext fun i ↦ h i hx hy hxy⟩
 
 /-- A relation and its converse have the same first integrals. -/
+@[simp]
 theorem isFirstIntegral_flip_iff : IsFirstIntegral (flip R) U F ↔ IsFirstIntegral R U F :=
   ⟨fun h _ hx _ hy hxy ↦ (h hy hx hxy).symm, fun h _ hx _ hy hxy ↦ (h hy hx hxy).symm⟩
 
@@ -213,7 +217,7 @@ theorem IsFirstIntegral.comp_right_of_reversing (h : IsFirstIntegral (mapRel T) 
 /-- A bijection of `X` and its inverse have the same first integrals on every set, invariant or
 not. -/
 @[simp]
-theorem isFirstIntegral_mapRel_symm_iff (e : X ≃ X) :
+theorem _root_.Equiv.isFirstIntegral_mapRel_symm_iff (e : X ≃ X) :
     IsFirstIntegral (mapRel e.symm) U F ↔ IsFirstIntegral (mapRel e) U F :=
   isFirstIntegral_mapRel_iff_of_invOn
     ⟨fun x _ ↦ e.symm_apply_apply x, fun x _ ↦ e.apply_symm_apply x⟩
@@ -303,7 +307,8 @@ theorem leafRel_iff {x y : X} : leafRel 𝓛 x y ↔ ∃ L ∈ 𝓛, x ∈ L ∧
 
 /-- The relation of the partition into the classes of an equivalence relation is the equivalence
 relation. -/
-theorem leafRel_classes_iff (r : Setoid X) {x y : X} : leafRel r.classes x y ↔ r x y :=
+theorem _root_.Setoid.leafRel_classes_iff (r : Setoid X) {x y : X} :
+    leafRel r.classes x y ↔ r x y :=
   r.rel_iff_exists_classes.symm
 
 /-- `F` is a first integral of a set of leaves on `U` exactly when it is constant on the trace on

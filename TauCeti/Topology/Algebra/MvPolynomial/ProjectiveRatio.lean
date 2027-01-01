@@ -16,7 +16,7 @@ import TauCeti.Topology.Algebra.MvPolynomial.Nonvanishing
 Let `K` be a field with a T1 topology without isolated points, let `P` and `Q ≠ 0` be homogeneous
 polynomials of the same degree over `K`, and let `W` be a subset of projective space with interior
 points. Then `P / Q` takes the constant value `c` on the part of `W` where `Q` does not vanish
-exactly when `P = c Q` (`TauCeti.forall_projectiveRatio_eq_iff`).
+exactly when `P = c Q` (`MvPolynomial.forall_projectiveRatio_eq_iff`).
 -/
 
 public section
@@ -24,7 +24,7 @@ public section
 open MvPolynomial Set Topology
 open scoped LinearAlgebra.Projectivization
 
-namespace TauCeti
+namespace MvPolynomial
 
 variable {K σ : Type*} [Field K] [TopologicalSpace K] [T1Space K] [PerfectSpace K]
   {P Q : MvPolynomial σ K} {d : ℕ} {W : Set (ℙ K (σ → K))}
@@ -34,7 +34,7 @@ without isolated points. For homogeneous polynomials `P` and `Q ≠ 0` of the sa
 takes the constant value `c` on the part of `W` where `Q` does not vanish exactly when `P = c Q`. -/
 theorem forall_projectiveRatio_eq_iff (hP : P.IsHomogeneous d) (hQ : Q.IsHomogeneous d)
     (hQ0 : Q ≠ 0) (hW : (interior W).Nonempty) {c : K} :
-    (∀ x ∈ W ∩ Q.projectiveNonvanishing, P.projectiveRatio Q x = c) ↔ P = C c * Q := by
+    (∀ x ∈ W ∩ Q.projectiveNonvanishingLocus, P.projectiveRatio Q x = c) ↔ P = C c * Q := by
   refine ⟨fun h ↦ ?_, ?_⟩
   · obtain ⟨x, hx⟩ := hW
     induction x using Projectivization.ind with | h v hv =>
@@ -53,12 +53,11 @@ theorem forall_projectiveRatio_eq_iff (hP : P.IsHomogeneous d) (hQ : Q.IsHomogen
       filter_upwards [hnear] with w ⟨hw0, hwW⟩
       by_cases hQw : eval w Q = 0
       · simp [hQw]
-      · have h2 := h _ ⟨hwW, (mk_mem_projectiveNonvanishing_iff hQ hw0).2 hQw⟩
+      · have h2 := h _ ⟨hwW, (mk_mem_projectiveNonvanishingLocus_iff hQ hw0).2 hQw⟩
         rw [projectiveRatio_mk hP hQ, div_eq_iff hQw] at h2
         simp [h2]
     exact sub_eq_zero.1 ((mul_eq_zero.1 hzero).resolve_right hQ0)
   · rintro rfl x ⟨-, hx⟩
-    rw [projectiveRatio_def, eval_mul, eval_C,
-      mul_div_cancel_right₀ _ ((mem_projectiveNonvanishing_iff hQ).1 hx)]
+    exact projectiveRatio_C_mul_self hQ hx c
 
-end TauCeti
+end MvPolynomial

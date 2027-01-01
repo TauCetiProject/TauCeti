@@ -39,21 +39,11 @@ namespace TauCeti.Examples.ConvexTableFirstIntegral
 
 variable {R : ℝ} [Fact (0 < 2 * Real.pi * R)]
 
-/-- On the phase cylinder, the billiard ball map of the circle preserves `δ`. -/
-theorem billiardMap_circle_snd {x : AddCircle (2 * Real.pi * R) × ℝ} (hx : x.2 ∈ Ioo 0 Real.pi) :
-    ((circle R).billiardMap x).2 = x.2 := by
-  obtain ⟨θ, δ⟩ := x
-  obtain ⟨s, rfl⟩ := QuotientAddGroup.mk_surjective θ
-  have hδ : δ ∈ Ioo 0 Real.pi := hx
-  have h := (circle R).billiardMap_mk s hδ
-  rw [billiardLift_circle R s hδ] at h
-  simpa using congrArg Prod.snd h
-
 /-- `δ` is a regular first integral of the circular billiard on the phase cylinder. -/
 theorem isRegularFirstIntegral_snd :
     IsRegularFirstIntegral (𝓘(ℝ).prod 𝓘(ℝ)) 𝓘(ℝ)
       (mapRel (circle R).billiardMap) (univ ×ˢ Ioo 0 Real.pi) (univ ×ˢ Ioo 0 Real.pi) Prod.snd where
-  isFirstIntegral := isFirstIntegral_mapRel_iff.2 fun _ hx _ ↦ billiardMap_circle_snd hx.2
+  isFirstIntegral := isFirstIntegral_mapRel_iff.2 fun _ hx _ ↦ billiardMap_circle_snd R hx.2
   contMDiffOn := contMDiffOn_snd
   subset := Subset.rfl
   isRegularPoint x _ := isRegularPoint_snd x

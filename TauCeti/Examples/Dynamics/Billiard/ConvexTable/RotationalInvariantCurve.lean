@@ -34,18 +34,14 @@ theorem isRotationalInvariantCurve_circle (hc : c ∈ Ioo 0 Real.pi) :
     IsRotationalInvariantCurve (circle R).billiardMap
       {z : AddCircle (2 * Real.pi * R) × ℝ | z.2 = c} := by
   refine isRotationalInvariantCurve_horizontal (Fact.out : 0 < 2 * Real.pi * R).ne' ?_
-  have h (s : ℝ) : (circle R).billiardMap ((s : AddCircle (2 * Real.pi * R)), c) =
-      (((s + 2 * R * c : ℝ) : AddCircle (2 * Real.pi * R)), c) := by
-    rw [billiardMap_mk _ s hc, billiardLift_circle R s hc]
   refine Subset.antisymm ?_ ?_
   · rintro _ ⟨⟨θ, δ⟩, hδ, rfl⟩
     obtain rfl : δ = c := hδ
-    obtain ⟨s, rfl⟩ := QuotientAddGroup.mk_surjective θ
-    exact congrArg Prod.snd (h s)
+    exact billiardMap_circle_snd R hc
   · rintro ⟨θ, δ⟩ rfl
     obtain ⟨s, rfl⟩ := QuotientAddGroup.mk_surjective θ
     exact ⟨(((s - 2 * R * δ : ℝ) : AddCircle (2 * Real.pi * R)), δ), rfl,
-      (h _).trans (by rw [sub_add_cancel])⟩
+      (billiardMap_circle_mk R _ hc).trans (by rw [sub_add_cancel])⟩
 
 /-- The theorem applies to the circles `δ = c`, and the function that it gives is the constant
 `c`. -/

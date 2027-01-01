@@ -54,8 +54,8 @@ theorem affinePoint_mem_puncturedPlane (x y : ℝ) : affinePoint x y ∈ punctur
   exact fun a h ↦ by simpa using congrFun h 2
 
 theorem affinePoint_mem_nonvanishing_X (x y : ℝ) :
-    affinePoint x y ∈ (X 2 : MvPolynomial (Fin 3) ℝ).projectiveNonvanishing :=
-  (mk_mem_projectiveNonvanishing_iff (isHomogeneous_X ℝ 2) _).2 (by simp)
+    affinePoint x y ∈ (X 2 : MvPolynomial (Fin 3) ℝ).projectiveNonvanishingLocus :=
+  (mk_mem_projectiveNonvanishingLocus_iff (isHomogeneous_X ℝ 2) _).2 (by simp)
 
 /-- The lines of the pencil cover the punctured plane. -/
 theorem sUnion_pencil : ⋃₀ pencil = puncturedPlane := by
@@ -89,14 +89,14 @@ theorem projectiveRatio_X_affinePoint (i : Fin 3) (x y : ℝ) :
   simp
 
 /-- `y / z` is a rational first integral of the pencil of lines through `[1 : 0 : 0]`. -/
-example : IsRationalFirstIntegral pencil puncturedPlane (X 1) (X 2) where
+example : IsRationalFirstIntegral (leafRel pencil) puncturedPlane (X 1) (X 2) where
   exists_isHomogeneous := ⟨1, isHomogeneous_X ℝ 1, isHomogeneous_X ℝ 2⟩
   ne_zero := X_ne_zero 2
   isFirstIntegral := by
     rw [isFirstIntegral_leafRel_iff]
     rintro L (rfl | ⟨c, rfl⟩)
     · rintro _ ⟨⟨-, h⟩, x, rfl⟩
-      exact absurd h (by simp [pointAtInfinity, mk_mem_projectiveNonvanishing_iff
+      exact absurd h (by simp [pointAtInfinity, mk_mem_projectiveNonvanishingLocus_iff
         (isHomogeneous_X ℝ (2 : Fin 3))])
     · rintro _ ⟨-, x, rfl⟩ _ ⟨-, y, rfl⟩
       simp [projectiveRatio_X_affinePoint]
@@ -110,7 +110,7 @@ example : IsRationalFirstIntegral pencil puncturedPlane (X 1) (X 2) where
 /-- `x / z` is not a first integral of the pencil: it takes the values `0` and `1` on the leaf
 `{[x : 0 : 1]}`. -/
 example : ¬ IsFirstIntegral (leafRel pencil)
-    (puncturedPlane ∩ (X 2 : MvPolynomial (Fin 3) ℝ).projectiveNonvanishing)
+    (puncturedPlane ∩ (X 2 : MvPolynomial (Fin 3) ℝ).projectiveNonvanishingLocus)
     (projectiveRatio (X 0) (X 2)) := fun h ↦ by
   have h1 := isFirstIntegral_leafRel_iff.1 h (range fun x ↦ affinePoint x 0)
     (.inr ⟨0, rfl⟩)
@@ -119,10 +119,8 @@ example : ¬ IsFirstIntegral (leafRel pencil)
   simp [projectiveRatio_X_affinePoint] at h1
 
 /-- The constant `z / z` is not a rational first integral. -/
-example : ¬ IsRationalFirstIntegral pencil puncturedPlane (X 2) (X 2) := fun h ↦
-  h.not_exists_forall_eq ⟨1, fun x hx ↦ by
-    rw [projectiveRatio_def,
-      div_self ((mem_projectiveNonvanishing_iff (isHomogeneous_X ℝ 2)).1 hx.2)]⟩
+example : ¬ IsRationalFirstIntegral (leafRel pencil) puncturedPlane (X 2) (X 2) := fun h ↦
+  h.not_exists_forall_eq ⟨1, fun _ hx ↦ projectiveRatio_self (isHomogeneous_X ℝ 2) hx.2⟩
 
 /-- The circle `x² + y² = c` in the affine plane `z = 1`. -/
 def circleLeaf (c : ℝ) : Set (ℙ ℝ (Fin 3 → ℝ)) :=
@@ -130,8 +128,8 @@ def circleLeaf (c : ℝ) : Set (ℙ ℝ (Fin 3 → ℝ)) :=
 
 /-- `(x² + y²) / z²` is a rational first integral of the partition of the half-open annulus
 `{1 ≤ x² + y² < 4}` into circles. -/
-example : IsRationalFirstIntegral (circleLeaf '' Ico 1 4) (⋃₀ (circleLeaf '' Ico 1 4))
-    (X 0 ^ 2 + X 1 ^ 2) (X 2 ^ 2) := by
+example : IsRationalFirstIntegral (leafRel (circleLeaf '' Ico 1 4))
+    (⋃₀ (circleLeaf '' Ico 1 4)) (X 0 ^ 2 + X 1 ^ 2) (X 2 ^ 2) := by
   have hP : (X 0 ^ 2 + X 1 ^ 2 : MvPolynomial (Fin 3) ℝ).IsHomogeneous 2 :=
     (isHomogeneous_X_pow 0 2).add (isHomogeneous_X_pow 1 2)
   have hQ : (X 2 ^ 2 : MvPolynomial (Fin 3) ℝ).IsHomogeneous 2 := isHomogeneous_X_pow 2 2
@@ -146,7 +144,7 @@ example : IsRationalFirstIntegral (circleLeaf '' Ico 1 4) (⋃₀ (circleLeaf ''
   · rintro ⟨c, hc⟩
     have h (x : ℝ) (hx : x ^ 2 ∈ Ico (1 : ℝ) 4) : x ^ 2 = c := by
       have h1 := hc (affinePoint x 0) ⟨⟨_, ⟨x ^ 2, hx, rfl⟩, x, 0, by simp, rfl⟩,
-        (mk_mem_projectiveNonvanishing_iff hQ _).2 (by simp)⟩
+        (mk_mem_projectiveNonvanishingLocus_iff hQ _).2 (by simp)⟩
       simpa [hval] using h1
     have h1 := h 1 (by norm_num)
     have h2 := h (3 / 2) (by norm_num)

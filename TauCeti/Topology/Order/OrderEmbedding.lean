@@ -26,6 +26,8 @@ order-connected range into a linear order with the order topology induces its to
   domain.
 * `OrderEmbedding.isPreconnected_of_ordConnected`: an order-connected subset of `Y` is
   preconnected.
+* `OrderEmbedding.mk_mem_connectedComponentIn`: two points of a vertical segment of `X × Y` lie in
+  one connected component of every set that contains the segment.
 * `OrderEmbedding.compactIccSpace_of_ordConnected`: the closed intervals of `Y` are compact.
 -/
 
@@ -62,3 +64,17 @@ theorem OrderEmbedding.isPreconnected_of_ordConnected (j : Y ↪o α) (hj : (ran
   rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩ t ht
   obtain ⟨w, rfl⟩ := hj.out (mem_range_self x) (mem_range_self y) ht
   exact ⟨w, hM.out hx hy ⟨j.le_iff_le.1 ht.1, j.le_iff_le.1 ht.2⟩, rfl⟩
+
+/-- Let `j : Y ↪o α` be an order embedding into a densely ordered conditionally complete linear
+order with order-connected range. If a subset `S` of `X × Y` contains the vertical segment
+`{x} × M` over an order-connected set `M`, then this segment lies in one connected component of
+`S`. -/
+theorem OrderEmbedding.mk_mem_connectedComponentIn {X : Type*} [TopologicalSpace X] (j : Y ↪o α)
+    (hj : (range j).OrdConnected) {S : Set (X × Y)} {M : Set Y} (hM : M.OrdConnected) {x : X}
+    {y y' : Y} (hy : y ∈ M) (hy' : y' ∈ M) (h : ∀ t ∈ M, (x, t) ∈ S) :
+    (x, y') ∈ connectedComponentIn S (x, y) := by
+  have hs : IsPreconnected (({x} : Set X) ×ˢ M) :=
+    isPreconnected_singleton.prod (j.isPreconnected_of_ordConnected hj hM)
+  refine hs.subset_connectedComponentIn (mk_mem_prod rfl hy) ?_ (mk_mem_prod rfl hy')
+  rintro ⟨_, t⟩ ⟨rfl, ht⟩
+  exact h t ht

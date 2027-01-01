@@ -63,9 +63,12 @@ the boundary is the hypothesis that no point of `C` has minimal or maximal heigh
 * `TauCeti.isRotationalInvariantCurve_graph`, `TauCeti.lowerSide_graph`,
   `TauCeti.upperSide_graph`: the graph `{y = ψ(x)}` of a continuous function that a map sends onto
   itself is a rotational invariant curve, with lower side `{y < ψ(x)}` and upper side `{ψ(x) < y}`.
+  The sides are computed over any compact space in place of `AddCircle ℓ`, and each needs only that
+  the graph does not meet the boundary on that side.
 * `TauCeti.isRotationalInvariantCurve_horizontal`, `TauCeti.lowerSide_horizontal`,
   `TauCeti.upperSide_horizontal`: in particular a horizontal circle `{y = c}` that a map sends
   onto itself is a rotational invariant curve, with lower side `{y < c}` and upper side `{c < y}`.
+  The sides are computed for every `c`, over any space in place of `AddCircle ℓ`.
 
 ## Implementation notes
 
@@ -496,96 +499,92 @@ theorem isRotationalInvariantCurve_graph (hℓ : ℓ ≠ 0) (hψ : Continuous ψ
     ext1 u
     exact (e.symm_apply_apply u).symm
 
-/-- A vertical segment that does not meet `C` lies in one connected component of the complement. -/
-private theorem mem_connectedComponentIn_of_vertical (hj : (range j).OrdConnected)
-    {θ : AddCircle ℓ} {a b y y' : Y} (hy : y ∈ Icc a b) (hy' : y' ∈ Icc a b)
-    (h : ∀ x ∈ Icc a b, (θ, x) ∉ C) : (θ, y') ∈ connectedComponentIn Cᶜ (θ, y) := by
-  have hs : IsPreconnected (({θ} : Set (AddCircle ℓ)) ×ˢ Icc a b) :=
-    isPreconnected_singleton.prod (j.isPreconnected_of_ordConnected hj ordConnected_Icc)
-  refine hs.subset_connectedComponentIn (mk_mem_prod rfl hy) ?_ (mk_mem_prod rfl hy')
-  rintro ⟨_, x⟩ ⟨rfl, hx⟩
-  exact h x hx
-
-/-- **The two sides of a graph.** The lower side of the graph of a continuous function `ψ` that does
-not meet the boundary of the annulus is the region `{y < ψ(x)}` below it, and the upper side is the
-region `{ψ(x) < y}` above it. -/
-private theorem sides_graph (hℓ : ℓ ≠ 0) (hj : (range j).OrdConnected) (hψ : Continuous ψ)
-    (hlow : ∀ θ, ¬ IsMin (ψ θ)) (hup : ∀ θ, ¬ IsMax (ψ θ)) :
-    lowerSide {z : AddCircle ℓ × Y | z.2 = ψ z.1} = {z | z.2 < ψ z.1} ∧
-      upperSide {z : AddCircle ℓ × Y | z.2 = ψ z.1} = {z | ψ z.1 < z.2} := by
-  have hC : IsRotationalInvariantCurve id {z : AddCircle ℓ × Y | z.2 = ψ z.1} :=
-    isRotationalInvariantCurve_graph hℓ hψ (image_id _)
-  have hlow' : ∀ z ∈ {z : AddCircle ℓ × Y | z.2 = ψ z.1}, ¬ IsMin z.2 := by
-    intro z hz
-    rw [mem_ofPred_eq] at hz
-    rw [hz]
-    exact hlow z.1
-  have hup' : ∀ z ∈ {z : AddCircle ℓ × Y | z.2 = ψ z.1}, ¬ IsMax z.2 := by
-    intro z hz
-    rw [mem_ofPred_eq] at hz
-    rw [hz]
-    exact hup z.1
-  have h := hC.isSidePair_lowerSide_upperSide hℓ hj hlow' hup'
-  obtain ⟨a, b, q, -, ha, hq, hqb⟩ := hC.exists_heights hlow' hup'
-  have h1 (z : AddCircle ℓ × Y) (hz : z.2 < ψ z.1) : z ∈ lowerSide {z | z.2 = ψ z.1} :=
-    ⟨(z.1, min a z.2), mem_connectedComponentIn_of_vertical hj (right_mem_Icc.2 (min_le_right _ _))
-      (left_mem_Icc.2 (min_le_right _ _)) fun x hx hxC ↦ by
-        rw [mem_ofPred_eq] at hxC
-        exact (hx.2.trans_lt hz).ne hxC,
-      fun c hc ↦ (min_le_left _ _).trans_lt (ha c hc)⟩
-  have h2 (z : AddCircle ℓ × Y) (hz : ψ z.1 < z.2) : z ∈ upperSide {z | z.2 = ψ z.1} :=
-    ⟨(z.1, max b z.2), mem_connectedComponentIn_of_vertical hj (left_mem_Icc.2 (le_max_right _ _))
-      (right_mem_Icc.2 (le_max_right _ _)) fun x hx hxC ↦ by
-        rw [mem_ofPred_eq] at hxC
-        exact (hz.trans_le hx.1).ne' hxC,
-      fun c hc ↦ ((hq c hc).trans_lt hqb).trans_le (le_max_left _ _)⟩
-  constructor
-  · refine Subset.antisymm (fun z hz ↦ ?_) h1
-    rcases lt_trichotomy z.2 (ψ z.1) with h3 | h3 | h3
-    · exact h3
-    · exact absurd h3 (Set.disjoint_left.1 h.disjoint_left hz)
-    · exact absurd (h2 z h3) (Set.disjoint_left.1 h.disjoint hz)
-  · refine Subset.antisymm (fun z hz ↦ ?_) h2
-    rcases lt_trichotomy z.2 (ψ z.1) with h3 | h3 | h3
-    · exact absurd hz (Set.disjoint_left.1 h.disjoint (h1 z h3))
-    · exact absurd h3 (Set.disjoint_left.1 h.disjoint_right hz)
-    · exact h3
-
-/-- The lower side of the graph of a continuous function `ψ` is the region `{y < ψ(x)}` below the
-graph, if the graph does not meet the boundary of the annulus. -/
-theorem lowerSide_graph (hℓ : ℓ ≠ 0) (hj : (range j).OrdConnected) (hψ : Continuous ψ)
-    (hlow : ∀ θ, ¬ IsMin (ψ θ)) (hup : ∀ θ, ¬ IsMax (ψ θ)) :
-    lowerSide {z : AddCircle ℓ × Y | z.2 = ψ z.1} = {z | z.2 < ψ z.1} :=
-  (sides_graph hℓ hj hψ hlow hup).1
-
-/-- The upper side of the graph of a continuous function `ψ` is the region `{ψ(x) < y}` above the
-graph, if the graph does not meet the boundary of the annulus. -/
-theorem upperSide_graph (hℓ : ℓ ≠ 0) (hj : (range j).OrdConnected) (hψ : Continuous ψ)
-    (hlow : ∀ θ, ¬ IsMin (ψ θ)) (hup : ∀ θ, ¬ IsMax (ψ θ)) :
-    upperSide {z : AddCircle ℓ × Y | z.2 = ψ z.1} = {z | ψ z.1 < z.2} :=
-  (sides_graph hℓ hj hψ hlow hup).2
-
 end Graph
+
+section GraphSides
+
+variable {X Y : Type*} [TopologicalSpace X] [LinearOrder Y] [TopologicalSpace Y] {ψ : X → Y}
+
+/-- The lower side of the graph of a continuous function `ψ` lies below the graph. -/
+theorem lowerSide_graph_subset [OrderClosedTopology Y] (hψ : Continuous ψ) :
+    lowerSide {z : X × Y | z.2 = ψ z.1} ⊆ {z | z.2 < ψ z.1} := by
+  intro z hz
+  have hzC := lowerSide_subset_compl hz
+  obtain ⟨w, hw, hwC⟩ := hz
+  refine isPreconnected_connectedComponentIn.subset_left_of_subset_union
+    (isOpen_lt continuous_snd (hψ.comp continuous_fst))
+    (isOpen_lt (hψ.comp continuous_fst) continuous_snd)
+    (disjoint_left.2 fun _ h h' ↦ lt_asymm h h')
+    (fun x hx ↦ lt_or_gt_of_ne (connectedComponentIn_subset _ _ hx))
+    ⟨w, hw, hwC (w.1, ψ w.1) rfl⟩ (mem_connectedComponentIn hzC)
+
+/-- The upper side of the graph of a continuous function `ψ` lies above the graph. -/
+theorem upperSide_graph_subset [OrderClosedTopology Y] (hψ : Continuous ψ) :
+    upperSide {z : X × Y | z.2 = ψ z.1} ⊆ {z | ψ z.1 < z.2} := by
+  intro z hz
+  have hzC := upperSide_subset_compl hz
+  obtain ⟨w, hw, hwC⟩ := hz
+  refine isPreconnected_connectedComponentIn.subset_left_of_subset_union
+    (isOpen_lt (hψ.comp continuous_fst) continuous_snd)
+    (isOpen_lt continuous_snd (hψ.comp continuous_fst))
+    (disjoint_left.2 fun _ h h' ↦ lt_asymm h h')
+    (fun x hx ↦ (lt_or_gt_of_ne (connectedComponentIn_subset _ _ hx)).symm)
+    ⟨w, hw, hwC (w.1, ψ w.1) rfl⟩ (mem_connectedComponentIn hzC)
+
+section Compact
+
+variable [CompactSpace X] [OrderTopology Y] {α : Type*} [ConditionallyCompleteLinearOrder α]
+  [TopologicalSpace α] [OrderTopology α] [DenselyOrdered α] {j : Y ↪o α}
+
+/-- The lower side of the graph of a continuous function `ψ` on a compact space is the region
+`{y < ψ(x)}` below the graph, if the graph does not meet the lower boundary of `X × Y`. -/
+theorem lowerSide_graph (hj : (range j).OrdConnected) (hψ : Continuous ψ)
+    (hlow : ∀ x, ¬ IsMin (ψ x)) : lowerSide {z : X × Y | z.2 = ψ z.1} = {z | z.2 < ψ z.1} := by
+  refine (lowerSide_graph_subset hψ).antisymm fun z (hz : z.2 < ψ z.1) ↦ ?_
+  obtain ⟨p, -, hp⟩ := isCompact_univ.exists_isMinOn ⟨z.1, mem_univ _⟩ hψ.continuousOn
+  obtain ⟨a, ha⟩ := not_isMin_iff.1 (hlow p)
+  refine ⟨(z.1, min a z.2), j.mk_mem_connectedComponentIn hj ordConnected_Iic
+    (self_mem_Iic (a := z.2)) (min_le_right _ _) fun t ht ↦ (lt_of_le_of_lt ht hz).ne, ?_⟩
+  exact fun c hc ↦ (min_le_left _ _).trans_lt
+    ((ha.trans_le (hp (mem_univ c.1))).trans_eq (Eq.symm hc))
+
+/-- The upper side of the graph of a continuous function `ψ` on a compact space is the region
+`{ψ(x) < y}` above the graph, if the graph does not meet the upper boundary of `X × Y`. -/
+theorem upperSide_graph (hj : (range j).OrdConnected) (hψ : Continuous ψ)
+    (hup : ∀ x, ¬ IsMax (ψ x)) : upperSide {z : X × Y | z.2 = ψ z.1} = {z | ψ z.1 < z.2} := by
+  refine (upperSide_graph_subset hψ).antisymm fun z (hz : ψ z.1 < z.2) ↦ ?_
+  obtain ⟨p, -, hp⟩ := isCompact_univ.exists_isMaxOn ⟨z.1, mem_univ _⟩ hψ.continuousOn
+  obtain ⟨b, hb⟩ := not_isMax_iff.1 (hup p)
+  refine ⟨(z.1, max b z.2), j.mk_mem_connectedComponentIn hj ordConnected_Ici
+    (self_mem_Ici (a := z.2)) (le_max_right _ _) fun t ht ↦ (lt_of_lt_of_le hz ht).ne', ?_⟩
+  exact fun c hc ↦ (Eq.trans_lt hc ((hp (mem_univ c.1)).trans_lt hb)).trans_le (le_max_left _ _)
+
+end Compact
+
+end GraphSides
 
 section Horizontal
 
-variable {c : Y}
-
 /-- A horizontal circle that is mapped onto itself is a rotational invariant curve. -/
-theorem isRotationalInvariantCurve_horizontal (hℓ : ℓ ≠ 0)
+theorem isRotationalInvariantCurve_horizontal {c : Y} (hℓ : ℓ ≠ 0)
     (hf : f '' {z | z.2 = c} = {z | z.2 = c}) :
     IsRotationalInvariantCurve f {z : AddCircle ℓ × Y | z.2 = c} :=
   isRotationalInvariantCurve_graph (ψ := fun _ ↦ c) hℓ continuous_const hf
 
-/-- The lower side of the horizontal circle at height `c` is `{y < c}`. -/
-theorem lowerSide_horizontal (hℓ : ℓ ≠ 0) (hj : (range j).OrdConnected) (hc : ¬ IsMin c)
-    (hc' : ¬ IsMax c) : lowerSide {z : AddCircle ℓ × Y | z.2 = c} = {z | z.2 < c} :=
-  lowerSide_graph (ψ := fun _ ↦ c) hℓ hj continuous_const (fun _ ↦ hc) fun _ ↦ hc'
+variable {X Y : Type*} [TopologicalSpace X] [LinearOrder Y] [TopologicalSpace Y]
+  [OrderClosedTopology Y]
 
-/-- The upper side of the horizontal circle at height `c` is `{c < y}`. -/
-theorem upperSide_horizontal (hℓ : ℓ ≠ 0) (hj : (range j).OrdConnected) (hc : ¬ IsMin c)
-    (hc' : ¬ IsMax c) : upperSide {z : AddCircle ℓ × Y | z.2 = c} = {z | c < z.2} :=
-  upperSide_graph (ψ := fun _ ↦ c) hℓ hj continuous_const (fun _ ↦ hc) fun _ ↦ hc'
+/-- The lower side of the horizontal slice at height `c`, for instance of a horizontal circle of an
+annulus, is `{y < c}`. -/
+theorem lowerSide_horizontal (c : Y) : lowerSide {z : X × Y | z.2 = c} = {z | z.2 < c} :=
+  (lowerSide_graph_subset (continuous_const (y := c))).antisymm fun z (hz : z.2 < c) ↦
+    mem_lowerSide_of_forall_lt fun _ hw ↦ hz.trans_eq (Eq.symm hw)
+
+/-- The upper side of the horizontal slice at height `c`, for instance of a horizontal circle of an
+annulus, is `{c < y}`. -/
+theorem upperSide_horizontal (c : Y) : upperSide {z : X × Y | z.2 = c} = {z | c < z.2} :=
+  (upperSide_graph_subset (continuous_const (y := c))).antisymm fun z (hz : c < z.2) ↦
+    mem_upperSide_of_forall_lt fun _ hw ↦ (Eq.trans_lt hw hz)
 
 end Horizontal
 
