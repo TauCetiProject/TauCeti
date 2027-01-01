@@ -97,6 +97,18 @@ theorem notMem_singularSupport_iff_modifiedLattice_eq (x : X) :
     x ∉ A.singularSupport ↔ modifiedLattice A.connectionIso x = A.bundle.localLattice x := by
   rw [mem_singularSupport_iff_modifiedLattice_ne, not_ne_iff]
 
+/-- A simple zero lies in the singular support. -/
+theorem mem_singularSupport_of_covBy_modifiedLattice {x : X}
+    (h : A.bundle.localLattice x ⋖ modifiedLattice A.connectionIso x) :
+    x ∈ A.singularSupport :=
+  (A.mem_singularSupport_iff_modifiedLattice_ne x).mpr h.ne'
+
+/-- A simple pole lies in the singular support. -/
+theorem mem_singularSupport_of_modifiedLattice_covBy {x : X}
+    (h : modifiedLattice A.connectionIso x ⋖ A.bundle.localLattice x) :
+    x ∈ A.singularSupport :=
+  (A.mem_singularSupport_iff_modifiedLattice_ne x).mpr h.ne
+
 /-- Singular support is closed on any integral scheme. -/
 theorem isClosed_singularSupport : IsClosed A.singularSupport := by
   let F := (FiniteLocallyFreeSheaf.pullback σ.hom).obj A.bundle
