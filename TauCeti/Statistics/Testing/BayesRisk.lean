@@ -132,10 +132,9 @@ theorem bayesBinaryRisk_le_kernel (μ ν : Measure X) (π : Measure Bool) (κ : 
 /-- The Bayes risk is at most the risk of the test that answers `true` on the event `E`. -/
 theorem bayesBinaryRisk_le_measurableSet (μ ν : Measure X) (π : Measure Bool) {E : Set X}
     (hE : MeasurableSet E) : bayesBinaryRisk μ ν π ≤ π {false} * μ E + π {true} * ν Eᶜ := by
-  classical
-  simpa [avgRisk_zeroOneLoss_boolKernel_deterministic, bayesBinaryRisk] using
-    bayesRisk_le_avgRisk zeroOneLoss (Kernel.boolKernel μ ν)
-      (Kernel.deterministic _ hE.measurable_decide_mem) π
+  simpa [avgRisk_zeroOneLoss_boolKernel_deterministic, bayesBinaryRisk,
+    ← mem_iff_boolIndicator] using bayesRisk_le_avgRisk zeroOneLoss (Kernel.boolKernel μ ν)
+      (Kernel.deterministic _ hE.measurable_boolIndicator) π
 
 /-! ### The infimum of the weighted measures -/
 
@@ -209,12 +208,7 @@ theorem bayesBinaryRisk_smul_prior (μ ν : Measure X) (π : Measure Bool) (c : 
 @[simp]
 theorem bayesBinaryRisk_map_not (μ ν : Measure X) (π : Measure Bool) :
     bayesBinaryRisk μ ν (π.map not) = bayesBinaryRisk ν μ π := by
-  have h (b : Bool) : (π.map not) {b} = π {!b} := by
-    rw [Measure.map_apply .of_discrete (measurableSet_singleton b)]
-    congr 1
-    ext c
-    simp [Bool.not_eq_eq_eq_not]
-  simp [bayesBinaryRisk_eq_inf_apply_univ, h, inf_comm]
+  simp [bayesBinaryRisk_eq_inf_apply_univ, inf_comm]
 
 /-- Exchanging the two measures together with their weights does not change the Bayes risk. -/
 theorem bayesBinaryRisk_comm (μ ν : Measure X) (a b : ℝ≥0∞) :
@@ -250,9 +244,14 @@ theorem bayesBinaryRisk_of_measure_true_eq_zero (μ ν : Measure X) (h : π {tru
   simpa [h] using bayesBinaryRisk_le_min μ ν π
 
 @[simp, aesop (rule_sets := [finiteness]) safe apply]
-theorem bayesBinaryRisk_ne_top (μ ν : Measure X) [IsFiniteMeasure μ] (π : Measure Bool)
+theorem bayesBinaryRisk_ne_top_left (μ ν : Measure X) [IsFiniteMeasure μ] (π : Measure Bool)
     [IsFiniteMeasure π] : bayesBinaryRisk μ ν π ≠ ∞ :=
   ne_top_of_le_ne_top (by finiteness) ((bayesBinaryRisk_le_min μ ν π).trans (min_le_left _ _))
+
+@[simp, aesop (rule_sets := [finiteness]) safe apply]
+theorem bayesBinaryRisk_ne_top_right (μ ν : Measure X) [IsFiniteMeasure ν] (π : Measure Bool)
+    [IsFiniteMeasure π] : bayesBinaryRisk μ ν π ≠ ∞ :=
+  ne_top_of_le_ne_top (by finiteness) ((bayesBinaryRisk_le_min μ ν π).trans (min_le_right _ _))
 
 /-- Two mutually singular measures can be told apart without error. -/
 theorem MutuallySingular.bayesBinaryRisk_eq_zero (h : μ ⟂ₘ ν) (π : Measure Bool) :
@@ -306,7 +305,7 @@ theorem bayesBinaryRisk_withDensity (ζ : Measure X) {p q : X → ℝ≥0∞} (h
 
 /-- The Bayes risk of the test between two measures on `Bool`, with arbitrary masses: at each point,
 the best test pays the least weighted mass. -/
-theorem bayesBinaryRisk_boolMeasure (c d c' d' : ℝ≥0∞) (π : Measure Bool) :
+theorem bayesBinaryRisk_boolMeasure (π : Measure Bool) (c d c' d' : ℝ≥0∞) :
     bayesBinaryRisk (boolMeasure c d) (boolMeasure c' d') π =
       min (π {false} * c) (π {true} * c') + min (π {false} * d) (π {true} * d') := by
   have h (a b : ℝ≥0∞) :

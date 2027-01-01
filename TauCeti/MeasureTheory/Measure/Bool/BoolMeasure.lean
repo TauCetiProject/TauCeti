@@ -25,8 +25,10 @@ measure `TauCeti.boolMeasure a b` with mass `a` at `false` and `b` at `true`, fo
 * `MeasureTheory.Measure.ext_bool`: measures on `Bool` with the same masses at `false` and `true`
   are equal.
 * `MeasureTheory.Measure.boolMeasure_measure_singleton`: every measure on `Bool` is a `boolMeasure`.
-* `MeasureTheory.Measure.map_decide_mem_eq_boolMeasure`: the law under `μ` of the indicator of a
-  measurable set `s` is `boolMeasure (μ sᶜ) (μ s)`.
+* `MeasureTheory.Measure.map_not_apply_singleton`: the negation exchanges the masses at `false` and
+  `true`.
+* `MeasureTheory.Measure.map_boolIndicator_eq_boolMeasure`: the law under `μ` of the Boolean
+  indicator of a null-measurable set `s` is `boolMeasure (μ sᶜ) (μ s)`.
 
 ## Provenance
 
@@ -117,16 +119,29 @@ theorem restrict_boolMeasure_true (a b : ℝ≥0∞) :
     (boolMeasure a b).restrict {true} = boolMeasure 0 b := by
   ext <;> simp
 
+/-- The mass at `b` of the image of `π` by the negation is the mass of `π` at `!b`. -/
+@[simp]
+theorem _root_.MeasureTheory.Measure.map_not_apply_singleton (π : Measure Bool) (b : Bool) :
+    π.map not {b} = π {!b} := by
+  rw [Measure.map_apply .of_discrete (measurableSet_singleton b)]
+  congr 1
+  ext c
+  simp [Bool.not_eq_eq_eq_not]
+
 /-- The negation exchanges the two masses. -/
 @[simp]
 theorem map_not_boolMeasure (a b : ℝ≥0∞) : (boolMeasure a b).map not = boolMeasure b a := by
-  ext <;> rw [Measure.map_apply .of_discrete (measurableSet_singleton _)] <;> simp [preimage]
+  ext <;> simp
 
-/-- The law under `μ` of the indicator `x ↦ decide (x ∈ s)` of a measurable set `s`. -/
-theorem _root_.MeasureTheory.Measure.map_decide_mem_eq_boolMeasure {X : Type*} [MeasurableSpace X]
-    (μ : Measure X) {s : Set X} [DecidablePred (· ∈ s)] (hs : MeasurableSet s) :
-    μ.map (fun x ↦ decide (x ∈ s)) = boolMeasure (μ sᶜ) (μ s) := by
-  ext <;> rw [Measure.map_apply hs.measurable_decide_mem (measurableSet_singleton _)] <;>
-    simp [preimage, compl_def]
+/-- The law under `μ` of the Boolean indicator of a null-measurable set `s`. -/
+theorem _root_.MeasureTheory.Measure.map_boolIndicator_eq_boolMeasure {X : Type*}
+    [MeasurableSpace X] (μ : Measure X) {s : Set X} (hs : NullMeasurableSet s μ) :
+    μ.map s.boolIndicator = boolMeasure (μ sᶜ) (μ s) := by
+  have h : AEMeasurable s.boolIndicator μ :=
+    ((measurableSet_toMeasurable μ s).measurable_boolIndicator.aemeasurable).congr <|
+      hs.toMeasurable_ae_eq.mono fun x hx ↦ by
+        classical exact if_congr hx rfl rfl
+  ext <;> rw [Measure.map_apply₀ h (measurableSet_singleton _).nullMeasurableSet] <;>
+    simp [preimage_boolIndicator_false, preimage_boolIndicator_true]
 
 end TauCeti
