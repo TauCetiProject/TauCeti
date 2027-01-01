@@ -77,12 +77,10 @@ theorem degree_map (σ : K →+* L) (f : RationalMap K) : (map σ f).degree = f.
 theorem map_ofPolynomial (σ : K →+* L) (p : K[X]) :
     map σ (ofPolynomial p) = ofPolynomial (p.map σ) := by
   rw [← mk_ofPolynomial, map_mk, ← mk_ofPolynomial]
-  apply mk_eq_mk_of_forms_eq
-  funext i
-  fin_cases i <;>
-    simp [HomogeneousLift.forms_ofPolynomial, Polynomial.toTupleMvPolynomial_zero_eq,
-      Polynomial.toTupleMvPolynomial_one_eq, Polynomial.natDegree_map_eq_of_injective σ.injective,
-      Polynomial.homogenize_map]
+  refine mk_eq_mk_of_forms_eq (funext fun i ↦ ?_)
+  rw [HomogeneousLift.forms_map, HomogeneousLift.forms_ofPolynomial,
+    HomogeneousLift.forms_ofPolynomial, Polynomial.toTupleMvPolynomial_map
+      (Polynomial.natDegree_map_eq_of_injective σ.injective p)]
 
 /-- Distinct rational maps stay distinct after any extension of the field. -/
 theorem map_injective (σ : K →+* L) : Function.Injective (map σ) := by
