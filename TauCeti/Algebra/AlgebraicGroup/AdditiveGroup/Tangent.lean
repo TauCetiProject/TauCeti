@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Derivation.Basic
+import TauCeti.LinearAlgebra.SymmetricAlgebra.Translation
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.CounitPoints
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.InvariantDerivation
@@ -43,6 +44,8 @@ and the linear equivalence allows a noncommutative coefficient semiring `B`.
 * `TauCeti.AdditiveGroup.tangent_bracket_eq_zero`: the tangent Lie bracket is zero.
 * `TauCeti.AdditiveGroup.leftInvariantDerivation_eq_pderiv`: the left-invariant derivations are the
   directional derivatives.
+* `TauCeti.AdditiveGroup.exists_iterate_leftInvariantDerivation_eq_zero`: they are locally
+  nilpotent.
 -/
 
 public section
@@ -201,6 +204,14 @@ theorem leftInvariantDerivation_eq_pderiv (d : Derivation R (SymmetricAlgebra R 
   -- Unfolding `algEquivSelf` would leave a scalar in the counit-coefficient synonym.
   simp [leftInvariantDerivation_apply, Algebra.algebraMap_eq_smul_one,
     -CounitAlgebra.algEquivSelf_apply]
+
+/-- **The left-invariant derivations of a vector group are locally nilpotent**, over every
+commutative ring. -/
+theorem exists_iterate_leftInvariantDerivation_eq_zero (d : Derivation R (SymmetricAlgebra R M)
+    (CounitAlgebra R (SymmetricAlgebra R M) R)) (x : SymmetricAlgebra R M) :
+    ∃ n, (leftInvariantDerivation d)^[n] x = 0 := by
+  rw [leftInvariantDerivation_eq_pderiv]
+  exact SymmetricAlgebra.exists_iterate_pderiv_eq_zero _ x
 
 end InvariantDerivation
 

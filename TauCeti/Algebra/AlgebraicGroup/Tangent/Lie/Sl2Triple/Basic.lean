@@ -32,6 +32,10 @@ this gives the algebraic-group Jacobson–Morozov theorem
 (`TauCeti.exists_sl2CoordinateMap_of_isNilpotent_ad`,
 `TauCeti.exists_injective_derivationCompLieHom_coordinateHopfAlgebra_two_iff`).
 
+The nilpositive element of a triple is the derivative of a homomorphism from the additive group, so
+its left-invariant derivation is locally nilpotent
+(`IsSl2Triple.exists_iterate_leftInvariantDerivation_e_eq_zero`).
+
 Including the zero homomorphism, every Lie algebra homomorphism `Lie(SL₂) → Lie(G)` is the
 differential of a unique homomorphism `SL₂ ⟶ G`
 (`TauCeti.SpecialLinear.existsUnique_derivationCompLieHom_eq`).
@@ -197,6 +201,14 @@ theorem derivationComp_sl2CoordinateMap_rootSubgroup_zero_one (t : IsSl2Triple h
     SpecialLinear.derivationComp_rootSubgroup, t.derivationComp_sl2CoordinateMap_symm,
     LinearEquiv.apply_symm_apply,
     t.isSl2TripleOrZero.toLieHom_single_zero_one k]
+
+/-- **The nilpositive element of an `sl₂` triple in `Lie(G)` is nilpotent**: its left-invariant
+derivation is locally nilpotent. -/
+theorem exists_iterate_leftInvariantDerivation_e_eq_zero (t : IsSl2Triple h e f) (x : H) :
+    ∃ n, (Bialgebra.leftInvariantDerivation e)^[n] x = 0 := by
+  rw [← t.derivationComp_sl2CoordinateMap_rootSubgroup_zero_one]
+  exact BialgHom.exists_iterate_leftInvariantDerivation_derivationComp_eq_zero _ _
+    (AdditiveGroup.exists_iterate_leftInvariantDerivation_eq_zero _) x
 
 /-- Along `x₁₀ : 𝔾ₐ ⟶ SL₂`, the differential of `t.sl2CoordinateMap` sends `1` to `f`. -/
 theorem derivationComp_sl2CoordinateMap_rootSubgroup_one_zero (t : IsSl2Triple h e f) :

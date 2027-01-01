@@ -15,6 +15,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Centralizer.Bas
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Differential
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Sl2Triple.Basic
 public import TauCeti.Algebra.Lie.AdjointAction.GradingAut
+import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Central
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Centralizer
 import TauCeti.Algebra.Lie.Sl2.Spectrum
 
@@ -34,7 +35,8 @@ its adjoint action on `Lie(G)` is `TauCeti.gradingAut`
 `0 < n`, and `n = 0`; `Z_G(t.cocharacter)` lies in `C_G(h)` with the same Lie algebra;
 `t.symm.cocharacter = t.cocharacter.oppositeCocharacter`; adjoint conjugation by a rational
 point `g` corresponds to `BialgHom.conjCocharacter g`; and a rational point whose adjoint action
-fixes `h` commutes with the values of `t.cocharacter` (`commute_pointsHom_cocharacter`).
+fixes `h` commutes with the values of `t.cocharacter` (`commute_pointsHom_cocharacter`). Since `e`
+has weight `2`, `t.cocharacter` is never central (`not_isCentralPoint_cocharacter`).
 
 ## References
 
@@ -148,6 +150,26 @@ theorem adjointWeightSpace_cocharacter_eq_eigenspace (t : IsSl2Triple h e f) (m 
         ((Derivation.cotangentDualLieEquiv (R := k) (H := H)).symm h)) (m : k) := by
   rw [t.cocharacter.adjointWeightSpace_cocharacter_eq_eigenspace m,
     t.derivationComp_cocharacter_unit]
+
+/-- **The cocharacter of an `sl₂` triple is not central**: it has weight `2` on `e`. -/
+theorem not_isCentralPoint_cocharacter (t : IsSl2Triple h e f) :
+    ¬HopfAlgebra.IsCentralPoint (toConv t.cocharacter.toAlgHom) := by
+  intro hc
+  let := Derivation.adjointComodule (R := k) (H := H)
+  have he : (Derivation.cotangentDualLieEquiv (R := k) (H := H)).symm e ∈
+      t.cocharacter.cocharacterWeightSpace (Module.Dual k (Bialgebra.CotangentSpace k H)) 2 := by
+    rw [← t.cocharacter.adjointWeightSpace_eq_cocharacterWeightSpace,
+      t.adjointWeightSpace_cocharacter_eq_eigenspace, Module.End.mem_eigenspace_iff, ad_apply,
+      ← LieEquiv.map_lie, t.lie_h_e_nsmul, ← ofNat_smul_eq_nsmul k, map_smul, Int.cast_ofNat]
+  have h2 := t.cocharacter.basePointsRepresentation_pointsHom_of_mem_cocharacterWeightSpace
+    (Units.mk0 2 two_ne_zero) he
+  rw [Derivation.basePointsRepresentation_eq_one_of_isCentralPoint
+    (BialgHom.isCentralPoint_pointsHom_of_isCentralPoint hc _)] at h2
+  -- So `e = 4 e`, and `e = 0`.
+  have h3 : (1 - 2 ^ 2 : k) • (Derivation.cotangentDualLieEquiv (R := k) (H := H)).symm e = 0 := by
+    rw [sub_smul, one_smul, sub_eq_zero]
+    simpa using h2
+  exact t.e_ne_zero (by simpa [show (1 - 2 ^ 2 : k) ≠ 0 by norm_num] using h3)
 
 /-- Transporting the `n`-adjoint weight space of `t.cocharacter` across `cotangentLinearEquiv`
 yields the `(n : k)`-eigenspace of `ad h` on `Lie(G)`. -/

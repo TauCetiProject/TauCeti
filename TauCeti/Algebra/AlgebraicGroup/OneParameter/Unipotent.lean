@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Basic
+public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Representation.UnipotentPoint.Basic
 public import TauCeti.RingTheory.Nilpotent.BinomialPow
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Unipotent
@@ -37,6 +38,9 @@ value of `c_u` at a natural number `n` is `u ^ n`, by
   existence and uniqueness of `c_u`.
 * `TauCeti.HopfAlgebra.oneParameterEquiv`: the homomorphisms `𝔾ₐ → G` are in bijection with the
   unipotent points of `G`, by the value at `1`.
+* `TauCeti.HopfAlgebra.forall_isUnipotentPoint_eq_one_iff`: `G` has no unipotent point other than
+  `1` exactly when it has no nonzero tangent vector at the identity with locally nilpotent
+  left-invariant derivation.
 * `TauCeti.Comodule.basePointsRepresentation_mapDomain_gaPointsMulEquiv_symm`: the binomial formula
   for the action of `c_u(t)`.
 
@@ -116,6 +120,31 @@ theorem oneParameterEquiv_symm_comp {H' : Type w} [CommRing H'] [_root_.HopfAlge
       oneParameterEquiv.symm ⟨BialgHom.mapDomain f u, u.property.mapDomain f⟩ := by
   simp only [Equiv.eq_symm_apply, Subtype.ext_iff, coe_oneParameterEquiv_apply,
     BialgHom.mapDomain_comp, MonoidHom.comp_apply, mapDomain_oneParameterEquiv_symm]
+
+/-- **Groups without unipotent points.** An affine group over a commutative `ℚ`-algebra, with
+projective coordinate algebra, has no unipotent point other than `1` exactly when `0` is the only
+tangent vector at the identity whose left-invariant derivation is locally nilpotent. -/
+theorem forall_isUnipotentPoint_eq_one_iff :
+    (∀ u : WithConv (H →ₐ[k] k), IsUnipotentPoint u → u = 1) ↔
+      ∀ d : Derivation k H (Bialgebra.CounitAlgebra k H k),
+        (∀ x, ∃ n, (Bialgebra.leftInvariantDerivation d)^[n] x = 0) → d = 0 := by
+  let : Algebra ℚ H := ((algebraMap k H).comp (algebraMap ℚ k)).toAlgebra
+  let φ₀ : H →ₐc[k] SymmetricAlgebra k k :=
+    (Bialgebra.unitBialgHom k _).comp (Bialgebra.counitBialgHom k H)
+  constructor
+  · intro h d hd
+    -- The homomorphism `t ↦ exp (t d)` has the value `1` at `1`, so it is trivial.
+    have h1 : Bialgebra.expPointBialgHom d hd = φ₀ := oneParameterEquiv.injective <|
+      Subtype.ext ((h _ (Subtype.property _)).trans (h _ (Subtype.property _)).symm)
+    rw [← Bialgebra.derivationComp_expPointBialgHom d hd, h1,
+      derivationComp_unitBialgHom_comp_counitBialgHom, LinearMap.zero_apply]
+  · intro h u hu
+    -- The homomorphism from `𝔾ₐ` through `u` has derivative `0` at `0`, so it is trivial.
+    obtain ⟨φ, rfl⟩ := hu.existsUnique_mapDomain_gaPointsMulEquiv_symm_one_eq.exists
+    have h1 : φ = φ₀ := BialgHom.derivationComp_gaTangentLinearEquiv_symm_one_injective <| by
+      simpa [φ₀] using h _ (φ.exists_iterate_leftInvariantDerivation_derivationComp_eq_zero _
+        (AdditiveGroup.exists_iterate_leftInvariantDerivation_eq_zero _))
+    rw [h1, BialgHom.mapDomain_unitBialgHom_comp_counitBialgHom]
 
 end OneParameter
 

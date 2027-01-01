@@ -25,7 +25,7 @@ import TauCeti.Topology.Maps.Proper.Basic
 # Discrete subgroups with compact coset space
 
 Let `Γ` be a discrete subgroup of a locally compact topological group `G` whose coset space
-`G ⧸ Γ` is compact. This file proves three facts about such a pair.
+`G ⧸ Γ` is compact. This file proves four facts about such a pair.
 
 * **Finite generation.** If `G` is connected, then `Γ` is finitely generated
   (`Subgroup.fg_of_compactSpace_quotient`). The action of `Γ` on `G` by right translation is
@@ -40,6 +40,12 @@ Let `Γ` be a discrete subgroup of a locally compact topological group `G` whose
 * **Compactness.** If `Γ` is compact, in particular finite, then `G` is compact
   (`Subgroup.compactSpace_of_compactSpace_subgroup`), as the projection `G → G ⧸ Γ` is proper.
   This uses neither discreteness nor local compactness.
+* **Conjugates near `1`.** An element `γ ≠ 1` of `Γ` does not have conjugates in `G` arbitrarily
+  close to `1` (`Subgroup.eq_one_of_one_mem_closure_conjugatesOf`). For any subgroup `Γ` with
+  `G ⧸ Γ` compact, discrete or not, an element of `Γ` with conjugates in `G` arbitrarily close to
+  `1` has conjugates in `Γ` arbitrarily close to `1`
+  (`Subgroup.one_mem_closure_conjugatesOf_of_compactSpace_quotient`). This does not use local
+  compactness of `G`.
 
 For an arbitrary subgroup `Γ`, compactness of `G ⧸ Γ` does not change when `Γ` is replaced by a
 subgroup of finite index in it, or more generally by a commensurable subgroup
@@ -72,11 +78,17 @@ Lie group with semisimple Lie algebra has finite fundamental group.
   connected locally compact group is finitely generated.
 * `Subgroup.exists_continuousMap_mul_eq_add`: every real homomorphism on `Γ` is
   `γ ↦ f (g γ) - f g` for a continuous `f : G → ℝ`.
+* `Subgroup.one_mem_closure_conjugatesOf_of_compactSpace_quotient`: an element of a subgroup `Γ`
+  with `G ⧸ Γ` compact which has conjugates in `G` arbitrarily close to `1` has such conjugates
+  in `Γ`.
+* `Subgroup.eq_one_of_one_mem_closure_conjugatesOf`: if `Γ` is also discrete, such an element
+  is `1`.
 
 ## References
 
 * M. S. Raghunathan, *Discrete Subgroups of Lie Groups*, Springer (1972), for the finite
-  generation of discrete subgroups with compact quotient.
+  generation of discrete subgroups with compact quotient, and Chapter I for the
+  conjugates of their elements near `1`.
 * J. Hilgert and K.-H. Neeb, *Structure and Geometry of Lie Groups*, Springer (2012), Chapter 12,
   for Weyl's theorem on compact semisimple Lie groups.
 -/
@@ -151,6 +163,44 @@ theorem Commensurable.compactSpace_quotient_iff {G : Type*} [Group G] [Topologic
   have := h.isFiniteRelIndex_inf_right
   exact (compactSpace_quotient_iff_of_isFiniteRelIndex inf_le_left).symm.trans
     (compactSpace_quotient_iff_of_isFiniteRelIndex inf_le_right)
+
+/-- **Conjugates near `1` in a cocompact subgroup.** Let `Γ` be a subgroup of a topological group
+`G` with `G ⧸ Γ` compact. If an element `γ` of `Γ` has conjugates in `G` arbitrarily close to `1`,
+then it has conjugates in `Γ` arbitrarily close to `1`. -/
+theorem one_mem_closure_conjugatesOf_of_compactSpace_quotient {G : Type*} [Group G]
+    [TopologicalSpace G] [IsTopologicalGroup G] {Γ : Subgroup G} [CompactSpace (G ⧸ Γ)] {γ : Γ}
+    (h : 1 ∈ _root_.closure (conjugatesOf (γ : G))) : 1 ∈ _root_.closure (conjugatesOf γ) := by
+  rw [mem_closure_iff_frequently] at h ⊢
+  rw [nhds_subtype, frequently_comap, coe_one]
+  contrapose! h
+  -- By compactness of `G ⧸ Γ` it suffices to exclude `g γ g⁻¹ = y` for `(y, g Γ)` near `(1, g₀ Γ)`.
+  have key : ∀ᶠ y in 𝓝 (1 : G), ∀ q ∈ (univ : Set (G ⧸ Γ)), ∀ g : G, (g : G ⧸ Γ) = q →
+      g * γ * g⁻¹ ≠ y := by
+    refine isCompact_univ.eventually_forall_of_forall_eventually fun q _ ↦ ?_
+    obtain ⟨g₀, rfl⟩ := QuotientGroup.mk_surjective q
+    have hc : Tendsto (fun p : G × G ↦ p.2⁻¹ * p.1 * p.2) (𝓝 (1, g₀)) (𝓝 1) :=
+      Continuous.tendsto' (by fun_prop) _ _ (by simp)
+    have hq : Filter.map (Prod.map id ((↑) : G → G ⧸ Γ)) (𝓝 (1, g₀)) =
+        𝓝 ((1 : G), (g₀ : G ⧸ Γ)) :=
+      (IsOpenQuotientMap.id.prodMap QuotientGroup.isOpenQuotientMap_mk).map_nhds_eq _
+    rw [← hq, eventually_map]
+    filter_upwards [hc.eventually h] with ⟨y, c⟩ hy g hg hgy
+    subst hgy
+    -- Here `c⁻¹ (g γ g⁻¹) c` is the conjugate of `γ` by the element `c⁻¹ g` of `Γ`.
+    let δ : Γ := ⟨c⁻¹ * g, QuotientGroup.eq.1 hg.symm⟩
+    exact hy (δ * γ * δ⁻¹) (by simp [δ, mul_assoc]) (isConj_iff.2 ⟨δ, rfl⟩)
+  filter_upwards [key] with y hy hyγ
+  obtain ⟨g, hg⟩ := isConj_iff.1 hyγ
+  exact hy g trivial g rfl hg
+
+/-- **No element `γ ≠ 1` of a cocompact discrete subgroup has conjugates arbitrarily close to
+`1`.** -/
+theorem eq_one_of_one_mem_closure_conjugatesOf {G : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] {Γ : Subgroup G} [CompactSpace (G ⧸ Γ)] [DiscreteTopology Γ] {γ : G}
+    (hγ : γ ∈ Γ) (h : 1 ∈ _root_.closure (conjugatesOf γ)) : γ = 1 := by
+  have h1 := one_mem_closure_conjugatesOf_of_compactSpace_quotient (γ := ⟨γ, hγ⟩) h
+  rw [closure_discrete] at h1
+  exact congrArg Subtype.val (isConj_one_left.1 h1)
 
 variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [LocallyCompactSpace G] (Γ : Subgroup G) [CompactSpace (G ⧸ Γ)]
