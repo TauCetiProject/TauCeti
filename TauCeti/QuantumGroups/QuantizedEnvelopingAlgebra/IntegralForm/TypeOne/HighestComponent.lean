@@ -45,6 +45,7 @@ In the namespace `TauCeti.QuantizedEnvelopingAlgebra`:
 * `contractFst_specializedDividedF_smul`, `contractFst_negativeToForm_smul`: if a functional `ξ`
   vanishes on the images of the `Fⱼ^(r)`, `r > 0`, the contraction with `ξ` commutes with the
   `Fⱼ^(n)` and with the negative half.
+* `contractSnd_specializedDividedE_smul`: the contraction of the second factor of `Eᵢ^(r) x`.
 * `SatisfiesWeightLaws.lineCoord_specializedDividedF_succ_smul_eq_zero`: the coefficient of `a` is
   such a functional if `A` satisfies the weight laws and all weights of `A` are at most `λ`.
 * `contractFst_assoc_tensorMap_sum`: for a morphism `φ : B → A ⊗ V` and `ξ` as above, the
@@ -163,7 +164,8 @@ theorem contractFst_assoc_tensorMap_sum {ξ : Module.Dual R M}
 
 /-! ### Injectivity -/
 
-private theorem contractSnd_specializedDividedE_smul (η : Module.Dual R N) (i : ι) (r : ℕ)
+/-- The contraction of the second factor of `Eᵢ^(r) x`, by the coproduct of `Eᵢ^(r)`. -/
+theorem contractSnd_specializedDividedE_smul (η : Module.Dual R N) (i : ι) (r : ℕ)
     (x : Tensor R 𝒰 M N) : contractSnd 𝒰 η (specializedDividedE D R i r • x) = ∑ a ∈ range (r + 1),
       algebraMap ℤ[T;T⁻¹] R (T (D.symmetrizer i * (a * (r - a)) : ℕ)) •
         specializedDividedE D R i a • specializedK D R (D.simpleTorus i) ^ (r - a) •
