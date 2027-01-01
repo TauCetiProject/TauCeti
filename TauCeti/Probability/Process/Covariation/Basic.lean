@@ -48,9 +48,9 @@ see `TauCeti.IsElementaryIntegralExtension.isCovariation`.
   of the paths on `[⊥, t]`; the exceptional null set does not depend on `t`.
 * `TauCeti.IsCovariation.add_left`, `TauCeti.IsCovariation.const_smul_left` and similar statements:
   bilinearity.
-* `TauCeti.IsCovariation.add_add_self`, `TauCeti.IsCovariation.of_add_self`: polarization, that is
-  the relation between the covariation of `X` and `Y` and the quadratic variations of `X`, `Y` and
-  `X + Y`.
+* `TauCeti.IsCovariation.add_add_self`, `TauCeti.IsCovariation.of_add_add_self`: polarization, that
+  is the relation between the covariation of `X` and `Y` and the quadratic variations of `X`, `Y`
+  and `X + Y`.
 * `TauCeti.IsCovariation.stoppedProcess`: the covariation of stopped processes is the stopped
   covariation, for any random time.
 * `TauCeti.IsCovariation.aestronglyAdapted`: the covariation of adapted processes is adapted, up to
@@ -149,8 +149,8 @@ theorem of_absolutelyContinuous [IsFiniteMeasure Q] (h : IsCovariation B X Y P V
 /-! ### Bilinearity -/
 
 /-- Exchanging the two processes exchanges the arguments of the bilinear map. -/
-protected theorem flip (h : IsCovariation B X Y P V) : IsCovariation B.flip Y X P V :=
-  h
+protected theorem flip (h : IsCovariation B X Y P V) : IsCovariation B.flip Y X P V := by
+  simpa only [isCovariation_iff, ContinuousLinearMap.flip_apply] using h
 
 /-- For a symmetric bilinear map, the covariation is symmetric. -/
 protected theorem symm {B : E →L[𝕜] E →L[𝕜] G} {Y : ι → Ω → E} (hB : B.flip = B)
@@ -161,6 +161,11 @@ protected theorem symm {B : E →L[𝕜] E →L[𝕜] G} {Y : ι → Ω → E} (
 theorem const_left (B : E →L[𝕜] F →L[𝕜] G) (x : Ω → E) (Y : ι → Ω → F) (P : Measure Ω) :
     IsCovariation B (fun _ ↦ x) Y P 0 := fun D _ ↦
   (tendstoUcp_const 0).congr fun n ↦ ae_of_all _ fun ω t ↦ by simp
+
+/-- The covariation of a process with a process which is constant in time is zero. -/
+theorem const_right (B : E →L[𝕜] F →L[𝕜] G) (X : ι → Ω → E) (y : Ω → F) (P : Measure Ω) :
+    IsCovariation B X (fun _ ↦ y) P 0 := by
+  simpa only [ContinuousLinearMap.flip_flip] using (const_left B.flip y X P).flip
 
 /-- The covariation is additive in the first process. -/
 theorem add_left (h : IsCovariation B X Y P V) (h' : IsCovariation B X' Y P V') :
@@ -185,22 +190,22 @@ theorem sub_left (h : IsCovariation B X Y P V) (h' : IsCovariation B X' Y P V') 
 
 /-- The covariation is additive in the second process. -/
 theorem add_right (h : IsCovariation B X Y P V) (h' : IsCovariation B X Y' P V') :
-    IsCovariation B X (Y + Y') P (V + V') :=
-  (h.flip.add_left h'.flip).flip
+    IsCovariation B X (Y + Y') P (V + V') := by
+  simpa only [ContinuousLinearMap.flip_flip] using (h.flip.add_left h'.flip).flip
 
 /-- The covariation is homogeneous in the second process. -/
 theorem const_smul_right (h : IsCovariation B X Y P V) (c : 𝕜) :
-    IsCovariation B X (c • Y) P (c • V) :=
-  (h.flip.const_smul_left c).flip
+    IsCovariation B X (c • Y) P (c • V) := by
+  simpa only [ContinuousLinearMap.flip_flip] using (h.flip.const_smul_left c).flip
 
 /-- The covariation of the opposite of the second process is the opposite of the covariation. -/
-theorem neg_right (h : IsCovariation B X Y P V) : IsCovariation B X (-Y) P (-V) :=
-  h.flip.neg_left.flip
+theorem neg_right (h : IsCovariation B X Y P V) : IsCovariation B X (-Y) P (-V) := by
+  simpa only [ContinuousLinearMap.flip_flip] using h.flip.neg_left.flip
 
 /-- The covariation is compatible with differences in the second process. -/
 theorem sub_right (h : IsCovariation B X Y P V) (h' : IsCovariation B X Y' P V') :
-    IsCovariation B X (Y - Y') P (V - V') :=
-  (h.flip.sub_left h'.flip).flip
+    IsCovariation B X (Y - Y') P (V - V') := by
+  simpa only [ContinuousLinearMap.flip_flip] using (h.flip.sub_left h'.flip).flip
 
 section Polarization
 
@@ -219,7 +224,7 @@ theorem add_add_self (hB : B.flip = B) (hX : IsCovariation B X X P V)
 /-- **Polarization.** For a symmetric bilinear map, if `X`, `Y` and `X + Y` have quadratic
 variations, then `X` and `Y` have a covariation, which is half the difference between the quadratic
 variation of `X + Y` and those of `X` and `Y`. -/
-theorem of_add_self [NeZero (2 : 𝕜)] (hB : B.flip = B) (hX : IsCovariation B X X P V)
+theorem of_add_add_self [NeZero (2 : 𝕜)] (hB : B.flip = B) (hX : IsCovariation B X X P V)
     (hY : IsCovariation B Y Y P W) (hXY : IsCovariation B (X + Y) (X + Y) P U) :
     IsCovariation B X Y P ((2 : 𝕜)⁻¹ • (U - V - W)) := fun D hD ↦
   ((((hXY D hD).sub (hX D hD)).sub (hY D hD)).const_smul (2 : 𝕜)⁻¹).congr fun n ↦

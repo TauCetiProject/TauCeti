@@ -10,13 +10,17 @@ public import Mathlib.Topology.Order.Cadlag
 public import TauCeti.MeasureTheory.Measure.Stieltjes.KunitaWatanabe
 public import TauCeti.Probability.Process.Covariation.Basic
 public import TauCeti.Probability.Process.LeftLimProcess
+import Mathlib.Topology.Order.AtTopBotIxx
 import TauCeti.Probability.Process.MonotoneAE
+import TauCeti.Topology.Algebra.Order.QuadraticDiscriminant
 import TauCeti.Topology.EMetricSpace.BoundedVariation.CauchySchwarz
 import TauCeti.Topology.EMetricSpace.BoundedVariation.Jumps
 import TauCeti.Topology.Order.Cadlag
+import TauCeti.Topology.Order.Cadlag.UniformLimit
 import TauCeti.Topology.Order.LeftStep.Basic
 import TauCeti.Topology.Order.LeftStep.Sum
 import TauCeti.Topology.Order.Monotone.Discriminant
+import TauCeti.Topology.UniformSpace.LocallyUniformConvergence.Order
 
 /-!
 # Paths of the covariation
@@ -27,11 +31,13 @@ the `B (X d - X d⁻) (Y d - Y d⁻)` along finer and finer partitions. The path
 these sums the following properties, which hold almost surely for all times simultaneously:
 
 * if `X` and `Y` are càdlàg, then so is `V`, and its jumps are `ΔV = B (ΔX) (ΔY)`;
-* if `X = Y` and `B x x ≥ 0` for all `x`, that is for the quadratic variation of a càdlàg process,
-  `V` is nonnegative and nondecreasing, and the jumps `B (ΔX) (ΔX)` add up to at most `V`;
-* for a symmetric `B` with `B x x ≥ 0`, the increments of the covariation of `X` and `Y` are bounded
-  by those of their quadratic variations, `(V t - V s)² ≤ (U t - U s) (W t - W s)`. Hence the paths
-  of the covariation have locally bounded variation, and the Kunita–Watanabe inequality holds.
+* if `X = Y` and `B x x ≥ 0` for all `x`, that is for the quadratic variation, `V` is nonnegative;
+  if moreover `X` is càdlàg, then `V` is nondecreasing, and the jumps `B (ΔX) (ΔX)` add up to at
+  most its increments;
+* for a symmetric `B` with `B x x ≥ 0`, the covariation `V` of `X` and `Y` is bounded by their
+  quadratic variations, `|V| ≤ √U √W`. If moreover `X` and `Y` are càdlàg,
+  then `(V t - V s)² ≤ (U t - U s) (W t - W s)`. Hence the paths of the covariation have locally
+  bounded variation, and the Kunita–Watanabe inequality holds.
 
 ## Main statements
 
@@ -40,6 +46,8 @@ these sums the following properties, which hold almost surely for all times simu
   `TauCeti.IsCovariation.ae_forall_sub_leftLimProcess_eq`: the jumps of the covariation.
 * `TauCeti.IsCovariation.ae_monotone`, `TauCeti.IsCovariation.ae_forall_nonneg`: the quadratic
   variation is nondecreasing and nonnegative.
+* `TauCeti.IsCovariation.ae_monotone_smul_add_smul`: the quadratic form
+  `a² U + 2 a b V + b² W` in the brackets is nondecreasing.
 * `TauCeti.IsCovariation.ae_forall_tsum_jump_le`: the sum of the squared jumps is at most the
   quadratic variation.
 * `TauCeti.IsCovariation.ae_forall_sq_sub_le_mul`, `TauCeti.IsCovariation.ae_forall_abs_le`: the
@@ -97,17 +105,6 @@ private lemma continuous_apply_sub_sub (B : E →L[𝕜] F →L[𝕜] G) :
     Continuous (uncurry fun p q : E × F ↦ B (q.1 - p.1) (q.2 - p.2)) :=
   B.continuous₂.comp (f := fun r : (E × F) × E × F ↦ (r.2.1 - r.1.1, r.2.2 - r.1.2)) (by fun_prop)
 
-/-- The covariation of two processes with almost surely càdlàg paths has almost surely càdlàg
-paths. -/
-theorem ae_isCadlag [CompleteSpace G] (h : IsCovariation B X Y P V)
-    (hX : ∀ᵐ ω ∂P, IsCadlag (X · ω)) (hY : ∀ᵐ ω ∂P, IsCadlag (Y · ω)) :
-    ∀ᵐ ω ∂P, IsCadlag (V · ω) := by
-  obtain ⟨D, -, hD⟩ := exists_seq_finset_eventually_le_leftStep ι
-  have := isCountablyGenerated_atTop_of_eventually_le_leftStep hD
-  refine (isCovariation_iff.1 h D hD).ae_isCadlag fun n ↦ ?_
-  filter_upwards [hX, hY] with ω hXω hYω
-  exact (hXω.prodMk hYω).sum_leftStep (continuous_apply_sub_sub B) (by simp) (D n)
-
 /-- **Left values of the covariation.** Almost surely, at every time `t` at which the paths of `X`
 and `Y` have left values `x` and `y`, the path of the covariation `V` has the left value
 `V t - B (X t - x) (Y t - y)`: the jump of the covariation is the value of `B` at the jumps of the
@@ -133,7 +130,8 @@ theorem ae_forall_tendsto_coe_Iio_atTop (h : IsCovariation B X Y P V) :
     (hx.prodMk_nhds hy).comp_leftStep (f := fun s ↦ (X s ω, Y s ω)) ht
       fun a ha ↦ hφ.tendsto_atTop.eventually (hD t a ha)
   refine hunif.tendsto_of_eventually_tendsto (.of_forall fun k ↦
-    (hx.prodMk_nhds hy).sum_leftStep (x := fun s ↦ (X s ω, Y s ω)) hψ (by simp [ψ]) (D (φ k))) ?_
+    (hx.prodMk_nhds hy).sum_leftStep (x := fun s ↦ (X s ω, Y s ω)) hψ.uncurry_left (by simp [ψ])
+      (D (φ k))) ?_
   -- The left value of the sum differs from its value at `t` by its last term.
   have hlast (z : E × F) : Tendsto (fun k ↦ ψ (c k) z) atTop (𝓝 (ψ (x, y) z)) :=
     (hψ.tendsto ((x, y), z)).comp (hc.prodMk_nhds tendsto_const_nhds)
@@ -143,6 +141,28 @@ theorem ae_forall_tendsto_coe_Iio_atTop (h : IsCovariation B X Y P V) :
   rw [Finset.sum_insert (by simp)]
   simp only [ψ, c]
   abel
+
+/-- The covariation of two processes with almost surely càdlàg paths has almost surely càdlàg
+paths. -/
+theorem ae_isCadlag (h : IsCovariation B X Y P V)
+    (hX : ∀ᵐ ω ∂P, IsCadlag (X · ω)) (hY : ∀ᵐ ω ∂P, IsCadlag (Y · ω)) :
+    ∀ᵐ ω ∂P, IsCadlag (V · ω) := by
+  obtain ⟨D, -, hD⟩ := exists_seq_finset_eventually_le_leftStep ι
+  have := isCountablyGenerated_atTop_of_eventually_le_leftStep hD
+  obtain ⟨φ, -, hlim⟩ := (isCovariation_iff.1 h D hD).exists_subseq_ae_tendstoUniformlyOn
+  filter_upwards [hlim, h.ae_forall_tendsto_coe_Iio_atTop, hX, hY] with ω hω hV hXω hYω
+  -- Right continuity passes to the uniform limit of the sums.
+  have hsum (k : ℕ) := (hXω.prodMk hYω).sum_leftStep
+    (fun p ↦ (continuous_apply_sub_sub B).uncurry_left p) (by simp) (D (φ k))
+  refine ⟨(tendstoLocallyUniformly_of_forall_tendstoUniformlyOn_Iic hω).isRightContinuous
+    (Frequently.of_forall fun k ↦ (hsum k).isRightContinuous), fun t ↦ ?_⟩
+  -- The left limits come from the left values of the covariation.
+  by_cases ht : ∃ s, s ⋖ t
+  · obtain ⟨s, hs⟩ := ht
+    exact ⟨V t ω, hs.nhdsLT ▸ tendsto_bot⟩
+  obtain ⟨x, hx, -⟩ := hXω.exists_forall_tendsto_coe_Iio_atTop
+  obtain ⟨y, hy, -⟩ := hYω.exists_forall_tendsto_coe_Iio_atTop
+  exact ⟨_, (tendsto_comp_coe_Iio_atTop (not_exists.1 ht)).1 (hV t _ _ (hx t) (hy t))⟩
 
 /-- **Jumps of the covariation.** For two processes with almost surely càdlàg paths, almost surely
 the jump of the covariation at every time `t` is the value of `B` at the jumps of the two processes.
@@ -167,9 +187,10 @@ section Quadratic
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {B : E →L[ℝ] E →L[ℝ] ℝ}
   {X Y : ι → Ω → E} {U V W : ι → Ω → ℝ}
 
-/-- For each fixed pair of times `s ≤ t`, the quadratic variation is almost surely at most as large
-at `s` as at `t`. Nothing is assumed on the paths. For càdlàg paths the exceptional set can be
-chosen independently of `s` and `t`, see `TauCeti.IsCovariation.ae_monotone`. -/
+/-- If `B x x ≥ 0` for all `x`, then for each fixed pair of times `s ≤ t`, the quadratic variation
+is almost surely at most as large at `s` as at `t`. Nothing is assumed on the paths. For càdlàg
+paths the exceptional set can be chosen independently of `s` and `t`, see
+`TauCeti.IsCovariation.ae_monotone`. -/
 theorem ae_apply_le (hB : ∀ x, 0 ≤ B x x) (h : IsCovariation B X X P V) {s t : ι} (hst : s ≤ t) :
     ∀ᵐ ω ∂P, V s ω ≤ V t ω := by
   rcases hst.eq_or_lt with rfl | hst
@@ -192,18 +213,22 @@ theorem ae_monotone (hB : ∀ x, 0 ≤ B x x) (h : IsCovariation B X X P V)
   Probability.ae_monotone_of_ae_le_of_isRightContinuous (fun _ _ hst ↦ h.ae_apply_le hB hst)
     ((h.ae_isCadlag hX hX).mono fun _ hω ↦ hω.isRightContinuous)
 
-/-- If `B x x ≥ 0` for all `x`, the quadratic variation of a process with almost surely càdlàg paths
-is almost surely nonnegative at all times. -/
-theorem ae_forall_nonneg (hB : ∀ x, 0 ≤ B x x) (h : IsCovariation B X X P V)
-    (hX : ∀ᵐ ω ∂P, IsCadlag (X · ω)) : ∀ᵐ ω ∂P, ∀ t, 0 ≤ V t ω := by
-  filter_upwards [h.ae_monotone hB hX, h.ae_apply_bot] with ω hω hbot t
-  exact hbot.symm.trans_le (hω bot_le)
+/-- If `B x x ≥ 0` for all `x`, the quadratic variation is almost surely nonnegative at all times.
+Nothing is assumed on the paths. -/
+theorem ae_forall_nonneg (hB : ∀ x, 0 ≤ B x x) (h : IsCovariation B X X P V) :
+    ∀ᵐ ω ∂P, ∀ t, 0 ≤ V t ω := by
+  obtain ⟨D, -, hD⟩ := exists_seq_finset_eventually_le_leftStep ι
+  have := isCountablyGenerated_atTop_of_eventually_le_leftStep hD
+  obtain ⟨φ, -, hφ⟩ := (isCovariation_iff.1 h D hD).exists_subseq_ae_tendstoUniformlyOn
+  filter_upwards [hφ] with ω hω t
+  exact ge_of_tendsto' ((hω t).tendsto_at self_mem_Iic) fun _ ↦
+    Finset.sum_nonneg fun _ _ ↦ hB _
 
-/-- **The jumps of a process are square summable.** If `B x x ≥ 0` for all `x`, then almost surely,
-for all `s` and `t`, the sum of the `B (ΔX r) (ΔX r)` over the times `r` of `(s, t]` is at most the
-increment of the quadratic variation of `X` between `s` and `t`. For `B` the inner product, these
-terms are the squared norms of the jumps. The sum is taken in `ℝ≥0∞`: the bound shows that it is
-finite. -/
+/-- **The jumps of a process are square summable.** Let `B x x ≥ 0` for all `x`, and let `X` be a
+process with almost surely càdlàg paths. Then almost surely, for all `s` and `t`, the sum of the
+`B (ΔX r) (ΔX r)` over the times `r` of `(s, t]` is at most the increment of the quadratic variation
+of `X` between `s` and `t`. For `B` the inner product, these terms are the squared norms of the
+jumps. The sum is taken in `ℝ≥0∞`: the bound shows that it is finite. -/
 theorem ae_forall_tsum_jump_le (hB : ∀ x, 0 ≤ B x x) (h : IsCovariation B X X P V)
     (hX : ∀ᵐ ω ∂P, IsCadlag (X · ω)) :
     ∀ᵐ ω ∂P, ∀ s t, ∑' r : Ioc s t, ENNReal.ofReal
@@ -219,6 +244,29 @@ theorem ae_forall_tsum_jump_le (hB : ∀ x, 0 ≤ B x x) (h : IsCovariation B X 
   refine (tsum_le_tsum fun r ↦ ?_).trans (hle.trans_eq hvar)
   rw [edist_comm, edist_dist, Real.dist_eq, sub_sub_cancel, abs_of_nonneg (hB _)]
 
+omit [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι] in
+/-- The quadratic variation of `a • X + b • Y`, for a symmetric bilinear map. -/
+private lemma smul_add_smul_self (hB : B.flip = B) (hU : IsCovariation B X X P U)
+    (hV : IsCovariation B X Y P V) (hW : IsCovariation B Y Y P W) (a b : ℝ) :
+    IsCovariation B (a • X + b • Y) (a • X + b • Y) P
+      fun t ω ↦ a ^ 2 * U t ω + 2 * a * b * V t ω + b ^ 2 * W t ω := by
+  convert ((hU.const_smul_left a).const_smul_right a).add_add_self hB
+    ((hV.const_smul_left a).const_smul_right b) ((hW.const_smul_left b).const_smul_right b) using 1
+  ext t ω
+  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+  ring
+
+/-- **Monotonicity of the quadratic form in the brackets.** Let `B` be symmetric with `B x x ≥ 0`
+for all `x`, let `X` and `Y` be processes with almost surely càdlàg paths, with quadratic variations
+`U` and `W` and covariation `V`. Then for all real `a` and `b`, almost surely
+`a² U + 2 a b V + b² W`, the quadratic variation of `a X + b Y`, is nondecreasing. -/
+theorem ae_monotone_smul_add_smul (hB : ∀ x, 0 ≤ B x x) (hB' : B.flip = B)
+    (hU : IsCovariation B X X P U) (hV : IsCovariation B X Y P V) (hW : IsCovariation B Y Y P W)
+    (hX : ∀ᵐ ω ∂P, IsCadlag (X · ω)) (hY : ∀ᵐ ω ∂P, IsCadlag (Y · ω)) (a b : ℝ) :
+    ∀ᵐ ω ∂P, Monotone fun t ↦ a ^ 2 * U t ω + 2 * a * b * V t ω + b ^ 2 * W t ω :=
+  (smul_add_smul_self hB' hU hV hW a b).ae_monotone hB <| by
+    filter_upwards [hX, hY] with ω hXω hYω using (hXω.const_smul a).add (hYω.const_smul b)
+
 /-- **The Cauchy–Schwarz inequality for the increments of the covariation.** Let `B` be symmetric
 with `B x x ≥ 0` for all `x`, let `X` and `Y` be processes with almost surely càdlàg paths, with
 quadratic variations `U` and `W` and covariation `V`. Then almost surely
@@ -229,30 +277,29 @@ theorem ae_forall_sq_sub_le_mul (hB : ∀ x, 0 ≤ B x x) (hB' : B.flip = B)
     ∀ᵐ ω ∂P, ∀ s t, (V t ω - V s ω) ^ 2 ≤ (U t ω - U s ω) * (W t ω - W s ω) := by
   -- The quadratic variation of `X + q Y` is nondecreasing, for every rational `q`.
   have hmono (q : ℚ) : ∀ᵐ ω ∂P, Monotone fun t ↦ U t ω + 2 * q * V t ω + q ^ 2 * W t ω := by
-    have h := hU.add_add_self hB' (hV.const_smul_right (q : ℝ))
-      ((hW.const_smul_left (q : ℝ)).const_smul_right (q : ℝ))
-    refine (h.ae_monotone hB ?_).mono fun ω hω ↦ ?_
-    · filter_upwards [hX, hY] with ω hXω hYω using hXω.add (hYω.const_smul (q : ℝ))
-    · convert hω using 2 with t
-      simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
-      ring
+    simpa only [one_pow, one_mul, mul_one] using
+      ae_monotone_smul_add_smul hB hB' hU hV hW hX hY 1 q
   filter_upwards [ae_all_iff.2 hmono] with ω hω s t
   exact sq_sub_le_mul_of_forall_rat_monotone hω s t
 
-/-- The covariation is bounded by the quadratic variations: almost surely `|V t| ≤ √(U t) √(W t)`
-for all `t`, where `U` and `W` are the quadratic variations of two processes with almost surely
-càdlàg paths, and `V` is their covariation. -/
+/-- **The covariation is bounded by the quadratic variations.** Let `B` be symmetric with
+`B x x ≥ 0` for all `x`, and let `X` and `Y` be processes with quadratic variations `U` and `W` and
+covariation `V`. Then almost surely `|V t| ≤ √(U t) √(W t)` for all `t`. Nothing is assumed on the
+paths. -/
 theorem ae_forall_abs_le (hB : ∀ x, 0 ≤ B x x) (hB' : B.flip = B)
-    (hU : IsCovariation B X X P U) (hV : IsCovariation B X Y P V) (hW : IsCovariation B Y Y P W)
-    (hX : ∀ᵐ ω ∂P, IsCadlag (X · ω)) (hY : ∀ᵐ ω ∂P, IsCadlag (Y · ω)) :
+    (hU : IsCovariation B X X P U) (hV : IsCovariation B X Y P V) (hW : IsCovariation B Y Y P W) :
     ∀ᵐ ω ∂P, ∀ t, |V t ω| ≤ √(U t ω) * √(W t ω) := by
-  filter_upwards [ae_forall_sq_sub_le_mul hB hB' hU hV hW hX hY, hU.ae_apply_bot, hV.ae_apply_bot,
-    hW.ae_apply_bot, hU.ae_forall_nonneg hB hX] with ω hω hU₀ hV₀ hW₀ hU_nonneg t
+  -- The quadratic variation of `X + q Y` is nonnegative, for every rational `q`.
+  have hnonneg (q : ℚ) : ∀ᵐ ω ∂P, ∀ t, 0 ≤ U t ω + 2 * q * V t ω + q ^ 2 * W t ω := by
+    simpa only [one_pow, one_mul, mul_one] using
+      (smul_add_smul_self hB' hU hV hW 1 q).ae_forall_nonneg hB
+  filter_upwards [ae_all_iff.2 hnonneg, hU.ae_forall_nonneg hB] with ω hω hU_nonneg t
   rw [← Real.sqrt_mul (hU_nonneg t)]
-  exact Real.abs_le_sqrt (by simpa [hU₀, hV₀, hW₀] using hω ⊥ t)
+  exact Real.abs_le_sqrt (sq_le_mul_of_forall_rat_nonneg fun q ↦ hω q t)
 
-/-- The covariation of two processes with almost surely càdlàg paths, which have quadratic
-variations, almost surely has paths of locally bounded variation. -/
+/-- Let `B` be symmetric with `B x x ≥ 0` for all `x`. The covariation of two processes with almost
+surely càdlàg paths, which have quadratic variations, almost surely has paths of locally bounded
+variation. -/
 theorem ae_locallyBoundedVariationOn (hB : ∀ x, 0 ≤ B x x) (hB' : B.flip = B)
     (hU : IsCovariation B X X P U) (hV : IsCovariation B X Y P V) (hW : IsCovariation B Y Y P W)
     (hX : ∀ᵐ ω ∂P, IsCadlag (X · ω)) (hY : ∀ᵐ ω ∂P, IsCadlag (Y · ω)) :

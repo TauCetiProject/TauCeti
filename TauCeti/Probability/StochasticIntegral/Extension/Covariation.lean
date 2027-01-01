@@ -30,10 +30,11 @@ right-hand side. As an example, `‖X t‖² - 2 ∫ ⟪X₋, dX⟫` is almost s
 
 * `TauCeti.IsElementaryIntegralExtension.isCovariation`: the integration by parts formula, for
   processes with paths bounded on every `[⊥, t]` and with left values.
-* `TauCeti.IsElementaryIntegralExtension.isCovariation_leftLimProcess`: the same for càdlàg
+* `TauCeti.IsElementaryIntegralExtension.isCovariation_of_isCadlag`: the same for càdlàg
   processes on a time index with compact intervals.
-* `TauCeti.IsElementaryIntegralExtension.isCovariation_self`: the quadratic variation of a process
-  with values in a real inner product space.
+* `TauCeti.IsElementaryIntegralExtension.isCovariation_self`,
+  `TauCeti.IsElementaryIntegralExtension.isCovariation_self_of_isCadlag`: the quadratic variation of
+  a process with values in a real inner product space.
 * `TauCeti.IsElementaryIntegralExtension.ae_norm_sq_sub_two_mul_le`,
   `TauCeti.IsElementaryIntegralExtension.ae_monotone_norm_sq_sub_two_mul`: the monotonicity of
   `‖X t‖² - 2 ∫ ⟪X₋, dX⟫`, for a fixed pair of times and for almost every path.
@@ -74,10 +75,11 @@ variable {E F G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCo
   {J : (ι → Ω → F) → ι → Ω → G} {S' : Set (ι → Ω → F)}
 
 /-- **Integration by parts.** Let `U` and `X` be adapted processes with paths bounded on every
-`[⊥, t]` and with left values `U'` and `X'`, and let `C` be a continuous bilinear map. If `I`
-integrates against `X`, and `J` against `U` for the bilinear map `C` with its arguments exchanged,
-then `U` and `X` have the covariation `C (U t) (X t) - C (U ⊥) (X ⊥) - ∫ C (U', dX) - ∫ C (dU, X')`.
--/
+`[⊥, t]` and with left values `U'` and `X'`, and let `C` be a continuous bilinear map. Let `I`, an
+extension of the elementary integral against `X`, and `J`, one against `U` for the bilinear map `C`
+with its arguments exchanged, have domains which contain the predictable processes with paths
+bounded on every `[⊥, t]`. Then `U` and `X` have the covariation
+`C (U t) (X t) - C (U ⊥) (X ⊥) - ∫ C (U', dX) - ∫ C (dU, X')`. -/
 theorem isCovariation (hI : IsElementaryIntegralExtension C X 𝓕 P I S)
     (hS : ∀ V, IsStronglyPredictable 𝓕 V → (∀ ω t, BddAbove ((fun s ↦ ‖V s ω‖) '' Iic t)) → V ∈ S)
     (hJ : IsElementaryIntegralExtension C.flip U 𝓕 P J S')
@@ -93,10 +95,12 @@ theorem isCovariation (hI : IsElementaryIntegralExtension C X 𝓕 P I S)
     hU' hX hXb hX_bot hX' hD
 
 /-- **Integration by parts for càdlàg processes.** On a time index with compact intervals, let `U`
-and `X` be adapted processes with càdlàg paths. If `I` integrates against `X`, and `J` against `U`
-for the bilinear map `C` with its arguments exchanged, then `U` and `X` have the covariation
+and `X` be adapted processes with càdlàg paths. Let `I`, an extension of the elementary integral
+against `X`, and `J`, one against `U` for the bilinear map `C` with its arguments exchanged, have
+domains which contain the predictable processes with paths bounded on every `[⊥, t]`. Then `U` and
+`X` have the covariation
 `C (U t) (X t) - C (U ⊥) (X ⊥) - ∫ C (U₋, dX) - ∫ C (dU, X₋)`. -/
-theorem isCovariation_leftLimProcess [TopologicalSpace ι] [OrderTopology ι] [CompactIccSpace ι]
+theorem isCovariation_of_isCadlag [TopologicalSpace ι] [OrderTopology ι] [CompactIccSpace ι]
     (hI : IsElementaryIntegralExtension C X 𝓕 P I S)
     (hS : ∀ V, IsStronglyPredictable 𝓕 V → (∀ ω t, BddAbove ((fun s ↦ ‖V s ω‖) '' Iic t)) → V ∈ S)
     (hJ : IsElementaryIntegralExtension C.flip U 𝓕 P J S')
@@ -121,8 +125,9 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] {X X' : ι
   {I : (ι → Ω → F) → ι → Ω → ℝ} {S : Set (ι → Ω → F)}
 
 /-- Let `X` be an adapted process with values in a real inner product space, with paths bounded on
-every `[⊥, t]` and with left values `X'`. If `I` integrates against `X` for the inner product, then
-`X` has the quadratic variation `‖X t‖² - ‖X ⊥‖² - 2 ∫ ⟪X', dX⟫`. -/
+every `[⊥, t]` and with left values `X'`. Let `I`, an extension of the elementary integral against
+`X` for the inner product, have a domain which contains the predictable processes with paths bounded
+on every `[⊥, t]`. Then `X` has the quadratic variation `‖X t‖² - ‖X ⊥‖² - 2 ∫ ⟪X', dX⟫`. -/
 theorem isCovariation_self (hI : IsElementaryIntegralExtension (innerSL ℝ) X 𝓕 P I S)
     (hS : ∀ V, IsStronglyPredictable 𝓕 V → (∀ ω t, BddAbove ((fun s ↦ ‖V s ω‖) '' Iic t)) → V ∈ S)
     (hX : StronglyAdapted 𝓕 X) (hXb : ∀ ω t, BddAbove ((fun s ↦ ‖X s ω‖) '' Iic t))
@@ -133,10 +138,26 @@ theorem isCovariation_self (hI : IsElementaryIntegralExtension (innerSL ℝ) X �
   simpa only [innerSL_apply_apply ℝ, real_inner_self_eq_norm_sq] using
     hI.tendstoUcp_sum_norm_sub_leftStep_sq hS hX hXb hbot hX' hD
 
+/-- **Quadratic variation of a càdlàg process.** On a time index with compact intervals, let `X` be
+an adapted process with càdlàg paths, with values in a real inner product space. Let `I`, an
+extension of the elementary integral against `X` for the inner product, have a domain which contains
+the predictable processes with paths bounded on every `[⊥, t]`. Then `X` has the quadratic variation
+`‖X t‖² - ‖X ⊥‖² - 2 ∫ ⟪X₋, dX⟫`. -/
+theorem isCovariation_self_of_isCadlag [TopologicalSpace ι] [OrderTopology ι] [CompactIccSpace ι]
+    (hI : IsElementaryIntegralExtension (innerSL ℝ) X 𝓕 P I S)
+    (hS : ∀ V, IsStronglyPredictable 𝓕 V → (∀ ω t, BddAbove ((fun s ↦ ‖V s ω‖) '' Iic t)) → V ∈ S)
+    (hX : StronglyAdapted 𝓕 X) (hXc : ∀ ω, IsCadlag (X · ω)) :
+    IsCovariation (innerSL ℝ) X X P
+      fun t ω ↦ ‖X t ω‖ ^ 2 - ‖X ⊥ ω‖ ^ 2 - 2 * I (leftLimProcess X) t ω :=
+  hI.isCovariation_self hS hX (fun ω ↦ (hXc ω).bddAbove_norm_image_Iic) (leftLimProcess_bot X)
+    fun t ω ↦ tendsto_coe_Iio_leftLimProcess ((hXc ω).tendsto_nhdsLT t)
+
 variable [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι]
 
-/-- For an adapted process `X` with paths bounded on every `[⊥, t]` and with left values `X'`, and
-for each fixed pair of times `s ≤ t`, almost surely
+/-- Let `X` be an adapted process with paths bounded on every `[⊥, t]` and with left values `X'`,
+and let `I`, an extension of the elementary integral against `X` for the inner product, have a
+domain which contains the predictable processes with paths bounded on every `[⊥, t]`. Then for each
+fixed pair of times `s ≤ t`, almost surely
 `‖X s‖² - 2 ∫_{(⊥, s]} ⟪X', dX⟫ ≤ ‖X t‖² - 2 ∫_{(⊥, t]} ⟪X', dX⟫`. -/
 theorem ae_norm_sq_sub_two_mul_le
     (hI : IsElementaryIntegralExtension (innerSL ℝ) X 𝓕 P I S)
@@ -149,17 +170,17 @@ theorem ae_norm_sq_sub_two_mul_le
     (fun x ↦ real_inner_self_nonneg) hst] with ω hω
   linarith
 
-/-- For an adapted process `X` with càdlàg paths, on a time index with compact intervals, almost
-every path of `‖X t‖² - 2 ∫_{(⊥, t]} ⟪X₋, dX⟫` is nondecreasing. -/
+/-- On a time index with compact intervals, let `X` be an adapted process with càdlàg paths, and
+let `I`, an extension of the elementary integral against `X` for the inner product, have a domain
+which contains the predictable processes with paths bounded on every `[⊥, t]`. Then almost every
+path of `‖X t‖² - 2 ∫_{(⊥, t]} ⟪X₋, dX⟫` is nondecreasing. -/
 theorem ae_monotone_norm_sq_sub_two_mul [CompactIccSpace ι]
     (hI : IsElementaryIntegralExtension (innerSL ℝ) X 𝓕 P I S)
     (hS : ∀ V, IsStronglyPredictable 𝓕 V → (∀ ω t, BddAbove ((fun s ↦ ‖V s ω‖) '' Iic t)) → V ∈ S)
     (hX : StronglyAdapted 𝓕 X) (hXc : ∀ ω, IsCadlag (X · ω)) :
     ∀ᵐ ω ∂P, Monotone fun t ↦ ‖X t ω‖ ^ 2 - 2 * I (leftLimProcess X) t ω := by
-  filter_upwards [(hI.isCovariation_self hS hX (fun ω ↦ (hXc ω).bddAbove_norm_image_Iic)
-    (leftLimProcess_bot X) fun t ω ↦ tendsto_coe_Iio_leftLimProcess
-      ((hXc ω).tendsto_nhdsLT t)).ae_monotone (fun x ↦ real_inner_self_nonneg) (ae_of_all _ hXc)]
-    with ω hω s t hst
+  filter_upwards [(hI.isCovariation_self_of_isCadlag hS hX hXc).ae_monotone
+    (fun x ↦ real_inner_self_nonneg) (ae_of_all _ hXc)] with ω hω s t hst
   have := hω hst
   dsimp only at this ⊢
   linarith
