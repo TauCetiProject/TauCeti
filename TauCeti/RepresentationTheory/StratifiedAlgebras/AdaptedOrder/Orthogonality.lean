@@ -12,19 +12,20 @@ import TauCeti.RepresentationTheory.StratifiedAlgebras.Costandard.Standard.Hom
 /-!
 # First extensions and support for an adapted preorder
 
-For each target `j`, assume that every simple at a label `k` with `¬ k < j` embeds
-essentially in `E k`. Assume injectivity of `E j` and of `E k` whenever `¬ k ≤ j`.
-Then standards have no first extensions to the proper costandard at `j`, for
-arbitrary marks. When the source label is strictly smaller, use relative
-injectivity. Otherwise the pseudostandard
-at the source is projective relative to the target, and adaptedness identifies
-the pseudostandard with the standard.
+Fix an adapted preorder. For a target `j`, assume that every simple at a label
+`k` with `¬ k < j` embeds essentially in `E k`. Assume injectivity of `E j` and
+of `E k` whenever `¬ k ≤ j`. Then standards have no first extensions to the
+proper costandard at `j`, for arbitrary marks. The same vanishing holds for
+a quotient of a standard if `j` lies outside the support of the kernel.
 
-First extensions from a quotient of a standard to a proper costandard outside
-the support of the kernel also vanish. Suppose the allowed standards in a flag
-are supported on the chosen set of labels. Maps to the excluded proper
-costandards then detect support on any module with a flag by quotients of
-these standards, even when the standards have infinite length.
+For an adapted preorder, support detection can fail for arbitrary marks.
+Let `r` be the allowed flag labels and `s` the proposed support. At every tested
+label `i ∈ r \ s`, the mark `ι i` must be monic and the essential embedding and
+injectivity hypotheses for first-extension vanishing must hold with target `i`.
+Assume the standards labelled by `r ∩ s` are supported on `s`. If all maps to
+the tested proper costandards vanish, a module filtered by quotients of the
+allowed standards is supported on `s`. This also applies to quotients of
+standard-filtered modules, even when the standards have infinite length.
 
 For the comparison of nonzero maps to the costandard and proper costandard,
 assume that no other allowed label is tied with the target and that the target
@@ -104,10 +105,12 @@ theorem ext_properCostandard_eq_zero_of_epi_standardQuotient
 
 end
 
-/-- For any exact structure, maps to the excluded proper costandards detect
-support on a module with a flag by quotients of standards. Test only labels
-in the flag set `r` outside the proposed support `s`. The standard support
-bound is needed only for labels in both sets. -/
+/-- For an adapted preorder and any exact structure, let `M` have a flag by quotients
+of standards labelled by `r`. Suppose the standards labelled by `r ∩ s` are supported
+on `s`. Then `M` is supported on `s` if every map to a proper costandard at `i ∈ r \ s`
+vanishes. Each tested mark `ι i` must be monic. The first-extension hypotheses at
+each tested label require an essential embedding of `D.L k` in `E k` for `¬ k < i`
+and injectivity of `E i` and of `E k` for `¬ k ≤ i`. -/
 theorem supportedOn_of_hom_properCostandard_eq_zero_of_hasFiniteFlag
     (h : IsAdapted D) {s r : Set I}
     (hι : ∀ i ∈ r, i ∉ s → Mono (ι i)) (hI : ∀ i ∈ r, i ∉ s → Injective (E i))
@@ -145,9 +148,12 @@ theorem supportedOn_of_hom_properCostandard_eq_zero_of_hasFiniteFlag
       ((D.supportedOn s).prop_of_mono (kernel.ι q) (hΔ k hk hks))) f
   rw [← hg, h₂ i hir hi g, comp_zero]
 
-/-- Detect support on a quotient of a standard-filtered module by testing maps
-to proper costandards at flag labels outside the proposed support. Only the
-remaining flag labels need the standard support bound. -/
+/-- For an adapted preorder, a quotient of a module with a standard flag labelled
+by `r` is supported on `s` if all its maps to proper costandards at `i ∈ r \ s` vanish
+and the standards labelled by `r ∩ s` are supported on `s`. Each tested mark `ι i`
+must be monic. The first-extension hypotheses at each tested label require an
+essential embedding of `D.L k` in `E k` for `¬ k < i` and injectivity of `E i` and
+of `E k` for `¬ k ≤ i`. -/
 theorem supportedOn_of_hom_properCostandard_eq_zero (h : IsAdapted D) {s r : Set I}
     (hι : ∀ i ∈ r, i ∉ s → Mono (ι i)) (hI : ∀ i ∈ r, i ∉ s → Injective (E i))
     (hu : ∀ i ∈ r, i ∉ s → ∀ k, ¬ k < i → ∃ t : D.L k ⟶ E k, IsEssentialMono t)
@@ -171,10 +177,11 @@ theorem supportedOn_of_hom_properCostandard_eq_zero (h : IsAdapted D) {s r : Set
   exact h.supportedOn_of_hom_properCostandard_eq_zero_of_hasFiniteFlag
     hι hI hu hE hΔ hM hh
 
-/-- A module with a standard flag for any exact structure admits a nonzero map
-to the proper costandard at `j` exactly when it admits one to the costandard.
-Among the allowed labels `s`, only `j` may be tied with `j`. The mark at `j`
-needs to be monic only when `j ∈ s`. -/
+/-- For an adapted preorder, a module with a standard flag for any exact structure
+admits a nonzero map to the proper costandard at `j` exactly when it admits one to
+the costandard. Assume `D.L k` embeds essentially in `E k` for `¬ k < j`, and that
+`E j` and the modules `E k` with `¬ k ≤ j` are injective. Among the allowed labels
+`s`, only `j` may be tied with `j`. The mark at `j` must be monic if `j ∈ s`. -/
 theorem exists_hom_properCostandard_ne_zero_iff (h : IsAdapted D) (j : I)
     [Injective (E j)] {s : Set I} (hι : j ∈ s → Mono (ι j))
     (hu : ∀ k, ¬ k < j → ∃ t : D.L k ⟶ E k, IsEssentialMono t)

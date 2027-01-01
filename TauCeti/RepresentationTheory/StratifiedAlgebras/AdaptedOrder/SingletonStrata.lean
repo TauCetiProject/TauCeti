@@ -14,11 +14,13 @@ public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.S
 
 If proper and ordinary costandards have the same support at each label,
 the essential relation on singleton strata agrees with the essential relation
-on individual labels. Division endomorphism rings of standards give this
-agreement by identifying the costandards themselves.
+on individual labels.
 
-For a standard stratification, `Prestandard.Essential` applies the Hom test
-in `AdaptedOrder.Orthogonality` to projective covers.
+For a partial order with injective-envelope marks, there are two sufficient
+conditions for this agreement. If the standards have division endomorphism
+rings, the proper and ordinary costandards are isomorphic. Under standard
+stratification, `Prestandard.Essential` obtains equality of their supports by
+applying the Hom test in `AdaptedOrder.Orthogonality` to projective covers.
 
 ## References
 
@@ -57,8 +59,9 @@ theorem stratumEssentialLE_id_of_same_support [LE I] [LT I]
 
 variable [PartialOrder I] [∀ i, Injective (E i)]
 
-/-- Division endomorphisms of standards identify the relation on singleton
-strata with the one defined using ordinary costandards. -/
+/-- For a partial order with injective-envelope marks, the essential relation on
+singleton strata agrees with the one defined using ordinary costandards if the
+standards have division endomorphism rings. -/
 theorem HasDivisionStandardEnds.stratumEssentialLE_id (hd : HasDivisionStandardEnds D)
     (hι : ∀ i, IsEssentialMono (ι i)) : stratumEssentialLE D ι id = essentialLE D E := by
   refine stratumEssentialLE_id_of_same_support fun i j ↦ ?_

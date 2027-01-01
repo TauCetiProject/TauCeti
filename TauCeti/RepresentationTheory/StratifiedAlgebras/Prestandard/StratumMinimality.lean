@@ -14,13 +14,15 @@ import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Standard
 /-!
 # Comparing prestandard stratifications on fixed strata
 
-Use injective envelopes for the marked maps. The preorder on strata `Λ` bounds
+Each mark `ι i` must exhibit `E i` as an injective envelope of `D.L i`.
+The preorder on strata `Λ` bounds
 the projected essential relation when
 `ρ : I → Λ` is monotone for the competing prestandardly stratified preorder
 on the labels `I` and the labelled proper costandards agree up to isomorphism.
 Filter each original standard by quotients of competing standards, then
 test support by maps to the competing proper costandards. The analogous comparison
-using labelled standards assumes adaptedness in place of prestandard stratification. See
+using labelled standards assumes adaptedness and allows the essential embeddings
+in the ambient injectives to be chosen independently of the marks. See
 `AdaptedOrder.StratumMinimality`.
 
 ## References
@@ -54,7 +56,8 @@ variable [s : Preorder I] [Preorder Λ] {ρ : I → Λ}
 
 /-- The preorder on `Λ` bounds the projected essential relation of `r` if `ρ` is
 monotone for the competing prestandardly stratified preorder `s` on `I` and
-the proper costandards for `r` and `s` are isomorphic at each label. -/
+the proper costandards for `r` and `s` are isomorphic at each label. Each mark
+`ι i : D.L i ⟶ E i` must itself be an injective-envelope inclusion. -/
 theorem IsPrestandardlyStratified.stratumEssentialLE_le_of_iso_properCostandard
     (hs : IsPrestandardlyStratified D) (hι : ∀ i, IsEssentialMono (ι i))
     (hρ : Monotone ρ) (r : Preorder I)

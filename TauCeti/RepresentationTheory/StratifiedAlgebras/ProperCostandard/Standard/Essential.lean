@@ -119,14 +119,17 @@ theorem stratumEssentialLE_le [Preorder Λ] (hρ : Monotone ρ)
       (supportedOn_properCostandard_of_mono j (fun i _ ↦ hu i)
         (fun _ _ ↦ inferInstance))⟩
 
-/-- Antisymmetry on strata follows even if the labels themselves form only a preorder. -/
+/-- If the map from preordered labels to partially ordered strata is monotone and
+each simple embeds in its ambient injective, the projected relation is antisymmetric
+for arbitrary marks. -/
 theorem stratumEssentialLE_antisymm [PartialOrder Λ] (hρ : Monotone ρ)
     (hu : ∀ i, ∃ u : D.L i ⟶ E i, Mono u) {a b : Λ}
     (hab : stratumEssentialLE D ι ρ a b) (hba : stratumEssentialLE D ι ρ b a) : a = b :=
   le_antisymm (stratumEssentialLE_le D (ι := ι) hρ hu _ _ hab)
     (stratumEssentialLE_le D (ι := ι) hρ hu _ _ hba)
 
-/-- The essential partial order on the fixed strata. -/
+/-- The essential partial order on the fixed strata for a monotone labelling map
+and embeddings of the simples into their ambient injectives. The marks are arbitrary. -/
 @[instance_reducible] def stratumEssentialOrder [PartialOrder Λ] (hρ : Monotone ρ)
     (hu : ∀ i, ∃ u : D.L i ⟶ E i, Mono u) : PartialOrder Λ where
   le := stratumEssentialLE D ι ρ

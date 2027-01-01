@@ -17,9 +17,10 @@ Standard stratification passes to every adapted order with the same labelled sta
 The essential order is the least presentation of the structure. Its refinements
 are exactly the standardly stratified orders with the same standard-filtered class.
 
-For singleton strata, projective covers have standard flags, so maps out of
-them detect the same labels for proper and ordinary costandards. Thus the
-essential relation on strata agrees with the one on individual labels.
+For a standard stratification on a partial order with injective-envelope marks,
+maps out of projective covers detect the same labels for proper and ordinary
+costandards. Thus the essential relation on singleton strata agrees with the
+one on individual labels.
 
 ## References
 
@@ -56,8 +57,9 @@ variable (h : IsStandardlyStratified D)
 
 include h hι
 
-/-- For singleton strata, standard stratification suffices for agreement with
-the essential order defined using ordinary costandards. -/
+/-- For a standard stratification on a partial order with injective-envelope marks,
+the essential relation on singleton strata agrees with the one defined using
+ordinary costandards. -/
 theorem stratumEssentialLE_id : stratumEssentialLE D ι id = essentialLE D E :=
   stratumEssentialLE_id_of_same_support fun i j ↦
     h.isAdapted.exists_hom_properCostandard_ne_zero_iff j
