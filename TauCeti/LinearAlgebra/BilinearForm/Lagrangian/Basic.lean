@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.BilinearForm.Prod
 public import TauCeti.LinearAlgebra.PerfectPairing.BaseChange
 import Mathlib.LinearAlgebra.TensorProduct.Decomposition
 import TauCeti.LinearAlgebra.BilinearForm.BaseChange
@@ -17,6 +18,11 @@ A Lagrangian is a direct summand equal to its right orthogonal complement. For p
 forms on finite projective modules this condition survives arbitrary scalar extension,
 including reduction modulo a prime. This is what allows extension of scalars to respect
 metabolic relations without assuming flatness of the coefficient algebra.
+
+Over a field, a Lagrangian `N'` of a reflexive form `C` can be cancelled from a Lagrangian `N` of an
+orthogonal sum `B ⊕ C`: the vectors `x` such that `(x, a)` lies in `N` for some `a` in `N'` form a
+Lagrangian of `B` (`LinearMap.BilinForm.IsLagrangian.map_fst_inf_prod`). This is sublagrangian
+reduction along `0 ⊕ N'`; compare Milnor and Husemoller, *Symmetric Bilinear Forms*, Chapter I.
 -/
 
 public section
@@ -69,5 +75,40 @@ theorem IsLagrangian.baseChange {R M : Type*} (A : Type*) [CommRing R] [CommRing
   obtain ⟨P, hP⟩ := h.isComplemented
   exact ⟨P.baseChange A, (DirectSum.IsInternal.baseChange (S := A) _
     hP.isInternal_pair).isCompl_fin_two⟩
+
+/-- Over a field, a Lagrangian `N` of `B ⊕ C` and a Lagrangian `N'` of the reflexive form `C` give
+the Lagrangian of `B` which consists of all `x` such that `(x, a)` lies in `N` for some `a` in
+`N'`. -/
+theorem IsLagrangian.map_fst_inf_prod {F V W : Type*} [Field F] [AddCommGroup V] [Module F V]
+    [AddCommGroup W] [Module F W] [FiniteDimensional F W] {B : LinearMap.BilinForm F V}
+    {C : LinearMap.BilinForm F W} (hC : C.IsRefl) {N : Submodule F (V × W)} {N' : Submodule F W}
+    (h : (B.prod C).IsLagrangian N) (h' : C.IsLagrangian N') :
+    B.IsLagrangian ((N ⊓ Submodule.prod ⊤ N').map (LinearMap.fst F V W)) := by
+  refine ⟨exists_isCompl _, le_antisymm (fun x hx ↦ ?_) ?_⟩
+  · -- The functional `y ↦ -B y.1 x` on `N` vanishes if `y.2` lies in `N'`, so it is the composition
+    -- of the map `f` which sends `y` to the class of `y.2` with a functional `φ` on `W ⧸ N'`.
+    let f : N →ₗ[F] W ⧸ N' := N'.mkQ ∘ₗ LinearMap.snd F V W ∘ₗ N.subtype
+    obtain ⟨φ, hφ⟩ : -(B.flip x ∘ₗ LinearMap.fst F V W ∘ₗ N.subtype) ∈ range f.dualMap := by
+      rw [range_dualMap_eq_dualAnnihilator_ker, Submodule.mem_dualAnnihilator]
+      intro y hy
+      have hy' : (y : V × W).2 ∈ N' := (Submodule.Quotient.mk_eq_zero N').1 hy
+      simpa using mem_orthogonal_iff.1 hx _ ⟨y, ⟨y.property, Submodule.mem_top, hy'⟩, rfl⟩
+    -- The kernel of `C` lies in `N'`, so `φ` is the pairing with a vector `a` of `W`. Then `a` lies
+    -- in `N'` and `(x, a)` lies in `N`.
+    obtain ⟨a, ha⟩ : φ ∘ₗ N'.mkQ ∈ range (LinearMap.flip C) := by
+      rw [← dualAnnihilator_ker_eq_range_flip, Submodule.mem_dualAnnihilator]
+      intro w hw
+      have hw' : w ∈ N' := h'.mem_iff.2 fun z _ ↦ hC _ _ <| by
+        rw [mem_ker.1 hw, LinearMap.zero_apply]
+      simp [(Submodule.Quotient.mk_eq_zero N').2 hw']
+    have ha (w : W) : C w a = φ (N'.mkQ w) := LinearMap.congr_fun ha w
+    refine ⟨(x, a), ⟨h.mem_iff.2 fun y hy ↦ ?_, Submodule.mem_top, h'.mem_iff.2 fun w hw ↦ ?_⟩, rfl⟩
+    · have hy' : φ (N'.mkQ y.2) = -B y.1 x := LinearMap.congr_fun hφ ⟨y, hy⟩
+      rw [prod_apply, ha, hy', add_neg_cancel]
+    · simp [ha, (Submodule.Quotient.mk_eq_zero N').2 hw]
+  · rintro _ ⟨y, ⟨hy, -, hy'⟩, rfl⟩
+    refine mem_orthogonal_iff.2 ?_
+    rintro _ ⟨z, ⟨hz, -, hz'⟩, rfl⟩
+    simpa [h'.apply_eq_zero hz' hy'] using h.apply_eq_zero hz hy
 
 end LinearMap.BilinForm

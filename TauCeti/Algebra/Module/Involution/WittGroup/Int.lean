@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Module.Involution.WittGroup.Signature
 public import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.TypeE.Basic
 import TauCeti.LinearAlgebra.IntegralLattice.Milgram
-import TauCeti.LinearAlgebra.PerfectPairing.Basis
+import TauCeti.LinearAlgebra.IntegralLattice.Rationalization
 import TauCeti.NumberTheory.IntegralLattice.Unimodular.Indefinite
 
 /-!
@@ -64,6 +64,8 @@ public section
 
 noncomputable section
 
+open scoped TensorProduct
+
 namespace TauCeti.ModuleWithInvolution
 
 namespace NonsingularSymmetricForm
@@ -88,11 +90,12 @@ theorem toBilin_ofIntegralLattice :
   toBilin_ofBilin _ L.isSymm_integralForm
 
 /-- The underlying module of the form of a unimodular lattice is the lattice. -/
-@[simp]
+-- Not a `simp` lemma, for the same reason as `ofBilin_carrier`.
 theorem ofIntegralLattice_carrier : (ofIntegralLattice L hL).carrier = .of ℤ L :=
   rfl
 
 /-- The values of the form of a unimodular lattice. -/
+@[simp]
 theorem ofIntegralLattice_form_apply (x y : L) :
     (ofIntegralLattice L hL).form x y = L.integralForm x y :=
   have := hL.isPerfPair_integralForm
@@ -103,7 +106,7 @@ theorem ofIntegralLattice_form_apply (x y : L) :
 theorem isEven_ofIntegralLattice_iff : (ofIntegralLattice L hL).IsEven ↔ L.IsEven := by
   rw [isEven_trivial_iff, IntegralLattice.isEven_iff_of_integralForm_equiv L L.integralForm
     (.refl ℤ _) fun _ ↦ rfl]
-  exact forall_congr' fun x ↦ by rw [ofIntegralLattice_form_apply]
+  exact forall_congr' fun x ↦ by simp
 
 /-- The signature of the form of a unimodular lattice is the signature of the lattice. -/
 @[simp]
@@ -117,7 +120,7 @@ lattice. -/
 theorem finrank_ofIntegralLattice : Module.finrank ℤ (ofIntegralLattice L hL).carrier =
     L.sigPos + L.sigNeg := by
   have h := L.signature_sum_eq_finrank
-  rw [(L.sigNull_eq_zero_iff_nondegenerate).2 hL.nondegenerate, add_zero, ← L.finrank_carrier] at h
+  rw [hL.sigNull_eq_zero, add_zero, ← L.finrank_carrier] at h
   exact h.symm
 
 variable {L} in
@@ -128,28 +131,35 @@ theorem isIsometric_ofIntegralLattice_iff {W : Type} [AddCommGroup W] [Module �
       Nonempty (IntegralLattice.Isometry L M) := by
   rw [isIsometric_iff]
   refine ⟨fun ⟨g, hg⟩ ↦ ⟨.ofCarrierEquiv g fun x y ↦ ?_⟩, fun ⟨e⟩ ↦ ⟨e.carrierEquiv, fun x y ↦ ?_⟩⟩
-  · simpa only [ofIntegralLattice_form_apply] using hg x y
+  · simpa using hg x y
   · rw [ofIntegralLattice_form_apply, ofIntegralLattice_form_apply, e.carrierEquiv_map_integralForm]
 
 /-- Every nonsingular symmetric form over `ℤ` is isometric to the form of a unimodular lattice. -/
 theorem exists_isIsometric_ofIntegralLattice (X : (trivial ℤ ℤ).NonsingularSymmetricForm) :
-    ∃ (n : ℕ) (L : IntegralLattice (Fin n → ℚ)) (hL : L.IsUnimodular),
+    ∃ (L : IntegralLattice (ℚ ⊗[ℤ] X.carrier)) (hL : L.IsUnimodular),
       IsIsometric X (ofIntegralLattice L hL) := by
-  let b := Module.finBasis ℤ X.carrier
-  let B : LinearMap.BilinForm ℤ X.carrier := X.toBilin LinearMap.id
-  have hG : (B.toMatrix b).IsSymm := (B.isSymm_toMatrix_iff_isSymm b).2 (X.isSymm_toBilin _)
-  let L := IntegralLattice.ofGramMatrix (Pi.basisFun ℚ _) (B.toMatrix b) hG
+  -- `IntegralLattice.ofIntegralForm` is stated for the canonical `ℤ`-module structure.
+  obtain ⟨⟨P⟩, _, _, b, hb⟩ := X
+  obtain rfl := Subsingleton.elim ‹Module ℤ P› (AddCommGroup.toIntModule P)
+  let X : (trivial ℤ ℤ).NonsingularSymmetricForm := ⟨.of ℤ P, ‹_›, ‹_›, b, hb⟩
+  let B : LinearMap.BilinForm ℤ P := X.toBilin LinearMap.id
+  have hB : B.IsSymm := X.isSymm_toBilin _
+  have : B.IsPerfPair := isPerfPair_toBilin_id X
+  let L := IntegralLattice.ofIntegralForm B hB
+  let e := IntegralLattice.ofIntegralForm.carrierIsometry B hB
+  have : L.IsNondegenerate := ⟨by
+    rw [IntegralLattice.ofIntegralForm_form]
+    exact LinearMap.IsPerfPair.nondegenerate inferInstance⟩
+  have he : L.integralForm =
+      B.compl₁₂ e.symm.toLinearEquiv.toLinearMap e.symm.toLinearEquiv.toLinearMap :=
+    LinearMap.ext₂ fun x y ↦ (e.symm.map_app y x).symm
   have hL : L.IsUnimodular := by
-    rw [IntegralLattice.isUnimodular_iff_isUnit_determinant,
-      IntegralLattice.determinant_ofGramMatrix]
-    exact b.isUnit_det_of_isPerfPair b B inferInstance
-  let g := b.equiv
-    (IntegralLattice.ofGramMatrix.basis (Pi.basisFun ℚ _) (B.toMatrix b) hG) (.refl _)
-  have hg : L.integralForm.comp g.toLinearMap g.toLinearMap = B :=
-    LinearMap.BilinForm.ext_basis b fun i j ↦ by simp [g, L]
-  refine ⟨_, L, hL, isIsometric_iff.2 ⟨g, fun x y ↦ ?_⟩⟩
-  rw [ofIntegralLattice_form_apply]
-  exact (LinearMap.congr_fun₂ hg x y).trans (X.toBilin_apply _ x y)
+    rw [IntegralLattice.isUnimodular_iff_integralForm_bijective, he]
+    exact LinearMap.IsPerfPair.bijective_left _
+  refine ⟨L, hL, (isIsometric_iff_equivalent_toBilin (i := LinearMap.id)
+    Function.injective_id).2 ?_⟩
+  rw [toBilin_ofIntegralLattice]
+  exact ⟨e⟩
 
 /-- The form of the `E₈` lattice. -/
 def typeE₈ : (trivial ℤ ℤ).NonsingularSymmetricForm :=
@@ -185,27 +195,23 @@ theorem isIsometric_iff_of_not_isEven (hX : ¬X.IsEven) (hY : ¬Y.IsEven)
     (h : |X.signature ℚ| < Module.finrank ℤ X.carrier) :
     IsIsometric X Y ↔ Module.finrank ℤ X.carrier = Module.finrank ℤ Y.carrier ∧
       X.signature ℚ = Y.signature ℚ := by
-  refine ⟨fun h ↦ ⟨?_, h.signature_eq ℚ⟩, fun ⟨hr, hs⟩ ↦ ?_⟩
-  · obtain ⟨g, -⟩ := isIsometric_iff.1 h
-    exact g.finrank_eq
-  · obtain ⟨m, L, hL, hXL⟩ := exists_isIsometric_ofIntegralLattice X
-    obtain ⟨n, M, hM, hYM⟩ := exists_isIsometric_ofIntegralLattice Y
-    obtain ⟨g, -⟩ := isIsometric_iff.1 hXL
-    obtain ⟨g', -⟩ := isIsometric_iff.1 hYM
-    rw [hXL.signature_eq ℚ, signature_ofIntegralLattice] at h hs
-    rw [hYM.signature_eq ℚ, signature_ofIntegralLattice] at hs
-    rw [g.finrank_eq, finrank_ofIntegralLattice] at h hr
-    rw [g'.finrank_eq, finrank_ofIntegralLattice] at hr
-    rw [abs_lt] at h
-    rw [hXL.isEven_iff, isEven_ofIntegralLattice_iff] at hX
-    rw [hYM.isEven_iff, isEven_ofIntegralLattice_iff] at hY
-    have hL' := L.sigNull_eq_zero_iff_nondegenerate.2 hL.nondegenerate
-    have hM' := M.sigNull_eq_zero_iff_nondegenerate.2 hM.nondegenerate
-    refine hXL.trans (.trans ((isIsometric_ofIntegralLattice_iff hL hM).2 ?_) hYM.symm)
-    refine IntegralLattice.nonempty_isometry_of_isUnimodular_of_not_isEven_of_isIndefinite hL hM hX
-      hY (L.isIndefinite_iff_sigPos_pos_and_sigNeg_pos.2 ⟨by omega, by omega⟩) ?_
-    simp only [IntegralLattice.signature, Prod.mk.injEq]
-    omega
+  refine ⟨fun h ↦ ⟨h.finrank_eq, h.signature_eq ℚ⟩, fun ⟨hr, hs⟩ ↦ ?_⟩
+  obtain ⟨L, hL, hXL⟩ := exists_isIsometric_ofIntegralLattice X
+  obtain ⟨M, hM, hYM⟩ := exists_isIsometric_ofIntegralLattice Y
+  rw [hXL.signature_eq ℚ, signature_ofIntegralLattice] at h hs
+  rw [hYM.signature_eq ℚ, signature_ofIntegralLattice] at hs
+  rw [hXL.finrank_eq, finrank_ofIntegralLattice] at h hr
+  rw [hYM.finrank_eq, finrank_ofIntegralLattice] at hr
+  rw [abs_lt] at h
+  rw [hXL.isEven_iff, isEven_ofIntegralLattice_iff] at hX
+  rw [hYM.isEven_iff, isEven_ofIntegralLattice_iff] at hY
+  have hL' := hL.sigNull_eq_zero
+  have hM' := hM.sigNull_eq_zero
+  refine hXL.trans (.trans ((isIsometric_ofIntegralLattice_iff hL hM).2 ?_) hYM.symm)
+  refine IntegralLattice.nonempty_isometry_of_isUnimodular_of_not_isEven_of_isIndefinite hL hM hX hY
+    (L.isIndefinite_iff_sigPos_pos_and_sigNeg_pos.2 ⟨by omega, by omega⟩) ?_
+  simp only [IntegralLattice.signature, Prod.mk.injEq]
+  omega
 
 /-- **A form over `ℤ` is metabolic if and only if its signature is zero.** -/
 theorem isMetabolic_iff_signature_eq_zero : IsMetabolic X ↔ X.signature ℚ = 0 := by
@@ -214,9 +220,8 @@ theorem isMetabolic_iff_signature_eq_zero : IsMetabolic X ↔ X.signature ℚ = 
   rw [← isMetabolic_orthogonalSum_iff_left hU]
   -- The sum is isometric to `c ⊕ (-c)`, where `c` is the sum of `p + 1` copies of `⟨1⟩` and `2 * p`
   -- is the rank of the given form.
-  obtain ⟨n, L, hL, hXL⟩ := exists_isIsometric_ofIntegralLattice X
-  obtain ⟨g, -⟩ := isIsometric_iff.1 hXL
-  have hr := g.finrank_eq
+  obtain ⟨L, hL, hXL⟩ := exists_isIsometric_ofIntegralLattice X
+  have hr := hXL.finrank_eq
   rw [finrank_ofIntegralLattice] at hr
   have hs := h
   rw [hXL.signature_eq ℚ, signature_ofIntegralLattice] at hs
@@ -225,25 +230,22 @@ theorem isMetabolic_iff_signature_eq_zero : IsMetabolic X ↔ X.signature ℚ = 
     rw [finrank_ofIntegralLattice, IntegralLattice.sigPos_unitLattice,
       IntegralLattice.sigNeg_unitLattice, Fintype.card_fin]
   have hC' : Module.finrank ℤ (C.orthogonalSum (-C)).carrier = 2 * L.sigPos + 2 := by
-    rw [orthogonalSum_carrier, neg_carrier]
-    exact Module.finrank_prod.trans (by omega)
+    rw [finrank_orthogonalSum, finrank_neg, hC]
+    ring
   have hX' : Module.finrank ℤ (X.orthogonalSum ((unit ℤ).orthogonalSum (-unit ℤ))).carrier =
       2 * L.sigPos + 2 := by
-    rw [orthogonalSum_carrier, orthogonalSum_carrier, neg_carrier, unit_carrier]
-    refine Module.finrank_prod.trans ?_
-    rw [hr, Module.finrank_prod, Module.finrank_self]
+    rw [finrank_orthogonalSum, finrank_orthogonalSum, finrank_neg, finrank_unit, hr]
     omega
   refine (isMetabolic_orthogonalSum_neg_self C).of_isIsometric
     ((isIsometric_iff_of_not_isEven ?_ ?_ ?_).2 ⟨hC'.trans hX'.symm, by simp [h]⟩)
   · simp [C]
   · simp
-  · rw [hC']
-    simp
+  · rw [hC', signature_orthogonalSum, signature_neg, add_neg_cancel, abs_zero]
     omega
 
 /-- **The signature of an even form over `ℤ` is divisible by eight.** -/
 theorem IsEven.eight_dvd_signature (hX : X.IsEven) : 8 ∣ X.signature ℚ := by
-  obtain ⟨n, L, hL, h⟩ := exists_isIsometric_ofIntegralLattice X
+  obtain ⟨L, hL, h⟩ := exists_isIsometric_ofIntegralLattice X
   rw [h.isEven_iff, isEven_ofIntegralLattice_iff] at hX
   rw [h.signature_eq ℚ, signature_ofIntegralLattice]
   exact L.eight_dvd_sigPos_sub_sigNeg_of_isUnimodular hX hL

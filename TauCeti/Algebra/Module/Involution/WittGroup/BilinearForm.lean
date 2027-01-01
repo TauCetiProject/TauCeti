@@ -149,17 +149,18 @@ generated projective module. -/
 variable (B : LinearMap.BilinForm S P) [B.IsPerfPair] (hB : B.IsSymm)
 
 /-- The underlying module of the form given by a bilinear form on `P` is `P`. -/
-@[simp]
+-- Not a `simp` lemma: rewriting the module inside `(ofBilin B hB).form x y` would prevent
+-- `ofBilin_form_apply` from applying. The same holds for `unit_carrier`.
 theorem ofBilin_carrier : (ofBilin B hB).carrier = .of S P :=
   rfl
 
 /-- The form given by a bilinear form `B` is `x ↦ B x`. -/
-@[simp]
 theorem ofBilin_form :
     (ofBilin B hB).form = B.toPerfPair.trans (formDualTrivialEquiv P).symm :=
   rfl
 
 /-- The values of the form given by a bilinear form. -/
+@[simp]
 theorem ofBilin_form_apply (x y : P) : (ofBilin B hB).form x y = B x y := by
   rw [ofBilin_form, LinearEquiv.trans_apply]
   exact (formDualTrivialEquiv_symm_apply ..).trans (B.toPerfPair_apply x y)
@@ -174,18 +175,24 @@ variable (S) in
 /-- The form `⟨1⟩` on the base ring: the multiplication `(x, y) ↦ x * y`. -/
 -- The body is exposed for the same reason as that of `ofBilin`.
 @[expose, implicit_reducible] def unit : (trivial S S).NonsingularSymmetricForm :=
-  have : (LinearMap.mul S S).IsPerfPair := .of_bijective _
-    ⟨fun x y h ↦ by simpa using LinearMap.congr_fun h 1,
-      fun f ↦ ⟨f 1, LinearMap.ext_ring (by simp)⟩⟩
   ofBilin (LinearMap.mul S S) ⟨mul_comm⟩
 
 variable (S) in
 /-- The underlying module of `⟨1⟩` is the base ring. -/
-@[simp]
 theorem unit_carrier : (unit S).carrier = .of S S :=
   rfl
 
+variable (S) in
+/-- The form `⟨1⟩` has rank one. -/
+@[simp]
+theorem finrank_unit : Module.finrank S (unit S).carrier = 1 := by
+  rw [unit_carrier]
+  rcases subsingleton_or_nontrivial S with _ | _
+  · exact Module.finrank_subsingleton
+  · exact Module.finrank_self S
+
 /-- The values of the form `⟨1⟩`. -/
+@[simp]
 theorem unit_form_apply (x y : S) : (unit S).form x y = x * y :=
   ofBilin_form_apply _ ⟨mul_comm⟩ x y
 
@@ -194,9 +201,8 @@ variable (S) in
 @[simp]
 theorem isEven_unit_iff : (unit S).IsEven ↔ Even (1 : S) := by
   refine isEven_trivial_iff.trans ⟨fun h ↦ ?_, fun h (x : S) ↦ ?_⟩
-  · simpa only [unit_form_apply, mul_one] using h (1 : S)
-  · rw [unit_form_apply]
-    simpa using h.mul_right (x * x)
+  · simpa using h (1 : S)
+  · simpa using h.mul_right (x * x)
 
 variable (S) in
 /-- The bilinear form of `⟨1⟩` is the multiplication of the base ring. -/
@@ -222,7 +228,7 @@ theorem isMetabolic_orthogonalSum_iff_left (hY : IsMetabolic Y) :
   have hi : Function.Injective (I.subtype ∘ₗ e.toLinearMap) := I.subtype_injective.comp e.injective
   rw [isMetabolic_iff_exists_isLagrangian_toBilin hi] at h hY ⊢
   rw [toBilin_orthogonalSum] at h
-  exact LinearMap.BilinForm.exists_isLagrangian_of_exists_isLagrangian_prod (X.isSymm_toBilin _)
+  exact LinearMap.BilinForm.exists_isLagrangian_of_exists_isLagrangian_prod
     (Y.isSymm_toBilin _) h hY
 
 end Cancellation

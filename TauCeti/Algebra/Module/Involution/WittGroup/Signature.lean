@@ -77,6 +77,13 @@ theorem signature_neg : (-X).signature K = -X.signature K := by
   rw [signature_def, signature_def, toBilin_neg, LinearMap.BilinForm.baseChange_neg,
     LinearMap.BilinMap.toQuadraticMap_neg, sigPos_neg, sigNeg_neg, neg_sub]
 
+variable {X Y} in
+/-- Isometric forms have the same signature. -/
+theorem IsIsometric.signature_eq (h : IsIsometric X Y) : X.signature K = Y.signature K := by
+  obtain ⟨g⟩ := (isIsometric_iff_equivalent_toBilin (i := LinearMap.id) Function.injective_id).1 h
+  have e := LinearMap.BilinForm.Equivalent.toQuadraticMap ⟨g.baseChange K⟩
+  rw [signature_def, signature_def, e.sigPos_eq, e.sigNeg_eq]
+
 variable [IsStrictOrderedRing K]
 
 /-- The signature is additive under orthogonal sums. -/
@@ -149,12 +156,5 @@ theorem signature_surjective : Function.Surjective (signature S K) := fun n ↦
   ⟨n • mk (unit S), by simp⟩
 
 end SymmetricWittGroup
-
-/-- Isometric forms have the same signature. -/
-theorem NonsingularSymmetricForm.IsIsometric.signature_eq [IsStrictOrderedRing K]
-    {X Y : (trivial S S).NonsingularSymmetricForm} (h : IsIsometric X Y) :
-    X.signature K = Y.signature K := by
-  rw [← SymmetricWittGroup.signature_mk, ← SymmetricWittGroup.signature_mk,
-    SymmetricWittGroup.mk_eq_mk_of_isIsometric h]
 
 end TauCeti.ModuleWithInvolution
