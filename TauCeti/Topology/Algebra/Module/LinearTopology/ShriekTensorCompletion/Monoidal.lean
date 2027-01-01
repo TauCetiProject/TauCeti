@@ -271,9 +271,7 @@ theorem isInducing_tensorPi : IsInducing (LinearMap.pi fun i ↦
 commutes with finite direct sums. -/
 noncomputable def piLeft :
     ShriekTensorCompletion R (∀ i, V i) W ≃L[R] ∀ i, ShriekTensorCompletion R (V i) W :=
-  have := uniformContinuousConstSMul_of_continuousConstSMul R
-    (∀ i, ShriekTensorCompletion R (V i) W)
-  (ContinuousLinearEquiv.completionOfIsDenseInducing
+  ContinuousLinearMap.fromCompletionEquiv
     ((ContinuousLinearMap.pi fun i ↦ Completion.toComplL ∘L .proj i) ∘L
       ⟨_, continuous_tensorPi R V W⟩)
     (by
@@ -285,8 +283,7 @@ noncomputable def piLeft :
         h.dense.comp (denseRange_tensorPi R V W) h.isInducing.continuous⟩
       convert h' using 1
       ext z i
-      simp)).trans
-    (Completion.continuousLinearEquivSelf R (∀ i, ShriekTensorCompletion R (V i) W))
+      simp)
 
 variable {R V W}
 
