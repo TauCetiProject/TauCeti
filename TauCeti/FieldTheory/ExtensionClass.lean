@@ -230,6 +230,11 @@ theorem isSeparable_mk_iff (L : Type v) [Field L] [Algebra K L] [Module.Finite K
 theorem isSeparable_self : (self K).IsSeparable := by
   rw [self, isSeparable_mk_iff]; infer_instance
 
+/-- Every finite extension class of a perfect field is separable. -/
+@[simp]
+theorem isSeparable [PerfectField K] (c : FiniteExtensionClass K) : c.IsSeparable :=
+  c.induction_on fun L _ _ _ ↦ (isSeparable_mk_iff L).2 inferInstance
+
 /-- The cardinality `#Aut_K(L)` of the `K`-automorphism group of a representative `L` of `c`. -/
 def natCardAut (c : FiniteExtensionClass K) : ℕ :=
   c.lift (fun L _ _ _ ↦ Nat.card (L ≃ₐ[K] L)) fun _ _ _ _ _ _ _ _ e ↦
@@ -305,6 +310,15 @@ theorem autWeight_mk_of_finrank_eq_two (L : Type v) [Field L] [Algebra K L] [Mod
     [Algebra.IsSeparable K L] (h : Module.finrank K L = 2) : (mk K L).autWeight = 1 :=
   have : Algebra.IsQuadraticExtension K L := ⟨h⟩
   autWeight_mk_of_isGalois L
+
+/-- A separable class of degree two is Galois, so it has weight `1`. -/
+theorem autWeight_eq_one_of_finrank_eq_two {c : FiniteExtensionClass K} (hs : c.IsSeparable)
+    (hc : c.finrank = 2) : c.autWeight = 1 := by
+  induction c using induction_on with
+  | h L =>
+    rw [isSeparable_mk_iff] at hs
+    rw [finrank_mk] at hc
+    exact autWeight_mk_of_finrank_eq_two L hc
 
 end Invariants
 
