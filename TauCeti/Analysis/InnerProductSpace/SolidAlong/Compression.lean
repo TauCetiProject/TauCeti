@@ -72,7 +72,8 @@ theorem IsSolidAlong.exists_contDiff_mapsTo {E : Type*} [NormedAddCommGroup E]
   refine ⟨χ.coordMap ψ,
     contDiffOn_univ.1 (χ.contDiffOn_coordMap hχ hχ' (hψ hφ contDiff_id)),
     fun x => χ.det_fderiv_coordMap_ne_zero (by simp) rfl hχ hχ'
-      (hψ (P := fun φ => ∀ t, deriv φ t ≠ 0) (fun t => (hφ' t).ne') (by simp)) (mem_univ x),
+      (fun i => hψ (P := fun φ => ∀ t, deriv φ t ≠ 0) (fun t => (hφ' t).ne') (by simp) i _)
+      (mem_univ x),
     injOn_univ.1 (χ.injOn_coordMap rfl (hψ hmono.injective Function.injective_id)),
     fun x hx => by rw [hΦ, hid _ hx, sub_self, zero_smul, add_zero], fun x ⟨hxY, hax⟩ => ?_⟩
   rw [mem_ofPred_eq] at hax
@@ -81,7 +82,7 @@ theorem IsSolidAlong.exists_contDiff_mapsTo {E : Type*} [NormedAddCommGroup E]
     rw [he, one_mul, ← dist_eq_norm]
     exact hq hxY
   have haφ : a < φ ⟪e, x - c⟫ := (hid a hab).symm.trans_lt (hmono hax)
-  refine ⟨hΦ x ▸ hY.add_smul_mem hxY (ha.trans_lt hax) (ha.trans haφ.le) (hφle _), ?_⟩
+  refine ⟨hΦ x ▸ hY.add_smul_mem hxY (ha.trans haφ.le) (hφle _), ?_⟩
   rw [mem_ofPred_eq, hinner]
   exact ⟨haφ, hmaps hxq⟩
 

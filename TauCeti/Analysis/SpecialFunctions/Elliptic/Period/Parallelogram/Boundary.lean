@@ -9,13 +9,13 @@ public import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Parallelogram.Ba
 public import TauCeti.Analysis.Contour.Cycle.Polygon
 public import TauCeti.Analysis.Contour.Residue.Basic
 import TauCeti.Algebra.Module.ZLattice.Basic
-import TauCeti.Analysis.Calculus.CoordinateMap
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair
 import TauCeti.Analysis.Contour.Residue.Cycle
 import TauCeti.Analysis.Contour.Winding.StarConvex
 import TauCeti.Analysis.Green.Polygonal.Geometry
 import TauCeti.LinearAlgebra.Complex.Determinant
+import TauCeti.Topology.Algebra.Module.FiniteDimension.CenteredCoords
 
 /-!
 # The boundary of a period parallelogram as a contour

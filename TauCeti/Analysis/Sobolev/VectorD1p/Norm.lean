@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Local.FirstOrder
+public import TauCeti.Analysis.Sobolev.Local.Norm
 public import TauCeti.Analysis.Sobolev.VectorD1p.Membership
 public import TauCeti.MeasureTheory.Function.Jacobian
 import TauCeti.Analysis.Sobolev.Leibniz
@@ -20,7 +21,8 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.OperatorField.Flip
 
 For a map `u` on an open set `Ω` with weak derivative `Du` there, `TauCeti.eLpNormW1 q p Ω u μ` is
 `‖u‖_{L^q(Ω)} + ‖Du‖_{L^p(Ω)}`, an extended nonnegative real. It is `∞` if `u` has no weak
-derivative. For `q = p` it is the `W^{1,p}(Ω)` norm.
+derivative. For `q = p` it is the `W^{1,p}(Ω)` norm. On open subsets of `ℂ` this is the norm
+`TauCeti.eLpNormWkp` of order `1` (`TauCeti.eLpNormW1_self_eq_eLpNormWkp_one`).
 
 The point of a second exponent is that estimates whose constant must not depend on the domain can be
 made for the critical exponent `1/q = 1/p - 1/d`. On that scale the Sobolev inequality is part of
@@ -162,6 +164,32 @@ theorem eLpNormW1_const_smul [CompleteSpace F] (c : ℝ) (u : E → F) :
     _ = eLpNormW1 q p Ω (c • u) μ := by
         rw [← mul_assoc, ← eNorm_mul, mul_inv_cancel₀ hc, eNorm_one, one_mul]
 
+/-- The Sobolev norm is monotone in the domain. -/
+theorem eLpNormW1_mono (hΩ : Ω' ≤ Ω) : eLpNormW1 q p Ω' u μ ≤ eLpNormW1 q p Ω u μ :=
+  add_le_add (eLpNorm_mono_measure _ (Measure.restrict_mono hΩ le_rfl))
+    (le_iInf₂ fun D hD => (iInf₂_le D (hD.mono hΩ)).trans
+      (eLpNorm_mono_measure _ (Measure.restrict_mono hΩ le_rfl)))
+
+/-- The triangle inequality for the Sobolev norm. -/
+theorem eLpNormW1_add_le [OpensMeasurableSpace E] (hq : 1 ≤ q) (hp : 1 ≤ p) :
+    eLpNormW1 q p Ω (u + v) μ ≤ eLpNormW1 q p Ω u μ + eLpNormW1 q p Ω v μ := by
+  rw [eLpNormW1, eLpNormW1, eLpNormW1, add_add_add_comm]
+  refine add_le_add (eLpNorm_add_le hq) (ENNReal.le_iInf₂_add_iInf₂ fun D hD D' hD' => ?_)
+  -- The type argument is explicit because unifying it through the norm of `E →L[ℝ] F` is slow.
+  exact (iInf₂_le _ (hD.add hD')).trans (eLpNorm_add_le (ε := E →L[ℝ] F) (f := D) (g := D') hp)
+
+/-- The triangle inequality for a difference, in the Sobolev norm. -/
+theorem eLpNormW1_sub_le [OpensMeasurableSpace E] (hq : 1 ≤ q) (hp : 1 ≤ p) :
+    eLpNormW1 q p Ω (u - v) μ ≤ eLpNormW1 q p Ω u μ + eLpNormW1 q p Ω v μ := by
+  rw [sub_eq_add_neg, ← eLpNormW1_neg (u := v)]
+  exact eLpNormW1_add_le hq hp
+
+/-- On an open subset of `ℂ` with Lebesgue measure, the Sobolev norm with both exponents `p` is the
+`W^{1,p}` norm `TauCeti.eLpNormWkp`. -/
+theorem eLpNormW1_self_eq_eLpNormWkp_one {Ω : Opens ℂ} {u : ℂ → F} :
+    eLpNormW1 p p Ω u = eLpNormWkp p Ω 1 u := by
+  simp only [eLpNormW1, eLpNormWkp_succ, eLpNormWkp_zero, Opens.interior_coe]
+
 section
 
 variable [FiniteDimensional ℝ E] [BorelSpace E]
@@ -177,28 +205,6 @@ theorem HasWeakFDerivOn.eLpNormW1_eq (h : HasWeakFDerivOn μ Ω u D) :
 theorem HasWeakFDerivOn.eLpNorm_le_eLpNormW1 (h : HasWeakFDerivOn μ Ω u D) :
     eLpNorm D p (μ.restrict Ω) ≤ eLpNormW1 q p Ω u μ :=
   h.eLpNormW1_eq (q := q) (p := p) ▸ le_add_self
-
-/-- The Sobolev norm is monotone in the domain. -/
-theorem eLpNormW1_mono (hΩ : Ω' ≤ Ω) : eLpNormW1 q p Ω' u μ ≤ eLpNormW1 q p Ω u μ := by
-  rw [← one_mul (eLpNormW1 q p Ω u μ)]
-  refine le_mul_eLpNormW1_of_forall one_ne_zero fun D hD => ?_
-  rw [one_mul, hD.eLpNormW1_eq, (hD.mono hΩ).eLpNormW1_eq]
-  exact add_le_add (eLpNorm_mono_measure _ (Measure.restrict_mono hΩ le_rfl))
-    (eLpNorm_mono_measure _ (Measure.restrict_mono hΩ le_rfl))
-
-/-- The triangle inequality for the Sobolev norm. -/
-theorem eLpNormW1_add_le (hq : 1 ≤ q) (hp : 1 ≤ p) :
-    eLpNormW1 q p Ω (u + v) μ ≤ eLpNormW1 q p Ω u μ + eLpNormW1 q p Ω v μ := by
-  refine le_eLpNormW1_add_of_forall fun D D' hD hD' => ?_
-  rw [(hD.add hD').eLpNormW1_eq, hD.eLpNormW1_eq, hD'.eLpNormW1_eq, add_add_add_comm]
-  -- The type argument is explicit because unifying it through the norm of `E →L[ℝ] F` is slow.
-  exact add_le_add (eLpNorm_add_le hq) (eLpNorm_add_le (ε := E →L[ℝ] F) (f := D) (g := D') hp)
-
-/-- The triangle inequality for a difference, in the Sobolev norm. -/
-theorem eLpNormW1_sub_le (hq : 1 ≤ q) (hp : 1 ≤ p) :
-    eLpNormW1 q p Ω (u - v) μ ≤ eLpNormW1 q p Ω u μ + eLpNormW1 q p Ω v μ := by
-  rw [sub_eq_add_neg, ← eLpNormW1_neg (u := v)]
-  exact eLpNormW1_add_le hq hp
 
 /-- The Sobolev norm on the union of two open sets is at most the sum of the norms on them. -/
 theorem eLpNormW1_sup_le (hq : 1 ≤ q) (hp : 1 ≤ p) :

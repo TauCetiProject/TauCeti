@@ -93,7 +93,7 @@ variable {χ : OpenPartialHomeomorph E (ι → ℝ)} {φ : ι → ℝ → ℝ}
 
 private theorem coordMap_mem_box (ht : χ.target = univ) {l u : ι → ℝ} {x : E}
     (h : ∀ i, φ i (χ x i) ∈ Ioo (l i) (u i)) : χ.coordMap φ x ∈ box χ l u :=
-  mem_box.2 ⟨χ.coordMap_apply φ x ▸ χ.map_target (ht ▸ mem_univ _), fun i => by
+  mem_box.2 ⟨χ.coordMap_mem_source (ht ▸ mem_univ _), fun i => by
     rw [χ.apply_coordMap (ht ▸ mem_univ _)]
     exact h i⟩
 
@@ -151,7 +151,7 @@ private theorem exists_isGaugeOn_sup_box (hd : 3 ≤ finrank ℝ E) (hs : χ.sou
   have hsub : (box χ l₂ u₂ : Set E) ⊆ χ.source := fun x hx => (mem_box.1 hx).1
   obtain ⟨T, hT, -⟩ := h₁.exists_sup h₂ hd hV (hsub.trans hs.subset)
     ((χ.contDiffOn_coordMap hχ hχ' hφ).mono hsub)
-    (fun x hx => χ.det_fderiv_coordMap_ne_zero two_ne_zero ht hχ hχ' hφ' (hsub hx))
+    (fun x hx => χ.det_fderiv_coordMap_ne_zero two_ne_zero ht hχ hχ' (fun i => hφ' i _) (hsub hx))
     (fun x hx => ⟨coordMap_mem_box ht fun i => (hmaps i ((mem_box.1 hx).2 i)).1,
       coordMap_mem_box ht fun i => (hmaps i ((mem_box.1 hx).2 i)).2⟩)
     fun x hxV hx => χ.coordMap_eq_self (hsub hx) (hid x hxV hx)
@@ -285,7 +285,7 @@ private theorem exists_isGaugeOn_of_chart (hd : 3 ≤ finrank ℝ E) (P : RoughB
     (fun m => (χ.contDiffOn_coordMap hχ hχ' fun _ =>
       contDiff_infty.1 (hφ m) 2).mono (hsub _))
     (fun m x hx => χ.det_fderiv_coordMap_ne_zero two_ne_zero ht hχ hχ'
-      (fun _ t => (hφ' m t).ne') (hsub _ hx))
+      (fun _ => (hφ' m _).ne') (hsub _ hx))
     (fun m x hx => ⟨coordMap_mem_box ht (hmem m hx), coordMap_mem_box ht fun i => by
       have := hmem m hx i
       push_cast

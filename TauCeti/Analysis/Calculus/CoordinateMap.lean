@@ -8,8 +8,8 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Topology.Algebra.Module.Determinant
-public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import Mathlib.Topology.OpenPartialHomeomorph.Basic
+public import TauCeti.Topology.Algebra.Module.FiniteDimension.CenteredCoords
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.Calculus.FDeriv.Pi.Basic
@@ -36,7 +36,9 @@ these maps compress a set in one coordinate.
 * `OpenPartialHomeomorph.coordMap`: the map, with `OpenPartialHomeomorph.contDiffOn_coordMap`,
   `OpenPartialHomeomorph.det_fderiv_coordMap_ne_zero` and
   `OpenPartialHomeomorph.injOn_coordMap`.
-* `Module.Basis.centeredCoords`: the coordinates in a basis centred at a point.
+* `Module.Basis.contDiff_centeredCoords`, `Module.Basis.contDiff_centeredCoords_symm`: the
+  coordinates in a basis centred at a point (`Module.Basis.centeredCoords`) are smooth, and so is
+  their inverse.
 * `Module.Basis.coordMap_centeredCoords_update`: the formula for the action on one coordinate.
 -/
 
@@ -60,6 +62,11 @@ def coordMap (χ : OpenPartialHomeomorph E (∀ i, Y i)) (φ : ∀ i, Y i → Y 
 theorem coordMap_apply (χ : OpenPartialHomeomorph E (∀ i, Y i)) (φ : ∀ i, Y i → Y i) (x : E) :
     χ.coordMap φ x = χ.symm fun i => φ i (χ x i) := by
   rfl
+
+theorem coordMap_mem_source (h : (fun i => φ i (χ x i)) ∈ χ.target) :
+    χ.coordMap φ x ∈ χ.source := by
+  rw [coordMap_apply]
+  exact χ.map_target h
 
 /-- The coordinate `i` of `χ.coordMap φ x` is `φ i` of that of `x`. -/
 theorem apply_coordMap (h : (fun i => φ i (χ x i)) ∈ χ.target) (i : ι) :
@@ -90,13 +97,14 @@ theorem contDiffOn_coordMap (hχ : ContDiffOn 𝕜 n χ χ.source) (hχ' : ContD
   hχ'.comp_contDiffOn (h.comp_contDiffOn hχ)
 
 /-- If `χ` is a `C^n` diffeomorphism onto `ι → 𝕜`, with `n ≠ 0`, and the derivatives of the `φ i`
-do not vanish, then the derivative of `χ.coordMap φ` has nonzero determinant. -/
+do not vanish at the coordinates of `x`, then the derivative of `χ.coordMap φ` at `x` has nonzero
+determinant. -/
 theorem det_fderiv_coordMap_ne_zero [FiniteDimensional 𝕜 E] (hn : n ≠ 0) (ht : χ.target = univ)
     (hχ : ContDiffOn 𝕜 n χ χ.source) (hχ' : ContDiff 𝕜 n χ.symm)
-    (hφ : ∀ i t, deriv (φ i) t ≠ 0) {x : E} (hx : x ∈ χ.source) :
+    {x : E} (hφ : ∀ i, deriv (φ i) (χ x i) ≠ 0) (hx : x ∈ χ.source) :
     (fderiv 𝕜 (χ.coordMap φ) x).det ≠ 0 := by
   have hφd : DifferentiableAt 𝕜 (Pi.map φ) (χ x) := (TauCeti.hasFDerivAt_piMap fun i =>
-    (differentiableAt_of_deriv_ne_zero (hφ i (χ x i))).hasFDerivAt).differentiableAt
+    (differentiableAt_of_deriv_ne_zero (hφ i)).hasFDerivAt).differentiableAt
   have hχd : DifferentiableAt 𝕜 χ x :=
     (hχ.differentiableOn hn).differentiableAt (χ.open_source.mem_nhds hx)
   have hfd := ((hχ'.differentiable hn _).hasFDerivAt.comp x
@@ -106,7 +114,7 @@ theorem det_fderiv_coordMap_ne_zero [FiniteDimensional 𝕜 E] (hn : n ≠ 0) (h
     (by simpa using hχ) hn (by simp [ht])).comp
       ((TauCeti.isInvertible_fderiv_piMap fun i => by
         rw [← toSpanSingleton_deriv, ContinuousLinearMap.isInvertible_toSpanSingleton_iff]
-        exact hφ i _).comp
+        exact hφ i).comp
         (χ.isInvertible_fderiv_of_contDiffOn hχ hχ'.contDiffOn hn hx))).det_ne_zero
 
 end Smooth
@@ -118,25 +126,11 @@ namespace Module.Basis
 variable {𝕜 E ι : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [NormedAddCommGroup E]
   [NormedSpace 𝕜 E] [Fintype ι]
 
-/-- The coordinates `x ↦ (b.repr (x - c) i)ᵢ` in the basis `b`, centred at `c`. -/
-def centeredCoords (b : Basis ι 𝕜 E) (c : E) : E ≃ₜ (ι → 𝕜) :=
-  (Homeomorph.subRight c).trans b.equivFunL.toHomeomorph
-
-@[simp]
-theorem centeredCoords_apply (b : Basis ι 𝕜 E) (c x : E) (i : ι) :
-    b.centeredCoords c x i = b.repr (x - c) i := by
-  simp [centeredCoords]
-
-@[simp]
-theorem centeredCoords_symm_apply (b : Basis ι 𝕜 E) (c : E) (y : ι → 𝕜) :
-    (b.centeredCoords c).symm y = b.equivFun.symm y + c := by
-  rw [Homeomorph.symm_apply_eq]
-  ext i
-  rw [centeredCoords_apply, add_sub_cancel_right, ← b.equivFun_apply, LinearEquiv.apply_symm_apply]
-
 theorem contDiff_centeredCoords (b : Basis ι 𝕜 E) (c : E) {n : WithTop ℕ∞} :
-    ContDiff 𝕜 n (b.centeredCoords c) :=
-  b.equivFunL.contDiff.comp (contDiff_id.sub contDiff_const)
+    ContDiff 𝕜 n (b.centeredCoords c) := by
+  have h : ⇑(b.centeredCoords c) = fun x => b.equivFunL (x - c) := by ext; simp
+  rw [h]
+  exact b.equivFunL.contDiff.comp (contDiff_id.sub contDiff_const)
 
 theorem contDiff_centeredCoords_symm (b : Basis ι 𝕜 E) (c : E) {n : WithTop ℕ∞} :
     ContDiff 𝕜 n (b.centeredCoords c).symm := by

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.YangMills.Rough.Connection.GlobalPotential.Bounds
+import TauCeti.Algebra.Ring.Int.Units
 
 /-!
 # Covers of a ball by unit balls, and their Lebesgue numbers
@@ -44,9 +45,6 @@ noncomputable def crossCenter (a : ℝ) (i : Fin 4 × ℤˣ) : ℝ⁴ :=
 theorem crossCenter_def (a : ℝ) (i : Fin 4 × ℤˣ) :
     crossCenter a i = EuclideanSpace.single i.1 ((i.2 : ℤ) * a : ℝ) := by
   rw [crossCenter]
-
-private theorem sign_sq (s : ℤˣ) : ((s : ℤ) : ℝ) ^ 2 = 1 := by
-  rcases Int.units_eq_one_or s with rfl | rfl <;> norm_num
 
 /-- The centres `± a e_j` have distance `|a|` from the origin. -/
 theorem norm_crossCenter (a : ℝ) (i : Fin 4 × ℤˣ) : ‖crossCenter a i‖ = |a| := by
@@ -98,7 +96,7 @@ theorem sqrt_two_mul_le_dist_crossCenter {a : ℝ} (ha : 0 ≤ a) {i k : Fin 4 �
       rcases Int.units_eq_one_or s with rfl | rfl <;> rcases Int.units_eq_one_or t with rfl | rfl
         <;> simp_all
     subst hst
-    have := sign_sq s
+    have := Int.cast_units_sq (R := ℝ) s
     simp only [PiLp.single_eq_same, Units.val_neg, Int.cast_neg]
     nlinarith [sq_nonneg a]
   · simp [hlj]
@@ -118,7 +116,7 @@ theorem ball_subset_ball_crossCenter_iff {a ℓ : ℝ} (ha : 0 ≤ a) (ha₁ : a
     rwa [mem_ball_zero_iff, norm_crossCenter, abs_neg, abs_of_pos (sub_pos.2 ha₁)])
   have hd := dist_crossCenter_sq (crossCenter (-(1 - a)) i) a i
   rw [norm_crossCenter, sq_abs] at hd
-  have hs := sign_sq i.2
+  have hs := Int.cast_units_sq (R := ℝ) i.2
   have : dist (crossCenter (-(1 - a)) i) (crossCenter a i) ^ 2 = 1 := by
     rw [hd]
     simp only [crossCenter, PiLp.single_eq_same]

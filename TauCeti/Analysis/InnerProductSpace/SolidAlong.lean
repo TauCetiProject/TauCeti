@@ -23,7 +23,7 @@ all the vectors of the standard basis, with respect to `0`, is a solid set for t
 ## Main declarations
 
 * `TauCeti.IsSolidAlong`: the definition, for any vector `e`.
-* `TauCeti.IsSolidAlong.add_smul_mem`: the coordinate `t > 0` can be moved to any `s ∈ [0, t]`.
+* `TauCeti.IsSolidAlong.add_smul_mem`: the coordinate `t` can be moved to any `s ∈ [0, t]`.
 * `TauCeti.isSolidAlong_ball`: balls centred at `c` are solid.
 * `TauCeti.isSolidAlong_affineOpenHalfSpace` and
   `TauCeti.isSolidAlong_affineOpenHalfSpace_of_inner_eq_zero`: the half-spaces
@@ -57,11 +57,12 @@ theorem IsSolidAlong.inter (h : IsSolidAlong c e Y) (h' : IsSolidAlong c e Y') :
     IsSolidAlong c e (Y ∩ Y') :=
   fun x hx θ hθ => ⟨h x hx.1 θ hθ, h' x hx.2 θ hθ⟩
 
-/-- A solid set contains the points obtained by moving the coordinate `t = ⟪e, x - c⟫ > 0` of one of
-its points `x` to some `s ∈ [0, t]`. -/
+/-- A solid set contains the points obtained by moving the coordinate `t = ⟪e, x - c⟫` of one of its
+points `x` to some `s ∈ [0, t]`. -/
 theorem IsSolidAlong.add_smul_mem (hY : IsSolidAlong c e Y) (hx : x ∈ Y) {s : ℝ}
-    (h₀ : 0 < ⟪e, x - c⟫) (h₁ : 0 ≤ s) (h₂ : s ≤ ⟪e, x - c⟫) :
-    x + (s - ⟪e, x - c⟫) • e ∈ Y := by
+    (h₁ : 0 ≤ s) (h₂ : s ≤ ⟪e, x - c⟫) : x + (s - ⟪e, x - c⟫) • e ∈ Y := by
+  rcases (h₁.trans h₂).eq_or_lt with h₀ | h₀
+  · rwa [h₂.antisymm (h₀ ▸ h₁), sub_self, zero_smul, add_zero]
   have h := hY x hx ((⟪e, x - c⟫ - s) / ⟪e, x - c⟫)
     ⟨div_nonneg (sub_nonneg.2 h₂) h₀.le, (div_le_one h₀).2 (by linarith)⟩
   rwa [div_mul_cancel₀ _ h₀.ne', sub_eq_add_neg, ← neg_smul, neg_sub] at h

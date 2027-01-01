@@ -89,7 +89,7 @@ private def HasBoundedPotentials (𝒟 : Set (RoughConnection.{w} S X μ)) (Y : 
   ∃ C : ℝ≥0, ∀ D ∈ 𝒟, ∃ T A, D.connection.IsPotentialOn Y T A ∧
     eLpNormW1 (finrank ℝ E) (finrank ℝ E / 2) Y A μ ≤ C
 
-omit [μ.IsAddHaarMeasure] in
+omit [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddHaarMeasure] in
 private theorem HasBoundedPotentials.mono (h : HasBoundedPotentials 𝒟 Y) (hY : Y' ≤ Y) :
     HasBoundedPotentials 𝒟 Y' :=
   let ⟨C, hC⟩ := h
