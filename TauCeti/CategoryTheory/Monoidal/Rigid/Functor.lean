@@ -78,6 +78,9 @@ equivalence.
 * `CategoryTheory.Functor.map_rightMate_of_evaluation` and
   `CategoryTheory.Functor.map_leftMate_of_evaluation` transport mates along a lax monoidal
   functor when the evaluations agree after applying the tensor and unit maps.
+* `CategoryTheory.Functor.map_rightAdjointMate` and `CategoryTheory.Functor.map_leftAdjointMate`:
+  a strong monoidal functor sends the adjoint mates `fᘁ` and `ᘁf` to the mates of the image of `f`
+  for the image pairings.
 * `CategoryTheory.Functor.mapExactPairing`: the image of an exact pairing under a strong monoidal
   functor, with evaluation and coevaluation computed by
   `CategoryTheory.Functor.mapExactPairing_evaluation` and
@@ -272,6 +275,14 @@ theorem map_leftMate (F : C ⥤ D) [F.Monoidal] {X X' Y Y' : C}
       ExactPairing.leftMate (F.mapExactPairing X' X) (F.mapExactPairing Y' Y) (F.map f) :=
   F.map_leftMate_of_evaluation (η F) pX pY _ _ (mapExactPairing_evaluation X' X)
     (mapExactPairing_evaluation Y' Y) f
+
+/-- A strong monoidal functor sends the left adjoint mate `ᘁf` to the left mate of the image of `f`
+for the image pairings. -/
+theorem map_leftAdjointMate (F : C ⥤ D) [F.Monoidal] {X Y : C} [HasLeftDual X] [HasLeftDual Y]
+    (f : X ⟶ Y) :
+    F.map (ᘁf) =
+      ExactPairing.leftMate (F.mapExactPairing (ᘁX) X) (F.mapExactPairing (ᘁY) Y) (F.map f) := by
+  rw [TauCeti.leftAdjointMate_eq_leftMate, F.map_leftMate]
 
 /-- The image of the unit pairing `(𝟙_ C, 𝟙_ C)` under `F` has as coevaluation the inverse right
 unitor followed by the tensor square of the unit comparison of `F`. -/

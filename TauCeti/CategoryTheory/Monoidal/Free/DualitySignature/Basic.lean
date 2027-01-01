@@ -51,9 +51,10 @@ structure is installed.
 * `FreeRigid.natTrans_ext`: monoidal natural transformations between strong monoidal functors out
   of `S.FreeRigid` are determined by their components at the generating objects.
 * `FreeRigid.wordIso_rightDual_hom_comp_mapRightDualIso_hom` and
-  `FreeRigid.wordIso_rightDual_rightDual_hom_comp_mapDoubleRightDualIso_hom`: for a right rigid
-  target, the isomorphisms `FreeRigid.wordIso` at a right dual and at a double right dual are, along
-  the dual comparisons, the right adjoint mates of those at the object.
+  `FreeRigid.wordIso_rightDual_rightDual_hom_comp_mapDoubleRightDualIso_hom`, with their inverse
+  forms: for a right rigid target, the isomorphisms `FreeRigid.wordIso` at a right dual and at a
+  double right dual are, along the dual comparisons, the right adjoint mates of those at the
+  object.
 * `FreeRigid.wordIso_app`: a monoidal natural isomorphism between such functors is the
   isomorphism `FreeRigid.wordIso` induced by its components at the generating objects.
 * `FreeRigid.mapWordIso F X`: the comparison between the image of a formal rigid object `X` under a
@@ -973,6 +974,20 @@ theorem wordIso_rightDual_rightDual_hom_comp_mapDoubleRightDualIso_hom (X : S.Fr
     exact wordIso_rightDual_inv_comp_mapRightDualIso_hom F G e X
   rw [Functor.mapDoubleRightDualIso_hom, Functor.mapDoubleRightDualIso_hom,
     wordIso_rightDual_hom_comp_mapRightDualIso_hom_assoc, Category.assoc,
+    ← comp_rightAdjointMate, ← comp_rightAdjointMate, h]
+
+/-- The bidual comparisons of `F` and `G` carry the inverse of `wordIso F G e` at a double right
+dual to the double right adjoint mate of its inverse at the object. -/
+@[reassoc]
+theorem wordIso_rightDual_rightDual_inv_comp_mapDoubleRightDualIso_hom (X : S.FreeRigid) :
+    (wordIso F G e Xᘁᘁ.as).inv ≫ (F.mapDoubleRightDualIso X).hom =
+      (G.mapDoubleRightDualIso X).hom ≫ ((wordIso F G e X.as).inv)ᘁᘁ := by
+  have h : (F.mapRightDualIso X).inv ≫ (wordIso F G e Xᘁ.as).hom =
+      ((wordIso F G e X.as).inv)ᘁ ≫ (G.mapRightDualIso X).inv := by
+    rw [Iso.inv_comp_eq, ← Category.assoc, Iso.eq_comp_inv]
+    exact wordIso_rightDual_hom_comp_mapRightDualIso_hom F G e X
+  rw [Functor.mapDoubleRightDualIso_hom, Functor.mapDoubleRightDualIso_hom,
+    wordIso_rightDual_inv_comp_mapRightDualIso_hom_assoc, Category.assoc,
     ← comp_rightAdjointMate, ← comp_rightAdjointMate, h]
 
 end RightRigid
