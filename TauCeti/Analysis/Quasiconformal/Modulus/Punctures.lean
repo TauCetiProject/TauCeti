@@ -21,13 +21,12 @@ on the circles. The annular joining modulus is `2π / log (R / r)`. The ring mod
 
 ## Main statements
 
-* `TauCeti.pathModulus_setOf_image_inter_nonempty_nontrivial` gives zero modulus for the
+* `Set.Countable.pathModulus_setOf_image_inter_nonempty_nontrivial` gives zero modulus for the
   nonconstant continuous paths meeting a countable set.
-* `TauCeti.pathModulus_joiningPaths_sdiff_countable` preserves the joining modulus when a
+* `Set.Countable.pathModulus_joiningPaths_sdiff_countable` preserves the joining modulus when a
   countable set is deleted from the domain and both end sets without losing constant paths.
-* `TauCeti.pathModulus_joiningPaths_eq_of_sdiff_subset` allows partial deletion in each set.
-* `TauCeti.pathModulus_joiningPaths_sdiff_countable_domain` allows deletion from the domain alone.
-* `TauCeti.pathModulus_joiningPaths_sphere_sphere_sdiff_countable` computes the joining modulus
+* `Set.Countable.pathModulus_joiningPaths_eq_of_sdiff_subset` allows partial deletion in each set.
+* `Complex.pathModulus_joiningPaths_sphere_sphere_sdiff_countable` computes the joining modulus
   of a round annulus with countably many punctures.
 
 ## References
@@ -37,12 +36,12 @@ on the circles. The annular joining modulus is `2π / log (R / r)`. The ring mod
   [Apache 2.0 license](https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LowDimensionalTopology/External/LiZhongQC/LICENSE).
 -/
 
-open Set MeasureTheory Metric
+open Set MeasureTheory Metric TauCeti
 open scoped ENNReal Real
 
 public section
 
-namespace TauCeti
+namespace Set.Countable
 
 variable {S D α β : Set ℂ}
 
@@ -63,7 +62,7 @@ theorem pathModulus_joiningPaths_sdiff_countable (hS : S.Countable)
     pathModulus (joiningPaths (D \ S) (α \ S) (β \ S)) = pathModulus (joiningPaths D α β) := by
   refine (measure_mono (joiningPaths_mono sdiff_subset sdiff_subset sdiff_subset)).antisymm ?_
   rw [← measure_sdiff_null (s := joiningPaths D α β)
-    (pathModulus_setOf_image_inter_nonempty_nontrivial hS)]
+    hS.pathModulus_setOf_image_inter_nonempty_nontrivial]
   refine measure_mono ?_
   rintro γ ⟨hγ, hnotMem⟩
   obtain ⟨hcont, hstart, hend, hthrough⟩ := mem_joiningPaths.1 hγ
@@ -91,16 +90,14 @@ theorem pathModulus_joiningPaths_eq_of_sdiff_subset {D' α' β' : Set ℂ}
     (hβ₁ : β \ S ⊆ β') (hβ₂ : β' ⊆ β) :
     pathModulus (joiningPaths D' α' β') = pathModulus (joiningPaths D α β) := by
   refine (measure_mono (joiningPaths_mono hD₂ hα₂ hβ₂)).antisymm ?_
-  rw [← pathModulus_joiningPaths_sdiff_countable hS hdisj]
+  rw [← hS.pathModulus_joiningPaths_sdiff_countable hdisj]
   exact measure_mono (joiningPaths_mono hD₁ hα₁ hβ₁)
 
-/-- Removing a countable set from the domain alone preserves the joining modulus
-if no constant joining path is removed. -/
-theorem pathModulus_joiningPaths_sdiff_countable_domain (hS : S.Countable)
-    (hdisj : Disjoint (S ∩ D) (α ∩ β)) :
-    pathModulus (joiningPaths (D \ S) α β) = pathModulus (joiningPaths D α β) :=
-  pathModulus_joiningPaths_eq_of_sdiff_subset hS hdisj
-    subset_rfl sdiff_subset sdiff_subset subset_rfl sdiff_subset subset_rfl
+end Set.Countable
+
+namespace Complex
+
+variable {S : Set ℂ}
 
 /-- The paths joining the circles of radii `r` and `R` through the annulus centered at `c`
 still have modulus `2π / log (R / r)` after removing a countable set from the annulus
@@ -111,8 +108,8 @@ theorem pathModulus_joiningPaths_sphere_sphere_sdiff_countable (c : ℂ) {r R : 
       (sphere c r \ S) (sphere c R \ S)) = ENNReal.ofReal (2 * π / Real.log (R / r)) := by
   have hcircles : Disjoint (sphere c r) (sphere c R) :=
     sphere_disjoint_ball.symm.mono_left (sphere_subset_ball hrR)
-  rw [pathModulus_joiningPaths_sdiff_countable hS]
+  rw [hS.pathModulus_joiningPaths_sdiff_countable]
   · exact pathModulus_joiningPaths_sphere_sphere c hr hrR
   · simp [hcircles.inter_eq]
 
-end TauCeti
+end Complex
