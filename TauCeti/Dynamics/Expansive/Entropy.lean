@@ -21,10 +21,10 @@ it is the growth rate of the largest dynamical nets for the closed entourage
 holds for positively expansive continuous maps.
 
 The entropy at a single scale is the case `φ = 0` of the pressure at a single scale
-(`TauCeti.IsExpansive.topologicalPressure_eq_netPressureEntourage`). Finiteness follows from the
-finite-window form of expansiveness (`TauCeti.IsExpansive.exists_window`): for `η > 0` there is `N`
-such that points `ε`-close at all times `|i| ≤ N` are `η`-close. Shifting a dynamical net for
-`{dist < η}` of length `n` back by `T ^ N` gives a dynamical net for `{dist ≤ ε}` of length
+(`TauCeti.IsExpansive.topologicalPressure_eq_netPressureEntourage`). The upper bound `< ⊤` follows
+from the finite-window form of expansiveness (`TauCeti.IsExpansive.exists_window`): for `η > 0`
+there is `N` such that points `ε`-close at all times `|i| ≤ N` are `η`-close. Shifting a dynamical
+net for `{dist < η}` of length `n` back by `T ^ N` gives a dynamical net for `{dist ≤ ε}` of length
 `n + 2 N` (`TauCeti.netMaxcard_le_netMaxcard_add_of_window`), and such a comparison bounds the
 entropy (`TauCeti.coverEntropy_lt_top_of_window`).
 
@@ -65,7 +65,7 @@ theorem IsExpansive.coverEntropy_eq_netEntropyEntourage {T : Equiv.Perm X} {δ �
   simpa only [FunLike.coe_zero, topologicalPressure_zero, netPressureEntourage_zero] using
     h.topologicalPressure_eq_netPressureEntourage hT hT' 0 hε hεδ
 
-/-- **Expansive homeomorphisms have finite entropy.** An expansive homeomorphism of a compact
+/-- **Expansive homeomorphisms have entropy `< ⊤`.** An expansive homeomorphism of a compact
 metric space with a positive expansive constant has topological entropy `< ⊤`. On the empty space
 the entropy is `⊥`. -/
 theorem IsExpansive.coverEntropy_lt_top {T : Equiv.Perm X} {δ : ℝ} (h : IsExpansive T δ)
@@ -88,7 +88,7 @@ theorem IsPositivelyExpansive.coverEntropy_eq_netEntropyEntourage {T : X → X} 
   simpa only [FunLike.coe_zero, topologicalPressure_zero, netPressureEntourage_zero] using
     h.topologicalPressure_eq_netPressureEntourage hT 0 hε hεδ
 
-/-- **Positively expansive maps have finite entropy.** A continuous positively expansive map of a
+/-- **Positively expansive maps have entropy `< ⊤`.** A continuous positively expansive map of a
 compact metric space with a positive expansive constant has topological entropy `< ⊤`. On the empty
 space the entropy is `⊥`. -/
 theorem IsPositivelyExpansive.coverEntropy_lt_top {T : X → X} {δ : ℝ}
