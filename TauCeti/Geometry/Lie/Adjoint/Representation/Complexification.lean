@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.BaseChange.Hom
 public import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Basic
 public import TauCeti.RepresentationTheory.BaseChange
+public import TauCeti.RepresentationTheory.Continuous.GFinite.Algebraic
 public import TauCeti.RepresentationTheory.LieHom
 public import Mathlib.LinearAlgebra.Complex.Module
 
@@ -28,6 +29,8 @@ that appears in the definition of a `(𝔤, K)`-module (`TauCeti.GKModule`).
 * `TauCeti.Lie.toLieHom_complexAd`: `g` acts by the extension of scalars of the automorphism
   `tangentAd g` of `𝔤₀`.
 * `TauCeti.Lie.instIsTrivialComplexAd`: a commutative Lie group acts trivially.
+* `TauCeti.Lie.isContinuousGFinite_complexAd_comp`: the action is continuous, also along a
+  continuous homomorphism `K → G`.
 -/
 
 public section
@@ -93,5 +96,24 @@ theorem toLieHom_complexAd_includeRight (g : G) (Y : GroupLieAlgebra I G) :
 /-- The complexified adjoint representation of a commutative Lie group is trivial. -/
 instance instIsTrivialComplexAd [IsMulCommutative G] : (complexAd I G).IsTrivial :=
   Representation.IsTrivial.baseChange (adjointRepresentation ℝ I G)
+
+/-- The complexified adjoint representation of `G`, restricted along a continuous homomorphism
+`j : K → G`, is a continuous locally finite representation of `K`. -/
+theorem isContinuousGFinite_complexAd_comp [FiniteDimensional ℝ E] {K : Type*}
+    [TopologicalSpace K] [Monoid K] {j : K →* G} (hj : Continuous j) :
+    Representation.IsContinuousGFinite ((complexAd I G).comp j) where
+  isGFinite x := by
+    have : FiniteDimensional ℝ (GroupLieAlgebra I G) := inferInstanceAs (FiniteDimensional ℝ E)
+    exact .of_finiteDimensional _
+  continuous_dual_apply f x := by
+    have : FiniteDimensional ℝ (GroupLieAlgebra I G) := inferInstanceAs (FiniteDimensional ℝ E)
+    induction x with
+    | tmul c X =>
+      have h : Continuous (f.restrictScalars ℝ ∘ₗ TensorProduct.mk ℝ ℂ (GroupLieAlgebra I G) c) :=
+        LinearMap.continuous_of_finiteDimensional _
+      refine (h.comp (X.continuous_adjointContinuousLinearMap_apply.comp hj)).congr fun g ↦ ?_
+      rw [MonoidHom.comp_apply, complexAd_tmul, tangentAd_apply]
+      rfl -- unfolds the compositions of functions
+    | add x y hx hy => simp only [map_add]; exact hx.add hy
 
 end TauCeti.Lie

@@ -27,8 +27,14 @@ Consequently an invariant polynomial function `p` on `A ⊗[R] M` can be pushed 
 for example for a retraction of a field extension, this descends statements about the existence of
 invariant functions with prescribed values from an algebraically closed field to the ground field.
 
+For a Lie algebra `L` over `R`, the canonical map `S(L) → S(A ⊗[R] L)` is likewise compatible with
+the adjoint actions
+(`TauCeti.SymmetricAlgebra.lieModuleDerivation_scalarTensorBialgEquiv_one_tmul`).
+
 ## Main results
 
+* `TauCeti.SymmetricAlgebra.lieModuleDerivation_scalarTensorBialgEquiv_one_tmul`: equivariance of
+  `S(L) → S(A ⊗[R] L)` for the adjoint actions.
 * `TauCeti.SymmetricAlgebra.lieModuleDerivation_dualBaseChangeEquiv`: equivariance of
   `SymmetricAlgebra.dualBaseChangeEquiv`.
 * `TauCeti.SymmetricAlgebra.exists_mem_lieInvariants_lift_eval_eq`: descent of invariants along a
@@ -38,6 +44,36 @@ invariant functions with prescribed values from an algebraically closed field to
 public section
 
 open TensorProduct Module TauCeti.Module.Dual TauCeti.SymmetricAlgebra
+
+namespace TauCeti.SymmetricAlgebra
+
+variable {k L : Type*} (A : Type*) [CommRing k] [CommRing A] [Algebra k A] [LieRing L]
+  [LieAlgebra k L]
+
+/-- The canonical map `S(L) → S(A ⊗ L)` intertwines the adjoint action of `y : L` with the adjoint
+action of `a ⊗ y`, up to the scalar `a`. -/
+theorem lieModuleDerivation_scalarTensorBialgEquiv_one_tmul (a : A) (y : L)
+    (p : SymmetricAlgebra k L) :
+    lieModuleDerivation A (A ⊗[k] L) (A ⊗[k] L) (a ⊗ₜ y)
+        (SymmetricAlgebra.scalarTensorBialgEquiv (k := k) (K := A) (1 ⊗ₜ p)) =
+      SymmetricAlgebra.scalarTensorBialgEquiv (k := k) (K := A)
+        (a ⊗ₜ lieModuleDerivation k L L y p) := by
+  induction p using SymmetricAlgebra.induction with
+  | algebraMap c =>
+    have h : (1 : A) ⊗ₜ[k] algebraMap k (SymmetricAlgebra k L) c =
+        algebraMap A _ (algebraMap k A c) := by
+      rw [Algebra.algebraMap_eq_smul_one, ← TensorProduct.smul_tmul,
+        ← Algebra.algebraMap_eq_smul_one, Algebra.TensorProduct.algebraMap_apply,
+        Algebra.algebraMap_self_apply]
+    simp [h]
+  | ι x => simp
+  | mul p q hp hq =>
+    have h : (1 : A) ⊗ₜ[k] (p * q) = (1 ⊗ₜ p) * (1 ⊗ₜ q) := by simp
+    rw [h, map_mul, Derivation.leibniz, hp, hq, Derivation.leibniz, TensorProduct.tmul_add, map_add]
+    simp only [smul_eq_mul, ← map_mul, Algebra.TensorProduct.tmul_mul_tmul, one_mul]
+  | add p q hp hq => simp only [TensorProduct.tmul_add, map_add, hp, hq]
+
+end TauCeti.SymmetricAlgebra
 
 variable {R L M : Type*} (A : Type*) [CommRing R] [CommRing A] [Algebra R A]
   [AddCommGroup M] [Module R M] [Module.Finite R M] [Module.Projective R M]
