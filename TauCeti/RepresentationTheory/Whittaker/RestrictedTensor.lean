@@ -174,7 +174,7 @@ variable [Field k] {W : HeightOneSpectrum R → Type*} [∀ v, AddCommGroup (W v
 
 /-- A nonzero Whittaker functional of a restricted tensor product gives Whittaker functionals `l v`
 of the factors, and a pure tensor `⨂ₜ f₀` with `l v (f₀ v) = 1` for all `v`. -/
-theorem exists_whittakerFunctionals_apply_eq_one {ℓ : Dual k (RestrictedTensor k W w)}
+theorem exists_whittakerFunctionals_apply_eq_one_of_restrictedTensorGL {ℓ : Dual k (RestrictedTensor k W w)}
     (hℓ : ℓ ∈ (restrictedTensorGL ρ w hw).whittakerFunctionals ψ) (h0 : ℓ ≠ 0) :
     ∃ (l : ∀ v, (ρ v).whittakerFunctionals (localAddChar ψ v)) (f₀ : ∀ v, W v),
       {v | f₀ v ≠ w v}.Finite ∧ ∀ v, (l v : Dual k (W v)) (f₀ v) = 1 := by
@@ -192,7 +192,7 @@ theorem isWhittakerGeneric_restrictedTensorGL_iff [TopologicalSpace k] [T2Space 
         ∀ᶠ v in cofinite, ∃ ℓ ∈ (ρ v).whittakerFunctionals (localAddChar ψ v), ℓ (w v) ≠ 0 := by
   refine ⟨fun h ↦ ⟨h.of_restrictedTensorGL, ?_⟩, fun ⟨hgen, hw1⟩ ↦ ?_⟩
   · obtain ⟨ℓ, hℓ, h0⟩ := isWhittakerGeneric_iff_exists.1 h
-    obtain ⟨l, f₀, hf₀, hl⟩ := exists_whittakerFunctionals_apply_eq_one hℓ h0
+    obtain ⟨l, f₀, hf₀, hl⟩ := exists_whittakerFunctionals_apply_eq_one_of_restrictedTensorGL hℓ h0
     filter_upwards [hf₀.eventually_cofinite_notMem] with v hv
     exact ⟨l v, (l v).property, by simp [← not_not.1 hv, hl]⟩
   · -- Choose local functionals that are normalised on the reference vector wherever possible.

@@ -199,7 +199,7 @@ theorem exists_whittakerCoefficient_tprod_eq_mul_finprod (hψ : Continuous ψ) (
             (GeneralLinearGroup.map (proj K v : _ →+* v.adicCompletion K)
               (GeneralLinearGroup.map (RingHom.snd _ _) g)) := by
   obtain ⟨x, hx⟩ := exists_finiteWhittakerFunctional_ne_zero hψ h1 hK hf
-  obtain ⟨l', t₀, ht₀, h₀⟩ := exists_whittakerFunctionals_apply_eq_one
+  obtain ⟨l', t₀, ht₀, h₀⟩ := exists_whittakerFunctionals_apply_eq_one_of_restrictedTensorGL
     (finiteWhittakerFunctional hψ hK f x).property fun h ↦ hx (Subtype.ext h)
   let l (v) : (ρ v).whittakerFunctionals
       (Circle.toUnits.compAddChar
