@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Combinatorics.SimpleGraph.Connectivity.Flap
 public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Eigenvalues
 public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Generalized
 import TauCeti.Algebra.Order.Ring.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Inertia
-import TauCeti.Combinatorics.SimpleGraph.Connectivity.Flap
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
@@ -90,12 +90,12 @@ The restrictions of `ψ` to its weak nodal domains span a space `W` whose dimens
 count, and as for strong nodal domains the form of `M` is at most `θ` times the squared norm on `W`.
 Hence the dimension of `W` is at most `m` plus the dimension of the eigenvectors for `θ` in `W`
 (`Matrix.IsHermitian.finrank_le_card_eigenvalues₀_lt_add_finrank_inf_eigenspace`). An eigenvector
-for `θ` in `W` is a product `a ψ` with `a` constant on the vertices of each domain where `ψ` does
-not vanish, and there the form equals `θ ‖a ψ‖²`. So `a` agrees at the ends of every edge along
-which `ψ` does not vanish
-(`SimpleGraph.IsGeneralizedLaplacian.eq_of_adj_of_dotProduct_mulVec_mul_eq`). At a vertex `z` where
-`ψ` vanishes, the neighbours where `ψ` is positive lie in one domain and those where it is negative
-lie in another, and comparing the equations of `ψ` and of `a ψ` at `z` shows that the two domains
+for `θ` in `W` is a product `a ψ`. At each vertex `x`, choose a weak nodal domain containing `x`
+and let `a x` be its coefficient, even when `ψ x = 0`. Since the form at `a ψ` equals `θ ‖a ψ‖²`,
+`a` agrees at the ends of every edge along which `ψ` does not vanish
+(`SimpleGraph.IsGeneralizedLaplacian.eq_of_adj_of_dotProduct_mulVec_mul_eq`). Two distinct weak
+nodal domains that meet share a zero vertex `z` with a neighbour where `ψ` does not vanish.
+Comparing the eigenvector equations for `ψ` and `a ψ` at this `z` shows that the two domains
 carry the same coefficient (Lemma 2 of Davies, Gladwell, Leydold and Stadler). So `a` is constant
 on every connected component of `G`, and the eigenvectors for `θ` in `W` form a space of dimension
 at most `c`.
@@ -155,10 +155,12 @@ theorem strongNodalDomainCount_neg (f : V → ℝ) :
     show {x | 0 < (-f) x} = {x | f x < 0} by ext; simp,
     show {x | (-f) x < 0} = {x | 0 < f x} by ext; simp]
 
-/-- The number of **weak nodal domains** of `f`: the connected components of the subgraph induced on
-`{x | 0 ≤ f x}` that contain a vertex where `f` is positive, and those of the subgraph induced on
+/-- For finite graphs, the number of **weak nodal domains** of `f` is the sum of the counts of
+the connected components of the subgraph induced on `{x | 0 ≤ f x}` that contain
+a vertex where `f` is positive, and those of the subgraph induced on
 `{x | f x ≤ 0}` that contain a vertex where `f` is negative. Components on which `f` vanishes are
-not counted. -/
+not counted. In general, `Nat.card` counts the two families separately, so an infinite family
+contributes zero regardless of the size of the other family. -/
 noncomputable def weakNodalDomainCount (f : V → ℝ) : ℕ :=
   Nat.card {c : (G.induce {x | 0 ≤ f x}).ConnectedComponent //
       ∃ x : {x | 0 ≤ f x}, (G.induce {x | 0 ≤ f x}).connectedComponentMk x = c ∧ 0 < f x} +
@@ -672,7 +674,7 @@ theorem IsWeakNodalDomain.eq_univ_of_eq_zero (hD : G.IsWeakNodalDomain ψ D) (hG
 
 /-- The weak nodal domains of `ψ` that contain a vertex where `ψ` is positive are the components of
 the subgraph induced on `{x | 0 ≤ ψ x}` that contain such a vertex. -/
-private theorem isWeakNodalDomain_and_exists_pos_iff :
+theorem isWeakNodalDomain_and_exists_pos_iff :
     (G.IsWeakNodalDomain ψ D ∧ ∃ x ∈ D, 0 < ψ x) ↔
       G.IsFlap {x | ψ x < 0} D ∧ ∃ x ∈ D, 0 < ψ x := by
   refine and_congr_left fun ⟨x, hx, hψx⟩ ↦ ?_
@@ -865,7 +867,7 @@ private theorem comp_weakDomainOf_eq_of_adj (hM : G.IsGeneralizedLaplacian M)
   · exact eq_of_mem_of_mem hM hψ hα
       ((G.weakDomainOf ψ x).property.mem_of_adj (mem_weakDomainOf x) hxy fun z _ ↦ by
         rw [hy, mul_zero]) (mem_weakDomainOf y)
-  refine hM.eq_of_adj_of_dotProduct_mulVec_mul_eq hψ (fun x y hxy hp ↦ ?_) ?_ hxy hx hy
+  refine hM.eq_of_adj_of_dotProduct_mulVec_mul_eq hψ (fun x y hxy hp ↦ ?_) hxy ?_ hx hy
   · simp only [Function.comp_apply, weakDomainOf_eq_of_adj hxy hp]
   · rw [← weakDomainSpan_apply, hα, dotProduct_smul, smul_eq_mul]
 

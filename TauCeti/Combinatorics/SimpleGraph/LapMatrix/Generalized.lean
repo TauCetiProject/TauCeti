@@ -251,7 +251,8 @@ takes equal values at any two adjacent vertices where `ψ` does not vanish. -/
 theorem IsGeneralizedLaplacian.eq_of_adj_of_dotProduct_mulVec_mul_eq [Fintype V]
     (hM : G.IsGeneralizedLaplacian M) {ψ a : V → ℝ} {θ : ℝ} (hψ : M *ᵥ ψ = θ • ψ)
     (ha : ∀ ⦃x y⦄, G.Adj x y → 0 < ψ x * ψ y → a x = a y)
-    (heq : (a * ψ) ⬝ᵥ (M *ᵥ (a * ψ)) = θ * ((a * ψ) ⬝ᵥ (a * ψ))) {x y : V} (hxy : G.Adj x y)
+    {x y : V} (hxy : G.Adj x y)
+    (heq : (a * ψ) ⬝ᵥ (M *ᵥ (a * ψ)) = θ * ((a * ψ) ⬝ᵥ (a * ψ)))
     (hx : ψ x ≠ 0) (hy : ψ y ≠ 0) : a x = a y := by
   rcases (mul_ne_zero hx hy).lt_or_gt with hneg | hpos
   · by_contra hne

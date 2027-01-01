@@ -84,9 +84,9 @@ theorem natCard_connectedComponent_exists_eq_ncard_isFlap (p : V → Prop) :
   simp only [mem_image, mem_ofPred_eq, isFlap_iff_exists_connectedComponent]
   constructor
   · rintro ⟨_, ⟨x, rfl, hx⟩, rfl⟩
-    exact ⟨⟨_, rfl⟩, x, mem_image_of_mem _ rfl, hx⟩
+    exact ⟨⟨_, rfl⟩, x, mem_image_of_mem _ ((ConnectedComponent.mem_supp_iff _ _).mpr rfl), hx⟩
   · rintro ⟨⟨c, rfl⟩, _, ⟨x, hxc, rfl⟩, hx⟩
-    exact ⟨c, ⟨x, hxc, hx⟩, rfl⟩
+    exact ⟨c, ⟨x, (c.mem_supp_iff x).mp hxc, hx⟩, rfl⟩
 
 /-- The `X`-flaps are the maximal connected sets of vertices avoiding `X`. -/
 theorem isFlap_iff_maximal :
