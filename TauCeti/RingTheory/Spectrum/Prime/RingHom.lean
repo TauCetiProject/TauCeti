@@ -21,6 +21,8 @@ along a ring map is the unit ideal in terms of contracted primes.
 spectra if every prime is the kernel of a member of the family.
 `PrimeSpectrum.image_comap_zeroLocus_eq_of_comap_map_sup_le` gives a criterion for the image of the
 zero locus of an ideal to be closed.
+`PrimeSpectrum.comap_asIdeal_eq_ker` says that the point defined by a map to a field is the kernel
+of the map.
 `PrimeSpectrum.comap_bot_mem_zeroLocus_iff` says that the point defined by a map to a domain lies in
 the zero locus of an ideal exactly when the map kills the ideal.
 -/
@@ -59,6 +61,11 @@ theorem PrimeSpectrum.iUnion_range_comap_eq_univ {R X : Type*} [CommRing R] {K :
     (by rw [← RingHom.ker_eq_comap_bot, hx, Ideal.minimalPrimes_eq_subsingleton_self,
       Set.mem_singleton_iff])
   exact Set.mem_iUnion.2 ⟨x, ⟨P, hP⟩, PrimeSpectrum.ext hPq⟩
+
+/-- The point of `Spec B` defined by a map `φ` from `B` to a field is the kernel of `φ`. -/
+theorem PrimeSpectrum.comap_asIdeal_eq_ker {B K : Type*} [CommSemiring B] [Semifield K]
+    (φ : B →+* K) (s : PrimeSpectrum K) : (s.comap φ).asIdeal = RingHom.ker φ := by
+  rw [PrimeSpectrum.comap_asIdeal, Ideal.eq_bot_of_prime s.asIdeal, RingHom.ker_eq_comap_bot]
 
 /-- The point of `Spec B` defined by a map `φ` from `B` to a domain, for instance to a field, lies
 in the closed set `V(I)` exactly when `φ` kills `I`. -/

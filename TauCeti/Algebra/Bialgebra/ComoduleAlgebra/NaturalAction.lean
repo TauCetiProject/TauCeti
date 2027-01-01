@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
-public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Corestrict
 public import TauCeti.Algebra.Coalgebra.Comodule.Convolution.Basic
 import TauCeti.Algebra.Coalgebra.Comodule.Convolution.Separation
 import TauCeti.RingTheory.TensorProduct.Maps
@@ -39,6 +39,9 @@ the action of `G` by change of gauge.
 
 * `TauCeti.ComoduleAlgebra.pointAct_apply_of_mem_coinvariants`: a coinvariant is invariant on
   points.
+* `AlgHom.pointAct_mem_of_coact_mem`: the monoid acts on the points of the closed subscheme of a
+  stable ideal.
+* `BialgHom.pointAct_corestrict`: the action on points through a homomorphism of monoids.
 * `TauCeti.ComoduleAlgebra.mem_coinvariants_iff_forall_pointAct`: the coinvariants are the
   functions which are invariant on points with values in every commutative `R`-algebra in
   `Type (max v w)`.
@@ -134,7 +137,57 @@ theorem _root_.AlgHom.pointAct_mul (p : A →ₐ[R] S) (g h : WithConv (H →ₐ
   rw [← h1, ← hc]
   exact h2
 
+/-- **Points of a stable closed subscheme.** Let the coaction send `a` into the extension of the
+ideal `J` to `A ⊗ H`, for example `a ∈ J` with `J` stable. If the point `p` maps `J` into the ideal
+`I`, then each translate of `p` maps `a` into `I`. For `I = ⊥` and a stable ideal `J`, this says
+that the monoid acts on the points of the closed subscheme `V(J)`. -/
+theorem _root_.AlgHom.pointAct_mem_of_coact_mem {J : Ideal A} {a : A}
+    (ha : coact (R := R) (C := H) a ∈
+      J.map (S := A ⊗[R] H) (includeLeft : A →ₐ[R] A ⊗[R] H))
+    (p : A →ₐ[R] S) (g : WithConv (H →ₐ[R] S)) {I : Ideal S} (hJ : ∀ b ∈ J, p b ∈ I) :
+    p.pointAct g a ∈ I := by
+  rw [AlgHom.pointAct_apply]
+  refine (Ideal.map_le_iff_le_comap (K := I.comap (Algebra.TensorProduct.lift p g.ofConv
+    fun _ _ ↦ .all _ _))).mpr (fun b hb ↦ ?_) ha
+  simpa using hJ b hb
+
+/-- A point `g` of `Spec K` acts on `Spec A` through a homomorphism `Spec K → Spec H` in the same
+way as its image in `Spec H`. -/
+theorem _root_.BialgHom.pointAct_corestrict {K : Type*} [Semiring K] [Bialgebra R K]
+    (f : H →ₐc[R] K) (p : A →ₐ[R] S) (g : WithConv (K →ₐ[R] S)) :
+    letI := Corestrict (A := A) f
+    p.pointAct g = p.pointAct (BialgHom.mapDomain f g) := by
+  let := Corestrict (A := A) f
+  rw [AlgHom.pointAct_def, corestrict_coactAlgHom, AlgHom.pointAct_def, ← AlgHom.comp_assoc]
+  congr 1
+  ext <;> simp [BialgHom.mapDomain_apply]
+
 end PointAct
+
+section StableIdeal
+
+variable {R H A : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H] [Semiring A]
+  [Algebra R A] [ComoduleAlgebra R H A]
+
+/-- Translation preserves the vanishing of a point on a stable ideal. -/
+theorem le_ker_pointAct {J : Ideal A}
+    (hJ : ∀ b : A, b ∈ J → Comodule.coact (R := R) (C := H) b ∈
+      J.map (Algebra.TensorProduct.includeLeft : A →ₐ[R] TensorProduct R A H))
+    {S : Type*} [CommSemiring S] [Algebra R S] (p : A →ₐ[R] S)
+    (g : WithConv (H →ₐ[R] S)) (hp : J ≤ RingHom.ker (p : A →+* S)) :
+    J ≤ RingHom.ker (p.pointAct g : A →+* S) := by
+  let f := Algebra.TensorProduct.lift p g.ofConv fun _ _ ↦ Commute.all _ _
+  have hf : J.map (Algebra.TensorProduct.includeLeft : A →ₐ[R] TensorProduct R A H) ≤
+      RingHom.ker (f : TensorProduct R A H →+* S) := by
+    refine Ideal.map_le_iff_le_comap.mpr fun b hb ↦ ?_
+    exact (AlgHom.congr_fun
+      (Algebra.TensorProduct.lift_comp_includeLeft p g.ofConv (fun _ _ ↦ .all _ _)) b).trans
+        (hp hb)
+  intro b hb
+  exact (AlgHom.pointAct_apply p g b).trans
+    (hf (hJ b hb))
+
+end StableIdeal
 
 section RationalPoint
 

@@ -14,6 +14,7 @@ public import Mathlib.Topology.KrullDimension
 import Mathlib.AlgebraicGeometry.Properties
 import TauCeti.RingTheory.CohenMacaulay.Codimension
 import TauCeti.Topology.KrullDimension.Basic
+import TauCeti.Topology.Separation.Basic
 
 /-!
 # The dimension of a formal scheme
@@ -58,6 +59,8 @@ codimension of `V(𝔞)` computed at the closed points of `Spf A`, is `d - dim S
   scheme, the local dimension does not decrease under specialisation.
 * `TauCeti.FormalScheme.dim_eq_iSup_isClosed`: the dimension of a noetherian formal scheme is the
   supremum of its local dimensions at closed points.
+* `TauCeti.FormalScheme.HasPureDim.dim_le`, `TauCeti.FormalScheme.HasPureDim.dim_lt_top`: a
+  noetherian formal scheme of pure dimension `d` has dimension at most `d`.
 * `TauCeti.FormalScheme.HasPureDim.dim_eq`: a nonempty noetherian formal scheme of pure dimension
   `d` has dimension `d`.
 * `TauCeti.FormalScheme.hasPureDim_ofSpf_iff`: `Spf A` has pure dimension `d` exactly when every
@@ -166,10 +169,8 @@ theorem dim_eq_iSup_isClosed [X.IsNoetherian] :
     X.dim = ⨆ (x : X) (_ : IsClosed ({x} : Set X)), ringKrullDim (X.presheaf.stalk x) := by
   -- the underlying space is quasi-compact and T₀, so every point specialises to a closed point
   refine le_antisymm (dim_le_iff.mpr fun x ↦ ?_) (iSup₂_le fun x _ ↦ ringKrullDim_stalk_le_dim x)
-  obtain ⟨y, hy, hcl⟩ := isClosed_closure.exists_closed_singleton
-    ⟨x, subset_closure (Set.mem_singleton x)⟩
-  exact (ringKrullDim_stalk_le_of_specializes (specializes_iff_mem_closure.mpr hy)).trans
-    (le_iSup₂_of_le y hcl le_rfl)
+  obtain ⟨y, hxy, hcl⟩ := exists_specializes_isClosed_singleton x
+  exact (ringKrullDim_stalk_le_of_specializes hxy).trans (le_iSup₂_of_le y hcl le_rfl)
 
 /-! ### Pure dimension -/
 
@@ -189,14 +190,22 @@ theorem hasPureDim_iff {d : ℕ} : X.HasPureDim d ↔
     ∀ x : X, IsClosed ({x} : Set X) → ringKrullDim (X.presheaf.stalk x) = d :=
   ⟨fun h ↦ h.ringKrullDim_stalk_eq, fun h ↦ ⟨h⟩⟩
 
+/-- A noetherian formal scheme of pure dimension `d` has dimension at most `d`. The empty formal
+scheme has every pure dimension, and its dimension is `⊥`. -/
+theorem HasPureDim.dim_le [X.IsNoetherian] {d : ℕ} (h : X.HasPureDim d) : X.dim ≤ d := by
+  rw [dim_eq_iSup_isClosed]
+  exact iSup₂_le fun x hx ↦ (h.ringKrullDim_stalk_eq x hx).le
+
+/-- A noetherian formal scheme of pure dimension is finite-dimensional. -/
+theorem HasPureDim.dim_lt_top [X.IsNoetherian] {d : ℕ} (h : X.HasPureDim d) : X.dim < ⊤ :=
+  dim_lt_top_iff.mpr ⟨d, h.dim_le⟩
+
 /-- A nonempty noetherian formal scheme of pure dimension `d` has dimension `d`. -/
 theorem HasPureDim.dim_eq [X.IsNoetherian] [Nonempty X] {d : ℕ} (h : X.HasPureDim d) :
     X.dim = d := by
   -- the dimension is attained at closed points, and a nonempty quasi-compact T₀ space has one
   obtain ⟨y, -, hy⟩ := isClosed_univ.exists_closed_singleton (Set.univ_nonempty (α := X))
-  rw [dim_eq_iSup_isClosed]
-  exact le_antisymm (iSup₂_le fun x hx ↦ (h.ringKrullDim_stalk_eq x hx).le)
-    ((h.ringKrullDim_stalk_eq y hy).ge.trans (le_iSup₂_of_le y hy le_rfl))
+  exact h.dim_le.antisymm ((h.ringKrullDim_stalk_eq y hy).ge.trans (ringKrullDim_stalk_le_dim y))
 
 section Spf
 

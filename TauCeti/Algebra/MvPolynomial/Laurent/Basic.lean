@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Group.FreeAbelianCharacter
+public import TauCeti.Algebra.Group.FreeAbelianCharacter.Basic
 public import TauCeti.Algebra.MonoidAlgebra.Units
 public import Mathlib.Algebra.MonoidAlgebra.Basic
 import TauCeti.LinearAlgebra.Pi.Swap

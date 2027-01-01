@@ -315,7 +315,8 @@ theorem mem_range_bigCellMul_iff_isUnit_leadingBlockMinorProduct {A : Type*} [Co
 /-- A point lies in the big cell exactly when the equation of the complement of the weight-block
 open is a unit at the point. -/
 theorem mem_range_bigCellMul_iff_isUnit_evalRingHom {A : Type*} [CommRing A] {g : D.points A} :
-    g ∈ Set.range (D.bigCellMul A) ↔ IsUnit (D.evalRingHom g (D.blockBigCellDenominator ρ)) := by
+    g ∈ Set.range (D.bigCellMul A) ↔
+      IsUnit ((D.pointsPresentation A).evalRingHom g (D.blockBigCellDenominator ρ)) := by
   rw [mem_range_bigCellMul_iff_forall_isUnit_det_toSquareBlockProp, map_blockBigCellDenominator,
     map_evalRingHom_coordinateMatrix, Matrix.isUnit_leadingBlockMinorProduct_iff]
   simp only [orderedWeightBlockEquiv_apply]

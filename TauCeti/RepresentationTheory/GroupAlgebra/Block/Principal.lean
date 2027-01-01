@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RepresentationTheory.Basic
-public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
 public import TauCeti.Algebra.MonoidAlgebra.Center.MapDomain
+public import TauCeti.RepresentationTheory.CharacterTable.ClassSum.Basis
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Basic
-public import Mathlib.RepresentationTheory.Invariants
 import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.GroupAlgebra.Average
 
@@ -42,6 +40,8 @@ central idempotent below it is `0` or `e`. Over `𝔽₂` and for `G = C₃` thi
 
 * `TauCeti.centerAugmentation_centerMapDomain`: the augmentation on centres is natural along
   surjective homomorphisms of monoids.
+* `TauCeti.centerAugmentation_classSumCenter`: the augmentation of a class sum is the size of the
+  class.
 * `TauCeti.centerAugmentation_eq_zero_or_one`: over a domain, central idempotents have
   augmentation `0` or `1`.
 * `TauCeti.IsBlockIdempotent.eq_of_apply_eq_one`: an `R`-algebra homomorphism `Z(R[G]) → R`
@@ -98,6 +98,12 @@ theorem centerAugmentation_centerMapDomain {H : Type*} [Monoid H] (f : G →* H)
     centerAugmentation R H (centerMapDomain R f hf b) = centerAugmentation R G b := by
   rw [centerAugmentation_apply, centerAugmentation_apply, coe_centerMapDomain,
     ← augmentation_comp_mapDomainRingHom R f, RingHom.comp_apply, mapDomainRingHom_apply]
+
+/-- The augmentation of the class sum of a conjugacy class `C` of a finite group is `|C|`. -/
+theorem centerAugmentation_classSumCenter {G : Type*} [Group G] [Fintype G] [DecidableEq G]
+    (C : ConjClasses G) :
+    centerAugmentation R G (classSumCenter C) = (Nat.card C.carrier : R) := by
+  rw [centerAugmentation_apply, classSumCenter_coe, augmentation_classSum]
 
 /-- Over a domain, the augmentation of a central idempotent is `0` or `1`. -/
 theorem centerAugmentation_eq_zero_or_one [IsDomain R]
