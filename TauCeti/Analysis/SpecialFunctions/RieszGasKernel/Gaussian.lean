@@ -252,7 +252,7 @@ private theorem exists_sigmaFinite_support (hμ : 0 ≤ s → ∀ᵐ x ∂μ, f 
 /-- For `-2 < s`, the normalized kernel pairing is a weighted integral of Gaussian pairings
 with the compensation term retained. Only nonpositive exponents need an integrable test. For
 nonnegative exponents, the test must vanish at the pole if the spatial measure charges it. -/
-theorem gaussianConstant_smul_integral_gasKernel_smul_sub_gaussianOffset (hs : -2 < s)
+theorem gaussianConstant_smul_integral_gasKernel_smul_eq_integral_sub_gaussianOffset (hs : -2 < s)
     (hμ : 0 ≤ s → ∀ᵐ x ∂μ, f x ≠ 0 → x ≠ 0)
     (hg : Integrable (fun x ↦ (gasKernel s x).toReal • f x) μ)
     (hi : s ≤ 0 → Integrable f μ) :
@@ -296,7 +296,7 @@ theorem gaussianConstant_smul_integral_gasKernel_smul (hs : -2 < s)
     (hi : s ≤ 0 → Integrable f μ) (h0 : s ≤ 0 → ∫ x, f x ∂μ = 0) :
     gaussianConstant s • ∫ x, (gasKernel s x).toReal • f x ∂μ =
       ∫ t in Ioi (0 : ℝ), t ^ (s / 2 - 1) • ∫ x, exp (-(π * ‖x‖ ^ 2 * t)) • f x ∂μ := by
-  rw [gaussianConstant_smul_integral_gasKernel_smul_sub_gaussianOffset hs hμ hg hi]
+  rw [gaussianConstant_smul_integral_gasKernel_smul_eq_integral_sub_gaussianOffset hs hμ hg hi]
   refine setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ ?_
   by_cases h : s ≤ 0
   · rw [h0 h, smul_zero, sub_zero]

@@ -9,7 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.RieszGasKernel.Basic
 public import TauCeti.MeasureTheory.Integral.EReal.Truncation
 import TauCeti.Analysis.PositiveDefinite.Kernel.NormRpow.Integral
 import TauCeti.Analysis.PositiveDefinite.Kernel.Logarithmic
-import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
+import TauCeti.Analysis.SpecialFunctions.Log.NormSub
 public import TauCeti.MeasureTheory.Integral.RieszPotential.Positivity
 import TauCeti.MeasureTheory.Measure.Prod.Diagonal
 
@@ -25,15 +25,15 @@ interactions.
 For `s < 0`, finite measures with moments of order `-s` have finite real interactions.
 On a finite-dimensional real inner product space, the extended-real interaction of the difference
 of two probability measures with the appropriate moments and finite self-interactions is
-nonnegative throughout `-2 < s < finrank ℝ E`. The growing case uses conditional negative
+nonnegative throughout `-2 < s < finrank ℝ E`. The results for a fixed sign of `s` hold for
+finite measures, of equal mass when `s ≤ 0`. The growing case uses conditional negative
 definiteness, the logarithmic case Gaussian superposition, and the positive case the Riesz energy
 principle. This is the convexity input for the gas energy.
 
-The logarithmic development generalizes and reuses
-`TauCeti.Analysis.PositiveDefinite.Kernel.Logarithmic`, in particular its singular-logarithm
-representation `MeasureTheory.lintegral_ofReal_log_one_add_inv_sq_sub` and mixed-integrability
-argument `MeasureTheory.integrable_log_abs_sub_prod`. The Gaussian representation follows the
-proof of Anderson–Guionnet–Zeitouni, Lemma 2.6.2, as in that development.
+The logarithmic case uses two results of `TauCeti.Analysis.PositiveDefinite.Kernel.Logarithmic`:
+the mixed integrability `MeasureTheory.integrable_log_norm_sub_prod` and the energy inequality
+`MeasureTheory.integral_log_norm_sub_add_le`. Their Gaussian representation of the logarithm
+follows the proof of Anderson–Guionnet–Zeitouni, Lemma 2.6.2.
 
 ## Main definitions
 
@@ -49,10 +49,22 @@ proof of Anderson–Guionnet–Zeitouni, Lemma 2.6.2, as in that development.
 * `TauCeti.gasInteractionDiff_eq_integral_of_neg`: the difference interaction as a real integral
   combination.
 * `TauCeti.gasInteractionDiff_nonneg_of_neg`: conditional positive definiteness for `-2 < s < 0`.
-* `TauCeti.gasMutualInteraction_eq_integral_of_zero`: the logarithmic interaction as a Bochner
-  integral.
-* `TauCeti.gasInteractionDiff_nonneg_of_zero`: the logarithmic case by Gaussian superposition.
-* `TauCeti.gasInteractionDiff_eq_rieszEnergyDiff`: the positive case as rescaled Riesz energy.
+* `TauCeti.nullSingletonClass_of_gasInteraction_lt_top`: for `0 ≤ s`, finite self-interaction
+  excludes atoms.
+* `TauCeti.integrable_log_norm_sub_prod_self_of_gasInteraction_lt_top`,
+  `TauCeti.integrable_log_norm_sub_prod_of_gasInteraction_lt_top`: finite logarithmic
+  self-interactions and logarithmic moments make the pair logarithms integrable.
+* `TauCeti.gasInteraction_eq_integral_of_zero`,
+  `TauCeti.gasMutualInteraction_eq_integral_of_zero`: logarithmic interactions as Bochner
+  integrals.
+* `TauCeti.gasInteractionDiff_nonneg_of_zero`: conditional positive definiteness for `s = 0`.
+* `TauCeti.gasInteraction_eq_inv_mul_energy`,
+  `TauCeti.gasMutualInteraction_eq_inv_mul_rieszMutualEnergy`,
+  `TauCeti.gasInteractionDiff_eq_inv_mul_rieszEnergyDiff`: for `0 < s`, gas interactions are `s⁻¹`
+  times Riesz energies.
+* `TauCeti.gasInteraction_lt_top_iff_energy_ne_top`: for `0 < s`, finite self-interaction is
+  finiteness of the Riesz `s`-energy.
+* `TauCeti.gasInteractionDiff_nonneg_of_pos`: positive definiteness for `0 < s < finrank ℝ E`.
 * `TauCeti.gasInteractionDiff_nonneg`: conditional positive definiteness for all Riesz exponents.
 
 ## References
@@ -344,210 +356,200 @@ end PositiveDefinite
 
 section PositiveExponent
 
+variable {E : Type*} [NormedAddCommGroup E] [MeasurableSpace E] [BorelSpace E]
+  [SecondCountableTopology E] {s : ℝ}
+
+/-- For positive `s`, the gas mutual interaction of finite measures is `s⁻¹` times the lower
+double integral of `‖x - y‖ₑ ^ (-s)`. Both sides may be infinite. -/
+theorem gasMutualInteraction_eq_inv_mul_lintegral (hs : 0 < s) (μ ν : Measure E)
+    [IsFiniteMeasure μ] [IsFiniteMeasure ν] :
+    gasMutualInteraction s μ ν =
+      ((ENNReal.ofReal s⁻¹ * ∫⁻ x, ∫⁻ y, ‖x - y‖ₑ ^ (-s) ∂ν ∂μ : ℝ≥0∞) : EReal) := by
+  rw [gasMutualInteraction_def,
+    truncatedIntegral_eq_lintegral (.of_forall fun z ↦ gasKernel_nonneg hs _)]
+  simp_rw [toENNReal_gasKernel_of_pos hs]
+  rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
+    lintegral_prod _ (by fun_prop : AEMeasurable (fun z : E × E ↦ ‖z.1 - z.2‖ₑ ^ (-s)) (μ.prod ν))]
+
+/-- For positive `s`, the gas mutual interaction of finite measures is `s⁻¹` times the bare Riesz
+mutual energy of order `finrank ℝ E - s`. -/
+theorem gasMutualInteraction_eq_inv_mul_rieszMutualEnergy [NormedSpace ℝ E] (hs : 0 < s)
+    (μ ν : Measure E) [IsFiniteMeasure μ] [IsFiniteMeasure ν] :
+    gasMutualInteraction s μ ν =
+      ((ENNReal.ofReal s⁻¹ * rieszMutualEnergy ((finrank ℝ E : ℝ) - s) μ ν : ℝ≥0∞) : EReal) := by
+  rw [gasMutualInteraction_eq_inv_mul_lintegral hs, rieszMutualEnergy_def, sub_sub_cancel_left]
+
+/-- For positive `s`, the gas self-interaction of a finite measure is `s⁻¹` times its Riesz
+`s`-energy. -/
+theorem gasInteraction_eq_inv_mul_energy (hs : 0 < s) (μ : Measure E) [IsFiniteMeasure μ] :
+    gasInteraction s μ = ((ENNReal.ofReal s⁻¹ * energy s μ : ℝ≥0∞) : EReal) := by
+  rw [← gasMutualInteraction_self, gasMutualInteraction_eq_inv_mul_lintegral hs, energy_def]
+  simp only [eDist_eq_eNorm_sub]
+
+/-- For positive `s`, a finite measure has finite gas self-interaction exactly when its Riesz
+`s`-energy is finite. -/
+theorem gasInteraction_lt_top_iff_energy_ne_top (hs : 0 < s) (μ : Measure E)
+    [IsFiniteMeasure μ] : gasInteraction s μ < ⊤ ↔ energy s μ ≠ ∞ := by
+  rw [gasInteraction_eq_inv_mul_energy hs, lt_top_iff_ne_top, ne_eq, ne_eq,
+    EReal.coe_ennreal_eq_top_iff, ENNReal.mul_eq_top]
+  simp [hs]
+
+end PositiveExponent
+
+section PositiveExponentDiff
+
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {s : ℝ}
 
-omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-private theorem toENNReal_gasKernel_of_pos (hs : 0 < s) (z : E) :
-    (gasKernel s z).toENNReal = ENNReal.ofReal s⁻¹ * ‖z‖ₑ ^ (-s) := by
-  by_cases hz : z = 0
-  · subst z
-    simp [hs.le, hs]
-  rw [gasKernel_of_ne_zero hs.ne' hz, EReal.toENNReal_of_ne_top (EReal.coe_ne_top _),
-    EReal.toReal_coe, ← ofReal_norm z,
-    ENNReal.ofReal_rpow_of_pos (norm_pos_iff.mpr hz), ENNReal.ofReal_div_of_pos hs,
-    ENNReal.ofReal_inv_of_pos hs, ENNReal.div_eq_inv_mul]
-
-/-- For positive `s`, the gas mutual interaction is `s⁻¹` times the bare Riesz mutual energy of
+/-- Finite interaction as finiteness of the energy, in the form used by the Riesz energies of
 order `finrank ℝ E - s`. -/
-theorem gasMutualInteraction_eq_rieszMutualEnergy (hs : 0 < s) (μ ν : Measure E)
-    [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] :
-    gasMutualInteraction s μ ν =
-      ((ENNReal.ofReal s⁻¹ * rieszMutualEnergy ((finrank ℝ E : ℝ) - s) μ ν : ℝ≥0∞) : EReal) := by
-  have hnonneg : ∀ᵐ z : E × E ∂μ.prod ν, (0 : EReal) ≤ gasKernel s (z.1 - z.2) := by
-    filter_upwards with z
-    by_cases hz : z.1 - z.2 = 0
-    · simp [hz, hs.le]
-    rw [gasKernel_of_ne_zero hs.ne' hz]
-    exact EReal.coe_nonneg.mpr (div_nonneg (Real.rpow_nonneg (norm_nonneg _) _) hs.le)
-  rw [gasMutualInteraction_def, truncatedIntegral_def]
-  simp only [measure_univ, ENNReal.toReal_one, mul_one]
-  rw [iInf_coe_lintegral_toENNReal_sub_add_eq_of_ae_le (a := 0) (by simpa using hnonneg)]
-  simp only [EReal.coe_zero, sub_zero, add_zero]
-  congr 1
-  simp_rw [toENNReal_gasKernel_of_pos hs]
-  rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-  congr 1
-  rw [rieszMutualEnergy_def, sub_sub_cancel_left]
-  exact (lintegral_prod _ (by fun_prop : AEMeasurable (fun z : E × E ↦ ‖z.1 - z.2‖ₑ ^ (-s))
-    (μ.prod ν)))
+private theorem energy_finrank_sub_sub_ne_top (hs : 0 < s) {μ : Measure E} [IsFiniteMeasure μ]
+    (hμf : gasInteraction s μ < ⊤) :
+    energy ((finrank ℝ E : ℝ) - ((finrank ℝ E : ℝ) - s)) μ ≠ ∞ := by
+  rw [sub_sub_cancel]
+  exact (gasInteraction_lt_top_iff_energy_ne_top hs μ).mp hμf
 
-private theorem energy_ne_top_of_gasInteraction_lt_top (hs : 0 < s)
-    (ρ : Measure E) [IsProbabilityMeasure ρ] (hρ : gasInteraction s ρ < ⊤) :
-    energy s ρ ≠ ∞ := by
-  intro he
-  apply hρ.ne
-  rw [← gasMutualInteraction_self, gasMutualInteraction_eq_rieszMutualEnergy hs,
-    rieszMutualEnergy_self, sub_sub_cancel, he]
-  rw [ENNReal.mul_top (ENNReal.ofReal_pos.mpr (inv_pos.mpr hs)).ne',
-    EReal.coe_ennreal_top]
-
-/-- For `0 < s < finrank ℝ E`, the difference interaction is `s⁻¹` times the Riesz energy of the
-difference, with order `finrank ℝ E - s`. -/
-theorem gasInteractionDiff_eq_rieszEnergyDiff (hs : 0 < s) (hsd : s < finrank ℝ E)
-    {μ ν : Measure E} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+/-- For `0 < s < finrank ℝ E` and finite measures with finite self-interactions, the difference
+interaction is `s⁻¹` times the Riesz energy of the difference, with order `finrank ℝ E - s`. -/
+theorem gasInteractionDiff_eq_inv_mul_rieszEnergyDiff (hs : 0 < s) (hsd : s < finrank ℝ E)
+    {μ ν : Measure E} [IsFiniteMeasure μ] [IsFiniteMeasure ν]
     (hμf : gasInteraction s μ < ⊤) (hνf : gasInteraction s ν < ⊤) :
     gasInteractionDiff s μ ν =
       ((s⁻¹ * rieszEnergyDiff ((finrank ℝ E : ℝ) - s) μ ν : ℝ) : EReal) := by
-  have hα : 0 < (finrank ℝ E : ℝ) - s := sub_pos.mpr hsd
-  have hαn : (finrank ℝ E : ℝ) - s < finrank ℝ E := by linarith
-  have hμ := energy_ne_top_of_gasInteraction_lt_top hs μ hμf
-  have hν := energy_ne_top_of_gasInteraction_lt_top hs ν hνf
-  have hμ' : energy ((finrank ℝ E : ℝ) - ((finrank ℝ E : ℝ) - s)) μ ≠ ∞ := by
-    simpa only [sub_sub_cancel] using hμ
-  have hν' : energy ((finrank ℝ E : ℝ) - ((finrank ℝ E : ℝ) - s)) ν ≠ ∞ := by
-    simpa only [sub_sub_cancel] using hν
-  have hcross : rieszMutualEnergy ((finrank ℝ E : ℝ) - s) μ ν ≠ ∞ :=
-    rieszMutualEnergy_ne_top hα hαn hμ' hν'
+  have hμ := energy_finrank_sub_sub_ne_top hs hμf
+  have hν := energy_finrank_sub_sub_ne_top hs hνf
+  have hcross := rieszMutualEnergy_ne_top (sub_pos.mpr hsd) (by linarith) hμ hν
+  rw [← rieszMutualEnergy_self] at hμ hν
   have hconvert (R : ℝ≥0∞) (hR : R ≠ ∞) :
       ((ENNReal.ofReal s⁻¹ * R : ℝ≥0∞) : EReal) = ((s⁻¹ * R.toReal : ℝ) : EReal) := by
     rw [EReal.coe_ennreal_mul, EReal.coe_ennreal_ofReal,
       max_eq_left (inv_nonneg.mpr hs.le), ← EReal.coe_ennreal_toReal hR, ← EReal.coe_mul]
-  rw [gasInteractionDiff_def, ← gasMutualInteraction_self s μ,
-    ← gasMutualInteraction_self s ν, gasMutualInteraction_eq_rieszMutualEnergy hs,
-    gasMutualInteraction_eq_rieszMutualEnergy hs, gasMutualInteraction_eq_rieszMutualEnergy hs,
-    rieszMutualEnergy_self, rieszMutualEnergy_self, sub_sub_cancel,
-    hconvert _ hμ, hconvert _ hν, hconvert _ hcross]
-  rw [rieszEnergyDiff_def]
-  simp only [rieszMutualEnergy_self, sub_sub_cancel]
+  rw [gasInteractionDiff_def, ← gasMutualInteraction_self s μ, ← gasMutualInteraction_self s ν]
+  simp only [gasMutualInteraction_eq_inv_mul_rieszMutualEnergy hs]
   have hmul (x : ℝ) : (2 : EReal) * (x : EReal) = ((2 * x : ℝ) : EReal) := by norm_cast
-  rw [hmul, ← EReal.coe_add, ← EReal.coe_sub]
-  norm_cast
+  rw [hconvert _ hμ, hconvert _ hν, hconvert _ hcross, rieszEnergyDiff_def, hmul,
+    ← EReal.coe_add, ← EReal.coe_sub]
+  congr 1
   ring
 
-/-- Conditional positive definiteness for `0 < s < finrank ℝ E`, rescaled from positivity of the
-Riesz energy. -/
+/-- **Positive definiteness for `0 < s < finrank ℝ E`.** The difference interaction of two finite
+measures with finite self-interactions is nonnegative. No mass or moment condition is needed. -/
 theorem gasInteractionDiff_nonneg_of_pos (hs : 0 < s) (hsd : s < finrank ℝ E)
-    {μ ν : Measure E} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+    {μ ν : Measure E} [IsFiniteMeasure μ] [IsFiniteMeasure ν]
     (hμf : gasInteraction s μ < ⊤) (hνf : gasInteraction s ν < ⊤) :
     0 ≤ gasInteractionDiff s μ ν := by
-  rw [gasInteractionDiff_eq_rieszEnergyDiff hs hsd hμf hνf]
-  have hμ := energy_ne_top_of_gasInteraction_lt_top hs μ hμf
-  have hν := energy_ne_top_of_gasInteraction_lt_top hs ν hνf
-  have hμ' : energy ((finrank ℝ E : ℝ) - ((finrank ℝ E : ℝ) - s)) μ ≠ ∞ := by
-    simpa only [sub_sub_cancel] using hμ
-  have hν' : energy ((finrank ℝ E : ℝ) - ((finrank ℝ E : ℝ) - s)) ν ≠ ∞ := by
-    simpa only [sub_sub_cancel] using hν
+  rw [gasInteractionDiff_eq_inv_mul_rieszEnergyDiff hs hsd hμf hνf]
   exact EReal.coe_nonneg.mpr (mul_nonneg (inv_nonneg.mpr hs.le)
-    (rieszEnergyDiff_nonneg (sub_pos.mpr hsd) (by linarith) hμ' hν'))
+    (rieszEnergyDiff_nonneg (sub_pos.mpr hsd) (by linarith)
+      (energy_finrank_sub_sub_ne_top hs hμf) (energy_finrank_sub_sub_ne_top hs hνf)))
 
-end PositiveExponent
+end PositiveExponentDiff
+
+/-- For `0 ≤ s`, a measure with finite gas self-interaction gives no mass to points, since the
+kernel is `⊤` at the origin. -/
+theorem nullSingletonClass_of_gasInteraction_lt_top {E : Type*} [SeminormedAddGroup E]
+    [MeasurableSpace E] [MeasurableSingletonClass E] {s : ℝ} (hs : 0 ≤ s) (μ : Measure E)
+    [SFinite μ] (h : gasInteraction s μ < ⊤) : NullSingletonClass μ := by
+  refine ⟨fun x ↦ by_contra fun hx ↦ h.ne ?_⟩
+  rw [← gasMutualInteraction_self, gasMutualInteraction_def]
+  refine truncatedIntegral_eq_top_of_atom (z₀ := (x, x)) ?_ (by simp [hs])
+  rw [← Set.singleton_prod_singleton, Measure.prod_prod]
+  exact mul_ne_zero hx hx
 
 section LogarithmicExponent
+
+variable {E : Type*} [NormedAddCommGroup E] [MeasurableSpace E] [BorelSpace E]
+  [SecondCountableTopology E]
+
+/-- The logarithmic mutual interaction of finite measures is the Bochner integral of
+`-log ‖x - y‖` whenever the second measure gives no mass to points and the pair logarithm is
+integrable. -/
+theorem gasMutualInteraction_eq_integral_of_integrable_log (μ ν : Measure E)
+    [IsFiniteMeasure μ] [IsFiniteMeasure ν] [NullSingletonClass ν]
+    (h : Integrable (fun z : E × E ↦ Real.log ‖z.1 - z.2‖) (μ.prod ν)) :
+    gasMutualInteraction 0 μ ν =
+      ((∫ z : E × E, -Real.log ‖z.1 - z.2‖ ∂μ.prod ν : ℝ) : EReal) := by
+  rw [gasMutualInteraction_def]
+  apply truncatedIntegral_eq_integral h.neg
+  filter_upwards [Measure.ae_fst_ne_snd_prod μ ν] with z hz
+  rw [gasKernel_zero_apply_of_ne_zero (sub_ne_zero.mpr hz)]
+  simp only [Pi.neg_apply]
+
+/-- For a finite measure with a logarithmic moment and finite logarithmic self-interaction, the
+pair logarithm `log ‖x - y‖` is integrable against `μ ⊗ μ`. -/
+theorem integrable_log_norm_sub_prod_self_of_gasInteraction_lt_top (μ : Measure E)
+    [IsFiniteMeasure μ] (hm : Integrable (fun x ↦ Real.log (1 + ‖x‖)) μ)
+    (hfin : gasInteraction 0 μ < ⊤) :
+    Integrable (fun z : E × E ↦ Real.log ‖z.1 - z.2‖) (μ.prod μ) := by
+  have := nullSingletonClass_of_gasInteraction_lt_top le_rfl μ hfin
+  rw [← gasMutualInteraction_self, gasMutualInteraction_def, truncatedIntegral_def] at hfin
+  -- At some level `a` the part of the kernel above `a` has finite integral.
+  obtain ⟨a, ha⟩ := iInf_lt_top.mp hfin
+  have hlin : (∫⁻ z : E × E, (gasKernel 0 (z.1 - z.2) - a).toENNReal ∂μ.prod μ) ≠ ∞ := by
+    intro htop
+    rw [htop, EReal.coe_ennreal_top, EReal.top_add_coe] at ha
+    exact lt_irrefl _ ha
+  have hupper : Integrable (fun z : E × E ↦
+      ((gasKernel 0 (z.1 - z.2) - a).toENNReal).toReal + a) (μ.prod μ) :=
+    (integrable_toReal_of_lintegral_ne_top (by fun_prop) hlin).add (integrable_const a)
+  refine integrable_neg_iff.mp (integrable_of_le_of_le
+    (by fun_prop : Measurable fun z : E × E ↦ -Real.log ‖z.1 - z.2‖).aestronglyMeasurable
+    (.of_forall fun z ↦ neg_le_neg (log_norm_sub_le z.1 z.2)) ?_
+    ((hm.comp_fst μ).add (hm.comp_snd μ)).neg hupper)
+  filter_upwards [Measure.ae_fst_ne_snd_prod μ μ] with z hz
+  rw [gasKernel_zero_apply_of_ne_zero (sub_ne_zero.mpr hz), ← EReal.coe_sub,
+    EReal.real_coe_toENNReal, ENNReal.toReal_ofReal', Pi.neg_apply]
+  linarith [le_max_left (-Real.log ‖z.1 - z.2‖ - a) 0]
+
+/-- For a finite measure with a logarithmic moment and finite logarithmic self-interaction, the
+self-interaction is the Bochner integral of `-log ‖x - y‖`. -/
+theorem gasInteraction_eq_integral_of_zero (μ : Measure E) [IsFiniteMeasure μ]
+    (hm : Integrable (fun x ↦ Real.log (1 + ‖x‖)) μ) (hμf : gasInteraction 0 μ < ⊤) :
+    gasInteraction 0 μ =
+      ((∫ z : E × E, -Real.log ‖z.1 - z.2‖ ∂μ.prod μ : ℝ) : EReal) := by
+  have := nullSingletonClass_of_gasInteraction_lt_top le_rfl μ hμf
+  simpa only [gasMutualInteraction_self] using gasMutualInteraction_eq_integral_of_integrable_log
+    μ μ (integrable_log_norm_sub_prod_self_of_gasInteraction_lt_top μ hm hμf)
+
+end LogarithmicExponent
+
+section LogarithmicExponentDiff
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
-private theorem nullSingletonClass_of_gasInteraction_zero_lt_top (μ : Measure E)
-    [IsProbabilityMeasure μ] (h : gasInteraction 0 μ < ⊤) : NullSingletonClass μ := by
-  refine ⟨fun x ↦ by_contra fun hx ↦ h.ne ?_⟩
-  have hprod : (μ.prod μ) ({(x, x)} : Set (E × E)) ≠ 0 := by
-    rw [← Set.singleton_prod_singleton, Measure.prod_prod]
-    exact mul_ne_zero hx hx
-  rw [← gasMutualInteraction_self, gasMutualInteraction_def, truncatedIntegral_def]
-  simp only [measure_univ, ENNReal.toReal_one, mul_one]
-  exact iInf_coe_lintegral_toENNReal_sub_add_eq_top_of_atom hprod (by simp)
+/-- For two finite measures with logarithmic moments and finite logarithmic self-interactions, the
+pair logarithm `log ‖x - y‖` is integrable against `μ ⊗ ν`. -/
+theorem integrable_log_norm_sub_prod_of_gasInteraction_lt_top (μ ν : Measure E)
+    [IsFiniteMeasure μ] [IsFiniteMeasure ν]
+    (hmμ : Integrable (fun x ↦ Real.log (1 + ‖x‖)) μ)
+    (hmν : Integrable (fun x ↦ Real.log (1 + ‖x‖)) ν)
+    (hμf : gasInteraction 0 μ < ⊤) (hνf : gasInteraction 0 ν < ⊤) :
+    Integrable (fun z : E × E ↦ Real.log ‖z.1 - z.2‖) (μ.prod ν) := by
+  have := nullSingletonClass_of_gasInteraction_lt_top le_rfl μ hμf
+  have := nullSingletonClass_of_gasInteraction_lt_top le_rfl ν hνf
+  exact integrable_log_norm_sub_prod μ ν
+    (integrable_log_norm_sub_prod_self_of_gasInteraction_lt_top μ hmμ hμf)
+    (integrable_log_norm_sub_prod_self_of_gasInteraction_lt_top ν hmν hνf)
 
-omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-private theorem log_norm_sub_le_log_one_add_add (x y : E) :
-    Real.log ‖x - y‖ ≤ Real.log (1 + ‖x‖) + Real.log (1 + ‖y‖) := by
-  by_cases hxy : x = y
-  · subst y
-    simp only [sub_self, norm_zero, Real.log_zero]
-    exact add_nonneg (Real.log_nonneg (by linarith [norm_nonneg x]))
-      (Real.log_nonneg (by linarith [norm_nonneg x]))
-  have hnorm : 0 < ‖x - y‖ := norm_pos_iff.mpr (sub_ne_zero.mpr hxy)
-  have hle : ‖x - y‖ ≤ (1 + ‖x‖) * (1 + ‖y‖) := by
-    have h := TauCeti.one_add_norm_add_le x (-y)
-    simp only [norm_neg, ← sub_eq_add_neg] at h
-    linarith
-  rw [← Real.log_mul (by positivity : 0 < 1 + ‖x‖).ne'
-    (by positivity : 0 < 1 + ‖y‖).ne']
-  exact Real.log_le_log hnorm hle
-
-private theorem integrable_log_norm_sub_self (μ : Measure E) [IsProbabilityMeasure μ]
-    (hm : Integrable (fun x ↦ Real.log (1 + ‖x‖)) μ)
-    (hfin : gasInteraction 0 μ < ⊤) :
-    Integrable (fun z : E × E ↦ Real.log ‖z.1 - z.2‖) (μ.prod μ) := by
-  let _ := nullSingletonClass_of_gasInteraction_zero_lt_top μ hfin
-  have hdiag : ∀ᵐ z ∂μ.prod μ, z.1 ≠ z.2 := Measure.ae_fst_ne_snd_prod μ μ
-  have htrunc : (⨅ a : ℝ, ((∫⁻ z : E × E,
-      (gasKernel 0 (z.1 - z.2) - a).toENNReal ∂μ.prod μ : ℝ≥0∞) : EReal) + a) < ⊤ := by
-    simpa only [← gasMutualInteraction_self, gasMutualInteraction_def, truncatedIntegral_def,
-      measure_univ, ENNReal.toReal_one, mul_one] using hfin
-  obtain ⟨a, ha⟩ := iInf_lt_top.mp htrunc
-  have hlin : (∫⁻ z : E × E, (gasKernel 0 (z.1 - z.2) - a).toENNReal ∂μ.prod μ) ≠ ∞ := by
-    intro htop
-    rw [htop, EReal.coe_ennreal_top, EReal.top_add_coe] at ha
-    exact (lt_irrefl _ ha)
-  have hk : Integrable (fun z : E × E ↦
-      ((gasKernel 0 (z.1 - z.2) - a).toENNReal).toReal) (μ.prod μ) :=
-    integrable_toReal_of_lintegral_ne_top (by fun_prop) hlin
-  have hlower : Integrable (fun z : E × E ↦
-      -(Real.log (1 + ‖z.1‖) + Real.log (1 + ‖z.2‖))) (μ.prod μ) :=
-    ((hm.comp_fst μ).add (hm.comp_snd μ)).neg
-  have hupper : Integrable (fun z : E × E ↦
-      ((gasKernel 0 (z.1 - z.2) - a).toENNReal).toReal + a) (μ.prod μ) :=
-    hk.add (integrable_const a)
-  have hlog : Integrable (fun z : E × E ↦ -Real.log ‖z.1 - z.2‖) (μ.prod μ) := by
-    refine integrable_of_le_of_le
-      ((Real.measurable_log.comp (measurable_fst.sub measurable_snd).norm).neg.aestronglyMeasurable)
-      (.of_forall fun z ↦ ?_) ?_ hlower hupper
-    · dsimp only [Pi.neg_apply]
-      have h := log_norm_sub_le_log_one_add_add z.1 z.2
-      linarith
-    · filter_upwards [hdiag] with z hz
-      rw [gasKernel_zero_apply_of_ne_zero (sub_ne_zero.mpr hz), ← EReal.coe_sub,
-        EReal.real_coe_toENNReal, ENNReal.toReal_ofReal']
-      rcases le_total (-Real.log ‖z.1 - z.2‖) a with h | h
-      · rw [max_eq_right (sub_nonpos.mpr h)]
-        simpa only [zero_add] using h
-      · rw [max_eq_left (sub_nonneg.mpr h)]
-        linarith
-  exact hlog.neg.congr (.of_forall fun z ↦ by simp)
-
-/-- For two probability measures with logarithmic moments and finite self-interactions, the
+/-- For two finite measures with logarithmic moments and finite self-interactions, the
 logarithmic mutual interaction is the Bochner integral of `-log ‖x - y‖`. -/
 theorem gasMutualInteraction_eq_integral_of_zero (μ ν : Measure E)
-    [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+    [IsFiniteMeasure μ] [IsFiniteMeasure ν]
     (hmμ : Integrable (fun x ↦ Real.log (1 + ‖x‖)) μ)
     (hmν : Integrable (fun x ↦ Real.log (1 + ‖x‖)) ν)
     (hμf : gasInteraction 0 μ < ⊤) (hνf : gasInteraction 0 ν < ⊤) :
     gasMutualInteraction 0 μ ν =
       ((∫ z : E × E, -Real.log ‖z.1 - z.2‖ ∂μ.prod ν : ℝ) : EReal) := by
-  let _ := nullSingletonClass_of_gasInteraction_zero_lt_top μ hμf
-  let _ := nullSingletonClass_of_gasInteraction_zero_lt_top ν hνf
-  have hμ := integrable_log_norm_sub_self μ hmμ hμf
-  have hν := integrable_log_norm_sub_self ν hmν hνf
-  have hcross := MeasureTheory.integrable_log_norm_sub_prod μ ν hμ hν
-  rw [gasMutualInteraction_def]
-  apply truncatedIntegral_eq_integral hcross.neg
-  filter_upwards [Measure.ae_fst_ne_snd_prod μ ν] with z hz
-  rw [gasKernel_zero_apply_of_ne_zero (sub_ne_zero.mpr hz)]
-  simp only [Pi.neg_apply]
+  have := nullSingletonClass_of_gasInteraction_lt_top le_rfl ν hνf
+  exact gasMutualInteraction_eq_integral_of_integrable_log μ ν
+    (integrable_log_norm_sub_prod_of_gasInteraction_lt_top μ ν hmμ hmν hμf hνf)
 
-/-- The self-interaction at exponent zero as a Bochner integral. -/
-theorem gasInteraction_eq_integral_of_zero (μ : Measure E) [IsProbabilityMeasure μ]
-    (hm : Integrable (fun x ↦ Real.log (1 + ‖x‖)) μ) (hμf : gasInteraction 0 μ < ⊤) :
-    gasInteraction 0 μ =
-      ((∫ z : E × E, -Real.log ‖z.1 - z.2‖ ∂μ.prod μ : ℝ) : EReal) := by
-  simpa only [gasMutualInteraction_self] using
-    gasMutualInteraction_eq_integral_of_zero μ μ hm hm hμf hμf
-
-/-- The difference interaction at exponent zero as the real combination of the three Bochner
-integrals. -/
+/-- For two finite measures with logarithmic moments and finite self-interactions, the difference
+interaction at exponent zero is the real combination of the three Bochner integrals of
+`-log ‖x - y‖`. -/
 theorem gasInteractionDiff_eq_integral_of_zero (μ ν : Measure E)
-    [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+    [IsFiniteMeasure μ] [IsFiniteMeasure ν]
     (hmμ : Integrable (fun x ↦ Real.log (1 + ‖x‖)) μ)
     (hmν : Integrable (fun x ↦ Real.log (1 + ‖x‖)) ν)
     (hμf : gasInteraction 0 μ < ⊤) (hνf : gasInteraction 0 ν < ⊤) :
@@ -555,30 +557,32 @@ theorem gasInteractionDiff_eq_integral_of_zero (μ ν : Measure E)
       (((∫ z : E × E, -Real.log ‖z.1 - z.2‖ ∂μ.prod μ) +
         (∫ z : E × E, -Real.log ‖z.1 - z.2‖ ∂ν.prod ν) -
         2 * ∫ z : E × E, -Real.log ‖z.1 - z.2‖ ∂μ.prod ν : ℝ) : EReal) := by
-  rw [gasInteractionDiff_def, ← gasMutualInteraction_self 0 μ,
-    ← gasMutualInteraction_self 0 ν, gasMutualInteraction_eq_integral_of_zero μ μ hmμ hmμ hμf hμf,
-    gasMutualInteraction_eq_integral_of_zero ν ν hmν hmν hνf hνf,
+  rw [gasInteractionDiff_def, gasInteraction_eq_integral_of_zero μ hmμ hμf,
+    gasInteraction_eq_integral_of_zero ν hmν hνf,
     gasMutualInteraction_eq_integral_of_zero μ ν hmμ hmν hμf hνf]
-  have hmul (x : ℝ) : (2 : EReal) * (x : EReal) = ((2 * x : ℝ) : EReal) := by norm_cast
-  rw [hmul, ← EReal.coe_add, ← EReal.coe_sub]
+  norm_cast
 
-/-- Conditional positive definiteness of the logarithmic gas kernel. -/
-theorem gasInteractionDiff_nonneg_of_zero (μ ν : Measure E)
-    [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+/-- **Conditional positive definiteness at `s = 0`.** The difference interaction of two finite
+measures of equal mass, with logarithmic moments and finite logarithmic self-interactions, is
+nonnegative. -/
+theorem gasInteractionDiff_nonneg_of_zero {μ ν : Measure E} [IsFiniteMeasure μ]
+    (hmass : μ univ = ν univ)
     (hmμ : Integrable (fun x ↦ Real.log (1 + ‖x‖)) μ)
     (hmν : Integrable (fun x ↦ Real.log (1 + ‖x‖)) ν)
     (hμf : gasInteraction 0 μ < ⊤) (hνf : gasInteraction 0 ν < ⊤) :
     0 ≤ gasInteractionDiff 0 μ ν := by
-  let _ := nullSingletonClass_of_gasInteraction_zero_lt_top μ hμf
-  let _ := nullSingletonClass_of_gasInteraction_zero_lt_top ν hνf
-  have hμlog := integrable_log_norm_sub_self μ hmμ hμf
-  have hνlog := integrable_log_norm_sub_self ν hmν hνf
+  have : IsFiniteMeasure ν := ⟨hmass ▸ measure_lt_top μ univ⟩
+  have := nullSingletonClass_of_gasInteraction_lt_top le_rfl μ hμf
+  have := nullSingletonClass_of_gasInteraction_lt_top le_rfl ν hνf
+  have h := integral_log_norm_sub_add_le hmass
+    (integrable_log_norm_sub_prod_self_of_gasInteraction_lt_top μ hmμ hμf)
+    (integrable_log_norm_sub_prod_self_of_gasInteraction_lt_top ν hmν hνf)
   rw [gasInteractionDiff_eq_integral_of_zero μ ν hmμ hmν hμf hνf]
-  have h := MeasureTheory.integral_log_norm_sub_add_le (μ := μ) (ν := ν) (by simp) hμlog hνlog
   exact EReal.coe_nonneg.mpr (by simp only [integral_neg]; linarith)
 
-/-- Conditional positive definiteness for `-2 < s < finrank ℝ E`. The positive case is the Riesz
-energy principle rescaled by `s⁻¹`; the logarithmic case is proved by Gaussian superposition. -/
+/-- **Conditional positive definiteness of the gas interaction.** For
+`-2 < s < finrank ℝ E`, two probability measures with gas moments of exponent `s` and finite
+self-interactions have nonnegative difference interaction. -/
 theorem gasInteractionDiff_nonneg {s : ℝ} (hs : IsRieszExponent (finrank ℝ E) s)
     {μ ν : Measure E} (hμ : HasGasMoment s μ) (hν : HasGasMoment s ν)
     (hμf : gasInteraction s μ < ⊤) (hνf : gasInteraction s ν < ⊤) :
@@ -587,10 +591,10 @@ theorem gasInteractionDiff_nonneg {s : ℝ} (hs : IsRieszExponent (finrank ℝ E
   have : IsProbabilityMeasure ν := hν.isProbabilityMeasure
   rcases lt_trichotomy s 0 with hs0 | rfl | hs0
   · exact hμ.gasInteractionDiff_nonneg_of_neg hν hs.neg_two_lt hs0
-  · exact gasInteractionDiff_nonneg_of_zero μ ν
+  · exact gasInteractionDiff_nonneg_of_zero (by simp)
       (hasGasMoment_zero_iff.mp hμ).2 (hasGasMoment_zero_iff.mp hν).2 hμf hνf
   · exact gasInteractionDiff_nonneg_of_pos hs0 hs.lt hμf hνf
 
-end LogarithmicExponent
+end LogarithmicExponentDiff
 
 end TauCeti
