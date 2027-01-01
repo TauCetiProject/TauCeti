@@ -70,7 +70,8 @@ private theorem eq_bot_of_isLieAbelian_of_le_derivedSeries
     (isNilpotent_toEnd_of_mem_center_of_mem_derivedSeries V (hcenter ha) (hA ha)) ?_
   rw [← lie_skew, (mem_maxTrivSubmodule K L L a).1 (hcenter ha) y, neg_zero]
 
-/-- **A trace form criterion for reductivity.** A Lie algebra is reductive if it has a
+/-- **A trace form criterion for reductivity.** A finite-dimensional Lie algebra over a
+field of characteristic zero is reductive if it has a
 finite-dimensional representation `V` such that the only element of the derived ideal orthogonal to
 the whole algebra for the trace form of `V` is zero. -/
 theorem hasCentralRadical_of_eq_zero_of_forall_traceForm_eq_zero
@@ -91,7 +92,8 @@ theorem hasCentralRadical_of_eq_zero_of_forall_traceForm_eq_zero
 
 end TraceForm
 
-/-- **The centralizer of a semisimple element of a reductive Lie algebra is reductive.** The
+/-- **The centralizer of a semisimple element of a reductive Lie algebra is reductive**, for a
+finite-dimensional Lie algebra over a field of characteristic zero. The
 centralizer of `h` is given as a subalgebra `S` with this membership condition. -/
 theorem hasCentralRadical_of_forall_mem_iff_lie_eq_zero [FiniteDimensional K L]
     [HasCentralRadical K L] {h : L} (hh : (ad K L h).IsSemisimple) (S : LieSubalgebra K L)

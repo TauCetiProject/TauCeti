@@ -181,12 +181,13 @@ theorem reductiveCartanRestriction_surjective :
       (centerDerivedEquiv K L).surjective
 
 /-- The restriction to the Cartan subalgebra `z(L) ⊕ H` vanishes on brackets with its elements. -/
-theorem reductiveCartanRestriction_ι_lie {c : L} (hc : derivedSeriesProj K L c ∈ H) (x : L) :
+theorem reductiveCartanRestriction_ι_lie_eq_zero {c : L} (hc : derivedSeriesProj K L c ∈ H)
+    (x : L) :
     reductiveCartanRestriction H (_root_.SymmetricAlgebra.ι K L ⁅c, x⁆) = 0 := by
   have h : centerDerivedEquiv K L ⁅c, x⁆ =
       (0, ⁅derivedSeriesProj K L c, derivedSeriesProj K L x⁆) := by
     rw [LieEquiv.map_lie, derivedSeriesProj_apply, derivedSeriesProj_apply]
-    exact Prod.ext (trivial_lie_zero _ _ _ _) rfl
+    rw [LieAlgebra.Prod.bracket_apply, trivial_lie_zero]
   have h0 : killingCartanProjection H ⁅derivedSeriesProj K L c, derivedSeriesProj K L x⁆ = 0 :=
     killingCartanProjection_eq_zero_iff_mem_span_lie.2 (Submodule.subset_span ⟨⟨_, hc⟩, _, rfl⟩)
   rw [reductiveCartanRestriction_ι, h, h0]
@@ -215,7 +216,7 @@ theorem reductiveCartanRestriction_ι_eq_zero_of_killingCartanProjection_eq_zero
       rw [LieSubalgebra.mem_comap, derivedSeriesProj_derivedSeries]
       exact c.property
     rw [LieIdeal.coe_bracket_of_module, LieSubmodule.coe_bracket, hpl ⟨_, hS hc⟩]
-    exact reductiveCartanRestriction_ι_lie H' (hH' hc) (p d)
+    exact reductiveCartanRestriction_ι_lie_eq_zero H' (hH' hc) (p d)
   | zero => simp
   | add x y _ _ hx hy => rw [LieSubmodule.coe_add, map_add, map_add, map_add, hx, hy, add_zero]
   | smul r x _ hx => rw [LieSubmodule.coe_smul, map_smul, map_smul, map_smul, hx, smul_zero]

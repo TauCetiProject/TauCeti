@@ -145,7 +145,7 @@ theorem parabolicProjection_one : parabolicProjection hAB q 1 = 1 := by
   simpa using parabolicProjection_algebraMap hAB q 1
 
 /-- A generator from `A` on the left is killed by the projection. -/
-theorem parabolicProjection_ι_mul {x : L} (hx : x ∈ A) (u : U L) :
+theorem parabolicProjection_ι_mul_of_mem {x : L} (hx : x ∈ A) (u : U L) :
     parabolicProjection hAB q (ιᵤ x * u) = 0 := by
   have key : parabolicProjection hAB q ∘ₗ LinearMap.mulLeft R (ιᵤ x) = 0 := by
     refine linearMap_ext_mul A B hAB fun a b ↦ ?_
@@ -194,7 +194,7 @@ theorem map_parabolicProjection_id (u : U L) :
 theorem parabolicProjection_ι (x : L) :
     parabolicProjection hAB q (ιᵤ x) = ιᵤ (parabolicSymbolMap hAB q x) := by
   obtain ⟨a, b, ha, hb, rfl⟩ := Submodule.codisjoint_iff_exists_add_eq.mp hAB.codisjoint x
-  have h := parabolicProjection_ι_mul hAB q ha 1
+  have h := parabolicProjection_ι_mul_of_mem hAB q ha 1
   have h' := parabolicProjection_map_incl hAB q (ιᵤ (⟨b, hb⟩ : B))
   rw [mul_one] at h
   rw [map_ι, map_ι, coe_incl, ← parabolicSymbolMap_coe hAB q] at h'
@@ -209,7 +209,8 @@ theorem parabolicProjection_ι_coe_mul {b : B} (hb : ∀ x ∈ A, ⁅(b : L), x�
       have hc : ιᵤ (b : L) * (ιᵤ x * u) = ιᵤ ⁅(b : L), x⁆ * u + ιᵤ x * (ιᵤ (b : L) * u) := by
         rw [LieHom.map_lie, Ring.lie_def, sub_mul, mul_assoc, mul_assoc, sub_add_cancel]
       rw [LinearMap.comp_apply, LinearMap.mulLeft_apply, hc, map_add,
-        parabolicProjection_ι_mul hAB q (hb x hx), parabolicProjection_ι_mul hAB q hx, add_zero]) u
+        parabolicProjection_ι_mul_of_mem hAB q (hb x hx),
+        parabolicProjection_ι_mul_of_mem hAB q hx, add_zero]) u
   rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.mulLeft_apply,
     LinearMap.mulLeft_apply, hι, ← map_mul, parabolicProjection_map_incl, map_mul, map_ι,
     map_parabolicProjection_id] at h
@@ -223,7 +224,7 @@ theorem parabolicProjection_mul_of_mem_center {z : U L} (hz : z ∈ Subalgebra.c
       parabolicProjection hAB q z * parabolicProjection hAB q u := by
   have h := apply_map_incl_parabolicProjection_id hAB
     (parabolicProjection hAB q ∘ₗ LinearMap.mulRight R z) (fun x hx u ↦ by
-      simpa [mul_assoc] using parabolicProjection_ι_mul hAB q hx (u * z)) u
+      simpa [mul_assoc] using parabolicProjection_ι_mul_of_mem hAB q hx (u * z)) u
   rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.mulRight_apply,
     LinearMap.mulRight_apply, Subalgebra.mem_center_iff.mp hz, parabolicProjection_mul_map_incl,
     map_parabolicProjection_id] at h
@@ -322,7 +323,7 @@ private theorem exists_parabolicProjection_mul_ι_eq (u : U L) (x : L) :
   have hu := parabolicProjection_mul_map_incl hAB q u (ιᵤ (⟨b, hb⟩ : B))
   rw [← hι, map_ι, ← hs] at hu
   rw [map_add, map_add, parabolicSymbolMap_of_mem hAB q ha, zero_add, mul_add, map_add, hu,
-    map_sub, parabolicProjection_ι_mul hAB q ha, sub_zero, add_comm]
+    map_sub, parabolicProjection_ι_mul_of_mem hAB q ha, sub_zero, add_comm]
 
 /-- **The projection preserves PBW degree.** -/
 theorem parabolicProjection_mem_pbwFiltration {n : ℕ} {u : U L} (hu : u ∈ pbwFiltration R L n) :

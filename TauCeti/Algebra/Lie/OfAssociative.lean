@@ -197,8 +197,8 @@ theorem eigenspace_ad_mul_le (a : A) (μ ν : R) :
   Submodule.mul_le.mpr fun _ hx _ hy ↦ mul_mem_eigenspace_ad_add hx hy
 
 /-- Let `A` be a torsion-free algebra over a domain of characteristic zero, and `s` an endomorphism
-of `A` whose values on a set of generators commute with `a`. If `x - s x` is a sum of eigenvectors of
-`ad a` with negative integer eigenvalues for every generator `x`, then `s` fixes every element
+of `A` whose values on a set of generators commute with `a`. If `x - s x` is a sum of eigenvectors
+of `ad a` with negative integer eigenvalues for every generator `x`, then `s` fixes every element
 commuting with `a`. -/
 theorem _root_.AlgHom.apply_eq_self_of_lie_eq_zero [IsDomain R] [CharZero R]
     [Module.IsTorsionFree R A] {a : A} (s : A →ₐ[R] A) {S : Set A} (hS : Algebra.adjoin R S = ⊤)

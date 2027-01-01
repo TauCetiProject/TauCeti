@@ -158,8 +158,8 @@ theorem traceForm_eq_zero_of_isNilpotent_of_lie_lie_eq_zero {K : Type*} [Field K
       rw [← LieHom.map_lie, ← LieHom.map_lie, hxy, map_zero]
   · simp [LinearMap.trace_eq_zero_of_not_finite hM]
 
-/-- A central element of the derived ideal acts nilpotently in every finite-dimensional
-representation: the traces of its powers vanish. -/
+/-- Over a field of characteristic zero, a central element of the derived ideal acts nilpotently in
+every finite-dimensional representation. -/
 theorem isNilpotent_toEnd_of_mem_center_of_mem_derivedSeries {K L : Type*} [Field K] [CharZero K]
     [LieRing L] [LieAlgebra K L] (V : Type*) [AddCommGroup V] [Module K V] [LieRingModule L V]
     [LieModule K L V] [FiniteDimensional K V] {z : L} (hz : z ∈ LieAlgebra.center K L)

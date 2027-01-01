@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.Graded.Sign
 public import TauCeti.Algebra.Lie.Reductive.Basic
 import TauCeti.Algebra.Lie.Reductive.Centralizer
+import TauCeti.Order.SupIndep
 
 /-!
 # The parabolic decomposition of a graded Lie algebra
@@ -59,29 +60,12 @@ abbrev gradedLevi : LieSubalgebra R L := signSubalgebra ℒ (AddMonoidHom.id ℤ
 
 /-- The **nilradical** `𝔤_{>0}` of the parabolic subalgebra `𝔤_{≥0}` of a `ℤ`-graded Lie algebra:
 the sum of the pieces of positive degree. -/
-abbrev gradedNilradical : LieSubalgebra R L := signSubalgebra ℒ (AddMonoidHom.id ℤ) 1
-
-variable {ℒ} in
-/-- The pieces of positive degree lie in the nilradical. -/
-theorem le_gradedNilradical {n : ℤ} (hn : 0 < n) : ℒ n ≤ (gradedNilradical ℒ).toSubmodule := by
-  simpa only [AddMonoidHom.id_apply, sign_pos hn] using
-    le_signSubalgebra ℒ (AddMonoidHom.id ℤ) n
-
-variable {ℒ} in
-/-- To prove a property closed under addition on the nilradical, it is enough to prove it on the
-pieces of positive degree. -/
-@[elab_as_elim]
-theorem gradedNilradical_induction {motive : ∀ x, x ∈ gradedNilradical ℒ → Prop}
-    (mem : ∀ n (hn : 0 < n) x (hx : x ∈ ℒ n), motive x (le_gradedNilradical hn hx))
-    (zero : motive 0 (zero_mem _))
-    (add : ∀ x y hx hy, motive x hx → motive y hy → motive (x + y) (add_mem hx hy)) {x : L}
-    (hx : x ∈ gradedNilradical ℒ) : motive x hx := by
-  have hmem {y : L} : y ∈ gradedNilradical ℒ ↔
-      y ∈ ⨆ n : {n : ℤ // SignType.sign (AddMonoidHom.id ℤ n) = 1}, ℒ n := by
-    rw [← signSubalgebra_toSubmodule, LieSubalgebra.mem_toSubmodule]
-  exact Submodule.iSup_induction' _ (motive := fun y hy ↦ motive y (hmem.2 hy))
-    (fun n y hy ↦ mem n (sign_eq_one_iff.1 n.property) y hy) zero
-    (fun y z hy hz ↦ add y z (hmem.2 hy) (hmem.2 hz)) (hmem.1 hx)
+def gradedNilradical : LieSubalgebra R L :=
+  supportedLieSubalgebra ℒ
+    { carrier := {n | 0 < n}
+      add_mem' := fun ha hb ↦ by
+        rw [Set.mem_ofPred_eq] at ha hb ⊢
+        omega }
 
 /-- The **opposite parabolic subalgebra** `𝔤_{≤0}` of a `ℤ`-graded Lie algebra: the sum of the
 pieces of degree at most zero. -/
@@ -91,6 +75,13 @@ def gradedOppositeParabolic : LieSubalgebra R L :=
       add_mem' := fun ha hb ↦ by
         rw [Set.mem_ofPred_eq] at ha hb ⊢
         omega }
+
+/-- The underlying module of the nilradical is the sum of the pieces of positive degree. -/
+@[simp]
+theorem gradedNilradical_toSubmodule :
+    (gradedNilradical ℒ).toSubmodule = ⨆ n : {n : ℤ // 0 < n}, ℒ n := by
+  simp only [gradedNilradical, supportedLieSubalgebra_toSubmodule, iSup_subtype,
+    AddSubsemigroup.mem_mk, Set.mem_ofPred_eq]
 
 /-- The underlying module of the opposite parabolic subalgebra is the sum of the pieces of degree at
 most zero. -/
@@ -102,11 +93,24 @@ theorem gradedOppositeParabolic_toSubmodule :
 
 variable {ℒ}
 
+/-- The pieces of positive degree lie in the nilradical. -/
+theorem le_gradedNilradical {n : ℤ} (hn : 0 < n) : ℒ n ≤ (gradedNilradical ℒ).toSubmodule :=
+  le_supportedLieSubalgebra ℒ hn
+
 /-- The pieces of degree at most zero lie in the opposite parabolic subalgebra. -/
 theorem le_gradedOppositeParabolic {n : ℤ} (hn : n ≤ 0) :
-    ℒ n ≤ (gradedOppositeParabolic ℒ).toSubmodule := by
-  rw [gradedOppositeParabolic_toSubmodule]
-  exact le_iSup (fun n : {n : ℤ // n ≤ 0} ↦ ℒ n) ⟨n, hn⟩
+    ℒ n ≤ (gradedOppositeParabolic ℒ).toSubmodule :=
+  le_supportedLieSubalgebra ℒ hn
+
+/-- To prove a property closed under addition on the nilradical, it is enough to prove it on the
+pieces of positive degree. -/
+@[elab_as_elim]
+theorem gradedNilradical_induction {motive : ∀ x, x ∈ gradedNilradical ℒ → Prop}
+    (mem : ∀ n (hn : 0 < n) x (hx : x ∈ ℒ n), motive x (le_gradedNilradical hn hx))
+    (zero : motive 0 (zero_mem _))
+    (add : ∀ x y hx hy, motive x hx → motive y hy → motive (x + y) (add_mem hx hy)) {x : L}
+    (hx : x ∈ gradedNilradical ℒ) : motive x hx :=
+  supportedLieSubalgebra_induction (motive := motive) mem zero add hx
 
 /-- To prove a property closed under addition on the opposite parabolic subalgebra, it is enough to
 prove it on the pieces of nonpositive degree. -/
@@ -116,12 +120,8 @@ theorem gradedOppositeParabolic_induction
     (mem : ∀ n (hn : n ≤ 0) x (hx : x ∈ ℒ n), motive x (le_gradedOppositeParabolic hn hx))
     (zero : motive 0 (zero_mem _))
     (add : ∀ x y hx hy, motive x hx → motive y hy → motive (x + y) (add_mem hx hy)) {x : L}
-    (hx : x ∈ gradedOppositeParabolic ℒ) : motive x hx := by
-  have hmem {y : L} : y ∈ gradedOppositeParabolic ℒ ↔ y ∈ ⨆ n : {n : ℤ // n ≤ 0}, ℒ n := by
-    rw [← gradedOppositeParabolic_toSubmodule, LieSubalgebra.mem_toSubmodule]
-  exact Submodule.iSup_induction' _ (motive := fun y hy ↦ motive y (hmem.2 hy))
-    (fun n y hy ↦ mem n n.property y hy) zero
-    (fun y z hy hz ↦ add y z (hmem.2 hy) (hmem.2 hz)) (hmem.1 hx)
+    (hx : x ∈ gradedOppositeParabolic ℒ) : motive x hx :=
+  supportedLieSubalgebra_induction (motive := motive) mem zero add hx
 
 /-- The Levi factor is the piece of degree zero. -/
 @[simp]
@@ -158,7 +158,8 @@ variable (ℒ : ℤ → Submodule R L) [GradedLieAlgebra ℒ]
 /-- An element lies in the nilradical exactly when its components of degree at most zero vanish. -/
 theorem mem_gradedNilradical_iff {x : L} :
     x ∈ gradedNilradical ℒ ↔ ∀ n ≤ 0, (DirectSum.decompose ℒ x n : L) = 0 := by
-  simp only [mem_signSubalgebra_iff, AddMonoidHom.id_apply, ne_eq, sign_eq_one_iff, not_lt]
+  simp only [gradedNilradical, mem_supportedLieSubalgebra_iff, AddSubsemigroup.mem_mk,
+    Set.mem_ofPred_eq, not_lt]
 
 /-- An element lies in the opposite parabolic subalgebra exactly when its components of positive
 degree vanish. -/
@@ -171,18 +172,10 @@ theorem mem_gradedOppositeParabolic_iff {x : L} :
 subalgebra `𝔤_{≤0}`. -/
 theorem isCompl_gradedNilradical_gradedOppositeParabolic :
     IsCompl (gradedNilradical ℒ).toSubmodule (gradedOppositeParabolic ℒ).toSubmodule := by
-  refine ⟨Submodule.disjoint_def.2 fun x hA hB ↦ ?_, codisjoint_iff.2 ?_⟩
-  · rw [LieSubalgebra.mem_toSubmodule] at hA hB
-    refine (DirectSum.decompose ℒ).injective (DFinsupp.ext fun n ↦ Subtype.ext ?_)
-    rw [DirectSum.decompose_zero]
-    rcases lt_or_ge 0 n with hn | hn
-    · exact (mem_gradedOppositeParabolic_iff ℒ).1 hB n hn
-    · exact (mem_gradedNilradical_iff ℒ).1 hA n hn
-  · rw [eq_top_iff, ← (DirectSum.Decomposition.isInternal ℒ).submodule_iSup_eq_top]
-    refine iSup_le fun n ↦ ?_
-    rcases lt_or_ge 0 n with hn | hn
-    · exact (le_gradedNilradical hn).trans le_sup_left
-    · exact (le_gradedOppositeParabolic hn).trans le_sup_right
+  have hint := DirectSum.Decomposition.isInternal ℒ
+  simpa only [gradedNilradical_toSubmodule, gradedOppositeParabolic_toSubmodule, iSup_subtype,
+    Set.mem_compl_iff, Set.mem_ofPred_eq, not_lt] using
+    hint.submodule_iSupIndep.isCompl_biSup_biSup_compl hint.submodule_iSup_eq_top {n | 0 < n}
 
 /-- On the opposite parabolic subalgebra, taking the component of degree zero commutes with the
 bracket. -/
@@ -245,31 +238,18 @@ section TorsionFree
 
 variable [IsDomain R] [CharZero R] [Module.IsTorsionFree R L]
 
-/-- The pieces of the grading are the eigenspaces of the grading element. -/
+/-- Over a domain of characteristic zero, if `L` is torsion-free, the pieces of the grading are the
+eigenspaces of the grading element. -/
 theorem lie_eq_smul_iff_mem {n : ℤ} {x : L} : ⁅h, x⁆ = (n : R) • x ↔ x ∈ ℒ n := by
-  refine ⟨fun hx ↦ ?_, hh n x⟩
-  have hcomp (m : ℤ) (y : L) : (DirectSum.decompose ℒ ⁅h, y⁆ m : L) =
-      (m : R) • (DirectSum.decompose ℒ y m : L) := by
-    induction y using DirectSum.Decomposition.inductionOn ℒ with
-    | zero => simp
-    | @homogeneous i y =>
-      rw [hh i y y.property, DirectSum.decompose_smul, DirectSum.smul_apply, Submodule.coe_smul]
-      rcases eq_or_ne i m with rfl | him
-      · rfl
-      · rw [DirectSum.decompose_of_mem_ne ℒ y.property him, smul_zero, smul_zero]
-    | add y z hy hz => simp [hy, hz]
-  classical
-  rw [← DirectSum.sum_support_decompose ℒ x]
-  refine sum_mem fun m _ ↦ ?_
-  have hm := hcomp m x
-  rw [hx, DirectSum.decompose_smul, DirectSum.smul_apply, Submodule.coe_smul, ← sub_eq_zero,
-    ← sub_smul, smul_eq_zero, sub_eq_zero, Int.cast_inj] at hm
-  rcases hm with rfl | hm
-  · exact SetLike.coe_mem _
-  · rw [hm]
-    exact zero_mem _
+  have hind : iSupIndep fun n : ℤ ↦ (ad R L h).eigenspace (n : R) :=
+    (ad R L h).eigenspaces_iSupIndep.comp Int.cast_injective
+  have heq := (hind.le_iff_eq_of_iSup_eq_top
+    (DirectSum.Decomposition.isInternal ℒ).submodule_iSup_eq_top).1 fun n x hx ↦
+      Module.End.mem_eigenspace_iff.2 (hh n x hx)
+  rw [congrFun heq n, Module.End.mem_eigenspace_iff, ad_apply]
 
-/-- The Levi factor is the centralizer of the grading element. -/
+/-- Over a domain of characteristic zero, if `L` is torsion-free, the Levi factor is the
+centralizer of the grading element. -/
 theorem mem_gradedLevi_iff_lie_eq_zero {x : L} : x ∈ gradedLevi ℒ ↔ ⁅h, x⁆ = 0 := by
   rw [mem_gradedLevi, ← lie_eq_smul_iff_mem hh, Int.cast_zero, zero_smul]
 
@@ -291,8 +271,9 @@ theorem isSemisimple_ad_of_forall_lie_eq_smul : (ad K L h).IsSemisimple := by
   exact iSup_le fun n ↦ le_iSup_of_le (n : K) fun x hx ↦
     Module.End.mem_eigenspace_iff.2 (hh n x hx)
 
-/-- If a graded Lie algebra with a grading element is reductive, then so is the Levi factor of its
-parabolic subalgebra of nonnegative degrees. -/
+/-- Over a field of characteristic zero, if a finite-dimensional graded Lie algebra with a grading
+element is reductive, then so is the Levi factor of its parabolic subalgebra of nonnegative
+degrees. -/
 theorem hasCentralRadical_gradedLevi [CharZero K] [FiniteDimensional K L] [HasCentralRadical K L] :
     HasCentralRadical K (gradedLevi ℒ) :=
   hasCentralRadical_of_forall_mem_iff_lie_eq_zero (isSemisimple_ad_of_forall_lie_eq_smul hh) _

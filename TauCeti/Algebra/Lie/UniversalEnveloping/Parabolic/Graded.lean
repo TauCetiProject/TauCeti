@@ -34,9 +34,10 @@ constant terms of automorphic forms.
 
 ## Main results
 
-* `TauCeti.gradedParabolicProjection_map_incl`, `TauCeti.gradedParabolicProjection_ι_mul` and
-  `TauCeti.gradedParabolicProjection_mul_ι`: the projection is the identity on `U(𝔪)` and vanishes
-  on `𝔫 U(𝔤)` and on `U(𝔤) 𝔫⁻`.
+* `TauCeti.gradedParabolicProjection_map_incl`,
+  `TauCeti.gradedParabolicProjection_ι_mul_of_mem_gradedNilradical` and
+  `TauCeti.gradedParabolicProjection_mul_ι_of_mem_of_neg`: the projection is the identity on `U(𝔪)`
+  and vanishes on `𝔫 U(𝔤)` and on `U(𝔤) 𝔫⁻`.
 * `TauCeti.apply_map_incl_gradedCenterHom`: `z` is congruent to its image modulo `𝔫 U(𝔤)`.
 * `TauCeti.map_centralAction_eq_gradedCenterHom`: the action of the centre on `𝔫`-coinvariants.
 
@@ -117,12 +118,14 @@ theorem gradedParabolicProjection_map_incl (u : U (gradedLevi ℒ)) :
     parabolicProjection_map_incl, ← AlgHom.comp_apply, ← map_comp, hq, map_id, AlgHom.id_apply]
 
 /-- The Harish-Chandra projection vanishes on `𝔫 U(𝔤)`. -/
-theorem gradedParabolicProjection_ι_mul {x : L} (hx : x ∈ gradedNilradical ℒ) (u : U L) :
+theorem gradedParabolicProjection_ι_mul_of_mem_gradedNilradical {x : L}
+    (hx : x ∈ gradedNilradical ℒ) (u : U L) :
     gradedParabolicProjection ℒ (ιᵤ x * u) = 0 :=
-  parabolicProjection_ι_mul _ _ hx u
+  parabolicProjection_ι_mul_of_mem _ _ hx u
 
 /-- The Harish-Chandra projection vanishes on `U(𝔤) 𝔫⁻`. -/
-theorem gradedParabolicProjection_mul_ι {n : ℤ} (hn : n < 0) {x : L} (hx : x ∈ ℒ n) (u : U L) :
+theorem gradedParabolicProjection_mul_ι_of_mem_of_neg {n : ℤ} {x : L} (hx : x ∈ ℒ n)
+    (hn : n < 0) (u : U L) :
     gradedParabolicProjection ℒ (u * ιᵤ x) = 0 := by
   have hx0 : gradedLeviProj ℒ ⟨x, le_gradedOppositeParabolic hn.le hx⟩ = 0 :=
     Subtype.ext (by simp [DirectSum.decompose_of_mem_ne ℒ hx hn.ne])

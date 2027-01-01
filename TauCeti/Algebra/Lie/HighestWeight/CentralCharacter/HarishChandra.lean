@@ -189,7 +189,7 @@ theorem cartanProjection_one : cartanProjection b (1 : U L) = 1 := by
 theorem cartanProjection_ι_mul_of_mem_negativeNilradical {x : L}
     (hx : x ∈ negativeNilradical H b) (u : U L) :
     cartanProjection b (_root_.UniversalEnvelopingAlgebra.ι K x * u) = 0 :=
-  UniversalEnvelopingAlgebra.parabolicProjection_ι_mul _ _ hx u
+  UniversalEnvelopingAlgebra.parabolicProjection_ι_mul_of_mem _ _ hx u
 
 /-- The `simp`-normal form of `cartanProjection_ι_mul_of_mem_negativeNilradical`, stated for the
 canonical generators as `simp` writes them. -/
