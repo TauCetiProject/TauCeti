@@ -77,7 +77,7 @@ theorem tendsto_natCast_mul_pgfDefect_div {ν : Measure ℕ} [IsProbabilityMeasu
       simp only [X]
       have : (0 : ℝ) ≤ (ω 0 : ℝ) := Nat.cast_nonneg _
       linarith
-  -- Stage 2: truncated Laplace integral and its monotonicity in the scale variable.
+  -- Stage 2: the exponential-remainder integral `T n z` and its monotonicity in the scale variable.
   let T : ℕ → ℝ → ℝ := fun n z => (n : ℝ) * ∫ ω, Real.expNegRemainder z (X 0 ω / B n) ∂P
   have hphi : ∀ z : ℝ, 0 < z → Tendsto (fun n : ℕ => T n z) atTop (𝓝 (z ^ α)) := by
     intro z hz
@@ -103,7 +103,7 @@ theorem tendsto_natCast_mul_pgfDefect_div {ν : Measure ℕ} [IsProbabilityMeasu
       (F := fun z n => T n z) (I := Set.Ioi (0 : ℝ)) (Ioi_mem_nhds hy) hTmono
       (Real.continuousAt_rpow_const y α (Or.inl hy.ne'))
       ((eventually_gt_nhds hy).mono fun z hz => hphi z hz) hzlim tendsto_id
-  -- Stage 4: identify the defect with the truncated Laplace integral and pass to the limit.
+  -- Stage 4: identify the defect with the exponential-remainder integral `T n z` and conclude.
   have hDeq : ∀ᶠ n : ℕ in atTop, (n : ℝ) * ν.pgfDefect (y / B n) = (1 - y / B n) * T n (z n) := by
     filter_upwards [hu_event, hB] with n hn hBpos
     have h := pgfDefect_eq_mul_integral_infinitePi hcrit hBpos.ne' (div_pos hy hBpos) hn.2

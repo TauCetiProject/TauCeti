@@ -109,8 +109,8 @@ theorem self_le_pgf_of_offspringMean_le_one {ν : Measure ℕ} [IsProbabilityMea
   have hprod : 0 ≤ (1 - s) * (1 - ∫ k : ℕ, (k : ℝ) ∂ν) :=
     mul_nonneg (by linarith [hs.2]) (by linarith [hint])
   linarith [hprod, htan']
-/-- For a subcritical or critical offspring law with nonzero mean, the reciprocal defect is
-nonnegative on `(-1, 1]`. -/
+/-- For a subcritical or critical offspring law with nonzero mean, the reciprocal difference
+`(1 - f s)⁻¹ - (1 - s)⁻¹` is nonnegative on `(-1, 1]`. -/
 theorem inv_one_sub_pgf_sub_inv_one_sub_nonneg {ν : Measure ℕ}
     [IsProbabilityMeasure ν] (hm0 : ν.offspringMean ≠ 0) (hmean : ν.offspringMean ≤ 1)
     {s : ℝ} (hs : s ∈ Ioc (-1 : ℝ) 1) :

@@ -10,7 +10,8 @@ public import TauCeti.Analysis.SpecialFunctions.Exp.ExpNegRemainder
 # Behaviour of the Laplace exponent at zero
 For a Lévy triplet `T = (b, σ², ν)` with `ν` carried by `[0, ∞)` and integrable `x` over `(1, ∞)`,
 `ψ_T(y) / y → -(b + ∫_{(1, ∞)} x ν(dx))` as `y → 0⁺`; the exponential-remainder integral is
-expressed through `ψ_T`. -/
+expressed through `ψ_T`. The slope at zero identifies the drift of a centred law from its Laplace
+exponent. -/
 public section
 noncomputable section
 open MeasureTheory Filter Set Topology
@@ -39,16 +40,14 @@ private theorem abs_levyLaplaceIntegrand_div_le_of_nonneg {r y : ℝ} (hr : 0 �
     have htr : Real.truncate 1 r = 0 := by
       rw [Real.truncate_of_lt_abs]; rw [abs_of_nonneg hr]; exact hrgt
     rw [levyLaplaceIntegrand_def, htr, mul_zero, add_zero, abs_div, abs_of_pos hy0]
-    have hneg : (-y) * r ≤ 0 := by
-      have hmul : 0 ≤ y * r := mul_nonneg hy0.le hr; rw [neg_mul]; linarith
-    have hpos : 0 ≤ 1 - Real.exp ((-y) * r) := by have := Real.exp_le_one_iff.2 hneg; linarith
-    have heq : Real.exp ((-y) * r) - 1 = -(1 - Real.exp ((-y) * r)) := by ring
-    rw [heq, abs_neg, abs_of_nonneg hpos]
-    have hineq : 1 - Real.exp ((-y) * r) ≤ y * r := by
-      have h := Real.one_sub_le_exp_neg (y * r)
-      have harg : -(y * r) = (-y) * r := by ring
-      rw [harg] at h; linarith
-    have hdiv : (1 - Real.exp ((-y) * r)) / y ≤ r := by rw [div_le_iff₀ hy0]; nlinarith [hineq]
+    have h0 : 0 ≤ Real.expNegRemainder y r := Real.expNegRemainder_nonneg y r
+    have h1 : Real.expNegRemainder y r ≤ y * r :=
+      Real.expNegRemainder_le_mul (mul_nonneg hy0.le hr)
+    rw [Real.expNegRemainder_def] at h0 h1
+    have hdiv : |Real.exp ((-y) * r) - 1| / y ≤ r := by
+      refine div_le_iff₀ hy0 |>.2 ?_
+      rw [abs_le]
+      exact ⟨by linarith, by linarith [mul_nonneg hy0.le hr]⟩
     simp only [Set.indicator_of_notMem (show r ∉ Iic (1 : ℝ) from hr1),
       Set.indicator_of_mem (show r ∈ Ioi (1 : ℝ) from mem_Ioi.mpr hrgt), zero_add]
     exact hdiv

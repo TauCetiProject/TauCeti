@@ -50,8 +50,8 @@ theorem pgfDefect_pos (ν : Measure ℕ) [IsProbabilityMeasure ν] (hmean : ν.o
   · have hfix := Measure.eq_extinctionProb_of_pgf_eq_self (ν := ν) h1 hs0 hs1 heq.symm
     have hext : ν.extinctionProb = 1 := Measure.extinctionProb_eq_one_iff.2 ⟨hmean, h1⟩
     rw [hext] at hfix; linarith
-/-- For an offspring law with mean at most one, the reciprocal defect is interval
-integrable on `[a, b] ⊆ (0, 1]`. -/
+/-- For an offspring law with mean at most one, the reciprocal `(D u)⁻¹` of the defect is
+interval integrable on `[a, b] ⊆ (0, 1]`. -/
 theorem intervalIntegrable_inv_pgfDefect {ν : Measure ℕ} [IsProbabilityMeasure ν] (hmean :
   ν.offspringMean ≤ 1) {a b : ℝ} (ha : 0 < a) (hb : b ≤ 1) (hab : a ≤ b) :
   IntervalIntegrable (fun u : ℝ => (ν.pgfDefect u)⁻¹) volume a b := by
@@ -150,7 +150,7 @@ theorem eventually_pgfDefect_neg_of_one_lt_offspringMean {ν : Measure ℕ} [IsP
   (hm : 1 < ν.offspringMean) : ∀ᶠ u : ℝ in 𝓝[>] (0 : ℝ), ν.pgfDefect u < 0 := by
   obtain ⟨t, _, ht1, hft⟩ := exists_pgf_lt_self_of_one_lt_offspringMean (ν := ν) hm
   have hDt : ν.pgfDefect (1 - t) < 0 := by
-    rw [MeasureTheory.Measure.pgfDefect_def, sub_sub_cancel]; linarith
+    rw [MeasureTheory.Measure.pgfDefect_one_sub]; linarith
   have hpos : 0 < 1 - t := sub_pos.mpr ht1
   have hmem : 1 - t ∈ Ioc (0 : ℝ) 1 := ⟨hpos, by linarith⟩
   filter_upwards [self_mem_nhdsWithin,

@@ -10,7 +10,8 @@ public import TauCeti.Probability.GeneratingFunction
 For a measure `ν` on `ℕ` with generating function `f = pgf id ν`, the defect is
 `D u = f (1 - u) - (1 - u)`. This module gives its defining equation, endpoints, continuity and
 convexity on `[0, 1]` for a finite measure, the monotonicity of `D u / u` on `(0, 1]` for a
-probability law, and the recurrence of the iterates of `f` at `0`. -/
+probability law, and the recurrence of the iterates of `f` at `0`. The defect `D` is the
+one-step decrement of the survival probabilities `1 - f^[j] 0`. -/
 public section
 noncomputable section
 open MeasureTheory ProbabilityTheory Filter Set Topology
@@ -21,6 +22,10 @@ namespace MeasureTheory.Measure
 def pgfDefect (ν : Measure ℕ) (u : ℝ) : ℝ := pgf id ν (1 - u) - (1 - u)
 /-- The defining equation of the generating-function defect. -/
 theorem pgfDefect_def (ν : Measure ℕ) (u : ℝ) : pgfDefect ν u = pgf id ν (1 - u) - (1 - u) := (rfl)
+/-- The defect at the reflected argument `1 - s` is `f s - s`. -/
+@[simp]
+theorem pgfDefect_one_sub (ν : Measure ℕ) (s : ℝ) : pgfDefect ν (1 - s) = pgf id ν s - s := by
+  simp [pgfDefect_def]
 /-- The defect of a probability offspring law vanishes at `u = 0`. -/
 @[simp]
 theorem pgfDefect_zero (ν : Measure ℕ) [IsProbabilityMeasure ν] : pgfDefect ν 0 = 0 := by
@@ -80,6 +85,6 @@ namespace TauCeti.Probability
 /-- The recurrence satisfied by the iterates of an offspring generating function at `0`. -/
 theorem one_sub_iterate_pgf_zero_succ (ν : Measure ℕ) (j : ℕ) : 1 - (pgf id ν)^[j + 1] 0 =
       (1 - (pgf id ν)^[j] 0) - ν.pgfDefect (1 - (pgf id ν)^[j] 0) := by
-  rw [Function.iterate_succ_apply', MeasureTheory.Measure.pgfDefect_def]; simp only [sub_sub_cancel]
+  rw [Function.iterate_succ_apply', MeasureTheory.Measure.pgfDefect_one_sub]
   ring
 end TauCeti.Probability

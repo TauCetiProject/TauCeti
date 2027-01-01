@@ -10,7 +10,8 @@ public import Mathlib.Analysis.SpecialFunctions.Exp
 For real `y, r`, `Real.expNegRemainder y r = exp (-y r) - 1 + y r`. We record its defining
 equation, nonnegativity, one-sided linear bound, quadratic bound on `|y r| ≤ 1`, symmetry, scaling
 identity `Real.expNegRemainder (B * y) (r / B) = Real.expNegRemainder y r` for `B ≠ 0`, joint
-continuity and monotonicity in `y` on `[0, ∞)`. -/
+continuity and monotonicity in `y` on `[0, ∞)`. It is the integrand of the Laplace exponent of a
+centred spectrally positive law. -/
 public section
 noncomputable section
 open Set

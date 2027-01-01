@@ -11,7 +11,8 @@ public import TauCeti.Probability.InfinitelyDivisible.ScaledRoot
 If `(S n - b n) / a n` converges in distribution to a law `ν` with Lévy–Khintchine triplet `T`,
 then `n` times the expectation of a bounded continuous `f` vanishing near `0` at
 `(X 0 - b n / n) / a n` tends to `∫ f dT.levyMeasure`. The uncentered case states the same for
-`X 0 / B n` when `S n / B n` converges to `ν`. -/
+`X 0 / B n` when `S n / B n` converges to `ν`. These limits pass from convergence of sums to
+one-summand expectations. -/
 public section
 noncomputable section
 open MeasureTheory Filter Set TauCeti Real
