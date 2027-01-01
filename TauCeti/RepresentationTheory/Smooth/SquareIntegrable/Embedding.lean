@@ -216,8 +216,8 @@ theorem isAbsolutelySquareIntegrableMod_of_compactSpace [IsAdmissible ρ] {ω : 
 
 /-- **Irreducible representations of compact groups.** Over an algebraically closed field, every
 irreducible smooth representation of a compact group is absolutely square-integrable modulo every
-central subgroup, for a measure that is finite on compact sets. This applies to the
-group of points of an anisotropic reductive group over a nonarchimedean local field. -/
+central subgroup, for a measure that is finite on compact sets. This applies to the group of points
+of an anisotropic reductive group over a nonarchimedean local field. -/
 theorem IsIrreducible.isAbsolutelySquareIntegrableMod_of_compactSpace [IsAlgClosed E] [IsSmooth ρ]
     (hρ : ρ.IsIrreducible) (hZ : Z ≤ Subgroup.center G) :
     IsAbsolutelySquareIntegrableMod ρ Z μ := by

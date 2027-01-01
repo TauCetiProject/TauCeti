@@ -74,8 +74,8 @@ variable {A : Type*} (B : Type*) {G V : Type*} [CommRing A] [CommRing B] [Algebr
 /-- **Smooth linear forms after a change of coefficients.** Let `ρ` be a smooth representation of
 `G` on `V`. Suppose that the compact open subgroups `K` of `G` of pro-order invertible in `A` form a
 neighbourhood basis of `1`, and that the invariants `V^K` are finitely generated and projective for
-these `K`. Then every smooth linear form
-on `B ⊗_A V` is a `B`-linear combination of base changes of smooth linear forms on `V`. -/
+these `K`. Then every smooth linear form on `B ⊗_A V` is a `B`-linear combination of base changes of
+smooth linear forms on `V`. -/
 theorem smoothVectors_dual_baseChange_eq_span [IsSmooth ρ] [ρ.HasFiniteProjectiveInvariants]
     (hG : TauCeti.HasCofinalUnitProOrder A G) :
     (ρ.baseChange B).dual.smoothVectors.toSubmodule =

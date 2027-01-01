@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LocalField.Unramified.Character
-public import TauCeti.RepresentationTheory.Smooth.SquareIntegrable.BaseChange
+public import TauCeti.RepresentationTheory.Smooth.SquareIntegrable.Embedding
 import TauCeti.NumberTheory.WeilNumber.Embedding
 
 /-!

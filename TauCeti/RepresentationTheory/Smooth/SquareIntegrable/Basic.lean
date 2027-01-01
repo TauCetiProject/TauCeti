@@ -371,8 +371,8 @@ end Compact
 
 /-- **Representations which are compact modulo the centre are square-integrable**, if they are
 admissible and have an `ι`-unitary central character, for a measure that is finite on compact sets.
-This applies to the cuspidal representations
-of a reductive group over a nonarchimedean local field. -/
+This applies to the cuspidal representations of a reductive group over a nonarchimedean local
+field. -/
 theorem HasCompactMatrixCoefficientsModCenter.isIotaSquareIntegrableMod
     [HasCompactMatrixCoefficientsModCenter ρ] [IsAdmissible ρ]
     [OpensMeasurableSpace (G ⧸ Subgroup.center G)] {μ : Measure (G ⧸ Subgroup.center G)}
