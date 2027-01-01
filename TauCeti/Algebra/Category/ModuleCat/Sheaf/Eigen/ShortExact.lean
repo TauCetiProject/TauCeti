@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Eigen.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Exactness
 
+import TauCeti.CategoryTheory.Limits.Shapes.IsTerminal
 import TauCeti.CategoryTheory.Sites.LocallyBijective
 
 /-!
@@ -69,15 +70,6 @@ section
 
 variable (ι : A ⟶ B) (φ : B ⟶ B) (hφ : ι ≫ φ = ι) {T : C} (hT : IsTerminal T)
 
-omit [J.HasSheafCompose (forget₂ CommRingCat RingCat.{u})] in
-/-- The pullback to `V` of a global section of `A`, restricted from `U` to `V`. -/
-private theorem map_hom_app_map_from (a : A.obj.obj (op T)) {U V : Cᵒᵖ} (f : U ⟶ V) :
-    B.obj.map f (ι.hom.app U (A.obj.map (hT.from U.unop).op a)) =
-      ι.hom.app V (A.obj.map (hT.from V.unop).op a) := by
-  rw [← NatTrans.naturality_apply, ← ConcreteCategory.comp_apply (A.obj.map _) (A.obj.map _),
-    ← Functor.map_comp,
-    show (hT.from U.unop).op ≫ f = (hT.from V.unop).op from Quiver.Hom.unop_inj (hT.hom_ext _ _)]
-
 /-- The endomorphism `a φ` of `B`, for a global section `a` of `A`: it is `A`-linear because `φ`
 fixes the image of `A`. For a unit `c` of the global sections, the eigensheaf of `φ` for `c` is the
 sheaf of fixed sections of `c⁻¹ φ`. -/
@@ -89,7 +81,9 @@ def scaledEnd (a : A.obj.obj (op T)) : restrictedUnit ι ⟶ restrictedUnit ι w
         ext (s : B.obj.obj U)
         have h : ι.hom.app V (A.obj.map (hT.from V.unop).op a) * φ.hom.app V (B.obj.map f s) =
             B.obj.map f (ι.hom.app U (A.obj.map (hT.from U.unop).op a) * φ.hom.app U s) := by
-          rw [map_mul, map_hom_app_map_from, NatTrans.naturality_apply φ.hom]
+          have ha := hT.map_op_map_from_op_apply A.obj f.unop a
+          rw [Quiver.Hom.op_unop] at ha
+          rw [map_mul, ← NatTrans.naturality_apply ι.hom, ha, NatTrans.naturality_apply φ.hom]
         -- the map is evaluated on sections by definition
         exact h }
     fun U r (s : B.obj.obj U) ↦ by
@@ -130,6 +124,8 @@ theorem scaledEnd_sub_id_val_app_eq_zero_iff (c : (A.obj.obj (op T))ˣ) {U : C�
       IsEigensection ι φ hT (c : A.obj.obj (op T)) s := by
   rw [← scaledEnd_inv_val_app_eq_self_iff ι φ hφ hT c s, scaledEnd_sub_id_val_app,
     scaledEnd_val_app]
+  -- the subtraction and the zero of the sections of `restrictedUnit ι` are those of `B`, by
+  -- definition
   exact sub_eq_zero
 
 /-- The endomorphism `c⁻¹ φ - 1` vanishes on the eigensheaf for `c`. -/

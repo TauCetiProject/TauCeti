@@ -30,7 +30,8 @@ in degrees `0` and `1`, the complex `Module.End.subOneComplex` of the endomorphi
 `H⁰(X, V) = ker (ψ - 1)`, `H¹(X, V) = coker (ψ - 1)` and the cohomology in degrees `≥ 2` vanishes.
 
 The identification in degree `0` needs no hypothesis on `F` and holds for every `ψ`, also if `ψ - 1`
-is not an epimorphism. The one in degree `n` only needs the vanishing of `Hʲ(X, F)` for `1 ≤ j ≤ n`.
+is not an epimorphism. The one in degree `n` only needs the vanishing of `Hʲ(X, F)` for those of the
+degrees `j = n - 1` and `j = n` that are positive.
 If `H¹(X, F)` does not vanish, the cokernel of `ψ - 1` still embeds in `H¹(X, V)`, by
 `CategoryTheory.ShortComplex.ShortExact.ker_sectionClass`.
 
@@ -122,6 +123,13 @@ def subOneComplexHomologyZeroIsoH' :
   (sectionsEnd ψ X).subOneComplexHomologyIso₀ _ ≪≫
     (cohomologyZeroLinearEquivKer (S := .mk i (ψ - 𝟙 F) hi) hV X).symm.toModuleIso
 
+/-- The comparison in degree zero, as a composite. -/
+private theorem subOneComplexHomologyZeroIsoH'_hom :
+    (subOneComplexHomologyZeroIsoH' hV X).hom =
+      ((sectionsEnd ψ X).subOneComplexHomologyIso₀ (ComplexShape.up_mk (0 : ℤ) 1 rfl)).hom ≫
+        (cohomologyZeroLinearEquivKer (S := .mk i (ψ - 𝟙 F) hi) hV X).symm.toModuleIso.hom :=
+  (rfl)
+
 /-- In degree zero, the comparison is the identification of both sides with the kernel of `ψ - 1` on
 `F(X)`. -/
 theorem subOneComplexHomologyZeroIsoH'_hom_comp :
@@ -129,7 +137,7 @@ theorem subOneComplexHomologyZeroIsoH'_hom_comp :
         (cohomologyZeroLinearEquivKer (S := .mk i (ψ - 𝟙 F) hi) hV X).toModuleIso.hom =
       ((sectionsEnd ψ X).subOneComplexHomologyIso₀ (ComplexShape.up_mk (0 : ℤ) 1 rfl)).hom :=
   -- `toModuleIso` sends the inverse of an equivalence to the inverse isomorphism, by definition
-  (Iso.eq_comp_inv _).mp rfl
+  (Iso.eq_comp_inv _).mp (subOneComplexHomologyZeroIsoH'_hom hV X)
 
 /-- **Degree one**: suppose that the sequence `0 ⟶ V ⟶ F ⟶ F ⟶ 0` with second map `ψ - 1` is short
 exact on the underlying abelian sheaves. If `H¹(X, F) = 0`, then `H¹(X, V)` is the cohomology in
@@ -143,6 +151,15 @@ def subOneComplexHomologyOneIsoH'
   (sectionsEnd ψ X).subOneComplexHomologyIso₁ _ ≪≫
     (hS.quotRangeLinearEquivCohomologyOne X h).toModuleIso
 
+/-- The comparison in degree one, as a composite. -/
+private theorem subOneComplexHomologyOneIsoH'_hom
+    (h : Subsingleton
+      (((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).obj F).H'.{v} 1 X)) :
+    (subOneComplexHomologyOneIsoH' hS X h).hom =
+      ((sectionsEnd ψ X).subOneComplexHomologyIso₁ (ComplexShape.up_mk (0 : ℤ) 1 rfl)).hom ≫
+        (hS.quotRangeLinearEquivCohomologyOne X h).toModuleIso.hom :=
+  (rfl)
+
 /-- In degree one, the comparison sends the residue class of a section `s` of `F` over `X` to the
 class of `s` in `H¹(X, V)`. -/
 theorem subOneComplexHomologyIso₁_inv_comp_subOneComplexHomologyOneIsoH'_hom_apply
@@ -152,16 +169,18 @@ theorem subOneComplexHomologyIso₁_inv_comp_subOneComplexHomologyOneIsoH'_hom_a
     (((sectionsEnd ψ X).subOneComplexHomologyIso₁ (ComplexShape.up_mk (0 : ℤ) 1 rfl)).inv ≫
         (subOneComplexHomologyOneIsoH' hS X h).hom) (Submodule.Quotient.mk s) =
       hS.sectionClass X s := by
-  have h₁ := Iso.inv_hom_id_assoc ((sectionsEnd ψ X).subOneComplexHomologyIso₁
-    (ComplexShape.up_mk (0 : ℤ) 1 rfl)) (hS.quotRangeLinearEquivCohomologyOne X h).toModuleIso.hom
+  have h₁ := (Iso.inv_comp_eq _).mpr (subOneComplexHomologyOneIsoH'_hom hS X h)
   exact congr($h₁ (Submodule.Quotient.mk s)).trans
     (hS.quotRangeLinearEquivCohomologyOne_mk X h s)
 
 /-- **The cohomology of the fixed subsheaf.** Suppose that the sequence `0 ⟶ V ⟶ F ⟶ F ⟶ 0` with
 second map `ψ - 1` is short exact on the underlying abelian sheaves. If `Hʲ(X, F) = 0` for
-`1 ≤ j ≤ n`, then `Hⁿ(X, V)` is the cohomology in degree `n` of the complex
-`F(X) --(ψ - 1)--> F(X)` in degrees `0` and `1`. -/
-def subOneComplexHomologyIsoH' : ∀ (n : ℕ) (_ : ∀ j < n, Subsingleton
+`j = n - 1` and `j = n`, as far as these degrees are positive, then `Hⁿ(X, V)` is the cohomology in
+degree `n` of the complex `F(X) --(ψ - 1)--> F(X)` in degrees `0` and `1`. -/
+-- The complex is indexed by `ℤ`. The casts of the literals `0` and `1` from `ℕ` to `ℤ` are `0` and
+-- `1` by definition, so the isomorphisms in degrees zero and one have the stated types. The same
+-- holds for the statements in degrees `0` and `1` below.
+def subOneComplexHomologyIsoH' : ∀ (n : ℕ) (_ : ∀ j < n, n ≤ j + 2 → Subsingleton
       (((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).obj F).H'.{v} (j + 1) X)),
     ((sectionsEnd ψ X).subOneComplex (ComplexShape.up_mk (0 : ℤ) 1 rfl)).homology n ≅
       ModuleCat.of R
@@ -172,24 +191,27 @@ def subOneComplexHomologyIsoH' : ∀ (n : ℕ) (_ : ∀ j < n, Subsingleton
       isLimitOfReflects (sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v}))
         ((KernelFork.isLimitMapConeEquiv _ _).symm hS.fIsKernel)
     subOneComplexHomologyZeroIsoH' hV X
-  | 1, h => subOneComplexHomologyOneIsoH' hS X (h 0 (by lia))
+  | 1, h => subOneComplexHomologyOneIsoH' hS X (h 0 (by lia) (by lia))
   | n + 2, h =>
     ((sectionsEnd ψ X).isZero_subOneComplex_homology _ _ (by lia) (by lia)).iso
       (@ModuleCat.isZero_of_subsingleton _ _ _
-        (H'.subsingleton_X₁ hS X (n + 1) (h n (by lia)) (h (n + 1) (by lia))))
+        (H'.subsingleton_X₁ hS X (n + 1) (h n (by lia) (by lia)) (h (n + 1) (by lia) (by lia))))
 
 /-- In degree `0`, `subOneComplexHomologyIsoH'` is `subOneComplexHomologyZeroIsoH'`. -/
 theorem subOneComplexHomologyIsoH'_zero
-    (h : ∀ j < 0, Subsingleton
+    (h : ∀ j < 0, 0 ≤ j + 2 → Subsingleton
       (((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).obj F).H'.{v} (j + 1) X)) :
     subOneComplexHomologyIsoH' hS X 0 h = subOneComplexHomologyZeroIsoH' hV X :=
+  -- the left side is by definition the comparison in degree zero, for another proof that `V` is the
+  -- kernel of `ψ - 1`
   congrArg (subOneComplexHomologyZeroIsoH' · X) (Subsingleton.elim _ _)
 
 /-- In degree `1`, `subOneComplexHomologyIsoH'` is `subOneComplexHomologyOneIsoH'`. -/
 theorem subOneComplexHomologyIsoH'_one
-    (h : ∀ j < 1, Subsingleton
+    (h : ∀ j < 1, 1 ≤ j + 2 → Subsingleton
       (((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).obj F).H'.{v} (j + 1) X)) :
-    subOneComplexHomologyIsoH' hS X 1 h = subOneComplexHomologyOneIsoH' hS X (h 0 zero_lt_one) :=
+    subOneComplexHomologyIsoH' hS X 1 h =
+      subOneComplexHomologyOneIsoH' hS X (h 0 zero_lt_one one_le_two) :=
   (rfl)
 
 /-! ### Naturality -/
@@ -220,6 +242,7 @@ theorem subOneComplexHomologyZeroIsoH'_hom_naturality :
       (subIdShortComplexHom hf hg) X _).symm
     -- the restriction of `f` to the kernels is `f` on the underlying sections, by definition
     exact congrArg _ (congrArg Subtype.val (LinearEquiv.apply_symm_apply _ x).symm)
+  rw [subOneComplexHomologyZeroIsoH'_hom hV', subOneComplexHomologyZeroIsoH'_hom hV]
   exact (CommSq.vert_comp ⟨h₀⟩ ⟨key⟩).w
 
 include hg in
@@ -249,6 +272,7 @@ theorem subOneComplexHomologyOneIsoH'_hom_naturality
         ((LinearMap.congr_fun
           (hS.sectionClass_naturality hS' (subIdShortComplexHom hf hg) X) s).trans
           (congrArg _ (hS.quotRangeLinearEquivCohomologyOne_mk X h s).symm))))
+  rw [subOneComplexHomologyOneIsoH'_hom hS', subOneComplexHomologyOneIsoH'_hom hS]
   exact (CommSq.vert_comp ⟨h₁⟩ ⟨key⟩).w
 
 include hg in
@@ -256,17 +280,17 @@ include hg in
 induced by `g` on cohomology is the one induced by `f` on the cohomology of the two-term complexes,
 under `subOneComplexHomologyIsoH'`. -/
 theorem subOneComplexHomologyIsoH'_hom_naturality : ∀ (n : ℕ)
-    (h : ∀ j < n, Subsingleton
+    (h : ∀ j < n, n ≤ j + 2 → Subsingleton
       (((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).obj F).H'.{v} (j + 1) X))
-    (h' : ∀ j < n, Subsingleton
+    (h' : ∀ j < n, n ≤ j + 2 → Subsingleton
       (((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).obj F').H'.{v} (j + 1) X)),
     HomologicalComplex.homologyMap (Module.End.subOneComplexMap
           (ComplexShape.up_mk (0 : ℤ) 1 rfl) (f.hom.app (op X)).hom (comp_sectionsEnd_eq hf X)) n ≫
         (subOneComplexHomologyIsoH' hS' X n h').hom =
       (subOneComplexHomologyIsoH' hS X n h).hom ≫ ModuleCat.ofHom (cohomologyMapLinear g n X)
   | 0, _, _ => subOneComplexHomologyZeroIsoH'_hom_naturality _ _ X f g hf hg
-  | 1, h, h' => subOneComplexHomologyOneIsoH'_hom_naturality hS hS' X f g hf hg (h 0 zero_lt_one)
-    (h' 0 zero_lt_one)
+  | 1, h, h' => subOneComplexHomologyOneIsoH'_hom_naturality hS hS' X f g hf hg
+    (h 0 zero_lt_one one_le_two) (h' 0 zero_lt_one one_le_two)
   | n + 2, _, _ =>
     (Module.End.isZero_subOneComplex_homology _ _ _ (by lia) (by lia)).eq_of_src _ _
 

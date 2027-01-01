@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Submodule
 
 import Mathlib.Algebra.Ring.Subring.Units
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Invertible.LocalBasis
+import TauCeti.CategoryTheory.Limits.Shapes.IsTerminal
 
 /-!
 # Eigensheaves of an endomorphism of a sheaf of rings
@@ -153,9 +154,8 @@ theorem app_mul (hφ : ι ≫ φ = ι) (r : A.obj.obj U) (hs : IsEigensection ι
 /-- Restrictions of eigensections are eigensections. -/
 theorem map (hs : IsEigensection ι φ hT a s) {V : Cᵒᵖ} (f : U ⟶ V) :
     IsEigensection ι φ hT a (B.obj.map f s) := by
-  have ha : A.obj.map f (A.obj.map (hT.from U.unop).op a) = A.obj.map (hT.from V.unop).op a := by
-    rw [← CommRingCat.comp_apply, ← Functor.map_comp,
-      show (hT.from U.unop).op ≫ f = (hT.from V.unop).op from Quiver.Hom.unop_inj (hT.hom_ext _ _)]
+  have ha := hT.map_op_map_from_op_apply A.obj f.unop a
+  rw [Quiver.Hom.op_unop] at ha
   rw [isEigensection_iff] at hs ⊢
   rw [NatTrans.naturality_apply, hs, map_mul, ← NatTrans.naturality_apply, ha]
 
@@ -170,10 +170,9 @@ theorem of_locally [J.HasSheafCompose (forget₂ CommRingCat RingCat.{u})] {S : 
       (hxy : ∀ ⦃V : C⦄ (f : V ⟶ U.unop), S f → B.obj.map f.op x = B.obj.map f.op y) : x = y :=
     (unit (ringCatSheaf B)).isSheaf.isSeparated _ _ hS x y hxy
   refine hsep fun V f hf ↦ ?_
-  have ha : A.obj.map f.op (A.obj.map (hT.from U.unop).op a) = A.obj.map (hT.from V).op a := by
-    rw [← CommRingCat.comp_apply, ← Functor.map_comp, ← op_comp, hT.hom_ext (f ≫ _) (hT.from V)]
   have h := isEigensection_iff.mp (h f hf)
-  rwa [NatTrans.naturality_apply, ← ha, NatTrans.naturality_apply, ← map_mul] at h
+  rwa [NatTrans.naturality_apply, ← hT.map_op_map_from_op_apply A.obj f, NatTrans.naturality_apply,
+    ← map_mul] at h
 
 /-- A unit `u` which is an eigensection for `a` divides every eigensection for `a * b`, and the
 quotient is an eigensection for `b`. -/

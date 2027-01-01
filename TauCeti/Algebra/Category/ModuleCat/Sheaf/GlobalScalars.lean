@@ -30,6 +30,8 @@ this is `SheafOfModules.restrictToConstantsFunctor`.
 ## Main results
 
 * `TauCeti.SheafOfModules.restrictToGlobalScalars_smul`: the action of `k` on sections.
+* `TauCeti.SheafOfModules.restrictToGlobalScalars_comp_sheafCompose_forget₂`: the underlying sheaf of
+  abelian groups does not change.
 * `TauCeti.SheafOfModules.shortExact_map_restrictToGlobalScalars_map_forget₂`: the sequence of
   abelian sheaves underlying the image of a short exact sequence is short exact.
 -/
@@ -81,12 +83,29 @@ theorem restrictToGlobalScalars_smul (M : _root_.SheafOfModules.{v} A) (U : Cᵒ
 instance additive_restrictToGlobalScalars : (restrictToGlobalScalars hT f).Additive where
   map_add := rfl
 
+/-- `restrictToGlobalScalars` does not change the underlying sheaves of abelian groups. -/
+theorem restrictToGlobalScalars_comp_sheafCompose_forget₂
+    [J.HasSheafCompose (forget₂ (ModuleCat.{v} k) AddCommGrpCat.{v})] :
+    restrictToGlobalScalars hT f ⋙ sheafCompose J (forget₂ (ModuleCat.{v} k) AddCommGrpCat.{v}) =
+      _root_.SheafOfModules.toSheaf.{v} A :=
+  (rfl)
+
 /-- The underlying sheaf of abelian groups is unchanged. -/
 theorem sheafCompose_forget₂_obj_restrictToGlobalScalars_obj
     [J.HasSheafCompose (forget₂ (ModuleCat.{v} k) AddCommGrpCat.{v})]
     (M : _root_.SheafOfModules.{v} A) :
     (sheafCompose J (forget₂ (ModuleCat.{v} k) AddCommGrpCat.{v})).obj
         ((restrictToGlobalScalars hT f).obj M) = (_root_.SheafOfModules.toSheaf _).obj M :=
+  Functor.congr_obj (restrictToGlobalScalars_comp_sheafCompose_forget₂ hT f) M
+
+/-- The underlying morphism of sheaves of abelian groups is unchanged. -/
+-- The two sides have the same type by `sheafCompose_forget₂_obj_restrictToGlobalScalars_obj`, which
+-- holds by definition.
+theorem sheafCompose_forget₂_map_restrictToGlobalScalars_map
+    [J.HasSheafCompose (forget₂ (ModuleCat.{v} k) AddCommGrpCat.{v})]
+    {M N : _root_.SheafOfModules.{v} A} (g : M ⟶ N) :
+    (sheafCompose J (forget₂ (ModuleCat.{v} k) AddCommGrpCat.{v})).map
+        ((restrictToGlobalScalars hT f).map g) = (_root_.SheafOfModules.toSheaf _).map g :=
   (rfl)
 
 /-- A short exact sequence of sheaves of `A`-modules, regarded as a sequence of sheaves of
@@ -97,9 +116,9 @@ theorem shortExact_map_restrictToGlobalScalars_map_forget₂
     {S : ShortComplex (_root_.SheafOfModules.{v} A)} (hS : S.ShortExact) :
     ((S.map (restrictToGlobalScalars hT f)).map
       (sheafCompose J (forget₂ (ModuleCat.{v} k) AddCommGrpCat.{v}))).ShortExact :=
-  -- by definition the underlying sequence of abelian sheaves does not change, as in
-  -- `sheafCompose_forget₂_obj_restrictToGlobalScalars_obj`
-  shortExact_map_toSheaf hS
+  (ShortComplex.shortExact_iff_of_iso (S.mapNatIso
+    (eqToIso (restrictToGlobalScalars_comp_sheafCompose_forget₂ hT f)))).mpr
+      (shortExact_map_toSheaf hS)
 
 end
 

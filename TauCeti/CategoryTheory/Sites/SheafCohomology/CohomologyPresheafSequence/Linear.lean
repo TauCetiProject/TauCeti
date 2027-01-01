@@ -118,12 +118,6 @@ variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C} {R : Type w}
   (hS : (S.map (sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v}))).ShortExact)
   (hT : (T.map (sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v}))).ShortExact)
 
-/-- An additive map that commutes with scalars, as a linear map. It is stated for abstract modules,
-so that the type checker does not compare the additive structures of cohomology groups below. -/
-private def linearMapOfMapSMul {M N : Type*} [AddCommGroup M] [AddCommGroup N] [Module R M]
-    [Module R N] (f : M →+ N) (hf : ∀ (r : R) (x : M), f (r • x) = r • f x) : M →ₗ[R] N :=
-  { f with map_smul' := hf }
-
 /-- The connecting map of the underlying abelian sheaves commutes with scalars. It enters as a
 variable `δ`, so that the scalar action on `H'` is not unfolded when `cohomologyδLinear` is
 elaborated. -/
@@ -146,8 +140,8 @@ private theorem cohomologyPresheafδ_smul (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁
 def cohomologyδLinear (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁) (X : C) :
     ((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).obj S.X₃).H'.{w'} n₀ X →ₗ[R]
       ((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).obj S.X₁).H'.{w'} n₁ X :=
-  linearMapOfMapSMul ((hS.cohomologyPresheafδ n₀ n₁ h).app (Opposite.op X)).hom
-    (cohomologyPresheafδ_smul hS n₀ n₁ h X _ rfl)
+  IsLinearMap.mk' ((hS.cohomologyPresheafδ n₀ n₁ h).app (Opposite.op X)).hom
+    ⟨map_add _, cohomologyPresheafδ_smul hS n₀ n₁ h X _ rfl⟩
 
 /-- The linear connecting map is the connecting map of the underlying abelian sheaves. -/
 @[simp]
@@ -254,8 +248,8 @@ def quotRangeLinearEquivCohomologyOne (X : C)
       (((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).obj S.X₂).H'.{w'} 1 X)) :
     (S.X₃.obj.obj (Opposite.op X) ⧸ LinearMap.range (S.g.hom.app (Opposite.op X)).hom) ≃ₗ[R]
       ((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).obj S.X₁).H'.{w'} 1 X :=
-  Submodule.quotEquivOfEq _ _ (ker_sectionClass hS X).symm ≪≫ₗ
-    (sectionClass hS X).quotKerEquivOfSurjective (sectionClass_surjective hS X h)
+  (LinearMap.exact_iff.mpr (ker_sectionClass hS X)).linearEquivOfSurjective
+    (sectionClass_surjective hS X h)
 
 /-- `quotRangeLinearEquivCohomologyOne` sends the residue class of a section to its class. -/
 @[simp]

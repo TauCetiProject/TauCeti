@@ -9,6 +9,7 @@ public import Mathlib.Topology.Sheaves.Functors
 public import TauCeti.Topology.Category.TopCat.Opens
 
 import TauCeti.CategoryTheory.Thin
+import TauCeti.Topology.Sheaves.Functors
 
 /-!
 # The endomorphism of a direct image
@@ -42,18 +43,13 @@ variable {X Z : TopCat.{u}} {φ : X ⟶ X} {q : X ⟶ Z}
 variable {C : Type*} [Category* C] (w : 𝟙 X ≫ q = φ ≫ q) {F G : X.Sheaf C}
 
 /-- The endomorphism of the direct image `q_* F` given by a morphism `Φ : F ⟶ φ_* F`, where
-`q ∘ φ = q`: on the sections over `U`, which are those of `F` over the `φ`-stable open `q⁻¹ U`, it
-is `Φ`. For the structure sheaf of a sheafed space this is
+`q ∘ φ = q`: the composite `q_* F ⟶ q_* φ_* F = (φ ≫ q)_* F = q_* F`. On the sections over `U`,
+which are those of `F` over the `φ`-stable open `q⁻¹ U`, it is `Φ`. For the structure sheaf of a sheafed space this is
 `AlgebraicGeometry.SheafedSpace.pushforwardSheafEnd`. -/
 def Sheaf.pushforwardEnd (Φ : F ⟶ (Sheaf.pushforward C φ).obj F) :
     (Sheaf.pushforward C q).obj F ⟶ (Sheaf.pushforward C q).obj F :=
-  ⟨{  app U := Φ.hom.app (op ((Opens.map q).obj U.unop)) ≫
-        F.obj.map (homOfLE (Opens.map_obj_le_of_comp_eq w U.unop)).op
-      naturality U V i := by
-        -- the restriction maps of a direct image are restriction maps of `F`, by definition
-        refine (Φ.hom.naturality_assoc ((Opens.map q).map i.unop).op _).trans ?_
-        refine .trans ?_ (Category.assoc _ _ _).symm
-        exact congrArg (_ ≫ ·) (F.obj.map_comp_map_eq_map_comp_map _ _ _ _) }⟩
+  ⟨(Presheaf.pushforward C q).map Φ.hom ≫ (Presheaf.Pushforward.comp φ q F.obj).inv ≫
+    (Presheaf.pushforwardEq (w.symm.trans (Category.id_comp q)) F.obj).hom⟩
 
 /-- On sections over `U`, `pushforwardEnd` is `Φ` followed by the restriction from `φ⁻¹ (q⁻¹ U)` to
 `q⁻¹ U`. -/
@@ -61,7 +57,8 @@ def Sheaf.pushforwardEnd (Φ : F ⟶ (Sheaf.pushforward C φ).obj F) :
 theorem Sheaf.pushforwardEnd_hom_app (Φ : F ⟶ (Sheaf.pushforward C φ).obj F) (U : (Opens Z)ᵒᵖ) :
     (pushforwardEnd w Φ).hom.app U = Φ.hom.app (op ((Opens.map q).obj U.unop)) ≫
         F.obj.map (homOfLE (Opens.map_obj_le_of_comp_eq w U.unop)).op :=
-  (rfl)
+  (Presheaf.pushforward_map_comp_pushforwardEq_hom_app _ Φ.hom U).trans
+    (congrArg (_ ≫ F.obj.map ·) (Subsingleton.elim _ _))
 
 /-- `pushforwardEnd` is natural: a morphism `f : F ⟶ G` that intertwines `Φ` with `Ψ` induces a
 morphism of direct images that intertwines the induced endomorphisms. -/
@@ -76,7 +73,9 @@ theorem Sheaf.pushforward_map_comp_pushforwardEnd {Φ : F ⟶ (Sheaf.pushforward
       f.hom.app (op ((Opens.map φ).obj ((Opens.map q).obj U.unop))) =
         f.hom.app (op ((Opens.map q).obj U.unop)) ≫ Ψ.hom.app (op ((Opens.map q).obj U.unop)) :=
     congr(($hf).hom.app (op ((Opens.map q).obj U.unop)))
-  -- on sections over `U` both composites are evaluated by definition, by `pushforwardEnd_hom_app`
+  -- composites of morphisms of sheaves are evaluated on sections one at a time, by definition
+  refine (congrArg (_ ≫ ·) (pushforwardEnd_hom_app w Ψ U)).trans
+    (.trans ?_ (congrArg (· ≫ _) (pushforwardEnd_hom_app w Φ U)).symm)
   refine (Category.assoc _ _ _).symm.trans (.trans ?_ (Category.assoc _ _ _).symm)
   refine (congrArg (· ≫ _) h.symm).trans ?_
   exact (Category.assoc _ _ _).trans (congrArg (_ ≫ ·) (f.hom.naturality _).symm)

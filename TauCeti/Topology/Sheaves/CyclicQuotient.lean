@@ -160,7 +160,9 @@ theorem Sheaf.epi_pushforwardEnd_sub_id {F : X.Sheaf AddCommGrpCat.{v}}
     (Φ : F ⟶ (Sheaf.pushforward _ φ).obj F) [IsIso φ] [IsIso Φ] (hφ : nonwanderingSet φ = ∅) :
     Epi (pushforwardEnd w Φ - 𝟙 _) := by
   let Ψ : F.obj ⟶ (Presheaf.pushforward _ φ).obj F.obj := Φ.hom
-  have : IsIso Ψ := inferInstanceAs (IsIso ((sheafToPresheaf _ _).map Φ))
+  -- the presheaf underlying the sheaf `φ_* F` is the direct image of that underlying `F`, by
+  -- definition
+  have : IsIso Ψ := inferInstanceAs (IsIso Φ.hom)
   have hB := Presheaf.IsSheaf.isBasis_setOf_forall_exists_map_app_sub_eq hq F.property Ψ hφ
   refine TopCat.Sheaf.epi_of_isBasis hB _ fun V hV t ↦ ?_
   obtain ⟨s, hs⟩ := hV t

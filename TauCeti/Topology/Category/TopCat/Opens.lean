@@ -36,6 +36,8 @@ homeomorphic to `V`. The two descriptions agree, as do the resulting image opens
 * `TopologicalSpace.Opens.map_hom_obj_map_inv_obj`,
   `TopologicalSpace.Opens.map_inv_obj_map_hom_obj`: the preimage along `f.hom` of the preimage
   along `f.inv` of an open is that open, and the other way round.
+* `TopologicalSpace.Opens.map_obj_map_obj_eq_of_comp_eq`: if `f ≫ q = g ≫ q`, then the preimages
+  under `f` and `g` of the preimage under `q` of an open agree.
 * `TopologicalSpace.Opens.map_obj_le_of_comp_eq`: if `q ∘ φ = q`, then the preimage under `q` of
   an open is stable under `φ`.
 * `TopologicalSpace.Opens.isOpenEmbedding_obj_le`: the image in `X` of an open of `U` lies in
@@ -93,10 +95,17 @@ theorem map_inv_obj_map_hom_obj (U : Opens Y) :
     (Opens.map f.inv).obj ((Opens.map f.hom).obj U) = U := by
   rw [← map_comp_obj, f.inv_hom_id, map_id_obj]
 
+/-- If `f ≫ q = g ≫ q`, then the preimages under `f` and `g` of the preimage under `q` of an open
+agree. -/
+theorem map_obj_map_obj_eq_of_comp_eq {X Y Z : TopCat.{u}} {f g : X ⟶ Y} {q : Y ⟶ Z}
+    (w : f ≫ q = g ≫ q) (U : Opens Z) :
+    (Opens.map f).obj ((Opens.map q).obj U) = (Opens.map g).obj ((Opens.map q).obj U) := by
+  rw [← map_comp_obj, w, map_comp_obj]
+
 /-- If `q ∘ φ = q`, then the preimage under `q` of an open is stable under `φ`. -/
 theorem map_obj_le_of_comp_eq {X Z : TopCat.{u}} {φ : X ⟶ X} {q : X ⟶ Z} (w : 𝟙 X ≫ q = φ ≫ q)
     (U : Opens Z) : (Opens.map q).obj U ≤ (Opens.map φ).obj ((Opens.map q).obj U) := by
-  rw [← map_comp_obj, ← w, Category.id_comp]
+  rw [← map_obj_map_obj_eq_of_comp_eq w, map_id_obj]
 
 /-- The image in `X` of an open subset of an open set `U` lies in `U`. -/
 @[simp]

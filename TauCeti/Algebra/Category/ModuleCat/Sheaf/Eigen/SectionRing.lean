@@ -9,6 +9,8 @@ public import Mathlib.Algebra.Category.Ring.Under.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Eigen.Basic
 public import TauCeti.RingTheory.GradedAlgebra.EigenspaceRing.Away
 
+import TauCeti.CategoryTheory.Limits.Shapes.IsTerminal
+
 /-!
 # The graded ring of global eigensections for the powers of an eigenvalue
 
@@ -129,10 +131,8 @@ def restrict {U V : Cᵒᵖ} (i : U ⟶ V) :
     SectionAlgebra ι hT U →ₐ[A.obj.obj (op T)] SectionAlgebra ι hT V where
   __ := (of ι hT V : _ →+* _).comp ((B.obj.map i).hom.comp ((of ι hT U).symm : _ →+* _))
   commutes' r := by
-    have h : A.obj.map i (A.obj.map (hT.from U.unop).op r) = A.obj.map (hT.from V.unop).op r := by
-      rw [← CommRingCat.comp_apply, ← Functor.map_comp,
-        show (hT.from U.unop).op ≫ i = (hT.from V.unop).op from
-          Quiver.Hom.unop_inj (hT.hom_ext _ _)]
+    have h := hT.map_op_map_from_op_apply A.obj i.unop r
+    rw [Quiver.Hom.op_unop] at h
     simp [algebraMap_apply, ← h, NatTrans.naturality_apply]
 
 @[simp]

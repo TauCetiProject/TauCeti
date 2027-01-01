@@ -20,8 +20,8 @@ morphism with `ι ≫ φ = ι`, and let `c` be a unit of the global sections of 
 ```
 
 with second map `c⁻¹ φ - 1` is exact (`TauCeti.SheafOfModules.shortExact_eigensheafShortComplex`),
-then over an object `U` on which `B` has no cohomology in the degrees `1, …, n`, the cohomology of
-the eigensheaf in degree `n` is that of the two-term complex
+then over an object `U` on which `B` has no cohomology in those of the degrees `n - 1` and `n` that
+are positive, the cohomology of the eigensheaf in degree `n` is that of the two-term complex
 
 ```text
 B(U) --(c⁻¹ φ - 1)--> B(U)
@@ -113,9 +113,10 @@ theorem shortExact_map_forget₂_scaledEndOver_sub_id
 end Ring
 
 /-- **The cohomology of an eigensheaf.** Suppose that `0 ⟶ eigensheaf ⟶ B ⟶ B ⟶ 0` is exact and that
-`B` has no cohomology over `U` in the degrees `1, …, n`. Then the cohomology of the eigensheaf over
-`U` in degree `n` is that of the complex `B(U) --(c⁻¹ φ - 1)--> B(U)` in degrees `0` and `1`,
-linearly over every commutative ring `k` mapping to the global sections of `A`. -/
+`B` has no cohomology over `U` in those of the degrees `n - 1` and `n` that are positive. Then the
+cohomology of the eigensheaf over `U` in degree `n` is that of the complex
+`B(U) --(c⁻¹ φ - 1)--> B(U)` in degrees `0` and `1`, linearly over every commutative ring `k`
+mapping to the global sections of `A`. -/
 def subOneComplexHomologyIsoEigensheafH' [J.HasSheafCompose (forget₂ CommRingCat RingCat.{v})]
     {A B : Sheaf J CommRingCat.{v}} {ι : A ⟶ B} {φ : B ⟶ B} {hφ : ι ≫ φ = ι} {T : C}
     {hT : IsTerminal T} {c : (A.obj.obj (op T))ˣ} {k : Type w} [CommRing k]
@@ -124,7 +125,7 @@ def subOneComplexHomologyIsoEigensheafH' [J.HasSheafCompose (forget₂ CommRingC
     [HasExt.{v} (Sheaf J AddCommGrpCat.{v})]
     (f : k →+* (ringCatSheaf A).obj.obj (op T))
     (hS : (eigensheafShortComplex ι φ hφ hT c).ShortExact) (U : C) (n : ℕ)
-    (h : ∀ j < n, Subsingleton (Sheaf.H'.{v}
+    (h : ∀ j < n, n ≤ j + 2 → Subsingleton (Sheaf.H'.{v}
       ((_root_.SheafOfModules.toSheaf _).obj (restrictedUnit ι)) (j + 1) U)) :
     ((Sheaf.sectionsEnd (scaledEndOver ι φ hφ hT c f) U).subOneComplex
       (ComplexShape.up_mk (0 : ℤ) 1 rfl)).homology n ≅
@@ -148,7 +149,7 @@ theorem subOneComplexHomologyIsoEigensheafH'_def
     [HasExt.{v} (Sheaf J AddCommGrpCat.{v})]
     (f : k →+* (ringCatSheaf A).obj.obj (op T))
     (hS : (eigensheafShortComplex ι φ hφ hT c).ShortExact) (U : C) (n : ℕ)
-    (h : ∀ j < n, Subsingleton (Sheaf.H'.{v}
+    (h : ∀ j < n, n ≤ j + 2 → Subsingleton (Sheaf.H'.{v}
       ((_root_.SheafOfModules.toSheaf _).obj (restrictedUnit ι)) (j + 1) U)) :
     subOneComplexHomologyIsoEigensheafH' f hS U n h =
       Sheaf.subOneComplexHomologyIsoH'

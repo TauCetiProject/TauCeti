@@ -219,7 +219,8 @@ variable {f g : X ⟶ Y} {q : Y ⟶ Z}
 theorem map_base_obj_le_map_base_obj_of_comp_eq (h : f ≫ q = g ≫ q) (U : Opens Z) :
     (Opens.map f.base).obj ((Opens.map q.base).obj U) ≤
       (Opens.map g.base).obj ((Opens.map q.base).obj U) :=
-  fun x hx ↦ (congr($(congrArg Hom.base h) x) ▸ hx : q.base (g.base x) ∈ U)
+  -- the map of spaces of a composite is the composite of the maps of spaces, by definition
+  (TopologicalSpace.Opens.map_obj_map_obj_eq_of_comp_eq (congrArg Hom.base h) U).le
 
 /-- If `f ≫ q = g ≫ q`, then `f` and `g` agree on the sections pulled back along `q`. -/
 theorem c_app_comp_appLE_eq_of_comp_eq (h : f ≫ q = g ≫ q) (U : Opens Z) :
@@ -235,8 +236,8 @@ variable {φ : X ⟶ X} {q : X ⟶ Z}
 /-- The preimage in `X` of an open under a `φ`-invariant morphism `X ⟶ Z` is stable under `φ`. -/
 theorem map_base_obj_le_of_comp_eq (h : 𝟙 X ≫ q = φ ≫ q) (U : Opens Z) :
     (Opens.map q.base).obj U ≤ (Opens.map φ.base).obj ((Opens.map q.base).obj U) :=
-  -- the map of spaces of a composite is the composite of the maps of spaces, by definition
-  TopologicalSpace.Opens.map_obj_le_of_comp_eq (congrArg Hom.base h) U
+  -- the preimage under the identity is the open itself by definition
+  map_base_obj_le_map_base_obj_of_comp_eq h U
 
 /-- The sections of a presheafed space `Z` pulled back along a `φ`-invariant morphism `X ⟶ Z` are
 `φ`-invariant. -/
