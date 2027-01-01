@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.L2Space
+public import TauCeti.MeasureTheory.Function.Lp.SequenceValued
 import TauCeti.Analysis.MeanInequalities
 import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.Duality.L2
-import TauCeti.MeasureTheory.Function.Lp.SequenceValued
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 
 /-!
@@ -61,7 +61,11 @@ sum of functions peaking at one point.
   supremum of those of its truncations to finitely many terms.
   `TauCeti.eLpNorm_tsum_enorm_sq_rpow_eq_iSup_finset` is the version for any countable index type,
   with the supremum over all finite sets of indices.
-* `TauCeti.eLpNorm_tsum_enorm_sq_rpow_le_add`: the square function is subadditive in `Lᵖ`.
+* `TauCeti.eLpNorm_tsum_enorm_sq_rpow_congr`: the square function only depends on the almost
+  everywhere class of each function.
+* `TauCeti.eLpNorm_tsum_enorm_sq_rpow_add_le`: the square function is subadditive in `Lᵖ`.
+* `TauCeti.eLpNorm_sum_enorm_sq_rpow_eq_eLpNorm_lpPi`: a truncated square function of operators is
+  the pointwise norm of an operator with values in `Lᵖ(μ, ℓ²)`.
 * `TauCeti.eLpNorm_tsum_enorm_sq_rpow_le_of_dense` and
   `TauCeti.enorm_le_mul_eLpNorm_tsum_enorm_sq_rpow_of_dense`: the square function inequality and its
   reverse extend from a dense subset.
@@ -129,6 +133,34 @@ theorem eLpNorm_tsum_enorm_sq_rpow_eq_iSup_finset [Countable ι] {ε : Type*} [T
   · simp only [eNorm_eq_self]
     exact ENNReal.rpow_le_rpow (_root_.sum_le_tsum s) (by norm_num)
 
+/-- The square functions of two countable families of functions that agree almost everywhere have
+the same `Lᵖ` seminorm. -/
+theorem eLpNorm_tsum_enorm_sq_rpow_congr [Countable ι] {ε : Type*} [TopologicalSpace ε]
+    [ContinuousENorm ε] {g h : ι → α → ε} (hgh : ∀ i, g i =ᵐ[μ] h i) {p : ℝ≥0∞} :
+    eLpNorm (fun x ↦ (∑' i, ‖g i x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p μ =
+      eLpNorm (fun x ↦ (∑' i, ‖h i x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p μ :=
+  eLpNorm_congr_ae <| (ae_all_iff.2 hgh).mono fun x hx ↦ by simp only [hx]
+
+/-- **The square function is subadditive**: `‖S (g + h)‖_p ≤ ‖S g‖_p + ‖S h‖_p` for the square
+function `S g = (∑ᵢ ‖gᵢ‖²)^{1/2}` of countable families of almost everywhere strongly measurable
+functions and `1 ≤ p`, by Minkowski's inequality in `ℓ²` and in `Lᵖ`. -/
+theorem eLpNorm_tsum_enorm_sq_rpow_add_le [Countable ι] {G : Type*} [NormedAddCommGroup G]
+    {g h : ι → α → G} (hg : ∀ i, AEStronglyMeasurable (g i) μ)
+    (hh : ∀ i, AEStronglyMeasurable (h i) μ) {p : ℝ≥0∞} (hp : 1 ≤ p) :
+    eLpNorm (fun x ↦ (∑' i, ‖g i x + h i x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p μ ≤
+      eLpNorm (fun x ↦ (∑' i, ‖g i x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p μ +
+        eLpNorm (fun x ↦ (∑' i, ‖h i x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p μ := by
+  refine (eLpNorm_mono_eNorm (g := (fun x ↦ (∑' i, ‖g i x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) +
+      fun x ↦ (∑' i, ‖h i x‖ₑ ^ 2) ^ (2⁻¹ : ℝ))
+    ((AEMeasurable.tsum fun i ↦ ((hg i).add (hh i)).eNorm.pow_const 2).pow_const
+      _).aestronglyMeasurable fun x ↦ ?_).trans (eLpNorm_add_le hp)
+  have hx := ENNReal.Lp_add_le_tsum (fun i ↦ ‖g i x‖ₑ) (fun i ↦ ‖h i x‖ₑ) one_le_two
+  simp only [ENNReal.rpow_two, one_div] at hx
+  simp only [eNorm_eq_self, Pi.add_apply]
+  refine le_trans ?_ hx
+  gcongr with i
+  exact eNorm_add_le _ _
+
 /-! ### Extension from a dense subset -/
 
 section Dense
@@ -137,6 +169,20 @@ variable {𝕂 X G : Type*} [NontriviallyNormedField 𝕂] [SeminormedAddCommGro
   [NormedAddCommGroup G] [NormedSpace 𝕂 G] [Countable ι] {p : ℝ≥0∞} [Fact (1 ≤ p)]
   {B : ι → X →L[𝕂] Lp G p μ} {D : Set X}
 
+omit [Countable ι] in
+/-- **A truncated square function is the norm of an `ℓ²`-valued function.** For operators `Bᵢ`
+from `X` to `Lᵖ(μ, G)`, a finite set `s` of indices and every exponent `q`, the truncated square
+function `(∑_{i ∈ s} ‖Bᵢ u‖²)^{1/2}` has the same `L^q` seminorm as `(Bᵢ u)_{i ∈ s}`, as a function
+with values in `ℓ²` (`MeasureTheory.Lp.lpPi`). -/
+theorem eLpNorm_sum_enorm_sq_rpow_eq_eLpNorm_lpPi [DecidableEq ι] (B : ι → X →L[𝕂] Lp G p μ)
+    (s : Finset ι) (u : X) (q : ℝ≥0∞) :
+    eLpNorm (fun x ↦ (∑ i ∈ s, ‖B i u x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) q μ =
+      eLpNorm (Lp.lpPi 2 s B u) q μ := by
+  rw [← eLpNorm_eNorm _ (Lp.aestronglyMeasurable _)]
+  refine eLpNorm_congr_ae ?_
+  filter_upwards [Lp.coeFn_lpPi 2 s B u] with x hx
+  rw [hx, lp.enorm_sum_single]
+
 /-- **A square function inequality extends from a dense subset.** Let `Bᵢ` be countably many bounded
 operators from `X` to `Lᵖ(μ, G)`. If `‖(∑ᵢ ‖Bᵢ f‖²)^{1/2}‖_p ≤ C ‖f‖` for every `f` in a dense
 subset of `X`, then the inequality holds for every `f ∈ X`. -/
@@ -144,13 +190,10 @@ theorem eLpNorm_tsum_enorm_sq_rpow_le_of_dense (hD : Dense D) {C : ℝ≥0}
     (hC : ∀ f ∈ D, eLpNorm (fun x ↦ (∑' i, ‖B i f x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p μ ≤ C * ‖f‖ₑ) (f : X) :
     eLpNorm (fun x ↦ (∑' i, ‖B i f x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p μ ≤ C * ‖f‖ₑ := by
   classical
-  -- The truncated square function is the pointwise norm of `(Bᵢ u)_{i ∈ s}` in `ℓ²`.
+  -- The truncated square function is the norm of `(Bᵢ u)_{i ∈ s}` in `Lᵖ(μ, ℓ²)`.
   have hT (s : Finset ι) (u : X) :
       eLpNorm (fun x ↦ (∑ i ∈ s, ‖B i u x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p μ = ‖Lp.lpPi 2 s B u‖ₑ := by
-    rw [Lp.eNorm_def, ← eLpNorm_eNorm _ (Lp.aestronglyMeasurable _)]
-    refine eLpNorm_congr_ae ?_
-    filter_upwards [Lp.coeFn_lpPi 2 s B u] with x hx
-    rw [hx, lp.enorm_sum_single]
+    rw [Lp.eNorm_def, eLpNorm_sum_enorm_sq_rpow_eq_eLpNorm_lpPi]
   have hS (u : X) := eLpNorm_tsum_enorm_sq_rpow_eq_iSup_finset (p := p) (μ := μ)
     (g := fun i ↦ B i u) fun i ↦ Lp.aestronglyMeasurable _
   rw [hS]
@@ -162,28 +205,6 @@ theorem eLpNorm_tsum_enorm_sq_rpow_le_of_dense (hD : Dense D) {C : ℝ≥0}
     ((ENNReal.continuous_const_mul ENNReal.coe_ne_top).comp continuous_eNorm)) f
   rw [← hT]
   exact (le_iSup _ s).trans ((hS u).symm.trans_le (hC u hu))
-
-/-- **The square function is subadditive**: `‖S u‖_p ≤ ‖S v‖_p + ‖S (u - v)‖_p` for the square
-function `S = (∑ᵢ ‖Bᵢ ·‖²)^{1/2}` of bounded operators `Bᵢ` into `Lᵖ(μ, G)`, by Minkowski's
-inequality in `ℓ²` and in `Lᵖ`. -/
-theorem eLpNorm_tsum_enorm_sq_rpow_le_add (B : ι → X →L[𝕂] Lp G p μ) (u v : X) :
-    eLpNorm (fun x ↦ (∑' i, ‖B i u x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p μ ≤
-      eLpNorm (fun x ↦ (∑' i, ‖B i v x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p μ +
-        eLpNorm (fun x ↦ (∑' i, ‖B i (u - v) x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p μ := by
-  set S : X → α → ℝ≥0∞ := fun u x ↦ (∑' i, ‖B i u x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)
-  have hS (u : X) : AEStronglyMeasurable (S u) μ :=
-    ((AEMeasurable.tsum fun i ↦
-      (Lp.aestronglyMeasurable _).eNorm.pow_const 2).pow_const _).aestronglyMeasurable
-  refine (eLpNorm_mono_eNorm_ae (g := S v + S (u - v)) (hS u) ?_).trans
-    (eLpNorm_add_le (Fact.out : 1 ≤ p))
-  filter_upwards [ae_all_iff.2 fun i ↦ Lp.coeFn_sub (B i u) (B i v)] with x hx
-  have h := ENNReal.Lp_add_le_tsum (fun i ↦ ‖B i v x‖ₑ) (fun i ↦ ‖B i (u - v) x‖ₑ) one_le_two
-  simp only [ENNReal.rpow_two, one_div] at h
-  simp only [S, eNorm_eq_self, Pi.add_apply]
-  refine le_trans ?_ h
-  gcongr with i
-  rw [map_sub, hx i, Pi.sub_apply]
-  exact (eNorm_add_le _ _).trans_eq' (by rw [add_sub_cancel])
 
 /-- **A reverse square function inequality extends from a dense subset.** Let `Bᵢ` be countably many
 bounded operators from `X` to `Lᵖ(μ, G)` whose square function satisfies
@@ -207,7 +228,13 @@ theorem enorm_le_mul_eLpNorm_tsum_enorm_sq_rpow_of_dense (hD : Dense D) {C K : �
           gcongr
           refine (hK g hg).trans ?_
           gcongr
-          refine (eLpNorm_tsum_enorm_sq_rpow_le_add B g f).trans ?_
+          -- The square function is subadditive, since `Bᵢ g = Bᵢ f + Bᵢ (g - f)`.
+          refine ((eLpNorm_tsum_enorm_sq_rpow_congr fun i ↦ ?_).trans_le
+            (eLpNorm_tsum_enorm_sq_rpow_add_le (g := fun i ↦ B i f) (h := fun i ↦ B i (g - f))
+              (fun i ↦ Lp.aestronglyMeasurable _) (fun i ↦ Lp.aestronglyMeasurable _)
+              Fact.out)).trans ?_
+          · rw [show B i g = B i f + B i (g - f) by rw [← map_add, add_sub_cancel]]
+            exact Lp.coeFn_add _ _
           gcongr
           rw [eNorm_sub_rev f g]
           exact hC _

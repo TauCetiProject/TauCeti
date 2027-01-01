@@ -25,7 +25,6 @@ import TauCeti.MeasureTheory.Function.Lp.Star
 import TauCeti.MeasureTheory.Function.Lp.One
 import TauCeti.MeasureTheory.Function.Lp.SequenceValued
 import TauCeti.MeasureTheory.Function.Lp.SquareFunction
-import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Integral.CalderonZygmund.InnerProductSpace
 
 /-!
@@ -116,6 +115,8 @@ argument holds for any family of operators on `L²` with these properties
 
 ## Homogeneous blocks on `Lᵖ`
 
+From here on, and in the section on dyadic multipliers below, `ψⱼ = φ (2^{-j} ·) - φ (2^{1-j} ·)`
+are the homogeneous Littlewood–Paley cutoffs of a bump function `φ` and `Pⱼ` their blocks.
 The last section bounds a single homogeneous block `Pⱼ`, whose symbol is the dilate
 `ψ₀ (2^{-j} ·)` (`ContDiffBump.ae_eq_littlewoodPaley_zero_comp_smul`), so that its kernel has
 `‖𝓕⁻ ψⱼ‖_r = (2^j)^{n - n/r} ‖𝓕⁻ ψ₀‖_r` (`ContDiffBump.eLpNorm_fourierInv_littlewoodPaley`) and
@@ -580,12 +581,10 @@ private theorem exists_eLpNorm_tsum_le
   simp_rw [hb]
   have : Countable ι := hP.injective.countable
   rw [eLpNorm_tsum_enorm_sq_rpow_eq_iSup_finset fun i ↦ Lp.aestronglyMeasurable _]
-  refine iSup_le fun s ↦ (eLpNorm_mono_eNorm_ae ((Finset.aemeasurable_fun_sum _ fun i _ ↦
-    (Lp.aestronglyMeasurable _).eNorm.pow_const 2).pow_const _).aestronglyMeasurable ?_).trans
-      (hC s f)
-  -- Pointwise, the truncated square function is the `ℓ²` norm of `(Δᵢ f)_{i ∈ s}`.
-  filter_upwards [Lp.coeFn_lpPi 2 s (block σ) f] with x hx
-  rw [hx, eNorm_eq_self, lp.enorm_sum_single]
+  -- Each truncated square function is the norm of `(Δᵢ f)_{i ∈ s}` in `Lᵖ(V, ℓ²)`.
+  refine iSup_le fun s ↦ ?_
+  rw [eLpNorm_sum_enorm_sq_rpow_eq_eLpNorm_lpPi]
+  exact hC s f
 
 /-! ### The reverse inequality -/
 

@@ -36,7 +36,7 @@ Bernstein's inequality (`ContDiffBump.eLpNorm_dyadicMultiplier_le_of_le`) bounds
 `‖Pⱼ f‖_∞ ≤ C 2^{jn/2} ‖Pⱼ f‖₂`: some dyadic multiplier `Qⱼ` reproduces `Pⱼ`, and its kernel has
 `L²` norm `2^{jn/2}` times that of `Q₀`. Since the partial sums of the blocks converge to `f` in
 `L²`, `‖f‖_∞ ≤ ∑ⱼ ‖Pⱼ f‖_∞`
-(`ContDiffBump.eLpNorm_apply_le_tsum_eLpNorm_apply_fourierMultiplierCLM`).
+(`TauCeti.IsHomogeneousDyadicPartition.eLpNorm_apply_le_tsum_eLpNorm_apply_fourierMultiplierCLM`).
 
 ## References
 
@@ -102,8 +102,9 @@ theorem exists_eLpNorm_top_le_tsum_fourierMultiplierCLM_littlewoodPaley [Nontriv
   -- Summing the blocks: `‖f‖_∞ ≤ ∑ⱼ ‖Pⱼ f‖_∞`.
   calc eLpNorm f ∞ volume
       ≤ ∑' j, eLpNorm (P j) ∞ volume :=
-        φ.eLpNorm_apply_le_tsum_eLpNorm_apply_fourierMultiplierCLM hm
-          (ContinuousLinearMap.id ℂ _) f le_top
+        φ.isHomogeneousDyadicPartition_littlewoodPaley
+          |>.eLpNorm_apply_le_tsum_eLpNorm_apply_fourierMultiplierCLM hm
+            (ContinuousLinearMap.id ℂ _) f le_top
     _ ≤ ∑' j : ℤ, B * (ENNReal.ofReal ((2 : ℝ) ^ ((Module.finrank ℝ V : ℝ) / 2 * j)) *
           ‖P j‖ₑ) :=
         tsum_le_tsum hblock

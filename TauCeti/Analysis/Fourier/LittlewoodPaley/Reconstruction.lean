@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.HomogeneousDyadicPartition
 public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.Inhomogeneous
 public import TauCeti.Analysis.Fourier.L2Multiplier.Basic
-import Mathlib.Order.Filter.AtTopBot.Interval
 import TauCeti.MeasureTheory.Function.Lp.Integral.Functional
 
 /-!
@@ -18,12 +17,14 @@ The partial sums of the inhomogeneous Littlewood–Paley blocks converge to the 
 `L²`. On a nontrivial space, every function in `L²` is the unconditional sum of its blocks for any
 smooth homogeneous dyadic partition (`TauCeti.IsHomogeneousDyadicPartition`), such as the
 homogeneous Littlewood–Paley cutoffs of a bump function, since the symbols sum to one off the origin
-and the origin has measure zero. On the zero-dimensional space every homogeneous block vanishes.
+and the origin has measure zero. On the zero-dimensional space every homogeneous Littlewood–Paley
+block of a bump function vanishes (`ContDiffBump.fourierMultiplierCLM_littlewoodPaley_eq_zero`).
 
 Both reconstruction theorems apply `MeasureTheory.Lp.tendsto_sum_fourierMultiplierCLM_of_tendsto`
 to the partial sums of the symbols, which are uniformly bounded. Lower semicontinuity then bounds
 the `Lʳ` norm of a bounded operator applied to a function by the sum of the `Lʳ` norms of its images
-of the homogeneous blocks for `1 ≤ r ≤ ∞`.
+of the homogeneous blocks of any smooth homogeneous dyadic partition, for `1 ≤ r ≤ ∞`
+(`TauCeti.IsHomogeneousDyadicPartition.eLpNorm_apply_le_tsum_eLpNorm_apply_fourierMultiplierCLM`).
 -/
 
 public section
@@ -101,20 +102,25 @@ theorem fourierMultiplierCLM_littlewoodPaley_eq_zero [Subsingleton V] {φ : Cont
   filter_upwards [hm] with ξ h
   rw [h, Subsingleton.elim ξ 0, φ.littlewoodPaley_apply_zero, Complex.ofReal_zero]
 
-/-- **The `Lʳ` norm is at most the sum of the `Lʳ` norms of the blocks.** On a nontrivial space,
-for a bounded operator `A` on `L²(V, F)`, every `f ∈ L²` and every `1 ≤ r ≤ ∞`,
-`‖A f‖_r ≤ ∑ⱼ ‖A Pⱼ f‖_r`, where `Pⱼ` is the `L²` Fourier multiplier with symbol `ψⱼ`: the partial
-sums of the blocks converge to `f` in `L²`, and the `Lʳ` seminorm is lower semicontinuous on `L²`.
-Neither side is assumed finite. -/
-theorem eLpNorm_apply_le_tsum_eLpNorm_apply_fourierMultiplierCLM [Nontrivial V]
-    (φ : ContDiffBump (0 : V)) {m : ℤ → Lp ℂ ∞ (volume : Measure V)}
-    (hm : ∀ j, m j =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ))
+end ContDiffBump
+
+namespace TauCeti.IsHomogeneousDyadicPartition
+
+/-- **The `Lʳ` norm is at most the sum of the `Lʳ` norms of the blocks.** Let `ψⱼ`, `j ∈ ℤ`, be a
+smooth homogeneous dyadic partition of a nontrivial space `V`. For a bounded operator `A` on
+`L²(V, F)`, every `f ∈ L²` and every `1 ≤ r ≤ ∞`, `‖A f‖_r ≤ ∑ⱼ ‖A Pⱼ f‖_r`, where `Pⱼ` is the `L²`
+Fourier multiplier with symbol `ψⱼ`: the blocks sum to `f` in `L²`, and the `Lʳ` seminorm is lower
+semicontinuous on `L²`. Neither side is assumed finite. -/
+theorem eLpNorm_apply_le_tsum_eLpNorm_apply_fourierMultiplierCLM {V F : Type*}
+    [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] [Nontrivial V]
+    [MeasurableSpace V] [BorelSpace V] [NormedAddCommGroup F] [InnerProductSpace ℂ F]
+    [CompleteSpace F] {ψ : ℤ → V → ℝ} (hψ : IsHomogeneousDyadicPartition ψ)
+    {m : ℤ → Lp ℂ ∞ (volume : Measure V)} (hm : ∀ j, m j =ᵐ[volume] fun ξ ↦ (ψ j ξ : ℂ))
     (A : Lp F 2 (volume : Measure V) →L[ℂ] Lp F 2 (volume : Measure V))
     (f : Lp F 2 (volume : Measure V)) {r : ℝ≥0∞} (hr : 1 ≤ r) :
     eLpNorm (A f) r volume ≤ ∑' j, eLpNorm (A (Lp.fourierMultiplierCLM F (m j) f)) r volume := by
   by_contra! h
-  have hlim := (A.continuous.tendsto f).comp
-    (φ.isHomogeneousDyadicPartition_littlewoodPaley.hasSum_fourierMultiplierCLM hm f)
+  have hlim := (A.continuous.tendsto f).comp (hψ.hasSum_fourierMultiplierCLM hm f)
   obtain ⟨t, hN⟩ := (hlim.eventually (TauCeti.lowerSemicontinuous_eLpNorm_Lp
     (Measure.AbsolutelyContinuous.refl volume) r (A f) _ h)).exists
   rw [Function.comp_apply, map_sum] at hN
@@ -122,4 +128,4 @@ theorem eLpNorm_apply_le_tsum_eLpNorm_apply_fourierMultiplierCLM [Nontrivial V]
   rw [eLpNorm_congr_ae (Lp.coeFn_finsetSum _ _)] at hN
   exact (hN.trans_le ((eLpNorm_sum_le hr).trans (sum_le_tsum _))).false
 
-end ContDiffBump
+end TauCeti.IsHomogeneousDyadicPartition

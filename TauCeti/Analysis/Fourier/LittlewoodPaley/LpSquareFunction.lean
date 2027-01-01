@@ -77,15 +77,6 @@ section Transfer
 variable {ι : Type*} [Countable ι] {m : ι → Lp ℂ ∞ (volume : Measure E)}
   {B : ι → Lp H p (volume : Measure E) →L[ℂ] Lp H p (volume : Measure E)}
 
-omit [InnerProductSpace ℂ H] [CompleteSpace H] [Fact (1 ≤ p)] in
-/-- The square functions of two families of functions that agree almost everywhere have the same
-`Lᵖ` norm. -/
-private theorem eLpNorm_tsum_enorm_sq_rpow_congr {u : ι → E → H} {v : ι → E → H}
-    (h : ∀ i, u i =ᵐ[volume] v i) :
-    eLpNorm (fun x ↦ (∑' i, ‖u i x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p volume =
-      eLpNorm (fun x ↦ (∑' i, ‖v i x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p volume :=
-  eLpNorm_congr_ae <| (ae_all_iff.2 h).mono fun x hx ↦ by simp only [hx]
-
 /-- A square function inequality for `L²` Fourier multipliers holds for the operators `Bᵢ` on `Lᵖ`
 which agree with them on Schwartz functions. -/
 private theorem eLpNorm_tsum_enorm_sq_rpow_le_of_ae_eq (hp_top : p ≠ ∞)
@@ -98,7 +89,7 @@ private theorem eLpNorm_tsum_enorm_sq_rpow_le_of_ae_eq (hp_top : p ≠ ∞)
   refine TauCeti.eLpNorm_tsum_enorm_sq_rpow_le_of_dense
     (SchwartzMap.denseRange_toLpCLM (F := H) hp_top) ?_ f
   rintro _ ⟨g, rfl⟩
-  rw [SchwartzMap.toLpCLM_apply, eLpNorm_tsum_enorm_sq_rpow_congr (hB · g), Lp.eNorm_def,
+  rw [SchwartzMap.toLpCLM_apply, TauCeti.eLpNorm_tsum_enorm_sq_rpow_congr (hB · g), Lp.eNorm_def,
     eLpNorm_congr_ae ((g.coeFn_toLp (ne_zero_of_fact_one_le p) volume).trans
       (g.coeFn_toLp two_ne_zero volume).symm)]
   exact hC _
@@ -120,7 +111,7 @@ private theorem eLpNorm_le_mul_eLpNorm_tsum_enorm_sq_rpow_of_ae_eq (hp_top : p �
   refine TauCeti.enorm_le_mul_eLpNorm_tsum_enorm_sq_rpow_of_dense
     (SchwartzMap.denseRange_toLpCLM (F := H) hp_top) hC ?_ f
   rintro _ ⟨g, rfl⟩
-  rw [SchwartzMap.toLpCLM_apply, eLpNorm_tsum_enorm_sq_rpow_congr (hB · g), Lp.eNorm_def,
+  rw [SchwartzMap.toLpCLM_apply, TauCeti.eLpNorm_tsum_enorm_sq_rpow_congr (hB · g), Lp.eNorm_def,
     eLpNorm_congr_ae ((g.coeFn_toLp (ne_zero_of_fact_one_le p) volume).trans
       (g.coeFn_toLp two_ne_zero volume).symm)]
   exact hK _
@@ -203,14 +194,20 @@ private theorem IsHomogeneousDyadicFamily.exists_clm_eq (hψ : IsHomogeneousDyad
     (Lp.toTemperedDistributionCLM H volume p).toLinearMap
   let M (j : ℤ) : Lp H p (volume : Measure E) →ₗ[ℂ] 𝓢'(E, H) :=
     (fourierMultiplierCLM H fun ξ ↦ (ψ j ξ : ℂ)).toLinearMap ∘ₗ i
+  have hi (f : Lp H p (volume : Measure E)) : i f = (f : 𝓢'(E, H)) := by
+    rw [ContinuousLinearMap.coe_coe, Lp.toTemperedDistributionCLM_apply]
+  have hMf (j : ℤ) (f : Lp H p (volume : Measure E)) :
+      M j f = fourierMultiplierCLM H (fun ξ ↦ (ψ j ξ : ℂ)) (f : 𝓢'(E, H)) := by
+    rw [LinearMap.comp_apply, ContinuousLinearMap.coe_coe, hi]
   have hM (j : ℤ) : ∃ C : ℝ, ∀ f, ∃ g, i g = M j f ∧ ‖g‖ ≤ C * ‖f‖ :=
-    ⟨C, fun f ↦ (hC j f).imp fun _ hg ↦ ⟨hg.1.symm, hg.2⟩⟩
+    ⟨C, fun f ↦ (hC j f).imp fun _ hg ↦ ⟨by rw [hi, hMf, hg.1], hg.2⟩⟩
   let B (j : ℤ) := (M j).mkContinuousCodRestrictOfInjective i Lp.toTemperedDistribution_injective
     (hM j)
   have hB (j : ℤ) (f : Lp H p (volume : Measure E)) :
-      (B j f : 𝓢'(E, H)) = fourierMultiplierCLM H (fun ξ ↦ (ψ j ξ : ℂ)) (f : 𝓢'(E, H)) :=
-    (M j).mkContinuousCodRestrictOfInjective_comp_apply i Lp.toTemperedDistribution_injective
-      (hM j) f
+      (B j f : 𝓢'(E, H)) = fourierMultiplierCLM H (fun ξ ↦ (ψ j ξ : ℂ)) (f : 𝓢'(E, H)) := by
+    rw [← hi, ← hMf]
+    exact (M j).mkContinuousCodRestrictOfInjective_comp_apply i
+      Lp.toTemperedDistribution_injective (hM j) f
   refine ⟨B, fun j f g h ↦ Lp.toTemperedDistribution_injective ((hB j f).trans h), fun j g ↦ ?_⟩
   refine Lp.toTemperedDistribution_eq_toTemperedDistribution_iff.1 ?_
   rw [hB, Lp.toTemperedDistribution_eq_toTemperedDistribution_iff.2
