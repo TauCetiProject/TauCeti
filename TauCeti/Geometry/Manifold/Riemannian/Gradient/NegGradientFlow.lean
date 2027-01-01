@@ -106,7 +106,8 @@ theorem negGradientFlow_ofLE (hm : 1 ≤ m) (hmn : m ≤ n) :
 theorem negGradientFlow_neg :
     g.negGradientFlow hn (f := -f) hf.neg = (g.negGradientFlow hn hf).reverse := by
   let : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
-  have hneg : mgradient I (-f) = -mgradient I f := funext fun _ ↦ mgradient_neg
+  have hneg : mgradient I (-f) = -mgradient I f :=
+    funext fun _ ↦ by rw [mgradient_neg, Pi.neg_apply]
   simp only [negGradientFlow, hneg]
   exact (g.contMDiff_neg_mgradient_one hn hf).globalFlow_neg _
 

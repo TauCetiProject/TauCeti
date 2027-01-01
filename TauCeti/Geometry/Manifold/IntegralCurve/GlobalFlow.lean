@@ -110,7 +110,8 @@ theorem flowOf_eq_globalFlow : flowOf v = globalFlow v hv hcomplete := by
   funext t x
   rw [flowOf_apply, globalFlow_apply]
 
-/-- The flow of the opposite field is the reversed flow. -/
+/-- The global flow of the opposite of a complete `C¹` field is the reversed flow. The manifold is
+Hausdorff, boundaryless and `C¹`, modelled on a complete normed space. -/
 theorem _root_.ContMDiff.globalFlow_neg :
     globalFlow (-v) hv.neg_section hcomplete.neg = (globalFlow v hv hcomplete).reverse := by
   ext t x

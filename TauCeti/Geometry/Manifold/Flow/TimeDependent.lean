@@ -581,10 +581,11 @@ theorem mem_timeDependentFlowDomain_const_iff {v : (x : M) → TangentSpace I x}
     univ_inter] at hprod
   rw [mem_timeDependentFlowDomain, mem_flowDomain, mem_flowDomain, h, hprod]
 
-/-- **The time-dependent flow of an autonomous field.** For a `C¹` vector field `v`, the
-time-dependent flow of the time-independent field `v` from time `s` to time `t` is the
-time-`(t - s)` map of the flow of `v`. No completeness of `v` is needed: where one side is
+/-- **The time-dependent flow of an autonomous field.** For a `C¹` vector field `v` on a Hausdorff
+`C¹` manifold, the time-dependent flow of the time-independent field `v` from time `s` to time `t`
+is the time-`(t - s)` map of the flow of `v`. No completeness of `v` is needed: where one side is
 undefined so is the other, and both return the initial point. -/
+@[simp]
 theorem _root_.ContMDiff.timeDependentFlowOf_const [T2Space M] [IsManifold I 1 M]
     {v : (x : M) → TangentSpace I x}
     (hv : ContMDiff I I.tangent 1 (fun x ↦ (⟨x, v x⟩ : TangentBundle I M))) (s t : ℝ) :
@@ -596,8 +597,9 @@ theorem _root_.ContMDiff.timeDependentFlowOf_const [T2Space M] [IsManifold I 1 M
     (fun ht ↦ mem_timeDependentFlowDomain.mp (mem_timeDependentFlowDomain_const_iff.mpr ht))
 
 /-- **The time-dependent flow of a constant multiple of an autonomous field.** For a `C¹` vector
-field `v` and `c : ℝ`, flowing the time-independent field `c • v` from time `s` to time `t` is the
-time-`(t - s) * c` map of the flow of `v`. -/
+field `v` on a Hausdorff `C¹` manifold and `c : ℝ`, flowing the time-independent field `c • v` from
+time `s` to time `t` is the time-`(t - s) * c` map of the flow of `v`. -/
+@[simp]
 theorem _root_.ContMDiff.timeDependentFlowOf_const_smul [T2Space M] [IsManifold I 1 M]
     {v : (x : M) → TangentSpace I x}
     (hv : ContMDiff I I.tangent 1 (fun x ↦ (⟨x, v x⟩ : TangentBundle I M))) (c s t : ℝ) :

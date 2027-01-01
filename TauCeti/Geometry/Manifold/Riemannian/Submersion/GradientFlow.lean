@@ -378,12 +378,12 @@ theorem exists_tendsto_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_m
         rw [Real.sqrt_mul hC.le, ← Real.exp_half, mul_assoc]
         ring_nf
 
-/-- **Lifted trajectories converge into the critical fibre in backward time too.** Let the maximal
-trajectory of `-grad g` through `f z` converge as `t → -∞` to a nondegenerate critical point `x` of
-`g`, and let the backward maximal trajectory `γ` of `-grad (g ∘ f)` through `z` stay in a compact
-set `K`. Then `γ` converges as `t → -∞` to a point `z'` of `K` in the fibre over `x`, and the
-Riemannian distance from `γ t` to `z'` is at most `C * exp (μ * t)` for some `μ, C > 0` and all `t`
-near `-∞`. -/
+/-- **Lifted trajectories converge into the critical fibre in backward time too.** Let `g` be
+a `C²` function, let the maximal trajectory of `-grad g` through `f z` converge as `t → -∞` to a
+nondegenerate critical point `x` of `g`, and let the backward maximal trajectory `γ` of
+`-grad (g ∘ f)` through `z` stay in a compact set `K`. Then `γ` converges as
+`t → -∞` to a point `z'` of `K` in the fibre over `x`, and the Riemannian distance from `γ t` to
+`z'` is at most `C * exp (μ * t)` for some `μ, C > 0` and all `t` near `-∞`. -/
 theorem exists_tendsto_atBot_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient_comp
     (hg : ContMDiff J 𝓘(ℝ) 2 g) {x : N} (hx : IsManifoldNondegenerateCriticalPoint J g x)
     {z : M} (hconv : Tendsto (maximalIntegralCurve (-mgradient J g) (f z)) atBot (𝓝 x))
@@ -402,18 +402,19 @@ theorem exists_tendsto_atBot_and_riemannianEDist_le_mul_exp_maximalIntegralCurve
   -- Reversing time turns trajectories of `-grad φ` into trajectories of `-grad (-φ)`.
   have hg' : ContMDiff J 𝓘(ℝ) 2 (-g) := hg.neg
   have hγrev : maximalIntegralCurve (-mgradient I ((-g) ∘ f)) z = γ ∘ (- ·) :=
-    funext (maximalIntegralCurve_neg_mgradient_neg (h.contMDiff_comp hg) z)
+    funext fun t ↦ by
+      rw [Pi.neg_comp, maximalIntegralCurve_neg_mgradient_neg (h.contMDiff_comp hg), comp_apply]
   have hcrev : maximalIntegralCurve (-mgradient J (-g)) (f z) = c ∘ (- ·) :=
-    funext (maximalIntegralCurve_neg_mgradient_neg hg (f z))
+    funext fun t ↦ by rw [maximalIntegralCurve_neg_mgradient_neg hg, comp_apply]
   have hmem' : MapsTo (maximalIntegralCurve (-mgradient I ((-g) ∘ f)) z)
       (maximalIntegralCurveInterval (-mgradient I ((-g) ∘ f)) z ∩ Ici 0) K := by
     rintro t ⟨ht, ht0⟩
     have hneg : mgradient I ((-g) ∘ f) = -mgradient I (g ∘ f) := by
       rw [Pi.neg_comp]
-      exact funext fun _ ↦ mgradient_neg
+      exact funext fun _ ↦ by rw [mgradient_neg, Pi.neg_apply]
     rw [hneg, ← mem_flowDomain, mem_flowDomain_neg_iff, mem_flowDomain] at ht
-    rw [hγrev]
-    exact hmem ⟨ht, neg_nonpos.2 ht0⟩
+    rw [hγrev, comp_apply]
+    exact hmem ⟨ht, mem_Iic.2 (neg_nonpos.2 (mem_Ici.1 ht0))⟩
   obtain ⟨z', hz'K, hz', hlim, μ, hμ, C, hC, hrate⟩ :=
     h.exists_tendsto_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient_comp
       hg' hx.neg (by rw [hcrev]; exact hconv.comp tendsto_neg_atTop_atBot) hK hmem'
@@ -452,17 +453,16 @@ theorem setOf_exists_tendsto_atBot_maximalIntegralCurve_neg_mgradient_comp [Comp
     {z | ∃ z' ∈ f ⁻¹' {x},
         Tendsto (maximalIntegralCurve (-mgradient I (g ∘ f)) z) atBot (𝓝 z')} =
       f ⁻¹' {y | Tendsto (maximalIntegralCurve (-mgradient J g) y) atBot (𝓝 x)} := by
-  have : IsManifold I 1 M := IsManifold.of_le one_le_two
-  have hV : IsCompleteVectorField (-mgradient I (g ∘ f)) :=
-    isCompleteVectorField_of_compactSpace (contMDiff_neg_mgradient_one (h.contMDiff_comp hg))
-  ext z
-  refine ⟨fun ⟨z', hz', hγ⟩ ↦ ?_, fun hconv ↦ ?_⟩
-  · exact mem_singleton_iff.1 hz' ▸ h.tendsto_maximalIntegralCurve_of_tendsto hg
-      (Eventually.of_forall (hV.mem_maximalIntegralCurveInterval z)) hγ
-  · obtain ⟨z', -, hz', hγ, -⟩ :=
-      h.exists_tendsto_atBot_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient_comp
-        hg hx hconv isCompact_univ (mapsTo_univ _ _)
-    exact ⟨z', hz', hγ⟩
+  -- Reversing time turns trajectories of `-grad φ` into trajectories of `-grad (-φ)`.
+  have hlift (z : M) : maximalIntegralCurve (-mgradient I ((-g) ∘ f)) z =
+      fun t ↦ maximalIntegralCurve (-mgradient I (g ∘ f)) z (-t) :=
+    funext fun t ↦ by
+      rw [Pi.neg_comp, maximalIntegralCurve_neg_mgradient_neg (h.contMDiff_comp hg)]
+  have hbase (y : N) : maximalIntegralCurve (-mgradient J (-g)) y =
+      fun t ↦ maximalIntegralCurve (-mgradient J g) y (-t) :=
+    funext (maximalIntegralCurve_neg_mgradient_neg hg y)
+  simpa only [hlift, hbase, tendsto_comp_neg_atTop_iff] using
+    h.setOf_exists_tendsto_maximalIntegralCurve_neg_mgradient_comp (g := -g) hg.neg hx.neg
 
 end Convergence
 

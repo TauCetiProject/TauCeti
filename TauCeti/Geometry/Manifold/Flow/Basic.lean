@@ -199,7 +199,7 @@ theorem mem_flowDomain_of_eq_zero {v : (x : M) → TangentSpace I x} {p : M}
 /-- The zero field has full flow domain. -/
 @[simp] theorem flowDomain_zero_field :
     flowDomain (0 : (y : M) → TangentSpace I y) = univ :=
-  eq_univ_of_forall fun p ↦ mem_flowDomain_of_eq_zero (Pi.zero_apply p.2) p.1
+  eq_univ_of_forall fun (t, x) ↦ mem_flowDomain_of_eq_zero (Pi.zero_apply x) t
 
 -- Rescale the witness chosen at the requested time. The intermediate flow values need
 -- not come from the same solution. Taking a preimage works for either sign of c.
@@ -217,6 +217,7 @@ private theorem mem_flowDomain_smul_and_exists_isMIntegralCurveOn
     exists_isMIntegralCurveOn_maximalIntegralCurve_eq (mem_flowDomain.mp ht)
   have hset : {r | r * c ∈ Ioo a b} = (· * c) ⁻¹' Ioo a b :=
     Set.ext fun _ ↦ by rw [mem_ofPred_eq, mem_preimage]
+  -- Mathlib's `IsMIntegralCurveOn.comp_mul` gives the rescaled integral curve.
   have hδ := hγ.comp_mul c
   rw [hset] at hδ
   have hopen : IsOpen ((· * c) ⁻¹' Ioo a b) := isOpen_Ioo.preimage (by fun_prop)
@@ -229,9 +230,10 @@ private theorem mem_flowDomain_smul_and_exists_isMIntegralCurveOn
       hδ.sub_mem_maximalIntegralCurveInterval h
   · simpa only [comp_apply, flowOf_apply] using heq.symm
 
-/-- Scaling a vector field rescales its time domain. The zero multiple always has full
-domain, even if the original field admits no solution through the given point. The proof rescales
-an integral curve realizing the given time, using Mathlib's `IsMIntegralCurveOn.comp_mul`. -/
+/-- Scaling a vector field rescales its time domain. For `c ≠ 0`, the flow of `c • v` is defined
+at time `t` exactly when the flow of `v` is defined at time `t * c`. The zero multiple always has
+full domain, even if the original field admits no solution through the given point. This rests on
+Mathlib's `IsMIntegralCurveOn.comp_mul`. -/
 @[simp high] theorem mem_flowDomain_smul_iff {v : (x : M) → TangentSpace I x} {c t : ℝ} {x : M} :
     (t, x) ∈ flowDomain (c • v) ↔ c = 0 ∨ (t * c, x) ∈ flowDomain v := by
   refine ⟨fun ht ↦ or_iff_not_imp_left.mpr fun hc ↦ ?_, fun ht ↦
@@ -347,8 +349,8 @@ theorem _root_.MDifferentiable.apply_flowOf_of_mfderiv_apply_eq_zero {F H' N : T
 /-- The flow of the zero field on a C¹ manifold fixes every point. No separation hypothesis is
 needed: the identity map is a first integral of the zero field. -/
 @[simp high] theorem flowOf_zero_field [IsManifold I 1 M] (t : ℝ) (x : M) :
-    flowOf (0 : (y : M) → TangentSpace I y) t x = x :=
-  mdifferentiable_id.apply_flowOf_of_mfderiv_apply_eq_zero
+    flowOf (0 : (y : M) → TangentSpace I y) t x = x := by
+  simpa only [id_eq] using mdifferentiable_id.apply_flowOf_of_mfderiv_apply_eq_zero
     (fun y ↦ by rw [Pi.zero_apply, map_zero]) t x
 
 /-- If a trajectory is defined on `(0, b)` with `0 < b` but not at `b`, then `b` is the least

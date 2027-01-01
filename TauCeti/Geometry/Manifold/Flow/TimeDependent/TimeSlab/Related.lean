@@ -248,11 +248,13 @@ needed. -/
 @[simp]
 theorem mem_timeDependentFlowDomainOn_const_iff {v : (x : M) → TangentSpace I x} :
     (t, s, x) ∈ timeDependentFlowDomainOn (fun _ : J ↦ v) ↔
-      ((t : ℝ) - s, x) ∈ flowDomain v ∧ uIcc (s : ℝ) t ⊆ J :=
+      ((t : ℝ) - s, x) ∈ flowDomain v ∧ uIcc (s : ℝ) t ⊆ J := by
   -- The flow over `J` is the restriction of the flow over all times.
-  (mem_timeDependentFlowDomainOn_comp_inclusion_iff (X := fun _ : (⊤ : Opens ℝ) ↦ v) le_top).trans
-    (and_congr ((mem_timeDependentFlowDomainOn_top_iff (X := fun _ ↦ v)).trans
-      mem_timeDependentFlowDomain_const_iff) Iff.rfl)
+  have hJ : J ≤ ⊤ := le_top
+  have h := mem_timeDependentFlowDomainOn_comp_inclusion_iff (X := fun _ : (⊤ : Opens ℝ) ↦ v)
+    (t := t) (s := s) (x := x) hJ
+  rwa [Function.comp_def, mem_timeDependentFlowDomainOn_top_iff (X := fun _ ↦ v),
+    mem_timeDependentFlowDomain_const_iff, coe_inclusion hJ, coe_inclusion hJ] at h
 
 end TauCeti
 
