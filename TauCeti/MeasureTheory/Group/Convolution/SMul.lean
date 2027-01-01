@@ -7,8 +7,10 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Probability.Independence.Basic
+public import Mathlib.Probability.Kernel.Composition.Prod
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.MeasureTheory.Group.Convolution.LIntegral
 import TauCeti.MeasureTheory.Integral.Bind
 import TauCeti.MeasureTheory.Measure.Measurability
 import TauCeti.MeasureTheory.Measure.Prod
@@ -309,24 +311,32 @@ theorem map_smulConv_of_equivariant [SMul G Y] [MeasurableSMul₂ G Y] {μ : Mea
     AEMeasurable.map_map_of_aemeasurable hφ' (by fun_prop)]
   exact map_congr h
 
-/-- The kernel sending `x` to the pushforward of s-finite `μ` by the orbit map `g ↦ g • x`.
+/-- For a measurable action and s-finite `μ`, the kernel sends `x` to the image of `μ`
+under `g ↦ g • x`. Otherwise the kernel is zero.
 When `μ` is a probability measure, this is the transition kernel of the random walk on `X`
-with step law `μ`. -/
+with step law `μ`. The opposite action by right multiplication gives `multiplicativeWalk`. -/
 @[to_additive
-  /-- The kernel sending `x` to the pushforward of s-finite `μ` by the orbit map `g ↦ g +ᵥ x`.
+  /-- For a measurable action and s-finite `μ`, the kernel sends `x` to the image of `μ`
+  under `g ↦ g +ᵥ x`. Otherwise the kernel is zero.
   When `μ` is a probability measure, this is the transition kernel of the random walk on `X`
-  with step law `μ`. -/]
-noncomputable def smulKernel (μ : Measure G) [SFinite μ] : Kernel X X where
-  toFun x := μ.map (· • x)
-  measurable' := TauCeti.MeasureTheory.measurable_map_of_measurable_uncurry
-    (measurable_smul.comp measurable_swap)
+  with step law `μ`. The opposite action by right addition gives `additiveWalk`. -/]
+noncomputable def smulKernel (μ : Measure G) : Kernel X X :=
+  (Kernel.id ×ₖ Kernel.const X μ).map fun p ↦ p.2 • p.1
+
+omit [MeasurableSMul₂ G X] in
+/-- The action kernel maps the product of the state and the increment by the action. -/
+@[to_additive /-- The action kernel maps the product of the state and the increment by the
+  action. -/]
+theorem smulKernel_def (μ : Measure G) :
+    (μ.smulKernel : Kernel X X) = (Kernel.id ×ₖ Kernel.const X μ).map fun p ↦ p.2 • p.1 :=
+  (rfl)
 
 /-- The kernel of `μ` sends `x` to the image of `μ` under the orbit map of `x`. -/
 @[to_additive (attr := simp) /-- The kernel of `μ` sends `x` to the image of `μ` under the orbit
   map of `x`. -/]
 theorem smulKernel_apply (μ : Measure G) [SFinite μ] (x : X) :
     μ.smulKernel x = μ.map (· • x) :=
-  (rfl)
+  Kernel.map_id_prod_const_apply μ (fun p : X × G ↦ p.2 • p.1) (by fun_prop) x
 
 /-- The mass that the kernel of `μ` at `x` gives to a measurable set `s` is `μ {g | g • x ∈ s}`. -/
 @[to_additive /-- The mass that the kernel of `μ` at `x` gives to a measurable set `s` is
@@ -338,8 +348,9 @@ theorem smulKernel_apply' (μ : Measure G) [SFinite μ] (x : X) {s : Set X} (hs 
 /-- The kernel of a finite measure is finite. -/
 @[to_additive /-- The kernel of a finite measure is finite. -/]
 instance isFiniteKernel_smulKernel (μ : Measure G) [IsFiniteMeasure μ] :
-    IsFiniteKernel (μ.smulKernel : Kernel X X) :=
-  ⟨μ Set.univ, measure_lt_top μ _, fun x ↦ (smulKernel_apply' μ x .univ).le⟩
+    IsFiniteKernel (μ.smulKernel : Kernel X X) := by
+  unfold smulKernel
+  infer_instance
 
 /-- The kernel of a probability measure is Markov. -/
 @[to_additive /-- The kernel of a probability measure is Markov. -/]
@@ -347,12 +358,22 @@ instance isMarkovKernel_smulKernel (μ : Measure G) [IsProbabilityMeasure μ] :
     IsMarkovKernel (μ.smulKernel : Kernel X X) :=
   ⟨fun x ↦ by rw [smulKernel_apply]; infer_instance⟩
 
-/-- The kernel of an s-finite measure is s-finite. -/
-@[to_additive /-- The kernel of an s-finite measure is s-finite. -/]
-instance isSFiniteKernel_smulKernel (μ : Measure G) [SFinite μ] :
-    IsSFiniteKernel (μ.smulKernel : Kernel X X) :=
-  Kernel.isSFiniteKernel_of_map_eq _ μ (fun x g ↦ g • x) (measurable_smul.comp measurable_swap)
-    (fun x ↦ (smulKernel_apply μ x).symm)
+/-- The action kernel is always s-finite. -/
+@[to_additive /-- The action kernel is always s-finite. -/]
+instance isSFiniteKernel_smulKernel (μ : Measure G) :
+    IsSFiniteKernel (μ.smulKernel : Kernel X X) := by
+  unfold smulKernel
+  infer_instance
+
+omit [MeasurableSMul₂ G X] in
+/-- The action kernel vanishes for a step law that is not s-finite. -/
+@[to_additive /-- The action kernel vanishes for a step law that is not s-finite. -/]
+theorem smulKernel_eq_zero_of_not_sfinite {μ : Measure G} (hμ : ¬ SFinite μ) :
+    (μ.smulKernel : Kernel X X) = 0 := by
+  ext1 x
+  have : Nonempty X := ⟨x⟩
+  rw [smulKernel_def, Kernel.prod_of_not_isSFiniteKernel_right _
+    (mt Kernel.isSFiniteKernel_const.mp hμ), Kernel.map_zero]
 
 /-- For s-finite `μ` and `ν`, the image of `ν` under the kernel of `μ` is their convolution. -/
 @[to_additive (attr := simp) /-- For s-finite `μ` and `ν`, the image of `ν` under the kernel of `μ`
@@ -408,14 +429,23 @@ theorem smulConv_assoc (μ₁ μ₂ : Measure G) (ν : Measure X) [SFinite μ₂
     simp only [mul_smul]
   · simp only [smulConv_eq_zero_of_not_sfinite _ hν, smulConv_zero]
 
-/-- The kernel of `μ₁ ∗ₘ μ₂` is the kernel of `μ₂` followed by the kernel of `μ₁`. -/
-@[to_additive /-- The kernel of `μ₁ ∗ μ₂` is the kernel of `μ₂` followed by the kernel of
-  `μ₁`. -/]
-theorem smulKernel_mconv (μ₁ μ₂ : Measure G) [SFinite μ₁] [SFinite μ₂] :
+omit [MeasurableSMul₂ G X] in
+/-- For s-finite `μ₁`, the kernel of `μ₁ ∗ₘ μ₂` is the kernel of `μ₂` followed by that of `μ₁`. -/
+@[to_additive
+  /-- For s-finite `μ₁`, the kernel of `μ₁ ∗ μ₂` is the kernel of `μ₂` followed by that of `μ₁`. -/]
+theorem smulKernel_mconv (μ₁ μ₂ : Measure G) [SFinite μ₁] :
     ((μ₁ ∗ₘ μ₂).smulKernel : Kernel X X) = μ₁.smulKernel ∘ₖ μ₂.smulKernel := by
-  ext1 x
-  rw [Kernel.comp_apply, smulKernel_apply, smulKernel_apply, ← smulConv_dirac, ← smulConv_dirac,
-    bind_smulKernel, smulConv_assoc]
+  by_cases hm : Measurable (fun p : X × G ↦ p.2 • p.1)
+  case neg => simp only [smulKernel_def, Kernel.map_of_not_measurable _ hm, Kernel.comp_zero]
+  have : MeasurableSMul₂ G X := ⟨hm.comp measurable_swap⟩
+  by_cases h : SFinite μ₂
+  · ext1 x
+    rw [Kernel.comp_apply, smulKernel_apply, smulKernel_apply, ← smulConv_dirac, ← smulConv_dirac,
+      bind_smulKernel, smulConv_assoc]
+  · rw [mconv_eq_zero_of_not_sfinite_right _ h, smulKernel_eq_zero_of_not_sfinite h,
+      Kernel.comp_zero]
+    ext1 x
+    simp
 
 end Monoid
 
