@@ -8,11 +8,13 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.JointEigenspace
 public import Mathlib.LinearAlgebra.Complex.Module
+public import Mathlib.LinearAlgebra.Eigenspace.ContinuousLinearMap
 public import TauCeti.LinearAlgebra.Eigenspace.Semisimple
 import Mathlib.Analysis.CStarAlgebra.Fuglede
 import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Tactic.Module
+import TauCeti.Analysis.InnerProductSpace.InvariantSubspace
 import TauCeti.Analysis.InnerProductSpace.Spectral.Commuting
 import TauCeti.Data.Fintype.Fiber.Basic
 import TauCeti.LinearAlgebra.Charpoly.Roots
@@ -39,10 +41,11 @@ complex scalars: a rotation of the real plane is normal but has no real eigenvec
 *Eigenspaces of bounded normal operators.* For a normal bounded operator `T` on a Hilbert space,
 `‖(T - μ) x‖ = ‖(T - μ)† x‖`, so `T x = μ x` exactly when `T† x = conj μ x`
 (`IsStarNormal.adjoint_apply_eq_smul_iff`). Consequently the eigenspaces of `T` are mutually
-orthogonal (`IsStarNormal.orthogonalFamily_eigenspaces`), and the orthogonal complement of all of
-them is invariant under `T`. Over `ℂ`, the eigenspace of `T` at `μ` is the joint eigenspace of its
-real part `ℜ T` at `re μ` and its imaginary part `ℑ T` at `im μ`. These facts need no finite
-dimensionality.
+orthogonal (`IsStarNormal.orthogonalFamily_eigenspaces`), each of them reduces `T`, so that its
+orthogonal projection commutes with `T` (`IsStarNormal.commute_starProjection_eigenspace`), and the
+orthogonal complement of all of them is invariant under `T`. Over `ℂ`, the eigenspace of `T` at
+`μ` is the joint eigenspace of its real part `ℜ T` at `re μ` and its imaginary part `ℑ T` at
+`im μ`. These facts need no finite dimensionality.
 
 ## Main results
 
@@ -72,6 +75,16 @@ dimensionality.
   the eigenspaces of a normal bounded operator and the joint eigenspaces of a family of such
   operators are mutually orthogonal.
 
+* `IsStarNormal.commute_starProjection_eigenspace`: the orthogonal projection onto an eigenspace of
+  a normal bounded operator commutes with the operator, and
+  `IsStarNormal.starProjection_eigenspace_mul_starProjection_eigenspace`: the projections onto two
+  distinct eigenspaces annihilate each other.
+
+* `IsStarNormal.isStarNormal_sub_sum_smul_starProjection_eigenspace`: subtracting finitely many
+  terms `μ • P μ`, with `P μ` the projection onto the eigenspace at `μ`, from a normal bounded
+  operator leaves a normal operator, each of whose nonzero eigenvalues is an omitted eigenvalue
+  (`IsStarNormal.hasEigenvalue_of_hasEigenvalue_sub_sum_smul_starProjection_eigenspace`).
+
 ## References
 
 * S. Axler, *Linear Algebra Done Right*, 3rd ed., Springer (2015), Theorem 7.24 (the complex
@@ -79,6 +92,23 @@ dimensionality.
 -/
 
 public section
+
+namespace ContinuousLinearMap
+
+open Module.End Submodule
+
+variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+
+/-- A bounded operator acts on the range of the orthogonal projection onto its eigenspace at `μ`
+as multiplication by `μ`. -/
+theorem mul_starProjection_eigenspace (T : E →L[𝕜] E) (μ : 𝕜)
+    [(eigenspace (T : Module.End 𝕜 E) μ).HasOrthogonalProjection] :
+    T * (eigenspace (T : Module.End 𝕜 E) μ).starProjection =
+      μ • (eigenspace (T : Module.End 𝕜 E) μ).starProjection := by
+  ext x
+  exact mem_eigenspace_iff.1 ((eigenspace (T : Module.End 𝕜 E) μ).starProjection_apply_mem x)
+
+end ContinuousLinearMap
 
 namespace IsStarNormal
 
@@ -118,6 +148,84 @@ theorem orthogonalFamily_eigenspaces (hT : IsStarNormal T) :
   rw [(hT.adjoint_apply_eq_smul_iff μ v).2 hv, hw, inner_smul_left, inner_smul_right,
     RCLike.conj_conj] at h
   exact (mul_eq_mul_right_iff.mp h).resolve_left hμν
+
+/-- The orthogonal projection onto an eigenspace of a normal operator `T` commutes with `T`. -/
+theorem commute_starProjection_eigenspace (hT : IsStarNormal T) (μ : 𝕜) :
+    Commute (eigenspace (T : Module.End 𝕜 E) μ).starProjection T := by
+  -- The eigenspace of `T` at `μ` is invariant under `T`, and under `T†` as its eigenspace at
+  -- `conj μ`, so it reduces `T`.
+  refine Submodule.isReducing_coe_iff_commute_starProjection.1
+    (ContinuousLinearMap.isReducing_iff_mem_invtSubmodule_adjoint.2
+      ⟨eigenspace_mem_invtSubmodule _ μ, ?_⟩)
+  rw [← hT.eigenspace_adjoint μ]
+  exact eigenspace_mem_invtSubmodule _ _
+
+/-- The orthogonal projections onto two distinct eigenspaces of a normal operator annihilate each
+other. -/
+theorem starProjection_eigenspace_mul_starProjection_eigenspace (hT : IsStarNormal T) {μ ν : 𝕜}
+    (h : μ ≠ ν) :
+    (eigenspace (T : Module.End 𝕜 E) μ).starProjection *
+      (eigenspace (T : Module.End 𝕜 E) ν).starProjection = 0 :=
+  (hT.orthogonalFamily_eigenspaces.isOrtho h).starProjection_comp_starProjection
+
+/-- For a normal operator `T` and a finite set `F`, the remainder `T - ∑ μ ∈ F, μ • P μ` is normal,
+where `P μ` is the orthogonal projection onto the eigenspace of `T` at `μ`. -/
+theorem isStarNormal_sub_sum_smul_starProjection_eigenspace (hT : IsStarNormal T)
+    (F : Finset 𝕜) :
+    IsStarNormal (T - ∑ μ ∈ F, μ • (eigenspace (T : Module.End 𝕜 E) μ).starProjection) := by
+  -- The eigenprojections commute with `T`, with `T†` and with each other.
+  set P : 𝕜 → E →L[𝕜] E := fun μ ↦ (eigenspace (T : Module.End 𝕜 E) μ).starProjection
+  have hPsa (μ : 𝕜) : star (P μ) = P μ := (isSelfAdjoint_starProjection _).star_eq
+  have hPT (μ : 𝕜) : Commute (P μ) T := hT.commute_starProjection_eigenspace μ
+  have hPT' (μ : 𝕜) : Commute (P μ) (star T) := by
+    simpa only [hPsa] using (hPT μ).star_star
+  have hPP (μ ν : 𝕜) : Commute (P μ) (P ν) := by
+    rcases eq_or_ne μ ν with rfl | h
+    · exact .refl _
+    · exact (hT.starProjection_eigenspace_mul_starProjection_eigenspace h).trans
+        (hT.starProjection_eigenspace_mul_starProjection_eigenspace h.symm).symm
+  -- `set` does not abstract `P μ` under the binder of the sum, so fold it by hand.
+  have hsum : ∑ μ ∈ F, μ • (eigenspace (T : Module.End 𝕜 E) μ).starProjection =
+      ∑ μ ∈ F, μ • P μ := rfl
+  refine ⟨?_⟩
+  rw [hsum, star_sub, star_sum]
+  simp only [star_smul, hPsa]
+  refine .sub_left (.sub_right hT.star_comm_self
+    (.sum_right _ _ _ fun (μ : 𝕜) _ ↦ (hPT' μ).symm.smul_right μ))
+    (.sum_left _ _ _ fun (ν : 𝕜) _ ↦ ?_)
+  exact ((hPT ν).sub_right (.sum_right _ _ _ fun (μ : 𝕜) _ ↦ (hPP ν μ).smul_right μ)).smul_left _
+
+/-- For a normal operator `T` and a finite set `F`, a nonzero eigenvalue of the remainder
+`T - ∑ μ ∈ F, μ • P μ` is an eigenvalue of `T` outside `F`, where `P μ` is the orthogonal
+projection onto the eigenspace of `T` at `μ`. -/
+theorem hasEigenvalue_of_hasEigenvalue_sub_sum_smul_starProjection_eigenspace
+    (hT : IsStarNormal T) {F : Finset 𝕜} {ν : 𝕜} (hν0 : ν ≠ 0)
+    (hν : HasEigenvalue
+      ((T - ∑ μ ∈ F, μ • (eigenspace (T : Module.End 𝕜 E) μ).starProjection : E →L[𝕜] E) :
+        Module.End 𝕜 E) ν) :
+    HasEigenvalue (T : Module.End 𝕜 E) ν ∧ ν ∉ F := by
+  set P : 𝕜 → E →L[𝕜] E := fun μ ↦ (eigenspace (T : Module.End 𝕜 E) μ).starProjection
+  set S := T - ∑ μ ∈ F, μ • P μ with hS
+  obtain ⟨v, hv⟩ := hν.exists_hasEigenvector
+  have hSv : S v = ν • v := mem_eigenspace_iff.1 hv.1
+  -- For `μ ∈ F`, `P μ S = μ P μ - μ P μ = 0`, so `ν P μ v = P μ (S v) = 0`.
+  have hPv {μ : 𝕜} (hμ : μ ∈ F) : P μ v = 0 := by
+    have h0 : P μ * S = 0 := by
+      rw [hS, mul_sub, Finset.mul_sum, Finset.sum_eq_single μ (fun l _ h ↦ by
+        rw [mul_smul_comm, hT.starProjection_eigenspace_mul_starProjection_eigenspace h.symm,
+          smul_zero]) (fun h ↦ (h hμ).elim), mul_smul_comm,
+        (hT.commute_starProjection_eigenspace μ).eq, mul_starProjection_eigenspace,
+        (Submodule.isIdempotentElem_starProjection _).eq, sub_self]
+    have : ν • P μ v = 0 := by
+      rw [← map_smul, ← hSv, ← mul_apply_eq_comp, h0, zero_apply]
+    exact (smul_eq_zero.1 this).resolve_left hν0
+  -- Hence `T v = S v + ∑ μ ∈ F, μ • P μ v = ν v`.
+  have hTv : T v = ν • v := by
+    rw [show T v = S v + ∑ μ ∈ F, μ • P μ v by simp [hS], hSv,
+      Finset.sum_eq_zero fun μ hμ ↦ by rw [hPv hμ, smul_zero], add_zero]
+  refine ⟨hasEigenvalue_of_hasEigenvector ⟨mem_eigenspace_iff.2 hTv, hv.2⟩, fun hνF ↦ hv.2 ?_⟩
+  rw [← hPv hνF]
+  exact (Submodule.starProjection_eq_self_iff.2 (mem_eigenspace_iff.2 hTv)).symm
 
 /-- Joint eigenspaces for distinct eigenvalue functions of a normal family are orthogonal.
 Commutativity and finite dimensionality are not required for orthogonality. -/
