@@ -86,11 +86,13 @@ private lemma abs_integral_sub_paired_le (hP : (P : Set ℕ).Pairwise Nat.Coprim
     by_cases h : modelTerm P α = 0
     · simp [h]
     · unfold modelTerm at h
-      have h1 : ∀ p ∈ P, α p ≠ 1 := fun p hp he ↦
-        h (mul_eq_zero_of_right _ (prod_eq_zero hp (by rw [he]; ring)))
+      have htwo (p : ℕ) (hp : p ∈ P) (hp0 : α p ≠ 0) : 2 ≤ α p := by
+        have h1 : α p ≠ 1 := fun he ↦
+          h (mul_eq_zero_of_right _ (prod_eq_zero hp (by rw [he]; ring)))
+        omega
       have hcard : ¬ paired α ↔ #{p ∈ P | α p ≠ 0} ≤ (k - 1) / 2 := by
-        unfold paired
-        rw [P.not_forall_eq_zero_or_eq_two_iff_two_mul_card_filter_ne_zero_lt_sum_of_ne_one h1,
+        simp only [paired, not_forall, exists_prop, not_or, ← ne_eq]
+        rw [← P.card_filter_ne_zero_nsmul_lt_sum_iff htwo, Nat.nsmul_eq_mul,
           (mem_piAntidiag.1 hα).1]
         omega
       simp only [hcard]

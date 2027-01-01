@@ -86,21 +86,26 @@ theorem exists_two_mul_sum_filter_le {ι α R : Type*} [LinearOrder α] [Nonempt
       (fun i hi _ ↦ hw i (mem_filter.1 hi).1)
   linarith
 
-/-- If no multiplicity on `P` equals `1`, then some multiplicity is neither `0` nor `2`
-exactly when the sum exceeds twice the number of nonzero entries. -/
-theorem not_forall_eq_zero_or_eq_two_iff_two_mul_card_filter_ne_zero_lt_sum_of_ne_one
-    {ι : Type*} (P : Finset ι) {α : ι → ℕ} (h1 : ∀ p ∈ P, α p ≠ 1) :
-    (¬ ∀ p ∈ P, α p = 0 ∨ α p = 2) ↔ 2 * #{p ∈ P | α p ≠ 0} < ∑ p ∈ P, α p := by
-  have htwo (p : ι) (hp : p ∈ P.filter fun i ↦ α i ≠ 0) : 2 ≤ α p := by
-    obtain ⟨hpP, hp0⟩ := mem_filter.1 hp
-    have := h1 p hpP
-    omega
-  have hle := sum_le_sum htwo
-  have heq := sum_eq_sum_iff_of_le htwo
-  rw [sum_filter_ne_zero, sum_const, Nat.nsmul_eq_mul, Nat.mul_comm] at hle heq
-  rw [lt_iff_le_and_ne, and_iff_right hle, ne_eq, heq]
-  simp only [mem_filter]
-  grind
+/-- If every nonzero term is at least `c`, the sum strictly exceeds the number of nonzero
+terms times `c` exactly when some nonzero term differs from `c`. -/
+theorem card_filter_ne_zero_nsmul_lt_sum_iff {ι M : Type*} [AddCommMonoid M] [PartialOrder M]
+    [AddLeftStrictMono M] (s : Finset ι) {f : ι → M} [∀ i, Decidable (f i ≠ 0)] {c : M}
+    (h : ∀ i ∈ s, f i ≠ 0 → c ≤ f i) :
+    #{i ∈ s | f i ≠ 0} • c < ∑ i ∈ s, f i ↔ ∃ i ∈ s, f i ≠ 0 ∧ f i ≠ c := by
+  classical
+  rw [← sum_filter_ne_zero s (f := f), ← sum_const]
+  constructor
+  · intro hlt
+    by_contra! he
+    exact hlt.ne (sum_congr rfl fun i hi ↦ (he i (mem_filter.1 hi).1 (mem_filter.1 hi).2).symm)
+  · rintro ⟨i, hi, hi0, hic⟩
+    have := addLeftMono_of_addLeftStrictMono M
+    have hmem : i ∈ s.filter fun j ↦ f j ≠ 0 := mem_filter.2 ⟨hi, hi0⟩
+    rw [← sum_erase_add _ _ hmem, ← sum_erase_add _ f hmem]
+    refine add_lt_add_of_le_of_lt (sum_le_sum ?_) (lt_of_le_of_ne (h i hi hi0) hic.symm)
+    intro j hj
+    obtain ⟨hjs, hj0⟩ := mem_filter.1 (mem_of_mem_erase hj)
+    exact h j hjs hj0
 
 /-- A two-valued sum is at most `#s` times the mixture of its two values with the weight `p` on
 the larger value, if at most a proportion `p` of the indices take the larger value. -/
