@@ -32,11 +32,10 @@ same holds on `X`. On both curves the genus `dim H¹(𝒪)` is the genus of the 
 `dim_K H¹(X_K, 𝒪) = dim_k H¹(X, 𝒪)`
 (`TauCeti.AlgebraicGeometry.genus_eq_of_isPullback_of_isProper`).
 
-This adapts the argument for smooth curves in the module
-`TauCeti.AlgebraicGeometry.Curves.Genus.ConstantExtension`
+The smooth case, where `X_K` is regular because it is smooth, is derived from these results in
+the module `TauCeti.AlgebraicGeometry.Curves.Genus.ConstantExtension`
 (`TauCeti.AlgebraicGeometry.genus_functionField_eq_of_isPullback` and
-`TauCeti.AlgebraicGeometry.genus_eq_genus_of_constantCompositum_eq_top_of_algEquiv`) to a regular
-base change: regularity of `X_K` replaces smoothness of `X`.
+`TauCeti.AlgebraicGeometry.genus_eq_genus_of_constantCompositum_eq_top_of_algEquiv`).
 
 For algebraic `K / k` the function field of `X_K` is the compositum `F · K`
 (`TauCeti.AlgebraicGeometry.nonempty_functionField_algEquiv_of_isPullback`). So if the genus of
