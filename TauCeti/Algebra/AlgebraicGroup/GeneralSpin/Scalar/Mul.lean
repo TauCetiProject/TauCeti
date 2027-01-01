@@ -31,7 +31,9 @@ norm is a square.
 * `TauCeti.GeneralSpin.scalarMulMap`, `TauCeti.GeneralSpin.scalarMul`: the coordinate morphism and
   the morphism of group schemes `𝔾_m × Spin(q) ⟶ GSpin(q)`.
 * `TauCeti.GeneralSpin.coe_pointsMulEquiv_mapDomain_scalarMulMap`: on points it is `(c, s) ↦ c s`.
-* `TauCeti.GeneralSpin.specialCliffordGroupNorm_mapDomain_scalarMulMap`: the norm of `c s` is `c²`.
+* `TauCeti.GeneralSpin.specialCliffordGroupNorm_mapDomain_scalarMulMap` and
+  `TauCeti.GeneralSpin.scalarMulMap_normMap_T`: the norm of `c s` is `c²`, on points and in
+  coordinates.
 * `TauCeti.GeneralSpin.exists_mapDomain_scalarMulMap_eq_iff`: its image on points.
 * `TauCeti.GeneralSpin.adjoinSqrtNormEquiv`: the isomorphism
   `O(GSpin(q))[X]/(X² - ν) ≃ O(𝔾_m × Spin(q))`.
@@ -93,6 +95,7 @@ variable {A : Type w} [CommRing A] [Algebra R A]
 
 /-- **Multiplication on points** with values in an `R`-algebra in any universe: the pair `(c, s)` of
 a unit of `A` and an element of `Spin(q_A)` goes to the product `c s` in `C(q_A)`. -/
+@[simp↓] -- Apply before `BialgHom.mapDomain_apply` unfolds the left side.
 theorem coe_pointsMulEquiv_mapDomain_scalarMulMap
     (x : WithConv (R[T;T⁻¹] ⊗[R] spinCoordinateHopfAlgebra hq b →ₐ[R] A)) :
     (pointsMulEquiv b A (BialgHom.mapDomain (scalarMulMap hq b).hom x) :
@@ -139,6 +142,14 @@ theorem exists_mapDomain_scalarMulMap_eq_iff
 end Points
 
 /-! ### The double cover -/
+
+/-- **The Clifford norm of `c s` is `c²`, in coordinates**: multiplication pulls the Clifford norm
+back to the square of the coordinate of `𝔾_m`. -/
+@[simp]
+theorem scalarMulMap_normMap_T :
+    (scalarMulMap hq b).hom ((normMap hq b).hom (LaurentPolynomial.T 1)) =
+      ((LaurentPolynomial.T 1 : R[T;T⁻¹]) ⊗ₜ[R] 1) ^ 2 :=
+  MultiplicativeGroup.kernelCover_apply_T _ _ (scalarMap_normMap_T b hq) _
 
 /-- **`𝔾_m × Spin(q)` adjoins a square root of the Clifford norm to `GSpin(q)`**: the isomorphism
 `O(GSpin(q))[X]/(X² - ν) ≃ O(𝔾_m × Spin(q))`, which sends `X` to the coordinate of `𝔾_m`. -/

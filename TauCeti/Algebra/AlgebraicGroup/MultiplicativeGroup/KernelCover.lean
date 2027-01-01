@@ -10,7 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.NoncommCoprod
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Kernel
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel.Iso
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Scheme.Kernel
-import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Cocharacter
+import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Character
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Product
 import TauCeti.RingTheory.AdjoinRoot.Basic
 
@@ -232,8 +232,8 @@ theorem rootsOfUnityIsoKernelSpec_hom_comp_kernelSpecι :
     (rootsOfUnityIsoKernelSpec χ s h ρ hs hρ).hom ≫
         kernelSpecι (ρ ≫ mkQuotient H (kernelHopfIdeal χ)) =
       (AlgebraicGeometry.hopfSpec (CommRingCat.of R)).map (rootsOfUnityToKernel χ s h).op := by
-  rw [rootsOfUnityIsoKernelSpec, Functor.mapIso_hom, Iso.op_hom, kernelSpecι_def,
-    quotientSpecι_def, ← Functor.map_comp, ← op_comp, mkQuotient_comp_rootsOfUnityIsoKernel_hom]
+  rw [rootsOfUnityIsoKernelSpec, Functor.mapIso_hom, Iso.op_hom, hopfSpec_map_comp_kernelSpecι,
+    mkQuotient_comp_rootsOfUnityIsoKernel_hom]
 
 end Restriction
 
@@ -263,6 +263,17 @@ theorem mapDomain_kernelCover {A : Type w} [CommRing A] [Algebra R A]
         BialgHom.mapDomain (mkQuotient H (kernelHopfIdeal χ)).hom
           (AffineGroup.Product.pointsMulEquiv x).2 := by
   rw [kernelCover_def, mapDomain_noncommCoprod, Cocharacter.pointsHom_pointsMulEquiv]
+
+/-- The value of `𝔾_m × ker χ → G` at the pair of a point `c` of `𝔾_m` and a point `k` of `ker χ` is
+`s(c) k`. -/
+@[simp↓] -- Apply before `BialgHom.mapDomain_apply` unfolds the left side.
+theorem mapDomain_kernelCover_pointsMulEquiv_symm {A : Type w} [CommRing A] [Algebra R A]
+    (c : WithConv (R[T;T⁻¹] →ₐ[R] A))
+    (k : WithConv (_root_.CommHopfAlgCat.quotient H (kernelHopfIdeal χ) →ₐ[R] A)) :
+    BialgHom.mapDomain (kernelCover χ s hc).hom (AffineGroup.Product.pointsMulEquiv.symm (c, k)) =
+      Cocharacter.pointsHom A s.hom (pointsMulEquiv c) *
+        BialgHom.mapDomain (mkQuotient H (kernelHopfIdeal χ)).hom k := by
+  rw [mapDomain_kernelCover, MulEquiv.apply_symm_apply]
 
 include h in
 /-- **The value of `χ` on `s(c) k` is `cⁿ`**, for `k` in the kernel of `χ`. -/
@@ -302,7 +313,7 @@ theorem exists_mapDomain_kernelCover_eq {A : Type w} [CommRing A] [Algebra R A]
   rw [← SetLike.mem_coe, ← _root_.CommHopfAlgCat.range_mapDomain_mkQuotient] at hk'
   obtain ⟨k, hk'⟩ := hk'
   refine ⟨AffineGroup.Product.pointsMulEquiv.symm (c, k), by rw [MulEquiv.apply_symm_apply], ?_⟩
-  rw [mapDomain_kernelCover, MulEquiv.apply_symm_apply, hk', mul_inv_cancel_left]
+  rw [mapDomain_kernelCover_pointsMulEquiv_symm, hk', mul_inv_cancel_left]
 
 /-! ### The cover adjoins a root of the character -/
 
@@ -317,7 +328,8 @@ private theorem ofConv_kernelCover_apply_T {A : Type w} [CommRing A] [Algebra R 
 
 include h in
 /-- In coordinates, `𝔾_m × ker χ → G` pulls `χ` back to the `n`-th power of the coordinate of
-`𝔾_m`. -/
+`𝔾_m`. This is not a `simp` lemma, because `simp` cannot find `n`, which the left side does not
+determine. -/
 theorem kernelCover_apply_T :
     (kernelCover χ s hc).hom (χ.hom (T 1)) = ((T 1 : R[T;T⁻¹]) ⊗ₜ[R] 1) ^ n :=
   ofConv_kernelCover_apply_T χ s h hc (toConv (AlgHom.id R _))

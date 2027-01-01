@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Character
 public import TauCeti.Algebra.AlgebraicGroup.GeneralSpin.Norm
 public import TauCeti.Algebra.AlgebraicGroup.GeneralSpin.VectorAction
-public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Cocharacter
 public import TauCeti.LinearAlgebra.CliffordAlgebra.GSpin.Scalar
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel.Iso
 import TauCeti.LinearAlgebra.CliffordAlgebra.GSpin.LowRank
@@ -178,7 +178,7 @@ theorem isCentralPoint_scalarMap :
 
 /-- **Scalars act trivially on the vectors**, for every quadratic form. -/
 @[simp↓] -- Apply before `BialgHom.mapDomain_apply` unfolds the left side.
-theorem mapDomain_vectorActionMap_pointsHom_scalarMap (c : Aˣ) :
+theorem mapDomain_vectorActionMap_pointsHom_scalarMap_eq_one (c : Aˣ) :
     BialgHom.mapDomain (vectorActionMap b).hom (Cocharacter.pointsHom A (scalarMap b).hom c) =
       1 := by
   rw [← map_eq_one_iff _ (QuadraticOrthogonal.pointsMulEquivOrthogonalGroup R n q A).injective,
@@ -218,8 +218,8 @@ of the scalars. -/
 theorem scalarIsoVectorActionKernel_hom_comp_kernelSpecι (hq : IsDiscrNondegenerate q) :
     (scalarIsoVectorActionKernel b hq).hom ≫ CommHopfAlgCat.kernelSpecι (vectorActionMap b) =
       scalar b := by
-  rw [scalarIsoVectorActionKernel, Functor.mapIso_hom, Iso.op_hom, CommHopfAlgCat.kernelSpecι_def,
-    CommHopfAlgCat.quotientSpecι_def, ← Functor.map_comp, ← op_comp,
+  rw [scalarIsoVectorActionKernel, Functor.mapIso_hom, Iso.op_hom,
+    CommHopfAlgCat.hopfSpec_map_comp_kernelSpecι,
     CommHopfAlgCat.mkQuotient_comp_kernelIsoOfPoints_hom, scalar_def]
 
 /-! ### Rank at most one -/

@@ -83,8 +83,8 @@ theorem spinVectorAction_def :
 @[reassoc (attr := simp)]
 theorem spinInclusion_comp_vectorAction :
     spinInclusion hq b ≫ vectorAction b = spinVectorAction hq b := by
-  rw [vectorAction_def, spinInclusion_comp_hopfSpec_map, spinVectorAction_def,
-    spinVectorActionMap_def]
+  rw [vectorAction_def, spinInclusion_def, CommHopfAlgCat.kernelSpecι_comp_hopfSpec_map,
+    spinVectorAction_def, spinVectorActionMap_def]
 
 /-- **`μ₂` is the kernel of the vector action `ρ : Spin(q) ⟶ O(q)`**, as group schemes over `R`, for
 `q` nondegenerate of any rank and with no assumption on `2`. -/
@@ -136,8 +136,8 @@ theorem spinDetKernelVectorAction_def :
 @[reassoc (attr := simp)]
 theorem spinInclusion_comp_detKernelVectorAction :
     spinInclusion hq b ≫ detKernelVectorAction b = spinDetKernelVectorAction hq b := by
-  rw [detKernelVectorAction_def, spinInclusion_comp_hopfSpec_map, spinDetKernelVectorAction_def,
-    spinDetKernelVectorActionMap_def]
+  rw [detKernelVectorAction_def, spinInclusion_def, CommHopfAlgCat.kernelSpecι_comp_hopfSpec_map,
+    spinDetKernelVectorAction_def, spinDetKernelVectorActionMap_def]
 
 /-- In coordinates, the vector actions of `Spin(q)` to `ker(det)` and to `O(q)` agree on `GLₙ`. -/
 @[reassoc (attr := simp)]
@@ -223,8 +223,9 @@ theorem spinDicksonKernelVectorAction_def :
 theorem spinInclusion_comp_dicksonKernelVectorAction :
     spinInclusion hq b ≫ dicksonKernelVectorAction hq.isFlatLocallySplit b =
       spinDicksonKernelVectorAction hq b := by
-  rw [dicksonKernelVectorAction_def, spinInclusion_comp_hopfSpec_map,
-    spinDicksonKernelVectorAction_def, spinDicksonKernelVectorActionMap_def]
+  rw [dicksonKernelVectorAction_def, spinInclusion_def,
+    CommHopfAlgCat.kernelSpecι_comp_hopfSpec_map, spinDicksonKernelVectorAction_def,
+    spinDicksonKernelVectorActionMap_def]
 
 /-- In coordinates, the vector action of `Spin(q)` to `SO(q)` is induced by that to `O(q)`. -/
 @[reassoc (attr := simp)]

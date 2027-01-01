@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Similitude.MultiplierKernel
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.KernelCover
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Scalar
-import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Cocharacter
+import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Character
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Product
 import TauCeti.Algebra.Group.Prod
 

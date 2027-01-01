@@ -28,8 +28,6 @@ of `Spin(q)` with values in a commutative `R`-algebra `A` are `CliffordAlgebra.n
   Clifford norm.
 * `TauCeti.GeneralSpin.spinGroupScheme`, `TauCeti.GeneralSpin.spinInclusion`: the group scheme
   `Spin(q) = ker ν` and its closed immersion into `GSpin(q)`.
-* `TauCeti.GeneralSpin.spinInclusion_comp_hopfSpec_map`: the restriction to `Spin(q)` of a
-  homomorphism out of `GSpin(q)`, in coordinates.
 * `TauCeti.GeneralSpin.spinPointsMulEquiv`: the points of `Spin(q)` with values in `A` are
   `CliffordAlgebra.normOneSpinGroup` of `q_A`, and a change of `A` acts through
   `CliffordAlgebra.baseChangeFormMap` (`TauCeti.GeneralSpin.coe_spinPointsMulEquiv_mapValue`).
@@ -125,15 +123,6 @@ instance isClosedImmersion_spinInclusion :
     AlgebraicGeometry.IsClosedImmersion (spinInclusion hq b).hom.hom.left := by
   rw [spinInclusion_def, CommHopfAlgCat.kernelSpecι_def]
   infer_instance
-
-/-- The restriction to `Spin(q)` of a homomorphism out of `GSpin(q)`, in coordinates. -/
-theorem spinInclusion_comp_hopfSpec_map {L : _root_.CommHopfAlgCat.{u} R}
-    (f : L ⟶ coordinateHopfAlgebra b) :
-    spinInclusion hq b ≫ (AlgebraicGeometry.hopfSpec (CommRingCat.of R)).map f.op =
-      (AlgebraicGeometry.hopfSpec (CommRingCat.of R)).map
-        (f ≫ CommHopfAlgCat.mkQuotient _ (spinHopfIdeal hq b)).op := by
-  rw [spinInclusion_def, CommHopfAlgCat.kernelSpecι_def, CommHopfAlgCat.quotientSpecι_def,
-    ← Functor.map_comp, ← op_comp]
 
 section Points
 

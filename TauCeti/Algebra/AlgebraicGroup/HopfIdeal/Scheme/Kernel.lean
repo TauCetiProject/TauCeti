@@ -31,6 +31,9 @@ The points-level kernel property is `TauCeti.CommHopfAlgCat.mapPointsFunctor_app
 
 * `TauCeti.CommHopfAlgCat.kernelSpec` and `TauCeti.CommHopfAlgCat.kernelSpecι`: the
   kernel closed subgroup scheme and its inclusion.
+* `TauCeti.CommHopfAlgCat.kernelSpecι_comp_hopfSpec_map` and
+  `TauCeti.CommHopfAlgCat.hopfSpec_map_comp_kernelSpecι`: the composites of the inclusion with
+  homomorphisms out of the source group scheme and into the kernel, in coordinates.
 * `TauCeti.CommHopfAlgCat.kernelSpecι_comp`: the scheme-level triangle.
 * `TauCeti.CommHopfAlgCat.isPullback_kernelSpec`: the kernel square against the identity
   section is a pullback of group schemes.
@@ -58,7 +61,7 @@ namespace CommHopfAlgCat
 
 open AlgebraicGeometry
 
-variable {R : Type u} [CommRing R] {H K : _root_.CommHopfAlgCat.{u} R}
+variable {R : Type u} [CommRing R] {H K L : _root_.CommHopfAlgCat.{u} R}
 
 /-- The kernel of the induced morphism of affine group schemes, as an affine group
 scheme: the closed subgroup scheme of the source cut out by the kernel Hopf ideal. -/
@@ -82,6 +85,21 @@ theorem kernelSpecι_def (f : H ⟶ K) :
   change quotientSpecι K (kernelHopfIdeal f) = _
   rfl
 
+/-- The restriction to the kernel of a homomorphism out of the source group scheme, in
+coordinates. -/
+theorem kernelSpecι_comp_hopfSpec_map (f : H ⟶ K) (g : L ⟶ K) :
+    kernelSpecι f ≫ (AlgebraicGeometry.hopfSpec (CommRingCat.of R)).map g.op =
+      (AlgebraicGeometry.hopfSpec (CommRingCat.of R)).map
+        (g ≫ mkQuotient K (kernelHopfIdeal f)).op := by
+  rw [kernelSpecι_def, quotientSpecι_def, ← Functor.map_comp, ← op_comp]
+
+/-- A homomorphism into the kernel followed by the kernel inclusion, in coordinates. -/
+theorem hopfSpec_map_comp_kernelSpecι (f : H ⟶ K) (g : quotient K (kernelHopfIdeal f) ⟶ L) :
+    (AlgebraicGeometry.hopfSpec (CommRingCat.of R)).map g.op ≫ kernelSpecι f =
+      (AlgebraicGeometry.hopfSpec (CommRingCat.of R)).map
+        (mkQuotient K (kernelHopfIdeal f) ≫ g).op := by
+  rw [kernelSpecι_def, quotientSpecι_def, ← Functor.map_comp, ← op_comp]
+
 /-- The scheme-level triangle: the composite of the kernel inclusion with the induced
 group-scheme morphism is the trivial morphism, the image under `hopfSpec` of the
 counit-unit composite. Not a `simp` lemma: Mathlib's simp set unfolds `hopfSpec.map`
@@ -92,8 +110,7 @@ theorem kernelSpecι_comp (f : H ⟶ K) :
         (_root_.CommHopfAlgCat.ofHom
           ((Bialgebra.unitBialgHom R (quotient K (kernelHopfIdeal f))).comp
             (Bialgebra.counitBialgHom R H))).op := by
-  rw [kernelSpecι_def, quotientSpecι_def, ← Functor.map_comp, ← op_comp,
-    comp_mkQuotient_kernelHopfIdeal]
+  rw [kernelSpecι_comp_hopfSpec_map, comp_mkQuotient_kernelHopfIdeal]
 
 -- The affine comparison expressing the quotient spectrum as the spectrum of the tensor
 -- product, followed by the canonical affine pullback presentation.
