@@ -118,7 +118,7 @@ variable (p : ℕ) [Fact p.Prime] (K : IntermediateField ℚ_[p] (PadicAlgCl p))
 cyclotomic character, as a continuous homomorphism to `Multiplicative ℚ_p`. -/
 noncomputable def padicAlgClLogCyclotomicCharacter :
     (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) →ₜ* Multiplicative ℚ_[p] :=
-  (padicUnitLogHom p).comp (padicAlgClContinuousCyclotomicCharacter p K)
+  (padicUnitLogHom p ℚ_[p]).comp (padicAlgClContinuousCyclotomicCharacter p K)
 
 /-- `log χ(σ)` is the unit logarithm of `χ(σ)`. -/
 @[simp]

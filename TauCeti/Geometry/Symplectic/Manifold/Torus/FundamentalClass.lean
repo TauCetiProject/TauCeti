@@ -69,10 +69,8 @@ theorem uliftIntHomologyIso_homologyClass_ofAddCircleProd
   rw [homologyClass_def, uliftIntHomologyIso_hom]
   refine (HomologicalOrientation.map_uliftIntIso_mapFundamentalClass _ _ _).trans ?_
   rw [← ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map, hcomp]
-  have h := congrArg (ContinuousMap.singularHomologyMap ℤ 2 ⟨u, hu.contMDiff.continuous⟩)
-    (singularHomologyMap_rectangularLatticeQuotientDiffeomorph_intFundamentalClass p q 1)
   -- The parametrizing surface of the curve is `ℂ ⧸ Λ` by definition, which `rw` does not see.
-  exact (ContinuousMap.singularHomologyMap_comp _ _ _).trans h
+  exact singularHomologyMap_comp_rectangularLatticeQuotientDiffeomorph_intFundamentalClass p q _ 1
 
 end EmbeddedPseudoholomorphicCurve
 

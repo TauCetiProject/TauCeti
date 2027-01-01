@@ -27,6 +27,13 @@ increment of `Y'` times the second level, of order `3α > 1`, so the sewing lemm
 integral is additive, lies within `O((t - s) ^ (3α))` of the compensated increment, and is again
 controlled by `X`, with Gubinelli derivative `Y`.
 
+The controlled distance compares two controlled paths `(Y, Y')` and `(Yt, Yt')` over two possibly
+different drivers `X` and `Xt`: it adds the `α`-Hölder seminorm of `Y' - Yt'` and the
+`2α`-Hölder seminorm of the difference of the two remainders, each taken with respect to its own
+driver. Against the zero path over the same driver it is the seminorm of `(Y, Y')`.
+
+The controlled distance is the analogue of `TauCeti.roughPathDist` for controlled paths.
+
 ## Main declarations
 
 * `TauCeti.IsControlled α T X Y Y'`: `(Y, Y')` is controlled by `X` on `[0, T]`.
@@ -35,9 +42,19 @@ controlled by `X`, with Gubinelli derivative `Y`.
   exponent.
 * `TauCeti.IsControlled.exists_norm_sub_le`: a path controlled by an `α`-Hölder path is
   `α`-Hölder.
+* `TauCeti.controlledDist α T X Y Y' Xt Yt Yt'`: the distance between controlled paths on `[0, T]`,
+  in `ℝ≥0∞`.
+* `TauCeti.controlledDist_self`, `TauCeti.controlledDist_comm`, `TauCeti.controlledDist_triangle`:
+  the controlled distance is a pseudometric, with values in `ℝ≥0∞`.
+* `TauCeti.enorm_sub_div_le_controlledDist`, `TauCeti.enorm_sub_div_le_controlledDist₂`,
+  `TauCeti.controlledDist_le`: lower and upper bounds by the individual terms.
+* `TauCeti.isControlled_iff_controlledDist_ne_top`: over an `α`-Hölder driver, a path is controlled
+  exactly when its distance to the zero path is finite.
 * `TauCeti.roughIncrement X XX Y Y'`: the compensated increments
   `Y u (X v - X u) + contract2 (Y' u) (XX u v)`.
 * `TauCeti.roughIntegral X XX Y Y'`: the rough integral, the sewing of `roughIncrement X XX Y Y'`.
+* `TauCeti.roughIntegral_self`, `TauCeti.roughIntegral_const_zero`: the rough integral over
+  `[s, s]`, and of a constant integrand.
 * `TauCeti.roughIncrement_defect_eq` and `TauCeti.norm_roughIncrement_defect_le`: the defect of the
   compensated increments, and its bound by `(Kx Kr + d ^ 2 Kxx Kd) (t - s) ^ (3α)`.
 * `TauCeti.roughIntegral_spec`: **Gubinelli's theorem**: additivity, the local bound
@@ -56,11 +73,160 @@ public section
 
 noncomputable section
 
-open Set
+open Filter Set
+open scoped ENNReal
 
 namespace TauCeti
 
 open RoughPath
+
+section ControlledDist
+
+variable {d : ℕ} {W : Type*} [SeminormedAddCommGroup W] [NormedSpace ℝ W]
+
+-- The distance API adapts that of roughPathDist in TauCeti.Analysis.RoughPath.HolderRoughPath.
+/-- The distance between the controlled paths `(Y, Y')` over `X` and `(Yt, Yt')` over `Xt` on
+`[0, T]`, in `ℝ≥0∞`: the supremum of `‖ΔY' - ΔYt'‖ / (t - s) ^ α` plus the supremum of
+`‖R - Rt‖ / (t - s) ^ (2α)` over `0 ≤ s < t ≤ T`, where `R s t = Y t - Y s - Y' s (X t - X s)` and
+`Rt s t = Yt t - Yt s - Yt' s (Xt t - Xt s)` are the remainders. It is `0` for `T ≤ 0`, and it does
+not change when constants are added to `Y` and `Yt`. -/
+def controlledDist (α T : ℝ) (X : ℝ → Vec d) (Y : ℝ → W) (Y' : ℝ → Vec d →L[ℝ] W)
+    (Xt : ℝ → Vec d) (Yt : ℝ → W) (Yt' : ℝ → Vec d →L[ℝ] W) : ℝ≥0∞ :=
+  (⨆ (s : ℝ) (t : ℝ) (_ : 0 ≤ s ∧ s < t ∧ t ≤ T),
+      ‖(Y' t - Y' s) - (Yt' t - Yt' s)‖ₑ / ENNReal.ofReal ((t - s) ^ α)) +
+    ⨆ (s : ℝ) (t : ℝ) (_ : 0 ≤ s ∧ s < t ∧ t ≤ T),
+      ‖(Y t - Y s - Y' s (X t - X s)) - (Yt t - Yt s - Yt' s (Xt t - Xt s))‖ₑ /
+        ENNReal.ofReal ((t - s) ^ (2 * α))
+
+variable {α T : ℝ}
+
+theorem controlledDist_def (α T : ℝ) (X : ℝ → Vec d) (Y : ℝ → W) (Y' : ℝ → Vec d →L[ℝ] W)
+    (Xt : ℝ → Vec d) (Yt : ℝ → W) (Yt' : ℝ → Vec d →L[ℝ] W) :
+    controlledDist α T X Y Y' Xt Yt Yt' =
+      (⨆ (s : ℝ) (t : ℝ) (_ : 0 ≤ s ∧ s < t ∧ t ≤ T),
+          ‖(Y' t - Y' s) - (Yt' t - Yt' s)‖ₑ / ENNReal.ofReal ((t - s) ^ α)) +
+        ⨆ (s : ℝ) (t : ℝ) (_ : 0 ≤ s ∧ s < t ∧ t ≤ T),
+          ‖(Y t - Y s - Y' s (X t - X s)) - (Yt t - Yt s - Yt' s (Xt t - Xt s))‖ₑ /
+            ENNReal.ofReal ((t - s) ^ (2 * α)) :=
+  (rfl)
+
+@[simp]
+theorem controlledDist_self (α T : ℝ) (X : ℝ → Vec d) (Y : ℝ → W) (Y' : ℝ → Vec d →L[ℝ] W) :
+    controlledDist α T X Y Y' X Y Y' = 0 := by
+  simp [controlledDist_def, ← ofReal_norm]
+
+/-- The controlled distance depends only on the two drivers, paths and Gubinelli derivatives
+on `[0, T]`. -/
+theorem controlledDist_congr {X Xt Z Zt : ℝ → Vec d} {Y Yt U Ut : ℝ → W}
+    {Y' Yt' U' Ut' : ℝ → Vec d →L[ℝ] W}
+    (hX : EqOn X Z (Icc 0 T)) (hY : EqOn Y U (Icc 0 T)) (hY' : EqOn Y' U' (Icc 0 T))
+    (hXt : EqOn Xt Zt (Icc 0 T)) (hYt : EqOn Yt Ut (Icc 0 T)) (hYt' : EqOn Yt' Ut' (Icc 0 T)) :
+    controlledDist α T X Y Y' Xt Yt Yt' = controlledDist α T Z U U' Zt Ut Ut' := by
+  unfold controlledDist
+  congr 1 <;> refine iSup_congr fun s ↦ iSup_congr fun t ↦ iSup_congr fun h ↦ ?_
+  all_goals
+    have hs : s ∈ Icc 0 T := ⟨h.1, h.2.1.le.trans h.2.2⟩
+    have ht : t ∈ Icc 0 T := ⟨h.1.trans h.2.1.le, h.2.2⟩
+  · rw [hY' hs, hY' ht, hYt' hs, hYt' ht]
+  · rw [hX hs, hX ht, hY hs, hY ht, hY' hs, hXt hs, hXt ht, hYt hs, hYt ht, hYt' hs]
+
+/-- Translating the first path by a constant preserves the controlled distance. -/
+@[simp]
+theorem controlledDist_const_add_left (c : W) (X Xt : ℝ → Vec d) (Y Yt : ℝ → W)
+    (Y' Yt' : ℝ → Vec d →L[ℝ] W) :
+    controlledDist α T X (fun t ↦ c + Y t) Y' Xt Yt Yt' = controlledDist α T X Y Y' Xt Yt Yt' := by
+  simp only [controlledDist, add_sub_add_left_eq_sub]
+
+/-- Translating the second path by a constant preserves the controlled distance. -/
+@[simp]
+theorem controlledDist_const_add_right (c : W) (X Xt : ℝ → Vec d) (Y Yt : ℝ → W)
+    (Y' Yt' : ℝ → Vec d →L[ℝ] W) :
+    controlledDist α T X Y Y' Xt (fun t ↦ c + Yt t) Yt' = controlledDist α T X Y Y' Xt Yt Yt' := by
+  simp only [controlledDist, add_sub_add_left_eq_sub]
+
+theorem controlledDist_comm (α T : ℝ) (X : ℝ → Vec d) (Y : ℝ → W) (Y' : ℝ → Vec d →L[ℝ] W)
+    (Xt : ℝ → Vec d) (Yt : ℝ → W) (Yt' : ℝ → Vec d →L[ℝ] W) :
+    controlledDist α T X Y Y' Xt Yt Yt' = controlledDist α T Xt Yt Yt' X Y Y' := by
+  simp only [controlledDist_def]
+  congr 1 <;> refine iSup_congr fun s ↦ iSup_congr fun t ↦ iSup_congr fun _ ↦ ?_ <;>
+    rw [eNorm_sub_rev]
+
+/-- The term of the Gubinelli derivatives in `controlledDist` at a pair of times
+`0 ≤ s ≤ t ≤ T` is at most the distance. -/
+theorem enorm_sub_div_le_controlledDist (X : ℝ → Vec d) (Y : ℝ → W) (Y' : ℝ → Vec d →L[ℝ] W)
+    (Xt : ℝ → Vec d) (Yt : ℝ → W) (Yt' : ℝ → Vec d →L[ℝ] W) {s t : ℝ} (hs : 0 ≤ s)
+    (hst : s ≤ t) (ht : t ≤ T) :
+    ‖(Y' t - Y' s) - (Yt' t - Yt' s)‖ₑ / ENNReal.ofReal ((t - s) ^ α) ≤
+      controlledDist α T X Y Y' Xt Yt Yt' := by
+  rcases hst.eq_or_lt with rfl | hst
+  · simp [← ofReal_norm]
+  · exact le_add_right (le_iSup₂_of_le s t (le_iSup_of_le ⟨hs, hst, ht⟩ le_rfl))
+
+/-- The term of the remainders in `controlledDist` at a pair of times `0 ≤ s ≤ t ≤ T` is at most
+the distance. -/
+theorem enorm_sub_div_le_controlledDist₂ (X : ℝ → Vec d) (Y : ℝ → W) (Y' : ℝ → Vec d →L[ℝ] W)
+    (Xt : ℝ → Vec d) (Yt : ℝ → W) (Yt' : ℝ → Vec d →L[ℝ] W) {s t : ℝ} (hs : 0 ≤ s)
+    (hst : s ≤ t) (ht : t ≤ T) :
+    ‖(Y t - Y s - Y' s (X t - X s)) - (Yt t - Yt s - Yt' s (Xt t - Xt s))‖ₑ /
+        ENNReal.ofReal ((t - s) ^ (2 * α)) ≤
+      controlledDist α T X Y Y' Xt Yt Yt' := by
+  rcases hst.eq_or_lt with rfl | hst
+  · simp [← ofReal_norm]
+  · exact le_add_left (le_iSup₂_of_le s t (le_iSup_of_le ⟨hs, hst, ht⟩ le_rfl))
+
+/-- `controlledDist α T X Y Y' Xt Yt Yt' ≤ a + b` when every term of the Gubinelli derivatives is
+at most `a` and every term of the remainders is at most `b`. -/
+theorem controlledDist_le {X : ℝ → Vec d} {Y : ℝ → W} {Y' : ℝ → Vec d →L[ℝ] W}
+    {Xt : ℝ → Vec d} {Yt : ℝ → W} {Yt' : ℝ → Vec d →L[ℝ] W} {a b : ℝ≥0∞}
+    (ha : ∀ s t, 0 ≤ s → s < t → t ≤ T →
+      ‖(Y' t - Y' s) - (Yt' t - Yt' s)‖ₑ / ENNReal.ofReal ((t - s) ^ α) ≤ a)
+    (hb : ∀ s t, 0 ≤ s → s < t → t ≤ T →
+      ‖(Y t - Y s - Y' s (X t - X s)) - (Yt t - Yt s - Yt' s (Xt t - Xt s))‖ₑ /
+        ENNReal.ofReal ((t - s) ^ (2 * α)) ≤ b) :
+    controlledDist α T X Y Y' Xt Yt Yt' ≤ a + b :=
+  add_le_add (iSup₂_le fun s t ↦ iSup_le fun h ↦ ha s t h.1 h.2.1 h.2.2)
+    (iSup₂_le fun s t ↦ iSup_le fun h ↦ hb s t h.1 h.2.1 h.2.2)
+
+/-- For `T ≤ 0` the controlled distance is zero because no pair satisfies `0 ≤ s < t ≤ T`. -/
+@[simp]
+theorem controlledDist_of_nonpos (hT : T ≤ 0) (X Xt : ℝ → Vec d) (Y Yt : ℝ → W)
+    (Y' Yt' : ℝ → Vec d →L[ℝ] W) : controlledDist α T X Y Y' Xt Yt Yt' = 0 := by
+  apply nonpos_iff_eq_zero.mp
+  rw [← add_zero (0 : ℝ≥0∞)]
+  apply controlledDist_le <;> intro s t hs hst ht <;>
+    exact absurd (hs.trans_lt hst) (ht.trans hT).not_gt
+
+/-- The triangle inequality for `controlledDist`. -/
+theorem controlledDist_triangle (α T : ℝ) (X : ℝ → Vec d) (Y : ℝ → W) (Y' : ℝ → Vec d →L[ℝ] W)
+    (Xt : ℝ → Vec d) (Yt : ℝ → W) (Yt' : ℝ → Vec d →L[ℝ] W)
+    (Xu : ℝ → Vec d) (Yu : ℝ → W) (Yu' : ℝ → Vec d →L[ℝ] W) :
+    controlledDist α T X Y Y' Xu Yu Yu' ≤
+      controlledDist α T X Y Y' Xt Yt Yt' + controlledDist α T Xt Yt Yt' Xu Yu Yu' := by
+  simp only [controlledDist]
+  rw [add_add_add_comm]
+  exact add_le_add (iSup_enorm_sub_div_triangle α T (fun s t ↦ Y' t - Y' s)
+    (fun s t ↦ Yt' t - Yt' s) (fun s t ↦ Yu' t - Yu' s))
+    (iSup_enorm_sub_div_triangle (2 * α) T (fun s t ↦ Y t - Y s - Y' s (X t - X s))
+      (fun s t ↦ Yt t - Yt s - Yt' s (Xt t - Xt s))
+      (fun s t ↦ Yu t - Yu s - Yu' s (Xu t - Xu s)))
+
+/-- The difference of the increments of two controlled paths, bounded by the differences of the
+Gubinelli derivatives, of the drivers and of the remainders. -/
+theorem norm_sub_increment_le_of_remainders {X Xt : ℝ → Vec d}
+    (Y Yt : ℝ → W) (Y' Yt' : ℝ → Vec d →L[ℝ] W) (s t : ℝ) :
+    ‖(Y t - Y s) - (Yt t - Yt s)‖ ≤
+      ‖Y' s - Yt' s‖ * ‖X t - X s‖ + ‖Yt' s‖ * ‖(X t - X s) - (Xt t - Xt s)‖ +
+        ‖(Y t - Y s - Y' s (X t - X s)) - (Yt t - Yt s - Yt' s (Xt t - Xt s))‖ := by
+  have hsplit : (Y t - Y s) - (Yt t - Yt s) =
+      (Y' s - Yt' s) (X t - X s) + Yt' s ((X t - X s) - (Xt t - Xt s)) +
+        ((Y t - Y s - Y' s (X t - X s)) - (Yt t - Yt s - Yt' s (Xt t - Xt s))) := by
+    simp only [sub_apply, map_sub]
+    abel
+  rw [hsplit]
+  refine norm_add₃_le.trans ?_
+  gcongr <;> exact ContinuousLinearMap.le_opNorm _ _
+
+end ControlledDist
 
 variable {d : ℕ} {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
 
@@ -173,6 +339,33 @@ theorem IsControlled.exists_norm_sub_le {α T : ℝ} {X : ℝ → Vec d} {Y : �
           constructor <;> linarith [hs.1, hs.2, ht.1, ht.2]
       _ = |Cr| * T ^ α * |t - s| ^ α := by ring
 
+/-- A controlled path has finite distance to zero for any driver. -/
+theorem IsControlled.controlledDist_ne_top {α T : ℝ} {X : ℝ → Vec d} {Y : ℝ → W}
+    {Y' : ℝ → Vec d →L[ℝ] W} (hY : IsControlled α T X Y Y') :
+    controlledDist α T X Y Y' X 0 0 ≠ ⊤ := by
+  obtain ⟨⟨Cd, hCd⟩, ⟨Cr, hCr⟩⟩ := hY
+  refine ne_top_of_le_ne_top (b := ENNReal.ofReal Cd + ENNReal.ofReal Cr) (by finiteness)
+    (controlledDist_le (fun s t hs hst ht ↦ ?_) (fun s t hs hst ht ↦ ?_))
+  · simpa using enorm_div_le_of_norm_le_mul_rpow hst.le
+      (hCd s ⟨hs, hst.le.trans ht⟩ t ⟨hs.trans hst.le, ht⟩)
+  · simpa using enorm_div_le_of_norm_le_mul_rpow hst.le
+      (hCr s ⟨hs, hst.le.trans ht⟩ t ⟨hs.trans hst.le, ht⟩)
+
+/-- Over an `α`-Hölder driver `X`, the pair `(Y, Y')` is controlled by `X` on `[0, T]` if and only
+if its controlled distance to the zero path is finite. -/
+theorem isControlled_iff_controlledDist_ne_top {α T : ℝ} {X : ℝ → Vec d} {Y : ℝ → W}
+    {Y' : ℝ → Vec d →L[ℝ] W}
+    (hX : ∃ C, ∀ s ∈ Icc 0 T, ∀ t ∈ Icc 0 T, ‖X t - X s‖ ≤ C * |t - s| ^ α) :
+    IsControlled α T X Y Y' ↔ controlledDist α T X Y Y' X 0 0 ≠ ⊤ := by
+  constructor
+  · exact IsControlled.controlledDist_ne_top
+  · intro h
+    refine .of_remainder_le hX ⟨_, norm_sub_le_of_enorm_div_le h fun s t hs hst ht ↦ ?_⟩
+      ⟨(controlledDist α T X Y Y' X 0 0).toReal, fun s t hs hst ht ↦ ?_⟩
+    · simpa using enorm_sub_div_le_controlledDist X Y Y' X 0 0 hs hst ht
+    · refine (enorm_div_ofReal_le_iff (Real.rpow_nonneg (sub_nonneg.2 hst) _) h).1 ?_
+      simpa using enorm_sub_div_le_controlledDist₂ X Y Y' X 0 0 hs hst ht
+
 end Controlled
 
 section RoughIntegral
@@ -203,6 +396,27 @@ theorem roughIntegral_def (X : ℝ → Vec d) (XX : ℝ → ℝ → Ten2 d) (Y :
     (Y' : ℝ → Vec d →L[ℝ] Vec d →L[ℝ] W) (s t : ℝ) :
     roughIntegral X XX Y Y' s t = sewing (roughIncrement X XX Y Y') s t :=
   (rfl)
+
+/-- The rough integral over a trivial interval `[s, s]` is `0` if the second level vanishes at
+`(s, s)`, as it does for a rough path. For `h : IsHolderRoughPath α T X XX` and `hs : s ∈ Icc 0 T`,
+the diagonal hypothesis follows by `simpa using h.chen s hs s hs s hs`. -/
+@[simp]
+theorem roughIntegral_self {s : ℝ} (hXX : XX s s = 0) :
+    roughIntegral X XX Y Y' s s = 0 := by
+  rw [roughIntegral_def]
+  exact sewing_self (by simp [roughIncrement_def, hXX])
+
+/-- The rough integral of a constant integrand `f₀` with Gubinelli derivative `0` is
+`f₀ (X t - X s)`, whatever the second level. -/
+@[simp]
+theorem roughIntegral_const_zero (X : ℝ → Vec d) (XX : ℝ → ℝ → Ten2 d) (f₀ : Vec d →L[ℝ] W)
+    (s t : ℝ) : roughIntegral X XX (fun _ ↦ f₀) 0 s t = f₀ (X t - X s) := by
+  rw [roughIntegral_def, sewing_def]
+  refine (tendsto_const_nhds.congr fun n ↦ ?_).limUnder_eq
+  simp only [dyadicSum_eq_sum_dyadicNode, roughIncrement_def, Pi.zero_apply, contract2_zero_left,
+    add_zero, map_sub]
+  rw [Finset.sum_range_sub fun k ↦ f₀ (X (dyadicNode s t n k)), dyadicNode_zero,
+    dyadicNode_two_pow]
 
 /-- The Hölder constants of the rough integral's hypotheses are nonnegative as soon as `[0, T]`
 contains two distinct times. -/
