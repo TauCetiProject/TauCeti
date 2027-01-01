@@ -9,7 +9,8 @@ public import TauCeti.Geometry.Symplectic.JHolomorphic.ClosestPoint.Estimate
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.Analysis.Complex.Conformal.Laplacian
-import TauCeti.Analysis.Complex.OperatorNorm
+import TauCeti.Analysis.Calculus.FDeriv.Comp
+import TauCeti.LinearAlgebra.Complex.Module
 import TauCeti.Geometry.Symplectic.AlmostComplex
 
 /-!
@@ -62,12 +63,10 @@ private theorem affine_jet {u : ℂ → W} {z : ℂ} (a : ℂ) (hu : ContDiffAt 
         fderiv ℝ (fderiv ℝ (fun ζ ↦ u (z + a * ζ))) 0 Complex.I Complex.I =
       ‖a‖ ^ 2 • (fderiv ℝ (fderiv ℝ u) z 1 1 + fderiv ℝ (fderiv ℝ u) z Complex.I Complex.I) := by
   have h0 : z + a * 0 = z := by simp
-  have ht : Tendsto (fun ζ : ℂ ↦ z + a * ζ) (𝓝 0) (𝓝 z) :=
-    Continuous.tendsto' (by fun_prop) _ _ h0
   refine ⟨ContDiffAt.comp (g := u) (0 : ℂ) (by rwa [h0]) (by fun_prop), ?_, ?_⟩
-  · filter_upwards [ht.eventually (hu.eventually (by simp))] with ζ hζ w
-    rw [(hζ.differentiableAt two_ne_zero).hasFDerivAt.comp_add_mul.fderiv,
-      ContinuousLinearMap.comp_apply, ContinuousLinearMap.mul_apply']
+  · refine Eventually.of_forall fun ζ w ↦ ?_
+    simpa only [smul_eq_mul, fderiv_comp_add_left] using
+      fderiv_comp_smul_apply (𝕜 := ℝ) (fun y ↦ u (z + y)) a ζ w
   · have h := laplacian_comp_add_mul (z := z) (a := a) (ζ := 0) (by rwa [h0])
     simpa only [h0, laplacian_eq_iteratedFDeriv_complexPlane, iteratedFDeriv_two_apply,
       Matrix.cons_val_zero, Matrix.cons_val_one] using h
@@ -89,7 +88,8 @@ private theorem exists_combination [FiniteDimensional ℝ V] (hV : Module.finran
       simp [Module.finrank_prod, Complex.finrank_real_complex]
     omega)
   obtain ⟨⟨⟨a, b⟩, c₁, c₂⟩, hx, hne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hker
-  have hL : T b - S a = c₁ • f + c₂ • J f := sub_eq_zero.1 hx
+  have hL : T b - S a = c₁ • f + c₂ • J f := by
+    simpa [L, sub_eq_zero] using LinearMap.mem_ker.1 hx
   refine ⟨a, b, c₁, c₂, ?_, hL⟩
   by_contra! h
   obtain ⟨rfl, rfl⟩ := h
@@ -216,8 +216,8 @@ theorem exists_eventually_not_isLocalMin_sqDist_of_jHolomorphic [FiniteDimension
   rw [Complex.norm_I, mul_one] at gI
   obtain ⟨ha, hη⟩ := eq_zero_of_bounds (by positivity) hM0 hG0 (norm_nonneg a) (norm_nonneg _)
     (norm_nonneg _) (norm_nonneg _) hn (by positivity) hξ (by linarith) R1 R2 hΔ
-  exact hφ1 (ContinuousLinearMap.eq_zero_of_apply_eq_zero_of_apply_I_eq
-    (by simpa using hCRφ.self_of_nhds 1) hsqp
-    (hab.resolve_left (not_not.2 (norm_eq_zero.1 ha))) (norm_eq_zero.1 hη))
+  exact hφ1 (ContinuousLinearMap.coe_injective (LinearMap.eq_zero_of_apply_I_eq_of_apply_eq_zero
+    (fderiv ℝ φ 0).toLinearMap (A := (J (φ 0)).toLinearMap) (by simpa using hCRφ.self_of_nhds 1)
+    hsqp (hab.resolve_left (not_not.2 (norm_eq_zero.1 ha))) (norm_eq_zero.1 hη)))
 
 end TauCeti

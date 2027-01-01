@@ -36,7 +36,7 @@ with a holomorphic factor
 * `TauCeti.laplacian_comp_eq_norm_deriv_sq_smul`: `Δ (f ∘ m) z = ‖m' z‖² • Δ f (m z)` for `m`
   holomorphic at `z`.
 * `TauCeti.laplacian_comp_add_mul`: the case `Δ (ζ ↦ f (z + a ζ)) = ‖a‖² • (Δ f) (z + a ζ)` of an
-  affine map; `HasFDerivAt.comp_add_mul` is its first derivative.
+  affine map.
 
 ## References
 
@@ -67,13 +67,6 @@ theorem laplacian_comp_eq_norm_deriv_sq_smul {f : ℂ → F} {m : ℂ → ℂ} {
   -- The second derivative of `m` enters only through `Δ m z`, which is zero.
   have hΔm : Δ m z = 0 := hm.harmonicAt.2.self_of_nhds
   simpa [hΔm] using! hf.laplacian_fun_comp_of_fderiv_eq_smul (hm.restrict_scalars ℝ) hd
-
-/-- The derivative of an affine reparametrization `ζ ↦ f (z + a ζ)` of a map of the plane is that of
-`f` after multiplication by `a`. -/
-theorem _root_.HasFDerivAt.comp_add_mul {f : ℂ → F} {f' : ℂ →L[ℝ] F} {z a ζ : ℂ}
-    (hf : HasFDerivAt f f' (z + a * ζ)) :
-    HasFDerivAt (fun ζ ↦ f (z + a * ζ)) (f'.comp (ContinuousLinearMap.mul ℝ ℂ a)) ζ :=
-  hf.comp ζ ((ContinuousLinearMap.mul ℝ ℂ a).hasFDerivAt.const_add z)
 
 /-- The Laplacian of an affine reparametrization `ζ ↦ f (z + a ζ)` of a map of the plane is `‖a‖²`
 times that of `f`. -/

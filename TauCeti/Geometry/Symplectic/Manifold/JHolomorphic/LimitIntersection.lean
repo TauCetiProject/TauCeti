@@ -18,7 +18,6 @@ import TauCeti.Geometry.Manifold.Riemannian.Distance.ExtChartAt
 import TauCeti.Geometry.Symplectic.JHolomorphic.ClosestPoint.Basic
 import TauCeti.Geometry.Symplectic.JHolomorphic.ClosestPoint.Limit
 import TauCeti.Geometry.Symplectic.JHolomorphic.ComplexDifferentiable
-import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann
 
 /-!
 # Intersections with limits of pseudoholomorphic curves persist
@@ -265,6 +264,14 @@ private noncomputable def penalty (J : SmoothAlmostComplexStructure I X) (x₀ :
   invForm (J.inChart x₀ (extChartAt I x₀ (u y.1))) (extChartAt I x₀ y.2 - extChartAt I x₀ (u y.1))
     (extChartAt I x₀ y.2 - extChartAt I x₀ (u y.1))
 
+omit [I.Boundaryless] in
+private theorem penalty_apply (J : SmoothAlmostComplexStructure I X) (x₀ : X) (u : ℂ → X)
+    (y : ℂ × X) :
+    penalty J x₀ u y = invForm (J.inChart x₀ (extChartAt I x₀ (u y.1)))
+      (extChartAt I x₀ y.2 - extChartAt I x₀ (u y.1))
+      (extChartAt I x₀ y.2 - extChartAt I x₀ (u y.1)) :=
+  rfl
+
 omit [FiniteDimensional ℝ E] in
 private theorem contDiffAt_inChart_self (J : SmoothAlmostComplexStructure I X) (x₀ : X) :
     ContDiffAt ℝ 2 (J.inChart x₀) (extChartAt I x₀ x₀) :=
@@ -286,6 +293,8 @@ private theorem eventually_continuousAt_penalty (J : SmoothAlmostComplexStructur
       (h4.comp (f := Prod.fst) continuousAt_fst)
   have h6 : ContinuousAt (fun y : ℂ × X ↦ extChartAt I (u z) y.2 - extChartAt I (u z) (u y.1)) y :=
     ((continuousAt_extChartAt' (I := I) h1).comp (f := Prod.snd) continuousAt_snd).sub h5
+  change ContinuousAt (fun y ↦ penalty J (u z) u y) y
+  simp only [penalty_apply]
   exact (((contDiffAt_invForm h3).continuousAt.comp
     (f := fun y : ℂ × X ↦ extChartAt I (u z) (u y.1)) h5).clm_apply h6).clm_apply h6
 
@@ -303,6 +312,7 @@ private theorem exists_eventually_penalty_le (J : SmoothAlmostComplexStructure I
   refine ⟨T ^ 2 * (1 + ‖A z‖ ^ 2) + 1, by positivity, ?_⟩
   filter_upwards [(continuous_fst.tendsto (z, u z)).eventually
     (hc.tendsto.eventually_le_const (lt_add_one _))] with y hy
+  rw [penalty_apply]
   exact (invForm_self_le _ _).trans (by gcongr)
 
 /-- **The penalty has no interior minimum.** This is
@@ -357,7 +367,8 @@ private theorem exists_eventually_not_penalty_le (hE : finrank ℝ E ≤ 4)
   have ht : Tendsto (fun x : ℂ × ℂ ↦ (x.1, v x.2)) (𝓝 (y.1, 0)) (𝓝 y.1 ×ˢ 𝓝[S] y.2) := by
     rw [nhds_prod_eq]
     exact tendsto_id.prodMap hvt
-  exact ht.eventually h3
+  -- `h3` is stated with `penalty`, whose defining formula is the form in the chart at `u z`.
+  simpa only [penalty_apply, Function.comp_apply] using ht.eventually h3
 
 end Chart
 
@@ -387,7 +398,9 @@ private theorem exists_isClosestPointPenaltyAt {ι : Type*} {X : Type*} [PseudoM
     (continuous_snd.tendsto _)).eventually hlip
   simp only [Function.comp_apply, norm_sub_rev (extChartAt I (u z₀) (u _))] at hlip'
   have hc (y : ℂ × X) : ‖extChartAt I (u z₀) y.2 - extChartAt I (u z₀) (u y.1)‖ ^ 2 ≤
-      a * penalty J (u z₀) u y := hcoer _ _
+      a * penalty J (u z₀) u y := by
+    rw [penalty_apply]
+    exact hcoer _ _
   have hF0 (y : ℂ × X) : 0 ≤ penalty J (u z₀) u y :=
     nonneg_of_mul_nonneg_right ((sq_nonneg _).trans (hc y)) ha
   have hLa : 0 < L ^ 2 * a := by positivity

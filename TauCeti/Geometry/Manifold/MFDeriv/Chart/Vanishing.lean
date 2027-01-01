@@ -48,7 +48,7 @@ theorem ContinuousAt.fderiv_extChartAt_comp_apply_eq_zero_iff [IsManifold I 1 M]
 theorem ContinuousAt.fderiv_extChartAt_comp_eq_zero_iff [IsManifold I 1 M] {x : F} {α : M}
     (hf : ContinuousAt f x) (hx : f x ∈ (extChartAt I α).source) :
     fderiv 𝕜 (extChartAt I α ∘ f) x = 0 ↔ mfderiv 𝓘(𝕜, F) I f x = 0 := by
-  simp only [ContinuousLinearMap.ext_iff]
+  simp only [ContinuousLinearMap.ext_iff, zero_apply]
   exact forall_congr' (hf.fderiv_extChartAt_comp_apply_eq_zero_iff hx)
 
 /-- **The derivative of a `C¹` map is nonzero on a vector on an open set.** For a `C¹` map `f`
