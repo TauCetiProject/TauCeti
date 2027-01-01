@@ -396,7 +396,7 @@ end LinearIsometry
 of the dual by a finite-rank map `S` into `E` with `‖S x‖ ≤ (1 + ε) * ‖T x‖` for every `x`. -/
 theorem ContinuousLinearMap.exists_hasFiniteRange_norm_apply_le_and_forall_mem_apply_eq
     [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜] [NormedAddCommGroup E]
-    [NormedSpace 𝕜 E] {X : Type*} [SeminormedAddCommGroup X] [NormedSpace 𝕜 X]
+    [NormedSpace 𝕜 E] {X : Type*} [TopologicalSpace X] [AddCommGroup X] [Module 𝕜 X]
     (T : X →L[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E)) (hT : T.toLinearMap.HasFiniteRange)
     (G : Submodule 𝕜 (StrongDual 𝕜 E)) [FiniteDimensional 𝕜 G] {ε : ℝ} (hε : 0 < ε) :
     ∃ S : X →L[𝕜] E, S.toLinearMap.HasFiniteRange ∧

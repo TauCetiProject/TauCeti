@@ -370,13 +370,12 @@ theorem HasMetricApproximationProperty.norm_tracePairing_eq
   simpa only [NNReal.coe_one, one_mul] using
     (hasMetricApproximationProperty_iff.1 hE).norm_le_mul_norm_tracePairing u
 
-/-- Under the metric approximation property, the trace of `u` composed with any bounded operator
-`T` is bounded by `‖Θ_E u‖ * ‖T‖`; without it, this holds for finite-rank `T`
-(`CompletedProjectiveTensor.norm_trace_mapL_le_of_hasFiniteRange`). -/
-theorem HasMetricApproximationProperty.norm_trace_mapL_le
-    (hE : HasMetricApproximationProperty 𝕜 E)
+/-- Under the `C`-bounded approximation property, the trace of `u` composed with any bounded
+operator `T` is bounded by `C * ‖Θ_E u‖ * ‖T‖`. -/
+theorem HasBoundedApproximationPropertyWith.norm_trace_mapL_le {C : ℝ≥0}
+    (hE : HasBoundedApproximationPropertyWith 𝕜 E C)
     (u : CompletedProjectiveTensor 𝕜 (StrongDual 𝕜 E) E) (T : E →L[𝕜] E) :
-    ‖trace 𝕜 E (mapL (.id 𝕜 _) T u)‖ ≤ ‖tracePairing 𝕜 E u‖ * ‖T‖ := by
+    ‖trace 𝕜 E (mapL (.id 𝕜 _) T u)‖ ≤ C * ‖tracePairing 𝕜 E u‖ * ‖T‖ := by
   calc
     ‖trace 𝕜 E (mapL (.id 𝕜 _) T u)‖ ≤ ‖mapL (.id 𝕜 _) T u‖ := by
       simpa only [one_mul] using (trace 𝕜 E).le_of_opNorm_le norm_trace_le _
@@ -384,7 +383,19 @@ theorem HasMetricApproximationProperty.norm_trace_mapL_le
       (mapL (.id 𝕜 _) T).le_of_opNorm_le
         ((norm_mapL_le _ _).trans
           (mul_le_of_le_one_left (norm_nonneg _) ContinuousLinearMap.norm_id_le)) u
-    _ = ‖tracePairing 𝕜 E u‖ * ‖T‖ := by rw [hE.norm_tracePairing_eq u, mul_comm]
+    _ = ‖u‖ * ‖T‖ := mul_comm _ _
+    _ ≤ C * ‖tracePairing 𝕜 E u‖ * ‖T‖ :=
+      mul_le_mul_of_nonneg_right (hE.norm_le_mul_norm_tracePairing u) (norm_nonneg _)
+
+/-- Under the metric approximation property, the trace of `u` composed with any bounded operator
+`T` is bounded by `‖Θ_E u‖ * ‖T‖`; without it, this holds for finite-rank `T`
+(`CompletedProjectiveTensor.norm_trace_mapL_le_of_hasFiniteRange`). -/
+theorem HasMetricApproximationProperty.norm_trace_mapL_le
+    (hE : HasMetricApproximationProperty 𝕜 E)
+    (u : CompletedProjectiveTensor 𝕜 (StrongDual 𝕜 E) E) (T : E →L[𝕜] E) :
+    ‖trace 𝕜 E (mapL (.id 𝕜 _) T u)‖ ≤ ‖tracePairing 𝕜 E u‖ * ‖T‖ := by
+  simpa only [NNReal.coe_one, one_mul] using
+    (hasMetricApproximationProperty_iff.1 hE).norm_trace_mapL_le u T
 
 /-- **Grothendieck's metric criterion.** A normed space `E` over `ℝ` or `ℂ` has the metric
 approximation property iff the tensor trace is dominated by the trace pairing:
