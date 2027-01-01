@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Enumerative.LatticePoint.Diophantine.Cone
 public import TauCeti.Combinatorics.Enumerative.MagicSquare.Basic
+public import TauCeti.Data.Matrix.Basic
 import TauCeti.Algebra.BigOperators.Sym
 import TauCeti.LinearAlgebra.Dimension.Submodule
 import TauCeti.LinearAlgebra.Matrix.Marginals
@@ -117,6 +118,23 @@ theorem map_intCast_symmetricMagicSquareSystem_mulVec_apply (x : Sym2 ι → R) 
     rw [← sum_sym2_filter_mem (mem_univ k), sym2_univ]
   simp [mulVec, dotProduct, sub_mul, sum_sub_distrib, ← sum_filter, h]
 
+/-- A vector over a ring solves the system for the magic squares exactly when the matrix of its
+entries has all row and column sums equal to one element. -/
+theorem map_intCast_magicSquareSystem_mulVec_eq_zero_iff {x : ι × ι → R} :
+    (magicSquareSystem ι).map (Int.cast : ℤ → R) *ᵥ x = 0 ↔
+      ∃ r, (of fun i j => x (i, j)).HasMarginals (fun _ => r) fun _ => r := by
+  simp only [exists_hasMarginals_const_iff, funext_iff, Prod.forall,
+    map_intCast_magicSquareSystem_mulVec_apply, Pi.zero_apply, sub_eq_zero, of_apply]
+
+/-- A vector over a ring solves the system for the symmetric magic squares exactly when all row sums
+of the symmetric matrix with entries `x s(i, j)` are equal to one element. -/
+theorem map_intCast_symmetricMagicSquareSystem_mulVec_eq_zero_iff {x : Sym2 ι → R} :
+    (symmetricMagicSquareSystem ι).map (Int.cast : ℤ → R) *ᵥ x = 0 ↔
+      ∃ r, ∀ i, ∑ j, x s(i, j) = r := by
+  rw [← Function.isConst_iff_exists_forall_eq, Function.isConst_iff]
+  simp only [funext_iff, Prod.forall, map_intCast_symmetricMagicSquareSystem_mulVec_apply,
+    Pi.zero_apply, sub_eq_zero]
+
 /-- The equation with index `(i, j)` of the system for the magic squares compares the sum of the row
 `i` with the sum of the column `j`. -/
 @[simp]
@@ -152,10 +170,10 @@ theorem mem_solutionMonoid_symmetricMagicSquareSystem {α : Sym2 ι → ℕ} :
     α ∈ (symmetricMagicSquareSystem ι).solutionMonoid ↔
       (of fun i j => α s(i, j)) ∈ symmetricMagicSquares ι := by
   have hsymm : (of fun i j => α s(i, j)).IsSymm := IsSymm.ext fun i j => by simp [Sym2.eq_swap]
-  rw [mem_symmetricMagicSquares_iff, and_iff_right hsymm, mem_magicSquares,
-    exists_hasMarginals_const_iff, mem_solutionMonoid]
+  rw [mem_symmetricMagicSquares, and_iff_right hsymm, ← Function.isConst_iff_exists_forall_eq,
+    Function.isConst_iff, mem_solutionMonoid]
   simp only [funext_iff, Prod.forall, symmetricMagicSquareSystem_mulVec_apply,
-    Pi.zero_apply, sub_eq_zero, of_apply, fun j k => Sym2.eq_swap (a := k) (b := j)]
+    Pi.zero_apply, sub_eq_zero, of_apply]
   norm_cast
 
 variable (ι)
@@ -164,11 +182,11 @@ variable (ι)
 solution monoid of `TauCeti.magicSquareSystem` onto the monoid of magic squares that reads a vector
 indexed by `ι × ι` as a matrix. -/
 def magicSquareSystemEquiv : (magicSquareSystem ι).solutionMonoid ≃+ magicSquares ι where
-  toFun α := ⟨of fun i j => α.val (i, j), mem_solutionMonoid_magicSquareSystem.1 α.property⟩
-  invFun A := ⟨fun p => A.val p.1 p.2, mem_solutionMonoid_magicSquareSystem.2 A.property⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
-  map_add' _ _ := rfl
+  toEquiv := (curryMatrixLinearEquiv ℕ ι ι).toEquiv.subtypeEquiv fun α =>
+    mem_solutionMonoid_magicSquareSystem.trans <| by
+      rw [LinearEquiv.coe_toEquiv, curryMatrixLinearEquiv_apply,
+        show Function.curry α = fun i j => α (i, j) from funext₂ (Function.curry_apply α)]
+  map_add' α β := Subtype.ext <| (curryMatrixLinearEquiv ℕ ι ι).map_add α.val β.val
 
 /-- **Symmetric magic squares are the natural solutions of a linear system**: the isomorphism from
 the solution monoid of `TauCeti.symmetricMagicSquareSystem` onto the monoid of symmetric magic
@@ -191,13 +209,14 @@ variable {ι}
 
 @[simp]
 theorem coe_magicSquareSystemEquiv_apply (α : (magicSquareSystem ι).solutionMonoid) (i j : ι) :
-    (magicSquareSystemEquiv ι α : Matrix ι ι ℕ) i j = (α : ι × ι → ℕ) (i, j) :=
-  (rfl)
+    (magicSquareSystemEquiv ι α : Matrix ι ι ℕ) i j = (α : ι × ι → ℕ) (i, j) := by
+  simp [magicSquareSystemEquiv]
 
 @[simp]
 theorem coe_magicSquareSystemEquiv_symm_apply (A : magicSquares ι) (p : ι × ι) :
-    ((magicSquareSystemEquiv ι).symm A : ι × ι → ℕ) p = (A : Matrix ι ι ℕ) p.1 p.2 :=
-  (rfl)
+    ((magicSquareSystemEquiv ι).symm A : ι × ι → ℕ) p = (A : Matrix ι ι ℕ) p.1 p.2 := by
+  obtain ⟨i, j⟩ := p
+  rw [← coe_magicSquareSystemEquiv_apply, AddEquiv.apply_symm_apply]
 
 @[simp]
 theorem coe_symmetricMagicSquareSystemEquiv_apply
@@ -230,11 +249,13 @@ theorem mem_positiveSolutions_iff_symmetricMagicSquareSystemEquiv
 
 /-- The all-ones vector solves the system for the magic squares: the matrix with all entries `1` is
 a magic square. -/
+@[simp↓]
 theorem one_mem_solutionMonoid_magicSquareSystem :
     1 ∈ (magicSquareSystem ι).solutionMonoid :=
   mem_solutionMonoid_magicSquareSystem.2 <| mem_magicSquares.2 ⟨Fintype.card ι, by simp⟩
 
 /-- The all-ones vector solves the system for the symmetric magic squares. -/
+@[simp↓]
 theorem one_mem_solutionMonoid_symmetricMagicSquareSystem :
     1 ∈ (symmetricMagicSquareSystem ι).solutionMonoid :=
   mem_solutionMonoid_symmetricMagicSquareSystem.2 <| mem_symmetricMagicSquares.2
@@ -248,9 +269,7 @@ entries whose row and column sums are all equal to one number. -/
 theorem mem_solutionCone_magicSquareSystem {x : ι × ι → ℝ} :
     x ∈ (magicSquareSystem ι).solutionCone ↔
       0 ≤ x ∧ ∃ r, (of fun i j => x (i, j)).HasMarginals (fun _ => r) fun _ => r := by
-  rw [mem_solutionCone, exists_hasMarginals_const_iff]
-  simp only [funext_iff, Prod.forall, map_intCast_magicSquareSystem_mulVec_apply, Pi.zero_apply,
-    sub_eq_zero, of_apply]
+  rw [mem_solutionCone, map_intCast_magicSquareSystem_mulVec_eq_zero_iff]
 
 /-- The cone of the system for the symmetric magic squares consists of the real symmetric matrices,
 given as functions on unordered pairs, with nonnegative entries and all row sums equal. -/
@@ -258,13 +277,7 @@ given as functions on unordered pairs, with nonnegative entries and all row sums
 theorem mem_solutionCone_symmetricMagicSquareSystem {x : Sym2 ι → ℝ} :
     x ∈ (symmetricMagicSquareSystem ι).solutionCone ↔
       0 ≤ x ∧ ∃ r, ∀ i, ∑ j, x s(i, j) = r := by
-  rw [mem_solutionCone]
-  simp only [funext_iff, Prod.forall, map_intCast_symmetricMagicSquareSystem_mulVec_apply,
-    Pi.zero_apply, sub_eq_zero]
-  refine and_congr_right fun _ => ⟨fun h => ?_, fun ⟨r, h⟩ i j => (h i).trans (h j).symm⟩
-  cases isEmpty_or_nonempty ι
-  · exact ⟨0, isEmptyElim⟩
-  · exact ⟨_, fun i => h i (Classical.arbitrary ι)⟩
+  rw [mem_solutionCone, map_intCast_symmetricMagicSquareSystem_mulVec_eq_zero_iff]
 
 variable (ι) [Nonempty ι]
 
@@ -272,8 +285,7 @@ variable (ι) [Nonempty ι]
 theorem finrank_span_solutionCone_magicSquareSystem :
     finrank ℝ (Submodule.span ℝ ((magicSquareSystem ι).solutionCone : Set (ι × ι → ℝ))) =
       (Fintype.card ι - 1) ^ 2 + 1 := by
-  let e : (ι × ι → ℝ) ≃ₗ[ℝ] Matrix ι ι ℝ :=
-    (LinearEquiv.curry ℝ ℝ ι ι).trans (ofLinearEquiv ℝ)
+  let e : (ι × ι → ℝ) ≃ₗ[ℝ] Matrix ι ι ℝ := curryMatrixLinearEquiv ℝ ι ι
   -- All line sums of a matrix are equal exactly when its marginals are a multiple of `(1, 1)`.
   have hker : LinearMap.ker ((magicSquareSystem ι).map (Int.cast : ℤ → ℝ)).mulVecLin =
       ((ℝ ∙ (1 : (ι → ℝ) × (ι → ℝ))).comap (marginals ι ι ℝ ℝ)).comap e.toLinearMap := by
@@ -283,8 +295,8 @@ theorem finrank_span_solutionCone_magicSquareSystem :
       rw [eq_comm, ← marginals_eq_iff (R := ℝ)]
       simp [Prod.ext_iff, funext_iff]
     simp only [LinearMap.mem_ker, mulVecLin_apply, Submodule.mem_comap, LinearEquiv.coe_toLinearMap,
-      Submodule.mem_span_singleton, h, exists_hasMarginals_const_iff]
-    simp [funext_iff, sub_eq_zero, e]
+      Submodule.mem_span_singleton, h, map_intCast_magicSquareSystem_mulVec_eq_zero_iff]
+    simp [e, Function.curry]
   have hrange : (ℝ ∙ (1 : (ι → ℝ) × (ι → ℝ))) ≤ LinearMap.range (marginals ι ι ℝ ℝ) :=
     (Submodule.span_singleton_le_iff_mem _ _).2 ⟨(1 : Matrix ι ι ℝ), by
       ext <;> simp [Matrix.one_apply]⟩
@@ -308,10 +320,8 @@ theorem finrank_span_solutionCone_symmetricMagicSquareSystem :
       (ℝ ∙ (1 : ι → ℝ)).comap (sym2RowSums ι ℝ ℝ) := by
     ext x
     simp only [LinearMap.mem_ker, mulVecLin_apply, Submodule.mem_comap,
-      Submodule.mem_span_singleton, funext_iff, Prod.forall, Pi.zero_apply, Pi.smul_apply,
-      Pi.one_apply, smul_eq_mul, mul_one, map_intCast_symmetricMagicSquareSystem_mulVec_apply,
-      sub_eq_zero, sym2RowSums_apply]
-    exact ⟨fun h => ⟨_, h (Classical.arbitrary ι)⟩, fun ⟨r, h⟩ i j => (h i).symm.trans (h j)⟩
+      Submodule.mem_span_singleton, map_intCast_symmetricMagicSquareSystem_mulVec_eq_zero_iff]
+    simp [funext_iff, eq_comm]
   have hpos : (symmetricMagicSquareSystem ι).positiveSolutions.Nonempty :=
     ⟨1, one_mem_positiveSolutions_iff.2 one_mem_solutionMonoid_symmetricMagicSquareSystem⟩
   rw [span_solutionCone hpos, hker,

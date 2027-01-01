@@ -12,6 +12,7 @@ import Mathlib.Algebra.BigOperators.Sym
 import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
 import Mathlib.Data.Fintype.BigOperators
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
+import TauCeti.Data.Finset.Sym
 
 /-!
 # Sums over unordered pairs by their increasing representatives
@@ -95,15 +96,7 @@ over the pairs `s(a, b)` for `b` in `s`. -/
 pairs `s(a, b)` for `b` in `s`. -/]
 theorem prod_sym2_filter_mem {M : Type*} [CommMonoid M] {s : Finset α} {a : α} (ha : a ∈ s)
     (f : Sym2 α → M) : ∏ z ∈ s.sym2 with a ∈ z, f z = ∏ b ∈ s, f s(a, b) := by
-  have h : {z ∈ s.sym2 | a ∈ z} = s.map (Sym2.mkEmbedding a) := by
-    ext z
-    simp only [mem_filter, mem_map, Sym2.mkEmbedding_apply]
-    constructor
-    · rintro ⟨hz, b, rfl⟩
-      exact ⟨b, (mk_mem_sym2_iff.1 hz).2, rfl⟩
-    · rintro ⟨b, hb, rfl⟩
-      exact ⟨mk_mem_sym2_iff.2 ⟨ha, hb⟩, Sym2.mem_mk_left a b⟩
-  rw [h, prod_map]
+  rw [filter_sym2_mem ha, prod_map]
   simp only [Sym2.mkEmbedding_apply]
 
 omit [DecidableEq α] in
