@@ -78,6 +78,12 @@ theorem coe_positiveRealIdele_snd (t : ℝ≥0ˣ) :
     (positiveRealIdele K t : AdeleRing (𝓞 K) K).2 = 1 :=
   congr($(coe_positiveRealIdele t).2)
 
+/-- The finite idele underlying `positiveRealIdele K t` is trivial. -/
+@[simp]
+theorem toFiniteIdele_positiveRealIdele (t : ℝ≥0ˣ) :
+    IdeleGroup.toFiniteIdele (𝓞 K) K (positiveRealIdele K t) = 1 :=
+  Units.ext (by rw [IdeleGroup.coe_toFiniteIdele, coe_positiveRealIdele_snd, Units.val_one])
+
 /-- The idele norm of `positiveRealIdele K t` is `t ^ [K : ℚ]`. -/
 @[simp]
 theorem coe_ideleNorm_positiveRealIdele (t : ℝ≥0ˣ) :
