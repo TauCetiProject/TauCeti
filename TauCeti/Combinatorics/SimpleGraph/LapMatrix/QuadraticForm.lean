@@ -61,7 +61,9 @@ Gladwell, Leydold and Stadler. For a general symmetric matrix the corresponding 
 
 * A. E. Brouwer and W. H. Haemers, *Spectra of Graphs*, Springer Universitext (2012), §1.1.
 * E. B. Davies, G. M. L. Gladwell, J. Leydold and P. F. Stadler, *Discrete nodal domain
-  theorems*, Linear Algebra Appl. 336 (2001), 51–60, Lemma 1 (the form at a product).
+  theorems*, Linear Algebra Appl. 336 (2001), 51–60, Lemma 1 (the form at a product), numbered as
+  in the preprint of Davies, Leydold and Stadler,
+  [arXiv:math/0009120v1](https://arxiv.org/abs/math/0009120v1).
 -/
 
 public section

@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iw
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.Basic
 public import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.LocalField
 public import TauCeti.RingTheory.WittVector.FractionRing
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.AffineWeyl
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.CoxeterReduction
 import TauCeti.GroupTheory.Perm.WreathProduct.CycleProduct
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.DoubleCoset.SimpleReflection
@@ -123,8 +124,8 @@ theorem affineDeligneLusztigPoints_iwahoriWeylLift_nonempty_of_hasReductionPath
   · simpa [affineSimpleReflection_some] using
       exists_mem_iwahori_affineSimpleReflection_mul_mul_mem_doubleCoset hu (some k)
   · rw [MonoidHom.id_apply, ← map_inv, Equiv.swap_inv] at hw
-    exact
-      iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_lt_or_lt_or_swap_mul_eq_mul_swap hw
+    rw [← affineSimpleReflection_some] at hw ⊢
+    exact iwahoriWeylLength_lt_or_lt_or_affineSimpleReflection_mul_eq_mul hw.le
 
 end ReductionPath
 

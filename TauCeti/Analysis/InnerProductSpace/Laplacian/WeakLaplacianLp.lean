@@ -15,6 +15,7 @@ public import TauCeti.Analysis.Distribution.TestFunction.Lp
 import Mathlib.Analysis.Calculus.ContDiff.Convolution
 import Mathlib.Analysis.Normed.Module.Dual
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.Analysis.Calculus.FDeriv.Integral
 import TauCeti.Analysis.Convolution.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.Deriv
 import TauCeti.Analysis.Distribution.TestFunction.LinearEquiv
@@ -62,6 +63,8 @@ the scalar case by continuous linear functionals.
   `TauCeti.integral_laplacian_smul_eq_integral_smul_weakLaplacianLp`: its graph, its domain and
   its defining identity.
 * `TauCeti.mem_graph_weakLaplacianLp_of_contDiff`: it extends the classical Laplacian.
+* `TauCeti.mem_graph_weakLaplacianLp_of_hasDerivAt_off_countable`: on the line, a second derivative
+  that exists off a countable set suffices, for a function with a continuous first derivative.
 * `TauCeti.mem_graph_weakLaplacianLp_of_laplacian_toTemperedDistribution_eq`: it extends the
   Laplacian of tempered distributions.
 * `ContinuousLinearMap.compLpL_mem_graph_weakLaplacianLp` and
@@ -179,6 +182,36 @@ theorem mem_graph_weakLaplacianLp_of_contDiff {u : E → F} (hu : ContDiff ℝ 2
         integral_congr_ae (hf.mono fun x hx ↦ by simp only [hx])
     _ = ∫ x, φ x • Δ u x := hu.contDiffOn.integral_laplacian_smul_eq_integral_smul_laplacian φ
     _ = ∫ x, φ x • g x := integral_congr_ae (hg.mono fun x hx ↦ by simp only [hx])
+
+/-- **Second derivatives off a countable set of the line.** Let `u` and `u'` be continuous functions
+on `ℝ` such that, off a countable set, `u'` is the derivative of `u` and `u''` the derivative of
+`u'`. If `f, g ∈ Lᵖ` are the classes of `u` and `u''`, then `Δf = g` in the sense of distributions.
+The continuity of `u'` cannot be dropped: a jump of `u'` contributes a point mass to the
+Laplacian. -/
+theorem mem_graph_weakLaplacianLp_of_hasDerivAt_off_countable {u u' u'' : ℝ → F} {s : Set ℝ}
+    (hs : s.Countable) (hu : Continuous u) (hu' : Continuous u')
+    (hd : ∀ x ∉ s, HasDerivAt u (u' x) x) (hd' : ∀ x ∉ s, HasDerivAt u' (u'' x) x)
+    {f g : Lp F p (volume : Measure ℝ)} (hf : f =ᵐ[volume] u) (hg : g =ᵐ[volume] u'') :
+    (f, g) ∈ (weakLaplacianLp ℝ F p).graph := by
+  refine mem_graph_weakLaplacianLp_iff.2 fun φ ↦ ?_
+  have hφ (x : ℝ) : HasDerivAt φ (deriv φ x) x :=
+    (φ.contDiff.differentiable (by simp) x).hasDerivAt
+  have hφ' (x : ℝ) : HasDerivAt (deriv φ) (Δ (φ : ℝ → ℝ) x) x := by
+    rw [laplacian_eq_iteratedDeriv_real, iteratedDeriv_succ, iteratedDeriv_one]
+    exact ((φ.contDiff.of_le (by simp) : ContDiff ℝ 2 φ).differentiable_deriv_two x).hasDerivAt
+  -- `φ' u - φ u'` is continuous with compact support, and its derivative is `φ'' u - φ u''`.
+  have h : ∫ x, (Δ (φ : ℝ → ℝ) x • u x - φ x • u'' x) = 0 := by
+    have h₀ := integral_apply_eq_zero_of_hasFDerivAt_off_countable (μ := volume) hs
+      (f := fun x ↦ deriv φ x • u x - φ x • u' x)
+      (D := fun x ↦ toSpanSingleton ℝ (Δ (φ : ℝ → ℝ) x • u x - φ x • u'' x))
+      (((φ.contDiff.continuous_deriv (by simp)).smul hu).sub (φ.contDiff.continuous.smul hu'))
+      ((φ.hasCompactSupport.deriv.smul_right).sub φ.hasCompactSupport.smul_right)
+      (fun x hx ↦ (((hφ' x).smul (hd x hx)).sub ((hφ x).smul (hd' x hx))).congr_deriv
+        (by abel) |>.hasFDerivAt) 1
+    simpa using h₀
+  rw [← sub_eq_zero, ← integral_sub (φ.integrable_laplacian_smul_of_memLp le_top (Lp.memLp f))
+    (φ.integrable_smul_of_memLp (Lp.memLp g)), ← h]
+  exact integral_congr_ae (by filter_upwards [hf, hg] with x hx hx' using by rw [hx, hx'])
 
 /-- Each pair in the weak-Laplacian graph restricted to test functions is the pair of a
 Schwartz function and its Laplacian in `Lᵖ`. -/

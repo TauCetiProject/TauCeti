@@ -28,6 +28,8 @@ the left by a scalar matrix `α ∈ M_{p,m}(R)` and on the right by a scalar mat
 * `Matrix.submatrix_eq_scalarMulMul`, `Matrix.single_eq_scalarMulMul`: selecting rows and columns,
   and placing a single entry, are two-sided products.
 * `Matrix.map_scalarMulMul`: linear maps applied entrywise commute with two-sided products.
+* `Matrix.apply_scalarMulMul_eq_sum_single`: a linear map on matrices, evaluated at a two-sided
+  product `α x β`, in terms of its values at the matrices with a single entry `x k l`.
 * `Matrix.comp_scalarMulMul`: for a matrix `x` of matrices, flattening `α x β` gives the product
   of the flattened `x` with the Kronecker products `α ⊗ 1` and `β ⊗ 1`.
 -/
@@ -175,6 +177,17 @@ theorem map_scalarMulMul (u : E →ₗ[R] F) (α : Matrix p m R) (x : Matrix m n
     (β : Matrix n q R) : (scalarMulMul α x β).map u = scalarMulMul α (x.map u) β := by
   ext i j
   simp [map_sum]
+
+/-- The value at `α x β` of a linear map `T` on matrices is the combination, with coefficients
+`α i k * β l j`, of its values at the matrices with the single entry `x k l` at `(i, j)`. -/
+theorem apply_scalarMulMul_eq_sum_single [Fintype p] [Fintype q] [DecidableEq p] [DecidableEq q]
+    (T : Matrix p q E →ₗ[R] F) (α : Matrix p m R) (x : Matrix m n E) (β : Matrix n q R) :
+    T (scalarMulMul α x β) = ∑ i : p × m, ∑ j : q × n,
+      (α i.1 i.2 * β j.2 j.1) • T (single i.1 j.1 (x i.2 j.2)) := by
+  rw [matrix_eq_sum_single (scalarMulMul α x β)]
+  simp only [scalarMulMul_apply, ← singleLinearMap_apply (R := R), map_sum, map_smul,
+    Fintype.sum_prod_type]
+  exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm
 
 /-- Flattening a two-sided product of a matrix of matrices: the scalar matrices act on the outer
 indices, so they become the Kronecker products `α ⊗ 1` and `β ⊗ 1`. -/

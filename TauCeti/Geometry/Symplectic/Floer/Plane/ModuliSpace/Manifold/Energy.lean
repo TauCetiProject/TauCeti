@@ -46,6 +46,8 @@ In the namespace `TauCeti.SmoothTwoForm.IsFloerPlane`:
 
 * `integral_floerEnergyDensity_eq_endSign_mul_action`: the energy at the cap class of the plane.
 * `integral_floerEnergyDensity_eq_endSign_mul_action_add_area`: the energy at any cap class.
+* `neg_le_endSign_mul_hamiltonianAction`: the bound `ε A(x, κ_u) ≥ -C` on the action, where `-C`
+  is a lower bound of the integrated curvature of `K`.
 
 ## References
 
@@ -162,5 +164,42 @@ theorem integral_floerEnergyDensity_eq_endSign_mul_action :
     hJe (hu.capClass a c), OrbitCapClass.vsub_self, map_zero, add_zero]
 
 end Energy
+
+section Action
+
+variable (hu : IsFloerPlane σ p K J x.val u) {hσ₁ : IsSmoothForm I 1 σ.val}
+  {hdσ : mextDeriv σ.val = 0} (hσ : σ.IsSymplectic)
+  (ha : ∀ y b, a (hurewiczIntHom M y 1 b) = sphereIntegralHom y hσ₁ hdσ b)
+  (hK : ∀ v : ℂ, ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (⊤ : ℕ∞)
+    (uncurry fun z x ↦ K (equivRealProdCLM.symm z) x v))
+  (hKH : ∀ w x, w ≠ 0 → T₀ ≤ p.endSign * (p.endCoord w).re →
+    K w x = H (p.endCoord w).im x • p.endAngularForm w)
+  (hH : Periodic H 1)
+  (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) ((⊤ : ℕ∞) : WithTop ℕ∞) (uncurry H))
+  (hJ : ∀ α, ContDiffOn ℝ (⊤ : ℕ∞) (almostComplexInChartAt I α J)
+    (univ ×ˢ (extChartAt I α).target))
+  (hJt : ∀ z x, (hσ.isNondegenerate.symplecticFormAt x).Tames (J z x))
+  (hJe : ∀ ζ : ℝ × ℝ, T₀ ≤ p.endSign * ζ.1 → ∀ y,
+    J (realChart p.cylindricalEndLift ζ) y = Jₑ ζ.2 y)
+
+include hK hKH hH hJ hJt hJe
+
+/-- **The action bound for a Floer plane.** If the integrated curvature of `K` along the Floer plane
+`u` is at least `-C`, then `ε A(x, κ_u) ≥ -C`, where `ε` is the end sign and `κ_u` is the cap class
+of the orbit `x` swept by `u`: the energy of `u` is nonnegative. One constant `C` serves for all
+maps `u`, by `exists_abs_integral_hamiltonianCurvature_le_of_eq_smul_pssPlaneEndAngularForm` in
+`TauCeti.SmoothTwoForm.IsNondegenerate`. -/
+theorem neg_le_endSign_mul_hamiltonianAction {C : ℝ}
+    (hC : -C ≤ ∫ z, σ.hamiltonianCurvature (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) z (u z)) :
+    -C ≤ p.endSign * CappedOrbit.hamiltonianAction hσ ha hHs ⟨x, hu.capClass a c⟩ := by
+  have hE := hu.integral_floerEnergyDensity_eq_endSign_mul_action c hσ.isNondegenerate ha hK hKH hH
+    hHs hJ hJt hJe
+  have h₀ := integral_nonneg_of_ae (μ := volume)
+    (.of_forall fun z ↦ hu.floerEnergyDensity_nonneg hσ.isNondegenerate z (hJt z (u z)))
+  rw [hE] at h₀
+  exact hC.trans (sub_nonneg.1 h₀)
+
+end Action
 
 end TauCeti.SmoothTwoForm.IsFloerPlane

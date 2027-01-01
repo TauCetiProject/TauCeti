@@ -140,6 +140,23 @@ theorem mem_weakParameterPseudodifferentialOperators_iff :
               e.complexChartCompression he φ ψ (P r) (ContMDiffMap.ofContDiff u (u.smooth ⊤)) x :=
   Iff.rfl
 
+/-- The weakly parameter-dependent symbol of the chart compressions of a family by `φ` and `ψ` has
+compact spatial support, since at every parameter the outputs of the compression are supported in
+the compact support of `φ`. -/
+theorem WeakParameterSymbol.hasCompactSpatialSupport_of_eq_complexChartCompression
+    {e : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    {φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} {b : WeakParameterSymbol n R ℂ ℂ d m}
+    (hb : ∀ (r : R) (u : 𝓢(CoordinateSpace n, ℂ)) (y : CoordinateSpace n),
+      quantizeSchwartzValue (b.toSymbol r.property).coefficient u y =
+        e.complexChartCompression he φ ψ (P r) (ContMDiffMap.ofContDiff u (u.smooth ⊤)) y) :
+    b.HasCompactSpatialSupport := by
+  refine hasCompactSpatialSupport_iff_exists_tsupport_quantizeSchwartzValue_subset.2
+    ⟨tsupport φ, φ.hasCompactSupport.isCompact, fun r hr u _ ↦ closure_mono <|
+      Function.support_subset_iff'.2 fun y hy ↦ ?_⟩
+  rw [hb ⟨r, hr⟩, OpenPartialHomeomorph.complexChartCompression_apply,
+    Function.notMem_support.1 hy, zero_smul]
+
 /-- **Inclusion of orders.** A weakly parametric pseudodifferential operator of frequency order `m`
 and anisotropy `d` has every frequency order `m' ≥ m` and every anisotropy `d' ≥ d`. -/
 theorem weakParameterPseudodifferentialOperators_mono (hd : d ≤ d') (hm : m ≤ m') :

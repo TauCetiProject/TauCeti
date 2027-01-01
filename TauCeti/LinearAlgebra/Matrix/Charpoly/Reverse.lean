@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.Matrix.Block
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Data.Matrix.Block
+import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.Determinant.Pencil
 import TauCeti.RingTheory.MvPowerSeries.Inverse
@@ -223,6 +224,25 @@ theorem coeff_adjugate_one_sub_X_smul_apply (A : Matrix ι ι R) (m : ℕ) (i j 
         Algebra.algebraMap_eq_smul_one, sub_eq_iff_eq_add] at h
       rw [h, ih, TauCeti.sum_range_succ_smul_pow_sub]
   rw [← hsum, matPolyEquiv_coeff_apply]
+
+/-- The reversed characteristic polynomial after deleting row and column `j` is the
+`j`-th diagonal entry of the adjugate of `1 - X A`. -/
+theorem charpolyRev_submatrix_ne (A : Matrix ι ι R) (j : ι) :
+    (A.submatrix ((↑) : {i // i ≠ j} → ι) (↑)).charpolyRev =
+      (1 - (X : R[X]) • A.map C).adjugate j j := by
+  rw [adjugate_apply_self_eq_det_submatrix, charpolyRev]
+  simp only [submatrix_sub, Pi.sub_apply, submatrix_one _ Subtype.val_injective,
+    submatrix_smul, Pi.smul_apply, submatrix_map]
+
+/-- In each column of the adjugate of `1 - X A`, multiplying the degree-`k` coefficient
+by `A` gives the next coefficient up to a correction on the diagonal. -/
+theorem coeff_adjugate_one_sub_X_smul_succ_apply (A : Matrix ι ι R) (k : ℕ) (i j : ι) :
+    ((1 - (X : R[X]) • A.map C).adjugate i j).coeff (k + 1) =
+      (if i = j then A.charpolyRev.coeff (k + 1) else 0) +
+        ∑ t, A i t * ((1 - (X : R[X]) • A.map C).adjugate t j).coeff k := by
+  simp only [coeff_adjugate_one_sub_X_smul_apply, TauCeti.sum_range_succ_smul_pow_sub,
+    Matrix.add_apply, Matrix.smul_apply, smul_eq_mul, Matrix.one_apply, mul_ite, mul_one,
+    mul_zero, Matrix.mul_apply]
 
 /-- The coefficients of `det (1 - X A)` above the dimension vanish. -/
 theorem coeff_charpolyRev_eq_zero (A : Matrix ι ι R) {k : ℕ} (hk : Fintype.card ι < k) :

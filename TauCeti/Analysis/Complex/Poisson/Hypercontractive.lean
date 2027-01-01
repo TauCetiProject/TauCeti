@@ -12,7 +12,7 @@ import TauCeti.Analysis.Complex.Poisson.Generator
 import TauCeti.Analysis.Complex.Poisson.Regularity
 import TauCeti.Analysis.Fourier.AddCircle.LogSobolev.Extension
 import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
-import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm.Basic
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 
 /-!

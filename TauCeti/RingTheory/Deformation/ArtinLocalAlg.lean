@@ -11,6 +11,7 @@ public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Defs
 public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
 public import Mathlib.RingTheory.DualNumber
 public import Mathlib.RingTheory.LocalRing.Pullback
+public import TauCeti.Algebra.Category.CommAlgCat.FirstOrderThickening
 public import TauCeti.Algebra.DualNumber.Basic
 public import TauCeti.RingTheory.Artinian.RestrictScalars
 public import TauCeti.RingTheory.Ideal.PrincipalUnitGroup
@@ -99,6 +100,8 @@ over `Λ` in `TauCeti.Deformation.ArtinLocalAlg.finite` and
   ideal.
 * `TauCeti.Deformation.ArtinLocalAlg.isSmallExtension_toResidue_dualNumbers`: the augmentation
   `k[ε] → k` is a small extension.
+* `TauCeti.Deformation.ArtinLocalAlg.isFirstOrderThickening_toResidue_dualNumbers`: it is a
+  first-order thickening with parameter `ε`, in the sense of `CommAlgCat.IsFirstOrderThickening`.
 * `TauCeti.Deformation.ArtinLocalAlg.not_isSmallExtension_toResidue_residue`: the identity of
   `k` is not a small extension, as its kernel is zero.
 * `TauCeti.Deformation.ArtinLocalAlg.isArtinianRing_pullback`: the fibre product of
@@ -336,7 +339,7 @@ end Residue
 
 section DualNumbers
 
-open DualNumber TrivSqZeroExt
+open DualNumber _root_.TrivSqZeroExt
 
 variable (Λ k) in
 /-- The dual numbers `k[ε]` as an object of `C_Λ`, augmented by `a + bε ↦ a`. -/
@@ -349,11 +352,32 @@ variable (Λ k) in
 theorem augmentation_dualNumbers : (dualNumbers Λ k).augmentation = fstHom Λ k k :=
   (rfl)
 
+variable (Λ k) in
+/-- The algebra map underlying the augmentation morphism of the dual numbers is `a + bε ↦ a`. -/
+theorem forget_map_toResidue_dualNumbers_hom :
+    ((forget Λ k).map (toResidue (dualNumbers Λ k))).hom = fstHom Λ k k :=
+  -- The first step is `forget_map`, by definition. After rewriting with it, the source and target
+  -- of the map are those in `toResidue_hom_left_hom` by definition only, so `rw` does not apply.
+  (toResidue_hom_left_hom _).trans augmentation_dualNumbers
+
+variable (Λ k) in
+/-- The augmentation `k[ε] → k` of the dual numbers is a first-order thickening of commutative
+`Λ`-algebras, with parameter `ε`. -/
+theorem isFirstOrderThickening_toResidue_dualNumbers :
+    CommAlgCat.IsFirstOrderThickening ((forget Λ k).map (toResidue (dualNumbers Λ k)))
+      (ε : k[ε]) where
+  -- The algebra underlying `dualNumbers Λ k` is `k[ε]`, and the map underlying a morphism is its
+  -- image under `forget Λ k`, by definition.
+  surjective := toResidue_surjective _
+  map_eq_zero_iff r := (Eq.congr_left (AlgHom.congr_fun
+    (forget_map_toResidue_dualNumbers_hom Λ k) r)).trans fst_eq_zero_iff_eps_dvd
+  mul_self := eps_mul_eps
+
 end DualNumbers
 
 section SmallExtension
 
-open DualNumber TrivSqZeroExt
+open DualNumber _root_.TrivSqZeroExt
 
 /-- A morphism `f : A' ⟶ A` of `C_Λ` is a *small extension* if it is surjective and its kernel is a
 nonzero principal ideal annihilated by the maximal ideal of `A'`. Stacks, Definition 90.3.2
@@ -788,7 +812,7 @@ end LiftResidue
 
 section DualNumbersPullback
 
-open DualNumber TrivSqZeroExt
+open DualNumber _root_.TrivSqZeroExt
 
 /-- A morphism `B ⟶ k[ε]` of `C_Λ` takes `b` to a dual number with first component the
 augmentation of `b`. -/
@@ -807,6 +831,42 @@ def epsCoeff (x : (dualNumbers Λ k).obj.left) : k :=
 theorem epsCoeff_def (x : (dualNumbers Λ k).obj.left) : epsCoeff x = snd (x : k[ε]) :=
   (rfl)
 
+/-- An element of `k[ε]` is determined by its augmentation and its `ε`-coefficient. -/
+theorem dualNumbers_ext {x y : (dualNumbers Λ k).obj.left}
+    (h₁ : (dualNumbers Λ k).augmentation x = (dualNumbers Λ k).augmentation y)
+    (h₂ : epsCoeff x = epsCoeff y) : x = y :=
+  TrivSqZeroExt.ext h₁ h₂
+
+/-- The `ε`-coefficient of `0` is `0`. -/
+@[simp]
+theorem epsCoeff_zero : epsCoeff (0 : (dualNumbers Λ k).obj.left) = 0 :=
+  snd_zero
+
+/-- The `ε`-coefficient of `1` is `0`. -/
+@[simp]
+theorem epsCoeff_one : epsCoeff (1 : (dualNumbers Λ k).obj.left) = 0 :=
+  snd_one
+
+/-- The `ε`-coefficient of a sum is the sum of the `ε`-coefficients. -/
+@[simp]
+theorem epsCoeff_add (x y : (dualNumbers Λ k).obj.left) :
+    epsCoeff (x + y) = epsCoeff x + epsCoeff y :=
+  snd_add (x : k[ε]) y
+
+/-- The `ε`-coefficient of a finite sum is the sum of the `ε`-coefficients. -/
+@[simp]
+theorem epsCoeff_sum {ι : Type*} (s : Finset ι) (x : ι → (dualNumbers Λ k).obj.left) :
+    epsCoeff (∑ i ∈ s, x i) = ∑ i ∈ s, epsCoeff (x i) :=
+  snd_sum (M := k) s x
+
+/-- The `ε`-coefficient of a product: `(a + bε)(a' + b'ε) = aa' + (ab' + ba')ε`, where `a` and
+`a'` are the augmentations. -/
+@[simp]
+theorem epsCoeff_mul (x y : (dualNumbers Λ k).obj.left) :
+    epsCoeff (x * y) = (dualNumbers Λ k).augmentation x * epsCoeff y +
+      epsCoeff x * (dualNumbers Λ k).augmentation y :=
+  DualNumber.snd_mul (x : k[ε]) y
+
 /-- Morphisms `B ⟶ k[ε]` of `C_Λ` are determined by the `ε`-coefficients of their values. -/
 theorem dualNumbers_hom_ext {B : ArtinLocalAlg Λ k} {ψ₁ ψ₂ : B ⟶ dualNumbers Λ k}
     (h : ∀ b, epsCoeff (ψ₁.hom.left.hom b) = epsCoeff (ψ₂.hom.left.hom b)) : ψ₁ = ψ₂ := by
@@ -823,6 +883,12 @@ def residueToDualNumbers : residue Λ k ⟶ dualNumbers Λ k :=
 theorem residueToDualNumbers_hom_left_hom_apply (a : k) :
     (residueToDualNumbers Λ k).hom.left.hom a = (inl a : k[ε]) :=
   (rfl)
+
+/-- The constants are a section of the augmentation of the dual numbers. -/
+@[reassoc (attr := simp)]
+theorem residueToDualNumbers_comp_toResidue :
+    residueToDualNumbers Λ k ≫ toResidue (dualNumbers Λ k) = 𝟙 (residue Λ k) :=
+  (eq_toResidue _).trans (eq_toResidue _).symm
 
 /-- The inclusion `k → k[ε]` takes values with `ε`-coefficient zero. -/
 @[simp]

@@ -102,4 +102,27 @@ theorem rowLen_liftDiagram_le_row_budget (D : AdmissibleData P vacuumBound x)
     have hb := Nat.le_mul_of_pos_left D.b D.x_pos
     omega
 
+/-- The second row of a lift diagram (the number of columns of height greater than one) at step
+`j ≤ 2 ^ e` is at most the base weight `κ` plus `x ^ 60`. -/
+theorem rowLen_liftDiagram_one_le (D : AdmissibleData P vacuumBound x) {j aτ κ : ℕ}
+    (hj : j ≤ 2 ^ D.e) :
+    let r := 3 ^ D.e'
+    let k := r + 1 - 2 ^ D.e
+    (ThetaLift.liftDiagram k (5 * r + 1) j aτ κ (r ^ 8)).rowLen 1 ≤ κ + x ^ 60 := by
+  intro r k
+  have hm_pos : 0 < 2 ^ D.e := by positivity
+  have hslack : (2 * j + 3) * r ^ 8 ≤ x ^ 60 := by
+    have h42 : (2 * j + 3) * r ^ 8 ≤ x ^ 42 := by
+      simpa only [zero_add] using (OneSidedBound.shiftedWeight_mem_Icc D.three_pow_eight_le_cutoff
+        D.chainLength_sq_mem.2 D.rank_mem.2 (i := 2 * j + 2) (κ := 0) (by omega)).2
+    exact h42.trans (Nat.pow_le_pow_right D.x_pos (by decide))
+  by_cases hi : 1 < k + j * (5 * r + 1)
+  · have h := ThetaLift.rowLen_liftDiagram_le (aτ := aτ) (κ := κ) (g := r ^ 8)
+      (⟨1, hi⟩ : Fin (k + j * (5 * r + 1)))
+    simp only [Nat.one_ne_zero, ite_false, zero_add] at h
+    refine h.trans (Nat.add_le_add ?_ hslack)
+    split <;> simp
+  · rw [ThetaLift.rowLen_liftDiagram_eq_zero (Nat.le_of_not_gt hi)]
+    exact Nat.zero_le _
+
 end TauCeti.OneSidedBound.AdmissibleData
