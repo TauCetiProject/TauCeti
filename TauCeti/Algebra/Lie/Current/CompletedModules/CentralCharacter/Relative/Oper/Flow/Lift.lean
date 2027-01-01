@@ -157,7 +157,7 @@ theorem firstOrderCharacter_completedKoszulBracket {f : S} (hf : f * f = 0)
 
 variable [Module.Finite K S]
 
-attribute [local instance] specialLinearTwoLoopAction
+attribute [local instance] specialLinearLoopAction
 
 /-- **The first-order cocycle of the flows of opers**, for the Lie algebra of `SL₂`: the derivation
 `D_ξ` of `Û` for each differential `ξ`, with the corrections `b (g, ξ)` for the loops `g` of `SL₂`
@@ -213,17 +213,5 @@ abbrev operFlowLift :
     isCoefficientwiseContinuous_baseChangeLoopCompletedEnvelopingRingAut_symm
     baseChangeLoopCompletedEnvelopingRingAut_algebraMap
     baseChangeLoopCompletedEnvelopingRingAut_specialLinear_one_tmul_center
-
-variable {he} in
-/-- Restriction of scalars along `1 + e D_ξ` is equivariant for the loops of `SL₂` with coefficients
-in `S`, through the corrections `b (g, ξ)`. -/
--- An abbreviation, as `FirstOrderCocycle.leftLinearTransport`.
-abbrev leftLinearOperFlowCocycleTransport {p q : SugawaraOperFlowGroupoid a he} (f : p ⟶ q) :
-    ((operFlowCocycle hΦ hΦs h he).transport.{w} f).functor.LeftLinear
-      (Discrete (Derivation.adjointFormStabilizer S⸨X⸩ Φ)) :=
-  (operFlowCocycle hΦ hΦs h he).leftLinearTransport
-    isCoefficientwiseContinuous_baseChangeLoopCompletedEnvelopingRingAut_symm
-    baseChangeLoopCompletedEnvelopingRingAut_algebraMap
-    baseChangeLoopCompletedEnvelopingRingAut_specialLinear_one_tmul_center f
 
 end TauCeti.CurrentAlgebra

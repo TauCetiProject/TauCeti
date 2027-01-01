@@ -238,17 +238,7 @@ section FixedCoefficients
 
 variable {S : Type v} [CommRing S] [Algebra K S] [Module.Finite K S]
 
-variable {hΦ hΦs} in
-/-- The twisting action of the loops of `SL₂` with coefficients in `S` on the category `C(χ)` of a
-character `χ : Z → S`. -/
-abbrev specialLinearTwoLoopAction
-    (χ : Subalgebra.center K (CompletedEnveloping Φ hΦ hΦs a) →ₐ[K] S) :
-    MonoidalLeftAction (Discrete (Derivation.adjointFormStabilizer S⸨X⸩ Φ))
-      (relativeDiscreteCentralCharacterModules.{w} χ).FullSubcategory :=
-  relativeDiscreteCentralCharacterMonoidalLeftActionLoop.{w} χ
-    baseChangeLoopCompletedEnvelopingRingAut_specialLinear_one_tmul_center
-
-attribute [local instance] specialLinearTwoLoopAction
+attribute [local instance] specialLinearLoopAction
 
 variable (S) in
 /-- **Lifts of the critical categories over all gauge transformations** between `PGL₂`-opers over

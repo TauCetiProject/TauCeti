@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.CentralCharacter.Relative.FirstOrder.Twist
-public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.LeftLinear
+public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.Pullback.LeftLinear
 import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.Comparison
 
 /-!
@@ -41,6 +41,9 @@ multiplications by `1 + e ⊗ b`, which need not be coherent.
   along `f` is `T(D_f)`, as an equivariant functor, compatibly with identities and composition.
 * `TauCeti.derivationLieAlgebra.FirstOrderCocycle.homTransportIso`: a morphism from any equivariant
   lift to this one identifies transport along `f` in that lift with `T(D_f)`, in the same way.
+* `TauCeti.derivationLieAlgebra.FirstOrderCocycle.pullbackHomTransportIso`: a morphism from the
+  pullback of an equivariant lift along a functor `ψ` to this one identifies transport along `ψ f`
+  in that lift with `T(D_f)`, in the same way.
 
 ## References
 
@@ -506,6 +509,86 @@ theorem homTransportIso_transportComp_hom_app {p q r : Γ} (f : p ⟶ q) (g : q 
   simp only [NatTrans.naturality_assoc]
 
 end Hom
+
+/-! ### Morphisms from a pullback to the lift of a cocycle -/
+
+section PullbackHom
+
+variable {Γ' : Type*} [Category* Γ'] {ψ : Γ ⥤ Γ'} {χ' : Γ' → (Subalgebra.center k Λ →ₐ[k] S)}
+  (D : FirstOrderCocycle a e he fun p ↦ χ' (ψ.obj p)) {ha hS hz}
+  {M : letI (p : Γ') := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} (χ' p) ha hS hz
+    EquivariantGroupoidLift Γ' fun p ↦
+      pseudofunctor H (relativeDiscreteCentralCharacterModules.{w} (χ' p)).FullSubcategory}
+  (φ : letI (p : Γ') := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} (χ' p) ha hS hz
+    (M.pullback ψ).Hom (D.lift.{w} ha hS hz))
+
+/-- **A morphism from the pullback of an equivariant lift `M` along `ψ` to the lift of a cocycle
+identifies transport in `M` along `ψ f` with `T(D_f)`.** -/
+noncomputable def pullbackHomTransportIso {p q : Γ} (f : p ⟶ q) :
+    letI (p : Γ') := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} (χ' p) ha hS hz
+    M.actionTransport (ψ.map f) ≅ (D.transport.{w} f).functor :=
+  letI (p : Γ') := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} (χ' p) ha hS hz
+  (M.pullbackActionTransportIso ψ f).symm ≪≫ D.homTransportIso φ f
+
+/-- The identification of transport in `M` along `ψ f` is the one of transport in the pullback
+along `f`. -/
+theorem pullbackHomTransportIso_eq {p q : Γ} (f : p ⟶ q) :
+    letI (p : Γ') := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} (χ' p) ha hS hz
+    D.pullbackHomTransportIso φ f =
+      (M.pullbackActionTransportIso ψ f).symm ≪≫ D.homTransportIso φ f :=
+  (rfl)
+
+/-- The identification of transport in `M` along `ψ f` is equivariant. -/
+theorem isLeftLinear_pullbackHomTransportIso_hom {p q : Γ} (f : p ⟶ q) :
+    letI (p : Γ') := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} (χ' p) ha hS hz
+    letI := D.leftLinearTransport.{w} ha hS hz f
+    NatTrans.IsLeftLinear (D.pullbackHomTransportIso φ f).hom (Discrete H) := by
+  let (p : Γ') := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} (χ' p) ha hS hz
+  let := D.leftLinearTransport.{w} ha hS hz f
+  have := D.isLeftLinear_homTransportIso_hom φ f
+  rw [pullbackHomTransportIso_eq, Iso.trans_hom, Iso.symm_hom]
+  infer_instance
+
+/-- The identification of transport in `M` along the arrows `ψ f` is compatible with identities. The
+functor `ψ` sends the identity of `p` to an identity by `CategoryTheory.Functor.map_id`, which gives
+the map `eqToHom`. -/
+@[reassoc]
+theorem pullbackHomTransportIso_hom_app_comp_transportId (p : Γ)
+    (N : (relativeDiscreteCentralCharacterModules.{w} (χ' (ψ.obj p))).FullSubcategory) :
+    letI (p : Γ') := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} (χ' p) ha hS hz
+    (D.pullbackHomTransportIso φ (𝟙 p)).hom.app N ≫ (D.transportId p).hom.app N =
+      eqToHom (by rw [ψ.map_id] : (M.actionTransport (ψ.map (𝟙 p))).obj N =
+          (M.actionTransport (𝟙 (ψ.obj p))).obj N) ≫
+        (M.actionTransportId (ψ.obj p)).hom.app N := by
+  let (p : Γ') := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} (χ' p) ha hS hz
+  rw [pullbackHomTransportIso_eq, Iso.trans_hom, NatTrans.comp_app, Category.assoc,
+    homTransportIso_hom_app_comp_transportId, Iso.symm_hom,
+    ← M.pullbackActionTransportIso_hom_app_comp_actionTransportId, Iso.inv_hom_id_app_assoc]
+
+/-- **The identification of transport in `M` along the arrows `ψ f` is compatible with
+composition.** -/
+@[reassoc]
+theorem pullbackHomTransportIso_transportComp_hom_app {p q r : Γ} (f : p ⟶ q) (g : q ⟶ r)
+    (fg : p ⟶ r) (hfg : f ≫ g = fg)
+    (N : (relativeDiscreteCentralCharacterModules.{w} (χ' (ψ.obj p))).FullSubcategory) :
+    letI (p : Γ') := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} (χ' p) ha hS hz
+    (M.actionTransportComp (ψ.map f) (ψ.map g) (ψ.map fg)
+          (by rw [← hfg, ψ.map_comp])).hom.app N ≫ (D.pullbackHomTransportIso φ fg).hom.app N =
+      (M.actionTransport (ψ.map g)).map ((D.pullbackHomTransportIso φ f).hom.app N) ≫
+        (D.pullbackHomTransportIso φ g).hom.app ((D.transport.{w} f).functor.obj N) ≫
+          (D.transportComp f g fg hfg).hom.app N := by
+  let (p : Γ') := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} (χ' p) ha hS hz
+  simp only [pullbackHomTransportIso_eq, Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app,
+    Functor.map_comp, Category.assoc]
+  rw [NatTrans.naturality_assoc, ← homTransportIso_transportComp_hom_app,
+    ← Category.assoc, ← Category.assoc, ← Category.assoc]
+  congr 1
+  rw [← cancel_mono ((M.pullbackActionTransportIso ψ fg).hom.app N)]
+  simp only [Category.assoc, M.pullbackActionTransportIso_actionTransportComp_hom_app,
+    Iso.inv_hom_id_app, Iso.inv_hom_id_app_assoc, Category.comp_id, ← Functor.map_comp_assoc,
+    CategoryTheory.Functor.map_id, Category.id_comp]
+
+end PullbackHom
 
 end FirstOrderCocycle
 

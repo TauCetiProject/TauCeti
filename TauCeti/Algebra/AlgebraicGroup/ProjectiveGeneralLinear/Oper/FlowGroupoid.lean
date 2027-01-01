@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Oper.CotangentArrow
+public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Oper.Regular.Locus
 public import TauCeti.CategoryTheory.Groupoid.ActionCategory.Basic
 
 /-!
@@ -164,16 +165,15 @@ variable {r} in
 /-- **The arrow of the bracket is the commutator path**: the arrow of `[ξ, η]` for the scalar `e f`,
 to the endpoint of the flows of `ξ`, `η`, `-ξ` and `-η`, is the composite of their arrows. -/
 theorem operFlowArrow_completedKoszulBracket [Invertible (2 : k)] {f : S} (hf : f * f = 0)
-    (hρ : Continuous fun y : LaurentCoordinateAlgebra Unit k × LaurentCoordinateAlgebra Unit k ↦
-      (r • completedOperPoisson k) y.1 y.2)
     (ξ η : CompletedDifferential Unit k) (x : S⸨X⸩) :
     operFlowArrow (show e * f * (e * f) = 0 by rw [mul_mul_mul_comm, he, zero_mul])
-        ((r • completedOperPoisson k).completedKoszulBracket hρ ξ η)
-        (operFlow_commutator ξ η x he hf hρ).symm =
+        ((r • completedOperPoisson k).completedKoszulBracket
+          (continuous_smul_completedOperPoisson k r) ξ η)
+        (operFlow_commutator ξ η x he hf _).symm =
       cotangentOperArrow r ξ x he ≫ cotangentOperArrow r η _ hf ≫
         cotangentOperArrow r (-ξ) _ he ≫ cotangentOperArrow r (-η) _ hf :=
   IsomonodromyGroupoid.hom_ext <| by
-    rw [gauge_operFlowArrow, gauge_cotangentOperArrow_commutator ξ η x he hf hρ]
+    rw [gauge_operFlowArrow, gauge_cotangentOperArrow_commutator ξ η x he hf]
 
 /-- **The groupoid of first-order flows of opers** for a scalar `e` of square zero: its objects are
 the `PGL₂`-opers over `S`, and its arrows `p ⟶ q` are the continuous differentials whose flow, for

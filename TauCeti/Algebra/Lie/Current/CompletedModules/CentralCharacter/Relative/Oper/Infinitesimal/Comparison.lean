@@ -175,7 +175,7 @@ variable {K : Type u} [Field K] [CharZero K] {Φ : LinearMap.BilinForm K
   {h : (2 * a) • Φ =
     killingForm K (Module.Dual K (Bialgebra.CotangentSpace K (coordinateHopfAlgebra K 2)))}
 
-attribute [local instance] infinitesimalOperLoopAction
+attribute [local instance] specialLinearLoopAction
 
 /-- Over the dual numbers, the character of the family of opers underlying an object `p` of the
 groupoid of infinitesimal arrows is the central character `χ_p`. -/

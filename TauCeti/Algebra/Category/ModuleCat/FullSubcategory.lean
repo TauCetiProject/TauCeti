@@ -25,8 +25,8 @@ same number of elements (`ModuleCat.natCard_aut_fullSubcategory`).
 
 Composites and zero morphisms in such a subcategory are evaluated on elements by
 `ModuleCat.fullSubcategory_comp_hom_hom_apply` and `ModuleCat.fullSubcategory_zero_hom_hom_apply`.
-Natural isomorphisms between functors to such a subcategory are compared on elements by
-`ModuleCat.fullSubcategory_natIso_ext_iff`.
+Natural transformations between functors to such a subcategory are compared on elements by
+`ModuleCat.fullSubcategory_natTrans_ext_iff`.
 -/
 
 public section
@@ -47,13 +47,13 @@ variable (P Q) in
 theorem fullSubcategory_zero_hom_hom_apply (x : P.obj) : (0 : P ⟶ Q).hom.hom x = 0 := by
   rw [ObjectProperty.zero_hom, ModuleCat.hom_zero, LinearMap.zero_apply]
 
-/-- Two natural isomorphisms between functors to a full subcategory of modules are equal exactly
+/-- Two natural transformations between functors to a full subcategory of modules are equal exactly
 when their components agree on elements. -/
-theorem fullSubcategory_natIso_ext_iff {D : Type*} [Category* D] {F G : D ⥤ C.FullSubcategory}
-    {i j : F ≅ G} : i = j ↔
-      ∀ (M : D) (m : (F.obj M).obj), (i.hom.app M).hom.hom m = (j.hom.app M).hom.hom m := by
+theorem fullSubcategory_natTrans_ext_iff {D : Type*} [Category* D] {F G : D ⥤ C.FullSubcategory}
+    {α β : F ⟶ G} : α = β ↔
+      ∀ (M : D) (m : (F.obj M).obj), (α.app M).hom.hom m = (β.app M).hom.hom m := by
   refine ⟨fun h _ _ ↦ h ▸ rfl, fun h ↦ ?_⟩
-  ext M : 4
+  ext M : 3
   exact ModuleCat.hom_ext (LinearMap.ext (h M))
 
 /-- Two objects of a full subcategory of modules are isomorphic exactly when the underlying modules

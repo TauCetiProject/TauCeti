@@ -48,8 +48,11 @@ additive as well. So restriction of scalars along `1 + ε D_f` defines a coheren
   `D_f` lies over `f`.
 * `TauCeti.CurrentAlgebra.infinitesimalArrowDerivation_comp`: the equation `D_{f ≫ g} = D_f + D_g`.
 * `TauCeti.CurrentAlgebra.exists_infinitesimalOperCocycle_transport_iso`: for any other derivation
-  `D` over `f`, restriction of scalars along `1 + ε D` is isomorphic to this transport, by
-  multiplication by `1 + ε ⊗ b` for some `b` in `Û`.
+  `D` over `f`, restriction of scalars along `1 + ε D` is isomorphic to the one along `1 + ε D_f`,
+  the transport of the cocycle along `f`, by multiplication by `1 + ε ⊗ b` for some `b` in `Û`.
+
+Transport of the lift along `f` is identified with restriction of scalars along `1 + ε D_f` by
+`TauCeti.derivationLieAlgebra.FirstOrderCocycle.liftActionTransportIso`.
 
 ## References
 
@@ -253,16 +256,7 @@ abbrev infinitesimalOperCharacter (p : InfinitesimalOperGroupoid K K) :
     Subalgebra.center K (CompletedEnveloping Φ hΦ hΦs a) →ₐ[K] K[ε] :=
   specialLinearTwoOperCharacter h ((InfinitesimalOperGroupoid.objEquiv K K).symm p)
 
-/-- The twisting action of the loops of `SL₂` with coefficients in `K[ε]` on the critical category
-`C(p)` of an oper `p` over `K[ε]`. -/
-abbrev infinitesimalOperLoopAction (p : InfinitesimalOperGroupoid K K) :
-    MonoidalLeftAction (Discrete (Derivation.adjointFormStabilizer K[ε]⸨X⸩ Φ))
-      (relativeDiscreteCentralCharacterModules.{w}
-        (infinitesimalOperCharacter hΦ hΦs h p)).FullSubcategory :=
-  relativeDiscreteCentralCharacterMonoidalLeftActionLoop.{w} (infinitesimalOperCharacter hΦ hΦs h p)
-    baseChangeLoopCompletedEnvelopingRingAut_specialLinear_one_tmul_center
-
-attribute [local instance] infinitesimalOperLoopAction
+attribute [local instance] specialLinearLoopAction
 
 variable [Invertible (2 : K)]
 

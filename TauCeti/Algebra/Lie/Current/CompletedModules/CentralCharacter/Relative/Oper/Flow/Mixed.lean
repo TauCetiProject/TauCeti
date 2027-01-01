@@ -99,7 +99,7 @@ local notation "c" => -(6 / (a * Module.finrank K
 local notation "Û" => CompletedEnveloping Φ hΦ hΦs a
 local notation "D₀" => completedLevelDividedDerivation (continuous_sugawaraOperHom hΦ hΦs h)
   (tendsto_sugawaraOperLift hΦ hΦs h)
-attribute [local instance] specialLinearTwoLoopAction
+attribute [local instance] specialLinearLoopAction
 
 local notation "⟦" ξ ", " η "⟧" => PoissonBracket.completedKoszulBracket
   (c • completedOperPoisson K) (continuous_smul_completedOperPoisson K c) ξ η
@@ -180,15 +180,13 @@ def bracketTransportIso :
       mixedTransportOper.{w} h he ξ hf η
         (firstOrderCharacter_lie_isomonodromyOperCharacter hΦ hΦs h he hf ξ η p) :=
   (ω.arrowTransportIso ⟦ξ, η⟧ (operFlow_commutator ξ η p he hf _).symm).symm ≪≫
-    commutatorTransportIso φ ψ ξ η p _ (operFlowArrow_completedKoszulBracket he hf
-      (continuous_smul_completedOperPoisson K c) ξ η p).symm
+    commutatorTransportIso φ ψ ξ η p _ (operFlowArrow_completedKoszulBracket he hf ξ η p).symm
 
 /-- The compositor of the bracket is the inverse of the identification of transport along the flow
 of `⟦ξ, η⟧`, followed by the identification of transport along the commutator path. -/
 theorem bracketTransportIso_eq : bracketTransportIso φ ψ ξ η p ω =
     (ω.arrowTransportIso ⟦ξ, η⟧ (operFlow_commutator ξ η p he hf _).symm).symm ≪≫
-      commutatorTransportIso φ ψ ξ η p _ (operFlowArrow_completedKoszulBracket he hf
-        (continuous_smul_completedOperPoisson K c) ξ η p).symm :=
+      commutatorTransportIso φ ψ ξ η p _ (operFlowArrow_completedKoszulBracket he hf ξ η p).symm :=
   (rfl)
 
 /-- The compositor of the bracket given by a lift is equivariant for the loops of `SL₂` with
@@ -210,8 +208,7 @@ theorem isLeftLinear_bracketTransportIso_hom :
     (firstOrderCharacter_lie_isomonodromyOperCharacter hΦ hΦs h he hf ξ η p)
   have := ω.isLeftLinear_arrowTransportIso_hom ⟦ξ, η⟧ (operFlow_commutator ξ η p he hf _).symm
   have := isLeftLinear_commutatorTransportIso_hom φ ψ ξ η p _
-    (operFlowArrow_completedKoszulBracket he hf
-      (continuous_smul_completedOperPoisson K c) ξ η p).symm
+    (operFlowArrow_completedKoszulBracket he hf ξ η p).symm
   rw [bracketTransportIso_eq, Iso.trans_hom, Iso.symm_hom]
   infer_instance
 

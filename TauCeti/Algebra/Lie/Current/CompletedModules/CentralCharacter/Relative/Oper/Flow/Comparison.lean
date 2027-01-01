@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Current.CompletedModules.CentralCharacter.Relative.Oper.Flow.Lift
-public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.Pullback.LeftLinear
+public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.Pullback.Basic
 
 /-!
 # First-order comparisons for lifts of the critical categories of opers
@@ -33,8 +33,6 @@ compatibly with composition. A comparison is additional data. It is not claimed 
 * `TauCeti.CurrentAlgebra.IsomonodromyOperLift.flowRestriction`: the restriction of a lift to the
   flows for `e`.
 * `TauCeti.CurrentAlgebra.IsomonodromyOperLift.FlowComparison`: first-order comparisons at `e`.
-* `TauCeti.CurrentAlgebra.IsomonodromyOperLift.FlowComparison.isomonodromyTransportIso`: the
-  identification of transport of the lift itself, along the images of the arrows of that groupoid.
 * `TauCeti.CurrentAlgebra.IsomonodromyOperLift.FlowComparison.arrowTransportIso`: the identification
   of transport of the lift itself along the gauge transformation of a flow.
 
@@ -44,16 +42,11 @@ compatibly with composition. A comparison is additional data. It is not claimed 
   the identification of transport along the gauge transformation of a flow is equivariant.
 * `arrowTransportIso_hom_app_comp_transportId` and `arrowTransportIso_transportComp_hom_app`, in the
   same namespace: it is compatible with identities and with composition.
-* `isomonodromyTransportIso_hom_app_comp_transportId` and
-  `isomonodromyTransportIso_transportComp_hom_app`, in the same namespace: the identification of
-  transport along the images of the arrows of the groupoid of flows is compatible with identities
-  and with composition.
 
-The identification of the transport functors over the groupoid of flows is the one given by any
-morphism to the lift of a first-order cocycle,
-`TauCeti.derivationLieAlgebra.FirstOrderCocycle.homTransportIso`, for the cocycle
-`TauCeti.CurrentAlgebra.operFlowCocycle`. The results there show that it is equivariant and
-compatible with identities and with composition.
+These are the results on morphisms from a pullback to the lift of a first-order cocycle,
+`TauCeti.derivationLieAlgebra.FirstOrderCocycle.pullbackHomTransportIso`, for the functor
+`TauCeti.ProjectiveGeneralLinear.OperFlowGroupoid.toIsomonodromyGroupoid` from the groupoid of flows
+and the cocycle `TauCeti.CurrentAlgebra.operFlowCocycle`.
 
 ## References
 
@@ -92,7 +85,7 @@ variable {K : Type u} [Field K] [CharZero K] {Φ : LinearMap.BilinForm K
     killingForm K (Module.Dual K (Bialgebra.CotangentSpace K (coordinateHopfAlgebra K 2)))}
   {S : Type v} [CommRing S] [Algebra K S] [Module.Finite K S]
 
-attribute [local instance] specialLinearTwoLoopAction leftLinearOperFlowCocycleTransport
+attribute [local instance] specialLinearLoopAction
 
 variable [Invertible (2 : K)] [Invertible (2 : S)] {e : S}
 
@@ -119,78 +112,9 @@ abbrev FlowComparison (he : e * e = 0) : Type _ :=
 
 namespace FlowComparison
 
-variable {M} {he : e * e = 0} (φ : FlowComparison M he) {p q : SugawaraOperFlowGroupoid a he}
+variable {M} {he : e * e = 0} (φ : FlowComparison M he)
 
 /-! ### The transport of the lift along the gauge transformations of flows -/
-
-/-- The identification of the transport of the lift along the gauge transformation of an arrow of
-the groupoid of flows, with differential `ξ`, with restriction of scalars along `1 + e D_ξ`. -/
-def isomonodromyTransportIso (g : p ⟶ q) :
-    M.actionTransport ((OperFlowGroupoid.toIsomonodromyGroupoid _ he).map g) ≅
-      ((operFlowCocycle hΦ hΦs h he).transport.{w} g).functor :=
-  (M.pullbackActionTransportIso (OperFlowGroupoid.toIsomonodromyGroupoid _ he) g).symm ≪≫
-    (operFlowCocycle hΦ hΦs h he).homTransportIso φ g
-
-/-- The identification of the transport of the lift along the gauge transformation of an arrow is
-the one of the transport of its restriction to the flows. -/
-theorem isomonodromyTransportIso_eq (g : p ⟶ q) : φ.isomonodromyTransportIso g =
-    (M.pullbackActionTransportIso (OperFlowGroupoid.toIsomonodromyGroupoid _ he) g).symm ≪≫
-      (operFlowCocycle hΦ hΦs h he).homTransportIso φ g :=
-  (rfl)
-
-/-- The identification of the transport of the lift along the gauge transformation of an arrow is
-equivariant. -/
-instance isLeftLinear_isomonodromyTransportIso_hom (g : p ⟶ q) :
-    NatTrans.IsLeftLinear (φ.isomonodromyTransportIso g).hom
-      (Discrete (Derivation.adjointFormStabilizer S⸨X⸩ Φ)) := by
-  have := (operFlowCocycle hΦ hΦs h he).isLeftLinear_homTransportIso_hom φ g
-  rw [isomonodromyTransportIso_eq, Iso.trans_hom, Iso.symm_hom]
-  infer_instance
-
-/-- The identification of the transport of the lift along the gauge transformations of arrows is
-compatible with identities. The functor to the isomonodromy groupoid sends the identity of `p` to an
-identity by `CategoryTheory.Functor.map_id`, which gives the map `eqToHom`. -/
-@[reassoc]
-theorem isomonodromyTransportIso_hom_app_comp_transportId (p : SugawaraOperFlowGroupoid a he)
-    (N : (relativeDiscreteCentralCharacterModules.{w}
-      (operFlowCharacter hΦ hΦs h he p)).FullSubcategory) :
-    (φ.isomonodromyTransportIso (𝟙 p)).hom.app N ≫
-        ((operFlowCocycle hΦ hΦs h he).transportId p).hom.app N =
-      eqToHom (by rw [CategoryTheory.Functor.map_id] :
-        (M.actionTransport ((OperFlowGroupoid.toIsomonodromyGroupoid _ he).map (𝟙 p))).obj N =
-          (M.actionTransport (𝟙 ((OperFlowGroupoid.toIsomonodromyGroupoid _ he).obj p))).obj N) ≫
-        (M.actionTransportId ((OperFlowGroupoid.toIsomonodromyGroupoid _ he).obj p)).hom.app N := by
-  rw [isomonodromyTransportIso_eq, Iso.trans_hom, NatTrans.comp_app, Category.assoc,
-    FirstOrderCocycle.homTransportIso_hom_app_comp_transportId, Iso.symm_hom,
-    ← M.pullbackActionTransportIso_hom_app_comp_actionTransportId, Iso.inv_hom_id_app_assoc]
-
-/-- **The identification of the transport of the lift along the gauge transformations of arrows is
-compatible with composition.** -/
-@[reassoc]
-theorem isomonodromyTransportIso_transportComp_hom_app {r : SugawaraOperFlowGroupoid a he}
-    (f : p ⟶ q) (g : q ⟶ r) (fg : p ⟶ r) (hfg : f ≫ g = fg)
-    (N : (relativeDiscreteCentralCharacterModules.{w}
-      (operFlowCharacter hΦ hΦs h he p)).FullSubcategory) :
-    (M.actionTransportComp ((OperFlowGroupoid.toIsomonodromyGroupoid _ he).map f)
-          ((OperFlowGroupoid.toIsomonodromyGroupoid _ he).map g)
-          ((OperFlowGroupoid.toIsomonodromyGroupoid _ he).map fg)
-          (by rw [← hfg, Functor.map_comp])).hom.app N ≫
-        (φ.isomonodromyTransportIso fg).hom.app N =
-      (M.actionTransport ((OperFlowGroupoid.toIsomonodromyGroupoid _ he).map g)).map
-          ((φ.isomonodromyTransportIso f).hom.app N) ≫
-        (φ.isomonodromyTransportIso g).hom.app
-            (((operFlowCocycle hΦ hΦs h he).transport.{w} f).functor.obj N) ≫
-          ((operFlowCocycle hΦ hΦs h he).transportComp f g fg hfg).hom.app N := by
-  simp only [isomonodromyTransportIso_eq, Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app,
-    Functor.map_comp, Category.assoc]
-  rw [NatTrans.naturality_assoc, ← FirstOrderCocycle.homTransportIso_transportComp_hom_app,
-    ← Category.assoc, ← Category.assoc, ← Category.assoc]
-  congr 1
-  rw [← cancel_mono ((M.pullbackActionTransportIso
-    (OperFlowGroupoid.toIsomonodromyGroupoid _ he) fg).hom.app N)]
-  simp only [Category.assoc, M.pullbackActionTransportIso_actionTransportComp_hom_app,
-    Iso.inv_hom_id_app, Iso.inv_hom_id_app_assoc, Category.comp_id, ← Functor.map_comp_assoc,
-    CategoryTheory.Functor.map_id, Category.id_comp]
 
 section Arrow
 
@@ -209,13 +133,15 @@ def arrowTransportIso : M.actionTransport (operFlowArrow he ξ hxy) ≅
   -- `operFlowArrow he ξ hxy`, by `OperFlowGroupoid.toIsomonodromyGroupoid_map_homMk`, and has the
   -- differential `ξ`, by `OperFlowGroupoid.differential_homMk`, so its transport in
   -- `operFlowCocycle` is restriction along `1 + e D_ξ`. These equalities hold by definition.
-  φ.isomonodromyTransportIso (OperFlowGroupoid.homMk ξ hxy)
+  (operFlowCocycle hΦ hΦs h he).pullbackHomTransportIso φ (OperFlowGroupoid.homMk ξ hxy)
 
-/-- The identification of transport along the gauge transformation of the flow of `ξ` is that of
-`isomonodromyTransportIso` for the arrow of `ξ` in the groupoid of flows. -/
+/-- The identification of transport along the gauge transformation of the flow of `ξ` is the general
+one of `TauCeti.derivationLieAlgebra.FirstOrderCocycle.pullbackHomTransportIso`, for the arrow of `ξ`
+in the groupoid of flows. -/
 -- The types of the two sides agree by definition, as in `arrowTransportIso`.
 theorem arrowTransportIso_eq :
-    φ.arrowTransportIso ξ hxy = φ.isomonodromyTransportIso (OperFlowGroupoid.homMk ξ hxy) :=
+    φ.arrowTransportIso ξ hxy =
+      (operFlowCocycle hΦ hΦs h he).pullbackHomTransportIso φ (OperFlowGroupoid.homMk ξ hxy) :=
   (rfl)
 
 /-- The identification of transport along the gauge transformation of a flow is equivariant for the
@@ -229,7 +155,8 @@ theorem isLeftLinear_arrowTransportIso_hom :
   rw [leftLinearFirstOrderTransportOper_eq, arrowTransportIso_eq]
   -- The functors agree by definition, as in `arrowTransportIso`, and the equivariant structure of
   -- `operFlowCocycle` is the one for the corrections `b (g, ξ)`, by `operFlowCocycle_correction`.
-  exact φ.isLeftLinear_isomonodromyTransportIso_hom (OperFlowGroupoid.homMk ξ hxy)
+  exact (operFlowCocycle hΦ hΦs h he).isLeftLinear_pullbackHomTransportIso_hom φ
+    (OperFlowGroupoid.homMk ξ hxy)
 
 /-- The identification of transport along the gauge transformations of flows is compatible with
 identities: for the differential `0` it is the identification of transport along the identity with
@@ -248,7 +175,8 @@ theorem arrowTransportIso_hom_app_comp_transportId (x : S⸨X⸩)
   rw [arrowTransportIso_eq]
   -- The arrow `homMk 0 _` is the identity of the groupoid of flows by definition, and the functors
   -- agree by definition, as in `arrowTransportIso`.
-  exact φ.isomonodromyTransportIso_hom_app_comp_transportId (OperFlowGroupoid.objEquiv _ he x) N
+  exact (operFlowCocycle hΦ hΦs h he).pullbackHomTransportIso_hom_app_comp_transportId φ
+    (OperFlowGroupoid.objEquiv _ he x) N
 
 /-- **The identification of transport along the gauge transformations of flows is compatible with
 composition.** The composite of the arrows of `ξ` and `η` is the arrow of `ξ + η`, by
@@ -274,8 +202,9 @@ theorem arrowTransportIso_transportComp_hom_app (η : CompletedDifferential Unit
             (OperFlowGroupoid.hom_ext (by simp))).hom.app N := by
   rw [arrowTransportIso_eq, arrowTransportIso_eq, arrowTransportIso_eq]
   -- The functors and the gauge transformations agree by definition, as in `arrowTransportIso`.
-  exact φ.isomonodromyTransportIso_transportComp_hom_app (OperFlowGroupoid.homMk ξ hxy)
-    (OperFlowGroupoid.homMk η hyz) (OperFlowGroupoid.homMk (ξ + η) _) _ N
+  exact (operFlowCocycle hΦ hΦs h he).pullbackHomTransportIso_transportComp_hom_app φ
+    (OperFlowGroupoid.homMk ξ hxy) (OperFlowGroupoid.homMk η hyz)
+    (OperFlowGroupoid.homMk (ξ + η) _) _ N
 
 end Arrow
 

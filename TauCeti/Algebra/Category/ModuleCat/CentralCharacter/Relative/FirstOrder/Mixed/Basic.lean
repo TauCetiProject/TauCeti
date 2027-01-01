@@ -164,6 +164,10 @@ theorem mixedTransportCompIso_inv_app_hom_hom_apply
     ((mixedTransportCompIso he hf (hD := hD) (hE := hE) (h := h) h₁ h₂ h₃ h₄).inv.app M).hom.hom m =
       m := by
   let i := mixedTransportCompIso.{w} he hf (hD := hD) (hE := hE) (h := h) h₁ h₂ h₃ h₄
+  -- By definition the transports of `M` have the elements of `M`, the identity morphism is the
+  -- identity on them, and a composite of morphisms is evaluated one factor after the other. So the
+  -- equation `i.hom ≫ i.inv = 𝟙` at `m` is used as a term: `rw` does not identify the underlying
+  -- types of `M` and of its transports, which `ModuleCat.fullSubcategory_comp_hom_hom_apply` needs.
   exact (congrArg (i.inv.app M).hom.hom
     (mixedTransportCompIso_hom_app_hom_hom_apply he hf h₁ h₂ h₃ h₄ M m)).symm.trans
       (congrArg (fun φ ↦ φ.hom.hom m) (i.hom_inv_id_app M))
@@ -488,7 +492,8 @@ theorem eq_mixedTransportIsoOfLieEq_iff
     i = mixedTransportIsoOfLieEq he hf w hw hF ↔
       ∀ (M : (relativeDiscreteCentralCharacterModules.{w} χ).FullSubcategory) (m : M.obj),
         (i.hom.app M).hom.hom m = (1 + (e * f) ⊗ₜ[k] w : S ⊗[k] Λ) • m := by
-  refine ModuleCat.fullSubcategory_natIso_ext_iff.trans (forall₂_congr fun M m ↦ ?_)
+  refine Iso.ext_iff.trans <| ModuleCat.fullSubcategory_natTrans_ext_iff.trans <|
+    forall₂_congr fun M m ↦ ?_
   rw [mixedTransportIsoOfLieEq_hom_app_hom_hom_apply he hf w hw hF M m]
 
 /-- **Central changes of the witness.** For `z` in the center, the comparisons for the witnesses

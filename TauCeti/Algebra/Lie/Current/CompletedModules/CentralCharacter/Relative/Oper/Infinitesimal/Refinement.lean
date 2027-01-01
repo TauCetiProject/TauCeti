@@ -111,7 +111,7 @@ variable {K : Type u} [Field K] [CharZero K] {Φ : LinearMap.BilinForm K
   {h : (2 * a) • Φ =
     killingForm K (Module.Dual K (Bialgebra.CotangentSpace K (coordinateHopfAlgebra K 2)))}
 
-attribute [local instance] infinitesimalOperLoopAction
+attribute [local instance] specialLinearLoopAction
 
 /- **Coefficients.** The algebra underlying `ArtinLocalAlg.dualNumbers K K` is `K[ε]`, and that
 underlying `ArtinLocalAlg.residue K K` is `K`, by definition only. The relative lift is evaluated at
