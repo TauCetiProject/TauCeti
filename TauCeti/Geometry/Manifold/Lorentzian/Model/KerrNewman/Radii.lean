@@ -38,10 +38,12 @@ and in the extremal case `T(r) = r + 2M log |r - M| - (M² + a²)/(r - M)` and `
 
 ## Main results
 
-* `TauCeti.Manifold.knadsDeltaR_eq_mul_of_le`: the factorization `Δ_r = (r - r_-)(r - r_+)`.
-* `TauCeti.Manifold.knadsDeltaR_eq_zero_iff_of_le`, `TauCeti.Manifold.knadsDeltaR_neg_iff` and
-  `TauCeti.Manifold.knadsDeltaR_pos_iff_of_le`: the zeros and the sign of `Δ_r`.
-* `TauCeti.Manifold.connectedComponentIn_knadsBlockRadii_of_outerRadius_lt` and
+* `TauCeti.Manifold.knadsDeltaR_zero_cosmological_eq_mul_of_le`: the factorization
+  `Δ_r = (r - r_-)(r - r_+)`.
+* `TauCeti.Manifold.knadsDeltaR_zero_cosmological_eq_zero_iff_of_le`,
+  `TauCeti.Manifold.knadsDeltaR_zero_cosmological_neg_iff` and
+  `TauCeti.Manifold.knadsDeltaR_zero_cosmological_pos_iff_of_le`: the zeros and the sign of `Δ_r`.
+* `TauCeti.Manifold.connectedComponentIn_knadsBlockRadii_of_kerrNewmanOuterRadius_lt` and
   `TauCeti.Manifold.connectedComponentIn_knadsBlockRadii_of_mem_Ioo`: the exterior and the
   interior are blocks.
 * `TauCeti.Manifold.isKerrStarPrimitive_of_lt` and `TauCeti.Manifold.isKerrStarPrimitive_of_eq`: the
@@ -124,6 +126,13 @@ theorem kerrNewmanInnerRadius_pos_iff (hM : 0 < M) :
 theorem kerrNewmanOuterRadius_pos (hM : 0 < M) (a e : ℝ) : 0 < kerrNewmanOuterRadius M a e :=
   hM.trans_le (le_kerrNewmanOuterRadius M a e)
 
+/-- For `M ≤ 0` the outer radius is nonpositive. -/
+theorem kerrNewmanOuterRadius_nonpos (hM : M ≤ 0) (a e : ℝ) : kerrNewmanOuterRadius M a e ≤ 0 := by
+  have h := (sqrt_le_left (neg_nonneg.mpr hM)).mpr
+    (by nlinarith [sq_nonneg a, sq_nonneg e] : M ^ 2 - a ^ 2 - e ^ 2 ≤ (-M) ^ 2)
+  rw [kerrNewmanOuterRadius]
+  linarith
+
 /-- **The Schwarzschild radius**: without rotation and charge, `r_+ = 2M` for `M ≥ 0`. -/
 theorem kerrNewmanOuterRadius_zero_zero (hM : 0 ≤ M) : kerrNewmanOuterRadius M 0 0 = 2 * M := by
   rw [kerrNewmanOuterRadius]
@@ -134,12 +143,12 @@ theorem kerrNewmanInnerRadius_zero_zero (hM : 0 ≤ M) : kerrNewmanInnerRadius M
   rw [kerrNewmanInnerRadius]
   simp [sqrt_sq hM]
 
-/-- In the extremal case both radii are `M`. -/
+/-- In the extremal case the outer radius is `M`. -/
 theorem kerrNewmanOuterRadius_of_eq (h : a ^ 2 + e ^ 2 = M ^ 2) :
     kerrNewmanOuterRadius M a e = M := by
   rw [kerrNewmanOuterRadius, sub_sub, h, sub_self, sqrt_zero, add_zero]
 
-/-- In the extremal case both radii are `M`. -/
+/-- In the extremal case the inner radius is `M`. -/
 theorem kerrNewmanInnerRadius_of_eq (h : a ^ 2 + e ^ 2 = M ^ 2) :
     kerrNewmanInnerRadius M a e = M := by
   rw [kerrNewmanInnerRadius, sub_sub, h, sub_self, sqrt_zero, sub_zero]
@@ -147,7 +156,7 @@ theorem kerrNewmanInnerRadius_of_eq (h : a ^ 2 + e ^ 2 = M ^ 2) :
 /-! ### The zeros and the sign of `Δ_r` -/
 
 /-- **The factorization of `Δ_r`** for `Λ = 0` and `a² + e² ≤ M²`. -/
-theorem knadsDeltaR_eq_mul_of_le (h : a ^ 2 + e ^ 2 ≤ M ^ 2) (r : ℝ) :
+theorem knadsDeltaR_zero_cosmological_eq_mul_of_le (h : a ^ 2 + e ^ 2 ≤ M ^ 2) (r : ℝ) :
     knadsDeltaR M a e 0 r =
       (r - kerrNewmanInnerRadius M a e) * (r - kerrNewmanOuterRadius M a e) := by
   rw [knadsDeltaR_zero_cosmological]
@@ -155,14 +164,14 @@ theorem knadsDeltaR_eq_mul_of_le (h : a ^ 2 + e ^ 2 ≤ M ^ 2) (r : ℝ) :
     kerrNewmanInnerRadius_mul_kerrNewmanOuterRadius h
 
 /-- The zeros of `Δ_r` for `Λ = 0` and `a² + e² ≤ M²` are `r_-` and `r_+`. -/
-theorem knadsDeltaR_eq_zero_iff_of_le (h : a ^ 2 + e ^ 2 ≤ M ^ 2) :
+theorem knadsDeltaR_zero_cosmological_eq_zero_iff_of_le (h : a ^ 2 + e ^ 2 ≤ M ^ 2) :
     knadsDeltaR M a e 0 r = 0 ↔
       r = kerrNewmanInnerRadius M a e ∨ r = kerrNewmanOuterRadius M a e := by
-  rw [knadsDeltaR_eq_mul_of_le h, mul_eq_zero, sub_eq_zero, sub_eq_zero]
+  rw [knadsDeltaR_zero_cosmological_eq_mul_of_le h, mul_eq_zero, sub_eq_zero, sub_eq_zero]
 
 /-- For `Λ = 0`, `Δ_r` is negative exactly between the radii. In particular it is nowhere negative
 unless the parameters are subextremal. -/
-theorem knadsDeltaR_neg_iff :
+theorem knadsDeltaR_zero_cosmological_neg_iff :
     knadsDeltaR M a e 0 r < 0 ↔
       r ∈ Ioo (kerrNewmanInnerRadius M a e) (kerrNewmanOuterRadius M a e) := by
   have h : knadsDeltaR M a e 0 r < 0 ↔ (r - M) ^ 2 < M ^ 2 - a ^ 2 - e ^ 2 := by
@@ -173,22 +182,30 @@ theorem knadsDeltaR_neg_iff :
 
 /-- For `Λ = 0` and `a² + e² ≤ M²`, `Δ_r` is positive exactly outside the closed interval between
 the radii. -/
-theorem knadsDeltaR_pos_iff_of_le (h : a ^ 2 + e ^ 2 ≤ M ^ 2) :
+theorem knadsDeltaR_zero_cosmological_pos_iff_of_le (h : a ^ 2 + e ^ 2 ≤ M ^ 2) :
     0 < knadsDeltaR M a e 0 r ↔
       r < kerrNewmanInnerRadius M a e ∨ kerrNewmanOuterRadius M a e < r := by
   have h' := kerrNewmanInnerRadius_le_kerrNewmanOuterRadius M a e
-  rw [← not_iff_not, not_lt, le_iff_lt_or_eq, knadsDeltaR_neg_iff, knadsDeltaR_eq_zero_iff_of_le h,
-    not_or, not_lt, not_lt, mem_Ioo]
+  rw [knadsDeltaR_zero_cosmological_eq_mul_of_le h, mul_pos_iff]
   constructor
-  · rintro (h | rfl | rfl)
-    exacts [⟨h.1.le, h.2.le⟩, ⟨le_rfl, h'⟩, ⟨h', le_rfl⟩]
-  · rintro ⟨h₁, h₂⟩
-    rcases h₁.eq_or_lt with h₁ | h₁
-    · exact .inr (.inl h₁.symm)
-    · exact h₂.eq_or_lt.elim (.inr ∘ .inr) fun h₂ ↦ .inl ⟨h₁, h₂⟩
+  · rintro (⟨-, h₂⟩ | ⟨h₁, -⟩)
+    exacts [.inr (by linarith), .inl (by linarith)]
+  · rintro (h₁ | h₂)
+    exacts [.inr ⟨by linarith, by linarith⟩, .inl ⟨by linarith, by linarith⟩]
+
+/-- For `Λ = 0`, `Δ_r` is positive for `r > r_+`, with no condition on the parameters. -/
+theorem knadsDeltaR_zero_cosmological_pos_of_kerrNewmanOuterRadius_lt
+    (hr : kerrNewmanOuterRadius M a e < r) : 0 < knadsDeltaR M a e 0 r := by
+  have hM : √(M ^ 2 - a ^ 2 - e ^ 2) < r - M := by
+    rw [kerrNewmanOuterRadius] at hr
+    linarith
+  have h := (sqrt_lt' ((sqrt_nonneg _).trans_lt hM)).mp hM
+  rw [knadsDeltaR_zero_cosmological]
+  linarith
 
 /-- For `Λ = 0` and `a² + e² > M²`, `Δ_r` is everywhere positive: there are no horizons. -/
-theorem knadsDeltaR_pos_of_lt (h : M ^ 2 < a ^ 2 + e ^ 2) (r : ℝ) : 0 < knadsDeltaR M a e 0 r := by
+theorem knadsDeltaR_zero_cosmological_pos_of_lt (h : M ^ 2 < a ^ 2 + e ^ 2) (r : ℝ) :
+    0 < knadsDeltaR M a e 0 r := by
   rw [knadsDeltaR_zero_cosmological]
   nlinarith [sq_nonneg (r - M)]
 
@@ -196,16 +213,16 @@ theorem knadsDeltaR_pos_of_lt (h : M ^ 2 < a ^ 2 + e ^ 2) (r : ℝ) : 0 < knadsD
 
 /-- **The exterior is a block**: for `M ≥ 0` and `a² + e² ≤ M²`, the component of a radius `r > r_+`
 is `(r_+, ∞)`. -/
-theorem connectedComponentIn_knadsBlockRadii_of_outerRadius_lt (hM : 0 ≤ M)
+theorem connectedComponentIn_knadsBlockRadii_of_kerrNewmanOuterRadius_lt (hM : 0 ≤ M)
     (h : a ^ 2 + e ^ 2 ≤ M ^ 2) (hr : kerrNewmanOuterRadius M a e < r) :
     connectedComponentIn (knadsBlockRadii M a e 0) r = Ioi (kerrNewmanOuterRadius M a e) := by
   refine isPreconnected_Ioi.connectedComponentIn_eq_of_closure_inter_subset hr isOpen_Ioi
     (inter_eq_left.mpr fun s hs ↦ mem_knadsBlockRadii.mpr
-      ⟨((knadsDeltaR_pos_iff_of_le h).mpr (.inr hs)).ne',
+      ⟨(knadsDeltaR_zero_cosmological_pos_of_kerrNewmanOuterRadius_lt hs).ne',
         .inr ((hM.trans (le_kerrNewmanOuterRadius M a e)).trans_lt hs).ne'⟩) ?_
   rw [closure_Ioi]
   exact fun s hs ↦ hs.1.lt_of_ne fun h0 ↦ (mem_knadsBlockRadii.mp hs.2).1
-    ((knadsDeltaR_eq_zero_iff_of_le h).mpr (.inr h0.symm))
+    ((knadsDeltaR_zero_cosmological_eq_zero_iff_of_le h).mpr (.inr h0.symm))
 
 /-- **The interior is a block**: the component of a radius `r` with `r_- < r < r_+` is
 `(r_-, r_+)`. -/
@@ -215,16 +232,16 @@ theorem connectedComponentIn_knadsBlockRadii_of_mem_Ioo
       Ioo (kerrNewmanInnerRadius M a e) (kerrNewmanOuterRadius M a e) := by
   have h := (kerrNewmanInnerRadius_lt_kerrNewmanOuterRadius_iff.mp (hr.1.trans hr.2)).le
   have h0 : 0 ∉ Ioo (kerrNewmanInnerRadius M a e) (kerrNewmanOuterRadius M a e) := by
-    rw [← knadsDeltaR_neg_iff, knadsDeltaR_zero_cosmological, not_lt]
+    rw [← knadsDeltaR_zero_cosmological_neg_iff, knadsDeltaR_zero_cosmological, not_lt]
     nlinarith [sq_nonneg a, sq_nonneg e]
   refine isPreconnected_Ioo.connectedComponentIn_eq_of_closure_inter_subset hr isOpen_Ioo
     (inter_eq_left.mpr fun s hs ↦ mem_knadsBlockRadii.mpr
-      ⟨(knadsDeltaR_neg_iff.mpr hs).ne, .inr (ne_of_mem_of_not_mem hs h0)⟩) ?_
+      ⟨(knadsDeltaR_zero_cosmological_neg_iff.mpr hs).ne, .inr (ne_of_mem_of_not_mem hs h0)⟩) ?_
   rw [closure_Ioo (hr.1.trans hr.2).ne]
   exact fun s hs ↦ ⟨hs.1.1.lt_of_ne fun h0 ↦ (mem_knadsBlockRadii.mp hs.2).1
-      ((knadsDeltaR_eq_zero_iff_of_le h).mpr (.inl h0.symm)),
+      ((knadsDeltaR_zero_cosmological_eq_zero_iff_of_le h).mpr (.inl h0.symm)),
     hs.1.2.lt_of_ne fun h0 ↦ (mem_knadsBlockRadii.mp hs.2).1
-      ((knadsDeltaR_eq_zero_iff_of_le h).mpr (.inr h0))⟩
+      ((knadsDeltaR_zero_cosmological_eq_zero_iff_of_le h).mpr (.inr h0))⟩
 
 /-! ### The change of coordinates -/
 
@@ -243,7 +260,7 @@ theorem isKerrStarPrimitive_of_lt (h : a ^ 2 + e ^ 2 < M ^ 2) {s : Set ℝ}
       (fun r ↦ a / (kerrNewmanOuterRadius M a e - kerrNewmanInnerRadius M a e) *
         (log (r - kerrNewmanOuterRadius M a e) - log (r - kerrNewmanInnerRadius M a e))) := by
   have hpq := (sub_pos.mpr (kerrNewmanInnerRadius_lt_kerrNewmanOuterRadius_iff.mpr h)).ne'
-  have hΔ (r : ℝ) := knadsDeltaR_eq_mul_of_le h.le r
+  have hΔ (r : ℝ) := knadsDeltaR_zero_cosmological_eq_mul_of_le h.le r
   generalize kerrNewmanOuterRadius M a e = p at *
   generalize kerrNewmanInnerRadius M a e = q at *
   have hp (r) (hr : r ∈ s) : r ≠ p := fun h0 ↦ h₂ (h0 ▸ hr)

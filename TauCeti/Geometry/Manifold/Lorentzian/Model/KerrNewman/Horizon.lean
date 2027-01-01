@@ -23,7 +23,8 @@ not, gives a horizon. The zero `r₀ = 0` is excluded for `a = 0`, where `ρ² =
 
 ## Main definitions
 
-* `TauCeti.Manifold.knadsLevel`: the coordinate domain `{0 < θ < π, ρ²(r₀, θ) ≠ 0}` of `{r = r₀}`.
+* `TauCeti.Manifold.knadsLevelDomain`: the coordinate domain `{0 < θ < π, ρ²(r₀, θ) ≠ 0}` of
+  `{r = r₀}`.
 * `TauCeti.Manifold.knadsLevelMap`: its parametrization `(v, θ, φ_*) ↦ (v, r₀, θ, φ_*)`.
 
 ## Main results
@@ -37,6 +38,7 @@ not, gives a horizon. The zero `r₀ = 0` is excluded for `a = 0`, where `ρ² =
 
 * P. Hintz, *Non-linear stability of the Kerr–Newman–de Sitter family of charged black holes*,
   Ann. PDE **4** (2018), §3.2.
+* B. O'Neill, *The Geometry of Kerr Black Holes*, A K Peters (1995), Ch. 2.
 -/
 
 public section
@@ -50,7 +52,7 @@ namespace TauCeti.Manifold
 
 /-- The domain `{0 < θ < π, ρ²(r₀, θ) ≠ 0}` of the coordinates `(v, θ, φ_*)` of the level set
 `{r = r₀}`. -/
-def knadsLevel (a r₀ : ℝ) : Opens (EuclideanSpace ℝ (Fin 3)) where
+def knadsLevelDomain (a r₀ : ℝ) : Opens (EuclideanSpace ℝ (Fin 3)) where
   carrier := {y | y 1 ∈ Ioo 0 π ∧ knadsRhoSq a r₀ (y 1) ≠ 0}
   is_open' := (isOpen_Ioo.preimage (by fun_prop)).inter <| isOpen_ne_fun
     (((contDiff_knadsRhoSq (k := 0)).continuous).comp (by fun_prop :
@@ -59,18 +61,18 @@ def knadsLevel (a r₀ : ℝ) : Opens (EuclideanSpace ℝ (Fin 3)) where
 variable {a r₀ : ℝ} {J : Opens ℝ}
 
 @[simp]
-theorem mem_knadsLevel {y : EuclideanSpace ℝ (Fin 3)} :
-    y ∈ knadsLevel a r₀ ↔ y 1 ∈ Ioo 0 π ∧ knadsRhoSq a r₀ (y 1) ≠ 0 :=
+theorem mem_knadsLevelDomain {y : EuclideanSpace ℝ (Fin 3)} :
+    y ∈ knadsLevelDomain a r₀ ↔ y 1 ∈ Ioo 0 π ∧ knadsRhoSq a r₀ (y 1) ≠ 0 :=
   Iff.rfl
 
 /-- The parametrization `(v, θ, φ_*) ↦ (v, r₀, θ, φ_*)` of the level set `{r = r₀}` in the region
 over an open set of radii that contains `r₀`. -/
-def knadsLevelMap (a : ℝ) (hr : r₀ ∈ J) (y : knadsLevel a r₀) : knadsRegion a J :=
+def knadsLevelMap (a : ℝ) (hr : r₀ ∈ J) (y : knadsLevelDomain a r₀) : knadsRegion a J :=
   ⟨!₂[(y : EuclideanSpace ℝ (Fin 3)) 0, r₀, (y : EuclideanSpace ℝ (Fin 3)) 1,
-    (y : EuclideanSpace ℝ (Fin 3)) 2], mem_knadsRegion.mpr ⟨hr, mem_knadsLevel.mp y.property⟩⟩
+    (y : EuclideanSpace ℝ (Fin 3)) 2], mem_knadsRegion.mpr ⟨hr, mem_knadsLevelDomain.mp y.property⟩⟩
 
 @[simp]
-theorem coe_knadsLevelMap (hr : r₀ ∈ J) (y : knadsLevel a r₀) :
+theorem coe_knadsLevelMap (hr : r₀ ∈ J) (y : knadsLevelDomain a r₀) :
     (knadsLevelMap a hr y : EuclideanSpace ℝ (Fin 4)) =
       !₂[(y : EuclideanSpace ℝ (Fin 3)) 0, r₀, (y : EuclideanSpace ℝ (Fin 3)) 1,
         (y : EuclideanSpace ℝ (Fin 3)) 2] :=
@@ -86,15 +88,15 @@ theorem range_knadsLevelMap (hr : r₀ ∈ J) :
   · have hx' : (x : EuclideanSpace ℝ (Fin 4)) 1 = r₀ := hx
     refine ⟨⟨!₂[(x : EuclideanSpace ℝ (Fin 4)) 0, (x : EuclideanSpace ℝ (Fin 4)) 2,
       (x : EuclideanSpace ℝ (Fin 4)) 3],
-      mem_knadsLevel.mpr (hx' ▸ (mem_knadsRegion.mp x.property).2)⟩,
+      mem_knadsLevelDomain.mpr (hx' ▸ (mem_knadsRegion.mp x.property).2)⟩,
       Subtype.ext ?_⟩
     ext i
     fin_cases i <;> simp [hx']
 
 /-- The level set is nonempty, except for `r₀ = 0` when `a = 0`. -/
-theorem nonempty_knadsLevel (h : a ≠ 0 ∨ r₀ ≠ 0) : Nonempty (knadsLevel a r₀) := by
+theorem nonempty_knadsLevelDomain (h : a ≠ 0 ∨ r₀ ≠ 0) : Nonempty (knadsLevelDomain a r₀) := by
   obtain ⟨x, hx, hr⟩ := exists_mem_knadsRegion (I := ⊤) (Opens.mem_top r₀) h
-  exact ⟨⟨!₂[x 0, x 2, x 3], mem_knadsLevel.mpr (hr ▸ (mem_knadsRegion.mp hx).2)⟩⟩
+  exact ⟨⟨!₂[x 0, x 2, x 3], mem_knadsLevelDomain.mpr (hr ▸ (mem_knadsRegion.mp hx).2)⟩⟩
 
 /-- **The level set `{r = r₀}` is smoothly embedded.** -/
 theorem isSmoothEmbedding_knadsLevelMap (hr : r₀ ∈ J) :
@@ -120,7 +122,7 @@ theorem isSmoothEmbedding_knadsLevelMap (hr : r₀ ∈ J) :
     ext y i
     fin_cases i <;> simp
   have hemb := Manifold.IsSmoothEmbedding.of_opens (I := 𝓘(ℝ, EuclideanSpace ℝ (Fin 3))) (n := ∞)
-    (knadsLevel a r₀)
+    (knadsLevelDomain a r₀)
   exact ⟨hf.isImmersion_of_isImmersion_comp (by simp) (fun _ ↦ hg.mdifferentiableAt (by simp))
     (hgf ▸ hemb.isImmersion), .of_comp hf.continuous hg.continuous (hgf ▸ hemb.isEmbedding)⟩
 
@@ -134,7 +136,7 @@ theorem isNullHypersurface_knadsLevelMap_iff (hΞ : 0 < knadsXi a Λ) (hr : r₀
     (kerrStarLorentzianMetric (knadsRegion a J) M a e Λ hΞ
       (fun _ ↦ knadsRhoSq_ne_zero_and_sin_ne_zero_of_mem_knadsRegion) k).val.IsNullHypersurface
         𝓘(ℝ, EuclideanSpace ℝ (Fin 3)) (knadsLevelMap a hr) ↔ knadsDeltaR M a e Λ r₀ = 0 :=
-  have := nonempty_knadsLevel h
+  have := nonempty_knadsLevelDomain h
   isNullHypersurface_kerrStarLorentzianMetric_iff hΞ _
     ((isSmoothEmbedding_knadsLevelMap hr).isImmersion.of_le (by simp)) (by simp) (by simp)
 

@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.Lorentzian.Model.KerrNewman.BoyerLindquist
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Restriction
-import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.TimeCone
 
 /-!
 # The time orientation of the Kerr–Newman–(anti-)de Sitter blocks
@@ -22,12 +21,8 @@ same field is
 
 and it time-orients the metric `g` on both sides of each horizon. Where `Δ_r > 0` the
 field `(r² + a²) ∂_t + a ∂_φ` is future-directed. Where `Δ_r < 0`, as between the horizons of a
-subextremal Kerr black hole, `-∂_r` is future-directed timelike: there `r` is a time function that
-decreases to the future.
-
-This monotonicity holds in Kerr-star coordinates up to and including the horizons: a
-future-directed causal vector `v` has `dr(v) ≤ 0` where `Δ_r ≤ 0`, and `dr(v) < 0` where `Δ_r < 0`.
-So no future-directed causal curve leaves `{Δ_r ≤ 0}` through a horizon towards larger `r`.
+subextremal Kerr black hole, `-∂_r` is future-directed timelike, and `r` strictly decreases along
+future-directed causal vectors: `dr(v) < 0` for each such vector `v`.
 
 ## Main definitions
 
@@ -41,14 +36,14 @@ So no future-directed causal curve leaves `{Δ_r ≤ 0}` through a horizon towar
 * `TauCeti.Manifold.isFutureTimelike_knadsTimeOrientation_knadsCarterVector_iff` and
   `TauCeti.Manifold.isFutureTimelike_knadsTimeOrientation_neg_single_one_iff`: the
   future-directed fields where `Δ_r > 0` and where `Δ_r < 0`.
-* `TauCeti.Manifold.apply_one_nonpos_of_isFutureCausal_kerrStarTimeOrientation` and
-  `TauCeti.Manifold.apply_one_neg_of_isFutureCausal_kerrStarTimeOrientation`: `r` does not increase
-  to the future where `Δ_r ≤ 0`, and decreases where `Δ_r < 0`.
+* `TauCeti.Manifold.apply_one_neg_of_isFutureCausal_knadsTimeOrientation`: a future-directed causal
+  vector `v` has `dr(v) < 0` where `Δ_r < 0`.
 
 ## References
 
 * P. Hintz, *Non-linear stability of the Kerr–Newman–de Sitter family of charged black holes*,
   Ann. PDE **4** (2018), §3.2.
+* B. O'Neill, *The Geometry of Kerr Black Holes*, A K Peters (1995), Ch. 2.
 -/
 
 public section
@@ -61,84 +56,6 @@ open scoped ContDiff Manifold
 namespace TauCeti.Manifold
 
 variable {M a e Λ : ℝ} {x : EuclideanSpace ℝ (Fin 4)}
-
-/-! ### The direction of decreasing radius in Kerr-star coordinates -/
-
-section KerrStar
-
-variable {U : Opens (EuclideanSpace ℝ (Fin 4))} {k : ℕ∞ω} (hΞ : 0 < knadsXi a Λ)
-  (hU : ∀ x ∈ U, knadsRhoSq a (x 1) (x 2) ≠ 0 ∧ sin (x 2) ≠ 0)
-
-/-- Where `ρ² ≠ 0`, pairing with the vector `Ξ ((r² + a²) ∂_v + a ∂_{φ_*}) + Δ_r ∂_r`, which is
-`ρ²` times the gradient of `r`, is `ρ² dr`. -/
-private theorem kerrStarMetric_gradient_apply (hΞ : knadsXi a Λ ≠ 0)
-    (hρ : knadsRhoSq a (x 1) (x 2) ≠ 0) (w : EuclideanSpace ℝ (Fin 4)) :
-    kerrStarMetric M a e Λ x (knadsXi a Λ • knadsCarterVector a x +
-      knadsDeltaR M a e Λ (x 1) • EuclideanSpace.single 1 1) w =
-        knadsRhoSq a (x 1) (x 2) * w 1 := by
-  simp only [map_add, map_smul, add_apply, smul_apply, smul_eq_mul,
-    kerrStarMetric_knadsCarterVector_apply hρ, kerrStarMetric_single_one_apply]
-  field
-
-/-- The gradient of `r` is future-directed causal where `Δ_r ≤ 0`. -/
-private theorem isFutureCausal_gradient (x : U)
-    (hΔ : knadsDeltaR M a e Λ ((x : EuclideanSpace ℝ (Fin 4)) 1) ≤ 0) :
-    (kerrStarTimeOrientation U M a e Λ hΞ hU k).IsFutureCausal (x := x)
-      (knadsXi a Λ • knadsCarterVector a x + knadsDeltaR M a e Λ
-        ((x : EuclideanSpace ℝ (Fin 4)) 1) • EuclideanSpace.single 1 1 :
-          EuclideanSpace ℝ (Fin 4)) := by
-  have hρ := (hU x x.property).1
-  have hρ' := (knadsRhoSq_nonneg a _ _).lt_of_ne' hρ
-  refine (isFutureCausal_kerrStarTimeOrientation_iff hΞ hU).mpr
-    ⟨LinearMap.BilinForm.isCausal_iff.mpr ⟨?_, fun h ↦ ?_⟩, ?_⟩
-  · rw [ContinuousLinearMap.toBilinForm_apply, kerrStarMetric_gradient_apply hΞ.ne' hρ]
-    simpa using mul_nonpos_of_nonneg_of_nonpos hρ'.le hΔ
-  · have hα := congrArg (knadsAlpha a (x : EuclideanSpace ℝ (Fin 4))) h
-    rw [map_add, map_smul, map_smul, knadsAlpha_knadsCarterVector] at hα
-    simp [hΞ.ne', hρ] at hα
-  · rw [kerrStarMetric_kerrStarTimeVector_apply hρ, map_add, map_smul, map_smul,
-      knadsAlpha_knadsCarterVector]
-    have h : 0 < (1 + knadsDeltaR M a e Λ ((x : EuclideanSpace ℝ (Fin 4)) 1) ^ 2) *
-        knadsRhoSq a ((x : EuclideanSpace ℝ (Fin 4)) 1) ((x : EuclideanSpace ℝ (Fin 4)) 2) /
-          knadsXi a Λ := by positivity
-    convert neg_neg_of_pos h using 1
-    simp
-    field
-
-/-- **The radius does not increase to the future where `Δ_r ≤ 0`**, in particular on the horizons:
-a future-directed causal vector `v` of the Kerr-star metric has `dr(v) ≤ 0` there. -/
-theorem apply_one_nonpos_of_isFutureCausal_kerrStarTimeOrientation {x : U}
-    {v : EuclideanSpace ℝ (Fin 4)}
-    (hv : (kerrStarTimeOrientation U M a e Λ hΞ hU k).IsFutureCausal (x := x) v)
-    (hΔ : knadsDeltaR M a e Λ ((x : EuclideanSpace ℝ (Fin 4)) 1) ≤ 0) : v 1 ≤ 0 := by
-  have hρ := (hU x x.property).1
-  have h := (isFutureCausal_gradient hΞ hU (k := k) x hΔ).apply_nonpos hv
-  rw [kerrStarLorentzianMetric_eq_kerrStarMetric] at h
-  -- The tangent space at a point of `U` is the model space by definition.
-  have h' := (kerrStarMetric_gradient_apply (M := M) (e := e) hΞ.ne' hρ v).symm.trans_le h
-  exact nonpos_of_mul_nonpos_right h' ((knadsRhoSq_nonneg a _ _).lt_of_ne' hρ)
-
-/-- **The radius decreases to the future where `Δ_r < 0`**: a future-directed causal vector `v` of
-the Kerr-star metric has `dr(v) < 0` there. -/
-theorem apply_one_neg_of_isFutureCausal_kerrStarTimeOrientation {x : U}
-    {v : EuclideanSpace ℝ (Fin 4)}
-    (hv : (kerrStarTimeOrientation U M a e Λ hΞ hU k).IsFutureCausal (x := x) v)
-    (hΔ : knadsDeltaR M a e Λ ((x : EuclideanSpace ℝ (Fin 4)) 1) < 0) : v 1 < 0 := by
-  have hρ := (hU x x.property).1
-  have hρ' := (knadsRhoSq_nonneg a _ _).lt_of_ne' hρ
-  have hG := isFutureCausal_gradient hΞ hU (k := k) x hΔ.le
-  have h := ((kerrStarLorentzianMetric U M a e Λ hΞ hU k).apply_comm x _ _).trans_lt
-    (hv.apply_neg (LorentzianMetric.TimeOrientation.isFutureTimelike_iff.mpr ⟨?_, hG⟩))
-  · rw [kerrStarLorentzianMetric_eq_kerrStarMetric] at h
-    -- The tangent space at a point of `U` is the model space by definition.
-    have h' := (kerrStarMetric_gradient_apply (M := M) (e := e) hΞ.ne' hρ v).symm.trans_lt h
-    exact neg_of_mul_neg_right h' hρ'.le
-  · refine LinearMap.BilinForm.isTimelike_iff.mpr ?_
-    rw [kerrStarLorentzianMetric_eq_kerrStarMetric]
-    refine (kerrStarMetric_gradient_apply (M := M) (e := e) hΞ.ne' hρ _).trans_lt ?_
-    simpa using mul_neg_of_pos_of_neg hρ' hΔ
-
-end KerrStar
 
 /-! ### The time orientation in Boyer–Lindquist coordinates -/
 
@@ -314,16 +231,27 @@ theorem isFutureTimelike_knadsTimeOrientation_neg_single_one_iff (x : U) :
         knadsDeltaR M a e Λ ((x : EuclideanSpace ℝ (Fin 4)) 1) < 0 := by
   obtain ⟨hρ, hΔ, -⟩ := hU x x.property
   have hρ' := (knadsRhoSq_nonneg a _ _).lt_of_ne' hρ
+  have hself : knadsMetric M a e Λ x (-EuclideanSpace.single 1 1) (-EuclideanSpace.single 1 1) =
+      knadsRhoSq a ((x : EuclideanSpace ℝ (Fin 4)) 1) ((x : EuclideanSpace ℝ (Fin 4)) 2) /
+        knadsDeltaR M a e Λ ((x : EuclideanSpace ℝ (Fin 4)) 1) := by
+    rw [map_neg, map_neg, neg_apply, neg_neg, knadsMetric_single_one_apply]
+    simp
+  have hpair : knadsMetric M a e Λ x (knadsTimeVector M a e Λ x) (-EuclideanSpace.single 1 1) =
+      knadsRhoSq a ((x : EuclideanSpace ℝ (Fin 4)) 1) ((x : EuclideanSpace ℝ (Fin 4)) 2) /
+        knadsDeltaR M a e Λ ((x : EuclideanSpace ℝ (Fin 4)) 1) *
+          ((1 + knadsDeltaR M a e Λ ((x : EuclideanSpace ℝ (Fin 4)) 1) ^ 2) / knadsXi a Λ) := by
+    have h := (isSymm_toBilinForm_knadsMetric (M := M) (a := a) (e := e) (Λ := Λ) (x := x)).eq
+      (knadsTimeVector M a e Λ x) (EuclideanSpace.single 1 1)
+    simp only [ContinuousLinearMap.toBilinForm_apply] at h
+    rw [map_neg, h, knadsMetric_single_one_apply, knadsTimeVector_one]
+    ring
   rw [isFutureTimelike_knadsTimeOrientation_iff, LinearMap.BilinForm.isTimelike_iff,
-    ContinuousLinearMap.toBilinForm_apply, knadsMetric_knadsTimeVector_apply hρ hΔ,
-    knadsMetric_apply]
-  refine ⟨fun h ↦ ?_, fun h ↦ ⟨?_, ?_⟩⟩
-  · simpa [div_neg_iff, hρ', hρ'.not_gt] using h.1
-  · simpa [div_neg_iff, hρ', hρ'.not_gt] using h
-  · simpa using div_neg_of_pos_of_neg (by positivity) (mul_neg_of_pos_of_neg hΞ h)
+    ContinuousLinearMap.toBilinForm_apply, hself, hpair,
+    and_iff_left_of_imp fun h ↦ mul_neg_of_neg_of_pos h (by positivity)]
+  simp [div_neg_iff, hρ', hρ'.not_gt]
 
-/-- **The radius is a time function where `Δ_r < 0`**: a future-directed causal vector `v` of the
-Boyer–Lindquist metric has `dr(v) < 0` there. -/
+/-- **The radius strictly decreases along future-directed causal vectors where `Δ_r < 0`**:
+each such vector `v` of the Boyer–Lindquist metric has `dr(v) < 0` there. -/
 theorem apply_one_neg_of_isFutureCausal_knadsTimeOrientation {x : U}
     {v : EuclideanSpace ℝ (Fin 4)}
     (hv : (knadsTimeOrientation U M a e Λ hΞ hU k).IsFutureCausal (x := x) v)
@@ -334,10 +262,7 @@ theorem apply_one_neg_of_isFutureCausal_knadsTimeOrientation {x : U}
   rw [knadsLorentzianMetric_eq_knadsMetric] at h
   -- The tangent space at a point of `U` is the model space by definition.
   have h' : knadsMetric M a e Λ x (-EuclideanSpace.single 1 1) v < 0 := h
-  rw [knadsMetric_apply] at h'
-  have h'' : 0 < knadsRhoSq a ((x : EuclideanSpace ℝ (Fin 4)) 1)
-      ((x : EuclideanSpace ℝ (Fin 4)) 2) /
-        knadsDeltaR M a e Λ ((x : EuclideanSpace ℝ (Fin 4)) 1) * v 1 := by simpa using h'
-  exact neg_of_mul_pos_right h'' (div_nonpos_of_nonneg_of_nonpos hρ'.le hΔ.le)
+  rw [map_neg, neg_apply, knadsMetric_single_one_apply, neg_lt_zero] at h'
+  exact neg_of_mul_pos_right h' (div_nonpos_of_nonneg_of_nonpos hρ'.le hΔ.le)
 
 end TauCeti.Manifold

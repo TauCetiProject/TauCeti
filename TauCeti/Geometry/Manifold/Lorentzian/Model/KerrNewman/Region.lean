@@ -44,6 +44,7 @@ from which `0` is removed when `a = 0`.
 
 * R. H. Boyer, R. W. Lindquist, *Maximal analytic extension of the Kerr metric*,
   J. Math. Phys. **8** (1967), 265–281.
+* B. O'Neill, *The Geometry of Kerr Black Holes*, A K Peters (1995), Ch. 2.
 -/
 
 public section
@@ -83,7 +84,8 @@ theorem knadsRhoSq_ne_zero_and_sin_ne_zero_of_mem_knadsRegion (hx : x ∈ knadsR
 
 /-- On the region over a set of radii without zeros of `Δ_r` the Boyer–Lindquist metric is
 defined. -/
-theorem ne_zero_of_mem_knadsRegion {M e Λ : ℝ} (hΔ : ∀ r ∈ I, knadsDeltaR M a e Λ r ≠ 0) :
+theorem knadsRhoSq_knadsDeltaR_sin_ne_zero_of_mem_knadsRegion {M e Λ : ℝ}
+    (hΔ : ∀ r ∈ I, knadsDeltaR M a e Λ r ≠ 0) :
     ∀ x ∈ knadsRegion a I, knadsRhoSq a (x 1) (x 2) ≠ 0 ∧ knadsDeltaR M a e Λ (x 1) ≠ 0 ∧
       sin (x 2) ≠ 0 :=
   fun _ hx ↦ ⟨hx.2.2, hΔ _ hx.1, (knadsRhoSq_ne_zero_and_sin_ne_zero_of_mem_knadsRegion hx).2⟩

@@ -32,13 +32,13 @@ it here.
 
 ## Main results
 
-* `TauCeti.Manifold.isExtension_kerrNewmanExterior` and
-  `TauCeti.Manifold.isExtension_kerrNewmanInterior`: the extensions above.
-* `TauCeti.Manifold.frontier_range_kerrNewmanExterior` and
-  `TauCeti.Manifold.frontier_range_kerrNewmanInterior`: the boundaries of the two regions in these
-  extensions are the event horizon and the inner horizon.
-* `TauCeti.Manifold.not_isInextendible_kerrNewmanExterior` and
-  `TauCeti.Manifold.not_isInextendible_kerrNewmanInterior`: neither region is inextendible.
+* `TauCeti.Manifold.isExtension_kerrNewmanExteriorRadii` and
+  `TauCeti.Manifold.isExtension_kerrNewmanInteriorRadii`: the extensions above.
+* `TauCeti.Manifold.frontier_range_kerrNewmanExteriorRadii` and
+  `TauCeti.Manifold.frontier_range_kerrNewmanInteriorRadii`: the boundaries of the two regions in
+  these extensions are the event horizon and the inner horizon.
+* `TauCeti.Manifold.not_isInextendible_kerrNewmanExteriorRadii` and
+  `TauCeti.Manifold.not_isInextendible_kerrNewmanInteriorRadii`: neither region is inextendible.
 * `TauCeti.Manifold.isNullHypersurface_knadsLevelMap_kerrNewmanOuterRadius` and
   `TauCeti.Manifold.isNullHypersurface_knadsLevelMap_kerrNewmanInnerRadius`: the horizons are null.
 
@@ -46,6 +46,7 @@ it here.
 
 * R. H. Boyer, R. W. Lindquist, *Maximal analytic extension of the Kerr metric*,
   J. Math. Phys. **8** (1967), 265–281.
+* B. O'Neill, *The Geometry of Kerr Black Holes*, A K Peters (1995), Ch. 2.
 -/
 
 public section
@@ -87,20 +88,20 @@ theorem kerrNewmanInteriorRadii_le (hM : 0 ≤ M) (a e : ℝ) :
   fun _ hr ↦ ⟨(kerrNewmanInnerRadius_nonneg hM a e).trans_lt hr.1, hr.2⟩
 
 /-- The function `Δ_r` is positive in the exterior. -/
-theorem knadsDeltaR_pos_of_mem_kerrNewmanExteriorRadii (h : a ^ 2 + e ^ 2 ≤ M ^ 2) {r : ℝ}
+theorem knadsDeltaR_pos_of_mem_kerrNewmanExteriorRadii {r : ℝ}
     (hr : r ∈ kerrNewmanExteriorRadii M a e) : 0 < knadsDeltaR M a e 0 r :=
-  (knadsDeltaR_pos_iff_of_le h).mpr (.inr hr)
+  knadsDeltaR_zero_cosmological_pos_of_kerrNewmanOuterRadius_lt (mem_kerrNewmanExteriorRadii.mp hr)
 
 /-- The function `Δ_r` is negative in the interior. -/
 theorem knadsDeltaR_neg_of_mem_kerrNewmanInteriorRadii {r : ℝ}
     (hr : r ∈ kerrNewmanInteriorRadii M a e) : knadsDeltaR M a e 0 r < 0 :=
-  knadsDeltaR_neg_iff.mpr hr
+  knadsDeltaR_zero_cosmological_neg_iff.mpr hr
 
 /-- Kerr-star primitives exist on the exterior. -/
-theorem exists_isKerrStarPrimitive_kerrNewmanExteriorRadii (h : a ^ 2 + e ^ 2 ≤ M ^ 2) :
+theorem exists_isKerrStarPrimitive_kerrNewmanExteriorRadii (M a e : ℝ) :
     ∃ T P, IsKerrStarPrimitive M a e 0 (kerrNewmanExteriorRadii M a e) T P :=
   exists_isKerrStarPrimitive (kerrNewmanExteriorRadii M a e).isOpen
-    fun _ hr ↦ (knadsDeltaR_pos_of_mem_kerrNewmanExteriorRadii h hr).ne'
+    fun _ hr ↦ (knadsDeltaR_pos_of_mem_kerrNewmanExteriorRadii hr).ne'
 
 /-- Kerr-star primitives exist on the interior. -/
 theorem exists_isKerrStarPrimitive_kerrNewmanInteriorRadii (M a e : ℝ) :
@@ -112,13 +113,14 @@ theorem exists_isKerrStarPrimitive_kerrNewmanInteriorRadii (M a e : ℝ) :
 
 /-- **The extension across the event horizon.** For `M > 0`, Kerr-star coordinates embed the
 exterior `r > r_+` isometrically in the region `r > 0` with the Kerr-star metric, which contains the
-level set `{r = r_+}`. If `a² + e² ≤ M²` then Kerr-star primitives exist
-(`exists_isKerrStarPrimitive_kerrNewmanExteriorRadii`) and this level set is a null hypersurface
-(`isNullHypersurface_knadsLevelMap_kerrNewmanOuterRadius`), in the extremal case too. -/
-theorem isExtension_kerrNewmanExterior (hM : 0 < M)
+level set `{r = r_+}`. Kerr-star primitives exist by
+`exists_isKerrStarPrimitive_kerrNewmanExteriorRadii`. If `a² + e² ≤ M²` then this level set is a
+null hypersurface (`isNullHypersurface_knadsLevelMap_kerrNewmanOuterRadius`), in the extremal case
+too. -/
+theorem isExtension_kerrNewmanExteriorRadii (hM : 0 < M)
     (h : IsKerrStarPrimitive M a e 0 (kerrNewmanExteriorRadii M a e) T P) :
     (knadsLorentzianMetric (knadsRegion a (kerrNewmanExteriorRadii M a e)) M a e 0 (by simp)
-      h.ne_zero_of_mem_knadsRegion k).val.IsExtension
+      h.knadsRhoSq_knadsDeltaR_sin_ne_zero_of_mem_knadsRegion k).val.IsExtension
         (kerrStarLorentzianMetric (knadsRegion a ⟨Ioi 0, isOpen_Ioi⟩) M a e 0 (by simp)
           (fun _ ↦ knadsRhoSq_ne_zero_and_sin_ne_zero_of_mem_knadsRegion) l).val
         (kerrStarRegionMap a T P (kerrNewmanExteriorRadii_le hM a e)) :=
@@ -131,10 +133,10 @@ coordinates embed the interior `r_- < r < r_+` isometrically in the region `0 < 
 Kerr-star metric, which contains the level set `{r = r_-}`. The interior is nonempty for
 `a² + e² < M²`, and then this level set is a null hypersurface
 (`isNullHypersurface_knadsLevelMap_kerrNewmanInnerRadius`). -/
-theorem isExtension_kerrNewmanInterior (hM : 0 < M) (hae : a ≠ 0 ∨ e ≠ 0)
+theorem isExtension_kerrNewmanInteriorRadii (hM : 0 < M) (hae : a ≠ 0 ∨ e ≠ 0)
     (h : IsKerrStarPrimitive M a e 0 (kerrNewmanInteriorRadii M a e) T P) :
     (knadsLorentzianMetric (knadsRegion a (kerrNewmanInteriorRadii M a e)) M a e 0 (by simp)
-      h.ne_zero_of_mem_knadsRegion k).val.IsExtension
+      h.knadsRhoSq_knadsDeltaR_sin_ne_zero_of_mem_knadsRegion k).val.IsExtension
         (kerrStarLorentzianMetric
           (knadsRegion a ⟨Ioo 0 (kerrNewmanOuterRadius M a e), isOpen_Ioo⟩) M a e 0 (by simp)
           (fun _ ↦ knadsRhoSq_ne_zero_and_sin_ne_zero_of_mem_knadsRegion) l).val
@@ -147,17 +149,17 @@ theorem isExtension_kerrNewmanInterior (hM : 0 < M) (hae : a ≠ 0 ∨ e ≠ 0)
     (.inr (half_pos hpos).ne')
 
 /-- **The event horizon is the boundary of the exterior** in the extension to `r > 0`. -/
-theorem frontier_range_kerrNewmanExterior (hM : 0 < M) :
+theorem frontier_range_kerrNewmanExteriorRadii (hM : 0 < M) :
     frontier (range (kerrStarRegionMap a T P (kerrNewmanExteriorRadii_le hM a e))) =
         range (knadsLevelMap a (J := ⟨Ioi 0, isOpen_Ioi⟩) (kerrNewmanOuterRadius_pos hM a e)) := by
   have hI : frontier (kerrNewmanExteriorRadii M a e : Set ℝ) = {kerrNewmanOuterRadius M a e} :=
     frontier_Ioi
   rw [frontier_range_kerrStarRegionMap, range_knadsLevelMap, hI]
-  rfl
+  simp only [mem_singleton_iff]
 
 /-- **The inner horizon is the boundary of the interior** in the extension to `0 < r < r_+`, for
 `a² + e² < M²` and `a`, `e` not both `0`. -/
-theorem frontier_range_kerrNewmanInterior (hM : 0 < M) (hae : a ≠ 0 ∨ e ≠ 0)
+theorem frontier_range_kerrNewmanInteriorRadii (hM : 0 < M) (hae : a ≠ 0 ∨ e ≠ 0)
     (hsub : a ^ 2 + e ^ 2 < M ^ 2) :
     frontier (range (kerrStarRegionMap a T P (kerrNewmanInteriorRadii_le hM.le a e))) =
       range (knadsLevelMap a (r₀ := kerrNewmanInnerRadius M a e)
@@ -169,26 +171,28 @@ theorem frontier_range_kerrNewmanInterior (hM : 0 < M) (hae : a ≠ 0 ∨ e ≠ 
     frontier_Ioo (kerrNewmanInnerRadius_lt_kerrNewmanOuterRadius_iff.mpr hsub)
   rw [frontier_range_kerrStarRegionMap, range_knadsLevelMap, hI]
   ext x
+  simp only [mem_ofPred_eq, mem_insert_iff, mem_singleton_iff]
   exact or_iff_left (mem_knadsRegion.mp x.property).1.2.ne
 
-/-- **The exterior is not inextendible**, in any class `C^l` including the analytic one, for `M > 0`
-and `a² + e² ≤ M²`. -/
-theorem not_isInextendible_kerrNewmanExterior (hM : 0 < M) (h : a ^ 2 + e ^ 2 ≤ M ^ 2) :
+/-- **The exterior is not inextendible**, in any class `C^l` including the analytic one, for
+`M > 0`. For `a² + e² ≤ M²` the exterior is the block outside the event horizon; for `a² + e² > M²`
+there is no horizon, and the exterior is the region `r > M`. -/
+theorem not_isInextendible_kerrNewmanExteriorRadii (hM : 0 < M) :
     ¬ (knadsLorentzianMetric (knadsRegion a (kerrNewmanExteriorRadii M a e)) M a e 0 (by simp)
-      (ne_zero_of_mem_knadsRegion
-        fun _ hr ↦ (knadsDeltaR_pos_of_mem_kerrNewmanExteriorRadii h hr).ne')
+      (knadsRhoSq_knadsDeltaR_sin_ne_zero_of_mem_knadsRegion
+        fun _ hr ↦ (knadsDeltaR_pos_of_mem_kerrNewmanExteriorRadii hr).ne')
       k).val.IsInextendible l := by
-  obtain ⟨T, P, hTP⟩ := exists_isKerrStarPrimitive_kerrNewmanExteriorRadii h
+  obtain ⟨T, P, hTP⟩ := exists_isKerrStarPrimitive_kerrNewmanExteriorRadii M a e
   have hpos := kerrNewmanOuterRadius_pos hM a e
   exact hTP.not_isInextendible (kerrNewmanExteriorRadii_le hM a e) (by simp)
     isPreconnected_Ioi (.inr (lt_irrefl 0)) hpos
     fun hr ↦ lt_irrefl _ (mem_kerrNewmanExteriorRadii.mp hr)
 
 /-- **The interior is not inextendible**, in any class `C^l` including the analytic one, for
-`a² + e² < M²`. For `a = e = 0` the extension used here is across `{r = r_+}` only. -/
-theorem not_isInextendible_kerrNewmanInterior (hsub : a ^ 2 + e ^ 2 < M ^ 2) :
+`a² + e² < M²`. -/
+theorem not_isInextendible_kerrNewmanInteriorRadii (hsub : a ^ 2 + e ^ 2 < M ^ 2) :
     ¬ (knadsLorentzianMetric (knadsRegion a (kerrNewmanInteriorRadii M a e)) M a e 0 (by simp)
-      (ne_zero_of_mem_knadsRegion
+      (knadsRhoSq_knadsDeltaR_sin_ne_zero_of_mem_knadsRegion
         fun _ hr ↦ (knadsDeltaR_neg_of_mem_kerrNewmanInteriorRadii hr).ne)
       k).val.IsInextendible l := by
   obtain ⟨T, P, hTP⟩ := exists_isKerrStarPrimitive_kerrNewmanInteriorRadii M a e
@@ -197,11 +201,7 @@ theorem not_isInextendible_kerrNewmanInterior (hsub : a ^ 2 + e ^ 2 < M ^ 2) :
     nlinarith [sq_nonneg a, sq_nonneg e]
   rcases hM.lt_or_gt with hM | hM
   · -- For `M < 0` both radii are at most `0`, and the extension is across `{r = r_-}`.
-    have hout : kerrNewmanOuterRadius M a e ≤ 0 := by
-      have h := (sqrt_le_left (neg_nonneg.mpr hM.le)).mpr
-        (by nlinarith [sq_nonneg a, sq_nonneg e] : M ^ 2 - a ^ 2 - e ^ 2 ≤ (-M) ^ 2)
-      rw [kerrNewmanOuterRadius_def]
-      linarith
+    have hout := kerrNewmanOuterRadius_nonpos hM.le a e
     exact hTP.not_isInextendible (J := ⟨Iio 0, isOpen_Iio⟩)
       (fun _ hr ↦ (mem_kerrNewmanInteriorRadii.mp hr).2.trans_le hout)
       (by simp) isPreconnected_Iio (.inr (lt_irrefl 0))
@@ -223,7 +223,7 @@ theorem isNullHypersurface_knadsLevelMap_kerrNewmanOuterRadius (hM : 0 < M)
         𝓘(ℝ, EuclideanSpace ℝ (Fin 3))
         (knadsLevelMap a (J := ⟨Ioi 0, isOpen_Ioi⟩) (kerrNewmanOuterRadius_pos hM a e)) :=
   (isNullHypersurface_knadsLevelMap_iff _ _ (.inr (kerrNewmanOuterRadius_pos hM a e).ne')).mpr
-    ((knadsDeltaR_eq_zero_iff_of_le h).mpr (.inr rfl))
+    ((knadsDeltaR_zero_cosmological_eq_zero_iff_of_le h).mpr (.inr rfl))
 
 /-- **The inner horizon** `{r = r_-}` is a null hypersurface of the Kerr-star metric on `r > 0`, for
 `M > 0`, `a² + e² ≤ M²` and `a`, `e` not both `0`. -/
@@ -236,6 +236,6 @@ theorem isNullHypersurface_knadsLevelMap_kerrNewmanInnerRadius (hM : 0 < M)
           ((kerrNewmanInnerRadius_pos_iff hM).mpr hae)) :=
   (isNullHypersurface_knadsLevelMap_iff _ _
     (.inr ((kerrNewmanInnerRadius_pos_iff hM).mpr hae).ne')).mpr
-      ((knadsDeltaR_eq_zero_iff_of_le h).mpr (.inl rfl))
+      ((knadsDeltaR_zero_cosmological_eq_zero_iff_of_le h).mpr (.inl rfl))
 
 end TauCeti.Manifold

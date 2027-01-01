@@ -99,6 +99,14 @@ theorem knadsMetric_congr {y : EuclideanSpace ℝ (Fin 4)} (h1 : x 1 = y 1) (h2 
   ext v w
   simp only [knadsMetric_apply, knadsAlpha_apply, knadsBeta_apply, h1, h2]
 
+variable (M a e Λ x) in
+/-- Pairing with `∂_r` is `(ρ²/Δ_r) dr`. -/
+@[simp]
+theorem knadsMetric_single_one_apply (w : EuclideanSpace ℝ (Fin 4)) :
+    knadsMetric M a e Λ x (EuclideanSpace.single 1 1) w =
+      knadsRhoSq a (x 1) (x 2) / knadsDeltaR M a e Λ (x 1) * w 1 := by
+  simp [knadsMetric_apply]
+
 /-- The Boyer–Lindquist metric is symmetric. -/
 theorem isSymm_toBilinForm_knadsMetric : (knadsMetric M a e Λ x).toBilinForm.IsSymm := by
   refine ⟨fun v w ↦ ?_⟩

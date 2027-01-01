@@ -14,7 +14,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.LocalIs
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Diffeomorph
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.PrimitiveOnOpen
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 
 /-!
 # The Kerr-star extension of the Kerr–Newman–(anti-)de Sitter metric
@@ -58,6 +58,7 @@ avoid the axis `sin θ = 0`.
   Ann. PDE **4** (2018), §3.2.
 * R. H. Boyer, R. W. Lindquist, *Maximal analytic extension of the Kerr metric*,
   J. Math. Phys. **8** (1967), 265–281.
+* B. O'Neill, *The Geometry of Kerr Black Holes*, A K Peters (1995), Ch. 2.
 -/
 
 public section
@@ -96,6 +97,22 @@ theorem exists_isKerrStarPrimitive {s : Set ℝ} (hs : IsOpen s)
     hΔ).exists_hasDerivAt_of_isOpen hs
   exact ⟨T, P, hΔ, hT, hP⟩
 
+/-- A function with a smooth derivative on an open set is smooth there. -/
+private theorem contDiffOn_infty_of_hasDerivAt {f g : ℝ → ℝ} {s : Set ℝ} (hs : IsOpen s)
+    (hf : ∀ r ∈ s, HasDerivAt f (g r) r) (hg : ContDiffOn ℝ ∞ g s) : ContDiffOn ℝ ∞ f s :=
+  (contDiffOn_infty_iff_deriv_of_isOpen hs).mpr
+    ⟨fun r hr ↦ (hf r hr).differentiableAt.differentiableWithinAt,
+      hg.congr fun r hr ↦ (hf r hr).deriv⟩
+
+/-- Two functions with the same derivative on an open interval differ by a constant there. -/
+private theorem exists_eqOn_add_const_of_hasDerivAt {f₁ f₂ g : ℝ → ℝ} {s : Set ℝ} (hs : IsOpen s)
+    (hs' : IsPreconnected s) (h₁ : ∀ r ∈ s, HasDerivAt f₁ (g r) r)
+    (h₂ : ∀ r ∈ s, HasDerivAt f₂ (g r) r) : ∃ c, EqOn f₂ (f₁ · + c) s :=
+  hs.exists_eq_add_of_deriv_eq hs'
+    (fun r hr ↦ (h₂ r hr).differentiableAt.differentiableWithinAt)
+    (fun r hr ↦ (h₁ r hr).differentiableAt.differentiableWithinAt)
+    fun r hr ↦ (h₂ r hr).deriv.trans (h₁ r hr).deriv.symm
+
 namespace IsKerrStarPrimitive
 
 variable {s : Set ℝ}
@@ -117,38 +134,29 @@ theorem add_const (h : IsKerrStarPrimitive M a e Λ s T P) (c d : ℝ) :
 theorem exists_eqOn_add_const {T' P' : ℝ → ℝ} (h : IsKerrStarPrimitive M a e Λ s T P)
     (h' : IsKerrStarPrimitive M a e Λ s T' P') (hs : IsOpen s) (hs' : IsPreconnected s) :
     ∃ c d, EqOn T' (T · + c) s ∧ EqOn P' (P · + d) s := by
-  obtain ⟨c, hc⟩ := hs.exists_eq_add_of_deriv_eq hs'
-    (fun r hr ↦ (h'.hasDerivAt_time r hr).differentiableAt.differentiableWithinAt)
-    (fun r hr ↦ (h.hasDerivAt_time r hr).differentiableAt.differentiableWithinAt)
-    fun r hr ↦ (h'.hasDerivAt_time r hr).deriv.trans (h.hasDerivAt_time r hr).deriv.symm
-  obtain ⟨d, hd⟩ := hs.exists_eq_add_of_deriv_eq hs'
-    (fun r hr ↦ (h'.hasDerivAt_angle r hr).differentiableAt.differentiableWithinAt)
-    (fun r hr ↦ (h.hasDerivAt_angle r hr).differentiableAt.differentiableWithinAt)
-    fun r hr ↦ (h'.hasDerivAt_angle r hr).deriv.trans (h.hasDerivAt_angle r hr).deriv.symm
+  obtain ⟨c, hc⟩ := exists_eqOn_add_const_of_hasDerivAt hs hs' h.hasDerivAt_time h'.hasDerivAt_time
+  obtain ⟨d, hd⟩ :=
+    exists_eqOn_add_const_of_hasDerivAt hs hs' h.hasDerivAt_angle h'.hasDerivAt_angle
   exact ⟨c, d, hc, hd⟩
 
 /-- The time shift of Kerr-star primitives on an open set is smooth. -/
 theorem contDiffOn_time (h : IsKerrStarPrimitive M a e Λ s T P) (hs : IsOpen s) :
-    ContDiffOn ℝ ∞ T s := by
-  rw [contDiffOn_infty_iff_deriv_of_isOpen hs]
-  refine ⟨fun r hr ↦ (h.hasDerivAt_time r hr).differentiableAt.differentiableWithinAt, ?_⟩
-  exact (ContDiffOn.div (by fun_prop) (contDiff_knadsDeltaR M e Λ).contDiffOn
-    h.knadsDeltaR_ne_zero).congr
-    fun r hr ↦ (h.hasDerivAt_time r hr).deriv
+    ContDiffOn ℝ ∞ T s :=
+  contDiffOn_infty_of_hasDerivAt hs h.hasDerivAt_time <|
+    ContDiffOn.div (by fun_prop) (contDiff_knadsDeltaR M e Λ).contDiffOn h.knadsDeltaR_ne_zero
 
 /-- The angle shift of Kerr-star primitives on an open set is smooth. -/
 theorem contDiffOn_angle (h : IsKerrStarPrimitive M a e Λ s T P) (hs : IsOpen s) :
-    ContDiffOn ℝ ∞ P s := by
-  rw [contDiffOn_infty_iff_deriv_of_isOpen hs]
-  refine ⟨fun r hr ↦ (h.hasDerivAt_angle r hr).differentiableAt.differentiableWithinAt, ?_⟩
-  exact (contDiffOn_const.div (contDiff_knadsDeltaR M e Λ).contDiffOn h.knadsDeltaR_ne_zero).congr
-    fun r hr ↦ (h.hasDerivAt_angle r hr).deriv
+    ContDiffOn ℝ ∞ P s :=
+  contDiffOn_infty_of_hasDerivAt hs h.hasDerivAt_angle <|
+    contDiffOn_const.div (contDiff_knadsDeltaR M e Λ).contDiffOn h.knadsDeltaR_ne_zero
 
 /-- Where Kerr-star primitives exist, the Boyer–Lindquist metric is defined on the region. -/
-theorem ne_zero_of_mem_knadsRegion {I : Opens ℝ} (h : IsKerrStarPrimitive M a e Λ I T P) :
+theorem knadsRhoSq_knadsDeltaR_sin_ne_zero_of_mem_knadsRegion {I : Opens ℝ}
+    (h : IsKerrStarPrimitive M a e Λ I T P) :
     ∀ x ∈ knadsRegion a I, knadsRhoSq a (x 1) (x 2) ≠ 0 ∧ knadsDeltaR M a e Λ (x 1) ≠ 0 ∧
       sin (x 2) ≠ 0 :=
-  Manifold.ne_zero_of_mem_knadsRegion h.knadsDeltaR_ne_zero
+  Manifold.knadsRhoSq_knadsDeltaR_sin_ne_zero_of_mem_knadsRegion h.knadsDeltaR_ne_zero
 
 end IsKerrStarPrimitive
 
@@ -271,8 +279,9 @@ theorem apply_mfderiv_kerrStarRegionMap (x : knadsRegion a I)
           (kerrStarRegionMap a T P hIJ) x v)
         (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin 4)) 𝓘(ℝ, EuclideanSpace ℝ (Fin 4))
           (kerrStarRegionMap a T P hIJ) x w) =
-      knadsLorentzianMetric (knadsRegion a I) M a e Λ hΞ h.ne_zero_of_mem_knadsRegion k x v w := by
-  have hx := h.ne_zero_of_mem_knadsRegion x x.property
+      knadsLorentzianMetric (knadsRegion a I) M a e Λ hΞ
+        h.knadsRhoSq_knadsDeltaR_sin_ne_zero_of_mem_knadsRegion k x v w := by
+  have hx := h.knadsRhoSq_knadsDeltaR_sin_ne_zero_of_mem_knadsRegion x x.property
   rw [kerrStarLorentzianMetric_apply, knadsLorentzianMetric_apply,
     h.mfderiv_kerrStarRegionMap_apply hIJ x v, h.mfderiv_kerrStarRegionMap_apply hIJ x w,
     coe_kerrStarRegionMap, kerrStarMetric_congr (kerrStarChart_one T P x) (kerrStarChart_two T P x)]
@@ -291,7 +300,7 @@ theorem isInvertible_mfderiv_kerrStarRegionMap (h : IsKerrStarPrimitive M a e Λ
 Kerr-star metric. -/
 theorem isLocalIsometry :
     (knadsLorentzianMetric (knadsRegion a I) M a e Λ hΞ
-      h.ne_zero_of_mem_knadsRegion).val.IsLocalIsometry
+      h.knadsRhoSq_knadsDeltaR_sin_ne_zero_of_mem_knadsRegion).val.IsLocalIsometry
         (kerrStarLorentzianMetric (knadsRegion a J) M a e Λ hΞ
           fun _ ↦ knadsRhoSq_ne_zero_and_sin_ne_zero_of_mem_knadsRegion).val
         (kerrStarRegionMap a T P hIJ) where
@@ -306,7 +315,7 @@ change of coordinates embeds the region over `I` isometrically in the region ove
 is not everything. There is no condition on `Δ_r` in `J`. -/
 theorem isExtension {r : ℝ} (hrJ : r ∈ J) (hrI : r ∉ I) (hr : a ≠ 0 ∨ r ≠ 0) :
     (knadsLorentzianMetric (knadsRegion a I) M a e Λ hΞ
-      h.ne_zero_of_mem_knadsRegion k).val.IsExtension
+      h.knadsRhoSq_knadsDeltaR_sin_ne_zero_of_mem_knadsRegion k).val.IsExtension
         (kerrStarLorentzianMetric (knadsRegion a J) M a e Λ hΞ
           (fun _ ↦ knadsRhoSq_ne_zero_and_sin_ne_zero_of_mem_knadsRegion) l).val
         (kerrStarRegionMap a T P hIJ) where
@@ -326,7 +335,7 @@ include hIJ in
 theorem not_isInextendible (hJ : IsPreconnected (J : Set ℝ)) (h0 : a ≠ 0 ∨ (0 : ℝ) ∉ J) {r : ℝ}
     (hrJ : r ∈ J) (hrI : r ∉ I) :
     ¬ (knadsLorentzianMetric (knadsRegion a I) M a e Λ hΞ
-      h.ne_zero_of_mem_knadsRegion k).val.IsInextendible l := by
+      h.knadsRhoSq_knadsDeltaR_sin_ne_zero_of_mem_knadsRegion k).val.IsInextendible l := by
   have hr : a ≠ 0 ∨ r ≠ 0 := h0.imp_right fun h0 hr ↦ h0 (hr ▸ hrJ)
   obtain ⟨x, hx, -⟩ := exists_mem_knadsRegion hrJ hr
   have : ConnectedSpace (knadsRegion a J) :=
@@ -341,15 +350,17 @@ theorem pullback_kerrStarTimeOrientation :
         ((h.contMDiff_kerrStarRegionMap hIJ).of_le (by simp))
         (h.isInvertible_mfderiv_kerrStarRegionMap hIJ)
         (h.apply_mfderiv_kerrStarRegionMap hIJ hΞ) =
-      knadsTimeOrientation (knadsRegion a I) M a e Λ hΞ h.ne_zero_of_mem_knadsRegion k := by
+      knadsTimeOrientation (knadsRegion a I) M a e Λ hΞ
+        h.knadsRhoSq_knadsDeltaR_sin_ne_zero_of_mem_knadsRegion k := by
   have key (x : knadsRegion a I) :
       mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin 4)) 𝓘(ℝ, EuclideanSpace ℝ (Fin 4))
         (kerrStarRegionMap a T P hIJ) x
-          (knadsTimeField (knadsRegion a I) M a e Λ hΞ h.ne_zero_of_mem_knadsRegion k x) =
+          (knadsTimeField (knadsRegion a I) M a e Λ hΞ
+            h.knadsRhoSq_knadsDeltaR_sin_ne_zero_of_mem_knadsRegion k x) =
         kerrStarTimeField (knadsRegion a J) M a e Λ hΞ
           (fun _ ↦ knadsRhoSq_ne_zero_and_sin_ne_zero_of_mem_knadsRegion) l
             (kerrStarRegionMap a T P hIJ x) := by
-    have hx := h.ne_zero_of_mem_knadsRegion x x.property
+    have hx := h.knadsRhoSq_knadsDeltaR_sin_ne_zero_of_mem_knadsRegion x x.property
     rw [knadsTimeField_apply, kerrStarTimeField_apply, h.mfderiv_kerrStarRegionMap_apply hIJ x,
       knadsTimeVector_add_smul_knadsCarterVector hΞ.ne' hx.2.1, coe_kerrStarRegionMap,
       kerrStarTimeVector_congr (kerrStarChart_one T P x)]

@@ -45,13 +45,18 @@ For `a = e = Λ = 0` this is the ingoing Eddington–Finkelstein form
 * `TauCeti.Manifold.isLorentzian_toBilinForm_kerrStarMetric`: `g_*` is Lorentzian where
   `Ξ`, `ρ²` and `sin θ` do not vanish and `Δ_θ > 0`.
 * `TauCeti.Manifold.det_toMatrix_kerrStarMetric`: `det g_* = -ρ⁴ sin² θ/Ξ⁴` where `Δ_θ ≠ 0`.
-* `TauCeti.Manifold.kerrStarMetric_inverse_dr`: the gradient of `r`, and
+* `TauCeti.Manifold.kerrStarMetric_gradient_apply` and
+  `TauCeti.Manifold.kerrStarMetric_inverse_dr`: the gradient of `r`, and
   `TauCeti.Manifold.kerrStarMetric_inverse_dr_dr`: `g_*⁻¹(dr, dr) = Δ_r/ρ²`.
 * `TauCeti.Manifold.isNullHypersurface_kerrStarLorentzianMetric_iff`: the horizons are the null
   hypersurfaces among the level sets of `r`.
 * `TauCeti.Manifold.isFutureCausal_kerrStarTimeOrientation_neg_single_one` and
   `TauCeti.Manifold.isFutureCausal_kerrStarTimeOrientation_knadsCarterVector_iff`: the
   future-directed vectors `-∂_r` and, where `Δ_r ≥ 0`, `(r² + a²) ∂_v + a ∂_{φ_*}`.
+* `TauCeti.Manifold.apply_one_nonpos_of_isFutureCausal_kerrStarTimeOrientation` and
+  `TauCeti.Manifold.apply_one_neg_of_isFutureCausal_kerrStarTimeOrientation`: a future-directed
+  causal vector `v` has `dr(v) ≤ 0` where `Δ_r ≤ 0`, in particular on the horizons, and `dr(v) < 0`
+  where `Δ_r < 0`.
 
 ## References
 
@@ -285,6 +290,17 @@ theorem isInvertible_kerrStarMetric_iff (hΔθ : knadsDeltaTheta a Λ (x 2) ≠ 
 
 /-! ### The gradient of `r` -/
 
+/-- Where `ρ² ≠ 0`, pairing with the vector `Ξ ((r² + a²) ∂_v + a ∂_{φ_*}) + Δ_r ∂_r`, which is
+`ρ²` times the gradient of `r`, is `ρ² dr`. -/
+theorem kerrStarMetric_gradient_apply (hΞ : knadsXi a Λ ≠ 0)
+    (hρ : knadsRhoSq a (x 1) (x 2) ≠ 0) (w : EuclideanSpace ℝ (Fin 4)) :
+    kerrStarMetric M a e Λ x (knadsXi a Λ • knadsCarterVector a x +
+      knadsDeltaR M a e Λ (x 1) • EuclideanSpace.single 1 1) w =
+        knadsRhoSq a (x 1) (x 2) * w 1 := by
+  simp only [map_add, map_smul, add_apply, smul_apply, smul_eq_mul,
+    kerrStarMetric_knadsCarterVector_apply hρ, kerrStarMetric_single_one_apply]
+  field
+
 /-- **The gradient of `r`** for the Kerr-star metric is
 `ρ⁻²(Ξ ((r² + a²) ∂_v + a ∂_{φ_*}) + Δ_r ∂_r)` where `Ξ`, `Δ_θ`, `sin θ` and `ρ²` do not vanish. If
 only `ρ²` vanishes, the form is degenerate and there is no inverse metric; the identity still holds
@@ -300,11 +316,8 @@ theorem kerrStarMetric_inverse_dr (hΞ : knadsXi a Λ ≠ 0) (hΔθ : knadsDelta
     simp [ContinuousLinearMap.inverse_of_not_isInvertible hinv, hρ]
   rw [((isInvertible_kerrStarMetric_iff hΔθ).mpr ⟨hΞ, hρ, hθ⟩).inverse_apply_eq]
   ext w
-  simp only [map_smul, map_add, smul_apply, add_apply, smul_eq_mul,
-    kerrStarMetric_knadsCarterVector_apply hρ, kerrStarMetric_single_one_apply,
-    PiLp.proj_apply]
-  field_simp
-  ring
+  rw [map_smul, smul_apply, kerrStarMetric_gradient_apply hΞ hρ, smul_eq_mul,
+    inv_mul_cancel_left₀ hρ, PiLp.proj_apply]
 
 /-- **Horizons are null**: `g_*⁻¹(dr, dr) = Δ_r/ρ²`. So, where `Ξ`, `Δ_θ`, `sin θ` and `ρ²` do not
 vanish, the covector `dr` is null exactly at the zeros of `Δ_r`, simple or not. If only `ρ²`
@@ -532,5 +545,65 @@ theorem isFutureCausal_kerrStarTimeOrientation_knadsCarterVector_iff (x : U) :
     positivity
   rw [isFutureCausal_kerrStarTimeOrientation_iff, LinearMap.BilinForm.isCausal_iff,
     ContinuousLinearMap.toBilinForm_apply, hself, and_iff_left hK, and_iff_left hpair]
+
+/-- **The gradient of `r` is future-directed causal where `Δ_r ≤ 0`.** The vector
+`Ξ ((r² + a²) ∂_v + a ∂_{φ_*}) + Δ_r ∂_r` is `ρ²` times this gradient, by
+`kerrStarMetric_inverse_dr`. -/
+theorem isFutureCausal_kerrStarTimeOrientation_gradient (x : U)
+    (hΔ : knadsDeltaR M a e Λ ((x : EuclideanSpace ℝ (Fin 4)) 1) ≤ 0) :
+    (kerrStarTimeOrientation U M a e Λ hΞ hU k).IsFutureCausal (x := x)
+      (knadsXi a Λ • knadsCarterVector a x + knadsDeltaR M a e Λ
+        ((x : EuclideanSpace ℝ (Fin 4)) 1) • EuclideanSpace.single 1 1 :
+          EuclideanSpace ℝ (Fin 4)) := by
+  have hρ := (hU x x.property).1
+  have hρ' := (knadsRhoSq_nonneg a _ _).lt_of_ne' hρ
+  refine (isFutureCausal_kerrStarTimeOrientation_iff hΞ hU).mpr
+    ⟨LinearMap.BilinForm.isCausal_iff.mpr ⟨?_, fun h ↦ ?_⟩, ?_⟩
+  · rw [ContinuousLinearMap.toBilinForm_apply, kerrStarMetric_gradient_apply hΞ.ne' hρ]
+    simpa using mul_nonpos_of_nonneg_of_nonpos hρ'.le hΔ
+  · have hα := congrArg (knadsAlpha a (x : EuclideanSpace ℝ (Fin 4))) h
+    rw [map_add, map_smul, map_smul, knadsAlpha_knadsCarterVector] at hα
+    simp [hΞ.ne', hρ] at hα
+  · rw [kerrStarMetric_kerrStarTimeVector_apply hρ, map_add, map_smul, map_smul,
+      knadsAlpha_knadsCarterVector]
+    have h : 0 < (1 + knadsDeltaR M a e Λ ((x : EuclideanSpace ℝ (Fin 4)) 1) ^ 2) *
+        knadsRhoSq a ((x : EuclideanSpace ℝ (Fin 4)) 1) ((x : EuclideanSpace ℝ (Fin 4)) 2) /
+          knadsXi a Λ := by positivity
+    convert neg_neg_of_pos h using 1
+    simp
+    field
+
+/-- **The radius does not increase to the future where `Δ_r ≤ 0`**, in particular on the horizons:
+a future-directed causal vector `v` of the Kerr-star metric has `dr(v) ≤ 0` there. -/
+theorem apply_one_nonpos_of_isFutureCausal_kerrStarTimeOrientation {x : U}
+    {v : EuclideanSpace ℝ (Fin 4)}
+    (hv : (kerrStarTimeOrientation U M a e Λ hΞ hU k).IsFutureCausal (x := x) v)
+    (hΔ : knadsDeltaR M a e Λ ((x : EuclideanSpace ℝ (Fin 4)) 1) ≤ 0) : v 1 ≤ 0 := by
+  have hρ := (hU x x.property).1
+  have h := (isFutureCausal_kerrStarTimeOrientation_gradient hΞ hU (k := k) x hΔ).apply_nonpos hv
+  rw [kerrStarLorentzianMetric_eq_kerrStarMetric] at h
+  -- The tangent space at a point of `U` is the model space by definition.
+  have h' := (kerrStarMetric_gradient_apply (M := M) (e := e) hΞ.ne' hρ v).symm.trans_le h
+  exact nonpos_of_mul_nonpos_right h' ((knadsRhoSq_nonneg a _ _).lt_of_ne' hρ)
+
+/-- **The radius decreases to the future where `Δ_r < 0`**: a future-directed causal vector `v` of
+the Kerr-star metric has `dr(v) < 0` there. -/
+theorem apply_one_neg_of_isFutureCausal_kerrStarTimeOrientation {x : U}
+    {v : EuclideanSpace ℝ (Fin 4)}
+    (hv : (kerrStarTimeOrientation U M a e Λ hΞ hU k).IsFutureCausal (x := x) v)
+    (hΔ : knadsDeltaR M a e Λ ((x : EuclideanSpace ℝ (Fin 4)) 1) < 0) : v 1 < 0 := by
+  have hρ := (hU x x.property).1
+  have hρ' := (knadsRhoSq_nonneg a _ _).lt_of_ne' hρ
+  have hG := isFutureCausal_kerrStarTimeOrientation_gradient hΞ hU (k := k) x hΔ.le
+  have h := ((kerrStarLorentzianMetric U M a e Λ hΞ hU k).apply_comm x _ _).trans_lt
+    (hv.apply_neg (LorentzianMetric.TimeOrientation.isFutureTimelike_iff.mpr ⟨?_, hG⟩))
+  · rw [kerrStarLorentzianMetric_eq_kerrStarMetric] at h
+    -- The tangent space at a point of `U` is the model space by definition.
+    have h' := (kerrStarMetric_gradient_apply (M := M) (e := e) hΞ.ne' hρ v).symm.trans_lt h
+    exact neg_of_mul_neg_right h' hρ'.le
+  · refine LinearMap.BilinForm.isTimelike_iff.mpr ?_
+    rw [kerrStarLorentzianMetric_eq_kerrStarMetric]
+    refine (kerrStarMetric_gradient_apply (M := M) (e := e) hΞ.ne' hρ _).trans_lt ?_
+    simpa using mul_neg_of_pos_of_neg hρ' hΔ
 
 end TauCeti.Manifold

@@ -34,6 +34,8 @@ used to identify weak derivatives on an interval with ordinary primitives.
 * `TauCeti.intervalIntegral.exists_continuous_primitive_Icc`: a continuous Banach-valued
   integrand on a closed interval has a globally continuous primitive with the prescribed
   derivative there and the expected increments between points of the interval.
+* `ContinuousOn.exists_hasDerivAt_of_isOpen`: a continuous Banach-valued function on an open subset
+  of `ℝ`, which need not be an interval, has a primitive there.
 * `MeasureTheory.LocallyIntegrableOn.continuousOn_primitive_of_ordConnected`: for an atomless
   measure, local integrability on an interval gives continuity of the primitive there, even
   at included endpoints and for a base point outside the interval. Consequently the image
@@ -588,6 +590,23 @@ theorem _root_.ContDiff.contDiff_add_one_integral {k : ℕ∞} (hf : ContDiff �
   contDiffOn_univ.mp (hf.contDiffOn.contDiffOn_primitive ordConnected_univ a)
 
 variable [CompleteSpace E]
+
+/-- **Primitives on an open set.** A Banach-valued function that is continuous on an open set `s` of
+real numbers, which need not be an interval, has a primitive on `s`. -/
+theorem _root_.ContinuousOn.exists_hasDerivAt_of_isOpen {s : Set ℝ} (hf : ContinuousOn f s)
+    (hs : IsOpen s) : ∃ F : ℝ → E, ∀ x ∈ s, HasDerivAt F (f x) x := by
+  -- The base point of the integral depends only on the component of `x` in `s`.
+  let b (C : Set ℝ) : ℝ := Classical.epsilon (· ∈ C)
+  refine ⟨fun x ↦ ∫ t in b (connectedComponentIn s x)..x, f t, fun x hx ↦ ?_⟩
+  have hxC := mem_connectedComponentIn hx
+  have hC := hs.connectedComponentIn.mem_nhds hxC
+  have hb : b (connectedComponentIn s x) ∈ connectedComponentIn s x :=
+    Classical.epsilon_spec (p := (· ∈ connectedComponentIn s x)) ⟨x, hxC⟩
+  have : (connectedComponentIn s x).OrdConnected := isPreconnected_connectedComponentIn.ordConnected
+  refine (((hf.mono (connectedComponentIn_subset s x)).hasDerivWithinAt_integral hb hxC).hasDerivAt
+    hC).congr_of_eventuallyEq ?_
+  filter_upwards [hC] with y hy
+  rw [connectedComponentIn_eq hy]
 
 /-- A continuous Banach-valued integrand on a closed interval has a globally continuous
 primitive with the prescribed derivative throughout that interval, including its endpoints.
