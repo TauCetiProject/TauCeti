@@ -32,7 +32,10 @@ Conversely, if `K → S` is injective and the Laurent polynomials `l (1 ⊗ h)` 
 `Spec (S ⊗[R] H)` have coefficients in `K`, then `l` is the base change of a cocharacter of
 `Spec (K ⊗[R] H)` (`BialgHom.exists_baseChangeCocharacter_comp_eq`), which is unique
 (`BialgHom.baseChangeCocharacter_tower_injective`). The base change from `K` to `S` is compatible
-with automorphisms of `K` that extend to `S`, for the action described next
+with homomorphisms of groups over `R` (`BialgHom.baseChangeCocharacter_tower_comp`), and if `K → S`
+is an isomorphism, it is given by applying this isomorphism to the coefficients
+(`BialgHom.baseChangeCocharacter_tower_eq_of_apply_one_tmul`). It is also compatible with
+automorphisms of `K` that extend to `S`, for the action described next
 (`BialgHom.scalarConjCocharacter_baseChangeCocharacter_tower`). For an injective scalar extension
 `R → S`, a cocharacter over `S` of a closed subgroup is the base change of one over `R` as soon as
 its composite with the inclusion is a base change
@@ -176,6 +179,35 @@ theorem baseChangeCocharacter_tower_injective (K : Type*) [CommSemiring K] [Alge
   ext n
   apply hK
   simpa [Algebra.ofId_apply] using congrArg (fun p ↦ p.coeff n) (DFunLike.congr_fun h (1 ⊗ₜ x))
+
+/-- **Base change in a tower is compatible with homomorphisms.** For a homomorphism of bialgebras
+`f` over `R` and a cocharacter `l` of `Spec (K ⊗[R] H)`, the composite of the base change of `l` to
+`S` with the base change of `f` is the base change to `S` of the composite over `K`. -/
+theorem baseChangeCocharacter_tower_comp {K : Type*} [CommSemiring K] [Algebra R K]
+    [Algebra K S] [IsScalarTower R K S] {H' : Type*} [Semiring H'] [Bialgebra R H']
+    (l : K ⊗[R] H →ₐc[K] LaurentPolynomial K) (f : H' →ₐc[R] H) :
+    ((l.baseChangeCocharacter S).comp
+      (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R K H S).symm.toBialgHom).comp
+        (_root_.Bialgebra.TensorProduct.map (BialgHom.id S S) f) =
+      ((l.comp (_root_.Bialgebra.TensorProduct.map (BialgHom.id K K) f)).baseChangeCocharacter
+        S).comp
+          (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R K H' S).symm.toBialgHom := by
+  refine coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext fun x ↦ ?_))
+  simp
+
+variable {S} in
+/-- **Base change along an isomorphism of the scalars.** Let the structure map `K → S` be an
+isomorphism `e`. If the values of the cocharacter `l'` on `H` arise from those of the cocharacter
+`l` by applying `e` to the coefficients, then `l'` is the base change of `l` to `S`. -/
+theorem baseChangeCocharacter_tower_eq_of_apply_one_tmul {K : Type*} [CommSemiring K] [Algebra R K]
+    [Algebra K S] [IsScalarTower R K S] (l : K ⊗[R] H →ₐc[K] LaurentPolynomial K)
+    (l' : S ⊗[R] H →ₐc[S] LaurentPolynomial S) {e : K ≃ₐ[R] S} (he : ∀ a, algebraMap K S a = e a)
+    (h : ∀ x, l' (1 ⊗ₜ x) = AddMonoidAlgebra.mapRingEquiv ℤ e.toRingEquiv (l (1 ⊗ₜ x))) :
+    (l.baseChangeCocharacter S).comp
+      (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R K H S).symm.toBialgHom = l' := by
+  refine coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext fun x ↦ ?_))
+  ext n
+  simp [h, Algebra.ofId_apply, he]
 
 /-! ### Automorphisms of the scalars -/
 

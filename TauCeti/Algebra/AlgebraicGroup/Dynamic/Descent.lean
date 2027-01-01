@@ -178,11 +178,13 @@ theorem multiplicativeTypeCommHopfAlgProperty.exists_parabolicDefiningHopfIdeal_
     simp
   -- The images of `l` and `l₁` in `G` have the same base change to `Ω`, so a subgroup defined over
   -- `k` is the dynamic subgroup of one if and only if it is that of the other.
-  have hπ : ((l₁.comp (_root_.Bialgebra.TensorProduct.map (.id L L) π)).baseChangeCocharacter Ω).comp
+  let πK := _root_.Bialgebra.TensorProduct.map (.id K K) π
+  let πL := _root_.Bialgebra.TensorProduct.map (.id L L) π
+  have hπ : ((l₁.comp πL).baseChangeCocharacter Ω).comp
         (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k L H Ω).symm.toBialgHom =
-      ((l.comp (_root_.Bialgebra.TensorProduct.map (.id K K) π)).baseChangeCocharacter Ω).comp
+      ((l.comp πK).baseChangeCocharacter Ω).comp
         (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k K H Ω).symm.toBialgHom := by
-    simp only [← BialgHom.baseChangeCocharacter_comp_baseChangeTowerBialgEquiv_symm_comp_map, hl, l']
+    simp only [πK, πL, ← BialgHom.baseChangeCocharacter_tower_comp, hl, l']
   obtain ⟨l₀, h₀, hM₀⟩ := BialgHom.exists_parabolicDefiningHopfIdeal_comp_eq_aux hA π l₁ <| by
     rwa [← BialgHom.baseChangeHopfIdeal_eq_parabolicDefiningHopfIdeal_iff (K := Ω), hπ,
       BialgHom.baseChangeHopfIdeal_eq_parabolicDefiningHopfIdeal_iff]
@@ -212,12 +214,15 @@ theorem HopfIdeal.IsMaximalTorus.exists_parabolicDefiningHopfIdeal_eq [Algebra.S
   obtain ⟨p, hp, hJp⟩ := hJ.exists_mem_parabolic_le_ker_conjCocharacter l
     (hI.ge.trans (CommHopfAlgCat.baseChangeHopfIdeal_mono hIJ))
   -- The conjugate cocharacter factors through the torus `T`.
-  let μ := CommHopfAlgCat.baseChangeLiftQuotient J (CommHopfAlgCat.ofHom (l.conjCocharacter p))
-    fun x hx ↦ (HopfIdeal.mem_ker _).mp (hJp hx)
+  have hJp' := (HopfIdeal.toIdeal_le_toIdeal.mpr hJp).trans (HopfIdeal.ker_toIdeal _).le
+  let μ := CommHopfAlgCat.baseChangeLiftQuotient J (CommHopfAlgCat.ofHom (l.conjCocharacter p)) hJp'
   let π := (CommHopfAlgCat.mkQuotient H.obj J).hom
-  have hμ : μ.hom.comp (_root_.Bialgebra.TensorProduct.map (.id _ _) π) = l.conjCocharacter p :=
-    congrArg CommHopfAlgCat.Hom.hom
-      (CommHopfAlgCat.baseChangeMap_mkQuotient_comp_baseChangeLiftQuotient J _ _)
+  have hμ : μ.hom.comp (_root_.Bialgebra.TensorProduct.map (.id _ _) π) = l.conjCocharacter p := by
+    have h := CommHopfAlgCat.baseChangeMap_mkQuotient_comp_baseChangeLiftQuotient J
+      (CommHopfAlgCat.ofHom (l.conjCocharacter p)) hJp'
+    have h' := congrArg CommHopfAlgCat.Hom.hom h
+    rw [CommHopfAlgCat.hom_comp, CommHopfAlgCat.hom_baseChangeMap] at h'
+    exact h'.trans (CommHopfAlgCat.hom_ofHom (l.conjCocharacter p))
   have hT := torusCommHopfAlgProperty.of_quotient_baseChangeHopfIdeal hJ.torus
   obtain ⟨l₀, h₀, hM₀⟩ := (hT.multiplicativeType k _).exists_parabolicDefiningHopfIdeal_comp_eq
     π μ.hom (I := I) (by
@@ -230,8 +235,7 @@ theorem HopfIdeal.IsMaximalTorus.exists_parabolicDefiningHopfIdeal_eq [Algebra.S
     have := hJ.torus.isCocomm
     have hZ := hl.conjugate p
     rw [← l.leviDefiningHopfIdeal_conjCocharacter p] at hZ
-    have hle := BialgHom.leviDefiningHopfIdeal_le_of_le_ker
-      fun x hx ↦ (HopfIdeal.mem_ker _).mp (hJp hx)
+    have hle := BialgHom.leviDefiningHopfIdeal_le_of_le_ker hJp'
     exact le_antisymm (((isMaximalTorus_iff _ _ _).mp hJ).2 _ hZ.torus hle) hle
 
 end TauCeti

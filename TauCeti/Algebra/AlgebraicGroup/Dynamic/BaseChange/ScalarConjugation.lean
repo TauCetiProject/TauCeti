@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.BaseChange.Ideals
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Equiv
-import TauCeti.Algebra.AlgebraicGroup.Cocharacter.ScalarConjugation
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Ideals
 
 /-!
@@ -59,17 +58,6 @@ canonical one of `S` over itself, so the lemmas of this section keep the two rin
 variable {K₁ K₂ : Type*} [CommRing K₁] [CommRing K₂] [Algebra R K₁] [Algebra R K₂]
   {l : K₁ ⊗[R] H →ₐc[K₁] LaurentPolynomial K₁} {l' : K₂ ⊗[R] H →ₐc[K₂] LaurentPolynomial K₂}
 
-/-- If `l'` arises from `l` by applying `e` to the coefficients, then it is the base change of `l`
-along `e`. -/
-private theorem baseChangeCocharacter_comp_eq [Algebra K₁ K₂] [IsScalarTower R K₁ K₂]
-    (e : K₁ ≃ₐ[R] K₂) (he : ∀ s, algebraMap K₁ K₂ s = e s)
-    (h : ∀ x, l' (1 ⊗ₜ x) = AddMonoidAlgebra.mapRingEquiv ℤ e.toRingEquiv (l (1 ⊗ₜ x))) :
-    (l.baseChangeCocharacter K₂).comp
-      (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R K₁ H K₂).symm.toBialgHom = l' := by
-  refine BialgHom.coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext fun x ↦ ?_))
-  ext n
-  simp [h, Algebra.ofId_apply, he]
-
 /-- If the cocharacter `l'` over `K₂` arises from `l` over `K₁` by applying `e : K₁ ≃ₐ[R] K₂` to
 the coefficients, then transport along `e` carries the dynamic parabolic subgroup of `l` to that of
 `l'`. -/
@@ -82,7 +70,7 @@ theorem _root_.AlgEquiv.mapBaseChangeHopfIdeal_parabolicDefiningHopfIdeal_of_app
   have : IsScalarTower R K₁ K₂ := .of_algebraMap_eq fun c ↦ (e.commutes c).symm
   -- The structure map of `K₂` over `K₁` is `e` by definition.
   rw [CommHopfAlgCat.mapBaseChangeHopfIdeal_eq_comapOfSurjective_baseChangeTowerBialgEquiv e
-    fun _ ↦ rfl, ← baseChangeCocharacter_comp_eq e (fun _ ↦ rfl) h,
+    fun _ ↦ rfl, ← l.baseChangeCocharacter_tower_eq_of_apply_one_tmul l' (fun _ ↦ rfl) h,
     baseChangeHopfIdeal_parabolicDefiningHopfIdeal,
     BialgHom.comapOfSurjective_parabolicDefiningHopfIdeal_of_injective _ _
       (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R K₁ H K₂).symm.injective]
@@ -99,7 +87,7 @@ theorem _root_.AlgEquiv.mapBaseChangeHopfIdeal_unipotentDefiningHopfIdeal_of_app
   have : IsScalarTower R K₁ K₂ := .of_algebraMap_eq fun c ↦ (e.commutes c).symm
   -- The structure map of `K₂` over `K₁` is `e` by definition.
   rw [CommHopfAlgCat.mapBaseChangeHopfIdeal_eq_comapOfSurjective_baseChangeTowerBialgEquiv e
-    fun _ ↦ rfl, ← baseChangeCocharacter_comp_eq e (fun _ ↦ rfl) h,
+    fun _ ↦ rfl, ← l.baseChangeCocharacter_tower_eq_of_apply_one_tmul l' (fun _ ↦ rfl) h,
     baseChangeHopfIdeal_unipotentDefiningHopfIdeal,
     BialgHom.comapOfSurjective_unipotentDefiningHopfIdeal_of_injective _ _
       (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R K₁ H K₂).symm.injective]
@@ -116,7 +104,7 @@ theorem _root_.AlgEquiv.mapBaseChangeHopfIdeal_leviDefiningHopfIdeal_of_apply_on
   have : IsScalarTower R K₁ K₂ := .of_algebraMap_eq fun c ↦ (e.commutes c).symm
   -- The structure map of `K₂` over `K₁` is `e` by definition.
   rw [CommHopfAlgCat.mapBaseChangeHopfIdeal_eq_comapOfSurjective_baseChangeTowerBialgEquiv e
-    fun _ ↦ rfl, ← baseChangeCocharacter_comp_eq e (fun _ ↦ rfl) h,
+    fun _ ↦ rfl, ← l.baseChangeCocharacter_tower_eq_of_apply_one_tmul l' (fun _ ↦ rfl) h,
     baseChangeHopfIdeal_leviDefiningHopfIdeal,
     BialgHom.comapOfSurjective_leviDefiningHopfIdeal_of_injective _ _
       (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R K₁ H K₂).symm.injective]
