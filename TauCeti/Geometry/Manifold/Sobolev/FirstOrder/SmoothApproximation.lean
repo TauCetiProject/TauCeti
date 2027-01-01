@@ -115,9 +115,7 @@ omit [FiniteDimensional ℝ E] [MeasureSpace E] [BorelSpace E]
 `ρ • (Dw - Du) + dρ ⊗ (w - u)`. -/
 private theorem chartWeakMFDeriv_mvfderiv_smul_sub {e : OpenPartialHomeomorph M H}
     (he : e ∈ IsManifold.maximalAtlas I ∞ M) {ρ : M → ℝ} (hρ : ContMDiff I 𝓘(ℝ, ℝ) ∞ ρ)
-    {w : E → F} (hw : ContDiff ℝ ∞ w)
-    (hg : ContMDiff I 𝓘(ℝ, F) ∞ fun x ↦ ρ x • w (e.extend I x)) {y : E}
-    (hy : y ∈ (e.extend I).target) :
+    {w : E → F} (hw : ContDiff ℝ ∞ w) {y : E} (hy : y ∈ (e.extend I).target) :
     chartWeakMFDeriv I e (fun x ↦ mvfderiv I (fun x ↦ ρ x • w (e.extend I x)) x) y -
         chartWeakMFDeriv I e (fun x ↦ ρ x • Du x + (mvfderiv I ρ x).smulRight (u x)) y =
       (ρ ∘ (e.extend I).symm) y • (fderiv ℝ w - chartWeakMFDeriv I e Du) y +
@@ -127,6 +125,10 @@ private theorem chartWeakMFDeriv_mvfderiv_smul_sub {e : OpenPartialHomeomorph M 
   have hyi : y ∈ interior (e.extend I).target := hopen.interior_eq.symm ▸ hy
   have hr : ContDiffOn ℝ ∞ (ρ ∘ (e.extend I).symm) (e.extend I).target :=
     ContMDiffMap.contDiffOn_comp_extend_symm ⟨ρ, hρ⟩ he
+  have hx : (e.extend I).symm y ∈ e.source := e.extend_source (I := I) ▸ (e.extend I).map_target hy
+  have hg : ContMDiffAt I 𝓘(ℝ, F) ∞ (fun x ↦ ρ x • w (e.extend I x)) ((e.extend I).symm y) :=
+    hρ.contMDiffAt.smul (hw.contMDiff.contMDiffAt.comp _
+      ((e.contMDiffOn_extend he).contMDiffAt (e.open_source.mem_nhds hx)))
   have hrep : (fun x ↦ ρ x • w (e.extend I x)) ∘ (e.extend I).symm =ᶠ[𝓝 y]
       (ρ ∘ (e.extend I).symm) • w := by
     filter_upwards [hopen.mem_nhds hy] with z hz
@@ -148,7 +150,6 @@ private theorem tendstoLpLocMFDeriv_smul_of_chart {e : OpenPartialHomeomorph M H
     (he : e ∈ IsManifold.maximalAtlas I ∞ M) {ρ : M → ℝ} (hρ : ContMDiff I 𝓘(ℝ, ℝ) ∞ ρ)
     (hρc : IsCompact (tsupport ρ)) (hρe : tsupport ρ ⊆ e.source) {w : ℕ → E → F}
     (hw : ∀ j, ContDiff ℝ ∞ (w j))
-    (hg : ∀ j, ContMDiff I 𝓘(ℝ, F) ∞ fun x ↦ ρ x • w j (e.extend I x))
     (hwLp : Tendsto (fun j ↦ eLpNorm (w j - u ∘ (e.extend I).symm) p
       (volume.restrict (e.extend I '' tsupport ρ))) atTop (𝓝 0))
     (hwD : Tendsto (fun j ↦ eLpNorm (fderiv ℝ (w j) - chartWeakMFDeriv I e Du) p
@@ -176,7 +177,7 @@ private theorem tendstoLpLocMFDeriv_smul_of_chart {e : OpenPartialHomeomorph M H
       (eLpNorm_indicator_eq_eLpNorm_restrict hs.isClosed.measurableSet.nullMeasurableSet)))
       (eLpNorm_mono_measure _ (Measure.restrict_mono_measure Measure.restrict_le_self _))
     filter_upwards [ae_restrict_mem hopen.measurableSet] with y hy
-    refine (chartWeakMFDeriv_mvfderiv_smul_sub he hρ (hw j) (hg j) hy).trans ?_
+    refine (chartWeakMFDeriv_mvfderiv_smul_sub he hρ (hw j) hy).trans ?_
     by_cases hys : y ∈ e.extend I '' tsupport ρ
     · rw [indicator_of_mem hys]
     · have hr0 : ρ ∘ (e.extend I).symm =ᶠ[𝓝 y] fun _ ↦ 0 := by
@@ -232,7 +233,7 @@ private theorem exists_isLocalizedApprox_of_chart [CompleteSpace F] (hp : p ≠ 
     ((hw _).contMDiff.comp_contMDiffOn (e.contMDiffOn_extend he)).contMDiff_smul_of_tsupport_subset
       e.open_source hρ.contMDiffOn hρe
   refine ⟨fun j x ↦ ρ x • w (φ j) (e.extend I x), hg, fun j x ↦ ?_,
-    tendstoLpLocMFDeriv_smul_of_chart he hρ hρc hρe (fun _ ↦ hw _) hg (hwLp.comp hφlim)
+    tendstoLpLocMFDeriv_smul_of_chart he hρ hρc hρe (fun _ ↦ hw _) (hwLp.comp hφlim)
       (hwD.comp hφlim)⟩
   rw [← smul_sub, norm_smul, Real.norm_of_nonneg (hρ0 x)]
   by_cases hx : ρ x = 0

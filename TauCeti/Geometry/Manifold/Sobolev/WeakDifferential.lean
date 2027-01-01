@@ -122,6 +122,14 @@ theorem chartWeakMFDeriv_eq_zero (h : Du ((e.extend I).symm y) = 0) :
     chartWeakMFDeriv I e (fun x ↦ L.comp (Du x)) y = L.comp (chartWeakMFDeriv I e Du y) :=
   ContinuousLinearMap.comp_assoc ..
 
+/-- On a normed space seen as a manifold over itself, the expression of a field in the identity
+chart is the field. -/
+@[simp] theorem chartWeakMFDeriv_refl (Du : (x : E) → TangentSpace 𝓘(ℝ, E) x →L[ℝ] F) (y : E) :
+    chartWeakMFDeriv 𝓘(ℝ, E) (OpenPartialHomeomorph.refl E) Du y = Du y := by
+  have hsymm : ⇑((OpenPartialHomeomorph.refl E).extend 𝓘(ℝ, E)).symm = id := by ext; simp
+  rw [chartWeakMFDeriv_apply, hsymm, mfderiv_id]
+  exact ContinuousLinearMap.comp_id _
+
 end Algebra
 
 variable (I) in
@@ -191,14 +199,12 @@ theorem hasWeakMFDerivFun_modelWithCornersSelf_iff {u : E → F}
   refine hasWeakMFDerivFun_iff.trans <| (forall_congr' fun x ↦ ?_).trans (forall_const E)
   have hΩ : (⟨interior (extChartAt 𝓘(ℝ, E) x).target, isOpen_interior⟩ : Opens E) = ⊤ := by
     ext; simp
-  have hD : (fun y ↦ (Du ((extChartAt 𝓘(ℝ, E) x).symm y)).comp
-      (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (extChartAt 𝓘(ℝ, E) x).symm y)) = Du := funext fun y ↦ by
-    rw [extChartAt_model_space_eq_id, PartialEquiv.refl_symm, PartialEquiv.refl_coe, mfderiv_id,
-      ContinuousLinearMap.comp_id, id_eq]
+  have hD (y : E) : chartWeakMFDeriv 𝓘(ℝ, E) (chartAt E x) Du y = Du y := by
+    rw [chartAt_self_eq, chartWeakMFDeriv_refl]
   have hu : u ∘ (extChartAt 𝓘(ℝ, E) x).symm = u := by simp
   rw [hΩ, hu]
-  exact ⟨fun h ↦ h.congr_ae_deriv (.of_forall fun y ↦ congrFun hD y),
-    fun h ↦ h.congr_ae_deriv (.of_forall fun y ↦ (congrFun hD y).symm)⟩
+  exact ⟨fun h ↦ h.congr_ae_deriv (.of_forall hD),
+    fun h ↦ h.congr_ae_deriv (.of_forall fun y ↦ (hD y).symm)⟩
 
 /-! ### Chart expressions of differentials of functions -/
 

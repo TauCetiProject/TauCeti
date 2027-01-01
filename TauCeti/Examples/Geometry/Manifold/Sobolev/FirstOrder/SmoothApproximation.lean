@@ -69,6 +69,9 @@ theorem not_tendstoLpLocMFDeriv_top_abs {ι : Type*} {l : Filter ι} [l.NeBot] {
     (closedBall_mem_nhds (0 : ℝ) one_pos)).not_gt (lt_of_eq_of_lt ?_ hi)
   have hd : fderiv ℝ (v i) = fun x ↦ mvfderiv 𝓘(ℝ, ℝ) (v i) x := funext fun x ↦
     ContinuousLinearMap.ext fun w ↦ (mvfderiv_eq_fderiv_apply (v i) x w).symm
+  -- `hlim` is stated for fields of linear maps on `E = ℝ`, while `hd` has values on the spaces
+  -- `TangentSpace 𝓘(ℝ, ℝ) x`. These are `ℝ` by definition, so `hd` applies as a term, but rewriting
+  -- with it would not find its left side.
   exact congrArg (fun g : ℝ → ℝ →L[ℝ] ℝ ↦ eLpNorm (g - signForm) ∞ _) hd
 
 end TauCeti.Examples

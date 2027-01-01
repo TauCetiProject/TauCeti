@@ -17,6 +17,7 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.AeEq
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
+import TauCeti.MeasureTheory.Measure.LocallyNull
 
 /-!
 # Local `Lᵖ` convergence of differentials
@@ -252,13 +253,9 @@ theorem tendstoLpLocMFDeriv_modelWithCornersSelf_iff
   -- The identity is a chart, in which the chart expression of a field is the field itself.
   have he : OpenPartialHomeomorph.refl E ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) 1 E :=
     IsManifold.chart_mem_maximalAtlas (0 : E)
-  have hsymm : ⇑((OpenPartialHomeomorph.refl E).extend 𝓘(ℝ, E)).symm = id := by ext; simp
-  have hchart' (T : (x : E) → TangentSpace 𝓘(ℝ, E) x →L[ℝ] F) (y : E) :
-      chartWeakMFDeriv 𝓘(ℝ, E) (OpenPartialHomeomorph.refl E) T y = T y := by
-    rw [chartWeakMFDeriv_apply, hsymm, mfderiv_id]
-    exact ContinuousLinearMap.comp_id _
   have hchart (T : E → E →L[ℝ] F) :
-      chartWeakMFDeriv 𝓘(ℝ, E) (OpenPartialHomeomorph.refl E) T = T := funext (hchart' T)
+      chartWeakMFDeriv 𝓘(ℝ, E) (OpenPartialHomeomorph.refl E) T = T :=
+    funext (chartWeakMFDeriv_refl T)
   refine ⟨fun h K hK ↦ ?_, fun h ↦ tendstoLpLocMFDeriv_of_forall_exists fun x ↦
     ⟨_, he, mem_univ x, closedBall _ 1, closedBall_mem_nhds _ one_pos, ?_⟩⟩
   · simpa only [hchart] using h _ he K hK (by simp)
@@ -286,17 +283,10 @@ theorem TendstoLpLocMFDeriv.ae_eq [IsManifold I 1 M] [l.NeBot] (hp : p ≠ 0)
   have key (x : M) : ∀ᵐ y ∂volume.restrict (interior (extChartAt I x).target),
       chartWeakMFDeriv I (chartAt H x) D₀ y = chartWeakMFDeriv I (chartAt H x) D₀' y := by
     have he : chartAt H x ∈ IsManifold.maximalAtlas I 1 M := IsManifold.chart_mem_maximalAtlas x
-    -- The interior of the chart target is a countable union of compact sets.
-    have hσ : IsSigmaCompact (interior (extChartAt I x).target) := by
-      have := (isOpen_interior (s := (extChartAt I x).target)).locallyCompactSpace
-      exact isSigmaCompact_iff_sigmaCompactSpace.2 inferInstance
-    obtain ⟨K, hK, hKU⟩ := hσ
-    rw [← hKU, ae_restrict_iUnion_iff]
-    intro n
-    have hKe : K n ⊆ (extChartAt I x).target :=
-      (subset_iUnion K n).trans (hKU.trans_subset interior_subset)
-    exact ae_eq_of_tendsto_eLpNorm_sub hp le_rfl (h _ he _ (hK n) hKe)
-      (h' _ he _ (hK n) hKe)
+    refine (ae_restrict_iff' isOpen_interior.measurableSet).2
+      (ae_mem_imp_of_forall_isCompact isOpen_interior fun K hK hKU ↦ ?_)
+    have hKe : K ⊆ (extChartAt I x).target := hKU.trans interior_subset
+    exact ae_eq_of_tendsto_eLpNorm_sub hp le_rfl (h _ he K hK hKe) (h' _ he K hK hKe)
   exact (ae_eq_on_of_chartWeakMFDeriv_ae_eq_on (P := fun _ ↦ True) fun x ↦
     (key x).mono fun _ hy _ ↦ hy).mono fun _ hx ↦ hx trivial
 
