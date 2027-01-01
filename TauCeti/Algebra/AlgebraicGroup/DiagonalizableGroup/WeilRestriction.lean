@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.BaseChange
 public import TauCeti.Algebra.HopfAlgebra.WeilRestriction
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.QuotientGroup
+import TauCeti.Algebra.Bialgebra.Equiv
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
 
 /-!
@@ -32,8 +33,7 @@ The criterion fails for a finite étale algebra `L` that is not a field: for `L 
 
 In the namespace `TauCeti.Algebra.WeilRestriction`:
 
-* `injective_monoidAlgebraBaseChange_comp_universalPointBialgHom` and
-  `exists_monoidAlgebraBaseChange_comp_universalPointBialgHom_eq`: every homomorphism `D(X)_L → G₀`
+* `bijective_monoidAlgebraBaseChange_comp_universalPointBialgHom`: every homomorphism `D(X)_L → G₀`
   comes from exactly one homomorphism `D(X) → Res G₀`.
 * `surjective_monoidAlgebraBaseChange_comp_universalPointBialgHom_iff`: a homomorphism
   `D(X) → Res G₀` is a closed immersion if and only if the corresponding homomorphism `D(X)_L → G₀`
@@ -46,8 +46,6 @@ In the namespace `TauCeti.Algebra.WeilRestriction`:
 
 public section
 
-open scoped TensorProduct
-
 namespace TauCeti
 
 namespace Algebra.WeilRestriction
@@ -57,41 +55,20 @@ section CommRing
 variable {k L H X : Type*} [CommRing k] [CommRing L] [Algebra k L] [Module.Finite k L]
   [Module.Projective k L] [CommRing H] [Bialgebra L H] [CommMonoid X]
 
-/-- As an algebra homomorphism, the morphism `H → L[X]` that corresponds to `f : k[Res G₀] → k[X]`
-is the one given by the universal property of the Weil restriction. -/
-private theorem toAlgHom_monoidAlgebraBaseChange_comp_universalPointBialgHom
-    (f : WeilRestriction k L H →ₐc[k] MonoidAlgebra k X) :
-    (((f.monoidAlgebraBaseChange L).comp (universalPointBialgHom k L H) :
-        H →ₐc[L] MonoidAlgebra L X) : H →ₐ[L] MonoidAlgebra L X) =
-      ((MonoidAlgebra.scalarTensorBialgEquiv k L (G := X)).toBialgHom :
-        L ⊗[k] MonoidAlgebra k X →ₐ[L] MonoidAlgebra L X).comp
-        (homEquiv k L H _ (f : WeilRestriction k L H →ₐ[k] MonoidAlgebra k X)) := by
-  rw [BialgHom.monoidAlgebraBaseChange_def, BialgHom.comp_toAlgHom, BialgHom.comp_toAlgHom,
-    Bialgebra.TensorProduct.map_toAlgHom, BialgHom.id_toAlgHom, homEquiv_apply,
-    universalPointBialgHom_toAlgHom, AlgHom.comp_assoc]
-
-/-- A homomorphism `D(X) → Res G₀` over `k` is determined by the corresponding homomorphism
-`D(X)_L → G₀` over `L`. -/
-theorem injective_monoidAlgebraBaseChange_comp_universalPointBialgHom :
-    Function.Injective fun f : WeilRestriction k L H →ₐc[k] MonoidAlgebra k X ↦
+/-- **Homomorphisms from a diagonalizable group to a Weil restriction.** Every homomorphism
+`D(X)_L → G₀` over `L` comes from exactly one homomorphism `D(X) → Res G₀` over `k`. This is the
+adjunction `WeilRestriction.bialgHomEquiv` followed by the identification of `L ⊗[k] k[X]` with
+`L[X]`. -/
+theorem bijective_monoidAlgebraBaseChange_comp_universalPointBialgHom :
+    Function.Bijective fun f : WeilRestriction k L H →ₐc[k] MonoidAlgebra k X ↦
       (f.monoidAlgebraBaseChange L).comp (universalPointBialgHom k L H) := by
-  refine fun f g h ↦ BialgHom.coe_toAlgHom_injective ((homEquiv k L H _).injective ?_)
-  have h' := congrArg (fun u : H →ₐc[L] MonoidAlgebra L X ↦ (u : H →ₐ[L] MonoidAlgebra L X)) h
-  simp only [toAlgHom_monoidAlgebraBaseChange_comp_universalPointBialgHom] at h'
-  exact (AlgHom.cancel_left (MonoidAlgebra.scalarTensorBialgEquiv k L (G := X)).injective).1 h'
-
-/-- Every homomorphism `D(X)_L → G₀` over `L` comes from a homomorphism `D(X) → Res G₀` over `k`. -/
-theorem exists_monoidAlgebraBaseChange_comp_universalPointBialgHom_eq
-    (g : H →ₐc[L] MonoidAlgebra L X) :
-    ∃ f : WeilRestriction k L H →ₐc[k] MonoidAlgebra k X,
-      (f.monoidAlgebraBaseChange L).comp (universalPointBialgHom k L H) = g := by
-  refine ⟨(diagonal k L (MonoidAlgebra k X)).comp (mapBialgHom k L
-    ((MonoidAlgebra.scalarTensorBialgEquiv k L (G := X)).symm.toBialgHom.comp g)),
-      BialgHom.coe_toAlgHom_injective ?_⟩
-  rw [toAlgHom_monoidAlgebraBaseChange_comp_universalPointBialgHom, BialgHom.comp_toAlgHom,
-    mapBialgHom_toAlgHom, homEquiv_comp_map, homEquiv_diagonal]
-  ext
-  simp
+  convert ((bialgHomEquiv k L H (MonoidAlgebra k X)).trans
+    (BialgEquiv.arrowCongr (.refl L H) (MonoidAlgebra.scalarTensorBialgEquiv k L))).bijective
+    using 2 with f
+  ext x : 1
+  have hx : (BialgEquiv.refl L H).symm x = x :=
+    (BialgEquiv.refl_apply L H _).symm.trans ((BialgEquiv.refl L H).apply_symm_apply x)
+  simp [bialgHomEquiv_apply, BialgHom.monoidAlgebraBaseChange_def, hx]
 
 end CommRing
 
@@ -116,9 +93,9 @@ theorem surjective_monoidAlgebraBaseChange_comp_universalPointBialgHom_iff
   · obtain ⟨Y, g, hg, hgf⟩ := ((f.monoidAlgebraBaseChange L).comp
       (universalPointBialgHom k L H)).exists_submonoid_surjective_mapDomainBialgHom_comp_eq
     obtain ⟨f', rfl⟩ :=
-      exists_monoidAlgebraBaseChange_comp_universalPointBialgHom_eq (k := k) g
+      (bijective_monoidAlgebraBaseChange_comp_universalPointBialgHom (k := k)).surjective g
     rw [← BialgHom.comp_assoc, ← BialgHom.monoidAlgebraBaseChange_mapDomainBialgHom_comp] at hgf
-    obtain rfl := injective_monoidAlgebraBaseChange_comp_universalPointBialgHom hgf
+    obtain rfl := bijective_monoidAlgebraBaseChange_comp_universalPointBialgHom.injective hgf
     rw [BialgHom.coe_comp] at h
     rw [BialgHom.monoidAlgebraBaseChange_mapDomainBialgHom_comp, BialgHom.comp_assoc,
       BialgHom.coe_comp]

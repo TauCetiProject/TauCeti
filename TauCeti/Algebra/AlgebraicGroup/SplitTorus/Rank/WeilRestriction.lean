@@ -44,7 +44,8 @@ theorem splitRank_weilRestriction (k L H : Type*) [Field k] [Field L] [Algebra k
   rw [splitRank_def, splitRank_def]
   refine congrArg sSup (Set.ext fun r ↦ ⟨fun ⟨f, hf⟩ ↦ ⟨_,
     (surjective_monoidAlgebraBaseChange_comp_universalPointBialgHom_iff f).2 hf⟩, fun ⟨g, hg⟩ ↦ ?_⟩)
-  obtain ⟨f, rfl⟩ := exists_monoidAlgebraBaseChange_comp_universalPointBialgHom_eq (k := k) g
+  obtain ⟨f, rfl⟩ :=
+    (bijective_monoidAlgebraBaseChange_comp_universalPointBialgHom (k := k)).surjective g
   exact ⟨f, (surjective_monoidAlgebraBaseChange_comp_universalPointBialgHom_iff f).1 hg⟩
 
 end TauCeti

@@ -43,8 +43,8 @@ groups of multiplicative type and non-split tori.
   is compatible with a scalar tower `R → k → K`.
 * `BialgHom.monoidAlgebraBaseChange`: the base change `K ⊗[k] C → K[G]` of a bialgebra morphism
   `C → k[G]`.
-* `BialgHom.monoidAlgebraBaseChange_comp`, `BialgHom.monoidAlgebraBaseChange_mapDomainBialgHom_comp`:
-  it is natural in `C` and in `G`.
+* `BialgHom.monoidAlgebraBaseChange_comp` and
+  `BialgHom.monoidAlgebraBaseChange_mapDomainBialgHom_comp`: it is natural in `C` and in `G`.
 * `BialgHom.monoidAlgebraBaseChange_injective`, `BialgHom.exists_monoidAlgebraBaseChange_eq_iff`:
   for injective `k → K`, a bialgebra morphism `K ⊗[k] C → K[G]` is the base change of at most one
   morphism `C → k[G]`, and of one exactly when it maps `C` to elements with coefficients in `k`.
