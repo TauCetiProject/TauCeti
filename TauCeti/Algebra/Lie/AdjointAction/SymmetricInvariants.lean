@@ -76,7 +76,7 @@ public section
 
 namespace TauCeti.SymmetricAlgebra
 
-open _root_.SymmetricAlgebra LieAlgebra LinearMap.GeneralLinearGroup Module
+open _root_.SymmetricAlgebra LieAlgebra LinearMap.GeneralLinearGroup _root_.Module
 
 universe u v w
 

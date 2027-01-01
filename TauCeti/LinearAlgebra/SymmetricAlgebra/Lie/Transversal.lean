@@ -48,7 +48,7 @@ public section
 
 namespace TauCeti.SymmetricAlgebra
 
-open Module _root_.SymmetricAlgebra
+open _root_.Module _root_.SymmetricAlgebra
 
 variable {K L M : Type*} [Field K] [CharZero K] [LieRing L] [LieAlgebra K L]
   [AddCommGroup M] [Module K M] [LieRingModule L M] [LieModule K L M]

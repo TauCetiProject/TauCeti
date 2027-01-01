@@ -75,10 +75,7 @@ theorem gradedLift_ι (f : M →ₗ[R] 𝒜 1) (m : M) : gradedLift R 𝒜 f (ι
 theorem adjoin_range_subset_range_gradedLift (f : M →ₗ[R] 𝒜 1) :
     (Algebra.adjoin R (Set.range fun m ↦ (f m : A)) : Set A) ⊆ Set.range (gradedLift R 𝒜 f) := by
   intro a ha
-  -- the range of the lift is a subalgebra containing every generator `f m`
-  have h : Algebra.adjoin R (Set.range fun m ↦ (f m : A)) ≤ (lift ((𝒜 1).subtype ∘ₗ f)).range :=
-    Algebra.adjoin_le fun _ ⟨m, hm⟩ ↦ ⟨ι R M m, by simp [← hm]⟩
-  obtain ⟨b, rfl⟩ := h ha
+  obtain ⟨b, rfl⟩ := (range_lift ((𝒜 1).subtype ∘ₗ f)).ge ha
   exact ⟨b, gradedLift_apply R 𝒜 f b⟩
 
 /-- The graded lift is surjective when the degree-one elements `f m` generate the target as an

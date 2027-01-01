@@ -9,13 +9,12 @@ public import Mathlib.Algebra.MvPolynomial.Funext
 public import Mathlib.Algebra.Polynomial.Module.Basic
 public import Mathlib.LinearAlgebra.Dual.Basis
 public import Mathlib.LinearAlgebra.SymmetricAlgebra.Basis
-public import TauCeti.LinearAlgebra.Dual.DualMap
+public import TauCeti.LinearAlgebra.Dual.BaseChange
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Functoriality
 public import TauCeti.LinearAlgebra.TensorProduct.Basic
 import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.Algebra.Polynomial.Module.Basic
-import TauCeti.LinearAlgebra.Dual.BaseChange
 import TauCeti.LinearAlgebra.SymmetricAlgebra.FiniteType
 
 /-!

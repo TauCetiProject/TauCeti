@@ -126,6 +126,7 @@ theorem algebraMapInv_map (f : M →ₗ[R] N) (a : SymmetricAlgebra R M) :
 
 variable {R} in
 /-- **Naturality (chain rule) of `gradient` along a linear map.** -/
+@[simp]
 theorem gradient_map (g : M →ₗ[R] N) (p : SymmetricAlgebra R M) (ξ : Module.Dual R N) :
     gradient ξ (map R g p) = g (gradient (ξ ∘ₗ g) p) := by
   induction p using SymmetricAlgebra.induction with
@@ -162,11 +163,8 @@ theorem map_surjective_iff (f : M →ₗ[R] N) :
     Function.Surjective (map R f) ↔ Function.Surjective f := by
   refine ⟨fun h y ↦ ?_, fun h ↦ ?_⟩
   · obtain ⟨x, hx⟩ := h (ι R N y)
-    exact ⟨gradient 0 x, by simpa [gradient_map] using congrArg (gradient 0) hx⟩
-  · rw [← AlgHom.range_eq_top, eq_top_iff, ← adjoin_range_ι R N, Algebra.adjoin_le_iff]
-    rintro _ ⟨y, rfl⟩
-    obtain ⟨x, rfl⟩ := h y
-    exact ⟨ι R M x, map_apply_ι R f x⟩
+    exact ⟨gradient 0 x, by simpa using congrArg (gradient 0) hx⟩
+  · rw [← AlgHom.range_eq_top, map, range_lift, LinearMap.coe_comp, h.range_comp, adjoin_range_ι]
 
 /-- A linear equivalence induces an algebra equivalence of symmetric algebras. -/
 noncomputable def mapEquiv (e : M ≃ₗ[R] N) :

@@ -79,7 +79,7 @@ public section
 
 namespace TauCeti
 
-open LieAlgebra LieModule Module
+open LieAlgebra LieModule _root_.Module
 open scoped TensorProduct
 
 universe u v

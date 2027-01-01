@@ -81,8 +81,10 @@ theorem _root_.SymmetricAlgebra.ι_gradient_zero (p : SymmetricAlgebra R M) :
       (DirectSum.decompose (homogeneousSubmodule R M) p 1 : SymmetricAlgebra R M) := by
   have h0 (q : SymmetricAlgebra R M) :
       (DirectSum.decompose (homogeneousSubmodule R M) q 0 : SymmetricAlgebra R M) =
-        algebraMap R _ (SymmetricAlgebra.lift 0 q) :=
-    RingHom.congr_fun (projZeroRingHom_eq_algebraMap_comp_algebraMapInv R M) q
+        algebraMap R _ (SymmetricAlgebra.lift 0 q) := by
+    simpa only [GradedRing.projZeroRingHom_apply, RingHom.comp_apply, RingHom.coe_coe,
+      SymmetricAlgebra.algebraMapInv] using
+      RingHom.congr_fun (projZeroRingHom_eq_algebraMap_comp_algebraMapInv R M) q
   induction p using SymmetricAlgebra.induction with
   | algebraMap r =>
     rw [SymmetricAlgebra.gradient_algebraMap, map_zero,
