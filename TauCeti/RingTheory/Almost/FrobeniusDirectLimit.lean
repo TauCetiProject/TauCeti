@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.CharP.Frobenius
 public import TauCeti.Algebra.Colimit.Module.Semilinear
 public import TauCeti.RingTheory.Almost.RootSetup
 import TauCeti.Algebra.Group.Action.Pow
-import TauCeti.RingTheory.Perfection
 
 /-!
 # Almost vanishing in a Frobenius direct limit
