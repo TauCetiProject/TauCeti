@@ -43,7 +43,10 @@ realization nor the agreement is formalized here. Otherwise the count of domains
 count of holomorphic disks. In a diagram that is not weakly admissible at `y` the set can be
 infinite, in which case the coefficient is `0` by the convention of `Set.ncard`; the results below
 carry the combinatorial hypotheses under which the count is finite and has the properties listed
-next. That the differential squares to zero on nice diagrams is not proved here.
+next. That the differential squares to zero is proved in
+`TauCeti.LowDimTopology.Heegaard.Nice.DifferentialSquared` for nice diagrams whose regions without
+basepoints have connected boundary and in which every component of the complement of the
+`α`-curves and of the `β`-curves contains a basepoint.
 
 The basic properties of the count are the following. In a weakly admissible diagram nothing is
 counted from a generator to itself, since a nonnegative periodic domain vanishes. Without nonzero
@@ -138,6 +141,12 @@ theorem mem_hatDomains_iff : D ∈ H.hatDomains χ x y ↔
     H.IsDomainBetween x y D ∧ (∀ z, D (H.basepoint z) = 0) ∧ 0 ≤ D ∧
       H.maslovIndex χ x y D = 1 :=
   Iff.rfl
+
+/-- A domain counted by the hat differential is not zero, since the zero domain has Maslov index
+zero. -/
+theorem ne_zero_of_mem_hatDomains (hD : D ∈ H.hatDomains χ x y) : D ≠ 0 := by
+  rintro rfl
+  simpa using (mem_hatDomains_iff.mp hD).2.2.2
 
 /-- A domain counted by the hat differential of `H` avoids all the basepoints, so it is counted
 by the hat differential of the diagram that keeps only some of them. -/

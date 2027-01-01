@@ -18,6 +18,8 @@ criterion for simulating the iterates of one function by another, and
 which cancel `j` steps of a left inverse against `n ≥ j` steps of the map it inverts, and `j`
 steps of a map against `n ≥ j` steps of its left inverse, and
 `Function.iterate_comp_right_apply`, which computes the iterates of precomposition with a map,
+and `Function.iterate_apply_apply_iterate_apply`, which cancels `m` steps of `S` after `f` against
+`m` steps of `T` before it when a single step cancels,
 and `Function.setOf_mem_and_apply_eq_of_iterate`, which reads a unique fixed point of `f` off a
 unique fixed point of `f^[n]`, and `Function.setOf_mem_and_iterate_mul_eq`, which identifies the
 fixed points of `f^[k * n]` in a set with those of `f^[n]` when the former are fixed by `f^[n]`.
@@ -49,6 +51,8 @@ single steps have to be inspected, and the lengths of the stretches never have t
   iterate is injective, surjective or bijective.
 * `Function.iterate_comp_right_apply`: the iterates of precomposition with `f` are precomposition
   with the iterates of `f`.
+* `Function.iterate_apply_apply_iterate_apply`: if `S (f (T a)) = f a` for all `a`, then
+  `S^[m] (f (T^[m] a)) = f a`.
 * `Function.setOf_mem_and_apply_eq_of_iterate`: a fixed point of `f` that is the only point of `s`
   fixed by `f^[n]` is the only point of `s` fixed by `f`.
 * `Function.setOf_mem_and_iterate_mul_eq`: if the points of `s` fixed by `f^[k * n]` are fixed by
@@ -116,6 +120,14 @@ theorem iterate_comp_right_apply {α β : Type*} (f : α → α) (n : ℕ) (x : 
   induction n with
   | zero => rfl
   | succ n ih => rw [iterate_succ_apply', ih, iterate_succ, comp_assoc]
+
+/-- If one step of `S` after `f` undoes one step of `T` before `f`, then `m` steps of `S` undo `m`
+steps of `T`. -/
+theorem iterate_apply_apply_iterate_apply {α β : Type*} {S : β → β} {T : α → α} {f : α → β}
+    (h : ∀ a, S (f (T a)) = f a) (m : ℕ) (a : α) : S^[m] (f (T^[m] a)) = f a := by
+  induction m with
+  | zero => rfl
+  | succ m ih => rw [iterate_succ_apply, iterate_succ_apply', h, ih]
 
 /-- If `p` is the only point of `s` fixed by `f^[n]`, and `f` fixes `p`, then `p` is the only point
 of `s` fixed by `f`, since every fixed point of `f` is fixed by `f^[n]`. -/

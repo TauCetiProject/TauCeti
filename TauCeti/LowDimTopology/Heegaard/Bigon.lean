@@ -16,7 +16,9 @@ right of some `β`-arc, on the incidence data `TauCeti.HeegaardRegionSystem`, an
 contribution to the hat differential.
 
 **Corners and folding.** The two arcs from a corner of a region with two corners lead to its other
-corner (`TauCeti.HeegaardRegionSystem.IsCrossingSign.crossBeta_alphaStep_eq_of_cornerCount_eq_two`).
+corner (`TauCeti.HeegaardRegionSystem.IsCrossingSign.crossBeta_alphaStep_eq_of_cornerCount_eq_two`),
+and the steps along the two curves lead to the opposite quadrant (see
+`TauCeti.HeegaardRegionSystem.IsCrossingSign.alphaStep_betaStep_eq_opposite_of_cornerCount_eq_two`).
 So a row of squares which ends at a bigon is folded there: the curve on its side turns around the
 bigon (`TauCeti.HeegaardRegionSystem.IsCrossingSign.alphaStep_pow_eq_opposite_betaStep`).
 
@@ -118,6 +120,15 @@ theorem IsCrossingSign.crossBeta_alphaStep_eq_of_cornerCount_eq_two (hσ : H.IsC
     (H.alphaStep c).crossBeta = (H.betaStep σ c).crossAlpha :=
   (((regionAt_eq_iff_of_cornerCount_eq_two h).mp
     (hσ.regionAt_crossAlpha_betaStep c)).resolve_left (ne_of_not_isPositive_iff (by simp))).symm
+
+/-- From a corner of a bigon, a step along the `β`-curve followed by a step along the `α`-curve
+leads to the opposite quadrant. -/
+theorem IsCrossingSign.alphaStep_betaStep_eq_opposite_of_cornerCount_eq_two
+    (hσ : H.IsCrossingSign σ) (h : H.cornerCount (H.regionAt c) = 2) :
+    H.alphaStep (H.betaStep σ c) = c.opposite := by
+  have e := hσ.crossBeta_alphaStep_eq_of_cornerCount_eq_two h
+  rw [← crossAlpha_crossAlpha (H.betaStep σ c), ← e, alphaStep_crossAlpha,
+    alphaStep_crossBeta_alphaStep, crossAlpha_crossBeta]
 
 /-- **A row of squares folds at a bigon.** Suppose that `k` squares followed by a bigon are reached
 by `α`-steps from the quadrant `c`. Then the `α`-curve turns around the bigon: the quadrants reached
