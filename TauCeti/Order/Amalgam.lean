@@ -48,9 +48,9 @@ namespace TauCeti
 
 variable {A : Type*} {B : Type u} {C : Type v} [LinearOrder A] [LinearOrder B] [LinearOrder C]
 
-/-- The carrier of the strong amalgam of two linear orders over a common base: the first factor
-together with the points of the second factor outside the base. It is a distinct type, carrying
-the amalgam order rather than the disjoint-sum order. -/
+/-- The carrier of the strong amalgam of the linear orders `B` and `C` along the embeddings
+`_f : A ↪o B` and `g : A ↪o C`. This type synonym combines `B` with the points of `C` outside
+`Set.range g` and carries the amalgam order. -/
 -- Expose the type synonym for compilation; it remains a non-reducible definition.
 @[expose]
 def linearOrderAmalgamCarrier (_f : A ↪o B) (g : A ↪o C) : Type (max u v) :=
@@ -264,6 +264,7 @@ theorem linearOrderAmalgamInl_le_linearOrderAmalgamInl_iff (b b' : B) :
     linearOrderAmalgamInl f g b ≤ linearOrderAmalgamInl f g b' ↔ b ≤ b' := by
   rw [linearOrderAmalgam_le_iff, linearOrderAmalgamEquiv_linearOrderAmalgamInl,
     linearOrderAmalgamEquiv_linearOrderAmalgamInl, Sum.Lex.inl_le_inl_iff]
+  -- Within the left summand, the tie-breaker already compares the points in `B`.
   refine Monotone.lt_or_eq_and_iff_le
     (p := fun b : B => linearOrderAmalgamCut f g (linearOrderAmalgamInl f g b))
     ?_ (le_total b b') (fun _ => Iff.rfl)

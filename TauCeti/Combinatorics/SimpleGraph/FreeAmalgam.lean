@@ -95,8 +95,8 @@ theorem freeAmalgamGlue_injective (i : ι) : Function.Injective (freeAmalgamGlue
     exact (Sum.map_injective.2 ⟨(F i).injective, sigma_mk_injective (i := i)⟩).comp
       (Equiv.Set.sumCompl (S i)).symm.injective
 
-/-- The first graph meets the image of another graph in the free amalgam exactly in the image of
-the part that is glued. -/
+/-- In the free amalgam, the image of `E` meets the image of `G i` exactly in the image of
+`S i` under `F i` followed by the inclusion of `E`. -/
 theorem range_inl_inter_range_freeAmalgamGlue (i : ι) :
     Set.range (Sum.inl : U → U ⊕ Σ i, ↥(S i)ᶜ) ∩ Set.range (freeAmalgamGlue F i) =
       Set.range (fun x : S i => (Sum.inl (F i x) : U ⊕ Σ i, ↥(S i)ᶜ)) :=

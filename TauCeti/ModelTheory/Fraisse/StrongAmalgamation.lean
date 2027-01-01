@@ -206,14 +206,9 @@ theorem not_strongAmalgamation_card_le {m : ℕ} (hm : 1 ≤ m) :
     exact Fin.castSucc_ne_last _ hv
   -- Adjoining that element injects a set with n + 2 elements into the amalgam.
   let s : UB ⊕ Unit → Q := Sum.elim b (fun _ => a top)
-  have hs : Function.Injective s := by
-    rintro (x | x) (y | y) hxy
-    · exact congrArg Sum.inl (b.injective hxy)
-    · exact (hnot ⟨x, hxy⟩).elim
-    · exact (hnot ⟨y, hxy.symm⟩).elim
-    · cases x
-      cases y
-      rfl
+  have hs : Function.Injective s :=
+    Function.Injective.sumElim b.injective (Function.injective_of_subsingleton _) fun x _ hx =>
+      hnot ⟨x, hx⟩
   have : Finite UB := inferInstanceAs (Finite (ULift.{w} (Fin (n + 1))))
   have hle := Nat.card_le_card_of_injective s hs
   rw [Nat.card_sum] at hle
