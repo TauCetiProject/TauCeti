@@ -316,14 +316,10 @@ increasing subsequences has the same length as the largest union of `k` strictly
 subsequences. -/
 theorem Nodup.maxUnionLength_le_eq_maxUnionLength_lt [PartialOrder α] (hw : w.Nodup) (k : ℕ) :
     w.maxUnionLength (· ≤ ·) k = w.maxUnionLength (· < ·) k := by
-  refine eq_of_forall_le_iff fun m => ?_
-  simp only [le_maxUnionLength_iff]
-  constructor
-  · rintro ⟨l, rfl, hl, hm⟩
-    refine ⟨l, rfl, (hl.and (pairwise_map.mp hw)).imp ?_, hm⟩
-    rintro a b ⟨hab, hne⟩ ha he
-    exact lt_of_le_of_ne (hab ha he) hne
-  · rintro ⟨l, rfl, hl, hm⟩
-    exact ⟨l, rfl, hl.imp fun hab ha he => (hab ha he).le, hm⟩
+  apply le_antisymm
+  · exact maxUnionLength_le_of_orderEmbedding (RelEmbedding.refl _)
+      (fun p q hpq hle => lt_of_le_of_ne hle fun he => hpq.ne (hw.injective_get he)) k
+  · exact maxUnionLength_le_of_imp (fun _ _ h => h.le) w k
+
 
 end List

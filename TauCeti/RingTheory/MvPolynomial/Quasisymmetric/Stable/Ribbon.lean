@@ -58,7 +58,7 @@ composition `β`.
   Contemporary Mathematics 34 (1984).
 * D. Grinberg and V. Reiner, *Hopf algebras in combinatorics*, arXiv:1409.8356, §5.4,
   Corollary 5.4.3 and Theorem 5.4.10(b).
-* R. P. Stanley, *Enumerative Combinatorics*, Volume 2, §7.23, Corollary 7.23.6.
+* R. P. Stanley, *Enumerative Combinatorics*, Volume 2, §7.23, Corollaries 7.23.4 and 7.23.6.
 * C. Defant, *Enumerative Combinatorics* (AxiomMath/EnumerativeCombinatorics, Apache-2.0),
   `EnumerativeCombinatorics/SymmetricFunction/QuasiSymmetric/BorderStripSchur.lean` at commit
   `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`: the expansion of `ι(f)` is the statement

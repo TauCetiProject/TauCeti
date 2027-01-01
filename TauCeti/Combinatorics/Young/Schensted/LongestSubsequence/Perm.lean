@@ -26,25 +26,10 @@ length `p` and longest decreasing subsequence of length `q` number
 For example, `σ = 1 2 0` has longest increasing subsequence of length `2` and longest decreasing
 subsequence of length `2`, matching the shape `(2, 1)`.
 
-## Main definitions
+## Main result
 
-* `Equiv.Perm.longestIncreasingLength`: the length of a longest weakly increasing subsequence.
-* `Equiv.Perm.longestDecreasingLength`: the length of a longest strictly decreasing subsequence.
-
-## Main results
-
-* `Equiv.Perm.longestIncreasingLength_def`, `Equiv.Perm.longestDecreasingLength_def`: the two
-  lengths unfold to Greene's `maxUnionLength`.
-* `Equiv.Perm.longestIncreasingLength_eq_maxUnionLength_lt`: weakly and strictly increasing
-  subsequences have the same longest length.
-* `Equiv.Perm.le_longestIncreasingLength_iff`, `Equiv.Perm.le_longestDecreasingLength_iff`:
-  `m` is at most the length exactly when the one-line notation has a strictly increasing,
-  respectively strictly decreasing, subsequence of length `m`.
-* `Equiv.Perm.longestIncreasingLength_eq_rowLen_zero`,
-  `Equiv.Perm.longestDecreasingLength_eq_colLen_zero`: the two lengths are the first row and the
-  first column of the Robinson–Schensted shape.
-* `Nat.card_perm_descentSet_pair_longest`: the refinement of the count of pairs of descent
-  sets by these two lengths.
+* `TauCeti.card_perm_descentSet_pair_longest`: the refinement of the count of pairs of descent
+  sets by these two lengths, expressed using `List.maxUnionLength`.
 
 ## References
 
@@ -58,87 +43,25 @@ public section
 
 open Finset List
 
-namespace Equiv.Perm
-
-variable {n : ℕ}
-
-/-- The length of a longest weakly increasing subsequence of a permutation, read in one-line
-notation. For a permutation this is the same as the length of a longest strictly increasing
-subsequence. -/
-noncomputable def longestIncreasingLength (σ : Equiv.Perm (Fin n)) : ℕ :=
-  (ofFn σ).maxUnionLength (· ≤ ·) 1
-
-/-- The length of a longest strictly decreasing subsequence of a permutation, read in one-line
-notation. -/
-noncomputable def longestDecreasingLength (σ : Equiv.Perm (Fin n)) : ℕ :=
-  (ofFn σ).maxUnionLength (· > ·) 1
-
-/-- Unfolds `Equiv.Perm.longestIncreasingLength`. -/
-theorem longestIncreasingLength_def (σ : Equiv.Perm (Fin n)) :
-    σ.longestIncreasingLength = (ofFn σ).maxUnionLength (· ≤ ·) 1 :=
-  (rfl)
-
-/-- Unfolds `Equiv.Perm.longestDecreasingLength`. -/
-theorem longestDecreasingLength_def (σ : Equiv.Perm (Fin n)) :
-    σ.longestDecreasingLength = (ofFn σ).maxUnionLength (· > ·) 1 :=
-  (rfl)
-
-/-- **Weakly and strictly increasing subsequences have the same length**: a permutation has no
-repeated values, so a weakly increasing subsequence is strictly increasing. -/
-theorem longestIncreasingLength_eq_maxUnionLength_lt (σ : Equiv.Perm (Fin n)) :
-    σ.longestIncreasingLength = (ofFn σ).maxUnionLength (· < ·) 1 :=
-  (nodup_ofFn.2 σ.injective).maxUnionLength_le_eq_maxUnionLength_lt 1
-
-/-- `m ≤ σ.longestIncreasingLength` exactly when the one-line notation of `σ` has a strictly
-increasing subsequence of length `m`. -/
-theorem le_longestIncreasingLength_iff {m : ℕ} (σ : Equiv.Perm (Fin n)) :
-    m ≤ σ.longestIncreasingLength ↔
-      ∃ s, s <+ ofFn σ ∧ s.Pairwise (· < ·) ∧ s.length = m := by
-  rw [longestIncreasingLength_eq_maxUnionLength_lt, le_maxUnionLength_one_iff]
-
-/-- `m ≤ σ.longestDecreasingLength` exactly when the one-line notation of `σ` has a strictly
-decreasing subsequence of length `m`. -/
-theorem le_longestDecreasingLength_iff {m : ℕ} (σ : Equiv.Perm (Fin n)) :
-    m ≤ σ.longestDecreasingLength ↔
-      ∃ s, s <+ ofFn σ ∧ s.Pairwise (· > ·) ∧ s.length = m := by
-  rw [longestDecreasingLength_def, le_maxUnionLength_one_iff]
-
-/-- **Schensted's theorem for increasing subsequences**: the length of a longest increasing
-subsequence of `σ` is the first row of its Robinson–Schensted shape. -/
-theorem longestIncreasingLength_eq_rowLen_zero (σ : Equiv.Perm (Fin n)) :
-    σ.longestIncreasingLength = (YoungDiagram.ofPartition (TauCeti.rsk n σ).1).rowLen 0 := by
-  rw [longestIncreasingLength, maxUnionLength_le_eq_sum_rowLen, sum_range_one,
-    ← ofPartition_rsk_apply]
-
-/-- **Schensted's theorem for decreasing subsequences**: the length of a longest decreasing
-subsequence of `σ` is the first column of its Robinson–Schensted shape. -/
-theorem longestDecreasingLength_eq_colLen_zero (σ : Equiv.Perm (Fin n)) :
-    σ.longestDecreasingLength = (YoungDiagram.ofPartition (TauCeti.rsk n σ).1).colLen 0 := by
-  rw [longestDecreasingLength, maxUnionLength_gt_eq_sum_colLen, sum_range_one,
-    ← ofPartition_rsk_apply]
-
-end Equiv.Perm
-
 namespace TauCeti
-
-open Equiv.Perm
 
 /-- **Pairs of descent sets, refined by longest subsequences**: the permutations `σ` of `Fin n`
 with `Des(σ⁻¹) = S`, `Des(σ) = T`, longest increasing subsequence of length `p` and longest
 decreasing subsequence of length `q` number `∑ d_μ(S) d_μ(T)` over the partitions `μ` of `n`
 whose diagram has first row `p` and first column `q`. -/
-theorem _root_.Nat.card_perm_descentSet_pair_longest (n p q : ℕ) (S T : Finset ℕ) :
+theorem card_perm_descentSet_pair_longest (n p q : ℕ) (S T : Finset ℕ) :
     #{σ : Equiv.Perm (Fin n) |
         descentSet ⇑σ⁻¹ = S ∧ descentSet σ = T ∧
-          σ.longestIncreasingLength = p ∧ σ.longestDecreasingLength = q} =
+          (ofFn σ).maxUnionLength (· ≤ ·) 1 = p ∧
+            (ofFn σ).maxUnionLength (· > ·) 1 = q} =
       ∑ μ : n.Partition with
           (YoungDiagram.ofPartition μ).rowLen 0 = p ∧
             (YoungDiagram.ofPartition μ).colLen 0 = q,
         standardDescentCount (YoungDiagram.ofPartition μ) S *
           standardDescentCount (YoungDiagram.ofPartition μ) T := by
   classical
-  simp only [longestIncreasingLength_eq_rowLen_zero,
-    longestDecreasingLength_eq_colLen_zero, ← card_perm_rsk_fst_eq_descentSet_pair]
+  simp only [maxUnionLength_le_eq_sum_rowLen, maxUnionLength_gt_eq_sum_colLen, sum_range_one,
+    ← Equiv.Perm.ofPartition_rsk_apply, ← card_perm_rsk_fst_eq_descentSet_pair]
   have h := Finset.sum_card_fiberwise_eq_card_filter
     ({σ : Equiv.Perm (Fin n) | descentSet ⇑σ⁻¹ = S ∧ descentSet σ = T})
     ({μ : n.Partition |
