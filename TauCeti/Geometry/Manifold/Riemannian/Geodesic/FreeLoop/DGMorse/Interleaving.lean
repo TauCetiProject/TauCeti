@@ -196,9 +196,8 @@ theorem freeLoopRegionInclusion_comp_repeatFirstVertex_homotopic :
         (mapsTo_repeatFirstVertex_freeLoopRegion hr' hc' n S)).comp (ContinuousMap.inclusion
           (freeLoopRegion_subset_freeLoopRegion hr hc hr' hc' hcc' n S)) :=
     ContinuousMap.ext fun q ↦ Subtype.ext <| by
-      simp only [ContinuousMap.comp_apply, ContinuousMap.coe_mapsToRestrict_apply]
-      exact (repeatFirstVertex I M n).coe_mapsToRestrict_apply
-        (mapsTo_repeatFirstVertex_freeLoopRegion hr hc n S) q
+      simp only [ContinuousMap.comp_apply, ContinuousMap.coe_mapsToRestrict_apply,
+        ContinuousMap.inclusion_apply_coe]
   simp only [h]
   exact MooreOverMap.Homotopic.refl _
 
@@ -229,6 +228,8 @@ private theorem freeLoopRegionMap_comp_repeatIterate (k : ℕ) :
   | zero => rfl
   | succ k ih =>
     rw [repeatIterate, ← ContinuousMap.comp_assoc]
+    -- `n + (k + 1)` is `(n + k) + 1` by definition, so the step at `n + k` is matched by
+    -- unification rather than by `rw`.
     exact (congrArg (ContinuousMap.comp · _)
       (freeLoopRegionMap_comp_repeatFirstVertex hr hc (n + k) S)).trans ih
 
@@ -241,6 +242,8 @@ private theorem cyclicDiscreteEnergy_repeatIterate (k : ℕ) (q : freeLoopRegion
   | zero => rfl
   | succ k ih =>
     rw [coe_repeatIterate_succ]
+    -- `n + (k + 1)` is `(n + k) + 1` by definition, so the lemmas at `n + k` apply by
+    -- unification rather than by `rw`.
     exact (congrArg _ (homeomorph_symm_repeatFirstVertex I M _)).trans
       ((cyclicDiscreteEnergy_one_cons_self _).trans ih)
 
@@ -443,6 +446,8 @@ theorem exists_homotopic_iterate_freeLoopRegionInclusion (hpos : 0 < c)
     refine MooreOverMap.homotopic_ofHomotopy_ofCompEq G _ _ fun x ↦ ?_
     simp only [ContinuousMap.Homotopy.cast_apply, ContinuousMap.Homotopy.compContinuousMap_apply,
       hK]
+    -- `G x` and `G' (x.1, i n x.2)` have the same underlying point
+    -- `slide hr' hc' (x.1, repeatIterate hr' hc' n S m (i n x.2))` by definition.
     exact (freeLoopRegionMap_eq_freeLoopRegionMap hr hc hr' hc' (G x) (G' (x.1, i n x.2)) rfl).symm
   · rw [freeLoopRegionInclusion_eq_ofCompEq, MooreOverMap.ofCompEq_comp_ofHomotopy]
     refine .trans ?_ (iterate_repeatFirstVertex_homotopic hr' hc' n S m).symm

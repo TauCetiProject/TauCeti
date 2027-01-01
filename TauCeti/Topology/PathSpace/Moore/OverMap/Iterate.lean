@@ -82,9 +82,13 @@ theorem iterate_ofCompEq {f : ∀ n, C(D n, D (n + 1))} (hf : ∀ n, (θ (n + 1)
     iterate (fun n ↦ ofCompEq (f n) (hf n)) n k = ofCompEq (g k) h := by
   induction k with
   | zero =>
+    -- `n + 0` is `n` by definition, so `ofCompEq_id` applies to the index `n + 0`.
+    rw [iterate_zero]
     simp only [hg₀]
     exact ofCompEq_id.symm
   | succ k ih =>
+    -- `n + (k + 1)` is `(n + k) + 1` by definition, so the statements at `n + k` below match the
+    -- goals by unification rather than by `rw`.
     have hk : (θ (n + k)).comp (g k) = θ n := by
       rw [← h, hg, ← ContinuousMap.comp_assoc]
       exact congrArg (ContinuousMap.comp · (g k)) (hf (n + k)).symm
