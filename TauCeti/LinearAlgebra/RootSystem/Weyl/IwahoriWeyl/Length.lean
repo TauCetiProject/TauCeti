@@ -979,17 +979,7 @@ theorem iwahoriWeylBruhatLE_inclusion_simple_mul_iff {s : b.AffineDynkinNode}
   obtain ⟨y, rfl⟩ := (P.componentAlcoveStabilizerMulEquiv b).surjective g
   simp only [inclusion_mul_componentAlcoveStabilizerMulEquiv, iwahoriWeylLength_mulEquiv,
     iwahoriWeylBruhatLE_mulEquiv_iff, ← and_or_left] at hg ⊢
-  refine and_congr_right fun _ ↦ ?_
-  set cs := b.componentAffineWeylCoxeterSystem
-  have hy : ¬cs.IsLeftDescent y.left s := hg.not_gt
-  constructor
-  · intro h
-    by_cases hx : cs.IsLeftDescent x.left s
-    · exact .inr (by simpa using h.simple_mul_simple_mul_of_isLeftDescent hx)
-    · exact .inl (by simpa using h.bruhatLE_simple_mul hx)
-  · rintro (h | h)
-    · exact h.trans ((cs.bruhatLE_refl _).bruhatLE_simple_mul hy)
-    · simpa using h.simple_mul_of_not_isLeftDescent s hy
+  exact and_congr_right fun _ ↦ CoxeterSystem.bruhatLE_simple_mul_iff hg.not_gt
 
 /-- Left multiplication by an element of length zero preserves the Bruhat order. -/
 theorem iwahoriWeylBruhatLE_mul_left_iff_of_length_eq_zero {t : P.extendedAffineWeylGroup}

@@ -185,15 +185,8 @@ theorem hasChainPosition_awayNatCastBaseChange_map_iff {ι : Type*} [Fintype ι]
         (fun i ↦ (Λ' i).awayNatCastBaseChange (WittVector.map ψ)) ↔
       HasChainPosition (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 K)) w Λ Λ' := by
   have : CharP L p := charP_of_ringHom_of_prime ψ p
-  have hdvd (a : 𝕎 K) := (WittVector.natCast_dvd_map_iff (CharP.cast_eq_zero K p)
-    ψ.injective (x := a)).1
-  refine ⟨fun h ↦ ?_, fun h ↦ h.awayNatCastBaseChange _ _⟩
-  -- Both flags are defined over `K`, and so is their relative position.
-  obtain ⟨w', hw'⟩ := ((isStandardChain_awayNatCastBaseChange_iff _ hdvd _).1
-    h.isStandardChain_left).exists_hasChainPosition
-      ((isStandardChain_awayNatCastBaseChange_iff _ hdvd _).1 h.isStandardChain_right)
-      (WittVector.irreducible p)
-  rwa [h.unique (hw'.awayNatCastBaseChange (WittVector.map ψ) _) (WittVector.irreducible p)]
+  exact hasChainPosition_awayNatCastBaseChange_iff _ (WittVector.irreducible p)
+    (WittVector.irreducible p) _
 
 /-- A map `φ : S ⟶ T` of perfect `k`-algebras sends the flag `g L`, for the standard chain `L`, to
 the flag `φ(g) L` over `T`. -/

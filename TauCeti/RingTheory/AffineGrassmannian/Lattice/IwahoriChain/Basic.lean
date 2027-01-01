@@ -11,6 +11,7 @@ import TauCeti.Algebra.Module.ProjectiveLattice.Descent
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.DoubleCoset.LengthAdditive
 import TauCeti.LinearAlgebra.Matrix.Triangular
+import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 
 /-!
 # Iwahori chains of lattices and their relative position
@@ -71,6 +72,8 @@ the entries of `chainPosition w i j` and of their successors determine `w`.
   position over a discrete valuation ring.
 * `TauCeti.ProjectiveLattice.IsStandardChain.hasChainPosition_iff_forall_hasRelativePosition`: the
   relative position of two chains in terms of the relative positions of their members.
+* `TauCeti.ProjectiveLattice.hasChainPosition_awayNatCastBaseChange_iff`: the relative position of
+  two chains can be tested after a base change of discrete valuation rings with uniformizer `m`.
 
 ## References
 
@@ -701,6 +704,32 @@ theorem IsStandardChain.hasChainPosition_iff_forall_hasRelativePosition
   obtain rfl : w = w' := eq_of_forall_chainPosition_eq_comp fun i j ↦
     (h i j).exists_perm (hw'.hasRelativePosition i j) hϖ
   exact hw'
+
+/-- **Relative positions of chains descend.** Let `f : B → B'` be a map of discrete valuation rings
+such that the integer `m` is a uniformizer of both. Two chains of lattices over `B` are in relative
+position `w` if and only if their base changes to `B'` are. -/
+theorem hasChainPosition_awayNatCastBaseChange_iff {B B' : Type*} [CommRing B] [IsDomain B]
+    [IsDiscreteValuationRing B] [CommRing B'] [IsDomain B'] [IsDiscreteValuationRing B'] {m : ℕ}
+    [FaithfulSMul B (Localization.Away (m : B))] [FaithfulSMul B' (Localization.Away (m : B'))]
+    {hB : IsUnit (algebraMap B (Localization.Away (m : B)) m)}
+    {Λ Λ' : ι → ProjectiveLattice B (Localization.Away (m : B)) (ι → Localization.Away (m : B))}
+    (f : B →+* B') (hm : Irreducible (m : B)) (hm' : Irreducible (m : B'))
+    (hB' : IsUnit (algebraMap B' (Localization.Away (m : B')) m)) :
+    HasChainPosition hB' w (fun i ↦ (Λ i).awayNatCastBaseChange f)
+        (fun i ↦ (Λ' i).awayNatCastBaseChange f) ↔ HasChainPosition hB w Λ Λ' := by
+  have : IsFractionRing B (Localization.Away (m : B)) :=
+    hm.isLocalizationAway_iff_isFractionRing.1 inferInstance
+  have : IsFractionRing B' (Localization.Away (m : B')) :=
+    hm'.isLocalizationAway_iff_isFractionRing.1 inferInstance
+  have hf (a : B) (ha : (m : B') ∣ f a) : (m : B) ∣ a := by
+    rw [← Ideal.mem_span_singleton, ← hm.maximalIdeal_eq, mem_maximalIdeal, mem_nonunits_iff]
+    exact fun h ↦ hm'.not_isUnit (isUnit_of_dvd_unit ha (h.map f))
+  refine ⟨fun h ↦ ?_, fun h ↦ h.awayNatCastBaseChange f hB'⟩
+  -- Both chains are translates of the standard chain over `B`, so they have a relative position.
+  obtain ⟨w', hw'⟩ := ((isStandardChain_awayNatCastBaseChange_iff f hf hB').1
+    h.isStandardChain_left).exists_hasChainPosition
+      ((isStandardChain_awayNatCastBaseChange_iff f hf hB').1 h.isStandardChain_right) hm
+  rwa [h.unique (hw'.awayNatCastBaseChange f hB') hm']
 
 end DiscreteValuationRing
 
