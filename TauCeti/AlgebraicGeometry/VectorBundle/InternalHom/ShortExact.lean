@@ -40,9 +40,6 @@ In the other variable, `𝓗om(E, -)` is exact and preserves injectives for a fi
   sheaves of modules when `E` is finite locally free;
 * `CategoryTheory.ShortComplex.ShortExact.epi_pullbackDualMap`: for a short exact sequence
   `0 → K → g^* M → Q → 0` with `M` and `Q` finite locally free, `g^* M^∨ ⟶ K^∨` is an epimorphism.
-* `AlgebraicGeometry.Scheme.Modules.Hom.exists_pullbackDualMap_comp_eq_of_exists_comp_eq`: if
-  `K₁ ≤ K₂` are the kernels of two quotients of `g^* M`, then `g^* M^∨ ⟶ K₁^∨` factors through
-  `g^* M^∨ ⟶ K₂^∨`.
 -/
 
 public section
@@ -127,21 +124,5 @@ theorem _root_.CategoryTheory.ShortComplex.ShortExact.epi_pullbackDualMap {Y : S
   have := FiniteLocallyFreeSheaf.isIso_pullbackInternalDualComparison g ⟨M, hM⟩
   rw [Hom.pullbackDualMap_def]
   infer_instance
-
-/-- **Duals of nested kernels are nested in the opposite order.** Let `i₁ : K₁ ⟶ g^* M` and
-`p₁ : g^* M ⟶ Q₁` compose to zero, and let `i₂ : K₂ ⟶ g^* M` be a kernel of `p₂ : g^* M ⟶ Q₂`. If
-`p₂` factors through `p₁`, then `i₁` factors through `i₂`, so restriction of functionals
-`g^* M^∨ ⟶ K₁^∨` factors through `g^* M^∨ ⟶ K₂^∨`. -/
-theorem Hom.exists_pullbackDualMap_comp_eq_of_exists_comp_eq {Y : Scheme.{u}} {g : X ⟶ Y}
-    {M : Y.Modules} {K₁ K₂ Q₁ Q₂ : X.Modules} {i₁ : K₁ ⟶ (pullback g).obj M}
-    {p₁ : (pullback g).obj M ⟶ Q₁} (w₁ : i₁ ≫ p₁ = 0) {i₂ : K₂ ⟶ (pullback g).obj M}
-    {p₂ : (pullback g).obj M ⟶ Q₂} {w₂ : i₂ ≫ p₂ = 0} (hS₂ : (ShortComplex.mk i₂ p₂ w₂).Exact)
-    [Mono i₂] (h : ∃ r, p₁ ≫ r = p₂) :
-    ∃ r, i₂.pullbackDualMap ≫ r = i₁.pullbackDualMap := by
-  obtain ⟨r, hr⟩ := h
-  -- `i₁` vanishes after `p₂`, so it factors through the kernel `i₂` of `p₂`
-  have hi : i₁ ≫ p₂ = 0 := by rw [← hr, reassoc_of% w₁, zero_comp]
-  exact ⟨(pre (hS₂.lift i₁ hi)).app (𝟙_ X.Modules), by
-    rw [← Hom.pullbackDualMap_comp, hS₂.lift_f]⟩
 
 end AlgebraicGeometry.Scheme.Modules

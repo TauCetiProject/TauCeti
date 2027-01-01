@@ -24,6 +24,9 @@ along `i`. There is no condition on `M` or `K`.
 * `AlgebraicGeometry.Scheme.Modules.Hom.pullbackDualMap_comp` and
   `AlgebraicGeometry.Scheme.Modules.Hom.pullbackDualMap_comp_pullback_map`: it is natural in `K` and
   in `M`.
+* `AlgebraicGeometry.Scheme.Modules.Hom.exists_pullbackDualMap_comp_eq_of_exists_comp_eq`: if
+  `K₁ ≤ K₂` are the kernels of two quotients of `g^* M`, then `g^* M^∨ ⟶ K₁^∨` factors through
+  `g^* M^∨ ⟶ K₂^∨`.
 * `AlgebraicGeometry.Scheme.Modules.Hom.pullback_map_pullbackDualMap`: it commutes with pullback.
 * `AlgebraicGeometry.Scheme.Modules.Hom.comp_map_doubleDualMap_comp_pullbackDualMap`: for a second
   map `j : L ⟶ g^* M^∨`, the composites `K ⟶ g^* M ⟶ g^* M^∨∨ ⟶ L^∨` and `L ⟶ g^* M^∨ ⟶ K^∨` are
@@ -72,6 +75,21 @@ to `K'`. -/
 theorem pullbackDualMap_comp {K' : T.Modules} (u : K' ⟶ K) (i : K ⟶ (pullback g).obj M) :
     pullbackDualMap (u ≫ i) = pullbackDualMap i ≫ (pre u).app (𝟙_ T.Modules) := by
   rw [pullbackDualMap, pullbackDualMap, pre_map, NatTrans.comp_app, Category.assoc]
+
+/-- **Duals of nested kernels are nested in the opposite order.** Let `i₁ : K₁ ⟶ g^* M` and
+`p₁ : g^* M ⟶ Q₁` compose to zero, and let `i₂ : K₂ ⟶ g^* M` be a kernel of `p₂ : g^* M ⟶ Q₂`. If
+`p₂` factors through `p₁`, then `i₁` factors through `i₂`, so restriction of functionals
+`g^* M^∨ ⟶ K₁^∨` factors through `g^* M^∨ ⟶ K₂^∨`. -/
+theorem exists_pullbackDualMap_comp_eq_of_exists_comp_eq {K₁ K₂ Q₁ Q₂ : T.Modules}
+    {i₁ : K₁ ⟶ (pullback g).obj M} {p₁ : (pullback g).obj M ⟶ Q₁} (w₁ : i₁ ≫ p₁ = 0)
+    {i₂ : K₂ ⟶ (pullback g).obj M} {p₂ : (pullback g).obj M ⟶ Q₂} {w₂ : i₂ ≫ p₂ = 0}
+    (hS₂ : (ShortComplex.mk i₂ p₂ w₂).Exact) [Mono i₂] (h : ∃ r, p₁ ≫ r = p₂) :
+    ∃ r, pullbackDualMap i₂ ≫ r = pullbackDualMap i₁ := by
+  obtain ⟨r, hr⟩ := h
+  -- `i₁` vanishes after `p₂`, so it factors through the kernel `i₂` of `p₂`
+  have hi : i₁ ≫ p₂ = 0 := by rw [← hr, reassoc_of% w₁, Limits.zero_comp]
+  exact ⟨(pre (hS₂.lift i₁ hi)).app (𝟙_ T.Modules), by
+    rw [← pullbackDualMap_comp, hS₂.lift_f]⟩
 
 /-- For `φ : M ⟶ N`, restriction of functionals along `K ⟶ g^* M ⟶ g^* N` is the pullback of the
 dual `N^∨ ⟶ M^∨` of `φ` followed by restriction along `K ⟶ g^* M`. -/

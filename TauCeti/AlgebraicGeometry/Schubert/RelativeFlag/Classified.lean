@@ -123,13 +123,6 @@ end Hom
 
 namespace Modules
 
-/-- The `i`th step of a morphism `F` to the flag bundle over `g` is a morphism to the relative
-Grassmannian over `g`. -/
-theorem comp_flagBundleπ_toBase {g : T ⟶ X} {F : T ⟶ E.flagBundle q}
-    (hF : F ≫ E.flagBundleToBase q = g) (i : Fin n) :
-    (F ≫ E.flagBundleπ q i) ≫ E.grassmannianToBase (q i) = g := by
-  rw [Category.assoc, flagBundleπ_toBase, hF]
-
 section Section
 
 variable {Q : Fin n → FiniteLocallyFreeSheaf X} (p : ∀ i, E ⟶ (Q i).obj) [∀ i, Epi (p i)]

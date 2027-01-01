@@ -37,7 +37,8 @@ isomorphism `TauCeti.AlgebraicGeometry.flagSchemeDualIso`, which uses the same i
 In the namespace `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf`:
 
 * `flagBundleDualIso E h`: the isomorphism `E.flagBundle q ≅ E^∨.flagBundle q'`.
-* `flagBundleDualIsoHomFlagQuotientIso E h i`: the tautological quotients under the isomorphism.
+* `flagBundleDualIsoHomFlagQuotientIso E h i`, `flagBundleDualIsoInvFlagQuotientIso E h i`: the
+  tautological quotients under the isomorphism and its inverse.
 
 ## Main results
 
@@ -47,13 +48,18 @@ In the namespace `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf`:
 In the namespace `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf`:
 
 * `flagBundleDualIso_hom_flagBundleπ`, `flagBundleDualIso_inv_flagBundleπ`: on the `i`th step of
-  the dual flag, the isomorphism is the duality of Grassmannians applied to step `i.rev`.
+  the dual flag, the isomorphism is the duality of Grassmannians applied to step `i.rev`, and on
+  the `i`th step of the flag, its inverse is the inverse duality applied to step `i.rev`.
 * `flagBundleDualIso_inv_eq_hom_comp_flagBundleComap`: the inverse is the isomorphism for `E^∨`
   followed by the morphism induced by `E ≅ E^∨∨`.
-* `comp_flagBundleDualIso_hom_eq_flagBundleClassifyingHom`: a morphism to the flag bundle followed
-  by the isomorphism classifies the duals of the kernels of its quotients, in reverse order.
+* `comp_flagBundleDualIso_hom_eq_flagBundleClassifyingHom`,
+  `comp_flagBundleDualIso_inv_eq_flagBundleClassifyingHom`: a morphism to the flag bundle followed
+  by the isomorphism (or its inverse) classifies the duals of the kernels of its quotients, in
+  reverse order.
 * `flagBundleDualIsoHomFlagQuotientIso`: the pullback along the isomorphism of the `i`th
-  tautological quotient of `E^∨` is the dual of the tautological kernel of step `i.rev` of `E`.
+  tautological quotient of `E^∨` is the dual of the tautological kernel of step `i.rev` of `E`;
+  `flagBundleDualIsoInvFlagQuotientIso` is the same statement for the inverse, with `E` and `E^∨`
+  exchanged.
 * `flagBundleClassifyingHom_comp_flagBundleDualIso_hom`,
   `flagBundleClassifyingHom_comp_flagBundleDualIso_inv`: duality on points, for nested families of
   short exact sequences.
@@ -212,13 +218,20 @@ theorem flagBundleDualIso_hom_flagBundleπ (i : Fin n) :
       E.obj.flagBundleπ q i.rev ≫ (E.grassmannianDualIso (h i)).hom :=
   E.flagBundleDualHom_flagBundleπ h i
 
-/-- The inverse of the duality of flag bundles recovers step `i.rev` of the flag from the `i`th step
-of the dual flag, by the inverse duality of Grassmannians. -/
+/-- The inverse of the duality of flag bundles recovers step `i` of the flag from step `i.rev` of
+the dual flag, by the inverse duality of Grassmannians `G(q i, E) ≅ G(q' i.rev, E^∨)`. -/
 @[reassoc (attr := simp)]
 theorem flagBundleDualIso_inv_flagBundleπ (i : Fin n) :
-    (E.flagBundleDualIso h).inv ≫ E.obj.flagBundleπ q i.rev =
-      E.dual.obj.flagBundleπ q' i ≫ (E.grassmannianDualIso (h i)).inv :=
-  E.flagBundleDualInv_flagBundleπ h i
+    (E.flagBundleDualIso h).inv ≫ E.obj.flagBundleπ q i =
+      E.dual.obj.flagBundleπ q' i.rev ≫
+        (E.grassmannianDualIso fun x ↦ by simpa only [Fin.rev_rev] using h i.rev x).inv := by
+  -- the two sides differ only by `i.rev.rev = i`
+  have key (j : Fin n) (hj : j.rev = i) (h₁ : ∀ x, E.rank x = q i + q' j) :
+      (E.flagBundleDualIso h).inv ≫ E.obj.flagBundleπ q i =
+        E.dual.obj.flagBundleπ q' j ≫ (E.grassmannianDualIso h₁).inv := by
+    subst hj
+    exact E.flagBundleDualInv_flagBundleπ h j
+  exact key _ (Fin.rev_rev i) _
 
 /-- The inverse of the duality for `E` is the duality for `E^∨`, with the roles of `q` and `q'`
 exchanged, followed by the morphism `E^∨∨.flagBundle q ⟶ E.flagBundle q` induced by `E ≅ E^∨∨`. -/
@@ -247,6 +260,28 @@ theorem comp_flagBundleDualIso_hom_eq_flagBundleClassifyingHom {g : T ⟶ X}
     rw [Category.assoc, flagBundleDualIso_hom_toBase, hF])).mpr fun i ↦ ?_
   rw [Category.assoc, flagBundleDualIso_hom_flagBundleπ, ← Category.assoc,
     E.comp_grassmannianDualIso_hom_eq_grassmannianClassifyingHom (h i) _
+      (comp_flagBundleπ_toBase hF i.rev)]
+
+/-- Let `F : T ⟶ E^∨.flagBundle q'` be a morphism over `g : T ⟶ X`. Then `F` followed by the
+inverse of the duality classifies the family whose `i`th member is `g^* E ≅ g^* E^∨∨ ⟶ L^∨`, for
+the kernel `L` of the quotient of `g^* E^∨` classified by step `i.rev` of `F`; this map evaluates
+the functionals in `L`. -/
+theorem comp_flagBundleDualIso_inv_eq_flagBundleClassifyingHom {g : T ⟶ X}
+    (F : T ⟶ E.dual.obj.flagBundle q') (hF : F ≫ E.dual.obj.flagBundleToBase q' = g) :
+    F ≫ (E.flagBundleDualIso h).inv =
+      flagBundleClassifyingHom (g := g)
+        (Q := fun i ↦ (E.dual.grassmannianClassifiedSubbundle g _
+          (comp_flagBundleπ_toBase hF i.rev)).dual)
+        (fun i ↦ (Scheme.Modules.pullback g).map (doubleDualMap E.obj) ≫
+          (g.grassmannianClassifiedKernelι _ (comp_flagBundleπ_toBase hF i.rev)).pullbackDualMap)
+        (fun i x ↦ E.dual.rank_dual_grassmannianClassifiedSubbundle _ _ _
+          (rank_dual_eq_rev_add h i (g x)))
+        fun _ _ hij ↦ (g.exists_pullbackDualMap_grassmannianClassifiedKernelι_comp_eq F hF
+          (Fin.rev_le_rev.mpr hij)).imp fun r hr ↦ by rw [Category.assoc, hr] := by
+  refine (eq_flagBundleClassifyingHom_iff _ _ _ _ (by
+    rw [Category.assoc, flagBundleDualIso_inv_toBase, hF])).mpr fun i ↦ ?_
+  rw [Category.assoc, flagBundleDualIso_inv_flagBundleπ, ← Category.assoc,
+    E.comp_grassmannianDualIso_inv_eq_grassmannianClassifyingHom _ _
       (comp_flagBundleπ_toBase hF i.rev)]
 
 /-- The `i`th step of the dual flag classifies the restriction of functionals from the pullback of
@@ -294,6 +329,59 @@ theorem pullback_map_flagQuotientπ_flagBundleDualIsoHomFlagQuotientIso_hom (i :
     ← Scheme.Hom.grassmannianClassifiedQuotientπ_grassmannianClassifiedQuotientPullbackIso_hom_assoc
       (hg := E.flagBundleDualIso_hom_toBase h)
       (hf' := comp_flagBundleπ_toBase (E.flagBundleDualIso_hom_toBase h) i) (hff := rfl),
+    Iso.hom_inv_id_assoc,
+    Scheme.Modules.Hom.grassmannianClassifiedQuotientπ_grassmannianClassifiedQuotientIsoOfEq_hom]
+
+/-- Step `i` of the flag recovered by the inverse of the duality classifies `E ≅ E^∨∨` followed by
+restriction of functionals to the dual of the universal kernel of step `i.rev` of `E^∨`. -/
+private theorem flagBundleDualIso_inv_flagBundleπ_eq_grassmannianClassifyingHom (i : Fin n) :
+    (E.flagBundleDualIso h).inv ≫ E.obj.flagBundleπ q i =
+      ((Scheme.Modules.pullback (E.dual.obj.flagBundleToBase q')).map (doubleDualMap E.obj) ≫
+        ((E.dual.obj.flagBundleToBase q').grassmannianClassifiedKernelι
+          (E.dual.obj.flagBundleπ q' i.rev)
+          (E.dual.obj.flagBundleπ_toBase q' i.rev)).pullbackDualMap).grassmannianClassifyingHom
+        (Q := (E.dual.grassmannianClassifiedSubbundle _ _
+          (E.dual.obj.flagBundleπ_toBase q' i.rev)).dual)
+        fun _ ↦ E.dual.rank_dual_grassmannianClassifiedSubbundle _ _ _
+          (rank_dual_eq_rev_add h i _) := by
+  rw [flagBundleDualIso_inv_flagBundleπ,
+    E.comp_grassmannianDualIso_inv_eq_grassmannianClassifyingHom]
+
+/-- The pullback along the inverse of the duality of the `i`th tautological quotient of `E` is the
+dual of the kernel of the tautological quotient of `E^∨` of step `i.rev`, compatibly with the maps
+from the pullback of `E`
+(`pullback_map_flagQuotientπ_flagBundleDualIsoInvFlagQuotientIso_hom`). -/
+def flagBundleDualIsoInvFlagQuotientIso (i : Fin n) :
+    (Scheme.Modules.pullback (E.flagBundleDualIso h).inv).obj (E.obj.flagQuotient q i).obj ≅
+      (E.dual.grassmannianClassifiedSubbundle (E.dual.obj.flagBundleToBase q')
+        (E.dual.obj.flagBundleπ q' i.rev) (E.dual.obj.flagBundleπ_toBase q' i.rev)).dual.obj :=
+  (Scheme.Hom.grassmannianClassifiedQuotientPullbackIso (h := (E.flagBundleDualIso h).inv)
+    (hg := E.flagBundleDualIso_inv_toBase h) (f := E.obj.flagBundleπ q i)
+    (hf := E.obj.flagBundleπ_toBase q i)
+    (hf' := comp_flagBundleπ_toBase (E.flagBundleDualIso_inv_toBase h) i) (hff := rfl)).symm ≪≫
+    Scheme.Modules.Hom.grassmannianClassifiedQuotientIsoOfEq _ _ _ _
+      (E.flagBundleDualIso_inv_flagBundleπ_eq_grassmannianClassifyingHom h i)
+
+-- `simp↓`, because `dual_obj` would first rewrite `E.dual.obj` inside the left side.
+/-- Under the isomorphism of the pulled-back `i`th tautological quotient of `E` with the dual of
+the `i.rev`th tautological kernel of `E^∨`, the pullback of the tautological projection is
+`E ≅ E^∨∨` followed by restriction of functionals on `E^∨`. -/
+@[reassoc (attr := simp↓)]
+theorem pullback_map_flagQuotientπ_flagBundleDualIsoInvFlagQuotientIso_hom (i : Fin n) :
+    (Scheme.Modules.pullbackCongr (E.flagBundleDualIso_inv_toBase h).symm).hom.app E.obj ≫
+      (Scheme.Modules.pullbackComp (E.flagBundleDualIso h).inv
+        (E.obj.flagBundleToBase q)).inv.app E.obj ≫
+        (Scheme.Modules.pullback (E.flagBundleDualIso h).inv).map
+          (E.obj.flagQuotientπ q i) ≫
+          (E.flagBundleDualIsoInvFlagQuotientIso h i).hom =
+      (Scheme.Modules.pullback (E.dual.obj.flagBundleToBase q')).map (doubleDualMap E.obj) ≫
+        ((E.dual.obj.flagBundleToBase q').grassmannianClassifiedKernelι
+          (E.dual.obj.flagBundleπ q' i.rev)
+          (E.dual.obj.flagBundleπ_toBase q' i.rev)).pullbackDualMap := by
+  rw [flagBundleDualIsoInvFlagQuotientIso, Iso.trans_hom, Iso.symm_hom,
+    ← Scheme.Hom.grassmannianClassifiedQuotientπ_grassmannianClassifiedQuotientPullbackIso_hom_assoc
+      (hg := E.flagBundleDualIso_inv_toBase h)
+      (hf' := comp_flagBundleπ_toBase (E.flagBundleDualIso_inv_toBase h) i) (hff := rfl),
     Iso.hom_inv_id_assoc,
     Scheme.Modules.Hom.grassmannianClassifiedQuotientπ_grassmannianClassifiedQuotientIsoOfEq_hom]
 
@@ -360,21 +448,8 @@ theorem flagBundleClassifyingHom_comp_flagBundleDualIso_inv
   refine (eq_flagBundleClassifyingHom_iff _ _ _ _ (by
     rw [Category.assoc, flagBundleDualIso_inv_toBase, flagBundleClassifyingHom_toBase])).mpr
     fun i ↦ ?_
-  -- every step is of the form `j.rev`
-  obtain ⟨j, rfl⟩ := Fin.revPerm.surjective i
-  rw [Fin.revPerm_apply, Category.assoc, flagBundleDualIso_inv_flagBundleπ,
-    flagBundleClassifyingHom_flagBundleπ_assoc,
-    E.grassmannianClassifyingHom_comp_grassmannianDualIso_inv (h j) (hS j) (hq' j)]
-  -- the two sides differ only by `j.rev.rev = j`
-  have key (k : Fin n) (hk : k = j) (h₁ : ∀ x, (L k).dual.rank x = q j.rev)
-      (h₂ : ∀ x, (L j).dual.rank x = q j.rev) :
-      ((Scheme.Modules.pullback g).map (doubleDualMap E.obj) ≫
-          (ι k).pullbackDualMap).grassmannianClassifyingHom h₁ =
-        ((Scheme.Modules.pullback g).map (doubleDualMap E.obj) ≫
-          (ι j).pullbackDualMap).grassmannianClassifyingHom h₂ := by
-    subst hk
-    rfl
-  exact (key _ (Fin.rev_rev j) _ _).symm
+  rw [Category.assoc, flagBundleDualIso_inv_flagBundleπ, flagBundleClassifyingHom_flagBundleπ_assoc,
+    E.grassmannianClassifyingHom_comp_grassmannianDualIso_inv _ (hS i.rev) (hq' i.rev)]
 
 /-- **Duality and forgetting steps.** Under the duality of flag bundles, keeping the steps `e` of a
 flag in `E` corresponds to keeping the steps `Fin.rev ∘ e ∘ Fin.rev` of its dual flag in `E^∨`. -/
