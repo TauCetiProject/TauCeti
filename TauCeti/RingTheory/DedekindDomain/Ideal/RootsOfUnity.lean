@@ -29,6 +29,8 @@ such as `u ^ ((N P - 1) / n)`, lifts uniquely to an `n`-th root of unity of `�
 
 * `Ideal.absNorm_modEq_one`: `N 𝔞 ≡ 1 (mod n)` for every ideal `𝔞` whose norm is prime to `n`.
 * `Ideal.dvd_absNorm_sub_one`: the same as a divisibility, `n ∣ N P - 1`.
+* `Ideal.absNorm_mod_four_ne_three`: the norm of an ideal is not `3` modulo `4` if `R` has a
+  primitive fourth root of unity.
 * `Ideal.eq_of_pow_eq_one_of_mk_eq`: two `n`-th roots of unity of `R` congruent modulo a proper
   ideal `P` with `N P` prime to `n` are equal.
 * `Ideal.exponent_units_quotient`: for a nonzero prime ideal `P`, the exponent of `(R ⧸ P)ˣ` is
@@ -99,6 +101,16 @@ The ideal `P` need not be prime. -/
 theorem dvd_absNorm_sub_one {n : ℕ} [HasEnoughRootsOfUnity R n] {P : Ideal R}
     (hP : (absNorm P).Coprime n) : n ∣ absNorm P - 1 :=
   (absNorm_modEq_one hP).symm.dvd'
+
+/-- If `R` has enough fourth roots of unity, as `ℤ[i]` does, then the absolute norm of an ideal of
+`R` is not `3` modulo `4`. -/
+theorem absNorm_mod_four_ne_three [HasEnoughRootsOfUnity R 4] (I : Ideal R) :
+    absNorm I % 4 ≠ 3 := fun h ↦ by
+  -- an ideal of odd norm has norm `1` modulo `4`
+  have h1 := absNorm_modEq_one (n := 4) (𝔞 := I) (by
+    rw [Nat.Coprime, Nat.gcd_comm, Nat.gcd_rec, h]
+    rfl)
+  simp [Nat.ModEq, h] at h1
 
 /-- Two `n`-th roots of unity of `R` that are congruent modulo a proper ideal `P` with `N P` prime
 to `n` are equal. -/
