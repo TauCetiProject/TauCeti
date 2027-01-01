@@ -8,13 +8,24 @@ module
 public import Mathlib.CategoryTheory.Preadditive.Schur
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.FrobeniusSchur.Basic
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Tensor.Pow
+import TauCeti.CategoryTheory.Monoidal.Pivotal.SelfDuality
+import TauCeti.CategoryTheory.Preadditive.Schur
 
 /-!
 # Second Frobenius–Schur indicators of simple objects
 
 For an object `V` with a right dual in a `k`-linear monoidal category, Frobenius reciprocity
 identifies the invariant space `𝟙_ C ⟶ tensorPow V 2` with `Vᘁ ⟶ V`
-(`TauCeti.homTensorPowTwoLinearEquiv`).
+(`TauCeti.homTensorPowTwoLinearEquiv`). Under this identification the operator `E_V^{(2)}` is
+pivotal transposition `g ↦ φ_V⁻¹ ∘ gᘁ`
+(`TauCeti.frobeniusSchurEnd_homTensorPowTwoLinearEquiv_symm`). So if the endomorphisms of `V`
+are the scalars and transposition multiplies an isomorphism `V ≅ Vᘁ` by `c`, then `ν₂(V) = c`
+(`CategoryTheory.Iso.frobeniusSchurIndicator_two_eq_of_pivotalTranspose`), over any commutative
+ring `k` and without kernels. Such a scalar always exists and has square `1`, because
+transposition is an involution. So a self-dual `V` with scalar endomorphisms has `ν₂(V)² = 1`
+(`CategoryTheory.Iso.frobeniusSchurIndicator_two_sq_eq_one_of_bijective`), and `ν₂(V) = 1` or
+`ν₂(V) = -1` when `k` has no zero divisors
+(`CategoryTheory.Iso.frobeniusSchurIndicator_two_eq_one_or_eq_neg_one_of_bijective`).
 
 In a `k`-linear pivotal category with kernels, Schur's lemma controls this hom space whenever `V`
 and `Vᘁ` are simple (which holds automatically for `Vᘁ` when `C` is abelian, by the instance
@@ -35,6 +46,15 @@ valid in arbitrary characteristic.
 
 ## Main declarations
 
+* `TauCeti.frobeniusSchurEnd_homTensorPowTwoLinearEquiv_symm`: `E_V^{(2)}` is pivotal
+  transposition on `Vᘁ ⟶ V`;
+* `CategoryTheory.Iso.frobeniusSchurIndicator_two_eq_of_pivotalTranspose`: `ν₂(V)` is the scalar
+  by which pivotal transposition multiplies an isomorphism `V ≅ Vᘁ`, when `V` has scalar
+  endomorphisms;
+* `CategoryTheory.Iso.frobeniusSchurIndicator_two_sq_eq_one_of_bijective` and
+  `CategoryTheory.Iso.frobeniusSchurIndicator_two_eq_one_or_eq_neg_one_of_bijective`:
+  `ν₂(V)² = 1` when `V ≅ Vᘁ` and `V` has scalar endomorphisms, and `ν₂(V) = ±1` if `k` has no
+  zero divisors;
 * `TauCeti.frobeniusSchurIndicator_two_eq_zero_of_isEmpty_iso` and
   `TauCeti.frobeniusSchurIndicator_two_eq_one_or_eq_neg_one_of_nonempty_iso`: the non-self-dual
   and self-dual cases for `ν₂(V)`;
@@ -59,6 +79,83 @@ universe w v u
 namespace TauCeti
 
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [Preadditive C] [MonoidalPreadditive C]
+
+section Transpose
+
+variable [RigidCategory C] [PivotalCategory C]
+
+/-- Under Frobenius reciprocity `(𝟙_ C ⟶ tensorPow V 2) ≃ (Vᘁ ⟶ V)`, the operator `E_V^{(2)}` is
+the pivotal transposition `g ↦ φ_V⁻¹ ∘ gᘁ`: it sends the cup of `g` to the cup of its
+transpose. -/
+theorem frobeniusSchurEnd_homTensorPowTwoLinearEquiv_symm (k : Type w) [Semiring k] [Linear k C]
+    [MonoidalLinear k C] (V : C) (g : Vᘁ ⟶ V) :
+    frobeniusSchurEnd k V 1 ((homTensorPowTwoLinearEquiv k V Vᘁ).symm g) =
+      (homTensorPowTwoLinearEquiv k V Vᘁ).symm (gᘁ ≫ (pivotalIsoApp V).inv) := by
+  rw [homTensorPowTwoLinearEquiv_symm_apply, homTensorPowTwoLinearEquiv_symm_apply,
+    coe_frobeniusSchurEnd, frobeniusSchurRotate_def, MonoidalCategory.whiskerLeft_comp,
+    ← Category.assoc, pivotalRotate_comp_whiskerLeft, g.pivotalRotate_coevaluation_comp_whiskerLeft,
+    tensorPowSuccIso_succ_hom, tensorPowSuccIso_zero_hom]
+  simp only [Category.assoc, MonoidalCategory.whiskerLeft_comp]
+  congr 2
+  monoidal
+
+/-- If an isomorphism `r : V ≅ Vᘁ` is multiplied by the scalar `c` under pivotal transposition
+`f ↦ fᘁ ∘ φ_V`, and the endomorphisms of `V` are the scalars `k`, then `ν₂(V) = c`. Through
+Frobenius reciprocity the indicator is the trace of the transposition on the line `Vᘁ ⟶ V`,
+which multiplies `r⁻¹` by `c`, since `c² = 1`. -/
+theorem _root_.CategoryTheory.Iso.frobeniusSchurIndicator_two_eq_of_pivotalTranspose
+    {k : Type w} [CommRing k] [Linear k C] [MonoidalLinear k C] {V : C} (r : V ≅ Vᘁ) {c : k}
+    (h : (pivotalIsoApp V).hom ≫ r.homᘁ = c • r.hom)
+    (hV : Function.Bijective (algebraMap k (End V))) :
+    frobeniusSchurIndicator k V 2 = c := by
+  cases subsingleton_or_nontrivial k
+  · exact Subsingleton.elim _ _
+  let L := homTensorPowTwoLinearEquiv k V Vᘁ
+  -- The transposition sends `r⁻¹` to `c • r⁻¹`.
+  have hr : r.invᘁ ≫ (pivotalIsoApp V).inv = c • r.inv := by
+    simpa only [pivotalIso_inv_app] using
+      (PivotalCategory.pivotalIso (C := C)).rightAdjointMate_inv_comp_inv_app_eq_smul
+        (by rw [pivotalIso_hom_app]; exact h)
+  -- The module `Vᘁ ⟶ V` is free on `r⁻¹`, because `a ↦ a • 𝟙 V` is bijective.
+  let e : k ≃ₗ[k] (Vᘁ ⟶ V) :=
+    LinearEquiv.ofBijective (LinearMap.toSpanSingleton k (Vᘁ ⟶ V) r.inv) <| by
+      simpa only [← LinearMap.toSpanSingleton_apply, Iso.symm_hom] using
+        r.symm.bijective_smul_hom hV
+  have he (a : k) : e a = a • r.inv := LinearMap.toSpanSingleton_apply ..
+  have hT : (L.trans e.symm).conj (frobeniusSchurEnd k V 1) = c • LinearMap.id := by
+    ext
+    simp only [LinearEquiv.conj_apply_apply, LinearEquiv.trans_symm, LinearEquiv.symm_symm,
+      LinearEquiv.trans_apply]
+    rw [he, one_smul, frobeniusSchurEnd_homTensorPowTwoLinearEquiv_symm,
+      LinearEquiv.apply_symm_apply, hr, ← he, LinearEquiv.symm_apply_apply]
+    simp
+  rw [frobeniusSchurIndicator_two, ← LinearMap.trace_conj' _ (L.trans e.symm), hT, map_smul,
+    LinearMap.trace_id, Module.finrank_self]
+  simp
+
+/-- If `V ≅ Vᘁ` and the endomorphisms of `V` are the scalars `k`, then `ν₂(V)² = 1`: the
+indicator is the scalar by which pivotal transposition, an involution, multiplies the
+isomorphism. -/
+theorem _root_.CategoryTheory.Iso.frobeniusSchurIndicator_two_sq_eq_one_of_bijective
+    {k : Type w} [CommRing k] [Linear k C] [MonoidalLinear k C] {V : C} (e : V ≅ Vᘁ)
+    (hV : Function.Bijective (algebraMap k (End V))) :
+    frobeniusSchurIndicator k V 2 ^ 2 = 1 := by
+  obtain ⟨c, hc⟩ := e.exists_smul_hom_eq_of_surjective hV.2 ((pivotalIsoApp V).hom ≫ e.homᘁ)
+  have hcc : (c * c) • e.hom = e.hom :=
+    (PivotalCategory.pivotalIso (C := C)).mul_self_smul_eq_of_pivotalTranspose
+      (by rw [pivotalIso_hom_app]; exact hc.symm)
+  rw [e.frobeniusSchurIndicator_two_eq_of_pivotalTranspose hc.symm hV, sq]
+  exact hV.1 <| End.ext <| by simpa [mul_smul] using congrArg (· ≫ e.inv) hcc
+
+/-- If `k` has no zero divisors, `V ≅ Vᘁ` and the endomorphisms of `V` are the scalars `k`, then
+`ν₂(V) = 1` or `ν₂(V) = -1`. -/
+theorem _root_.CategoryTheory.Iso.frobeniusSchurIndicator_two_eq_one_or_eq_neg_one_of_bijective
+    {k : Type w} [CommRing k] [NoZeroDivisors k] [Linear k C] [MonoidalLinear k C] {V : C}
+    (e : V ≅ Vᘁ) (hV : Function.Bijective (algebraMap k (End V))) :
+    frobeniusSchurIndicator k V 2 = 1 ∨ frobeniusSchurIndicator k V 2 = -1 :=
+  sq_eq_one_iff.mp (e.frobeniusSchurIndicator_two_sq_eq_one_of_bijective hV)
+
+end Transpose
 
 section Pivotal
 
@@ -88,28 +185,8 @@ theorem frobeniusSchurIndicator_two_eq_one_or_eq_neg_one_of_nonempty_iso
     (h : Nonempty (V ≅ Vᘁ)) :
     frobeniusSchurIndicator k V 2 = 1 ∨ frobeniusSchurIndicator k V 2 = -1 := by
   obtain ⟨e⟩ := h
-  let L : (𝟙_ C ⟶ tensorPow V 2) ≃ₗ[k] (V ⟶ V) :=
-    (homTensorPowTwoLinearEquiv k V Vᘁ).trans (Linear.homCongr k e.symm (Iso.refl V))
-  let T : Module.End k (V ⟶ V) := L.conj (frobeniusSchurEnd k V 1)
-  obtain ⟨c, hc⟩ := endomorphism_simple_eq_smul_id k (T (𝟙 V))
-  have hT : T = c • 1 := by
-    ext g
-    obtain ⟨d, rfl⟩ := endomorphism_simple_eq_smul_id k g
-    rw [map_smul, ← hc, LinearMap.smul_apply, one_apply_eq_self, smul_comm]
-  have hc_sq : c ^ 2 = 1 := by
-    have hT2 : T (T (𝟙 V)) = 𝟙 V := by
-      have h1 := LinearMap.congr_fun (frobeniusSchurEnd_pow_eq_one k V 1) (L.symm (𝟙 V))
-      simpa [T, sq] using congrArg L h1
-    rw [← hc, map_smul, ← hc, smul_smul, ← sq] at hT2
-    exact smul_left_injective k (CategoryTheory.id_ne_zero V) (by simpa using hT2)
-  have htr : frobeniusSchurIndicator k V 2 = c := by
-    rw [frobeniusSchurIndicator_two, ← LinearMap.trace_conj' (frobeniusSchurEnd k V 1) L]
-    -- `T` is definitionally `L.conj (frobeniusSchurEnd k V 1)`.
-    change LinearMap.trace k (V ⟶ V) T = c
-    rw [hT, map_smul, LinearMap.trace_one, finrank_endomorphism_simple_eq_one k V,
-      Nat.cast_one, smul_eq_mul, mul_one]
-  rw [htr]
-  exact sq_eq_one_iff.mp hc_sq
+  exact e.frobeniusSchurIndicator_two_eq_one_or_eq_neg_one_of_bijective
+    (bijective_algebraMap_end_of_simple k V)
 
 /-- **Ng–Schauenburg trichotomy**: for a simple object `V` (with `Vᘁ` simple and `V ⟶ V`
 finite-dimensional over an algebraically closed field `k`), the second Frobenius–Schur indicator

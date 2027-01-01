@@ -44,6 +44,34 @@ theorem pivotalTranspose_pivotalTranspose (j : 𝟭 C ≅ doubleRightDualFunctor
 
 variable [Preadditive C] [MonoidalPreadditive C]
 
+/-- If pivotal transposition multiplies a morphism to the right dual by a scalar, then the
+square of that scalar fixes the morphism. -/
+theorem mul_self_smul_eq_of_pivotalTranspose {k : Type*} [Semiring k] [Linear k C]
+    [MonoidalLinear k C] (j : 𝟭 C ≅ doubleRightDualFunctor C) [NatTrans.IsMonoidal j.hom]
+    {f : X ⟶ Xᘁ} {c : k} (h : j.hom.app X ≫ fᘁ = c • f) : (c * c) • f = f := by
+  calc
+    (c * c) • f = j.hom.app X ≫ (c • f)ᘁ := by
+      -- As above, matching the source of the mate unfolds the double dual functor.
+      erw [mul_smul, rightAdjointMate_smul, Linear.comp_smul, h]
+    _ = f := by rw [← h]; exact j.pivotalTranspose_pivotalTranspose f
+
+/-- If pivotal transposition multiplies an isomorphism `r : X ≅ Xᘁ` by a scalar `c`, then the
+transposition `g ↦ gᘁ ≫ j_X⁻¹` of morphisms `Xᘁ ⟶ X` multiplies `r⁻¹` by the same scalar. -/
+theorem rightAdjointMate_inv_comp_inv_app_eq_smul {k : Type*} [Semiring k] [Linear k C]
+    [MonoidalLinear k C] (j : 𝟭 C ≅ doubleRightDualFunctor C) [NatTrans.IsMonoidal j.hom]
+    {r : X ≅ Xᘁ} {c : k} (h : j.hom.app X ≫ r.homᘁ = c • r.hom) :
+    r.invᘁ ≫ j.inv.app X = c • r.inv := by
+  have hc : (c * c) • r.hom = r.hom := j.mul_self_smul_eq_of_pivotalTranspose h
+  -- Retype the component of `j` with target `Xᘁᘁ`, so that the composites below are well typed.
+  let φ : X ≅ (Xᘁ)ᘁ := j.app X
+  change φ.hom ≫ r.homᘁ = c • r.hom at h
+  change r.invᘁ ≫ φ.inv = c • r.inv
+  clear_value φ
+  calc r.invᘁ ≫ φ.inv = r.invᘁ ≫ φ.inv ≫ ((c * c) • r.hom) ≫ r.inv := by simp [hc]
+    _ = r.invᘁ ≫ φ.inv ≫ (c • r.hom) ≫ (c • r.inv) := by simp [smul_smul]
+    _ = (r.hom ≫ r.inv)ᘁ ≫ (c • r.inv) := by rw [← h, comp_rightAdjointMate]; simp
+    _ = c • r.inv := by simp
+
 /-- In a monoidally linear category over a field, a self-duality of an object with
 scalar endomorphisms is fixed or negated by pivotal transposition. -/
 theorem exists_sign_pivotalTranspose_of_surjective {k : Type*} [Field k] [Linear k C]
@@ -55,12 +83,7 @@ theorem exists_sign_pivotalTranspose_of_surjective {k : Type*} [Field k] [Linear
   · exact ⟨1, by rw [← ha, hz, smul_zero, smul_zero]⟩
   have hsq : a ^ 2 = 1 := by
     apply smul_left_injective k hz
-    calc
-      (a ^ 2) • r.hom = j.hom.app X ≫ (a • r.hom)ᘁ := by
-        -- As above, matching the source of the mate unfolds the double dual functor.
-        erw [sq, mul_smul, rightAdjointMate_smul, Linear.comp_smul, ← ha]
-      _ = r.hom := by rw [ha]; exact j.pivotalTranspose_pivotalTranspose r.hom
-      _ = (1 : k) • r.hom := (one_smul _ _).symm
+    simpa [sq] using j.mul_self_smul_eq_of_pivotalTranspose ha.symm
   rcases sq_eq_one_iff.mp hsq with h | h
   · exact ⟨1, by simp [← ha, h]⟩
   · exact ⟨-1, by simp [← ha, h]⟩
