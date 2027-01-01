@@ -15,22 +15,27 @@ public import Mathlib.RingTheory.RingHom.Unramified
 import Mathlib.RingTheory.Unramified.Field
 import Mathlib.RingTheory.Unramified.Finite
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.FiniteEtale
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent.Zero
+import TauCeti.Algebra.Lie.Ideal
 import TauCeti.Algebra.Lie.Submodule.Finrank
 import TauCeti.RingTheory.Unramified.Diagonal
 
 /-!
 # Étale kernels, homomorphisms, and injective differentials
 
-The scheme-theoretic kernel of a morphism of affine groups of finite type over a field is
+If the scheme-theoretic kernel of a morphism of affine groups over a field is of finite type, it is
 étale exactly when the differential at the identity is injective. In particular this detects
 whether the kernel of an isogeny has infinitesimal structure. Neither the source nor the target
-is assumed smooth, and the ground field need not be perfect. If the source is connected, then a
-kernel of this kind is central
-(`TauCeti.CommHopfAlgCat.isCentral_kernelHopfIdeal_of_derivationCompLieHom_injective`).
+is assumed smooth, and the ground field need not be perfect. If the source is connected and of
+finite type, and the differential at the identity is injective, then the kernel is central
+(`TauCeti.CommHopfAlgCat.isCentral_kernelHopfIdeal_of_derivationCompLieHom_injective`). If the
+kernel is of finite type and geometrically connected, and the differential at the identity is
+injective, then the kernel is trivial
+(`CommHopfAlgCat.Hom.kernelHopfIdeal_eq_augmentation_of_dualCotangentMap_injective`).
 
 A faithfully flat affine group homomorphism over any commutative base ring is étale
 exactly when its scheme-theoretic kernel is étale. Thus, over a field, a faithfully flat
-homomorphism with finite-type source is étale exactly when its differential is injective.
+homomorphism with kernel of finite type is étale exactly when its differential is injective.
 For formal unramifiedness flatness is not needed: over any commutative base ring, a homomorphism is
 formally unramified exactly when its kernel is
 (`CommHopfAlgCat.formallyUnramified_iff_algebraFormallyUnramified_quotient_kernelHopfIdeal`).
@@ -126,30 +131,23 @@ end CommHopfAlgCat
 
 namespace TauCeti.CommHopfAlgCat
 
-variable {k : Type u} [Field k] {H K : _root_.CommHopfAlgCat.{u} k}
+variable {k : Type u} [Field k] {H K : _root_.CommHopfAlgCat.{v} k}
 
-/-- The kernel of an affine group morphism is étale exactly when its differential is injective.
-Only the source group scheme, represented by `K`, is required to be of finite type. -/
-theorem algebraEtale_quotient_kernelHopfIdeal_iff [Algebra.FiniteType k K] (f : H ⟶ K) :
+/-- The kernel of an affine group morphism over a field is étale exactly when its differential is
+injective. Only the kernel is required to be of finite type. -/
+theorem algebraEtale_quotient_kernelHopfIdeal_iff (f : H ⟶ K)
+    [Algebra.FiniteType k (K ⧸ (kernelHopfIdeal f).toIdeal)] :
     Algebra.Etale k (K ⧸ (kernelHopfIdeal f).toIdeal) ↔
       Function.Injective (derivationCompLieHom (B := k) f.hom) := by
+  have := Module.Finite.equiv (kernelLieEquiv (B := k) f).toLinearEquiv
   rw [HopfAlgebra.algebraEtale_iff_finrank_lie_eq_zero, finrank_kernelLie]
   rw [← LieSubmodule.finrank_toSubmodule, Submodule.finrank_eq_zero,
     LieSubmodule.toSubmodule_eq_bot, LieHom.ker_eq_bot]
 
-
-/-- A homomorphism with étale kernel and finite-type source has an injective differential on
-cotangent duals. -/
-theorem dualCotangentMap_injective_of_etaleKernel [Algebra.FiniteType k K] {f : H ⟶ K}
-    (hker : Algebra.Etale k (K ⧸ (kernelHopfIdeal f).toIdeal)) :
-    Function.Injective (Derivation.dualCotangentMap f.hom) := by
-  rw [f.hom.dualCotangentMap_injective_iff, ← funext (derivationCompLieHom_apply f.hom)]
-  exact (algebraEtale_quotient_kernelHopfIdeal_iff f).mp hker
-
-/-- An affine group morphism from a finite-type source over a field with injective differential
-has a finite scheme-theoretic kernel. -/
+/-- If the scheme-theoretic kernel of an affine group morphism over a field is of finite type and
+the differential is injective, then the kernel is finite. -/
 theorem moduleFinite_quotient_kernelHopfIdeal_of_derivationCompLieHom_injective
-    [Algebra.FiniteType k K] {f : H ⟶ K}
+    {f : H ⟶ K} [Algebra.FiniteType k (K ⧸ (kernelHopfIdeal f).toIdeal)]
     (hf : Function.Injective (derivationCompLieHom (B := k) f.hom)) :
     Module.Finite k (K ⧸ (kernelHopfIdeal f).toIdeal) := by
   have : Algebra.Etale k (K ⧸ (kernelHopfIdeal f).toIdeal) :=
@@ -158,7 +156,8 @@ theorem moduleFinite_quotient_kernelHopfIdeal_of_derivationCompLieHom_injective
 
 /-- An affine group morphism from a connected finite-type source over a field with injective
 differential has a central scheme-theoretic kernel. -/
-theorem isCentral_kernelHopfIdeal_of_derivationCompLieHom_injective [Algebra.FiniteType k K]
+theorem isCentral_kernelHopfIdeal_of_derivationCompLieHom_injective
+    {H K : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k K]
     [ConnectedSpace (PrimeSpectrum K)] {f : H ⟶ K}
     (hf : Function.Injective (derivationCompLieHom (B := k) f.hom)) :
     (kernelHopfIdeal f).IsCentral := by
@@ -170,14 +169,47 @@ theorem isCentral_kernelHopfIdeal_of_derivationCompLieHom_injective [Algebra.Fin
 
 end TauCeti.CommHopfAlgCat
 
+namespace CommHopfAlgCat.Hom
+
+open TauCeti TauCeti.CommHopfAlgCat
+
+variable {k : Type u} [Field k] {H K : _root_.CommHopfAlgCat.{v} k}
+
+/-- If the kernel of a homomorphism of affine groups over a field is of finite type, then it is
+étale exactly when the differential on cotangent duals is injective. -/
+theorem algebraEtale_quotient_kernelHopfIdeal_iff_dualCotangentMap_injective
+    (f : H ⟶ K) [Algebra.FiniteType k (K ⧸ (kernelHopfIdeal f).toIdeal)] :
+    Algebra.Etale k (K ⧸ (kernelHopfIdeal f).toIdeal) ↔
+      Function.Injective (Derivation.dualCotangentMap f.hom) := by
+  rw [f.hom.dualCotangentMap_injective_iff, ← funext (derivationCompLieHom_apply f.hom)]
+  exact algebraEtale_quotient_kernelHopfIdeal_iff f
+
+/-- **A connected kernel is trivial if the differential is injective.** Let `f` be a homomorphism
+of affine groups over a field whose scheme-theoretic kernel is of finite type. If the kernel is
+geometrically connected and the differential of `f` at the identity is injective, then the kernel
+is trivial. -/
+theorem kernelHopfIdeal_eq_augmentation_of_dualCotangentMap_injective
+    (f : H ⟶ K) [Algebra.FiniteType k (K ⧸ (kernelHopfIdeal f).toIdeal)]
+    (hconn : geometricallyConnectedCommHopfAlgProperty k
+      (CommHopfAlgCat.quotient K (kernelHopfIdeal f)))
+    (hinj : Function.Injective (Derivation.dualCotangentMap f.hom)) :
+    kernelHopfIdeal f = HopfIdeal.augmentation k K := by
+  rw [← HopfIdeal.lieSubalgebra_eq_bot_iff_of_geometricallyConnected _ hconn,
+    lieSubalgebra_kernelHopfIdeal, LieIdeal.toLieSubalgebra_eq_bot_iff, LieHom.ker_eq_bot,
+    ← algebraEtale_quotient_kernelHopfIdeal_iff]
+  exact f.algebraEtale_quotient_kernelHopfIdeal_iff_dualCotangentMap_injective.mpr hinj
+
+end CommHopfAlgCat.Hom
+
 namespace CommHopfAlgCat
 
-variable {k : Type u} [Field k] {H K : CommHopfAlgCat.{u} k}
+variable {k : Type u} [Field k] {H K : CommHopfAlgCat.{v} k}
 
-/-- A faithfully flat affine group homomorphism with finite-type source over a field
-is étale exactly when its differential at the identity is injective. Smoothness of
+/-- A faithfully flat affine group homomorphism over a field whose kernel is of finite type is
+étale exactly when its differential at the identity is injective. Smoothness of
 the source and target is not assumed. -/
-theorem etale_iff_derivationCompLieHom_injective [Algebra.FiniteType k K] (f : H ⟶ K)
+theorem etale_iff_derivationCompLieHom_injective (f : H ⟶ K)
+    [Algebra.FiniteType k (K ⧸ (TauCeti.CommHopfAlgCat.kernelHopfIdeal f).toIdeal)]
     (hf : f.hom.toAlgHom.toRingHom.FaithfullyFlat) :
     f.hom.toAlgHom.toRingHom.Etale ↔
       Function.Injective (TauCeti.derivationCompLieHom (B := k) f.hom) :=
