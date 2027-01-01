@@ -72,21 +72,6 @@ variable {A : Type u} [Category.{v} A] [Abelian A] {P P' : ObjectProperty (Cocha
 
 section HomologyClass
 
-/-- The alternating sum of the classes of the homology objects of a complex does not depend on the
-finite set of degrees over which it is taken, as long as the homology vanishes outside it. -/
-private lemma sum_negOnePow_of_homology_eq {K : CochainComplex A ℤ} (hK : ∀ n, S (K.homology n))
-    {s t : Finset ℤ} (hs : ∀ n ∉ s, IsZero (K.homology n)) (ht : ∀ n ∉ t, IsZero (K.homology n)) :
-    ∑ n ∈ s, (n.negOnePow : ℤ) •
-        (AbelianK0.of ⟨K.homology n, hK n⟩ : AbelianK0.{w'} S.FullSubcategory) =
-      ∑ n ∈ t, (n.negOnePow : ℤ) • AbelianK0.of ⟨K.homology n, hK n⟩ := by
-  have hzero (n : ℤ) (hn : IsZero (K.homology n)) :
-      (AbelianK0.of ⟨K.homology n, hK n⟩ : AbelianK0.{w'} S.FullSubcategory) = 0 :=
-    AbelianK0.of_eq_zero_of_isZero
-      (IsZero.of_full_of_faithful_of_isZero S.ι ⟨K.homology n, hK n⟩ hn)
-  simpa only [finiteEulerSum_def] using finiteEulerSum_eq_of_eq_zero
-    (fun n ↦ (AbelianK0.of ⟨K.homology n, hK n⟩ : AbelianK0.{w'} S.FullSubcategory))
-    (fun n _ hn ↦ hzero n (hs n hn)) (fun n _ hn ↦ hzero n (ht n hn))
-
 variable (hP : ∀ K, P K → ∀ n, S (K.homology n))
   (hfin : ∀ K, P K → ∃ s : Finset ℤ, ∀ n ∉ s, IsZero (K.homology n))
 
@@ -103,9 +88,9 @@ private noncomputable def homologyClassInvariant :
     -- a quasi-isomorphism identifies the homology objects degreewise
     let e (n : ℤ) : K.obj.homology n ≅ L.obj.homology n := isoOfQuasiIsoAt (P.ι.map f) n
     have hK := (hfin _ K.property).choose_spec
-    refine (Finset.sum_congr rfl fun n _ ↦ ?_).trans (sum_negOnePow_of_homology_eq
-      (hP _ L.property) (fun n hn ↦ (hK n hn).of_iso (e n).symm)
-      (hfin _ L.property).choose_spec)
+    refine (Finset.sum_congr rfl fun n _ ↦ ?_).trans
+      (AbelianK0.sum_negOnePow_of_eq_of_isZero_of_prop (hP _ L.property)
+        (fun n hn ↦ (hK n hn).of_iso (e n).symm) (hfin _ L.property).choose_spec)
     rw [AbelianK0.of_congr (S.isoMk (X := ⟨_, hP _ K.property n⟩)
       (Y := ⟨_, hP _ L.property n⟩) (e n))]
 
@@ -126,7 +111,8 @@ theorem homologyClass_of (K : P.FullSubcategory) {s : Finset ℤ}
     homologyClass hP hfin (of K) = ∑ n ∈ s, (n.negOnePow : ℤ) •
       (AbelianK0.of ⟨K.obj.homology n, hP _ K.property n⟩ : AbelianK0.{w'} S.FullSubcategory) :=
   (lift_of _ _).trans
-    (sum_negOnePow_of_homology_eq (hP _ K.property) (hfin _ K.property).choose_spec hs)
+    (AbelianK0.sum_negOnePow_of_eq_of_isZero_of_prop (hP _ K.property)
+      (hfin _ K.property).choose_spec hs)
 
 /-- The homology class of a complex quasi-isomorphic to an object `X` placed in degree `n`, for
 instance of a resolution of `X`, is `(-1)ⁿ [X]`. -/

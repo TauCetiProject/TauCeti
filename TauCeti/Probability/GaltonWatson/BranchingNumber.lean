@@ -6,13 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Tree.Growth
-public import TauCeti.Probability.GaltonWatson.Kernel
+public import TauCeti.Probability.GaltonWatson.Process
 public import TauCeti.Probability.GaltonWatson.Tree
 public import TauCeti.Probability.Percolation.Tree.Basic
 import TauCeti.Probability.GaltonWatson.ClusterTree
 import TauCeti.Probability.GaltonWatson.GenerationSize
 import TauCeti.Probability.GaltonWatson.Growth
 import TauCeti.Probability.GaltonWatson.Inherited
+import TauCeti.Probability.GaltonWatson.Percolation
 import TauCeti.Probability.GaltonWatson.Thinning
 import TauCeti.Probability.Percolation.Tree.Lyons
 
@@ -30,7 +31,8 @@ Let `T` be the Bienaymé–Galton–Watson (BGW) tree of an offspring law `ν` o
 
 Nothing is assumed beyond the mean, and `m = ∞` is allowed: then `p_c(T) = 0` and `br T = ∞`. For
 `m ≤ 1` the tree is almost surely finite, unless every individual has exactly one child; in that
-case it is a ray, with `p_c = 1` and `br = 1`.
+case it is a ray, with `p_c = 1` and `br = 1`. The ray percolates at its critical probability `1`;
+it is the only exception, and every other BGW tree almost surely has `θ_T(p_c(T)) = 0`.
 
 ## The proof
 
@@ -44,7 +46,8 @@ percolates at `p`. But the open cluster of the root of a BGW tree is a BGW tree 
 offspring law, whose mean is `p m > 1`, so it is infinite with positive probability.
 
 The statement on `p_c(T)` follows from the one on `br T`, by Lyons's theorem `p_c(T) = 1 / br T` for
-a fixed infinite tree. Lyons and Peres prove the two statements in the opposite order.
+a fixed infinite tree. Lyons and Peres prove the two statements in the opposite order. There is no
+percolation at `p_c(T) = 1 / m` because the cluster is then a critical or subcritical BGW tree.
 
 For the growth rate, `m = br T ≤ gr T = liminf |T_n| ^ (1 / n)` on survival, while
 `limsup |T_n| ^ (1 / n) ≤ m` almost surely by the first moment bound, so the liminf and the limsup
@@ -56,9 +59,13 @@ both equal `m`. No `L log L` condition and no Kesten–Stigum theorem is needed.
   `br T = m`.
 * `MeasureTheory.Measure.ae_criticalProb_eq_inv_offspringMean`: almost surely on survival,
   `p_c(T) = 1 / m` and `θ_T(p) > 0` whenever `p m > 1`.
+* `MeasureTheory.Measure.ae_forall_percolationProb_eq_zero_iff_le_criticalProb`: if `ν ≠ δ₁`, then
+  almost surely `θ_T(p) = 0` exactly when `p ≤ p_c(T)`. In particular `θ_T(p_c(T)) = 0`.
 * `MeasureTheory.Measure.ae_lowerGrowth_eq_offspringMean`: almost surely on survival, `gr T = m`.
 * `MeasureTheory.Measure.ae_tendsto_generationSize`: almost surely on survival,
   `|T_n| ^ (1 / n) → m`.
+* `MeasureTheory.Measure.IsGaltonWatson.ae_tendsto_rpow_inv`: the same for every BGW process `Z`,
+  almost surely on survival `(Z n) ^ (1 / n) → m`.
 
 ## References
 
@@ -157,6 +164,23 @@ theorem ae_criticalProb_eq_inv_offspringMean :
   exact ⟨fun p ↦ percolationProb_pos_of_one_lt_mul_branchingNumber,
     ofReal_criticalProb_eq_inv_branchingNumber hinf⟩
 
+/-- **No percolation at the critical probability** (Lyons–Peres, proof of Proposition 5.9). Unless
+every individual has exactly one child, almost surely the BGW tree `T` satisfies, for all `p` at
+once, `θ_T(p) = 0` if and only if `p ≤ p_c(T)`. In particular `θ_T(p_c(T)) = 0`. The exception is
+the ray, which has `p_c = 1` and `θ(1) = 1`. -/
+theorem ae_forall_percolationProb_eq_zero_iff_le_criticalProb (h1 : ν {1} ≠ 1) :
+    ∀ᵐ T ∂bgwLaw ν, ∀ p : I, T.percolationProb p = 0 ↔ (p : ℝ) ≤ T.criticalProb := by
+  by_cases hν : IsProbabilityMeasure ν
+  swap
+  · simp [bgwLaw_of_not_isProbabilityMeasure hν]
+  filter_upwards [ae_criticalProb_eq_inv_offspringMean ν, ae_forall_percolationProb_eq_zero ν h1]
+    with T hpc hzero p
+  refine ⟨T.le_criticalProb, fun hp ↦ ?_⟩
+  by_cases hT : T.IsFinite
+  · exact percolationProb_eq_zero_of_isFinite hT p
+  · exact hzero p <| ENNReal.le_inv_iff_mul_le.1 <|
+      (ENNReal.ofReal_le_ofReal hp).trans_eq (hpc hT).2
+
 /-! ### The growth rate -/
 
 /-- **The lower growth rate of a BGW tree.** Almost surely, if the BGW tree `T` is infinite, its
@@ -178,5 +202,22 @@ theorem ae_tendsto_generationSize :
   filter_upwards [ae_lowerGrowth_eq_offspringMean ν, ae_limsup_generationSize_le ν]
     with T hgr hlim hinf
   exact tendsto_of_le_liminf_of_limsup_le ((hgr hinf).symm.trans lowerGrowth_def).le hlim
+
+/-- **The growth rate of a BGW process.** Almost surely, if the process never dies out, then
+`(Z n) ^ (1 / n) → m`, where `Z n` is the size of generation `n` and `m ∈ [0, ∞]` is the offspring
+mean. -/
+theorem IsGaltonWatson.ae_tendsto_rpow_inv {ν : Measure ℕ} [IsProbabilityMeasure ν]
+    {Ω : Type*} [MeasurableSpace Ω] {Z : ℕ → Ω → ℕ} {μ : Measure Ω} (h : IsGaltonWatson ν Z μ) :
+    ∀ᵐ ω ∂μ, (∀ n, Z n ω ≠ 0) →
+      Tendsto (fun n : ℕ ↦ (Z n ω : ℝ≥0∞) ^ (n : ℝ)⁻¹) atTop (𝓝 ν.offspringMean) := by
+  -- The event depends only on the path, whose law is that of the generation sizes of the BGW tree.
+  have hmeas : Measurable fun x : ℕ → ℕ ↦ (∀ n, x n ≠ 0) →
+      Tendsto (fun n : ℕ ↦ (x n : ℝ≥0∞) ^ (n : ℝ)⁻¹) atTop (𝓝 ν.offspringMean) :=
+    (Measurable.forall fun n ↦ measurableSet_setOfPred.1 (by measurability)).imp <|
+      measurableSet_setOfPred.1 <| measurableSet_tendsto _ fun n ↦ by fun_prop
+  refine ((isGaltonWatson_iff.1 h).ae_iff hmeas).2 <|
+    ((isGaltonWatson_iff.1 (isGaltonWatson_generationSize ν)).ae_iff hmeas).1 ?_
+  filter_upwards [ae_tendsto_generationSize ν] with T hT hne
+  exact hT fun hfin ↦ (isFinite_iff_exists_generationSize_eq_zero.1 hfin).elim hne
 
 end MeasureTheory.Measure

@@ -51,7 +51,8 @@ namespace TauCeti
 `W'` is differentiable at `z`, then `(φ W)''(z) = φ(z) (W''(z) + 2 L(z) W'(z) + (L(z)² + L') W(z))`.
 -/
 theorem deriv_deriv_mul_of_hasDerivAt_mul {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-    {φ W L : 𝕜 → 𝕜} {L' z : 𝕜} (hφ : ∀ᶠ y in 𝓝 z, HasDerivAt φ (L y * φ y) y)
+    {A : Type*} [NormedCommRing A] [NormedAlgebra 𝕜 A]
+    {φ W L : 𝕜 → A} {L' : A} {z : 𝕜} (hφ : ∀ᶠ y in 𝓝 z, HasDerivAt φ (L y * φ y) y)
     (hL : HasDerivAt L L' z) (hW : ∀ᶠ y in 𝓝 z, DifferentiableAt 𝕜 W y)
     (hW' : DifferentiableAt 𝕜 (deriv W) z) :
     deriv (deriv fun y ↦ φ y * W y) z =

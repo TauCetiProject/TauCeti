@@ -9,6 +9,7 @@ public import Mathlib.Algebra.MvPolynomial.Coeff
 public import Mathlib.Algebra.MvPolynomial.Eval
 import Mathlib.Algebra.MonoidAlgebra.NoZeroDivisors
 public import TauCeti.Algebra.Module.Submodule.Lattice
+import TauCeti.Algebra.MvPolynomial.Monomial
 
 /-!
 # Coefficients of multivariate polynomials
@@ -139,6 +140,15 @@ theorem coeff_sum_linearCombination_X_pow_of_fintype [Fintype σ] (s : Finset ι
       else 0 := by
   simp only [coeff_sum, coeff_linearCombination_X_pow_of_fintype]
   split_ifs <;> simp [Finset.mul_sum]
+
+open Finset in
+/-- In a sum of monomials with coefficient one, the coefficient at `δ` counts the indices
+whose exponent vector is `δ`. -/
+theorem _root_.Finset.coeff_sum_prod_X_pow_eq_card_filter [Fintype σ]
+    (s : Finset ι) (f : ι → σ → ℕ) (δ : σ →₀ ℕ) :
+    (∑ i ∈ s, ∏ v, (X v : MvPolynomial σ R) ^ f i v).coeff δ =
+      #{i ∈ s | f i = ⇑δ} := by
+  simp only [coeff_sum, coeff_prod_univ_X_pow, ← funext_iff, sum_boole]
 
 /-- The coefficient of `X ^ α` in `(∑ i, X i) ^ n` is the multinomial coefficient of `α` if `α`
 has total degree `n`, and zero otherwise. -/

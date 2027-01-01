@@ -13,6 +13,7 @@ import TauCeti.Data.Matrix.ExtendByZero
 import TauCeti.LinearAlgebra.ExtendByZero
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Semilinear
 import TauCeti.Logic.Function.Extend
+import TauCeti.RingTheory.Isocrystal.DecentBasis.BaseChange
 import TauCeti.RingTheory.Isocrystal.DecentBasis.Classification
 import TauCeti.RingTheory.Isocrystal.DecentBasis.Realization
 import TauCeti.RingTheory.Isocrystal.SlopeSpace.Basic
@@ -50,6 +51,8 @@ nonarchimedean local field and for the Frobenius of `W(k)[1/p]` with `k` algebra
   slopes.
 * `MonoidHom.TwistedConjClasses.HasNewtonSlopes.eq_of_hasNewtonSlopes`: classes with the same Newton
   slopes are equal.
+* `MonoidHom.TwistedConjClasses.hasNewtonSlopes_inv_iff`: the Newton slopes with respect to `π⁻¹`
+  are the negatives of those with respect to `π`.
 * `MonoidHom.TwistedConjClasses.hasNewtonSlopes_mk_diagonal_zpow`: the class of the diagonal matrix
   with entries `π ^ μ i` has the Newton slopes `μ i`.
 * `MonoidHom.TwistedConjClasses.hasNewtonSlopes_mk_of_twistedNorm_eq_diagonal`: if the `r`-fold
@@ -112,6 +115,14 @@ theorem hasNewtonSlopes_comp_equiv_iff {s : κ → ℚ} (ε : κ' ≃ κ) :
     c.HasNewtonSlopes π (s ∘ ε) ↔ c.HasNewtonSlopes π s := by
   obtain ⟨b, rfl⟩ := mk_surjective _ c
   rw [hasNewtonSlopes_mk, hasNewtonSlopes_mk, LinearMap.hasNewtonSlopes_comp_equiv_iff]
+
+/-- The Newton slopes of a class with respect to `π⁻¹` are the negatives of those with respect to
+`π`. -/
+@[simp]
+theorem hasNewtonSlopes_inv_iff {s : κ → ℚ} :
+    c.HasNewtonSlopes π⁻¹ s ↔ c.HasNewtonSlopes π fun i ↦ -s i := by
+  obtain ⟨b, rfl⟩ := mk_surjective _ c
+  rw [hasNewtonSlopes_mk, hasNewtonSlopes_mk, LinearMap.hasNewtonSlopes_inv_iff]
 
 /-- With respect to `π = 0` all Newton slopes of a class vanish, and they are also Newton slopes
 with respect to `1`. -/

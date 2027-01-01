@@ -10,6 +10,8 @@ public import TauCeti.Geometry.Manifold.DifferentialOperator.LaplaceType.Section
 public import TauCeti.Geometry.Manifold.DifferentialOperator.PrincipalSymbol.Section
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Tensor
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian.Energy
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
+import TauCeti.Analysis.InnerProductSpace.Trace.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Bound
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Regularity
@@ -53,6 +55,8 @@ This is the symbol of an operator of Laplace type with constant `1`
 * `CovariantDerivative.contMDiff_roughLaplacian`: the rough Laplacian of every section is smooth.
 * `CovariantDerivative.smoothRoughLaplacian`: the rough Laplacian as a real-linear endomorphism of
   the smooth sections.
+* `CovariantDerivative.smoothRoughLaplacian_eq_sum`: in a Parseval frame of smooth vector fields
+  `Gₐ`, `∇*∇ σ = -∑ₐ (∇_{Gₐ} ∇_{Gₐ} σ - ∇_{∇ᵀ_{Gₐ} Gₐ} σ)`.
 * `CovariantDerivative.smulCommutator_smoothRoughLaplacian_apply`: with the Levi-Civita
   connection on the tangent bundle, the commutators `[∇*∇, f] σ = -2 ∇_{grad f} σ - (Δ f) σ`.
 * `CovariantDerivative.smulCommutator_smulCommutator_smoothRoughLaplacian_apply`: the double
@@ -149,6 +153,25 @@ def smoothRoughLaplacian : Cₛ^∞⟮I; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I; F, V�
 theorem smoothRoughLaplacian_apply (σ : Cₛ^∞⟮I; F, V⟯) (x : M) :
     cov.smoothRoughLaplacian covT σ x = cov.roughLaplacian covT σ x :=
   (rfl)
+
+/-- **The rough Laplacian in a Parseval frame of vector fields.** If `Gₐ` are finitely many smooth
+vector fields with `v = ∑ₐ ⟪Gₐ, v⟫ Gₐ` for every tangent vector `v`, then
+`∇*∇ σ = -∑ₐ (∇_{Gₐ} ∇_{Gₐ} σ - ∇_{∇ᵀ_{Gₐ} Gₐ} σ)`. -/
+theorem smoothRoughLaplacian_eq_sum {α : Type*} [Fintype α]
+    {G : α → Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯}
+    (hG : ∀ x (v : TangentSpace I x), ∑ a, ⟪G a x, v⟫ • G a x = v) (σ : Cₛ^∞⟮I; F, V⟯) :
+    cov.smoothRoughLaplacian covT σ =
+      -∑ a, (cov.alongVectorField (G a) (cov.alongVectorField (G a) σ) -
+        cov.alongVectorField (covT.alongVectorField (G a) (G a)) σ) := by
+  ext x
+  rw [smoothRoughLaplacian_apply, roughLaplacian_def,
+    LinearMap.BilinMap.metricTrace_eq_sum_of_forall_sum_inner_smul_eq _ (hG x)]
+  simp only [ContMDiffSection.coe_neg, Pi.neg_apply, ContMDiffSection.coe_sum, Finset.sum_apply,
+    ContMDiffSection.coe_sub, Pi.sub_apply, alongVectorField_apply]
+  refine congrArg _ (Finset.sum_congr rfl fun a _ ↦ ?_)
+  rw [cov.secondCovariantDerivative_apply covT σ.contMDiff x (G a).contMDiff]
+  exact congrArg (fun τ : Π y : M, V y ↦ cov τ x (G a x) - cov σ x (covT (G a) x (G a x)))
+    (funext fun y ↦ (cov.alongVectorField_apply (G a) σ y).symm)
 
 /-- **The commutator of the rough Laplacian with multiplication.** With the Levi-Civita connection
 on the tangent bundle, `[∇*∇, f] σ = ∇*∇(f σ) - f ∇*∇ σ = -2 ∇_{grad f} σ - (Δ f) σ`, where

@@ -44,7 +44,7 @@ bound.
 ## References
 
 * G. H. Hardy, J. E. Littlewood and G. Pólya, *Inequalities*, Cambridge University Press,
-  1934, Chapter IX (Hilbert's inequality for the kernel `1 / (m - n)`).
+  1934, §8.12, Theorem 294, second form (Hilbert's inequality for the kernel `1 / (i - j)`).
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces, Volume II*,
   Springer, 2017, §7.5.
 -/

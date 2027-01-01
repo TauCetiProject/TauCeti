@@ -8,8 +8,11 @@ module
 public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
 public import TauCeti.CategoryTheory.Action.Basic
 public import TauCeti.Topology.Algebra.Group.Subgroup
+public import TauCeti.GroupTheory.Coset.Basic
+public import TauCeti.GroupTheory.GroupAction.Quotient.Hom
 import TauCeti.GroupTheory.GroupAction.Hom
 import TauCeti.GroupTheory.GroupAction.Orbit.Sigma
+import TauCeti.Topology.Algebra.MulAction.Discrete
 
 /-!
 # Smooth `G`-sets
@@ -29,6 +32,12 @@ orbit of a smooth `G`-set is finite.
 * `Action.SmoothSet.smoothOrbit` and `Action.SmoothSet.orbitι`: an orbit and its inclusion.
 * `Action.SmoothSet.smoothOrbitEquiv`: the orbit carrier equivalence respects the action.
 * `Action.isSmooth.finite_orbit`: for compact `G`, orbits in a smooth `G`-set are finite.
+* `Action.SmoothSet.cosetHom_ext`: maps from a smooth coset action agree at all cosets
+  if they agree at the base coset.
+* `Action.SmoothSet.cosetLift`: an equivariant map from a smooth coset action to a smooth
+  set for each point fixed by the subgroup.
+* `Action.SmoothSet.cosetProj`: the projection for nested subgroups with smooth coset actions.
+* `Action.SmoothSet.openCosets`: the coset diagram when all open coset actions are smooth.
 -/
 
 public section
@@ -146,7 +155,86 @@ end SmoothSet
 /-- For compact `G`, orbits in a smooth `G`-set are finite. -/
 theorem isSmooth.finite_orbit [SeparatelyContinuousMul G] [CompactSpace G]
     {X : Action (Type u) G} (hX : isSmooth G X) (x : X.V) : Finite (MulAction.orbit G x) :=
-  have := Subgroup.quotient_finite_of_isOpen _ (hX x)
-  (MulAction.orbitEquivQuotientStabilizer G x).finite_iff.2 this
+  Set.finite_coe_iff.2 (IsOpen.finite_orbit (hX x))
+
+namespace SmoothSet
+
+section Coset
+
+variable {H K : Subgroup G} (hH : isSmooth G (ofMulAction G (G ⧸ H)))
+  (hK : isSmooth G (ofMulAction G (G ⧸ K))) {Y : SmoothSet G}
+
+/-- Maps from a smooth coset action are determined by the image of the base coset. -/
+theorem cosetHom_ext {f g : (⟨_, hH⟩ : SmoothSet G) ⟶ Y}
+    (he : f.hom.hom (QuotientGroup.mk 1) = g.hom.hom (QuotientGroup.mk 1)) : f = g := by
+  apply ObjectProperty.hom_ext
+  apply Action.homEquivMulActionHom.injective
+  apply Subgroup.quotientHom_ext
+  simp only [Action.homEquivMulActionHom_apply]
+  -- Match the carrier of ofMulAction with the quotient at the base coset.
+  erw [Action.Hom.toMulActionHom_apply f.hom, Action.Hom.toMulActionHom_apply g.hom]
+  exact he
+
+/-- An `H`-fixed point defines a map from the smooth coset action on `G ⧸ H`. -/
+def cosetLift (y : Y.obj.V) (hy : y ∈ MulAction.fixedPoints H Y.obj.V) :
+    (⟨_, hH⟩ : SmoothSet G) ⟶ Y :=
+  ⟨Action.Hom.ofMulActionHom (X := ofMulAction G (G ⧸ H)) (H.quotientLift y hy)⟩
+
+/-- The coset lift sends the coset of `a` to the translate by `a` of the fixed point. -/
+@[simp]
+theorem cosetLift_apply_mk (y : Y.obj.V) (hy : y ∈ MulAction.fixedPoints H Y.obj.V)
+    (a : G) : (cosetLift hH (Y := Y) y hy).hom.hom (QuotientGroup.mk a) = a • y := by
+  -- The full subcategory stores the bundled equivariant map as its hom field.
+  exact (Action.Hom.ofMulActionHom_hom_apply (X := ofMulAction G (G ⧸ H)) (Y := Y.obj)
+    (H.quotientLift y hy) (QuotientGroup.mk a)).trans (Subgroup.quotientLift_mk a)
+
+/-- The projection of smooth coset actions associated to a subgroup inclusion. -/
+def cosetProj (i : H ≤ K) : (⟨_, hH⟩ : SmoothSet G) ⟶ (⟨_, hK⟩ : SmoothSet G) :=
+  cosetLift hH (Y := ⟨_, hK⟩) (QuotientGroup.mk 1)
+    ((Subgroup.mk_mem_fixedPoints_quotient_iff K H 1).2 fun k hk ↦ by simpa using i hk)
+
+/-- Projection preserves the representative of a coset. -/
+@[simp]
+theorem cosetProj_apply_mk (i : H ≤ K) (a : G) :
+    (cosetProj hH hK i).hom.hom (QuotientGroup.mk a) = (a : G ⧸ K) := by
+  -- The fixed point has type G ⧸ K, the carrier of the bundled target of cosetLift.
+  erw [cosetProj, cosetLift_apply_mk]
+  -- The target action is the left action on the quotient.
+  exact congrFun QuotientGroup.smul_mk_one_eq_mk a
+
+end Coset
+
+variable (h : ∀ H : OpenSubgroup G, isSmooth G (ofMulAction G (G ⧸ (H : Subgroup G))))
+
+/-- The coset actions of open subgroups, assumed smooth, with projections along inclusions. -/
+-- Expose the coset type for the value formulas.
+@[expose] def openCosets : OpenSubgroup G ⥤ SmoothSet G where
+  obj H := ⟨_, h H⟩
+  map {H K} f := cosetProj (h H) (h K) (leOfHom f)
+  map_id H := by
+    apply cosetHom_ext (h H)
+    simp only [ObjectProperty.FullSubcategory.id_hom, Action.id_hom]
+    -- Fix the inclusion before evaluating the identity on the carrier of ofMulAction.
+    erw [cosetProj_apply_mk (h H) (h H) (leOfHom (𝟙 H)) 1, types_id_apply]
+  map_comp {H K L} f g := by
+    apply cosetHom_ext (h H)
+    simp only [ObjectProperty.FullSubcategory.comp_hom, Action.comp_hom]
+    -- Match the three bundled carriers with their quotients to evaluate the composite.
+    erw [types_comp_apply, cosetProj_apply_mk, cosetProj_apply_mk, cosetProj_apply_mk]
+
+/-- At each open subgroup the coset diagram has the corresponding smooth coset action. -/
+theorem openCosets_obj (H : OpenSubgroup G) :
+    (openCosets h).obj H = ⟨_, h H⟩ := (rfl)
+
+/-- The map of smooth coset actions for an inclusion sends a coset to the coset of the
+same representative. -/
+@[simp]
+theorem openCosets_map_apply_mk {H K : OpenSubgroup G} (f : H ⟶ K) (a : G) :
+    ((openCosets h).map f).hom.hom (a : G ⧸ (H : Subgroup G)) =
+      (a : G ⧸ (K : Subgroup G)) :=
+  -- The map field of openCosets is the projection for the underlying inclusion.
+  cosetProj_apply_mk (h H) (h K) (leOfHom f) a
+
+end SmoothSet
 
 end Action

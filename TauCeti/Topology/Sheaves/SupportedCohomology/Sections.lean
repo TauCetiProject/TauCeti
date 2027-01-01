@@ -354,6 +354,21 @@ theorem exact_map_supportedSubmoduleFunctor
   exact exact_map_supportedSectionsFunctor S
     (hT.map_of_mono_of_preservesKernel U inferInstance inferInstance)
 
+/-- The functor of sections with closed support is left exact. -/
+instance _root_.TopologicalSpace.Closeds.preservesFiniteLimits_supportedSubmoduleFunctor :
+    PreservesFiniteLimits (supportedSubmoduleFunctor (R := R) S) := by
+  rw [Functor.preservesFiniteLimits_iff_forall_exact_map_and_mono]
+  intro T hT
+  have := hT.mono_f
+  exact ⟨exact_map_supportedSubmoduleFunctor S hT.exact, mono_supportedSubmoduleFunctor_map S T.f⟩
+
+/-- Taking sections on an open with prescribed closed support is left exact. -/
+instance _root_.TopologicalSpace.Closeds.preservesFiniteLimits_supportedSubmoduleSectionsFunctor
+    (W : Opens X) :
+    PreservesFiniteLimits (supportedSubmoduleSectionsFunctor (R := R) S W) :=
+  inferInstanceAs (PreservesFiniteLimits (supportedSubmoduleFunctor (R := R) S ⋙
+    sheafToPresheaf _ _ ⋙ (evaluation _ _).obj (op W)))
+
 /-- Degree-zero supported cohomology is the presheaf underlying the supported-section sheaf. -/
 def supportedModuleHPresheafZeroIso
     (F : Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)) :

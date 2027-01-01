@@ -41,8 +41,9 @@ paths, and the values of the integrals are in a complete space for the convergen
 * `ContinuousLinearMap.IsControlProcess.ae_tendstoUniformlyOn_of_controlNormSq_le`: if the squared
   control seminorms at `τ` of the increments of `W` are at most `C 4⁻ⁿ`, then almost surely the
   elementary integrals converge uniformly on `{t | t < τ}`.
-* `ContinuousLinearMap.IsApproxSeq.ae_tendstoUniformlyOn`, `IsApproxSeq.ae_tendsto`: almost sure
-  convergence along an approximating sequence.
+* `ContinuousLinearMap.IsApproxSeq.ae_tendstoUniformlyOn`,
+  `IsApproxSeq.ae_tendstoLocallyUniformly`, `IsApproxSeq.ae_tendsto`: almost sure convergence along
+  an approximating sequence.
 * `ContinuousLinearMap.IsControlProcess.ae_eq_of_tendsto_controlNormSq`: if the squared control
   seminorms at `τ` of `W n - W' n` tend to `0`, and the elementary integrals of `W` and of `W'` both
   converge almost surely strictly before `τ`, then almost surely their limits agree there.
@@ -313,6 +314,15 @@ theorem ae_tendstoUniformlyOn [CompleteSpace G] (h : B.IsApproxSeq X A V W P) :
         · exact (hW (n + 1)).trans (mul_le_mul_right
             (pow_le_pow_right_of_le_one (by simp) (Nat.le_succ n)) C)
     _ = 4 * C * 4⁻¹ ^ n := by ring
+
+/-- Along an approximating sequence, almost surely the elementary integrals converge locally
+uniformly in time. The measure need not be finite. -/
+theorem ae_tendstoLocallyUniformly [CompleteSpace G] (h : B.IsApproxSeq X A V W P) :
+    ∀ᵐ ω ∂P, TendstoLocallyUniformly (fun n t ↦ (W n ●[B] X) t ω)
+      (fun t ↦ limUnder atTop fun n ↦ (W n ●[B] X) t ω) atTop := by
+  filter_upwards [h.ae_tendstoUniformlyOn hX hX_rc] with ω hω u hu t
+  obtain ⟨k, hk⟩ := (h.eventually_lt_controlTime ω t).exists
+  exact ⟨_, (isOpen_Iio.preimage WithTop.continuous_coe).mem_nhds hk, hω k u hu⟩
 
 /-- Along an approximating sequence, almost surely the elementary integrals converge at every
 time. -/

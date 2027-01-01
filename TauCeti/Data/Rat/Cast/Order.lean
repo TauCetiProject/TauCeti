@@ -27,6 +27,9 @@ monotone (`Rat.cast_mono_of_partialOrder`) and additive, so it bundles as an ord
 additive monoid homomorphism `Rat.castOrderAddMonoidHom K : ℚ →+o K`. This lets APIs that change
 coefficients along a map `K →+o L` move rational data to `K`, for example from `ℚ` to `ℝ`.
 
+In a linearly ordered field, the absolute value of a nonzero rational is at least the inverse of its
+denominator (`Rat.inv_den_le_abs`).
+
 ## Main results
 
 * `Rat.cast_pos_of_partialOrder`: casting a positive rational into a partially ordered strictly
@@ -41,6 +44,9 @@ coefficients along a map `K →+o L` move rational data to `K`, for example from
   field with `PosMulReflectLT`, as an order-preserving additive monoid homomorphism.
 * `Rat.castOrderAddMonoidHom_comp_intCastOrderAddMonoidHom`: composing the standard
   integer-to-rational and rational casts gives the standard integer cast.
+* `Rat.inv_den_le_abs`: `(q.den)⁻¹ ≤ |q|` for `q ≠ 0`, in a linearly ordered field.
+* `Rat.inv_den_le_abs_sub_mul`: the same lower bound for nonzero `x - q * y` with integer
+  `x` and `y`.
 -/
 
 public section
@@ -91,6 +97,28 @@ theorem cast_pos_iff_of_starOrderedRing {K : Type*} [DivisionRing K] [PartialOrd
     [StarRing K] [StarOrderedRing K] (q : ℚ) : (0 : K) < (q : K) ↔ 0 < q := by
   simpa only [Rat.cast_zero] using
     (cast_strictMono_of_starOrderedRing (K := K)).lt_iff_lt (a := 0) (b := q)
+
+/-- A nonzero rational number is at least the inverse of its denominator in absolute value, in every
+linearly ordered field. -/
+theorem inv_den_le_abs {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] {q : ℚ}
+    (hq : q ≠ 0) : (q.den : K)⁻¹ ≤ |(q : K)| := by
+  have h : (1 : K) ≤ |(q.num : K)| := by exact_mod_cast Int.one_le_abs (num_ne_zero.2 hq)
+  rw [cast_def, abs_div, Nat.abs_cast, ← one_div]
+  exact div_le_div_of_nonneg_right h q.den.cast_nonneg
+
+/-- Every nonzero value of `x - r y` at integer arguments has absolute value at least the
+reciprocal of the denominator of the rational number `r`. -/
+theorem inv_den_le_abs_sub_mul {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] (r : ℚ) {x y : ℤ} (h : (x : K) ≠ r * y) :
+    (r.den : K)⁻¹ ≤ |(x : K) - r * y| := by
+  have hne : (x : ℚ) - r * y ≠ 0 := by
+    exact sub_ne_zero.mpr fun he ↦ h (by exact_mod_cast he)
+  have hd : ((x : ℚ) - r * y).den ∣ r.den := by
+    simpa using Rat.mul_den_dvd r y
+  have hle := Nat.le_of_dvd r.den_pos hd
+  refine (inv_anti₀ (Nat.cast_pos.mpr (Rat.den_pos _)) (Nat.cast_le.mpr hle)).trans ?_
+  simpa only [Rat.cast_sub, Rat.cast_mul, Rat.cast_intCast] using
+    Rat.inv_den_le_abs (K := K) hne
 
 section OrderAddMonoidHom
 

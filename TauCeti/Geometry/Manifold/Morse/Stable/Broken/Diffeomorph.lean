@@ -51,8 +51,6 @@ trajectory spaces that carries twisting chain systems, and with them the DG Mors
 
 ## Main results
 
-* `TauCeti.comp_concatLevelRecords`: `σ` commutes with the concatenation of records.
-
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `comp_mem_morseBrokenTrajectoryRecords_iff`, `comp_mem_morseTrajectoryRecords_iff`: `σ` carries
@@ -90,26 +88,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [CompactSpace M'] [T2Space M']
   {f' : M' → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x}
   {X' : (x : M') → TangentSpace 𝓘(ℝ, E) x} {σ : M ≃ₘ^∞⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ M'} {ι : Type*}
-
-omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M]
-  [IsManifold 𝓘(ℝ, E) ∞ M'] [CompactSpace M'] [T2Space M'] in
-/-- **`σ` commutes with the concatenation of records**: the image under `σ` of the concatenation at
-`z` of two records is the concatenation at `σ z` of their images. -/
-theorem comp_concatLevelRecords {c : ι → ℝ} {p z r : M} (hz : ∀ i, c i ≠ (f' ∘ σ) z)
-    (w₁ : c ⁻¹' Ioo ((f' ∘ σ) z) ((f' ∘ σ) p) → M) (w₂ : c ⁻¹' Ioo ((f' ∘ σ) r) ((f' ∘ σ) z) → M) :
-    σ ∘ concatLevelRecords (f := f' ∘ σ) c hz w₁ w₂ =
-      concatLevelRecords (f := f') (q := σ z) (p := σ p) (r := σ r) c hz (σ ∘ w₁) (σ ∘ w₂) := by
-  refine funext fun i ↦ ?_
-  -- Above the level of `z` both sides are the points of `w₁`, below it those of `w₂`.
-  rcases lt_or_gt_of_ne (hz i).symm with h | h
-  · rw [Function.comp_apply, concatLevelRecords_of_lt (f := f' ∘ σ) (q := z) _ _ _ h,
-      concatLevelRecords_of_lt (f := f') (q := σ z) _ _ _ h]
-    -- Both sides are `σ (w₁ i)`.
-    rfl
-  · rw [Function.comp_apply, concatLevelRecords_of_gt (f := f' ∘ σ) (q := z) _ _ _ h,
-      concatLevelRecords_of_gt (f := f') (q := σ z) _ _ _ h]
-    -- Both sides are `σ (w₂ i)`.
-    rfl
 
 namespace IsAdaptedPseudoGradient
 

@@ -68,6 +68,33 @@ theorem isobaricTwists_add (s t : Multiset (α × ℕ)) :
     isobaricTwists (s + t) = isobaricTwists s + isobaricTwists t := by
   rw [isobaricTwists_def, add_bind, isobaricTwists_def, isobaricTwists_def]
 
+/-- The number of twists is the total dimension of the blocks. -/
+@[simp]
+theorem card_isobaricTwists (s : Multiset (α × ℕ)) :
+    (isobaricTwists s).card = (s.map fun p => p.2 + 1).sum := by
+  simp [isobaricTwists_def, card_bind]
+
+/-- A parameter of dimension two is one block of dimension two or a sum of two blocks of
+dimension one. -/
+theorem card_isobaricTwists_eq_two_iff {s : Multiset (α × ℕ)} :
+    (isobaricTwists s).card = 2 ↔ (∃ a, s = {(a, 1)}) ∨ ∃ a b, s = {(a, 0), (b, 0)} := by
+  refine ⟨fun h ↦ ?_, by rintro (⟨a, rfl⟩ | ⟨a, b, rfl⟩) <;> simp⟩
+  rw [card_isobaricTwists] at h
+  rcases s.empty_or_exists_mem with rfl | ⟨⟨a, n⟩, ha⟩
+  · simp at h
+  obtain ⟨t, rfl⟩ := exists_cons_of_mem ha
+  rcases t.empty_or_exists_mem with rfl | ⟨⟨b, m⟩, hb⟩
+  · exact .inl ⟨a, by simpa using h⟩
+  obtain ⟨u, rfl⟩ := exists_cons_of_mem hb
+  rcases u.empty_or_exists_mem with rfl | ⟨p, hp⟩
+  · obtain ⟨rfl, rfl⟩ : n = 0 ∧ m = 0 := by
+      simp only [map_cons, sum_cons, map_zero, sum_zero] at h
+      omega
+    exact .inr ⟨a, b, rfl⟩
+  · obtain ⟨w, rfl⟩ := exists_cons_of_mem hp
+    simp only [map_cons, sum_cons] at h
+    omega
+
 /-- Each label separately sees exactly the strings of the blocks carrying that label. -/
 theorem filterMap_isobaricTwists [DecidableEq α] (s : Multiset (α × ℕ)) (a : α) :
     ((isobaricTwists s).filterMap fun p => if p.1 = a then some p.2 else none) =

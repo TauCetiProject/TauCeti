@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Diffeomorphism.Inversion
+public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Group
 public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Reparam
 public import TauCeti.Geometry.Diffeomorphism.Group
 public import TauCeti.Geometry.Diffeomorphism.Topology
@@ -41,6 +42,9 @@ interval.
 * `TauCeti.Diffeotopy.continuous_timeSlice_compactSupportTopology`: a compactly supported diffeotopy
   through a group of diffeomorphisms is a continuous path of this group for the inductive limit
   topology.
+* `TauCeti.Diffeotopy.exists_path_forall_eq_timeSlice`: a diffeotopy through a group `S` of
+  diffeomorphisms traces a continuous path in every topological group of diffeomorphisms which
+  contains `S` and carries the weak Whitney topology.
 * `TauCeti.Diffeotopy.joined_one_final`: the identity is joined to the final diffeomorphism.
 * `TauCeti.Diffeotopy.exists_path_concat_homotopic`: in a group `G` of diffeomorphisms whose left
   and right translations are continuous, the path traced by the concatenation of two diffeotopies
@@ -86,6 +90,21 @@ theorem continuous_timeSlice_compactSupportTopology {K : Set M} (hK : IsCompact 
   _root_.Diffeomorph.continuous_compactSupportTopology_of_forall_mem_fixingSubgroup hK
     (mem_sliceSubgroup.1 (mem_sliceSubgroup_fixingSubgroup_iff.2 hΦK))
     Φ.continuous_toContMDiffMap_timeSlice
+
+/-- **A diffeotopy through `S` traces a continuous path** in every topological group `G` of
+diffeomorphisms which contains `S` and carries the weak Whitney topology. -/
+theorem exists_path_forall_eq_timeSlice {S : Subgroup (M ≃ₘ^n⟮J, J⟯ M)} {G : Type*} [Group G]
+    [TopologicalSpace G] {ι : G →* M ≃ₘ^n⟮J, J⟯ M}
+    (hι : Topology.IsEmbedding fun g ↦ (ι g).toContMDiffMap) (hS : S ≤ ι.range)
+    {Φ : Diffeotopy J n M} (hΦ : Φ ∈ sliceSubgroup S) :
+    ∃ (g : G) (p : Path 1 g), ∀ t, ι (p t) = Φ.timeSlice t := by
+  choose k hk using fun t ↦ hS (mem_sliceSubgroup.1 hΦ t)
+  have hinj : Function.Injective ι := fun a b hab ↦ hι.injective (by simp only [hab])
+  exact ⟨k 1, { toFun := k
+                continuous_toFun := hι.isInducing.continuous_iff.2 <| by
+                  simpa only [Function.comp_def, hk] using Φ.continuous_toContMDiffMap_timeSlice
+                source' := hinj (by rw [hk, timeSlice_zero, map_one, Diffeomorph.one_def])
+                target' := rfl }, hk⟩
 
 -- The remaining statements use the weak Whitney topology on all diffeomorphisms, which is not
 -- opened above so that it does not compete with the inductive limit topology on subgroups.
