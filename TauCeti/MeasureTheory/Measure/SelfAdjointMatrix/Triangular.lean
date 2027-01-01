@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Matrix.PosDef.Cone
 public import TauCeti.Analysis.Matrix.LowerGram
 public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.Basic
 import Mathlib.MeasureTheory.Function.Jacobian
@@ -62,10 +63,11 @@ be measurable. -/
 theorem lintegral_posCone_eq_lowerChart [MeasurableSpace 𝕜] [BorelSpace 𝕜]
     (μ : Measure (selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜))) [μ.IsAddHaarMeasure]
     (f : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) → ℝ≥0∞) :
-    ∫⁻ X in {X | (X : Matrix (Fin m) (Fin m) 𝕜).PosDef}, f X ∂μ =
+    ∫⁻ X in posCone 𝕜 (Fin m), f X ∂μ =
       ∫⁻ A in lowerChart 𝕜 m, ENNReal.ofReal (lowerJacobian A) * f (lowerGram A) ∂μ := by
   have hmeas := (isOpen_lowerChart 𝕜 m).measurableSet
-  rw [← (bijOn_lowerGram 𝕜 m).image_eq, lintegral_image_eq_lintegral_abs_det_fderiv_mul μ hmeas
+  rw [posCone_def, ← (bijOn_lowerGram 𝕜 m).image_eq,
+    lintegral_image_eq_lintegral_abs_det_fderiv_mul μ hmeas
     (fun A _ ↦ (hasFDerivAt_lowerGram A).hasFDerivWithinAt) (bijOn_lowerGram 𝕜 m).injOn]
   refine setLIntegral_congr_fun hmeas fun A hA ↦ ?_
   simp only [det_lowerGramPolar, abs_of_pos (lowerJacobian_pos hA)]

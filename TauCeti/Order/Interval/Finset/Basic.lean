@@ -20,10 +20,14 @@ successor interval `Icc a (Order.succ a) = {a, Order.succ a}` and cardinality de
 closed intervals `Icc a₁ b₁ ⊂ Icc a₂ b₂`, and that an order embedding with order-connected
 range maps open intervals and intervals `Ico x y` onto intervals of the same kind. It also counts
 elements below a point and shows that this count separates points in different gaps of a finset,
+shows that a finite family has no value between two thresholds which equally many values exceed,
 and records that a locally finite order with a top and a bottom element is finite.
 
 ## Main results
 
+* `Finset.apply_notMem_Ioc_of_card_filter_le`, `Finset.apply_notMem_Ico_of_card_filter_le`: if at
+  least as many values of a finite family exceed `y` as exceed `x`, then none lies in `(x, y]`, and
+  likewise for the values below two points and `[x, y)`.
 * `Finset.Ico_subset_compl_of_card_filter_lt_eq`: equal lower-cut counts in `s` exclude `s`
   from the intervening half-open interval.
 * `Finset.injOn_card_filter_lt_of_uIcc_subset_compl_imp_eq`: lower-cut counts distinguish
@@ -59,20 +63,26 @@ theorem Iio_one_eq_empty [Preorder α] [LocallyFiniteOrderBot α] [One α] [IsBo
     Iio (1 : α) = ∅ :=
   Iio_eq_empty.mpr isBot_one.isMin
 
+/-- If at least as many of the values `f i`, `i ∈ s`, exceed `y` as exceed `x`, then none of them
+lies in `Set.Ioc x y`. -/
+@[to_dual (rename := x ↔ y)
+/-- If at least as many of the values `f i`, `i ∈ s`, lie below `x` as below `y`, then none of them
+lies in `Set.Ico x y`. -/]
+theorem apply_notMem_Ioc_of_card_filter_le {ι : Type*} [Preorder α] {s : Finset ι} {f : ι → α}
+    {x y : α} [DecidablePred (x < f ·)] [DecidablePred (y < f ·)]
+    (h : #{i ∈ s | x < f i} ≤ #{i ∈ s | y < f i}) {i : ι} (hi : i ∈ s) : f i ∉ Set.Ioc x y := by
+  intro hxy
+  have heq := eq_of_subset_of_card_le
+    (monotone_filter_right s fun _ _ hj ↦ (hxy.1.trans_le hxy.2).trans hj) h
+  exact hxy.2.not_gt (mem_filter.1 (heq.ge (mem_filter.2 ⟨hi, hxy.1⟩))).2
+
 /-- If `s` has equally many elements below `x` and below `y`, then `Set.Ico x y`
 contains no element of `s`. -/
 theorem Ico_subset_compl_of_card_filter_lt_eq [Preorder α]
     (s : Finset α) {x y : α} [DecidablePred (· < x)] [DecidablePred (· < y)]
     (h : (s.filter (· < x)).card = (s.filter (· < y)).card) :
-    Set.Ico x y ⊆ (s : Set α)ᶜ := by
-  intro z hz hzs
-  have hxy : x ≤ y := hz.1.trans hz.2.le
-  have hsub : s.filter (· < x) ⊆ s.filter (· < y) :=
-    monotone_filter_right s (fun _ _ ha => ha.trans_le hxy)
-  have heq : s.filter (· < x) = s.filter (· < y) := eq_of_subset_of_card_le hsub h.ge
-  have hzcut : z ∈ s.filter (· < y) := mem_filter.mpr ⟨hzs, hz.2⟩
-  rw [← heq] at hzcut
-  exact hz.1.not_gt (mem_filter.mp hzcut).2
+    Set.Ico x y ⊆ (s : Set α)ᶜ :=
+  fun _ hz hzs ↦ apply_notMem_Ico_of_card_filter_le (f := id) h.ge hzs hz
 
 /-- Counting elements of `s` strictly below a point is injective on any set disjoint
 from `s` with at most one point in each complementary interval. -/

@@ -76,7 +76,8 @@ private lemma exists_finset_coords_isImmersion_on_basicOpen
     · intro a ha
       obtain ⟨i, rfl⟩ := hvs a ha
       exact ⟨_, hcoord i⟩
-    · obtain ⟨u, hu⟩ := Y.isUnit_res_of_le_basicOpen (AffineSpace.coord S j)
+    · obtain ⟨u, hu⟩ := (Y.isUnit_res_iff_le_basicOpen
+        (inf_le_right.trans (Y.basicOpen_le _)) (AffineSpace.coord S j)).mpr
         (inf_le_right : W ≤ Y.basicOpen (AffineSpace.coord S j))
       have hunit : γ (u : Γ(Y, W)) = algebraMap Γ(X, ⊤) Γ(X, X.basicOpen r) r := by
         rw [hu]

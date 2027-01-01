@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Combinatorics.Enumerative.Partition.TwoRow
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Omega
-import TauCeti.Combinatorics.Enumerative.Partition.Conjugate
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.Elementary
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.DualJacobiTrudi
 
@@ -71,6 +71,16 @@ linear involution `TauCeti.stableOmega R n` permuting the Schur basis by partiti
 * `TauCeti.SymmetricFunction.omega_of_stableSchur`,
   `TauCeti.SymmetricFunction.omega_of_stableSchur_shapePartition`: **`ω(s_μ) = s_(μᵗ)`**, for a
   partition and for a Young diagram.
+* `TauCeti.SymmetricFunction.of_stableSchur_twoRow_eq_hsymmInt`: the expansion
+  `s_{(m + k, k)} = h_{m + k} h_k - h_{m + k + 1} h_{k - 1}` for a shape with at most two rows, and
+  `TauCeti.SymmetricFunction.of_stableHsymm_add_mul_of_stableHsymm`: conversely, the product
+  `h_{m + k} h_k` is the sum of the `s_{(m + 2 i + j, j)}` over `i + j = k`, over every commutative
+  semiring; `TauCeti.SymmetricFunction.of_stableHsymm_sq_eq_sum_of_stableSchur` is the case of a
+  square `hₙ²`.
+* `TauCeti.SymmetricFunction.of_stableSchur_conjugate_twoRow_eq_esymmInt`,
+  `TauCeti.SymmetricFunction.of_stableEsymm_add_mul_of_stableEsymm`,
+  `TauCeti.SymmetricFunction.of_stableEsymm_sq_eq_sum_of_stableSchur`: the same three formulas for
+  the elementary symmetric functions and the conjugate shapes.
 * `TauCeti.SymmetricFunction.of_stableSchur_singletonSecondRow_eq_hsymm`,
   `TauCeti.SymmetricFunction.of_stableSchur_conjugate_singletonSecondRow_eq_esymm`:
   `s_{(n + 1, 1)} = h_{n + 1} h₁ - h_{n + 2}` and `s_{(2, 1ⁿ)} = e_{n + 1} e₁ - e_{n + 2}`.
@@ -420,6 +430,28 @@ theorem omega_of_stableSchur_shapePartition (μ : YoungDiagram) :
   rw [omega_of_stableSchur, ← of_stableSchur_toPartition _ μ.card_transpose, h]
 
 variable (R) in
+/-- **The Jacobi--Trudi expansion of `s_{(m + k, k)}`**: for all `m` and `k`,
+`s_{(m + k, k)} = h_{m + k} h_k - h_{m + k + 1} h_{k - 1}` in `Λ_R`, where `h_{-1} = 0`. -/
+theorem of_stableSchur_twoRow_eq_hsymmInt (m k : ℕ) :
+    DirectSum.of _ (m + 2 * k) (stableSchur R (Nat.Partition.twoRow m k)) =
+      hsymmInt R (m + k) * hsymmInt R k - hsymmInt R (m + k + 1) * hsymmInt R (k - 1) := by
+  rw [of_stableSchur_eq_det_hsymmInt _ (Nat.Partition.card_parts_twoRow_le m k),
+    Matrix.det_fin_two]
+  simp only [Matrix.of_apply, Fin.val_zero, Fin.val_one,
+    YoungDiagram.rowLen_ofPartition_twoRow_zero, YoungDiagram.rowLen_ofPartition_twoRow_one]
+  push_cast
+  ring_nf
+
+variable (R) in
+/-- **The dual Jacobi--Trudi expansion of the conjugate of `(m + k, k)`**: for all `m` and `k`, the
+Schur function of `(m + k, k)ᵗ = (2ᵏ, 1ᵐ)` is `e_{m + k} e_k - e_{m + k + 1} e_{k - 1}` in `Λ_R`,
+where `e_{-1} = 0`. -/
+theorem of_stableSchur_conjugate_twoRow_eq_esymmInt (m k : ℕ) :
+    DirectSum.of _ (m + 2 * k) (stableSchur R (Nat.Partition.twoRow m k).conjugate) =
+      esymmInt R (m + k) * esymmInt R k - esymmInt R (m + k + 1) * esymmInt R (k - 1) := by
+  simpa using congrArg (omega R) (of_stableSchur_twoRow_eq_hsymmInt R m k)
+
+variable (R) in
 /-- **The Jacobi--Trudi expansion of `s_{(n + 1, 1)}`**: for every `n`,
 `s_{(n + 1, 1)} = h_{n + 1} h₁ - h_{n + 2}` in `Λ_R`. -/
 theorem of_stableSchur_singletonSecondRow_eq_hsymm (n : ℕ) :
@@ -427,14 +459,11 @@ theorem of_stableSchur_singletonSecondRow_eq_hsymm (n : ℕ) :
       (DirectSum.of _ (n + 1) (stableHsymm R (n + 1)) : SymmetricFunction R) *
           DirectSum.of _ 1 (stableHsymm R 1) -
         DirectSum.of _ (n + 2) (stableHsymm R (n + 2)) := by
-  have hr : (Nat.Partition.singletonSecondRow n).parts.card ≤ 2 := by
-    simp [Nat.Partition.singletonSecondRow_parts]
-  have hsort : (((n + 1) ::ₘ {1} : Multiset ℕ).sort (· ≥ ·)) = [n + 1, 1] := by
-    simpa only [Nat.Partition.singletonSecondRow_parts, Multiset.insert_eq_cons] using
-      Nat.Partition.sort_parts_singletonSecondRow n
-  rw [of_stableSchur_eq_det_hsymmInt _ hr, Matrix.det_fin_two,
-    ← hsymmInt_natCast (R := R) (n + 1), ← hsymmInt_natCast (R := R) (n + 2)]
-  simp [hsort, add_assoc]
+  have h := of_stableSchur_twoRow_eq_hsymmInt R n 1
+  rw [Nat.Partition.twoRow_one] at h
+  refine h.trans ?_
+  rw [← hsymmInt_natCast (R := R) (n + 1), ← hsymmInt_natCast (R := R) (n + 2)]
+  simp [add_assoc]
 
 variable (R) in
 /-- **The dual Jacobi--Trudi expansion of `s_{(2, 1ⁿ)}`** (the Schur function of
@@ -448,6 +477,94 @@ theorem of_stableSchur_conjugate_singletonSecondRow_eq_esymm (n : ℕ) :
   simpa using congrArg (omega R) (of_stableSchur_singletonSecondRow_eq_hsymm R n)
 
 end CommRing
+
+/-! ### Products of two complete homogeneous or two elementary symmetric functions -/
+
+section CommSemiring
+
+/-- `TauCeti.SymmetricFunction.of_stableHsymm_add_mul_of_stableHsymm` over `ℤ`, where the terms of
+the sum are differences. -/
+private theorem of_stableHsymm_add_mul_of_stableHsymm_int (m k : ℕ) :
+    (DirectSum.of _ (m + k) (stableHsymm ℤ (m + k)) : SymmetricFunction ℤ) *
+        DirectSum.of _ k (stableHsymm ℤ k) =
+      ∑ p ∈ Finset.antidiagonal k,
+        DirectSum.of _ (m + 2 * p.1 + 2 * p.2)
+          (stableSchur ℤ (Nat.Partition.twoRow (m + 2 * p.1) p.2)) := by
+  -- The sum telescopes: its terms are the differences of `F j = h_{m + 2 k - j} h_j`.
+  let F (j : ℤ) : SymmetricFunction ℤ := hsymmInt ℤ (m + 2 * k - j) * hsymmInt ℤ j
+  have hF : ∑ j ∈ Finset.range (k + 1), (F j - F (j - 1)) = F k := by
+    simpa [F] using Finset.sum_range_sub (fun i : ℕ => F ((i : ℤ) - 1)) (k + 1)
+  rw [← Finset.Nat.sum_antidiagonal_swap, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
+  trans F k
+  · simp only [F, ← hsymmInt_natCast]
+    congr 2
+    push_cast
+    ring
+  · rw [← hF]
+    refine Finset.sum_congr rfl fun j hj => ?_
+    obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le (Finset.mem_range_succ_iff.mp hj)
+    simp only [Prod.swap_prod_mk, add_tsub_cancel_left, of_stableSchur_twoRow_eq_hsymmInt, F]
+    push_cast
+    ring_nf
+
+variable (R : Type*) [CommSemiring R]
+
+/-- **The product of two complete homogeneous symmetric functions in the Schur basis**:
+`h_{m + k} h_k = ∑_{i + j = k} s_{(m + 2 i + j, j)}` in `Λ_R`, the sum of the Schur functions of
+the shapes with at most two rows, of size `m + 2 k`, whose second row has at most `k` cells. -/
+theorem of_stableHsymm_add_mul_of_stableHsymm (m k : ℕ) :
+    (DirectSum.of _ (m + k) (stableHsymm R (m + k)) : SymmetricFunction R) *
+        DirectSum.of _ k (stableHsymm R k) =
+      ∑ p ∈ Finset.antidiagonal k,
+        DirectSum.of _ (m + 2 * p.1 + 2 * p.2)
+          (stableSchur R (Nat.Partition.twoRow (m + 2 * p.1) p.2)) := by
+  -- The coefficients change injectively from `ℕ` to `ℤ`, so the identity holds over `ℕ`.
+  have h := map_injective (Nat.castRingHom ℤ) Nat.cast_injective
+    (a₁ := DirectSum.of _ (m + k) (stableHsymm ℕ (m + k)) * DirectSum.of _ k (stableHsymm ℕ k))
+    (a₂ := ∑ p ∈ Finset.antidiagonal k, DirectSum.of _ (m + 2 * p.1 + 2 * p.2)
+      (stableSchur ℕ (Nat.Partition.twoRow (m + 2 * p.1) p.2)))
+    (by simpa using of_stableHsymm_add_mul_of_stableHsymm_int m k)
+  simpa using congrArg (map (Nat.castRingHom R)) h
+
+/-- **The product of two elementary symmetric functions in the Schur basis**:
+`e_{m + k} e_k = ∑_{i + j = k} s_{(m + 2 i + j, j)ᵗ}` in `Λ_R`, the sum of the Schur functions of
+the shapes with at most two columns, of size `m + 2 k`, whose second column has at most `k`
+cells. -/
+theorem of_stableEsymm_add_mul_of_stableEsymm (m k : ℕ) :
+    (DirectSum.of _ (m + k) (stableEsymm R (m + k)) : SymmetricFunction R) *
+        DirectSum.of _ k (stableEsymm R k) =
+      ∑ p ∈ Finset.antidiagonal k,
+        DirectSum.of _ (m + 2 * p.1 + 2 * p.2)
+          (stableSchur R (Nat.Partition.twoRow (m + 2 * p.1) p.2).conjugate) := by
+  -- Over `ℤ` this is the image under `ω` of the product of the `h`; it descends to `ℕ`.
+  have h := map_injective (Nat.castRingHom ℤ) Nat.cast_injective
+    (a₁ := DirectSum.of _ (m + k) (stableEsymm ℕ (m + k)) * DirectSum.of _ k (stableEsymm ℕ k))
+    (a₂ := ∑ p ∈ Finset.antidiagonal k, DirectSum.of _ (m + 2 * p.1 + 2 * p.2)
+      (stableSchur ℕ (Nat.Partition.twoRow (m + 2 * p.1) p.2).conjugate))
+    (by simpa using congrArg (omega ℤ) (of_stableHsymm_add_mul_of_stableHsymm ℤ m k))
+  simpa using congrArg (map (Nat.castRingHom R)) h
+
+/-- **`hₙ² = ∑_(i + j = n) s_(2 i + j, j)`**, the case of equal degrees of
+`TauCeti.SymmetricFunction.of_stableHsymm_add_mul_of_stableHsymm`. -/
+theorem of_stableHsymm_sq_eq_sum_of_stableSchur (n : ℕ) :
+    (DirectSum.of _ n (stableHsymm R n) : SymmetricFunction R) ^ 2 =
+      ∑ p ∈ Finset.antidiagonal n, DirectSum.of _ (2 * p.1 + 2 * p.2)
+        (stableSchur R (Nat.Partition.twoRow (2 * p.1) p.2)) := by
+  have h := of_stableHsymm_add_mul_of_stableHsymm R 0 n
+  rw [zero_add, ← sq] at h
+  exact h.trans (Finset.sum_congr rfl fun p _ => by rw [zero_add])
+
+/-- **`eₙ² = ∑_(i + j = n) s_(2 i + j, j)ᵗ`**, the case of equal degrees of
+`TauCeti.SymmetricFunction.of_stableEsymm_add_mul_of_stableEsymm`. -/
+theorem of_stableEsymm_sq_eq_sum_of_stableSchur (n : ℕ) :
+    (DirectSum.of _ n (stableEsymm R n) : SymmetricFunction R) ^ 2 =
+      ∑ p ∈ Finset.antidiagonal n, DirectSum.of _ (2 * p.1 + 2 * p.2)
+        (stableSchur R (Nat.Partition.twoRow (2 * p.1) p.2).conjugate) := by
+  have h := of_stableEsymm_add_mul_of_stableEsymm R 0 n
+  rw [zero_add, ← sq] at h
+  exact h.trans (Finset.sum_congr rfl fun p _ => by rw [zero_add])
+
+end CommSemiring
 
 end SymmetricFunction
 

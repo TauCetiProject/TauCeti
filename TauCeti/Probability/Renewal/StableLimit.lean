@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
+public import Mathlib.Probability.ProductMeasure
 public import TauCeti.Analysis.Asymptotics.RegularVariation.Basic
 public import TauCeti.Analysis.CompletelyMonotone.Laplace.TailFunction
 public import TauCeti.Probability.Distributions.Stable.Positive
@@ -15,6 +16,7 @@ import TauCeti.Analysis.Asymptotics.RegularVariation.Norming
 import TauCeti.Analysis.Asymptotics.RegularVariation.TailFunction
 import TauCeti.Analysis.CompletelyMonotone.Laplace.Continuity
 import TauCeti.Analysis.CompletelyMonotone.Laplace.Convolution
+import TauCeti.Probability.Independence.IdenticallyDistributed
 
 /-!
 # The stable limit of the arrival times of a renewal process with infinite mean
@@ -35,6 +37,8 @@ this into convergence in distribution.
 
 * `TauCeti.Probability.tendstoInDistribution_arrival_div`: `S n / a n` converges in distribution to
   `positiveStableMeasure α (Γ(1 - α))` for every quantile norming `a`.
+* `MeasureTheory.Measure.tendstoInDistribution_sum_eval_infinitePi_div`: the same limit for the
+  sums of the coordinates of an infinite product of copies of `F`.
 * `TauCeti.Probability.exists_norming_tendstoInDistribution`: a quantile norming exists, and
   the limit law is characterized by its Laplace transform.
 
@@ -110,6 +114,24 @@ theorem tendstoInDistribution_arrival_div (hindep : iIndepFun T P)
   congr 2
   ext ω
   simp [Real.coe_toNNReal _ (inv_nonneg.2 hn.le), div_eq_inv_mul]
+
+/-- **The stable limit of the sums of the coordinates of a product space.** Let the tail of a
+probability law `F` on `[0, ∞)` be regularly varying with index `-α`, `0 < α < 1`, and let
+`n F((a n, ∞)) → 1`. Under the infinite product of copies of `F`, the sum of the first `n`
+coordinates divided by `a n` converges in distribution to the positive `α`-stable law with Laplace
+transform `λ ↦ exp (-Γ(1 - α) λ ^ α)`. -/
+theorem _root_.MeasureTheory.Measure.tendstoInDistribution_sum_eval_infinitePi_div
+    (F : Measure ℝ≥0) [IsProbabilityMeasure F] (hα : α ∈ Ioo 0 1)
+    (hF : IsRegularlyVarying (-α) (tailFn F)) {a : ℕ → ℝ}
+    (ha : Tendsto (fun n : ℕ ↦ n * tailFn F (a n)) atTop (𝓝 1)) :
+    haveI := isProbabilityMeasure_positiveStableMeasure hα (Real.Gamma (1 - α))
+    TendstoInDistribution (fun n (ω : ℕ → ℝ≥0) ↦ (∑ i ∈ Finset.range n, (ω i : ℝ)) / a n) atTop id
+      (fun _ ↦ Measure.infinitePi fun _ : ℕ ↦ F)
+      (positiveStableMeasure α (Real.Gamma (1 - α))) := by
+  have hiid := F.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ)
+  have hmap := hiid.map_eq 0
+  simpa [arrival_def] using tendstoInDistribution_arrival_div hiid.iIndepFun
+    (fun n ↦ hiid.identDistrib n 0) hα (hmap.symm ▸ hF) (hmap.symm ▸ ha)
 
 /-- **Existence of the stable limit.** For independent nonnegative increments whose common law has a
 regularly varying tail of index `-α`, `0 < α < 1`, a quantile norming exists, and there is a

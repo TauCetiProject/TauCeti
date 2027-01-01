@@ -10,19 +10,20 @@ public import TauCeti.Combinatorics.Young.StandardTableau.Skew.Descent
 public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Fundamental
 public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.PPartition
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Skew
+import TauCeti.Order.Monotone.FiberCard
 
 /-!
 # Gessel's expansion of skew Schur polynomials
 
 The semistandard tableaux of a skew shape `outer / inner` are the P-partitions of its cells,
-ordered componentwise, for any labelling `γ` of the cells that increases along each row and
-decreases down each column (`TauCeti.BoundedSkewSSYT.pPartitionEquiv`). So, for
+ordered componentwise, for any labelling `γ` of the cells that never decreases from left to right
+along a row and decreases down each column (`TauCeti.BoundedSkewSSYT.pPartitionEquiv`). So, for
 `inner ≤ outer`, the skew Schur polynomial in `n` variables is the P-partition enumerator of the
-labelled cell poset (`TauCeti.skewSchurPoly_eq_pPartitionEnumerator`). Since the linear
-extensions of the cell poset are the standard skew tableaux
-(`TauCeti.SkewStandardYoungTableau.linearExtensionEquiv`), the expansion of a P-partition
-enumerator over linear extensions becomes a sum over the standard tableaux `T` of shape
-`outer / inner` (`TauCeti.skewSchurPoly_eq_sum_pPartitionEnumerator`).
+labelled cell poset (`TauCeti.skewSchurPoly_eq_pPartitionEnumerator`). Since the linear extensions
+of the cell poset are the standard skew tableaux
+(`TauCeti.SkewStandardYoungTableau.linearExtensionEquiv`), the expansion of a P-partition enumerator
+over linear extensions becomes a sum over the standard tableaux `T` of shape `outer / inner`
+(`TauCeti.skewSchurPoly_eq_sum_pPartitionEnumerator`).
 
 For the labelling that reads the rows from the bottom up, each from left to right, the chain
 enumerator of `T` is the sum of the monomials `x_(f 0) ⋯ x_(f (m - 1))`, for `m` the number of
@@ -37,6 +38,9 @@ standard skew tableaux are the standard Young tableaux, with the same descents, 
 Gessel's expansion of the Schur polynomial of a Young diagram
 (`TauCeti.diagramSchurPoly_eq_sum_fundamentalQuasisymmetric`).
 
+Comparing the coefficients of a monomial in Gessel's expansion counts the semistandard tableaux of a
+given content by their standardizations (`TauCeti.skewKostkaNumber_card_filter_eq`).
+
 ## Main results
 
 * `TauCeti.skewSchurPoly_eq_pPartitionEnumerator`: a skew Schur polynomial is the P-partition
@@ -49,6 +53,9 @@ Gessel's expansion of the Schur polynomial of a Young diagram
   quasisymmetric polynomials `F_α`.
 * `TauCeti.diagramSchurPoly_eq_sum_fundamentalQuasisymmetric`: Gessel's expansion of a Schur
   polynomial over the standard Young tableaux.
+* `TauCeti.skewKostkaNumber_card_filter_eq`: the number of semistandard tableaux whose entries are
+  the letters of a weakly increasing word `f` is the number of standard tableaux `T` with
+  `f i < f (i + 1)` at each descent `i` of `T`.
 
 ## References
 
@@ -56,6 +63,11 @@ Gessel's expansion of the Schur polynomial of a Young diagram
   Contemporary Mathematics 34 (1984).
 * R. P. Stanley, *Enumerative Combinatorics*, Volume 2, §7.19, Theorem 7.19.7.
 * D. Grinberg and V. Reiner, *Hopf algebras in combinatorics*, §5.2.
+* C. Defant (AxiomProver), AxiomMath/EnumerativeCombinatorics, commit
+  `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa` (Apache 2.0), file
+  `EnumerativeCombinatorics/SymmetricFunction/QuasiSymmetric/DescentSymmetry.lean`:
+  `TauCeti.skewKostkaNumber_card_filter_eq` is the counterpart, for skew Kostka numbers, of its
+  theorem `coeff_funContent_skewSchurFun`, also obtained there from Gessel's expansion.
 -/
 
 public section
@@ -67,13 +79,13 @@ open Finsupp MvPolynomial Function
 variable {n : ℕ} {R : Type*} [CommSemiring R] {inner outer : YoungDiagram}
 
 /-- **A skew Schur polynomial is a P-partition enumerator**: for `inner ≤ outer` and a labelling
-`γ` of the skew cells that increases along each row and decreases down each column, the skew
-Schur polynomial of `outer / inner` in `n` variables is the P-partition enumerator `K_(P,γ)` of
-the skew cells `P`, ordered componentwise. -/
-theorem skewSchurPoly_eq_pPartitionEnumerator (hle : inner ≤ outer) {L : Type*} [Preorder L]
+`γ` of the skew cells that never decreases from left to right along a row and decreases down each
+column, the skew Schur polynomial of `outer / inner` in `n` variables is the P-partition enumerator
+`K_(P,γ)` of the skew cells `P`, ordered componentwise. -/
+theorem skewSchurPoly_eq_pPartitionEnumerator (hle : inner ≤ outer) {L : Type*} [LT L]
     {γ : ↥(outer.cells \ inner.cells) → L}
     (hrow : ∀ a b : ↥(outer.cells \ inner.cells), a.val.1 = b.val.1 → a.val.2 < b.val.2 →
-      γ a < γ b)
+      ¬ γ b < γ a)
     (hcol : ∀ a b : ↥(outer.cells \ inner.cells), a.val.2 = b.val.2 → a.val.1 < b.val.1 →
       γ b < γ a) :
     skewSchurPoly n R inner outer = pPartitionEnumerator (Fin n) R γ := by
@@ -119,7 +131,7 @@ theorem skewSchurPoly_eq_sum_pPartitionEnumerator {L : Type*} [LinearOrder L]
     simp [skewSchurPoly_eq_zero_of_not_le hle]
   have hcard : Fintype.card ↥(outer.cells \ inner.cells) = outer.card - inner.card := by
     rw [Fintype.card_coe, YoungDiagram.card_cells_sdiff hle]
-  rw [skewSchurPoly_eq_pPartitionEnumerator hle hrow hcol,
+  rw [skewSchurPoly_eq_pPartitionEnumerator hle (fun a b h h' => (hrow a b h h').not_gt) hcol,
     pPartitionEnumerator_eq_sum_pPartitionEnumerator_comp hγ,
     sum_linearExtension_eq_sum hcard (SkewStandardYoungTableau.linearExtensionEquiv hle)
       fun _ w => pPartitionEnumerator (Fin n) R (γ ∘ w)]
@@ -180,6 +192,43 @@ theorem skewSchurPoly_eq_sum_sum_prod_X :
       ((readingLabel_lt_readingLabel_iff_mem_descents T hij).mpr hi)) hij,
     fun h hi hij => h ((readingLabel_lt_readingLabel_iff_mem_descents T hij).mp
       ((mem_descentSet_iff_lt hij).mp hi)) hij⟩
+
+open Finset in
+/-- **Semistandard tableaux of a given content, by standardization**: for a weakly increasing word
+`f` of length `|outer| - |inner|`, the number of semistandard tableaux of shape `outer / inner`
+whose entries are the letters of `f`, with multiplicities, is the number of standard tableaux `T` of
+shape `outer / inner` such that `f i < f (i + 1)` for every descent `i` of `T`. -/
+theorem skewKostkaNumber_card_filter_eq {f : Fin (outer.card - inner.card) → ℕ} (hf : Monotone f) :
+    skewKostkaNumber inner outer (fun k => #{i | f i = k}) =
+      #{T : SkewStandardYoungTableau inner outer | ∀ i j : Fin (outer.card - inner.card),
+        (i : ℕ) ∈ T.descents → (j : ℕ) = i + 1 → f i < f j} := by
+  classical
+  obtain ⟨m, hm⟩ := (univ.image f).exists_nat_subset_range
+  have hlt (i) : f i < m := mem_range.mp (hm (mem_image_of_mem f (mem_univ i)))
+  -- Both sides are the coefficient of `x_(f 0) ⋯ x_(f (n - 1))` in `s_(outer / inner)`.
+  let e (g : Fin (outer.card - inner.card) → Fin m) : Fin m →₀ ℕ := ∑ i, Finsupp.single (g i) 1
+  have he (g) (k : Fin m) : e g k = #{i | g i = k} := by
+    simp [e, Finsupp.single_apply, eq_comm (a := k)]
+  let F : Fin (outer.card - inner.card) → Fin m := fun i => ⟨f i, hlt i⟩
+  have hF : Monotone F := fun _ _ h => hf h
+  have hcontent : ⇑(Finsupp.mapDomain Fin.val (e F)) = fun k => #{i | f i = k} := by
+    funext k
+    simp [e, F, Finsupp.mapDomain_finsetSum, Finsupp.mapDomain_single, Finsupp.single_apply,
+      eq_comm (a := k)]
+  have heF {g : Fin (outer.card - inner.card) → Fin m} (hg : Monotone g) : e F = e g ↔ g = F := by
+    refine ⟨fun h => hg.eq_of_card_filter_eq hF fun k => ?_, fun h => h ▸ rfl⟩
+    rw [← he, ← he, h]
+  have hX (g : Fin (outer.card - inner.card) → Fin m) :
+      ∏ i, X (g i) = (monomial (e g) 1 : MvPolynomial (Fin m) ℕ) := by
+    simp only [e, monomial_sum_one, X]
+  have h := coeff_skewSchurPoly_eq_skewKostkaNumber (R := ℕ) (inner := inner) (outer := outer) (e F)
+  rw [hcontent, Nat.cast_id, skewSchurPoly_eq_sum_sum_prod_X] at h
+  rw [← h, card_filter]
+  simp only [hX, coeff_sum, coeff_monomial]
+  refine sum_congr rfl fun T _ => ?_
+  rw [sum_congr rfl fun g hg => if_congr (heF (mem_filter.mp hg).2.1) rfl rfl,
+    Finset.sum_ite_eq']
+  simp only [mem_filter_univ, hF, true_and, F, Fin.mk_lt_mk]
 
 /-- **Gessel's expansion through the fundamental quasisymmetric polynomials**: in `n` variables,
 the skew Schur polynomial of `outer / inner` is the sum, over the standard tableaux `T` of shape

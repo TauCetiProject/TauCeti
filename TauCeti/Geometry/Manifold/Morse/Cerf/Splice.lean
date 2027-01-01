@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.ContMDiff.Splice
 public import TauCeti.Geometry.Manifold.Morse.Cerf.BirthDeathPoint
 public import TauCeti.Geometry.Manifold.Morse.Cerf.LocalBirth
 -- Private: used only inside proofs.
-import TauCeti.Geometry.Manifold.ContMDiff.LineMap
 import TauCeti.Geometry.Manifold.Morse.Cerf.Fold
 import TauCeti.Geometry.Manifold.Morse.Cerf.Isolated
 import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Family
@@ -24,8 +24,9 @@ at parameters on the two sides of `t` may differ on all of `M`, not only near `x
 separates the change near `x` from the change elsewhere, by passing through a third function.
 
 Let `β : M → [0, 1]` be a smooth function which is `1` near `x` and is supported near `x`. The
-**splice** `TauCeti.cutoffSplice β (f s₀) (f s₁)` is the function `(1 - β) f s₀ + β f s₁`: it is
-`f s₁` near `x` and `f s₀` away from `x`. For `s₀` and `s₁` close to `t`:
+**splice** `TauCeti.cutoffSplice β (f s₀) (f s₁)`, whose general API is in
+`TauCeti.Geometry.Manifold.ContMDiff.Splice`, is `(1 - β) f s₀ + β f s₁`: it is `f s₁` near `x` and
+`f s₀` away from `x`. For `s₀` and `s₁` close to `t`:
 
 * `f s₀` and the splice form a local birth (`TauCeti.IsLocalBirth`), with `K` the support of `β`,
   if the pair of critical points exists on the side of `s₁`. The pair has indices `k + 1` and `k`,
@@ -53,7 +54,6 @@ splice is one of `f s₁` near `x` or one of `f s₀` off the support of `β`.
 
 ## Main definitions
 
-* `TauCeti.cutoffSplice`: the interpolation of two functions along a cutoff function.
 * `TauCeti.IsCriticalPointCutoff`: a cutoff function around a critical point which is alone in a
   band of values.
 
@@ -83,69 +83,23 @@ open scoped ContDiff Manifold Topology
 
 namespace TauCeti
 
-/-! ### Splicing two functions along a cutoff -/
-
-section Splice
-
-variable {X : Type*} {β g₀ g₁ : X → ℝ} {y : X}
-
-/-- The **splice** of `g₀` and `g₁` along `β`: the function `(1 - β) g₀ + β g₁`, which is `g₁` where
-`β = 1` and `g₀` where `β = 0`. -/
-def cutoffSplice (β g₀ g₁ : X → ℝ) (y : X) : ℝ :=
-  AffineMap.lineMap (g₀ y) (g₁ y) (β y)
-
-theorem cutoffSplice_apply (β g₀ g₁ : X → ℝ) (y : X) :
-    cutoffSplice β g₀ g₁ y = AffineMap.lineMap (g₀ y) (g₁ y) (β y) := (rfl)
-
-/-- The splice in terms of the ring operations of `ℝ`. -/
-theorem cutoffSplice_apply_eq (β g₀ g₁ : X → ℝ) (y : X) :
-    cutoffSplice β g₀ g₁ y = (1 - β y) * g₀ y + β y * g₁ y :=
-  AffineMap.lineMap_apply_ring _ _ _
-
-/-- Splicing a function with itself does not change it. -/
-@[simp]
-theorem cutoffSplice_self (β g : X → ℝ) : cutoffSplice β g g = g :=
-  funext fun y ↦ by simp [cutoffSplice_apply]
-
-/-- The splice is the second function where the cutoff is `1`. -/
-theorem cutoffSplice_of_eq_one (h : β y = 1) : cutoffSplice β g₀ g₁ y = g₁ y := by
-  simp [cutoffSplice_apply, h]
-
-/-- The splice is the first function where the cutoff is `0`. -/
-theorem cutoffSplice_of_eq_zero (h : β y = 0) : cutoffSplice β g₀ g₁ y = g₀ y := by
-  simp [cutoffSplice_apply, h]
-
-variable [TopologicalSpace X]
-
-/-- The splice has the germ of the second function where the cutoff is locally `1`. -/
-theorem cutoffSplice_eventuallyEq_right (h : ∀ᶠ z in 𝓝 y, β z = 1) :
-    cutoffSplice β g₀ g₁ =ᶠ[𝓝 y] g₁ :=
-  h.mono fun _ ↦ cutoffSplice_of_eq_one
-
-/-- The splice has the germ of the first function off the support of the cutoff. -/
-theorem cutoffSplice_eventuallyEq_left (h : y ∉ tsupport β) : cutoffSplice β g₀ g₁ =ᶠ[𝓝 y] g₀ :=
-  (notMem_tsupport_iff_eventuallyEq.1 h).mono fun _ ↦ cutoffSplice_of_eq_zero
-
-end Splice
-
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   {β g g₀ g₁ : M → ℝ} {f : ℝ → M → ℝ} {t a b : ℝ} {x : M} {n : ℕ∞ω}
-
-/-- The splice of two `C^n` functions along a `C^n` function is `C^n`. -/
-theorem _root_.ContMDiff.cutoffSplice (hβ : ContMDiff I 𝓘(ℝ) n β) (h₀ : ContMDiff I 𝓘(ℝ) n g₀)
-    (h₁ : ContMDiff I 𝓘(ℝ) n g₁) : ContMDiff I 𝓘(ℝ) n (TauCeti.cutoffSplice β g₀ g₁) :=
-  h₀.lineMap h₁ hβ
 
 /-- The splices `cutoffSplice β (f s₀) (f s₁)` of the members of a jointly `C^n` family along a
 `C^n` function depend jointly `C^n`-smoothly on `s₀`, `s₁` and the point. -/
 theorem contMDiff_uncurry_cutoffSplice (hβ : ContMDiff I 𝓘(ℝ) n β)
     (hf : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) n (uncurry f)) :
     ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) n
-      (fun z : (ℝ × ℝ) × M ↦ cutoffSplice β (f z.1.1) (f z.1.2) z.2) :=
-  (hf.comp ((contDiff_fst.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd)).lineMap
+      (fun z : (ℝ × ℝ) × M ↦ cutoffSplice β (f z.1.1) (f z.1.2) z.2) := by
+  -- Rewrite the pointwise splice as a splice of functions through the public evaluation equation.
+  rw [show (fun z : (ℝ × ℝ) × M ↦ cutoffSplice β (f z.1.1) (f z.1.2) z.2) =
+      cutoffSplice (fun z ↦ β z.2) (fun z ↦ f z.1.1 z.2) (fun z ↦ f z.1.2 z.2) from
+    funext fun z ↦ by rw [cutoffSplice_apply, cutoffSplice_apply]]
+  exact (hβ.comp contMDiff_snd).cutoffSplice
+    (hf.comp ((contDiff_fst.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd))
     (hf.comp ((contDiff_snd.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd))
-    (hβ.comp contMDiff_snd)
 
 /-! ### Cutoffs around a critical point alone in a band -/
 

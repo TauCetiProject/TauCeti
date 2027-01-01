@@ -19,7 +19,9 @@ import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Descent
 
 For an injective map of flat coalgebras over a commutative ring, a finite free comodule
 belongs to the essential image of corestriction exactly when its coefficients lie in the
-range of the map.
+range of the map. If the comodule is only finite and flat, it is still isomorphic to a corestriction
+if its coaction takes values in the tensor product with the range
+(`CoalgHom.exists_corestrict_iso_of_injective`), and commutative semirings suffice.
 
 Over a field, corestriction along an inclusion is fully faithful, and the coefficient
 criterion gives closure under subobjects and quotients. Closure under finite sums
@@ -38,6 +40,26 @@ open CategoryTheory TauCeti TauCeti.FGComoduleCat
 universe u v w x
 
 namespace CoalgHom
+
+section
+
+variable {R : Type u} [CommSemiring R] {C : Type v} {D : Type w}
+  [AddCommMonoid C] [Module R C] [Coalgebra R C] [Module.Flat R C]
+  [AddCommMonoid D] [Module R D] [Coalgebra R D] [Module.Flat R D]
+
+/-- Let `f : C → D` be an injective map of flat coalgebras. A finitely generated flat `D`-comodule
+`V` whose coaction takes values in `V ⊗ f(C)` is isomorphic to the corestriction of a finitely
+generated `C`-comodule. For free `V`, see also `CoalgHom.essImage_corestrict_iff`. -/
+theorem exists_corestrict_iso_of_injective (f : C →ₗc[R] D) (hf : Function.Injective f)
+    (V : FGComoduleCat.{u, w, x} R D) [Module.Flat R V]
+    (h : ∀ v : V, Comodule.coact (R := R) (C := D) v ∈
+      LinearMap.range (f.toLinearMap.lTensor V)) :
+    ∃ W : FGComoduleCat.{u, v, x} R C, Nonempty ((corestrict f).obj W ≅ V) :=
+  f.exists_corestrict_iso_of_map_injective V
+    (Module.Flat.lTensor_preserves_injective_linearMap (M := V) _
+      (TensorProduct.map_injective_of_flat_flat _ _ hf hf)) h
+
+end
 
 section
 

@@ -5,14 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Neron.Model
+public import TauCeti.AlgebraicGeometry.Neron.GroupLaw
 public import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Defs
 import TauCeti.AlgebraicGeometry.Birational.RationalMap.ValuationRing
 import TauCeti.AlgebraicGeometry.Fibers.GenericExtension
 import TauCeti.AlgebraicGeometry.Limits.SpreadingOut
-import TauCeti.AlgebraicGeometry.Neron.BaseChange
 import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
-import TauCeti.CategoryTheory.Comma.Over.Pullback
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Lift
 
 /-!
@@ -196,17 +194,39 @@ body is exposed so that `(M.localize s).model` is definitionally
 `(Over.pullback (S.fromSpecStalk s)).obj M.model`. -/
 @[expose]
 def localize (M : NeronModel (S.fromSpecStalk (genericPoint S)) A) (s : S) :
-    NeronModel (S.specFunctionFieldToSpecStalk s) A :=
-  have sq : IsPullback M.genericι A.hom M.model.hom
-      (S.specFunctionFieldToSpecStalk s ≫ S.fromSpecStalk s) := by
-    rw [S.specFunctionFieldToSpecStalk_fromSpecStalk]
-    exact M.isPullback_genericι
-  .ofIsPullback (sq.of_right' (.of_hasPullback M.model.hom (S.fromSpecStalk s)))
-    (NeronMappingProperty.stalk M.mappingProperty s)
+    NeronModel (S.specFunctionFieldToSpecStalk s) A where
+  model := (Over.pullback (S.fromSpecStalk s)).obj M.model
+  genericIso :=
+    (Over.pullbackCompIsoOfEq (S.specFunctionFieldToSpecStalk_fromSpecStalk s)).app M.model ≪≫
+      M.genericIso
+  smooth := by dsimp; infer_instance
+  isSeparated := by dsimp; infer_instance
+  quasiCompact := by dsimp; infer_instance
+  mappingProperty := NeronMappingProperty.stalk M.mappingProperty s
 
 @[simp]
 theorem localize_model (M : NeronModel (S.fromSpecStalk (genericPoint S)) A) (s : S) :
     (M.localize s).model = (Over.pullback (S.fromSpecStalk s)).obj M.model :=
+  (rfl)
+
+/-- The marking of the localization of a Néron model is the comparison of the generic fibre
+followed by the marking of the model. -/
+@[simp]
+theorem localize_genericIso_hom (M : NeronModel (S.fromSpecStalk (genericPoint S)) A) (s : S) :
+    (M.localize s).genericIso.hom =
+      (Over.pullbackCompIsoOfEq
+        (S.specFunctionFieldToSpecStalk_fromSpecStalk s)).hom.app M.model ≫
+        M.genericIso.hom :=
+  (rfl)
+
+/-- The inverse marking of the localization of a Néron model is the inverse marking of the model
+followed by the inverse comparison of the generic fibre. -/
+@[simp]
+theorem localize_genericIso_inv (M : NeronModel (S.fromSpecStalk (genericPoint S)) A) (s : S) :
+    (M.localize s).genericIso.inv =
+      M.genericIso.inv ≫
+        (Over.pullbackCompIsoOfEq
+          (S.specFunctionFieldToSpecStalk_fromSpecStalk s)).inv.app M.model :=
   (rfl)
 
 /-- The marked fibre map of the localization, followed by the projection to the total space of `M`,
@@ -214,8 +234,21 @@ is the marked fibre map of `M`. -/
 @[simp]
 theorem localize_genericι_comp_fst (M : NeronModel (S.fromSpecStalk (genericPoint S)) A) (s : S) :
     (M.localize s).genericι ≫ pullback.fst M.model.hom (S.fromSpecStalk s) = M.genericι := by
-  simp only [localize, Model.ofIsPullback_genericι]
-  exact IsPullback.lift_fst _ _ _ _
+  rw [← Model.genericIso_inv_left_fst (M.localize s), ← Model.genericIso_inv_left_fst M]
+  rw [congrArg Over.Hom.left (localize_genericIso_inv M s)]
+  simp only [Over.comp_left]
+  -- `rw [Category.assoc]` cannot match before this unfolding: at implicit transparency,
+  -- `(M.localize s).model.hom` is not seen as the pullback projection `pullback.snd`.
+  change ((Over.Hom.left M.genericIso.inv ≫
+        Over.Hom.left ((Over.pullbackCompIsoOfEq
+          (S.specFunctionFieldToSpecStalk_fromSpecStalk s)).inv.app M.model)) ≫
+      pullback.fst (pullback.snd M.model.hom (S.fromSpecStalk s))
+        (S.specFunctionFieldToSpecStalk s)) ≫
+      pullback.fst M.model.hom (S.fromSpecStalk s) =
+    Over.Hom.left M.genericIso.inv ≫
+      pullback.fst M.model.hom (S.fromSpecStalk (genericPoint S))
+  rw [Category.assoc, Category.assoc]
+  rw [Over.pullbackCompIsoOfEq_inv_app_left_fst_fst]
 
 /-- Localization commutes with extension of morphisms to Néron models: the base change to
 `Spec 𝒪_{S,s}` of the extension of `φ : A ⟶ B` is the extension of `φ` to the localizations. -/
@@ -284,6 +317,57 @@ theorem existsUnique_localize_iso_of_mem
     · rw [Category.assoc, h, sqs.lift_fst]
     · rw [Category.assoc, hsnd, (L.localize s).genericι_comp_hom, sqs.lift_snd]
   exact (existsUnique_congr key).1 ((L.localize s).existsUnique_iso_genericι (.ofIsPullback sq' hM))
+
+end NeronModel
+
+open scoped CategoryTheory.Obj MonObj
+
+namespace NeronModel
+
+/-- The group law of the localization of a Néron model is the base change of the group law of
+the model. -/
+theorem localize_grpObj_toMonObj {S : Scheme.{u}} [IsIntegral S] [QuasiSeparatedSpace S]
+    {A : Over (Spec S.functionField)} [GrpObj A]
+    (M : NeronModel (S.fromSpecStalk (genericPoint S)) A) (s : S) :
+    (M.localize s).grpObj.toMonObj =
+      Functor.monObjObj (F := Over.pullback (S.fromSpecStalk s)) M.model := by
+  let g := S.fromSpecStalk s
+  let j := S.fromSpecStalk (genericPoint S)
+  let N := M.localize s
+  let h : MonObj N.model := Functor.monObjObj (F := Over.pullback g) M.model
+  let X := (Over.pullback j).obj M.model
+  let hX : MonObj X := Functor.monObjObj (F := Over.pullback j) M.model
+  let := hX
+  exact (N.eq_toMonObj_of_isMonHom_comp h hX
+    ((Over.pullbackCompIsoOfEq
+      (S.specFunctionFieldToSpecStalk_fromSpecStalk s)).hom.app M.model)
+    M.genericIso.hom
+    (Over.isMonHom_pullbackCompIsoOfEq_app_hom
+      (S.specFunctionFieldToSpecStalk_fromSpecStalk s) M.model)
+    (by infer_instance)
+    (NeronModel.localize_genericIso_hom M s)).symm
+
+/-- The unit section of the localization of a Néron model at a point of an integral
+quasi-separated base is the base change of its unit section. -/
+theorem one_localize_model {S : Scheme.{u}} [IsIntegral S] [QuasiSeparatedSpace S]
+    {A : Over (Spec S.functionField)} [GrpObj A]
+    (M : NeronModel (S.fromSpecStalk (genericPoint S)) A) (s : S) :
+    η[(M.localize s).model] = η[(Over.pullback (S.fromSpecStalk s)).obj M.model] := by
+  exact congrArg (fun o : MonObj (M.localize s).model => o.one)
+    (localize_grpObj_toMonObj M s)
+
+/-- The unit section of the localization, followed by the projection to `M.model`, is
+`S.fromSpecStalk s` followed by the unit section of `M`. -/
+-- The generated reassociation is not tagged `simp`: `simpNF` reports it as a duplicate of
+-- this lemma combined with `Category.assoc`.
+@[simp, reassoc]
+theorem localize_one_left_fst {S : Scheme.{u}} [IsIntegral S] [QuasiSeparatedSpace S]
+    {A : Over (Spec S.functionField)} [GrpObj A]
+    (M : NeronModel (S.fromSpecStalk (genericPoint S)) A) (s : S) :
+    η[(M.localize s).model].left ≫ pullback.fst M.model.hom (S.fromSpecStalk s) =
+      S.fromSpecStalk s ≫ η[M.model].left := by
+  rw [one_localize_model M s]
+  exact Over.baseChange_section_left_fst (S.fromSpecStalk s) (η[M.model])
 
 end NeronModel
 

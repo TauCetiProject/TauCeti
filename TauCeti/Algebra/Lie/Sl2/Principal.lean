@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.AdjointAction.Regular
+public import TauCeti.Algebra.Lie.Killing.Basic
 public import TauCeti.Algebra.Lie.Sl2.WeightedDiagram.Finite
 public import TauCeti.Algebra.Lie.Weights.Sl2System
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector
@@ -93,7 +94,8 @@ vectors lies in `n⁺` and is principal, so `n⁺` contains a regular element
   positive degree and the Borel subalgebra the part of nonnegative degree.
 * `TauCeti.root_apply_twoWeylVector_flip_ne_zero` and
   `TauCeti.eigenspace_ad_twoWeylVector_flip_eq_bot`: no root vanishes at `2ρ^∨`, and the
-  eigenvalues of `ad (2ρ^∨)` are even integers.
+  eigenvalues of `ad (2ρ^∨)` are even integers. In particular `1` is not an eigenvalue
+  (`RootPairing.Base.eigenspace_ad_twoWeylVector_flip_one_eq_bot`).
 * `TauCeti.mem_eigenspace_ad_twoWeylVector_flip_of_mem_rootSpace`: a root vector of `γ` is an
   eigenvector of `ad (2ρ^∨)` with eigenvalue `2 ht(γ)`.
 * `RootPairing.Base.eigenspace_ad_twoWeylVector_flip_zero` and
@@ -101,6 +103,8 @@ vectors lies in `n⁺` and is principal, so `n⁺` contains a regular element
   `ad (2ρ^∨)` at `0` is `H`, and for `k ≠ 0` the one at `2k` is the span of the root spaces of the
   roots of height `k`; its dimension is the number of these roots
   (`RootPairing.Base.finrank_eigenspace_ad_twoWeylVector_flip_two_mul`).
+* `RootPairing.Base.eigenspace_ad_twoWeylVector_flip_two_mul_le_negativeNilradical`: the negative
+  principal degrees lie in the negative nilradical.
 * `TauCeti.isSl2Triple_sum_of_root_apply_eq_two` and
   `TauCeti.exists_mem_negativeNilradical_isSl2Triple_sum`: the principal `sl₂` triple of the
   standard Levi subalgebra of any nonempty set of simple roots, built from its root vectors.
@@ -121,6 +125,8 @@ vectors lies in `n⁺` and is principal, so `n⁺` contains a regular element
   `IsSl2Triple.finrank_range_ad_e_add_finrank_cartan`: the nilpositive element of a triple with
   neutral element `2ρ^∨` has a centralizer of dimension `dim H`, and `[L, e]` has dimension
   `dim L - dim H`.
+* `IsSl2Triple.exists_basis_ker_ad_e_of_finrank_cartan_eq_one`: if `dim H = 1`, the nilpositive
+  element `e` of a triple with neutral element `2ρ^∨` is a basis of `ker (ad e)`.
 * `IsSl2Triple.isCentralizerRegular_e` and `IsSl2Triple.isCentralizerRegular_e_iff`: the
   nilpositive element of a triple with dominant neutral element `h` is regular exactly when
   `h = 2ρ^∨`.
@@ -226,6 +232,13 @@ theorem eigenspace_ad_twoWeylVector_flip_eq_bot {μ : K} (hμ : ∀ n : ℤ, μ 
   rw [← genWeightSpaceOf_eq_eigenspace_ad, genWeightSpaceOf_eq_iSup_genWeightSpace, hbot] at hy
   simpa using hy
 
+/-- The number `1` is not an eigenvalue of `ad (2ρ^∨)`, because the eigenvalues are even. -/
+theorem _root_.RootPairing.Base.eigenspace_ad_twoWeylVector_flip_one_eq_bot :
+    (ad K L ((twoWeylVector (rootSystem H).flip b.flip : H) : L)).eigenspace 1 = ⊥ := by
+  refine eigenspace_ad_twoWeylVector_flip_eq_bot b fun n hn ↦ ?_
+  have : (1 : ℤ) = 2 * n := by exact_mod_cast hn
+  omega
+
 /-- **The nonzero principal degrees are spanned by root spaces.** For `k ≠ 0`, the eigenspace of
 `ad (2ρ^∨)` at `2k` is the span of the root spaces of the roots of height `k`. -/
 theorem _root_.RootPairing.Base.eigenspace_ad_twoWeylVector_flip_two_mul_eq_rootSpaceSpan {k : ℤ}
@@ -249,6 +262,24 @@ theorem _root_.RootPairing.Base.eigenspace_ad_twoWeylVector_flip_two_mul_eq_root
       fun _ _ ↦ add_mem
     have hγ : b.height (γ : H.root) = k := γ.property
     simpa only [hγ] using mem_eigenspace_ad_twoWeylVector_flip_of_mem_rootSpace b hz
+
+/-- **The negative principal degrees lie in the negative nilradical.** For `k < 0`, the negative
+nilradical contains the eigenspace of `ad (2ρ^∨)` at `2k`. For `k = -1` this applies to the
+nilnegative element of a principal triple. -/
+theorem _root_.RootPairing.Base.eigenspace_ad_twoWeylVector_flip_two_mul_le_negativeNilradical
+    {k : ℤ} (hk : k < 0) :
+    (ad K L ((twoWeylVector (rootSystem H).flip b.flip : H) : L)).eigenspace ((2 * k : ℤ) : K) ≤
+      (negativeNilradical H b).toSubmodule := by
+  intro y hy
+  rw [b.eigenspace_ad_twoWeylVector_flip_two_mul_eq_rootSpaceSpan hk.ne,
+    LieSubmodule.mem_toSubmodule] at hy
+  rw [LieSubalgebra.mem_toSubmodule, mem_negativeNilradical]
+  refine rootSpaceSpan_mono (fun α hα ↦ ?_) hy
+  rw [Set.mem_ofPred_eq] at hα
+  rw [← not_mem_posRoots_iff_mem_negRoots]
+  intro hpos
+  have h := one_le_height_of_mem_posRoots (rootSystem H) b hpos
+  omega
 
 /-- **The dimension of a nonzero principal degree.** For `k ≠ 0`, the eigenspace of `ad (2ρ^∨)` at
 `2k` has dimension the number of roots of height `k`. -/
@@ -430,14 +461,9 @@ variable {b : (rootSystem H).Base} {e f : L}
 theorem finrank_range_ad_e_add_finrank_cartan
     (t : IsSl2Triple ((TauCeti.twoWeylVector (rootSystem H).flip b.flip : H) : L) e f) :
     finrank K (LinearMap.range (ad K L e)) + finrank K H = finrank K L := by
-  -- `1` is not an even integer
-  have h1 : ∀ n : ℤ, (1 : K) ≠ 2 * n := fun n hn ↦ by
-    have : ((1 : ℤ) : K) = ((2 * n : ℤ) : K) := by push_cast; exact hn
-    have := Int.cast_injective this
-    omega
   have h := t.finrank_range_ad_e_add_finrank_eigenspace_zero_add_finrank_eigenspace_one (K := K)
   rwa [b.eigenspace_ad_twoWeylVector_flip_zero,
-    TauCeti.eigenspace_ad_twoWeylVector_flip_eq_bot b h1, finrank_bot, add_zero,
+    b.eigenspace_ad_twoWeylVector_flip_one_eq_bot, finrank_bot, add_zero,
     LieSubalgebra.finrank_toSubmodule] at h
 
 /-- **The centralizer of a principal nilpotent element has dimension `dim H`.** For an `sl₂`
@@ -449,6 +475,26 @@ theorem finrank_ker_ad_e_eq_finrank_cartan
   have h := (ad K L e).finrank_range_add_finrank_ker
   have h' := t.finrank_range_ad_e_add_finrank_cartan
   omega
+
+section RankOne
+
+-- A Lie algebra with nondegenerate Killing form is finite-dimensional; this supplies the
+-- finiteness instance that the root-system API takes.
+attribute [local instance] TauCeti.finite_of_isKilling
+
+/-- **Rank one**: for an `sl₂` triple `(2ρ^∨, e, f)`, if the Cartan subalgebra has dimension one,
+`e` is a basis of `ker (ad e)`. -/
+theorem exists_basis_ker_ad_e_of_finrank_cartan_eq_one {K L : Type*} [Field K] [CharZero K]
+    [LieRing L] [LieAlgebra K L] [IsKilling K L] {H : LieSubalgebra K L} [H.IsCartanSubalgebra]
+    [IsTriangularizable K H L] {b : (rootSystem H).Base} {e f : L}
+    (t : IsSl2Triple ((TauCeti.twoWeylVector (rootSystem H).flip b.flip : H) : L) e f)
+    (hH : finrank K H = 1) :
+    ∃ p : Basis Unit K (LinearMap.ker (ad K L e)), (p () : L) = e :=
+  ⟨FiniteDimensional.basisSingleton Unit
+    (by rw [t.finrank_ker_ad_e_eq_finrank_cartan, hH]) ⟨e, by simp⟩
+    (by simpa [Subtype.ext_iff] using t.e_ne_zero), by simp⟩
+
+end RankOne
 
 /-- **Simple root vectors and the nilnegative element.** For an `sl₂` triple `(2ρ^∨, e, f)`, every
 simple root `αᵢ` has a root vector `x` with `⁅x, f⁆ = αᵢ^∨`. -/

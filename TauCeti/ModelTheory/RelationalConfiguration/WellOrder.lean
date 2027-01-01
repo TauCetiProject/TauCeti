@@ -8,6 +8,7 @@ module
 public import TauCeti.ModelTheory.RelationalConfiguration.LanguageMap
 public import TauCeti.SetTheory.Cardinal.AlephOne
 public import TauCeti.SetTheory.Descriptive.Tree.Descending
+import TauCeti.Data.Fin.VecNotation
 
 /-!
 # The coded well-orders
@@ -116,15 +117,20 @@ theorem relMap_toStructure_iff_codeRel [L.IsRelational] (lt : L.Relations 2)
     @Structure.RelMap L V c.toStructure 2 lt ![x, y] ↔ codeRel lt c x y :=
   toStructure_relMap c lt ![x, y]
 
+/-- The relation of a restricted configuration is the relation of the configuration, pulled back
+along the vertex map. -/
+@[simp]
+theorem codeRel_restrict (lt : L.Relations 2) {W : Type*} (f : W → V)
+    (c : RelationalConfiguration L V) (x y : W) :
+    codeRel lt (c.restrict f) x y ↔ codeRel lt c (f x) (f y) := by
+  rw [codeRel_iff, codeRel_iff, eval_restrict, Atom.map_atom, Matrix.comp_vec2]
+
 /-- Relabelling a configuration by `σ` transports the relation of `lt` along `σ`. -/
 @[simp]
 theorem codeRel_perm_smul (lt : L.Relations 2) (σ : Equiv.Perm V)
     (c : RelationalConfiguration L V) (x y : V) :
     codeRel lt (σ • c) x y ↔ codeRel lt c (σ.symm x) (σ.symm y) := by
-  have h : (σ.symm ∘ ![x, y] : Fin 2 → V) = ![σ.symm x, σ.symm y] := by
-    ext i
-    fin_cases i <;> rfl
-  rw [codeRel_iff, codeRel_iff, eval_perm_smul, Atom.map_atom, h]
+  rw [perm_smul_def, codeRel_restrict, Equiv.Perm.coe_inv]
 
 /-- Each instance `codeRel lt c x y` of the relation of a binary symbol is a measurable condition
 on the configuration `c`. -/
@@ -286,11 +292,11 @@ theorem exists_mem_wellOrderClass_type_eq [Countable V] [Infinite V] (lt : L.Rel
   obtain ⟨e⟩ := nonempty_toType_equiv_iff_omega0_le_and_lt_omega_one (V := V).2 ⟨hωβ, hβ⟩
   -- Code the order of `β.ToType` transported to `V` along `e`.
   let r : V → V → Prop := fun x y => e.symm x < e.symm y
-  let S := relStructure lt r (Classical.arbitrary V)
+  let S := relStructure lt r
   let c := @ofStructure L V S
   let f : codeRel lt c ≃r ((· < ·) : β.ToType → β.ToType → Prop) :=
     ⟨e.symm, fun {x y} =>
-      ((@codeRel_ofStructure L V S lt x y).trans (relMap_relStructure_self lt r _ x y)).symm⟩
+      ((@codeRel_ofStructure L V S lt x y).trans (relMap_relStructure_self lt r x y)).symm⟩
   have : IsWellOrder V (codeRel lt c) := f.toRelEmbedding.isWellOrder
   exact ⟨c, mem_wellOrderClass.2 this, f.ordinalType_congr.trans (Ordinal.type_toType β)⟩
 
