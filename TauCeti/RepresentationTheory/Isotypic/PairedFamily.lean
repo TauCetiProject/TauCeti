@@ -60,11 +60,13 @@ variable {I K : Type*} {W : I ⊕ K ⊕ K → Type*} [∀ x, AddCommGroup (W x)]
 /-- A family `σ` of representations indexed by `I ⊕ K ⊕ K` is a **paired family of constituents**
 of `ρ`, for an automorphism `τ` of the group and pairings `β` and `β'`, if
 
-* the `σ x` are absolutely irreducible and pairwise inequivalent, and every irreducible
-  subrepresentation of `ρ` is equivalent to one of them;
+* the `σ x` are absolutely irreducible and pairwise inequivalent, each of them occurs in `ρ`, and
+  every irreducible subrepresentation of `ρ` is equivalent to one of them;
 * for `i` in `I`, the form `β i` is a nondegenerate `τ`-invariant pairing of `σ i` with itself;
-* for `l` in `K`, the form `β' l` is a nondegenerate `τ`-invariant pairing between the
-  representations indexed by `l` in the first and in the second copy of `K`. -/
+* for `l` in `K`, the form `β' l` is a nondegenerate `τ`-invariant pairing of the representation
+  indexed by `l` in the first copy of `K` with that indexed by `l` in the second copy, and there
+  is also a nondegenerate `τ`-invariant pairing of the second with the first. The transpose of
+  `β' l` is only `τ⁻¹`-invariant, so this last condition does not follow from the others. -/
 structure IsPairedFamily (τ : G ≃* G) (ρ : Representation k G V)
     (σ : ∀ x, Representation k G (W x)) (β : ∀ i, W (.inl i) →ₗ[k] W (.inl i) →ₗ[k] k)
     (β' : ∀ l, W (.inr (.inl l)) →ₗ[k] W (.inr (.inr l)) →ₗ[k] k) : Prop where
@@ -75,6 +77,8 @@ structure IsPairedFamily (τ : G ≃* G) (ρ : Representation k G V)
   /-- Every irreducible subrepresentation of `ρ` is equivalent to a member of the family. -/
   exists_nonempty_equiv (U : Subrepresentation ρ) : U.toRepresentation.IsIrreducible →
     ∃ x, Nonempty (U.toRepresentation.Equiv (σ x))
+  /-- Every member of the family occurs in `ρ`. -/
+  nontrivial_intertwiningMap (x) : Nontrivial (IntertwiningMap (σ x) ρ)
   /-- The pairing of a self-paired member is `τ`-invariant. -/
   self_apply_apply (i g w w') : β i (σ _ g w) (σ _ (τ g) w') = β i w w'
   /-- The pairing of a self-paired member is nondegenerate. -/
@@ -83,6 +87,9 @@ structure IsPairedFamily (τ : G ≃* G) (ρ : Representation k G V)
   swap_apply_apply (l g w w') : β' l (σ _ g w) (σ _ (τ g) w') = β' l w w'
   /-- The pairing of two members exchanged with each other is nondegenerate. -/
   swap_nondegenerate (l) : (β' l).Nondegenerate
+  /-- Two members exchanged with each other are also paired in the reverse order. -/
+  exists_swap_reverse (l) : ∃ γ : W (.inr (.inr l)) →ₗ[k] W (.inr (.inl l)) →ₗ[k] k,
+    (∀ g w' w, γ (σ _ g w') (σ _ (τ g) w) = γ w' w) ∧ γ.Nondegenerate
 
 variable [ρ.IsSemisimpleRepresentation] {σ : ∀ x, Representation k G (W x)}
   {β : ∀ i, W (.inl i) →ₗ[k] W (.inl i) →ₗ[k] k}
@@ -93,16 +100,18 @@ self-paired constituent is nondegenerate. -/
 theorem IsPairedFamily.multiplicityPairing_self_nondegenerate (hF : IsPairedFamily τ ρ σ β β')
     (hΦ : ∀ g v v', Φ (ρ g v) (ρ (τ g) v') = Φ v v') (hΦnd : Φ.Nondegenerate) (i : I) :
     (multiplicityPairing ρ ρ (σ (.inl i)) (σ (.inl i)) Φ (β i)).Nondegenerate :=
-  multiplicityPairing_nondegenerate hΦ hΦnd hF.isAbsolutelyIrreducible hF.eq_of_nonempty_equiv
-    hF.exists_nonempty_equiv (hF.self_apply_apply i) (hF.self_nondegenerate i)
+  have := (hF.isAbsolutelyIrreducible (.inl i)).finiteDimensional
+  multiplicityPairing_nondegenerate hΦ hΦnd (hF.isAbsolutelyIrreducible _).isIrreducible
+    (hF.self_apply_apply i) (hF.self_nondegenerate i)
 
 /-- The pairing induced by a nondegenerate `τ`-invariant form `Φ` between the multiplicity spaces
 of two constituents exchanged with each other is nondegenerate. -/
 theorem IsPairedFamily.multiplicityPairing_swap_nondegenerate (hF : IsPairedFamily τ ρ σ β β')
     (hΦ : ∀ g v v', Φ (ρ g v) (ρ (τ g) v') = Φ v v') (hΦnd : Φ.Nondegenerate) (l : K) :
     (multiplicityPairing ρ ρ (σ (.inr (.inl l))) (σ (.inr (.inr l))) Φ (β' l)).Nondegenerate :=
-  multiplicityPairing_nondegenerate hΦ hΦnd hF.isAbsolutelyIrreducible hF.eq_of_nonempty_equiv
-    hF.exists_nonempty_equiv (hF.swap_apply_apply l) (hF.swap_nondegenerate l)
+  have := (hF.isAbsolutelyIrreducible (.inr (.inr l))).finiteDimensional
+  multiplicityPairing_nondegenerate hΦ hΦnd (hF.isAbsolutelyIrreducible _).isIrreducible
+    (hF.swap_apply_apply l) (hF.swap_nondegenerate l)
 
 end Structure
 
@@ -126,29 +135,10 @@ private theorem bijective_sumElim_of_involutive {ι : Type*} [LinearOrder ι] {s
     · exact ⟨.inl ⟨x, hx⟩, rfl⟩
     · exact ⟨.inr (.inl ⟨x, hx⟩), rfl⟩
 
-section Existence
-
-variable {ι : Type*} {σ : ι → Subrepresentation ρ}
-
-/-- A constituent of `ρ` whose isotypic component is not orthogonal to that of another one is
-paired with it. -/
-private theorem exists_pairing_of_apply_ne_zero {W W' : Type*} [AddCommGroup W] [Module k W]
-    [AddCommGroup W'] [Module k W'] {σ : Representation k G W} {σ' : Representation k G W'}
-    (hΦ : ∀ g v v', Φ (ρ g v) (ρ (τ g) v') = Φ v v') (hσ : σ.IsIrreducible)
-    (hσ' : σ'.IsIrreducible)
-    (h : ∃ (f : IntertwiningMap σ ρ) (f' : IntertwiningMap σ' ρ) (w : W) (w' : W'),
-      Φ (f w) (f' w') ≠ 0) :
-    ∃ γ : W →ₗ[k] W' →ₗ[k] k, (∀ g w w', γ (σ g w) (σ' (τ g) w') = γ w w') ∧ γ.Nondegenerate := by
-  obtain ⟨f, f', w, w', h⟩ := h
-  have hγ (g : G) (w : W) (w' : W') : Φ.compl₁₂ f.toLinearMap f'.toLinearMap (σ g w) (σ' (τ g) w') =
-      Φ.compl₁₂ f.toLinearMap f'.toLinearMap w w' := by
-    simp [f.isIntertwining, f'.isIntertwining, hΦ]
-  exact ⟨_, hγ, hσ.nondegenerate_of_ne_zero hσ' hγ fun h0 ↦ h (LinearMap.congr_fun₂ h0 w w')⟩
-
-variable (ρ) in
 /-- A finite-dimensional representation has a finite family of irreducible subrepresentations
 representing each equivalence class of irreducible subrepresentations exactly once. -/
-theorem exists_finite_representatives [FiniteDimensional k V] :
+theorem exists_finite_representatives {k G : Type*} {V : Type u} [Field k] [Monoid G]
+    [AddCommGroup V] [Module k V] (ρ : Representation k G V) [FiniteDimensional k V] :
     ∃ (ι : Type u) (_ : Finite ι) (σ : ι → Subrepresentation ρ),
       (∀ i, (σ i).toRepresentation.IsIrreducible) ∧
       (∀ i j, Nonempty ((σ i).toRepresentation.Equiv (σ j).toRepresentation) → i = j) ∧
@@ -171,6 +161,31 @@ theorem exists_finite_representatives [FiniteDimensional k V] :
   rw [h, Submodule.mem_bot] at hmem
   exact hw (Subtype.ext hmem)
 
+/-- An irreducible subrepresentation of `ρ` has nonzero multiplicity space: it contains the
+inclusion. -/
+private theorem nontrivial_intertwiningMap_of_isIrreducible {U : Subrepresentation ρ}
+    (hU : U.toRepresentation.IsIrreducible) :
+    Nontrivial (IntertwiningMap U.toRepresentation ρ) := by
+  have := hU.nontrivial
+  obtain ⟨w, hw⟩ := exists_ne (0 : U.toSubmodule)
+  exact nontrivial_of_ne U.subtype 0 fun h ↦
+    hw (Subtype.ext (by simpa using DFunLike.congr_fun h w))
+
+/-- A constituent of `ρ` whose isotypic component is not orthogonal to that of another one is
+paired with it. -/
+private theorem exists_pairing_of_apply_ne_zero {W W' : Type*} [AddCommGroup W] [Module k W]
+    [AddCommGroup W'] [Module k W'] {σ : Representation k G W} {σ' : Representation k G W'}
+    (hΦ : ∀ g v v', Φ (ρ g v) (ρ (τ g) v') = Φ v v') (hσ : σ.IsIrreducible)
+    (hσ' : σ'.IsIrreducible)
+    (h : ∃ (f : IntertwiningMap σ ρ) (f' : IntertwiningMap σ' ρ) (w : W) (w' : W'),
+      Φ (f w) (f' w') ≠ 0) :
+    ∃ γ : W →ₗ[k] W' →ₗ[k] k, (∀ g w w', γ (σ g w) (σ' (τ g) w') = γ w w') ∧ γ.Nondegenerate := by
+  obtain ⟨f, f', w, w', h⟩ := h
+  have hγ (g : G) (w : W) (w' : W') : Φ.compl₁₂ f.toLinearMap f'.toLinearMap (σ g w) (σ' (τ g) w') =
+      Φ.compl₁₂ f.toLinearMap f'.toLinearMap w w' := by
+    simp [f.isIntertwining, f'.isIntertwining, hΦ]
+  exact ⟨_, hγ, hσ.nondegenerate_of_ne_zero hσ' hγ fun h0 ↦ h (LinearMap.congr_fun₂ h0 w w')⟩
+
 /-- **Existence of paired families.** Let `ρ` be a semisimple finite-dimensional representation
 whose irreducible subrepresentations are absolutely irreducible, as is automatic over an
 algebraically closed field. If `Φ` is a nondegenerate `τ`-invariant form on `ρ` with the sign
@@ -186,7 +201,6 @@ theorem exists_isPairedFamily [FiniteDimensional k V] [ρ.IsSemisimpleRepresenta
       (β' : ∀ l, (σ (.inr (.inl l))).toSubmodule →ₗ[k] (σ (.inr (.inr l))).toSubmodule →ₗ[k] k),
       IsPairedFamily τ ρ (fun x ↦ (σ x).toRepresentation) β β' := by
   obtain ⟨ι, hι, σ, hirr, hσσ, hρ⟩ := ρ.exists_finite_representatives
-  have hσ (i) := habs _ (hirr i)
   let P (x y : ι) : Prop := ∃ (f : IntertwiningMap (σ x).toRepresentation ρ)
     (f' : IntertwiningMap (σ y).toRepresentation ρ) (w : _) (w' : _), Φ (f w) (f' w') ≠ 0
   -- Every constituent is paired with a unique one, and this relation is symmetric.
@@ -205,7 +219,7 @@ theorem exists_isPairedFamily [FiniteDimensional k V] [ρ.IsSemisimpleRepresenta
     obtain ⟨γ, hγ, hγn⟩ := exists_pairing_of_apply_ne_zero hΦ (hirr x) (hirr y) hy
     obtain ⟨f, f', w, w', h⟩ := hz
     by_contra hzy
-    exact h (apply_apply_eq_zero_of_ne_right hΦ hσ hσσ hγ hγn hzy f f' w w')
+    exact h (apply_apply_eq_zero_of_ne_right hΦ hirr hσσ hγ hγn hzy f f' w w')
   choose s hPs using hP
   have hinv : Function.Involutive s := fun x ↦ hPuniq (hPsymm (hPs x)) (hPs (s x))
   classical
@@ -218,12 +232,11 @@ theorem exists_isPairedFamily [FiniteDimensional k V] [ρ.IsSemisimpleRepresenta
   choose β' hβ' using fun l : {x // x < s x} ↦ hpair (hPs l.val)
   refine ⟨{x // s x = x}, {x // x < s x}, inferInstance, inferInstance,
     fun x ↦ σ (c x), β, β',
-    ⟨fun x ↦ hσ _, fun x y h ↦ hbij.injective (hσσ _ _ h), fun U hU ↦ ?_, fun i ↦ (hβ i).1,
-      fun i ↦ (hβ i).2, fun l ↦ (hβ' l).1, fun l ↦ (hβ' l).2⟩⟩
+    ⟨fun x ↦ habs _ (hirr _), fun x y h ↦ hbij.injective (hσσ _ _ h), fun U hU ↦ ?_,
+      fun x ↦ nontrivial_intertwiningMap_of_isIrreducible (hirr _), fun i ↦ (hβ i).1,
+      fun i ↦ (hβ i).2, fun l ↦ (hβ' l).1, fun l ↦ (hβ' l).2, fun l ↦ hpair (hPsymm (hPs l.val))⟩⟩
   obtain ⟨i, hi⟩ := hρ U hU
   obtain ⟨x, rfl⟩ := hbij.surjective i
   exact ⟨x, hi⟩
-
-end Existence
 
 end Representation

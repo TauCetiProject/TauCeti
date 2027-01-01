@@ -5,25 +5,23 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.BilinearForm
-public import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.QuadraticForm
-public import TauCeti.LinearAlgebra.SesquilinearForm.IsometryGroup
-import TauCeti.LinearAlgebra.BilinearForm.Basic
+public import Mathlib.LinearAlgebra.UnitaryGroup
+public import TauCeti.LinearAlgebra.BilinearForm.Isometry
 import TauCeti.LinearAlgebra.BilinearForm.Diagonalization
-import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Polar.Basic
 
 /-!
 # The isometry group of a form with an orthonormal basis
 
-Let `B` be a bilinear form on a module `V` over a commutative ring in which two is regular, and
-let `v` be an orthonormal basis of `V`: the matrix of `B` in `v` is the identity. Taking
-coordinate matrices identifies the isometry group of `B` with the matrix orthogonal group
-(`LinearMap.BilinForm.isometryGroupEquivOrthogonalGroup`). This is the symmetric counterpart of
-`LinearMap.BilinForm.isometryGroupEquivGLSymplecticFin`.
+Let `B` be a bilinear form on a module `V` over a commutative ring, and let `v` be an orthonormal
+basis of `V`: the matrix of `B` in `v` is the identity. Taking matrices in `v` identifies the
+isometry group of `B` with the matrix orthogonal group
+(`LinearMap.BilinForm.isometryGroupEquivOrthogonalGroup`). No condition on the characteristic is
+needed, because the isometries preserve the bilinear form and not only its quadratic form. This is
+the symmetric counterpart of `LinearMap.BilinForm.isometryGroupEquivGLSymplecticFin`.
 
-Over a field of characteristic different from two in which every element is a square, such as an
-algebraically closed field, every nondegenerate symmetric form on a finite-dimensional space has
-an orthonormal basis, so its isometry group is a matrix orthogonal group
+Over a field in which every element is a square, such as an algebraically closed field, every
+nondegenerate symmetric form on a finite-dimensional space that is zero or not alternating has an
+orthonormal basis, so its isometry group is a matrix orthogonal group
 (`LinearMap.BilinForm.IsSymm.nonempty_isometryGroup_mulEquiv_orthogonalGroup`).
 
 ## Main definitions
@@ -34,12 +32,13 @@ an orthonormal basis, so its isometry group is a matrix orthogonal group
 ## Main results
 
 * `LinearMap.BilinForm.IsSymm.nonempty_isometryGroup_mulEquiv_orthogonalGroup`: the isometry group
-  of a nondegenerate symmetric form over a quadratically closed field.
+  of a nondegenerate symmetric form that is zero or not alternating, over a field in which every
+  element is a square.
 -/
 
 public section
 
-open Module TauCeti
+open Matrix Module TauCeti.BilinForm
 
 namespace LinearMap.BilinForm
 
@@ -48,58 +47,43 @@ section CommRing
 variable {R V n : Type*} [CommRing R] [AddCommGroup V] [Module R V] [Fintype n] [DecidableEq n]
   {B : LinearMap.BilinForm R V}
 
-/-- A form with an orthonormal basis is the dot product of coordinates. -/
-theorem apply_eq_dotProduct_of_toMatrix_eq_one {v : Basis n R V}
-    (hv : BilinForm.toMatrix v B = 1) (x y : V) : B x y = v.equivFun x ⬝ᵥ v.equivFun y := by
-  rw [BilinForm.apply_eq_dotProduct_toMatrix_mulVec v, hv, Matrix.one_mulVec,
-    Basis.equivFun_apply, Basis.equivFun_apply]
-
-/-- Orthonormal coordinates, as an isometry of the quadratic form `x ↦ B x x` with the standard
-one. -/
-private noncomputable def coordIsometry {v : Basis n R V} (hv : BilinForm.toMatrix v B = 1) :
-    B.toQuadraticMap.IsometryEquiv (Matrix.toQuadraticForm' (1 : Matrix n n R)) :=
-  ⟨v.equivFun, fun x ↦ by
-    simpa [toQuadraticForm'_one_apply] using
-      (apply_eq_dotProduct_of_toMatrix_eq_one hv x x).symm⟩
-
-private theorem coordIsometry_apply {v : Basis n R V} (hv : BilinForm.toMatrix v B = 1) (x : V) :
-    coordIsometry hv x = v.equivFun x := rfl
-
-private theorem coordIsometry_symm_apply {v : Basis n R V} (hv : BilinForm.toMatrix v B = 1)
-    (x : n → R) : (coordIsometry hv).symm x = v.equivFun.symm x := rfl
-
 /-- **The isometry group of a form with an orthonormal basis `v` is the matrix orthogonal group**,
-over a commutative ring in which two is regular: an isometry is sent to its matrix in `v`. -/
-noncomputable def isometryGroupEquivOrthogonalGroup (h2 : IsSMulRegular R (2 : R))
-    (v : Basis n R V) (hv : BilinForm.toMatrix v B = 1) :
-    B.isometryGroup ≃* Matrix.orthogonalGroup n R :=
-  (MulEquiv.subgroupCongr (QuadraticMap.orthogonalGroup_toQuadraticMap_eq_isometryGroup h2
-    ⟨fun x y ↦ by
-      rw [apply_eq_dotProduct_of_toMatrix_eq_one hv, apply_eq_dotProduct_of_toMatrix_eq_one hv,
-        dotProduct_comm]⟩).symm).trans
-    (orthogonalGroupEquivMatrix h2 (coordIsometry hv))
+over any commutative ring: an isometry is sent to its matrix in `v`. -/
+noncomputable def isometryGroupEquivOrthogonalGroup (v : Basis n R V)
+    (hv : BilinForm.toMatrix v B = 1) : B.isometryGroup ≃* Matrix.orthogonalGroup n R where
+  toFun g := ⟨LinearMap.toMatrix v v (g : V ≃ₗ[R] V).toLinearMap,
+    (Matrix.mem_orthogonalGroup_iff' n R).2 <| by
+      simpa [hv] using (isIsometry_iff_toMatrix v).1 (mem_isometryGroup.1 g.property)⟩
+  invFun A := ⟨.ofLinearMap (Matrix.toLin v v A) (Matrix.toLin v v (A : Matrix n n R)ᵀ)
+      (by rw [← Matrix.toLin_mul, (Matrix.mem_orthogonalGroup_iff n R).1 A.property,
+        Matrix.toLin_one])
+      (by rw [← Matrix.toLin_mul, (Matrix.mem_orthogonalGroup_iff' n R).1 A.property,
+        Matrix.toLin_one]),
+    mem_isometryGroup.2 <| (isIsometry_iff_toMatrix v).2 <| by
+      simpa [hv] using (Matrix.mem_orthogonalGroup_iff' n R).1 A.property⟩
+  left_inv g := Subtype.ext <| LinearEquiv.ext fun x ↦ by simp
+  right_inv A := Subtype.ext <| by simp
+  map_mul' g h := Subtype.ext <| LinearMap.toMatrix_mul v _ _
 
 /-- The orthogonal matrix of an isometry is its matrix in the orthonormal basis. -/
 @[simp]
-theorem coe_isometryGroupEquivOrthogonalGroup_apply (h2 : IsSMulRegular R (2 : R))
-    (v : Basis n R V) (hv : BilinForm.toMatrix v B = 1) (g : B.isometryGroup) :
-    (isometryGroupEquivOrthogonalGroup h2 v hv g : Matrix n n R) =
-      LinearMap.toMatrix v v (g : V ≃ₗ[R] V).toLinearMap := by
-  ext i j
-  simp [isometryGroupEquivOrthogonalGroup, LinearMap.toMatrix_apply, LinearMap.toMatrix'_apply,
-    coordIsometry_apply, coordIsometry_symm_apply]
+theorem coe_isometryGroupEquivOrthogonalGroup_apply (v : Basis n R V)
+    (hv : BilinForm.toMatrix v B = 1) (g : B.isometryGroup) :
+    (isometryGroupEquivOrthogonalGroup v hv g : Matrix n n R) =
+      LinearMap.toMatrix v v (g : V ≃ₗ[R] V).toLinearMap :=
+  (rfl)
 
 end CommRing
 
-/-- **The isometry group of a nondegenerate symmetric form is a matrix orthogonal group**, over a
-field of characteristic different from two in which every element is a square. -/
+/-- **The isometry group of a nondegenerate symmetric form that is zero or not alternating is a
+matrix orthogonal group**, over a field in which every element is a square. In characteristic
+different from two the last condition on the form is automatic. In characteristic two a symmetric
+form can be alternating, and its isometry group is then symplectic. -/
 theorem IsSymm.nonempty_isometryGroup_mulEquiv_orthogonalGroup {K V : Type*} [Field K]
-    [NeZero (2 : K)] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
-    {B : LinearMap.BilinForm K V} (hsq : ∀ a : K, IsSquare a) (hB : B.IsSymm)
-    (hnd : B.Nondegenerate) :
+    [AddCommGroup V] [Module K V] [FiniteDimensional K V] {B : LinearMap.BilinForm K V}
+    (hsq : ∀ a : K, IsSquare a) (hB : B.IsSymm) (hnd : B.Nondegenerate) (h : B.IsAlt → B = 0) :
     Nonempty (B.isometryGroup ≃* Matrix.orthogonalGroup (Fin (finrank K V)) K) := by
-  obtain ⟨v, hv⟩ := hB.exists_basis_toMatrix_eq_one hsq hnd fun h ↦
-    TauCeti.BilinForm.eq_zero_of_isSymm_of_isAlt (IsUnit.mk0 _ two_ne_zero).isRegular.left hB h
-  exact ⟨isometryGroupEquivOrthogonalGroup (IsSMulRegular.of_ne_zero two_ne_zero) v hv⟩
+  obtain ⟨v, hv⟩ := hB.exists_basis_toMatrix_eq_one hsq hnd h
+  exact ⟨isometryGroupEquivOrthogonalGroup v hv⟩
 
 end LinearMap.BilinForm
