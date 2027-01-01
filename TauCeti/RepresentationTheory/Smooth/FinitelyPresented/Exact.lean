@@ -93,7 +93,7 @@ private theorem exists_openSubgroup_le_forall_fixed {U : OpenSubgroup G}
   have hS : IsOpen (S : Set G) := by
     simp only [S, Subgroup.coe_inf, Subgroup.coe_iInf]
     exact (U.isOpen.inter (isOpen_iInter_of_finite fun i ↦
-      U.isOpen.isOpenMap_subtypeVal _ (IsSmooth.isOpen_stabilizer (w i)))).inter
+      Subgroup.isOpen_map_subtype U.isOpen (IsSmooth.isOpen_stabilizer (w i)))).inter
         (isOpen_iInter_of_finite fun i ↦ IsSmooth.isOpen_stabilizer (m i))
   have hle : (⟨S, hS⟩ : OpenSubgroup G) ≤ U := fun g hg ↦ hg.1.1
   refine ⟨⟨S, hS⟩, hle, fun g i ↦ ?_, fun g i ↦ Subgroup.mem_iInf.1 g.property.2 i⟩
