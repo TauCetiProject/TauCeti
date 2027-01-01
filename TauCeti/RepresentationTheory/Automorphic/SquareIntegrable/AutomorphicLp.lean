@@ -12,6 +12,7 @@ public import TauCeti.MeasureTheory.Constructions.BorelSpace.OrbitQuotient
 public import TauCeti.MeasureTheory.Group.Action
 public import TauCeti.Topology.Algebra.GroupAction.Quotient
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient.InvariantFunction
+import TauCeti.Geometry.Lie.TestFunction.Adelic.Idempotent
 import TauCeti.Geometry.Manifold.ContMDiff.ParametricIntegral.Weighted
 import TauCeti.MeasureTheory.Group.Convolution.RightRegularIntegral
 import TauCeti.MeasureTheory.Group.QuotientMeasure.Subgroup
@@ -364,38 +365,7 @@ section Operator
 
 variable [IsTopologicalGroup G] [SecondCountableTopology G] [BorelSpace G] [LocallyCompactSpace G]
   [IsTopologicalGroup D] [SecondCountableTopology D] [BorelSpace D] [LocallyCompactSpace D]
-  [T2Space D]
-
-/-- The adelic test function `β ⊗ e_J`, for `e_J` the normalised indicator of `J`. -/
-private def levelTestFunction (J : OpenSubgroup D) (hJ : IsCompact (J : Set D))
-    (β : LieTestFunction I G) : AdelicTestFunction I G D :=
-  β ⊗ₜ[ℂ] (HeckeAlgebra.normalizedIndicator _ J hJ
-    (HaarMeasureWithValues.isUnit_ofMeasureRCLike_apply ℂ haar J hJ)).toCompactlySupported
-
-/-- Integrating a function `F` of level `J` against `β ⊗ e_J` is integrating it against `β` over
-`G`. -/
-private theorem integral_levelTestFunction_mul (J : OpenSubgroup D) (hJ : IsCompact (J : Set D))
-    (β : LieTestFunction I G) {F : G × D → ℂ}
-    (hF : ∀ x t, ∀ u ∈ J, F (x, t * u) = F (x, t)) (x : G × D) :
-    ∫ y, AdelicTestFunction.toFunction I G D (levelTestFunction J hJ β) y * F (x * y)
-      ∂(haar : Measure G).prod haar = ∫ y, β y * F (x.1 * y, x.2) ∂haar := by
-  have h := HaarMeasureWithValues.isUnit_ofMeasureRCLike_apply ℂ (haar : Measure D) J hJ
-  set e := (HeckeAlgebra.normalizedIndicator _ J hJ h).toCompactlySupported
-  have he : ∫ t, (e : LocallyConstant D ℂ) t ∂haar = 1 := by
-    rw [← HaarMeasureWithValues.integral_ofMeasureRCLike]
-    exact HeckeAlgebra.integral_normalizedIndicator h
-  have hpt (y : G × D) : AdelicTestFunction.toFunction I G D (levelTestFunction J hJ β) y *
-      F (x * y) = β y.1 * F (x.1 * y.1, x.2) * (e : LocallyConstant D ℂ) y.2 := by
-    rw [levelTestFunction, AdelicTestFunction.toFunction_tmul]
-    by_cases hy : y.2 ∈ J
-    · rw [Prod.mul_def, hF _ _ _ hy]
-      ring
-    · simp [e, hy]
-  simp_rw [hpt]
-  rw [integral_prod_mul (fun y ↦ β y * F (x.1 * y, x.2)) (fun t ↦ (e : LocallyConstant D ℂ) t), he,
-    mul_one]
-
-variable [T2Space G] [Fact (1 ≤ p)] [IsClosed (Γ : Set (G × D))] [IsFiniteMeasureOnCompacts ν]
+  [T2Space D] [T2Space G] [Fact (1 ≤ p)] [IsClosed (Γ : Set (G × D))] [IsFiniteMeasureOnCompacts ν]
   [SMulInvariantMeasure (G × D)ᵐᵒᵖ (orbitRel.Quotient Γ (G × D)) ν]
 
 /-- The operator `R(β ⊗ e_J)` on `Lᵖ(Γ \ (G × D))`, the integral of right translations against
@@ -403,13 +373,16 @@ variable [T2Space G] [Fact (1 ≤ p)] [IsClosed (Γ : Set (G × D))] [IsFiniteMe
 private def levelOperator (hp : p ≠ ⊤) (J : OpenSubgroup D) (hJ : IsCompact (J : Set D))
     (β : LieTestFunction I G) : Lp ℂ p ν →L[ℂ] Lp ℂ p ν :=
   ContRepresentation.adelicIntegratedOperator (lpRightTranslation (G × D) ℂ ℂ p ν)
-    (Γ.continuous_lpRightTranslation_apply hp) haar haar (levelTestFunction J hJ β)
+    (Γ.continuous_lpRightTranslation_apply hp) haar haar
+    (AdelicTestFunction.levelTestFunction
+      (HaarMeasureWithValues.isUnit_ofMeasureRCLike_apply ℂ haar J hJ) β)
 
 /-- The operator `R(β ⊗ e_J)` is given pointwise by integration along the orbits. -/
 private theorem coeFn_levelOperator (hp : p ≠ ⊤) (J : OpenSubgroup D) (hJ : IsCompact (J : Set D))
     (β : LieTestFunction I G) (u : Lp ℂ p ν) :
     levelOperator hp J hJ β u =ᵐ[ν] fun q ↦
-      ∫ y, AdelicTestFunction.toFunction I G D (levelTestFunction J hJ β) y *
+      ∫ y, AdelicTestFunction.toFunction I G D (AdelicTestFunction.levelTestFunction
+          (HaarMeasureWithValues.isUnit_ofMeasureRCLike_apply ℂ haar J hJ) β) y *
         u (Quotient.mk (orbitRel Γ (G × D)) (q.out * y)) ∂(haar : Measure G).prod haar := by
   have : LocallyCompactSpace (orbitRel.Quotient Γ (G × D)) :=
     isOpenQuotientMap_quotientMk.locallyCompactSpace
@@ -446,7 +419,8 @@ private theorem integral_levelTestFunction_mul_mk (J : OpenSubgroup D) (hJ : IsC
     (β : LieTestFunction I G) {F : G × D → ℂ} (hFΓ : ∀ γ ∈ Γ, ∀ x, F (γ * x) = F x)
     (hFJ : ∀ x t, ∀ j ∈ J, F (x, t * j) = F (x, t)) {u : orbitRel.Quotient Γ (G × D) → ℂ}
     (hu : u =ᵐ[ν] fun q ↦ F q.out) (x : G × D) :
-    ∫ y, AdelicTestFunction.toFunction I G D (levelTestFunction J hJ β) y *
+    ∫ y, AdelicTestFunction.toFunction I G D (AdelicTestFunction.levelTestFunction
+          (HaarMeasureWithValues.isUnit_ofMeasureRCLike_apply ℂ haar J hJ) β) y *
       u (Quotient.mk (orbitRel Γ (G × D)) (x * y)) ∂(haar : Measure G).prod haar =
         ∫ y, β y * F (x.1 * y, x.2) ∂haar := by
   have := I.t1Space G
@@ -454,10 +428,13 @@ private theorem integral_levelTestFunction_mul_mk (J : OpenSubgroup D) (hJ : IsC
     ((Γ.quasiMeasurePreserving_quotient_mk_of_isHaarMeasure _ ν).ae_eq_comp hu).trans
       (.of_forall fun x ↦ TauCeti.MulAction.apply_out_mk_of_smul_invariant (G := Γ) (F := F)
         (fun γ x ↦ hFΓ γ γ.property x) x)
-  rw [← integral_levelTestFunction_mul J hJ β hFJ x]
+  refine .trans ?_ <| (AdelicTestFunction.integral_levelTestFunction_smul haar
+    (HaarMeasureWithValues.isUnit_ofMeasureRCLike_apply ℂ haar J hJ) β (Φ := fun y ↦ F (x * y))
+    fun g j hj ↦ by simpa [Prod.mul_def] using hFJ (x.1 * g) x.2 j hj).trans <| by
+      simp [Prod.mul_def]
   refine integral_congr_ae ?_
   filter_upwards [(measurePreserving_mul_left _ x).quasiMeasurePreserving.ae hu'] with y hy
-  rw [hy]
+  rw [hy, smul_eq_mul]
 
 omit [NeZero ν] in
 /-- On the class of a function `f` of level `J`, the operator `R(β ⊗ e_J)` is convolution of `f`
@@ -482,7 +459,8 @@ private theorem exists_mem_leftInvariantLevel_of_levelOperator_eq (hp : p ≠ �
     (h : levelOperator hp J hJ α u = u) :
     ∃ f ∈ leftInvariantLevel I Γ J, u =ᵐ[ν] (fun q ↦ f.val q.out) ∧
       ∀ x t, ∫ y, α y * f.val (x * y, t) ∂haar = f.val (x, t) := by
-  set Φ : AdelicTestFunction I G D := levelTestFunction J hJ α with hΦ
+  set Φ : AdelicTestFunction I G D := AdelicTestFunction.levelTestFunction
+    (HaarMeasureWithValues.isUnit_ofMeasureRCLike_apply ℂ haar J hJ) α with hΦ
   let F (x : G × D) : ℂ := ∫ y, AdelicTestFunction.toFunction I G D Φ y *
     u (Quotient.mk (orbitRel Γ (G × D)) (x * y)) ∂(haar : Measure G).prod haar
   have hFc : Continuous F :=
@@ -499,8 +477,8 @@ private theorem exists_mem_leftInvariantLevel_of_levelOperator_eq (hp : p ≠ �
     have h1 : (x, t * j) * (((1, j) : G × D)⁻¹ * y) = (x, t) * y := by simp [Prod.mul_def]
     have h2 : AdelicTestFunction.toFunction I G D Φ (((1, j) : G × D)⁻¹ * y) =
         AdelicTestFunction.toFunction I G D Φ y := by
-      simp only [hΦ, levelTestFunction, AdelicTestFunction.toFunction_tmul, Prod.fst_mul,
-        Prod.snd_mul, Prod.fst_inv, Prod.snd_inv, inv_one, one_mul]
+      simp only [hΦ, AdelicTestFunction.toFunction_tmul, Prod.fst_mul, Prod.snd_mul,
+        Prod.fst_inv, Prod.snd_inv, inv_one, one_mul]
       rw [HeckeAlgebra.normalizedIndicator_apply_mul_left _ (J.inv_mem hj)]
     dsimp only
     rw [h1, h2]

@@ -21,10 +21,15 @@ not as convolutions by an element of it: when `G` has positive dimension there i
 `k = e_J` of convolution by a test function `k` on `Gf`, whose compatibility with the convolution
 of adelic test functions is proved in `TauCeti.Geometry.Lie.TestFunction.Adelic.FiniteConvolution`.
 
+For a test function `a` on `G`, the tensor product `a ⊗ e_J` is an adelic test function. Integrating
+a function that is right `J`-invariant in the finite variable against it is integrating against `a`
+over `G`.
+
 ## Main definitions
 
 * `TauCeti.AdelicTestFunction.finiteIdempotentLeft`,
   `TauCeti.AdelicTestFunction.finiteIdempotentRight`: `F ↦ e_J * F` and `F ↦ F * e_J`.
+* `TauCeti.AdelicTestFunction.levelTestFunction`: the adelic test function `a ⊗ e_J`.
 
 ## Main results
 
@@ -38,6 +43,8 @@ of adelic test functions is proved in `TauCeti.Geometry.Lie.TestFunction.Adelic.
   `(F * e_J)^* = e_J * F^*`, if the volumes of the Haar measure on `Gf` are real.
 * `TauCeti.AdelicTestFunction.exists_finiteIdempotent_eq_self`: if `ν ≠ 0`, every adelic
   test function is fixed by the two projections of some `J`.
+* `TauCeti.AdelicTestFunction.integral_levelTestFunction_smul`: the integral against `a ⊗ e_J` of a
+  function on `G × Gf` that is constant on the sets `{g} × J`.
 -/
 
 public section
@@ -152,5 +159,44 @@ theorem exists_finiteIdempotent_eq_self [NonarchimedeanGroup Gf] [WeaklyLocallyC
       (HaarMeasureWithValues.apply_toCompactOpens_ne_zero hJ (hasUnitProOrder_of_algebra ℚ) hν),
     (finiteIdempotentLeft_eq_self_iff _ F).2 fun u hu g x ↦ (h u hu g x).1,
     (finiteIdempotentRight_eq_self_iff _ F).2 fun u hu g x ↦ (h u hu g x).2⟩
+
+/-! ### The test functions `a ⊗ e_J` -/
+
+section LevelTestFunction
+
+variable {J : OpenSubgroup Gf} {hJ : IsCompact (J : Set Gf)}
+
+/-- The adelic test function `a ⊗ e_J`, for a test function `a` on `G` and the normalized indicator
+`e_J` of a compact open subgroup `J` of `Gf`. -/
+abbrev levelTestFunction [SeparatelyContinuousMul Gf] {ν : HaarMeasureWithValues ℂ Gf}
+    (hν : IsUnit (ν (J.toCompactOpens hJ))) (a : LieTestFunction I G) : AdelicTestFunction I G Gf :=
+  a ⊗ₜ[ℂ] (HeckeAlgebra.normalizedIndicator ν J hJ hν).toCompactlySupported
+
+/-- **Integration against `a ⊗ e_J`.** If `Φ` is constant on the sets `{g} × J`, then its integral
+against `a ⊗ e_J` over `G × Gf` is the integral of `Φ (·, 1)` against `a` over `G`. The normalized
+indicator `e_J` is formed with the measure `m` on `Gf`. -/
+theorem integral_levelTestFunction_smul [IsTopologicalGroup Gf] [T2Space Gf] [MeasurableSpace G]
+    [MeasurableSpace Gf] [BorelSpace Gf] {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    [NormedSpace ℂ V] (μ : Measure G) [SFinite μ] {m : Measure Gf} [SFinite m]
+    [m.IsMulLeftInvariant] [IsFiniteMeasureOnCompacts m]
+    (hm : IsUnit (HaarMeasureWithValues.ofMeasureRCLike ℂ m (J.toCompactOpens hJ)))
+    (a : LieTestFunction I G) {Φ : G × Gf → V} (hΦ : ∀ g, ∀ u ∈ J, Φ (g, u) = Φ (g, 1)) :
+    ∫ p, toFunction I G Gf (levelTestFunction hm a) p • Φ p ∂μ.prod m = ∫ g, a g • Φ (g, 1) ∂μ := by
+  set e := (HeckeAlgebra.normalizedIndicator _ J hJ hm).toCompactlySupported
+  have he : ∫ t, (e : LocallyConstant Gf ℂ) t ∂m = 1 := by
+    rw [← HaarMeasureWithValues.integral_ofMeasureRCLike]
+    exact HeckeAlgebra.integral_normalizedIndicator hm
+  have hpt (p : Gf × G) : toFunction I G Gf (levelTestFunction hm a) p.swap • Φ p.swap =
+      (e : LocallyConstant Gf ℂ) p.1 • a p.2 • Φ (p.2, 1) := by
+    rw [toFunction_tmul, mul_comm, mul_smul, Prod.fst_swap, Prod.snd_swap]
+    by_cases hp : p.1 ∈ J
+    · rw [← hΦ _ _ hp, Prod.swap]
+    · simp [e, hp]
+  rw [← integral_prod_swap]
+  simp_rw [hpt]
+  rw [integral_prod_smul (fun t ↦ (e : LocallyConstant Gf ℂ) t) (fun g ↦ a g • Φ (g, 1)), he,
+    one_smul]
+
+end LevelTestFunction
 
 end TauCeti.AdelicTestFunction
