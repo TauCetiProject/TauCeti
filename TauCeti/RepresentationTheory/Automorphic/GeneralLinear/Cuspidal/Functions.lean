@@ -1,0 +1,254 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RepresentationTheory.Automorphic.GeneralLinear.Cuspidal.Whittaker
+public import TauCeti.RepresentationTheory.FunLeft
+public import TauCeti.RepresentationTheory.Subrepresentation
+public import TauCeti.RepresentationTheory.Whittaker.Model
+import TauCeti.LinearAlgebra.Projectivization.Basic
+
+/-!
+# The representation on cuspidal functions and its Whittaker functional
+
+Let `K` be a number field with adeles `𝔸`, and let `ψ` be a nontrivial continuous character of `𝔸`
+trivial on `K`. The continuous functions on `GLₙ₊₁(𝔸)` which are invariant under the rational
+mirabolic subgroup on the left and have vanishing constant terms form a representation
+`TauCeti.GlobalNumberFields.cuspidalFunctions` of `GLₙ₊₁(𝔸)` by right translation. It contains the
+cusp forms. A function `φ` in it is determined by its Whittaker coefficient `W_φ`
+(`TauCeti.GlobalNumberFields.eq_zero_of_whittakerCoefficient_eq_zero`), and `φ ↦ W_φ(1)` is a
+Whittaker functional. This has two consequences for a representation `π` of `GLₙ₊₁(𝔸)`.
+
+* *Genericity.* If `π` has a nonzero equivariant map to the cuspidal functions, it is generic.
+* *Multiplicity one.* Let `L` be a space of Whittaker functionals of `π` of dimension at most one.
+  Up to scalars there is at most one equivariant map from `π` to the cuspidal functions whose
+  Whittaker functional is in `L`, and nonzero ones have the same image. The space `L` is there
+  because at the infinite places only continuous Whittaker functionals are unique.
+
+## Main definitions
+
+* `TauCeti.GlobalNumberFields.cuspidalFunctions`: the space of cuspidal functions, as a
+  subrepresentation of the right regular representation.
+* `TauCeti.GlobalNumberFields.whittakerCoefficientAt`: the linear form `φ ↦ W_φ(x)`.
+* `TauCeti.GlobalNumberFields.cuspidalWhittakerFunctional`: the Whittaker functional `φ ↦ W_φ(1)`.
+* `TauCeti.GlobalNumberFields.cuspidalToWhittakerFunctionals`: the map from equivariant maps
+  `π → cuspidalFunctions` to Whittaker functionals of `π`.
+
+## Main results
+
+* `TauCeti.GlobalNumberFields.cuspidalToWhittakerFunctionals_injective`: an equivariant map to the
+  cuspidal functions is determined by its Whittaker functional.
+* `TauCeti.GlobalNumberFields.isWhittakerGeneric_of_intertwiningMap_cuspidalFunctions_ne_zero`:
+  genericity.
+* `TauCeti.GlobalNumberFields.rank_comap_cuspidalToWhittakerFunctionals_le_one`,
+  `TauCeti.GlobalNumberFields.exists_units_smul_eq_of_cuspidalToWhittakerFunctionals_mem`,
+  `TauCeti.GlobalNumberFields.range_eq_of_cuspidalToWhittakerFunctionals_mem`: multiplicity one.
+
+## References
+
+* J. W. Cogdell, *Lectures on L-functions, converse theorems, and functoriality for `GLₙ`*, in
+  *Lectures on Automorphic L-functions*, Fields Institute Monographs 20 (2004), Lecture 4,
+  §2 and §3.
+* I. I. Piatetski-Shapiro, *Multiplicity one theorems*, in *Automorphic Forms, Representations and
+  L-functions*, Proc. Sympos. Pure Math. **33**, Part 1 (1979), 209–212.
+* J. A. Shalika, *The multiplicity one theorem for `GLₙ`*, Ann. of Math. 100 (1974), 171–193, §5.
+-/
+
+public section
+
+noncomputable section
+
+open Matrix Module NumberField Representation
+open scoped NumberField.AdeleRing
+
+namespace TauCeti.GlobalNumberFields
+
+variable (K : Type*) [Field K] [NumberField K] (n : ℕ)
+
+/-- **The cuspidal functions on `GLₙ₊₁(𝔸)`**: the continuous functions which are invariant under
+left multiplication by the rational mirabolic subgroup and whose constant terms along the standard
+maximal parabolic subgroups vanish, with `GLₙ₊₁(𝔸)` acting by right translation. No growth or
+finiteness condition is imposed, so cusp forms are examples. -/
+def cuspidalFunctions : Subrepresentation (rightRegular ℂ (GL (Fin (n + 1)) 𝔸[K]) ℂ) where
+  toSubmodule := {
+    carrier := {φ | Continuous φ ∧ IsLeftMirabolicInvariant φ ∧ HasVanishingConstantTerms φ}
+    add_mem' {φ₁ φ₂} h₁ h₂ := ⟨h₁.1.add h₂.1, h₁.2.1.add h₂.2.1, h₁.2.2.add h₂.2.2
+      h₁.2.1.upperUnitriangularGroupMap_mul h₂.2.1.upperUnitriangularGroupMap_mul h₁.1 h₂.1⟩
+    zero_mem' := ⟨continuous_const, isLeftMirabolicInvariant_zero, hasVanishingConstantTerms_zero⟩
+    smul_mem' c _ h := ⟨h.1.const_smul c, h.2.1.smul c, h.2.2.smul c⟩ }
+  apply_mem_toSubmodule g φ h := by
+    have hg : rightRegular ℂ (GL (Fin (n + 1)) 𝔸[K]) ℂ g φ = fun x ↦ φ (x * g) :=
+      funext (rightRegular_apply g φ)
+    rw [hg]
+    exact ⟨h.1.comp (continuous_mul_const g), h.2.1.comp_mul_right g, h.2.2.comp_mul_right g⟩
+
+variable {K n}
+
+/-- The three conditions which define the cuspidal functions. -/
+@[simp]
+theorem mem_cuspidalFunctions_iff {φ : GL (Fin (n + 1)) 𝔸[K] → ℂ} :
+    φ ∈ cuspidalFunctions K n ↔
+      Continuous φ ∧ IsLeftMirabolicInvariant φ ∧ HasVanishingConstantTerms φ :=
+  Iff.rfl
+
+variable {ψ : AddChar 𝔸[K] Circle}
+
+/-- The Whittaker coefficient of the right translate of `φ` by `g` is the right translate of
+`W_φ`. -/
+theorem whittakerCoefficient_toRepresentation_cuspidalFunctions_apply
+    (g x : GL (Fin (n + 1)) 𝔸[K]) (φ : (cuspidalFunctions K n).toSubmodule) :
+    whittakerCoefficient ψ ((cuspidalFunctions K n).toRepresentation g φ).val x =
+      whittakerCoefficient ψ φ.val (x * g) := by
+  have h : ((cuspidalFunctions K n).toRepresentation g φ).val = fun y ↦ φ.val (y * g) :=
+    funext fun y ↦ by rw [Subrepresentation.coe_toRepresentation_apply, rightRegular_apply]
+  rw [h, whittakerCoefficient_comp_mul_right]
+
+/-- `W_φ` transforms on the left under an upper unitriangular matrix `u` by `ψ (∑ᵢ uᵢ,ᵢ₊₁)`. -/
+theorem whittakerCoefficient_cuspidalFunctions_upperUnitriangularGroup_mul
+    (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1)
+    (φ : (cuspidalFunctions K n).toSubmodule) {u : GL (Fin (n + 1)) 𝔸[K]}
+    (hu : u ∈ upperUnitriangularGroup (Fin (n + 1)) 𝔸[K]) (x : GL (Fin (n + 1)) 𝔸[K]) :
+    whittakerCoefficient ψ φ.val (u * x) =
+      Circle.toUnits (ψ (∑ i : Fin n, u i.castSucc i.succ)) * whittakerCoefficient ψ φ.val x := by
+  simpa [UpperUnitriangularGroup.adjacentChar_apply] using
+    whittakerCoefficient_upperUnitriangularGroup_mul hK
+      φ.property.2.1.upperUnitriangularGroupMap_mul ⟨u, hu⟩ x
+
+/-- The linear form `φ ↦ W_φ(x)` on the cuspidal functions. -/
+def whittakerCoefficientAt (hψ : Continuous ψ) (x : GL (Fin (n + 1)) 𝔸[K]) :
+    Dual ℂ (cuspidalFunctions K n).toSubmodule where
+  toFun φ := whittakerCoefficient ψ φ.val x
+  map_add' φ₁ φ₂ := by simp [whittakerCoefficient_add hψ φ₁.property.1 φ₂.property.1]
+  map_smul' c φ := by simp
+
+/-- The value of the linear form at `φ` is `W_φ(x)`. -/
+@[simp]
+theorem whittakerCoefficientAt_apply (hψ : Continuous ψ) (x : GL (Fin (n + 1)) 𝔸[K])
+    (φ : (cuspidalFunctions K n).toSubmodule) :
+    whittakerCoefficientAt hψ x φ = whittakerCoefficient ψ φ.val x :=
+  (rfl)
+
+/-- **The Whittaker functional `φ ↦ W_φ(1)`** of the representation on the cuspidal functions. -/
+def cuspidalWhittakerFunctional (hψ : Continuous ψ) (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1) :
+    (cuspidalFunctions K n).toRepresentation.whittakerFunctionals (Circle.toUnits.compAddChar ψ) :=
+  ⟨whittakerCoefficientAt hψ 1, mem_whittakerFunctionals_iff.2 fun u hu φ ↦ by
+    refine (whittakerCoefficient_toRepresentation_cuspidalFunctions_apply u 1 φ).trans ?_
+    simpa using whittakerCoefficient_cuspidalFunctions_upperUnitriangularGroup_mul hK φ hu 1⟩
+
+/-- The value of the Whittaker functional at `φ` is `W_φ(1)`. -/
+@[simp]
+theorem cuspidalWhittakerFunctional_apply (hψ : Continuous ψ)
+    (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1) (φ : (cuspidalFunctions K n).toSubmodule) :
+    (cuspidalWhittakerFunctional (n := n) hψ hK : Dual ℂ _) φ = whittakerCoefficient ψ φ.val 1 :=
+  (rfl)
+
+/-- The Whittaker realization of the cuspidal functions is `φ ↦ W_φ`. -/
+theorem whittakerMap_cuspidalWhittakerFunctional_apply (hψ : Continuous ψ)
+    (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1) (φ : (cuspidalFunctions K n).toSubmodule) :
+    (whittakerMap (cuspidalWhittakerFunctional hψ hK) φ).val = whittakerCoefficient ψ φ.val := by
+  funext g
+  rw [whittakerMap_apply_apply, cuspidalWhittakerFunctional_apply,
+    whittakerCoefficient_toRepresentation_cuspidalFunctions_apply, one_mul]
+
+/-! ### Representations of `GLₙ₊₁(𝔸)` -/
+
+section Global
+
+variable {V : Type*} [AddCommGroup V] [Module ℂ V]
+  {π : Representation ℂ (GL (Fin (n + 1)) 𝔸[K]) V}
+
+variable (π) in
+/-- **From maps to cuspidal functions to Whittaker functionals**: an equivariant map `f` from `π` to
+the cuspidal functions gives the Whittaker functional `v ↦ W_{f v}(1)` of `π`. -/
+def cuspidalToWhittakerFunctionals (hψ : Continuous ψ)
+    (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1) :
+    IntertwiningMap π (cuspidalFunctions K n).toRepresentation →ₗ[ℂ]
+      π.whittakerFunctionals (Circle.toUnits.compAddChar ψ) where
+  toFun f := whittakerFunctionalsComap f (cuspidalWhittakerFunctional hψ hK)
+  map_add' f₁ f₂ := by ext v; simp [whittakerCoefficient_add hψ (f₁ v).property.1 (f₂ v).property.1]
+  map_smul' c f := by ext v; simp
+
+/-- The Whittaker functional of `f` is `v ↦ W_{f v}(1)`. -/
+@[simp]
+theorem cuspidalToWhittakerFunctionals_apply_apply (hψ : Continuous ψ)
+    (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1)
+    (f : IntertwiningMap π (cuspidalFunctions K n).toRepresentation) (v : V) :
+    (cuspidalToWhittakerFunctionals π hψ hK f : Dual ℂ V) v =
+      whittakerCoefficient ψ (f v).val 1 := by
+  simp [cuspidalToWhittakerFunctionals]
+
+/-- **An equivariant map to the cuspidal functions is determined by its Whittaker functional.** -/
+theorem cuspidalToWhittakerFunctionals_injective (hψ : Continuous ψ) (h1 : ψ ≠ 1)
+    (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1) :
+    Function.Injective (cuspidalToWhittakerFunctionals (n := n) π hψ hK) := by
+  refine (injective_iff_map_eq_zero _).2 fun f hf ↦ IntertwiningMap.ext (LinearMap.ext fun v ↦ ?_)
+  refine Subtype.ext (eq_zero_of_whittakerCoefficient_eq_zero hψ h1 hK (f v).property.1
+    (f v).property.2.1 (f v).property.2.2 (funext fun g ↦ ?_))
+  have h := LinearMap.congr_fun (congrArg Subtype.val hf) (π g v)
+  rwa [cuspidalToWhittakerFunctionals_apply_apply, f.isIntertwining,
+    whittakerCoefficient_toRepresentation_cuspidalFunctions_apply, one_mul] at h
+
+/-- **Cuspidal representations are generic**: a representation of `GLₙ₊₁(𝔸)` with a nonzero
+equivariant map to the cuspidal functions has a nonzero Whittaker functional. -/
+theorem isWhittakerGeneric_of_intertwiningMap_cuspidalFunctions_ne_zero (hψ : Continuous ψ)
+    (h1 : ψ ≠ 1) (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1)
+    {f : IntertwiningMap π (cuspidalFunctions K n).toRepresentation} (hf : f ≠ 0) :
+    π.IsWhittakerGeneric (Circle.toUnits.compAddChar ψ) :=
+  isWhittakerGeneric_iff_exists.2 ⟨_, (cuspidalToWhittakerFunctionals π hψ hK f).property, fun h ↦
+    hf ((injective_iff_map_eq_zero _).1 (cuspidalToWhittakerFunctionals_injective hψ h1 hK) f
+      (Subtype.ext h))⟩
+
+/-- **Multiplicity one from uniqueness of Whittaker functionals.** Let `L` be a space of Whittaker
+functionals of `π` of dimension at most one, for instance the continuous ones for a suitable
+topology on `π`. Then the equivariant maps from `π` to the cuspidal functions whose Whittaker
+functional lies in `L` form a space of dimension at most one. -/
+theorem rank_comap_cuspidalToWhittakerFunctionals_le_one (hψ : Continuous ψ) (h1 : ψ ≠ 1)
+    (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1)
+    {L : Submodule ℂ (π.whittakerFunctionals (Circle.toUnits.compAddChar ψ))}
+    (hL : Module.rank ℂ L ≤ 1) :
+    Module.rank ℂ (L.comap (cuspidalToWhittakerFunctionals π hψ hK)) ≤ 1 :=
+  Cardinal.lift_le_one_iff.1 <|
+    (LinearMap.lift_rank_le_of_injective
+      ((cuspidalToWhittakerFunctionals π hψ hK).submoduleComap L) fun _ _ h ↦
+        Subtype.ext (cuspidalToWhittakerFunctionals_injective hψ h1 hK
+          (congrArg Subtype.val h))).trans (Cardinal.lift_le_one_iff.2 hL)
+
+/-- Two nonzero equivariant maps from `π` to the cuspidal functions are proportional, if their
+Whittaker functionals lie in a space of dimension at most one. -/
+theorem exists_units_smul_eq_of_cuspidalToWhittakerFunctionals_mem (hψ : Continuous ψ) (h1 : ψ ≠ 1)
+    (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1)
+    {L : Submodule ℂ (π.whittakerFunctionals (Circle.toUnits.compAddChar ψ))}
+    (hL : Module.rank ℂ L ≤ 1)
+    {f f' : IntertwiningMap π (cuspidalFunctions K n).toRepresentation}
+    (hfL : cuspidalToWhittakerFunctionals π hψ hK f ∈ L)
+    (hfL' : cuspidalToWhittakerFunctionals π hψ hK f' ∈ L) (hf : f ≠ 0) (hf' : f' ≠ 0) :
+    ∃ c : ℂˣ, (c : ℂ) • f = f' := by
+  have hinj := cuspidalToWhittakerFunctionals_injective (π := π) hψ h1 hK
+  have hne {g : IntertwiningMap π (cuspidalFunctions K n).toRepresentation} (hg : g ≠ 0) :
+      cuspidalToWhittakerFunctionals π hψ hK g ≠ 0 := (map_ne_zero_iff _ hinj).2 hg
+  obtain ⟨c, hc⟩ := (Projectivization.mk_eq_mk_iff ℂ _ _ _ _).1
+    (Projectivization.mk_eq_mk_of_mem_of_rank_le_one hL hfL' hfL (hne hf') (hne hf))
+  exact ⟨c, hinj (by rw [map_smul, ← Units.smul_def, hc])⟩
+
+/-- **Multiplicity one**: two nonzero equivariant maps from `π` to the cuspidal functions have the
+same image, if their Whittaker functionals lie in a space of dimension at most one. -/
+theorem range_eq_of_cuspidalToWhittakerFunctionals_mem (hψ : Continuous ψ) (h1 : ψ ≠ 1)
+    (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1)
+    {L : Submodule ℂ (π.whittakerFunctionals (Circle.toUnits.compAddChar ψ))}
+    (hL : Module.rank ℂ L ≤ 1)
+    {f f' : IntertwiningMap π (cuspidalFunctions K n).toRepresentation}
+    (hfL : cuspidalToWhittakerFunctionals π hψ hK f ∈ L)
+    (hfL' : cuspidalToWhittakerFunctionals π hψ hK f' ∈ L) (hf : f ≠ 0) (hf' : f' ≠ 0) :
+    f.range = f'.range := by
+  obtain ⟨c, rfl⟩ :=
+    exists_units_smul_eq_of_cuspidalToWhittakerFunctionals_mem hψ h1 hK hL hfL hfL' hf hf'
+  refine Subrepresentation.toSubmodule_injective ?_
+  rw [IntertwiningMap.range_toSubmodule, IntertwiningMap.range_toSubmodule,
+    IntertwiningMap.toLinearMap_smul, LinearMap.range_smul _ _ c.ne_zero]
+
+end Global
+
+end TauCeti.GlobalNumberFields

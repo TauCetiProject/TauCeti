@@ -21,7 +21,7 @@ the `W i` with `l i (w i) = 1` for almost all `i` have a product, the linear for
 
 `⨂ₜ f ↦ ∏ᶠ i, l i (f i)`
 
-on `⨂'ᵢ W i` (`RestrictedTensor.dualProd`). This file gives a criterion for a linear form `ℓ` on
+on `⨂'ᵢ W i` (`RestrictedTensor.dualTprod`). This file gives a criterion for a linear form `ℓ` on
 `⨂'ᵢ W i` to be a multiple of such a product. If all entries of a pure tensor but the one at `j` are
 held fixed, `ℓ` becomes a linear form on `W j`. Suppose that for each `j` the forms on `W j`
 obtained in this way are all multiples of one form. Then `ℓ` is a multiple of a product.
@@ -33,15 +33,16 @@ often unique up to a scalar. Whittaker functionals of `GLₙ` are an example.
 
 ## Main definitions
 
-* `TauCeti.RestrictedTensor.dualProd`: the product of linear forms on the factors.
+* `TauCeti.RestrictedTensor.dualTprod`: the product of linear forms on the factors.
 
 ## Main results
 
-* `TauCeti.RestrictedTensor.eq_smul_dualProd`: if the forms obtained from `ℓ` on each `W j` are
+* `TauCeti.RestrictedTensor.eq_smul_dualTprod`: if the forms obtained from `ℓ` on each `W j` are
   multiples of `l j`, and `l i (f₀ i) = 1` for all `i`, then `ℓ` is `ℓ (⨂ₜ f₀)` times the product of
   the `l i`.
-* `TauCeti.RestrictedTensor.exists_mem_and_apply_eq_one`: over a field, a nonzero `ℓ` gives such
-  `l` and `f₀`.
+* `TauCeti.RestrictedTensor.exists_mem_and_apply_eq_one`: over a field, if the forms obtained from a
+  nonzero `ℓ` on each `W j` lie in a subspace `E j`, there are `l i` in `E i` and a pure tensor
+  `⨂ₜ f₀` with `l i (f₀ i) = 1` for all `i`.
 * `TauCeti.RestrictedTensor.rank_submodule_dual_le_one_of_forall_comp_tprodUpdate_mem`: a space of
   linear forms has rank at most one if its forms in each variable lie in a space of rank at most
   one.
@@ -91,15 +92,15 @@ private theorem mulForm_tprod (a : ι → R) (ha : {i | a i ≠ 1}.Finite) :
 /-- **The product of linear forms on the factors**: for linear forms `l i` on `W i` with
 `l i (w i) = 1` for almost all `i`, the linear form `⨂ₜ f ↦ ∏ᶠ i, l i (f i)` on the restricted
 tensor product. -/
-def dualProd (l : ∀ i, Dual R (W i)) (hl : {i | l i (w i) ≠ 1}.Finite) :
+def dualTprod (l : ∀ i, Dual R (W i)) (hl : {i | l i (w i) ≠ 1}.Finite) :
     Dual R (RestrictedTensor R W w) :=
   mulForm ∘ₗ mapAlmost l hl
 
 /-- The product of linear forms is computed factorwise on pure tensors. -/
 @[simp]
-theorem dualProd_tprod (l : ∀ i, Dual R (W i)) (hl : {i | l i (w i) ≠ 1}.Finite) (f : ∀ i, W i)
-    (hf : {i | f i ≠ w i}.Finite) : dualProd l hl (tprod R w f hf) = ∏ᶠ i, l i (f i) := by
-  rw [dualProd, LinearMap.comp_apply, mapAlmost_tprod, mulForm_tprod]
+theorem dualTprod_tprod (l : ∀ i, Dual R (W i)) (hl : {i | l i (w i) ≠ 1}.Finite) (f : ∀ i, W i)
+    (hf : {i | f i ≠ w i}.Finite) : dualTprod l hl (tprod R w f hf) = ∏ᶠ i, l i (f i) := by
+  rw [dualTprod, LinearMap.comp_apply, mapAlmost_tprod, mulForm_tprod]
 
 /-- A nonzero linear form on a restricted tensor product is nonzero at some pure tensor. -/
 theorem exists_apply_tprod_ne_zero {ℓ : Dual R (RestrictedTensor R W w)} (h0 : ℓ ≠ 0) :
@@ -110,11 +111,11 @@ theorem exists_apply_tprod_ne_zero {ℓ : Dual R (RestrictedTensor R W w)} (h0 :
 /-- **A linear form on a restricted tensor product which is a multiple of `l j` in the `j`th
 variable, for every `j`, is a multiple of the product of the `l i`.** The factor is its value at a
 pure tensor `⨂ₜ f₀` with `l i (f₀ i) = 1` for all `i`. -/
-theorem eq_smul_dualProd {ℓ : Dual R (RestrictedTensor R W w)} {l : ∀ i, Dual R (W i)}
+theorem eq_smul_dualTprod {ℓ : Dual R (RestrictedTensor R W w)} {l : ∀ i, Dual R (W i)}
     (hℓ : ∀ f hf j, ∃ a : R, ℓ ∘ₗ tprodUpdate R f hf j = a • l j) {f₀ : ∀ i, W i}
     (hf₀ : {i | f₀ i ≠ w i}.Finite) (h₀ : ∀ i, l i (f₀ i) = 1) :
     ℓ = ℓ (tprod R w f₀ hf₀) •
-      dualProd l (hf₀.subset fun i hi h ↦ hi (by rw [← h, h₀])) := by
+      dualTprod l (hf₀.subset fun i hi h ↦ hi (by rw [← h, h₀])) := by
   have hsupp {f : ∀ i, W i} (hf : {i | f i ≠ w i}.Finite) :
       Function.HasFiniteMulSupport fun i ↦ l i (f i) :=
     finite_setOf_map_ne l (hf₀.subset fun i hi h ↦ hi (by rw [← h, h₀])) hf
@@ -126,22 +127,22 @@ theorem eq_smul_dualProd {ℓ : Dual R (RestrictedTensor R W w)} {l : ∀ i, Dua
     have h (x : W j) : ℓ (tprodUpdate R f hf j x) = a * l j x := LinearMap.congr_fun ha x
     rw [← tprodUpdate_self f hf j, h, h, h₀, mul_one, mul_comm]
   rw [hstep, tprodUpdate_apply, ih]
-  simp only [LinearMap.smul_apply, dualProd_tprod, smul_eq_mul]
+  simp only [LinearMap.smul_apply, dualTprod_tprod, smul_eq_mul]
   rw [mul_left_comm, ← mul_finprod_cond_ne j (hsupp hf),
     ← mul_finprod_cond_ne j (hsupp (hf.setOf_update_ne j _)), Function.update_self, h₀, one_mul]
   congr 2
   exact finprod_congr fun i ↦ finprod_congr fun hi ↦ by rw [Function.update_of_ne hi]
 
 /-- A product of nonzero linear forms on the factors is nonzero. -/
-theorem dualProd_ne_zero [Nontrivial R] [NoZeroDivisors R] {l : ∀ i, Dual R (W i)}
-    (hl : {i | l i (w i) ≠ 1}.Finite) (h0 : ∀ i, l i ≠ 0) : dualProd l hl ≠ 0 := by
+theorem dualTprod_ne_zero [Nontrivial R] [NoZeroDivisors R] {l : ∀ i, Dual R (W i)}
+    (hl : {i | l i (w i) ≠ 1}.Finite) (h0 : ∀ i, l i ≠ 0) : dualTprod l hl ≠ 0 := by
   classical
   choose x hx using fun i ↦ DFunLike.ne_iff.1 (h0 i)
   -- The product is nonzero on the references, changed at the places where they are not normalised.
   have hf : {i | (if l i (w i) = 1 then w i else x i) ≠ w i}.Finite :=
     hl.subset fun i hi h ↦ hi (ite_eq_left h)
   refine fun h ↦ absurd (LinearMap.congr_fun h (tprod R w _ hf)) ?_
-  rw [dualProd_tprod]
+  rw [dualTprod_tprod]
   refine finprod_induction (· ≠ (0 : R)) one_ne_zero (fun _ _ ↦ mul_ne_zero) fun i ↦ ?_
   split_ifs with hi
   · simp [hi]
@@ -154,15 +155,17 @@ section Domain
 variable {R : Type*} [CommRing R] [IsDomain R] {W : ι → Type*} [∀ i, AddCommGroup (W i)]
   [∀ i, Module R (W i)] {w : ∀ i, W i} {E : ∀ i, Submodule R (Dual R (W i))}
 
-/-- **A linear form on a restricted tensor product is a product, up to a scalar, if the forms it
-gives in one variable lie in spaces `E j` of rank at most one.** -/
-theorem eq_smul_dualProd_of_rank_le_one (hE : ∀ i, Module.rank R (E i) ≤ 1)
+/-- **Factorization of a linear form from multiplicity one in each variable.** Suppose that the
+forms which `ℓ` gives in the `j`th variable lie in a space `E j` of rank at most one, for every `j`.
+If `l i` in `E i` and a pure tensor `⨂ₜ f₀` satisfy `l i (f₀ i) = 1` for all `i`, then `ℓ` is
+`ℓ (⨂ₜ f₀)` times the product of the `l i`. -/
+theorem eq_smul_dualTprod_of_rank_le_one (hE : ∀ i, Module.rank R (E i) ≤ 1)
     {ℓ : Dual R (RestrictedTensor R W w)} (hℓ : ∀ f hf j, ℓ ∘ₗ tprodUpdate R f hf j ∈ E j)
     {l : ∀ i, Dual R (W i)} (hl : ∀ i, l i ∈ E i) {f₀ : ∀ i, W i}
     (hf₀ : {i | f₀ i ≠ w i}.Finite) (h₀ : ∀ i, l i (f₀ i) = 1) :
     ℓ = ℓ (tprod R w f₀ hf₀) •
-      dualProd l (hf₀.subset fun i hi h ↦ hi (by rw [← h, h₀])) :=
-  eq_smul_dualProd (fun f hf j ↦ ⟨_, by
+      dualTprod l (hf₀.subset fun i hi h ↦ hi (by rw [← h, h₀])) :=
+  eq_smul_dualTprod (fun f hf j ↦ ⟨_, by
     simpa [h₀] using
       Submodule.apply_smul_eq_apply_smul_of_rank_le_one (hE j) (hl j) (hℓ f hf j) (f₀ j)⟩) hf₀ h₀
 
@@ -200,9 +203,9 @@ theorem rank_submodule_dual_le_one_of_forall_comp_tprodUpdate_mem
 end Domain
 
 /-- **A nonzero linear form on a restricted tensor product over a field gives linear forms on the
-factors.** If the form is `ℓ`, they are the forms in one variable obtained from a pure tensor
-`⨂ₜ f₀` with `ℓ (⨂ₜ f₀) ≠ 0`, normalised to take the value `1` at `f₀ i`. So they lie in any given
-subspaces which contain all the forms in one variable obtained from `ℓ`. -/
+factors.** If all the forms in the `j`th variable obtained from it lie in a subspace `E j`, for
+every `j`, then there are forms `l i` in `E i` and a pure tensor `⨂ₜ f₀` with `l i (f₀ i) = 1` for
+all `i`. -/
 theorem exists_mem_and_apply_eq_one {k : Type*} [Field k] {W : ι → Type*}
     [∀ i, AddCommGroup (W i)] [∀ i, Module k (W i)] {w : ∀ i, W i}
     {E : ∀ i, Submodule k (Dual k (W i))} {ℓ : Dual k (RestrictedTensor k W w)} (h0 : ℓ ≠ 0)

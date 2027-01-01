@@ -71,7 +71,8 @@ theorem LinearIndependent.exists_forall_apply_eq_ite [Finite ι] [DecidableEq ι
   simpa [ρ, e] using congr_fun (hx i) j
 
 /-- Two functionals `l`, `l'` in a space of rank at most one over a domain are proportional, with
-their values at any vector `v` as factors. -/
+their values at any vector `v` as factors. For functionals on a vector space of dimension one see
+`Module.Dual.apply_smul_eq_apply_smul_of_finrank_eq_one`. -/
 theorem Submodule.apply_smul_eq_apply_smul_of_rank_le_one {E : Submodule R (Module.Dual R M)}
     (hE : Module.rank R E ≤ 1) {l l' : Module.Dual R M} (hl : l ∈ E) (hl' : l' ∈ E) (v : M) :
     l v • l' = l' v • l := by

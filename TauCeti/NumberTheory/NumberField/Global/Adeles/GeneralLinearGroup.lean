@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Prod.Inclusion
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Basic
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Inclusion
 
 /-!
 # Invertible matrices over the adeles from their infinite and finite parts
@@ -27,8 +28,10 @@ results on those are restated here for `𝔸`, because `simp` does not apply the
 
 ## Main results
 
-* `NumberField.AdeleRing.ofInfiniteGL_mul_ofFiniteGL`: `g = (g_∞, 1) (1, g_f)`.
+* `NumberField.AdeleRing.ofInfiniteGL_map_fst_mul_ofFiniteGL_map_snd`: `g = (g_∞, 1) (1, g_f)`.
 * `NumberField.AdeleRing.commute_ofInfiniteGL_ofFiniteGL`: the two images commute.
+* `NumberField.AdeleRing.continuous_ofInfiniteGL`, `NumberField.AdeleRing.continuous_ofFiniteGL`:
+  the embeddings are continuous.
 * `NumberField.AdeleRing.ofInfiniteGL_mem_upperUnitriangularGroup_iff`,
   `NumberField.AdeleRing.ofFiniteGL_mem_upperUnitriangularGroup_iff`: the embeddings preserve and
   reflect upper unitriangular matrices.
@@ -103,8 +106,19 @@ theorem ofInfiniteGL_injective : Function.Injective (ofInfiniteGL (K := K) (ι :
 theorem ofFiniteGL_injective : Function.Injective (ofFiniteGL (R := R) (K := K) (ι := ι)) :=
   inrGL_injective
 
+variable (R) in
+/-- The embedding of `GL_ι(K_∞)` in `GL_ι(𝔸)` is continuous. -/
+@[continuity, fun_prop]
+theorem continuous_ofInfiniteGL : Continuous (ofInfiniteGL (K := K) (ι := ι) R) :=
+  continuous_inlGL
+
+/-- The embedding of `GL_ι(𝔸_f)` in `GL_ι(𝔸)` is continuous. -/
+@[continuity, fun_prop]
+theorem continuous_ofFiniteGL : Continuous (ofFiniteGL (R := R) (K := K) (ι := ι)) :=
+  continuous_inrGL
+
 /-- **An invertible matrix over the adeles is the product of its infinite and finite parts.** -/
-theorem ofInfiniteGL_mul_ofFiniteGL (g : GL ι (AdeleRing R K)) :
+theorem ofInfiniteGL_map_fst_mul_ofFiniteGL_map_snd (g : GL ι (AdeleRing R K)) :
     ofInfiniteGL R (GeneralLinearGroup.map (RingHom.fst _ _) g) *
       ofFiniteGL (GeneralLinearGroup.map (RingHom.snd _ _) g) = g :=
   inlGL_map_fst_mul_inrGL_map_snd g

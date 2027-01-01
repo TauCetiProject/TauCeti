@@ -66,6 +66,13 @@ variable {ρ w} (hw : ∀ᶠ v in cofinite,
   ∀ g ∈ (GeneralLinearGroup.map (n := ι) (v.adicCompletionIntegers K).subtype).range,
     ρ v g (w v) = w v)
 
+/-- `restrictedTensorGL` is the representation `restrictedTensor` of the restricted product, read
+through the isomorphism of `GL_ι(𝔸_f)` with the restricted product of the `GL_ι(K_v)`. -/
+theorem restrictedTensorGL_def :
+    restrictedTensorGL ρ w hw = (restrictedTensor ρ w hw).comp
+      (generalLinearGroupContinuousMulEquiv R K ι).toMulEquiv.toMonoidHom :=
+  (rfl)
+
 omit [DecidableEq (HeightOneSpectrum R)] in
 include hw in
 /-- The components of an invertible matrix over the finite adeles fix almost all references. -/

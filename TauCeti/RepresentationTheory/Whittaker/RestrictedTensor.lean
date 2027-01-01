@@ -33,7 +33,7 @@ provided that `λ_v (w v) = 1` for almost all `v`.
 
 * `Representation.comp_tprodUpdate_mem_whittakerFunctionals`: restricting a Whittaker functional of
   `⨂'_v ρ v` to one variable gives a Whittaker functional of `ρ v`.
-* `Representation.dualProd_mem_whittakerFunctionals`: products of local Whittaker functionals are
+* `Representation.dualTprod_mem_whittakerFunctionals`: products of local Whittaker functionals are
   Whittaker functionals.
 * `Representation.isWhittakerGeneric_restrictedTensorGL_iff`: `⨂'_v ρ v` is generic exactly when
   all the `ρ v` are generic and, for almost all `v`, some Whittaker functional of `ρ v` is nonzero
@@ -85,13 +85,13 @@ theorem comp_tprodUpdate_mem_whittakerFunctionals {ℓ : Dual k (RestrictedTenso
 
 /-- **A product of local Whittaker functionals is a Whittaker functional** of the restricted tensor
 product, for a continuous character `ψ` of the finite adeles. -/
-theorem dualProd_mem_whittakerFunctionals [TopologicalSpace k] [T2Space k] (hψ : Continuous ψ)
+theorem dualTprod_mem_whittakerFunctionals [TopologicalSpace k] [T2Space k] (hψ : Continuous ψ)
     {l : ∀ v, Dual k (W v)} (h : ∀ v, l v ∈ (ρ v).whittakerFunctionals (localAddChar ψ v))
     (hl : {v | l v (w v) ≠ 1}.Finite) :
-    dualProd l hl ∈ (restrictedTensorGL ρ w hw).whittakerFunctionals ψ := by
+    dualTprod l hl ∈ (restrictedTensorGL ρ w hw).whittakerFunctionals ψ := by
   refine mem_whittakerFunctionals_iff.2 fun u hu t ↦ ?_
-  refine LinearMap.congr_fun (f := dualProd l hl ∘ₗ restrictedTensorGL ρ w hw u)
-    (g := (ψ (∑ i : Fin n, u i.castSucc i.succ) : k) • dualProd l hl)
+  refine LinearMap.congr_fun (f := dualTprod l hl ∘ₗ restrictedTensorGL ρ w hw u)
+    (g := (ψ (∑ i : Fin n, u i.castSucc i.succ) : k) • dualTprod l hl)
     (hom_ext_tprod fun f hf ↦ ?_) t
   -- `ψ_N (u) = ψ (a)`, and `ψ (a)` is the product of the local factors `ψ_v (a_v)`.
   set a : FiniteAdeleRing R K := ∑ i : Fin n, u i.castSucc i.succ
@@ -114,7 +114,7 @@ theorem dualProd_mem_whittakerFunctionals [TopologicalSpace k] [T2Space k] (hψ 
   have hψcoe : (ψ a : k) = ∏ᶠ v, (localAddChar ψ v (a v) : k) := by
     rw [eq_finprod_localAddChar hψ hψfin]
     exact (Units.coeHom k).map_finprod hψfin
-  simp only [LinearMap.comp_apply, restrictedTensorGL_tprod, dualProd_tprod, LinearMap.smul_apply,
+  simp only [LinearMap.comp_apply, restrictedTensorGL_tprod, dualTprod_tprod, LinearMap.smul_apply,
     smul_eq_mul, hloc, hψcoe]
   exact finprod_mul_distrib (hψfin.subset fun v hv h ↦ hv (by simp [h]))
     (finite_setOf_map_ne l hl hf)
@@ -149,7 +149,7 @@ theorem whittakerMap_restrictedTensorGL_tprod [IsDomain k]
     (whittakerMap ℓ (RestrictedTensor.tprod k w f hf)).val g =
       (ℓ : Dual k _) (RestrictedTensor.tprod k w f₀ hf₀) * ∏ᶠ v, (whittakerMap (l v) (f v)).val
         (GeneralLinearGroup.map (proj K v : _ →+* v.adicCompletion K) g) := by
-  have hℓ := eq_smul_dualProd_of_rank_le_one h
+  have hℓ := eq_smul_dualTprod_of_rank_le_one h
     (comp_tprodUpdate_mem_whittakerFunctionals ℓ.property) (fun v ↦ (l v).property) hf₀ h₀
   rw [whittakerMap_apply_apply, restrictedTensorGL_tprod]
   refine (LinearMap.congr_fun hℓ _).trans ?_
@@ -204,7 +204,7 @@ theorem isWhittakerGeneric_restrictedTensorGL_iff [TopologicalSpace k] [T2Space 
     have hfin : {v | l v (w v) ≠ 1}.Finite :=
       (eventually_cofinite.1 hw1).subset fun v hv h ↦ hv (h1 v h)
     exact isWhittakerGeneric_iff_exists.2
-      ⟨_, dualProd_mem_whittakerFunctionals hψ hl hfin, dualProd_ne_zero hfin h0⟩
+      ⟨_, dualTprod_mem_whittakerFunctionals hψ hl hfin, dualTprod_ne_zero hfin h0⟩
 
 end Field
 

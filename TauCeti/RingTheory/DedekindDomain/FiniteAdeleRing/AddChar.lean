@@ -228,4 +228,11 @@ theorem coe_localAddChar (ψ : AddChar (FiniteAdeleRing R K) M) (v : HeightOneSp
     ⇑(localAddChar ψ v) = ψ ∘ single K v :=
   funext (localAddChar_apply ψ v)
 
+/-- The local components of a continuous character are continuous. -/
+@[continuity, fun_prop]
+theorem continuous_localAddChar [TopologicalSpace M] {ψ : AddChar (FiniteAdeleRing R K) M}
+    (hψ : Continuous ψ) (v : HeightOneSpectrum R) : Continuous (localAddChar ψ v) := by
+  rw [coe_localAddChar]
+  exact hψ.comp (single K v).continuous
+
 end IsDedekindDomain.FiniteAdeleRing

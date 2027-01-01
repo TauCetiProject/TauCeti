@@ -65,10 +65,12 @@ theorem inrGL_apply (y : GL n B) (i j : n) :
   simp [inrGL]
 
 /-- The components of `(x, 1)` are `x` and `1`. -/
+@[simp]
 theorem prodEquivGL_inlGL (x : GL n A) : prodEquivGL n A B (inlGL B x) = (x, 1) :=
   (prodEquivGL n A B).apply_symm_apply _
 
 /-- The components of `(1, y)` are `1` and `y`. -/
+@[simp]
 theorem prodEquivGL_inrGL (y : GL n B) : prodEquivGL n A B (inrGL A y) = (1, y) :=
   (prodEquivGL n A B).apply_symm_apply _
 
