@@ -39,8 +39,8 @@ after a completion as in the source: writing `p = a d + b φ d` gives
 The file also proves that if `p ∈ rad(A)` and `p ∈ J + φ(J) A` for an ideal `J`, then
 `p ∈ φ^r(J) A + φ^s(J) A` for all `r ≠ s`. For `J = (d)` with `d` distinguished this is a step of
 Anschütz and Le Bras towards the regularity of the sequence `(φ^r(d), φ^s(d))`. They show by
-induction on `r` that `φ^r(d) ≡ p u` modulo `d` for a unit `u`. For a general `J` there is no such
-generator, and the proof here works modulo a maximal ideal containing the elements `a` with
+induction on `r > 0` that `φ^r(d) ≡ p u` modulo `d` for a unit `u`. For a general `J` there is no
+such generator, and the proof here works modulo a maximal ideal containing the elements `a` with
 `a p ∈ J + φ^k(J) A`.
 
 ## Main definitions
@@ -76,7 +76,7 @@ generator, and the proof here works modulo a maximal ideal containing the elemen
   Definition 2.19, Example 2.20 (1), Lemmas 2.23–2.25.
 * J. Anschütz and A.-C. Le Bras, *Prismatic Dieudonné theory*, arXiv:1907.10525, Lemma 2.1.7, whose
   proof refers to *The p-completed cyclotomic trace in degree 2*, arXiv:1907.10530, Lemmas 3.3
-  and 3.6; the congruence `φ^r(d) ≡ p u` modulo `d` is Lemma 3.5 there.
+  and 3.6; the congruence `φ^r(d) ≡ p u` modulo `d`, for `r > 0`, is Lemma 3.5 there.
 -/
 
 public section
@@ -287,8 +287,7 @@ theorem span_delta_image_eq_top_iff (hpJ : (p : A) ∈ Ring.jacobson A) :
 /-- Let `J` be an ideal of a `δ`-ring with `p` in the Jacobson radical. If `p ∈ J + φ(J) A`, then
 `p ∈ J + φ^k(J) A` for every `k > 0`. For `J = (d)` with `d` distinguished this follows from the
 congruence `φ^k(d) ≡ p u` modulo `d`, for a unit `u`, of Anschütz and Le Bras (*The p-completed
-cyclotomic trace in degree 2*, Lemma 3.5); the proof here is different, and works modulo a maximal
-ideal. -/
+cyclotomic trace in degree 2*, Lemma 3.5). -/
 theorem natCast_mem_sup_map_frobenius_pow (hpJ : (p : A) ∈ Ring.jacobson A)
     (hJ : (p : A) ∈ J ⊔ J.map (frobenius p A)) {k : ℕ} (hk : 0 < k) :
     (p : A) ∈ J ⊔ J.map (frobenius p A ^ k) := by

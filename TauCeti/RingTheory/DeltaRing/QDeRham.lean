@@ -85,9 +85,8 @@ theorem frobenius_pow_qInteger_qDeRham (r : ℕ) :
     (frobenius p ℤ_[p]⟦X⟧ ^ r) (QCrys.qInteger (1 + PowerSeries.X) p) =
       QCrys.qInteger ((1 + PowerSeries.X) ^ p ^ r) p := by
   let := qDeRham p
-  have hq : frobenius p ℤ_[p]⟦X⟧ (1 + PowerSeries.X) = (1 + PowerSeries.X) ^ p := by
-    rw [frobenius_apply, delta_one_add_X_qDeRham, mul_zero, add_zero]
-  rw [QCrys.map_qInteger, pow_apply_of_apply_eq_pow hq]
+  rw [QCrys.map_qInteger,
+    pow_apply_of_apply_eq_pow (frobenius_apply_of_delta_eq_zero delta_one_add_X_qDeRham)]
 
 /-- For `TauCeti.DeltaRing.qDeRham`, a power series is distinguished exactly when its constant
 coefficient is. -/

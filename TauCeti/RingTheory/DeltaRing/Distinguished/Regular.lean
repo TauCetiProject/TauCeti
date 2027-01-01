@@ -9,8 +9,8 @@ public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.Regular.RegularSequence
 public import TauCeti.RingTheory.DeltaRing.Distinguished
 import TauCeti.RingTheory.Prismatic.Frobenius.Ideal
+import TauCeti.RingTheory.QuotSMulTop
 import TauCeti.RingTheory.Regular.Pair
-import TauCeti.RingTheory.Regular.PrimePair
 import TauCeti.RingTheory.Regular.RegularSequence
 
 /-!
@@ -81,17 +81,16 @@ theorem IsDistinguished.isWeaklyRegular_frobenius_pow_frobenius_pow (hd : IsDist
     (hpJ : (p : A) ∈ Ring.jacobson A) (h : IsWeaklyRegular A [(p : A), d]) {r s : ℕ}
     (hrs : r ≠ s) : IsWeaklyRegular A [(frobenius p A ^ r) d, (frobenius p A ^ s) d] := by
   have hr := (isFrobeniusLift_frobenius p A).isWeaklyRegular_natCast_pow_apply h r
-  refine isWeaklyRegular_pair_of_dvd_mul_left hr.isSMulRegular_right fun z hz ↦ ?_
-  -- `p` is a nonzerodivisor modulo `φ^r(d)`, so it suffices that `φ^r(d)` divides `p z`.
+  -- `p` is a nonzerodivisor modulo `φ^r(d)`, and `p ∈ (φ^r(d), φ^s(d))`.
   have hreg := hr.isSMulRegular_quotient_pow_smul_top 1
-  rw [pow_one, smul_eq_mul, mul_top] at hreg
-  refine dvd_of_dvd_mul_left_of_isSMulRegular_quotient hreg ?_
+  rw [pow_one] at hreg
   have hmem := natCast_mem_map_frobenius_pow_sup_map_frobenius_pow hpJ
     (hd.natCast_mem_sup_map_frobenius (mem_span_singleton_self d)) hrs
-  rw [map_span, map_span, Set.image_singleton, Set.image_singleton, ← span_insert] at hmem
-  obtain ⟨a, b, hab⟩ := mem_span_pair.mp hmem
-  rw [← hab, add_mul, mul_right_comm, mul_assoc b]
-  exact dvd_add (dvd_mul_left _ _) (hz.mul_left b)
+  rw [map_span, map_span, Set.image_singleton, Set.image_singleton] at hmem
+  have hs := isSMulRegular_quotient_smul_top_of_mem_sup_span_singleton _ hmem hreg
+  rw [Submodule.ideal_span_singleton_smul] at hs
+  rw [isWeaklyRegular_cons_iff, isWeaklyRegular_singleton_iff]
+  exact ⟨hr.isSMulRegular_right, hs⟩
 
 /-- Let `A` be a `p`-adically separated `δ`-ring with `p` in the Jacobson radical, and `d` a
 distinguished element such that `(p, d)` is a regular sequence. Then `(φ^r(d), φ^s(d))` is a regular
