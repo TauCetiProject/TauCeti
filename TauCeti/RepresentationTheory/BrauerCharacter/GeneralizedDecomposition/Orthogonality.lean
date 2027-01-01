@@ -15,6 +15,7 @@ public import TauCeti.RepresentationTheory.GrothendieckGroup.Cartan.Basic
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.SimpleBasis
 public import TauCeti.RepresentationTheory.OfModule
 import TauCeti.Algebra.Module.ProjectiveCover.Multiplicity
+import TauCeti.Algebra.Module.ProjectiveCover.Semiperfect
 import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.BrauerCharacter.Conj
 import TauCeti.RepresentationTheory.BrauerCharacter.Projective.Pairing
@@ -22,6 +23,7 @@ import TauCeti.RepresentationTheory.CharacterTable.Completeness
 import TauCeti.RepresentationTheory.CharacterTable.Values
 import TauCeti.RepresentationTheory.GroupAlgebra.Split.EnoughRootsOfUnity
 import TauCeti.RepresentationTheory.Irreducible
+import TauCeti.RingTheory.Jacobson.Semiperfect
 
 /-!
 # Orthogonality of the generalized decomposition numbers
@@ -99,46 +101,50 @@ variable {L : Type*} [Field L] [CharZero L]
     [FiniteDimensional (ResidueField O) W]
     (σ' : Representation (ResidueField O) (centralizer {u}) W), σ'.IsIrreducible →
       ∃ i, Nonempty (σ'.Equiv (σ i)))
-  {P : ι → Type*} [∀ i, AddCommGroup (P i)] [∀ i, Module (ResidueField O) (P i)]
-  [∀ i, Module (ResidueField O)[centralizer {u}] (P i)]
-  [∀ i, IsScalarTower (ResidueField O) (ResidueField O)[centralizer {u}] (P i)]
-  [∀ i, FiniteDimensional (ResidueField O) (P i)]
-  {f : ∀ i, P i →ₗ[(ResidueField O)[centralizer {u}]] (σ i).asModule}
+  {P : Type*} [AddCommGroup P] [Module (ResidueField O) P]
+  [Module (ResidueField O)[centralizer {u}] P]
+  [IsScalarTower (ResidueField O) (ResidueField O)[centralizer {u}] P]
+  [FiniteDimensional (ResidueField O) P]
 
 /-- **The generalized decomposition numbers are inner products with projective characters.** If
-`P i` is a projective cover of the simple module of `σ i`, with Brauer character `Φ`, then
+`P` is a projective cover of the simple module of `σ i`, with Brauer character `Φ`, then
 `|C_G(u)| * d^u_i = ∑ c ∈ C_G(u), Φ c⁻¹ * χ (u * c)` for every class function `χ` of `G`. -/
-theorem natCard_mul_generalizedDecompositionNumber [Fintype (centralizer {u})]
-    (hf : ∀ i, IsProjectiveCover (f i)) (χ : ClassFunction L G) (i : ι) :
+theorem natCard_mul_generalizedDecompositionNumber [Fintype (centralizer {u})] {i : ι}
+    {f : P →ₗ[(ResidueField O)[centralizer {u}]] (σ i).asModule} (hf : IsProjectiveCover f)
+    (χ : ClassFunction L G) :
     Nat.card (centralizer {u}) * generalizedDecompositionNumber p τ hdvd σ h hcomp χ i =
       ∑ c : centralizer {u}, (Representation.ofModule' (k := ResidueField O)
-        (G := centralizer {u}) (P i)).brauerCharacter p τ c⁻¹ * χ.val (u * c) := by
+        (G := centralizer {u}) P).brauerCharacter p τ c⁻¹ * χ.val (u * c) := by
   classical
   have := Module.Finite.finite_basis (brauerCharacterBasis p τ hdvd σ h hcomp)
   let := Fintype.ofFinite ι
+  let Φ := (Representation.ofModule' (k := ResidueField O) (G := centralizer {u})
+    P).brauerCharacter p τ
   have hsimple (j : ι) : IsSimpleModule (ResidueField O)[centralizer {u}] (σ j).asModule :=
     (Representation.irreducible_iff_isSimpleModule_asModule _).1 inferInstance
   have hσ (j : ι) : (Representation.ofModule' (k := ResidueField O) (G := centralizer {u})
       (σ j).asModule).brauerCharacter p τ = (σ j).brauerCharacter p τ :=
     (Representation.equivOfAsModuleLinearEquiv
       (Representation.ofModule'AsModuleEquiv (σ j).asModule)).brauerCharacter_eq p τ
-  have hpair := Representation.sum_brauerCharacter_inv_mul_brauerCharacter_eq_ite p τ hdvd P
-    (fun j ↦ (σ j).asModule) f hf (fun j j' ⟨e⟩ ↦ by_contra fun hj ↦
-      (h hj).elim (Representation.equivOfAsModuleLinearEquiv e)) i
-  have hterm (c : centralizer {u}) : (Representation.ofModule' (k := ResidueField O)
-      (G := centralizer {u}) (P i)).brauerCharacter p τ c⁻¹ * χ.val (u * c) =
+  have hpair (j : ι) : ∑ c, Φ c⁻¹ * (σ j).brauerCharacter p τ c =
+      if i = j then (Nat.card (centralizer {u}) : L) else 0 := by
+    rw [← hσ]
+    split_ifs with hij
+    · subst hij
+      exact Representation.sum_brauerCharacter_inv_mul_brauerCharacter_eq_card p τ hdvd hf
+    · exact Representation.sum_brauerCharacter_inv_mul_brauerCharacter_eq_zero p τ hdvd hf
+        ⟨fun e ↦ (h hij).elim (Representation.equivOfAsModuleLinearEquiv e).symm⟩
+  have hterm (c : centralizer {u}) : Φ c⁻¹ * χ.val (u * c) =
       ∑ j, generalizedDecompositionNumber p τ hdvd σ h hcomp χ j *
-        ((Representation.ofModule' (k := ResidueField O) (G := centralizer {u})
-          (P i)).brauerCharacter p τ c⁻¹ * (σ j).brauerCharacter p τ c) := by
+        (Φ c⁻¹ * (σ j).brauerCharacter p τ c) := by
     by_cases hc : p.Coprime (orderOf c)
     · rw [apply_mul_eq_sum_generalizedDecompositionNumber_mul p τ hdvd σ h hcomp χ hc,
         Finset.mul_sum]
       exact Finset.sum_congr rfl fun j _ ↦ mul_left_comm _ _ _
-    · simp [Representation.brauerCharacter_of_not_coprime p τ _
+    · simp [Φ, Representation.brauerCharacter_of_not_coprime p τ _
         (show ¬p.Coprime (orderOf c⁻¹) by rwa [orderOf_inv])]
-  simp only [hterm]
-  rw [Finset.sum_comm]
-  simp only [← Finset.mul_sum, ← hσ, hpair]
+  rw [Finset.sum_congr rfl fun c _ ↦ hterm c, Finset.sum_comm]
+  simp only [← Finset.mul_sum, hpair]
   simp [mul_comm]
 
 end Pairing
@@ -199,72 +205,100 @@ variable {u : G} (hdvd : ∀ c : centralizer {u}, p.Coprime (orderOf c) → orde
     [FiniteDimensional (ResidueField O) W]
     (σ' : Representation (ResidueField O) (centralizer {u}) W), σ'.IsIrreducible →
       ∃ i, Nonempty (σ'.Equiv (σ i)))
-  {P : ι → Type*} [∀ i, AddCommGroup (P i)]
-  [∀ i, Module (ResidueField O)[centralizer {u}] (P i)]
-  [∀ i, Module.Finite (ResidueField O)[centralizer {u}] (P i)]
-  {f : ∀ i, P i →ₗ[(ResidueField O)[centralizer {u}]] (σ i).asModule}
 
 include hρ hcard in
-/-- **Orthogonality of the generalized decomposition numbers at one element.** Let `ρ` be a complete
-family of irreducible complex representations of `G`, with characters `χ c`, let `u ∈ G` have
-`p`-power order, and let `P i` be projective covers of the simple `k[C_G(u)]`-modules `σ i`. Then
-`∑ c, d^u_{c i} * conj d^u_{c j}` is the Cartan invariant of `k[C_G(u)]` at `(i, j)`: the
-multiplicity of `σ i` in `P j`. -/
-theorem sum_generalizedDecompositionNumber_mul_conj_eq_jordanHolderMultiplicity {n : ℕ}
-    (hu : orderOf u = p ^ n) (hf : ∀ i, IsProjectiveCover (f i)) (i j : ι) :
+/-- The orthogonality relation at one element, for projective covers `P` and `Q` of the simple
+modules `σ i` and `σ j`, with the dimension of `Hom (P, Q)` in place of the Cartan invariant. -/
+private theorem sum_generalizedDecompositionNumber_mul_conj_eq_finrank {n : ℕ}
+    (hu : orderOf u = p ^ n) {i j : ι} {P Q : Type*} [AddCommGroup P] [Module (ResidueField O) P]
+    [Module (ResidueField O)[centralizer {u}] P]
+    [IsScalarTower (ResidueField O) (ResidueField O)[centralizer {u}] P]
+    [FiniteDimensional (ResidueField O) P] [AddCommGroup Q] [Module (ResidueField O) Q]
+    [Module (ResidueField O)[centralizer {u}] Q]
+    [IsScalarTower (ResidueField O) (ResidueField O)[centralizer {u}] Q]
+    [FiniteDimensional (ResidueField O) Q]
+    {f : P →ₗ[(ResidueField O)[centralizer {u}]] (σ i).asModule} (hf : IsProjectiveCover f)
+    {f' : Q →ₗ[(ResidueField O)[centralizer {u}]] (σ j).asModule} (hf' : IsProjectiveCover f') :
     ∑ c, generalizedDecompositionNumber p τ hdvd σ h hcomp (ClassFunction.ofCharacter (ρ c)) i *
         (starRingEnd ℂ)
           (generalizedDecompositionNumber p τ hdvd σ h hcomp (ClassFunction.ofCharacter (ρ c)) j) =
-      jordanHolderMultiplicity (ResidueField O)[centralizer {u}] (P j) (σ i).asModule := by
+      finrank (ResidueField O) (P →ₗ[(ResidueField O)[centralizer {u}]] Q) := by
   let := Fintype.ofFinite (centralizer {u})
-  let (i : ι) : Module (ResidueField O) (P i) :=
-    .compHom _ (algebraMap (ResidueField O) (ResidueField O)[centralizer {u}])
-  have (i : ι) : IsScalarTower (ResidueField O) (ResidueField O)[centralizer {u}] (P i) :=
-    .of_algebraMap_smul fun _ _ ↦ rfl
-  have (i : ι) : FiniteDimensional (ResidueField O) (P i) :=
-    Module.Finite.trans (ResidueField O)[centralizer {u}] _
-  let Φ (i : ι) := (Representation.ofModule' (k := ResidueField O) (G := centralizer {u})
-    (P i)).brauerCharacter p τ
-  have hsimple (j : ι) : IsSimpleModule (ResidueField O)[centralizer {u}] (σ j).asModule :=
-    (Representation.irreducible_iff_isSimpleModule_asModule _).1 inferInstance
-  have hzero (i : ι) {c : centralizer {u}} (hc : ¬p.Coprime (orderOf c)) : Φ i c = 0 :=
-    Representation.brauerCharacter_of_not_coprime p τ _ hc
-  have hconj (i : ι) (b : centralizer {u}) : (starRingEnd ℂ) (Φ i b⁻¹) = Φ i b := by
-    simp [Φ]
+  let Φ := (Representation.ofModule' (k := ResidueField O) (G := centralizer {u})
+    P).brauerCharacter p τ
+  let Ψ := (Representation.ofModule' (k := ResidueField O) (G := centralizer {u})
+    Q).brauerCharacter p τ
   have hN : (Nat.card (centralizer {u}) : ℂ) ≠ 0 := Nat.cast_ne_zero.2 Nat.card_pos.ne'
   refine mul_left_cancel₀ (mul_ne_zero hN hN) ?_
-  have hd (i : ι) (c : κ) : Nat.card (centralizer {u}) * generalizedDecompositionNumber p τ hdvd σ h
-      hcomp (ClassFunction.ofCharacter (ρ c)) i =
-        ∑ a : centralizer {u}, Φ i a⁻¹ * (ρ c).character (u * a) := by
-    simpa only [ClassFunction.ofCharacter_apply] using
-      natCard_mul_generalizedDecompositionNumber p τ hdvd σ h hcomp hf
-        (ClassFunction.ofCharacter (ρ c)) i
-  rw [natCard_mul_natCard_mul_sum ρ hρ hcard (hconj j) (hd i) (hd j)]
+  have hd (c : κ) := natCard_mul_generalizedDecompositionNumber p τ hdvd σ h hcomp hf
+    (ClassFunction.ofCharacter (ρ c))
+  have hd' (c : κ) := natCard_mul_generalizedDecompositionNumber p τ hdvd σ h hcomp hf'
+    (ClassFunction.ofCharacter (ρ c))
+  simp only [ClassFunction.ofCharacter_apply] at hd hd'
+  rw [natCard_mul_natCard_mul_sum ρ hρ hcard (Φ := Φ) (Ψ := Ψ) (fun b ↦ by simp [Ψ]) hd hd']
   have hcomm (c : centralizer {u}) : u * (c : G) = c * u :=
     (mem_centralizer_singleton_iff.1 c.property).eq.symm
   -- Only `p`-regular elements contribute, and for them the conjugators lie in the centralizer.
   have hterm (a b : centralizer {u}) :
-      Φ i a⁻¹ * Φ j b * Nat.card {x : G // x * (u * (a : G)) * x⁻¹ = u * (b : G)} =
-        Φ i a⁻¹ * (Φ j b * Nat.card {c : centralizer {u} // c * a * c⁻¹ = b}) := by
+      Φ a⁻¹ * Ψ b * Nat.card {x : G // x * (u * (a : G)) * x⁻¹ = u * (b : G)} =
+        Φ a⁻¹ * (Ψ b * Nat.card {c : centralizer {u} // c * a * c⁻¹ = b}) := by
     by_cases ha : p.Coprime (orderOf a)
     · by_cases hb : p.Coprime (orderOf b)
       · rw [hcomm a, hcomm b,
           natCard_conj_mul_eq_natCard_conj Fact.out hu ha.symm hb.symm, mul_assoc]
-      · simp [hzero j hb]
-    · simp [hzero i (c := a⁻¹) (by rwa [orderOf_inv])]
+      · simp [Ψ, Representation.brauerCharacter_of_not_coprime p τ _ hb]
+    · simp [Φ, Representation.brauerCharacter_of_not_coprime p τ _
+        (show ¬p.Coprime (orderOf a⁻¹) by rwa [orderOf_inv])]
   have hsum (a : centralizer {u}) :
-      ∑ b, Φ i a⁻¹ * (Φ j b * Nat.card {c : centralizer {u} // c * a * c⁻¹ = b}) =
-        Nat.card (centralizer {u}) * (Φ i a⁻¹ * Φ j a) := by
-    have hcount : ∑ b, Φ j b * Nat.card {c : centralizer {u} // c * a * c⁻¹ = b} =
-        Nat.card (centralizer {u}) * Φ j a :=
+      ∑ b, Φ a⁻¹ * (Ψ b * Nat.card {c : centralizer {u} // c * a * c⁻¹ = b}) =
+        Nat.card (centralizer {u}) * (Φ a⁻¹ * Ψ a) := by
+    have hcount : ∑ b, Ψ b * Nat.card {c : centralizer {u} // c * a * c⁻¹ = b} =
+        Nat.card (centralizer {u}) * Ψ a :=
       ClassFunction.sum_mul_natCard_conj
-        ⟨Φ j, Representation.brauerCharacter_mem_classFunction p τ _⟩ a
+        ⟨Ψ, Representation.brauerCharacter_mem_classFunction p τ _⟩ a
     rw [← Finset.mul_sum, hcount, mul_left_comm]
   simp only [hterm, hsum, ← Finset.mul_sum]
-  have := (hf i).projective
+  have := hf.projective
   rw [Representation.sum_brauerCharacter_ofModule'_inv_mul_brauerCharacter_eq_card_mul_finrank p τ
-    hdvd, (hf i).finrank_linearMap_eq_jordanHolderMultiplicity
-      (finrank_end_eq_one_of_charP_of_hasEnoughRootsOfUnity p hdvd _), mul_assoc]
+    hdvd, mul_assoc]
+
+include hρ hcard in
+/-- **Orthogonality of the generalized decomposition numbers at one element.** Let `ρ` be a complete
+family of irreducible complex representations of `G`, with characters `χ c`, let `u ∈ G` have
+`p`-power order, and let `P` be a projective cover of the simple `k[C_G(u)]`-module `σ j`. Then
+`∑ c, d^u_{c i} * conj d^u_{c j}` is the Cartan invariant of `k[C_G(u)]` at `(i, j)`: the
+multiplicity of `σ i` in `P`. -/
+theorem sum_generalizedDecompositionNumber_mul_conj_eq_jordanHolderMultiplicity {n : ℕ}
+    (hu : orderOf u = p ^ n) (i : ι) {j : ι} {P : Type*} [AddCommGroup P]
+    [Module (ResidueField O)[centralizer {u}] P]
+    [Module.Finite (ResidueField O)[centralizer {u}] P]
+    {f : P →ₗ[(ResidueField O)[centralizer {u}]] (σ j).asModule} (hf : IsProjectiveCover f) :
+    ∑ c, generalizedDecompositionNumber p τ hdvd σ h hcomp (ClassFunction.ofCharacter (ρ c)) i *
+        (starRingEnd ℂ)
+          (generalizedDecompositionNumber p τ hdvd σ h hcomp (ClassFunction.ofCharacter (ρ c)) j) =
+      jordanHolderMultiplicity (ResidueField O)[centralizer {u}] P (σ i).asModule := by
+  let : Module (ResidueField O) P :=
+    .compHom _ (algebraMap (ResidueField O) (ResidueField O)[centralizer {u}])
+  have : IsScalarTower (ResidueField O) (ResidueField O)[centralizer {u}] P :=
+    .of_algebraMap_smul fun _ _ ↦ rfl
+  have : FiniteDimensional (ResidueField O) P :=
+    Module.Finite.trans (ResidueField O)[centralizer {u}] _
+  have : IsSimpleModule (ResidueField O)[centralizer {u}] (σ i).asModule :=
+    (Representation.irreducible_iff_isSimpleModule_asModule _).1 inferInstance
+  -- The pairing formula for `d^u_{c i}` uses a projective cover `P'` of `σ i`, which exists.
+  obtain ⟨P', _, _, _, hP'⟩ :=
+    exists_isProjectiveCover_of_isSimpleModule_of_isSemiperfectRing
+      (R := (ResidueField O)[centralizer {u}]) (σ i).asModule
+  have := hP'.finite
+  let : Module (ResidueField O) P' :=
+    .compHom _ (algebraMap (ResidueField O) (ResidueField O)[centralizer {u}])
+  have : IsScalarTower (ResidueField O) (ResidueField O)[centralizer {u}] P' :=
+    .of_algebraMap_smul fun _ _ ↦ rfl
+  have : FiniteDimensional (ResidueField O) P' :=
+    Module.Finite.trans (ResidueField O)[centralizer {u}] _
+  rw [sum_generalizedDecompositionNumber_mul_conj_eq_finrank p τ ρ hρ hcard hdvd σ h hcomp hu hP'
+    hf, hP'.finrank_linearMap_eq_jordanHolderMultiplicity
+      (finrank_end_eq_one_of_charP_of_hasEnoughRootsOfUnity p hdvd _)]
 
 end Same
 
@@ -297,14 +331,14 @@ variable (τ : rootsOfUnity m (ResidueField O) ≃* rootsOfUnity m ℂ)
 
 include hρ hcard in
 /-- **Orthogonality of the generalized decomposition numbers at one element, by the Cartan matrix.**
-Let `P i` be the projective covers of the simple `k[C_G(u)]`-modules `S i`, for `u` of `p`-power
-order, and take the generalized decomposition numbers at `u` with respect to the Brauer characters
-of the `S i`. Then `∑ c, d^u_{c i} * conj d^u_{c j}`, over the irreducible complex characters of
-`G`, is the entry at `(i, j)` of the Cartan matrix of `k[C_G(u)]`. -/
+Let `(P i)` and `(S i)` be complete families of indecomposable projective and of simple
+`k[C_G(u)]`-modules, for `u` of `p`-power order, and let `P j` be a projective cover of `S j`. Take
+the generalized decomposition numbers at `u` with respect to the Brauer characters of the `S i`.
+Then `∑ c, d^u_{c i} * conj d^u_{c j}`, over the irreducible complex characters of `G`, is the entry
+at `(i, j)` of the Cartan matrix of `k[C_G(u)]`. -/
 theorem sum_generalizedDecompositionNumber_mul_conj_eq_cartanMatrix {n : ℕ}
-    (hu : orderOf u = p ^ n)
-    {f : ∀ i, (P i).obj →ₗ[(ResidueField O)[centralizer {u}]] (S i).obj}
-    (hf : ∀ i, IsProjectiveCover (f i)) (i j : ι) :
+    (hu : orderOf u = p ^ n) (i : ι) {j : ι}
+    {f : (P j).obj →ₗ[(ResidueField O)[centralizer {u}]] (S j).obj} (hf : IsProjectiveCover f) :
     ∑ c, generalizedDecompositionNumber p τ hdvd
           (fun i ↦ Representation.ofModule' (k := ResidueField O) (S i).obj)
           (Representation.pairwise_isEmpty_equiv_ofModule' hSnoniso)
@@ -317,7 +351,7 @@ theorem sum_generalizedDecompositionNumber_mul_conj_eq_cartanMatrix {n : ℕ}
           (ClassFunction.ofCharacter (ρ c)) j) =
       cartanMatrix P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive i j := by
   rw [sum_generalizedDecompositionNumber_mul_conj_eq_jordanHolderMultiplicity p τ ρ hρ hcard hdvd
-    _ _ _ hu (fun i ↦ (hf i).comp (Representation.ofModule'AsModuleEquiv (S i).obj).symm.surjective
+    _ _ _ hu i (hf.comp (Representation.ofModule'AsModuleEquiv (S j).obj).symm.surjective
       (by simp)),
     cartanMatrix_apply, Int.cast_natCast]
   exact congrArg Nat.cast

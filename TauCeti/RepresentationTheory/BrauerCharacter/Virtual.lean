@@ -8,16 +8,13 @@ module
 public import TauCeti.RepresentationTheory.BrauerCharacter.Basis
 public import TauCeti.RepresentationTheory.CharacterTable.VirtualCharacter
 public import TauCeti.RepresentationTheory.Induction.ClassFunction
-import Mathlib.Algebra.Group.Shrink
-import Mathlib.Data.Fintype.Shrink
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.Algebra.Group.Indicator
 import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.RepresentationTheory.BrauerCharacter.Induction
 import TauCeti.RepresentationTheory.BrauerCharacter.Multiplicity
 import TauCeti.RepresentationTheory.CharacterTable.CoefficientAction
-import TauCeti.RepresentationTheory.Induction.Brauer.Induction
-import TauCeti.RepresentationTheory.Induction.Monomial
+import TauCeti.RepresentationTheory.Induction.Brauer.LinearCharacter
 import TauCeti.RepresentationTheory.Intertwining.Transport
 import TauCeti.RingTheory.RootsOfUnity.Transfer
 
@@ -72,7 +69,7 @@ open MonoidAlgebra Module
 
 namespace TauCeti
 
-universe u v w
+universe u v
 
 section Defs
 
@@ -240,51 +237,30 @@ end LinearCharacter
 
 section Ordinary
 
-variable {k : Type u} {L : Type w} [Field k] [Field L] [CharZero L] {m : ℕ}
+variable {k L : Type*} [Field k] [Field L] [CharZero L] {m : ℕ}
   [NeZero m] [HasEnoughRootsOfUnity k m] (p : ℕ) [Fact p.Prime]
-  (τ : rootsOfUnity m k ≃* rootsOfUnity m L)
+  (τ : rootsOfUnity m k ≃* rootsOfUnity m L) {G : Type*} [Group G] [Finite G]
 
 /-- The case of `TauCeti.indicator_mem_virtualBrauerCharacters` where `L` is algebraically
-closed and `G` lives in the universe of `L`, as the monomiality theorem requires. -/
-private theorem indicator_mem_virtualBrauerCharacters_aux [IsAlgClosed L] {G : Type w} [Group G]
-    [Finite G]
+closed. -/
+private theorem indicator_mem_virtualBrauerCharacters_of_isAlgClosed [IsAlgClosed L]
     (hdvd : ∀ g : G, p.Coprime (orderOf g) → orderOf g ∣ m) {f : G → L}
     (hf : f ∈ virtualCharacters L G) :
     Set.indicator {g | p.Coprime (orderOf g)} f ∈ virtualBrauerCharacters p τ G := by
-  have hsub {H : Type w} [Group H] [Finite H]
-      (hdvd : ∀ g : H, p.Coprime (orderOf g) → orderOf g ∣ m) (S : Subgroup H) :
-      ∀ g : S, p.Coprime (orderOf g) → orderOf g ∣ m := fun g hg ↦ by
+  -- It suffices to treat the functions induced from linear characters `χ` of subgroups `H`.
+  refine (virtualCharacters_le_iff_forall_indClassFun_mem
+    (S := (virtualBrauerCharacters p τ G).comap
+      (Set.indicatorHom L {g : G | p.Coprime (orderOf g)}))).2 (fun H χ ↦ ?_) hf
+  have hH (g : H) (hg : p.Coprime (orderOf g)) : orderOf g ∣ m := by
     rw [← Subgroup.orderOf_coe] at hg ⊢
     exact hdvd g hg
   -- Truncation to the `p`-regular elements commutes with induction.
-  have htrunc {H : Type w} [Group H] [Finite H] (S : Subgroup H) (f : S → L) :
-      Set.indicator {g | p.Coprime (orderOf g)} (S.indClassFun f) =
-        S.indClassFun (Set.indicator {g | p.Coprime (orderOf g)} f) := by
-    rw [S.indicator_indClassFun fun g c ↦ by
-      rw [Set.mem_ofPred_eq, Set.mem_ofPred_eq, ← (isConj_iff.2 ⟨c, rfl⟩ : IsConj g _).orderOf_eq]]
-    simp only [Set.preimage_ofPred_eq, Subgroup.orderOf_coe]
-  rw [← ClassFunction.indVirtualCharacters_eq_virtualCharacters_isElementary,
-    ClassFunction.indVirtualCharacters_eq_indCharacterSpanInt
-      (fun E _ ↦ isUnit_iff_ne_zero.mpr (Nat.cast_ne_zero.mpr Nat.card_pos.ne'))] at hf
-  refine (ClassFunction.indCharacterSpanInt_le_iff
-    (H := (virtualBrauerCharacters p τ G).comap
-      (Set.indicatorHom L {g : G | p.Coprime (orderOf g)}))).mpr (fun E hE d ρ hρ ↦ ?_) hf
-  have : Group.IsNilpotent E := hE.isNilpotent
-  have : CategoryTheory.Simple (FDRep.of ρ) := FDRep.simple_of_of_isIrreducible ρ
-  obtain ⟨D, χ, hχ⟩ := (FDRep.of ρ).exists_character_eq_indClassFun_of_isNilpotent
-  have hρχ : ((ClassFunction.ofCharacter ρ : ClassFunction L E) : E → L) =
-      D.indClassFun fun h ↦ (χ h : L) := by
-    rw [← hχ]
-    exact funext fun g ↦ by simp
-  have hInd : ((Subgroup.indClassFunction E (ClassFunction.ofCharacter ρ) : ClassFunction L G) :
-      G → L) = E.indClassFun (D.indClassFun fun h ↦ (χ h : L)) := by
-    rw [← hρχ]
-    exact funext (Subgroup.indClassFunction_apply E (ClassFunction.ofCharacter ρ))
-  rw [AddSubgroup.mem_comap, hInd, Set.indicatorHom_apply, htrunc, htrunc]
-  refine indClassFun_mem_virtualBrauerCharacters (k := k) hdvd E
-    (indClassFun_mem_virtualBrauerCharacters (k := k) (hsub hdvd E) D ?_)
+  rw [AddSubgroup.mem_comap, Set.indicatorHom_apply, H.indicator_indClassFun fun g c ↦ by
+    rw [Set.mem_ofPred_eq, Set.mem_ofPred_eq, ← (isConj_iff.2 ⟨c, rfl⟩ : IsConj g _).orderOf_eq]]
+  simp only [Set.preimage_ofPred_eq, Subgroup.orderOf_coe]
+  refine indClassFun_mem_virtualBrauerCharacters hdvd H ?_
   -- On the `p`-regular elements the linear character is the lift of one with values in `k`.
-  obtain ⟨ψ, hψ⟩ := exists_brauerCharacter_ofLinearCharacter_eq p τ (hsub (hsub hdvd E) D) χ
+  obtain ⟨ψ, hψ⟩ := exists_brauerCharacter_ofLinearCharacter_eq p τ hH χ
   convert brauerCharacter_mem_virtualBrauerCharacters p τ (Representation.ofLinearCharacter ψ)
     using 1
   ext g
@@ -294,8 +270,6 @@ private theorem indicator_mem_virtualBrauerCharacters_aux [IsAlgClosed L] {G : T
   · have hnotMem : g ∉ {g | p.Coprime (orderOf g)} := Set.notMem_ofPred_iff.2 hg
     rw [Set.indicator_of_notMem hnotMem,
       Representation.brauerCharacter_of_not_coprime p τ _ hg]
-
-variable {G : Type v} [Group G] [Finite G]
 
 /-- **Ordinary characters are virtual Brauer characters on the `p`-regular elements.** Let `k` be a
 field with a primitive `m`-th root of unity, where `m` is divisible by the
@@ -307,16 +281,11 @@ theorem indicator_mem_virtualBrauerCharacters
     (hdvd : ∀ g : G, p.Coprime (orderOf g) → orderOf g ∣ m) {f : G → L}
     (hf : f ∈ virtualCharacters L G) :
     Set.indicator {g | p.Coprime (orderOf g)} f ∈ virtualBrauerCharacters p τ G := by
-  -- Extend `τ` to an algebraic closure of `L`, and pass to the copy of `G` in the universe of `L`.
+  -- Extend `τ` to an algebraic closure of `L`.
   let ι := algebraMap L (AlgebraicClosure L)
   obtain ⟨τ', hτ'⟩ := exists_rootsOfUnity_mulEquiv_eq_map τ ι.injective
-  let e : Shrink.{w} G ≃* G := Shrink.mulEquiv
-  have h := comp_mem_virtualBrauerCharacters (φ := e.symm.toMonoidHom) e.symm.injective <|
-    indicator_mem_virtualBrauerCharacters_aux p τ' (G := Shrink.{w} G)
-      (fun g hg ↦ by
-        rw [← MulEquiv.orderOf_eq e] at hg ⊢
-        exact hdvd _ hg)
-      (comp_mem_virtualCharacters e.toMonoidHom (ι.comp_mem_virtualCharacters hf))
+  have h := indicator_mem_virtualBrauerCharacters_of_isAlgClosed p τ' hdvd
+    (ι.comp_mem_virtualCharacters hf)
   -- The virtual Brauer characters over the closure come from `L`, and `L` embeds in the closure.
   rw [virtualBrauerCharacters_eq_map ι hτ', AddSubgroup.mem_map] at h
   obtain ⟨f', hf', hff'⟩ := h

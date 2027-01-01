@@ -162,32 +162,36 @@ private theorem generalizedDecompositionNumber_mem_of_isAlgClosed [IsAlgClosed L
     {χ : ClassFunction L G} (hχ : (χ : G → L) ∈ virtualCharacters L G) {A : Subring L}
     (hA : ∀ x : L, x ^ orderOf u = 1 → x ∈ A) (i : ι) :
     generalizedDecompositionNumber p τ hdvd σ h hcomp χ i ∈ A := by
-  let z : centralizer {u} := ⟨u, mem_centralizer_singleton_iff.2 (Commute.refl u)⟩
-  have hz : z ∈ center (centralizer {u}) := mem_center_iff.2 fun c ↦
-    Subtype.ext (mem_centralizer_singleton_iff.1 c.property).eq
-  have hzu : orderOf z = orderOf u := Subgroup.orderOf_mk _ _
+  let z : center (centralizer {u}) := ⟨⟨u, mem_centralizer_singleton_iff.2 (Commute.refl u)⟩,
+    mem_center_iff.2 fun c ↦ Subtype.ext (mem_centralizer_singleton_iff.1 c.property).eq⟩
+  have hzu : orderOf z = orderOf u := (Subgroup.orderOf_mk _ _).trans (Subgroup.orderOf_mk _ _)
   let : Invertible (Nat.card (centralizer {u}) : L) :=
     invertibleOfNonzero (Nat.cast_ne_zero.2 Nat.card_pos.ne')
   -- Expand the restriction of `χ` to the centralizer in irreducible characters `ψ j`; the central
-  -- element `u` acts on the representation affording `ψ j` by a root of unity `c j`.
+  -- element `u` acts on the representation affording `ψ j` by its central character, whose value
+  -- `c j` is a root of unity.
   obtain ⟨n, hn⟩ := mem_virtualCharacters_iff.1
     (comp_mem_virtualCharacters (centralizer {u}).subtype hχ)
-  choose c hc hcz using fun j ↦
-    Representation.IsIrreducible.exists_pow_eq_one_forall_character_mul_eq
-      (ρ := irreducibleRepresentation L (G := centralizer {u}) j) inferInstance hz
+  let c (j) := (irreducibleRepresentation L (G := centralizer {u}) j)
+    |>.centralCharacterOfBijectiveAlgebraMap
+      Representation.IsIrreducible.algebraMap_intertwiningMap_bijective_of_isAlgClosed z
+  have hc (j) : (c j : L) ^ orderOf u = 1 := by
+    rw [← hzu, ← Units.val_pow_eq_pow_val, ← map_pow, pow_orderOf_eq_one, map_one, Units.val_one]
   let ψ (j) := ClassFunction.ofCharacter (irreducibleRepresentation L (G := centralizer {u}) j)
-  have hsum : ClassFunction.translateCentralizer u χ = ∑ j, ((n j : L) * c j) • ψ j := by
+  have hsum : ClassFunction.translateCentralizer u χ = ∑ j, ((n j : L) * (c j : L)) • ψ j := by
     ext g
     have hg := congrFun hn (z * g)
-    simp only [Finset.sum_apply, Pi.smul_apply, ← character_irreducibleRepresentation, hcz] at hg
-    simpa [ψ, z, mul_assoc] using hg
+    simp only [Finset.sum_apply, Pi.smul_apply, ← character_irreducibleRepresentation,
+      Representation.character_mul_eq_centralCharacterOfBijectiveAlgebraMap_mul
+        Representation.IsIrreducible.algebraMap_intertwiningMap_bijective_of_isAlgClosed] at hg
+    simpa [ψ, c, z, mul_assoc] using hg
   rw [generalizedDecompositionNumber_def, hsum]
   simp only [map_sum, map_smul, sum_apply, _root_.smul_apply]
   refine sum_mem fun j _ ↦ ?_
   obtain ⟨a, ha⟩ := exists_int_brauerCharacterBasis_repr_eq p τ hdvd σ h hcomp (ψ j)
     (by simp [ψ]) i
   rw [ha]
-  exact mul_mem (mul_mem (intCast_mem A _) (hA _ (hzu ▸ hc j))) (intCast_mem A a)
+  exact mul_mem (mul_mem (intCast_mem A _) (hA _ (hc j))) (intCast_mem A a)
 
 /-- **Integrality of the generalized decomposition numbers.** Let `L` contain a primitive root of
 unity of order the order of `u`. The generalized decomposition numbers at `u` of a virtual character

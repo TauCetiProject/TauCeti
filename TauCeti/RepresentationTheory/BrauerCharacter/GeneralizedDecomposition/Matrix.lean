@@ -9,6 +9,7 @@ public import Mathlib.Data.Matrix.Block
 public import TauCeti.GroupTheory.OrderOfElement.PPart.Section
 public import TauCeti.RepresentationTheory.BrauerCharacter.GeneralizedDecomposition.Orthogonality
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
+import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.RepresentationTheory.GroupAlgebra.PRegularClasses.Irreducible
 import TauCeti.RepresentationTheory.GroupAlgebra.Split.EnoughRootsOfUnity
@@ -214,7 +215,7 @@ theorem conjTranspose_mul_generalizedDecompositionMatrix
   rw [hentry]
   obtain rfl | hab := eq_or_ne a b
   · rw [sum_generalizedDecompositionNumber_mul_conj_eq_jordanHolderMultiplicity p τ ρ hρ hcard
-      (hdvd a) (σ a) (h a) (hcomp a) hn (hf a), map_natCast, Matrix.blockDiagonal'_apply_eq,
+      (hdvd a) (σ a) (h a) (hcomp a) hn i (hf a j), map_natCast, Matrix.blockDiagonal'_apply_eq,
       Matrix.of_apply]
   · obtain ⟨n', hn'⟩ := hrp b
     rw [sum_generalizedDecompositionNumber_mul_conj_eq_zero p τ ρ hρ hcard (hdvd a) (hdvd b)
