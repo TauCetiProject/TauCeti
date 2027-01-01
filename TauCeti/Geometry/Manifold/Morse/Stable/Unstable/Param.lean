@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Stable.Embedding
 public import TauCeti.Geometry.Manifold.Morse.Stable.Frame
+import TauCeti.Geometry.Manifold.Morse.NormalizedChart
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Diffeomorph
 
 /-!
@@ -42,6 +43,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `unstableParam_eq`: the defining formula, for every admissible time `T`.
 * `flow_unstableParam`: the flow acts on the parameters by the scalings.
+* `eventually_apply_unstableParam_le`: near the critical point, `f` decreases at least quadratically
+  in the parameters.
 * `isSmoothEmbedding_unstableParam` and `range_unstableParam`: the parametrization is a smooth
   embedding with image `W^u(x)`.
 * `mfderiv_unstableParam`: its derivative is the unstable frame.
@@ -165,6 +168,22 @@ theorem eventually_unstableParam_eq :
     rwa [φ.linearFlow_coord_negativeExtend, ← map_smul, LinearEquiv.symm_apply_apply,
       ← map_smul] at h
   exact ⟨by simpa using hT 0 le_rfl, by simpa using hX.unstableParam_eq hφ hT⟩
+
+/-- **A Morse function decreases quadratically along an unstable manifold, near the critical
+point**: `f (u(c)) ≤ f x - ‖c‖² / 2` for small parameters `c`. -/
+theorem eventually_apply_unstableParam_le :
+    ∀ᶠ c in 𝓝 (0 : {i // φ.weight i < 0} → ℝ), f (hX.unstableParam φ c) ≤ f x - ‖c‖ ^ 2 / 2 := by
+  filter_upwards [hX.eventually_unstableParam_eq hφ] with c hc
+  set y := φ.toChart.symm (φ.negativeExtend c)
+  have hy : φ.toChart y = φ.negativeExtend c := φ.toChart.right_inv hc.1
+  have hval := φ.apply_eq_sub_norm_normalizedChart_sq (φ.toChart.map_target hc.1)
+    ((φ.forall_coord_eq_zero_iff_normalizedChart y).1 fun i hi ↦ by
+      rw [hy, φ.coord_negativeExtend_of_not_weight_neg c hi.not_gt])
+  have hle := pow_le_pow_left₀ (norm_nonneg _)
+    (φ.norm_coord_le_sqrt_two_mul_norm_normalizedChart y) 2
+  rw [hy, φ.norm_coord_negativeExtend, mul_pow, Real.sq_sqrt zero_le_two] at hle
+  rw [hc.2, hval]
+  linarith
 
 /-- The parametrization sends `0` to the critical point. -/
 theorem unstableParam_zero : hX.unstableParam φ 0 = x := by

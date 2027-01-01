@@ -70,7 +70,7 @@ right perfect; in particular left Artinian rings are perfect on both sides.
 * H. Bass, *Finitistic dimension and a homological generalization of semi-primary rings*,
   Trans. Amer. Math. Soc. 95 (1960), 466–488, §3, Example (1), p. 475.
 * T. Y. Lam, *A First Course in Noncommutative Rings*, 2nd ed., Graduate Texts in Mathematics 131,
-  Springer, 2001, Definition (23.18) and Corollary (23.19), p. 353.
+  Springer, 2001, Definition (23.18) and Corollary (23.19), p. 343.
 -/
 
 public section

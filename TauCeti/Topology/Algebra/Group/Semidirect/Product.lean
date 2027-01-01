@@ -222,6 +222,19 @@ theorem continuousMulEquivCongr_symm_apply {N' G' : Type*} [Group N'] [Group G']
     (continuousMulEquivCongr fn fg h).symm x = (congr (fn : N ≃* N') fg h).symm x :=
   (rfl)
 
+/-- Compatible homomorphisms that are embeddings induce an embedding of semidirect products. -/
+theorem isEmbedding_map {N' G' : Type*} [Group N'] [Group G']
+    [TopologicalSpace N'] [TopologicalSpace G'] {φ' : G' →* MulAut N'}
+    {fn : N →* N'} {fg : G →* G'}
+    {h : ∀ g : G, fn.comp (φ g).toMonoidHom = (φ' (fg g)).toMonoidHom.comp fn}
+    (hfn : IsEmbedding fn) (hfg : IsEmbedding fg) : IsEmbedding (map fn fg h) := by
+  rw [← homeomorphProd.isEmbedding.of_comp_iff]
+  have he : homeomorphProd ∘ map fn fg h = Prod.map fn fg ∘ homeomorphProd := by
+    funext x
+    simp
+  rw [he]
+  exact (hfn.prodMap hfg).comp homeomorphProd.isEmbedding
+
 /-- Compatible open quotient homomorphisms induce an open quotient map on semidirect products. -/
 theorem isOpenQuotientMap_map {N' G' : Type*} [Group N'] [Group G']
     [TopologicalSpace N'] [TopologicalSpace G'] {φ' : G' →* MulAut N'}

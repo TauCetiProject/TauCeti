@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Localization.BaseChange
 public import Mathlib.RingTheory.QuasiFinite.Basic
+import Mathlib.RingTheory.Artinian.Module
 import TauCeti.RingTheory.LocalRing.RingHom.Basic
 import TauCeti.RingTheory.QuasiFinite.Basic
 
@@ -14,7 +15,9 @@ import TauCeti.RingTheory.QuasiFinite.Basic
 # Lifting units after localization of an integral algebra
 
 A surjective map out of an integral algebra over a semilocal ring is surjective on units
-(`RingHom.surjective_units_map_of_isIntegral`). The localized lifting result
+(`RingHom.surjective_units_map_of_isIntegral`). Over an Artinian ring, the image of an integral
+element under a homomorphism of algebras, which need not be commutative, is the image of a unit if
+it is a unit (`AlgHom.exists_units_apply_eq_of_isUnit`). The localized lifting result
 `AlgHom.exists_dvd_algebraMap_and_mul_apply_eq_mul_unit` supplies local unit lifting along
 integral morphisms.
 -/
@@ -58,6 +61,33 @@ theorem surjective_units_map_of_isIntegral
 end RingHom
 
 namespace AlgHom
+
+open scoped IsMulCommutative in
+/-- **Units lift along homomorphisms of algebras over an Artinian ring.** If `b : B` is integral and
+its image under a homomorphism `f` is a unit, then a unit of `B` has the same image. The algebras
+need not be commutative. -/
+theorem exists_units_apply_eq_of_isUnit {K A B : Type*} [CommRing K] [IsArtinianRing K] [Ring A]
+    [Algebra K A] [Ring B] [Algebra K B] (f : B →ₐ[K] A) {b : B} (hbi : IsIntegral K b)
+    (hb : IsUnit (f b)) : ∃ u : Bˣ, f u = f b := by
+  -- Replace `B` by the finite commutative algebra `K[b]`, and `A` by its image.
+  let R := Algebra.adjoin K {b}
+  have : Module.Finite K R := Algebra.finite_adjoin_simple_of_isIntegral hbi
+  let g : R →ₐ[K] A := f.comp R.val
+  have : IsMulCommutative g.range := ⟨⟨by
+    rintro ⟨_, x, rfl⟩ ⟨_, y, rfl⟩
+    exact Subtype.ext (by simpa using congrArg g (mul_comm x y))⟩⟩
+  have : Module.Finite K g.range :=
+    .of_surjective g.rangeRestrict.toLinearMap g.rangeRestrict_surjective
+  have : IsArtinianRing R := .of_finite K R
+  have : IsArtinianRing g.range := .of_finite K g.range
+  let x : R := ⟨b, Algebra.self_mem_adjoin_singleton K b⟩
+  have hx : IsUnit (g.rangeRestrict x) :=
+    IsArtinianRing.isUnit_of_mem_nonZeroDivisors <| mem_nonZeroDivisors_iff_right.mpr fun y hy ↦
+      Subtype.ext (hb.mul_left_eq_zero.mp (by simpa [g, x] using congrArg Subtype.val hy))
+  obtain ⟨u, hu⟩ := RingHom.surjective_units_map_of_surjective (g.rangeRestrict : R →+* g.range)
+    g.rangeRestrict_surjective hx.unit
+  exact ⟨Units.map (R.val : R →* B) u, by
+    simpa [g, x] using congrArg (fun z : g.rangeˣ ↦ ((z : g.range) : A)) hu⟩
 
 /-- For a surjection `φ : A →ₐ[R] C` with `A` integral over `R`, a prime `p` of `R`,
 and a unit `u : Cˣ`, there are `s₁ s₂ s₃ ∈ p.primeCompl` and `a : A` such that

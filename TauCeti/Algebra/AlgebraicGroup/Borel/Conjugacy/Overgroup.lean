@@ -6,6 +6,7 @@ Authors: pi
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugation
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.AutAction
 import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.Existence
 import TauCeti.Algebra.AlgebraicGroup.Borel.Subgroup
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Normalizer
@@ -40,10 +41,10 @@ exactly when `P ⊆ Q` and `g ∈ Q(k)`, and `g P g⁻¹ = Q` exactly when `P = 
 These are the scheme-theoretic forms of the corresponding facts about parabolic subgroups of a
 Tits system, `TauCeti.TitsSystem.conj_smul_le_iff_of_subgroupB_le` and
 `TauCeti.TitsSystem.conj_smul_eq_iff_of_subgroupB_le`, whose statements and proof plan these
-follow. The self-normalizing hypothesis holds for connected groups (Chevalley's normalizer
-theorem). For reductive groups in characteristic zero it is
-`TauCeti.reductiveCommHopfAlgProperty.mem_quotientPointsSubgroup_of_conjugate_eq_self`; for
-the upper-triangular subgroup of `GLₙ₊₁` it is
+follow. The self-normalizing hypothesis holds for smooth connected groups (Chevalley's normalizer
+theorem), see
+`TauCeti.HopfIdeal.IsBorelOverAlgClosed.conjugate_eq_self_iff_of_smooth_of_connectedSpace`;
+for the upper-triangular subgroup of `GLₙ₊₁` it is
 `GeneralLinear.UpperTriangular.conjugate_eq_self_iff`.
 
 Self-normalization of one Borel subgroup passes to all of them, since they are conjugate. Hence
@@ -61,6 +62,9 @@ self-normalizing subgroup of `G(k)`.
 * `HopfIdeal.IsBorelOverAlgClosed.conjugate_le_iff` and
   `HopfIdeal.IsBorelOverAlgClosed.conjugate_eq_iff`: conjugation between overgroups of a
   self-normalizing Borel.
+* `HopfIdeal.IsBorelOverAlgClosed.exists_conjugate_aut_smul_eq_iff`: an automorphism of the ambient
+  group that preserves a self-normalizing Borel preserves an overgroup of it as soon as it preserves
+  the conjugacy class of this overgroup.
 * `HopfIdeal.IsBorelOverAlgClosed.mem_quotientPointsSubgroup_of_conjugate_eq_self`: if one Borel
   subgroup is self-normalizing, so is every Borel subgroup.
 * `HopfIdeal.IsBorelOverAlgClosed.conjugate_eq_self_iff_of_le`,
@@ -165,6 +169,15 @@ theorem IsBorelOverAlgClosed.conjugate_eq_iff (hPB : P ≤ B) (hQB : Q ≤ B)
   obtain ⟨hPQ, hg⟩ := (hB.conjugate_le_iff hN hQB hPB).mp h.le
   rw [conjugate_eq_self_of_mem_quotientPointsSubgroup P hg] at h
   exact ⟨h, hg⟩
+
+/-- Let the Borel subgroup `B` be its own normalizer on rational points, and let `e` be an
+automorphism of the ambient group that preserves `B`. If `Q` is a closed subgroup containing `B`,
+then its image under `e` is conjugate to `Q` by a rational point exactly when `e` preserves `Q`. -/
+theorem IsBorelOverAlgClosed.exists_conjugate_aut_smul_eq_iff {e : CategoryTheory.Aut H.obj}
+    (he : e • B = B) (hQB : Q ≤ B) :
+    (∃ g : WithConv (H →ₐ[k] k), (e • Q).conjugate g = Q) ↔ e • Q = Q := by
+  refine ⟨fun ⟨g, hg⟩ ↦ ((hB.conjugate_eq_iff hN ?_ hQB).mp hg).1, fun h ↦ ⟨1, by simp [h]⟩⟩
+  exact ((TauCeti.smul_le_smul_iff e).mpr hQB).trans_eq he
 
 /-- **Self-normalization passes to every Borel subgroup.** If the Borel subgroup `B` is its own
 normalizer on rational points, then so is every Borel subgroup `C`: a rational point `g` with

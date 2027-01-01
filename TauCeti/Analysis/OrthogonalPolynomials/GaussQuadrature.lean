@@ -309,7 +309,7 @@ theorem christoffelNumber_eq_of_le_encard {n : ℕ} (hn : ((n + 1 : ℕ) : ℕ�
   have hℓdeg : ℓ.natDegree = n := by
     rw [natDegree_divByMonic _ (monic_X_sub_C _), natDegree_monic, natDegree_X_sub_C,
       Nat.add_sub_cancel]
-  have hKdeg := natDegree_kernelPolynomial_le (n := n) μ (fun ℓ _ ↦ (natDegree_monic μ ℓ).le) y
+  have hKdeg := natDegree_kernelPolynomial_monic_lt y μ n
   have h := pairing_kernelPolynomial_of_natDegree_le_of_lt_encard hint (isOrthogonal_monic hint)
     hℓdeg.le (by rw [hℓdeg]; exact (Nat.cast_lt.2 n.lt_succ_self).trans_le hn) y
   simp only [pairing_def, ← eval_mul] at h

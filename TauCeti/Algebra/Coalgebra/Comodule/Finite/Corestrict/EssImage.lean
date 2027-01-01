@@ -12,7 +12,6 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Finite.SubquotientHull
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Subcoalgebra
 public import TauCeti.Algebra.Coalgebra.Subcoalgebra.Structure
 public import TauCeti.CategoryTheory.ObjectProperty.Biproducts
-import TauCeti.Algebra.Coalgebra.Comodule.Corestrict.Full
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Descent
 
 /-!
@@ -55,15 +54,10 @@ theorem exists_corestrict_iso_of_injective (f : C →ₗc[R] D) (hf : Function.I
     (V : FGComoduleCat.{u, w, x} R D) [Module.Flat R V]
     (h : ∀ v : V, Comodule.coact (R := R) (C := D) v ∈
       LinearMap.range (f.toLinearMap.lTensor V)) :
-    ∃ W : FGComoduleCat.{u, v, x} R C, Nonempty ((corestrict f).obj W ≅ V) := by
-  obtain ⟨W, ⟨e⟩⟩ := ComoduleCat.exists_corestrict_iso_of_map_injective V.obj
+    ∃ W : FGComoduleCat.{u, v, x} R C, Nonempty ((corestrict f).obj W ≅ V) :=
+  f.exists_corestrict_iso_of_map_injective V
     (Module.Flat.lTensor_preserves_injective_linearMap (M := V) _
       (TensorProduct.map_injective_of_flat_flat _ _ hf hf)) h
-  -- Corestriction keeps the underlying module, so `e` gives a linear equivalence from `W` to `V`.
-  have : Module.Finite R W := .equiv (ComoduleCat.isoToLinearEquiv R _ e).symm
-  -- By `corestrict_obj_obj`, the source of `e` is the comodule underlying the corestriction of
-  -- `⟨W, this⟩`.
-  exact ⟨⟨W, this⟩, ⟨(ComoduleCat.isFG R D).isoMk e⟩⟩
 
 end
 

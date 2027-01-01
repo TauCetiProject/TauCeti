@@ -122,6 +122,28 @@ theorem verschiebung_mul_frobenius (n : ℕ) (x : TruncatedWittVector p n R)
   simp only [frobenius_wittVector_truncate, ← map_mul, verschiebung_wittVector_truncate,
     WittVector.verschiebung_mul_frobenius]
 
+/-- Verschiebung is linear when scalars on the source act through Witt Frobenius. -/
+noncomputable def verschiebungLinear {B : Type*} [CommSemiring B] {n : ℕ}
+    (f : B →+* TruncatedWittVector p (n + 1) R) :
+    letI := f.toAlgebra
+    letI := ((frobenius n).comp f).toAlgebra
+    TruncatedWittVector p n R →ₗ[B] TruncatedWittVector p (n + 1) R := by
+  letI := f.toAlgebra
+  letI := ((frobenius n).comp f).toAlgebra
+  exact
+    { toFun := verschiebung n
+      map_add' := map_add _
+      map_smul' := fun b x => by
+        simp only [Algebra.smul_def, RingHom.algebraMap_toAlgebra, RingHom.comp_apply,
+          RingHom.id_apply]
+        rw [mul_comm, verschiebung_mul_frobenius, mul_comm] }
+
+/-- The underlying function of the linear Verschiebung is Verschiebung. -/
+@[simp]
+theorem verschiebungLinear_apply {B : Type*} [CommSemiring B] {n : ℕ}
+    (f : B →+* TruncatedWittVector p (n + 1) R)
+    (x : TruncatedWittVector p n R) : verschiebungLinear f x = verschiebung n x := (rfl)
+
 /-- The composite of Verschiebung followed by Frobenius is multiplication by `p`. -/
 @[simp]
 theorem frobenius_verschiebung (n : ℕ) (x : TruncatedWittVector p n R) :

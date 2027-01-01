@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Measure.Haar.DistribChar.AbsDet
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Stable
 
 /-!
 # Block matrices for the local Rankin–Selberg integrals
@@ -30,6 +31,9 @@ equivariance of `W` and `W'` is `TauCeti.IsWhittakerFunction`, and `g ↦ |det g
 * `TauCeti.RankinSelberg.stabilizeGL_mul_blockEmbedding`,
   `TauCeti.RankinSelberg.blockEmbedding_mul_stabilizeGL`: multiplying the block matrix by
   `diag(k, I)` on the left and on the right.
+* `TauCeti.RankinSelberg.exists_mul_blockEmbedding_eq_mul_transvectionUnit`: moving a transvection
+  from the right of the block matrix to the left.
+* `TauCeti.RankinSelberg.continuous_blockEmbedding`: the block matrix is continuous in `(g, x)`.
 
 ## References
 
@@ -137,6 +141,21 @@ theorem blockEmbedding_mul_blockEmbedding_one (h : m + j ≤ n) (g : GL (Fin m) 
   rw [blockEmbedding_def, blockEmbedding_def, blockEmbedding_def, ← Prod.one_eq_mk, map_one,
     one_mul, ← map_mul, ← map_mul, mul_assoc, lowerBlockGL_add]
 
+/-- For `g = diag(t₁, …, t_m) k` the diagonal factor extends to `diag(t₁, …, t_m, 1, …, 1)`, on the
+left of the block matrix of `k`. -/
+theorem blockEmbedding_diagGL_mul (h : m + j ≤ n) (t : Fin m → Rˣ)
+    (k : GL (Fin m) R) (x : Matrix (Fin j) (Fin m) R) :
+    blockEmbedding h (GeneralLinearGroup.diagonal t * k) x =
+      GeneralLinearGroup.diagonal (fun i : Fin n ↦ if hi : (i : ℕ) < m then t ⟨i, hi⟩ else 1) *
+        blockEmbedding h k x := by
+  rw [← stabilizeGL_mul_blockEmbedding]
+  congr 1
+  ext a b
+  rw [coe_stabilizeGL_apply, GeneralLinearGroup.coe_diagonal_apply]
+  rcases eq_or_ne a b with rfl | hab
+  · by_cases ha : (a : ℕ) < m <;> simp [ha]
+  · simp [hab, Fin.val_ne_of_ne hab]
+
 @[simp]
 theorem det_blockEmbedding {R : Type*} [CommRing R] (h : m + j ≤ n) (g : GL (Fin m) R)
     (x : Matrix (Fin j) (Fin m) R) :
@@ -146,7 +165,87 @@ theorem det_blockEmbedding {R : Type*} [CommRing R] (h : m + j ≤ n) (g : GL (F
   ext
   simp [coe_lowerBlockGL]
 
+/-- **Moving a transvection past the block matrix.** Suppose that only the rows of `x` up to `r` are
+nonzero. Then the transvection `1 + y E_{a, m+r+1}` on the right of `[[g, 0, 0], [x, I_j, 0],
+[0, 0, I]]` is an upper-unitriangular matrix `u` on the left, whose superdiagonal entries have the
+sum `x r a * y`. The indices `a` and `m + r` are given as elements `b` and `p` of `Fin (n + 1)` and
+`Fin n`. -/
+theorem exists_mul_blockEmbedding_eq_mul_transvectionUnit (h : m + j < n + 1) (g : GL (Fin m) R)
+    {x : Matrix (Fin j) (Fin m) R} {r : Fin j} (hx : ∀ i, r < i → x i = 0) {a : Fin m}
+    {b : Fin (n + 1)} (hb : (b : ℕ) = a) {p : Fin n} (hp : (p : ℕ) = m + r) (hbp : b ≠ p.succ)
+    (y : R) :
+    ∃ u ∈ upperUnitriangularGroup (Fin (n + 1)) R,
+      u * blockEmbedding h.le g x = blockEmbedding h.le g x * transvectionUnit hbp y ∧
+        ∑ i : Fin n, u i.castSucc i.succ = x r a * y := by
+  have hpv : (p.succ : ℕ) = m + r + 1 := by rw [Fin.val_succ, hp]
+  set M := (blockEmbedding h.le g x : Matrix (Fin (n + 1)) (Fin (n + 1)) R) with hM
+  -- From the row `p.succ` on, the rows of `M` are unit vectors.
+  have hrow (i k) (hi : p.succ ≤ i) :
+      M i k = (1 : Matrix (Fin (n + 1)) (Fin (n + 1)) R) i k := by
+    rw [Fin.le_def, hpv] at hi
+    rw [hM, coe_blockEmbedding_apply]
+    split_ifs with hk h₁ h₂
+    · omega
+    · rw [Matrix.one_apply_ne (Fin.ne_of_val_ne (by omega))]
+      exact congr_fun (hx _ (Fin.lt_def.2 (by simp only; omega))) _
+    · rw [Matrix.one_apply_ne (Fin.ne_of_val_ne (by omega))]
+    · rfl
+  have hcol (i) (hi : p.succ ≤ i) : M i b = 0 :=
+    (hrow i b hi).trans (Matrix.one_apply_ne (Fin.ne_of_val_ne (by
+      have := Fin.le_def.1 hi
+      omega)))
+  let U : Matrix (Fin (n + 1)) (Fin (n + 1)) R :=
+    1 + vecMulVec (fun i ↦ M i b * y) (Pi.single p.succ 1)
+  have hUapp (i k) : U i k = (1 : Matrix (Fin (n + 1)) (Fin (n + 1)) R) i k +
+      if k = p.succ then M i b * y else 0 := by
+    simp [U, vecMulVec_apply, Pi.single_apply]
+  have hU : U.IsUpperUnitriangular := by
+    refine (isUpperUnitriangular_iff _).2 ⟨fun i k hki ↦ ?_, fun i ↦ ?_⟩
+    · have hki : k < i := hki
+      rw [hUapp, Matrix.one_apply_ne hki.ne', zero_add]
+      split_ifs with hk
+      · rw [hcol i (hk ▸ hki.le), zero_mul]
+      · rfl
+    · rw [hUapp, Matrix.one_apply_eq]
+      split_ifs with hk
+      · rw [hcol i hk.ge, zero_mul, add_zero]
+      · rw [add_zero]
+  refine ⟨hU.toGL, UpperUnitriangularGroup.toGL_mem_upperUnitriangularGroup hU, ?_, ?_⟩
+  · ext i k
+    rw [coe_mul_transvectionUnit_apply, Units.val_mul, hU.coe_toGL, ← hM]
+    simp only [U, add_mul, one_mul, Matrix.add_apply, vecMulVec_mul, vecMulVec_apply,
+      single_one_vecMul, Matrix.row_apply, hrow _ _ le_rfl]
+    rcases eq_or_ne k p.succ with rfl | hk
+    · simp
+    · simp [Matrix.one_apply_ne hk.symm, hk]
+  · rw [Finset.sum_eq_single p (fun i _ hi ↦ ?_) (by simp)]
+    · have hMpb : M p.castSucc b = x r a := by
+        simp [hM, coe_blockEmbedding_apply, hp, hb]
+      simp [hUapp, hMpb, Matrix.one_apply_ne p.castSucc_lt_succ.ne]
+    · simp [hUapp, hi, Matrix.one_apply_ne i.castSucc_lt_succ.ne]
+
 end BlockEmbedding
+
+/-- The block matrix depends continuously on `(g, x)`. -/
+theorem continuous_blockEmbedding {R : Type*} [Ring R] [TopologicalSpace R]
+    [IsTopologicalRing R] {m j n : ℕ} (h : m + j ≤ n) :
+    Continuous fun p : GL (Fin m) R × Matrix (Fin j) (Fin m) R ↦ blockEmbedding h p.1 p.2 := by
+  have hent : Continuous fun x : Matrix (Fin j) (Fin m) R ↦
+      (blockEmbedding h 1 x : Matrix (Fin n) (Fin n) R) := by
+    refine continuous_matrix fun a b ↦ ?_
+    simp only [coe_blockEmbedding_apply]
+    split_ifs <;> fun_prop
+  have hinv (x : Matrix (Fin j) (Fin m) R) :
+      (blockEmbedding h 1 x)⁻¹ = blockEmbedding h 1 (-x) := by
+    rw [inv_eq_iff_mul_eq_one, blockEmbedding_mul_blockEmbedding_one, add_neg_cancel,
+      blockEmbedding_zero, map_one]
+  have h1 : Continuous fun x : Matrix (Fin j) (Fin m) R ↦ blockEmbedding h 1 x :=
+    Units.continuous_iff.2 ⟨hent, by
+      simp only [hinv]
+      exact hent.comp continuous_neg⟩
+  refine (((continuous_stabilizeGL ((Nat.le_add_right m j).trans h)).comp continuous_fst).mul
+    (h1.comp continuous_snd)).congr fun p ↦ ?_
+  simp only [Pi.mul_apply, Function.comp_apply, stabilizeGL_mul_blockEmbedding, mul_one]
 
 @[simp]
 theorem absDet_blockEmbedding {F : Type*} [CommRing F] [TopologicalSpace F] [IsTopologicalRing F]
