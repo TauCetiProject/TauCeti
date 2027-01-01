@@ -207,8 +207,8 @@ derivation is locally nilpotent. -/
 theorem exists_iterate_leftInvariantDerivation_e_eq_zero (t : IsSl2Triple h e f) (x : H) :
     ∃ n, (Bialgebra.leftInvariantDerivation e)^[n] x = 0 := by
   rw [← t.derivationComp_sl2CoordinateMap_rootSubgroup_zero_one]
-  exact BialgHom.exists_iterate_leftInvariantDerivation_derivationComp_eq_zero _ _
-    (AdditiveGroup.exists_iterate_leftInvariantDerivation_eq_zero _) x
+  exact BialgHom.exists_iterate_leftInvariantDerivation_derivationComp_symmetricAlgebra_eq_zero _ _
+    x
 
 /-- Along `x₁₀ : 𝔾ₐ ⟶ SL₂`, the differential of `t.sl2CoordinateMap` sends `1` to `f`. -/
 theorem derivationComp_sl2CoordinateMap_rootSubgroup_one_zero (t : IsSl2Triple h e f) :

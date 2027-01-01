@@ -46,6 +46,8 @@ and the linear equivalence allows a noncommutative coefficient semiring `B`.
   directional derivatives.
 * `TauCeti.AdditiveGroup.exists_iterate_leftInvariantDerivation_eq_zero`: they are locally
   nilpotent.
+* `BialgHom.exists_iterate_leftInvariantDerivation_derivationComp_symmetricAlgebra_eq_zero`:
+  so are those of the images of tangent vectors under homomorphisms from a vector group.
 -/
 
 public section
@@ -218,3 +220,22 @@ end InvariantDerivation
 end AdditiveGroup
 
 end TauCeti
+
+namespace BialgHom
+
+open TauCeti TauCeti.Bialgebra
+
+variable {R : Type*} [CommRing R] {M : Type*} [AddCommMonoid M] [Module R M]
+  {H : Type*} [CommRing H] [Bialgebra R H]
+
+/-- **Homomorphisms from a vector group have locally nilpotent derivatives**: the left-invariant
+derivation of the image of a tangent vector `d` under the differential of a homomorphism `φ` from a
+vector group to an affine monoid is locally nilpotent. -/
+theorem exists_iterate_leftInvariantDerivation_derivationComp_symmetricAlgebra_eq_zero
+    (φ : H →ₐc[R] SymmetricAlgebra R M)
+    (d : Derivation R (SymmetricAlgebra R M) (CounitAlgebra R (SymmetricAlgebra R M) R)) (x : H) :
+    ∃ n, (leftInvariantDerivation (derivationComp φ d))^[n] x = 0 :=
+  φ.exists_iterate_leftInvariantDerivation_derivationComp_eq_zero d
+    (AdditiveGroup.exists_iterate_leftInvariantDerivation_eq_zero d) x
+
+end BialgHom

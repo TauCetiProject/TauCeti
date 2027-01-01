@@ -131,14 +131,10 @@ section Bialgebra
 variable {R H : Type*} [CommRing R] [CommRing H] [Bialgebra R H] [Algebra ℚ H]
 
 /-- **A homomorphism from the additive group is the exponential homomorphism of its derivative at
-`0`.** The derivative satisfies the nilpotence hypothesis by
-`BialgHom.exists_iterate_leftInvariantDerivation_derivationComp_eq_zero` and
-`TauCeti.AdditiveGroup.exists_iterate_leftInvariantDerivation_eq_zero`. -/
-theorem eq_expPointBialgHom_derivationComp (φ : H →ₐc[R] SymmetricAlgebra R R)
-    (hφ : ∀ x, ∃ n, (leftInvariantDerivation (derivationComp φ
-      ((gaTangentLinearEquiv (R := R) (B := R)).symm 1)))^[n] x = 0) :
+`0`.** -/
+theorem eq_expPointBialgHom_derivationComp (φ : H →ₐc[R] SymmetricAlgebra R R) :
     φ = expPointBialgHom (derivationComp φ ((gaTangentLinearEquiv (R := R) (B := R)).symm 1))
-      hφ := by
+      (φ.exists_iterate_leftInvariantDerivation_derivationComp_symmetricAlgebra_eq_zero _) := by
   let : Algebra ℚ (SymmetricAlgebra R R) := (φ.toAlgHom.toRingHom.comp (algebraMap ℚ H)).toAlgebra
   let d := (gaTangentLinearEquiv (R := R) (B := R)).symm 1
   have hd := exists_iterate_leftInvariantDerivation_eq_zero d
@@ -149,7 +145,7 @@ theorem eq_expPointBialgHom_derivationComp (φ : H →ₐc[R] SymmetricAlgebra R
     rw [← gaTangentLinearEquiv_apply, LinearEquiv.apply_symm_apply]
     simp
   ext x
-  rw [expPointBialgHom_apply, ← φ.expPointPolynomial_comp d hd hφ]
+  rw [expPointBialgHom_apply, ← φ.expPointPolynomial_comp d hd]
   exact (DFunLike.congr_fun hid (φ x)).symm.trans (expPointBialgHom_apply d hd (φ x))
 
 /-- **A homomorphism from the additive group is determined by its derivative at `0`**, if the
@@ -158,11 +154,7 @@ theorem derivationComp_gaTangentLinearEquiv_symm_one_injective :
     Function.Injective fun φ : H →ₐc[R] SymmetricAlgebra R R ↦
       derivationComp φ ((gaTangentLinearEquiv (R := R) (B := R)).symm 1) := by
   intro φ ψ h
-  have hn (χ : H →ₐc[R] SymmetricAlgebra R R) :=
-    χ.exists_iterate_leftInvariantDerivation_derivationComp_eq_zero _
-      (exists_iterate_leftInvariantDerivation_eq_zero
-        ((gaTangentLinearEquiv (R := R) (B := R)).symm 1))
-  rw [φ.eq_expPointBialgHom_derivationComp (hn φ), ψ.eq_expPointBialgHom_derivationComp (hn ψ)]
+  rw [φ.eq_expPointBialgHom_derivationComp, ψ.eq_expPointBialgHom_derivationComp]
   simp only [h]
 
 end Bialgebra

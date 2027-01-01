@@ -71,7 +71,7 @@ units topology of the adele ring is the restricted-product topology of the local
 This topology need not be the subspace topology of the adele ring: when `R` has infinitely many
 height-one primes, `NumberField.IdeleGroup.not_isEmbedding_val` shows that the inclusion of the
 ideles into the adeles is not an embedding. There are ideles arbitrarily close to `0` in the adele
-ring (`NumberField.AdeleRing.zero_mem_closure_isUnit`).
+ring (`NumberField.AdeleRing.zero_mem_closure_setOf_isUnit`).
 
 The idele `TauCeti.GlobalNumberFields.twoInf` is `2` at the infinite places and `1` at the finite
 places. Its projection and norm lemmas describe dyadic scaling of arbitrary adeles.
@@ -600,7 +600,7 @@ theorem not_isEmbedding_val [Infinite (HeightOneSpectrum R)] :
     .of_comp Units.continuous_val (continuous_const.prodMk continuous_id) (hval ▸ h.comp hof)
 
 /-- **There are ideles arbitrarily close to `0`** in the adele ring. -/
-theorem _root_.NumberField.AdeleRing.zero_mem_closure_isUnit :
+theorem _root_.NumberField.AdeleRing.zero_mem_closure_setOf_isUnit :
     (0 : AdeleRing R K) ∈ closure {x | IsUnit x} := by
   -- The infinite part is the limit of the scalars `1 / (n + 1)`.
   have hinf : (0 : InfiniteAdeleRing K) ∈ closure {x | IsUnit x} :=
@@ -613,7 +613,7 @@ theorem _root_.NumberField.AdeleRing.zero_mem_closure_isUnit :
       {x : InfiniteAdeleRing K | IsUnit x} ×ˢ {x : FiniteAdeleRing R K | IsUnit x} :=
     Set.ext fun _ ↦ Prod.isUnit_iff
   rw [h]
-  exact closure_prod_eq.ge ⟨hinf, FiniteAdeleRing.zero_mem_closure_isUnit R K⟩
+  exact closure_prod_eq.ge ⟨hinf, FiniteAdeleRing.zero_mem_closure_setOf_isUnit R K⟩
 
 end NumberField.IdeleGroup
 

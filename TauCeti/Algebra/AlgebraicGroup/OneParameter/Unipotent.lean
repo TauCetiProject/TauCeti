@@ -142,8 +142,8 @@ theorem forall_isUnipotentPoint_eq_one_iff :
     -- The homomorphism from `𝔾ₐ` through `u` has derivative `0` at `0`, so it is trivial.
     obtain ⟨φ, rfl⟩ := hu.existsUnique_mapDomain_gaPointsMulEquiv_symm_one_eq.exists
     have h1 : φ = φ₀ := BialgHom.derivationComp_gaTangentLinearEquiv_symm_one_injective <| by
-      simpa [φ₀] using h _ (φ.exists_iterate_leftInvariantDerivation_derivationComp_eq_zero _
-        (AdditiveGroup.exists_iterate_leftInvariantDerivation_eq_zero _))
+      simpa [φ₀] using
+        h _ (φ.exists_iterate_leftInvariantDerivation_derivationComp_symmetricAlgebra_eq_zero _)
     rw [h1, BialgHom.mapDomain_unitBialgHom_comp_counitBialgHom]
 
 end OneParameter

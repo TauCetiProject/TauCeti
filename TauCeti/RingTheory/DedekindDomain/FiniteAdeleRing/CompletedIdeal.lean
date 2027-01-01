@@ -73,7 +73,7 @@ only that `R` is dense in `Ô` and that `aÔ` is open in the finite adeles for e
   `IsDedekindDomain.FiniteAdeleRing.exists_subset_finiteAdelicIdeal_of_isCompact`: consequently
   the adelic ideals `t Ô` form a basis of neighbourhoods of `0` in the finite adeles, and every
   compact set of finite adeles lies in one of them.
-* `IsDedekindDomain.FiniteAdeleRing.zero_mem_closure_isUnit`: `0` is a limit of finite ideles.
+* `IsDedekindDomain.FiniteAdeleRing.zero_mem_closure_setOf_isUnit`: `0` is a limit of finite ideles.
 
 ## References
 
@@ -648,7 +648,7 @@ theorem exists_finiteAdelicIdeal_subset_of_mem_nhds_zero {U : Set 𝔸ᶠ[R, K]}
 
 variable (R K) in
 /-- **There are finite ideles arbitrarily close to `0`** in the ring of finite adeles. -/
-theorem zero_mem_closure_isUnit : (0 : 𝔸ᶠ[R, K]) ∈ closure {x | IsUnit x} := by
+theorem zero_mem_closure_setOf_isUnit : (0 : 𝔸ᶠ[R, K]) ∈ closure {x | IsUnit x} := by
   refine mem_closure_iff_nhds.2 fun U hU ↦ ?_
   obtain ⟨t, ht⟩ := exists_finiteAdelicIdeal_subset_of_mem_nhds_zero hU
   exact ⟨t, ht ((mem_finiteAdelicIdeal_iff _ rfl).2 (by simp)), t.isUnit⟩

@@ -107,7 +107,7 @@ theorem one_mem_closure_conjugatesOf_mapDomain_transvection (hij : i ≠ j) (c :
     exact SpecialLinear.pointsContinuousMulEquiv_symm_apply ..
   rw [← hγ, ← map_one ψ]
   exact map_mem_closure hψ (Matrix.SpecialLinearGroup.one_mem_closure_conjugatesOf_transvection hij
-    _ (AdeleRing.zero_mem_closure_isUnit _ _)) fun _ h ↦ ψ.map_isConj h
+    _ (AdeleRing.zero_mem_closure_setOf_isUnit _ _)) fun _ h ↦ ψ.map_isConj h
 
 end
 

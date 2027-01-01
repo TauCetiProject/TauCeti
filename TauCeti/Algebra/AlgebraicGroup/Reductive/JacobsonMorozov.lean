@@ -93,9 +93,10 @@ theorem exists_isSl2Triple_iff (hH : reductiveCommHopfAlgProperty k H)
         hH.geometricallyConnected, HopfIdeal.lieSubalgebra_eq_range, LieHom.mem_range] at hz
     obtain ⟨d, rfl⟩ := hz
     rw [HopfIdeal.quotientLieHom_apply] at hzn
-    rw [hH.multiplicativeType_center.eq_zero_of_forall_exists_iterate_eq_zero (d := d)
-      (BialgHom.exists_iterate_leftInvariantDerivation_eq_zero_of_surjective _
-        Ideal.Quotient.mk_surjective d hzn), map_zero]
+    have hd := BialgHom.exists_iterate_leftInvariantDerivation_eq_zero_of_surjective _
+      Ideal.Quotient.mk_surjective d hzn
+    rw [hH.multiplicativeType_center
+      |>.eq_zero_of_forall_exists_iterate_leftInvariantDerivation_eq_zero hd, map_zero]
   subst hz0
   simpa using hyt (by simpa using h0)
 
@@ -131,8 +132,7 @@ theorem isUnipotentPoint_iff_exists_mapDomain_eq (hH : reductiveCommHopfAlgPrope
     rw [h0, BialgHom.comp_unitBialgHom_comp_counitBialgHom,
       derivationComp_unitBialgHom_comp_counitBialgHom, LinearMap.zero_apply]
   · obtain ⟨h, f, t⟩ := hH.exists_isSl2Triple_iff.2
-      ⟨ψ.exists_iterate_leftInvariantDerivation_derivationComp_eq_zero _
-        (AdditiveGroup.exists_iterate_leftInvariantDerivation_eq_zero _), h0⟩
+      ⟨ψ.exists_iterate_leftInvariantDerivation_derivationComp_symmetricAlgebra_eq_zero _, h0⟩
     exact ⟨t.sl2CoordinateMap.hom,
       BialgHom.derivationComp_gaTangentLinearEquiv_symm_one_injective
         t.derivationComp_sl2CoordinateMap_rootSubgroup_zero_one⟩

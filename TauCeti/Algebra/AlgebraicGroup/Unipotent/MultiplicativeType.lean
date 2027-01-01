@@ -54,8 +54,9 @@ they apply to `αₚ`, and to `μₚ` as a group of multiplicative type.
   homomorphisms from a group of multiplicative type to a unipotent group are trivial.
 * `TauCeti.multiplicativeTypeCommHopfAlgProperty.algebraMap_bijective_of_unipotent`: a unipotent
   group of multiplicative type is trivial.
-* `TauCeti.multiplicativeTypeCommHopfAlgProperty.eq_zero_of_forall_exists_iterate_eq_zero`: a group
-  of multiplicative type has no nonzero tangent vector with locally nilpotent left-invariant
+* `TauCeti.multiplicativeTypeCommHopfAlgProperty.
+    eq_zero_of_forall_exists_iterate_leftInvariantDerivation_eq_zero`:
+  a group of multiplicative type has no nonzero tangent vector with locally nilpotent left-invariant
   derivation.
 
 ## References
@@ -153,7 +154,7 @@ theorem algebraMap_bijective_of_unipotent (hU : unipotentCommHopfAlgProperty k D
 /-- **A group of multiplicative type has no nonzero nilpotent tangent vectors**: if the
 left-invariant derivation of a tangent vector `d` at the identity is locally nilpotent, then
 `d = 0`. -/
-theorem eq_zero_of_forall_exists_iterate_eq_zero
+theorem eq_zero_of_forall_exists_iterate_leftInvariantDerivation_eq_zero
     {d : Derivation k D (Bialgebra.CounitAlgebra k D k)}
     (hd : ∀ x, ∃ n, (Bialgebra.leftInvariantDerivation d)^[n] x = 0) : d = 0 := by
   let K := AlgebraicClosure k
