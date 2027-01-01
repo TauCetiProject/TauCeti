@@ -9,6 +9,8 @@ public import Mathlib.RingTheory.FiniteStability
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.HomConjugation
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Topology.Algebra.PointTopology.Basic
+import Mathlib.Topology.Algebra.Group.OpenMapping
+import Mathlib.Topology.Baire.LocallyCompactRegular
 import TauCeti.Algebra.Coalgebra.Convolution.Points
 import TauCeti.Topology.Algebra.Group.Separation
 import TauCeti.Topology.Algebra.PointTopology.Group
@@ -26,10 +28,11 @@ points:
 * if `R` is totally disconnected, so are the points;
 * if `R` is second countable and `A` is of finite type, so are the points;
 * if `R` is locally compact and T1 and `A` is of finite type, so are the points (this is
-  `TauCeti.PointTopology.locallyCompactSpace_of_finiteType`).
+  `TauCeti.PointTopology.locallyCompactSpace_of_finiteType`);
+* if `R` is `σ`-compact and T1 and `A` is of finite type, then the points are `σ`-compact.
 
-For the last two it is enough that the base change `R ⊗[k] A` is of finite type over `R`, because it
-has the same `R`-points as `A`.
+For the last three it is enough that the base change `R ⊗[k] A` is of finite type over `R`, because
+it has the same `R`-points as `A`.
 
 All of these are instances, both on `A →ₐ[k] R` and on the convolution type `WithConv (A →ₐ[k] R)`
 carrying the group of points of an affine group scheme. Over a nonarchimedean local field `E`, which
@@ -40,6 +43,10 @@ and second countable when `H` is of finite type.
 
 The group of `k`-points of an affine group scheme over `k` is an R₀ space for every topology on `k`,
 since translations and inversion are continuous.
+
+If `R` is Hausdorff, locally compact and `σ`-compact, then a homomorphism of affine groups of finite
+type that is surjective on `R`-points is an open quotient map on them, by the open mapping theorem
+for `σ`-compact groups.
 
 ## Main declarations
 
@@ -56,9 +63,13 @@ since translations and inversion are continuous.
   `TauCeti.PointTopology.instLocallyCompactSpaceWithConvOfFiniteTypeBaseChange`: local compactness
   when `R ⊗[k] A` is of finite type over `R`. They apply when `A` is of finite type over `k`, since
   finite type is stable under base change.
+* `TauCeti.PointTopology.instSigmaCompactSpaceOfFiniteTypeBaseChange`,
+  `TauCeti.PointTopology.instSigmaCompactSpaceWithConvOfFiniteTypeBaseChange`: `σ`-compactness under
+  the same hypothesis.
 * `TauCeti.PointTopology.instR0SpaceWithConv`: the group of `k`-points is an R₀ space.
 * `TauCeti.PointTopology.isClosed_setOf_commute_mapValue`: the centralizer of a point in the group
   of `k`-points of an affine group scheme is closed.
+* `BialgHom.isOpenQuotientMap_mapDomain`: surjective homomorphisms on points are open quotient maps.
 * `CommHopfAlgCat.Hom.isClosed_stabilizer`: the centralizer of a homomorphism of affine group
   schemes in the group of `k`-points of its target is closed.
 * `CommHopfAlgCat.Hom.isClosed_setOf_smul_eq`: the set of `k`-points that conjugate one homomorphism
@@ -151,7 +162,11 @@ end CommSemiring
 section CommRing
 
 variable {k A R : Type*} [CommRing k] [CommRing A] [Algebra k A] [CommRing R] [Algebra k R]
-  [TopologicalSpace R] [IsTopologicalSemiring R] [T1Space R] [LocallyCompactSpace R]
+  [TopologicalSpace R] [IsTopologicalSemiring R] [T1Space R]
+
+section LocallyCompact
+
+variable [LocallyCompactSpace R]
 
 /-- Points with values in a locally compact T1 ring `R` form a locally compact space when the base
 change of the algebra to `R` is of finite type, in particular when the algebra is. -/
@@ -166,6 +181,24 @@ particular when the algebra is. -/
 instance instLocallyCompactSpaceWithConvOfFiniteTypeBaseChange
     [Algebra.FiniteType R (R ⊗[k] A)] : LocallyCompactSpace (WithConv (A →ₐ[k] R)) :=
   isHomeomorph_ofConv.isClosedEmbedding.locallyCompactSpace
+
+end LocallyCompact
+
+/-- Points with values in a `σ`-compact T1 ring `R` form a `σ`-compact space when the base change of
+the algebra to `R` is of finite type, in particular when the algebra is: finitely many generators
+embed them as a closed subset of a finite power of `R`. -/
+instance instSigmaCompactSpaceOfFiniteTypeBaseChange [SigmaCompactSpace R]
+    [Algebra.FiniteType R (R ⊗[k] A)] : SigmaCompactSpace (A →ₐ[k] R) := by
+  obtain ⟨s, hs⟩ := Algebra.FiniteType.out (R := R) (A := R ⊗[k] A)
+  exact ((isClosedEmbedding_eval_generators (a := ((↑) : s → R ⊗[k] A)) (by simpa using hs)).comp
+    (baseChangeHomeomorph k R A R).symm.isClosedEmbedding).sigmaCompactSpace
+
+/-- The convolution type `WithConv (A →ₐ[k] R)` of points with values in a `σ`-compact T1 ring `R`
+is a `σ`-compact space when the base change of the algebra to `R` is of finite type, in particular
+when the algebra is. -/
+instance instSigmaCompactSpaceWithConvOfFiniteTypeBaseChange [SigmaCompactSpace R]
+    [Algebra.FiniteType R (R ⊗[k] A)] : SigmaCompactSpace (WithConv (A →ₐ[k] R)) :=
+  isHomeomorph_ofConv.isClosedEmbedding.sigmaCompactSpace
 
 end CommRing
 
@@ -222,6 +255,19 @@ instance instR0SpaceWithConv {k H : Type*} [CommSemiring k] [Semiring H] [HopfAl
   SeparatelyContinuousMul.r0Space
 
 end TauCeti.PointTopology
+
+open scoped TauCeti.PointTopology in
+/-- **Surjective homomorphisms on points are open quotient maps**, for points in a `σ`-compact
+locally compact Hausdorff topological ring `R`, for instance a second countable one, of affine
+groups whose base changes to `R` are of finite type, in particular if the groups are. This is the
+open mapping theorem for `σ`-compact groups. -/
+theorem BialgHom.isOpenQuotientMap_mapDomain {k H K R : Type*} [CommRing k] [CommRing H]
+    [HopfAlgebra k H] [CommRing K] [HopfAlgebra k K] [CommRing R] [Algebra k R]
+    [TopologicalSpace R] [IsTopologicalRing R] [T2Space R] [LocallyCompactSpace R]
+    [SigmaCompactSpace R] [Algebra.FiniteType R (R ⊗[k] H)] [Algebra.FiniteType R (R ⊗[k] K)]
+    (φ : K →ₐc[k] H) (hφ : Function.Surjective (mapDomain (A := R) φ)) :
+    IsOpenQuotientMap (mapDomain (A := R) φ) :=
+  ⟨hφ, continuous_mapDomain φ, MonoidHom.isOpenMap_of_sigmaCompact _ hφ (continuous_mapDomain φ)⟩
 
 open CategoryTheory in
 open scoped TauCeti.PointTopology in
