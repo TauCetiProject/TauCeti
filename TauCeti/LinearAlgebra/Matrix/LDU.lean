@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.Transvection
 public import TauCeti.LinearAlgebra.Matrix.Block
 -- `TauCeti.unitDiagonalMatrixOfEntries` is a source of block unitriangular matrices.
 public import TauCeti.LinearAlgebra.Matrix.Triangular

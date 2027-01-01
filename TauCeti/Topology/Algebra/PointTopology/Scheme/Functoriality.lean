@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.Charts
 
 /-!
@@ -98,7 +99,7 @@ under the native equivalence `Spec.homEquivAlgHom`. -/
 theorem map_homEquivAlgHom_symm {A B : Type u} [CommRing A] [CommRing B]
     [Algebra k A] [Algebra k B] (φ : A →ₐ[k] B) (x : B →ₐ[k] R) :
     map (Spec.map (CommRingCat.ofHom (φ : A →+* B)))
-      (by rw [← Spec.map_comp]; congr 1; ext a; exact φ.commutes a)
+      (Spec.map_algHom_comp_map_algebraMap φ)
       (Spec.homEquivAlgHom.symm x) = Spec.homEquivAlgHom.symm (x.comp φ) := by
   apply Subtype.ext
   simp only [map_val, Spec.homEquivAlgHom_symm_apply_val, AlgHom.toRingHom_eq_coe,
@@ -164,11 +165,7 @@ theorem isOpenEmbedding_comap_of_isOpenImmersion {A B : Type u} [CommRing A] [Co
     [IsOpenImmersion (Spec.map (CommRingCat.ofHom (φ : A →+* B)))] :
     IsOpenEmbedding fun x : B →ₐ[k] R ↦ x.comp φ := by
   have hφ : Spec.map (CommRingCat.ofHom (φ : A →+* B)) ≫ Spec.algebraMap k A =
-      Spec.algebraMap k B := by
-    rw [← Spec.map_comp]
-    congr 1
-    ext a
-    exact φ.commutes a
+      Spec.algebraMap k B := Spec.map_algHom_comp_map_algebraMap φ
   have h : (fun x : B →ₐ[k] R ↦ x.comp φ) = (affineHomeomorph A).symm ∘
       map (Spec.map (CommRingCat.ofHom (φ : A →+* B))) hφ ∘ affineHomeomorph B := by
     ext x a

@@ -75,6 +75,8 @@ theorem HasCompactMatrixCoefficientsModCenter.coinvariantsKer_comp_subtype_eq_to
   let N' := N.subgroupOf M
   let ρ' : Representation k M V := ρ.comp M.subtype
   let a' : M := ⟨a, ha⟩
+  have hρ' (n : ℕ) (w : V) : ρ' (a' ^ n) w = ρ (a ^ n) w := by
+    simp only [ρ', a', MonoidHom.comp_apply, Subgroup.subtype_apply, SubmonoidClass.coe_pow]
   rw [← coinvariantsKer_comp_subtype_subgroupOf ρ (Subgroup.le_normalizer (H := N))]
   refine Submodule.eq_top_iff'.2 fun v ↦ ?_
   rw [← Coinvariants.mk_eq_zero]
@@ -100,7 +102,7 @@ theorem HasCompactMatrixCoefficientsModCenter.coinvariantsKer_comp_subtype_eq_to
   rw [matrixCoefficient_apply, LinearMap.comp_apply,
     map_smoothAverage_of_forall_apply_eq (ρ.comp (K : Subgroup G).subtype) hK
       (l ∘ₗ Coinvariants.mk _)] at h0
-  · exact h0
+  · rwa [hρ']
   · rintro ⟨g, hg⟩
     obtain ⟨m, hm, y, rfl, hy⟩ := hKN hg
     have hy' : ρ y (ρ (a ^ n) v) = ρ (a ^ n) v := by
@@ -110,6 +112,7 @@ theorem HasCompactMatrixCoefficientsModCenter.coinvariantsKer_comp_subtype_eq_to
     -- The class of a vector does not change under `m`.
     have hmk := Coinvariants.mk_self_apply (ρ'.comp N'.subtype)
       ⟨⟨m, Subgroup.le_normalizer hm⟩, Subgroup.mem_subgroupOf.2 hm⟩ (ρ (a ^ n) v)
+    simp only [ρ', N', MonoidHom.comp_apply, Subgroup.subtype_apply] at hmk
     simp only [MonoidHom.comp_apply, Subgroup.subtype_apply, LinearMap.comp_apply, map_mul,
       mul_apply_eq_comp, hy']
     exact congrArg l hmk

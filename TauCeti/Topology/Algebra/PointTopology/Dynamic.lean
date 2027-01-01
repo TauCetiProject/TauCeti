@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Representability
 public import TauCeti.Topology.Algebra.PointTopology.Group
 import TauCeti.Topology.Algebra.PointTopology.HopfIdeal
+import TauCeti.Topology.Algebra.Polynomial.Basic
 
 /-!
 # The point topology on dynamic subgroups
@@ -95,16 +96,18 @@ theorem continuous_aeval_comp_extend :
   refine continuous_withConv_iff.2 fun h ↦ ?_
   -- The degree of `h(l(T) g l(T)⁻¹)` in `T` is bounded independently of `g`.
   obtain ⟨N, hN⟩ := ((conjugationAlgHom l h).coeff.support.image Int.toNat).bddAbove
-  have hdeg (g : parabolic A l) : ((extend A l g).ofConv h).natDegree < N + 1 := by
-    refine Nat.lt_succ_of_le (Polynomial.natDegree_le_iff_coeff_eq_zero.2 fun n hn ↦ ?_)
+  have hdeg (g : parabolic A l) : ((extend A l g).ofConv h).natDegree ≤ N := by
+    refine Polynomial.natDegree_le_iff_coeff_eq_zero.2 fun n hn ↦ ?_
     rw [coeff_extend, conjugationCoeff_apply]
     by_contra h0
     refine hn.not_ge (hN (Finset.mem_coe.2 (Finset.mem_image.2 ⟨n, ?_, Int.toNat_natCast n⟩)))
     exact Finsupp.mem_support_iff.2 fun h1 ↦ h0 (by rw [h1, map_zero])
-  simp only [AlgHom.comp_apply, AlgHom.restrictScalars_apply,
-    Polynomial.aeval_eq_sum_range' (hdeg _), coeff_extend, smul_eq_mul]
-  exact continuous_finsetSum _ fun n _ ↦ .mul ((continuous_eval_ofConv _).comp
-    (continuous_subtypeVal.comp continuous_snd)) (continuous_fst.pow n)
+  have hcont := Polynomial.continuous_eval_of_continuous_coeff
+    (f := fun g : parabolic A l ↦ (extend A l g).ofConv h) (fun n _ ↦ by
+      simpa only [coeff_extend, Function.comp_def] using
+        (continuous_eval_ofConv _).comp continuous_subtypeVal) hdeg
+  simpa only [AlgHom.comp_apply, AlgHom.restrictScalars_apply, Polynomial.coe_aeval_eq_eval,
+    Function.comp_def, Prod.fst_swap, Prod.snd_swap] using hcont.comp continuous_swap
 
 variable {l}
 
@@ -133,7 +136,8 @@ theorem eventually_forall_pointsHom_conj_mem {C : Set A} (hC : IsCompact C)
       toConv (((Polynomial.aeval s).restrictScalars R).comp (extend A l g).ofConv) ∈ W := by
     refine hC.eventually_forall_of_forall_eventually fun s _ ↦ ?_
     have h := (continuous_aeval_comp_extend l).tendsto (s, 1)
-    rw [map_one, toConv_aeval_comp_one] at h
+    -- Evaluation at `s` is a homomorphism on points, so it takes the identity to the identity.
+    rw [map_one, ← AlgHom.mapValue_apply, map_one] at h
     exact (continuous_swap.tendsto (1, s)).eventually (h.eventually hW)
   rw [nhds_subtype_eq_comap, eventually_comap] at h
   filter_upwards [h] with g hg hgp t ht
