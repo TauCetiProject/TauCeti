@@ -189,7 +189,7 @@ theorem isCovariantYangMillsHeatFlow_iff_of_deTurck (b : OrthonormalBasis ι ℝ
 /-- **The linearised flow in the local caloric gauge.** If `A_s = 0` and `B_s = 0`, then `B` solves
 the linearised flow around `A` exactly when `∂_sB_i = D^ℓ(D_ℓB_i - D_iB_ℓ) + [B^ℓ, F_{ℓi}]`. -/
 theorem isLinearizedYangMillsHeatFlow_iff_of_localCaloric (b : OrthonormalBasis ι ℝ E)
-    (hA : ContDiffOn ℝ 2 A (interior J ×ˢ univ)) (hB : ContDiffOn ℝ ∞ B (J ×ˢ univ))
+    (hA : ContDiffOn ℝ 1 A (interior J ×ˢ univ)) (hB : ContDiffOn ℝ ∞ B (J ×ˢ univ))
     (hA0 : ∀ z ∈ interior J ×ˢ univ, A z (1, 0) = 0)
     (hB0 : ∀ z ∈ interior J ×ˢ univ, B z (1, 0) = 0) :
     IsLinearizedYangMillsHeatFlow J A B ↔ ∀ s ∈ interior J, ∀ x v : E,

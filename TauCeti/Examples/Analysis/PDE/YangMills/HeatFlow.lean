@@ -79,6 +79,7 @@ def spatiallyConstantConnection (T : ℝ⁴ →L[ℝ] 𝔸) (z : ℝ × ℝ⁴) 
 
 variable {s : ℝ} (T : ℝ⁴ →L[ℝ] 𝔸) (x u v w : ℝ⁴)
 
+@[simp]
 theorem spatiallyConstantConnection_apply (z : ℝ × ℝ⁴) (a : ℝ) :
     spatiallyConstantConnection T z (a, v) = amplitude z.1 • T v := by
   simp [spatiallyConstantConnection]
@@ -198,6 +199,7 @@ def quaternionForm : ℝ⁴ →L[ℝ] ℍ :=
     (EuclideanSpace.proj 1).smulRight (⟨0, 0, 1, 0⟩ : ℍ) +
       (EuclideanSpace.proj 2).smulRight (⟨0, 0, 0, 1⟩ : ℍ)
 
+@[simp]
 theorem quaternionForm_apply (v : ℝ⁴) : quaternionForm v = ⟨0, v 0, v 1, v 2⟩ := by
   ext <;> simp [quaternionForm]
 

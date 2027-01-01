@@ -82,6 +82,7 @@ theorem connectionCovariantDerivative_sub (hB : DifferentiableAt 𝕜 B x)
   simp only [sub_eq_add_neg, connectionCovariantDerivative_add hB hC.fun_neg,
     connectionCovariantDerivative_neg]
 
+@[simp]
 theorem connectionCovariantDerivative_const_smul (c : 𝕜) :
     connectionCovariantDerivative 𝕜 A (fun y ↦ c • B y) x =
       c • connectionCovariantDerivative 𝕜 A B x := by
@@ -129,6 +130,7 @@ theorem connectionCurvature_apply_of_eventually_eq_zero (hA : DifferentiableAt �
   simp [Ring.lie_def]
 
 /-- The curvature vanishes on equal vectors: `F_{vv} = 0`. -/
+@[simp high]
 theorem connectionCurvature_apply_self (A : E → E →L[𝕜] 𝔸) (x v : E) :
     connectionCurvature 𝕜 A x v v = 0 := by
   simp [Ring.lie_def]

@@ -54,6 +54,8 @@ are pointwise and follow from the Ricci and Bianchi identities.
   `TauCeti.curvatureVariation_smul_right`, `TauCeti.curvatureDivergenceVariation_add_right`,
   `TauCeti.curvatureDivergenceVariation_smul_right`: the variations are antisymmetric, respectively
   linear, in their vector arguments.
+* `TauCeti.curvatureVariation_gaugeAction`, `TauCeti.curvatureDivergenceVariation_gaugeAction`: the
+  variations transform by `Ad(O)` if both the connection and the direction are transformed.
 * `TauCeti.hasDerivAt_connectionCurvature_add_smul`,
   `TauCeti.hasDerivAt_curvatureDivergence_add_smul`: the variations are derivatives along `A + t B`.
 * `TauCeti.curvatureVariation_connectionCovariantDerivative`,
@@ -62,6 +64,11 @@ are pointwise and follow from the Ricci and Bianchi identities.
 * `TauCeti.curvatureVariation_connectionCurvature`,
   `TauCeti.curvatureDivergenceVariation_connectionCurvature`: the variations in the direction
   `B = F_{u ·}` are `D_u F_{vw}` and `D_u (D^ℓ F_ℓ)_v`.
+
+* `TauCeti.connectionLaplacian_comp_orthonormalBasis`,
+  `TauCeti.curvatureDivergence_comp_orthonormalBasis`,
+  `TauCeti.curvatureDivergenceVariation_comp_orthonormalBasis`: the operators do not depend on the
+  orthonormal basis.
 
 ## References
 
@@ -171,6 +178,7 @@ theorem curvatureDivergence_add_right (hA : DifferentiableAt ℝ (connectionCurv
   rw [connectionCovariantDerivative_add (by fun_prop) (by fun_prop), add_apply]
 
 /-- The covariant divergence of the curvature is homogeneous in its free argument. -/
+@[simp]
 theorem curvatureDivergence_smul_right (c : ℝ) (v : W) :
     curvatureDivergence e A x (c • v) = c • curvatureDivergence e A x v := by
   simp only [curvatureDivergence_def, Finset.smul_sum, map_smul]
@@ -195,6 +203,30 @@ theorem curvatureDivergence_smul_family (c : ℝ) (v : W) :
   simp only [map_smul, smul_apply]
   rw [connectionCovariantDerivative_const_smul c, smul_apply, smul_smul, pow_two]
 
+/-- The second covariant derivatives `∑ i, D_{L (b i)} G_{L (b i)}` of a one-form `G`, linear in its
+vector argument near `x`, do not depend on the orthonormal basis `b`. -/
+private theorem sum_connectionCovariantDerivative_comp_orthonormalBasis {E κ κ' : Type*} [Fintype κ]
+    [Fintype κ'] [NormedAddCommGroup E] [InnerProductSpace ℝ E] (b : OrthonormalBasis κ ℝ E)
+    (b' : OrthonormalBasis κ' ℝ E) (L : E →ₗ[ℝ] W) {G : W → W → 𝔸}
+    (hG : ∀ u, DifferentiableAt ℝ (fun y ↦ G y u) x)
+    (hadd : ∀ u₁ u₂, ∀ᶠ y in 𝓝 x, G y (u₁ + u₂) = G y u₁ + G y u₂)
+    (hsmul : ∀ (c : ℝ) (u y : W), G y (c • u) = c • G y u) :
+    ∑ i, connectionCovariantDerivative ℝ A (fun y ↦ G y (L (b i))) x (L (b i)) =
+      ∑ i, connectionCovariantDerivative ℝ A (fun y ↦ G y (L (b' i))) x (L (b' i)) := by
+  have := Module.Finite.of_basis b.toBasis
+  -- The summand is a bilinear form `T` evaluated twice at the same basis vector.
+  let T : E →ₗ[ℝ] E →ₗ[ℝ] 𝔸 := LinearMap.mk₂ ℝ
+    (fun u u' ↦ connectionCovariantDerivative ℝ A (fun y ↦ G y (L u)) x (L u'))
+    (fun u₁ u₂ u' ↦ by
+      rw [map_add, connectionCovariantDerivative_congr rfl (hadd _ _),
+        connectionCovariantDerivative_add (hG _) (hG _), add_apply])
+    (fun c u u' ↦ by
+      simp only [map_smul, hsmul, connectionCovariantDerivative_const_smul, smul_apply])
+    (fun u u₁ u₂ ↦ by simp only [map_add])
+    (fun c u u' ↦ by simp only [map_smul])
+  exact (LinearMap.BilinMap.metricTrace_eq_sum T b).symm.trans
+    (LinearMap.BilinMap.metricTrace_eq_sum T b')
+
 /-- **Independence of the orthonormal basis.** Along the image of an orthonormal basis of a
 Euclidean space under a linear map, the covariant divergence of the curvature does not depend on
 the basis. -/
@@ -203,23 +235,11 @@ theorem curvatureDivergence_comp_orthonormalBasis {E κ κ' : Type*} [Fintype κ
     (b' : OrthonormalBasis κ' ℝ E) (L : E →ₗ[ℝ] W)
     (hA : DifferentiableAt ℝ (connectionCurvature ℝ A) x) (v : W) :
     curvatureDivergence (fun i ↦ L (b i)) A x v = curvatureDivergence (fun i ↦ L (b' i)) A x v := by
-  have := Module.Finite.of_basis b.toBasis
-  -- The summand is a bilinear form `T` evaluated twice at the same basis vector.
-  let T : E →ₗ[ℝ] E →ₗ[ℝ] 𝔸 := LinearMap.mk₂ ℝ
-    (fun u u' ↦ fderiv ℝ (connectionCurvature ℝ A) x (L u) (L u') v +
-      ⁅A x (L u), connectionCurvature ℝ A x (L u') v⁆)
-    (fun u₁ u₂ u' ↦ by simp only [map_add, add_apply, add_lie]; abel)
-    (fun c u u' ↦ by simp only [map_smul, smul_apply, smul_add, Ring.lie_def, smul_mul_assoc,
-      mul_smul_comm, smul_sub])
-    (fun u u₁ u₂ ↦ by simp only [map_add, add_apply, lie_add]; abel)
-    (fun c u u' ↦ by simp only [map_smul, smul_apply, smul_add, Ring.lie_def, smul_mul_assoc,
-      mul_smul_comm, smul_sub])
-  have hT (u : E) : connectionCovariantDerivative ℝ A
-      (fun y ↦ connectionCurvature ℝ A y (L u) v) x (L u) = T u u := by
-    rw [connectionCovariantDerivative_apply, fderiv_clm_apply_const_apply₂ hA]
-    simp only [T, LinearMap.mk₂_apply]
-  simp only [curvatureDivergence_def, hT]
-  rw [← LinearMap.BilinMap.metricTrace_eq_sum T b, ← LinearMap.BilinMap.metricTrace_eq_sum T b']
+  simp only [curvatureDivergence_def]
+  exact sum_connectionCovariantDerivative_comp_orthonormalBasis b b' L
+    (G := fun y u ↦ connectionCurvature ℝ A y u v) (fun u ↦ by fun_prop)
+    (fun u₁ u₂ ↦ .of_forall fun y ↦ by rw [map_add, add_apply])
+    (fun c u y ↦ by rw [map_smul, smul_apply])
 
 /-- The covariant divergence of the curvature in terms of the connection:
 `D^ℓF_{ℓv} = D^ℓD_ℓA_v - D^ℓ∂_vA_ℓ`. -/
@@ -263,6 +283,7 @@ theorem connectionLaplacian_neg :
   simp only [connectionLaplacian_def, connectionCovariantDerivative_neg, neg_apply,
     Finset.sum_neg_distrib]
 
+@[simp]
 theorem connectionLaplacian_const_smul (c : ℝ) :
     connectionLaplacian e A (fun y ↦ c • C y) x = c • connectionLaplacian e A C x := by
   simp only [connectionLaplacian_def, connectionCovariantDerivative_const_smul, smul_apply,
@@ -288,6 +309,19 @@ theorem connectionLaplacian_sub (hA : ContDiffAt ℝ 1 A x) (hC : ContDiffAt ℝ
     (hC' : ContDiffAt ℝ 2 C' x) : connectionLaplacian e A (fun y ↦ C y - C' y) x =
       connectionLaplacian e A C x - connectionLaplacian e A C' x := by
   simp only [sub_eq_add_neg, connectionLaplacian_add hA hC hC'.neg, connectionLaplacian_neg]
+
+/-- **Independence of the orthonormal basis.** Along the image of an orthonormal basis of a
+Euclidean space under a linear map, the covariant Laplacian does not depend on the basis. -/
+theorem connectionLaplacian_comp_orthonormalBasis {E κ κ' : Type*} [Fintype κ] [Fintype κ']
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] (b : OrthonormalBasis κ ℝ E)
+    (b' : OrthonormalBasis κ' ℝ E) (L : E →ₗ[ℝ] W) (hA : ContDiffAt ℝ 1 A x)
+    (hC : ContDiffAt ℝ 2 C x) :
+    connectionLaplacian (fun i ↦ L (b i)) A C x = connectionLaplacian (fun i ↦ L (b' i)) A C x := by
+  simp only [connectionLaplacian_def]
+  exact sum_connectionCovariantDerivative_comp_orthonormalBasis b b' L
+    (fun u ↦ (hA.connectionCovariantDerivative_apply hC (by norm_num) u).differentiableAt
+      one_ne_zero)
+    (fun u₁ u₂ ↦ .of_forall fun y ↦ map_add _ _ _) (fun c u y ↦ map_smul _ _ _)
 
 /-! ### Covariance under gauge transformations -/
 
@@ -491,12 +525,14 @@ theorem curvatureVariation_add_left (hB : DifferentiableAt ℝ B x) (v₁ v₂ w
   simp only [curvatureVariation_swap A B x w, curvatureVariation_add_right hB, neg_add]
 
 omit [Fintype ι] in
+@[simp]
 theorem curvatureVariation_smul_right (c : ℝ) (v w : W) :
     curvatureVariation A B x v (c • w) = c • curvatureVariation A B x v w := by
   simp only [curvatureVariation_def, map_smul, smul_sub]
   rw [connectionCovariantDerivative_const_smul c, smul_apply]
 
 omit [Fintype ι] in
+@[simp]
 theorem curvatureVariation_smul_left (c : ℝ) (v w : W) :
     curvatureVariation A B x (c • v) w = c • curvatureVariation A B x v w := by
   simp only [curvatureVariation_swap A B x w, curvatureVariation_smul_right, smul_neg]
@@ -517,6 +553,7 @@ theorem curvatureDivergenceVariation_add_right (hA : ContDiffAt ℝ 1 A x) (hB :
   abel
 
 /-- The first variation of `D^ℓ F_ℓ` is homogeneous in its free argument. -/
+@[simp]
 theorem curvatureDivergenceVariation_smul_right (c : ℝ) (v : W) :
     curvatureDivergenceVariation e A B x (c • v) = c • curvatureDivergenceVariation e A B x v := by
   simp only [curvatureDivergenceVariation_def, curvatureVariation_smul_right,
@@ -547,6 +584,7 @@ theorem curvatureVariation_neg (v w : W) :
   abel
 
 omit [Fintype ι] in
+@[simp]
 theorem curvatureVariation_const_smul (c : ℝ) (v w : W) :
     curvatureVariation A (fun y ↦ c • B y) x v w = c • curvatureVariation A B x v w := by
   simp only [curvatureVariation_def, smul_apply, connectionCovariantDerivative_const_smul, smul_sub]
@@ -580,6 +618,7 @@ theorem curvatureDivergenceVariation_neg (v : W) :
   simp only [curvatureDivergenceVariation_def, curvatureVariation_neg,
     connectionCovariantDerivative_neg, neg_apply, neg_lie, ← neg_add, Finset.sum_neg_distrib]
 
+@[simp]
 theorem curvatureDivergenceVariation_const_smul (c : ℝ) (v : W) :
     curvatureDivergenceVariation e A (fun y ↦ c • B y) x v =
       c • curvatureDivergenceVariation e A B x v := by
@@ -714,16 +753,69 @@ theorem hasDerivAt_curvatureDivergence_add_smul (hA : ContDiffAt ℝ 2 A x)
 Euclidean space under a linear map, the variation of `D^ℓ F_ℓ` does not depend on the basis. -/
 theorem curvatureDivergenceVariation_comp_orthonormalBasis {E κ κ' : Type*} [Fintype κ]
     [Fintype κ'] [NormedAddCommGroup E] [InnerProductSpace ℝ E] (b : OrthonormalBasis κ ℝ E)
-    (b' : OrthonormalBasis κ' ℝ E) (L : E →ₗ[ℝ] W) (hA : ContDiffAt ℝ 2 A x)
+    (b' : OrthonormalBasis κ' ℝ E) (L : E →ₗ[ℝ] W) (hA : ContDiffAt ℝ 1 A x)
     (hB : ContDiffAt ℝ 2 B x) (v : W) :
     curvatureDivergenceVariation (fun i ↦ L (b i)) A B x v =
       curvatureDivergenceVariation (fun i ↦ L (b' i)) A B x v := by
-  refine (hasDerivAt_curvatureDivergence_add_smul hA hB v).unique ?_
-  have hF (t : ℝ) : DifferentiableAt ℝ (connectionCurvature ℝ fun y ↦ A y + t • B y) x := by
-    have hAB : ContDiffAt ℝ 2 (fun y ↦ A y + t • B y) x := by fun_prop
-    exact (hAB.connectionCurvature (m := 1) (by norm_num)).differentiableAt one_ne_zero
-  simpa only [curvatureDivergence_comp_orthonormalBasis b b' L (hF _)] using
-    hasDerivAt_curvatureDivergence_add_smul hA hB v
+  have := Module.Finite.of_basis b.toBasis
+  let T : E →ₗ[ℝ] E →ₗ[ℝ] 𝔸 := LinearMap.mk₂ ℝ
+    (fun u u' ↦ ⁅B x (L u), connectionCurvature ℝ A x (L u') v⁆)
+    (fun u₁ u₂ u' ↦ by simp only [map_add, add_lie])
+    (fun c u u' ↦ by simp only [map_smul, smul_lie])
+    (fun u u₁ u₂ ↦ by simp only [map_add, add_apply, lie_add])
+    (fun c u u' ↦ by simp only [map_smul, smul_apply, lie_smul])
+  simp only [curvatureDivergenceVariation_def, Finset.sum_add_distrib]
+  exact congrArg₂ (· + ·) (sum_connectionCovariantDerivative_comp_orthonormalBasis b b' L
+    (G := fun y u ↦ curvatureVariation A B y u v)
+    (fun u ↦ differentiableAt_curvatureVariation hA hB u v)
+    (fun u₁ u₂ ↦ (hB.eventually (by simp)).mono fun y hy ↦
+      curvatureVariation_add_left (hy.differentiableAt two_ne_zero) u₁ u₂ v)
+    (fun c u y ↦ curvatureVariation_smul_left c u v))
+    ((LinearMap.BilinMap.metricTrace_eq_sum T b).symm.trans
+      (LinearMap.BilinMap.metricTrace_eq_sum T b'))
+
+/-! ### Covariance of the first variations under gauge transformations -/
+
+section Gauge
+
+variable [HasSummableGeomSeries 𝔸] {O : W → 𝔸}
+
+omit [Fintype ι] in
+/-- **The first variation of the curvature transforms by the adjoint action**:
+`d_{O·A} (Ad(O) B) = Ad(O) (d_A B)`. -/
+theorem curvatureVariation_gaugeAction (hO : DifferentiableAt ℝ O x) (hOx : IsUnit (O x))
+    (hB : DifferentiableAt ℝ B x) (v w : W) :
+    curvatureVariation (gaugeAction ℝ O A) (fun y ↦ mulLeftRight ℝ 𝔸 (O y) (O y)⁻¹ʳ ∘L B y) x v w =
+      O x * curvatureVariation A B x v w * (O x)⁻¹ʳ := by
+  simp only [curvatureVariation_def, comp_apply, mulLeftRight_apply]
+  rw [connectionCovariantDerivative_gaugeAction hO hOx (by fun_prop),
+    connectionCovariantDerivative_gaugeAction hO hOx (by fun_prop)]
+  simp only [comp_apply, mulLeftRight_apply, mul_sub, sub_mul]
+
+/-- **The first variation of `D^ℓ F_ℓ` transforms by the adjoint action**: at `O·A` in the direction
+`Ad(O) B` it is `Ad(O)` of the variation at `A` in the direction `B`. -/
+theorem curvatureDivergenceVariation_gaugeAction (hO : ContDiffAt ℝ 2 O x) (hOx : IsUnit (O x))
+    (hA : ContDiffAt ℝ 1 A x) (hB : ContDiffAt ℝ 2 B x) (v : W) :
+    curvatureDivergenceVariation e (gaugeAction ℝ O A)
+        (fun y ↦ mulLeftRight ℝ 𝔸 (O y) (O y)⁻¹ʳ ∘L B y) x v =
+      O x * curvatureDivergenceVariation e A B x v * (O x)⁻¹ʳ := by
+  have hO1 : DifferentiableAt ℝ O x := hO.differentiableAt two_ne_zero
+  have hev (ℓ : ι) : (fun y ↦ curvatureVariation (gaugeAction ℝ O A)
+      (fun y ↦ mulLeftRight ℝ 𝔸 (O y) (O y)⁻¹ʳ ∘L B y) y (e ℓ) v) =ᶠ[𝓝 x]
+      fun y ↦ O y * curvatureVariation A B y (e ℓ) v * (O y)⁻¹ʳ := by
+    filter_upwards [hO.eventually (by simp), hB.eventually (by simp),
+      hO1.continuousAt.eventually (Units.isOpen.eventually_mem hOx)] with y hOy hBy huy
+    exact curvatureVariation_gaugeAction (hOy.differentiableAt two_ne_zero) huy
+      (hBy.differentiableAt two_ne_zero) _ _
+  simp only [curvatureDivergenceVariation_def, Finset.mul_sum, Finset.sum_mul]
+  refine Finset.sum_congr rfl fun ℓ _ ↦ ?_
+  rw [connectionCovariantDerivative_congr rfl (hev ℓ), connectionCovariantDerivative_gaugeAction
+    hO1 hOx (differentiableAt_curvatureVariation hA hB _ _), connectionCurvature_gaugeAction hO
+      (by simp [minSmoothness_of_isRCLikeNormedField]) hOx (hA.differentiableAt one_ne_zero)]
+  simp only [comp_apply, mulLeftRight_apply, Ring.lie_def, mul_add, add_mul, mul_sub, sub_mul,
+    mul_assoc, Ring.inverse_mul_cancel_left _ _ hOx]
+
+end Gauge
 
 /-! ### Pullback by affine maps -/
 
@@ -747,6 +839,25 @@ theorem curvatureDivergence_comp_affine (e : ι → W') (hA : ContDiffAt ℝ 2 A
   rw [connectionCovariantDerivative_congr rfl hev, connectionCovariantDerivative_comp_affine L b
     (B := fun y ↦ connectionCurvature ℝ A y (L (e ℓ)) (L v))
     ((hA.connectionCurvature_apply (m := 1) (by norm_num) _ _).differentiableAt one_ne_zero)]
+
+/-- **Naturality of the covariant Laplacian under affine maps.** For the affine map `φ z = L z + b`,
+the covariant Laplacian of `C ∘ φ` for `φ^* A` along `e` is that of `C` for `A` along the image
+family `L ∘ e`. -/
+theorem connectionLaplacian_comp_affine (e : ι → W') (hA : ContDiffAt ℝ 1 A (L z + b))
+    (hC : ContDiffAt ℝ 2 C (L z + b)) :
+    connectionLaplacian e (fun y ↦ A (L y + b) ∘L L) (fun y ↦ C (L y + b)) z =
+      connectionLaplacian (fun ℓ ↦ L (e ℓ)) A C (L z + b) := by
+  simp only [connectionLaplacian_def]
+  refine Finset.sum_congr rfl fun ℓ _ ↦ ?_
+  have hev : (fun y ↦ connectionCovariantDerivative ℝ (fun y ↦ A (L y + b) ∘L L)
+      (fun y ↦ C (L y + b)) y (e ℓ)) =ᶠ[𝓝 z]
+      fun y ↦ connectionCovariantDerivative ℝ A C (L y + b) (L (e ℓ)) := by
+    filter_upwards [(L.continuous.add_const b).continuousAt.eventually
+      (hC.eventually (by simp))] with y hy
+    exact connectionCovariantDerivative_comp_affine L b (hy.differentiableAt two_ne_zero) _
+  rw [connectionCovariantDerivative_congr rfl hev, connectionCovariantDerivative_comp_affine L b
+    (B := fun y ↦ connectionCovariantDerivative ℝ A C y (L (e ℓ)))
+    ((hA.connectionCovariantDerivative_apply hC (by norm_num) _).differentiableAt one_ne_zero)]
 
 omit [Fintype ι] in
 /-- Naturality of the first variation of the curvature under affine maps. -/
