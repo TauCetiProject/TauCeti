@@ -42,7 +42,7 @@ local notation "H₀" => leftAugmentationModule G
 /-- The right head of the ordinary opposite algebra transports to the actual left head.
 The identification is induced on quotients for every integer grading. -/
 def leftDoubleHead : (leftDoubleEquivalence G).functor.obj H₂ ≅ H₀ := by
-  letI := (e₂).isIso_gradedPositiveMulQuotientOneMap (doubleOp_mem G)
+  letI := (e₂).isIso_gradedPositiveMulQuotientOneMap (map_mem_of_algEquiv (doubleOp_mem G))
   exact (asIso ((e₂).toAlgHom.gradedPositiveMulQuotientOneMap
     (map_mem_of_algEquiv (doubleOp_mem G)))).symm
 

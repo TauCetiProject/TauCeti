@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.GradedModuleCat.Idempotent.Head
 public import TauCeti.Algebra.Category.GradedModuleCat.RestrictScalars
+import TauCeti.Algebra.GradedFunLike
 
 /-!
 # Scalar restriction on the regular graded quotient
@@ -73,11 +74,11 @@ def gradedPositiveMulQuotientOneMap : H ⟶ R :=
   rw [gradedPositiveMulQuotientOneMap, hom_ofHom]
   exact mapOne_mk f hf a
 
-variable (e : A ≃ₐ[k] B) (he : ∀ ⦃i : ℤ⦄ ⦃a : A⦄, e a ∈ ℬ i ↔ a ∈ 𝒜 i)
+variable (e : A ≃ₐ[k] B) (h : ∀ ⦃i : ℤ⦄ ⦃a : A⦄, a ∈ 𝒜 i → e a ∈ ℬ i)
 
 /-- A graded algebra isomorphism induces an isomorphism on regular quotients. -/
 theorem _root_.AlgEquiv.isIso_gradedPositiveMulQuotientOneMap :
-    IsIso (gradedPositiveMulQuotientOneMap e.toAlgHom (map_mem_of_algEquiv he)) := by
+    IsIso (gradedPositiveMulQuotientOneMap e.toAlgHom h) := by
   apply (GradedModuleCat.isIso_iff_bijective _).mpr
   constructor
   · apply (injective_iff_map_eq_zero _).mpr
@@ -86,12 +87,14 @@ theorem _root_.AlgEquiv.isIso_gradedPositiveMulQuotientOneMap :
     rw [gradedPositiveMulQuotientOneMap_apply, gradedPositiveMulQuotientMkOne_apply,
       gradedPositiveMulQuotientMk_eq_zero_iff] at hx
     rw [gradedPositiveMulQuotientMkOne_apply, gradedPositiveMulQuotientMk_eq_zero_iff]
-    have h := e.symm.toAlgHom.map_mem_gradedPositiveMulIdeal (symm_map_mem_of_algEquiv he)
+    have he : ∀ ⦃i : ℤ⦄ ⦃b : A⦄, e b ∈ ℬ i ↔ b ∈ 𝒜 i :=
+      fun {_ _} ↦ Graded.map_mem_iff_of_injective_of_map_mem 𝒜 ℬ e e.injective (fun _ _ hb ↦ h hb)
+    have h' := e.symm.toAlgHom.map_mem_gradedPositiveMulIdeal (symm_map_mem_of_algEquiv he)
       (x := e a) hx
-    simpa only [map_one, AlgEquiv.coe_toAlgHom, AlgEquiv.symm_apply_apply] using h
+    simpa only [map_one, AlgEquiv.coe_toAlgHom, AlgEquiv.symm_apply_apply] using h'
   · intro y
     obtain ⟨b, rfl⟩ := gradedPositiveMulQuotientMkOne_surjective ℬ y
     obtain ⟨a, rfl⟩ := e.surjective b
-    exact ⟨_, gradedPositiveMulQuotientOneMap_apply e.toAlgHom (map_mem_of_algEquiv he) a⟩
+    exact ⟨_, gradedPositiveMulQuotientOneMap_apply e.toAlgHom h a⟩
 
 end AlgHom
