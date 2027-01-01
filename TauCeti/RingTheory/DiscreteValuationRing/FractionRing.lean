@@ -21,6 +21,9 @@ If `R'` is an algebra over a discrete valuation ring `R` that is not a field, bu
 inverting the image of a submonoid of `R`, then a uniformizer of `R` is not a unit of `R'`
 (`Irreducible.not_isUnit_algebraMap_of_isLocalization`).
 
+If a function with values in the fraction field has a common denominator, then one of its values
+divides all the others (`IsDiscreteValuationRing.exists_mem_forall_eq_mul_algebraMap`).
+
 A group acting on a discrete valuation ring preserves its uniformizers up to units, so it moves
 each element of the fraction field by a unit of the ring
 (`IsDiscreteValuationRing.exists_smul_eq_units_smul`). In a vector space over the fraction field
@@ -68,6 +71,21 @@ theorem Irreducible.not_isUnit_algebraMap_of_isLocalization {R R' : Type*} [Comm
       (⟨_, Algebra.mem_algebraMapSubmonoid_of_mem ⟨0, hs⟩⟩ : Algebra.algebraMapSubmonoid R' S)
   obtain ⟨m, hm⟩ := IsDiscreteValuationRing.associated_pow_irreducible hs₀ hϖ
   exact (hm.map (algebraMap R R')).isUnit_iff.mpr (by simpa using h.pow m)
+
+/-- Let `F` be a function on a nonempty set `S` with values in an algebra `K` over a discrete
+valuation ring `R`, for example its fraction field, that has a common denominator `d`. Then `F` has
+a value such that all its values are multiples of this one by elements of `R`. -/
+theorem IsDiscreteValuationRing.exists_mem_forall_eq_mul_algebraMap {R K α : Type*} [CommRing R]
+    [IsDomain R] [IsDiscreteValuationRing R] [Ring K] [Algebra R K] [Module.IsTorsionFree R K]
+    {S : Set α} (hS : S.Nonempty) {F : α → K} {d : R} (hd : d ≠ 0)
+    (h : ∀ a ∈ S, d • F a ∈ (algebraMap R K).range) :
+    ∃ a ∈ S, ∀ b ∈ S, ∃ c, F b = F a * algebraMap R K c := by
+  choose! r hr using h
+  obtain ⟨a, ha, hmin⟩ := exists_minimalFor_of_wellFoundedLT (· ∈ S) (fun a ↦ addVal R (r a)) hS
+  refine ⟨a, ha, fun b hb ↦ ?_⟩
+  obtain ⟨c, hc⟩ := addVal_le_iff_dvd.mp ((le_total _ _).elim id (hmin hb))
+  refine ⟨c, smul_right_injective K hd ?_⟩
+  simp only [← smul_mul_assoc, ← hr _ ha, ← hr _ hb, hc, map_mul]
 
 /-- A discrete valuation ring has an irreducible element (uniformizer) whose image in its
 fraction ring is a unit. -/

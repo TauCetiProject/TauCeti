@@ -40,6 +40,10 @@ to `K` and to `κ`, are geometrically connected; other fibers of `Spec A → Spe
   commutative when `O → K` is injective.
 * `TauCeti.IntegralModel.SmoothModel.integralPoints`: the subgroup of `G(K)` of integral points,
   with membership criterion `SmoothModel.mem_integralPoints_iff`.
+* `TauCeti.IntegralModel.SmoothModel.integralPoints_eq_map`: the integral points are the image of
+  those of the coordinate algebra, under the identification of the points of `G` and of the generic
+  fiber (`SmoothModel.mapDomain_genericFiberIso_inv_hom`,
+  `SmoothModel.mapDomain_genericFiberIso_hom_inv`).
 * `TauCeti.IntegralModel.SmoothModel.exists_forall_smul_apply_mem_range`: when `K` is the total
   ring of fractions of `O`, functions on `G` have bounded denominators on the integral points.
 * `TauCeti.IntegralModel.SmoothModel.Hom`: morphisms of models, at most one between two models
@@ -164,21 +168,35 @@ theorem integralPointsHom_apply (x : WithConv (𝒢.coord →ₐ[O] O)) (a : �
   rw [integralPointsHom, MonoidHom.comp_apply, BialgHom.mapDomain_apply_apply,
     FiniteTypeCommHopfAlgCat.toBialgHom_inv_hom_apply, AlgHom.pointsBaseChange_apply_tmul, one_mul]
 
+/-- The identification of the points of the generic fiber of `𝒢` with the points of `G` is a left
+inverse of the identification in the other direction. -/
+@[simp]
+theorem mapDomain_genericFiberIso_inv_hom {A : Type*} [CommSemiring A] [Algebra K A]
+    (g : WithConv (H →ₐ[K] A)) :
+    BialgHom.mapDomain (FiniteTypeCommHopfAlgCat.toBialgHom 𝒢.genericFiberIso.inv)
+      (BialgHom.mapDomain (FiniteTypeCommHopfAlgCat.toBialgHom 𝒢.genericFiberIso.hom) g) = g := by
+  ext a
+  rw [BialgHom.mapDomain_apply_apply, BialgHom.mapDomain_apply_apply]
+  exact congrArg g.ofConv (FiniteTypeCommHopfAlgCat.toBialgHom_hom_inv_apply 𝒢.genericFiberIso a)
+
+/-- The identification of the points of `G` with the points of the generic fiber of `𝒢` is a left
+inverse of the identification in the other direction. -/
+@[simp]
+theorem mapDomain_genericFiberIso_hom_inv {A : Type*} [CommSemiring A] [Algebra K A]
+    (g : WithConv (K ⊗[O] 𝒢.coord →ₐ[K] A)) :
+    BialgHom.mapDomain (FiniteTypeCommHopfAlgCat.toBialgHom 𝒢.genericFiberIso.hom)
+      (BialgHom.mapDomain (FiniteTypeCommHopfAlgCat.toBialgHom 𝒢.genericFiberIso.inv) g) = g := by
+  refine WithConv.ofConv_injective (AlgHom.ext fun a ↦ ?_)
+  rw [BialgHom.mapDomain_apply_apply, BialgHom.mapDomain_apply_apply]
+  exact congrArg g.ofConv (FiniteTypeCommHopfAlgCat.toBialgHom_inv_hom_apply 𝒢.genericFiberIso a)
+
 /-- The integral points of `𝒢` are the image of the integral points of the coordinate algebra under
 the identification of the generic fiber of `𝒢` with `G`. -/
 theorem integralPoints_eq_map :
     𝒢.integralPoints = (IntegralModel.integralPoints O K 𝒢.coord).map
       (BialgHom.mapDomain (FiniteTypeCommHopfAlgCat.toBialgHom 𝒢.genericFiberIso.inv)) := by
-  let e : WithConv (H →ₐ[K] K) ≃* WithConv (K ⊗[O] 𝒢.coord →ₐ[K] K) :=
-    BialgEquiv.mapDomainMulEquiv (CommHopfAlgCat.ofIso ((ObjectProperty.ι _).mapIso
-      𝒢.genericFiberIso))
-  have he : e.toMonoidHom =
-      BialgHom.mapDomain (FiniteTypeCommHopfAlgCat.toBialgHom 𝒢.genericFiberIso.hom) :=
-    MonoidHom.ext (BialgEquiv.mapDomainMulEquiv_apply _)
-  have he' : e.symm.toMonoidHom =
-      BialgHom.mapDomain (FiniteTypeCommHopfAlgCat.toBialgHom 𝒢.genericFiberIso.inv) :=
-    MonoidHom.ext (BialgEquiv.mapDomainMulEquiv_symm_apply _)
-  rw [← he', ← Subgroup.comap_equiv_eq_map_symm', he, integralPoints_def]
+  rw [Subgroup.map_eq_comap_of_inverse 𝒢.mapDomain_genericFiberIso_hom_inv
+    𝒢.mapDomain_genericFiberIso_inv_hom, integralPoints_def]
 
 /-- The range of `𝒢(O) → G(K)` is the subgroup of integral points. -/
 theorem range_integralPointsHom : 𝒢.integralPointsHom.range = 𝒢.integralPoints := by

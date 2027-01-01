@@ -14,6 +14,7 @@ import TauCeti.Algebra.AlgebraicGroup.Chevalley.Points
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Weyl.Word
 import TauCeti.Algebra.Algebra.Operations
 import TauCeti.GroupTheory.DoubleCoset.Identity
+import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 import TauCeti.RingTheory.Localization.IntegerMultiple
 
 /-!
@@ -341,17 +342,13 @@ private theorem exists_minorProd_ne_zero_forall_dvd (g : D.points K) :
       ∀ e e' : D.points O, ∃ c : O, Δ(φ e * (φ k * g * φ k') * φ e') =
         algebraMap O K c * Δ(φ k * g * φ k') := by
   obtain ⟨b, hb, hint⟩ := D.exists_forall_algebraMap_eq_mul_minorProd (O := O) g
-  have hb' : algebraMap O K b ≠ 0 := by simpa using hb
   -- Take a value of least valuation.
-  obtain ⟨c, ⟨k, k', hc⟩, hmin⟩ := exists_minimalFor_of_wellFoundedLT (fun c : O ↦
-    ∃ k k' : D.points O, algebraMap O K c = algebraMap O K b * Δ(φ k * g * φ k'))
-    (IsDiscreteValuationRing.addVal O) ((hint 1 1).imp fun c hc ↦ ⟨1, 1, hc⟩)
+  obtain ⟨⟨k, k'⟩, -, hmin⟩ := IsDiscreteValuationRing.exists_mem_forall_eq_mul_algebraMap
+    (S := Set.univ) (F := fun a : D.points O × D.points O ↦ Δ(φ a.1 * g * φ a.2)) ⟨1, trivial⟩ hb
+    fun a _ ↦ (hint a.1 a.2).imp fun c hc ↦ by rw [hc, Algebra.smul_def]
   have hmul (e e' : D.points O) : ∃ d : O, Δ(φ e * g * φ e') =
-        algebraMap O K d * Δ(φ k * g * φ k') := by
-    obtain ⟨c', hc'⟩ := hint e e'
-    obtain ⟨d, rfl⟩ := IsDiscreteValuationRing.addVal_le_iff_dvd.mp
-      ((le_total _ _).elim id (hmin ⟨e, e', hc'⟩))
-    exact ⟨d, mul_left_cancel₀ hb' (by rw [← hc', map_mul, hc]; ring)⟩
+        algebraMap O K d * Δ(φ k * g * φ k') :=
+    (hmin (e, e') trivial).imp fun _ hd ↦ hd.trans (mul_comm _ _)
   refine ⟨k, k', fun h0 ↦ ?_, fun e e' ↦ ?_⟩
   · -- By the Iwasawa decomposition the product of the minors is nonzero somewhere.
     obtain ⟨v, hv, s, e, -, hge⟩ := D.exists_mem_negativePoints_mul_torusPoints_mul_map_eq O g

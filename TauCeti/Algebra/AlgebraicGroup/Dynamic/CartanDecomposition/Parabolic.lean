@@ -14,6 +14,7 @@ public import TauCeti.Algebra.AlgebraicGroup.IntegralModel.Points
 public import TauCeti.GroupTheory.Subgroup.IwahoriFactorization
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Iwasawa.Basic
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.SemiInvariant.Descent
+import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 
 /-!
 # The Cartan decomposition for a pair of opposite dynamic parabolics
@@ -98,30 +99,24 @@ private theorem exists_mem_parabolic_forall_apply_eq (hf : IsSeparatingParabolic
       ∀ x y, ∃ c, (ι x * p * ι y).ofConv f = p.ofConv f * algebraMap R K c := by
   obtain ⟨d, hd, hdg⟩ :=
     IntegralModel.exists_forall_smul_mapValue_mul_mul_mapValue_apply_mem_range g f
-  choose r hr using hdg
-  -- Choose the point so that `r x y`, which is `d f(p)`, has the least valuation.
+  -- Choose the point so that `f(p)` has the least valuation.
   let S : Set (WithConv (H →ₐ[R] R) × WithConv (H →ₐ[R] R)) :=
     {a | ι a.1 * g * ι a.2 ∈ parabolic K l}
   have hS : S.Nonempty := by
     obtain ⟨w, q, hq, hwq⟩ := hI g
     refine ⟨(w⁻¹, 1), show ι w⁻¹ * g * ι 1 ∈ parabolic K l from ?_⟩
     rwa [← hwq, map_inv, map_one, mul_one, inv_mul_cancel_left]
-  obtain ⟨⟨x₀, y₀⟩, h₀, hmin⟩ := exists_minimalFor_of_wellFoundedLT (· ∈ S)
-    (fun a ↦ IsDiscreteValuationRing.addVal R (r a.1 a.2)) hS
+  obtain ⟨⟨x₀, y₀⟩, h₀, hmin⟩ := IsDiscreteValuationRing.exists_mem_forall_eq_mul_algebraMap hS
+    (F := fun a ↦ (ι a.1 * g * ι a.2).ofConv f) (nonZeroDivisors.ne_zero hd) fun a _ ↦ hdg a.1 a.2
   refine ⟨_, h₀, ⟨x₀, y₀, rfl⟩, fun x y ↦ ?_⟩
   obtain ⟨w, q, hq, hwq⟩ := hI (ι x * (ι x₀ * g * ι y₀) * ι y)
   have hq' : ι (w⁻¹ * x * x₀) * g * ι (y₀ * y) = q := by
     rw [← inv_mul_eq_iff_eq_mul.mpr hwq.symm]
     simp only [map_mul, map_inv, mul_assoc]
-  obtain ⟨c, hc⟩ := IsDiscreteValuationRing.addVal_le_iff_dvd.mp <|
-    (le_total _ _).elim id (hmin (j := (w⁻¹ * x * x₀, y₀ * y)) (hq' ▸ hq : _ ∈ parabolic K l))
-  have hd0 : algebraMap R K d ≠ 0 := by simpa using nonZeroDivisors.ne_zero hd
-  have hqf : q.ofConv f = (ι x₀ * g * ι y₀).ofConv f * algebraMap R K c := by
-    refine mul_left_cancel₀ hd0 ?_
-    rw [← mul_assoc, ← Algebra.smul_def, ← Algebra.smul_def, ← hr, ← hq', ← hr, hc, map_mul]
+  obtain ⟨c, hc⟩ := hmin (w⁻¹ * x * x₀, y₀ * y) (hq' ▸ hq : _ ∈ parabolic K l)
   have hw : (ι w).ofConv f = algebraMap R K (w.ofConv f) := by simp
   refine ⟨w.ofConv f * c, ?_⟩
-  rw [← hwq, hf.apply_mul_of_mem_parabolic _ hq, hqf, map_mul, hw, mul_left_comm]
+  rw [← hwq, hf.apply_mul_of_mem_parabolic _ hq, ← hq', hc, map_mul, hw, mul_left_comm]
 
 variable [Algebra.Smooth R H]
 

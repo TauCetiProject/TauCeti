@@ -69,18 +69,12 @@ theorem integralPoints_mul_positiveSubmonoid_mul_integralPoints_eq_univ (h𝒢 :
   let φ := FiniteTypeCommHopfAlgCat.toBialgHom 𝒢.genericFiberIso.inv
   have hφ : Function.Surjective φ :=
     fun a ↦ ⟨_, FiniteTypeCommHopfAlgCat.toBialgHom_inv_hom_apply 𝒢.genericFiberIso a⟩
-  have hU (l : K ⊗[O] 𝒢.coord →ₐc[K] LaurentPolynomial K) :
-      (unipotent K (l.comp φ)).comap (BialgHom.mapDomain φ) = unipotent K l :=
-    Subgroup.ext fun g ↦ (BialgHom.mem_unipotent_iff_of_surjective φ hφ l g).symm
-  have hψ : Function.Surjective (BialgHom.mapDomain (A := K) φ) := by
-    let e := BialgEquiv.mapDomainMulEquiv (A := K)
-      (CommHopfAlgCat.ofIso ((ObjectProperty.ι _).mapIso 𝒢.genericFiberIso))
-    exact (funext (BialgEquiv.mapDomainMulEquiv_symm_apply _) :
-      ⇑e.symm = BialgHom.mapDomain φ) ▸ e.symm.surjective
   rw [integralPoints_eq_map]
-  refine Subgroup.map_mul_positiveSubmonoid_mul_map_eq_univ (φ := (levi K _).subtype) hψ
+  refine Subgroup.map_mul_positiveSubmonoid_mul_map_eq_univ (φ := (levi K _).subtype)
+    (fun g ↦ ⟨_, 𝒢.mapDomain_genericFiberIso_inv_hom g⟩)
     (fun z ↦ ⟨⟨_, (mem_levi_iff_of_surjective φ hφ _ _).mp z.property⟩, rfl⟩) ?_
-  rw [BialgHom.oppositeCocharacter_comp, hU, hU]
+  rw [BialgHom.oppositeCocharacter_comp, ← BialgHom.unipotent_eq_comap_of_surjective φ hφ,
+    ← BialgHom.unipotent_eq_comap_of_surjective φ hφ]
   exact Cocharacter.integralPoints_mul_positiveSubmonoid_mul_integralPoints_eq_univ K hl hl'
 
 /-- **Cartan decomposition** `G(K) = 𝒢(O) Z(λ)(K) 𝒢(O)` for a smooth model `𝒢` of `G` with connected

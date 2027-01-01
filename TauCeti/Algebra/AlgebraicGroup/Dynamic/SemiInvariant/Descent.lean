@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.SemiInvariant.Basic
 public import Mathlib.RingTheory.Valuation.ValuationRing
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.SemiInvariant.Integrality
-import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Representability
 import TauCeti.Algebra.AlgebraicGroup.IntegralModel.Points
 import TauCeti.RingTheory.Valuation.Dominates
 
@@ -122,20 +121,14 @@ theorem exists_mapValue_ofId_eq_of_mem_unipotent (hf : IsSeparatingParabolicSemi
         hf.apply_mul_of_mem_parabolic _ (levi_le_parabolic (inv_mem hz)),
         hf.apply_eq_one_of_mem_unipotent (inv_mem hu), one_mul, ← hfz]
       exact mul_mem ⟨(x * w⁻¹).ofConv f, by simp⟩ hqf
-  -- So `z u` is an integral point of `P(λ)`, and its component in `U(λ)` is integral.
-  have hx : ι (v⁻¹ * w⁻¹) = z * u := by rw [map_mul, map_inv ι v, ← hw]; group
-  have hxP : v⁻¹ * w⁻¹ ∈ parabolic R l :=
+  -- So `u⁻¹ z⁻¹` is an integral point of `P(λ)`, and its component in `U(λ)` is integral.
+  have hx : ι (w * v) = u⁻¹ * z⁻¹ := by rw [map_mul, ← hwq]; group
+  have hxP : w * v ∈ parabolic R l :=
     (TauCeti.Cocharacter.mapValue_mem_parabolic_iff (φ := Algebra.ofId R K)
-      (IsFractionRing.injective R K)).mp (hx ▸ hzu)
-  obtain ⟨z₀, hz₀, u₀, hu₀, h₀⟩ : ∃ z₀ ∈ levi R l, ∃ u₀ ∈ unipotent R l, z₀ * u₀ = v⁻¹ * w⁻¹ :=
-    ⟨_, limit_mem_levi ⟨_, hxP⟩, _, limit_inv_mul_mem_unipotent hxP, mul_inv_cancel_left _ _⟩
-  have hu₀' : ι u₀ ∈ unipotent K l := unipotent_le_comap _ hu₀
-  have hz₀' : ι z₀ ∈ levi K l := levi_le_comap _ hz₀
-  rw [← h₀, map_mul] at hx
-  have huz : ι u₀ * u⁻¹ = (ι z₀)⁻¹ * z := by
-    rw [← inv_mul_cancel_left (ι z₀) (ι u₀), hx]
-    group
-  exact ⟨u₀, mul_inv_eq_one.mp <| eq_one_of_mem_unipotent_of_mem_levi
-    (mul_mem hu₀' (inv_mem hu)) (huz ▸ mul_mem (inv_mem hz₀') hz)⟩
+      (IsFractionRing.injective R K)).mp (hx ▸ by simpa using inv_mem hzu)
+  obtain ⟨u₀, hu₀, z₀, hz₀, h₀⟩ := exists_mem_unipotent_mem_levi hxP
+  rw [h₀, map_mul] at hx
+  exact ⟨u₀⁻¹, by rw [map_inv, (eq_of_unipotent_mul_levi_eq (unipotent_le_comap _ hu₀) (inv_mem hu)
+    (levi_le_comap _ hz₀) (inv_mem hz) hx).1, inv_inv]⟩
 
 end TauCeti.Cocharacter.IsSeparatingParabolicSemiInvariant
