@@ -15,7 +15,6 @@ import TauCeti.MeasureTheory.Measure.Weighted
 import TauCeti.Probability.Distributions.Zipf.Moments
 import TauCeti.Probability.GaltonWatson.BranchingNumber
 import TauCeti.Probability.GaltonWatson.Transience
-import TauCeti.Probability.HasLaw
 
 /-!
 # Examples: the Kesten–Stigum theorem and its hypotheses
