@@ -50,6 +50,8 @@ series, commuting with `FormalGroup.homDefect` (`FormalGroup.map_homDefect`):
 isomorphisms between `F` and `G` to ones between `F.map φ` and `G.map φ`, compatibly with
 identities, composition, inverses and strictness. Base change along the identity ring
 homomorphism does nothing, and successive base changes agree with base change along the composite.
+A homomorphism whose series becomes `X` after base change forces the two laws to have the same
+base change (`TauCeti.FormalGroupHom.map_eq_map_of_map_sub_X_eq_zero`).
 `TauCeti.FormalGroupIso.ofEq` identifies equal endpoint laws by the identity coordinate.
 
 The bundles `TauCeti.FormalGroupHom`, `TauCeti.FormalGroupIso`, and
@@ -940,6 +942,16 @@ noncomputable def map (f : FormalGroupHom F G) (φ : R →+* S) :
 @[simp]
 theorem map_toPowerSeries (f : FormalGroupHom F G) (φ : R →+* S) :
     (f.map φ).toPowerSeries = f.toPowerSeries.map φ := (rfl)
+
+/-- A homomorphism whose series becomes `X` after base change along `φ` forces the two laws to
+have the same base change along `φ`. For `φ = R → R ⧸ I`: a homomorphism congruent to `X`
+modulo `I` forces the laws to agree modulo `I`. -/
+theorem map_eq_map_of_map_sub_X_eq_zero (f : FormalGroupHom F G) {φ : R →+* S}
+    (hf : PowerSeries.map φ (f.toPowerSeries - PowerSeries.X) = 0) : F.map φ = G.map φ := by
+  rw [map_sub, PowerSeries.map_X, sub_eq_zero] at hf
+  have h := (f.map φ).homDefect_toPowerSeries
+  rw [map_toPowerSeries, hf, FormalGroup.homDefect_X, sub_eq_zero] at h
+  exact FormalGroup.ext h
 
 /-- Base change sends the identity homomorphism to the identity homomorphism. -/
 @[simp]

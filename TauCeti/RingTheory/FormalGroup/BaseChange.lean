@@ -22,6 +22,8 @@ compatibility with the additive and multiplicative formal group laws.
 * `FormalGroup.isComm_map` and `FormalGroup.isComm_of_map`: preservation and reflection of
   commutativity.
 * `FormalGroup.ofMap`: descend a law whose coefficients lift along an injective map.
+* `FormalGroup.map_toPowerSeries_sub_eq_zero` and `FormalGroup.map_subst_eq_map_subst_of_map_eq`:
+  laws with the same base change along `f` differ by a series killed by `f`, at every point.
 * `FormalGroup.map_𝔾ₐ` and `FormalGroup.map_𝔾ₘ`: the standard laws are stable under base change.
 * `FormalGroup.subst_map_toPowerSeries_map`: a power series additive along `F` stays additive along
   `F` after base change.
@@ -123,6 +125,22 @@ theorem ofMap_toPowerSeries (f : R →+* S) (hf : Function.Injective f)
 theorem map_ofMap (f : R →+* S) (hf : Function.Injective f)
     (g : MvPowerSeries (Fin 2) R) (F : FormalGroup S) (hg : g.map f = F.toPowerSeries) :
     (ofMap f hf g F hg).map f = F := FormalGroup.ext hg
+
+/-- Laws with the same base change along `f` differ by a series whose coefficients `f` kills. For
+`f = R → R ⧸ I`: laws with the same reduction modulo `I` differ by a series with coefficients
+in `I`. -/
+theorem map_toPowerSeries_sub_eq_zero {F G : FormalGroup R} {f : R →+* S}
+    (h : F.map f = G.map f) : (G.toPowerSeries - F.toPowerSeries).map f = 0 := by
+  have := congrArg FormalGroup.toPowerSeries h
+  rw [map_toPowerSeries, map_toPowerSeries] at this
+  rw [map_sub, this, sub_self]
+
+/-- Laws with the same base change along `f` have the same base change at every point `a`. -/
+theorem map_subst_eq_map_subst_of_map_eq {F G : FormalGroup R} {f : R →+* S}
+    (h : F.map f = G.map f) {σ : Type*} {a : Fin 2 → MvPowerSeries σ R} (ha : HasSubst a) :
+    (F.toPowerSeries.subst a).map f = (G.toPowerSeries.subst a).map f := by
+  rw [MvPowerSeries.map_subst ha, MvPowerSeries.map_subst ha, ← map_toPowerSeries,
+    ← map_toPowerSeries, h]
 
 /-- The additive formal group law is unchanged by base change. -/
 @[simp]

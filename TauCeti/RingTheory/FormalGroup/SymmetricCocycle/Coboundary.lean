@@ -8,7 +8,9 @@ module
 public import TauCeti.RingTheory.FormalGroup.Hom.Basic
 public import TauCeti.RingTheory.FormalGroup.SymmetricCocycle.Basic
 import TauCeti.RingTheory.FormalGroup.AddInv
+import TauCeti.RingTheory.FormalGroup.BaseChange
 import TauCeti.RingTheory.FormalGroup.Obstruction
+import TauCeti.RingTheory.MvPowerSeries.SquareZero
 
 /-!
 # Symmetric 2-cocycles of a formal group law
@@ -30,6 +32,9 @@ homomorphism defect `FormalGroup.homDefect F 𝔾ₐ g` towards the additive law
 without constant term is a multiple of the Lazard cocycle `C_n`
 (`FormalGroup.IsSymmetricCocycle.exists_homogeneousComponent_eq_smul_lazardCocycle`).
 
+A symmetric 2-cocycle with coefficients in an ideal `I` only depends on the formal group law modulo
+an ideal `J` with `I * J = ⊥` (`FormalGroup.isSymmetricCocycle_iff_of_map_eq`).
+
 Lubin and Tate describe the first-order deformations of `F` by symmetric 2-cocycles modulo
 coboundaries. For a law of finite height in characteristic `p`, the degrees in which a symmetric
 2-cocycle can fail to be a coboundary are determined in
@@ -48,6 +53,8 @@ coboundaries. For a law of finite height in characteristic `p`, the degrees in w
   symmetric 2-cocycles.
 * `FormalGroup.IsSymmetricCocycle.exists_homogeneousComponent_eq_smul_lazardCocycle`: the degree-`n`
   part of a symmetric 2-cocycle vanishing below degree `n ≠ 0` is a multiple of `C_n`.
+* `FormalGroup.isSymmetricCocycle_iff_of_map_eq`: a symmetric 2-cocycle with coefficients in `I`
+  only depends on the law modulo `J` when `I * J = ⊥`.
 
 ## References
 
@@ -155,5 +162,37 @@ theorem isSymmetricCocycle_homDefect_𝔾ₐ [F.IsComm] (g : PowerSeries R) :
       subst_homDefect_𝔾ₐ F g (hX 0) (F.hasSubst_subst_pair (hX 1) (hX 2)),
       subst_homDefect_𝔾ₐ F g (hX 1) (hX 2), F.assoc' (hX 0) (hX 1) (hX 2)]
     ring
+
+
+/-- **A cocycle with coefficients in `I` only sees the law modulo `J`** when `I * J = ⊥`: if `F`
+and `G` agree modulo `J`, a series with coefficients in `I` is a symmetric 2-cocycle of `F` exactly
+when it is one of `G`. -/
+theorem isSymmetricCocycle_iff_of_map_eq {I J : Ideal R} (hIJ : I * J = ⊥) {F G : FormalGroup R}
+    (hFG : F.map (Ideal.Quotient.mk J) = G.map (Ideal.Quotient.mk J)) {Ψ : MvPowerSeries (Fin 2) R}
+    (hΨ : Ψ.map (Ideal.Quotient.mk I) = 0) :
+    F.IsSymmetricCocycle Ψ ↔ G.IsSymmetricCocycle Ψ := by
+  have hX (i : Fin 3) := PowerSeries.HasSubst.X (S := R) i
+  suffices key : ∀ F G : FormalGroup R,
+      F.map (Ideal.Quotient.mk J) = G.map (Ideal.Quotient.mk J) →
+        F.IsSymmetricCocycle Ψ → G.IsSymmetricCocycle Ψ from
+    ⟨key F G hFG, key G F hFG.symm⟩
+  intro F G hFG hF
+  -- the values of `Ψ` at `(F(X, Y), Z)` and `(X, F(Y, Z))` only depend on `F` modulo `J`
+  have h₁ : Ψ.subst ![G.toPowerSeries.subst ![(X 0 : MvPowerSeries (Fin 3) R), X 1], X 2] =
+      Ψ.subst ![F.toPowerSeries.subst ![(X 0 : MvPowerSeries (Fin 3) R), X 1], X 2] :=
+    subst_eq_subst_of_map_eq_zero hIJ (hasSubst_finTwo (G.hasSubst_subst_pair (hX 0) (hX 1))
+      (hX 2)) (hasSubst_finTwo (F.hasSubst_subst_pair (hX 0) (hX 1)) (hX 2)) hΨ fun s ↦ by
+        fin_cases s
+        · exact (map_subst_eq_map_subst_of_map_eq hFG (hasSubst_finTwo (hX 0) (hX 1))).symm
+        · rfl
+  have h₂ : Ψ.subst ![(X 0 : MvPowerSeries (Fin 3) R), G.toPowerSeries.subst ![X 1, X 2]] =
+      Ψ.subst ![(X 0 : MvPowerSeries (Fin 3) R), F.toPowerSeries.subst ![X 1, X 2]] :=
+    subst_eq_subst_of_map_eq_zero hIJ (hasSubst_finTwo (hX 0)
+      (G.hasSubst_subst_pair (hX 1) (hX 2))) (hasSubst_finTwo (hX 0)
+      (F.hasSubst_subst_pair (hX 1) (hX 2))) hΨ fun s ↦ by
+        fin_cases s
+        · rfl
+        · exact (map_subst_eq_map_subst_of_map_eq hFG (hasSubst_finTwo (hX 1) (hX 2))).symm
+  exact ⟨hF.subst_swap, by rw [h₁, h₂]; exact hF.subst_add_subst_eq⟩
 
 end FormalGroup

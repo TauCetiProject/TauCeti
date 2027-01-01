@@ -21,12 +21,18 @@ how substitution interacts with such series, for use in first-order deformation 
   `f(a + α) = f(a) + ∑ₛ αₛ · (∂ₛ f)(a)` for every power series `f` in finitely many variables
   (`MvPowerSeries.subst_add_eq_add_sum_mul_subst_pderiv`). For polynomials this is the Leibniz
   rule, and both sides are continuous in `f`.
-* If `I ^ 2 = ⊥`, the product of two series with coefficients in `I` vanishes
-  (`MvPowerSeries.mul_eq_zero_of_map_eq_zero`). Combined with the Taylor formula, a series with
-  coefficients in `I` takes the same value at two substitutions congruent modulo `I`. More
-  generally, if `I * J = ⊥`, a series with coefficients in `I` takes the same value at two
-  substitutions congruent modulo `J` (`MvPowerSeries.subst_eq_subst_of_map_eq_zero`), without
-  any square-zero hypothesis on `J`.
+* **First-order expansion in two variables.** The case of two variables, with explicit
+  increments: `f(u + δ₀, v + δ₁) = f(u, v) + δ₀ · (∂₀ f)(u, v) + δ₁ · (∂₁ f)(u, v)`
+  (`MvPowerSeries.subst_add_add_eq_add_mul_subst_pderiv`).
+* If `I * J = ⊥`, the product of a series with coefficients in `I` and one with coefficients in
+  `J` vanishes (`MvPowerSeries.mul_eq_zero_of_map_eq_zero`). Combined with the Taylor formula,
+  a series with coefficients in a square-zero ideal `I` takes the same value at two
+  substitutions congruent modulo `I`. More generally, if `I * J = ⊥`, a series with coefficients
+  in `I` takes the same value at two substitutions congruent modulo `J`
+  (`MvPowerSeries.subst_eq_subst_of_map_eq_zero`), without any square-zero hypothesis on `J`.
+* Substitution and partial derivatives keep series whose coefficients a ring homomorphism `φ`
+  kills, such as series with coefficients in `I` for `φ = R → R ⧸ I`
+  (`MvPowerSeries.map_subst_eq_zero`, `MvPowerSeries.map_pderiv_eq_zero`).
 
 In Lubin–Tate deformation theory these are applied with `J` the maximal ideal of a local ring and
 `I` a square-zero ideal killed by `J`: a correction with coefficients in `I` only sees the
@@ -91,34 +97,54 @@ theorem subst_add_eq_add_sum_mul_subst_pderiv [Fintype σ] {a α : σ → MvPowe
     simp only [mul_add, Finset.sum_add_distrib, h₁, h₂]
     linear_combination hz
 
+/-- **First-order expansion in two variables.** If the increments `δ₀`, `δ₁` pairwise multiply to
+zero, then `f(u + δ₀, v + δ₁) = f(u, v) + δ₀ · (∂₀ f)(u, v) + δ₁ · (∂₁ f)(u, v)`. -/
+theorem subst_add_add_eq_add_mul_subst_pderiv {u v δ₀ δ₁ : MvPowerSeries τ R}
+    (hu : PowerSeries.HasSubst u) (hv : PowerSeries.HasSubst v) (h₀₀ : δ₀ * δ₀ = 0)
+    (h₀₁ : δ₀ * δ₁ = 0) (h₁₁ : δ₁ * δ₁ = 0) (f : MvPowerSeries (Fin 2) R) :
+    f.subst ![u + δ₀, v + δ₁] =
+      f.subst ![u, v] + δ₀ * (pderiv 0 f).subst ![u, v] + δ₁ * (pderiv 1 f).subst ![u, v] := by
+  have e : ![u, v] + ![δ₀, δ₁] = ![u + δ₀, v + δ₁] := by
+    funext s; fin_cases s <;> simp
+  have := subst_add_eq_add_sum_mul_subst_pderiv (α := ![δ₀, δ₁]) (hasSubst_finTwo hu hv)
+    (fun s t ↦ by fin_cases s <;> fin_cases t <;> simp [h₀₀, h₀₁, h₁₁, mul_comm δ₁ δ₀]) f
+  rw [e] at this
+  rw [this, Fin.sum_univ_two, add_assoc, Matrix.cons_val_zero, Matrix.cons_val_one,
+    Matrix.cons_val_fin_one]
+
 variable {I J : Ideal R}
 
-/-- If `I ^ 2 = ⊥`, the product of two power series with coefficients in `I` vanishes. -/
-theorem mul_eq_zero_of_map_eq_zero (hI : I ^ 2 = ⊥) {f g : MvPowerSeries σ R}
-    (hf : f.map (Ideal.Quotient.mk I) = 0) (hg : g.map (Ideal.Quotient.mk I) = 0) : f * g = 0 := by
+/-- If `I * J = ⊥`, the product of a power series with coefficients in `I` and one with
+coefficients in `J` vanishes. -/
+theorem mul_eq_zero_of_map_eq_zero (hIJ : I * J = ⊥) {f g : MvPowerSeries σ R}
+    (hf : f.map (Ideal.Quotient.mk I) = 0) (hg : g.map (Ideal.Quotient.mk J) = 0) : f * g = 0 := by
   classical
-  have hmem {h : MvPowerSeries σ R} (hh : h.map (Ideal.Quotient.mk I) = 0) (n : σ →₀ ℕ) :
-      coeff n h ∈ I := by
+  have hmem {K : Ideal R} {h : MvPowerSeries σ R} (hh : h.map (Ideal.Quotient.mk K) = 0)
+      (n : σ →₀ ℕ) : coeff n h ∈ K := by
     rw [← Ideal.Quotient.eq_zero_iff_mem, ← coeff_map, hh, map_zero]
   ext n
   rw [coeff_mul, map_zero]
   refine Finset.sum_eq_zero fun x _ ↦ ?_
-  have : coeff x.1 f * coeff x.2 g ∈ I ^ 2 := by
-    rw [sq]
-    exact Ideal.mul_mem_mul (hmem hf _) (hmem hg _)
-  rwa [hI, Ideal.mem_bot] at this
+  have := Ideal.mul_mem_mul (hmem hf x.1) (hmem hg x.2)
+  rwa [hIJ, Ideal.mem_bot] at this
 
-/-- Substitution keeps a power series with coefficients in `I` with coefficients in `I`. -/
+section Map
+
+variable {S : Type*} [CommRing S] {φ : R →+* S}
+
+/-- If applying `φ` to the coefficients of `f` gives `0`, the same holds for every substitution
+into `f`. For `φ = R → R ⧸ I`: substitution keeps series with coefficients in `I`. -/
 theorem map_subst_eq_zero {a : σ → MvPowerSeries τ R} (ha : HasSubst a) {f : MvPowerSeries σ R}
-    (hf : f.map (Ideal.Quotient.mk I) = 0) :
-    (subst a f).map (Ideal.Quotient.mk I) = 0 := by
+    (hf : f.map φ = 0) : (subst a f).map φ = 0 := by
   rw [map_subst ha, hf, ← MvPolynomial.coe_zero, subst_coe, map_zero]
 
-/-- A partial derivative keeps a power series with coefficients in `I` with coefficients
-in `I`. -/
-theorem map_pderiv_eq_zero {f : MvPowerSeries σ R} (hf : f.map (Ideal.Quotient.mk I) = 0)
-    (s : σ) : (pderiv s f).map (Ideal.Quotient.mk I) = 0 := by
+/-- If applying `φ` to the coefficients of `f` gives `0`, the same holds for every partial
+derivative of `f`. -/
+theorem map_pderiv_eq_zero {f : MvPowerSeries σ R} (hf : f.map φ = 0) (s : σ) :
+    (pderiv s f).map φ = 0 := by
   rw [← pderiv_map, hf, map_zero]
+
+end Map
 
 /-- **A series with coefficients in `I` only sees substitutions modulo `J` when `I * J = ⊥`.** If
 `f` has coefficients in `I` and `a`, `b` are congruent modulo `J`, then `f(a) = f(b)`. This is

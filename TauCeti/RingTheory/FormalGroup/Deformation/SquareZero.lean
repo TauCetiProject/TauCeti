@@ -10,6 +10,8 @@ public import TauCeti.RingTheory.FormalGroup.Logarithm.Basic
 public import TauCeti.RingTheory.FormalGroup.SymmetricCocycle.Coboundary
 public import TauCeti.RingTheory.MvPowerSeries.SquareZero
 
+import TauCeti.RingTheory.FormalGroup.BaseChange
+
 /-!
 # Square-zero deformations of formal group laws
 
@@ -37,16 +39,17 @@ coboundary `(P g)(G(X, Y)) - (P g)(X) - (P g)(Y)` of `P g`
 (`FormalGroup.deformationCocycle_eq_homDefect_𝔾ₐ`). Conversely, if `Ψ` is the coboundary of a
 series with coefficients in `I`, then `G` and `H` are isomorphic by an isomorphism congruent to
 the identity modulo `I`
-(`FormalGroup.exists_formalGroupIso_iff_exists_deformationCocycle_eq_homDefect_𝔾ₐ`). So, among
-the laws with a given reduction, those isomorphic to `G` by such isomorphisms are those whose
-deformation cocycle is a coboundary. Cocycles of laws congruent modulo `I` add up
+(`FormalGroup.exists_formalGroupIso_iff_exists_deformationCocycle_eq_homDefect_𝔾ₐ`). So, for
+commutative `G`, among the laws with the same reduction as `G` modulo `I`, those isomorphic to `G`
+by such isomorphisms are those whose deformation cocycle is the coboundary of a series with
+coefficients in `I`. Cocycles of laws congruent modulo `I` add up
 (`FormalGroup.deformationCocycle_add_deformationCocycle`).
 
-A symmetric 2-cocycle with coefficients in `I` only depends on the formal group law modulo an ideal
-`J` with `I * J = ⊥` (`FormalGroup.isSymmetricCocycle_iff_of_map_eq`). In the Lubin–Tate lifting
-argument, `J` is the maximal ideal of a local ring and `I` a square-zero ideal killed by it, so the
-cocycle is a symmetric 2-cocycle of the reduction of `G` to the residue field, where the
-obstruction theory of `TauCeti.RingTheory.FormalGroup.SymmetricCocycle.Height` applies.
+The deformation cocycle has coefficients in `I` (`FormalGroup.map_deformationCocycle_eq_zero`).
+So, whenever it is a symmetric 2-cocycle of `G`, it is also one of every law over `A` with the
+same reduction as `G` modulo an ideal `J` with `I * J = ⊥`
+(`FormalGroup.isSymmetricCocycle_iff_of_map_eq`). Passing from there to a cocycle of the reduction
+of `G` to the residue field, as the Lubin–Tate lifting argument does, is not done here.
 
 ## Main definitions
 
@@ -64,8 +67,6 @@ obstruction theory of `TauCeti.RingTheory.FormalGroup.SymmetricCocycle.Height` a
 * `FormalGroup.exists_formalGroupIso_iff_exists_deformationCocycle_eq_homDefect_𝔾ₐ`: `G` and `H`
   are isomorphic by an isomorphism congruent to `X` modulo `I` exactly when their deformation
   cocycle is the coboundary of a series with coefficients in `I`.
-* `FormalGroup.isSymmetricCocycle_iff_of_map_eq`: a symmetric 2-cocycle with coefficients in `I`
-  only depends on the law modulo `J` when `I * J = ⊥`.
 
 ## References
 
@@ -79,7 +80,7 @@ open MvPowerSeries
 
 namespace FormalGroup
 
-variable {A : Type*} [CommRing A] {I J : Ideal A}
+variable {A : Type*} [CommRing A] {I : Ideal A}
 
 section Deformation
 
@@ -101,18 +102,11 @@ theorem deformationCocycle_def :
 theorem deformationCocycle_self : G.deformationCocycle G = 0 := by
   rw [deformationCocycle_def, sub_self, mul_zero]
 
-/-- `P(G(X, Y))` is a unit: its constant coefficient is `1`. -/
-private theorem isUnit_subst_invariantDifferential :
-    IsUnit (PowerSeries.subst G.toPowerSeries G.invariantDifferential) := by
-  rw [MvPowerSeries.isUnit_iff_constantCoeff,
-    PowerSeries.constantCoeff_subst_of_constantCoeff_zero G.zero_constantCoeff]
-  simp
-
 /-- **The deformation cocycle determines the law**: `P(G(X, Y))` is a unit. -/
 theorem deformationCocycle_injective : Function.Injective G.deformationCocycle := by
   intro H K h
   rw [deformationCocycle_def, deformationCocycle_def,
-    (isUnit_subst_invariantDifferential G).mul_right_inj, sub_left_inj] at h
+    G.isUnit_subst_invariantDifferential.mul_right_inj, sub_left_inj] at h
   exact FormalGroup.ext h
 
 /-- Two laws have the same deformation cocycle relative to `G` exactly when they are equal. -/
@@ -123,77 +117,17 @@ theorem deformationCocycle_inj {H K : FormalGroup A} :
 
 variable {G H}
 
-/-- Laws with the same reduction modulo `I` differ by a series with coefficients in `I`. -/
-private theorem map_sub_eq_zero
-    (hGH : G.map (Ideal.Quotient.mk I) = H.map (Ideal.Quotient.mk I)) :
-    (H.toPowerSeries - G.toPowerSeries).map (Ideal.Quotient.mk I) = 0 := by
-  have := congrArg FormalGroup.toPowerSeries hGH
-  rw [map_toPowerSeries, map_toPowerSeries] at this
-  rw [map_sub, this, sub_self]
-
 /-- The deformation cocycle of laws with the same reduction modulo `I` has coefficients in `I`. -/
 theorem map_deformationCocycle_eq_zero
     (hGH : G.map (Ideal.Quotient.mk I) = H.map (Ideal.Quotient.mk I)) :
     (G.deformationCocycle H).map (Ideal.Quotient.mk I) = 0 := by
-  rw [deformationCocycle_def, map_mul, map_sub_eq_zero hGH, mul_zero]
-
-/-- Laws with the same reduction modulo `I` agree modulo `I` at every point. -/
-private theorem map_subst_eq_map_subst {σ : Type*}
-    (hGH : G.map (Ideal.Quotient.mk I) = H.map (Ideal.Quotient.mk I))
-    (a : Fin 2 → MvPowerSeries σ A) (ha : HasSubst a) :
-    (G.toPowerSeries.subst a).map (Ideal.Quotient.mk I) =
-      (H.toPowerSeries.subst a).map (Ideal.Quotient.mk I) := by
-  rw [eq_comm, ← sub_eq_zero, ← map_sub, ← subst_sub ha]
-  exact map_subst_eq_zero ha (map_sub_eq_zero hGH)
+  rw [deformationCocycle_def, map_mul, map_toPowerSeries_sub_eq_zero hGH, mul_zero]
 
 end Deformation
 
 section Expansion
 
 variable {σ : Type*} (G : FormalGroup A) {u v : MvPowerSeries σ A}
-
-/-- **First-order expansion of `G`** at `(u, v)` along increments `δ₀`, `δ₁` whose pairwise
-products vanish: `G(u + δ₀, v + δ₁) = G(u, v) + δ₀ ∂ₓG(u, v) + δ₁ ∂ᵧG(u, v)`. -/
-private theorem subst_add_add (hu : PowerSeries.HasSubst u) (hv : PowerSeries.HasSubst v)
-    {δ₀ δ₁ : MvPowerSeries σ A} (h₀₀ : δ₀ * δ₀ = 0) (h₀₁ : δ₀ * δ₁ = 0) (h₁₁ : δ₁ * δ₁ = 0) :
-    G.toPowerSeries.subst ![u + δ₀, v + δ₁] = G.toPowerSeries.subst ![u, v] +
-      δ₀ * (pderiv 0 G.toPowerSeries).subst ![u, v] +
-        δ₁ * (pderiv 1 G.toPowerSeries).subst ![u, v] := by
-  have e : ![u, v] + ![δ₀, δ₁] = ![u + δ₀, v + δ₁] := by
-    funext s; fin_cases s <;> simp
-  have := subst_add_eq_add_sum_mul_subst_pderiv (α := ![δ₀, δ₁]) (hasSubst_finTwo hu hv)
-    (fun s t ↦ by fin_cases s <;> fin_cases t <;> simp [h₀₀, h₀₁, h₁₁, mul_comm δ₁ δ₀])
-    G.toPowerSeries
-  rw [e] at this
-  rw [this, Fin.sum_univ_two, add_assoc, Matrix.cons_val_zero, Matrix.cons_val_one,
-    Matrix.cons_val_fin_one]
-
-/-- **Invariance of the invariant differential at a point**: `P(G(u, v)) · ∂ₓG(u, v) = P(u)`. -/
-private theorem subst_invariantDifferential_mul_subst_pderiv_zero (hu : PowerSeries.HasSubst u)
-    (hv : PowerSeries.HasSubst v) :
-    PowerSeries.subst (G.toPowerSeries.subst ![u, v]) G.invariantDifferential *
-      (pderiv 0 G.toPowerSeries).subst ![u, v] =
-        PowerSeries.subst u G.invariantDifferential := by
-  have huv := hasSubst_finTwo hu hv
-  have := congrArg (subst ![u, v]) G.subst_invariantDifferential_mul_pderiv
-  rwa [subst_mul huv, subst_powerSeriesSubst huv
-    (PowerSeries.HasSubst.of_constantCoeff_zero G.zero_constantCoeff),
-    subst_powerSeriesSubst huv (PowerSeries.HasSubst.X 0), subst_X huv,
-    Matrix.cons_val_zero] at this
-
-/-- **Invariance of the invariant differential at a point** in the second variable, for
-commutative `G`: `P(G(u, v)) · ∂ᵧG(u, v) = P(v)`. -/
-private theorem subst_invariantDifferential_mul_subst_pderiv_one [G.IsComm]
-    (hu : PowerSeries.HasSubst u) (hv : PowerSeries.HasSubst v) :
-    PowerSeries.subst (G.toPowerSeries.subst ![u, v]) G.invariantDifferential *
-      (pderiv 1 G.toPowerSeries).subst ![u, v] =
-        PowerSeries.subst v G.invariantDifferential := by
-  have huv := hasSubst_finTwo hu hv
-  have := congrArg (subst ![u, v]) G.subst_invariantDifferential_mul_pderiv_one
-  rwa [subst_mul huv, subst_powerSeriesSubst huv
-    (PowerSeries.HasSubst.of_constantCoeff_zero G.zero_constantCoeff),
-    subst_powerSeriesSubst huv (PowerSeries.HasSubst.X 1), subst_X huv,
-    Matrix.cons_val_one, Matrix.cons_val_fin_one] at this
 
 /-- The deformation cocycle at `(u, v)` is `P(G(u, v)) · (H(u, v) - G(u, v))`. -/
 private theorem subst_deformationCocycle (H : FormalGroup A) (hu : PowerSeries.HasSubst u)
@@ -224,20 +158,22 @@ private theorem subst_eq_of_map_sub_eq_zero {u' v' : MvPowerSeries σ A}
       (u' - u) * (pderiv 0 G.toPowerSeries).subst ![u, v] +
         (v' - v) * (pderiv 1 G.toPowerSeries).subst ![u, v] +
           (H.toPowerSeries - G.toPowerSeries).subst ![u, v] := by
+  have hII : I * I = ⊥ := by rw [← sq, hI]
   -- a series with coefficients in `I` has nilpotent constant coefficient, so it can be substituted
   have hsub {δ : MvPowerSeries σ A} (hδ : δ.map (Ideal.Quotient.mk I) = 0) :
       PowerSeries.HasSubst δ :=
-    ⟨2, by rw [sq, ← map_mul, mul_eq_zero_of_map_eq_zero hI hδ hδ, map_zero]⟩
+    ⟨2, by rw [sq, ← map_mul, mul_eq_zero_of_map_eq_zero hII hδ hδ, map_zero]⟩
   have hu'' : u' = u + (u' - u) := by ring
   have hv'' : v' = v + (v' - v) := by ring
-  have hG := G.subst_add_add hu hv (mul_eq_zero_of_map_eq_zero hI hu' hu')
-    (mul_eq_zero_of_map_eq_zero hI hu' hv') (mul_eq_zero_of_map_eq_zero hI hv' hv')
+  have hG := subst_add_add_eq_add_mul_subst_pderiv hu hv (mul_eq_zero_of_map_eq_zero hII hu' hu')
+    (mul_eq_zero_of_map_eq_zero hII hu' hv') (mul_eq_zero_of_map_eq_zero hII hv' hv')
+    G.toPowerSeries
   rw [← hu'', ← hv''] at hG
   have hu₁ : PowerSeries.HasSubst u' := hu'' ▸ hu.add (hsub hu')
   have hv₁ : PowerSeries.HasSubst v' := hv'' ▸ hv.add (hsub hv')
   -- `(H - G)(u', v') = (H - G)(u, v)`, since `H - G` has coefficients in `I` and `I * I = ⊥`
-  have hΔ := subst_eq_subst_of_map_eq_zero (J := I) (by rw [← sq, hI]) (hasSubst_finTwo hu₁ hv₁)
-    (hasSubst_finTwo hu hv) (map_sub_eq_zero hGH) fun s ↦ by
+  have hΔ := subst_eq_subst_of_map_eq_zero (J := I) hII (hasSubst_finTwo hu₁ hv₁)
+    (hasSubst_finTwo hu hv) (map_toPowerSeries_sub_eq_zero hGH) fun s ↦ by
       fin_cases s
       · simpa [sub_eq_zero] using hu'
       · simpa [sub_eq_zero] using hv'
@@ -259,7 +195,7 @@ private theorem subst_deformationCocycle_add [G.IsComm] (hu : PowerSeries.HasSub
       (H.toPowerSeries.subst ![a, b] - G.toPowerSeries.subst ![a, b]).map
         (Ideal.Quotient.mk I) = 0 := by
     rw [← subst_sub (hasSubst_finTwo ha hb)]
-    exact map_subst_eq_zero (hasSubst_finTwo ha hb) (map_sub_eq_zero hGH)
+    exact map_subst_eq_zero (hasSubst_finTwo ha hb) (map_toPowerSeries_sub_eq_zero hGH)
   have h0 : (w - w).map (Ideal.Quotient.mk I) = 0 := by rw [sub_self, map_zero]
   have h0' : (u - u).map (Ideal.Quotient.mk I) = 0 := by rw [sub_self, map_zero]
   -- expand associativity of `H` to first order around `G`
@@ -305,15 +241,6 @@ section Hom
 
 variable {G H : FormalGroup A}
 
-/-- A homomorphism congruent to `X` modulo `I` forces the two laws to agree modulo `I`. -/
-private theorem map_eq_map_of_formalGroupHom (f : TauCeti.FormalGroupHom G H)
-    (hf : PowerSeries.map (Ideal.Quotient.mk I) (f.toPowerSeries - PowerSeries.X) = 0) :
-    G.map (Ideal.Quotient.mk I) = H.map (Ideal.Quotient.mk I) := by
-  rw [map_sub, PowerSeries.map_X, sub_eq_zero] at hf
-  have h := (f.map (Ideal.Quotient.mk I)).homDefect_toPowerSeries
-  rw [TauCeti.FormalGroupHom.map_toPowerSeries, hf, FormalGroup.homDefect_X, sub_eq_zero] at h
-  exact FormalGroup.ext (by simpa using h)
-
 /-- **Isomorphisms congruent to the identity change the cocycle by a coboundary** (Lubin–Tate).
 Let `G` be commutative and `I ^ 2 = ⊥`. If `f = X + g` is a homomorphism from `G` to `H` with `g`
 having coefficients in `I`, then the deformation cocycle of `H` relative to `G` is the coboundary
@@ -323,7 +250,8 @@ theorem deformationCocycle_eq_homDefect_𝔾ₐ [G.IsComm] (hI : I ^ 2 = ⊥)
     (hf : PowerSeries.map (Ideal.Quotient.mk I) (f.toPowerSeries - PowerSeries.X) = 0) :
     G.deformationCocycle H =
       G.homDefect 𝔾ₐ (G.invariantDifferential * (f.toPowerSeries - PowerSeries.X)) := by
-  have hGH := map_eq_map_of_formalGroupHom f hf
+  have hGH := f.map_eq_map_of_map_sub_X_eq_zero hf
+  have hII : I * I = ⊥ := by rw [← sq, hI]
   set g : PowerSeries A := f.toPowerSeries - PowerSeries.X with hg
   have hfg : f.toPowerSeries = PowerSeries.X + g := by rw [hg]; ring
   have hX (i : Fin 2) := PowerSeries.HasSubst.X (S := A) i
@@ -334,13 +262,14 @@ theorem deformationCocycle_eq_homDefect_𝔾ₐ [G.IsComm] (hI : I ^ 2 = ⊥)
     rw [PowerSeries.map_subst (hX i), hf, PowerSeries.subst_zero]
   have hprod (i j : Fin 2) : PowerSeries.subst (X i : MvPowerSeries (Fin 2) A) g *
       PowerSeries.subst (X j : MvPowerSeries (Fin 2) A) g = 0 :=
-    mul_eq_zero_of_map_eq_zero hI (hgi i) (hgi j)
+    mul_eq_zero_of_map_eq_zero hII (hgi i) (hgi j)
   -- `gᵢ ∂ᵢH = gᵢ ∂ᵢG`, since `∂ᵢ(H - G)` has coefficients in `I`
   have hd (i : Fin 2) : PowerSeries.subst (X i : MvPowerSeries (Fin 2) A) g *
       pderiv i H.toPowerSeries =
         PowerSeries.subst (X i : MvPowerSeries (Fin 2) A) g * pderiv i G.toPowerSeries := by
     rw [← sub_eq_zero, ← mul_sub, ← map_sub]
-    exact mul_eq_zero_of_map_eq_zero hI (hgi i) (map_pderiv_eq_zero (map_sub_eq_zero hGH) i)
+    exact mul_eq_zero_of_map_eq_zero hII (hgi i)
+      (map_pderiv_eq_zero (map_toPowerSeries_sub_eq_zero hGH) i)
   -- the homomorphism equation `G + g(G) = H(X + g(X), Y + g(Y))`, expanded to first order
   have hhom := f.hom
   have hpt : (fun i ↦ f.toPowerSeries.toMvPowerSeries i) =
@@ -350,7 +279,7 @@ theorem deformationCocycle_eq_homDefect_𝔾ₐ [G.IsComm] (hI : I ^ 2 = ⊥)
     fin_cases i <;>
       simp [PowerSeries.toMvPowerSeries_eq_subst, hfg, PowerSeries.subst_add (hX _),
         PowerSeries.subst_X (hX _)]
-  rw [hpt, H.subst_add_add (hX 0) (hX 1) (hprod 0 0) (hprod 0 1) (hprod 1 1),
+  rw [hpt, subst_add_add_eq_add_mul_subst_pderiv (hX 0) (hX 1) (hprod 0 0) (hprod 0 1) (hprod 1 1),
     hfg, PowerSeries.subst_add hG, PowerSeries.subst_X hG] at hhom
   simp only [finTwo_X_eq_X, subst_self, id, hd] at hhom
   have h₀ := G.subst_invariantDifferential_mul_pderiv
@@ -424,39 +353,8 @@ theorem deformationCocycle_add_deformationCocycle (hI : I ^ 2 = ⊥) {G H K : Fo
       H.zero_constantCoeff), PowerSeries.map_subst (PowerSeries.HasSubst.of_constantCoeff_zero
       G.zero_constantCoeff), map_invariantDifferential, map_invariantDifferential,
       ← map_toPowerSeries, ← map_toPowerSeries, hGH, sub_self]
-  have := mul_eq_zero_of_map_eq_zero hI hP (map_sub_eq_zero hHK)
+  have := mul_eq_zero_of_map_eq_zero (by rw [← sq, hI]) hP (map_toPowerSeries_sub_eq_zero hHK)
   rw [deformationCocycle_def, deformationCocycle_def, deformationCocycle_def]
   linear_combination this
-
-/-- **A cocycle with coefficients in `I` only sees the law modulo `J`** when `I * J = ⊥`: if `F`
-and `G` agree modulo `J`, a series with coefficients in `I` is a symmetric 2-cocycle of `F` exactly
-when it is one of `G`. -/
-theorem isSymmetricCocycle_iff_of_map_eq (hIJ : I * J = ⊥) {F G : FormalGroup A}
-    (hFG : F.map (Ideal.Quotient.mk J) = G.map (Ideal.Quotient.mk J)) {Ψ : MvPowerSeries (Fin 2) A}
-    (hΨ : Ψ.map (Ideal.Quotient.mk I) = 0) :
-    F.IsSymmetricCocycle Ψ ↔ G.IsSymmetricCocycle Ψ := by
-  have hX (i : Fin 3) := PowerSeries.HasSubst.X (S := A) i
-  suffices key : ∀ F G : FormalGroup A,
-      F.map (Ideal.Quotient.mk J) = G.map (Ideal.Quotient.mk J) →
-        F.IsSymmetricCocycle Ψ → G.IsSymmetricCocycle Ψ from
-    ⟨key F G hFG, key G F hFG.symm⟩
-  intro F G hFG hF
-  -- the values of `Ψ` at `(F(X, Y), Z)` and `(X, F(Y, Z))` only depend on `F` modulo `J`
-  have h₁ : Ψ.subst ![G.toPowerSeries.subst ![(X 0 : MvPowerSeries (Fin 3) A), X 1], X 2] =
-      Ψ.subst ![F.toPowerSeries.subst ![(X 0 : MvPowerSeries (Fin 3) A), X 1], X 2] :=
-    subst_eq_subst_of_map_eq_zero hIJ (hasSubst_finTwo (G.hasSubst_subst_pair (hX 0) (hX 1))
-      (hX 2)) (hasSubst_finTwo (F.hasSubst_subst_pair (hX 0) (hX 1)) (hX 2)) hΨ fun s ↦ by
-        fin_cases s
-        · exact (map_subst_eq_map_subst hFG _ (hasSubst_finTwo (hX 0) (hX 1))).symm
-        · rfl
-  have h₂ : Ψ.subst ![(X 0 : MvPowerSeries (Fin 3) A), G.toPowerSeries.subst ![X 1, X 2]] =
-      Ψ.subst ![(X 0 : MvPowerSeries (Fin 3) A), F.toPowerSeries.subst ![X 1, X 2]] :=
-    subst_eq_subst_of_map_eq_zero hIJ (hasSubst_finTwo (hX 0)
-      (G.hasSubst_subst_pair (hX 1) (hX 2))) (hasSubst_finTwo (hX 0)
-      (F.hasSubst_subst_pair (hX 1) (hX 2))) hΨ fun s ↦ by
-        fin_cases s
-        · rfl
-        · exact (map_subst_eq_map_subst hFG _ (hasSubst_finTwo (hX 1) (hX 2))).symm
-  exact ⟨hF.subst_swap, by rw [h₁, h₂]; exact hF.subst_add_subst_eq⟩
 
 end FormalGroup
