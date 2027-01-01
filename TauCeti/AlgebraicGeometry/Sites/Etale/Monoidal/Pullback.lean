@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Monoidal
+public import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
 public import TauCeti.CategoryTheory.Sites.Point.Comap.Monoidal
 
 /-!
@@ -26,6 +27,10 @@ limits, is likewise a condition on geometric stalks
 (`TauCeti.AlgebraicGeometry.Scheme.preservesFiniteLimits_tensorLeft_iff_forall_flat_etaleStalk`), so
 `f^*` sends flat sheaves to flat sheaves.
 
+The monoidal structures are compatible with the identifications of inverse images: the isomorphism
+`(f ≫ g)^* ≅ g^* ⋙ f^*` is monoidal, and the unit comparison of `f^*` is the identification of
+`f^* Λ_Y` with `Λ_X`, for the constant sheaves `Λ_X ≅ 𝟙_` and `Λ_Y ≅ 𝟙_`.
+
 ## Main declarations
 
 * `AlgebraicGeometry.Scheme.Hom.isIso_smallEtalePullback_δ`: the tensor comparison of `f^*` is
@@ -35,6 +40,10 @@ limits, is likewise a condition on geometric stalks
 * `AlgebraicGeometry.Scheme.Hom.smallEtalePullbackMonoidal`: hence `f^*` is a monoidal functor.
 * `AlgebraicGeometry.Scheme.Hom.preservesFiniteLimits_tensorLeft_smallEtalePullback_obj`: the
   inverse image of a flat étale sheaf of `Λ`-modules is flat.
+* `AlgebraicGeometry.Scheme.Hom.isMonoidal_smallEtalePullbackComp_hom`: the composition isomorphism
+  `(f ≫ g)^* ≅ g^* ⋙ f^*` is monoidal.
+* `AlgebraicGeometry.Scheme.Hom.tensorUnitIsoConstantSheaf_hom_comp_pullbackConstantSheafIso_inv`:
+  the unit comparison of `f^*` is the comparison of constant sheaves.
 -/
 
 public section
@@ -78,5 +87,25 @@ instance preservesFiniteLimits_tensorLeft_smallEtalePullback_obj
   (preservesFiniteLimits_tensorLeft_iff_forall_flat_etaleStalk _).2 fun _ _ _ s ↦
     have := (pointSmallEtale (s ≫ f)).flat_sheafFiber_obj G
     Module.Flat.of_linearEquiv ((f.smallEtalePullbackCompEtaleStalkIso Λ s).app G).toLinearEquiv
+
+/-- The composition isomorphism `(f ≫ g)^* ≅ g^* ⋙ f^*` of inverse images of étale sheaves of
+`Λ`-modules is monoidal. -/
+instance isMonoidal_smallEtalePullbackComp_hom {Z : Scheme.{u}} (g : Y ⟶ Z) :
+    NatTrans.IsMonoidal (f.smallEtalePullbackComp g (ModuleCat.{u} Λ)).hom :=
+  .of_oplax _ (Functor.sheafPullbackComp'_inv_app_tensorUnit_comp_η _ _ _ _ _)
+    (Functor.sheafPullbackComp'_inv_app_tensor_comp_δ _ _ _ _ _)
+
+/-- **The unit comparison of the inverse image is the comparison of constant sheaves.** Through the
+identifications `𝟙_ ≅ Λ_X` and `𝟙_ ≅ Λ_Y` of the units with constant sheaves, the unit comparison
+`𝟙_ ⟶ f^* 𝟙_` is the identification `Λ_X ≅ f^* Λ_Y` of `smallEtalePullbackConstantSheafIso`. -/
+@[reassoc]
+lemma tensorUnitIsoConstantSheaf_hom_comp_pullbackConstantSheafIso_inv :
+    (Sheaf.tensorUnitIsoConstantSheaf (smallEtaleTopology X) (ModuleCat.{u} Λ)).hom ≫
+        (f.smallEtalePullbackConstantSheafIso (ModuleCat.{u} Λ) (𝟙_ _)).inv =
+      Functor.LaxMonoidal.ε (f.smallEtalePullback (ModuleCat.{u} Λ)) ≫
+        (f.smallEtalePullback (ModuleCat.{u} Λ)).map
+          (Sheaf.tensorUnitIsoConstantSheaf (smallEtaleTopology Y) (ModuleCat.{u} Λ)).hom := by
+  rw [Iso.comp_inv_eq, Category.assoc, Functor.sheafPullbackConstantSheafIso_hom,
+    ← Functor.sheafPullback_η_comp_tensorUnitIsoConstantSheaf_hom, Functor.Monoidal.ε_η_assoc]
 
 end AlgebraicGeometry.Scheme.Hom

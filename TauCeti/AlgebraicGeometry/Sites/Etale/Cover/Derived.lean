@@ -166,7 +166,7 @@ theorem smallEtaleDerivedCoverAction_singleFunctor_map_comp (a : Y ⟶ Y) (ha : 
     rw [Iso.symm_hom, Iso.symm_inv, ← Functor.sheafPullbackConstantSheafIso_inv_naturality_assoc,
       Iso.inv_hom_id, Category.comp_id]
   rw [hg]
-  exact Functor.derivedCoverAction_singleFunctor_map_comp _ _ _ _ _ M x
+  exact Functor.derivedCoverAction_singleFunctor_map_comp _ _ _ _ _ _ M x
 
 /-- **The automorphisms of `Y` over `X` act on `Hⁿ(Y, p⁻¹ M)`**, through the opposite group,
 since `(a ≫ b)^♮ = a^♮ ∘ b^♮`. The automorphism `g` acts by `g.asIso.hom.left^♮`. -/
