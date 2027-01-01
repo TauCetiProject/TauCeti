@@ -300,43 +300,44 @@ lemma exists_rel_left (h : t.IsBordism s R) (b : S) : ∃ a, R a b := by
   obtain ⟨c, hc⟩ := s.exists_lt_of_mem_sing (notMem_reg_iff.1 hb) hbb
   exact (h.existsUnique_reg c (s.mem_reg_of_lt hc)).exists.imp fun _ h' => h.mono le_rfl h'.2 hc.le
 
-omit [Finite T] in
-/-- If two elements of the finite target are related to a fixed source element,
-then so is each element between them in the frame order. -/
-lemma rel_of_toFrame_le_of_toFrame_le_right (h : t.IsBordism s R) {a : T}
-    {b b' b'' : S} (h₁ : R a b) (h₂ : R a b'') (hb : s.toFrame b ≤ s.toFrame b')
-    (hb' : s.toFrame b' ≤ s.toFrame b'') : R a b' := by
+omit [Finite T] [Finite S] in
+/-- If a relation cannot cross in the two truss frames, a point between two elements
+related to the same source is also related to that source, provided it has a preimage. -/
+private lemma rel_of_toFrame_le_of_toFrame_le
+    (hnc : ∀ {a a' : T} {b b' : S}, t.toFrame a < t.toFrame a' →
+      s.toFrame b' < s.toFrame b → R a b ∧ R a' b' → False)
+    {a : T} {b b' b'' : S} (h₁ : R a b) (h₂ : R a b'') (hb : s.toFrame b ≤ s.toFrame b')
+    (hb' : s.toFrame b' ≤ s.toFrame b'') (hne : ∃ a', R a' b') : R a b' := by
   rcases hb.eq_or_lt with heq | hlt
   · obtain rfl := s.toFrame.injective heq
     exact h₁
   rcases hb'.eq_or_lt with heq | hlt'
   · obtain rfl := s.toFrame.injective heq
     exact h₂
-  obtain ⟨a', ha'⟩ := h.exists_rel_left b'
+  obtain ⟨a', ha'⟩ := hne
   rcases lt_trichotomy (t.toFrame a') (t.toFrame a) with ha | ha | ha
-  · exact (h.bimono ha hlt ⟨ha', h₁⟩).elim
+  · exact (hnc ha hlt ⟨ha', h₁⟩).elim
   · obtain rfl := t.toFrame.injective ha
     exact ha'
-  · exact (h.bimono ha hlt' ⟨h₂, ha'⟩).elim
+  · exact (hnc ha hlt' ⟨h₂, ha'⟩).elim
+
+omit [Finite T] in
+/-- If two elements of the finite target are related to a fixed source element,
+then so is each element between them in the frame order. -/
+lemma rel_of_toFrame_le_of_toFrame_le_right (h : t.IsBordism s R) {a : T}
+    {b b' b'' : S} (h₁ : R a b) (h₂ : R a b'') (hb : s.toFrame b ≤ s.toFrame b')
+    (hb' : s.toFrame b' ≤ s.toFrame b'') : R a b' :=
+  rel_of_toFrame_le_of_toFrame_le (t := t) (s := s) (fun ha hb hR => h.bimono ha hb hR)
+    h₁ h₂ hb hb' (h.exists_rel_left b')
 
 omit [Finite S] in
 /-- If two elements of the finite source are related to a fixed target element,
 then so is each element between them in the frame order. -/
 lemma rel_of_toFrame_le_of_toFrame_le_left (h : t.IsBordism s R) {c : S}
     {b b' b'' : T} (h₁ : R b c) (h₂ : R b'' c) (hb : t.toFrame b ≤ t.toFrame b')
-    (hb' : t.toFrame b' ≤ t.toFrame b'') : R b' c := by
-  rcases hb.eq_or_lt with heq | hlt
-  · obtain rfl := t.toFrame.injective heq
-    exact h₁
-  rcases hb'.eq_or_lt with heq | hlt'
-  · obtain rfl := t.toFrame.injective heq
-    exact h₂
-  obtain ⟨c', hc'⟩ := h.exists_rel_right b'
-  rcases lt_trichotomy (s.toFrame c') (s.toFrame c) with hc | hc | hc
-  · exact (h.bimono hlt hc ⟨h₁, hc'⟩).elim
-  · obtain rfl := s.toFrame.injective hc
-    exact hc'
-  · exact (h.bimono hlt' hc ⟨hc', h₂⟩).elim
+    (hb' : t.toFrame b' ≤ t.toFrame b'') : R b' c :=
+  rel_of_toFrame_le_of_toFrame_le (t := s) (s := t) (R := fun b a => R a b)
+    (fun hb ha hR => h.bimono ha hb ⟨hR.2, hR.1⟩) h₁ h₂ hb hb' (h.exists_rel_right b')
 
 omit [Finite T] in
 /-- A bordism from a 1-truss with at most one element to a finite 1-truss relates every pair. -/
@@ -630,8 +631,10 @@ lemma mem_compFiber_of_toFrame_le_of_toFrame_le (h : t.IsBordism s R)
     (h' : s.IsBordism u R') {a : T} {c : U} {b b' b'' : S} (h₁ : b ∈ compFiber R R' a c)
     (h₂ : b'' ∈ compFiber R R' a c) (hb : s.toFrame b ≤ s.toFrame b')
     (hb' : s.toFrame b' ≤ s.toFrame b'') : b' ∈ compFiber R R' a c :=
-  ⟨h.rel_of_toFrame_le_of_toFrame_le_right h₁.1 h₂.1 hb hb',
-    h'.rel_of_toFrame_le_of_toFrame_le_left h₁.2 h₂.2 hb hb'⟩
+  mem_compFiber.2
+    ⟨h.rel_of_toFrame_le_of_toFrame_le_right (mem_compFiber.1 h₁).1 (mem_compFiber.1 h₂).1 hb hb',
+      h'.rel_of_toFrame_le_of_toFrame_le_left
+        (mem_compFiber.1 h₁).2 (mem_compFiber.1 h₂).2 hb hb'⟩
 
 /-- The singular function of a composite of bordisms is the composite of their singular
 functions. -/

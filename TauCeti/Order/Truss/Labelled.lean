@@ -760,6 +760,8 @@ private lemma LabelledBordism.comp_ofNatTrans_mapRel [Nonempty T] [Finite T]
   rw [NatTrans.comp_app, Category.assoc, ← α.naturality_assoc, ← Category.assoc,
     ← M.map_comp, homOfLE_comp]
 
+/-- The two naturality composites have the same cross label for any witnesses in their
+respective relations. -/
 private lemma LabelledBordism.comp_mapLabels_ofNatTrans_mapRel
     [Nonempty T] [Nonempty S] [Finite T] [Finite S]
     (F : t.LabelledBordism s L L' R) {G G' : C ⥤ D} (α : G ⟶ G') {a : T} {c : S}
@@ -825,10 +827,15 @@ variable {C : Type u} [Category.{v} C] {D : Type*} [Category D]
 
 /-- Forgetting labels commutes with change of labels. -/
 lemma mapLabels_comp_forget (G : C ⥤ D) : mapLabels G ⋙ forget = forget (C := C) :=
-  Functor.hext (fun _ => rfl) (fun _ _ _ => heq_of_eq (TBord.hom_ext rfl))
+  Functor.hext (fun _ => rfl) (fun _ _ f => heq_of_eq (TBord.hom_ext (by
+    simp only [Functor.comp_map, forget_map_rel, mapLabels_map_rel]
+    rfl)))
 
 /-- Change of labels along the identity functor is the identity. -/
 lemma mapLabels_id : mapLabels (𝟭 C) = 𝟭 (LBord C) :=
+  -- Both functors give definitionally equal endpoints, so the map comparison uses heq_of_eq.
+  -- The map projections of mapLabels and the identity functor reduce the relation to the original
+  -- relation and the cross label to the identity functor applied to the original morphism.
   Functor.hext (fun X => by
       cases X
       simp [mapLabels, Functor.comp_id]) fun _ _ f =>
@@ -837,6 +844,9 @@ lemma mapLabels_id : mapLabels (𝟭 C) = 𝟭 (LBord C) :=
 /-- Change of labels along a composite of functors agrees with successive changes of labels. -/
 lemma mapLabels_comp {E : Type*} [Category E] (G : C ⥤ D) (H : D ⥤ E) :
     mapLabels (G ⋙ H) = mapLabels G ⋙ mapLabels H :=
+  -- Associativity of label functor composition gives definitionally equal endpoints for
+  -- heq_of_eq. The map projections of mapLabels and Functor.comp then give the original
+  -- relation and the cross label obtained by applying G.map and then H.map.
   Functor.hext (fun X => by
       cases X
       simp [mapLabels, Functor.assoc]) fun _ _ f =>
@@ -875,6 +885,12 @@ noncomputable def mapLabelsNatTrans {G G' : C ⥤ D} (α : G ⟶ G') :
     · obtain ⟨b, hb, hb'⟩ := id h
       have hfac : f.rel a c := f.labelled.isBordism.mono le_rfl hb hb'
       have hR : Relation.Comp (· ≤ ·) f.rel a c := ⟨a, le_rfl, hfac⟩
+      -- Reduce the LBord composition, the functor maps and the components of
+      -- mapLabelsNatTransApp to expose the labelled composites for the cross-map formula.
+      change ((f.labelled.mapLabels G).comp (LabelledBordism.ofNatTrans Y.truss
+        (Functor.whiskerLeft Y.label α))).mapRel h =
+        ((LabelledBordism.ofNatTrans X.truss (Functor.whiskerLeft X.label α)).comp
+          (f.labelled.mapLabels G')).mapRel hR
       exact LabelledBordism.comp_mapLabels_ofNatTrans_mapRel f.labelled α h hR
 
 /-- The components of the change-of-label transformation are the induced labelled bordisms. -/
@@ -891,11 +907,11 @@ transformations preserves identities. -/
       change (LabelledBordism.ofNatTrans X.truss
         (Functor.whiskerLeft X.label (𝟙 G))).mapRel h =
         (LabelledBordism.id X.truss (X.label ⋙ G)).mapRel h
-      rw [Functor.whiskerLeft_id']; rfl
+      rw [Functor.whiskerLeft_id', LabelledBordism.id]
 
 /-- Sending transformations between functors of label categories to change-of-label
 transformations preserves composition. -/
-lemma mapLabelsNatTrans_comp {G G' G'' : C ⥤ D} (α : G ⟶ G') (β : G' ⟶ G'') :
+@[simp] lemma mapLabelsNatTrans_comp {G G' G'' : C ⥤ D} (α : G ⟶ G') (β : G' ⟶ G'') :
     mapLabelsNatTrans (α ≫ β) = mapLabelsNatTrans α ≫ mapLabelsNatTrans β := by
   apply Eq.symm
   refine NatTrans.ext <| funext fun X => ?_
@@ -919,14 +935,16 @@ noncomputable def mapLabelsNatIso {G G' : C ⥤ D} (e : G ≅ G') :
   hom_inv_id := by rw [← mapLabelsNatTrans_comp, e.hom_inv_id, mapLabelsNatTrans_id]
   inv_hom_id := by rw [← mapLabelsNatTrans_comp, e.inv_hom_id, mapLabelsNatTrans_id]
 
-/-- The forward component of `mapLabelsNatIso` is induced by the forward natural transformation. -/
-@[simp] lemma mapLabelsNatIso_hom_app {G G' : C ⥤ D} (e : G ≅ G') (X : LBord C) :
-    (mapLabelsNatIso e).hom.app X = mapLabelsNatTransApp e.hom X :=
+/-- The forward transformation of the induced isomorphism is the change-of-label
+transformation of the forward map. -/
+@[simp] lemma mapLabelsNatIso_hom {G G' : C ⥤ D} (e : G ≅ G') :
+    (mapLabelsNatIso e).hom = mapLabelsNatTrans e.hom :=
   (rfl)
 
-/-- The inverse component of `mapLabelsNatIso` is induced by the inverse natural transformation. -/
-@[simp] lemma mapLabelsNatIso_inv_app {G G' : C ⥤ D} (e : G ≅ G') (X : LBord C) :
-    (mapLabelsNatIso e).inv.app X = mapLabelsNatTransApp e.inv X :=
+/-- The inverse transformation of the induced isomorphism is the change-of-label
+transformation of the inverse map. -/
+@[simp] lemma mapLabelsNatIso_inv {G G' : C ⥤ D} (e : G ≅ G') :
+    (mapLabelsNatIso e).inv = mapLabelsNatTrans e.inv :=
   (rfl)
 
 end LBord
@@ -1040,12 +1058,6 @@ namespace LBord
 /-- The coordinate 1-truss `X` with every element labelled by the same object `c` of `C`. -/
 noncomputable abbrev constLabelled {C : Type u} [Category.{v} C] (X : TBord) (c : C) : LBord C :=
   ⟨X, (Functor.const X.Carrier).obj c⟩
-
-/-- Every element of a constantly labelled 1-truss has the chosen label. -/
-@[simp] lemma constLabelled_label_obj {C : Type u} [Category.{v} C] (X : TBord) (c : C)
-    (a : X.Carrier) :
-    (constLabelled X c).label.obj a = c :=
-  (rfl)
 
 /-- For labels in a preorder and `c ≤ c'`, if the source has at most one element and there is a
 bordism from the source to the target, there is exactly one labelled bordism between the
