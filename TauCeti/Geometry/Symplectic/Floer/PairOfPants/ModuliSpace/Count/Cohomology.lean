@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Count.Leibniz
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Count.Cohomology
-import Mathlib.Algebra.CharP.Two
 import TauCeti.Algebra.CharP.NegOnePow
 import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 
@@ -50,6 +49,8 @@ In the namespace `TauCeti.SmoothTwoForm`:
 
 In the namespace `TauCeti.SmoothTwoForm`:
 
+* `pairOfPantsCochainProduct_eq_kernelProduct`: the product is the kernel product of the
+  pair-of-pants kernel.
 * `pairOfPantsCochainProduct_mem_floerCochainGrading`: the product has cochain degree zero.
 * `forall_floerCochainDifferential_pairOfPantsCochainProduct_iff`: the Leibniz rule as a parity
   statement.
@@ -155,6 +156,31 @@ theorem pairOfPantsCochainProduct_apply_val
           CappedOrbit a c (fun t ↦ σ.hamiltonianVectorField (H .one t)),
         f.val p.1 * g.val p.2 * pairOfPantsKernel hσ hc hHs K J p.1 p.2 p₂ :=
   kernelProduct_apply_val ..
+
+/-- The product over the ground field is the kernel product of the pair-of-pants kernel, for any
+action bound. So the results on `TauCeti.NovikovModule.kernelProduct` apply to it. -/
+theorem pairOfPantsCochainProduct_eq_kernelProduct {C : ℝ}
+    (hn : ∀ p₀ p₁ p₂, pairOfPantsKernel hσ hc hHs K J p₀ p₁ p₂ ≠ 0 →
+      CappedOrbit.hamiltonianAction hσ ha (hHs .inf) p₂ ≤
+        CappedOrbit.hamiltonianAction hσ ha (hHs .zero) p₀ +
+          CappedOrbit.hamiltonianAction hσ ha (hHs .one) p₁ + C) :
+    pairOfPantsCochainProduct hσ ha hc hK hKH hH hHs hJ hJt hJe hnd =
+      kernelProduct hn (pairOfPantsKernel_mem_novikovModule hσ ha hc hK hKH hH hHs hJ hJt hJe
+        fun q y hy ↦
+          hσ.isNondegenerate.eventually_forall_mem_periodicSolutions_hamiltonianVectorField_eq
+            ((hHs q).of_le (by simp)) hy (hnd q y hy)) := by
+  ext f g p₂
+  rw [pairOfPantsCochainProduct_apply_val, kernelProduct_apply_val]
+
+/-- The product of two capped orbits is the corresponding entry of the pair-of-pants kernel. -/
+@[simp]
+theorem pairOfPantsCochainProduct_ofFinsupp_single_val
+    (p₀ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .zero t))
+    (p₁ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .one t)) :
+    (pairOfPantsCochainProduct hσ ha hc hK hKH hH hHs hJ hJt hJe hnd
+      (ofFinsupp _ (Finsupp.single p₀ 1)) (ofFinsupp _ (Finsupp.single p₁ 1))).val =
+      pairOfPantsKernel hσ hc hHs K J p₀ p₁ :=
+  kernelProduct_ofFinsupp_single_val ..
 
 end Chains
 

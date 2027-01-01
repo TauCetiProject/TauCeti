@@ -29,9 +29,9 @@ and `p₁`:
   trajectory of index one to `p₁`. This holds also if the periods of the action are dense in `ℝ`.
 * Their number modulo two is the coefficient of `p₀` in `d (d p₁)`.
 
-So `d (d f) = 0` for all completed chains `f` if and only if the number of once-broken trajectories
-is even for all capped orbits
-(`TauCeti.SmoothTwoForm.forall_floerDifferential_floerDifferential_eq_zero_iff`).
+So, if the spaces of trajectories of index one are finite up to translation, `d (d f) = 0` for all
+completed chains `f` if and only if the number of once-broken trajectories is even for all capped
+orbits (`TauCeti.SmoothTwoForm.forall_floerDifferential_floerDifferential_eq_zero_iff`).
 
 That the numbers are even is not proved here. For regular data without bubbling it is expected from
 the compactification of the one-dimensional spaces of trajectories to compact one-manifolds, whose
@@ -52,8 +52,9 @@ In the namespace `TauCeti.SmoothTwoForm`:
   one are finite.
 * `natCast_card_onceBrokenFloerTrajectory`: their number modulo two is a coefficient of the square
   of the differential.
-* `forall_floerDifferential_floerDifferential_eq_zero_iff`: the differential squares to zero if and
-  only if the numbers of once-broken trajectories are even.
+* `forall_floerDifferential_floerDifferential_eq_zero_iff`: if the spaces of trajectories of index
+  one are finite, the differential squares to zero if and only if the numbers of once-broken
+  trajectories are even.
 
 ## References
 
@@ -166,16 +167,11 @@ theorem finite_onceBrokenFloerTrajectory
     (p₁ p₀ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H t)) :
     Finite (OnceBrokenFloerTrajectory hσ hc hH J p₁ p₀) := by
   have htraj' (p p') := (htraj p p').to_subtype
-  have := (finite_setOf_nonempty_rigidFloerTrajectorySpace_and_le_hamiltonianAction hσ ha hc hH
-    hHper hJ hJper hJt hnd p₁ (CappedOrbit.hamiltonianAction hσ ha hH p₀)).to_subtype
   -- The capped orbit at the breaking has a trajectory to `p₁`, and larger action than `p₀`.
-  refine .of_surjective (fun x : Σ p : {p : CappedOrbit a c _ |
-      (rigidFloerTrajectorySpace hσ hc hH J p.2 p₁.2 0).Nonempty ∧
-        CappedOrbit.hamiltonianAction hσ ha hH p₀ ≤ CappedOrbit.hamiltonianAction hσ ha hH p},
-      rigidFloerTrajectorySpace hσ hc hH J p.val.2 p₁.2 0 ×
-        rigidFloerTrajectorySpace hσ hc hH J p₀.2 p.val.2 0 ↦
-    (⟨x.1, x.2⟩ : OnceBrokenFloerTrajectory hσ hc hH J p₁ p₀)) fun ⟨p, u, v⟩ ↦
-      ⟨⟨⟨p, ⟨_, u.property⟩, ?_⟩, u, v⟩, rfl⟩
+  refine .sigma_of_forall_mem
+    (finite_setOf_nonempty_rigidFloerTrajectorySpace_and_le_hamiltonianAction hσ ha hc hH hHper hJ
+      hJper hJt hnd p₁ (CappedOrbit.hamiltonianAction hσ ha hH p₀))
+    fun p ⟨u, v⟩ ↦ ⟨⟨_, u.property⟩, ?_⟩
   simpa using (hamiltonianAction_lt_add_area_of_nonempty_rigidFloerTrajectorySpace ha hHper hJ
     hJper hJt ⟨_, v.property⟩).le
 

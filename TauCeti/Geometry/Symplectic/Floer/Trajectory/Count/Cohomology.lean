@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.SquareZero.Graded
-public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Count.Differential
+public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Count.SquareZero
+import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 
 /-!
 # Mod-two Floer cohomology of a closed symplectic manifold
@@ -28,9 +29,10 @@ the pair-of-pants product has degree zero.
   general the Novikov ring does not act on a single degree. Hence the differential is taken here as
   a linear map over `ZMod 2` (`TauCeti.SmoothTwoForm.floerCochainDifferential`).
 * **Coboundaries are cocycles** if the differential squares to zero
-  (`TauCeti.SmoothTwoForm.coboundaries_floerCochainDifferential_le_cocycles`). By
-  `TauCeti.SmoothTwoForm.forall_floerDifferential_floerDifferential_eq_zero_iff` this is a statement
-  about the parity of the numbers of once-broken trajectories.
+  (`TauCeti.SmoothTwoForm.coboundaries_floerCochainDifferential_le_cocycles`). If the spaces of
+  trajectories of index one are finite up to translation, this is a statement about the parity of
+  the numbers of once-broken trajectories
+  (`TauCeti.SmoothTwoForm.forall_floerCochainDifferential_floerCochainDifferential_eq_zero_iff`).
 * **The lacunary principle.** If the degrees of all capped orbits have the same parity, the
   differential vanishes, and the cohomology in degree `i` is the space of chains of degree `i`
   (`TauCeti.SmoothTwoForm.floerCohomologyEquivOfEven`). Here no regularity of `J` is needed. The
@@ -51,7 +53,11 @@ In the namespace `TauCeti.SmoothTwoForm`:
 
 In the namespace `TauCeti.SmoothTwoForm`:
 
+* `floerCochainDifferential_eq_kernelMap`: the differential is the kernel map of the Floer kernel.
 * `floerCochainDifferential_mem_floerCochainGrading`: the differential has cochain degree one.
+* `forall_floerCochainDifferential_floerCochainDifferential_eq_zero_iff`: if the spaces of
+  trajectories of index one are finite, the differential squares to zero if and only if the numbers
+  of once-broken trajectories are even.
 * `coboundaries_floerCochainDifferential_le_cocycles`: coboundaries are cocycles if the differential
   squares to zero.
 * `floerCochainDifferential_eq_zero_of_even`: the lacunary principle.
@@ -141,10 +147,51 @@ theorem floerCochainDifferential_apply_val
       ∑ᶠ p₁, f.val p₁ * floerDifferentialKernel hσ hc hH J p₁ p₀ :=
   kernelMap_apply_val ..
 
+/-- The differential over the ground field is the kernel map of the Floer kernel, for any action
+bound. So the results on `TauCeti.NovikovModule.kernelMap` apply to it. -/
+theorem floerCochainDifferential_eq_kernelMap {C : ℝ}
+    (hm : ∀ p₁ p₀, floerDifferentialKernel hσ hc hH J p₁ p₀ ≠ 0 →
+      CappedOrbit.hamiltonianAction hσ ha hH p₀ ≤ CappedOrbit.hamiltonianAction hσ ha hH p₁ + C) :
+    floerCochainDifferential hσ ha hc hH hHper hJ hJper hJt hnd =
+      kernelMap hm (floerDifferentialKernel_mem_novikovModule hσ ha hc hH hHper hJ hJper hJt hnd) :=
+  (kernelMap_inj ..).2 rfl
+
+/-- The differential of a capped orbit is its row of the Floer kernel. -/
+@[simp]
+theorem floerCochainDifferential_ofFinsupp_single_val
+    (p₁ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H t)) :
+    (floerCochainDifferential hσ ha hc hH hHper hJ hJper hJt hnd
+      (ofFinsupp _ (Finsupp.single p₁ 1))).val = floerDifferentialKernel hσ hc hH J p₁ :=
+  kernelMap_ofFinsupp_single_val ..
+
+/-- **The equation `d (d f) = 0` is a parity statement**, for the differential over the ground
+field. Suppose that there are finitely many Floer trajectories of index one, up to translation,
+between any two capped orbits. Then the differential squares to zero on all completed chains if and
+only if the number of once-broken Floer trajectories from `p₀` to `p₁` is even for any capped orbits
+`p₁` and `p₀` with `μ(p₀) = μ(p₁) - 2`. The condition on the right gives the hypothesis of
+`TauCeti.SmoothTwoForm.coboundaries_floerCochainDifferential_le_cocycles`. -/
+theorem forall_floerCochainDifferential_floerCochainDifferential_eq_zero_iff
+    (htraj : ∀ p p' : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H t),
+      (rigidFloerTrajectorySpace hσ hc hH J p.2 p'.2 0).Finite) :
+    (∀ f, floerCochainDifferential hσ ha hc hH hHper hJ hJper hJt hnd
+        (floerCochainDifferential hσ ha hc hH hHper hJ hJper hJt hnd f) = 0) ↔
+      ∀ p₁ p₀ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H t),
+        CappedOrbit.hamiltonianGrading hσ hc hH p₀ =
+          CappedOrbit.hamiltonianGrading hσ hc hH p₁ - 2 →
+        Even (Nat.card (OnceBrokenFloerTrajectory hσ hc hH J p₁ p₀)) := by
+  have : Finite (contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1) :=
+    (hσ.isNondegenerate.finite_contractiblePeriodicSolutions_hamiltonianVectorField
+      (hH.of_le (by simp)) fun γ hγ ↦ hnd γ (contractiblePeriodicSolutions_subset hγ)).to_subtype
+  simp only [floerCochainDifferential_apply]
+  exact forall_floerDifferential_floerDifferential_eq_zero_iff hσ ha hc hH hHper hJ hJper hJt hnd
+    htraj
+
 /-- **Mod-two Floer cohomology** of a closed connected symplectic manifold in cochain degree `i`:
 the completed chains `f` of cochain degree `i` with `d f = 0`, modulo the chains `d g` with `g` of
-cochain degree `i - 1`. It is meaningful if the differential squares to zero, which is equivalent to
-a parity statement (`TauCeti.SmoothTwoForm.forall_floerDifferential_floerDifferential_eq_zero_iff`).
+cochain degree `i - 1`. It is meaningful if the differential squares to zero, which, if the spaces
+of trajectories of index one are finite up to translation, is equivalent to the evenness of the
+numbers of once-broken trajectories
+(`TauCeti.SmoothTwoForm.forall_floerCochainDifferential_floerCochainDifferential_eq_zero_iff`).
 The definition is reducible, so that the results on `LinearMap.cohomology` apply to it. -/
 abbrev floerCohomology (i : ℤ) : Type _ :=
   (floerCochainDifferential hσ ha hc hH hHper hJ hJper hJt hnd).cohomology
@@ -214,5 +261,17 @@ theorem coe_floerCohomologyEquivOfEven_mk
     (floerCohomologyEquivOfEven hHper hJ hJper hJt hnd h i (Submodule.Quotient.mk f) :
       NovikovModule (ZMod 2) (CappedOrbit.hamiltonianAction (c := c) hσ ha hH)) = f :=
   LinearMap.coe_cohomologyEquivOfEqZero_mk _ f
+
+/-- The inverse of `TauCeti.SmoothTwoForm.floerCohomologyEquivOfEven` sends a chain to its class. -/
+@[simp]
+theorem floerCohomologyEquivOfEven_symm_apply
+    (h : ∀ p p' : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H t),
+      Even (CappedOrbit.hamiltonianGrading hσ hc hH p -
+        CappedOrbit.hamiltonianGrading hσ hc hH p')) {i : ℤ}
+    (f : floerCochainGrading hσ ha hc hH i) :
+    (floerCohomologyEquivOfEven hHper hJ hJper hJt hnd h i).symm f =
+      Submodule.Quotient.mk ⟨f, LinearMap.mem_cocycles_iff.2
+        ⟨by rw [floerCochainDifferential_eq_zero_of_even h, LinearMap.zero_apply], f.property⟩⟩ :=
+  LinearMap.cohomologyEquivOfEqZero_symm_apply _ f
 
 end TauCeti.SmoothTwoForm

@@ -188,6 +188,14 @@ theorem coe_cohomologyEquivOfEqZero_mk (h : D = 0) (a : D.cocycles G i) :
     (cohomologyEquivOfEqZero G i h (Submodule.Quotient.mk a) : M) = a :=
   (rfl)
 
+/-- The inverse of `LinearMap.cohomologyEquivOfEqZero` sends an element of the homogeneous piece to
+its class, as a cocycle of the zero endomorphism. -/
+@[simp]
+theorem cohomologyEquivOfEqZero_symm_apply (h : D = 0) (x : G i) :
+    (cohomologyEquivOfEqZero G i h).symm x =
+      Submodule.Quotient.mk ⟨x, mem_cocycles_iff.2 ⟨by rw [h, LinearMap.zero_apply], x.property⟩⟩ :=
+  (cohomologyEquivOfEqZero G i h).symm_apply_eq.2 (Subtype.ext rfl)
+
 end Ring
 
 section Product
