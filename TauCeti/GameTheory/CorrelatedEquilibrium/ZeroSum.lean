@@ -100,15 +100,20 @@ theorem selfPlay_eq_jointPlay (alg : ∀ i, OnlineAlgorithm (A i)) (M : Matrix (
   -- The self-play, as a sequence of profiles, satisfies the recursion of the joint play.
   let σ (t : ℕ) : ∀ i, A i → ℝ :=
     (piFinTwoEquiv fun i ↦ A i → ℝ).symm ((alg 0).selfPlay (alg 1) M t)
+  have hσ₀ (t : ℕ) : σ t 0 = ((alg 0).selfPlay (alg 1) M t).1 := by
+    simp only [σ, piFinTwoEquiv_symm_apply, Fin.cons_zero]
+  have hσ₁ (t : ℕ) : σ t 1 = ((alg 0).selfPlay (alg 1) M t).2 := by
+    simp only [σ, piFinTwoEquiv_symm_apply, Fin.cons_one, Fin.cons_zero]
   have hσ : σ = jointPlay (fun i a ↦ ![M, -M] i (a 0) (a 1)) alg := by
     refine eq_jointPlay fun t ↦ Fin.forall_fin_two.2 ⟨?_, ?_⟩
     · rw [funext (deviationPayoff_fin_two_zero ![M, -M] σ), cons_val_zero]
+      simp only [hσ₀, hσ₁]
       exact OnlineAlgorithm.selfPlay_fst _ _ M t
     · rw [funext (deviationPayoff_fin_two_one ![M, -M] σ), cons_val_one, cons_val_fin_one]
-      simp only [vecMul_neg]
+      simp only [hσ₀, hσ₁, vecMul_neg]
       exact OnlineAlgorithm.selfPlay_snd _ _ M t
   rw [← hσ]
-  exact ((piFinTwoEquiv fun i ↦ A i → ℝ).apply_symm_apply _).symm
+  exact Prod.ext (hσ₀ t).symm (hσ₁ t).symm
 
 /-- The convergence of no-regret play to coarse correlated equilibria gives a second proof of
 `Matrix.payoff_sub_payoff_le_of_regret_le` for mixed strategies: if the regrets of the two players

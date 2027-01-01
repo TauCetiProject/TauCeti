@@ -14,6 +14,7 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 import TauCeti.Analysis.Convex.Combination
+import TauCeti.Data.Fintype.BigOperators
 
 /-!
 # Correlated equilibria of no-regret play
@@ -124,16 +125,8 @@ theorem sum_filter_empiricalDistribution [DecidableEq N] [∀ i, Fintype (A i)]
     one_div]
   rw [sum_comm]
   refine congrArg _ (sum_congr rfl fun t ht ↦ ?_)
-  -- The profiles that play `b` at `i` form a product set, and the sum over it factors.
-  have h := Fintype.piFinset_update_singleton_eq_filter_piFinset_eq
-    (fun j ↦ (univ : Finset (A j))) i (mem_univ b)
-  rw [Fintype.piFinset_univ] at h
-  rw [← h, ← prod_univ_sum, prod_eq_single i]
-  · simp
-  · intro j _ hj
-    rw [update_of_ne hj]
-    exact hσ t (mem_range.1 ht) j hj
-  · simp
+  rw [Fintype.sum_filter_apply_eq_prod (σ t) i b,
+    prod_eq_one fun j hj ↦ hσ t (mem_range.1 ht) j (ne_of_mem_erase hj), mul_one]
 
 end Empirical
 
