@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Category.CommAlgCat.Int
 public import TauCeti.Algebra.Category.Ring.Presheaf.Apply
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Pseudofunctor.Basic
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.LocallyDiscrete
@@ -31,6 +32,8 @@ the semilinear maps `x ↦ 1 ⊗ x` (`reduce`) and their restrictions (`reduceMa
 ## Main definitions
 
 * `CategoryTheory.Functor.finiteProjectiveOver`: `X ↦ {finite projective R(X)-modules}`.
+* `TauCeti.toCommAlgCatOp`: a presheaf of rings as a functor to the affine test category, along
+  which `finiteProjectiveOver R` restricts the pseudofunctor of finite projective modules.
 * `TauCeti.finiteProjectiveOver.Fiber`, `TauCeti.finiteProjectiveOver.pullbackObj`,
   `TauCeti.finiteProjectiveOver.pullbackMap`: abbreviations for its values.
 * `TauCeti.finiteProjectiveOver.oneTmul`: the semilinear map `M → u^* M`, `x ↦ 1 ⊗ x`.
@@ -89,12 +92,24 @@ namespace TauCeti
 
 variable {C : Type w} [Category.{v} C]
 
+/-- A presheaf of commutative rings on `C`, as a functor from `C` to the affine test category over
+`ULift ℤ`, whose objects are just commutative rings. -/
+noncomputable abbrev toCommAlgCatOp (R : Cᵒᵖ ⥤ CommRingCat.{u}) :
+    C ⥤ (CommAlgCat.{u} (ULift.{u} ℤ))ᵒᵖ :=
+  (R ⋙ CommAlgCat.intEquivalence.inverse).rightOp
+
+/-- The morphism of presheaves of algebras defined by a morphism of presheaves of rings. -/
+noncomputable abbrev toCommAlgCatOpMap {R R' : Cᵒᵖ ⥤ CommRingCat.{u}} (ρ : R ⟶ R') :
+    (toCommAlgCatOp R).op ⟶ (toCommAlgCatOp R').op :=
+  NatTrans.op (NatTrans.rightOp (Functor.whiskerRight ρ CommAlgCat.intEquivalence.inverse))
+
 /-- For a presheaf of commutative rings `R` on `C`, the pseudofunctor which sends `X` to the
 category of finite projective `R(X)`-modules, and a morphism to extension of scalars. -/
 noncomputable abbrev _root_.CategoryTheory.Functor.finiteProjectiveOver
     (R : Cᵒᵖ ⥤ CommRingCat.{u}) :
     LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{u, u + 1} :=
-  R.toPseudofunctor.comp finiteProjectivePseudofunctor.{u}
+  (toCommAlgCatOp R).op.toPseudofunctor.comp
+    (CommAlgCat.finiteProjective (ULift.{u} ℤ)).fullsubcategory
 
 open CategoryTheory.Functor (finiteProjectiveOver)
 
@@ -115,21 +130,26 @@ noncomputable abbrev pullbackMap (u : Y ⟶ X) {M N : Fiber R X} (φ : M ⟶ N) 
     pullbackObj u M ⟶ pullbackObj u N :=
   ((finiteProjectiveOver R).map u.op.toLoc).toFunctor.map φ
 
-/-- The underlying module of an object over `X`, a module over `R(X)`. -/
-def carrier (M : Fiber R X) : ModuleCat.{u} (R.obj (op X)) :=
-  finiteProjectivePseudofunctor.carrier (R := R.toPseudofunctor.obj (.mk (op X))) M
+/-- The ring `R(X)`, as an object of the locally discrete bicategory of algebras. -/
+noncomputable abbrev ringObj (R : Cᵒᵖ ⥤ CommRingCat.{u}) (X : C) :=
+  (toCommAlgCatOp R).op.toPseudofunctor.obj (.mk (op X))
 
 /-- The homomorphism `R(X) → R(Y)` of a morphism `u : Y ⟶ X`, as a morphism of the locally discrete
-bicategory of commutative rings. -/
-abbrev ringMap (R : Cᵒᵖ ⥤ CommRingCat.{u}) (u : Y ⟶ X) :
-    R.toPseudofunctor.obj (.mk (op X)) ⟶ R.toPseudofunctor.obj (.mk (op Y)) :=
-  R.toPseudofunctor.map u.op.toLoc
+bicategory of algebras. -/
+noncomputable abbrev ringMap (R : Cᵒᵖ ⥤ CommRingCat.{u}) (u : Y ⟶ X) : ringObj R X ⟶ ringObj R Y :=
+  (toCommAlgCatOp R).op.toPseudofunctor.map u.op.toLoc
+
+/-- The underlying module of an object over `X`, a module over `R(X)`. -/
+noncomputable def carrier (M : Fiber R X) : ModuleCat.{u} (R.obj (op X)) :=
+  CommAlgCat.finiteProjective.carrier (R := ringObj R X) M
 
 /-- The underlying linear map of a morphism over `X`. -/
-def linearMap {M N : Fiber R X} (φ : M ⟶ N) : carrier M →ₗ[R.obj (op X)] carrier N :=
-  finiteProjectivePseudofunctor.linearMap (R := R.toPseudofunctor.obj (.mk (op X))) φ
+noncomputable def linearMap {M N : Fiber R X} (φ : M ⟶ N) : carrier M →ₗ[R.obj (op X)] carrier N :=
+  CommAlgCat.finiteProjective.linearMap (R := ringObj R X) φ
 
-/-- Identify the module over a section with the module underlying the full subcategory. -/
+/-- The identity `R(X)`-linear equivalence between `carrier M` and the module `M.obj` underlying `M`
+as an object of the full subcategory of finite projective `R(X)`-modules. Use it to pass between
+`carrier` and the `ModuleCat` API, since the body of `carrier` is not exposed. -/
 noncomputable def carrierEquiv (M : Fiber R X) :
     carrier M ≃ₗ[R.obj (op X)] (ObjectProperty.FullSubcategory.obj M : ModuleCat (R.obj (op X))) :=
   LinearEquiv.refl _ _
@@ -154,10 +174,8 @@ instance (M : Fiber R X) : Module.Projective (R.obj (op X)) (carrier M) :=
 
 /-- A morphism whose underlying linear map is bijective is an isomorphism. -/
 theorem isIso_of_bijective {M N : Fiber R X} (φ : M ⟶ N)
-    (h : Function.Bijective (linearMap φ)) : IsIso φ := by
-  let e : carrier M ≅ carrier N := (LinearEquiv.ofBijective (linearMap φ) h).toModuleIso
-  exact ⟨ObjectProperty.homMk e.inv, ObjectProperty.hom_ext _ e.hom_inv_id,
-    ObjectProperty.hom_ext _ e.inv_hom_id⟩
+    (h : Function.Bijective (linearMap φ)) : IsIso φ :=
+  CommAlgCat.finiteProjective.isIso_of_bijective (R := ringObj R X) φ h
 
 /-- The underlying linear map of an isomorphism is injective. -/
 theorem linearMap_injective_of_isIso {M N : Fiber R X} (φ : M ⟶ N) [IsIso φ] :
@@ -168,25 +186,24 @@ theorem linearMap_injective_of_isIso {M N : Fiber R X} (φ : M ⟶ N) [IsIso φ]
 /-- The morphism defined by a linear map. -/
 noncomputable def homOfLinearMap {M N : Fiber R X} (φ : carrier M →ₗ[R.obj (op X)] carrier N) :
     M ⟶ N :=
-  let φ' := ModuleCat.ofHom φ
-  ObjectProperty.homMk φ'
+  CommAlgCat.finiteProjective.homOfLinearMap (R := ringObj R X) φ
 
 @[simp]
 theorem linearMap_homOfLinearMap {M N : Fiber R X} (φ : carrier M →ₗ[R.obj (op X)] carrier N) :
-    linearMap (homOfLinearMap φ) = φ := (rfl)
+    linearMap (homOfLinearMap φ) = φ :=
+  CommAlgCat.finiteProjective.linearMap_homOfLinearMap (R := ringObj R X) φ
 
 /-- A morphism is determined by its underlying linear map. -/
 theorem linearMap_injective {M N : Fiber R X} :
     Function.Injective (linearMap : (M ⟶ N) → (carrier M →ₗ[R.obj (op X)] carrier N)) :=
-  fun _ _ h ↦ ObjectProperty.hom_ext _ (ModuleCat.hom_ext h)
+  CommAlgCat.finiteProjective.linearMap_injective (R := ringObj R X)
 
 variable (X) in
 /-- The object over `X` defined by a finite projective `R(X)`-module. -/
 noncomputable def ofModule (R : Cᵒᵖ ⥤ CommRingCat.{u}) (P : Type u) [AddCommGroup P]
     [Module (R.obj (op X)) P] [Module.Finite (R.obj (op X)) P]
     [Module.Projective (R.obj (op X)) P] : Fiber R X :=
-  (⟨ModuleCat.of (R.obj (op X)) P, finiteProjectiveModules_iff.mpr ⟨‹_›, ‹_›⟩⟩ :
-    (finiteProjectiveModules (R.obj (op X))).FullSubcategory)
+  @CommAlgCat.finiteProjective.ofModule _ _ (ringObj R X) P _ ‹_› ‹_› ‹_›
 
 variable (X) in
 /-- The underlying module of `ofModule X R P` is `P`. -/
@@ -198,17 +215,17 @@ noncomputable def ofModuleEquiv (R : Cᵒᵖ ⥤ CommRingCat.{u}) (P : Type u) [
 /-- The semilinear map `x ↦ 1 ⊗ x` from `M` to `u^* M = R(Y) ⊗[R(X)] M`. -/
 noncomputable def oneTmul (u : Y ⟶ X) (M : Fiber R X) :
     carrier M →ₛₗ[(R.map u.op).hom] carrier (pullbackObj u M) :=
-  finiteProjectivePseudofunctor.oneTmul (ringMap R u) M
+  CommAlgCat.finiteProjective.oneTmul (ringMap R u) M
 
 /-- Morphisms out of `u^* M` agree if they agree on the elements `1 ⊗ x`. -/
 theorem hom_ext {u : Y ⟶ X} {M : Fiber R X} {N : Fiber R Y} {φ ψ : pullbackObj u M ⟶ N}
     (h : ∀ x, linearMap φ (oneTmul u M x) = linearMap ψ (oneTmul u M x)) : φ = ψ :=
-  finiteProjectivePseudofunctor.hom_ext (f := ringMap R u) h
+  CommAlgCat.finiteProjective.hom_ext (f := ringMap R u) h
 
 /-- The elements `1 ⊗ x` span `u^* M`. -/
 theorem span_range_oneTmul (u : Y ⟶ X) (M : Fiber R X) :
     Submodule.span (R.obj (op Y)) (Set.range (oneTmul u M)) = ⊤ :=
-  finiteProjectivePseudofunctor.span_range_oneTmul (ringMap R u) M
+  CommAlgCat.finiteProjective.span_range_oneTmul (ringMap R u) M
 
 /-- The restriction `u^* M` is the tensor product `R(Y) ⊗[R(X)] M`, for the algebra structure
 defined by `u`. -/
@@ -224,7 +241,7 @@ theorem tensorEquivPullbackObj_tmul (u : Y ⟶ X) (M : Fiber R X) (a : R.obj (op
     tensorEquivPullbackObj u M (a ⊗ₜ x) = a • oneTmul u M x := by
   let _ := (R.map u.op).hom.toAlgebra
   have h : tensorEquivPullbackObj u M (1 ⊗ₜ x) = oneTmul u M x :=
-    (finiteProjectivePseudofunctor.oneTmul_apply (ringMap R u) M x).symm
+    (CommAlgCat.finiteProjective.oneTmul_apply (ringMap R u) M x).symm
   rw [← h, ← map_smul, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
 
 /-- Semilinear maps out of `u^* M` agree if they agree on the elements `1 ⊗ x`. -/
@@ -232,18 +249,18 @@ theorem semilinear_ext {u : Y ⟶ X} {M : Fiber R X} {S : Type*} [Semiring S]
     {N : Type*} [AddCommMonoid N] [Module S N] {σ : R.obj (op Y) →+* S}
     {φ ψ : carrier (pullbackObj u M) →ₛₗ[σ] N}
     (h : ∀ x, φ (oneTmul u M x) = ψ (oneTmul u M x)) : φ = ψ :=
-  finiteProjectivePseudofunctor.semilinear_ext (f := ringMap R u) h
+  CommAlgCat.finiteProjective.semilinear_ext (f := ringMap R u) h
 
 /-- The morphism `u^* M ⟶ N` defined by a semilinear map `M → N`. -/
 noncomputable def desc {u : Y ⟶ X} {M : Fiber R X} {N : Fiber R Y}
     (φ : carrier M →ₛₗ[(R.map u.op).hom] carrier N) : pullbackObj u M ⟶ N :=
-  finiteProjectivePseudofunctor.desc (f := ringMap R u) φ
+  CommAlgCat.finiteProjective.desc (f := ringMap R u) φ
 
 @[simp]
 theorem linearMap_desc_oneTmul {u : Y ⟶ X} {M : Fiber R X} {N : Fiber R Y}
     (φ : carrier M →ₛₗ[(R.map u.op).hom] carrier N) (x : carrier M) :
     linearMap (desc φ) (oneTmul u M x) = φ x :=
-  finiteProjectivePseudofunctor.linearMap_desc_oneTmul (f := ringMap R u) φ x
+  CommAlgCat.finiteProjective.linearMap_desc_oneTmul (f := ringMap R u) φ x
 
 /-- Two composites `l ∘ k` and `l' ∘ k'` of semilinear maps out of `u^* M` agree if they agree on
 the elements `1 ⊗ x`. -/
@@ -262,7 +279,7 @@ theorem comp_ext {u : Y ⟶ X} {M : Fiber R X} {A A' B : Type*} [Semiring A]
 @[simp]
 theorem linearMap_map_oneTmul (u : Y ⟶ X) {M N : Fiber R X} (φ : M ⟶ N) (x : carrier M) :
     linearMap (pullbackMap u φ) (oneTmul u M x) = oneTmul u N (linearMap φ x) :=
-  finiteProjectivePseudofunctor.linearMap_map_oneTmul (ringMap R u) φ x
+  CommAlgCat.finiteProjective.linearMap_map_oneTmul (ringMap R u) φ x
 
 /-- The restriction map `u^* M → (g ≫ u)^* M`, `a ⊗ x ↦ R(g)(a) ⊗ x`, for a morphism `gu` which
 equals `g ≫ u`. -/
@@ -283,8 +300,16 @@ theorem linearMap_mapCompIso_hom_oneTmul (u : Y ⟶ X) (g : Z ⟶ Y) (gu : Z ⟶
     linearMap (mapCompIso (finiteProjectiveOver R) u g gu h M).hom (oneTmul gu M x) =
       oneTmul g _ (oneTmul u M x) := by
   rw [mapCompIso_hom]
-  exact finiteProjectivePseudofunctor.linearMap_comp_mapComp'_hom_oneTmul R.toPseudofunctor
-    u.op.toLoc g.op.toLoc gu.op.toLoc _ M x
+  exact CommAlgCat.finiteProjective.linearMap_comp_mapComp'_hom_oneTmul
+    (toCommAlgCatOp R).op.toPseudofunctor u.op.toLoc g.op.toLoc gu.op.toLoc _ M x
+
+/-- The inverse of the composition isomorphism sends `1 ⊗ y` to the restriction of `y`. -/
+@[simp]
+theorem linearMap_mapCompIso_inv_oneTmul (u : Y ⟶ X) (g : Z ⟶ Y) (gu : Z ⟶ X) (h : g ≫ u = gu)
+    (M : Fiber R X) (y : carrier (pullbackObj u M)) :
+    linearMap (mapCompIso (finiteProjectiveOver R) u g gu h M).inv (oneTmul g _ y) =
+      restrict u g gu h M y :=
+  (restrict_apply u g gu h M y).symm
 
 @[simp]
 theorem restrict_oneTmul (u : Y ⟶ X) (g : Z ⟶ Y) (gu : Z ⟶ X) (h : g ≫ u = gu)
@@ -332,13 +357,13 @@ theorem linearMap_map_restrict (u : Y ⟶ X) (g : Z ⟶ Y) (gu : Z ⟶ X) (h : g
 noncomputable def functional (u : Y ⟶ X) {M : Fiber R X}
     (l : carrier M →ₗ[R.obj (op X)] R.obj (op X)) :
     carrier (pullbackObj u M) →ₗ[R.obj (op Y)] R.obj (op Y) :=
-  finiteProjectivePseudofunctor.functional (ringMap R u) l
+  CommAlgCat.finiteProjective.functional (ringMap R u) l
 
 @[simp]
 theorem functional_oneTmul (u : Y ⟶ X) {M : Fiber R X}
     (l : carrier M →ₗ[R.obj (op X)] R.obj (op X)) (x : carrier M) :
     functional u l (oneTmul u M x) = (R.map u.op).hom (l x) :=
-  finiteProjectivePseudofunctor.functional_oneTmul (ringMap R u) l x
+  CommAlgCat.finiteProjective.functional_oneTmul (ringMap R u) l x
 
 @[simp]
 theorem functional_restrict (u : Y ⟶ X) (g : Z ⟶ Y) (gu : Z ⟶ X) (h : g ≫ u = gu)
@@ -355,21 +380,9 @@ theorem exists_dualBasis (M : Fiber R X) :
     ∃ (n : ℕ) (e : Fin n → carrier M) (l : Fin n → carrier M →ₗ[R.obj (op X)] R.obj (op X)),
       (∀ x, ∑ i, l i x • e i = x) ∧
         ∀ ⦃Y : C⦄ (u : Y ⟶ X) (y), ∑ i, functional u (l i) y • oneTmul u M (e i) = y := by
-  obtain ⟨n, e, l, h, h'⟩ := finiteProjectivePseudofunctor.exists_dualBasis
-    (R := R.toPseudofunctor.obj (.mk (op X))) M
+  obtain ⟨n, e, l, h, h'⟩ := CommAlgCat.finiteProjective.exists_dualBasis
+    (R := ringObj R X) M
   exact ⟨n, e, l, h, fun Y u ↦ h' (ringMap R u)⟩
-
-/-- Let `f i : Y i ⟶ X` be a family such that restriction identifies `R(X)` with a subset `s` of
-`∏ R(Y i)`. A family of morphisms `(f i)^* M ⟶ (f i)^* N` whose coordinates lie in `s` comes from a
-morphism `M ⟶ N`. -/
-theorem exists_pullbackMap_eq {ι : Type*} {Y : ι → C} (f : ∀ i, Y i ⟶ X) {M N : Fiber R X}
-    {s : Set (∀ i, R.obj (op (Y i)))}
-    (hs : Set.BijOn (fun a i ↦ (R.map (f i).op).hom a) Set.univ s)
-    (g : ∀ i, pullbackObj (f i) M ⟶ pullbackObj (f i) N)
-    (hg : ∀ (l : carrier N →ₗ[R.obj (op X)] R.obj (op X)) (x : carrier M),
-      (fun i ↦ functional (f i) l (linearMap (g i) (oneTmul (f i) M x))) ∈ s) :
-    ∃ φ : M ⟶ N, ∀ i, pullbackMap (f i) φ = g i :=
-  finiteProjectivePseudofunctor.exists_map_eq (fun i ↦ ringMap R (f i)) hs g hg
 
 /-- Morphisms out of `g^* u^* M` agree if they agree on the elements `1 ⊗ (1 ⊗ x)`. -/
 theorem hom_ext_pullbackObj {u : Y ⟶ X} {g : Z ⟶ Y} {M : Fiber R X} {N : Fiber R Z}
@@ -394,10 +407,15 @@ section MapRing
 
 variable {R' : Cᵒᵖ ⥤ CommRingCat.{u}} (ρ : R ⟶ R')
 
+/-- The homomorphism `R(X) → R'(X)`, as a morphism of the locally discrete bicategory of
+algebras. -/
+noncomputable abbrev reduceRingMap (X : C) : ringObj R X ⟶ ringObj R' X :=
+  ((toCommAlgCatOpMap ρ).app (op X)).toLoc
+
 /-- Extension of scalars along a morphism `ρ : R ⟶ R'` of presheaves of rings, as a strong
 transformation. -/
 noncomputable def mapRing : finiteProjectiveOver R ⟶ finiteProjectiveOver R' :=
-  finiteProjectivePseudofunctor.{u}.mapNatTrans ρ
+  (CommAlgCat.finiteProjective (ULift.{u} ℤ)).fullsubcategory.mapNatTrans (toCommAlgCatOpMap ρ)
 
 /-- The extension of scalars `R'(X) ⊗[R(X)] M`. -/
 noncomputable abbrev mapRingObj (M : Fiber R X) : Fiber R' X :=
@@ -412,14 +430,14 @@ noncomputable abbrev mapRingMap {M N : Fiber R X} (φ : M ⟶ N) :
 reduction of `M`. -/
 noncomputable def reduce (M : Fiber R X) :
     carrier M →ₛₗ[(ρ.app (op X)).hom] carrier (mapRingObj ρ M) :=
-  finiteProjectivePseudofunctor.oneTmul (R := R.toPseudofunctor.obj (.mk (op X)))
-    (S := .mk (R'.obj (op X))) (ρ.app (op X)).toLoc M
+  CommAlgCat.finiteProjective.oneTmul (R := ringObj R X) (S := ringObj R' X)
+    (reduceRingMap ρ X) M
 
 /-- The images of the reduction map span the extension of scalars. -/
 theorem span_range_reduce (M : Fiber R X) :
     Submodule.span (R'.obj (op X)) (Set.range (reduce ρ M)) = ⊤ :=
-  finiteProjectivePseudofunctor.span_range_oneTmul (R := R.toPseudofunctor.obj (.mk (op X)))
-    (S := .mk (R'.obj (op X))) (ρ.app (op X)).toLoc M
+  CommAlgCat.finiteProjective.span_range_oneTmul (R := ringObj R X) (S := ringObj R' X)
+    (reduceRingMap ρ X) M
 
 /-- A morphism out of a reduction is determined on the images of the original elements. -/
 theorem mapRingObj_hom_ext {M : Fiber R X} {N : Fiber R' X} {φ ψ : mapRingObj ρ M ⟶ N}
@@ -429,21 +447,21 @@ theorem mapRingObj_hom_ext {M : Fiber R X} {N : Fiber R' X} {φ ψ : mapRingObj 
 /-- The morphism `R'(X) ⊗[R(X)] M ⟶ N` defined by a semilinear map `M → N`. -/
 noncomputable def reduceDesc {M : Fiber R X} {N : Fiber R' X}
     (φ : carrier M →ₛₗ[(ρ.app (op X)).hom] carrier N) : mapRingObj ρ M ⟶ N :=
-  finiteProjectivePseudofunctor.desc (R := R.toPseudofunctor.obj (.mk (op X)))
-    (S := .mk (R'.obj (op X))) (f := (ρ.app (op X)).toLoc) φ
+  CommAlgCat.finiteProjective.desc (R := ringObj R X) (S := ringObj R' X)
+    (f := reduceRingMap ρ X) φ
 
 @[simp]
 theorem linearMap_reduceDesc_reduce {M : Fiber R X} {N : Fiber R' X}
     (φ : carrier M →ₛₗ[(ρ.app (op X)).hom] carrier N) (x : carrier M) :
     linearMap (reduceDesc ρ φ) (reduce ρ M x) = φ x :=
-  finiteProjectivePseudofunctor.linearMap_desc_oneTmul (R := R.toPseudofunctor.obj (.mk (op X)))
-    (S := .mk (R'.obj (op X))) (f := (ρ.app (op X)).toLoc) φ x
+  CommAlgCat.finiteProjective.linearMap_desc_oneTmul (R := ringObj R X) (S := ringObj R' X)
+    (f := reduceRingMap ρ X) φ x
 
 @[simp]
 theorem linearMap_map_reduce {M N : Fiber R X} (φ : M ⟶ N) (x : carrier M) :
     linearMap (mapRingMap ρ φ) (reduce ρ M x) = reduce ρ N (linearMap φ x) :=
-  finiteProjectivePseudofunctor.linearMap_map_oneTmul (R := R.toPseudofunctor.obj (.mk (op X)))
-    (S := .mk (R'.obj (op X))) (ρ.app (op X)).toLoc φ x
+  CommAlgCat.finiteProjective.linearMap_map_oneTmul (R := ringObj R X) (S := ringObj R' X)
+    (reduceRingMap ρ X) φ x
 
 /-- The naturality isomorphism `R'(Y) ⊗ u^* M ≅ u^* (R'(X) ⊗ M)` sends `1 ⊗ (1 ⊗ x)` to
 `1 ⊗ (1 ⊗ x)`. -/
@@ -451,20 +469,21 @@ theorem linearMap_naturality_hom_reduce (u : Y ⟶ X) (M : Fiber R X) (x : carri
     linearMap ((mapRing ρ).naturalityObjIso u.op.toLoc M).hom (reduce ρ _ (oneTmul u M x)) =
       oneTmul u _ (reduce ρ M x) := by
   rw [Pseudofunctor.StrongTrans.naturalityObjIso_hom]
-  exact finiteProjectivePseudofunctor.linearMap_isoMapOfCommSq_hom_oneTmul
-    (CommSq.mk (ρ.naturality u.op)).toLoc M x
+  exact CommAlgCat.finiteProjective.linearMap_isoMapOfCommSq_hom_oneTmul
+    (CommSq.mk ((toCommAlgCatOpMap ρ).naturality u.op)).toLoc M x
 
 /-- Reduction along a surjective ring homomorphism is surjective. -/
 theorem reduce_surjective (hρ : Function.Surjective (ρ.app (op X)).hom) (M : Fiber R X) :
     Function.Surjective (reduce ρ M) :=
-  finiteProjectivePseudofunctor.oneTmul_surjective (f := (ρ.app (op X)).toLoc) hρ M
+  CommAlgCat.finiteProjective.oneTmul_surjective (f := reduceRingMap ρ X) hρ M
 
 /-- If the elements of the kernel of `R(X) → R'(X)` are multiples of `r`, then the elements of `M`
 with trivial reduction are multiples of `r`. -/
 theorem exists_eq_smul_of_reduce_eq_zero {r : R.obj (op X)}
     (hr : ∀ a, (ρ.app (op X)).hom a = 0 → r ∣ a) {M : Fiber R X} {x : carrier M}
     (hx : reduce ρ M x = 0) : ∃ y, x = r • y :=
-  finiteProjectivePseudofunctor.exists_eq_smul_of_oneTmul_eq_zero (f := (ρ.app (op X)).toLoc) hr hx
+  CommAlgCat.finiteProjective.exists_eq_smul_of_oneTmul_eq_zero
+    (f := reduceRingMap ρ X) hr hx
 
 /-- The reduction `u^* M → u^* (R'(X) ⊗[R(X)] M)` over `R(Y) → R'(Y)`. -/
 noncomputable def reduceMap (u : Y ⟶ X) (M : Fiber R X) :

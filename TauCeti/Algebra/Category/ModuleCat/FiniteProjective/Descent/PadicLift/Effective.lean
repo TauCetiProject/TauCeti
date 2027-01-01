@@ -31,7 +31,7 @@ detects the unit ideal of `R'(S)`.
 
 ## Main statements
 
-* `TauCeti.IsPadicLift.exists_nonempty_iso`: a descent datum is effective if
+* `TauCeti.IsPadicLift.exists_nonempty_toDescentData_obj_iso`: a descent datum is effective if
   its reduction is effective and additive cocycles with values in `R'` split.
 * `TauCeti.IsPadicLift.isEquivalence_toDescentData`: descent along `f` for `R'`
   implies descent along `f` for `R` when `f` detects the unit ideal of `R'(S)`.
@@ -182,7 +182,7 @@ private theorem _root_.TauCeti.IsPadicLift.bijective_linearMap_desc (hρ : IsPad
 /-- **Effective descent along a `p`-adic lift.** Let `ρ : R ⟶ R'` be a `p`-adic lift such that
 additive cocycles along `f` with values in `R'` are coboundaries. If the reduction of a descent
 datum of finite projective modules over `R` along `f` is effective, then so is the descent datum. -/
-theorem _root_.TauCeti.IsPadicLift.exists_nonempty_iso (hρ : IsPadicLift ρ p)
+theorem _root_.TauCeti.IsPadicLift.exists_nonempty_toDescentData_obj_iso (hρ : IsPadicLift ρ p)
     (hf : SplitsCocycles R' f)
     (e : ((finiteProjectiveOver R').toDescentData f).obj N ≅ ((mapRing ρ).mapDescentData f).obj D) :
     ∃ M, Nonempty (((finiteProjectiveOver R).toDescentData f).obj M ≅ D) := by
@@ -200,14 +200,14 @@ along `f`. -/
 theorem _root_.TauCeti.IsPadicLift.isEquivalence_toDescentData (hρ : IsPadicLift ρ p)
     [((finiteProjectiveOver R').toDescentData f).IsEquivalence]
     (hI : ∀ I : Ideal (R'.obj (op S)), (∀ i, I.map (R'.map (f i).op).hom = ⊤) → I = ⊤) :
-    ((finiteProjectiveOver R).toDescentData f).IsEquivalence where
-  faithful := faithful_of_injective
-    (hρ.isSheafFor (isSheafFor_of_full_of_faithful (f := f))).injective_map
-  full := (hρ.isSheafFor (isSheafFor_of_full_of_faithful (f := f))).full_toDescentData
-  essSurj := ⟨fun D ↦ by
-    obtain ⟨N, ⟨e⟩⟩ := Functor.EssSurj.mem_essImage
-      (F := (finiteProjectiveOver R').toDescentData f) (((mapRing ρ).mapDescentData f).obj D)
-    have hg := (isSheafFor_of_full_of_faithful (R := R') (f := f)).hasScalarGluing
-    exact hρ.exists_nonempty_iso (hg.splitsCocycles hI) e⟩
+    ((finiteProjectiveOver R).toDescentData f).IsEquivalence := by
+  have hR' := isSheafFor_of_full_of_faithful (R := R') (f := f)
+  obtain ⟨h⟩ := (hρ.isSheafFor hR').nonempty_fullyFaithful_toDescentData
+  have := h.full
+  have := h.faithful
+  refine { essSurj := ⟨fun D ↦ ?_⟩ }
+  obtain ⟨N, ⟨e⟩⟩ := Functor.EssSurj.mem_essImage
+    (F := (finiteProjectiveOver R').toDescentData f) (((mapRing ρ).mapDescentData f).obj D)
+  exact hρ.exists_nonempty_toDescentData_obj_iso (hR'.hasScalarGluing.splitsCocycles hI) e
 
 end TauCeti.finiteProjectiveOver

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Pseudofunctor.Presheaf
 public import TauCeti.Algebra.Category.Ring.Presheaf.Gluing
+import TauCeti.AlgebraicGeometry.FunctorOfPoints.Module.Prestack
 import Mathlib.RingTheory.Finiteness.Basic
 
 /-!
@@ -21,10 +22,9 @@ finite projective modules over `R(S)` to descent data along `f` is fully faithfu
 ## Main statements
 
 * `TauCeti.HasScalarGluing.exists_oneTmul_eq`,
-  `TauCeti.finiteProjectiveOver.eq_of_forall_of_injective`: gluing elements of a finite projective
-  module.
-* `CategoryTheory.Presieve.IsSheafFor.full_toDescentData`,
-  `TauCeti.finiteProjectiveOver.faithful_of_injective`: descent of morphisms.
+  `TauCeti.finiteProjectiveOver.eq_of_injective_of_forall_oneTmul_eq`: gluing elements of a finite
+  projective module.
+* `CategoryTheory.Presieve.IsSheafFor.nonempty_fullyFaithful_toDescentData`: descent of morphisms.
 * `TauCeti.finiteProjectiveOver.isSheafFor_of_full_of_faithful`: descent of morphisms implies the
   sheaf condition.
 * `TauCeti.finiteProjectiveOver.isEquivalence_toDescentData_of_subsingleton`: the case of zero
@@ -59,7 +59,7 @@ variable {C : Type w} [Category.{v} C] {R : Cᵒᵖ ⥤ CommRingCat.{u}} {ι : T
 
 /-- An element of a finite projective module `M` over `S` is determined by its restrictions to the
 `X i`. -/
-theorem eq_of_forall_of_injective
+theorem eq_of_injective_of_forall_oneTmul_eq
     (h : Function.Injective (fun a : R.obj (op S) ↦ fun i ↦ (R.map (f i).op).hom a))
     (M : Fiber R S) {m m' : carrier M}
     (hm : ∀ i, oneTmul (f i) M m = oneTmul (f i) M m') : m = m' := by
@@ -107,47 +107,16 @@ theorem linearMap_transition_oneTmul {M N : Fiber R S}
     ← linearMap_mapCompIso_hom_restrict (f j) v q hv] at h1
   exact h1
 
-private theorem exists_map_eq_of_isSheafFor
-    (h : Presieve.IsSheafFor (R ⋙ forget CommRingCat) (Presieve.ofArrows X f))
-    {M M' : Fiber R S}
-    (ψ : ((finiteProjectiveOver R).toDescentData f).obj M ⟶
-      ((finiteProjectiveOver R).toDescentData f).obj M') :
-    ∃ φ, ((finiteProjectiveOver R).toDescentData f).map φ = ψ := by
-  -- The coordinates of the components of `ψ` are compatible sections of `R`.
-  obtain ⟨φ, hφ⟩ := exists_pullbackMap_eq f
-    (s := {c | ∀ ⦃Y : C⦄ ⦃i j : ι⦄ (u : Y ⟶ X i) (v : Y ⟶ X j),
-      u ≫ f i = v ≫ f j → (R.map u.op).hom (c i) = (R.map v.op).hom (c j)})
-    ⟨fun a _ Y i j u v huv ↦ by
-      rw [Functor.map_map_apply_op R rfl, Functor.map_map_apply_op R huv.symm],
-      h.injective_map.injOn, fun c hc ↦ by
-        obtain ⟨a, ha⟩ := hasScalarGluing_iff.mp h.hasScalarGluing c hc
-        exact ⟨a, trivial, funext ha⟩⟩
-    (homApp ψ) fun l m Y i j u v huv ↦ by
-      have h1 := linearMap_transition_oneTmul (α := homApp ψ) (homApp_comm ψ _ u v rfl huv.symm) m
-      rw [linearMap_comp_apply, ← restrict_apply] at h1
-      rw [← functional_restrict (f i) u _ rfl, linearMap_injective_of_isIso _ h1,
-        functional_restrict]
-  exact ⟨φ, (toDescentData_map_eq_iff _ _).mpr hφ⟩
-
 /-- If `R` satisfies the sheaf condition for `f`, then morphisms between finite projective modules
-satisfy descent along `f`: a family of compatible morphisms over the `X i` comes from a morphism
-over `S`. -/
-theorem _root_.CategoryTheory.Presieve.IsSheafFor.full_toDescentData
+satisfy descent along `f`. This is `CommAlgCat.isPrestackFor_comp_fullsubcategory` for a presheaf of
+rings. -/
+theorem _root_.CategoryTheory.Presieve.IsSheafFor.nonempty_fullyFaithful_toDescentData
     (h : Presieve.IsSheafFor (R ⋙ forget CommRingCat) (Presieve.ofArrows X f)) :
-    ((finiteProjectiveOver R).toDescentData f).Full :=
-  ⟨fun ψ ↦ exists_map_eq_of_isSheafFor h ψ⟩
-
-/-- If scalar restrictions are jointly injective, then a morphism between finite projective modules
-over `S` is determined by its restrictions to the `X i`. -/
-theorem faithful_of_injective
-    (h : Function.Injective (fun a : R.obj (op S) ↦ fun i ↦ (R.map (f i).op).hom a)) :
-    ((finiteProjectiveOver R).toDescentData f).Faithful where
-  map_injective {M M' φ φ'} hφ := by
-    refine linearMap_injective (LinearMap.ext fun m ↦ eq_of_forall_of_injective h M' fun i ↦ ?_)
-    rw [← linearMap_map_oneTmul, ← linearMap_map_oneTmul]
-    exact congrArg (fun k ↦ linearMap k (oneTmul (f i) M m))
-      (((toDescentData_map_eq_iff φ _).mp hφ i).trans
-        ((toDescentData_map_eq_iff φ' _).mp rfl i).symm)
+    Nonempty ((finiteProjectiveOver R).toDescentData f).FullyFaithful :=
+  -- The presheaf of sets underlying `toCommAlgCatOp R` is `R ⋙ forget CommRingCat` by definition.
+  (Pseudofunctor.isPrestackFor_ofArrows_iff _ f).1
+    (CommAlgCat.isPrestackFor_comp_fullsubcategory (toCommAlgCatOp R)
+      (CommAlgCat.finiteProjective _) (fun _ ↦ le_rfl) h)
 
 /-- Multiplication by a section of the presheaf of rings. -/
 private noncomputable def scalar (M : Fiber R S) (a : R.obj (op S)) : M ⟶ M :=

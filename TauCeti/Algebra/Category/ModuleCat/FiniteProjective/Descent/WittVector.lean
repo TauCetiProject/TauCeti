@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Descent.PadicLift.Effective
 public import TauCeti.Algebra.Category.Ring.WittVector
+public import TauCeti.AlgebraicGeometry.Descent.WittBundle
 import Mathlib.RingTheory.WittVector.Complete
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.RingTheory.AdicCompletion.Nilpotent
@@ -27,8 +28,8 @@ to the zeroth Witt coordinate. At length zero all modules are trivial.
 
 ## Main results
 
-* `TauCeti.PerfectFpRingCat.isEquivalence_toDescentData_wittPresheaf_of_structurePresheaf`
-* `TauCeti.PerfectFpRingCat.isEquivalence_toDescentData_truncatedWittPresheaf_of_structurePresheaf`
+* `TauCeti.PerfectFpRingCat.isEquivalence_toDescentData_wittBundle_of_structurePresheaf`
+* `TauCeti.PerfectFpRingCat.isEquivalence_toDescentData_truncatedWittBundle_of_structurePresheaf`
 
 ## References
 
@@ -119,6 +120,16 @@ theorem isPadicLift_truncatedWittReduction (m : ℕ) [NeZero m] :
     · exact .inl fun Y ↦ pow_eq_zero_of_le hk
         (TruncatedWittVector.natCast_pow_eq_zero Y.unop.natCast_eq_zero m)
 
+/-! ### Descent of Witt vector bundles -/
+
+/-- Witt vector bundles are finite projective modules over the presheaf `wittPresheaf p`. -/
+theorem wittBundle_eq : wittBundle.{u} p = finiteProjectiveOver (wittPresheaf p) := rfl
+
+/-- Truncated Witt vector bundles are finite projective modules over the presheaf of rings
+`truncatedWittPresheaf p m`. -/
+theorem truncatedWittBundle_eq (m : ℕ) :
+    truncatedWittBundle.{u} p m = finiteProjectiveOver (truncatedWittPresheaf p m) := rfl
+
 section Descent
 
 variable {p} {κ : Type*} {A : PerfectFpRingCat.{u} p} {B : κ → PerfectFpRingCat.{u} p}
@@ -127,17 +138,17 @@ variable {p} {κ : Type*} {A : PerfectFpRingCat.{u} p} {B : κ → PerfectFpRing
 
 /-- Effective descent of finite projective modules over a perfect base lifts to Witt vectors
 along any family which detects the unit ideal. -/
-theorem isEquivalence_toDescentData_wittPresheaf_of_structurePresheaf
+theorem isEquivalence_toDescentData_wittBundle_of_structurePresheaf
     (hI : ∀ I : Ideal A.obj, (∀ i, I.map (f i).hom.hom = ⊤) → I = ⊤) :
-    ((finiteProjectiveOver (wittPresheaf p)).toDescentData fun i ↦ (f i).op).IsEquivalence :=
-  (isPadicLift_wittReduction p).isEquivalence_toDescentData hI
+    ((wittBundle p).toDescentData fun i ↦ (f i).op).IsEquivalence :=
+  wittBundle_eq p ▸ (isPadicLift_wittReduction p).isEquivalence_toDescentData hI
 
 /-- Effective descent of finite projective modules over a perfect base lifts to truncated Witt
 vectors of any length along any family which detects the unit ideal. -/
-theorem isEquivalence_toDescentData_truncatedWittPresheaf_of_structurePresheaf (m : ℕ)
+theorem isEquivalence_toDescentData_truncatedWittBundle_of_structurePresheaf (m : ℕ)
     (hI : ∀ I : Ideal A.obj, (∀ i, I.map (f i).hom.hom = ⊤) → I = ⊤) :
-    ((finiteProjectiveOver (truncatedWittPresheaf p m)).toDescentData
-      fun i ↦ (f i).op).IsEquivalence := by
+    ((truncatedWittBundle p m).toDescentData fun i ↦ (f i).op).IsEquivalence := by
+  rw [truncatedWittBundle_eq]
   obtain rfl | _ := eq_zero_or_neZero m
   · have : Subsingleton ((truncatedWittPresheaf p 0).obj (op (op A))) :=
       ⟨fun x y ↦ TruncatedWittVector.ext (p := p) (n := 0) fun i ↦ i.elim0⟩
