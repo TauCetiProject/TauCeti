@@ -72,6 +72,24 @@ variable {p : ℕ} [Fact p.Prime] {k : Type u} [Field k] [CharP k p] {a : ℕ}
   {c : I → Fin m} {x : I → (S ⟶ Over.mk f)} {c₀ : I₀ → Fin m} {x₀ : I₀ → (S₀ ⟶ Over.mk f)}
   {i : S₀ ⟶ S} {r : S ⟶ S₀}
 
+/-- Base change along the `(s + 1)`-fold iterate of the `q`-power Frobenius of `S` is base change
+along the `q`-power Frobenius followed by base change along its `s`-fold iterate. The intermediate
+legs `y` are arbitrary legs for which both base changes are defined. -/
+private noncomputable def baseChangeIsoOfEqPowSucc {c' : I₀ → Fin m}
+    {x' : I₀ → (S ⟶ Over.mk f)} {s : ℕ} {φ : S ⟶ S}
+    (hφ : φ = (End.of (qPowerFrobeniusOver k a ha S) ^ (s + 1)).asHom)
+    (h : ∀ j, legsCompl c' x' j ≤ baseChangeMap f φ ⁻¹ᵁ legsCompl c x j)
+    (y : I → (S ⟶ Over.mk f))
+    (h₁ : ∀ j, legsCompl c y j ≤
+      baseChangeMap f (qPowerFrobeniusOver k a ha S) ⁻¹ᵁ legsCompl c x j)
+    (h₂ : ∀ j, legsCompl c' x' j ≤
+      baseChangeMap f (End.of (qPowerFrobeniusOver k a ha S) ^ s).asHom ⁻¹ᵁ legsCompl c y j) :
+    baseChange (ha := ha) (n := n) (qPowerFrobeniusOver k a ha S) h₁ ⋙ baseChange _ h₂ ≅
+      baseChange φ h :=
+  -- As in `baseChangeComp`: `baseChange φ` is `GlobalShtuka.pullback (baseChangeMap f φ)`, by
+  -- definition.
+  pullbackCompIsoOfEq h₁ (by rw [hφ, pow_succ', End.mul_asHom, baseChangeMap_comp]) h₂
+
 section Rigidity
 
 /-- If the `q`-power Frobenius of `S` is a composite `r ≫ i`, two morphisms of global shtukas over
@@ -111,20 +129,18 @@ private theorem faithful_baseChange_of_eq_qPowerFrobeniusOver_pow {c' : I₀ →
     (baseChange (ha := ha) (n := n) φ h).Faithful := by
   induction s generalizing φ x with
   | zero =>
-    obtain rfl : φ = 𝟙 S := by rw [hφ, pow_zero, End.one_asHom]
-    exact faithful_baseChange_of_comp_eq (Category.comp_id _) h fun _ ↦ inferInstance
+    exact faithful_baseChange_of_comp_eq (r := qPowerFrobeniusOver k a ha S)
+      (by rw [hφ, pow_zero, End.one_asHom, Category.comp_id]) h fun _ ↦ inferInstance
   | succ s ih =>
-    obtain rfl : φ = (End.of (qPowerFrobeniusOver k a ha S) ^ s).asHom ≫
-        qPowerFrobeniusOver k a ha S := by rw [hφ, pow_succ', End.mul_asHom]
     have h' := legsCompl_eq_preimage_of_comp_eq (x := x) c (qPowerFrobeniusOver k a ha S)
       fun _ ↦ rfl
     have := faithful_baseChange_of_comp_eq (ha := ha) (n := n) (c := c) (x := x) (c₀ := c)
       (x₀ := fun j ↦ qPowerFrobeniusOver k a ha S ≫ x j)
       (Category.id_comp (qPowerFrobeniusOver k a ha S)) (fun j ↦ (h' j).le) fun _ ↦ inferInstance
-    have := ih (x := fun j ↦ qPowerFrobeniusOver k a ha S ≫ x j) rfl fun j ↦
-      (h j).trans_eq (by rw [h', baseChangeMap_comp, Scheme.Hom.comp_preimage])
-    exact Functor.Faithful.of_iso (baseChangeComp (c := c) (x := x) (c' := c)
-      (x' := fun j ↦ qPowerFrobeniusOver k a ha S ≫ x j) (c'' := c') (x'' := x') _ _ _ _)
+    have h₂ j := (h j).trans_eq
+      (by rw [hφ, pow_succ', End.mul_asHom, baseChangeMap_comp, Scheme.Hom.comp_preimage, ← h'])
+    have := ih rfl h₂
+    exact .of_iso (baseChangeIsoOfEqPowSucc hφ h _ (fun j ↦ (h' j).le) h₂)
 
 /-- Let `X` be separated and smooth of relative dimension one over `k`. If an iterate of the
 `q`-power Frobenius of `S` is a composite `r ≫ i`, base change of global shtukas along `i` is
@@ -215,17 +231,15 @@ private theorem isEquivalence_baseChange_of_eq_qPowerFrobeniusOver_pow {c' : I�
     (baseChange (ha := ha) (n := n) φ h).IsEquivalence := by
   induction s generalizing φ with
   | zero =>
-    obtain rfl : φ = 𝟙 S := by rw [hφ, pow_zero, End.one_asHom]
-    exact isEquivalence_baseChange_of_comp_eq (Category.comp_id _) (Category.id_comp _) h hU hU'
+    have hφ' : φ = 𝟙 S := by rw [hφ, pow_zero, End.one_asHom]
+    exact isEquivalence_baseChange_of_comp_eq (r := qPowerFrobeniusOver k a ha S)
+      (by rw [hφ', Category.comp_id]) (by rw [hφ', Category.id_comp]) h hU hU'
   | succ s ih =>
-    obtain rfl : φ = (End.of (qPowerFrobeniusOver k a ha S) ^ s).asHom ≫
-        qPowerFrobeniusOver k a ha S := by rw [hφ, pow_succ', End.mul_asHom]
     have := isEquivalence_baseChange_of_comp_eq (ha := ha) (n := n) (c₀ := c) (x₀ := x)
       (Category.id_comp (qPowerFrobeniusOver k a ha S)) (Category.comp_id _)
       (fun j ↦ hU j ▸ le_top) hU hU
     have := ih rfl fun j ↦ hU j ▸ le_top
-    exact Functor.isEquivalence_of_iso
-      (baseChangeComp (c := c) (x := x) (c' := c) (x' := x) (c'' := c') (x'' := x') _ _ _ _)
+    exact Functor.isEquivalence_of_iso (baseChangeIsoOfEqPowSucc hφ h x _ _)
 
 /-- Let both composites of `i : S₀ ⟶ S` and `r : S ⟶ S₀` be the `s`-fold iterates of the `q`-power
 Frobenius morphisms. If the modifications are defined on all of `S × X` and of `S₀ × X`, base change

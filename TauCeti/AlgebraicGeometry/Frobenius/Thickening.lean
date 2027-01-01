@@ -14,6 +14,7 @@ import TauCeti.AlgebraicGeometry.Frobenius.UniversalHomeomorphism
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 import TauCeti.AlgebraicGeometry.IdealSheaf.Power
 import TauCeti.AlgebraicGeometry.IdealSheaf.Reduced
+import TauCeti.AlgebraicGeometry.Morphisms.Thickening
 import TauCeti.CategoryTheory.Comma.Over
 
 /-!
@@ -230,12 +231,11 @@ theorem exists_comp_pullback_map_qPowerFrobeniusOver_eq (k : Type u) [Field k] [
   have : Finite k := Nat.finite_of_card_ne_zero
     (ha.trans_ne (pow_ne_zero _ (Fact.out : p.Prime).ne_zero))
   have hj' : j'.left = i := Over.map_map_left ..
-  have : IsClosedImmersion j'.left := by rw [hj']; exact IsClosedImmersion.spec_of_quotient_mk I
+  have : TauCeti.AlgebraicGeometry.IsFirstOrderThickening j'.left := by
+    rw [hj']
+    exact .SpecMap_quotient_mk hI
   obtain ⟨t, ht, htj⟩ := exists_comp_eq_qPowerFrobeniusOver_pow ha j' (N := 2) (n := 1)
-    (by rw [hj', Hom.ker_Spec_map, CommRingCat.hom_ofHom, Ideal.mk_ker,
-      ← IdealSheafData.ofIdealTop_pow, ← Ideal.map_pow, hI, Ideal.map_bot,
-      IdealSheafData.ofIdealTop_eq_bot_iff])
-    (by rw [pow_one, ← ha]; exact Finite.one_lt_card)
+    ((pow_two _).trans this.ker_mul_self) (by rw [pow_one, ← ha]; exact Finite.one_lt_card)
   rw [pow_one] at ht htj
   refine ⟨fun z ↦ adj.homEquiv _ X (t ≫ (adj.homEquiv _ X).symm z), fun z ↦ ?_, fun z ↦ ?_⟩
   · simp only [adj.homEquiv_naturality_left_symm]

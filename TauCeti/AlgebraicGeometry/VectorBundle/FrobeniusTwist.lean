@@ -295,7 +295,7 @@ theorem frobeniusBaseChangeIso_hom_app_comp_map_frobeniusTwistIsoOfComp_hom_app
     (baseChangeMap_comp_baseChangeMap_eq_partialFrobenius (f := f) ha hr) rfl
     (partialFrobenius_comp_baseChangeMap ha i) E
   rw [frobeniusBaseChangeIso_def, pullbackCompIsoOfCommSq_eq]
-  simp only [frobeniusTwistIsoOfComp, Iso.symm_hom, Iso.trans_hom, NatTrans.comp_app,
+  simp only [frobeniusTwistIsoOfComp_def, Iso.symm_hom, Iso.trans_hom, NatTrans.comp_app,
     Category.assoc]
   rw [← cancel_epi ((pullbackCompIsoOfEq
       (baseChangeMap_comp_baseChangeMap_eq_partialFrobenius (f := f) ha hi)).hom.app _),
