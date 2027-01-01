@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arctan
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
 # The complex arctangent on the real axis and in the right half-plane
@@ -23,6 +24,7 @@ half-plane the logarithm of the Cayley transform splits into those of `z + i` an
   real `x`.
 * `Complex.one_add_mul_I_eq_sqrt_mul_exp`: the polar form `1 + i x = √(1 + x²) e^{i arctan x}` for
   real `x`.
+* `Complex.one_add_tan_mul_I_cpow_neg` evaluates `(1 + i tan t)^{−s}` for `|t| < π/2`.
 * `Complex.arctan_eq_log_add_I_sub_log_sub_I`:
   `arctan z = π / 2 + i / 2 * (log (z + i) - log (z - i))` for `0 < z.re`.
 -/
@@ -56,6 +58,21 @@ theorem one_add_mul_I_eq_sqrt_mul_exp (x : ℝ) :
   rw [exp_mul_I, ← ofReal_cos, ← ofReal_sin, Real.cos_arctan, Real.sin_arctan]
   push_cast
   field_simp
+
+/-- `1 + i tan t` has modulus `1 / cos t` and argument `t`, so that
+`(1 + i tan t)^{−s} = (cos t)^s e^{−ist}` for `|t| < π/2`. -/
+theorem one_add_tan_mul_I_cpow_neg {t : ℝ} (ht : t ∈ Set.Ioo (-(π / 2)) (π / 2)) (s : ℂ) :
+    (1 + Real.tan t * I) ^ (-s) = (Real.cos t : ℂ) ^ s * exp (-(I * s * t)) := by
+  have hc : 0 < Real.cos t := Real.cos_pos_of_mem_Ioo ht
+  rw [one_add_mul_I_eq_sqrt_mul_exp, Real.arctan_tan ht.1 ht.2,
+    inv_eq_iff_eq_inv.mp (Real.inv_sqrt_one_add_tan_sq hc), ofReal_mul_cpow (inv_nonneg.2 hc.le),
+    TauCeti.exp_cpow (z := t * I)
+      (by simpa using (by linarith [ht.1, Real.pi_pos] : -π < t))
+      (by simpa using (by linarith [ht.2, Real.pi_pos] : t ≤ π)),
+    ofReal_inv, inv_cpow _ _ (by rw [arg_ofReal_of_nonneg hc.le]; exact Real.pi_ne_zero.symm),
+    cpow_neg, inv_inv]
+  congr 2
+  ring
 
 /-- In the open right half-plane, `arctan z = π / 2 + i / 2 * (log (z + i) - log (z - i))` with
 principal logarithms. -/

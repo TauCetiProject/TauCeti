@@ -154,6 +154,22 @@ theorem injective_vertex (t : PlaneTree α) {a : ℝ} (ha : a ≠ 0) :
     Function.Injective (vertex t a) :=
   fun _ _ h ↦ (vertex_eq_vertex_iff.1 h).resolve_left ha
 
+/-- The childless vertices in the unit-edge realization of a plane tree. -/
+def leafSet (s : PlaneTree α) : Set (ScaledTree s 1) :=
+  vertex s 1 '' {v : TreeVertex s | s.degreeAt v.val = 0}
+
+/-- Membership in the leaf set is tested by the plane outdegree. -/
+@[simp] theorem vertex_mem_leafSet_iff {s : PlaneTree α} {v : TreeVertex s} :
+    vertex s 1 v ∈ leafSet s ↔ s.degreeAt v.val = 0 := by
+  rw [leafSet, (injective_vertex s one_ne_zero).mem_set_image]
+  rfl
+
+/-- The leaf set of every plane tree is nonempty. -/
+theorem leafSet_nonempty (s : PlaneTree α) : (leafSet s).Nonempty := by
+  obtain ⟨v, hv, h⟩ := s.exists_mem_vertices_length_eq_height
+  exact ⟨vertex s 1 ⟨v, hv⟩, vertex_mem_leafSet_iff.mpr
+    (PlaneTree.degreeAt_eq_zero_of_height_le_length h.ge)⟩
+
 /-- With edges of length `0`, a plane tree is a point. -/
 instance (t : PlaneTree α) : Subsingleton (ScaledTree t 0) :=
   ⟨(surjective_vertex t 0).forall₂.2 fun _ _ ↦ vertex_eq_vertex_iff.2 (.inl rfl)⟩

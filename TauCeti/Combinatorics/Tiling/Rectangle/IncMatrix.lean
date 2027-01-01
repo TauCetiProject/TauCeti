@@ -24,14 +24,14 @@ multigraph, and it is read off the coordinates of the tiles.
 
 * `TauCeti.RectTiling.laplacian_smithNetwork`: the Laplacian of the Smith network is
   `Bᵀ diag(a / b) B`.
-* `TauCeti.RectTiling.sum_prod_edgeCond_smithNetwork_eq_det`: hence the total weight `C` of the
-  spanning trees is the determinant of `Aᵀ diag(a / b) A`, where `A` is `B` without the column of
-  one segment. For a tiling by squares it is the integer `det (Aᵀ A)`
-  (`TauCeti.RectTiling.sum_prod_edgeCond_smithNetwork_eq_intCast_det`).
+* `TauCeti.RectTiling.sum_forestWeight_edgeCond_smithNetwork_eq_det`: hence the total weight `C`
+  of the spanning trees is the determinant of `Aᵀ diag(a / b) A`, where `A` is `B` without the
+  column of one segment. For a tiling by squares it is the integer `det (Aᵀ A)`
+  (`TauCeti.RectTiling.sum_forestWeight_edgeCond_smithNetwork_eq_intCast_det`).
 * `TauCeti.RectTiling.sum_rootedForests_smithNetwork`: the spanning forests rooted at the top and
   the bottom edge have total weight `(H / W) C`.
-* `TauCeti.RectTiling.sum_prod_edgeCond_smithNetwork_eq_numSpanningTrees`: in a perfect squared
-  rectangle no two wires are parallel, so all edges have conductance `1`
+* `TauCeti.RectTiling.sum_forestWeight_edgeCond_smithNetwork_eq_numSpanningTrees`: in a perfect
+  squared rectangle no two wires are parallel, so all edges have conductance `1`
   (`TauCeti.RectTiling.smithNetwork_cond_eq_one_of_adj`) and `C` is the number of spanning trees.
 
 ## References
@@ -124,9 +124,9 @@ variable {κ μ : Type*} [Fintype μ] [DecidableEq μ] {g : μ → κ} {k : κ}
 through all numbers but `k`. Let `A` be the incidence matrix of the tiles and the segments with the
 column of segment `k` deleted, so that column `j` of `A` is that of segment `g j`. Then the total
 weight of the spanning trees of the Smith network is `det (Aᵀ diag(a / b) A)`. -/
-theorem sum_prod_edgeCond_smithNetwork_eq_det [DecidableEq ι] (e : D.SmithVertex ≃ κ)
+theorem sum_forestWeight_edgeCond_smithNetwork_eq_det [DecidableEq ι] (e : D.SmithVertex ≃ κ)
     (hg : Function.Injective g) (hk : Set.range g = {k}ᶜ) :
-    ∑ T ∈ D.smithNetwork.graph.spanningTrees, ∏ e ∈ T, D.smithNetwork.edgeCond e =
+    ∑ T ∈ D.smithNetwork.graph.spanningTrees, forestWeight D.smithNetwork.edgeCond T =
       (((D.tileIncMatrix ℝ).submatrix id (e.symm ∘ g))ᵀ * diagonal D.aspectRatio *
         (D.tileIncMatrix ℝ).submatrix id (e.symm ∘ g)).det := by
   have hs : Set.range (e.symm ∘ g) = {p | p ≠ e.symm k} := by
@@ -138,16 +138,17 @@ theorem sum_prod_edgeCond_smithNetwork_eq_det [DecidableEq ι] (e : D.SmithVerte
 /-- **Spanning trees of a squared rectangle.** For a tiling by squares, the total weight of the
 spanning trees of the Smith network is the integer `det (Aᵀ A)`, where `A` is the incidence
 matrix of the tiles and the segments with the column of one segment deleted, as in
-`TauCeti.RectTiling.sum_prod_edgeCond_smithNetwork_eq_det`. -/
-theorem sum_prod_edgeCond_smithNetwork_eq_intCast_det (hD : ∀ i, D.a i = D.b i)
+`TauCeti.RectTiling.sum_forestWeight_edgeCond_smithNetwork_eq_det`. -/
+theorem sum_forestWeight_edgeCond_smithNetwork_eq_intCast_det (hD : ∀ i, D.a i = D.b i)
     (e : D.SmithVertex ≃ κ) (hg : Function.Injective g) (hk : Set.range g = {k}ᶜ) :
-    ∑ T ∈ D.smithNetwork.graph.spanningTrees, ∏ e ∈ T, D.smithNetwork.edgeCond e =
+    ∑ T ∈ D.smithNetwork.graph.spanningTrees, forestWeight D.smithNetwork.edgeCond T =
       ((((D.tileIncMatrix ℤ).submatrix id (e.symm ∘ g))ᵀ *
         (D.tileIncMatrix ℤ).submatrix id (e.symm ∘ g)).det : ℤ) := by
   classical
   have h1 : D.aspectRatio = fun _ => 1 := funext fun i => by
     rw [aspectRatio_apply, hD, div_self (D.b_pos i).ne']
-  rw [D.sum_prod_edgeCond_smithNetwork_eq_det e hg hk, ← Int.coe_castRingHom, RingHom.map_det]
+  rw [D.sum_forestWeight_edgeCond_smithNetwork_eq_det e hg hk, ← Int.coe_castRingHom,
+    RingHom.map_det]
   simp only [h1, diagonal_one, Matrix.mul_one, RingHom.mapMatrix_apply, Matrix.map_mul,
     transpose_map, ← submatrix_map, tileIncMatrix_map]
 
@@ -158,15 +159,16 @@ top and the bottom edge have total weight `H / W` times that of the spanning tre
 theorem sum_rootedForests_smithNetwork {i₀ j₀ : ι} (hi₀ : D.y i₀ + D.b i₀ = D.H)
     (hj₀ : D.y j₀ = 0) :
     ∑ F ∈ D.smithNetwork.graph.rootedForests {D.topOf i₀, D.bottomOf j₀},
-        ∏ e ∈ F, D.smithNetwork.edgeCond e =
+        forestWeight D.smithNetwork.edgeCond F =
       D.H / D.W * ∑ T ∈ D.smithNetwork.graph.spanningTrees,
-        ∏ e ∈ T, D.smithNetwork.edgeCond e := by
+        forestWeight D.smithNetwork.edgeCond T := by
   have hne : D.topOf i₀ ≠ D.bottomOf j₀ := ne_of_apply_ne D.level <| by
     rw [level_topOf, level_bottomOf, hi₀, hj₀]
     exact D.H_pos.ne'
   rw [← D.effResistance_smithNetwork hi₀ hj₀,
     D.smithNetwork.effResistance_eq_sum_rootedForests_div hne,
-    div_mul_cancel₀ _ (D.smithNetwork.sum_prod_edgeCond_pos_iff.2 D.smithNetwork_connected).ne']
+    div_mul_cancel₀ _
+      (D.smithNetwork.sum_forestWeight_edgeCond_pos_iff.2 D.smithNetwork_connected).ne']
 
 end SpanningTrees
 
@@ -174,12 +176,12 @@ end SpanningTrees
 
 /-- In a perfect squared rectangle, the total weight of the spanning trees of the Smith network is
 their number. -/
-theorem sum_prod_edgeCond_smithNetwork_eq_numSpanningTrees
+theorem sum_forestWeight_edgeCond_smithNetwork_eq_numSpanningTrees
     [Fintype D.smithNetwork.graph.edgeSet] (hD : ∀ i, D.a i = D.b i)
     (hinj : Function.Injective D.a) :
-    ∑ T ∈ D.smithNetwork.graph.spanningTrees, ∏ e ∈ T, D.smithNetwork.edgeCond e =
+    ∑ T ∈ D.smithNetwork.graph.spanningTrees, forestWeight D.smithNetwork.edgeCond T =
       D.smithNetwork.graph.numSpanningTrees :=
-  D.smithNetwork.sum_prod_edgeCond_eq_numSpanningTrees_of_cond_eq_one fun _ _ =>
+  D.smithNetwork.sum_forestWeight_edgeCond_eq_numSpanningTrees_of_cond_eq_one fun _ _ =>
     D.smithNetwork_cond_eq_one_of_adj hD hinj
 
 end RectTiling

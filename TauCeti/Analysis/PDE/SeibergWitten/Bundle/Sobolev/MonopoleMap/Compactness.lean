@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Configuration.Basic
+public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Configuration.CoulombGauge
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Sobolev.MonopoleMap.Bootstrap
-import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Configuration.CoulombGauge
+import TauCeti.Analysis.Normed.Operator.Compact.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Rellich.BesselPotential
 
 /-!
 # Compactness of the solutions of the Seiberg–Witten equations modulo gauge
@@ -32,7 +33,11 @@ The proof fixes the connection `A'` of one solution and writes `A j = A' + i θ 
   (`TauCeti.exists_forall_abs_integral_alternatingFormInner_le`).
 * Witten's bound and the elliptic bootstrap then bound `(θ j, ψ j)` in `H^(t + 1)`
   (`SpinCStructure.exists_forall_norm_ofContMDiffSection_le_of_monopoleMap_leviCivita_eq_zero`).
-* By Rellich's theorem a subsequence converges, and its limit solves the equations and is smooth
+* By Rellich's theorem a subsequence converges in `H^t`. This needs only a bound on the `η j⁺` in
+  `H^t`, not their convergence (`TauCeti.SpinCStructure.MonopoleConfiguration.`
+  `exists_smul_connection_eq_add_and_exists_strictMono_tendsto_ofContMDiffSection_of_isSolution`).
+* If the `η j⁺` converge, a subsequence converges in `H^r` for any `r < t + 1`, and its limit solves
+  the equations and is smooth
   (`TauCeti.SpinCStructure.exists_subseq_tendsto_of_monopoleMap_eq_zero`).
 
 Consequently the set of smooth perturbations for which the equations have a solution is closed in
@@ -43,6 +48,10 @@ perturbations close to `η₀`.
 
 * `TauCeti.SpinCStructure.exists_smul_forall_norm_ofContMDiffSection_le_of_isSolution`: bounds in
   `H^(t + 1)` for Coulomb representatives of all solutions.
+* `TauCeti.SpinCStructure.MonopoleConfiguration.`
+  `exists_smul_connection_eq_add_and_exists_strictMono_tendsto_ofContMDiffSection_of_isSolution`:
+  for perturbations with self-dual parts bounded in `H^t`, a subsequence of Coulomb representatives
+  converges in `H^t`.
 * `TauCeti.SpinCStructure.exists_smul_subseq_tendsto_of_isSolution`: compactness modulo gauge, for
   smooth perturbations converging to a smooth perturbation.
 * `TauCeti.SpinCStructure.exists_pos_forall_isEmpty_monopoleModuli`: emptiness of the moduli space
@@ -51,10 +60,11 @@ perturbations close to `η₀`.
 ## References
 
 * J. W. Morgan, *The Seiberg–Witten equations and applications to the topology of smooth
-  four-manifolds*, Mathematical Notes 44, Princeton University Press, 1996, Chapter 5.
+  four-manifolds*, Mathematical Notes 44, Princeton University Press, 1996, Chapter 5,
+  in particular §5.3.
 * E. Witten, *Monopoles and four-manifolds*, Math. Res. Lett. 1 (1994), 769–796, §3.
 * C. Okonek and A. Teleman, *Seiberg–Witten invariants for manifolds with b₊ = 1, and the
-  universal wall crossing formula*, arXiv:alg-geom/9603003.
+  universal wall crossing formula*, arXiv:alg-geom/9603003, Proposition 4 i).
 -/
 
 public section
@@ -146,9 +156,11 @@ oriented Riemannian four-manifold with a smooth `Spinᶜ` structure whose positi
 complex dimension two, let `c j` be a family of solutions of the Seiberg–Witten equations for the
 Levi-Civita connection with perturbations `η j`, where the `η j⁺` are bounded in `H^t` with `t > 2`,
 and let `A'` be a connection form on the determinant circle bundle. Then there are gauge
-transformations `u j` such that `u j • c j` has connection `A' + i θ j` with `d* (θ j) = 0`, and the
-`θ j` and the spinors of `u j • c j` are bounded in `H^(t + 1)`. -/
+transformations `u j` such that `u j • c j` has connection `A' + i θ j` with `d* (θ j) = 0` and
+harmonic periods of `θ j` in `[0, 4π)`, and the `θ j` and the spinors of `u j • c j` are bounded in
+`H^(t + 1)`. -/
 theorem exists_smul_forall_norm_ofContMDiffSection_le_of_isSolution
+    [MeasurableSpace X] [BorelSpace X] [SecondCountableTopology X]
     (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2) {J : Type*}
     {c : J → s.MonopoleConfiguration o hQ b ρ hρ I₀} {η : J → SmoothForm I₀ X ℝ 2}
     (hc : ∀ j, (c j).IsSolution hs (isMetricCompatible_leviCivitaConnection I₀) (η j))
@@ -163,11 +175,11 @@ theorem exists_smul_forall_norm_ofContMDiffSection_le_of_isSolution
         SmoothForm.mpullback _ (ManifoldTotalSpace.contMDiff_proj ∞ Circle _ I₀ (𝓡 1))
           (SmoothForm.mapCoeff realToCircleLieAlgebra (θ j))) ∧
       (∀ j, SmoothForm.codifferential om (show 0 + 1 + 3 = 2 + 2 from rfl) (θ j) = 0) ∧
+      (∀ j i, harmonicPeriods om (show 0 + 1 + 1 + 2 = 2 + 2 from rfl)
+        (show 0 + 1 + (2 + 1) = 2 + 2 from rfl) (θ j) i ∈ Set.Ico 0 (4 * π)) ∧
       ∃ R, ∀ j,
         ‖P₁.ofContMDiffSection (t + 1) (SmoothBundleForm.toContMDiffSection (θ j))‖ ≤ R ∧
           ‖P₂.ofContMDiffSection (t + 1) (u j • c j).spinor‖ ≤ R := by
-  borelize X
-  have := ChartedSpace.secondCountable_of_sigmaCompact (CoordinateSpace n) X
   have hkl : 0 + 1 + 1 + 2 = 2 + 2 := rfl
   have hkl' : 0 + 1 + (2 + 1) = 2 + 2 := rfl
   choose u θ hu hθ hper using fun j ↦
@@ -178,13 +190,58 @@ theorem exists_smul_forall_norm_ofContMDiffSection_le_of_isSolution
     (pi_norm_le_iff_of_nonneg (by positivity)).2 fun i ↦ by
       rw [Real.norm_of_nonneg (hper j i).1]
       exact (hper j i).2.le
-  refine ⟨u, θ, hu, hθ, exists_forall_norm_ofContMDiffSection_le_of_monopoleMap_leviCivita_eq_zero
-    hs hom hA' P₁ P₂ P₃ h₂ (fun j ↦ monopoleMap_eq_zero_of_isSolution
+  refine ⟨u, θ, hu, hθ, hper,
+    exists_forall_norm_ofContMDiffSection_le_of_monopoleMap_leviCivita_eq_zero hs hom hA' P₁ P₂ P₃
+      h₂ (fun j ↦ monopoleMap_eq_zero_of_isSolution
       ((MonopoleConfiguration.isSolution_smul_iff (u j)).2 (hc j)) _ (hu j))
     hθ (fun α hα ↦ ?_) ht hη⟩
   obtain ⟨C, hC⟩ := exists_forall_abs_integral_alternatingFormInner_le om hkl hkl' ⟨α, hα⟩
   exact ⟨|C| * (4 * π), fun j ↦ (hC (θ j)).trans
     (mul_le_mul (le_abs_self C) (hper' j) (norm_nonneg _) (abs_nonneg C))⟩
+
+namespace MonopoleConfiguration
+
+include hom in
+/-- **Seiberg–Witten solutions in Coulomb gauge subconverge in `H^t`.** Under the hypotheses of
+`TauCeti.SpinCStructure.exists_smul_forall_norm_ofContMDiffSection_le_of_isSolution`, every sequence
+`c j` of solutions, with perturbations whose self-dual parts are only bounded in `H^t`, has gauge
+transforms `u j • c j` with connections `A₀ + i θ j` in Coulomb gauge, with harmonic periods in
+`[0, 4π)`, such that along a subsequence both the `θ j` and the spinors of the `u j • c j` converge
+in `H^t`. The limits are elements of the Sobolev spaces. -/
+theorem exists_smul_connection_eq_add_and_exists_strictMono_tendsto_ofContMDiffSection_of_isSolution
+    [MeasurableSpace X] [BorelSpace X] [SecondCountableTopology X]
+    (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2) (A₀ : s.DetConnection I₀)
+    {c : ℕ → s.MonopoleConfiguration o hQ b ρ hρ I₀} {η : ℕ → SmoothForm I₀ X ℝ 2}
+    (hc : ∀ j, (c j).IsSolution hs (isMetricCompatible_leviCivitaConnection I₀) (η j))
+    {t : ℝ} (ht : 2 < t)
+    (hη : ∃ C, ∀ j, ‖P₃.ofContMDiffSection t
+      (s.selfDualPartSection o hQ b hs (SmoothBundleForm.toContMDiffSection (η j)))‖ ≤ C) :
+    ∃ (u : ℕ → C^∞⟮I₀, X; 𝓡 1, Circle⟯) (θ : ℕ → SmoothForm I₀ X ℝ 1),
+      (∀ j, (u j • c j).connection.val = A₀.val +
+          SmoothForm.mpullback _ (ManifoldTotalSpace.contMDiff_proj ∞ Circle _ I₀ (𝓡 1))
+            (SmoothForm.mapCoeff realToCircleLieAlgebra (θ j)) ∧
+        SmoothForm.codifferential om (show 0 + 1 + 3 = 2 + 2 from rfl) (θ j) = 0 ∧
+        ∀ i, harmonicPeriods om (show 0 + 1 + 1 + 2 = 2 + 2 from rfl)
+          (show 0 + 1 + (2 + 1) = 2 + 2 from rfl) (θ j) i ∈ Set.Ico 0 (4 * π)) ∧
+      ∃ (φ : ℕ → ℕ) (θ' : P₁.sobolevSpace t) (ψ' : P₂.sobolevSpace t), StrictMono φ ∧
+        Tendsto (fun j ↦ P₁.ofContMDiffSection t
+          (SmoothBundleForm.toContMDiffSection (θ (φ j)))) atTop (𝓝 θ') ∧
+        Tendsto (fun j ↦ P₂.ofContMDiffSection t (u (φ j) • c (φ j)).spinor) atTop (𝓝 ψ') := by
+  obtain ⟨u, θ, hu, hθ, hper, R, hR⟩ :=
+    exists_smul_forall_norm_ofContMDiffSection_le_of_isSolution hom P₁ P₂ P₃ h₂ hc ht hη
+      A₀.isConnectionForm
+  refine ⟨u, θ, fun j ↦ ⟨hu j, hθ j, hper j⟩, ?_⟩
+  -- The `H^(t + 1)` bounds and the compactness of `H^(t + 1) ⊆ H^t` give a convergent subsequence.
+  have ht' : t < t + 1 := lt_add_one t
+  obtain ⟨θ', φ₁, hφ₁, hθ'⟩ :=
+    (P₁.isCompactOperator_inclusion ht').exists_subseq_tendsto fun j ↦ (hR j).1
+  obtain ⟨ψ', φ₂, hφ₂, hψ'⟩ :=
+    (P₂.isCompactOperator_inclusion ht').exists_subseq_tendsto fun j ↦ (hR (φ₁ j)).2
+  simp only [ContinuousLinearMap.coe_coe, SquareChartPartition.inclusion_ofContMDiffSection]
+    at hθ' hψ'
+  exact ⟨φ₁ ∘ φ₂, θ', ψ', hφ₁.comp hφ₂, hθ'.comp hφ₂.tendsto_atTop, hψ'⟩
+
+end MonopoleConfiguration
 
 include hom in
 /-- **Compactness of the Seiberg–Witten solutions modulo gauge.** On a closed connected oriented
@@ -213,10 +270,12 @@ theorem exists_smul_subseq_tendsto_of_isSolution
         (𝓝 0) ∧
       Tendsto (fun j ↦ P₂.ofContMDiffSection r (u j • c (φ j)).spinor) atTop
         (𝓝 (P₂.ofContMDiffSection r c₀.spinor)) := by
+  borelize X
+  have := ChartedSpace.secondCountable_of_sigmaCompact (CoordinateSpace n) X
   -- Coulomb representatives relative to the connection of `c 0`, bounded in `H^(t + 1)`.
   have hA' := (c 0).connection.isConnectionForm
   obtain ⟨Cη, hCη⟩ := (Metric.isBounded_range_of_tendsto _ hη).exists_norm_le
-  obtain ⟨u, θ, hu, hθ, R, hR⟩ := exists_smul_forall_norm_ofContMDiffSection_le_of_isSolution hom
+  obtain ⟨u, θ, hu, hθ, -, R, hR⟩ := exists_smul_forall_norm_ofContMDiffSection_le_of_isSolution hom
     P₁ P₂ P₃ h₂ hc ht ⟨Cη, fun j ↦ hCη _ ⟨j, rfl⟩⟩ hA'
   -- A subsequence converges in `H^q` for some `q` with `r ≤ q` and `2 < q < t + 1`.
   obtain ⟨q, hq, hqt⟩ := exists_between (max_lt hr (show 2 < t + 1 by linarith))

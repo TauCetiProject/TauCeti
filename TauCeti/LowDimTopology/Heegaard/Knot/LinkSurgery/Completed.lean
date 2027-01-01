@@ -12,15 +12,19 @@ import Mathlib.Algebra.Field.ZMod
 import TauCeti.RingTheory.MvPowerSeries.Basic
 
 /-!
-# The completed generalized Floer complexes `𝔄⁻(H, s)` over `𝔽₂⟦U_q⟧`
+# The completed complexes `𝔄⁻(H, s)` of the link surgery formula over `𝔽₂⟦U_q⟧`
 
 Let `H` be a multi-pointed Heegaard diagram of a link whose components are indexed by a finite type
-`K`, with an Alexander multigrading `A`. The generalized Floer complexes `A⁻(H, s)` of
-`TauCeti.LowDimTopology.Heegaard.Knot.LinkSurgery` are free over the polynomial ring
-`𝔽₂[U_q | q ∈ K]`. The link surgery formula of Manolescu and Ozsváth is stated for their
-completions `𝔄⁻(H, s)` over the power series ring `𝔽₂⟦U_q | q ∈ K⟧`, and so are the maps of the
-surgery hypercube built from them. This file constructs these completed complexes and their
-vertical and inclusion maps.
+`K`, with an Alexander multigrading `A`. The complexes `A⁻(H, s)` of
+`TauCeti.LowDimTopology.Heegaard.Knot.LinkSurgery`, with one variable for each component, are free
+over the polynomial ring `𝔽₂[U_q | q ∈ K]`. This file constructs their completions `𝔄⁻(H, s)` over
+the power series ring `𝔽₂⟦U_q | q ∈ K⟧`, with their vertical and inclusion maps. The link surgery
+formula of Manolescu and Ozsváth, and the maps of its surgery hypercube, are stated over power
+series. When every component carries exactly one `w` and one `z`, and `H` has no further basepoints,
+`𝔄⁻(H, s)` has the form of their description of the generalized Floer complex by a free module. For
+a diagram with several `w`'s on a component it is in general not the generalized Floer complex. A
+`w` that belongs to no component gets no variable, which amounts to setting its variable equal to
+`1`. See `TauCeti.LowDimTopology.Heegaard.Knot.LinkSurgery`.
 
 A completed chain is a function `c : H.Generator → 𝔽₂⟦U_q⟧`, an arbitrary power series at each
 generator. Every map is the polynomial map read over power series
@@ -77,8 +81,9 @@ series need not be a polynomial.
 **Homology.** When `∂_s ∘ ∂_s = 0`, the homology of `𝔄⁻(H, s)` is the `(U_q)`-adic completion of
 the homology of `A⁻(H, s)`, by `LinearMap.toMvPowerSeriesHomologyEquiv` applied to the differential
 of `A⁻(H, s)`: the complex `A⁻(H, s)` has finitely many generators over the Noetherian ring
-`𝔽₂[U_q | q ∈ K]`. This is the passage from the polynomial complexes to the completed ones on
-which the link surgery formula is stated.
+`𝔽₂[U_q | q ∈ K]`. This is the passage from the polynomial complexes to the completed ones. When
+every component carries exactly one `w` and one `z`, and `H` has no further basepoints, the latter
+have the form of the complexes in the link surgery formula.
 
 As in `TauCeti.LowDimTopology.Heegaard.Knot.LinkSurgery`, the coefficients count nonnegative
 domains rather than holomorphic disks, and `∂ ∘ ∂ = 0` is a hypothesis.
@@ -99,8 +104,9 @@ domains rather than holomorphic disks, and `∂ ∘ ∂ = 0` is a hypothesis.
 ## References
 
 * C. Manolescu and P. Ozsváth, *Heegaard Floer homology and integer surgeries on links*,
-  [arXiv:1011.1317](https://arxiv.org/abs/1011.1317), §4 (the completed generalized Floer
-  complexes `𝔄⁻(H, s)` over power series and their inclusion maps).
+  [arXiv:1011.1317](https://arxiv.org/abs/1011.1317), §3.6 (the free modules over power
+  series that describe the generalized Floer complexes of a link-minimal diagram) and §3.8 (their
+  inclusion maps).
 -/
 
 public section

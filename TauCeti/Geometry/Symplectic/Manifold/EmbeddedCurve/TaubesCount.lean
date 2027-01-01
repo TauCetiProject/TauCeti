@@ -32,10 +32,12 @@ computed from the curves themselves, and proves the properties that hold for eve
   (`TauCeti.SmoothAlmostComplexStructure.taubesCount_comp_equiv`), so there is no division by the
   number of orderings, nor on the metric used to define the normal operators
   (`TauCeti.SmoothAlmostComplexStructure.taubesCount_congr_riemannianBundle`).
-* **Class zero and torsion classes.** If a closed two-form tames `J`, the count of the class `0`
-  without points is `1`, from the empty configuration
+* **Class zero and classes of nonpositive area.** If a closed two-form tames `J`, the count of the
+  class `0` without points is `1`, from the empty configuration
   (`TauCeti.SmoothAlmostComplexStructure.taubesCount_zero_of_isEmpty`), and the count of a nonzero
-  torsion class is `0`
+  class of nonpositive area is `0`
+  (`TauCeti.SmoothAlmostComplexStructure.taubesCount_eq_zero_of_areaHom_nonpos`), in particular that
+  of a nonzero torsion class
   (`TauCeti.SmoothAlmostComplexStructure.taubesCount_eq_zero_of_isOfFinAddOrder`).
 * **Bad classes.** The count vanishes in a class that is not good
   (`TauCeti.SmoothAlmostComplexStructure.taubesCount_eq_zero_of_not_isGoodClass`).
@@ -185,13 +187,20 @@ theorem taubesCount_zero_of_nonempty [Nonempty P] (hσ : SmoothTwoForm.Tames σ.
   obtain ⟨area, -, hpos⟩ := exists_addMonoidHom_forall_pos_embeddedCurveClass hσ
   exact pointConfigurationCount_zero hpos
 
-/-- **The count vanishes in nonzero torsion classes**, if a closed two-form tames `J`: they contain
-no configuration of pseudoholomorphic curves. -/
-theorem taubesCount_eq_zero_of_isOfFinAddOrder (hσ : SmoothTwoForm.Tames σ.val J)
-    (hA : IsOfFinAddOrder A) (hA₀ : A ≠ 0) : J.taubesCount hE y A = 0 := by
+/-- **The count vanishes in nonzero classes of nonpositive area**, if the closed two-form `σ` tames
+`J` and the area is that of `σ`: every pseudoholomorphic curve has positive area, so these classes
+contain no configuration. -/
+theorem taubesCount_eq_zero_of_areaHom_nonpos (hσ : SmoothTwoForm.Tames σ.val J)
+    (hA : areaHom σ A ≤ 0) (hA₀ : A ≠ 0) : J.taubesCount hE y A = 0 := by
   rw [taubesCount_def, pointConfigurationCount_def, pointConfigurations_eq_inter,
-    compatibleConfigurations_embeddedCurveClass_eq_empty_of_isOfFinAddOrder hσ (fun _ hS ↦ hS)
-      hA hA₀, empty_inter, finsum_mem_empty]
+    compatibleConfigurations_embeddedCurveClass_eq_empty_of_areaHom_nonpos hσ (fun _ hS ↦ hS) hA
+      hA₀, empty_inter, finsum_mem_empty]
+
+/-- **The count vanishes in nonzero torsion classes**, if a closed two-form tames `J`: they have
+area zero, and so contain no configuration of pseudoholomorphic curves. -/
+theorem taubesCount_eq_zero_of_isOfFinAddOrder (hσ : SmoothTwoForm.Tames σ.val J)
+    (hA : IsOfFinAddOrder A) (hA₀ : A ≠ 0) : J.taubesCount hE y A = 0 :=
+  taubesCount_eq_zero_of_areaHom_nonpos hσ ((areaHom σ).isOfFinAddOrder hA).eq_zero'.le hA₀
 
 /-- **The count vanishes in a bad class**: if `A · [S] < -1` for some embedded pseudoholomorphic
 sphere `S` of square `-1`, the count of `A` through any points is `0`. -/
@@ -229,12 +238,10 @@ theorem mem_squareZeroTorusImages_or_of_embeddedCurveWeight_ne_zero {m : ℕ} (h
     S ∈ squareZeroTorusImages J BJ ∨ m = 1 ∧
       2 * ({i | y i ∈ S}.ncard : ℤ) = BJ (embeddedCurveClass J S) (embeddedCurveClass J S) -
         BJ (J.canonicalClass G' hE) (embeddedCurveClass J S) := by
-  refine or_iff_not_imp_left.2 fun hS ↦ ?_
-  obtain rfl : m = 1 := by
-    by_contra hm1
-    exact h (embeddedCurveWeight_of_notMem_of_two_le hS (by omega))
-  refine ⟨rfl, two_mul_ncard_eq_of_pointIncidenceSign_ne_zero G' fun h0 ↦ h ?_⟩
-  rw [embeddedCurveWeight_one_of_notMem hS, h0, SignType.coe_zero]
+  refine (mem_squareZeroTorusImages_or_eq_one_and_ne_zero_of_embeddedCurveWeight_ne_zero
+    hm h).imp_right fun ⟨hm1, hS⟩ ↦
+      ⟨hm1, two_mul_ncard_eq_of_pointIncidenceSign_ne_zero G' fun h0 ↦ hS ?_⟩
+  rw [h0, SignType.coe_zero]
 
 /-- **An exceptional sphere through one of the points has sign `0`.** -/
 theorem pointIncidenceSign_eq_zero_of_mem_exceptionalImages (hS : S ∈ exceptionalImages J BJ)

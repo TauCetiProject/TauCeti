@@ -111,6 +111,7 @@ one and so does not apply to an ungraded differential algebra.
 * `TauCeti.TypeDStructure.boxTensor`, `TauCeti.TypeDStructure.boxDifferential`: the box tensor
   product with a right module and its differential, and
   `TauCeti.TypeDStructure.boxTensorDifferential`: the differential restricted to `M ⊗ N`.
+* `TauCeti.TypeDStructure.boxTensorProj`: the projection of all row vectors onto `M ⊗ N`.
 * `TauCeti.TypeDStructure.boxTensorMap`: the map `f ⊠ 1 : M ⊠ N → M' ⊠ N` induced by an
   equivariant map `f : M → M'`.
 * `TauCeti.TypeDStructure.iteratedCoeff`: the iterates `δᵏ` of a type `D` structure.
@@ -120,6 +121,9 @@ one and so does not apply to an ungraded differential algebra.
 
 * `TauCeti.TypeDStructure.boxDifferential_boxDifferential`: `∂ ∘ ∂ = 0` on `M ⊠ N`.
 * `TauCeti.TypeDStructure.boxDifferential_mem_boxTensor`: `∂` preserves `M ⊗ N`.
+* `TauCeti.TypeDStructure.boxTensorDifferential_boxTensorProj`: the projection of the row vectors
+  onto `M ⊗ N` is a chain map.
+* `TauCeti.TypeDStructure.boxTensorMap_boxTensorProj`: the projection is natural in the module `M`.
 * `TauCeti.TypeDStructure.boxTensorMap_comp_boxTensorDifferential`: `f ⊠ 1` is a chain map when
   `f` is.
 * `TauCeti.TypeDStructure.boxDifferential_smul`: `A ⊠ N` is a differential left module.
@@ -137,6 +141,9 @@ one and so does not apply to an ungraded differential algebra.
 * `TauCeti.TypeDStructure.isBounded_iff_isNilpotent`: boundedness is nilpotence of the coefficient
   matrix over the tensor algebra, and `TauCeti.TypeDStructure.isBounded_cone_iff`: a mapping cone
   is bounded exactly when its source and target are.
+* `TauCeti.TypeDStructure.IsBounded.exists_fromBlocks_map_ι_pow_eq_zero`: the matrices
+  `fromBlocks δ F 0 δ'` of bounded type `D` structures are nilpotent over the tensor algebra,
+  uniformly in `F`.
 * `TauCeti.TypeDStructure.iteratedCoeff_eq_zero_of_lt` and
   `TauCeti.TypeDStructure.isBounded_of_lt`: a type `D` structure whose coefficients increase a
   height function is bounded.
@@ -795,6 +802,38 @@ theorem boxTensorDifferential_boxTensorDifferential [CharP R 2] (hι : ∀ s, d 
   ext1
   simp [hM]
 
+variable (N M) in
+/-- The **projection onto the box tensor product** `M ⊗ N` of the row vectors `X → M`, when the
+`ι s` are idempotents: `φ ↦ (x ↦ φ x * ι (idem x))`. It is the action of the identity morphism on
+all row vectors, and it exhibits `M ⊗ N` as a direct summand of `X → M`. -/
+noncomputable def boxTensorProj (hidem : ∀ s, IsIdempotentElem (ι s)) :
+    (X → M) →ₗ[R] N.boxTensor M :=
+  letI := Classical.decEq X
+  (continuationMap R M N.idMorphism).codRestrict (N.boxTensor M)
+    (continuationMap_mem_boxTensor (idMorphism_mem_morphisms N hidem))
+
+/-- The projection onto `M ⊗ N` is the action of the identity morphism on row vectors. -/
+theorem coe_boxTensorProj_eq_continuationMap [DecidableEq X]
+    (hidem : ∀ s, IsIdempotentElem (ι s)) (φ : X → M) :
+    (N.boxTensorProj M hidem φ : X → M) = continuationMap R M N.idMorphism φ := by
+  obtain rfl : ‹DecidableEq X› = Classical.decEq X := Subsingleton.elim _ _
+  rfl
+
+@[simp]
+theorem coe_boxTensorProj_apply (hidem : ∀ s, IsIdempotentElem (ι s)) (φ : X → M) :
+    (N.boxTensorProj M hidem φ : X → M) = fun x => op (ι (N.idem x)) • φ x := by
+  classical
+  funext x
+  rw [coe_boxTensorProj_eq_continuationMap, idMorphism_def, continuationMap_diagonal]
+
+/-- The projection restricts to the identity on `M ⊗ N`. -/
+@[simp]
+theorem boxTensorProj_coe (hidem : ∀ s, IsIdempotentElem (ι s)) (φ : N.boxTensor M) :
+    N.boxTensorProj M hidem φ = φ := by
+  classical
+  exact Subtype.ext <| (coe_boxTensorProj_eq_continuationMap hidem _).trans
+    (continuationMap_idMorphism φ.property)
+
 section BoxTensorMap
 
 open LinearMap
@@ -816,6 +855,14 @@ theorem coe_boxTensorMap_apply (f : M →ₗ[R] M') (hf : ∀ (a : A) m, f (op a
     (φ : N.boxTensor M) :
     (N.boxTensorMap f hf φ : X → M') = fun x => f ((φ : X → M) x) :=
   (rfl)
+
+/-- The projection onto the box tensor product is natural in the module: `f ⊠ 1` of the projection
+of a row vector `φ` is the projection of `f ∘ φ`. -/
+theorem boxTensorMap_boxTensorProj (hidem : ∀ s, IsIdempotentElem (ι s)) (f : M →ₗ[R] M')
+    (hf : ∀ (a : A) m, f (op a • m) = op a • f m) (φ : X → M) :
+    N.boxTensorMap f hf (N.boxTensorProj M hidem φ) = N.boxTensorProj M' hidem (f ∘ φ) := by
+  ext x
+  simp [hf]
 
 variable (N) in
 /-- The identity of `M` induces the identity of `M ⊠ N`. -/
@@ -890,6 +937,18 @@ theorem boxDifferential_continuationMap_of_morphismDifferential_eq_zero [CharP R
   have h := boxDifferential_continuationMap (N := N) (N' := N') hM F φ
   rw [hF, continuationMap_zero, LinearMap.zero_apply] at h
   exact (add_eq_zero_iff_eq_of_charTwo R).mp h
+
+/-- **The projection onto `M ⊠ N` is a chain map**: when the `ι s` are idempotent cycles, it
+carries the box differential of row vectors to the differential of `M ⊠ N`. -/
+theorem boxTensorDifferential_boxTensorProj [CharP R 2] (hidem : ∀ s, IsIdempotentElem (ι s))
+    (hι : ∀ s, d (ι s) = 0) {dM : M →ₗ[R] M} (hM : IsUngradedDGRightModule d dM) (φ : X → M) :
+    N.boxTensorDifferential hι hM (N.boxTensorProj M hidem φ) =
+      N.boxTensorProj M hidem (N.boxDifferential dM φ) := by
+  classical
+  ext1
+  simp only [coe_boxTensorDifferential_apply, coe_boxTensorProj_eq_continuationMap]
+  exact boxDifferential_continuationMap_of_morphismDifferential_eq_zero hM
+    (morphismDifferential_idMorphism N hι) φ
 
 section Cone
 
@@ -1190,6 +1249,21 @@ theorem isBounded_reindex_iff [DecidableEq X'] (e : X ≃ X') :
 
 end Iterates
 
+/-- **Block upper-triangular matrices of bounded type `D` structures are nilpotent**, uniformly in
+the off-diagonal block: if `N` and `N'` are bounded, some power of `fromBlocks δ F 0 δ'` over the
+tensor algebra vanishes for all matrices `F` at once. A path of generators crosses from `N` to `N'`
+at most once, so it contains a long path in `N` or in `N'`. No condition on `F` is needed; when `F`
+is a homomorphism this is the coefficient matrix of its mapping cone. -/
+theorem IsBounded.exists_fromBlocks_map_ι_pow_eq_zero [DecidableEq X] [DecidableEq X']
+    (hN : N.IsBounded) (hN' : N'.IsBounded) :
+    ∃ K, ∀ F : Matrix X X' A,
+      (Matrix.fromBlocks N.coeff F 0 N'.coeff).map (TensorAlgebra.ι R) ^ K = 0 := by
+  obtain ⟨m, hm⟩ := N.isBounded_iff_isNilpotent.mp hN
+  obtain ⟨n, hn⟩ := N'.isBounded_iff_isNilpotent.mp hN'
+  refine ⟨m + n, fun F => ?_⟩
+  rw [Matrix.fromBlocks_map, Matrix.map_zero _ (map_zero _)]
+  exact Matrix.fromBlocks_zero₂₁_pow_add_eq_zero hm hn _
+
 /-- **The mapping cone of a homomorphism of type `D` structures is bounded exactly when the source
 and the target are**: a path of its generators is a path in `N`, followed by at most one step
 through `F` and a path in `N'`. -/
@@ -1207,11 +1281,7 @@ theorem isBounded_cone_iff [DecidableEq X] [DecidableEq X'] {F : Matrix X X' A}
     rw [Matrix.fromBlocks_zero₂₁_pow, ← Matrix.fromBlocks_zero, Matrix.fromBlocks_inj] at hk
     exact ⟨⟨k, hk.1⟩, ⟨k, hk.2.2.2⟩⟩
   rintro ⟨⟨m, hm⟩, ⟨n, hn⟩⟩
-  refine ⟨m + n, ?_⟩
-  -- The powers of a block upper-triangular matrix have the powers of its diagonal blocks.
-  rw [pow_add, Matrix.fromBlocks_zero₂₁_pow, Matrix.fromBlocks_zero₂₁_pow, hm, hn,
-    Matrix.fromBlocks_multiply]
-  simp
+  exact ⟨m + n, Matrix.fromBlocks_zero₂₁_pow_add_eq_zero hm hn _⟩
 
 /-- The mapping cone of a homomorphism between bounded type `D` structures is bounded. -/
 theorem isBounded_cone [DecidableEq X] [DecidableEq X'] {F : Matrix X X' A}

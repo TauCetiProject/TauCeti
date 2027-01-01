@@ -122,6 +122,11 @@ theorem duality_symm_pairing (Λ : D.Lattice) (m : P.obj Λ) :
     (ψ.duality Λ).symm (ψ.pairing Λ m) = m := by
   rw [← duality_apply, LinearEquiv.symm_apply_apply]
 
+/-- Two elements of `M_Λ` with the same pairings with `M_{Λ*}` are equal. -/
+theorem pairing_ext {Λ : D.Lattice} {m m' : P.obj Λ}
+    (h : ∀ n, ψ.pairing Λ m n = ψ.pairing Λ m' n) : m = m' :=
+  (ψ.bijective_pairing Λ).1 (LinearMap.ext h)
+
 /-- The transition maps `M_Λ → M_{Λ'}` and `M_{Λ'*} → M_{Λ*}` are adjoint. -/
 theorem pairing_transition {Λ Λ' : D.Lattice} (h : Λ ≤ Λ') (m : P.obj Λ)
     (n : P.obj (D.dual Λ')) :
@@ -284,6 +289,16 @@ theorem baseChange_pairing_tmul_tmul (ψ : D.Polarization P L) (S : Type v) [Com
     (ψ.baseChange S).pairing Λ (a ⊗ₜ[R] m) (b ⊗ₜ[R] n) = (a * b) ⊗ₜ[R] ψ.pairing Λ m n :=
   -- The tensors lie in the modules of `P.baseChange S` by definition (`baseChange_obj`).
   LinearMap.baseChange₂_tmul_tmul ..
+
+/-- The extension of scalars of a polarization on the vectors `1 ⊗ m`. -/
+@[simp]
+theorem baseChange_pairing_toBaseChange (ψ : D.Polarization P L) (S : Type v) [CommRing S]
+    [Algebra O S] [Algebra R S] [IsScalarTower O R S] (Λ : D.Lattice) (m : P.obj Λ)
+    (n : P.obj (D.dual Λ)) :
+    (ψ.baseChange S).pairing Λ (P.toBaseChange S Λ m) (P.toBaseChange S (D.dual Λ) n) =
+      1 ⊗ₜ[R] ψ.pairing Λ m n := by
+  rw [ELDatum.PeriodicSystem.toBaseChange_apply, ELDatum.PeriodicSystem.toBaseChange_apply,
+    baseChange_pairing_tmul_tmul, mul_one]
 
 end BaseChange
 

@@ -182,6 +182,16 @@ theorem intersectionForm_neg_orientation : (-o).intersectionForm = -o.intersecti
     o.intersectionForm_apply_eq_det he, Basis.det_unitsSMul]
   simp [Fin.prod_univ_two]
 
+/-- A basis has orientation `o` exactly when its ordered vectors have intersection number one. -/
+theorem orientation_eq_iff_intersectionForm_basis_eq_one (e : Basis (Fin 2) ℤ M) :
+    e.orientation = o ↔ o.intersectionForm (e 0) (e 1) = 1 := by
+  refine ⟨o.intersectionForm_basis, fun h ↦ ?_⟩
+  rcases e.orientation_eq_or_eq_neg o with he | he
+  · exact he.symm
+  · rw [he, intersectionForm_neg_orientation, LinearMap.neg_apply, LinearMap.neg_apply,
+      e.orientation.intersectionForm_basis rfl] at h
+    omega
+
 /-- **Naturality.** A linear equivalence `f : M ≃ N` carries the intersection form of `o` to that
 of the transported orientation: `f a · f b = a · b`. -/
 @[simp]

@@ -8,11 +8,14 @@ module
 public import TauCeti.Algebra.Lie.Chevalley.Frame.Basic
 public import TauCeti.Algebra.Lie.Chevalley.Existence
 public import TauCeti.Algebra.Lie.Pi.Basic
+public import Mathlib.Algebra.Lie.Semisimple.Defs
 
 import Mathlib.Algebra.Lie.CartanCriterion
 import TauCeti.Algebra.Lie.BaseChange.Cancel
 import TauCeti.Algebra.Lie.BaseChange.Ideal
+import TauCeti.Algebra.Lie.Killing.Basic
 import TauCeti.Algebra.Lie.Pi.Radical
+import TauCeti.Algebra.Lie.Reductive.Basic
 import TauCeti.LinearAlgebra.RootSystem.Base.Integral
 import TauCeti.LinearAlgebra.RootSystem.PairingInvariance
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LieAlgebra.Killing
@@ -35,7 +38,8 @@ generated cocharacter lattice is Killing over every integral domain that contain
 over every field of characteristic zero, and for every table of Chevalley constants
 (`RootPairing.ChevalleyLieAlgebra.isKilling_derivedSeries_one`). Over `ℚ` this holds since the Lie
 algebras of two tables are isomorphic (`RootPairing.ChevalleyLieAlgebra.exists_lieEquiv`), and it
-passes to `A` by extension of scalars.
+passes to `A` by extension of scalars. Hence the Chevalley Lie algebra is reductive over every
+principal ideal domain that contains `ℚ` (`RootPairing.ChevalleyLieAlgebra.hasCentralRadical`).
 
 ## References
 
@@ -434,5 +438,15 @@ instance isKilling_derivedSeries_one (A : Type*) [CommRing A] [IsDomain A] [Alge
     exact isKilling_derivedSeries_one_rat c
   exact ((TauCeti.LieAlgebra.ExtendScalars.cancelBaseChange ℤ ℚ A
     (RootPairing.ChevalleyLieAlgebra c)).derivedSeriesCongr 1).isKilling
+
+/-- **The Chevalley Lie algebra is reductive** over every principal ideal domain `A` that is a
+`ℚ`-algebra, for example over every field of characteristic zero: its radical is its center. -/
+instance hasCentralRadical (A : Type*) [CommRing A] [IsDomain A] [IsPrincipalIdealRing A]
+    [Algebra ℚ A] [Module.Finite ℤ Y] :
+    HasCentralRadical A (A ⊗[ℤ] RootPairing.ChevalleyLieAlgebra c) := by
+  have := free_of_isKilling (R := A)
+    (L := derivedSeries A (A ⊗[ℤ] RootPairing.ChevalleyLieAlgebra c) 1)
+  have := finite_derivedSeries_one c A
+  exact hasCentralRadical_of_hasTrivialRadical_derivedSeries A _
 
 end RootPairing.ChevalleyLieAlgebra

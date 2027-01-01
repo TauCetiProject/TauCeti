@@ -26,11 +26,13 @@ chains of the Latour cells represent fundamental classes of the cells relative t
 the comparison is a quasi-isomorphism. Nothing is asked of the space `Y`, and `p` need not be a
 fibration.
 
-Over a ring whose only unit is `1` such chains exist over every twisting chain system `S`
-representing the fundamental classes of the trajectory spaces, so for every such `S` the theorem
-holds with no hypothesis on cell chains. `TauCeti.Geometry.Manifold.Morse.DG.Fibration.Homology`
-states it in homology over a path-connected base. Some condition on the chains is needed: for chains
-which are all zero the comparison is zero.
+A twisting chain system `S` on the trajectory spaces extends to the Latour cells
+(`TauCeti.IsAdaptedPseudoGradient.ExtendsToLatourCells`) when such chains exist over it. Some `S`
+representing fundamental classes does over every commutative ring, and every such `S` does over a
+ring whose only unit is `1`. So the theorem holds for an `S` extending to the Latour cells, with no
+choice of cell chains in the hypotheses. `TauCeti.Geometry.Manifold.Morse.DG.Fibration.Homology`
+states it as natural quasi-isomorphisms to the chains on `Z`. Some condition on the chains is
+needed: for chains which are all zero the comparison is zero.
 
 ## Outline of the proof
 
@@ -51,9 +53,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   weak homotopy equivalence `θ` and chains representing fundamental classes of the Latour cells, the
   DG Morse complex with coefficients in the DG local system of a map `p` over `Y` computes the
   homology of the total space.
-* `IsMorseSmale.exists_cellChainSystem_forall_exists_coefficientDifferential_eq`: over a commutative
-  ring whose only unit is `1`, every twisting chain system representing the fundamental classes of
-  the trajectory spaces has a cell chain system over it for which this holds.
+* `IsMorseSmale.exists_cellChainSystem_forall_exists_coefficientDifferential_eq`: every
+  twisting chain system extending to the Latour cells has a cell chain system over it for which this
+  holds.
 
 ## References
 
@@ -165,57 +167,40 @@ theorem exists_coefficientDifferential_eq_and_morseFibrationComparison_add_eq_of
     ((hΨ v).trans hw)
   exact ⟨v'.mapDomain Subtype.val, w', by rw [hD, hv'], by rw [← hΨ, hw']⟩
 
-end Representing
-
-section SubsingletonUnits
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {M : Type} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
-  [CompactSpace M] [T2Space M]
-  {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x} {ι : Type} [Countable ι]
-  (hX : IsAdaptedPseudoGradient f X) {c : ι → ℝ} (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f)
-  (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
-  (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
-  {Y : Type} [TopologicalSpace Y] {θ : C(M, Y)} {y₀ : Y}
-  (hθ : ∀ x : criticalPoints 𝓘(ℝ, E) f, θ x = y₀) [Fintype (criticalPoints 𝓘(ℝ, E) f)]
-
 include h in
-/-- **The fibration theorem for the DG Morse complex, with no hypothesis on cell chains**
-(Barraud–Damian–Humilière–Oancea, Theorem 7.2.1, over a commutative ring `k` whose only unit is `1`,
-such as `ZMod 2`). Let `θ : M → Y` be a weak homotopy equivalence sending the critical points to
-`y₀`, and `S` a twisting chain system representing the fundamental classes of the trajectory spaces,
-which exists by `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.exists_representsFundamentalClasses`.
-Then some cell chain system `Γ` over `S` on the Latour cells makes the Morse fibration comparison a
-quasi-isomorphism for every map `p : Z → Y`: every relative cycle `(u, w)`, with `D u = 0` and
-`Ψ u = ∂ w`, is a relative boundary `(D u', Ψ u' + ∂ w')`. -/
+/-- **The fibration theorem for the DG Morse complex** (Barraud–Damian–Humilière–Oancea, Theorem
+7.2.1), for one choice of cell chains and all fibrations. Let `θ : M → Y` be a weak homotopy
+equivalence sending the critical points to `y₀`, and `S` a twisting chain system on the trajectory
+spaces extending to the Latour cells, which exists over every commutative ring by
+`IsMorseSmale.exists_representsFundamentalClasses_and_extendsToLatourCells` in the namespace
+`TauCeti.IsAdaptedPseudoGradient`. Then some cell chain system `Γ` over `S` on the Latour cells
+makes the Morse fibration comparison a quasi-isomorphism for every map `p : Z → Y`: every relative
+cycle `(u, w)`, with `D u = 0` and `Ψ u = ∂ w`, is a relative boundary `(D u', Ψ u' + ∂ w')`. -/
 theorem IsMorseSmale.exists_cellChainSystem_forall_exists_coefficientDifferential_eq
-    {k : Type} [CommRing k] [Subsingleton kˣ]
     {S : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f ↦
-      (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ)) (hX.morseBrokenTrajectorySpaceComp hc) k}
-    (hS : hX.RepresentsFundamentalClasses hc S) (hθw : θ.IsWeakHomotopyEquivalence) :
+      (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ)) (hX.morseBrokenTrajectorySpaceComp hc) R}
+    (hS : hX.ExtendsToLatourCells hc S) (hθw : θ.IsWeakHomotopyEquivalence) :
     ∃ Γ : CellChainSystem (hX.morseLatourCellComp hc) S,
-      ∀ (K : Type*) {Z : Type} [TopologicalSpace Z] {p : C(Z, Y)}
+      ∀ (K : Type*) {Z : Type u} [TopologicalSpace Z] {p : C(Z, Y)}
         (u : criticalPoints 𝓘(ℝ, E) f →₀
-            cubicalChainModule (MooreReplacement.Fiber p y₀) (MooreLoopSpace Y y₀) k)
-          (w : cubicalChainModule (MooreReplacement p) K k),
+            cubicalChainModule (MooreReplacement.Fiber p y₀) (MooreLoopSpace Y y₀) R)
+          (w : cubicalChainModule (MooreReplacement p) K R),
         (hX.barraudCorneaCocycle hf hdense hθ hc S).toRowFinite.coefficientDifferential
           (cubicalChainModule_isDGRightModule (MooreReplacement.Fiber p y₀)
-            (MooreLoopSpace Y y₀) k) u = 0 →
+            (MooreLoopSpace Y y₀) R) u = 0 →
         hX.morseFibrationComparison h hf hc hdense hθ K Γ p u =
-          cubicalChainModuleDifferential (MooreReplacement p) K k w →
+          cubicalChainModuleDifferential (MooreReplacement p) K R w →
         ∃ u' w', (hX.barraudCorneaCocycle hf hdense hθ hc S).toRowFinite.coefficientDifferential
             (cubicalChainModule_isDGRightModule (MooreReplacement.Fiber p y₀)
-              (MooreLoopSpace Y y₀) k) u' = u ∧
+              (MooreLoopSpace Y y₀) R) u' = u ∧
           hX.morseFibrationComparison h hf hc hdense hθ K Γ p u' +
-            cubicalChainModuleDifferential (MooreReplacement p) K k w' = w := by
-  obtain ⟨μ, hμ, hSμ⟩ := (hX.representsFundamentalClasses_iff hc).1 hS
-  obtain ⟨ν, hν, Γ, hΓ⟩ :=
-    h.exists_cellChainSystem_isRepresenting_of_subsingleton_units hf hc hdense k hμ hSμ
+            cubicalChainModuleDifferential (MooreReplacement p) K R w' = w := by
+  obtain ⟨ν, hν, Γ, hΓ⟩ := (hX.extendsToLatourCells_iff hc).1 hS
   exact ⟨Γ, fun K _ _ _ ↦
     hX.exists_coefficientDifferential_eq_and_morseFibrationComparison_add_eq_of_isRepresenting h hf
       hc hdense hθ K Γ (fun _ ↦ rfl) hν hΓ hθw⟩
 
-end SubsingletonUnits
+end Representing
 
 end IsAdaptedPseudoGradient
 

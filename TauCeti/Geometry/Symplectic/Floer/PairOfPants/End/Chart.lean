@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Pullback
 public import Mathlib.Geometry.Manifold.MFDeriv.Basic
 public import TauCeti.Geometry.Manifold.Instances.AddCircle
+import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Analysis.Complex.RealChart
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
@@ -72,6 +73,8 @@ The sign-normalized charts and their Hamiltonians are developed in
 * `TauCeti.Floer.contDiffOn_uncurry_pairOfPantsPerturbation` and
   `TauCeti.Floer.contMDiffAt_uncurry_pairOfPantsPerturbation`: in real coordinates the
   perturbation has the regularity of the end Hamiltonians on vector-space and manifold targets.
+* `TauCeti.Floer.contMDiffAt_of_forall_contMDiffAt_apply`: a perturbation whose components are `Cⁿ`
+  in real coordinates is `Cⁿ` as a map into the covectors of `ℂ`.
 * `TauCeti.Floer.endChart_mem_thricePuncturedSphereReal`, `TauCeti.Floer.re_endCoord_endChart`,
   and `TauCeti.Floer.fst_positiveEndCoord_endChart_nonpos_of_ne`: the closed end maps into `S`,
   preserves its longitudinal coordinate, and has nonpositive height in each other end.
@@ -547,6 +550,25 @@ theorem contMDiffOn_thricePuncturedSphereReal_prod_univ_of_forall_contMDiffAt
       contMDiffAt_snd
   exact (((hK ⟨_, mem_thricePuncturedSphereReal_iff.1 hz⟩ x).comp (z, x) hφ).clm_apply
     contMDiffAt_const).contMDiffWithinAt
+
+/-- **A perturbation is smooth when its components are.** If at a point the components
+`(z, x) ↦ K(z, x)(v)` of a perturbation one-form `K` on `ℂ`, in real coordinates, are `Cⁿ` jointly
+in the domain and target points, then so is `K` as a map into the covectors of `ℂ`. -/
+theorem contMDiffAt_of_forall_contMDiffAt_apply {n : WithTop ℕ∞} {K : ℂ → M → ℂ →L[ℝ] ℝ}
+    {z : ℝ × ℝ} {x : M}
+    (hK : ∀ v : ℂ, ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) n
+      (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x v) (z, x)) :
+    ContMDiffAt (𝓘(ℝ, ℂ).prod I) 𝓘(ℝ, ℂ →L[ℝ] ℝ) n (fun p : ℂ × M ↦ K p.1 p.2)
+      (Complex.equivRealProdCLM.symm z, x) := by
+  have he : ContMDiffAt (𝓘(ℝ, ℂ).prod I) (𝓘(ℝ, ℝ × ℝ).prod I) n
+      (fun p : ℂ × M ↦ (Complex.equivRealProdCLM p.1, p.2))
+      (Complex.equivRealProdCLM.symm z, x) :=
+    ((Complex.equivRealProdCLM.contDiff.contMDiff.comp contMDiff_fst).prodMk
+      contMDiff_snd).contMDiffAt
+  refine contMDiffAt_clm_apply.2 fun v ↦ ?_
+  have h := ContMDiffAt.comp (Complex.equivRealProdCLM.symm z, x)
+    (by simpa only [ContinuousLinearEquiv.apply_symm_apply] using hK v) he
+  simpa only [comp_def, uncurry_apply_pair, ContinuousLinearEquiv.symm_apply_apply] using h
 
 /-- In the real coordinates of `S`, the components of the pair-of-pants perturbation are `Cⁿ`
 jointly in the domain point and the target point of a manifold, for `Cⁿ` Hamiltonians. -/

@@ -86,10 +86,12 @@ theorem randomTranspositionEigenvalue_le_one_sub_div (μ : n.Partition) {j : ℕ
     (hj : (ofPartition μ).rowLen 0 + j = n) : randomTranspositionEigenvalue μ ≤ 1 - j / n := by
   rcases eq_or_ne n 0 with rfl | hn
   · simp [randomTranspositionEigenvalue_def]
+  have hj' : ((ofPartition μ).rowLen 0 : ℝ) + j = n := by exact_mod_cast hj
   have h : (n : ℝ) + 2 * ((∑ c ∈ (ofPartition μ).cells, cellContent c : ℤ) : ℝ) ≤ (n - j) * n := by
-    have := card_add_two_mul_sum_cellContent_le_rowLen_zero_mul_card (ofPartition μ)
-    rw [card_ofPartition, show ((ofPartition μ).rowLen 0 : ℤ) = n - j by omega] at this
-    exact_mod_cast this
+    have := (ofPartition μ).mul_card_add_two_mul_jackContentSum_le_mul_rowLen_zero_mul_card
+      (zero_le_one (α := ℝ))
+    rw [jackContentSum_one, card_ofPartition, one_mul, one_mul, Nat.cast_mul] at this
+    rwa [← hj', add_sub_cancel_right, hj']
   have hn0 : (0 : ℝ) < n := by positivity
   rw [randomTranspositionEigenvalue_def, ← sub_nonneg]
   field_simp
@@ -102,12 +104,18 @@ theorem randomTranspositionEigenvalue_le_one_sub_mul_div_sq (μ : n.Partition) {
     randomTranspositionEigenvalue μ ≤ 1 - 2 * j * (n - j + 1) / n ^ 2 := by
   rcases eq_or_ne n 0 with rfl | hn
   · simp [randomTranspositionEigenvalue_def]
+  have hj' : ((ofPartition μ).rowLen 0 : ℝ) + j = n := by exact_mod_cast hj
   have h : (n : ℝ) + 2 * ((∑ c ∈ (ofPartition μ).cells, cellContent c : ℤ) : ℝ) ≤
       (n - j) ^ 2 + j ^ 2 - 2 * j := by
-    have := card_add_two_mul_sum_cellContent_le_sq_add_sq (ofPartition μ)
-    rw [card_ofPartition, show ((ofPartition μ).rowLen 0 : ℤ) = n - j by omega,
-      sub_sub_cancel] at this
-    exact_mod_cast this
+    have hdrop : ((ofPartition μ).dropRows 1).card = j := by
+      have := (ofPartition μ).card_eq_sum_range_rowLen_add_card_dropRows 1
+      rw [card_ofPartition, sum_range_one] at this
+      omega
+    have := (ofPartition μ).mul_card_add_two_mul_jackContentSum_le_mul_sq_add_sq_sub
+      (zero_le_one (α := ℝ))
+    rw [jackContentSum_one, card_ofPartition, hdrop, one_mul, one_mul, Nat.cast_add, Nat.cast_pow,
+      Nat.cast_pow] at this
+    rwa [← hj', add_sub_cancel_right, hj']
   have hn0 : (0 : ℝ) < n := by positivity
   rw [randomTranspositionEigenvalue_def, ← sub_nonneg]
   field_simp

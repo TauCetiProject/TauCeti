@@ -37,6 +37,12 @@ along which `y` lands in `U` factor. For functors on commutative rings, such inc
 affine ones; examples are the loci where given elements vanish (with `φ` a quotient map) or become
 units (with `φ` a localization).
 
+Dually, for a monomorphism `f : G ⟶ F` of presheaves there is a criterion for `f` to be relatively
+representable with respect to `uliftYoneda` by morphisms with a given property
+(`CategoryTheory.MorphismProperty.relative_uliftYoneda_of_forall_exists_mono`). Conversely, the
+points of `F` which come from `G` are described by the representing objects
+(`CategoryTheory.Functor.relativelyRepresentable.map_mem_range_iff`).
+
 ## References
 
 * `quotientSieveIso` is adapted from `src/Lib/Cohomology/TorsionTheories.lean` of `grh-lean`
@@ -273,6 +279,50 @@ theorem relativelyRepresentable_ι_of_forall_exists_epi {C : Type u} [Category.{
   simpa [Subfunctor.range_ι, ULift.ext_iff] using hU k
 
 end CategoryTheory.Subfunctor
+
+namespace CategoryTheory
+
+variable {C : Type u} [Category.{v} C] {F G : Cᵒᵖ ⥤ Type (max w v)} {f : G ⟶ F}
+
+/-- Let `f : G ⟶ F` be a relatively representable morphism of presheaves and `x : h_X ⟶ F` a point.
+The image of `x` along `φ : Y ⟶ X` comes from `G` exactly when `φ` factors through the projection
+from the object representing `G ×_F h_X`. -/
+theorem Functor.relativelyRepresentable.map_mem_range_iff
+    (hf : uliftYoneda.{w}.relativelyRepresentable f) {X Y : C} (x : uliftYoneda.{w}.obj X ⟶ F)
+    (φ : Y ⟶ X) : F.map φ.op (uliftYonedaEquiv x) ∈ (Subfunctor.range f).obj (.op Y) ↔
+      ∃ ψ : Y ⟶ hf.pullback x, ψ ≫ hf.snd x = φ := by
+  have hφ : F.map φ.op (uliftYonedaEquiv x) = uliftYonedaEquiv (uliftYoneda.map φ ≫ x) :=
+    uliftYonedaEquiv_naturality x φ.op
+  rw [hφ]
+  constructor
+  · rintro ⟨y, hy⟩
+    refine ⟨hf.lift (uliftYonedaEquiv.symm y) φ (uliftYonedaEquiv.injective ?_), hf.lift_snd ..⟩
+    rw [uliftYonedaEquiv_comp, Equiv.apply_symm_apply, hy]
+  · rintro ⟨ψ, rfl⟩
+    refine ⟨uliftYonedaEquiv (uliftYoneda.map ψ ≫ hf.fst x), ?_⟩
+    rw [← uliftYonedaEquiv_comp, Category.assoc, hf.w x, Functor.map_comp, Category.assoc]
+
+/-- A monomorphism `f : G ⟶ F` of presheaves is relatively representable by morphisms with the
+property `P` as soon as, for every point `x ∈ F(X)`, there is a monomorphism `q : Z ⟶ X` with the
+property `P` such that the image of `x` along `φ : Y ⟶ X` comes from `G` exactly when `φ` factors
+through `q`: the pullback of `G` along the point `Hom(-, X) ⟶ F` given by `x` is then
+`Hom(-, Z)`. -/
+theorem MorphismProperty.relative_uliftYoneda_of_forall_exists_mono {P : MorphismProperty C}
+    [P.RespectsIso] [Mono f]
+    (h : ∀ (X : C) (x : F.obj (.op X)), ∃ (Z : C) (q : Z ⟶ X), Mono q ∧ P q ∧
+      ∀ ⦃Y : C⦄ (φ : Y ⟶ X), F.map φ.op x ∈ (Subfunctor.range f).obj (.op Y) ↔
+        ∃ ψ : Y ⟶ Z, ψ ≫ q = φ) :
+    P.relative uliftYoneda.{w} f := by
+  refine .of_exists fun X g ↦ ?_
+  obtain ⟨x, rfl⟩ := uliftYonedaEquiv.symm.surjective g
+  obtain ⟨Z, q, _, hq, hZ⟩ := h X x
+  obtain ⟨z, hz⟩ := (hZ q).mpr ⟨𝟙 Z, Category.id_comp q⟩
+  refine ⟨Z, uliftYonedaEquiv.symm z, q, NatTrans.isPullback_of_preimage_range _ _ _ _ ?_ ?_, hq⟩
+  · rw [uliftYonedaEquiv_symm_comp, uliftYonedaEquiv_symm_naturality_left, hz]
+  · ext Y ⟨φ⟩
+    simpa [ULift.ext_iff] using hZ φ
+
+end CategoryTheory
 
 namespace CategoryTheory.Functor.RepresentableBy
 

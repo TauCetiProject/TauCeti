@@ -251,30 +251,18 @@ variable [NormedRing R] [NormedRing.IsTate R] [IsUltrametricDist R] [CompleteSpa
 multiplicative pseudo-uniformiser, a complete ultrametric module `M` has property (Pr) exactly
 when every continuous linear surjection `q : E →L[R] M` from a complete ultrametric module `E` in
 `Type (max u v)` has a continuous linear section. This universe suffices because the converse only
-uses the model space `C₀({x : M // ‖x‖ ≤ 1}, R)`; for sources in arbitrary universes, the forward
-direction is `HasPr.lifting_property`. -/
+uses the model space `C₀(Metric.closedBall (0 : M) 1, R)`; for sources in arbitrary universes, the
+forward direction is `HasPr.lifting_property`. -/
 theorem hasPr_iff_forall_exists_comp_eq_id [CompleteSpace M] [IsUltrametricDist M] :
     HasPr R M ↔ ∀ (E : Type max u v) [NormedAddCommGroup E] [Module R E] [IsBoundedSMul R E]
       [IsUltrametricDist E] [CompleteSpace E] (q : E →L[R] M), Surjective q →
         ∃ s : M →L[R] E, q.comp s = .id R M := by
-  classical
   refine ⟨fun h E _ _ _ _ _ q hq ↦ h.lifting_property q _ hq, fun h ↦ ?_⟩
-  obtain ⟨ϖ⟩ := NormedRing.IsTate.nonempty_pseudoUniformizer (R := R)
-  -- The vectors of norm at most one, as a discrete index type, are the coordinate images of a
-  -- surjection from a model space onto `M`.
-  let B := {x : M // ‖x‖ ≤ 1}
+  let B := Metric.closedBall (0 : M) 1
   let : TopologicalSpace B := ⊥
   have : DiscreteTopology B := ⟨rfl⟩
-  have hb : Memℓp (fun b : B ↦ (b : M)) ⊤ := memℓp_infty ⟨1, by rintro _ ⟨b, rfl⟩; exact b.property⟩
-  set q : C₀(B, R) →L[R] M := linearCombination R ⟨_, hb⟩
-  have hq : Surjective q := fun y ↦ by
-    obtain rfl | hy := eq_or_ne y 0
-    · exact ⟨0, map_zero q⟩
-    -- Rescale `y` into the closed unit ball by a power of the pseudo-uniformiser.
-    obtain ⟨n, ⟨-, hn⟩, -⟩ := ϖ.existsUnique_norm_zpow_smul_mem_Ioc (norm_ne_zero_iff.2 hy)
-    exact ⟨single ⟨_, hn⟩ (((ϖ.unit ^ n)⁻¹ : Rˣ) : R), by
-      simp [q, linearCombination_single, smul_smul]⟩
-  obtain ⟨s, hs⟩ := h C₀(B, R) q hq
+  let q : C₀(B, R) →L[R] M := unitBallLinearCombination R M
+  obtain ⟨s, hs⟩ := h C₀(B, R) q unitBallLinearCombination_surjective
   exact ⟨B, ⊥, ⟨rfl⟩, s, q, hs⟩
 
 end Splitting

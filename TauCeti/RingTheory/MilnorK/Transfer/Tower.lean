@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Norm.Defs
-public import Mathlib.RingTheory.PowerBasis
 public import TauCeti.RingTheory.MilnorK.Transfer.Splits
 public import TauCeti.RingTheory.Norm.Units
 import Mathlib.FieldTheory.PurelyInseparable.Tower
@@ -18,7 +17,8 @@ import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.FieldTheory.IntermediateField.Map
 import TauCeti.FieldTheory.MilnorK.RestrictionKernel
-import TauCeti.FieldTheory.MilnorK.SymbolGenerators
+import TauCeti.RingTheory.AdjoinRoot.Basic
+import TauCeti.RingTheory.MilnorK.BassTate
 import TauCeti.RingTheory.MilnorK.Transfer.BaseChange
 import TauCeti.RingTheory.MilnorK.Transfer.Norm
 import TauCeti.RingTheory.Polynomial.QuotientSpan
@@ -33,11 +33,10 @@ composite of the simple transfers (`TauCeti.MilnorK.simpleTransfer`) along it is
 
 `N_l = N_{a₁/F} ∘ N_{a₂/F(a₁)} ∘ ⋯ ∘ N_{aᵣ/F(a₁, …, aᵣ₋₁)} : K_nᴹ(E) → K_nᴹ(F)`
 
-(`TauCeti.MilnorK.towerTransfer`). By a theorem of Kato it depends only on `E / F`, and is then the
-Milnor norm `N_{E/F}`. This file does not prove Kato's theorem in general. It proves the properties
-of `N_l` that hold for every generating list by induction along the tower, and compares two
-generating lists: up to torsion in general, and exactly if `E` has a power basis over `F` such that
-every polynomial over `F` of degree less than its dimension splits.
+(`TauCeti.MilnorK.towerTransfer`). By a theorem of Kato, proved in
+`TauCeti.RingTheory.MilnorK.Transfer.Finite`, it depends only on `E / F`, and is then the Milnor
+norm `N_{E/F}` (`TauCeti.MilnorK.transfer`). This file proves the properties of `N_l` that hold for
+every generating list by induction along the tower, and compares two generating lists up to torsion.
 
 * `N_l` commutes with a base change `F' / F` such that `E' = E ⊗[F] F'` is a field, for the
   generating list of `E' / F'` given by the image of `l`
@@ -51,12 +50,8 @@ every polynomial over `F` of degree less than its dimension splits.
   (`TauCeti.MilnorK.degreeMap_algebraMap_towerTransfer_of_splits`). The right-hand side does not
   involve `l`.
 * So for two generating lists `l` and `l'` the class `N_l(x) - N_{l'}(x)` vanishes in `K_nᴹ(M)`, and
-  is killed by `[M : F]` (`TauCeti.MilnorK.finrank_nsmul_towerTransfer_eq`). This is where a proof
-  of Kato's theorem starts: the difference of two tower transfers is torsion, and can be studied one
-  prime at a time.
-* If `E` has a power basis over `F` of dimension `d` and every polynomial over `F` of degree less
-  than `d` splits, then `N_l` does not depend on `l`, and it is invariant under isomorphisms of
-  extensions of `F` (`TauCeti.MilnorK.towerTransfer_degreeMap_algEquiv_of_splits`).
+  is killed by `[M : F]`. The same holds for two isomorphic extensions
+  (`TauCeti.MilnorK.finrank_nsmul_towerTransfer_degreeMap_algEquiv`).
 
 The tower transfer is defined by recursion on the list, the base field changing from `F` to
 `F⟮a₁⟯`, a subfield of `E`; this is why `F` and `E` are in the same universe.
@@ -100,17 +95,15 @@ The tower transfer is defined by recursion on the list, the base field changing 
 * `TauCeti.MilnorK.towerTransfer_append`: `N_{m ++ l} = N_m ∘ N_l` for generating lists `m` of
   `K / F` and `l` of `E / K`.
 * `TauCeti.MilnorK.coe_towerTransfer_singleton_eq_neg_ratFuncInftyResidue`: `N_[a]` in terms of the
-  residues of a class of `K_{n+1}ᴹ(F(t))`.
+  residues of a class of `K_{n+1}ᴹ(F(t))`, and
+  `TauCeti.MilnorK.towerTransfer_singleton_eq_ratFuncPlaceTransfer`: `N_[a]` as the transfer at the
+  place of `F(t)` given by the minimal polynomial of `a`.
 * `TauCeti.MilnorK.degreeMap_algebraMap_towerTransfer_of_splits`:
   `res_{M/F} ∘ N_l = [E : F]_i · Σ_σ σ_*` if the minimal polynomials over `F` of the elements of `E`
   split over `M`.
-* `TauCeti.MilnorK.finrank_nsmul_towerTransfer_eq`: for such an `M` and two generating lists `l` and
-  `l'`, `[M : F] N_l(x) = [M : F] N_{l'}(x)`.
-  `TauCeti.MilnorK.finrank_nsmul_towerTransfer_degreeMap_algEquiv` is the version for two
-  isomorphic extensions.
-* `TauCeti.MilnorK.towerTransfer_degreeMap_algEquiv_of_splits`: if `E` has a power basis over `F` of
-  dimension `d` and every polynomial over `F` of degree less than `d` splits, then
-  `N_{l'}(σ x) = N_l(x)` for an isomorphism `σ : E ≃ E'` of extensions of `F`.
+* `TauCeti.MilnorK.finrank_nsmul_towerTransfer_degreeMap_algEquiv`: for such an `M`, an isomorphism
+  `σ : E ≃ E'` of extensions of `F`, and generating lists `l` of `E` and `l'` of `E'`,
+  `[M : F] N_{l'}(σ x) = [M : F] N_l(x)`.
 
 ## References
 
@@ -175,7 +168,7 @@ theorem towerTransfer_nil_degreeMap_algebraMap (h : adjoin F {b | b ∈ ([] : Li
   have he : ((algEquivOfNil h).symm : E →+* F).comp (algebraMap F E) = RingHom.id F := by
     ext
     simp
-  rw [towerTransfer, towerTransferAux, degreeMap_degreeMap, he, degreeMap_id, LinearMap.id_apply]
+  rw [towerTransfer, towerTransferAux, degreeMap_degreeMap_of_comp_eq_id he]
 
 /-- **The recursion for the tower transfer**: `N_{a :: l} = N_{a/F} ∘ N_l`, where on the right `l`
 generates `E` over `F⟮a⟯` (`IntermediateField.adjoin_list_cons_eq_top_iff`). -/
@@ -218,8 +211,8 @@ theorem degreeMap_algebraMap_towerTransfer_of_surjective (h : adjoin F {b | b �
   let e := RingEquiv.ofBijective (algebraMap F E) hb
   have he : (algebraMap F E).comp (e.symm : E →+* F) = RingHom.id E :=
     RingHom.ext fun y ↦ e.apply_symm_apply y
-  have hx : degreeMap (algebraMap F E) n (degreeMap (e.symm : E →+* F) n x) = x := by
-    rw [degreeMap_degreeMap, he, degreeMap_id, LinearMap.id_apply]
+  have hx : degreeMap (algebraMap F E) n (degreeMap (e.symm : E →+* F) n x) = x :=
+    degreeMap_degreeMap_of_comp_eq_id he x
   rw [← hx, towerTransfer_degreeMap_algebraMap,
     Algebra.finrank_eq_one_iff_bijective_algebraMap.2 hb, one_smul]
 
@@ -242,8 +235,7 @@ theorem exists_nsmul_eq_of_nsmul_eq_degreeMap_algebraMap {m n : ℕ} (hm : m.Cop
   swap
   · rw [finrank_of_not_finite hfin, Nat.coprime_zero_right] at hm
     exact ⟨x, by rw [hm, one_smul]⟩
-  obtain ⟨s, hs⟩ := fg_top F E
-  have hl : adjoin F {b | b ∈ s.toList} = ⊤ := by simpa using hs
+  obtain ⟨l, hl⟩ := exists_adjoin_list_eq_top F E
   -- The transfer of `y` satisfies `m N(y) = [E : F] x`.
   have key := congrArg (towerTransfer hl n) h
   rw [map_nsmul, towerTransfer_degreeMap_algebraMap] at key
@@ -563,6 +555,28 @@ theorem coe_towerTransfer_singleton_eq_neg_ratFuncInftyResidue
   rw [coe_degreeMap]
   exact (map_map_of_comp_eq_id (RingHom.ext ψ.symm_apply_apply) _).symm
 
+/-- **The tower transfer of a simple extension is the transfer at a place of `F(t)`.** Let `a`
+generate `E / F`, let `π` be a monic irreducible polynomial over `F`, and let `e : F[t]/(π) ≃ E` be
+an isomorphism sending `t` to `a`, so that `π` is the minimal polynomial of `a`. Then `N_[a]` is the
+transfer `TauCeti.MilnorK.ratFuncPlaceTransfer` of the residue field `F[t]/(π)`, read through
+`e`. -/
+theorem towerTransfer_singleton_eq_ratFuncPlaceTransfer (h : adjoin F {b | b ∈ [a]} = ⊤)
+    (π : {π : F[X] // π.Monic ∧ Irreducible π})
+    (e : (F[X] ⧸ Ideal.span {(π : F[X])}) ≃ₐ[F] E) (he : e (Ideal.Quotient.mk _ X) = a) {n : ℕ}
+    (x : degree E n) :
+    towerTransfer h n x = ratFuncPlaceTransfer F n π
+      (degreeMap (e.symm : E →+* F[X] ⧸ Ideal.span {(π : F[X])}) n x) := by
+  obtain ⟨π, hπ, hπ'⟩ := π
+  have h0 : aeval a π = 0 := he ▸ aeval_algHom_quotientSpan_mk_X_eq_zero e.toAlgHom
+  obtain rfl : π = minpoly F a := minpoly.eq_of_irreducible_of_monic hπ' h0 hπ
+  -- Both sides are `-∂_∞(y)` for a class `y` whose only finite residue is the image of `x` at `π`.
+  obtain ⟨y, hy, hy₀⟩ := exists_ratFuncResidue_eq_and_eq_zero ⟨_, hπ, hπ'⟩
+    (degreeMap (e.symm : E →+* F[X] ⧸ Ideal.span {minpoly F a}) n x)
+  refine Subtype.ext ((coe_towerTransfer_singleton_eq_neg_ratFuncInftyResidue h e he ?_ ?_).trans
+    (coe_ratFuncPlaceTransfer_eq_neg_ratFuncInftyResidue hy hy₀).symm)
+  · rw [hy, coe_degreeMap, map_map_of_comp_eq_id (RingHom.ext e.apply_symm_apply)]
+  · exact fun p hp ↦ hy₀ p fun h ↦ hp (congrArg Subtype.val h)
+
 /-! ### Restriction to a splitting field, and the comparison of two towers -/
 
 variable {M : Type*} [Field M] [Algebra F M]
@@ -637,41 +651,6 @@ theorem finrank_nsmul_towerTransfer_degreeMap_algEquiv {E' : Type u} [Field E'] 
   congr 2
   ext y
   simp
-
-/-- **Two tower transfers differ by torsion** (Suslin). Let `l` and `l'` generate `E / F`, and let
-`M / F` be a field extension over which the minimal polynomials over `F` of the elements of `E`
-split, for instance a normal extension with an `F`-embedding `E → M`. Then
-`[M : F] N_l(x) = [M : F] N_{l'}(x)` for every `x ∈ K_nᴹ(E)`. If `M` has infinite degree over `F`,
-then `[M : F] = finrank F M = 0` and the statement is trivial. -/
-theorem finrank_nsmul_towerTransfer_eq (h : adjoin F {b | b ∈ l} = ⊤)
-    (h' : adjoin F {b | b ∈ l'} = ⊤) (hM : ∀ y : E, ((minpoly F y).map (algebraMap F M)).Splits)
-    {n : ℕ} (x : degree E n) :
-    finrank F M • towerTransfer h n x = finrank F M • towerTransfer h' n x := by
-  simpa using finrank_nsmul_towerTransfer_degreeMap_algEquiv h' h hM AlgEquiv.refl x
-
-/-- **The transfer is invariant under isomorphisms** of extensions of `F`, if `E` has a power basis
-over `F` such that every polynomial over `F` of degree less than its dimension splits:
-`N_{l'}(σ x) = N_l(x)` for `σ : E ≃ E'`. In particular `N_l` does not depend on the list `l` of
-generators. -/
-theorem towerTransfer_degreeMap_algEquiv_of_splits (pb : PowerBasis F E)
-    (hpb : ∀ f : F[X], f.natDegree < pb.dim → f.Splits) {E' : Type u} [Field E'] [Algebra F E']
-    [FiniteDimensional F E'] (σ : E ≃ₐ[F] E') (h : adjoin F {b | b ∈ l} = ⊤)
-    {l' : List E'} (h' : adjoin F {b | b ∈ l'} = ⊤) {n : ℕ} (x : degree E n) :
-    towerTransfer h' n (degreeMap (σ : E →+* E') n x) = towerTransfer h n x := by
-  cases n with
-  | zero =>
-    obtain ⟨m, rfl⟩ := degreeZeroEquiv.surjective x
-    simp [σ.toLinearEquiv.finrank_eq]
-  | succ n =>
-    refine LinearMap.congr_fun (f := towerTransfer h' (n + 1) ∘ₗ degreeMap (σ : E →+* E') (n + 1))
-      (degree_linearMap_ext_of_splits pb hpb fun a y z hz ↦ Subtype.ext ?_) x
-    have hN : Algebra.normUnits F (Units.map ((σ : E →+* E') : E →* E') y) =
-        Algebra.normUnits F y := by
-      ext
-      simp [Algebra.norm_eq_of_algEquiv]
-    refine (coe_towerTransfer_map_algebraMap_mul_ofUnit h' ⟨_, symbol_ofFn_mem_degree a⟩ _ _
-      ?_).trans (hN ▸ (coe_towerTransfer_map_algebraMap_mul_ofUnit h _ y _ hz).symm)
-    rw [coe_degreeMap, hz, map_mul, map_ofUnit, map_map_algebraMap]
 
 /-! ### Checks -/
 

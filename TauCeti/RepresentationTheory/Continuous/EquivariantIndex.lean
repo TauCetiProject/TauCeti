@@ -15,6 +15,7 @@ public import TauCeti.RepresentationTheory.Intertwining
 public import TauCeti.RepresentationTheory.RepresentationRing.Compact
 public import TauCeti.RepresentationTheory.RepresentationRing.Continuous.Finrank
 import TauCeti.LinearAlgebra.Trace.Exact
+import TauCeti.RepresentationTheory.Compact.OrbitEmbedding
 import TauCeti.RepresentationTheory.Continuous.Basic
 
 /-!
@@ -59,9 +60,11 @@ on the multiplicity spaces of `σ`, so it is constant along a norm-continuous fa
 Fredholm operators over a preconnected parameter set: every Hom rank of the equivariant index is
 homotopy invariant, with no compactness assumption on the group.
 
-For a compact group acting unitarily on Hilbert spaces, the equivariant index is a homotopy
-invariant: it is constant along a norm-continuous family of equivariant Fredholm operators over a
-preconnected parameter set, and locally constant in operator norm. Along such a family the
+For strongly continuous representations of a compact group on Hilbert spaces, the equivariant index
+is a homotopy invariant: it is constant along a norm-continuous family of equivariant Fredholm
+operators over a preconnected parameter set, and locally constant in operator norm. The
+representations need not be unitary, since each is equivalent to a unitary one
+(`ContRepresentation.exists_equiv_isUnitary`). Along a family between unitary representations the
 dimension of the intertwiners from a fixed representation into the kernel, minus that into the
 cokernel, is constant, by
 `ContinuousOn.finrank_contIntertwiningMap_kerRepresentation_sub_cokerRepresentation_eq`.
@@ -104,7 +107,8 @@ character, and characters detect the representation ring of a compact group
   multiplicities, for irreducible `σ` with scalar self-intertwiners) over a preconnected parameter
   set.
 * `ContinuousOn.equivariantIndex_eq`: **homotopy invariance**, the equivariant index is constant
-  along a norm-continuous family of equivariant Fredholm operators on a preconnected set.
+  along a norm-continuous family of equivariant Fredholm operators on a preconnected set, and
+  `ContIntertwiningMap.equivariantIndex_eq_of_segment` is the case of a straight segment.
 * `ContIntertwiningMap.exists_pos_equivariantIndex_eq_of_norm_sub_lt`: **local constancy**, the
   intertwining maps close enough to an equivariant Fredholm operator in operator norm are Fredholm
   with the same equivariant index.
@@ -507,11 +511,9 @@ private theorem finrank_intertwiningMap_prod_eq (hπu : π.IsUnitary) (hρu : ρ
   rw [Representation.toContRepresentation_toRepresentation] at h
   omega
 
-/-- **Homotopy invariance of the equivariant index.** Along a family of intertwining maps between
-unitary representations of a compact group on Hilbert spaces, continuous in operator norm and
-Fredholm on a preconnected set `s`, the equivariant index `[ker A x] - [coker A x]` in the
-representation ring is the same at every point of `s`. -/
-theorem _root_.ContinuousOn.equivariantIndex_eq [TopologicalSpace G] [IsTopologicalGroup G]
+/-- Homotopy invariance of the equivariant index for unitary representations. The general case
+`ContinuousOn.equivariantIndex_eq` reduces to this one. -/
+private theorem equivariantIndex_eq_of_isUnitary [TopologicalSpace G] [IsTopologicalGroup G]
     [CompactSpace G]
     (hπ : ∀ v, Continuous fun g ↦ π g v) (hρ : ∀ w, Continuous fun g ↦ ρ g w)
     (hπu : π.IsUnitary) (hρu : ρ.IsUnitary)
@@ -550,62 +552,104 @@ theorem _root_.ContinuousOn.equivariantIndex_eq [TopologicalSpace G] [IsTopologi
   -- `χ_ker(x) + χ_coker(y) = χ_ker(y) + χ_coker(x)` at `g`.
   linear_combination hchar
 
+/-- **Homotopy invariance of the equivariant index.** Along a family of intertwining maps between
+strongly continuous representations of a compact group on Hilbert spaces, continuous in operator
+norm and Fredholm on a preconnected set `s`, the equivariant index `[ker A x] - [coker A x]` in the
+representation ring is the same at every point of `s`. The representations need not be unitary. -/
+theorem _root_.ContinuousOn.equivariantIndex_eq [TopologicalSpace G] [IsTopologicalGroup G]
+    [CompactSpace G]
+    (hπ : ∀ v, Continuous fun g ↦ π g v) (hρ : ∀ w, Continuous fun g ↦ ρ g w)
+    (hA : ContinuousOn (fun x ↦ (A x).toContinuousLinearMap) s)
+    (hF : ∀ x ∈ s, (A x).toContinuousLinearMap.IsFredholm) (hs : IsPreconnected s)
+    {x y : X} (hx : x ∈ s) (hy : y ∈ s) :
+    (A x).equivariantIndex (hF x hx) hπ hρ = (A y).equivariantIndex (hF y hy) hπ hρ := by
+  -- Read the family between unitary representations `π'` and `ρ'` equivalent to `π` and `ρ`.
+  obtain ⟨E', _, _, _, π', ⟨e⟩, hπu, hπ'⟩ := π.exists_equiv_isUnitary hπ
+  obtain ⟨F', _, _, _, ρ', ⟨f⟩, hρu, hρ'⟩ := ρ.exists_equiv_isUnitary hρ
+  let B (z : X) : π' →ⁱL ρ' :=
+    f.toContIntertwiningMap.comp ((A z).comp e.symm.toContIntertwiningMap)
+  have hF₁ (z : X) (hz : z ∈ s) :
+      ((A z).comp e.symm.toContIntertwiningMap).toContinuousLinearMap.IsFredholm := by
+    rw [toContinuousLinearMap_comp,
+      ← ContRepresentation.Equiv.toContinuousLinearEquiv_toContinuousLinearMap]
+    exact (hF z hz).comp_equiv e.symm.toContinuousLinearEquiv
+  have hFB (z : X) (hz : z ∈ s) : (B z).toContinuousLinearMap.IsFredholm := by
+    simp only [B]
+    rw [toContinuousLinearMap_comp,
+      ← ContRepresentation.Equiv.toContinuousLinearEquiv_toContinuousLinearMap]
+    exact (hF₁ z hz).equiv_comp f.toContinuousLinearEquiv
+  have hB (z : X) (hz : z ∈ s) :
+      (B z).equivariantIndex (hFB z hz) hπ' hρ' = (A z).equivariantIndex (hF z hz) hπ hρ :=
+    (equivariantIndex_equiv_comp _ f (hF₁ z hz) hπ' hρ hρ').trans
+      (equivariantIndex_comp_equiv _ e.symm (hF z hz) hπ' hπ hρ)
+  rw [← hB x hx, ← hB y hy]
+  refine equivariantIndex_eq_of_isUnitary hπ' hρ' hπu hρu ?_ hFB hs hx hy
+  simp only [B, toContinuousLinearMap_comp]
+  exact continuousOn_const.clm_comp (hA.clm_comp continuousOn_const)
+
+/-- **Homotopy invariance along a segment.** If every operator on the straight segment between two
+intertwining maps `T` and `T'` of strongly continuous representations of a compact group on Hilbert
+spaces is Fredholm, then `T` and `T'` have the same equivariant index. (The Fredholm property of `T`
+and `T'` is the case `r = 0, 1`; it is assumed separately because the equivariant indices take it as
+an argument.) This refines `ContinuousLinearMap.index_eq_of_segment`. -/
+theorem equivariantIndex_eq_of_segment [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
+    (hπ : ∀ v, Continuous fun g ↦ π g v) (hρ : ∀ w, Continuous fun g ↦ ρ g w) {T T' : π →ⁱL ρ}
+    (hT : T.toContinuousLinearMap.IsFredholm) (hT' : T'.toContinuousLinearMap.IsFredholm)
+    (h : ∀ r ∈ Set.Icc (0 : ℝ) 1,
+      (((1 - r : ℝ) : 𝕜) • T + (r : 𝕜) • T').toContinuousLinearMap.IsFredholm) :
+    T.equivariantIndex hT hπ hρ = T'.equivariantIndex hT' hπ hρ := by
+  let A : ℝ → π →ⁱL ρ := fun r ↦ ((1 - r : ℝ) : 𝕜) • T + (r : 𝕜) • T'
+  have hcont : ContinuousOn (fun r ↦ (A r).toContinuousLinearMap) (Set.Icc (0 : ℝ) 1) := by
+    simp only [A, toContinuousLinearMap_add, toContinuousLinearMap_smul]
+    fun_prop
+  have h' := ContinuousOn.equivariantIndex_eq (A := A) hπ hρ hcont h isPreconnected_Icc
+    (Set.left_mem_Icc.mpr zero_le_one) (Set.right_mem_Icc.mpr zero_le_one)
+  rwa [equivariantIndex_congr (S := A 0) (S' := T) (by simp [A]) _ hT,
+    equivariantIndex_congr (S := A 1) (S' := T') (by simp [A]) _ hT'] at h'
+
 /-- **Local constancy of the equivariant index.** An equivariant Fredholm operator `T₀` between
-unitary representations of a compact group on Hilbert spaces has a neighbourhood in operator norm
-in which every intertwining map is Fredholm with the same equivariant index. -/
+strongly continuous representations of a compact group on Hilbert spaces has a neighbourhood in
+operator norm in which every intertwining map is Fredholm with the same equivariant index. -/
 theorem exists_pos_equivariantIndex_eq_of_norm_sub_lt [TopologicalSpace G]
     [IsTopologicalGroup G] [CompactSpace G]
     (hπ : ∀ v, Continuous fun g ↦ π g v) (hρ : ∀ w, Continuous fun g ↦ ρ g w)
-    (hπu : π.IsUnitary) (hρu : ρ.IsUnitary) (T₀ : π →ⁱL ρ)
-    (h₀ : T₀.toContinuousLinearMap.IsFredholm) :
+    (T₀ : π →ⁱL ρ) (h₀ : T₀.toContinuousLinearMap.IsFredholm) :
     ∃ ε > 0, ∀ T : π →ⁱL ρ, ‖T.toContinuousLinearMap - T₀.toContinuousLinearMap‖ < ε →
       ∃ hT : T.toContinuousLinearMap.IsFredholm,
         T.equivariantIndex hT hπ hρ = T₀.equivariantIndex h₀ hπ hρ := by
   obtain ⟨ε, hε, hball⟩ := h₀.exists_pos_isFredholm_and_index_eq_of_norm_sub_lt
   refine ⟨ε, hε, fun T hT ↦ ⟨(hball _ hT).1, ?_⟩⟩
-  -- The straight segment from `T₀` to `T` stays in the ball, so it is a continuous path of
-  -- equivariant Fredholm operators.
-  let A : ℝ → π →ⁱL ρ := fun t ↦ T₀ + (t : 𝕜) • (T - T₀)
-  have hA (t : ℝ) : (A t).toContinuousLinearMap = T₀.toContinuousLinearMap +
-      (t : 𝕜) • (T.toContinuousLinearMap - T₀.toContinuousLinearMap) := by
-    simp [A]
-  have hF : ∀ t ∈ Set.Icc (0 : ℝ) 1, (A t).toContinuousLinearMap.IsFredholm := by
-    intro t ht
-    refine (hball _ ?_).1
-    rw [hA, add_sub_cancel_left, norm_smul, RCLike.norm_ofReal, abs_of_nonneg ht.1]
-    exact (mul_le_of_le_one_left (norm_nonneg _) ht.2).trans_lt hT
-  have hcont : ContinuousOn (fun t ↦ (A t).toContinuousLinearMap) (Set.Icc (0 : ℝ) 1) := by
-    simp_rw [hA]
-    fun_prop
-  have h := ContinuousOn.equivariantIndex_eq (A := A) hπ hρ hπu hρu hcont hF isPreconnected_Icc
-    (Set.right_mem_Icc.mpr zero_le_one) (Set.left_mem_Icc.mpr zero_le_one)
-  -- The endpoints are `T` and `T₀`, and the index only depends on the operator.
-  rwa [equivariantIndex_congr (S := A 1) (by simp [A]) _ (hball _ hT).1,
-    equivariantIndex_congr (S := A 0) (by simp [A]) _ h₀] at h
+  -- The straight segment from `T` to `T₀` stays in the ball.
+  refine equivariantIndex_eq_of_segment hπ hρ _ h₀ fun r hr ↦ (hball _ ?_).1
+  have hsub : (((1 - r : ℝ) : 𝕜) • T + (r : 𝕜) • T₀).toContinuousLinearMap -
+      T₀.toContinuousLinearMap =
+        ((1 - r : ℝ) : 𝕜) • (T.toContinuousLinearMap - T₀.toContinuousLinearMap) := by
+    rw [toContinuousLinearMap_add, toContinuousLinearMap_smul, toContinuousLinearMap_smul]
+    push_cast
+    module
+  rw [hsub, norm_smul, RCLike.norm_ofReal, abs_of_nonneg (sub_nonneg.2 hr.2)]
+  exact (mul_le_of_le_one_left (norm_nonneg _) (sub_le_self _ hr.1)).trans_lt hT
 
 /-- **Compact perturbations keep the equivariant index.** For an equivariant Fredholm operator `T`
-between unitary representations of a compact group on Hilbert spaces and a compact intertwining
-map `C`, the operator `T + C` is Fredholm with the same equivariant index: along the family
-`T + τ C`, `τ ∈ ℝ`, every operator is a compact perturbation of `T`, hence Fredholm. -/
+between strongly continuous representations of a compact group on Hilbert spaces and a compact
+intertwining map `C`, the operator `T + C` is Fredholm with the same equivariant index: every
+operator `T + (1 - r) C` on the straight segment from `T + C` to `T` is a compact perturbation of
+`T`, hence Fredholm. -/
 theorem equivariantIndex_add_of_isCompactOperator [TopologicalSpace G] [IsTopologicalGroup G]
     [CompactSpace G]
     (hπ : ∀ v, Continuous fun g ↦ π g v) (hρ : ∀ w, Continuous fun g ↦ ρ g w)
-    (hπu : π.IsUnitary) (hρu : ρ.IsUnitary) {T C : π →ⁱL ρ}
+    {T C : π →ⁱL ρ}
     (hT : T.toContinuousLinearMap.IsFredholm) (hC : IsCompactOperator C.toContinuousLinearMap) :
     (T + C).equivariantIndex (hT.add_of_isCompactOperator hC) hπ hρ =
       T.equivariantIndex hT hπ hρ := by
-  let A : ℝ → π →ⁱL ρ := fun τ ↦ T + (τ : 𝕜) • C
-  have hF : ∀ τ ∈ Set.univ, (A τ).toContinuousLinearMap.IsFredholm := fun τ _ ↦
-    hT.add_of_isCompactOperator (hC.smul (τ : 𝕜))
-  have hcont : ContinuousOn (fun τ ↦ (A τ).toContinuousLinearMap) Set.univ := by
-    simp only [A, toContinuousLinearMap_add, toContinuousLinearMap_smul]
-    fun_prop
-  have h := ContinuousOn.equivariantIndex_eq (A := A) hπ hρ hπu hρu hcont hF isPreconnected_univ
-    (Set.mem_univ 1) (Set.mem_univ 0)
-  -- The endpoints are `T + C` and `T`, and the index only depends on the operator.
-  rwa [equivariantIndex_congr (S := A 1) (S' := T + C) (by simp [A]) _
-      (hT.add_of_isCompactOperator hC),
-    equivariantIndex_congr (S := A 0) (S' := T) (by simp [A]) _ hT] at h
+  refine equivariantIndex_eq_of_segment hπ hρ _ hT fun r _ ↦ ?_
+  have hseg : (((1 - r : ℝ) : 𝕜) • (T + C) + (r : 𝕜) • T).toContinuousLinearMap =
+      T.toContinuousLinearMap + ((1 - r : ℝ) : 𝕜) • C.toContinuousLinearMap := by
+    simp only [toContinuousLinearMap_add, toContinuousLinearMap_smul]
+    push_cast
+    module
+  rw [hseg]
+  exact hT.add_of_isCompactOperator (hC.smul _)
 
 end Homotopy
 

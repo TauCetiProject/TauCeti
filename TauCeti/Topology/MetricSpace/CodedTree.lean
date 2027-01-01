@@ -99,8 +99,9 @@ constant `c` to `g` does not change `d_g`, so `2 ‖g + c - h‖` is also a boun
 * `TauCeti.CodedTree.instIsGeodesicSpace`: `T_g` is a geodesic space.
 * `TauCeti.CodedTree.isOpenPosMeasure_mass`: the mass measure charges every nonempty open set, so
   its support is all of `T_g` (`MeasureTheory.Measure.support_eq_univ`).
-* `TauCeti.ghDist_codedTree_le`: `d_GH(T_g, T_h) ≤ 2 ‖g - h‖`. So the diameter of `T_g` is a
-  `4`-Lipschitz function of `g` (`TauCeti.lipschitzWith_iSup_codingDist`).
+* `TauCeti.ghDist_codedTree_le`: `d_GH(T_g, T_h) ≤ 2 ‖g - h‖`, for the distance without roots. So
+  the diameter of `T_g` is a `4`-Lipschitz function of `g`
+  (`TauCeti.lipschitzWith_iSup_codingDist`).
 * `ContinuousMap.ghDist_codedTree_le_two_mul_norm_add_const_sub`: `d_GH(T_g, T_h) ≤ 2 ‖g + c - h‖`
   for every constant `c`.
 
@@ -132,7 +133,7 @@ namespace TauCeti
 
 /-- `m_g(s, t)`: the minimum of `g` on the interval `Set.uIcc s t` between `s` and `t`. -/
 def codingMin (g : C(I, ℝ)) (s t : I) : ℝ :=
-  sInf (g '' uIcc s t)
+  g.uIccInf s t
 
 /-- `d_g(s, t) = g s + g t - 2 m_g(s, t)`, the pseudometric coded by `g`. -/
 def codingDist (g : C(I, ℝ)) (s t : I) : ℝ :=
@@ -140,6 +141,11 @@ def codingDist (g : C(I, ℝ)) (s t : I) : ℝ :=
 
 /-- The defining formula of `codingMin`. -/
 theorem codingMin_def (g : C(I, ℝ)) (s t : I) : codingMin g s t = sInf (g '' uIcc s t) :=
+  g.uIccInf_def s t
+
+/-- `m_g(s, t)` is the general infimum `ContinuousMap.uIccInf` of a continuous map between two
+times. -/
+theorem codingMin_eq_uIccInf (g : C(I, ℝ)) (s t : I) : codingMin g s t = g.uIccInf s t :=
   (rfl)
 
 /-- The defining formula of `codingDist`. -/
@@ -148,32 +154,27 @@ theorem codingDist_def (g : C(I, ℝ)) (s t : I) :
   (rfl)
 
 /-- `m_g(s, t)` is at most the value of `g` at each point between `s` and `t`. -/
-theorem codingMin_le (g : C(I, ℝ)) {s t r : I} (hr : r ∈ uIcc s t) : codingMin g s t ≤ g r := by
-  rw [codingMin_def]
-  exact csInf_le (isCompact_uIcc.image g.continuous).bddBelow (mem_image_of_mem g hr)
+theorem codingMin_le (g : C(I, ℝ)) {s t r : I} (hr : r ∈ uIcc s t) : codingMin g s t ≤ g r :=
+  g.uIccInf_le hr
 
 /-- `g` attains its minimum `m_g(s, t)` between `s` and `t`. -/
 theorem exists_mem_uIcc_eq_codingMin (g : C(I, ℝ)) (s t : I) :
-    ∃ r ∈ uIcc s t, g r = codingMin g s t := by
-  rw [codingMin_def]
-  exact (isCompact_uIcc.image g.continuous).sInf_mem (nonempty_uIcc.image g)
+    ∃ r ∈ uIcc s t, g r = codingMin g s t :=
+  g.exists_mem_uIcc_eq_uIccInf s t
 
 /-- The minimum of `g` on `[s, s]` is `g s`. -/
 @[simp]
-theorem codingMin_self (g : C(I, ℝ)) (s : I) : codingMin g s s = g s := by
-  simp [codingMin_def]
+theorem codingMin_self (g : C(I, ℝ)) (s : I) : codingMin g s s = g s :=
+  g.uIccInf_self s
 
 /-- `m_g(0, t)` is the running infimum of `g` at `t`. -/
 theorem _root_.ContinuousMap.codingMin_zero_left (g : C(I, ℝ)) (t : I) :
     codingMin g 0 t = g.runningInf t := by
-  have h : uIcc 0 t = Iic t := by
-    ext r
-    simp
-  rw [codingMin_def, h, ContinuousMap.runningInf_apply]
+  rw [codingMin_eq_uIccInf, ← bot_eq_zero, ContinuousMap.uIccInf_bot_left]
 
 /-- `m_g(s, t)` does not depend on the order of `s` and `t`. -/
-theorem codingMin_comm (g : C(I, ℝ)) (s t : I) : codingMin g s t = codingMin g t s := by
-  rw [codingMin_def, codingMin_def, uIcc_comm]
+theorem codingMin_comm (g : C(I, ℝ)) (s t : I) : codingMin g s t = codingMin g t s :=
+  g.uIccInf_comm s t
 
 /-- The key inequality behind the triangle inequality of `d_g`:
 `m_g(s, t) + m_g(t, u) ≤ m_g(s, u) + g t`. -/
@@ -186,34 +187,28 @@ theorem codingMin_add_codingMin_le (g : C(I, ℝ)) (s t u : I) :
 
 /-- `c ≤ m_g(s, t)` exactly when `c ≤ g r` for every `r` between `s` and `t`. -/
 theorem le_codingMin_iff (g : C(I, ℝ)) {s t : I} {c : ℝ} :
-    c ≤ codingMin g s t ↔ ∀ r ∈ uIcc s t, c ≤ g r := by
-  refine ⟨fun h r hr ↦ h.trans (codingMin_le g hr), fun h ↦ ?_⟩
-  obtain ⟨r, hr, hgr⟩ := exists_mem_uIcc_eq_codingMin g s t
-  exact hgr ▸ h r hr
+    c ≤ codingMin g s t ↔ ∀ r ∈ uIcc s t, c ≤ g r :=
+  ContinuousMap.le_uIccInf_iff
 
 /-- If `g` attains its minimum between `s` and `t` at `r`, then `m_g(s, t) = g r`. -/
 theorem _root_.IsMinOn.codingMin_eq {g : C(I, ℝ)} {s t r : I} (h : IsMinOn g (uIcc s t) r)
     (hr : r ∈ uIcc s t) : codingMin g s t = g r :=
-  le_antisymm (codingMin_le g hr) ((le_codingMin_iff g).2 (isMinOn_iff.1 h))
+  h.uIccInf_eq hr
 
 /-- The minimum over a larger interval is smaller. -/
 theorem codingMin_le_codingMin (g : C(I, ℝ)) {s t s' t' : I} (h : uIcc s t ⊆ uIcc s' t') :
     codingMin g s' t' ≤ codingMin g s t :=
-  (le_codingMin_iff g).2 fun _ hr ↦ codingMin_le g (h hr)
+  g.uIccInf_le_uIccInf h
 
 /-- `m_g(s, u) ≥ min (m_g(s, t), m_g(t, u))` for all `s, t, u`. -/
 theorem min_codingMin_le_codingMin (g : C(I, ℝ)) (s t u : I) :
-    min (codingMin g s t) (codingMin g t u) ≤ codingMin g s u := by
-  refine (le_codingMin_iff g).2 fun r hr ↦ ?_
-  rcases uIcc_subset_uIcc_union_uIcc hr with hr | hr
-  · exact (min_le_left _ _).trans (codingMin_le g hr)
-  · exact (min_le_right _ _).trans (codingMin_le g hr)
+    min (codingMin g s t) (codingMin g t u) ≤ codingMin g s u :=
+  g.min_uIccInf_le_uIccInf s t u
 
 /-- For `t` between `s` and `u`, `m_g(s, u) = min (m_g(s, t), m_g(t, u))`. -/
 theorem codingMin_eq_min_of_mem_uIcc (g : C(I, ℝ)) {s t u : I} (ht : t ∈ uIcc s u) :
     codingMin g s u = min (codingMin g s t) (codingMin g t u) :=
-  le_antisymm (le_min (codingMin_le_codingMin g (uIcc_subset_uIcc_left ht))
-    (codingMin_le_codingMin g (uIcc_subset_uIcc_right ht))) (min_codingMin_le_codingMin g s t u)
+  g.uIccInf_eq_min_of_mem_uIcc ht
 
 /-- **Running minima.** Every value `a` with `g r ≤ a ≤ g s` is the value of `g` at a time `u`
 between `s` and `r` where it is also the minimum of `g` between `s` and `u`. -/
@@ -740,19 +735,8 @@ end CodedTree
 @[fun_prop]
 theorem _root_.Continuous.codingMin {X : Type*} [TopologicalSpace X] {f : X → C(I, ℝ)}
     {s t : X → I} (hf : Continuous f) (hs : Continuous s) (ht : Continuous t) :
-    Continuous fun x ↦ TauCeti.codingMin (f x) (s x) (t x) := by
-  have : Continuous fun p : C(I, ℝ) × I × I ↦ TauCeti.codingMin p.1 p.2.1 p.2.2 := by
-    refine continuous_prod_of_continuous_lipschitzWith _ 1 (fun g ↦ ?_)
-      fun p ↦ lipschitzWith_codingMin p.1 p.2
-    -- for fixed `g`, `m_g(s, t) = (g s + g t - d_g(s, t)) / 2` and `d_g` is a distance on `T_g`
-    have h : (fun p : I × I ↦ TauCeti.codingMin g p.1 p.2) = fun p ↦
-        (g p.1 + g p.2 - dist (CodedTree.proj g p.1) (CodedTree.proj g p.2)) / 2 := by
-      ext p
-      rw [CodedTree.dist_proj, codingDist_def]
-      ring
-    rw [h]
-    fun_prop
-  exact this.comp (hf.prodMk (hs.prodMk ht))
+    Continuous fun x ↦ TauCeti.codingMin (f x) (s x) (t x) :=
+  hf.uIccInf hs ht
 
 /-- `d_g(s, t)` is jointly continuous in the coding function `g` and the two times `s` and `t`. -/
 @[fun_prop]
@@ -771,8 +755,11 @@ theorem _root_.ContinuousMap.ghDist_codedTree_le_two_mul_norm_add_const_sub (g h
       simpa using abs_codingDist_sub_codingDist_le (g + .const I c) h s t
   linarith
 
-/-- **The Gromov-Hausdorff bound** for coded trees (Le Gall, Lemma 2.4, p. 276):
-`d_GH(T_g, T_h) ≤ 2 ‖g - h‖`. -/
+/-- **The Gromov-Hausdorff bound** for coded trees: `d_GH(T_g, T_h) ≤ 2 ‖g - h‖`, where `d_GH` is
+the distance between metric spaces without roots. Le Gall, Lemma 2.4, p. 276, has the same bound for
+the distance between rooted trees, defined by the correspondences that contain the pair of roots
+(his formula (18)). That distance is at least `d_GH`, so his conclusion is stronger, but he assumes
+`g, h ≥ 0` and `g 0 = h 0 = 0`, which is not needed here. -/
 theorem ghDist_codedTree_le (g h : C(I, ℝ)) :
     GromovHausdorff.ghDist (CodedTree g) (CodedTree h) ≤ 2 * ‖g - h‖ := by
   simpa using g.ghDist_codedTree_le_two_mul_norm_add_const_sub h 0

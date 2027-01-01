@@ -122,9 +122,7 @@ theorem weightInitialForm_zero_weight (p : MvPolynomial σ R) :
 component in its total degree. -/
 theorem weightInitialForm_one_weight (p : MvPolynomial σ R) :
     weightInitialForm (1 : σ → ℕ) p = homogeneousComponent p.totalDegree p := by
-  -- Mathlib defines ordinary homogeneous components as weighted components at weight one.
-  rw [weightInitialForm_def, weightedTotalDegree_one]
-  rfl
+  rw [weightInitialForm_def, weightedTotalDegree_one, weightedHomogeneousComponent_one]
 
 /-- Taking an initial form preserves the maximal weight, with both degrees totalized to zero
 for the zero polynomial. -/

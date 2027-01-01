@@ -308,6 +308,17 @@ theorem mapDomain_coneDivisorSectionsCartierEquiv_symm
         ((coneDivisorSectionsCartierEquiv hm).symm f) = f.val * single (-m) 1 :=
   AddSubmonoid.mapDomain_supportedAddSingletonEquiv_symm _ _ f
 
+/-- The inverse Cartier frame sends the monomial section `c χ^u` to the chart monomial
+`c χ^(u - m)`. -/
+@[simp]
+theorem coneDivisorSectionsCartierEquiv_symm_single
+    {sigma : Phi.cones} {a : Phi.Ray → ℤ} {m u : N →+ ℤ}
+    (hm : ∀ rho : Phi.Ray, rho.toCone ≤ sigma → m rho.primitiveGenerator = -a rho)
+    (hu : u ∈ Phi.coneDivisorWeights sigma a) (c : R) :
+    (coneDivisorSectionsCartierEquiv hm).symm ⟨single u c, single_mem_supported (R := R) c hu⟩ =
+      single ⟨u - m, (mem_coneDivisorWeights_iff_sub_mem_dualSemigroup hm).1 hu⟩ c :=
+  AddSubmonoid.supportedAddSingletonEquiv_symm_single _ _ hu c
+
 /-! ### Clearing denominators on a face -/
 
 /-- A section on a face becomes a section on the larger chart after multiplication by a

@@ -7,9 +7,11 @@ module
 
 public import TauCeti.AlgebraicGeometry.AffineSpace.Simplex
 public import TauCeti.AlgebraicGeometry.Chow.Cubical.Basic
+import Mathlib.Data.Fin.Pigeonhole
 import TauCeti.AlgebraicGeometry.Fibers.Dimension.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
+import TauCeti.Order.Fin.Induction
 
 /-!
 # Face-admissible cycles on algebraic simplices
@@ -32,7 +34,10 @@ For quasi-compact `X` the group `z_j(X, n)` is free on the points whose closures
 (`Chow.simplicialCyclesEquivFinsupp`).
 
 In degree zero, `z_j(X, 0)` is the group of `j`-dimensional cycles on `X`
-(`Chow.simplicialCyclesZeroEquiv`).
+(`Chow.simplicialCyclesZeroEquiv`). In degree one, `z_j(X, 1)` is the group of cubical cycles on the
+affine line over `X` (`Chow.simplicialCycles_one`). If `X` is locally Noetherian of dimension at
+most `d`, all cycles of dimension `d + n` are admissible
+(`Chow.simplicialCycles_eq_cyclesOfDimension_of_dim_le`).
 
 ## References
 
@@ -46,7 +51,6 @@ noncomputable section
 
 open AlgebraicGeometry CategoryTheory Order
 open AlgebraicGeometry.AffineSpace
-open scoped Simplicial
 
 universe u
 
@@ -82,20 +86,13 @@ lemma exists_height_le [IsLocallyNoetherian X] {Z : Set 𝔸(ULift.{u} (Fin n); 
     (hZ : IsAdmissibleSimplexSupport X j n Z) (φ : Fin (m + 1) →o Fin (n + 1))
     {y : 𝔸(ULift.{u} (Fin m); X)} (hy : y ∈ simplexMap X φ ⁻¹' Z) :
     ∃ b : ℕ, height y ≤ b ∧ (b : ℤ) ≤ j + m := by
-  induction m with
-  | zero =>
-    exact hZ (OrderEmbedding.ofStrictMono φ (Subsingleton.strictMono (α := Fin 1) φ)) y hy
-  | succ m ih =>
-    by_cases hφ : Function.Injective φ
-    · exact hZ (OrderEmbedding.ofStrictMono φ (φ.monotone.strictMono_of_injective hφ)) y hy
-    -- Otherwise `φ` factors through a codegeneracy, whose fibres have dimension one.
-    obtain ⟨i, θ, hθ⟩ := SimplexCategory.eq_σ_comp_of_not_injective
-      (SimplexCategory.Hom.mk (a := ⦋m + 1⦌) (b := ⦋n⦌) φ) hφ
-    -- The map of vertices underlying the codegeneracy `σ i` is `i.predAbove`, by definition.
-    have hc : ⇑φ = θ.toOrderHom ∘ i.predAbove :=
-      congrArg (fun ψ : ⦋m + 1⦌ ⟶ ⦋n⦌ ↦ ⇑ψ.toOrderHom) hθ
-    rw [hc, ← simplexMap_comp, simplexMap_predAbove, Set.mem_preimage, Scheme.Hom.comp_apply] at hy
-    obtain ⟨b, hb, hbj⟩ := ih θ.toOrderHom hy
+  induction φ using Fin.orderHom_induction with
+  | orderEmbedding φ => exact hZ φ y hy
+  | comp_predAbove i θ ih =>
+    -- The fibres of the codegeneracy have dimension one.
+    rw [OrderHom.comp_coe, funext (Fin.predAboveOrderHom_coe i), ← simplexMap_comp,
+      simplexMap_predAbove, Set.mem_preimage, Scheme.Hom.comp_apply] at hy
+    obtain ⟨b, hb, hbj⟩ := ih hy
     refine ⟨b + 1, ?_, by push_cast; omega⟩
     exact (height_le_height_add_of_relativeDimensionLE (cubeForget X i) 1 y).trans (by
       push_cast; gcongr)
@@ -207,6 +204,57 @@ lemma simplicialCycles_zero (X : Scheme.{u}) (j : ℤ) :
   rw [← hb, ← (simplexMap X φ).height_apply_eq_height]
   exact height_mono (Scheme.le_iff_specializes.mpr (specializes_iff_mem_closure.mpr hy))
 
+/-- The `1`-simplex over `X` is the `1`-cube over `X`, with the same faces, so the two notions of
+admissible support agree on it. -/
+lemma isAdmissibleSimplexSupport_one_iff {Z : Set 𝔸(ULift.{u} (Fin 1); X)} :
+    IsAdmissibleSimplexSupport X j 1 Z ↔ IsAdmissibleCubeSupport X j 1 Z := by
+  -- The two vertices of the `1`-simplex are the two faces of the `1`-cube.
+  have hv (ε : Bool) : simplexMap X (if ε then 0 else Fin.last 1).succAbove =
+      cubeFace X (0 : Fin 1) (if ε then 1 else 0) := by
+    cases ε
+    · simpa using simplexMap_succAbove_last (S := X) (n := 0)
+    · simpa using simplexMap_succAbove_zero (S := X) (n := 0)
+  simp only [isAdmissibleCubeSupport_succ_iff, isAdmissibleCubeSupport_zero_iff]
+  refine ⟨fun h ↦ ⟨fun y hy ↦ h (RelEmbedding.refl _) y (by simpa using hy), fun i ε y hy ↦ ?_⟩,
+    fun ⟨h, hf⟩ m φ y hy ↦ ?_⟩
+  · obtain rfl := Fin.fin_one_eq_zero i
+    simpa using h (Fin.succAboveOrderEmb (if ε then 0 else Fin.last 1)) y
+      (by rwa [Fin.coe_succAboveOrderEmb, hv])
+  · obtain rfl | rfl : m = 0 ∨ m = 1 := by
+      have := Fin.le_of_embedding φ.toEmbedding
+      omega
+    · obtain ⟨ε, hε⟩ : ∃ ε : Bool, ⇑φ = (if ε then 0 else Fin.last 1 : Fin 2).succAbove := by
+        obtain h0 | h0 : φ 0 = 0 ∨ φ 0 = 1 := by grind
+        · exact ⟨false, funext fun i ↦ by obtain rfl := Fin.fin_one_eq_zero i; simpa using h0⟩
+        · exact ⟨true, funext fun i ↦ by obtain rfl := Fin.fin_one_eq_zero i; simpa using h0⟩
+      simpa using hf 0 ε y (by rwa [← hv, ← hε])
+    · have hφ : ⇑φ = id := φ.strictMono.eq_id
+      exact h y (by simpa [hφ] using hy)
+
+/-- The simplicial cycles on the `1`-simplex over `X` are the cubical cycles on the `1`-cube
+over `X`. -/
+lemma simplicialCycles_one (X : Scheme.{u}) (j : ℤ) :
+    simplicialCycles X j 1 = cubicalCycles X j 1 := by
+  ext α
+  simp only [mem_simplicialCycles_iff, mem_cubicalCycles_iff, Set.subset_def,
+    mem_admissibleSimplexPoints_iff, mem_admissibleCubePoints_iff,
+    isAdmissibleSimplexSupport_one_iff]
+
+/-- If the required ambient dimension is negative there are no simplicial cycles. -/
+lemma simplicialCycles_eq_bot_of_neg (h : j + n < 0) : simplicialCycles X j n = ⊥ :=
+  le_bot_iff.mp (simplicialCycles_le_cyclesOfDimension.trans_eq
+    (cyclesOfDimension_eq_bot_of_neg _ h))
+
+/-- If the base is locally Noetherian of dimension at most `d`, every cycle of dimension `d + n` on
+the `n`-simplex is face-admissible. -/
+lemma simplicialCycles_eq_cyclesOfDimension_of_dim_le [IsLocallyNoetherian X] {d : ℕ}
+    (hX : topologicalKrullDim X ≤ d) (n : ℕ) :
+    simplicialCycles X d n = cyclesOfDimension _ ((d : ℤ) + n) := by
+  refine le_antisymm simplicialCycles_le_cyclesOfDimension fun α hα ↦
+    mem_simplicialCycles_iff.mpr fun x hx ↦ mem_admissibleSimplexPoints_iff.mpr
+      ⟨mem_cyclesOfDimension_iff.mp hα hx, fun m _ y _ ↦ ?_⟩
+  exact (isAdmissibleCubeSupport_univ_of_dim_le hX m).exists_height_le (Set.mem_univ y)
+
 /-- In degree zero the group `z_j(X, 0)` is the group of `j`-dimensional cycles on `X`. -/
 def simplicialCyclesZeroEquiv (X : Scheme.{u}) (j : ℤ) :
     simplicialCycles X j 0 ≃+ cyclesOfDimension X j :=
@@ -222,5 +270,12 @@ lemma simplicialCyclesZeroEquiv_apply (α : simplicialCycles X j 0)
       (α : AlgebraicCycle _ ℤ) y := by
   rw [simplicialCyclesZeroEquiv, AddEquiv.trans_apply, cubicalCyclesZeroEquiv_apply,
     AddEquiv.addSubgroupCongr_apply]
+
+/-- The `0`-simplex over `X` is the `0`-cube over `X`, and the identifications of the simplicial and
+of the cubical cycles on it with the cycles on `X` agree. -/
+lemma simplicialCyclesZeroEquiv_eq_cubicalCyclesZeroEquiv (α : simplicialCycles X j 0) :
+    simplicialCyclesZeroEquiv X j α =
+      cubicalCyclesZeroEquiv X j ⟨α.val, by simpa using α.property⟩ :=
+  (rfl)
 
 end TauCeti.AlgebraicGeometry.Chow

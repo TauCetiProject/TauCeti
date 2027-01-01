@@ -66,6 +66,8 @@ together with modulo-`X ^ m` congruence lifting and a differential reversion ide
 * `PowerSeries.binomialPow_add`, `PowerSeries.binomialPow_binomialPow`,
   `PowerSeries.binomialPow_mul`, `PowerSeries.derivative_binomialPow`,
   `PowerSeries.mul_derivative_binomialPow`: `R`-module laws and chain rules for `binomialPow`.
+* `PowerSeries.mul_derivative_binomialPow_one_sub_C_mul_X_add_X_sq`: the differential equation
+  `(1 - 2aX + X²) F' = 2r (X - a) F` of `F = (1 - 2aX + X²) ^ r`.
 * `PowerSeries.binomialPow_mul_eq_mul_binomialPow_sub_one`: if `f u = v`, then
   `f ^ r u = v f ^ (r - 1)`.
 * `PowerSeries.pow_binomialPow_of_nsmul_eq_one`,
@@ -594,6 +596,18 @@ theorem mul_derivative_binomialPow {f : A⟦X⟧} (hf : constantCoeff f = 1) (r 
   rw [derivative_binomialPow hf, mul_smul_comm, ← mul_assoc]
   nth_rw 1 [← binomialPow_one (R := R) hf]
   rw [← binomialPow_add hf, add_sub_cancel]
+
+/-- **The differential equation of the formal binomial powers of `1 - 2aX + X²`**:
+`F = (1 - 2aX + X²)^r` satisfies `(1 - 2aX + X²) F' = 2r (X - a) F`. -/
+theorem mul_derivative_binomialPow_one_sub_C_mul_X_add_X_sq (a : A) (r : R) :
+    (1 - C (2 * a) * X + X ^ 2) * d⁄dX ((1 - C (2 * a) * X + X ^ 2 : A⟦X⟧).binomialPow r) =
+      (2 * r) • ((X - C a) * (1 - C (2 * a) * X + X ^ 2 : A⟦X⟧).binomialPow r) := by
+  have hQ' : d⁄dX (1 - C (2 * a) * X + X ^ 2 : A⟦X⟧) = 2 * (X - C a) := by
+    simp [two_mul]
+    ring
+  rw [mul_derivative_binomialPow (by simp), hQ', mul_comm 2 r, mul_smul, ofNat_smul_eq_nsmul,
+    nsmul_eq_mul, Nat.cast_ofNat]
+  ring_nf
 
 /-- Substituting a substitutable series `g` commutes with `binomialPow`. -/
 theorem subst_binomialPow {f g : A⟦X⟧} (hf : constantCoeff f = 1) (hg : HasSubst g)

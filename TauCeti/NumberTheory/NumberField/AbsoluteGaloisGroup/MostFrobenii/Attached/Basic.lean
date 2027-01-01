@@ -9,6 +9,8 @@ public import Mathlib.Analysis.Polynomial.Norm
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.MostFrobenii.Charpoly
 import TauCeti.Analysis.Polynomial.SupNorm.Basic
 import TauCeti.LinearAlgebra.Charpoly.Trace
+import TauCeti.RepresentationTheory.Continuous.BrauerNesbitt
+import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 
 /-!
 # Representations attached to a system of polynomials along most Frobenii
@@ -37,6 +39,8 @@ topological ring and `M` carries the module topology.
 * `TauCeti.ContinuousRep.isAttached_iff_supNorm_le`: over a normed field, attachment is the
   uniform `η`-bound on the coefficient sup norm.
 * `TauCeti.ContinuousRep.IsAttached.congr`: attachment only depends on `P` along most Frobenii.
+* `TauCeti.ContinuousRep.isAttached_congr_of_eqOn_compl`: changing `P` at a set of places avoided
+  by most Frobenius data does not change the attached representations.
 * `TauCeti.ContinuousRep.IsAttached.of_eventually_charpoly_eq`: exact agreement of characteristic
   polynomials along most Frobenii gives attachment.
 * `TauCeti.ContinuousRep.IsAttached.isOpen_subgroup`: the domain subgroup of a representation
@@ -49,7 +53,17 @@ topological ring and `M` carries the module topology.
 * `TauCeti.ContinuousRep.IsAttached.charpoly_eq`: two representations attached to `P` have the
   same characteristic polynomial at `x`, `x'` with `j x = j' x'`, if most Frobenii at `j x` is
   proper, `K` is a Hausdorff topological ring and `M`, `N` carry the module topology.
-* `TauCeti.ContinuousRep.IsAttached.trace_eq`: under the same hypotheses, the traces agree.
+* `TauCeti.ContinuousRep.IsAttached.trace_eq`, `TauCeti.ContinuousRep.IsAttached.det_eq`:
+  under the same hypotheses, the traces and determinants agree.
+* `TauCeti.ContinuousRep.Iso.isAttached_iff`: attachment is invariant under continuous
+  equivariant isomorphisms.
+* `TauCeti.ContinuousRep.IsAttached.isAttached_iff_nonempty_iso`: if one representation is
+  attached, the other is attached exactly if it is isomorphic to the first, under the
+  hypotheses of `TauCeti.ContinuousRep.IsAttached.nonempty_iso`.
+* `TauCeti.ContinuousRep.IsAttached.nonempty_iso`: two representations attached to the same system
+  through the same map are continuously isomorphic over a Hausdorff topological field, if the
+  representation spaces have their module topologies and most Frobenii is proper at every point
+  in the image of the map.
 
 ## Implementation notes
 
@@ -123,6 +137,13 @@ theorem isAttached_iff : ρ.IsAttached P j ↔ ρ.toRepresentation.IsSemisimpleR
   ⟨fun h ↦ ⟨h.isSemisimple, h.isOpenMap, fun _ hU ↦ h.eventually_coeff_mem hU⟩,
     fun ⟨h₁, h₂, h₃⟩ ↦ ⟨h₁, h₂, fun _ hU ↦ h₃ _ hU⟩⟩
 
+/-- Attachment along the same map is invariant under continuous equivariant isomorphisms of
+finite-dimensional representations. -/
+theorem Iso.isAttached_iff {τ : ContinuousRep H K N} (e : Iso ρ τ) :
+    ρ.IsAttached P j ↔ τ.IsAttached P j := by
+  simp only [ContinuousRep.isAttached_iff, e.toRepresentationEquiv.isSemisimpleRepresentation_iff,
+    e.charpoly_apply_eq]
+
 namespace IsAttached
 
 /-- Attachment only depends on the system `P` along most Frobenii. -/
@@ -163,6 +184,13 @@ theorem isAttached_congr
     (hP : (fun y : FrobeniusDatum F ↦ P y.place) =ᶠ[mostFrobenii F] fun y ↦ P' y.place) :
     ρ.IsAttached P j ↔ ρ.IsAttached P' j :=
   ⟨(·.congr hP), (·.congr hP.symm)⟩
+
+/-- Two systems that agree outside a set `W` of places have the same attached representations, if
+most Frobenius data have places outside `W`. -/
+theorem isAttached_congr_of_eqOn_compl {W : Set (HeightOneSpectrum (𝓞 F))}
+    (hW : ∀ᶠ y : FrobeniusDatum F in mostFrobenii F, y.place ∉ W) (hP : Set.EqOn P P' Wᶜ) :
+    ρ.IsAttached P j ↔ ρ.IsAttached P' j :=
+  isAttached_congr (hW.mono fun _ hy ↦ hP hy)
 
 namespace IsAttached
 
@@ -211,6 +239,33 @@ theorem trace_eq (hρ : ρ.IsAttached P j) (hσ : σ.IsAttached P j') {x : H} {x
     [NeBot (mostFrobeniiAt F (j x))] (hxx' : j x = j' x') :
     LinearMap.trace K M (ρ x) = LinearMap.trace K N (σ x') :=
   LinearMap.trace_eq_of_charpoly_eq (hρ.charpoly_eq hσ hxx')
+
+/-- Two representations over a Hausdorff topological field, with the module topology on their
+carriers, have the same determinant at elements with identical Galois images if they are attached
+to the same system and most Frobenii at that image form a proper filter. -/
+theorem det_eq (hρ : ρ.IsAttached P j) (hσ : σ.IsAttached P j') {x : H} {x' : H'}
+    [NeBot (mostFrobeniiAt F (j x))] (hxx' : j x = j' x') : (ρ x).det = (σ x').det :=
+  LinearMap.det_eq_of_charpoly_eq (hρ.charpoly_eq hσ hxx')
+
+/-- Two finite-dimensional continuous representations attached to the same system through the same
+map are continuously isomorphic if most Frobenii is proper at every point in the image of the map.
+The coefficient field is Hausdorff and the representation spaces have their module topologies. -/
+theorem nonempty_iso {τ : ContinuousRep H K N} (hρ : ρ.IsAttached P j) (hτ : τ.IsAttached P j)
+    (hproper : ∀ x : H, NeBot (mostFrobeniiAt F (j x))) : Nonempty (Iso ρ τ) := by
+  have := hρ.isSemisimple
+  have := hτ.isSemisimple
+  refine ρ.nonempty_iso_of_charpoly_eq τ fun x ↦ ?_
+  have := hproper x
+  exact hρ.charpoly_eq hτ (x := x) (x' := x) rfl
+
+/-- If one finite-dimensional continuous representation is attached, another is attached to the
+same system through the same map exactly if it is continuously isomorphic to the first. The
+coefficient field is Hausdorff and topological, the representation spaces have their module
+topologies, and most Frobenii is proper at every point in the image of the map. -/
+theorem isAttached_iff_nonempty_iso {τ : ContinuousRep H K N} (hρ : ρ.IsAttached P j)
+    (hproper : ∀ x : H, NeBot (mostFrobeniiAt F (j x))) :
+    τ.IsAttached P j ↔ Nonempty (Iso τ ρ) :=
+  ⟨fun hτ ↦ hτ.nonempty_iso hρ hproper, fun ⟨e⟩ ↦ e.isAttached_iff.mpr hρ⟩
 
 end IsAttached
 

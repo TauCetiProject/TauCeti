@@ -9,6 +9,8 @@ public import TauCeti.Analysis.Fourier.Multiplier.Basic
 public import TauCeti.Analysis.Fourier.Multiplier.Extension
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Basic
 import TauCeti.Analysis.Fourier.Multiplier.OperatorNorm
+import TauCeti.Analysis.Fourier.Multiplier.SymbolLowerBound
+import TauCeti.Basic.Real.Sign
 
 /-!
 # Squaring the Hilbert transform on Bochner Lp
@@ -87,6 +89,20 @@ namespace TauCeti
 
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X]
   {p : ℝ≥0∞} [Fact (1 ≤ p)] {C : ℝ≥0}
+
+omit [Fact (1 ≤ p)] in
+/-- On a nonzero fibre every Hilbert multiplier bound is at least one, at any nonzero
+exponent. -/
+theorem FourierMultiplierBound.one_le_of_hilbert [Nontrivial X]
+    (h : FourierMultiplierBound p
+      (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) C) (hp : p ≠ 0) :
+    1 ≤ C := by
+  obtain ⟨ξ, hξ, hne⟩ := ((h.ae_norm_le hp
+    ((measurable_rieszSymbol (1 : ℝ)).aestronglyMeasurable.smul aestronglyMeasurable_const)).and
+      (Measure.ae_ne volume 0)).exists
+  rw [← NNReal.coe_le_coe, NNReal.coe_one]
+  rw [norm_smul, ContinuousLinearMap.norm_id, mul_one, rieszSymbol_real] at hξ
+  simpa [norm_mul, Complex.norm_real, Real.norm_eq_abs, Real.abs_sign_of_ne_zero hne] using hξ
 
 /-- A full-core bound for the Hilbert symbol yields a bounded automorphism of Bochner `Lᵖ`.
 Its inverse is its negative, so both directions satisfy the original bound. -/
