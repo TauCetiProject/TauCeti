@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Topology.Gluing
 public import Mathlib.Topology.Bases
-public import Mathlib.Topology.Connected.Basic
+public import Mathlib.Topology.Connected.LocallyPathConnected
 public import TauCeti.Topology.Compactness.LocallyCompact
 
 /-!
@@ -15,6 +15,7 @@ public import TauCeti.Topology.Compactness.LocallyCompact
 
 A space obtained by gluing open charts is second countable when the chart family is countable
 and every chart is second countable. It is locally compact when every chart is locally compact.
+It is locally path-connected when every chart is, and T₁ when every chart is.
 It is Hausdorff exactly when the gluing relation between each pair of charts is closed in their
 product. The latter criterion isolates the mathematical separation argument needed in applications:
 for example, toric charts must prove that their monomial overlap relation is closed.
@@ -131,6 +132,17 @@ instance locallyCompactSpace [∀ i, LocallyCompactSpace (D.U i)] :
   obtain ⟨i, y, rfl⟩ := D.ι_jointly_surjective x
   exact ⟨range (D.toGlueData.ι i), (D.ι_isOpenEmbedding i).isOpen_range.mem_nhds ⟨y, rfl⟩,
     (D.ι_isOpenEmbedding i).isEmbedding.toHomeomorph.symm.isOpenEmbedding.locallyCompactSpace⟩
+
+/-- A glued space with locally path-connected charts is locally path-connected. -/
+instance locallyPathConnectedSpace [∀ i, LocallyPathConnectedSpace (D.U i)] :
+    LocallyPathConnectedSpace D.toGlueData.glued :=
+  D.isOpenQuotientMap_sigma_ι.isQuotientMap.locallyPathConnectedSpace
+
+/-- A glued space with T₁ charts is T₁. In contrast with the Hausdorff property
+(`TopCat.GlueData.t2Space_iff_isClosed_chartRel`), no condition on the gluing is needed. -/
+instance t1Space [∀ i, T1Space (D.U i)] : T1Space D.toGlueData.glued where
+  t1 _ := isOpen_compl_iff.1 <| (D.isOpen_iff _).2 fun i ↦
+    ((subsingleton_singleton.preimage (D.ι_injective i)).isClosed).isOpen_compl
 
 /-! ### Hausdorffness from the boundaries of the overlaps -/
 
