@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Neuromanifold.Reparametrization
 public import TauCeti.Geometry.Neuromanifold.Scalar
 
 import Mathlib.Analysis.Real.Sqrt
+import TauCeti.Examples.Geometry.Neuromanifold.Transport
 
 /-!
 # Examples: fibres, classes and reparametrizations of two real scalar models
@@ -56,11 +57,9 @@ theorem fiber_mul_two :
 parameter realize the restriction of `x ↦ 2x`: the fibre is all of `ℝ`, not `{2}`. -/
 theorem fiber_mul_precomp_zero_two :
     fiber (fun w : ℝ => (fun x : ℝ => w * x) ∘ ((↑) : ({0} : Set ℝ) → ℝ))
-      ((fun x : ℝ => 2 * x) ∘ (↑)) = Set.univ := by
-  refine Set.eq_univ_of_forall fun w => ?_
-  rw [mem_fiber]
-  funext ⟨x, hx⟩
-  simp [Set.mem_singleton_iff.1 hx]
+      ((fun x : ℝ => 2 * x) ∘ (↑)) = Set.univ :=
+  Set.eq_univ_of_forall fun w => (mem_fiber _ _ w).2 <|
+    (parameterSetoid_iff _ w 2).1 <| Setoid.eq_top_iff.1 parameterSetoid_precomp_zero_eq_top w 2
 
 /-- The real numbers with square `4` are `-2` and `2`. -/
 private theorem preimage_sq_four : (fun u : ℝ => u ^ 2) ⁻¹' {4} = {-2, 2} := by
