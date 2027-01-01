@@ -150,7 +150,7 @@ private theorem eLpNorm_rpow_le_mul_eLpNorm_rpow_mul (hE : finrank ℝ E = 2) {u
           lintegral_const_mul _ (hpow.eNorm.measurable.mul hDu.eNorm.measurable)
       _ ≤ _ := by
           gcongr
-          exact lintegral_enorm_mul_enorm_le hpow.aestronglyMeasurable hDu.aestronglyMeasurable
+          exact lintegral_enorm_mul_enorm_le (f := fun x ↦ ‖u x‖ ^ (m - 1 : ℝ)) (g := fderiv ℝ u)
   rw [← eLpNorm_norm_rpow u hum (sub_pos.2 hm'), ← eLpNorm_norm_rpow u hum (by positivity),
     ENNReal.coe_mul, mul_assoc]
   rw [hE] at hS

@@ -181,8 +181,7 @@ theorem eLpNorm_lawNorm_smul_le_mul_setLIntegral_iSup (hsymm : SymmetricLaw 𝕜
         eLpNorm (fun w ↦ ∫⁻ t in Ioi (0 : ℝ), ρ {i | ENNReal.ofReal t < ‖f i w‖ₑ} ^ (1 / q))
           (.ofReal q) μ :=
     eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' (.ofReal q)
-      ((measurable_lawNorm_smul x).comp_aemeasurable
-        (AEMeasurable.of_eval fun i ↦ (hf i).aemeasurable)).aestronglyMeasurable
+      (aestronglyMeasurable_lawNorm_smul (fun i ↦ (hf i).aemeasurable) x)
       (.of_forall fun w ↦ by simpa only [eNorm_eq_self] using hdom fun i ↦ f i w)
   exact hle.trans (mul_le_mul' le_rfl (eLpNorm_setLIntegral_measure_le ρ hq (fun i ↦ (hf i).eNorm)))
 
@@ -232,8 +231,7 @@ theorem eLpNorm_lawNorm_smul_le (hsymm : SymmetricLaw 𝕜 id ν)
   calc eLpNorm (fun w ↦ lawNorm ν (.ofReal q) (fun i ↦ f i w • x i)) (.ofReal r) μ
       ≤ K * eLpNorm (fun w ↦ eLpNorm (fun i ↦ f i w) (.ofReal r) ρ) (.ofReal r) μ :=
         eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' (.ofReal r)
-          ((measurable_lawNorm_smul x).comp_aemeasurable
-            (AEMeasurable.of_eval fun i ↦ (hf i).aemeasurable)).aestronglyMeasurable
+          (aestronglyMeasurable_lawNorm_smul (fun i ↦ (hf i).aemeasurable) x)
           (.of_forall fun w ↦ by simpa only [eNorm_eq_self] using hpt w)
     _ ≤ K * ⨆ i, eLpNorm (f i) (.ofReal r) μ :=
       mul_le_mul' le_rfl (eLpNorm_eLpNorm_le_iSup ρ f)
