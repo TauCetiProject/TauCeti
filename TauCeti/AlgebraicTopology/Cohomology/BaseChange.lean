@@ -171,6 +171,11 @@ theorem singularCohomologyRestrictScalarsIso_ringCoefficientMap (n : ℕ)
         (X.singularCohomologyRingCoefficientMap f n a) :=
     (ConcreteCategory.congr_hom (X.singularCohomologyChainCoefficientIso_hom R _ _ n) _).trans
       (X.restrictScalarsCohomologyMap_singularCohomologyRingCoefficientMap f n a).symm
+  rw [singularCohomologyRestrictScalarsIso_hom]
+  -- The left side is by definition `e.inv` applied to the right side of `h`. This cannot be a
+  -- rewrite: the class over `k` is read in the restriction of scalars, which has the same elements,
+  -- and `e` is stated for `ModuleCat.of R R`, which is `𝟙_ (ModuleCat R)` by the definition of the
+  -- monoidal structure of `ModuleCat`.
   exact (congrArg e.inv h).symm.trans (e.hom_inv_id_apply _)
 
 /-- The identification `TopCat.singularCohomologyRestrictScalarsIso` is natural in the space. -/
@@ -190,15 +195,6 @@ theorem singularCohomologyRestrictScalarsIso_naturality {X Y : TopCat.{w}} (g : 
     -- the module structure of `ULift R`.
     rfl
   exact ConcreteCategory.congr_hom h a
-
-/-- A class killed by the change of the coefficient ring along `f` is killed by the coefficient map
-of `f` as a homomorphism of `R`-modules. -/
-theorem singularCohomologyValueMap_eq_zero_of_singularCohomologyRingCoefficientMap_eq_zero
-    {n : ℕ} {a : X.singularCohomology (𝟙_ (ModuleCat.{w} R)) R (𝟙_ (ModuleCat.{w} R)) n}
-    (ha : X.singularCohomologyRingCoefficientMap f n a = 0) :
-    X.singularCohomologyValueMap R (ModuleCat.unitToRestrictScalars f) n a = 0 :=
-  (X.singularCohomologyRestrictScalarsIso_ringCoefficientMap f n a).symm.trans
-    ((congrArg _ ha).trans (map_zero (X.singularCohomologyRestrictScalarsIso f n).hom.hom))
 
 /-- Let `α` be an `R`-valued and `β` a `k`-valued cochain that agree as cochains with values in `k`
 on the chains with coefficients in `ULift R`. Then `β(σ) = f (α(σ))` for every simplex `σ`. -/

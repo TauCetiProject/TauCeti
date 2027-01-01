@@ -65,6 +65,8 @@ a persistence module counts the bars crossing a rectangle.
   and the image of a set under it is order-connected iff the set is.
 * `Set.OrdConnected.Ico_subset_of_isLUB`, `Set.OrdConnected.Ioc_subset_of_isGLB`:
   half-open intervals from a member to the supremum or infimum.
+* `Set.OrdConnected.eq_Ici_of_isLeast`, `Set.OrdConnected.eq_Iic_of_isGreatest`: an order-connected
+  set with a least element that is not bounded above is a half-line, and dually.
 * `Set.OrdConnected.Ioo_sInf_sSup_subset`: `Ioo (sInf s) (sSup s) ⊆ s`.
 * `Set.OrdConnected.instGradeOrder`, `Set.Iic.instGradeMinOrder`, `Set.Ici.instGradeMaxOrder`: the
   gradings of order-connected sets, principal ideals and principal filters by the ambient grade.
@@ -161,6 +163,18 @@ its greatest lower bound. -/
 theorem OrdConnected.Ioc_subset_of_isGLB (hs : s.OrdConnected) {a b : α}
     (hb : b ∈ s) (ha : IsGLB s a) : Ioc a b ⊆ s :=
   fun _ hx ↦ hs.dual.Ico_subset_of_isLUB (a := OrderDual.toDual b) hb ha ⟨hx.2, hx.1⟩
+
+/-- An order-connected set with least element `a` that is not bounded above is `[a, ∞)`. -/
+theorem OrdConnected.eq_Ici_of_isLeast (hs : s.OrdConnected) {a : α} (ha : IsLeast s a)
+    (hb : ¬BddAbove s) : s = Ici a :=
+  Subset.antisymm ha.2 fun x hx ↦
+    let ⟨_, hy, hxy⟩ := not_bddAbove_iff.1 hb x
+    hs.out ha.1 hy ⟨hx, hxy.le⟩
+
+/-- An order-connected set with greatest element `a` that is not bounded below is `(-∞, a]`. -/
+theorem OrdConnected.eq_Iic_of_isGreatest (hs : s.OrdConnected) {a : α} (ha : IsGreatest s a)
+    (hb : ¬BddBelow s) : s = Iic a :=
+  hs.dual.eq_Ici_of_isLeast (a := OrderDual.toDual a) ha hb
 
 /-- In a complete linear order, an order-connected set contains every point strictly between its
 infimum and its supremum. -/

@@ -60,6 +60,15 @@ namespace TopCat
 
 variable (X : TopCat.{w}) {R k : Type w} [CommRing R] [CommRing k] (f : R →+* k)
 
+/-- A class killed by the change of the coefficient ring along `f` is killed by the coefficient map
+of `f` as a homomorphism of `R`-modules. -/
+private theorem singularCohomologyValueMap_eq_zero_of_singularCohomologyRingCoefficientMap_eq_zero
+    {n : ℕ} {a : X.singularCohomology (𝟙_ (ModuleCat.{w} R)) R (𝟙_ (ModuleCat.{w} R)) n}
+    (ha : X.singularCohomologyRingCoefficientMap f n a = 0) :
+    X.singularCohomologyValueMap R (ModuleCat.unitToRestrictScalars f) n a = 0 :=
+  (X.singularCohomologyRestrictScalarsIso_ringCoefficientMap f n a).symm.trans
+    ((congrArg _ ha).trans (map_zero (X.singularCohomologyRestrictScalarsIso f n).hom.hom))
+
 /-- One direction of `TopCat.singularCohomologyRingCoefficientMap_eq_zero_iff`. -/
 private theorem exists_eq_smul_of_singularCohomologyRingCoefficientMap_eq_zero
     (hf : Function.Surjective f) {r : R} (hr : r ∈ nonZeroDivisors R)
@@ -164,10 +173,11 @@ theorem singularCohomologyRingBockstein_naturality {X Y : TopCat.{w}} (g : X ⟶
     (a : Y.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n) :
     X.singularCohomologyRingBockstein f hf hr hker n (TopCat.singularCohomologyMap g n a) =
       TopCat.singularCohomologyMap g (n + 1)
-        (Y.singularCohomologyRingBockstein f hf hr hker n a) :=
-  (congrArg _ (singularCohomologyRestrictScalarsIso_naturality f g n a)).trans
-    (ConcreteCategory.congr_hom (singularCohomologyBockstein_naturality (𝟙_ (ModuleCat.{w} R)) R
-      (ModuleCat.shortExact_smul_id_unitToRestrictScalars hf hr hker) g n (n + 1) rfl) _).symm
+        (Y.singularCohomologyRingBockstein f hf hr hker n a) := by
+  rw [singularCohomologyRingBockstein_apply, singularCohomologyRingBockstein_apply,
+    singularCohomologyRestrictScalarsIso_naturality]
+  exact (ConcreteCategory.congr_hom (singularCohomologyBockstein_naturality (𝟙_ (ModuleCat.{w} R)) R
+    (ModuleCat.shortExact_smul_id_unitToRestrictScalars hf hr hker) g n (n + 1) rfl) _).symm
 
 /-- **The kernel of the Bockstein homomorphism** consists of the classes that lift to coefficients
 in `R`. -/
@@ -178,6 +188,7 @@ theorem singularCohomologyRingBockstein_eq_zero_iff
   have hex := (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1
     (X.singularCohomology_exact_coefficient₃ (𝟙_ (ModuleCat.{w} R)) R
       (ModuleCat.shortExact_smul_id_unitToRestrictScalars hf hr hker) n (n + 1) rfl)
+  rw [singularCohomologyRingBockstein_apply]
   refine (hex ((X.singularCohomologyRestrictScalarsIso f n).hom a)).trans
     (exists_congr fun b ↦ ?_)
   exact (Eq.congr_left
@@ -201,6 +212,7 @@ theorem smul_eq_zero_iff_exists_singularCohomologyRingBockstein_eq
     (X.singularCohomology_exact_coefficient₁ (𝟙_ (ModuleCat.{w} R)) R
       (ModuleCat.shortExact_smul_id_unitToRestrictScalars hf hr hker) n (n + 1) rfl)
   rw [← X.singularCohomologyValueMap_smul_id r (n + 1) c]
+  simp only [singularCohomologyRingBockstein_apply]
   exact (hex c).trans
     (X.singularCohomologyRestrictScalarsIso f n).toLinearEquiv.surjective.exists
 

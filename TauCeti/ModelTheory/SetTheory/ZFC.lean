@@ -67,6 +67,8 @@ satisfies the instances of the Separation schema with parameters indexed by any 
 * `FirstOrder.Language.set.realize_separation_of_forall_fin`: the same for Separation, from the
   instances with parameters indexed by `Fin n` alone.
 * `FirstOrder.Language.set.realize_powerSet_of_model_zf`: a model of ZF satisfies Power Set.
+* `FirstOrder.Language.Formula.exists_sep_of_model_zf`: in a model of ZF, Separation holds for
+  formulas with arbitrary parameter index type.
 * `FirstOrder.Language.set.realize_foundation_of_wellFounded`: a structure whose membership is
   well-founded satisfies Foundation.
 
@@ -365,6 +367,22 @@ theorem realize_replacement_of_model_zf [M ⊨ Theory.zf] [Finite α]
   simpa [Sum.elim_comp_map, Function.comp_assoc] using h (v ∘ e.symm) A
 
 end set
+
+namespace Formula
+
+/-- In any model `M` of ZF, Separation holds for a formula `φ` with parameters indexed by an
+arbitrary type `α`: for all parameter values `v : α → M` and any `z : M`, there is `y : M` whose
+members in `M` are precisely the members of `z` in `M` satisfying `φ` in `M`. -/
+theorem exists_sep_of_model_zf {α : Type*} [M ⊨ Theory.zf]
+    (φ : Language.set.Formula (α ⊕ Fin 1)) (v : α → M) (z : M) :
+    ∃ y : M, ∀ x : M,
+      RelMap mem ![x, y] ↔ RelMap mem ![x, z] ∧ φ.Realize (Sum.elim v ![x]) := by
+  classical
+  simpa only [Formula.realize_restrictFreeVarLeft] using
+    (set.realize_separation φ.restrictFreeVarLeft).1
+      (set.realize_separation_of_model_zf φ.restrictFreeVarLeft) (v ∘ Subtype.val) z
+
+end Formula
 
 end Language
 

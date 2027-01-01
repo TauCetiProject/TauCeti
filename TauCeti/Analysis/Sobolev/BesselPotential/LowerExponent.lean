@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Sobolev.BesselPotential.MatrixMultiplier
 import TauCeti.Analysis.Distribution.Sobolev
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Distribution.TemperedDistribution.SmulLeft
+import TauCeti.Analysis.Normed.Module.UMD.Hilbert.Basic
 import TauCeti.Analysis.Sobolev.BesselPotential.OrderInterpolation
 import TauCeti.Data.ENNReal.Holder
 
@@ -152,7 +153,11 @@ theorem MemSobolev.smulLeftCLM_schwartzMap_of_le {s : ℝ} (φ : 𝓢(E, ℂ)) {
     MemSobolev s q (TemperedDistribution.smulLeftCLM F (φ : E → ℂ) f) := by
   have hp : 1 < p := hq.trans_le hqp
   have hq_top : q ≠ ∞ := ne_top_of_le_ne_top hp_top hqp
-  refine hf.map_of_forall_intCast hp hp_top hq hq_top _ fun k _ g hg ↦ ?_
+  let : InnerProductSpace ℝ F := InnerProductSpace.complexToReal
+  refine hf.map_of_forall_intCast hp hp_top hq hq_top
+    (TauCeti.UMD.beta_ne_top_iff.mpr (TauCeti.UMD.exists_cubeBound_hilbert hp hp_top))
+    (TauCeti.UMD.beta_ne_top_iff.mpr (TauCeti.UMD.exists_cubeBound_hilbert hq hq_top))
+    _ fun k _ g hg ↦ ?_
   obtain ⟨k, rfl | rfl⟩ := k.eq_nat_or_neg
   · exact_mod_cast hg.smulLeftCLM_schwartzMap_natCast_of_le hp hp_top hq hq_top hqp φ
   · push_cast at hg ⊢

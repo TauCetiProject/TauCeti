@@ -7,12 +7,9 @@ module
 
 public import Mathlib.GroupTheory.SemidirectProduct
 public import Mathlib.Analysis.InnerProductSpace.Basic
-public import Mathlib.Topology.Covering.Quotient
 public import TauCeti.Algebra.Group.Units.Equiv
 public import TauCeti.AlgebraicTopology.EilenbergMacLane.Covering
-public import TauCeti.Geometry.Manifold.Instances.Quotient
-public import TauCeti.Geometry.Manifold.Riemannian.Pullback.Descent
-public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Isometry
+public import TauCeti.Geometry.Manifold.Riemannian.EuclideanOrbitSpace.Basic
 import Mathlib.Analysis.Convex.Contractible
 
 /-!
@@ -28,12 +25,12 @@ which form the deck group `TauCeti.FlatKleinBottle.DeckGroup`, Mathlib's semidir
 `right` factor, acts on the translation `n`, the `left` factor, by `(-1)ᵐ`. The deck group acts
 freely and properly discontinuously by isometries of the Euclidean metric, so
 `MulAction.instIsManifoldQuotient` makes its orbit space a smooth surface, and the Euclidean metric
-descends to it (`Bundle.ContMDiffRiemannianMetric.quotient`). The flat Klein bottle
+descends to it (`TauCeti.EuclideanOrbitSpace.metric`). The flat Klein bottle
 `TauCeti.FlatKleinBottle` is this orbit space with the descended metric. The projection
-`TauCeti.FlatKleinBottle.mk : ℂ → K` is a surjective covering map and a local Riemannian isometry
-(`TauCeti.FlatKleinBottle.isCoveringMap_mk`,
-`TauCeti.FlatKleinBottle.isLocalRiemannianIsometry_mk`), and `K` is compact: every orbit meets the
-unit square `[0, 1) × [0, 1)`. Since `K` is covered by the contractible plane, it is aspherical
+`TauCeti.EuclideanOrbitSpace.mk DeckGroup ℂ : ℂ → K` is a surjective covering map and a local
+Riemannian isometry (`TauCeti.EuclideanOrbitSpace.isCoveringMap_mk`,
+`TauCeti.EuclideanOrbitSpace.isLocalRiemannianIsometry_mk`), and `K` is compact: every orbit meets
+the unit square `[0, 1) × [0, 1)`. Since `K` is covered by the contractible plane, it is aspherical
 (`TauCeti.FlatKleinBottle.isAspherical`).
 
 This is the Klein bottle as a flat Riemannian surface. Tau Ceti's `TauCeti.KleinBottle` is the
@@ -45,25 +42,15 @@ metric; the two models are not compared here.
 * `TauCeti.FlatKleinBottle.DeckGroup`: the deck group `ℤ ⋊ ℤ`, acting on `ℂ`.
 * `TauCeti.FlatKleinBottle.DeckGroup.linearPart`: the linear part `x + iy ↦ x + (-1)ᵐ iy` of the
   action of an element with `m` glides.
-* `TauCeti.FlatKleinBottle.flatMetric`: the Euclidean metric, descended to the orbit space.
-* `TauCeti.FlatKleinBottle`: the flat Klein bottle.
-* `TauCeti.FlatKleinBottle.mk`: the projection `ℂ → K`.
+* `TauCeti.FlatKleinBottle`: the flat Klein bottle, the orbit space of the deck group with the
+  descended Euclidean metric.
 
 ## Main results
 
-* `TauCeti.FlatKleinBottle.DeckGroup.instProperlyDiscontinuousSMul`,
+* `TauCeti.FlatKleinBottle.DeckGroup.instIsIsometricSMul`,
   `TauCeti.FlatKleinBottle.DeckGroup.instIsCancelSMul`,
-  `TauCeti.FlatKleinBottle.DeckGroup.instContMDiffConstSMul`: the deck group acts properly
-  discontinuously and freely, by smooth maps.
-* `TauCeti.FlatKleinBottle.DeckGroup.inner_linearPart`: it acts by isometries.
-* `TauCeti.FlatKleinBottle.flatMetric_inner_mk`: in the charts of the orbit space, the flat metric
-  is the Euclidean inner product.
-* `TauCeti.FlatKleinBottle.mk_smul`, `TauCeti.FlatKleinBottle.mk_eq_mk_iff`: the projection is
-  invariant under the deck group, and its fibres are the orbits.
-* `TauCeti.FlatKleinBottle.isCoveringMap_mk`, `TauCeti.FlatKleinBottle.mk_surjective`: the
-  projection is a surjective covering map.
-* `TauCeti.FlatKleinBottle.isLocalRiemannianIsometry_mk`: the projection is a local Riemannian
-  isometry.
+  `TauCeti.FlatKleinBottle.DeckGroup.instProperlyDiscontinuousSMul`: the deck group acts by
+  isometries, freely and properly discontinuously.
 * `TauCeti.FlatKleinBottle.instCompactSpace`: the flat Klein bottle is compact.
 * `TauCeti.FlatKleinBottle.isAspherical`: the flat Klein bottle is aspherical.
 
@@ -124,6 +111,9 @@ theorem inner_linearPart (m : ℤ) (v w : ℂ) :
     exact_mod_cast Int.units_coe_mul_self m.negOnePow
   linear_combination (w.im * v.im) * h
 
+private theorem norm_linearPart (m : ℤ) (v : ℂ) : ‖linearPart m v‖ = ‖v‖ := by
+  rw [norm_eq_sqrt_real_inner, inner_linearPart, ← norm_eq_sqrt_real_inner]
+
 /-- The action of the deck group on `ℂ`: `x + iy ↦ (x + m) + i((-1)ᵐ y + n)` for `m` glides and
 shift `n`. -/
 instance : SMul DeckGroup ℂ :=
@@ -160,12 +150,6 @@ instance : MulAction DeckGroup ℂ where
         Int.negOnePow_add, Units.val_mul, Int.cast_add, Int.cast_mul]
       ring
 
-/-- The deck group acts by smooth maps. -/
-instance instContMDiffConstSMul {n : ℕ∞ω} : ContMDiffConstSMul 𝓘(ℝ, ℂ) n DeckGroup ℂ where
-  contMDiff_const_smul γ := by
-    simp_rw [smul_eq_linearPart_add]
-    exact (linearPart _).contMDiff.add contMDiff_const
-
 /-- The differential of a deck transformation is its linear part, at every point. -/
 theorem mfderiv_smul (γ : DeckGroup) (z : ℂ) :
     mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (γ • · : ℂ → ℂ) z = linearPart (toAdd γ.right) := by
@@ -175,9 +159,11 @@ theorem mfderiv_smul (γ : DeckGroup) (z : ℂ) :
   rw [h]
   exact ((linearPart _).hasFDerivAt.add_const _).hasMFDerivAt.mfderiv
 
-/-- The deck group acts by homeomorphisms. -/
-instance : ContinuousConstSMul DeckGroup ℂ where
-  continuous_const_smul γ := (contMDiff_const_smul (I := 𝓘(ℝ, ℂ)) (n := 0) γ).continuous
+/-- The deck group acts by isometries of the Euclidean distance. -/
+instance instIsIsometricSMul : IsIsometricSMul DeckGroup ℂ where
+  isometry_smul γ := Isometry.of_dist_eq fun z w ↦ by
+    simp only [smul_eq_linearPart_add, dist_eq_norm, add_sub_add_right_eq_sub, ← map_sub,
+      norm_linearPart]
 
 /-- The deck group acts freely: the real part of `γ • z - z` is the number of glides of `γ`, and
 then the imaginary part of `γ • z` determines its shift. -/
@@ -246,128 +232,31 @@ theorem exists_smul_mem_Ico (z : ℂ) :
 
 end DeckGroup
 
-/-- The deck transformations are isometries of the Euclidean metric. -/
-private theorem inner_mfderiv_smul (γ : DeckGroup) (z : ℂ) (v w : TangentSpace 𝓘(ℝ, ℂ) z) :
-    ((riemannianMetricVectorSpace ℂ).ofLE (m := ∞) le_top).inner (γ • z)
-      (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (γ • ·) z v) (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (γ • ·) z w) =
-      ((riemannianMetricVectorSpace ℂ).ofLE (m := ∞) le_top).inner z v w := by
-  rw [ContMDiffRiemannianMetric.ofLE_inner, riemannianMetricVectorSpace_inner,
-    riemannianMetricVectorSpace_inner, DeckGroup.mfderiv_smul]
-  exact DeckGroup.inner_linearPart _ v w
-
-/-- The **flat metric** on the orbit space of the deck group, descended from the Euclidean metric
-of `ℂ`. -/
-def flatMetric : ContMDiffRiemannianMetric 𝓘(ℝ, ℂ) ∞ ℂ
-    (fun x : MulAction.orbitRel.Quotient DeckGroup ℂ ↦ TangentSpace 𝓘(ℝ, ℂ) x) :=
-  ((riemannianMetricVectorSpace ℂ).ofLE le_top).quotient inner_mfderiv_smul
-
-/-- Read in the charts of the orbit space, the flat metric is the Euclidean inner product of
-`ℂ`. -/
-@[simp]
-theorem flatMetric_inner_mk (z v w : ℂ) :
-    flatMetric.inner (Quotient.mk (MulAction.orbitRel DeckGroup ℂ) z) v w = ⟪v, w⟫_ℝ := by
-  generalize Quotient.mk (MulAction.orbitRel DeckGroup ℂ) z = x
-  have h := ((riemannianMetricVectorSpace ℂ).ofLE le_top).quotient_inner_mfderiv inner_mfderiv_smul
-    (chartAt ℂ x x) v w
-  rw [mfderiv_quotientMk_chartAt_self, quotientMk_chartAt_self] at h
-  rw [ContMDiffRiemannianMetric.ofLE_inner] at h
-  exact h.trans (riemannianMetricVectorSpace_inner _ v w)
-
 end FlatKleinBottle
 
 /-- The **flat Klein bottle**: the quotient of the Euclidean plane `ℂ` by the group generated by the
 glide reflection `z ↦ conj z + 1` and the translation `z ↦ z + i`, with the flat metric descended
 from `ℂ`. It is a compact smooth surface modelled on `ℂ`. -/
 abbrev FlatKleinBottle : Type :=
-  WithMetric FlatKleinBottle.flatMetric
+  EuclideanOrbitSpace FlatKleinBottle.DeckGroup ℂ
 
 namespace FlatKleinBottle
-
-/-- The projection from the Euclidean plane to the flat Klein bottle. -/
-def mk (z : ℂ) : FlatKleinBottle :=
-  WithMetric.toWithMetric _ (Quotient.mk _ z)
-
-/-- The projection is the orbit projection followed by the inclusion into the copy of the orbit
-space carrying the flat metric. -/
-theorem mk_eq_comp : mk = WithMetric.toWithMetric flatMetric ∘ Quotient.mk _ :=
-  (rfl)
-
-/-- Forgetting the flat metric recovers the orbit projection. -/
-@[simp]
-theorem ofWithMetric_mk (z : ℂ) :
-    WithMetric.ofWithMetric (mk z) = Quotient.mk (MulAction.orbitRel DeckGroup ℂ) z :=
-  (rfl)
-
-/-- Every point of the flat Klein bottle is the image of a point of the plane. -/
-theorem mk_surjective : Surjective mk := by
-  rintro ⟨x⟩
-  obtain ⟨z, rfl⟩ := Quotient.mk_surjective x
-  exact ⟨z, rfl⟩
-
-/-- Two points of the plane have the same image exactly when they lie in one orbit of the deck
-group. -/
-@[simp]
-theorem mk_eq_mk_iff {z w : ℂ} : mk z = mk w ↔ ∃ γ : DeckGroup, γ • w = z := by
-  rw [mk, mk, WithMetric.toWithMetric_inj, Quotient.eq, MulAction.orbitRel_apply,
-    MulAction.mem_orbit_iff]
-
-/-- The projection is invariant under the deck group. -/
-@[simp]
-theorem mk_smul (γ : DeckGroup) (z : ℂ) : mk (γ • z) = mk z :=
-  mk_eq_mk_iff.2 ⟨γ, rfl⟩
-
-/-- The projection is a covering map. -/
-theorem isCoveringMap_mk : IsCoveringMap mk := by
-  rw [mk_eq_comp, ← WithMetric.coe_homeomorph_symm]
-  exact (isQuotientCoveringMap_quotientMk_of_properlyDiscontinuousSMul (G := DeckGroup)
-    (E := ℂ)).isCoveringMap.homeomorph_comp _
-
-/-- The projection is continuous. -/
-theorem continuous_mk : Continuous mk :=
-  isCoveringMap_mk.continuous
-
-/-- The projection is smooth of every order. -/
-theorem contMDiff_mk {k : ℕ∞ω} : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) k mk := by
-  rw [mk_eq_comp]
-  exact WithMetric.contMDiff_toWithMetric.comp isLocalDiffeomorph_quotientMk.contMDiff
-
-/-- The projection is a local diffeomorphism of every order. -/
-theorem isLocalDiffeomorph_mk {k : ℕ∞ω} : IsLocalDiffeomorph 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) k mk := by
-  rw [mk_eq_comp, ← WithMetric.coe_diffeomorph_symm (g := flatMetric) k]
-  intro z
-  exact (isLocalDiffeomorph_quotientMk z).comp 𝓘(ℝ, ℂ) FlatKleinBottle
-    ((WithMetric.diffeomorph flatMetric k).symm.isLocalDiffeomorph _)
-
-/-- The projection is a local Riemannian isometry from the Euclidean plane to the flat Klein
-bottle. -/
-theorem isLocalRiemannianIsometry_mk : IsLocalRiemannianIsometry 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) mk := by
-  let : RiemannianBundle
-      (fun x : MulAction.orbitRel.Quotient DeckGroup ℂ ↦ TangentSpace 𝓘(ℝ, ℂ) x) :=
-    ⟨flatMetric.toRiemannianMetric⟩
-  -- `isLocalRiemannianIsometry_quotient` installs the Euclidean metric as the `RiemannianBundle`
-  -- of `ℂ`; Mathlib's standard instance is defined as this metric, which the rewrite records.
-  have hq := ContMDiffRiemannianMetric.isLocalRiemannianIsometry_quotient
-    ((riemannianMetricVectorSpace ℂ).ofLE (m := ∞) le_top) inner_mfderiv_smul
-  rw [show @Eq (RiemannianBundle (fun x : ℂ ↦ TangentSpace 𝓘(ℝ, ℂ) x))
-      ⟨((riemannianMetricVectorSpace ℂ).ofLE (m := ∞) le_top).toRiemannianMetric⟩ inferInstance from
-    congrArg RiemannianBundle.mk (ContMDiffRiemannianMetric.toRiemannianMetric_ofLE _ _)] at hq
-  rw [mk_eq_comp]
-  simpa only [WithMetric.coe_riemannianIsometry_symm] using
-    (WithMetric.riemannianIsometry flatMetric).symm.isLocalRiemannianIsometry.comp hq
 
 /-- The flat Klein bottle is compact: it is the image of the closed unit square. -/
 instance instCompactSpace : CompactSpace FlatKleinBottle := by
   have hB : IsCompact (Icc (0 : ℝ) 1 ×ℂ Icc 0 1) := isCompact_Icc.reProdIm isCompact_Icc
-  refine ⟨(hB.image continuous_mk).of_isClosed_subset isClosed_univ fun w _ ↦ ?_⟩
-  obtain ⟨z, rfl⟩ := mk_surjective w
+  refine ⟨(hB.image (EuclideanOrbitSpace.continuous_mk DeckGroup)).of_isClosed_subset
+    isClosed_univ fun w _ ↦ ?_⟩
+  obtain ⟨z, rfl⟩ := EuclideanOrbitSpace.mk_surjective DeckGroup w
   obtain ⟨γ, hre, him⟩ := DeckGroup.exists_smul_mem_Ico z
-  exact ⟨γ • z, mem_reProdIm.2 ⟨Ico_subset_Icc_self hre, Ico_subset_Icc_self him⟩, mk_smul γ z⟩
+  exact ⟨γ • z, mem_reProdIm.2 ⟨Ico_subset_Icc_self hre, Ico_subset_Icc_self him⟩,
+    EuclideanOrbitSpace.mk_smul DeckGroup γ z⟩
 
 /-- **The flat Klein bottle is aspherical**: it is covered by the contractible plane. -/
 theorem isAspherical (x : FlatKleinBottle) : IsAspherical FlatKleinBottle x := by
-  obtain ⟨z, rfl⟩ := mk_surjective x
-  exact isCoveringMap_mk.isAspherical_of_subsingleton_homotopyGroup mk_surjective rfl
-    fun _ ↦ inferInstance
+  obtain ⟨z, rfl⟩ := EuclideanOrbitSpace.mk_surjective DeckGroup x
+  exact (EuclideanOrbitSpace.isCoveringMap_mk DeckGroup).isAspherical_of_subsingleton_homotopyGroup
+    (EuclideanOrbitSpace.mk_surjective DeckGroup) rfl fun _ ↦ inferInstance
 
 end FlatKleinBottle
 

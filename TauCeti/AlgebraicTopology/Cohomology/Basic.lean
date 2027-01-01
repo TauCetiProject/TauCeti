@@ -396,6 +396,7 @@ lemma singularCohomologyValueMap_id (X : TopCat.{w}) (k : Type*) [Ring k] [Linea
   exact HomologicalComplex.homologyMap_id _ _
 
 /-- Multiplying the values of cochains by a scalar `r` multiplies their classes by `r`. -/
+@[simp]
 lemma singularCohomologyValueMap_smul_id (X : TopCat.{w}) {k : Type*} [CommRing k] [Linear k C]
     (r : k) (n : ℕ) (a : X.singularCohomology R k M n) :
     X.singularCohomologyValueMap k (r • 𝟙 M) n a = r • a := by

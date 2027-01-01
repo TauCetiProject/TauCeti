@@ -64,6 +64,7 @@ whenever it is finite.
 * `TauCeti.Sporadic.M23.presentationHom`: the homomorphism from the presented group.
 * `TauCeti.Sporadic.exists_surjective_M23`: the presented group maps onto the model.
 * `TauCeti.Sporadic.card_M23`: the model has `10200960` elements.
+* `TauCeti.Sporadic.card_stabilizer_M23`: the point stabilizers of the model have `443520` elements.
 * `TauCeti.Sporadic.M23.stabilizerChain_six_eq_bot`: the points `0, 1, 2, 3, 4, 5` form a base.
 * `TauCeti.Sporadic.M23.isPretransitive`: the model acts transitively on the `23` points.
 * `TauCeti.Sporadic.le_natCard_group_M23`: the presented group, when finite, has at least
@@ -600,6 +601,12 @@ theorem card_M23 : Nat.card M23 = 10200960 := by
   rw [Subgroup.natCard_eq_prod_length_of_siftCheck M23.mem_transversal M23.le_closure_tables
     M23.transversalCheck_eq_true M23.sift_tables M23.siftCheck_eq_true]
   decide
+
+/-- The stabilizer of any point in the permutation model `M23` has order `443520`. -/
+theorem card_stabilizer_M23 (x : Fin 23) : Nat.card (MulAction.stabilizer M23 x) = 443520 := by
+  have h := (MulAction.stabilizer M23 x).index_mul_card
+  rw [MulAction.index_stabilizer_of_transitive, Nat.card_fin, card_M23] at h
+  omega
 
 /-- The group presented by the presentation of `M₂₃`, when finite, has at least `10200960`
 elements, since it maps onto the model `M23`. Finiteness is a hypothesis: with the junk value
