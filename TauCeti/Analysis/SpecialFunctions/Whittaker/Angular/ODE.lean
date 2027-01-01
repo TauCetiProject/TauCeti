@@ -9,7 +9,6 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Analysis.SpecialFunctions.Whittaker.Angular.Endpoint
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.Analysis.SpecialFunctions.Integrability.Rpow
 
@@ -29,7 +28,7 @@ open scoped Topology
 
 namespace TauCeti
 
-/-- The angular Whittaker integral from zero to π. -/
+/-- The interval integral of the angular Whittaker kernel from zero to π. -/
 noncomputable def whittakerAngularIntegral (ε μ s : ℂ) (t : ℝ) : ℂ :=
   ∫ θ in 0..Real.pi, whittakerAngularKernel ε μ s t θ
 
@@ -45,7 +44,7 @@ theorem intervalIntegrable_iteratedDeriv_whittakerAngularKernel {ε μ s : ℂ} 
     IntervalIntegrable (fun θ ↦ iteratedDeriv n (fun v ↦ whittakerAngularKernel ε μ s v θ) t)
       volume 0 Real.pi := by
   obtain ⟨C, _, hB⟩ := exists_norm_iteratedDeriv_whittakerAngularKernel_le_on_Icc
-    (ε := ε) (μ := μ) (b := t) ht hs
+    (ε := ε) (μ := μ) (s := s) (b := t) ht
   rw [intervalIntegrable_iff_integrableOn_Ioo_of_le Real.pi_nonneg]
   have hdom := (intervalIntegrable_iff_integrableOn_Ioo_of_le Real.pi_nonneg).mp
     ((intervalIntegrable_abs_sin_rpow (p := s.re - 1)
@@ -82,12 +81,14 @@ private theorem hasDerivAt_angularIntegralOrder {ε μ s : ℂ} {t : ℝ}
     (intervalIntegrable_iff_integrableOn_Ioo_of_le Real.pi_nonneg).mp
       (intervalIntegrable_iteratedDeriv_whittakerAngularKernel hs ht hn.le)
   obtain ⟨C, _, hB⟩ := exists_norm_iteratedDeriv_whittakerAngularKernel_le_on_Icc
-    (ε := ε) (μ := μ) (a := t / 2) (b := 2 * t) (by linarith) hs
+    (ε := ε) (μ := μ) (s := s) (a := t / 2) (b := 2 * t) (by linarith)
   have hint : Integrable (fun θ : ℝ ↦ C * |Real.sin θ| ^ (s.re - 1)) m :=
     (intervalIntegrable_iff_integrableOn_Ioo_of_le Real.pi_nonneg).mp
       ((intervalIntegrable_abs_sin_rpow (p := s.re - 1)
         (by linarith) 0 Real.pi).const_mul C)
   have hAE : ∀ᵐ θ ∂m, θ ∈ Ioo 0 Real.pi := ae_restrict_mem measurableSet_Ioo
+  -- Express both set integrals over restricted volume for dominated differentiation.
+  change HasDerivAt (fun v ↦ ∫ θ, F n v θ ∂m) (∫ θ, F (n + 1) t θ ∂m) t
   exact (hasDerivAt_integral_of_dominated_loc_of_deriv_le (F := F n) (F' := F (n + 1)) hJ
     (hJ'.mono fun _ hv ↦ hmeas n hn.le (hJpos hv)) hfin
     (hmeas (n + 1) (by omega) ht)
@@ -95,16 +96,32 @@ private theorem hasDerivAt_angularIntegralOrder {ε μ s : ℂ} {t : ℝ}
     hint (hAE.mono fun _ hθ _ hv ↦
       hasDerivAt_iteratedDeriv_whittakerAngularKernel (hJpos hv) hθ hn)).2
 
-/-- For positive time and positive real part of s, time derivatives of orders zero
-through two of the angular Whittaker integral are computed under the integral. -/
-theorem iteratedDeriv_whittakerAngularIntegral {ε μ s : ℂ} {t : ℝ}
-    (hs : 0 < s.re) (ht : 0 < t) {n : ℕ} (hn : n ≤ 2) :
-    iteratedDeriv n (whittakerAngularIntegral ε μ s) t =
-      ∫ θ in 0..Real.pi, iteratedDeriv n (fun v ↦ whittakerAngularKernel ε μ s v θ) t := by
-  rw [TauCeti.intervalIntegral.integral_eq_integral_Ioo_of_le Real.pi_nonneg,
-    ← angularIntegralOrder_zero ε μ s]
-  exact TauCeti.iteratedDeriv_eqOn_of_derivative_tower (F := angularIntegralOrder ε μ s)
-    isOpen_Ioi (fun k hk _ hv ↦ hasDerivAt_angularIntegralOrder hs hv (hk.trans_le hn)) ht
+/-- At positive time and for positive real part of s, the angular Whittaker integral
+has time derivative given by the interval integral of the kernel's time derivative. -/
+theorem hasDerivAt_whittakerAngularIntegral {ε μ s : ℂ} {t : ℝ}
+    (hs : 0 < s.re) (ht : 0 < t) :
+    HasDerivAt (whittakerAngularIntegral ε μ s)
+      (∫ θ in 0..Real.pi, deriv (fun v ↦ whittakerAngularKernel ε μ s v θ) t) t := by
+  rw [← angularIntegralOrder_zero ε μ s,
+    TauCeti.intervalIntegral.integral_eq_integral_Ioo_of_le Real.pi_nonneg]
+  simpa only [angularIntegralOrder, iteratedDeriv_succ, iteratedDeriv_zero] using
+    hasDerivAt_angularIntegralOrder (ε := ε) (μ := μ) hs ht (n := 0) (by decide)
+
+/-- At positive time and for positive real part of s, the first time derivative of the angular
+Whittaker integral has derivative given by the interval integral of the kernel's second time
+derivative. -/
+theorem hasDerivAt_deriv_whittakerAngularIntegral {ε μ s : ℂ} {t : ℝ}
+    (hs : 0 < s.re) (ht : 0 < t) :
+    HasDerivAt (deriv (whittakerAngularIntegral ε μ s))
+      (∫ θ in 0..Real.pi, deriv (deriv fun v ↦ whittakerAngularKernel ε μ s v θ) t) t := by
+  have hEq : deriv (whittakerAngularIntegral ε μ s) =ᶠ[𝓝 t] angularIntegralOrder ε μ s 1 :=
+    (eventually_gt_nhds ht).mono fun _ hv ↦ by
+      rw [(hasDerivAt_whittakerAngularIntegral hs hv).deriv,
+        TauCeti.intervalIntegral.integral_eq_integral_Ioo_of_le Real.pi_nonneg]
+      simp only [angularIntegralOrder, iteratedDeriv_succ, iteratedDeriv_zero]
+  rw [TauCeti.intervalIntegral.integral_eq_integral_Ioo_of_le Real.pi_nonneg]
+  simpa only [angularIntegralOrder, iteratedDeriv_succ, iteratedDeriv_zero] using
+    (hasDerivAt_angularIntegralOrder hs ht (n := 1) (by decide)).congr_of_eventuallyEq hEq
 
 /-- For either sign and positive time, the angular Whittaker integral with positive real
 part of s satisfies the equation f'' + (1 − s(s − 1)/t²) f = 0. -/
@@ -118,15 +135,15 @@ theorem whittaker_integration_by_parts {ε μ s : ℂ} {t : ℝ}
   have ht₂ : deriv (deriv (whittakerAngularIntegral ε μ s)) t =
       ∫ θ in 0..Real.pi, F 2 θ := by
     simpa only [F, iteratedDeriv_succ, iteratedDeriv_zero] using
-      iteratedDeriv_whittakerAngularIntegral (ε := ε) (μ := μ) hs ht (n := 2) (by decide)
+      (hasDerivAt_deriv_whittakerAngularIntegral (ε := ε) (μ := μ) hs ht).deriv
   have hd (θ : ℝ) (hθ : θ ∈ Ioo 0 Real.pi) :
-      HasDerivAt (fun y ↦ a * whittakerAngularPrimitive ε μ s t y) (F 2 θ + c * F 0 θ) θ := by
+      HasDerivAt (fun y ↦ a * whittakerAngularNumerator ε μ s t y) (F 2 θ + c * F 0 θ) θ := by
     simpa only [F, iteratedDeriv_succ, iteratedDeriv_zero] using
-      hasDerivAt_const_mul_whittakerAngularPrimitive hε ht hθ
-  have hlim₀ := tendsto_whittakerAngularPrimitive_of_eventually_mem_Ioo (ε := ε) (μ := μ)
-    hs ht Real.sin_zero nhdsWithin_le_nhds (Ioo_mem_nhdsGT Real.pi_pos)
-  have hlimπ := tendsto_whittakerAngularPrimitive_of_eventually_mem_Ioo (ε := ε) (μ := μ)
-    hs ht Real.sin_pi nhdsWithin_le_nhds (Ioo_mem_nhdsLT Real.pi_pos)
+      hasDerivAt_const_mul_whittakerAngularNumerator hε ht hθ
+  have hlim₀ := tendsto_whittakerAngularNumerator_of_sin_eq_zero (ε := ε) (μ := μ) (t := t)
+    hs Real.sin_zero (l := 𝓝[>] (0 : ℝ)) nhdsWithin_le_nhds
+  have hlimπ := tendsto_whittakerAngularNumerator_of_sin_eq_zero (ε := ε) (μ := μ) (t := t)
+    hs Real.sin_pi (l := 𝓝[<] Real.pi) nhdsWithin_le_nhds
   have h₀ : IntervalIntegrable (F 0) volume 0 Real.pi :=
     intervalIntegrable_iteratedDeriv_whittakerAngularKernel hs ht (by decide)
   have h₂ : IntervalIntegrable (F 2) volume 0 Real.pi :=

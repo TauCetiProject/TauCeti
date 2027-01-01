@@ -14,9 +14,10 @@ import TauCeti.Analysis.SpecialFunctions.Whittaker.Regularized
 /-!
 # The angular Whittaker kernel
 
-The differential expression in the time variable is an angular derivative of
-the numerator of the kernel. This is the interior calculation in Appendix A of
-Duke, Imamoglu, and Toth, *Geometric invariants for real quadratic fields*.
+For ε² = 1 and t > 0, on (0, π), the time expression
+∂ₜ²K + (1 − s(s − 1)/t²)K is the angular derivative of the numerator scaled by 2εi/t.
+This is the interior calculation of Duke, Imamoglu, and Toth,
+*Geometric invariants for real quadratic fields*, Appendix A, p. 984.
 -/
 
 public section
@@ -31,24 +32,29 @@ private noncomputable def angularPhase (ε μ : ℂ) (t θ : ℝ) : ℂ :=
 private noncomputable def angularArgument (t θ : ℝ) : ℂ :=
   ((2 * t * Real.sin θ : ℝ) : ℂ)
 
-/-- The numerator of the angular Whittaker integrand. -/
-noncomputable def whittakerAngularPrimitive (ε μ s : ℂ) (t θ : ℝ) : ℂ :=
+/-- The numerator exp(εi(t cos θ + μθ)) · M_{μ,s−1/2}(2t sin θ) of the Whittaker kernel
+at time t and angle θ, with phase parameter ε and Whittaker indices μ and s − 1/2.
+For ε² = 1, t > 0 and θ ∈ (0, π), its multiple by 2εi/t has angular derivative
+∂ₜ²K + (1 − s(s − 1)/t²)K (see `hasDerivAt_const_mul_whittakerAngularNumerator`). -/
+noncomputable def whittakerAngularNumerator (ε μ s : ℂ) (t θ : ℝ) : ℂ :=
   angularPhase ε μ t θ * whittakerM μ (s - 1 / 2) (angularArgument t θ)
 
-/-- The angular Whittaker integrand with phase parameter ε. -/
+/-- The angular Whittaker kernel at time t and angle θ is
+exp(εi(t cos θ + μθ)) · M_{μ,s−1/2}(2t sin θ) / sin θ.
+Here ε is the phase parameter, and μ and s − 1/2 are the Whittaker indices. -/
 noncomputable def whittakerAngularKernel (ε μ s : ℂ) (t θ : ℝ) : ℂ :=
-  whittakerAngularPrimitive ε μ s t θ / (Real.sin θ : ℂ)
+  whittakerAngularNumerator ε μ s t θ / (Real.sin θ : ℂ)
 
 /-- The angular numerator as a product of the phase and the Whittaker function. -/
-theorem whittakerAngularPrimitive_def (ε μ s : ℂ) (t θ : ℝ) :
-    whittakerAngularPrimitive ε μ s t θ =
+theorem whittakerAngularNumerator_def (ε μ s : ℂ) (t θ : ℝ) :
+    whittakerAngularNumerator ε μ s t θ =
       exp (ε * I * ((t : ℂ) * (Real.cos θ : ℂ) + μ * (θ : ℂ))) *
         whittakerM μ (s - 1 / 2) ((2 * t * Real.sin θ : ℝ) : ℂ) := (rfl)
 
 /-- The angular kernel is the numerator divided by the sine of the angle. -/
 theorem whittakerAngularKernel_def (ε μ s : ℂ) (t θ : ℝ) :
     whittakerAngularKernel ε μ s t θ =
-      whittakerAngularPrimitive ε μ s t θ / (Real.sin θ : ℂ) := (rfl)
+      whittakerAngularNumerator ε μ s t θ / (Real.sin θ : ℂ) := (rfl)
 
 private theorem angularArgument_mem_slitPlane {t θ : ℝ} (ht : 0 < t)
     (hθ : θ ∈ Ioo 0 Real.pi) : angularArgument t θ ∈ slitPlane := by
@@ -91,21 +97,20 @@ private theorem hasDerivAt_whittakerAngularKernel {ε μ s : ℂ} {t θ : ℝ}
   have h := ((hasDerivAt_angularPhase_time ε μ t θ).mul
     (hW.comp t (hasDerivAt_angularArgument_time t θ))).div_const (Real.sin θ : ℂ)
   convert h using 1
-  · rfl
+  · rfl -- Both functions unfold to the same product or quotient.
   · dsimp only [angularKernelDt, Function.comp_apply]
     ring
 
 private theorem deriv_deriv_whittakerAngularKernel {ε μ s : ℂ} {t θ : ℝ}
     (ht : 0 < t) (hθ : θ ∈ Ioo 0 Real.pi) :
-    let W := whittakerM μ (s - 1 / 2)
-    let z := angularArgument t θ
-    let a := ε * I * (Real.cos θ : ℂ)
-    let b := 2 * (Real.sin θ : ℂ)
     deriv (deriv fun v ↦ whittakerAngularKernel ε μ s v θ) t =
       angularPhase ε μ t θ *
-        (a ^ 2 * W z + 2 * a * b * deriv W z + b ^ 2 * deriv (deriv W) z) /
+        ((ε * I * (Real.cos θ : ℂ)) ^ 2 * whittakerM μ (s - 1 / 2) (angularArgument t θ) +
+          2 * (ε * I * (Real.cos θ : ℂ)) * (2 * (Real.sin θ : ℂ)) *
+            deriv (whittakerM μ (s - 1 / 2)) (angularArgument t θ) +
+          (2 * (Real.sin θ : ℂ)) ^ 2 *
+            deriv (deriv (whittakerM μ (s - 1 / 2))) (angularArgument t θ)) /
           (Real.sin θ : ℂ) := by
-  dsimp only
   let W := whittakerM μ (s - 1 / 2)
   have hW : DifferentiableOn ℂ W slitPlane := fun z hz ↦
     (differentiableAt_whittakerM μ (s - 1 / 2) hz).differentiableWithinAt
@@ -120,36 +125,32 @@ private theorem deriv_deriv_whittakerAngularKernel {ε μ s : ℂ} {t θ : ℝ}
   refine deriv_deriv_eq_of_hasDerivAt
     ((eventually_gt_nhds ht).mono fun v hv ↦ hasDerivAt_whittakerAngularKernel hv hθ) ?_
   convert h using 1
-  · rfl
+  · rfl -- Both functions unfold to the same product or quotient.
   · dsimp only [Function.comp_apply, Pi.mul_apply, Pi.add_apply, W]
     ring
 
-private theorem hasDerivAt_whittakerAngularPrimitive {ε μ s : ℂ} {t θ : ℝ}
+private theorem hasDerivAt_whittakerAngularNumerator {ε μ s : ℂ} {t θ : ℝ}
     (ht : 0 < t) (hθ : θ ∈ Ioo 0 Real.pi) :
-    let W := whittakerM μ (s - 1 / 2)
-    let z := angularArgument t θ
-    HasDerivAt (whittakerAngularPrimitive ε μ s t)
+    HasDerivAt (whittakerAngularNumerator ε μ s t)
       (angularPhase ε μ t θ *
-        (ε * I * (-(t * (Real.sin θ : ℂ)) + μ) * W z +
-          (2 * t * (Real.cos θ : ℂ)) * deriv W z)) θ := by
-  dsimp only
+        (ε * I * (-(t * (Real.sin θ : ℂ)) + μ) * whittakerM μ (s - 1 / 2) (angularArgument t θ) +
+          (2 * t * (Real.cos θ : ℂ)) *
+            deriv (whittakerM μ (s - 1 / 2)) (angularArgument t θ))) θ := by
   have hW := (differentiableAt_whittakerM μ (s - 1 / 2)
     (angularArgument_mem_slitPlane ht hθ)).hasDerivAt
   have h := (hasDerivAt_angularPhase_angle ε μ t θ).mul
     (hW.comp θ (hasDerivAt_angularArgument_angle t θ))
   convert h using 1
-  · rfl
+  · rfl -- Both functions unfold to the same product or quotient.
   · simp only [Function.comp_apply]
     ring
 
 private theorem whittakerM_deriv_deriv_mul_sin {μ s : ℂ} {t θ : ℝ} (ht : 0 < t)
     (hθ : θ ∈ Ioo 0 Real.pi) :
-    let W := whittakerM μ (s - 1 / 2)
-    let z := angularArgument t θ
-    let u : ℂ := Real.sin θ
-    (2 * u) ^ 2 / u * deriv (deriv W) z =
-      (u - 2 * μ / t + s * (s - 1) / ((t : ℂ) ^ 2 * u)) * W z := by
-  dsimp only
+    (2 * (Real.sin θ : ℂ)) ^ 2 / (Real.sin θ : ℂ) *
+        deriv (deriv (whittakerM μ (s - 1 / 2))) (angularArgument t θ) =
+      ((Real.sin θ : ℂ) - 2 * μ / t + s * (s - 1) / ((t : ℂ) ^ 2 * (Real.sin θ : ℂ))) *
+        whittakerM μ (s - 1 / 2) (angularArgument t θ) := by
   have hu : (Real.sin θ : ℂ) ≠ 0 :=
     ofReal_ne_zero.mpr (Real.sin_pos_of_pos_of_lt_pi hθ.1 hθ.2).ne'
   have ht₀ : (t : ℂ) ≠ 0 := ofReal_ne_zero.mpr ht.ne'
@@ -163,20 +164,23 @@ private theorem whittakerM_deriv_deriv_mul_sin {μ s : ℂ} {t θ : ℝ} (ht : 0
 
 /-- If ε² = 1 and t > 0, the Whittaker differential expression in time on (0, π)
 is the angular derivative of the numerator scaled by 2εi/t. -/
-theorem hasDerivAt_const_mul_whittakerAngularPrimitive {ε μ s : ℂ} {t θ : ℝ}
+theorem hasDerivAt_const_mul_whittakerAngularNumerator {ε μ s : ℂ} {t θ : ℝ}
     (hε : ε ^ 2 = 1) (ht : 0 < t) (hθ : θ ∈ Ioo 0 Real.pi) :
-    HasDerivAt (fun v ↦ (2 * ε * I / t) * whittakerAngularPrimitive ε μ s t v)
+    HasDerivAt (fun v ↦ (2 * ε * I / t) * whittakerAngularNumerator ε μ s t v)
       (deriv (deriv fun v ↦ whittakerAngularKernel ε μ s v θ) t +
         (1 - s * (s - 1) / (t : ℂ) ^ 2) * whittakerAngularKernel ε μ s t θ) θ := by
-  convert (hasDerivAt_whittakerAngularPrimitive (ε := ε) (μ := μ) (s := s) ht hθ).const_mul
+  convert (hasDerivAt_whittakerAngularNumerator (ε := ε) (μ := μ) (s := s) ht hθ).const_mul
     (2 * ε * I / t) using 1
-  rw [deriv_deriv_whittakerAngularKernel ht hθ, whittakerAngularKernel_def]
-  let W := whittakerM μ (s - 1 / 2)
-  let a := ε * I
-  let u : ℂ := Real.sin θ
-  let v : ℂ := Real.cos θ
-  let E := angularPhase ε μ t θ
-  let z := angularArgument t θ
+  rw [deriv_deriv_whittakerAngularKernel ht hθ, whittakerAngularKernel_def,
+    whittakerAngularNumerator_def, ← angularPhase, ← angularArgument]
+  -- Name the common factors in the goal and in the Whittaker equation before the algebra.
+  have hradial := whittakerM_deriv_deriv_mul_sin (μ := μ) (s := s) ht hθ
+  set W := whittakerM μ (s - 1 / 2)
+  set a := ε * I with ha_def
+  set u := (Real.sin θ : ℂ)
+  set v := (Real.cos θ : ℂ)
+  set E := angularPhase ε μ t θ
+  set z := angularArgument t θ
   have hu : u ≠ 0 := ofReal_ne_zero.mpr (Real.sin_pos_of_pos_of_lt_pi hθ.1 hθ.2).ne'
   have ht₀ : (t : ℂ) ≠ 0 := ofReal_ne_zero.mpr ht.ne'
   have ha : a ^ 2 = -1 := by
@@ -185,7 +189,6 @@ theorem hasDerivAt_const_mul_whittakerAngularPrimitive {ε μ s : ℂ} {t θ : �
   have htrig : u ^ 2 + v ^ 2 = 1 := by
     dsimp only [u, v]
     exact_mod_cast Real.sin_sq_add_cos_sq θ
-  have hradial := whittakerM_deriv_deriv_mul_sin (μ := μ) (s := s) ht hθ
   have hcos : (a * v) ^ 2 + 1 = u ^ 2 := by
     rw [mul_pow, ha]
     linear_combination -htrig
@@ -193,26 +196,18 @@ theorem hasDerivAt_const_mul_whittakerAngularPrimitive {ε μ s : ℂ} {t θ : �
     calc
       _ = a ^ 2 * (-(t * u) + μ) := by ring
       _ = _ := by rw [ha]; ring
-  have hcoeff :
-    E * ((a * v) ^ 2 * W z + 2 * (a * v) * (2 * u) * deriv W z +
-      (2 * u) ^ 2 * deriv (deriv W) z) / u +
-        (1 - s * (s - 1) / (t : ℂ) ^ 2) * (E * W z / u) =
-      (2 * ε * I / t) * (E * (a * (-(t * u) + μ) * W z + (2 * t * v) * deriv W z)) := by
-    calc
-      _ = E * (((a * v) ^ 2 + 1) / u * W z + 4 * a * v * deriv W z +
-            ((2 * u) ^ 2 / u * deriv (deriv W) z -
-              s * (s - 1) / ((t : ℂ) ^ 2 * u) * W z)) := by
-        field_simp [hu, ht₀]
-        ring
-      _ = E * ((2 * u - 2 * μ / t) * W z + 4 * a * v * deriv W z) := by
-        rw [hcos, hradial, pow_two u, mul_div_cancel_right₀ _ hu]
-        ring
-      _ = _ := by
-        rw [show 2 * ε * I = 2 * a by dsimp [a]; ring]
-        have h := congrArg (fun w : ℂ ↦ 2 * E * w * W z) hangle
-        field_simp [ht₀]
-        linear_combination -h
-  rw [whittakerAngularPrimitive]
-  exact hcoeff
+  calc
+    _ = E * (((a * v) ^ 2 + 1) / u * W z + 4 * a * v * deriv W z +
+          ((2 * u) ^ 2 / u * deriv (deriv W) z -
+            s * (s - 1) / ((t : ℂ) ^ 2 * u) * W z)) := by
+      field_simp [hu, ht₀]
+      ring
+    _ = E * ((2 * u - 2 * μ / t) * W z + 4 * a * v * deriv W z) := by
+      rw [hcos, hradial, pow_two u, mul_div_cancel_right₀ _ hu]
+      ring
+    _ = _ := by
+      rw [mul_assoc 2 ε I, ← ha_def]
+      field_simp [ht₀]
+      linear_combination (-2 * E * W z) * hangle
 
 end TauCeti
