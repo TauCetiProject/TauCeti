@@ -22,6 +22,9 @@ satisfies `T x' + x = T f`, where `T = j ∘ U`.
   `TauCeti.PDE.IsSemidiscreteSolution.continuousOn_and_apply_deriv_add_eq`: the pivot curve is
   continuous on nonnegative times (after extension at zero by a right limit, for a strong
   solution on positive times) and satisfies the pivot equation at positive times.
+* `TauCeti.CompactFormPair.IsSolutionMap.apply_inclusion_sub_eq_zero_of_isPivotProjection`: a
+  solution map on a subspace annihilates the defect `j p - y` of a pivot projection `p` of `y`,
+  so `Tₕ (j p) = Tₕ y`.
 
 ## References
 
@@ -103,3 +106,23 @@ theorem IsSemidiscreteSolution.continuousOn_and_apply_deriv_add_eq
   exact hu.apply_derivWithin_add_eq hU hs.le
 
 end TauCeti.PDE
+
+namespace TauCeti.CompactFormPair
+
+variable {V H : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+  [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+  {P : CompactFormPair ℝ V H} {S : Submodule ℝ V} {U : H →L[ℝ] V}
+
+/-- A solution map on a subspace `S` annihilates the pivot projection defect `j p - y` of a pivot
+projection `p` of `y` onto `S`: the defect is orthogonal to `j(S)`. Hence the pivot composition
+`Tₕ` of the solution map satisfies `Tₕ (j p) = Tₕ y`. -/
+theorem IsSolutionMap.apply_inclusion_sub_eq_zero_of_isPivotProjection
+    (hU : P.IsSolutionMap S U) {y : H} {p : V}
+    (hπ : PDE.IsPivotProjection (P.inclusion : V →ₗ[ℝ] H) S y p) :
+    U (P.inclusion p - y) = 0 := by
+  refine (hU.eq_apply_of_mem S.zero_mem fun v hv ↦ ?_).symm
+  have h := hπ.inner_eq hv
+  rw [ContinuousLinearMap.coe_coe] at h
+  rw [map_zero, inner_sub_left, h, sub_self, zero_apply]
+
+end TauCeti.CompactFormPair

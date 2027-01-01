@@ -131,8 +131,10 @@ theorem IsRealCauchyRiemannOperator.cauchyRiemannOperatorPullback_comp_apply_of_
         ((hs.self_of_nhds.mdifferentiableAt (by simp)).comp (ψ x)
           (θ.contMDiff.mdifferentiableAt (by simp)))
     have hs₁ : MDifferentiableAt I' (I'.prod 𝓘(ℝ, G))
-        (fun z ↦ TotalSpace.mk' G z ((Φ z).symm (s (θ z)))) (ψ x) :=
-      hΦ.mdifferentiableAt_clm_bundle_symm_apply h0 hsθ
+        (fun z ↦ TotalSpace.mk' G z ((Φ z).symm (s (θ z)))) (ψ x) := by
+      simpa only [ContinuousLinearEquiv.coe_coe,
+        ContinuousLinearEquiv.coe_restrictScalars'_symm] using
+        (hΦs.mdifferentiableAt h0).clm_bundle_apply hsθ
     ext v
     have h := DFunLike.congr_fun (hD.cauchyRiemannOperatorPullback_sectionPullback
       (hψ.isPseudoholomorphicAt x) hs₁) v

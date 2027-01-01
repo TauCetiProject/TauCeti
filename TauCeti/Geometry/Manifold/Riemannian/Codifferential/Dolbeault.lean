@@ -59,6 +59,9 @@ needs neither compactness nor integrability of `J`.
 * `TauCeti.SmoothAlmostComplexStructure.delBarCodifferential J o hkl`: `∂bar* = ± ⋆ ∂ ⋆`.
 * `TauCeti.SmoothAlmostComplexStructure.delBarHarmonicTypeForms J o hkl`: the `∂bar`-harmonic
   forms of type `(p, q + 1)`, killed by `∂bar*` and `∂bar`.
+* `TauCeti.SmoothAlmostComplexStructure.delBarCodifferentialType J o hJ hkl`: the restriction of
+  `∂bar*` to forms of type `(p, q + 1)`, with values in the forms of type `(p,q)`, for `J`
+  skew-adjoint for the metric.
 * `TauCeti.SmoothAlmostComplexStructure.delBarHarmonicTypeFormsBarHodgeStarEquiv`: the restriction
   of the conjugate Hodge star on forms of a type
   (`TauCeti.SmoothAlmostComplexStructure.typeFormsBarHodgeStarEquiv`),
@@ -560,6 +563,48 @@ theorem delBarHarmonicTypeForms_le_ker (o : Manifold.Orientation I M (Fin m))
     (hkl : p + q + 1 + l = m) :
     J.delBarHarmonicTypeForms o hkl ≤ LinearMap.ker (J.delBarType p (q + 1)) :=
   (J.delBarHarmonicTypeForms_def o hkl).trans_le inf_le_right
+
+/-- The restriction of `∂bar*` to forms of type `(p, q + 1)`, with codomain the forms of type
+`(p,q)`, in real dimension `2 n` and for a smooth almost complex structure `J` that is skew-adjoint
+for the metric at every point, so that `∂bar*` lowers the type `(p, q + 1)` to `(p,q)`
+(`TauCeti.SmoothAlmostComplexStructure.typeProjection_delBarCodifferential`). No integrability of
+`J` is needed. -/
+def delBarCodifferentialType (o : Manifold.Orientation I M (Fin (2 * n)))
+    (hJ : ∀ x (u v : TangentSpace I x), ⟪J x u, v⟫ = -⟪u, J x v⟫) (hkl : p + q + 1 + l = 2 * n) :
+    J.typeForms (F := ℂ) p (q + 1) →ₗ[ℂ] J.typeForms (F := ℂ) p q :=
+  (J.delBarCodifferential o hkl ∘ₗ (J.typeForms (F := ℂ) p (q + 1)).subtype).codRestrict _
+    fun β ↦ (J.mem_typeForms p q _).2 <| by
+      have h := J.isOfType_typeProjection (p := p) (q := q) rfl
+        (J.delBarCodifferential o hkl (β : SmoothForm I M ℂ (p + q + 1)))
+      rwa [J.typeProjection_delBarCodifferential o hkl hJ,
+        ((J.mem_typeForms p (q + 1) _).1 β.property).typeProjection_self] at h
+
+/-- The restriction of `∂bar*` to forms of a type agrees with `∂bar*` on the underlying smooth
+forms. -/
+@[simp]
+theorem coe_delBarCodifferentialType (o : Manifold.Orientation I M (Fin (2 * n)))
+    (hJ : ∀ x (u v : TangentSpace I x), ⟪J x u, v⟫ = -⟪u, J x v⟫) (hkl : p + q + 1 + l = 2 * n)
+    (β : J.typeForms (F := ℂ) p (q + 1)) :
+    (J.delBarCodifferentialType o hJ hkl β : SmoothForm I M ℂ (p + q)) =
+      J.delBarCodifferential o hkl (β : SmoothForm I M ℂ (p + (q + 1))) :=
+  (rfl)
+
+/-- The kernel of the restriction of `∂bar*` to forms of type `(p, q + 1)` is the kernel of `∂bar*`
+on these forms. -/
+theorem ker_delBarCodifferentialType (o : Manifold.Orientation I M (Fin (2 * n)))
+    (hJ : ∀ x (u v : TangentSpace I x), ⟪J x u, v⟫ = -⟪u, J x v⟫) (hkl : p + q + 1 + l = 2 * n) :
+    LinearMap.ker (J.delBarCodifferentialType o hJ hkl) =
+      LinearMap.ker (J.delBarCodifferential o hkl ∘ₗ (J.typeForms (F := ℂ) p (q + 1)).subtype) :=
+  LinearMap.ker_codRestrict _ _ _
+
+/-- The `∂bar`-harmonic forms of type `(p, q + 1)` are the intersection of the kernels of the
+restrictions of `∂bar*` and `∂bar` to the forms of type `(p, q + 1)`. -/
+theorem delBarHarmonicTypeForms_eq_ker_inf_ker (o : Manifold.Orientation I M (Fin (2 * n)))
+    (hJ : ∀ x (u v : TangentSpace I x), ⟪J x u, v⟫ = -⟪u, J x v⟫) (hkl : p + q + 1 + l = 2 * n) :
+    J.delBarHarmonicTypeForms o hkl =
+      LinearMap.ker (J.delBarCodifferentialType o hJ hkl) ⊓
+        LinearMap.ker (J.delBarType p (q + 1)) := by
+  rw [ker_delBarCodifferentialType, delBarHarmonicTypeForms_def]
 
 /-! ### Restrictions of the conjugate Hodge star of forms of a type -/
 

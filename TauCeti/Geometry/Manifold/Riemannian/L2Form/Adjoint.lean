@@ -57,8 +57,29 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 
 section Oriented
 
-variable [IsManifold I ∞ M] [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
-  [MeasurableSpace M] [BorelSpace M] [SecondCountableTopology M] {m l : ℕ}
+variable [MeasurableSpace M] [BorelSpace M] [SecondCountableTopology M] {m l : ℕ}
+
+namespace compactlySupportedForms
+
+/-- On an oriented manifold the `L²` inner product of compactly supported smooth forms is the
+integral of the top form `⟨α, β⟩ vol`. -/
+theorem integralTopForm_inner_smul_riemannianVolumeForm_eq_inner_toL2Form
+    [IsManifold I 1 M] [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
+    (o : Manifold.Orientation I M (Fin m))
+    (α β : compactlySupportedForms I M k) :
+    integralTopForm o (fun x ↦
+        alternatingFormInner (TangentSpace I x) k (α.val.val x) (β.val.val x) •
+          riemannianVolumeForm o x) =
+      ⟪toL2Form I M k α, toL2Form I M k β⟫_ℝ := by
+  have hcont := IsSmoothForm.continuous_alternatingFormInner
+    (α.val.isSmoothForm.of_le (by simp)) (β.val.isSmoothForm.of_le (by simp))
+  rw [inner_toL2Form, integralTopForm_smul_riemannianVolumeForm o hcont
+    (hasCompactSupport_of_compactlySupportedForms α fun x h ↦ by simp [h])]
+
+end compactlySupportedForms
+
+variable [IsManifold I ∞ M]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
 
 /-- The Riemannian volume and the `L²` metric need only a continuous metric. -/
 local instance instIsContinuousRiemannianBundleTangentSpaceL2Form :
@@ -67,21 +88,6 @@ local instance instIsContinuousRiemannianBundleTangentSpaceL2Form :
     (IB := I) (n := 1) (F := E) (V := fun x : M ↦ TangentSpace I x)
 
 namespace compactlySupportedForms
-
-/-- On an oriented manifold the `L²` inner product of compactly supported smooth forms is the
-integral of the top form `⟨α, β⟩ vol`. -/
-theorem integralTopForm_inner_smul_riemannianVolumeForm_eq_inner_toL2Form
-    (o : Manifold.Orientation I M (Fin m))
-    (α β : compactlySupportedForms I M k) :
-    integralTopForm o (fun x ↦
-        alternatingFormInner (TangentSpace I x) k (α.val.val x) (β.val.val x) •
-          riemannianVolumeForm o x) =
-      ⟪toL2Form I M k α, toL2Form I M k β⟫_ℝ := by
-  -- `contMDiff_alternatingFormInner` needs `C^(∞ + 1)` charts.
-  have : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
-  rw [inner_toL2Form, integralTopForm_smul_riemannianVolumeForm o
-    (α.val.isSmoothForm.contMDiff_alternatingFormInner β.val.isSmoothForm).continuous
-    (hasCompactSupport_of_compactlySupportedForms α fun x h ↦ by simp [h])]
 
 /-- On a compact oriented manifold, the integral of the top form `|α|² vol` is the squared `L²` norm
 of the class of a smooth form `α`. -/

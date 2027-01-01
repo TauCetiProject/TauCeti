@@ -721,14 +721,14 @@ theorem energyFormH1_eq_of_transpose_eq_neg_of_hasCompactSupport
   obtain ⟨Λ, β, hKb, hgb⟩ := exists_bounds_of_hasCompactSupport hK hg hKc hKΩ
   -- A cutoff equal to `1` near the support of `K` moves `v` into `H¹₀(Ω)` without changing its jet
   -- where the coefficients live.
-  obtain ⟨χ, M, hχ, -, hχ1, hχc, hχΩ, hM, hχM, hgradM⟩ :=
+  obtain ⟨χ, M, hχ, -, hχ1, hχc, hχΩ, -, hχM, hgradM⟩ :=
     hKc.isCompact.exists_contDiff_cutoff_with_bounds Ω.isOpen hKΩ
-  set w := W1p.contDiffSMul χ hχ hM (fun x _ ↦ hχM x) (fun x _ ↦ hgradM x) v
+  set w := W1p.contDiffSMul χ hχ (fun x _ ↦ hχM x) (fun x _ ↦ hgradM x) v
   have hw : w ∈ w1p0Submodule mu Ω 2 :=
-    W1p.contDiffSMul_mem_w1p0Submodule_of_hasCompactSupport (by simp) hχ hM _ _ hχc hχΩ v
+    W1p.contDiffSMul_mem_w1p0Submodule_of_hasCompactSupport (by simp) hχ _ _ hχc hχΩ v
   have hjet : ∀ᵐ x ∂mu.restrict Ω, x ∈ tsupport K → jetField v x = jetField w x := by
-    filter_upwards [W1p.value_contDiffSMul_ae hχ hM (fun x _ ↦ hχM x) (fun x _ ↦ hgradM x) v,
-      W1p.gradient_contDiffSMul_ae hχ hM (fun x _ ↦ hχM x) (fun x _ ↦ hgradM x) v]
+    filter_upwards [W1p.value_contDiffSMul_ae hχ (fun x _ ↦ hχM x) (fun x _ ↦ hgradM x) v,
+      W1p.gradient_contDiffSMul_ae hχ (fun x _ ↦ hχM x) (fun x _ ↦ hgradM x) v]
       with x hv hgr hx
     have h1 : χ =ᶠ[𝓝 x] fun _ ↦ 1 :=
       Filter.eventually_of_mem (isOpen_interior.mem_nhds (hχ1 hx)) fun y hy ↦ interior_subset hy

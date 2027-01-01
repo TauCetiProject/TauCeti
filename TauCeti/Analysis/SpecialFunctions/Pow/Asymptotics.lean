@@ -189,6 +189,12 @@ number `x` tends to infinity (`Real.tendsto_one_add_div_rpow_mul_exp`). If `N * 
 natural numbers `N`, then `((1 - t) * exp t) ^ N → 1` (`Filter.Tendsto.one_sub_mul_exp_pow`):
 the powers `(1 - t) ^ N` and `exp (-(N * t))` have ratio tending to one.
 
+## Polynomial factors against exponentials
+
+If `b < c`, then `K (1 + t²)ᴺ e^{-c t}` is eventually less than `a e^{-b t}`, for every `a > 0`
+(`Real.eventually_mul_one_add_sq_pow_mul_exp_lt`). This absorbs the polynomial losses of
+semiclassical estimates into the exponential rate.
+
 ## A power saving against two logarithms
 
 The logarithm of an affine function is `O(log x)`: `log (a + b * x) = O(log x)` as `x → ∞` for
@@ -1258,6 +1264,28 @@ theorem isLittleO_rpow_exp_mul_rpow (s r : ℝ) :
     (isBigO_refl (fun x : ℝ ↦ x ^ r) _)).congr' ?_ .rfl
   filter_upwards [eventually_gt_atTop 0] with x hx
   rw [← rpow_add hx, sub_add_cancel]
+
+/-- A polynomial times a faster exponential is eventually smaller than an exponential: if `b < c`
+and `0 < a`, then `K * (1 + t ^ 2) ^ N * exp (-c * t) < a * exp (-b * t)` for large `t`. -/
+theorem eventually_mul_one_add_sq_pow_mul_exp_lt (K : ℝ) (N : ℕ) {a b c : ℝ} (ha : 0 < a)
+    (hbc : b < c) :
+    ∀ᶠ t in atTop, K * (1 + t ^ 2) ^ N * exp (-c * t) < a * exp (-b * t) := by
+  have h1 : (fun t : ℝ ↦ 1 + t ^ 2) =O[atTop] fun t ↦ t ^ 2 := by
+    refine IsBigO.of_bound 2 ?_
+    filter_upwards [eventually_ge_atTop 1] with t ht
+    rw [norm_of_nonneg (by positivity), norm_of_nonneg (by positivity)]
+    nlinarith
+  have h2 : (fun t : ℝ ↦ K * (1 + t ^ 2) ^ N) =o[atTop] fun t ↦ exp ((c - b) * t) :=
+    ((h1.pow N).const_mul_left K).trans_isLittleO <| by
+      simpa only [← pow_mul] using isLittleO_pow_exp_pos_mul_atTop (k := 2 * N) (sub_pos.2 hbc)
+  filter_upwards [h2.def (half_pos ha)] with t ht
+  rw [norm_of_nonneg (exp_pos _).le] at ht
+  have h3 : exp (-b * t) = exp ((c - b) * t) * exp (-c * t) := by
+    rw [← exp_add]
+    ring_nf
+  rw [h3, ← mul_assoc]
+  refine mul_lt_mul_of_pos_right (((le_norm_self _).trans ht).trans_lt ?_) (exp_pos _)
+  exact mul_lt_mul_of_pos_right (half_lt_self ha) (exp_pos _)
 
 /-- For `0 < b` and every real `s`, `x ^ s * exp (b * x ^ 2) → +∞` as `x → +∞`. -/
 theorem tendsto_rpow_mul_exp_mul_sq_atTop (s : ℝ) {b : ℝ} (hb : 0 < b) :
