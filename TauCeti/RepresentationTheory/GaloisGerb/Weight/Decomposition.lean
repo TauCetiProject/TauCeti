@@ -191,7 +191,10 @@ theorem mk_mem_weightOrbits_iff (x : X) :
   rw [mem_weightOrbits_iff, orbitRel.Quotient.orbit_mk]
   refine ⟨?_, fun hx ↦ ⟨x, hx, mem_orbit_self x⟩⟩
   rintro ⟨_, hy, σ, rfl⟩
-  rw [← V.map_weights σ] at hy
+  have hσ : σ • x = ρ σ x :=
+    (MulAction.compHom_smul_def ρ σ x).trans (Module.End.smul_def _ _)
+  beta_reduce at hy
+  rw [hσ, ← V.map_weights σ] at hy
   exact (Multiset.mem_map_of_injective (ρ.apply_bijective σ).injective).mp hy
 
 /-- The projections onto the Galois orbits that meet the weights form a complete orthogonal family
@@ -225,17 +228,23 @@ noncomputable def orbitDecomposition :
 theorem orbitDecomposition_hom_π :
     letI := MulAction.compHom X ρ
     ∀ o : V.weightOrbits, V.orbitDecomposition.hom ≫ biproduct.π _ o =
-      (V.isIdempotentElem_orbitProj (Quotient.out o.val)).imageπ :=
-  letI := MulAction.compHom X ρ
-  fun o ↦ biproduct.lift_π _ o
+      (V.isIdempotentElem_orbitProj (Quotient.out o.val)).imageπ := by
+  let := MulAction.compHom X ρ
+  intro o
+  rw [orbitDecomposition, biproduct.uniqueUpToIso_hom]
+  -- The point of `imageBicone` is `V`, by definition.
+  exact (biproduct.lift_π _ o).trans (CompleteOrthogonalIdempotents.imageBicone_π _ o)
 
 /-- The inverse of the decomposition restricts to the inclusions of the orbit parts. -/
 @[reassoc (attr := simp)]
 theorem ι_orbitDecomposition_inv :
     letI := MulAction.compHom X ρ
     ∀ o : V.weightOrbits, biproduct.ι _ o ≫ V.orbitDecomposition.inv =
-      (V.isIdempotentElem_orbitProj (Quotient.out o.val)).imageι :=
-  letI := MulAction.compHom X ρ
-  fun o ↦ biproduct.ι_desc _ o
+      (V.isIdempotentElem_orbitProj (Quotient.out o.val)).imageι := by
+  let := MulAction.compHom X ρ
+  intro o
+  rw [orbitDecomposition, biproduct.uniqueUpToIso_inv]
+  -- The point of `imageBicone` is `V`, by definition.
+  exact (biproduct.ι_desc _ o).trans (CompleteOrthogonalIdempotents.imageBicone_ι _ o)
 
 end GroupExtension.GerbRep
