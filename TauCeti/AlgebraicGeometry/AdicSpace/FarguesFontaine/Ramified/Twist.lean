@@ -45,6 +45,8 @@ curve for `p`-typical Witt vectors are in
 
 ## Main definitions
 
+* `TauCeti.FarguesFontaine.ramifiedCoefficientHom`: the ring homomorphism `S[1/a] →+* 𝒪_𝒴(𝒴)` given
+  by `j : S →+* W_π(R)` with `j a = π`.
 * `TauCeti.FarguesFontaine.ramifiedSpaXUniformizer`: `π` as an invertible function on `X`.
 * `TauCeti.FarguesFontaine.ramifiedTwist`: the sheaf of `𝒪_X`-modules `𝒪(n)`.
 * `TauCeti.FarguesFontaine.ramifiedTwistZeroIso`: `𝒪_X ≅ 𝒪(0)`.
@@ -113,7 +115,7 @@ theorem isFixedSubsheaf_ramifiedPushforwardFrobenius :
       (ramifiedPushforwardFrobenius P hI hπ hR h) :=
   isFixedSubsheaf_sheafMap (isColimitRamifiedQuotientRingSheafedSpaceCofork P hI hπ hR h)
 
-/-! ### The uniformizer as a function on `X` -/
+/-! ### Elements of `W_π(R)` as functions on `𝒴` -/
 
 /-- Elements of `W_π(R)` as sections of `q_* 𝒪_𝒴` over `U`, the functions on `q⁻¹ U ⊆ 𝒴` that they
 define. -/
@@ -154,6 +156,55 @@ theorem ramifiedPushforwardFrobenius_hom_app_ramifiedPushforwardStructureHom
   -- is the map on sections of `ramifiedSpaYFrobeniusIso`
   exact ramifiedSpaYFrobeniusIso_hom_appLE_ramifiedSpaYStructureHom P hI hπ hR _ _
 
+/-! ### Coefficients in a localization -/
+
+section Coefficients
+
+variable {S : Type*} [CommRing S] (j : S →+* RamifiedWittVector π R) {a : S}
+  (ha : j a = algebraMap O (RamifiedWittVector π R) π) (L : Type*) [CommRing L] [Algebra S L]
+  [IsLocalization.Away a L]
+
+/-- The ring homomorphism from `L = S[1/a]` to the functions on `𝒴` given by a ring homomorphism
+`j : S →+* W_π(R)` with `j a = π`. It exists because `π` is invertible on `𝒴`. -/
+def ramifiedCoefficientHom : L →+*
+    (pushforwardSheaf (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h)).obj.obj (op ⊤) :=
+  IsLocalization.Away.lift (S := L) a
+    (g := (ramifiedPushforwardStructureHom P hI hπ hR h (op ⊤)).comp j) <| by
+      rw [RingHom.comp_apply, ha]
+      exact isUnit_ramifiedPushforwardStructureHom_algebraMap_self P hI hπ hR h _
+
+@[simp]
+theorem ramifiedCoefficientHom_algebraMap (s : S) :
+    ramifiedCoefficientHom P hI hπ hR h j ha L (algebraMap S L s) =
+      ramifiedPushforwardStructureHom P hI hπ hR h (op ⊤) (j s) :=
+  IsLocalization.Away.lift_eq _ _ _
+
+/-- The coefficients send the image in `L` of the inverted element `a` of `S` to the function
+`π`. -/
+theorem ramifiedCoefficientHom_algebraMap_self :
+    ramifiedCoefficientHom P hI hπ hR h j ha L (algebraMap S L a) =
+      ramifiedPushforwardStructureHom P hI hπ hR h (op ⊤) (algebraMap O (W R) π) := by
+  rw [ramifiedCoefficientHom_algebraMap, ha]
+
+/-- If `j` intertwines an endomorphism `τ` of `S` with the Frobenius of `W_π(R)`, then Frobenius of
+`𝒴` acts on the coefficients through every extension `σ` of `τ` to `L = S[1/a]`. -/
+theorem ramifiedPushforwardFrobenius_hom_app_ramifiedCoefficientHom {τ : S →+* S} {σ : L →+* L}
+    (hσ : ∀ s, σ (algebraMap S L s) = algebraMap S L (τ s)) (hj : ∀ s, frobenius (j s) = j (τ s))
+    (x : L) :
+    (ramifiedPushforwardFrobenius P hI hπ hR h).hom.app (op ⊤)
+        (ramifiedCoefficientHom P hI hπ hR h j ha L x) =
+      ramifiedCoefficientHom P hI hπ hR h j ha L (σ x) := by
+  let f := ((ramifiedPushforwardFrobenius P hI hπ hR h).hom.app (op ⊤)).hom
+  suffices f.comp (ramifiedCoefficientHom P hI hπ hR h j ha L) =
+      (ramifiedCoefficientHom P hI hπ hR h j ha L).comp σ from congr($this x)
+  refine IsLocalization.ringHom_ext (Submonoid.powers a) (RingHom.ext fun s ↦ ?_)
+  simp only [f, RingHom.comp_apply, hσ, ramifiedCoefficientHom_algebraMap, ← hj]
+  exact ramifiedPushforwardFrobenius_hom_app_ramifiedPushforwardStructureHom P hI hπ hR h _ _
+
+end Coefficients
+
+/-! ### The uniformizer as a function on `X` -/
+
 private theorem exists_sheafMap_eq_ramifiedSpaYStructureHom :
     ∃ a, (sheafMap (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h)).hom.app (op ⊤) a =
       ramifiedPushforwardStructureHom P hI hπ hR h (op ⊤) (algebraMap O (W R) π) := by
@@ -184,6 +235,27 @@ theorem sheafMap_hom_app_ramifiedSpaXUniformizer
   refine (congrArg _ (exists_sheafMap_eq_ramifiedSpaYStructureHom
     P hI hπ hR h).choose_spec).trans ?_
   exact map_ramifiedPushforwardStructureHom ..
+
+/-- If a ring homomorphism `c` to the global functions on `𝒴` sends a unit `u` to `π`, then it sends
+`uⁿ` to the pullback of the function `πⁿ` on `X`, for every integer `n`. -/
+theorem sheafMap_hom_app_ramifiedSpaXUniformizer_zpow {L : Type*} [Semiring L]
+    {c : L →+* (pushforwardSheaf (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h)).obj.obj (op ⊤)}
+    {u : Lˣ}
+    (hu : c u = ramifiedPushforwardStructureHom P hI hπ hR h (op ⊤) (algebraMap O (W R) π))
+    (n : ℤ) :
+    (sheafMap (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h)).hom.app (op ⊤)
+      (ramifiedSpaXUniformizer P hI hπ hR h ^ n).val = c (u ^ n).val := by
+  let f := ((sheafMap (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h)).hom.app (op ⊤)).hom
+  have hfc : Units.map f.toMonoidHom (ramifiedSpaXUniformizer P hI hπ hR h) =
+      Units.map c.toMonoidHom u := Units.ext <| by
+    refine Eq.trans ?_ hu.symm
+    rw [← sheafMap_hom_app_ramifiedSpaXUniformizer]
+    -- restriction from `X` to `X` is the identity
+    exact congr(f ($(((ramifiedSpaXRingSheafedSpace P hI hπ hR h).sheaf.obj.map_id _).symm) _))
+  have hn := congr(($hfc ^ n).val)
+  simp only [← map_zpow, Units.coe_map] at hn
+  -- the monoid homomorphisms underlying `f` and `c` are `f` and `c` on elements, by definition
+  exact hn
 
 /-! ### The twists -/
 
@@ -241,9 +313,7 @@ theorem hasLocalEigenunits_ramifiedPushforwardFrobenius
     (φ := (ramifiedSpaYFrobeniusRingSheafedSpaceIso P hI hπ hR h).hom)
     (isColimitCoforkMapOfIsColimit (PresheafedSpace.forget _) _
       (isColimitRamifiedQuotientRingSheafedSpaceCofork P hI hπ hR h))
-    (by
-      rw [PreAdicSpace.ringSheafedSpaceIso_hom_hom_base]
-      exact nonwanderingSet_ramifiedSpaYFrobeniusIso_hom_base P hI hπ hR)
+    (nonwanderingSet_ramifiedSpaYFrobeniusRingSheafedSpaceIso_hom_hom_base P hI hπ hR h)
     (c.isUnit.map
       ((sheafMap (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h)).hom.app _).hom)
 
