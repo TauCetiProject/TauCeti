@@ -455,9 +455,14 @@ theorem exists_sylow_eq_subgroupOf_ker_of_mapDomain_ne_zero {H : Type*} [Group H
     {D : Subgroup G} (hb : IsBlockIdempotent b)
     (hD : IsDefectGroup R p (b : MonoidAlgebra R G) D)
     (hfb : mapDomain f (b : MonoidAlgebra R G) ≠ 0) :
-    ∃ S : Sylow p f.ker, (S : Subgroup f.ker) = D.subgroupOf f.ker :=
-  ⟨(hD.isPGroup.comap_subtype (K := f.ker)).toSylow
-    (hb.not_dvd_relIndex_ker_of_mapDomain_ne_zero hD hfb), rfl⟩
+    ∃ S : Sylow p f.ker, (S : Subgroup f.ker) = D.subgroupOf f.ker := by
+  have hP : IsPGroup p (D.subgroupOf f.ker) := by
+    rw [← Subgroup.comap_subtype]
+    exact hD.isPGroup.comap_subtype
+  have hndvd : ¬ p ∣ (D.subgroupOf f.ker).index := by
+    rw [← Subgroup.relIndex]
+    exact hb.not_dvd_relIndex_ker_of_mapDomain_ne_zero hD hfb
+  exact ⟨hP.toSylow hndvd, hP.toSylow_coe hndvd⟩
 
 end IsBlockIdempotent
 

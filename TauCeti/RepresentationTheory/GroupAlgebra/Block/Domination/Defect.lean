@@ -20,7 +20,7 @@ nonzero central idempotent) of `R[H]` dominated by `b` (`TauCeti.BlockDominates 
 
 Because `b` is a relative trace from `D` to `G`, its image `π(b)` is a relative trace from `f(D)`
 to `H` scaled by the index `|ker f : D ⊓ ker f|`
-(`Function.Surjective.mapDomainRingHom_relTrace_top`).
+(`MonoidHom.mapDomainRingHom_relTrace`).
 Since `c π(b) = c` and `c ≠ 0`, we have `π(b) ≠ 0`, which gives two consequences:
 
 * The index `|ker f : D ⊓ ker f|` is prime to `p`, so `D ⊓ ker f` is a Sylow `p`-subgroup of

@@ -98,8 +98,6 @@ are described through them.
   `R[G]^{f(D)}`.
 * `MonoidHom.mapDomainRingHom_relTrace`:
   `f(Tr_Q^P(a)) = |f.ker ⊓ P : Q ⊓ f.ker| Tr_{f(Q)}^{f(P)}(f(a))` for `Q ≤ P`.
-* `Function.Surjective.mapDomainRingHom_relTrace_top`: for a surjective homomorphism `f : H →* G`,
-  `f(Tr_Q^H(a)) = |f.ker : Q ⊓ f.ker| Tr_{f(Q)}^G(f(a))`.
 * `MonoidHom.mapDomainRingHom_mem_relTraceIdeal_map`,
   `Function.Surjective.mapDomainRingHom_mem_relTraceIdeal_map_top`: pushforward of trace-ideal
   membership along any homomorphism and along a surjection onto the whole group.
@@ -775,24 +773,6 @@ theorem _root_.MonoidHom.mapDomainRingHom_relTrace (f : H →* G) {Q P : Subgrou
     ← Finset.smul_sum,
     relTrace_apply_eq_sum_of_bijective (fun q : P ⧸ M.subgroupOf P ↦ f.subgroupMap P q.out) hbij]
   simp only [MonoidHom.subgroupMap_apply_coe]
-
-/-- **Pushing a relative trace to the whole group forward along a surjection.** For a surjective
-homomorphism `f : H →* G`, a subgroup `Q` of `H`, and `a ∈ R[H]^Q`, the image of `Tr_Q^H(a)` is
-`|ker f : Q ⊓ ker f| • Tr_{f(Q)}^G(f(a))`. -/
-theorem _root_.Function.Surjective.mapDomainRingHom_relTrace_top {f : H →* G}
-    (hf : Function.Surjective f) {Q : Subgroup H} [(Q.subgroupOf ⊤).FiniteIndex]
-    (a : conjInvariants R Q) :
-    haveI : ((Q.map f).subgroupOf ⊤).FiniteIndex :=
-      Subgroup.map_top_of_surjective f hf ▸ Subgroup.finiteIndex_subgroupOf_map Q ⊤ f
-    mapDomainRingHom R f (relTrace R Q ⊤ a : MonoidAlgebra R H) =
-      Q.relIndex f.ker •
-        (relTrace R (Q.map f) ⊤
-          ⟨mapDomainRingHom R f a, mapDomainRingHom_mem_conjInvariants_map f a.property⟩ :
-            MonoidAlgebra R G) := by
-  have : ((Q.map f).subgroupOf ⊤).FiniteIndex :=
-    Subgroup.map_top_of_surjective f hf ▸ Subgroup.finiteIndex_subgroupOf_map Q ⊤ f
-  simpa only [inf_top_eq, coe_relTrace_of_eq (Subgroup.map_top_of_surjective f hf)] using
-    f.mapDomainRingHom_relTrace le_top a
 
 /-- **Pushing a relative trace ideal forward along a homomorphism.** For `f : H →* G` and subgroups
 `Q ≤ P` of `H`, if `x ∈ Tr_Q^P(R[H]^Q)`, then `f(x) ∈ Tr_{f(Q)}^{f(P)}(R[G]^{f(Q)})`. -/
