@@ -346,8 +346,9 @@ private theorem existsUnique_fixedBasis_lift (hq : ((p ^ a : ℕ) : R) = 0)
   let X := A.wittFrobeniusMul a Z
   have hX : q X = Y := by
     calc
-      q X = A.wittFrobeniusMul a (q Z) :=
-        mapMatrix_wittFrobeniusMul A a (Ideal.Quotient.mkₐ R I) Z
+      q X = A.wittFrobeniusMul a (q Z) := by
+        simpa only [q, X, Ideal.Quotient.mkₐ_toRingHom] using
+          mapMatrix_wittFrobeniusMul A a (Ideal.Quotient.mkₐ R I) Z
       _ = Y := (congrArg (A.wittFrobeniusMul a) hZ).trans hY
   have : IsLocalHom (Ideal.Quotient.mk I) :=
     ⟨fun _ h ↦ (IsNilpotent.isUnit_quotient_mk_iff ⟨2, hI⟩).mp h⟩
@@ -368,12 +369,14 @@ theorem etale (hq : ((p ^ a : ℕ) : R) = 0) : Algebra.Etale R B := by
   obtain ⟨X, ⟨hX, hfixed, hunit⟩, huniq⟩ :=
     existsUnique_fixedBasis_lift A a hq I hI (homEquiv f).val
       (homEquiv f).property.1 (homEquiv f).property.2
-  refine ⟨lift X hfixed hunit, comp_lift_eq j f X hfixed hunit hX, ?_⟩
+  refine ⟨lift X hfixed hunit, comp_lift_eq j f X hfixed hunit ?_, ?_⟩
+  · simpa only [j, Ideal.Quotient.mkₐ_toRingHom] using hX
   intro g hg
   apply homEquiv.injective
   apply Subtype.ext
   have he := (homEquiv_comp j g).symm.trans (congrArg (fun t ↦ (homEquiv t).val) hg)
-  exact (huniq (homEquiv g).val ⟨he, (homEquiv g).property⟩).trans
+  exact (huniq (homEquiv g).val
+    ⟨by simpa only [j, Ideal.Quotient.mkₐ_toRingHom] using he, (homEquiv g).property⟩).trans
     (map_universalMatrix_lift X hfixed hunit).symm
 
 
@@ -409,8 +412,9 @@ private theorem exists_integral_fixedBasis_lift {T : Type*} [CommRing T] [Algebr
   let σ := TruncatedWittVector.map (p := p) n (iterateFrobenius T p a)
   let AT := A.map (TruncatedWittVector.map (p := p) n (algebraMap R T))
   have hY' : A.wittFrobeniusMul a (f Y.val) = f Y.val := by
-    exact (mapMatrix_wittFrobeniusMul A a (IsScalarTower.toAlgHom R S T) Y.val).symm.trans
-      (congrArg f hY)
+    have hmap := mapMatrix_wittFrobeniusMul A a (IsScalarTower.toAlgHom R S T) Y.val
+    rw [AlgHom.toRingHom_eq_coe, IsScalarTower.coe_toAlgHom] at hmap
+    exact hmap.symm.trans (congrArg f hY)
   let j := TruncatedWittVector.map (p := p) n C.val.toRingHom
   have hlift (x : TruncatedWittVector p n T) (hx : ∀ _ : Unit, σ x = x) :
       ∃ y : TruncatedWittVector p n C, y ∈ (⊤ : Subsemiring (TruncatedWittVector p n C)) ∧
@@ -419,8 +423,11 @@ private theorem exists_integral_fixedBasis_lift {T : Type*} [CommRing T] [Algebr
       ⟨_, x.isIntegral_coeff_of_map_iterateFrobenius_eq ha (hx ()) k⟩), Subsemiring.mem_top _, ?_⟩
     ext k
     simp [j]
-  have hM : AT * YT.val.map σ = YT.val :=
-    (wittFrobeniusMul_eq_map_iterateFrobenius A a (f Y.val)).symm.trans hY'
+  have hYT : YT.val = f Y.val := by
+    simp only [YT, Units.coe_map, MonoidHom.coe_ofClass]
+  have hM : AT * YT.val.map σ = YT.val := by
+    rw [hYT]
+    exact (wittFrobeniusMul_eq_map_iterateFrobenius A a (f Y.val)).symm.trans hY'
   have hN : AT * Z.val.map σ = Z.val :=
     (wittFrobeniusMul_eq_map_iterateFrobenius A a Z.val).symm.trans hZ
   have hj : Function.Injective j := TruncatedWittVector.map_injective n _ Subtype.val_injective
@@ -433,11 +440,10 @@ private theorem exists_integral_fixedBasis_lift {T : Type*} [CommRing T] [Algebr
   have hjg : j.mapMatrix (g Y.val) = f Y.val := by
     ext i k l
     simp [j, g, f, C]
-  have hYT : YT.val = f Y.val := Units.coe_map f.toMonoidHom Y
   calc
     _ = j.mapMatrix (g Y.val) * L.map j := by
-      simp only [Units.val_mul, map_mul, Units.coe_map, hunit.unit_spec, RingHom.mapMatrix_apply]
-      rfl
+      simp only [j, Units.val_mul, map_mul, Units.coe_map, MonoidHom.coe_ofClass,
+        hunit.unit_spec, RingHom.mapMatrix_apply]
     _ = Z.val := by
       rw [hjg, hL, ← hYT, ← Matrix.mul_assoc, YT.mul_inv, Matrix.one_mul]
 
@@ -454,7 +460,8 @@ private theorem finite_tensorProduct_of_fixedBasis (ha : a ≠ 0)
   obtain ⟨X, hX⟩ := exists_integral_fixedBasis_lift A a ha Y hY Z hZ
   let C := integralClosure S T
   let j := (C.val.restrictScalars R : C →ₐ[R] T)
-  have hX' : (TruncatedWittVector.map (p := p) n j.toRingHom).mapMatrix X.val = Z.val := hX
+  have hX' : (TruncatedWittVector.map (p := p) n j.toRingHom).mapMatrix X.val = Z.val := by
+    simpa only [j, AlgHom.toRingHom_eq_coe, AlgHom.coe_restrictScalars] using hX
   have hfixed : A.wittFrobeniusMul a X.val = X.val := by
     apply Matrix.map_injective
       (TruncatedWittVector.map_injective n j.toRingHom Subtype.val_injective)
@@ -467,8 +474,13 @@ private theorem finite_tensorProduct_of_fixedBasis (ha : a ≠ 0)
     rw [← adjoin_one_tmul_image_eq_top (A := S) Set.univ (Algebra.adjoin_univ R B)]
     apply Algebra.adjoin_le
     rintro _ ⟨b, -, rfl⟩
+    have hval : ((lift X.val hfixed X.isUnit b : C) : T) =
+        (includeRight : B →ₐ[R] S ⊗[R] B) b := by
+      simpa only [AlgHom.comp_apply, j, AlgHom.restrictScalars_apply, Subalgebra.val_apply, f]
+        using DFunLike.congr_fun he b
     have hb : (includeRight : B →ₐ[R] S ⊗[R] B) b ∈ C := by
-      exact (show f b ∈ C from DFunLike.congr_fun he b ▸ (lift X.val hfixed X.isUnit b).property)
+      rw [← hval]
+      exact (lift X.val hfixed X.isUnit b).property
     rw [includeRight_apply] at hb
     exact hb))
   exact Algebra.IsIntegral.finite
