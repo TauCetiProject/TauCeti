@@ -155,7 +155,8 @@ def affineBlowupEquivMvPolynomial (hij : j ≠ i) (hij' : j ≠ opposite i) :
       AlgHom.restrictScalars_apply]
     fin_cases l
     · simp [hF]
-    · refine hreg ((congrArg (· * _) (F.commutes _)).symm.trans ?_)
+    · -- cancel `s` in `s F(t/s) = F(t) = X₀ X₁`, where `s` acts as `X₀`
+      refine hreg ((congrArg (· * _) (F.commutes _)).symm.trans ?_)
       rw [← map_mul]
       simp [hF, RingHom.algebraMap_toAlgebra]
     · simp [hF]) (by

@@ -34,8 +34,8 @@ vertex the fibre is a projective line `ℓ`, and the exceptional divisor `F` of 
 inverse image of the plane, satisfies `F · ℓ = -1` when `k` is a field.
 
 The fibre is computed on a *regular slice*: the plane `V(x, z)` is cut out in the opposite plane
-`V(y, w)` by the regular sequence of the two coordinates `x, z` of that plane, and dually for
-`V(x, w)`; see `TauCeti.AlgebraicGeometry.Blowup.RegularSlice`.
+`V(y, w)` by the weakly regular sequence of the two coordinates `x, z` of that plane, and dually
+for `V(x, w)`; see `TauCeti.AlgebraicGeometry.Blowup.RegularSlice`.
 
 ## Main definitions
 

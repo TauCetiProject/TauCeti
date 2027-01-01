@@ -599,7 +599,7 @@ theorem constantCoeff_restrictOppositePlane (j : Fin 4) (r : ThreefoldNodeRing k
   fin_cases i <;> simp [restrictOppositePlane, apply_ite]
 
 /-- The plane `V(x, t)`, where `t` is the coordinate `j`, is cut out in the opposite plane by a
-regular sequence. -/
+weakly regular sequence. -/
 theorem isWeaklyRegular_restrictOppositePlane {j : Fin 4} (hj : j = 2 ∨ j = 3) :
     RingTheory.Sequence.IsWeaklyRegular (MvPolynomial (Fin 2) k)
       ([coord k 0, coord k j].map (restrictOppositePlane k j)) := by
