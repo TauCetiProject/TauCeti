@@ -21,6 +21,8 @@ gives the corresponding comparisons for extension by zero.
 
 * `CategoryTheory.Sheaf.overMapCompIso` and `CategoryTheory.Sheaf.overMapIdIso`
   compare the restriction functors.
+* `CategoryTheory.Sheaf.overMapRestrictionSquareIso` compares the two composite restrictions
+  around a commutative square.
 * `CategoryTheory.Sheaf.overMapExtensionByZeroCompIso` and
   `CategoryTheory.Sheaf.overMapExtensionByZeroIdIso` compare the given left adjoints.
 * `CategoryTheory.Sheaf.overMapExtensionByZeroCompIso_unit` and
@@ -103,6 +105,23 @@ theorem overMapCompIso_inv_app_val_app (f : X ⟶ Y) (g : Y ⟶ Z)
       M.val.map ((Over.mapComp f g).inv.app U.unop).op x := by
   unfold overMapCompIso
   rfl
+
+/-- A commutative square `fst ≫ f = snd ≫ g` identifies restriction along `f` then `fst`
+with restriction along `g` then `snd`. -/
+noncomputable def overMapRestrictionSquareIso {P : C} {fst : P ⟶ X} {snd : P ⟶ Y}
+    {f : X ⟶ Z} {g : Y ⟶ Z} (w : fst ≫ f = snd ≫ g) :
+    overMap.{v} R f ⋙ overMap R fst ≅ overMap R g ⋙ overMap R snd :=
+  overMapCompIso R fst f ≪≫ eqToIso (congrArg (overMap.{v} R) w) ≪≫
+    (overMapCompIso R snd g).symm
+
+/-- The restriction square isomorphism is the composition comparison of `fst` and `f`, transported
+along the square, followed by the inverse comparison of `snd` and `g`. -/
+theorem overMapRestrictionSquareIso_def {P : C} {fst : P ⟶ X} {snd : P ⟶ Y}
+    {f : X ⟶ Z} {g : Y ⟶ Z} (w : fst ≫ f = snd ≫ g) :
+    overMapRestrictionSquareIso.{u, v} R w =
+      overMapCompIso R fst f ≪≫ eqToIso (congrArg (overMap.{v} R) w) ≪≫
+        (overMapCompIso R snd g).symm :=
+  (rfl)
 
 /-- The hom of the identity comparison on sections. -/
 @[simp]

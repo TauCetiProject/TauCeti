@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
-public import TauCeti.RingTheory.Ideal.Maps
+import TauCeti.RingTheory.Ideal.Maps
 
 /-!
 # Extension and contraction away from an ideal contained in a subring

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.DerivedCategory.Adjunction
 public import TauCeti.Algebra.Homology.DerivedCategory.Square
+import TauCeti.CategoryTheory.Adjunction.Mates
 
 /-!
 # Mates of derived squares of exact functors
@@ -109,16 +110,12 @@ theorem mateEquiv_mapDerivedCategory (a : L₁ ⊣ R₁) (b : L₂ ⊣ R₂) (α
         (associator G L₂ R₂).inv ≫ whiskerRight α R₂ ≫ (associator L₁ H R₂).hom := by
     ext X
     simpa using unit_mateEquiv a b α X
-  rw [← Equiv.eq_symm_apply]
-  ext K
-  apply (b.mapDerivedCategory.homEquiv _ _).injective
-  rw [Adjunction.homEquiv_unit, Adjunction.homEquiv_unit]
-  refine Eq.trans ?_ (unit_mateEquiv_symm a.mapDerivedCategory b.mapDerivedCategory
-    (mateEquiv a b α).mapDerivedCategory K)
+  refine (Adjunction.mateEquiv_eq_iff_unit a.mapDerivedCategory b.mapDerivedCategory _ _).mpr
+    fun K ↦ ?_
   rw [← cancel_mono ((mapDerivedCategoryCompIso H R₂).hom.app (L₁.mapDerivedCategory.obj K) ≫
       (mapDerivedCategoryCompIso L₁ (H ⋙ R₂)).hom.app K), Category.assoc, Category.assoc]
-  exact (unit_app_comp_map_mapDerivedCategory_app b α K).trans
-    ((congrArg (fun τ ↦ (NatTrans.mapDerivedCategory τ).app K) h).symm.trans
-      (map_unit_app_comp_mapDerivedCategory_app a (mateEquiv a b α) K).symm)
+  exact (map_unit_app_comp_mapDerivedCategory_app a (mateEquiv a b α) K).trans
+    ((congrArg (fun τ ↦ (NatTrans.mapDerivedCategory τ).app K) h).trans
+      (unit_app_comp_map_mapDerivedCategory_app b α K).symm)
 
 end CategoryTheory.TwoSquare
