@@ -7,9 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.HaarToSphere
 public import Mathlib.Analysis.InnerProductSpace.Basic
-import Mathlib.Analysis.InnerProductSpace.Projection.Reflection
-import TauCeti.MeasureTheory.Constructions.HaarToSphere
-import TauCeti.MeasureTheory.MeasurableSpace.Embedding
+import TauCeti.MeasureTheory.Constructions.HaarToSphere.Inner
 
 /-!
 # Angular moments of a Boltzmann collision kernel
@@ -19,8 +17,8 @@ of the deflection angle. Integrating over outgoing directions gives the angular 
 in Grad's cutoff. Weighting by the squared sine of the half-angle suppresses grazing
 collisions and gives the moment used in the non-cutoff weak formulation.
 
-Both integrals depend on the incoming direction only through its norm. Reflection transports
-one integral to the other even for an infinite mass or a nonmeasurable kernel.
+For Haar volume, reflection preserves each integral when the incoming direction is replaced
+by another of equal norm, even for infinite integrals or nonmeasurable kernels.
 -/
 
 public section
@@ -43,6 +41,17 @@ noncomputable def halfAngleMoment (B : ℝ → ℝ → ℝ≥0∞) (r : ℝ) (e 
 
 variable (B : ℝ → ℝ → ℝ≥0∞) (r : ℝ) {e e' : E}
 
+/-- Angular mass as an integral over outgoing directions. -/
+theorem collisionAngularMass_def (e : E) :
+    collisionAngularMass B r e = ∫⁻ σ : sphere (0 : E) 1, B r ⟪e, (σ : E)⟫ ∂volume.toSphere :=
+  (rfl)
+
+/-- The half-angle moment as a weighted integral over outgoing directions. -/
+theorem halfAngleMoment_def (e : E) :
+    halfAngleMoment B r e = ∫⁻ σ : sphere (0 : E) 1,
+      B r ⟪e, (σ : E)⟫ * ENNReal.ofReal ((1 - ⟪e, (σ : E)⟫) / 2) ∂volume.toSphere :=
+  (rfl)
+
 /-- On the unit ball the half-angle weight is at most one. In particular Grad's cutoff
 implies finiteness of the half-angle moment. -/
 theorem halfAngleMoment_le_collisionAngularMass (he : ‖e‖ ≤ 1) :
@@ -57,15 +66,8 @@ variable [BorelSpace E] [Measure.IsAddHaarMeasure (volume : Measure E)]
 
 /-- Equal-length incoming directions give the same angular mass. -/
 theorem collisionAngularMass_congr (h : ‖e‖ = ‖e'‖) :
-    collisionAngularMass B r e = collisionAngularMass B r e' := by
-  let R : E ≃ₗᵢ[ℝ] E := (ℝ ∙ (e - e'))ᗮ.reflection
-  have hR : R e = e' := Submodule.reflection_sub h
-  refine Eq.trans ?_ ((R.measurePreserving_toSphere volume).lintegral_comp_emb
-    (R.toHomeomorph.measurableEmbedding.subtype_map isClosed_sphere.measurableSet _)
-    (fun σ ↦ B r ⟪e', (σ : E)⟫))
-  refine lintegral_congr fun σ ↦ ?_
-  change B r ⟪e, (σ : E)⟫ = B r ⟪e', R (σ : E)⟫
-  rw [← hR, R.inner_map_map]
+    collisionAngularMass B r e = collisionAngularMass B r e' :=
+  lintegral_toSphere_inner_congr (B r) h
 
 /-- Equal-length incoming directions give the same half-angle moment. -/
 theorem halfAngleMoment_congr (h : ‖e‖ = ‖e'‖) :
