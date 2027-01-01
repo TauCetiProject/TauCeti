@@ -10,9 +10,11 @@ public import Mathlib.RingTheory.DedekindDomain.SInteger
 public import TauCeti.RingTheory.ClassGroup.HeightOneSpectrum
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Counting
 public import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.StretchedBall
+public import TauCeti.RingTheory.Valuation.Discrete.Order
 
 import Mathlib.Analysis.Real.Pi.Bounds
 import TauCeti.RingTheory.DedekindDomain.SInteger.ClassGroup
+import TauCeti.RingTheory.DedekindDomain.SInteger.Unit.Insert
 
 /-!
 # The Minkowski bound for the class group
@@ -33,7 +35,9 @@ The classes of prime ideals of norm at most the Minkowski bound generate the cla
 any number field (`closure_classGroupMk_image_absNorm_le_eq_top`). Both the ideal count and
 the generating set can use the square root of the absolute discriminant as a norm cutoff. If `S`
 contains these primes, the `S`-integers are a principal ideal domain
-(`isPrincipalIdealRing_integer_of_forall_absNorm_le`).
+(`isPrincipalIdealRing_integer_of_forall_absNorm_le`), and for every prime `v` of larger norm there
+is a unit away from `S ∪ {v}` of order one at `v`
+(`exists_mem_unit_insert_and_ord_eq_one_of_lt_absNorm`).
 
 The proof uses Mathlib's `NumberField.exists_ideal_in_class_of_norm_le` and the prime-support
 criterion `ClassGroup.mk0_mem_closure_of_count_eq`: every prime factor of a small integral
@@ -45,6 +49,8 @@ ideal has norm at most that of the ideal.
 * K. Conrad, *Class group calculations by Minkowski bound*, §1.
 * O. Bordellès, *An inequality for the class number*, J. Inequal. Pure Appl. Math. 7 (2006),
   Art. 87, Lemma 1.1.
+* R. P. Groenewegen, *Bounds for computing the tame kernel*, Math. Comp. **73** (2004),
+  1443–1458, Lemma 4 (the unit of order one).
 -/
 
 public section
@@ -250,5 +256,22 @@ theorem isPrincipalIdealRing_integer_of_forall_absNorm_le {S : Set (HeightOneSpe
   (IsDedekindDomain.isPrincipalIdealRing_integer_iff K S).2 <| top_unique <|
     (closure_classGroupMk_image_absNorm_le_eq_top K le_rfl).ge.trans
       (Subgroup.closure_mono (Set.image_mono hS))
+
+/-- **Units of order one at a large prime.** If `S` contains every prime of norm at most the
+Minkowski bound and the norm of the prime `v` is larger than this bound, then there is a unit `ϖ`
+away from `S ∪ {v}` of order one at `v`: for `v ∉ S` the `S`-integers are a principal ideal domain,
+and `ϖ` generates the prime over `v`. -/
+theorem exists_mem_unit_insert_and_ord_eq_one_of_lt_absNorm {K : Type*} [Field K] [NumberField K]
+    {S : Set (HeightOneSpectrum (𝓞 K))} {v : HeightOneSpectrum (𝓞 K)}
+    (hS : ∀ w : HeightOneSpectrum (𝓞 K),
+      (Ideal.absNorm w.asIdeal : ℝ) ≤ minkowskiClassBound K → w ∈ S)
+    (hv : minkowskiClassBound K < Ideal.absNorm v.asIdeal) :
+    ∃ ϖ ∈ (insert v S).unit K, (v.valuation K).ord (ϖ : K) = 1 := by
+  have : IsPrincipalIdealRing ((S \ {v}).integer K) :=
+    isPrincipalIdealRing_integer_of_forall_absNorm_le K fun w hw ↦
+      ⟨hS w hw, fun h ↦ (hw.trans_lt hv).ne (by rw [Set.mem_singleton_iff.1 h])⟩
+  rw [← Set.insert_sdiff_singleton]
+  exact (Set.isPrincipal_integerPrimeOverOfNotMem_iff fun h : v ∈ S \ {v} ↦ h.2 rfl).1
+    (IsPrincipalIdealRing.principal _)
 
 end TauCeti.NumberField

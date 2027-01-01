@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.NumberTheory.KTheory.TateFiltration.ResidueSection
+import TauCeti.NumberTheory.NumberField.ClassNumber.Minkowski
 import TauCeti.NumberTheory.NumberField.WorkedExamples.Sqrt5.CongruenceLattice
 
 /-!
@@ -49,8 +50,9 @@ example {S : Set (HeightOneSpectrum (𝓞 ℚ))} {v : HeightOneSpectrum (𝓞 �
           S.unit ℚ ⧸ tateUnitSubgroup S π,
         ∀ c, ∃ u : S.unit ℚ, γ c = u ∧ Set.unitResidue hv u = c := by
   have hq' : (3 : ℝ) ≤ Ideal.absNorm v.asIdeal := by exact_mod_cast hq
-  obtain ⟨π, hπ, hπv⟩ := exists_mem_unit_insert_and_ord_eq_one_of_lt_absNorm hS
-    (by simp; linarith)
+  have hv' : NumberField.minkowskiClassBound ℚ < Ideal.absNorm v.asIdeal := by simp; linarith
+  obtain ⟨π, hπ, hπv⟩ := NumberField.exists_mem_unit_insert_and_ord_eq_one_of_lt_absNorm
+    (fun w hw ↦ hS w (by exact_mod_cast hw.trans_lt hv')) hv'
   have h : (2 ^ finrank ℚ ℚ * convexBodySumSqConst ℚ ^ 2) ^ 6 < (Ideal.absNorm v.asIdeal : ℝ) ^ 5 :=
     calc _ = (2 : ℝ) ^ 6 := by simp
       _ < 3 ^ 5 := by norm_num
@@ -68,12 +70,13 @@ example (hmin : minpoly ℤ θ = X ^ 2 - X - 1) (hgen : Algebra.adjoin ℚ {(θ 
     (hS : ∀ w : HeightOneSpectrum (𝓞 K),
       Ideal.absNorm w.asIdeal < Ideal.absNorm v.asIdeal → w ∈ S) :
     ∃ π ∈ (insert v S).unit K, (v.valuation K).ord (π : K) = 1 := by
-  refine exists_mem_unit_insert_and_ord_eq_one_of_lt_absNorm hS
-    ((NumberField.minkowskiClassBound_le_convexBodySumSqConst K).trans_lt
-      ((NumberField.Sqrt5.convexBodySumSqConst_lt hmin hgen).trans ?_))
   have h : (2 : ℝ) ≤ Ideal.absNorm v.asIdeal := by
     exact_mod_cast Ideal.one_lt_absNorm v.ne_bot v.isPrime.ne_top
-  linarith
+  have hv : NumberField.minkowskiClassBound K < Ideal.absNorm v.asIdeal := by
+    linarith [NumberField.minkowskiClassBound_le_convexBodySumSqConst K,
+      NumberField.Sqrt5.convexBodySumSqConst_lt hmin hgen]
+  exact NumberField.exists_mem_unit_insert_and_ord_eq_one_of_lt_absNorm
+    (fun w hw ↦ hS w (by exact_mod_cast hw.trans_lt hv)) hv
 
 /-- Over `ℚ(√5)`, the residue section is multiplicative at every prime of norm at least `14`. -/
 example (hmin : minpoly ℤ θ = X ^ 2 - X - 1) (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤)

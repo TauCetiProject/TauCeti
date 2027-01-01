@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.KTheory.TateFiltration.Criterion
 public import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.StretchedBall
-public import TauCeti.NumberTheory.NumberField.ClassNumber.Minkowski
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.CongruenceLattice.SmallTuple
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Mult
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField.Extension
@@ -25,8 +24,6 @@ Let `d_K` be the constant `TauCeti.NumberField.mixedEmbedding.convexBodySumSqCon
 theorem for the balls `B_t`, which are normalised by `|N(x)| ≤ t`, and let `ξ` and `ξ'` be stretches
 of norm one.
 
-* If `q` is larger than the classical Minkowski bound `TauCeti.NumberField.minkowskiClassBound K`,
-  and in particular if `d_K < q`, then a generator `π` exists.
 * If `d_K ^ 2 < q`, then every unit of the residue field is the residue of a fraction `a / b` of
   `S`-units `a, b ∈ 𝓞 K ∩ ξ B_t`, for `t = d_K * √q`. More generally, finitely many residues are
   represented by fractions with a common small denominator.
@@ -42,7 +39,6 @@ of norm one.
 
 ## Main results
 
-* `TauCeti.AlgebraicK2.exists_mem_unit_insert_and_ord_eq_one_of_lt_absNorm`: the existence of `π`.
 * `TauCeti.AlgebraicK2.exists_forall_mem_smallUnits_and_unitResidue_eq_mul`: small units with
   prescribed ratios of residues.
 * `TauCeti.AlgebraicK2.exists_mem_smallFractions_unitResidue_eq`: every residue is represented by a
@@ -53,7 +49,7 @@ of norm one.
 ## References
 
 * R. P. Groenewegen, *Bounds for computing the tame kernel*, Math. Comp. **73** (2004),
-  1443–1458, Lemma 4 (the generator), Lemma 9 and Proposition 10 (small fractions).
+  1443–1458, Lemma 9 and Proposition 10 (small fractions).
 -/
 
 public section
@@ -124,27 +120,6 @@ theorem inv_mem_smallFractions_iff {u : S.unit K} :
 theorem one_mem_smallFractions (ht : 1 ≤ t) : 1 ∈ smallFractions S t := by
   simpa using div_mem_smallFractions (S := S) (ξ := 1) (by simp)
     (one_mem_smallUnits_one_iff.2 ht) (one_mem_smallUnits_one_iff.2 ht)
-
-/-! ### The generator -/
-
-/-- **The steps at large primes are principal.** If the norm of the prime `v` is larger than
-the Minkowski bound and `S` contains all primes of smaller norm, then there is a unit `π` away from
-`S ∪ {v}` of order one at `v`: for `v ∉ S` the `S`-integers are a principal ideal domain, and `π`
-generates the prime over `v`. By
-`TauCeti.NumberField.minkowskiClassBound_le_convexBodySumSqConst` this applies if the norm of `v` is
-larger than `d_K`. -/
-theorem exists_mem_unit_insert_and_ord_eq_one_of_lt_absNorm
-    (hS : ∀ w : HeightOneSpectrum (𝓞 K), Ideal.absNorm w.asIdeal < Ideal.absNorm v.asIdeal → w ∈ S)
-    (hq : NumberField.minkowskiClassBound K < Ideal.absNorm v.asIdeal) :
-    ∃ π ∈ (insert v S).unit K, (v.valuation K).ord (π : K) = 1 := by
-  have : IsPrincipalIdealRing ((S \ {v}).integer K) :=
-    NumberField.isPrincipalIdealRing_integer_of_forall_absNorm_le K fun w hw ↦ by
-      have hwv : Ideal.absNorm w.asIdeal < Ideal.absNorm v.asIdeal := by
-        exact_mod_cast hw.trans_lt hq
-      exact ⟨hS w hwv, fun h ↦ hwv.ne (congrArg (fun u ↦ Ideal.absNorm u.asIdeal) h)⟩
-  rw [← Set.insert_sdiff_singleton]
-  exact (Set.isPrincipal_integerPrimeOverOfNotMem_iff fun h : v ∈ S \ {v} ↦ h.2 rfl).1
-    (IsPrincipalIdealRing.principal _)
 
 /-! ### The comparison -/
 
