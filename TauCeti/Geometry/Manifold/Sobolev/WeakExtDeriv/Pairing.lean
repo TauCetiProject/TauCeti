@@ -32,16 +32,16 @@ real forms on `N` of degrees `k` and `k + 1`. The predicate
 
 for all smooth compactly supported `l`-forms `φ`. This file translates it to the charts of `N`:
 
-* `TauCeti.IsWeakExtDerivAgainst.hasWeakExtDerivFormOn`: for locally integrable `α` and `β`, the
-  identity makes the coordinate expression of `β` in every preferred chart a weak exterior
-  derivative of that of `α`, in the sense of `TauCeti.HasWeakExtDerivFormOn`.
+* `TauCeti.IsWeakExtDerivAgainst.hasWeakExtDerivFormOn_inChartAt`: for locally integrable `α`
+  and `β`, the identity makes the coordinate expression of `β` in every preferred chart a weak
+  exterior derivative of that of `α`, in the sense of `TauCeti.HasWeakExtDerivFormOn`.
 * `TauCeti.isWeakExtDerivAgainst_of_forall_exists`: conversely, the identity holds as soon as each
   point `y` of `N` has a neighbourhood in which the coordinate expressions in the chart at `y` have
   this property. Here `N` is Hausdorff and σ-compact, but no integrability of `α` and `β` on all of
   `N` has to be assumed.
 
 Testing the identity for `α` and `β` against `dφ` gives the identity for `β` and `0`
-(`TauCeti.IsWeakExtDerivAgainst.deriv_zero`).
+(`TauCeti.IsWeakExtDerivAgainst.isWeakExtDerivAgainst_deriv_zero`).
 
 The orientation enters only through its sign in a chart, which is locally constant: near each point
 the integral of a top-degree form is a nonzero constant times the integral of its coefficient
@@ -102,7 +102,7 @@ theorem IsWeakExtDerivAgainst.const_smul [IsManifold I 1 N]
 
 /-- **The testing identity and `d² = 0`.** If `α` and `β` satisfy the testing identity for the
 orientation `o`, read in the degrees `k + (l + 1 + 1)`, then `β` and `0` satisfy it for `o`. -/
-theorem IsWeakExtDerivAgainst.deriv_zero [IsManifold I ∞ N]
+theorem IsWeakExtDerivAgainst.isWeakExtDerivAgainst_deriv_zero [IsManifold I ∞ N]
     {o : Manifold.Orientation I N (Fin (k + 1 + (l + 1)))} {α : RoughForm I N ℝ k}
     {β : RoughForm I N ℝ (k + 1)}
     (h : IsWeakExtDerivAgainst
@@ -221,7 +221,7 @@ private theorem exists_isSmoothForm_indicator_inChartAt_eq {Ω : Opens E} {χ : 
 /-- **From the testing identity to charts.** Let `α` and `β` be locally integrable real forms on an
 oriented manifold without boundary satisfying the testing identity. Then in every preferred chart
 the coordinate expression of `β` is a weak exterior derivative of that of `α`. -/
-theorem IsWeakExtDerivAgainst.hasWeakExtDerivFormOn
+theorem IsWeakExtDerivAgainst.hasWeakExtDerivFormOn_inChartAt
     {o : Manifold.Orientation I N (Fin (k + (l + 1)))} (h : IsWeakExtDerivAgainst o α β)
     (hα : MemLpLocForm I 1 α) (hβ : MemLpLocForm I 1 β) (c : N) :
     HasWeakExtDerivFormOn volume (extChartTargetOpens I c)

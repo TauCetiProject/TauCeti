@@ -187,7 +187,7 @@ theorem HasWeakMExtDeriv.hasWeakMExtDeriv_deriv_zero [IsManifold I ∞ M]
     (h : HasWeakMExtDeriv I α β) : HasWeakMExtDeriv I β 0 :=
   ⟨h.memLpLocForm_deriv, memLpLocForm_zero, fun L U _ _ ↦ by
     simpa only [RoughForm.mapCoeff_zero, mpullback_subtype_val_zero] using
-      (h.isWeakExtDerivAgainst L U _).deriv_zero⟩
+      (h.isWeakExtDerivAgainst L U _).isWeakExtDerivAgainst_deriv_zero⟩
 
 /-- In degrees at least the dimension, every locally integrable form has a weak exterior derivative,
 and it is the zero form, the only form of its degree. -/
@@ -249,7 +249,7 @@ private theorem hasWeakExtDerivFormOn_of_isWeakExtDerivAgainst {α : RoughForm I
     HasWeakExtDerivFormOn volume (extChartTargetOpens I x)
       (α.inChartAt (x : M)) (β.inChartAt (x : M)) :=
   (hasWeakExtDerivFormOn_restrict_iff x (coe_extChartTargetOpens x).subset).1
-    (h.hasWeakExtDerivFormOn (hα.mpullback_subtype_val U) (hβ.mpullback_subtype_val U) x)
+    (h.hasWeakExtDerivFormOn_inChartAt (hα.mpullback_subtype_val U) (hβ.mpullback_subtype_val U) x)
 
 omit [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure] [IsManifold I ∞ M]
   [T2Space M] in
@@ -402,7 +402,7 @@ theorem hasWeakMExtDeriv_iff_isWeakExtDerivAgainst {l : ℕ}
   refine and_congr_right fun hα ↦ and_congr_right fun hβ ↦ forall_congr' fun L ↦
     ⟨fun h ↦ isWeakExtDerivAgainst_of_forall_exists
       (fun y ↦ ⟨_, mem_extChartTargetOpens.2 (mem_extChartAt_target y), h y⟩) o,
-    fun h c ↦ h.hasWeakExtDerivFormOn (hα.mapCoeff L) (hβ.mapCoeff L) c⟩
+    fun h c ↦ h.hasWeakExtDerivFormOn_inChartAt (hα.mapCoeff L) (hβ.mapCoeff L) c⟩
 
 /-- On an oriented manifold, for real forms: `β` is a weak exterior derivative of `α` exactly when
 both are locally integrable and `∫_M β ∧ φ = (-1) ^ (k + 1) ∫_M α ∧ dφ` for all smooth compactly
@@ -414,7 +414,7 @@ theorem hasWeakMExtDeriv_real_iff_isWeakExtDerivAgainst {α : RoughForm I M ℝ 
   refine ⟨fun h ↦ ⟨h.memLpLocForm, h.memLpLocForm_deriv, ?_⟩, fun h ↦
     hasWeakMExtDeriv_of_forall_exists h.1 h.2.1 fun y ↦
       ⟨_, mem_extChartTargetOpens.2 (mem_extChartAt_target y),
-        h.2.2.hasWeakExtDerivFormOn h.1 h.2.1 y⟩⟩
+        h.2.2.hasWeakExtDerivFormOn_inChartAt h.1 h.2.1 y⟩⟩
   simpa only [RoughForm.mapCoeff_id] using
     ((hasWeakMExtDeriv_iff_isWeakExtDerivAgainst o).1 h).2.2 (ContinuousLinearMap.id ℝ ℝ)
 
