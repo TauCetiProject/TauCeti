@@ -131,7 +131,7 @@ theorem ContDiffOn.exists_mvPolynomial_norm_iteratedFDeriv_sub_lt [Fintype ι]
   -- Approximate the kernel by a polynomial on `K - supp g`.
   set I := ∑ k ∈ Finset.range (N + 1), ∫ t, ‖iteratedFDeriv ℝ k g t‖
   have hI0 (k : ℕ) : 0 ≤ ∫ t, ‖iteratedFDeriv ℝ k g t‖ := integral_nonneg fun _ ↦ norm_nonneg _
-  have _ : 0 ≤ I := Finset.sum_nonneg fun k _ ↦ hI0 k
+  have hI : 0 ≤ I := Finset.sum_nonneg fun k _ ↦ hI0 k
   obtain ⟨-, ⟨q, rfl⟩, hq⟩ := denseOnCompacts_iff.1 denseOnCompacts_polynomialEvalₗ
     (sub_eq_add_neg K (tsupport g) ▸ hK.add hgc.isCompact.neg)
     hη.continuousOn (show 0 < ε / (2 * (I + 1)) by positivity)
@@ -159,8 +159,11 @@ theorem ContDiffOn.exists_mvPolynomial_norm_iteratedFDeriv_sub_lt [Fintype ι]
     · have hkI : ∫ t, ‖iteratedFDeriv ℝ k g t‖ ≤ I :=
         Finset.single_le_sum (f := fun k ↦ ∫ t, ‖iteratedFDeriv ℝ k g t‖) (fun k _ ↦ hI0 k)
           (Finset.mem_range_succ_iff.2 hk)
-      rw [opNorm_lsmul, one_mul, div_mul_eq_mul_div, div_lt_div_iff₀ (by positivity) two_pos]
-      nlinarith
+      calc ‖(lsmul ℝ ℝ : ℝ →L[ℝ] ℝ →L[ℝ] ℝ)‖ * (ε / (2 * (I + 1))) *
+            ∫ t, ‖iteratedFDeriv ℝ k g t‖
+          ≤ ε / (2 * (I + 1)) * I := by rw [opNorm_lsmul, one_mul]; gcongr
+        _ < ε / (2 * (I + 1)) * (I + 1) := by gcongr; exact lt_add_one I
+        _ = ε / 2 := by field_simp
   have h₂ := hηg k hk x
   rw [norm_sub_rev] at h₂
   rw [← ((hgf x hx).iteratedFDeriv ℝ k).eq_of_nhds]

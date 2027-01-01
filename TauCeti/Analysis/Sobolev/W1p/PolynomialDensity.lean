@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Sobolev.W1p.Basic
 import TauCeti.Analysis.MvPolynomial.Approximation
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Intrinsic
 import TauCeti.Analysis.Sobolev.W1p.ContDiff
+import TauCeti.MeasureTheory.Function.Lp.UniformApproximation
 
 /-!
 # Density of polynomials in `W^{1,p}` of a bounded Lipschitz domain
@@ -47,11 +48,9 @@ private theorem exists_w1p_value_ae_eq_polynomialEvalₗ_sub_norm_lt
   have hK : IsCompact (closure (Ω : Set (EuclideanSpace ℝ ι))) := hb.isCompact_closure
   have hfin : IsFiniteMeasure (mu.restrict (Ω : Set (EuclideanSpace ℝ ι))) :=
     ⟨by simpa using hb.measure_lt_top⟩
-  -- A uniform bound `δ` on `Ω` gives the `Lᵖ` bound `μ(Ω) ^ (1 / p) * δ`.
-  set C := (mu.restrict (Ω : Set (EuclideanSpace ℝ ι))) univ ^ p.toReal⁻¹
-  have hC : C ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg (by positivity) (measure_ne_top _ _)
-  obtain ⟨δ, hδ, hδε⟩ := ENNReal.exists_nnreal_pos_mul_lt hC
-    (ENNReal.ofReal_pos.2 (half_pos hε)).ne'
+  -- A real function bounded by `δ` on `Ω` has `Lᵖ` norm less than `ε / 2`.
+  obtain ⟨δ, hδ, hδε⟩ := exists_pos_forall_eLpNorm_lt_of_ae_eNorm_le (E := ℝ)
+    (mu.restrict (Ω : Set (EuclideanSpace ℝ ι))) p (ENNReal.ofReal_pos.2 (half_pos hε)).ne'
   obtain ⟨q, hq⟩ := hf.contDiffOn.exists_mvPolynomial_norm_sub_lt_and_norm_fderiv_sub_lt
     isOpen_univ hK (subset_univ _) hδ
   have hqs : ContDiff ℝ 1 (polynomialEvalₗ ι q) := MvPolynomial.contDiff_polynomialEvalₗ q
@@ -61,21 +60,22 @@ private theorem exists_w1p_value_ae_eq_polynomialEvalₗ_sub_norm_lt
   refine ⟨q, w, hw, ?_⟩
   have hΩm : ∀ᵐ x ∂mu.restrict (Ω : Set (EuclideanSpace ℝ ι)), x ∈ Ω :=
     ae_restrict_mem Ω.isOpen.measurableSet
-  have h₁ : eLpNorm (polynomialEvalₗ ι q - f) p (mu.restrict Ω) ≤ C * ENNReal.ofReal δ :=
-    eLpNorm_le_of_ae_bound hg.continuous.aestronglyMeasurable
-      (hΩm.mono fun x hx ↦ (hq x (subset_closure hx)).1.le)
-  have h₂ : eLpNorm (fderiv ℝ (polynomialEvalₗ ι q - f)) p (mu.restrict Ω) ≤
-      C * ENNReal.ofReal δ := by
-    refine eLpNorm_le_of_ae_bound (hg.continuous_fderiv one_ne_zero).aestronglyMeasurable
-      (hΩm.mono fun x hx ↦ ?_)
-    rw [fderiv_sub (hqs.differentiable one_ne_zero x) (hf.differentiable one_ne_zero x)]
-    exact (hq x (subset_closure hx)).2.le
-  rw [ENNReal.ofReal_coe_nnreal] at h₁ h₂
-  rw [mul_comm] at hδε
+  have h₁ : eLpNorm (polynomialEvalₗ ι q - f) p (mu.restrict Ω) < ENNReal.ofReal (ε / 2) :=
+    hδε _ hg.continuous.aestronglyMeasurable
+      (hΩm.mono fun x hx ↦ eNorm_le_coe.2 (hq x (subset_closure hx)).1.le)
+  have h₂ : eLpNorm (fderiv ℝ (polynomialEvalₗ ι q - f)) p (mu.restrict Ω) <
+      ENNReal.ofReal (ε / 2) := by
+    have hDm : AEStronglyMeasurable (fderiv ℝ (polynomialEvalₗ ι q - f)) (mu.restrict Ω) :=
+      (hg.continuous_fderiv one_ne_zero).aestronglyMeasurable
+    rw [← eLpNorm_norm _ hDm]
+    refine hδε _ hDm.norm (hΩm.mono fun x hx ↦ ?_)
+    rw [eNorm_norm, fderiv_sub (hqs.differentiable one_ne_zero x) (hf.differentiable one_ne_zero x)]
+    exact eNorm_le_coe.2 (hq x (subset_closure hx)).2.le
   rw [← ENNReal.ofReal_lt_ofReal_iff hε, ofReal_norm]
-  calc ‖w‖ₑ ≤ C * δ + C * δ :=
-        (W1p.enorm_le_eLpNorm_add_eLpNorm_of_ae_eq hw hDw).trans (add_le_add h₁ h₂)
-    _ < ENNReal.ofReal (ε / 2) + ENNReal.ofReal (ε / 2) := ENNReal.add_lt_add hδε hδε
+  calc ‖w‖ₑ ≤ eLpNorm (polynomialEvalₗ ι q - f) p (mu.restrict Ω) +
+        eLpNorm (fderiv ℝ (polynomialEvalₗ ι q - f)) p (mu.restrict Ω) :=
+        W1p.enorm_le_eLpNorm_add_eLpNorm_of_ae_eq hw hDw
+    _ < ENNReal.ofReal (ε / 2) + ENNReal.ofReal (ε / 2) := ENNReal.add_lt_add h₁ h₂
     _ = ENNReal.ofReal ε := by
         rw [← ENNReal.ofReal_add (half_pos hε).le (half_pos hε).le, add_halves]
 
