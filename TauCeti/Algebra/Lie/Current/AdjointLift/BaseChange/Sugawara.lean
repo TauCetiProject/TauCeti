@@ -60,10 +60,11 @@ scalars along the first-order automorphism `1 + e (S ⊗ D_ξ)` is an equivarian
   `TauCeti.CurrentAlgebra`: the conjugation formula and the product law. The versions with the
   suffixes `_loop` and `_specialLinear` are for all loops of a group, if they fix the functions
   `ψ y` on `PGL₂`-opers, and for `SLₙ`.
-* `TauCeti.CurrentAlgebra.baseChangeLoopCompletedCorrection_sugawaraOperLift_loop`: for a group
-  whose loops fix the center and form a perfect group, the elements `b (g, ξ)` are those of
-  `TauCeti.CurrentAlgebra.baseChangeLoopCompletedCorrection` at the chart `ψ`. The version for `SLₙ`
-  is `TauCeti.CurrentAlgebra.baseChangeLoopCompletedCorrection_sugawaraOperLift_specialLinear`.
+* `baseChangeLoopOperCorrection_eq_baseChangeLoopCompletedCorrection`, in the
+  namespace `TauCeti.CurrentAlgebra`: the elements `b (g, ξ)` are those of
+  `TauCeti.CurrentAlgebra.baseChangeLoopCompletedCorrection` at the chart `ψ`, for commutators `g`
+  in a group of loops which fix the center. The versions with the suffixes `_loop` and
+  `_specialLinear` are for all loops of a group, if they form a perfect group, and for `SLₙ`.
 * `TauCeti.CurrentAlgebra.baseChangeLoopOperCorrection_lie_loop`: for a group whose loops fix the
   center and form a perfect group, the elements `b (g, ·)` turn the bracket
   `⁅D_ξ, D_η⁆ = D_ζ + ad c` into the correction of `D_ζ` changed by `c`. The version for `SLₙ` is
@@ -306,31 +307,44 @@ theorem isInnerCorrection_baseChange_completedLevelDividedDerivation_sugawaraOpe
       (fun g y ↦ by
         rw [MonoidHom.id_apply, ← baseChangeLoopCompletedEnvelopingRingAut_apply, hfix]) ξ
 
-/-- **The two corrections agree**, for a group `G` whose loops with coefficients in `S` form a
-perfect group and fix the center of `S ⊗[K] Û` pointwise: at the chart `ψ`, with the lifts
-`(6 / dim 𝔤) S_{-j-2}(ℏ)` of its coordinates, the correction
-`TauCeti.CurrentAlgebra.baseChangeLoopCompletedCorrection` is the sum of the series
+/-- **The two corrections agree.** Let a group `M` act through loops with coefficients in `S` which
+fix the center of `S ⊗[K] Û` pointwise, and let `g` be in the commutator subgroup of `M`. At the
+chart `ψ`, with the lifts `(6 / dim 𝔤) S_{-j-2}(ℏ)` of its coordinates, the correction
+`TauCeti.CurrentAlgebra.baseChangeLoopCompletedCorrection` under `g` is the sum of the series
 `∑ⱼ (1 ⊗ ψ (f_j)) (6 / dim 𝔤) a⁻¹ c_j(g)`. -/
-theorem baseChangeLoopCompletedCorrection_sugawaraOperLift_loop
+theorem baseChangeLoopOperCorrection_eq_baseChangeLoopCompletedCorrection
+    {M : Type*} [Group M] (f : M →* Derivation.adjointFormStabilizer S⸨X⸩ Φ)
+    (hfix : ∀ g, ∀ z ∈ Subalgebra.center S (S ⊗[K] Û),
+      baseChangeLoopCompletedEnvelopingAut S hΦ hΦs a (f g) z = z)
+    {g : M} (hg : g ∈ commutator M) (ξ : CompletedDifferential Unit K) :
+    baseChangeLoopOperCorrection S h ξ (f g) =
+      baseChangeLoopCompletedCorrection S (continuous_sugawaraOperHom hΦ hΦs h)
+        (tendsto_sugawaraOperLift hΦ hΦs h) (levelSpecialization_sugawaraOperLift hΦ hΦs h)
+        (fun y ↦ hfix g _
+          (Algebra.TensorProduct.tmul_mem_center_baseChange 1 (ψ y).property)) ξ := by
+  have hψ g y := hfix g _ (Algebra.TensorProduct.tmul_mem_center_baseChange 1 (ψ y).property)
+  -- Both sides are corrections of the same derivation, and these agree on commutators.
+  exact (isInnerCorrection_baseChange_completedLevelDividedDerivation_sugawaraOperLift h f hψ
+    ξ).apply_eq_of_mem_commutator
+      (isInnerCorrection_baseChange_completedLevelDividedDerivation
+        (continuous_sugawaraOperHom hΦ hΦs h) (tendsto_sugawaraOperLift hΦ hΦs h)
+        (levelSpecialization_sugawaraOperLift hΦ hΦs h) f hψ ξ)
+      (by simpa using hfix) hg
+
+/-- **The two corrections agree for all loops**, for a group `G` whose loops with coefficients in
+`S` form a perfect group and fix the center of `S ⊗[K] Û` pointwise. -/
+theorem baseChangeLoopOperCorrection_eq_baseChangeLoopCompletedCorrection_loop
     [Group.IsPerfect (Derivation.adjointFormStabilizer S⸨X⸩ Φ)]
     (hfix : ∀ g, ∀ z ∈ Subalgebra.center S (S ⊗[K] Û),
-      baseChangeLoopCompletedEnvelopingRingAut S hΦ hΦs a g z = z)
+      baseChangeLoopCompletedEnvelopingAut S hΦ hΦs a g z = z)
     (ξ : CompletedDifferential Unit K) (g : Derivation.adjointFormStabilizer S⸨X⸩ Φ) :
-    baseChangeLoopCompletedCorrection S (continuous_sugawaraOperHom hΦ hΦs h)
+    baseChangeLoopOperCorrection S h ξ g =
+      baseChangeLoopCompletedCorrection S (continuous_sugawaraOperHom hΦ hΦs h)
         (tendsto_sugawaraOperLift hΦ hΦs h) (levelSpecialization_sugawaraOperLift hΦ hΦs h)
-        (fun y ↦ (baseChangeLoopCompletedEnvelopingRingAut_apply ..).symm.trans
-          (hfix g _ (Algebra.TensorProduct.tmul_mem_center_baseChange 1 (ψ y).property))) ξ =
-      baseChangeLoopOperCorrection S h ξ g := by
-  have hψ g y := hfix g _ (Algebra.TensorProduct.tmul_mem_center_baseChange 1 (ψ y).property)
-  have hb := isInnerCorrection_baseChange_completedLevelDividedDerivation
-    (continuous_sugawaraOperHom hΦ hΦs h) (tendsto_sugawaraOperLift hΦ hΦs h)
-    (levelSpecialization_sugawaraOperLift hΦ hΦs h) (.id _)
-    (fun g y ↦ (baseChangeLoopCompletedEnvelopingRingAut_apply ..).symm.trans (hψ g y)) ξ
-  rw [MonoidHom.comp_id] at hb
-  -- Both sides are corrections of the same derivation, and these are unique.
-  exact congrFun (hb.unique
-    (isInnerCorrection_baseChange_completedLevelDividedDerivation_sugawaraOperLift_loop h hψ ξ)
-    hfix) g
+        (fun y ↦ hfix g _
+          (Algebra.TensorProduct.tmul_mem_center_baseChange 1 (ψ y).property)) ξ :=
+  baseChangeLoopOperCorrection_eq_baseChangeLoopCompletedCorrection h (.id _) hfix
+    Group.IsPerfect.mem_commutator ξ
 
 /-- **The inner correction of a bracket of differentials**, for a group `G` whose loops with
 coefficients in `S` form a perfect group and fix the center of `S ⊗[K] Û` pointwise. If
@@ -394,19 +408,19 @@ local notation "b[" ξ "]" => baseChangeLoopOperCorrection S (hΦ := hΦ) (hΦs 
 `(6 / dim) S_{-j-2}(ℏ)` of its coordinates, the correction
 `TauCeti.CurrentAlgebra.baseChangeLoopCompletedCorrection` is the sum of the series
 `∑ⱼ (1 ⊗ ψ (f_j)) (6 / dim) a⁻¹ c_j(g)`. -/
-theorem baseChangeLoopCompletedCorrection_sugawaraOperLift_specialLinear
+theorem baseChangeLoopOperCorrection_eq_baseChangeLoopCompletedCorrection_specialLinear
     (ξ : CompletedDifferential Unit K) (g : Derivation.adjointFormStabilizer S⸨X⸩ Φ) :
-    baseChangeLoopCompletedCorrection S (continuous_sugawaraOperHom hΦ hΦs h)
+    baseChangeLoopOperCorrection S h ξ g =
+      baseChangeLoopCompletedCorrection S (continuous_sugawaraOperHom hΦ hΦs h)
         (tendsto_sugawaraOperLift hΦ hΦs h) (levelSpecialization_sugawaraOperLift hΦ hΦs h)
         (fun y ↦ (baseChangeLoopCompletedEnvelopingRingAut_apply ..).symm.trans
           (baseChangeLoopCompletedEnvelopingRingAut_specialLinear_tmul_of_mem_center_of_charZero
-            hΦ hΦs a g 1 (sugawaraOperHom hΦ hΦs h y).property)) ξ =
-      baseChangeLoopOperCorrection S h ξ g := by
+            hΦ hΦs a g 1 (sugawaraOperHom hΦ hΦs h y).property)) ξ := by
   let : Algebra ℚ S := Algebra.compHom S (algebraMap ℚ K)
   have := isPerfect_adjointFormStabilizer_specialLinear hΦ S
-  exact baseChangeLoopCompletedCorrection_sugawaraOperLift_loop h (fun g z hz ↦ by
-    rw [baseChangeLoopCompletedEnvelopingRingAut_apply,
-      baseChangeLoopCompletedEnvelopingAut_specialLinear_apply_eq_self_of_mem_center hΦ hΦs a g hz])
+  exact baseChangeLoopOperCorrection_eq_baseChangeLoopCompletedCorrection_loop h
+    (fun g _ hz ↦
+      baseChangeLoopCompletedEnvelopingAut_specialLinear_apply_eq_self_of_mem_center hΦ hΦs a g hz)
     ξ g
 
 /-- **The inner correction of a bracket of differentials.** If `S ⊗ ⁅D_ξ, D_η⁆ = S ⊗ D_ζ + ad c`,

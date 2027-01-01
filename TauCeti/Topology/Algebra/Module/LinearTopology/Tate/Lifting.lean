@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Algebra.Module.LinearTopology.Tate.Basic
-import TauCeti.Topology.LiftTendstoCofinite
+import TauCeti.Topology.LiftTendsto
 
 /-!
 # Lifting maps out of Tate modules
