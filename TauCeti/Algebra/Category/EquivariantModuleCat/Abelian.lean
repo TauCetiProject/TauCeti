@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Category.EquivariantModuleCat.Basic
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.Algebra.Category.ModuleCat.Algebra
 import Mathlib.Algebra.Category.ModuleCat.Colimits
-import Mathlib.CategoryTheory.Functor.ReflectsIso.Balanced
+public import Mathlib.CategoryTheory.Functor.ReflectsIso.Balanced
 public import Mathlib.CategoryTheory.Linear.Basic
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import Mathlib.CategoryTheory.Simple
@@ -29,8 +29,7 @@ are `⊥` and `⊤`. If `A` is a field, these are the irreducible semilinear rep
 
 ## Main results
 
-* The forgetful functor to `A`-modules reflects isomorphisms and preserves finite limits and finite
-  colimits.
+* The forgetful functor to `A`-modules preserves finite limits and finite colimits.
 * `TauCeti.EquivariantModuleCat.simple_iff`: simple objects in terms of stable submodules.
 * `TauCeti.EquivariantModuleCat.mono_iff_injective`,
   `TauCeti.EquivariantModuleCat.epi_iff_surjective` and
@@ -164,10 +163,6 @@ instance : Abelian (EquivariantModuleCat.{v} A Γ) :=
   abelianOfEquivalence (toModuleSkewMonoidAlgebra.{v} A Γ)
 
 /-! ### Exactness of the forgetful functor -/
-
-/-- An equivariant map is an isomorphism if the underlying linear map is one. -/
-instance : (forget.{v} A Γ).ReflectsIsomorphisms :=
-  reflectsIsomorphisms_of_reflectsMonomorphisms_of_reflectsEpimorphisms _
 
 /-- Forgetting the action preserves finite limits. -/
 instance : Limits.PreservesFiniteLimits (forget.{v} A Γ) :=
