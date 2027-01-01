@@ -78,7 +78,7 @@ theorem exists_eq_single_add_of_X_mul_mul_eq {R : Type*} [Semiring R] {f : R⸨X
 /-- **The first two terms after multiplication by a power series with a simple zero.** If
 `X v (r X⁻¹ + g)` is the power series `c`, then `c(0) = v(0) r` and the linear coefficient of `c` is
 `v₁ r + v(0) g(0)`, where `v₁` is the linear coefficient of `v`. -/
-theorem constantCoeff_eq_and_coeff_one_eq_of_X_mul_mul_eq {R : Type*} [CommSemiring R]
+theorem constantCoeff_eq_and_coeff_one_eq_of_X_mul_mul_eq {R : Type*} [Semiring R]
     {v g c : R⟦X⟧} {r : R}
     (h : ofPowerSeries ℤ R (X * v) * (single (-1) r + ofPowerSeries ℤ R g) = ofPowerSeries ℤ R c) :
     constantCoeff c = constantCoeff v * r ∧
@@ -88,8 +88,8 @@ theorem constantCoeff_eq_and_coeff_one_eq_of_X_mul_mul_eq {R : Type*} [CommSemir
     have hX : ofPowerSeries ℤ R X * single (-1) r = ofPowerSeries ℤ R (PowerSeries.C r) := by
       rw [ofPowerSeries_X, ofPowerSeries_C, single_mul_single, one_mul, add_neg_cancel,
         HahnSeries.C_apply]
-    rw [← h, map_add, map_mul, map_mul, mul_add, mul_right_comm, hX, map_mul, map_mul]
-    ring
+    rw [← h, ← mul_assoc X v g, ← (commute_X v).eq, map_mul _ v X, mul_add, mul_assoc, hX]
+    simp only [map_add, map_mul]
   rw [hc]
   constructor
   · simp

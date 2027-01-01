@@ -124,6 +124,7 @@ noncomputable def plethysticDiscriminant (L : MvPowerSeries σ ℤ[T;T⁻¹]) : 
 
 variable {K}
 
+/-- The potential as a sum of dilogarithms. With `coeff_polylogSum` this gives its coefficients. -/
 theorem plethysticPotential_def (L : MvPowerSeries σ ℤ[T;T⁻¹]) :
     plethysticPotential K L =
       polylogSum 2 (map (LaurentPolynomial.eval₂ (Int.castRingHom K) 1) L) :=
@@ -350,7 +351,7 @@ theorem plethysticRootUnit_zero :
 
 /-- For `m = 1` the root unit is `1`. -/
 @[simp]
-theorem plethysticRootUnit_of_eq_one (hm1 : m = 1) : plethysticRootUnit L hm ζ = 1 := by
+theorem plethysticRootUnit_eq_one_of_eq_one (hm1 : m = 1) : plethysticRootUnit L hm ζ = 1 := by
   subst hm1
   refine (logOf_inj (by simp) (by simp)).1 ?_
   rw [logOf_plethysticRootUnit, logOf_one]
