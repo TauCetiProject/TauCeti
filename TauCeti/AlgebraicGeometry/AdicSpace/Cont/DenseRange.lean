@@ -167,29 +167,23 @@ theorem IsContinuous.specializes_of_comap_specializes_of_denseRange {w w' : Spv 
     rw [mem_basicOpen_iff_valuation] at hmem
     exact ⟨(valuation_map_le_iff rfl a b).mpr hmem.1, by
       rw [Ne, valuation_map_eq_zero_iff rfl]; exact hmem.2⟩
-  have near {x : Spv B} (hx : x.IsContinuous) {b c : B} (hc : x.valuation b < x.valuation c) :
-      {z | x.valuation z < x.valuation c} ∈ 𝓝 b :=
-    (Valuation.isContinuous_def.mp ((isContinuous_def x).mp hx) c).mem_nhds hc
   refine specializes_of_forall_mem_basicOpen fun f s hfs ↦ ?_
   rw [mem_basicOpen_iff_valuation] at hfs ⊢
   obtain ⟨hfs, hs'⟩ := hfs
   have hs : w.valuation s ≠ 0 := fun hs ↦ by
     obtain ⟨c, -, hc⟩ := hw'.exists_valuation_map_eq hφ hs' Filter.univ_mem
     have hc0 := (key le_rfl (hc ▸ hs')).2
+    have hsc : w.valuation s < w.valuation (φ c) := hs ▸ pos_iff_ne_zero.mpr hc0
     obtain ⟨d, hd, hds⟩ := hw'.exists_valuation_map_eq hφ hs'
-      (near hw (hs ▸ pos_iff_ne_zero.mpr hc0))
+      ((Valuation.isContinuous_def.mp ((isContinuous_def w).mp hw) (φ c)).mem_nhds hsc)
     exact (key (hc.trans hds.symm).le (hds ▸ hs')).1.not_gt hd
   refine ⟨?_, hs⟩
   by_contra! hsf
   -- approximate `s` for both points at once, and then `f`
   obtain ⟨b, hb, hbs⟩ := hw'.exists_valuation_map_eq hφ hs'
     (((isContinuous_def w).mp hw).eventually_eq hs)
-  have hf : ∀ᶠ z in 𝓝 f, w'.valuation z ≤ w'.valuation s := by
-    rcases hfs.lt_or_eq with hlt | heq
-    · have hlt' : ∀ᶠ z in 𝓝 f, w'.valuation z < w'.valuation s := near hw' hlt
-      exact hlt'.mono fun _ hz ↦ hz.le
-    · exact (((isContinuous_def w').mp hw').eventually_eq (heq ▸ hs')).mono
-        fun _ hz ↦ (hz.trans heq).le
+  have hf : ∀ᶠ z in 𝓝 f, w'.valuation z ≤ w'.valuation s :=
+    (((isContinuous_def w').mp hw').isOpen_le hs').mem_nhds hfs
   obtain ⟨a, ha, haf⟩ := hw.exists_valuation_map_eq hφ (zero_le.trans_lt hsf).ne' hf
   have hab := (key (ha.trans hbs.ge) (hbs ▸ hs')).1
   rw [haf, hb] at hab

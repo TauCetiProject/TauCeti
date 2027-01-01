@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Completion.Homeomorph
 import TauCeti.AlgebraicGeometry.AdicSpace.Cont.DenseRange
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.DenseRange
 import TauCeti.RingTheory.Valuation.Continuous.TopologicallyNilpotent
+import TauCeti.Topology.Bases
 
 /-!
 # The olivine spectrum is unchanged by completion
@@ -37,9 +38,9 @@ come from the adic spectrum, where pullback is inducing
 definition `(B₀, I)` and an `n` with `|Iⁿ|ʰ_x < |b₂|ʰ_x`, and write `bⱼ = φ aⱼ + ∑ z cⱼ(z)` with
 `z` running over generators of `I` and `cⱼ(z) ∈ Iⁿ`. Wherever `|cⱼ(z)|ʰ ≤ |b₂|ʰ ≠ 0`, the
 topologically nilpotent `z` make `|bⱼ - φ aⱼ|ᵃ < |b₂|ᵃ`, and there `N(b₁ ≪ b₂)` agrees with the
-pullback of `N(a₁ ≪ a₂)`. Finally, pullback of olivine spectra is surjective as soon as pullback of
-adic spectra is: both components of a point lift, and the lifted generization keeps rank at most
-one and the support of the lifted point
+pullback of `N(a₁ ≪ a₂)`. Finally, if addition on `B` is separately continuous, pullback of olivine
+spectra is surjective as soon as pullback of adic spectra is: both components of a point lift, and
+the lifted generization keeps rank at most one and the support of the lifted point
 (`TauCeti.ValuationSpectrum.isRankLeOne_of_isRankLeOne_comap`,
 `TauCeti.ValuationSpectrum.IsContinuous.specializes_of_comap_specializes_of_denseRange`,
 `TauCeti.ValuationSpectrum.supp_eq_of_specializes_of_denseRange`). For the completion map this
@@ -48,11 +49,11 @@ surjectivity is that of `spaCompletionHomeomorph`.
 ## Main results
 
 * `TauCeti.OlivineSpectrum.comap_injective_of_denseRange`: pullback along a map with dense image
-  is injective.
+  is injective if addition on the target is separately continuous.
 * `TauCeti.OlivineSpectrum.isInducing_comap_of_denseRange`: it is inducing if the target is a
   Huber ring.
 * `TauCeti.OlivineSpectrum.comap_surjective_of_surjective_spaComap`: it is surjective when
-  pullback of adic spectra is.
+  pullback of adic spectra is and addition on the target is separately continuous.
 * `TauCeti.OlivineSpectrum.completionHomeomorph`: the olivine spectrum is unchanged by
   completion.
 * `TauCeti.OlivineSpectrum.toSpa_completionHomeomorph`: it lies over the completion
@@ -211,17 +212,15 @@ theorem isInducing_comap_of_denseRange (hφc : Continuous φ) (hφ : DenseRange 
       s).mpr fun x hx ↦ ?_
     rw [nhds_induced]
     exact hs x hx
-  refine ⟨le_antisymm (continuous_comap φ hφc hplus).le_induced (continuous_id_iff_le.mp ?_)⟩
-  refine (@continuous_iff_isOpen_preimage_localization B _ _ Bplus (OlivineSpectrum Bplus)
-    (TopologicalSpace.induced (comap φ hφc hplus) inferInstance) id).mpr
-    ⟨fun b₁ b₂ ↦ ?_, fun b₁ b₂ ↦ ?_⟩ <;> rw [Set.preimage_id]
-  exacts [hopen _ fun x hx ↦ classicalLocalization_mem_comap_nhds hφc hφ hplus hx,
-    hopen _ fun x hx ↦ analyticLocalization_mem_comap_nhds hφc hφ hplus hx]
+  refine (continuous_comap φ hφc hplus).isInducing_of_eq_generateFrom rfl ?_
+  rintro _ (⟨b₁, b₂, rfl⟩ | ⟨b₁, b₂, rfl⟩) <;> refine isOpen_induced_iff.mp (hopen _ fun x hx ↦ ?_)
+  exacts [classicalLocalization_mem_comap_nhds hφc hφ hplus hx,
+    analyticLocalization_mem_comap_nhds hφc hφ hplus hx]
 
 omit [IsTopologicalRing B] [IsHuberRing B] in
 /-- **Pullback along a map with dense image is surjective on olivine spectra** as soon as it is
-surjective on adic spectra: the lift of the rank-at-most-one component keeps its rank and the
-support of the lift of the point. -/
+surjective on adic spectra, if addition on the target is separately continuous: the lift of the
+rank-at-most-one component keeps its rank and the support of the lift of the point. -/
 theorem comap_surjective_of_surjective_spaComap [SeparatelyContinuousAdd B]
     (hφc : Continuous φ) (hφ : DenseRange φ) (hplus : ∀ a ∈ Aplus, φ a ∈ Bplus)
     (hsurj : Function.Surjective (spaComap φ hφc Aplus Bplus hplus)) :

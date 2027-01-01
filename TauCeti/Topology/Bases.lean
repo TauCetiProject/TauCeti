@@ -26,8 +26,8 @@ its source.
 
 * `TauCeti.isTopologicalBasis_of_hasBasis_nhds`: the union of neighbourhood bases of open sets at
   all points is a basis of the topology.
-* `TauCeti.isInducing_of_eq_generateFrom`: a continuous map is inducing if every member of a family
-  generating the topology of its source is the preimage of an open set.
+* `Continuous.isInducing_of_eq_generateFrom`: a continuous map is inducing if every member of a
+  family generating the topology of its source is the preimage of an open set.
 * `Subtype.instSecondCountableTopology`: every subtype `Subtype p` of a second-countable space is
   second countable, covering `SetLike` carriers as well as `Set` subtypes.
 * `TauCeti.secondCountableTopology_of_isOpen_cover`: a preconnected space covered by open
@@ -66,8 +66,8 @@ namespace TauCeti
 
 /-- A continuous map `f` is inducing if every member of a family `S` that generates the topology of
 its source, such as a basis, is the preimage of an open set. -/
-theorem isInducing_of_eq_generateFrom {X Y : Type*} [t : TopologicalSpace X] [TopologicalSpace Y]
-    {f : X → Y} (hf : Continuous f) {S : Set (Set X)} (hS : t = generateFrom S)
+theorem _root_.Continuous.isInducing_of_eq_generateFrom {X Y : Type*} [t : TopologicalSpace X]
+    [TopologicalSpace Y] {f : X → Y} (hf : Continuous f) {S : Set (Set X)} (hS : t = generateFrom S)
     (h : ∀ U ∈ S, ∃ W, IsOpen W ∧ f ⁻¹' W = U) : Topology.IsInducing f := by
   refine ⟨le_antisymm hf.le_induced (hS ▸ le_generateFrom fun U hU ↦ ?_)⟩
   obtain ⟨W, hW, rfl⟩ := h U hU

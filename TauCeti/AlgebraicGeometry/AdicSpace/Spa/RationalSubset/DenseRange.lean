@@ -169,7 +169,7 @@ theorem isInducing_spaComap_of_denseRange [IsHuberRing B] {φ : A →+* B}
     (hφc : Continuous φ) (hφ : DenseRange φ) (Aplus : Subring A) (Bplus : Subring B)
     (hplus : ∀ a ∈ Aplus, φ a ∈ Bplus) : IsInducing (spaComap φ hφc Aplus Bplus hplus) := by
   classical
-  refine isInducing_spaComap_of_rational_preimage hφc Aplus Bplus hplus fun U hU ↦ ?_
+  refine hφc.isInducing_spaComap_of_rational_preimage Aplus Bplus hplus fun U hU ↦ ?_
   obtain ⟨T, s, hT, rfl⟩ := mem_spaRationalFamily_iff.mp hU
   -- an open set downstairs suffices, so the numerators need not span an open ideal of `A`
   obtain ⟨-, G, p, -, heq⟩ := exists_pow_mem_rationalSubset_image_eq_of_denseRange φ hφ (u := 0)
