@@ -125,7 +125,10 @@ combined into one. -/
 theorem hasSum_mode_ncoeff_neg_one (Y : A.ModeFamily S) (a b : V) (r : ℤ) :
     HasSum (fun i : ℕ ↦ Y.mode (-1 - i) a * Y.mode (r + i) b + Y.mode (r - 1 - i) b * Y.mode i a)
       (Y.mode r (((A.field a)[[-1]]) b)) := by
-  simpa [← mul_pow, sub_eq_neg_add, add_comm, add_left_comm] using Y.hasSum_mode_ncoeff a b (-1) r
+  convert Y.hasSum_mode_ncoeff a b (-1) r using 2 with i
+  rw [Ring.choose_neg_one, ← mul_pow, neg_one_mul, neg_neg, one_pow, one_smul,
+    show -1 + r - (i : ℤ) = r - 1 - i by ring]
+  simp
 
 section T2
 

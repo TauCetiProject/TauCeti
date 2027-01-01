@@ -239,18 +239,24 @@ variable [CompleteSpace S] [T2Space S]
 
 /-- The extension to the completion of the substitution of a mode family for the symbols. -/
 private def extend (Y : A.ModeFamily S) : Completion 𝒫 →A[R] S :=
-  { Completion.extensionHom (eval fun n a ↦ Y.mode n a).toRingHom
-      (uniformContinuous_eval Y).continuous with
-    commutes' r := by
-      rw [Completion.algebraMap_def]
-      exact (Completion.extensionHom_coe _ _ _).trans (AlgHom.commutes _ r)
-    cont := Completion.continuous_extension }
+  have := IsScalarTower.continuousConstSMul R S S
+  have := uniformContinuousConstSMul_of_continuousConstSMul R S
+  { toAlgHom := (Completion.completeAlgEquivSelf S R).toAlgHom.comp
+      (Completion.mapAlgHom (eval fun n a ↦ Y.mode n a) (uniformContinuous_eval Y).continuous)
+    cont := ((Completion.uniformContinuous_completeRingEquivSelf S).continuous.comp
+      (Completion.continuous_mapAlgHom _ (uniformContinuous_eval Y).continuous)).congr fun _ ↦
+        (congrFun (Completion.coe_completeAlgEquivSelf S R) _).symm }
 
 private theorem extend_mode (Y : A.ModeFamily S) (n : ℤ) (a : V) :
     extend Y ((modes (A := A)).mode n a) = Y.mode n a := by
+  have := IsScalarTower.continuousConstSMul R S S
+  have := uniformContinuousConstSMul_of_continuousConstSMul R S
   rw [modes_mode]
-  exact (Completion.extensionHom_coe (eval fun n a ↦ Y.mode n a).toRingHom
-    (uniformContinuous_eval Y).continuous _).trans (eval_gen ..)
+  -- By construction `extend Y` is the completion of `eval`, followed by `Completion S ≃ S`.
+  change Completion.completeAlgEquivSelf S R (Completion.mapAlgHom _ _
+    ((gen n a : 𝒫) : Completion 𝒫)) = _
+  rw [Completion.mapAlgHom_coe, Completion.coe_completeAlgEquivSelf,
+    Completion.completeRingEquivSelf_coe, eval_gen]
 
 end Lift
 
@@ -427,6 +433,7 @@ def mapEquiv (e : A.Equiv B) : A.ModeAlgebra ≃A[R] B.ModeAlgebra :=
 @[simp]
 theorem coe_mapEquiv (e : A.Equiv B) :
     (mapEquiv e : A.ModeAlgebra →A[R] B.ModeAlgebra) = map e.toHom :=
+  -- By construction `mapEquiv e` is `map e.toHom` on elements.
   (rfl)
 
 @[simp]
@@ -438,7 +445,9 @@ theorem mapEquiv_mode (e : A.Equiv B) (n : ℤ) (a : V) :
 /-- The inverse of `mapEquiv e` is induced by the inverse of `e`. -/
 @[simp]
 theorem mapEquiv_symm (e : A.Equiv B) : (mapEquiv e).symm = mapEquiv e.symm :=
-  ContinuousAlgEquiv.coe_injective (rfl)
+  ContinuousAlgEquiv.coe_injective <| by
+    ext n a
+    exact (mapEquiv e).symm_apply_eq.2 (by simp)
 
 @[simp]
 theorem mapEquiv_refl : mapEquiv (Equiv.refl A) = .refl R _ :=
