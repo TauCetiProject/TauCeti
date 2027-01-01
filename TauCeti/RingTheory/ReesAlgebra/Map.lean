@@ -79,7 +79,7 @@ theorem coe_map (f : R →+* S) (h : I ≤ J.comap f) (g : reesAlgebra I) :
 /-- `reesAlgebra.map f h` sends `a t` to `f a t`. -/
 @[simp]
 theorem map_monomialDegreeOne (f : R →+* S) (h : I ≤ J.comap f) {a : R} (ha : a ∈ I) :
-    map f h (monomialDegreeOne ha) = monomialDegreeOne (show f a ∈ J from h ha) :=
+    map f h (monomialDegreeOne ha) = monomialDegreeOne (Ideal.mem_comap.mp (h ha)) :=
   Subtype.ext (by simp [coe_monomialDegreeOne])
 
 /-- The change of coefficients `reesAlgebra.map f h` as a homomorphism of graded rings, for the

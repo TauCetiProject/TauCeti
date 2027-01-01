@@ -65,8 +65,8 @@ not factorial.
   coordinates.
 * `TauCeti.ThreefoldNodeRing.planeIdeal_mem_minimalPrimes`: the ideals `(x, z)` and `(x, w)` are
   minimal primes over `(x)`.
-* `TauCeti.ThreefoldNodeRing.isWeaklyRegular_restrictOppositePlane`: a plane is cut out in the
-  opposite plane by a weakly regular sequence.
+* `TauCeti.ThreefoldNodeRing.isWeaklyRegular_restrictOppositePlane`: the two generators of the ideal
+  of a plane restrict to a weakly regular sequence on the opposite plane.
 -/
 
 public section
@@ -598,8 +598,9 @@ theorem constantCoeff_restrictOppositePlane (j : Fin 4) (r : ThreefoldNodeRing k
   ext i
   fin_cases i <;> simp [restrictOppositePlane, apply_ite]
 
-/-- The plane `V(x, t)`, where `t` is the coordinate `j`, is cut out in the opposite plane by a
-weakly regular sequence. -/
+/-- The generators `x` and `t` of the ideal of the plane `V(x, t)`, where `t` is the coordinate `j`,
+restrict to a weakly regular sequence on the opposite plane, where they cut out the intersection of
+the two planes, the vertex section. -/
 theorem isWeaklyRegular_restrictOppositePlane {j : Fin 4} (hj : j = 2 ∨ j = 3) :
     RingTheory.Sequence.IsWeaklyRegular (MvPolynomial (Fin 2) k)
       ([coord k 0, coord k j].map (restrictOppositePlane k j)) := by

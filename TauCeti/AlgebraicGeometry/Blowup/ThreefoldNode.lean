@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
+public import TauCeti.AlgebraicGeometry.Blowup.AffineCharts
 public import TauCeti.AlgebraicGeometry.Blowup.RegularSlice
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.Intersection
 public import TauCeti.AlgebraicGeometry.Morphisms.IsoLocus
 public import TauCeti.RingTheory.Node.Threefold.Blowup
-import TauCeti.AlgebraicGeometry.Blowup.AffineCharts
 import TauCeti.AlgebraicGeometry.Blowup.IsoLocus
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.IsoLocus
@@ -33,9 +33,10 @@ vertex section have codimension at least two: no divisor of the blowup is contra
 vertex the fibre is a projective line `ℓ`, and the exceptional divisor `F` of the blowup, the
 inverse image of the plane, satisfies `F · ℓ = -1` when `k` is a field.
 
-The fibre is computed on a *regular slice*: the plane `V(x, z)` is cut out in the opposite plane
-`V(y, w)` by the weakly regular sequence of the two coordinates `x, z` of that plane, and dually
-for `V(x, w)`; see `TauCeti.AlgebraicGeometry.Blowup.RegularSlice`.
+The fibre is computed on a *regular slice*: the generators `x, z` of the ideal of `V(x, z)` restrict
+to the two coordinates of the opposite plane `V(y, w)`. These form a weakly regular sequence, which
+cuts out the intersection of the two planes, the vertex section. The same holds for `V(x, w)` and
+`V(y, z)`; see `TauCeti.AlgebraicGeometry.Blowup.RegularSlice`.
 
 ## Main definitions
 
@@ -86,7 +87,7 @@ variable {k} {i j m : Fin 4}
 
 /-- On the identity chart of the node, the centre is defined by any two generators of the ideal of
 the plane. -/
-private theorem comap_id_planeIdealSheaf {s t : ThreefoldNodeRing k}
+theorem comap_id_planeIdealSheaf {s t : ThreefoldNodeRing k}
     (h : Ideal.span {s, t} = planeIdeal k m) :
     (planeIdealSheaf k m).comap (𝟙 _) =
       ofIdealSpec (R := .of (ThreefoldNodeRing k))
@@ -107,21 +108,20 @@ def planeBlowupChartι (hij : j ≠ i) (hij' : j ≠ opposite i)
     affineBlowupι S (Ideal.subset_span (Set.mem_insert _ _)) ≫
       (planeIdealSheaf k m).blowupChartSpec (𝟙 _) (comap_id_planeIdealSheaf h)
 
-/-- The image of an affine chart of a blowup, with the ideal of the centre presented in two ways. -/
-private theorem opensRange_affineBlowupι_blowupChartSpec {R : Type u} [CommRing R] {K K' : Ideal R}
-    (h : K' = K) {a : R} (T : Type u) [CommRing T] [Algebra R T] [IsLocalization.Away a T]
-    (ha : a ∈ K') (I : (Spec (.of R)).IdealSheafData) (hK' : I.comap (𝟙 _) = ofIdealSpec K')
-    (hK : I.comap (𝟙 _) = ofIdealSpec K) :
-    (affineBlowupι T ha ≫ I.blowupChartSpec (𝟙 _) hK').opensRange =
-      I.blowupChartSpec (𝟙 _) hK ''ᵁ Proj.basicOpen (reesAlgebra.grade K)
-        (reesAlgebra.monomialDegreeOne (h ▸ ha)) := by
-  subst h
-  rw [Scheme.Hom.opensRange_comp, opensRange_affineBlowupι]
-
 section planeBlowupChartι
 
 variable (hij : j ≠ i) (hij' : j ≠ opposite i)
   (h : Ideal.span {coord k i, coord k j} = planeIdeal k m)
+
+/-- The chart `planeBlowupChartι` is the affine chart `affineBlowupι` of the blowup for the
+coordinate `s = coord k i`, in the coordinates of `affineBlowupEquivMvPolynomial`. -/
+theorem planeBlowupChartι_def :
+    planeBlowupChartι hij hij' h =
+      Spec.map (affineBlowupEquivMvPolynomial (Localization.Away (coord k i))
+        hij hij').toRingEquiv.toCommRingCatIso.hom ≫
+      affineBlowupι (Localization.Away (coord k i)) (Ideal.subset_span (Set.mem_insert _ _)) ≫
+        (planeIdealSheaf k m).blowupChartSpec (𝟙 _) (comap_id_planeIdealSheaf h) :=
+  (rfl)
 
 instance : IsOpenImmersion (planeBlowupChartι hij hij' h) := by
   rw [planeBlowupChartι]
@@ -146,7 +146,7 @@ theorem opensRange_planeBlowupChartι :
         Proj.basicOpen (reesAlgebra.grade (planeIdeal k m)) (reesAlgebra.monomialDegreeOne
           (h ▸ Ideal.subset_span (Set.mem_insert _ _) : coord k i ∈ planeIdeal k m)) :=
   (Scheme.Hom.opensRange_comp_of_isIso _ _).trans <|
-    opensRange_affineBlowupι_blowupChartSpec h _ _ _ _ _
+    opensRange_affineBlowupι_blowupChartSpec _ _ _ _ _ _ _
 
 end planeBlowupChartι
 
@@ -268,9 +268,8 @@ private theorem mem_isoLocus_of_coord_notMem (hj : j = 2 ∨ j = 3)
     have hu : IsUnit (φ (coord k l)) := IsLocalization.Away.algebraMap_isUnit _
     have ht := Ideal.mem_map_of_mem φ hmul
     rw [Ideal.map_span, Set.image_singleton, map_mul, Ideal.unit_mul_mem_iff_mem _ hu] at ht
-    rw [← h, Ideal.map_span, Set.image_pair, Set.pair_comm, Ideal.span_insert, sup_eq_right,
-      Ideal.span_singleton_le_iff_mem]
-    exact ht
+    rw [← h, Ideal.map_span, Set.image_pair]
+    exact Ideal.span_pair_eq_span_left_iff_dvd.mpr (Ideal.mem_span_singleton.mp ht)
   have hg : ((planeIdealSheaf k j).comap g).IsEffectiveCartier := by
     rw [comap_ofIdealSpec, CommRingCat.hom_ofHom, hmap]
     refine isEffectiveCartier_ofIdealSpec_span_singleton ?_
