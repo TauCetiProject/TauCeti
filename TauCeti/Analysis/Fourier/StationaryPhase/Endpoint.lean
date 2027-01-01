@@ -10,7 +10,9 @@ import Mathlib.Analysis.Convex.Deriv
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import TauCeti.Analysis.Convex.ContinuousFDeriv
 import TauCeti.Analysis.Fourier.VanDerCorput
-import TauCeti.Analysis.SpecialFunctions.Gamma.EulerIntegralForms
+import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
 # Stationary phase at an endpoint: the leading term
@@ -22,7 +24,8 @@ Let `φ` be a real phase on `(0, b)` with a nondecreasing derivative and with `�
 
 So the leading term comes from the endpoint `0`, where the phase is stationary; for `μ = 2` this
 is a half of the usual contribution of a nondegenerate stationary point, and for `μ = 3` it is the
-contribution of a cubic one. The other endpoint contributes `O(1/t)`.
+contribution from one side of a cubic stationary point. The other endpoint contributes
+`O(1/t)`.
 
 In the proof the substitution `x = t^{-1/μ} s` turns the integral over `[0, t^{-1/μ} R]` into one
 that converges to `∫₀^R e^{ics^μ} ds` for every fixed `R`, by dominated convergence. The rest of
@@ -124,7 +127,7 @@ private theorem tendsto_Gamma_mul_sub_I_cpow (μ : ℝ) :
     Tendsto (fun ε : ℝ ↦ (Gamma (1 + 1 / μ) * (ε - I) ^ (-(1 / μ : ℂ)) : ℂ)) (𝓝[>] 0)
       (𝓝 (Real.Gamma (1 + 1 / μ) * cexp ((π / (2 * μ) : ℝ) * I))) := by
   have hval : (-I) ^ (-(1 / μ : ℂ)) = cexp ((π / (2 * μ) : ℝ) * I) := by
-    rw [cpow_def_of_ne_zero (neg_ne_zero.2 I_ne_zero), log_neg_I]
+    rw [neg_I_cpow]
     congr 1
     push_cast
     ring
@@ -157,11 +160,8 @@ theorem norm_integral_cexp_rpow_mul_I_sub_le (hμ : 1 ≤ μ) {R : ℝ} (hR : 0 
   have hre : 0 < (ε - I : ℂ).re := by simpa using hε
   have hJ : ∫ x in Ioi (0 : ℝ), cexp (-(ε - I) * (x ^ μ : ℝ)) =
       Gamma (1 + 1 / μ) * (ε - I) ^ (-(1 / μ : ℂ)) := by
-    have h := integral_Ioi_exp_neg_mul_rpow hμ0 (ν := 1) one_pos hre
-    simp only [sub_self, cpow_zero, mul_one] at h
-    rw [add_comm (1 : ℂ), Gamma_add_one _ (by simpa using hμ0.ne'), ← h]
-    refine setIntegral_congr_fun measurableSet_Ioi fun x (hx : 0 < x) ↦ ?_
-    simp only [ofReal_cpow hx.le]
+    rw [add_comm (1 : ℂ), mul_comm, ← neg_div, ← integral_exp_neg_mul_rpow_Ioi_of_re_pos hμ0 hre]
+    simp only [neg_mul]
   have hint : IntegrableOn (fun x : ℝ ↦ cexp (-(ε - I) * (x ^ μ : ℝ))) (Ioi 0) := by
     have h := integrableOn_rpow_mul_exp_neg_mul_rpow (s := 0) (by norm_num) hμ0 hε
     refine h.mono' (hcont.comp (Continuous.prodMk_right ε)).aestronglyMeasurable
@@ -267,13 +267,6 @@ private theorem norm_integral_cexp_phase_le (hφ : ∀ x ∈ Ioo 0 b, HasDerivAt
     fun x hx ↦ (hlow.trans (hφ' hA (hsub hx) hx.1)).trans (le_abs_self _)
   rwa [abs_of_pos ht] at h
 
-/-- The rescaled points `t^{-1/μ} s` tend to `0` from the right as `t → +∞`. -/
-private theorem tendsto_rpow_neg_mul_nhdsGT (hμ : 0 < μ) {s : ℝ} (hs : 0 < s) :
-    Tendsto (fun t : ℝ ↦ t ^ (-(1 / μ)) * s) atTop (𝓝[>] 0) :=
-  tendsto_nhdsWithin_iff.2
-    ⟨by simpa using (tendsto_rpow_neg_atTop (one_div_pos.2 hμ)).mul_const s,
-    (eventually_gt_atTop 0).mono fun t ht ↦ mul_pos (Real.rpow_pos_of_pos ht _) hs⟩
-
 /-- The part of the integral near the stationary point, after rescaling. -/
 private theorem tendsto_rpow_mul_integral_cexp_head (hμ : 0 < μ) (hb : 0 < b)
     (hφ : ContinuousOn φ (Ioo 0 b)) (hlim : Tendsto (fun x ↦ φ x / x ^ μ) (𝓝[>] 0) (𝓝 c))
@@ -294,7 +287,8 @@ private theorem tendsto_rpow_mul_integral_cexp_head (hμ : 0 < μ) (hb : 0 < b)
   refine intervalIntegral.tendsto_integral_filter_of_dominated_convergence (fun _ ↦ 1) ?_
     (.of_forall fun t ↦ .of_forall fun s _ ↦ ?_) intervalIntegrable_const
     (.of_forall fun s hs ↦ ?_)
-  · filter_upwards [(tendsto_rpow_neg_mul_nhdsGT hμ hR).eventually (Ioo_mem_nhdsGT hb),
+  · have hA := tendsto_rpow_neg_mul_atTop_nhdsGT_zero (one_div_pos.2 hμ) hR
+    filter_upwards [hA.eventually (Ioo_mem_nhdsGT hb),
       eventually_gt_atTop 0] with t htR ht
     rw [uIoc_of_le hR.le]
     have hmaps : MapsTo (fun s ↦ t ^ (-(1 / μ)) * s) (Ioc 0 R) (Ioo 0 b) := fun s hs ↦
@@ -304,7 +298,8 @@ private theorem tendsto_rpow_mul_integral_cexp_head (hμ : 0 < μ) (hb : 0 < b)
     exact ContinuousOn.aestronglyMeasurable (by fun_prop) measurableSet_Ioc
   · rw [← ofReal_mul, norm_exp_ofReal_mul_I]
   · rw [uIoc_of_le hR.le] at hs
-    have h := (hlim.comp (tendsto_rpow_neg_mul_nhdsGT hμ hs.1)).mul_const (s ^ μ)
+    have hs0 := tendsto_rpow_neg_mul_atTop_nhdsGT_zero (one_div_pos.2 hμ) hs.1
+    have h := (hlim.comp hs0).mul_const (s ^ μ)
     have hexp := ((by fun_prop : Continuous fun y : ℝ ↦ cexp (y * I)).tendsto (c * s ^ μ)).comp h
     refine hexp.congr' ?_
     filter_upwards [eventually_gt_atTop 0] with t ht
@@ -353,7 +348,7 @@ theorem tendsto_rpow_mul_integral_cexp_of_tendsto_div_rpow (hμ : 1 < μ) (hb : 
     ((htail.eventually_lt_const (by positivity : 0 < ε / 3)).and
       (Metric.tendsto_nhds.1 (tendsto_integral_cexp_mul_rpow_mul_I hμ hc) (ε / 3)
         (by positivity)))).exists
-  have hA := tendsto_rpow_neg_mul_nhdsGT hμ0 hR
+  have hA := tendsto_rpow_neg_mul_atTop_nhdsGT_zero (one_div_pos.2 hμ0) hR
   filter_upwards [eventually_gt_atTop 0, hA.eventually (Ioo_mem_nhdsGT hb),
     hA.eventually (hlim.eventually (lt_mem_nhds (half_lt_self hc))),
     Metric.tendsto_nhds.1 (tendsto_rpow_mul_integral_cexp_head hμ0 hb hφc hlim hR) (ε / 3)
