@@ -25,8 +25,8 @@ functions. The order `n` may depend on `h`, and the steps `h = 1 / m` with natur
 
 * `Continuous.eval_eq_of_polynomial_progressions`: a continuous function on `ℝ` with polynomial
   samples on arithmetic progressions is the polynomial of its values at the natural numbers.
-* `Continuous.exists_forall_eq_eval_algebraMap_of_fwdDiff_iter_eq_zero`: a continuous function on `ℝ`
-  that is annihilated by an iterated forward difference for every step `1 / m` is a polynomial.
+* `Continuous.exists_forall_eq_eval_algebraMap_of_fwdDiff_iter_eq_zero`: a continuous function on
+  `ℝ` that is annihilated by an iterated forward difference for every step `1 / m` is a polynomial.
 
 ## References
 
