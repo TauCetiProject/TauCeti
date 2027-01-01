@@ -26,8 +26,8 @@ with positive real components at the infinite places and trivial finite componen
 
 * `TauCeti.GlobalNumberFields.positiveRealIdele`: the homomorphism `ℝ≥0ˣ →* 𝔸_Kˣ`.
 * `TauCeti.GlobalNumberFields.coe_ideleNorm_positiveRealIdele`: the idele norm of its values.
-* `TauCeti.GlobalNumberFields.positiveRealRoot`: the continuous section `t ↦ t ^ (1 / [K : ℚ])`
-  of the idele norm on the positive real ideles.
+* `TauCeti.GlobalNumberFields.positiveRealIdeleNormSection`: the continuous section
+  `t ↦ t ^ (1 / [K : ℚ])` of the idele norm on the positive real ideles.
 
 ## References
 
@@ -113,37 +113,39 @@ theorem continuous_positiveRealIdele : Continuous (positiveRealIdele K) := by
 
 /-- The positive real idele `t ^ (1 / [K : ℚ])`, whose idele norm is `t`: a continuous section of
 the idele norm with values in the positive real ideles. -/
-def positiveRealRoot : ℝ≥0ˣ →* IdeleGroup (𝓞 K) K :=
+def positiveRealIdeleNormSection : ℝ≥0ˣ →* IdeleGroup (𝓞 K) K :=
   (positiveRealIdele K).comp (Units.map (NNReal.rpowMonoidHom (Module.finrank ℚ K : ℝ)⁻¹))
 
-/-- `positiveRealRoot K t` is the positive real idele of `t ^ (1 / [K : ℚ])`. -/
-theorem positiveRealRoot_apply (t : ℝ≥0ˣ) :
-    positiveRealRoot K t =
+/-- `positiveRealIdeleNormSection K t` is the positive real idele of `t ^ (1 / [K : ℚ])`. -/
+theorem positiveRealIdeleNormSection_apply (t : ℝ≥0ˣ) :
+    positiveRealIdeleNormSection K t =
       positiveRealIdele K (Units.map (NNReal.rpowMonoidHom (Module.finrank ℚ K : ℝ)⁻¹) t) :=
   (rfl)
 
-/-- The section `positiveRealRoot` of the idele norm is continuous. -/
+/-- The section `positiveRealIdeleNormSection` of the idele norm is continuous. -/
 @[fun_prop]
-theorem continuous_positiveRealRoot : Continuous (positiveRealRoot K) :=
+theorem continuous_positiveRealIdeleNormSection : Continuous (positiveRealIdeleNormSection K) :=
   (continuous_positiveRealIdele K).comp <| Continuous.units_map _ <|
     NNReal.continuous_rpow_const (by positivity)
 
 variable {K}
 
-/-- The idele norm of `positiveRealRoot K t` is `t`. -/
+/-- The idele norm of `positiveRealIdeleNormSection K t` is `t`. -/
 @[simp]
-theorem ideleNorm_positiveRealRoot (t : ℝ≥0ˣ) : ideleNorm (positiveRealRoot K t) = t := by
+theorem ideleNorm_positiveRealIdeleNormSection (t : ℝ≥0ˣ) :
+    ideleNorm (positiveRealIdeleNormSection K t) = t := by
   refine Units.ext (NNReal.coe_injective ?_)
-  rw [positiveRealRoot_apply, coe_ideleNorm_positiveRealIdele, Units.coe_map,
+  rw [positiveRealIdeleNormSection_apply, coe_ideleNorm_positiveRealIdele, Units.coe_map,
     NNReal.rpowMonoidHom_apply, ← NNReal.coe_pow,
     NNReal.rpow_inv_natCast_pow _ Module.finrank_pos.ne']
 
-/-- `positiveRealRoot` recovers a positive real idele from its idele norm. -/
-theorem positiveRealRoot_ideleNorm_positiveRealIdele (s : ℝ≥0ˣ) :
-    positiveRealRoot K (ideleNorm (positiveRealIdele K s)) = positiveRealIdele K s := by
+/-- `positiveRealIdeleNormSection` recovers a positive real idele from its idele norm. -/
+@[simp]
+theorem positiveRealIdeleNormSection_ideleNorm_positiveRealIdele (s : ℝ≥0ˣ) :
+    positiveRealIdeleNormSection K (ideleNorm (positiveRealIdele K s)) = positiveRealIdele K s := by
   have h : ((ideleNorm (positiveRealIdele K s) : ℝ≥0ˣ) : ℝ≥0) = (s : ℝ≥0) ^ Module.finrank ℚ K :=
     NNReal.coe_injective (by rw [coe_ideleNorm_positiveRealIdele, NNReal.coe_pow])
-  rw [positiveRealRoot_apply]
+  rw [positiveRealIdeleNormSection_apply]
   congr 1
   refine Units.ext ?_
   rw [Units.coe_map, NNReal.rpowMonoidHom_apply, h,

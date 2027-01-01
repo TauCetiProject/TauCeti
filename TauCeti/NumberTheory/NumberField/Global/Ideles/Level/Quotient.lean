@@ -13,6 +13,7 @@ public import TauCeti.NumberTheory.NumberField.TotallyPositive
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Topology
 public import TauCeti.Topology.Algebra.Group.Connected
 import TauCeti.NumberTheory.NumberField.Global.Adeles.LocallyCompact
+import TauCeti.NumberTheory.NumberField.Global.Ideles.Congruence.Basic
 import TauCeti.NumberTheory.NumberField.Global.Ideles.LocallyCompact
 import TauCeti.NumberTheory.NumberField.Units.Log.FiniteIndex
 
@@ -63,7 +64,8 @@ places of `Q` (`TauCeti.AdelicExamples.GL1.finiteLevelQ`). Its quotient is `X_Q`
   `K_∞ U A_∞⁰` above.
 * `TauCeti.AdelicExamples.GL1.t2Space_normalizedLevelQuotient`: `X_U` is Hausdorff.
 * `TauCeti.AdelicExamples.GL1.identityComponentHomeomorph`: the identity component of `X_U` is
-  homeomorphic to `W / Λ_U`.
+  homeomorphic to `W / Λ_U`, with values `coe_identityComponentHomeomorph_mk` and
+  `identityComponentHomeomorph_symm_mk`.
 * `TauCeti.AdelicExamples.GL1.NormalizedLevelQuotient.nonempty_connectedComponent_homeomorph`:
   every connected component of `X_U` is homeomorphic to `(ℝ / ℤ) ^ (r₁ + r₂ - 1)`.
 * `TauCeti.AdelicExamples.GL1.XQ.nonempty_connectedComponent_homeomorph`: the same for `X_Q`.
@@ -107,6 +109,12 @@ theorem mem_levelSubgroup {x : IdeleGroup (𝓞 K) K} :
     x ∈ levelSubgroup K U ↔ IdeleGroup.toFiniteIdele (𝓞 K) K x ∈ U ∧ ∀ w : InfinitePlace K,
       ‖(w.ideleInfiniteCoord x : w.Completion)‖ = 1 ∧ (w.IsReal → w.ideleInfiniteCoord x = 1) :=
   Iff.rfl
+
+/-- The level `K_∞ U` is monotone in `U`. -/
+@[gcongr]
+theorem levelSubgroup_mono {U' : Subgroup (FiniteAdeleRing (𝓞 K) K)ˣ} (h : U' ≤ U) :
+    levelSubgroup K U' ≤ levelSubgroup K U :=
+  fun _ hx ↦ ⟨h hx.1, hx.2⟩
 
 /-- The level `K_∞ U` of a closed subgroup `U` is closed. -/
 theorem isClosed_levelSubgroup (hU : IsClosed (U : Set (FiniteAdeleRing (𝓞 K) K)ˣ)) :
@@ -160,16 +168,11 @@ theorem isCompact_levelSubgroup (hU : IsClosed (U : Set (FiniteAdeleRing (𝓞 K
 finite ideles. -/
 theorem ideleNorm_eq_one_of_mem_levelSubgroup (hUint : U ≤ FiniteAdeleRing.integralUnits (𝓞 K) K)
     {x : IdeleGroup (𝓞 K) K} (hx : x ∈ levelSubgroup K U) : ideleNorm x = 1 := by
-  have hfin (v : HeightOneSpectrum (𝓞 K)) :
-      ‖(v.ideleFiniteCoord x : v.adicCompletion K)‖ = 1 := by
-    have hv := FiniteAdeleRing.mem_integralUnits_iff.mp (hUint hx.1) v
-    rw [IdeleGroup.coe_toFiniteIdele] at hv
-    rw [HeightOneSpectrum.coe_ideleFiniteCoord, FinitePlace.norm_def, hv, map_one,
-      NNReal.coe_one]
   refine Units.ext (NNReal.coe_injective ?_)
-  rw [coe_ideleNorm, finprod_congr hfin, finprod_one, mul_one, Units.val_one, NNReal.coe_one]
-  exact Finset.prod_eq_one fun w _ ↦ by
-    rw [completionNormalizedAbsValue_apply, (hx.2 w).1, one_pow]
+  rw [← mixedEmbedding_norm_eq_ideleNorm (hUint hx.1), InfiniteAdeleRing.ringEquiv_mixedSpace_apply,
+    InfiniteAdeleRing.mixedEmbedding_norm_ringEquiv_mixedSpace, InfiniteAdeleRing.norm_def,
+    Units.val_one, NNReal.coe_one]
+  exact Finset.prod_eq_one fun w _ ↦ by rw [← coe_ideleInfiniteCoord, (hx.2 w).1, one_pow]
 
 /-- The archimedean logarithm vanishes on the level `K_∞ U`. -/
 theorem ideleHyperplaneLog_eq_zero_of_mem_levelSubgroup {x : IdeleGroup (𝓞 K) K}
@@ -214,10 +217,8 @@ theorem mem_levelSubgroup_sup_range_positiveRealIdele_iff {z : IdeleGroup (𝓞 
         Completion.norm_ofReal, hc w, abs_of_pos hc0, mul_inv_cancel₀ hc0.ne']
     · -- At a real place the component of `z` is the positive real number of absolute value `c`.
       have hzw : (w.ideleInfiniteCoord z : w.Completion) = Completion.ofReal w c := by
-        rw [Completion.eq_ofReal_iff, ← Completion.extensionEmbeddingOfIsReal_apply hw,
-          Complex.ofReal_inj, ← abs_of_pos (hpos w hw), ← hc w,
-          ← (Completion.isometry_extensionEmbeddingOfIsReal hw).norm_map_of_map_zero (map_zero _),
-          Real.norm_eq_abs]
+        rw [← hc w, ← Completion.abs_extensionEmbeddingOfIsReal hw, abs_of_pos (hpos w hw),
+          Completion.ofReal_extensionEmbeddingOfIsReal]
       refine Units.ext ?_
       rw [map_mul, map_inv, Units.val_mul, Units.val_inv_eq_inv_val, hzw, ht,
         mul_inv_cancel₀ ((Completion.ofReal w).injective.ne_iff' (map_zero _) |>.mpr hc0.ne'),
@@ -239,13 +240,13 @@ private theorem levelSubgroup_sup_range_le :
 
 /-! ### `X_U` is Hausdorff -/
 
-/-- The retraction `x ↦ x · positiveRealRoot ‖x‖⁻¹` onto the ideles of norm one, a homomorphism
-that is trivial on the positive real ideles. -/
+/-- The retraction `x ↦ x · positiveRealIdeleNormSection ‖x‖⁻¹` onto the ideles of norm one, a
+homomorphism that is trivial on the positive real ideles. -/
 private def normOneRetraction : IdeleGroup (𝓞 K) K →* IdeleGroup (𝓞 K) K :=
-  MonoidHom.id _ / ((positiveRealRoot K).comp ideleNorm)
+  MonoidHom.id _ / ((positiveRealIdeleNormSection K).comp ideleNorm)
 
 private theorem normOneRetraction_apply (x : IdeleGroup (𝓞 K) K) :
-    normOneRetraction x = x / positiveRealRoot K (ideleNorm x) :=
+    normOneRetraction x = x / positiveRealIdeleNormSection K (ideleNorm x) :=
   (rfl)
 
 /-- The subgroup defining `X_U` is the preimage of `Kˣ K_∞ U` under the retraction onto the ideles
@@ -263,12 +264,12 @@ private theorem principalSubgroup_sup_levelSubgroup_sup_range_positiveRealIdele_
   · rw [Subgroup.mem_comap, hρ (ideleNorm_eq_one_of_mem_levelSubgroup hUint hl)]
     exact Subgroup.mem_sup_right hl
   · rintro _ ⟨s, rfl⟩
-    rw [Subgroup.mem_comap, normOneRetraction_apply, positiveRealRoot_ideleNorm_positiveRealIdele,
-      div_self']
+    rw [Subgroup.mem_comap, normOneRetraction_apply,
+      positiveRealIdeleNormSection_ideleNorm_positiveRealIdele, div_self']
     exact one_mem _
-  · rw [← div_mul_cancel x (positiveRealRoot K (ideleNorm x))]
+  · rw [← div_mul_cancel x (positiveRealIdeleNormSection K (ideleNorm x))]
     exact mul_mem (Subgroup.mem_sup_left hx)
-      (Subgroup.mem_sup_right ⟨_, (positiveRealRoot_apply K (ideleNorm x)).symm⟩)
+      (Subgroup.mem_sup_right ⟨_, (positiveRealIdeleNormSection_apply K (ideleNorm x)).symm⟩)
 
 /-- **The subgroup `Kˣ K_∞ U A_∞⁰` is closed** for a closed subgroup `U` of the everywhere-integral
 finite ideles. -/
@@ -278,8 +279,9 @@ theorem isClosed_principalSubgroup_sup_levelSubgroup_sup_range_positiveRealIdele
     IsClosed ((IdeleGroup.principalSubgroup (𝓞 K) K ⊔ levelSubgroup K U ⊔
       (positiveRealIdele K).range : Subgroup (IdeleGroup (𝓞 K) K)) : Set (IdeleGroup (𝓞 K) K)) := by
   have hρ : Continuous (normOneRetraction (K := K)) :=
-    (continuous_id.div' ((continuous_positiveRealRoot K).comp continuous_ideleNorm)).congr
-      fun x ↦ (normOneRetraction_apply x).symm
+    (continuous_id.div'
+      ((continuous_positiveRealIdeleNormSection K).comp continuous_ideleNorm)).congr
+        fun x ↦ (normOneRetraction_apply x).symm
   rw [principalSubgroup_sup_levelSubgroup_sup_range_positiveRealIdele_eq_comap hUint,
     Subgroup.coe_comap, sup_comm, Subgroup.normal_mul]
   exact (IdeleGroup.isClosed_principalSubgroup (K := K)).mul_left_of_isCompact
@@ -306,15 +308,16 @@ private theorem torusMap_apply (y : Multiplicative (singleParityCheckCode ℝ (I
 private theorem continuous_torusMap : Continuous (torusMap (K := K) U) :=
   QuotientGroup.continuous_mk.comp ideleHyperplaneExp.continuous
 
-/-- An idele with finite component in `U` and positive components at the real places has the
-class in `X_U` of the section of its archimedean logarithm. -/
-private theorem mk_eq_torusMap {x : IdeleGroup (𝓞 K) K}
+/-- An idele with finite component in `U` and positive components at the real places has the same
+class in `X_U` as the section `ideleHyperplaneExp` of its archimedean logarithm. -/
+theorem mk_eq_mk_ideleHyperplaneExp {x : IdeleGroup (𝓞 K) K}
     (hxf : IdeleGroup.toFiniteIdele (𝓞 K) K x ∈ U)
     (hpos : ∀ (w : InfinitePlace K) (hw : w.IsReal),
       0 < Completion.extensionEmbeddingOfIsReal hw (w.ideleInfiniteCoord x)) :
     (x : NormalizedLevelQuotient K U) =
-      torusMap U (.ofAdd (ideleHyperplaneLog (Additive.ofMul x))) := by
-  rw [torusMap_apply, eq_comm, QuotientGroup.eq]
+      (ideleHyperplaneExp (.ofAdd (ideleHyperplaneLog (Additive.ofMul x))) :
+        NormalizedLevelQuotient K U) := by
+  rw [eq_comm, QuotientGroup.eq]
   refine levelSubgroup_sup_range_le
     (mem_levelSubgroup_sup_range_positiveRealIdele_iff.mpr ⟨?_, ?_, fun w hw ↦ ?_⟩)
   · rw [ofMul_mul, map_add, ofMul_inv, map_neg, ideleHyperplaneLog_ideleHyperplaneExp, toAdd_ofAdd,
@@ -342,28 +345,16 @@ private theorem range_torusMap (hU : IsOpen (U : Set (FiniteAdeleRing (𝓞 K) K
   · rintro _ ⟨y, rfl⟩
     exact torusMap_mem_connectedComponent_one y
   · -- The image contains the image of an open neighbourhood of `1` in the ideles.
-    let O : Set (IdeleGroup (𝓞 K) K) := {x | IdeleGroup.toFiniteIdele (𝓞 K) K x ∈ U ∧
-      ∀ (w : InfinitePlace K) (hw : w.IsReal),
-        0 < Completion.extensionEmbeddingOfIsReal hw (w.ideleInfiniteCoord x)}
-    have hO : IsOpen O := by
-      have hset : O = IdeleGroup.toFiniteIdele (𝓞 K) K ⁻¹' U ∩ ⋂ (w : InfinitePlace K)
-          (hw : w.IsReal), {x | 0 < Completion.extensionEmbeddingOfIsReal hw
-            (w.ideleInfiniteCoord x)} := by
-        ext x
-        simp only [O, Set.mem_ofPred_eq, Set.mem_inter_iff, Set.mem_preimage, Set.mem_iInter,
-          SetLike.mem_coe]
-      rw [hset]
-      refine (hU.preimage (IdeleGroup.continuous_toFiniteIdele _ _)).inter
-        (isOpen_iInter_of_finite fun w ↦ isOpen_iInter_of_finite fun hw ↦
-          isOpen_lt continuous_const ?_)
-      exact (Completion.isometry_extensionEmbeddingOfIsReal hw).continuous.comp
-        (Units.continuous_val.comp (continuous_ideleInfiniteCoord w))
-    have h1 : (1 : IdeleGroup (𝓞 K) K) ∈ O := ⟨by rw [map_one]; exact one_mem U, fun w hw ↦ by
-      rw [map_one, Units.val_one, map_one]
-      exact one_pos⟩
-    refine Filter.mem_of_superset ((QuotientGroup.isOpenMap_coe O hO).mem_nhds ⟨1, h1, rfl⟩) ?_
-    rintro _ ⟨x, hx, rfl⟩
-    exact ⟨_, (mk_eq_torusMap hx.1 hx.2).symm⟩
+    have hO : IsOpen (IdeleGroup.toFiniteIdele (𝓞 K) K ⁻¹' U ∩
+        ideleCongruenceSubgroup (narrowModulus K)) :=
+      (hU.preimage (IdeleGroup.continuous_toFiniteIdele _ _)).inter
+        (isOpen_ideleCongruenceSubgroup _)
+    refine Filter.mem_of_superset ((QuotientGroup.isOpenMap_coe _ hO).mem_nhds
+      ⟨1, ⟨by rw [Set.mem_preimage, map_one]; exact one_mem U, one_mem _⟩, rfl⟩) ?_
+    rintro _ ⟨x, ⟨hxf, hx⟩, rfl⟩
+    exact ⟨_, (torusMap_apply _).trans (mk_eq_mk_ideleHyperplaneExp hxf fun w hw ↦
+      ideleCongruenceSubgroup.extensionEmbeddingOfIsReal_pos hx (w := ⟨w, hw⟩)
+        (mem_narrowModulus_infinitePart _)).symm⟩
 
 /-- A totally positive unit at level `U` has logarithm in the kernel of the map from the hyperplane
 to `X_U`. -/
@@ -381,7 +372,8 @@ private theorem torusMap_unitLogEmbedding {ε : (𝓞 K)ˣ}
     simp only [g, ideleInfiniteCoord_unitEmbedding, Units.coe_map, MonoidHom.coe_ofClass,
       RingHom.toMonoidHom_eq_coe, Completion.extensionEmbeddingOfIsReal_algebraMap]
     exact isTotallyPositive_iff.mp (mem_totallyPositiveIntegerUnits.mp hε.2) w hw
-  rw [← ideleHyperplaneLog_unitEmbedding, ← mk_eq_torusMap hgf hgpos, hg]
+  rw [← ideleHyperplaneLog_unitEmbedding, torusMap_apply,
+    ← mk_eq_mk_ideleHyperplaneExp hgf hgpos, hg]
 
 /-- **The kernel of the map from the hyperplane to `X_U`** is the logarithmic lattice of the totally
 positive units at level `U`. -/
@@ -431,7 +423,7 @@ theorem mk_mem_connectedComponent_one {x : IdeleGroup (𝓞 K) K}
     (hpos : ∀ (w : InfinitePlace K) (hw : w.IsReal),
       0 < Completion.extensionEmbeddingOfIsReal hw (w.ideleInfiniteCoord x)) :
     (x : NormalizedLevelQuotient K U) ∈ connectedComponent 1 := by
-  rw [mk_eq_torusMap hxf hpos]
+  rw [mk_eq_mk_ideleHyperplaneExp hxf hpos, ← torusMap_apply]
   exact torusMap_mem_connectedComponent_one _
 
 /-! ### The connected components are tori -/
@@ -498,6 +490,21 @@ theorem coe_identityComponentHomeomorph_mk (hU : IsOpen (U : Set (FiniteAdeleRin
     (identityComponentHomeomorph hU hUint (y : _ ⧸ _) : NormalizedLevelQuotient K U) =
       (ideleHyperplaneExp (.ofAdd y) : NormalizedLevelQuotient K U) :=
   (rfl)
+
+/-- The inverse of the homeomorphism `W / Λ_U ≃ₜ X_U⁰` sends the class of an idele `x` with finite
+component in `U` and positive components at the real places to the class of its archimedean
+logarithm. -/
+theorem identityComponentHomeomorph_symm_mk (hU : IsOpen (U : Set (FiniteAdeleRing (𝓞 K) K)ˣ))
+    (hUint : U ≤ FiniteAdeleRing.integralUnits (𝓞 K) K) {x : IdeleGroup (𝓞 K) K}
+    (hxf : IdeleGroup.toFiniteIdele (𝓞 K) K x ∈ U)
+    (hpos : ∀ (w : InfinitePlace K) (hw : w.IsReal),
+      0 < Completion.extensionEmbeddingOfIsReal hw (w.ideleInfiniteCoord x)) :
+    (identityComponentHomeomorph hU hUint).symm
+        ⟨(x : NormalizedLevelQuotient K U), mk_mem_connectedComponent_one hxf hpos⟩ =
+      (ideleHyperplaneLog (Additive.ofMul x) : _ ⧸ _) := by
+  rw [Homeomorph.symm_apply_eq]
+  exact Subtype.ext ((mk_eq_mk_ideleHyperplaneExp hxf hpos).trans
+    (coe_identityComponentHomeomorph_mk hU hUint _).symm)
 
 /-- **Every connected component of `X_U` is a compact torus of dimension `r₁ + r₂ - 1`**, for an
 open subgroup `U` of the everywhere-integral finite ideles. -/

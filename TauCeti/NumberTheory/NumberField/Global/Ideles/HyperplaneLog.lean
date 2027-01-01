@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Exp.NNRealUnits
+public import TauCeti.NumberTheory.NumberField.Global.Ideles.InfiniteLog
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.PositiveReal
 public import TauCeti.NumberTheory.NumberField.Units.Log.Hyperplane
 
@@ -20,13 +21,20 @@ write `‖x_w‖_w` for the normalized absolute value of its component at the in
 
 `ℓ(x)_w = log ‖x_w‖_w - (m_w / n) ∑_v log ‖x_v‖_v`,
 
-the vector of archimedean logarithms projected to `W` along the vector `(m_w)_w`
-(`TauCeti.GlobalNumberFields.ideleHyperplaneLog`). It sees only the infinite components. On the
-principal idele of a unit `u` of `𝓞 K` it is the logarithmic embedding of `u`, so it carries the
-totally positive units at a level onto their logarithmic lattice. It vanishes exactly on the ideles
-whose infinite components all have the same ordinary absolute value, for instance on the positive
-real ideles `positiveRealIdele K t`. So it is the logarithm that survives in the quotients
-`Kˣ \ 𝕀_K / U A_∞⁰` by a level and the positive real scalars.
+the vector of archimedean logarithms `TauCeti.GlobalNumberFields.ideleInfiniteLog` projected to `W`
+along the vector `(m_w)_w` (`TauCeti.GlobalNumberFields.ideleHyperplaneLog`). It sees only the
+infinite components. On the principal idele of a unit `u` of `𝓞 K` it is the logarithmic embedding
+of `u`, so it carries the totally positive units at a level onto their logarithmic lattice. It
+vanishes exactly on the ideles whose infinite components all have the same ordinary absolute value,
+for instance on the positive real ideles `positiveRealIdele K t`.
+
+Let `U` be a subgroup of the everywhere-integral finite ideles, `A_∞⁰` the group of positive real
+ideles, and `K_∞ U` the group of ideles with finite component in `U`, component `1` at the real
+places and components of absolute value `1` at the complex places. Then `ℓ` factors through the
+quotient of `𝕀_K` by `K_∞ U A_∞⁰`. In general it is not trivial on `Kˣ` and does not descend to
+`Kˣ \ 𝕀_K / K_∞ U A_∞⁰`: on the classes of the ideles with finite component in `U` and positive real
+components it is defined only modulo the logarithmic lattice of the totally positive units at level
+`U`.
 
 It has a continuous homomorphic right inverse
 (`TauCeti.GlobalNumberFields.ideleHyperplaneExp`), the idele with trivial finite component and the
@@ -41,6 +49,7 @@ positive real number `exp(y_w / m_w)` at each infinite place `w`.
   components have the same absolute value.
 * `TauCeti.GlobalNumberFields.ideleHyperplaneExp`: the continuous section, with
   `TauCeti.GlobalNumberFields.ideleHyperplaneLog_ideleHyperplaneExp`.
+* `TauCeti.GlobalNumberFields.ideleNorm_ideleHyperplaneExp`: the section has idele norm `1`.
 
 ## References
 
@@ -59,33 +68,29 @@ namespace TauCeti.GlobalNumberFields
 
 variable {K : Type*} [Field K] [NumberField K]
 
+variable (K) in
 /-- The projection of a vector on the infinite places to the sum-zero hyperplane along the vector
-of multiplicities lies in that hyperplane. -/
-private theorem sub_mult_mul_sum_mem (f : InfinitePlace K → ℝ) :
-    (fun w ↦ f w - (w.mult / finrank ℚ K : ℝ) * ∑ v, f v) ∈
-      singleParityCheckCode ℝ (InfinitePlace K) := by
-  rw [mem_singleParityCheckCode, Finset.sum_sub_distrib, ← Finset.sum_mul, sum_mult_div_finrank K,
-    one_mul, sub_self]
+of multiplicities. -/
+private def hyperplaneProjection :
+    (InfinitePlace K → ℝ) →ₗ[ℝ] singleParityCheckCode ℝ (InfinitePlace K) where
+  toFun f := ⟨fun w ↦ f w - (w.mult / finrank ℚ K : ℝ) * ∑ v, f v, by
+    rw [mem_singleParityCheckCode, Finset.sum_sub_distrib, ← Finset.sum_mul,
+      sum_mult_div_finrank K, one_mul, sub_self]⟩
+  map_add' f g := by
+    ext w
+    simp only [Submodule.coe_add, Pi.add_apply, Finset.sum_add_distrib]
+    ring
+  map_smul' c f := by
+    ext w
+    simp only [Submodule.coe_smul, Pi.smul_apply, smul_eq_mul, ← Finset.mul_sum, RingHom.id_apply]
+    ring
 
 /-- **The archimedean logarithm in the sum-zero hyperplane.** The coordinate of `ℓ(x)` at an
 infinite place `w` is `log ‖x_w‖_w - (m_w / [K : ℚ]) ∑_v log ‖x_v‖_v`, where `‖·‖_w` is the
 normalized absolute value at `w` and `m_w` the multiplicity of `w`. -/
 def ideleHyperplaneLog :
-    Additive (IdeleGroup (𝓞 K) K) →+ singleParityCheckCode ℝ (InfinitePlace K) where
-  toFun x := ⟨_, sub_mult_mul_sum_mem fun w ↦
-    Real.log (completionNormalizedAbsValue w (w.ideleInfiniteCoord x.toMul))⟩
-  map_zero' := by ext w; simp
-  map_add' x y := by
-    ext w
-    have h (v : InfinitePlace K) :
-        Real.log (completionNormalizedAbsValue v (v.ideleInfiniteCoord (x.toMul * y.toMul))) =
-          Real.log (completionNormalizedAbsValue v (v.ideleInfiniteCoord x.toMul)) +
-            Real.log (completionNormalizedAbsValue v (v.ideleInfiniteCoord y.toMul)) := by
-      rw [map_mul, Units.val_mul, map_mul, Real.log_mul
-        (completionNormalizedAbsValue_pos v (Units.ne_zero _)).ne'
-        (completionNormalizedAbsValue_pos v (Units.ne_zero _)).ne']
-    simp only [toMul_add, Submodule.coe_add, Pi.add_apply, h, Finset.sum_add_distrib]
-    ring
+    Additive (IdeleGroup (𝓞 K) K) →+ singleParityCheckCode ℝ (InfinitePlace K) :=
+  (hyperplaneProjection K).toAddMonoidHom.comp ideleInfiniteLog
 
 /-- The coordinates of `ideleHyperplaneLog`. -/
 @[simp]
@@ -93,34 +98,25 @@ theorem coe_ideleHyperplaneLog_apply (x : IdeleGroup (𝓞 K) K) (w : InfinitePl
     (ideleHyperplaneLog (Additive.ofMul x) : InfinitePlace K → ℝ) w =
       Real.log (completionNormalizedAbsValue w (w.ideleInfiniteCoord x)) -
         (w.mult / finrank ℚ K : ℝ) *
-          ∑ v, Real.log (completionNormalizedAbsValue v (v.ideleInfiniteCoord x)) :=
-  (rfl)
+          ∑ v, Real.log (completionNormalizedAbsValue v (v.ideleInfiniteCoord x)) := by
+  simp only [← ideleInfiniteLog_apply]
+  -- The left-hand side is the projection of `ideleInfiniteLog` by definition.
+  rfl
 
 /-- The archimedean logarithm is continuous. -/
 @[fun_prop]
-theorem continuous_ideleHyperplaneLog : Continuous (ideleHyperplaneLog (K := K)) := by
-  have hlog (w : InfinitePlace K) : Continuous fun x : Additive (IdeleGroup (𝓞 K) K) ↦
-      Real.log (completionNormalizedAbsValue w (w.ideleInfiniteCoord x.toMul)) :=
-    ((continuous_completionNormalizedAbsValue w).comp (Units.continuous_val.comp
-      ((continuous_ideleInfiniteCoord w).comp continuous_toMul))).log
-      fun x ↦ (completionNormalizedAbsValue_pos w (Units.ne_zero _)).ne'
-  refine Continuous.subtype_mk (continuous_pi fun w ↦ ?_) _
-  exact (hlog w).sub (continuous_const.mul (continuous_finsetSum _ fun v _ ↦ hlog v))
+theorem continuous_ideleHyperplaneLog : Continuous (ideleHyperplaneLog (K := K)) :=
+  (hyperplaneProjection K).continuous_of_finiteDimensional.comp continuous_ideleInfiniteLog
 
 /-- **The archimedean logarithm of a global unit is its logarithmic embedding.** -/
 @[simp]
 theorem ideleHyperplaneLog_unitEmbedding (u : (𝓞 K)ˣ) :
     ideleHyperplaneLog (Additive.ofMul (IdeleGroup.unitEmbedding (𝓞 K) K
       (Units.map (algebraMap (𝓞 K) K) u))) = unitLogEmbedding K (Additive.ofMul u) := by
-  have h (w : InfinitePlace K) :
-      Real.log (completionNormalizedAbsValue w (w.ideleInfiniteCoord (IdeleGroup.unitEmbedding
-        (𝓞 K) K (Units.map (algebraMap (𝓞 K) K) u)))) = w.mult * Real.log (w (u : K)) := by
-    rw [ideleInfiniteCoord_unitEmbedding]
-    simp only [Units.coe_map, MonoidHom.coe_ofClass, RingHom.toMonoidHom_eq_coe,
-      completionNormalizedAbsValue_algebraMap, Real.log_pow]
   ext w
   rw [coe_ideleHyperplaneLog_apply, unitLogEmbedding_apply]
-  simp only [h, NumberField.Units.sum_mult_mul_log, mul_zero, sub_zero, toMul_ofMul]
+  simp only [← ideleInfiniteLog_apply, ideleInfiniteLog_unitEmbedding, Units.coe_map,
+    MonoidHom.coe_ofClass, NumberField.Units.sum_mult_mul_log, mul_zero, sub_zero, toMul_ofMul]
 
 /-- **Kernel of the archimedean logarithm.** `ℓ(x) = 0` exactly when all infinite components of `x`
 have the same absolute value. -/
@@ -177,6 +173,7 @@ theorem ideleHyperplaneExp_apply (y : Multiplicative (singleParityCheckCode ℝ 
 
 /-- The infinite components of `ideleHyperplaneExp y` are the positive real numbers
 `exp(y_w / m_w)`. -/
+@[simp]
 theorem ideleInfiniteCoord_ideleHyperplaneExp
     (y : Multiplicative (singleParityCheckCode ℝ (InfinitePlace K))) (w : InfinitePlace K) :
     w.ideleInfiniteCoord (ideleHyperplaneExp y) =
@@ -201,6 +198,15 @@ theorem toFiniteIdele_ideleHyperplaneExp
     IdeleGroup.toFiniteIdele (𝓞 K) K (ideleHyperplaneExp y) = 1 := by
   simp only [ideleHyperplaneExp_apply, ideleNormSection_apply, map_prod,
     IdeleGroup.toFiniteIdele_ofCompletion, Finset.prod_const_one]
+
+/-- The idele norm of `ideleHyperplaneExp y` is `1`, since the coordinates of `y` add up to zero. -/
+@[simp]
+theorem ideleNorm_ideleHyperplaneExp
+    (y : Multiplicative (singleParityCheckCode ℝ (InfinitePlace K))) :
+    ideleNorm (ideleHyperplaneExp y) = 1 := by
+  simp only [ideleHyperplaneExp_apply, map_prod, ideleNorm_ideleNormSection]
+  rw [← map_prod, ← ofAdd_sum, (mem_singleParityCheckCode ℝ (InfinitePlace K)).mp y.toAdd.property,
+    ofAdd_zero, map_one]
 
 /-- The components of `ideleHyperplaneExp y` at the real places are positive. -/
 theorem extensionEmbeddingOfIsReal_ideleInfiniteCoord_ideleHyperplaneExp_pos
