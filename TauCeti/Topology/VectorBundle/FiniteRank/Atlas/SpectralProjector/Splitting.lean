@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Idempotents.Basic
+public import TauCeti.Algebra.Homology.ShortComplex.Splitting
 public import TauCeti.CategoryTheory.Retract.Basic
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.HomotopyInvariance
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.SpectralProjector.Basic
@@ -32,9 +33,9 @@ of `U` (`TauCeti.FiniteRankAtlas.spectrumAvoids_spectralRestrict_closure_compl_r
 the second the closure of `U`
 (`TauCeti.FiniteRankAtlas.spectrumAvoids_spectralRestrict_closure_compl_left`).
 
-The spectral subbundle is compatible with isomorphisms, pullbacks and direct sums. For homotopic
-maps from a paracompact R₁ space over which idempotent endomorphisms of bundles split, such as a
-compact Hausdorff space, the spectral subbundles of the pullbacks of `f` are isomorphic
+The spectral subbundle is compatible with isomorphisms, pullbacks, direct sums and split extensions.
+For homotopic maps from a paracompact R₁ space over which idempotent endomorphisms of bundles split,
+such as a compact Hausdorff space, the spectral subbundles of the pullbacks of `f` are isomorphic
 (`TauCeti.FiniteRankAtlas.nonempty_spectralSubbundle_pullbackMap_iso_of_homotopic`).
 
 The results hold over every base over which idempotent endomorphisms of bundles split, such as a
@@ -58,6 +59,8 @@ compact Hausdorff space (`TauCeti.FiniteRankAtlas.isIdempotentComplete`).
   `TauCeti.FiniteRankAtlas.spectralSubbundleBiprodIso`,
   `TauCeti.FiniteRankAtlas.spectralSubbundlePullbackIso`: compatibility with isomorphisms, direct
   sums and pullbacks.
+* `TauCeti.FiniteRankAtlas.nonempty_spectralSubbundle_iso_biprod_of_splitting`: additivity for an
+  endomorphism of a split short complex of bundles.
 * `TauCeti.FiniteRankAtlas.nonempty_spectralSubbundle_pullbackMap_iso_of_homotopic`: homotopy
   invariance.
 
@@ -106,6 +109,18 @@ theorem spectralRetract_r_i (h : SpectrumAvoids f (frontier U)) :
   -- that defines `spectralSubbundle f U h`.
   (congrArg (_ ≫ ·) (kernelIdSubRetract_i _)).trans
     (kernelIdSubRetract_r_ι (spectralProjector_comp_self h))
+
+/-- The spectral projector is the identity on the spectral subbundle. -/
+@[reassoc (attr := simp)]
+theorem spectralRetract_i_spectralProjector (h : SpectrumAvoids f (frontier U)) :
+    (spectralRetract h).i ≫ spectralProjector f U h = (spectralRetract h).i := by
+  rw [← spectralRetract_r_i, Retract.retract_assoc]
+
+/-- The projection onto the spectral subbundle factors through the spectral projector. -/
+@[reassoc (attr := simp)]
+theorem spectralProjector_spectralRetract_r (h : SpectrumAvoids f (frontier U)) :
+    spectralProjector f U h ≫ (spectralRetract h).r = (spectralRetract h).r := by
+  rw [← spectralRetract_r_i, Category.assoc, Retract.retract, Category.comp_id]
 
 /-- The range of the inclusion of the spectral subbundle on a fibre is the cluster space of `U`, the
 sum of the generalized eigenspaces for the scalars in `U`. -/
@@ -301,6 +316,37 @@ theorem spectralRetract_r_spectralSubbundleBiprodIso_hom (h : SpectrumAvoids f (
     (spectralRetract (h.biprodMap h')).r ≫ (spectralSubbundleBiprodIso h h').hom =
       biprod.map (spectralRetract h).r (spectralRetract h').r := by
   rw [spectralSubbundleBiprodIso, Retract.r_isoOfIso_hom, Iso.refl_hom, Category.id_comp]
+
+/-- **Additivity of spectral subbundles.** Let `f₁`, `f` and `f₃` be an endomorphism of a split
+short complex of bundles. The spectral subbundle of `f` is the direct sum of those of `f₁` and `f₃`.
+The splitting need not be compatible with the endomorphisms. -/
+theorem nonempty_spectralSubbundle_iso_biprod_of_splitting {S : ShortComplex (FiniteRankAtlas ℂ X)}
+    (s : S.Splitting) {f₁ : S.X₁ ⟶ S.X₁} {f : S.X₂ ⟶ S.X₂} {f₃ : S.X₃ ⟶ S.X₃}
+    (h₁ : SpectrumAvoids f₁ (frontier U)) (h : SpectrumAvoids f (frontier U))
+    (h₃ : SpectrumAvoids f₃ (frontier U)) (hf : f₁ ≫ S.f = S.f ≫ f) (hg : f ≫ S.g = S.g ≫ f₃) :
+    Nonempty (spectralSubbundle f U h ≅
+      spectralSubbundle f₁ U h₁ ⊞ spectralSubbundle f₃ U h₃) := by
+  have hP := spectralProjector_comp_of_comp_eq h₁ h hf
+  have hQ := spectralProjector_comp_of_comp_eq h h₃ hg
+  have hi₁ : (spectralRetract h₁).i ≫ S.f ≫ spectralProjector f U h =
+      (spectralRetract h₁).i ≫ S.f := by
+    rw [← hP, spectralRetract_i_spectralProjector_assoc]
+  have hi₂ : (spectralRetract h).i ≫ S.g ≫ spectralProjector f₃ U h₃ =
+      (spectralRetract h).i ≫ S.g := by
+    rw [← hQ, spectralRetract_i_spectralProjector_assoc]
+  -- The spectral subbundles form a retract of `S`, hence a split short complex.
+  let S' : ShortComplex (FiniteRankAtlas ℂ X) :=
+    .mk ((spectralRetract h₁).i ≫ S.f ≫ (spectralRetract h).r)
+      ((spectralRetract h).i ≫ S.g ≫ (spectralRetract h₃).r) (by simp [reassoc_of% hi₁])
+  let r : Retract S' S :=
+    { i := { τ₁ := (spectralRetract h₁).i, τ₂ := (spectralRetract h).i, τ₃ := (spectralRetract h₃).i
+             comm₁₂ := by simp [S', hi₁]
+             comm₂₃ := by simp [S', hi₂] }
+      r := { τ₁ := (spectralRetract h₁).r, τ₂ := (spectralRetract h).r, τ₃ := (spectralRetract h₃).r
+             comm₁₂ := by simp [S', reassoc_of% hP]
+             comm₂₃ := by simp [S', reassoc_of% hQ] }
+      retract := by ext1 <;> simp [S'] }
+  exact ⟨(s.ofRetract r).isoBinaryBiproduct⟩
 
 /-! ### Pullbacks and homotopic maps -/
 

@@ -20,7 +20,8 @@ endomorphism of the pullback of `E` to `X × S¹`. This is the ring homomorphism
 powers of `z` (`TauCeti.FiniteRankAtlas.asHom_polynomialEnd`).
 
 Negative powers can be cleared: every Laurent polynomial is `z⁻ᵐ p(z)` for a polynomial `p` and a
-natural number `m` (`TauCeti.FiniteRankAtlas.exists_laurentHom_eq_circlePow_smul_polynomialEnd`).
+natural number `m`, and the coefficients of `p` are those of the Laurent polynomial, shifted by `m`
+(`TauCeti.FiniteRankAtlas.exists_laurentHom_eq_circlePow_smul_polynomialEnd`).
 Over a compact space, every automorphism of the pullback of `E` to `X × S¹` is therefore homotopic,
 through automorphisms, to one of the form `z⁻ᵐ p(z)`
 (`TauCeti.FiniteRankAtlas.exists_polynomialEnd_finiteRankAtlasHomotopic`).
@@ -83,6 +84,33 @@ theorem polynomialEnd_eq_eval (p : (End E)[X]) :
   rw [← monomial_one_one_eq_X, asHom_polynomialEnd_monomial, End.one_asHom, pullbackMap_id,
     Nat.cast_one]
 
+/-- Multiplying a polynomial by `Xᵐ` multiplies its value at `z` by `zᵐ`. -/
+-- This is not a `simp` lemma because `simp` first expands the product by `map_mul`.
+theorem asHom_polynomialEnd_X_pow_mul (m : ℕ) (p : (End E)[X]) :
+    (polynomialEnd E (Polynomial.X ^ m * p)).asHom = circlePow X m • (polynomialEnd E p).asHom := by
+  rw [← monomial_one_right_eq_X_pow, map_mul, End.mul_asHom, asHom_polynomialEnd_monomial,
+    End.one_asHom, pullbackMap_id, Linear.comp_smul, Category.comp_id]
+
+/-- If the value of `p` at `z` is an isomorphism, so is that of `Xᵐ p`. -/
+theorem isIso_asHom_polynomialEnd_X_pow_mul (m : ℕ) {p : (End E)[X]}
+    (hp : IsIso (polynomialEnd E p).asHom) :
+    IsIso (polynomialEnd E (Polynomial.X ^ m * p)).asHom := by
+  have h : (polynomialEnd E (Polynomial.X ^ m * p)).asHom =
+      (polynomialEnd E p).asHom ≫ (circlePowIso _ m).hom := by
+    rw [asHom_polynomialEnd_X_pow_mul, circlePowIso_hom, Linear.comp_smul, Category.comp_id]
+  rw [h]
+  infer_instance
+
+/-- If a bundle map intertwines the coefficients of `p` and `p'`, it intertwines those of `Xᵐ p` and
+`Xᵐ p'`. -/
+theorem asHom_coeff_X_pow_mul_comp {E' : FiniteRankAtlas ℂ X} {g : E ⟶ E'} {p : (End E)[X]}
+    {p' : (End E')[X]} (hp : ∀ k, (p.coeff k).asHom ≫ g = g ≫ (p'.coeff k).asHom) (m k : ℕ) :
+    ((Polynomial.X ^ m * p).coeff k).asHom ≫ g = g ≫ ((Polynomial.X ^ m * p').coeff k).asHom := by
+  rw [coeff_X_pow_mul', coeff_X_pow_mul']
+  split_ifs
+  · exact hp _
+  · simp
+
 /-- The value of a polynomial at `z` is the Laurent polynomial with the same coefficients. -/
 theorem asHom_polynomialEnd (p : (End E)[X]) :
     (polynomialEnd E p).asHom = laurentHom (p.sum fun k f ↦ .single (k : ℤ) f.asHom) := by
@@ -115,18 +143,38 @@ the fibre maps over `x`. -/
       asHom_pullbackEnd]
     simpa using pullbackMap_laurentHom h (.single k f.asHom)
 
+/-- The Laurent polynomial of `p` has the coefficient of `Xᵐ p` in degree `k` in degree `k - m`. -/
+theorem sum_single_asHom_apply_sub (p : (End E)[X]) (m k : ℕ) :
+    (p.sum fun k f ↦ .single (k : ℤ) f.asHom : ℤ →₀ (E ⟶ E)) (k - m) =
+      ((Polynomial.X ^ m * p).coeff k).asHom := by
+  rw [Polynomial.sum, sum_apply, coeff_X_pow_mul']
+  split_ifs with h
+  · rw [Finset.sum_eq_single (k - m)]
+    · rw [Nat.cast_sub h, Finsupp.single_eq_same]
+    · exact fun j _ hj ↦ Finsupp.single_eq_of_ne (by omega)
+    · simp +contextual
+  · exact Finset.sum_eq_zero fun j _ ↦ Finsupp.single_eq_of_ne (by omega)
+
 /-- **Clearing negative powers.** Every Laurent polynomial with coefficients endomorphisms of `E` is
-`z⁻ᵐ p(z)` for a natural number `m` and a polynomial `p`. -/
+`z⁻ᵐ p(z)` for a natural number `m` and a polynomial `p`. The coefficients of `p` are those of the
+Laurent polynomial, shifted by `m`. -/
 theorem exists_laurentHom_eq_circlePow_smul_polynomialEnd (a : ℤ →₀ (E ⟶ E)) :
-    ∃ (m : ℕ) (p : (End E)[X]), laurentHom a = circlePow X (-m) • (polynomialEnd E p).asHom := by
+    ∃ (m : ℕ) (p : (End E)[X]), laurentHom a = circlePow X (-m) • (polynomialEnd E p).asHom ∧
+      ∀ k : ℕ, (p.coeff k).asHom = a (k - m) := by
   let m := a.support.sup Int.natAbs
   have hm {k : ℤ} (hk : k ∈ a.support) : ((k + m).toNat : ℤ) = k + m :=
     Int.toNat_of_nonneg (by have : k.natAbs ≤ m := Finset.le_sup hk; omega)
-  refine ⟨m, ∑ k ∈ a.support, monomial (k + m).toNat (.of (a k)), ?_⟩
-  rw [map_sum, End.sum_asHom, Finset.smul_sum, laurentHom_apply]
-  refine Finset.sum_congr rfl fun k hk ↦ ?_
-  rw [asHom_polynomialEnd_monomial, hm hk, smul_smul, ← circlePow_add, add_comm k,
-    neg_add_cancel_left]
+  refine ⟨m, ∑ k ∈ a.support, monomial (k + m).toNat (.of (a k)), ?_, fun k ↦ ?_⟩
+  · rw [map_sum, End.sum_asHom, Finset.smul_sum, laurentHom_apply]
+    refine Finset.sum_congr rfl fun k hk ↦ ?_
+    rw [asHom_polynomialEnd_monomial, hm hk, smul_smul, ← circlePow_add, add_comm k,
+      neg_add_cancel_left]
+  · rw [finsetSum_coeff, Finset.sum_eq_single (k - m : ℤ)]
+    · simp
+    · exact fun j hj hjk ↦ coeff_monomial_of_ne _ (by have := hm hj; omega)
+    · intro hk
+      rw [Finsupp.notMem_support_iff.1 hk, show End.of (0 : E ⟶ E) = 0 from End.ext (by simp),
+        monomial_zero_right, coeff_zero]
 
 /-- **Clutching functions are homotopic to `z⁻ᵐ p(z)`.** Let `E` be a complex bundle over a compact
 space `X`. Every automorphism `φ` of the pullback of `E` to `X × S¹` is homotopic through
@@ -139,7 +187,7 @@ theorem exists_polynomialEnd_finiteRankAtlasHomotopic [CompactSpace X]
       ψ.hom = (polynomialEnd E p).asHom ∧
         φ.FiniteRankAtlasHomotopic (ψ ≪≫ circlePowIso _ (-m)) := by
   obtain ⟨a, -, σ, hσ, h⟩ := exists_laurentHom_finiteRankAtlasHomotopic φ 0 (Y := ∅) (by simp)
-  obtain ⟨m, p, hp⟩ := exists_laurentHom_eq_circlePow_smul_polynomialEnd a
+  obtain ⟨m, p, hp, -⟩ := exists_laurentHom_eq_circlePow_smul_polynomialEnd a
   refine ⟨m, p, σ ≪≫ circlePowIso _ m, ?_, ?_⟩
   · simp [hσ, hp, smul_smul, ← circlePow_add]
   · rwa [Iso.trans_assoc, circlePowIso_trans, add_neg_cancel, circlePowIso_zero, Iso.trans_refl]

@@ -83,6 +83,48 @@ theorem companionPencil_castSucc_apply (p : A[X]) (z : A) (i : Fin d) (j : Fin (
   rw [companionPencil, updateRow_ne (Fin.castSucc_ne_last i)]
   simp [superdiagonalShift_apply, Matrix.one_apply, Fin.ext_iff]
 
+/-- If `p` has no coefficient in degree `d + 1`, the first column of its companion pencil with
+`d + 2` rows is zero below the diagonal. -/
+theorem companionPencil_succ_zero {p : A[X]} (hp : p.coeff (d + 1) = 0) (z : A) (i : Fin (d + 1)) :
+    companionPencil (d + 1) p z i.succ 0 = 0 := by
+  induction i using Fin.lastCases with
+  | last => simpa
+  | cast i => simp [← Fin.castSucc_succ, companionPencil_castSucc_apply, (Fin.succ_ne_zero _).symm]
+
+/-- Removing the first row and column of the companion pencil of `p` with `d + 2` rows gives that
+with `d + 1` rows. -/
+@[simp]
+theorem companionPencil_submatrix_succ (p : A[X]) (z : A) :
+    (companionPencil (d + 1) p z).submatrix Fin.succ Fin.succ = companionPencil d p z := by
+  ext i j
+  induction i using Fin.lastCases with
+  | last => simp
+  | cast i => simp [← Fin.castSucc_succ, companionPencil_castSucc_apply, Fin.ext_iff]
+
+/-- The last column of the companion pencil of `X * p` is zero outside the second-to-last row. -/
+theorem companionPencil_X_mul_succAbove_last (p : A[X]) (z : A) (i : Fin (d + 1)) :
+    companionPencil (d + 1) (X * p) z ((Fin.last d).castSucc.succAbove i) (Fin.last _) = 0 := by
+  induction i using Fin.lastCases with
+  | last => simp [Fin.succAbove_of_le_castSucc]
+  | cast i =>
+    have hi : (i : ℕ) ≠ d + 1 := by omega
+    rw [Fin.succAbove_of_castSucc_lt _ _ (by simp), companionPencil_castSucc_apply]
+    simp [Fin.ext_iff, hi, i.isLt.ne']
+
+/-- Removing the second-to-last row and the last column of the companion pencil of `X * p` with
+`d + 2` rows gives the companion pencil of `p` with `d + 1` rows. -/
+@[simp]
+theorem companionPencil_X_mul_submatrix (p : A[X]) (z : A) :
+    (companionPencil (d + 1) (X * p) z).submatrix (Fin.last d).castSucc.succAbove Fin.castSucc =
+      companionPencil d p z := by
+  ext i j
+  induction i using Fin.lastCases with
+  | last => simp [Fin.succAbove_of_le_castSucc, Fin.rev_castSucc]
+  | cast i =>
+    rw [submatrix_apply, Fin.succAbove_of_castSucc_lt _ _ (by simp),
+      companionPencil_castSucc_apply, companionPencil_castSucc_apply]
+    simp [Fin.ext_iff]
+
 /-- The companion pencil is a linear pencil in `z`: its value at `z` is its value at `0` minus
 `z` times the superdiagonal shift. -/
 theorem companionPencil_eq_sub_smul (p : A[X]) (z : A) :

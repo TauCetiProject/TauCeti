@@ -64,6 +64,15 @@ universe u w
 variable {X : Type u} [TopologicalSpace X] {E E' : FiniteRankAtlas ℂ X} {d : ℕ}
   {b : Bicone fun _ : Fin (d + 1) ↦ E} {b' : Bicone fun _ : Fin (d + 1) ↦ E'}
 
+omit b b' in
+/-- The value at `z` of a polynomial of degree at most one is a linear pencil. -/
+theorem asHom_polynomialEnd_C_add_X_mul_C (f g : End E) :
+    (polynomialEnd E (C g + Polynomial.X * C f)).asHom = linearPencilHom f.asHom g.asHom := by
+  have h := asHom_polynomialEnd_X_pow_mul 1 (C f : (End E)[X])
+  rw [pow_one, Nat.cast_one] at h
+  rw [map_add, End.add_asHom, h, asHom_polynomialEnd_C, asHom_polynomialEnd_C, linearPencilHom_def,
+    add_comm]
+
 /-- **The companion pencil of a polynomial clutching function.** For a polynomial `p` with
 coefficients endomorphisms of `E` and a biproduct `b.pt` of `d + 1` copies of `E`, this is the
 endomorphism of the pullback of `b.pt` to `X × S¹` whose matrix has rows `(1, -z)` along the

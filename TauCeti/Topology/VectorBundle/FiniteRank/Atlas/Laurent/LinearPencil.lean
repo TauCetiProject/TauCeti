@@ -75,6 +75,11 @@ it is the same for all such `t`.
   `TauCeti.FiniteRankAtlas.linearPencilInnerPullbackIso`,
   `TauCeti.FiniteRankAtlas.linearPencilInnerBiprodIso`: the inner spectral subbundle is compatible
   with isomorphisms, pullbacks and direct sums.
+* `TauCeti.FiniteRankAtlas.nonempty_linearPencilInner_iso_biprod_of_splitting`: additivity of the
+  inner spectral subbundle for a pencil of maps of split short complexes.
+* `TauCeti.FiniteRankAtlas.linearPencilInnerZeroRightIso`,
+  `TauCeti.FiniteRankAtlas.isZero_linearPencilInner_zero_left`: the inner spectral subbundle of the
+  pencil `z a` is the whole bundle, and that of a constant pencil is zero.
 
 ## Implementation notes
 
@@ -176,6 +181,21 @@ theorem linearPencilHom_comp_pullbackMap_of_comp_eq {a b : E ⟶ F} {a' b' : E' 
     {g' : F ⟶ F'} (ha : a ≫ g' = g ≫ a') (hb : b ≫ g' = g ≫ b') :
     linearPencilHom a b ≫ pullbackMap .fst g' = pullbackMap .fst g ≫ linearPencilHom a' b' := by
   rw [linearPencilHom_comp_pullbackMap, pullbackMap_comp_linearPencilHom, ha, hb]
+
+/-- A linear pencil determines its coefficients. -/
+theorem linearPencilHom_inj {a b a' b' : E ⟶ F} :
+    linearPencilHom a b = linearPencilHom a' b' ↔ a = a' ∧ b = b' := by
+  refine ⟨fun h ↦ ?_, by rintro ⟨rfl, rfl⟩; rfl⟩
+  rw [linearPencilHom_eq_laurentHom, linearPencilHom_eq_laurentHom,
+    laurentHom_injective.eq_iff] at h
+  exact ⟨by simpa using DFunLike.congr_fun h 1, by simpa using DFunLike.congr_fun h 0⟩
+
+/-- Bundle maps over `X` intertwine two pencils exactly when they intertwine their coefficients. -/
+theorem linearPencilHom_comp_pullbackMap_eq_iff {a b : E ⟶ F} {a' b' : E' ⟶ F'} {g : E ⟶ E'}
+    {g' : F ⟶ F'} :
+    linearPencilHom a b ≫ pullbackMap .fst g' = pullbackMap .fst g ≫ linearPencilHom a' b' ↔
+      a ≫ g' = g ≫ a' ∧ b ≫ g' = g ≫ b' := by
+  rw [linearPencilHom_comp_pullbackMap, pullbackMap_comp_linearPencilHom, linearPencilHom_inj]
 
 /-- Pulling a pencil back along `h : Y → X` pulls back its coefficients. -/
 @[simp] theorem pullbackMap_linearPencilHom {Y : Type w} [TopologicalSpace Y] (h : C(Y, X))
@@ -665,5 +685,53 @@ theorem spectralRetract_r_linearPencilInnerBiprodIso_hom (a b : E ⟶ F) (a' b' 
   rw [linearPencilInnerBiprodIso, Iso.trans_hom,
     spectralRetract_r_spectralSubbundleIsoOfIso_hom_assoc, Iso.refl_hom, Category.id_comp,
     spectralRetract_r_spectralSubbundleBiprodIso_hom]
+
+/-- **Additivity of inner spectral subbundles.** Let `S` be a split short complex of bundles, and
+let `f` and `g` be composable bundle maps. If `S.f`, `f` and `S.g`, `g` intertwine the coefficients
+of three invertible pencils out of the terms of `S`, then the inner spectral subbundle of the middle
+pencil is the direct sum of those of the outer ones. -/
+theorem nonempty_linearPencilInner_iso_biprod_of_splitting {S : ShortComplex (FiniteRankAtlas ℂ X)}
+    (s : S.Splitting) {F₁ F₂ F₃ : FiniteRankAtlas ℂ X} {a₁ b₁ : S.X₁ ⟶ F₁} {a₂ b₂ : S.X₂ ⟶ F₂}
+    {a₃ b₃ : S.X₃ ⟶ F₃} [IsIso (linearPencilHom a₁ b₁)] [IsIso (linearPencilHom a₂ b₂)]
+    [IsIso (linearPencilHom a₃ b₃)] {f : F₁ ⟶ F₂} {g : F₂ ⟶ F₃}
+    (haf : a₁ ≫ f = S.f ≫ a₂) (hbf : b₁ ≫ f = S.f ≫ b₂)
+    (hag : a₂ ≫ g = S.g ≫ a₃) (hbg : b₂ ≫ g = S.g ≫ b₃) :
+    Nonempty (linearPencilInner a₂ b₂ ≅ linearPencilInner a₁ b₁ ⊞ linearPencilInner a₃ b₃) :=
+  nonempty_spectralSubbundle_iso_biprod_of_splitting s _ _ _
+    (pencilOperator_comp_of_comp_eq haf hbf) (pencilOperator_comp_of_comp_eq hag hbg)
+
+/-- The inner spectral subbundle of an invertible pencil `z a` is the whole bundle. -/
+noncomputable def linearPencilInnerZeroRightIso (a : E ⟶ F) [IsIso (linearPencilHom a 0)] :
+    linearPencilInner a 0 ≅ E where
+  hom := (spectralRetract _).i
+  inv := (spectralRetract _).r
+  hom_inv_id := Retract.retract _
+  inv_hom_id := by
+    have h : 𝟙 E = pencilOperator a 0 := eq_pencilOperator_iff.2 (by simp)
+    rw [spectralRetract_r_i, spectralProjector_eq_id_iff, ← h]
+    intro x
+    rw [fiberCLM_id, ← ContinuousLinearMap.one_def]
+    rcases subsingleton_or_nontrivial (E.Fiber x) with _ | _
+    · simp [spectrum.of_subsingleton]
+    · norm_num [spectrum.one_eq]
+
+/-- The identification of the inner spectral subbundle of `z a` with the whole bundle is the
+inclusion. -/
+@[simp]
+theorem linearPencilInnerZeroRightIso_hom (a : E ⟶ F) [IsIso (linearPencilHom a 0)] :
+    (linearPencilInnerZeroRightIso a).hom = (spectralRetract _).i := (rfl)
+
+/-- The inner spectral subbundle of an invertible constant pencil is zero. -/
+theorem isZero_linearPencilInner_zero_left (b : E ⟶ F) [IsIso (linearPencilHom 0 b)] :
+    IsZero (linearPencilInner 0 b) := by
+  have h : 0 = pencilOperator 0 b := eq_pencilOperator_iff.2 (by simp)
+  have hP : spectralProjector (pencilOperator 0 b) _ (spectrumAvoids_pencilOperator 0 b) = 0 := by
+    rw [spectralProjector_eq_zero_iff, ← h, spectrumAvoids_iff]
+    intro x
+    rcases subsingleton_or_nontrivial (E.Fiber x) with _ | _
+    · simp [spectrum.of_subsingleton]
+    · simp [spectrum.zero_eq]
+  rw [IsZero.iff_id_eq_zero, ← (spectralRetract (spectrumAvoids_pencilOperator 0 b)).retract,
+    ← spectralRetract_i_spectralProjector, hP, comp_zero, zero_comp]
 
 end TauCeti.FiniteRankAtlas

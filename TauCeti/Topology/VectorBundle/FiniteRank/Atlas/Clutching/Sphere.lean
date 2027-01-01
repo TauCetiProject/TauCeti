@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Convex.Contractible
 public import TauCeti.Topology.Compactification.OnePoint.ClosedDiscs
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Clutching.Product
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Clutching.Tensor
+public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Laurent.Basic
 
 /-!
 # Clutching bundles over the two-sphere and over products with it
@@ -40,7 +41,9 @@ The last uses that the boundary circles are nullhomotopic in the discs
 
 Over `S²` itself, the line bundle `L` clutched by the function `z ↦ z` on the circle, from `D₀` to
 `D∞`, is `TauCeti.sphereLine`. It satisfies `L ⊕ L ≅ L² ⊕ 1`
-(`TauCeti.nonempty_whitneySum_sphereLine_iso`).
+(`TauCeti.nonempty_whitneySum_sphereLine_iso`). Over `X × S²`, multiplying a clutching function by
+`z` tensors the clutched bundle with the pullback of `L`
+(`TauCeti.FiniteRankAtlas.nonempty_sphereClutchingFunctor_obj_trans_circlePowIso_one_iso`).
 
 ## References
 
@@ -51,7 +54,7 @@ Over `S²` itself, the line bundle `L` clutched by the function `z ↦ z` on the
 
 public section
 
-open CategoryTheory Matrix OnePoint
+open Bundle CategoryTheory Matrix MonoidalCategory OnePoint
 open scoped CategoryTheory.Limits.CategoricalPullback
 
 namespace TauCeti.FiniteRankAtlas
@@ -141,3 +144,148 @@ theorem nonempty_whitneySum_sphereLine_iso :
   exact ⟨e ≪≫ whitneyMapIso t (.refl _)⟩
 
 end TauCeti
+
+namespace TauCeti.FiniteRankAtlas
+
+universe u
+
+section Twist
+
+/-! ### Twisting by a line bundle over the sphere -/
+
+variable {X : Type u} [TopologicalSpace X] {A T : Type} [TopologicalSpace A] [TopologicalSpace T]
+
+/-- A bundle `M` over `X × T` and its tensor product with the pullback of a bundle `L` over `T` are
+isomorphic over `X × A` if the pullback of `L` to `A` is a trivial line bundle. -/
+private noncomputable def twistIso (M : FiniteRankAtlas ℂ (X × T)) (L : FiniteRankAtlas ℂ T)
+    (i : C(A, T)) (a : trivial ℂ A (.const A 1) ≅ L.pullback i) :
+    M.pullback ((ContinuousMap.id X).prodMap i) ≅
+      (tensor M (L.pullback .snd)).pullback ((ContinuousMap.id X).prodMap i) :=
+  (ρ_ (M.pullback ((ContinuousMap.id X).prodMap i))).symm ≪≫
+    tensorIso (.refl _) ((pullbackFunctor ℂ (ContinuousMap.snd : C(X × A, A))).mapIso a) ≪≫
+    pullbackTensorIso ((ContinuousMap.id X).prodMap i) M (L.pullback .snd)
+
+private theorem mk_fiberMap_twistIso_hom (M : FiniteRankAtlas ℂ (X × T)) (L : FiniteRankAtlas ℂ T)
+    (i : C(A, T)) (a : trivial ℂ A (.const A 1) ≅ L.pullback i) (x : X) (t : A)
+    (v : M.Fiber (x, i t)) :
+    (⟨(x, i t), (twistIso M L i a).hom.fiberMap (x, t) v⟩ :
+        TotalSpace Unit (tensor M (L.pullback .snd)).Fiber) =
+      ⟨(x, i t), ((ContinuousLinearMap.id ℂ (M.Fiber (x, i t))).kronecker (a.hom.fiberCLM t))
+        ((ContinuousLinearEquiv.kroneckerRid ℂ (M.rank (x, i t))).symm v)⟩ := by
+  let r : C(X × A, X × T) := (ContinuousMap.id X).prodMap i
+  have h₁ : (ρ_ (M.pullback r)).inv.fiberCLM (x, t) =
+      (ContinuousLinearEquiv.kroneckerRid ℂ (M.rank (x, i t))).symm.toContinuousLinearMap :=
+    fiberCLM_rightUnitor_inv _ _
+  have h₂ : (tensorHom (𝟙 (M.pullback r))
+      (pullbackMap (ContinuousMap.snd : C(X × A, A)) a.hom)).fiberCLM (x, t) =
+        (ContinuousLinearMap.id ℂ (M.Fiber (x, i t))).kronecker (a.hom.fiberCLM t) :=
+    (fiberCLM_tensorHom _ _ _).trans (congrArg₂ _ (fiberCLM_id _ _) (fiberCLM_pullbackMap _ _ _))
+  have h₃ := fiberCLM_pullbackTensorIso_hom r M
+    (L.pullback (ContinuousMap.snd : C(X × T, T))) (x, t)
+  -- The bundles in these equations agree with those in `twistIso` only after unfolding `pullback`.
+  have h := (fiberCLM_comp _ _ (x, t)).trans (congrArg₂ ContinuousLinearMap.comp
+    ((fiberCLM_comp _ _ (x, t)).trans (congrArg₂ ContinuousLinearMap.comp h₃ h₂)) h₁)
+  exact congrArg _ ((Hom.fiberCLM_apply _ _ _).symm.trans (congrArg (fun f ↦ f v) h))
+
+/-- Equal vectors of `M` and of `L`, the latter up to a scalar `z`, have equal tensor products up to
+`z`. -/
+private theorem mk_kronecker_eq {M : FiniteRankAtlas ℂ (X × T)} {L : FiniteRankAtlas ℂ T} {x : X}
+    {t t' : T} (ht : t = t') {c : (Fin 1 → ℂ) →L[ℂ] L.Fiber t} {c' : (Fin 1 → ℂ) →L[ℂ] L.Fiber t'}
+    {z : ℂ} (h : ∀ w, (⟨t, c w⟩ : TotalSpace Unit L.Fiber) = ⟨t', c' (z • w)⟩)
+    {v : M.Fiber (x, t)} {v' : M.Fiber (x, t')}
+    (hv : (⟨(x, t), v⟩ : TotalSpace Unit M.Fiber) = ⟨(x, t'), v'⟩) :
+    (⟨(x, t), ((ContinuousLinearMap.id ℂ (M.Fiber (x, t))).kronecker c)
+        ((ContinuousLinearEquiv.kroneckerRid ℂ (M.rank (x, t))).symm v)⟩ :
+        TotalSpace Unit (tensor M (L.pullback .snd)).Fiber) =
+      ⟨(x, t'), ((ContinuousLinearMap.id ℂ (M.Fiber (x, t'))).kronecker c')
+        ((ContinuousLinearEquiv.kroneckerRid ℂ (M.rank (x, t'))).symm (z • v'))⟩ := by
+  subst ht
+  obtain rfl : v = v' := by simpa using hv
+  obtain rfl : c = z • c' := ContinuousLinearMap.ext fun w ↦ by simpa using h w
+  -- Both sides are now `z` times the same vector, once as a multiple of a map.
+  rw [ContinuousLinearMap.kronecker_smul, map_smul, map_smul]
+  rfl
+
+/-- The line bundle `L` has trivializations over the two discs that differ by the factor `z` over
+the circle. -/
+private theorem exists_trivial_iso_pullback_sphereLine :
+    ∃ (a : trivial ℂ _ (.const _ 1) ≅ sphereLine.pullback discZero)
+      (b : trivial ℂ _ (.const _ 1) ≅ sphereLine.pullback discInfty),
+      ∀ (ζ : Circle) (w : Fin 1 → ℂ),
+        (⟨discZero (circleToClosedBall zero_le_one ζ),
+            a.hom.fiberCLM (circleToClosedBall zero_le_one ζ) w⟩ :
+              TotalSpace Unit sphereLine.Fiber) =
+          ⟨discInfty (circleToClosedBall zero_le_one ζ⁻¹),
+            b.hom.fiberCLM (circleToClosedBall zero_le_one ζ⁻¹) ((ζ : ℂ) • w)⟩ := by
+  let ι := circleToClosedBall (zero_le_one' ℝ)
+  have hm := isClosedEmbedding_circleToClosedBall zero_lt_one
+  let u := GeneralLinearGroup.scalar (Fin 1) circleCoordinateUnit
+  let a := (matrixClutchingPullbackInlIso isPushout_disc hm u).symm
+  let b := (matrixClutchingPullbackInrIso isPushout_disc hm u).symm
+  have H : pullbackMap ι a.hom ≫
+      (pullbackFunctorCompIsoOfCommSq ℂ isPushout_disc.toCommSq.hom_comp_eq).hom.app _ =
+        trivialMatrixHom u.val ≫ pullbackMap _ b.hom :=
+    (Iso.inv_comp_eq ((pullbackFunctor ℂ _).mapIso
+      (matrixClutchingPullbackInlIso isPushout_disc hm u))).2
+      (((Iso.eq_comp_inv ((pullbackFunctor ℂ _).mapIso
+        (matrixClutchingPullbackInrIso isPushout_disc hm u))).2
+          (pullbackMap_matrixClutchingPullbackInlIso_hom_comp isPushout_disc hm u).symm).trans
+            (Category.assoc _ _ _))
+  rw [sphereLine_def]
+  refine ⟨a, b, fun ζ w ↦ ?_⟩
+  have hz : (trivialMatrixHom u.val).fiberMap ζ w = (ζ : ℂ) • w := by
+    have hu : u.val.map (· ζ) = diagonal fun _ ↦ (ζ : ℂ) := by
+      ext i j
+      simp [u, Subsingleton.elim i j]
+    refine (LinearMap.congr_fun ((fiberMap_trivialMatrixHom u.val ζ).trans
+      (congrArg mulVecLin hu)) w).trans (funext fun i ↦ ?_)
+    exact mulVec_diagonal (fun _ ↦ (ζ : ℂ)) w i
+  rw [← hz]
+  exact (congrArg (TotalSpace.mk (discZero _)) (Hom.fiberCLM_apply a.hom (ι ζ) w)).trans
+    (((pullbackMap_comp_hom_app_eq_iff _).1 H ζ w).trans
+      (congrArg (TotalSpace.mk (discInfty _)) (Hom.fiberCLM_apply b.hom (ι ζ⁻¹) _).symm))
+
+/-- **Twisting by `L`.** Multiplying a clutching function over `X × S¹` by the coordinate `z` of the
+circle tensors the clutched bundle with the pullback of the line bundle `L` over `S²`. -/
+theorem nonempty_sphereClutchingFunctor_obj_trans_circlePowIso_one_iso [ParacompactSpace X]
+    [RegularSpace X] {E F : FiniteRankAtlas ℂ X}
+    (φ : E.pullback (ContinuousMap.fst : C(X × Circle, X)) ≅ F.pullback .fst) :
+    Nonempty ((sphereClutchingFunctor ℂ X).obj ⟨E, F, φ ≪≫ circlePowIso _ 1⟩ ≅
+      tensor ((sphereClutchingFunctor ℂ X).obj ⟨E, F, φ⟩) (sphereLine.pullback .snd)) := by
+  let ι := circleToClosedBall (zero_le_one' ℝ)
+  let L := sphereLine
+  obtain ⟨a, b, hab⟩ := exists_trivial_iso_pullback_sphereLine
+  let M := (sphereClutchingFunctor ℂ X).obj ⟨E, F, φ⟩
+  obtain ⟨α, β, hαβ⟩ := nonempty_prodClutchingFunctor_obj_iso_iff.1
+    (⟨.refl M⟩ : Nonempty ((sphereClutchingFunctor ℂ X).obj ⟨E, F, φ⟩ ≅ M))
+  refine nonempty_prodClutchingFunctor_obj_iso_iff.2
+    ⟨α ≪≫ twistIso M L discZero a, β ≪≫ twistIso M L discInfty b, fun x ζ v ↦ ?_⟩
+  have key (w w' : F.Fiber x) (hw : w' = (ζ : ℂ) • w)
+      (h : (⟨(x, discZero (ι ζ)), α.hom.fiberMap (x, ι ζ) v⟩ : TotalSpace Unit M.Fiber) =
+        ⟨(x, discInfty (ι ζ⁻¹)), β.hom.fiberMap (x, ι ζ⁻¹) w⟩) :
+      (⟨(x, discZero (ι ζ)), (α.hom ≫ (twistIso M L discZero a).hom).fiberMap (x, ι ζ) v⟩ :
+          TotalSpace Unit (tensor M (L.pullback .snd)).Fiber) =
+        ⟨(x, discInfty (ι ζ⁻¹)),
+          (β.hom ≫ (twistIso M L discInfty b).hom).fiberMap (x, ι ζ⁻¹) w'⟩ := by
+    have e₁ := congrArg (TotalSpace.mk (F := Unit) (E := (tensor M (L.pullback .snd)).Fiber)
+      (x, discZero (ι ζ))) (LinearMap.congr_fun
+        (fiberMap_comp α.hom (twistIso M L discZero a).hom (x, ι ζ)) v)
+    have e₂ := congrArg (TotalSpace.mk (F := Unit) (E := (tensor M (L.pullback .snd)).Fiber)
+      (x, discInfty (ι ζ⁻¹))) (LinearMap.congr_fun
+        (fiberMap_comp β.hom (twistIso M L discInfty b).hom (x, ι ζ⁻¹)) w')
+    have e₃ : β.hom.fiberMap (x, ι ζ⁻¹) w' = (ζ : ℂ) • β.hom.fiberMap (x, ι ζ⁻¹) w := by
+      rw [hw]
+      exact map_smul _ _ _
+    refine e₁.trans ((mk_fiberMap_twistIso_hom M L discZero a x (ι ζ) _).trans (Eq.trans ?_
+      ((mk_fiberMap_twistIso_hom M L discInfty b x (ι ζ⁻¹) _).symm.trans e₂.symm)))
+    rw [e₃]
+    exact mk_kronecker_eq (congrArg (· ζ) isPushout_disc.toCommSq.hom_comp_eq) (hab ζ) h
+  refine key _ _ ?_ (hαβ x ζ v)
+  refine (LinearMap.congr_fun (fiberMap_comp φ.hom (circlePowIso _ 1).hom (x, ζ)) v).trans ?_
+  rw [circlePowIso_hom, fiberMap_smul, fiberMap_id, circlePow_apply, zpow_one]
+  -- Both sides are `ζ` times the same vector: the fibres of `F.pullback fst` are those of `F`.
+  rfl
+
+end Twist
+
+end TauCeti.FiniteRankAtlas
