@@ -203,12 +203,12 @@ theorem isLinearizedYangMillsHeatFlow_iff_of_localCaloric (b : OrthonormalBasis 
     fderiv_clm_apply_const_apply ((contDiffAt_of_interior hB hs x).differentiableAt two_ne_zero)]
 
 /-- **The residual gauge freedom of the linearised flow.** In the local caloric gauge `A_s = 0`, let
-`B` solve the linearised flow with `B_s = 0`, and let `C` be a smooth function of the space variable
+`B` solve the linearised flow with `B_s = 0`, and let `C` be a `C³` function of the space variable
 only. Then `B - D C` solves the linearised flow and again has vanishing `s`-component. -/
 theorem IsLinearizedYangMillsHeatFlow.congr_sub_of_localCaloric {C : E → 𝔸}
     (h : IsLinearizedYangMillsHeatFlow J A B) (hA : IsCovariantYangMillsHeatFlow J A)
     (hA0 : ∀ z ∈ interior J ×ˢ univ, A z (1, 0) = 0)
-    (hB0 : ∀ z ∈ interior J ×ˢ univ, B z (1, 0) = 0) (hC : ContDiff ℝ ∞ C)
+    (hB0 : ∀ z ∈ interior J ×ˢ univ, B z (1, 0) = 0) (hC : ContDiff ℝ 3 C)
     (hB' : ContDiffOn ℝ ∞ B' (J ×ˢ univ))
     (hBC : EqOn B' (fun z ↦ B z - connectionCovariantDerivative ℝ A (fun y ↦ C y.2) z)
       (interior J ×ˢ univ)) :

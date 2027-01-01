@@ -41,6 +41,8 @@ The covariant and the dynamic flow are both instances of one equation on a norme
 
 ## Main results
 
+* `TauCeti.isYangMillsHeatFlowOn_comp_orthonormalBasis_iff`: the flow equation along the image of an
+  orthonormal basis under a linear map does not depend on the basis.
 * `TauCeti.isCovariantYangMillsHeatFlow_iff`, `TauCeti.isDynamicYangMillsHeatFlow_iff`: both flows
   are instances of `IsYangMillsHeatFlowOn`, for every orthonormal basis of `E`;
   `TauCeti.isCovariantYangMillsHeatFlow_iff_forall` and
@@ -119,17 +121,16 @@ theorem congr (h : IsYangMillsHeatFlowOn U σ e A) (hA : EqOn A' A U) :
   have hev : A' =ᶠ[𝓝 z] A := hA.eventuallyEq_of_mem (mem_interior_iff_mem_nhds.1 hz)
   rw [hev.connectionCurvature_eq, hev.curvatureDivergence_eq, h.connectionCurvature_eq z hz]
 
-/-- **Gauge covariance of the Yang–Mills heat flow.** Let `O` be smooth with invertible values in
+/-- **Gauge covariance of the Yang–Mills heat flow.** Let `O` be `C²` with invertible values in
 the interior of `U`, and let `A'` be smooth on `U` and equal to the gauge transform `O·A` in the
 interior. If `A` is a Yang–Mills heat flow on `U`, then so is `A'`. The gauge transformation may
 depend on all variables, including the heat time. -/
 theorem congr_gaugeAction [HasSummableGeomSeries 𝔸] {O : W → 𝔸}
-    (h : IsYangMillsHeatFlowOn U σ e A) (hO : ContDiffOn ℝ ∞ O (interior U))
+    (h : IsYangMillsHeatFlowOn U σ e A) (hO : ContDiffOn ℝ 2 O (interior U))
     (hu : ∀ z ∈ interior U, IsUnit (O z)) (hA' : ContDiffOn ℝ ∞ A' U)
     (hOA : EqOn A' (gaugeAction ℝ O A) (interior U)) : IsYangMillsHeatFlowOn U σ e A' := by
   refine ⟨hA', fun z hz v ↦ ?_⟩
-  have hOz : ContDiffAt ℝ 2 O z :=
-    (hO.contDiffAt (isOpen_interior.mem_nhds hz)).of_le (by norm_cast)
+  have hOz : ContDiffAt ℝ 2 O z := hO.contDiffAt (isOpen_interior.mem_nhds hz)
   have hAz : ContDiffAt ℝ 2 A z := (h.contDiffAt hz).of_le (by norm_cast)
   have hev : A' =ᶠ[𝓝 z] gaugeAction ℝ O A :=
     hOA.eventuallyEq_of_mem (isOpen_interior.mem_nhds hz)
@@ -218,6 +219,22 @@ theorem isYangMillsHeatFlowOn_prod_iff {U : Set (ℝ × W)} {f : ι → W}
   · rintro z hz _ ⟨v, rfl⟩
     exact h.2 z hz v
 
+/-- **Independence of the orthonormal basis.** For a linear map `L` from a Euclidean space `E` to
+`W`, the Yang–Mills heat flow equation along the family `L (b i)` is the same for all orthonormal
+bases `b` of `E`. -/
+theorem isYangMillsHeatFlowOn_comp_orthonormalBasis_iff {ι' : Type*} [Fintype ι']
+    {U : Set W} {σ : W} {A : W → W →L[ℝ] 𝔸} (b : OrthonormalBasis ι ℝ E)
+    (b' : OrthonormalBasis ι' ℝ E) (L : E →ₗ[ℝ] W) :
+    IsYangMillsHeatFlowOn U σ (fun i ↦ L (b i)) A ↔
+      IsYangMillsHeatFlowOn U σ (fun i ↦ L (b' i)) A := by
+  have key (hA : ContDiffOn ℝ ∞ A U) {z : W} (hz : z ∈ interior U) (v : W) :=
+    curvatureDivergence_comp_orthonormalBasis b b' L
+      ((((hA.contDiffAt (mem_interior_iff_mem_nhds.1 hz)).of_le
+        (by norm_cast)).connectionCurvature (m := 1) (n := 2) (by norm_num)).differentiableAt
+          one_ne_zero) v
+  exact ⟨fun ⟨hA, h⟩ ↦ ⟨hA, fun z hz v ↦ (h z hz v).trans (key hA hz v)⟩,
+    fun ⟨hA, h⟩ ↦ ⟨hA, fun z hz v ↦ (h z hz v).trans (key hA hz v).symm⟩⟩
+
 /-! ### The covariant, dynamic and linearised flows -/
 
 section Definitions
@@ -260,22 +277,6 @@ theorem isLinearizedYangMillsHeatFlow_def {A B : ℝ × E → ℝ × E →L[ℝ]
           curvatureDivergenceVariation (fun i ↦ (0, stdOrthonormalBasis ℝ E i)) A B (s, x)
             (0, v) :=
   Iff.rfl
-
-omit [FiniteDimensional ℝ E] in
-/-- Independence of the orthonormal basis, for the flow equation along the image of an orthonormal
-basis under a linear map. -/
-private theorem isYangMillsHeatFlowOn_comp_orthonormalBasis_iff {ι' : Type*} [Fintype ι']
-    {U : Set W} {σ : W} {A : W → W →L[ℝ] 𝔸} (b : OrthonormalBasis ι ℝ E)
-    (b' : OrthonormalBasis ι' ℝ E) (L : E →ₗ[ℝ] W) :
-    IsYangMillsHeatFlowOn U σ (fun i ↦ L (b i)) A ↔
-      IsYangMillsHeatFlowOn U σ (fun i ↦ L (b' i)) A := by
-  have key (hA : ContDiffOn ℝ ∞ A U) {z : W} (hz : z ∈ interior U) (v : W) :=
-    curvatureDivergence_comp_orthonormalBasis b b' L
-      ((((hA.contDiffAt (mem_interior_iff_mem_nhds.1 hz)).of_le
-        (by norm_cast)).connectionCurvature (m := 1) (n := 2) (by norm_num)).differentiableAt
-          one_ne_zero) v
-  exact ⟨fun ⟨hA, h⟩ ↦ ⟨hA, fun z hz v ↦ (h z hz v).trans (key hA hz v)⟩,
-    fun ⟨hA, h⟩ ↦ ⟨hA, fun z hz v ↦ (h z hz v).trans (key hA hz v).symm⟩⟩
 
 /-- A covariant Yang–Mills heat flow is a solution of `F_{sv} = D^ℓ F_{ℓv}` on `J × E`, for every
 orthonormal basis of `E` and for all space-time vectors `v`. -/
@@ -376,10 +377,10 @@ theorem congr (h : IsCovariantYangMillsHeatFlow J A) (hA : EqOn A' A (J ×ˢ uni
   exact h.congr hA
 
 /-- **Covariance of the covariant Yang–Mills heat flow** under gauge transformations `O(s, x)`: if
-`A'` is smooth on `J × E` and equals `O·A` at the interior times, where `O` is smooth with
+`A'` is smooth on `J × E` and equals `O·A` at the interior times, where `O` is `C²` with
 invertible values, then `A'` is a covariant flow whenever `A` is. -/
 theorem congr_gaugeAction [HasSummableGeomSeries 𝔸] {O : ℝ × E → 𝔸}
-    (h : IsCovariantYangMillsHeatFlow J A) (hO : ContDiffOn ℝ ∞ O (interior J ×ˢ univ))
+    (h : IsCovariantYangMillsHeatFlow J A) (hO : ContDiffOn ℝ 2 O (interior J ×ˢ univ))
     (hu : ∀ z ∈ interior J ×ˢ univ, IsUnit (O z)) (hA' : ContDiffOn ℝ ∞ A' (J ×ˢ univ))
     (hOA : EqOn A' (gaugeAction ℝ O A) (interior J ×ˢ univ)) :
     IsCovariantYangMillsHeatFlow J A' := by
@@ -536,12 +537,12 @@ theorem congr_gaugeAction [HasSummableGeomSeries 𝔸] {O : ℝ × E → 𝔸}
     curvatureDivergenceVariation_gaugeAction hOz hux (hA.contDiffAt hz) hBz, h.2 s hs x v]
 
 /-- **Linearised gauge invariance**: if `B` solves the linearised flow around a covariant Yang–Mills
-heat flow `A` and `C` is a smooth function, then `B - D C` solves it too. As in
+heat flow `A` and `C` is a `C³` function, then `B - D C` solves it too. As in
 `TauCeti.IsCovariantYangMillsHeatFlow.congr_gaugeAction`, the new one-form `B'` is smooth on `J × E`
 and is equal to `B - D C` at the interior times. -/
 theorem congr_sub_connectionCovariantDerivative {C : ℝ × E → 𝔸}
     (h : IsLinearizedYangMillsHeatFlow J A B) (hA : IsCovariantYangMillsHeatFlow J A)
-    (hC : ContDiffOn ℝ ∞ C (interior J ×ˢ univ)) (hB' : ContDiffOn ℝ ∞ B' (J ×ˢ univ))
+    (hC : ContDiffOn ℝ 3 C (interior J ×ˢ univ)) (hB' : ContDiffOn ℝ ∞ B' (J ×ˢ univ))
     (hBC : EqOn B' (fun z ↦ B z - connectionCovariantDerivative ℝ A C z)
       (interior J ×ˢ univ)) :
     IsLinearizedYangMillsHeatFlow J A B' := by
@@ -551,7 +552,7 @@ theorem congr_sub_connectionCovariantDerivative {C : ℝ × E → 𝔸}
   have hz' : J ×ˢ univ ∈ 𝓝 (s, x) := mem_of_superset hz (prod_mono_left interior_subset)
   have hAz : ContDiffAt ℝ 2 A (s, x) := (hA.1.contDiffAt hz').of_le (by norm_cast)
   have hBz : ContDiffAt ℝ 2 B (s, x) := (h.1.contDiffAt hz').of_le (by norm_cast)
-  have hCz : ContDiffAt ℝ 3 C (s, x) := (hC.contDiffAt hz).of_le (by norm_cast)
+  have hCz : ContDiffAt ℝ 3 C (s, x) := hC.contDiffAt hz
   have hDC : ContDiffAt ℝ 2 (connectionCovariantDerivative ℝ A C) (s, x) :=
     hAz.connectionCovariantDerivative hCz (by norm_num)
   have hev : B' =ᶠ[𝓝 (s, x)] fun z ↦ B z - connectionCovariantDerivative ℝ A C z :=
@@ -592,11 +593,11 @@ theorem congr (h : IsDynamicYangMillsHeatFlow J I A) (hA : EqOn A' A (J ×ˢ I �
   exact h.congr hA
 
 /-- **Covariance of the dynamic Yang–Mills heat flow** under gauge transformations `O(s, t, x)`: if
-`A'` is smooth on `J × I × E` and equals `O·A` at the interior times, where `O` is smooth with
+`A'` is smooth on `J × I × E` and equals `O·A` at the interior times, where `O` is `C²` with
 invertible values, then `A'` is a dynamic flow whenever `A` is. -/
 theorem congr_gaugeAction [HasSummableGeomSeries 𝔸] {O : ℝ × ℝ × E → 𝔸}
     (h : IsDynamicYangMillsHeatFlow J I A)
-    (hO : ContDiffOn ℝ ∞ O (interior J ×ˢ interior I ×ˢ univ))
+    (hO : ContDiffOn ℝ 2 O (interior J ×ˢ interior I ×ˢ univ))
     (hu : ∀ z ∈ interior J ×ˢ interior I ×ˢ univ, IsUnit (O z))
     (hA' : ContDiffOn ℝ ∞ A' (J ×ˢ I ×ˢ univ))
     (hOA : EqOn A' (gaugeAction ℝ O A) (interior J ×ˢ interior I ×ˢ univ)) :
@@ -707,7 +708,8 @@ theorem isLinearizedYangMillsHeatFlow_fderiv (h : IsDynamicYangMillsHeatFlow J I
     ).congr_sub_connectionCovariantDerivative (C := fun z ↦ -A (z.1, t, z.2) (0, 1, 0))
       (hcov.mono interior_subset) ?_ ?_ ?_
   · simp only [hφ, interior_interior]
-    exact fun z hz ↦ (((hA hz).comp z (hφ' z)).clm_apply contDiffAt_const).neg.contDiffWithinAt
+    exact fun z hz ↦ ((((hA hz).comp z (hφ' z)).clm_apply contDiffAt_const).neg.of_le
+      (by norm_cast)).contDiffWithinAt
   · simp only [hφ]
     exact fun z hz ↦ (ContDiffAt.clm_comp ((((hA hz).fderiv_right (m := ∞) (by simp)).comp z
       (hφ' z)).clm_apply contDiffAt_const) contDiffAt_const).contDiffWithinAt

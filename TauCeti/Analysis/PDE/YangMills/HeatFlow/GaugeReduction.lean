@@ -219,8 +219,8 @@ theorem IsYangMillsHeatFlowOn.exists_localCaloric {ι : Type*} [Fintype ι] [Com
   have hconv : Convex ℝ J := hJ.convex
   obtain ⟨A', hA', hbd, hOA⟩ := exists_contDiffOn_eqOn_gaugeAction (by simp)
     ((uniqueDiffOn_convex hconv hint).prod hΩ.uniqueDiffOn) hA hO (hO.inverse hu)
-  refine ⟨A', h.congr_gaugeAction (hO.mono interior_subset) (fun z hz ↦ hu z (interior_subset hz))
-    hA' hOA, hintE ▸ hOA, ?_, fun x hx v ↦ ?_⟩
+  refine ⟨A', h.congr_gaugeAction ((hO.mono interior_subset).of_le (by norm_cast))
+    (fun z hz ↦ hu z (interior_subset hz)) hA' hOA, hintE ▸ hOA, ?_, fun x hx v ↦ ?_⟩
   · rw [hintE] at hOA
     have hzero : EqOn (fun z ↦ A' z (1, 0)) (fun _ ↦ 0) (interior J ×ˢ Ω) := fun z hz ↦ by
       simp only [hOA hz]
