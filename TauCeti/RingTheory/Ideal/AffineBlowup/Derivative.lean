@@ -73,8 +73,10 @@ theorem _root_.Derivation.exists_affineBlowup_apply_algebraMap
 
 namespace Ideal
 
-/-- On an affine blowup chart, taking iterated derivative ideals lowers the exceptional
-exponent by the number of derivatives, with the corresponding derivative ideal upstairs. -/
+/-- On an affine blowup chart, suppose the extension of `I` is contained in the product of
+`J` with the `(n + j)`th exceptional power. The extension of the `j`-fold derivative ideal
+of `I` is then contained in the product of the `j`-fold derivative ideal of `J` with the
+`n`th exceptional power. -/
 theorem map_iterate_derivativeIdeal_le_affineBlowup
     (I : Ideal A) {J : Ideal (P.affineBlowup a S)} (j n : ℕ)
     (h : I.map (algebraMap A (P.affineBlowup a S)) ≤

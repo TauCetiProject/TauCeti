@@ -18,11 +18,12 @@ import TauCeti.RingTheory.RegularLocalRing.Quotient
 /-!
 # Total transforms along regular centers
 
-The total-transform formula holds globally on the blowup of an affine scheme along a
-weakly regular center with domain quotient. For a smooth center inside a smooth effective
-Cartier divisor, the total transform factors as the exceptional ideal times the strict
-transform. The strict transform of a smooth closed subscheme containing the smooth
-center is smooth over a perfect field.
+The total-transform formula on an affine locally Noetherian integral scheme applies to a principal
+equation of exact finite order along a weakly regular center with domain quotient. On a smooth
+scheme over a field, the total transform of a smooth effective Cartier divisor containing a
+smooth center is the exceptional ideal times the strict-transform ideal.
+Over a perfect field, the strict transform of a smooth closed subscheme containing the smooth
+center is smooth.
 -/
 
 public section
@@ -40,9 +41,10 @@ section Affine
 variable [IsAffine X] [IsLocallyNoetherian X]
   [IsDomain Γ(X, (⊤ : X.Opens))]
 
-/-- On an affine integral scheme, a principal equation of exact finite order along a
-center cut out by a weakly regular sequence has the corresponding exceptional power
-in its total transform, if the quotient by the center is a domain. -/
+/-- On an affine locally Noetherian integral scheme, a principal equation for an effective Cartier
+divisor of exact finite order along a weakly regular center gives a total transform equal to
+the corresponding exceptional power times the strict-transform ideal, provided the quotient
+by the center is a domain. -/
 theorem comap_blowupToBase_eq_pow_mul_ker_blowupMap_of_isWeaklyRegular
     (P D : X.IdealSheafData) {rs : List Γ(X, (⊤ : X.Opens))}
     (hreg : RingTheory.Sequence.IsWeaklyRegular Γ(X, (⊤ : X.Opens)) rs)
@@ -159,8 +161,9 @@ private theorem comap_blowupToBase_eq_mul_ker_blowupMap_at_smooth_center
   simpa only [pow_one] using P'.comap_blowupToBase_eq_pow_mul_ker_blowupMap_of_isWeaklyRegular D'
     (hr.map_of_bijective e.bijective).toIsWeaklyRegular hspan hD' hf hf'
 
-/-- For a smooth center contained in a smooth effective Cartier divisor, the total transform
-of the divisor is the product of the exceptional ideal and the strict-transform ideal. -/
+/-- On a smooth scheme over a field, let a smooth effective Cartier divisor contain a smooth
+center. The total transform of the divisor is the product of the exceptional ideal and the
+strict-transform ideal. -/
 theorem IsEffectiveCartier.comap_blowupToBase_eq_mul_ker_blowupMap_of_smooth
     (P D : X.IdealSheafData) [Smooth (P.subschemeι ≫ f)] [Smooth (D.subschemeι ≫ f)]
     (hD : D.IsEffectiveCartier) (hDP : D ≤ P) :
@@ -179,8 +182,8 @@ theorem IsEffectiveCartier.comap_blowupToBase_eq_mul_ker_blowupMap_of_smooth
       comap_ker_blowupMap_subschemeι_compl_support_eq_comap]
 
 omit [Smooth f] in
-/-- The strict transform of a smooth closed subscheme containing the smooth center is
-smooth over the ground field. -/
+/-- Over a perfect field, the strict transform of a smooth closed subscheme containing the smooth
+center is smooth over the ground field. -/
 theorem smooth_ker_blowupMap_of_smooth_subscheme [PerfectField k] (P D : X.IdealSheafData)
     [Smooth (P.subschemeι ≫ f)] [Smooth (D.subschemeι ≫ f)] (hDP : D ≤ P) :
     Smooth (((P.blowupMap D.subschemeι).ker).subschemeι ≫ P.blowupToBase ≫ f) := by

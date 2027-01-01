@@ -12,9 +12,12 @@ import TauCeti.AlgebraicGeometry.IdealSheaf.Regular.Stalk
 /-!
 # Maximal contact along admissible blowup towers
 
-At each stage the center is smooth and in the cosupport of the current controlled transform.
-The order bound and the maximal-contact condition on the iterated strict transform persist
-through any finite tower.
+At each stage the center is smooth and in the cosupport of the current ideal at the chosen
+mark. For an admissible tower starting on a smooth scheme over a field of characteristic zero,
+an everywhere stalk-order bound by the mark passes to the final controlled transform. The
+iterated strict transform of a divisor of maximal contact at mark `m + 1` remains of maximal
+contact at the same mark relative to the final controlled transform of a tower admissible
+at that mark.
 
 ## References
 
@@ -62,8 +65,9 @@ theorem HasAdmissibleControlledTransform.smooth_toBase_comp [PerfectField k]
     simpa only [toBase_snoc, Category.assoc] using
       P.smooth_blowupToBase_comp_of_smooth_subscheme (T.toBase ≫ f)
 
-/-- An order bound on the initial ideal is an order bound on its controlled transform
-after any finite admissible tower. -/
+/-- For an admissible tower starting on a smooth scheme over a field of characteristic zero, an
+everywhere stalk-order bound by the mark for the initial ideal passes to the final controlled
+transform. -/
 theorem HasAdmissibleControlledTransform.stalkOrder_le
     {f : X ⟶ Spec (.of k)} [Smooth f] {m n : ℕ} {I : X.IdealSheafData}
     {Y : Scheme.{u}} {T : BlowupTower X n Y} {J : Y.IdealSheafData}
@@ -84,8 +88,9 @@ theorem HasAdmissibleControlledTransform.stalkOrder_le
     exact P.stalkOrder_le_of_comap_eq_exceptional_pow_mul (K := k) J (P.blowupTransform J m) m
       (Scheme.IdealSheafData.comap_blowupToBase_eq_pow_mul_blowupTransform hJ) ih
 
-/-- A maximal-contact hypersurface on the initial smooth scheme stays of maximal contact
-after every step of a finite tower admissible at mark m + 1 -/
+/-- Over a field of characteristic zero, the iterated strict transform of a maximal-contact
+hypersurface on the initial smooth scheme is of maximal contact relative to the controlled
+transform at the top of a tower admissible at mark `m + 1`. -/
 theorem HasAdmissibleControlledTransform.isMaximalContact_strictTransformIdeal
     {f : X ⟶ Spec (.of k)} [Smooth f] {m n : ℕ} {I H : X.IdealSheafData}
     {Y : Scheme.{u}} {T : BlowupTower X n Y} {J : Y.IdealSheafData}

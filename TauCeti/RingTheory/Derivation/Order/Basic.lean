@@ -165,8 +165,9 @@ theorem orderAt_derivativeIdeal_iterate [Module.Projective R Ω[R⁄k]] [Module.
   orderAt_derivativeIdeal_iterate_eq_sub_of_forall k I p n fun J ↦
     orderAt_derivativeIdeal k J p
 
-/-- At a regular prime in characteristic zero, an ideal of order one contains an element
-whose derivative along a global derivation does not belong to the prime. -/
+/-- At a regular prime in characteristic zero, for an algebra with finitely generated projective
+Kähler differentials, an ideal of order one contains an element whose derivative along a
+global derivation does not belong to the prime. -/
 theorem exists_mem_derivation_notMem_of_orderAt_eq_one
     [Module.Projective R Ω[R⁄k]] [Module.Finite R Ω[R⁄k]]
     (I : Ideal R) (p : PrimeSpectrum R)

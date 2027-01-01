@@ -17,9 +17,9 @@ import TauCeti.AlgebraicGeometry.IdealSheaf.Reduced
 /-!
 # Persistence of a maximal-contact hypersurface
 
-A smooth effective Cartier divisor with equation in the maximal-contact ideal stays of
-maximal contact under an admissible blowup, and under smooth pullback. In particular its
-strict transform contains the transformed cosupport.
+On a smooth scheme over a field of characteristic zero, the strict transform of a
+maximal-contact divisor remains of maximal contact relative to the controlled transform
+under an admissible blowup along a smooth center in the cosupport at mark `n + 1`.
 
 ## References
 
@@ -41,8 +41,9 @@ universe u
 variable (k : Type u) [Field k] [CharZero k] {X : Scheme.{u}}
   [X.Over (Spec (.of k))] [Smooth (X ↘ Spec (.of k))]
 
-/-- The strict transform of a maximal-contact divisor remains of maximal contact after a
-blowup along a smooth center contained in the cosupport at mark n + 1 -/
+/-- Over a field of characteristic zero, the strict transform of a maximal-contact divisor
+on a smooth scheme remains of maximal contact relative to the controlled transform after
+blowing up a smooth center contained in the cosupport at mark `n + 1`. -/
 theorem IsMaximalContact.isMaximalContact_ker_blowupMap {H I : X.IdealSheafData} {n : ℕ}
     (hH : H.IsMaximalContact k I n) (P : X.IdealSheafData)
     [Smooth (P.subschemeι ≫ X ↘ Spec (.of k))]

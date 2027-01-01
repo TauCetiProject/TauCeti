@@ -12,7 +12,8 @@ import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 /-!
 # Global sections of the spectrum as an algebra
 
-The affine global-sections isomorphism respects the algebra structure over the base spectrum.
+The affine global-sections isomorphism respects the algebra structure over the base spectrum
+when the structure map equals the spectrum map of the given algebra map.
 -/
 
 public section
@@ -26,8 +27,8 @@ universe u
 variable (k A : Type u) [CommRing k] [CommRing A] [Algebra k A]
   [(Spec (.of A)).Over (Spec (.of k))]
 
-/-- The global sections of an affine spectrum identify with its coordinate algebra over
-the base. -/
+/-- The global sections of an affine spectrum identify with its coordinate algebra over the
+base when the structure map equals the spectrum map of the given algebra map. -/
 noncomputable def ΓSpecAlgEquiv
     (h : (Spec (.of A) ↘ Spec (.of k)) = Spec.map (CommRingCat.ofHom (algebraMap k A))) :
     letI := (Spec (.of A)).algebraOfOver k ⊤

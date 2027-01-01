@@ -45,8 +45,8 @@ universe u
 variable (k : Type u) [Field k] [CharZero k] {X : Scheme.{u}}
   [X.Over (Spec (.of k))] [Smooth (X ↘ Spec (.of k))]
 
-/-- At a point of order `n + 1`, there is an affine étale coordinate neighborhood with a
-coordinate in the `n`-fold derivative ideal. -/
+/-- On a smooth scheme over a field of characteristic zero, a point of order `n + 1` has
+an affine étale coordinate neighborhood with a coordinate in the `n`-fold derivative ideal. -/
 theorem exists_etaleCoordinates_mem_iterate_derivativeIdeal (I : X.IdealSheafData) (x : X)
     (n : ℕ) (hx : I.stalkOrder x = (n + 1 : ℕ)) :
     ∃ U : X.affineOpens, x ∈ U.val ∧ ∃ h ∈ ((derivativeIdeal k)^[n] I).ideal U,
@@ -87,8 +87,8 @@ theorem exists_etaleCoordinates_mem_iterate_derivativeIdeal (I : X.IdealSheafDat
     exact RingHom.Etale.stableUnderComposition _ _ hφ he'
   · exact (congrArg e hφX).trans (e.commutes h)
 
-/-- On an affine open, a section in the iterated derivative ideal vanishes on the
-positive-mark cosupport. -/
+/-- On an affine open of a smooth scheme over a field of characteristic zero, a section of
+the `n`-fold derivative ideal vanishes on the cosupport at mark `n + 1`. -/
 theorem cosupport_inter_subset_zeroLocus_of_mem_iterate_derivativeIdeal
     (I : X.IdealSheafData) (U : X.affineOpens) (n : ℕ) {h : Γ(X, U)}
     (hh : h ∈ ((derivativeIdeal k)^[n] I).ideal U) :
@@ -167,7 +167,7 @@ variable {Y : Scheme.{u}} [Y.Over (Spec (.of k))] [Smooth (Y ↘ Spec (.of k))]
 
 omit [CharZero k] in
 /-- Maximal contact on smooth schemes over a field is preserved by pullback along a smooth
-morphism compatible with the structure maps, including the affine-line projection. -/
+morphism that respects the structure maps. -/
 theorem IsMaximalContact.comap_of_smooth {H I : X.IdealSheafData} {n : ℕ}
     (hH : H.IsMaximalContact k I n) (g : Y ⟶ X) [g.IsOver (Spec (.of k))] [Smooth g] :
     (H.comap g).IsMaximalContact k (I.comap g) n := by

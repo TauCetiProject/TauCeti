@@ -17,9 +17,10 @@ import TauCeti.RingTheory.Ideal.AffineBlowup.Derivative
 # Derivative ideals and controlled transforms
 
 The chartwise comparison for a controlled transform descends to an inclusion of ideal
-sheaves on the blowup. In characteristic zero this preserves the order bound of the
-starting ideal. If the total transform of a contact ideal factors by the exceptional ideal,
-cancellation transfers containment in the iterated derivative ideal to the strict transform.
+sheaves on the blowup. Over a field of characteristic zero, an everywhere stalk-order
+bound by the mark passes to the controlled transform. At mark `n + 1`, maximal-contact
+containment transfers to the strict transform when the marked ideal pulls back with an
+`(n + 1)`st exceptional power and the contact ideal pulls back with one exceptional factor.
 
 ## References
 
@@ -172,9 +173,10 @@ theorem stalkOrder_le_of_comap_eq_exceptional_pow_mul {K : Type u} [Field K] [Ch
     Nat.sub_self, pow_zero, one_mul] at hh
   exact (J.iterate_derivativeIdeal_eq_top_iff (K := K) m).mp (top_le_iff.mp hh)
 
-/-- If I pulls back to E^(n+1) * J and H pulls back to E * H', where E is the exceptional
-ideal, then containment of H in the nth derivative ideal of I implies containment of H'
-in the nth derivative ideal of J. -/
+/-- Suppose the ambient scheme and its blowup are smooth over the same base with compatible
+structure maps. If `I` pulls back to `E ^ (n + 1) * J` and `H` pulls back to `E * H'`,
+where `E` is the exceptional ideal, then containment of `H` in the `n`-fold derivative
+ideal of `I` implies containment of `H'` in the `n`-fold derivative ideal of `J`. -/
 theorem le_iterate_derivativeIdeal_of_comap_eq_exceptional_mul
     {K : Type u} [CommRing K]
     [X.Over (Spec (.of K))] [Smooth (X ↘ Spec (.of K))]

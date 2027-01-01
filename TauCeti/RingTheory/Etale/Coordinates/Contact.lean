@@ -27,9 +27,10 @@ namespace Ideal
 variable (k : Type*) [Field k] [CharZero k]
   {A : Type*} [CommRing A] [Algebra k A] [Algebra.Smooth k A]
 
-/-- At a prime of positive finite order, an element of the corresponding derivative
-ideal extends to étale coordinates after a principal localization. The distinguished
-coordinate is the variable of the coefficient polynomial ring. -/
+/-- In a smooth algebra over a field of characteristic zero, at a prime where the ideal has order
+`n + 1`, an element of its `n`-fold derivative ideal extends to étale coordinates after a
+principal localization away from that prime. The distinguished coordinate is the variable
+of the coefficient polynomial ring. -/
 theorem exists_etaleCoordinates_mem_iterate_derivativeIdeal (I : Ideal A) (p : PrimeSpectrum A)
     (n : ℕ) (hI : I.orderAt p = (n + 1 : ℕ)) :
     ∃ h ∈ (Ideal.derivativeIdeal k)^[n] I, ∃ f ∉ p.asIdeal, ∃ d : ℕ,
