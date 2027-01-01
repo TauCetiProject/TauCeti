@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.Analysis.Normed.Group.AddCircle
 import TauCeti.Analysis.Fourier.LargeSieve.CosecantForm
+import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Normed.Group.AddCircle.Trigonometric
 import TauCeti.Analysis.SpecialFunctions.Complex.Circle.FourierChar
 
@@ -47,7 +48,7 @@ Vaughan's weighted cosecant inequality `TauCeti.norm_sum_div_sin_le`.
 
 public section
 
-open Complex
+open Complex Matrix
 open scoped ComplexConjugate Real
 
 namespace Finset
@@ -55,22 +56,6 @@ namespace Finset
 open TauCeti
 
 variable {ι : Type*}
-
-/-- The weighted cosecant inequality `TauCeti.norm_sum_div_sin_le` for points indexed by a
-finite set. -/
-private theorem norm_sum_sum_div_sin_le (s : Finset ι) {x δ : ι → ℝ} (hδ : ∀ i ∈ s, 0 < δ i)
-    (hsep : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → δ i ≤ ‖((x i - x j : ℝ) : UnitAddCircle)‖) (u : ι → ℂ) :
-    ‖∑ i ∈ s, ∑ j ∈ s, u i * conj (u j) / (Real.sin (π * (x i - x j)) : ℂ)‖ ≤
-      3 / 2 * ∑ i ∈ s, ‖u i‖ ^ 2 / δ i := by
-  have h := norm_sum_div_sin_le (ι := s) (x := fun i ↦ x i) (δ := fun i ↦ δ i)
-    (fun i ↦ hδ i i.property)
-    (fun i j hij ↦ hsep i i.property j j.property (Subtype.coe_ne_coe.mpr hij)) (fun i ↦ u i)
-  rw [sum_coe_sort s (fun i ↦ ‖u i‖ ^ 2 / δ i)] at h
-  refine le_of_eq_of_le (congrArg norm ?_) h
-  rw [← sum_coe_sort s]
-  refine sum_congr rfl fun i _ ↦ ?_
-  rw [← sum_coe_sort s]
-  rfl
 
 /-- The off-diagonal term of the dual sum: if `sin (π (y - z)) ≠ 0`, then
 `∑_{M ≤ n < M + N} u e(n y) conj (v e(n z))` is `(2i)⁻¹` times the difference of the cosecant
@@ -177,8 +162,7 @@ theorem sum_Ico_norm_sum_fourierChar_sq_le (s : Finset ι) (M : ℤ) (N : ℕ) (
   rw [Complex.norm_real, Real.norm_of_nonneg (sum_nonneg fun n _ ↦ sq_nonneg _)] at h
   have hdiag : (N : ℂ) * ((∑ i ∈ s, ‖b i‖ ^ 2 : ℝ) : ℂ) =
       ((N * ∑ i ∈ s, ‖b i‖ ^ 2 : ℝ) : ℂ) := by
-    push_cast
-    rfl
+    rw [ofReal_mul, ofReal_natCast]
   have key (A : ℝ) (C₁ C₀ : ℂ) (hA : 0 ≤ A) :
       ‖(A : ℂ) + (C₁ - C₀) / (2 * I)‖ ≤ A + (‖C₁‖ + ‖C₀‖) / 2 := by
     refine (norm_add_le _ _).trans ?_
@@ -207,42 +191,42 @@ theorem sum_inv_mul_norm_sum_Ico_fourierChar_sq_le (s : Finset ι) (M : ℤ) (N 
     ∑ i ∈ s, (N + 3 / 2 * (δ i)⁻¹)⁻¹ *
         ‖∑ n ∈ Ico M (M + N), a n * Real.fourierChar (n * x i)‖ ^ 2 ≤
       ∑ n ∈ Ico M (M + N), ‖a n‖ ^ 2 := by
-  -- Duality: with `cᵢ = wᵢ conj (S(xᵢ))`, the weighted sum `A` is `∑ₙ aₙ Tₙ`, where `Tₙ` is the
-  -- dual sum `∑ᵢ cᵢ e(n xᵢ)`, and the dual inequality bounds `∑ₙ |Tₙ|²` by `A`.
-  set S : ι → ℂ := fun i ↦ ∑ n ∈ Ico M (M + N), a n * Real.fourierChar (n * x i) with hS
-  set w : ι → ℝ := fun i ↦ ((N : ℝ) + 3 / 2 * (δ i)⁻¹)⁻¹ with hw
-  set A := ∑ i ∈ s, w i * ‖S i‖ ^ 2 with hA
-  set c : ι → ℂ := fun i ↦ (w i : ℂ) * conj (S i) with hc
-  set T : ℤ → ℂ := fun n ↦ ∑ i ∈ s, c i * Real.fourierChar (n * x i) with hT
+  -- Duality (`Matrix.forall_sum_norm_sq_mulVec_le_iff_vecMul` with `C = 1`) for the matrix
+  -- `√wᵢ e(n xᵢ)`, `wᵢ = (N + (3 / 2) δᵢ⁻¹)⁻¹`: its dual side is the dual inequality for the
+  -- coefficients `bᵢ √wᵢ`, since `(N + (3 / 2) δᵢ⁻¹) wᵢ = 1`.
   have hw0 (i : ι) (hi : i ∈ s) : 0 < (N : ℝ) + 3 / 2 * (δ i)⁻¹ := by
     have := hδ i hi
     positivity
-  have hAT : (A : ℂ) = ∑ n ∈ Ico M (M + N), a n * T n := by
-    simp only [hA, hT, hc, hS, mul_sum, ofReal_sum, ofReal_mul, ofReal_pow, ← mul_conj']
-    rw [sum_comm]
-    refine sum_congr rfl fun i _ ↦ ?_
-    rw [sum_mul, mul_sum]
-    exact sum_congr rfl fun n _ ↦ by ring
-  have hTA : ∑ n ∈ Ico M (M + N), ‖T n‖ ^ 2 ≤ A := by
-    refine (s.sum_Ico_norm_sum_fourierChar_sq_le M N c hδ hsep).trans (le_of_eq ?_)
-    refine sum_congr rfl fun i hi ↦ ?_
-    rw [hc, norm_mul, Complex.norm_real, RCLike.norm_conj,
-      Real.norm_of_nonneg (inv_nonneg.2 (hw0 i hi).le), mul_pow, ← mul_assoc, sq (w i),
-      ← mul_assoc, hw, mul_inv_cancel₀ (hw0 i hi).ne', one_mul]
-  have hA0 : 0 ≤ A := sum_nonneg fun i hi ↦ mul_nonneg (inv_nonneg.2 (hw0 i hi).le) (sq_nonneg _)
-  have hAle : A ≤ ∑ n ∈ Ico M (M + N), ‖a n‖ * ‖T n‖ := by
-    rw [← Real.norm_of_nonneg hA0, ← Complex.norm_real, hAT]
-    exact (norm_sum_le _ _).trans (le_of_eq (sum_congr rfl fun n _ ↦ norm_mul _ _))
-  rcases hA0.eq_or_lt with h0 | hpos
-  · rw [← h0]
-    exact sum_nonneg fun n _ ↦ sq_nonneg _
-  have hsq : A * A ≤ (∑ n ∈ Ico M (M + N), ‖a n‖ ^ 2) * A := by
-    calc A * A ≤ (∑ n ∈ Ico M (M + N), ‖a n‖ * ‖T n‖) ^ 2 := by
-          rw [← sq]
-          exact pow_le_pow_left₀ hA0 hAle 2
-      _ ≤ (∑ n ∈ Ico M (M + N), ‖a n‖ ^ 2) * ∑ n ∈ Ico M (M + N), ‖T n‖ ^ 2 :=
-          sum_mul_sq_le_sq_mul_sq _ _ _
-      _ ≤ _ := mul_le_mul_of_nonneg_left hTA (sum_nonneg fun n _ ↦ sq_nonneg _)
-  exact le_of_mul_le_mul_right hsq hpos
+  set w : ι → ℝ := fun i ↦ ((N : ℝ) + 3 / 2 * (δ i)⁻¹)⁻¹
+  have hsqrt (i : ι) (hi : i ∈ s) (z : ℂ) :
+      ((N : ℝ) + 3 / 2 * (δ i)⁻¹) * ‖z * (√(w i) : ℂ)‖ ^ 2 = ‖z‖ ^ 2 := by
+    rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _), mul_pow,
+      Real.sq_sqrt (inv_nonneg.2 (hw0 i hi).le), mul_left_comm, mul_inv_cancel₀ (hw0 i hi).ne',
+      mul_one]
+  let A : Matrix s (Ico M (M + N)) ℂ :=
+    Matrix.of fun i n ↦ (√(w i) : ℂ) * Real.fourierChar (n * x i)
+  have hdual (b : s → ℂ) : ∑ n, ‖(b ᵥ* A) n‖ ^ 2 ≤ 1 * ∑ i, ‖b i‖ ^ 2 := by
+    have h := (univ : Finset s).sum_Ico_norm_sum_fourierChar_sq_le M N
+      (fun i ↦ b i * (√(w i) : ℂ)) (x := fun i ↦ x i) (δ := fun i ↦ δ i)
+      (fun i _ ↦ hδ i i.property)
+      (fun i _ j _ hij ↦ hsep i i.property j j.property (Subtype.coe_ne_coe.mpr hij))
+    rw [← sum_coe_sort (Ico M (M + N))] at h
+    simpa only [one_mul, vecMul, dotProduct, A, of_apply, mul_assoc, hsqrt _ (Subtype.prop _)]
+      using h
+  calc _ = ∑ i : s, ‖(A *ᵥ fun n ↦ a n) i‖ ^ 2 := by
+        rw [← sum_coe_sort s]
+        refine sum_congr rfl fun i _ ↦ ?_
+        have hA : (A *ᵥ fun n ↦ a n) i =
+            (√(w i) : ℂ) * ∑ n ∈ Ico M (M + N), a n * Real.fourierChar (n * x i) := by
+          simp only [mulVec, dotProduct, A, of_apply, mul_sum]
+          rw [← sum_coe_sort (Ico M (M + N))]
+          exact sum_congr rfl fun n _ ↦ by ring
+        rw [hA, norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _), mul_pow,
+          Real.sq_sqrt (inv_nonneg.2 (hw0 i i.property).le)]
+    _ ≤ 1 * ∑ n : Ico M (M + N), ‖a n‖ ^ 2 :=
+        (forall_sum_norm_sq_mulVec_le_iff_vecMul A zero_le_one).2 hdual _
+    _ = _ := by
+        rw [one_mul]
+        exact sum_coe_sort (Ico M (M + N)) fun n ↦ ‖a n‖ ^ 2
 
 end Finset

@@ -48,6 +48,19 @@ open Finset
 
 namespace TauCeti
 
+/-- Distinct labels `⟨q, u⟩ ≠ ⟨q', u'⟩` give reduced fractions `u / (q + 1)` and `u' / (q' + 1)`,
+with the natural values of the units, at circular distance at least `1 / ((q + 1) (q' + 1))`. -/
+private theorem one_div_mul_le_norm_val_div_sub_val_div {q q' : ℕ} {u : (ZMod (q + 1))ˣ}
+    {u' : (ZMod (q' + 1))ˣ} (hne : (⟨q, u⟩ : Σ q : ℕ, (ZMod (q + 1))ˣ) ≠ ⟨q', u'⟩) :
+    1 / (((q + 1 : ℕ) : ℝ) * (q' + 1 : ℕ)) ≤
+      ‖((((u : ZMod (q + 1)).val : ℝ) / (q + 1 : ℕ) -
+        ((u' : ZMod (q' + 1)).val : ℝ) / (q' + 1 : ℕ) : ℝ) : UnitAddCircle)‖ := by
+  refine one_div_mul_le_norm_div_sub_div (ZMod.val_lt _) (ZMod.val_lt _)
+    (ZMod.val_coe_unit_coprime u) (ZMod.val_coe_unit_coprime u') fun h ↦ hne ?_
+  simp only [Prod.mk.injEq, add_left_inj] at h
+  obtain ⟨hv, rfl⟩ := h
+  rw [Units.ext (ZMod.val_injective _ hv)]
+
 /-- **The additive large sieve over reduced residues.** For every integer `M`, natural numbers
 `H` and `Q`, and coefficients `a`,
 `∑_{1 ≤ q ≤ Q} ∑_{u ∈ (ZMod q)ˣ} |∑_{M ≤ n < M + H} a_n e(n u / q)| ^ 2 ≤`
@@ -76,12 +89,8 @@ theorem sum_range_sum_units_norm_sum_Ico_fourierChar_sq_le (Q : ℕ) (M : ℤ) (
   simp only [mem_sigma, mem_range, mem_univ, and_true] at hi hj
   have hle : ((q + 1 : ℕ) : ℝ) * (q' + 1 : ℕ) ≤ (Q : ℝ) ^ 2 := by
     rw [sq]; gcongr <;> exact_mod_cast (by omega : _ ≤ Q)
-  refine (one_div_le_one_div_of_le (by positivity) hle).trans
-    (one_div_mul_le_norm_div_sub_div (ZMod.val_lt _) (ZMod.val_lt _)
-      (ZMod.val_coe_unit_coprime u) (ZMod.val_coe_unit_coprime u') fun h ↦ hne ?_)
-  simp only [Prod.mk.injEq, add_left_inj] at h
-  obtain ⟨hv, rfl⟩ := h
-  rw [Units.ext (ZMod.val_injective _ hv)]
+  exact (one_div_le_one_div_of_le (by positivity) hle).trans
+    (one_div_mul_le_norm_val_div_sub_val_div hne)
 
 /-- **The weighted large sieve at reduced fractions.** For every integer `M`, natural numbers
 `N` and `Q`, and coefficients `a`,
@@ -116,11 +125,7 @@ theorem sum_range_inv_mul_sum_units_norm_sum_Ico_fourierChar_sq_le (Q : ℕ) (M 
   have hle : ((q + 1 : ℕ) : ℝ) * (q' + 1 : ℕ) ≤ (q + 1 : ℕ) * Q := by
     gcongr
     exact_mod_cast (by omega : q' + 1 ≤ Q)
-  refine (one_div_le_one_div_of_le (by positivity) hle).trans
-    (one_div_mul_le_norm_div_sub_div (ZMod.val_lt _) (ZMod.val_lt _)
-      (ZMod.val_coe_unit_coprime u) (ZMod.val_coe_unit_coprime u') fun h ↦ hne ?_)
-  simp only [Prod.mk.injEq, add_left_inj] at h
-  obtain ⟨hv, rfl⟩ := h
-  rw [Units.ext (ZMod.val_injective _ hv)]
+  exact (one_div_le_one_div_of_le (by positivity) hle).trans
+    (one_div_mul_le_norm_val_div_sub_val_div hne)
 
 end TauCeti

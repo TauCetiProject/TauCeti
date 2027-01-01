@@ -56,8 +56,7 @@ theorem sum_Ico_fourierChar_mul_two_mul_I_mul_sin (M : ℤ) (N : ℕ) (t : ℝ) 
     congr 3 <;> push_cast <;> ring
   rw [Finset.sum_mul, Finset.sum_congr rfl fun n _ ↦ hstep n,
     Finset.sum_Ico_int_sub_of_le f (by omega), hf]
-  push_cast
-  rfl
+  simp only [Int.cast_add, Int.cast_natCast]
 
 end TauCeti
 
