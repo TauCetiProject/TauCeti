@@ -39,13 +39,14 @@ respectively outside, the set `B`.
   self-map of a finite-dimensional real inner product space.
 * `TauCeti.integral_bump_eq_ncard_levelSet`: the same for maps of `ℝⁿ`, with the determinant of
   the matrix `TauCeti.derivMatrix F t` of partial derivatives.
-* `TauCeti.lintegral_bump_abs_det_fderiv_eq_encard_levelSet`: the lower-integral form of
+* `IsCompact.lintegral_bump_abs_det_fderiv_eq_encard_levelSet`: the lower-integral form of
   `TauCeti.integral_bump_abs_det_fderiv_eq_ncard_levelSet` under the same local hypotheses,
   equal to the `Set.encard` of the
   marked solutions, the form used by the Kac–Rice formula.
 * `TauCeti.lintegral_bump_abs_det_fderiv_eq_setLAverage_encard`: for every ball `B(u, ε)` this lower
   integral is the average over `v` in the ball of the number of marked solutions of `F t = v`. The
-  map only has to be differentiable at the marked points of `T`.
+  map must be differentiable at marked points of `T`. Unlike the eventual formula, this requires
+  `T` to be null-measurable and the mark preimage to be null-measurable on `T`.
 
 ## References
 
@@ -195,21 +196,21 @@ theorem integral_bump_abs_det_fderiv_eq_ncard_levelSet (hT : IsCompact T)
 
 omit [TopologicalSpace Y] in
 /-- **The integral of Kac's counting formula is an average of counts.** If `F` is differentiable at
-every marked point in `T` and both `T` and the mark preimage are null-measurable, then
+each marked point of a null-measurable `T` and the mark preimage is null-measurable on `T`, then
 `|B(u, ε)|⁻¹ ∫⁻_T 1_{B(u, ε)}(F t) |det DF(t)| 1_B(g t) dt` is the average over `v` in the ball
 `B(u, ε)` of the number of solutions of `F t = v` in `T` with mark in `B`, by the area formula. -/
 theorem lintegral_bump_abs_det_fderiv_eq_setLAverage_encard
     (hF : ∀ t ∈ g ⁻¹' B ∩ T, DifferentiableAt ℝ F t) (hT : NullMeasurableSet T)
-    (hB : NullMeasurableSet (g ⁻¹' B) volume)
+    (hB : NullMeasurableSet (g ⁻¹' B) (volume.restrict T))
     (u : E) (ε : ℝ) :
     (volume (ball u ε))⁻¹ * ∫⁻ t in T, (ball u ε).indicator (fun _ ↦ (1 : ℝ≥0∞)) (F t) *
         ENNReal.ofReal |(fderiv ℝ F t).det| * B.indicator (fun _ ↦ 1) (g t) =
       ⨍⁻ v in ball u ε, ({t ∈ T | F t = v ∧ g t ∈ B}.encard : ℝ≥0∞) := by
   have harea := setLIntegral_abs_det_fderiv_mul_comp_eq_lintegral_encard_mul
-    (hB.inter hT) hF
+    ((nullMeasurableSet_restrict hT).1 hB) hF
     (measurable_const.indicator (measurableSet_ball (x := u) (ε := ε))
       (f := fun _ ↦ (1 : ℝ≥0∞))).aemeasurable
-  rw [← setLIntegral_indicator₀ _ (hB.mono Measure.restrict_le_self)] at harea
+  rw [← setLIntegral_indicator₀ _ hB] at harea
   rw [setLAverage_eq, ENNReal.div_eq_inv_mul, ← lintegral_indicator measurableSet_ball]
   congr 1
   refine (lintegral_congr fun t ↦ ?_).trans (harea.trans (lintegral_congr fun v ↦ ?_))
@@ -226,7 +227,7 @@ theorem lintegral_bump_abs_det_fderiv_eq_setLAverage_encard
 `integral_bump_abs_det_fderiv_eq_ncard_levelSet`. No measurability of the mark set is needed:
 near the target level, marked solutions lie in the interior of both the domain and the mark
 condition. -/
-theorem lintegral_bump_abs_det_fderiv_eq_encard_levelSet (hT : IsCompact T)
+theorem _root_.IsCompact.lintegral_bump_abs_det_fderiv_eq_encard_levelSet (hT : IsCompact T)
     (hFc : ContinuousOn F T) (hF : ContDiffOn ℝ 1 F (interior T)) (hg : ContinuousOn g T)
     (hreg : ∀ t ∈ T, F t = u → t ∈ interior T ∧ g t ∉ frontier B ∧ (fderiv ℝ F t).det ≠ 0) :
     ∀ᶠ ε in 𝓝[>] (0 : ℝ), (volume (ball u ε))⁻¹ * ∫⁻ t in T,
@@ -260,7 +261,7 @@ theorem lintegral_bump_abs_det_fderiv_eq_encard_levelSet (hT : IsCompact T)
       ext t
       simp only [mem_ofPred_eq, id_eq]
       exact and_congr_right fun ht ↦ and_congr_right fun h ↦ hmem t ht (h ▸ hv)
-    change ({t ∈ T | F t = v ∧ id t ∈ S}.encard : ℝ≥0∞) = _
+    dsimp only
     rw [heq, (hnear v hv).1, (hball u (mem_ball_self hr)).1]
 
 end Kac
