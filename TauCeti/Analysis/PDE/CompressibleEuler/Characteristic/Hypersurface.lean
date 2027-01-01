@@ -196,9 +196,9 @@ theorem apply_eq_of_hasFDerivWithinAt_characteristicHypersurface (hW : IsOpen W)
   exact add_right_cancel hwA
 
 open Asymptotics in
-/-- **Only the values on the tangent space matter for derivatives along the hypersurface.** If `B` is
-a derivative of a map within the hypersurface at `p`, so is every linear map `A` which agrees with
-`B` on `ker dφ(p)`. -/
+/-- **Only the values on the tangent space matter for derivatives along the hypersurface.** If `B`
+is a derivative of a map within the hypersurface at `p`, so is every linear map `A` which agrees
+with `B` on `ker dφ(p)`. -/
 theorem hasFDerivWithinAt_characteristicHypersurface_of_apply_eq {U : ℝ × E → F}
     {A B : (ℝ × E) →L[ℝ] F} (hB : HasFDerivWithinAt U B (characteristicHypersurface t₀ W φ) p)
     (hp : φ p = 0) (hAB : ∀ w, fderiv ℝ φ p w = 0 → A w = B w) :

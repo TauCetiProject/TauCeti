@@ -221,8 +221,8 @@ theorem hasFDerivWithinAt_initial (h : e.IsFormalSolution m t₀ S Ubar x Φ) (h
   exact hd.hasFDerivAt_slice_snd.hasFDerivWithinAt.congr_of_isLittleO_sub
     (by simpa only [pow_one, isLittleO_norm_right] using h₁.initial_isLittleO) hx
 
-/-- **The first derivative of a formal solution is the Cauchy jet** of the initial data, if the order
-is at least one. -/
+/-- **The first derivative of a formal solution is the Cauchy jet** of the initial data, if the
+order is at least one. -/
 theorem fderiv_eq_cauchyJet (h : e.IsFormalSolution m t₀ S Ubar x Φ) (hm : m ≠ 0) (hx : x ∈ S)
     (hS : UniqueDiffWithinAt ℝ S x) :
     fderiv ℝ Φ (t₀, x) = e.cauchyJet (Ubar x) (fderivWithin ℝ Ubar S x) := by
