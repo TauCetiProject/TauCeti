@@ -5,10 +5,8 @@ Authors: Chris Birkbeck
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Finsupp.Basic
 public import Mathlib.Algebra.Group.Submonoid.Pointwise
-public import Mathlib.Data.Finsupp.SMul
-public import Mathlib.LinearAlgebra.Finsupp.LSum
+public import Mathlib.LinearAlgebra.Finsupp.Supported
 public import Mathlib.NumberTheory.HeckeRing.Defs
 public import Mathlib.GroupTheory.Index
 public import TauCeti.Algebra.Group.Subgroup.Map
@@ -76,7 +74,8 @@ degree section is instead ported from the AINTLIB `LeanModularForms` project
   and the `Module R` instance `HeckeCosetModule.instModule`.
 * Pointwise evaluation of the coset module: `zero_apply`, `add_apply`, `smul_apply`,
   `mem_support_iff`, `notMem_support_iff`, `sum_def`, `sum_apply` and `sum_smul_index`, and the
-  basis expansion `eq_sum_smul_single`.
+  basis expansion `eq_sum_smul_single`, and `mem_span_image_single_one_iff` describes the spans of
+  sets of unit basis elements.
   `HeckeCosetModule` is a `def` over `Finsupp` carrying transported instances, so Mathlib's
   `Finsupp` evaluation lemmas hold *definitionally* — they can be applied in term mode — but
   `rw`, `simp` and `grind` match syntactically and so cannot see through the wrapper. These
@@ -1321,6 +1320,14 @@ lemma eq_sum_smul_single (f : HeckeCosetModule Δ H₁ H₂ R) :
     f = ∑ D ∈ f.support, f D • single R D 1 := by
   conv_lhs => rw [← sum_single R f, sum_def]
   exact Finset.sum_congr rfl fun D _ ↦ (smul_single_one R D (f D)).symm
+
+/-- `Finsupp.supported_eq_span_single`, at the wrapper type: the span of the unit basis elements of
+the double cosets in `S` consists of the elements supported on `S`. -/
+lemma mem_span_image_single_one_iff {S : Set (HeckeCoset Δ H₁ H₂)}
+    {f : HeckeCosetModule Δ H₁ H₂ R} :
+    f ∈ Submodule.span R ((single R · 1) '' S) ↔ (f.support : Set (HeckeCoset Δ H₁ H₂)) ⊆ S :=
+  (SetLike.ext_iff.mp (Finsupp.supported_eq_span_single R S) f).symm.trans
+    (Finsupp.mem_supported R f)
 
 end EvalSMul
 

@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.TensorProduct
 public import TauCeti.Algebra.AlgebraicGroup.FiniteType.BaseChange
+public import TauCeti.Algebra.AlgebraicGroup.FiniteType.IteratedTensorProduct
 import TauCeti.Algebra.AlgebraicGroup.Connected.Product
+import TauCeti.Algebra.AlgebraicGroup.Radical.IteratedTensorProduct
 import TauCeti.Algebra.AlgebraicGroup.Smooth.Product
 import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.Isomorphism
 
@@ -17,7 +19,9 @@ import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.Isomorphism
 The direct product of two semisimple affine groups over any field is semisimple.
 Smoothness and geometric connectedness are stable under products. After extending scalars
 to an algebraic closure, the solvable radical of each factor is trivial; the direct-product
-radical calculation therefore gives semisimplicity of the product.
+radical calculation therefore gives semisimplicity of the product. More generally, a finite
+product is semisimple if and only if all its factors are
+(`TauCeti.semisimpleCommHopfAlgProperty.iteratedTensorProduct_iff`).
 
 This permits semisimple factors to be assembled without restrictions on the characteristic
 or on splitting over the ground field. The proof uses the geometric radical criterion from
@@ -59,5 +63,15 @@ theorem tensorProduct (H K : FiniteTypeCommHopfAlgCat.{u, u} k)
         k K).mp hK).2.2
     rw [← FiniteTypeCommHopfAlgCat.comapOfSurjective_solvableRadicalDefiningIdeal e, hrad]
     exact HopfIdeal.comapOfSurjective_augmentation _ _
+
+/-- **A finite product of affine groups of finite type is semisimple if and only if every factor
+is**, over any field. -/
+theorem iteratedTensorProduct_iff {ι : Type*} [Finite ι]
+    {H : ι → FiniteTypeCommHopfAlgCat.{u, u} k} :
+    semisimpleCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.iteratedTensorProduct k H) ↔
+      ∀ i, semisimpleCommHopfAlgProperty k (H i) := by
+  have htensor := tensorProduct (k := k)
+  rw [semisimpleCommHopfAlgProperty_def] at htensor ⊢
+  exact geometricNormalSubgroupFreeCommHopfAlgProperty.iteratedTensorProduct_iff htensor
 
 end TauCeti.semisimpleCommHopfAlgProperty

@@ -8,6 +8,7 @@ module
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.ChevalleyTwist
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Crystal.Basis
 public import TauCeti.RepresentationTheory.Crystal.Kashiwara.Dual
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.String.ChevalleyTwist
 
 /-!
 # Lusztig's operators and crystal bases of the Chevalley twist
@@ -63,39 +64,19 @@ variable {i : ι} (hM : IsIntegrableAlong D q M {i})
 
 local notation "F^(" n ")" => quantumDividedPower (q ^ D.symmetrizer i) (f D q i) n
 
-section String
-
-variable {lam : X} {u : M} {p : ℕ} (hu : u ∈ weightSpace D q M lam) (he : e D q i • u = 0)
-  (hp : D.pairing lam (D.coroot i) = p)
-include hgen hu he hp
-
-/-- Let `w = Fᵢ^(p) u` be the lowest vector of the string of `u`. In the twist,
-`Fᵢ^(m) w = Fᵢ^(n) u` for `n + m = p`, where the right side is formed in `M`. -/
-private theorem quantumDividedPower_f_smul_lowest {n m : ℕ} (hnm : n + m = p) :
-    F^(m) • ω (F^(p) • u) = ω (F^(n) • u) := by
-  obtain rfl : m = p - n := by omega
-  rw [smul_chevalleyTwist, map_quantumDividedPower, chevalleyInvolution_f,
-    quantumDividedPower_e_sub_smul_quantumDividedPower_f_smul i hu he hp
-      (quantumFactorial_ne_zero hgen p) (by omega)]
-
 include hM in
 /-- In the twist, the lowest vector `w = Fᵢ^(p) u` of the string of `u` is killed by `Eᵢ` and has a
 weight `μ` with `⟨μ, hᵢ⟩ = p`. So the `Fᵢ^(k) w` are a string for the operators of the twist. -/
-private theorem isOperatorString_lowest :
+private theorem isOperatorString_lowest {lam : X} {u : M} {p : ℕ} (hu : u ∈ weightSpace D q M lam)
+    (he : e D q i • u = 0) (hp : D.pairing lam (D.coroot i) = p) :
     IsOperatorString (lusztigF D q (ChevalleyTwist D q M) i hM.chevalleyTwist hgen)
       (lusztigE D q (ChevalleyTwist D q M) i hM.chevalleyTwist hgen)
-      (fun k => F^(k) • ω (F^(p) • u)) p := by
-  refine hM.chevalleyTwist.isOperatorString_lusztig hgen (lam := -(lam - p • D.root i)) ?_ ?_ ?_
-  · rw [chevalleyTwist_mem_weightSpace_iff, neg_neg]
-    exact quantumDividedPower_f_smul_mem_weightSpace hu i p _
-  · have h := f_pow_smul_eq_zero_of_e_smul_eq_zero i hgen hu he (hM.exists_pow_f_smul_eq_zero rfl u)
-    rw [hp, show ((p : ℤ) + 1).toNat = p + 1 by omega] at h
-    rw [smul_chevalleyTwist, chevalleyInvolution_e, quantumDividedPower_def, smul_assoc, smul_comm,
-      ← mul_smul, ← pow_succ', h, smul_zero, map_zero]
-  · rw [map_neg, LinearMap.neg_apply, D.pairing_sub_nsmul_root_coroot_self, hp]
-    ring
-
-end String
+      (fun k => F^(k) • ω (F^(p) • u)) p :=
+  hM.chevalleyTwist.isOperatorString_lusztig hgen
+    (chevalleyTwist_quantumDividedPower_f_smul_mem_weightSpace i hu hp _)
+    (e_smul_chevalleyTwist_quantumDividedPower_f_smul i hu he hgen
+      (hM.exists_pow_f_smul_eq_zero rfl u) hp.le _)
+    (by rw [map_neg, LinearMap.neg_apply, D.pairing_reflection_coroot_self, neg_neg, hp])
 
 /-- **Lusztig's lowering operator of the twist** is the raising operator of `M`, for `M`
 integrable along `i` and generic `qᵢ`. -/
@@ -109,7 +90,10 @@ theorem lusztigF_chevalleyTwist (x : M) :
   simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   have hp : D.pairing lam (D.coroot i) = (n + m : ℕ) := by exact_mod_cast hnm
   have hs := isOperatorString_lowest hM hgen hu he hp
-  rw [← quantumDividedPower_f_smul_lowest hgen hu he hp rfl]
+  have hlow {a b : ℕ} (hab : a + b = n + m) :=
+    quantumDividedPower_f_smul_chevalleyTwist_quantumDividedPower_f_smul i hu he hp
+      (quantumFactorial_ne_zero hgen _) hab
+  rw [← hlow rfl]
   refine (hs.left_apply_eq m).trans ?_
   cases n with
   | zero =>
@@ -117,7 +101,7 @@ theorem lusztigF_chevalleyTwist (x : M) :
     exact hs.eq_zero (m + 1) (by omega)
   | succ n =>
     rw [lusztigE_quantumDividedPower_succ_smul hM hgen hu he (by omega)]
-    exact quantumDividedPower_f_smul_lowest hgen hu he hp (by omega)
+    exact hlow (by omega)
 
 /-- **Lusztig's raising operator of the twist** is the lowering operator of `M`, for `M`
 integrable along `i` and generic `qᵢ`. -/

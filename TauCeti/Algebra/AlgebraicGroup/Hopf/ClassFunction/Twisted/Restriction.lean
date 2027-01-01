@@ -32,7 +32,8 @@ Let `G` be a connected reductive group over an algebraically closed field with a
 `σ` be an automorphism of `G` that preserves this pinning. For the maximal torus of the pinning this
 map is an isomorphism. That theorem is not proved here. The file only contains a criterion for
 injectivity: it is enough that the coordinate map of `(t, g) ↦ g⁻¹ t σ(g)`, from `D(X) × G` to `G`,
-is injective.
+is injective. In characteristic zero, injectivity for reductive groups is proved in
+`TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.Twisted.Reductive`.
 
 ## Main definitions
 

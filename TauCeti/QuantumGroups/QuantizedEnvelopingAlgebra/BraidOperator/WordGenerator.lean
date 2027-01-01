@@ -8,7 +8,8 @@ module
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.BraidOperator
 
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.BraidOperator.ChevalleyInvolution
-import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.BraidOperator.Relation
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.BraidOperator.RootVector
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Decomposition
 
 /-!
 # Words in the braid operators that send one raising generator to another
@@ -16,11 +17,10 @@ import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.BraidOperator.Relation
 Let `T` be a word in Lusztig's braid operators on `U = QuantizedEnvelopingAlgebra D q`, for generic
 `qₖ`, and suppose that `T Eᵢ = E_y`. Then `T Fᵢ = F_y` and `dᵢ = d_y`.
 
-Let `Kᵢ = K_(θᵢ)` with `θᵢ = dᵢhᵢ`, and let `T Kᵢ = K_v`. The word commutes with the Chevalley
-involution up to a scalar, so `T Fᵢ = a F_y` with `a ≠ 0`. The commutator of `E_y` and `a F_y` is a
-nonzero multiple of `K_(θ_y) - K_(-θ_y)`, and it is the image of `[Eᵢ, Fᵢ]`, a multiple of
-`K_v - K_(-v)`. So `v = ±θ_y`. As `K_v` acts on `E_y` with the scalar `q^(2dᵢ)` by which `Kᵢ` acts
-on `Eᵢ`, the sign is `+` and `dᵢ = d_y`, and then `a = 1`.
+The elements `T Eᵢ` and `T Fᵢ` are the last root vectors of the word followed by `i`. The degree of
+`T Eᵢ = E_y` is the simple root of `y`. This degree determines the symmetrizer, so `dᵢ = d_y`, and
+the commutator of `T Eᵢ` and `T Fᵢ`, which is that of `E_y` and `F_y`. The word commutes with the
+Chevalley involution up to a scalar, so `T Fᵢ = a F_y`, and comparing the commutators gives `a = 1`.
 
 ## Main results
 
@@ -42,63 +42,34 @@ variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [Decidab
   {D : CartanDatum ι X Y} {q : K} (hgen : ∀ i, IsGenericQuantumParameter (q ^ D.symmetrizer i))
   {w : List ι} {i y : ι}
 
-/-- If `a (K_y - K_y⁻¹) = b (K_v - K_(-v))` with `a ≠ 0`, then `v = d_y h_y` and `a = b`, or
-`-v = d_y h_y`. -/
-private theorem eq_or_neg_eq_of_smul_sub_eq {v : Y} {a b : K} (ha : a ≠ 0)
-    (h : a • (simpleK D q y - simpleKInv D q y) = b • (k D q v - k D q (-v))) :
-    (v = D.simpleTorus y ∧ a = b) ∨ -v = D.simpleTorus y := by
-  classical
-  have hne : -D.simpleTorus y ≠ D.simpleTorus y := fun h => by
-    have := D.zsmul_simpleTorus_injective y (a₁ := -1) (a₂ := 1) (by simpa using h)
-    omega
-  rw [simpleK_def, simpleKInv_def] at h
-  -- Compare the coefficients of `K_y`.
-  have h1 := DFunLike.congr_fun ((linearIndependent_k D q).finsuppLinearCombination_injective
-    (a₁ := .single (D.simpleTorus y) a - .single (-D.simpleTorus y) a)
-    (a₂ := .single v b - .single (-v) b)
-    (by simpa only [map_sub, Finsupp.linearCombination_single, smul_sub] using h))
-    (D.simpleTorus y)
-  by_cases hv : -v = D.simpleTorus y
-  · exact .inr hv
-  by_cases hv' : v = D.simpleTorus y
-  · exact .inl ⟨hv', by simpa [Finsupp.single_apply, hne, hv, hv'] using h1⟩
-  · exact absurd (by simpa [Finsupp.single_apply, hne, hv, hv'] using h1) ha
-
 private theorem f_eq_and_symmetrizer_eq
     (he : (w.map (braidOperator hgen)).prod (e D q i) = e D q y) :
     (w.map (braidOperator hgen)).prod (f D q i) = f D q y ∧ D.symmetrizer i = D.symmetrizer y := by
-  have hq := (hgen i).of_pow
-  have hk := list_prod_map_k (braidOperator_generator hgen) w
-  set v := (w.map D.coreflection).prod (D.simpleTorus i) with hv
-  have hp : D.pairing (D.root y) v = 2 * D.symmetrizer i := by
-    have h := congrArg (w.map (braidOperator hgen)).prod
-      (k_mul_e_mul_k_neg D q (D.simpleTorus i) i)
-    simp only [map_mul, map_smul, map_neg, he, hk, ← hv] at h
-    rw [← hq.zpow_injective ((k_mul_e_mul_k_neg_eq_smul_iff D hq.ne_zero _ _ _).mp h),
-      D.pairing_root_simpleTorus_self]
-  obtain ⟨a, ha, hω⟩ :=
+  obtain ⟨a, -, hω⟩ :=
     exists_list_prod_map_braidOperator_chevalleyInvolution hgen w (Finsupp.single i 1)
   have hf : (w.map (braidOperator hgen)).prod (f D q i) = a • f D q y := by
     simpa only [chevalleyInvolution_e, he] using hω _ (e_mem_gradedPiece i)
-  have hy := D.pairing_root_simpleTorus_self y
-  have hpos := D.symmetrizer_pos i
-  -- The image of the commutator `[Eᵢ, Fᵢ]`.
-  have hcomm : e D q y * a • f D q y - a • f D q y * e D q y =
-      (q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹)⁻¹ • (k D q v - k D q (-v)) := by
-    simpa only [map_sub, map_mul, map_smul, map_neg, simpleK_def, simpleKInv_def, he, hf, hk,
-      ← hv] using congrArg (w.map (braidOperator hgen)).prod (e_mul_f_sub_f_mul_e_self D q i)
-  have hc : (a * (q ^ D.symmetrizer y - (q ^ D.symmetrizer y)⁻¹)⁻¹) •
-        (simpleK D q y - simpleKInv D q y) =
-      (q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹)⁻¹ • (k D q v - k D q (-v)) := by
-    rw [← hcomm, mul_smul, ← e_mul_f_sub_f_mul_e_self]
-    simp only [mul_smul_comm, smul_mul_assoc, smul_sub]
-  rcases eq_or_neg_eq_of_smul_sub_eq (mul_ne_zero ha (inv_ne_zero (hgen y).sub_inv_ne_zero)) hc with
-    ⟨h, hab⟩ | h
-  · have hd : D.symmetrizer i = D.symmetrizer y := by rw [h] at hp; omega
-    rw [hd, mul_eq_right₀ (inv_ne_zero (hgen y).sub_inv_ne_zero)] at hab
-    exact ⟨by rw [hf, hab, one_smul], hd⟩
-  · rw [← h, map_neg] at hy
+  -- The images of `Eᵢ` and `Fᵢ` are the root vectors at the last position of `w ++ [i]`.
+  let p : Fin (w ++ [i]).length := ⟨w.length, by simp⟩
+  have hi : (w ++ [i])[p] = i := by simp [p]
+  have hE : rootVectorE hgen (w ++ [i]) p = e D q y := by simpa [rootVectorE_def, p] using he
+  have hF : rootVectorF hgen (w ++ [i]) p = a • f D q y := by simpa [rootVectorF_def, p] using hf
+  have hdeg : D.rootSeqDegree (w ++ [i]) p = Finsupp.single y 1 :=
+    DirectSum.degree_eq_of_mem_mem (gradedPiece D q)
+      (hE ▸ rootVectorE_mem_gradedPiece_rootSeqDegree hgen (w ++ [i]) p) (e_mem_gradedPiece y)
+      (e_ne_zero D (hgen i).of_pow.ne_zero y)
+  have hd : D.symmetrizer i = D.symmetrizer y := by
+    have h := D.pairing_rootSeqDegree (w ++ [i]) p
+    rw [hdeg, hi, Finsupp.linearCombination_single, Finsupp.linearCombination_single, one_smul,
+      one_smul, D.pairing_root_simpleTorus_self] at h
     omega
+  have hc := rootVectorE_mul_rootVectorF_sub_rootVectorF_mul_rootVectorE hgen (w ++ [i]) p
+  rw [hE, hF, hdeg, hi, hd, Finsupp.linearCombination_single, one_smul, ← simpleK_def,
+    ← simpleKInv_def, mul_smul_comm, smul_mul_assoc, ← smul_sub, e_mul_f_sub_f_mul_e_self,
+    smul_smul] at hc
+  have ha := smul_left_injective K (simpleK_sub_simpleKInv_ne_zero D q y) hc
+  rw [mul_eq_right₀ (inv_ne_zero (hgen y).sub_inv_ne_zero)] at ha
+  exact ⟨by rw [hf, ha, one_smul], hd⟩
 
 /-- **A word in the braid operators that sends `Eᵢ` to `E_y` sends `Fᵢ` to `F_y`**, for every `qₖ`
 generic. -/

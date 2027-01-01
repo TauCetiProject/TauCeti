@@ -47,6 +47,8 @@ identification `rank (f^* E) = rank E ∘ f` (`FiniteLocallyFreeSheaf.rank_pullb
   invertible sheaves, for `E` of locally constant rank;
 * `FiniteLocallyFreeSheaf.pullbackDetIsoOfIso f e`: for an isomorphism `e : f^* E ≅ E'`, the
   isomorphism `f^* (det E) ≅ det E'`;
+* `LineBundleClass.pullback_mk_det f e`: for such an `e`, the pullback of the class of `det E` is
+  the class of `det E'`;
 * `FiniteLocallyFreeSheaf.pullbackDetIsoDeterminant f E hE`: for `f` landing in the locus where
   `E` has rank `r`, the isomorphism `f^* (det E) ≅ ⋀ʳ (f^* E)`;
 * `FiniteLocallyFreeSheaf.pullbackDetIsoDeterminant_naturality`: it carries the pullback of the
@@ -354,6 +356,15 @@ theorem pullback_mapIso_detCongr_trans_pullbackDetIsoDeterminant (f : X ⟶ Y)
     exact pullbackDetIsoDeterminant_naturality f e.hom _ hE hF
 
 end FiniteLocallyFreeSheaf
+
+/-- **Pullback of determinant classes.** If the finite locally free sheaf `E'` is isomorphic to the
+pullback `f^* E`, then the class of `det E'` is the pullback of the class of `det E`. -/
+theorem LineBundleClass.pullback_mk_det {X Y : Scheme.{u}} (f : X ⟶ Y)
+    {E : FiniteLocallyFreeSheaf Y} {E' : FiniteLocallyFreeSheaf X}
+    (e : (FiniteLocallyFreeSheaf.pullback f).obj E ≅ E') :
+    LineBundleClass.pullback f (.mk E.det) = .mk E'.det := by
+  rw [LineBundleClass.pullback_mk, LineBundleClass.mk_eq_mk_iff]
+  exact ⟨(SheafOfModules.isInvertible X).ι.mapIso (FiniteLocallyFreeSheaf.pullbackDetIsoOfIso f e)⟩
 
 namespace InvertibleSheaf
 

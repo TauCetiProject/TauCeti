@@ -13,9 +13,12 @@ public import TauCeti.LinearAlgebra.RootSystem.Cocharacter
 
 This gives the torus maps used both to compare Galois actions and
 to evaluate cocharacters of the dual group in Buzzard–Gee §2.1.
-Each coweight gives an algebraic cocharacter over the original base ring.
+Each coweight gives an algebraic cocharacter over the original base ring, and distinct coweights
+give distinct cocharacters (`SplitMaximalTorus.RootModel.cocharacter_injective`).
 The torus embedding is compatible with transport of the root model along an
 isomorphism of based root data (`SplitMaximalTorus.RootModel.map_torusPoints`).
+The homomorphism of tori given by a homomorphism of weight lattices acts on points by composition
+(`TauCeti.SplitMaximalTorus.RootModel.mapDomain_torusPoints`).
 
 ## References
 
@@ -26,6 +29,8 @@ isomorphism of based root data (`SplitMaximalTorus.RootModel.map_torusPoints`).
 public section
 
 noncomputable section
+
+open CategoryTheory WithConv
 
 namespace TauCeti
 
@@ -55,6 +60,14 @@ theorem pointsMulEquiv_torusPointsMulEquiv (t : Multiplicative X →* Rˣ)
     MulEquiv.monoidHomCongrLeft_apply, MonoidHom.comp_apply]
   -- The inverse multiplicative equivalence applies the inverse lattice map under `ofAdd`.
   rfl
+
+/-- The point of `t` takes the value `t x` at the character of the weight `x`. -/
+@[simp]
+theorem charOfPoint_torusPointsMulEquiv_characterEquiv (t : Multiplicative X →* Rˣ) (x : X) :
+    DiagonalizableGroup.charOfPoint (M.torusPointsMulEquiv t).ofConv
+      (.ofAdd (M.characterEquiv x)) = t (.ofAdd x) := by
+  rw [← DiagonalizableGroup.pointsMulEquiv_apply, pointsMulEquiv_torusPointsMulEquiv,
+    LinearEquiv.symm_apply_apply]
 
 /-- The value of the point of `t` on a character in the split coordinates. -/
 @[simp]
@@ -88,6 +101,19 @@ def torusPoints : (Multiplicative X →* Rˣ) →* WithConv (H →ₐ[k] R) :=
 theorem torusPoints_apply (t : Multiplicative X →* Rˣ) (f : H) :
     (M.torusPoints t).ofConv f = (M.torusPointsMulEquiv t).ofConv (T.coordinateMap.hom f) := by
   rw [torusPoints, MonoidHom.comp_apply, BialgHom.mapDomain_apply_apply, MulEquiv.coe_toMonoidHom]
+
+/-- The inclusion of the torus on points is the map induced by the restriction of coordinate
+functions to the torus. -/
+theorem torusPoints_eq_mapDomain (t : Multiplicative X →* Rˣ) :
+    M.torusPoints t = BialgHom.mapDomain T.coordinateMap.hom (M.torusPointsMulEquiv t) := by
+  rw [torusPoints, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
+
+/-- The points of the maximal torus, in the coordinates of the root datum, are its points in the
+original split coordinates. -/
+theorem range_torusPoints :
+    (M.torusPoints (R := R)).range = (T.coordinateMap.hom.mapDomain (A := R)).range := by
+  rw [torusPoints, MonoidHom.range_comp,
+    MonoidHom.range_eq_top.mpr M.torusPointsMulEquiv.surjective, ← MonoidHom.range_eq_map]
 
 /-- The inclusion of the maximal torus is injective on `R`-points. Distinct homomorphisms
 from the character lattice to `Rˣ` give distinct points of the ambient group. -/
@@ -135,6 +161,18 @@ theorem cocharacterPoints_apply (y : Y) (u : Rˣ) :
     M.cocharacterPoints y u = M.torusPoints (P.cocharacterHom y u) :=
   (rfl)
 
+/-- The zero coweight gives the trivial cocharacter. -/
+@[simp]
+theorem cocharacterPoints_zero : M.cocharacterPoints (R := R) 0 = 1 := by
+  ext1 u
+  rw [cocharacterPoints_apply, RootPairing.cocharacterHom_zero, one_apply, map_one, one_apply]
+
+/-- The cocharacter on points is natural in the coefficient ring. -/
+theorem mapValue_cocharacterPoints (f : R →ₐ[k] S) (y : Y) (u : Rˣ) :
+    f.mapValue (M.cocharacterPoints y u) = M.cocharacterPoints y (Units.map f.toMonoidHom u) := by
+  rw [cocharacterPoints_apply, cocharacterPoints_apply, mapValue_torusPoints,
+    RootPairing.comp_cocharacterHom]
+
 /-- The cocharacter is the algebraic map from the multiplicative group obtained by pairing
 the given coweight with characters of the split torus. -/
 def cocharacter (y : Y) : H →ₐc[k] LaurentPolynomial k :=
@@ -145,6 +183,28 @@ theorem cocharacter_def (y : Y) :
     M.cocharacter y =
       T.coordinateMap.hom.cocharacter (M.cocharacterEquiv y).toAddMonoidHom.toMultiplicative :=
   (rfl)
+
+/-- Distinct elements of the cocharacter lattice give distinct cocharacters of the group. -/
+theorem cocharacter_injective : Function.Injective M.cocharacter := fun y y' h ↦ by
+  have : Nontrivial k := PrimeSpectrum.nonempty_iff_nontrivial.mp inferInstance
+  rw [cocharacter_def, cocharacter_def] at h
+  -- The type ascription spells the character group of the split torus as a lattice.
+  have h : (M.cocharacterEquiv y).toAddMonoidHom.toMultiplicative =
+      (M.cocharacterEquiv y').toAddMonoidHom.toMultiplicative :=
+    BialgHom.cocharacter_injective T.surjective h
+  exact M.cocharacterEquiv.injective <| LinearMap.toAddMonoidHom_injective <|
+    AddMonoidHom.toMultiplicative.injective h
+
+/-- The pairing of a weight and a coweight, viewed as a character and a cocharacter of the split
+torus, is the pairing of the root datum. -/
+-- The priority is high because `SplitTorus.pairing_eq_dotPairing` also matches and would expand the
+-- pairing in coordinates.
+@[simp high]
+theorem pairing_characterEquiv_cocharacterEquiv (x : X) (y : Y) :
+    DiagonalizableGroup.pairing (.ofAdd (M.characterEquiv x))
+      (M.cocharacterEquiv y).toAddMonoidHom.toMultiplicative = P.toLinearMap x y := by
+  rw [DiagonalizableGroup.pairing_def]
+  simp [M.cocharacterEquiv_apply]
 
 /-- Evaluation of the algebraic cocharacter is the lattice formula on points. -/
 @[simp]
@@ -162,6 +222,47 @@ theorem pointsHom_cocharacter {A : Type*} [CommRing A] [Algebra k A] (y : Y) (u 
   rw [RootPairing.cocharacterHom_apply] at h
   -- The tags `ofAdd` and `toAdd` cancel on the split character and its lattice coordinate.
   exact h.symm
+
+/-- The cocharacter of `y`, as a point of the group with values in `k[T, T⁻¹]`, is its value at the
+unit `T`. -/
+theorem toConv_cocharacter (y : Y) :
+    toConv (M.cocharacter y).toAlgHom =
+      M.cocharacterPoints y (LaurentPolynomial.genericUnit k) := by
+  rw [← M.pointsHom_cocharacter, ← Cocharacter.genericPoint_eq_pointsHom,
+    BialgHom.genericPoint_self]
+
+section TorusHom
+
+variable {ι' X' Y' : Type*} [AddCommGroup X'] [AddCommGroup Y'] {P' : RootDatum ι' X' Y'}
+  {b' : P'.Base} {H' : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H']
+  [Module.Projective k (Bialgebra.CotangentSpace k H')] {r' : ℕ} {T' : SplitMaximalTorus k H' r'}
+  {B' : HopfIdeal k H'} (M' : T'.RootModel B' b')
+
+/-- The homomorphism of tori given by a homomorphism `p : X → X'` of weight lattices sends the point
+of a homomorphism `t` on `X'` to the point of the composite of `t` with `p`. -/
+theorem torusPointsMulEquiv_apply_hom_torusHom (p : X →ₗ[ℤ] X') (t : Multiplicative X' →* Rˣ)
+    (f : MonoidAlgebra k (Multiplicative (ULift.{u} (Fin r) →₀ ℤ))) :
+    (M'.torusPointsMulEquiv t).ofConv ((M.torusHom M' p).hom f) =
+      (M.torusPointsMulEquiv (t.comp p.toAddMonoidHom.toMultiplicative)).ofConv f := by
+  -- Both sides are homomorphisms of algebras in `f`, so they can be compared on characters.
+  rw [hom_torusHom, ← BialgHom.mapDomain_apply_apply]
+  refine DFunLike.congr_fun (MonoidAlgebra.algHom_ext (fun χ ↦ ?_) (Subsingleton.elim _ _)) f
+  obtain ⟨x, rfl⟩ := (M.characterEquiv.toEquiv.trans Multiplicative.ofAdd).surjective χ
+  simp
+
+/-- **A homomorphism of groups on the points of the tori.** If a homomorphism `Spec H' → Spec H`
+restricts to the homomorphism of tori given by `p : X → X'`, it sends the point of a homomorphism
+`t` on `X'` to the point of the composite of `t` with `p`. -/
+theorem mapDomain_torusPoints {p : X →ₗ[ℤ] X'} {φ : H ⟶ H'}
+    (hφ : φ ≫ T'.coordinateMap = T.coordinateMap ≫ M.torusHom M' p) (t : Multiplicative X' →* Rˣ) :
+    BialgHom.mapDomain φ.hom (M'.torusPoints t) =
+      M.torusPoints (t.comp p.toAddMonoidHom.toMultiplicative) := by
+  ext f
+  rw [BialgHom.mapDomain_apply_apply, torusPoints_apply, torusPoints_apply,
+    ← torusPointsMulEquiv_apply_hom_torusHom M M', ← CommHopfAlgCat.comp_apply,
+    ← CommHopfAlgCat.comp_apply, hφ]
+
+end TorusHom
 
 end SplitMaximalTorus.RootModel
 

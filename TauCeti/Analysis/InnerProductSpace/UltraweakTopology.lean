@@ -506,6 +506,36 @@ theorem tendsto_ofCLM_of_monotone {ι : Type*} [Preorder ι]
   · exact ContinuousLinearMapWOT.tendsto_iff_forall_inner_apply_tendsto.2 fun x y ↦
       tendsto_const_nhds.inner (hT x)
 
+/-- **Monotone strong limits under ultraweakly continuous monotone maps.** A map `Φ` from the
+operators of a Hilbert space `E` to those of a Hilbert space `F` that is monotone in the Loewner
+order and ultraweakly continuous sends a monotone net converging strongly to `T` to a net
+converging strongly to `Φ T`. Positive normal maps, such as compressions and amplifications, are of
+this kind. -/
+theorem tendsto_map_apply_of_monotone [CompleteSpace E] {Φ : (E →L[𝕜] E) → F →L[𝕜] F}
+    (hΦ : Monotone Φ)
+    (hc : Continuous fun A : ContinuousLinearMapUltraweak 𝕜 E E ↦ ofCLM (Φ A.toCLM))
+    {ι : Type*} [Preorder ι] {f : ι → E →L[𝕜] E} (hf : Monotone f) {T : E →L[𝕜] E}
+    (hT : ∀ x, Tendsto (fun i ↦ f i x) atTop (𝓝 (T x))) (x : F) :
+    Tendsto (fun i ↦ Φ (f i) x) atTop (𝓝 (Φ T x)) := by
+  rcases (atTop : Filter ι).eq_or_neBot with hbot | hbot
+  · rw [hbot]
+    exact tendsto_bot
+  obtain ⟨_, _⟩ := atTop_neBot_iff.1 hbot
+  -- The net `Φ ∘ f` is monotone and bounded above by `Φ T`, so by Vigier's theorem it converges
+  -- strongly, hence ultraweakly, to its supremum; by continuity its ultraweak limit is `Φ T`.
+  have hg : Monotone fun i ↦ Φ (f i) := hΦ.comp hf
+  have hbdd : BddAbove (Set.range fun i ↦ Φ (f i)) := ⟨Φ T, by
+    rintro _ ⟨i, rfl⟩
+    exact hΦ ((ContinuousLinearMap.isLUB_of_tendsto_pointwise hf hT).1 ⟨i, rfl⟩)⟩
+  have hS := ContinuousLinearMap.tendsto_toPointwiseConvergenceCLM_ciSup hg hbdd
+  rw [PointwiseConvergenceCLM.tendsto_iff_forall_tendsto] at hS
+  simp only [ContinuousLinearMap.toPointwiseConvergenceCLM_apply] at hS
+  have heq : ⨆ i, Φ (f i) = Φ T := ofCLM_injective <| tendsto_nhds_unique
+    (tendsto_ofCLM_of_monotone hg hS)
+    ((hc.tendsto (ofCLM T)).comp (tendsto_ofCLM_of_monotone hf hT))
+  rw [← heq]
+  exact hS x
+
 /-- **Bounded-set agreement with the weak operator topology.** On a norm-bounded set of
 operators, the ultraweak topology is the subspace topology of the weak operator topology. -/
 theorem isInducing_restrict_toWOT {s : Set (ContinuousLinearMapUltraweak 𝕜 E F)} {C : ℝ}

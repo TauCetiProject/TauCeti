@@ -11,6 +11,7 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.ChevalleyT
 import TauCeti.Algebra.GroupWithZero.Power
 import TauCeti.Algebra.Ring.Parity
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.BraidOperator.WordGenerator
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.String.ChevalleyTwist
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Serre.Basic
 import TauCeti.QuantumGroups.QuantumInteger.Semilinear
 
@@ -304,30 +305,18 @@ theorem chevalleyTwist_moduleBraidOperator {mu : X} {v : M}
   have hmu : D.pairing mu (D.coroot i) = (m : ℤ) - n := by
     rw [D.pairing_add_nsmul_root_coroot_self] at hm
     omega
-  -- `w = Fᵢ^(n+m) uₙ` is the lowest vector of the string, hence killed by the twisted `Eᵢ`
-  set w := quantumDividedPower (q ^ D.symmetrizer i) (f D q i) (n + m) • us n with hw
-  have hlow (a b : ℕ) (hab : b + a = n + m) :
-      quantumDividedPower (q ^ D.symmetrizer i) (f D q i) a • chevalleyTwist D q M w =
-        chevalleyTwist D q M (quantumDividedPower (q ^ D.symmetrizer i) (f D q i) b • us n) := by
-    have hE := quantumDividedPower_e_sub_smul_quantumDividedPower_f_smul i hu he (p := n + m)
-      (by rw [← hm, Nat.cast_add]) (quantumFactorial_ne_zero hgen _) (n := b) (by omega)
-    rw [show n + m - b = a by omega] at hE
-    rw [smul_chevalleyTwist, map_quantumDividedPower, chevalleyInvolution_f, hw, hE]
-  have hwt : chevalleyTwist D q M w ∈ weightSpace D q (ChevalleyTwist D q M)
-      (-(mu + n • D.root i - (n + m) • D.root i)) := by
-    rw [chevalleyTwist_mem_weightSpace_iff, neg_neg]
-    exact quantumDividedPower_f_smul_mem_weightSpace hu i (n + m) _
-  have hew : e D q i • chevalleyTwist D q M w = 0 := by
-    have h0 := quantumDividedPower_f_smul_eq_zero_of_e_smul_eq_zero i hgen hu he
-      (hM.exists_pow_f_smul_eq_zero rfl _) (n := n + m + 1) (by omega) (q ^ D.symmetrizer i)
-    rw [smul_chevalleyTwist, chevalleyInvolution_e, hw,
-      f_smul_quantumDividedPower_f_smul i (quantumInteger_ne_zero hgen (by omega)), h0]
-    simp
-  have hT := moduleBraidOperator_quantumDividedPower_f_smul hM.chevalleyTwist hgen hwt hew
-    (n := m) (m := n) (by
-      rw [map_neg, LinearMap.neg_apply, D.pairing_sub_nsmul_root_coroot_self, ← hm]
-      push_cast; ring)
-  rw [hlow m n rfl, hlow n m (Nat.add_comm m n)] at hT
+  have hp : D.pairing (mu + n • D.root i) (D.coroot i) = (n + m : ℕ) := by rw [← hm, Nat.cast_add]
+  -- In the twist, the string is that of the lowest vector `Fᵢ^(n+m) uₙ`, read backwards.
+  have hlow {a b : ℕ} (hab : a + b = n + m) :=
+    quantumDividedPower_f_smul_chevalleyTwist_quantumDividedPower_f_smul i hu he hp
+      (quantumFactorial_ne_zero hgen _) hab
+  have hT := moduleBraidOperator_quantumDividedPower_f_smul hM.chevalleyTwist hgen
+    (chevalleyTwist_quantumDividedPower_f_smul_mem_weightSpace i hu hp (q ^ D.symmetrizer i))
+    (e_smul_chevalleyTwist_quantumDividedPower_f_smul i hu he hgen
+      (hM.exists_pow_f_smul_eq_zero rfl _) hp.le _) (n := m) (m := n) (by
+      rw [map_neg, LinearMap.neg_apply, D.pairing_reflection_coroot_self, neg_neg, hp,
+        Nat.cast_add, add_comm])
+  rw [hlow rfl, hlow (Nat.add_comm m n)] at hT
   rw [moduleBraidOperator_quantumDividedPower_f_smul hM hgen hu he hm.symm, hT,
     LinearEquiv.map_smul, smul_smul, hmu]
   congr 1
@@ -405,8 +394,11 @@ theorem moduleBraidOperator_symm_smul
 
 section Word
 
-variable (hgen : ∀ i, IsGenericQuantumParameter (q ^ D.symmetrizer i))
-  {T : ι → M ≃ₗ[K] M} {w : List ι}
+variable (hgen : ∀ i, IsGenericQuantumParameter (q ^ D.symmetrizer i)) {w : List ι}
+
+section Family
+
+variable {T : ι → M ≃ₗ[K] M}
   (hT : ∀ i ∈ w, ∃ hM : IsIntegrableAlong D q M {i}, T i = moduleBraidOperator D q M i hM (hgen i))
 
 include hT
@@ -422,12 +414,20 @@ theorem list_prod_map_moduleBraidOperator_smul (u : QuantizedEnvelopingAlgebra D
     simp only [List.map_cons, List.prod_cons, mul_apply_eq_comp, AlgEquiv.mul_apply]
     rw [ih fun k hk => hT k (List.mem_cons_of_mem i hk), hi, moduleBraidOperator_smul]
 
+end Family
+
 /-- If a word `w` in the braid automorphisms of `U` sends `Eᵢ` to `E_y`, and `M` is integrable along
 `i` and the letters of `w`, then `M` is integrable along `y`, for every `qₖ` generic. -/
 theorem isIntegrableAlong_of_list_prod_map_braidOperator_eq {y : ι}
-    (hi : IsIntegrableAlong D q M {i})
+    (hw : ∀ k ∈ w, IsIntegrableAlong D q M {k}) (hi : IsIntegrableAlong D q M {i})
     (he : (w.map (braidOperator hgen)).prod (e D q i) = e D q y) :
     IsIntegrableAlong D q M {y} := by
+  classical
+  -- Lusztig's operators on `M` at the letters of `w`.
+  let T (k : ι) : M ≃ₗ[K] M := if h : IsIntegrableAlong D q M {k} then
+    moduleBraidOperator D q M k h (hgen k) else .refl K M
+  have hT (k : ι) (hk : k ∈ w) : ∃ h : IsIntegrableAlong D q M {k},
+      T k = moduleBraidOperator D q M k h (hgen k) := ⟨hw k hk, dite_eq_left (hw k hk)⟩
   have hpow {a b : QuantizedEnvelopingAlgebra D q}
       (hab : (w.map (braidOperator hgen)).prod a = b) (n : ℕ) (m : M) :
       b ^ n • (w.map T).prod m = (w.map T).prod (a ^ n • m) := by
@@ -444,10 +444,14 @@ theorem isIntegrableAlong_of_list_prod_map_braidOperator_eq {y : ι}
 /-- **Conjugation of Lusztig's operators.** If a word `w` in the braid automorphisms of `U` sends
 `Eᵢ` to `E_y`, then `T_y w = w Tᵢ` on `M`, for every `qₖ` generic and `M` integrable along `i` and
 the letters of `w`. -/
-theorem moduleBraidOperator_list_prod_map {y : ι} (hi : IsIntegrableAlong D q M {i})
+theorem moduleBraidOperator_list_prod_map {T : ι → M ≃ₗ[K] M}
+    (hT : ∀ k ∈ w, ∃ hM : IsIntegrableAlong D q M {k},
+      T k = moduleBraidOperator D q M k hM (hgen k))
+    {y : ι} (hi : IsIntegrableAlong D q M {i})
     (he : (w.map (braidOperator hgen)).prod (e D q i) = e D q y) (m : M) :
     moduleBraidOperator D q M y
-        (isIntegrableAlong_of_list_prod_map_braidOperator_eq hgen hT hi he) (hgen y)
+        (isIntegrableAlong_of_list_prod_map_braidOperator_eq hgen (fun k hk => (hT k hk).fst) hi he)
+        (hgen y)
         ((w.map T).prod m) =
       (w.map T).prod (moduleBraidOperator D q M i hi (hgen i) m) := by
   have h := list_prod_map_moduleBraidOperator_smul hgen hT

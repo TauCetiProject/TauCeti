@@ -13,6 +13,7 @@ import TauCeti.Algebra.AlgebraicGroup.InvariantWord.GenericTuple
 import TauCeti.GroupTheory.Finiteness
 import TauCeti.RingTheory.PiTensorProduct.FiniteType
 import TauCeti.Topology.DenseRange
+import TauCeti.Topology.LocallyConstant.Basic
 
 /-!
 # Condensed excursion families
@@ -31,11 +32,13 @@ This file does so for the points of an affine group `Spec H`, if `D` is a discre
 each crossed cocycle of `D` extends to a condensed crossed cocycle of `Γ`
 (`TauCeti.CrossedCocycle.IsDiscretization`).
 
-The main theorem extends excursion families from a finitely generated discretization `D`, if `q` is
-locally constant. Let `K` be a flat `k`-algebra such that `K ⊗ H` has a left cointegral with value
-`1` at the unit, for instance `K = ℚ_ℓ` for a reductive group. Let `A` be a `k`-algebra that embeds
-in `K ⊗ A`. Then restriction is a bijection from the condensed excursion families of `Γ` with values
-in `A` to all excursion families of `D` with values in `A`.
+The main theorem extends excursion families from a discretization `D` that is a finitely generated
+group, if `q` is locally constant. Let `K` be a flat `k`-algebra such that `K ⊗ H` has a left
+cointegral with value `1` at the unit, for instance `K = ℚ_ℓ` for a reductive group. Let `A` be a
+`k`-algebra that embeds in `K ⊗ A`. Then restriction is a bijection from the condensed excursion
+families of `Γ` with values in `A` to all excursion families of `D` with values in `A`. If `A` is a
+`K`-algebra, both sets are in bijection with the homomorphisms to `A` from the ring of invariant
+functions on the scheme of crossed cocycles of `D`, the ring of functions on the coarse quotient.
 
 For the proof, the excursion family of the universal crossed cocycle of `D` extends to `Γ`. Its
 values are functions on the scheme of crossed cocycles. On `D` they are invariant functions, and by
@@ -47,6 +50,9 @@ this one, and its values on `Γ` are in `A`, again by density.
 * `TauCeti.InvariantWordAlgebra.ExcursionFamily.IsCondensed`: condensed excursion families.
 * `TauCeti.CrossedCocycle.IsDiscretization.excursionFamilyRestrictEquiv`: restriction to a
   discretization as a bijection.
+* `TauCeti.CrossedCocycle.IsDiscretization.excursionFamilyEquivCocycleInvariants`: the bijection
+  between condensed excursion families with values in a `K`-algebra and points of the coarse
+  quotient for a discretization.
 
 ## Main results
 
@@ -186,13 +192,19 @@ variable {k : Type u} [CommRing k] [TopologicalSpace k] {H : Type a} [CommRing H
   {q : Γ →* Q}
 
 /-- **The excursion family of a condensed crossed cocycle is condensed.** Here `q` is locally
-constant. -/
+constant. The coordinate algebra `H` can be in another universe than the algebras of values, if it
+is small. -/
 theorem InvariantWordAlgebra.ExcursionFamily.isCondensed_ofCocycle [IsTopologicalRing k]
+    {H : Type y} [CommRing H] [HopfAlgebra k H] [Small.{a} H]
+    {φ : ∀ R, Q →* MulAut ((𝐏[k, H] : CommAlgCat.{a} k ⥤ _).obj R)}
+    {hφ : ∀ ⦃R T : CommAlgCat.{a} k⦄ (b : R ⟶ T) (x : Q) (g : 𝐏[k, H].obj R),
+      𝐏[k, H].map b (φ R x g) = φ T x (𝐏[k, H].map b g)}
     (hq : IsLocallyConstant q)
     {S : CommAlgCat.{a} k} {c : CrossedCocycle ((φ S).comp q)}
     (hc : IsCondensedFamily (R := k) (H := H) (A := S) c) :
     (ofCocycle (hφ := hφ) c).IsCondensed := fun n f ↦ by
-  have : Small.{a} k := small_of_injective (Bialgebra.algebraMap_injective (R := k) H)
+  have : Small.{a} k := small_of_injective ((equivShrink.{a} H).injective.comp
+    (Bialgebra.algebraMap_injective (R := k) H))
   have : Small.{a} (⨂[k] _ : Fin n, H) := by
     rw [← small_univ_iff, ← Submodule.top_coe (R := k), ← PiTensorProduct.span_tprod_eq_top]
     exact Submodule.small_span _
@@ -222,11 +234,7 @@ theorem InvariantWordAlgebra.ExcursionFamily.isCondensed_ofCocycle [IsTopologica
       y γ (e (f.val _ (genericTuple φ hφ (q ∘ γ)))) := by
     rw [ofCocycle_apply, ← hp γ, ← (mem_invariants.1 f.property).1]
     simp only [y, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, AlgEquiv.symm_apply_apply]
-  have hqn : IsLocallyConstant fun γ : Fin n → Γ ↦ q ∘ γ :=
-    -- By definition, the value of this `unflip` at `γ` is `q ∘ γ`.
-    (LocallyConstant.unflip fun i ↦
-      ⟨fun γ : Fin n → Γ ↦ q (γ i), hq.comp_continuous (continuous_apply i)⟩).isLocallyConstant
-  simpa only [hf] using hqn.fgContinuousOnCompacts_apply
+  simpa only [hf] using hq.comp_left.fgContinuousOnCompacts_apply
     (F := fun s γ ↦ y γ (e (f.val _ (genericTuple φ hφ s)))) fun s ↦
       isCondensedFamily_iff.1 hyc _
 
@@ -267,11 +275,11 @@ theorem exists_comap_eq_cocycleComparison [Small.{a} D] (h : IsDiscretization φ
 variable [Group.FG D] {K : Type y} [CommRing K] [Algebra k K] [Module.Flat k K]
   {l : Module.Dual K (K ⊗[k] H)}
 
-/-- **Extension of excursion families.** Let `D` be a finitely generated discretization of a weakly
-locally compact `Γ`, and let `q` be locally constant. Let `k` be noetherian and profinite. Let `K`
-be a flat `k`-algebra such that `K ⊗ H` has a left cointegral with value `1` at the unit. If `A`
-embeds in `K ⊗ A`, then each excursion family of `D` with values in `A` is the restriction of a
-condensed excursion family of `Γ`. -/
+/-- **Extension of excursion families.** Let `D` be a finitely generated group that is a
+discretization of a weakly locally compact `Γ`, and let `q` be locally constant. Let `k` be
+noetherian and profinite. Let `K` be a flat `k`-algebra such that `K ⊗ H` has a left cointegral with
+value `1` at the unit. If `A` embeds in `K ⊗ A`, then each excursion family of `D` with values in
+`A` is the restriction of a condensed excursion family of `Γ`. -/
 theorem exists_excursionFamily_isCondensed_comap_eq (h : IsDiscretization φ q i)
     (hq : IsLocallyConstant q) (hl : IsLeftCointegral l) (hl1 : l 1 = 1) {A : Type*} [Semiring A]
     [Algebra k A]
@@ -319,6 +327,86 @@ theorem comap_excursionFamilyRestrictEquiv_symm (h : IsDiscretization φ q i)
     (Ξ : ExcursionFamily 𝐏[k, H] φ hφ (q.comp i) A) :
     ((h.excursionFamilyRestrictEquiv hq hl hl1 hA).symm Ξ).val.comap i rfl = Ξ :=
   (h.excursionFamilyRestrictEquiv hq hl hl1 hA).apply_symm_apply Ξ
+
+section CocycleInvariants
+
+variable (h : IsDiscretization φ q i) (hq : IsLocallyConstant q) (hl : IsLeftCointegral l)
+  (hl1 : l 1 = 1)
+
+section Semiring
+
+variable {B : Type*} [Semiring B] [Algebra k B] [Algebra K B] [IsScalarTower k K B]
+
+/-- **Condensed excursion families are points of the coarse quotient.** Let `D` be a finitely
+generated group that is a discretization of a weakly locally compact `Γ`, and let `q` be locally
+constant. Let `k` be noetherian and profinite. Let `K` be a flat `k`-algebra such that `K ⊗ H` has a
+left cointegral with value `1` at the unit, and let `B` be a `K`-algebra, not necessarily
+commutative. The condensed excursion families of `Γ` with values in `B` correspond to the
+homomorphisms to `B` from the ring of invariant functions on the crossed cocycles of `D`. -/
+def excursionFamilyEquivCocycleInvariants :
+    {Θ : ExcursionFamily 𝐏[k, H] φ hφ q B // Θ.IsCondensed} ≃
+      (cocycleInvariants 𝐏[k, H] φ hφ (q.comp i) →ₐ[k] B) :=
+  -- `K ⊗ B → B`, `c ⊗ b ↦ c • b` is a retraction of `B → K ⊗ B`.
+  have hB : Function.LeftInverse (AlgHom.liftEquiv k K B B (.id k B))
+      (Algebra.TensorProduct.includeRight : B →ₐ[k] K ⊗[k] B) := fun b ↦ by simp
+  (h.excursionFamilyRestrictEquiv hq hl hl1 hB.injective).trans <|
+    ExcursionFamily.homEquiv.symm.trans
+      (Equiv.ofBijective _ (comp_cocycleComparison_bijective φ hφ (q.comp i) hl hl1 B)).symm
+
+/-- The point of the coarse quotient of a condensed excursion family `Θ` is determined by the
+restriction of `Θ` to `D`, as a homomorphism from the invariant word algebra of `D`. -/
+@[simp]
+theorem excursionFamilyEquivCocycleInvariants_apply_cocycleComparison
+    (Θ : {Θ : ExcursionFamily 𝐏[k, H] φ hφ q B // Θ.IsCondensed})
+    (x : InvariantWordAlgebra 𝐏[k, H] φ hφ (q.comp i)) :
+    h.excursionFamilyEquivCocycleInvariants hq hl hl1 Θ (cocycleComparison _ φ hφ (q.comp i) x) =
+      ExcursionFamily.homEquiv.symm (Θ.val.comap i rfl) x := by
+  rw [excursionFamilyEquivCocycleInvariants, Equiv.trans_apply, Equiv.trans_apply,
+    excursionFamilyRestrictEquiv_apply]
+  exact DFunLike.congr_fun (Equiv.ofBijective_apply_symm_apply _
+    (comp_cocycleComparison_bijective φ hφ (q.comp i) hl hl1 B) _) x
+
+/-- The condensed excursion family of a point `χ` of the coarse quotient restricts to the excursion
+family of `D` that `χ` defines through the comparison. -/
+@[simp]
+theorem comap_excursionFamilyEquivCocycleInvariants_symm
+    (χ : cocycleInvariants 𝐏[k, H] φ hφ (q.comp i) →ₐ[k] B) :
+    ((h.excursionFamilyEquivCocycleInvariants hq hl hl1).symm χ).val.comap i rfl =
+      ExcursionFamily.homEquiv (χ.comp (cocycleComparison _ φ hφ (q.comp i))) := by
+  obtain ⟨Θ, rfl⟩ := (h.excursionFamilyEquivCocycleInvariants hq hl hl1).surjective χ
+  rw [Equiv.symm_apply_apply, ← Equiv.symm_apply_eq]
+  exact AlgHom.ext fun x ↦
+    (h.excursionFamilyEquivCocycleInvariants_apply_cocycleComparison hq hl hl1 Θ x).symm
+
+end Semiring
+
+/-- If `Θ` is the excursion family of a crossed cocycle `c` of `Γ`, then the point of the coarse
+quotient is the evaluation of invariant functions at the restriction of `c` to `D`. -/
+theorem excursionFamilyEquivCocycleInvariants_apply_of_eq_ofCocycle {B : Type a} [CommRing B]
+    [Algebra k B] [Algebra K B] [IsScalarTower k K B]
+    {Θ : {Θ : ExcursionFamily 𝐏[k, H] φ hφ q B // Θ.IsCondensed}}
+    {c : CrossedCocycle ((φ (.of k B)).comp q)} (hc : Θ.val = ExcursionFamily.ofCocycle c)
+    (F : cocycleInvariants 𝐏[k, H] φ hφ (q.comp i)) :
+    h.excursionFamilyEquivCocycleInvariants hq hl hl1 Θ F =
+      F.val (.of k B) (c.comapOfEq i rfl) := by
+  -- The evaluation at the restriction of `c` to `D`.
+  let ev : cocycleInvariants 𝐏[k, H] φ hφ (q.comp i) →ₐ[k] B :=
+    ((Pi.evalAlgHom k (fun _ : CrossedCocycle ((φ (.of k B)).comp (q.comp i)) ↦ B)
+      (c.comapOfEq i rfl)).comp (Pi.evalAlgHom k _ (CommAlgCat.of k B))).comp
+        (cocycleInvariants 𝐏[k, H] φ hφ (q.comp i)).val
+  -- By definition, `ev` is this evaluation.
+  have hev (F) : ev F = F.val (.of k B) (c.comapOfEq i rfl) := rfl
+  suffices h.excursionFamilyEquivCocycleInvariants hq hl hl1 Θ = ev by rw [this, hev]
+  refine (comp_cocycleComparison_bijective φ hφ (q.comp i) hl hl1 B).injective
+    (AlgHom.ext fun x ↦ ?_)
+  have hΘ : ExcursionFamily.homEquiv.symm (Θ.val.comap i rfl) =
+      evalCocycle (c.comapOfEq i rfl) := by
+    rw [hc, ExcursionFamily.comap_ofCocycle]
+    exact ExcursionFamily.homEquiv_symm_ofCocycle (R := .of k B) (c.comapOfEq i rfl)
+  exact (h.excursionFamilyEquivCocycleInvariants_apply_cocycleComparison hq hl hl1 _ x).trans <|
+    (DFunLike.congr_fun hΘ x).trans <| (evalCocycle_apply _ x).trans (hev _).symm
+
+end CocycleInvariants
 
 end CrossedCocycle.IsDiscretization
 

@@ -8,7 +8,7 @@ module
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Exact
 public import TauCeti.Geometry.Manifold.Sheaf.Smooth.Cech
 public import TauCeti.Geometry.Manifold.Sheaf.Smooth.Circle
-public import TauCeti.Geometry.Manifold.Sheaf.Smooth.ConstantExponential
+public import TauCeti.Geometry.Manifold.Sheaf.Smooth.Constant.Exponential
 public import TauCeti.Geometry.Manifold.SmoothGoodCover.ConstantSheaf
 public import Mathlib.Algebra.Homology.HomologySequenceLemmas
 import TauCeti.Topology.Sheaves.SheafCondition.Sites
