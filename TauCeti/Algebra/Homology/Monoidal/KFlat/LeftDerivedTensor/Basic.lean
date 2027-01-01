@@ -662,13 +662,16 @@ lemma Qh_map_whiskerLeft_comp_qhCompFlipObjIsoOfIsKFlat_inv {P P' : CochainCompl
         e.inv.app (K ⊗ P')) ≫ (HomotopyCategory.quotient _ _ ⋙ DerivedCategory.Qh).map (K ◁ q) := by
     simp only [Category.assoc, NatTrans.naturality_assoc, reassoc_of% hα, he]
   -- The target of `h` is the class of `K ⊗ P`, which is the value of the tensor bifunctor on
-  -- homotopy categories (`Functor.map₂HomotopyCategory_obj_obj`).
+  -- homotopy categories (`Functor.map₂HomotopyCategory_obj_obj`). Its last map
+  -- `(quotient _ _ ⋙ Qh).map (K ◁ q)` is `Qh.map ((quotient _ _).map (K ◁ q))` by
+  -- `Functor.comp_map`.
   have h' : (LF.obj _).map (DerivedCategory.Q.map q) ≫
         (qhCompFlipObjIsoOfIsKFlat LF α P).hom.app _ =
       (qhCompFlipObjIsoOfIsKFlat LF α P').hom.app ((HomotopyCategory.quotient _ _).obj K) ≫
         DerivedCategory.Qh.map ((HomotopyCategory.quotient _ _).map (K ◁ q)) := by
     simp only [qhCompFlipObjIsoOfIsKFlat_hom_app]
     exact h
+  -- The same identification of the classes of `K ⊗ P'` and `K ⊗ P` relates `h'` to the goal.
   exact (CommSq.horiz_inv (f := (qhCompFlipObjIsoOfIsKFlat LF α P').app _)
     (i := (qhCompFlipObjIsoOfIsKFlat LF α P).app _) ⟨h'.symm⟩).w.symm
 

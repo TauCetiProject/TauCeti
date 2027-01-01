@@ -68,9 +68,6 @@ K-injective replacement of `L`, precomposition identifies `Hom(P, I)` with `RHom
 * [Stacks Project, Lemma 15.73.1 (Tag 0A5Y)](https://stacks.math.columbia.edu/tag/0A5Y) and
   [Stacks Project, Lemma 15.75.1 (Tag 0A65)](https://stacks.math.columbia.edu/tag/0A65).
 * N. Spaltenstein, *Resolutions of unbounded complexes*, Compositio Math. 65 (1988), 121–154.
-* [Tau Ceti pull request #77794](https://github.com/TauCetiProject/TauCeti/pull/77794), which
-  applies `TauCeti.derivedTensorHomAdj` to derived completion. The naturality in `L`
-  (`TauCeti.derivedTensorHomAdj_homEquiv_naturality_one`) was prepared together with that work.
 -/
 
 public section
@@ -206,6 +203,15 @@ lemma derivedTensorHomAdjOfIsKFlat_homEquiv_naturality_one
         Qh.map (((linearHomComplexHomotopyFunctor A (ModuleCat.{u} A)).map
           ((HomotopyCategory.quotient _ _).map q).op).app ((kInjectiveReplacement _).obj Y)) := by
   apply (kInjectiveReplacement (ModuleCat.{u} A)).map_injective
+  -- The lemmas on `K ◁ q` are stated for classes of complexes, and they are applied below to the
+  -- replacements `K` of `X` and `I` of `Y`. Three identifications are used, which hold by
+  -- definition, but not syntactically:
+  -- * `K` is `(quotient _ _).obj K.as`, and `I` is `(quotient _ _).obj I.as`;
+  -- * the class of `K.as ⊗ P` is the value of the tensor bifunctor on homotopy categories at `K`
+  --   and the class of `P` (`Functor.map₂HomotopyCategory_obj_obj`), and the same for `P'`;
+  -- * the class of the Hom complex from `P` to `I.as` is the value of
+  --   `linearHomComplexHomotopyFunctor` (`linearHomComplexHomotopyFunctor_obj_obj`), and the same
+  --   for `P'`.
   let a := kInjectiveReplacementAdjunction (ModuleCat.{u} A)
   let K := (kInjectiveReplacement (ModuleCat.{u} A)).obj X
   let g := (qhCompFlipObjIsoOfIsKFlat T α P).inv.app K ≫ (T.map (a.counit.app X)).app (Q.obj P) ≫ f
@@ -234,6 +240,7 @@ lemma derivedTensorHomAdjOfIsKFlat_homEquiv_naturality_one
       tensorRightLinearHomComplexHomotopyAdjunction_homEquiv_whiskerLeft q _ =≫ _
     _ = (t ≫ a.unit.app _) ≫ (kInjectiveReplacement _).map (Qh.map q') := by
       rw [Category.assoc]
+      -- `(Qh ⋙ kInjectiveReplacement _).map q'` is the right side by `Functor.comp_map`.
       exact (t ≫= a.unit.naturality q').trans (Category.assoc _ _ _).symm
     _ = _ := ((Functor.map_comp _ _ _).trans
       (derivedTensorHomAdjOfIsKFlat_homEquiv T α P X Y f =≫ _)).symm
@@ -256,6 +263,11 @@ theorem derivedTensorHomAdjOfQuasiIso_homEquiv_naturality_one
   have H_comp {a b d : HomotopyCategory (ModuleCat.{u} A) (.up ℤ)} (x : a ⟶ b) (y : b ⟶ d) :
       H (x ≫ y) = H y ≫ H x := by
     simp only [H, op_comp, Functor.map_comp, NatTrans.comp_app]
+  -- In `H_map`, `hH` and `hi`, the replacement `I` of `Y` is identified with the class
+  -- `(quotient _ _).obj I.as`, and the values of `linearHomComplexHomotopyFunctor` with the classes
+  -- of the Hom complexes (`linearHomComplexHomotopyFunctor_obj_obj`). In `hsq`, the replacements of
+  -- `L` and `L'` are identified with the classes of their underlying complexes. All of these are
+  -- equal by definition, but not syntactically.
   have H_map {a b : CochainComplex (ModuleCat.{u} A) ℤ} (x : a ⟶ b) :
       H ((HomotopyCategory.quotient _ _).map x) = Qh.map ((HomotopyCategory.quotient _ _).map
         (linearHomComplexPrecomp A x ((kInjectiveReplacement _).obj Y).as)) :=

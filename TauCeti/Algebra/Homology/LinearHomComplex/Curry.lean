@@ -590,6 +590,10 @@ lemma tensorRightLinearHomComplexHomotopyAdjunction_homEquiv_whiskerLeft
     rw [linearHomComplexHomEquiv_naturality_snd, Functor.map_comp]
   rw [tensorRightLinearHomComplexHomotopyAdjunction_homEquiv_quotient_map,
     linearHomComplexHomotopyFunctor_map_app]
+  -- In the goal, the classes of `K ⊗ L'` and `K ⊗ L` are values of the tensor bifunctor on homotopy
+  -- categories (`Functor.map₂HomotopyCategory_obj_obj`), and the classes of the Hom complexes are
+  -- values of `linearHomComplexHomotopyFunctor` (`linearHomComplexHomotopyFunctor_obj_obj`). These
+  -- are equal by definition, but not syntactically, so `rw [← Functor.map_comp]` does not apply.
   exact (congrArg _ (Functor.map_comp _ _ _).symm).trans
     ((tensorRightLinearHomComplexHomotopyAdjunction_homEquiv_quotient_map L' _).trans h)
 
