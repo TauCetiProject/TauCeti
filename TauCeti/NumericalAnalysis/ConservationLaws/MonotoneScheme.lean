@@ -202,23 +202,34 @@ private theorem exists_extension_of_le {I : Set ℝ} {a b : Fin (p + q + 1) → 
     ∃ v ∈ univ.pi fun _ : ℤ ↦ I, ∃ w ∈ univ.pi fun _ : ℤ ↦ I, v ≤ w ∧
       (∀ j : ℤ, j < -p ∨ q < j → v j = w j) ∧
       (∀ i : Fin (p + q + 1), v (-p + i) = a i) ∧ ∀ i : Fin (p + q + 1), w (-p + i) = b i := by
-  let ext (c : Fin (p + q + 1) → ℝ) (j : ℤ) : ℝ :=
-    if h : 0 ≤ j + p ∧ j + p < p + q + 1 then c ⟨(j + p).toNat, by lia⟩ else a 0
+  let idx (i : Fin (p + q + 1)) : ℤ := -p + i
+  have hinj : Function.Injective idx := by
+    intro i k h
+    exact Fin.ext (by simpa [idx] using h)
+  let ext (c : Fin (p + q + 1) → ℝ) := Function.extend idx c (fun _ ↦ a 0)
+  have hval (c : Fin (p + q + 1) → ℝ) (i) : ext c (idx i) = c i :=
+    hinj.extend_apply c _ i
+  have hout (c : Fin (p + q + 1) → ℝ) (j) (hj : ¬∃ i, idx i = j) : ext c j = a 0 :=
+    Function.extend_apply' c _ j hj
   have hext {c : Fin (p + q + 1) → ℝ} (hc : ∀ i, c i ∈ I) : ext c ∈ univ.pi fun _ ↦ I := by
     intro j _
-    dsimp only [ext]
-    split_ifs
-    exacts [hc _, ha 0]
-  have hval (c : Fin (p + q + 1) → ℝ) (i : Fin (p + q + 1)) : ext c (-p + i) = c i := by
-    simp only [ext]
-    rw [dite_eq_left (by lia)]
-    exact congrArg c (Fin.ext (by simp))
+    by_cases hj : ∃ i, idx i = j
+    · obtain ⟨i, rfl⟩ := hj
+      rw [hval]
+      exact hc i
+    · rw [hout c j hj]
+      exact ha 0
   refine ⟨ext a, hext ha, ext b, hext hb, fun j ↦ ?_, fun j hj ↦ ?_, hval a, hval b⟩
-  · dsimp only [ext]
-    split_ifs
-    exacts [hab _, le_rfl]
-  · simp only [ext]
-    rw [dite_eq_right (by lia), dite_eq_right (by lia)]
+  · by_cases hj : ∃ i, idx i = j
+    · obtain ⟨i, rfl⟩ := hj
+      rw [hval, hval]
+      exact hab i
+    · rw [hout a j hj, hout b j hj]
+  · have h : ¬∃ i, idx i = j := by
+      rintro ⟨i, rfl⟩
+      unfold idx at hj
+      lia
+    rw [hout a j h, hout b j h]
 
 /-- For `a ≤ b` with values in `I`, monotonicity and conservation bound the difference of the
 fluxes at `a` and `b` by the `ℓ¹` distance of `a` and `b`. -/

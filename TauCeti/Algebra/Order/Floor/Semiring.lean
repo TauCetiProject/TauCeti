@@ -74,9 +74,10 @@ theorem ceil_sub_one_eq_floor {R : Type*} [Semiring R] [LinearOrder R] [FloorSem
   · have hle : ((n + 1 : ℕ) : R) ≤ a := hn ▸ floor_le (le_of_lt (pos_of_floor_pos (by omega)))
     exact Nat.le_sub_one_of_lt (lt_ceil.2 (hle.lt_of_ne' (by simpa using h n)))
 
-/-- The natural floors of two elements of an ordered ring differ by less than one more than the
-elements do, whatever their signs. For integer floors, see `Int.abs_floor_sub_floor_sub_lt`. -/
-theorem abs_floor_sub_floor_lt {R : Type*} [Ring R] [LinearOrder R] [IsStrictOrderedRing R]
+/-- The natural floors of two elements of an additively ordered ring differ by less than one more
+than the elements do, whatever their signs. For integer floors, see
+`Int.abs_floor_sub_floor_sub_lt`. -/
+theorem abs_floor_sub_floor_lt {R : Type*} [Ring R] [LinearOrder R] [IsOrderedAddMonoid R]
     [FloorSemiring R] (a b : R) : |(⌊a⌋₊ : R) - ⌊b⌋₊| < |a - b| + 1 := by
   have key (a b : R) : (⌊a⌋₊ : R) - ⌊b⌋₊ < |a - b| + 1 := by
     rcases le_total 0 a with ha | ha
@@ -85,7 +86,7 @@ theorem abs_floor_sub_floor_lt {R : Type*} [Ring R] [LinearOrder R] [IsStrictOrd
         _ = (a - b) + b := (sub_add_cancel a b).symm
         _ < |a - b| + (⌊b⌋₊ + 1) := add_lt_add_of_le_of_lt (le_abs_self _) (lt_floor_add_one b)
     · rw [floor_of_nonpos ha, cast_zero, zero_sub]
-      exact (neg_nonpos.2 (cast_nonneg _)).trans_lt
+      exact (neg_nonpos.2 (FloorSemiring.natCast_nonneg _)).trans_lt
         (add_pos_of_nonneg_of_pos (abs_nonneg _) one_pos)
   refine abs_sub_lt_iff.2 ⟨key a b, ?_⟩
   rw [abs_sub_comm]

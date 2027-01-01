@@ -124,14 +124,14 @@ theorem lintegral_finiteVolumeReconstruction (hΔx : Δx ≠ 0) (a : ℤ → ℝ
     (fun n t ht ↦ by simp [Int.floor_eq_on_Ico n t ht])] at h
   simpa [finiteVolumeReconstruction_def, div_eq_inv_mul] using h
 
-/-- The integral of the extended norm of the reconstruction difference is the mesh width
-times the sum of the extended norms of the grid differences, even for an infinite sum. -/
+/-- The integral of the extended norm of the reconstruction difference is the absolute mesh
+width times the sum of the extended norms of the grid differences, even for an infinite sum. -/
 theorem lintegral_finiteVolumeReconstruction_sub [Sub E] [ENorm E]
-    (hΔx : 0 < Δx) (v w : ℤ → E) :
+    (hΔx : Δx ≠ 0) (v w : ℤ → E) :
     ∫⁻ x, ‖finiteVolumeReconstruction Δx v x - finiteVolumeReconstruction Δx w x‖ₑ =
-      ENNReal.ofReal Δx * ∑' j, ‖v j - w j‖ₑ := by
-  simpa only [abs_of_pos hΔx, finiteVolumeReconstruction_def] using
-    lintegral_finiteVolumeReconstruction hΔx.ne' (fun j ↦ ‖v j - w j‖ₑ)
+      ENNReal.ofReal |Δx| * ∑' j, ‖v j - w j‖ₑ := by
+  simpa only [finiteVolumeReconstruction_def] using
+    lintegral_finiteVolumeReconstruction hΔx (fun j ↦ ‖v j - w j‖ₑ)
 
 variable [NormedAddCommGroup E] [NormedSpace ℝ E]
 

@@ -9,7 +9,6 @@ public import TauCeti.MeasureTheory.Function.L1ContinuousOn
 public import TauCeti.NumericalAnalysis.ConservationLaws.ConservativeScheme
 public import TauCeti.NumericalAnalysis.ConservationLaws.Grid.CellAverage
 import TauCeti.Algebra.Order.Floor.Semiring
-import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.NumericalAnalysis.ConservationLaws.Compactness
 import TauCeti.NumericalAnalysis.ConservationLaws.DiscreteEstimates
@@ -28,9 +27,6 @@ for every compact `K`.
 
 ## Main results
 
-* `TauCeti.tsum_eNorm_iterate_conservativeUpdate_sub_le`: the `ℓ¹` distance of two time levels of
-  a monotone scheme is at most `|μ| L (p + q + 1)` times the number of steps between them times
-  the variation of the data.
 * `TauCeti.lintegral_finiteVolumeReconstruction_iterate_sub_le`,
   `TauCeti.lintegral_finiteVolumeReconstruction_iterate_cellAverage_sub_le`: the approximations are
   Lipschitz in time in `L¹(ℝ)`, up to one time step, with the variation of the grid function or of
@@ -53,40 +49,6 @@ namespace TauCeti
 
 variable {p q : ℕ} {F : (Fin (p + q + 1) → ℝ) → ℝ} {μ m M : ℝ}
 
-/-- **Time levels of a monotone scheme.** Suppose that the conservative update is monotone on the
-grid functions with values in `[m, M]`, and that its flux is `L`-Lipschitz on the stencil values in
-`[m, M]` for the sup norm. Then the time levels `n₁` and `n₂` of data `v` with values in `[m, M]`
-differ in `ℓ¹` by at most `|n₁ - n₂| |μ| L (p + q + 1)` times the variation of `v`. -/
-theorem tsum_eNorm_iterate_conservativeUpdate_sub_le {L : ℝ≥0}
-    (hF : LipschitzOnWith L F (univ.pi fun _ ↦ Icc m M))
-    (hmono : MonotoneOn (conservativeUpdate p q F μ) (univ.pi fun _ ↦ Icc m M)) {v : ℤ → ℝ}
-    (hv : ∀ j, v j ∈ Icc m M) (n₁ n₂ : ℕ) :
-    ∑' j, ‖(conservativeUpdate p q F μ)^[n₁] v j - (conservativeUpdate p q F μ)^[n₂] v j‖ₑ ≤
-      ENNReal.ofReal (|(n₁ : ℝ) - n₂| * (|μ| * L * (p + q + 1))) * gridTV v := by
-  wlog h : n₂ ≤ n₁ generalizing n₁ n₂
-  · simpa only [abs_sub_comm, eNorm_sub_rev] using this n₂ n₁ (le_of_not_ge h)
-  induction n₁, h using Nat.le_induction with
-  | base => simp
-  | succ n hn ih =>
-    have hn' : (0 : ℝ) ≤ n - n₂ := sub_nonneg.2 (Nat.cast_le.2 hn)
-    have hC : 0 ≤ |μ| * L * (p + q + 1) := by positivity
-    calc _ ≤ ∑' j, (‖(conservativeUpdate p q F μ)^[n + 1] v j -
-              (conservativeUpdate p q F μ)^[n] v j‖ₑ +
-            ‖(conservativeUpdate p q F μ)^[n] v j - (conservativeUpdate p q F μ)^[n₂] v j‖ₑ) :=
-          tsum_le_tsum fun j ↦ eNorm_sub_le_eNorm_sub_add_eNorm_sub _ _ _
-      _ ≤ ENNReal.ofReal (|μ| * L * (p + q + 1)) * gridTV v +
-            ENNReal.ofReal (|(n : ℝ) - n₂| * (|μ| * L * (p + q + 1))) * gridTV v := by
-          rw [tsum_add]
-          exact add_le_add (iterate_conservativeUpdate_bounds hF hmono hv n).2.2 ih
-      _ = _ := by
-          have h1 : |((n + 1 : ℕ) : ℝ) - n₂| = n - n₂ + 1 := by
-            rw [abs_of_nonneg (by push_cast; linarith)]
-            push_cast
-            ring
-          rw [← add_mul, ← ENNReal.ofReal_add hC (by positivity), abs_of_nonneg hn', h1]
-          congr 2
-          ring
-
 /-- **Lipschitz continuity in time, up to one time step.** Suppose that the conservative update is
 monotone on the grid functions with values in `[m, M]`, and that its flux is `L`-Lipschitz on the
 stencil values in `[m, M]` for the sup norm. For data `v` with values in `[m, M]`, the
@@ -103,11 +65,7 @@ theorem lintegral_finiteVolumeReconstruction_iterate_sub_le {L : ℝ≥0}
   rcases eq_or_ne (μ * Δx) 0 with h0 | h0
   · simp [h0]
   have hΔx := right_ne_zero_of_mul h0
-  have hsub := lintegral_finiteVolumeReconstruction hΔx fun j ↦
-    ‖(conservativeUpdate p q F μ)^[⌊t / (μ * Δx)⌋₊] v j -
-      (conservativeUpdate p q F μ)^[⌊s / (μ * Δx)⌋₊] v j‖ₑ
-  simp only [finiteVolumeReconstruction_def] at hsub ⊢
-  rw [hsub]
+  rw [lintegral_finiteVolumeReconstruction_sub hΔx]
   refine (mul_le_mul_right
     (tsum_eNorm_iterate_conservativeUpdate_sub_le hF hmono hv _ _) _).trans ?_
   rw [← mul_assoc, ← ENNReal.ofReal_mul (abs_nonneg Δx)]
