@@ -241,14 +241,15 @@ theorem mem_globalUnitSimilitudeSubalgebra_iff {F : GlobalSimilitudeHeckeRing W 
 on unit similitudes to the Hecke ring of the unitary group. -/
 noncomputable def globalRestrictAlgEquiv :
     globalUnitSimilitudeSubalgebra W m q R ≃ₐ[R] GlobalUnitaryHeckeRing W m q R :=
-  (AlgEquiv.ofInjective _ (ofGlobalUnitaryAlgHom_injective W m q R)).symm
+  ((AlgEquiv.ofInjective _ (ofGlobalUnitaryAlgHom_injective W m q R)).trans
+    (Subalgebra.equivOfEq _ _ (by rw [globalUnitSimilitudeSubalgebra]))).symm
 
 /-- The inverse of `globalRestrictAlgEquiv` is `ofGlobalUnitaryAlgHom`. -/
 @[simp]
 theorem coe_globalRestrictAlgEquiv_symm_apply (f : GlobalUnitaryHeckeRing W m q R) :
     ((globalRestrictAlgEquiv W m q R).symm f : GlobalSimilitudeHeckeRing W m q R) =
-      ofGlobalUnitaryAlgHom W m q R f :=
-  (rfl)
+      ofGlobalUnitaryAlgHom W m q R f := by
+  simp [globalRestrictAlgEquiv]
 
 /-- `ofGlobalUnitaryAlgHom` recovers a function supported on unit similitudes from its
 restriction. -/
@@ -710,10 +711,17 @@ theorem globalSimilitudeUnit_notMem_globalUnitSimilitudeSubalgebra [Nontrivial R
     (globalSimilitudeUnit W m q R i : GlobalSimilitudeHeckeRing W m q R) ∉
       globalUnitSimilitudeSubalgebra W m q R := by
   classical
+  let g : (⊤ : Submonoid (GlobalSimilitude W m q)) := ⟨RestrictedProduct.mulSingle
+    (fun i ↦ similitudeInt (W i) m (q i)) i (1, padicPrimeUnit (q i)), Submonoid.mem_top _⟩
+  -- the similitude of `g` at `i` is `q i`, which is not a unit
+  have hg : ‖((g.val i).2 : ℚ_[q i])‖ ≠ 1 := by
+    rw [RestrictedProduct.mulSingle_eq_same, ne_eq, ← Padic.mem_unitFiltration_zero_iff_norm_eq_one]
+    exact Padic.padicPrimeUnit_notMem_unitFiltration_zero (q i)
+  -- `U_i` is the double coset of `g`, so its value there is `1`
+  have h₁ : (globalSimilitudeUnit W m q R i : GlobalSimilitudeHeckeRing W m q R)
+      (HeckeCoset.mk (globalSimilitudeInt W m q) (globalSimilitudeInt W m q) g) = 1 := by
+    rw [val_globalSimilitudeUnit, HeckeCosetModule.single_apply, ite_eq_left rfl]
   intro h
-  rw [val_globalSimilitudeUnit, mem_globalUnitSimilitudeSubalgebra_iff] at h
-  refine one_ne_zero (α := R)
-    (((HeckeCosetModule.single_apply R).trans (ite_eq_left rfl)).symm.trans (h _ ⟨i, ?_⟩))
-  simpa using (Fact.out : (q i).Prime).ne_one
+  exact one_ne_zero (h₁.symm.trans (mem_globalUnitSimilitudeSubalgebra_iff.mp h g ⟨i, hg⟩))
 
 end HeckeRing.UnitarySimilitude

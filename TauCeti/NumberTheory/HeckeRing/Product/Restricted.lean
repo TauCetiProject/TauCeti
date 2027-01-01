@@ -310,8 +310,8 @@ private noncomputable def stageAlgHom (S : Finset ι) :
 omit [DecidableEq ι] in
 private theorem stageAlgHom_apply (S : Finset ι)
     (x : ⨂[R] i : S, 𝕋 (⊤ : Submonoid (G i)) (H i) R) :
-    stageAlgHom R S x = ofFiniteAlgHom R S (piTensorTopAlgEquiv R x) :=
-  rfl
+    stageAlgHom R S x = ofFiniteAlgHom R S (piTensorTopAlgEquiv R x) := by
+  rw [stageAlgHom, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply]
 
 /-- The map from the restricted tensor product to the Hecke ring of the restricted product. -/
 private noncomputable def restrictedTensorHom :
@@ -469,8 +469,7 @@ theorem ofFactorAlgHom_single_mk [DecidableEq ι] (i : ι) (g : (⊤ : Submonoid
     obtain rfl := h j
     simp
   rw [ofFactorAlgHom_eq_ofFiniteAlgHom, hf, piTensorTopAlgEquiv_tprod_single_mk,
-    ofFiniteAlgHom_single_mk, Finset.prod_const, Finset.card_univ, Fintype.card_coe,
-    Finset.card_singleton, pow_one]
+    ofFiniteAlgHom_single_mk, show ∏ _j : ({i} : Finset ι), a = a by simp]
   refine congrArg (single R · a) (HeckeCoset.mk_congr_val (RestrictedProduct.ext _ _ fun j ↦ ?_))
   by_cases hj : j ∈ ({i} : Finset ι)
   · simp [hj]
