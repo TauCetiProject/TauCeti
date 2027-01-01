@@ -79,8 +79,9 @@ theorem EigenformAwayFromLevel.hasSatakeParameterAt_finiteRepresentation
   have hπ : algebraMap ((primePlace hp).adicCompletionIntegers ℚ) ((primePlace hp).adicCompletion ℚ)
       p = primeUnit ((primePlace hp).adicCompletion ℚ) hp := by
     rw [map_natCast, Units.val_mk0]
-  have hfix := fun g ↦
-    f.isAdelicLift_adelicLift.finiteRightTranslation_ofAdicCompletionGL_eq hp hpN (g := g)
+  have hfix := fun g hg ↦ funext fun x ↦ (finiteRightTranslation_apply _ _ x).trans <|
+    f.isAdelicLift_adelicLift.apply_mul_ofFinite_ofAdicCompletionGL hp hpN (level1_le_level0 ℚ _)
+      (fun _ hu ↦ levelCharacter_eq_one_of_mem_level1 N f.χ hu) (g := g) hg x
   have hz : (Finset.univ.val.map fun j ↦ (z j : ℂ)) = (z 0 : ℂ) ::ₘ {(z 1 : ℂ)} := by
     simp [Fin.univ_succ]
   rw [f.finiteRepresentation_def]

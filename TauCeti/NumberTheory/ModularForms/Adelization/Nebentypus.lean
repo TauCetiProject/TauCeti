@@ -13,7 +13,9 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.Scalar
 import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.Level.Congruence
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.Determinant
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue.Level
+import TauCeti.RingTheory.Ideal.Span.Basic
 
 /-!
 # Adelization at the levels `K₀(N)` and `K₁(N)`
@@ -50,6 +52,8 @@ trivial on `ℝ_{>0}`. At a prime `p ∤ N` it takes the value `χ(p)` at `p ∈
   `TauCeti.AdelicGL2.isAdelicLift_slashInvariantForm_Gamma1`: the resulting adelic lifts.
 * `TauCeti.AdelicGL2.IsAdelicLift.level1_of_level0`: a lift at level `K₀(N)` with nebentypus `χ` is
   the lift at level `K₁(N)` with trivial character.
+* `TauCeti.AdelicGL2.IsAdelicLift.mul_scalar_level0`: scalar matrices act on a lift at level `K₀(N)`
+  by the central character.
 * `TauCeti.AdelicGL2.centralCharacter_levelCharacter`: the central character on `Ô^×`.
 * `TauCeti.AdelicGL2.centralCharacter_levelCharacter_unitsOfAdicCompletion`: the central character
   at a prime `p ∤ N`.
@@ -199,6 +203,20 @@ theorem IsAdelicLift.level1_of_level0 {χ : (ZMod N)ˣ →* ℂˣ} {f : ℍ → 
 end Lift
 
 /-! ### The central character -/
+
+variable {N} in
+/-- Scalar matrices act on an adelic lift at level `K₀(N)` with nebentypus `χ` by the central
+character. -/
+theorem IsAdelicLift.mul_scalar_level0 {k : ℤ} {χ : (ZMod N)ˣ →* ℂˣ} {f : ℍ → ℂ}
+    {φ : GL (Fin 2) (AdeleRing ℤ ℚ) → ℂ}
+    (h : IsAdelicLift (level0 ℚ (Ideal.span {(N : ℤ)})) (levelCharacter N χ) k f φ)
+    (x : GL (Fin 2) (AdeleRing ℤ ℚ)) (z : (AdeleRing ℤ ℚ)ˣ) :
+    φ (x * GeneralLinearGroup.scalar (Fin 2) z) =
+      centralCharacter (levelCharacter N χ) (map_scalar_integralUnits_le_level0 ℚ _) z * φ x := by
+  have hN : Ideal.span {(N : ℤ)} ≠ ⊥ := Ideal.span_singleton_natCast_ne_bot (NeZero.ne N)
+  refine h.mul_scalar ?_ ?_ _ x z
+  · exact Subgroup.isOpen_mono (level1_le_level0 ℚ _) (isOpen_level1 ℚ hN)
+  · exact (map_det_level1 ℚ _).ge.trans (Subgroup.map_mono (level1_le_level0 ℚ _))
 
 /-- **The central character with nebentypus `χ`** is `v ↦ χ(v mod N)⁻¹` on `Ô^×`. -/
 theorem centralCharacter_levelCharacter (χ : (ZMod N)ˣ →* ℂˣ) (ε : (integralAdeles ℤ ℚ)ˣ) :
