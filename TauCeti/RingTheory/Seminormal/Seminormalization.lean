@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
-import Mathlib.RingTheory.Spectrum.Prime.RingHom
+import TauCeti.Algebra.Ring.Hom
 public import TauCeti.RingTheory.Seminormal.Closure
+public import TauCeti.RingTheory.Spectrum.Prime.PiResidueField
 
 /-!
 # The seminormalization of a commutative ring
@@ -80,62 +80,39 @@ theorem hom_ext {R : Type*} [Ring R] [IsReduced R] {f g : Seminormalization A �
     (RingHom.cancel_right (algebraMap A
       (∀ p : PrimeSpectrum A, p.asIdeal.ResidueField)).rangeRestrict_surjective).1 h
 
-private theorem ker_algebraMap :
-    RingHom.ker (algebraMap A (∀ p : PrimeSpectrum A, p.asIdeal.ResidueField)) = nilradical A := by
-  ext x
-  rw [RingHom.mem_ker, mem_nilradical, nilpotent_iff_mem_prime]
-  exact ⟨fun hx J _ ↦ Ideal.algebraMap_residueField_eq_zero.1 (congrFun hx ⟨J, ‹_›⟩),
-    fun hx ↦ funext fun p ↦ Ideal.algebraMap_residueField_eq_zero.2 (hx _ p.isPrime)⟩
-
-private theorem algebraMap_injective [IsReduced A] :
-    Function.Injective (algebraMap A (∀ p : PrimeSpectrum A, p.asIdeal.ResidueField)) :=
-  (RingHom.injective_iff_ker_eq_bot _).2 (ker_algebraMap.trans (nilradical_eq_zero A))
-
 variable (A) in
 /-- The canonical map from a commutative ring to its seminormalization has the nilradical as its
 kernel. -/
+@[simp]
 theorem ker_of : RingHom.ker (of A) = nilradical A :=
   (RingHom.ker_comp_of_injective _ (Subring.inclusion_injective _)).trans <|
-    (RingHom.ker_rangeRestrict _).trans ker_algebraMap
+    (RingHom.ker_rangeRestrict _).trans (PrimeSpectrum.ker_algebraMap_pi_residueField A)
 
-/-- The map that `f : A →+* B` induces between the products of the residue fields. -/
-private noncomputable def piMap (f : A →+* B) :
-    (∀ p : PrimeSpectrum A, p.asIdeal.ResidueField) →+*
-      ∀ q : PrimeSpectrum B, q.asIdeal.ResidueField :=
-  RingHom.pi fun q ↦
-    (Ideal.ResidueField.map (PrimeSpectrum.comap f q).asIdeal q.asIdeal f rfl).comp
-      (Pi.evalRingHom _ (PrimeSpectrum.comap f q))
-
-private theorem piMap_algebraMap (f : A →+* B) (a : A) :
-    piMap f (algebraMap A _ a) = algebraMap B _ (f a) :=
-  funext fun q ↦
-    Ideal.ResidueField.map_algebraMap (PrimeSpectrum.comap f q).asIdeal q.asIdeal f rfl a
-
-private theorem seminormalClosure_le_comap_piMap [IsSeminormalRing B] (f : A →+* B) :
+private theorem seminormalClosure_le_comap_mapPiResidueField [IsSeminormalRing B] (f : A →+* B) :
     Subring.seminormalClosure (algebraMap A _).range ≤
-      (algebraMap B _).range.comap (piMap f) := by
+      (algebraMap B _).range.comap (PrimeSpectrum.mapPiResidueField f) := by
   refine ClosureOperator.closure_min ?_ (Subring.isClosed_seminormalClosure_comap
-    (RingHom.isClosed_seminormalClosure_range algebraMap_injective) _)
+    (RingHom.isClosed_seminormalClosure_range
+      (PrimeSpectrum.algebraMap_pi_residueField_injective B)) _)
   rintro _ ⟨a, rfl⟩
-  exact ⟨f a, (piMap_algebraMap f a).symm⟩
-
-/-- A reduced commutative ring is isomorphic to its image in the product of its residue fields. -/
-private noncomputable def rangeEquiv (B : Type*) [CommRing B] [IsReduced B] :
-    B ≃+* (algebraMap B (∀ q : PrimeSpectrum B, q.asIdeal.ResidueField)).range :=
-  RingEquiv.ofLeftInverse (Function.leftInverse_invFun algebraMap_injective)
+  exact ⟨f a, (PrimeSpectrum.mapPiResidueField_algebraMap f a).symm⟩
 
 /-- The extension of `f : A →+* B` to the seminormalization of `A`. -/
 private noncomputable def liftHom [IsSeminormalRing B] (f : A →+* B) :
     Seminormalization A →+* B :=
-  (rangeEquiv B).symm.toRingHom.comp ((piMap f).restrict _ _ (seminormalClosure_le_comap_piMap f))
+  RingHom.codRestrictOfInjective
+    ((PrimeSpectrum.mapPiResidueField f).domRestrict (Subring.seminormalClosure
+      (algebraMap A (∀ p : PrimeSpectrum A, p.asIdeal.ResidueField)).range))
+    (algebraMap B (∀ q : PrimeSpectrum B, q.asIdeal.ResidueField))
+    (PrimeSpectrum.algebraMap_pi_residueField_injective B)
+    fun x ↦ RingHom.mem_range.1 <| Subring.mem_comap.1 <|
+      seminormalClosure_le_comap_mapPiResidueField f x.property
 
 private theorem liftHom_comp_of [IsSeminormalRing B] (f : A →+* B) :
-    (liftHom f).comp (of A) = f := by
-  ext a
-  have h : (piMap f).restrict _ _ (seminormalClosure_le_comap_piMap f) (of A a) =
-      rangeEquiv B (f a) :=
-    Subtype.ext (piMap_algebraMap f a)
-  exact (rangeEquiv B).symm_apply_eq.2 h
+    (liftHom f).comp (of A) = f :=
+  RingHom.ext fun a ↦ PrimeSpectrum.algebraMap_pi_residueField_injective B <|
+    (RingHom.codRestrictOfInjective_comp_apply _ _ _ _ _).trans
+      (PrimeSpectrum.mapPiResidueField_algebraMap f a)
 
 /-- The universal property of the seminormalization: each ring homomorphism from `A` to a seminormal
 ring `B` extends uniquely to the seminormalization of `A`. -/
@@ -153,6 +130,11 @@ theorem lift_symm_apply [IsSeminormalRing B] (g : Seminormalization A →+* B) :
 @[simp]
 theorem lift_comp_of [IsSeminormalRing B] (f : A →+* B) : (lift f).comp (of A) = f :=
   lift.symm_apply_apply f
+
+@[simp]
+theorem lift_comp_of' [IsSeminormalRing B] (g : Seminormalization A →+* B) :
+    lift (g.comp (of A)) = g :=
+  lift.apply_symm_apply g
 
 @[simp]
 theorem lift_of [IsSeminormalRing B] (f : A →+* B) (a : A) : lift f (of A a) = f a :=

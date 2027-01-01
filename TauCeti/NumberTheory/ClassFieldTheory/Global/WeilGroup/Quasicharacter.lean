@@ -41,7 +41,8 @@ Artin map, `χ` is replaced by `χ⁻¹`.
   compatibility with the transition maps; the form for the inverse is
   `TauCeti.ClassFieldTheory.relativeGlobalWeilHomEquiv_symm_comp_relativeGlobalWeilTransition`.
 * `TauCeti.ClassFieldTheory.relativeGlobalWeilHomEquiv_normPow`: the Hecke character `|·| ^ s`
-  corresponds to the norm quasicharacter `‖·‖ ^ (-s)`.
+  corresponds to the norm quasicharacter `‖·‖ ^ (-s)`; the form for the inverse is
+  `TauCeti.ClassFieldTheory.relativeGlobalWeilHomEquiv_symm_relativeGlobalWeilNormPow`.
 * `TauCeti.ClassFieldTheory.relativeGlobalWeilHomEquiv_ofArtin`: the quasicharacter of the Hecke
   character attached to a character of `Gal(L/K)`.
 
@@ -151,6 +152,14 @@ theorem relativeGlobalWeilHomEquiv_normPow (s : ℂ) :
   ContinuousMonoidHom.ext fun w ↦ by
     rw [relativeGlobalWeilHomEquiv_apply, relativeGlobalWeilNormPow_of_transfer_eq (-s)
       (ideleClassExtension_relativeGlobalWeilToIdeleClass w).symm, neg_neg]
+
+/-- **The Hecke character of the norm quasicharacter**: `‖·‖ ^ s` on `W_{L/K}` corresponds to the
+Hecke character `|·| ^ (-s)` of `K`. -/
+@[simp]
+theorem relativeGlobalWeilHomEquiv_symm_relativeGlobalWeilNormPow (s : ℂ) :
+    (relativeGlobalWeilHomEquiv K L ℂˣ).symm (relativeGlobalWeilNormPow K L s) =
+      HeckeCharacter.normPow K (-s) := by
+  rw [MulEquiv.symm_apply_eq, relativeGlobalWeilHomEquiv_normPow, neg_neg]
 
 open scoped IsMulCommutative in
 /-- **Characters of an abelian Galois group on the Weil group.** If `L/K` is abelian, the Hecke

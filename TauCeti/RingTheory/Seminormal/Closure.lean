@@ -21,6 +21,9 @@ seminormal ring.
 
 ## Main results
 
+* `Subring.mem_seminormalClosure_iff`: an element is in the seminormal closure of `s` exactly when
+  it is in each subring that contains `s` and contains each element whose square and cube it
+  contains.
 * `Subring.isClosed_seminormalClosure_iff`: a subring is closed exactly when it contains each
   element whose square and cube it contains.
 * `Subring.isSeminormalRing_seminormalClosure`: the seminormal closure of a subring of a seminormal
@@ -28,7 +31,7 @@ seminormal ring.
 * `Subring.seminormalClosure_hom_ext`: two ring homomorphisms from the seminormal closure of `s` to
   a reduced ring are equal when they agree on `s`.
 * `RingHom.isClosed_seminormalClosure_range`: the range of an injective ring homomorphism from a
-  seminormal ring to a reduced commutative ring is closed.
+  seminormal commutative ring to a reduced ring is closed.
 
 ## References
 
@@ -55,6 +58,15 @@ theorem isClosed_seminormalClosure_iff {t : Subring R} :
     seminormalClosure.IsClosed t ↔ ∀ z, z ^ 2 ∈ t → z ^ 3 ∈ t → z ∈ t :=
   .rfl
 
+/-- An element is in the seminormal closure of `s` exactly when it is in each subring that contains
+`s` and contains each element whose square and cube it contains. -/
+theorem mem_seminormalClosure_iff {s : Subring R} {x : R} :
+    x ∈ seminormalClosure s ↔
+      ∀ t : Subring R, s ≤ t → (∀ z, z ^ 2 ∈ t → z ^ 3 ∈ t → z ∈ t) → x ∈ t :=
+  ⟨fun hx _ hs ht ↦ ClosureOperator.closure_min hs (isClosed_seminormalClosure_iff.2 ht) hx,
+    fun h ↦ h _ (seminormalClosure.le_closure s)
+      (isClosed_seminormalClosure_iff.1 (seminormalClosure.isClosed_closure s))⟩
+
 /-- The preimage of a closed subring is closed. -/
 theorem isClosed_seminormalClosure_comap {t : Subring S} (ht : seminormalClosure.IsClosed t)
     (f : R →+* S) : seminormalClosure.IsClosed (t.comap f) :=
@@ -73,30 +85,25 @@ theorem seminormalClosure_hom_ext [IsReduced S] {s : Subring R}
     {f g : seminormalClosure s →+* S}
     (h : f.comp (inclusion (seminormalClosure.le_closure s)) =
       g.comp (inclusion (seminormalClosure.le_closure s))) : f = g := by
-  have key : seminormalClosure s ≤ (f.eqLocus g).map (seminormalClosure s).subtype := by
-    refine ClosureOperator.closure_min (fun x hx ↦ ?_)
-      (isClosed_seminormalClosure_iff.2 fun z h₂ h₃ ↦ ?_)
-    · exact ⟨⟨x, seminormalClosure.le_closure s hx⟩, RingHom.congr_fun h ⟨x, hx⟩, rfl⟩
-    · obtain ⟨a, ha, ha'⟩ := h₂
-      obtain ⟨b, hb, hb'⟩ := h₃
-      have hz : z ∈ seminormalClosure s :=
-        isClosed_seminormalClosure_iff.1 (seminormalClosure.isClosed_closure s) z
-          (ha' ▸ a.property) (hb' ▸ b.property)
-      obtain rfl : a = ⟨z, hz⟩ ^ 2 := Subtype.ext (by simpa using ha')
-      obtain rfl : b = ⟨z, hz⟩ ^ 3 := Subtype.ext (by simpa using hb')
-      refine ⟨⟨z, hz⟩, eq_of_sq_eq_sq_of_pow_three_eq ?_ ?_, rfl⟩
-      · simpa only [map_pow] using RingHom.mem_eqLocus.1 ha
-      · simpa only [map_pow] using RingHom.mem_eqLocus.1 hb
-  ext x
-  obtain ⟨y, hy, hyx⟩ := key x.property
-  obtain rfl : y = x := Subtype.ext hyx
-  exact hy
+  have hmem (y : seminormalClosure s) :
+      (y : R) ∈ (f.eqLocus g).map (seminormalClosure s).subtype ↔ f y = g y :=
+    SetLike.ext_iff.1 (comap_map_eq_self_of_injective (subtype_injective _) (f.eqLocus g)) y
+  refine RingHom.ext fun y ↦ (hmem y).1 <| mem_seminormalClosure_iff.1 y.property _
+    (fun x hx ↦ (hmem ⟨x, _⟩).2 (RingHom.congr_fun h ⟨x, hx⟩)) fun z h₂ h₃ ↦ ?_
+  have hz : z ∈ seminormalClosure s :=
+    isClosed_seminormalClosure_iff.1 (seminormalClosure.isClosed_closure s) z
+      (Subtype.coe_image_subset _ _ h₂) (Subtype.coe_image_subset _ _ h₃)
+  refine (hmem ⟨z, hz⟩).2 (eq_of_sq_eq_sq_of_pow_three_eq ?_ ?_)
+  · rw [← map_pow, ← map_pow]
+    exact (hmem _).1 (by simpa only [coe_pow] using h₂)
+  · rw [← map_pow, ← map_pow]
+    exact (hmem _).1 (by simpa only [coe_pow] using h₃)
 
 end Subring
 
-/-- The range of an injective ring homomorphism from a seminormal ring to a reduced commutative ring
+/-- The range of an injective ring homomorphism from a seminormal commutative ring to a reduced ring
 is closed under `Subring.seminormalClosure`. -/
-theorem RingHom.isClosed_seminormalClosure_range {A B : Type*} [CommRing A] [CommRing B]
+theorem RingHom.isClosed_seminormalClosure_range {A B : Type*} [CommRing A] [Ring B]
     [IsSeminormalRing A] [IsReduced B] {f : A →+* B} (hf : Function.Injective f) :
     Subring.seminormalClosure.IsClosed f.range := by
   refine Subring.isClosed_seminormalClosure_iff.2 ?_

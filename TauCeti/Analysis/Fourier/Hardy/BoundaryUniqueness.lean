@@ -24,9 +24,11 @@ almost everywhere for nonzero Hardy functions `f` and `g` vanishes almost everyw
 The circle restrictions `t ↦ F_x (r * e (t))` of the disk function converge to `x` in `L²` as
 `r → 1⁻`, so along a sequence of radii they converge to `x` almost everywhere. On these circles
 the averages of `log⁺ ‖F_x‖` are bounded by the averages of `‖F_x‖ ^ 2`, which converge to
-`‖x‖ ^ 2`. If `x` vanished on a set of positive measure, the sequential form of the F. and
-M. Riesz uniqueness theorem, which combines Jensen's inequality with Fatou's lemma, would make
-`F_x` vanish on the disk, and hence `x = 0`.
+`‖x‖ ^ 2`. If `x` vanished on a set of positive measure, the F. and M. Riesz uniqueness theorem
+along that sequence
+(`DifferentiableOn.eqOn_zero_ball_of_tendsto_circleMap_of_circleAverage_posLog_le`),
+which combines Jensen's inequality with Fatou's lemma, would make `F_x` vanish on the disk, and
+hence `x = 0`.
 
 ## Main results
 
@@ -110,8 +112,9 @@ theorem ae_ne_zero (hx : x ≠ 0) :
     refine mul_ne_zero (by simpa using pi_pos) fun h ↦ hW ?_
     rwa [AddCircle.volume_preimage_coe_eq_zero_iff, UnitAddCircle.volume_eq_haarAddCircle] at h
   refine hx ((eqOn_diskFunction_zero_iff x).1 <|
-    eqOn_zero_ball_of_tendsto_circleMap_of_circleAverage_posLog_le x.differentiableOn_diskFunction
-      (by norm_num : (0 : ℝ) < 1 / 2) (fun n ↦ ⟨(hρ n).1.le, (hρ n).2⟩) hC hE fun θ hθ ↦ ?_)
+    x.differentiableOn_diskFunction.eqOn_zero_ball_of_tendsto_circleMap_of_circleAverage_posLog_le
+      (l := atTop) (by norm_num : (0 : ℝ) < 1 / 2)
+      (.of_forall fun n ↦ ⟨⟨(hρ n).1.le, (hρ n).2⟩, hC n⟩) hE fun θ hθ ↦ ?_)
   -- At such an angle the values on the circles of radii `ρ n` converge to `x (θ / (2π)) = 0`.
   have hcirc : ∀ n, circleMap 0 (ρ n) θ =
       ρ n * AddCircle.toCircle (((2 * π)⁻¹ * θ : ℝ) : UnitAddCircle) := fun n ↦ by

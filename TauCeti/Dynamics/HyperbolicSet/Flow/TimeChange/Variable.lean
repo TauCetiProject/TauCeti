@@ -96,8 +96,6 @@ private theorem exists_abs_mvfderiv_inv_comp_flow_le (hΛ : IsFlowHyperbolicSet 
     ∃ A, 0 ≤ A ∧ ∀ x ∈ Λ, ∀ (t : ℝ) (v : TangentSpace I x),
       |mvfderiv I (fun y ↦ (h (g t y))⁻¹) x v| ≤ A * ‖mfderiv I I (g t) x v‖ := by
   have hq : ContMDiff I 𝓘(ℝ) 1 fun y ↦ (h y)⁻¹ := hh.inv₀ h0
-  have : IsContinuousRiemannianBundle ℝ (fun x : ℝ ↦ TangentSpace 𝓘(ℝ) x) :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ)) (n := ∞)
   obtain ⟨A, hA⟩ := hΛ.isCompact.bddAbove_image hq.continuous_norm_mfderiv.continuousOn
   have hA' (y : M) (hy : y ∈ Λ) : ‖mfderiv I 𝓘(ℝ) (fun y ↦ (h y)⁻¹) y‖ ≤ A :=
     hA (mem_image_of_mem _ hy)

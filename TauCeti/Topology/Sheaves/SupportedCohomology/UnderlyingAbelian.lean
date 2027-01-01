@@ -50,12 +50,18 @@ abelian theory transfer to sheaves of modules, for instance the vanishing criter
   with `Ext` classes between coefficient sheaves;
 * `CategoryTheory.Sheaf.supportedModuleHPresheafForgetIso`: the isomorphism of presheaves of
   abelian groups.
+* `CategoryTheory.Sheaf.supportedModuleHPresheafForgetIso_hom_map`: compatibility of the
+  comparison with enlargement of support.
+* `CategoryTheory.Sheaf.toH'_supportedModuleHForgetAddEquiv_supportedModuleHPresheafMap_app`:
+  compatibility with forgetting support to ordinary cohomology.
 
 ## References
 
 * A. Grothendieck, *Sur quelques points d'algèbre homologique*, Tôhoku Math. J. 9 (1957), §3.
 * A. Grothendieck, *Local cohomology*, Lecture Notes in Mathematics 41, §1.
 * M. Kashiwara and P. Schapira, *Sheaves on Manifolds*, §2.6.
+* Formal Conjectures authors, [FundamentalClass.lean](https://github.com/Paul-Lez/HodgeConjecture/blob/8e2c6e031559b77a70734c30de60f6df95fc7eba/HodgeConjecture/Definitions/AlgebraicGeometry/Cycle/FundamentalClass.lean),
+  for enlargement and forgetting of support for the Betti cycle class.
 -/
 
 public section
@@ -112,6 +118,8 @@ namespace CategoryTheory.Sheaf
 
 open TauCeti.CategoryTheory
 
+variable {X : TopCat.{u}}
+
 variable {X : TopCat.{u}} {R : Type u} [CommRing R]
   (F : Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R))
 
@@ -163,6 +171,34 @@ lemma supportedModuleHForgetAddEquiv_comp
         (α.mapExactFunctor (sheafCompose _ (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u}))) h :=
   relativeExtToForget_comp _ R _ x α h
 
+/-- The comparison with abelian coefficients commutes with enlargement of the support. -/
+lemma supportedModuleHForgetAddEquiv_supportedModuleHPresheafMap_app
+    {Z S : Closeds X} (hZS : Z ≤ S) (W : Opens X) {n : ℕ}
+    (x : F.supportedModuleH Z W n) :
+    F.supportedModuleHForgetAddEquiv S W n ((F.supportedModuleHPresheafMap hZS n).app (op W) x) =
+      ((sheafCompose _ (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u})).obj F).supportedHMap hZS W n
+        (F.supportedModuleHForgetAddEquiv Z W n x) := by
+  simp only [supportedModuleHForgetAddEquiv_apply, supportedModuleHPresheafMap_app_apply,
+    Closeds.supportedFreeModuleSheafFunctorMap_app, supportedHMap_apply,
+    TauCeti.RelativeExt.map_apply]
+  exact relativeExtToForget_mk₀_relativeCokernelMap_comp _ R (S.complInclusion W)
+    (Z.complInclusion W) _ (𝟙 W) rfl F x
+
+/-- After comparison with abelian coefficients, enlarging the support and then forgetting it
+has the same effect as forgetting the original support. -/
+lemma toH'_supportedModuleHForgetAddEquiv_supportedModuleHPresheafMap_app
+    {Z S : Closeds X} (hZS : Z ≤ S) (W : Opens X) {n : ℕ}
+    (x : F.supportedModuleH Z W n) :
+    relativeH'.toH'
+        ((sheafCompose _ (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u})).obj F)
+        (S.complInclusion W) n
+        (F.supportedModuleHForgetAddEquiv S W n
+          ((F.supportedModuleHPresheafMap hZS n).app (op W) x)) =
+      relativeH'.toH'
+        ((sheafCompose _ (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u})).obj F)
+        (Z.complInclusion W) n (F.supportedModuleHForgetAddEquiv Z W n x) := by
+  rw [supportedModuleHForgetAddEquiv_supportedModuleHPresheafMap_app, toH'_supportedHMap]
+
 /-- The presheaf `W ↦ H_Sⁿ(W, F)` of a sheaf of `R`-modules, viewed as a presheaf of abelian
 groups, is isomorphic to the presheaf `W ↦ H_Sⁿ(W, F)` of its underlying abelian sheaf. -/
 def supportedModuleHPresheafForgetIso (S : Closeds X) (n : ℕ) :
@@ -188,6 +224,27 @@ lemma supportedModuleHPresheafForgetIso_inv_app_apply (S : Closeds X) (n : ℕ) 
     (F.supportedModuleHPresheafForgetIso S n).inv.app W x =
       (F.supportedModuleHForgetAddEquiv S W.unop n).symm x :=
   (rfl)
+
+/-- The presheaf isomorphism with abelian coefficients commutes with enlargement of support. -/
+@[reassoc]
+lemma supportedModuleHPresheafForgetIso_hom_map {Z S : Closeds X} (hZS : Z ≤ S) (n : ℕ) :
+    Functor.whiskerRight (F.supportedModuleHPresheafMap hZS n)
+        (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u}) ≫
+        (F.supportedModuleHPresheafForgetIso S n).hom =
+      (F.supportedModuleHPresheafForgetIso Z n).hom ≫
+        ((sheafCompose _ (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u})).obj F).supportedHPresheafMap
+          hZS n := by
+  ext W x
+  -- Evaluating composition and whiskering leaves bundled module and abelian-group carriers.
+  -- Expose both underlying maps together before applying the elementwise comparison.
+  change (F.supportedModuleHPresheafForgetIso S n).hom.app W
+      ((F.supportedModuleHPresheafMap hZS n).app W x) =
+    (((sheafCompose _ (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u})).obj F).supportedHPresheafMap
+      hZS n).app W ((F.supportedModuleHPresheafForgetIso Z n).hom.app W x)
+  -- The component lemmas use Ext carriers, so rewriting needs reducibility of the bundles.
+  erw [supportedModuleHPresheafForgetIso_hom_app_apply, supportedHPresheafMap_app_apply,
+    supportedModuleHPresheafForgetIso_hom_app_apply]
+  exact F.supportedModuleHForgetAddEquiv_supportedModuleHPresheafMap_app hZS W.unop x
 
 /-- The comparison with abelian coefficients commutes with Yoneda postcomposition.
 This includes coefficient morphisms and the connecting classes of short exact sequences. -/
