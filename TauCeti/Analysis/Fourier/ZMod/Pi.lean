@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Fourier.ZMod
+public import Mathlib.Analysis.Fourier.ZMod
 
 import TauCeti.Algebra.Group.AddChar.Basic
 import TauCeti.Analysis.InnerProductSpace.OrthogonalFamily
