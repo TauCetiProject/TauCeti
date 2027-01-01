@@ -26,9 +26,10 @@ identifies `(-1) ^ #(Finset.univ.inversions σ)` with `Equiv.Perm.sign σ`.
 
 These signs compare two orderings of the same finite set. In a signed cube totalization the edge
 `S ⟶ S ∪ {a}` carries the sign `(-1) ^ #{b ∈ S | b < a}`, and reordering the indices of the cube
-by `f` changes these signs by the inversion signs of `f` on the two vertices of the edge
-(`Finset.neg_one_pow_card_inversions_insert`). Inversion signs are multiplicative under
-composition (`Finset.neg_one_pow_card_inversions_comp`).
+by an injective map `f` changes these signs by the inversion signs of `f` on the two vertices of
+the edge (`Finset.neg_one_pow_card_inversions_insert`). Inversion signs are multiplicative under
+composition of maps that are injective on the finite sets involved
+(`Finset.neg_one_pow_card_inversions_comp`).
 
 ## Main definitions
 
@@ -59,8 +60,8 @@ composition (`Finset.neg_one_pow_card_inversions_comp`).
   `(#s).choose 2`.
 * `Finset.card_inversions_toDual_comp`: comparing the values of a map injective on `s` in the
   reversed order turns `m` inversions into `(#s).choose 2 - m`.
-* `Finset.inversions_comp_swap`: swapping adjacent entries that are in order adds their inversion
-  and relabels the others.
+* `Finset.inversions_comp_swap`: swapping adjacent entries that are in strictly increasing order
+  adds their inversion and relabels the others.
 * `Finset.mk_notMem_map_inversions_swap`: the exchanged increasing pair is absent from the
   relabelled inversions.
 * `Finset.card_inversions_comp_swap_add_one`: exchanging the values at an inversion `(i, j)` with
@@ -70,14 +71,16 @@ composition (`Finset.neg_one_pow_card_inversions_comp`).
 * `Finset.prod_lt_comp_swap_mul` and `Finset.sum_lt_comp_swap`: exchanging adjacent indices in a
   weighted product or sum over ordered pairs of `s` replaces only their mutual contribution.
 * `Finset.card_inversions_insert_add_card_filter_lt`: comparing the inversions on `insert a s` and
-  on `s` against the elements below `a` and those with value below or equal to `f a`.
+  on `s` against the elements of `s` below `a`, those with value below `f a`, and those below `a`
+  with value equal to `f a`, up to an even number.
 * `Finset.neg_one_pow_card_inversions_insert`: the inversion sign of `f` on `insert a s`, compared
-  with that on `s`, is the sign relating the position of `a` in `s` to the position of `f a` in
-  `f(s)`, whenever no earlier element of `s` shares the value `f a`.
+  with that on `s`, is the sign relating the number of elements of `s` below `a` to the number of
+  elements of `s` with value below `f a`, whenever no element of `s` below `a` has the value `f a`.
 * `Finset.even_card_inversions_comp`: the inversion counts of `f` on `s`, of `g` on `f(s)` and of
-  `g ∘ f` on `s` add up to an even number.
+  `g ∘ f` on `s` add up to an even number, for `f` injective on `s` and `g` injective on `f(s)`.
 * `Finset.neg_one_pow_card_inversions_comp`: the inversion sign of `g ∘ f` on `s` is the product
-  of the inversion signs of `f` on `s` and of `g` on `f(s)`.
+  of the inversion signs of `f` on `s` and of `g` on `f(s)`, for `f` injective on `s` and `g`
+  injective on `f(s)`.
 * `Finset.card_univ_inversions_append`: the inversions of a concatenation are those within each
   word and the cross inversions between them.
 * `Finset.prod_univ_inversions_eq_comp_succAbove`: deleting the entry at `k` of a tuple splits
@@ -367,8 +370,8 @@ theorem card_inversions_toDual_comp [LinearOrder α] [LinearOrder β] {f : α �
     card_inversions_comp_strictAnti_add_card_inversions hf (g := OrderDual.toDual)
       strictMono_id.dual_right
 
-/-- Swapping adjacent entries that `f` keeps in order adds their inversion and relabels all
-other inversions by the same swap. -/
+/-- Swapping the values at adjacent elements `i ⋖ j` of `s` with `f i < f j` adds the inversion
+`(i, j)` and relabels all other inversions by the same swap. -/
 theorem inversions_comp_swap [LinearOrder α] [Preorder β] [DecidableLT β]
     {f : α → β} {s : Finset α} {i j : α} (hij : i ⋖ j)
     (hi : i ∈ s) (hj : j ∈ s) (h : f i < f j) :
@@ -472,8 +475,9 @@ section LinearOrder
 variable [LinearOrder α] [LinearOrder β]
 
 /-- For `a ∉ s`, the inversions of `f` on `insert a s` and the elements of `s` below `a` together
-count the inversions on `s`, the elements of `s` whose image lies below `f a`, and the elements of
-`s` below `a` with image equal to `f a`, up to an even number. -/
+count the inversions on `s`, the elements of `s` whose value lies below `f a`, and the elements of
+`s` below `a` whose value equals `f a`, up to an even number. Elements are counted in `s`, so equal
+values of `f` count with multiplicity. -/
 theorem card_inversions_insert_add_card_filter_lt (f : α → β) {s : Finset α} {a : α}
     (ha : a ∉ s) :
     #((insert a s).inversions f) + #{b ∈ s | b < a} =
@@ -498,10 +502,11 @@ theorem card_inversions_insert_add_card_filter_lt (f : α → β) {s : Finset α
   rw [card_inversions_insert f ha]
   omega
 
-/-- **Reordering signs along an edge.** For `a ∉ s` with no earlier element of `s` sharing the
-value `f a`, the inversion sign of `f` on `insert a s`, times the sign recording the position of
-`a` in `s`, is the inversion sign of `f` on `s` times the sign recording the position of `f a` in
-`f(s)`. -/
+/-- **Reordering signs along an edge.** For `a ∉ s` such that no element of `s` below `a` has the
+value `f a`, the inversion sign of `f` on `insert a s`, times the sign of the number of elements of
+`s` below `a`, is the inversion sign of `f` on `s` times the sign of the number of elements of `s`
+whose value lies below `f a`, counted with multiplicity. If `f` is injective on `s`, the last number
+is the number of elements of the image `f(s)` below `f a`. -/
 theorem neg_one_pow_card_inversions_insert {R : Type*} [Monoid R] [HasDistribNeg R]
     {f : α → β} {s : Finset α} {a : α} (hf : ∀ b ∈ s, b < a → f b ≠ f a) (ha : a ∉ s) :
     (-1 : R) ^ #((insert a s).inversions f) * (-1) ^ #{b ∈ s | b < a} =
@@ -615,9 +620,9 @@ theorem card_univ_inversions_eq_comp_succAbove [LT β] [DecidableLT β]
   simpa only [card_eq_sum_ones] using sum_univ_inversions_eq_comp_succAbove b k fun _ _ ↦ 1
 
 /-- **Deleting an entry changes the inversion sign by a position count.** The inversion sign of a
-tuple `b`, times the sign recording the earlier entries equal to `b k`, is the sign recording the
-position `k` and the number of entries smaller than `b k`, times the inversion sign of the tuple
-with its entry at `k` deleted. -/
+tuple `b`, times the sign recording the number of earlier entries equal to `b k`, is the sign
+recording the sum of the position `k` and the number of entries smaller than `b k`, times the
+inversion sign of the tuple with its entry at `k` deleted. -/
 theorem neg_one_pow_card_univ_inversions_comp_succAbove [LinearOrder β]
     {R : Type*} [Monoid R] [HasDistribNeg R] (b : Fin (n + 1) → β) (k : Fin (n + 1)) :
     (-1 : R) ^ #(univ.inversions b) * (-1) ^ #{i | i < k ∧ b i = b k} =
