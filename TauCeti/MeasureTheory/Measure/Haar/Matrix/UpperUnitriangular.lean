@@ -7,9 +7,13 @@ module
 
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.MeasureTheory.Measure.Haar.DistribChar
 public import Mathlib.MeasureTheory.Measure.Prod
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperUnitriangular
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel
 import TauCeti.MeasureTheory.Group.TypeTags
+import TauCeti.MeasureTheory.Measure.Haar.DistribChar
 
 /-!
 # Invariant measures on the group of upper-unitriangular matrices
@@ -38,6 +42,9 @@ gives a measure on `U₂(R)`, which is a Haar measure if the measure on `R` is o
 * `TauCeti.UpperUnitriangularGroup.lintegral_finTwoMeasure`,
   `TauCeti.UpperUnitriangularGroup.integral_finTwoMeasure`: integrals over `U₂(R)` as integrals over
   `R`; the forms with suffix `_coe` are for functions on `GL₂(R)`.
+* `TauCeti.UpperUnitriangularGroup.lintegral_finTwoMeasure_diagonal_conj`,
+  `TauCeti.UpperUnitriangularGroup.lintegral_finTwoMeasure_inv_mul_diagonal_mul`: the substitutions
+  `n ↦ γ n γ⁻¹` and `n⁻¹ γ n = γ n'` for a diagonal matrix `γ`.
 -/
 
 public section
@@ -159,5 +166,45 @@ theorem finTwoMeasure_apply (s : Set (upperUnitriangularGroup (Fin 2) R)) :
   rw [finTwoMeasure, measurableEmbedding_finTwo.map_apply, Set.preimage]
 
 end FinTwo
+
+section Diagonal
+
+variable {R : Type*} [CommRing R] [TopologicalSpace R] [IsTopologicalRing R]
+  [LocallyCompactSpace R] [MeasurableSpace R] [BorelSpace R] [MeasurableSpace (GL (Fin 2) R)]
+  [BorelSpace (GL (Fin 2) R)] (μ : Measure R) [μ.IsAddHaarMeasure] [μ.Regular]
+
+/-- Conjugation by `diag(t₀, t₁)` multiplies integrals over the group of the matrices
+`!![1, x; 0, 1]` by the module of `t₁ / t₀`. -/
+theorem lintegral_finTwoMeasure_diagonal_conj (t : Fin 2 → Rˣ) (f : GL (Fin 2) R → ℝ≥0∞) :
+    ∫⁻ n, f (GeneralLinearGroup.diagonal t * n * (GeneralLinearGroup.diagonal t)⁻¹)
+        ∂finTwoMeasure μ =
+      distribHaarChar R (t 1 / t 0) * ∫⁻ n, f n ∂finTwoMeasure μ := by
+  have h (x : R) : GeneralLinearGroup.diagonal t * upperRightHom x *
+      (GeneralLinearGroup.diagonal t)⁻¹ = upperRightHom ((t 0 / t 1) • x) := by
+    have ht : ![t 0, t 1] = t := FinVec.etaExpand_eq t
+    have h := congrArg Subtype.val (GL2Borel.unipotentHom_eq_conj (GL2Borel.torusHom (t 0, t 1)) x)
+    simpa only [Subgroup.coe_mul, Subgroup.coe_inv, GL2Borel.coe_torusHom_eq_diagonal,
+      GL2Borel.diag_torusHom, GL2Borel.coe_unipotentHom, ht, Units.smul_def, smul_eq_mul]
+      using h.symm
+  rw [lintegral_finTwoMeasure_coe μ f, lintegral_finTwoMeasure_coe μ fun g ↦
+    f (GeneralLinearGroup.diagonal t * g * (GeneralLinearGroup.diagonal t)⁻¹)]
+  simp only [h]
+  rw [lintegral_comp_smul_eq_inv_distribHaarChar_mul μ (fun x ↦ f (upperRightHom x)),
+    ← ENNReal.coe_inv distribHaarChar_pos.ne', ← map_inv, inv_div]
+
+/-- For `γ = diag(t₀, t₁)` such that `u = 1 - t₁ / t₀` is a unit, the substitution `n⁻¹ γ n = γ n'`
+divides integrals over the group of the matrices `!![1, x; 0, 1]` by the module of `u`. -/
+theorem lintegral_finTwoMeasure_inv_mul_diagonal_mul {t : Fin 2 → Rˣ} {u : Rˣ}
+    (hu : (u : R) = 1 - ((t 1 / t 0 : Rˣ) : R)) (f : GL (Fin 2) R → ℝ≥0∞) :
+    ∫⁻ n, f ((n : GL (Fin 2) R)⁻¹ * GeneralLinearGroup.diagonal t * n) ∂finTwoMeasure μ =
+      (distribHaarChar R u : ℝ≥0∞)⁻¹ *
+        ∫⁻ n, f (GeneralLinearGroup.diagonal t * n) ∂finTwoMeasure μ := by
+  rw [lintegral_finTwoMeasure_coe μ fun g ↦ f (g⁻¹ * GeneralLinearGroup.diagonal t * g),
+    lintegral_finTwoMeasure_coe μ fun g ↦ f (GeneralLinearGroup.diagonal t * g)]
+  simp only [upperRightHom_inv_mul_diagonal_mul, ← hu]
+  exact lintegral_comp_smul_eq_inv_distribHaarChar_mul μ
+    (fun x ↦ f (GeneralLinearGroup.diagonal t * upperRightHom x)) u
+
+end Diagonal
 
 end TauCeti.UpperUnitriangularGroup

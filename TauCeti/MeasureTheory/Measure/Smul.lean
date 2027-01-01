@@ -12,8 +12,8 @@ public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
 /-!
 # Scalar multiples of measures
 
-Bounds between scalar multiples of measures: moving a scalar to the other side, restricting to a
-smaller set, and comparing measures on a finite space.
+Equalities and bounds between scalar multiples of measures: moving a scalar to the other side,
+restricting to a smaller set, and comparing measures on a finite space.
 
 ## Main results
 
@@ -25,6 +25,10 @@ smaller set, and comparing measures on a finite space.
   `a > 0`, then `b > 0`.
 * `MeasureTheory.Measure.smul_le_iff_le_inv_smul`: `c μ ≤ ν` if and only if `μ ≤ c⁻¹ ν`, for a
   finite nonzero scalar `c`.
+* `MeasureTheory.Measure.eq_smul_of_smul_eq_smul`: if `c μ = d ν` for a finite nonzero scalar `c`,
+  then `μ = (c⁻¹ d) ν`.
+* `MeasureTheory.Measure.ne_zero_and_ne_top_of_smul_eq`: if `c μ` has a positive finite value, then
+  `c` is finite and nonzero.
 * `MeasureTheory.Measure.absolutelyContinuous_of_smul_le`: if `c ν ≤ μ` with `c ≠ 0`, then `ν` is
   absolutely continuous with respect to `μ`.
 * `MeasureTheory.Measure.absolutelyContinuous_smul_add_smul_left`,
@@ -71,6 +75,18 @@ theorem smul_le_iff_le_inv_smul {α : Type*} [MeasurableSpace α] {μ ν : Measu
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · simpa only [smul_smul, ENNReal.inv_mul_cancel hc0 hc, one_smul] using smul_le_smul_left c⁻¹ h
   · simpa only [smul_smul, ENNReal.mul_inv_cancel hc0 hc, one_smul] using smul_le_smul_left c h
+
+/-- A finite nonzero scalar `c` in an equality `c μ = d ν` moves to the other side. -/
+theorem eq_smul_of_smul_eq_smul {α : Type*} [MeasurableSpace α] {μ ν : Measure α} {c d : ℝ≥0∞}
+    (hc0 : c ≠ 0) (hc : c ≠ ∞) (h : c • μ = d • ν) : μ = (c⁻¹ * d) • ν := by
+  rw [← smul_smul, ← h, smul_smul, ENNReal.inv_mul_cancel hc0 hc, one_smul]
+
+/-- If the multiple `c μ` of a measure takes a value in `(0, ∞)`, then `c ∈ (0, ∞)`. -/
+theorem ne_zero_and_ne_top_of_smul_eq {α : Type*} [MeasurableSpace α] {μ ν : Measure α} {c : ℝ≥0∞}
+    (h : c • μ = ν) {s : Set α} (hs0 : ν s ≠ 0) (hs : ν s ≠ ∞) : c ≠ 0 ∧ c ≠ ∞ := by
+  rw [← h, _root_.smul_apply, smul_eq_mul] at hs0 hs
+  refine ⟨left_ne_zero_of_mul hs0, fun hc ↦ hs ?_⟩
+  rw [hc, ENNReal.top_mul (right_ne_zero_of_mul hs0)]
 
 /-- If a nonzero multiple of `ν` is at most `μ`, then `ν` is absolutely continuous with respect to
 `μ`. The bound `ν ≤ c • μ` is `MeasureTheory.Measure.absolutelyContinuous_of_le_smul`. -/

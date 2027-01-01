@@ -217,6 +217,14 @@ theorem orbitalMeasure_smul (c : ℝ≥0∞) :
   simp only [orbitalMeasure_eq_map, cutoffMeasure_smul]
   exact Measure.map_smul _ (by fun_prop)
 
+/-- A nonnegative orbital integral as an integral over the group, weighted by the chosen cutoff. -/
+theorem lintegral_orbitalMeasure_eq_lintegral_mul [HasOrbitCutoff ν G] {f : G → ℝ≥0∞}
+    (hf : Measurable f) :
+    ∫⁻ z, f z ∂μ.orbitalMeasure ν hH = ∫⁻ x, ν.orbitCutoff x * f (x⁻¹ * γ * x) ∂μ := by
+  rw [lintegral_orbitalMeasure _ _ _ hf.aemeasurable, cutoffMeasure_def,
+    lintegral_withDensity_eq_lintegral_mul _ ν.isOrbitCutoff_orbitCutoff.measurable (by fun_prop)]
+  simp only [Pi.mul_apply]
+
 variable [SFinite μ] [SFinite ν] [ν.IsInvInvariant] [HasOrbitCutoff ν G]
 
 /-- Scaling the subgroup Haar by `c` scales orbital measure by `c⁻¹`. -/

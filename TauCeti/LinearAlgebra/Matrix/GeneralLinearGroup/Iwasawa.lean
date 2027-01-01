@@ -9,6 +9,7 @@ public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Topology.Algebra.Constructions
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Positive
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SpecialUnitary
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Positive
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
@@ -87,6 +88,8 @@ statement here is topological; the real smooth diffeomorphism is supplied in
 * `Matrix.GeneralLinearGroup.exists_eq_mul_diagonal_mul`,
   `Matrix.GeneralLinearGroup.eq_and_eq_and_eq_of_mul_diagonal_mul_eq`: the decomposition with the
   factors in the opposite order, `g = u a k`, in terms of matrices.
+* `Matrix.GeneralLinearGroup.exists_eq_mul_diagonal_mul_specialUnitary`: a decomposition
+  `g = u t k` with `k` special unitary and `t` any invertible diagonal matrix. It is not unique.
 
 ## References
 
@@ -435,6 +438,34 @@ theorem exists_eq_mul_diagonal_mul (g : GL (Fin n) 𝕜) :
     (coe_eq_diagonal_of_mem_posDiagonalSubgroup (a⁻¹).property), ← Units.val_mul, ← Units.val_mul,
     ← inv_inv g, ← h]
   simp [mul_assoc]
+
+/-- **The Iwasawa decomposition with a special unitary factor**: every invertible matrix over
+`𝕜 = ℝ` or `ℂ` is `u * diagonal t * k` with `u` upper unitriangular, `k` unitary of determinant one
+and `t` arbitrary invertible diagonal entries. The factors are not unique. -/
+theorem exists_eq_mul_diagonal_mul_specialUnitary (g : GL (Fin n) 𝕜) :
+    ∃ (u : upperUnitriangularGroup (Fin n) 𝕜) (t : Fin n → 𝕜ˣ) (k : GLSpecialUnitary (Fin n) 𝕜),
+      g = u * GeneralLinearGroup.diagonal t * k := by
+  obtain ⟨⟨k, a, u⟩, h, -⟩ := g⁻¹.existsUnique_iwasawa
+  obtain ⟨b, hb⟩ := mem_diagonalTorus_iff_exists_diagGL.1
+    (posDiagonalSubgroup_le_diagonalTorus ℝ n a.property)
+  -- Multiply the first column of `k` by `(det k)⁻¹` and compensate in the diagonal factor.
+  let s (i : Fin n) : 𝕜ˣ := if (i : ℕ) = 0 then (det k.val)⁻¹ else 1
+  have hk : detOneRescale k.val = k.val * GeneralLinearGroup.diagonal s := detOneRescale_def _
+  have hs : GeneralLinearGroup.diagonal s ∈ unitarySubgroup (GL (Fin n) 𝕜) := by
+    rw [mem_unitarySubgroup_GL_iff_mem_unitaryGroup, coe_diagonal_apply]
+    refine diagonal_mem_unitary.2 (Pi.mem_unitary_iff.2 fun i ↦ ?_)
+    have hdet := det_of_mem_unitary (mem_unitarySubgroup_GL_iff_mem_unitaryGroup.1 k.property)
+    by_cases hi : (i : ℕ) = 0
+    · simp only [s, hi, ite_true, Units.val_inv_eq_inv_val, val_det_apply]
+      rw [inv_eq_of_mul_eq_one_left (Unitary.star_mul_self_of_mem hdet)]
+      exact Unitary.star_mem hdet
+    · simp [s, hi]
+  have hk' : detOneRescale k.val ∈ GLSpecialUnitary (Fin n) 𝕜 := by
+    rw [GLSpecialUnitary.eq_unitarySubgroup_inf_ker_det]
+    exact ⟨hk ▸ mul_mem k.property hs, det_detOneRescale _⟩
+  refine ⟨u⁻¹, (s⁻¹ * fun i ↦ Units.map (algebraMap ℝ 𝕜 : ℝ →* 𝕜) (b i))⁻¹, ⟨_, hk'⟩⁻¹, ?_⟩
+  rw [← _root_.inv_inj, ← h, ← hb, map_diagGL]
+  simp [hk, mul_assoc]
 
 /-- A product `u * diagonal a * k` comes from the Iwasawa decomposition `k⁻¹ a⁻¹ u⁻¹` of its
 inverse. -/

@@ -104,39 +104,6 @@ section Iwasawa
 
 variable (μ : Measure F) [μ.IsAddHaarMeasure]
 
-/-- Conjugation by `diag(t₀, t₁)` multiplies integrals over `N` by `|t₁ / t₀|`. -/
-theorem lintegral_finTwoMeasure_diagonal_conj (t : Fin 2 → Fˣ) (f : GL (Fin 2) F → ℝ≥0∞) :
-    ∫⁻ n, f (GeneralLinearGroup.diagonal t * n * (GeneralLinearGroup.diagonal t)⁻¹)
-        ∂finTwoMeasure μ =
-      ((normalizedAbsoluteValue F ((t 1 / t 0 : Fˣ) : F) : ℝ≥0) : ℝ≥0∞) *
-        ∫⁻ n, f n ∂finTwoMeasure μ := by
-  have h (x : F) : GeneralLinearGroup.diagonal t * upperRightHom x *
-      (GeneralLinearGroup.diagonal t)⁻¹ = upperRightHom (((t 0 / t 1 : Fˣ) : F) * x) := by
-    rw [GeneralLinearGroup.upperRightHom_conj_of_upperTriangular (by simp)]
-    simp
-  rw [lintegral_finTwoMeasure_coe μ f, lintegral_finTwoMeasure_coe μ fun g ↦
-    f (GeneralLinearGroup.diagonal t * g * (GeneralLinearGroup.diagonal t)⁻¹)]
-  simp only [h]
-  rw [lintegral_comp_mul_left_addHaar μ (Units.ne_zero _) fun x ↦ f (upperRightHom x),
-    ← inv_div (t 1) (t 0), Units.val_inv_eq_inv_val, map_inv₀, NNRat.cast_inv,
-    ENNReal.coe_inv (coe_normalizedAbsoluteValue_ne_zero (Units.ne_zero _)), inv_inv]
-
-/-- For `γ = diag(t₀, t₁)` with `t₀ ≠ t₁`, the substitution `n⁻¹ γ n = γ n'` multiplies integrals
-over `N` by `|1 - t₁ / t₀|⁻¹`. -/
-theorem lintegral_finTwoMeasure_inv_mul_diagonal_mul {t : Fin 2 → Fˣ} (ht : t 0 ≠ t 1)
-    (f : GL (Fin 2) F → ℝ≥0∞) :
-    ∫⁻ n, f ((n : GL (Fin 2) F)⁻¹ * GeneralLinearGroup.diagonal t * n) ∂finTwoMeasure μ =
-      ((normalizedAbsoluteValue F (1 - ((t 1 / t 0 : Fˣ) : F)) : ℝ≥0) : ℝ≥0∞)⁻¹ *
-        ∫⁻ n, f (GeneralLinearGroup.diagonal t * n) ∂finTwoMeasure μ := by
-  have h₀ : 1 - ((t 1 / t 0 : Fˣ) : F) ≠ 0 := by
-    rw [sub_ne_zero, ← Units.val_one, Units.val_injective.ne_iff, ne_comm, Ne, div_eq_one]
-    exact ht.symm
-  rw [lintegral_finTwoMeasure_coe μ fun g ↦ f (g⁻¹ * GeneralLinearGroup.diagonal t * g),
-    lintegral_finTwoMeasure_coe μ fun g ↦ f (GeneralLinearGroup.diagonal t * g)]
-  simp only [upperRightHom_inv_mul_diagonal_mul]
-  exact lintegral_comp_mul_left_addHaar μ h₀ fun x ↦
-    f (GeneralLinearGroup.diagonal t * upperRightHom x)
-
 variable (κ : Measure (integralGL 𝒪[F] F (Fin 2))) [κ.IsHaarMeasure]
   (ν : Measure (diagonalTorus F 2)) [ν.IsHaarMeasure]
   (η : Measure (GL (Fin 2) F)) [η.IsHaarMeasure]
@@ -175,7 +142,7 @@ theorem lintegral_iwasawa {f : GL (Fin 2) F → ℝ≥0∞} (hf : Measurable f) 
   · obtain ⟨u, hu, t, k, hk, rfl⟩ := (valuation F).exists_eq_mul_diagGL_mul_mem_integralGL g
     exact ⟨⟨u, hu⟩, ⟨_, mem_diagonalTorus_iff_exists_diagGL.2 ⟨t, rfl⟩⟩, ⟨k, hk⟩, rfl⟩
   · simp only [Subgroup.subtype_apply, ← hs t]
-    rw [lintegral_finTwoMeasure_diagonal_conj]
+    rw [lintegral_finTwoMeasure_diagonal_conj, distribHaarChar_eq_normalizedAbsoluteValue]
     congr 1
     exact (ENNReal.ofReal_coe_nnreal (p := normalizedAbsoluteValue F _)).symm.trans (by norm_cast)
   · simp only [Subgroup.subtype_apply, ← hs t] at h ⊢
@@ -293,7 +260,8 @@ theorem integral_orbitalMeasure_diagonal (hf : Continuous f) (hC : IsCompact C)
         (κ univ * ν ((integralGL 𝒪[F] F (Fin 2)).subgroupOf (diagonalTorus F 2)) * μ 𝒪[F] /
           η (integralGL 𝒪[F] F (Fin 2))).toReal) •
         (finTwoMeasure μ).averagedConstantTerm κ f (GeneralLinearGroup.diagonal t) := by
-  have h01 : t 0 ≠ t 1 := ht.ne zero_ne_one
+  have h₀ : 1 - ((t 1 / t 0 : Fˣ) : F) ≠ 0 :=
+    sub_ne_zero.2 fun h ↦ ht.ne zero_ne_one (div_eq_one.1 (Units.ext h.symm)).symm
   have : SigmaCompactSpace (diagonalTorus F 2) :=
     (isClosed_diagonalTorus (k := F) (n := 2)).isClosedEmbedding_subtypeVal.sigmaCompactSpace
   have : ν.IsMulRightInvariant := by open scoped IsMulCommutative in infer_instance
@@ -301,9 +269,10 @@ theorem integral_orbitalMeasure_diagonal (hf : Continuous f) (hC : IsCompact C)
   obtain ⟨hc₀, hc⟩ := iwasawaConstant_ne_zero_and_ne_top μ κ ν η
   rw [integral_orbitalMeasure_eq_smul_averagedConstantTerm (lam := finTwoMeasure μ) (κ := κ) _
     hc₀ hc (fun g hg ↦ lintegral_iwasawa μ κ ν η hg)
-    (fun g _ ↦ lintegral_finTwoMeasure_inv_mul_diagonal_mul μ h01 g)
+    (fun g _ ↦ lintegral_finTwoMeasure_inv_mul_diagonal_mul μ (Units.val_mk0 h₀) g)
     hf.aestronglyMeasurable (integrable_inv_mul_diagonal_mul_mul μ κ hf hC hfC t),
-    ENNReal.toReal_div, ENNReal.toReal_inv, ENNReal.coe_toReal]
+    distribHaarChar_eq_normalizedAbsoluteValue, Units.val_mk0, ENNReal.toReal_div,
+    ENNReal.toReal_inv, ENNReal.coe_toReal]
   norm_cast
 
 /-- The orbital integral at a regular diagonal element `γ` vanishes if and only if the averaged
