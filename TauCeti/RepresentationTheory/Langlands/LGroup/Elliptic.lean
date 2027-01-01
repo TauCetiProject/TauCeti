@@ -22,6 +22,7 @@ import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.SemidirectProduc
 import TauCeti.Algebra.AlgebraicGroup.Parabolic.Invariant
 import TauCeti.Algebra.AlgebraicGroup.Reductive.CompleteReducibility
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Fixed
+import TauCeti.RepresentationTheory.Intertwining.Transport
 import TauCeti.RepresentationTheory.Irreducible.Elliptic
 import TauCeti.RingTheory.LocalRing.Card
 
@@ -303,11 +304,16 @@ theorem IsParabolic.eq_top_of_invariants_le [CharZero k] (hP : IsParabolic H P)
       Representation.invariants (semidirectAdjoint σ k)) : P = ⊤ := by
   have := hP.isAlgClosed
   obtain ⟨I, hI, hIP, hmem, -⟩ := isParabolic_iff.mp hP
+  have htransport : Representation.transport ((semidirectAdjoint σ k).comp Γ.subtype)
+      Derivation.tangentScalarExtensionEquiv =
+        (semidirectAdjointDerivation k σ).comp Γ.subtype := by
+    ext1 γ
+    ext1 d
+    rw [Representation.transport_apply, MonoidHom.comp_apply, MonoidHom.comp_apply,
+      ← semidirectAdjointDerivation_tangentScalarExtensionEquiv, LinearEquiv.apply_symm_apply]
   have : Representation.IsSemisimpleRepresentation
       ((semidirectAdjointDerivation k σ).comp Γ.subtype) :=
-    (Representation.Equiv.isSemisimpleRepresentation_iff (.mk
-      Derivation.tangentScalarExtensionEquiv fun (γ : Γ) ↦ LinearMap.ext fun z ↦
-        (semidirectAdjointDerivation_tangentScalarExtensionEquiv σ (γ : LGroup σ k) z).symm)).mp hΓ
+    htransport ▸ (Representation.transportEquiv _ _).isSemisimpleRepresentation_iff.mp hΓ
   have hbot : I = ⊥ := hI.eq_bot_of_forall_mem_center
     (ρ := (semidirectAdjointDerivation k σ).comp Γ.subtype) hH
     (fun γ ↦ semidirectAdjointDerivation_lie σ (γ : LGroup σ k))

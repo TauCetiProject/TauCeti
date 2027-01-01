@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.NilpotentCone.Points
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Representation.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Equivariance
+import TauCeti.RepresentationTheory.Intertwining.Transport
 
 /-!
 # The adjoint representation of a semidirect product
@@ -214,8 +215,7 @@ derivations. -/
 noncomputable def semidirectAdjointDerivation (ρ : Θ →* Aut H) :
     Representation A (WithConv (H →ₐ[R] A) ⋊[pointsAction ρ A] Θ)
       (Derivation R H (Bialgebra.CounitAlgebra R H A)) :=
-  (tangentScalarExtensionEquiv (R := R) (A := H) (B := A)).conjRingEquiv.toMonoidHom.comp
-    (semidirectAdjoint ρ A)
+  (semidirectAdjoint ρ A).transport tangentScalarExtensionEquiv
 
 /-- The isomorphism of `A ⊗ 𝔤` with the space of derivations intertwines `semidirectAdjoint` and
 `semidirectAdjointDerivation`. -/

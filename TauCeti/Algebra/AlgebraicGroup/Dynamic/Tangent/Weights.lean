@@ -15,6 +15,7 @@ import Mathlib.Algebra.DirectSum.Decomposition
 import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Points
 import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Differential
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
 import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.Order.SupIndep
@@ -551,19 +552,30 @@ theorem map_cotangentLinearEquiv_adjointWeightSpace_cocharacter [IsDomain R] [Ch
   rw [map_smul]
   exact Iff.rfl
 
-/-- Over a characteristic-zero domain `R`, the Lie algebra is the sum of the `(n : R)`-eigenspaces
-of `ad` of the unit tangent differential of a cocharacter, for all integers `n`. -/
-theorem iSup_eigenspace_ad_derivationComp_eq_top [IsDomain R] [CharZero R]
-    (l : H →ₐc[R] LaurentPolynomial R) :
+/-- The Lie algebra is the sum of the `(n : R)`-eigenspaces of `ad` of the unit tangent differential
+of a cocharacter, for all integers `n`. The base ring `R` is arbitrary. -/
+theorem iSup_eigenspace_ad_derivationComp_eq_top (l : H →ₐc[R] LaurentPolynomial R) :
     ⨆ n : ℤ, Module.End.eigenspace (ad R (Derivation R H (Bialgebra.CounitAlgebra R H R))
       (derivationComp (B := R) l
         ((MultiplicativeGroup.tangentLinearEquiv (R := R) (B := R)).symm 1))) (n : R) = ⊤ := by
-  simp_rw [← l.map_cotangentLinearEquiv_adjointWeightSpace_cocharacter, ← Submodule.map_iSup]
+  let e := AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ
   -- `isInternal_adjointWeightSpace` is stated with classical decidable equality of characters.
   let : DecidableEq (Multiplicative ℤ) := Classical.decEq _
-  rw [Multiplicative.ofAdd.surjective.iSup_comp,
-    (Derivation.isInternal_adjointWeightSpace _).submodule_iSup_eq_top, Submodule.map_top,
-    LinearEquiv.range]
+  rw [eq_top_iff, ← (Derivation.cotangentLinearEquiv (R := R) (A := H) (B := R)).range,
+    LinearMap.range_eq_map, ← (Derivation.isInternal_adjointWeightSpace
+      (e.toBialgHom.comp l)).submodule_iSup_eq_top, Submodule.map_iSup]
+  refine iSup_le fun α ↦ Submodule.map_le_iff_le_comap.mpr fun x hx ↦
+    Submodule.mem_iSup_of_mem α.toAdd ?_
+  -- A vector of weight `α` is an eigenvector of `ad` of the differential for the eigenvalue `α`.
+  have h := Derivation.lie_derivationComp_cotangentLinearEquiv_of_mem_adjointWeightSpace
+    (derivationComp (B := R) e.symm.toBialgHom
+      ((MultiplicativeGroup.tangentLinearEquiv (R := R) (B := R)).symm 1)) hx
+  rw [derivationComp_comp, LinearMap.comp_apply,
+    derivationComp_derivationComp_eq_self_of_comp_eq_id _ _ (BialgHom.ext e.symm_apply_apply),
+    algEquivSelf_derivationComp_apply, BialgHom.coe_toAlgHom, BialgEquiv.coe_toBialgHom,
+    AddMonoidAlgebra.toMultiplicativeBialgEquiv_symm_single, ← LaurentPolynomial.T,
+    MultiplicativeGroup.tangentLinearEquiv_symm_apply_T, zsmul_one] at h
+  exact Module.End.mem_eigenspace_iff.mpr h
 
 /-- Over a characteristic-zero domain `R`, the underlying submodule of `Lie(P_G(l))` is the
 supremum of the `(n : R)`-eigenspaces of `ad` of its unit tangent differential for `0 ≤ n`. -/
