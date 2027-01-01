@@ -27,6 +27,8 @@ can be dropped when they hold as soon as the product is nonzero.
 
 ## Main results
 
+* `TauCeti.mul_eq_mul_of_common_ratio`: two pairs satisfying the same nontrivial proportionality
+  relation have equal cross products.
 * `TauCeti.mul_eq_zero_of_mul_pow_eq_zero`: in a reduced commutative monoid with zero,
   `a * b ^ k = 0` implies `a * b = 0`.
 * `TauCeti.eq_of_pow_eq_of_eq_zero_or_pow_eq_one`: in a monoid with zero, elements that are `0` or
@@ -60,6 +62,17 @@ can be dropped when they hold as soon as the product is nonzero.
 public section
 
 namespace TauCeti
+
+/-- Two pairs satisfying the same nontrivial proportionality relation have equal cross products,
+even when one coefficient vanishes. -/
+theorem mul_eq_mul_of_common_ratio {M : Type*} [CommMonoidWithZero M] [IsLeftCancelMulZero M]
+    {c d x y z w : M} (hne : c ≠ 0 ∨ d ≠ 0) (hxy : c * x = d * y) (hzw : c * z = d * w) :
+    x * w = y * z := by
+  rcases hne with hc | hd
+  · apply mul_left_cancel₀ hc
+    rw [← mul_assoc, hxy, mul_left_comm c, hzw, mul_left_comm y, mul_assoc]
+  · apply mul_left_cancel₀ hd
+    rw [mul_left_comm d, ← hzw, ← mul_assoc d, ← hxy, mul_left_comm x, mul_assoc]
 
 /-- In a reduced commutative monoid with zero, if `a` kills `b ^ k` then `a` kills `b`. -/
 theorem mul_eq_zero_of_mul_pow_eq_zero {M : Type*} [CommMonoidWithZero M] [IsReduced M]

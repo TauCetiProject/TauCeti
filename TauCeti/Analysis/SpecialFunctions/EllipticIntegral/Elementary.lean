@@ -37,7 +37,8 @@ definitions, in `TauCeti/Analysis/SpecialFunctions/EllipticIntegral/Legendre.lea
 ## Main statements
 
 * `TauCeti.Real.legendreF_one_modulus`, `TauCeti.Real.legendreE_one_modulus` and
-  `TauCeti.Real.legendreEc_one`: the integrals at modulus `1`.
+  `TauCeti.Real.legendreEc_one`, together with `TauCeti.Real.legendreK_one`:
+  the integrals at modulus `1`.
 * `TauCeti.Real.tendsto_legendreK_nhdsLT_one`: `K(k) → +∞` as `k → 1⁻`.
 * `TauCeti.Real.legendrePi_zero_modulus`, `TauCeti.Real.legendrePic_zero_modulus` and
   `TauCeti.Real.legendrePi_modulus_sq`: the elementary reductions of the third kind.
@@ -55,6 +56,21 @@ open _root_.Real Filter intervalIntegral Set
 open scoped Topology
 
 /-! ### Modulus one -/
+
+/-- The integral `K(1)` diverges, so `legendreK 1` has the junk value `0`. -/
+@[simp] theorem legendreK_one : legendreK 1 = 0 := by
+  rw [Real.legendreK_def, Real.legendreF_def]
+  refine intervalIntegral.integral_undef (not_intervalIntegrable_of_sub_inv_isBigO_punctured
+    (c := π / 2) (Asymptotics.IsBigO.of_bound 1 ?_) (by positivity) right_mem_uIcc)
+  have hcos : ∀ᶠ θ in 𝓝[≠] (π / 2), 0 < |Real.cos θ| :=
+    ((Real.hasDerivAt_cos (π / 2)).eventually_ne (c := 0) (by simp)).mono fun _ h ↦ abs_pos.2 h
+  filter_upwards [hcos] with θ hθ
+  rw [legendreF_integrand_eq_inv_sqrt]
+  simp only [one_pow, one_mul, ← cos_sq', sqrt_sq_eq_abs,
+    norm_inv, norm_eq_abs, abs_abs]
+  refine inv_anti₀ hθ ?_
+  rw [← Real.sin_pi_div_two_sub, abs_sub_comm θ]
+  exact Real.abs_sin_le_abs
 
 /-- **The integral of the first kind at modulus one**: for `|φ| < π / 2`,
 `F(φ, 1) = ∫₀^φ sec θ dθ = artanh (sin φ)`. -/
