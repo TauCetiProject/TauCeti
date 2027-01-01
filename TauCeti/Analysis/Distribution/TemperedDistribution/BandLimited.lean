@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Distribution.TemperedDistribution.Regularization
+public import Mathlib.Analysis.Distribution.FourierMultiplier
 public import Mathlib.Analysis.Distribution.Support
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Distribution.TemperedDistribution.Bernstein
 import TauCeti.Analysis.Distribution.TemperedDistribution.Convolution
+import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
+import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Distribution.TemperedDistribution.Support
 import TauCeti.Analysis.Sobolev.WeakDeriv.TemperedDistribution
 import TauCeti.MeasureTheory.Function.Lp.Norm
@@ -32,6 +35,11 @@ the distributional derivatives of `f` in `L^∞`. When `K` is the closed ball of
 therefore bound the classical derivatives of the smooth representative `G` at every point:
 `‖D^m G‖ ≤ C ^ (m + 1) R ^ (m + n / p) ‖f‖_p`, where `n` is the dimension of `E`.
 
+Let `U` be an open set containing `K`. For `p < ∞`, an `Lᵖ` function whose Fourier transform is
+supported in `K` is an `Lᵖ` limit of Schwartz functions whose Fourier transforms are supported in
+`U`. These are obtained by applying to Schwartz approximants the Fourier multiplier with a Schwartz
+symbol that is supported in `U` and equal to one near `K`.
+
 ## Main results
 
 * `MeasureTheory.MemLp.exists_hasTemperateGrowth_ae_eq_of_dsupport_fourier_subset`,
@@ -41,6 +49,12 @@ therefore bound the classical derivatives of the smooth representative `G` at ev
 * `TauCeti.exists_contDiff_ae_eq_and_norm_iteratedFDeriv_le_of_isVanishingOn_fourier`: if the
   Fourier transform vanishes outside the closed ball of radius `R`, the smooth representative
   satisfies Bernstein's inequalities at every point.
+* `TauCeti.exists_schwartz_fourierMultiplierCLM_eq_self`: for `K` compact in an open set `U`, a
+  Schwartz symbol supported in `U` whose multiplier fixes the tempered distributions with Fourier
+  transform supported in `K`.
+* `TauCeti.exists_seq_schwartz_tendsto_of_dsupport_fourier_subset`: for `p < ∞`, an `Lᵖ` function
+  with Fourier transform supported in `K` is an `Lᵖ` limit of Schwartz functions with Fourier
+  transforms supported in `U`.
 
 ## References
 
@@ -131,5 +145,55 @@ theorem exists_contDiff_ae_eq_and_norm_iteratedFDeriv_le_of_isVanishingOn_fourie
     (hgn.trans_eq ?_)
   rw [ENNReal.toReal_top, inv_zero, sub_zero, ← div_eq_mul_inv]
   ring
+
+/-! ### Approximation by spectrally localized Schwartz functions -/
+
+omit [CompleteSpace F] in
+/-- **A Schwartz cutoff near a compact set of frequencies.** Let `K` be a compact subset of an open
+set `U`. There is a compactly supported Schwartz symbol `σ` with support in `U` whose Fourier
+multiplier fixes every tempered distribution with Fourier transform supported in `K`. -/
+theorem exists_schwartz_fourierMultiplierCLM_eq_self {K U : Set E} (hK : IsCompact K)
+    (hU : IsOpen U) (hKU : K ⊆ U) :
+    ∃ σ : 𝓢(E, ℂ), HasCompactSupport σ ∧ tsupport σ ⊆ U ∧
+      ∀ u : 𝓢'(E, F), dsupport (𝓕 u : 𝓢'(E, F)) ⊆ K → fourierMultiplierCLM F σ u = u := by
+  obtain ⟨σ, hσc, hσU, hσ⟩ := hK.exists_schwartzMap_cutoff hU hKU
+  have hσK : tsupport (⇑σ - 1) ⊆ Kᶜ :=
+    Disjoint.subset_compl_left
+      (disjoint_tsupport_iff_eventuallyEq.2 (hσ.mono fun ξ hξ ↦ by simp [hξ]))
+  exact ⟨σ, hσc, hσU, fun u hu ↦ fourierMultiplierCLM_eq_self_of_isVanishingOn
+    (isVanishingOn_compl_dsupport _) σ.hasTemperateGrowth
+    (hσK.trans (Set.compl_subset_compl.2 hu))⟩
+
+/-- **Spectrally localized Schwartz functions are dense among spectrally localized functions.** Let
+`p < ∞`, and let `K` be a compact subset of an open set `U`. A function in `Lᵖ` whose Fourier
+transform is supported in `K` is a limit in `Lᵖ` of Schwartz functions whose Fourier transforms are
+supported in `U`. -/
+theorem exists_seq_schwartz_tendsto_of_dsupport_fourier_subset (hp_top : p ≠ ⊤) {K U : Set E}
+    (hK : IsCompact K) (hU : IsOpen U) (hKU : K ⊆ U) {h : Lp F p (volume : Measure E)}
+    (hh : dsupport (𝓕 (h : 𝓢'(E, F)) : 𝓢'(E, F)) ⊆ K) :
+    ∃ k : ℕ → 𝓢(E, F), (∀ n, dsupport (𝓕 (k n : 𝓢'(E, F)) : 𝓢'(E, F)) ⊆ U) ∧
+      Tendsto (fun n ↦ (k n).toLp p (volume : Measure E)) atTop (𝓝 h) := by
+  obtain ⟨σ, -, hσU, hσ⟩ := exists_schwartz_fourierMultiplierCLM_eq_self (F := F) hK hU hKU
+  obtain ⟨v, hv, hlim⟩ := mem_closure_iff_seq_limit.1
+    ((SchwartzMap.denseRange_toLpCLM (F := F) (μ := (volume : Measure E)) hp_top).closure_range ▸
+      Set.mem_univ h)
+  choose η hη using hv
+  have hcoe (n : ℕ) : ((SchwartzMap.fourierMultiplierCLM F σ (η n) : 𝓢(E, F)) : 𝓢'(E, F)) =
+      fourierMultiplierCLM F σ (η n : 𝓢'(E, F)) :=
+    (fourierMultiplierCLM_toTemperedDistributionCLM_eq σ.hasTemperateGrowth (η n)).symm
+  refine ⟨fun n ↦ SchwartzMap.fourierMultiplierCLM F σ (η n), fun n ↦ ?_, ?_⟩
+  · rw [hcoe]
+    exact ((isVanishingOn_fourier_fourierMultiplierCLM
+      (fun _ ↦ image_eq_zero_of_notMem_tsupport) _).dsupport_subset (isClosed_tsupport _)).trans hσU
+  -- `σ(D) ηₙ - h = σ(D) (ηₙ - h)`, and `σ(D)` is bounded on `Lᵖ`.
+  rw [tendsto_iff_norm_sub_tendsto_zero] at hlim ⊢
+  refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun n ↦ ?_)
+    (by simpa using hlim.const_mul (∫ x, ‖𝓕⁻ (σ : E → ℂ) x‖))
+  obtain ⟨g, hg, hgn⟩ := exists_fourierMultiplierCLM_eq_and_norm_le σ (v n - h)
+  refine (congrArg norm (Lp.toTemperedDistribution_injective ?_)).trans_le hgn
+  dsimp only
+  rw [← hg, Lp.toTemperedDistribution_sub, Lp.toTemperedDistribution_sub, map_sub, hσ _ hh,
+    Lp.toTemperedDistribution_toLp_eq, hcoe, ← hη n, SchwartzMap.toLpCLM_apply,
+    Lp.toTemperedDistribution_toLp_eq]
 
 end TauCeti

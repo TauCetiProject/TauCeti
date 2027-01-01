@@ -36,7 +36,9 @@ coordinate evaluation recovers each summand
 (`HasSum.evalCLM_compLp_single`).
 
 A typical use is a vector-valued square function: with `q = 2` and blocks `Tⱼ`, the norm of
-`lpPi 2 s T f` at `x` is `(∑_{j ∈ s} ‖Tⱼ f x‖²)^{1/2}` for `μ`-almost every `x`.
+`lpPi 2 s T f` at `x` is `(∑_{j ∈ s} ‖Tⱼ f x‖²)^{1/2}` for `μ`-almost every `x`, so the `Lᵖ` norm
+of this square function is the norm of `lpPi 2 s T f`
+(`MeasureTheory.Lp.eLpNorm_sum_enorm_sq_rpow_eq_enorm_lpPi`).
 -/
 public section
 
@@ -84,6 +86,16 @@ theorem coeFn_lpPi (s : Finset ι) (T : ∀ j, E →L[𝕜] Lp (F j) p μ) (f : 
     lpPi q s T f =ᵐ[μ] fun x ↦ ∑ j ∈ s, lp.single q j (T j f x) := by
   rw [lpPi_apply]
   exact coeFn_sum_compLp_single (𝕜 := 𝕜) (F := F) q s (fun j ↦ T j f)
+
+/-- **Square functions as `ℓ²`-valued norms.** The `Lᵖ` seminorm of the square function
+`x ↦ (∑_{j ∈ s} ‖Tⱼ f x‖²)^{1/2}` is the norm of `lpPi 2 s T f` in `Lᵖ(μ, ℓ²(F))`. -/
+theorem eLpNorm_sum_enorm_sq_rpow_eq_enorm_lpPi (s : Finset ι) (T : ∀ j, E →L[𝕜] Lp (F j) p μ)
+    (f : E) :
+    eLpNorm (fun x ↦ (∑ j ∈ s, ‖T j f x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p μ = ‖lpPi 2 s T f‖ₑ := by
+  rw [Lp.eNorm_def, ← eLpNorm_eNorm _ (Lp.aestronglyMeasurable _)]
+  refine eLpNorm_congr_ae ?_
+  filter_upwards [coeFn_lpPi 2 s T f] with x hx
+  rw [hx, lp.enorm_sum_single]
 
 /-- Coordinate `j` of `lpPi q s T` is `Tⱼ` if `j ∈ s` and zero otherwise. -/
 @[simp]

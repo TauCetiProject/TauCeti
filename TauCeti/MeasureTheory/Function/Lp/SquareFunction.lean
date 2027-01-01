@@ -41,6 +41,8 @@ sum of functions peaking at one point.
 
 * `TauCeti.eLpNorm_tsum_enorm_sq_rpow_eq_iSup`: the `Lᵖ` seminorm of a square function is the
   supremum of those of its truncations to finitely many terms.
+* `TauCeti.tendsto_eLpNorm_tsum_nat_add`: at a finite exponent, the tails of a square function in
+  `Lᵖ` tend to zero in `Lᵖ`.
 * `TauCeti.eLpNorm_le_mul_mul_eLpNorm_of_enorm_inner_le`: the duality step, from any bound
   `|⟪f, g⟫| ≤ K ∫ S f · S' g` with `‖S' g‖_q ≤ C ‖g‖_q`.
 * `TauCeti.enorm_inner_sum_le_mul_lintegral_tsum_enorm_sq_rpow`: the pairing bound.
@@ -83,6 +85,45 @@ theorem eLpNorm_tsum_enorm_sq_rpow_eq_iSup {ε : Type*} [TopologicalSpace ε] [C
     (fun J ↦ (Finset.aemeasurable_fun_sum _ fun j _ ↦ (hg j).eNorm.pow_const 2).pow_const _)
     (.of_forall fun x a b hab ↦ ENNReal.rpow_le_rpow
       (Finset.sum_le_sum_of_subset (Finset.range_subset_range.2 hab)) (by norm_num))
+
+/-- **The tails of a square function in `Lᵖ` tend to zero in `Lᵖ`.** Let `q < ∞` and let `aⱼ` be
+almost everywhere measurable `ℝ≥0∞`-valued functions, typically `aⱼ = ‖gⱼ‖ₑ ^ 2`. If
+`(∑ⱼ aⱼ)^{1/2}` lies in `L^q`, then the `L^q` seminorms of the tails `(∑ⱼ a_{j + n})^{1/2}` tend to
+zero, by dominated convergence. -/
+theorem tendsto_eLpNorm_tsum_nat_add {q : ℝ≥0∞} (hq_top : q ≠ ∞)
+    {a : ℕ → α → ℝ≥0∞} (ha : ∀ j, AEMeasurable (a j) μ)
+    (hfin : eLpNorm (fun x ↦ (∑' j, a j x) ^ (2⁻¹ : ℝ)) q μ < ∞) :
+    Tendsto (fun n ↦ eLpNorm (fun x ↦ (∑' j, a (j + n) x) ^ (2⁻¹ : ℝ)) q μ) atTop (𝓝 0) := by
+  have hmeas (n : ℕ) : AEMeasurable (fun x ↦ (∑' j, a (j + n) x) ^ (2⁻¹ : ℝ)) μ :=
+    (AEMeasurable.tsum fun j ↦ ha (j + n)).pow_const _
+  -- At `q = 0` the seminorm of every measurable function vanishes.
+  rcases eq_or_ne q 0 with rfl | hq0
+  · simp_rw [fun n ↦ eLpNorm_exponent_zero (hmeas n).aestronglyMeasurable]
+    exact tendsto_const_nhds
+  have hq : 0 < q.toReal := ENNReal.toReal_pos hq0 hq_top
+  have hm0 : AEMeasurable (fun x ↦ (∑' j, a j x) ^ (2⁻¹ : ℝ)) μ := hmeas 0
+  simp_rw [fun n ↦ eLpNorm_eq_lintegral_rpow_eNorm_toReal hq0 hq_top (hmeas n).aestronglyMeasurable,
+    eNorm_eq_self]
+  have hint : ∫⁻ x, ((∑' j, a j x) ^ (2⁻¹ : ℝ)) ^ q.toReal ∂μ ≠ ∞ := by
+    have h := (eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top hq0 hq_top
+      hm0.aestronglyMeasurable).1 hfin
+    simpa only [eNorm_eq_self] using h.ne
+  have hlim : Tendsto (fun n ↦ ∫⁻ x, ((∑' j, a (j + n) x) ^ (2⁻¹ : ℝ)) ^ q.toReal ∂μ) atTop
+      (𝓝 (∫⁻ _, 0 ∂μ)) := by
+    refine tendsto_lintegral_of_dominated_convergence' _ (fun n ↦ (hmeas n).pow_const _)
+      (fun n ↦ .of_forall fun x ↦ ?_) hint ?_
+    · refine ENNReal.rpow_le_rpow (ENNReal.rpow_le_rpow ?_ (by norm_num)) hq.le
+      exact tsum_comp_le_tsum_of_injective (add_left_injective n) fun j ↦ a j x
+    · filter_upwards [ae_lt_top' (hm0.pow_const _) hint] with x hx
+      have hx' : ∑' j, a j x ≠ ∞ := fun h ↦ by
+        simp [h, ENNReal.top_rpow_of_pos, hq] at hx
+      have h := ((ENNReal.continuous_rpow_const (y := (2⁻¹ : ℝ))).tendsto 0).comp
+        (ENNReal.tendsto_sum_nat_add (fun j ↦ a j x) hx')
+      have h' := ((ENNReal.continuous_rpow_const (y := q.toReal)).tendsto _).comp h
+      simpa [Function.comp_def, ENNReal.zero_rpow_of_pos, hq] using h'
+  rw [lintegral_zero] at hlim
+  have h := ((ENNReal.continuous_rpow_const (y := 1 / q.toReal)).tendsto 0).comp hlim
+  simpa [Function.comp_def, ENNReal.zero_rpow_of_pos, hq] using h
 
 /-- **The pairing bound.** Let `Bᵢ` be bounded operators on `L²(μ, F)` and let `W i` be finite
 windows, each with at most `L` elements, such that every index lies in at most `L` of them and
