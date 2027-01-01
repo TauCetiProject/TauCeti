@@ -82,17 +82,17 @@ theorem isOpen_units_subgroupOf_normalizer [IsOpenUnits K] {E : Subalgebra K A}
     intro n hn
     let t' : E.toSubmonoid.units := ⟨n * t * (n : Aˣ)⁻¹,
       (Subgroup.mem_normalizer_iff.1 n.property t).1 t.property⟩
-    have hnt : (n : Aˣ).val * (t : Aˣ).val = (t' : Aˣ).val * (n : Aˣ).val := by
-      rw [← Units.val_mul, ← Units.val_mul]
+    have hnt : (n : Aˣ).val * E.unitsHom t = E.unitsHom t' * (n : Aˣ).val := by
+      rw [E.coe_unitsHom, E.coe_unitsHom, ← Units.val_mul, ← Units.val_mul]
       simp [t']
-    have h1 := hPr (n : Aˣ) ⟨(t : Aˣ), E.val_mem_of_mem_units t.property⟩
-    have h2 := hPl ⟨(t' : Aˣ), E.val_mem_of_mem_units t'.property⟩ (n : Aˣ)
-    have h3 : (⟨(t : Aˣ), E.val_mem_of_mem_units t.property⟩ : E) =
-        ⟨(t' : Aˣ), E.val_mem_of_mem_units t'.property⟩ := by
+    have h1 := hPr (n : Aˣ) (E.unitsHom t)
+    have h2 := hPl (E.unitsHom t') (n : Aˣ)
+    have h3 : E.unitsHom t = E.unitsHom t' := by
       refine hn.mul_left_cancel ((h1.symm.trans ((congrArg P hnt).trans h2)).trans ?_)
       exact Subtype.ext (setLike_mul_comm (s := E) (Subtype.property _) (Subtype.property _))
     rw [SetLike.mem_coe, Subgroup.mem_subgroupOf, mem_units_iff_val_mem]
     refine E.mem_of_commute_of_weylDiscriminant_ne_zero ht ?_
+    rw [commute_iff_eq, ← E.coe_unitsHom]
     exact (congrArg (fun e : E ↦ (e : A) * (n : Aˣ).val) h3).trans hnt.symm
   refine Subgroup.isOpen_of_mem_nhds _ (g := 1) (Filter.mem_of_superset ?_ hsub)
   have hP1 : P 1 = 1 := by simpa using hP 1

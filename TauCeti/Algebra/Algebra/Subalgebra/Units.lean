@@ -51,9 +51,9 @@ def unitsHom {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A] (E : Suba
     fun t ↦ E.val_mem_of_mem_units t.property
 
 @[simp]
-theorem unitsHom_apply {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+theorem coe_unitsHom {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
     (E : Subalgebra R A) (t : E.toSubmonoid.units) :
-    E.unitsHom t = ⟨(t : Aˣ), E.val_mem_of_mem_units t.property⟩ :=
+    (E.unitsHom t : A) = (t : Aˣ) :=
   (rfl)
 
 end Subalgebra

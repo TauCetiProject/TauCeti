@@ -122,11 +122,11 @@ private theorem det_conjProjDeriv_one_sq {P : A →ₗ[K] E} (hP : ∀ e : E, P 
 private theorem det_conjProjDeriv_mul_norm_sq {P : A →ₗ[K] E}
     (hPl : ∀ (e : E) (a : A), P (e * a) = e * P a) {g : A} {x : Aˣ} (hx : IsUnit (P (x * g)))
     (t : E.toSubmonoid.units) :
-    (LinearMap.det (conjProjDeriv P g x ⟨(t : Aˣ), E.val_mem_of_mem_units t.property⟩) *
+    (LinearMap.det (conjProjDeriv P g x (E.unitsHom t)) *
         (Algebra.norm K (x : A) *
-          Algebra.norm K (⟨(t : Aˣ), E.val_mem_of_mem_units t.property⟩ : E))) ^ 2 =
+          Algebra.norm K (E.unitsHom t))) ^ 2 =
       (E.weylDiscriminant t * (Algebra.norm K (t : Aˣ).val * Algebra.norm K (P (x * g)))) ^ 2 := by
-  set e : E := ⟨(t : Aˣ), E.val_mem_of_mem_units t.property⟩
+  set e : E := E.unitsHom t
   -- The map `a ↦ P (a x g) / P (x g)` is a projection.
   obtain ⟨v, hv⟩ := hx
   let Q : A →ₗ[K] E := LinearMap.mulLeft K v⁻¹.val ∘ₗ P ∘ₗ LinearMap.mulRight K (x * g)
@@ -152,8 +152,9 @@ private theorem det_conjProjDeriv_mul_norm_sq {P : A →ₗ[K] E}
     exact mul_right_cancel₀ hx0 (by linear_combination h)
   have h2 : LinearMap.det (E.val.toLinearMap ∘ₗ Q +
       (LinearMap.mulLeft K (e : A) - LinearMap.mulRight K (e : A))) * Algebra.norm K e =
-        E.weylDiscriminant t * Algebra.norm K (t : Aˣ).val :=
-    E.det_add_mulLeft_sub_mulRight_mul_algebraNorm hQE t
+        E.weylDiscriminant t * Algebra.norm K (t : Aˣ).val := by
+    rw [E.coe_unitsHom]
+    exact E.det_add_mulLeft_sub_mulRight_mul_algebraNorm hQE t
   calc _ = (LinearMap.det (LinearMap.mulLeft K x⁻¹.val) * Algebra.norm K (x : A)) ^ 2 *
         LinearMap.det (conjProjDeriv Q 1 1 e) ^ 2 * Algebra.norm K e ^ 2 *
           Algebra.norm K (P (x * g)) ^ 2 := by rw [hdet]; ring
@@ -165,7 +166,7 @@ private theorem det_conjProjDeriv_mul_norm_sq {P : A →ₗ[K] E}
 private theorem det_conjProjDeriv_ne_zero {P : A →ₗ[K] E}
     (hPl : ∀ (e : E) (a : A), P (e * a) = e * P a) {g : A} {x : Aˣ} {t : E.toSubmonoid.units}
     (hx : IsUnit (P (x * g))) (ht : E.weylDiscriminant t ≠ 0) :
-    LinearMap.det (conjProjDeriv P g x ⟨(t : Aˣ), E.val_mem_of_mem_units t.property⟩) ≠ 0 := by
+    LinearMap.det (conjProjDeriv P g x (E.unitsHom t)) ≠ 0 := by
   intro h0
   have h := det_conjProjDeriv_mul_norm_sq hPl hx t
   rw [h0, zero_mul, zero_pow two_ne_zero] at h
@@ -221,8 +222,8 @@ private def unitsProdHom (E : Subalgebra K A) : Aˣ × E.toSubmonoid.units →* 
 
 omit [FiniteDimensional K A] [CompleteSpace A] in
 private theorem unitsProdHom_apply (p : Aˣ × E.toSubmonoid.units) :
-    unitsProdHom E p = ((p.1 : A), ⟨(p.2 : Aˣ), E.val_mem_of_mem_units p.2.property⟩) :=
-  Prod.ext rfl (E.unitsHom_apply p.2)
+    unitsProdHom E p = ((p.1 : A), E.unitsHom p.2) := by
+  simp [unitsProdHom, Prod.map_def]
 
 private theorem isOpenEmbedding_unitsProdHom [CompleteSpace K] :
     IsOpenEmbedding (unitsProdHom E) :=
@@ -238,7 +239,7 @@ private theorem normalizedAbsoluteValue_det_conjProjDeriv {P : A →ₗ[K] E}
     (hPl : ∀ (e : E) (a : A), P (e * a) = e * P a) {g : A} {x : Aˣ} (hx : IsUnit (P (x * g)))
     (t : E.toSubmonoid.units) :
     (normalizedAbsoluteValue K (LinearMap.det
-        (conjProjDeriv P g x ⟨(t : Aˣ), E.val_mem_of_mem_units t.property⟩)) : ℝ≥0) *
+        (conjProjDeriv P g x (E.unitsHom t))) : ℝ≥0) *
       (normalizedAbsoluteValue K (Algebra.norm K (unitsProdHom E (x, t))) : ℝ≥0) =
     (normalizedAbsoluteValue K (E.weylDiscriminant t) : ℝ≥0) * (normalizedAbsoluteValue K
       (Algebra.norm K ((x⁻¹.val * (t : Aˣ) * x, P (x * g)) : A × E)) : ℝ≥0) := by
@@ -251,11 +252,29 @@ private theorem normalizedAbsoluteValue_det_conjProjDeriv {P : A →ₗ[K] E}
   simp only [map_mul, NNRat.cast_mul]
   exact (pow_left_inj₀ zero_le zero_le two_ne_zero).1 h'
 
+omit [CompleteSpace A] [IsNonarchimedeanLocalField K] [ValuativeRel K] [IsUltrametricDist A] in
+/-- There are continuous linear equivalences that agree with the derivative of
+`(x, t) ↦ (x⁻¹ t x, P (x g))` where it is invertible. -/
+private theorem exists_continuousLinearEquiv_eq_conjProjDeriv [CompleteSpace K] {P : A →ₗ[K] E}
+    (hPl : ∀ (e : E) (a : A), P (e * a) = e * P a) (g : A) :
+    ∃ θ' : Aˣ × E.toSubmonoid.units → (A × E) ≃L[K] (A × E),
+      ∀ p, IsUnit (P (p.1 * g)) → E.weylDiscriminant p.2 ≠ 0 →
+        (θ' p : A × E →ₗ[K] A × E) = conjProjDeriv P g p.1 (E.unitsHom p.2) := by
+  have h (p : Aˣ × E.toSubmonoid.units) : ∃ e : (A × E) ≃L[K] (A × E),
+      IsUnit (P (p.1 * g)) → E.weylDiscriminant p.2 ≠ 0 →
+        (e : A × E →ₗ[K] A × E) = conjProjDeriv P g p.1 (E.unitsHom p.2) := by
+    by_cases hp : IsUnit (P (p.1 * g)) ∧ E.weylDiscriminant p.2 ≠ 0
+    · exact ⟨(LinearMap.equivOfDetNeZero _
+        (det_conjProjDeriv_ne_zero hPl hp.1 hp.2)).toContinuousLinearEquiv,
+          fun _ _ ↦ LinearMap.ext fun v ↦ by simp⟩
+    · exact ⟨.refl K _, fun h1 h2 ↦ (hp ⟨h1, h2⟩).elim⟩
+  choose θ' hθ' using h
+  exact ⟨θ', hθ'⟩
+
 /-- The statement of `Subalgebra.exists_isLocalHomeomorph_conj_prod` for an algebra with an
 ultrametric norm. -/
 private theorem conjProdFormula_of_normed {P : A →ₗ[K] E}
     (hPl : ∀ (e : E) (a : A), P (e * a) = e * P a) (g : A) : ConjProdFormula P g := by
-  classical
   have := isModuleTopologyOfFiniteDimensional (𝕜 := K) (E := A)
   have : ProperSpace A := FiniteDimensional.proper K A
   have : CompleteSpace E := FiniteDimensional.completeSpace K E
@@ -266,35 +285,32 @@ private theorem conjProdFormula_of_normed {P : A →ₗ[K] E}
     have hPc : Continuous P := P.continuous_of_finiteDimensional
     refine (Units.isOpen.preimage (f := fun p : Aˣ × E.toSubmonoid.units ↦ P (p.1 * g))
       (by fun_prop)).inter (isOpen_ne.preimage (by fun_prop))
+  -- The map `Θ`, and the function `θ` that gives it in the coordinates of `A × E`.
   let τ (p : U) : E.toSubmonoid.units := E.unitsEquivUnitsType.symm p.property.1.unit
   have hτ (p : U) : (τ p : Aˣ).val = P (p.val.1 * g) := by
     rw [Submonoid.val_unitsEquivUnitsType_symm_apply_coe, IsUnit.unit_spec]
   let Θ (p : U) : Aˣ × E.toSubmonoid.units := (p.val.1⁻¹ * p.val.2 * p.val.1, τ p)
   let θ (p : A × E) : A × E := (Ring.inverse p.1 * p.2 * p.1, P (p.1 * g))
-  let L (p : Aˣ × E.toSubmonoid.units) : A × E →L[K] A × E :=
-    (conjProjDeriv P g p.1 ⟨(p.2 : Aˣ), E.val_mem_of_mem_units p.2.property⟩).toContinuousLinearMap
   have hΘ (p : U) : unitsProdHom E (Θ p) =
       (p.val.1⁻¹.val * (p.val.2 : Aˣ) * p.val.1, P (p.val.1 * g)) := by
     rw [unitsProdHom_apply]
-    exact Prod.ext (by simp only [Θ, Units.val_mul]) (Subtype.ext (hτ p))
-  have hdet (p) (hp : p ∈ U) : (L p).det ≠ 0 :=
-    (LinearMap.det_toContinuousLinearMap _).trans_ne (det_conjProjDeriv_ne_zero hPl hp.1 hp.2)
-  let θ' (p : Aˣ × E.toSubmonoid.units) : (A × E) ≃L[K] (A × E) :=
-    if h : (L p).det ≠ 0 then (L p).toContinuousLinearEquivOfDetNeZero h else .refl K (A × E)
-  have hθ' (p) (hp : p ∈ U) : (θ' p : (A × E) →L[K] (A × E)) = L p := by
-    simp only [θ', dite_eq_left (hdet p hp)]
-    exact ContinuousLinearMap.coe_toContinuousLinearEquivOfDetNeZero _ _
+    exact Prod.ext (by simp only [Θ, Units.val_mul])
+      (Subtype.ext ((E.coe_unitsHom _).trans (hτ p)))
+  -- On `U`, the derivative of `θ` is invertible.
+  obtain ⟨θ', hθ'⟩ := exists_continuousLinearEquiv_eq_conjProjDeriv hPl g
   have hθ (p) (hp : p ∈ U) :
       HasStrictFDerivAt θ (θ' p : (A × E) →L[K] (A × E)) (unitsProdHom E p) := by
-    rw [hθ' p hp, unitsProdHom_apply]
-    exact hasStrictFDerivAt_conjProj P g p.1 _
+    rw [unitsProdHom_apply]
+    refine (hasStrictFDerivAt_conjProj P g p.1 _).congr_fderiv (ContinuousLinearMap.ext fun v ↦ ?_)
+    simpa using (DFunLike.congr_fun (hθ' p hp.1 hp.2) v).symm
   have hΘθ (p : U) : unitsProdHom E (Θ p) = θ (unitsProdHom E p) := by
     rw [hΘ, unitsProdHom_apply]
-    simp only [θ, Ring.inverse_unit]
+    simp only [θ, Ring.inverse_unit, E.coe_unitsHom]
   refine ⟨Θ, fun p ↦ ⟨rfl, hτ p⟩,
     (isOpenEmbedding_unitsProdHom.comp hU.isOpenEmbedding_subtypeVal
       ).isLocalHomeomorph_of_hasStrictFDerivAt isOpenEmbedding_unitsProdHom hΘθ
         fun p ↦ hθ p p.property, ?_⟩
+  -- The Jacobian for the Haar measure is `|D(t)|`.
   intro _ _ μ _ G hG
   have hδ : Measurable fun p : Aˣ × E.toSubmonoid.units ↦
       (normalizedAbsoluteValue K (E.weylDiscriminant p.2) : ℝ≥0) :=
@@ -302,10 +318,7 @@ private theorem conjProdFormula_of_normed {P : A →ₗ[K] E}
   refine setLIntegral_mul_eq_lintegral_tsum_fiber_of_hasStrictFDerivAt
     isOpenEmbedding_unitsProdHom μ hU hΘθ hθ hδ (fun p ↦ ?_) hG
   have h := normalizedAbsoluteValue_det_conjProjDeriv hPl p.property.1 p.val.2
-  have hL : (θ' p : A × E →ₗ[K] A × E) = conjProjDeriv P g p.val.1
-      ⟨(p.val.2 : Aˣ), E.val_mem_of_mem_units p.val.2.property⟩ :=
-    LinearMap.ext fun v ↦ by simpa [L] using DFunLike.congr_fun (hθ' p p.property) v
-  rwa [← hΘ p, ← hL] at h
+  rwa [← hΘ p, ← hθ' p p.property.1 p.property.2] at h
 
 end ChangeOfVariables
 

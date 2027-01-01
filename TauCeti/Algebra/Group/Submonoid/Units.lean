@@ -19,7 +19,8 @@ submonoid, and left multiplication by such an element preserves membership in bo
 (`Submonoid.mul_mem_cancel_left_of_inv_mem`). The units of the image of a submonoid under a
 multiplicative equivalence are the image of its units (`Submonoid.units_map_mulEquiv`). In any
 monoid, a unit lies in the units of a centralizer exactly when it lies in the centralizer. The
-units of a commutative submonoid commute (`Submonoid.isMulCommutative_units`). The additive versions are stated for additive units.
+units of a commutative submonoid commute (`Submonoid.isMulCommutative_units`). The additive versions
+are stated for additive units.
 -/
 
 public section

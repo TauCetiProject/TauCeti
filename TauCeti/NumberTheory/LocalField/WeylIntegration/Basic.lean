@@ -72,14 +72,10 @@ private theorem isUnit_map_one {P : A →ₗ[K] E} (hP : ∀ e : E, P e = e) : I
   rw [← OneMemClass.coe_one E, hP]
   exact isUnit_one
 
-private theorem isUnit_mk_coe (s : E.toSubmonoid.units) :
-    IsUnit (⟨(s : Aˣ), E.val_mem_of_mem_units s.property⟩ : E) :=
-  E.unitsHom_apply s ▸ (Group.isUnit s).map E.unitsHom
-
 private theorem coe_projection_smul_mul {P : A →ₗ[K] E}
     (hPl : ∀ (e : E) (a : A), P (e * a) = e * P a) (s : E.toSubmonoid.units) (x : Aˣ) (g : A) :
-    P ((s • x : Aˣ) * g) = (⟨(s : Aˣ), E.val_mem_of_mem_units s.property⟩ : E) * P (x * g) := by
-  rw [Subgroup.smul_def, smul_eq_mul, Units.val_mul, mul_assoc, ← hPl]
+    P ((s • x : Aˣ) * g) = E.unitsHom s * P (x * g) := by
+  rw [Subgroup.smul_def, smul_eq_mul, Units.val_mul, mul_assoc, ← hPl, E.coe_unitsHom]
 
 /-- A coset `c` of `T` in `N(T)` is determined by the orbit of `c⁻¹ x` under `T`. -/
 private theorem eq_of_smul_out_inv_mul_eq {c c' : E.toSubmonoid.units.normalizerQuotient}
@@ -137,8 +133,8 @@ private theorem tsum_fiber_eq {P : A →ₗ[K] E}
     ⟨((τ c : Aˣ) * (c.out : Aˣ)⁻¹) * t₁ * ((τ c : Aˣ) * (c.out : Aˣ)⁻¹)⁻¹,
       (Subgroup.mem_normalizer_iff.1 (hmem c) t₁).1 t₁.property⟩
   have hP (s : E.toSubmonoid.units) (x : Aˣ) :
-      (P ((s • x : Aˣ) * g) : A) = (s : Aˣ).val * P (x * g) :=
-    congrArg Subtype.val (coe_projection_smul_mul hPl s x g)
+      (P ((s • x : Aˣ) * g) : A) = (s : Aˣ).val * P (x * g) := by
+    rw [coe_projection_smul_mul hPl, MulMemClass.coe_mul, E.coe_unitsHom]
   have hmu (c) (hc : m c ∈ C) : (P ((τ c • m c : Aˣ) * g) : A) = (p : Aˣ) := by
     rw [hP, ← hu _ hc, ← Units.val_mul, ← Subgroup.coe_mul, inv_mul_cancel_right]
   -- A point `(x, t)` of the fibre is determined by `x`.
@@ -151,9 +147,9 @@ private theorem tsum_fiber_eq {P : A →ₗ[K] E}
   let j (c : m ⁻¹' C) : Θ ⁻¹' {(x₁⁻¹ * t₁ * x₁, p)} :=
     ⟨⟨(τ c • m c, t c), by
       refine ⟨?_, (weylDiscriminant_conj (n := (τ c : Aˣ) * (c.val.out : Aˣ)⁻¹) rfl).trans_ne ht₁⟩
-      rw [show P ((τ c • m c : Aˣ) * g) = ⟨(p : Aˣ), E.val_mem_of_mem_units p.property⟩ from
-        Subtype.ext (hmu c c.property)]
-      exact isUnit_mk_coe p⟩, by
+      rw [show P ((τ c • m c : Aˣ) * g) = E.unitsHom p from
+        Subtype.ext ((hmu c c.property).trans (E.coe_unitsHom p).symm)]
+      exact (Group.isUnit p).map E.unitsHom⟩, by
       refine Prod.ext ((hΘ _).1.trans ?_)
         (Subtype.ext (Units.ext ((hΘ _).2.trans (hmu c c.property))))
       simp only [m, Subgroup.smul_def, smul_eq_mul, t]
@@ -229,7 +225,7 @@ private theorem exists_partition [MeasurableSpace Aˣ] [BorelSpace Aˣ] {P : A �
       exact isUnit_map_one hP⟩
   have hVs (g : Aˣ) (s : E.toSubmonoid.units) (x : Aˣ) : s • x ∈ V g ↔ x ∈ V g := by
     rw [mem_ofPred_eq, coe_projection_smul_mul hPl]
-    exact (isUnit_mk_coe s).unit.isUnit_units_mul _
+    exact ((Group.isUnit s).map E.unitsHom).unit.isUnit_units_mul _
   refine ⟨disjointed fun n ↦ V (g n), fun n ↦ g n,
     MeasurableSet.disjointed fun n ↦ (hV _).measurableSet, fun n s x ↦ ?_,
     fun n x hx ↦ disjointed_subset _ n hx, fun F x ↦ ?_⟩

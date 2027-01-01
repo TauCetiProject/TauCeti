@@ -132,18 +132,18 @@ theorem isOpenEmbedding_unitsHom [IsOpenUnits K] : IsOpenEmbedding E.unitsHom :=
   have : IsTopologicalRing A := IsModuleTopology.isTopologicalRing K A
   have : IsOpenUnits A := IsModuleTopology.isOpenUnits K A
   have hval := IsOpenUnits.isOpenEmbedding_unitsVal (M := A)
-  have hcoe (t : E.toSubmonoid.units) : (E.unitsHom t : A) = (t : Aˣ) := by simp
   have hcomp : IsEmbedding (Subtype.val ∘ E.unitsHom) := by
-    rw [show Subtype.val ∘ E.unitsHom = Units.val ∘ Subtype.val from funext hcoe]
+    rw [show Subtype.val ∘ E.unitsHom = Units.val ∘ Subtype.val from funext E.coe_unitsHom]
     exact hval.isEmbedding.comp .subtypeVal
   refine ⟨.of_comp (continuous_induced_rng.2 hcomp.continuous) continuous_subtypeVal hcomp, ?_⟩
   convert hval.isOpen_range.preimage (continuous_subtypeVal (p := (· ∈ E)))
   ext e
   constructor
   · rintro ⟨t, rfl⟩
-    exact ⟨t, (hcoe t).symm⟩
+    exact ⟨t, (E.coe_unitsHom t).symm⟩
   · rintro ⟨u, hu⟩
-    exact ⟨⟨u, E.mem_units_iff_val_mem.2 (hu ▸ e.property)⟩, Subtype.ext ((hcoe _).trans hu)⟩
+    exact ⟨⟨u, E.mem_units_iff_val_mem.2 (hu ▸ e.property)⟩,
+      Subtype.ext ((E.coe_unitsHom _).trans hu)⟩
 
 /-- The group of units of a subalgebra of a finite-dimensional algebra over a Hausdorff topological
 field is closed in the group of units of the algebra. -/

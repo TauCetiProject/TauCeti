@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Group.Submonoid.Units
 public import Mathlib.Algebra.Group.Subgroup.Basic
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.RingTheory.Norm.Defs
+public import TauCeti.Algebra.Algebra.Subalgebra.Units
 public import TauCeti.Algebra.Group.Units.Conjugation
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.Algebra.Algebra.Bilinear
@@ -181,7 +182,7 @@ theorem det_add_mulLeft_sub_mulRight_mul_algebraNorm [IsMulCommutative E] {P : A
     (hP : ∀ e : E, P e = e) (t : E.toSubmonoid.units) :
     LinearMap.det (E.val.toLinearMap ∘ₗ P +
         (LinearMap.mulLeft K (t : Aˣ).val - LinearMap.mulRight K (t : Aˣ).val)) *
-        Algebra.norm K (⟨(t : Aˣ), E.val_mem_of_mem_units t.property⟩ : E) =
+        Algebra.norm K (E.unitsHom t) =
       E.weylDiscriminant t * Algebra.norm K (t : Aˣ).val := by
   have ht : (t : Aˣ).val ∈ E := E.val_mem_of_mem_units t.property
   have hle : E.toSubmodule ≤ E.toSubmodule.comap
@@ -197,10 +198,10 @@ theorem det_add_mulLeft_sub_mulRight_mul_algebraNorm [IsMulCommutative E] {P : A
     ext a
     simp [mul_sub, mul_assoc]
   -- The norm from `A` is the norm from `E` times the determinant on `A ⧸ E`.
-  have hnorm : Algebra.norm K (t : Aˣ).val = Algebra.norm K (⟨(t : Aˣ), ht⟩ : E) *
+  have hnorm : Algebra.norm K (t : Aˣ).val = Algebra.norm K (E.unitsHom t) *
       LinearMap.det (E.toSubmodule.mapQ E.toSubmodule _ hmul) := by
     have hres : (LinearMap.mulLeft K (t : Aˣ).val).restrict hmul =
-        LinearMap.mulLeft K (⟨(t : Aˣ), ht⟩ : E) := LinearMap.ext fun _ ↦ Subtype.ext (by simp)
+        LinearMap.mulLeft K (E.unitsHom t) := LinearMap.ext fun _ ↦ Subtype.ext (by simp)
     rw [Algebra.norm_apply, Algebra.norm_apply, TauCeti.Algebra.lmul_eq_mulLeft,
       TauCeti.Algebra.lmul_eq_mulLeft, LinearMap.det_eq_det_mul_det E.toSubmodule _ hmul, hres]
   rw [add_comm, LinearMap.det_add_eq_det_mapQ (p := E.toSubmodule)
