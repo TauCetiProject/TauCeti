@@ -15,8 +15,10 @@ public import TauCeti.NumberTheory.NumberField.WorkedExamples.GaussianRationals.
 public import TauCeti.RingTheory.RootsOfUnity.Basic
 import Mathlib.NumberTheory.SumTwoSquares
 import TauCeti.NumberTheory.NumberField.Cyclotomic.InfinitePlace.PrimitiveRoot
+import TauCeti.NumberTheory.NumberField.Quadratic.Units
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.IntCast
 import TauCeti.NumberTheory.NumberField.TotallyPositive
+import TauCeti.NumberTheory.NumberField.WorkedExamples.GaussianRationals.Units
 import TauCeti.RingTheory.Norm.Quadratic
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Expand
 
@@ -71,9 +73,6 @@ coordinates of `ℤ[i]` in the basis `1, i` are described for every quadratic cy
 * `TauCeti.absNorm_span_natCast_four`: the absolute norm of `q ℤ[i]` is `q²`;
 * `NumberField.RingOfIntegers.natCast_absNorm_span_singleton_of_four`: the absolute norm of
   `x ℤ[i]` is the norm of `x`;
-* `NumberField.RingOfIntegers.norm_sub_add_norm_add_of_four`: the parallelogram law for the norm of
-  `ℤ[i]`, and `NumberField.RingOfIntegers.norm_sub_le_of_four`: the resulting bound for the norm of
-  a difference;
 * `NumberField.RingOfIntegers.exists_two_mul_norm_sub_mul_le_of_four`: division in `ℤ[i]` with a
   remainder of norm at most half the norm of the divisor;
 * `Ideal.absNorm_mod_four_ne_three_of_four`: the absolute norm of an ideal of `ℤ[i]` is not `3`
@@ -220,21 +219,13 @@ theorem isUnit_intCast_add_intCast_mul_toInteger_iff_of_four {a b : ℤ} :
 /-- Every unit of `𝓞 K = ℤ[i]` is a power of `i`. -/
 theorem mem_zpowers_unit_toInteger_of_four (u : (𝓞 K)ˣ) :
     u ∈ Subgroup.zpowers (hζ.toInteger_isPrimitiveRoot.isUnit four_ne_zero).unit := by
-  have hsq := hζ.toInteger_isPrimitiveRoot.sq_eq_neg_one
-  obtain ⟨a, b, hab⟩ := hζ.exists_intCast_add_intCast_mul_toInteger_eq (by decide) (u : 𝓞 K)
-  have h := hζ.isUnit_intCast_add_intCast_mul_toInteger_iff_of_four.1 (hab ▸ u.isUnit)
-  have ha : -1 ≤ a ∧ a ≤ 1 := ⟨by nlinarith [sq_nonneg b], by nlinarith [sq_nonneg b]⟩
-  have hb : -1 ≤ b ∧ b ≤ 1 := ⟨by nlinarith [sq_nonneg a], by nlinarith [sq_nonneg a]⟩
-  have hpow {k : ℕ} (hk : hζ.toInteger ^ k = u) :
-      u ∈ Subgroup.zpowers (hζ.toInteger_isPrimitiveRoot.isUnit four_ne_zero).unit :=
-    ⟨k, Units.ext (by simpa using hk)⟩
-  obtain ⟨ha₁, ha₂⟩ := ha
-  obtain ⟨hb₁, hb₂⟩ := hb
-  interval_cases a <;> interval_cases b <;> try exact absurd h (by decide)
-  · exact hpow (k := 2) (by rw [hsq, ← hab]; simp)
-  · exact hpow (k := 3) (by rw [pow_succ, hsq, ← hab]; simp)
-  · exact hpow (k := 1) (by rw [pow_one, ← hab]; simp)
-  · exact hpow (k := 0) (by rw [pow_zero, ← hab]; simp)
+  have := IsCyclotomicExtension.Rat.isTotallyComplex (n := 4) K (by norm_num)
+  rw [(hζ.toInteger_isPrimitiveRoot.isUnit_unit four_ne_zero).zpowers_eq,
+    ← GaussianRationals.torsionOrder_eq_four hζ.minpoly_toInteger_eq_X_sq_add_one
+      hζ.adjoin_toInteger_four, NumberField.Units.rootsOfUnity_eq_torsion,
+    Units.torsion_eq_top_of_isTotallyComplex
+      TauCeti.finrank_eq_two_of_isCyclotomicExtension_four]
+  exact Subgroup.mem_top u
 
 end IsPrimitiveRoot
 
@@ -402,27 +393,6 @@ theorem natCast_absNorm_span_singleton_of_four (x : 𝓞 K) :
   have := IsCyclotomicExtension.Rat.isTotallyComplex (n := 4) K (by norm_num)
   exact natCast_absNorm_span_singleton_of_isTotallyComplex x
 
-/-- **The parallelogram law** for the norm of `𝓞 K = ℤ[i]`, the square of the complex absolute
-value. -/
-theorem norm_sub_add_norm_add_of_four (x y : 𝓞 K) :
-    Algebra.norm ℤ (x - y) + Algebra.norm ℤ (x + y) =
-      2 * (Algebra.norm ℤ x + Algebra.norm ℤ y) := by
-  have hζ := IsCyclotomicExtension.zeta_spec 4 ℚ K
-  obtain ⟨a, b, rfl⟩ := hζ.exists_intCast_add_intCast_mul_toInteger_eq (by decide) x
-  obtain ⟨c, d, rfl⟩ := hζ.exists_intCast_add_intCast_mul_toInteger_eq (by decide) y
-  rw [show ((a : 𝓞 K) + b * hζ.toInteger) - (c + d * hζ.toInteger) =
-      ((a - c : ℤ) : 𝓞 K) + (b - d : ℤ) * hζ.toInteger by push_cast; ring,
-    show ((a : 𝓞 K) + b * hζ.toInteger) + (c + d * hζ.toInteger) =
-      ((a + c : ℤ) : 𝓞 K) + (b + d : ℤ) * hζ.toInteger by push_cast; ring]
-  simp only [hζ.norm_intCast_add_intCast_mul_toInteger_of_four]
-  ring
-
-/-- The norm of a difference in `𝓞 K = ℤ[i]` is at most twice the sum of the norms. -/
-theorem norm_sub_le_of_four (x y : 𝓞 K) :
-    Algebra.norm ℤ (x - y) ≤ 2 * (Algebra.norm ℤ x + Algebra.norm ℤ y) := by
-  have := IsCyclotomicExtension.Rat.isTotallyComplex (n := 4) K (by norm_num)
-  linarith [norm_sub_add_norm_add_of_four x y, norm_nonneg_of_isTotallyComplex (x + y)]
-
 /-- **Division with the nearest remainder in `𝓞 K = ℤ[i]`**: modulo `y ≠ 0`, every element is
 congruent to one of norm at most half the norm of `y`. -/
 theorem exists_two_mul_norm_sub_mul_le_of_four (x : 𝓞 K) {y : 𝓞 K} (hy : y ≠ 0) :
@@ -464,22 +434,13 @@ namespace Ideal
 
 variable {K : Type*} [Field K] [NumberField K] [IsCyclotomicExtension {4} ℚ K]
 
-/-- The absolute norm of an ideal of `𝓞 K = ℤ[i]` is a sum of two squares, so it is not `3`
-modulo `4`. -/
-theorem absNorm_mod_four_ne_three_of_four (I : Ideal (𝓞 K)) : absNorm I % 4 ≠ 3 := by
-  have := TauCeti.isPrincipalIdealRing_ringOfIntegers_four K
-  have hζ := IsCyclotomicExtension.zeta_spec 4 ℚ K
-  obtain ⟨x, rfl⟩ := IsPrincipalIdealRing.principal I
-  obtain ⟨a, b, rfl⟩ := hζ.exists_intCast_add_intCast_mul_toInteger_eq (by decide) x
-  have hN := NumberField.RingOfIntegers.natCast_absNorm_span_singleton_of_four
-    ((a : 𝓞 K) + (b : 𝓞 K) * hζ.toInteger)
-  rw [hζ.norm_intCast_add_intCast_mul_toInteger_of_four] at hN
-  rw [submodule_span_eq]
-  intro h
-  have h4 := congrArg (Int.cast : ℤ → ZMod 4) hN
-  push_cast at h4
-  rw [(ZMod.natCast_eq_natCast_iff' _ 3 4).2 h] at h4
-  exact (by decide : ∀ a b : ZMod 4, ((3 : ℕ) : ZMod 4) ≠ a ^ 2 + b ^ 2) _ _ h4
+/-- The absolute norm of an ideal of `𝓞 K = ℤ[i]` is not `3` modulo `4`: an ideal of odd norm has
+norm `1` modulo `4`, by `NumberField.absNorm_modEq_one`. -/
+theorem absNorm_mod_four_ne_three_of_four (I : Ideal (𝓞 K)) : absNorm I % 4 ≠ 3 := fun h ↦ by
+  have h1 := NumberField.absNorm_modEq_one (n := 4) (𝔞 := I) (by
+    rw [Nat.Coprime, Nat.gcd_comm, Nat.gcd_rec, h]
+    rfl)
+  simp [Nat.ModEq, h] at h1
 
 end Ideal
 
@@ -500,16 +461,13 @@ theorem prime_natCast_of_mod_four_eq_three {q : ℕ}
     rw [htop, absNorm_top] at hN
     nlinarith [hq.two_le]
   obtain ⟨P, hP, hle⟩ := exists_le_maximal _ hne
-  -- `N P ∣ q²`, and `N P ≠ q` since `4 ∣ N P - 1`, so `N P = q²` and `P = q 𝓞 K`.
+  -- `N P ∣ q²`, and `N P ≠ q` since `N P` is not `3` modulo `4`, so `N P = q²` and `P = q 𝓞 K`.
   have hPN : absNorm P = q ^ 2 := by
     obtain ⟨k, hk, hPk⟩ := (Nat.dvd_prime_pow hq).mp (hN ▸ absNorm_dvd_absNorm_of_le hle)
     interval_cases k
     · exact absurd (absNorm_eq_one_iff.mp (by rw [hPk, pow_zero])) hP.ne_top
     · rw [pow_one] at hPk
-      have h4 := NumberField.dvd_absNorm_sub_one (n := 4) (P := P) (by
-        rw [hPk, Nat.Coprime, Nat.gcd_comm, Nat.gcd_rec, hq3]
-        rfl)
-      omega
+      exact absurd (hPk ▸ hq3) (absNorm_mod_four_ne_three_of_four P)
     · exact hPk
   obtain ⟨C, hC⟩ := dvd_iff_le.mpr hle
   have hC1 : absNorm C = 1 := by

@@ -54,7 +54,7 @@ indices with `{u, v}`.
   units, and `{u, v}⁻¹ = {v, u}`.
 * `TauCeti.steinbergSymbol_neg_self`, `TauCeti.steinbergSymbol_self`: `{u, -u} = 1` and
   `{u, u} = {u, -1}`, over any ring.
-* `TauCeti.steinbergSymbol_self_of_sq_eq_neg_one`: `{u, u} = 1` if `u² = -1`.
+* `TauCeti.steinbergSymbol_self_eq_one_of_sq_eq_neg_one`: `{u, u} = 1` if `u² = -1`.
 * `TauCeti.AlgebraicK2.symbolSubgroup_eq_zpowers`: if every unit of `R` is a power of `u`, then
   `{u, u}` generates the symbol subgroup.
 * `TauCeti.SteinbergGroup.commutatorElement_h_h_eq_steinbergSymbol`: for pairwise distinct
@@ -399,7 +399,7 @@ theorem steinbergSymbol_zpow_right {u v : Rˣ} (h : Commute u v) (n : ℤ) :
 
 /-- The Steinberg symbol `{u, u}` of a square root `u` of `-1` is trivial: it equals
 `{u, -1} = {u, u²} = {u, u}²`. -/
-theorem steinbergSymbol_self_of_sq_eq_neg_one {u : Rˣ} (hu : u ^ 2 = -1) :
+theorem steinbergSymbol_self_eq_one_of_sq_eq_neg_one {u : Rˣ} (hu : u ^ 2 = -1) :
     steinbergSymbol u u (Commute.refl u) = 1 := by
   have h := steinbergSymbol_self u
   simp only [← hu, sq, steinbergSymbol_mul_right (Commute.refl u) (Commute.refl u)
