@@ -680,9 +680,8 @@ image of `ν.orbitUnfold ρ` under `x ↦ a • x` is its multiple by `Δ(a⁻¹
 satisfies the hypothesis of
 `MeasureTheory.IsOrbitCutoff.measurePreserving_smul_of_map_smul_eq`. -/
 theorem map_smul_orbitUnfold_eq_modularCharacter_inv_smul [TopologicalSpace H]
-    [IsTopologicalGroup H] [LocallyCompactSpace H] [SecondCountableTopology H] [T2Space H]
-    [BorelSpace H] [IsFiniteMeasureOnCompacts ν]
-    (ρ : Measure (orbitRel.Quotient H X)) (a : H) :
+    [IsTopologicalGroup H] [LocallyCompactSpace H] [SecondCountableTopology H]
+    [BorelSpace H] [IsFiniteMeasureOnCompacts ν] (ρ : Measure (orbitRel.Quotient H X)) (a : H) :
     (ν.orbitUnfold ρ).map (a • ·) = modularCharacter a⁻¹ • ν.orbitUnfold ρ := by
   refine ext_of_lintegral _ fun f hf ↦ ?_
   have hfa : Measurable fun x ↦ f (a • x) := hf.comp (measurable_const_smul a)

@@ -112,6 +112,18 @@ instance secondCountableTopology_normOne (H : Type*) [CommSemiring H] [HopfAlgeb
     [Algebra.FiniteType K H] : SecondCountableTopology (normOne K H) :=
   TopologicalSpace.Subtype.secondCountableTopology _
 
+/-- For an affine group of finite type, the adelic group is σ-compact, since it is second countable
+and locally compact. With this instance and the next, the terms that instance search finds for
+measures on quotients of these groups stay below its size limit. -/
+instance sigmaCompactSpace_adelicPoints (H : Type*) [CommRing H] [HopfAlgebra K H]
+    [Algebra.FiniteType K H] : SigmaCompactSpace (AdelicPoints (𝓞 K) K H) :=
+  inferInstance
+
+/-- For an affine group of finite type, the norm-one adelic group is σ-compact. -/
+instance sigmaCompactSpace_normOne (H : Type*) [CommRing H] [HopfAlgebra K H]
+    [Algebra.FiniteType K H] : SigmaCompactSpace (normOne K H) :=
+  (isClosed_normOne K H).sigmaCompactSpace
+
 variable {K H}
 
 /-- **Rational points have norm one.** The value of a rational character at a rational point is a
