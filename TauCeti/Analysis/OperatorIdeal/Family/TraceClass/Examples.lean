@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Projection
 public import TauCeti.Analysis.OperatorIdeal.Family.TraceClass.Diagonal
-public import TauCeti.Analysis.OperatorIdeal.Family.TraceClass.Trace
 
 import Mathlib.Analysis.PSeries
 
@@ -25,17 +24,16 @@ operator is Hilbert–Schmidt but not trace class: the Hilbert–Schmidt ideal i
 the trace-class ideal.
 
 **Orthogonal projections.** The orthogonal projection onto a subspace of finite dimension `r` has
-approximation numbers `1` below `r` and `0` from `r` on, so its trace norm is `r`. It is the sum
-`∑ₖ ⟪eₖ, ·⟫ eₖ` over an orthonormal basis `(eₖ)` of the subspace, so its trace is
-`∑ₖ ⟪eₖ, eₖ⟫ = r`.
+approximation numbers `1` below `r` and `0` from `r` on, so its trace norm is `r`. Its trace is `r`
+as well (`ContinuousLinearMap.trace_starProjection`).
 
 ## Main results
 
 * `lp.diagonalCLM_one_div_add_one_mem_hilbertSchmidt` and
   `lp.diagonalCLM_one_div_add_one_notMem_traceClass`: the diagonal operator with coefficients
   `1 / (n + 1)` is Hilbert–Schmidt and not trace class.
-* `Submodule.nuclearENorm_starProjection` and `ContinuousLinearMap.trace_starProjection`: the
-  orthogonal projection onto a subspace of dimension `r` has trace norm `r` and trace `r`.
+* `Submodule.nuclearENorm_starProjection`: the orthogonal projection onto a subspace of dimension
+  `r` has trace norm `r`.
 
 ## References
 
@@ -103,19 +101,3 @@ theorem starProjection_mem_traceClass :
   exact ENNReal.natCast_ne_top _
 
 end Submodule
-
-namespace ContinuousLinearMap
-
-variable {𝕜 : Type*} {E : Type u} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
-  [CompleteSpace E] (U : Submodule 𝕜 E) [FiniteDimensional 𝕜 U]
-
-/-- **Trace of a finite-rank projection.** The orthogonal projection onto a subspace of finite
-dimension `r` has trace `r`. -/
-@[simp]
-theorem trace_starProjection : U.starProjection.trace = Module.finrank 𝕜 U := by
-  set e := stdOrthonormalBasis 𝕜 U
-  rw [e.starProjection_eq_sum_rankOne, trace_sum_rankOne]
-  have he (i) : ‖(e i : E)‖ = 1 := e.norm_eq_one i
-  simp [inner_self_eq_norm_sq_to_K, he]
-
-end ContinuousLinearMap
