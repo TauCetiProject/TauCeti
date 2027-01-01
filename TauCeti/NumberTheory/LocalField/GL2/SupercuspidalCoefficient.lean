@@ -92,8 +92,8 @@ theorem integral_orbitalMeasure_diagonal_matrixCoefficient_eq_zero
   have := compactSpace_integralGL_integer F (Fin 2)
   obtain ⟨C, hC, h⟩ :=
     HasCompactMatrixCoefficientsModCenter.exists_isCompact_support_matrixCoefficient_subset hl v
-  exact integral_orbitalMeasure_diagonal_eq_zero (addHaar : Measure F) haar ν η
-    (ρ.isLocallyConstant_matrixCoefficient l v).continuous hC h ht
+  exact (integral_orbitalMeasure_diagonal_eq_zero_iff (addHaar : Measure F) haar ν η
+    (ρ.isLocallyConstant_matrixCoefficient l v).continuous hC h ht).2
     (congrFun ((isStronglyCuspidal_matrixCoefficient _ hρ hl v).averagedConstantTerm_eq_zero _) _)
 
 end MatrixCoefficient

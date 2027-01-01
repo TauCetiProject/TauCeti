@@ -35,6 +35,8 @@ implies `F = 0`.
 
 ## Main results
 
+* `MeasureTheory.Measure.averagedConstantTerm_smul_of_forall`: the averaged constant term of the
+  product with a function which is constant on the elements `k⁻¹ a n k`.
 * `MeasureTheory.Measure.smul_orbitalMeasure_eq_smul_map`: the measure on the conjugacy class of `γ`
   in Iwasawa coordinates.
 * `MeasureTheory.Measure.integral_orbitalMeasure_eq_smul_averagedConstantTerm`: the orbital integral
@@ -104,6 +106,14 @@ theorem averagedConstantTerm_mul_of_mem_center {𝕜 : Type*} [NormedDivisionRin
   have h (k : K) (n : N) : (k : G)⁻¹ * (z * a * n) * k = z * ((k : G)⁻¹ * (a * n) * k) := by
     simp only [← mul_assoc, Subgroup.mem_center_iff.1 hz (k : G)⁻¹]
   simp [averagedConstantTerm_def, h, hf, integral_smul]
+
+/-- If `Φ` is constant on the elements `k⁻¹ a n k`, multiplication by `Φ` multiplies the averaged
+constant term at `a` by `Φ a`. -/
+theorem averagedConstantTerm_smul_of_forall {𝕜 : Type*} [RCLike 𝕜] [NormedSpace 𝕜 E]
+    [CompleteSpace E] (f : G → 𝕜) {Φ : G → E} {a : G}
+    (hΦ : ∀ (k : K) (n : N), Φ ((k : G)⁻¹ * (a * n) * k) = Φ a) :
+    lam.averagedConstantTerm κ (fun g ↦ f g • Φ g) a = lam.averagedConstantTerm κ f a • Φ a := by
+  simp [averagedConstantTerm_def, hΦ, integral_smul_const]
 
 variable {lam κ}
 
