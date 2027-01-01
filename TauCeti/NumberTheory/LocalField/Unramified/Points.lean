@@ -135,13 +135,14 @@ noncomputable def rationalPointsContinuousMulEquiv :
     WithConv (H →ₐ[E] E) ≃ₜ*
       fixedSubgroup (G := WithConv (H →ₐ[E] Breve E))
         (mapValue (frobenius E : Breve E →ₐ[E] Breve E)) :=
-  let e := (MonoidHom.ofInjective (mapValue_injective (algebraMap E (Breve E)).injective)).trans
-    (MulEquiv.subgroupCongr (range_mapValue_ofId E H))
+  let e := pointsEquivFixedSubgroup (H := H) (φ := Algebra.ofId E (Breve E))
+    (algebraMap E (Breve E)).injective (fixedPoints_frobenius E)
   ContinuousMulEquiv.mk'
-    (e.toEquiv.toHomeomorphOfIsInducing
-      ((isEmbedding_mapValue (H₁ := H) (ψ := Algebra.ofId E (Breve E))
-        (isClosedEmbedding_algebraMap E).isEmbedding).isInducing.codRestrict
-        fun x ↦ (range_mapValue_ofId E H) ▸ ⟨x, rfl⟩))
+    (e.toEquiv.toHomeomorphOfIsInducing <| Topology.IsInducing.subtypeVal.of_comp_iff.1 <| by
+      have he : Subtype.val ∘ e.toEquiv = mapValue (H := H) (Algebra.ofId E (Breve E)) :=
+        funext fun x ↦ coe_pointsEquivFixedSubgroup_apply _ _ x
+      exact (congrArg Topology.IsInducing he).mpr
+        (isEmbedding_mapValue (isClosedEmbedding_algebraMap E).isEmbedding).isInducing)
     e.map_mul
 
 /-- The isomorphism `rationalPointsContinuousMulEquiv` is the inclusion of `G(E)` into
@@ -151,9 +152,8 @@ theorem coe_rationalPointsContinuousMulEquiv (x : WithConv (H →ₐ[E] E)) :
     (rationalPointsContinuousMulEquiv E H x : WithConv (H →ₐ[E] Breve E)) =
       mapValue (Algebra.ofId E (Breve E)) x := by
   simp only [rationalPointsContinuousMulEquiv, ContinuousMulEquiv.coe_mk',
-    Equiv.toHomeomorphOfIsInducing_apply, MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv,
-    MulEquiv.coe_trans, Function.comp_apply, MulEquiv.subgroupCongr_apply,
-    MonoidHom.ofInjective_apply]
+    Equiv.toHomeomorphOfIsInducing_apply, MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv]
+  exact coe_pointsEquivFixedSubgroup_apply _ _ x
 
 /-- The inverse of `rationalPointsContinuousMulEquiv` sends a Frobenius-fixed point of
 `G(Breve E)` to the point of `G(E)` whose values map to its values in `Breve E`. -/

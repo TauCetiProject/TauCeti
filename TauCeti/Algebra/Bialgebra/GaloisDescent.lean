@@ -15,10 +15,10 @@ import TauCeti.Algebra.Bialgebra.BaseChange
 /-!
 # Galois descent of bialgebra morphisms
 
-Let `L/k` be an injective extension of commutative rings such that `k` is the ring of invariants of
-the group of `k`-automorphisms of `L`, for instance a Galois extension of fields. A morphism from a
-bialgebra to a free bialgebra, both extended to `L`, descends uniquely
-if and only if it commutes with the Galois action on the scalar factor. The descended algebra
+Let `L/k` be an injective extension of commutative semirings such that `k` consists of the
+invariants of the group of `k`-automorphisms of `L`, for instance a Galois extension of fields. A
+morphism from a bialgebra to a free bialgebra, both extended to `L`, descends uniquely if and only
+if it commutes with the Galois action on the scalar factor. The descended algebra
 morphism preserves the counit and comultiplication, since these identities can be checked after
 the injective scalar extension. For Hopf algebras, antipode compatibility then follows from
 the usual bialgebra-morphism theorem.
@@ -80,7 +80,7 @@ theorem exists_map_eq_iff_scalarConj_eq {σ : L ≃ₐ[k] L}
 
 end Automorphism
 
-variable {k L A B : Type*} [CommRing k] [CommRing L] [Algebra k L] [FaithfulSMul k L]
+variable {k L A B : Type*} [CommSemiring k] [CommSemiring L] [Algebra k L] [FaithfulSMul k L]
 variable [Semiring A] [Semiring B] [Bialgebra k A] [Bialgebra k B] [Module.Free k B]
 variable [Algebra.IsInvariant k L (L ≃ₐ[k] L)]
 
@@ -181,7 +181,7 @@ theorem symm_equivariant (e : L ⊗[k] A ≃ₐc[L] L ⊗[k] B) {σ : L ≃ₐ[k
 
 end Equivariant
 
-variable {k L A B : Type*} [CommRing k] [CommRing L] [Algebra k L] [FaithfulSMul k L]
+variable {k L A B : Type*} [CommSemiring k] [CommSemiring L] [Algebra k L] [FaithfulSMul k L]
 variable [Semiring A] [Semiring B] [Bialgebra k A] [Bialgebra k B]
 variable [Module.Free k A] [Module.Free k B] [Algebra.IsInvariant k L (L ≃ₐ[k] L)]
 

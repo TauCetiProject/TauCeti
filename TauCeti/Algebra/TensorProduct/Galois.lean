@@ -51,7 +51,7 @@ affine group over `k` are recovered from their scalar extensions in this way.
 
 A linear map between scalar extensions, and likewise an algebra morphism, therefore descends
 uniquely if and only if it commutes with the scalar-factor action. For algebra morphisms this is
-proved for free algebras along an injective extension of commutative rings.
+proved for free algebras along an injective extension of commutative semirings.
 This supplies the underlying algebra map for descent of coordinate bialgebra morphisms.
 
 For integral extensions, each tensor also has an open stabilizer in the Krull topology.
@@ -523,7 +523,7 @@ namespace AlgHom
 
 /-- Along an injective extension `L / k`, an algebra morphism `A → L ⊗ B` whose values are of the
 form `1 ⊗ b` comes from an algebra morphism `A → B`, for flat `B`. -/
-theorem exists_forall_one_tmul_eq {k L A B : Type*} [CommRing k] [CommRing L] [Algebra k L]
+theorem exists_forall_one_tmul_eq {k L A B : Type*} [CommSemiring k] [Semiring L] [Algebra k L]
     [FaithfulSMul k L] [Semiring A] [Semiring B] [Algebra k A] [Algebra k B] [Module.Flat k B]
     (φ : A →ₐ[k] L ⊗[k] B) (hφ : ∀ a, ∃ b : B, 1 ⊗ₜ[k] b = φ a) :
     ∃ f : A →ₐ[k] B, ∀ a, 1 ⊗ₜ[k] f a = φ a := by
@@ -532,7 +532,7 @@ theorem exists_forall_one_tmul_eq {k L A B : Type*} [CommRing k] [CommRing L] [A
   let g := φ.codRestrict (Algebra.TensorProduct.includeRight : B →ₐ[k] L ⊗[k] B).range hφ
   exact ⟨e.symm.toAlgHom.comp g, fun a ↦ congrArg Subtype.val (e.apply_symm_apply (g a))⟩
 
-variable {k L A B : Type*} [CommRing k] [CommRing L] [Algebra k L] [FaithfulSMul k L]
+variable {k L A B : Type*} [CommSemiring k] [CommSemiring L] [Algebra k L] [FaithfulSMul k L]
 variable [Semiring A] [Semiring B] [Algebra k A] [Algebra k B] [Module.Free k B]
 variable [Algebra.IsInvariant k L (L ≃ₐ[k] L)]
 
@@ -596,7 +596,7 @@ end AlgHom
 
 namespace AlgEquiv
 
-variable {k L A B : Type*} [CommRing k] [CommRing L] [Algebra k L] [FaithfulSMul k L]
+variable {k L A B : Type*} [CommSemiring k] [CommSemiring L] [Algebra k L] [FaithfulSMul k L]
 variable [Semiring A] [Semiring B] [Algebra k A] [Algebra k B] [Module.Free k A] [Module.Free k B]
 variable [Algebra.IsInvariant k L (L ≃ₐ[k] L)]
 

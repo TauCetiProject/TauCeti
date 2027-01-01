@@ -134,9 +134,7 @@ variable {B : Type*} [CommSemiring B] [Algebra R B] {φ : A →ₐ[R] B} {σ : B
 noncomputable def pointsEquivTwistedCentralizerOne (hφ : Function.Injective φ)
     (hσ : {x | σ x = x} = Set.range φ) :
     WithConv (H →ₐ[R] A) ≃* twistedCentralizer σ (1 : WithConv (H →ₐ[R] B)) :=
-  (MonoidHom.ofInjective (mapValue_injective hφ)).trans <| MulEquiv.subgroupCongr <| by
-    rw [twistedCentralizer_one]
-    exact SetLike.ext fun _ ↦ mem_mrange_mapValue_iff_mapValue_eq hφ hσ
+  (pointsEquivFixedSubgroup hφ hσ).trans (MulEquiv.subgroupCongr (twistedCentralizer_one σ).symm)
 
 /-- The element of the twisted centralizer of `1` corresponding to a point of `G(A)` is its
 extension of scalars. -/
@@ -145,7 +143,7 @@ theorem coe_pointsEquivTwistedCentralizerOne_apply (hφ : Function.Injective φ)
     (hσ : {x | σ x = x} = Set.range φ) (x : WithConv (H →ₐ[R] A)) :
     (pointsEquivTwistedCentralizerOne hφ hσ x : WithConv (H →ₐ[R] B)) = mapValue φ x := by
   rw [pointsEquivTwistedCentralizerOne, MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply,
-    MonoidHom.ofInjective_apply]
+    coe_pointsEquivFixedSubgroup_apply]
 
 /-- The point of `G(A)` corresponding to an element of the twisted centralizer of `1` extends to
 that element. This is a `simp↓` lemma so that it fires before `simp` unfolds `mapValue` with
