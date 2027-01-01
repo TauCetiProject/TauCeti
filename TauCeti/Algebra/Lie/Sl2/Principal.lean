@@ -114,8 +114,8 @@ vectors lies in `n⁺` and is principal, so `n⁺` contains a regular element
   `TauCeti.exists_mem_positiveNilradical_isSl2Triple_twoWeylVector_flip`: a sum of nonzero
   positive, respectively negative, simple root vectors is the nilpositive, respectively
   nilnegative, element of a principal `sl₂` triple.
-* `TauCeti.exists_mem_positiveNilradical_isSl2TripleOrZero_twoWeylVector_flip`: `2ρ^∨` is the
-  neutral element of an `sl₂` triple or of the zero triple, whether or not `L` has a root.
+* `RootPairing.Base.exists_mem_positiveNilradical_isSl2TripleOrZero_twoWeylVector_flip`: `2ρ^∨` is
+  the neutral element of an `sl₂` triple or of the zero triple, whether or not `L` has a root.
 * `IsSl2Triple.exists_mem_rootSpace_lie_eq_coroot`: for the nilnegative element `f` of a principal
   triple, every simple root `αᵢ` has a root vector `x` with `[x, f] = αᵢ^∨`.
 * `RootPairing.Base.twoWeylVector_flip_mem_dominantNeutralElements` and
@@ -460,9 +460,10 @@ attribute [local instance] TauCeti.finite_of_isKilling
 /-- **The principal triple, without assuming that `L` has a root.** There are `e ∈ n⁺` and `f ∈ L`
 for which `(2ρ^∨, e, f)` satisfies the relations of an `sl₂` triple. If `L` has a root it is an
 `sl₂` triple, and otherwise `L = 0` and it is the zero triple. -/
-theorem exists_mem_positiveNilradical_isSl2TripleOrZero_twoWeylVector_flip {K L : Type*} [Field K]
-    [CharZero K] [LieRing L] [LieAlgebra K L] [IsKilling K L] {H : LieSubalgebra K L}
-    [H.IsCartanSubalgebra] [IsTriangularizable K H L] (b : (rootSystem H).Base) :
+theorem _root_.RootPairing.Base.exists_mem_positiveNilradical_isSl2TripleOrZero_twoWeylVector_flip
+    {K L : Type*} [Field K] [CharZero K] [LieRing L] [LieAlgebra K L] [IsKilling K L]
+    {H : LieSubalgebra K L} [H.IsCartanSubalgebra] [IsTriangularizable K H L]
+    (b : (rootSystem H).Base) :
     ∃ e ∈ positiveNilradical H b, ∃ f : L,
       IsSl2TripleOrZero ((twoWeylVector (rootSystem H).flip b.flip : H) : L) e f := by
   obtain _ | _ := isEmpty_or_nonempty H.root

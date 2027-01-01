@@ -8,14 +8,16 @@ module
 public import TauCeti.Algebra.Lie.HighestWeight.InvariantForm
 public import TauCeti.Algebra.Lie.Sl2.HighestWeight
 public import TauCeti.Algebra.Lie.SpecialLinear.Root.Base
+import TauCeti.Algebra.Lie.HighestWeight.Weight.Lattice
 import TauCeti.Algebra.Lie.Sl2.InvariantForm
 import TauCeti.Algebra.Lie.Sl2.Principal
+import TauCeti.LinearAlgebra.BilinearForm.Flip
 
 /-!
 # The symmetry type of invariant forms in small cases
 
-Checks of `TauCeti.invariantForm_isSymm_iff_tits_sign` and of the criteria it rests on. Throughout,
-the field has characteristic zero.
+Checks of `RootPairing.Base.invariantForm_isSymm_iff_tits_sign` and of the criteria it rests on.
+Throughout, the field has characteristic zero.
 
 * For `sl₂` the only positive coroot is `h`, on which the weight `n` takes the value `n`. A nonzero
   invariant form on the standard module `L(1)` is alternating and not symmetric, and one on the
@@ -56,7 +58,8 @@ symmetric. -/
 example {B : LinearMap.BilinForm K
       (irreducibleQuotient (slTwoPositiveBase K) (slTwoWeight ((1 : ℕ) : K)))}
     (hB : B ≠ 0) (hBL : B.lieInvariant (SpecialLinear.sl (Fin 2) K)) : B.IsAlt ∧ ¬ B.IsSymm := by
-  have h := invariantForm_isSymm_iff_tits_sign _ (isDominantIntegral_slTwoWeight_natCast 1) hB hBL
+  have h := (slTwoPositiveBase K).invariantForm_isSymm_iff_tits_sign
+    (isDominantIntegral_slTwoWeight_natCast 1) hB hBL
   rw [sum_coweightPairing_slTwoWeight] at h
   exact ⟨h.2.mpr (by decide), fun hs ↦ absurd (h.1.mp hs) (by decide)⟩
 
@@ -65,7 +68,8 @@ alternating. -/
 example {B : LinearMap.BilinForm K
       (irreducibleQuotient (slTwoPositiveBase K) (slTwoWeight ((2 : ℕ) : K)))}
     (hB : B ≠ 0) (hBL : B.lieInvariant (SpecialLinear.sl (Fin 2) K)) : B.IsSymm ∧ ¬ B.IsAlt := by
-  have h := invariantForm_isSymm_iff_tits_sign _ (isDominantIntegral_slTwoWeight_natCast 2) hB hBL
+  have h := (slTwoPositiveBase K).invariantForm_isSymm_iff_tits_sign
+    (isDominantIntegral_slTwoWeight_natCast 2) hB hBL
   rw [sum_coweightPairing_slTwoWeight] at h
   exact ⟨h.1.mpr (by decide), fun ha ↦ absurd (h.2.mp ha) (by decide)⟩
 
@@ -121,10 +125,9 @@ example {M : Type*} [AddCommGroup M] [Module K M] [LieRingModule L M] [LieModule
     (hv : IsHighestWeightVector b ((IsKilling.rootSystem H).root i) v)
     (hgen : LieSubmodule.lieSpan K L {v} = ⊤) {B : LinearMap.BilinForm K M}
     (hBL : B.lieInvariant L) : B.IsSymm := by
-  rcases eq_or_ne B 0 with rfl | hB
-  · exact LinearMap.BilinForm.isSymm_zero
   obtain ⟨n, hn⟩ := hv.isDominantIntegral.exists_nat_apply_twoWeylVector_flip
-  refine (hv.isSymm_iff_even_of_lieInvariant hgen hn hB hBL).mpr ?_
+  refine LinearMap.BilinForm.isSymm_of_even_of_flip_eq_neg_one_pow_smul ?_
+    (hv.flip_eq_neg_one_pow_smul_of_lieInvariant hgen hn hBL)
   rw [IsKilling.rootSystem_root_apply, Weight.toLinear_apply,
     root_apply_twoWeylVector_flip_eq_two_mul_height] at hn
   have h : (n : ℤ) = 2 * b.height i := by exact_mod_cast hn.symm
@@ -135,6 +138,6 @@ example {B : LinearMap.BilinForm K (irreducibleQuotient b (0 : Dual K H))}
     (hBL : B.lieInvariant L) : B.IsSymm := by
   rcases eq_or_ne B 0 with rfl | hB
   · exact LinearMap.BilinForm.isSymm_zero
-  · exact (invariantForm_isSymm_iff_tits_sign b isDominantIntegral_zero hB hBL).1.mpr (by simp)
+  · exact (b.invariantForm_isSymm_iff_tits_sign isDominantIntegral_zero hB hBL).1.mpr (by simp)
 
 end TauCeti.Examples

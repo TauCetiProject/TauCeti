@@ -14,10 +14,10 @@ import TauCeti.LinearAlgebra.SesquilinearForm.Basic
 
 Over any commutative ring, subtracting the flipped alternating form doubles its values. The
 flip of a symmetric or alternating form is a multiple of the form, by `1` or `-1`. Conversely, a
-nonzero form whose flip is `(-1)^n` times the form is symmetric exactly when `n` is even and
-alternating exactly when `n` is odd, if `2` is regular in the ring. The flip of a bilinear form
-transported along a linear equivalence is the transported flip, and its
-right map `w ↦ B(-, w)` stays surjective.
+form whose flip is `(-1)^n` times the form is symmetric if `n` is even and, when `2` is regular in
+the ring, alternating if `n` is odd. If `2` is regular and the form is nonzero, both implications
+are equivalences. The flip of a bilinear form transported along a linear equivalence is the
+transported flip, and its right map `w ↦ B(-, w)` stays surjective.
 -/
 
 public section
@@ -50,10 +50,15 @@ section Sign
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {B : LinearMap.BilinForm R M}
   {n : ℕ}
 
+/-- A bilinear form whose flip is an even power of `-1` times the form is symmetric. -/
+theorem isSymm_of_even_of_flip_eq_neg_one_pow_smul (hn : Even n) (h : B.flip = (-1 : R) ^ n • B) :
+    B.IsSymm :=
+  isSymm_iff_flip.mpr <| h.trans (by rw [hn.neg_one_pow, one_smul])
+
 /-- If `2` is regular, a bilinear form whose flip is an odd power of `-1` times the form is
 alternating. -/
-private theorem isAlt_of_odd_of_flip_eq_neg_one_pow_smul (h2 : IsLeftRegular (2 : R))
-    (h : B.flip = (-1 : R) ^ n • B) (hn : Odd n) : B.IsAlt :=
+theorem isAlt_of_odd_of_flip_eq_neg_one_pow_smul (h2 : IsLeftRegular (2 : R))
+    (hn : Odd n) (h : B.flip = (-1 : R) ^ n • B) : B.IsAlt :=
   LinearMap.IsAlt.of_neg_eq_flip (fun a b hab ↦ h2 (by simpa [nsmul_eq_mul] using hab)) fun x y ↦ by
     simpa [hn.neg_one_pow] using (LinearMap.congr_fun₂ h x y).symm
 
@@ -63,8 +68,8 @@ theorem isSymm_iff_even_of_flip_eq_neg_one_pow_smul (h2 : IsLeftRegular (2 : R))
     (h : B.flip = (-1 : R) ^ n • B) : B.IsSymm ↔ Even n :=
   ⟨fun hs ↦ Nat.not_odd_iff_even.mp fun hodd ↦ hB <|
     TauCeti.BilinForm.eq_zero_of_isSymm_of_isAlt h2 hs
-      (isAlt_of_odd_of_flip_eq_neg_one_pow_smul h2 h hodd),
-    fun hn ↦ isSymm_iff_flip.mpr <| h.trans (by rw [hn.neg_one_pow, one_smul])⟩
+      (isAlt_of_odd_of_flip_eq_neg_one_pow_smul h2 hodd h),
+    fun hn ↦ isSymm_of_even_of_flip_eq_neg_one_pow_smul hn h⟩
 
 /-- If `2` is regular, a nonzero bilinear form whose flip is `(-1)^n` times the form is alternating
 exactly when `n` is odd. -/
@@ -72,8 +77,8 @@ theorem isAlt_iff_odd_of_flip_eq_neg_one_pow_smul (h2 : IsLeftRegular (2 : R)) (
     (h : B.flip = (-1 : R) ^ n • B) : B.IsAlt ↔ Odd n :=
   ⟨fun ha ↦ Nat.not_even_iff_odd.mp fun hn ↦ hB <|
     TauCeti.BilinForm.eq_zero_of_isSymm_of_isAlt h2
-      ((isSymm_iff_even_of_flip_eq_neg_one_pow_smul h2 hB h).mpr hn) ha,
-    isAlt_of_odd_of_flip_eq_neg_one_pow_smul h2 h⟩
+      (isSymm_of_even_of_flip_eq_neg_one_pow_smul hn h) ha,
+    fun hn ↦ isAlt_of_odd_of_flip_eq_neg_one_pow_smul h2 hn h⟩
 
 end Sign
 

@@ -9,10 +9,12 @@ public import Mathlib.Algebra.Lie.InvariantForm
 public import TauCeti.Algebra.Lie.HighestWeight.Verma
 public import TauCeti.Algebra.Lie.HighestWeight.Weight.Principal
 public import TauCeti.Algebra.Lie.Killing.Basic
+public import TauCeti.Algebra.Lie.Weights.WeightLattice
 import TauCeti.Algebra.Lie.Dual
 import TauCeti.Algebra.Lie.HighestWeight.CompleteReducibility
 import TauCeti.Algebra.Lie.HighestWeight.Endomorphism
 import TauCeti.Algebra.Lie.HighestWeight.FiniteDimensional
+import TauCeti.Algebra.Lie.HighestWeight.Weight.Lattice
 import TauCeti.Algebra.Lie.Sl2.Principal
 import TauCeti.Algebra.Lie.Sl2.TripleOrZero.InvariantForm
 import TauCeti.LinearAlgebra.BilinearForm.Basic
@@ -32,8 +34,8 @@ the standard and the adjoint module of `sl₂` are both self-dual, with `n = 1` 
 
 The element `2ρ^∨` is the neutral element of a principal `sl₂` triple `(2ρ^∨, e, f)` if `L` has a
 root, and of the zero triple otherwise
-(`TauCeti.exists_mem_positiveNilradical_isSl2TripleOrZero_twoWeylVector_flip`). In both cases `v`
-spans its eigenspace for the eigenvalue `n`
+(`RootPairing.Base.exists_mem_positiveNilradical_isSl2TripleOrZero_twoWeylVector_flip`). In both
+cases `v` spans its eigenspace for the eigenvalue `n`
 (`TauCeti.IsHighestWeightVector.eigenspace_toEnd_twoWeylVector_flip`). A nonzero invariant form is
 nondegenerate, and then so is the form `(u, w) ↦ B(u, fⁿ w)` on that line
 (`TauCeti.IsSl2TripleOrZero.nondegenerate_primitiveForm`). Hence `B(v, fⁿ v) ≠ 0`, and invariance
@@ -46,8 +48,8 @@ gives `B(fⁿ v, v) = (-1)^n B(v, fⁿ v)`.
 * `TauCeti.IsHighestWeightVector.isSymm_iff_even_of_lieInvariant` and
   `TauCeti.IsHighestWeightVector.isAlt_iff_odd_of_lieInvariant`: a nonzero invariant form is
   symmetric exactly when `n` is even and alternating exactly when `n` is odd.
-* `TauCeti.invariantForm_isSymm_iff_tits_sign`: the same for the irreducible module `L(lam)`, in
-  terms of the integer pairings of `lam` with the positive coroots.
+* `RootPairing.Base.invariantForm_isSymm_iff_tits_sign`: the same for the irreducible module
+  `L(lam)`, in terms of the integer pairings of `lam` with the positive coroots.
 * `TauCeti.IsHighestWeightVector.flip_eq_smul_iff_restrict_of_lieInvariant`: the flip scalar is
   detected on any subspace with nonzero restriction, without stability under the whole Lie algebra.
 
@@ -104,7 +106,7 @@ theorem IsHighestWeightVector.flip_eq_neg_one_pow_smul_of_lieInvariant
     simp
   have _i := isIrreducible_of_isHighestWeightVector_of_lieSpan_eq_top hv hgen
   have hnd := LinearMap.BilinForm.nondegenerate_of_lieInvariant_of_ne_zero hBL hB
-  obtain ⟨e, he, f, t⟩ := exists_mem_positiveNilradical_isSl2TripleOrZero_twoWeylVector_flip b
+  obtain ⟨e, he, f, t⟩ := b.exists_mem_positiveNilradical_isSl2TripleOrZero_twoWeylVector_flip
   have hline := hv.eigenspace_toEnd_twoWeylVector_flip hgen
   rw [hn] at hline
   have hvn : v ∈ LinearMap.ker (toEnd K L M e) ⊓ (toEnd K L M
@@ -155,8 +157,9 @@ nonzero invariant bilinear form on the irreducible module `L(lam)` is symmetric 
 raised to the sum of the pairings of `lam` with the positive coroots is `1`, and alternating, which
 in characteristic zero is the same as skew-symmetric, exactly when it is `-1`. So `L(lam)`, when it
 is self-dual, is orthogonal or symplectic according to the parity of this sum. -/
-theorem invariantForm_isSymm_iff_tits_sign (hlam : IsDominantIntegral b lam)
-    {B : LinearMap.BilinForm K (irreducibleQuotient b lam)} (hB : B ≠ 0) (hBL : B.lieInvariant L) :
+theorem _root_.RootPairing.Base.invariantForm_isSymm_iff_tits_sign
+    (hlam : IsDominantIntegral b lam) {B : LinearMap.BilinForm K (irreducibleQuotient b lam)}
+    (hB : B ≠ 0) (hBL : B.lieInvariant L) :
     (B.IsSymm ↔
       (-1 : ℤˣ) ^ ∑ i ∈ posRootsFinset (IsKilling.rootSystem H) b, coweightPairing lam i = 1) ∧
     (B.IsAlt ↔
