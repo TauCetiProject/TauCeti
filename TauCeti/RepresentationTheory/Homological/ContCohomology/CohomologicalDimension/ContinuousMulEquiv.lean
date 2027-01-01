@@ -29,7 +29,7 @@ by `TauCeti.absoluteGaloisGroupRestrictEquiv`.
   along a topological group isomorphism.
 * `TauCeti.cohomologicalDimensionAt_le_of_continuousMulEquiv`: `cd_p G ≤ cd_p H` for `G ≃ₜ* H`.
 * `TauCeti.cohomologicalDimensionAt_congr`: **`cd_p G = cd_p H`** for `G ≃ₜ* H`.
-* `TauCeti.cohomologicalDimension_congr`: **`cd G = cd H`** for `G ≃ₜ* H`.
+* `ContinuousMulEquiv.cohomologicalDimension_congr`: **`cd G = cd H`** for `G ≃ₜ* H`.
 * `TauCeti.StrictCohomologicalDimensionLE.of_continuousMulEquiv`,
   `TauCeti.strictCohomologicalDimensionAt_le_of_continuousMulEquiv` and
   `TauCeti.strictCohomologicalDimensionAt_congr`: the same for the strict `p`-cohomological
@@ -83,7 +83,7 @@ theorem cohomologicalDimensionAt_congr (e : G ≃ₜ* H) :
 
 /-- **The cohomological dimension is invariant under topological group isomorphisms**:
 `cd G = cd H` for `G ≃ₜ* H`. -/
-theorem cohomologicalDimension_congr (e : G ≃ₜ* H) :
+theorem _root_.ContinuousMulEquiv.cohomologicalDimension_congr (e : G ≃ₜ* H) :
     cohomologicalDimension.{v} G = cohomologicalDimension.{v} H :=
   eq_of_forall_ge_iff <| ENat.recTopCoe (by simp) fun n ↦ by
     rw [cohomologicalDimension_le_iff, cohomologicalDimension_le_iff]

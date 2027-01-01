@@ -26,7 +26,8 @@ points, so there is an exact sequence of pointed sets
 `G(k) → Q(k) → H¹(k, N) → H¹(k, G) → H¹(k, Q)`.
 
 In particular, if `H¹(k, N)` is trivial then `G(k) → Q(k)` is surjective; this holds without the
-assumption that `G` is of finite type. The groups `Q`, `G` and `N` need not be commutative, and `Q`
+assumption that `G` is of finite type. Exactness at `H¹(k, G)` only needs the Galois action on
+`G(kˢ)` to be continuous. The groups `Q`, `G` and `N` need not be commutative, and `Q`
 and `G` need not be smooth.
 
 ## Main definitions
@@ -155,18 +156,23 @@ theorem galoisH1Map_eq_one_iff {c : GaloisH1 k N} :
 end Connecting
 
 include h in
-/-- **Exactness at `H¹(k, G)`**: a class in `H¹(k, G)` becomes trivial in `H¹(k, Q)` exactly when it
-comes from `H¹(k, N)`. -/
-theorem galoisH1Map_eq_one_iff_mem_range [Algebra.FiniteType k G] {c : GaloisH1 k G} :
+/-- **Exactness at `H¹(k, G)`**: if the Galois action on `G(kˢ)` is continuous, for instance if `G`
+is of finite type, a class in `H¹(k, G)` becomes trivial in `H¹(k, Q)` exactly when it comes from
+`H¹(k, N)`. -/
+theorem galoisH1Map_eq_one_iff_mem_range
+    [ContinuousSMul (AbsoluteGaloisGroup k) (GaloisPoints k G (SeparableClosure k))]
+    {c : GaloisH1 k G} :
     GaloisH1.map p.hom c = 1 ↔ c ∈ Set.range (GaloisH1.map i.hom) := by
   rw [GaloisH1.map_def, GaloisH1.map_def]
   exact (h.isGroupExtension_galoisPoints (SeparableClosure k)).map_eq_one_iff_mem_range_map
 
 include h in
-/-- **Triviality of `H¹` passes to extensions**: if `H¹(k, N)` and `H¹(k, Q)` are trivial, then so
-is `H¹(k, G)`. -/
-theorem subsingleton_galoisH1 [Algebra.FiniteType k G] [Subsingleton (GaloisH1 k N)]
-    [Subsingleton (GaloisH1 k Q)] : Subsingleton (GaloisH1 k G) :=
+/-- **Triviality of `H¹` passes to extensions**: if `H¹(k, N)` and `H¹(k, Q)` are trivial and the
+Galois action on `G(kˢ)` is continuous, for instance if `G` is of finite type, then `H¹(k, G)` is
+trivial. -/
+theorem subsingleton_galoisH1
+    [ContinuousSMul (AbsoluteGaloisGroup k) (GaloisPoints k G (SeparableClosure k))]
+    [Subsingleton (GaloisH1 k N)] [Subsingleton (GaloisH1 k Q)] : Subsingleton (GaloisH1 k G) :=
   (h.isGroupExtension_galoisPoints (SeparableClosure k)).subsingleton_nonabelianH1
 
 include h in

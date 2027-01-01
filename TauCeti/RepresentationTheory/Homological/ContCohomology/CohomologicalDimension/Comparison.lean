@@ -28,7 +28,7 @@ exactly that universe.
 
 * `TauCeti.CohomologicalDimensionLE.subsingleton_H2`: `cd_p G ≤ 1` kills the explicit `H²` of
   every discrete `p`-primary `G`-module.
-* `TauCeti.subsingleton_H2_of_forall_addOrderOf_eq` and
+* `IsAddTorsion.subsingleton_H2_of_forall_addOrderOf_eq` and
   `TauCeti.subsingleton_H2_of_cohomologicalDimension_le_one`: for compact `G`, the explicit `H²` of
   a discrete torsion module `A` is trivial if `cd_p G ≤ 1` for the primes `p` occurring in `A`, in
   particular if `cd G ≤ 1`.
@@ -55,9 +55,10 @@ theorem CohomologicalDimensionLE.subsingleton_H2 (hcd : CohomologicalDimensionLE
 /-- **The explicit `H²` of a torsion module.** Let `A` be a discrete torsion module over a compact
 group `G` such that `cd_p G ≤ 1` for every prime `p` which is the order of an element of `A`. Then
 `H²(G, A)` is trivial. -/
-theorem subsingleton_H2_of_forall_addOrderOf_eq {G : Type u} [Group G] [TopologicalSpace G]
-    [IsTopologicalGroup G] [CompactSpace G] {A : Type u} [AddCommGroup A] [TopologicalSpace A]
-    [DiscreteTopology A] [DistribMulAction G A] [ContinuousSMul G A] (hA : IsAddTorsion A)
+theorem _root_.IsAddTorsion.subsingleton_H2_of_forall_addOrderOf_eq {G : Type u} [Group G]
+    [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G] {A : Type u} [AddCommGroup A]
+    [TopologicalSpace A] [DiscreteTopology A] [DistribMulAction G A] [ContinuousSMul G A]
+    (hA : IsAddTorsion A)
     (h : ∀ p : ℕ, p.Prime → (∃ x : A, addOrderOf x = p) → cohomologicalDimensionAt.{u} p G ≤ 1) :
     Subsingleton (H2 G A) :=
   have := subsingleton_continuousCohomology_of_forall_addOrderOf_eq hA
@@ -71,7 +72,7 @@ theorem subsingleton_H2_of_cohomologicalDimension_le_one {G : Type u} [Group G]
     (hcd : cohomologicalDimension.{u} G ≤ 1) {A : Type u} [AddCommGroup A] [TopologicalSpace A]
     [DiscreteTopology A] [DistribMulAction G A] [ContinuousSMul G A] (hA : IsAddTorsion A) :
     Subsingleton (H2 G A) :=
-  subsingleton_H2_of_forall_addOrderOf_eq hA fun p hp _ ↦
+  hA.subsingleton_H2_of_forall_addOrderOf_eq fun p hp _ ↦
     (cohomologicalDimensionAt_le_cohomologicalDimension p G hp).trans hcd
 
 end TauCeti

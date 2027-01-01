@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Splits
-public import Mathlib.FieldTheory.IsSepClosed
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.FieldTheory.Separable
 public import Mathlib.RingTheory.AlgebraicIndependent.Defs
 public import Mathlib.RingTheory.PowerSeries.Inverse
@@ -86,7 +86,7 @@ recursion `αₖ * p'(a) = -[tᵏ] P(α mod tᵏ)`, which holds for every root o
   complete for its maximal ideal `(t)`.
 * `PowerSeries.exists_pow_eq_of_constantCoeff_eq_pow` and `PowerSeries.exists_pow_eq_of_isUnit`:
   a unit of `K⟦t⟧` whose constant coefficient is a nonzero `n`-th power, with `n` invertible in
-  `K`, is an `n`-th power; over a separably closed field every unit of `K⟦t⟧` has an `n`-th
+  `K`, is an `n`-th power; over an algebraically closed field every unit of `K⟦t⟧` has an `n`-th
   root for every `n` invertible in `K`.
 * `PowerSeries.exists_algebraicIndependent_coeff_pow`: for `n` invertible in `K`, the `n`-th
   power of some power series over an extension field has algebraically independent coefficients
@@ -507,15 +507,14 @@ theorem exists_pow_eq_of_constantCoeff_eq_pow {n : ℕ} (hn : (n : K) ≠ 0) {u 
     (by rw [← map_pow, hres, map_pow, constantCoeff_C, hu])
   exact ⟨v, hv, by rwa [hres, constantCoeff_C] at hvc⟩
 
-/-- Over a separably closed field `K`, every unit of `K⟦t⟧` has an `n`-th root for every `n`
+/-- Over an algebraically closed field `K`, every unit of `K⟦t⟧` has an `n`-th root for every `n`
 invertible in `K`. -/
-theorem exists_pow_eq_of_isUnit [IsSepClosed K] {n : ℕ} (hn : (n : K) ≠ 0) {u : K⟦X⟧}
+theorem exists_pow_eq_of_isUnit [IsAlgClosed K] {n : ℕ} (hn : (n : K) ≠ 0) {u : K⟦X⟧}
     (hu : IsUnit u) : ∃ v : K⟦X⟧, v ^ n = u := by
   have hn0 : n ≠ 0 := by
     rintro rfl
     exact hn Nat.cast_zero
-  have : NeZero (n : K) := ⟨hn⟩
-  obtain ⟨c, hc⟩ := IsSepClosed.exists_pow_nat_eq (constantCoeff u) n
+  obtain ⟨c, hc⟩ := IsAlgClosed.exists_pow_nat_eq (constantCoeff u) (Nat.pos_of_ne_zero hn0)
   have hc0 : c ≠ 0 := by
     rintro rfl
     rw [zero_pow hn0] at hc

@@ -18,7 +18,8 @@ import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.CentralIsogeny
 # Galois cohomology of `PGLₙ` over fields of cohomological dimension at most one
 
 Let `k` be a field whose absolute Galois group has cohomological dimension at most one, and let `n`
-be zero or invertible in `k`. Then `H¹(k, PGLₙ)` is trivial: for `n ≠ 0` it is the image of
+be a natural number such that `n = 0` or `(n : k)` is invertible; positive multiples of the
+characteristic of `k` are excluded. Then `H¹(k, PGLₙ)` is trivial: for `n ≠ 0` it is the image of
 `H¹(k, SLₙ)`, which is trivial by Hilbert's Theorem 90, along the central isogeny `SLₙ → PGLₙ`,
 whose kernel `μₙ` is étale.
 
@@ -40,7 +41,7 @@ universe u
 variable {k : Type u} [Field k]
 
 /-- **`H¹(k, PGLₙ)` is trivial** if the absolute Galois group of `k` has cohomological dimension at
-most one and `n` is zero or invertible in `k`. -/
+most one and either `n = 0` as a natural number, or `(n : k)` is invertible. -/
 theorem subsingleton_galoisH1 {n : ℕ} (hn : n ≠ 0 → (n : k) ≠ 0)
     (hcd : cohomologicalDimension.{u} (AbsoluteGaloisGroup k) ≤ 1) :
     Subsingleton (GaloisH1 k (coordinateHopfAlgebra n k)) := by
