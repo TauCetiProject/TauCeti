@@ -165,7 +165,7 @@ theorem exists_nonempty_prod_narrowMk0_eq_one (hmin : minpoly ℤ θ = X ^ 2 - C
   · -- The product over the prime factors of `d` is `(θ)`, which is narrowly principal.
     obtain ⟨u, hu⟩ := hA
     have hsub : ↑d.natAbs.primeFactors ⊆ ramifiedPrimes K := fun p hp =>
-      mem_ramifiedPrimes_of_mem_primeFactors hmin hgen hsf hp
+      mem_ramifiedPrimes_of_mem_primeFactors hmin hsf hp
     have hspan : ((∏ p ∈ d.natAbs.primeFactors, Q p : (Ideal (𝓞 K))⁰) : Ideal (𝓞 K)) =
         Ideal.span {θ * (u : 𝓞 K)} := by
       rw [Submonoid.coe_finsetProd, ← span_singleton_eq_prod_primeFactors hmin hgen hsf _
