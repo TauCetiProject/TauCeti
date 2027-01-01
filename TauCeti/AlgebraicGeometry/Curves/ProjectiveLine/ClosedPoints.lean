@@ -20,7 +20,8 @@ import TauCeti.Logic.Equiv.Sum
 The closed points of the projective line over a field `k` are indexed by the monic irreducible
 polynomials of `k[X]` and the place at infinity. The residue degree is the degree of the polynomial
 at a finite place and one at infinity. Over a finite field this gives the number of closed points
-of each degree and the degree sum over the divisors of an extension degree.
+of each degree and the degree sum over the divisors of an extension degree. The rational point
+at infinity also shows that `k` is integrally closed in the function field of the projective line.
 
 ## References
 
@@ -81,6 +82,13 @@ theorem residueDegree_equivMonicIrreducible_none :
     (projectiveLine k ↘ Spec (.of k)).residueDegree (equivMonicIrreducible k none) = 1 := by
   rw [residueDegree_equivMonicIrreducible, Place.ratFuncEquivMonicIrreducible_none,
     Place.degree_infty]
+
+/-- **The projective line has exact constants**: `k` is integrally closed in the function field of
+`ℙ¹_k`, because the point at infinity has residue degree one. -/
+theorem isIntegrallyClosedIn_functionField :
+    IsIntegrallyClosedIn k (projectiveLine k).functionField :=
+  (projectiveLine k).isIntegrallyClosedIn_functionField_of_residueDegree_eq_one
+    (residueDegree_equivMonicIrreducible_none k)
 
 /-- The closed point attached to a monic irreducible polynomial has the same residue degree
 as the degree of the polynomial. -/

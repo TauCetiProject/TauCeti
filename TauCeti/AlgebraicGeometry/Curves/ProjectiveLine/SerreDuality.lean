@@ -32,7 +32,6 @@ class `-2 · P_∞` of `k(t)`, which is the divisor of the differential `dt`. Se
 
 All in the namespace `TauCeti.AlgebraicGeometry.projectiveLine`:
 
-* `isIntegrallyClosedIn_functionField`: `k` is integrally closed in the function field of `ℙ¹_k`.
 * `genus_functionField_eq_zero`: the function field of `ℙ¹_k` has genus zero.
 * `divisorClass_equivFunctionFieldDivisor_eq_canonicalClass_iff`: a divisor on `ℙ¹_k` is
   canonical exactly when it has degree `-2`.
@@ -60,15 +59,9 @@ universe u
 
 variable (k : Type u) [Field k]
 
-/-- **The projective line has exact constants**: `k` is integrally closed in the function field of
-`ℙ¹_k`, because the point at infinity has residue degree one. -/
-theorem isIntegrallyClosedIn_functionField :
-    IsIntegrallyClosedIn k (projectiveLine k).functionField :=
-  (projectiveLine k).isIntegrallyClosedIn_functionField_of_residueDegree_eq_one
-    (residueDegree_equivMonicIrreducible_none k)
-
 /-- **The function field of the projective line has genus zero**: the genus of `k(ℙ¹_k)` defined
 through Riemann's theorem is `dim_k H¹(ℙ¹_k, 𝒪) = 0`. -/
+@[simp]
 theorem genus_functionField_eq_zero : genus k (projectiveLine k).functionField = 0 := by
   rw [← SchemeWeilDivisor.genus_eq_genus_functionField
     (Scheme.IsCurveOver.valuativeCriterion_existence k _)
