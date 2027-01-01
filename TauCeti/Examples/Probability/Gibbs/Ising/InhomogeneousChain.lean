@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Optimization.QuadraticBinary.Basic
 public import TauCeti.Probability.Gibbs.Potential.FiniteRange
+public import TauCeti.Probability.Gibbs.Potential.IntChain
 public import TauCeti.Probability.Gibbs.Potential.Specification
 import Mathlib.Order.Filter.AtTopBot.Interval
 import TauCeti.Analysis.SpecialFunctions.Exp.LatticeSum
@@ -78,70 +79,47 @@ namespace TauCeti.Examples.InhomogeneousChain
 /-! ### The potential -/
 
 /-- The nearest-neighbour potential of the Ising chain on `ℤ` with couplings `J` and no field: the
-bond `{i, i + 1}` has energy `-J i σ_i σ_{i+1}`, and every other set has energy `0`. The sum over
-`i ∈ B` has at most one nonzero term. -/
-noncomputable def chainPotential (J : ℤ → ℝ) : Potential ℤ Bool where
-  toFun B ω := ∑ i ∈ B, if B = {i, i + 1} then -J i * (spin ω i * spin ω (i + 1)) else 0
-  dependsOn' B ω η h := by
-    refine Finset.sum_congr rfl fun i hi ↦ ?_
-    split_ifs with hB
-    · have hi' : i + 1 ∈ B := by rw [hB]; simp
-      simp only [spin_def, h i (Finset.mem_coe.2 hi), h (i + 1) (Finset.mem_coe.2 hi')]
-    · rfl
-  toFun_empty' := funext fun _ ↦ Finset.sum_empty
+bond `{i, i + 1}` has energy `-J i σ_i σ_{i+1}`, and every other set has energy `0`. -/
+noncomputable def chainPotential (J : ℤ → ℝ) : Potential ℤ Bool :=
+  intChainPotential 0 fun i s t ↦ -J i * (boolSign s * boolSign t)
 
-theorem chainPotential_apply (J : ℤ → ℝ) (B : Finset ℤ) (ω : ℤ → Bool) :
-    chainPotential J B ω =
-      ∑ i ∈ B, if B = {i, i + 1} then -J i * (spin ω i * spin ω (i + 1)) else 0 :=
+/-- The chain has zero one-site energies and site-dependent Ising bond energies. -/
+theorem chainPotential_def (J : ℤ → ℝ) :
+    chainPotential J = intChainPotential 0 fun i s t ↦ -J i * (boolSign s * boolSign t) :=
   (rfl)
 
 /-- The bond `{i, i + 1}` has energy `-J i σ_i σ_{i+1}`. -/
 @[simp]
 theorem chainPotential_pair (J : ℤ → ℝ) (i : ℤ) (ω : ℤ → Bool) :
     chainPotential J {i, i + 1} ω = -J i * (spin ω i * spin ω (i + 1)) := by
-  rw [chainPotential_apply, Finset.sum_eq_single_of_mem i (by simp), ite_eq_left rfl]
-  exact fun j _ hj ↦ ite_eq_right fun h ↦ hj (Int.finset_pair_add_one_injective h).symm
+  rw [chainPotential_def, intChainPotential_pair, spin_eq_boolSign, spin_eq_boolSign]
 
 /-- A finite set that is not a bond has energy `0`. -/
 theorem chainPotential_eq_zero (J : ℤ → ℝ) {B : Finset ℤ} (hB : ∀ i, B ≠ {i, i + 1}) :
     chainPotential J B = 0 := by
   funext ω
-  rw [chainPotential_apply]
-  exact Finset.sum_eq_zero fun i _ ↦ ite_eq_right (hB i)
+  rw [chainPotential_def]
+  by_cases h : ∃ i, B = {i}
+  · obtain ⟨i, rfl⟩ := h
+    simp
+  · exact intChainPotential_eq_zero _ _ (not_exists.mp h) hB ω
 
 /-- The chain has range `1`, whatever the size of the couplings. -/
 theorem chainPotential_eq_zero_of_one_lt_abs_sub (J : ℤ → ℝ) (B : Finset ℤ) (ω : ℤ → Bool)
     (hB : ∃ i ∈ B, ∃ j ∈ B, ((1 : ℕ) : ℤ) < |i - j|) : chainPotential J B ω = 0 := by
-  obtain ⟨i, hi, j, hj, hij⟩ := hB
-  refine congrFun (chainPotential_eq_zero J fun k hk ↦ ?_) ω
-  rw [hk, Finset.mem_insert, Finset.mem_singleton] at hi hj
-  rw [Nat.cast_one, lt_abs] at hij
-  omega
+  rw [chainPotential_def]
+  exact intChainPotential_eq_zero_of_one_lt_abs_sub _ _ hB ω
 
 /-- The chain potential is absolutely summable for all couplings: a site lies in two bonds. -/
 theorem isAbsSummable_chainPotential (J : ℤ → ℝ) : (chainPotential J).IsAbsSummable :=
-  Potential.isAbsSummable_of_finiteRange_int (chainPotential_eq_zero_of_one_lt_abs_sub J)
+  isAbsSummable_intChainPotential 0 fun i s t ↦ -J i * (boolSign s * boolSign t)
 
 /-- The energy of the chain in a finite volume `Λ` is the sum of the energies of the bonds
 `{i, i + 1}` with `i ∈ Λ` or `i + 1 ∈ Λ`. -/
 theorem hamiltonian_chainPotential (J : ℤ → ℝ) (Λ : Finset ℤ) (ω : ℤ → Bool) :
     (chainPotential J).hamiltonian Λ ω =
       ∑ i ∈ Λ ∪ Λ.image (· - 1), -J i * (spin ω i * spin ω (i + 1)) := by
-  classical
-  have hmem (i : ℤ) : i ∈ Λ ∪ Λ.image (· - 1) ↔ ¬Disjoint ({i, i + 1} : Finset ℤ) Λ := by
-    simp [Finset.disjoint_left, sub_eq_iff_eq_add]
-    tauto
-  rw [Potential.hamiltonian_def,
-    tsum_subtype {B : Finset ℤ | ¬Disjoint B Λ} (fun B ↦ chainPotential J B ω),
-    tsum_eq_sum (s := (Λ ∪ Λ.image (· - 1)).image fun i ↦ {i, i + 1}),
-    Finset.sum_image Int.finset_pair_add_one_injective.injOn]
-  · refine Finset.sum_congr rfl fun i hi ↦ ?_
-    rw [indicator_of_mem (s := {B : Finset ℤ | ¬Disjoint B Λ}) ((hmem i).1 hi),
-      chainPotential_pair]
-  · refine fun B hB ↦ indicator_apply_eq_zero.2 fun hBΛ ↦
-      congrFun (chainPotential_eq_zero J fun i hi ↦ hB ?_) ω
-    subst hi
-    exact Finset.mem_image_of_mem _ ((hmem i).2 hBΛ)
+  simp [chainPotential_def, hamiltonian_intChainPotential, spin_eq_boolSign]
 
 /-! ### The finite-volume estimate -/
 
