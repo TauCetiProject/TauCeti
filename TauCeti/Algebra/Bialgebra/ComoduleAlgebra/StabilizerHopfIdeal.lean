@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Orbit
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Basic
 import TauCeti.RingTheory.Finite.FiberPoints
+import TauCeti.RingTheory.Noetherian.LinearMap
 
 /-!
 # The stabilizer of a rational point of a comodule algebra
@@ -35,6 +36,8 @@ that of a vector of a representation. For the action of the group scheme `Spec H
 * `TauCeti.ComoduleAlgebra.mem_stabilizerHopfIdeal`: the generators of the ideal.
 * `TauCeti.ComoduleAlgebra.stabilizerHopfIdeal_le_ker_iff`: a point `g` of `G` lies in the closed
   subgroup scheme if and only if `q · g = q`.
+* `AlgHom.exists_finset_forall_pointAct_eq_iff`: for noetherian `H`, finitely many functions on `X`
+  detect whether `q · g = q`.
 
 ## References
 
@@ -124,5 +127,28 @@ theorem stabilizerHopfIdeal_le_ker_iff {S : Type*} [CommRing S] [Algebra R S] (q
       ((Algebra.ofId R S).comp q).pointAct g = (Algebra.ofId R S).comp q := by
   rw [stabilizerHopfIdeal_toIdeal, ← AlgHom.comp_eq_ofId_comp_iff_map_ker_le, comp_orbitAlgHom,
     toConv_ofConv]
+
+/-- **Finitely many functions detect the stabilizer.** Let the affine monoid scheme `Spec H` act on
+`Spec A`, and let `H` be noetherian, for example the coordinate ring of an affine group of finite
+type over a field. There are finitely many functions on `Spec A` such that a point `g` of `Spec H`,
+with values in any algebra, fixes `q` as soon as these functions have the same values at `q · g` and
+at `q`. The algebra `A` does not need to be of finite type or commutative. -/
+theorem _root_.AlgHom.exists_finset_forall_pointAct_eq_iff {A : Type*} [Semiring A] [Algebra R A]
+    (H : Type*) [CommRing H] [Bialgebra R H] [ComoduleAlgebra R H A] [IsNoetherianRing H]
+    (q : A →ₐ[R] R) :
+    ∃ s : Finset A, ∀ {S : Type*} [CommRing S] [Algebra R S] (g : WithConv (H →ₐ[R] S)),
+      ((Algebra.ofId R S).comp q).pointAct g = (Algebra.ofId R S).comp q ↔
+        ∀ a ∈ s, ((Algebra.ofId R S).comp q).pointAct g a = algebraMap R S (q a) := by
+  -- The functions `g ↦ a (q · g) - a q` on `Spec H` vanish exactly at the points that fix `q`.
+  let d (a : A) : H := orbitAlgHom H q a - algebraMap R H (q a)
+  obtain ⟨t, ht⟩ := exists_finset_span_image_eq H d
+  refine ⟨t, fun {S} _ _ g ↦ ⟨fun hg a _ ↦ DFunLike.congr_fun hg a, fun hg ↦ ?_⟩⟩
+  have hd (a : A) : d a ∈ RingHom.ker (g.ofConv : H →+* S) ↔
+      ((Algebra.ofId R S).comp q).pointAct g a = algebraMap R S (q a) := by
+    rw [RingHom.mem_ker, RingHom.coe_coe, map_sub, AlgHom.commutes, sub_eq_zero,
+      ← AlgHom.comp_apply, comp_orbitAlgHom, toConv_ofConv]
+  have hle : Ideal.span (d '' t) ≤ RingHom.ker (g.ofConv : H →+* S) :=
+    Ideal.span_le.mpr <| Set.image_subset_iff.mpr fun a ha ↦ (hd a).mpr (hg a ha)
+  exact AlgHom.ext fun a ↦ (hd a).mp (hle (ht.ge (Submodule.subset_span ⟨a, rfl⟩)))
 
 end TauCeti.ComoduleAlgebra

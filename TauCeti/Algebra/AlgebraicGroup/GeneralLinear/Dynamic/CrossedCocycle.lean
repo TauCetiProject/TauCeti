@@ -23,14 +23,16 @@ example, a nontrivial homomorphism from `Γ` to the upper unitriangular subgroup
 semisimple. This example works over every commutative ring `k`.
 
 If a finitely generated group acts on `GL_n` through a finite group, in any way, then the semisimple
-crossed cocycles over an algebraically closed field have closed gauge orbits.
+crossed cocycles over an algebraically closed field are those with closed gauge orbits. For the
+trivial action, this is the classical theorem that a representation is semisimple if and only if its
+orbit under conjugation is closed.
 
 ## Main results
 
 * `TauCeti.CrossedCocycle.isSemisimple_iff_isSemisimpleRepresentation_ofGL`: the comparison.
 * `TauCeti.CrossedCocycle.not_isSemisimple_of_upperRightHom`: the unipotent example.
-* `TauCeti.CrossedCocycle.IsSemisimple.hasClosedGaugeOrbit_generalLinear`: semisimple crossed
-  cocycles with values in `GL_n` have closed gauge orbits.
+* `TauCeti.CrossedCocycle.isSemisimple_iff_hasClosedGaugeOrbit_generalLinear`: semisimple crossed
+  cocycles with values in `GL_n` are those with closed gauge orbits.
 
 ## References
 
@@ -93,14 +95,14 @@ local notation "𝐏[" k ", " K "]" => HopfAlgebra.pointsFunctor (R := k) (H := 
 local notation "natural[" ρ "]" =>
   fun _ _ f q x ↦ mapValue_pointsAction ρ (CommAlgCat.Hom.hom f) q x
 
-/-- **Semisimple crossed cocycles with values in `GLₙ` have closed gauge orbits.** Here `k` is an
-algebraically closed field, and `Γ` is a finitely generated group that acts on `GLₙ` through a
-finite group, by any automorphisms of the algebraic group. -/
-theorem IsSemisimple.hasClosedGaugeOrbit_generalLinear [Field k] [IsAlgClosed k] [Group.FG Γ]
+/-- **The semisimple crossed cocycles with values in `GLₙ` are those with closed gauge orbits.**
+Here `k` is an algebraically closed field, and `Γ` is a finitely generated group that acts on `GLₙ`
+through a finite group, by any automorphisms of the algebraic group. -/
+theorem isSemisimple_iff_hasClosedGaugeOrbit_generalLinear [Field k] [IsAlgClosed k] [Group.FG Γ]
     {n : ℕ} {ρ : Q →* Aut (coordinateHopfAlgebra k n)}
-    {c : CrossedCocycle ((pointsAction ρ k).comp η)} (hc : c.IsSemisimple) :
-    HasClosedGaugeOrbit 𝐏[k, coordinateHopfAlgebra k n]
+    {c : CrossedCocycle ((pointsAction ρ k).comp η)} :
+    c.IsSemisimple ↔ HasClosedGaugeOrbit 𝐏[k, coordinateHopfAlgebra k n]
       (fun R ↦ pointsAction ρ R) natural[ρ] (𝟙 _) (θ := η) c :=
-  hc.hasClosedGaugeOrbit (hasCartanDecomposition_diagonalTorusCoordinateMap k n)
+  isSemisimple_iff_hasClosedGaugeOrbit (hasCartanDecomposition_diagonalTorusCoordinateMap k n)
 
 end TauCeti.CrossedCocycle

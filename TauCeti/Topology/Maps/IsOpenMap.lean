@@ -15,7 +15,8 @@ import TauCeti.Topology.Homeomorph.SetCongr
 # Open maps: iterates, homeomorphisms onto images and fiber maxima
 
 Every iterate `f^[n]` of an open map `f` is an open map (`IsOpenMap.iterate`), the open-map
-counterpart of Mathlib's `Continuous.iterate`.
+counterpart of Mathlib's `Continuous.iterate`. An open map followed by an inducing map is open onto
+its range (`IsOpenMap.rangeFactorization_comp`).
 
 An open map that is continuous and injective on an open set `s` is an open embedding on `s`
 (`IsOpenMap.isOpenEmbedding_domRestrict`), so it identifies `s` with its image
@@ -43,6 +44,15 @@ variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
 /-- Every iterate `f^[n]` of an open map `f` is an open map. -/
 theorem IsOpenMap.iterate {f : X → X} (h : IsOpenMap f) (n : ℕ) : IsOpenMap f^[n] :=
   Nat.recOn n IsOpenMap.id fun _ ihn ↦ h.comp ihn
+
+/-- An open map followed by an inducing map, for example an embedding, is open onto its range. -/
+theorem IsOpenMap.rangeFactorization_comp {Z : Type*} [TopologicalSpace Z] {f : X → Y} {g : Y → Z}
+    (hf : IsOpenMap f) (hg : IsInducing g) : IsOpenMap (rangeFactorization (g ∘ f)) := by
+  have hm : MapsTo g (range f) (range (g ∘ f)) := (range_comp g f).symm ▸ mapsTo_image g (range f)
+  have hs : Function.Surjective (hm.restrict g _ _) :=
+    hm.restrict_surjective_iff.mpr (range_comp g f).le
+  exact ((hg.restrict hm).isOpenMap (hs.range_eq ▸ isOpen_univ)).comp
+    (hf.codRestrict mem_range_self)
 
 /-- **Compact neighbourhoods in the image make a continuous injection open at a point.** Let `f`
 be a continuous injective map into a Hausdorff space, and `C` a compact set whose image is a
