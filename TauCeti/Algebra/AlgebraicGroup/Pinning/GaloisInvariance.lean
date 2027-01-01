@@ -11,7 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Pinning.OuterAutomorphism
 import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.Pinning.Uniqueness
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.ScalarConjugation
-import TauCeti.Algebra.MonoidAlgebra.MapDomain
+import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
 
 /-!
 # Pinned automorphisms are invariant under scalar automorphisms
@@ -32,7 +32,7 @@ automorphisms, so an automorphism and its conjugate by `σ` have the same pinned
 
 ## Main results
 
-* `TauCeti.Pinning.scalarConj_hom_of_mem_pinnedAut` and
+* `TauCeti.Pinning.scalarConj_hom_eq_self_of_mem_pinnedAut` and
   `TauCeti.Pinning.smul_eq_self_of_mem_pinnedAut`: a pinned automorphism of `G_S` is fixed by the
   scalar automorphisms.
 * `TauCeti.Pinning.toPinnedAut_smul`: the scalar conjugates of an automorphism have the same pinned
@@ -68,7 +68,7 @@ variable [IsDomain S] [CharZero S]
 /-- **Pinned automorphisms are fixed by the scalar automorphisms.** Let `P` be a pinning over `R`,
 and `S` an `R`-algebra which is a domain of characteristic zero. Every automorphism of `G_S` that
 preserves the pinning `P_S` is equal to its conjugate by each automorphism of `S` over `R`. -/
-theorem scalarConj_hom_of_mem_pinnedAut (P : Pinning R H r) (τ : S ≃ₐ[R] S)
+theorem scalarConj_hom_eq_self_of_mem_pinnedAut (P : Pinning R H r) (τ : S ≃ₐ[R] S)
     {a : Aut (CommHopfAlgCat.baseChange (K := S) H)} (ha : a ∈ (P.baseChange S).pinnedAut) :
     a.asIso.hom.hom.scalarConj τ = a.asIso.hom.hom := by
   lift a to (P.baseChange S).pinnedAut using ha
@@ -82,10 +82,10 @@ theorem scalarConj_hom_of_mem_pinnedAut (P : Pinning R H r) (τ : S ≃ₐ[R] S)
             (MonoidAlgebra.mapAlgHom _ (τ : S →ₐ[R] S) y) =
           MonoidAlgebra.mapAlgHom _ (τ : S →ₐ[R] S) ((SplitTorus.characterCoordinateRingIso S
             ((P.baseChange S).characterAction a).toAdd).hom.hom y) := by
-      rw [SplitTorus.hom_characterCoordinateRingIso_hom]
-      -- `domCongrBialgEquiv` and `mapAlgHom` have the underlying functions `domCongr` and
-      -- `mapRingHom` by definition.
-      exact (MonoidAlgebra.mapRingHom_domCongr τ.toRingHom _ y).symm
+      rw [SplitTorus.hom_characterCoordinateRingIso_hom, ← BialgHom.coe_toAlgHom,
+        MonoidAlgebra.domCongrBialgEquiv_toAlgHom]
+      ext
+      simp
     refine CommHopfAlgCat.hom_ext (BialgHom.ext fun x ↦ ?_)
     have hx (y : S ⊗[R] H) := congr($(h).hom y)
     simp only [CommHopfAlgCat.hom_comp, BialgHom.comp_apply, CommHopfAlgCat.hom_ofHom,
@@ -102,7 +102,7 @@ theorem smul_eq_self_of_mem_pinnedAut {P : Pinning R H r}
     {a : Aut (CommHopfAlgCat.baseChange (K := S) H)} (ha : a ∈ (P.baseChange S).pinnedAut)
     (σ : S ≃ₐ[R] S) : σ • a = a :=
   Aut.ext_asIso_hom <| by
-    rw [AlgEquiv.smul_aut_asIso_hom, P.scalarConj_hom_of_mem_pinnedAut σ ha,
+    rw [AlgEquiv.smul_aut_asIso_hom, P.scalarConj_hom_eq_self_of_mem_pinnedAut σ ha,
       CommHopfAlgCat.ofHom_hom]
 
 end IsDomain

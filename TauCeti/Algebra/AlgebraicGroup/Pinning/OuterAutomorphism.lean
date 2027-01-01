@@ -140,6 +140,12 @@ theorem ker_toPinnedAut : P.toPinnedAut.ker = H.innerAut.range := by
   rw [MonoidHom.mem_ker, toPinnedAut_apply, EmbeddingLike.map_eq_one_iff,
     QuotientGroup.eq_one_iff]
 
+/-- The pinned part of an inner automorphism is trivial. -/
+@[simp]
+theorem toPinnedAut_innerAut (g : WithConv (H →ₐ[k] k)) : P.toPinnedAut (H.innerAut g) = 1 := by
+  rw [← MonoidHom.mem_ker, ker_toPinnedAut]
+  exact ⟨g, rfl⟩
+
 /-- Two automorphisms differ by an inner automorphism exactly when they have the same pinned
 part. -/
 theorem mul_inv_mem_range_innerAut_iff {σ τ : Aut H} :

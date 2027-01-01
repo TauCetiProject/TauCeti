@@ -453,13 +453,17 @@ which act on the monoid algebra over `S` through the coefficients. -/
 theorem baseChange_coordinateMap_hom_smul (T : SplitMaximalTorus R H r) (σ : S ≃ₐ[R] S)
     (z : S ⊗[R] H) : (T.baseChange S).coordinateMap.hom (σ • z) =
       MonoidAlgebra.mapAlgHom _ (σ : S →ₐ[R] S) ((T.baseChange S).coordinateMap.hom z) := by
-  rw [hom_baseChange_coordinateMap]
-  induction z using TensorProduct.inductionOn with
-  | add y z hy hz => simp only [ScalarAut.smul_add_tensor, map_add, hy, hz]
-  | tmul c a =>
-    rw [ScalarAut.smul_tmul]
-    ext
-    simp
+  let g : MonoidAlgebra S (SplitTorus.characterGroup (ULift.{u} (Fin r))) →ₛₗ[σ.toRingHom]
+      MonoidAlgebra S (SplitTorus.characterGroup (ULift.{u} (Fin r))) :=
+    { toFun := MonoidAlgebra.mapAlgHom _ (σ : S →ₐ[R] S)
+      map_add' := map_add _
+      map_smul' := fun c x ↦ by ext; simp }
+  have hg (x) : g x = MonoidAlgebra.mapAlgHom _ (σ : S →ₐ[R] S) x := rfl
+  refine ScalarAut.map_smul_eq_of_forall_one_tmul σ
+    (T.baseChange S).coordinateMap.hom.toAlgHom.toLinearMap g (fun a ↦ ?_) z
+  rw [AlgHom.toLinearMap_apply, BialgHom.coe_toAlgHom, baseChange_coordinateMap_hom_one_tmul, hg]
+  ext
+  simp
 
 /-- The defining ideal of the base-changed torus is the base change of the defining ideal. -/
 @[simp]
