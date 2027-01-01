@@ -105,9 +105,6 @@ instance isMulCommutative_homotopyGroup_tensorUnit :
     -- The tensor product functor induces the homomorphism `m` which multiplies the two components
     -- of an element. The elements `y` and `z` with components `(a, 1)` and `(1, b)` satisfy
     -- `a * b = m (z * y) = m z * m y = b * a`.
-    have : ((_root_.CategoryTheory.Prod.fst C C).prod'
-        (_root_.CategoryTheory.Prod.snd C C)).IsEquivalence :=
-      inferInstanceAs (𝟭 (C × C)).IsEquivalence
     let p : HomotopyGroup N (classifyingSpace (C × C)) (vertex (𝟙_ C, 𝟙_ C)) →*
         HomotopyGroup N (classifyingSpace C) (vertex (𝟙_ C)) :=
       (_root_.CategoryTheory.Prod.fst C C).classifyingSpaceHomotopyGroupHom (𝟙 (𝟙_ C))
@@ -115,8 +112,7 @@ instance isMulCommutative_homotopyGroup_tensorUnit :
         HomotopyGroup N (classifyingSpace C) (vertex (𝟙_ C)) :=
       (_root_.CategoryTheory.Prod.snd C C).classifyingSpaceHomotopyGroupHom (𝟙 (𝟙_ C))
     have hpq : Function.Surjective (p.prod q) :=
-      (Functor.classifyingSpaceHomotopyGroupHom_prod_bijective
-        (Functor.isWeakHomotopyEquivalence_classifyingSpaceMap _) _ _).2
+      (Functor.classifyingSpaceHomotopyGroupHom_fst_prod_snd_bijective N (𝟙_ C) (𝟙_ C)).2
     have hm (x y) : p (x * y) * q (x * y) = p x * q x * (p y * q y) := by
       have h := Functor.classifyingSpaceHomotopyGroupHom_prod'_comp_tensor (N := N)
         (_root_.CategoryTheory.Prod.fst C C) (_root_.CategoryTheory.Prod.snd C C)

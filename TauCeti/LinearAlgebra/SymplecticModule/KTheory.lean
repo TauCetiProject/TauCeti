@@ -51,31 +51,20 @@ variable [IsDomain R] [IsPrincipalIdealRing R]
 
 /-- **Isometry classes of symplectic modules over a principal ideal domain are counted by the
 half-rank.** The monoid of isometry classes, under orthogonal sum, is isomorphic to `ℕ`. -/
-noncomputable def skeletonMulEquiv : Skeleton (SymplecticModule.{u} R) ≃* Multiplicative ℕ where
-  toFun := Quotient.lift (fun X ↦ .ofAdd X.halfRank)
-    fun _ _ ⟨e⟩ ↦ congrArg Multiplicative.ofAdd (halfRank_eq_of_iso e)
-  -- Below, the class of `X` in the quotient is `toSkeleton X` by definition, and the lift takes the
-  -- value `.ofAdd X.halfRank` on it.
-  invFun n := toSkeleton (standard R (Fin n.toAdd))
-  left_inv x := by
-    induction x using Quotient.inductionOn with | h X => ?_
-    exact toSkeleton_eq_toSkeleton_iff.2 ⟨X.nonempty_iso_standard.some.symm⟩
-  right_inv n := (halfRank_standard (Fin n.toAdd)).trans (Fintype.card_fin _)
-  map_mul' x y := by
-    induction x using Quotient.inductionOn with | h X => ?_
-    induction y using Quotient.inductionOn with | h Y => ?_
-    exact (congrArg _ (Skeleton.toSkeleton_tensorObj X Y).symm).trans
-      (congrArg Multiplicative.ofAdd (halfRank_tensorObj X Y))
+noncomputable def skeletonMulEquiv : Skeleton (SymplecticModule.{u} R) ≃* Multiplicative ℕ :=
+  MonoidalActionCategory.skeletonMulEquivOfRank halfRank (fun n ↦ standard R (Fin n))
+    (fun _ _ ↦ halfRank_eq_of_iso) (fun n ↦ (halfRank_standard (Fin n)).trans (Fintype.card_fin n))
+    nonempty_iso_standard halfRank_tensorObj
 
 @[simp]
 theorem skeletonMulEquiv_toSkeleton (X : SymplecticModule.{u} R) :
     skeletonMulEquiv R (toSkeleton X) = .ofAdd X.halfRank :=
-  (rfl)
+  MonoidalActionCategory.skeletonMulEquivOfRank_toSkeleton ..
 
 @[simp]
 theorem skeletonMulEquiv_symm_ofAdd (n : ℕ) :
     (skeletonMulEquiv R).symm (.ofAdd n) = toSkeleton (standard R (Fin n)) :=
-  (rfl)
+  MonoidalActionCategory.skeletonMulEquivOfRank_symm_ofAdd ..
 
 end SymplecticModule
 
@@ -125,7 +114,7 @@ theorem kSpZeroEquivInt_symm_natCast_sub_natCast (m n : ℕ) :
 /-- The integer `0` corresponds to the base point of `KSp(R)`. -/
 @[simp]
 theorem kSpZeroEquivInt_symm_zero : (kSpZeroEquivInt R).symm 0 = ⟦GenLoop.const⟧ :=
-  (Equiv.symm_apply_eq _).2 (kSpZeroEquivInt_mk_const R).symm
+  kGroupZeroEquivInt_symm_zero _
 
 end KSpZero
 

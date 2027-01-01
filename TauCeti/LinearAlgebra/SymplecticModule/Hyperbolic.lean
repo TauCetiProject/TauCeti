@@ -34,8 +34,8 @@ the invertible matrices, and `hyperbolic` is `A ↦ diag(A, (A⁻¹)ᵀ)`.
   free module to the standard symplectic module.
 * `TauCeti.SymplecticModule.hyperbolicCompForgetIso`: the isomorphism of `P ↦ P ⊕ P^∨` with the
   composite of the two functors.
-* `TauCeti.SymplecticModule.forgetCompDualIso`: the isomorphism of a symplectic module with its
-  dual.
+* `TauCeti.SymplecticModule.forgetIsoForgetCompDual`: the isomorphism of a symplectic module with
+  its dual.
 
 ## Main results
 
@@ -112,6 +112,11 @@ theorem forget_μ_apply (X Y : SymplecticModule.{v} R) (x : X × Y) :
     μ (forget R) X Y x = x :=
   (rfl)
 
+@[simp]
+theorem forget_δ_apply (X Y : SymplecticModule.{v} R) (x : X × Y) :
+    δ (forget R) X Y x = x :=
+  (rfl)
+
 instance : (forget.{v} R).Braided where
   braided X Y := by ext x; simp
 
@@ -182,9 +187,7 @@ noncomputable def hyperbolicIsoStandard (b : Basis l R P) :
 theorem hyperbolicIsoStandard_hom_apply (b : Basis l R P) (x : P × Dual R P) :
     (hyperbolicIsoStandard b).hom x = b.polarizationBasis.equivFun x := by
   have h : b.polarizationBasis.equiv (Pi.basisFun R (l ⊕ l)) (Equiv.refl _) =
-      b.polarizationBasis.equivFun := b.polarizationBasis.ext' fun j ↦ by
-    ext i
-    simp
+      b.polarizationBasis.equivFun := by simp
   exact (isoMk_hom_apply (X := (hyperbolic R).obj P) (Y := standard R l) _ x).trans <|
     (b.polarizationBasis.isometryEquivOfToMatrixEq_apply _ _ x).trans (congr($h x))
 
@@ -242,16 +245,14 @@ private theorem isoMk_polarizationFormProd_hom_apply :
       (polarizationFormProd R P Q)).hom x = ((x.1.1, x.2.1), x.1.2.coprod x.2.2) :=
   (isoMk_hom_apply _ _).trans (polarizationFormProd_apply x)
 
--- The two components in the form in which `simp` meets them below. The simp lemmas
+-- The two components in the form in which `simp` meets them below. The lemmas
 -- `polarizationFormProd_apply` and `LinearMap.coprod_apply` are about products of modules, and do
 -- not match at the modules underlying tensor products.
-@[simp]
 private theorem isoMk_polarizationFormProd_hom_apply_fst :
     ((isoMk (X := (hyperbolic R).obj P ⊗ (hyperbolic R).obj Q) (Y := (hyperbolic R).obj (P ⊗ Q))
       (polarizationFormProd R P Q)).hom x).1 = (x.1.1, x.2.1) :=
   congrArg Prod.fst (isoMk_polarizationFormProd_hom_apply P Q x)
 
-@[simp]
 private theorem isoMk_polarizationFormProd_hom_apply_snd
     (y : (P ⊗ Q : FiniteProjectiveModule.{u} R)) :
     ((isoMk (X := (hyperbolic R).obj P ⊗ (hyperbolic R).obj Q) (Y := (hyperbolic R).obj (P ⊗ Q))
@@ -272,30 +273,43 @@ noncomputable instance : (hyperbolic R).Monoidal :=
         (Y := (hyperbolic R).obj (P ⊗ Q)) (polarizationFormProd R P Q)
       μIso_hom_natural_left _ _ := by
         ext x
-        exact Prod.ext (by simp [-hom_isoMk_hom]) (LinearMap.ext fun y ↦ by
-          simp [-hom_isoMk_hom])
+        exact Prod.ext (by simp [-hom_isoMk_hom, isoMk_polarizationFormProd_hom_apply_fst])
+          (LinearMap.ext fun y ↦ by
+            simp [-hom_isoMk_hom, isoMk_polarizationFormProd_hom_apply_snd])
       μIso_hom_natural_right _ _ := by
         ext x
-        exact Prod.ext (by simp [-hom_isoMk_hom]) (LinearMap.ext fun y ↦ by
-          simp [-hom_isoMk_hom])
+        exact Prod.ext (by simp [-hom_isoMk_hom, isoMk_polarizationFormProd_hom_apply_fst])
+          (LinearMap.ext fun y ↦ by
+            simp [-hom_isoMk_hom, isoMk_polarizationFormProd_hom_apply_snd])
       associativity _ _ _ := by
         ext x
-        exact Prod.ext (by simp [-hom_isoMk_hom]) (LinearMap.ext fun y ↦ by
-          simp [-hom_isoMk_hom, add_assoc])
+        exact Prod.ext (by simp [-hom_isoMk_hom, isoMk_polarizationFormProd_hom_apply_fst])
+          (LinearMap.ext fun y ↦ by
+            simp [-hom_isoMk_hom, isoMk_polarizationFormProd_hom_apply_snd, add_assoc])
       left_unitality _ := by
         ext x
-        exact Prod.ext (by simp [-hom_isoMk_hom]) (LinearMap.ext fun y ↦ by
-          simp [-hom_isoMk_hom])
+        exact Prod.ext (by simp [-hom_isoMk_hom, isoMk_polarizationFormProd_hom_apply_fst])
+          (LinearMap.ext fun y ↦ by
+            simp [-hom_isoMk_hom, isoMk_polarizationFormProd_hom_apply_snd])
       right_unitality _ := by
         ext x
-        exact Prod.ext (by simp [-hom_isoMk_hom]) (LinearMap.ext fun y ↦ by
-          simp [-hom_isoMk_hom]) }
+        exact Prod.ext (by simp [-hom_isoMk_hom, isoMk_polarizationFormProd_hom_apply_fst])
+          (LinearMap.ext fun y ↦ by
+            simp [-hom_isoMk_hom, isoMk_polarizationFormProd_hom_apply_snd]) }
 
 @[simp]
 theorem hyperbolic_μ_apply (P Q : FiniteProjectiveModule.{u} R)
     (x : (P × Dual R P) × (Q × Dual R Q)) :
     μ (hyperbolic R) P Q x = ((x.1.1, x.2.1), x.1.2.coprod x.2.2) :=
   isoMk_polarizationFormProd_hom_apply P Q x
+
+@[simp]
+theorem hyperbolic_δ_apply (P Q : FiniteProjectiveModule.{u} R) (x : (P × Q) × Dual R (P × Q)) :
+    δ (hyperbolic R) P Q x =
+      ((x.1.1, x.2 ∘ₗ LinearMap.inl R P Q), (x.1.2, x.2 ∘ₗ LinearMap.inr R P Q)) :=
+  (isoMk_inv_apply (X := (hyperbolic R).obj P ⊗ (hyperbolic R).obj Q)
+    (Y := (hyperbolic R).obj (P ⊗ Q)) (polarizationFormProd R P Q) x).trans
+      (polarizationFormProd_symm_apply x)
 
 noncomputable instance : (hyperbolic R).Braided where
   braided _ _ := by
@@ -327,14 +341,14 @@ def hyperbolicCompForgetIso :
 
 variable {R}
 
-/-- The isomorphism `hyperbolicCompForgetIso` is the identity of `P × P^∨`. -/
-@[simp]
+/-- The isomorphism `hyperbolicCompForgetIso` is the identity of `P × P^∨`. Not
+`@[simp]`, because `simp` first rewrites the source and target, by `Functor.comp_obj`. -/
 theorem hyperbolicCompForgetIso_hom_app_apply (P : FiniteProjectiveModule.{u} R)
     (x : P × Dual R P) : (hyperbolicCompForgetIso R).hom.app P x = x :=
   isoMk_refl_hom_apply R P x
 
-/-- The inverse of `hyperbolicCompForgetIso` is the identity of `P × P^∨`. -/
-@[simp]
+/-- The inverse of `hyperbolicCompForgetIso` is the identity of `P × P^∨`. Not
+`@[simp]`, because `simp` first rewrites the source and target, by `Functor.comp_obj`. -/
 theorem hyperbolicCompForgetIso_inv_app_apply (P : FiniteProjectiveModule.{u} R)
     (x : P × Dual R P) : (hyperbolicCompForgetIso R).inv.app P x = x :=
   FiniteProjectiveModule.isoMk_inv_apply (X := (forget R).obj ((hyperbolic R).obj P))
@@ -358,7 +372,7 @@ variable (R)
 
 /-- **The module underlying a symplectic module is self-dual**, by `x ↦ b x`, naturally for
 isometries. -/
-noncomputable def forgetCompDualIso :
+noncomputable def forgetIsoForgetCompDual :
     forget.{u} R ≅ forget R ⋙ FiniteProjectiveModule.dual R :=
   NatIso.ofComponents (fun X ↦ FiniteProjectiveModule.isoMk (X := (forget R).obj X)
       (Y := (FiniteProjectiveModule.dual R).obj ((forget R).obj X)) X.form.toPerfPair)
@@ -376,23 +390,23 @@ noncomputable def forgetCompDualIso :
 
 variable {R}
 
-/-- The isomorphism of a symplectic module with its dual sends `x` to the functional `b x`. -/
-@[simp]
-theorem forgetCompDualIso_hom_app_apply (X : SymplecticModule.{u} R) (x : X) :
-    (forgetCompDualIso R).hom.app X x = X.form x :=
+/-- The isomorphism of a symplectic module with its dual sends `x` to the functional `b x`. Not
+`@[simp]`, as for `hyperbolicCompForgetIso_hom_app_apply`. -/
+theorem forgetIsoForgetCompDual_hom_app_apply (X : SymplecticModule.{u} R) (x : X) :
+    (forgetIsoForgetCompDual R).hom.app X x = X.form x :=
   (FiniteProjectiveModule.isoMk_hom_apply (X := (forget R).obj X)
     (Y := (FiniteProjectiveModule.dual R).obj ((forget R).obj X)) X.form.toPerfPair x).trans <|
       X.form.toLinearMap_toPerfPair x
 
-/-- The inverse of `forgetCompDualIso` sends a functional `φ` to the vector representing it. -/
-@[simp]
-theorem form_forgetCompDualIso_inv_app_apply (X : SymplecticModule.{u} R) (φ : Dual R X) :
-    X.form ((forgetCompDualIso R).inv.app X φ) = φ :=
+/-- The inverse of `forgetIsoForgetCompDual` sends a functional `φ` to the vector representing it.
+Not `@[simp]`, as for `hyperbolicCompForgetIso_hom_app_apply`. -/
+theorem form_forgetIsoForgetCompDual_inv_app_apply (X : SymplecticModule.{u} R) (φ : Dual R X) :
+    X.form ((forgetIsoForgetCompDual R).inv.app X φ) = φ :=
   (congrArg X.form (FiniteProjectiveModule.isoMk_inv_apply (X := (forget R).obj X)
     (Y := (FiniteProjectiveModule.dual R).obj ((forget R).obj X)) X.form.toPerfPair φ)).trans <|
       X.form.apply_symm_toPerfPair_self φ
 
-instance : NatTrans.IsMonoidal (forgetCompDualIso R).hom where
+instance : NatTrans.IsMonoidal (forgetIsoForgetCompDual R).hom where
   unit := by
     ext x
     -- The dual of the unit is `Dual R PUnit`, by definition.
@@ -405,8 +419,8 @@ instance : NatTrans.IsMonoidal (forgetCompDualIso R).hom where
       FiniteProjectiveModule.dual_map_apply, LinearEquiv.dualMap_apply]
     obtain ⟨z, rfl⟩ := (ConcreteCategory.hom (μ (forget R) X Y)).surjective y
     rw [LinearEquiv.symm_apply_apply, forget_μ_apply, LinearMap.coprod_apply,
-      forgetCompDualIso_hom_app_apply, forgetCompDualIso_hom_app_apply,
-      forgetCompDualIso_hom_app_apply]
+      forgetIsoForgetCompDual_hom_app_apply, forgetIsoForgetCompDual_hom_app_apply,
+      forgetIsoForgetCompDual_hom_app_apply]
     exact tensorObj_form_apply x z
 
 end TauCeti.SymplecticModule

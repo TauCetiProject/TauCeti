@@ -42,33 +42,24 @@ variable (R : Type u) [CommRing R] [IsDomain R] [IsPrincipalIdealRing R]
 are counted by the rank.** The monoid of isomorphism classes, under direct sum, is isomorphic to
 `ℕ`. -/
 noncomputable def skeletonMulEquiv :
-    Skeleton (FiniteProjectiveModule.{u} R) ≃* Multiplicative ℕ where
-  toFun := Quotient.lift (fun X ↦ .ofAdd (finrank R X))
-    fun _ _ ⟨e⟩ ↦ congrArg Multiplicative.ofAdd (ConcreteCategory.hom e.hom).finrank_eq
-  -- Below, the class of `X` in the quotient is `toSkeleton X` by definition, and the lift takes the
-  -- value `.ofAdd (finrank R X)` on it.
-  invFun n := toSkeleton (free R (Fin n.toAdd))
-  left_inv x := by
-    induction x using Quotient.inductionOn with | h X => ?_
-    exact toSkeleton_eq_toSkeleton_iff.2 ⟨X.nonempty_iso_free.some.symm⟩
-  right_inv n := finrank_fin_fun R
-  map_mul' x y := by
-    induction x using Quotient.inductionOn with | h X => ?_
-    induction y using Quotient.inductionOn with | h Y => ?_
-    have : Module.Free R X := Module.free_of_finite_type_torsion_free'
-    have : Module.Free R Y := Module.free_of_finite_type_torsion_free'
-    exact (congrArg _ (Skeleton.toSkeleton_tensorObj X Y).symm).trans
-      (congrArg Multiplicative.ofAdd (finrank_prod (R := R) (M := X) (M' := Y)))
+    Skeleton (FiniteProjectiveModule.{u} R) ≃* Multiplicative ℕ :=
+  MonoidalActionCategory.skeletonMulEquivOfRank (fun X ↦ finrank R X) (fun n ↦ free R (Fin n))
+    (fun _ _ e ↦ (ConcreteCategory.hom e.hom).finrank_eq) (fun _ ↦ finrank_fin_fun R)
+    (fun X ↦ X.nonempty_iso_free) fun X Y ↦ by
+      have : Module.Free R X := Module.free_of_finite_type_torsion_free'
+      have : Module.Free R Y := Module.free_of_finite_type_torsion_free'
+      -- The module underlying `X ⊗ Y` is `X × Y` by definition.
+      exact finrank_prod (R := R) (M := X) (M' := Y)
 
 @[simp]
 theorem skeletonMulEquiv_toSkeleton (X : FiniteProjectiveModule.{u} R) :
     skeletonMulEquiv R (toSkeleton X) = .ofAdd (finrank R X) :=
-  (rfl)
+  MonoidalActionCategory.skeletonMulEquivOfRank_toSkeleton ..
 
 @[simp]
 theorem skeletonMulEquiv_symm_ofAdd (n : ℕ) :
     (skeletonMulEquiv R).symm (.ofAdd n) = toSkeleton (free R (Fin n)) :=
-  (rfl)
+  MonoidalActionCategory.skeletonMulEquivOfRank_symm_ofAdd ..
 
 open MonoidalActionCategory TauCeti.CategoryTheory TauCeti.CategoryTheory.classifyingSpace
 
@@ -101,6 +92,6 @@ theorem kGroupZeroEquivInt_symm_natCast_sub_natCast (m n : ℕ) :
 /-- The integer `0` corresponds to the base point of `K₀(R)`. -/
 @[simp]
 theorem kGroupZeroEquivInt_symm_zero : (kGroupZeroEquivInt R).symm 0 = ⟦GenLoop.const⟧ :=
-  (Equiv.symm_apply_eq _).2 (kGroupZeroEquivInt_mk_const R).symm
+  MonoidalActionCategory.kGroupZeroEquivInt_symm_zero _
 
 end TauCeti.FiniteProjectiveModule

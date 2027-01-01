@@ -48,6 +48,8 @@ and `[1] / [0]` differ in the Grothendieck group `ℤ` of `ℕ`.
 * `TauCeti.MonoidalActionCategory.kTheorySpaceZerothHomotopyEquiv` and
   `TauCeti.MonoidalActionCategory.kGroupZeroEquiv`: the resulting bijections from the path
   components of `K(S)` and from `K₀(S)` to the Grothendieck group.
+* `TauCeti.MonoidalActionCategory.skeletonMulEquivOfRank`: the isomorphism from the monoid of
+  isomorphism classes to `ℕ` given by an additive rank which classifies the objects.
 * `TauCeti.MonoidalActionCategory.kGroupZeroEquivInt`: the bijection `K₀(S) ≃ ℤ` if an additive rank
   identifies the monoid of isomorphism classes with `ℕ`.
 
@@ -277,12 +279,7 @@ lemma kGroupZeroEquiv_symm_locClass (x : Loc S S) :
 corresponds to `1`. -/
 @[simp]
 lemma kGroupZeroEquiv_mk_const : kGroupZeroEquiv S ⟦GenLoop.const⟧ = 1 := by
-  -- `rw [kGroupZeroEquiv, Equiv.trans_apply]` fails: the type of `⟦GenLoop.const⟧` is the
-  -- quotient type, not `KGroup S 0`, so the pattern `Equiv.trans _ _ ?a` does not match it.
-  -- Rewriting it as `pi0EquivZerothHomotopy.symm` of its path component first gives an argument
-  -- of type `KGroup S 0`.
-  rw [← HomotopyGroup.pi0EquivZerothHomotopy.symm_apply_apply ⟦GenLoop.const⟧,
-    HomotopyGroup.pi0EquivZerothHomotopy_mk, GenLoop.const_apply, kGroupZeroEquiv,
+  rw [KGroup.mk_const_eq_pi0EquivZerothHomotopy_symm_mk_unitVertex, kGroupZeroEquiv,
     Equiv.trans_apply, Equiv.apply_symm_apply, kTheorySpaceZerothHomotopyEquiv_mk_unitVertex]
 
 /-- The element `1` corresponds to the base point of `K₀(S)`, the class of the constant map at the
@@ -316,6 +313,49 @@ theorem kGroupZeroEquiv_mapZero_prod'_comp_tensor {A : Type u} [Category.{v} A] 
     Functor.prod_obj, Functor.comp_obj, Functor.prod'_obj, tensor_obj,
     Skeleton.toSkeleton_tensorObj, map_mul, div_mul_div_comm]
 
+section Rank
+
+variable {A : Type*} [Category* A] [MonoidalCategory A] (rank : A → ℕ) (std : ℕ → A)
+  (rank_eq_of_iso : ∀ ⦃a b : A⦄, (a ≅ b) → rank a = rank b) (rank_std : ∀ n, rank (std n) = n)
+  (nonempty_iso_std : ∀ a, Nonempty (a ≅ std (rank a)))
+  (rank_tensorObj : ∀ a b : A, rank (a ⊗ b) = rank a + rank b)
+
+/-- **Isomorphism classes counted by a rank.** Let `rank` be an isomorphism invariant of the objects
+of `A` which is additive for the tensor product, and let `std n` be an object of rank `n` to which
+every object of rank `n` is isomorphic. Then `rank` identifies the monoid of isomorphism classes
+with `ℕ`. -/
+noncomputable def skeletonMulEquivOfRank : Skeleton A ≃* Multiplicative ℕ where
+  toFun := Quotient.lift (fun a ↦ .ofAdd (rank a))
+    fun _ _ ⟨e⟩ ↦ congrArg Multiplicative.ofAdd (rank_eq_of_iso e)
+  -- Below, the class of `a` in the quotient is `toSkeleton a` by definition, and the lift takes the
+  -- value `.ofAdd (rank a)` on it.
+  invFun n := toSkeleton (std n.toAdd)
+  left_inv x := by
+    induction x using Quotient.inductionOn with | h a => ?_
+    exact toSkeleton_eq_toSkeleton_iff.2 ⟨(nonempty_iso_std a).some.symm⟩
+  right_inv n := rank_std n.toAdd
+  map_mul' x y := by
+    induction x using Quotient.inductionOn with | h a => ?_
+    induction y using Quotient.inductionOn with | h b => ?_
+    exact (congrArg _ (Skeleton.toSkeleton_tensorObj a b).symm).trans
+      (congrArg Multiplicative.ofAdd (rank_tensorObj a b))
+
+/-- The isomorphism `skeletonMulEquivOfRank` sends the class of an object to its rank. -/
+@[simp]
+theorem skeletonMulEquivOfRank_toSkeleton (a : A) :
+    skeletonMulEquivOfRank rank std rank_eq_of_iso rank_std nonempty_iso_std rank_tensorObj
+      (toSkeleton a) = .ofAdd (rank a) :=
+  (rfl)
+
+/-- The inverse of `skeletonMulEquivOfRank` sends `n` to the class of `std n`. -/
+@[simp]
+theorem skeletonMulEquivOfRank_symm_ofAdd (n : ℕ) :
+    (skeletonMulEquivOfRank rank std rank_eq_of_iso rank_std nonempty_iso_std
+      rank_tensorObj).symm (.ofAdd n) = toSkeleton (std n) :=
+  (rfl)
+
+end Rank
+
 /-- **`K₀(S) ≃ ℤ`** for a braided monoidal groupoid `S` whose isomorphism classes of objects are
 counted by an additive rank `e`: the class of the vertex of `(a, b)` corresponds to the difference
 of the ranks of `a` and `b`. -/
@@ -329,21 +369,19 @@ theorem kGroupZeroEquivInt_pi0EquivZerothHomotopy_symm_mk_vertex
     (e : Skeleton S ≃* Multiplicative ℕ) (x : Loc S S) :
     kGroupZeroEquivInt e (HomotopyGroup.pi0EquivZerothHomotopy.symm (.mk (vertex x))) =
       (e (toSkeleton x.of.1)).toAdd - (e (toSkeleton x.of.2)).toAdd := by
-  rw [kGroupZeroEquivInt, Equiv.trans_apply, kGroupZeroEquiv_pi0EquivZerothHomotopy_symm_mk_vertex,
-    Equiv.trans_apply, MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv, locClass_def, map_div,
-    GrothendieckGroup.mulEquivMultiplicativeInt_of, GrothendieckGroup.mulEquivMultiplicativeInt_of,
-    toAdd_div, toAdd_ofAdd, toAdd_ofAdd]
+  have h (a : S) := GrothendieckGroup.mulEquivMultiplicativeInt_of e (toSkeleton a)
+  -- `simp` rewrites `GrothendieckGroup.of` to the localization map, and so needs the two values of
+  -- the isomorphism in this form. They are the two terms of the difference.
+  simpa [kGroupZeroEquivInt, locClass_def] using
+    congrArg₂ (fun m n ↦ m.toAdd - n.toAdd) (h x.of.1) (h x.of.2)
 
 /-- The base point of `K₀(S)` corresponds to `0`. -/
 @[simp]
 theorem kGroupZeroEquivInt_mk_const (e : Skeleton S ≃* Multiplicative ℕ) :
     kGroupZeroEquivInt e ⟦GenLoop.const⟧ = 0 := by
-  -- As for `kGroupZeroEquiv_mk_const`, `Equiv.trans_apply` applies only after the base point is
-  -- written as `pi0EquivZerothHomotopy.symm` of its path component, which has type `KGroup S 0`.
-  rw [← HomotopyGroup.pi0EquivZerothHomotopy.symm_apply_apply ⟦GenLoop.const⟧,
-    HomotopyGroup.pi0EquivZerothHomotopy_mk, GenLoop.const_apply,
+  rw [KGroup.mk_const_eq_pi0EquivZerothHomotopy_symm_mk_unitVertex,
     kGroupZeroEquivInt_pi0EquivZerothHomotopy_symm_mk_vertex]
-  exact sub_self _
+  simp
 
 /-- The integer `0` corresponds to the base point of `K₀(S)`. -/
 @[simp]

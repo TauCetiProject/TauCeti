@@ -132,6 +132,7 @@ theorem map_id (n : ℕ) [Nonempty (Fin n)] : map (𝟭 S) n = .id (KGroup S n) 
     (NatTrans.classifyingSpaceHomotopyGroupHom_app_comp (mapLocIdIso S).hom (𝟙 _))
   rw [mapLocIdIso_hom_app, Category.comp_id,
     show η ((𝟭 S).prod (𝟭 S)) = 𝟙 _ from Prod.hom_ext (by simp) (by simp)]
+  -- The functors `(𝟭 S).mapLoc` and `inclusion` send the unit objects to each other by definition.
   exact CategoryTheory.Functor.map_id _ _
 
 /-- A composite of monoidal functors induces the composite of the maps of K-groups. -/
@@ -180,6 +181,16 @@ theorem map_prod'_comp_tensor [BraidedCategory T] (F G : S ⥤ T) [F.Monoidal] [
 
 /-! ### Functoriality of `K₀` -/
 
+variable (S) in
+/-- The base point of `K₀(S)` is the class of the vertex of the unit object. The left side has the
+quotient type and not `KGroup S 0`, so that lemmas about functions on `KGroup S 0` match only after
+rewriting with this lemma. -/
+theorem mk_const_eq_pi0EquivZerothHomotopy_symm_mk_unitVertex :
+    (⟦GenLoop.const⟧ : KGroup S 0) =
+      HomotopyGroup.pi0EquivZerothHomotopy.symm (.mk (unitVertex S)) := by
+  rw [← HomotopyGroup.pi0EquivZerothHomotopy.symm_apply_apply ⟦GenLoop.const⟧,
+    HomotopyGroup.pi0EquivZerothHomotopy_mk, GenLoop.const_apply]
+
 /-- **The map of `K₀` of a monoidal functor** `F : S ⥤ T`: it sends the path component of a point
 of `K(S)` to that of its image under the map of classifying spaces of the functor
 `S⁻¹F : (a, b) ↦ (F a, F b)`. -/
@@ -215,12 +226,9 @@ theorem pi0EquivZerothHomotopy_symm_mk_vertex_eq_of_hom {x y : Loc S S} (f : x �
 @[simp]
 theorem mapZero_mk_const (F : S ⥤ T) [F.Monoidal] :
     mapZero F ⟦GenLoop.const⟧ = ⟦GenLoop.const⟧ := by
-  have h (A : Type u) [Category.{v} A] [MonoidalCategory A] :
-      (⟦GenLoop.const⟧ : KGroup A 0) =
-        HomotopyGroup.pi0EquivZerothHomotopy.symm (.mk (unitVertex A)) := by
-    rw [← HomotopyGroup.pi0EquivZerothHomotopy.symm_apply_apply ⟦GenLoop.const⟧,
-      HomotopyGroup.pi0EquivZerothHomotopy_mk, GenLoop.const_apply]
-  rw [h S, h T, mapZero_pi0EquivZerothHomotopy_symm_mk_vertex]
+  rw [mk_const_eq_pi0EquivZerothHomotopy_symm_mk_unitVertex S,
+    mk_const_eq_pi0EquivZerothHomotopy_symm_mk_unitVertex T,
+    mapZero_pi0EquivZerothHomotopy_symm_mk_vertex]
   exact pi0EquivZerothHomotopy_symm_mk_vertex_eq_of_hom ((inclusion T (T × T)).map (η (F.prod F)))
 
 variable (S) in

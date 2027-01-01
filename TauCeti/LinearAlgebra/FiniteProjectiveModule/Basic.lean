@@ -336,6 +336,12 @@ theorem dual_μ_apply (X Y : FiniteProjectiveModule.{u} R) (φ : Dual R X × Dua
     μ (dual R) X Y φ = φ.1.coprod φ.2 :=
   (rfl)
 
+/-- The inverse of the tensorator of duality restricts a functional to the two summands. -/
+@[simp]
+theorem dual_δ_apply (X Y : FiniteProjectiveModule.{u} R) (φ : Dual R (X × Y)) :
+    δ (dual R) X Y φ = (φ ∘ₗ LinearMap.inl R X Y, φ ∘ₗ LinearMap.inr R X Y) :=
+  (rfl)
+
 noncomputable instance : (dual R).Braided where
   braided X Y := by
     ext φ

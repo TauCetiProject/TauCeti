@@ -319,6 +319,12 @@ theorem polarizationFormProd_apply (v : (X × Dual R X) × (Y × Dual R Y)) :
     polarizationFormProd R X Y v = ((v.1.1, v.2.1), v.1.2.coprod v.2.2) :=
   (rfl)
 
+@[simp]
+theorem polarizationFormProd_symm_apply (v : (X × Y) × Dual R (X × Y)) :
+    (polarizationFormProd R X Y).symm v =
+      ((v.1.1, v.2 ∘ₗ LinearMap.inl R X Y), (v.1.2, v.2 ∘ₗ LinearMap.inr R X Y)) :=
+  (rfl)
+
 end IsometryEquiv
 
 end TauCeti
