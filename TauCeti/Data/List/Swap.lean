@@ -28,6 +28,9 @@ after exchanging two adjacent entries.
 * `List.getElem_swapIndexEquiv`: the identification sends each entry to the same entry.
 * `List.getElem?_swap_append_cons_cons`: the same statement for optional lookups at arbitrary
   natural-number positions, translated by the swap of `u.length` and `u.length + 1`.
+* `List.append_cons_cons_eq_ofFn_comp_swap`: if `u ++ a :: b :: v` lists the entries of a tuple,
+  then `u ++ b :: a :: v` lists the entries of the tuple precomposed with the swap of the two
+  positions.
 -/
 
 public section
@@ -71,5 +74,23 @@ position of `u ++ b :: a :: v`, where the swap exchanges `u.length` and `u.lengt
 theorem getElem?_swap_append_cons_cons (u v : List α) (a b : α) (k : ℕ) :
     (u ++ b :: a :: v)[Equiv.swap u.length (u.length + 1) k]? = (u ++ a :: b :: v)[k]? := by
   grind
+
+/-- If `u ++ a :: b :: v` lists the entries of a tuple `f`, then exchanging the adjacent entries
+`a` and `b` lists the entries of `f` precomposed with the swap of their positions `i` and `j`. -/
+theorem append_cons_cons_eq_ofFn_comp_swap {n : ℕ} (u v : List α) (a b : α) {f : Fin n → α}
+    (hf : u ++ a :: b :: v = ofFn f) {i j : Fin n} (hi : (i : ℕ) = u.length)
+    (hj : (j : ℕ) = u.length + 1) :
+    u ++ b :: a :: v = ofFn (f ∘ Equiv.swap i j) := by
+  have hlen : (u ++ b :: a :: v).length = n := by
+    simpa using congrArg List.length hf
+  refine ext_getElem? fun k => ?_
+  rw [List.getElem?_ofFn]
+  split_ifs with hk
+  · have hv : ((Equiv.swap i j ⟨k, hk⟩ : Fin n) : ℕ) =
+        Equiv.swap u.length (u.length + 1) k := by
+      rw [Fin.val_injective.map_swap, hi, hj]
+    rw [← getElem?_swap_append_cons_cons u v b a k, ← hv, hf, List.getElem?_ofFn]
+    simp
+  · exact getElem?_eq_none (by omega)
 
 end List
