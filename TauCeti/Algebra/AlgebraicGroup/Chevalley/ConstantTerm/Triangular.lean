@@ -158,7 +158,8 @@ theorem eq_of_constantTerm_eq {A : Type*} [CommSemiring A] [IsCancelAdd A] (hp :
     (h : ∀ l ∈ D.dominantCocharacters,
       constantTerm (D.positivePoints K) f (D.torusPoints K fun i ↦ π ^ l i)⁻¹ =
         constantTerm (D.positivePoints K) f' (D.torusPoints K fun i ↦ π ^ l i)⁻¹) : f = f' :=
-  (D.isTriangularFamily_torusPoints_zpow_inv hp hπ).eq_of_constantTerm_eq h
+  (D.isTriangularFamily_torusPoints_zpow_inv hp hπ).eq_of_constantTerm_eq fun l hl ↦
+    h l (SetLike.mem_coe.mp hl)
 
 section Ring
 
@@ -172,18 +173,23 @@ functions on dominant cocharacters. -/
 noncomputable def constantTermDominantEquiv (hp : Irreducible p)
     (hπ : (π : K) = algebraMap O K p) :
     (φ).range.HeckeFunctionAlgebra A ≃ₗ[A] (D.dominantCocharacters →₀ A) :=
-  (D.isTriangularFamily_torusPoints_zpow_inv hp hπ).constantTermEquiv
+  ((D.isTriangularFamily_torusPoints_zpow_inv hp hπ).constantTermEquiv
     (fun l _ ↦ D.finite_setOf_dominanceLE l)
     fun _ _ ↦ Commensurable.commensurator_eq_top_iff.mp
-      ((D.pointsPresentation O).commensurator_range_map_eq_top (D.pointsPresentation K)) _
+      ((D.pointsPresentation O).commensurator_range_map_eq_top (D.pointsPresentation K)) _).trans
+    (Finsupp.domLCongr (Equiv.subtypeEquivRight fun _ ↦ SetLike.mem_coe))
 
 /-- The value of `constantTermDominantEquiv` at `l` is the constant term at `π^{-l}`. -/
 @[simp]
 theorem constantTermDominantEquiv_apply (hp : Irreducible p) (hπ : (π : K) = algebraMap O K p)
     (f : (φ).range.HeckeFunctionAlgebra A) (l : D.dominantCocharacters) :
     D.constantTermDominantEquiv hp hπ f l =
-      constantTerm (D.positivePoints K) f (D.torusPoints K fun i ↦ π ^ (l : Fin t.rank → ℤ) i)⁻¹ :=
-  (D.isTriangularFamily_torusPoints_zpow_inv hp hπ).constantTermEquiv_apply _ _ f l
+      constantTerm (D.positivePoints K) f
+        (D.torusPoints K fun i ↦ π ^ (l : Fin t.rank → ℤ) i)⁻¹ := by
+  rw [constantTermDominantEquiv, LinearEquiv.trans_apply, Finsupp.domLCongr_apply,
+    Finsupp.domCongr_apply, Finsupp.equivMapDomain_apply]
+  exact ((D.isTriangularFamily_torusPoints_zpow_inv hp hπ).constantTermEquiv_apply _ _ f _).trans
+    (by rw [Equiv.subtypeEquivRight_symm_apply])
 
 end Ring
 

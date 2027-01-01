@@ -270,13 +270,15 @@ theorem isCharacterMap_conj_weylElement (i : Fin t.rank) (A : Type v) [CommRing 
   rw [MonoidHom.coe_ofClass, MulAut.conj_apply, D.weylElement_conj_torusPoints,
     D.torusPointMap_simpleReflectionCharacterMap]
 
-/-- **The simple reflections permute the coordinate weights.** The simple Weyl representative
-conjugates the generic torus point to its reflection, so the two diagonal matrices have the same
-diagonal entries up to a permutation. -/
+/-- **The simple reflections permute the coordinate weights.** For each simple reflection `sᵢ` there
+is a permutation `e` of the weight basis such that the coordinate weight of `e j` is `sᵢ` applied to
+that of `j`. In other words, `sᵢ` preserves the coordinate weights with multiplicity. -/
 theorem exists_perm_coordinateWeight_eq (i : Fin t.rank) :
     ∃ e : Equiv.Perm (Fin D.dim),
       ∀ j, D.coordinateWeight (e j) = D.simpleReflectionCharacterMap i (D.coordinateWeight j) := by
-  -- `s` is the generic torus point, over the ring of Laurent polynomials.
+  -- Let `s` be the generic torus point, over the ring of Laurent polynomials. The simple Weyl
+  -- representative conjugates it to its reflection, so the two diagonal matrices have the same
+  -- entries up to a permutation.
   let A := AddMonoidAlgebra ℤ (Fin t.rank → ℤ)
   let φ : Multiplicative (Fin t.rank → ℤ) →* Aˣ :=
     (Units.map (AddMonoidAlgebra.of ℤ (Fin t.rank → ℤ))).comp toUnits.toMonoidHom
@@ -288,12 +290,9 @@ theorem exists_perm_coordinateWeight_eq (i : Fin t.rank) :
       rw [← pi_eq_sum_univ' μ]
     simp only [h, φ, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, Units.coe_map,
       val_toUnits_apply]
-  have hdiag (r : Fin t.rank → Aˣ) : ((D.torusPoints A r).val.val : Matrix _ _ A) =
-      Matrix.diagonal fun j ↦ (torusCharacter r (D.coordinateWeight j) : A) := by
-    rw [coe_torusPoints, kostantTorusMatrix_apply, Matrix.GeneralLinearGroup.coe_diagonal_apply]
   have h := congrArg (fun g : D.points A ↦ g.val.val)
     (mul_inv_eq_iff_eq_mul.mp (D.weylElement_conj_torusPoints i A s))
-  simp only [Subgroup.coe_mul, Units.val_mul, hdiag,
+  simp only [Subgroup.coe_mul, Units.val_mul, coe_torusPoints_eq_diagonal,
     ← torusPointMap_simpleReflectionCharacterMap, torusCharacter_torusPointMap] at h
   obtain ⟨e, he⟩ := exists_perm_apply_eq_of_mul_diagonal_eq_diagonal_mul
     (Matrix.GeneralLinearGroup.det_ne_zero _) h
@@ -303,7 +302,7 @@ theorem exists_perm_coordinateWeight_eq (i : Fin t.rank) :
   rw [← ofAdd.injective (AddMonoidAlgebra.of_injective hj),
     simpleReflectionCharacterMap_simpleReflectionCharacterMap]
 
-/-- The coordinate weights sum to zero, since the sum is fixed by every simple reflection. -/
+/-- The coordinate weights, counted with multiplicity, sum to zero. -/
 @[simp]
 theorem sum_coordinateWeight : ∑ j, D.coordinateWeight j = 0 := by
   refine D.weightLatticeEmbedding_injective (funext fun i ↦ ?_)

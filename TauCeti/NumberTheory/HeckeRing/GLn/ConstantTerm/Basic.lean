@@ -80,14 +80,16 @@ theorem constantTerm_apply (π : Kˣ) (f : (integralGL R K m).HeckeFunctionAlgeb
     constantTerm π f a = ∑ᶠ u : upperUnitriangularGroup m K ⧸
         (integralGL R K m).subgroupOf (upperUnitriangularGroup m K),
       f (GeneralLinearGroup.diagonal (fun i ↦ π ^ a i) * (u.out : GL m K)) :=
-  Subgroup.HeckeFunctionAlgebra.constantTerm_apply _ f _
+  (constantTerm_eq_constantTerm_diagonal π f a).trans
+    (Subgroup.HeckeFunctionAlgebra.constantTerm_apply _ f _)
 
 /-- If `R` embeds in `K` and `π` is the image of a non-unit of `R`, then only finitely many constant
 terms of a spherical function are nonzero. -/
 theorem finite_support_constantTerm [FaithfulSMul R K] {ϖ : R} {π : Kˣ} (hϖ : ¬IsUnit ϖ)
     (hπ : algebraMap R K ϖ = π) (f : (integralGL R K m).HeckeFunctionAlgebra A) :
-    (Function.support (constantTerm π f)).Finite :=
-  Subgroup.HeckeFunctionAlgebra.finite_support_constantTerm_comp _ (fun _ _ _ _ hu hu' h ↦
+    (Function.support (constantTerm π f)).Finite := by
+  rw [funext (constantTerm_eq_constantTerm_diagonal π f)]
+  exact Subgroup.HeckeFunctionAlgebra.finite_support_constantTerm_comp _ (fun _ _ _ _ hu hu' h ↦
     eq_of_diagGL_zpow_mul_inv_mul_mem_integralGL hϖ hπ hu hu' h) f
 
 end HeckeRing.GLn

@@ -39,11 +39,11 @@ the right factor of `π^l u` in `𝒢(O) π^l' 𝒢(O)`, and comparing the value
 `⟨l, μ_c⟩ ≤ ⟨l', w μ_c⟩` for an element `w` of the Weyl group that does not depend on `c`. Hence
 `⟨l, χ⟩ ≤ ⟨l', w χ⟩ ≤ ⟨l', χ⟩`.
 
-The argument is adapted from the proof of the uniqueness of the Cartan decomposition in an earlier
-version of `TauCeti.Algebra.AlgebraicGroup.Chevalley.BruhatTits.Cartan`: the localization, the Weyl
-translate of the big cell and the comparison of minors come from there. That proof treated the case
-`u = 1`, with the leading weight-block minors. Here `u` is any point of `U(K)`, and the minors for
-other degrees give the inequality for every dominant character.
+The case `u = 1` gives the uniqueness of the Cartan decomposition, in
+`TauCeti.Algebra.AlgebraicGroup.Chevalley.BruhatTits.Cartan`. The argument generalizes the
+comparison of leading weight-block minors that proves this case. Minors for arbitrary dominant
+degrees are needed because the weights of the leading weight-block minors do not span the cone of
+dominant characters.
 
 ## Main results
 

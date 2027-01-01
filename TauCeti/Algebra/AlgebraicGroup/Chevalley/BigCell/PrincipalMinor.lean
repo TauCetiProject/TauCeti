@@ -44,8 +44,9 @@ at least `c`, for any degree that is nonnegative on the simple roots.
   the unipotent subgroups.
 * `TauCeti.DynkinType.ChevalleyDatum.principalMinor_bigCellMul`: the values on the big cell.
 * `TauCeti.DynkinType.ChevalleyDatum.principalMinor_le_degree_mul_of_mem_positivePoints`,
-  `TauCeti.DynkinType.ChevalleyDatum.isUnit_principalMinor_le_degree`: the minors on the weight
-  vectors of degree at least `c`.
+  `TauCeti.DynkinType.ChevalleyDatum.principalMinor_le_degree_mul_of_mem_negativePoints`,
+  `TauCeti.DynkinType.ChevalleyDatum.principalMinor_le_degree_bigCellMul`: the same for the minors
+  on the weight vectors of degree at least `c`.
 
 ## References
 
@@ -82,13 +83,6 @@ theorem principalMinor_map {B : Type w} [CommRing B] (f : A →+* B) (g : D.poin
       f (D.principalMinor s g) := by
   rw [principalMinor_def, principalMinor_def, GeneralLinear.IntegralPointsPresentation.coe_map,
     Matrix.GeneralLinearGroup.val_map_apply, Matrix.principalMinor_map]
-
-/-- The matrix of a torus point is diagonal, with the values of the weights as entries. -/
-private theorem coe_torusPoints_eq_diagonal (z : Fin t.rank → Aˣ) :
-    ((D.torusPoints A z : Matrix.GeneralLinearGroup (Fin D.dim) A) :
-      Matrix (Fin D.dim) (Fin D.dim) A) =
-        Matrix.diagonal fun j ↦ (torusCharacter z (D.coordinateWeight j) : A) := by
-  rw [coe_torusPoints, kostantTorusMatrix_apply, Matrix.GeneralLinearGroup.coe_diagonal_apply]
 
 /-- On the torus a principal minor is the character given by the sum of its weights. -/
 @[simp]
@@ -234,14 +228,33 @@ theorem principalMinor_le_degree_mul_of_mem_positivePoints {η : (Fin t.rank →
     (D.mem_of_orderedWeightBlock_le η c) g hu
 
 /-- For a degree `η` that is nonnegative on the simple roots, the minor on the weight vectors of
+degree at least `c` is invariant under the negative unipotent subgroup on the left. -/
+theorem principalMinor_le_degree_mul_of_mem_negativePoints {η : (Fin t.rank → ℤ) →+ G}
+    (hη : ∀ i, 0 ≤ η ((t.simplyConnectedRootDatum ht).root (t.simpleIndex ht i))) (c : G)
+    {v : D.points A} (hv : v ∈ D.negativePoints A) (g : D.points A) :
+    D.principalMinor {j | c ≤ η (D.weight j)} (v * g) =
+      D.principalMinor {j | c ≤ η (D.weight j)} g :=
+  D.principalMinor_mul_of_mem_negativePoints (refinedDegree_root_pos hη)
+    (D.mem_of_orderedWeightBlock_le η c) hv g
+
+/-- For a degree `η` that is nonnegative on the simple roots, the minor on the weight vectors of
+degree at least `c` takes the value `μ(z)` at a point `v z u` of the big cell, where `μ` is the sum
+of the weights of these vectors. -/
+theorem principalMinor_le_degree_bigCellMul {η : (Fin t.rank → ℤ) →+ G}
+    (hη : ∀ i, 0 ≤ η ((t.simplyConnectedRootDatum ht).root (t.simpleIndex ht i))) (c : G)
+    (x : D.negativePoints A × ((Fin t.rank → Aˣ) × D.positivePoints A)) :
+    D.principalMinor {j | c ≤ η (D.weight j)} (D.bigCellMul A x) =
+      torusCharacter x.2.1 (∑ j with c ≤ η (D.weight j), D.coordinateWeight j) :=
+  D.principalMinor_bigCellMul (refinedDegree_root_pos hη) (D.mem_of_orderedWeightBlock_le η c) x
+
+/-- For a degree `η` that is nonnegative on the simple roots, the minor on the weight vectors of
 degree at least `c` is a unit on the big cell. -/
 theorem isUnit_principalMinor_le_degree {η : (Fin t.rank → ℤ) →+ G}
     (hη : ∀ i, 0 ≤ η ((t.simplyConnectedRootDatum ht).root (t.simpleIndex ht i))) (c : G)
     {g : D.points A} (hg : g ∈ Set.range (D.bigCellMul A)) :
     IsUnit (D.principalMinor {j | c ≤ η (D.weight j)} g) := by
   obtain ⟨x, rfl⟩ := hg
-  rw [D.principalMinor_bigCellMul (refinedDegree_root_pos hη)
-    (D.mem_of_orderedWeightBlock_le η c)]
+  rw [D.principalMinor_le_degree_bigCellMul hη]
   exact Units.isUnit _
 
 end LargeDegree

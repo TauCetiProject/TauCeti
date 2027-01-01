@@ -24,7 +24,7 @@ radical of a minimal parabolic subgroup containing `T`, and `K` the stabilizer o
 vertex in the apartment of `T`. For `g` in `T`, these are the coefficients of the unnormalized
 Satake transform of `f`.
 
-The definition and the finiteness of the support generalize the earlier formalization for `GL_n` in
+This generalizes the constant terms on `GL_n` of
 `TauCeti.NumberTheory.HeckeRing.GLn.ConstantTerm.Basic`, where `H` is the group of upper
 unitriangular matrices and `g` a diagonal matrix of powers of a uniformizer.
 
@@ -68,11 +68,13 @@ theorem constantTerm_apply (f : K.HeckeFunctionAlgebra A) (g : G) :
   (rfl)
 
 /-- Constant terms are invariant under the level on the left. -/
+@[simp]
 theorem constantTerm_mul_left (f : K.HeckeFunctionAlgebra A) {k : G} (hk : k ∈ K) (g : G) :
     constantTerm H f (k * g) = constantTerm H f g := by
   simp only [constantTerm_apply, mul_assoc k, f.isHeckeFunction.mul_left _ hk]
 
 /-- Constant terms along `H` are invariant under `H` on the right. -/
+@[simp]
 theorem constantTerm_mul_right (f : K.HeckeFunctionAlgebra A) (g : G) {h : G} (hh : h ∈ H) :
     constantTerm H f (g * h) = constantTerm H f g := by
   rw [constantTerm_apply, constantTerm_apply]

@@ -29,10 +29,10 @@ function of level `K` to its constant terms along `H` is unitriangular
   functions on `S`, if each element of `S` has only finitely many elements of `S` below it and the
   double cosets are finite unions of cosets.
 
-This is the part of Satake's argument that does not depend on the group. The proofs generalize the
-earlier formalization for `GL_n` in `TauCeti.NumberTheory.HeckeRing.GLn.ConstantTerm.Triangular`:
-the unipotent upper triangular matrices, the powers of a uniformizer and majorization of exponents
-are replaced by a subgroup, a family of elements and a relation with the properties used there.
+This is the part of Satake's argument that does not depend on the group. It generalizes the
+triangularity on `GL_n` of `TauCeti.NumberTheory.HeckeRing.GLn.ConstantTerm.Triangular`, where `H`
+is the group of upper unitriangular matrices, `t` gives the diagonal matrices of powers of a
+uniformizer, and the relation is majorization of exponents.
 
 ## Main definitions
 
@@ -233,8 +233,8 @@ private noncomputable def constantTermFinsupp (h : IsTriangularFamily K H r S t)
     (hfin : ∀ b ∈ S, {a ∈ S | r a b}.Finite) : K.HeckeFunctionAlgebra A →ₗ[A] S →₀ A where
   toFun f := Finsupp.ofSupportFinite (fun a ↦ constantTerm H f (t a))
     (h.finite_support_constantTerm hfin f)
-  map_add' f f' := Finsupp.ext fun a ↦ congrFun (map_add (constantTerm H) f f') (t a)
-  map_smul' c f := Finsupp.ext fun a ↦ congrFun (map_smul (constantTerm H) c f) (t a)
+  map_add' f f' := by ext a; simp [Finsupp.ofSupportFinite_coe]
+  map_smul' c f := by ext a; simp [Finsupp.ofSupportFinite_coe]
 
 private theorem constantTermFinsupp_apply (h : IsTriangularFamily K H r S t)
     (hfin : ∀ b ∈ S, {a ∈ S | r a b}.Finite) (f : K.HeckeFunctionAlgebra A) (a : S) :

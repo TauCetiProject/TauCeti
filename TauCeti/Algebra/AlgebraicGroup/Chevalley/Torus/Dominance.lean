@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Torus.Dominant
+public import TauCeti.LinearAlgebra.RootSystem.Dominance.Rational
 import Mathlib.Data.Pi.Interval
-import Mathlib.LinearAlgebra.FreeModule.Finite.Quotient
+import TauCeti.LinearAlgebra.FreeModule.Int
+import TauCeti.LinearAlgebra.RootSystem.Dominance.Coweight
 import TauCeti.LinearAlgebra.RootSystem.Dominance.TraceForm
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector
 
@@ -15,9 +17,10 @@ import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector
 # The dominance order on the cocharacters of the torus of a Chevalley datum
 
 Let `D` be a Chevalley datum with torus `T`. A cocharacter `l` of `T` is below `l'` in the
-*dominance order* if `⟨l, χ⟩ ≤ ⟨l', χ⟩` for every dominant character `χ` of `T`. This is a partial
-order, since every character is a difference of two dominant ones, and only finitely many dominant
-cocharacters lie below a given cocharacter.
+*dominance order* if some positive multiple of `l' - l` is a sum of simple coroots. This is the
+rational dominance order `RootPairing.Base.RatLE` on the coweights of the root datum of `D`, in the
+coordinates of `T`. Equivalently, `⟨l, χ⟩ ≤ ⟨l', χ⟩` for every dominant character `χ` of `T`. Only
+finitely many dominant cocharacters lie below a given cocharacter.
 
 The file also expresses a multiple of a dominant character `χ` through the weights `ω j` of the
 representation of `D`, with multiplicity, as `∑ j, η (ω j) • ω j` for a dominant cocharacter `η`.
@@ -26,13 +29,13 @@ with `η (ω j) ≥ c`.
 
 ## Main definitions
 
-* `TauCeti.DynkinType.ChevalleyDatum.DominanceLE`: the relation `⟨l, χ⟩ ≤ ⟨l', χ⟩` for all dominant
-  characters `χ`.
+* `TauCeti.DynkinType.ChevalleyDatum.DominanceLE`: the dominance order on cocharacters.
 
 ## Main results
 
-* `TauCeti.DynkinType.ChevalleyDatum.DominanceLE.antisymm`: the dominant characters separate
-  cocharacters.
+* `TauCeti.DynkinType.ChevalleyDatum.dominanceLE_iff`: the dominance order is detected by the
+  pairings with the dominant characters.
+* `TauCeti.DynkinType.ChevalleyDatum.DominanceLE.antisymm`: the dominance order is antisymmetric.
 * `TauCeti.DynkinType.ChevalleyDatum.finite_setOf_dominanceLE`: only finitely many dominant
   cocharacters lie below a given cocharacter.
 * `TauCeti.DynkinType.ChevalleyDatum.exists_nsmul_eq_sum_zsmul_coordinateWeight`: a multiple of a
@@ -45,39 +48,98 @@ with `η (ω j) ≥ c`.
 
 public section
 
-open scoped Matrix
+open scoped Matrix TensorProduct
 
 namespace TauCeti.DynkinType.ChevalleyDatum
 
 variable {t : DynkinType} {ht : t.Valid} (D : ChevalleyDatum t ht)
 
 /-- The **dominance order** on the cocharacters of the torus of a Chevalley datum: `l` is below `l'`
-if `⟨l, χ⟩ ≤ ⟨l', χ⟩` for every dominant character `χ`, that is, for every character that is
-nonnegative on the simple coroots. For root pairings over an ordered field, this test on dominant
-weights describes `RootPairing.rootConeLE`, by
-`RootPairing.rootConeLE_iff_forall_toLinearMap_apply_le`. -/
+if the coweight `μ ↦ ⟨l, μ⟩` is below `μ ↦ ⟨l', μ⟩` in the rational dominance order of the coweights
+of the root datum of `D`, that is, if some positive multiple of `l' - l` is a sum of simple coroots.
+Equivalently, `⟨l, χ⟩ ≤ ⟨l', χ⟩` for every dominant character `χ`
+(`TauCeti.DynkinType.ChevalleyDatum.dominanceLE_iff`). -/
 def DominanceLE (l l' : Fin t.rank → ℤ) : Prop :=
-  ∀ χ : Fin t.rank → ℤ, (∀ i, 0 ≤ D.weightLatticeEmbedding χ i) → l ⬝ᵥ χ ≤ l' ⬝ᵥ χ
+  D.rootDatumBase.flip.RatLE (dotProductEquiv ℤ _ l ∘ₗ D.weightLatticeBasis.equivFun.toLinearMap)
+    (dotProductEquiv ℤ _ l' ∘ₗ D.weightLatticeBasis.equivFun.toLinearMap)
+
+/-- The dominance order on cocharacters is the rational dominance order on the coweights of the root
+datum of `D`. -/
+theorem dominanceLE_iff_ratLE {l l' : Fin t.rank → ℤ} : D.DominanceLE l l' ↔
+    D.rootDatumBase.flip.RatLE
+      (dotProductEquiv ℤ _ l ∘ₗ D.weightLatticeBasis.equivFun.toLinearMap)
+      (dotProductEquiv ℤ _ l' ∘ₗ D.weightLatticeBasis.equivFun.toLinearMap) :=
+  .rfl
 
 variable {D}
 
-/-- The defining property of the dominance order. -/
+/-- **The dominance order through dominant characters**: `l` is below `l'` exactly when
+`⟨l, χ⟩ ≤ ⟨l', χ⟩` for every dominant character `χ`, that is, for every character that is
+nonnegative on the simple coroots. -/
 theorem dominanceLE_iff {l l' : Fin t.rank → ℤ} : D.DominanceLE l l' ↔
-    ∀ χ : Fin t.rank → ℤ, (∀ i, 0 ≤ D.weightLatticeEmbedding χ i) → l ⬝ᵥ χ ≤ l' ⬝ᵥ χ :=
-  .rfl
+    ∀ χ : Fin t.rank → ℤ, (∀ i, 0 ≤ D.weightLatticeEmbedding χ i) → l ⬝ᵥ χ ≤ l' ⬝ᵥ χ := by
+  let P := D.rootDatum.flip
+  let e := D.weightLatticeBasis.equivFun
+  have hpair (l : Fin t.rank → ℤ) (μ : D.weightLattice) :
+      (P.baseChange ℚ).toLinearMap (1 ⊗ₜ (dotProductEquiv ℤ _ l ∘ₗ e.toLinearMap)) (1 ⊗ₜ μ) =
+        ((l ⬝ᵥ e μ : ℤ) : ℚ) := by
+    simp [P]
+  have hroot (i : Fin t.rank) (μ : D.weightLattice) :
+      (P.baseChange ℚ).root' (t.simpleIndex ht i) (1 ⊗ₜ μ) =
+        ((D.weightLatticeEmbedding (e μ) i : ℤ) : ℚ) := by
+    rw [Module.Basis.equivFun_apply, weightLatticeEmbedding_repr]
+    simp [P, RootPairing.root', t.coroot'_simpleIndex_apply ht]
+  rw [dominanceLE_iff_ratLE, ← RootPairing.Base.rootConeLE_baseChange_one_tmul_iff,
+    RootPairing.rootConeLE_iff_forall_toLinearMap_apply_le]
+  refine ⟨fun h χ hχ ↦ ?_, fun h c hc ↦ ?_⟩
+  · have h := h (1 ⊗ₜ e.symm χ) fun γ hγ ↦ by
+      rw [RootPairing.Base.support_baseChange, RootPairing.Base.flip_support, rootDatumBase_support,
+        ← support_rationalBase] at hγ
+      obtain ⟨i, rfl⟩ := exists_simpleIndex_eq_of_mem_support hγ
+      rw [hroot, e.apply_symm_apply]
+      exact_mod_cast hχ i
+    rw [hpair, hpair, e.apply_symm_apply] at h
+    exact_mod_cast h
+  · -- A positive multiple of the rational character `c` is integral.
+    obtain ⟨⟨μ, n⟩, hn⟩ := IsLocalizedModule.surj (nonZeroDivisors ℤ)
+      (TensorProduct.mk ℤ ℚ D.weightLattice 1) c
+    have hn' : ((n * n : ℤ) : ℚ) • c = 1 ⊗ₜ ((n : ℤ) • μ) := by
+      rw [Int.cast_smul_eq_zsmul, mul_smul, TensorProduct.tmul_smul]
+      exact congrArg ((n : ℤ) • ·) hn
+    have hpos : (0 : ℚ) < (n * n : ℤ) :=
+      Int.cast_pos.mpr (mul_self_pos.mpr (nonZeroDivisors.ne_zero n.property))
+    have hval (l : Fin t.rank → ℤ) : ((n * n : ℤ) : ℚ) * (P.baseChange ℚ).toLinearMap
+        (1 ⊗ₜ (dotProductEquiv ℤ _ l ∘ₗ e.toLinearMap)) c = ((l ⬝ᵥ e ((n : ℤ) • μ) : ℤ) : ℚ) := by
+      rw [← hpair, ← hn', map_smul, smul_eq_mul]
+    rw [← mul_le_mul_iff_right₀ hpos, hval, hval, Int.cast_le]
+    refine h _ fun i ↦ ?_
+    rw [← Int.cast_nonneg_iff (R := ℚ), ← hroot, ← hn', map_smul]
+    refine smul_nonneg hpos.le (hc _ ?_)
+    rw [RootPairing.Base.support_baseChange, RootPairing.Base.flip_support, rootDatumBase_support,
+      ← support_rationalBase]
+    exact simpleIndex_mem_support i
 
 /-- The dominance order is reflexive. -/
 @[refl, simp]
 theorem DominanceLE.refl (l : Fin t.rank → ℤ) : D.DominanceLE l l :=
-  fun _ _ ↦ le_rfl
+  D.dominanceLE_iff_ratLE.mpr (.refl _ _)
 
 /-- The dominance order is transitive. -/
 @[trans]
 theorem DominanceLE.trans {l l' l'' : Fin t.rank → ℤ} (h : D.DominanceLE l l')
     (h' : D.DominanceLE l' l'') : D.DominanceLE l l'' :=
-  fun χ hχ ↦ (h χ hχ).trans (h' χ hχ)
+  D.dominanceLE_iff_ratLE.mpr
+    ((D.dominanceLE_iff_ratLE.mp h).trans (D.dominanceLE_iff_ratLE.mp h'))
 
-variable (D) in
+/-- The dominance order is antisymmetric. -/
+theorem DominanceLE.antisymm {l l' : Fin t.rank → ℤ} (h : D.DominanceLE l l')
+    (h' : D.DominanceLE l' l) : l = l' :=
+  (dotProductEquiv ℤ _).injective <|
+    (LinearMap.cancel_right D.weightLatticeBasis.equivFun.surjective).mp
+      ((D.dominanceLE_iff_ratLE.mp h).antisymm (D.dominanceLE_iff_ratLE.mp h'))
+
+variable (D)
+
 /-- The sum of the positive roots takes the value `2` at every simple coroot. -/
 private theorem weightLatticeEmbedding_sum_coordinateRoot (i : Fin t.rank) :
     D.weightLatticeEmbedding (∑ γ ∈ posRootsFinset (t.simplyConnectedRootDatum ht)
@@ -88,30 +150,6 @@ private theorem weightLatticeEmbedding_sum_coordinateRoot (i : Fin t.rank) :
     coroot'_twoWeylVector]
   rw [← support_rationalBase]
   exact simpleIndex_mem_support i
-
-/-- The dominance order is antisymmetric: the dominant characters separate cocharacters. -/
-theorem DominanceLE.antisymm {l l' : Fin t.rank → ℤ} (h : D.DominanceLE l l')
-    (h' : D.DominanceLE l' l) : l = l' := by
-  have heq (χ : Fin t.rank → ℤ) (hχ : ∀ i, 0 ≤ D.weightLatticeEmbedding χ i) :
-      l ⬝ᵥ χ = l' ⬝ᵥ χ := le_antisymm (h χ hχ) (h' χ hχ)
-  refine dotProduct_eq _ _ fun χ ↦ ?_
-  -- The sum of `χ` and a large multiple of the sum `ρ` of the positive roots is dominant.
-  set ρ := ∑ γ ∈ posRootsFinset (t.simplyConnectedRootDatum ht) (t.simplyConnectedBase ht),
-    D.coordinateRoot γ
-  have hρ (i : Fin t.rank) : D.weightLatticeEmbedding ρ i = 2 :=
-    D.weightLatticeEmbedding_sum_coordinateRoot i
-  let n := ∑ i, (D.weightLatticeEmbedding χ i).natAbs
-  have key := heq (χ + n • ρ) fun i ↦ by
-    have hi : (D.weightLatticeEmbedding χ i).natAbs ≤ n :=
-      Finset.single_le_sum (f := fun i ↦ (D.weightLatticeEmbedding χ i).natAbs)
-        (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ i)
-    rw [map_add, map_nsmul, Pi.add_apply, Pi.smul_apply, hρ, nsmul_eq_mul]
-    lia
-  rw [dotProduct_add, dotProduct_add, dotProduct_smul, dotProduct_smul,
-    heq ρ fun i ↦ (hρ i).symm ▸ zero_le_two] at key
-  exact add_right_cancel key
-
-variable (D)
 
 /-- Only finitely many dominant cocharacters lie below a given cocharacter in the dominance order.
 -/
@@ -137,29 +175,13 @@ theorem finite_setOf_dominanceLE (l : Fin t.rank → ℤ) :
   have hmul (i : Fin t.rank) :
       (M *ᵥ m) i = m ⬝ᵥ D.coordinateRoot (t.simpleIndex ht i) := dotProduct_comm _ _
   refine ⟨fun i ↦ (hmul i).symm ▸ D.mem_dominantCocharacters_iff.mp hm i, fun i ↦ ?_⟩
-  refine (hmul i).trans_le (le_trans ?_ (hml χ hχ))
+  refine (hmul i).trans_le (le_trans ?_ (dominanceLE_iff.mp hml χ hχ))
   rw [dotProduct_sum]
   refine Finset.single_le_sum (f := fun γ ↦ m ⬝ᵥ D.coordinateRoot γ) (fun γ hγ ↦ ?_)
     ((mem_posRootsFinset _ _ _).mpr (t.posRoots_rationalRootSystem ht ▸ simpleIndex_mem_posRoots i))
   refine D.dotProduct_nonneg_of_mem_dominantCocharacters hm ?_
   rw [weightLatticeEmbedding_coordinateRoot]
   exact root_mem_posRootCone_of_mem_posRoots _ _ ((mem_posRootsFinset _ _ _).mp hγ)
-
-/-- A nonzero multiple of an additive map on the weight lattice of `D` extends to the lattice of all
-integral weights, which has the same rank. -/
-private theorem exists_addMonoidHom_apply_eq_nsmul (ξ : D.weightLattice →+ ℤ) :
-    ∃ (N : ℕ) (η : (Fin t.rank → ℤ) →+ ℤ), N ≠ 0 ∧ ∀ μ : D.weightLattice, η μ = N * ξ μ := by
-  have : Finite ((Fin t.rank → ℤ) ⧸ D.weightLattice) := by
-    refine Submodule.finiteQuotientOfFreeOfRankEq _ ?_
-    rw [Module.finrank_eq_card_basis D.weightLatticeBasis, Module.finrank_fintype_fun_eq_card]
-  have : D.weightLattice.toAddSubgroup.FiniteIndex :=
-    AddSubgroup.finiteIndex_iff_finite_quotient.mpr this
-  let N := D.weightLattice.toAddSubgroup.index
-  refine ⟨N, ξ.comp ((N • LinearMap.id).codRestrict D.weightLattice fun μ ↦
-    D.weightLattice.toAddSubgroup.nsmul_index_mem μ).toAddMonoidHom,
-    AddSubgroup.FiniteIndex.index_ne_zero, fun μ ↦ ?_⟩
-  rw [← nsmul_eq_mul, ← map_nsmul, AddMonoidHom.comp_apply]
-  exact congrArg ξ (Subtype.ext (by simp))
 
 /-- A nonzero multiple of a dominant character `χ` is `∑ j, η (ω j) • ω j`, where the `ω j` are the
 weights of the representation and `η` is nonnegative on the simple roots. -/
@@ -172,8 +194,7 @@ theorem exists_nsmul_eq_sum_zsmul_coordinateWeight {χ : Fin t.rank → ℤ}
   let ω (j : Fin D.dim) : D.weightLattice := ⟨D.weight j, D.weight_mem_weightLattice j⟩
   have hcoroot (i : Fin t.rank) (μ : D.weightLattice) :
       P.coroot' (t.simpleIndex ht i) μ = (μ : Fin t.rank → ℤ) i := by
-    rw [← t.coroot'_simpleIndex_apply ht i (μ : Fin t.rank → ℤ), ← D.rootDatum_coroot_apply]
-    simp [P, RootPairing.coroot']
+    simp [P, t.coroot'_simpleIndex_apply ht]
   have hω : AddSubgroup.closure (Set.range ω) = ⊤ := by
     have hrange : Set.range ω = (↑) ⁻¹' Set.range D.weight := by
       ext μ
@@ -200,7 +221,13 @@ theorem exists_nsmul_eq_sum_zsmul_coordinateWeight {χ : Fin t.rank → ℤ}
     exact hχ i
   obtain ⟨n, ξ, hn, hξ, h⟩ :=
     P.exists_nsmul_eq_sum_apply_zsmul_of_forall_coroot'_nonneg hω hrefl hx
-  obtain ⟨N, η, hN, hη⟩ := D.exists_addMonoidHom_apply_eq_nsmul ξ
+  -- A multiple of `ξ` extends to the lattice of all integral weights, which has the same rank.
+  obtain ⟨N, hN, g, -, hg⟩ := LinearMap.exists_comp_eq_nsmul_id_of_injective
+    D.weightLattice.injective_subtype (by
+      rw [Module.finrank_eq_card_basis D.weightLatticeBasis, Module.finrank_fintype_fun_eq_card])
+  let η : (Fin t.rank → ℤ) →+ ℤ := ξ.comp g.toAddMonoidHom
+  have hη (μ : D.weightLattice) : η μ = N * ξ μ := by
+    simpa [η] using congrArg ξ (LinearMap.congr_fun hg μ)
   refine ⟨N * n, η, mul_ne_zero hN hn, fun i ↦ ?_, ?_⟩
   · have := hη (P.root (t.simpleIndex ht i))
     rw [coe_rootDatum_root] at this

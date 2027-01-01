@@ -577,14 +577,22 @@ theorem coe_torusPoints (A : Type v) [CommRing A] (s : Fin t.rank → Aˣ) :
       UniversalEnvelopingAlgebra.kostantTorusMatrix D.lattice D.basis D.coordinateWeight s :=
   (rfl)
 
+/-- The underlying matrix of a torus point of a Chevalley datum is diagonal, with the values of the
+coordinate weights as entries. -/
+theorem coe_torusPoints_eq_diagonal (A : Type v) [CommRing A] (s : Fin t.rank → Aˣ) :
+    ((D.torusPoints A s : Matrix.GeneralLinearGroup (Fin D.dim) A) :
+      Matrix (Fin D.dim) (Fin D.dim) A) =
+        Matrix.diagonal fun j ↦ (torusCharacter s (D.coordinateWeight j) : A) := by
+  rw [coe_torusPoints, UniversalEnvelopingAlgebra.kostantTorusMatrix_apply,
+    Matrix.GeneralLinearGroup.coe_diagonal_apply]
+
 /-- Actual torus points are block upper triangular for every block indexing, since they
 are diagonal in the datum's original weight basis. -/
 theorem blockTriangular_torusPoints (A : Type v) [CommRing A] {α : Type*} [Preorder α]
     (b : Fin D.dim → α) (s : Fin t.rank → Aˣ) :
     ((D.torusPoints A s : Matrix.GeneralLinearGroup (Fin D.dim) A) :
       Matrix (Fin D.dim) (Fin D.dim) A).BlockTriangular b := by
-  rw [D.coe_torusPoints, UniversalEnvelopingAlgebra.kostantTorusMatrix_apply,
-      Matrix.GeneralLinearGroup.coe_diagonal_apply]
+  rw [D.coe_torusPoints_eq_diagonal]
   exact Matrix.blockTriangular_diagonal _
 
 /-- Maps of value rings carry actual torus parameters coordinatewise to their images. -/

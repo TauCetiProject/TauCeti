@@ -78,15 +78,17 @@ then `a` is majorized by `b`, and if `a = b`, they meet only in the coset of `ϖ
 theorem isTriangularFamily_diagGL_zpow (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) :
     (integralGL R K (Fin n)).IsTriangularFamily (upperUnitriangularGroup (Fin n) K) Majorizes
       {a : Fin n → ℤ | Monotone a} fun a ↦ GeneralLinearGroup.diagonal fun i ↦ π ^ a i where
-  exists_mem_doubleCoset g := ⟨_, GeneralLinearGroup.monotone_cartanExponents g,
+  exists_mem_doubleCoset g := ⟨_, Set.mem_ofPred.2 (GeneralLinearGroup.monotone_cartanExponents g),
     GeneralLinearGroup.mem_doubleCoset_diagGL_zpow_cartanExponents hϖ hπ g⟩
   rel_of_mem_doubleCoset {a _} hb _ hu h :=
-    (GeneralLinearGroup.cartanExponents_eq_iff hϖ hπ _ _).2 ⟨hb, h⟩ ▸
+    (GeneralLinearGroup.cartanExponents_eq_iff hϖ hπ _ _).2 ⟨Set.mem_ofPred.1 hb, h⟩ ▸
       GeneralLinearGroup.majorizes_cartanExponents_diagGL_zpow_mul hϖ hπ a hu
   mem_of_mem_doubleCoset ha _ hu h := (GeneralLinearGroup.cartanExponents_diagGL_zpow_mul_eq_iff
-    hϖ hπ ha hu).1 ((GeneralLinearGroup.cartanExponents_eq_iff hϖ hπ _ _).2 ⟨ha, h⟩)
+    hϖ hπ (Set.mem_ofPred.1 ha) hu).1
+      ((GeneralLinearGroup.cartanExponents_eq_iff hϖ hπ _ _).2 ⟨Set.mem_ofPred.1 ha, h⟩)
   trans _ _ _ := Majorizes.trans
-  antisymm ha hb hab hba := hab.eq_of_monovary hba (ha.monovary hb)
+  antisymm ha hb hab hba :=
+    hab.eq_of_monovary hba ((Set.mem_ofPred.1 ha).monovary (Set.mem_ofPred.1 hb))
 
 /-- If the constant term of `f` at `a` is nonzero, then `f` is nonzero at `ϖ ^ b` for some monotone
 `b` majorizing `a`. -/
@@ -94,9 +96,10 @@ theorem exists_monotone_of_constantTerm_ne_zero (hϖ : Irreducible ϖ) (hπ : al
     {f : (integralGL R K (Fin n)).HeckeFunctionAlgebra A} {a : Fin n → ℤ}
     (h : constantTerm π f a ≠ 0) :
     ∃ b, Monotone b ∧ Majorizes a b ∧
-      f (GeneralLinearGroup.diagonal fun i ↦ π ^ b i) ≠ 0 :=
-  (isTriangularFamily_diagGL_zpow hϖ hπ).exists_mem_of_constantTerm_ne_zero
-    (constantTerm_eq_constantTerm_diagonal π f a ▸ h)
+      f (GeneralLinearGroup.diagonal fun i ↦ π ^ b i) ≠ 0 := by
+  rw [constantTerm_eq_constantTerm_diagonal] at h
+  simpa only [Set.mem_ofPred] using
+    (isTriangularFamily_diagGL_zpow hϖ hπ).exists_mem_of_constantTerm_ne_zero h
 
 /-- **Unitriangularity.** If two spherical functions agree at `ϖ ^ b` for every monotone `b ≠ a`
 majorizing the exponent `a`, then their constant terms at `a` differ by exactly as much as
@@ -109,7 +112,8 @@ theorem constantTerm_add_apply_eq (hϖ : Irreducible ϖ) (hπ : algebraMap R K �
     constantTerm π f a + f' (GeneralLinearGroup.diagonal fun i ↦ π ^ a i) =
       constantTerm π f' a + f (GeneralLinearGroup.diagonal fun i ↦ π ^ a i) := by
   rw [constantTerm_eq_constantTerm_diagonal, constantTerm_eq_constantTerm_diagonal]
-  exact (isTriangularFamily_diagGL_zpow hϖ hπ).constantTerm_add_apply_eq h
+  exact (isTriangularFamily_diagGL_zpow hϖ hπ).constantTerm_add_apply_eq fun b hb ↦
+    h b (Set.mem_ofPred.1 hb)
 
 /-- If `f` vanishes at `ϖ ^ b` for every monotone `b ≠ a` majorizing the exponent `a`, then the
 constant term of `f` at `a` is `f (ϖ ^ a)`. -/
@@ -119,7 +123,8 @@ theorem constantTerm_eq_apply (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = 
       f (GeneralLinearGroup.diagonal fun i ↦ π ^ b i) = 0) :
     constantTerm π f a = f (GeneralLinearGroup.diagonal fun i ↦ π ^ a i) :=
   (constantTerm_eq_constantTerm_diagonal π f a).trans
-    ((isTriangularFamily_diagGL_zpow hϖ hπ).constantTerm_eq_apply h)
+    ((isTriangularFamily_diagGL_zpow hϖ hπ).constantTerm_eq_apply fun b hb ↦
+      h b (Set.mem_ofPred.1 hb))
 
 /-- **Injectivity of the unnormalized Satake transform.** If addition in the coefficient semiring is
 cancellative, a spherical function is determined by its constant terms at monotone exponents. The
@@ -128,7 +133,7 @@ theorem eq_of_constantTerm_eq [IsCancelAdd A] (hϖ : Irreducible ϖ) (hπ : alge
     {f f' : (integralGL R K (Fin n)).HeckeFunctionAlgebra A}
     (h : ∀ a, Monotone a → constantTerm π f a = constantTerm π f' a) : f = f' :=
   (isTriangularFamily_diagGL_zpow hϖ hπ).eq_of_constantTerm_eq fun a ha ↦ by
-    simpa only [constantTerm_eq_constantTerm_diagonal] using h a ha
+    simpa only [constantTerm_eq_constantTerm_diagonal] using h a (Set.mem_ofPred.1 ha)
 
 section Indicator
 
@@ -170,18 +175,21 @@ the spherical Hecke algebra to the finitely supported functions on monotone expo
 noncomputable def constantTermMonotoneEquiv [Ring.HasFiniteQuotients R]
     (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) :
     (integralGL R K (Fin n)).HeckeFunctionAlgebra A ≃ₗ[A] ({a : Fin n → ℤ // Monotone a} →₀ A) :=
-  (isTriangularFamily_diagGL_zpow hϖ hπ).constantTermEquiv
+  ((isTriangularFamily_diagGL_zpow hϖ hπ).constantTermEquiv
     (fun b _ ↦ (finite_setOf_majorizes b).subset fun _ ha ↦ ha.2) fun _ _ ↦
-      Subgroup.Commensurable.commensurator_eq_top_iff.1 commensurator_integralGL_eq_top _
+      Subgroup.Commensurable.commensurator_eq_top_iff.1 commensurator_integralGL_eq_top _).trans
+    (Finsupp.domLCongr (Equiv.subtypeEquivRight fun _ ↦ Set.mem_ofPred))
 
 /-- The value of `constantTermMonotoneEquiv` at `a` is the constant term at `a`. -/
 @[simp]
 theorem constantTermMonotoneEquiv_apply [Ring.HasFiniteQuotients R]
     (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
     (f : (integralGL R K (Fin n)).HeckeFunctionAlgebra A) (a : {a : Fin n → ℤ // Monotone a}) :
-    constantTermMonotoneEquiv hϖ hπ f a = constantTerm π f a :=
-  ((isTriangularFamily_diagGL_zpow hϖ hπ).constantTermEquiv_apply _ _ f ⟨a.val, a.property⟩).trans
-    (constantTerm_eq_constantTerm_diagonal π f a).symm
+    constantTermMonotoneEquiv hϖ hπ f a = constantTerm π f a := by
+  rw [constantTermMonotoneEquiv, LinearEquiv.trans_apply, Finsupp.domLCongr_apply,
+    Finsupp.domCongr_apply, Finsupp.equivMapDomain_apply, constantTerm_eq_constantTerm_diagonal]
+  exact ((isTriangularFamily_diagGL_zpow hϖ hπ).constantTermEquiv_apply _ _ f _).trans
+    (by rw [Equiv.subtypeEquivRight_symm_apply])
 
 end Equiv
 
