@@ -31,8 +31,8 @@ The action of `W` on the dual based root datum is the dual of
 `TauCeti.AbsoluteRootData.basedGaloisAction`, restricted along `f`.
 
 Let `K / k` be a field extension, and let `φ` be an embedding over `k` of the algebraic closure of
-`k` in that of `K`. The root datum of `D.baseChange φ` is that of `D`, so `G` and `G_K` have the same
-dual group. The absolute Galois group of `K` acts on it through restriction along `φ`.
+`k` in that of `K`. The root datum of `D.baseChange φ` is that of `D`, so `G` and `G_K` have the
+same dual group. The absolute Galois group of `K` acts on it through restriction along `φ`.
 
 ## Main definitions
 
