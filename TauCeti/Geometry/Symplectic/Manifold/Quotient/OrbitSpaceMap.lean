@@ -46,8 +46,9 @@ orbit spaces that agree on overlaps glue.
 * `TauCeti.SmoothTwoForm.exists_contMDiffOn_isSymplecticMapOn_comp`: local lifts compose, so
   composites of symplectic maps are symplectic
   (`TauCeti.SmoothTwoForm.IsOrbitSpaceSymplecticMap.comp`).
-* `TauCeti.SmoothTwoForm.IsOrbitSpaceSymplecticMap.symm`: the inverse of a bijective symplectic map
-  between orbit spaces of the same dimension is symplectic.
+* `TauCeti.SmoothTwoForm.exists_contMDiffOn_isSymplecticMapOn_of_leftInverse`: local inverses of
+  symplectic maps between orbit spaces of the same dimension have symplectic local lifts, so the
+  inverse of a bijective one is symplectic (`TauCeti.SmoothTwoForm.IsOrbitSpaceSymplecticMap.symm`).
 * `TauCeti.SmoothTwoForm.IsOrbitSpaceSymplecticMap.natCard_stabilizer_le`: for proper actions with
   transversely symplectic forms and orbit spaces of the same dimension, if the isotropy groups of
   `P₁ / G₁` are generically trivial, a symplectic map does not decrease the orders of the isotropy
@@ -269,29 +270,32 @@ private theorem exists_slice_comp
     InfinitesimalAction.finrank_orbitTangent_of_isotropy_eq_bot _ _ (h₁.isotropy_eq_bot x)
   omega
 
-namespace IsOrbitSpaceSymplecticMap
-
-/-- **The inverse of a symplectic map of orbit spaces is symplectic.** Let `φ` be a bijection of
-orbit spaces of the same dimension `dim Pᵢ - dim Gᵢ`, for transversely symplectic forms, with `G₁`
-acting properly. If `φ` is symplectic, so is its inverse. -/
-protected theorem symm (h₁ : σ₁.IsTransverselySymplectic J₁ G₁)
-    (h₂ : σ₂.IsTransverselySymplectic J₂ G₂)
+/-- **Lifts of a local inverse.** Let `f` be a smooth lift, on a neighbourhood `U` of `x`, of a map
+`φ` between orbit spaces of the same dimension `dim Pᵢ - dim Gᵢ`, with `f^* σ₂ = σ₁` for
+transversely symplectic forms and `G₁` acting properly. If `ψ` is a left inverse of `φ` at the
+classes of the points of `U`, then `ψ` has a smooth lift that pulls `σ₁` back to `σ₂` near every
+point `y₀` in the class `φ [x]`. -/
+theorem exists_contMDiffOn_isSymplecticMapOn_of_leftInverse
+    (h₁ : σ₁.IsTransverselySymplectic J₁ G₁) (h₂ : σ₂.IsTransverselySymplectic J₂ G₂)
     (hdim : finrank ℝ E₁ + finrank ℝ EG₂ = finrank ℝ E₂ + finrank ℝ EG₁)
-    {φ : Quotient (orbitRel G₁ P₁) ≃ Quotient (orbitRel G₂ P₂)}
-    (hφ : IsOrbitSpaceSymplecticMap σ₁ σ₂ φ) : IsOrbitSpaceSymplecticMap σ₂ σ₁ φ.symm := by
-  intro y₀
-  obtain ⟨x, hx⟩ := Quotient.exists_rep (φ.symm (Quotient.mk _ y₀))
-  obtain ⟨U, hU, hxU, f, hf, hfσ, hfφ⟩ := hφ x
+    {φ : Quotient (orbitRel G₁ P₁) → Quotient (orbitRel G₂ P₂)}
+    {ψ : Quotient (orbitRel G₂ P₂) → Quotient (orbitRel G₁ P₁)}
+    {x : P₁} {U : Set P₁} (hU : IsOpen U) (hxU : x ∈ U) {f : P₁ → P₂}
+    (hf : ContMDiffOn I₁ I₂ ∞ f U) (hfσ : σ₁.IsSymplecticMapOn σ₂ f U)
+    (hfφ : ∀ y ∈ U, Quotient.mk _ (f y) = φ (Quotient.mk _ y))
+    (hψ : ∀ y ∈ U, ψ (φ (Quotient.mk _ y)) = Quotient.mk _ y)
+    {y₀ : P₂} (hy₀ : φ (Quotient.mk _ x) = Quotient.mk _ y₀) :
+    ∃ W : Set P₂, IsOpen W ∧ y₀ ∈ W ∧ ∃ g : P₂ → P₁, ContMDiffOn I₂ I₁ ∞ g W ∧
+      σ₂.IsSymplecticMapOn σ₁ g W ∧ ∀ y ∈ W, Quotient.mk _ (g y) = ψ (Quotient.mk _ y) := by
   obtain ⟨V, -, s, W, -, -, h0, hs0, hsU, -, -, hs, hF⟩ :=
     exists_slice_comp h₁ h₂ hdim hU hf hfσ hxU
   -- `y₀ = k • f x` is a value of the slice map `F (k, v) = k • f (s v)`.
   obtain ⟨k, hk⟩ : ∃ k : G₂, k • f x = y₀ :=
-    TauCeti.MulAction.quotientMk_eq_quotientMk_iff_exists_smul_eq.1 (by
-      rw [hfφ x hxU, hx, Equiv.apply_symm_apply])
+    TauCeti.MulAction.quotientMk_eq_quotientMk_iff_exists_smul_eq.1 ((hfφ x hxU).trans hy₀)
   have hFk := hF (k, ⟨0, h0⟩)
   have hFy : (fun p : G₂ × W ↦ p.1 • f (s p.2)) (k, ⟨0, h0⟩) = y₀ := by
     simp only [hs0, hk]
-  -- The lift of `φ⁻¹` is `s` after the second component of the local inverse of `F`.
+  -- The lift of `ψ` is `s` after the second component of the local inverse of `F`.
   set L := hFk.localInverse
   have hLopen : IsOpen L.source := hFk.localInverse_open_source
   have hL {y : P₂} (hy : y ∈ L.source) : ContMDiffAt I₂ (J₂.prod 𝓘(ℝ, V)) ∞ L y :=
@@ -317,8 +321,25 @@ protected theorem symm (h₁ : σ₁.IsTransverselySymplectic J₁ G₁)
     rw [SmoothBundleForm.eval₂_apply σ₂, hγ, TauCeti.mpullback_apply_pair,
       mfderiv_comp_apply y hfy hhy, mfderiv_comp_apply y hfy hhy, ← SmoothBundleForm.eval₂_apply]
     exact (hfσ.apply (hsU (L y).2.property) _ _).symm
-  · rw [Equiv.eq_symm_apply, ← hfφ _ (hsU (L y).2.property)]
-    exact TauCeti.MulAction.quotientMk_eq_quotientMk_iff_exists_smul_eq.2 ⟨_, hLy hy⟩
+  · rw [← hψ _ (hsU (L y).2.property), ← hfφ _ (hsU (L y).2.property)]
+    exact congrArg ψ (TauCeti.MulAction.quotientMk_eq_quotientMk_iff_exists_smul_eq.2
+      ⟨_, hLy hy⟩)
+
+namespace IsOrbitSpaceSymplecticMap
+
+/-- **The inverse of a symplectic map of orbit spaces is symplectic.** Let `φ` be a bijection of
+orbit spaces of the same dimension `dim Pᵢ - dim Gᵢ`, for transversely symplectic forms, with `G₁`
+acting properly. If `φ` is symplectic, so is its inverse. -/
+protected theorem symm (h₁ : σ₁.IsTransverselySymplectic J₁ G₁)
+    (h₂ : σ₂.IsTransverselySymplectic J₂ G₂)
+    (hdim : finrank ℝ E₁ + finrank ℝ EG₂ = finrank ℝ E₂ + finrank ℝ EG₁)
+    {φ : Quotient (orbitRel G₁ P₁) ≃ Quotient (orbitRel G₂ P₂)}
+    (hφ : IsOrbitSpaceSymplecticMap σ₁ σ₂ φ) : IsOrbitSpaceSymplecticMap σ₂ σ₁ φ.symm := by
+  intro y₀
+  obtain ⟨x, hx⟩ := Quotient.exists_rep (φ.symm (Quotient.mk _ y₀))
+  obtain ⟨U, hU, hxU, f, hf, hfσ, hfφ⟩ := hφ x
+  exact exists_contMDiffOn_isSymplecticMapOn_of_leftInverse h₁ h₂ hdim hU hxU hf hfσ hfφ
+    (fun y _ ↦ φ.symm_apply_apply _) (by rw [hx, Equiv.apply_symm_apply])
 
 omit [LieGroup J₁ ∞ G₁] [FiniteDimensional ℝ EG₁] [FiniteDimensional ℝ E₁] [I₁.Boundaryless]
   [IsManifold I₁ ∞ P₁] [ContMDiffSMul J₁ I₁ ∞ G₁ P₁] [ProperSMul G₁ P₁] in

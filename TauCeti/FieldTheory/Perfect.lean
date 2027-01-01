@@ -11,7 +11,6 @@ public import Mathlib.FieldTheory.Perfect
 public import Mathlib.GroupTheory.QuotientGroup.Defs
 public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 import Mathlib.Algebra.CharP.Lemmas
-import Mathlib.Algebra.CharP.Subring
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.Algebra.Polynomial.Expand
@@ -89,9 +88,8 @@ instance TauCeti.FixedPoints.perfectField_subfield {G F : Type*} [Monoid G] [Fie
   have : PerfectRing F p := PerfectField.toPerfectRing p
   have h : (FixedPoints.subfield G F).toSubring = FixedPoints.subring F G :=
     SetLike.ext fun _ ↦ Iff.rfl
-  have : PerfectRing (FixedPoints.subfield G F) p := .ofSurjective _ p fun x ↦ by
-    obtain ⟨y, hy⟩ := surjective_frobenius (FixedPoints.subring F G) p ⟨x, h.le x.property⟩
-    exact ⟨⟨y, h.ge y.property⟩, Subtype.ext (congrArg Subtype.val hy)⟩
+  have : PerfectRing (FixedPoints.subfield G F) p :=
+    (RingEquiv.subringCongr h.symm).toMulEquiv.perfectRing p
   exact PerfectRing.toPerfectField _ p
 
 /-- An irreducible polynomial over a perfect field has no repeated roots in any domain over that
