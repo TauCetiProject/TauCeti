@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Units.Basic
+public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 import Mathlib.FieldTheory.Galois.Basic
 import Mathlib.NumberTheory.NumberField.InfinitePlace.Ramification
 import Mathlib.RingTheory.Norm.Transitivity
+import Mathlib.Algebra.Ring.Semireal.Basic
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 
 /-!
 # Logarithms of Galois conjugates of units
@@ -64,7 +67,6 @@ value one is `1` or `-1`. -/
 theorem eq_one_or_neg_one_of_forall_log_norm_algEquiv_eq_zero [IsGalois ℚ K] [IsTotallyReal K]
     (φ : K →+* ℂ) (v : (𝓞 K)ˣ)
     (hv : ∀ g : K ≃ₐ[ℚ] K, Real.log ‖φ (g (v : K))‖ = 0) : v = 1 ∨ v = -1 := by
-  have : IsSemireal K := isSemireal_of_isTotallyReal K
   suffices h : v ∈ NumberField.Units.torsion K from
     torsion_eq_one_or_neg_one_of_isSemireal ⟨v, h⟩
   rw [NumberField.Units.mem_torsion]

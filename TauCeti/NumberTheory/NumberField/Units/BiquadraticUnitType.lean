@@ -17,6 +17,8 @@ import TauCeti.Algebra.BigOperators.Group.SignedProd
 import TauCeti.NumberTheory.NumberField.AutomorphismAction
 import Mathlib.GroupTheory.SpecificGroups.KleinFour
 import Mathlib.Algebra.Group.Subgroup.Lattice
+import Mathlib.Algebra.Ring.Semireal.Basic
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 
 /-!
 # Kubota's unit type of a real biquadratic field
@@ -359,7 +361,6 @@ private theorem mem_of_signed_squares [IsTotallyReal K]
     · right; rw [h, inc_neg]
   have hw : (u * P⁻¹) ^ 2 = 1 ∨ (u * P⁻¹) ^ 2 = -1 :=
     mul_inv_sq_eq_or_eq_neg u P 1 (by simpa only [mul_one] using hprod)
-  have : IsSemireal K := TauCeti.NumberField.Units.isSemireal_of_isTotallyReal K
   rcases TauCeti.NumberField.Units.eq_one_or_neg_one_of_sq_eq_one_or_neg_one (u * P⁻¹) hw with
     h | h
   · exact ⟨v, mul_inv_eq_one.1 h⟩

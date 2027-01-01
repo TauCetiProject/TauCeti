@@ -11,6 +11,8 @@ public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 import TauCeti.NumberTheory.NumberField.Units.Dirichlet
 import TauCeti.NumberTheory.NumberField.Units.Basic
 import TauCeti.Algebra.BigOperators.Group.SignedProd
+import Mathlib.Algebra.Ring.Semireal.Basic
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 
 /-!
 # Generators of units up to sign
@@ -59,7 +61,6 @@ theorem nonempty_signedGen (F : Type*) [Field F] [NumberField F] [IsTotallyReal 
     Fintype.prod_eq_single i0 fun j hj ↦ (hj (hall j)).elim
   refine ⟨⟨ε, fun η ↦ ?_⟩⟩
   obtain ⟨⟨ζ, e⟩, hx, hu⟩ := NumberField.Units.exist_unique_eq_mul_prod F η
-  have : IsSemireal F := TauCeti.NumberField.Units.isSemireal_of_isTotallyReal F
   dsimp only at hx
   rw [hprod] at hx
   refine ⟨e i0, ?_, ?_⟩

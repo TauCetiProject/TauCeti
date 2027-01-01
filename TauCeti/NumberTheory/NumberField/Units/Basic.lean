@@ -7,10 +7,10 @@ module
 
 public import Mathlib.Algebra.Ring.Semireal.Defs
 public import Mathlib.NumberTheory.NumberField.Units.Basic
-public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 public import Mathlib.Order.Filter.TendstoCofinite
 import Mathlib.NumberTheory.NumberField.Norm
 import TauCeti.Algebra.Group.Units.Basic
+import TauCeti.NumberTheory.NumberField.RingOfIntegers.Basic
 import TauCeti.Algebra.Order.Ring.Ordering.Semireal
 import TauCeti.Algebra.Ring.Semireal
 import TauCeti.NumberTheory.NumberField.Minpoly
@@ -170,18 +170,9 @@ theorem val_map_algebraMap_ringOfIntegers_subfield (F : Subfield K) (u : (𝓞 F
 of `F`. -/
 theorem exists_unitsMap_algebraMap_ringOfIntegers_subfield_eq (F : Subfield K) (x : (𝓞 K)ˣ)
     (hx : (x : K) ∈ F) :
-    ∃ η : (𝓞 F)ˣ, Units.map (algebraMap (𝓞 F) (𝓞 K)).toMonoidHom η = x := by
-  let y : F := ⟨x, hx⟩
-  have hy : IsIntegral ℤ y :=
-    (isIntegral_algebraMap_iff (A := F) (B := K)).1 (RingOfIntegers.isIntegral_coe (x : 𝓞 K))
-  let a : 𝓞 F := ⟨y, hy⟩
-  have ha : algebraMap (𝓞 F) (𝓞 K) a = (x : 𝓞 K) := by
-    apply NumberField.RingOfIntegers.ext
-    simp only [RingOfIntegers.coe_eq_algebraMap]
-    rw [← IsScalarTower.algebraMap_apply (𝓞 F) (𝓞 K) K,
-      IsScalarTower.algebraMap_apply (𝓞 F) F K]
-    rfl -- `a` was constructed from the underlying value of `x`.
-  exact (TauCeti.mem_range_iff_exists_units_map_eq (algebraMap (𝓞 F) (𝓞 K)) x).1 ⟨a, ha⟩
+    ∃ η : (𝓞 F)ˣ, Units.map (algebraMap (𝓞 F) (𝓞 K)).toMonoidHom η = x :=
+  (TauCeti.mem_range_iff_exists_units_map_eq (algebraMap (𝓞 F) (𝓞 K)) x).1
+    ((RingOfIntegers.mem_range_algebraMap_iff_coe_mem_range (x : 𝓞 K)).2 ⟨⟨x, hx⟩, rfl⟩)
 
 end Coe
 
@@ -245,12 +236,6 @@ theorem eq_one_or_neg_one_of_sq_eq_one_or_neg_one [IsSemireal K] (w : (𝓞 K)ˣ
   rcases hw with h | h <;> rw [h]
   · simp
   · exact neg_one_sq
-
-/-- A totally real number field is semireal. -/
-theorem isSemireal_of_isTotallyReal (F : Type*) [Field F] [NumberField F] [IsTotallyReal F] :
-    IsSemireal F := by
-  obtain ⟨w⟩ : Nonempty (InfinitePlace F) := inferInstance
-  exact .of_ringHom (embedding_of_isReal (IsTotallyReal.isReal w))
 
 end Torsion
 
