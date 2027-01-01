@@ -249,11 +249,11 @@ theorem exists_eLpNorm_eLpNorm_schrodingerPropagator_sub_smul_schrodingerRetarde
       (schrodingerPropagator ℂ t f -
         Complex.I • schrodingerRetardedL (Q).conjExponent (R).conjExponent I Ψ t) =
       schrodingerRetardedL (Q).conjExponent (R).conjExponent I (-Complex.I • (Φ - Ψ)) t := by
-    rw [map_smul, map_sub, smul_apply, FunLike.coe_sub, Pi.sub_apply, neg_smul, smul_sub]
+    simp only [neg_smul, smul_sub, map_neg, map_sub, map_smul, FunLike.coe_neg, FunLike.coe_sub,
+      FunLike.coe_smul, Pi.neg_apply, Pi.sub_apply, Pi.smul_apply]
     abel
   simp_rw [hsub]
-  exact (hC hI _).trans_eq (by rw [eNorm_smul, eNorm_neg, ← ofReal_norm, Complex.norm_I,
-    ENNReal.ofReal_one, one_mul])
+  exact (hC hI _).trans_eq (by simp [eNorm_eq_nnNorm, nnNorm_smul])
 
 /-! ### The mass-subcritical and mass-critical cases -/
 

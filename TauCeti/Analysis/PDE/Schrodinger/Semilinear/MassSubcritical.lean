@@ -154,14 +154,12 @@ private theorem ae_ae_zero_eq_powerNonlinearity [Fact (1 ≤ ENNReal.ofReal (α 
       (0 : Lp (Lp ℂ (R).conjExponent (volume : Measure E)) (Q).conjExponent
         (volume.restrict (Ioc 0 T))) s x = Semilinear.powerNonlinearity μ (α + 1)
           ((0 : Lp (Lp ℂ R (volume : Measure E)) Q (volume.restrict (Ioc 0 T))) s x) := by
-  filter_upwards [Lp.coeFn_zero (E := Lp ℂ (R).conjExponent (volume : Measure E))
-      (p := (Q).conjExponent) (μ := volume.restrict (Ioc 0 T)),
-    Lp.coeFn_zero (E := Lp ℂ R (volume : Measure E)) (p := Q)
-      (μ := volume.restrict (Ioc 0 T))] with s h₁ h₂
-  rw [h₁, h₂, Pi.zero_apply, Pi.zero_apply]
-  filter_upwards [Lp.coeFn_zero (E := ℂ) (p := (R).conjExponent) (μ := (volume : Measure E)),
-    Lp.coeFn_zero (E := ℂ) (p := R) (μ := (volume : Measure E))] with x h₃ h₄
-  rw [h₃, h₄]
+  filter_upwards [
+    Lp.ae_ae_eq_zero ℂ (R).conjExponent (volume : Measure E) (Q).conjExponent
+      (volume.restrict (Ioc 0 T)) 2,
+    Lp.ae_ae_eq_zero ℂ R (volume : Measure E) Q (volume.restrict (Ioc 0 T)) 2] with s hΦ hv
+  filter_upwards [hΦ, hv, Lp.coeFn_zero ℂ 2 volume] with x h₁ h₂ h₀
+  rw [h₁, h₂, Pi.zero_apply, h₀]
   exact (Semilinear.powerNonlinearity_zero _ _).symm
 
 /-! ### Local and global existence -/

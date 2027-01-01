@@ -712,10 +712,12 @@ theorem AEStronglyMeasurable.exists_ae_ae_eq_of_eLpNorm_eLpNorm_lt_top
   have hgsec : ∀ᵐ x ∂μ, eLpNorm (fun y ↦ g (x, y)) r ν ≤ 1 := by
     filter_upwards [hfin] with x hx
     have hgx : (fun y ↦ g (x, y)) = (n x)⁻¹ • fun y ↦ f (x, y) := rfl
-    rw [hgx, eLpNorm_const_smul, ← ofReal_norm, norm_inv, Real.norm_of_nonneg (hnpos x).le,
-      ← ENNReal.ofReal_toReal hx.ne, ← ENNReal.ofReal_mul (inv_nonneg.2 (hnpos x).le),
-      ENNReal.ofReal_le_one]
-    exact inv_mul_le_one_of_le₀ (le_max_right _ _) (hnpos x).le
+    have hle : eLpNorm (fun y ↦ f (x, y)) r ν ≤ ‖n x‖ₑ :=
+      ((ENNReal.le_ofReal_iff_toReal_le hx.ne (hnpos x).le).2 (le_max_right _ _)).trans
+        (Real.ofReal_le_eNorm _)
+    rw [hgx, eLpNorm_const_smul, eNorm_inv (hnpos x).ne']
+    grw [hle]
+    exact ENNReal.inv_mul_le_one _
   have hr0 : r ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ r)).ne'
   have hgr : MemLp g r (μ.toFinite.prod ν) := by
     rw [memLp_iff_eLpNorm_of_ne_zero hr0, TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm hg]
