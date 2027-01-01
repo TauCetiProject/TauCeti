@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ToricOrbifold.Isomorphism
 public import TauCeti.Geometry.Toric.Delzant.Labeled.Basic
 
-import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.TangentQuotient
+import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Tangent.Quotient
 import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ToricOrbifold.Fiber
 import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ToricOrbifold.Label
 import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ToricOrbifold.TorusEquiv
@@ -67,7 +67,7 @@ attribute [local instance] ContMDiffMul.boundarylessManifold
 local instance instFactTwoPiPosLabeledUniqueness : Fact (0 < 2 * Real.pi) := ⟨Real.two_pi_pos⟩
 
 variable {ET HT : Type*} [NormedAddCommGroup ET] [NormedSpace ℝ ET] [FiniteDimensional ℝ ET]
-  [TopologicalSpace HT] {IT : ModelWithCorners ℝ ET HT} [IT.Boundaryless]
+  [TopologicalSpace HT] {IT : ModelWithCorners ℝ ET HT}
   {T : Type*} [TopologicalSpace T] [ChartedSpace HT T] [CommGroup T] [LieGroup IT ∞ T]
   [CompactSpace T]
   {EG₁ HG₁ : Type*} [NormedAddCommGroup EG₁] [NormedSpace ℝ EG₁] [FiniteDimensional ℝ EG₁]
@@ -178,9 +178,13 @@ theorem exists_isToricOrbifoldIso_of_labeledPolytope_eq [T2Space T] {N ι : Type
   have := hi.discreteTopology_range_smul (2 * Real.pi)
   obtain ⟨κ, hκ⟩ := exists_continuousMulEquiv_quotient_apply_mulInvariantExp (I := IT) hL
   let κ' : T →* Multiplicative (ET ⧸ ((2 * Real.pi) • i).range) := κ
-  have hdκ := groupLieAlgebraMap_quotient_apply (I := IT) (κ := κ') κ.continuous hκ
+  have hdκ := groupLieAlgebraMap_apply_eq_self_of_forall_apply_mulInvariantExp (I := IT) (κ := κ')
+    κ.continuous hκ
   have hker₁ : (κ'.comp π₁).ker = π₁.ker := MonoidHom.ker_comp_of_injective _ _ κ.injective
   have hker₂ : (κ'.comp π₂).ker = π₂.ker := MonoidHom.ker_comp_of_injective _ _ κ.injective
+  -- The Lie algebras of `T` and of `𝔱 / 2π i(N)` are both the model space `ET` by definition, so
+  -- `μ₁` and `μ₂` are also moment maps for `𝔱 / 2π i(N)`. This is why the compatibility of the
+  -- moment maps in `exists_of_comp` below is `id`.
   have h₁' := h₁.comp_continuousMulEquiv (IT' := 𝓘(ℝ, ET)) (μ' := μ₁) κ
     fun x ↦ LinearMap.ext fun v ↦ congrArg (μ₁ x) (hdκ v)
   have h₂' := h₂.comp_continuousMulEquiv (IT' := 𝓘(ℝ, ET)) (μ' := μ₂) κ

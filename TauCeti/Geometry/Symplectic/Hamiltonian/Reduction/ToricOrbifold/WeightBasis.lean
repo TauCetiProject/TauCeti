@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ToricOrbifold.Basic
-import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.TangentLattice
+import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Tangent.Lattice
 import TauCeti.Geometry.Lie.Subgroup.Stabilizer.Exponential
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ToricOrbifold.Fiber

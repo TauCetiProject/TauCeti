@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ToricOrbifold.Isomorphism
 public import TauCeti.Geometry.Toric.Delzant.Quotient.ToricOrbifold
 
-import TauCeti.Geometry.Lie.Exponential.DiscreteQuotient
 import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ToricOrbifold.LocalIsomorphism
 import TauCeti.Geometry.Toric.Delzant.Quotient.Gluing
 import TauCeti.Geometry.Toric.Delzant.Quotient.Topology
@@ -111,13 +110,10 @@ theorem IsRationalSimple.exists_isToricOrbifoldIso_delzantLevel_of_labeledPolyto
   have hpoly := facetPolyhedron_nsmul (i := i) (u := u) (c := c) hm
   have hne : (facetPolyhedron i u c).Nonempty :=
     (hΔ.exists_activeSet_eq_empty hi.injective).imp fun _ ↦ And.left
-  have := compactSpace_delzantQuotient (hpoly ▸ hΔ.isBounded)
-  have := DelzantQuotient.connectedSpace hβ (hpoly ▸ hΔ.isBounded) (hpoly ▸ hne)
-  let e : DelzantQuotient i (fun j ↦ m j • u j) (fun j ↦ m j * c j) ≃ₜ
-      Quotient (orbitRel πΔ.ker Z) := DelzantQuotient.homeomorphOrbitRelQuotient i _ _
-  have : CompactSpace (Quotient (orbitRel πΔ.ker Z)) := e.compactSpace
-  have : PreconnectedSpace (Quotient (orbitRel πΔ.ker Z)) :=
-    e.surjective.denseRange.preconnectedSpace e.continuous
+  have : CompactSpace (Quotient (orbitRel πΔ.ker Z)) :=
+    DelzantQuotient.compactSpace_orbitRelQuotient (hpoly ▸ hΔ.isBounded)
+  have : ConnectedSpace (Quotient (orbitRel πΔ.ker Z)) :=
+    DelzantQuotient.connectedSpace_orbitRelQuotient hβ (hpoly ▸ hΔ.isBounded) (hpoly ▸ hne)
   have hμΔ (z) : (LinearMap.toContinuousLinearMap (μΔ z) : StrongDual ℝ V) =
       DelzantQuotient.reducedMomentMap hβ (DelzantQuotient.mk z) :=
     LinearMap.toContinuousLinearMap_coe _
@@ -126,16 +122,11 @@ theorem IsRationalSimple.exists_isToricOrbifoldIso_delzantLevel_of_labeledPolyto
       range fun z ↦ (LinearMap.toContinuousLinearMap (μΔ z) : StrongDual ℝ V) := by
     rw [funext hμΔ, ← hΔ.range_reducedMomentMap_nsmul hm]
     exact (DelzantQuotient.mk_surjective.range_comp _).symm
-  have hT (τ : V) : mulInvariantExp (I := 𝓘(ℝ, V))
-      (G := Multiplicative (V ⧸ ((2 * π) • i).range)) ((2 * π) • τ) = 1 ↔ τ ∈ range i := by
-    refine (Eq.congr_left (AddSubgroup.mulInvariantExp_quotient _ _)).trans ?_
-    rw [ofAdd_eq_one, QuotientAddGroup.eq_zero_iff]
-    exact exists_congr fun n ↦ (smul_right_injective V two_pi_pos.ne').eq_iff
   refine hΔ.exists_isToricOrbifoldIso_delzantLevel_of_forall_exists hi hm h fun y hy ↦ ?_
   obtain ⟨z, rfl⟩ := hrangeΔ ▸ hy
   obtain ⟨x, hx⟩ := hrange ▸ hy
-  obtain ⟨U, φ, ψ, hU, hzU, hφ, -⟩ := hZ.exists_isToricOrbifoldIsoOn_of_labeledPolytope_eq h hi hT
-    hΔ hrangeΔ hrange
+  obtain ⟨U, φ, ψ, hU, hzU, hφ, -⟩ := hZ.exists_isToricOrbifoldIsoOn_of_labeledPolytope_eq h hi
+    (hi.mulInvariantExp_smul_eq_one_iff two_pi_pos.ne') hΔ hrangeΔ hrange
     (fun z j hj ↦ hΔ.natCard_stabilizer_ker_of_activeSet_eq_singleton hi hm z (hμΔ z ▸ hj)) hlabel
     (LinearMap.toContinuousLinearMap.injective hx.symm)
   -- `toContinuousLinearMap` is the inverse of the coercion to linear maps.

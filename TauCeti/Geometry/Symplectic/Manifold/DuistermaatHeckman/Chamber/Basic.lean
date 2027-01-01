@@ -12,7 +12,7 @@ public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman
 public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.Density
 public import TauCeti.Geometry.Toric.Algebraic.Lattice.Measure
 public import TauCeti.Topology.Algebra.ProperAction.Basic
-import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.TangentLattice
+import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Tangent.Lattice
 import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.GroupAction.LocallyFree.Null
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
