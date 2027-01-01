@@ -59,6 +59,7 @@ trivial. For a split group one can arrange this by taking `Q` trivial.
 * `TauCeti.Langlands.WeakGlobalArthurClass`: conjugacy classes of weak global Arthur homomorphisms,
   with the orbit `TauCeti.Langlands.WeakGlobalArthurClass.nilpotentOrbit` of `N_ψ`.
 * `TauCeti.Langlands.WeakGlobalArthurClass.satakeClass`: the Satake evaluation.
+* `TauCeti.Langlands.WeakGlobalArthurClass.mono`: enlarging the set `S`.
 
 ## Main results
 
@@ -70,6 +71,9 @@ trivial. For a split group one can arrange this by taking `Q` trivial.
 * `TauCeti.Langlands.WeakGlobalArthurClass.isSemisimple_satakeClass`,
   `TauCeti.Langlands.WeakGlobalArthurClass.right_satakeClass`: the Satake evaluation is a semisimple
   class in the component of Frobenius.
+* `TauCeti.Langlands.WeakGlobalArthurClass.satakeClass_inv`,
+  `TauCeti.Langlands.WeakGlobalArthurClass.satakeClass_eq_of_forall_eq_one`: the Satake evaluation
+  is the same for `v` and `v⁻¹`, and for all embeddings if `η` is trivial.
 
 ## References
 
@@ -154,10 +158,26 @@ theorem ofWeil_atPlace (φ : TauCeti.WeilGroup 𝔽 F E →* LGroup ρ k) (hφ :
         fun w ↦ hφ (continuousLocalWeilMap 𝔽 j w) := by
   rw [atPlace_def, ofWeil_comp]
 
+/-- The localization of the Arthur homomorphism given by `s : SL₂ → G`. -/
+@[simp]
+theorem ofSl2_atPlace (s : H ⟶ SpecialLinear.coordinateHopfAlgebra k 2)
+    (hs : ∀ (w : TauCeti.WeilGroup 𝔽 F E) (x : SL(2, k)),
+      Commute (inr (η w)) (LGroup.algebraicHom ρ s x)) :
+    (ofSl2 s hs).atPlace j =
+      ofSl2
+        (η := η.comp (continuousLocalWeilMap 𝔽 j : ClassFieldTheory.WeilGroup P.Completion →* _))
+        s fun w ↦ hs (continuousLocalWeilMap 𝔽 j w) := by
+  rw [atPlace_def, ofSl2_comp]
+
 /-- Localization does not change the nilpotent element. -/
 @[simp]
 theorem nilpotent_atPlace : (ψ.atPlace j).nilpotent = ψ.nilpotent := by
   rw [atPlace_def, nilpotent_comp]
+
+/-- Localization does not change the nilpotent orbit. -/
+@[simp]
+theorem nilpotentOrbit_atPlace : (ψ.atPlace j).nilpotentOrbit = ψ.nilpotentOrbit := by
+  rw [atPlace_def, nilpotentOrbit_comp]
 
 /-- **The localization for another embedding.** The localizations at `P` for the embeddings `j` and
 `j'` differ by conjugation by a value of `ψ` on `W_F` and by an element of the absolute Galois group
@@ -298,6 +318,12 @@ theorem toLArthurHom_smul (g : WithConv (H →ₐ[k] k)) (ψ : WeakGlobalArthurH
 instance : MulAction (WithConv (H →ₐ[k] k)) (WeakGlobalArthurHom R ρ η S) :=
   toLArthurHom_injective.mulAction _ toLArthurHom_smul
 
+/-- Enlarging `S` commutes with conjugation. -/
+@[simp]
+theorem smul_mono {S' : Set (Place 𝔽 F)} (hS : S ⊆ S') (g : WithConv (H →ₐ[k] k))
+    (ψ : WeakGlobalArthurHom R ρ η S) : (g • ψ).mono hS = g • ψ.mono hS :=
+  toLArthurHom_injective (by simp)
+
 end Conj
 
 end WeakGlobalArthurHom
@@ -328,6 +354,26 @@ theorem nilpotentOrbit_mk (ψ : WeakGlobalArthurHom R ρ η S) :
     nilpotentOrbit (Quotient.mk _ ψ) = ψ.nilpotentOrbit :=
   MulAction.orbitRelQuotientLift_mk _
 
+/-- Enlarging the set of places at which ramification is allowed, on conjugacy classes. -/
+def mono {S' : Set (Place 𝔽 F)} (hS : S ⊆ S') :
+    WeakGlobalArthurClass R ρ η S → WeakGlobalArthurClass R ρ η S' :=
+  MulAction.orbitRelQuotientLift (fun ψ ↦ Quotient.mk _ (ψ.mono hS)) fun g ψ ↦ by
+    rw [WeakGlobalArthurHom.smul_mono]
+    exact Quotient.sound (MulAction.orbitRel_apply.2 (MulAction.mem_orbit _ g))
+
+/-- Enlarging `S` on the class of `ψ`. -/
+@[simp]
+theorem mono_mk {S' : Set (Place 𝔽 F)} (hS : S ⊆ S') (ψ : WeakGlobalArthurHom R ρ η S) :
+    mono hS (Quotient.mk _ ψ) = Quotient.mk _ (ψ.mono hS) :=
+  MulAction.orbitRelQuotientLift_mk _
+
+/-- Enlarging `S` does not change the nilpotent orbit. -/
+@[simp]
+theorem nilpotentOrbit_mono {S' : Set (Place 𝔽 F)} (hS : S ⊆ S')
+    (c : WeakGlobalArthurClass R ρ η S) : (c.mono hS).nilpotentOrbit = c.nilpotentOrbit := by
+  induction c using Quotient.inductionOn with
+  | h ψ => simp
+
 variable {P : Place 𝔽 F} (j : E →ₐ[F] AlgebraicClosure P.Completion) (v : kˣ)
 
 /-- **The Satake evaluation** of a class of weak global Arthur homomorphisms at a place `P`, for an
@@ -336,7 +382,7 @@ embedding `j` of `E` in an algebraic closure of the completion at `P`: the class
 the number of elements of the residue field. The evaluation is meaningful for `P` outside `S`. Then
 another embedding conjugates a representative by a value of `ψ` on `W_F`
 (`TauCeti.Langlands.LArthurHom.exists_satakeClass_atPlace_eq`), and if `η` is trivial the class does
-not depend on `j` (`TauCeti.Langlands.LArthurHom.satakeClass_atPlace_eq_of_forall_eq_one`). -/
+not depend on `j` (`TauCeti.Langlands.WeakGlobalArthurClass.satakeClass_eq_of_forall_eq_one`). -/
 def satakeClass : WeakGlobalArthurClass R ρ η S → LGroup.ConjClass ρ k :=
   MulAction.orbitRelQuotientLift (fun ψ ↦ (ψ.toLArthurHom.atPlace j).satakeClass v) fun g ψ ↦ by
     rw [WeakGlobalArthurHom.toLArthurHom_smul, LArthurHom.smul_atPlace,
@@ -348,8 +394,32 @@ theorem satakeClass_mk (ψ : WeakGlobalArthurHom R ρ η S) :
     satakeClass j v (Quotient.mk _ ψ) = (ψ.toLArthurHom.atPlace j).satakeClass v :=
   MulAction.orbitRelQuotientLift_mk _
 
-variable (hP : P ∉ S) (c : WeakGlobalArthurClass R ρ η S)
+variable (c : WeakGlobalArthurClass R ρ η S)
+
+/-- Enlarging `S` does not change the Satake evaluation. -/
+@[simp]
+theorem satakeClass_mono {S' : Set (Place 𝔽 F)} (hS : S ⊆ S') :
+    (c.mono hS).satakeClass j v = c.satakeClass j v := by
+  induction c using Quotient.inductionOn with
+  | h ψ => simp
+
+/-- The Satake evaluations for `v` and `v⁻¹` are equal. -/
+@[simp]
+theorem satakeClass_inv : c.satakeClass j v⁻¹ = c.satakeClass j v := by
+  induction c using Quotient.inductionOn with
+  | h ψ => simp
+
+variable (hP : P ∉ S)
 include hP
+
+/-- If `η` is trivial, as one can arrange for a split group by taking `Q` trivial, then the Satake
+evaluation at a place outside `S` does not depend on the embedding. -/
+theorem satakeClass_eq_of_forall_eq_one (j' : E →ₐ[F] AlgebraicClosure P.Completion)
+    (hη : ∀ w, η w = 1) : c.satakeClass j' v = c.satakeClass j v := by
+  induction c using Quotient.inductionOn with
+  | h ψ =>
+    rw [satakeClass_mk, satakeClass_mk]
+    exact LArthurHom.satakeClass_atPlace_eq_of_forall_eq_one j' (ψ.isUnramified P hP j) hη v
 
 /-- **The Satake evaluation at a place outside `S` is a semisimple class.** -/
 theorem isSemisimple_satakeClass : (c.satakeClass j v).IsSemisimple := by

@@ -22,9 +22,9 @@ module topology of this submodule (`TauCeti.FGContinuous`).
 
 The submodule depends on `h`, but it is the same for all of `W`. Fargues and Scholze, and
 `Representation.IsFGContinuous`, only ask for such a submodule on each compact subset of `W`. For a
-general ring `R` the condition used here is stronger. For example, the homomorphism from the discrete
-group `ℤ` to `𝔾ₘ(ℚ_ℓ)` with `1 ↦ ℓ` satisfies the condition on compact subsets for `R = ℤ_ℓ`, but
-its values are unbounded, so it is not FG-continuous over `ℤ_ℓ` in the present sense.
+general ring `R` the condition used here is stronger. For example, the homomorphism from the
+discrete group `ℤ` to `𝔾ₘ(ℚ_ℓ)` with `1 ↦ ℓ` satisfies the condition on compact subsets for
+`R = ℤ_ℓ`, but its values are unbounded, so it is not FG-continuous over `ℤ_ℓ` in the present sense.
 
 For a field `R` over which `k` is algebraic, FG-continuity expresses that `ψ` is continuous with a
 finite coefficient model on `W`. Suppose that `G` has a model over `R`, with coordinate ring

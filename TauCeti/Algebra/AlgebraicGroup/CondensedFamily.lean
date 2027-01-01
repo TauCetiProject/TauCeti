@@ -223,8 +223,11 @@ theorem fgContinuousOnCompacts_mul_apply [IsTopologicalRing R] {k : Type*} [Comm
     [Bialgebra k H] [Algebra k A] {x y : X → WithConv (H →ₐ[k] A)}
     (hx : ∀ h, FGContinuousOnCompacts R fun t ↦ (x t).ofConv h)
     (hy : ∀ h, FGContinuousOnCompacts R fun t ↦ (y t).ofConv h) (h : H) :
-    FGContinuousOnCompacts R fun t ↦ (x t * y t).ofConv h := by
-  simpa only [AlgHom.convMul_apply_eq_sum _ _ (ℛ k h)] using .sum fun i _ ↦ (hx _).mul (hy _)
+    FGContinuousOnCompacts R fun t ↦ (x t * y t).ofConv h :=
+  fgContinuousOnCompacts_iff.2 fun K hK ↦
+    fgContinuous_mul_apply (x := fun t : K ↦ x t) (y := fun t : K ↦ y t)
+      (fun h ↦ fgContinuousOnCompacts_iff.1 (hx h) K hK)
+      (fun h ↦ fgContinuousOnCompacts_iff.1 (hy h) K hK) h
 
 namespace IsCondensedFamily
 

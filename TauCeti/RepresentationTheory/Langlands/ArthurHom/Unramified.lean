@@ -116,6 +116,15 @@ theorem IsUnramified.satakeClass_ofWeil {φ : WeilGroup L →* LGroup ρ k}
     (hΦ : weilDegree L Φ = .ofAdd (-1)) (u : kˣ) : (ofWeil φ hφ).satakeClass u = .mk (φ Φ) := by
   rw [h.satakeClass_eq_mk hΦ, toMonoidHom_ofWeil_apply]
 
+/-- The Satake class of an unramified Arthur homomorphism given by `s : SL₂ → G` is the class of
+`(1, η Φ) s(diag(u, u⁻¹))`, for a lift `Φ` of the geometric Frobenius. -/
+theorem IsUnramified.satakeClass_ofSl2 {s : H ⟶ SpecialLinear.coordinateHopfAlgebra k 2}
+    {hs : ∀ (w : WeilGroup L) (x : SL(2, k)), Commute (inr (η w)) (LGroup.algebraicHom ρ s x)}
+    (h : (ofSl2 s hs).IsUnramified) {Φ : WeilGroup L} (hΦ : weilDegree L Φ = .ofAdd (-1))
+    (u : kˣ) : (ofSl2 s hs).satakeClass u =
+      .mk (inr (η Φ) * LGroup.algebraicHom ρ s (diag2nUnit zero_ne_one u)) := by
+  rw [h.satakeClass_eq_mk hΦ, toMonoidHom_ofSl2_apply]
+
 /-- The Satake class lies in the component of Frobenius. -/
 theorem IsUnramified.right_satakeClass (hψ : ψ.IsUnramified) {Φ : WeilGroup L}
     (hΦ : weilDegree L Φ = .ofAdd (-1)) (u : kˣ) : (ψ.satakeClass u).right = η Φ := by
