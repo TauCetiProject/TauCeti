@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Ring.Subsemiring.Basic
 public import TauCeti.NumberTheory.LocalField.GaloisAction
 public import TauCeti.NumberTheory.LocalField.IntegerRing.Padic
 public import TauCeti.NumberTheory.LocalField.NormalBasis

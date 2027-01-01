@@ -22,6 +22,10 @@ not divisible by the prime.
 In a commutative ring, if `eᵢ` and `oᵢ` lie in a subsemiring, so does
 `∏ᵢ (eᵢ + oᵢ) ^ nᵢ - ∏ᵢ (eᵢ - oᵢ) ^ nᵢ` (`SubsemiringClass.prod_add_pow_sub_prod_sub_pow_mem`):
 the second product changes the sign of the terms of odd degree in the `oᵢ` only.
+
+For any additive submonoid with one, nonvanishing of a natural-number cast agrees with nonvanishing
+in the ambient type (`AddSubmonoidWithOneClass.neZero_natCast_iff`,
+`AddSubmonoidWithOneClass.neZero_natCast`).
 -/
 
 public section
@@ -142,3 +146,22 @@ theorem exists_mem_subsemiring_of_pow_mul_eq {A B : Type*} [Semiring A] [Semirin
     rw [map_mul, map_pow, ← hb, ← mul_assoc, pow_mul_pow_eq_one m hup, one_mul]⟩
 
 end RingHom
+
+namespace AddSubmonoidWithOneClass
+
+/-- A natural-number cast is nonzero in an additive submonoid with one if and only if it is nonzero
+in the ambient type. -/
+@[simp]
+theorem neZero_natCast_iff {R S : Type*} [AddMonoidWithOne R] [SetLike S R]
+    [AddSubmonoidWithOneClass S R] {n : ℕ} {s : S} :
+    NeZero (n : s) ↔ NeZero (n : R) := by
+  rw [neZero_iff, neZero_iff]
+  exact (ZeroMemClass.coe_eq_zero (x := (n : s))).not.symm
+
+/-- A natural-number cast that is nonzero in the ambient type is nonzero in every additive
+submonoid with one. -/
+instance neZero_natCast {R S : Type*} [AddMonoidWithOne R] [SetLike S R]
+    [AddSubmonoidWithOneClass S R] (s : S) (n : ℕ) [NeZero (n : R)] : NeZero (n : s) :=
+  neZero_natCast_iff.mpr ‹_›
+
+end AddSubmonoidWithOneClass

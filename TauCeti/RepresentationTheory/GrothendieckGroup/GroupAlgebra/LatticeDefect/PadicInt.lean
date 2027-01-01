@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.Padics.RingHoms
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.LatticeDefect.Finite
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.LatticeDefect.Lattice
 import TauCeti.NumberTheory.Padics.FreeModuleReduction
+import TauCeti.NumberTheory.Padics.RingHoms
 
 /-!
 # The lattice defect of a `p`-adic permutation lattice
@@ -57,17 +58,12 @@ private noncomputable abbrev finsuppIntCast : (X →₀ ℤ) →+ (X →₀ ℤ_
 
 variable [Finite X]
 
-/-- The reduction `ℤ_p[X] ⧸ p` of the `p`-adic permutation lattice is finite: it is the image of
-`ℤ[X] ⧸ p`. -/
+/-- The reduction `ℤ_p[X] ⧸ p` of the `p`-adic permutation lattice is finite, since `ℤ_p[X]` is a
+finite `ℤ_p`-module and `ℤ_p ⧸ p` is finite. -/
 instance finite_quotSMulTop_finsupp_padicInt : Finite (QuotSMulTop (p : ℤ) (X →₀ ℤ_[p])) :=
-  Finite.of_surjective (QuotSMulTop.map (p : ℤ) (finsuppIntCast p (X := X)).toIntLinearMap)
-    fun v ↦ Submodule.Quotient.induction_on _ v fun v ↦ by
-      obtain ⟨w, y, rfl⟩ := PadicInt.exists_finsupp_eq_mapRange_intCast_add v
-      refine ⟨Submodule.Quotient.mk w, (Submodule.Quotient.eq _).mpr ?_⟩
-      -- `QuotSMulTop.map` is `Submodule.mapQ`, which sends the class of `w` to that of its image
-      change finsuppIntCast p w - (finsuppIntCast p w + (p : ℤ) • y) ∈ _
-      rw [sub_add_cancel_left]
-      exact neg_mem (Submodule.smul_mem_pointwise_smul _ _ _ trivial)
+  have : Finite (ℤ_[p] ⧸ Ideal.span {algebraMap ℤ ℤ_[p] p}) :=
+    PadicInt.finite_quotient_span (by simpa using NeZero.ne p)
+  QuotSMulTop.finite_of_finite_quotient_span_singleton (A := ℤ_[p]) (p : ℤ)
 
 variable (k G : Type) [CommRing k] [CharP k p] [Group G] [MulAction G X]
 

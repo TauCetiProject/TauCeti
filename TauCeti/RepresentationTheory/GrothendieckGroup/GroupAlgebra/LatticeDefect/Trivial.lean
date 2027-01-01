@@ -25,7 +25,7 @@ local fields.
 The action of `G` on `ℤ` is an arbitrary `DistribMulAction` together with the hypothesis that it
 is trivial, since Mathlib has no trivial-action instance on `ℤ`. The finiteness of `ℤ ⧸ ℓℤ` and of
 the `ℓ`-torsion of `ℤ`, which the definition of the defect asks for, are the instances
-`TauCeti.finite_quotSMulTop_int` and `TauCeti.subsingleton_torsionBy_int`.
+`Ring.HasFiniteQuotients.finite_quotSMulTop` and `TauCeti.subsingleton_torsionBy_int`.
 
 ## Main results
 
