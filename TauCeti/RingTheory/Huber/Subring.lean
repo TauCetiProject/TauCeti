@@ -26,6 +26,8 @@ it. These are inputs for rings of invariants of finite group actions on Huber pa
 
 * `Subring.isTateRing_of_isPseudoUniformizer`: a subring containing a pseudouniformiser and its
   inverse is a Tate ring.
+* `Subring.exists_pairOfDefinition_ringOfDefinition_eq_comap`: for such a subring `S` and a ring of
+  definition `A₀` of the ambient ring, `A₀ ∩ S` is a ring of definition.
 * `Subring.isBounded_image_subtype_iff`, `Subring.isPowerBounded_coe_iff`: boundedness and
   power-boundedness in a subring containing a pseudouniformiser agree with those in `R`.
 * `Subring.powerBoundedSubring_eq_comap`: for such a subring, `S° = R° ∩ S`.
@@ -64,6 +66,17 @@ theorem isTateRing_of_isPseudoUniformizer (S : Subring R) (u : Rˣ)
     (S.isBounded_preimage_subtype P.isBounded_ringOfDefinition)
     (isPseudoUniformizer_iff.mpr ⟨v.isUnit,
       isTopologicallyNilpotent_mk hmem hu.isTopologicallyNilpotent⟩)
+
+/-- For a subring `S` containing a pseudouniformiser as a unit, the trace `A₀ ∩ S` of a ring of
+definition `A₀` of the ambient Tate ring is a ring of definition of `S`. -/
+theorem exists_pairOfDefinition_ringOfDefinition_eq_comap (S : Subring R) (u : Rˣ)
+    (hu : IsPseudoUniformizer u.val) (hmem : u.val ∈ S) (hinv : (u⁻¹).val ∈ S)
+    (P : PairOfDefinition R) :
+    ∃ Q : PairOfDefinition S, Q.ringOfDefinition = P.ringOfDefinition.comap S.subtype :=
+  have := S.isTateRing_of_isPseudoUniformizer u hu hmem hinv
+  exists_pairOfDefinition_ringOfDefinition_eq _
+    (P.isOpen_ringOfDefinition.preimage continuous_subtypeVal)
+    (S.isBounded_preimage_subtype P.isBounded_ringOfDefinition)
 
 end Tate
 
