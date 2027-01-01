@@ -21,6 +21,7 @@ import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.RingTheory.Valuation.ValuativeRel.ResidueCard
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Diagonal
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UnipotentRadical
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperTriangular.FinTwo
 import TauCeti.Topology.Instances.Matrix
 
@@ -43,6 +44,8 @@ be its averaged constant term. This file expresses two families of terms of the 
   at `s = 0`, if `𝒪` has volume one for `dx`.
 
 Hence all of them vanish if `F_f` vanishes on `T`, in particular if `f` is strongly cuspidal.
+A strongly cuspidal function is also orthogonal modulo the centre to every function of the
+determinant.
 
 ## Main definitions
 
@@ -58,6 +61,8 @@ Hence all of them vanish if `F_f` vanishes on `T`, in particular if `f` is stron
 * `TauCeti.GL2.integral_orbitalMeasure_diagonal_eq_zero`,
   `TauCeti.GL2.unipotentIntegral_apply_zero_eq_zero`: vanishing for functions whose
   averaged constant term vanishes.
+* `TauCeti.GL2.integral_quotient_center_eq_zero_of_det`: strongly cuspidal functions are orthogonal
+  to functions of the determinant.
 
 ## References
 
@@ -368,6 +373,26 @@ theorem unipotentIntegral_apply_zero_eq_zero (hf : Continuous f) (hC : IsCompact
   rw [unipotentIntegral_apply_zero κ μ hf hC hfC, h, smul_zero]
 
 end Unipotent
+
+/-! ### Functions of the determinant -/
+
+/-- **Strongly cuspidal functions are orthogonal to functions of the determinant.** Let `f` be
+strongly cuspidal on `GL₂(F)`, let `Z` be the centre, and let `χ` be a function on `Fˣ` such that
+`g ↦ f(g) χ(det g)` is the pullback of a function `Φ` on `GL₂(F) ⧸ Z`. Then `∫ Φ = 0`. If `f` and
+the quasicharacter `χ` satisfy `f(z g) χ(z)² = f(g)` for scalar `z`, this integral is the trace on
+`χ ∘ det` of the convolution operator of `f` modulo the centre. -/
+theorem integral_quotient_center_eq_zero_of_det (μ : Measure F) [μ.IsAddHaarMeasure]
+    {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedSpace 𝕜 E]
+    {f : GL (Fin 2) F → 𝕜}
+    (hf : (finTwoMeasure μ).IsStronglyCuspidal f)
+    [MeasurableSpace (GL (Fin 2) F ⧸ Subgroup.center (GL (Fin 2) F))]
+    [BorelSpace (GL (Fin 2) F ⧸ Subgroup.center (GL (Fin 2) F))]
+    (η : Measure (GL (Fin 2) F ⧸ Subgroup.center (GL (Fin 2) F))) [η.IsHaarMeasure]
+    (χ : Fˣ → E) {Φ : GL (Fin 2) F ⧸ Subgroup.center (GL (Fin 2) F) → E}
+    (hΦ : ∀ g : GL (Fin 2) F, Φ g = f g • χ (GeneralLinearGroup.det g)) :
+    ∫ x, Φ x ∂η = 0 :=
+  hf.integral_quotient_eq_zero (isClosedEmbedding_mk_upperUnitriangularGroup (Fin 2)).isProperMap η
+    (by simp) hΦ
 
 end GL2
 
