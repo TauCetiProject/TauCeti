@@ -137,7 +137,7 @@ theorem exists_isIntegralTensorGenerator :
   refine ⟨U, hU, fun A _ _ ↦ BialgHom.exists_isLeftResolution_of_comp_eq_id
     (coordinateHopfAlgebraBaseChangeIso.{u, u} R A n).hom.hom
     (coordinateHopfAlgebraBaseChangeIso.{u, u} R A n).inv.hom
-    (congrArg CommHopfAlgCat.Hom.hom (coordinateHopfAlgebraBaseChangeIso.{u, u} R A n).hom_inv_id)
+    (by rw [← _root_.CommHopfAlgCat.hom_comp, Iso.hom_inv_id, CommHopfAlgCat.hom_id_eq_bialgHom_id])
     fun V hV ↦ ?_⟩
   obtain ⟨N, K, ε, hε, hK, hKT⟩ := h A V hV
   exact ⟨K, ε, hε, hK, exists_fg_forall_matrixCoefficientSubmodule_le_of_iso_biproduct

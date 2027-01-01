@@ -152,7 +152,8 @@ theorem comp_eq_unitBialgHom_comp_counitBialgHom_iff [Monoid X] {B : Type*} [Sem
     (weightSpace_self_one_eq_top_iff (π := (Bialgebra.unitBialgHom R (MonoidAlgebra R X)).comp
       (Bialgebra.counitBialgHom R B)) |>.mpr rfl ▸ Submodule.mem_top),
     fun h ↦ BialgHom.ext fun b ↦ ?_⟩
-  refine (map_eq_counit_smul_single_of_mem_weightSpace π.toCoalgHom (h b)).trans ?_
+  rw [BialgHom.comp_apply, ← BialgHom.toCoalgHom_apply π,
+    map_eq_counit_smul_single_of_mem_weightSpace _ (h b)]
   simp [MonoidAlgebra.one_def, Algebra.algebraMap_eq_smul_one]
 
 /-- **Homomorphisms to finite group schemes.** If `X` is cancellative and has no torsion, and `C` is

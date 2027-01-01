@@ -62,8 +62,8 @@ section ChangeOfCoalgebra
 variable {R : Type u} [CommRing R] {C : Type v} [Semiring C] [Bialgebra R C]
   {D : Type y} [Semiring D] [Bialgebra R D]
 
-/-- Corestriction along a morphism `f` of bialgebras with a retraction `g`, and then along `g`, is the
-identity. -/
+/-- Corestriction along a morphism `f` of bialgebras with a retraction `g`, and then along `g`, is
+the identity. -/
 private noncomputable def corestrictCompIsoOfCompEqId {f : C →ₐc[R] D} {g : D →ₐc[R] C}
     (hgf : g.comp f = .id R C) :
     corestrict.{u, v, y, u} f.toCoalgHom ⋙ corestrict g.toCoalgHom ≅ 𝟭 _ :=
@@ -131,7 +131,8 @@ variable {U U' : FGComoduleCat.{u, v, u} R C}
 /-- A finite projective comodule whose thick tensor hull contains an integral tensor generator is an
 integral tensor generator. -/
 theorem of_tensorThickHull (hU : IsIntegralTensorGenerator U)
-    (hU' : FGComoduleCat.isProjective R C U') (h : tensorThickHull U' U) : IsIntegralTensorGenerator U' where
+    (hU' : FGComoduleCat.isProjective R C U') (h : tensorThickHull U' U) :
+    IsIntegralTensorGenerator U' where
   isProjective := hU'
   exists_isLeftResolution A _ _ V hV := by
     obtain ⟨K, ε, hε, hK, hE⟩ := hU.exists_isLeftResolution A V hV
