@@ -49,7 +49,8 @@ theorem eq_one_and_eq_zero_or_eq_zero_and_eq_one_of_mul_eq_zero {R : Type*} [Non
     obtain rfl : q₀ = 0 := by simpa using hq
     exact Or.inl ⟨by simpa using h₀, rfl, rfl, rfl⟩
 
-/-- If two pairs of elements agree up to sign, their products agree up to sign. -/
+/-- With distributive negation, the product of two terms that agree with their respective
+reference terms up to sign agrees with the product of the reference terms up to sign. -/
 theorem mul_eq_mul_or_eq_neg_mul {M : Type*} [Mul M] [HasDistribNeg M]
     {a b x y : M} (ha : a = x ∨ a = -x) (hb : b = y ∨ b = -y) :
     a * b = x * y ∨ a * b = -(x * y) := by

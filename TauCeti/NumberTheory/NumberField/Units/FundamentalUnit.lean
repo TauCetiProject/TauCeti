@@ -18,10 +18,10 @@ import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 /-!
 # Fundamental units of number fields
 
-A fundamental unit of a number field represents every integral unit uniquely, up to sign, as an
-integral power. Every number field of unit rank one with exactly two torsion units, in particular
-every totally real quadratic field, has a fundamental unit. The exponent is additive,
-and its parity detects whether a unit is a square up to sign.
+For number fields whose only roots of unity are `1` and `-1`, a fundamental unit represents
+every integral unit uniquely, up to sign, as an integral power. Every such field of unit rank
+one, in particular every totally real quadratic field, has a fundamental unit. The exponent is
+additive, and its parity detects whether a unit is a square up to sign.
 
 ## Main results
 
@@ -38,7 +38,9 @@ open NumberField
 
 namespace TauCeti
 
-/-- A generator of the integral units of a field up to sign. -/
+/-- A generator of the integral units of a field up to sign.
+
+This models a fundamental unit of a number field whose only roots of unity are `1` and `-1`. -/
 structure FundamentalUnit (F : Type*) [Field F] where
   /-- The generating unit. -/
   ε : (𝓞 F)ˣ

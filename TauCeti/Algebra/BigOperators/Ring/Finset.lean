@@ -444,7 +444,8 @@ theorem prod_add_eq_of_mul_eq_zero {ι R : Type*} [CommSemiring R] {s : Finset �
   rw [← mul_prod_erase t f hi, ← mul_prod_erase _ g hj, mul_mul_mul_comm,
     h i (ht hi) j (mem_sdiff.mp hj).1 hij, zero_mul]
 
-/-- If two finite families agree termwise up to sign, their products agree up to sign. -/
+/-- In a commutative monoid with distributive negation, if two finite families agree
+termwise up to sign, their products agree up to sign. -/
 theorem prod_eq_prod_or_eq_neg_prod {M : Type*} [CommMonoid M] [HasDistribNeg M]
     {α : Type*} (s : Finset α) (a b : α → M)
     (h : ∀ i ∈ s, a i = b i ∨ a i = -b i) :
