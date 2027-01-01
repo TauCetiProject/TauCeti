@@ -86,8 +86,8 @@ theorem mapScalars_surjective (ι : K →ₐ[k] M) :
   have hcoeff (h : H) (x : Multiplicative ℚ) :
       (((character M (n : ℚ)⁻¹).comp (g • l)) (1 ⊗ₜ h)).coeff x ∈ Set.range ι := by
     rw [hg, BialgHom.comp_apply, ← AddMonoidAlgebra.sum_coeff_single (μ.hom (1 ⊗ₜ h)),
-      Finsupp.sum, map_sum, MonoidAlgebra.coeff_sum, sum_apply]
-    refine sum_mem (S := ι.range) fun m _ ↦ ?_
+      Finsupp.sum, map_sum, MonoidAlgebra.coeff_sum, sum_apply, ← AlgHom.mem_range']
+    refine sum_mem fun m _ ↦ ?_
     rw [character_single, MonoidAlgebra.coeff_single, Finsupp.single_apply]
     split_ifs
     · exact (hint h m).mem_range_algHom_of_minpoly_splits (IsAlgClosed.splits _) ι

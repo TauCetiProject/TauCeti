@@ -90,10 +90,15 @@ theorem exists_isAlgClosed_forall_exists_algEquiv_extends_galAction :
   refine ⟨Completion (AlgebraicClosure E), inferInstance, inferInstance, inferInstance, ι, j,
     fun x ↦ (hj x).trans (hι x).symm, fun σ ↦ ?_⟩
   let σ' : Gal(AlgebraicClosure E/E) := Field.absoluteGaloisGroup.toAlgEquiv σ
-  have hσ' (x : AlgebraicClosure E) : σ'.completion.toAlgEquiv (ι x) = ι (σ' x) := by
-    rw [hι, hι, ContinuousAlgEquiv.coe_toAlgEquiv, σ'.completion_coe]
-  exact ⟨σ'.completion.toAlgEquiv, AlgHom.ext hσ', AlgHom.ext <|
-    h _ _ σ'.completion.continuous fun x ↦
-      (σ'.completion_coe _).trans (congrArg _ (restrictMaximalUnramifiedHom_coe_apply σ x).symm)⟩
+  -- `σ'` is `σ`, seen as an element of `Gal(E^{alg}/E)`, by definition of `toAlgEquiv`
+  have hres (x : Unramified E) :
+      (restrictMaximalUnramifiedHom E σ x : AlgebraicClosure E) = σ' x :=
+    restrictMaximalUnramifiedHom_coe_apply σ x
+  refine ⟨σ'.completion.toAlgEquiv, AlgHom.ext fun x ↦ ?_, AlgHom.ext fun y ↦ ?_⟩
+  · simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, ContinuousAlgEquiv.coe_toAlgEquiv]
+    rw [hι, σ'.completion_coe, hι]
+  · simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, ContinuousAlgEquiv.coe_toAlgEquiv]
+    refine h _ _ σ'.completion.continuous (fun x ↦ ?_) y
+    rw [IntermediateField.coe_val, σ'.completion_coe, hres]
 
 end TauCeti.MaxUnramifiedCompletion

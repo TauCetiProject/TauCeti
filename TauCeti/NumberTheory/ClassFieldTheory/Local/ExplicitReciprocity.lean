@@ -115,7 +115,7 @@ theorem lubinTateCharacter_mk_eq_mul_of_isArithFrobeniusLift (hπ : Irreducible 
   · -- `toAlgEquiv σ` is `σ`, seen as an element of `Gal(AlgebraicClosure K/K)`, by definition
     exact DFunLike.congr_fun hτι x
   · rw [hj, hj, coe_integerFrobenius_apply]
-    exact DFunLike.congr_fun hτj (x : Breve K)
+    simpa using DFunLike.congr_fun hτj (x : Breve K)
 
 /-- **The explicit Lubin–Tate reciprocity law for units**: `χ_π(Art(u)) = u⁻¹`. -/
 @[simp]
