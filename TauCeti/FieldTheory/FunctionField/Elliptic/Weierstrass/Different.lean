@@ -189,9 +189,9 @@ theorem degree_different :
 differential `dx` attached to the separating element `x` has the divisor
 `-2 (x)_∞ + Diff(F / k(x)) = -4P + div (2y + a₁x + a₃) + 4P`. Equivalently, the invariant
 differential `dx / (2y + a₁x + a₃)` has neither zeros nor poles. -/
-theorem weilDifferentialDivisor_weilDifferentialOfSeparating (hex : IsIntegrallyClosedIn k F) :
+theorem weilDifferentialDivisor_weilDifferentialOfSeparating :
     haveI := h.isSeparable_adjoin_x hF hP
-    weilDifferentialDivisor hF hex
+    weilDifferentialDivisor hF (P.isIntegrallyClosedIn_of_degree_eq_one hP)
         (weilDifferentialOfSeparating hF h.transcendental_x).property
         (coe_weilDifferentialOfSeparating_ne_zero hF h.transcendental_x) =
       Divisor.principal hF
@@ -201,15 +201,9 @@ theorem weilDifferentialDivisor_weilDifferentialOfSeparating (hex : IsIntegrally
   let _ := h.isSeparable_adjoin_x hF hP
   have hx := h.transcendental_x
   -- `(dx) = -2 (x)_∞ + Diff`, with the different computed over `k(X)` embedded by `x`.
-  have key := _root_.TauCeti.weilDifferentialDivisor_weilDifferentialOfSeparating hF hex hx
-  rw [h.poles_x hF] at key
-  ext Q
-  have hd := congrArg (WeilDivisor.coeff · Q) (h.different_eq_principal_add hF hP)
-  have hQ := congrArg (WeilDivisor.coeff · Q) key
-  simp only [Divisor.coeff_different, WeilDivisor.coeff_add, WeilDivisor.coeff_zsmul,
-    Divisor.coeff_principal, Units.val_mk0] at hd hQ ⊢
-  rw [hQ, Place.differentExponent_ratFunc_eq_differentExponent_adjoin hF hx, hd]
-  ring
+  rw [_root_.TauCeti.weilDifferentialDivisor_weilDifferentialOfSeparating hF _ hx, h.poles_x hF,
+    Divisor.different_ratFunc_eq_different_adjoin hF hx, h.different_eq_principal_add hF hP]
+  module
 
 /-! ### Away from characteristic two -/
 

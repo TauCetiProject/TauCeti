@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Curves.Differentials
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.InvariantDifferential
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.ConstantExtension
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.WeierstrassCoordinates
 public import TauCeti.FieldTheory.FunctionField.Elliptic.Weierstrass.Different
 -- Proof-only: a geometrically irreducible morphism is geometrically connected.
 import TauCeti.AlgebraicGeometry.Geometrically.Irreducible
@@ -25,10 +26,13 @@ relative differentials `Ω_{E/k}` which vanishes nowhere. Hence `1 ↦ ω` is an
 The function-field input is the divisor identity `(dx) = div (2y + a₁x + a₃)` in Weierstrass
 coordinates
 (`TauCeti.Place.IsWeierstrassCoordinates.weilDifferentialDivisor_weilDifferentialOfSeparating`),
-applied to the coordinates `x` and `y` transported to the function field of `E`. The scheme-side
-input reads differentials in the rational basis `dx` as sections of the sheaf of the divisor of
-`dx` (`TauCeti.AlgebraicGeometry.relativeDifferentialsIsoUnitOfPrincipal`), which is then the sheaf
-of a principal divisor and therefore trivial.
+applied to the coordinates `x` and `y` transported to the function field of `E`
+(`WeierstrassCurve.isWeierstrassCoordinates_projModel`). The scheme-side input reads
+differentials in the rational basis `dx` as sections of the sheaf of the divisor of `dx`
+(`TauCeti.AlgebraicGeometry.relativeDifferentialsIsoDivisorSheaf`). That sheaf is then the sheaf
+of a principal divisor and therefore trivial, and reading differentials in the basis `g⁻¹ dx`
+instead identifies `Ω_{E/k}` with `𝒪_E`
+(`TauCeti.AlgebraicGeometry.relativeDifferentialsIsoUnitOfPrincipal`).
 
 Away from characteristic two, in the normal form `y² = x³ + a₂x² + a₄x + a₆`, the function `2y`
 has the divisor of `y`, so `dx / y` is also a nowhere vanishing global differential. For the curve
@@ -39,8 +43,6 @@ has the divisor of `y`, so `dx / y` is also a nowhere vanishing global different
 
 All in the namespace `WeierstrassCurve`:
 
-* `isWeierstrassCoordinates_projModel`: the coordinate functions are Weierstrass coordinates on
-  the function field of the projective model.
 * `exists_nonvanishingLocus_eq_top_and_rationalDifferential_eq_invariantDifferential`: **the
   invariant differential is a nowhere vanishing global section of `Ω_{E/k}`.**
 * `exists_nonvanishingLocus_eq_top_and_rationalDifferential_eq_inv_smul_D`: away from
@@ -66,24 +68,7 @@ namespace WeierstrassCurve
 -- structure morphism, which is the one used by the differential sheaf and the genus theory.
 attribute [local instance high] Scheme.functionFieldBaseAlgebra
 
-variable {k : Type u} [Field k] (W : WeierstrassCurve k)
-
-/-- **The coordinate functions are Weierstrass coordinates on the projective model**: transported
-to the function field of the projective model of `W`, the affine coordinates `x` and `y` are
-Weierstrass coordinates for `W` at the place of the point at infinity. -/
-theorem isWeierstrassCoordinates_projModel :
-    Place.IsWeierstrassCoordinates
-      ((Place.infinity W.toAffine).map W.projModelFunctionFieldBaseAlgEquiv.symm)
-      W (W.projModelFunctionFieldBaseAlgEquiv.symm W.toAffine.genericX)
-      (W.projModelFunctionFieldBaseAlgEquiv.symm W.toAffine.genericY) :=
-  (Place.isWeierstrassCoordinates_infinity W).map _
-
-/-- The place of the point at infinity of the projective model has degree one. -/
-private theorem degree_map_infinity :
-    ((Place.infinity W.toAffine).map W.projModelFunctionFieldBaseAlgEquiv.symm).degree = 1 := by
-  rw [Place.degree_map, Place.degree_infinity]
-
-variable [W.IsElliptic]
+variable {k : Type u} [Field k] (W : WeierstrassCurve k) [W.IsElliptic]
 
 local instance : SheafOfModules.isInvertible W.projModel (W.projModel.relativeDifferentials k) :=
   isInvertible_relativeDifferentials k
@@ -113,7 +98,8 @@ private theorem exists_nonvanishingLocus_eq_top_and_rationalDifferential_eq_of_p
   have hk := Place.isIntegrallyClosedIn_of_degree_eq_one _ W.degree_map_infinity
   have := h.isSeparable_adjoin_x hF W.degree_map_infinity
   exact exists_nonvanishingLocus_eq_top_and_rationalDifferential_eq h.transcendental_x hF hk
-    Fact.out g (hg hF hk)
+    Fact.out g
+    (coeff_principalDivisor_eq_weilDifferentialOrder h.transcendental_x hF hk g (hg hF hk))
 
 /-- **The invariant differential generates the differentials of an elliptic curve**
 (Silverman, Proposition III.1.5, in sheaf form). In every characteristic, the invariant
@@ -128,19 +114,20 @@ theorem exists_nonvanishingLocus_eq_top_and_rationalDifferential_eq_invariantDif
   have h := W.isWeierstrassCoordinates_projModel
   obtain ⟨s, hs, hsω⟩ := W.exists_nonvanishingLocus_eq_top_and_rationalDifferential_eq_of_principal
     (Units.mk0 _ h.two_mul_add_ne_zero)
-    fun hF hk ↦ h.weilDifferentialDivisor_weilDifferentialOfSeparating hF W.degree_map_infinity hk
+    fun hF _ ↦ h.weilDifferentialDivisor_weilDifferentialOfSeparating hF W.degree_map_infinity
   refine ⟨s, hs, hsω.trans ?_⟩
+  -- Transport `ω = (2y + a₁x + a₃)⁻¹ • dx` along the isomorphism of function fields.
   rw [Affine.invariantDifferential_def, KaehlerDifferential.mapSemilinear_smul,
-    KaehlerDifferential.mapSemilinear_D, Units.val_inv_eq_inv_val, Units.val_mk0,
-    AlgEquiv.coe_toAlgHom, map_inv₀, Affine.invariantDifferentialDenom_def, map_add, map_add,
-    map_mul, map_mul, map_ofNat, AlgEquiv.commutes, AlgEquiv.commutes]
+    KaehlerDifferential.mapSemilinear_D, Units.val_inv_eq_inv_val, Units.val_mk0]
+  -- The transported denominator is `2y + a₁x + a₃` in the transported coordinates.
+  simp only [AlgEquiv.coe_toAlgHom, map_inv₀, Affine.invariantDifferentialDenom_def, map_add,
+    map_mul, map_ofNat, AlgEquiv.commutes]
 
 /-- **`dx / y` generates the differentials of an elliptic curve** away from characteristic two, in
 the normal form `y² = x³ + a₂x² + a₄x + a₆`: transported to the function field of the projective
 model `E` of `W`, the differential `dx / y` is the rational value of a global section of `Ω_{E/k}`
 which vanishes nowhere. For `y² = x³ - x` over `ℚ`, this is the generator `dx / y` of `Ω_{E/ℚ}`. -/
-theorem exists_nonvanishingLocus_eq_top_and_rationalDifferential_eq_inv_smul_D [W.IsCharNeTwoNF]
-    (h2 : (2 : k) ≠ 0) :
+theorem exists_nonvanishingLocus_eq_top_and_rationalDifferential_eq_inv_smul_D [W.IsCharNeTwoNF] :
     ∃ s : Γ(W.projModel.relativeDifferentials k, ⊤),
       Scheme.Modules.nonvanishingLocus (W.projModel.relativeDifferentials k) s = ⊤ ∧
       rationalDifferential k ⊤ s =
@@ -148,9 +135,14 @@ theorem exists_nonvanishingLocus_eq_top_and_rationalDifferential_eq_inv_smul_D [
           KaehlerDifferential.D k W.projModel.functionField
             (W.projModelFunctionFieldBaseAlgEquiv.symm W.toAffine.genericX) := by
   have h := W.isWeierstrassCoordinates_projModel
+  -- An elliptic curve in the normal form `a₁ = a₃ = 0` does not live in characteristic two, where
+  -- `2y + a₁x + a₃` would vanish.
+  have h2 : (2 : k) ≠ 0 := fun h2 ↦ h.two_mul_add_ne_zero <| by
+    rw [W.a₁_of_isCharNeTwoNF, W.a₃_of_isCharNeTwoNF, ← map_ofNat (algebraMap k _) 2, h2]
+    simp
   obtain ⟨s, hs, hsω⟩ := W.exists_nonvanishingLocus_eq_top_and_rationalDifferential_eq_of_principal
-    (Units.mk0 _ h.y_ne_zero) fun hF hk ↦
-      (h.weilDifferentialDivisor_weilDifferentialOfSeparating hF W.degree_map_infinity hk).trans
+    (Units.mk0 _ h.y_ne_zero) fun hF _ ↦
+      (h.weilDifferentialDivisor_weilDifferentialOfSeparating hF W.degree_map_infinity).trans
         (h.principal_two_mul_add_eq_principal_y hF h2)
   exact ⟨s, hs, by rw [hsω, Units.val_inv_eq_inv_val, Units.val_mk0]⟩
 

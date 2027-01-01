@@ -26,11 +26,12 @@ local comparison only uses that the differentials of each codimension-one local 
 rank one, which follows from invertibility of the differential sheaf. In particular this applies
 to smooth curves over imperfect fields such as `𝔽_p(t)`.
 
-When the divisor of `dt` is the principal divisor of a rational function `g`, the differential
-`g⁻¹ dt` has neither zeros nor poles, and reading differentials in the basis `g⁻¹ dt` identifies
-`Ω_{X/k}` with `𝒪_X` (`relativeDifferentialsIsoUnitOfPrincipal`). Then `g⁻¹ dt` is a global
-differential that vanishes nowhere
-(`exists_nonvanishingLocus_eq_top_and_rationalDifferential_eq`); this is how the invariant
+When the divisor of `dt` agrees with the principal divisor of a rational function `g` at every
+codimension-one point of `X` (for instance when the two divisors of the function field are equal,
+`coeff_principalDivisor_eq_weilDifferentialOrder`), the differential `g⁻¹ dt` has neither zeros
+nor poles on `X`, and reading differentials in the basis `g⁻¹ dt` identifies `Ω_{X/k}` with `𝒪_X`
+(`relativeDifferentialsIsoUnitOfPrincipal`). Then `g⁻¹ dt` is a global differential that vanishes
+nowhere (`exists_nonvanishingLocus_eq_top_and_rationalDifferential_eq`); this is how the invariant
 differential of an elliptic curve trivializes its sheaf of differentials.
 
 For a proper curve this identifies the differential line bundle with the canonical bundle
@@ -293,28 +294,33 @@ variable [IsNoetherian X]
   [SheafOfModules.isInvertible X (X.relativeDifferentials k)]
   (hF : IsFunctionField k X.functionField) (hk : IsIntegrallyClosedIn k X.functionField)
   (hdim : ∀ y : X, coheight y ≤ 1) (g : X.functionFieldˣ)
-  (hg : weilDifferentialDivisor hF hk (weilDifferentialOfSeparating hF ht).property
-    (coe_weilDifferentialOfSeparating_ne_zero hF ht) = Divisor.principal hF g)
 
-include hg in
 omit [SheafOfModules.isInvertible X (X.relativeDifferentials k)] in
-/-- If the divisor of `dt` is `div g`, the coefficients of the scheme divisor `div g` are the Weil
-orders of `dt`. -/
-private lemma coeff_principalDivisor_eq_weilDifferentialOrder (y : CodimensionOnePoint X) :
+/-- If the divisor of `dt` is `div g` at every place of the function field, then the scheme
+divisor `div g` and the Weil orders of `dt` agree at every codimension-one point. -/
+lemma coeff_principalDivisor_eq_weilDifferentialOrder
+    (h : weilDifferentialDivisor hF hk (weilDifferentialOfSeparating hF ht).property
+      (coe_weilDifferentialOfSeparating_ne_zero hF ht) = Divisor.principal hF g)
+    (y : CodimensionOnePoint X) :
     WeilDivisor.coeff ((WeilDivisor.OrderSystem.ofScheme X).principalDivisor (Additive.ofMul g))
         y =
       weilDifferentialOrder hF hk (weilDifferentialOfSeparating hF ht).property
         (coe_weilDifferentialOfSeparating_ne_zero hF ht) (X.toPlace (k := k) (y : X)) := by
-  rw [SchemeWeilDivisor.coeff_principalDivisor, ← coeff_weilDifferentialDivisor, hg,
+  rw [SchemeWeilDivisor.coeff_principalDivisor, ← coeff_weilDifferentialDivisor, h,
     Divisor.coeff_principal, CodimensionOnePoint.toPlace_ord, toMul_ofMul]
 
+variable (hg : ∀ y : CodimensionOnePoint X,
+  WeilDivisor.coeff ((WeilDivisor.OrderSystem.ofScheme X).principalDivisor (Additive.ofMul g)) y =
+    weilDifferentialOrder hF hk (weilDifferentialOfSeparating hF ht).property
+      (coe_weilDifferentialOfSeparating_ne_zero hF ht) (X.toPlace (k := k) (y : X)))
+
 /-- **A rational differential without zeros or poles trivializes `Ω_{X/k}`.** If the divisor of
-`dt` is the principal divisor of `g`, then `g⁻¹ dt` has neither zeros nor poles, and reading a
-differential in the rational basis `g⁻¹ dt` identifies `Ω_{X/k}` with `𝒪_X`. -/
+`dt` agrees with the principal divisor of `g` at every codimension-one point of `X`, then `g⁻¹ dt`
+has neither zeros nor poles on `X`, and reading a differential in the rational basis `g⁻¹ dt`
+identifies `Ω_{X/k}` with `𝒪_X`. -/
 def relativeDifferentialsIsoUnitOfPrincipal :
     @Iso X.Modules _ (X.relativeDifferentials k) (SheafOfModules.unit X.ringCatSheaf) :=
-  relativeDifferentialsIsoDivisorSheaf ht hF hk hdim _
-      (coeff_principalDivisor_eq_weilDifferentialOrder ht hF hk g hg) ≪≫
+  relativeDifferentialsIsoDivisorSheaf ht hF hk hdim _ hg ≪≫
     SchemeWeilDivisor.sheafPrincipalDivisorIsoUnit hdim (Additive.ofMul g)
 
 /-- The inverse of `relativeDifferentialsIsoUnitOfPrincipal` sends a regular function `a` to the
@@ -335,8 +341,7 @@ lemma rationalDifferential_relativeDifferentialsIsoUnitOfPrincipal_inv_app (U : 
       (SchemeWeilDivisor.sheafPrincipalDivisorIsoUnit_inv_sheafι hdim (Additive.ofMul g))) a
   -- The inverse of a composite isomorphism is the composite of the inverses, by definition.
   have hinv : (relativeDifferentialsIsoUnitOfPrincipal ht hF hk hdim g hg).inv.app U a =
-      (relativeDifferentialsIsoDivisorSheaf ht hF hk hdim _
-        (coeff_principalDivisor_eq_weilDifferentialOrder ht hF hk g hg)).inv.app U
+      (relativeDifferentialsIsoDivisorSheaf ht hF hk hdim _ hg).inv.app U
           ((SchemeWeilDivisor.sheafPrincipalDivisorIsoUnit hdim (Additive.ofMul g)).inv.app U a) :=
     (rfl)
   rw [hinv, relativeDifferentialsIsoDivisorSheaf_inv_app, h,
@@ -359,13 +364,17 @@ lemma germToFunctionField_relativeDifferentialsIsoUnitOfPrincipal_hom_app (U : X
   have hinv := rationalDifferential_relativeDifferentialsIsoUnitOfPrincipal_inv_app ht hF hk hdim g
     hg U ((relativeDifferentialsIsoUnitOfPrincipal ht hF hk hdim g hg).hom.app U s)
   rw [hs] at hinv
+  -- The coordinate of `f • dt` in the basis `dt` is `f`.
   rw [hinv, map_smul, Module.Basis.coord_apply, kaehlerBasisOfSeparating_repr_D,
-    derivativeOfSeparating_self, smul_eq_mul, mul_one, mul_left_comm, Units.mul_inv, mul_one]
+    derivativeOfSeparating_self, smul_eq_mul, mul_one]
+  -- The scalars `g` and `g⁻¹` cancel.
+  rw [mul_left_comm, Units.mul_inv, mul_one]
 
 include hdim hg in
-/-- **The global generator of a trivial `Ω_{X/k}`.** If the divisor of `dt` is `div g`, the
-global differential `g⁻¹ dt` vanishes nowhere. Hence `1 ↦ g⁻¹ dt` is an isomorphism
-`𝒪_X ≅ Ω_{X/k}` (`Scheme.Modules.isIso_unitHomEquivTop_symm_iff_nonvanishingLocus_eq_top`). -/
+/-- **The global generator of a trivial `Ω_{X/k}`.** If the divisor of `dt` agrees with `div g`
+at every codimension-one point of `X`, the global differential `g⁻¹ dt` vanishes nowhere. Hence
+`1 ↦ g⁻¹ dt` is an isomorphism `𝒪_X ≅ Ω_{X/k}`
+(`Scheme.Modules.isIso_unitHomEquivTop_symm_iff_nonvanishingLocus_eq_top`). -/
 theorem exists_nonvanishingLocus_eq_top_and_rationalDifferential_eq :
     ∃ s : Γ(X.relativeDifferentials k, ⊤),
       Scheme.Modules.nonvanishingLocus (X.relativeDifferentials k) s = ⊤ ∧
