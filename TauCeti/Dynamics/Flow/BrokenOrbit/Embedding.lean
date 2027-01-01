@@ -77,7 +77,7 @@ structure IsBrokenOrbitEmbedding (ψ : _root_.Flow ℝ Y) (g : Y → ℝ) (d : �
   /-- The functions agree up to the constant `a`. -/
   apply_eq : ∀ y, f (e y) = g y + a
   /-- Different levels of `g` are different levels of `f`. -/
-  injective : Injective j
+  injective_levelIndex : Injective j
   /-- The levels agree up to the constant `a`. -/
   level_eq : ∀ k, c (j k) = d k + a
   /-- The levels of `f` between two values on the image of `e` come from levels of `g`. -/
@@ -108,8 +108,8 @@ theorem apply_flow_lt (h : IsBrokenOrbitEmbedding ψ g d φ f c e j a)
     hlt (e y) t ht (by rwa [← h.map_flow, h.isEmbedding.injective.ne_iff])
 
 /-- The function `g` is continuous if `f` is. -/
-theorem continuous_left (h : IsBrokenOrbitEmbedding ψ g d φ f c e j a) (hf : Continuous f) :
-    Continuous g :=
+theorem continuous_of_continuous (h : IsBrokenOrbitEmbedding ψ g d φ f c e j a)
+    (hf : Continuous f) : Continuous g :=
   ((hf.comp h.isEmbedding.continuous).sub continuous_const).congr fun y ↦
     sub_eq_of_eq_add (h.apply_eq y)
 
@@ -132,7 +132,7 @@ private noncomputable def levelEquiv (h : IsBrokenOrbitEmbedding ψ g d φ f c e
   .ofBijective (fun k ↦ ⟨j k, by
       rw [mem_preimage, h.level_eq, h.apply_eq, h.apply_eq]
       exact ⟨(add_lt_add_iff_right a).2 k.property.1, (add_lt_add_iff_right a).2 k.property.2⟩⟩)
-    ⟨fun _ _ hk ↦ Subtype.ext (h.injective (congrArg Subtype.val hk)), fun ⟨i, hi⟩ ↦ by
+    ⟨fun _ _ hk ↦ Subtype.ext (h.injective_levelIndex (congrArg Subtype.val hk)), fun ⟨i, hi⟩ ↦ by
       obtain ⟨k, rfl⟩ := h.mem_range_of_level_mem_Ioo hi
       exact ⟨⟨k, by simpa [h.level_eq, h.apply_eq] using hi⟩, rfl⟩⟩
 
@@ -229,7 +229,7 @@ variable [T1Space X] (h : IsBrokenOrbitEmbedding ψ g d φ f c e j a)
 theorem brokenOrbitSpaceHomeomorph_concat [T1Space Y] (hr : ∀ i, c i ≠ f (e r))
     (u : brokenOrbitSpace ψ g d p r) (v : brokenOrbitSpace ψ g d r q) :
     h.brokenOrbitSpaceHomeomorph p q (brokenOrbitSpaceConcat (h.apply_flow_lt hlt)
-        (h.continuous_left hf) (h.level_ne hr) (u, v)) =
+        (h.continuous_of_continuous hf) (h.level_ne hr) (u, v)) =
       brokenOrbitSpaceConcat hlt hf hr
         (h.brokenOrbitSpaceHomeomorph p r u, h.brokenOrbitSpaceHomeomorph r q v) := by
   refine Subtype.ext (funext fun ⟨i, hi⟩ ↦ ?_)
@@ -310,7 +310,7 @@ theorem concatLeft_concat [T1Space Y] (hr : ∀ i, c i ≠ f (e r))
     (u : brokenOrbitSpace ψ g d p r) (v : brokenOrbitSpace ψ g d r r')
     (w : brokenOrbitSpace φ f c (e r') x) :
     h.concatLeft hlt hf hr' p x (brokenOrbitSpaceConcat (h.apply_flow_lt hlt)
-        (h.continuous_left hf) (h.level_ne hr) (u, v), w) =
+        (h.continuous_of_continuous hf) (h.level_ne hr) (u, v), w) =
       h.concatLeft hlt hf hr p x (u, h.concatLeft hlt hf hr' r x (v, w)) := by
   simp only [concatLeft_apply, brokenOrbitSpaceHomeomorph_concat h hlt hf hr]
   exact brokenOrbitSpaceConcat_assoc hlt hf hr hr' _ _ _
@@ -322,7 +322,7 @@ theorem concatRight_concatRight [T1Space Y] (hr : ∀ i, c i ≠ f (e r))
     (w : brokenOrbitSpace ψ g d r' q) :
     h.concatRight hlt hf hr' x q (h.concatRight hlt hf hr x r' (u, v), w) =
       h.concatRight hlt hf hr x q (u, brokenOrbitSpaceConcat (h.apply_flow_lt hlt)
-        (h.continuous_left hf) (h.level_ne hr') (v, w)) := by
+        (h.continuous_of_continuous hf) (h.level_ne hr') (v, w)) := by
   simp only [concatRight_apply, brokenOrbitSpaceHomeomorph_concat h hlt hf hr']
   exact brokenOrbitSpaceConcat_assoc hlt hf hr hr' _ _ _
 

@@ -300,7 +300,7 @@ theorem isBrokenOrbitEmbedding_left : Flow.IsBrokenOrbitEmbedding (floerCylinder
   isEmbedding := h.isEmbedding_endCylinder h.left
   map_flow := h.endCylinder_floerCylinderFlow h.left
   apply_eq u := (h.tiltedAction_endCylinder h.left u).trans (by rw [EReal.tanh_bot]; ring)
-  injective := Sum.inl_injective
+  injective_levelIndex := Sum.inl_injective
   level_eq _ := by simp
   mem_range_of_level_mem_Ioo {i p q} hi := by
     -- The other levels are not positive, unlike the tilted action over `-∞`.
@@ -322,7 +322,7 @@ theorem isBrokenOrbitEmbedding_right : Flow.IsBrokenOrbitEmbedding (floerCylinde
   isEmbedding := h.isEmbedding_endCylinder h.right
   map_flow := h.endCylinder_floerCylinderFlow h.right
   apply_eq u := (h.tiltedAction_endCylinder h.right u).trans (by rw [EReal.tanh_top]; ring)
-  injective := Sum.inr_injective.comp Sum.inr_injective
+  injective_levelIndex := Sum.inr_injective.comp Sum.inr_injective
   level_eq _ := by simp [sub_eq_add_neg]
   mem_range_of_level_mem_Ioo {i p q} hi := by
     -- The other levels are not negative, unlike the tilted action over `+∞`.

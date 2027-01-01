@@ -232,7 +232,7 @@ theorem exists_subseq_forall_tendsto_translationFlow_of_mextDeriv_eq
   have := isCompact_iff_compactSpace.1
     (hω.isCompact_floerCylinderSpace_of_mextDeriv_eq hα hQ hH hJ hJt)
   have := metrizableSpace_floerCylinderSpace (ω := ω) (H := H) (J := J) hQ
-  have hcont := (hω.continuousOn_exactLoopAction_floerCylinderSpace hα hQ hH hJ hJt 0).domRestrict
+  have hcont := hω.continuous_exactLoopAction_floerCylinderSpace hα hQ hH hJ hJt
   have hanti := hω.antitone_action_cylinderFlow (J := J) (Q := Q) hα hH hJ hJt
   have hrest := hω.cylinderFlow_eq_of_forall_action_eq (J := J) (Q := Q) hα hH hJ hJt
   have hfin := finite_setOf_cylinderFlow_eq (J := J) hiso
