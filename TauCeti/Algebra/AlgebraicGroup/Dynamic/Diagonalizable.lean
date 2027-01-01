@@ -12,7 +12,6 @@ import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.ConjugatesBy.Cocharact
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Centralizer
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Weights
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
-import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Map
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Character
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Limit
 import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
@@ -176,15 +175,10 @@ theorem HasConjugationWeight.mapDomain_mem_levi_cocharacter_iff {R H X A : Type*
     (ψ : X →* Multiplicative ℤ) (a : A) :
     x.mapDomain (gaPointsMulEquiv.symm (.ofAdd a)) ∈ levi A (π.cocharacter ψ) ↔
       DiagonalizableGroup.pairing α ψ = 0 ∨ a = 0 := by
-  have hconst : constPoint A (x.mapDomain (gaPointsMulEquiv.symm (.ofAdd a))) =
-      x.mapDomain (gaPointsMulEquiv.symm (.ofAdd (C a))) := by
-    rw [constPoint_apply, ← AlgHom.mapValue_apply, mapValue_mapDomain_gaPointsMulEquiv_symm,
-      IsScalarTower.coe_toAlgHom', ← LaurentPolynomial.C_eq_algebraMap]
-  have hmul := h.pointsHom_mul_mapDomain ψ (genericUnit A) (C a)
   have hT (n : ℤ) : C a * T n = C a ↔ n = 0 ∨ a = 0 := by
     rw [← single_eq_C_mul_T, ← single_eq_C, AddMonoidAlgebra.single_inj]
     tauto
-  rw [mem_levi_iff, conjugate_apply, hconst, genericPoint_eq_pointsHom, hmul, mul_inv_cancel_right,
+  rw [mem_levi_iff, h.conjugate_mapDomain, constPoint_mapDomain_gaPointsMulEquiv_symm,
     (mapDomain_injective_of_surjective x hx).eq_iff]
   simp [hT]
 

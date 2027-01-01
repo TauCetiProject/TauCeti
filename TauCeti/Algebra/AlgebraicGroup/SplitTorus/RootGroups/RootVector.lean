@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
+import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.ConjugationWeight.Torus
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Differential
 
 /-!
@@ -33,6 +34,8 @@ expresses `H_i` through root vectors and one conjugate of a root vector.
   the root vector `X_i` belongs to the root space of `α_i`.
 * `TauCeti.SplitMaximalTorus.RootGroups.cotangentLinearEquiv_symm_rootVector_apply_cotangentMap`:
   the value of `X_i` at a function on `G` is the linear coefficient of its restriction along `x_i`.
+* `TauCeti.SplitMaximalTorus.RootGroups.exists_forall_coeff_one_rootHom_eq_single`: there are
+  functions on `G` whose linear coefficients along the root groups are dual to the root vectors.
 * `TauCeti.SplitMaximalTorus.RootGroups.forall_mem_lieSubalgebra_iff`: the root space of `α_i` lies
   in the Lie algebra of a closed subgroup exactly when `X_i` does.
 * `TauCeti.SplitMaximalTorus.RootGroups.adDerivation_opposite_rootPoints_rootVector`: the adjoint
@@ -116,6 +119,26 @@ theorem cotangentLinearEquiv_symm_rootVector_apply_cotangentMap (i : ι) (a : H)
   rw [← Derivation.algEquivSelf_cotangentLinearEquiv_apply, LinearEquiv.apply_symm_apply,
     rootVector_def, algEquivSelf_derivationComp_apply, algEquivSelf_gaTangentLinearEquiv_symm_apply,
     smul_eq_mul, mul_one, BialgHom.coe_toAlgHom]
+
+/-- **Functions dual to the root vectors.** For every `i` there is a function on `G` at which the
+root vector `X_i` takes the value `1` and every other root vector takes the value `0`. -/
+theorem exists_forall_coeff_one_rootHom_eq_single [DecidableEq ι] (i : ι) :
+    ∃ h : H, ∀ j, coeff R 1 ((D.rootHom j).hom h) = (Pi.single i 1 : ι → R) j := by
+  classical
+  -- Extend the coordinate of `x_i` to `G`, and take the component of weight `α_i` for conjugation
+  -- by the torus.
+  let := T.coordinateMap.hom.conjugationComoduleAlgebra
+  obtain ⟨h, hh⟩ := D.rootHom_surjective i (SymmetricAlgebra.ι R R 1)
+  refine ⟨Comodule.weightProj R (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) H (.ofAdd (P.root i)) h,
+    fun j ↦ ?_⟩
+  have hα : Multiplicative.ofAdd (P.root j) ^ 1 = .ofAdd (P.root i) ↔ j = i := by
+    rw [pow_one, Multiplicative.ofAdd.injective.eq_iff, P.root.injective.eq_iff]
+  refine ((D.hasConjugationWeight j).coeff_weightProj 1 (.ofAdd (P.root i)) h).trans <|
+    (if_congr hα rfl rfl).trans ?_
+  obtain rfl | hij := eq_or_ne j i
+  · rw [hh, ← pow_one (SymmetricAlgebra.ι R R 1), coeff_pow]
+    simp
+  · simp [hij]
 
 variable [Module.Projective R (Bialgebra.CotangentSpace R H)]
 
