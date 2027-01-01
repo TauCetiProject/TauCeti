@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Elliptic
 public import TauCeti.Analysis.Pseudodifferential.Symbol.LineSpatialDeriv
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.Continuous
+import TauCeti.Analysis.InnerProductSpace.Euclidean.LinearMap
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
 
 /-!

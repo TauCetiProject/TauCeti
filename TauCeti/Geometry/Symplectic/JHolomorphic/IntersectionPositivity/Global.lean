@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Symplectic.Manifold.Orientation
 import TauCeti.AlgebraicTopology.Cohomology.CompactSupport.Duality.Support
 import TauCeti.Analysis.Calculus.FDeriv.PullbackEnd
 import TauCeti.Analysis.Complex.RiemannSurface.HomologicalDegree
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Symplectic.Complex.Module.Conjugacy
 import TauCeti.Geometry.Symplectic.JHolomorphic.IntersectionPositivity.CriticalBranch
 import TauCeti.Geometry.Symplectic.JHolomorphic.RiemannSurface
@@ -63,6 +64,10 @@ positive by `TauCeti.localIndex_pos_of_eventually_eq_sub_of_cauchyRiemann`.
   with finitely many coincidences have at most `f_*[S₁] · g_*[S₂]` of them.
 * `TauCeti.intersectionForm_mapFundamentalClass_eq_zero_iff_of_isPseudoholomorphic`: this number
   vanishes exactly when the images are disjoint.
+* `TauCeti.intersectionForm_mapFundamentalClass_nonneg_of_range_ne`,
+  `TauCeti.intersectionForm_mapFundamentalClass_eq_zero_iff_of_range_ne`: for two immersed closed
+  curves with distinct images there are finitely many coincidences, so `f_*[S₁] · g_*[S₂]` is
+  nonnegative, and it vanishes exactly when the images are disjoint.
 
 ## References
 
@@ -420,6 +425,53 @@ theorem intersectionForm_mapFundamentalClass_eq_zero_iff_of_isPseudoholomorphic
     hg hJg hfin
   rw [h] at hle
   exact hempty.2 ((ncard_eq_zero hfin).1 (by lia))
+
+variable [PreconnectedSpace S₁] [PreconnectedSpace S₂]
+
+omit [CompactSpace X] [ConnectedSpace X] [ChartedSpace E X] [T2Space S₁] [T2Space S₂] in
+/-- Two immersed closed `C¹` pseudoholomorphic curves with distinct images have finitely many
+coincidences; by elliptic regularity they are smooth. -/
+private theorem finite_setOf_apply_eq_of_injective_mfderiv {f : C(S₁, X)}
+    (hf : ContMDiff 𝓘(ℝ, ℂ) I 1 f) (hJf : IsPseudoholomorphic (ofComplexManifold ℂ S₁) J f)
+    (hdf : ∀ x, Injective (mfderiv 𝓘(ℝ, ℂ) I f x)) {g : C(S₂, X)} (hg : ContMDiff 𝓘(ℝ, ℂ) I 1 g)
+    (hJg : IsPseudoholomorphic (ofComplexManifold ℂ S₂) J g)
+    (hdg : ∀ x, Injective (mfderiv 𝓘(ℝ, ℂ) I g x)) (hne : range f ≠ range g) :
+    {q : S₁ × S₂ | f q.1 = g q.2}.Finite :=
+  finite_setOf_apply_eq_of_range_ne ((hJf.contMDiff hf).of_le (by simp)) hJf
+    (fun x ↦ mfderiv_ne_zero_of_injective (hdf x)) ((hJg.contMDiff hg).of_le (by simp)) hJg
+    (fun x ↦ mfderiv_ne_zero_of_injective (hdg x)) hne
+
+/-- **Immersed closed curves with distinct images have nonnegative intersection number.** Let `X` be
+a closed connected four-manifold oriented by an almost complex structure `J`, and let `f : S₁ → X`
+and `g : S₂ → X` be immersed `J`-holomorphic curves from compact connected Riemann surfaces. If
+their images are distinct, then `0 ≤ f_*[S₁] · g_*[S₂]`. -/
+theorem intersectionForm_mapFundamentalClass_nonneg_of_range_ne
+    (hE : finrank ℝ E = 4) (f : C(S₁, X)) (hf : ContMDiff 𝓘(ℝ, ℂ) I 1 f)
+    (hJf : IsPseudoholomorphic (ofComplexManifold ℂ S₁) J f)
+    (hdf : ∀ x, Injective (mfderiv 𝓘(ℝ, ℂ) I f x)) (g : C(S₂, X)) (hg : ContMDiff 𝓘(ℝ, ℂ) I 1 g)
+    (hJg : IsPseudoholomorphic (ofComplexManifold ℂ S₂) J g)
+    (hdg : ∀ x, Injective (mfderiv 𝓘(ℝ, ℂ) I g x)) (hne : range f ≠ range g) :
+    0 ≤ ((J.orientation hE).toHomologicalOrientation hE).intersectionForm hE rfl
+        ((complexHomologicalOrientation S₁).mapFundamentalClass Complex.finrank_real_complex f)
+        ((complexHomologicalOrientation S₂).mapFundamentalClass Complex.finrank_real_complex g) :=
+  (Nat.cast_nonneg _).trans <| ncard_le_intersectionForm_mapFundamentalClass_of_isPseudoholomorphic
+    hE f hf hJf g hg hJg (finite_setOf_apply_eq_of_injective_mfderiv hf hJf hdf hg hJg hdg hne)
+
+/-- **Immersed closed curves with distinct images and intersection number zero are disjoint.** Under
+the hypotheses of `TauCeti.intersectionForm_mapFundamentalClass_nonneg_of_range_ne`, the
+intersection number `f_*[S₁] · g_*[S₂]` vanishes exactly when the images are disjoint. -/
+theorem intersectionForm_mapFundamentalClass_eq_zero_iff_of_range_ne
+    (hE : finrank ℝ E = 4) (f : C(S₁, X)) (hf : ContMDiff 𝓘(ℝ, ℂ) I 1 f)
+    (hJf : IsPseudoholomorphic (ofComplexManifold ℂ S₁) J f)
+    (hdf : ∀ x, Injective (mfderiv 𝓘(ℝ, ℂ) I f x)) (g : C(S₂, X)) (hg : ContMDiff 𝓘(ℝ, ℂ) I 1 g)
+    (hJg : IsPseudoholomorphic (ofComplexManifold ℂ S₂) J g)
+    (hdg : ∀ x, Injective (mfderiv 𝓘(ℝ, ℂ) I g x)) (hne : range f ≠ range g) :
+    ((J.orientation hE).toHomologicalOrientation hE).intersectionForm hE rfl
+        ((complexHomologicalOrientation S₁).mapFundamentalClass Complex.finrank_real_complex f)
+        ((complexHomologicalOrientation S₂).mapFundamentalClass Complex.finrank_real_complex g) =
+      0 ↔ Disjoint (range f) (range g) :=
+  intersectionForm_mapFundamentalClass_eq_zero_iff_of_isPseudoholomorphic hE f hf hJf g hg hJg
+    (finite_setOf_apply_eq_of_injective_mfderiv hf hJf hdf hg hJg hdg hne)
 
 end Closed
 

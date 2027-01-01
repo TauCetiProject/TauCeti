@@ -84,6 +84,8 @@ a character `χ` acts by `exp(ξ) · z = e^{i α_χ(ξ)} z`.
   in the character and natural in the group.
 * `ContinuousMonoidHom.exists_linearMap_apply_mulInvariantExp_eq`: real weights of characters of a
   subgroup `K`, on a linear subspace of `𝔤` that `exp` maps into `K`.
+* `ContinuousMonoidHom.eq_zero_of_forall_weight_apply_eq_zero`: the weights of characters
+  separating the points of `G` separate the points of its Lie algebra.
 * `ContinuousMonoidHom.finrank_le_card_of_injective`,
   `ContinuousMonoidHom.bijective_pi_of_injective_of_card_le`: characters separating the points of
   `G` number at least `dim G`, and when there are exactly `dim G` of them they are the coordinates
@@ -543,23 +545,31 @@ section Separating
 
 variable {ι : Type*} {χ : ι → G →ₜ* Circle}
 
+/-- **The weights of characters separating the points of a Lie group separate the points of its Lie
+algebra**: if the characters `χ i` of `G`, with weights `α i`, separate the points of `G`, a vector
+`ξ` on which all weights vanish is zero, since every `χ i` is trivial on the line `exp (t ξ)`. -/
+theorem eq_zero_of_forall_weight_apply_eq_zero (hinj : Function.Injective fun g i ↦ χ i g)
+    {α : ι → StrongDual ℝ E}
+    (hα : ∀ i (ξ : GroupLieAlgebra I G), χ i (mulInvariantExp (I := I) ξ) = Circle.exp (α i ξ))
+    {ξ : E} (hξ : ∀ i, α i ξ = 0) : ξ = 0 := by
+  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
+  refine forall_mulInvariantExp_smul_eq_one_iff (I := I) (G := G).1 fun t ↦
+    hinj <| funext fun i ↦ ?_
+  have hi : α i (t • ξ) = 0 := ((α i).map_smul t ξ).trans (by rw [hξ, smul_zero])
+  exact (hα i _).trans ((congrArg _ hi).trans (Circle.exp_zero.trans (map_one (χ i)).symm))
+
 variable (I) in
 include I in
 /-- The weights of characters `χ i` separating the points of `G`, read in the model space, form an
-injective linear map `E → ℝ^ι`: if all weights vanish on `ξ`, every `χ i` is trivial on the line
-`exp (t ξ)`. -/
+injective linear map `E → ℝ^ι`. -/
 private theorem exists_injective_linearMap_apply_mulInvariantExp_eq
     (hinj : Function.Injective fun g i ↦ χ i g) :
     ∃ A : E →ₗ[ℝ] (ι → ℝ), Function.Injective A ∧ ∀ (ξ : GroupLieAlgebra I G) (i : ι),
       χ i (mulInvariantExp (I := I) ξ) = Circle.exp (A ξ i) := by
-  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
   choose α hα using fun i ↦ exists_apply_mulInvariantExp_eq_circleExp (I := I) (χ i)
-  refine ⟨LinearMap.pi fun i ↦ (α i).toLinearMap, (injective_iff_map_eq_zero _).2 fun ξ hξ ↦
-    forall_mulInvariantExp_smul_eq_one_iff (I := I) (G := G).1 fun t ↦ hinj <| funext fun i ↦ ?_,
+  exact ⟨LinearMap.pi fun i ↦ (α i).toLinearMap, (injective_iff_map_eq_zero _).2 fun ξ hξ ↦
+    eq_zero_of_forall_weight_apply_eq_zero hinj (fun i ↦ hα i) fun i ↦ congrFun hξ i,
     fun ξ i ↦ hα i ξ⟩
-  have hi : α i (t • ξ) = 0 := ((α i).map_smul t ξ).trans (by
-    rw [show α i ξ = 0 by simpa using congrFun hξ i, smul_zero])
-  exact (hα i _).trans ((congrArg _ hi).trans (Circle.exp_zero.trans (map_one (χ i)).symm))
 
 variable (I) in
 include I in

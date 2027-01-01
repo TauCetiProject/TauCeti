@@ -7,11 +7,13 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Connected.Product
 public import TauCeti.Algebra.AlgebraicGroup.FiniteType.BaseChange
+public import TauCeti.Algebra.AlgebraicGroup.FiniteType.IteratedTensorProduct
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Image
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Image.Smooth
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Image.Unipotent
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Comap
+import TauCeti.Algebra.AlgebraicGroup.Radical.IteratedTensorProduct
 
 /-!
 # Products of reductive affine groups
@@ -25,10 +27,14 @@ is trivial as well.
 The proof uses scheme-theoretic images rather than only algebraic-closure-valued points. This
 retains normality and is valid in every characteristic.
 
-## Main declaration
+More generally, a finite product is reductive if and only if all its factors are.
+
+## Main declarations
 
 * `TauCeti.reductiveCommHopfAlgProperty.tensorProduct`: direct products of reductive finite-type
   affine groups are reductive.
+* `TauCeti.reductiveCommHopfAlgProperty.iteratedTensorProduct_iff`: a finite product is reductive if
+  and only if every factor is.
 
 ## References
 
@@ -178,6 +184,16 @@ theorem tensorProduct (H K : FiniteTypeCommHopfAlgCat.{u, u} k)
   simpa only [J, HopfIdeal.mem_comap, FiniteTypeCommHopfAlgCat.toBialgHom_inv_hom_apply e x,
     HopfIdeal.mem_augmentation,
     CoalgHomClass.counit_comp_apply] using h
+
+/-- **A finite product of affine groups of finite type is reductive if and only if every factor
+is**, over any field. -/
+theorem iteratedTensorProduct_iff {ι : Type*} [Finite ι]
+    {H : ι → FiniteTypeCommHopfAlgCat.{u, u} k} :
+    reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.iteratedTensorProduct k H) ↔
+      ∀ i, reductiveCommHopfAlgProperty k (H i) := by
+  have htensor := tensorProduct (k := k)
+  rw [reductiveCommHopfAlgProperty_def] at htensor ⊢
+  exact geometricNormalSubgroupFreeCommHopfAlgProperty.iteratedTensorProduct_iff htensor
 
 end reductiveCommHopfAlgProperty
 

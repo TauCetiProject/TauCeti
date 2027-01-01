@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Group.Subgroup.Prod
 public import TauCeti.LinearAlgebra.QuadraticForm.HalfDiscriminant
 public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Basic
+public import TauCeti.LinearAlgebra.QuadraticForm.ScalarExtension
 import TauCeti.Algebra.Group.Prod
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.DiscrNondegenerate
@@ -49,6 +50,8 @@ matrix version, `TauCeti.QuadraticSimilitude.snd_eq_of_fst_eq` and
   of its polar form.
 * `QuadraticForm.IsDiscrNondegenerate.similitudeToLinearEquiv_injective`: the automorphism
   determines the multiplier, for a nondegenerate form of positive rank.
+* `QuadraticForm.IsDiscrNondegenerate.similitudeToLinearEquiv_scalarExtension_injective`: the same
+  for the extension of a nondegenerate form on a nonzero module to any algebra.
 * `QuadraticMap.IsometryEquiv.similitudeGroupCongr`: isometric quadratic maps have isomorphic
   groups of similitudes, compatibly with identities, composition and inverses.
 -/
@@ -179,6 +182,17 @@ theorem QuadraticForm.IsDiscrNondegenerate.similitudeToLinearEquiv_injective {R 
   have hx := DFunLike.congr_fun h x
   simp only [_root_.smul_apply, Units.smul_def, smul_eq_mul] at hx
   rw [sub_mul, hx, sub_self]
+
+/-- **The automorphism of a similitude of `q_A` determines its multiplier**, for a nondegenerate
+form `q` on a nonzero module and every `R`-algebra `A`, including the zero algebra. -/
+theorem QuadraticForm.IsDiscrNondegenerate.similitudeToLinearEquiv_scalarExtension_injective
+    {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V] [Nontrivial V] {q : QuadraticForm R V}
+    (hq : q.IsDiscrNondegenerate) (A : Type*) [CommRing A] [Algebra R A] :
+    Function.Injective (q.scalarExtension A).similitudeToLinearEquiv := by
+  have := hq.free
+  have := hq.finite
+  exact (hq.scalarExtension A).similitudeToLinearEquiv_injective
+    ((Module.Free.chooseBasis R V).baseChange A)
 
 namespace QuadraticMap.IsometryEquiv
 

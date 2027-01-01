@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.GFinite
 public import TauCeti.RepresentationTheory.Isotypic
 public import TauCeti.RepresentationTheory.LieHom
 import TauCeti.RepresentationTheory.Tensor.GFinite
+import Mathlib.Algebra.DirectSum.LinearMap
 
 /-!
 # `(𝔤, K)`-modules
@@ -32,7 +33,8 @@ condition is the further predicate `TauCeti.GKModule.IsCompatible` on a `TauCeti
 ## Main definitions
 
 * `TauCeti.GKModule Ad V`: a `(𝔤, K)`-module structure on the `𝔤`-module `V`.
-* `TauCeti.GKSubmodule M`: a `(𝔤, K)`-submodule, a Lie submodule stable under `K`.
+* `TauCeti.GKSubmodule M`: a `(𝔤, K)`-submodule, a Lie submodule stable under `K`. The
+  `(𝔤, K)`-submodules form a complete lattice, which is compactly generated.
 * `TauCeti.GKModule.submodule`, `TauCeti.GKModule.quotient`: the `(𝔤, K)`-module structures on a
   `(𝔤, K)`-submodule and on the quotient by it.
 * `TauCeti.GKModule.directSum`: the direct sum of a family of `(𝔤, K)`-modules.
@@ -172,16 +174,116 @@ theorem toLieSubmodule_top : (⊤ : GKSubmodule M).toLieSubmodule = ⊤ :=
 theorem mem_bot {v : V} : v ∈ (⊥ : GKSubmodule M) ↔ v = 0 :=
   LieSubmodule.mem_bot v
 
+theorem eq_bot_iff {N : GKSubmodule M} : N = ⊥ ↔ ∀ v ∈ N, v = 0 := by
+  rw [← toLieSubmodule_inj, toLieSubmodule_bot, LieSubmodule.eq_bot_iff]
+  simp only [mem_toLieSubmodule]
+
 @[simp]
 theorem mem_top (v : V) : v ∈ (⊤ : GKSubmodule M) :=
   LieSubmodule.mem_top v
 
-/-- `⊥` and `⊤` are the least and greatest `(𝔤, K)`-submodules. -/
-instance instBoundedOrder : BoundedOrder (GKSubmodule M) where
-  bot_le N v hv := by
-    rw [mem_bot.1 hv]
-    exact mem_toLieSubmodule.1 (zero_mem _)
-  le_top _ v _ := mem_top v
+/-- The intersection of two `(𝔤, K)`-submodules. -/
+instance instMin : Min (GKSubmodule M) :=
+  ⟨fun N N' ↦ ⟨N.toLieSubmodule ⊓ N'.toLieSubmodule, fun g _ hv ↦
+    (LieSubmodule.mem_inf _ _ _).2 (((LieSubmodule.mem_inf _ _ _).1 hv).imp
+      (N.apply_mem g) (N'.apply_mem g))⟩⟩
+
+/-- The sum of two `(𝔤, K)`-submodules. -/
+instance instMax : Max (GKSubmodule M) :=
+  ⟨fun N N' ↦ ⟨N.toLieSubmodule ⊔ N'.toLieSubmodule, fun g v hv ↦ by
+    obtain ⟨x, hx, y, hy, rfl⟩ := (LieSubmodule.mem_sup _ _ _).1 hv
+    rw [map_add]
+    exact (LieSubmodule.mem_sup _ _ _).2 ⟨_, N.apply_mem g hx, _, N'.apply_mem g hy, rfl⟩⟩⟩
+
+/-- The intersection of a set of `(𝔤, K)`-submodules. -/
+instance instInfSet : InfSet (GKSubmodule M) :=
+  ⟨fun S ↦ ⟨⨅ N ∈ S, N.toLieSubmodule, fun g v hv ↦ by
+    simp only [LieSubmodule.mem_iInf] at hv ⊢
+    exact fun N hN ↦ N.apply_mem g (hv N hN)⟩⟩
+
+/-- The sum of a set of `(𝔤, K)`-submodules. -/
+instance instSupSet : SupSet (GKSubmodule M) :=
+  ⟨fun S ↦ ⟨⨆ N ∈ S, N.toLieSubmodule, fun g v hv ↦ by
+    rw [← LieSubmodule.mem_toSubmodule] at hv ⊢
+    simp only [LieSubmodule.iSup_toSubmodule] at hv ⊢
+    exact LinearMap.mapsTo_biSup_of_mapsTo S (fun N _ hw ↦ N.apply_mem g hw) hv⟩⟩
+
+/-- The `(𝔤, K)`-submodules form a complete lattice, whose operations are those of the
+underlying Lie submodules. -/
+instance instCompleteLattice : CompleteLattice (GKSubmodule M) :=
+  toLieSubmodule_injective.completeLattice toLieSubmodule Iff.rfl Iff.rfl (fun _ _ ↦ rfl)
+    (fun _ _ ↦ rfl) (fun _ ↦ rfl) (fun _ ↦ rfl) rfl rfl
+
+@[simp]
+theorem toLieSubmodule_inf (N N' : GKSubmodule M) :
+    (N ⊓ N').toLieSubmodule = N.toLieSubmodule ⊓ N'.toLieSubmodule :=
+  (rfl)
+
+@[simp]
+theorem toLieSubmodule_sup (N N' : GKSubmodule M) :
+    (N ⊔ N').toLieSubmodule = N.toLieSubmodule ⊔ N'.toLieSubmodule :=
+  (rfl)
+
+@[simp]
+theorem toLieSubmodule_sInf (S : Set (GKSubmodule M)) :
+    (sInf S).toLieSubmodule = ⨅ N ∈ S, N.toLieSubmodule :=
+  (rfl)
+
+@[simp]
+theorem toLieSubmodule_sSup (S : Set (GKSubmodule M)) :
+    (sSup S).toLieSubmodule = ⨆ N ∈ S, N.toLieSubmodule :=
+  (rfl)
+
+@[simp]
+theorem toLieSubmodule_iInf {ι : Sort*} (N : ι → GKSubmodule M) :
+    (⨅ i, N i).toLieSubmodule = ⨅ i, (N i).toLieSubmodule := by
+  rw [iInf, toLieSubmodule_sInf, iInf_range]
+
+@[simp]
+theorem toLieSubmodule_iSup {ι : Sort*} (N : ι → GKSubmodule M) :
+    (⨆ i, N i).toLieSubmodule = ⨆ i, (N i).toLieSubmodule := by
+  rw [iSup, toLieSubmodule_sSup, iSup_range]
+
+@[simp]
+theorem mem_inf {N N' : GKSubmodule M} {v : V} : v ∈ N ⊓ N' ↔ v ∈ N ∧ v ∈ N' :=
+  LieSubmodule.mem_inf _ _ _
+
+theorem mem_sup {N N' : GKSubmodule M} {v : V} :
+    v ∈ N ⊔ N' ↔ ∃ x ∈ N, ∃ y ∈ N', x + y = v :=
+  LieSubmodule.mem_sup _ _ _
+
+@[simp]
+theorem mem_sInf {S : Set (GKSubmodule M)} {v : V} : v ∈ sInf S ↔ ∀ N ∈ S, v ∈ N := by
+  simp only [← mem_toLieSubmodule, toLieSubmodule_sInf, LieSubmodule.mem_iInf]
+
+@[simp]
+theorem mem_iInf {ι : Sort*} {N : ι → GKSubmodule M} {v : V} :
+    v ∈ ⨅ i, N i ↔ ∀ i, v ∈ N i := by
+  simp only [← mem_toLieSubmodule, toLieSubmodule_iInf, LieSubmodule.mem_iInf]
+
+/-- A vector of a sum of `(𝔤, K)`-submodules lies in the sum of finitely many of them. -/
+theorem mem_iSup_iff_exists_finset {ι : Type*} {N : ι → GKSubmodule M} {v : V} :
+    v ∈ ⨆ i, N i ↔ ∃ s : Finset ι, v ∈ ⨆ i ∈ s, N i := by
+  simp only [← mem_toLieSubmodule, ← LieSubmodule.mem_toSubmodule, toLieSubmodule_iSup,
+    LieSubmodule.iSup_toSubmodule]
+  exact Submodule.mem_iSup_iff_exists_finset
+
+/-- The lattice of `(𝔤, K)`-submodules is compactly generated. -/
+instance instIsCompactlyGenerated : IsCompactlyGenerated (GKSubmodule M) where
+  exists_isLUB N := by
+    -- `N` is the supremum of the submodules generated by one of its vectors, which are compact.
+    have hle {v : V} {X : GKSubmodule M} : sInf {Y : GKSubmodule M | v ∈ Y} ≤ X ↔ v ∈ X :=
+      ⟨fun h ↦ h (mem_sInf.2 fun _ ↦ id), fun h ↦ sInf_le h⟩
+    refine ⟨(fun v ↦ sInf {Y : GKSubmodule M | v ∈ Y}) '' N, ?_, ?_⟩
+    · rintro _ ⟨v, -, rfl⟩
+      refine (isCompactElement_iff_exists_le_sSup_of_le_sSup _).2 fun S hS ↦ ?_
+      rw [hle, sSup_eq_iSup', mem_iSup_iff_exists_finset] at hS
+      obtain ⟨s, hs⟩ := hS
+      refine ⟨s.map (.subtype _), by simp, hle.2 ?_⟩
+      rwa [Finset.sup_map, Finset.sup_eq_iSup]
+    · refine ⟨?_, fun X hX v hv ↦ hle.1 (hX ⟨v, hv, rfl⟩)⟩
+      rintro _ ⟨v, hv, rfl⟩
+      exact hle.2 hv
 
 /-- A nonzero `(𝔤, K)`-module has `⊥ ≠ ⊤`. -/
 instance instNontrivial [Nontrivial V] : Nontrivial (GKSubmodule M) :=

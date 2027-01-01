@@ -24,7 +24,7 @@ import TauCeti.Dynamics.BirkhoffSum.Limsup
 import TauCeti.Dynamics.BirkhoffSum.Maximal
 import TauCeti.Dynamics.BirkhoffSum.NormedSpace
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
-import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm.Basic
 import TauCeti.Probability.Ergodic.CondExpProjection
 import TauCeti.Probability.Ergodic.InvariantSigma
 

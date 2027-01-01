@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.ModelCategory.Localization
 
+import TauCeti.CategoryTheory.EpiMono
 import TauCeti.CategoryTheory.MorphismProperty.WeakFactorizationSystem
 
 /-!
@@ -172,10 +173,7 @@ private lemma weakEquivalence_of_cofibrations_ge_of_fibrantObjects_ge_of_trivial
   have hrs' : IsIso (L.map r ≫ L.map s) := by
     rw [← L.map_comp, (RightHomotopyRel.factorsThroughLocalization C hrs).map_eq L]
     exact hL _
-  have : Mono (L.map r) := mono_of_mono (L.map r) (L.map s)
-  have : IsSplitEpi (L.map r) :=
-    .mk' ⟨inv (L.map i ≫ L.map r) ≫ L.map i, by rw [Category.assoc, IsIso.inv_hom_id]⟩
-  have : IsIso (L.map r) := isIso_of_mono_of_isSplitEpi _
+  have : IsIso (L.map r) := IsIso.of_isIso_comp_of_isIso_comp hir hrs'
   exact (weakEquivalence_iff_isIso_map L i).2 (IsIso.of_isIso_comp_right _ (L.map r))
 
 /-- If every cofibration of `M₂` is a cofibration of `M₁` and every fibrant object of `M₂` is
