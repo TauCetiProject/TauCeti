@@ -53,22 +53,22 @@ variable {E S S' : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {U V : E → S} {k : ℕ} {x : E}
 
 /-- **The Lie derivative of a quasilinear first-order operator**:
-`L_u (𝒫 U) = P(U) (D (L_u U) - D U ∘ D u) + (P'(U) L_u U) (D U)` for a `C²` field `U`. The points
-of the region `s` are limits of interior points, so that second derivatives within `s` are
-symmetric. -/
-theorem lieDerivWithin_quasilinear (hs : UniqueDiffOn ℝ s) (hsi : s ⊆ closure (interior s))
-    (hP : DifferentiableAt ℝ P (U x)) (hU : ContDiffOn ℝ 2 U s)
+`L_u (𝒫 U) = P(U) (D (L_u U) - D U ∘ D u) + (P'(U) L_u U) (D U)` at a point `x` of the
+region `s` at which the field `U` is `C²` within `s`. The point `x` is a limit of interior points of
+`s`, so that the second derivative within `s` is symmetric there. -/
+theorem lieDerivWithin_quasilinear (hs : UniqueDiffOn ℝ s) (hxi : x ∈ closure (interior s))
+    (hP : DifferentiableAt ℝ P (U x)) (hU : ContDiffWithinAt ℝ 2 U s x)
     (hu : DifferentiableWithinAt ℝ u s x) (hx : x ∈ s) :
     lieDerivWithin ℝ (fun y ↦ P (U y) (fderivWithin ℝ U s y)) u s x =
       P (U x) (fderivWithin ℝ (lieDerivWithin ℝ U u s) s x -
           (fderivWithin ℝ U s x).comp (fderivWithin ℝ u s x)) +
         fderiv ℝ P (U x) (lieDerivWithin ℝ U u s x) (fderivWithin ℝ U s x) := by
   have hDU : DifferentiableWithinAt ℝ (fderivWithin ℝ U s) s x :=
-    (hU.fderivWithin hs (m := 1) (by norm_num)).differentiableOn one_ne_zero x hx
-  have hUx : DifferentiableWithinAt ℝ U s x := hU.differentiableOn two_ne_zero x hx
+    (hU.fderivWithin_right hs (m := 1) (by norm_num) hx).differentiableWithinAt one_ne_zero
+  have hUx : DifferentiableWithinAt ℝ U s x := hU.differentiableWithinAt two_ne_zero
   rw [lieDerivWithin_clm_apply (A := fun y ↦ P (U y)) (hs x hx)
       (hP.comp_differentiableWithinAt x hUx) hDU,
-    lieDerivWithin_fderivWithin_of_contDiffWithinAt hs (hU x hx) (by simp) hu (hsi hx) hx,
+    lieDerivWithin_fderivWithin_of_contDiffWithinAt hs hU (by simp) hu hxi hx,
     lieDerivWithin_comp (hs x hx) hP hUx]
 
 namespace IsTransverseConormal

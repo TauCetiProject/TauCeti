@@ -702,9 +702,9 @@ theorem IsSolution.riccati (hsol : e.IsSolution D U) (h : e.IsSoundNullHypersurf
     rw [lieDerivWithin_congr (h := 0) (fun q hq ↦ by
         rw [residualL_apply, hsol.residual_eq_zero hq, Pi.zero_apply]) rfl hpD,
       lieDerivWithin_zero_left, Pi.zero_apply]
-  rw [lieDerivWithin_quasilinear h.uniqueDiffOn h.subset_closure_interior
+  rw [lieDerivWithin_quasilinear h.uniqueDiffOn (h.subset_closure_interior hpD)
     ((e.contDiffOn_residualL.contDiffAt (e.isOpen_setOf_mem_domain.mem_nhds hm)).differentiableAt
-      (by simp)) hU (hu.differentiableOn one_ne_zero p hpD) hpD, residualL_apply,
+      (by simp)) (hU p hpD) (hu.differentiableOn one_ne_zero p hpD) hpD, residualL_apply,
     ← residualVariation_def] at hzero
   have hDL : e.innerExpression (U p) (ζ p) (fderivWithin ℝ (lieDerivWithin ℝ U u D) D p) =
       e.innerExpression (U p) (ζ p) (fderivWithin ℝ Z D p) +
