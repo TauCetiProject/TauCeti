@@ -9,9 +9,11 @@ public import Mathlib.Algebra.Group.Subgroup.Ker
 public import Mathlib.Algebra.Ring.Defs
 public import Mathlib.Data.Set.Finite.Basic
 public import Mathlib.GroupTheory.OrderOfElement
+import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 import Mathlib.GroupTheory.Congruence.Hom
 import Mathlib.Order.Preorder.Finite
 import Mathlib.Tactic.Group
+import TauCeti.Algebra.Group.Pow
 import TauCeti.Algebra.Ring.Powers
 import TauCeti.GroupTheory.OrderOfElement.InfiniteOrder
 
@@ -43,6 +45,8 @@ to `H`.
   it does so for every element.
 * `MonoidHom.exists_apply_eq_pow_of_injective`: the `e`-th power map factors through an injective
   homomorphism whose range contains all `e`-th powers.
+* `MulHom.exists_pos_forall_pow_mem_range`: if each element of a finite set has some positive power
+  in the range of a multiplicative map, one positive exponent works for the entire set.
 -/
 
 public section
@@ -119,3 +123,17 @@ theorem exists_apply_eq_pow_of_injective {G H : Type*} [Group G] [CommGroup H] {
   exact ⟨g, hg, fun x ↦ hf <| by rw [hg, map_pow]⟩
 
 end MonoidHom
+
+/-- If each element of a finite set has some positive power in the range of a multiplicative map
+into a monoid, one positive exponent works for the entire set. -/
+theorem MulHom.exists_pos_forall_pow_mem_range {A B F : Type*} [Mul A] [Monoid B] [FunLike F A B]
+    [MulHomClass F A B] (f : F) (D : Finset B)
+    (hD : ∀ x ∈ D, ∃ n : ℕ, 0 < n ∧ x ^ n ∈ Set.range f) :
+    ∃ m : ℕ, 0 < m ∧ ∀ x ∈ D, x ^ m ∈ Set.range f := by
+  choose! n hn using hD
+  have hm : 0 < ∏ x ∈ D, n x := Finset.prod_pos fun x hx ↦ (hn x hx).1
+  refine ⟨_, hm, fun x hx ↦ ?_⟩
+  obtain ⟨c, hc⟩ := Finset.dvd_prod_of_mem n hx
+  obtain ⟨y, hy⟩ := (hn x hx).2
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.pos_of_mul_pos_left (hc ▸ hm)).ne'
+  exact ⟨TauCeti.powSucc y k, by rw [TauCeti.map_powSucc, TauCeti.powSucc_eq_pow, hy, hc, pow_mul]⟩

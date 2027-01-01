@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Polydisc.Basic
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.Basis
 public import TauCeti.RingTheory.Huber.Restricted.OneVariable
-import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.DenseRange
+import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.Perturbation
 import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.PairOfDefinition
 
 /-!
@@ -24,7 +24,7 @@ factorisation into linear factors can be applied over an algebraically closed fi
 Neither completeness nor algebraic closedness is needed for the reduction itself.
 
 The central formal inputs are `TauCeti.Huber.denseRange_eval₂RingHom_weightedX` and
-the rational-presentation approximation in `RationalSubset.DenseRange`.
+the rational-presentation approximation in `RationalSubset.Perturbation`.
 
 ## References
 
