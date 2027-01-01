@@ -8,11 +8,13 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Datum
 public import TauCeti.RepresentationTheory.HeckeAlgebra.FunctionAlgebra
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
+import TauCeti.Algebra.Algebra.IsUnit
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.BruhatTits.Cartan
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Presentation.Subsystem
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.WeightDegree
 import TauCeti.RepresentationTheory.HeckeAlgebra.DoubleCoset
 import TauCeti.RepresentationTheory.HeckeAlgebra.GelfandTrick
+import TauCeti.RingTheory.DiscreteValuationRing.Basic
 
 /-!
 # Hecke functions on a Chevalley group over an infinite residue field
@@ -81,29 +83,27 @@ theorem mem_range_of_heckeFunction_apply_ne_zero [Infinite (ResidueField R)]
   have hmem := QuotientGroup.eq.1 h
   rw [Subgroup.mem_subgroupOf, Subgroup.mem_pointwise_smul_iff_inv_smul_mem, ← map_inv,
     ConjAct.toConjAct_smul, inv_inv] at hmem
-  -- conjugation by `T(s)⁻¹` gives the root element at `χ⁻¹ (ρ y - ρ x)`, where `χ = γ(s)`
-  set χ := torusCharacter s (D.coordinateRoot γ) with hχ
-  set z : K := (χ⁻¹ : Kˣ) * algebraMap R K (ρ y - ρ x)
+  -- conjugation by `T(s)⁻¹` gives the root element at `p ^ (-⟨γ, l⟩) (ρ y - ρ x)`
+  have hχ : torusCharacter s (D.coordinateRoot γ) =
+      Units.mk0 _ hp₀ ^ (l ⬝ᵥ D.coordinateRoot γ) := by
+    rw [hs, torusCharacter_zpow, ← dotProduct]
+  set z : K := ((Units.mk0 _ hp₀ ^ (l ⬝ᵥ D.coordinateRoot γ))⁻¹ : Kˣ) * algebraMap R K (ρ y - ρ x)
   have hz : D.torusPoints K s * D.rootSubgroupPoints γ K (ofAdd z) * (D.torusPoints K s)⁻¹ =
       (D.rootSubgroupPoints γ K (ofAdd (algebraMap R K (ρ x))))⁻¹ *
         D.rootSubgroupPoints γ K (ofAdd (algebraMap R K (ρ y))) := by
-    rw [D.torusPoints_conj_rootSubgroupPoints, Units.mul_inv_cancel_left, map_sub, sub_eq_neg_add,
-      ofAdd_add, ofAdd_neg, map_mul, map_inv]
+    rw [D.torusPoints_conj_rootSubgroupPoints, hχ, Units.mul_inv_cancel_left, map_sub,
+      sub_eq_neg_add, ofAdd_add, ofAdd_neg, map_mul, map_inv]
   rw [Subgroup.coe_mul, Subgroup.coe_inv, ← hz, mul_assoc, inv_mul_cancel_right,
     inv_mul_cancel_left] at hmem
-  obtain ⟨c, hc⟩ := D.mem_range_of_rootSubgroupPoints_mul_mem_range (N := ∅) (t.weightDegree ht)
-    (by simp) (by simp) (t.weightDegree_root_pos ht (simpleIndex_mem_posRoots i)) (by simp)
-    (one_mem _) (by simpa using hmem)
+  have hz' : z ∈ (algebraMap R K).range :=
+    D.mem_range_of_rootSubgroupPoints_mul_mem_range (N := ∅) (t.weightDegree ht) (by simp) (by simp)
+      (t.weightDegree_root_pos ht (simpleIndex_mem_posRoots i)) (by simp) (one_mem _)
+      (by simpa using hmem)
   -- so `p` divides `ρ y - ρ x`
-  obtain ⟨m, hm⟩ := Int.eq_ofNat_of_zero_le hi.le
-  have hpc : p ^ m * c = ρ y - ρ x := IsFractionRing.injective R K <| by
-    have hχm : (χ : K) = algebraMap R K p ^ m := by
-      rw [hχ, hs, torusCharacter_zpow, ← dotProduct, hm]
-      simp
-    rw [map_mul, map_pow, ← hχm, hc, Units.mul_inv_cancel_left]
+  have hdvd := ((IsFractionRing.injective R K).val_inv_zpow_mul_algebraMap_mem_range_iff
+    (Units.val_mk0 hp₀).symm _ _).mp hz'
   refine (hxy.symm (sub_eq_zero.mp ?_)).elim
-  rw [← hρ x, ← hρ y, ← map_sub, ← hpc, IsLocalRing.residue_eq_zero_iff]
-  exact Ideal.mul_mem_right _ _ <| Ideal.pow_mem_of_mem _
-    ((IsLocalRing.mem_maximalIdeal _).mpr hp.not_isUnit) m (by lia)
+  rw [← hρ x, ← hρ y, ← map_sub, hp.residue_eq_zero_iff_dvd]
+  exact (dvd_pow_self p (by lia)).trans hdvd
 
 end TauCeti.DynkinType.ChevalleyDatum
