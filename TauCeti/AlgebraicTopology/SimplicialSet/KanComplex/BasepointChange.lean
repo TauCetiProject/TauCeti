@@ -124,14 +124,14 @@ evaluation at `0`, is `f₀`. -/
 private lemma curry_homotopy_comp_ev₀ {A : SSet.{u}} {f₀ f₁ : A ⟶ X} (H : Homotopy f₀ f₁) :
     curry ((β_ Δ[1] A).hom ≫ H.h) ≫ ev₀ X = f₀ := by
   rw [curry_evalAt, lift_braiding_hom_assoc, stdSimplex.δ_one_eq_const, yonedaEquiv_const]
-  exact H.h₀
+  simpa only [ι₀] using H.h₀
 
 /-- The map `A ⟶ Fun(Δ[1], X)` adjoint to a homotopy from `f₀` to `f₁`, followed by the
 evaluation at `1`, is `f₁`. -/
 private lemma curry_homotopy_comp_ev₁ {A : SSet.{u}} {f₀ f₁ : A ⟶ X} (H : Homotopy f₀ f₁) :
     curry ((β_ Δ[1] A).hom ≫ H.h) ≫ ev₁ X = f₁ := by
   rw [curry_evalAt, lift_braiding_hom_assoc, stdSimplex.δ_zero_eq_const, yonedaEquiv_const]
-  exact H.h₁
+  simpa only [ι₁] using H.h₁
 
 private lemma bijective_map_ev₀ [KanComplex X] {v : ((ihom Δ[1]).obj X) _⦋0⦌} {x : X _⦋0⦌}
     (h : (ev₀ X).app _ v = x) : Function.Bijective (map (n := n) (ev₀ X) h) :=
