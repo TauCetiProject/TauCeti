@@ -50,8 +50,7 @@ normalized to be fixed. No finiteness of `L / k` or of `V` is required. Closed s
 affine group over `k` are recovered from their scalar extensions in this way.
 
 A linear map between scalar extensions, and likewise an algebra morphism, therefore descends
-uniquely if and only if it commutes with the scalar-factor action. For algebra morphisms this is
-proved for free algebras along an injective extension of commutative semirings.
+uniquely if and only if it commutes with the scalar-factor action.
 This supplies the underlying algebra map for descent of coordinate bialgebra morphisms.
 
 For integral extensions, each tensor also has an open stabilizer in the Krull topology.
@@ -192,12 +191,11 @@ theorem tensorProduct_smul_eq_self_iff_exists_one_tmul_eq {k L A : Type*} [CommR
   · rintro ⟨a, rfl⟩
     exact ⟨1 ⊗ₜ[k] a, by simp⟩
 
-variable {k L A : Type*} [CommSemiring k] [CommSemiring L] [Algebra k L]
-variable [AddCommMonoid A] [Module k A] [Module.Free k A] [Algebra.IsInvariant k L (L ≃ₐ[k] L)]
+variable {k L A : Type*} [Field k] [Field L] [Algebra k L]
+variable [AddCommGroup A] [Module k A] [Algebra.IsInvariant k L (L ≃ₐ[k] L)]
 
-/-- Along an extension `L / k` whose automorphism group has only the scalars from `k` as
-invariants, for instance a Galois extension of fields, the fixed elements of the scalar extension
-of a free module are exactly the image of the original module. -/
+/-- Along a field extension `L / k` whose automorphism group has fixed field `k`, the fixed
+elements of a scalar extension are exactly the image of the original vector space. -/
 theorem tensorProduct_forall_map_eq_self_iff_exists_one_tmul_eq (x : L ⊗[k] A) :
     (∀ σ : L ≃ₐ[k] L, TensorProduct.map σ.toLinearMap LinearMap.id x = x) ↔
       ∃ a : A, 1 ⊗ₜ[k] a = x := by
@@ -532,8 +530,8 @@ theorem exists_forall_one_tmul_eq {k L A B : Type*} [CommSemiring k] [Semiring L
   let g := φ.codRestrict (Algebra.TensorProduct.includeRight : B →ₐ[k] L ⊗[k] B).range hφ
   exact ⟨e.symm.toAlgHom.comp g, fun a ↦ congrArg Subtype.val (e.apply_symm_apply (g a))⟩
 
-variable {k L A B : Type*} [CommSemiring k] [CommSemiring L] [Algebra k L] [FaithfulSMul k L]
-variable [Semiring A] [Semiring B] [Algebra k A] [Algebra k B] [Module.Free k B]
+variable {k L A B : Type*} [Field k] [Field L] [Algebra k L]
+variable [Semiring A] [Semiring B] [Algebra k A] [Algebra k B]
 variable [Algebra.IsInvariant k L (L ≃ₐ[k] L)]
 
 variable (F : L ⊗[k] A →ₐ[L] L ⊗[k] B)
@@ -543,6 +541,7 @@ variable (hF : ∀ (σ : L ≃ₐ[k] L) (x : L ⊗[k] A),
 
 include hF in
 private theorem exists_galoisDescend : ∃ f : A →ₐ[k] B, ∀ a, 1 ⊗ₜ[k] f a = F (1 ⊗ₜ[k] a) := by
+  let := Module.addCommMonoidToAddCommGroup k (M := B)
   refine exists_forall_one_tmul_eq
     ((F.restrictScalars k).comp Algebra.TensorProduct.includeRight) fun a ↦ ?_
   apply (TauCeti.GaloisDescent.tensorProduct_forall_map_eq_self_iff_exists_one_tmul_eq
@@ -550,9 +549,8 @@ private theorem exists_galoisDescend : ∃ f : A →ₐ[k] B, ∀ a, 1 ⊗ₜ[k]
   intro σ
   simpa using (hF σ (1 ⊗ₜ[k] a)).symm
 
-/-- Descent of an algebra morphism into a free algebra commuting with the scalar-factor action of
-the automorphisms of `L`, along an injective extension `L / k` whose automorphism group has only the
-scalars from `k` as invariants, for instance a Galois extension of fields.
+/-- Descent of an algebra morphism commuting with the scalar-factor action of the automorphisms
+of `L`, along a field extension `L / k` whose automorphism group has fixed field `k`.
 Its scalar extension is the original morphism. -/
 noncomputable def galoisDescend : A →ₐ[k] B :=
   (exists_galoisDescend F hF).choose
@@ -573,9 +571,9 @@ theorem map_galoisDescend :
     TensorProduct.tmul_eq_smul_one_tmul l a, map_smul,
     ← one_tmul_galoisDescend F hF, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
 
-/-- Along an injective extension `L / k` whose automorphism group has only the scalars from `k` as
-invariants, an algebra morphism between scalar extensions, with free target, descends uniquely
-exactly when it commutes with the scalar-factor action of the automorphisms. -/
+/-- Along a field extension `L / k` whose automorphism group has fixed field `k`, an algebra
+morphism between scalar extensions descends uniquely exactly when it commutes with the
+scalar-factor action of the automorphisms. -/
 theorem existsUnique_map_eq_iff :
     (∃! f : A →ₐ[k] B, Algebra.TensorProduct.map (AlgHom.id L L) f = F) ↔
       ∀ (σ : L ≃ₐ[k] L) (x : L ⊗[k] A),
@@ -585,10 +583,10 @@ theorem existsUnique_map_eq_iff :
   · rintro ⟨f, rfl, _⟩ σ x
     exact TauCeti.ScalarAut.baseChangeMap_smul f σ x
   · intro hF
+    let := Module.addCommMonoidToAddCommGroup k (M := B)
     refine ⟨F.galoisDescend hF, F.map_galoisDescend hF, fun f hf ↦ ?_⟩
     ext a
-    apply Algebra.TensorProduct.includeRight_injective (A := L)
-      (FaithfulSMul.algebraMap_injective k L)
+    apply Algebra.TensorProduct.includeRight_injective (A := L) (algebraMap k L).injective
     have h := DFunLike.congr_fun hf (1 ⊗ₜ[k] a)
     simpa using h.trans (F.one_tmul_galoisDescend hF a).symm
 
@@ -596,21 +594,22 @@ end AlgHom
 
 namespace AlgEquiv
 
-variable {k L A B : Type*} [CommSemiring k] [CommSemiring L] [Algebra k L] [FaithfulSMul k L]
-variable [Semiring A] [Semiring B] [Algebra k A] [Algebra k B] [Module.Free k A] [Module.Free k B]
+variable {k L A B : Type*} [Field k] [Field L] [Algebra k L]
+variable [Semiring A] [Semiring B] [Algebra k A] [Algebra k B]
 variable [Algebra.IsInvariant k L (L ≃ₐ[k] L)]
 
 /-- Descent of an algebra isomorphism commuting with the scalar-factor action of the automorphisms
-of `L`, for free algebras along an injective extension `L / k` whose automorphism group has only the
-scalars from `k` as invariants. -/
+of `L`, along a field extension `L / k` whose automorphism group has fixed field `k`. -/
 noncomputable def galoisDescend (e : L ⊗[k] A ≃ₐ[L] L ⊗[k] B)
     (he : ∀ (σ : L ≃ₐ[k] L) (x : L ⊗[k] A), e (σ • x) = σ • e x) : A ≃ₐ[k] B := by
+  letI := Module.addCommMonoidToAddCommGroup k (M := A)
+  letI := Module.addCommMonoidToAddCommGroup k (M := B)
   refine .ofAlgHom ((e : L ⊗[k] A →ₐ[L] L ⊗[k] B).galoisDescend fun σ x ↦ ?_)
     ((e.symm : L ⊗[k] B →ₐ[L] L ⊗[k] A).galoisDescend fun σ x ↦ ?_)
     (AlgHom.ext fun b ↦ Algebra.TensorProduct.includeRight_injective (A := L)
-      (FaithfulSMul.algebraMap_injective k L) ?_)
+      (algebraMap k L).injective ?_)
     (AlgHom.ext fun a ↦ Algebra.TensorProduct.includeRight_injective (A := L)
-      (FaithfulSMul.algebraMap_injective k L) ?_)
+      (algebraMap k L).injective ?_)
   · rw [TauCeti.ScalarAut.tensorProductMap_eq_smul, TauCeti.ScalarAut.tensorProductMap_eq_smul]
     exact he σ x
   · rw [TauCeti.ScalarAut.tensorProductMap_eq_smul, TauCeti.ScalarAut.tensorProductMap_eq_smul]

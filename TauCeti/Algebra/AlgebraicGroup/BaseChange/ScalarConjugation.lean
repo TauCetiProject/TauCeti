@@ -25,9 +25,9 @@ change of a point with values in the ground ring commutes with the scalar automo
 For a composite of two isomorphisms after base change,
 `CategoryTheory.Iso.inv_comp_scalarConj_trans` computes the transport of scalar conjugation.
 
-If the ground ring is the ring of invariants of the scalar automorphisms, for instance over a Galois
-extension of fields, an isomorphism of scalar extensions of free Hopf algebras that is fixed by all
-scalar conjugations is defined over the ground ring (`TauCeti.CommHopfAlgCat.galoisDescendIso`).
+If the ground field is the fixed field of the scalar automorphisms, for instance over a Galois
+extension of fields, an isomorphism of scalar extensions fixed by all scalar conjugations is defined
+over the ground field (`TauCeti.CommHopfAlgCat.galoisDescendIso`).
 -/
 
 public section
@@ -152,12 +152,11 @@ theorem scalarConj_innerConjugation (σ : K ≃ₐ[k] K)
 
 section GaloisDescent
 
-variable [FaithfulSMul k K] [Algebra.IsInvariant k K (K ≃ₐ[k] K)] [Module.Free k H]
-  [Module.Free k G]
+variable {k K : Type u} [Field k] [Field K] [Algebra k K] [Algebra.IsInvariant k K (K ≃ₐ[k] K)]
+  {H G : _root_.CommHopfAlgCat.{u} k}
 
-/-- Descent to `k` of an isomorphism between scalar extensions to `K` of free Hopf algebras that is
-fixed by all scalar conjugations, where `k` is the ring of invariants of the automorphisms of `K`,
-for instance `K/k` is a Galois extension of fields. -/
+/-- Descent to `k` of an isomorphism between scalar extensions to `K` that is fixed by all scalar
+conjugations, where `k` is the fixed field of `Gal(K/k)`, for instance `K/k` is Galois. -/
 noncomputable def galoisDescendIso (e : baseChange (K := K) H ≅ baseChange (K := K) G)
     (he : ∀ σ : K ≃ₐ[k] K, e.hom.hom.scalarConj σ = e.hom.hom) : H ≅ G :=
   _root_.CommHopfAlgCat.isoMk <| (_root_.CommHopfAlgCat.ofIso e).galoisDescend
