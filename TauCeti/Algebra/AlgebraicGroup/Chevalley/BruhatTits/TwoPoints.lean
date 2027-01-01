@@ -179,19 +179,16 @@ theorem mul_range_torusPoints_mul_eq_univ
       rw [not_not.mp fun h ↦ hω ⟨x, hx0, h⟩] at hx
       exact_mod_cast hx
     refine Set.eq_univ_of_forall fun g ↦ ?_
-    have hg : g ∈ D.elementarySubgroup K ⊔ (D.torusPoints K).range := by
-      rw [← extendedElementarySubgroup_def, D.extendedElementarySubgroup_eq_top K]
-      exact Subgroup.mem_top g
-    rw [← SetLike.mem_coe, Subgroup.coe_mul_of_right_le_normalizer_left _ _
-      (D.range_torusPoints_le_normalizer_elementarySubgroup K)] at hg
-    obtain ⟨e, he, z, hz, rfl⟩ := hg
-    exact ⟨_, ⟨e, hE he, z, hz, rfl⟩, 1, one_mem _, mul_one _⟩
+    obtain ⟨e, he, s, rfl⟩ := (D.mem_extendedElementarySubgroup_iff K g).mp
+      (D.extendedElementarySubgroup_eq_top K ▸ Subgroup.mem_top g)
+    exact ⟨_, ⟨e, hE he, _, ⟨s, rfl⟩, rfl⟩, 1, one_mem _, mul_one _⟩
   rw [← D.bruhatTitsRootDatum_T K ℝ]
   refine ((D.isDiscrete_bruhatTitsValuation ω ℝ hω hdisc).shift v).mul_T_mul_eq_univ
     ((D.isGenerating_bruhatTitsRootDatum_iff K ℝ).mpr (D.extendedElementarySubgroup_eq_top K))
     (fun γ _ ↦ ?_) (D.filtration_shift_le ω hω hH) (D.filtration_shift_le ω hω hH')
   obtain ⟨x, hx0, hx⟩ := hv γ
   rw [BruhatTits.Valuation.valueSet_shift, valueSet_bruhatTitsValuation]
-  exact ⟨_, ⟨x⁻¹, inv_ne_zero hx0, by rw [AddValuation.map_inv, hx]; rfl⟩, neg_add_cancel _⟩
+  exact ⟨_, ⟨x⁻¹, inv_ne_zero hx0, by
+    rw [AddValuation.map_inv, hx, WithTop.LinearOrderedAddCommGroup.coe_neg]⟩, neg_add_cancel _⟩
 
 end TauCeti.DynkinType.ChevalleyDatum

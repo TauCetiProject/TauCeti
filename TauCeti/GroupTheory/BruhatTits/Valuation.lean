@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Order.AddGroupWithTop
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Set.Card
 public import Mathlib.GroupTheory.GroupAction.Defs
+public import Mathlib.Topology.Instances.Real.Lemmas
 public import TauCeti.Algebra.Order.AddGroupWithTop
 public import TauCeti.GroupTheory.BruhatTits.RootDatum
 public import TauCeti.GroupTheory.GroupAction.ConjAct
@@ -81,8 +82,14 @@ the walls of the apartment locally finite.
 * `TauCeti.BruhatTits.Valuation.valueSet_neg`: `Γ (-a) = -Γ a`.
 * `TauCeti.BruhatTits.Valuation.filtration_eq_filtration_iff`: for `k ≤ l`, `U (a, k) = U (a, l)`
   if and only if `φ a` takes no value in `[k, l)`.
+* `TauCeti.BruhatTits.Valuation.filtrationGT_eq_filtration_iff`: `U (a, k+) = U (a, k)` if and only
+  if `k` is not a value of `φ a`.
 * `TauCeti.BruhatTits.Valuation.IsDiscrete.exists_iSup_filtration_eq`: for a discrete valuation,
   `U (a, r+) = U (a, s)` for some `s > r`.
+* `TauCeti.BruhatTits.Valuation.IsDiscrete.eventually_notMem_valueSet` and
+  `TauCeti.BruhatTits.Valuation.IsDiscrete.eventually_filtration_eq`: for a discrete valuation, the
+  reals close to `k` and different from `k` are not values of `φ a`, and the filtration of `U a` is
+  constant close to `k` on either side of `k`.
 * `TauCeti.BruhatTits.Valuation.isDiscrete_shift_iff` and
   `TauCeti.BruhatTits.Valuation.Equipollent.isDiscrete_iff`: discreteness is invariant under
   equipollence.
@@ -358,20 +365,13 @@ theorem filtration_le_normalizer_filtrationGT [IsStrictOrderedRing R] [P.IsCryst
     (iSup_le fun j ↦ iSup_le fun p ↦ iSup_le fun q ↦ iSup_le fun ⟨hp, hq, hj⟩ ↦ ?_)
   · have h' : (1 + c) • P.root i = 0 := by rw [add_smul, one_smul, ← eq_neg_iff_add_eq_zero, ← h]
     exact (smul_eq_zero.mp h').resolve_left (by positivity)
-  · have h2 : P.root j = (2 : R) • P.root i ∧ p = 1 ∧ q = 1 := by
-      have hj' : P.root j = ((p + q : ℕ) : R) • P.root i := by
-        rw [hj, Nat.cast_smul_eq_nsmul, add_smul]
-      -- For the root `b = (p + q) a`, `(p + q) ⟨a, b^∨⟩ = 2` and `⟨a, b^∨⟩` is an integer.
-      have h1 : ((p + q : ℕ) : ℤ) * P.pairingIn ℤ i j = 2 := by
-        refine (algebraMap ℤ R).injective_int ?_
-        rw [map_mul, P.algebraMap_pairingIn, ← P.root_coroot_eq_pairing, map_natCast,
-          ← smul_eq_mul, ← LinearMap.smul_apply, ← map_smul, ← hj', P.root_coroot_two, map_ofNat]
-      have h2 : p + q = 2 := by
-        have := Nat.le_of_dvd two_pos (Int.natCast_dvd_natCast.mp ⟨_, h1.symm⟩)
-        omega
-      exact ⟨by rw [hj', h2, Nat.cast_ofNat], by omega, by omega⟩
-    obtain ⟨h2, rfl, rfl⟩ := h2
-    have h := φ.filtration_two_mul_eq_inf h2 ((k + l) / 2)
+  · -- The root `(p + q) a` can only be `2 a`.
+    have hdvd : ((p + q : ℕ) : ℤ) ∣ 2 :=
+      P.dvd_two_of_root_eq_zsmul (i := i) (j := j) (by rw [hj, natCast_zsmul, add_smul])
+    have hle := Nat.le_of_dvd two_pos (Int.natCast_dvd_natCast.mp hdvd)
+    obtain ⟨rfl, rfl⟩ : p = 1 ∧ q = 1 := by omega
+    have h := φ.filtration_two_mul_eq_inf (i := i) (j := j)
+      (by rw [hj, one_smul, two_smul]) ((k + l) / 2)
     refine le_iSup_of_le ⟨(k + l) / 2, by simp only [Set.mem_Ioi] at hl ⊢; linarith⟩ ?_
     rw [show ((1 : ℕ) * k + (1 : ℕ) * l : ℝ) = 2 * ((k + l) / 2) by push_cast; ring, h]
     exact inf_le_left
@@ -424,6 +424,16 @@ theorem filtration_eq_filtration_iff {k l : ℝ} (hkl : k ≤ l) :
     rw [← hr] at hk hl
     exact h ⟨⟨g, hg⟩, hr.symm⟩ ⟨WithTop.coe_le_coe.mp hk, WithTop.coe_lt_coe.mp hl⟩
 
+/-- The filtration subgroups `U (a, k+)` and `U (a, k)` agree exactly when `k` is not a value of
+`φ a`. -/
+theorem filtrationGT_eq_filtration_iff {k : ℝ} :
+    φ.filtrationGT i k = φ.filtration i k ↔ k ∉ φ.valueSet i := by
+  refine ⟨fun h ⟨u, hu⟩ ↦ ?_, fun h ↦ (φ.filtrationGT_le_filtration i k).antisymm fun g hg ↦ ?_⟩
+  · have hk : (u : G) ∈ φ.filtrationGT i k := h ▸ (φ.coe_mem_filtration_iff u).mpr hu.ge
+    exact ((φ.coe_mem_filtrationGT_iff u).mp hk).ne' hu
+  · obtain ⟨hgU, hk⟩ := φ.mem_filtration_iff.mp hg
+    exact φ.mem_filtrationGT_iff.mpr ⟨hgU, hk.lt_of_ne fun h' ↦ h (φ.apply_mem_valueSet h'.symm)⟩
+
 /-! ### Discrete valuations -/
 
 /-- A valuation is *discrete* if each value set `Γ a` meets every closed bounded interval of `ℝ`
@@ -459,6 +469,37 @@ theorem IsDiscrete.exists_iSup_filtration_eq (h : φ.IsDiscrete) (i : ι) (r : �
   rcases le_total t s with hts | hst
   · exact (hs t ⟨ht, hts⟩).le
   · exact φ.filtration_antitone i hst
+
+open Filter Topology in
+/-- For a discrete valuation, the reals close to `k` and different from `k` are not values of
+`φ a`. -/
+theorem IsDiscrete.eventually_notMem_valueSet (h : φ.IsDiscrete) (i : ι) (k : ℝ) :
+    ∀ᶠ r in 𝓝[≠] k, r ∉ φ.valueSet i := by
+  have h1 : ∀ᶠ r in 𝓝[≠] k, r ∉ φ.valueSet i ∩ Set.Icc (k - 1) (k + 1) :=
+    (h i (k - 1) (k + 1)).eventually_cofinite_notMem.filter_mono (nhdsNE_le_cofinite k)
+  have h2 : ∀ᶠ r in 𝓝[≠] k, r ∈ Set.Icc (k - 1) (k + 1) :=
+    nhdsWithin_le_nhds (Icc_mem_nhds (sub_one_lt k) (lt_add_one k))
+  filter_upwards [h1, h2] with r hr hr' hrv using hr ⟨hrv, hr'⟩
+
+open Filter Topology in
+/-- For a discrete valuation, the filtration of a root subgroup is constant close to `k` on either
+side of `k`: it is `U (a, k)` on the left and `U (a, k+)` on the right. -/
+theorem IsDiscrete.eventually_filtration_eq (h : φ.IsDiscrete) (i : ι) (k : ℝ) :
+    ∀ᶠ r in 𝓝 k, (r ≤ k → φ.filtration i r = φ.filtration i k) ∧
+      (k < r → φ.filtration i r = φ.filtrationGT i k) := by
+  refine .and ?_ ?_
+  · obtain ⟨l, hl, hmem⟩ := mem_nhdsLT_iff_exists_Ioo_subset.mp
+      ((h.eventually_notMem_valueSet i k).filter_mono (nhdsWithin_mono k fun _ h ↦ ne_of_lt h))
+    filter_upwards [Ioi_mem_nhds hl] with r hr hrk
+    exact (φ.filtration_eq_filtration_iff hrk).mpr <| Set.disjoint_right.mpr fun t ht ↦
+      hmem ⟨hr.trans_le ht.1, ht.2⟩
+  · obtain ⟨s, hks, hs⟩ := h.exists_forall_filtration_eq i k
+    filter_upwards [Iio_mem_nhds hks] with r hr hkr
+    rw [filtrationGT]
+    refine le_antisymm (le_iSup_of_le ⟨r, hkr⟩ le_rfl) (iSup_le fun l ↦ ?_)
+    rcases le_total l.val r with hl | hl
+    · rw [hs r ⟨hkr, hr.le⟩, hs l ⟨l.property, hl.trans hr.le⟩]
+    · exact φ.filtration_antitone i hl
 
 variable (φ)
 
