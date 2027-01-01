@@ -29,8 +29,8 @@ subgroup of its adelic points. If the quotient `G(𝔸_K)^1 / G(K)` is compact, 
 unipotent element of `G(K)`, and every cocharacter of `G` over `K` is central, so that `G` has no
 proper parabolic subgroup `P(λ)` over `K`. So `G(𝔸_K)^1 / G(K)` is not compact if `G` has a proper
 parabolic subgroup `P(λ)` over `K`, for example for `SL_n` with `n ≥ 2`. The quotient here is the
-space of left cosets. It is compact exactly when `G(K) \ G(𝔸_K)^1` is, by
-`Subgroup.compactSpace_orbitRelQuotient_iff`.
+space of left cosets; inversion identifies it with `G(K) \ G(𝔸_K)^1`
+(`QuotientGroup.quotientRightRelHomeomorphQuotientLeftRel`).
 
 The proof is the criterion of Selberg and Godement. In a topological group, an element `γ ≠ 1` of a
 discrete subgroup with compact quotient does not have conjugates arbitrarily close to `1`

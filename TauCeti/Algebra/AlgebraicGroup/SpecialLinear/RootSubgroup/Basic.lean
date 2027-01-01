@@ -198,6 +198,7 @@ point of `SLₙ` given by the transvection of parameter `c`. -/
 theorem mapDomain_rootSubgroupCoordinateMap (hij : i ≠ j) {A : Type w} [CommRing A] [Algebra R A]
     (f : WithConv (AdditiveGroup.coordinateHopfAlgebra R →ₐ[R] A)) :
     (rootSubgroupCoordinateMap (R := R) (N := N) hij).hom.mapDomain f = rootSubgroupPoints hij f :=
+  -- On points with values in `A`, `mapPointsFunctor` is by definition `BialgHom.mapDomain`.
   mapPointsFunctor_rootSubgroupCoordinateMap_app hij (CommAlgCat.of R A) f
 
 /-- **The points of a root subgroup of `SLₙ` are unipotent.** -/

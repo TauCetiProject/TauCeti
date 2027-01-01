@@ -18,7 +18,6 @@ import TauCeti.GroupTheory.Coset.SubgroupOf
 import TauCeti.Topology.Algebra.Group.Quotient.Basic
 import TauCeti.Topology.Algebra.Group.DiscreteSubgroup
 import TauCeti.Topology.Algebra.Group.Quotient.Compact
-import TauCeti.Topology.Algebra.Group.Quotient.RightRel
 import TauCeti.Topology.Algebra.GroupAction.FiniteGeneration
 import TauCeti.Topology.Maps.Proper.Basic
 
@@ -50,8 +49,7 @@ Let `Γ` be a discrete subgroup of a locally compact topological group `G` whose
 
 For an arbitrary subgroup `Γ`, compactness of `G ⧸ Γ` does not change when `Γ` is replaced by a
 subgroup of finite index in it, or more generally by a commensurable subgroup
-(`Subgroup.Commensurable.compactSpace_quotient_iff`). It is equivalent to compactness of the orbit
-space `Γ \ G` (`Subgroup.compactSpace_orbitRelQuotient_iff`).
+(`Subgroup.Commensurable.compactSpace_quotient_iff`).
 
 The compact-set lifting lemma `QuotientGroup.exists_isCompact_subset_image_mk` gives a compact set
 meeting every coset, used in `Subgroup.exists_isOpen_isCompact_forall_exists_mul_mem`.
@@ -77,7 +75,6 @@ element of an arithmetic subgroup of a reductive group.
 * `Subgroup.compactSpace_quotient_iff_of_isFiniteRelIndex`,
   `Subgroup.Commensurable.compactSpace_quotient_iff`: commensurable subgroups are cocompact
   together.
-* `Subgroup.compactSpace_orbitRelQuotient_iff`: `Γ \ G` is compact exactly when `G ⧸ Γ` is.
 * `Subgroup.exists_isOpen_isCompact_forall_exists_mul_mem`: an open neighbourhood of `1` inside a
   compact set, meeting every coset `g Γ`.
 * `Subgroup.fg_of_compactSpace_quotient`: a discrete subgroup with compact coset space of a
@@ -169,16 +166,6 @@ theorem Commensurable.compactSpace_quotient_iff {G : Type*} [Group G] [Topologic
   have := h.isFiniteRelIndex_inf_right
   exact (compactSpace_quotient_iff_of_isFiniteRelIndex inf_le_left).symm.trans
     (compactSpace_quotient_iff_of_isFiniteRelIndex inf_le_right)
-
-/-- **Left and right cosets**: the orbit space `Γ \ G` of left multiplication by a subgroup `Γ` is
-compact exactly when `G ⧸ Γ` is. -/
-theorem compactSpace_orbitRelQuotient_iff {G : Type*} [Group G] [TopologicalSpace G]
-    [ContinuousInv G] (Γ : Subgroup G) :
-    CompactSpace (MulAction.orbitRel.Quotient Γ G) ↔ CompactSpace (G ⧸ Γ) := by
-  -- The right coset space is by definition the orbit space of left multiplication.
-  let e : MulAction.orbitRel.Quotient Γ G ≃ₜ G ⧸ Γ :=
-    QuotientGroup.quotientRightRelHomeomorphQuotientLeftRel Γ
-  exact ⟨fun _ ↦ e.compactSpace, fun _ ↦ e.symm.compactSpace⟩
 
 variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [LocallyCompactSpace G] (Γ : Subgroup G) [CompactSpace (G ⧸ Γ)]

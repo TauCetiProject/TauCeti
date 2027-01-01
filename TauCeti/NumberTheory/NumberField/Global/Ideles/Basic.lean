@@ -609,6 +609,8 @@ theorem _root_.NumberField.AdeleRing.zero_mem_closure_setOf_isUnit :
         tendsto_one_div_add_atTop_nhds_zero_nat)
       (.of_forall fun n ↦
         (isUnit_iff_ne_zero.2 (by positivity)).map (TauCeti.infiniteAdeleOfReal K))
+  -- The adele ring is by definition the product of the infinite and the finite adele rings, with
+  -- the product topology, so the lemmas on products apply.
   have h : {x : AdeleRing R K | IsUnit x} =
       {x : InfiniteAdeleRing K | IsUnit x} ×ˢ {x : FiniteAdeleRing R K | IsUnit x} :=
     Set.ext fun _ ↦ Prod.isUnit_iff
