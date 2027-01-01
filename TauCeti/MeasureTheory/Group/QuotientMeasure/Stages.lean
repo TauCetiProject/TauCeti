@@ -64,6 +64,8 @@ In the statements `H₁` is viewed as the subgroup `H₁.subgroupOf H₂` of `H�
 * `Subgroup.integral_tsum_quotientMeasure_count_eq`: the same for a discrete subgroup `Γ` and a
   closed unimodular subgroup of a locally compact group.
 
+The results along a countable or discrete subgroup have additive versions too.
+
 ## References
 
 * G. B. Folland, *A Course in Abstract Harmonic Analysis*, CRC Press, 1995, §2.6.
@@ -436,18 +438,19 @@ variable {G : Type*} [Group G] [MeasurableSpace G] [MeasurableMul₂ G] [Measura
 
 omit [ν₂.IsMulRightInvariant] [SFinite ν₂] in
 /-- The quotient measure on `H₁ \ H₂` is the image of `ν₂` restricted to a fundamental domain. -/
+@[to_additive measurePreserving_mk_restrict_add]
 private theorem measurePreserving_mk_restrict (h : H₁ ≤ H₂)
     (hD : IsFundamentalDomain (H₁.subgroupOf H₂) D ν₂) :
     MeasurePreserving (Quotient.mk (orbitRel (H₁.subgroupOf H₂) H₂)) (ν₂.restrict D)
       ((measureSubgroupOf h (count : Measure H₁)).quotientMeasure ν₂) := by
   have : Countable (H₁.subgroupOf H₂) := (subgroupOfEquivOfLe h).injective.countable
   have : HasFundamentalDomain (H₁.subgroupOf H₂) H₂ ν₂ := ⟨D, hD⟩
-  have := hD.quotientMeasureEqMeasurePreimage_quotientMeasure
-  rw [measureSubgroupOf_count, quotientMeasure_count_eq ν₂ ((ν₂.restrict D).map (Quotient.mk _))]
-  exact ⟨measurable_quotient_mk'', rfl⟩
+  rw [measureSubgroupOf_count]
+  exact hD.measurePreserving_quotient_mk _
 
 omit [ν₂.IsMulRightInvariant] in
 /-- The unfolding hypothesis for a countable group `H₁` acting on `H₂`. -/
+@[to_additive]
 private theorem measurePreserving_smul_cutoffMeasure_count (h : H₁ ≤ H₂) :
     MeasurePreserving (fun p : H₂ × H₁.subgroupOf H₂ ↦ p.2 • p.1)
       (((measureSubgroupOf h (count : Measure H₁)).cutoffMeasure ν₂).prod
@@ -465,6 +468,12 @@ almost everywhere measurable `F` with values in `[0, ∞]`, for the quotient mea
 counting measure on `H₁` and by `ν₂`. For the unfolding hypothesis see
 `MeasureTheory.measurePreserving_cutoffMeasure` and
 `Subgroup.measurePreserving_smul_cutoffMeasure`. -/
+@[to_additive /-- **Integration in stages along a countable additive subgroup, for nonnegative
+functions.** Let `H₁ ≤ H₂` be additive subgroups of `G` with `H₁` countable, such that
+`(g, b) ↦ b + g` unfolds `μ` along `H₂`, and let `D` be a fundamental domain for `H₁` in `H₂`. Then
+`∫_{H₁ \ G} F = ∫_{H₂ \ G} ∫_D F(H₁ + b + g) db` for almost everywhere measurable `F` with values in
+`[0, ∞]`, for the quotient measures of `μ` by counting measure on `H₁` and by `ν₂`. For the
+unfolding hypothesis see `MeasureTheory.measurePreserving_addCutoffMeasure`. -/]
 theorem lintegral_quotientMeasure_count_stages (h : H₁ ≤ H₂)
     (hD : IsFundamentalDomain (H₁.subgroupOf H₂) D ν₂)
     (hμ : MeasurePreserving (fun p : G × H₂ ↦ p.2 • p.1) ((ν₂.cutoffMeasure μ).prod ν₂) μ)
@@ -492,6 +501,10 @@ variable {E : Type*} [NormedAddCommGroup E] {F : orbitRel.Quotient H₁ G → E}
 domain for `H₁` in `H₂`. For the unfolding hypothesis see
 `MeasureTheory.measurePreserving_cutoffMeasure` and
 `Subgroup.measurePreserving_smul_cutoffMeasure`. -/
+@[to_additive /-- For `F` integrable on `H₁ \ G`, with `H₁ ≤ H₂` countable and `(g, b) ↦ b + g`
+unfolding `μ` along `H₂`, and for almost every coset `H₂ + g`, the function `b ↦ F(H₁ + b + g)` is
+integrable on a fundamental domain for `H₁` in `H₂`. For the unfolding hypothesis see
+`MeasureTheory.measurePreserving_addCutoffMeasure`. -/]
 theorem ae_integrableOn_quotientMeasure_count_stages (h : H₁ ≤ H₂)
     (hD : IsFundamentalDomain (H₁.subgroupOf H₂) D ν₂)
     (hμ : MeasurePreserving (fun p : G × H₂ ↦ p.2 • p.1) ((ν₂.cutoffMeasure μ).prod ν₂) μ)
@@ -511,6 +524,12 @@ for `H₁` in `H₂`. Then `∫_{H₁ \ G} F = ∫_{H₂ \ G} ∫_D F(H₁ b g) 
 quotient measures of `μ` by counting measure on `H₁` and by `ν₂`. For the unfolding hypothesis see
 `MeasureTheory.measurePreserving_cutoffMeasure` and
 `Subgroup.measurePreserving_smul_cutoffMeasure`. -/
+@[to_additive /-- **Integration in stages along a countable additive subgroup.** Let `H₁ ≤ H₂` be
+additive subgroups of `G` with `H₁` countable, such that `(g, b) ↦ b + g` unfolds `μ` along `H₂`,
+and let `D` be a fundamental domain for `H₁` in `H₂`. Then
+`∫_{H₁ \ G} F = ∫_{H₂ \ G} ∫_D F(H₁ + b + g) db` for integrable `F`, for the quotient measures of `μ`
+by counting measure on `H₁` and by `ν₂`. For the unfolding hypothesis see
+`MeasureTheory.measurePreserving_addCutoffMeasure`. -/]
 theorem integral_quotientMeasure_count_stages [NormedSpace ℝ E] (h : H₁ ≤ H₂)
     (hD : IsFundamentalDomain (H₁.subgroupOf H₂) D ν₂)
     (hμ : MeasurePreserving (fun p : G × H₂ ↦ p.2 • p.1) ((ν₂.cutoffMeasure μ).prod ν₂) μ)
@@ -538,6 +557,7 @@ omit [MeasurableMul₂ G] [Countable H₁] [HasOrbitCutoff (count : Measure H₁
   [HasOrbitCutoff (count : Measure Γ) G] in
 /-- The range of representatives of `H₁ \ Γ` is a fundamental domain for `H₁` in the countable
 group `Γ`, with counting measure. -/
+@[to_additive isAddFundamentalDomain_range]
 private theorem isFundamentalDomain_range (hr : ∀ γ : Γ, ∃! i, (γ * (r i)⁻¹ : G) ∈ H₁) :
     IsFundamentalDomain (H₁.subgroupOf Γ) (range r) (count : Measure Γ) :=
   .range_of_existsUnique
@@ -547,6 +567,7 @@ omit [MeasurableMul₂ G] [Countable H₁] [HasOrbitCutoff (count : Measure H₁
   [HasOrbitCutoff (count : Measure Γ) G] in
 /-- Representatives of `H₁ \ Γ` embed their index type, with the discrete measurable structure, in
 the countable group `Γ`. -/
+@[to_additive measurableEmbedding_of_existsUnique_add]
 private theorem measurableEmbedding_of_existsUnique [MeasurableSpace ι] [DiscreteMeasurableSpace ι]
     (hr : ∀ γ : Γ, ∃! i, (γ * (r i)⁻¹ : G) ∈ H₁) : MeasurableEmbedding r :=
   ⟨fun i j hij ↦ (hr (r i)).unique (by simp) (by simp [hij]), .of_discrete,
@@ -556,6 +577,7 @@ variable {f : G → E}
 
 /-- A left `H₁`-invariant function `f` on `G` is integrable on `H₁ \ G` if the iterated integral of
 its norm over `H₂ \ G` and over a fundamental domain for `H₁` in `H₂` is finite. -/
+@[to_additive integrable_comp_out_add]
 private theorem integrable_comp_out (h : H₁ ≤ H₂) (hD : IsFundamentalDomain (H₁.subgroupOf H₂) D ν₂)
     (hμ : MeasurePreserving (fun p : G × H₂ ↦ p.2 • p.1) ((ν₂.cutoffMeasure μ).prod ν₂) μ)
     (hf : StronglyMeasurable f) (hf₁ : ∀ a ∈ H₁, ∀ g, f (a * g) = f g)
@@ -576,6 +598,13 @@ strongly measurable and left `H₁`-invariant. If the integral of `‖f (b g)‖
 `H₂ g ∈ H₂ \ G` is finite, then `∑ i, f (r i * g)` converges absolutely for almost every coset
 `Γ g`. For the unfolding hypothesis see `MeasureTheory.measurePreserving_cutoffMeasure` and
 `Subgroup.measurePreserving_smul_cutoffMeasure`. -/
+@[to_additive /-- **Unfolding, absolute convergence.** Let `Γ` and `H₂` be additive subgroups of `G`
+with a common subgroup `H₁`, such that `(g, b) ↦ b + g` unfolds `μ` along `H₂`. Let `Γ` be countable
+and `r` a system of representatives of `H₁ \ Γ`, and let `D` be a fundamental domain for `H₁` in
+`H₂`. Let `f` be strongly measurable and left `H₁`-invariant. If the integral of `‖f (b + g)‖` over
+`b ∈ D` and `H₂ + g ∈ H₂ \ G` is finite, then `∑ i, f (r i + g)` converges absolutely for almost
+every coset `Γ + g`. For the unfolding hypothesis see
+`MeasureTheory.measurePreserving_addCutoffMeasure`. -/]
 theorem ae_summable_norm_quotientMeasure_count (hΓ : H₁ ≤ Γ) (h : H₁ ≤ H₂)
     (hr : ∀ γ : Γ, ∃! i, (γ * (r i)⁻¹ : G) ∈ H₁)
     (hD : IsFundamentalDomain (H₁.subgroupOf H₂) D ν₂)
@@ -600,6 +629,13 @@ for every strongly measurable left `H₁`-invariant `f` for which the right side
 Both sides are the integral of `f` over `H₁ \ G`. For the unfolding hypothesis see
 `MeasureTheory.measurePreserving_cutoffMeasure` and
 `Subgroup.measurePreserving_smul_cutoffMeasure`. -/
+@[to_additive /-- **Unfolding along two additive subgroups.** Let `Γ` and `H₂` be additive subgroups
+of `G` with a common subgroup `H₁`, such that `(g, b) ↦ b + g` unfolds `μ` along `H₂`. Let `Γ` be
+countable and `r` a system of representatives of `H₁ \ Γ`, and let `D` be a fundamental domain for
+`H₁` in `H₂`. Then `∫_{Γ \ G} ∑ i, f (r i + g) = ∫_{H₂ \ G} ∫_D f (b + g) db`
+for every strongly measurable left `H₁`-invariant `f` for which the right side converges absolutely.
+Both sides are the integral of `f` over `H₁ \ G`. For the unfolding hypothesis see
+`MeasureTheory.measurePreserving_addCutoffMeasure`. -/]
 theorem integral_tsum_quotientMeasure_count_eq [NormedSpace ℝ E] (hΓ : H₁ ≤ Γ) (h : H₁ ≤ H₂)
     (hr : ∀ γ : Γ, ∃! i, (γ * (r i)⁻¹ : G) ∈ H₁)
     (hD : IsFundamentalDomain (H₁.subgroupOf H₂) D ν₂)
@@ -642,6 +678,7 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [Loca
 /-- The hypotheses of `MeasureTheory.Measure.integral_tsum_quotientMeasure_count_eq` hold for a
 discrete subgroup `Γ`, a closed unimodular subgroup `H` and a subgroup `Λ` of `H` contained in
 `Γ`. -/
+@[to_additive add_unfolding_hypotheses]
 private theorem unfolding_hypotheses {X : Type*} {f : G → X} (hΛ : Λ.map H.subtype ≤ Γ)
     (hD : IsFundamentalDomain Λ D ν) (hfΛ : ∀ a ∈ Λ, ∀ g, f (a * g) = f g) :
     SFinite ν ∧ Countable Γ ∧ HasOrbitCutoff (count : Measure Γ) G ∧
@@ -674,6 +711,9 @@ variable {ι : Type*} {r : ι → Γ} {E : Type*} [NormedAddCommGroup E] {f : G 
 /-- **Unfolding along a discrete and a closed subgroup, absolute convergence.** Under the hypotheses
 of `Subgroup.integral_tsum_quotientMeasure_count_eq`, the sum `∑ i, f (r i * g)` converges
 absolutely for almost every coset `Γ g`. -/
+@[to_additive /-- **Unfolding along a discrete and a closed additive subgroup, absolute
+convergence.** Under the hypotheses of `AddSubgroup.integral_tsum_addQuotientMeasure_count_eq`, the
+sum `∑ i, f (r i + g)` converges absolutely for almost every coset `Γ + g`. -/]
 theorem ae_summable_norm_quotientMeasure_count (hΛ : Λ.map H.subtype ≤ Γ)
     (hr : ∀ γ : Γ, ∃! i, (γ * (r i)⁻¹ : G) ∈ Λ.map H.subtype) (hD : IsFundamentalDomain Λ D ν)
     (hf : StronglyMeasurable f) (hfΛ : ∀ a ∈ Λ, ∀ g, f (a * g) = f g)
@@ -689,6 +729,13 @@ a system `r` of representatives of `Λ \ Γ`. Then
 `∫_{Γ \ G} ∑ i, f (r i * g) = ∫_{H \ G} ∫_D f (b g) dν(b)`
 for every strongly measurable left `Λ`-invariant `f` for which the right side converges
 absolutely. -/
+@[to_additive /-- **Unfolding along a discrete and a closed additive subgroup.** Let `Γ` be a
+discrete and `H` a closed unimodular additive subgroup of `G`, with an s-finite left invariant
+measure `μ` on `G` and a Haar measure `ν` on `H`. Let `Λ` be a subgroup of `H` contained in `Γ`,
+with a fundamental domain `D` in `H` and a system `r` of representatives of `Λ \ Γ`. Then
+`∫_{Γ \ G} ∑ i, f (r i + g) = ∫_{H \ G} ∫_D f (b + g) dν(b)`
+for every strongly measurable left `Λ`-invariant `f` for which the right side converges
+absolutely. -/]
 theorem integral_tsum_quotientMeasure_count_eq [NormedSpace ℝ E] (hΛ : Λ.map H.subtype ≤ Γ)
     (hr : ∀ γ : Γ, ∃! i, (γ * (r i)⁻¹ : G) ∈ Λ.map H.subtype) (hD : IsFundamentalDomain Λ D ν)
     (hf : StronglyMeasurable f) (hfΛ : ∀ a ∈ Λ, ∀ g, f (a * g) = f g)

@@ -25,10 +25,12 @@ up to the volume of `N(K) \ N(𝔸)`, where `W_φ` and `W'_φ'` are the Whittake
 and `ψ⁻¹`, and `eₙ g` is the last row of `g`. The right side is the integral
 `TauCeti.RankinSelberg.equalRankIntegral`, which is used over local fields, here over `𝔸`.
 
-The factor `|det g| ^ s ∑_ξ Φ(ξ g)` on the left is the theta series whose integral over the centre
-is the mirabolic Eisenstein series (`TauCeti.GlobalNumberFields.mirabolicEisenstein`). So the left
-side is the integral of `φ φ'` against that series, before the integration over the centre is
-separated. This last step is not carried out here.
+The factor `|det g| ^ s ∑_ξ Φ(ξ g)` on the left is a theta series. Its integral over the centre
+against a Hecke character `η` is the mirabolic Eisenstein series for `η`
+(`TauCeti.GlobalNumberFields.mirabolicEisenstein`). If `φ φ'` has central character `η`, then
+separating the integration over the centre turns the left side into the integral of `φ φ'` against
+that series over `Zₙ(𝔸) GLₙ(K) \ GLₙ(𝔸)`. This step is not carried out here, and no central character
+is assumed.
 
 For the proof, the vectors `ξ` are the last rows of the elements of `GLₙ(K)`. The sum over `ξ` and
 the Fourier expansion of `φ`, over `Nₙ₋₁(K) \ GLₙ₋₁(K)`, combine to the sum over `γ` in
@@ -108,7 +110,8 @@ private theorem tsum_whittakerCoefficient_mul_row (hψ : Continuous ψ) (h1 : ψ
         (map (algebraMap K 𝔸[K]) (t ξ) * g)).val.row (Fin.last n) =
         (algebraMap K 𝔸[K] ∘ ξ.val) ᵥ* g.val := by
       rw [← ht ξ, ← row_map, ← val_map_apply, ← row_mul_eq_vecMul_row, ← Units.val_mul]
-      exact funext fun j ↦ coe_leftCornerGL_mul_apply_last ..
+      ext j
+      simp only [row_apply, Units.val_mul, coe_leftCornerGL_mul_apply_last]
     rw [← hrow]
     refine apply_map_out_lastRowEquiv_mul (f := fun g ↦
       whittakerCoefficient ψ φ g * Φ (g.val.row (Fin.last n))) (fun γ g ↦ ?_) ht p ξ g
@@ -157,10 +160,11 @@ theorem integral_mul_tsum_eq_mul_equalRankIntegral (hψ : Continuous ψ) (h1 : �
     (IsLeftMirabolicInvariant.of_forall hφ).upperUnitriangularGroupMap_mul
   have hWΦ := hWφ.mul_of_invariant (F := fun g ↦ Φ (g.val.row (Fin.last n))) fun u g ↦ by
     rw [Units.val_mul, UpperUnitriangularGroup.row_coe_mul_of_isTop u _ Fin.le_last]
+  have hrow : Continuous fun g : GL (Fin (n + 1)) 𝔸[K] ↦ g.val.row (Fin.last n) := by
+    simpa only [row_apply', id] using GeneralLinearGroup.continuous_apply _ continuous_id (Fin.last n)
   have hWm : Measurable fun g : GL (Fin (n + 1)) 𝔸[K] ↦ whittakerCoefficient ψ φ g *
       Φ (g.val.row (Fin.last n)) :=
-    (continuous_whittakerCoefficient hψ hc).measurable.mul (hΦ.comp
-      (GeneralLinearGroup.continuous_apply _ continuous_id (Fin.last n)).measurable)
+    (continuous_whittakerCoefficient hψ hc).measurable.mul (hΦ.comp hrow.measurable)
   have h := integral_mul_absDet_cpow_eq_of_tsum_eq μ ν hK hWΦ hWm hφ' hφ'm
     (tsum_whittakerCoefficient_mul_row hψ h1 hK hc hφ hcusp) s hfin
   rw [RankinSelberg.equalRankIntegral_def]

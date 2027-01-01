@@ -127,9 +127,7 @@ private theorem setIntegral_mul (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) =
   refine integral_congr_ae (.of_forall fun u ↦ ?_)
   have h : (UpperUnitriangularGroup.adjacentChar ψ⁻¹ 1 u : ℂ)⁻¹ =
       UpperUnitriangularGroup.adjacentChar ψ 1 u := by
-    refine inv_eq_of_mul_eq_one_left ?_
-    rw [← Circle.coe_mul, UpperUnitriangularGroup.adjacentChar_mul_adjacentChar_inv,
-      Circle.coe_one]
+    rw [UpperUnitriangularGroup.adjacentChar_inv, _root_.inv_apply, Circle.coe_inv, inv_inv]
   simp only [Pi.mul_apply, isWhittakerFunction_coeHom_compAddChar_iff.1 hW, h]
   ring
 

@@ -135,6 +135,7 @@ theorem isLeftMirabolicInvariant_mirabolicProjection (hK : ∀ ξ : K, ψ (algeb
   induction k with
   | zero => simpa using hφ
   | succ k ih =>
+    rw [mirabolicProjection_succ]
     exact ih (by simpa using
       isLeftMirabolicInvariant_lastColumnCoefficient_leftCornerGL_zero_mul hK hφ 1)
 
@@ -171,6 +172,7 @@ theorem continuous_mirabolicProjection (hψ : Continuous ψ)
   induction k with
   | zero => simpa using hc
   | succ k ih =>
+    rw [mirabolicProjection_succ]
     exact ih (continuous_lastColumnCoefficient_leftCornerGL_zero hψ hK hc hφ)
       (lastColumnCoefficient_leftCornerGL_zero_upperUnitriangularGroupMap_mul hK hφ)
 
@@ -224,6 +226,7 @@ theorem hasVanishingConstantTerms_mirabolicProjection (hψ : Continuous ψ)
     have hstep := hasVanishingConstantTerms_lastColumnCoefficient_leftCornerGL_zero_mul hψ hK hc
       hφ hcusp 1
     simp only [mul_one] at hstep
+    rw [mirabolicProjection_succ]
     exact ih (continuous_lastColumnCoefficient_leftCornerGL_zero hψ hK hc hφ)
       (lastColumnCoefficient_leftCornerGL_zero_upperUnitriangularGroupMap_mul hK hφ) hstep
 
@@ -240,6 +243,7 @@ theorem whittakerCoefficient_mirabolicProjection (hψ : Continuous ψ)
   induction k with
   | zero => simp
   | succ k ih =>
+    rw [mirabolicProjection_succ]
     have hstep := whittakerCoefficient_leftCornerGL_zero_mul hψ hK hc
       (apply_leftCornerGL_one_map_mul hφ)
       (stabilizeGL 𝔸[K] (by omega : m + 1 ≤ m + k + 1) h) 1
