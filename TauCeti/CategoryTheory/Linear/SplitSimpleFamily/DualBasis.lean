@@ -17,10 +17,10 @@ in the scalars, so every finite basis of `X ⟶ S i` has a dual basis of `S i �
 dual to the given basis. Dual bases transform by transposed matrices.
 
 Dual families can also be composed in two steps. Let `T : C ⥤ D` be a functor that preserves zero
-morphisms, for instance the tensor product with an object. From dual families between the members of
-a hom-orthogonal family `S` and `X`, and dual families between the objects `T (S e)` and `Z`, one
-gets dual families between `T X` and `Z`, indexed by the paths `X → S e → Z`. This needs neither
-bases nor a linear structure.
+morphisms, for instance the tensor product with an object in a preadditive monoidal category. From
+dual families between the members of a hom-orthogonal family `S` and `X`, and dual families between
+the objects `T (S e)` and `Z`, one gets dual families between `T X` and `Z`, indexed by the paths
+`X → S e → Z`. This needs neither bases nor a linear structure.
 
 ## Main definitions
 
