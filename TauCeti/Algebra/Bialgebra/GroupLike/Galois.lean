@@ -11,6 +11,10 @@ public import TauCeti.Algebra.Bialgebra.GroupLike.BaseChange
 public import TauCeti.Algebra.Bialgebra.GroupLike.ScalarAut
 public import TauCeti.Algebra.Coalgebra.GroupLike.BaseChange
 public import TauCeti.Algebra.TensorProduct.Galois
+import Mathlib.FieldTheory.PurelyInseparable.Basic
+import TauCeti.Algebra.Bialgebra.BaseChange
+import TauCeti.Algebra.Bialgebra.GroupLike.PurelyInseparable
+import TauCeti.Algebra.Bialgebra.GroupLike.ScalarTower
 
 /-!
 # Galois-fixed characters are defined over the ground field
@@ -41,6 +45,9 @@ gives the description of rational characters as Galois-fixed geometric character
 * `GroupLike.exists_groupLikeBaseChange_eq_prod_smul`: if `L / k` is finite, the product of the
   conjugates of a group-like element of `L ⊗[k] A`, for a commutative bialgebra `A` over `k`, comes
   from a group-like element of `A`.
+* `TauCeti.span_groupLike_eq_top_iff_forall_smul_eq`: if the group-like elements of `L ⊗[k] A` span
+  it and `L / K` is normal, then those of `K ⊗[k] A` span it exactly when the automorphisms of `L`
+  over `K` fix the group-like elements of `L ⊗[k] A`.
 
 ## References
 
@@ -112,5 +119,60 @@ theorem _root_.GroupLike.exists_groupLikeBaseChange_eq_prod_smul [FiniteDimensio
     [CommRing A] [Bialgebra k A] (χ : GroupLike L (L ⊗[k] A)) :
     ∃ g : GroupLike k A, groupLikeBaseChange g = ∏ σ : L ≃ₐ[k] L, σ • χ :=
   (exists_groupLikeBaseChange_eq_iff_forall_smul_eq _).2 (Finset.smul_prod_perm χ)
+
+section Tower
+
+variable {k K L A : Type*} [Field k] [Field K] [Field L] [Algebra k K] [Algebra k L] [Algebra K L]
+  [IsScalarTower k K L] [CommRing A] [Bialgebra k A]
+
+/-- The descent in `span_groupLike_eq_top_iff_forall_smul_eq` for a Galois extension `L / K`: if
+`Gal(L / K)` fixes the group-like elements of `L ⊗[k] A`, then `K ⊗[k] A` is spanned by its own. -/
+private theorem span_groupLike_eq_top_of_forall_smul_eq_of_isGalois [IsGalois K L]
+    (hL : Submodule.span L (Set.range (GroupLike.val (R := L) (A := L ⊗[k] A))) = ⊤)
+    (h : ∀ (σ : L ≃ₐ[K] L) (χ : GroupLike L (L ⊗[k] A)), σ.restrictScalars k • χ = χ) :
+    Submodule.span K (Set.range (GroupLike.val (R := K) (A := K ⊗[k] A))) = ⊤ := by
+  let t := Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k K A L
+  have ht (σ : L ≃ₐ[K] L) (x : L ⊗[K] (K ⊗[k] A)) : t (σ • x) = σ.restrictScalars k • t x := by
+    have h := TensorProduct.baseChangeTowerBialgEquiv_symm_map (f := σ.toAlgHom) (x := t x)
+    rw [BialgEquiv.symm_apply_apply, ← AlgEquiv.toAlgHom_restrictScalars,
+      ScalarAut.algebraTensorProductMap_eq_smul, ScalarAut.algebraTensorProductMap_eq_smul] at h
+    rw [← h, BialgEquiv.apply_symm_apply]
+  refine span_groupLike_eq_top_of_surjective (K := L) (fun χ ↦ ?_) ?_
+  · refine (exists_groupLikeBaseChange_eq_iff_forall_smul_eq χ).mpr fun σ ↦ ?_
+    apply t.mapGroupLike.injective
+    apply GroupLike.val_injective
+    rw [BialgEquiv.val_mapGroupLike, ScalarAut.val_smul, ht, ← BialgEquiv.val_mapGroupLike,
+      ← ScalarAut.val_smul, h]
+  · rw [← Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top] at hL ⊢
+    exact (Subcoalgebra.groupLikeSetSpan_eq_top_iff_of_coalgEquiv t.toCoalgEquiv).mpr hL
+
+/-- **Spanning by characters is detected by the automorphisms of a normal extension.** Let
+`L / K` be a normal extension of fields over `k` such that `L ⊗[k] A` is spanned by its group-like
+elements. Then `K ⊗[k] A` is spanned by its group-like elements exactly when every automorphism of
+`L` over `K` fixes the group-like elements of `L ⊗[k] A`. For the coordinate ring `A` of a group of
+multiplicative type split by `L`: the group is diagonalizable over `K` exactly when `Aut(L / K)`
+acts trivially on its characters over `L`. -/
+theorem span_groupLike_eq_top_iff_forall_smul_eq [Normal K L]
+    (hL : Submodule.span L (Set.range (GroupLike.val (R := L) (A := L ⊗[k] A))) = ⊤) :
+    Submodule.span K (Set.range (GroupLike.val (R := K) (A := K ⊗[k] A))) = ⊤ ↔
+      ∀ (σ : L ≃ₐ[K] L) (χ : GroupLike L (L ⊗[k] A)), σ.restrictScalars k • χ = χ := by
+  refine ⟨fun h σ ↦ GroupLike.smul_eq_self_of_span_eq_top h σ.commutes, fun h ↦ ?_⟩
+  -- Descend first to the separable closure `S` of `K` in `L`, which is Galois over `K`.
+  let S := separableClosure K L
+  have : IsScalarTower k S L := .of_algebraMap_eq fun x ↦ by
+    rw [IsScalarTower.algebraMap_apply k K L, IsScalarTower.algebraMap_apply k K S,
+      ← IsScalarTower.algebraMap_apply K S L]
+  let t := Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k S A L
+  have hS : Submodule.span S (Set.range (GroupLike.val (R := S) (A := S ⊗[k] A))) = ⊤ := by
+    refine span_groupLike_eq_top_of_isPurelyInseparable (L := L) ?_
+    rw [← Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top] at hL ⊢
+    exact (Subcoalgebra.groupLikeSetSpan_eq_top_iff_of_coalgEquiv t.toCoalgEquiv).mpr hL
+  refine span_groupLike_eq_top_of_forall_smul_eq_of_isGalois hS fun σ χ ↦ ?_
+  obtain ⟨τ, rfl⟩ := AlgEquiv.restrictNormalHom_surjective (F := K) (K₁ := S) L σ
+  apply (groupLikeScalarTowerEquiv (K := L) hS).injective
+  rw [groupLikeScalarTowerEquiv_smul hS (τ.restrictScalars k) _ fun a ↦ ?_, h]
+  exact (AlgEquiv.restrictNormal_commutes τ S a).symm
+
+end Tower
 
 end TauCeti

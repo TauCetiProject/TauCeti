@@ -15,6 +15,7 @@ import TauCeti.Algebra.AlgebraicGroup.Borel.Radical
 import TauCeti.Algebra.AlgebraicGroup.Borel.Torus
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Central.Basic
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normal
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Normal
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.WeylGroup
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell
@@ -72,6 +73,8 @@ out by `I`, and `B = ⊥` says that it is the whole group.
 * `TauCeti.HopfIdeal.IsBorelOverAlgClosed.exists_eq_parabolicDefiningHopfIdeal`: in a reductive
   group in characteristic zero, every Borel subgroup is `P(l)` for a cocharacter `l` with
   commutative centralizer.
+* `TauCeti.HopfIdeal.IsBorelOverAlgClosed.exists_eq_parabolicDefiningHopfIdeal_of_surjective`: the
+  same for a maximal torus with an arbitrary parametrization `D(X) → G`.
 
 ## References
 
@@ -305,5 +308,38 @@ theorem HopfIdeal.IsBorelOverAlgClosed.exists_eq_parabolicDefiningHopfIdeal {k :
   refine ⟨T.coordinateMap.hom.cocharacter ψ, hBψ, ?_⟩
   rw [T.leviDefiningHopfIdeal_cocharacter_eq_definingIdeal hH hψ]
   exact (T.splitTorus_quotient.torus k _).isCocomm
+
+/-- **Every Borel subgroup containing a maximal torus is dynamic**, for a maximal torus given by any
+closed immersion `D(X) → G` with coordinate map `π`. In a reductive group over an algebraically
+closed field of characteristic zero, a Borel subgroup `B` containing the maximal torus `T = D(X)` is
+`P(ψ)` for a cocharacter `ψ` of `T` with `⟨α, ψ⟩ ≠ 0` for every root `α`. -/
+theorem HopfIdeal.IsBorelOverAlgClosed.exists_eq_parabolicDefiningHopfIdeal_of_surjective
+    {k : Type u} [Field k] [CharZero k] {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
+    {B : HopfIdeal k H}
+    (hB : HopfIdeal.IsBorelOverAlgClosed k (FiniteTypeCommHopfAlgCat.of k H) B)
+    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H)) {X : Type u}
+    [CommGroup X] {π : H →ₐc[k] MonoidAlgebra k X} (hπ : Function.Surjective π)
+    {T : HopfIdeal k H} (hT : HopfIdeal.IsMaximalTorus k H T)
+    (hπT : HopfIdeal.kerOfSurjective π hπ = T) (hBT : B ≤ T) :
+    ∃ ψ : X →* Multiplicative ℤ,
+      (∀ α ∈ Derivation.nontrivialAdjointWeights π, DiagonalizableGroup.pairing α ψ ≠ 0) ∧
+      B = Cocharacter.parabolicDefiningHopfIdeal (π.cocharacter ψ) := by
+  have : IsAlgClosed k := ((HopfIdeal.isBorelOverAlgClosed_iff ..).mp hB).1
+  obtain ⟨S, hS⟩ := hT.exists_splitMaximalTorus
+  obtain ⟨u, hu⟩ := BialgHom.exists_domCongrBialgEquiv_comp_eq hπ S.surjective
+    (hπT.trans <| hS.symm.trans S.definingIdeal_eq_kerOfSurjective)
+  obtain ⟨ψ, hψ, hP⟩ := hB.exists_eq_parabolicDefiningHopfIdeal_cocharacter hH S (hBT.trans hS.ge)
+  refine ⟨ψ.comp u.toMonoidHom, fun α hα ↦ ?_, hP.trans ?_⟩
+  · have h := hψ (u α) (by
+      rw [← hu, (BialgHom.isConjugationEquiv_domCongr
+        _ _).apply_mem_nontrivialAdjointWeights_iff]
+      exact hα)
+    rwa [DiagonalizableGroup.pairing_def, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+      ← DiagonalizableGroup.pairing_def]
+  · congr 1
+    have h : S.coordinateMap.hom.comp (.id k H) =
+        (MonoidAlgebra.mapDomainBialgHom k u.toMonoidHom).comp π := by
+      rw [BialgHom.comp_id, ← hu, MonoidAlgebra.domCongrBialgEquiv_toBialgHom]
+    rw [← BialgHom.cocharacter_comp_of_comp_eq _ h, BialgHom.comp_id]
 
 end TauCeti

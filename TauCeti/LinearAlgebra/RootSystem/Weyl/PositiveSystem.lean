@@ -6,10 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.Indivisible
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.BasedAut
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Bases
 import TauCeti.LinearAlgebra.Dual.Lemmas
+import TauCeti.LinearAlgebra.RootSystem.Base.SpanInt
 import TauCeti.LinearAlgebra.RootSystem.BaseChange.Balanced.Finite
 import TauCeti.LinearAlgebra.RootSystem.BaseChange.Restrict.WeylGroup
+import TauCeti.LinearAlgebra.RootSystem.Chamber
+import TauCeti.LinearAlgebra.RootSystem.Flip
+import TauCeti.LinearAlgebra.RootSystem.Inversions.Length
+import TauCeti.LinearAlgebra.RootSystem.Reduced
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 
 /-!
@@ -36,6 +42,11 @@ indivisible root or twice one, so an automorphism of `P` carries the positive sy
 that of `g` as soon as it does so on the indivisible roots
 (`RootPairing.pos_apply_smul_root_iff_of_forall_isIndivisible`).
 
+Over a linearly ordered commutative ring, such as `ℤ` for a root datum, the same holds for a root
+pairing with a base `b` and the positive system of a coweight on which no root vanishes: some
+element of `W` carries it onto the positive roots of `b`. Hence the automorphisms of `P` preserving
+the positive system are conjugate to those preserving `b`.
+
 ## Main results
 
 * `RootPairing.eq_one_of_forall_pos_apply_smul_root`: a Weyl-group element preserving a positive
@@ -44,6 +55,11 @@ that of `g` as soon as it does so on the indivisible roots
   on the positive systems.**
 * `RootPairing.exists_regular_forall_root'_pos_and_neg`: every vector of the coroot space can be
   moved to a regular one without changing the sign of a root that is nonzero on it.
+* `RootPairing.Base.exists_weylGroup_forall_isPos_indexEquiv_iff`: for a root pairing with a base
+  over a linearly ordered commutative ring, the Weyl group carries the roots positive at a
+  regular coweight onto the positive roots of the base.
+* `RootPairing.Base.exists_weylGroup_forall_conj_mem_basedAut`: the automorphisms permuting the
+  roots positive at a regular coweight are conjugate to those preserving the base.
 
 ## References
 
@@ -180,5 +196,61 @@ theorem existsUnique_weylGroup_forall_pos_iff (f g : Dual K M) (hf : ∀ i, f (P
   have := (hw (P.weylGroupToPerm w⁻¹ (P.weylGroupToPerm v i))).mp
   simp only [← weylGroup_apply_root, smul_inv_smul, mul_smul] at this ⊢
   exact this ((hv i).mpr hi)
+
+/-! ### Regular coweights -/
+
+section RegularCoweight
+
+open TauCeti
+
+variable {ι R M N : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] [AddCommGroup M]
+  [Module R M] [AddCommGroup N] [Module R N] {P : RootPairing ι R M N} [Finite ι]
+
+/-- **The Weyl group carries the positive system of a regular coweight onto the positive roots of a
+base.** Let `y` be a coweight on which no root vanishes. Then some `w` in the Weyl group carries the
+roots which are positive at `y` onto the positive roots of `b`. The coefficients form any linearly
+ordered commutative ring, such as `ℤ` for a root datum. -/
+theorem Base.exists_weylGroup_forall_isPos_indexEquiv_iff (b : P.Base) {y : N}
+    (hy : ∀ i, P.root' i y ≠ 0) :
+    ∃ w ∈ P.weylGroup, ∀ i, b.IsPos (w.indexEquiv i) ↔ 0 < P.root' i y := by
+  have := b.isCrystallographic
+  have := b.isReduced
+  have := P.flip_isReduced
+  have : Finite P.flip.weylGroup := P.flip.finite_weylGroup_of_base b.flip
+  obtain ⟨⟨v, hv⟩, hvy⟩ := exists_mem_dominantChamber_of_finite_weylGroup P.flip b.flip y
+  obtain ⟨w, rfl⟩ := (Equiv.autFlip P).surjective v
+  have hroot (i : ι) : P.root' (w.indexEquiv i) (Equiv.autFlip P w • y) = P.root' i y := by
+    rw [Equiv.autFlip_smul_coweight]
+    exact w.root'_coweightEquiv i y
+  have hpos : ∀ i ∈ b.support, 0 < P.root' i (Equiv.autFlip P w • y) := fun i hi ↦ by
+    obtain ⟨j, rfl⟩ := w.indexEquiv.surjective i
+    refine lt_of_le_of_ne ((mem_dominantChamber_flip_iff P b _).mp hvy _ hi) ?_
+    rw [hroot]
+    exact (hy j).symm
+  refine ⟨w, Equiv.autFlip_mem_weylGroup_iff.mp hv, fun i ↦ ?_⟩
+  rw [← hroot]
+  exact ⟨root'_pos_of_isPos hpos,
+    fun h ↦ by_contra fun hi ↦ (root'_neg_of_not_isPos hpos hi).not_gt h⟩
+
+/-- **The automorphisms preserving the positive system of a regular coweight are conjugate to the
+based automorphisms**, by one element of the Weyl group: if no root vanishes at the coweight `y`,
+then there is `w` in the Weyl group such that an automorphism `g` permutes the roots which are
+positive at `y` exactly when `w g w⁻¹` preserves the base `b`. -/
+theorem Base.exists_weylGroup_forall_conj_mem_basedAut (b : P.Base) {y : N}
+    (hy : ∀ i, P.root' i y ≠ 0) :
+    ∃ w ∈ P.weylGroup, ∀ g : P.Aut,
+      w * g * w⁻¹ ∈ b.basedAut ↔ ∀ i, 0 < P.root' (g.indexEquiv i) y ↔ 0 < P.root' i y := by
+  have := b.isCrystallographic
+  obtain ⟨w, hw, h⟩ := b.exists_weylGroup_forall_isPos_indexEquiv_iff hy
+  refine ⟨w, hw, fun g ↦ ?_⟩
+  have hconj (i : ι) :
+      (w * g * w⁻¹).indexEquiv (w.indexEquiv i) = w.indexEquiv (g.indexEquiv i) := by
+    simp [Equiv.mul_eq_comp]
+  rw [Base.mem_basedAut_iff_image_posRoots, eq_comm,
+    ← Set.preimage_eq_iff_eq_image (w * g * w⁻¹).indexEquiv.bijective, Set.ext_iff,
+    w.indexEquiv.surjective.forall]
+  simp only [Set.mem_preimage, mem_posRoots, hconj, h]
+
+end RegularCoweight
 
 end RootPairing

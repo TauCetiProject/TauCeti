@@ -67,8 +67,15 @@ are the same closed immersion `T → G` and `ψ` is the identity of `G_K`.
   terms of the `K`-points of `G'`.
 * `BialgHom.scalarConjCocharacter_cocharacter_characterRestriction`: the action of the
   automorphisms of the splitting field on the cocharacters of `T_K`.
-* `BialgHom.IsConjugationEquiv.conj_toMulAut`: the automorphisms of the splitting field carry the
-  isomorphisms induced by conjugation through `ψ` to those through the conjugates of `ψ`.
+* `BialgHom.IsConjugationEquiv.scalarConj` and `BialgHom.IsConjugationEquiv.conj_toMulAut`:
+  the automorphisms of the splitting field carry the isomorphisms induced by conjugation through `ψ`
+  to those through the conjugates of `ψ`.
+* `BialgHom.characterRestriction_map_of_val_eq_map`: restriction to `T` in terms of characters
+  commutes with an embedding of splitting fields.
+* `BialgHom.characterRestriction_smul`: restriction to `T_K` is semilinear for the automorphisms of
+  the splitting field, which act on the characters of `T_K` and on the coefficients.
+* `BialgHom.toMulAut_mem_weylGroup`: an automorphism of the splitting field which fixes the
+  characters of a conjugate of `T_K` acts on the characters of `T_K` through the Weyl group.
 * `BialgHom.conj_toMulAut_mem_weylGroup`: the automorphisms of the splitting field normalize the
   Weyl group.
 
@@ -118,6 +125,15 @@ theorem characterRestriction_eq_iff {x : K ⊗[k] H}
         MonoidAlgebra.liftGroupLikeBialgHom y := by
   rw [← liftGroupLikeBialgHom_characterRestriction f hK,
     (GroupLike.liftGroupLikeBialgHom_injective K (K ⊗[k] A)).eq_iff]
+
+/-- Restriction to `T` along `T → G → G'` is the pullback along `G → G'` followed by restriction to
+`T`. -/
+theorem characterRestriction_comp {H' : Type u} [CommRing H'] [HopfAlgebra k H']
+    (g : H' →ₐc[k] H) :
+    (f.comp g).characterRestriction hK =
+      (f.characterRestriction hK).comp (Bialgebra.TensorProduct.map (BialgHom.id K K) g) := by
+  rw [characterRestriction, characterRestriction, TauCeti.Bialgebra.TensorProduct.map_id_comp,
+    BialgHom.comp_assoc]
 
 variable {f} in
 /-- If `T → G` is a closed immersion, then so is `D(X) = T_K → G_K`. -/
@@ -194,6 +210,26 @@ theorem characterRestriction_baseChange (x : K ⊗[k] H) :
   | add y z hy hz => simp only [map_add, hy, hz]
   | tmul b c => simp
 
+omit [Algebra K L] [IsScalarTower k K L] in
+/-- Restriction to `T` in terms of characters commutes with an embedding `φ : K → L` of splitting
+fields, where `e` is the isomorphism of characters given by `φ`. Here `L` need not be given as an
+extension of `K`, so this applies to an automorphism of `K`. -/
+theorem characterRestriction_map_of_val_eq_map (φ : K →ₐ[k] L)
+    {e : GroupLike K (K ⊗[k] A) ≃* GroupLike L (L ⊗[k] A)}
+    (he : ∀ χ, (e χ).val = Algebra.TensorProduct.map φ (AlgHom.id k A) χ.val) (x : K ⊗[k] H) :
+    f.characterRestriction hL (Algebra.TensorProduct.map φ (AlgHom.id k H) x) =
+      MonoidAlgebra.domCongr L L e (MonoidAlgebra.mapAlgHom _ φ (f.characterRestriction hK x)) := by
+  let _ : Algebra K L := φ.toRingHom.toAlgebra
+  have : IsScalarTower k K L := .of_algebraMap_eq fun a ↦ (φ.commutes a).symm
+  -- The structure map of the algebra structure just defined is `φ`.
+  have hφ : IsScalarTower.toAlgHom k K L = φ := AlgHom.ext fun _ ↦ rfl
+  obtain rfl : e = groupLikeScalarTowerEquiv hK := MulEquiv.ext fun χ ↦
+    GroupLike.val_injective (by rw [he, val_groupLikeScalarTowerEquiv, hφ])
+  rw [← hφ, characterRestriction_baseChange f hK hL]
+  refine congrArg _ ?_
+  ext
+  simp [Algebra.ofId_apply]
+
 variable [Algebra.FiniteType k H]
 
 /-- **The nontrivial adjoint weights are unchanged by an extension of the splitting field**: a
@@ -242,6 +278,19 @@ theorem smul_mem_nontrivialAdjointWeights_iff [Algebra.FiniteType k H] (σ : K �
     induction χ.val using TensorProduct.inductionOn with
     | add y z hy hz => simp only [ScalarAut.smul_add_tensor, map_add, hy, hz]
     | tmul a b => simp
+
+/-- **Restriction to `T` in terms of characters is semilinear**: applying an automorphism `σ` of the
+splitting field to a function on `G_K` applies `σ` both to the characters of `T_K` and to the
+coefficients. -/
+theorem characterRestriction_smul (σ : K ≃ₐ[k] K) (x : K ⊗[k] H) :
+    f.characterRestriction hK (σ • x) =
+      MonoidAlgebra.domCongr K K
+        (MulDistribMulAction.toMulAut (K ≃ₐ[k] K) (GroupLike K (K ⊗[k] A)) σ)
+        (MonoidAlgebra.mapAlgHom _ (σ : K →ₐ[k] K) (f.characterRestriction hK x)) := by
+  rw [← ScalarAut.algebraTensorProductMap_eq_smul]
+  refine characterRestriction_map_of_val_eq_map f hK hK _ (fun χ ↦ ?_) x
+  rw [MulDistribMulAction.toMulAut_apply, MulDistribMulAction.toMulEquiv_apply, ScalarAut.val_smul,
+    ← ScalarAut.algebraTensorProductMap_eq_smul]
 
 /-- **The automorphisms of the splitting field act on the cocharacters of `T_K` through their action
 on the characters**: the conjugate by `σ` of the cocharacter `ψ` of `T_K`, seen as a cocharacter of
@@ -330,6 +379,46 @@ theorem isConjugationEquiv_characterRestriction_iff
 variable {hK hK'}
 
 /-- **The automorphisms of the splitting field carry the isomorphisms induced by conjugation through
+`ψ` to those induced through the conjugates of `ψ`**, for an arbitrary diagonalizable target: let
+`D(Y) → G'_K` be a homomorphism with coordinate map `ρ`, and suppose that the action of `σ` on
+functions on `G'_K` corresponds under `ρ` to the action on `K[Y]` through the coefficients and an
+automorphism `τ` of `Y`. If `w` is induced by conjugation in `G'_K`, through the homomorphism
+`ψ : G_K → G'_K` with coordinate map `e`, then the conjugate of `w` by the action of `σ` on the
+characters of `T_K` and by `τ` is induced by conjugation through the conjugate of `ψ` by `σ`. -/
+theorem IsConjugationEquiv.scalarConj {Y : Type*} [CommGroup Y] {σ : K ≃ₐ[k] K}
+    {ρ : K ⊗[k] H' →ₐc[K] MonoidAlgebra K Y} {τ : Y ≃* Y}
+    (hρ : ∀ x, ρ (σ • x) =
+      MonoidAlgebra.domCongr K K τ (MonoidAlgebra.mapAlgHom Y (σ : K →ₐ[k] K) (ρ x)))
+    {w : GroupLike K (K ⊗[k] A) ≃* Y}
+    (hw : ((f.characterRestriction hK).comp e).IsConjugationEquiv ρ w) :
+    ((f.characterRestriction hK).comp (e.scalarConj σ)).IsConjugationEquiv ρ
+      (((MulDistribMulAction.toMulAut (K ≃ₐ[k] K) (GroupLike K (K ⊗[k] A)) σ).symm.trans w).trans
+        τ) := by
+  obtain ⟨g, hg⟩ := isConjugationEquiv_iff.mp hw
+  have hinner (g' y) : ((CommHopfAlgCat.baseChange (K := K)
+      (CommHopfAlgCat.of k H')).innerConjugationIso g').hom.hom y =
+        HopfAlgebra.pointConjugationAlgHom g' y :=
+    AlgHom.congr_fun (CommHopfAlgCat.innerConjugationIso_hom_toAlgHom _ g') y
+  -- Conjugation by the transport of `g` by `σ` is the conjugate by `σ` of conjugation by `g`.
+  have hconj (x : K ⊗[k] H') : HopfAlgebra.pointConjugationAlgHom
+      ((SemilinearAut.standard H' σ).toPointsAut g) x =
+        σ • HopfAlgebra.pointConjugationAlgHom g (σ⁻¹ • x) := by
+    have h := DFunLike.congr_fun (TauCeti.CommHopfAlgCat.scalarConj_innerConjugation
+      (H := .of k H') (G := .of k H') σ g (CommHopfAlgCat.ofHom (.id K _))) x
+    simp only [CommHopfAlgCat.hom_comp, CommHopfAlgCat.hom_ofHom, AlgEquiv.scalarConj_bialgHom_id,
+      id_comp, scalarConj_apply, hinner] at h
+    exact h.symm
+  refine isConjugationEquiv_iff.mpr
+    ⟨(SemilinearAut.standard H' σ).toPointsAut g, AlgHom.ext fun x ↦ ?_⟩
+  have hgx := AlgHom.congr_fun hg (σ⁻¹ • x)
+  simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, coe_toAlgHom, comp_apply] at hgx ⊢
+  rw [hconj, hρ, hgx, scalarConj_apply, characterRestriction_smul]
+  induction f.characterRestriction hK (e (σ⁻¹ • x)) using MonoidAlgebra.induction_linear with
+  | zero => simp
+  | add y z hy hz => simp only [map_add, hy, hz]
+  | single χ a => simp
+
+/-- **The automorphisms of the splitting field carry the isomorphisms induced by conjugation through
 `ψ` to those induced through the conjugates of `ψ`**: if `w` is induced by conjugation in `G'_K`,
 through the homomorphism `ψ : G_K → G'_K` with coordinate map `e`, then the conjugate of `w` by the
 actions of `σ` on the characters of `T_K` and of `T'_K` is induced by conjugation through the
@@ -341,33 +430,8 @@ theorem IsConjugationEquiv.conj_toMulAut (σ : K ≃ₐ[k] K)
     ((f.characterRestriction hK).comp (e.scalarConj σ)).IsConjugationEquiv
       (f'.characterRestriction hK')
       (((MulDistribMulAction.toMulAut (K ≃ₐ[k] K) (GroupLike K (K ⊗[k] A)) σ).symm.trans w).trans
-        (MulDistribMulAction.toMulAut (K ≃ₐ[k] K) (GroupLike K (K ⊗[k] B)) σ)) := by
-  rw [isConjugationEquiv_characterRestriction_iff] at hw ⊢
-  obtain ⟨g, u, hu, hg⟩ := hw
-  -- If the point `g` induces `w`, then its transport by `σ` induces the conjugate of `w`.
-  refine ⟨(SemilinearAut.standard H' σ).toPointsAut g, u.scalarConj σ,
-    fun χ ↦ ?_, fun x ↦ ?_⟩
-  · rw [← MulAut.inv_def, ← map_inv]
-    simp only [scalarConj_apply, ← ScalarAut.val_smul, hu, MulEquiv.trans_apply,
-      MulDistribMulAction.toMulAut_apply, MulDistribMulAction.toMulEquiv_apply]
-  · let F := CommHopfAlgCat.baseChangeMap (K := K) (CommHopfAlgCat.ofHom f)
-    let F' := CommHopfAlgCat.baseChangeMap (K := K) (CommHopfAlgCat.ofHom f')
-    have hF : F.hom = Bialgebra.TensorProduct.map (BialgHom.id K K) f :=
-      CommHopfAlgCat.hom_baseChangeMap _
-    have hF' : F'.hom = Bialgebra.TensorProduct.map (BialgHom.id K K) f' :=
-      CommHopfAlgCat.hom_baseChangeMap _
-    -- Apply `σ` to the conjugation equation for `g`; the restriction maps are defined over `k`.
-    have hcomp : F'.hom.comp ((CommHopfAlgCat.baseChange (K := K)
-        (CommHopfAlgCat.of k H')).innerConjugationIso g).hom.hom = u.comp (F.hom.comp e) :=
-      BialgHom.coe_toAlgHom_injective <| by
-        rw [comp_toAlgHom, CommHopfAlgCat.innerConjugationIso_hom_toAlgHom]
-        exact AlgHom.ext hg
-    have h := congrArg toAlgHom (TauCeti.CommHopfAlgCat.scalarConj_innerConjugation σ g F')
-    rw [CommHopfAlgCat.hom_comp, hcomp] at h
-    simp only [hF, hF', scalarConj_comp, scalarConj_baseChange, CommHopfAlgCat.hom_comp,
-      CommHopfAlgCat.hom_ofHom, comp_toAlgHom] at h
-    rw [CommHopfAlgCat.innerConjugationIso_hom_toAlgHom] at h
-    exact (AlgHom.congr_fun h x).symm
+        (MulDistribMulAction.toMulAut (K ≃ₐ[k] K) (GroupLike K (K ⊗[k] B)) σ)) :=
+  hw.scalarConj (characterRestriction_smul f' hK' σ)
 
 end Conjugation
 
@@ -433,6 +497,28 @@ theorem conj_toMulAut_mem_weylGroup (σ : K ≃ₐ[k] K) {w : MulAut (GroupLike 
   convert h using 1
   ext1 χ
   simp only [MulAut.mul_apply, MulAut.inv_def, MulEquiv.trans_apply]
+
+/-- **An automorphism of the splitting field which fixes the characters of a conjugate torus acts
+through the Weyl group**: let `D(Y) → G_K` be a homomorphism whose coordinate map `ρ` commutes with
+the action of `σ`, where `σ` acts on `K[Y]` through the coefficients. If conjugation by a `K`-point
+of `G` carries `D(Y)` to `T_K`, then `σ` acts on the characters of `T_K` as an element of the Weyl
+group. -/
+theorem toMulAut_mem_weylGroup {Y : Type*} [CommGroup Y] {σ : K ≃ₐ[k] K}
+    {ρ : K ⊗[k] H →ₐc[K] MonoidAlgebra K Y}
+    (hρ : ∀ x, ρ (σ • x) = MonoidAlgebra.mapAlgHom Y (σ : K →ₐ[k] K) (ρ x))
+    {w : GroupLike K (K ⊗[k] A) ≃* Y}
+    (hw : (f.characterRestriction hK).IsConjugationEquiv ρ w) :
+    MulDistribMulAction.toMulAut (K ≃ₐ[k] K) (GroupLike K (K ⊗[k] A)) σ ∈
+      weylGroup (f.characterRestriction hK) (characterRestriction_surjective hK hf) := by
+  rw [← isConjugationEquiv_self_iff]
+  rw [← (f.characterRestriction hK).comp_id] at hw
+  have h := hw.scalarConj (σ := σ) (τ := .refl Y) fun x ↦ by rw [hρ]; simp
+  rw [AlgEquiv.scalarConj_bialgHom_id, comp_id] at h
+  rw [comp_id] at hw
+  convert hw.trans h.symm using 1
+  ext1 χ
+  simp only [MulEquiv.trans_apply, MulEquiv.symm_trans_apply, MulEquiv.symm_symm,
+    MulEquiv.refl_symm, MulEquiv.refl_apply, MulEquiv.symm_apply_apply]
 
 end Weyl
 
