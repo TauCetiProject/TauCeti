@@ -40,7 +40,8 @@ says that the invariant convergent power series are the convergent power series 
 
 ## Main results
 
-* `Representation.isProperMap_lift_eval_invariants`: `F` is proper.
+* `Representation.isProperMap_lift_eval_invariants`: `F` is proper. This is stated over every
+  complete algebraically closed nontrivially normed field.
 * `Representation.exists_analyticAt_eventually_eq_comp_invariants`: holomorphic functions
   invariant under the stabilizer of `v₀` are, near `v₀`, holomorphic functions of the invariants.
 * `Representation.exists_analyticAt_eventually_forall_eq_comp_invariants`: for functions
@@ -59,43 +60,53 @@ open scoped Topology
 
 namespace Representation
 
-variable {G V ι : Type*} [Group G] [Finite G] [NormedAddCommGroup V] [NormedSpace ℂ V]
-  [FiniteDimensional ℂ V] (ρ : Representation ℂ G V) {f : ι → SymmetricAlgebra ℂ (Dual ℂ V)}
+variable {G V ι : Type*} [Group G] [Finite G] [NormedAddCommGroup V]
 
-/-- **The quotient map by a finite linear group is proper.** If the family `f` generates the
-invariant polynomial functions, the map `v ↦ (f i v)ᵢ` is proper. -/
+section Proper
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [IsAlgClosed 𝕜]
+  [NormedSpace 𝕜 V] [FiniteDimensional 𝕜 V] (ρ : Representation 𝕜 G V)
+  {f : ι → SymmetricAlgebra 𝕜 (Dual 𝕜 V)}
+
+/-- **The quotient map by a finite linear group is proper.** Let the finite group `G` act
+linearly on a finite-dimensional space `V` over a complete algebraically closed nontrivially normed
+field. If the family `f` generates the invariant polynomial functions, the map `v ↦ (f i v)ᵢ` is
+proper. -/
 theorem isProperMap_lift_eval_invariants
-    (hf : Algebra.adjoin ℂ (Set.range f) = ρ.dual.symmetricAlgebraInvariants) :
-    IsProperMap fun v i ↦ SymmetricAlgebra.lift (Dual.eval ℂ V v) (f i) := by
+    (hf : Algebra.adjoin 𝕜 (Set.range f) = ρ.dual.symmetricAlgebraInvariants) :
+    IsProperMap fun v i ↦ SymmetricAlgebra.lift (Dual.eval 𝕜 V v) (f i) := by
   -- `Sym (V*)` is integral over the invariants, hence over the polynomials in the `f i`.
-  let φ : MvPolynomial ι ℂ →ₐ[ℂ] SymmetricAlgebra ℂ (Dual ℂ V) := MvPolynomial.aeval f
+  let φ : MvPolynomial ι 𝕜 →ₐ[𝕜] SymmetricAlgebra 𝕜 (Dual 𝕜 V) := MvPolynomial.aeval f
   have hrange : φ.range = ρ.dual.symmetricAlgebraInvariants := by
     rw [← hf, Algebra.adjoin_range_eq_range_aeval]
-  have hint : (algebraMap φ.range (SymmetricAlgebra ℂ (Dual ℂ V))).IsIntegral := by
+  have hint : (algebraMap φ.range (SymmetricAlgebra 𝕜 (Dual 𝕜 V))).IsIntegral := by
     rw [hrange]
     exact (isIntegral_symmetricAlgebraInvariants ρ.dual).isIntegral
-  have hfac : (algebraMap φ.range (SymmetricAlgebra ℂ (Dual ℂ V))).comp
-      (φ.rangeRestrict : MvPolynomial ι ℂ →+* φ.range) = φ.toRingHom := RingHom.ext fun _ ↦ rfl
+  have hfac : (algebraMap φ.range (SymmetricAlgebra 𝕜 (Dual 𝕜 V))).comp
+      (φ.rangeRestrict : MvPolynomial ι 𝕜 →+* φ.range) = φ.toRingHom := RingHom.ext fun _ ↦ rfl
   have hφ : φ.toRingHom.IsIntegral := by
     rw [← hfac]
     exact (RingHom.isIntegral_of_surjective _ φ.rangeRestrict_surjective).trans _ _ hint
   -- The map from `V` to the points of `Sym (V*)` is proper, as the coordinates in a basis are.
-  let b := finBasis ℂ V
-  have hev : IsProperMap fun v : V ↦ SymmetricAlgebra.lift (Dual.eval ℂ V v) := by
+  let b := finBasis 𝕜 V
+  have hev : IsProperMap fun v : V ↦ SymmetricAlgebra.lift (Dual.eval 𝕜 V v) := by
     refine isProperMap_of_comp_of_t2
       (continuous_iff.2 fun p ↦ continuous_iff_continuousAt.2 fun v ↦
         (SymmetricAlgebra.analyticAt_lift_eval p v).continuousAt)
-      (g := fun x j ↦ x (SymmetricAlgebra.ι ℂ _ (b.coord j)))
+      (g := fun x j ↦ x (SymmetricAlgebra.ι 𝕜 _ (b.coord j)))
       (continuous_pi fun j ↦ continuous_eval _) ?_
     convert b.equivFunL.toHomeomorph.isProperMap using 1
     ext v j
     simp
-  convert (mvPolynomialHomeomorph ℂ ℂ ι).isProperMap.comp
+  convert (mvPolynomialHomeomorph 𝕜 𝕜 ι).isProperMap.comp
     ((isProperMap_comap_of_isIntegral hφ).comp hev) using 1
   ext v i
   simp [φ]
 
-variable [Fintype ι]
+end Proper
+
+variable [NormedSpace ℂ V] [FiniteDimensional ℂ V] (ρ : Representation ℂ G V)
+  {f : ι → SymmetricAlgebra ℂ (Dual ℂ V)} [Fintype ι]
 
 /-- **Invariant holomorphic functions are holomorphic functions of the invariants.** Let the finite
 family `f` generate the invariant polynomial functions of a finite linear group `G` on `V`, and let

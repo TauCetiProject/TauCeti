@@ -39,14 +39,17 @@ combination of finitely many elements of `A` with coefficients which are holomor
 an `S`-invariant `p : A` whose value at `x₀` differs from its values at the other points of the
 orbit is a *simple* root of its orbit polynomial at `x₀`, and so is a holomorphic function of `F`
 by the implicit root theorem (`AnalyticAt.exists_analyticAt_eventually_eq_zero_iff`). Separating
-the orbit by an invariant of `S` reduces an arbitrary `S`-invariant element to this case.
+the orbit by an invariant of `S` reduces an arbitrary `S`-invariant element to this case. This
+second step is valid, and stated, over every complete nontrivially normed field; only the first
+one, which uses Weierstrass division, is specific to `ℂ`.
 
 ## Main results
 
 * `TauCeti.exists_analyticAt_eventually_eq_of_smul_eq`: near `x₀`, an element of `A` fixed by the
-  stabilizer of `x₀` is a holomorphic function of the invariants of the whole group.
-* `TauCeti.exists_analyticAt_eventually_eq_comp_invariants`: the same for every holomorphic
-  function of elements of `A` which is invariant under the stabilizer of `x₀`.
+  stabilizer of `x₀` is an analytic function of the invariants of the whole group. Here `ℂ` may be
+  replaced by any complete nontrivially normed field.
+* `TauCeti.exists_analyticAt_eventually_eq_comp_invariants`: over `ℂ`, the same for every
+  holomorphic function of elements of `A` which is invariant under the stabilizer of `x₀`.
 
 ## References
 
@@ -61,39 +64,39 @@ open scoped Topology Polynomial
 
 namespace TauCeti
 
-variable {G A : Type*} [Group G] [CommRing A] [Algebra ℂ A] [MulSemiringAction G A]
-  [SMulCommClass G ℂ A] {ι : Type*} {f : ι → A}
+variable {G A ι E : Type*} [Group G] [CommRing A] [MulSemiringAction G A] {f : ι → A}
+  [MulAction G E] {x₀ : E}
+
+section Stabilizer
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [Algebra 𝕜 A] {ev : E → A →ₐ[𝕜] 𝕜}
 
 /-- Specializing the coefficients of a lift of a polynomial over `A` at the values of `f` at a
 point `χ` gives the specialization of that polynomial at `χ`. -/
-private theorem map_eval_eq_map {P : (MvPolynomial ι ℂ)[X]} {Q : A[X]}
-    (hP : P.map (aeval (R := ℂ) f : MvPolynomial ι ℂ →+* A) = Q) (χ : A →ₐ[ℂ] ℂ) :
-    P.map (eval fun i ↦ χ (f i)) = Q.map (χ : A →+* ℂ) := by
+private theorem map_eval_eq_map {P : (MvPolynomial ι 𝕜)[X]} {Q : A[X]}
+    (hP : P.map (aeval (R := 𝕜) f : MvPolynomial ι 𝕜 →+* A) = Q) (χ : A →ₐ[𝕜] 𝕜) :
+    P.map (eval fun i ↦ χ (f i)) = Q.map (χ : A →+* 𝕜) := by
   rw [← hP, Polynomial.map_map]
   congr 1
   ext <;> simp
 
-variable [Finite G] [Fintype ι] {E : Type*} [TopologicalSpace E] [MulAction G E]
-  {ev : E → A →ₐ[ℂ] ℂ} {x₀ : E}
-
-omit [SMulCommClass G ℂ A] [Finite G] [TopologicalSpace E] in
 /-- The value of `a` at a translate of `x` is the value at `x` of the inverse translate of `a`. -/
 private theorem apply_smul_eq (hev : ∀ (g : G) x a, ev (g • x) (g • a) = ev x a) (g : G) (x : E)
     (a : A) : ev (g • x) a = ev x (g⁻¹ • a) := by
   rw [← hev g x, smul_inv_smul]
 
-section Stabilizer
+variable [CompleteSpace 𝕜] [SMulCommClass G 𝕜 A] [Finite G] [Fintype ι] [TopologicalSpace E]
 
 /-- A stabilizer-invariant element which takes at `x₀` a value different from its values at the
-other points of the orbit is a simple root of its orbit polynomial, and hence a holomorphic
+other points of the orbit is a simple root of its orbit polynomial, and hence an analytic
 function of the invariants. -/
 private theorem exists_analyticAt_eventually_eq_of_forall_ne
-    (hf : Algebra.adjoin ℂ (Set.range f) = FixedPoints.subalgebra ℂ A G)
+    (hf : Algebra.adjoin 𝕜 (Set.range f) = FixedPoints.subalgebra 𝕜 A G)
     (hev : ∀ (g : G) x a, ev (g • x) (g • a) = ev x a)
     (hcont : ∀ a, ContinuousAt (fun x ↦ ev x a) x₀) {p : A}
     (hp : ∀ g ∈ stabilizer G x₀, g • p = p)
     (hne : ∀ g ∉ stabilizer G x₀, ev (g • x₀) p ≠ ev x₀ p) :
-    ∃ Γ : (ι → ℂ) → ℂ, AnalyticAt ℂ Γ (fun i ↦ ev x₀ (f i)) ∧
+    ∃ Γ : (ι → 𝕜) → 𝕜, AnalyticAt 𝕜 Γ (fun i ↦ ev x₀ (f i)) ∧
       ∀ᶠ x in 𝓝 x₀, ev x p = Γ fun i ↦ ev x (f i) := by
   have := Fintype.ofFinite G
   obtain ⟨P, hP⟩ := prodXSubSMul.exists_map_aeval_eq hf p
@@ -102,7 +105,7 @@ private theorem exists_analyticAt_eventually_eq_of_forall_ne
       analyticOrderAt (fun w ↦ (P.map (eval fun i ↦ ev x₀ (f i))).eval w) (ev x₀ p) = 1 := by
     simp only [map_eval_eq_map hP]
     rw [Polynomial.analyticOrderAt_eval
-      ((prodXSubSMul.monic G A p).map (ev x₀ : A →+* ℂ)).ne_zero]
+      ((prodXSubSMul.monic G A p).map (ev x₀ : A →+* 𝕜)).ne_zero]
     refine Nat.cast_eq_one.2 (prodXSubSMul.rootMultiplicity_map_eq_one fun g hg ↦ ?_)
     -- A translate of `p` with the same value at `x₀` as `p` is `p`, as `g` fixes `x₀`.
     by_contra hgp
@@ -118,28 +121,29 @@ private theorem exists_analyticAt_eventually_eq_of_forall_ne
   filter_upwards [(hF.prodMk_nhds (hcont p)).eventually hiff] with x hx
   refine (hx.1 ?_).symm
   simp only [map_eval_eq_map hP]
-  exact Polynomial.IsRoot.map (ev x : A →+* ℂ) (prodXSubSMul.eval G A p)
+  exact Polynomial.IsRoot.map (ev x : A →+* 𝕜) (prodXSubSMul.eval G A p)
 
-/-- **Elements fixed by a stabilizer are holomorphic functions of the invariants.** Let the finite
-family `f` generate the invariants of the finite group `G` on `A`, and let `x₀` be a point of `E`
-whose stabilizer fixes `a : A`. Then near `x₀` the function `a` is a holomorphic function of the
-`f i`, although `a` need not be invariant under `G`. -/
+/-- **Elements fixed by a stabilizer are analytic functions of the invariants.** Let the finite
+group `G` act on a commutative algebra `A` over a complete nontrivially normed field and on a space
+`E` of points of `A`. Let the finite family `f` generate the invariants of `A`, and let `x₀` be a
+point of `E` whose stabilizer fixes `a : A`. Then near `x₀` the function `a` is an analytic function
+of the `f i`, although `a` need not be invariant under `G`. -/
 theorem exists_analyticAt_eventually_eq_of_smul_eq
-    (hf : Algebra.adjoin ℂ (Set.range f) = FixedPoints.subalgebra ℂ A G)
+    (hf : Algebra.adjoin 𝕜 (Set.range f) = FixedPoints.subalgebra 𝕜 A G)
     (hev : ∀ (g : G) x a, ev (g • x) (g • a) = ev x a) (hinj : Function.Injective ev)
     (hcont : ∀ a, ContinuousAt (fun x ↦ ev x a) x₀) {a : A}
     (ha : ∀ g ∈ stabilizer G x₀, g • a = a) :
-    ∃ Γ : (ι → ℂ) → ℂ, AnalyticAt ℂ Γ (fun i ↦ ev x₀ (f i)) ∧
+    ∃ Γ : (ι → 𝕜) → 𝕜, AnalyticAt 𝕜 Γ (fun i ↦ ev x₀ (f i)) ∧
       ∀ᶠ x in 𝓝 x₀, ev x a = Γ fun i ↦ ev x (f i) := by
   classical
   have := Fintype.ofFinite G
   -- An invariant `q` of the stabilizer which is `1` at `x₀` and `0` on the rest of the orbit.
-  have hsep (h : G) : ∃ q ∈ FixedPoints.subalgebra ℂ A (stabilizer G x₀), ev x₀ q = 1 ∧
+  have hsep (h : G) : ∃ q ∈ FixedPoints.subalgebra 𝕜 A (stabilizer G x₀), ev x₀ q = 1 ∧
       (h ∉ stabilizer G x₀ → ev (h • x₀) q = 0) := by
     by_cases hh : h ∈ stabilizer G x₀
     · exact ⟨1, one_mem _, map_one _, fun h' ↦ absurd hh h'⟩
     have hne (s : stabilizer G x₀) :
-        (ev (h • x₀)).comp (MulSemiringAction.toAlgHom ℂ A s) ≠ ev x₀ := fun hs ↦ hh <| by
+        (ev (h • x₀)).comp (MulSemiringAction.toAlgHom 𝕜 A s) ≠ ev x₀ := fun hs ↦ hh <| by
       have hx : (s : G)⁻¹ • h • x₀ = x₀ := hinj <| AlgHom.ext fun b ↦ by
         rw [apply_smul_eq hev, inv_inv, ← hs, AlgHom.comp_apply, MulSemiringAction.toAlgHom_apply,
           Subgroup.smul_def]
@@ -150,7 +154,7 @@ theorem exists_analyticAt_eventually_eq_of_smul_eq
   choose q hq hq1 hq0 using hsep
   let Q := ∏ h, q h
   have hQ : ∀ g ∈ stabilizer G x₀, g • Q = Q := fun g hg ↦ by
-    have h : Q ∈ FixedPoints.subalgebra ℂ A (stabilizer G x₀) :=
+    have h : Q ∈ FixedPoints.subalgebra 𝕜 A (stabilizer G x₀) :=
       Subalgebra.prod_mem _ fun h _ ↦ hq h
     simpa only [Subgroup.smul_def] using FixedPoints.mem_subalgebra.1 h ⟨g, hg⟩
   have hQ1 : ev x₀ Q = 1 := by simp [Q, hq1]
@@ -160,9 +164,9 @@ theorem exists_analyticAt_eventually_eq_of_smul_eq
   -- Both `Q` and `Q * (a + c)`, where `a + c` is nonzero at `x₀`, separate `x₀` from its orbit.
   obtain ⟨Γ₁, hΓ₁, h₁⟩ := exists_analyticAt_eventually_eq_of_forall_ne hf hev hcont hQ
     fun g hg ↦ by rw [hQ0 g hg, hQ1]; exact zero_ne_one
-  let c : ℂ := 1 - ev x₀ a
+  let c : 𝕜 := 1 - ev x₀ a
   obtain ⟨Γ₂, hΓ₂, h₂⟩ := exists_analyticAt_eventually_eq_of_forall_ne hf hev hcont
-    (p := Q * (a + algebraMap ℂ A c)) (fun g hg ↦ by simp [hQ g hg, ha g hg, smul_algebraMap])
+    (p := Q * (a + algebraMap 𝕜 A c)) (fun g hg ↦ by simp [hQ g hg, ha g hg, smul_algebraMap])
     fun g hg ↦ by simp [hQ0 g hg, hQ1, c]
   have h0 : Γ₁ (fun i ↦ ev x₀ (f i)) ≠ 0 := by
     rw [← h₁.self_of_nhds, hQ1]
@@ -173,6 +177,9 @@ theorem exists_analyticAt_eventually_eq_of_smul_eq
     Algebra.algebraMap_self_apply, add_sub_cancel_right]
 
 end Stabilizer
+
+variable [Algebra ℂ A] [SMulCommClass G ℂ A] [Finite G] [Fintype ι] [TopologicalSpace E]
+  {ev : E → A →ₐ[ℂ] ℂ}
 
 /-- **Module generation.** A holomorphic function `u` of the elements `z j` of `A` is near `x₀` a
 combination of finitely many elements `m α` of `A`, with coefficients which are holomorphic
