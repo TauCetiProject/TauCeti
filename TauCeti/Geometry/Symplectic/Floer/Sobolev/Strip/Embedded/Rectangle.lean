@@ -113,9 +113,7 @@ private theorem exists_sheets {v : ℂ → Sym ℂ 2} (hvc : ContinuousOn v {z |
     fin_cases i <;> fin_cases j <;> first | rfl | exact absurd hij ha | exact absurd hij.symm ha
   obtain ⟨U, Ψ, hUo, haU, hΨa, hΨ, hU⟩ := Sym.exists_analyticOnNhd_ofFn_eq hinj
   rw [← Sym.ofFn_two] at hl
-  have hcoeff : Continuous (Sym.coeffEquiv ℂ 2) :=
-    (Sym.coeffHomeomorph ℂ 2).continuous.congr (Sym.coeffHomeomorph_apply ℂ 2)
-  have hlU := (hcoeff.tendsto _).comp hl
+  have hlU := (Sym.continuous_coeffEquiv.tendsto _).comp hl
   obtain ⟨W, hW, hWU⟩ : ∃ W ∈ l, ∀ z ∈ W, z.im ∈ Icc (0 : ℝ) 1 → Sym.coeffEquiv ℂ 2 (v z) ∈ U :=
     ⟨_, mem_inf_principal.1 (hlU (hUo.mem_nhds haU)), fun _ hz ↦ hz⟩
   have hsub : {z : ℂ | z.im ∈ Ioo 0 1} ⊆ {z | z.im ∈ Icc 0 1} := fun _ hz ↦ Ioo_subset_Icc_self hz
@@ -124,7 +122,8 @@ private theorem exists_sheets {v : ℂ → Sym ℂ 2} (hvc : ContinuousOn v {z |
   · have h := (hΨ _ haU).continuousAt.tendsto.comp hlU
     rw [hΨa] at h
     exact (tendsto_pi_nhds.1 h) i
-  · have h := hΨ.continuousOn.comp (hcoeff.comp_continuousOn (hvc.mono inter_subset_right))
+  · have h := hΨ.continuousOn.comp
+      (Sym.continuous_coeffEquiv.comp_continuousOn (hvc.mono inter_subset_right))
       fun z (hz : z ∈ W ∩ {z | z.im ∈ Icc 0 1}) ↦ hWU z hz.1 hz.2
     exact continuousOn_pi.1 h i
   · have h := hΨ.differentiableOn.comp (hvd.mono inter_subset_right)

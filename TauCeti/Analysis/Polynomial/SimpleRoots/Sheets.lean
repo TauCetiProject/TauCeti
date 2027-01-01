@@ -17,15 +17,16 @@ Near an unordered tuple of distinct points of a complete algebraically closed fi
 the tuple are analytic functions of its elementary symmetric coordinates
 (`Sym.exists_analyticAt_coeffEquiv_symm_eq_ofFn`). This file gives two consequences for a family of
 unordered tuples: its points form sheets as regular as its coordinates on a neighbourhood of a tuple
-of distinct points, and a continuous ordering of its points is differentiable where its coordinates
-are.
+of distinct points, and a continuous ordering of its points is differentiable at a parameter where
+the points are distinct and its coordinates are differentiable.
 
 ## Main results
 
 * `Sym.exists_analyticOnNhd_ofFn_eq`: an analytic ordering of the points on an open set of
   coordinates.
 * `Sym.differentiableAt_of_coeffEquiv_ofFn`: a continuous family of ordered tuples is
-  differentiable when the coordinates of the unordered tuples are.
+  differentiable at a parameter where its points are distinct and the coordinates of the unordered
+  tuples are differentiable.
 -/
 
 public section
