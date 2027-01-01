@@ -160,6 +160,10 @@ theorem placeOrd_inv (w : Place K) (x : K) : placeOrd w x⁻¹ = -placeOrd w x :
 theorem placeOrd_pow (w : Place K) (x : K) (n : ℕ) : placeOrd w (x ^ n) = n * placeOrd w x := by
   cases w <;> simp [placeOrd_inl]
 
+@[simp]
+theorem placeOrd_zpow (w : Place K) (x : K) (n : ℤ) : placeOrd w (x ^ n) = n * placeOrd w x := by
+  cases w <;> simp [placeOrd_inl, Valuation.ord_zpow]
+
 /-- At a prime, every integer is the order of some element. -/
 theorem placeOrd_inl_surjective (v : HeightOneSpectrum (𝓞 K)) :
     Function.Surjective (placeOrd (.inl v)) :=
@@ -192,7 +196,9 @@ value `‖·‖_𝔭` of the product formula, Mathlib's finite place of `𝔭`. 
 theorem placeAbs_inl_pow_ramificationIdx_mul_inertiaDeg (v : HeightOneSpectrum (𝓞 K)) (x : K) :
     placeAbs (.inl v) x ^ (v.asIdeal.ramificationIdx ℤ * v.asIdeal.inertiaDeg ℤ) =
       normalizedAbsValue (.inl v) x := by
-  rw [placeAbs_inl, ← FinitePlace.localDegree_rat_mk, FinitePlace.relativeAbsValue_pow_localDegree,
+  have hdeg := FinitePlace.localDegree_rat (FinitePlace.mk v)
+  rw [FinitePlace.maximalIdeal_mk] at hdeg
+  rw [placeAbs_inl, ← hdeg, FinitePlace.relativeAbsValue_pow_localDegree,
     normalizedAbsValue_inl, FinitePlace.mk_apply, FinitePlace.norm_embedding]
 
 /-- The formula at a prime as a power of the rational prime `p` below `𝔭`:
@@ -206,7 +212,7 @@ theorem placeAbs_inl_eq_rpow (v : HeightOneSpectrum (𝓞 K)) {x : K} (hx : x �
   have hf : (v.asIdeal.inertiaDeg ℤ : ℝ) ≠ 0 := by
     exact_mod_cast (v.asIdeal.inertiaDeg_pos ℤ).ne'
   rw [placeAbs_inl, FinitePlace.relativeAbsValue_apply, FinitePlace.apply_eq_absNorm_zpow _ hx,
-    FinitePlace.maximalIdeal_mk, absNorm_eq_rationalPrimeBelow_pow, FinitePlace.localDegree_rat_mk,
+    FinitePlace.localDegree_rat, FinitePlace.maximalIdeal_mk, absNorm_eq_rationalPrimeBelow_pow,
     placeOrd_inl, Valuation.ord_def]
   push_cast
   rw [← Real.rpow_natCast, ← Real.rpow_intCast, ← Real.rpow_mul hp.le, ← Real.rpow_mul hp.le]
@@ -247,8 +253,7 @@ theorem exists_ne_zero_placeAbs_inl_eq_iff (v : HeightOneSpectrum (𝓞 K)) (r :
     have hπ1 : placeOrd (.inl v) π = 1 := by
       rw [placeOrd_inl, Valuation.ord_eq_iff_valuation_eq_exp_neg _ (by simp [hπ]), hπ]
     refine ⟨π ^ (-n), zpow_ne_zero _ hπ0, ?_⟩
-    rw [placeAbs_inl_eq_exp v (zpow_ne_zero _ hπ0), placeOrd_inl, Valuation.ord_zpow,
-      ← placeOrd_inl, hπ1]
+    rw [placeAbs_inl_eq_exp v (zpow_ne_zero _ hπ0), placeOrd_zpow, hπ1]
     push_cast
     ring_nf
 
