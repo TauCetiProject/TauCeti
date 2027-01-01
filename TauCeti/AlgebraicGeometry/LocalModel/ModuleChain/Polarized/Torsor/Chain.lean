@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.IsSheafFor
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Fppf
 public import TauCeti.AlgebraicGeometry.LocalModel.ModuleChain.Polarized.AutomorphismGroup
 public import TauCeti.AlgebraicGeometry.LocalModel.ModuleChain.Polarized.Torsor.IsoSheaf
+import TauCeti.Algebra.Algebra.Tower
 import TauCeti.AlgebraicGeometry.LocalModel.ModuleChain.Polarized.LocallyStandard
 
 /-!
@@ -65,7 +66,7 @@ noncomputable section
 
 open CategoryTheory TauCeti.CategoryTheory IsLocalRing Opposite TauCeti.IntegralOrder TensorProduct
 
-universe u
+universe u v
 
 namespace TauCeti.PELDatum
 
@@ -74,32 +75,36 @@ open ELDatum PolarizedModuleChain
 attribute [local instance 10] CommAlgCat.baseAlgebra
 attribute [local instance] CommAlgCat.baseScalarTower
 
-variable {O V : Type u} {K B : Type*} [CommRing O] [Field K] [Algebra O K] [Ring B] [StarRing B]
+section Localization
+
+variable {O K B : Type*} {V : Type v} [CommRing O] [Field K] [Algebra O K] [Ring B] [StarRing B]
   [Algebra K B] [Algebra O B] [IsScalarTower O K B] [AddCommGroup V] [Module O V] [Module K V]
   [Module B V] [IsScalarTower O K V] [IsScalarTower O B V] {D : PELDatum O K B V}
-  [IsFractionRing O K] [IsDomain O] [IsDiscreteValuationRing O]
-  [HenselianRing O (maximalIdeal O)] {ϖ : D.normalizer} (hϖ : IsUniformizer D.order ϖ)
-  {R : Type u} [CommRing R] [Algebra O R] {J : GrothendieckTopology (CommAlgCat.{u} R)ᵒᵖ}
+  {R : Type u} [CommRing R] [Algebra O R]
 
-omit [IsDomain O] [IsDiscreteValuationRing O] [HenselianRing O (maximalIdeal O)] in
 /-- If a polarized chain becomes isomorphic to the standard one over an `A`-algebra `A'`, for some
 structure of an `O`-algebra on `A'`, then it does so for the structure given by `R`. -/
-private theorem nonempty_iso_standard_obj_of_iso
-    [∀ Λ : D.Lattice, Module.Projective O Λ.toSubmodule] (M : PolarizedModuleChain.{u, u, u} D R)
+private theorem nonempty_iso_standard_obj_of_iso [IsFractionRing O K]
+    [∀ Λ : D.Lattice, Module.Projective O Λ.toSubmodule]
+    (M : PolarizedModuleChain.{u, max u v, u} D R)
     (A A' : CommAlgCat.{u} R) [Algebra A A'] [IsScalarTower R A A'] {i : Algebra O A'}
     [IsScalarTower O A A']
     (e : ((M.baseChange A).baseChange A').Iso (standard D A')) :
     Nonempty (((isoGroupoid D R).iso (standard D R) M).obj (op (op A'))) := by
   have : IsScalarTower O R A' := .to₁₂₄ O R A A'
-  obtain rfl := CommAlgCat.eq_baseAlgebra O A' i
+  -- `CommAlgCat.baseAlgebra` is, by definition, the restriction of scalars along `O → R`
+  obtain rfl : i = CommAlgCat.baseAlgebra O A' := 
+    (Algebra.restrictScalars_eq (R := O) (S := R) (A := A')).symm
   exact ⟨(standardBaseChangeIso D R A').trans <| e.symm.trans <| M.baseChangeTowerIso A A'⟩
 
-include hϖ in
 /-- **Polarized chains of modules are locally standard**: for a topology finer than the fppf
 topology, a polarized chain of modules over an `O`-algebra `R` in which `2` is invertible is locally
 isomorphic to the standard polarized chain. -/
-theorem PolarizedModuleChain.isLocallyIso_standard (hF : CommAlgCat.fppfTopologyAlgebraic R ≤ J)
-    (h2 : IsUnit (2 : R)) (M : PolarizedModuleChain.{u, u, u} D R) :
+theorem PolarizedModuleChain.isLocallyIso_standard [IsFractionRing O K] [IsDomain O]
+    [IsDiscreteValuationRing O] [HenselianRing O (maximalIdeal O)] {ϖ : D.normalizer}
+    (hϖ : IsUniformizer D.order ϖ) {J : GrothendieckTopology (CommAlgCat.{u} R)ᵒᵖ}
+    (hF : CommAlgCat.fppfTopologyAlgebraic R ≤ J) (h2 : IsUnit (2 : R))
+    (M : PolarizedModuleChain.{u, max u v, u} D R) :
     (isoGroupoid D R).IsLocallyIso J (standard D R) M := by
   refine (isoGroupoid D R).isLocallyIso_iff.2 fun X ↦ hF _ <|
     CommAlgCat.mem_fppfTopologyAlgebraic_of_forall_primeSpectrum fun p ↦ ?_
@@ -112,6 +117,15 @@ theorem PolarizedModuleChain.isLocallyIso_standard (hF : CommAlgCat.fppfTopology
     RingHom.flat_algebraMap_iff.2 inferInstance,
     RingHom.finitePresentation_algebraMap.2 inferInstance, hp,
     ⟨.op (.of R S), nonempty_iso_standard_obj_of_iso M X.unop (.of R S) e⟩, ⟨𝟙 _⟩⟩
+
+end Localization
+
+variable {O V : Type u} {K B : Type*} [CommRing O] [Field K] [Algebra O K] [Ring B] [StarRing B]
+  [Algebra K B] [Algebra O B] [IsScalarTower O K B] [AddCommGroup V] [Module O V] [Module K V]
+  [Module B V] [IsScalarTower O K V] [IsScalarTower O B V] {D : PELDatum O K B V}
+  [IsFractionRing O K] [IsDomain O] [IsDiscreteValuationRing O]
+  [HenselianRing O (maximalIdeal O)] {ϖ : D.normalizer} (hϖ : IsUniformizer D.order ϖ)
+  {R : Type u} [CommRing R] [Algebra O R] {J : GrothendieckTopology (CommAlgCat.{u} R)ᵒᵖ}
 
 /-- The points of the automorphism group scheme of the standard polarized chain in an `R`-algebra
 `A` are the automorphisms of the extension of scalars along `R → A` of the standard polarized chain
@@ -161,7 +175,8 @@ theorem mapAlgHom_polarizedAutPointsBaseChangeEquiv {A A' : CommAlgCat.{u} R} (f
           (AlgHom.mapValue (f.restrictScalars O) x)).toIso from
       congrArg (fun e : PeriodicSystem.Iso _ _ ↦ e.equiv Λ _) h
     rw [Iso.toIso_mapAlgHom, polarizedAutPointsBaseChangeEquiv_apply,
-      polarizedAutPointsBaseChangeEquiv_apply, Iso.toIso_autCongr, Iso.toIso_autCongr]
+      polarizedAutPointsBaseChangeEquiv_apply, Iso.toIso_autCongr, Iso.toIso_autCongr,
+      Iso.symm_toIso, Iso.symm_toIso, standardBaseChangeIso_toIso, standardBaseChangeIso_toIso]
     exact (PeriodicSystem.Iso.mapAlgHom_autCongr_baseChangeTowerIso_symm (P := D.latticeSystem)
       (S := R) f _).trans
         (congrArg _ (mapAlgHom_toIso_polarizedAutPointsEquiv hϖ (f.restrictScalars O) x))

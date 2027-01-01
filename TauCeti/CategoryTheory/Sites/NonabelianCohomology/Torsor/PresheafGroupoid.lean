@@ -89,7 +89,7 @@ structure PresheafGroupoid (C : Type u) [Category.{v} C] (ι : Type t) where
 
 namespace PresheafGroupoid
 
-attribute [simp] refl_trans trans_refl self_trans_symm symm_trans_self map_trans
+attribute [simp] refl_trans trans_refl trans_assoc self_trans_symm symm_trans_self map_trans
 
 variable {C : Type u} [Category.{v} C] {ι : Type t} (𝓘 : PresheafGroupoid.{w} C ι)
   {P Q Q' T : ι} {X Y : Cᵒᵖ}
@@ -120,7 +120,7 @@ theorem symm_refl (P : ι) (X : Cᵒᵖ) : 𝓘.symm (𝓘.refl P X) = 𝓘.refl
 @[simp]
 theorem symm_trans (e : (𝓘.iso P Q).obj X) (e' : (𝓘.iso Q T).obj X) :
     𝓘.symm (𝓘.trans e e') = 𝓘.trans (𝓘.symm e') (𝓘.symm e) :=
-  (𝓘.eq_symm_of_trans_eq_refl (by simp [𝓘.trans_assoc])).symm
+  (𝓘.eq_symm_of_trans_eq_refl (by simp)).symm
 
 @[simp]
 theorem map_refl (f : X ⟶ Y) (P : ι) : (𝓘.iso P P).map f (𝓘.refl P X) = 𝓘.refl P Y := by
@@ -325,35 +325,24 @@ It is the sheaf of isomorphisms from `P` to `Q`, on which the automorphisms `g` 
 automorphisms of `P` by `α`. The body is exposed, and implicitly reducible, because its sheaf is, by
 definition, the sheaf of isomorphisms. -/
 @[expose, implicit_reducible]
-def isoTorsor (h : 𝓘.IsLocallyIso J P Q) : Sheaf.Torsor G where
-  sheaf := isoSheaf P Q h𝓘
-  mulAction X :=
-    { smul g e := 𝓘.trans (𝓘.symm (α.hom.hom.app X g)) e
-      -- the group operations of `𝓘.autPresheaf P` are `refl` and `trans` by definition, here and
-      -- in `map_smul`, where the action is the one defined by `smul`
-      one_smul e := (congrArg (𝓘.trans · e) <|
-        (congrArg 𝓘.symm (map_one (α.hom.hom.app X).hom)).trans (𝓘.symm_refl P X)).trans
-          (𝓘.refl_trans e)
-      mul_smul g g' e := (congrArg (𝓘.trans · e) <|
-        (congrArg 𝓘.symm (map_mul (α.hom.hom.app X).hom g g')).trans (𝓘.symm_trans _ _)).trans
+def isoTorsor (h : 𝓘.IsLocallyIso J P Q) : Sheaf.Torsor G := .ofIso α.symm
+  -- the torsor under `autSheaf P h𝓘`, whose sections are, with the group operations `refl` and
+  -- `trans`, the automorphisms of `P` by definition
+  { sheaf := isoSheaf P Q h𝓘
+    mulAction X :=
+      { smul g e := 𝓘.trans (𝓘.symm g) e
+        one_smul e := (congrArg (𝓘.trans · e) (𝓘.symm_refl P X)).trans (𝓘.refl_trans e)
+        mul_smul g g' e := (congrArg (𝓘.trans · e) (𝓘.symm_trans g' g)).trans
           (𝓘.trans_assoc _ _ e) }
-  map_smul X Y f g e := (𝓘.map_trans f _ e).trans <| congrArg (𝓘.trans · ((𝓘.iso P Q).map f e)) <|
-    (𝓘.map_symm f _).trans (congrArg 𝓘.symm (NatTrans.naturality_apply α.hom.hom f g).symm)
-  coversTop := 𝓘.isLocallyIso_iff.1 h
-  bijective X := by
-    have hinv (g : G.obj.obj X) : α.inv.hom.app X (α.hom.hom.app X g) = g := by
-      simp [← ConcreteCategory.comp_apply, ← NatTrans.comp_app,
-        ← ObjectProperty.FullSubcategory.comp_hom]
-    have hhom (g : (autSheaf P h𝓘).obj.obj X) : α.hom.hom.app X (α.inv.hom.app X g) = g := by
-      simp [← ConcreteCategory.comp_apply, ← NatTrans.comp_app,
-        ← ObjectProperty.FullSubcategory.comp_hom]
-    -- the action is defined above by `g • e = 𝓘.trans (𝓘.symm g) e`, where `g` is regarded as an
-    -- automorphism through `α`; the lemma `isoTorsor_smul` is not yet available
-    change Function.Bijective fun x : G.obj.obj X × (𝓘.iso P Q).obj X ↦
-      (𝓘.trans (𝓘.symm (α.hom.hom.app X x.1)) x.2, x.2)
-    exact Function.bijective_iff_has_inverse.2
-      ⟨fun x ↦ (α.inv.hom.app X (𝓘.trans x.2 (𝓘.symm x.1)), x.2),
-        fun x ↦ by simp [hinv], fun x ↦ by simp [hhom, 𝓘.trans_assoc]⟩
+    map_smul X Y f g e := (𝓘.map_trans f _ e).trans <|
+      congrArg (𝓘.trans · ((𝓘.iso P Q).map f e)) (𝓘.map_symm f g)
+    coversTop := 𝓘.isLocallyIso_iff.1 h
+    bijective X := by
+      -- the action is `g • e = 𝓘.trans (𝓘.symm g) e` by its definition above
+      change Function.Bijective fun x : (𝓘.iso P P).obj X × (𝓘.iso P Q).obj X ↦
+        (𝓘.trans (𝓘.symm x.1) x.2, x.2)
+      exact Function.bijective_iff_has_inverse.2
+        ⟨fun x ↦ (𝓘.trans x.2 (𝓘.symm x.1), x.2), fun x ↦ by simp, fun x ↦ by simp⟩ }
 
 @[simp]
 theorem isoTorsor_sheaf (h : 𝓘.IsLocallyIso J P Q) : (isoTorsor α h).sheaf = isoSheaf P Q h𝓘 :=
@@ -382,7 +371,7 @@ private def isoTorsorMap (h : 𝓘.IsLocallyIso J P Q) (h' : 𝓘.IsLocallyIso J
     app X := ↾fun φ : (𝓘.iso P Q).obj X ↦ 𝓘.trans φ (s.val X)
     naturality X Y f := ConcreteCategory.hom_ext _ _ fun φ ↦ by
       simp }⟩
-  map_smul X g φ := by simp [𝓘.trans_assoc]
+  map_smul X g φ := by simp
 
 private theorem isoTorsorMap_bijective (h : 𝓘.IsLocallyIso J P Q) (h' : 𝓘.IsLocallyIso J P Q') :
     Function.Bijective (isoTorsorMap α h h') := by
@@ -402,7 +391,7 @@ private theorem isoTorsorMap_bijective (h : 𝓘.IsLocallyIso J P Q) (h' : 𝓘.
     obtain ⟨s, hs⟩ := (isoTorsor α h).exists_sections_eq_of_smul_invariant k fun X g φ ↦ by
       have hf := f.map_smul X g φ
       simp only [isoTorsor_smul] at hf
-      simp [k, hf, 𝓘.trans_assoc]
+      simp [k, hf]
     refine ⟨s, ?_⟩
     ext X φ
     simp [happ, ← hs X φ, k]
@@ -442,7 +431,7 @@ theorem isoTorsorHomEquiv_trans (h : 𝓘.IsLocallyIso J P Q) (h' : 𝓘.IsLocal
     isoTorsorHomEquiv α h h'' ⟨fun X ↦ 𝓘.trans (s.val X) (s'.val X), fun f ↦ by simp⟩ =
       isoTorsorHomEquiv α h h' s ≫ isoTorsorHomEquiv α h' h'' s' := by
   ext X φ
-  simp [𝓘.trans_assoc]
+  simp
 
 /-- Two objects which are locally isomorphic to `P` are isomorphic if and only if their torsors of
 isomorphisms from `P` have the same class. -/

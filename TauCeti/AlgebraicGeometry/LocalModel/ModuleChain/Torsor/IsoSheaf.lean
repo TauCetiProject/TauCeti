@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.LocalModel.ModuleChain.MapAlgHom
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.PresheafGroupoid
 import Mathlib.Algebra.Category.CommAlgCat.Monoidal
 import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Fpqc.StructureSheaf
+import TauCeti.CategoryTheory.Limits.Types.Sections
 
 /-!
 # The sheaf of isomorphisms between two periodic systems of modules
@@ -58,7 +59,7 @@ noncomputable section
 
 open CategoryTheory TauCeti.CategoryTheory Opposite TensorProduct
 
-universe u w w'
+universe u v w
 
 namespace TauCeti.ELDatum.PeriodicSystem
 
@@ -160,9 +161,9 @@ theorem Iso.existsUnique_mapAlgHom_eq_of_mem_fpqcTopology {P Q : PeriodicSystem.
 
 end Descent
 
-section Sheaf
+section Groupoid
 
-variable {O K B : Type*} {V : Type u} [CommRing O] [Field K] [Algebra O K] [Ring B] [Algebra K B]
+variable {O K B : Type*} {V : Type v} [CommRing O] [Field K] [Algebra O K] [Ring B] [Algebra K B]
   [Algebra O B] [IsScalarTower O K B] [AddCommGroup V] [Module O V] [Module K V] [Module B V]
   [IsScalarTower O K V] [IsScalarTower O B V] {D : ELDatum O K B V}
   {R : Type u} [CommRing R] [Algebra O R]
@@ -173,7 +174,8 @@ variable (D R) in
 implicitly reducible, so that `simp` and `rw` can apply the lemmas on isomorphisms of periodic
 systems to its sections. -/
 @[expose, implicit_reducible]
-def isoGroupoid : PresheafGroupoid.{u} (CommAlgCat.{u} R)ᵒᵖ (PeriodicSystem.{u, u} D R) where
+def isoGroupoid :
+    PresheafGroupoid.{max u v w} (CommAlgCat.{u} R)ᵒᵖ (PeriodicSystem.{u, w} D R) where
   iso P Q :=
     { obj X := (P.baseChange X.unop.unop).Iso (Q.baseChange X.unop.unop)
       map f := ↾(Iso.mapAlgHom f.unop.unop.hom)
@@ -189,9 +191,7 @@ def isoGroupoid : PresheafGroupoid.{u} (CommAlgCat.{u} R)ᵒᵖ (PeriodicSystem.
   symm_trans_self := Iso.symm_trans_self
   map_trans f := Iso.mapAlgHom_trans f.unop.unop.hom
 
-section isoGroupoid
-
-variable {P Q T : PeriodicSystem.{u, u} D R} {X Y : (CommAlgCat.{u} R)ᵒᵖᵒᵖ}
+variable {P Q T : PeriodicSystem.{u, w} D R} {X Y : (CommAlgCat.{u} R)ᵒᵖᵒᵖ}
 
 /-- The restriction maps of the presheaves of isomorphisms are the extensions of scalars. -/
 @[simp]
@@ -201,7 +201,7 @@ theorem isoGroupoid_iso_map_apply (f : X ⟶ Y)
   (rfl)
 
 @[simp]
-theorem isoGroupoid_refl (P : PeriodicSystem.{u, u} D R) (X : (CommAlgCat.{u} R)ᵒᵖᵒᵖ) :
+theorem isoGroupoid_refl (P : PeriodicSystem.{u, w} D R) (X : (CommAlgCat.{u} R)ᵒᵖᵒᵖ) :
     (isoGroupoid D R).refl P X = Iso.refl (P.baseChange X.unop.unop) :=
   (rfl)
 
@@ -216,12 +216,20 @@ theorem isoGroupoid_trans (e : (P.baseChange X.unop.unop).Iso (Q.baseChange X.un
     (isoGroupoid D R).trans e e' = e.trans e' :=
   (rfl)
 
-end isoGroupoid
+end Groupoid
+
+section Sheaf
+
+variable {O K B : Type*} {V : Type u} [CommRing O] [Field K] [Algebra O K] [Ring B] [Algebra K B]
+  [Algebra O B] [IsScalarTower O K B] [AddCommGroup V] [Module O V] [Module K V] [Module B V]
+  [IsScalarTower O K V] [IsScalarTower O B V] {D : ELDatum O K B V}
+  {R : Type u} [CommRing R] [Algebra O R]
 
 /-- **The isomorphisms between two periodic systems form a sheaf** for every topology coarser than
 the fpqc topology. -/
 theorem isSheaf_isoGroupoid {J : GrothendieckTopology (CommAlgCat.{u} R)ᵒᵖ}
-    (hJ : J ≤ CommAlgCat.fpqcTopology R) : (isoGroupoid D R).IsSheaf J :=
+    (hJ : J ≤ CommAlgCat.fpqcTopology R) :
+    (isoGroupoid D R : PresheafGroupoid _ (PeriodicSystem.{u, u} D R)).IsSheaf J :=
   .anti hJ <| (isoGroupoid D R).isSheaf_iff.2 fun P Q _ _ hW a ha ↦ by
     obtain ⟨c, hc, hu⟩ := Iso.existsUnique_mapAlgHom_eq_of_mem_fpqcTopology (P := P) (Q := Q) hW a
       fun _ _ f g hf ↦ ((Presieve.compatible_iff_sieveCompatible a).1 ha f g hf).trans
@@ -255,17 +263,15 @@ def isoSectionsEquiv (P Q : PeriodicSystem.{u, u} D R) :
     P.Iso Q ≃ ((isoGroupoid D R).iso P Q).sections :=
   -- A section is determined by its value over the initial `R`-algebra `R`.
   (isoEquivOfPoint P Q (A := .of R R) (AlgHom.id R R) (AlgHom.ext fun _ ↦ rfl)).trans <|
-    Limits.Types.isLimitEquivSections <| Limits.limitOfDiagramInitial
-      (Limits.initialOpOfTerminal (Limits.terminalOpOfInitial _root_.CommAlgCat.isInitialSelf))
-        ((isoGroupoid D R).iso P Q)
+    (((isoGroupoid D R).iso P Q).sectionsEquivOfIsInitial
+      _root_.CommAlgCat.isInitialSelf.op.op).symm
 
 @[simp]
 theorem isoSectionsEquiv_apply_val (P Q : PeriodicSystem.{u, u} D R) (e : P.Iso Q)
     (X : (CommAlgCat.{u} R)ᵒᵖᵒᵖ) :
     (isoSectionsEquiv P Q e).val X = e.baseChange X.unop.unop := by
   -- the value over `A` is the restriction of the value over the initial `R`-algebra
-  rw [isoSectionsEquiv, Equiv.trans_apply, Limits.Types.isLimitEquivSections_apply,
-    Limits.coneOfDiagramInitial_π_app]
+  rw [isoSectionsEquiv, Equiv.trans_apply, Functor.sectionsEquivOfIsInitial_symm_apply_val]
   exact (isoGroupoid_iso_map_apply _ _).trans (mapAlgHom_isoEquivOfPoint (A := .of R R) _ _ _ e)
 
 /-- The isomorphism `P ≃ Q` given by a global section `s` has the values of `s` as its extensions of

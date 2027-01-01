@@ -53,9 +53,9 @@ variable {C : Type u₁} [Category.{v₁} C] {J : GrothendieckTopology C}
 /-- The torsor under `G'` with the same sheaf as a `G`-torsor `P`, on which a section `g'` of `G'`
 acts through `α.inv g'`.
 
-The body is exposed because the sheaf of `ofIso α P` is, by definition, the sheaf of `P`:
-statements about it, such as `ofIso_smul`, use sections of `P`. -/
-@[expose]
+The body is exposed, and implicitly reducible, because the sheaf of `ofIso α P` is, by definition,
+the sheaf of `P`: statements about it, such as `ofIso_smul`, use sections of `P`. -/
+@[expose, implicit_reducible]
 def ofIso (α : G ≅ G') (P : Torsor G) : Torsor G' :=
   ofSections P P.sheaf (fun _ ↦ Equiv.refl _)
     (fun U ↦ (((sheafToPresheaf J _).mapIso α.symm).app U).groupIsoToMulEquiv)

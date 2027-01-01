@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.IsSheafFor
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Zariski.Basic
 public import TauCeti.AlgebraicGeometry.LocalModel.ModuleChain.AutomorphismGroup
 public import TauCeti.AlgebraicGeometry.LocalModel.ModuleChain.Torsor.IsoSheaf
+import TauCeti.Algebra.Algebra.Tower
 import TauCeti.AlgebraicGeometry.LocalModel.ModuleChain.LocallyStandard
 
 /-!
@@ -58,7 +59,7 @@ noncomputable section
 
 open CategoryTheory TauCeti.CategoryTheory IsLocalRing Opposite TauCeti.IntegralOrder TensorProduct
 
-universe u
+universe u v
 
 namespace TauCeti.ELDatum
 
@@ -69,20 +70,22 @@ attribute [local instance] CommAlgCat.baseScalarTower
 
 section Localization
 
-variable {O K B : Type*} {V : Type u} [CommRing O] [Field K] [Algebra O K] [Ring B] [Algebra K B]
+variable {O K B : Type*} {V : Type v} [CommRing O] [Field K] [Algebra O K] [Ring B] [Algebra K B]
   [Algebra O B] [IsScalarTower O K B] [AddCommGroup V] [Module O V] [Module K V] [Module B V]
   [IsScalarTower O K V] [IsScalarTower O B V] {D : ELDatum O K B V}
 variable {R : Type u} [CommRing R] [Algebra O R]
 
 /-- If a chain becomes isomorphic to the standard chain over an `A`-algebra `A'`, for some structure
 of an `O`-algebra on `A'`, then it does so for the structure given by `R`. -/
-private theorem nonempty_iso_standard_obj_of_iso (M : ModuleChain.{u, u} D R)
+private theorem nonempty_iso_standard_obj_of_iso (M : ModuleChain.{u, max u v} D R)
     (A A' : CommAlgCat.{u} R) [Algebra A A'] [IsScalarTower R A A'] {i : Algebra O A'}
     [IsScalarTower O A A']
     (e : ((M.toPeriodicSystem.baseChange A).baseChange A').Iso (D.standard A')) :
     Nonempty (((isoGroupoid D R).iso (D.standard R) M.toPeriodicSystem).obj (op (op A'))) := by
   have : IsScalarTower O R A' := .to₁₂₄ O R A A'
-  obtain rfl := CommAlgCat.eq_baseAlgebra O A' i
+  -- `CommAlgCat.baseAlgebra` is, by definition, the restriction of scalars along `O → R`
+  obtain rfl : i = CommAlgCat.baseAlgebra O A' := 
+    (Algebra.restrictScalars_eq (R := O) (S := R) (A := A')).symm
   exact ⟨(D.latticeSystem.baseChangeTowerIso R A').trans <| e.symm.trans <|
     M.toPeriodicSystem.baseChangeTowerIso A A'⟩
 
@@ -91,7 +94,7 @@ chain of modules over `R` is locally isomorphic to the standard chain. -/
 theorem ModuleChain.isLocallyIso_standard [IsFractionRing O K] [IsDomain O]
     [IsDiscreteValuationRing O] [HenselianRing O (maximalIdeal O)] {ϖ : D.normalizer}
     (hϖ : IsUniformizer D.order ϖ) {J : GrothendieckTopology (CommAlgCat.{u} R)ᵒᵖ}
-    (hZ : CommAlgCat.zariskiTopology R ≤ J) (M : ModuleChain.{u, u} D R) :
+    (hZ : CommAlgCat.zariskiTopology R ≤ J) (M : ModuleChain.{u, max u v} D R) :
     (isoGroupoid D R).IsLocallyIso J (D.standard R) M.toPeriodicSystem := by
   refine (isoGroupoid D R).isLocallyIso_iff.2 fun X ↦ hZ _ ?_
   refine CommAlgCat.mem_zariskiTopology_iff_forall_isMaximal.2 fun m hm ↦ ?_

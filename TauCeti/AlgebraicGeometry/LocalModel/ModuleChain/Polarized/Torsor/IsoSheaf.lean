@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.LocalModel.ModuleChain.Polarized.MapAlgH
 public import TauCeti.AlgebraicGeometry.LocalModel.ModuleChain.Torsor.IsoSheaf
 import Mathlib.Algebra.Category.CommAlgCat.Monoidal
 import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Fpqc.StructureSheaf
+import TauCeti.CategoryTheory.Limits.Types.Sections
 
 /-!
 # The sheaf of isomorphisms between two polarized chains of modules
@@ -58,7 +59,7 @@ noncomputable section
 
 open CategoryTheory TauCeti.CategoryTheory Opposite TensorProduct
 
-universe u w w'
+universe u v w w' x
 
 namespace TauCeti.PELDatum
 
@@ -138,9 +139,9 @@ end Descent
 
 namespace PolarizedModuleChain
 
-section Sheaf
+section Groupoid
 
-variable {O K B : Type*} {V : Type u} [CommRing O] [Field K] [Algebra O K] [Ring B] [StarRing B]
+variable {O K B : Type*} {V : Type v} [CommRing O] [Field K] [Algebra O K] [Ring B] [StarRing B]
   [Algebra K B] [Algebra O B] [IsScalarTower O K B] [AddCommGroup V] [Module O V] [Module K V]
   [Module B V] [IsScalarTower O K V] [IsScalarTower O B V] {D : PELDatum O K B V}
   [∀ Λ : D.Lattice, Module.Projective O Λ.toSubmodule] {R : Type u} [CommRing R] [Algebra O R]
@@ -152,7 +153,7 @@ exposed, and implicitly reducible, so that `simp` and `rw` can apply the lemmas 
 polarized chains to its sections. -/
 @[expose, implicit_reducible]
 def isoGroupoid :
-    PresheafGroupoid.{u} (CommAlgCat.{u} R)ᵒᵖ (PolarizedModuleChain.{u, u, u} D R) where
+    PresheafGroupoid.{max u v w x} (CommAlgCat.{u} R)ᵒᵖ (PolarizedModuleChain.{u, w, x} D R) where
   iso M N :=
     { obj X := (M.baseChange X.unop.unop).Iso (N.baseChange X.unop.unop)
       map f := ↾(Iso.mapAlgHom f.unop.unop.hom)
@@ -168,9 +169,7 @@ def isoGroupoid :
   symm_trans_self := Iso.symm_trans_self
   map_trans f := Iso.mapAlgHom_trans f.unop.unop.hom
 
-section isoGroupoid
-
-variable {M N T : PolarizedModuleChain.{u, u, u} D R} {X Y : (CommAlgCat.{u} R)ᵒᵖᵒᵖ}
+variable {M N T : PolarizedModuleChain.{u, w, x} D R} {X Y : (CommAlgCat.{u} R)ᵒᵖᵒᵖ}
 
 /-- The restriction maps of the presheaves of isomorphisms are the extensions of scalars. -/
 @[simp]
@@ -180,7 +179,7 @@ theorem isoGroupoid_iso_map_apply (f : X ⟶ Y)
   (rfl)
 
 @[simp]
-theorem isoGroupoid_refl (M : PolarizedModuleChain.{u, u, u} D R) (X : (CommAlgCat.{u} R)ᵒᵖᵒᵖ) :
+theorem isoGroupoid_refl (M : PolarizedModuleChain.{u, w, x} D R) (X : (CommAlgCat.{u} R)ᵒᵖᵒᵖ) :
     (isoGroupoid D R).refl M X = Iso.refl (M.baseChange X.unop.unop) :=
   (rfl)
 
@@ -195,12 +194,20 @@ theorem isoGroupoid_trans (e : (M.baseChange X.unop.unop).Iso (N.baseChange X.un
     (isoGroupoid D R).trans e e' = e.trans e' :=
   (rfl)
 
-end isoGroupoid
+end Groupoid
+
+section Sheaf
+
+variable {O K B : Type*} {V : Type u} [CommRing O] [Field K] [Algebra O K] [Ring B] [StarRing B]
+  [Algebra K B] [Algebra O B] [IsScalarTower O K B] [AddCommGroup V] [Module O V] [Module K V]
+  [Module B V] [IsScalarTower O K V] [IsScalarTower O B V] {D : PELDatum O K B V}
+  [∀ Λ : D.Lattice, Module.Projective O Λ.toSubmodule] {R : Type u} [CommRing R] [Algebra O R]
 
 /-- **The isomorphisms between two polarized chains form a sheaf** for every topology coarser than
 the fpqc topology. -/
 theorem isSheaf_isoGroupoid {J : GrothendieckTopology (CommAlgCat.{u} R)ᵒᵖ}
-    (hJ : J ≤ CommAlgCat.fpqcTopology R) : (isoGroupoid D R).IsSheaf J :=
+    (hJ : J ≤ CommAlgCat.fpqcTopology R) :
+    (isoGroupoid D R : PresheafGroupoid _ (PolarizedModuleChain.{u, u, u} D R)).IsSheaf J :=
   .anti hJ <| (isoGroupoid D R).isSheaf_iff.2 fun M N _ _ hW a ha ↦ by
     obtain ⟨c, hc, hu⟩ := Iso.existsUnique_mapAlgHom_eq_of_mem_fpqcTopology (M := M) (N := N) hW a
       fun _ _ f g hf ↦ ((Presieve.compatible_iff_sieveCompatible a).1 ha f g hf).trans
@@ -234,17 +241,15 @@ def isoSectionsEquiv (M N : PolarizedModuleChain.{u, u, u} D R) :
     M.Iso N ≃ ((isoGroupoid D R).iso M N).sections :=
   -- A section is determined by its value over the initial `R`-algebra `R`.
   (isoEquivOfPoint M N (A := .of R R) (AlgHom.id R R) (AlgHom.ext fun _ ↦ rfl)).trans <|
-    Limits.Types.isLimitEquivSections <| Limits.limitOfDiagramInitial
-      (Limits.initialOpOfTerminal (Limits.terminalOpOfInitial _root_.CommAlgCat.isInitialSelf))
-        ((isoGroupoid D R).iso M N)
+    (((isoGroupoid D R).iso M N).sectionsEquivOfIsInitial
+      _root_.CommAlgCat.isInitialSelf.op.op).symm
 
 @[simp]
 theorem isoSectionsEquiv_apply_val (M N : PolarizedModuleChain.{u, u, u} D R) (e : M.Iso N)
     (X : (CommAlgCat.{u} R)ᵒᵖᵒᵖ) :
     (isoSectionsEquiv M N e).val X = e.baseChange X.unop.unop := by
   -- the value over `A` is the restriction of the value over the initial `R`-algebra
-  rw [isoSectionsEquiv, Equiv.trans_apply, Limits.Types.isLimitEquivSections_apply,
-    Limits.coneOfDiagramInitial_π_app]
+  rw [isoSectionsEquiv, Equiv.trans_apply, Functor.sectionsEquivOfIsInitial_symm_apply_val]
   exact (isoGroupoid_iso_map_apply _ _).trans (mapAlgHom_isoEquivOfPoint (A := .of R R) _ _ _ e)
 
 /-- The isomorphism `M ≃ N` given by a global section `s` has the values of `s` as its extensions of
