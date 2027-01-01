@@ -30,6 +30,9 @@ gives the corresponding statement about the left action.
 
 ## Main results
 
+* `TauCeti.UngradedAInfinityBimoduleHom.op_map_eq_zero_iff` and
+  `TauCeti.UngradedAInfinityBimoduleHom.Homotopy.op_map_eq_zero_iff`: a component of an opposite
+  vanishes exactly when the corresponding component does.
 * `TauCeti.UngradedAInfinityBimoduleHom.op_id` and
   `TauCeti.UngradedAInfinityBimoduleHom.op_comp`: opposites preserve identities and composites.
 * `TauCeti.UngradedAInfinityBimoduleHom.isStrictlyUnital_op_iff` and
@@ -50,8 +53,8 @@ open MulOpposite
 
 namespace TauCeti
 
-open UngradedAInfinityBimodule (opFamily opFamily_apply ungradedBimoduleComp_op
-  ungradedStasheffDiff_add_ungradedStasheffMul_op)
+open UngradedAInfinityBimodule (forall_unit_opFamily_apply_eq_zero_iff opFamily opFamily_apply
+  opFamily_eq_zero_iff ungradedBimoduleComp_op ungradedStasheffDiff_add_ungradedStasheffMul_op)
 
 namespace UngradedAInfinityBimoduleHom
 
@@ -102,14 +105,8 @@ theorem op_map_apply (f : UngradedAInfinityBimoduleHom Mm Mm') (j i : ℕ) (c : 
 does. -/
 @[simp]
 theorem op_map_eq_zero_iff {f : UngradedAInfinityBimoduleHom Mm Mm'} {i j : ℕ} :
-    f.op.map j i = 0 ↔ f.map i j = 0 := by
-  refine ⟨fun h => ?_, fun h => ?_⟩
-  · refine MultilinearMap.ext fun b => MultilinearMap.ext fun a => ?_
-    have hop : f.map i j b a = f.op.map j i (fun l => MulOpposite.op (a (Fin.rev l)))
-        fun l => MulOpposite.op (b (Fin.rev l)) := by simp
-    rw [hop, h, zero_apply, zero_apply, zero_apply, zero_apply]
-  · ext c e m
-    simp [h]
+    f.op.map j i = 0 ↔ f.map i j = 0 :=
+  opFamily_eq_zero_iff
 
 /-- If, for each number of right inputs, the components of `f` vanish from some number of left
 inputs on, then, for each number of left inputs, those of its opposite vanish from some number of
@@ -144,23 +141,14 @@ theorem exists_comp_map_eq_zero_left [CharP R 2] (g : UngradedAInfinityBimoduleH
 
 /-- The opposite of a morphism is strictly unital exactly when the morphism is, for the unopposed
 units with the two sides exchanged. -/
+@[simp]
 theorem isStrictlyUnital_op_iff {f : UngradedAInfinityBimoduleHom Mm Mm'} {ιB : S → Bᵐᵒᵖ}
     {ιA : T → Aᵐᵒᵖ} :
     f.op.IsStrictlyUnital ιA ιB ↔
       f.IsStrictlyUnital (fun s => unop (ιB s)) fun t => unop (ιA t) := by
-  refine ⟨fun h => isStrictlyUnital_iff.2 fun i j b a hu => ?_,
-    fun h => isStrictlyUnital_iff.2 fun j i c e hu => ?_⟩
-  · have hop : f.map i j b a =
-        f.op.map j i (fun l => MulOpposite.op (a (Fin.rev l)))
-          fun l => MulOpposite.op (b (Fin.rev l)) := by simp
-    rw [hop]
-    rcases hu with ⟨l, s, hl⟩ | ⟨l, t, hl⟩
-    · exact h.map_eq_zero_of_right _ (l := Fin.rev l) (t := s) (by simp [hl])
-    · exact h.map_eq_zero_of_left _ (l := Fin.rev l) (s := t) (by simp [hl])
-  · rw [op_map_apply]
-    rcases hu with ⟨l, t, hl⟩ | ⟨l, s, hl⟩
-    · exact h.map_eq_zero_of_right _ (l := Fin.rev l) (t := t) (by simp [hl])
-    · exact h.map_eq_zero_of_left _ (l := Fin.rev l) (s := s) (by simp [hl])
+  rw [isStrictlyUnital_iff, isStrictlyUnital_iff]
+  exact ⟨fun h i j => forall_unit_opFamily_apply_eq_zero_iff.1 (h j i),
+    fun h j i => forall_unit_opFamily_apply_eq_zero_iff.2 (h i j)⟩
 
 /-- **The opposite of a strictly unital morphism is strictly unital**, for the opposites of the
 units on the right, which become units on the left, and conversely. -/
@@ -188,34 +176,29 @@ theorem op_map_apply (H : Homotopy f g) (j i : ℕ) (c : Fin j → Aᵐᵒᵖ) (
       H.map i j (fun l => unop (e (Fin.rev l))) (fun l => unop (c (Fin.rev l))) := by
   rw [op, opFamily_apply]
 
+/-- A component of the opposite of `H` vanishes exactly when the corresponding component of `H`
+does. -/
+@[simp]
+theorem op_map_eq_zero_iff {H : Homotopy f g} {i j : ℕ} : H.op.map j i = 0 ↔ H.map i j = 0 :=
+  opFamily_eq_zero_iff
+
 /-- If, for each number of right inputs, the components of `H` vanish from some number of left
 inputs on, then, for each number of left inputs, those of its opposite vanish from some number of
 right inputs on. -/
 theorem exists_op_map_eq_zero (H : Homotopy f g) (h : ∀ j, ∃ K, ∀ n, K ≤ n → H.map n j = 0)
     (j : ℕ) : ∃ K, ∀ n, K ≤ n → H.op.map j n = 0 :=
-  (h j).imp fun _ hK n hn => by
-    ext c e m
-    simp [hK n hn]
+  (h j).imp fun _ hK n hn => op_map_eq_zero_iff.2 (hK n hn)
 
 /-- The opposite of a homotopy is strictly unital exactly when the homotopy is, for the unopposed
 units with the two sides exchanged. -/
+@[simp]
 theorem isStrictlyUnital_op_iff {H : Homotopy f g} {ιB : S → Bᵐᵒᵖ}
     {ιA : T → Aᵐᵒᵖ} :
     H.op.IsStrictlyUnital ιA ιB ↔
       H.IsStrictlyUnital (fun s => unop (ιB s)) fun t => unop (ιA t) := by
-  refine ⟨fun h => isStrictlyUnital_iff.2 fun i j b a hu => ?_,
-    fun h => isStrictlyUnital_iff.2 fun j i c e hu => ?_⟩
-  · have hop : H.map i j b a =
-        H.op.map j i (fun l => MulOpposite.op (a (Fin.rev l)))
-          fun l => MulOpposite.op (b (Fin.rev l)) := by simp
-    rw [hop]
-    rcases hu with ⟨l, s, hl⟩ | ⟨l, t, hl⟩
-    · exact h.map_eq_zero_of_right _ (l := Fin.rev l) (t := s) (by simp [hl])
-    · exact h.map_eq_zero_of_left _ (l := Fin.rev l) (s := t) (by simp [hl])
-  · rw [op_map_apply]
-    rcases hu with ⟨l, t, hl⟩ | ⟨l, s, hl⟩
-    · exact h.map_eq_zero_of_right _ (l := Fin.rev l) (t := t) (by simp [hl])
-    · exact h.map_eq_zero_of_left _ (l := Fin.rev l) (s := s) (by simp [hl])
+  rw [isStrictlyUnital_iff, isStrictlyUnital_iff]
+  exact ⟨fun h i j => forall_unit_opFamily_apply_eq_zero_iff.1 (h j i),
+    fun h j i => forall_unit_opFamily_apply_eq_zero_iff.2 (h i j)⟩
 
 /-- **The opposite of a strictly unital homotopy is strictly unital**, for the opposites of the
 units on the right, which become units on the left, and conversely. -/

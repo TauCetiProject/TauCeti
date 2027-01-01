@@ -33,7 +33,9 @@ read a right module over the double opposite `Aᵐᵒᵖᵐᵒᵖ` as a right mo
 
 * `TauCeti.ungradedStasheffDiff_compLinearMap`, `TauCeti.ungradedStasheffMul_compLinearMap`: the
   differential and product terms of the relations of a family read along an algebra homomorphism.
-* `TauCeti.conj_conj_opLinearEquiv_opOp`: `AlgEquiv.opOp` intertwines a differential of `A` with
+* `LinearMap.conj_opLinearEquiv_apply_eq_zero_iff`: the map `op ∘ d ∘ unop` induced on `Aᵐᵒᵖ`
+  vanishes at `b` exactly when `d` vanishes at `unop b`.
+* `LinearMap.conj_conj_opLinearEquiv_opOp`: `AlgEquiv.opOp` intertwines a differential of `A` with
   the one it induces on `Aᵐᵒᵖᵐᵒᵖ`.
 * `TauCeti.UngradedAInfinityRightModule.IsStrictlyUnital.restrictScalars`: the restriction of a
   strictly unital module is strictly unital.
@@ -77,11 +79,19 @@ theorem ungradedStasheffMul_compLinearMap (n : ℕ) (a : Fin n → A) :
 
 end Terms
 
+/-- The map `op ∘ d ∘ unop` induced by `d` on `Aᵐᵒᵖ` vanishes at `b` exactly when `d` vanishes at
+`unop b`. For instance, elements of `Aᵐᵒᵖ` are cycles for the induced differential exactly when
+their unopposed elements are cycles for `d`. -/
+theorem _root_.LinearMap.conj_opLinearEquiv_apply_eq_zero_iff {R A : Type*} [CommSemiring R]
+    [AddCommMonoid A] [Module R A] (d : A →ₗ[R] A) {b : Aᵐᵒᵖ} :
+    (opLinearEquiv R).conj d b = 0 ↔ d (unop b) = 0 := by
+  simp [LinearEquiv.conj_apply_apply]
+
 /-- The differential `op ∘ (op ∘ d ∘ unop) ∘ unop` of `Aᵐᵒᵖᵐᵒᵖ` is `d` read through
 `AlgEquiv.opOp`: a right module over the double opposite of `(A, d)` restricts along
 `AlgEquiv.opOp` to a right module over `(A, d)`. -/
-theorem conj_conj_opLinearEquiv_opOp {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
-    (d : A →ₗ[R] A) (a : A) :
+theorem _root_.LinearMap.conj_conj_opLinearEquiv_opOp {R A : Type*} [CommSemiring R] [Semiring A]
+    [Algebra R A] (d : A →ₗ[R] A) (a : A) :
     (opLinearEquiv R).conj ((opLinearEquiv R).conj d) ((AlgEquiv.opOp R A).toAlgHom a) =
       (AlgEquiv.opOp R A).toAlgHom (d a) := by
   simp only [LinearEquiv.conj_apply_apply, AlgEquiv.coe_toAlgHom, AlgEquiv.opOp_apply,

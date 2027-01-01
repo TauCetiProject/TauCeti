@@ -42,7 +42,10 @@ compared, in `TauCeti.LowDimTopology.Bordered.TypeAA.Associativity`.
 ## Main definitions
 
 * `TauCeti.UngradedAInfinityBimodule.opFamily`: a family of maps with left and right inputs, read
-  on exchanged, reversed, unopposed inputs.
+  on exchanged, reversed, unopposed inputs. Its components vanish exactly when those of the family
+  do (`TauCeti.UngradedAInfinityBimodule.opFamily_eq_zero_iff`), and they vanish on units exactly
+  when those of the family vanish on the unopposed units
+  (`TauCeti.UngradedAInfinityBimodule.forall_unit_opFamily_apply_eq_zero_iff`).
 * `TauCeti.UngradedAInfinityBimodule.op`: the opposite bimodule `_{Aᵐᵒᵖ} M_{Bᵐᵒᵖ}`.
 
 ## Main results
@@ -52,8 +55,8 @@ compared, in `TauCeti.LowDimTopology.Bordered.TypeAA.Associativity`.
 * `TauCeti.UngradedAInfinityBimodule.ungradedStasheffDiff_add_ungradedStasheffMul_op`: the
   differential and product terms of a family read on exchanged, reversed inputs.
 * `TauCeti.UngradedAInfinityBimodule.op_act`: the operations of the opposite bimodule.
-* `TauCeti.UngradedAInfinityBimodule.op_act_eq_zero`: the opposite bimodule has no
-  operation with `j` left and `i` right inputs when `M` has none with `i` left and `j` right
+* `TauCeti.UngradedAInfinityBimodule.op_act_eq_zero_iff`: the opposite bimodule has no
+  operation with `j` left and `i` right inputs exactly when `M` has none with `i` left and `j` right
   inputs, so it is bounded on one side when `M` is bounded on the other
   (`TauCeti.UngradedAInfinityBimodule.exists_op_act_eq_zero`).
 * `TauCeti.UngradedAInfinityBimodule.isStrictlyUnital_op_iff`: the opposite bimodule is strictly
@@ -160,39 +163,86 @@ theorem ungradedStasheffDiff_add_ungradedStasheffMul_op
 /-- A family of maps with left inputs in `B` and right inputs in `A`, **read on exchanged,
 reversed, unopposed inputs**:
 `opFamily φ j i (c, e) = φ i j (unop eᵢ, …, unop e₁; unop cⱼ, …, unop c₁)`, with left inputs in
-`Aᵐᵒᵖ` and right inputs in `Bᵐᵒᵖ`. The operations of the opposite bimodule
-(`TauCeti.UngradedAInfinityBimodule.op`) and the components of the opposites of morphisms and
-homotopies have this form. -/
+`Aᵐᵒᵖ` and right inputs in `Bᵐᵒᵖ` (`TauCeti.UngradedAInfinityBimodule.opFamily_apply`). For fixed
+`c`, it is the family `TauCeti.ungradedBimoduleLeftFamily` of `φ` on the right inputs
+`unop cⱼ, …, unop c₁`, read on reversed, unopposed inputs (`TauCeti.revOpFamily`). The operations
+of the opposite bimodule (`TauCeti.UngradedAInfinityBimodule.op`) and the components of the
+opposites of morphisms and homotopies have this form. -/
 noncomputable def opFamily {V : Type*} [AddCommGroup V] [Module R V]
     (φ : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
       (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) V)) (j i : ℕ) :
     MultilinearMap (RingHom.id R) (fun _ : Fin j => Aᵐᵒᵖ)
       (MultilinearMap (RingHom.id R) (fun _ : Fin i => Bᵐᵒᵖ) V) where
-  toFun c :=
-    { toFun e := φ i j (fun l => unop (e (Fin.rev l))) (fun l => unop (c (Fin.rev l)))
-      map_update_add' e k x y := by
-        simp only [Fin.comp_update_comp_rev, unop_add, MultilinearMap.map_update_add, add_apply]
-      map_update_smul' e k r x := by
-        simp only [Fin.comp_update_comp_rev, unop_smul, MultilinearMap.map_update_smul,
-          smul_apply] }
+  toFun c := revOpFamily (ungradedBimoduleLeftFamily φ j fun l => unop (c (Fin.rev l))) i
   map_update_add' c k x y := by
     ext e
-    simp only [Fin.comp_update_comp_rev, unop_add, MultilinearMap.map_update_add,
-      MultilinearMap.coe_mk, add_apply]
+    simp only [revOpFamily_apply, ungradedBimoduleLeftFamily_apply, Fin.comp_update_comp_rev,
+      unop_add, MultilinearMap.map_update_add, add_apply]
   map_update_smul' c k r x := by
     ext e
-    simp only [Fin.comp_update_comp_rev, unop_smul, MultilinearMap.map_update_smul,
-      MultilinearMap.coe_mk, smul_apply]
+    simp only [revOpFamily_apply, ungradedBimoduleLeftFamily_apply, Fin.comp_update_comp_rev,
+      unop_smul, MultilinearMap.map_update_smul, smul_apply]
 
-/-- The values of `TauCeti.UngradedAInfinityBimodule.opFamily`, as in its definition. -/
+section OpFamily
+
+variable {V : Type*} [AddCommGroup V] [Module R V]
+
+/-- The values of `TauCeti.UngradedAInfinityBimodule.opFamily`: the two sides are exchanged and
+the inputs on each side reversed and unopposed. -/
 @[simp]
-theorem opFamily_apply {V : Type*} [AddCommGroup V] [Module R V]
+theorem opFamily_apply
     (φ : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
       (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) V)) (j i : ℕ) (c : Fin j → Aᵐᵒᵖ)
     (e : Fin i → Bᵐᵒᵖ) :
     opFamily φ j i c e =
-      φ i j (fun l => unop (e (Fin.rev l))) (fun l => unop (c (Fin.rev l))) :=
-  (rfl)
+      φ i j (fun l => unop (e (Fin.rev l))) (fun l => unop (c (Fin.rev l))) := by
+  simp only [opFamily, MultilinearMap.coe_mk, revOpFamily_apply, ungradedBimoduleLeftFamily_apply]
+
+/-- A component of a family read on exchanged, reversed inputs vanishes exactly when the
+corresponding component of the family does. -/
+@[simp]
+theorem opFamily_eq_zero_iff
+    {φ : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
+      (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) V)} {i j : ℕ} :
+    opFamily φ j i = 0 ↔ φ i j = 0 := by
+  refine ⟨fun h => ?_, fun h => ?_⟩
+  · refine MultilinearMap.ext fun (b : Fin i → B) => MultilinearMap.ext fun (a : Fin j → A) => ?_
+    have hop : φ i j b a = opFamily φ j i (fun l => MulOpposite.op (a (Fin.rev l)))
+        fun l => MulOpposite.op (b (Fin.rev l)) := by simp
+    rw [hop, h]
+    simp
+  · ext c e
+    simp [h]
+
+/-- **Vanishing on units of a family read on exchanged, reversed inputs.** The component of
+`opFamily φ` with `j` left and `i` right inputs vanishes whenever a left input is one of the
+elements `ιA t` of `Aᵐᵒᵖ` or a right input one of the elements `ιB s` of `Bᵐᵒᵖ`, exactly when the
+component of `φ` with `i` left and `j` right inputs vanishes whenever a left input is one of the
+`unop (ιB s)` or a right input one of the `unop (ιA t)`. This is the strict unitality of the
+opposites of bimodules, morphisms and homotopies in each pair of numbers of inputs. -/
+theorem forall_unit_opFamily_apply_eq_zero_iff
+    {φ : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
+      (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) V)} {S T : Type*} {ιB : S → Bᵐᵒᵖ}
+    {ιA : T → Aᵐᵒᵖ} {i j : ℕ} :
+    (∀ (c : Fin j → Aᵐᵒᵖ) (e : Fin i → Bᵐᵒᵖ),
+        ((∃ l t, c l = ιA t) ∨ ∃ l s, e l = ιB s) → opFamily φ j i c e = 0) ↔
+      ∀ (b : Fin i → B) (a : Fin j → A),
+        ((∃ l s, b l = unop (ιB s)) ∨ ∃ l t, a l = unop (ιA t)) → φ i j b a = 0 := by
+  refine ⟨fun h b a hu => ?_, fun h c e hu => ?_⟩
+  · have hop : φ i j b a = opFamily φ j i (fun l => MulOpposite.op (a (Fin.rev l)))
+        fun l => MulOpposite.op (b (Fin.rev l)) := by simp
+    rw [hop]
+    refine h _ _ ?_
+    rcases hu with ⟨l, s, hl⟩ | ⟨l, t, hl⟩
+    · exact Or.inr ⟨Fin.rev l, s, by simp [hl]⟩
+    · exact Or.inl ⟨Fin.rev l, t, by simp [hl]⟩
+  · rw [opFamily_apply]
+    refine h _ _ ?_
+    rcases hu with ⟨l, t, hl⟩ | ⟨l, s, hl⟩
+    · exact Or.inr ⟨Fin.rev l, t, by simp [hl]⟩
+    · exact Or.inl ⟨Fin.rev l, s, by simp [hl]⟩
+
+end OpFamily
 
 end Comp
 
@@ -223,39 +273,30 @@ theorem op_act (j i : ℕ) (c : Fin j → Aᵐᵒᵖ) (e : Fin i → Bᵐᵒᵖ)
       Mm.act i j (fun l => unop (e (Fin.rev l))) (fun l => unop (c (Fin.rev l))) :=
   opFamily_apply Mm.act j i c e
 
-/-- The opposite bimodule has no operation with `j` left and `i` right inputs when `M` has none
-with `i` left and `j` right inputs. -/
-theorem op_act_eq_zero {i j : ℕ} (h : Mm.act i j = 0) : Mm.op.act j i = 0 := by
-  ext c e m
-  simp [h]
+/-- An operation of the opposite bimodule with `j` left and `i` right inputs vanishes exactly when
+the operation of `M` with `i` left and `j` right inputs does. -/
+@[simp]
+theorem op_act_eq_zero_iff {i j : ℕ} : Mm.op.act j i = 0 ↔ Mm.act i j = 0 :=
+  opFamily_eq_zero_iff
 
 /-- If, for each number of right inputs, the operations of `M` vanish from some number of left
 inputs on, then, for each number of left inputs, those of the opposite bimodule vanish from some
 number of right inputs on. -/
 theorem exists_op_act_eq_zero (h : ∀ j, ∃ K, ∀ n, K ≤ n → Mm.act n j = 0) (j : ℕ) :
     ∃ K, ∀ n, K ≤ n → Mm.op.act j n = 0 :=
-  (h j).imp fun _ hK n hn => Mm.op_act_eq_zero (hK n hn)
+  (h j).imp fun _ hK n hn => Mm.op_act_eq_zero_iff.2 (hK n hn)
 
 /-- **Strict unitality of the opposite bimodule.** The opposite bimodule is strictly unital for
 families of left units in `Aᵐᵒᵖ` and right units in `Bᵐᵒᵖ` exactly when `M` is strictly unital for
 the unopposed families, with the two sides exchanged. -/
+@[simp]
 theorem isStrictlyUnital_op_iff {Mm : UngradedAInfinityBimodule dB dA M} {S T : Type*}
     {ιB : S → Bᵐᵒᵖ} {ιA : T → Aᵐᵒᵖ} :
     Mm.op.IsStrictlyUnital ιA ιB ↔
       Mm.IsStrictlyUnital (fun s => unop (ιB s)) fun t => unop (ιA t) := by
-  refine ⟨fun h => (isStrictlyUnital_iff _).2 fun i j hij b a hu => ?_,
-    fun h => (isStrictlyUnital_iff _).2 fun j i hij c e hu => ?_⟩
-  · have hop : Mm.act i j b a =
-        Mm.op.act j i (fun l => MulOpposite.op (a (Fin.rev l)))
-          fun l => MulOpposite.op (b (Fin.rev l)) := by simp
-    rw [hop]
-    rcases hu with ⟨l, s, hl⟩ | ⟨l, t, hl⟩
-    · exact h.act_eq_zero_of_right (by omega) _ (l := Fin.rev l) (t := s) (by simp [hl])
-    · exact h.act_eq_zero_of_left (by omega) _ (l := Fin.rev l) (s := t) (by simp [hl])
-  · rw [op_act]
-    rcases hu with ⟨l, t, hl⟩ | ⟨l, s, hl⟩
-    · exact h.act_eq_zero_of_right (by omega) _ (l := Fin.rev l) (t := t) (by simp [hl])
-    · exact h.act_eq_zero_of_left (by omega) _ (l := Fin.rev l) (s := s) (by simp [hl])
+  rw [isStrictlyUnital_iff, isStrictlyUnital_iff]
+  exact ⟨fun h i j hij => forall_unit_opFamily_apply_eq_zero_iff.1 (h j i (by omega)),
+    fun h j i hij => forall_unit_opFamily_apply_eq_zero_iff.2 (h i j (by omega))⟩
 
 /-- **The opposite of a strictly unital bimodule is strictly unital**, for the opposites of the
 units on the right, which become units on the left, and conversely. -/

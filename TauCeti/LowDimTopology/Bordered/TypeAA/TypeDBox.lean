@@ -84,7 +84,7 @@ noncomputable def boxTypeAAModule (Q : TypeDStructure ((opLinearEquiv R).conj dB
     (h : Q.IsBounded ∨ ∀ j, ∃ K, ∀ n, K ≤ n → Mm.act n j = 0) :
     UngradedAInfinityRightModule dA (Y → M) :=
   (Q.typeAABoxModule Mm.op (h.imp_right Mm.exists_op_act_eq_zero)).restrictScalars
-    (AlgEquiv.opOp R A).toAlgHom (conj_conj_opLinearEquiv_opOp dA)
+    (AlgEquiv.opOp R A).toAlgHom dA.conj_conj_opLinearEquiv_opOp
 
 /-- The operation `m_{n+1}(·, a₁, …, aₙ)` of `Q ⊠ M` is the operation of the box tensor product of
 `Q` with the opposite bimodule on the left inputs `op aₙ, …, op a₁`. -/
@@ -123,7 +123,7 @@ theorem boxTypeAAModule_act_eq_zero (Q : TypeDStructure ((opLinearEquiv R).conj 
     (hn : ∀ k, Mm.act k n = 0) : (Q.boxTypeAAModule Mm h).act n = 0 := by
   refine MultilinearMap.ext fun a => ?_
   rw [boxTypeAAModule_act, Q.typeAABoxAct_eq_zero Mm.op (K := 0) (fun k _ c => by
-    rw [Mm.op.matrixAct_eq_zero_of_act_eq_zero Y (Mm.op_act_eq_zero (hn k)),
+    rw [Mm.op.matrixAct_eq_zero_of_act_eq_zero Y (Mm.op_act_eq_zero_iff.2 (hn k)),
       zero_apply, zero_apply]) fun k hk => absurd hk k.not_lt_zero, zero_apply, zero_apply]
 
 /-! ### The box tensor product over the idempotents -/
@@ -168,8 +168,8 @@ noncomputable def boxTypeAATensorModule [CharP R 2]
     (hMm : Mm.IsStrictlyUnital (fun s => unop (ιB s)) ι) (hιB : ∀ s, dB (unop (ιB s)) = 0) :
     UngradedAInfinityRightModule dA (Q.typeABoxTensor Mm.op.toRightModule) :=
   (Q.typeAABoxTensorModule Mm.op (h.imp_right Mm.exists_op_act_eq_zero) hMm.op
-    fun s => by simp [LinearEquiv.conj_apply_apply, hιB s]).restrictScalars
-      (AlgEquiv.opOp R A).toAlgHom (conj_conj_opLinearEquiv_opOp dA)
+    fun s => dB.conj_opLinearEquiv_apply_eq_zero_iff.2 (hιB s)).restrictScalars
+      (AlgEquiv.opOp R A).toAlgHom dA.conj_conj_opLinearEquiv_opOp
 
 /-- The operation `m_{n+1}(·, a₁, …, aₙ)` of `Q ⊗_I M` is the operation of the box tensor product
 `TauCeti.TypeDStructure.typeAABoxTensorModule` of `Q` with the opposite bimodule on the inputs
@@ -182,7 +182,7 @@ theorem boxTypeAATensorModule_act [CharP R 2]
     (a : Fin n → A) :
     (Q.boxTypeAATensorModule Mm h hMm hιB).act n a =
       (Q.typeAABoxTensorModule Mm.op (h.imp_right Mm.exists_op_act_eq_zero) hMm.op
-        fun s => by simp [LinearEquiv.conj_apply_apply, hιB s]).act n
+        fun s => dB.conj_opLinearEquiv_apply_eq_zero_iff.2 (hιB s)).act n
           fun l => (AlgEquiv.opOp R A).toAlgHom (a l) := by
   rw [boxTypeAATensorModule, UngradedAInfinityRightModule.restrictScalars_act]
 
@@ -208,7 +208,7 @@ theorem boxTypeAATensorModule_act_zero [CharP R 2]
     (a : Fin 0 → A) :
     (Q.boxTypeAATensorModule Mm h hMm hιB).act 0 a =
       Q.typeABoxTensorDifferential hMm.op.toRightModule
-        fun s => by simp [LinearEquiv.conj_apply_apply, hιB s] := by
+        fun s => dB.conj_opLinearEquiv_apply_eq_zero_iff.2 (hιB s) := by
   rw [boxTypeAATensorModule_act, typeAABoxTensorModule_act_zero]
 
 /-- **`Q ⊗_I M` is strictly unital** for the units `ι s` of `A`. -/

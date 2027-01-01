@@ -90,13 +90,6 @@ variable {R A B M : Type*} [CommRing R] [CharP R 2] [Ring A] [Algebra R A] [Ring
   [AddCommGroup M] [Module R M] {dA : A →ₗ[R] A} {dB : B →ₗ[R] B} {S : Type*} {ι : S → A}
   {S' : Type*} {ιB : S' → Bᵐᵒᵖ} {Y : Type*} [Fintype Y] [DecidableEq Y]
 
-omit [CharP R 2] in
-/-- The idempotents of a type `D` structure over `Bᵐᵒᵖ` are cycles for `op ∘ dB ∘ unop` when their
-opposites are cycles for `dB`. -/
-private theorem conj_opLinearEquiv_eq_zero (hιB : ∀ s, dB (unop (ιB s)) = 0) (s : S') :
-    (opLinearEquiv R).conj dB (ιB s) = 0 := by
-  simp [LinearEquiv.conj_apply_apply, hιB s]
-
 /-! ### Morphisms and homotopies induced by those of type `D` structures -/
 
 section TypeD
@@ -119,8 +112,9 @@ noncomputable def boxTypeAATensorHom {F : Matrix Y Y' Bᵐᵒᵖ} (hF : F * Q'.i
     UngradedAInfinityRightModuleHom (Q.boxTypeAATensorModule Mm h hMm hιB)
       (Q'.boxTypeAATensorModule Mm h' hMm hιB) :=
   (typeAABoxTensorHom Q Q' Mm.op F hF hF' (h.imp_right Mm.exists_op_act_eq_zero)
-    (h'.imp_right Mm.exists_op_act_eq_zero) hMm.op (conj_opLinearEquiv_eq_zero hιB)).restrictScalars
-      (conj_conj_opLinearEquiv_opOp dA) (Q.boxTypeAATensorModule_act Mm h hMm hιB)
+    (h'.imp_right Mm.exists_op_act_eq_zero) hMm.op
+      (fun s => dB.conj_opLinearEquiv_apply_eq_zero_iff.2 (hιB s))).restrictScalars
+      dA.conj_conj_opLinearEquiv_opOp (Q.boxTypeAATensorModule_act Mm h hMm hιB)
       (Q'.boxTypeAATensorModule_act Mm h' hMm hιB)
 
 /-- The component `f_{n+1}(·, a₁, …, aₙ)` of `F ⊠ id_M` is the component of the morphism of box
@@ -162,8 +156,8 @@ noncomputable def boxTypeAATensorHomotopy {F G : Matrix Y Y' Bᵐᵒᵖ} (hF : F
     UngradedAInfinityRightModuleHom.Homotopy (boxTypeAATensorHom hF hF' h h' hMm hιB)
       (boxTypeAATensorHom hG hG' h h' hMm hιB) :=
   (typeAABoxTensorHomotopy hF hF' hG hG' (h.imp_right Mm.exists_op_act_eq_zero)
-    (h'.imp_right Mm.exists_op_act_eq_zero) hMm.op (conj_opLinearEquiv_eq_zero hιB) H hH
-      hHm).restrictScalars _ _ _
+    (h'.imp_right Mm.exists_op_act_eq_zero) hMm.op
+      (fun s => dB.conj_opLinearEquiv_apply_eq_zero_iff.2 (hιB s)) H hH hHm).restrictScalars _ _ _
 
 /-- The component `h_{n+1}(·, a₁, …, aₙ)` of the homotopy induced by `H` on `Q ⊗_I M` is that of
 the homotopy induced by `H` on `M^op ⊠ Q`, on the left inputs `op aₙ, …, op a₁`. -/
@@ -187,8 +181,8 @@ theorem coe_boxTypeAATensorHomotopy_map_apply {F G : Matrix Y Y' Bᵐᵒᵖ}
 theorem boxTypeAATensorHom_idMorphism (hid : Q.idMorphism * Q.idMorphism = Q.idMorphism)
     (h : Q.IsBounded ∨ ∀ j, ∃ K, ∀ n, K ≤ n → Mm.act n j = 0)
     (hMm : Mm.IsStrictlyUnital (fun s => unop (ιB s)) ι) (hιB : ∀ s, dB (unop (ιB s)) = 0) :
-    boxTypeAATensorHom hid (morphismDifferential_idMorphism Q fun s => by
-        simp [LinearEquiv.conj_apply_apply, hιB s]) h h hMm hιB =
+    boxTypeAATensorHom hid (morphismDifferential_idMorphism Q fun s =>
+        dB.conj_opLinearEquiv_apply_eq_zero_iff.2 (hιB s)) h h hMm hιB =
       UngradedAInfinityRightModuleHom.id (Q.boxTypeAATensorModule Mm h hMm hιB) := by
   rw [boxTypeAATensorHom, typeAABoxTensorHom_idMorphism,
     UngradedAInfinityRightModuleHom.restrictScalars_id]
@@ -211,7 +205,7 @@ noncomputable def boxTypeAATensorCompHomotopy {Y'' : Type*} [Fintype Y''] [Decid
       (boxTypeAATensorHom (F := F * G) (by rw [Matrix.mul_assoc, hG]) hFG' h h'' hMm hιB) :=
   (typeAABoxTensorCompHomotopy hF hF' hG hG' hFG' (h.imp_right Mm.exists_op_act_eq_zero)
     (h'.imp_right Mm.exists_op_act_eq_zero) (h''.imp_right Mm.exists_op_act_eq_zero) hMm.op
-      (conj_opLinearEquiv_eq_zero hιB)).restrictScalarsComp _ _ _ _
+      (fun s => dB.conj_opLinearEquiv_apply_eq_zero_iff.2 (hιB s))).restrictScalarsComp _ _ _ _
 
 /-- The component `k_{n+1}(·, a₁, …, aₙ)` of the homotopy between `(G ⊠ id_M) ∘ (F ⊠ id_M)` and
 `(F G) ⊠ id_M` is that of the homotopy for `M^op ⊠ Q`, on the left inputs `op aₙ, …, op a₁`. -/
@@ -255,8 +249,9 @@ noncomputable def boxTypeAATensorHomotopyId {F : Matrix Y Y' Bᵐᵒᵖ} {G : Ma
       ((boxTypeAATensorHom hG hG' h' h hMm hιB).comp (boxTypeAATensorHom hF hF' h h' hMm hιB))
       (UngradedAInfinityRightModuleHom.id (Q.boxTypeAATensorModule Mm h hMm hιB)) :=
   ((typeAABoxTensorHomotopyId hF hF' hG hG' hd.op (h.imp_right Mm.exists_op_act_eq_zero)
-    (h'.imp_right Mm.exists_op_act_eq_zero) hMm.op (conj_opLinearEquiv_eq_zero hιB) H hH
-      hH').restrictScalarsComp (conj_conj_opLinearEquiv_opOp dA)
+    (h'.imp_right Mm.exists_op_act_eq_zero) hMm.op
+      (fun s => dB.conj_opLinearEquiv_apply_eq_zero_iff.2 (hιB s)) H hH hH').restrictScalarsComp
+        dA.conj_conj_opLinearEquiv_opOp
         (Q.boxTypeAATensorModule_act Mm h hMm hιB) (Q'.boxTypeAATensorModule_act Mm h' hMm hιB)
         (Q.boxTypeAATensorModule_act Mm h hMm hιB)).trans <|
     UngradedAInfinityRightModuleHom.Homotopy.ofEq
@@ -307,8 +302,9 @@ noncomputable def boxTypeAATensorModuleHom (f : UngradedAInfinityBimoduleHom Mm 
       (Q.boxTypeAATensorModule Mm' h' hMm' hιB) :=
   (Q.typeAABoxTensorModuleHom f.op (h.imp_right Mm.exists_op_act_eq_zero)
     (h'.imp_right Mm'.exists_op_act_eq_zero) (hf.imp_right f.exists_op_map_eq_zero) hMm.op hMm'.op
-      (conj_opLinearEquiv_eq_zero hιB) hfu.op).restrictScalars (conj_conj_opLinearEquiv_opOp dA)
-        (Q.boxTypeAATensorModule_act Mm h hMm hιB) (Q.boxTypeAATensorModule_act Mm' h' hMm' hιB)
+      (fun s => dB.conj_opLinearEquiv_apply_eq_zero_iff.2 (hιB s)) hfu.op).restrictScalars
+        dA.conj_conj_opLinearEquiv_opOp (Q.boxTypeAATensorModule_act Mm h hMm hιB)
+        (Q.boxTypeAATensorModule_act Mm' h' hMm' hιB)
 
 /-- The component `f_{n+1}(·, a₁, …, aₙ)` of `id_Q ⊠ f` is the component of the morphism
 `M^op ⊠ Q → M'^op ⊠ Q` induced by the opposite of `f`, on the left inputs `op aₙ, …, op a₁`. -/
@@ -394,7 +390,8 @@ noncomputable def boxTypeAATensorModuleHomotopy {f g : UngradedAInfinityBimodule
   (Q.typeAABoxTensorModuleHomotopy H.op (h.imp_right Mm.exists_op_act_eq_zero)
     (h'.imp_right Mm'.exists_op_act_eq_zero) (hf.imp_right f.exists_op_map_eq_zero)
     (hg.imp_right g.exists_op_map_eq_zero) (hH.imp_right H.exists_op_map_eq_zero) hMm.op hMm'.op
-    (conj_opLinearEquiv_eq_zero hιB) hfu.op hgu.op hHu.op).restrictScalars _ _ _
+    (fun s => dB.conj_opLinearEquiv_apply_eq_zero_iff.2 (hιB s)) hfu.op hgu.op
+      hHu.op).restrictScalars _ _ _
 
 /-- The component `h_{n+1}(·, a₁, …, aₙ)` of the homotopy induced by `H` on `Q ⊗_I M` is that of
 the homotopy induced on `M^op ⊠ Q` by the opposite of `H`, on the left inputs `op aₙ, …, op a₁`. -/
