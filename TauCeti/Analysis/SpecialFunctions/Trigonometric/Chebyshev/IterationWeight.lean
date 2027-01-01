@@ -96,7 +96,8 @@ theorem strictAnti_chebyshevIterationWeight (hα : 0 < α) (hαβ : α < β) :
     (pow_pos (sub_pos.mpr hl) 2) using 1
   ring
 
-/-- The limiting momentum coefficient is the square of the Chebyshev convergence factor. -/
+/-- For `0 ≤ α < β`, the iteration weights tend to `1 + ((√β - √α) / (√β + √α)) ^ 2`.
+Thus the momentum coefficient `w - 1` tends to the square of the Chebyshev convergence factor. -/
 theorem tendsto_chebyshevIterationWeight (hα : 0 ≤ α) (hαβ : α < β) :
     Tendsto (chebyshevIterationWeight α β) atTop (𝓝 (1 + ((√β - √α) / (√β + √α)) ^ 2)) := by
   rw [funext (chebyshevIterationWeight_eq hα hαβ)]

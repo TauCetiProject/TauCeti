@@ -18,11 +18,11 @@ In a linearly ordered field, `x ≥ 1` gives `0 ≤ (x - 1) / (x + 1)`
 `(1 + k) / (1 - k) = x ↔ k = (x - 1) / (x + 1)` is `TauCeti.one_add_div_one_sub_eq_iff`, in
 `TauCeti/Algebra/Field/LinearFractional.lean`.
 
-For positive `a` and `b`, `TauCeti.sq_sub_div_add_lt_one` bounds the square of
-`(a - b) / (a + b)` by one, regardless of which input is larger.
-
-This is the conversion between a distortion constant `K ≥ 1` of a planar quasiregular map and the
+The Cayley transform converts a distortion constant `K ≥ 1` of a planar quasiregular map to the
 bound `k = (K - 1) / (K + 1) ∈ [0, 1)` on its Beltrami coefficient, with `K = (1 + k) / (1 - k)`.
+
+For positive `a` and `b`, `TauCeti.sq_sub_div_add_lt_one` gives `((a - b) / (a + b)) ^ 2 < 1`,
+regardless of which input is larger.
 -/
 
 public section

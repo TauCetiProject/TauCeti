@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Basic
+public import Mathlib.Basic.Real.Basic
+public import Mathlib.RingTheory.Polynomial.Chebyshev
+import Mathlib.Tactic.Positivity
 import TauCeti.RingTheory.Polynomial.Chebyshev.Eval
 
 /-!
