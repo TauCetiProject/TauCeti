@@ -18,7 +18,7 @@ finite limits and is continuous for the étale topologies (Stacks, Lemma 66.18.8
 defines the direct image of sheaves `(f_* A)(V) = A(V ×_G F)`.
 
 If `f` is étale, composition with `f` is a functor in the other direction,
-`Spaces.AlgSpace.SmallEtale.compose f hf : SmallEtale F ⥤ SmallEtale G`, `(U ⟶ F) ↦ (U ⟶ F ⟶ G)`,
+`Spaces.AlgSpace.SmallEtale.map f hf : SmallEtale F ⥤ SmallEtale G`, `(U ⟶ F) ↦ (U ⟶ F ⟶ G)`,
 left adjoint to base change. Its continuity and cocontinuity are proved in
 `TauCeti/AlgebraicGeometry/AlgebraicSpace/SmallEtale/Localization.lean`. Base change is not
 cocontinuous in general, even for `f` finite étale.
@@ -33,9 +33,9 @@ cocontinuous in general, even for `f` finite étale.
   of a morphism is a fibre product.
 * `TauCeti.AlgebraicGeometry.Spaces.AlgSpace.SmallEtale.isContinuous_baseChange`: base change is
   continuous.
-* `TauCeti.AlgebraicGeometry.Spaces.AlgSpace.SmallEtale.compose`: composition with an étale
-  morphism, with `composeId` and `composeComp`.
-* `TauCeti.AlgebraicGeometry.Spaces.AlgSpace.SmallEtale.composeBaseChangeAdj`: composition with an
+* `TauCeti.AlgebraicGeometry.Spaces.AlgSpace.SmallEtale.map`: composition with an étale morphism,
+  with `mapId` and `mapComp`.
+* `TauCeti.AlgebraicGeometry.Spaces.AlgSpace.SmallEtale.mapBaseChangeAdj`: composition with an
   étale morphism is left adjoint to base change along it.
 
 ## References
@@ -206,83 +206,83 @@ end BaseChange
 
 /-! ### Composition with an étale morphism -/
 
-section Compose
+section Map
 
 variable (f : F ⟶ G) (hf : IsEtaleSpace f.hom)
 
 /-- **Composition** with an étale morphism `f : F ⟶ G`, from the small étale site of `F` to that
-of `G`: it sends `U ⟶ F` to `U ⟶ F ⟶ G`. -/
--- Exposed so that `((compose f hf).obj U).left` and `.hom` reduce in dependent types.
+of `G`: it sends `U ⟶ F` to `U ⟶ F ⟶ G`. For schemes this is `Scheme.Hom.smallEtaleMap`. -/
+-- Exposed so that `((map f hf).obj U).left` and `.hom` reduce in dependent types.
 @[expose]
-def compose : SmallEtale F ⥤ SmallEtale G :=
+def map : SmallEtale F ⥤ SmallEtale G :=
   MorphismProperty.Over.map (P := IsEtaleSpace.inverseImage toPresheaf.{u}) ⊤ hf
 
 @[simp]
-theorem compose_obj_left (U : SmallEtale F) : ((compose f hf).obj U).left = U.left :=
+theorem map_obj_left (U : SmallEtale F) : ((map f hf).obj U).left = U.left :=
   (rfl)
 
 @[simp]
-theorem compose_obj_hom (U : SmallEtale F) : ((compose f hf).obj U).hom = U.hom ≫ f :=
+theorem map_obj_hom (U : SmallEtale F) : ((map f hf).obj U).hom = U.hom ≫ f :=
   (rfl)
 
 @[simp]
-theorem compose_map_left {U V : SmallEtale F} (φ : U ⟶ V) :
-    ((compose f hf).map φ).left = φ.left :=
+theorem map_map_left {U V : SmallEtale F} (φ : U ⟶ V) :
+    ((map f hf).map φ).left = φ.left :=
   (rfl)
 
-instance faithful_compose : (compose f hf).Faithful where
+instance faithful_map : (map f hf).Faithful where
   map_injective h := MorphismProperty.Over.Hom.ext congr($(h).left)
 
 /-- **Composition with an étale morphism `f` is left adjoint to base change along `f`.** -/
-noncomputable def composeBaseChangeAdj : compose f hf ⊣ baseChange f :=
+noncomputable def mapBaseChangeAdj : map f hf ⊣ baseChange f :=
   MorphismProperty.Over.mapPullbackAdj _ ⊤ f hf trivial
 
 /-- The unit `U ⟶ U ×_G F` is a section of the projection to `U`. -/
 @[reassoc (attr := simp)]
-theorem composeBaseChangeAdj_unit_app_left_fst (U : SmallEtale F) :
-    ((composeBaseChangeAdj f hf).unit.app U).left ≫ baseChangeFst f ((compose f hf).obj U) =
+theorem mapBaseChangeAdj_unit_app_left_fst (U : SmallEtale F) :
+    ((mapBaseChangeAdj f hf).unit.app U).left ≫ baseChangeFst f ((map f hf).obj U) =
       𝟙 U.left :=
   pullback.lift_fst _ _ _
 
 @[simp]
-theorem composeBaseChangeAdj_counit_app_left (V : SmallEtale G) :
-    ((composeBaseChangeAdj f hf).counit.app V).left = baseChangeFst f V :=
+theorem mapBaseChangeAdj_counit_app_left (V : SmallEtale G) :
+    ((mapBaseChangeAdj f hf).counit.app V).left = baseChangeFst f V :=
   (rfl)
 
 variable (F) in
 /-- Composition with the identity of `F` is isomorphic to the identity. -/
-def composeId (h : IsEtaleSpace (𝟙 F : F ⟶ F).hom := .id F.property.exists_etaleAtlas) :
-    compose (𝟙 F) h ≅ 𝟭 (SmallEtale F) :=
+def mapId (h : IsEtaleSpace (𝟙 F : F ⟶ F).hom := .id F.property.exists_etaleAtlas) :
+    map (𝟙 F) h ≅ 𝟭 (SmallEtale F) :=
   MorphismProperty.Over.mapId ⊤ F
 
 @[simp]
-theorem composeId_hom_app_left (h : IsEtaleSpace (𝟙 F : F ⟶ F).hom) (U : SmallEtale F) :
-    ((composeId F h).hom.app U).left = 𝟙 U.left :=
+theorem mapId_hom_app_left (h : IsEtaleSpace (𝟙 F : F ⟶ F).hom) (U : SmallEtale F) :
+    ((mapId F h).hom.app U).left = 𝟙 U.left :=
   (rfl)
 
 @[simp]
-theorem composeId_inv_app_left (h : IsEtaleSpace (𝟙 F : F ⟶ F).hom) (U : SmallEtale F) :
-    ((composeId F h).inv.app U).left = 𝟙 U.left :=
+theorem mapId_inv_app_left (h : IsEtaleSpace (𝟙 F : F ⟶ F).hom) (U : SmallEtale F) :
+    ((mapId F h).inv.app U).left = 𝟙 U.left :=
   (rfl)
 
 variable {f} {g : G ⟶ H} (hg : IsEtaleSpace g.hom)
 
 /-- Composition with `f ≫ g` is composition with `f` followed by composition with `g`. -/
-def composeComp : compose (f ≫ g) (hf.comp hg) ≅ compose f hf ⋙ compose g hg :=
+def mapComp : map (f ≫ g) (hf.comp hg) ≅ map f hf ⋙ map g hg :=
   MorphismProperty.Over.mapComp (P := IsEtaleSpace.inverseImage toPresheaf.{u}) ⊤
     (f := f) hf (g := g) hg
 
 @[simp]
-theorem composeComp_hom_app_left (U : SmallEtale F) :
-    ((composeComp hf hg).hom.app U).left = 𝟙 U.left :=
+theorem mapComp_hom_app_left (U : SmallEtale F) :
+    ((mapComp hf hg).hom.app U).left = 𝟙 U.left :=
   (rfl)
 
 @[simp]
-theorem composeComp_inv_app_left (U : SmallEtale F) :
-    ((composeComp hf hg).inv.app U).left = 𝟙 U.left :=
+theorem mapComp_inv_app_left (U : SmallEtale F) :
+    ((mapComp hf hg).inv.app U).left = 𝟙 U.left :=
   (rfl)
 
-end Compose
+end Map
 
 /-! ### Base change along identities, composites and equal morphisms -/
 

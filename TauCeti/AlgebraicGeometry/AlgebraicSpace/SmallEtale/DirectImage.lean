@@ -34,8 +34,8 @@ is `𝒪_F`.
 * `TauCeti.AlgebraicGeometry.Spaces.AlgSpace.structureSheafMap`: the morphism `𝒪_G ⟶ f_* 𝒪_F`.
 * `TauCeti.AlgebraicGeometry.Spaces.AlgSpace.structureSheafMap_id` and
   `TauCeti.AlgebraicGeometry.Spaces.AlgSpace.structureSheafMap_comp`: its functoriality.
-* `TauCeti.AlgebraicGeometry.Spaces.AlgSpace.structureSheafComposeIso`: the structure sheaf of `G`
-  restricts to that of `F` along an étale morphism.
+* `TauCeti.AlgebraicGeometry.Spaces.AlgSpace.structureSheafRestrictEtaleIso`: the structure sheaf
+  of `G` restricts to that of `F` along an étale morphism.
 
 ## References
 
@@ -97,9 +97,9 @@ theorem pushforwardComp_inv_app_hom_app (P : Sheaf (smallEtaleTopology F) A) (V 
 composition with `f` is left adjoint to direct image along `f` (Stacks, Lemma 66.18.11 (03LP)). -/
 @[stacks 03LP]
 noncomputable abbrev restrictPushforwardAdj (hf : IsEtaleSpace f.hom) :
-    (compose f hf).sheafPushforwardContinuous A (smallEtaleTopology F) (smallEtaleTopology G) ⊣
+    (map f hf).sheafPushforwardContinuous A (smallEtaleTopology F) (smallEtaleTopology G) ⊣
       pushforward f A :=
-  (composeBaseChangeAdj f hf).sheafPushforwardContinuous _ _
+  (mapBaseChangeAdj f hf).sheafPushforwardContinuous _ _
 
 end Pushforward
 
@@ -364,88 +364,88 @@ end StructureSheafMap
 
 /-! ### Restriction of the structure sheaf along an étale morphism -/
 
-section Compose
+section Map
 
 variable (f : F ⟶ G) (hf : IsEtaleSpace f.hom)
 
 /-- A scheme étale over `F`, regarded as a scheme étale over `G` by composition with the étale
 morphism `f : F ⟶ G`. -/
-private abbrev composeScheme (U : SmallEtaleScheme F) : SmallEtaleScheme G :=
+private abbrev mapScheme (U : SmallEtaleScheme F) : SmallEtaleScheme G :=
   .mk (U.hom ≫ f) (U.prop.comp hf)
 
-private theorem structureSheafObjIso_composeScheme_naturality {U U' : SmallEtaleScheme F}
+private theorem structureSheafObjIso_mapScheme_naturality {U U' : SmallEtaleScheme F}
     (h : U' ⟶ U) :
-    (structureSheaf G).obj.map ((compose f hf).map ((toSmallEtale F).map h)).op ≫
-        (structureSheafObjIso (composeScheme f hf U')).hom =
-      (structureSheafObjIso (composeScheme f hf U)).hom ≫ h.left.appTop :=
-  structureSheaf_map_toSmallEtale_map_op (U := composeScheme f hf U) (W := composeScheme f hf U')
+    (structureSheaf G).obj.map ((map f hf).map ((toSmallEtale F).map h)).op ≫
+        (structureSheafObjIso (mapScheme f hf U')).hom =
+      (structureSheafObjIso (mapScheme f hf U)).hom ≫ h.left.appTop :=
+  structureSheaf_map_toSmallEtale_map_op (U := mapScheme f hf U) (W := mapScheme f hf U')
     (MorphismProperty.CostructuredArrow.homMk h.left trivial
       ((Category.assoc _ _ _).symm.trans
         (congrArg (· ≫ f) (h.w.trans (Category.comp_id _)))))
 
 /-- On schemes étale over `F`, the restriction of the structure sheaf of `G` is the structure sheaf
 of `F`: both are the functions. -/
-private noncomputable def structureSheafComposeRestrictIso :
-    (toSmallEtale F).op ⋙ (compose f hf).op ⋙ (structureSheaf G).obj ≅
+private noncomputable def structureSheafRestrictEtaleSchemeIso :
+    (toSmallEtale F).op ⋙ (map f hf).op ⋙ (structureSheaf G).obj ≅
       (toSmallEtale F).op ⋙ (structureSheaf F).obj :=
-  (NatIso.ofComponents (fun U ↦ structureSheafObjIso (composeScheme f hf U.unop))
-    (fun h ↦ structureSheafObjIso_composeScheme_naturality f hf h.unop) :
-      (toSmallEtale F).op ⋙ (compose f hf).op ⋙ (structureSheaf G).obj ≅
+  (NatIso.ofComponents (fun U ↦ structureSheafObjIso (mapScheme f hf U.unop))
+    (fun h ↦ structureSheafObjIso_mapScheme_naturality f hf h.unop) :
+      (toSmallEtale F).op ⋙ (map f hf).op ⋙ (structureSheaf G).obj ≅
         (SmallEtaleScheme.forget F).op ⋙ Scheme.Γ) ≪≫ (structureSheafRestrictIso F).symm
 
-/-- The isomorphism `structureSheafComposeRestrictIso` as an isomorphism of sheaves on the schemes
-étale over `F`. -/
-private noncomputable def structureSheafComposeRestrictSheafIso :
+/-- The isomorphism `structureSheafRestrictEtaleSchemeIso` as an isomorphism of sheaves on the
+schemes étale over `F`. -/
+private noncomputable def structureSheafRestrictEtaleSchemeSheafIso :
     ((toSmallEtale F).sheafPushforwardContinuous CommRingCat.{u} (smallEtaleSchemeTopology F)
-      (smallEtaleTopology F)).obj (((compose f hf).sheafPushforwardContinuous CommRingCat.{u}
+      (smallEtaleTopology F)).obj (((map f hf).sheafPushforwardContinuous CommRingCat.{u}
         (smallEtaleTopology F) (smallEtaleTopology G)).obj (structureSheaf G)) ≅
       ((toSmallEtale F).sheafPushforwardContinuous CommRingCat.{u} (smallEtaleSchemeTopology F)
         (smallEtaleTopology F)).obj (structureSheaf F) :=
-  (fullyFaithfulSheafToPresheaf _ _).preimageIso (structureSheafComposeRestrictIso f hf)
+  (fullyFaithfulSheafToPresheaf _ _).preimageIso (structureSheafRestrictEtaleSchemeIso f hf)
 
 /-- **The structure sheaf of `G` restricts to that of `F`** along an étale morphism `f : F ⟶ G`. On
 a scheme `U` étale over `F` both are the ring of functions on `U`; the isomorphism is described
-by `structureSheafComposeIso_hom_app_comp_structureSheafPullback`. -/
-noncomputable def structureSheafComposeIso :
-    ((compose f hf).sheafPushforwardContinuous CommRingCat.{u} (smallEtaleTopology F)
+by `structureSheafRestrictEtaleIso_hom_app_comp_structureSheafPullback`. -/
+noncomputable def structureSheafRestrictEtaleIso :
+    ((map f hf).sheafPushforwardContinuous CommRingCat.{u} (smallEtaleTopology F)
       (smallEtaleTopology G)).obj (structureSheaf G) ≅ structureSheaf F :=
   ((toSmallEtale F).sheafPushforwardContinuous CommRingCat.{u} (smallEtaleSchemeTopology F)
-    (smallEtaleTopology F)).preimageIso (structureSheafComposeRestrictSheafIso f hf)
+    (smallEtaleTopology F)).preimageIso (structureSheafRestrictEtaleSchemeSheafIso f hf)
 
-/-- The component of `structureSheafComposeIso f hf` over `V`, with the sections of the restriction
-of `𝒪_G` over `V` written as the sections of `𝒪_G` over `V ⟶ F ⟶ G`, which they are by
-definition. -/
-private noncomputable def structureSheafComposeIsoApp (V : SmallEtale F) :
-    (structureSheaf G).obj.obj (op ((compose f hf).obj V)) ⟶ (structureSheaf F).obj.obj (op V) :=
-  (structureSheafComposeIso f hf).hom.hom.app (op V)
+/-- The component of `structureSheafRestrictEtaleIso f hf` over `V`, with the sections of the
+restriction of `𝒪_G` over `V` written as the sections of `𝒪_G` over `V ⟶ F ⟶ G`, which they are
+by definition. -/
+private noncomputable def structureSheafRestrictEtaleIsoApp (V : SmallEtale F) :
+    (structureSheaf G).obj.obj (op ((map f hf).obj V)) ⟶ (structureSheaf F).obj.obj (op V) :=
+  (structureSheafRestrictEtaleIso f hf).hom.hom.app (op V)
 
 @[reassoc]
-private theorem structureSheafComposeIsoApp_naturality {U V : SmallEtale F} (a : U ⟶ V) :
-    (structureSheaf G).obj.map ((compose f hf).map a).op ≫ structureSheafComposeIsoApp f hf U =
-      structureSheafComposeIsoApp f hf V ≫ (structureSheaf F).obj.map a.op :=
-  (structureSheafComposeIso f hf).hom.hom.naturality a.op
+private theorem structureSheafRestrictEtaleIsoApp_naturality {U V : SmallEtale F} (a : U ⟶ V) :
+    (structureSheaf G).obj.map ((map f hf).map a).op ≫ structureSheafRestrictEtaleIsoApp f hf U =
+      structureSheafRestrictEtaleIsoApp f hf V ≫ (structureSheaf F).obj.map a.op :=
+  (structureSheafRestrictEtaleIso f hf).hom.hom.naturality a.op
 
-/-- The isomorphism `structureSheafComposeIso` between the restriction of `𝒪_G` and `𝒪_F` is
+/-- The isomorphism `structureSheafRestrictEtaleIso` between the restriction of `𝒪_G` and `𝒪_F` is
 compatible with pulling back sections to functions on a scheme `U` étale over `F`, which on the left
 is regarded as a scheme étale over `G`. -/
 @[reassoc (attr := simp)]
-theorem structureSheafComposeIso_hom_app_comp_structureSheafPullback {V : SmallEtale F}
+theorem structureSheafRestrictEtaleIso_hom_app_comp_structureSheafPullback {V : SmallEtale F}
     {U : SmallEtaleScheme F} (a : (toSmallEtale F).obj U ⟶ V) :
-    dsimp% (structureSheafComposeIso f hf).hom.hom.app (op V) ≫ structureSheafPullback a =
-      structureSheafPullback (U := .mk (U.hom ≫ f) (U.prop.comp hf)) ((compose f hf).map a) := by
-  have hU : structureSheafComposeIsoApp f hf ((toSmallEtale F).obj U) =
-      (structureSheafObjIso (composeScheme f hf U)).hom ≫ (structureSheafObjIso U).inv :=
+    dsimp% (structureSheafRestrictEtaleIso f hf).hom.hom.app (op V) ≫ structureSheafPullback a =
+      structureSheafPullback (U := .mk (U.hom ≫ f) (U.prop.comp hf)) ((map f hf).map a) := by
+  have hU : structureSheafRestrictEtaleIsoApp f hf ((toSmallEtale F).obj U) =
+      (structureSheafObjIso (mapScheme f hf U)).hom ≫ (structureSheafObjIso U).inv :=
     congr($(((toSmallEtale F).sheafPushforwardContinuous CommRingCat.{u}
       (smallEtaleSchemeTopology F) (smallEtaleTopology F)).map_preimage
-        (structureSheafComposeRestrictSheafIso f hf).hom).hom.app (op U)).trans
-      (congrArg ((structureSheafObjIso (composeScheme f hf U)).hom ≫ ·)
+        (structureSheafRestrictEtaleSchemeSheafIso f hf).hom).hom.app (op U)).trans
+      (congrArg ((structureSheafObjIso (mapScheme f hf U)).hom ≫ ·)
         (structureSheafRestrictIso_inv_app U))
   rw [← structureSheaf_map_comp_structureSheafObjIso_hom a]
-  change structureSheafComposeIsoApp f hf V ≫ _ = _
-  rw [← structureSheafComposeIsoApp_naturality_assoc, (Iso.eq_comp_inv _).1 hU]
-  exact structureSheaf_map_comp_structureSheafObjIso_hom (U := composeScheme f hf U)
-    ((compose f hf).map a)
+  change structureSheafRestrictEtaleIsoApp f hf V ≫ _ = _
+  rw [← structureSheafRestrictEtaleIsoApp_naturality_assoc, (Iso.eq_comp_inv _).1 hU]
+  exact structureSheaf_map_comp_structureSheafObjIso_hom (U := mapScheme f hf U)
+    ((map f hf).map a)
 
-end Compose
+end Map
 
 end TauCeti.AlgebraicGeometry.Spaces.AlgSpace

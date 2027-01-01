@@ -110,20 +110,20 @@ theorem not_isCocontinuous_baseChange_fold [Nonempty S] :
   exact congr(pointSet.map ($(MorphismProperty.Over.w h)).hom r)
 
 -- Composition with the fold map is cocontinuous, unlike base change along it.
-example : (compose (fold S) (isEtaleSpace_fold S)).IsCocontinuous
+example : (map (fold S) (isEtaleSpace_fold S)).IsCocontinuous
     (smallEtaleTopology (ofScheme.obj (S ⨿ S))) (smallEtaleTopology (ofScheme.obj S)) :=
   inferInstance
 
 /-- Base change along the fold map of a nonempty scheme `S`, for instance the spectrum of a field,
 followed by composition with it, sends the final object `S` to the object `S ⨿ S`, which is not
 isomorphic to `S` over `S`. -/
-theorem isEmpty_compose_baseChange_fold_iso [Nonempty S] :
+theorem isEmpty_map_baseChange_fold_iso [Nonempty S] :
     letI one : SmallEtale (ofScheme.obj S) :=
       .mk (𝟙 _) (.id (ofScheme.obj S).property.exists_etaleAtlas)
-    IsEmpty ((compose (fold S) (isEtaleSpace_fold S)).obj ((baseChange (fold S)).obj one) ≅
+    IsEmpty ((map (fold S) (isEtaleSpace_fold S)).obj ((baseChange (fold S)).obj one) ≅
       one) := by
   refine ⟨fun e ↦ ?_⟩
-  let e' := (compose (fold S) (isEtaleSpace_fold S)).mapIso (baseChangeObjIdIso (fold S)).symm ≪≫ e
+  let e' := (map (fold S) (isEtaleSpace_fold S)).mapIso (baseChangeObjIdIso (fold S)).symm ≪≫ e
   -- An isomorphism over `S` would be the fold map, which is not a monomorphism.
   let i := (MorphismProperty.Over.forget _ ⊤ _ ⋙ CategoryTheory.Over.forget _).mapIso e'
   have hi : i.hom = fold S := (Category.comp_id _).symm.trans <|
