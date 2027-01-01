@@ -7,6 +7,7 @@ module
 
 public import TauCeti.QuantumGroups.OqSL2.CompactType
 public import TauCeti.QuantumGroups.OqSL2.LadderComodule
+import TauCeti.Analysis.Matrix.UnitaryGroup.Basic
 import TauCeti.LinearAlgebra.BilinearMap.Gram.Congruence
 import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
 
@@ -155,8 +156,7 @@ theorem coefficientMatrix_map_mem_unitary_iff (hβ : star (β : ℂ) = (q : ℂ)
   set b' := c.map R.equiv.symm
   have hb' : b'.map R.equiv = c := by ext i; simp [b']
   obtain ⟨s, hs, hB⟩ := exists_basisForm_eq_smul hβ R b' (hb' ▸ hc)
-  -- The change of basis `T` from `c` to the transported `b` satisfies `Tᴴ T = s r`, so
-  -- `T / √(s r)` is unitary.
+  -- The change of basis `T` from `c` to the transported `b` satisfies `Tᴴ T = s r`.
   have hT : c.toMatrix (b.map R.equiv) = b'.toMatrix b := by
     rw [← hb', Basis.toMatrix_map]
     congr 1
@@ -170,18 +170,12 @@ theorem coefficientMatrix_map_mem_unitary_iff (hβ : star (β : ℂ) = (q : ℂ)
     rw [h]
     ext i j
     simp [hbr, Matrix.one_apply]
-  have hsr : 0 < s * r := mul_pos hs hr
-  set μ : ℂ := Complex.ofReal (Real.sqrt (s * r))⁻¹ with hμ_def
-  have hμ : star μ * μ * ((s * r : ℝ) : ℂ) = 1 := by
-    rw [hμ_def, Complex.star_def, Complex.conj_ofReal]
-    exact_mod_cast show (Real.sqrt (s * r))⁻¹ * (Real.sqrt (s * r))⁻¹ * (s * r) = 1 by
-      rw [← mul_inv, Real.mul_self_sqrt hsr.le, inv_mul_cancel₀ hsr.ne']
-  have hP : (μ • b'.toMatrix b)ᴴ * (μ • b'.toMatrix b) = 1 := by
-    rw [conjTranspose_smul, Matrix.smul_mul, Matrix.mul_smul, hTT, smul_smul, smul_smul, hμ,
-      one_smul]
-  rw [← hT] at hP
-  exact (b.map R.equiv).coefficientMatrix_mem_unitary_of_smul_toMatrix c hc μ hP
-    (mul_eq_one_comm.mp hP)
+  -- `(Tᴴ / √(s r))ᴴ = T / √(s r)` is unitary, so `P := T / √(s r)` has both inverse identities.
+  have hU := Unitary.star_mem (inv_sqrt_smul_mem_unitaryGroup_of_mul_conjTranspose_eq
+    (A := (b'.toMatrix b)ᴴ) (mul_pos hs hr) (by rw [conjTranspose_conjTranspose]; exact hTT))
+  rw [star_eq_conjTranspose, conjTranspose_smul, conjTranspose_conjTranspose, ← hT] at hU
+  exact (b.map R.equiv).coefficientMatrix_mem_unitary_of_smul_toMatrix c hc _
+    (mem_unitary_iff_conjTranspose.mp hU).1 (mem_unitary_iff_conjTranspose.mp hU).2
 
 /-- **Unitarity in the invariant metric.** For positive real `q` and a unit `β` with
 `star β = q⁻¹ β⁻¹`, the coefficient matrix of a realization of `L_m⁺` in the basis `vⱼ / √hⱼ`,
