@@ -65,6 +65,13 @@ theorem inducedFunctor_obj_obj (M : FGComoduleCat.{u, w, x} R D) :
     ((inducedFunctor hs).obj M).obj = (ComoduleCat.inducedFunctor f.toCoalgHom).obj M.obj :=
   rfl
 
+/-- The coaction of an induced finitely generated comodule is the one of `induced`. -/
+@[simp]
+theorem inducedFunctor_obj_coact (M : FGComoduleCat.{u, w, x} R D) :
+    coact (R := R) (C := C) (M := (inducedFunctor hs).obj M) =
+      coact (R := R) (C := C) (M := induced f.toCoalgHom M) :=
+  rfl
+
 /-- The morphism underlying an induced morphism of finitely generated comodules. -/
 @[simp]
 theorem inducedFunctor_map_hom {M N : FGComoduleCat.{u, w, x} R D} (φ : M ⟶ N) :
@@ -82,6 +89,7 @@ theorem inducedFunctor_map_toLinearMap {M N : FGComoduleCat.{u, w, x} R D} (φ :
     ((inducedFunctor hs).map φ).hom.toLinearMap =
       (inducedEquivPi N hs).symm.toLinearMap ∘ₗ φ.hom.toLinearMap.compLeft ι ∘ₗ
         (inducedEquivPi M hs).toLinearMap := by
+  -- The module underlying `(inducedFunctor hs).obj M` is by definition `induced f.toCoalgHom M`.
   rw [inducedFunctor_map_hom, ComoduleCat.inducedFunctor_map]
   exact LinearMap.ext fun F ↦ (LinearEquiv.eq_symm_apply _).mpr <| funext fun i ↦
     inducedEquivPi_inducedMap hs φ.hom F i
@@ -91,6 +99,7 @@ projective. -/
 theorem isProjective_inducedFunctor_obj {M : FGComoduleCat.{u, w, x} R D}
     (hM : isProjective R D M) : isProjective R C ((inducedFunctor hs).obj M) :=
   have : Module.Projective R M := (isProjective_iff M).mp hM
+  -- The module underlying `(inducedFunctor hs).obj M` is by definition `induced f.toCoalgHom M`.
   (isProjective_iff _).mpr (.of_equiv (inducedEquivPi M hs).symm)
 
 /-- **Induction from a subgroup of finite index is exact.** -/
@@ -105,6 +114,7 @@ theorem exact_inducedFunctor_map {X Y Z : FGComoduleCat.{u, w, x} R D} {a : X �
 theorem IsLinearlySplitExact.induced {X Y Z : FGComoduleCat.{u, w, x} R D} {a : X ⟶ Y} {b : Y ⟶ Z}
     (h : IsLinearlySplitExact a b) :
     IsLinearlySplitExact ((inducedFunctor hs).map a) ((inducedFunctor hs).map b) := by
+  -- The module underlying `(inducedFunctor hs).obj M` is by definition `induced f.toCoalgHom M`.
   let e (M : FGComoduleCat.{u, w, x} R D) : (inducedFunctor hs).obj M ≃ₗ[R] (ι → M) :=
     inducedEquivPi M hs
   refine h.map (inducedFunctor hs)

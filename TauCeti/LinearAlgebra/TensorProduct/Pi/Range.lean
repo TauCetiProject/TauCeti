@@ -129,10 +129,8 @@ theorem mem_range_map_iff_forall_lTensor_proj (e : N ≃ₗ[R] ∀ i, P i) (e' :
   let E' := e'.lTensor M' ≪≫ₗ piRight R R M' P'
   have hE : E'.toLinearMap ∘ₗ map p f = LinearMap.piMap (fun i ↦ map p (g i)) ∘ₗ E.toLinearMap :=
     TensorProduct.ext' fun m x ↦ funext fun i ↦ by simp [E, E', h]
-  have hE' (i : ι) : E' t i = (LinearMap.proj i ∘ₗ e'.toLinearMap).lTensor M' t := by
-    rw [LinearMap.lTensor_comp_apply, ← LinearEquiv.coe_lTensor, LinearEquiv.coe_toLinearMap,
-      ← piRightHom_apply_eq_lTensor_proj R]
-    simp [E']
+  have hE' (i : ι) : E' t i = (LinearMap.proj i ∘ₗ e'.toLinearMap).lTensor M' t :=
+    piRight_lTensor_apply_eq_lTensor_proj e' t i
   calc
     _ ↔ E' t ∈ LinearMap.range (E'.toLinearMap ∘ₗ map p f) := by simp
     _ ↔ _ := by

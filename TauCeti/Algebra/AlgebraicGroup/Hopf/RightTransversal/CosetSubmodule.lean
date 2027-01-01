@@ -34,7 +34,7 @@ module is the product of copies of `S` indexed by the `i`.
 * `BialgHom.IsRightTransversal.mem_range_map_subtype_cosetSubmodule_iff_forall_lTensor`,
   `BialgHom.IsRightTransversal.mem_range_map_subtype_cosetSubmodule_iff_forall_rTensor`: a
   function on `L` with values in a module comes from `f.cosetSubmodule s S` if and only if its
-  restrictions to the `N * s i` come from `S`.
+  restrictions to the `N * s i` come from `S`, for a finite right transversal `s i`.
 
 ## References
 
@@ -113,8 +113,9 @@ theorem coe_cosetSubmoduleEquiv_symm_apply (y : ι → S) :
     ((hs.cosetSubmoduleEquiv S).symm y : C) = hs.algEquiv.symm fun i ↦ (y i : D) := by
   simp [cosetSubmoduleEquiv]
 
-/-- If `S` is a retract of the module of functions on `N`, then `f.cosetSubmodule s S` is a retract
-of the module of functions on `L`. -/
+/-- The linear map from the functions on `L` to `f.cosetSubmodule s S` which applies `r : D → S` to
+the restriction of a function to each translate `N * s i`. It is a retraction if `r` is one, see
+`cosetSubmoduleRetraction_apply_coe`. -/
 noncomputable def cosetSubmoduleRetraction (r : D →ₗ[R] S) : C →ₗ[R] f.cosetSubmodule s S :=
   (hs.cosetSubmoduleEquiv S).symm.toLinearMap ∘ₗ r.compLeft ι ∘ₗ hs.algEquiv.toLinearMap
 
@@ -137,8 +138,8 @@ section Tensor
 variable [Finite ι] {X X' : Type*} [AddCommMonoid X] [Module R X] [AddCommMonoid X'] [Module R X']
 
 include hs in
-/-- An element of `X ⊗ C`, that is, a function on `L` with values in `X`, lies in the image of
-`X' ⊗ f.cosetSubmodule s S`, for a linear map `p : X' → X`, if and only if its restrictions to all
+/-- Let the right transversal `s i` be finite. An element of `X ⊗ C`, that is, a function on `L`
+with values in `X`, lies in the image of `X' ⊗ f.cosetSubmodule s S`, for a linear map `p : X' → X`, if and only if its restrictions to all
 `N * s i` lie in the image of `X' ⊗ S`. -/
 theorem mem_range_map_subtype_cosetSubmodule_iff_forall_lTensor (p : X' →ₗ[R] X) {t : X ⊗[R] C} :
     t ∈ LinearMap.range (map p (f.cosetSubmodule s S).subtype) ↔

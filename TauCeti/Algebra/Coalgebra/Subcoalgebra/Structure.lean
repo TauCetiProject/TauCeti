@@ -205,8 +205,10 @@ theorem map_subtype_comulLinearMap (x : D.toSubmodule) :
 /-- A flat subcoalgebra of a flat coalgebra inherits a coalgebra structure.
 This is a definition rather than a global instance, so its carrier remains a submodule. -/
 @[instance_reducible]
-noncomputable def coalgebra : Coalgebra R D.toSubmodule :=
-  D.coalgebraOfInjective D.map_subtype_injective D.map_subtype_map_subtype_injective
+noncomputable def coalgebra : Coalgebra R D.toSubmodule where
+  -- This is `coalgebraOfInjective`, with the comultiplication in the form `comulLinearMap`.
+  __ := D.coalgebraOfInjective D.map_subtype_injective D.map_subtype_map_subtype_injective
+  comul := D.comulLinearMap
 
 /-- The comultiplication of the induced coalgebra is the restricted linear map. -/
 @[simp]
@@ -226,7 +228,7 @@ theorem counit_apply (x : D.toSubmodule) :
 noncomputable def subtypeCoalgHom :
     letI := D.coalgebra
     D.toSubmodule →ₗc[R] C :=
-  D.subtypeCoalgHomOfInjective _ _
+  D.subtypeCoalgHomOfInjective D.map_subtype_injective D.map_subtype_map_subtype_injective
 
 /-- The subcoalgebra inclusion is the underlying subtype inclusion. -/
 @[simp]

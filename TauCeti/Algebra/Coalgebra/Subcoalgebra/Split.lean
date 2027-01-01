@@ -79,9 +79,12 @@ submodule lies in a projective retract. -/
 instance (priority := low) HasSplitFiniteSubcoalgebras.flat (R : Type u) (B : Type v)
     [CommSemiring R] [AddCommMonoid B] [Module R B] [Coalgebra R B]
     [HasSplitFiniteSubcoalgebras R B] : Module.Flat R B :=
-  .of_forall_fg_le_range fun N hN ↦
-    have ⟨D, _, _, _, i, r, _, _, hr, hi⟩ := exists_split_of_fg N hN
-    ⟨D, _, _, i.toLinearMap, r, inferInstance, hr, hi⟩
+  .of_forall_finset_subset fun s ↦
+    have ⟨_, _, _, _, i, _, _, _, hr, hi⟩ :=
+      exists_split_of_fg (Submodule.span R (s : Set B)) (Submodule.fg_span s.finite_toSet)
+    ⟨LinearMap.range i.toLinearMap,
+      .of_linearEquiv (LinearEquiv.ofLeftInverse (f := i.toLinearMap) hr).symm,
+      Submodule.subset_span.trans hi⟩
 
 /-- A finite projective coalgebra has split finite subcoalgebras: take the whole coalgebra. -/
 instance (priority := low) HasSplitFiniteSubcoalgebras.of_finite_of_projective (R : Type u)

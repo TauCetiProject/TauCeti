@@ -54,6 +54,8 @@ equivalence and is compatible with identities, composition and inverses.
   left factor.
 * `TensorProduct.piRightHom_bijective_of_finitePresentation`: tensoring with a finitely presented
   module commutes with arbitrary products.
+* `TensorProduct.piRight_lTensor_apply_eq_lTensor_proj`: the components of an element of `N ⊗ N'`,
+  for a finite product `N'`.
 * `TensorProduct.ext_lTensor_proj`, `TensorProduct.ext_rTensor_proj`: elements of `N ⊗ N'` and of
   `N' ⊗ N`, for a finite product `N'`, are determined by their components.
 * `TensorProduct.piLeft_tmul`: the image of a pure tensor under `TensorProduct.piLeft`.
@@ -280,6 +282,14 @@ theorem piRightHom_apply_eq_lTensor_proj (S : Type*) [CommSemiring S] [Algebra R
   simpa only [LinearMap.pi_proj, LinearMap.lTensor_id, LinearMap.id_apply] using
     congrFun (piRightHom_lTensor_pi S (fun j ↦ LinearMap.proj (R := R) (φ := M) j) x) i
 
+/-- If `e` identifies `N'` with a finite product, then the component at `i` of the element of
+`∀ i, N ⊗ M i` given by `t : N ⊗ N'` is the image of `t` under `id ⊗ (proj i ∘ e)`. -/
+theorem piRight_lTensor_apply_eq_lTensor_proj [Fintype ι] [DecidableEq ι]
+    (e : N' ≃ₗ[R] ∀ i, M i) (t : N ⊗[R] N') (i : ι) :
+    piRight R R N M (e.lTensor N t) i = (LinearMap.proj i ∘ₗ e.toLinearMap).lTensor N t := by
+  rw [piRight_apply, piRightHom_apply_eq_lTensor_proj, LinearMap.lTensor_comp_apply,
+    ← LinearEquiv.coe_lTensor, LinearEquiv.coe_toLinearMap]
+
 /-- If `e` identifies `N'` with a finite product, then the elements of `N ⊗ N'` are determined by
 their components. -/
 theorem ext_lTensor_proj [Finite ι] (e : N' ≃ₗ[R] ∀ i, M i) {t t' : N ⊗[R] N'}
@@ -288,10 +298,7 @@ theorem ext_lTensor_proj [Finite ι] (e : N' ≃ₗ[R] ∀ i, M i) {t t' : N ⊗
   classical
   let := Fintype.ofFinite ι
   refine (e.lTensor N ≪≫ₗ piRight R R N M).injective <| funext fun i ↦ ?_
-  have hi := h i
-  simp only [LinearMap.lTensor_comp_apply, ← LinearEquiv.coe_lTensor, LinearEquiv.coe_toLinearMap,
-    ← piRightHom_apply_eq_lTensor_proj R] at hi
-  simpa only [LinearEquiv.trans_apply, piRight_apply] using hi
+  simpa only [LinearEquiv.trans_apply, piRight_lTensor_apply_eq_lTensor_proj] using h i
 
 /-- If `e` identifies `N'` with a finite product, then the elements of `N' ⊗ N` are determined by
 their components. -/

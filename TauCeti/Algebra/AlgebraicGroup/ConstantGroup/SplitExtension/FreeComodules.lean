@@ -120,7 +120,8 @@ theorem containsFreeComodulesOver_cosetSubmodule {S : Submodule R D}
       (Submodule.range_subtype _).ge x
   refine ⟨_, hInd _ (hE m), fun w ↦ ?_, h.exists_inducedFunctor_obj_surjective hq⟩
   have hw := h.coact_induced_mem_range_lTensor_cosetSubmodule hρ hW w
-  rw [LinearMap.lTensor_def] at hw ⊢
+  rw [inducedFunctor_obj_coact, LinearMap.lTensor_def]
+  rw [LinearMap.lTensor_def] at hw
   exact TensorProduct.range_map_mono le_rfl ((Submodule.range_subtype _).trans hj.symm).le hw
 
 /-- **Enough free comodules for a split extension.** Let `𝒲` be a class of representations of `N`

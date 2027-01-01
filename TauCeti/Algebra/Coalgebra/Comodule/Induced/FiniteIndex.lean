@@ -118,7 +118,8 @@ theorem inducedEquivPi_eq_inducedEval (F : induced f.toCoalgHom M) (i : ι) :
 
 /-- If `s i` is the identity of `G`, then the component of `inducedEquivPi` at `i` is the value at
 the identity. -/
-theorem inducedEquivPi_of_eq_one (F : induced f.toCoalgHom M) {i : ι} (hi : s i = 1) :
+theorem inducedEquivPi_eq_inducedEval_of_eq_one (F : induced f.toCoalgHom M) {i : ι}
+    (hi : s i = 1) :
     letI := Corestrict (M := induced f.toCoalgHom M) f.toCoalgHom
     inducedEquivPi M hs F i = inducedEval f.toCoalgHom F := by
   rw [inducedEquivPi_eq_inducedEval, hi, map_one, one_apply_eq_self]
