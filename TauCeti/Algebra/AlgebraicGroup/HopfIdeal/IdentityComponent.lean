@@ -199,9 +199,9 @@ theorem lieSubalgebra_identityComponent (I : HopfIdeal k H) :
     rw [lieSubalgebra_identityComponentHopfIdeal_eq_top]
     exact LieSubalgebra.mem_top _
 
-/-- **The Lie algebra detects the identity component if the intersection is smooth.** Let `I` and `J`
-cut out closed subgroups `N` and `M` with `Lie N ⊆ Lie M`, and suppose that `N ∩ M`, which is cut out
-by `I ⊔ J`, is smooth. Then `M` contains the identity component of `N`. The inequalities are
+/-- **The Lie algebra detects the identity component if the intersection is smooth.** Let `I` and
+`J` cut out closed subgroups `N` and `M` with `Lie N ⊆ Lie M`, and suppose that `N ∩ M`, which is
+cut out by `I ⊔ J`, is smooth. Then `M` contains the identity component of `N`. The inequalities are
 reversed on defining ideals. -/
 theorem le_identityComponent_of_lieSubalgebra_le {I J : HopfIdeal k H}
     [Algebra.Smooth k (H ⧸ (I ⊔ J).toIdeal)]

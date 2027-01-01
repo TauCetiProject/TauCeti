@@ -228,9 +228,8 @@ theorem le_identityComponent_leviDefiningHopfIdeal_cocharacter_iff {B : HopfIdea
       ∀ i, DiagonalizableGroup.pairing (.ofAdd (P.root i)) ψ = 0 →
         D.rootVector i ∈ B.lieSubalgebra := by
   rw [BialgHom.le_identityComponent_leviDefiningHopfIdeal_iff fun x hx ↦
-      BialgHom.mem_ker_toAlgHom_toRingHom.mpr <| by
-        rw [← BialgHom.cocharacter_id_comp, BialgHom.comp_apply,
-          (T.mem_definingIdeal x).mp (hB (mem_toIdeal.mp hx)), map_zero],
+      T.coordinateMap.hom.ker_le_ker_cocharacter ψ <| BialgHom.mem_ker_toAlgHom_toRingHom.mpr <|
+        (T.mem_definingIdeal x).mp (hB (mem_toIdeal.mp hx)),
     D.lieSubalgebra_le_iff (T.leviDefiningHopfIdeal_cocharacter_le_definingIdeal ψ) hB]
   simp_rw [rootVector_mem_lieSubalgebra_leviDefiningHopfIdeal_cocharacter_iff]
 
