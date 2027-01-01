@@ -25,6 +25,8 @@ radius tends to infinity with `t`.
   `TauCeti.IsDyadicFamily.hasTemperateGrowth_ofReal`: the pieces of a dyadic family have temperate
   growth, as real-valued and as complex-valued functions.
 * `TauCeti.IsDyadicPartition.hasSum_smulLeftCLM`: `∑ⱼ ψⱼ f = f` in `𝓢(E, F)`.
+* `TauCeti.IsDyadicTelescope.toSchwartz`: the cutoff function of a dyadic partition, as a complex
+  Schwartz function supported in the ball of radius `R`.
 
 ## References
 
@@ -33,6 +35,7 @@ radius tends to infinity with `t`.
 
 public section
 
+open Metric
 open scoped SchwartzMap
 
 namespace TauCeti
@@ -78,5 +81,25 @@ theorem IsDyadicPartition.hasSum_smulLeftCLM (hψ : IsDyadicPartition ψ) (f : �
     have hj : N ≤ j := by simpa using fun h ↦ hj (ht h)
     have : 2 ^ N * a ≤ 2 ^ j * a := by gcongr; exact one_le_two
     linarith [(hab j y h).2]
+
+namespace IsDyadicTelescope
+
+variable [ProperSpace E] {χ : E → ℝ} {ρ R : ℝ}
+
+/-- The cutoff function of a dyadic partition, as a complex Schwartz function. -/
+noncomputable def toSchwartz (h : IsDyadicTelescope χ ρ R ψ) : 𝓢(E, ℂ) :=
+  HasCompactSupport.toSchwartzMap (f := fun ξ ↦ (χ ξ : ℂ))
+    (h.hasCompactSupport.comp_left Complex.ofReal_zero) (Complex.ofRealCLM.contDiff.comp h.contDiff)
+
+@[simp]
+theorem toSchwartz_apply (h : IsDyadicTelescope χ ρ R ψ) (ξ : E) : h.toSchwartz ξ = (χ ξ : ℂ) :=
+  HasCompactSupport.toSchwartzMap_toFun _ _ ξ
+
+/-- The Schwartz function of the cutoff is supported in the ball of radius `R`. -/
+theorem support_toSchwartz_subset (h : IsDyadicTelescope χ ρ R ψ) :
+    Function.support h.toSchwartz ⊆ closedBall 0 R := fun ξ hξ ↦
+  h.support_subset fun h0 ↦ hξ (by rw [toSchwartz_apply, h0, Complex.ofReal_zero])
+
+end IsDyadicTelescope
 
 end TauCeti

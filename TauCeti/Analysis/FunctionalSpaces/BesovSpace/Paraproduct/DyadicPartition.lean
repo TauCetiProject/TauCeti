@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.DyadicBlock
 import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
+import TauCeti.Analysis.Distribution.SchwartzSpace.DyadicPartition
 import TauCeti.Analysis.Distribution.TemperedDistribution.LittlewoodPaley
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.AlmostDiagonal
@@ -92,20 +93,23 @@ namespace IsDyadicTelescope
 
 variable {χ : E → ℝ} {ρ R : ℝ} {N : ℕ}
 
-/-- The cutoff function as a complex Schwartz function. -/
-private def toSchwartz (h : IsDyadicTelescope χ ρ R ψ) : 𝓢(E, ℂ) :=
-  HasCompactSupport.toSchwartzMap (f := fun ξ ↦ (χ ξ : ℂ))
-    (h.hasCompactSupport.comp_left Complex.ofReal_zero) (Complex.ofRealCLM.contDiff.comp h.contDiff)
-
-omit [MeasurableSpace E] [BorelSpace E] in
-private theorem toSchwartz_apply (h : IsDyadicTelescope χ ρ R ψ) (ξ : E) :
-    h.toSchwartz ξ = (χ ξ : ℂ) :=
-  (rfl)
-
-omit [MeasurableSpace E] [BorelSpace E] in
-private theorem support_toSchwartz_subset (h : IsDyadicTelescope χ ρ R ψ) :
-    Function.support h.toSchwartz ⊆ closedBall 0 R := fun ξ hξ ↦
-  h.support_subset fun h0 ↦ hξ (by rw [toSchwartz_apply, h0, Complex.ofReal_zero])
+/-- The terms `B (S (j - N)) (g j)` of a paraproduct series vanish for `j ≤ N` when `B (S 0) = 0`,
+so the off-diagonal decay of the blocks of the terms of index `j = m + N + 1` holds for all `j`. -/
+private theorem exists_littlewoodPaleyBlock_apply_tsub_eq_and_norm_le {X Y : Type*}
+    {r : ℝ≥0∞} [Fact (1 ≤ r)] (φ : ContDiffBump (0 : E)) {M : ℕ} {C : ℝ} (hC : 0 ≤ C)
+    (B : X → Y → Lp F r (volume : Measure E)) (S : ℕ → X) (g : ℕ → Y) (c : ℕ → ℝ)
+    (hc : ∀ j, 0 ≤ c j) (h0 : ∀ y, B (S 0) y = 0)
+    (h : ∀ m k, ∃ w : Lp F r (volume : Measure E),
+      littlewoodPaleyBlock F φ k (B (S (m + 1)) (g (m + N + 1)) : 𝓢'(E, F)) = w ∧
+      ‖w‖ ≤ C * 2 ^ (-(M * |(k : ℝ) - (m + N + 1 : ℕ)|)) * c (m + N + 1)) (k j : ℕ) :
+    ∃ w : Lp F r (volume : Measure E),
+      littlewoodPaleyBlock F φ k (B (S (j - N)) (g j) : 𝓢'(E, F)) = w ∧
+      ‖w‖ ≤ C * 2 ^ (-(M * |(k : ℝ) - j|)) * c j := by
+  rcases le_or_gt j N with hjN | hjN
+  · exact ⟨0, by simp [Nat.sub_eq_zero_of_le hjN, h0], by rw [norm_zero]; have := hc j; positivity⟩
+  obtain ⟨m, rfl⟩ : ∃ m, j = m + N + 1 := ⟨j - N - 1, by omega⟩
+  rw [show m + N + 1 - N = m + 1 by omega]
+  exact h m k
 
 /-- The paraproduct series `∑ⱼ S_{j-N} u · Pⱼ v` converges in `B^s_{r,q}` as soon as `S_{j-N} u` is
 a truncation of functions `fⱼ` such that `2^{js} ‖fⱼ‖ ‖Pⱼ v‖` is dominated by a sequence in
@@ -128,14 +132,18 @@ private theorem exists_hasSum_dyadicLowPass_smul_dyadicBlock_of_le (h : IsDyadic
   obtain ⟨C, hC, hdecay⟩ :=
     exists_littlewoodPaleyBlock_smul_eq_and_norm_le_of_fourierMultiplierCLM_eq (F := F) φ
       h.toSchwartz h.support_toSchwartz_subset h.pos hN R (⌊|s|⌋₊ + 1)
-  refine ⟨_, mul_nonneg hC (tsum_nonneg fun _ ↦ by positivity), fun u v f w hf hw ↦
-    exists_hasSum_toDistr_and_norm_le_of_norm_littlewoodPaleyBlock_le_mul hC s _
-      (fun k j ↦ ?_) w hw⟩
-  rcases le_or_gt j N with hjN | hjN
-  · exact ⟨0, by simp [Nat.sub_eq_zero_of_le hjN], by rw [norm_zero]; positivity⟩
-  obtain ⟨m, rfl⟩ : ∃ m, j = m + N + 1 := ⟨j - N - 1, by omega⟩
-  rw [show m + N + 1 - N = m + 1 by omega]
-  exact hdecay m (hf m) (isVanishingOn_fourier_dyadicBlock_succ h (m + N) v) k
+  refine ⟨_, mul_nonneg hC (tsum_nonneg fun _ ↦ by positivity),
+    fun {p₁ p₂ r q₁ q₂ q} _ _ _ _ _ _ _ {α β} u v f w hf hw ↦
+      exists_hasSum_toDistr_and_norm_le_of_norm_littlewoodPaleyBlock_le_mul hC s _ ?_ w hw⟩
+  exact exists_littlewoodPaleyBlock_apply_tsub_eq_and_norm_le φ hC
+    (fun (x : Lp ℂ p₁ (volume : Measure E)) (y : Lp F p₂ (volume : Measure E)) ↦
+      (x • y : Lp F r (volume : Measure E)))
+    (dyadicLowPass h.isDyadicPartition.toIsDyadicFamily · u)
+    (dyadicBlock h.isDyadicPartition.toIsDyadicFamily · v)
+    (fun j ↦ ‖f j‖ * ‖dyadicBlock h.isDyadicPartition.toIsDyadicFamily j v‖)
+    (fun _ ↦ by positivity) (fun _ ↦ by simp) fun m ↦
+      hdecay m (by simpa only [toSchwartz_apply] using hf m)
+        (isVanishingOn_fourier_dyadicBlock_succ h (m + N) v)
 
 /-- The paraproduct series `∑ⱼ Pⱼ u · S_{j-N} v` converges in `B^s_{r,q}` as soon as `S_{j-N} v` is
 a truncation of functions `fⱼ` such that `2^{js} ‖Pⱼ u‖ ‖fⱼ‖` is dominated by a sequence in
@@ -158,14 +166,18 @@ private theorem exists_hasSum_dyadicBlock_smul_dyadicLowPass_of_le (h : IsDyadic
   obtain ⟨C, hC, hdecay⟩ :=
     exists_littlewoodPaleyBlock_smul_eq_and_norm_le_of_fourierMultiplierCLM_eq' (F := F) φ
       h.toSchwartz h.support_toSchwartz_subset h.pos hN R (⌊|s|⌋₊ + 1)
-  refine ⟨_, mul_nonneg hC (tsum_nonneg fun _ ↦ by positivity), fun u v f w hf hw ↦
-    exists_hasSum_toDistr_and_norm_le_of_norm_littlewoodPaleyBlock_le_mul hC s _
-      (fun k j ↦ ?_) w hw⟩
-  rcases le_or_gt j N with hjN | hjN
-  · exact ⟨0, by simp [Nat.sub_eq_zero_of_le hjN], by rw [norm_zero]; positivity⟩
-  obtain ⟨m, rfl⟩ : ∃ m, j = m + N + 1 := ⟨j - N - 1, by omega⟩
-  rw [show m + N + 1 - N = m + 1 by omega]
-  exact hdecay m (hf m) (isVanishingOn_fourier_dyadicBlock_succ h (m + N) u) k
+  refine ⟨_, mul_nonneg hC (tsum_nonneg fun _ ↦ by positivity),
+    fun {p₁ p₂ r q₁ q₂ q} _ _ _ _ _ _ _ {α β} u v f w hf hw ↦
+      exists_hasSum_toDistr_and_norm_le_of_norm_littlewoodPaleyBlock_le_mul hC s _ ?_ w hw⟩
+  exact exists_littlewoodPaleyBlock_apply_tsub_eq_and_norm_le φ hC
+    (fun (x : Lp F p₂ (volume : Measure E)) (y : Lp ℂ p₁ (volume : Measure E)) ↦
+      (y • x : Lp F r (volume : Measure E)))
+    (dyadicLowPass h.isDyadicPartition.toIsDyadicFamily · v)
+    (dyadicBlock h.isDyadicPartition.toIsDyadicFamily · u)
+    (fun j ↦ ‖dyadicBlock h.isDyadicPartition.toIsDyadicFamily j u‖ * ‖f j‖)
+    (fun _ ↦ by positivity) (fun _ ↦ by simp) fun m ↦
+      hdecay m (by simpa only [toSchwartz_apply] using hf m)
+        (isVanishingOn_fourier_dyadicBlock_succ h (m + N) u)
 
 /-- **The paraproduct estimate for a low-frequency factor in `L^{p₁}`, with an arbitrary cutoff**
 (Bahouri–Chemin–Danchin, Theorem 2.82). Let `ψ` be the dyadic partition of a smooth cutoff function
@@ -396,27 +408,29 @@ theorem IsDyadicFamily.exists_hasSum_dyadicBlock_smul_sum_dyadicBlock_and_norm_l
 
 /-! ### The decomposition -/
 
-/-- **Bony's decomposition for an arbitrary smooth dyadic family.** Let `u ∈ B^α_{p₁,q₁}` and
-`v ∈ B^β_{p₂,q₂}` with `0 < α + β`, and let `N` be a gap. If the paraproducts
-`∑ⱼ S_{j-N} u · Pⱼ v` and `∑ⱼ Pⱼ u · S_{j-N} v` and the resonant series
-`∑ⱼ Pⱼ u · ∑_{|k - j| ≤ N} Pₖ v` have sums `T₁`, `T₂` and `T₃` in the tempered distributions, then
-the products `S_M u · S_M v` of the low-frequency cut-offs converge to `T₁ + T₂ + T₃`. -/
+/-- **Bony's decomposition for an arbitrary smooth dyadic family.** Let `N` be a gap. If the
+paraproducts `∑ⱼ S_{j-N} u · Pⱼ v` and `∑ⱼ Pⱼ u · S_{j-N} v` have sums `T₁` and `T₂` in the
+tempered distributions, and the truncated resonant sums
+`∑_{j < M} Pⱼ u · ∑_{k < M, |k - j| ≤ N} Pₖ v` converge to `T₃`, then the products
+`S_M u · S_M v` of the low-frequency cut-offs converge to `T₁ + T₂ + T₃`. If `0 < α + β` and the
+resonant series `∑ⱼ Pⱼ u · ∑_{|k - j| ≤ N} Pₖ v` has a sum, the truncated resonant sums converge to
+it, by `TauCeti.BesovSpace.tendsto_sum_smul_sum_of_hasSum` and
+`TauCeti.BesovSpace.rpow_mul_norm_dyadicBlock_le`. -/
 theorem BesovSpace.tendsto_dyadicLowPass_smul_dyadicLowPass_of_hasSum (hψ : IsDyadicFamily ψ)
-    {φ : ContDiffBump (0 : E)} {N : ℕ} {α β : ℝ} (hαβ : 0 < α + β) {p₁ p₂ r q₁ q₂ : ℝ≥0∞}
+    {φ : ContDiffBump (0 : E)} {N : ℕ} {α β : ℝ} {p₁ p₂ r q₁ q₂ : ℝ≥0∞}
     [Fact (1 ≤ p₁)] [Fact (1 ≤ p₂)] [Fact (1 ≤ r)] [p₁.HolderTriple p₂ r] [Fact (1 ≤ q₁)]
     [Fact (1 ≤ q₂)] {u : BesovSpace ℂ φ α p₁ q₁} {v : BesovSpace F φ β p₂ q₂} {T₁ T₂ T₃ : 𝓢'(E, F)}
     (h₁ : HasSum (fun j ↦ ((dyadicLowPass hψ (j - N) u • dyadicBlock hψ j v :
       Lp F r (volume : Measure E)) : 𝓢'(E, F))) T₁)
     (h₂ : HasSum (fun j ↦ ((dyadicBlock hψ j u • dyadicLowPass hψ (j - N) v :
       Lp F r (volume : Measure E)) : 𝓢'(E, F))) T₂)
-    (h₃ : HasSum (fun j ↦ ((dyadicBlock hψ j u •
-      ∑ k ∈ Finset.Icc (j - N) (j + N), dyadicBlock hψ k v :
-        Lp F r (volume : Measure E)) : 𝓢'(E, F))) T₃) :
+    (h₃ : Tendsto (fun M ↦ ((∑ j ∈ Finset.range M, (dyadicBlock hψ j u •
+        ∑ k ∈ (Finset.range M).filter (fun k ↦ k ≤ j + N ∧ j ≤ k + N), dyadicBlock hψ k v :
+          Lp F r (volume : Measure E)) : Lp F r (volume : Measure E)) : 𝓢'(E, F)))
+      atTop (𝓝 T₃)) :
     Tendsto (fun M ↦ ((dyadicLowPass hψ M u • dyadicLowPass hψ M v :
       Lp F r (volume : Measure E)) : 𝓢'(E, F))) atTop (𝓝 (T₁ + T₂ + T₃)) := by
-  have h₃' := tendsto_sum_smul_sum_of_hasSum (r := r) N hαβ (rpow_mul_norm_dyadicBlock_le hψ u)
-    (rpow_mul_norm_dyadicBlock_le hψ v) h₃
-  refine ((h₁.tendsto_sum_nat.add h₂.tendsto_sum_nat).add h₃').congr fun M ↦ ?_
+  refine ((h₁.tendsto_sum_nat.add h₂.tendsto_sum_nat).add h₃).congr fun M ↦ ?_
   simp_rw [← Lp.toTemperedDistributionCLM_apply]
   rw [← map_sum, ← map_sum, ← map_add, ← map_add]
   simp only [dyadicLowPass_apply, sum_range_smul_sum_range N M]

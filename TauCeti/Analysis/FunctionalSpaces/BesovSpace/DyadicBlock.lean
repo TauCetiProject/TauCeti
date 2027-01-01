@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.DyadicPartition
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.LowPass
+import TauCeti.Analysis.Distribution.SchwartzSpace.DyadicPartition
 import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Normed.Lp.Basic
@@ -104,6 +105,19 @@ theorem dyadicLowPass_zero (hψ : IsDyadicFamily ψ) :
     (dyadicLowPass hψ 0 : BesovSpace F φ s p q →L[ℂ] Lp F p (volume : Measure E)) = 0 := by
   simp [dyadicLowPass]
 
+/-- `S_{m+1} = S_m + P_m`: the low-frequency cut-off of index `m + 1` is the cut-off of index `m`
+plus the block of index `m`. -/
+theorem dyadicLowPass_succ (hψ : IsDyadicFamily ψ) (m : ℕ) :
+    (dyadicLowPass hψ (m + 1) : BesovSpace F φ s p q →L[ℂ] Lp F p (volume : Measure E)) =
+      dyadicLowPass hψ m + dyadicBlock hψ m :=
+  Finset.sum_range_succ _ m
+
+/-- `S_{m+1} u = S_m u + P_m u`, the applied form of
+`TauCeti.BesovSpace.dyadicLowPass_succ`. -/
+theorem dyadicLowPass_succ_apply (hψ : IsDyadicFamily ψ) (m : ℕ) (u : BesovSpace F φ s p q) :
+    dyadicLowPass hψ (m + 1) u = dyadicLowPass hψ m u + dyadicBlock hψ m u := by
+  rw [dyadicLowPass_succ, _root_.add_apply]
+
 /-- For the Littlewood–Paley partition of the bump function that defines the Besov space, the
 low-frequency cut-offs are `TauCeti.BesovSpace.lowPass`. -/
 @[simp]
@@ -142,13 +156,10 @@ theorem coe_dyadicLowPass_succ (h : IsDyadicTelescope χ ρ R ψ) (m : ℕ)
     (u : BesovSpace F φ s p q) :
     (dyadicLowPass h.isDyadicPartition.toIsDyadicFamily (m + 1) u : 𝓢'(E, F)) =
       fourierMultiplierCLM F (fun ξ ↦ (χ (((2 : ℝ) ^ m)⁻¹ • ξ) : ℂ)) u.toDistr := by
-  have hψ := h.isDyadicPartition.toIsDyadicFamily
-  have hgrowth (k : ℕ) : (fun ξ ↦ (ψ k ξ : ℂ)).HasTemperateGrowth :=
-    (HasCompactSupport.toSchwartzMap (f := fun ξ ↦ (ψ k ξ : ℂ))
-      ((hψ.hasCompactSupport k).comp_left Complex.ofReal_zero)
-      (Complex.ofRealCLM.contDiff.comp (hψ.contDiff k))).hasTemperateGrowth
   simp_rw [← h.sum_range_succ m, Complex.ofReal_sum]
-  rw [fourierMultiplierCLM_sum F fun k _ ↦ hgrowth k, _root_.sum_apply, dyadicLowPass_apply,
+  rw [fourierMultiplierCLM_sum F fun k _ ↦
+      h.isDyadicPartition.toIsDyadicFamily.hasTemperateGrowth_ofReal k, _root_.sum_apply,
+    dyadicLowPass_apply,
     Lp.toTemperedDistribution_sum]
   simp
 

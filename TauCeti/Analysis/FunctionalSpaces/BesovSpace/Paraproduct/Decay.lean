@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.LowPass
-import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Distribution.TemperedDistribution.Convolution
 import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
 import TauCeti.Analysis.Distribution.TemperedDistribution.LowPass
@@ -43,11 +42,10 @@ radius `2^m R`, where the smooth symbol `χ (2^{-m} ·)` vanishes to infinite or
 blocks follows from it by
 `TemperedDistribution.exists_littlewoodPaleyBlock_eq_and_norm_le_of_eq_add`.
 
-For the Littlewood–Paley blocks `Δⱼ` of a bump function `φ` with `φ.rOut ≤ 2^N φ.rIn` this bounds
-the blocks of `S_{j-N} u · Δⱼ v` by `C 2^{-M |k - j|} ‖S_j u‖_{p₁} ‖Δⱼ v‖_{p₂}`
-(`TauCeti.BesovSpace.exists_littlewoodPaleyBlock_lowPass_smul_block_eq_and_norm_le`), and those of
-`Δⱼ u · S_{j-N} v` in the same way
-(`TauCeti.BesovSpace.exists_littlewoodPaleyBlock_block_smul_lowPass_eq_and_norm_le`).
+For the dyadic partition of a cutoff function, and in particular for the Littlewood–Paley blocks
+`Δⱼ` of a bump function `φ` with `φ.rOut ≤ 2^N φ.rIn`, this bounds the blocks of the terms of the
+paraproducts `∑ⱼ S_{j-N} u · Δⱼ v` and `∑ⱼ Δⱼ u · S_{j-N} v`; see
+`TauCeti.Analysis.FunctionalSpaces.BesovSpace.Paraproduct.DyadicPartition`.
 
 ## References
 
@@ -204,70 +202,5 @@ theorem exists_littlewoodPaleyBlock_smul_eq_and_norm_le_of_fourierMultiplierCLM_
       add_comm K₂ K₁ ▸ Lp.isVanishingOn_fourier_smul hK₂ hK₁ hg hf) m hS hg k
 
 end Cutoff
-
-section Bump
-
-variable {φ : ContDiffBump (0 : E)} {N : ℕ}
-
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- The symbol of `S_1` is supported in the ball of radius `φ.rOut`. -/
-private theorem support_lowPassSchwartz_one_subset (φ : ContDiffBump (0 : E)) :
-    Function.support (φ.lowPassSchwartz one_ne_zero) ⊆ closedBall 0 φ.rOut := by
-  simpa using φ.support_lowPassSchwartz_subset one_ne_zero
-
-/-- If `φ.rOut ≤ 2^N φ.rIn`, the cut-off `S_{m+1} u` is the truncation of `S_{m+N+1} u`. -/
-private theorem fourierMultiplierCLM_lowPass_eq (hN : φ.rOut ≤ 2 ^ N * φ.rIn) {s : ℝ} {p q : ℝ≥0∞}
-    [Fact (1 ≤ p)] (u : BesovSpace F φ s p q) (m : ℕ) :
-    fourierMultiplierCLM F (fun ξ ↦ φ.lowPassSchwartz one_ne_zero (((2 : ℝ) ^ m)⁻¹ • ξ))
-      (u.lowPass (m + N + 1) : 𝓢'(E, F)) = u.lowPass (m + 1) := by
-  simp only [ContDiffBump.lowPassSchwartz_apply, inv_one, one_smul]
-  rw [← littlewoodPaleyLowPass_succ_eq_fourierMultiplierCLM, coe_lowPass, coe_lowPass,
-    littlewoodPaleyLowPass_succ_littlewoodPaleyLowPass φ hN]
-
-/-- **Off-diagonal decay of the terms of the paraproduct `T_u v`.** Let `φ.rOut ≤ 2^N φ.rIn` and let
-`M` be a natural number. There is `C ≥ 0`, depending only on `φ`, `N` and `M`, such that, for
-`1/r = 1/p₁ + 1/p₂`, the block `Δₖ (S_{j-N} u · Δⱼ v)` is an `Lʳ` function of norm at most
-`C 2^{-M |k - j|} ‖S_j u‖_{p₁} ‖Δⱼ v‖_{p₂}`. -/
-theorem exists_littlewoodPaleyBlock_lowPass_smul_block_eq_and_norm_le (hN : φ.rOut ≤ 2 ^ N * φ.rIn)
-    (M : ℕ) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ {p₁ p₂ r q q' : ℝ≥0∞} [Fact (1 ≤ p₁)] [Fact (1 ≤ p₂)] [Fact (1 ≤ r)]
-      [p₁.HolderTriple p₂ r] {α β : ℝ} (u : BesovSpace ℂ φ α p₁ q) (v : BesovSpace F φ β p₂ q')
-      (k j : ℕ), ∃ w : Lp F r (volume : Measure E),
-        littlewoodPaleyBlock F φ k
-          ((u.lowPass (j - N) • v.block j : Lp F r (volume : Measure E)) : 𝓢'(E, F)) = w ∧
-        ‖w‖ ≤ C * 2 ^ (-(M * |(k : ℝ) - j|)) * (‖u.lowPass j‖ * ‖v.block j‖) := by
-  obtain ⟨C, hC, h⟩ := exists_littlewoodPaleyBlock_smul_eq_and_norm_le_of_fourierMultiplierCLM_eq
-    (F := F) φ _ (support_lowPassSchwartz_one_subset φ) φ.rIn_pos hN φ.rOut M
-  refine ⟨C, hC, fun u v k j ↦ ?_⟩
-  rcases le_or_gt j N with hjN | hjN
-  · exact ⟨0, by simp [Nat.sub_eq_zero_of_le hjN], by rw [norm_zero]; positivity⟩
-  obtain ⟨m, rfl⟩ : ∃ m, j = m + N + 1 := ⟨j - N - 1, by omega⟩
-  rw [show m + N + 1 - N = m + 1 by omega]
-  exact h m (fourierMultiplierCLM_lowPass_eq hN u m) (v.coe_block (m + N + 1) ▸
-    isVanishingOn_fourier_littlewoodPaleyBlock_succ φ (m + N) v.toDistr) k
-
-/-- **Off-diagonal decay of the terms of the paraproduct `T_v u`.** Let `φ.rOut ≤ 2^N φ.rIn` and let
-`M` be a natural number. There is `C ≥ 0`, depending only on `φ`, `N` and `M`, such that, for
-`1/r = 1/p₁ + 1/p₂`, the block `Δₖ (Δⱼ u · S_{j-N} v)` is an `Lʳ` function of norm at most
-`C 2^{-M |k - j|} ‖Δⱼ u‖_{p₁} ‖S_j v‖_{p₂}`. Here the low-frequency factor is vector-valued. -/
-theorem exists_littlewoodPaleyBlock_block_smul_lowPass_eq_and_norm_le (hN : φ.rOut ≤ 2 ^ N * φ.rIn)
-    (M : ℕ) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ {p₁ p₂ r q q' : ℝ≥0∞} [Fact (1 ≤ p₁)] [Fact (1 ≤ p₂)] [Fact (1 ≤ r)]
-      [p₁.HolderTriple p₂ r] {α β : ℝ} (u : BesovSpace ℂ φ α p₁ q) (v : BesovSpace F φ β p₂ q')
-      (k j : ℕ), ∃ w : Lp F r (volume : Measure E),
-        littlewoodPaleyBlock F φ k
-          ((u.block j • v.lowPass (j - N) : Lp F r (volume : Measure E)) : 𝓢'(E, F)) = w ∧
-        ‖w‖ ≤ C * 2 ^ (-(M * |(k : ℝ) - j|)) * (‖u.block j‖ * ‖v.lowPass j‖) := by
-  obtain ⟨C, hC, h⟩ := exists_littlewoodPaleyBlock_smul_eq_and_norm_le_of_fourierMultiplierCLM_eq'
-    (F := F) φ _ (support_lowPassSchwartz_one_subset φ) φ.rIn_pos hN φ.rOut M
-  refine ⟨C, hC, fun u v k j ↦ ?_⟩
-  rcases le_or_gt j N with hjN | hjN
-  · exact ⟨0, by simp [Nat.sub_eq_zero_of_le hjN], by rw [norm_zero]; positivity⟩
-  obtain ⟨m, rfl⟩ : ∃ m, j = m + N + 1 := ⟨j - N - 1, by omega⟩
-  rw [show m + N + 1 - N = m + 1 by omega]
-  exact h m (fourierMultiplierCLM_lowPass_eq hN v m) (u.coe_block (m + N + 1) ▸
-    isVanishingOn_fourier_littlewoodPaleyBlock_succ φ (m + N) u.toDistr) k
-
-end Bump
 
 end TauCeti.BesovSpace
