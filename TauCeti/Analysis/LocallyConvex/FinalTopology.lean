@@ -40,7 +40,9 @@ composed with each generating map is continuous
 
 The comparison criterion permits replacing the generating family by another family through finite
 sums of continuous factorizations. This allows partition-of-unity decompositions when comparing
-chart-generated test-section topologies with fixed-support inductive limits.
+chart-generated test-section topologies with fixed-support inductive limits. In particular a cofinal
+subfamily of an inductive system defines the same topology
+(`TauCeti.FinalLocallyConvexTopology.comp_eq_of_factor`).
 
 The construction and universal-property proof generalize Mathlib's
 `TestFunction.topologicalSpace` and `TestFunction.continuous_iff_continuous_comp` from a particular
@@ -229,6 +231,18 @@ theorem eq_of_sum_factor (g : ∀ j, H j →ₗ[ℝ] F)
       (∀ i ∈ s, Continuous (a i)) ∧ ∑ i ∈ s, f i ∘ₗ a i = g j) :
     finalLocallyConvexTopology f = finalLocallyConvexTopology g :=
   le_antisymm (le_of_sum_factor f g hfg) (le_of_sum_factor g f hgf)
+
+/-- **A cofinal subfamily generates the same topology.** If every generating map `f i` factors
+continuously through one of the maps `f (e j)`, then the maps `f (e j)` alone define the final
+locally convex topology of the whole family. -/
+theorem comp_eq_of_factor {κ : Type*} (e : κ → ι)
+    (h : ∀ i, ∃ (j : κ) (a : E i → E (e j)), Continuous a ∧ f (e j) ∘ a = f i) :
+    finalLocallyConvexTopology (fun j ↦ f (e j)) = finalLocallyConvexTopology f := by
+  refine le_antisymm ((le_iff _ _).2 fun j ↦ continuous f (e j)) ?_
+  let := finalLocallyConvexTopology fun j ↦ f (e j)
+  refine (le_iff f _).2 fun i ↦ ?_
+  obtain ⟨j, a, ha, hfa⟩ := h i
+  exact hfa ▸ (continuous (fun j ↦ f (e j)) j).comp ha
 
 /-- If all generators are continuous for an existing locally convex topology and one of them
 has a continuous linear right inverse, the final topology recovers that existing topology. -/

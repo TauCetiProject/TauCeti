@@ -329,9 +329,7 @@ theorem exists_algEquiv_add (ha : a ≠ 0) {α β : k}
 `k`-automorphisms. -/
 theorem infinite_algEquiv [IsSepClosed k] (ha : a ≠ 0) : Infinite (F ≃ₐ[k] F) := by
   have key (β : k) : ∃ σ : F ≃ₐ[k] F, σ x = x + algebraMap k F β := by
-    obtain ⟨α, hα⟩ := IsSepClosed.exists_root_C_mul_X_pow_add_C_mul_X_add_C'
-      p p (1 : k) (-1) (-(a * β ^ p)) dvd_rfl hp.out.two_le (by simp)
-    have hα' : α ^ p - α = a * β ^ p := by linear_combination hα
+    obtain ⟨α, hα' : α ^ p - α = a * β ^ p⟩ := IsSepClosed.pow_sub_self_surjective p k (a * β ^ p)
     obtain ⟨σ, hσx, _⟩ := h.exists_algEquiv_add ha hα'
     exact ⟨σ, hσx⟩
   choose σ hσ using key
@@ -443,6 +441,6 @@ theorem not_forall_finite_algEquiv_of_two_le_genus :
   refine false_of_forall_finite_algEquiv le_rfl (SeparableClosure L)
     (AlgebraicClosure (SeparableClosure L)) (a := algebraMap L _ RatFunc.X) ?_
     fun F F' ↦ H _ _ F F'
-  exact pow_ne_algebraMap_of_isSeparable 5 (ratFunc_pow_ne_X (by norm_num))
+  exact pow_ne_algebraMap_of_isSeparable 5 (RatFunc.pow_ne_X (by norm_num))
 
 end TauCeti

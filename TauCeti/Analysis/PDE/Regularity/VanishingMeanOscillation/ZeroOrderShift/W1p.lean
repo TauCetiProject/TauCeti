@@ -18,6 +18,7 @@ import TauCeti.Analysis.Sobolev.W1p.Density
 import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.Sobolev
 import TauCeti.Analysis.Sobolev.W1p.Exponent
 import TauCeti.Data.ENNReal.Holder
+import TauCeti.MeasureTheory.Function.Lp.Complete
 import TauCeti.MeasureTheory.Function.Lp.Duality
 import TauCeti.MeasureTheory.Function.Lp.Exhaustion
 import TauCeti.MeasureTheory.Function.SimpleFunc.Lp
@@ -57,7 +58,9 @@ Dividing `a`, `κ`, `f` and `G` by `λ` does not change the solutions, so both t
 most `λ δ` and `κ ≥ 16 λ / r₀²`, with the estimate
 `‖∇u‖_{Lᵖ} + (κ / λ)^{1/2} ‖u‖_{Lᵖ} ≤ C (‖G‖_{Lᵖ} / λ + (κ λ)^{-1/2} ‖f‖_{Lᵖ})`
 (`TauCeti.PDE.existsUnique_forall_integral_eq_and_eLpNorm_le_of_vmoModulus_le_of_le_mul` and
-`TauCeti.PDE.existsUnique_forall_integral_eq_and_eLpNorm_le_of_memVMO_of_le_mul`).
+`TauCeti.PDE.existsUnique_forall_integral_eq_and_eLpNorm_le_of_memVMO_of_le_mul`). For coefficients
+which are only elliptic almost everywhere, in the inverse-coercive sense, see
+`TauCeti/Analysis/PDE/Regularity/InverseCoercive/ZeroOrderShift.lean`.
 
 For `p < 2` a solution in `W^{1,p}(ℝ^{n+1})` need not lie in `H¹(ℝ^{n+1})`, and its data need not
 lie in `L²`, so neither the energy method nor the estimate in `H¹` applies to it directly. It can
@@ -411,8 +414,9 @@ private theorem eLpNorm_cutoff_le (hp : 2 ≤ p) (ha : AEStronglyMeasurable a vo
     matrixBilinearForm (a x) (∇ ψ x) (W1p.gradient u x)
   obtain ⟨hG'2, hf'2, hG'le, hf'le⟩ := memLp_two_and_eLpNorm_cutoffData_le hp ha hbd hG hf u hψ hψc
     hψ1 hL
-  obtain ⟨N, hN, hψN, hgψN⟩ := (hψ.of_le (by simp)).exists_abs_le_and_norm_gradient_le hψc
-  have hgradp := W1p.memLp_smul_gradient hψ hN (fun x _ => hψN x) (fun x _ => hgψN x) u
+  obtain ⟨N, -, hψN, hgψN⟩ := (hψ.of_le (by simp)).exists_abs_le_and_norm_gradient_le hψc
+  have hgradp := W1p.memLp_smul_gradient hψ.continuous.aestronglyMeasurable
+    (ae_of_all _ hψN) (ae_of_all _ hgψN) u
   simp only [Opens.coe_top, Measure.restrict_univ] at hgradp
   have h := hest w G' f' hG'2 hf'2 (energyFormH1_cutoff_eq ha hbd hG hf hu hψ hψc hw1 hw2)
     (hgradp.ae_eq hw2.symm)
@@ -453,35 +457,6 @@ section WeakEquation
 
 variable {p : ℝ≥0∞} [Fact (1 ≤ p)]
   {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {Lam κ : ℝ}
-
-/-- The left-side terms of the weak equation of `v ∈ W^{1,p}(ℝ^{n+1})`, tested against a test
-function `φ`, are integrable. -/
-theorem integrable_matrixBilinearForm_gradient_and_mul_value_mul
-    (ha : AEStronglyMeasurable a volume)
-    (hbd : ∀ x, ‖matrixBilinearForm (a x)‖ ≤ Lam) (v : W1p volume (⊤ : Opens E) p)
-    (φ : 𝓓((⊤ : Opens E), ℝ)) :
-    Integrable (fun x => matrixBilinearForm (a x) (∇ (φ : E → ℝ) x) (W1p.gradient v x)) volume ∧
-    Integrable (fun x => κ * W1p.value v x * φ x) volume := by
-  obtain ⟨P, -, hφP, hgφP⟩ :=
-    (φ.contDiff.of_le (by simp)).exists_abs_le_and_norm_gradient_le φ.hasCompactSupport
-  have hgφ : Continuous (∇ (φ : E → ℝ)) := ContDiff.continuous_gradient φ.contDiff (by simp)
-  have hum := W1p.memLp_value v
-  have hgm := W1p.memLp_gradient v
-  refine ⟨MemLp.integrable_of_norm_le_mul_of_isCompact hgm Fact.out φ.hasCompactSupport
-      (M := Lam * P)
-      (aestronglyMeasurable_matrixBilinearForm_apply
-        (continuous_matrixBilinearForm.comp_aestronglyMeasurable ha) hgφ.aestronglyMeasurable
-        hgm.aestronglyMeasurable)
-      (fun x _ => ((matrixBilinearForm (a x)).le_opNorm₂ _ _).trans
-        (by gcongr; exacts [(ContinuousLinearMap.opNorm_nonneg _).trans (hbd x), hbd x,
-          hgφP x])) (fun x hx => by simp [eq_zero_and_gradient_eq_zero_of_notMem_tsupport hx]),
-    MemLp.integrable_of_norm_le_mul_of_isCompact hum Fact.out φ.hasCompactSupport (M := |κ| * P)
-      ((aestronglyMeasurable_const.mul hum.aestronglyMeasurable).mul
-        φ.continuous.aestronglyMeasurable) (fun x _ => ?_)
-      (fun x hx => by simp [eq_zero_and_gradient_eq_zero_of_notMem_tsupport hx])⟩
-  rw [norm_mul, norm_mul, Real.norm_eq_abs, Real.norm_eq_abs, mul_right_comm]
-  gcongr
-  exact hφP x
 
 /-- The data terms of the weak equation with data `f, G ∈ Lᵖ`, tested against a test function `φ`,
 are integrable. -/
@@ -1172,19 +1147,16 @@ theorem exists_eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_le_of_setAverage_le_o
     simpa using ENNReal.Tendsto.mul_const (ENNReal.tendsto_ofReal
       (tendsto_const_nhds.div_atTop (tendsto_atTop_add_const_right _ 1
         tendsto_natCast_atTop_atTop))) (Or.inr hK)
-  have h1 := eLpNorm_le_of_ae_tendsto_of_eLpNorm_le_add hgm.aestronglyMeasurable
+  have h1 := eLpNorm_le_of_ae_tendsto_of_eLpNorm_le_add (g := (W1p.gradient u : E → E))
     (Φ := fun k x => ψ k x • W1p.gradient u x)
-    (fun k => (hψ k).continuous.aestronglyMeasurable.smul hgm.aestronglyMeasurable)
     (ae_of_all _ fun x => tendsto_const_nhds.congr' (by
-      filter_upwards [hev x] with k hk using by simp [hk])) hε fun k => (hb k).1
-  have h2 := eLpNorm_le_of_ae_tendsto_of_eLpNorm_le_add
-    (hum.aestronglyMeasurable.const_smul √κ)
+      filter_upwards [hev x] with k hk using by simp [hk])) hε (.of_forall fun k => (hb k).1)
+  have h2 := eLpNorm_le_of_ae_tendsto_of_eLpNorm_le_add (g := √κ • (W1p.value u : E → ℝ))
     (Φ := fun k => √κ • fun x => ψ k x * W1p.value u x)
-    (fun k => ((hψ k).continuous.aestronglyMeasurable.mul hum.aestronglyMeasurable).const_smul _)
     (ae_of_all _ fun x => tendsto_const_nhds.congr' (by
-      filter_upwards [hev x] with k hk using by simp [hk])) hε fun k => by
+      filter_upwards [hev x] with k hk using by simp [hk])) hε (.of_forall fun k => by
       rw [eLpNorm_const_smul, Real.eNorm_of_nonneg (Real.sqrt_nonneg κ)]
-      exact (hb k).2
+      exact (hb k).2)
   rw [eLpNorm_const_smul, Real.eNorm_of_nonneg (Real.sqrt_nonneg κ)] at h2
   calc _ ≤ C * (eLpNorm G p volume + ENNReal.ofReal (√κ)⁻¹ * eLpNorm f p volume) +
         C * (eLpNorm G p volume + ENNReal.ofReal (√κ)⁻¹ * eLpNorm f p volume) := add_le_add h1 h2

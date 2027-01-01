@@ -26,6 +26,7 @@ conjugation.
 
 * `Matrix.PosDef.integrable_cexp_neg_half_quadratic`: integrability of the Gaussian integrand.
 * `Matrix.PosDef.integral_cexp_neg_half_quadratic`: the value of the Gaussian integral.
+* `Matrix.PosDef.integral_exp_neg_half_quadratic`: the real case without a linear term.
 * `Matrix.IsHermitian.integrable_exp_neg_half_quadratic_iff`: for a symmetric `H`, the function
   `x ↦ exp (-xᵀHx/2)` is integrable exactly when `H` is positive definite.
 
@@ -176,6 +177,15 @@ theorem integral_cexp_neg_half_quadratic (hH : H.PosDef) (c : ι → ℂ) :
   · push_cast
     congr 1
     ring
+
+/-- **Gaussian integral of a positive-definite quadratic form.** For a positive-definite real matrix
+`H`, `∫ exp (-xᵀHx/2) dx = (2π) ^ (n/2) * (det H) ^ (-1/2)` on `ι → ℝ`, where `n` is the cardinality
+of `ι`. -/
+theorem integral_exp_neg_half_quadratic (hH : H.PosDef) :
+    ∫ x : ι → ℝ, Real.exp (-(x ⬝ᵥ (H *ᵥ x)) / 2) =
+      (2 * π) ^ ((Fintype.card ι : ℝ) / 2) * H.det ^ (-(1 / 2 : ℝ)) := by
+  rw [← ofReal_inj, ← integral_complex_ofReal]
+  simpa using hH.integral_cexp_neg_half_quadratic 0
 
 end Matrix.PosDef
 

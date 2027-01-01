@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Curves.HomOfAlgHom
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.FunctionField
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Place
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.TautologicalPoint
 import TauCeti.AlgebraicGeometry.Curves.Restrict
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.InfinityPlace.Basic
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
@@ -52,6 +53,8 @@ The correspondence respects identities and composition.
 
 * `TauCeti.Isogeny.projModelFunctionFieldEquiv_functionFieldMap_toProjModelHom`: the pullback of
   rational functions along `toProjModelHom φ` is the function-field pullback `φ^*`.
+* `TauCeti.Isogeny.SpecMap_algebraMap_tautologicalPoint_toProjModelHom`: `toProjModelHom φ` carries
+  the generic point to the generic point, along `φ^*`.
 * `TauCeti.Isogeny.projModelZero_comp_toProjModelHom`: `toProjModelHom φ` carries `O₁` to `O₂`.
 * `TauCeti.Isogeny.toProjModelHom_id` and `TauCeti.Isogeny.toProjModelHom_comp`: functoriality.
 * `TauCeti.Isogeny.fieldPullback_equivProjModelHom_symm_apply`: the isogeny attached to a pointed
@@ -189,6 +192,25 @@ theorem projModelFunctionFieldEquiv_functionFieldMap_toProjModelHom
       φ.fieldPullback z := by
   rw [← Scheme.Hom.functionFieldAlgHom_apply K, ← affinePullback_apply,
     affinePullback_toProjModelHom]
+
+/-- The morphism of an isogeny `φ` carries the generic point of the source to the generic point of
+the target, along the pullback `φ^*` of rational functions. -/
+@[reassoc]
+theorem SpecMap_algebraMap_tautologicalPoint_toProjModelHom
+    (φ : Isogeny W₁.toAffine W₂.toAffine) :
+    Spec.map (CommRingCat.ofHom (algebraMap W₁.toAffine.CoordinateRing W₁.toAffine.FunctionField)) ≫
+        W₁.tautologicalPoint ≫ φ.toProjModelHom.hom =
+      Spec.map (CommRingCat.ofHom (φ.fieldPullback : W₂.toAffine.FunctionField →+* _)) ≫
+        Spec.map (CommRingCat.ofHom
+          (algebraMap W₂.toAffine.CoordinateRing W₂.toAffine.FunctionField)) ≫
+          W₂.tautologicalPoint := by
+  rw [SpecMap_algebraMap_tautologicalPoint, reassoc_of% W₁.SpecMap_algebraMap_tautologicalPoint,
+    ← Scheme.Hom.SpecMap_functionFieldMap_fromSpecStalk, ← Spec.map_comp_assoc,
+    ← Spec.map_comp_assoc]
+  congr 2
+  ext z
+  simpa using projModelFunctionFieldEquiv_functionFieldMap_toProjModelHom φ
+    (W₂.projModelFunctionFieldEquiv z)
 
 /-- **The morphism induced by an isogeny carries `O₁` to `O₂`.** -/
 @[simp]

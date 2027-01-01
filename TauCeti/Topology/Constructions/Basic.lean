@@ -54,6 +54,8 @@ subtype-topology API for continuous maps on and into subtypes.
 * `Topology.IsQuotientMap.of_comp_eq_comp`: quotient maps are stable under pullback along a
   continuous injection when the pulled-back inclusion is a closed map, as for the restriction of a
   quotient map to the preimage of a closed set.
+* `Topology.IsQuotientMap.continuousOn_isOpen_iff_sumElim`: when two maps are jointly a quotient
+  map, continuity on an open set is tested on its preimages under the two maps.
 * `IsOpenMap.of_comp_eq_comp`: open maps are stable under pullback along a continuous injection
   when the pulled-back inclusion is inducing, as for the restriction of an open map to the
   preimage of any set.
@@ -464,6 +466,24 @@ theorem Topology.IsQuotientMap.of_comp_eq_comp {X X' Y Y' : Type*} [TopologicalS
   have hjs : IsClosed (j '' s) := hf.isCoinducing.isClosed_preimage.1 (himage ▸ hi _ hs)
   rw [← hji.preimage_image s]
   exact hjs.preimage hj
+
+/-- If two maps `f` and `g` into `Y` are jointly a quotient map, then a function on `Y` is
+continuous on an open set exactly when its composites with `f` and `g` are continuous on the
+preimages of this set. -/
+theorem Topology.IsQuotientMap.continuousOn_isOpen_iff_sumElim {X X' Y Z : Type*}
+    [TopologicalSpace X] [TopologicalSpace X'] [TopologicalSpace Y] [TopologicalSpace Z]
+    {f : X → Y} {g : X' → Y} (hq : IsQuotientMap (Sum.elim f g)) {h : Y → Z} {s : Set Y}
+    (hs : IsOpen s) :
+    ContinuousOn h s ↔ ContinuousOn (h ∘ f) (f ⁻¹' s) ∧ ContinuousOn (h ∘ g) (g ⁻¹' s) := by
+  refine (hq.continuousOn_isOpen_iff hs).trans
+    ⟨fun H ↦ ⟨H.comp continuous_inl.continuousOn fun _ ↦ id,
+      H.comp continuous_inr.continuousOn fun _ ↦ id⟩, fun ⟨hf, hg⟩ p hp ↦ ?_⟩
+  have ho := hs.preimage hq.continuous
+  rcases p with x | x
+  · exact (IsOpenEmbedding.inl.continuousAt_iff.1 <|
+      hf.continuousAt ((ho.preimage continuous_inl).mem_nhds hp)).continuousWithinAt
+  · exact (IsOpenEmbedding.inr.continuousAt_iff.1 <|
+      hg.continuousAt ((ho.preimage continuous_inr).mem_nhds hp)).continuousWithinAt
 
 /-- **Open maps are stable under inducing pullback.** Let `f : X → Y` be an open map and
 `j : Y' → Y` a continuous injection. Let `g : X' → Y'` lie over `f` through an inducing map

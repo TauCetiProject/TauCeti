@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.ODE.RungeKutta.Order.Defect
-import Mathlib.Analysis.Calculus.ContDiff.Operations
-import Mathlib.Analysis.Calculus.Deriv.Pow
+public import TauCeti.Analysis.ODE.RungeKutta.Stability.Function
 import Mathlib.LinearAlgebra.Matrix.Notation
 
 /-!
@@ -16,8 +15,17 @@ import Mathlib.LinearAlgebra.Matrix.Notation
 `TauCeti.ButcherTableau.rk4` is the explicit four-stage tableau with nodes `(0, 1/2, 1/2, 1)` and
 weights `(1/6, 1/3, 1/3, 1/6)`, whose stage `i + 1` evaluates the field at the point reached from
 stage `i`. For a field that depends on time only it is Simpson's rule. It satisfies the eight order
-conditions through order four, so it has order four; it does not have order five, since Simpson's
-rule is not exact for `t ^ 4`: along `y = t ^ 5 / 5` the defect at `t = 0` is `-h ^ 5 / 120`.
+conditions through order four, so it has order four; it does not have order five, since no
+explicit method with four stages does. Its stability function is the Taylor polynomial of degree
+four of the exponential, `R z = 1 + z + z ^ 2 / 2 + z ^ 3 / 6 + z ^ 4 / 24`.
+
+For a field that is `L`-Lipschitz in the state, the increment function is Lipschitz with constant
+`L (1 + x / 2 + x ^ 2 / 6 + x ^ 3 / 24)`, `x = |h| L`, the value of
+`TauCeti.ButcherTableau.explicitLipschitzConst` for this tableau. With the defect bound
+`C h ^ 5` of a field of class `C⁴`, the convergence theorem then bounds the global error on a mesh
+with steps at most `hmax` by
+`gronwallBound ‖y a - y₀‖ (L (1 + x / 2 + x ^ 2 / 6 + x ^ 3 / 24)) (C hmax ^ 4) (t_n - a)`,
+`x = hmax L`.
 
 ## Main declarations
 
@@ -29,6 +37,12 @@ rule is not exact for `t ^ 4`: along `y = t ^ 5 / 5` the defect at `t = 0` is `-
   evaluations of one step, and their combination with the weights.
 * `TauCeti.ButcherTableau.rk4_orderConditions`: it satisfies the order conditions through four.
 * `TauCeti.ButcherTableau.rk4_hasOrder_iff`: it has order `p` exactly for `p ≤ 4`.
+* `TauCeti.ButcherTableau.stabilityFunction_rk4`: its stability function.
+* `TauCeti.ButcherTableau.explicitLipschitzConst_rk4`: the Lipschitz constant of its increment
+  function.
+* `TauCeti.ButcherTableau.exists_norm_sub_oneStepSeq_rk4_le`: for a field of class `C⁴` that is
+  Lipschitz in the state, one constant `C` bounds the defect by `C h ^ 5` and the global error by
+  the Grönwall bound above, which is `O(hmax ^ 4)` when `y₀ = y a`.
 
 ## References
 
@@ -37,9 +51,6 @@ rule is not exact for `t ^ 4`: along `y = t ^ 5 / 5` the defect at `t = 0` is `-
 -/
 
 public section
-
-open Function Set
-open scoped ContDiff
 
 namespace TauCeti
 
@@ -111,36 +122,57 @@ theorem rk4_orderConditions : rk4.OrderConditions 4 := by
   rw [orderConditions_four_iff]
   norm_num [Fin.sum_univ_four, Matrix.mulVec, dotProduct]
 
-/-- The defect of the `rk4` method for `y' = t ^ 4 v`, along `y = (t ^ 5 / 5) v` at `t = 0`, is
-`-(h ^ 5 / 120) v`. -/
-private theorem oneStepDefect_rk4 {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (v : E)
-    (h : ℝ) : oneStepDefect (rk4.increment fun t _ ↦ t ^ 4 • v) (fun t ↦ (t ^ 5 / 5) • v) 0 h =
-      (-(h ^ 5 / 120)) • v := by
-  simp only [oneStepDefect_def, rk4_increment, smul_smul, ← add_smul, ← sub_smul]
+/-- **The classical Runge–Kutta method has order four and no higher.** -/
+theorem rk4_hasOrder_iff {p : ℕ} : rk4.HasOrder p ↔ p ≤ 4 :=
+  ⟨fun hT ↦ not_lt.1 fun hp ↦ not_hasOrder_of_isExplicit rk4_isExplicit hp hT,
+    (rk4_orderConditions.hasOrder le_rfl rk4_isExplicit rk4_c_eq_sum).mono⟩
+
+/-- The stability function of the classical Runge–Kutta method is
+`R z = 1 + z + z ^ 2 / 2 + z ^ 3 / 6 + z ^ 4 / 24`. -/
+@[simp]
+theorem stabilityFunction_rk4 (z : ℂ) :
+    rk4.stabilityFunction z = 1 + z + z ^ 2 / 2 + z ^ 3 / 6 + z ^ 4 / 24 := by
+  rw [stabilityFunction_eq_sum_of_orderConditions rk4_isExplicit rk4_c_eq_sum le_rfl
+    rk4_orderConditions]
+  simp [Finset.sum_range_succ, Nat.factorial]
+
+/-- The classical Runge–Kutta method has Lipschitz constant
+`L (1 + h L / 2 + (h L) ^ 2 / 6 + (h L) ^ 3 / 24)`. -/
+theorem explicitLipschitzConst_rk4 (L h : ℝ) :
+    rk4.explicitLipschitzConst L h =
+      L * (1 + h * L / 2 + (h * L) ^ 2 / 6 + (h * L) ^ 3 / 24) := by
+  have hA : rk4.A.map abs = rk4.A := by
+    ext i j
+    fin_cases i <;> fin_cases j <;> norm_num
+  rw [explicitLipschitzConst_eq_sum, hA]
   congr 1
+  simp [Finset.sum_range_succ, pow_succ, Fin.sum_univ_four, Matrix.mulVec, dotProduct]
   ring
 
-/-- **The classical Runge–Kutta method has order four and no higher.** -/
-theorem rk4_hasOrder_iff {p : ℕ} : rk4.HasOrder p ↔ p ≤ 4 := by
-  refine ⟨fun hT ↦ ?_, (rk4_orderConditions.hasOrder le_rfl rk4_isExplicit rk4_c_eq_sum).mono⟩
-  by_contra! hp
-  let v : EuclideanSpace ℝ (Fin 1) := EuclideanSpace.single 0 1
-  obtain ⟨C, hC⟩ := hasOrder_iff.1 (hT.mono (Nat.succ_le_of_lt hp)) 1 (fun t _ ↦ t ^ 4 • v)
-    (fun t ↦ (t ^ 5 / 5) • v) 0 1 (by simp only [uncurry_def]; fun_prop) fun t _ ↦ by
-      refine (((hasDerivAt_pow 5 t).div_const 5).smul_const v).hasDerivWithinAt.congr_deriv ?_
-      norm_num
-  have hbd {h : ℝ} (h0 : 0 < h) (h1 : h ≤ 1) : 1 / 120 ≤ C * h := by
-    have := hC 0 h le_rfl h0.le (by simpa using h1)
-    rw [oneStepDefect_rk4, norm_smul, norm_neg, Real.norm_of_nonneg (by positivity)] at this
-    have hv : ‖v‖ = 1 := by simp [v]
-    rw [hv, mul_one] at this
-    have h5 : 0 < h ^ 5 := by positivity
-    exact le_of_mul_le_mul_right (by linarith [pow_succ h 5]) h5
-  have hC0 : 0 < C := by linarith [hbd one_pos le_rfl]
-  have := hbd (h := min 1 (1 / (240 * C))) (by positivity) (min_le_left _ _)
-  have h2 : C * min 1 (1 / (240 * C)) ≤ C * (1 / (240 * C)) := by gcongr; exact min_le_right _ _
-  have h3 : C * (1 / (240 * C)) = 1 / 240 := by field_simp
-  linarith
+open Function Set in
+/-- **The global error of the classical Runge–Kutta method.** Let `f` be of class `C⁴` in
+`(t, y)` and `L`-Lipschitz in `y`, and let `y` solve `y' = f(t, y)` on `[a, b]`. Then there is a
+constant `C` that bounds the defect of `y` by `C h ^ 5` for all steps `h ≥ 0` inside `[a, b]`,
+and such that, on every mesh from `a` inside `[a, b]` with steps in `[0, hmax]`, the numerical
+solution `Y` from `y₀` satisfies
+`‖y (t_n) - Y n‖ ≤ gronwallBound ‖y a - y₀‖ (L (1 + x / 2 + x ^ 2 / 6 + x ^ 3 / 24)) (C hmax ^ 4)
+(t_n - a)` with `x = hmax L`. -/
+theorem exists_norm_sub_oneStepSeq_rk4_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {f : ℝ → E → E} {y : ℝ → E} {a b : ℝ} (hf : ContDiff ℝ 4 (uncurry f)) {L : NNReal}
+    (hL : ∀ t, LipschitzWith L (f t)) (hy : IsIntegralCurveOn y f (Icc a b)) :
+    ∃ C : ℝ, (∀ t h, a ≤ t → 0 ≤ h → t + h ≤ b →
+        ‖oneStepDefect (rk4.increment f) y t h‖ ≤ C * h ^ 5) ∧
+      ∀ (y₀ : E) (hmax : ℝ) (N : ℕ) (h : ℕ → ℝ), (∀ n < N, 0 ≤ h n ∧ h n ≤ hmax) →
+        meshNode a h N ≤ b → ∀ n ≤ N,
+          ‖y (meshNode a h n) - oneStepSeq (rk4.increment f) a h y₀ n‖ ≤
+            gronwallBound ‖y a - y₀‖
+              (L * (1 + hmax * L / 2 + (hmax * L) ^ 2 / 6 + (hmax * L) ^ 3 / 24)) (C * hmax ^ 4)
+              (meshNode a h n - a) := by
+  obtain ⟨C, hC, hg⟩ := exists_norm_sub_oneStepSeq_le_of_orderConditions rk4_isExplicit
+    rk4_c_eq_sum le_rfl rk4_orderConditions hf hL hy
+  refine ⟨C, hC, fun y₀ hmax N h hh hb n hn ↦ ?_⟩
+  rw [← explicitLipschitzConst_rk4]
+  exact hg y₀ hmax N h hh hb n hn
 
 end ButcherTableau
 

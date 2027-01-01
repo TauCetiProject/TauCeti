@@ -13,9 +13,11 @@ public import Mathlib.CategoryTheory.Presentable.SharplyLT.Lemmas
 /-!
 # Small generation by filtered colimits
 
-An object property has a small `κ₁`-filtered generator if it contains an essentially small property
-whose `κ₁`-filtered colimits exhaust it. In an accessible category with `κ₁`-filtered colimits, a
-property closed under these colimits and having such a generator is accessible. The proof refines a
+An object property is small generated under `κ₁`-filtered colimits if it contains an essentially
+small property whose `κ₁`-filtered colimits exhaust it. In an accessible category with `κ₁`-filtered
+colimits, a property which is closed under these colimits and small generated under them is
+accessible. Unlike in Mathlib's `ObjectProperty.IsCardinalFilteredGenerator`, the generating objects
+are not assumed to be `κ₁`-presentable. The proof refines a
 directed presentation by its bounded filtered subpresentations. Their colimits remain in the
 property and, after enlarging the cardinal, are presentable. This gives a presentation by
 `ObjectProperty.cardinalInd`, whose general accessibility API then applies.
@@ -43,17 +45,19 @@ open CategoryTheory Limits
 
 variable {C : Type u} [Category.{v} C]
 
-/-- `P` has a small `κ₁`-filtered generator when an essentially small property `P₀` contained in
-`P` has enough `κ₁`-filtered colimits to exhaust `P`. No smallness is required of `P` itself. -/
-def HasSmallCardinalFilteredGenerator (P : ObjectProperty C) (κ₁ : Cardinal.{w})
+/-- `P` is small generated under `κ₁`-filtered colimits when there is an essentially small property
+`P₀` contained in `P` such that every object of `P` is a `κ₁`-filtered colimit of objects of `P₀`.
+The objects of `P₀` need not be `κ₁`-presentable, unlike in
+`ObjectProperty.IsCardinalFilteredGenerator`, and no smallness is required of `P` itself. -/
+def IsSmallGeneratedUnderCardinalFilteredColimits (P : ObjectProperty C) (κ₁ : Cardinal.{w})
     [Fact κ₁.IsRegular] : Prop :=
   ∃ (P₀ : ObjectProperty C), ObjectProperty.EssentiallySmall.{w} P₀ ∧
     P₀ ≤ P ∧ P ≤ P₀.cardinalInd κ₁
 
-/-- Characterization of a small `κ₁`-filtered generator. -/
-theorem hasSmallCardinalFilteredGenerator_iff (P : ObjectProperty C) {κ₁ : Cardinal.{w}}
+/-- Characterization of small generation under `κ₁`-filtered colimits. -/
+theorem isSmallGeneratedUnderCardinalFilteredColimits_iff (P : ObjectProperty C) {κ₁ : Cardinal.{w}}
     [Fact κ₁.IsRegular] :
-    P.HasSmallCardinalFilteredGenerator κ₁ ↔
+    P.IsSmallGeneratedUnderCardinalFilteredColimits κ₁ ↔
       ∃ (P₀ : ObjectProperty C), ObjectProperty.EssentiallySmall.{w} P₀ ∧
         P₀ ≤ P ∧ P ≤ P₀.cardinalInd κ₁ :=
   Iff.rfl
@@ -96,16 +100,16 @@ theorem le_cardinalInd_inf_of_le_cardinalInd (P P₀ : ObjectProperty C) (κ : C
     (cardinalInd_mono (inf_le_inf_right _ (cardinalInd_le_iff.2 hP₀))))
 
 /-- Let `C` be an accessible category with `κ₁`-filtered colimits, and `P` a property closed under
-these colimits with a small `κ₁`-filtered generator. Then, for some regular cardinal `κ` at which
+these colimits and small generated under them. Then, for some regular cardinal `κ` at which
 `C` is accessible, `P` consists of the `κ`-filtered colimits of a property `Q` of `κ`-presentable
 objects. -/
-theorem exists_cardinalInd_eq_of_hasSmallCardinalFilteredGenerator (P : ObjectProperty C)
-    [IsAccessibleCategory.{w} C] [P.IsClosedUnderCardinalFilteredColimits κ₁]
-    (h : P.HasSmallCardinalFilteredGenerator κ₁) :
+theorem exists_cardinalInd_eq_of_isSmallGeneratedUnderCardinalFilteredColimits
+    (P : ObjectProperty C) [IsAccessibleCategory.{w} C] [P.IsClosedUnderCardinalFilteredColimits κ₁]
+    (h : P.IsSmallGeneratedUnderCardinalFilteredColimits κ₁) :
     ∃ (κ : Cardinal.{w}) (_ : Fact κ.IsRegular) (Q : ObjectProperty C)
       (_ : IsCardinalAccessibleCategory C κ),
       Q ≤ isCardinalPresentable C κ ∧ P = Q.cardinalInd κ := by
-  obtain ⟨P₀, _, hP₀, hgen⟩ := (P.hasSmallCardinalFilteredGenerator_iff (κ₁ := κ₁)).1 h
+  obtain ⟨P₀, _, hP₀, hgen⟩ := (P.isSmallGeneratedUnderCardinalFilteredColimits_iff (κ₁ := κ₁)).1 h
   obtain ⟨κ₀, _, hκ₀⟩ := P₀.le_isCardinalPresentable
   obtain ⟨κC, _, hC⟩ := IsAccessibleCategory.exists_cardinal C
   obtain ⟨κ, _, hκ, hCκ, hκ₀κ⟩ := Cardinal.SharplyLT.exists_of_triple κ₁ κC κ₀
@@ -119,12 +123,13 @@ theorem exists_cardinalInd_eq_of_hasSmallCardinalFilteredGenerator (P : ObjectPr
     exact cardinalInd_le_iff.2 inf_le_left
 
 /-- In an accessible category with `κ₁`-filtered colimits, the full subcategory on a property that
-is closed under these colimits and has a small `κ₁`-filtered generator is accessible. -/
-theorem isAccessibleCategory_of_hasSmallCardinalFilteredGenerator (P : ObjectProperty C)
+is closed under these colimits and small generated under them is accessible. -/
+theorem isAccessibleCategory_of_isSmallGeneratedUnderCardinalFilteredColimits (P : ObjectProperty C)
     [IsAccessibleCategory.{w} C] [P.IsClosedUnderCardinalFilteredColimits κ₁]
-    (h : P.HasSmallCardinalFilteredGenerator κ₁) :
+    (h : P.IsSmallGeneratedUnderCardinalFilteredColimits κ₁) :
     IsAccessibleCategory.{w} P.FullSubcategory := by
-  obtain ⟨κ, _, Q, _, hQ, rfl⟩ := P.exists_cardinalInd_eq_of_hasSmallCardinalFilteredGenerator h
+  obtain ⟨κ, _, Q, _, hQ, rfl⟩ :=
+    P.exists_cardinalInd_eq_of_isSmallGeneratedUnderCardinalFilteredColimits h
   exact ⟨κ, inferInstance, ObjectProperty.isCardinalAccessibleCategory_cardinalInd hQ⟩
 
 end CategoryTheory.ObjectProperty

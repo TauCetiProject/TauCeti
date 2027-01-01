@@ -18,8 +18,9 @@ Let `M` be a σ-compact manifold modelled on `ℝⁿ`, `n ≠ 0`, let `E`, `F` b
 bundles over `M` with finite-dimensional model fibres `V`, `W`, and let `P : Γ(E) → Γ(F)` be a
 classical pseudodifferential operator of order `m`, acting on distributional sections through its
 density transpose (`ContinuousLinearMap.extendBundleDistributionCLM`). This file proves interior
-estimates for `P u` and, when `P` is elliptic, for `u`, where `u` is any distributional section of
-`E`.
+estimates for `u` when `P` is elliptic, where `u` is any distributional section of `E`. The interior
+mapping estimates for `P u` itself, with constants controlled by seminorms of `P`, are in
+`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Topology.LocalEstimate`.
 
 A distributional section `u` of `E` is read through **section chart cutoffs**
 (`TauCeti.SectionChartCutoff`): a chart of `M`, a frame of the dual-density bundle of `E` over its
@@ -55,12 +56,8 @@ then give the estimate for `φ (P u)_v` by the closed graph theorem
 parametrix `Q`, write `u = Q (P u) - (Q ∘ P - 1) u` and apply this to `Q`, of order `-m`, and to
 `Q ∘ P - 1`, of order `-∞`. The Hölder estimate is the Besov estimate for `p = q = ∞`.
 
-## Main declarations
+## Main results
 
-* `TauCeti.SectionChartCutoff`: the bundle chart cutoffs reading distributional sections.
-* `TauCeti.exists_isCompact_forall_norm_besselPotentialSpace_sectionPseudodifferentialCLM_le` and
-  `TauCeti.exists_isCompact_forall_norm_besovSpace_sectionPseudodifferentialCLM_le`: interior
-  mapping estimates for `P u`.
 * `TauCeti.IsSectionClassicalElliptic.exists_isCompact_forall_norm_besselPotentialSpace_le_add` and
   `TauCeti.IsSectionClassicalElliptic.exists_isCompact_forall_norm_besovSpace_le_add`: interior
   elliptic estimates in `H^{s,p}` and `B^s_{p,q}`.
@@ -104,15 +101,6 @@ variable {n : ℕ} [NeZero n] {M : Type*} [TopologicalSpace M]
   [∀ x, ContinuousSMul ℝ (F x)] [FiberBundle W F] [VectorBundle ℝ W F] [VectorBundle ℂ W F]
   [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
   {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯} {m : ℝ}
-
-variable (n M V E) in
-/-- A **section chart cutoff** for the bundle `E`: a chart of `M`, a frame of the dual-density
-bundle `Hom(E, |Λ|)` over its source, and a complex test function on the chart target. It reads
-distributional sections of `E` as tempered distributions on `ℝⁿ`
-(`TauCeti.BundleChartCutoff.localization`). -/
-abbrev SectionChartCutoff :=
-  BundleChartCutoff 𝓘(ℝ, CoordinateSpace n) (V →L[ℝ] ℝ)
-    (fun x : M ↦ E x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x)
 
 /-- The readings of `P u` through `C₀` only involve the values of `u` on tests supported in a fixed
 compact set. -/
@@ -236,40 +224,6 @@ section Sobolev
 
 variable {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-/-- **Interior `H^{s,p}` estimate for `P u`.** Let `P : Γ(E) → Γ(F)` be a classical
-pseudodifferential operator of order `m`, and `φ` the cutoff of a section chart cutoff `C₀` for `F`.
-There is a compact set `K ⊆ M` with the following property. Let `ψᵢ` be the cutoffs of finitely many
-section chart cutoffs for `E`, one of which does not vanish at each given point of `K`, and let
-`(bⱼ)` be a basis of `V →L[ℝ] ℝ`. For `1 < p < ∞`, real `s` and `v : W →L[ℝ] ℝ` there is a constant
-`c` such that every distributional section `u` of `E` with `ψᵢ u_{bⱼ} ∈ H^{s,p}` has
-`φ (P u)_v ∈ H^{s-m,p}` and
-
-`‖φ (P u)_v‖_{H^{s-m,p}} ≤ c maxᵢⱼ ‖ψᵢ u_{bⱼ}‖_{H^{s,p}}`. -/
-theorem exists_isCompact_forall_norm_besselPotentialSpace_sectionPseudodifferentialCLM_le
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (C₀ : SectionChartCutoff n M W F) :
-    ∃ K : Set M, IsCompact K ∧ ∀ {ι κ : Type*} [Fintype ι] [Fintype κ]
-      (C : ι → SectionChartCutoff n M V E) (b : Module.Basis κ ℝ (V →L[ℝ] ℝ)),
-      K ⊆ ⋃ i, (C i).support → 1 < p → p ≠ (∞ : ℝ≥0∞) → ∀ (s : ℝ) (v : W →L[ℝ] ℝ),
-        ∃ c : ℝ, 0 ≤ c ∧ ∀ (u : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M V E)
-          (a : ι × κ → H^{s, p}(CoordinateSpace n, ℂ)),
-          (∀ k, (a k).toDistr = (C k.1).localization (b k.2) u) →
-            ∃ y : H^{s - m, p}(CoordinateSpace n, ℂ), y.toDistr = C₀.localization v
-              ((sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM u) ∧
-                ‖y‖ ≤ c * ‖a‖ := by
-  obtain ⟨K, hK, h⟩ := exists_isCompact_forall_estimate hP C₀
-  refine ⟨K, hK, fun C b hKC hp hp_top s v ↦ ?_⟩
-  simpa using h C b hKC
-    (Distribution.isInvariantLocalRegularity_isLocallyMemSobolevAt s hp hp_top)
-    ((BesselPotentialSpace.toDistrCLM _ ℂ s p).restrictScalars ℝ)
-    (jY := (BesselPotentialSpace.toDistrCLM _ ℂ (s - m) p).restrictScalars ℝ)
-    BesselPotentialSpace.toDistrCLM_injective
-    (fun a Ω χ y hy ↦ by
-      simpa using ((a.memSobolev_toDistr.smulLeftCLM_testFunction hp hp_top χ)
-        |>.isLocallyMemSobolevAt_re_toDistribution hp hp_top hy)) v fun u hu ↦
-      ⟨(C₀.memSobolev_localization hp hp_top (fun x _ ↦ (isLocallyMemSobolevAt_def.2 (hu x)
-        ).extendBundleDistributionCLM_sectionPseudodifferentialCLM hP hp hp_top)
-          v).toBesselPotentialSpace, by simp⟩
-
 /-- **Interior elliptic estimate for distributional sections in `H^{s,p}`.** Let
 `P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator of order `m`, and `φ` the
 cutoff of a section chart cutoff `C₀` for `E`. There is a compact set `K ⊆ M` with the following
@@ -326,39 +280,6 @@ end Sobolev
 section Besov
 
 variable {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
-
-/-- **Interior Besov estimate for `P u`.** For `1 ≤ p, q ≤ ∞` the estimate
-`TauCeti.exists_isCompact_forall_norm_besselPotentialSpace_sectionPseudodifferentialCLM_le` holds
-on the Besov scale: every distributional section `u` of `E` with `ψᵢ u_{bⱼ} ∈ B^s_{p,q}` has
-`φ (P u)_v ∈ B^{s-m}_{p,q}` and
-
-`‖φ (P u)_v‖_{B^{s-m}_{p,q}} ≤ c maxᵢⱼ ‖ψᵢ u_{bⱼ}‖_{B^s_{p,q}}`.
-
-For `p = q = ∞` this is the estimate `𝒞^s → 𝒞^{s-m}` between Hölder–Zygmund spaces. -/
-theorem exists_isCompact_forall_norm_besovSpace_sectionPseudodifferentialCLM_le
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (C₀ : SectionChartCutoff n M W F) :
-    ∃ K : Set M, IsCompact K ∧ ∀ {ι κ : Type*} [Fintype ι] [Fintype κ]
-      (C : ι → SectionChartCutoff n M V E) (b : Module.Basis κ ℝ (V →L[ℝ] ℝ)),
-      K ⊆ ⋃ i, (C i).support →
-      ∀ (β : ContDiffBump (0 : CoordinateSpace n)) (s : ℝ) (v : W →L[ℝ] ℝ),
-        ∃ c : ℝ, 0 ≤ c ∧ ∀ (u : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M V E)
-          (a : ι × κ → BesovSpace ℂ β s p q),
-          (∀ k, (a k).toDistr = (C k.1).localization (b k.2) u) →
-            ∃ y : BesovSpace ℂ β (s - m) p q, y.toDistr = C₀.localization v
-              ((sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM u) ∧
-                ‖y‖ ≤ c * ‖a‖ := by
-  obtain ⟨K, hK, h⟩ := exists_isCompact_forall_estimate hP C₀
-  refine ⟨K, hK, fun C b hKC β s v ↦ ?_⟩
-  simpa using h C b hKC
-    (Distribution.isInvariantLocalRegularity_isLocallyMemBesovAt β p q s)
-    ((BesovSpace.toDistrCLM ℂ β s p q).restrictScalars ℝ)
-    (jY := (BesovSpace.toDistrCLM ℂ β (s - m) p q).restrictScalars ℝ)
-    BesovSpace.toDistrCLM_injective
-    (fun a Ω χ y hy ↦ by
-      simpa using (a.memBesov_toDistr.smulLeftCLM_testFunction χ
-        |>.isLocallyMemBesovAt_toDistribution hy).re) v fun u hu ↦
-      ⟨(C₀.memBesov_localization (fun x _ ↦ (isLocallyMemBesovAt_def.2 (hu x)
-        ).extendBundleDistributionCLM_sectionPseudodifferentialCLM hP) v).toBesovSpace, by simp⟩
 
 /-- **Interior elliptic estimate for distributional sections on the Besov scale.** For
 `1 ≤ p, q ≤ ∞` the estimate

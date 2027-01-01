@@ -8,6 +8,9 @@ module
 public import TauCeti.Analysis.Fourier.Multiplier.Basic
 public import TauCeti.Analysis.Fourier.Multiplier.Extension
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Basic
+import TauCeti.Analysis.Fourier.Multiplier.OperatorNorm
+import TauCeti.Analysis.Fourier.Multiplier.SymbolLowerBound
+import TauCeti.Basic.Real.Sign
 
 /-!
 # Squaring the Hilbert transform on Bochner Lp
@@ -87,6 +90,20 @@ namespace TauCeti
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X]
   {p : ℝ≥0∞} [Fact (1 ≤ p)] {C : ℝ≥0}
 
+omit [Fact (1 ≤ p)] in
+/-- On a nonzero fibre every Hilbert multiplier bound is at least one, at any nonzero
+exponent. -/
+theorem FourierMultiplierBound.one_le_of_hilbert [Nontrivial X]
+    (h : FourierMultiplierBound p
+      (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) C) (hp : p ≠ 0) :
+    1 ≤ C := by
+  obtain ⟨ξ, hξ, hne⟩ := ((h.ae_norm_le hp
+    ((measurable_rieszSymbol (1 : ℝ)).aestronglyMeasurable.smul aestronglyMeasurable_const)).and
+      (Measure.ae_ne volume 0)).exists
+  rw [← NNReal.coe_le_coe, NNReal.coe_one]
+  rw [norm_smul, ContinuousLinearMap.norm_id, mul_one, rieszSymbol_real] at hξ
+  simpa [norm_mul, Complex.norm_real, Real.norm_eq_abs, Real.abs_sign_of_ne_zero hne] using hξ
+
 /-- A full-core bound for the Hilbert symbol yields a bounded automorphism of Bochner `Lᵖ`.
 Its inverse is its negative, so both directions satisfy the original bound. -/
 theorem exists_hilbertTransform_equiv (hp : p ≠ ∞)
@@ -99,9 +116,7 @@ theorem exists_hilbertTransform_equiv (hp : p ≠ ∞)
       ∀ (a : ℝ → X) (_ha : Integrable a) (hap : MemLp (𝓕⁻ a) p),
         (H (hap.toLp (𝓕⁻ a)) : ℝ → X) =ᵐ[volume]
           𝓕⁻ (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • a ξ) := by
-  obtain ⟨T, hnorm, hT, _⟩ := exists_fourierMultiplier_extension hp
-    (fun _ ha _ ↦ h.isFourierSymbol.integrable_apply ha)
-    (fun _ ha hap ↦ (h.memLp_and_eLpNorm_le ha hap).2)
+  obtain ⟨T, hnorm, hT, _⟩ := h.exists_continuousLinearMap hp
   have hsquare := T.comp_self_eq_neg_id_of_hilbert hp hT
   have hright : T.comp (-T) = ContinuousLinearMap.id ℂ (Lp X p (volume : Measure ℝ)) := by
     simp [hsquare]

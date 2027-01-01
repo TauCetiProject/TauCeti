@@ -108,7 +108,7 @@ integral closure of `B` in it.
 ## References
 
 * A. Grothendieck, *Revêtements étales et groupe fondamental* (SGA 1), Exposé X, Lemme 3.6.
-* [Stacks Project, Lemma 15.116.4](https://stacks.math.columbia.edu/tag/0BRM).
+* [Stacks Project, Lemma 15.117.4](https://stacks.math.columbia.edu/tag/0BRM).
 -/
 
 public section

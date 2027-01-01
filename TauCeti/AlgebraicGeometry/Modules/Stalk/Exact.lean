@@ -7,18 +7,18 @@ module
 
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import Mathlib.CategoryTheory.Abelian.Basic
+public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.BicartesianSq
 public import Mathlib.Topology.Sheaves.Abelian
 public import TauCeti.AlgebraicGeometry.Modules.Stalk
 public import TauCeti.CategoryTheory.Abelian.CommSq.Basic
 import Mathlib.Algebra.Category.Grp.Zero
 import Mathlib.CategoryTheory.Abelian.ShortExact
 import Mathlib.CategoryTheory.Functor.ReflectsIso.Exact
-import TauCeti.Algebra.Category.ModuleCat.Sheaf.Stalk
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Germ
 import TauCeti.AlgebraicGeometry.Modules.Restriction.Basic
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
 import TauCeti.CategoryTheory.Abelian.CommSq.ShortExact
 import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
-import TauCeti.Topology.Sheaves.Stalks
 
 /-!
 # Stalks of kernels, cokernels and exact sequences of scheme modules
@@ -34,6 +34,9 @@ consequences of this used to compute supports `{x | M_x ≠ 0}` along morphisms 
   exactly when all its stalk complexes are
   (`AlgebraicGeometry.Scheme.Modules.shortExact_iff_forall_shortExact_map_stalkFunctor`), for
   instance the one given by a commutative square with two opposite sides isomorphisms on each stalk;
+* a pullback square is bicartesian if on each stalk one of the two maps into the final corner is an
+  isomorphism
+  (`AlgebraicGeometry.Scheme.Modules.bicartesianSq_of_isPullback_of_forall_isIso_stalkFunctor_map`);
 * `Hom.cokernelStalkLinearEquiv` identifies a cokernel stalk with the quotient by the image
   of the map on stalks, over the original local ring;
 * a module vanishes exactly when all its stalks do
@@ -81,15 +84,10 @@ theorem Hom.setOf_nontrivial_stalk_subset_of_epi (φ : M ⟶ N) [Epi φ] :
 
 /-- An `𝒪_X`-module is zero exactly when all its stalks are zero. -/
 theorem isZero_iff_forall_subsingleton_stalk (M : X.Modules) :
-    IsZero M ↔ ∀ x : X, Subsingleton (M.presheaf.stalk x) := by
-  refine ⟨fun h x ↦ subsingleton_of_forall_eq 0 fun m ↦ ?_, fun h ↦ ?_⟩
-  · have h' := congrArg (fun φ : M ⟶ M ↦ φ.stalkₗ x m) (h.eq_zero_of_src (𝟙 M))
-    simpa using h'
-  · have h' : IsZero ((TauCeti.AlgebraicGeometry.Scheme.Modules.toSheaf X).obj M) :=
-      (TopCat.Sheaf.isZero_iff_forall_isZero_stalk _).mpr fun x ↦
-        @AddCommGrpCat.isZero_of_subsingleton _ (h x)
-    rw [IsZero.iff_id_eq_zero] at h' ⊢
-    exact (TauCeti.AlgebraicGeometry.Scheme.Modules.toSheaf X).map_injective (by simpa using h')
+    IsZero M ↔ ∀ x : X, Subsingleton (M.presheaf.stalk x) :=
+  -- the stalks of `M` are by definition those of the underlying sheaf of modules over `X.sheaf`
+  (SheafOfModules.isZero_iff_forall_isZero_stalkFunctor_obj (R := X.sheaf) (F := M)).trans
+    (forall_congr' fun _ ↦ ModuleCat.isZero_iff_subsingleton)
 
 /-- **Stalks are exact.** An exact sequence `M₁ ⟶ M₂ ⟶ M₃` of `𝒪_X`-modules is exact on the
 stalks at every point. -/
@@ -128,6 +126,19 @@ theorem shortExact_shortComplex_of_forall_isIso_stalkFunctor_map {M₁ M₂ M₃
     · exact .of_isPullback_isPushout (IsPullback.of_vert_isIso sqx) (IsPushout.of_vert_isIso sqx)
   exact ShortComplex.shortExact_of_iso (sq.shortComplexMapIso (F := stalkFunctor x)).symm
     hx.shortExact_shortComplex
+
+/-- A pullback square of `𝒪_X`-modules is bicartesian if on the stalks at every point one of the two
+maps into the final corner is an isomorphism. -/
+theorem bicartesianSq_of_isPullback_of_forall_isIso_stalkFunctor_map {M₁ M₂ M₃ M₄ : X.Modules}
+    {t : M₁ ⟶ M₂} {l : M₁ ⟶ M₃} {r : M₂ ⟶ M₄} {b : M₃ ⟶ M₄} (sq : IsPullback t l r b)
+    (h : ∀ x : X, IsIso ((stalkFunctor x).map r) ∨ IsIso ((stalkFunctor x).map b)) :
+    BicartesianSq t l r b := by
+  refine .of_shortExact_shortComplex sq.toCommSq
+    (shortExact_shortComplex_of_forall_isIso_stalkFunctor_map sq.toCommSq fun x ↦ ?_)
+  have sqx := sq.map (stalkFunctor x)
+  obtain hx | hx := h x
+  · exact .inr ⟨sqx.isIso_snd_of_isIso, hx⟩
+  · exact .inl ⟨sqx.isIso_fst_of_isIso, hx⟩
 
 /-- The stalk of a cokernel is the quotient of the target stalk by the image of the stalk map.
 This equivalence is linear over the scheme's original local ring. -/

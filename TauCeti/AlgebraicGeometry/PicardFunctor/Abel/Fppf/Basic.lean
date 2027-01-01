@@ -25,6 +25,8 @@ maps induced by the corresponding morphisms of schemes.
 
 * `TauCeti.AlgebraicGeometry.abelJacobiMapOfDegreeToPicZeroFppf`: the normalized degree-`d` Abel
   map into the degree-zero Picard fppf sheaf;
+* `TauCeti.AlgebraicGeometry.basePointClass`: the class of `d` copies of the base-point divisor in
+  the degree-`d` component of the Picard fppf sheaf;
 * `relativePicardDegreeZeroFppfSheafι_hom_app_abelJacobiMapOfDegreeToPicZeroFppf_app`:
   in the full Picard fppf sheaf, the normalized map is the degree-`d` Abel map minus the class
   of `d` copies of the base-point divisor;
@@ -129,6 +131,29 @@ theorem relativePicardFppfSheaf_map_abelMapOfDegreeToPicardDegreeFppf_app {d : �
   simp only [Functor.comp_map, uliftFunctor_map, TypeCat.ofHom_apply] at h
   exact (congrArg Subtype.val h).symm
 
+/-- The class of `d • x₀_T` in the degree-`d` component of the relative Picard fppf sheaf, where
+`x₀_T` is the base change to `T` of the section `x₀`. -/
+def basePointClass (d : ℕ) (T : (Over S)ᵒᵖ) :
+    (relativePicardDegreeFppfSubfunctor f d).toFunctor.obj T :=
+  (abelMapOfDegreeToPicardDegreeFppf f d).app T (ULift.up
+    ⟨_, graphDivisor_basePoint_pow_mem_relativeEffectiveCartierDegreeSubfunctor_obj f hx₀ d T⟩)
+
+/-- The class of `d • x₀_T` is the Abel image of the `d`-th power of the graph divisor of the base
+point. -/
+theorem basePointClass_val (d : ℕ) (T : (Over S)ᵒᵖ) :
+    (basePointClass f hx₀ d T).val =
+      (relativePicardToFppfSheafOfMul f).app T ((abelMap f).app T
+        (ULift.up ((graphDivisor f).app T (basePoint hx₀ T.unop) ^ d))) :=
+  abelMapOfDegreeToPicardDegreeFppf_app_val f _
+
+/-- The class of `d • x₀_T` commutes with pullback. -/
+theorem map_basePointClass_val (d : ℕ) {T T' : (Over S)ᵒᵖ} (φ : T ⟶ T') :
+    ((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat).map φ (basePointClass f hx₀ d T).val =
+      (basePointClass f hx₀ d T').val := by
+  rw [basePointClass, basePointClass,
+    ← relativeEffectiveCartierDegreeSubfunctor_map_pow_basePoint f hx₀ d φ]
+  exact relativePicardFppfSheaf_map_abelMapOfDegreeToPicardDegreeFppf_app f φ _
+
 /-- In the full relative Picard sheaf, the normalized Abel map is the degree-`d` Abel map
 translated by the negative of the class of the degree-`d` base-point divisor. -/
 theorem relativePicardDegreeZeroFppfSheafι_hom_app_abelJacobiMapOfDegreeToPicZeroFppf_app {d : ℕ}
@@ -136,14 +161,13 @@ theorem relativePicardDegreeZeroFppfSheafι_hom_app_abelJacobiMapOfDegreeToPicZe
     (relativePicardDegreeZeroFppfSheafι f).hom.app T
         ((abelJacobiMapOfDegreeToPicZeroFppf f hx₀ d).app T (ULift.up D)) =
       ((abelMapOfDegreeToPicardDegreeFppf f d).app T (ULift.up D)).val -
-        ((abelMapOfDegreeToPicardDegreeFppf f d).app T (ULift.up
-          ⟨_, graphDivisor_basePoint_pow_mem_relativeEffectiveCartierDegreeSubfunctor_obj
-            f hx₀ d T⟩)).val := by
+        (basePointClass f hx₀ d T).val := by
   rw [abelJacobiMapOfDegreeToPicZeroFppf_app_apply,
     relativePicardDegreeZeroFppfSheafι_hom_app_toFppfSheaf_mk]
   rw [abelJacobiMapOfDegreeToPicZero_app_apply_val, abelJacobiMapOfDegree_app_apply,
     relativePicardToFppfSheafOfMul_app_div]
-  simp only [abelMapOfDegreeToPicardDegreeFppf_app_val, ← abelMapMonoidHom_apply, map_pow]
+  simp only [abelMapOfDegreeToPicardDegreeFppf_app_val, basePointClass_val,
+    ← abelMapMonoidHom_apply, map_pow]
 
 /-- An effective divisor whose Picard class is the translate of `σ` by the marked divisor
 has normalized Abel class `σ`. -/
@@ -151,10 +175,8 @@ theorem abelJacobiMapOfDegreeToPicZeroFppf_app_eq_of_translate {d : ℕ} {T : (O
     (D : (relativeEffectiveCartierDegreeSubfunctor f d).toFunctor.obj T)
     (σ : (relativePicardDegreeZeroFppfSheaf f).obj.obj T)
     (h : (abelMapOfDegreeToPicardDegreeFppf f d).app T (ULift.up D) =
-      relativePicardDegreeTranslateEquiv f 0 d (zero_add _)
-        ((abelMapOfDegreeToPicardDegreeFppf f d).app T (ULift.up
-          ⟨_, graphDivisor_basePoint_pow_mem_relativeEffectiveCartierDegreeSubfunctor_obj
-            f hx₀ d T⟩)) ((relativePicardDegreeZeroFppfSheafIso f).hom.app T σ)) :
+      relativePicardDegreeTranslateEquiv f 0 d (zero_add _) (basePointClass f hx₀ d T)
+        ((relativePicardDegreeZeroFppfSheafIso f).hom.app T σ)) :
     (abelJacobiMapOfDegreeToPicZeroFppf f hx₀ d).app T (ULift.up D) = σ := by
   apply Sheaf.injective_app_of_mono (relativePicardDegreeZeroFppfSheafι f) T
   rw [relativePicardDegreeZeroFppfSheafι_hom_app_abelJacobiMapOfDegreeToPicZeroFppf_app, h]
@@ -351,6 +373,7 @@ theorem lineBundleClass_mk_toInvertibleSheaf_eq_of_abelJacobiMapOfDegreeToPicZer
     relativePicardToFppfSheafOfMul_app_mk] at hab
   have hq := (relativePicardAddPresheafMk_eq_iff f (op T) _ _).mp (hinj hab)
   apply inv_injective
+  rw [← divisorBundleClass_def, ← divisorBundleClass_def]
   exact (relativePicardPresheafObjMulEquiv_mk f (op T) _).symm.trans
     ((congrArg (relativePicardPresheafObjMulEquiv f (op T)) hq).trans
       (relativePicardPresheafObjMulEquiv_mk f (op T) _))

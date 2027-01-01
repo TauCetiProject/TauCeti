@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.DoubleCoset
 public import Mathlib.NumberTheory.NumberField.AdeleRing
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Extension
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 public import TauCeti.Topology.Algebra.PointTopology.Prod
 
@@ -47,8 +49,8 @@ algebra maps of the coefficient rings:
 * the projections `p_v : G(𝔸_K) → G(K_v)` to the points over the completion at a finite place
   `v`, and `p_w : G(𝔸_K) → G(K_w)` at an infinite place `w`.
 
-Precomposition via `BialgHom.mapDomain` commutes with the rational diagonal by
-`TauCeti.AdelicPoints.mapDomain_diagonal`.
+Precomposition via `BialgHom.mapDomain` commutes with the rational diagonals by
+`TauCeti.AdelicPoints.mapDomain_diagonal` and `TauCeti.AdelicPoints.mapDomain_finiteDiagonal`.
 
 The projections are continuous, and each of them carries the rational diagonal to the
 corresponding rational diagonal; in particular `p_v` sends a rational point to its image in
@@ -71,11 +73,14 @@ its infinite coordinate is the identity point, not zero.
   adelic points is injective.
 * `TauCeti.AdelicPoints.finiteDiagonal_injective`: when `R` is not a field the rational diagonal
   into the finite adelic points is injective.
+* `TauCeti.AdelicPoints.ClassSet U`: the class set `G(K)\G(𝔸_{K,f})/U`, for a Hopf algebra `H`.
 * `TauCeti.AdelicPoints.finiteProjection`, `TauCeti.AdelicPoints.infiniteProjection`: the finite
   and infinite components.
 * `TauCeti.AdelicPoints.localProjection`, `TauCeti.AdelicPoints.infinitePlaceProjection`: the
   components at a finite and at an infinite place, factoring through
   `TauCeti.AdelicPoints.finiteLocalProjection` and `TauCeti.AdelicPoints.infiniteLocalProjection`.
+* `TauCeti.AdelicPoints.exists_finiteLocalProjection_eq_and_forall_ne`: the component of a finite
+  adelic point at one finite place can be replaced by any point of `G(K_v)`.
 * `TauCeti.AdelicPoints.localProjection_diagonal`,
   `TauCeti.AdelicPoints.infinitePlaceProjection_diagonal`: the local components of a rational point
   are its images in the local points.
@@ -90,6 +95,10 @@ its infinite coordinate is the identity point, not zero.
 * `TauCeti.AdelicPoints.exists_finiteEmbed_eq_iff`, `TauCeti.AdelicPoints.mrange_finiteEmbed`,
   `TauCeti.AdelicPoints.isEmbedding_finiteEmbed`: `finiteEmbed` is a topological embedding onto
   the adelic points with trivial infinite component.
+* `TauCeti.AdelicPoints.finiteAdelicPointsExtensionContinuousMulEquiv`: the finite adelic points
+  of `G` do not change when `R` is replaced by an integral extension with the same fraction field,
+  for example `ℤ` by `𝓞 ℚ`. The isomorphism preserves the rational diagonal by
+  `TauCeti.AdelicPoints.finiteAdelicPointsExtensionContinuousMulEquiv_finiteDiagonal`.
 
 ## References
 
@@ -217,6 +226,32 @@ variable (R) {H': Type*} [Semiring H'] [Bialgebra K H'] in
 theorem mapDomain_diagonal (φ : H →ₐc[K] H') (g : WithConv (H' →ₐ[K] K)) :
     BialgHom.mapDomain φ (diagonal R K H' g) = diagonal R K H (BialgHom.mapDomain φ g) :=
   BialgHom.mapDomain_mapValue_apply φ (Algebra.ofId K (AdeleRing R K)) g
+
+variable (R) {H': Type*} [Semiring H'] [Bialgebra K H'] in
+/-- Precomposition by the bialgebra homomorphism `φ` commutes with the rational diagonal
+`G(K) → G(𝔸_{K,f})`. -/
+theorem mapDomain_finiteDiagonal (φ : H →ₐc[K] H') (g : WithConv (H' →ₐ[K] K)) :
+    BialgHom.mapDomain φ (finiteDiagonal R K H' g) =
+      finiteDiagonal R K H (BialgHom.mapDomain φ g) :=
+  BialgHom.mapDomain_mapValue_apply φ (Algebra.ofId K (FiniteAdeleRing R K)) g
+
+variable (R) in
+/-- A homomorphism of affine groups carries rational points to rational points, inside the finite
+adelic points. -/
+theorem range_finiteDiagonal_le_comap_mapDomain {H H' : Type*} [Semiring H] [HopfAlgebra K H]
+    [Semiring H'] [HopfAlgebra K H'] (φ : H →ₐc[K] H') :
+    (finiteDiagonal R K H').range ≤ (finiteDiagonal R K H).range.comap (BialgHom.mapDomain φ) := by
+  rintro _ ⟨g, rfl⟩
+  exact ⟨BialgHom.mapDomain φ g, (mapDomain_finiteDiagonal R φ g).symm⟩
+
+/-! ### The class set -/
+
+/-- **The class set** `G(K)\G(𝔸_{K,f})/U` of a subgroup `U` of the finite adelic points of
+`G = Spec H`: the double quotient by the rational points `G(K)` on the left, through the finite
+diagonal, and by `U` on the right, with the quotient topology. -/
+abbrev ClassSet {H : Type*} [Semiring H] [HopfAlgebra K H]
+    (U : Subgroup (FiniteAdelicPoints R K H)) : Type _ :=
+  DoubleCoset.Quotient ((finiteDiagonal R K H).range : Set (FiniteAdelicPoints R K H)) U
 
 /-! ### Finite and infinite components -/
 
@@ -386,6 +421,25 @@ theorem localProjection_diagonal (v : HeightOneSpectrum R) (g : WithConv (H →�
     localProjection R K H v (diagonal R K H g) =
       (AlgHom.mapValue (Algebra.ofId K (v.adicCompletion K)) g : LocalPoints R K H v) := by
   rw [localProjection_apply, finiteProjection_diagonal, finiteLocalProjection_finiteDiagonal]
+
+/-- **The component of a finite adelic point at one place can be replaced.** For a finite adelic
+point `y` and a point `g` of `G(K_v)` there is a finite adelic point whose component at `v` is `g`
+and whose components at all other finite places are those of `y`. -/
+theorem exists_finiteLocalProjection_eq_and_forall_ne (y : FiniteAdelicPoints R K H)
+    (v : HeightOneSpectrum R) (g : LocalPoints R K H v) :
+    ∃ x : FiniteAdelicPoints R K H, finiteLocalProjection R K H v x = g ∧
+      ∀ w ≠ v, finiteLocalProjection R K H w x = finiteLocalProjection R K H w y := by
+  -- With `e` the idempotent of `𝔸_{K,f}` at `v`, the point sends `h` to `e (g h) + (1 - e) (y h)`.
+  let a : H →ₗ[K] FiniteAdeleRing R K :=
+    (FiniteAdeleRing.single K v).toLinearMap ∘ₗ g.ofConv.toLinearMap +
+      LinearMap.mulRight K (1 - FiniteAdeleRing.single K v 1) ∘ₗ y.ofConv.toLinearMap
+  have hv (h : H) : a h v = g h := by simp [a]
+  have hw (w) (hw : w ≠ v) (h : H) : a h w = y h w := by simp [a, hw]
+  let f : H →ₐ[K] FiniteAdeleRing R K := .ofLinearMap a
+    (FiniteAdeleRing.ext K fun w ↦ by obtain rfl | h := eq_or_ne w v <;> simp [*])
+    fun x y ↦ FiniteAdeleRing.ext K fun w ↦ by obtain rfl | h := eq_or_ne w v <;> simp [*]
+  exact ⟨toConv f, WithConv.ext <| AlgHom.ext fun h ↦ by simpa [f] using hv h,
+    fun w h ↦ WithConv.ext <| AlgHom.ext fun x ↦ by simpa [f] using hw w h x⟩
 
 /-- The component at an infinite place `w` of the infinite diagonal image of a rational point
 is its image in `G(K_w)`. -/
@@ -595,6 +649,65 @@ theorem exists_finiteEmbed_eq_iff {y : AdelicPoints R K H} :
 theorem isEmbedding_finiteEmbed : Topology.IsEmbedding (finiteEmbed R K H) :=
   Function.LeftInverse.isEmbedding finiteProjection_finiteEmbed continuous_finiteProjection
     continuous_finiteEmbed
+
+section ChangeOfIntegers
+
+variable (R K H) (B : Type*) [CommRing B] [IsDedekindDomain B] [Algebra R B]
+  [Algebra.IsIntegral R B] [Algebra B K] [IsFractionRing B K] [IsScalarTower R B K]
+
+/-- **Change of the ring of integers.** If `B / R` is an integral extension of Dedekind domains with
+the same fraction field `K`, for example `𝓞 ℚ / ℤ`, then the finite adelic points formed with `R`
+and with `B` are isomorphic. -/
+noncomputable def finiteAdelicPointsExtensionContinuousMulEquiv :
+    FiniteAdelicPoints R K H ≃ₜ* FiniteAdelicPoints B K H :=
+  (finiteAdeleExtensionEquiv R K B).mapValueContinuousMulEquiv
+
+variable {R K H B}
+
+/-- On coordinates, the change of the ring of integers is the extension of finite adeles. -/
+@[simp]
+theorem finiteAdelicPointsExtensionContinuousMulEquiv_apply_apply (x : FiniteAdelicPoints R K H)
+    (c : H) :
+    (finiteAdelicPointsExtensionContinuousMulEquiv R K H B x).ofConv c =
+      finiteAdeleExtension R K B K (x.ofConv c) := by
+  simp [finiteAdelicPointsExtensionContinuousMulEquiv]
+
+/-- On coordinates, the inverse of the change of the ring of integers is the inverse of the
+extension of finite adeles. -/
+@[simp]
+theorem finiteAdelicPointsExtensionContinuousMulEquiv_symm_apply_apply
+    (x : FiniteAdelicPoints B K H) (c : H) :
+    ((finiteAdelicPointsExtensionContinuousMulEquiv R K H B).symm x).ofConv c =
+      (finiteAdeleExtensionEquiv R K B).symm (x.ofConv c) := by
+  simp [finiteAdelicPointsExtensionContinuousMulEquiv]
+
+/-- Changing the ring of integers preserves the rational diagonal. -/
+@[simp]
+theorem finiteAdelicPointsExtensionContinuousMulEquiv_finiteDiagonal (g : WithConv (H →ₐ[K] K)) :
+    finiteAdelicPointsExtensionContinuousMulEquiv R K H B (finiteDiagonal R K H g) =
+      finiteDiagonal B K H g := by
+  ext c
+  simp [finiteDiagonal_def]
+
+/-- The inverse of the change of the ring of integers preserves the rational diagonal. -/
+@[simp]
+theorem finiteAdelicPointsExtensionContinuousMulEquiv_symm_finiteDiagonal
+    (g : WithConv (H →ₐ[K] K)) :
+    (finiteAdelicPointsExtensionContinuousMulEquiv R K H B).symm (finiteDiagonal B K H g) =
+      finiteDiagonal R K H g :=
+  (ContinuousMulEquiv.symm_apply_eq _).2
+    (finiteAdelicPointsExtensionContinuousMulEquiv_finiteDiagonal g).symm
+
+variable {H' : Type*} [Semiring H'] [Bialgebra K H'] in
+/-- The inverse of the change of the ring of integers is natural in the coordinate bialgebra. -/
+theorem mapDomain_finiteAdelicPointsExtensionContinuousMulEquiv_symm (φ : H →ₐc[K] H')
+    (x : FiniteAdelicPoints B K H') :
+    BialgHom.mapDomain φ ((finiteAdelicPointsExtensionContinuousMulEquiv R K H' B).symm x) =
+      (finiteAdelicPointsExtensionContinuousMulEquiv R K H B).symm (BialgHom.mapDomain φ x) := by
+  ext c
+  simp
+
+end ChangeOfIntegers
 
 end AdelicPoints
 

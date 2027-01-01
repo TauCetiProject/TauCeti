@@ -8,10 +8,9 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ConleyZehnder.Fredholm
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent.Linearized
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.End.Frame
-import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
-import TauCeti.Geometry.Manifold.Flow.TimeDependent.LocalDiffeomorph
+import TauCeti.Geometry.Symplectic.Floer.EndLinearization.PropagatorIndex
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.OrbitFrame
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pullback
-import TauCeti.Topology.FiberBundle.Separation
 
 /-!
 # The linearized Floer operator along a pair of pants in a closed manifold is Fredholm
@@ -71,145 +70,6 @@ local notation "𝕀" => unitInterval
 
 attribute [local instance] InnerProductSpace.complexToReal
 
-/-! ### The propagators at the ends -/
-
-section Propagator
-
-variable {E H' M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace H'] {I : ModelWithCorners ℝ E H'} [TopologicalSpace M] [ChartedSpace H' M]
-  [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] [T2Space M] [BoundarylessManifold I M] [CompactSpace M]
-  {σ : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ} {q : Puncture}
-  {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
-  {J : ℝ → ∀ y : M, TangentSpace I y →L[ℝ] TangentSpace I y}
-  {Θ : ℝ → ∀ y : M, F →L[ℝ] TangentSpace I y} {Ψ : ℝ → F →L[ℝ] E}
-  (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
-    (fun p : ℝ × M ↦ (⟨p.2, σ.hamiltonianVectorField (H q p.1) p.2⟩ : TangentBundle I M)))
-  (hX' : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1 (fun p : ℝ × M ↦
-    (⟨p.2, σ.hamiltonianVectorField (positiveEndHamiltonian H q p.1) p.2⟩ : TangentBundle I M)))
-  {x : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1}
-
-include hX' in
-/-- The flow of the end Hamiltonian of a positive end is defined at all times. -/
-private theorem mem_timeDependentFlowDomain_positiveEndHamiltonian (p : (ℝ × ℝ) × M) :
-    p ∈ timeDependentFlowDomain
-      fun t ↦ σ.hamiltonianVectorField (positiveEndHamiltonian H q t) :=
-  mem_timeDependentFlowDomain.2 <| IsCompleteVectorField.mem_flowDomain
-    (isCompleteVectorField_timeDependentSuspensionField_of_compactSpace hX') _ _
-
-include hX hX'
-
-/-- The trajectory of the end Hamiltonian of a positive end through the starting point of a
-one-periodic orbit `x` of `H_q` is `t ↦ x(±t)`. -/
-private theorem timeDependentFlowOf_positiveEndHamiltonian_apply (t : ℝ) :
-    timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (positiveEndHamiltonian H q t)) 0 t
-      (x.val 0) = x.val (q.endSign * t) := by
-  rw [timeDependentFlowOf_positiveEndHamiltonian hX hX'
-    (isCompleteVectorField_timeDependentSuspensionField_of_compactSpace hX)]
-  exact timeDependentFlowOf_eq_of_forall_hasMFDerivAt (fun _ ↦ hX.contMDiffAt)
-    (mem_periodicSolutions.1 (contractiblePeriodicSolutions_subset x.property)).1 0 _
-
-/-- The starting point of a one-periodic orbit of `H_q` is fixed by the time-one map of the end
-Hamiltonian of the positive end. -/
-private theorem isFixedPt_timeDependentFlowOf_positiveEndHamiltonian :
-    IsFixedPt (timeDependentFlowOf
-      (fun t ↦ σ.hamiltonianVectorField (positiveEndHamiltonian H q t)) 0 (0 + 1)) (x.val 0) := by
-  have h := periodic_comp_endSign_mul (q := q)
-    (mem_periodicSolutions.1 (contractiblePeriodicSolutions_subset x.property)).2 0
-  dsimp only at h
-  rw [IsFixedPt, timeDependentFlowOf_positiveEndHamiltonian_apply hX hX', h, mul_zero]
-
-omit [FiniteDimensional ℂ F] in
-/-- In a unitary frame near a one-periodic orbit of `H_q`, the coefficient of the orbit is
-one-periodic. -/
-theorem periodic_trivializedCoeff_of_isUnitaryOrbitFrame (hH : Periodic (H q) 1)
-    (hΘ : σ.IsUnitaryOrbitFrame J (positiveEndHamiltonian H q) (x.val 0) Θ Ψ) :
-    Periodic (trivializedCoeff Ψ fun _ ↦ 0) 1 :=
-  hΘ.periodic_trivializedCoeff hX' (periodic_positiveEndHamiltonian hH)
-    (mem_timeDependentFlowDomain_positiveEndHamiltonian hX' _)
-    (isFixedPt_timeDependentFlowOf_positiveEndHamiltonian hX hX')
-
-omit [FiniteDimensional ℂ F] in
-/-- If a family of maps along the end `q`, equal to `Θ_t(u)` far out on the end for a unitary frame
-`Θ` near the orbit `x`, converges at the angle `±t` to `ρ` at the point `x(t)`, then
-`ρ = dφ_{0,t}(x(0)) ∘ Ψ_{±t}` for the flow `φ` of `H_q`. -/
-private theorem apply_eq_mfderiv_of_tendsto
-    (hΘ : σ.IsUnitaryOrbitFrame J (positiveEndHamiltonian H q) (x.val 0) Θ Ψ) {T₀ : ℝ}
-    {u : ℝ × ℝ → M} {ξ : ∀ z, TangentSpace I (u z)} (t : 𝕀) {v : F}
-    (hξ : ∀ z : ℝ × ℝ, T₀ ≤ z.1 → ξ z = Θ z.2 (u z) v) {w : TangentSpace I (orbitLoop x t)}
-    (hlim : Tendsto (fun z ↦ (⟨u z, ξ z⟩ : TangentBundle I M)) (atTop ×ˢ 𝓝 (q.endSign * t))
-      (𝓝 ⟨orbitLoop x t, w⟩)) :
-    (w : E) = mfderiv I I (timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H q t)) 0 t)
-      (x.val 0) (Ψ (q.endSign * t) v) := by
-  have hT : T2Space (TangentBundle I M) :=
-    inferInstanceAs (T2Space (TotalSpace E (TangentSpace I : M → Type _)))
-  have hx : orbitLoop x t = timeDependentFlowOf
-      (fun t ↦ σ.hamiltonianVectorField (positiveEndHamiltonian H q t)) 0 (q.endSign * t)
-        (x.val 0) := by
-    rw [timeDependentFlowOf_positiveEndHamiltonian_apply hX hX', endSign_mul_endSign_mul,
-      orbitLoop_apply]
-  have hu : Tendsto u (atTop ×ˢ 𝓝 (q.endSign * (t : ℝ))) (𝓝 (orbitLoop x t)) :=
-    ((FiberBundle.continuous_proj E (TangentSpace I : M → Type _)).tendsto _).comp hlim
-  rw [hx] at hu
-  -- By continuity of the frame, the limit is the value of the frame on the orbit.
-  have hlim' := (hΘ.contMDiffAt v (q.endSign * t)).continuousAt.tendsto.comp
-    ((tendsto_snd (f := (atTop : Filter ℝ))).prodMk_nhds hu)
-  have h := tendsto_nhds_unique (hlim.congr' ?_) hlim'
-  · dsimp only at h
-    rw [hΘ.apply_flow, TotalSpace.mk.injEq] at h
-    have h₂ := eq_of_heq h.2
-    rwa [timeDependentFlowOf_positiveEndHamiltonian hX hX'
-      (isCompleteVectorField_timeDependentSuspensionField_of_compactSpace hX),
-      endSign_mul_endSign_mul] at h₂
-  · filter_upwards [(eventually_ge_atTop T₀).prod_inl _] with z hz
-    exact congrArg (TotalSpace.mk' E (u z)) (hξ z hz)
-
-omit [CompactSpace M] hX' in
-/-- At an input the asymptotic frame carries the propagator of the coefficient of the orbit to the
-linearized flow. -/
-private theorem apply_dysonSeriesLeft_of_input {G : ℝ → M → ℝ}
-    (hΘ : σ.IsUnitaryOrbitFrame J G (x.val 0) Θ Ψ)
-    {ρ : ∀ t, F ≃L[ℝ] TangentSpace I (orbitLoop x t)} (hρ : ∀ (t : 𝕀) v, (ρ t v : E) =
-      mfderiv I I (timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H q t)) 0 t) (x.val 0)
-        (Ψ t v)) (t : 𝕀) (v : F) :
-    ρ t (dysonSeriesLeft (trivializedCoeff Ψ fun _ ↦ 0) t v) =
-      orbitLinearizedFlow hX x t (ρ 0 v) := by
-  have : CompleteSpace F := FiniteDimensional.completeSpace ℂ F
-  have h₀ : (ρ 0 v : E) = Ψ 0 v := by
-    have h := hρ 0 v
-    rwa [Set.Icc.coe_zero, mfderiv_timeDependentFlowOf_self] at h
-  have h := hρ t (dysonSeriesLeft (trivializedCoeff Ψ fun _ ↦ 0) t v)
-  rw [hΘ.apply_dysonSeriesLeft, ← h₀] at h
-  exact h.trans (orbitLinearizedFlow_apply hX x t (ρ 0 v)).symm
-
-/-- At the output the asymptotic frame carries the propagator of the coefficient of the orbit to the
-linearized flow, run backwards from the time `1`. -/
-private theorem apply_dysonSeriesLeft_of_output (hH : Periodic (H q) 1)
-    (hΘ : σ.IsUnitaryOrbitFrame J (positiveEndHamiltonian H q) (x.val 0) Θ Ψ)
-    {ρ : ∀ t, F ≃L[ℝ] TangentSpace I (orbitLoop x t)} (hρ : ∀ (t : 𝕀) v, (ρ t v : E) =
-      mfderiv I I (timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H q t)) 0 t) (x.val 0)
-        (Ψ (-t) v)) (t : 𝕀) {v : F} {w : TangentSpace I (orbitLoop x 0)}
-    (hw : ρ 1 v = orbitLinearizedFlow hX x 1 w) :
-    ρ (unitInterval.symm t) (dysonSeriesLeft (trivializedCoeff Ψ fun _ ↦ 0) t v) =
-      orbitLinearizedFlow hX x (unitInterval.symm t) w := by
-  have : CompleteSpace F := FiniteDimensional.completeSpace ℂ F
-  have hcX : IsCompleteVectorField
-      (timeDependentSuspensionField fun t ↦ σ.hamiltonianVectorField (H q t)) :=
-    isCompleteVectorField_timeDependentSuspensionField_of_compactSpace hX
-  -- The linearized flow is injective, so `w = Ψ_{-1} v`.
-  have hv : Ψ (-1) v = w := by
-    have h := (hρ 1 v).symm.trans (hw.trans (orbitLinearizedFlow_apply hX x 1 w))
-    rw [Set.Icc.coe_one] at h
-    exact injective_mfderiv_timeDependentFlowOf hX (s := 0) (t := 1) (x := x.val 0)
-      (mem_timeDependentFlowDomain.2 (hcX.mem_flowDomain _ _)) h
-  have h := hρ (unitInterval.symm t) (dysonSeriesLeft (trivializedCoeff Ψ fun _ ↦ 0) t v)
-  rw [unitInterval.coe_symm_eq, neg_sub, hΘ.apply_sub_one_dysonSeriesLeft hX'
-    (periodic_positiveEndHamiltonian hH)
-    (mem_timeDependentFlowDomain_positiveEndHamiltonian hX' _)
-    (isFixedPt_timeDependentFlowOf_positiveEndHamiltonian hX hX'), hv] at h
-  exact h.trans (orbitLinearizedFlow_apply hX x (unitInterval.symm t) w).symm
-
-end Propagator
-
 /-! ### The coefficient field and the Fredholm property -/
 
 section Fredholm
@@ -251,13 +111,14 @@ theorem IsPairOfPantsFrame.apply_dysonSeriesLeft_trivializedCoeff
       ρ .inf (unitInterval.symm t) (dysonSeriesLeft (trivializedCoeff (Ψ .inf) fun _ ↦ 0) t v) =
         orbitLinearizedFlow (hX .inf) (x .inf) (unitInterval.symm t) w := by
   -- The asymptotic frames are the unitary frames of the orbits.
-  have hρ (q : Puncture) (t : 𝕀) (v : F) := apply_eq_mfderiv_of_tendsto (hX q) (hX' q) (hΘ q)
+  have hρ (q : Puncture) (t : 𝕀) (v : F) := (hΘ q).apply_eq_mfderiv_of_tendsto (hX q) (hX' q)
     (u := u ∘ positiveEndChart q) (ξ := fun z ↦ χ (positiveEndChart q z) v) t
     (fun z hz ↦ hχe q z.1 z.2 hz v) (hχ.tendsto_positiveEndChart q t v)
   refine ⟨fun q hq t v ↦ ?_, fun t v w hw ↦ ?_⟩
-  · refine apply_dysonSeriesLeft_of_input (hX q) (hΘ q) (fun t v ↦ (hρ q t v).trans ?_) t v
+  · refine (hΘ q).apply_dysonSeriesLeft_eq_orbitLinearizedFlow (fun t v ↦
+      ((hρ q t v).trans ?_).trans (orbitLinearizedFlow_apply (hX q) (x q) t _).symm) t v
     rw [Puncture.endSign_eq_one hq, one_mul]
-  · refine apply_dysonSeriesLeft_of_output (hX .inf) (hX' .inf) hH (hΘ .inf)
+  · refine (hΘ .inf).apply_symm_dysonSeriesLeft_eq_orbitLinearizedFlow (hX .inf) (hX' .inf) hH
       (fun t v ↦ (hρ .inf t v).trans ?_) t hw
     rw [endSign_inf, neg_one_mul]
 
@@ -377,7 +238,7 @@ theorem IsPairOfPantsFrame.isFredholm_jetOperator_floerFrameConformalJetCoeff
   exact hχ.isFredholm_jetOperator (fun q ↦ orbitLinearizedFlow_zero (hX q) (x q))
     (fun q ↦ (isNondegenerateFixedPt_iff_orbitLinearizedFlow (hX q) (x q)).1 (hx q))
     (fun q ↦ (hΘ q).contDiff_trivializedCoeff)
-    (fun q ↦ periodic_trivializedCoeff_of_isUnitaryOrbitFrame (hX q) (hX' q) (hH q) (hΘ q))
+    (fun q ↦ (hΘ q).periodic_trivializedCoeff_of_positiveEnd (hX q) (hX' q) (hH q))
     (fun q ↦ (hΘ q).im_inner_trivializedCoeff_add_eq_zero hσ) hSi hSo
     (hχJ.memLp_top_floerFrameConformalJetCoeff hσ hΘ hχe cov htor hH hHs hKH hJe hJq hJ hK hfl hus)
     (.of_forall fun z b d ↦ by simp [floerFrameConformalJetCoeff_apply])

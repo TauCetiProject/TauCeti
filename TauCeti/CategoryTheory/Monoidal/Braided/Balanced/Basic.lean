@@ -26,7 +26,9 @@ category whose twist is compatible with duals.
 * `TauCeti.BalancedCategory.twist_hom_app_comp`: naturality of the twist, `θ_X ≫ f = f ≫ θ_Y`;
 * `TauCeti.BalancedCategory.twist_hom_app_unit`, `TauCeti.BalancedCategory.twist_inv_app_unit`:
   the twist and its inverse are trivial on the unit object;
-* `TauCeti.BalancedCategory.twist_inv_tensor`: the balancing axiom for the inverse twist.
+* `TauCeti.BalancedCategory.twist_inv_tensor`: the balancing axiom for the inverse twist;
+* `TauCeti.BalancedCategory.comp_inv_braiding`, `TauCeti.BalancedCategory.inv_braiding_comp`: on
+  morphisms out of and into the unit, an inverse crossing is a crossing after the twists.
 
 The class is named `BalancedCategory` rather than `Balanced` because Mathlib's
 `CategoryTheory.Balanced` is the unrelated notion of a category in which every morphism that is
@@ -103,6 +105,16 @@ theorem comp_inv_braiding {X Y : C} (f : 𝟙_ C ⟶ X ⊗ Y) :
   apply (Iso.comp_inv_eq _).mpr
   simpa only [Functor.id_map, Functor.id_obj, twist_hom_app_unit, twist_tensor,
     Category.id_comp, Category.assoc] using (twist (C := C)).hom.naturality f |>.symm
+
+/-- On a morphism into the unit, balancing replaces an inverse crossing by a crossing
+and the twists of the two tensor factors. -/
+@[reassoc]
+theorem inv_braiding_comp {X Y : C} (f : X ⊗ Y ⟶ 𝟙_ C) :
+    (β_ X Y).inv ≫ f = (twist.hom.app Y ⊗ₘ twist.hom.app X) ≫ (β_ Y X).hom ≫ f := by
+  have h := twist_hom_app_comp f
+  rw [twist_tensor, twist_hom_app_unit, Category.comp_id] at h
+  rw [Iso.inv_comp_eq, ← braiding_naturality_assoc]
+  simpa using h.symm
 
 end BalancedCategory
 

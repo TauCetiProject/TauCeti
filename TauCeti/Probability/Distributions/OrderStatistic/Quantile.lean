@@ -65,10 +65,7 @@ theorem quantile_of_hasLaw_orderStatistic_iid {Ω : Type*} [MeasurableSpace Ω]
     (hlaw : ∀ i, HasLaw (X i) μ P) (k : Fin n) (hu : u ∈ Ioo 0 1) :
     (P.map (fun ω => orderStatistic k fun i => X i ω)).quantile u =
       μ.quantile (inverseRegularizedIncompleteBeta ((k : ℝ) + 1) ((n : ℝ) - k) u) := by
-  have hstat := (hasLaw_map (measurable_orderStatistic k).aemeasurable).comp
-    (hindep.hasLaw_pi hlaw)
-  simp only [Function.comp_def] at hstat
-  rw [hstat.map_eq]
+  rw [(hindep.hasLaw_orderStatistic hlaw k).map_eq]
   exact quantile_map_orderStatistic_pi k hu
 
 /-- At `k = 0`, the inverse-Beta order-statistic quantile formula specializes to

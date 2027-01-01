@@ -18,7 +18,7 @@ import TauCeti.Probability.Independence.Map
 /-!
 # Isotropic Gaussian vectors
 
-A vector with scalar covariance matrix is obtained by scaling and translating a standard
+A Gaussian vector with scalar covariance matrix is obtained by scaling and translating a standard
 Gaussian. A nonzero scale allows standardization, and the squared length of a centered
 projection divided by the variance has chi-squared law with degrees of freedom equal to the
 dimension of the subspace. Projections onto two orthogonal subspaces are independent even
@@ -26,11 +26,21 @@ at zero scale. In dimension at least `3` the real-valued reciprocal `(‖x‖ ^ 
 the value `0` at the origin, is integrable under `N(θ, v I)`
 (`TauCeti.Probability.integrable_inv_norm_sq_multivariateGaussian`).
 
+In terms of the variance `v ≥ 0`, the law `N(m, v I)` is the image of the standard Gaussian law
+under `x ↦ m + √v x`
+(`TauCeti.Probability.multivariateGaussian_smul_one_eq_map_stdGaussian`), and integrals of
+arbitrary functions change variables accordingly
+(`TauCeti.Probability.integral_multivariateGaussian_smul_one`).
+
 For `v > 0` the law `N(m, v I)` is Lebesgue measure tilted by `x ↦ -‖x - m‖² / (2 v)`
 (`TauCeti.Probability.multivariateGaussian_smul_one_eq_tilted`). Consequently, tilting by
 `x ↦ f x + ⟪g, x⟫` is tilting the law centred at `m + v g` by `f`
 (`TauCeti.Probability.multivariateGaussian_smul_one_tilted_add_inner`): the linear part of a tilt
 of an isotropic Gaussian law is absorbed by a translation, as in the Cameron–Martin formula.
+
+On any finite-dimensional real inner product space, tilting an additive Haar measure by
+`x ↦ -(κ / 2) ‖x‖²` with `κ > 0` gives the standard Gaussian law dilated by `(√κ)⁻¹`
+(`MeasureTheory.Measure.tilted_neg_div_two_mul_norm_sq`).
 -/
 
 public section
@@ -140,6 +150,29 @@ namespace TauCeti.Probability
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
+/-- For `v ≥ 0`, the law `N(m, v I)` is the image of the standard Gaussian law under
+`x ↦ m + √v x`. -/
+theorem multivariateGaussian_smul_one_eq_map_stdGaussian {v : ℝ} (hv : 0 ≤ v)
+    (m : EuclideanSpace ℝ ι) :
+    multivariateGaussian m (v • (1 : Matrix ι ι ℝ)) =
+      (stdGaussian (EuclideanSpace ℝ ι)).map (fun x ↦ m + √v • x) := by
+  simpa only [Real.sq_sqrt hv] using m.multivariateGaussian_sq_smul_one_eq_map_stdGaussian √v
+
+/-- For `v ≥ 0`, integrals against `N(m, v I)` are integrals against the standard Gaussian law after
+the change of variables `x ↦ m + √v x`. The function `h` need not be measurable. -/
+theorem integral_multivariateGaussian_smul_one {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {v : ℝ} (hv : 0 ≤ v) (m : EuclideanSpace ℝ ι) (h : EuclideanSpace ℝ ι → F) :
+    ∫ x, h x ∂multivariateGaussian m (v • (1 : Matrix ι ι ℝ)) =
+      ∫ x, h (m + √v • x) ∂stdGaussian (EuclideanSpace ℝ ι) := by
+  rw [multivariateGaussian_smul_one_eq_map_stdGaussian hv]
+  by_cases hF : CompleteSpace F
+  swap
+  · simp [integral_of_not_completeSpace hF]
+  rcases hv.eq_or_lt with rfl | hv
+  · simp
+  · exact ((MeasurableEquiv.smul₀ √v (Real.sqrt_ne_zero'.2 hv)).trans
+      (MeasurableEquiv.addLeft m)).measurableEmbedding.integral_map h
+
 /-- In dimension at least `3`, the real-valued reciprocal `(‖x‖ ^ 2)⁻¹`, which takes the value `0`
 at the origin, is integrable under `multivariateGaussian θ (v I)` for every real `v`. For `v > 0`
 this is the usual integrability of `‖x‖⁻²` under `N(θ, v I)`; for `v ≤ 0` the law is the point
@@ -213,3 +246,27 @@ theorem multivariateGaussian_smul_one_tilted_add_inner {v : ℝ} (hv : 0 < v)
   ring
 
 end TauCeti.Probability
+
+namespace MeasureTheory.Measure
+
+/-- Tilting any additive Haar measure by `-(κ / 2) ‖x‖²`, `κ > 0`, gives the standard Gaussian law
+dilated by `(√κ)⁻¹`: the tilt does not depend on the normalisation of the measure. -/
+theorem tilted_neg_div_two_mul_norm_sq {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+    (μ : Measure E) [μ.IsAddHaarMeasure] {κ : ℝ} (hκ : 0 < κ) :
+    μ.tilted (fun x ↦ -(κ / 2 * ‖x‖ ^ 2)) = (stdGaussian E).map ((√κ)⁻¹ • ·) := by
+  have hc : (√κ)⁻¹ ≠ 0 := (inv_pos.2 (sqrt_pos.2 hκ)).ne'
+  have hexp (x : E) : -‖x‖ ^ 2 / (2 * (√κ)⁻¹ ^ 2) = -(κ / 2 * ‖x‖ ^ 2) := by
+    rw [inv_pow, sq_sqrt hκ.le]
+    field_simp
+  have h := TauCeti.Probability.map_smul_stdGaussian_eq_withDensity_norm E hc
+  simp_rw [hexp] at h
+  have hprob : IsProbabilityMeasure ((stdGaussian E).map ((√κ)⁻¹ • ·)) :=
+    (isProbabilityMeasure_map_iff (by fun_prop)).2 inferInstance
+  rw [h] at hprob ⊢
+  rw [isAddLeftInvariant_eq_smul μ volume, ← coe_nnreal_smul,
+    tilted_smul_measure _ _ (ENNReal.coe_ne_zero.2
+      (addHaarScalarFactor_pos_of_isAddHaarMeasure μ volume).ne') ENNReal.coe_ne_top]
+  exact tilted_eq_withDensity_of_isProbabilityMeasure (by fun_prop)
+
+end MeasureTheory.Measure

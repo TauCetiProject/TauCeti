@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.ExteriorPower.Basis
 public import TauCeti.RingTheory.FittingIdeal.Basic
+public import TauCeti.RingTheory.FittingIdeal.Projective.Basic
 
 import TauCeti.LinearAlgebra.ExteriorPower.PairingDual
 import TauCeti.LinearAlgebra.Matrix.Compound
@@ -50,9 +51,15 @@ For a map between finite free modules of the same rank, passing to its top exter
 preserves the zeroth Fitting ideal of its cokernel
 (`LinearMap.fittingIdeal_coker_zero_exteriorPower_top`).
 
-For a map into a projective module, the ideal of `p × p` minors is zero exactly when the `p`-th
-exterior power of the map is zero
+For a map `f : P → M` into a projective module, let `I` be the ideal of `p × p` minors. The image
+of `⋀ᵖf` lies in `I • ⋀ᵖM` (`LinearMap.exteriorPower_map_mem_minorsIdeal_smul_top`). So every linear
+form on `⋀ᵖM` maps this image into `I` (`LinearMap.apply_exteriorPower_map_mem_minorsIdeal`), and
+`I` is zero exactly when `⋀ᵖf` is zero
 (`LinearMap.minorsIdeal_range_eq_bot_iff_exteriorPower_map_eq_zero`).
+
+If `⋀ⁿ⁺¹f = 0` for a map `f` into a finite projective module of constant rank `n + r`, then the
+cokernel of `f` cannot be a proper quotient of a finite projective module of constant rank `r`
+(`LinearMap.injective_of_exteriorPower_map_eq_zero_of_surjective`).
 
 ## Implementation notes
 
@@ -183,23 +190,70 @@ theorem fittingIdeal_coker_zero_exteriorPower_top (f : M →ₗ[R] N) {n : ℕ}
 
 end Top
 
+/-- **Exterior powers and minors.** For a linear map `f : P → M` into a projective module, the image
+of `⋀ᵖf` lies in `I • ⋀ᵖM`, where `I` is the ideal of `p × p` minors of `f`. -/
+theorem exteriorPower_map_mem_minorsIdeal_smul_top {R P M : Type*} [CommRing R] [AddCommGroup P]
+    [Module R P] [AddCommGroup M] [Module R M] [Projective R M] (f : P →ₗ[R] M) (p : ℕ)
+    (x : ⋀[R]^p P) :
+    exteriorPower.map p f x ∈ (range f).minorsIdeal p • (⊤ : Submodule R (⋀[R]^p M)) := by
+  set I := (range f).minorsIdeal p
+  suffices h : (I • (⊤ : Submodule R (⋀[R]^p M))).mkQ ∘ₗ exteriorPower.map p f = 0 by
+    simpa using LinearMap.congr_fun h x
+  refine exteriorPower.linearMap_ext (AlternatingMap.ext fun v ↦ ?_)
+  -- Modulo the minors, the wedge of the `f (v i)` pairs to zero with every wedge of functionals.
+  have h₀ : (1 : R ⧸ I) ⊗ₜ[R] exteriorPower.ιMulti R p (fun i ↦ f (v i)) = 0 :=
+    exteriorPower.tensor_eq_zero_of_forall_tensorComponent_pairingDual_ιMulti fun g ↦ by
+      simpa [exteriorPower.pairingDual_ιMulti_ιMulti, Algebra.smul_def,
+        Ideal.Quotient.eq_zero_iff_mem] using
+        Submodule.det_mem_minorsIdeal g (v := fun i ↦ f (v i)) fun i ↦ mem_range_self f (v i)
+  have h₁ := congr(TensorProduct.quotTensorEquivQuotSMul _ I $h₀)
+  rw [← map_one (Ideal.Quotient.mk I), TensorProduct.quotTensorEquivQuotSMul_mk_tmul] at h₁
+  simpa [Function.comp_def] using h₁
+
+/-- **Linear forms on an exterior power and minors.** For a linear map `f : P → M` into a projective
+module, every linear form on `⋀ᵖM` maps the image of `⋀ᵖf` into the ideal of `p × p` minors of
+`f`. -/
+theorem apply_exteriorPower_map_mem_minorsIdeal {R P M : Type*} [CommRing R] [AddCommGroup P]
+    [Module R P] [AddCommGroup M] [Module R M] [Projective R M] (f : P →ₗ[R] M) (p : ℕ)
+    (μ : Dual R (⋀[R]^p M)) (x : ⋀[R]^p P) :
+    μ (exteriorPower.map p f x) ∈ (range f).minorsIdeal p := by
+  simpa using smul_top_le_comap_smul_top _ μ (f.exteriorPower_map_mem_minorsIdeal_smul_top p x)
+
 /-- **Minors and exterior powers.** For a linear map `f : P → M` into a projective module, all
 `p × p` minors of `f` vanish exactly when its `p`-th exterior power vanishes. -/
 theorem minorsIdeal_range_eq_bot_iff_exteriorPower_map_eq_zero {R P M : Type*}
     [CommRing R] [AddCommGroup P] [Module R P] [AddCommGroup M] [Module R M] [Projective R M]
     (f : P →ₗ[R] M) (p : ℕ) :
     (range f).minorsIdeal p = ⊥ ↔ exteriorPower.map p f = 0 := by
-  rw [← le_bot_iff, minorsIdeal_le_iff]
-  refine ⟨fun h ↦ exteriorPower.linearMap_ext (AlternatingMap.ext fun x ↦ ?_), fun h g v hv ↦ ?_⟩
-  · -- The minors are the pairings of the wedge of the `f (x i)` with wedges of functionals on `M`.
-    have h₀ : (1 : R) ⊗ₜ[R] exteriorPower.ιMulti R p (fun i ↦ f (x i)) = 0 :=
-      exteriorPower.tensor_eq_zero_of_forall_tensorComponent_pairingDual_ιMulti fun g ↦ by
-        simpa [exteriorPower.pairingDual_ιMulti_ιMulti] using
-          h g (fun i ↦ f (x i)) fun i ↦ ⟨x i, rfl⟩
-    simpa using congr(TensorProduct.lid R _ $h₀)
-  · choose x hx using hv
+  refine ⟨fun h ↦ LinearMap.ext fun x ↦ ?_, fun h ↦ ?_⟩
+  · simpa [h] using f.exteriorPower_map_mem_minorsIdeal_smul_top p x
+  · rw [← le_bot_iff, minorsIdeal_le_iff]
+    intro g v hv
+    choose x hx using hv
     simpa [hx] using congr(exteriorPower.pairingDual R M p (exteriorPower.ιMulti R p g)
       ($h (exteriorPower.ιMulti R p x)))
+
+/-- **The rank of a cokernel.** Let `f : P → M` be a map into a finite projective module of constant
+rank `n + r` with `⋀ⁿ⁺¹f = 0`. Then every surjection from a finite projective module `Q` of constant
+rank `r` onto the cokernel of `f` is injective. So if there is such a surjection, then the cokernel
+is projective of rank `r`. -/
+theorem injective_of_exteriorPower_map_eq_zero_of_surjective {R P M Q : Type*} [CommRing R]
+    [AddCommGroup P] [Module R P] [AddCommGroup M] [Module R M] [Module.Finite R M] [Projective R M]
+    [AddCommGroup Q] [Module R Q] [Module.Finite R Q] [Projective R Q] {n r : ℕ}
+    (hM : ∀ p, rankAtStalk (R := R) M p = n + r) (hQ : ∀ p, rankAtStalk (R := R) Q p = r)
+    {f : P →ₗ[R] M} (hf : exteriorPower.map (n + 1) f = 0) {q : Q →ₗ[R] M ⧸ range f}
+    (hq : Function.Surjective q) : Function.Injective q := by
+  obtain _ | r := r
+  · have : Subsingleton Q := rankAtStalk_eq_zero_iff_subsingleton.1 (funext hQ)
+    exact Function.injective_of_subsingleton q
+  -- `hf` says that `Fitt_r` of the cokernel is zero. Computed from `Q`, of rank `r + 1`, this
+  -- Fitting ideal is the ideal of coordinates of `ker q`.
+  rw [← ker_eq_bot, ← minorsIdeal_one_eq_bot_iff (Module.eval_apply_injective R),
+    show 1 = r + 1 - r by omega,
+    ← TauCeti.fittingIdeal_eq_minorsIdeal_ker_of_rankAtStalk_eq hQ hq,
+    TauCeti.fittingIdeal_eq_minorsIdeal_ker_of_rankAtStalk_eq hM (mkQ_surjective _), ker_mkQ,
+    show n + (r + 1) - r = n + 1 by omega, minorsIdeal_range_eq_bot_iff_exteriorPower_map_eq_zero,
+    hf]
 
 end LinearMap
 

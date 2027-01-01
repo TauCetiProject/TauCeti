@@ -9,6 +9,7 @@ public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.Probability.Process.RunningMax
 import Mathlib.Algebra.Order.Disjointed
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
+import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.MaximalInequality.Basic
 import TauCeti.Probability.Martingale.OnCover
@@ -25,7 +26,8 @@ The Gundy decomposition writes `f = g + b + h` as a sum of three martingales for
 filtration. At `-∞` the backward limit is split at the height: `g → 1_{‖u‖ < a} u`,
 `b → 1_{‖u‖ ≥ a} u` and `h → 0`. At every time `n`,
 
-* the good part is bounded: `‖gₙ‖ ≤ 2a` almost everywhere, and `‖gₙ‖₁ ≤ 3‖fₙ‖₁`;
+* the good part is bounded: `‖gₙ‖ ≤ 2a` almost everywhere, and `‖gₙ‖₁ ≤ 3‖fₙ‖₁`; by
+  interpolation, `‖gₙ‖ₚᵖ ≤ (2a)ᵖ⁻¹ · 3‖fₙ‖₁` for every finite `p ≥ 1`;
 * the bad part vanishes off a small set: `a · μ {b★ₙ > 0} ≤ 3‖fₙ‖₁`, where
   `b★ₙ = sup_{j ≤ n} ‖bⱼ‖` is `TauCeti.runningMax`;
 * the third part has small variation: `∑_{j ≤ n} ‖hⱼ - hⱼ₋₁‖₁ ≤ 4‖fₙ‖₁`.
@@ -562,10 +564,10 @@ private theorem tsum_lintegral_crossingJump_le (hf : Martingale f ℱ μ) (n : �
         ENNReal.tsum_mul_left
     _ ≤ 2 * ∫⁻ ω, ‖f n ω‖ₑ ∂μ := by
         gcongr
-        exact hf.tsum_setLIntegral_eNorm_le (fun i : ℕ ↦ n - i) (fun i ↦ by omega)
-          (fun i ↦ hC _) fun i j hij ↦ by
+        exact hf.martingaleOnCover.tsum_setLIntegral_eNorm_le (fun i : ℕ ↦ n - i)
+          (fun i ↦ by omega) (fun i ↦ hC _) fun i j hij ↦ by
             have hij' : n - (i : ℤ) ≠ n - j := by omega
-            exact pairwise_disjoint_firstCrossingSet _ _ hij'
+            exact Disjoint.aedisjoint (pairwise_disjoint_firstCrossingSet _ _ hij')
 
 /-- Markov's inequality for the compensator rests on `‖Aₙ‖₁ ≤ 2‖fₙ‖₁`. -/
 private theorem lintegral_compensator_le (hf : Martingale f ℱ μ) (n : ℤ) :
@@ -651,8 +653,8 @@ private theorem lintegral_tsum_stopSet_le (hf : Martingale f ℱ μ) (n : ℤ) :
   rw [lintegral_tsum fun i ↦ ((hf.integrable _).aestronglyMeasurable.eNorm).indicator
     (ℱ.le _ _ (hS i))]
   simp_rw [lintegral_indicator (ℱ.le _ _ (hS _))]
-  exact hf.tsum_setLIntegral_eNorm_le (fun i : ℕ ↦ n - i) (fun i ↦ by omega) hS
-    (disjoint_disjointed _)
+  exact hf.martingaleOnCover.tsum_setLIntegral_eNorm_le (fun i : ℕ ↦ n - i) (fun i ↦ by omega)
+    hS (Pairwise.aedisjoint (disjoint_disjointed _))
 
 private theorem integrable_badPart (hf : Martingale f ℱ μ) {u : Ω → E}
     (hu : ∀ᵐ ω ∂μ, Tendsto (fun n ↦ f n ω) atBot (𝓝 (u ω))) (n : ℤ) :
@@ -946,6 +948,7 @@ A step at which `f` does not move almost everywhere is a step at which none of t
 moves. At every time `n`:
 
 * `‖gₙ‖ ≤ 2a` almost everywhere and `‖gₙ‖₁ ≤ 3‖fₙ‖₁`;
+* `‖gₙ‖ₚᵖ ≤ (2a)ᵖ⁻¹ · 3‖fₙ‖₁` for every finite `p ≥ 1`;
 * `a · μ {ω | 0 < b★ₙ ω} ≤ 3‖fₙ‖₁`, where `b★ₙ = sup_{j ≤ n} ‖bⱼ‖` is `TauCeti.runningMax`;
 * `∑_{j ≤ n} ‖hⱼ - hⱼ₋₁‖₁ ≤ 4‖fₙ‖₁`. -/
 theorem exists_gundy_decomposition_int (hf : Martingale f ℱ μ) {u : Ω → E}
@@ -958,6 +961,8 @@ theorem exists_gundy_decomposition_int (hf : Martingale f ℱ μ) {u : Ω → E}
       (∀ n, f (n + 1) =ᵐ[μ] f n →
         g (n + 1) =ᵐ[μ] g n ∧ b (n + 1) =ᵐ[μ] b n ∧ h (n + 1) =ᵐ[μ] h n) ∧
       ∀ n, (∀ᵐ ω ∂μ, ‖g n ω‖ ≤ 2 * a) ∧ eLpNorm (g n) 1 μ ≤ 3 * eLpNorm (f n) 1 μ ∧
+        (∀ p : ℝ, 1 ≤ p → eLpNorm (g n) (ENNReal.ofReal p) μ ^ p ≤
+          (2 * a : ℝ≥0∞) ^ (p - 1) * (3 * eLpNorm (f n) 1 μ)) ∧
         (a : ℝ≥0∞) * μ {ω | 0 < TauCeti.runningMax b n ω} ≤ 3 * eLpNorm (f n) 1 μ ∧
         ∑' j : {k : ℤ // k ≤ n}, eLpNorm (h j - h (j - 1)) 1 μ ≤ 4 * eLpNorm (f n) 1 μ := by
   have hb := martingale_badPart (a := a) hf hu
@@ -965,14 +970,26 @@ theorem exists_gundy_decomposition_int (hf : Martingale f ℱ μ) {u : Ω → E}
   have hg : Martingale (goodPart μ ℱ f a) ℱ μ := (hf.sub hb).sub hh
   have hN (n : ℤ) : eLpNorm (f n) 1 μ = ∫⁻ ω, ‖f n ω‖ₑ ∂μ :=
     eLpNorm_one_eq_lintegral_eNorm (hf.integrable n).aestronglyMeasurable
+  have hg1 (n : ℤ) : eLpNorm (goodPart μ ℱ f a n) 1 μ ≤ 3 * eLpNorm (f n) 1 μ := by
+    rw [eLpNorm_one_eq_lintegral_eNorm (hg.integrable n).aestronglyMeasurable, hN]
+    exact lintegral_goodPart_le hf hu n
   refine ⟨goodPart μ ℱ f a, badPart μ ℱ f a, jumpPart μ ℱ f a, hg, hb, hh, fun n ↦ ?_,
     ae_tendsto_parts hf hu, fun n hn ↦ parts_ae_eq_of_ae_eq hn, fun n ↦
-      ⟨ae_norm_goodPart_le hf hu n, ?_, (hN n).symm ▸ mul_measure_runningMax_badPart_le hf hu n,
+      ⟨ae_norm_goodPart_le hf hu n, hg1 n, fun p hp ↦ ?_,
+        (hN n).symm ▸ mul_measure_runningMax_badPart_le hf hu n,
         (hN n).symm ▸ tsum_eLpNorm_jumpPart_sub_le hf n⟩⟩
   · ext ω
     simp only [goodPart, Pi.add_apply, Pi.sub_apply]
     abel
-  · rw [eLpNorm_one_eq_lintegral_eNorm (hg.integrable n).aestronglyMeasurable, hN]
-    exact lintegral_goodPart_le hf hu n
+  · -- Interpolate between the `L¹` bound and the pointwise bound `2 a`.
+    have hle : ∀ᵐ ω ∂μ, ‖goodPart μ ℱ f a n ω‖ₑ ≤ 2 * a :=
+      (ae_norm_goodPart_le hf hu n).mono fun ω hω ↦ by
+        have h : ‖goodPart μ ℱ f a n ω‖₊ ≤ 2 * a := NNReal.coe_le_coe.1 (by push_cast; exact hω)
+        simpa using eNorm_le_coe.2 h
+    have h := eLpNorm_rpow_le_rpow_sub_mul_eLpNorm_rpow_of_ae_le
+      (hg.integrable n).aestronglyMeasurable one_ne_zero (ENNReal.one_le_ofReal.2 hp)
+      ENNReal.ofReal_ne_top hle
+    rw [ENNReal.toReal_ofReal (zero_le_one.trans hp), ENNReal.toReal_one, ENNReal.rpow_one] at h
+    exact h.trans (by gcongr; exact hg1 n)
 
 end MeasureTheory.Martingale

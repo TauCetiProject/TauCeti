@@ -5,12 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Process.Predictable.Field
+public import TauCeti.Probability.Process.Predictable.ElementaryField
 public import TauCeti.Probability.WhiteNoise.CylindricalWiener
 import TauCeti.Algebra.Order.Interval.Increment
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.Lp.Norm
-import TauCeti.MeasureTheory.Function.Lp.Product
 import TauCeti.Probability.Martingale.Basic
 
 /-!
@@ -41,7 +40,11 @@ integrals against Brownian motion.
 
 ## Main results
 
+* `TauCeti.WhiteNoise.elementaryWalsh_translateTime`: invariance under translations in time.
 * `TauCeti.WhiteNoise.elementaryWalsh.induction_on`: induction on elementary integrals.
+* `TauCeti.WhiteNoise.elementaryWalsh.smul_noise`: homogeneity in the noise.
+* `TauCeti.WhiteNoise.elementaryWalsh.fst_mem_elementaryField` and
+  `TauCeti.WhiteNoise.elementaryWalsh.exists_mem_fst_eq`: the integrands are the elementary fields.
 * `TauCeti.WhiteNoise.elementaryWalsh.indicator_mul_mem`: restriction to a time interval, with a
   bounded factor known at its start.
 * `TauCeti.WhiteNoise.elementaryWalsh.integral_snd_apply_mul_snd_apply`: the isometry, in polarized
@@ -95,6 +98,15 @@ theorem elementaryWalsh_def (ℱ : Filtration ℝ≥0 mΩ) (t₀ : ℝ)
               martingaleMeasure W t₀ (min r t) hA hνA ω))} :=
   (rfl)
 
+/-- **Translation in time.** The noise translated by `c`, read after `t₀ + c`, has the same
+elementary integrals as the original noise after `t₀`. -/
+@[simp]
+theorem elementaryWalsh_translateTime (ℱ : Filtration ℝ≥0 mΩ) (t₀ c : ℝ)
+    (W : Lp ℝ 2 ((volume : Measure ℝ).prod ν) → Ω → ℝ) :
+    elementaryWalsh ℱ (t₀ + c) (fun φ ↦ W (translateTime ν c φ)) = elementaryWalsh ℱ t₀ W := by
+  simp only [elementaryWalsh_def, martingaleMeasure_eq_cylindricalWiener,
+    cylindricalWiener_translateTime]
+
 namespace elementaryWalsh
 
 variable {p q : (ℝ≥0 → E → Ω → ℝ) × (ℝ≥0 → Ω → ℝ)}
@@ -130,17 +142,59 @@ theorem induction_on {motive : ∀ p, p ∈ elementaryWalsh ℱ t₀ W → Prop}
   | add p q hp hq h h' => exact add p q hp hq h h'
   | smul c p hp h => exact smul c p hp h
 
+/-- Enlarging the filtration enlarges the space of elementary integrals. -/
+theorem mono_filtration {𝒢 : Filtration ℝ≥0 mΩ} (h : ℱ ≤ 𝒢) :
+    elementaryWalsh ℱ t₀ W ≤ elementaryWalsh 𝒢 t₀ W := fun p hp ↦ by
+  induction hp using elementaryWalsh.induction_on with
+  | step r r' hr a hC ha A hA hνA => exact step_mem hr hC (ha.mono (h r) le_rfl) hA hνA
+  | zero => exact zero_mem _
+  | add p q _ _ hp hq => exact add_mem hp hq
+  | smul c p _ hp => exact Submodule.smul_mem _ c hp
+
+/-- **Multiples of the noise.** If `R` is the elementary integral process of `g` against the noise
+`W`, then `c R` is the elementary integral process of `g` against the noise `c W`. -/
+theorem smul_noise (hp : p ∈ elementaryWalsh ℱ t₀ W) (c : ℝ) :
+    (p.1, c • p.2) ∈ elementaryWalsh ℱ t₀ (c • W) := by
+  induction hp using elementaryWalsh.induction_on with
+  | step r r' h a hC ha A hA hνA =>
+    convert step_mem (t₀ := t₀) (W := c • W) h hC ha hA hνA using 2
+    ext t ω
+    simp only [martingaleMeasure_def, Pi.smul_apply, smul_eq_mul]
+    ring
+  | zero =>
+    rw [Prod.fst_zero, Prod.snd_zero, smul_zero, Prod.mk_zero_zero]
+    exact zero_mem _
+  | add p q _ _ hp hq => simpa using add_mem hp hq
+  | smul a p _ hp => simpa [smul_comm c a] using Submodule.smul_mem _ a hp
+
+/-- The integrand of an elementary integral is an elementary field. -/
+theorem fst_mem_elementaryField (hp : p ∈ elementaryWalsh ℱ t₀ W) :
+    p.1 ∈ ℱ.elementaryField ν := by
+  induction hp using elementaryWalsh.induction_on with
+  | step r r' h a hC ha A hA hνA => exact Filtration.elementaryField.step_mem h hC ha hA hνA
+  | zero => exact zero_mem _
+  | add p q _ _ hp hq => exact add_mem hp hq
+  | smul c p _ hp => exact Submodule.smul_mem _ c hp
+
+/-- Every elementary field is the integrand of an elementary integral. -/
+theorem exists_mem_fst_eq (W : Lp ℝ 2 ((volume : Measure ℝ).prod ν) → Ω → ℝ) (t₀ : ℝ)
+    {f : ℝ≥0 → E → Ω → ℝ} (hf : f ∈ ℱ.elementaryField ν) :
+    ∃ p ∈ elementaryWalsh ℱ t₀ W, p.1 = f := by
+  induction hf using Filtration.elementaryField.induction_on with
+  | step r r' h a hC ha A hA hνA => exact ⟨_, step_mem h hC ha hA hνA, rfl⟩
+  | zero => exact ⟨0, zero_mem _, rfl⟩
+  | add f g _ _ hf hg =>
+    obtain ⟨p, hp, rfl⟩ := hf
+    obtain ⟨q, hq, rfl⟩ := hg
+    exact ⟨p + q, add_mem hp hq, rfl⟩
+  | smul c f _ hf =>
+    obtain ⟨p, hp, rfl⟩ := hf
+    exact ⟨c • p, Submodule.smul_mem _ c hp, rfl⟩
+
 /-- Elementary integrands are predictable. -/
 theorem isPredictableField (hp : p ∈ elementaryWalsh ℱ t₀ W) :
-    IsPredictableField ℱ p.1 := by
-  induction hp using elementaryWalsh.induction_on with
-  | step r r' _ a _ ha A hA _ =>
-    exact (IsPredictableField.of_isStronglyPredictable
-      (isStronglyPredictable_indicator_Ioc_mul ha.stronglyMeasurable r')).mul
-      (.of_measurable ((measurable_one.indicator hA).comp measurable_snd))
-  | zero => exact .zero
-  | add p q _ _ hp hq => exact hp.add hq
-  | smul c p _ hp => exact hp.const_smul c
+    IsPredictableField ℱ p.1 :=
+  Filtration.elementaryField.isPredictableField (fst_mem_elementaryField hp)
 
 /-- Elementary integrals start at zero. -/
 theorem snd_apply_zero (hp : p ∈ elementaryWalsh ℱ t₀ W) : p.2 0 = 0 := by
@@ -261,16 +315,8 @@ theorem integral_snd_apply_eq_zero (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
 /-- Elementary integrands are square integrable in time, sample point and space. -/
 theorem memLp_two_field [IsFiniteMeasure P] (hp : p ∈ elementaryWalsh ℱ t₀ W) (T : ℝ≥0) :
     MemLp (fun z : (ℝ≥0 × Ω) × E ↦ p.1 z.1.1 z.2 z.1.2) 2
-      (((Probability.timeMeasure T).prod P).prod ν) := by
-  induction hp using elementaryWalsh.induction_on with
-  | step r r' _ a haC ha A hA hνA =>
-    obtain ⟨C, hC⟩ := haC
-    exact (((memLp_const (1 : ℝ)).indicator measurableSet_Ioc.nullMeasurableSet).mul_prod
-      (.of_bound (ha.mono (ℱ.le r) le_rfl).aestronglyMeasurable C (.of_forall hC))).mul_prod
-      (memLp_indicator_const 2 hA.nullMeasurableSet (1 : ℝ) (.inr hνA))
-  | zero => exact MemLp.zero
-  | add p q _ _ hp hq => exact hp.add hq
-  | smul c p _ hp => exact hp.const_smul c
+      (((Probability.timeMeasure T).prod P).prod ν) :=
+  Filtration.elementaryField.memLp (fst_mem_elementaryField hp) T 2
 
 /-- Products of two elementary integrals are integrable. -/
 private theorem integrable_snd_apply_mul_snd_apply (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
@@ -318,18 +364,8 @@ private theorem integral_snd_apply_mul_snd_apply_step [SFinite ν]
     (.of_bound (ha.mono (ℱ.le r) le_rfl).aestronglyMeasurable C (.of_forall hC))
     (.of_bound (hb.mono (ℱ.le u) le_rfl).aestronglyMeasurable D (.of_forall hD)), inner_timeTensor,
     L2.real_inner_indicatorConstLp_one_indicatorConstLp_one, NNReal.coe_max, NNReal.coe_max,
-    measureReal_Ioc_inter_Ioc_timeMeasure]
-  have hprod : ∀ z : (ℝ≥0 × Ω) × E, (Ioc r r').indicator 1 z.1.1 * a z.1.2 *
-      A.indicator 1 z.2 * ((Ioc u u').indicator 1 z.1.1 * b z.1.2 * B.indicator 1 z.2) =
-      (Ioc r r' ∩ Ioc u u').indicator 1 z.1.1 * (a z.1.2 * b z.1.2) *
-        (A ∩ B).indicator (1 : E → ℝ) z.2 := fun z ↦ by
-    simp only [inter_indicator_one, Pi.mul_apply]; ring
-  simp only [hprod]
-  rw [integral_prod_mul (μ := (Probability.timeMeasure T).prod P) (ν := ν)
-    (fun q ↦ (Ioc r r' ∩ Ioc u u').indicator 1 q.1 * (a q.2 * b q.2)),
-    integral_prod_mul (μ := Probability.timeMeasure T) (ν := P) _ (fun ω ↦ a ω * b ω),
-    integral_indicator_one (measurableSet_Ioc.inter measurableSet_Ioc),
-    integral_indicator_one (hA.inter hB)]
+    measureReal_Ioc_inter_Ioc_timeMeasure,
+    P.integral_step_mul_step ν r r' u u' T a b hA hB]
   ring
 
 /-- **The isometry for elementary integrals**, in polarized form: the covariance of two integrals up

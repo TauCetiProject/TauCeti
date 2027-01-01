@@ -49,7 +49,8 @@ sum of squares of a linear model are in `TauCeti.Statistics.LinearModel.Residual
 * `TauCeti.IsCenteredWithCovariance.comp`: a linear image `B ε` is centred with covariance
   operator `B S B†`.
 * `TauCeti.isCenteredWithCovariance_iff_covarianceBilin`: agreement with Mathlib's covariance
-  bilinear form `ProbabilityTheory.covarianceBilin` of the law of `ε`; and
+  bilinear form `ProbabilityTheory.covarianceBilin` of the law of `ε`;
+  `TauCeti.isCenteredWithCovariance_id_map_iff`: the property depends only on the law of `ε`; and
   `TauCeti.IsCenteredWithCovariance.eq_covarianceOperator`: `S` is Mathlib's
   `ProbabilityTheory.covarianceOperator` of the law of `ε`.
 * `ProbabilityTheory.HasLaw.isCenteredWithCovariance_smul_stdGaussian`: `σ • Z`, for `Z` standard
@@ -216,6 +217,11 @@ theorem const_smul (h : IsCenteredWithCovariance ε S P) (c : ℝ) :
     congr 1 with ω
     ring
 
+/-- Rescaling by `c⁻¹` turns covariance operator `c ^ 2 • S` into `S`. -/
+theorem inv_smul_of_sq_smul {c : ℝ} (h : IsCenteredWithCovariance ε (c ^ 2 • S) P) (hc : c ≠ 0) :
+    IsCenteredWithCovariance (c⁻¹ • ε) S P := by
+  simpa [smul_smul, inv_pow, inv_mul_cancel₀ (pow_ne_zero 2 hc)] using h.const_smul c⁻¹
+
 /-- The image of a centred random vector under a linear map `B` is centred with covariance
 operator `B S B†`. -/
 theorem comp [FiniteDimensional ℝ F] [FiniteDimensional ℝ G]
@@ -301,6 +307,23 @@ theorem isCenteredWithCovariance_iff_covarianceBilin [IsFiniteMeasure P] :
     refine ⟨hε, fun u ↦ ?_, fun u v ↦ ?_⟩
     · rw [integral_inner (hε.integrable one_le_two), h0, inner_zero_right]
     · rw [← hcov hε h0, hS]
+
+omit [CompleteSpace F] in
+/-- Being centred with covariance operator `S` depends only on the law: an almost everywhere
+measurable random vector `ε` is centred with covariance operator `S` exactly when the identity is,
+under the law of `ε`. -/
+theorem isCenteredWithCovariance_id_map_iff (hε : AEMeasurable ε P) :
+    IsCenteredWithCovariance id S (P.map ε) ↔ IsCenteredWithCovariance ε S P := by
+  have hint {g : F → ℝ} (hg : Continuous g) : ∫ x, g x ∂(P.map ε) = ∫ ω, g (ε ω) ∂P :=
+    integral_map hε hg.aestronglyMeasurable
+  have hmem := memLp_map_measure_iff (p := 2) aestronglyMeasurable_id hε
+  constructor
+  · rintro ⟨h₁, h₂, h₃⟩
+    exact ⟨hmem.1 h₁, fun u ↦ (hint (g := fun x ↦ ⟪u, x⟫) (by fun_prop)).symm.trans (h₂ u),
+      fun u v ↦ (hint (g := fun x ↦ ⟪u, x⟫ * ⟪v, x⟫) (by fun_prop)).symm.trans (h₃ u v)⟩
+  · rintro ⟨h₁, h₂, h₃⟩
+    exact ⟨hmem.2 h₁, fun u ↦ (hint (g := fun x ↦ ⟪u, x⟫) (by fun_prop)).trans (h₂ u),
+      fun u v ↦ (hint (g := fun x ↦ ⟪u, x⟫ * ⟪v, x⟫) (by fun_prop)).trans (h₃ u v)⟩
 
 /-- The covariance operator of a centred random vector is Mathlib's covariance operator
 `ProbabilityTheory.covarianceOperator` of its law, which is the uncentred second-moment operator

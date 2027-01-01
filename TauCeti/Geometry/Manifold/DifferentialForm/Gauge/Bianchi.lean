@@ -142,7 +142,7 @@ theorem gaugeCovariantExtDeriv_gaugeCovariantExtDeriv (hβ : ∀ a b, β a b = -
   simp only [Submodule.coe_add, Submodule.coe_smul, Pi.add_apply, Pi.smul_apply,
     _root_.add_apply, _root_.smul_apply, SmoothForm.cast_apply, map_add, map_smul,
     LinearMap.add_apply, LinearMap.smul_apply, Function.comp_def, Fin.cast_cast, pow_one,
-    neg_smul, one_smul, Pi.neg_apply, _root_.neg_apply]
+    neg_smul, one_smul, Submodule.coe_neg, Pi.neg_apply, _root_.neg_apply]
   abel
 
 /-- **The Bianchi identity.** For a skew-symmetric bracket satisfying the Jacobi identity, the
@@ -160,9 +160,10 @@ theorem gaugeCovariantExtDeriv_gaugeCurvature (hβ : ∀ a b, β a b = -β b a)
   refine Subtype.ext <| funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ ?_
   simp only [Submodule.coe_add, Submodule.coe_smul, Pi.add_apply, Pi.smul_apply,
     _root_.add_apply, _root_.smul_apply, SmoothForm.cast_apply, pow_one, neg_smul,
-    one_smul, Pi.neg_apply, _root_.neg_apply, ZeroMemClass.coe_zero, Pi.zero_apply,
-    _root_.zero_apply, SmoothForm.wedgeWith_comm_of_antisymm β hβ A (mextDerivₗ I 1 A),
-    Function.comp_def, Fin.cast_refl, id]
+    one_smul, Submodule.coe_neg, Pi.neg_apply, _root_.neg_apply, ZeroMemClass.coe_zero,
+    Pi.zero_apply, _root_.zero_apply,
+    SmoothForm.wedgeWith_comm_of_antisymm β hβ A (mextDerivₗ I 1 A), Function.comp_def,
+    Fin.cast_refl, id]
   module
 
 /-- **The Bianchi identity where the connection vanishes**: `dF_A = -[A ∧ F_A]` vanishes on three

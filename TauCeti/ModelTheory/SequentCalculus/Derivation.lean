@@ -201,6 +201,13 @@ theorem exists_isAtomic_or_bot_mem_of_height_eq_zero (d : LKDerivation Γ Δ) (h
   | botL h => exact Or.inr h
   | _ => simp at hd
 
+/-- A sequent whose antecedent is a single implication is not an initial sequent. -/
+theorem height_ne_zero_of_singleton_imp {φ ψ : L.Formula ℕ} (d : LKDerivation {φ.imp ψ} Δ) :
+    d.height ≠ 0 := fun h => by
+  rcases d.exists_isAtomic_or_bot_mem_of_height_eq_zero h with ⟨χ, hχ, h, -⟩ | h
+  · exact hχ.ne_imp _ _ (Finset.mem_singleton.1 h)
+  · cases Finset.mem_singleton.1 h
+
 /-! ### Cut rank -/
 
 /-- The cut rank of a derivation: the largest value of `depth φ + 1` over the cut formulas `φ` of

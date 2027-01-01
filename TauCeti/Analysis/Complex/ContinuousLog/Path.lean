@@ -7,9 +7,8 @@ module
 
 public import TauCeti.Analysis.Complex.ContinuousLog.Basic
 public import Mathlib.Topology.Path
-import Mathlib.Analysis.Complex.BranchLogRoot
-import Mathlib.Topology.Algebra.Module.LocallyConvex
-import Mathlib.Topology.Homeomorph.Lemmas
+import TauCeti.Topology.UnitInterval.Contractible
+import TauCeti.Topology.UnitInterval.PathConnected
 
 /-!
 # Continuous logarithms on simple arcs
@@ -18,11 +17,8 @@ A zero-free continuous complex-valued function on a **simple arc** has a continu
 Here an arc is presented as the range of a path `γ : Path x y` whose parametrization is an
 embedding; the main theorem is `TauCeti.hasContinuousLogOn_range_of_isEmbedding_path`.
 
-The proof extends `γ` constantly to `ℝ` and lifts `g ∘ γ.extend` through the covering map
-`Complex.exp : ℂ → ℂ \ {0}`. Since `ℝ` is simply connected, Mathlib's
-`Complex.exists_continuousOn_eqOn_exp_comp` supplies the lift, and the embedding hypothesis makes
-the parametrization a homeomorphism onto the range, along which the lift descends to the arc
-itself. The Borsuk-map specialization
+Since the unit interval is simply connected, this is a case of
+`TauCeti.hasContinuousLogOn_range_of_isEmbedding`. The Borsuk-map specialization
 `TauCeti.hasContinuousLogOn_sub_div_sub_range_of_injective_path` records the form used by plane
 separation; there the embedding comes for free, an injective path from the compact unit interval
 into a Hausdorff space being a closed embedding. No formalization is vendored.
@@ -48,8 +44,8 @@ complex-valued, as required by `TauCeti.HasContinuousLogOn` and by the Borsuk ma
 
 ## References
 
-* S. Janiszewski, *Sur les coupures du plan faites par les continus*, Prace Mat.-Fiz. **26**
-  (1913).
+* Z. Janiszewski, *O rozcinaniu płaszczyzny przez kontinua* (*Sur les coupures du plan faites par
+  des continus*), Prace Mat.-Fiz. **26** (1913), Theorems A and B.
 * J. R. Munkres, *Topology*, §61–63.
 -/
 
@@ -66,36 +62,8 @@ path whose parametrization is an embedding. If `g` is continuous and nonzero on 
 there is a function continuous on `range γ` whose exponential is `g` there. -/
 theorem hasContinuousLogOn_range_of_isEmbedding_path (γ : Path x y)
     (hγe : IsEmbedding γ) (hg : ContinuousOn g (range γ))
-    (hzero : ∀ z ∈ range γ, g z ≠ 0) : HasContinuousLogOn g (range γ) := by
-  classical
-  let G : ℝ → ℂ := fun t => g (γ.extend t)
-  have hGc : Continuous G := by
-    rw [← continuousOn_univ]
-    simpa only [G, Function.comp_def] using
-      hg.comp γ.continuous_extend.continuousOn fun t _ =>
-        γ.extend_range ▸ mem_range_self t
-  have hGzero : ∀ t, G t ≠ 0 := fun t =>
-    hzero _ (γ.extend_range ▸ mem_range_self t)
-  have hsimply : IsSimplyConnected (univ : Set ℝ) :=
-    (Homeomorph.Set.univ ℝ).toHomotopyEquiv.simplyConnectedSpace
-  obtain ⟨H, hHc, hH⟩ := Complex.exists_continuousOn_eqOn_exp_comp hsimply isOpen_univ
-    hGc.continuousOn (by rintro ⟨t, -, ht⟩; exact hGzero t ht)
-  let e : unitInterval ≃ₜ range γ := hγe.toHomeomorph
-  let h : X → ℂ := fun z => if hz : z ∈ range γ then H (e.symm ⟨z, hz⟩ : ℝ) else 0
-  refine hasContinuousLogOn_iff.mpr ⟨h, ?_, ?_⟩
-  · rw [continuousOn_iff_continuous_domRestrict]
-    convert (continuousOn_univ.mp hHc).comp (continuous_subtypeVal.comp e.symm.continuous) using 1
-    ext z
-    simp only [domRestrict_apply, h, z.property, ↓reduceDIte, Function.comp_apply]
-  · intro z hz
-    have he : γ (e.symm ⟨z, hz⟩) = z := by
-      have he' := congrArg Subtype.val (e.apply_symm_apply ⟨z, hz⟩)
-      simpa only [e, IsEmbedding.toHomeomorph_apply_coe] using he'
-    have hextend : γ.extend (e.symm ⟨z, hz⟩ : ℝ) = z := by
-      rw [γ.extend_extends']
-      exact he
-    have hlift := hH (mem_univ (e.symm ⟨z, hz⟩ : ℝ))
-    simpa only [h, hz, ↓reduceDIte, Function.comp_apply, G, hextend] using hlift
+    (hzero : ∀ z ∈ range γ, g z ≠ 0) : HasContinuousLogOn g (range γ) :=
+  hasContinuousLogOn_range_of_isEmbedding hγe hg hzero
 
 /-- **The Borsuk map of two points off a simple complex arc has a continuous logarithm on the
 arc.** The two nonmembership hypotheses say exactly that the numerator and the denominator of

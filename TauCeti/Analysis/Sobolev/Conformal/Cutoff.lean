@@ -124,6 +124,20 @@ theorem norm_cutoffCoeff_le {β : ℝ × ℝ → ℝ} {B : ℝ} {z : ℝ × ℝ}
     nlinarith [mul_le_mul hb hx₃ (norm_nonneg _) hB,
       mul_le_mul h₂ (norm_fst_le x) (norm_nonneg _) hB, norm_nonneg x]
 
+/-- Cutting a jet `v` off by `β` changes `β(z) v` by at most the gradient of `β` in the metric times
+the value of the jet. -/
+theorem norm_cutoffCoeff_sub_smul_le (β : ℝ × ℝ → ℝ) (z : ℝ × ℝ) (v : V × V × V) :
+    ‖cutoffCoeff V ρ β z v - β z • v‖ ≤ (√(ρ z))⁻¹ * ‖fderiv ℝ β z‖ * ‖v.1‖ := by
+  have h (e : ℝ × ℝ) (he : ‖e‖ ≤ 1) :
+      ‖(fderiv ℝ β z e / √(ρ z)) • v.1‖ ≤ (√(ρ z))⁻¹ * ‖fderiv ℝ β z‖ * ‖v.1‖ := by
+    rw [norm_smul, norm_div, Real.norm_of_nonneg (Real.sqrt_nonneg _), div_eq_inv_mul]
+    gcongr
+    exact ((fderiv ℝ β z).le_opNorm_of_le he).trans_eq (mul_one _)
+  rw [cutoffCoeff_apply, Prod.smul_def, Prod.mk_sub_mk, Prod.smul_def, Prod.mk_sub_mk, sub_self,
+    add_sub_cancel_left, add_sub_cancel_left]
+  exact norm_prod_le_iff.2 ⟨by simpa using by positivity,
+    norm_prod_le_iff.2 ⟨h _ (by simp), h _ (by simp)⟩⟩
+
 /-- The coefficient fields of two cutoffs add up to that of their sum. -/
 theorem cutoffCoeff_add_cutoffCoeff {β₁ β₂ : ℝ × ℝ → ℝ} {z : ℝ × ℝ}
     (hβ₁ : DifferentiableAt ℝ β₁ z) (hβ₂ : DifferentiableAt ℝ β₂ z) :
@@ -150,6 +164,18 @@ theorem cutoffCoeff_of_eventuallyEq {β : ℝ × ℝ → ℝ} {z : ℝ × ℝ} {
   rw [cutoffCoeff_apply, h.fderiv_eq, h.eq_of_nhds]
   ext <;> simp
 
+/-- The coefficient field of a cutoff is continuous on a set on which the weight is continuous and
+positive and the cutoff and its derivative are continuous. -/
+theorem continuousOn_cutoffCoeff {β : ℝ × ℝ → ℝ} {S : Set (ℝ × ℝ)} (hρc : ContinuousOn ρ S)
+    (hρ : ∀ z ∈ S, 0 < ρ z) (hβ : ContinuousOn β S) (hdβ : ContinuousOn (fderiv ℝ β) S) :
+    ContinuousOn (cutoffCoeff V ρ β) S := by
+  have hd (v : ℝ × ℝ) : ContinuousOn (fun z ↦ fderiv ℝ β z v / √(ρ z)) S :=
+    (hdβ.clm_apply continuousOn_const).div hρc.sqrt fun z hz ↦ (Real.sqrt_pos.2 (hρ z hz)).ne'
+  unfold cutoffCoeff
+  exact (hβ.smul continuousOn_const).add (continuousOn_const.clm_comp
+    ((((hd _).smul continuousOn_const).add ((hd _).smul continuousOn_const)).clm_comp
+      continuousOn_const))
+
 /-! ### Cutoffs on `W^{1,2}_0` -/
 
 variable {β : ℝ × ℝ → ℝ} {B : ℝ}
@@ -159,15 +185,9 @@ bounded on `U`. -/
 theorem memLp_cutoffCoeff (hρ : IsWeight U ρ) (hβ : ContDiff ℝ 1 β)
     (hβB : ∀ z ∈ U, |β z| ≤ B) (hdβB : ∀ z ∈ U, ‖fderiv ℝ β z‖ ≤ B * √(ρ z)) :
     MemLp (cutoffCoeff V ρ β) ∞ (volume.restrict U) := by
-  have hdβ : Continuous (fderiv ℝ β) := hβ.continuous_fderiv one_ne_zero
-  have hc : ContinuousOn (cutoffCoeff V ρ β) U := by
-    have hs : ContinuousOn (fun z ↦ √(ρ z)) U := hρ.continuousOn.sqrt
-    have hs0 : ∀ z ∈ U, √(ρ z) ≠ 0 := fun z hz ↦ (Real.sqrt_pos.2 (hρ.pos z hz)).ne'
-    unfold cutoffCoeff
-    refine (hβ.continuous.continuousOn.smul continuousOn_const).add
-      (ContinuousOn.clm_comp continuousOn_const (ContinuousOn.clm_comp ?_ continuousOn_const))
-    exact (((hdβ.clm_apply continuous_const).continuousOn.div hs hs0).smul continuousOn_const).add
-      (((hdβ.clm_apply continuous_const).continuousOn.div hs hs0).smul continuousOn_const)
+  have hc : ContinuousOn (cutoffCoeff V ρ β) U :=
+    continuousOn_cutoffCoeff hρ.continuousOn hρ.pos hβ.continuous.continuousOn
+      (hβ.continuous_fderiv one_ne_zero).continuousOn
   refine memLp_top_of_bound (hc.aestronglyMeasurable hρ.isOpen.measurableSet) (3 * B) ?_
   filter_upwards [ae_restrict_mem hρ.isOpen.measurableSet] with z hz
   exact norm_cutoffCoeff_le (hβB z hz) (hdβB z hz)
@@ -249,7 +269,7 @@ theorem norm_cutoffL_apply_le (hρ : IsWeight U ρ) (hβ : ContDiff ℝ 2 β)
     filter_upwards [ae_restrict_mem hρ.isOpen.measurableSet] with z hz
     exact norm_cutoffCoeff_le (hβB z hz) (hdβB z hz)
   rw [← Submodule.norm_coe, coe_cutoffL, ← Submodule.norm_coe x]
-  exact norm_jetOperator_apply_le (memLp_cutoffCoeff hρ (hβ.of_le one_le_two) hβB hdβB) hb _
+  exact norm_jetOperator_apply_le hb _
 
 /-- Two cutoff operators on `W^{1,2}_0(U, V)` with `β₁ + β₂ = 1` add up to the identity. -/
 theorem cutoffL_add_cutoffL (hρ : IsWeight U ρ) {β₁ β₂ : ℝ × ℝ → ℝ} {B₁ B₂ : ℝ}
