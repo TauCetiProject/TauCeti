@@ -15,8 +15,9 @@ downstream module through public statements only.
 
 * `tower 0 h = h`, `tower 1 3 = 8`, `tower 2 2 = 16` and `tower 2 3 = 256`.
 * For an atomic `p`, the identity sequent `¬¬p ⇒ ¬¬p` has a derivation of height `3` with one cut,
-  on `p`, through `¬¬p ⇒ p` and `p ⇒ ¬¬p`, each of height `2`; its cut rank is `1`. Cut
-  elimination gives a derivation of it without cuts of height at most `tower 1 3 = 8`.
+  on `p`, with the premises `¬¬p ⇒ p, ¬¬p` and `p, ¬¬p ⇒ ¬¬p`, each derived with height `2`; its cut
+  rank is `1`. Cut elimination gives a derivation of it without cuts of height at most
+  `tower 1 3 = 8`.
 * The reduction lemma removes that cut directly, keeping the cut rank `depth p = 0` and the height
   at most `2 + 2 + 1 = 5`.
 * For every atomic `p`, the least height of `¬¬p ⇒ ¬¬p` is `3` at every positive cut rank bound, and
