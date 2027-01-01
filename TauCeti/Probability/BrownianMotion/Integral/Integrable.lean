@@ -37,6 +37,9 @@ a process with second moments bounded on every finite horizon
 (`MeasureTheory.IsStronglyPredictable.brownianIntegrable_of_ae_eq_of_lintegral_sq_le`), and bounded
 left-measurable heights
 belong to `BrownianIntegrable` for finite `P` (`TauCeti.BrownianIntegrable.simpleHolding_of_bdd`).
+For finite `P` every bounded predictable process belongs to `BrownianIntegrable`
+(`MeasureTheory.IsStronglyPredictable.brownianIntegrable_of_bound`), and so does a bounded Borel
+function of a predictable process.
 The pathwise domain transfers to an absolutely continuous measure and is unchanged under
 an equivalent measure on the same filtration. This does not assert preservation of expected
 square energy or that the original driver remains Brownian.
@@ -423,5 +426,23 @@ theorem _root_.MeasureTheory.IsStronglyPredictable.brownianIntegrable_of_ae_eq_o
       (hle.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top ENNReal.coe_lt_top))
     simpa only [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc,
       Probability.timeMeasure_def] using hfin
+
+/-- For a finite measure, a uniformly bounded predictable process is Brownian-integrable. -/
+theorem _root_.MeasureTheory.IsStronglyPredictable.brownianIntegrable_of_bound [IsFiniteMeasure P]
+    (hH : IsStronglyPredictable ℱ H) (C : ℝ) (hC : ∀ t ω, ‖H t ω‖ ≤ C) :
+    BrownianIntegrable ℱ P H where
+  isStronglyPredictable := hH
+  memLp T := by
+    rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← Probability.timeMeasure_def]
+    exact .of_bound (hH.mono ℱ.predictable_le_prod).aestronglyMeasurable C
+      (ae_of_all _ fun z ↦ hC z.1 z.2)
+
+/-- For a finite measure, a bounded Borel function of a predictable process is
+Brownian-integrable. -/
+theorem _root_.MeasureTheory.IsStronglyPredictable.brownianIntegrable_comp [IsFiniteMeasure P]
+    (hH : IsStronglyPredictable ℱ H) {g : ℝ → ℝ} (hg : Measurable g) {C : ℝ}
+    (hC : ∀ x, ‖g x‖ ≤ C) : BrownianIntegrable ℱ P fun t ω ↦ g (H t ω) :=
+  IsStronglyPredictable.brownianIntegrable_of_bound (hg.comp hH.measurable).stronglyMeasurable C
+    fun _ _ ↦ hC _
 
 end TauCeti

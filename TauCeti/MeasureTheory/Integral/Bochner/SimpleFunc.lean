@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import TauCeti.MeasureTheory.Function.SimpleFunc.Basic
 import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
+import TauCeti.MeasureTheory.Integral.Bochner.Fintype
 
 /-!
 # Bochner integrals along simple-function fibres
@@ -16,6 +17,9 @@ For any function `g` of a simple function `f`,
 `MeasureTheory.SimpleFunc.integral_comp_eq_sum` computes its integral as the sum of `g`'s values
 weighted by the measures of `f`'s fibres. No regularity of `g` or zero-preserving condition is
 required.
+
+`MeasureTheory.SimpleFunc.integral_comp_smul_eq_sum` is the weighted form, for the integral of
+`g (f x) • w x` with an integrable weight `w` on an arbitrary measure space.
 
 `MeasureTheory.SimpleFunc.integral_norm_sq_comp_eq_sum` expresses the squared norm integral
 after a continuous linear map as a sum over the values weighted by square roots of fibre masses.
@@ -107,5 +111,20 @@ theorem integral_apply_mem {R : Type*} [IsFiniteMeasure μ] [Semiring R] [Module
       rw [Set.mem_preimage, Set.mem_singleton_iff] at hx_eq
       exact P.smul_of_tower_mem _ (hx_eq ▸ hx_mem)
   · simp only [integral_of_not_completeSpace hE]; exact P.zero_mem
+
+/-- Integrating a scalar function `g` of a simple function `f` against an integrable weight `w`
+gives the sum of the values of `g`, weighted by the integrals of `w` over the fibres of `f`. -/
+theorem integral_comp_smul_eq_sum {β 𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E]
+    [SMulCommClass ℝ 𝕜 E] (f : SimpleFunc X β) {w : X → E} (hw : Integrable w μ) (g : β → 𝕜) :
+    ∫ x, g (f x) • w x ∂μ = ∑ b ∈ f.range, g b • ∫ x in f ⁻¹' {b}, w x ∂μ := by
+  have hfib (b : f.range) :
+      (fun x ↦ (⟨f x, f.mem_range_self x⟩ : f.range)) ⁻¹' {b} = f ⁻¹' {(b : β)} := by
+    ext x
+    simp [Subtype.ext_iff]
+  have h := integral_comp_smul_eq_sum_smul_setIntegral_preimage_singleton
+    (Y := fun x ↦ (⟨f x, f.mem_range_self x⟩ : f.range))
+    (fun b ↦ hfib b ▸ f.measurableSet_fiber b) hw fun b ↦ g b
+  simp only [hfib] at h
+  exact h.trans (Finset.sum_coe_sort f.range fun b ↦ g b • ∫ x in f ⁻¹' {b}, w x ∂μ)
 
 end MeasureTheory.SimpleFunc
