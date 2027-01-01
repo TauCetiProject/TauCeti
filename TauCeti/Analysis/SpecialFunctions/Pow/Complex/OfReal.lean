@@ -22,6 +22,7 @@ difference has norm independent of that imaginary part.
 
 ## Main results
 
+* `Complex.ofReal_inv_mul_inv_cpow_neg` rewrites the reciprocal power kernel.
 * `Complex.norm_ofReal_cpow_smul_sub_cpow_smul` computes this norm for `x > 0`.
 * `TauCeti.ofReal_cpow_ofReal_of_nonpos`: `x ^ r = e^{iπr} |x| ^ r` for real `x ≤ 0` and real `r`.
 * `TauCeti.ofReal_mul_exp_mul_I_cpow`: `(x e^{iθ}) ^ s = x ^ s e^{iθs}` for `x ≥ 0` and
@@ -33,6 +34,12 @@ public section
 
 open Complex
 open scoped Real
+
+/-- For `ζ > 0`, `ζ⁻¹ (ζ⁻¹)^{-z} = ζ^{z-1}`. -/
+theorem Complex.ofReal_inv_mul_inv_cpow_neg {ζ : ℝ} (hζ : 0 < ζ) (z : ℂ) :
+    (ζ : ℂ)⁻¹ * ((ζ⁻¹ : ℝ) : ℂ) ^ (-z) = (ζ : ℂ) ^ (z - 1) := by
+  rw [ofReal_inv, inv_cpow_ofReal_nonneg hζ.le, cpow_neg, inv_inv,
+    cpow_sub _ _ (ofReal_ne_zero.mpr hζ.ne'), cpow_one, div_eq_inv_mul]
 
 /-- For `x > 0`, the norm `‖x^{a+iτ} • y - x^{b+iτ} • y‖` equals `|x^a - x^b| ‖y‖`,
 independently of `τ`. -/

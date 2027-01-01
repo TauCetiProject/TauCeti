@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.MellinTransform.Continued.Basic
 import TauCeti.Analysis.Contour.Residue.SimplePole
 import TauCeti.Analysis.MellinTransform.Basic
-import TauCeti.Analysis.MellinTransform.StripBounds
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
@@ -29,12 +28,8 @@ left of all the exponents `β_k`, `k < n`, where the remainder integral converge
 * `TauCeti.hasMellin_indicator_Ioi_mellinContAtTop`: the continued transform of
   `(Ioi 1).indicator f` is its Mellin transform to the left of the subtracted exponents.
 
-* `TauCeti.analyticAt_mellin_indicator_Ioc_of_isBigO` and
-  `TauCeti.analyticAt_mellinContAtTop_indicator_Ioi` give analyticity on the two half-planes
-  away from the subtracted poles.
-* `TauCeti.analyticAt_integral_Ioi_cpow_smul_sub_sum` and
-  `TauCeti.exists_norm_integral_Ioi_cpow_smul_sub_sum_le` give analyticity and strip bounds
-  for the remainder integral.
+* `TauCeti.analyticAt_mellinContAtTop_indicator_Ioi` gives analyticity of the continued
+  tail transform away from the subtracted poles.
 * `TauCeti.hasMellin_indicator_Ioi_mellinContAtTop_of_isBigO` gives a growth criterion for
   convergence to the continued transform.
 
@@ -104,64 +99,7 @@ theorem hasMellin_indicator_Ioi_mellinContAtTop [CompleteSpace E]
 
 open Asymptotics Filter Topology
 
-variable {h : ℝ → E} {c q : ℝ}
-
-/-- The Mellin transform of `(Ioc 0 1).indicator h` is analytic on `Re z > -c`. -/
-theorem analyticAt_mellin_indicator_Ioc_of_isBigO
-    (h0 : h =O[𝓝[>] 0] (· ^ c)) {z : ℂ} (hz : -c < z.re) :
-    AnalyticAt ℂ (mellin ((Ioc 0 1).indicator h)) z := by
-  refine analyticAt_mellin_of_isBigO_rpow ?_ (lt_add_one z.re) ?_ hz
-  · refine (isBigO_zero _ _).congr' ?_ .rfl
-    filter_upwards [eventually_gt_atTop 1] with t ht
-    exact (indicator_of_notMem (fun (h : t ∈ Ioc 0 1) ↦ ht.not_ge h.2) h).symm
-  · rw [neg_neg]
-    refine h0.congr' ?_ .rfl
-    filter_upwards [Ioo_mem_nhdsGT zero_lt_one] with t ht
-    exact (indicator_of_mem (Ioo_subset_Ioc_self ht) h).symm
-
-/-- The Mellin integral over `(1, ∞)` of the remainder after `n` terms is analytic on
-`Re z < Re β_n`. -/
-theorem analyticAt_integral_Ioi_cpow_smul_sub_sum
-    (hn : (fun t : ℝ ↦ h t - ∑ k ∈ Finset.range n, (t : ℂ) ^ (-β k) • b k) =O[atTop]
-      fun t ↦ (t : ℂ) ^ (-β n)) {z : ℂ} (hz : z.re < (β n).re) :
-    AnalyticAt ℂ (fun z ↦ ∫ t : ℝ in Ioi 1, (t : ℂ) ^ (z - 1) •
-      (h t - ∑ k ∈ Finset.range n, (t : ℂ) ^ (-β k) • b k)) z := by
-  let g := fun t : ℝ ↦ h t - ∑ k ∈ Finset.range n, (t : ℂ) ^ (-β k) • b k
-  rw [← funext (mellin_indicator_Ioi g zero_le_one)]
-  refine analyticAt_mellin_of_isBigO_rpow ?_ hz ?_ (sub_one_lt z.re)
-  · refine (hn.trans_ofReal_cpow_rpow (eventually_gt_atTop 0) (neg_re _)).congr' ?_ .rfl
-    filter_upwards [eventually_gt_atTop 1] with t ht
-    exact (indicator_of_mem ht g).symm
-  · refine (isBigO_zero _ _).congr' ?_ .rfl
-    filter_upwards [Ioo_mem_nhdsGT zero_lt_one] with t ht
-    exact (indicator_of_notMem (fun (h : 1 < t) ↦ ht.2.not_gt h) g).symm
-
-/-- The Mellin integral over `(1, ∞)` of the remainder after `n` terms is bounded on every closed
-strip `p ≤ Re z ≤ q` with `q < Re β_n`. -/
-theorem exists_norm_integral_Ioi_cpow_smul_sub_sum_le
-    (hn : (fun t : ℝ ↦ h t - ∑ k ∈ Finset.range n, (t : ℂ) ^ (-β k) • b k) =O[atTop]
-      fun t ↦ (t : ℂ) ^ (-β n)) {p : ℝ} (hqn : q < (β n).re) :
-    ∃ C : ℝ, ∀ z ∈ {z : ℂ | z.re ∈ Icc p q}, ‖∫ t : ℝ in Ioi 1, (t : ℂ) ^ (z - 1) •
-      (h t - ∑ k ∈ Finset.range n, (t : ℂ) ^ (-β k) • b k)‖ ≤ C := by
-  let g := fun t : ℝ ↦ h t - ∑ k ∈ Finset.range n, (t : ℂ) ^ (-β k) • b k
-  let f := (Ioi 1).indicator g
-  have he : mellin f = fun z ↦ ∫ t : ℝ in Ioi 1, (t : ℂ) ^ (z - 1) • g t :=
-    funext (mellin_indicator_Ioi g zero_le_one)
-  by_cases hi : LocallyIntegrableOn f (Ioi 0); swap
-  · refine ⟨0, fun z _ ↦ ?_⟩
-    rw [← congrFun he z, mellin, integral_undef (fun hs ↦
-      hi (MellinConvergent.locallyIntegrableOn (s := z) hs)), norm_zero]
-  have hb : f =O[atTop] (· ^ (-(β n).re)) := by
-    refine (hn.trans_ofReal_cpow_rpow (eventually_gt_atTop 0) (neg_re _)).congr' ?_ .rfl
-    filter_upwards [eventually_gt_atTop 1] with t ht
-    exact (indicator_of_mem ht g).symm
-  have hconv {σ : ℝ} (hσ : σ < (β n).re) : MellinConvergent f σ := by
-    simpa only [f, indicator_indicator, inter_self] using
-      mellinConvergent_indicator_Ioi_of_isBigO hi hb (z := σ) (by simpa using hσ)
-  obtain ⟨C, hC⟩ := (hconv ((min_le_right p q).trans_lt hqn)).exists_norm_mellin_le_on_strip
-    (hconv hqn)
-  rw [he] at hC
-  exact ⟨C, fun z hz ↦ hC z ⟨(min_le_left _ _).trans hz.1, hz.2⟩⟩
+variable {h : ℝ → E}
 
 /-- To the left of `β_0, …, β_n`, the continued transform of `(Ioi 1).indicator h` is its Mellin
 transform. -/
@@ -182,6 +120,8 @@ theorem analyticAt_mellinContAtTop_indicator_Ioi
       fun t ↦ (t : ℂ) ^ (-β n)) {z : ℂ} (hz : z.re < (β n).re) (hzβ : ∀ k < n, z ≠ β k) :
     AnalyticAt ℂ (mellinContAtTop ((Ioi 1).indicator h) b β n) z := by
   rw [funext (mellinContAtTop_indicator_Ioi_eq_integral_sub_sum h b β n)]
-  exact Contour.analyticAt_sub_sum (analyticAt_integral_Ioi_cpow_smul_sub_sum hn hz) hzβ
+  exact Contour.analyticAt_sub_sum (Finset.range n) (analyticAt_integral_Ioi_cpow_smul_of_isBigO
+    (hn.trans_ofReal_cpow_rpow (eventually_gt_atTop 0) (neg_re _)) hz)
+    fun k hk ↦ hzβ k (Finset.mem_range.mp hk)
 
 end TauCeti

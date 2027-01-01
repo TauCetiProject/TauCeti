@@ -87,8 +87,6 @@ the integral sign.
   on the vertical line of integration.
 * `TauCeti.mellinInv_add`: for `x ≥ 0`, the Mellin inverse is additive on functions integrable on
   the vertical line.
-* `TauCeti.inv_smul_mellinInv_inv_eq_integral` gives the reciprocal-argument integral with
-  kernel `ζ^{z-1}`.
 * `TauCeti.mellinInv_zero`: `mellinInv σ f 0 = 0`.
 * `TauCeti.norm_mellinInv_le`: `‖mellinInv σ f x‖ ≤ (x^{-σ} / 2π) ∫ ‖f(σ + i t)‖ dt` for `x ≥ 0`.
 * `TauCeti.mellinInv_sub_mellinInv_eq_sum_residue`: shifting `mellinInv` from `σ₁` to `σ₀` for
@@ -97,6 +95,7 @@ the integral sign.
   under a uniform norm decay bound on horizontal segments.
 * `TauCeti.mellinInv_inv_ascPochhammer`: the inverse Mellin transform of the reciprocal rising
   factorial is the normalized cutoff on every positive vertical line.
+* `TauCeti.isLittleO_inv_smul_mellinInv_inv` estimates the reciprocal kernel at zero.
 * `TauCeti.mellinInv_isLittleO_nhdsGT_zero`, `TauCeti.mellinInv_isLittleO_atTop`: the
   Riemann–Lebesgue estimates `mellinInv σ G x = o(x^{-σ})` as `x → 0+` (DLMF 2.5.7) and as
   `x → +∞`, both from `TauCeti.mellinInv_isLittleO_of_tendsto_log`. Mathlib writes
@@ -222,30 +221,6 @@ theorem mellinInv_add {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   · simp
   simp only [mellinInv, smul_add]
   rw [integral_add (hf.integrable_cpow_smul hx) (hg.integrable_cpow_smul hx), smul_add]
-
-/-- For `ζ > 0`, `ζ⁻¹ (ζ⁻¹)^{-z} = ζ^{z-1}`. -/
-theorem _root_.Complex.ofReal_inv_mul_inv_cpow_neg {ζ : ℝ} (hζ : 0 < ζ) (z : ℂ) :
-    (ζ : ℂ)⁻¹ * ((ζ⁻¹ : ℝ) : ℂ) ^ (-z) = (ζ : ℂ) ^ (z - 1) := by
-  rw [ofReal_inv, inv_cpow_ofReal_nonneg hζ.le, cpow_neg, inv_inv,
-    cpow_sub _ _ (ofReal_ne_zero.mpr hζ.ne'), cpow_one, div_eq_inv_mul]
-
-/-- For `ζ ≥ 0`, the inverse Mellin integral at the reciprocal argument has kernel
-`ζ^{z-1}`. -/
-theorem inv_smul_mellinInv_inv_eq_integral {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℂ E] (G : ℂ → E) (q : ℝ) {ζ : ℝ} (hζ : 0 ≤ ζ) :
-    (ζ : ℂ)⁻¹ • mellinInv q G ζ⁻¹ =
-      (2 * π : ℂ)⁻¹ • ∫ y : ℝ, (ζ : ℂ) ^ (q + y * I - 1) • G (q + y * I) := by
-  rcases hζ.eq_or_lt with rfl | hζ
-  · have hae : (fun y : ℝ ↦ ((0 : ℝ) : ℂ) ^ (q + y * I - 1) • G (q + y * I)) =ᵐ[volume]
-        fun _ ↦ (0 : E) := by
-      filter_upwards [ae_iff.mpr (by simp : volume {y : ℝ | ¬ y ≠ 0} = 0)] with y hy
-      have hne : (q : ℂ) + y * I - 1 ≠ 0 := fun h ↦ hy (by simpa using congrArg im h)
-      rw [ofReal_zero, zero_cpow hne, zero_smul]
-    rw [integral_congr_ae hae]
-    simp
-  rw [mellinInv, smul_comm, ← integral_smul]
-  simp only [← mul_smul, ofReal_inv_mul_inv_cpow_neg hζ, one_div]
-  rw [← Complex.coe_smul, ofReal_inv, ofReal_mul, ofReal_ofNat]
 
 /-- A continuous linear map commutes with the inverse Mellin transform along a line on which the
 function is integrable. -/
@@ -743,6 +718,20 @@ theorem mellinInv_isLittleO_atTop (G : ℂ → E) (σ : ℝ) :
   mellinInv_isLittleO_of_tendsto_log G σ (eventually_gt_atTop 0)
     (Real.tendsto_log_atTop.mono_right atTop_le_cocompact)
 
+/-- For every function `G` and every real `q`, the
+integral `(2πi)⁻¹ ∫_{Re z = q} ζ^{z-1} G(z) dz`, written as `ζ⁻¹ • mellinInv q G ζ⁻¹`, is
+`o(ζ^{q-1})` as `ζ → 0+`, by the Riemann–Lebesgue lemma. -/
+theorem isLittleO_inv_smul_mellinInv_inv
+    (G : ℂ → E) (q : ℝ) :
+    (fun ζ : ℝ ↦ (ζ : ℂ)⁻¹ • mellinInv q G ζ⁻¹) =o[𝓝[>] 0] (· ^ (q - 1)) := by
+  have h1 : (fun ζ : ℝ ↦ (ζ : ℂ)⁻¹) =O[𝓝[>] 0] fun ζ : ℝ ↦ ζ⁻¹ :=
+    IsBigO.of_norm_right (isBigO_of_le _ fun ζ ↦ by simp)
+  refine (h1.smul_isLittleO ((mellinInv_isLittleO_atTop G q).comp_tendsto
+    tendsto_inv_nhdsGT_zero)).congr' .rfl ?_
+  filter_upwards [self_mem_nhdsWithin] with ζ (hζ : 0 < ζ)
+  rw [smul_eq_mul, Function.comp_apply, Real.inv_rpow hζ.le, Real.rpow_neg hζ.le, inv_inv,
+    Real.rpow_sub hζ, Real.rpow_one, div_eq_inv_mul]
+
 end RiemannLebesgue
 
 section MellinOfMellinInv
@@ -808,11 +797,19 @@ theorem mellin_mellinInv_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ 
 
 /-- The Mellin–Barnes integral `(2πi)⁻¹ ∫_{re s = σ} Z^{s + c} G(s) ds`, written as an integral
 over `im s`, is `Z^c` times the Mellin inverse of `G` on the line `re s = σ` at `Z⁻¹`, for
-`Z > 0`. -/
+`Z ≥ 0`. -/
 theorem integral_cpow_add_mul_eq_mellinInv {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-    (G : ℂ → E) (σ c : ℝ) {Z : ℝ} (hZ : 0 < Z) :
+    (G : ℂ → E) (σ c : ℝ) {Z : ℝ} (hZ : 0 ≤ Z) :
     (2 * π)⁻¹ • ∫ t : ℝ, (Z : ℂ) ^ ((σ : ℂ) + t * I + c) • G (σ + t * I) =
       (Z : ℂ) ^ (c : ℂ) • mellinInv σ G Z⁻¹ := by
+  rcases hZ.eq_or_lt with rfl | hZ
+  · have hae : (fun y : ℝ ↦ ((0 : ℝ) : ℂ) ^ (σ + y * I + c) • G (σ + y * I)) =ᵐ[volume]
+        fun _ ↦ (0 : E) := by
+      filter_upwards [ae_iff.mpr (by simp : volume {y : ℝ | ¬ y ≠ 0} = 0)] with y hy
+      have hne : (σ : ℂ) + y * I + c ≠ 0 := fun h ↦ hy (by simpa using congrArg im h)
+      rw [ofReal_zero, zero_cpow hne, zero_smul]
+    rw [integral_congr_ae hae]
+    simp [mellinInv_zero]
   have harg : (Z : ℂ).arg ≠ π := by simp [arg_ofReal_of_nonneg hZ.le, Real.pi_ne_zero.symm]
   have hpt (t : ℝ) : (Z : ℂ) ^ ((σ : ℂ) + t * I + c) • G (σ + t * I) =
       (Z : ℂ) ^ (c : ℂ) • ((((Z⁻¹ : ℝ) : ℂ) ^ (-((σ : ℂ) + t * I))) • G (σ + t * I)) := by
@@ -836,7 +833,7 @@ theorem mellinInv_isBigO_of_integral_cpow_add_mul_isBigO {E : Type*} [NormedAddC
   refine ((hc.smul (h.comp_tendsto tendsto_inv_nhdsGT_zero)).congr' ?_ ?_)
   · filter_upwards [eventually_mem_nhdsWithin] with x (hx : 0 < x)
     simp only [Function.comp_apply]
-    rw [integral_cpow_add_mul_eq_mellinInv G σ c (inv_pos.2 hx), inv_inv, smul_smul,
+    rw [integral_cpow_add_mul_eq_mellinInv G σ c (inv_pos.2 hx).le, inv_inv, smul_smul,
       ofReal_cpow_mul_ofReal_inv_cpow hx, one_smul]
   · filter_upwards [eventually_mem_nhdsWithin] with x (hx : 0 < x)
     simp only [Function.comp_apply, smul_eq_mul]
@@ -862,7 +859,7 @@ theorem integral_cpow_div_ascPochhammer (j : ℕ) (hj : 1 ≤ j) {c x : ℝ}
     simp only [ofReal_zero, zero_cpow (hs _), zero_div, integral_zero, mul_zero]
   rw [ite_eq_right hx.ne', ofReal_div, ofReal_pow, ofReal_natCast]
   have h := integral_cpow_add_mul_eq_mellinInv
-    (fun s : ℂ ↦ ((ascPochhammer ℂ (j + 1)).eval s)⁻¹) c 0 hx
+    (fun s : ℂ ↦ ((ascPochhammer ℂ (j + 1)).eval s)⁻¹) c 0 hx.le
   rw [mellinInv_inv_ascPochhammer j hj hc (inv_pos.mpr hx)] at h
   have hπ : ((2 * π : ℝ) : ℂ) ≠ 0 := by exact_mod_cast mul_ne_zero two_ne_zero pi_ne_zero
   apply (inv_mul_eq_iff_eq_mul₀ hπ).mp

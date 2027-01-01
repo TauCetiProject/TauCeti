@@ -11,6 +11,7 @@ import Mathlib.Analysis.Complex.Convex
 import TauCeti.Analysis.Complex.HalfPlane.Identity
 import TauCeti.Analysis.Complex.VerticalStrip.Line.Basic
 import TauCeti.Analysis.MellinInversion
+import TauCeti.Analysis.MellinTransform.Basic
 import TauCeti.Analysis.Meromorphic.Identity
 import TauCeti.Analysis.Meromorphic.Order
 
@@ -85,11 +86,7 @@ theorem exists_analyticOnNhd_eqOn_of_mellinInv_isBigO {G : ℂ → ℂ} {φ : �
   have hloc : LocallyIntegrableOn h (Ioi 0) :=
     (continuousOn_mellinInv (hvert ⟨le_rfl, hσ.le⟩)).locallyIntegrableOn measurableSet_Ioi
   have hdiff (s : ℂ) (h1 : θ < s.re) (h2 : s.re < σ₂) : AnalyticAt ℂ (mellin h) s :=
-    DifferentiableOn.analyticAt (s := {z : ℂ | θ < z.re ∧ z.re < σ₂})
-      (fun z hz ↦ (mellin_differentiableAt_of_isBigO_rpow hloc htop hz.2 hO
-        hz.1).differentiableWithinAt)
-      (((isOpen_lt continuous_const continuous_re).inter
-        (isOpen_lt continuous_re continuous_const)).mem_nhds ⟨h1, h2⟩)
+    TauCeti.analyticAt_mellin_of_isBigO_rpow htop h2 hO h1
   -- On the line `re s = σ₁`, the Mellin transform of `h` is `G`.
   have hline (t : ℝ) : mellin h (σ₁ + t * I) = G (σ₁ + t * I) :=
     mellin_mellinInv_eq (by simp) (hvert ⟨le_rfl, hσ.le⟩)

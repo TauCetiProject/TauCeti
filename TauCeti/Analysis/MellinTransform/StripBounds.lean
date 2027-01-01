@@ -85,6 +85,28 @@ open Topology
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
+open Asymptotics in
+/-- A power bound at infinity gives a uniform bound for the Mellin integral over `(1, ∞)`
+on any closed strip strictly to the left of `Re z = a`. -/
+theorem TauCeti.exists_norm_integral_Ioi_cpow_smul_le_of_isBigO {g : ℝ → E} {a p q : ℝ}
+    (hg : g =O[atTop] (· ^ (-a))) (hqa : q < a) :
+    ∃ C : ℝ, ∀ z ∈ {z : ℂ | z.re ∈ Icc p q},
+      ‖∫ t : ℝ in Ioi 1, (t : ℂ) ^ (z - 1) • g t‖ ≤ C := by
+  let f := (Ioi 1).indicator g
+  have he : mellin f = fun z ↦ ∫ t : ℝ in Ioi 1, (t : ℂ) ^ (z - 1) • g t :=
+    funext (mellin_indicator_Ioi g zero_le_one)
+  by_cases hi : LocallyIntegrableOn f (Ioi 0); swap
+  · refine ⟨0, fun z _ ↦ ?_⟩
+    rw [← congrFun he z, mellin, integral_undef (fun hs ↦
+      hi (MellinConvergent.locallyIntegrableOn (s := z) hs)), norm_zero]
+  have hconv {σ : ℝ} (hσ : σ < a) : MellinConvergent f σ := by
+    obtain ⟨ht, h₀⟩ := TauCeti.isBigO_indicator_Ioi_one hg (σ - 1)
+    exact mellinConvergent_of_isBigO_rpow hi ht (by simpa using hσ) h₀ (by simp)
+  obtain ⟨C, hC⟩ := (hconv ((min_le_right p q).trans_lt hqa)).exists_norm_mellin_le_on_strip
+    (hconv hqa)
+  rw [he] at hC
+  exact ⟨C, fun z hz ↦ hC z ⟨(min_le_left _ _).trans hz.1, hz.2⟩⟩
+
 /-- For `f ∈ X_σ ∩ X_{σ'}`, the Mellin transforms at `σ + iτ` and `σ' + iτ` differ by at most
 `∫₀^∞ |x^{σ-1} - x^{σ'-1}| ‖f(x)‖ dx`, uniformly in `τ`. -/
 theorem MellinConvergent.norm_mellin_sub_le {f : ℝ → E} {σ σ' : ℝ} (hσ : MellinConvergent f σ)

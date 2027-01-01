@@ -38,13 +38,13 @@ open scoped Real Interval
 
 namespace TauCeti
 
-private lemma perronRiesz_integrand_residue {F : ℂ → ℂ} {y : ℝ} (hy : 0 < y)
+private lemma perronRiesz_integrand_residue {F : ℂ → ℂ} {y : ℝ}
     (hF : AnalyticAt ℂ F 1) :
     let f := fun s : ℂ ↦ F s * ((y : ℂ) ^ s / (s * (s - 1)))
     Contour.residue f 1 = F 1 * y := by
   let g := fun s : ℂ ↦ F s * ((y : ℂ) ^ s / s)
   have hg : AnalyticAt ℂ g 1 :=
-    hF.mul ((analyticAt_id.const_cpow (.inl (ofReal_ne_zero.mpr hy.ne'))).div
+    hF.mul ((analyticAt_id.const_cpow (.inr one_ne_zero)).div
       analyticAt_id one_ne_zero)
   have heq (s : ℂ) : F s * ((y : ℂ) ^ s / (s * (s - 1))) = g s / (s - 1) := by
     simp [g, div_mul_eq_div_div, mul_div_assoc]
@@ -85,7 +85,7 @@ theorem rieszSum_eq_residue_add_contour {a : ℕ → ℂ} {F : ℂ → ℂ} {y �
     rw [hline, perronRieszKernel_def]
   have hint := (integrable_LSeries_mul_perronRieszKernel a hy.le
     (zero_lt_one.trans hc).ne' (ne_of_gt hc)).congr (Filter.Eventually.of_forall heq)
-  have hres := perronRiesz_integrand_residue hy
+  have hres := perronRiesz_integrand_residue (y := y)
     (hFd.analyticAt ((isOpen_Ioo.reProdIm isOpen_Ioo).mem_nhds h1))
   have hshift := Contour.integral_vertical_eq_uShaped_symm_add_two_pi_mul_sum_residue
     (P := {1}) (hσ₁.trans hc).le hT.le (by simpa using h1)

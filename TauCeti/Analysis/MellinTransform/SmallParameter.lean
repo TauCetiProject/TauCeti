@@ -21,6 +21,7 @@ import TauCeti.Analysis.SpecialFunctions.Gamma.Residue
 import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex.OfReal
 
 /-!
 # Laplace transforms at a small parameter (DLMF 2.5.37–2.5.44)
@@ -196,7 +197,7 @@ private theorem sum_residue_image_exponents {G : ℂ → ℂ} (b : ℕ → ℂ) 
   have hpow : AnalyticAt ℂ (fun z : ℂ ↦ (ζ : ℂ) ^ (z - 1)) (β j) :=
     AnalyticAt.const_cpow (by fun_prop) (.inr (sub_ne_zero.mpr (by simpa using hβ j hjn hjq 0)))
   simp only [← mul_assoc]
-  rw [Contour.residue_mul_sub_sum b β n (hG j hjn hjq) (hpow.fun_mul hΓ)]
+  rw [Contour.residue_mul_sub_sum b β (Finset.range n) (hG j hjn hjq) (hpow.fun_mul hΓ)]
   congr 1
   refine Finset.sum_congr ?_ fun k _ ↦ by ring
   ext k
@@ -269,8 +270,9 @@ private theorem integral_cexp_neg_mul_eq_mellinInv_sub_sum_residue_sub_sum_resid
   have hconv {σ : ℝ} (hσ : -c < σ) : MellinConvergent ((Ioc 0 1).indicator h) σ :=
     mellinConvergent_indicator_Ioc_of_isBigO hh h0 (by simpa using hσ)
   obtain ⟨C₁, hC₁⟩ := (hconv hcp₁).exists_norm_mellin_le_on_strip (hconv hcq)
-  obtain ⟨C, hC⟩ := exists_norm_integral_Ioi_cpow_smul_sub_sum_le (p := p₂) hn hqn
-  obtain ⟨C₂, T, hC₂⟩ := Contour.exists_norm_sub_sum_le hC b β n
+  obtain ⟨C, hC⟩ := exists_norm_integral_Ioi_cpow_smul_le_of_isBigO (p := p₂)
+    (hn.trans_ofReal_cpow_rpow (eventually_gt_atTop 0) (neg_re _)) hqn
+  obtain ⟨C₂, T, hC₂⟩ := Contour.exists_norm_sub_sum_le hC b β (Finset.range n)
   obtain ⟨hv₁, h₁⟩ := (hconv hcp₁).integral_cexp_neg_mul_eq_mellinInv_sub_sum_residue hp₁q.le hζ
     (T := 0) (fun _ ↦ rfl)
     (fun z hz _ ↦ analyticAt_mellin_indicator_Ioc_of_isBigO h0 (hcp₁.trans_le hz.1))
@@ -422,7 +424,8 @@ theorem integral_cexp_neg_mul_eq_sum_add_mellinInv (hh : LocallyIntegrableOn h (
         ⟨Finset.mem_range.mpr hk, lt_of_le_of_ne hkq (hβq k hk)⟩))) hζ
   refine ⟨hv, ?_⟩
   have hexp := sum_residue_image_exponents (q := q) b ζ
-    (fun k _ hkq ↦ analyticAt_integral_Ioi_cpow_smul_sub_sum hn (hkq.trans hqn)) hβ
+    (fun k _ hkq ↦ analyticAt_integral_Ioi_cpow_smul_of_isBigO
+      (hn.trans_ofReal_cpow_rpow (eventually_gt_atTop 0) (neg_re _)) (hkq.trans hqn)) hβ
   simp only [← mellinContAtTop_indicator_Ioi_eq_integral_sub_sum] at hexp
   rw [hhalf, Finset.sum_union hdisj, hexp,
     hres fun m hm ↦
@@ -433,39 +436,6 @@ theorem integral_cexp_neg_mul_eq_sum_add_mellinInv (hh : LocallyIntegrableOn h (
   simp only [← mellin_indicator_Ioc_add_mellinContAtTop_indicator_Ioi h b β n, mul_add,
     Finset.sum_add_distrib]
   ring
-
-/-- **The remainder in DLMF 2.5.43 and 2.5.44.** For every function `G` and every real `q`, the
-integral `(2πi)⁻¹ ∫_{Re z = q} ζ^{z-1} G(z) dz`, written as `ζ⁻¹ • mellinInv q G ζ⁻¹`, is
-`o(ζ^{q-1})` as `ζ → 0+`, by the Riemann–Lebesgue lemma. -/
-theorem isLittleO_inv_smul_mellinInv_inv {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-    (G : ℂ → E) (q : ℝ) :
-    (fun ζ : ℝ ↦ (ζ : ℂ)⁻¹ • mellinInv q G ζ⁻¹) =o[𝓝[>] 0] (· ^ (q - 1)) := by
-  have h1 : (fun ζ : ℝ ↦ (ζ : ℂ)⁻¹) =O[𝓝[>] 0] fun ζ : ℝ ↦ ζ⁻¹ :=
-    IsBigO.of_norm_right (isBigO_of_le _ fun ζ ↦ by simp)
-  refine (h1.smul_isLittleO ((mellinInv_isLittleO_atTop G q).comp_tendsto
-    tendsto_inv_nhdsGT_zero)).congr' .rfl ?_
-  filter_upwards [self_mem_nhdsWithin] with ζ (hζ : 0 < ζ)
-  rw [smul_eq_mul, Function.comp_apply, Real.inv_rpow hζ.le, Real.rpow_neg hζ.le, inv_inv,
-    Real.rpow_sub hζ, Real.rpow_one, div_eq_inv_mul]
-
-/-- A finite sum of powers `ζ^{β_k-1}` with `Re β_k ≥ L + 1` is `O(ζ^L)` as `ζ → 0+`. -/
-private theorem isBigO_sum_mul_cpow_sub_one {L : ℝ} {s : Finset ℕ} (a : ℕ → ℂ)
-    (hs : ∀ k ∈ s, L + 1 ≤ (β k).re) :
-    (fun ζ : ℝ ↦ ∑ k ∈ s, a k * (ζ : ℂ) ^ (β k - 1)) =O[𝓝[>] 0] (· ^ L) := by
-  refine IsBigO.fun_sum fun k hk ↦ IsBigO.const_mul_left ?_ _
-  refine (isTheta_ofReal_cpow_rpow self_mem_nhdsWithin _).isBigO.nhdsGT_zero_rpow_of_le ?_
-  rw [sub_re, one_re]
-  linarith [hs k hk]
-
-/-- A finite sum of terms `(-ζ)^m/m! a_m` with `m ≥ L` is `O(ζ^L)` as `ζ → 0+`. -/
-private theorem isBigO_sum_neg_pow_div_factorial {L : ℝ} {s : Finset ℕ} (a : ℕ → ℂ)
-    (hs : ∀ m ∈ s, L ≤ m) :
-    (fun ζ : ℝ ↦ ∑ m ∈ s, (-(ζ : ℂ)) ^ m / m.factorial * a m) =O[𝓝[>] 0] (· ^ L) := by
-  refine IsBigO.fun_sum fun m hm ↦ ?_
-  have hpow : (fun ζ : ℝ ↦ (-(ζ : ℂ)) ^ m) =O[𝓝[>] 0] fun ζ : ℝ ↦ ζ ^ (m : ℝ) :=
-    isBigO_of_le _ fun ζ ↦ by simp
-  simp only [div_mul_eq_mul_div, mul_div_assoc]
-  exact ((hpow.nhdsGT_zero_rpow_of_le (hs m hm)).const_mul_left _).congr_left fun ζ ↦ mul_comm _ _
 
 /-- Choose a line just to the right of both cutoffs, avoiding the poles and crossing
 no positive integer exponent beyond the requested order. -/
@@ -527,16 +497,20 @@ theorem isBigO_integral_cexp_neg_mul_sub_sum (hh : LocallyIntegrableOn h (Ioi 0)
       (by linarith : L ≤ q - 1)
   simp only [smul_eq_mul] at hmain
   -- the terms of it that are absent from the claim are `O(ζ^L)`
-  have hK := isBigO_sum_mul_cpow_sub_one (fun k ↦ b k * Gamma (1 - β k)) (β := β) (L := L)
+  have hK := isBigO_sum_mul_cpow_nhdsGT_zero (L := L)
     (s := {k ∈ Finset.range N | (β k).re < q} \ {k ∈ Finset.range n | (β k).re < L + 1})
-    fun k hk ↦ by
+    (fun k ↦ b k * Gamma (1 - β k)) (fun k ↦ β k - 1) fun k hk ↦ by
+      rw [sub_re, one_re, le_sub_iff_add_le]
       simp only [Finset.mem_sdiff, Finset.mem_filter, Finset.mem_range, not_and, not_lt] at hk
       rcases lt_or_ge k n with hkn | hkn
       exacts [hk.2 hkn, hL k hkn]
-  have hM := isBigO_sum_neg_pow_div_factorial (fun m ↦ mellinContAtTop h b β N (m + 1)) (L := L)
-    (s := Finset.range ⌈q - 1⌉₊ \ Finset.range ⌈L⌉₊) fun m hm ↦ by
-      simp only [Finset.mem_sdiff, Finset.mem_range, not_lt] at hm
-      exact Nat.ceil_le.mp hm.2
+  have hM := isBigO_sum_mul_cpow_nhdsGT_zero (L := L)
+    (s := Finset.range ⌈q - 1⌉₊ \ Finset.range ⌈L⌉₊)
+    (fun m ↦ (-1 : ℂ) ^ m / m.factorial * mellinContAtTop h b β N (m + 1))
+    (fun m ↦ (m : ℂ)) fun m hm ↦ by
+      rw [natCast_re]
+      exact Nat.ceil_le.mp (not_lt.mp (mt Finset.mem_range.mpr (Finset.mem_sdiff.mp hm).2))
+  simp only [cpow_natCast] at hM
   refine ((hmain.add hK).add hM).congr' ?_ .rfl
   filter_upwards [self_mem_nhdsWithin] with ζ (hζ : 0 < ζ)
   have hmellin : ∀ m ∈ Finset.range ⌈L⌉₊,
@@ -548,6 +522,7 @@ theorem isBigO_integral_cexp_neg_mul_sub_sum (hh : LocallyIntegrableOn h (Ioi 0)
   rw [(integral_cexp_neg_mul_eq_sum_add_mellinInv hh hc h0 (hexp.isBigO N) hcq hqN
     hqΓ hqβ hβ' hζ).2, Finset.sum_congr rfl hmellin,
     ← Finset.sum_sdiff hsubK, ← Finset.sum_sdiff hsubM]
+  simp only [neg_pow (ζ : ℂ), div_eq_mul_inv, mul_assoc, mul_left_comm, mul_comm]
   ring
 
 end Expansion
