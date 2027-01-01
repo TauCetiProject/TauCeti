@@ -112,6 +112,18 @@ theorem outDegree_eq_zero_iff {v : V} : G.outDegree v = 0 ↔ ∀ e, G.src e ≠
 theorem inDegree_eq_zero_iff {v : V} : G.inDegree v = 0 ↔ ∀ e, G.tgt e ≠ v := by
   simp [← card_inEdges, eq_empty_iff_forall_notMem]
 
+/-- A vertex has out-degree one exactly when it is the source of exactly one edge. -/
+theorem outDegree_eq_one_iff {v : V} : G.outDegree v = 1 ↔ ∃! e, G.src e = v := by
+  simp only [← card_outEdges, outEdges, card_eq_one, Finset.ext_iff, mem_filter, mem_univ,
+    true_and, mem_singleton, ExistsUnique]
+  exact exists_congr fun e ↦
+    ⟨fun h ↦ ⟨(h e).2 rfl, fun y hy ↦ (h y).1 hy⟩, fun h y ↦ ⟨h.2 y, fun hy ↦ hy ▸ h.1⟩⟩
+
+/-- Every vertex has out-degree one exactly when the source map is bijective, that is, when every
+vertex is the source of exactly one edge. -/
+theorem forall_outDegree_eq_one_iff : (∀ v, G.outDegree v = 1) ↔ Function.Bijective G.src := by
+  simp only [outDegree_eq_one_iff, Function.bijective_iff_existsUnique]
+
 variable [Fintype V]
 
 /-- Summing the out-degrees counts every edge once. -/

@@ -11,6 +11,7 @@ public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.GraphDirected.
 public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.Basic
 
 import Mathlib.Topology.MetricSpace.ProperSpace.Real
+import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.GraphDirected.Functional
 import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.GraphDirected.Hutchinson
 import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.SMulAdd
 
@@ -37,6 +38,15 @@ at the exponent `log φ / log 2`.
 For the graph with two vertices and one edge between them, the Perron root is `0` at every exponent.
 So the results on the exponent at which the Perron root is `1` need a hypothesis on the graph; here
 the target of the edge is the source of no edge.
+
+## A cycle of two edges
+
+For a graph-directed system on the cycle `0 → 1 → 0`, whose edges have the ratios `r` and `t`, the
+weighted incidence matrix at the exponent `β` is `!![0, r ^ β; t ^ β, 0]` and the Perron root is
+`(r * t) ^ (β / 2)`. It is `1` exactly at the exponent `0`, as for every graph in which each vertex
+is the source of exactly one edge. The system `TauCeti.Examples.twoCycle` on `ℝ` has the edge
+`0 → 1` with the map `x ↦ x/2` and the edge `1 → 0` with the map `x ↦ (x + 1)/3`. Its attractor is
+the pair of points `1/5` and `2/5`: the composite `x ↦ (x + 1)/6` of the two maps fixes `1/5`.
 -/
 
 public section
@@ -225,5 +235,81 @@ theorem perronRoot_singleEdge (β : ℝ) : singleEdge.perronRoot β = 0 := by
   have hx₁ : x 1 = 0 := (mul_eq_zero.1 h₁).resolve_left hr
   rw [hx₁, mul_zero, eq_comm] at h₀
   exact hx (funext (Fin.forall_fin_two.2 ⟨(mul_eq_zero.1 h₀).resolve_left hr, hx₁⟩))
+
+/-! ### A cycle of two edges -/
+
+/-- For a graph-directed system on the cycle `0 → 1 → 0`, with the edge `0` from `0` to `1` and the
+edge `1` from `1` to `0`, the Perron root at the exponent `β` is `(r * t) ^ (β / 2)`, where `r` and
+`t` are the ratios of the two edges. An eigenvector is `(r ^ (β / 2), t ^ (β / 2))`. -/
+theorem perronRoot_eq_of_src_eq_of_tgt_eq {X : Type*} [MetricSpace X]
+    {G : GraphIFS (Fin 2) (Fin 2) X} (hs : G.src = ![0, 1]) (ht : G.tgt = ![1, 0]) (β : ℝ) :
+    G.perronRoot β = ((G.ratio 0 : ℝ) * G.ratio 1) ^ (β / 2) := by
+  have hpos (e : Fin 2) : (0 : ℝ) < G.ratio e := NNReal.coe_pos.2 (G.ratio_pos e)
+  refine GraphIFS.perronRoot_eq_of_mulVec_eq_smul
+    (x := ![(G.ratio 0 : ℝ) ^ (β / 2), (G.ratio 1 : ℝ) ^ (β / 2)])
+    (Fin.forall_fin_two.2 ⟨Real.rpow_pos_of_pos (hpos 0) _, Real.rpow_pos_of_pos (hpos 1) _⟩) ?_
+  have ho (v : Fin 2) : G.outEdges v = {v} := by
+    ext e
+    fin_cases v <;> fin_cases e <;> simp [hs]
+  have hβ (e : Fin 2) :
+      (G.ratio e : ℝ) ^ β = (G.ratio e : ℝ) ^ (β / 2) * (G.ratio e : ℝ) ^ (β / 2) := by
+    rw [← Real.rpow_add (hpos e), add_halves]
+  ext v
+  fin_cases v <;>
+  · simp [GraphIFS.weightMatrix_mulVec_apply, ho, ht, Real.mul_rpow, hβ]
+    ring
+
+/-- The graph-directed system on the cycle `0 → 1 → 0` with the map `x ↦ x/2`, of ratio `1/2`, on
+the edge `0 → 1` and the map `x ↦ (x + 1)/3`, of ratio `1/3`, on the edge `1 → 0`. -/
+noncomputable def twoCycle : GraphIFS (Fin 2) (Fin 2) ℝ where
+  toFun := ![fun x ↦ x / 2, fun x ↦ (x + 1) / 3]
+  ratio := ![1 / 2, 1 / 3]
+  ratio_pos e := by fin_cases e <;> simp
+  ratio_lt_one e := by
+    fin_cases e
+    exacts [NNReal.half_lt_self one_ne_zero, by simp [← NNReal.coe_lt_coe]; norm_num]
+  lipschitz e := by
+    refine .of_dist_le_mul fun x y ↦ le_of_eq ?_
+    fin_cases e <;> simp [Real.dist_eq, ← sub_div, abs_div] <;> ring
+  src := ![0, 1]
+  tgt := ![1, 0]
+
+@[simp]
+theorem coe_twoCycle : twoCycle = ![fun x : ℝ ↦ x / 2, fun x ↦ (x + 1) / 3] :=
+  (rfl)
+
+@[simp]
+theorem twoCycle_ratio : twoCycle.ratio = ![1 / 2, 1 / 3] :=
+  (rfl)
+
+@[simp]
+theorem twoCycle_src : twoCycle.src = ![0, 1] :=
+  (rfl)
+
+@[simp]
+theorem twoCycle_tgt : twoCycle.tgt = ![1, 0] :=
+  (rfl)
+
+/-- Every vertex of the cycle `0 → 1 → 0` is the source of exactly one edge. -/
+theorem bijective_twoCycle_src : Bijective twoCycle.src := by
+  rw [twoCycle_src]
+  decide
+
+/-- The Perron root of `TauCeti.Examples.twoCycle` at the exponent `β` is `(1/6) ^ (β / 2)`. -/
+theorem perronRoot_twoCycle (β : ℝ) : twoCycle.perronRoot β = (1 / 6 : ℝ) ^ (β / 2) := by
+  rw [perronRoot_eq_of_src_eq_of_tgt_eq twoCycle_src twoCycle_tgt]
+  norm_num
+
+/-- The exponent of `TauCeti.Examples.twoCycle` is `0`. -/
+theorem perronRoot_twoCycle_eq_one_iff {β : ℝ} : twoCycle.perronRoot β = 1 ↔ β = 0 :=
+  GraphIFS.perronRoot_eq_one_iff_of_bijective_src bijective_twoCycle_src
+
+/-- The attractor of `TauCeti.Examples.twoCycle` is the pair of points `1/5`, `2/5`. -/
+theorem isAttractor_twoCycle_iff {K : Fin 2 → Set ℝ} :
+    twoCycle.IsAttractor K ↔ K = fun v ↦ {![1 / 5, 2 / 5] v} := by
+  have hK : twoCycle.IsAttractor fun v ↦ {![1 / 5, 2 / 5] v} := by
+    refine (GraphIFS.isAttractor_singleton_iff bijective_twoCycle_src.2).2 fun e ↦ ?_
+    fin_cases e <;> norm_num
+  exact ⟨fun h ↦ h.unique hK, fun h ↦ h ▸ hK⟩
 
 end TauCeti.Examples
