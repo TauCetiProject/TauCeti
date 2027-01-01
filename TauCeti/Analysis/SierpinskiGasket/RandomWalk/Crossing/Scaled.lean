@@ -37,6 +37,7 @@ equation `Φ(5 u) = Φ(u)² / (4 - 3 Φ(u))` for `u ≥ 0` and has right derivat
 
 * `TauCeti.SierpinskiGasket.integral_scaledCrossingTime`,
   `TauCeti.SierpinskiGasket.integral_scaledCrossingTime_sq`: the first two moments.
+* `TauCeti.SierpinskiGasket.eLpNorm_two_scaledCrossingTime_le`: a bound in `L²` for all levels.
 * `TauCeti.SierpinskiGasket.integral_exp_neg_mul_scaledCrossingTime`: the Laplace transform at
   level `n` is an iterate of `Ψ`.
 * `TauCeti.SierpinskiGasket.integral_exp_neg_five_mul_scaledCrossingTime_succ`: the relation
@@ -59,7 +60,7 @@ public section
 noncomputable section
 
 open Filter MeasureTheory ProbabilityTheory Set TauCeti.Probability
-open scoped NNReal Topology
+open scoped Topology
 
 namespace TauCeti.SierpinskiGasket
 
@@ -89,6 +90,17 @@ theorem integral_scaledCrossingTime_sq (n : ℕ) :
   rw [integral_div, sub_eq_iff_eq_add.1 h.symm, show (25 : ℝ) = 5 * 5 by norm_num, mul_pow]
   field_simp
   ring
+
+/-- The scaled crossing times, for the walks started at `p₀`, are bounded in `L²` by `√(8/5)`. -/
+theorem eLpNorm_two_scaledCrossingTime_le (n : ℕ) :
+    eLpNorm (scaledCrossingTime n) 2 (walkLaw n (cornerVertex n 0)) ≤
+      ENNReal.ofReal √(8 / 5) := by
+  rw [(memLp_two_scaledCrossingTime n).eLpNorm_two_eq_ofReal_sqrt_integral]
+  refine ENNReal.ofReal_le_ofReal (Real.sqrt_le_sqrt ?_)
+  simp only [Real.norm_eq_abs, sq_abs]
+  rw [integral_scaledCrossingTime_sq]
+  have : (0 : ℝ) < (5 ^ n)⁻¹ := by positivity
+  linarith
 
 /-! ### Laplace transforms -/
 
@@ -149,16 +161,10 @@ theorem integral_eq_one_of_scaledCrossingTime
       (fun n ↦ walkLaw n (cornerVertex n 0)) P) :
     ∫ ω, Z ω ∂P = 1 := by
   -- The second moments are bounded, so the means converge to the mean of the limit.
-  have hM (n : ℕ) : eLpNorm (scaledCrossingTime n) (.ofReal 2) (walkLaw n (cornerVertex n 0)) ≤
-      (Real.toNNReal √(8 / 5) : ℝ≥0) := by
-    rw [ENNReal.ofReal_ofNat, (memLp_two_scaledCrossingTime n).eLpNorm_two_eq_ofReal_sqrt_integral,
-      ENNReal.ofNNReal_toNNReal]
-    refine ENNReal.ofReal_le_ofReal (Real.sqrt_le_sqrt ?_)
-    simp only [Real.norm_eq_abs, sq_abs]
-    rw [integral_scaledCrossingTime_sq]
-    have : (0 : ℝ) < (5 ^ n)⁻¹ := by positivity
-    linarith
-  have hlim := h.tendsto_integral_comp_of_bound continuous_id one_lt_two (.of_forall hM)
+  have hlim := h.tendsto_integral_comp_of_bound continuous_id one_lt_two
+    (M := Real.toNNReal √(8 / 5)) (.of_forall fun n ↦ by
+      simpa only [ENNReal.ofReal_ofNat, Function.id_comp, ENNReal.ofNNReal_toNNReal] using
+        eLpNorm_two_scaledCrossingTime_le n)
   simp only [id_eq, integral_scaledCrossingTime] at hlim
   exact tendsto_nhds_unique hlim tendsto_const_nhds
 
