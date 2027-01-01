@@ -68,12 +68,18 @@ exactly when they do so in the space of all functions on `G × D`. -/
 theorem isGFinite_rightTranslate_iff {f : adelicSmoothFunctions I G D} :
     (rightTranslate I G D).IsGFinite f ↔
       (Representation.rightRegular ℂ (G × D) ℂ).IsGFinite f.val := by
-  let v : (rightTranslate I G D).IntertwiningMap (Representation.rightRegular ℂ (G × D) ℂ) :=
-    ⟨(adelicSmoothFunctions I G D).val.toLinearMap, fun y ↦ LinearMap.ext fun f ↦ funext fun p ↦ by
-      simp [Prod.mul_def]⟩
-  have hv : v f = f.val := by simp [v]
-  rw [← hv]
-  exact ⟨.map v, .of_injective v Subtype.val_injective⟩
+  have hW (y : G × D) : (adelicSmoothFunctions I G D).toSubmodule ≤
+      (adelicSmoothFunctions I G D).toSubmodule.comap (Representation.rightRegular ℂ _ ℂ y) :=
+    fun f hf ↦ by
+      rw [Submodule.mem_comap, Representation.rightRegular_eq_funLeft]
+      exact comp_mul_right_mem hf y
+  have h : rightTranslate I G D =
+      (Representation.rightRegular ℂ (G × D) ℂ).subrepresentation _ hW := by
+    refine MonoidHom.ext fun y ↦ LinearMap.ext fun f ↦ Subtype.ext <| funext fun p ↦ ?_
+    rw [rightTranslate_apply]
+    exact (Representation.rightRegular_apply (k := ℂ) y f.val p).symm
+  rw [h]
+  exact Representation.isGFinite_subrepresentation_iff _ hW f
 
 end Monoid
 
@@ -218,7 +224,8 @@ theorem isCenterFinite_of_isGFinite_rightTranslate [CompleteSpace E]
       exact W.toSubmodule.add_mem hX hY
   let W' : LieSubmodule ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) (adelicSmoothFunctions I G D) :=
     { W.toSubmodule with lie_mem := fun {X g} hg ↦ lie_eq_derivedAction X g ▸ h X g hg }
-  have : FiniteDimensional ℂ W' := ‹FiniteDimensional ℂ W.toSubmodule›
+  -- `W'` has the same elements as `W`, so its coercion to a type is the same type.
+  have : FiniteDimensional ℂ W' := inferInstanceAs (FiniteDimensional ℂ W.toSubmodule)
   exact (UniversalEnvelopingAlgebra.IsCenterFinite.of_isNoetherian (m := (⟨f, hfW⟩ : W'))).map
     W'.incl
 

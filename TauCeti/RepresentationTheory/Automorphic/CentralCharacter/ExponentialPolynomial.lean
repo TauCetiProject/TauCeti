@@ -14,7 +14,7 @@ import Mathlib.Topology.Algebra.Polynomial
 import Mathlib.RingTheory.Polynomial.DegreeLT
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Algebra.Polynomial.Taylor
-import TauCeti.Algebra.Group.ForwardDiff.Continuous
+import TauCeti.Topology.Instances.Real.ForwardDiff
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Exists
 import TauCeti.RepresentationTheory.RightRegular
 
@@ -70,13 +70,14 @@ section Group
 variable {A : Type*} [Group A] [TopologicalSpace A] [SeparatelyContinuousMul A] {f : A → ℂ}
   {ℓ : A → ℝ}
 
-/-- A continuous function with trivial generalized central character for the whole group is
-invariant under every element `z` whose powers stay in a compact set: `n ↦ f (x zⁿ)` is a bounded
-polynomial. -/
+/-- A continuous function with trivial generalized central character for a subgroup `Z` is invariant
+under right translation by every element of `Z` whose powers stay in a compact set. -/
 theorem HasGeneralizedCentralCharacter.apply_mul_eq_of_isCompact
-    (hf : HasGeneralizedCentralCharacter ⊤ 1 f) (hc : Continuous f) {z : A} {C : Set A}
-    (hC : IsCompact C) (hz : ∀ n : ℕ, z ^ n ∈ C) (x : A) : f (x * z) = f x := by
-  obtain ⟨n, hn⟩ := hasGeneralizedCentralCharacter_iff.1 hf ⟨z, trivial⟩
+    {Z : Subgroup A} (hf : HasGeneralizedCentralCharacter Z 1 f) (hc : Continuous f) {z : A}
+    (hzZ : z ∈ Z) {C : Set A} (hC : IsCompact C) (hz : ∀ n : ℕ, z ^ n ∈ C) (x : A) :
+    f (x * z) = f x := by
+  -- The function `n ↦ f (x zⁿ)` is a polynomial, and it is bounded.
+  obtain ⟨n, hn⟩ := hasGeneralizedCentralCharacter_iff.1 hf ⟨z, hzZ⟩
   rw [one_apply, Units.val_one, one_smul] at hn
   have h0 : Δ_[1]^[n] (f ∘ fun k : ℕ ↦ x * z ^ k) = 0 := by
     rw [Representation.fwdDiff_iter_comp_eq_rightRegular_sub_one_pow (k := ℂ) (z := z)
@@ -113,7 +114,7 @@ theorem HasGeneralizedCentralCharacter.exists_eq_eval
       have := hℓ x (x⁻¹ * y)
       rw [mul_inv_cancel_left, h] at this
       exact left_eq_add.1 this
-    simpa using (hf.apply_mul_eq_of_isCompact hc hK (hpow hz) x).symm
+    simpa using (hf.apply_mul_eq_of_isCompact hc (Subgroup.mem_top _) hK (hpow hz) x).symm
   obtain ⟨g, rfl⟩ := (Function.factorsThrough_iff f).1 hfac
   obtain ⟨P, hP⟩ := exists_forall_eq_eval_algebraMap_of_fwdDiff_iter_eq_zero
     (hq.continuous_iff.2 hc) fun s ↦ by
@@ -192,7 +193,11 @@ theorem hasGeneralizedCentralCharacter_exponentialPolynomial_single
         induction n with
         | zero => simpa [Function.const_def] using
             (hasCentralCharacter_one_const Z (1 : ℂ)).hasGeneralizedCentralCharacter
-        | succ n ih => simpa [pow_succ, Pi.mul_def, -mul_one, mul_one (1 : Z →* ℂˣ)] using ih.mul h
+        | succ n ih =>
+          convert ih.mul h using 1
+          · exact (mul_one (1 : Z →* ℂˣ)).symm
+          · ext a
+            rw [Pi.mul_apply, pow_succ]
       simpa [Pi.smul_def] using h'.smul c
   rw [exponentialPolynomial_single]
   convert (hasCentralCharacter_val Z (χ : A →* ℂˣ)).hasGeneralizedCentralCharacter.mul hP using 1

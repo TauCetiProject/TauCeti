@@ -72,6 +72,16 @@ theorem mem_rationalSubgroupOfInfinitePlacesFinite_iff
   simp only [Set.mem_range, Function.comp_apply, infinitePlacesFiniteContinuousMulEquiv_diagonal,
     Prod.ext_iff, funext_iff]
 
+/-- The projection of the rational subgroup to the finite adelic points is the group of rational
+points. -/
+theorem map_snd_rationalSubgroupOfInfinitePlacesFinite :
+    (rationalSubgroupOfInfinitePlacesFinite R K H).map (MonoidHom.snd _ _) =
+      (finiteDiagonal R K H).range := by
+  rw [rationalSubgroupOfInfinitePlacesFinite_def, Subgroup.map_map, MonoidHom.map_range]
+  congr 1
+  ext1 x
+  simp [infinitePlacesFiniteContinuousMulEquiv_diagonal]
+
 /-- Left invariance in product coordinates agrees with rational left invariance on
 the adelic group. -/
 theorem forall_mem_rationalSubgroupOfInfinitePlacesFinite_mul_eq_iff {X : Type*}

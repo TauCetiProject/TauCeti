@@ -12,6 +12,7 @@ import Mathlib.Algebra.Algebra.Rat
 import Mathlib.Algebra.Module.Rat
 import Mathlib.Topology.Algebra.Order.Archimedean
 import Mathlib.Topology.Algebra.Monoid
+import TauCeti.Data.Rat.Lemmas
 
 /-!
 # Continuous functions annihilated by iterated differences
@@ -37,20 +38,6 @@ open Polynomial
 open scoped fwdDiff
 
 namespace TauCeti
-
-/-- Every rational number is of the form `-N + k / m` with its denominator `m` and natural numbers
-`N` and `k`. -/
-private theorem exists_ratCast_eq_neg_add_mul_inv_den (r : ℚ) :
-    ∃ N k : ℕ, (r : ℝ) = -N + k * (r.den : ℝ)⁻¹ := by
-  have hm : (r.den : ℝ) ≠ 0 := by exact_mod_cast r.den_ne_zero
-  obtain ⟨N, hN⟩ : ∃ N : ℕ, 0 ≤ r.num + N * r.den := ⟨r.num.natAbs, by
-    nlinarith [neg_abs_le r.num, r.den_pos, abs_nonneg r.num, Int.natCast_natAbs r.num]⟩
-  obtain ⟨k, hk⟩ := Int.eq_ofNat_of_zero_le hN
-  have hk : (r.num : ℝ) + N * r.den = k := by simpa using congrArg (Int.cast (R := ℝ)) hk
-  refine ⟨N, k, ?_⟩
-  rw [← hk, Rat.cast_def]
-  field_simp
-  ring
 
 /-- **Fréchet's theorem.** Let `R` be a commutative Hausdorff topological `ℝ`-algebra. A continuous
 function `f : ℝ → R` such that for every step `s` some iterated forward difference of `f` with step
@@ -81,7 +68,9 @@ theorem exists_forall_eq_eval_algebraMap_of_fwdDiff_iter_eq_zero {R : Type*} [Co
   -- Put `r` on a progression `k ↦ -N + k / m` with natural `N` and `m`, and compare the polynomial
   -- `q` of that progression with `p` at the natural numbers.
   have hm : (r.den : ℝ) ≠ 0 := by exact_mod_cast r.den_ne_zero
-  obtain ⟨N, k, hr⟩ := exists_ratCast_eq_neg_add_mul_inv_den r
+  obtain ⟨N, k, hr⟩ : ∃ N k : ℕ, (r : ℝ) = -N + k * (r.den : ℝ)⁻¹ := by
+    obtain ⟨N, k, h⟩ := r.exists_eq_neg_add_mul_inv_den
+    exact ⟨N, k, by simpa using congrArg (Rat.cast (K := ℝ)) h⟩
   obtain ⟨q, hq⟩ := key (-N) (r.den : ℝ)⁻¹
   have hpq : q.comp (C (r.den : R) * (C (N : R) + X)) = p := by
     refine sub_eq_zero.1 (eq_zero_of_eval_natCast_eq_zero _ fun j _ ↦ ?_)

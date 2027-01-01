@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Polynomial.Laurent.Smooth
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Automorphic.Character
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.MultiplicativeGroup
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.ExponentialPolynomial
+import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ClassNumber.Torus
 import TauCeti.RepresentationTheory.Automorphic.OneDimensional
 import TauCeti.RepresentationTheory.RightRegular
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocallyCompact
@@ -43,8 +44,9 @@ finiteness conditions follow from finiteness under translation.
 
 ## Main results
 
-* `TauCeti.AdelicPoints.AutomorphicData.isGFinite_rightTranslate_of_mem_automorphicForms`: an
-  automorphic form on `GL₁` is finite under translation by all adelic points.
+* `isGFinite_rightTranslate_of_mem_automorphicForms_multiplicativeGroup`, in the namespace
+  `TauCeti.AdelicPoints.AutomorphicData`: an automorphic form on `GL₁` is finite under translation
+  by all adelic points.
 * `TauCeti.AdelicPoints.AutomorphicData.aeval_logIdeleNorm_mem_automorphicForms`: polynomials in
   `log |x|` are automorphic forms.
 * `generalizedCharacterExpansion_apply_symm_pointsMulEquiv`, in the namespace
@@ -116,6 +118,13 @@ theorem heckeExponentialPolynomial_single (χ : HeckeCharacter K) (P : ℂ[X]) :
       ((groupLikeT K).heckeCharacterComp χ) (aeval (logIdeleNorm K) P) := by
   simp [heckeExponentialPolynomial]
 
+/-- The composition of a Hecke character `χ` with the coordinate of `𝔾ₘ` is the pullback of `χ`
+along the map to the idele class group. -/
+theorem heckeCharacterComp_groupLikeT_apply (χ : HeckeCharacter K)
+    (p : (∀ w, InfiniteLocalPoints K K[T;T⁻¹] w) × FiniteAdelicPoints (𝓞 K) K K[T;T⁻¹]) :
+    ((groupLikeT K).heckeCharacterComp χ).val p = χ (toIdeleClass (𝓞 K) K p) := by
+  rw [GroupLike.heckeCharacterComp_apply, characterValue_groupLikeT, toIdeleClass_apply]
+
 /-- The smooth function of a family of polynomials is the pullback of an exponential polynomial on
 the idele class group. -/
 @[simp]
@@ -131,19 +140,18 @@ theorem heckeExponentialPolynomial_apply (c : HeckeCharacter K →₀ ℂ[X])
   | single χ P =>
     rw [heckeExponentialPolynomial_single, exponentialPolynomial_single,
       adelicSmoothFunctions.mulCharacter_apply, aeval_logIdeleNorm_apply,
-      GroupLike.heckeCharacterComp_apply, characterValue_groupLikeT, toIdeleClass_apply]
+      heckeCharacterComp_groupLikeT_apply]
 
 /-- A smooth function that is the pullback of a function `g` on the idele class group is finite
 under right translation exactly when `g` is. -/
-theorem isGFinite_rightTranslate_iff_of_forall_apply_eq {f : smoothFunctions K K[T;T⁻¹]}
-    {g : IdeleClassGroup (𝓞 K) K → ℂ} (h : ∀ p, f.val p = g (toIdeleClass (𝓞 K) K p)) :
+theorem isGFinite_rightTranslate_iff_of_eq_comp_toIdeleClass {f : smoothFunctions K K[T;T⁻¹]}
+    {g : IdeleClassGroup (𝓞 K) K → ℂ} (h : f.val = g ∘ toIdeleClass (𝓞 K) K) :
     (adelicSmoothFunctions.rightTranslate (infinitePointsModel K K[T;T⁻¹])
       (∀ w, InfiniteLocalPoints K K[T;T⁻¹] w)
       (FiniteAdelicPoints (𝓞 K) K K[T;T⁻¹])).IsGFinite f ↔
         (Representation.rightRegular ℂ (IdeleClassGroup (𝓞 K) K) ℂ).IsGFinite g := by
-  have hf : f.val = g ∘ (toIdeleClass (𝓞 K) K : _ →* IdeleClassGroup (𝓞 K) K) := funext fun p ↦ by
-    rw [h, Function.comp_apply, MonoidHom.coe_ofClass]
-  rw [adelicSmoothFunctions.isGFinite_rightTranslate_iff, hf]
+  rw [adelicSmoothFunctions.isGFinite_rightTranslate_iff, h,
+    ← MonoidHom.coe_ofClass (toIdeleClass (𝓞 K) K)]
   refine Representation.isGFinite_rightRegular_comp_iff ?_
   rw [MonoidHom.coe_ofClass]
   exact (isQuotientMap_toIdeleClass (𝓞 K) K).surjective
@@ -161,19 +169,23 @@ theorem hasModerateGrowth_logIdeleNorm :
   refine ((d.hasModerateGrowth_ideleNorm_characterValue (groupLikeT K)).add
     (d.hasModerateGrowth_ideleNorm_characterValue (groupLikeT K)⁻¹)
       d.one_le_height).of_norm_le fun p ↦ ?_
-  rw [logIdeleNorm_apply, Complex.norm_real, toIdeleClass_apply, ideleClassNorm_mk, Pi.add_apply,
-    GroupLike.characterValue_inv, map_inv, characterValue_groupLikeT, Units.val_inv_eq_inv_val,
-    NNReal.coe_inv]
-  have h0 := coe_ideleNorm_pos (K := K) (pointsMulEquiv
-    ((infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K K[T;T⁻¹]).symm p))
-  set t : ℝ := ((ideleNorm (K := K) (pointsMulEquiv
-    ((infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K K[T;T⁻¹]).symm p)) : ℝ≥0) : ℝ)
+  -- With `t = |x|` the claim is `|log t| ≤ t + t⁻¹`.
+  set x := pointsMulEquiv ((infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K K[T;T⁻¹]).symm p)
+    with hx
+  have h0 := coe_ideleNorm_pos (K := K) x
+  have hlog : ‖(logIdeleNorm K).val p‖ = |Real.log (ideleNorm x : ℝ≥0)| := by
+    rw [logIdeleNorm_apply, toIdeleClass_apply, ideleClassNorm_mk, Complex.norm_real,
+      Real.norm_eq_abs]
   have h1 := Real.log_le_sub_one_of_pos h0
   have h2 := Real.log_le_sub_one_of_pos (inv_pos.2 h0)
   rw [Real.log_inv] at h2
   have h3 := inv_pos.2 h0
-  rw [Real.norm_eq_abs, Real.norm_eq_abs]
-  exact (abs_le.2 ⟨by linarith, by linarith⟩).trans (le_abs_self _)
+  have h4 : |Real.log (ideleNorm x : ℝ≥0)| ≤ (ideleNorm x : ℝ≥0) + ((ideleNorm x : ℝ≥0) : ℝ)⁻¹ :=
+    abs_le.2 ⟨by linarith, by linarith⟩
+  rw [hlog]
+  refine h4.trans ?_
+  simpa only [Pi.add_apply, GroupLike.characterValue_inv, map_inv, characterValue_groupLikeT, ← hx,
+    Units.val_inv_eq_inv_val, NNReal.coe_inv] using Real.le_norm_self _
 
 /-- **Polynomials in the logarithm of the idele norm are automorphic forms** on `GL₁`. -/
 theorem aeval_logIdeleNorm_mem_automorphicForms (P : ℂ[X]) :
@@ -188,8 +200,9 @@ theorem aeval_logIdeleNorm_mem_automorphicForms (P : ℂ[X]) :
     | monomial n a h =>
       rw [pow_succ, ← mul_assoc, map_mul, Polynomial.aeval_X]
       exact h.mul d.hasModerateGrowth_logIdeleNorm h₀
-  have hfin := (isGFinite_rightTranslate_iff_of_forall_apply_eq (f := aeval (logIdeleNorm K) P)
-    fun p ↦ by rw [aeval_logIdeleNorm_apply, exponentialPolynomial_single]; simp).2
+  have hfin := (isGFinite_rightTranslate_iff_of_eq_comp_toIdeleClass (f := aeval (logIdeleNorm K) P) <|
+    funext fun p ↦ by
+      rw [aeval_logIdeleNorm_apply, Function.comp_apply, exponentialPolynomial_single]; simp).2
       (mem_range_exponentialPolynomial_log_ideleClassNorm_iff.1 ⟨.single 1 P, rfl⟩).2
   refine mem_automorphicForms.2 ⟨adelicSmoothFunctions.mem_leftInvariant_iff.2 fun γ hγ x ↦ ?_,
     hfin.comp _, adelicSmoothFunctions.isCenterFinite_of_isGFinite_rightTranslate (hfin.comp _),
@@ -209,7 +222,8 @@ theorem heckeExponentialPolynomial_mem_automorphicForms (c : HeckeCharacter K �
 
 variable {d} in
 /-- Every automorphic form on `GL₁` is finite under right translation by all adelic points. -/
-theorem isGFinite_rightTranslate_of_mem_automorphicForms {f : smoothFunctions K K[T;T⁻¹]}
+theorem isGFinite_rightTranslate_of_mem_automorphicForms_multiplicativeGroup
+    {f : smoothFunctions K K[T;T⁻¹]}
     (hf : f ∈ d.automorphicForms) :
     (adelicSmoothFunctions.rightTranslate (infinitePointsModel K K[T;T⁻¹])
       (∀ w, InfiniteLocalPoints K K[T;T⁻¹] w)
@@ -217,11 +231,14 @@ theorem isGFinite_rightTranslate_of_mem_automorphicForms {f : smoothFunctions K 
   have h := mem_automorphicForms.1 hf
   refine adelicSmoothFunctions.isGFinite_rightTranslate_of_isCenterFinite
     (j := d.compactSubgroupAtInfinity.subtype) ?_
-    (finiteIndex_map_snd_rationalSubgroupOfInfinitePlacesFinite_sup K) h.compactFinite
+    (fun J ↦ ?_) h.compactFinite
     h.centerFinite h.left
-  rw [Subgroup.range_subtype]
-  exact connectedComponentOfOne_sup_eq_top_of_maximal_isCompact
-    d.maximal_isCompact_compactSubgroupAtInfinity
+  · rw [Subgroup.range_subtype]
+    exact connectedComponentOfOne_sup_eq_top_of_maximal_isCompact
+      d.maximal_isCompact_compactSubgroupAtInfinity
+  · rw [map_snd_rationalSubgroupOfInfinitePlacesFinite]
+    exact finiteIndex_range_finiteDiagonal_sup (𝓞 K)
+      (splitTorusCommHopfAlgProperty_laurentPolynomial K).torus J.isOpen
 
 variable {d} in
 /-- Every automorphic form on `GL₁` is an exponential polynomial `∑ χ, χ(x) P_χ(log |x|)`. -/
@@ -237,8 +254,8 @@ theorem exists_heckeExponentialPolynomial_eq {f : smoothFunctions K K[T;T⁻¹]}
   have hgc : Continuous g := (isQuotientMap_toIdeleClass (𝓞 K) K).continuous_iff.2
     (hg ▸ adelicSmoothFunctions.continuous f)
   obtain ⟨c, hc⟩ := mem_range_exponentialPolynomial_log_ideleClassNorm_iff.2 ⟨hgc,
-    (isGFinite_rightTranslate_iff_of_forall_apply_eq (congrFun hg)).1
-      (isGFinite_rightTranslate_of_mem_automorphicForms hf)⟩
+    (isGFinite_rightTranslate_iff_of_eq_comp_toIdeleClass hg).1
+      (isGFinite_rightTranslate_of_mem_automorphicForms_multiplicativeGroup hf)⟩
   exact ⟨c, Subtype.ext <| funext fun p ↦ by
     rw [heckeExponentialPolynomial_apply, hc, hg, Function.comp_apply]⟩
 

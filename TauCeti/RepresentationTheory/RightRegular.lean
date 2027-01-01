@@ -16,18 +16,15 @@ A monoid `G` acts on the functions on `G` by right translation, `(R(y) f)(g) = f
 (`Representation.rightRegular`). This file relates the action to functions on other monoids.
 
 Pullback along an additive map `ℓ` from `G` to an additive monoid carries the forward differences to
-the operators `R(z) - 1`, and so does pullback to an additive monoid along a map that carries a step
-to multiplication by `z`. Pullback along a surjective homomorphism preserves and reflects the
-property that the translates of a function span a finite-dimensional space. This follows from the
-same statement for the vectors of any representation.
+the operators `R(z) - 1`. Conversely, pullback along a map `φ` from an additive monoid to `G` with
+`φ (m + h) = φ m * z` carries `R(z) - 1` to the forward difference with step `h`. Pullback along a surjective homomorphism preserves and reflects the
+property that the translates of a function span a finite-dimensional space.
 
 ## Main results
 
 * `Representation.fwdDiff_iter_comp_eq_rightRegular_sub_one_pow`,
   `Representation.rightRegular_sub_one_pow_comp`: iterated forward differences as powers of
   `R(z) - 1`.
-* `Representation.isGFinite_comp_iff_of_surjective`: pullback of a representation along a surjective
-  homomorphism preserves and reflects finiteness of a vector.
 * `Representation.isGFinite_rightRegular_comp_iff`: finiteness of a function under right translation
   can be tested after composition with a surjective homomorphism.
 -/
@@ -72,16 +69,6 @@ section GFinite
 
 variable {k G H V : Type*} [Field k] [Monoid G] [Monoid H] [AddCommGroup V] [Module k V]
   {p : H →* G}
-
-/-- Pullback along a surjective homomorphism preserves and reflects finiteness of a vector. -/
-theorem isGFinite_comp_iff_of_surjective {ρ : Representation k G V}
-    (hp : Function.Surjective p) {v : V} : IsGFinite (ρ.comp p) v ↔ ρ.IsGFinite v := by
-  refine ⟨fun hv ↦ ?_, .comp p⟩
-  have := (isGFinite_iff _ v).1 hv
-  refine .of_forall_apply_mem (W := Submodule.span k (Set.range fun h ↦ ρ.comp p h v))
-    (hp.forall.2 fun h ↦ ?_)
-  rw [← MonoidHom.comp_apply]
-  exact Submodule.subset_span (Set.mem_range_self h)
 
 /-- The right translates of a function `g` on `G` span a finite-dimensional space exactly when those
 of `g ∘ p` do, for a surjective homomorphism `p : H →* G`. -/
