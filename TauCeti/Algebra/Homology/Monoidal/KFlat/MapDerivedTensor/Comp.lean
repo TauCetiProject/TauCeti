@@ -61,6 +61,15 @@ variable {C : Type*} [Category* C] [Abelian C] [MonoidalCategory C] [MonoidalPre
   [BraidedCategory E] [HasDerivedCategory.{w₃} E]
   [(CochainComplex.KFlat.localizerMorphism E).IsLeftDerivabilityStructure]
 
+/-- The derived tensor product of two composites is the composite of two derived tensor products. -/
+private lemma derivedTensor_map_comp_app_comp_map_comp {A₁ A₂ A₃ B₁ B₂ B₃ : DerivedCategory E}
+    (f : A₁ ⟶ A₂) (f' : A₂ ⟶ A₃) (g : B₁ ⟶ B₂) (g' : B₂ ⟶ B₃) :
+    ((TauCeti.derivedTensor E).map (f ≫ f')).app B₁ ≫
+        ((TauCeti.derivedTensor E).obj A₃).map (g ≫ g') =
+      (((TauCeti.derivedTensor E).map f).app B₁ ≫ ((TauCeti.derivedTensor E).obj A₂).map g) ≫
+        ((TauCeti.derivedTensor E).map f').app B₂ ≫ ((TauCeti.derivedTensor E).obj A₃).map g' := by
+  simp
+
 section LeftDerived
 
 variable (LF : DerivedCategory C ⥤ DerivedCategory D) {F : C ⥤ D} [F.Additive]
@@ -112,15 +121,6 @@ theorem leftDerivedTensorComparison_comp
       ((TauCeti.derivedTensor E).map (τ.app X)).app _ ≫
         ((TauCeti.derivedTensor E).obj _).map (τ.app Y) ≫
           ((LH.leftDerivedTensorComparison γ χH hγ).app X).app Y := by
-  -- The derived tensor product of two composites is the composite of two derived tensor products.
-  have exchange {A₁ A₂ A₃ B₁ B₂ B₃ : DerivedCategory E} (f : A₁ ⟶ A₂) (f' : A₂ ⟶ A₃)
-      (g : B₁ ⟶ B₂) (g' : B₂ ⟶ B₃) :
-      ((TauCeti.derivedTensor E).map (f ≫ f')).app B₁ ≫
-          ((TauCeti.derivedTensor E).obj A₃).map (g ≫ g') =
-        (((TauCeti.derivedTensor E).map f).app B₁ ≫ ((TauCeti.derivedTensor E).obj A₂).map g) ≫
-          ((TauCeti.derivedTensor E).map f').app B₂ ≫
-            ((TauCeti.derivedTensor E).obj A₃).map g' := by
-    simp
   let W := whiskeringLeft₂ (C₁ := DerivedCategory C) (C₂ := DerivedCategory C)
     (D₁ := DerivedCategory E) (D₂ := DerivedCategory E) (DerivedCategory E)
   let W' := whiskeringLeft₂ (C₁ := DerivedCategory C) (C₂ := DerivedCategory C)
@@ -159,9 +159,10 @@ theorem leftDerivedTensorComparison_comp
   simp only [Functor.map_comp, Category.assoc]
   rw [reassoc_of% hβF, ← reassoc_of% h₁, ← reassoc_of% h₂, reassoc_of% hG]
   simp only [← Functor.map_comp, he]
-  have hT := exchange (τ.app (DerivedCategory.Q.obj P)) (γ.app P)
+  have hT := derivedTensor_map_comp_app_comp_map_comp (τ.app (DerivedCategory.Q.obj P)) (γ.app P)
     (τ.app (DerivedCategory.Q.obj R)) (γ.app R)
-  rw [hτ, hτ, exchange, exchange] at hT
+  rw [hτ, hτ, derivedTensor_map_comp_app_comp_map_comp,
+    derivedTensor_map_comp_app_comp_map_comp] at hT
   simp only [Category.assoc] at hT
   rw [← reassoc_of% hT, Functor.map_comp, reassoc_of% hc]
 
