@@ -64,6 +64,8 @@ restriction theorem and of the Harish-Chandra isomorphism.
   action matrix.
 * `TauCeti.charpoly_coeff_genericActionMatrix_mem_lieInvariants`: the characteristic coefficients
   of the generic action matrix are invariant under the coadjoint action.
+* `TauCeti.charpoly_coeff_map_genericActionMatrix_mem_lieInvariants`: so are those of its image
+  under an equivalence of Lie modules `L* ≃ N`.
 * `TauCeti.algebraMapInv_charpoly_coeff_genericActionMatrix_of_lt`: those below the leading one
   vanish at the origin.
 * `TauCeti.tracePowerPolynomial_eq_trace_pow_genericActionMatrix`: the trace-power polynomial is
@@ -213,6 +215,17 @@ theorem charpoly_coeff_genericActionMatrix_mem_lieInvariants (c : Basis κ R M) 
   rw [map_lieModuleDerivation_genericActionMatrix]
   simp only [Matrix.neg_mul, Matrix.mul_neg]
   abel
+
+/-- Moving the generic action matrix from `S(L*)` to `S(N)` along an equivalence of Lie modules
+`L* ≃ N` keeps the coefficients of its characteristic polynomial invariant. -/
+theorem charpoly_coeff_map_genericActionMatrix_mem_lieInvariants {N : Type*} [AddCommGroup N]
+    [Module R N] [LieRingModule L N] [LieModule R L N] (c : Basis κ R M)
+    (e : Dual R L ≃ₗ⁅R,L⁆ N) (i : ℕ) :
+    ((genericActionMatrix R L c).map
+      (SymmetricAlgebra.map R (e : Dual R L →ₗ[R] N))).charpoly.coeff i ∈ lieInvariants R L N := by
+  rw [← AlgHom.coe_toRingHom, Matrix.charpoly_map, Polynomial.coeff_map]
+  exact e.map_mem_lieInvariants_iff.2
+    (charpoly_coeff_genericActionMatrix_mem_lieInvariants R L c i)
 
 /-- **The lower characteristic coefficients of the generic action matrix vanish at the origin**:
 every coefficient of its characteristic polynomial other than the leading one has zero constant

@@ -39,6 +39,8 @@ normed representations. For a compact group `G` such a representation is then se
   Hausdorff topological vector space with continuous orbit maps is continuous and locally finite.
 * `Representation.IsContinuousGFinite.of_separating`: continuity may be checked on functionals which
   separate the vectors.
+* `Representation.isContinuousGFinite_iff_exists_sum`: a representation is continuous and locally
+  finite exactly when every orbit map is a finite sum of fixed vectors with continuous coefficients.
 * `Representation.IsContinuousGFinite.subrepresentation`: a subrepresentation of a continuous
   locally finite representation is one.
 * `Representation.IsContinuousGFinite.exists_model`: every vector comes from a continuous
@@ -127,5 +129,30 @@ theorem exists_model [RCLike 𝕜] [Module 𝕜 V] {ρ : Representation 𝕜 G V
   simp [hT]
 
 end IsContinuousGFinite
+
+/-- **A representation is continuous and locally finite exactly when every orbit map is a finite sum
+of fixed vectors with continuous coefficients.** -/
+theorem isContinuousGFinite_iff_exists_sum [Field 𝕜] [TopologicalSpace 𝕜] [ContinuousAdd 𝕜]
+    [ContinuousMul 𝕜] [Module 𝕜 V] {ρ : Representation 𝕜 G V} : ρ.IsContinuousGFinite ↔
+    ∀ v, ∃ (ι : Type) (_ : Fintype ι) (c : ι → G → 𝕜) (u : ι → V),
+      (∀ i, Continuous (c i)) ∧ ∀ g, ρ g v = ∑ i, c i g • u i := by
+  refine ⟨fun hρ v ↦ ?_, fun h ↦ ⟨fun v ↦ ?_, fun f v ↦ ?_⟩⟩
+  · obtain ⟨S, hS, hv⟩ := (ρ.isGFinite_iff_exists_subrepresentation v).1 (hρ.isGFinite v)
+    let b := Module.finBasis 𝕜 S.toSubmodule
+    choose f hf using fun i ↦ (b.coord i).exists_extend
+    refine ⟨_, inferInstance, fun i g ↦ f i (ρ g v), fun i ↦ (b i : V),
+      fun i ↦ hρ.continuous_dual_apply _ _, fun g ↦ ?_⟩
+    have h := congrArg Subtype.val (b.sum_repr ⟨ρ g v, S.apply_mem_toSubmodule g hv⟩)
+    rw [AddSubmonoidClass.coe_finsetSum] at h
+    exact h.symm.trans (Finset.sum_congr rfl fun i _ ↦
+      congrArg (· • (b i : V)) (LinearMap.congr_fun (hf i) _).symm)
+  · obtain ⟨ι, _, c, u, -, h⟩ := h v
+    have := FiniteDimensional.span_of_finite 𝕜 (Set.finite_range u)
+    refine IsGFinite.of_forall_apply_mem (W := Submodule.span 𝕜 (Set.range u)) fun g ↦ ?_
+    rw [h]
+    exact sum_mem fun i _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
+  · obtain ⟨ι, _, c, u, hc, h⟩ := h v
+    simp only [h, map_sum, map_smul, smul_eq_mul]
+    fun_prop
 
 end Representation

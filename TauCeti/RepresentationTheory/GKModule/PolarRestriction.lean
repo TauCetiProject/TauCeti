@@ -16,10 +16,11 @@ import TauCeti.RepresentationTheory.Admissible.CommutingAlgebra
 # Polar restrictions and Harish-Chandra's finiteness theorem
 
 Let `K` act on a Lie algebra `𝔤` through `Ad`. Two properties of a real reductive group enter
-Harish-Chandra's proof that finitely generated `(𝔤, K)`-modules finite over the centre of `U(𝔤)` are
-admissible. Let `𝔤 = 𝔨 ⊕ 𝔭` be the Cartan decomposition, `𝔞` a maximal abelian subspace of `𝔭`,
-`π : 𝔤 → 𝔤` the projection onto `𝔭` and `r : 𝔤 → 𝔞` the orthogonal projection for an invariant form,
-which also identifies `S(𝔤)` with the polynomial functions on `𝔤`.
+Harish-Chandra's proof that a finitely generated `(𝔤, K)`-module is admissible if its annihilator in
+the centre of `U(𝔤)` has finite codimension. Let `𝔤 = 𝔨 ⊕ 𝔭` be the
+Cartan decomposition, `𝔞` a maximal abelian subspace of `𝔭`, `π : 𝔤 → 𝔤` the projection onto `𝔭` and
+`r : 𝔤 → 𝔞` the orthogonal projection for an invariant form, which also identifies `S(𝔤)` with the
+polynomial functions on `𝔤`.
 
 * `S(𝔞)` is integral over the image of the invariants `S(𝔤)^{𝔤, K}`.
 * `Ad(K) 𝔞 = 𝔭`. In terms of polynomial functions: if all `K`-translates of `p` vanish on `𝔞`, then
@@ -207,9 +208,10 @@ theorem exists_finite_forall_exists_finset (hr : IsPolarRestriction Ad r π) {s 
     (top_unique (hs ▸ LieSubmodule.lieSpan_mono hsE)) r π (hE E hEfin) hr.map_eq_zero hb hbh
     (fun p hp ↦ (hbJ hp).1) σ⟩
 
-/-- **Finitely generated modules finite over the centre are Harish-Chandra modules.** Let `k` have
-characteristic zero, and let `M` be a `(𝔤, K)`-module generated over `𝔤` by a finite set, whose
-annihilator in the centre of `U(𝔤)` has finite codimension. If there is a polar restriction
+/-- **Finitely generated modules whose annihilator in the centre has finite codimension are
+Harish-Chandra modules.** Let `k` have characteristic zero, and let `M` be a `(𝔤, K)`-module
+generated over `𝔤` by a finite set, whose annihilator in the centre of `U(𝔤)` has finite
+codimension. If there is a polar restriction
 `r : 𝔤 → Q`, `π` with `Q` finite-dimensional such that `x - π x` preserves the finite-dimensional
 `K`-stable subspaces `E` of `M`, with `S(𝔤) ⊗ E` semisimple, then `M` is a Harish-Chandra module. -/
 theorem isHarishChandraModule (hr : IsPolarRestriction Ad r π) {s : Finset V}

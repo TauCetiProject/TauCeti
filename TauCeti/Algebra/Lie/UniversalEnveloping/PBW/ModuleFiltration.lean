@@ -108,11 +108,13 @@ theorem iSup_moduleFiltration : ⨆ n, moduleFiltration R L E n =
           (representation_mem_moduleFiltration_add (ι_mem_pbwFiltration_one R L x) hn) }
   refine le_antisymm (iSup_le fun n ↦ moduleFiltration_le_iff.2 fun u _ e he ↦ ?_) ?_
   · let N' := LieSubmodule.lieSpan R L (E : Set V)
-    exact map_representation R L N' V N'.incl u ⟨e, LieSubmodule.subset_lieSpan he⟩ ▸
-      (representation R L N' u _).property
+    have h := map_representation R L N' V N'.incl u ⟨e, LieSubmodule.subset_lieSpan he⟩
+    rw [LieSubmodule.incl_apply, LieSubmodule.incl_apply] at h
+    rw [← h]
+    exact (representation R L N' u _).property
   · have h : LieSubmodule.lieSpan R L (E : Set V) ≤ N := LieSubmodule.lieSpan_le.2 fun e he ↦
       Submodule.mem_iSup_of_mem 1 (moduleFiltration_one.ge he)
-    exact h
+    exact (LieSubmodule.toSubmodule_le_toSubmodule _ _).2 h
 
 /-- If `E` generates `V` as a Lie module, every vector lies in some step of the filtration. -/
 theorem exists_mem_moduleFiltration (hE : LieSubmodule.lieSpan R L (E : Set V) = ⊤) (v : V) :

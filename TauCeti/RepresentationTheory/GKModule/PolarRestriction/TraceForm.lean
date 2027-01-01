@@ -57,12 +57,6 @@ variable {k 𝔤 K n : Type*} [Field k] [LieRing 𝔤] [LieAlgebra k 𝔤] [Mono
 
 variable [Fintype n] [DecidableEq n] {φ : 𝔤 →ₗ⁅k⁆ Matrix n n k} [FiniteDimensional k 𝔤]
 
-/-- Algebra maps commute with taking the coefficients of the characteristic polynomial. -/
-private theorem map_charpoly_coeff {R S T : Type*} [CommSemiring R] [CommRing S] [CommRing T]
-    [Algebra R S] [Algebra R T] (f : S →ₐ[R] T) (M : Matrix n n S) (i : ℕ) :
-    f (M.charpoly.coeff i) = (M.map f).charpoly.coeff i := by
-  simpa using (congrArg (·.coeff i) (M.charpoly_map f.toRingHom)).symm
-
 /-- The matrix over `S(𝔤)` whose value at the linear form `B y` is the matrix `φ y`: the generic
 action matrix of `𝔤` on `n → k`, moved from `S(𝔤*)` to `S(𝔤)` by the nondegenerate form `B`. -/
 private noncomputable def genericMatrix (φ : 𝔤 →ₗ⁅k⁆ Matrix n n k) (hB : B.Nondegenerate) :
@@ -105,9 +99,11 @@ private theorem charpoly_coeff_mem_symmetricAlgebraInvariants [Infinite k] (hB :
     (injective_iff_map_eq_zero _).2 fun x hx ↦ (B.toDual hB).map_eq_zero_iff.1 <|
       LinearMap.ext fun y ↦ by rw [LinearMap.BilinForm.toDual_def, ← hBinv g, hx]; simp
   let U := Units.map (algebraMap k (SymmetricAlgebra k 𝔤)).mapMatrix.toMonoidHom u
-  -- `U` is defined by applying the algebra map to the entries of `u` and of its inverse.
-  have hU : U.val = u.val.map (algebraMap k (SymmetricAlgebra k 𝔤)) := rfl
-  have hU' : U⁻¹.val = u⁻¹.val.map (algebraMap k (SymmetricAlgebra k 𝔤)) := rfl
+  have hU : U.val = u.val.map (algebraMap k (SymmetricAlgebra k 𝔤)) := by
+    simp [U, RingHom.mapMatrix_apply]
+  have hU' : U⁻¹.val = u⁻¹.val.map (algebraMap k (SymmetricAlgebra k 𝔤)) := by
+    rw [Units.coe_map_inv, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
+      RingHom.mapMatrix_apply]
   have h : (genericMatrix φ hB).map (SymmetricAlgebra.map k (Ad g)) =
       U⁻¹.val * genericMatrix φ hB * U.val := by
     refine matrix_eq_of_forall_map_lift_eq fun f ↦ ?_
@@ -120,7 +116,8 @@ private theorem charpoly_coeff_mem_symmetricAlgebraInvariants [Infinite k] (hB :
       SymmetricAlgebra.matrix_map_algebraMap_map_lift,
       genericMatrix_map_lift hB hBs (y := Ad g y) fun x ↦ B.toDual_def hB, hu]
     simp [mul_assoc]
-  rw [symmetricAlgebra_apply, map_charpoly_coeff, h, Matrix.coe_units_inv,
+  rw [symmetricAlgebra_apply, ← AlgHom.coe_toRingHom, ← Polynomial.coeff_map, ← Matrix.charpoly_map,
+    AlgHom.coe_toRingHom, h, Matrix.coe_units_inv,
     Matrix.charpoly_units_conj']
 
 /-- The coefficients of the characteristic polynomial of the generic matrix are invariant under
@@ -130,13 +127,13 @@ private theorem charpoly_coeff_mem_lieInvariants (hB : B.Nondegenerate)
     (genericMatrix φ hB).charpoly.coeff i ∈ lieInvariants k 𝔤 𝔤 := by
   let _ := LieRingModule.compLieHom (n → k) φ
   have := LieModule.compLieHom (n → k) φ
-  -- The Lie module equivalence given by `B` is `B.toDual` on underlying linear maps.
-  have he : ((B.lieModuleEquivDual hB hBL).symm : Module.Dual k 𝔤 ≃ₗ[k] 𝔤) = (B.toDual hB).symm :=
-    LinearEquiv.ext fun f ↦ (LinearEquiv.eq_symm_apply _).2 <| LinearMap.ext fun x ↦
-      (B.toDual_def hB).trans (B.apply_lieModuleEquivDual_symm_apply hB hBL f x)
-  have h := (B.lieModuleEquivDual hB hBL).symm.map_mem_lieInvariants_iff.2
-    (charpoly_coeff_genericActionMatrix_mem_lieInvariants k 𝔤 (Pi.basisFun k n) i)
-  rwa [he, map_charpoly_coeff] at h
+  have he : ((B.lieModuleEquivDual hB hBL).symm : Module.Dual k 𝔤 →ₗ[k] 𝔤) =
+      (B.toDual hB).symm.toLinearMap := by
+    rw [← B.toLinearEquiv_lieModuleEquivDual hB hBL]
+    rfl
+  have h := charpoly_coeff_map_genericActionMatrix_mem_lieInvariants k 𝔤 (Pi.basisFun k n)
+    (B.lieModuleEquivDual hB hBL).symm i
+  rwa [he] at h
 
 /-- Let `𝔞` be an abelian subspace of `𝔤`, with orthogonal projection `r` for the trace form `B`. If
 the image `J` of a subalgebra of `S(𝔤)` contains the coefficients of the characteristic polynomial
@@ -161,7 +158,11 @@ private theorem isIntegral_ι_of_charpoly_coeff_mem [Infinite k] (hB : B.Nondege
     genericMatrix_map_map_lift hB (fun x y ↦ by rw [hφB, hφB, trace_mul_comm])
       fun z ↦ by rw [hf, hr y hy]
   have hAint : IsIntegral J A := isIntegral_of_isIntegral_charpoly_coeff _ fun i ↦ by
-    rw [← map_charpoly_coeff]
+    have h : SymmetricAlgebra.map k r ((genericMatrix φ hB).charpoly.coeff i) =
+        A.charpoly.coeff i := by
+      rw [← AlgHom.coe_toRingHom, ← Polynomial.coeff_map, ← Matrix.charpoly_map,
+        AlgHom.coe_toRingHom]
+    rw [← h]
     exact isIntegral_algebraMap (x := (⟨_, _, hS i, rfl⟩ : J))
   have hCint : IsIntegral J C :=
     ((Algebra.IsIntegral.isIntegral (R := k) (φ x)).map

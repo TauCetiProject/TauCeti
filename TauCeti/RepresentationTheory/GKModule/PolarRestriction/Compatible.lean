@@ -11,7 +11,7 @@ import TauCeti.RepresentationTheory.Compact.Semisimple
 import TauCeti.RepresentationTheory.Continuous.GFinite.TensorProduct
 
 /-!
-# Compatible modules finite over the centre are Harish-Chandra modules
+# Finitely generated compatible modules with a central annihilator of finite codimension
 
 Let `K` be a compact Lie group acting continuously on a Lie algebra `𝔤`, and let `M` be a finitely
 generated `(𝔤, K)`-module on which `K` acts smoothly, with differential the action of `Lie K`. If
@@ -49,9 +49,10 @@ variable {k 𝔤 : Type*} [RCLike k] [LieRing 𝔤] [LieAlgebra k 𝔤] [Module 
   {Q : Type*} [AddCommGroup Q] [Module k Q] [FiniteDimensional k Q]
   {r : 𝔤 →ₗ[k] Q} {π : 𝔤 →ₗ[k] 𝔤}
 
-/-- **Finitely generated compatible modules finite over the centre are Harish-Chandra modules, given
-a polar restriction** `r : 𝔤 → Q`, `π` with `Q` finite-dimensional such that every `x - π x` lies in
-the span of the image of `Lie K`, for a compact Lie group `K` acting continuously on `𝔤`. -/
+/-- Let `K` be a compact Lie group acting continuously on `𝔤`, and let `r : 𝔤 → Q`, `π` be a polar
+restriction with `Q` finite-dimensional such that every `x - π x` lies in the span of the image of
+`Lie K`. **A finitely generated compatible `(𝔤, K)`-module whose annihilator in the centre of `U(𝔤)`
+has finite codimension is a Harish-Chandra module.** -/
 theorem IsCompatible.isHarishChandraModule_of_isPolarRestriction
     (hι : M.IsCompatible ι) (hAd : Ad.IsContinuousGFinite) (hr : IsPolarRestriction Ad r π)
     (hπ : ∀ x, x - π x ∈ Submodule.span k (Set.range ι)) {s : Finset V}

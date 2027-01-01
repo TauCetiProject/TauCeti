@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.SymmetricAlgebra.Basic
 public import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Symmetrization.Module
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Functoriality
+import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Symmetrization.Product
 import TauCeti.RepresentationTheory.Admissible.Quotient
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Semilinear
 import TauCeti.LinearAlgebra.TensorProduct.Basis
@@ -199,7 +200,7 @@ private theorem exists_smul_mem {b : Set S}
           moduleFiltration k 𝔤 E.toSubmodule n := by
   by_cases h : m ≤ n
   · obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le' h
-    obtain ⟨u, hu, hβu⟩ := exists_mem_adjoin_pbwSymmetrizationMap_sub_mem hbh hβ i
+    obtain ⟨u, hu, hβu⟩ := exists_mem_adjoin_pbwSymmetrizationMap_sub_mem k 𝔤 hbh hβ i
     refine ⟨u, hu, fun z ↦ ?_⟩
     have hz : (pr (i + m)).rTensor E.toSubmodule (β • (pr m).rTensor _ z) =
         (pr i) β • (pr m).rTensor _ z := by

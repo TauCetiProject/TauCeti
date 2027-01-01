@@ -103,12 +103,15 @@ theorem IsIrreducible.hasFiniteMultiplicities_of_isPolarRestriction (hM : M.IsIr
     have hu' := hB (Algebra.subset_adjoin hu')
     exact .map (Subalgebra.mem_center_iff.1 hu' u) (representation k 𝔤 V)
   · obtain ⟨u, hu, rfl⟩ := ha
-    exact LinearMap.ext (hK (Algebra.subset_adjoin hu) g)
+    exact LinearMap.ext fun v ↦ by
+      rw [mul_apply_eq_comp, mul_apply_eq_comp, hK (Algebra.subset_adjoin hu)]
   · -- By Schur's lemma nonzero elements of this algebra are bijective.
     obtain ⟨u, hu, rfl⟩ := hA a ha
     let φ : Hom M M := ⟨{ representation k 𝔤 V u with
       map_lie' := representation_lie_of_mem_center k 𝔤 V (hB hu) _ _ }, fun g v ↦ (hK hu g v).symm⟩
+    have hφ : ⇑φ = representation k 𝔤 V u := by ext v; simp [φ]
     obtain ⟨v, hv⟩ := DFunLike.ne_iff.1 h0
+    rw [← hφ] at hv ⊢
     exact ⟨hM.injective_of_ne_zero φ hv, hM.surjective_of_ne_zero φ hv⟩
 
 end Algebraic

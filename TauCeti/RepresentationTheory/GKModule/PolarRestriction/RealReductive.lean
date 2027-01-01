@@ -25,7 +25,8 @@ decomposition of its Lie algebra and `𝔞` a maximal abelian subspace of `𝔭`
 the adjoint action of the fixed subgroup `K` of `θ` has a polar restriction
 (`TauCeti.GKModule.IsPolarRestriction`) `r : 𝔤₀ → 𝔞`, `π : 𝔤₀ → 𝔤₀` with `X - π X` in `𝔨` for every
 `X`, and deduces the corresponding statement for the complexified pair `(ℂ ⊗ 𝔤₀, K)`. Neither `G`
-nor `K` need be connected.
+nor `K` need be connected, and `K` may be replaced by any subgroup containing its identity
+component.
 
 In the proof `r` is the orthogonal projection onto `𝔞` and `π` the projection onto `𝔭` along `𝔨`.
 The criterion `TauCeti.GKModule.isPolarRestriction_of_trace` applies to the trace form
@@ -83,8 +84,7 @@ theorem exists_isPolarRestriction_adjointRepresentation [IsTopologicalGroup G] (
   let φ := (D.model.lieHom I).comp e.symm.toLieHom
   let B' : LinearMap.BilinForm ℝ (GroupLieAlgebra I G) :=
     LinearMap.BilinForm.congr e.toLinearEquiv B
-  -- By definition `B'` is `B` transported along `e`.
-  have hB'e (X Y) : B' X Y = B (e.symm X) (e.symm Y) := rfl
+  have hB'e (X Y) : B' X Y = B (e.symm X) (e.symm Y) := LinearMap.BilinForm.congr_apply ..
   have hAde (g X) : e.symm (((adjointRepresentation ℝ I G).comp j) g X) =
       Ad (I := I) (j g) (e.symm X) := by
     rw [LieEquiv.symm_apply_eq, leftInvariantDerivationLieEquivGroupLieAlgebra_Ad,
@@ -99,13 +99,15 @@ theorem exists_isPolarRestriction_adjointRepresentation [IsTopologicalGroup G] (
     GKModule.isPolarRestriction_of_trace (φ := φ) (B := B') ?_ (fun X Y ↦ ?_) (fun g ↦ ?_) ?_ ?_ ?_,
     fun X ↦ ⟨_, Submodule.sub_projection_mem hkp (e.symm X), ?_⟩⟩
   · exact D.reductiveCartanDatum.nondegenerate_form.congr e.toLinearEquiv
-  · exact D.form_reductiveCartanDatum_apply _ _
+  · rw [hB'e, D.form_reductiveCartanDatum_apply]
+    simp only [φ, LieHom.comp_apply, LieEquiv.coe_toLieHom]
   · refine ⟨D.model.toGL (j g), fun X ↦ ?_⟩
     simp only [φ, LieHom.comp_apply, LieEquiv.coe_toLieHom, hAde,
       FiniteCartanMatrixModel.lieHom_eq_unitsLieMap]
     exact D.model.toGL.unitsLieMap_Ad (j g) (e.symm X)
   · rintro _ ⟨X, hX, rfl⟩ _ ⟨Y, hY, rfl⟩
-    exact (e.map_lie X Y).symm.trans ((congrArg e (h𝔞.lie_eq_zero hX hY)).trans (map_zero e))
+    simp only [LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv, ← LieEquiv.map_lie,
+      h𝔞.lie_eq_zero hX hY, map_zero]
   · rintro _ ⟨X, hX, rfl⟩ Y
     simpa [hB'e, B] using hr X hX (e.symm Y)
   · -- An element orthogonal to `𝔨` lies in `𝔭`, so a translate of it lies in `𝔞`.
@@ -119,28 +121,29 @@ theorem exists_isPolarRestriction_adjointRepresentation [IsTopologicalGroup G] (
       simpa [hB'e, B] using hY (e X) (by simp [hX])
     obtain ⟨k, hk, hkY⟩ := exists_Ad_mem h𝔞 hYp
     obtain ⟨g, rfl⟩ := hj hk
-    exact ⟨g, _, hkY, by rw [← hAde]; exact e.apply_symm_apply _⟩
+    refine ⟨g, _, hkY, ?_⟩
+    rw [LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv, ← hAde, e.apply_symm_apply]
   · simp
 
-/-- **The complexified pair of a real reductive group has a polar restriction.** Let `K` be the
-fixed subgroup of a Cartan involution of `G`, a Lie group in the subspace topology. The action of
-`K` on `ℂ ⊗ 𝔤₀` has a polar restriction `r`, `π` such that `x - π x` lies in the complexified Lie
-algebra of `K` for every `x`. -/
-theorem exists_isPolarRestriction_complexAd {E' H' : Type*} [NormedAddCommGroup E']
-    [NormedSpace ℝ E'] [FiniteDimensional ℝ E'] [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'}
-    [ChartedSpace H' D.fixedSubgroup] [LieGroup J ∞ D.fixedSubgroup] :
+/-- **The complexified pair of a real reductive group has a polar restriction.** Let `L` be a
+subgroup of `G` containing the identity component of the fixed subgroup of a Cartan involution, and
+a Lie group in the subspace topology. The action of `L` on `ℂ ⊗ 𝔤₀` has a polar restriction `r`, `π`
+such that `x - π x` lies in the complexified Lie algebra of `L` for every `x`. -/
+theorem exists_isPolarRestriction_complexAd [IsTopologicalGroup G] {E' H' : Type*}
+    [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E'] [TopologicalSpace H']
+    {J : ModelWithCorners ℝ E' H'} {L : Subgroup G} [ChartedSpace H' L] [LieGroup J ∞ L]
+    (hL : D.fixedSubgroup.ambientConnectedComponentOfOne ≤ L) :
     ∃ (𝔞 : Submodule ℝ (GroupLieAlgebra I G))
       (r : ℂ ⊗[ℝ] GroupLieAlgebra I G →ₗ[ℂ] ℂ ⊗[ℝ] 𝔞)
       (π : ℂ ⊗[ℝ] GroupLieAlgebra I G →ₗ[ℂ] ℂ ⊗[ℝ] GroupLieAlgebra I G),
-      GKModule.IsPolarRestriction ((complexAd I G).comp D.fixedSubgroup.subtype) r π ∧
+      GKModule.IsPolarRestriction ((complexAd I G).comp L.subtype) r π ∧
         ∀ x, x - π x ∈ Submodule.span ℂ (Set.range
           ((LieAlgebra.includeRight ℝ (GroupLieAlgebra I G) ℂ).toLinearMap ∘ₗ
-            (D.fixedSubgroup.subtype.groupLieAlgebraMap J I).toLinearMap)) := by
+            (L.subtype.groupLieAlgebraMap J I).toLinearMap)) := by
   have : T2Space G := I.t2Space_of_lieGroup ∞
-  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
   obtain ⟨𝔞, h𝔞⟩ := LieEquiv.exists_isMaximalAbelianInP D.differential
-  obtain ⟨r, π, hr, hπ⟩ := D.exists_isPolarRestriction_adjointRepresentation D.fixedSubgroup.subtype
-    (by simpa using D.fixedSubgroup.ambientConnectedComponentOfOne_le) h𝔞
+  obtain ⟨r, π, hr, hπ⟩ := D.exists_isPolarRestriction_adjointRepresentation L.subtype
+    (by simpa using hL) h𝔞
   have h := hr.baseChange ℂ
   rw [Representation.baseChange_comp, ← complexAd_eq_baseChange] at h
   refine ⟨_, r.baseChange ℂ, π.baseChange ℂ, h, fun x ↦ ?_⟩
@@ -149,15 +152,15 @@ theorem exists_isPolarRestriction_complexAd {E' H' : Type*} [NormedAddCommGroup 
     rw [map_add, add_sub_add_comm]
     exact add_mem hx hy
   | tmul c X =>
-    -- `X - π X` is the image of an element of the Lie algebra of `K`.
+    -- `X - π X` is the image of an element of the Lie algebra of `L`.
     obtain ⟨Y, hY, hXY⟩ := hπ X
-    rw [SetLike.mem_coe, LieSubalgebra.mem_toSubmodule,
-      ← D.isSymmetricPair.lieSubalgebraOfSubgroup_eq, ← range_lieMap_subgroupSubtype (I := J),
-      LieHom.mem_range] at hY
-    obtain ⟨Z, rfl⟩ := hY
+    have hYL : Y ∈ lieSubalgebraOfSubgroup (I := I) L := mem_lieSubalgebraOfSubgroup_of_forall
+      fun t ↦ hL (D.lieExp_mem_ambientConnectedComponentOfOne (SMulMemClass.smul_mem t hY))
+    rw [← range_lieMap_subgroupSubtype (I := J), LieHom.mem_range] at hYL
+    obtain ⟨Z, rfl⟩ := hYL
     let ψ := ContinuousMonoidHom.toContMDiffMonoidMorphism J I
-      (ContinuousMonoidHom.subgroupSubtype D.fixedSubgroup)
-    have hψ : D.fixedSubgroup.subtype = ψ.toMonoidHom := MonoidHom.ext fun g ↦ by simp [ψ]
+      (ContinuousMonoidHom.subgroupSubtype L)
+    have hψ : L.subtype = ψ.toMonoidHom := MonoidHom.ext fun g ↦ by simp [ψ]
     have hZ := leftInvariantDerivationLieEquivGroupLieAlgebra_lieMap ψ Z
     have hc : c ⊗ₜ[ℝ] X - c ⊗ₜ[ℝ] π X = c • (1 : ℂ) ⊗ₜ[ℝ] (X - π X) := by
       rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one, TensorProduct.tmul_sub]

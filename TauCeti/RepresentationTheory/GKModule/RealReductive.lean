@@ -21,8 +21,10 @@ Let `G` be a real reductive group, `K` the fixed subgroup of a Cartan involution
 `𝔤 = ℂ ⊗ Lie G`. This file proves that every irreducible `(𝔤, K)`-module on which `K` acts smoothly,
 with differential the action of `Lie K ⊆ 𝔤`, is admissible: each irreducible representation of `K`
 occurs in it with finite multiplicity. Neither `G` nor `K` need be connected, and no infinitesimal
-character is assumed. The same holds for finitely generated modules, irreducible or not, whose
-annihilator in the centre of `U(𝔤)` has finite codimension.
+character is assumed. The theorems are stated for every compact Lie subgroup `L` of `G` containing
+the identity component of `K`, so they cover both `(𝔤, K)`- and `(𝔤, K⁰)`-modules. The same holds
+for finitely generated modules, irreducible or not, whose annihilator in the centre of `U(𝔤)` has
+finite codimension.
 
 The proofs combine the polar restriction of `G`
 (`TauCeti.Lie.CartanInvolution.exists_isPolarRestriction_complexAd`) with the conditional theorems
@@ -61,41 +63,47 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 namespace GKModule
 
-variable {D : CartanInvolution I G}
+variable [IsTopologicalGroup G] {D : CartanInvolution I G}
   {E' H' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
-  [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [ChartedSpace H' D.fixedSubgroup]
-  [LieGroup J ∞ D.fixedSubgroup]
+  [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} {L : Subgroup G} [CompactSpace L]
+  [ChartedSpace H' L] [LieGroup J ∞ L]
 
 variable {V : Type*} [AddCommGroup V] [Module ℂ V] [LieRingModule (ℂ ⊗[ℝ] GroupLieAlgebra I G) V]
   [LieModule ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) V]
-  {M : GKModule ((complexAd I G).comp D.fixedSubgroup.subtype) V}
+  {M : GKModule ((complexAd I G).comp L.subtype) V}
 
 /-- **Harish-Chandra's admissibility theorem.** Let `K` be the fixed subgroup of a Cartan involution
-of a real reductive group `G`. Every irreducible `(ℂ ⊗ Lie G, K)`-module compatible with the
-inclusion of `Lie K` is admissible. -/
-theorem IsIrreducible.hasFiniteMultiplicities_of_cartanInvolution (hM : M.IsIrreducible)
+of a real reductive group `G`, and `L` a compact Lie subgroup of `G` containing the identity
+component of `K`, for instance `K` itself. Every irreducible `(ℂ ⊗ Lie G, L)`-module compatible with
+the inclusion of `Lie L` is admissible. -/
+theorem IsIrreducible.hasFiniteMultiplicities_of_cartanInvolution
+    (hL : D.fixedSubgroup.ambientConnectedComponentOfOne ≤ L) (hM : M.IsIrreducible)
     (hι : M.IsCompatible ((LieAlgebra.includeRight ℝ (GroupLieAlgebra I G) ℂ).toLinearMap ∘ₗ
-      (D.fixedSubgroup.subtype.groupLieAlgebraMap J I).toLinearMap)) :
+      (L.subtype.groupLieAlgebraMap J I).toLinearMap)) :
     M.ρ.HasFiniteMultiplicities := by
   have : FiniteDimensional ℝ (GroupLieAlgebra I G) := inferInstanceAs (FiniteDimensional ℝ E)
-  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
-  obtain ⟨𝔞, r, π, hr, hπ⟩ := D.exists_isPolarRestriction_complexAd (J := J)
+  obtain ⟨𝔞, r, π, hr, hπ⟩ := D.exists_isPolarRestriction_complexAd (J := J) hL
   exact hM.hasFiniteMultiplicities_of_isCompatible_of_isPolarRestriction hι
     (isContinuousGFinite_complexAd_comp continuous_subtypeVal) hr hπ
 
-/-- **Irreducible compatible modules of a real reductive group are Harish-Chandra modules**, for the
-fixed subgroup `K` of a Cartan involution of `G`. -/
-theorem IsIrreducible.isHarishChandraModule_of_cartanInvolution (hM : M.IsIrreducible)
+/-- **Irreducible compatible modules of a real reductive group are Harish-Chandra modules**, for a
+compact Lie subgroup `L` of `G` containing the identity component of the fixed subgroup of a Cartan
+involution. -/
+theorem IsIrreducible.isHarishChandraModule_of_cartanInvolution
+    (hL : D.fixedSubgroup.ambientConnectedComponentOfOne ≤ L) (hM : M.IsIrreducible)
     (hι : M.IsCompatible ((LieAlgebra.includeRight ℝ (GroupLieAlgebra I G) ℂ).toLinearMap ∘ₗ
-      (D.fixedSubgroup.subtype.groupLieAlgebraMap J I).toLinearMap)) :
+      (L.subtype.groupLieAlgebraMap J I).toLinearMap)) :
     M.IsHarishChandraModule :=
-  hM.isHarishChandraModule_iff.2 (hM.hasFiniteMultiplicities_of_cartanInvolution hι)
+  hM.isHarishChandraModule_iff.2 (hM.hasFiniteMultiplicities_of_cartanInvolution hL hι)
 
-/-- **Finitely generated compatible modules finite over the centre are Harish-Chandra modules**, for
-a real reductive group `G` and the fixed subgroup `K` of a Cartan involution of `G`. -/
+/-- Let `G` be a real reductive group and `L` a compact Lie subgroup of `G` containing the identity
+component of the fixed subgroup of a Cartan involution. **A finitely generated compatible
+`(ℂ ⊗ Lie G, L)`-module whose annihilator in the centre of `U(ℂ ⊗ Lie G)` has finite codimension is
+a Harish-Chandra module.** -/
 theorem IsCompatible.isHarishChandraModule_of_cartanInvolution
+    (hL : D.fixedSubgroup.ambientConnectedComponentOfOne ≤ L)
     (hι : M.IsCompatible ((LieAlgebra.includeRight ℝ (GroupLieAlgebra I G) ℂ).toLinearMap ∘ₗ
-      (D.fixedSubgroup.subtype.groupLieAlgebraMap J I).toLinearMap))
+      (L.subtype.groupLieAlgebraMap J I).toLinearMap))
     {s : Finset V} (hs : LieSubmodule.lieSpan ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) (s : Set V) = ⊤)
     [FiniteDimensional ℂ
       (Subalgebra.center ℂ (UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) ⧸
@@ -104,8 +112,7 @@ theorem IsCompatible.isHarishChandraModule_of_cartanInvolution
             Module.End ℂ V))] :
     M.IsHarishChandraModule := by
   have : FiniteDimensional ℝ (GroupLieAlgebra I G) := inferInstanceAs (FiniteDimensional ℝ E)
-  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
-  obtain ⟨𝔞, r, π, hr, hπ⟩ := D.exists_isPolarRestriction_complexAd (J := J)
+  obtain ⟨𝔞, r, π, hr, hπ⟩ := D.exists_isPolarRestriction_complexAd (J := J) hL
   exact hι.isHarishChandraModule_of_isPolarRestriction
     (isContinuousGFinite_complexAd_comp continuous_subtypeVal) hr hπ hs
 
