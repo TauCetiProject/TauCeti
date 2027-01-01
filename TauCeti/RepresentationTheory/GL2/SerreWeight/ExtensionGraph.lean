@@ -11,6 +11,8 @@ public import TauCeti.Combinatorics.SimpleGraph.LatticeGraph
 public import TauCeti.RepresentationTheory.GL2.SerreWeight.Basic
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
+import TauCeti.Combinatorics.SimpleGraph.LatticeGraph.SignedPerm
+import TauCeti.GroupTheory.QuotientGroup.LiftPeriodic
 
 /-!
 # Extension-graph coordinates on Serre weights of `GL₂`
@@ -82,10 +84,7 @@ theorem extensionGraph_adj {ω ω' : ZMod f → ℤ} :
     (extensionGraph f).Adj ω ω' ↔ ∃ i, ω' = ω + Pi.single i 1 ∨ ω' = ω - Pi.single i 1 := by
   have hne (h : ∃ i, ω' = ω + Pi.single i 1 ∨ ω' = ω - Pi.single i 1) : ω ≠ ω' := by
     rintro rfl
-    obtain ⟨i, h | h⟩ := h <;>
-    · have := congrFun h i
-      simp only [Pi.add_apply, Pi.sub_apply, Pi.single_eq_same] at this
-      omega
+    simp [eq_sub_iff_add_eq] at h
   have hiff : (∃ i : ZMod f, Pi.single i 1 = ω - ω') ∨ (∃ i : ZMod f, Pi.single i 1 = ω' - ω) ↔
       ∃ i, ω' = ω + Pi.single i 1 ∨ ω' = ω - Pi.single i 1 := by
     rw [or_comm, ← exists_or]
@@ -129,28 +128,34 @@ def extensionGraphIso (f : ℕ) [NeZero f] : latticeGraph f ≃g extensionGraph 
 theorem extensionGraphIso_apply [NeZero f] (x : Fin f → ℤ) (i : ZMod f) :
     extensionGraphIso f x i = x ((ZMod.finEquiv f).symm i) := (rfl)
 
+@[simp]
+theorem extensionGraphIso_symm_apply [NeZero f] (ω : ZMod f → ℤ) (i : Fin f) :
+    (extensionGraphIso f).symm ω i = ω (ZMod.finEquiv f i) := (rfl)
+
 /-- Change of origin in the extension graph: the automorphism `ω' ↦ w ω' + ω`, where the sign
 `wᵢ` is `(-1)^{ωᵢ₊₁}`. -/
 def extensionGraphOriginChange (ω : ZMod f → ℤ) : extensionGraph f ≃g extensionGraph f where
-  toFun ω' i := (ω (i + 1)).negOnePow * ω' i + ω i
-  invFun ω' i := (ω (i + 1)).negOnePow * (ω' i - ω i)
-  left_inv ω' := by
-    ext i
-    simp [← mul_assoc, ← Units.val_mul]
-  right_inv ω' := by
-    ext i
-    simp [← mul_assoc, ← Units.val_mul]
+  toEquiv := (monomialEquiv (fun i ↦ (ω (i + 1)).negOnePow) (Equiv.refl _)).toEquiv.trans
+    (Equiv.addRight ω)
   map_rel_iff' {x y} := by
-    simp only [extensionGraph_adj_iff_abs, Equiv.coe_fn_mk, add_sub_add_right_eq_sub, ← mul_sub,
-      abs_mul, Int.abs_negOnePow, one_mul, add_left_inj, mul_right_inj' (Units.ne_zero _)]
+    have h (i) : |monomialEquiv (fun i ↦ (ω (i + 1)).negOnePow) (Equiv.refl _) y i -
+        monomialEquiv (fun i ↦ (ω (i + 1)).negOnePow) (Equiv.refl _) x i| = |y i - x i| := by
+      rw [← Pi.sub_apply, ← map_sub, abs_monomialEquiv_apply, Equiv.refl_symm, Equiv.refl_apply,
+        Pi.sub_apply]
+    simp only [extensionGraph_adj_iff_abs, Equiv.trans_apply, LinearEquiv.coe_toEquiv,
+      Equiv.coe_addRight, Pi.add_apply, add_sub_add_right_eq_sub, h]
+    simp
 
 @[simp]
 theorem extensionGraphOriginChange_apply (ω ω' : ZMod f → ℤ) (i : ZMod f) :
-    extensionGraphOriginChange ω ω' i = (ω (i + 1)).negOnePow * ω' i + ω i := (rfl)
+    extensionGraphOriginChange ω ω' i = (ω (i + 1)).negOnePow * ω' i + ω i :=
+  congrArg (· + ω i) (monomialEquiv_apply _ _ _ _)
 
 @[simp]
 theorem extensionGraphOriginChange_symm_apply (ω ω' : ZMod f → ℤ) (i : ZMod f) :
-    (extensionGraphOriginChange ω).symm ω' i = (ω (i + 1)).negOnePow * (ω' i - ω i) := (rfl)
+    (extensionGraphOriginChange ω).symm ω' i = (ω (i + 1)).negOnePow * (ω' i - ω i) := by
+  refine (monomialEquiv_symm_apply _ _ _ _).trans ?_
+  simp [sub_eq_add_neg]
 
 /-! ### The translation map on weights -/
 
@@ -162,6 +167,11 @@ def GL2Weight.translate (p : ℕ) (l : GL2Weight f) (ω : ZMod f → ℤ) : GL2W
   else ((l i).2 - 1 - ω i / 2, (l i).1 + ω i / 2 + ω i % 2 - p + 1)
 
 namespace GL2Weight
+
+theorem translate_apply (l : GL2Weight f) (ω : ZMod f → ℤ) (i : ZMod f) :
+    l.translate p ω i =
+      if Even (ω (i + 1)) then ((l i).1 + ω i / 2 + ω i % 2, (l i).2 - ω i / 2)
+      else ((l i).2 - 1 - ω i / 2, (l i).1 + ω i / 2 + ω i % 2 - p + 1) := (rfl)
 
 theorem translate_apply_of_even {l : GL2Weight f} {ω : ZMod f → ℤ} {i : ZMod f}
     (h : Even (ω (i + 1))) :
@@ -262,13 +272,14 @@ open GL2Weight
 /-- The translation map `t_λ(ω)` for `x` the class of `λ`; it does not depend on the choice of
 `λ`. See `TauCeti.GL2Weight.translate` for the formula. -/
 def translate (x : GL2WeightClass p f) (ω : ZMod f → ℤ) : GL2WeightClass p f :=
-  lift (fun l ↦ toClass p (l.translate p ω)) (fun l c ↦ by
+  QuotientAddGroup.liftPeriodic _ (fun l ↦ toClass p (l.translate p ω)) (fun l z hz ↦ by
+    obtain ⟨c, rfl⟩ := mem_frobeniusCentral_iff.1 hz
     rw [l.translate_add_central, eq_comm]
     exact toClass_eq_toClass_iff.2 ⟨c, rfl⟩) x
 
 theorem translate_toClass (l : GL2Weight f) (ω : ZMod f → ℤ) :
-    (toClass p l).translate ω = toClass p (l.translate p ω) :=
-  lift_toClass _ _ _
+    (toClass p l).translate ω = toClass p (l.translate p ω) := by
+  simp [translate, toClass_def]
 
 @[simp]
 theorem translate_zero (x : GL2WeightClass p f) : x.translate 0 = x := by
@@ -311,8 +322,9 @@ theorem rootCoord_translate (x : GL2WeightClass p f) (ω : ZMod f → ℤ) (i : 
 def translateDomain (x : GL2WeightClass p f) : Set (ZMod f → ℤ) :=
   {ω | ∀ i, 0 ≤ rootCoord p f x i + ω i ∧ rootCoord p f x i + ω i ≤ p - 2}
 
-variable {M N : ℕ} {x y : GL2WeightClass p f} {ω : ZMod f → ℤ}
+variable {M N : ℕ} {x : GL2WeightClass p f} {ω : ZMod f → ℤ}
 
+@[simp]
 theorem mem_translateDomain_iff :
     ω ∈ x.translateDomain ↔
       ∀ i, 0 ≤ rootCoord p f x i + ω i ∧ rootCoord p f x i + ω i ≤ p - 2 := Iff.rfl
@@ -448,6 +460,7 @@ end GL2WeightClass
 unit vectors, see `TauCeti.extensionGraphBox_eq_range`. -/
 def extensionGraphBox (f : ℕ) : Set (ZMod f → ℤ) := {ω | ∀ i, ω i = 0 ∨ ω i = 1}
 
+@[simp]
 theorem mem_extensionGraphBox_iff {ω : ZMod f → ℤ} :
     ω ∈ extensionGraphBox f ↔ ∀ i, ω i = 0 ∨ ω i = 1 := Iff.rfl
 

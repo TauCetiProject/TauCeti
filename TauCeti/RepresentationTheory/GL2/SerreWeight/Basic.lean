@@ -9,7 +9,6 @@ public import Mathlib.Data.ZMod.Basic
 public import Mathlib.GroupTheory.QuotientGroup.Defs
 import Mathlib.RingTheory.Multiplicity
 import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Ring
 
 /-!
 # Weight labels for the Serre weights of `GL₂` of a finite field
@@ -58,19 +57,19 @@ variable {p f : ℕ}
 
 /-- The endomorphism `p - π` of `ℤ^{ℤ/f}`, where `π` is the cyclic shift `(π c)ᵢ = cᵢ₋₁`: it sends
 `c` to `(p cᵢ - cᵢ₋₁)ᵢ`. -/
-def mulSubShift (p f : ℕ) : (ZMod f → ℤ) →+ (ZMod f → ℤ) where
-  toFun c i := p * c i - c (i - 1)
-  map_zero' := by ext; simp
-  map_add' c d := by ext; simp only [Pi.add_apply]; ring
+def mulSubShift (p f : ℕ) : (ZMod f → ℤ) →+ (ZMod f → ℤ) :=
+  (AddMonoidHom.mulLeft (p : ℤ)).compLeft (ZMod f) -
+    AddMonoidHom.pi fun i ↦ Pi.evalAddMonoidHom (fun _ : ZMod f ↦ ℤ) (i - 1)
 
 @[simp]
 theorem mulSubShift_apply (c : ZMod f → ℤ) (i : ZMod f) :
     mulSubShift p f c i = p * c i - c (i - 1) := (rfl)
 
-/-- For `p ≠ 1` the endomorphism `p - π` is injective: a vector `c` in its kernel satisfies
-`cᵢ = pⁿ cᵢ₊ₙ` for all `n`, so `cᵢ` is divisible by every power of `p`. -/
+/-- For `p ≠ 1` the endomorphism `p - π` of `ℤ^{ℤ/f}` is injective. -/
 theorem mulSubShift_injective (hp : p ≠ 1) : Function.Injective (mulSubShift p f) := by
   refine (injective_iff_map_eq_zero _).2 fun c hc ↦ funext fun i ↦ ?_
+  -- A vector `c` in the kernel satisfies `cᵢ = pⁿ cᵢ₊ₙ` for all `n`, so `cᵢ` is divisible by every
+  -- power of `p`.
   have h (i : ZMod f) : c i = p * c (i + 1) := by
     have := congrFun hc (i + 1)
     simp only [mulSubShift_apply, add_sub_cancel_right, Pi.zero_apply] at this
@@ -142,6 +141,7 @@ theorem centralCoord_rootLift (n : ZMod f → ℤ) : centralCoord f (rootLift f 
 
 /-- The root coordinate of the weight `z` placed at `i`. For `z = (1, 0)` it is the unit vector at
 `i`, and for the positive root `z = (1, -1)` it is twice that vector. -/
+@[simp]
 theorem rootCoord_single (i : ZMod f) (z : ℤ × ℤ) :
     rootCoord f (Pi.single i z) = Pi.single i (z.1 - z.2) :=
   (Pi.single_op (fun _ (z : ℤ × ℤ) ↦ z.1 - z.2) (fun _ ↦ sub_self 0) i z).symm
@@ -179,8 +179,8 @@ end GL2Weight
 
 /-- Weights modulo the central weights of `(p cᵢ - cᵢ₋₁)ᵢ`. The root coordinate `aᵢ - bᵢ` depends
 only on the class, and two weights in the same class with `0 ≤ aᵢ - bᵢ ≤ p - 1` for all `i` label
-the same representation of `GL₂` of a field with `p ^ f` elements. Classes outside these bounds do
-not label a representation. -/
+the same representation of `GL₂` of a field with `p ^ f` elements. Classes outside these bounds are
+excluded from the parametrization of Serre weights. -/
 abbrev GL2WeightClass (p f : ℕ) : Type := GL2Weight f ⧸ GL2Weight.frobeniusCentral p f
 
 namespace GL2Weight
@@ -214,19 +214,6 @@ namespace GL2WeightClass
 
 open GL2Weight
 
-/-- A function on weights that is unchanged by adding the central weights of `(p cᵢ - cᵢ₋₁)ᵢ`
-descends to classes. -/
-def lift {α : Type*} (g : GL2Weight f → α)
-    (hg : ∀ l c, g (l + central f (mulSubShift p f c)) = g l) : GL2WeightClass p f → α :=
-  Quotient.lift g fun l m h ↦ by
-    obtain ⟨c, hc⟩ := mem_frobeniusCentral_iff.1 (QuotientAddGroup.leftRel_apply.1 h)
-    rw [← hg l c, hc, add_neg_cancel_left]
-
-@[simp]
-theorem lift_toClass {α : Type*} (g : GL2Weight f → α)
-    (hg : ∀ l c, g (l + central f (mulSubShift p f c)) = g l) (l : GL2Weight f) :
-    lift g hg (toClass p l) = g l := (rfl)
-
 /-- The root coordinate `rᵢ = aᵢ - bᵢ` of a class of weights. -/
 def rootCoord (p f : ℕ) : GL2WeightClass p f →+ (ZMod f → ℤ) :=
   QuotientAddGroup.lift _ (GL2Weight.rootCoord f) fun l hl ↦ by
@@ -244,9 +231,9 @@ this coordinate records the central character of that representation. It is defi
 class. -/
 def centralChar (p f : ℕ) :
     GL2WeightClass p f →+ (ZMod f → ℤ) ⧸ (mulSubShift p f).range :=
-  QuotientAddGroup.lift _ ((QuotientAddGroup.mk' _).comp (centralCoord f)) fun l hl ↦ by
+  QuotientAddGroup.map _ _ (centralCoord f) fun l hl ↦ by
     obtain ⟨c, rfl⟩ := mem_frobeniusCentral_iff.1 hl
-    exact (QuotientAddGroup.eq_zero_iff _).2 ⟨c + c, by rw [centralCoord_central, map_add]⟩
+    exact ⟨c + c, by rw [centralCoord_central, map_add]⟩
 
 @[simp]
 theorem centralChar_toClass (l : GL2Weight f) :
@@ -296,23 +283,17 @@ theorem IsDeep.two_mul_add_two_le (hx : x.IsDeep N) : 2 * N + 2 ≤ p := by
   have := hx 0
   omega
 
-/-- Twisting by a power of the determinant does not change the root coordinate. -/
-@[simp]
-theorem rootCoord_add_central (x : GL2WeightClass p f) (c : ZMod f → ℤ) :
-    rootCoord p f (x + toClass p (central f c)) = rootCoord p f x := by
-  rw [map_add, rootCoord_toClass, rootCoord_central, add_zero]
-
 /-- Twisting by a power of the determinant does not change the depth. -/
 @[simp]
 theorem isDeep_add_central_iff {c : ZMod f → ℤ} :
     (x + toClass p (central f c)).IsDeep N ↔ x.IsDeep N := by
-  simp only [IsDeep, rootCoord_add_central]
+  simp [IsDeep]
 
 /-- Twisting by a power of the determinant does not change regularity. -/
 @[simp]
 theorem isRegular_add_central_iff {c : ZMod f → ℤ} :
     (x + toClass p (central f c)).IsRegular ↔ x.IsRegular := by
-  simp only [IsRegular, rootCoord_add_central]
+  simp [IsRegular]
 
 end GL2WeightClass
 
