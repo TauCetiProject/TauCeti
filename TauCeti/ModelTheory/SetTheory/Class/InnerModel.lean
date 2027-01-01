@@ -57,13 +57,6 @@ theorem IsInnerModel.mem_of_isOrdinal (hC : C.IsInnerModel) {x : ZFSet.{u}} (hx 
     x ∈ C :=
   hx.toZFSet_rank_eq ▸ hC.toZFSet_mem x.rank
 
-/-- The universe of sets, as a class, is a model of ZFC. -/
-instance model_zfc_univ : (Set.univ : ZFClass.{u}) ⊨ Theory.zfc where
-  realize_of_mem φ hφ := by
-    have h : ZFSet.{u} ⊨ φ := Theory.realize_sentence_of_mem Theory.zfc hφ
-    rw [Sentence.Realize, ZFSet.realize_univ_iff] at h
-    rwa [Sentence.Realize, Subsingleton.elim default fun i : Empty ↦ _]
-
 /-- The universe of sets is an inner model. -/
 theorem isInnerModel_univ : IsInnerModel (Set.univ : ZFClass.{u}) where
   isTransitive := isTransitive_univ

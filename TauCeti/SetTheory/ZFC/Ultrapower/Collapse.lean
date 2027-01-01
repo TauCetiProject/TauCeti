@@ -7,14 +7,13 @@ module
 
 public import TauCeti.ModelTheory.SetTheory.Class.Collapse
 public import TauCeti.ModelTheory.SetTheory.Class.InnerModel
-public import TauCeti.Order.Filter.CountableInter
+public import TauCeti.Order.Filter.Ultrafilter
 public import TauCeti.SetTheory.Cardinal.Measurable.Completeness
 public import TauCeti.SetTheory.ZFC.HereditarilyLT
 public import TauCeti.SetTheory.ZFC.Ultrapower.Basic
 import TauCeti.ModelTheory.SetTheory.Function
 import TauCeti.ModelTheory.SetTheory.Ordinal
 import TauCeti.Order.Filter.Germ
-import TauCeti.Order.Filter.Ultrafilter
 import TauCeti.SetTheory.ZFC.Ordinal
 import TauCeti.SetTheory.ZFC.Rank
 
@@ -53,7 +52,8 @@ results are stated for `I : Type u`, where the completeness of an ultrafilter is
 * `Ultrafilter.ultrapowerMk_eq_ultrapowerMk_iff`, `Ultrafilter.ultrapowerMk_mem_ultrapowerMk_iff`,
   `Ultrafilter.realize_ultrapowerMk_iff`, `Ultrafilter.realize_ultrapowerMk_iff_of_isDeltaZero`:
   Łoś's theorem for the collapsed ultrapower.
-* `Ultrafilter.isInnerModel_ultrapowerClass`: `M_U` is an inner model; it satisfies ZFC.
+* `Ultrafilter.isInnerModel_ultrapowerClass`: `M_U` is an inner model.
+* `Ultrafilter.model_zfc_ultrapowerClass`: `M_U` is a model of ZFC.
 * `Ultrafilter.mem_iff_ultrapowerMk_mem_embedding`,
   `Ultrafilter.exists_isFunc_pair_ultrapowerMk_mem_embedding`: the seed of `U` determines `U` and
   generates `M_U`.
@@ -95,6 +95,17 @@ the class of the sets `U.ultrapowerMk f`, for `f : I → ZFSet`. -/
 noncomputable def ultrapowerClass : ZFClass.{u} :=
   Set.range U.ultrapowerMk
 
+/-- The set represented by `f` is the transitive collapse of the class of `f` in the ultrapower. -/
+theorem ultrapowerMk_def (f : I → ZFSet.{u}) :
+    U.ultrapowerMk f =
+      WellFounded.collapse U.ultrapowerMem (f : (U : Filter I).Product fun _ ↦ ZFSet.{u}) :=
+  (rfl)
+
+/-- The range of the transitive collapse of the ultrapower is the collapsed ultrapower. -/
+theorem range_collapse_ultrapowerMem :
+    (Set.range (WellFounded.collapse U.ultrapowerMem) : ZFClass.{u}) = U.ultrapowerClass :=
+  (Quotient.mk_surjective.range_comp _).symm
+
 end Defs
 
 variable {U : Ultrafilter I} [CountableInterFilter (U : Filter I)]
@@ -125,11 +136,6 @@ theorem ultrapowerMk_mem_ultrapowerMk_iff {f g : I → ZFSet.{u}} :
     fun _ _ ↦ U.eq_of_forall_ultrapowerMem_iff).trans (ultrapowerMem_coe f g)
 
 variable (U)
-
-/-- The range of the collapse of the ultrapower is the collapsed ultrapower. -/
-private theorem range_collapse_ultrapowerMem :
-    (Set.range (WellFounded.collapse U.ultrapowerMem) : ZFClass.{u}) = U.ultrapowerClass :=
-  (Quotient.mk_surjective.range_comp _).symm
 
 /-- The collapsed ultrapower is a transitive class. -/
 theorem isTransitive_ultrapowerClass : U.ultrapowerClass.IsTransitive :=
@@ -295,17 +301,12 @@ variable (U) {J : Type w} [Small.{u} J] (h : I → J)
 
 /-- The elementary embedding of the collapsed ultrapower by the image of `U` under `h : I → J` into
 the collapsed ultrapower by `U`, sending the set represented by `f : J → ZFSet` to the one
-represented by `f ∘ h`. -/
-noncomputable def mapEmbedding : (U.map h).ultrapowerClass ↪ₑ[Language.set] U.ultrapowerClass where
-  toFun y := ⟨U.ultrapowerMk ((mem_ultrapowerClass.1 y.property).choose ∘ h),
-    ultrapowerMk_mem_ultrapowerClass _⟩
-  map_formula' n φ v := by
-    let f (k : Fin n) := (mem_ultrapowerClass.1 (v k).property).choose
-    have hv : v = fun k ↦ ⟨(U.map h).ultrapowerMk (f k), ultrapowerMk_mem_ultrapowerClass _⟩ :=
-      funext fun k ↦ Subtype.ext (mem_ultrapowerClass.1 (v k).property).choose_spec.symm
-    refine (realize_ultrapowerMk_iff φ fun k ↦ f k ∘ h).trans ?_
-    conv_rhs => rw [hv, realize_ultrapowerMk_iff, coe_map, eventually_map]
-    rfl
+represented by `f ∘ h`. It is the change of index `FirstOrder.Language.Ultraproduct.mapEmbedding` of
+the ultrapowers, read in their collapses. -/
+noncomputable def mapEmbedding : (U.map h).ultrapowerClass ↪ₑ[Language.set] U.ultrapowerClass :=
+  U.ultrapowerEquiv.toElementaryEmbedding.comp <|
+    (Ultraproduct.mapEmbedding Language.set U ZFSet.{u} h).comp
+      (U.map h).ultrapowerEquiv.symm.toElementaryEmbedding
 
 /-- The embedding `Ultrafilter.mapEmbedding` sends the set represented by `f` to the set represented
 by `f ∘ h`. -/
@@ -313,9 +314,8 @@ by `f ∘ h`. -/
 theorem mapEmbedding_ultrapowerMk (f : J → ZFSet.{u}) :
     U.mapEmbedding h ⟨(U.map h).ultrapowerMk f, ultrapowerMk_mem_ultrapowerClass f⟩ =
       ⟨U.ultrapowerMk (f ∘ h), ultrapowerMk_mem_ultrapowerClass _⟩ := by
-  have hf := (mem_ultrapowerClass.1 (ultrapowerMk_mem_ultrapowerClass (U := U.map h) f)).choose_spec
-  rw [ultrapowerMk_eq_ultrapowerMk_iff, coe_map, eventually_map] at hf
-  exact Subtype.ext (ultrapowerMk_eq_ultrapowerMk_iff.2 hf)
+  simp only [mapEmbedding, ElementaryEmbedding.comp_apply, Equiv.coe_toElementaryEmbedding,
+    ultrapowerEquiv_symm_ultrapowerMk, Ultraproduct.mapEmbedding_coe, ultrapowerEquiv_coe]
 
 /-- The change of index sends the image of a set in the collapsed ultrapower by `U.map h` to its
 image in the collapsed ultrapower by `U`. -/
@@ -343,15 +343,16 @@ end Map
 @[simp]
 theorem ultrapowerMk_pure (a : I) (f : I → ZFSet.{u}) :
     (pure a : Ultrafilter I).ultrapowerMk f = f a := by
-  obtain ⟨x, hx⟩ : ∃ x, f a = x := ⟨_, rfl⟩
-  induction x using ZFSet.inductionOn generalizing f with
-  | _ x ih =>
-    ext z
-    simp only [mem_ultrapowerMk_iff, coe_pure, eventually_pure]
-    constructor
-    · rintro ⟨g, hg, rfl⟩
-      rwa [ih (g a) (hx ▸ hg) g rfl]
-    · exact fun hz ↦ ⟨fun _ ↦ z, hz, ih z (hx ▸ hz) _ rfl⟩
+  -- The collapsed ultrapower is isomorphic to the universe, and transitive classes are rigid.
+  let e : (pure a : Ultrafilter I).ultrapowerClass ≃[Language.set] ZFSet.{u} :=
+    (Ultraproduct.diagonalEquivPure Language.set ZFSet.{u} a).symm.comp
+      (pure a : Ultrafilter I).ultrapowerEquiv.symm
+  have he : e ⟨_, ultrapowerMk_mem_ultrapowerClass f⟩ = f a := by
+    rw [Equiv.comp_apply, ultrapowerEquiv_symm_ultrapowerMk,
+      Ultraproduct.diagonalEquivPure_symm_apply]
+  -- The universal class is the structure on the top substructure of the universe.
+  exact ((pure a : Ultrafilter I).isTransitive_ultrapowerClass.coe_equiv_apply
+    ZFClass.isTransitive_univ (Substructure.topEquiv.symm.comp e) _).symm.trans he
 
 /-- The collapsed ultrapower by a principal ultrafilter is the universe. -/
 @[simp]
