@@ -77,9 +77,7 @@ is zero. -/
 def superformCurrent (b : Basis (Fin r) ℝ E) (h : r * 2 = k + l) (B : F₁ →L[ℝ] F₂ →L[ℝ] G)
     (Ω : Opens E) (α : E → (E × E) [⋀^Fin k]→L[ℝ] F₁) :
     𝓓^{n}(Ω, (E × E) [⋀^Fin l]→L[ℝ] F₂) →L[ℝ] G :=
-  integralAgainstBilinCLM
-    (ContinuousLinearMap.compL ℝ _ _ G (ContinuousAlternatingMap.apply ℝ (E × E) G (b.interleave h))
-      ∘L (ContinuousAlternatingMap.pairedWedgeCLM B).flip) b.addHaar α
+  integralAgainstBilinCLM (pairedWedgeApplyCLM B (b.interleave h)) b.addHaar α
 
 variable (b : Basis (Fin r) ℝ E)
 
@@ -104,9 +102,7 @@ integrable. -/
 theorem integrable_pairedWedge_apply_interleave (hα : LocallyIntegrableOn α Ω b.addHaar)
     (η : 𝓓^{n}(Ω, (E × E) [⋀^Fin l]→L[ℝ] F₂)) :
     Integrable (fun x ↦ pairedWedge B B.continuous₂ (α x) (η x) (b.interleave h)) b.addHaar := by
-  simpa using η.integrable_bilin (ContinuousLinearMap.compL ℝ _ _ G
-    (ContinuousAlternatingMap.apply ℝ (E × E) G (b.interleave h)) ∘L
-      (ContinuousAlternatingMap.pairedWedgeCLM B).flip) hα
+  simpa using η.integrable_bilin (pairedWedgeApplyCLM B (b.interleave h)) hα
 
 /-- Superforms that agree almost everywhere on `Ω` have the same supercurrent. -/
 theorem superformCurrent_congr_ae (hαβ : α =ᵐ[b.addHaar.restrict Ω] β) :

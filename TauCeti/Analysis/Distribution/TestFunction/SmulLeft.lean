@@ -411,11 +411,6 @@ open Set
 
 variable {𝕜 : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedSpace 𝕜 F] {f g : E → 𝕜}
 
-variable (𝕜) in
-/-- A normed field that is a normed real algebra is nontrivially normed. -/
-private abbrev nontriviallyNormedFieldOfReal : NontriviallyNormedField 𝕜 where
-  non_trivial := NormedSpace.exists_lt_norm ℝ 𝕜 1
-
 /-- **Multiplication by a function `C^n` on `Ω`**, `φ ↦ g φ`, as a continuous `𝕜`-linear map on the
 `C^n` test functions on `Ω`: the case of scalar multiplication of
 `TestFunction.bilinLeftCLMOfContDiffOn`. Nothing is required of `g` off `Ω`; when `g` is `C^n` on
@@ -423,7 +418,7 @@ all of `E` this is `TestFunction.smulLeftCLM`
 (`TestFunction.smulLeftCLMOfContDiffOn_eq_smulLeftCLM`). -/
 noncomputable def smulLeftCLMOfContDiffOn (hg : ContDiffOn ℝ n g Ω) :
     𝓓^{n}(Ω, F) →L[𝕜] 𝓓^{n}(Ω, F) :=
-  letI : NontriviallyNormedField 𝕜 := nontriviallyNormedFieldOfReal 𝕜
+  letI : NontriviallyNormedField 𝕜 := ⟨NormedSpace.exists_lt_norm ℝ 𝕜 1⟩
   bilinLeftCLMOfContDiffOn (ContinuousLinearMap.lsmul 𝕜 𝕜).flip hg
 
 @[simp]
@@ -456,7 +451,7 @@ theorem smulLeftCLMOfContDiffOn_congr (hf : ContDiffOn ℝ n f Ω) (hg : ContDif
     (hfg : EqOn f g Ω) :
     (smulLeftCLMOfContDiffOn hf : 𝓓^{n}(Ω, F) →L[𝕜] 𝓓^{n}(Ω, F)) = smulLeftCLMOfContDiffOn hg := by
   unfold smulLeftCLMOfContDiffOn
-  let : NontriviallyNormedField 𝕜 := nontriviallyNormedFieldOfReal 𝕜
+  let : NontriviallyNormedField 𝕜 := ⟨NormedSpace.exists_lt_norm ℝ 𝕜 1⟩
   exact bilinLeftCLMOfContDiffOn_congr _ hf hg hfg
 
 /-- Multiplication by a function `C^n` on `Ω` is additive in the multiplier. -/
@@ -464,7 +459,7 @@ theorem smulLeftCLMOfContDiffOn_add (hf : ContDiffOn ℝ n f Ω) (hg : ContDiffO
     (smulLeftCLMOfContDiffOn (hf.add hg) : 𝓓^{n}(Ω, F) →L[𝕜] 𝓓^{n}(Ω, F)) =
       smulLeftCLMOfContDiffOn hf + smulLeftCLMOfContDiffOn hg := by
   unfold smulLeftCLMOfContDiffOn
-  let : NontriviallyNormedField 𝕜 := nontriviallyNormedFieldOfReal 𝕜
+  let : NontriviallyNormedField 𝕜 := ⟨NormedSpace.exists_lt_norm ℝ 𝕜 1⟩
   exact bilinLeftCLMOfContDiffOn_add _ hf hg
 
 /-- Multiplication by a function `C^n` on `Ω` is homogeneous in the multiplier. -/
@@ -472,7 +467,7 @@ theorem smulLeftCLMOfContDiffOn_smul (hf : ContDiffOn ℝ n f Ω) (c : 𝕜) :
     (smulLeftCLMOfContDiffOn (hf.const_smul c) : 𝓓^{n}(Ω, F) →L[𝕜] 𝓓^{n}(Ω, F)) =
       c • smulLeftCLMOfContDiffOn hf := by
   unfold smulLeftCLMOfContDiffOn
-  let : NontriviallyNormedField 𝕜 := nontriviallyNormedFieldOfReal 𝕜
+  let : NontriviallyNormedField 𝕜 := ⟨NormedSpace.exists_lt_norm ℝ 𝕜 1⟩
   exact bilinLeftCLMOfContDiffOn_smul _ hf c
 
 /-- Multiplying by two functions `C^n` on `Ω` in turn is multiplying by their product. -/
@@ -493,7 +488,7 @@ theorem smulLeftCLMOfContDiffOn_monoCLM {𝕜' : Type*} [NontriviallyNormedField
     smulLeftCLMOfContDiffOn hg (monoCLM 𝕜' φ : 𝓓^{n}(Ω, F)) =
       monoCLM 𝕜' (smulLeftCLMOfContDiffOn (hg.mono h) φ) := by
   unfold smulLeftCLMOfContDiffOn
-  let : NontriviallyNormedField 𝕜 := nontriviallyNormedFieldOfReal 𝕜
+  let : NontriviallyNormedField 𝕜 := ⟨NormedSpace.exists_lt_norm ℝ 𝕜 1⟩
   exact bilinLeftCLMOfContDiffOn_monoCLM _ hg h φ
 
 end SmulLeftOfContDiffOn

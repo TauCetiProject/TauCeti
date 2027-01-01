@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Euclidean.Volume.Measure
 public import TauCeti.Analysis.Distribution.Mass.Basic
 public import TauCeti.Analysis.InnerProductSpace.Comass
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
+import TauCeti.Analysis.Distribution.TestFunction.Integral
 import TauCeti.Analysis.Matrix.MeasurableSpace
 import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Basic
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Alternating
@@ -206,13 +207,7 @@ theorem frameCurrent_neg (θ : V → ℝ) (τ : V → Fin k → V) :
   have hd : frameDensity (-θ) τ = -frameDensity θ τ := by
     funext x
     simp [frameDensity]
-  ext ω
-  by_cases h : LocallyIntegrableOn (frameDensity θ τ) Ω μHE[k]
-  · simp [frameCurrent, hd, integralAgainstBilinCLM_eq_integral h,
-      integralAgainstBilinCLM_eq_integral h.neg, integral_neg]
-  · have h' : ¬LocallyIntegrableOn (frameDensity (-θ) τ) Ω μHE[k] := fun h' ↦
-      h (by simpa [hd] using h'.neg)
-    simp [frameCurrent, integralAgainstBilinCLM_eq_zero h, integralAgainstBilinCLM_eq_zero h']
+  rw [frameCurrent_def, hd, integralAgainstBilinCLM_neg, frameCurrent_def]
 
 variable {Ω' : Opens V}
 
@@ -224,10 +219,8 @@ theorem frameCurrent_comp_monoCLM {θ : V → ℝ} {τ : V → Fin k → V}
     (frameCurrent θ τ : 𝓓^{n}(Ω, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ) ∘L
       (monoCLM ℝ : 𝓓^{n}(Ω', V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] _) =
       (frameCurrent θ τ : 𝓓^{n}(Ω', V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ) := by
-  ext ω
-  rw [ContinuousLinearMap.comp_apply, frameCurrent_apply hθ hτ hτo,
-    frameCurrent_apply (hθ.mono_set h) hτ hτo]
-  simp [monoCLM_apply, h]
+  simpa only [frameCurrent_def] using integralAgainstBilinCLM_comp_monoCLM _ le_rfl h
+    (locallyIntegrableOn_frameDensity hθ hτ hτo)
 
 /-- The frame current of the zero multiplicity is zero. -/
 @[simp]
@@ -242,18 +235,10 @@ for a nonintegrable frame density. -/
 theorem frameCurrent_smul (θ : V → ℝ) (τ : V → Fin k → V) (a : ℝ) :
     (frameCurrent (a • θ) τ : 𝓓^{n}(Ω, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ) =
       a • frameCurrent θ τ := by
-  by_cases ha : a = 0
-  · simp [ha]
   have hd : frameDensity (a • θ) τ = a • frameDensity θ τ := by
     funext x
     simp [frameDensity, smul_smul]
-  ext ω
-  by_cases h : LocallyIntegrableOn (frameDensity θ τ) Ω μHE[k]
-  · simp [frameCurrent, hd, integralAgainstBilinCLM_eq_integral h,
-      integralAgainstBilinCLM_eq_integral (h.smul a), integral_const_mul]
-  · have h' : ¬LocallyIntegrableOn (frameDensity (a • θ) τ) Ω μHE[k] := by
-      simpa only [hd, locallyIntegrableOn_smul_iff, ha, false_or] using h
-    simp [frameCurrent, integralAgainstBilinCLM_eq_zero h, integralAgainstBilinCLM_eq_zero h']
+  rw [frameCurrent_def, hd, integralAgainstBilinCLM_smul, frameCurrent_def]
 
 /-- **The frame current depends only on the pairings on `Ω`.** If the pairings
 `θ(x) ω(τ(x))` and `θ'(x) ω(τ'(x))` agree for almost every `x ∈ Ω` and every form `ω`, the two

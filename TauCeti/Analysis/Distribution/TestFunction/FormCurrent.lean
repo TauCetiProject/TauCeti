@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Integral.Bochner.Alternating
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Calculus.DifferentialForm.Integral
 import TauCeti.Analysis.Calculus.DifferentialForm.Regularity
+import TauCeti.Analysis.Distribution.TestFunction.Integral
 import TauCeti.Analysis.Normed.Module.Alternating.Wedge.ContinuousLinearMap
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
@@ -133,13 +134,10 @@ theorem formCurrent_of_not_locallyIntegrableOn (o : Orientation ℝ E (Fin (j + 
 theorem formCurrent_zero (o : Orientation ℝ E (Fin (j + l))) (Ω : Opens E) :
     (o.formCurrent Ω (0 : E → E [⋀^Fin j]→L[ℝ] ℝ) : 𝓓^{n}(Ω, E [⋀^Fin l]→L[ℝ] ℝ) →L[ℝ] ℝ) =
       0 := by
-  by_cases h : finrank ℝ E = j + l
-  · let b := finBasisOfFinrankEq ℝ E h
-    ext ζ
-    rw [formCurrent_apply_eq_signBasis_mul o Ω b
-      ((continuous_zero.locallyIntegrable (μ := b.addHaar)).locallyIntegrableOn _)]
-    simp [wedge_def]
-  · exact formCurrent_eq_zero_of_finrank_ne o Ω 0 h
+  unfold formCurrent
+  split_ifs
+  · rw [integralAgainstBilinCLM_zero, smul_zero]
+  · rfl
 
 /-- The current of a sum of forms that are locally integrable on `Ω` is the sum of their
 currents. -/
@@ -147,19 +145,11 @@ theorem formCurrent_add (o : Orientation ℝ E (Fin (j + l))) (Ω : Opens E) {μ
     [μ.IsAddHaarMeasure] (hω : LocallyIntegrableOn ω Ω μ) (hω' : LocallyIntegrableOn ω' Ω μ) :
     (o.formCurrent Ω (ω + ω') : 𝓓^{n}(Ω, E [⋀^Fin l]→L[ℝ] ℝ) →L[ℝ] ℝ) =
       o.formCurrent Ω ω + o.formCurrent Ω ω' := by
-  by_cases h : finrank ℝ E = j + l
-  · let b := finBasisOfFinrankEq ℝ E h
-    have hb := hω.of_isAddHaarMeasure b.addHaar
-    have hb' := hω'.of_isAddHaarMeasure b.addHaar
-    ext ζ
-    have hi := ζ.integrable_bilin (wedgeApplyCLM ⇑b) hb
-    have hi' := ζ.integrable_bilin (wedgeApplyCLM ⇑b) hb'
-    simp only [wedgeApplyCLM_apply] at hi hi'
-    rw [_root_.add_apply, formCurrent_apply_eq_signBasis_mul o Ω b (hb.add hb'),
-      formCurrent_apply_eq_signBasis_mul o Ω b hb, formCurrent_apply_eq_signBasis_mul o Ω b hb',
-      ← mul_add, ← integral_add hi hi']
-    simp
-  · simp [formCurrent_eq_zero_of_finrank_ne o Ω _ h]
+  unfold formCurrent
+  split_ifs
+  · rw [integralAgainstBilinCLM_add _ (hω.of_isAddHaarMeasure _) (hω'.of_isAddHaarMeasure _),
+      smul_add]
+  · rw [add_zero]
 
 /-- The current of a scalar multiple of a form is the scalar multiple of its current. -/
 @[simp]
@@ -167,22 +157,10 @@ theorem formCurrent_smul (o : Orientation ℝ E (Fin (j + l))) (Ω : Opens E) (c
     (ω : E → E [⋀^Fin j]→L[ℝ] ℝ) :
     (o.formCurrent Ω (c • ω) : 𝓓^{n}(Ω, E [⋀^Fin l]→L[ℝ] ℝ) →L[ℝ] ℝ) =
       c • o.formCurrent Ω ω := by
-  by_cases h : finrank ℝ E = j + l
-  · let b := finBasisOfFinrankEq ℝ E h
-    by_cases hω : LocallyIntegrableOn ω Ω b.addHaar
-    · ext ζ
-      simp only [_root_.smul_apply, smul_eq_mul,
-        formCurrent_apply_eq_signBasis_mul o Ω b hω,
-        formCurrent_apply_eq_signBasis_mul o Ω b (hω.smul c), Pi.smul_apply, wedge_smul_left,
-        smul_apply, integral_const_mul]
-      ring
-    · rcases eq_or_ne c 0 with rfl | hc
-      · simp
-      · have hcω : ¬LocallyIntegrableOn (c • ω) Ω b.addHaar := fun h' ↦
-          hω (((locallyIntegrableOn_smul_iff c).1 h').resolve_left hc)
-        simp [formCurrent_of_not_locallyIntegrableOn o Ω hω,
-          formCurrent_of_not_locallyIntegrableOn o Ω hcω]
-  · simp [formCurrent_eq_zero_of_finrank_ne o Ω _ h]
+  unfold formCurrent
+  split_ifs
+  · rw [integralAgainstBilinCLM_smul, smul_comm]
+  · rw [smul_zero]
 
 /-- The current of the negative of a form is the negative of its current. -/
 @[simp]
@@ -198,25 +176,14 @@ current. -/
 theorem formCurrent_congr_ae (o : Orientation ℝ E (Fin (j + l))) (Ω : Opens E) {μ : Measure E}
     [μ.IsAddHaarMeasure] (hωω' : ω =ᵐ[μ.restrict Ω] ω') :
     (o.formCurrent Ω ω : 𝓓^{n}(Ω, E [⋀^Fin l]→L[ℝ] ℝ) →L[ℝ] ℝ) = o.formCurrent Ω ω' := by
-  by_cases h : finrank ℝ E = j + l
-  · let b := finBasisOfFinrankEq ℝ E h
-    have hb : ω =ᵐ[b.addHaar.restrict Ω] ω' := by
-      rw [Measure.isAddLeftInvariant_eq_smul b.addHaar μ, Measure.restrict_smul]
+  unfold formCurrent
+  split_ifs with h
+  · have hb : ω =ᵐ[(finBasisOfFinrankEq ℝ E h).addHaar.restrict Ω] ω' := by
+      rw [Measure.isAddLeftInvariant_eq_smul (finBasisOfFinrankEq ℝ E h).addHaar μ,
+        Measure.restrict_smul]
       exact Measure.ae_smul_measure hωω' _
-    by_cases hω : LocallyIntegrableOn ω Ω b.addHaar
-    · ext ζ
-      rw [formCurrent_apply_eq_signBasis_mul o Ω b hω,
-        formCurrent_apply_eq_signBasis_mul o Ω b (hω.congr hb)]
-      congr 1
-      refine integral_congr_ae ?_
-      filter_upwards [(ae_restrict_iff' Ω.isOpen.measurableSet).1 hb] with x hx
-      by_cases hxΩ : x ∈ Ω
-      · rw [hx hxΩ]
-      · have hζ : ζ x = 0 := image_eq_zero_of_notMem_tsupport fun h' ↦ hxΩ (ζ.tsupport_subset h')
-        simp [hζ, wedge_def]
-    · rw [formCurrent_of_not_locallyIntegrableOn o Ω hω,
-        formCurrent_of_not_locallyIntegrableOn o Ω fun h' ↦ hω (h'.congr hb.symm)]
-  · simp [formCurrent_eq_zero_of_finrank_ne o Ω _ h]
+    rw [integralAgainstBilinCLM_congr_ae _ hb]
+  · rfl
 
 /-- **Stokes' theorem for the current of a form.** The boundary of the current of a form `ω` that
 is `C¹` on `Ω` is, up to the sign `(-1) ^ (j + 1)`, the current of its exterior derivative:

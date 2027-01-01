@@ -79,6 +79,7 @@ theorem coe_bidegreeProjectionCLM_apply (hm : a + b = m)
     (bidegreeProjectionCLM hm η x : (E₁ × E₂) [⋀^Fin m]→L[ℝ] F) = bidegreeComponent a (η x) := by
   simp [bidegreeProjectionCLM]
 
+/-- The projection to the test functions of bidegree `(a, b)` is a left inverse of the inclusion. -/
 @[simp]
 theorem bidegreeProjectionCLM_bidegreeInclusionCLM (hm : a + b = m)
     (η : 𝓓^{n}(Ω, bidegree ℝ E₁ E₂ F (Fin m) a b)) :
@@ -86,6 +87,8 @@ theorem bidegreeProjectionCLM_bidegreeInclusionCLM (hm : a + b = m)
   ext1 x
   exact Subtype.ext (by simpa using bidegreeComponent_of_mem_bidegree (η x).property)
 
+/-- The inclusion after the projection to the test functions of bidegree `(a, b)` is the pointwise
+projection to the component of bidegree `(a, b)`. -/
 theorem bidegreeInclusionCLM_bidegreeProjectionCLM (hm : a + b = m)
     (η : 𝓓^{n}(Ω, (E₁ × E₂) [⋀^Fin m]→L[ℝ] F)) :
     bidegreeInclusionCLM (bidegreeProjectionCLM hm η) =

@@ -28,8 +28,8 @@ With the other bracketing the first two factors are exchanged in the same way:
 
 * `ContinuousAlternatingMap.pairedWedge_pairedWedge_right_comm`: the exchange of the last two
   factors.
-* `ContinuousAlternatingMap.pairedWedge_pairedWedge_eq_smul_pairedWedge_pairedWedge_swap`: the exchange
-  of the first two factors.
+* `ContinuousAlternatingMap.pairedWedge_pairedWedge_eq_smul_pairedWedge_pairedWedge_swap`: the
+  exchange of the first two factors.
 
 ## References
 
