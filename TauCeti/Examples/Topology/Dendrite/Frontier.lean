@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.Dendrite.Basic
 public import TauCeti.Topology.MengerOrder.Basic
 import TauCeti.Analysis.Convex.Topology
+import TauCeti.Topology.Algebra.Monoid
 import TauCeti.Topology.Connected.Basic
 import TauCeti.Topology.Dendrite.Frontier
 import TauCeti.Topology.JordanCurve.Separation
@@ -92,14 +93,12 @@ theorem mem_arm_of_ne_zero {f : ℕ → ℝ} (hf : f ∈ infiniteStar) {n : ℕ}
 /-- The infinite star is compact. -/
 theorem isCompact_infiniteStar : IsCompact infiniteStar := by
   -- The unit vectors converge to `0`, so together with `0` they form a compact set.
-  have h : Filter.Tendsto (fun n ↦ (Pi.single n 1 : ℕ → ℝ)) Filter.atTop (𝓝 0) :=
-    tendsto_pi_nhds.2 fun m ↦ tendsto_const_nhds.congr' <|
-      (Filter.eventually_gt_atTop m).mono fun n hn ↦ by simp [ne_of_lt hn]
+  have h := (tendsto_single_cofinite fun _ : ℕ ↦ (1 : ℝ)).isCompact_insert_range_of_cofinite
   have hs : infiniteStar =
       ⋃ x ∈ insert 0 (range fun n ↦ (Pi.single n 1 : ℕ → ℝ)), segment ℝ 0 x := by
     rw [biUnion_insert, segment_same, biUnion_range]
     exact (union_eq_right.2 (singleton_subset_iff.2 (arm_subset 0 (zero_mem_arm 0)))).symm
-  exact hs ▸ h.isCompact_insert_range.biUnion_segment (𝕜 := ℝ) 0
+  exact hs ▸ h.biUnion_segment (𝕜 := ℝ) 0
 
 /-- The infinite star is star-convex about its centre. -/
 theorem starConvex_infiniteStar : StarConvex ℝ 0 infiniteStar :=
