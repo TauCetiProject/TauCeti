@@ -218,16 +218,21 @@ private theorem eq_zero_of_forall_E_sum_eq_zero (hu : S.u ≠ 0) (hβ : β ≠ 0
     rw [← algebraMap_smul K (f a) y, hf, algebraMap_smul]
   let : Algebra A B := f.toAlgebra
   have : IsScalarTower A B V := .of_algebraMap_smul hs
-  have hAB (a : A) (ha : a ∈ maximalIdeal A) : a • (1 : B) ∈ maximalIdeal B := by
-    rw [← Algebra.algebraMap_eq_smul_one]
-    exact _root_.map_nonunit f a ha
+  have hAB (γ : I →₀ ℕ) :
+      maximalIdeal A • S.lattice A γ ≤ (maximalIdeal B • S.lattice B γ).restrictScalars A := by
+    have hL : S.lattice A γ ≤ (S.lattice B γ).restrictScalars A := contentWordLattice_le_iff.2
+      fun _ hw => (Submodule.restrictScalars_mem A _ _).2 hw.mem_contentWordLattice
+    refine (Submodule.smul_mono le_rfl hL).trans ?_
+    rw [← Ideal.smul_restrictScalars]
+    exact Submodule.restrictScalars_mono A
+      (Submodule.smul_mono_left (_root_.IsLocalRing.map_maximalIdeal_le f))
   have hpB (i : I) : S.param i ∈ IsLocalization.coeSubmodule K (maximalIdeal B) := by
     obtain ⟨a, ha, hp⟩ := (IsLocalization.mem_coeSubmodule K _).1 (hpA i)
     exact (IsLocalization.mem_coeSubmodule K _).2
       ⟨f a, _root_.map_nonunit f a ha, (hf a).trans hp⟩
   exact eq_zero_of_forall_E_sum_eq_zero_of_valuationRing hpB hu hβ hb
     (fun d e hde => hne d e (sub_mem_smul_lattice_of_sub_mem hpA hpB hu
-      (fun _ _ => mem_smul_contentWordLattice_of_forall_smul_one_mem hAB)
+      (fun γ _ hx => (Submodule.restrictScalars_mem A _ _).1 (hAB γ hx))
       (hb d).mem_contentWordClasses (hb e).mem_contentWordClasses hde)) h
 
 omit [Module A V] [IsScalarTower A K V] in

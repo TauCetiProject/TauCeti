@@ -7,6 +7,7 @@ module
 
 public import TauCeti.QuantumGroups.TwoSidedBoson.Decomposition
 public import TauCeti.RepresentationTheory.Crystal.Basis.Content
+import TauCeti.LinearAlgebra.Span.Independent
 
 /-!
 # Boson operators for several indices, and the lattice spanned by words
@@ -332,9 +333,10 @@ variable {A : Type*} [Semiring A] [Module A V] [SMul A K] [IsScalarTower A K V] 
 lattice of all words, to a sum `y` of vectors of other degrees, then `x` is in `J` times the lattice
 of degree `β`. -/
 theorem mem_smul_lattice_of_sub_mem (hx : x ∈ S.piece β) (hy : y ∈ ⨆ γ ≠ β, S.piece γ)
-    (h : x - y ∈ J • wordLattice A S.F S.u) : x ∈ J • S.lattice A β :=
-  mem_smul_contentWordLattice_of_sub_mem S.iSupIndep_piece (fun _ _ => mem_piece_of_mem_lattice)
-    hx hy h
+    (h : x - y ∈ J • wordLattice A S.F S.u) : x ∈ J • S.lattice A β := by
+  rw [← iSup_contentWordLattice, Submodule.smul_iSup] at h
+  exact S.iSupIndep_piece.mem_of_sub_mem_iSup (L := fun γ => J • S.lattice A γ)
+    (fun _ _ hz => mem_piece_of_mem_lattice (Submodule.smul_le_right hz)) hx hy h
 
 /-- Let `A` act on `V` through `K`. A vector of degree `β` is in `J` times the lattice of all words
 if and only if it is in `J` times the lattice of degree `β`. -/
