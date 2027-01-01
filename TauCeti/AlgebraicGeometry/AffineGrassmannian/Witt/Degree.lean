@@ -373,7 +373,9 @@ theorem wittDegree_standardChain (i : Fin n)
     (hξ : IsUnit (algebraMap (𝕎 A.obj) (Localization.Away (p : 𝕎 A.obj)) p)) :
     wittDegree (standardChain hξ i) = LocallyConstant.const _ (i.rev : ℤ) := by
   rw [standardChain_def, wittDegree_diagonal, Finset.sum_boole, Finset.filter_lt_eq_Ioi,
-    Fin.card_Ioi, Fin.val_rev, Nat.sub_right_comm, Nat.sub_sub]
+    Fin.card_Ioi, Fin.val_rev]
+  congr 2
+  omega
 
 /-- **Nested lattices of the same degree are equal**, over every coefficient ring, perfect or
 not. -/
@@ -623,6 +625,8 @@ theorem levelSubfunctor_perfectAlgebraWittDegreeHom (d : ℤ) :
       perfectAlgebraWittDegreeSubfunctor p n k d := by
   ext S Λ
   exact FunctorOfPoints.Perfect.mem_levelSubfunctor.trans <|
+    (iff_of_eq (congrArg (· = LocallyConstant.const _ d)
+      (perfectAlgebraWittDegreeHom_app_apply Λ))).trans <|
     (mem_wittDegreeSubfunctor (A := reducedFpAlgebraOfPerfect S)).symm.trans <|
         iff_of_eq (congrArg (Λ ∈ ·) perfectAlgebraWittDegreeSubfunctor_obj.symm)
 

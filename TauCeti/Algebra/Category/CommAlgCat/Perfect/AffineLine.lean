@@ -191,10 +191,9 @@ theorem exists_isDomain_hom_apply_eq {K : PerfectFpAlgCat.{w} p R} [IsDomain K.o
   have : IsDomain D := IsLocalization.isDomain_localization
     (powers_le_nonZeroDivisors_of_noZeroDivisors hf)
   let A : PerfectFpAlgCat.{w} p K.obj := (perfection p K.obj).obj (of K.obj D)
-  have hp : (p : of K.obj D) = 0 := by
-    rw [← map_natCast (algebraMap K.obj (of K.obj D)), K.property.natCast_eq_zero, map_zero]
   have hA : IsDomain A.obj := isDomain_perfection_obj (A := of K.obj D) <| by
-    rw [hp, Ideal.span_singleton_zero]
+    rw [← map_natCast (algebraMap K.obj (of K.obj D)), K.property.natCast_eq_zero, map_zero,
+      Ideal.span_singleton_zero]
     exact Ideal.isPrime_bot
   let η : D →ₐ[K.obj] A.obj := ((perfectionAdjunction p K.obj).unit.app (of K.obj D)).hom
   -- Evaluation at a point `c` at which `f` is invertible extends to `D` and to its perfection.
@@ -223,11 +222,9 @@ theorem exists_isDomain_hom_apply_eq {K : PerfectFpAlgCat.{w} p R} [IsDomain K.o
       (perfectStructureMap_hom_hom_apply (self K) _).symm).trans h
   refine ⟨F.obj A, hA, perfectStructureMap A, η (algebraMap K.obj[X] D Polynomial.X),
     F.map φ ≫ inv (perfectStructureMap (self K)), F.map ψ ≫ inv (perfectStructureMap (self K)),
-    ?_, ?_, ?_, ?_, ?_⟩
+    ?_, ?_, (hs φ _).trans hφ, (hs ψ _).trans hψ, ?_⟩
   · rw [← Category.assoc, perfectStructureMap_comp_map, IsIso.hom_inv_id]
   · rw [← Category.assoc, perfectStructureMap_comp_map, IsIso.hom_inv_id]
-  · exact (hs φ _).trans hφ
-  · exact (hs ψ _).trans hψ
   · have h : IsUnit (η (algebraMap K.obj[X] D f)) :=
       (IsLocalization.Away.algebraMap_isUnit f).map η
     have hf' : η (algebraMap K.obj[X] D f) =

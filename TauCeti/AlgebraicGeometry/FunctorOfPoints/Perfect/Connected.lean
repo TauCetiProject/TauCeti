@@ -260,6 +260,7 @@ theorem existsUnique_app_eq_map (hR : IsConnected (PrimeSpectrum.zeroLocus {(p :
             (g₀ (dx q)).apply_eq_of_preconnectedSpace _ _
   · have := LocallyConstant.congr_fun (hc I (x₀ a)) q₀
     rw [hx₀] at this
+    -- The composition of `c` with the constant function `a` has the value `c a` by definition.
     exact this.symm
 
 /-- **A criterion for connectedness.** Let `F` be a functor with points over every algebra, in which
@@ -276,6 +277,8 @@ theorem existsUnique_app_eq_const (hR : IsConnected (PrimeSpectrum.zeroLocus {(p
     { app S := ↾fun _ ↦ LocallyConstant.const (PrimeSpectrum S.obj) PUnit.unit }
   obtain ⟨c, hc, hc'⟩ := existsUnique_app_eq_map hR (d := d)
     (fun S _ ↦ ⟨(hF S).some, rfl⟩) (fun K hK x y _ ↦ h hK x y) g
+  -- By definition `d.app S x` is the constant function with value `PUnit.unit`, and its composition
+  -- with `c` is the constant function with value `c PUnit.unit`.
   refine ⟨c PUnit.unit, hc, fun t ht ↦ ?_⟩
   exact congr_fun (hc' (fun _ ↦ t) ht) PUnit.unit
 
