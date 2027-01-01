@@ -85,10 +85,11 @@ tending to `1/2`, which shows that `1/2` is still the best Lipschitz constant.
 * `TauCeti.lipschitzWith_softmax`: `softmax` is `1/2`-Lipschitz for the sup norm.
 * `TauCeti.inv_two_le_of_lipschitzWith_softmax`: with at least two coordinates, no smaller
   Lipschitz constant works.
-* `TauCeti.softmax_eq_sigmoid_sub`, `TauCeti.lipschitzWith_sigmoid_sub`,
-  `TauCeti.isLeast_lipschitzWith_sigmoid_sub`: on an index type with two elements `i ≠ j` the
-  softmax coordinate `i` is `Real.sigmoid (z i - z j)`, and `1/2` is its least Lipschitz
-  constant for the sup norm.
+* `TauCeti.softmax_eq_sigmoid_sub`: on an index type with two elements `i ≠ j` the softmax
+  coordinate `i` is `Real.sigmoid (z i - z j)`.
+* `TauCeti.lipschitzWith_sigmoid_sub`, `TauCeti.isLeast_lipschitzWith_sigmoid_sub`: on any finite
+  index type `z ↦ Real.sigmoid (z i - z j)` is `1/2`-Lipschitz for the sup norm, and for `i ≠ j`
+  the constant `1/2` is the least one.
 * `TauCeti.norm_toContinuousLinearMap_toEuclideanLin_softmaxJacobian_le`,
   `TauCeti.norm_fderiv_softmaxL2_le`: for the Euclidean norm the softmax Jacobian and the
   derivative of `softmaxL2` have operator norm at most `1/2`.
@@ -279,28 +280,26 @@ theorem lipschitzWith_sigmoid_sub (i j : ι) :
     (LipschitzWith.eval (X := fun _ : ι ↦ ℝ) j))).weaken ?_
   norm_num
 
-/-- **The constant `1/2` is sharp for logistic regression.** On an index type with two elements
-`i ≠ j`, it is the least Lipschitz constant of `z ↦ sigmoid (z i - z j)` for the sup norm. -/
-theorem isLeast_lipschitzWith_sigmoid_sub (hι : Fintype.card ι = 2) {i j : ι} (hij : i ≠ j) :
+/-- **The constant `1/2` is sharp for logistic regression.** For two distinct indices `i ≠ j` of
+any finite index type, it is the least Lipschitz constant of `z ↦ sigmoid (z i - z j)` for the sup
+norm. -/
+theorem isLeast_lipschitzWith_sigmoid_sub {i j : ι} (hij : i ≠ j) :
     IsLeast {K : NNReal | LipschitzWith K fun z : ι → ℝ ↦ Real.sigmoid (z i - z j)} 2⁻¹ := by
   classical
   refine ⟨lipschitzWith_sigmoid_sub i j, fun K hK ↦ ?_⟩
-  have huniv : ({i, j} : Finset ι) = Finset.univ :=
-    Finset.eq_univ_of_card _ (by rw [Finset.card_pair hij, hι])
-  simp_rw [← softmax_eq_sigmoid_sub hι hij] at hK
-  -- the softmax coordinate `j` is `1` minus the coordinate `i`, so `K` is a Lipschitz constant of
-  -- every softmax coordinate, hence of the softmax map
-  have hj : LipschitzWith K fun z : ι → ℝ ↦ softmax z j := by
-    have h : (fun z : ι → ℝ ↦ softmax z j) = fun z ↦ 1 - softmax z i := by
-      have : Nonempty ι := ⟨i⟩
-      funext z
-      rw [← sum_softmax z, ← huniv, Finset.sum_pair hij]
-      ring
-    simpa [h] using (LipschitzWith.const (1 : ℝ)).sub hK
-  refine inv_two_le_of_lipschitzWith_softmax hι.ge <| LipschitzWith.pi (f := fun k z ↦ softmax z k)
-    fun k ↦ ?_
-  obtain rfl | rfl : k = i ∨ k = j := by simpa using huniv.ge (Finset.mem_univ k)
-  exacts [hK, hj]
+  -- along the `1`-Lipschitz curve with coordinate `t` at `i` and `-t` elsewhere, the function is
+  -- `t ↦ sigmoid (t - -t)`, whose derivative at `0` is `1/2`
+  have hc : LipschitzWith 1 fun (t : ℝ) (k : ι) ↦ if k = i then t else -t :=
+    LipschitzWith.pi fun k ↦ by
+      split_ifs
+      exacts [LipschitzWith.id, LipschitzWith.id.neg]
+  have hK' : LipschitzWith K fun t : ℝ ↦ Real.sigmoid (t - -t) := by
+    simpa [Function.comp_def, hij.symm] using hK.comp hc
+  have hd : HasDerivAt (fun t : ℝ ↦ Real.sigmoid (t - -t)) 2⁻¹ 0 := by
+    have h := (hasDerivAt_id' (0 : ℝ)).fun_sub (hasDerivAt_id' (0 : ℝ)).fun_neg
+    refine ((Real.hasDerivAt_sigmoid _).comp (0 : ℝ) h).congr_deriv ?_
+    norm_num [Real.sigmoid_zero]
+  simpa [← NNReal.coe_le_coe] using hd.le_of_lipschitz hK'
 
 /-! ### The Euclidean norm -/
 

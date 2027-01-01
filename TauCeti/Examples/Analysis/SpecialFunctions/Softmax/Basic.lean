@@ -165,13 +165,14 @@ example :
 `1/2`. -/
 example : ‖fderiv ℝ softmaxL2 (WithLp.toLp 2 (fun _ : Fin 2 ↦ (0 : ℝ)))‖ = 2⁻¹ := by
   rw [norm_fderiv_softmaxL2_eq_inv_two_iff, Fintype.card_fin]
-  exact ⟨rfl, 0, 1, by decide, rfl⟩
+  exact ⟨rfl, 0, 1, by decide, by rw [PiLp.toLp_apply]⟩
 
 /-- On two coordinates the derivative of the Euclidean softmax at `(0, 1)` has operator norm
 below `1/2`. -/
 example : ‖fderiv ℝ softmaxL2 (WithLp.toLp 2 ![(0 : ℝ), 1])‖ < 2⁻¹ := by
   refine (norm_fderiv_softmaxL2_le _).lt_of_ne fun h ↦ ?_
   obtain ⟨-, i, j, hij, h⟩ := (norm_fderiv_softmaxL2_eq_inv_two_iff _).1 h
+  rw [PiLp.toLp_apply, PiLp.toLp_apply] at h
   fin_cases i <;> fin_cases j <;> simp_all
 
 /-- With at least two coordinates, `1/2` is the least Lipschitz constant of the softmax for the
@@ -195,6 +196,6 @@ example (z : Fin 2 → ℝ) : softmax z 1 = Real.sigmoid (z 1 - z 0) :=
 /-- The constant `1/2` is the least Lipschitz constant of `(z₀, z₁) ↦ sigmoid (z₁ - z₀)` for the
 sup norm. -/
 example : IsLeast {K : ℝ≥0 | LipschitzWith K fun z : Fin 2 → ℝ ↦ Real.sigmoid (z 1 - z 0)} 2⁻¹ :=
-  isLeast_lipschitzWith_sigmoid_sub (Fintype.card_fin 2) (by decide)
+  isLeast_lipschitzWith_sigmoid_sub (by decide)
 
 end TauCeti.Examples.Softmax
