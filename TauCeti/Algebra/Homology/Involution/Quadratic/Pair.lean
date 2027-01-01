@@ -101,6 +101,24 @@ theorem inr_relativeSymmetrization (g : K' ⟶ K) :
       J.symmetrization K' ≫ homotopyCofiber.inr (J.symmetricPairingComplexMap g) :=
   homotopyCofiber.inr_mapArrowHom _ _ _ _
 
+/-- On the quadratic structures on `K'` in each degree, relative symmetrization is
+symmetrization. -/
+@[reassoc (attr := simp)]
+theorem inrX_relativeSymmetrization_f (g : K' ⟶ K) (n : ℤ) :
+    homotopyCofiber.inrX (J.quadraticPairingComplexMap g) n ≫ (J.relativeSymmetrization g).f n =
+      (J.symmetrization K').f n ≫ homotopyCofiber.inrX (J.symmetricPairingComplexMap g) n :=
+  homotopyCofiber.inrX_mapArrowHom_f _ _ _ _ _
+
+/-- On the quadratic structures on `K` in each degree, relative symmetrization is
+symmetrization. -/
+@[reassoc (attr := simp)]
+theorem inlX_relativeSymmetrization_f (g : K' ⟶ K) {m n : ℤ} (hnm : (down ℤ).Rel n m) :
+    homotopyCofiber.inlX (J.quadraticPairingComplexMap g) m n hnm ≫
+        (J.relativeSymmetrization g).f n =
+      (J.symmetrization K).f m ≫
+        homotopyCofiber.inlX (J.symmetricPairingComplexMap g) m n hnm :=
+  homotopyCofiber.inlX_mapArrowHom_f _ _ _ _ _ _ _
+
 /-- The component on `K'` of a relative symmetrization is the symmetrization of the component on
 `K'`. -/
 @[reassoc (attr := simp)]
@@ -162,6 +180,27 @@ theorem inr_relativeQuadraticPairingComplexMap (α : Arrow.mk f ⟶ Arrow.mk f�
         homotopyCofiber.inr (J.quadraticPairingComplexMap (J.formDualComplexMap f₁)) :=
   homotopyCofiber.inr_mapArrowHom _ _ _ _
 
+/-- On the quadratic structures on `C'` in each degree, the map of relative complexes induced by `α`
+is the pullback along the dual of `C' ⟶ B'`. -/
+@[reassoc (attr := simp)]
+theorem inrX_relativeQuadraticPairingComplexMap_f (α : Arrow.mk f ⟶ Arrow.mk f₁) (n : ℤ) :
+    homotopyCofiber.inrX (J.quadraticPairingComplexMap (J.formDualComplexMap f)) n ≫
+        (J.relativeQuadraticPairingComplexMap α).f n =
+      (J.quadraticPairingComplexMap (J.formDualComplexMap α.right)).f n ≫
+        homotopyCofiber.inrX (J.quadraticPairingComplexMap (J.formDualComplexMap f₁)) n :=
+  homotopyCofiber.inrX_mapArrowHom_f _ _ _ _ _
+
+/-- On the quadratic structures on `C` in each degree, the map of relative complexes induced by `α`
+is the pullback along the dual of `C ⟶ B`. -/
+@[reassoc (attr := simp)]
+theorem inlX_relativeQuadraticPairingComplexMap_f (α : Arrow.mk f ⟶ Arrow.mk f₁) {m n : ℤ}
+    (hnm : (down ℤ).Rel n m) :
+    homotopyCofiber.inlX (J.quadraticPairingComplexMap (J.formDualComplexMap f)) m n hnm ≫
+        (J.relativeQuadraticPairingComplexMap α).f n =
+      (J.quadraticPairingComplexMap (J.formDualComplexMap α.left)).f m ≫
+        homotopyCofiber.inlX (J.quadraticPairingComplexMap (J.formDualComplexMap f₁)) m n hnm :=
+  homotopyCofiber.inlX_mapArrowHom_f _ _ _ _ _ _ _
+
 /-- The component on `B'` of the image under the map of relative complexes induced by `α`. -/
 @[reassoc (attr := simp)]
 theorem relativeQuadraticPairingComplexMap_f_sndX (α : Arrow.mk f ⟶ Arrow.mk f₁) (n : ℤ) :
@@ -189,6 +228,14 @@ theorem relativeQuadraticPairingComplexMap_id :
   ext n : 1
   refine homotopyCofiber.ext_to_X (J.quadraticPairingComplexMap (J.formDualComplexMap f))
     n (n - 1) (by simp) ?_ ?_ <;> simp
+
+/-- The zero map of pairs induces the zero map of relative complexes. -/
+@[simp]
+theorem relativeQuadraticPairingComplexMap_zero :
+    J.relativeQuadraticPairingComplexMap (0 : Arrow.mk f ⟶ Arrow.mk f₁) = 0 := by
+  ext n : 1
+  refine homotopyCofiber.ext_from_X (J.quadraticPairingComplexMap (J.formDualComplexMap f))
+    (n - 1) n (by simp) ?_ ?_ <;> simp
 
 /-- A composite of maps of pairs induces the composite of the maps of relative complexes. -/
 @[reassoc]
@@ -285,6 +332,19 @@ theorem relativeQuadraticOrthogonalSum_def :
       (homologyMap (J.relativeQuadraticPairingComplexMap (Arrow.biprodInl f₁ f₂)) m).hom η₁ +
         (homologyMap (J.relativeQuadraticPairingComplexMap (Arrow.biprodInr f₁ f₂)) m).hom η₂ :=
   (rfl)
+
+/-- The image of an orthogonal sum under the map of relative complexes induced by `α` is the sum of
+the images of the two summands under the maps induced by the components of `α`. -/
+theorem homologyMap_relativeQuadraticPairingComplexMap_relativeQuadraticOrthogonalSum
+    {B B' : ChainComplex (ModuleCat.{v} R) ℤ} {f : B ⟶ B'}
+    (α : Arrow.mk (biprod.map f₁ f₂) ⟶ Arrow.mk f) :
+    (homologyMap (J.relativeQuadraticPairingComplexMap α) m).hom
+        (relativeQuadraticOrthogonalSum η₁ η₂) =
+      (homologyMap (J.relativeQuadraticPairingComplexMap (Arrow.biprodInl f₁ f₂ ≫ α)) m).hom η₁ +
+        (homologyMap (J.relativeQuadraticPairingComplexMap
+          (Arrow.biprodInr f₁ f₂ ≫ α)) m).hom η₂ := by
+  simp only [relativeQuadraticOrthogonalSum_def, map_add, relativeQuadraticPairingComplexMap_comp,
+    homologyMap_comp, AddCommGrpCat.comp_apply]
 
 /-- The boundary of an orthogonal sum is the orthogonal sum of the boundaries. -/
 theorem homologyδ_relativeQuadraticOrthogonalSum (hmn : (down ℤ).Rel m n) :

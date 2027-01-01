@@ -379,12 +379,14 @@ theorem exists_boundary_eq_orthogonalSum_neg {X Y : J.QuadraticPoincareComplex n
     simp [hφ]
   refine ⟨⟨X.orthogonalSum (-Y), Y.complex, fun i hi ↦ Y.isZero_X i (by omega), Y.finite,
     Y.projective, biprod.desc e.hom (𝟙 _), η, hη, ?_⟩, rfl, rfl⟩
-  -- Negation does not change the underlying complex, so `e` is also an equivalence to that of `-Y`.
+  -- Negation and symmetrization do not change the underlying complexes, so the symmetric structure
+  -- of `(-Y).symmetrize` is one on `Y.complex`.
   refine (isRelativeQuadraticPoincare_iff _ _ _).2 <|
-    SymmetricPoincarePair.isRelativePoincare_biprod_desc
-      (X := X.symmetrize) (Y := (-Y).symmetrize) e _ ?_
+    (isRelativePoincare_biprod_desc_iff e rfl _ (q := X.symmetrize.form)
+      (q' := (-Y).symmetrize.form) ?_).2 X.symmetrize.isPoincare
   exact (J.homologyδ_homologyMap_relativeSymmetrization _ _ η).trans <| (congrArg _ hη).trans <|
-    X.homologyMap_symmetrization_orthogonalSum_form (-Y)
+    (X.homologyMap_symmetrization_orthogonalSum_form (-Y)).trans
+      (SymmetricPoincareComplex.orthogonalSum_form _ _)
 
 /-- For every quadratic Poincaré complex `X`, the orthogonal sum `X ⊕ (-X)` is the boundary of a
 Poincaré pair whose target is the underlying complex of `X`. -/
