@@ -26,7 +26,7 @@ tensors, interchange and local constancy assume that `R` is commutative.
   `LinearMap.iteratedIntegral_apply` expresses this operation by currying.
 * For compact `S` and `T`, `LinearMap.iteratedIntegral_tmul` computes the value on pure
   tensors and `LinearMap.iteratedIntegral_swap` interchanges the two evaluations.
-* For compact `S` and `T`, `TauCeti.isLocallyConstant_iteratedIntegral` gives local
+* For compact `S` and `T`, `TauCeti.isLocallyConstant_linearMapIteratedIntegral` gives local
   constancy on the product of two topological parameter spaces when each family
   evaluates locally constantly on every fixed test.
 
@@ -117,7 +117,7 @@ namespace TauCeti
 
 /-- Local constancy of each evaluation in each family gives local constancy on the product
 of the parameter spaces. -/
-theorem isLocallyConstant_iteratedIntegral {R S T X Y : Type*} [CommSemiring R]
+theorem isLocallyConstant_linearMapIteratedIntegral {R S T X Y : Type*} [CommSemiring R]
     [TopologicalSpace S] [TopologicalSpace T] [CompactSpace S] [CompactSpace T]
     [TopologicalSpace X] [TopologicalSpace Y]
     (μ : X → LocallyConstant S R →ₗ[R] R) (ν : Y → LocallyConstant T R →ₗ[R] R)

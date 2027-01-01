@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.LambdaRing.Gamma.Basic
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Plethysm.Degree
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Plethysm.Degree.Basic
 
 import TauCeti.Algebra.DirectSum.DegreeTail
 import TauCeti.Combinatorics.Enumerative.Inversion
