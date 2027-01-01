@@ -34,6 +34,8 @@ arithmetic on positions.
 * `List.le_maxUnionLength_iff`, `List.maxUnionLength_le_iff`: the criteria by colorings for lower
   and for upper bounds.
 * `List.le_maxUnionLength_one_iff`: a single chain is a sublist on which `r` holds pairwise.
+* `List.maxUnionLength_one_le_one_iff`: every chain has at most one position exactly when `r`
+  relates no entry to a later one.
 * `List.maxUnionLength_append_le`, `List.maxUnionLength_flatten_le`,
   `List.add_le_maxUnionLength_append`: the bounds for a concatenation.
 * `List.maxUnionLength_flatten_eq_length`, `List.Pairwise.maxUnionLength_eq_min`: the values for a
@@ -310,5 +312,14 @@ theorem le_maxUnionLength_one_iff :
     rw [hi, hj, Subsingleton.elim i j]
   · rintro ⟨s, hs, hsr, rfl⟩
     exact (hsr.maxUnionLength_eq_length one_ne_zero).ge.trans (hs.maxUnionLength_le r 1)
+
+/-- Every chain of a word has at most one position if and only if `r` relates no entry of the word
+to a later one. -/
+@[simp]
+theorem maxUnionLength_one_le_one_iff :
+    w.maxUnionLength r 1 ≤ 1 ↔ w.Pairwise fun a b => ¬ r a b := by
+  refine ⟨fun h => pairwise_iff_forall_sublist.mpr fun {a b} hab hr => ?_,
+    fun h => (h.maxUnionLength_eq_min 1).trans_le (min_le_left _ _)⟩
+  exact absurd (le_maxUnionLength_one_iff.mpr ⟨[a, b], hab, by simpa using hr, rfl⟩) h.not_gt
 
 end List
