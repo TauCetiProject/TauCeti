@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.Basis
 public import TauCeti.RingTheory.Huber.Pair
 public import TauCeti.RingTheory.Huber.Reduction
 public import TauCeti.RingTheory.Valuation.Center
+import Mathlib.Topology.JacobsonSpace
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Center
 import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.Center
 import TauCeti.RingTheory.Spectrum.Prime.Topology
@@ -45,7 +46,8 @@ quasi-compact rational subset, so the map is spectral. The construction is natur
 intertwines the pullback of adic spectra along a continuous ring map with the pullback of prime
 spectra along its restriction to the plus rings.
 
-The map lifts specializations: if `sp(x)` specializes to `𝔭`, a vertical specialization of `x`
+When addition is separately continuous, the map lifts specializations. If
+`sp(x)` specializes to `𝔭`, a vertical specialization of `x`
 maps to `𝔭`. Its valuation ring is the composite of that of `x` with a valuation ring of the
 residue field dominating `𝔭`, and it is again continuous because it refines `x`. A spectral map
 of spectral spaces that lifts specializations is closed, so over a Huber ring the specialization
@@ -84,13 +86,17 @@ ring maps preserving power-bounded elements.
 
 ## Main results
 
+* `TauCeti.ValuationSpectrum.closedPoint_mem_reductionSpectrum`: the closed point of a local
+  subring of power-bounded elements belongs to the reduction spectrum when addition and
+  multiplication are separately continuous and the topology is nontrivial.
 * `TauCeti.ValuationSpectrum.mem_specialization_asIdeal_iff`: `a ∈ sp(x)` exactly when
   `|a(x)| < 1`.
 * `TauCeti.ValuationSpectrum.specialization_preimage_basicOpen`: the preimage of `D(a)` is the
   locus `{x : |a(x)| = 1}`.
 * `TauCeti.ValuationSpectrum.continuous_specialization`: the specialization map is continuous.
 * `TauCeti.ValuationSpectrum.isSpectralMap_specialization`: over a Huber ring it is spectral.
-* `TauCeti.ValuationSpectrum.specializingMap_specialization`: it lifts specializations.
+* `TauCeti.ValuationSpectrum.specializingMap_specialization`: when addition is separately
+  continuous, the map lifts specializations.
 * `TauCeti.ValuationSpectrum.isClosedMap_specialization`: over a Huber ring it is closed.
 * `TauCeti.ValuationSpectrum.specialization_surjective`: over a Tate ring it is surjective.
 * `TauCeti.ValuationSpectrum.exists_tate_specialization`: the specialization theorem for Tate
@@ -98,6 +104,9 @@ ring maps preserving power-bounded elements.
   and closed.
 * `TauCeti.ValuationSpectrum.specialization_injective_of_forall_mem_or_inv_mem`: over a field
   whose plus ring contains each element or its inverse, it is injective.
+* `TauCeti.ValuationSpectrum.isClosed_singleton_spa_iff_specialization_eq_closedPoint`: over a
+  field with separately continuous addition and a valuation subring, a point is closed exactly
+  when its image under the specialization map equals the closed point of the subring.
 * `TauCeti.ValuationSpectrum.specialization_spaComap`: naturality in the pair `(A, A⁺)`.
 * `TauCeti.ValuationSpectrum.mk_mem_canonicalSpecialization_asIdeal_iff`: `ā ∈ sp(x)` exactly
   when `|a(x)| < 1`.
@@ -146,6 +155,19 @@ theorem mem_reductionSpectrum_iff {Aplus : Subring A} {𝔭 : PrimeSpectrum Aplu
       ∀ a : Aplus, IsTopologicallyNilpotent (a : A) → a ∈ 𝔭.asIdeal := by
   rw [reductionSpectrum, PrimeSpectrum.mem_zeroLocus]
   exact ⟨fun h a ha ↦ h ha, fun h a ha ↦ h a ha⟩
+
+open IsLocalRing in
+/-- If the ambient topology is nontrivial and addition and multiplication are separately
+continuous, the closed point of a local subring of power-bounded elements lies in its
+reduction spectrum. -/
+theorem closedPoint_mem_reductionSpectrum
+    [SeparatelyContinuousAdd A] [SeparatelyContinuousMul A] [NontrivialTopology A]
+    {Aplus : Subring A}
+    (h : ∀ x ∈ Aplus, Huber.IsPowerBounded x) [IsLocalRing Aplus] :
+    closedPoint Aplus ∈ reductionSpectrum Aplus := by
+  refine mem_reductionSpectrum_iff.mpr fun a ha ↦ ?_
+  simp only [IsLocalRing.closedPoint, IsLocalRing.mem_maximalIdeal, mem_nonunits_iff]
+  exact Aplus.not_isUnit_of_isTopologicallyNilpotent h ha
 
 /-- The reduction spectrum is closed in `Spec A⁺`. -/
 theorem isClosed_reductionSpectrum (Aplus : Subring A) : IsClosed (reductionSpectrum Aplus) :=
@@ -290,6 +312,21 @@ theorem exists_tate_specialization [IsTopologicalRing A] [Huber.IsTateRing A]
   ⟨specialization, mem_specialization_asIdeal_iff, specialization_surjective P,
     isSpectralMap_specialization P.plus, isClosedMap_specialization P.plus⟩
 
+open IsLocalRing in
+/-- For a commutative ring with separately continuous addition and a local subring,
+the specialization map sends every closed point of the adic spectrum to the closed point
+of the subring. -/
+theorem specialization_eq_closedPoint_of_isClosed_singleton [SeparatelyContinuousAdd A]
+    {Aplus : Subring A} [IsLocalRing Aplus] (x : spa Aplus)
+    (hx : IsClosed ({x} : Set (spa Aplus))) :
+    (specialization x).val = closedPoint Aplus := by
+  have hs := (specializingMap_iff_isClosed_image_closure_singleton
+    (continuous_specialization Aplus)).mp (specializingMap_specialization Aplus) x
+  rw [hx.closure_eq, Set.image_singleton] at hs
+  have hc := (isClosed_reductionSpectrum Aplus).isClosedEmbedding_subtypeVal.isClosedMap _ hs
+  rw [Set.image_singleton] at hc
+  exact ((specializes_closedPoint (specialization x).val).mem_closed hc rfl).symm
+
 /-! ### Fields whose plus ring is a valuation ring -/
 
 section Field
@@ -323,6 +360,24 @@ theorem specialization_injective_of_forall_mem_or_inv_mem {Kplus : Subring K}
   rw [← ofValuation_valuationSubring_valuation x.val,
     ← ofValuation_valuationSubring_valuation y.val]
   exact congrArg (fun S : ValuationSubring K ↦ ofValuation S.valuation) hS
+
+open IsLocalRing in
+/-- For a field with separately continuous addition and a valuation subring, a point of the
+adic spectrum is closed exactly when its image under the specialization map equals the
+closed point of the subring. -/
+theorem isClosed_singleton_spa_iff_specialization_eq_closedPoint
+    [SeparatelyContinuousAdd K]
+    {Kplus : Subring K} (hK : ∀ t : K, t ∈ Kplus ∨ t⁻¹ ∈ Kplus) (x : spa Kplus) :
+    letI : IsLocalRing Kplus := (⟨Kplus, hK⟩ : ValuationSubring K).isLocalRing
+    IsClosed ({x} : Set (spa Kplus)) ↔ (specialization x).val = closedPoint Kplus := by
+  let : IsLocalRing Kplus := (⟨Kplus, hK⟩ : ValuationSubring K).isLocalRing
+  have hinj := specialization_injective_of_forall_mem_or_inv_mem hK
+  refine ⟨specialization_eq_closedPoint_of_isClosed_singleton x, fun hx ↦ ?_⟩
+  rw [← mem_closedPoints_iff]
+  apply preimage_closedPoints_subset (Subtype.val_injective.comp hinj)
+    (continuous_subtypeVal.comp (continuous_specialization Kplus))
+  rw [Set.mem_preimage, Function.comp_apply, hx, mem_closedPoints_iff]
+  exact isClosed_singleton_closedPoint Kplus
 
 variable [IsTopologicalRing K] [Huber.IsTateRing K]
 

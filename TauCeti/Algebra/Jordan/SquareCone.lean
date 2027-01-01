@@ -24,6 +24,7 @@ trace form `traceForm K`, with no normalization by the rank.
 * `mem_squareCone` expresses membership using `IsSquare`.
 * `associativeForm_nonneg_of_isIdempotentElem` gives Peirce positivity for squares.
   Its equality case for positive definite forms detects membership in the zero space.
+* `mul_eq_right_of_add_sub_mem_squareCone` locates midpoint displacements in the one space.
 * `IsCompleteSystem.sum_smul_mem_squareCone_iff` tests the signs in any complete expansion, and
   `isSquare_iff_forall_mem_spectralEigenvalues_nonneg` tests membership without choosing an
   expansion.
@@ -151,6 +152,18 @@ theorem mem_peirceSpace_one_of_add_mem (hB : ∀ a b c, B (a * b) c = B b (a * c
     ← associativeForm_one_sub_eq_zero_iff_mem_peirceSpace_one hB hpos hc hy,
     ← add_eq_zero_iff_of_nonneg_left (hn hx) (hn hy), ← map_add]
   exact hsum
+
+/-- If an idempotent is the midpoint of two squares, their displacement lies
+in its Peirce one-space. -/
+theorem mul_eq_right_of_add_sub_mem_squareCone (hB : ∀ a b c, B (a * b) c = B b (a * c))
+    (hpos : (LinearMap.BilinMap.toQuadraticMap B).PosDef)
+    {p y : J} (hp : IsIdempotentElem p) (h₁ : p + y ∈ squareCone J)
+    (h₂ : p - y ∈ squareCone J) : p * y = y := by
+  have hm : p + y + (p - y) ∈ peirceSpace K p 1 := by
+    rw [mem_peirceSpace, one_smul, mul_add, mul_add, mul_sub, hp.eq]
+    abel
+  have h := (mem_peirceSpace_one_of_add_mem hB hpos hp h₁ h₂ hm).1
+  simpa only [mem_peirceSpace, one_smul, mul_add, hp.eq, add_right_inj] using h
 
 end Faces
 
@@ -407,6 +420,16 @@ theorem _root_.IsIdempotentElem.squareConeLe_iff_mul_eq_right {q c : J} (hq : Is
   have hq' := (mem_peirceSpace_one_of_add_mem (traceForm_assoc K) (posDef_traceForm K)
     hc hq.mem_squareCone (squareConeLe_iff.mp h) hm).1
   exact (mem_peirceSpace.mp hq').trans (one_smul K q)
+
+variable {J} in
+include K in
+omit [LinearOrder K] [IsStrictOrderedRing K] in
+/-- Two idempotents have sum at most one precisely when they are orthogonal. -/
+theorem _root_.IsIdempotentElem.add_squareConeLe_one_iff {p q : J}
+    (hp : IsIdempotentElem p) (hq : IsIdempotentElem q) :
+    squareConeLe (p + q) 1 ↔ p * q = 0 := by
+  rw [squareConeLe_iff, ← sub_sub, ← squareConeLe_iff,
+    hq.squareConeLe_iff_mul_eq_right K hp.one_sub, sub_mul, one_mul, sub_eq_self]
 
 end Cone
 

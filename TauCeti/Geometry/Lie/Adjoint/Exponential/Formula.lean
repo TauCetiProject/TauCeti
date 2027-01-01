@@ -12,7 +12,9 @@ public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import TauCeti.Algebra.Lie.Derivation.NormedExp
 public import TauCeti.Algebra.Lie.Solvable.Basic
 import Mathlib.Analysis.ODE.ExistUnique
+import Mathlib.Analysis.SpecialFunctions.Exponential
 import TauCeti.Analysis.Normed.Algebra.Basic
+import TauCeti.Analysis.Normed.Operator.AffineExponential
 import TauCeti.Geometry.Lie.Exponential.Trotter
 import TauCeti.Geometry.Lie.Subgroup.LieAlgebra
 import TauCeti.Analysis.Normed.Operator.InvariantSubmodule
@@ -63,8 +65,11 @@ the exponential of their sum is the product of their exponentials.
   derivations, and `LeftInvariantDerivation.Ad_lieExp_apply` its pointwise form.
 * `TauCeti.Lie.Ad_lieExp_mem_of_forall_lie_mem`: `Ad (lieExp X)` preserves every subspace that
   `ad X` preserves.
+* `TauCeti.Lie.Ad_lieExp_sub_self_mem_of_forall_lie_mem`: if moreover `⁅X, Y⁆` is in the subspace,
+  then so is `Ad (lieExp X) Y - Y`.
 * `LeftInvariantDerivation.Ad_lieExp_eq_normedExp`: `Ad (lieExp X) = e^{ad X}` as automorphisms of
   the Lie algebra, `e^{ad X}` being the norm-free exponential `LieDerivation.normedExp` of `ad X`.
+* `TauCeti.Lie.Ad_lieExp_apply_of_lie_eq_smul`: `Ad (lieExp X) Y = exp c • Y` if `⁅X, Y⁆ = c • Y`.
 
 ## References
 
@@ -81,7 +86,7 @@ noncomputable section
 
 namespace TauCeti.Lie
 
-open Set
+open Filter Set
 open scoped ContDiff Manifold
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -374,6 +379,30 @@ theorem Ad_lieExp_mem_of_forall_lie_mem [T2Space G]
   rw [hAd]
   simpa only [one_smul, ContinuousLinearMap.coe_coe] using h
 
+/-- If `ad X` preserves a subspace `S` and maps `Y` into it, then `Ad (exp X)` moves `Y` by an
+element of `S`. -/
+theorem Ad_lieExp_sub_self_mem_of_forall_lie_mem [T2Space G]
+    {S : Submodule ℝ (LeftInvariantDerivation I G)}
+    {X Y : LeftInvariantDerivation I G} (hX : ∀ Z ∈ S, ⁅X, Z⁆ ∈ S) (hY : ⁅X, Y⁆ ∈ S) :
+    Ad (I := I) (lieExp X) Y - Y ∈ S := by
+  have _ : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
+    finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
+  have := FiniteDimensional.completeSpace ℝ (LeftInvariantDerivation I G)
+  let T := LinearMap.toContinuousLinearMap (LieAlgebra.ad ℝ (LeftInvariantDerivation I G) X)
+  have hT (Z : LeftInvariantDerivation I G) : T Z = ⁅X, Z⁆ := by
+    simp only [T, LinearMap.coe_toContinuousLinearMap', LieAlgebra.ad_apply]
+  have hAd : Ad (I := I) (lieExp X) Y = NormedSpace.exp T Y :=
+    LeftInvariantDerivation.Ad_lieExp_apply (I := I) X Y
+  -- The displacement is the sum of the series `∑ (n + 1)!⁻¹ (ad X)ⁿ ⁅X, Y⁆`.
+  have hsum := ContinuousLinearMap.hasSum_affineExp_sub_self T 0 Y
+  rw [ContinuousLinearMap.affineExp_def, map_zero, add_zero, zero_add, ← hAd] at hsum
+  refine S.isClosed_of_finiteDimensional.mem_of_tendsto hsum
+    (Eventually.of_forall fun s ↦ S.sum_mem fun n _ ↦ S.smul_mem _ ?_)
+  clear * - hX hY hT
+  induction n with
+  | zero => rwa [Function.iterate_zero_apply, hT]
+  | succ n hn => rw [Function.iterate_succ_apply', hT]; exact hX _ hn
+
 /-- **The adjoint-exponential formula**, as an identity of automorphisms of the Lie algebra:
 `Ad (lieExp X)` is the exponential `e^{ad X}` of the inner derivation `ad X`. -/
 theorem _root_.LeftInvariantDerivation.Ad_lieExp_eq_normedExp [T2Space G]
@@ -382,6 +411,15 @@ theorem _root_.LeftInvariantDerivation.Ad_lieExp_eq_normedExp [T2Space G]
   refine LieEquiv.ext fun Y ↦ (X.Ad_lieExp_apply Y).trans ?_
   exact ((LieDerivation.ad ℝ (LeftInvariantDerivation I G) X).linearEquiv_normedExp_apply
     (.refl ℝ _) (by simp) Y).symm
+
+/-- **An eigenvector of `ad X` is an eigenvector of `Ad (lieExp X)`**: if `⁅X, Y⁆ = c • Y`, then
+`Ad (lieExp X) Y = exp c • Y`. -/
+theorem Ad_lieExp_apply_of_lie_eq_smul [T2Space G] {X Y : LeftInvariantDerivation I G} {c : ℝ}
+    (h : ⁅X, Y⁆ = c • Y) : Ad (I := I) (lieExp X) Y = Real.exp c • Y := by
+  have _ : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
+    finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
+  rw [LeftInvariantDerivation.Ad_lieExp_eq_normedExp, Real.exp_eq_exp_ℝ]
+  exact LieDerivation.normedExp_apply_of_apply_eq_smul _ (by simpa using h)
 
 /-- On any term of the derived series, the adjoint action of the exponential of an
 element of that term is the exponential of its inner derivation there. -/

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Compact.HeckeAlgebra.Idempotent
 public import TauCeti.RepresentationTheory.Continuous.GFinite.Algebraic
+import TauCeti.LinearAlgebra.Dual.DoubleDual
 import TauCeti.RepresentationTheory.Compact.Character.Isotypic.Skeleton
 
 /-!
@@ -79,24 +80,6 @@ private theorem exists_dual_apply_eq (hρ : ρ.IsContinuousGFinite) (a : C(G, �
   obtain ⟨n, π, hπ, T, hT, x, rfl⟩ := hρ.exists_model v
   exact ⟨_, dual_map_integratedOperator hπ hT a x⟩
 
-/-- The weak integral of `a g • ρ g v`, bundled below as `integratedAction`. -/
-private noncomputable def weakIntegral (hρ : ρ.IsContinuousGFinite) (a : C(G, 𝕜)) (v : V) : V :=
-  (hρ.exists_dual_apply_eq a v).choose
-
-private theorem dual_weakIntegral (hρ : ρ.IsContinuousGFinite) (a : C(G, 𝕜)) (v : V)
-    (f : Module.Dual 𝕜 V) : f (hρ.weakIntegral a v) = ∫ g, a g * f (ρ g v) ∂haarProb G :=
-  (hρ.exists_dual_apply_eq a v).choose_spec f
-
-/-- The weak integral is determined by its pairings, since the dual of a vector space separates
-points. -/
-private theorem weakIntegral_eq_iff (hρ : ρ.IsContinuousGFinite) {a : C(G, 𝕜)} {v u : V} :
-    hρ.weakIntegral a v = u ↔
-      ∀ f : Module.Dual 𝕜 V, f u = ∫ g, a g * f (ρ g v) ∂haarProb G := by
-  refine ⟨?_, fun h ↦ Module.eval_apply_injective 𝕜 <| LinearMap.ext fun f ↦ ?_⟩
-  · rintro rfl
-    exact hρ.dual_weakIntegral a v
-  · rw [Module.Dual.eval_apply, Module.Dual.eval_apply, dual_weakIntegral, h]
-
 private theorem integrable_dual_apply (hρ : ρ.IsContinuousGFinite) (a : C(G, 𝕜)) (v : V)
     (f : Module.Dual 𝕜 V) : Integrable (fun g ↦ a g * f (ρ g v)) (haarProb G) :=
   integrable_continuousMap G ⟨_, a.continuous.mul (hρ.continuous_dual_apply f v)⟩
@@ -106,30 +89,30 @@ representation of a compact group. The integral is characterized by its pairing 
 functionals, `Representation.IsContinuousGFinite.integratedAction_apply_eq_iff`. -/
 noncomputable def integratedAction (hρ : ρ.IsContinuousGFinite) :
     C(G, 𝕜) →ₗ[𝕜] Module.End 𝕜 V :=
-  LinearMap.mk₂ 𝕜 hρ.weakIntegral
-    (fun a b v ↦ hρ.weakIntegral_eq_iff.2 fun f ↦ by
-      simp [dual_weakIntegral, add_mul,
+  LinearMap.mk₂ 𝕜 (fun a v ↦ Module.Dual.vectorOfPairings (hρ.exists_dual_apply_eq a v))
+    (fun a b v ↦ (Module.Dual.vectorOfPairings_eq_iff _).2 fun f ↦ by
+      simp [add_mul,
         integral_add (hρ.integrable_dual_apply a v f) (hρ.integrable_dual_apply b v f)])
-    (fun c a v ↦ hρ.weakIntegral_eq_iff.2 fun f ↦ by
-      simp [dual_weakIntegral, mul_assoc, integral_const_mul])
-    (fun a v w ↦ hρ.weakIntegral_eq_iff.2 fun f ↦ by
-      simp [dual_weakIntegral, mul_add,
+    (fun c a v ↦ (Module.Dual.vectorOfPairings_eq_iff _).2 fun f ↦ by
+      simp [mul_assoc, integral_const_mul])
+    (fun a v w ↦ (Module.Dual.vectorOfPairings_eq_iff _).2 fun f ↦ by
+      simp [mul_add,
         integral_add (hρ.integrable_dual_apply a v f) (hρ.integrable_dual_apply a w f)])
-    (fun c a v ↦ hρ.weakIntegral_eq_iff.2 fun f ↦ by
-      simp [dual_weakIntegral, mul_left_comm _ c, integral_const_mul])
+    (fun c a v ↦ (Module.Dual.vectorOfPairings_eq_iff _).2 fun f ↦ by
+      simp [mul_left_comm _ c, integral_const_mul])
 
 /-- **The integrated action is the weak integral** of `a g • ρ g v`. -/
 theorem dual_integratedAction_apply (hρ : ρ.IsContinuousGFinite) (a : C(G, 𝕜)) (v : V)
     (f : Module.Dual 𝕜 V) :
     f (hρ.integratedAction a v) = ∫ g, a g * f (ρ g v) ∂haarProb G := by
-  rw [integratedAction, LinearMap.mk₂_apply, dual_weakIntegral]
+  rw [integratedAction, LinearMap.mk₂_apply, Module.Dual.apply_vectorOfPairings]
 
 /-- **The integrated action is characterized by its pairings** with linear functionals: `a · v` is
 the only vector `u` with `f u = ∫ g, a g * f (ρ g v)` for every `f`. -/
 theorem integratedAction_apply_eq_iff (hρ : ρ.IsContinuousGFinite) {a : C(G, 𝕜)} {v u : V} :
     hρ.integratedAction a v = u ↔
       ∀ f : Module.Dual 𝕜 V, f u = ∫ g, a g * f (ρ g v) ∂haarProb G := by
-  rw [integratedAction, LinearMap.mk₂_apply, weakIntegral_eq_iff]
+  rw [integratedAction, LinearMap.mk₂_apply, Module.Dual.vectorOfPairings_eq_iff]
 
 /-- **The integrated action on a finite-dimensional model** is the operator-valued Bochner integral:
 `a · T x = T (π(a) x)` for `T` intertwining `π` with `ρ`. -/
