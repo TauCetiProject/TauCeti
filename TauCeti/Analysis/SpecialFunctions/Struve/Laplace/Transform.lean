@@ -5,14 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 public import TauCeti.Analysis.Complex.Sqrt
 public import TauCeti.Analysis.LaplaceTransform.Basic
 public import TauCeti.Analysis.SpecialFunctions.Struve.Basic
+import Mathlib.Analysis.Complex.SqrtDeriv
 import TauCeti.Analysis.Complex.Sqrt.Sector
 import TauCeti.Analysis.LaplaceTransform.Elementary
 import TauCeti.Analysis.LaplaceTransform.ParametricIntegral
-import TauCeti.Analysis.SpecialFunctions.Complex.Arg
-import TauCeti.Analysis.SpecialFunctions.Integrals.CosDivOneAddSqMulCosSq
+import TauCeti.Analysis.SpecialFunctions.Complex.Log.AddSqrt
+import TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.Cos.DivOneAddSqMulCosSq
 import TauCeti.Analysis.SpecialFunctions.Struve.Poisson
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 
@@ -40,10 +42,11 @@ with `|Im b| < Re a`, which follow from Poisson's integrals over `[0, π/2]`, th
 
 ## Main results
 
-* `Complex.hasLaplace_struveH_zero_mul`, `Complex.hasLaplace_struveH_one_mul`: the transforms of
+* `TauCeti.hasLaplace_struveH_zero_mul`, `TauCeti.hasLaplace_struveH_one_mul`: the transforms of
   `𝐇₀(bt)` and, for `b ≠ 0`, of `𝐇₁(bt)`, for `|Im b| < Re a`.
-* `Complex.hasLaplace_struveH_zero`, `Complex.hasLaplace_struveH_one`: DLMF 11.7.13, 11.7.14.
-* `Complex.hasLaplace_struveL_zero`, `Complex.hasLaplace_struveL_one`: DLMF 11.7.15, 11.7.16.
+* `TauCeti.hasLaplace_struveH_zero`, `TauCeti.hasLaplace_struveH_one`: DLMF 11.7.13, 11.7.14.
+* `TauCeti.hasLaplace_struveL_zero`, `TauCeti.hasLaplace_struveL_one`: DLMF 11.7.15, 11.7.16.
+* `TauCeti.isEquivalent_laplace_struveH_zero`: the leading term as real `a → +∞`.
 
 ## References
 
@@ -62,10 +65,10 @@ public section
 
 noncomputable section
 
-open MeasureTheory Set TauCeti
+open MeasureTheory Set Complex
 open scoped Real
 
-namespace Complex
+namespace TauCeti
 
 variable {a b : ℂ}
 
@@ -87,32 +90,8 @@ private theorem hasLaplace_integral_poissonKernel {β : ℝ} (hβ : β < a.re) {
 /-- For `t > 0`, `|Im (t b cos θ)| ≤ |Im b| t`. -/
 private theorem abs_im_poissonKernel_arg_le (b : ℂ) (θ : ℝ) {t : ℝ} (ht : 0 < t) :
     |(Real.cos θ * (b * t)).im| ≤ |b.im| * t := by
-  rw [im_ofReal_mul, im_mul_ofReal, abs_mul, abs_mul, abs_of_pos ht]
-  exact mul_le_of_le_one_left (by positivity) (Real.abs_cos_le_one θ)
-
-/-- For `|Im b| < Re a` and real `θ`, `|Im (b cos θ)| < Re a`. -/
-private theorem abs_im_poissonKernel_rate_lt (h : |b.im| < a.re) (θ : ℝ) :
-    |(b * Real.cos θ).im| < a.re := by
-  rw [im_mul_ofReal, abs_mul]
-  exact (mul_le_of_le_one_right (abs_nonneg _) (Real.abs_cos_le_one θ)).trans_lt h
-
-/-- For `|Im b| < Re a`,
-`∫₀^{π/2} b cos θ / (a² + b² cos² θ) dθ = log ((b + √(a² + b²))/a) / √(a² + b²)`. -/
-private theorem integral_poissonKernel (h : |b.im| < a.re) :
-    ∫ θ in (0 : ℝ)..π / 2, b * Real.cos θ / (a ^ 2 + (b * Real.cos θ) ^ 2) =
-      log ((b + sqrt (a ^ 2 + b ^ 2)) / a) / sqrt (a ^ 2 + b ^ 2) := by
-  have ha0 : a ≠ 0 := ne_zero_of_re_pos ((abs_nonneg _).trans_lt h)
-  have hsq := sqrt_one_add_div_sq h
-  have hslit : 1 + (b / a) ^ 2 ∈ slitPlane :=
-    (sqrt_re_pos_iff _).1 (hsq ▸ sqrt_sq_add_sq_div_re_pos h)
-  calc ∫ θ in (0 : ℝ)..π / 2, b * Real.cos θ / (a ^ 2 + (b * Real.cos θ) ^ 2)
-      = (∫ θ in (0 : ℝ)..π / 2, b / a * Real.cos θ / (1 + (b / a) ^ 2 * Real.cos θ ^ 2)) / a := by
-        rw [← intervalIntegral.integral_div]
-        refine intervalIntegral.integral_congr fun θ _ ↦ ?_
-        field_simp
-    _ = _ := by
-        rw [integral_mul_cos_div_one_add_sq_mul_cos_sq hslit, hsq, ← add_div]
-        field_simp
+  rw [mul_comm]
+  exact (abs_im_mul_cos_le _ θ).trans_eq (by rw [im_mul_ofReal, abs_mul, abs_of_pos ht])
 
 /-- **The Laplace transform of `𝐇₀(bt)`**: for `|Im b| < Re a`, with principal square root and
 logarithm,
@@ -127,12 +106,12 @@ theorem hasLaplace_struveH_zero_mul (h : |b.im| < a.re) :
       (Real.exp_le_exp.2 (abs_im_poissonKernel_arg_le b θ ht)))
     (fun θ ↦ by
       simpa only [mul_assoc, mul_left_comm b] using
-        hasLaplace_sin (abs_im_poissonKernel_rate_lt h θ))).const_smul (2 / π : ℂ)
+        hasLaplace_sin ((abs_im_mul_cos_le b θ).trans_lt h))).const_smul (2 / π : ℂ)
   convert hL using 1
   · funext t
     rw [Pi.smul_apply, smul_eq_mul, struveH_zero_eq_integral_sin]
     simp only [mul_comm (b * t)]
-  · rw [smul_eq_mul, integral_poissonKernel h]
+  · rw [smul_eq_mul, integral_mul_cos_div_sq_add_mul_cos_sq h]
     ring
 
 /-- **The Laplace transform of `𝐇₁(bt)`**: for `b ≠ 0` and `|Im b| < Re a`, with principal square
@@ -152,11 +131,11 @@ theorem hasLaplace_struveH_one_mul (hb : b ≠ 0) (h : |b.im| < a.re) :
           (Real.exp_le_exp.2 (abs_im_poissonKernel_arg_le b θ ht))))
     (fun θ ↦ by
       simpa only [Pi.smul_def, smul_eq_mul, mul_assoc, mul_left_comm b] using
-        (hasLaplace_cos (abs_im_poissonKernel_rate_lt h θ)).const_smul
+        (hasLaplace_cos ((abs_im_mul_cos_le b θ).trans_lt h)).const_smul
           (Real.cos θ : ℂ)))).const_smul (2 / π : ℂ)
   have hint : ∫ θ in (0 : ℝ)..π / 2, Real.cos θ * (a / (a ^ 2 + (b * Real.cos θ) ^ 2)) =
       a / b * (log ((b + sqrt (a ^ 2 + b ^ 2)) / a) / sqrt (a ^ 2 + b ^ 2)) := by
-    rw [← integral_poissonKernel h, ← intervalIntegral.integral_const_mul]
+    rw [← integral_mul_cos_div_sq_add_mul_cos_sq h, ← intervalIntegral.integral_const_mul]
     refine intervalIntegral.integral_congr fun θ _ ↦ ?_
     field_simp
   convert hL using 1
@@ -167,13 +146,6 @@ theorem hasLaplace_struveH_one_mul (hb : b ≠ 0) (h : |b.im| < a.re) :
     ring
 
 /-! ### The Laplace transforms of `𝐇₀`, `𝐇₁`, `𝐋₀` and `𝐋₁` -/
-
-/-- `𝐋_ν(t) = -i e^{-iνπ/2} 𝐇_ν(it)` for `t > 0`. -/
-private theorem struveL_ofReal_eq (ν : ℂ) {t : ℝ} (ht : 0 < t) :
-    struveL ν t = -I * exp (-I * ν * π / 2) * struveH ν (I * t) :=
-  struveL_eq_mul_struveH_I_mul ν (arg_I_mul (ofReal_ne_zero.2 ht.ne') (by
-    rw [arg_ofReal_of_nonneg ht.le]
-    exact Real.pi_div_two_pos.le))
 
 /-- **The Laplace transform of `𝐇₀`** (DLMF 11.7.13): for `Re a > 0`, with principal square root
 and logarithm,
@@ -228,4 +200,39 @@ theorem hasLaplace_struveL_one (ha : 1 < a.re) :
       Pi.neg_apply]
     linear_combination -struveH 1 (I * t) * I_sq
 
-end Complex
+open Filter Asymptotics
+open scoped Topology
+
+/-- As the real parameter tends to infinity, the transform of `𝐇₀` is asymptotic to the
+transform of its leading term `2t/π`. -/
+theorem isEquivalent_laplace_struveH_zero :
+    (fun a : ℝ ↦ ∫ t : ℝ in Ioi 0, exp (-(a : ℂ) * t) • struveH 0 t) ~[atTop]
+      (fun a : ℝ ↦ 2 / (π * (a : ℂ) ^ 2)) := by
+  have hi : Tendsto (fun a : ℝ ↦ 1 / (a : ℂ)) atTop (𝓝[≠] 0) := by
+    refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
+    · simpa [Function.comp_def] using
+        (continuous_ofReal.tendsto 0).comp (tendsto_inv_atTop_zero (𝕜 := ℝ))
+    · filter_upwards [eventually_gt_atTop 0] with a ha
+      exact div_ne_zero one_ne_zero (ofReal_ne_zero.2 ha.ne')
+  have hl := (hasDerivAt_iff_tendsto_slope_zero.1
+    (hasDerivAt_log_add_sqrt_one_add_sq (z := 0) (by simp))).comp hi
+  simp only [Function.comp_def, zero_add, zero_pow (by decide : 2 ≠ 0), add_zero, sqrt_one,
+    log_one, sub_zero, inv_one, smul_eq_mul] at hl
+  have hs : Tendsto (fun a : ℝ ↦ sqrt (1 + (1 / (a : ℂ)) ^ 2)) atTop (𝓝 1) := by
+    have h := tendsto_const_nhds (x := (1 : ℂ)) |>.add (hi.mono_right nhdsWithin_le_nhds |>.pow 2)
+    simp only [zero_pow (by decide : 2 ≠ 0), add_zero] at h
+    simpa [Function.comp_def] using
+      (continuousAt_sqrt (z := 1) (.inl (by simp))).tendsto.comp h
+  have hlim := hl.div hs one_ne_zero
+  rw [div_one] at hlim
+  refine isEquivalent_of_tendsto_one (hlim.congr' ?_)
+  filter_upwards [eventually_gt_atTop 0] with a ha
+  have ha₀ : (a : ℂ) ≠ 0 := ofReal_ne_zero.2 ha.ne'
+  have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
+  have hroot := sqrt_one_add_div_sq (z := (a : ℂ)) (w := 1) (by simpa using ha)
+  rw [one_pow, add_comm ((a : ℂ) ^ 2)] at hroot
+  simp only [Pi.div_apply]
+  rw [(hasLaplace_struveH_zero (a := a) ha).integral_eq, hroot, ← add_div]
+  field_simp
+
+end TauCeti

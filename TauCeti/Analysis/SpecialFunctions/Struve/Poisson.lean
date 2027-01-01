@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Analysis.SpecialFunctions.Struve.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Beta.OneSubSq
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
@@ -157,18 +158,13 @@ theorem struveH_zero_eq_integral_sin (z : ℂ) :
 `𝐇₁(z) = (2/π) (1 - ∫₀^{π/2} cos θ cos (z cos θ) dθ)`. -/
 theorem struveH_one_eq_integral_cos (z : ℂ) :
     struveH 1 z = 2 / π * (1 - ∫ θ in (0 : ℝ)..π / 2, Real.cos θ * cos (z * Real.cos θ)) := by
-  have hderiv (θ : ℝ) : HasDerivAt (fun θ : ℝ ↦ (Real.sin θ : ℂ) * cos (z * Real.cos θ))
-      (Real.cos θ * cos (z * Real.cos θ) + z * (sin (z * Real.cos θ) * Real.sin θ ^ 2)) θ := by
-    have hcos : HasDerivAt (fun θ : ℝ ↦ cos (z * Real.cos θ))
-        (-sin (z * Real.cos θ) * (z * (-Real.sin θ : ℝ))) θ :=
-      (hasDerivAt_cos _).comp θ ((Real.hasDerivAt_cos θ).ofReal_comp.const_mul z)
-    refine ((Real.hasDerivAt_sin θ).ofReal_comp.fun_mul hcos).congr_deriv ?_
-    push_cast
-    ring
-  have h := intervalIntegral.integral_eq_sub_of_hasDerivAt (a := 0) (b := π / 2)
-    (fun θ _ ↦ hderiv θ) (Continuous.intervalIntegrable (by fun_prop) _ _)
-  rw [intervalIntegral.integral_add (Continuous.intervalIntegrable (by fun_prop) _ _)
-    (Continuous.intervalIntegrable (by fun_prop) _ _), intervalIntegral.integral_const_mul] at h
+  have hcos (θ : ℝ) : HasDerivAt (fun θ : ℝ ↦ cos (z * Real.cos θ))
+      (-sin (z * Real.cos θ) * (z * (-Real.sin θ : ℝ))) θ :=
+    (hasDerivAt_cos _).comp θ ((Real.hasDerivAt_cos θ).ofReal_comp.const_mul z)
+  have h := intervalIntegral.integral_mul_deriv_eq_deriv_mul (a := 0) (b := π / 2)
+    (fun θ _ ↦ (Real.hasDerivAt_sin θ).ofReal_comp) (fun θ _ ↦ hcos θ)
+    (Continuous.intervalIntegrable (by fun_prop) _ _)
+    (Continuous.intervalIntegrable (by fun_prop) _ _)
   simp only [Real.sin_pi_div_two, Real.cos_pi_div_two, Real.sin_zero, ofReal_one, ofReal_zero,
     zero_mul, mul_zero, cos_zero, mul_one, sub_zero] at h
   have hG : (√π : ℂ) * Gamma (1 + 1 / 2) = π / 2 := by
@@ -176,7 +172,11 @@ theorem struveH_one_eq_integral_cos (z : ℂ) :
       mul_self_ofReal_sqrt Real.pi_pos.le]
     ring
   rw [struveH_eq_integral_sin (by norm_num), hG, cpow_one, mul_one, inv_div, ← h]
-  simp only [cpow_ofNat]
+  rw [show 2 * (z / 2) * (2 / π) = 2 / π * z by ring, mul_assoc,
+    ← intervalIntegral.integral_const_mul]
+  congr 1
+  refine intervalIntegral.integral_congr fun θ _ ↦ ?_
+  simp only [cpow_ofNat, ofReal_neg]
   ring
 
 end Complex

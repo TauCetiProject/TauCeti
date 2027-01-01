@@ -10,11 +10,11 @@ public import TauCeti.Analysis.Complex.Sqrt
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import TauCeti.Analysis.Complex.SlitPlane
+import TauCeti.Analysis.Complex.Sqrt.Sector
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.AddSqrt
 
 /-!
-# The integral of `cos θ / (1 + z² cos² θ)` over a quarter period
+# The integral of `z cos θ / (1 + z² cos² θ)` over a quarter period
 
 With the principal square root and logarithm,
 `∫₀^{π/2} z cos θ / (1 + z² cos² θ) dθ = log (z + √(1 + z²)) / √(1 + z²)`
@@ -24,6 +24,7 @@ numerator on the right is the principal inverse hyperbolic sine of `z`.
 ## Main results
 
 * `Complex.integral_mul_cos_div_one_add_sq_mul_cos_sq`: the evaluation above.
+* `Complex.integral_mul_cos_div_sq_add_mul_cos_sq`: the scaled integral for `|Im b| < Re a`.
 -/
 
 public section
@@ -74,9 +75,29 @@ theorem integral_mul_cos_div_one_add_sq_mul_cos_sq {z : ℂ} (hz : 1 + z ^ 2 ∈
   have hlog : log (s - z) = -log (z + s) := by
     rw [hinv, log_inv _ (slitPlane_arg_ne_pi (.inl hp))]
   rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun θ _ ↦ hderiv θ)
-    (hcont.intervalIntegrable _ _), Real.sin_pi_div_two, Real.sin_zero, ofReal_one, ofReal_zero,
-    mul_one, mul_zero, sub_zero, add_zero, sub_self, zero_div, sub_zero, hlog, add_comm s z]
+    (hcont.intervalIntegrable _ _)]
+  simp only [Real.sin_pi_div_two, Real.sin_zero, ofReal_one, ofReal_zero, mul_one, mul_zero,
+    sub_zero, add_zero, sub_self, zero_div]
+  rw [hlog, add_comm s z]
   field_simp
   ring
+
+/-- For `|Im b| < Re a`,
+`∫₀^{π/2} b cos θ / (a² + b² cos² θ) dθ = log ((b + √(a² + b²))/a) / √(a² + b²)`. -/
+theorem integral_mul_cos_div_sq_add_mul_cos_sq {a b : ℂ} (h : |b.im| < a.re) :
+    ∫ θ in (0 : ℝ)..π / 2, b * Real.cos θ / (a ^ 2 + (b * Real.cos θ) ^ 2) =
+      log ((b + sqrt (a ^ 2 + b ^ 2)) / a) / sqrt (a ^ 2 + b ^ 2) := by
+  have ha0 : a ≠ 0 := ne_zero_of_re_pos ((abs_nonneg _).trans_lt h)
+  have hsq := sqrt_one_add_div_sq h
+  have hslit : 1 + (b / a) ^ 2 ∈ slitPlane :=
+    (sqrt_re_pos_iff _).1 (hsq ▸ sqrt_sq_add_sq_div_re_pos h)
+  calc ∫ θ in (0 : ℝ)..π / 2, b * Real.cos θ / (a ^ 2 + (b * Real.cos θ) ^ 2)
+      = (∫ θ in (0 : ℝ)..π / 2, b / a * Real.cos θ / (1 + (b / a) ^ 2 * Real.cos θ ^ 2)) / a := by
+        rw [← intervalIntegral.integral_div]
+        refine intervalIntegral.integral_congr fun θ _ ↦ ?_
+        field_simp
+    _ = _ := by
+        rw [integral_mul_cos_div_one_add_sq_mul_cos_sq hslit, hsq, ← add_div]
+        field_simp
 
 end Complex

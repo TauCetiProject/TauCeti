@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.Complex.SlitPlane
+import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
@@ -625,6 +626,13 @@ theorem struveL_eq_mul_struveH_I_mul (ν : ℂ) {z : ℂ} (harg : arg (I * z) = 
     log (z / 2) * (ν + 1) + (π / 2 : ℂ) * I by ring, exp_add, exp_mul_I, cos_pi_div_two,
     sin_pi_div_two]
   linear_combination exp (log (z / 2) * (ν + 1)) * I_sq
+
+/-- `𝐋_ν(t) = -i e^{-iνπ/2} 𝐇_ν(it)` for `t > 0`. -/
+theorem struveL_ofReal_eq (ν : ℂ) {t : ℝ} (ht : 0 < t) :
+    struveL ν t = -I * exp (-I * ν * π / 2) * struveH ν (I * t) :=
+  struveL_eq_mul_struveH_I_mul ν (arg_I_mul (ofReal_ne_zero.2 ht.ne') (by
+    rw [arg_ofReal_of_nonneg ht.le]
+    exact Real.pi_div_two_pos.le))
 
 /-- At real `σ`, `ν` and `x ≥ 0` both factors of `w_ν(x)` are real: the power `(x/2)^{ν+1}` by
 `Complex.ofReal_cpow`, and the core by `Complex.regularizedHGFun_ofReal_im`. -/
