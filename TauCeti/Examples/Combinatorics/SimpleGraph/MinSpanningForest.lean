@@ -43,7 +43,7 @@ theorem triangleWeight_apply (e : Sym2 (Fin 3)) :
 
 -- The star with centre `2` has two edges of weight `2`.
 example : (starGraph (2 : Fin 3)).IsSpanningForest ⊤ :=
-  connected_top.isSpanningForest_iff_le_and_isTree.mpr ⟨le_top, isTree_starGraph 2⟩
+  isSpanningForest_top_iff.mpr (isTree_starGraph 2)
 
 -- Each of its edges weighs at most as much as some edge of any spanning tree, since the vertex `2`
 -- has a neighbour in the tree.

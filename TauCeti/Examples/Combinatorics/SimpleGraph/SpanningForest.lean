@@ -45,11 +45,6 @@ namespace TauCeti.Examples.SpanningForest
 
 /-! ### The sixteen spanning trees -/
 
-/-- The spanning forests of the complete graph on four vertices are its spanning trees. -/
-private theorem isSpanningForest_top_iff {F : SimpleGraph (Fin 4)} :
-    F.IsSpanningForest ⊤ ↔ F.IsTree :=
-  connected_top.isSpanningForest_iff_le_and_isTree.trans (and_iff_right le_top)
-
 /-- The complete graph on four vertices has sixteen spanning trees. -/
 theorem card_isSpanningForest_top :
     Nat.card {F : SimpleGraph (Fin 4) // F.IsSpanningForest ⊤} = 16 := by
@@ -187,7 +182,8 @@ example {f : Sym2 (Fin 4)} (hf : f = s(0, 2) ∨ f = s(0, 3)) :
     starPath_edges]
   rcases hf with rfl | rfl <;> simp [Sym2.eq_swap]
 
-/-- Of the two edges `02` and `03`, only `03` lies on the path `0 1 2 3` from `0` to `3`: adding
+/-- Of the two edges `02` and `03`, only `03` has its ends joined in the Hamiltonian path by a path
+through `23`, namely `0 1 2 3`; the path `0 1 2` between the ends of `02` avoids `23`. So adding
 `02` to the Hamiltonian path without `23` closes the triangle `0 1 2`, while adding `03` gives
 the spanning tree with edges `01`, `12` and `03`. -/
 private theorem isSpanningForest_pathGraph_exchange_iff {f : Sym2 (Fin 4)}
