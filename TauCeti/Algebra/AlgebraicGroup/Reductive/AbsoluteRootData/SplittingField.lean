@@ -102,7 +102,8 @@ theorem exists_splitMaximalTorus_of_splitTorus_baseChange {K : Type u} [Field K]
       (FiniteTypeCommHopfAlgCat.quotient H D.torus))) :
     ∃ (r : ℕ) (S : SplitMaximalTorus K (CommHopfAlgCat.baseChange (K := K) H.obj) r),
       S.definingIdeal = CommHopfAlgCat.baseChangeHopfIdeal (K := K) D.torus :=
-  ⟨_, HopfIdeal.exists_splitMaximalTorus_of_splitTorus (AlgebraicClosure k)
+  have : Algebra.IsAlgebraic K (AlgebraicClosure k) := .tower_top (K := k) K
+  ⟨_, HopfIdeal.exists_splitMaximalTorus_of_splitTorus (Ω := AlgebraicClosure k)
     ((splitTorusCommHopfAlgProperty K).prop_of_iso (ObjectProperty.isoMk _
       (CommHopfAlgCat.quotientBaseChangeIso (K := K) D.torus).symm) hK)
     ((HopfIdeal.isMaximalTorus_baseChangeHopfIdeal_baseChangeHopfIdeal_iff _).mpr
