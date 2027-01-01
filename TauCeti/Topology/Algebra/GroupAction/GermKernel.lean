@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Subgroup.Finite
+public import Mathlib.GroupTheory.Finiteness
 public import Mathlib.GroupTheory.GroupAction.Basic
 public import Mathlib.GroupTheory.GroupAction.FixingSubgroup
 public import Mathlib.Topology.Algebra.ConstMulAction
@@ -48,6 +49,8 @@ boundary of a manifold.
 * `TauCeti.MulAction.germKernel G x`: the elements of `G` acting as the identity near `x`.
 * `TauCeti.MulAction.mem_germKernel_iff_mem_interior_fixedBy`: `g` is in the germ kernel at `x`
   exactly when `x` is in the interior of the fixed set of `g`.
+* `Subgroup.FG.eventually_le_stabilizer_iff_le_germKernel` characterizes when a finitely
+  generated subgroup acts as the identity on a common neighbourhood.
 * `TauCeti.MulAction.ker_toPermHom_le_germKernel`, `TauCeti.MulAction.germKernel_le_stabilizer`:
   the germ kernel contains the kernel of the action and is contained in the stabilizer.
 * `TauCeti.MulAction.germKernel_smul_eq_germKernel_map_conj`: the germ kernel at `h • x` is the
@@ -108,6 +111,19 @@ theorem mem_germKernel_iff_mem_interior_fixedBy {x : X} {g : G} :
     g ∈ germKernel G x ↔ x ∈ interior (fixedBy X g) := by
   rw [mem_interior_iff_mem_nhds, ← eventually_mem_set]
   simp only [mem_germKernel, mem_fixedBy]
+
+/-- A finitely generated subgroup fixes some neighbourhood of `x` pointwise if and only if
+all its elements belong to the germ kernel at `x`. -/
+theorem _root_.Subgroup.FG.eventually_le_stabilizer_iff_le_germKernel {x : X} {H : Subgroup G}
+    (hH : H.FG) :
+    (∀ᶠ y in 𝓝 x, H ≤ stabilizer G y) ↔ H ≤ germKernel G x := by
+  refine ⟨fun h g hg ↦ mem_germKernel.2 (h.mono fun _ hy ↦ mem_stabilizer_iff.1 (hy hg)), ?_⟩
+  intro h
+  obtain ⟨S, rfl, hS⟩ := (Subgroup.fg_iff H).mp hH
+  have hfix : ∀ᶠ y in 𝓝 x, ∀ g ∈ S, g ∈ stabilizer G y :=
+    hS.eventually_all.2 fun g hg ↦ (mem_germKernel.1 (h (Subgroup.subset_closure hg))).mono
+      fun _ hy ↦ mem_stabilizer_iff.2 hy
+  exact hfix.mono fun _ hy ↦ (Subgroup.closure_le _).2 hy
 
 /-- An element of the germ kernel at `x` fixes `x`. -/
 theorem germKernel_le_stabilizer (x : X) : germKernel G x ≤ stabilizer G x :=
