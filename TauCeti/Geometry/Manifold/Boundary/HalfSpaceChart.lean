@@ -160,10 +160,10 @@ variable {M : Type*} [TopologicalSpace M] {n : ℕ}
 /-- **A boundary half-space chart of a region cut out by a coordinate.** Suppose that `q x = 0`
 and that near `x` the set `s` is `{w | 0 ≤ q w}`. Then a chart of `M` at `x` whose zeroth
 coordinate is `q` restricts to a half-space chart of `s` in which `x` is at height zero. -/
-theorem exists_halfSpaceChart_apply_zero_eq {s : Set M} {x : M} (hx : x ∈ s) {q : M → ℝ}
-    (hq : q x = 0) {U : Set M} (hU : IsOpen U) (hxU : x ∈ U) (hs : ∀ w ∈ U, w ∈ s ↔ 0 ≤ q w)
-    {e : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin (n + 1)))} (hxe : x ∈ e.source)
-    (he : ∀ w ∈ e.source, e w 0 = q w) :
+theorem exists_halfSpaceChart_apply_zero_eq
+    (e : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin (n + 1)))) {s : Set M} {x : M}
+    (hx : x ∈ s) {q : M → ℝ} (hq : q x = 0) {U : Set M} (hU : IsOpen U) (hxU : x ∈ U)
+    (hs : ∀ w ∈ U, w ∈ s ↔ 0 ≤ q w) (hxe : x ∈ e.source) (he : ∀ w ∈ e.source, e w 0 = q w) :
     ∃ c : OpenPartialHomeomorph s (EuclideanHalfSpace (n + 1)),
       ⟨x, hx⟩ ∈ c.source ∧ (c ⟨x, hx⟩).val 0 = 0 := by
   have hmem : ∀ w ∈ (e.restrOpen U hU).source, w ∈ s ↔ 0 ≤ e.restrOpen U hU w 0 := fun w hw ↦ by
@@ -177,9 +177,9 @@ theorem exists_halfSpaceChart_apply_zero_eq {s : Set M} {x : M} (hx : x ∈ s) {
 
 /-- **An interior half-space chart.** A chart of `M` at a point `x` that has a neighbourhood
 contained in `s` gives a half-space chart of `s` at `x` in which `x` is not at height zero. -/
-theorem exists_halfSpaceChart_val_ne_zero_of_isOpen_subset {s U : Set M} (hU : IsOpen U)
-    (hUs : U ⊆ s) {x : M} (hxU : x ∈ U)
-    {e : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin (n + 1)))} (hxe : x ∈ e.source) :
+theorem exists_halfSpaceChart_val_ne_zero_of_isOpen_subset
+    (e : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin (n + 1)))) {s U : Set M} (hU : IsOpen U)
+    (hUs : U ⊆ s) {x : M} (hxU : x ∈ U) (hxe : x ∈ e.source) :
     ∃ c : OpenPartialHomeomorph s (EuclideanHalfSpace (n + 1)),
       ⟨x, hUs hxU⟩ ∈ c.source ∧ (c ⟨x, hUs hxU⟩).val 0 ≠ 0 := by
   let j :=
