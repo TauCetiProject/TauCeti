@@ -33,6 +33,9 @@ also shows that bordisms compose and have identities; the resulting category is 
   `OneTruss.IsBordism.exists_rel_left`, `OneTruss.IsBordism.rel_endMin`,
   `OneTruss.IsBordism.rel_endMax`: a bordism does not increase the dimension, relates every element
   on either side to some element on the other, and relates endpoints on the same side.
+* `OneTruss.IsBordism.rel_of_toFrame_le_of_toFrame_le_right`,
+  `OneTruss.IsBordism.rel_of_toFrame_le_of_toFrame_le_left`:
+  the elements related to a fixed element form a frame-convex set on the finite side.
 * `OneTruss.IsBordism.regFun`: the function `reg^R : reg S → reg T` of a bordism `R`, sending a
   regular element of `S` to the regular element of `T` related to it
   (`OneTruss.IsBordism.rel_iff_eq_regFun`).
@@ -45,6 +48,14 @@ also shows that bordisms compose and have identities; the resulting category is 
 
 * `OneTruss.IsSingFun.of_monotone_of_isOpen`: if the source is open, every frame-monotone map
   of singular elements is a singular function.
+
+* `OneTruss.compFiber`, `OneTruss.mem_compFiber`,
+  `OneTruss.IsBordism.mem_compFiber_of_toFrame_le_of_toFrame_le`: the intermediate elements through
+  which a composite bordism relates two elements; for composable bordisms with a finite middle
+  1-truss, this set is convex in its frame order.
+* `OneTruss.IsBordism.rel_of_subsingleton_left`, `OneTruss.IsBordism.rel_of_subsingleton_right`:
+  a bordism from a 1-truss with at most one element to a finite 1-truss, or from a finite 1-truss
+  to a 1-truss with at most one element, relates every pair.
 
 ## References
 
@@ -291,6 +302,57 @@ lemma exists_rel_left (h : t.IsBordism s R) (b : S) : ∃ a, R a b := by
   · exact ⟨a₁, hbb ▸ h₁⟩
   obtain ⟨c, hc⟩ := s.exists_lt_of_mem_sing (notMem_reg_iff.1 hb) hbb
   exact (h.existsUnique_reg c (s.mem_reg_of_lt hc)).exists.imp fun _ h' => h.mono le_rfl h'.2 hc.le
+
+omit [Finite T] [Finite S] in
+/-- If a relation cannot cross in the two truss frames, a point between two elements
+related to the same source is also related to that source, provided it has a preimage. -/
+private lemma rel_of_toFrame_le_of_toFrame_le
+    (hnc : ∀ {a a' : T} {b b' : S}, t.toFrame a < t.toFrame a' →
+      s.toFrame b' < s.toFrame b → R a b ∧ R a' b' → False)
+    {a : T} {b b' b'' : S} (h₁ : R a b) (h₂ : R a b'') (hb : s.toFrame b ≤ s.toFrame b')
+    (hb' : s.toFrame b' ≤ s.toFrame b'') (hne : ∃ a', R a' b') : R a b' := by
+  rcases hb.eq_or_lt with heq | hlt
+  · obtain rfl := s.toFrame.injective heq
+    exact h₁
+  rcases hb'.eq_or_lt with heq | hlt'
+  · obtain rfl := s.toFrame.injective heq
+    exact h₂
+  obtain ⟨a', ha'⟩ := hne
+  rcases lt_trichotomy (t.toFrame a') (t.toFrame a) with ha | ha | ha
+  · exact (hnc ha hlt ⟨ha', h₁⟩).elim
+  · obtain rfl := t.toFrame.injective ha
+    exact ha'
+  · exact (hnc ha hlt' ⟨h₂, ha'⟩).elim
+
+omit [Finite T] in
+/-- If two elements of the finite target are related to a fixed source element,
+then so is each element between them in the frame order. -/
+lemma rel_of_toFrame_le_of_toFrame_le_right (h : t.IsBordism s R) {a : T}
+    {b b' b'' : S} (h₁ : R a b) (h₂ : R a b'') (hb : s.toFrame b ≤ s.toFrame b')
+    (hb' : s.toFrame b' ≤ s.toFrame b'') : R a b' :=
+  rel_of_toFrame_le_of_toFrame_le (t := t) (s := s) (fun ha hb hR => h.bimono ha hb hR)
+    h₁ h₂ hb hb' (h.exists_rel_left b')
+
+omit [Finite S] in
+/-- If two elements of the finite source are related to a fixed target element,
+then so is each element between them in the frame order. -/
+lemma rel_of_toFrame_le_of_toFrame_le_left (h : t.IsBordism s R) {c : S}
+    {b b' b'' : T} (h₁ : R b c) (h₂ : R b'' c) (hb : t.toFrame b ≤ t.toFrame b')
+    (hb' : t.toFrame b' ≤ t.toFrame b'') : R b' c :=
+  rel_of_toFrame_le_of_toFrame_le (t := s) (s := t) (R := fun b a => R a b)
+    (fun hb ha hR => h.bimono ha hb ⟨hR.2, hR.1⟩) h₁ h₂ hb hb' (h.exists_rel_right b')
+
+omit [Finite T] in
+/-- A bordism from a 1-truss with at most one element to a finite 1-truss relates every pair. -/
+lemma rel_of_subsingleton_left [Subsingleton T] (h : t.IsBordism s R) (a : T) (b : S) : R a b := by
+  obtain ⟨a', ha'⟩ := h.exists_rel_left b
+  rwa [Subsingleton.elim a a']
+
+omit [Finite S] in
+/-- A bordism from a finite 1-truss to a 1-truss with at most one element relates every pair. -/
+lemma rel_of_subsingleton_right [Subsingleton S] (h : t.IsBordism s R) (a : T) (b : S) : R a b := by
+  obtain ⟨b', hb'⟩ := h.exists_rel_right a
+  rwa [Subsingleton.elim b b']
 
 section Endpoints
 
@@ -579,6 +641,31 @@ theorem comp (h : t.IsBordism s R) (h' : s.IsBordism u R') :
         have h₂ := (h.rel_iff_eq_regFun (b := ⟨b, hbs⟩)).1 ha'b'
         exact ha.ne (congrArg t.toFrame (h₁.trans h₂.symm))
     · exact h.bimono ha hb ⟨hab, ha'b'⟩
+
+end IsBordism
+
+variable {U : Type w} [PartialOrder U] {u : OneTruss U} {R' : S → U → Prop} [Finite S]
+
+/-- The elements of `S` witnessing that the relation `R' ∘ R` connects `a` to `c`. -/
+def compFiber (R : T → S → Prop) (R' : S → U → Prop) (a : T) (c : U) : Set S := {b | R a b ∧ R' b c}
+
+omit [PartialOrder T] [PartialOrder S] [PartialOrder U] [Finite S] in
+/-- Membership in the composite fiber unfolds to the two relations at the intermediate element. -/
+@[simp] lemma mem_compFiber {a : T} {c : U} {b : S} : b ∈ compFiber R R' a c ↔
+    R a b ∧ R' b c := Iff.rfl
+
+namespace IsBordism
+
+/-- For composable bordisms with a finite middle 1-truss, any element between two members
+of the composite fiber in frame order also belongs to the fiber. -/
+lemma mem_compFiber_of_toFrame_le_of_toFrame_le (h : t.IsBordism s R)
+    (h' : s.IsBordism u R') {a : T} {c : U} {b b' b'' : S} (h₁ : b ∈ compFiber R R' a c)
+    (h₂ : b'' ∈ compFiber R R' a c) (hb : s.toFrame b ≤ s.toFrame b')
+    (hb' : s.toFrame b' ≤ s.toFrame b'') : b' ∈ compFiber R R' a c :=
+  mem_compFiber.2
+    ⟨h.rel_of_toFrame_le_of_toFrame_le_right (mem_compFiber.1 h₁).1 (mem_compFiber.1 h₂).1 hb hb',
+      h'.rel_of_toFrame_le_of_toFrame_le_left
+        (mem_compFiber.1 h₁).2 (mem_compFiber.1 h₂).2 hb hb'⟩
 
 /-- The singular function of a composite of bordisms is the composite of their singular
 functions. -/
