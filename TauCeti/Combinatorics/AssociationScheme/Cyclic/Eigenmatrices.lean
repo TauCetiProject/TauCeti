@@ -21,8 +21,8 @@ The primitive idempotents of the cyclic scheme on `ZMod m` are the cosine kernel
 `j` (`TauCeti.isPrimitiveIdempotents_cyclicIdempotent`): `E_j` is the orthogonal projection onto
 the span of the characters `x ↦ exp (± 2π i j x / m)`. Both eigenmatrices of the scheme have the
 entries `v_j cos (2π i j / m)` (`TauCeti.eigenmatrix_cyclicRel`,
-`TauCeti.dualEigenmatrix_cyclicRel`). The proofs diagonalize the adjacency matrices and the cosine
-kernels by the Fourier matrix `TauCeti.dftMatrix`.
+`TauCeti.dualEigenmatrix_cyclicRel`). The cosine kernels are diagonalized by the Fourier
+matrix `TauCeti.dftMatrix`, and the first eigenmatrix is computed from the second.
 
 Since the eigenmatrices agree, the Krein parameters are the intersection numbers
 (`TauCeti.kreinParam_cyclicRel`), and the scheme, being metric, is also cometric
@@ -95,41 +95,13 @@ private theorem dftMatrix_mul_cyclicIdempotent (j : Fin (m / 2 + 1)) :
     dftMatrix m * Complex.ofRealHom.mapMatrix (cyclicIdempotent m j) =
       diagonal (fun a ↦ if cyclicRel m a 0 = j then 1 else 0) * dftMatrix m := by
   have h : Complex.ofRealHom.mapMatrix (cyclicIdempotent m j) =
-      (dftMatrix m)⁻¹ * (diagonal (fun a ↦ if cyclicRel m a 0 = j then 1 else 0) *
-        dftMatrix m) := by
+      circulant (ZMod.dft.symm fun a ↦ if cyclicRel m a 0 = j then (1 : ℂ) else 0) := by
     ext x y
-    have hχ (a : ZMod m) : ZMod.stdAddChar (a * x) * ZMod.stdAddChar (-(y * a)) =
-        ZMod.stdAddChar (a * (x - y)) := by
-      rw [← AddChar.map_add_eq_mul]
-      ring_nf
-    rw [inv_dftMatrix, smul_mul_assoc, Matrix.smul_apply, Matrix.mul_apply]
-    simp only [diagonal_mul, conjTranspose_dftMatrix_apply, dftMatrix_apply, mul_ite, one_mul,
-      mul_zero, ite_mul, zero_mul, hχ]
+    simp only [circulant_apply, ZMod.invDFT_apply, smul_eq_mul, mul_ite, mul_one, mul_zero]
     rw [← sum_filter, sum_stdAddChar_mul, RingHom.mapMatrix_apply, map_apply,
       cyclicIdempotent_apply, (cyclicRel_eq_cyclicRel_iff (x - y) 0 x y).2 (Or.inl (sub_zero _)),
-      Complex.ofRealHom_eq_coe, Complex.ofReal_mul, Complex.ofReal_inv, Complex.ofReal_natCast,
-      smul_eq_mul]
-  rw [h, mul_nonsing_inv_cancel_left _ _ ((isUnit_iff_isUnit_det _).1 (isUnit_dftMatrix m))]
-
-/-- The Fourier matrix intertwines the adjacency matrix of class `j`, which is circulant, with the
-diagonal matrix whose entry is `v_j cos (2π i j / m)` at the frequencies in class `i`. -/
-private theorem dftMatrix_mul_adjMat_cyclicRel (j : Fin (m / 2 + 1)) :
-    dftMatrix m * Complex.ofRealHom.mapMatrix (adjMat (cyclicRel m) j) =
-      diagonal (fun a ↦
-        ((valency (cyclicRel m) j * cos (2 * π * cyclicRel m a 0 * j / m) : ℝ) : ℂ)) *
-          dftMatrix m := by
-  have hc : Complex.ofRealHom.mapMatrix (adjMat (cyclicRel m) j) =
-      circulant fun u ↦ if cyclicRel m u 0 = j then 1 else 0 := by
-    ext x y
-    rw [RingHom.mapMatrix_apply, map_apply, adjMat_apply, circulant_apply,
-      apply_ite Complex.ofRealHom, map_one, map_zero,
-      (cyclicRel_eq_cyclicRel_iff (x - y) 0 x y).2 (Or.inl (sub_zero _))]
-  rw [hc, dftMatrix_mul_circulant]
-  congr 2
-  ext a
-  simp only [ZMod.dft_apply, smul_eq_mul, mul_ite, mul_one, mul_zero, ← mul_neg]
-  rw [← sum_filter, sum_stdAddChar_mul,
-    (cyclicRel_eq_cyclicRel_iff (-a) 0 a 0).2 (Or.inr (by ring))]
+      Complex.ofRealHom_eq_coe, Complex.ofReal_mul, Complex.ofReal_inv, Complex.ofReal_natCast]
+  rw [h, dftMatrix_mul_circulant, LinearEquiv.apply_symm_apply]
 
 /-- Real matrices are equal when their products with the Fourier matrix are. -/
 private theorem eq_of_dftMatrix_mul_eq {A B : Matrix (ZMod m) (ZMod m) ℝ}
@@ -175,22 +147,8 @@ theorem isPrimitiveIdempotents_cyclicIdempotent :
     ext x y
     simp [cyclicIdempotent_apply, isAssocScheme_cyclicRel.valency_zero]
 
-/-- **The first eigenmatrix of the cyclic scheme** has the entries `v_j cos (2π i j / m)`: these are
-`2 cos (2π i j / m)`, except in column `0` and, for even `m`, in column `m / 2`. -/
-theorem eigenmatrix_cyclicRel (i j : Fin (m / 2 + 1)) :
-    eigenmatrix (cyclicRel m) (cyclicIdempotent m) i j =
-      valency (cyclicRel m) j * cos (2 * π * i * j / m) := by
-  refine eigenmatrix_eq_of_adjMat_mul_eq_smul isPrimitiveIdempotents_cyclicIdempotent ?_
-  apply eq_of_dftMatrix_mul_eq
-  rw [map_mul, ← mul_assoc, dftMatrix_mul_adjMat_cyclicRel, mul_assoc,
-    dftMatrix_mul_cyclicIdempotent, ← mul_assoc, diagonal_mul_diagonal, RingHom.mapMatrix_apply,
-    Matrix.map_smul' _ _ _ (map_mul _), mul_smul_comm, ← RingHom.mapMatrix_apply,
-    dftMatrix_mul_cyclicIdempotent, ← smul_mul_assoc, ← diagonal_smul]
-  congr 2
-  ext a
-  by_cases ha : cyclicRel m a 0 = i <;> simp [ha]
-
-/-- **The second eigenmatrix of the cyclic scheme** is equal to the first. -/
+/-- **The second eigenmatrix of the cyclic scheme** has the entries `v_j cos (2π i j / m)`: these
+are `2 cos (2π i j / m)`, except in column `0` and, for even `m`, in column `m / 2`. -/
 theorem dualEigenmatrix_cyclicRel (i j : Fin (m / 2 + 1)) :
     dualEigenmatrix (cyclicRel m) (cyclicIdempotent m) i j =
       valency (cyclicRel m) j * cos (2 * π * i * j / m) := by
@@ -198,6 +156,18 @@ theorem dualEigenmatrix_cyclicRel (i j : Fin (m / 2 + 1)) :
   have he := isPrimitiveIdempotents_cyclicIdempotent.apply_eq_dualEigenmatrix j x y
   rw [cyclicIdempotent_apply, ZMod.card] at he
   exact (mul_left_cancel₀ (inv_ne_zero (Nat.cast_ne_zero.2 (NeZero.ne m))) he).symm
+
+/-- **The first eigenmatrix of the cyclic scheme** is equal to the second. -/
+theorem eigenmatrix_cyclicRel (i j : Fin (m / 2 + 1)) :
+    eigenmatrix (cyclicRel m) (cyclicIdempotent m) i j =
+      valency (cyclicRel m) j * cos (2 * π * i * j / m) := by
+  have h := trace_mul_eigenmatrix_apply isAssocScheme_cyclicRel
+    (isPrimitiveIdempotents_cyclicIdempotent (m := m)) i j
+  -- The multiplicity `Q_0i` of `E_i` is `v_i`.
+  rw [← dualEigenmatrix_apply_zero_left isAssocScheme_cyclicRel, dualEigenmatrix_cyclicRel,
+    dualEigenmatrix_cyclicRel, Fin.val_zero, Nat.cast_zero, mul_zero, zero_mul, zero_div, cos_zero,
+    mul_one, mul_left_comm, mul_right_comm (2 * π)] at h
+  exact mul_left_cancel₀ (isAssocScheme_cyclicRel.valency_ne_zero i) h
 
 /-- The Krein parameters of the cyclic scheme are its intersection numbers. -/
 theorem kreinParam_cyclicRel (i j k : Fin (m / 2 + 1)) :
