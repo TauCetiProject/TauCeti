@@ -83,7 +83,7 @@ theorem two_mul_card_label (m d : ℕ) [NeZero m] [NeZero d] (h : 2 < m ∨ 2 < 
     2 * Nat.card (Label m d) = m.totient * d.totient := by
   have hne : ((-1 : (ZMod m)ˣ), (-1 : (ZMod d)ˣ)) ≠ 1 := by
     intro he
-    have := ((1 : (ZMod m)ˣ).neg_pair_eq_iff (1 : (ZMod d)ˣ)).mp he
+    rw [Prod.mk_eq_one, Units.neg_eq_self_iff, Units.neg_eq_self_iff] at he
     omega
   have ho := orderOf_eq_prime (p := 2) (by simp [Prod.pow_def]) hne
   rw [mul_comm, ← ho, ← Nat.card_zpowers, Label,

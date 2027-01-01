@@ -495,11 +495,6 @@ theorem Units.neg_eq_self_iff {m : ℕ} (r : (ZMod m)ˣ) : -r = r ↔ m = 1 ∨ 
   rw [← neg_one_mul r, mul_eq_right, Units.ext_iff, Units.coe_neg_one, Units.val_one,
     ZMod.neg_one_eq_one_iff]
 
-/-- Simultaneous negation fixes a pair of units precisely when both moduli divide two. -/
-theorem Units.neg_pair_eq_iff {m d : ℕ} (r : (ZMod m)ˣ) (b : (ZMod d)ˣ) :
-    (-r, -b) = (r, b) ↔ (m = 1 ∨ m = 2) ∧ (d = 1 ∨ d = 2) := by
-  rw [Prod.mk.injEq, r.neg_eq_self_iff, b.neg_eq_self_iff]
-
 /-- At levels greater than two, identifying units up to sign halves their number. -/
 theorem ZMod.two_mul_card_units_quotient_zpowers_neg_one {N : ℕ} (hN : 2 < N) :
     2 * Nat.card ((ZMod N)ˣ ⧸ Subgroup.zpowers (-1 : (ZMod N)ˣ)) = N.totient := by
