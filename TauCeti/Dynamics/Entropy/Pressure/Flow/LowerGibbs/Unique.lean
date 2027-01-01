@@ -10,7 +10,6 @@ public import TauCeti.Dynamics.Entropy.Pressure.Flow.Equilibrium.Basic
 public import TauCeti.Dynamics.Entropy.Pressure.Flow.LowerGibbs
 public import TauCeti.Dynamics.Expansive.Flow.Basic
 public import TauCeti.Dynamics.Flow.BowenProperty
-import TauCeti.Dynamics.Entropy.Pressure.Equilibrium.Basic
 import TauCeti.Dynamics.Entropy.Pressure.Flow.Bowen.Property
 import TauCeti.Dynamics.Entropy.Pressure.Flow.Equilibrium.Convex
 import TauCeti.Dynamics.Entropy.Pressure.Flow.Equilibrium.Expansive
