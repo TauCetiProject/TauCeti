@@ -376,7 +376,7 @@ variable [Algebra k F'] [IsScalarTower k k' F'] [IsScalarTower k F F']
 variable [Algebra.IsAlgebraic F F']
 
 /-- **The base field of an extension of function fields is algebraic over the base field below**
-(Stichtenoth, Definition 3.1.1 and the remark following it): in the tower of an extension
+(Stichtenoth, Lemma 3.1.2(a), first statement): in the tower of an extension
 `F' / k'` of `F / k` with `F' / F` algebraic, the algebraicity of `k' / k` is not an assumption
 but a theorem. -/
 theorem IsFunctionField.isAlgebraic_baseExtension (hF : IsFunctionField k F)
