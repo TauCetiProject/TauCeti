@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.PairingSpace
 public import TauCeti.RepresentationTheory.InvariantForm.Hermitian
+import TauCeti.LinearAlgebra.SesquilinearForm.Basic
 
 /-!
 # Unitarizable representations
@@ -30,6 +31,7 @@ form. For smooth representations of reductive groups over local fields this is t
 * `Representation.IsUnitarizable.comp`: it is preserved by pullback along homomorphisms.
 * `Representation.IsUnitarizable.norm_eq_one`: an eigenvalue of a unitarizable representation has
   absolute value `1`.
+* `Representation.isUnitarizable_trivial`: trivial representations are unitarizable.
 * `Representation.isUnitarizable_ofLinearCharacter_iff`: a linear character is unitarizable exactly
   when its values have absolute value `1`.
 * `Representation.isUnitarizable_charTwist_iff`: twists by such characters preserve and reflect
@@ -64,7 +66,9 @@ unitarizable. -/
 theorem IsUnitarizable.of_injective (hσ : σ.IsUnitarizable) (f : IntertwiningMap ρ σ)
     (hf : Function.Injective f) : ρ.IsUnitarizable := by
   obtain ⟨B, hB, hinv⟩ := hσ
-  refine ⟨_, ⟨⟨fun x y ↦ hB.isSymm.eq (f x) (f y)⟩, fun v hv ↦ ?_⟩, hinv.comp_compl₂ f⟩
+  refine ⟨(B.comp f.toLinearMap).compl₂ f.toLinearMap,
+    ⟨hB.isSymm.comp_compl₂ f.toLinearMap, fun v hv ↦ ?_⟩, hinv.comp_compl₂ f⟩
+  rw [LinearMap.compl₂_apply, LinearMap.comp_apply, IntertwiningMap.toLinearMap_apply]
   exact hB.re_apply_self_pos (f v) ((map_ne_zero_iff f hf).2 hv)
 
 /-- Unitarizability is invariant under equivalence of representations. -/
@@ -115,17 +119,6 @@ theorem isUnitarizable_charTwist_iff {χ : G →* 𝕜ˣ} (hχ : ∀ g, ‖(χ g
 
 end Monoid
 
-/-- A linear character is unitarizable exactly when its values have absolute value `1`. -/
-@[simp]
-theorem isUnitarizable_ofLinearCharacter_iff {𝕜 G : Type*} [RCLike 𝕜] [Monoid G] {χ : G →* 𝕜ˣ} :
-    (ofLinearCharacter χ).IsUnitarizable ↔ ∀ g, ‖(χ g : 𝕜)‖ = 1 := by
-  refine ⟨fun h g ↦ h.norm_eq_one (one_ne_zero (α := 𝕜)) (ofLinearCharacter_apply χ g 1),
-    fun hχ ↦ ?_⟩
-  -- The character is the twist of the trivial representation, which preserves the inner product.
-  have h : (trivial 𝕜 G 𝕜).IsUnitarizable :=
-    ⟨innerₛₗ 𝕜, inferInstance, isInvariantSesqForm_iff.2 (by simp)⟩
-  exact charTwist_trivial χ ▸ h.charTwist hχ
-
 /-- **The unitarian trick for a finite group**: every representation of a finite group over `ℝ` or
 `ℂ` is unitarizable. -/
 theorem isUnitarizable_of_finite [Group G] [Finite G] [AddCommGroup V] [Module 𝕜 V]
@@ -133,5 +126,23 @@ theorem isUnitarizable_of_finite [Group G] [Finite G] [AddCommGroup V] [Module �
   open scoped ComplexOrder in
   obtain ⟨B, hinv, hB, h0⟩ := exists_isInvariantSesqForm_isPosSemidef_apply_self_ne_zero ρ
   exact ⟨B, ⟨hB.isSymm, fun v hv ↦ (RCLike.pos_iff.1 ((hB.nonneg v).lt_of_ne' (h0 v hv))).1⟩, hinv⟩
+
+/-- Trivial representations are unitarizable. -/
+@[simp]
+theorem isUnitarizable_trivial [Monoid G] [AddCommGroup V] [Module 𝕜 V] :
+    (trivial 𝕜 G V).IsUnitarizable := by
+  -- The trivial representation is pulled back from the trivial group.
+  have h : (trivial 𝕜 Unit V).comp (1 : G →* Unit) = trivial 𝕜 G V :=
+    MonoidHom.ext fun g ↦ LinearMap.ext fun v ↦ by simp
+  exact h ▸ (isUnitarizable_of_finite (trivial 𝕜 Unit V)).comp 1
+
+/-- A linear character is unitarizable exactly when its values have absolute value `1`. -/
+@[simp]
+theorem isUnitarizable_ofLinearCharacter_iff {𝕜 G : Type*} [RCLike 𝕜] [Monoid G] {χ : G →* 𝕜ˣ} :
+    (ofLinearCharacter χ).IsUnitarizable ↔ ∀ g, ‖(χ g : 𝕜)‖ = 1 := by
+  refine ⟨fun h g ↦ h.norm_eq_one (one_ne_zero (α := 𝕜)) (ofLinearCharacter_apply χ g 1),
+    fun hχ ↦ ?_⟩
+  -- The character is the twist of the trivial representation.
+  exact charTwist_trivial χ ▸ isUnitarizable_trivial.charTwist hχ
 
 end Representation

@@ -305,6 +305,7 @@ theorem piExternalTensorSlot_injective [DecidableEq ι] {R : Type*} [CommRing R]
     {v : ∀ i, V i} {j : ι} (hv : ∀ i ≠ j, v i ≠ 0) :
     Function.Injective (piExternalTensorSlot ρ v j) := by
   refine (injective_iff_map_eq_zero _).2 fun w hw ↦ ?_
+  rw [piExternalTensorSlot_apply] at hw
   obtain ⟨i, hi⟩ := PiTensorProduct.tprod_eq_zero_iff.1 hw
   obtain rfl | hij := eq_or_ne i j
   · simpa using hi

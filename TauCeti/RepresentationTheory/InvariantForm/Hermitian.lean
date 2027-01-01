@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Star.Basic
-public import TauCeti.LinearAlgebra.SesquilinearForm.Complex
+public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 public import TauCeti.RepresentationTheory.Character.Twist
 public import TauCeti.RepresentationTheory.InvariantForm
 import TauCeti.Algebra.MonoidAlgebra.SesquilinearForm

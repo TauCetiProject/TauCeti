@@ -31,7 +31,8 @@ tensor product of given subspaces (`TauCeti.PiTensorProduct.mem_range_map_subtyp
 * `Representation.invariants_piExternalTensor`: the invariants of an external tensor product.
 * `Representation.piTensorProductInvariantsEquiv`: the same as a linear equivalence.
 * `Representation.invariants_piExternalTensor_ne_bot_iff`: an external tensor product of
-  representations over a field has nonzero invariants exactly when each factor does.
+  representations over a field has nonzero invariants exactly when each factor does;
+  `Representation.invariants_piExternalTensor_eq_bot_iff` is the negation.
 * `Representation.Equiv.invariants_comp_piMap_ne_bot_iff`: a representation which is equivalent to
   an external tensor product over a field has a nonzero vector fixed by a product of groups `H i`,
   acting through homomorphisms `H i →* G i`, exactly when each factor has one fixed by `H i`.
@@ -96,6 +97,13 @@ theorem invariants_piExternalTensor_ne_bot_iff :
     (piExternalTensor ρ).invariants ≠ ⊥ ↔ ∀ i, (ρ i).invariants ≠ ⊥ := by
   simp only [← Submodule.nontrivial_iff_ne_bot, ← PiTensorProduct.nontrivial_iff (R := k),
     (piTensorProductInvariantsEquiv ρ).toEquiv.nontrivial_congr]
+
+/-- An external tensor product of a finite family of representations over a field has no nonzero
+invariant vector exactly when some factor has none. -/
+@[simp]
+theorem invariants_piExternalTensor_eq_bot_iff :
+    (piExternalTensor ρ).invariants = ⊥ ↔ ∃ i, (ρ i).invariants = ⊥ := by
+  simpa using (invariants_piExternalTensor_ne_bot_iff ρ).not
 
 /-- **Fixed vectors are tested on the tensor factors.** Let `τ` be equivalent to the external tensor
 product of a finite family of representations `σ i` of monoids `M i` over a field, and let groups

@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 public import TauCeti.RepresentationTheory.Tensor.Pi.External
 import Mathlib.LinearAlgebra.PiTensorProduct.Dual
+import TauCeti.RepresentationTheory.Intertwining
 
 /-!
 # Equivariant functionals on external tensor products
@@ -97,15 +98,14 @@ theorem nontrivial_intertwiningMap_piExternalTensor_ofLinearCharacter_iff [Finty
       refine hℓ (IntertwiningMap.ext ?_)
       ext v
       simpa using h v
-    have hχ (g : G j) : ∏ i, χ i (Pi.mulSingle j g i) = χ j g := by
-      rw [Finset.prod_eq_single j (fun i _ hi ↦ by rw [Pi.mulSingle_eq_of_ne hi, map_one])
-        (by simp), Pi.mulSingle_eq_same]
-    refine ⟨(ℓ.toLinearMap ∘ₗ (piExternalTensorSlot ρ v j).toLinearMap
-      ).intertwiningMap_of_isIntertwiningMap _ _ fun g w ↦ ?_, DFunLike.ne_iff.2 ⟨v j, ?_⟩⟩
-    · refine (congrArg ℓ ((piExternalTensorSlot ρ v j).isIntertwining _ _ g w)).trans
-        ((ℓ.isIntertwining _ _ (Pi.mulSingle j g) _).trans ?_)
-      simp [hχ]
-    · simpa using hv
+    have hχ : (∏ i, (χ i).comp (Pi.evalMonoidHom G i)).comp (MonoidHom.mulSingle G j) = χ j := by
+      ext g
+      rw [MonoidHom.comp_apply, _root_.prod_apply, Finset.prod_eq_single j
+        (fun i _ hi ↦ by simp [hi]) (by simp)]
+      simp
+    rw [← hχ, ← ofLinearCharacter_comp]
+    exact ⟨(ℓ.res (MonoidHom.mulSingle G j)).comp (piExternalTensorSlot ρ v j),
+      DFunLike.ne_iff.2 ⟨v j, by simpa using hv⟩⟩
   · choose ℓ hℓ using h
     choose v hv using fun i ↦ DFunLike.ne_iff.1 (hℓ i)
     refine ⟨piExternalTensorFunctional ℓ, DFunLike.ne_iff.2 ⟨PiTensorProduct.tprod k v, ?_⟩⟩

@@ -38,7 +38,7 @@ functional, for the product of the characters of the unitriangular groups given 
 exactly when each `ρ i` is generic for `ψ i`. -/
 theorem nontrivial_intertwiningMap_piExternalTensor_iff_isWhittakerGeneric [Fintype ι]
     {k : Type*} [CommRing k] [IsDomain k] {V : ι → Type*} [∀ i, AddCommGroup (V i)]
-    [∀ i, Module k (V i)] {n : ι → ℕ} {R : ι → Type*} [∀ i, CommRing (R i)]
+    [∀ i, Module k (V i)] {n : ι → ℕ} {R : ι → Type*} [∀ i, Ring (R i)]
     (ρ : ∀ i, Representation k (GL (Fin (n i + 1)) (R i)) (V i)) (ψ : ∀ i, AddChar (R i) kˣ) :
     Nontrivial (IntertwiningMap
       ((piExternalTensor ρ).comp (MonoidHom.piMap fun i ↦
