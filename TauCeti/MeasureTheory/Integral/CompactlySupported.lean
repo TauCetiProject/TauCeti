@@ -15,6 +15,7 @@ import Mathlib.Topology.ContinuousMap.SecondCountableSpace
 import Mathlib.Topology.Metrizable.Urysohn
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Topology.ContinuousMap.CompactConvergence.Dense
+import TauCeti.Topology.UrysohnsLemma
 
 /-!
 # Integrals of compactly supported functions: cutoffs and finite-rank approximation
@@ -304,32 +305,26 @@ variable {S : Type*} [TopologicalSpace S] [T2Space S] [LocallyCompactSpace S]
 /-- The default compact exhaustion of `S`. -/
 private def exhaustion : CompactExhaustion S := default
 
-private theorem exists_cutoff (m : ℕ) :
-    ∃ χ : C(S, ℝ), EqOn χ 1 (exhaustion m) ∧ IsCompact (tsupport χ) ∧
-      ∀ x, 0 ≤ χ x ∧ χ x ≤ 1 := by
-  obtain ⟨χ, h1, hK, -, hχ⟩ :=
-    exists_continuousMap_one_of_isCompact_subset_isOpen ((exhaustion (S := S)).isCompact m)
-      isOpen_univ (subset_univ _)
-  exact ⟨χ, h1, hK, hχ⟩
-
 /-- The continuous function underlying the cut-off `cutoffCc m`. -/
-private def cutoff (m : ℕ) : C(S, ℝ) := (exists_cutoff (S := S) m).choose
+private def cutoff : ℕ → C(S, ℝ) :=
+  (exhaustion (S := S)).exists_monotone_cutoff.choose
 
 /-- The support of each cut-off of the compact exhaustion is compact. -/
 private theorem isCompact_tsupport_cutoff (m : ℕ) :
-  IsCompact (tsupport (cutoff (S := S) m)) := (exists_cutoff (S := S) m).choose_spec.2.1
+    IsCompact (tsupport (cutoff (S := S) m)) :=
+  ((exhaustion (S := S)).exists_monotone_cutoff.choose_spec.1 m).isCompact
 
 /-- The `m`-th cut-off equals `1` on the `m`-th set of the compact exhaustion. -/
 private theorem cutoff_eqOn_one (m : ℕ) : EqOn (cutoff (S := S) m) 1 (exhaustion m) :=
-  (exists_cutoff (S := S) m).choose_spec.1
+  (exhaustion (S := S)).exists_monotone_cutoff.choose_spec.2.2.2.1 m
 
 /-- Each cut-off of the compact exhaustion is nonnegative. -/
 private theorem cutoff_nonneg (m : ℕ) (x : S) : 0 ≤ cutoff (S := S) m x :=
-  ((exists_cutoff (S := S) m).choose_spec.2.2 x).1
+  ((exhaustion (S := S)).exists_monotone_cutoff.choose_spec.2.2.1 m x).1
 
 /-- Each cut-off of the compact exhaustion is at most `1`. -/
 private theorem cutoff_le_one (m : ℕ) (x : S) : cutoff (S := S) m x ≤ 1 :=
-  ((exists_cutoff (S := S) m).choose_spec.2.2 x).2
+  ((exhaustion (S := S)).exists_monotone_cutoff.choose_spec.2.2.1 m x).2
 
 /-- The cut-off of the `m`-th set of a compact exhaustion of `S`, as a compactly supported
 continuous function. It equals `1` on that set and takes values in `[0, 1]`. -/
@@ -446,32 +441,10 @@ theorem exists_seq_compactlySupported_integral_approx (S : Type*) [TopologicalSp
       (∀ f : C_c(S, ℝ), ∃ K : Set S, IsCompact K ∧ ∀ δ : ℝ, 0 < δ → ∃ n : ℕ,
         ∀ (μ : Measure S) [IsFiniteMeasureOnCompacts μ],
           |∫ y, f y ∂μ - ∫ y, g n y ∂μ| ≤ δ * μ.real K) := by
-  refine ⟨vagueTestSeq, ?_, ?_, ?_⟩
-  · intro μ ν _ _ hg
-    refine Measure.ext_of_integral_eq_on_compactlySupported fun f ↦ ?_
-    obtain ⟨m, hm⟩ := (exhaustion (S := S)).exists_superset_of_isCompact
-      f.hasCompactSupport.isCompact
-    have hcont (ρ : Measure S) [IsFiniteMeasureOnCompacts ρ] :
-        Continuous fun h : C(S, ℝ) ↦ ∫ y, cutoff m y * h y ∂ρ :=
-      continuous_integral_of_compact_support ρ (isCompact_tsupport_cutoff m)
-        (((cutoff m).continuous.comp continuous_snd).mul continuous_eval)
-        fun _ _ hy ↦ subset_tsupport _ (left_ne_zero_of_mul hy)
-    have hEq := congrFun ((TopologicalSpace.denseRange_denseSeq C(S, ℝ)).equalizer
-      (hcont μ) (hcont ν)
-      (funext fun j ↦ by
-        have h := hg (Nat.pair m (j + 1))
-        simpa only [vagueTestSeq_pair_succ_apply, Function.comp_apply] using h))
-      f.toContinuousMap
-    have hχf (y : S) : cutoff m y * f y = f y := by
-      by_cases hy : y ∈ tsupport f
-      · simp [cutoff_eqOn_one m (hm hy)]
-      · simp [image_eq_zero_of_notMem_tsupport hy]
-    simpa [hχf] using hEq
-  · intro K hK
-    obtain ⟨p, hp⟩ := (exhaustion (S := S)).exists_superset_of_isCompact hK
-    exact ⟨Nat.pair p 0, fun μ _ ↦ by
-      simpa only [vagueTestSeq_pair_zero] using measureReal_le_integral_cutoff (μ := μ) hp⟩
-  · intro f
+  have hApprox (f : C_c(S, ℝ)) :
+      ∃ K : Set S, IsCompact K ∧ ∀ δ : ℝ, 0 < δ → ∃ n : ℕ,
+        ∀ (μ : Measure S) [IsFiniteMeasureOnCompacts μ],
+          |∫ y, f y ∂μ - ∫ y, vagueTestSeq n y ∂μ| ≤ δ * μ.real K := by
     obtain ⟨m, hm⟩ := (exhaustion (S := S)).exists_superset_of_isCompact
       f.hasCompactSupport.isCompact
     refine ⟨tsupport (cutoff (S := S) m), isCompact_tsupport_cutoff m, fun δ hδ ↦ ?_⟩
@@ -480,6 +453,28 @@ theorem exists_seq_compactlySupported_integral_approx (S : Type*) [TopologicalSp
     rw [← Real.norm_eq_abs]
     exact f.norm_integral_sub_integral_le _ (isCompact_tsupport_cutoff m)
       (fun x ↦ by simpa only [Real.norm_eq_abs] using happrox x) hfg
+  refine ⟨vagueTestSeq, ?_, ?_, hApprox⟩
+  · intro μ ν _ _ hg
+    refine Measure.ext_of_integral_eq_on_compactlySupported fun f ↦ ?_
+    obtain ⟨K, _, hK⟩ := hApprox f
+    apply sub_eq_zero.mp
+    apply abs_eq_zero.mp
+    apply le_antisymm _ (abs_nonneg _)
+    by_contra! hpos
+    have hmass : 0 < μ.real K + ν.real K + 1 := by positivity
+    obtain ⟨n, hn⟩ := hK (_ / (μ.real K + ν.real K + 1)) (div_pos hpos hmass)
+    have hμ := hn μ
+    have hν := hn ν
+    rw [hg n] at hμ
+    rw [abs_sub_comm] at hν
+    have hle := abs_sub_le (∫ y, f y ∂μ) (∫ y, vagueTestSeq n y ∂ν) (∫ y, f y ∂ν)
+    have hcancel := div_mul_cancel₀ |∫ y, f y ∂μ - ∫ y, f y ∂ν| hmass.ne'
+    rw [mul_add, mul_one, mul_add] at hcancel
+    linarith only [hμ, hν, hle, hcancel, div_pos hpos hmass]
+  · intro K hK
+    obtain ⟨p, hp⟩ := (exhaustion (S := S)).exists_superset_of_isCompact hK
+    exact ⟨Nat.pair p 0, fun μ _ ↦ by
+      simpa only [vagueTestSeq_pair_zero] using measureReal_le_integral_cutoff (μ := μ) hp⟩
 
 end CompactTestSeqDefs
 
