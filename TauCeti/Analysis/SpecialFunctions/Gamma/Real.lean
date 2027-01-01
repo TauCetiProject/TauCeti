@@ -33,6 +33,7 @@ derivative of real Gamma, and relates it to Mathlib's `Complex.digamma`.
 * `Real.log_Gamma_add_one`: the recurrence `log Γ(x + 1) = log x + log Γ(x)`.
 * `Real.digamma_one`, `Real.digamma_apply_add_one`, `Real.digamma_apply_add_nat`: the value
   `ψ(1) = -γ` and the recurrence `ψ(x + 1) = ψ(x) + 1 / x` with its iterates.
+* `Real.digamma_nat_add_one`: the value `ψ(n + 1) = H_n - γ` for every natural number `n`.
 * `Real.digamma_le_log_le`: for `x > 0`, `ψ(x) ≤ log x ≤ ψ(x + 1)`.
 * `Real.digamma_half_lt_log_pi`, `Real.digamma_lt_log_two_mul_pi`: for `0 < σ < 2π`,
   `ψ(σ / 2) < log π` and `ψ(σ) < log (2π)`, so the logarithmic derivatives of the archimedean
@@ -158,6 +159,13 @@ theorem digamma_apply_add_nat {x : ℝ} (hx : ∀ m : ℕ, x ≠ -(m : ℝ)) (n 
   push_cast
   simpa [← Complex.digamma_ofReal] using
     Complex.digamma_apply_add_nat (Complex.ofReal_ne_neg_nat hx) n
+
+/-- The real digamma function at a positive integer, in terms of harmonic numbers. -/
+theorem digamma_nat_add_one (n : ℕ) : digamma (n + 1) = harmonic n - eulerMascheroniConstant := by
+  apply Complex.ofReal_injective
+  rw [← Complex.digamma_ofReal]
+  push_cast
+  exact Complex.digamma_nat_add_one n
 
 private theorem log_Gamma_slope {x : ℝ} (hx : 0 < x) :
     slope (log ∘ Gamma) x (x + 1) = log x := by

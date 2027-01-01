@@ -50,8 +50,6 @@ equating it with a derivative value, and covers `u = v`.
 * `TauCeti.strictMonoOn_of_hasDerivAt_pos`: strict monotonicity from a positive derivative.
 * `TauCeti.strictMonoOn_Icc_of_hasDerivAt_pos`: strict monotonicity on `[a, b]` from a positive
   derivative on `(a, b)`.
-* `TauCeti.pos_of_hasDerivAt_pos`, `TauCeti.neg_of_hasDerivAt_neg`: a function vanishing at `0`
-  with positive (negative) derivative on `(0, ∞)` is positive (negative) there.
 * `TauCeti.le_of_tendsto_endpoints_of_deriv_ge`: a vanishing lower error bound for derivatives
   orders the limiting endpoint values.
 * `TauCeti.mem_Icc_of_derivWithin_ne_zero`: a nonzero derivative within `[l, r]` lies in `[l, r]`.
@@ -269,25 +267,6 @@ theorem strictMonoOn_Icc_of_hasDerivAt_pos {f f' : ℝ → ℝ} {a b : ℝ}
   strictMonoOn_of_hasDerivWithinAt_pos (convex_Icc a b) hfc
     (fun x hx => (hf x (by rwa [interior_Icc] at hx)).hasDerivWithinAt)
     (fun x hx => hf' x (by rwa [interior_Icc] at hx))
-
-/-- A real function that vanishes at `0` and has positive derivative on `(0, ∞)` is positive on
-`(0, ∞)`. -/
-theorem pos_of_hasDerivAt_pos {f f' : ℝ → ℝ} (hf : ∀ y, HasDerivAt f (f' y) y) (h0 : f 0 = 0)
-    (hf' : ∀ y, 0 < y → 0 < f' y) : ∀ x, 0 < x → 0 < f x := by
-  intro x hx
-  have h := strictMonoOn_Icc_of_hasDerivAt_pos (a := 0) (b := x) (f := f) (f' := f')
-    (fun y _ => (hf y).continuousAt.continuousWithinAt)
-    (fun y _ => hf y) (fun y hy => hf' y hy.1)
-    (left_mem_Icc.2 hx.le) (right_mem_Icc.2 hx.le) hx
-  rwa [h0] at h
-
-/-- A real function that vanishes at `0` and has negative derivative on `(0, ∞)` is negative on
-`(0, ∞)`. -/
-theorem neg_of_hasDerivAt_neg {f f' : ℝ → ℝ} (hf : ∀ y, HasDerivAt f (f' y) y) (h0 : f 0 = 0)
-    (hf' : ∀ y, 0 < y → f' y < 0) : ∀ x, 0 < x → f x < 0 := by
-  intro x hx
-  exact neg_pos.1 (pos_of_hasDerivAt_pos (f := fun y => -f y) (f' := fun y => -f' y)
-    (fun y => (hf y).neg) (by simp [h0]) (fun y hy => neg_pos.2 (hf' y hy)) x hx)
 
 /-- For a family of functions continuous on `[a, b]` and differentiable on `(a, b)`,
 a derivative lower bound `-B j` with `B` tending to zero orders the limiting endpoint

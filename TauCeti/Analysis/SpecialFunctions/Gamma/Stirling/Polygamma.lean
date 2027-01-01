@@ -34,7 +34,9 @@ establishing:
   `TauCeti.digamma_lt_log_sub_inv_two_mul_sub_sum`,
   `TauCeti.log_sub_inv_two_mul_sub_sum_lt_digamma`: digamma brackets on `(0, ∞)`.
 * `TauCeti.digamma_lt_log_sub_inv_two_mul_sub_add`,
-  `TauCeti.log_sub_inv_two_mul_sub_add_sub_lt_digamma`: their explicit order-four specializations.
+  `TauCeti.log_sub_inv_two_mul_sub_add_sub_lt_digamma`:
+  the `m = 1` cases of the arbitrary-order brackets, an order-four upper bound
+  and an order-six lower bound.
 * `TauCeti.polygammaStirlingSum`,
   `TauCeti.iteratedDeriv_succ_realStirlingSeriesRemainder`,
   `TauCeti.polygammaStirlingSum_lt_neg_one_pow_mul_iteratedDeriv_digamma`,
@@ -129,7 +131,7 @@ theorem digamma_lt_log_sub_inv_two_mul_sub_add {x : ℝ} (hx : 0 < x) :
   rw [hs, key] at h
   linarith
 
-/-- Order-four lower digamma bracket on `(0, ∞)`:
+/-- Order-six lower digamma bracket on `(0, ∞)`:
 `log x - 1 / (2x) - 1 / (12x²) + 1 / (120x⁴) - 1 / (252x⁶) < ψ(x)`. -/
 theorem log_sub_inv_two_mul_sub_add_sub_lt_digamma {x : ℝ} (hx : 0 < x) :
     Real.log x - 1 / (2 * x) - 1 / (12 * x ^ 2) + 1 / (120 * x ^ 4) -

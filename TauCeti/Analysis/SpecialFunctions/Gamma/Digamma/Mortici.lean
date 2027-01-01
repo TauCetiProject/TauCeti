@@ -97,7 +97,7 @@ private theorem logarithmic_bracket {x : ℝ} (hx : 0 < x) :
   have hx1 : 0 < x + 1 := by positivity
   have hz : 0 < zz := by positivity
   have he : 0 < Real.exp zz - 1 := sub_pos.2 (Real.one_lt_exp_iff.2 hz)
-  have h2 : w2 zz < zz / (Real.exp zz - 1) := one_sub_div_add_sq_sub_lt_div_exp_sub_one hz
+  have h2 : w2 zz < zz / (Real.exp zz - 1) := one_sub_div_add_sq_sub_lt_div_exp_sub_one hz.ne'
   have h3 : zz / (Real.exp zz - 1) < w3 zz := div_exp_sub_one_lt_one_sub_div_add_sq_sub_add zz
   have hq : 0 < zz / (Real.exp zz - 1) := div_pos hz he
   have l2 := Real.log_lt_log (w2_pos hx) h2
@@ -360,13 +360,7 @@ theorem mortici_harmonic_log_estimate {n : ℕ} (hn : 1 ≤ n) :
         -1 / (24 * (n : ℝ) ^ 2) + 1 / (12 * (n : ℝ) ^ 3) - 337 / (2880 * (n : ℝ) ^ 4) +
           97 / (720 * (n : ℝ) ^ 5) := by
   have hx : (0 : ℝ) < n := by exact_mod_cast hn
-  have hd : Real.digamma ((n : ℝ) + 1) =
-      (harmonic n : ℝ) - Real.eulerMascheroniConstant := by
-    apply Complex.ofReal_injective
-    rw [← Complex.digamma_ofReal]
-    push_cast
-    exact Complex.digamma_nat_add_one n
-  simpa only [hd] using mortici_digamma_log_estimate hx
+  simpa only [Real.digamma_nat_add_one] using mortici_digamma_log_estimate hx
 
 end TauCeti
 
