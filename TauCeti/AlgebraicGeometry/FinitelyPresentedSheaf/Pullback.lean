@@ -80,6 +80,8 @@ instance (f : X ⟶ Y) : (pullback f).PreservesEpimorphisms where
   preserves φ _ := by
     have h : Epi ((toModules X).map ((pullback f).map φ)) := by
       rw [toModules_map_pullback_map]
+      -- `toModules Y` preserves the epimorphism `φ` because it preserves finite colimits, by the
+      -- instance in `FinitelyPresentedSheaf/Colimits.lean`.
       exact Functor.map_epi (Scheme.Modules.pullback f) ((toModules Y).map φ)
     exact (toModules X).epi_of_epi_map h
 

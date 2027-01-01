@@ -138,6 +138,8 @@ theorem Modules.exists_epi_isFlatOver_pullback_fiberι_iso [IsDedekindDomain R]
       (e : (pullback (f.fiberι (genericPoint (Spec (.of R))))).obj G₀ ≅ Q),
       G₀.IsFlatOver f ∧
         (pullback (f.fiberι (genericPoint (Spec (.of R))))).map p ≫ e.hom = q :=
+  -- `f.fiberι _` is quasi-compact because it is affine, by the instance
+  -- `Scheme.Hom.isAffineHom_fiberι` in `Fibers/ResidueField.lean`.
   exists_epi_isFlatOver_pullback_iso (f.apply_fiberι _) q
 
 end AlgebraicGeometry.Scheme
