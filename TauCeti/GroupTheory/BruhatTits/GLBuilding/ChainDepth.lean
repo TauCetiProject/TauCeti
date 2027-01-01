@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Basic.Real.Basic
 public import TauCeti.GroupTheory.BruhatTits.LatticeClass
 import Mathlib.Order.Int.LeastGreatest
 import TauCeti.Algebra.Module.Lattice.LengthIndex
@@ -17,7 +16,8 @@ import TauCeti.RingTheory.Ideal.KrullIntersection
 
 For a nonempty chain of full lattices over a discrete valuation ring stable under nonzero
 scalars, the least lattice containing a nonzero vector determines its value. A strictly
-decreasing grading then recovers each lattice as the set of vectors of value at least its grade.
+decreasing grading with values in a preorder then recovers each lattice as the set of vectors of
+value at least its grade.
 
 ## Main results
 
@@ -95,16 +95,16 @@ theorem IsChain.exists_isLeast_mem_of_isFullLattice (hC : IsChain (· ≤ ·) C)
   rw [← lengthIndex_add_lengthIndex K _ (L : Submodule O V) _] at hi
   exact (lt_add_of_pos_right _ hpos).not_ge hi
 
-/-- For a strictly decreasing real grading `c` of a nonempty scalar-stable chain of full
-lattices over a discrete valuation ring, there is a function `α` taking zero to `⊤` and each
-nonzero vector to the grade of its least containing member. For every member `L`, membership
-is equivalent to having value at least `c L`. -/
-theorem IsChain.exists_forall_mem_iff_grade_le (hC : IsChain (· ≤ ·) C)
-    (hne : C.Nonempty) (hs : ∀ a : Kˣ, ∀ L ∈ C, a • L ∈ C)
-    (c : fullLattices O K V → ℝ) (hc : StrictAntiOn c C) :
-    ∃ α : V → WithTop ℝ, α 0 = ⊤ ∧
+/-- For a strictly decreasing grading `c`, with values in a preorder, of a nonempty
+scalar-stable chain of full lattices over a discrete valuation ring, there is a function `α` taking
+zero to `⊤` and each nonzero vector to the grade of its least containing member. For every member
+`L`, membership is equivalent to having value at least `c L`. -/
+theorem IsChain.exists_forall_mem_iff_grade_le {Γ : Type*} [Preorder Γ]
+    (hC : IsChain (· ≤ ·) C) (hne : C.Nonempty) (hs : ∀ a : Kˣ, ∀ L ∈ C, a • L ∈ C)
+    (c : fullLattices O K V → Γ) (hc : StrictAntiOn c C) :
+    ∃ α : V → WithTop Γ, α 0 = ⊤ ∧
       (∀ x ≠ 0, ∃ L, IsLeast {M ∈ C | x ∈ (M : Submodule O V)} L ∧ α x = c L) ∧
-      ∀ L ∈ C, ∀ x, x ∈ (L : Submodule O V) ↔ (c L : WithTop ℝ) ≤ α x := by
+      ∀ L ∈ C, ∀ x, x ∈ (L : Submodule O V) ↔ (c L : WithTop Γ) ≤ α x := by
   classical
   choose L hL using fun (x : V) (hx : x ≠ 0) ↦
     hC.exists_isLeast_mem_of_isFullLattice hne hs hx
