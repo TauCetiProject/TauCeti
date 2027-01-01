@@ -18,7 +18,8 @@ import TauCeti.Topology.LocallyConstant.Algebra
 /-!
 # The completed group algebra as the dual of the locally constant functions
 
-Let `Γ` be a compact topological group, `R` a commutative ring and `M` an `R`-module. An element
+Let `Γ` be a compact group with continuous multiplication, `R` a commutative ring and `M` an
+`R`-module. An element
 `x` of the completed group algebra `R[[Γ]]` integrates a locally constant function `f : Γ → M`:
 such an `f` factors through some finite quotient `Γ ⧸ N`, and the integral is
 `∑ q, x_N(q) • f(q)`, where `x_N ∈ R[Γ ⧸ N]` is the projection of `x`. This gives a pairing
@@ -42,6 +43,8 @@ modules over Iwasawa algebras.
 * `TauCeti.completedGroupAlgebra.integral_eq_linearCombination`: the integral of a function that
   factors through `Γ ⧸ N` is computed by the projection to `R[Γ ⧸ N]`.
 * `TauCeti.completedGroupAlgebra.integral_of`: a group element integrates by evaluation.
+* `TauCeti.completedGroupAlgebra.integral_injective`: with values in a faithful `R`-module, an
+  element of `R[[Γ]]` is determined by the integrals against it.
 * `TauCeti.completedGroupAlgebra.integral_bijective`: over a complete Noetherian local ring, with
   values in an injective envelope of the residue field, the pairing identifies `R[[Γ]]` with the
   dual of the locally constant functions.
@@ -59,10 +62,10 @@ namespace TauCeti.completedGroupAlgebra
 universe u v
 
 variable (R : Type u) [CommRing R] (Γ : Type*) [Group Γ] [TopologicalSpace Γ]
-  [IsTopologicalGroup Γ] [CompactSpace Γ] (M : Type v) [AddCommGroup M] [Module R M]
+  [ContinuousMul Γ] [CompactSpace Γ] (M : Type v) [AddCommGroup M] [Module R M]
 
 variable {R Γ M} in
-omit [IsTopologicalGroup Γ] [CompactSpace Γ] in
+omit [ContinuousMul Γ] [CompactSpace Γ] in
 /-- The finite sum computing an integral does not depend on the level through which the integrand
 factors. -/
 private theorem linearCombination_proj_eq (x : completedGroupAlgebra R Γ)
@@ -146,6 +149,22 @@ theorem integral_of (γ : Γ) (f : LocallyConstant Γ M) :
   obtain ⟨N, h, hf⟩ := exists_level Γ M f
   simp [integral_eq_linearCombination _ hf, proj_of, hf]
 
+/-- The unit of `R[[Γ]]` integrates a locally constant function by evaluation at `1`. -/
+@[simp]
+theorem integral_one (f : LocallyConstant Γ M) : integral R Γ M 1 f = f 1 := by
+  rw [← map_one (of R Γ), integral_of]
+
+/-- **Integrals separate the elements of the completed group algebra.** If `R` acts faithfully on
+`M`, then an element of `R[[Γ]]` is determined by the integrals of the locally constant functions
+`Γ → M` against it. -/
+theorem integral_injective [FaithfulSMul R M] : Function.Injective (integral R Γ M) := by
+  refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ext fun N ↦ MonoidAlgebra.coeff_injective
+    (Finsupp.eq_of_forall_linearCombination_eq (M := M) fun h ↦ ?_)
+  let f : LocallyConstant Γ M :=
+    ⟨h ∘ (↑), isLocallyConstant_iff_exists_comp_quotientMk_eq.2 ⟨N, h, rfl⟩⟩
+  rw [← integral_eq_linearCombination x (f := f) fun _ ↦ rfl, hx]
+  simp
+
 section Bijective
 
 variable [IsLocalRing R] [IsNoetherianRing R] [IsAdicComplete (IsLocalRing.maximalIdeal R) R]
@@ -161,8 +180,8 @@ theorem integral_bijective (hι : IsInjectiveEnvelope ι) :
   -- `M` detects the elements of `R`, so `R` acts faithfully on it.
   have : FaithfulSMul R M := ⟨fun {r s} hrs ↦ injective_applyₗ_of_injective hι.injective <|
     LinearMap.ext fun φ ↦ by
-      rw [LinearMap.applyₗ_apply_apply, LinearMap.applyₗ_apply_apply, ← mul_one r, ← mul_one s,
-        ← smul_eq_mul, ← smul_eq_mul, map_smul, map_smul, hrs]⟩
+      have hφ (t : R) : φ t = t • φ 1 := by simp [← map_smul]
+      simpa [hφ r, hφ s] using hrs (φ 1)⟩
   have hπ (N : OpenNormalSubgroup Γ) :
       IsLocallyConstant (QuotientGroup.mk (s := N.toSubgroup) : Γ → Γ ⧸ N.toSubgroup) :=
     isLocallyConstant_iff_exists_comp_quotientMk_eq.2 ⟨N, id, rfl⟩
@@ -170,11 +189,7 @@ theorem integral_bijective (hι : IsInjectiveEnvelope ι) :
   let L (N : OpenNormalSubgroup Γ) := (hπ N).funLeft R M
   have hL (N : OpenNormalSubgroup Γ) (h : Γ ⧸ N.toSubgroup → M) (γ : Γ) : L N h γ = h γ := by
     rw [IsLocallyConstant.coe_funLeft, Function.comp_apply]
-  refine ⟨(injective_iff_map_eq_zero _).2 fun x hx ↦ ext fun N ↦ ?_, fun G ↦ ?_⟩
-  · refine MonoidAlgebra.coeff_injective
-      (Finsupp.eq_of_forall_linearCombination_eq (M := M) fun h ↦ ?_)
-    rw [← integral_eq_linearCombination x (hL N h), hx, LinearMap.zero_apply, map_zero,
-      MonoidAlgebra.coeff_zero, map_zero]
+  refine ⟨integral_injective, fun G ↦ ?_⟩
   -- On the functions supported on one class of `Γ ⧸ N`, the functional `G` is a scalar.
   choose c hc using fun (N : OpenNormalSubgroup Γ) (q : Γ ⧸ N.toSubgroup) ↦
     hι.exists_eq_smul_id (G ∘ₗ L N ∘ₗ LinearMap.single R (fun _ ↦ M) q)

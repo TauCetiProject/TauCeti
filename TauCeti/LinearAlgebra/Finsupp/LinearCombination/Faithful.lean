@@ -31,9 +31,6 @@ theorem eq_of_forall_linearCombination_eq {R M X : Type*} [Semiring R] [AddCommM
     (h : ∀ g : X → M, linearCombination R g y = linearCombination R g z) : y = z := by
   classical
   refine ext fun q ↦ FaithfulSMul.eq_of_smul_eq_smul (α := M) fun m ↦ ?_
-  have hsingle (w : X →₀ R) : linearCombination R (Pi.single q m) w = w q • m := by
-    rw [linearCombination_apply, sum_eq_single q (fun b _ hb ↦ by
-      rw [Pi.single_eq_of_ne hb, smul_zero]) (fun _ ↦ zero_smul R _), Pi.single_eq_same]
-  rw [← hsingle, ← hsingle, h]
+  simpa only [linearCombination_single_index] using h (Pi.single q m)
 
 end Finsupp

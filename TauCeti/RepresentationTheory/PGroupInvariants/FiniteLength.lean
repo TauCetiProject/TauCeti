@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.PGroup
 public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.RingTheory.FiniteLength
+import TauCeti.Algebra.CharP.LinearMaps
 import TauCeti.RepresentationTheory.Invariants
 import TauCeti.RepresentationTheory.Stabilizer
 import TauCeti.RingTheory.Length.Kernel
@@ -36,17 +37,6 @@ public section
 namespace Representation
 
 variable {k : Type*} [CommRing k]
-
-/-- If `p` kills `V` and `z ^ p ^ n = 1`, then `ρ z - 1` is nilpotent. -/
-private theorem sub_one_pow_eq_zero {G V : Type*} [Group G] [AddCommGroup V] [Module k V] {p : ℕ}
-    [Fact p.Prime] (ρ : Representation k G V) (hV : ∀ v : V, p • v = 0) {z : G} {n : ℕ}
-    (hz : z ^ p ^ n = 1) : (ρ z - 1) ^ p ^ n = 0 := by
-  have hp : (p : Module.End k V) = 0 := LinearMap.ext fun v ↦ by
-    rw [natCast_apply_eq_smul, hV, LinearMap.zero_apply]
-  obtain ⟨r, hr⟩ := (Commute.one_right (ρ z - 1)).exists_add_pow_prime_pow_eq
-    (Fact.out : p.Prime) n
-  rwa [sub_add_cancel, ← map_pow, hz, map_one, one_pow, hp, zero_mul, zero_mul, zero_mul, add_zero,
-    right_eq_add] at hr
 
 /-- **Finite length is detected on the invariants of a finite `p`-group.** Let a finite `p`-group
 `G` act linearly on a module `V` killed by `p`, over any commutative ring. If the invariants have
@@ -85,7 +75,9 @@ theorem isFiniteLength_of_isPGroup {G V : Type*} [Group G] [Finite G] [AddCommGr
       exact mem_stabilizer.1 (hle g.property)
     obtain ⟨n, hn⟩ := hG z
     have hlen := Module.End.length_ker_pow_le (ρ z - 1) (p ^ n)
-    rw [sub_one_pow_eq_zero ρ hV hn, LinearMap.ker_zero, Module.length_top] at hlen
+    have hpow : ρ z ^ p ^ n = 1 := by rw [← map_pow, hn, map_one]
+    rw [Module.End.sub_one_pow_prime_pow_eq_zero Fact.out hV hpow, LinearMap.ker_zero,
+      Module.length_top] at hlen
     have hk := Module.length_ne_top_iff.2
       (hfix.of_injective (f := Submodule.inclusion hker) (Submodule.inclusion_injective hker))
     exact Module.length_ne_top_iff.1

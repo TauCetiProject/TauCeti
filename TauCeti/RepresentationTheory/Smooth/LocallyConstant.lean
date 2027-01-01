@@ -346,7 +346,7 @@ namespace Representation
 open TauCeti
 
 variable {R G V M : Type*} [Semiring R] [Group G] [TopologicalSpace G]
-  [SeparatelyContinuousMul G] [ContinuousInv G] [AddCommMonoid V] [Module R V] [AddCommMonoid M]
+  [ContinuousConstSMul G G] [AddCommMonoid V] [Module R V] [AddCommMonoid M]
   [Module R M] (ρ : Representation R G V) [IsSmooth ρ]
 
 /-- **Matrix coefficients of a functional, at the inverse.** For a smooth representation `ρ` and a
@@ -354,8 +354,7 @@ linear map `f : V → M`, the map sending `v` to the locally constant function `
 intertwines `ρ` with the translation representation. -/
 def matrixCoefficientMapCompInv (f : V →ₗ[R] M) :
     ρ.IntertwiningMap (locallyConstantRep R G G M) where
-  toFun v := ⟨fun g ↦ f (ρ g⁻¹ v),
-    ((ρ.isLocallyConstant_orbit v).comp f).comp_continuous continuous_inv⟩
+  toFun v := ⟨fun g ↦ f (ρ g⁻¹ v), (ρ.isLocallyConstant_orbit_inv v).comp f⟩
   map_add' _ _ := LocallyConstant.ext fun _ ↦ by simp
   map_smul' _ _ := LocallyConstant.ext fun _ ↦ by simp
   isIntertwining' g := LinearMap.ext fun v ↦ LocallyConstant.ext fun h ↦ by simp

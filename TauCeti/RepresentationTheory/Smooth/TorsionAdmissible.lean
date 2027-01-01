@@ -12,6 +12,8 @@ import TauCeti.RepresentationTheory.Invariants
 import TauCeti.RepresentationTheory.Subrepresentation.Torsion
 import TauCeti.RingTheory.Artinian.FiniteLength
 import TauCeti.RingTheory.Length
+import TauCeti.RingTheory.Length.Kernel
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
 /-!
 # Torsion-admissible representations
@@ -48,6 +50,8 @@ torsion-admissible exactly when the representation is locally admissible
   `Representation.IsTorsionAdmissible.of_hasBasis`,
   `Representation.isTorsionAdmissible_iff_of_hasBasis`: it suffices to test a family of subgroups
   refining every compact open subgroup, such as a basis of neighbourhoods of `1`.
+* `Representation.IsTorsionAdmissible.of_forall_openNormalSubgroup`: for a compact group it suffices
+  that `V^N[a]` has finite length for every open normal subgroup `N`.
 * `Representation.IsTorsionAdmissible.of_injective`: torsion admissibility passes back along an
   injective intertwining map, so to subrepresentations
   (`Subrepresentation.isTorsionAdmissible_toRepresentation`), and equivalent representations are
@@ -56,7 +60,7 @@ torsion-admissible exactly when the representation is locally admissible
   direct sums of torsion-admissible representations are torsion-admissible.
 * `Representation.IsTorsionAdmissible.comp`: restriction along a continuous open homomorphism, in
   particular to an open subgroup, preserves torsion admissibility.
-* `Representation.isTorsionAdmissible_comp_openSubgroup_iff`: torsion admissibility can be tested
+* `OpenSubgroup.isTorsionAdmissible_comp_iff`: torsion admissibility can be tested
   after restriction to one open subgroup.
 * `Representation.IsTorsionAdmissible.of_dvd_pow`: torsion admissibility for `b` implies it for
   every `a` dividing a power of `b`.
@@ -167,6 +171,18 @@ theorem isTorsionAdmissible_iff_of_hasBasis {ι : Type*} {p : ι → Prop} {U : 
   ⟨fun h i hi ↦ h.isFiniteLength (U i) (hUc i hi),
     IsTorsionAdmissible.of_hasBasis (U := fun i ↦ (U i : Subgroup G)) hU⟩
 
+/-- **Torsion admissibility for a compact group.** A representation of a compact group is
+torsion-admissible with respect to `a` as soon as `V^N[a]` has finite length for every open normal
+subgroup `N`: these subgroups are cofinal, and the first layer of the `a`-power torsion of `V^N`
+bounds the others. -/
+theorem IsTorsionAdmissible.of_forall_openNormalSubgroup [SeparatelyContinuousMul G]
+    [CompactSpace G] (h : ∀ N : OpenNormalSubgroup G, IsFiniteLength A
+      ↥(invariants (ρ.comp N.toSubgroup.subtype) ⊓ Submodule.torsionBy A V a)) :
+    IsTorsionAdmissible a ρ :=
+  of_forall_le (p := fun _ : OpenNormalSubgroup G ↦ True) (U := fun N ↦ N.toSubgroup)
+    (fun K _ ↦ K.exists_openNormalSubgroup_le.imp fun _ hN ↦ ⟨True.intro, hN.1⟩)
+    fun N _ j ↦ Submodule.isFiniteLength_inf_torsionBy_pow (h N) j
+
 /-! ### Subrepresentations, direct sums and restriction -/
 
 /-- Torsion admissibility passes back along an injective intertwining map; in particular a
@@ -235,7 +251,7 @@ instance IsTorsionAdmissible.comp_openSubgroup [IsTorsionAdmissible a ρ] (H : O
 
 /-- **Torsion admissibility is local.** A representation of a topological group is
 torsion-admissible if and only if its restriction to one open subgroup is. -/
-theorem isTorsionAdmissible_comp_openSubgroup_iff [SeparatelyContinuousMul G]
+theorem _root_.OpenSubgroup.isTorsionAdmissible_comp_iff [SeparatelyContinuousMul G]
     (H : OpenSubgroup G) :
     IsTorsionAdmissible a (ρ.comp (H : Subgroup G).subtype) ↔ IsTorsionAdmissible a ρ := by
   refine ⟨fun h ↦ ⟨fun K hK j ↦ ?_⟩, fun _ ↦ inferInstance⟩

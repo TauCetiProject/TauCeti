@@ -8,31 +8,33 @@ module
 public import TauCeti.RepresentationTheory.Smooth.CompletedGroupAlgebra.Dual
 public import TauCeti.RepresentationTheory.Smooth.TorsionAdmissible
 import TauCeti.RepresentationTheory.Smooth.ProP
+import TauCeti.RingTheory.AdicCompletion.Noetherian
+import TauCeti.RingTheory.AdicCompletion.Sup
 import TauCeti.RingTheory.Artinian.FiniteLength
 import TauCeti.RingTheory.Artinian.Module
-import TauCeti.RingTheory.Artinian.Quotient
 import TauCeti.RingTheory.MatlisDuality.FiniteLength
 import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.CosetBasis
 
 /-!
 # Torsion admissibility and the dual over the completed group algebra
 
-Let `G` be a topological group, `A` a complete Noetherian local ring with `A ⧸ (p)` Artinian, `E` an
-injective envelope of the residue field of `A`, and `V` a smooth `p`-power torsion representation of
+Let `G` be a topological group, `A` a complete local ring with `A ⧸ (p)` Artinian, `E` an injective
+envelope of the residue field of `A`, and `V` a smooth `p`-power torsion representation of
 `G` over `A`. For a compact open subgroup `U` of `G`, the dual `Hom_A(V, E)` is a module over the
 completed group algebra `A[[U]]` (`Representation.dualModuleOverCompletedGroupAlgebra`). If `U` has
 an open pro-`p` subgroup, as every compact subgroup of a `p`-adic group does, then `V` is
 torsion-admissible if and only if this dual is finitely generated over `A[[U]]`. For `A = 𝒪` the
 integers of a finite extension `L` of `ℚ_p` and `E = L/𝒪`, the dual is the Pontryagin dual `V^∨`.
 
-The implication from the dual to `V` uses no pro-`p` hypothesis and needs `A` to be neither complete
-nor Noetherian. If `N` is an open normal subgroup of `U`, a finitely generated dual restricts to a
-finitely generated `A`-module of functionals on `V^N[p^j]`, killed by `p^j`, hence of finite length;
-Matlis duality gives the same length to `V^N[p^j]`. For the converse, let `P` be an open pro-`p`
-subgroup of `U`. The module `V^P[p]` is Artinian, so it embeds in a finite power of `E`, and the
-coordinates of the embedding extend to functionals on `V`. Every nonzero `P`-subrepresentation of
-`V` meets `V^P[p]` nontrivially, so no nonzero vector is killed by all translates of these
-functionals, and they generate the dual by
+The implication from the dual to `V` uses no pro-`p` hypothesis and does not need `A` to be
+complete. If `N` is an open normal subgroup of `U`, a finitely generated dual restricts to a
+finitely generated `A`-module of functionals on `V^N[p]`, killed by `p`, hence of finite length;
+Matlis duality gives the same length to `V^N[p]`, and this bounds the length of every `V^N[p^j]`.
+For the converse, either `p` is a unit and `V = 0`, or `A` is complete along `(p)` and hence
+Noetherian. In the second case let `P` be an open pro-`p` subgroup of `U`. The module `V^P[p]` is
+Artinian, so it embeds in a finite power of `E`, and the coordinates of the embedding extend to
+functionals on `V`. Every nonzero `P`-subrepresentation of `V` meets `V^P[p]` nontrivially, so no
+nonzero vector is killed by all translates of these functionals, and they generate the dual by
 `Representation.span_range_eq_top_iff_translates_separatePoints`.
 
 In characteristic `p`, extending finitely many functionals from the invariants of a pro-`p` group
@@ -51,7 +53,7 @@ duality, and over any commutative ring, in
 * `Representation.isTorsionAdmissible_iff_finite_dual_over_completedGroupAlgebra`: for `G` compact
   with an open pro-`p` subgroup, torsion admissibility is finite generation of the dual over
   `A[[G]]`.
-* `Representation.isTorsionAdmissible_iff_finite_dual_over_completedGroupAlgebra_comp`: for any `G`
+* `OpenSubgroup.isTorsionAdmissible_iff_finite_dual_over_completedGroupAlgebra`: for any `G`
   and a compact open subgroup `U` of `G` with an open pro-`p` subgroup, torsion admissibility is
   finite generation of the dual over `A[[U]]`.
 
@@ -87,24 +89,17 @@ theorem IsTorsionAdmissible.of_finite_dual_over_completedGroupAlgebra [Separatel
     (h : letI := ρ.dualModuleOverCompletedGroupAlgebra E
       Module.Finite (completedGroupAlgebra A G) (V →ₗ[A] E)) : IsTorsionAdmissible a ρ := by
   have := hι.moduleInjective
-  refine .of_forall_le (p := fun _ : OpenNormalSubgroup G ↦ True) (U := fun N ↦ N.toSubgroup)
-    (fun K _ ↦ ?_) fun N _ j ↦ ?_
-  · have := K.toSubgroup.quotient_finite_of_isOpen K.isOpen
-    have : K.toSubgroup.FiniteIndex := K.toSubgroup.finiteIndex_of_finite_quotient
-    obtain ⟨N, hN, -⟩ := K.exists_openNormalSubgroup_le
-    exact ⟨N, True.intro, hN⟩
-  -- The dual of `V^N[a^j]` is finitely generated and killed by `a^j`, so it has finite length.
-  let S := invariants (ρ.comp N.toSubgroup.subtype) ⊓ Submodule.torsionBy A V (a ^ j)
+  refine .of_forall_openNormalSubgroup fun N ↦ ?_
+  -- The dual of `V^N[a]` is finitely generated and killed by `a`, so it has finite length.
+  let S := invariants (ρ.comp N.toSubgroup.subtype) ⊓ Submodule.torsionBy A V a
   have := N.toSubgroup.quotient_finite_of_isOpen N.isOpen
   have : Module.Finite A (S →ₗ[A] E) :=
     finite_linearMap_of_finite_dual_over_completedGroupAlgebra h N inf_le_left
-  have : IsArtinianRing (A ⧸ Ideal.span {a} ^ j) :=
-    Ideal.isArtinianRing_quotient_pow_of_fg (Submodule.fg_span_singleton a) j
   have hfin : IsFiniteLength A (S →ₗ[A] E) := by
-    refine isFiniteLength_of_isTorsionBySet (I := Ideal.span {a} ^ j) ?_
-    rw [Ideal.span_singleton_pow, Module.isTorsionBySet_span_singleton_iff]
+    refine isFiniteLength_of_isTorsionBySet (I := Ideal.span {a}) ?_
+    rw [Module.isTorsionBySet_span_singleton_iff]
     refine fun f ↦ LinearMap.ext fun v ↦ ?_
-    have hv : a ^ j • v = 0 :=
+    have hv : a • v = 0 :=
       Subtype.ext ((Submodule.mem_torsionBy_iff _ _).1 (Submodule.mem_inf.1 v.property).2)
     rw [LinearMap.smul_apply, ← map_smul, hv, map_zero, LinearMap.zero_apply]
   rw [← Module.length_ne_top_iff, hι.length_linearMap] at hfin
@@ -133,15 +128,14 @@ private theorem exists_finite_family_with_separating_translates [SeparatelyConti
   have h1 : f i w = g w' i := LinearMap.congr_fun (hf i) w'
   rw [← h1, h0, map_zero, Pi.zero_apply]
 
-variable [IsNoetherianRing A] [IsAdicComplete (IsLocalRing.maximalIdeal A) A]
-  [IsTopologicalGroup G]
+variable [IsAdicComplete (IsLocalRing.maximalIdeal A) A] [ContinuousMul G]
 
 /-- Let `A` be a complete Noetherian local ring, `E` an injective envelope of its residue field, and
 `ρ` a smooth `p`-power torsion representation over `A` of a compact pro-`p` group `G`. If the
 invariant vectors killed by `p` form an Artinian module, then the dual `Hom_A(V, E)` is finitely
 generated over `A[[G]]`. -/
 theorem finite_dual_over_completedGroupAlgebra_of_isArtinian_invariants_inf_torsionBy
-    [CompactSpace G] (hG : IsProP p G) [IsSmooth ρ]
+    [IsNoetherianRing A] [CompactSpace G] (hG : IsProP p G) [IsSmooth ρ]
     (hV : ∀ v : V, ∃ n : ℕ, (p : A) ^ n • v = 0) (hι : IsInjectiveEnvelope ι)
     (hart : IsArtinian A ↥(ρ.invariants ⊓ Submodule.torsionBy A V (p : A))) :
     letI := ρ.dualModuleOverCompletedGroupAlgebra E
@@ -154,10 +148,10 @@ theorem finite_dual_over_completedGroupAlgebra_of_isArtinian_invariants_inf_tors
 variable [IsSmooth ρ] [IsArtinianRing (A ⧸ Ideal.span {(p : A)})]
 
 /-- **Torsion admissibility is finite generation of the dual, for compact groups.** Let `G` be a
-compact group with an open pro-`p` subgroup, `A` a complete Noetherian local ring with `A ⧸ (p)`
-Artinian, and `E` an injective envelope of the residue field of `A`. A smooth `p`-power torsion
-representation `V` of `G` is torsion-admissible if and only if its dual `Hom_A(V, E)` is finitely
-generated over `A[[G]]`. -/
+compact group with an open pro-`p` subgroup, `A` a complete local ring with `A ⧸ (p)` Artinian,
+and `E` an injective envelope of the residue field of `A`. A smooth `p`-power torsion representation
+`V` of `G` is torsion-admissible if and only if its dual `Hom_A(V, E)` is finitely generated over
+`A[[G]]`. -/
 theorem isTorsionAdmissible_iff_finite_dual_over_completedGroupAlgebra [CompactSpace G]
     (hG : ∃ P : OpenSubgroup G, IsProP p (P : Subgroup G))
     (hV : ∀ v : V, ∃ n : ℕ, (p : A) ^ n • v = 0) (hι : IsInjectiveEnvelope ι) :
@@ -167,6 +161,18 @@ theorem isTorsionAdmissible_iff_finite_dual_over_completedGroupAlgebra [CompactS
   refine ⟨fun h ↦ ?_, .of_finite_dual_over_completedGroupAlgebra hι _⟩
   obtain ⟨P, hP⟩ := hG
   let := ρ.dualModuleOverCompletedGroupAlgebra E
+  by_cases hp : IsUnit (p : A)
+  · -- If `p` is a unit, then `V = 0`.
+    have : Subsingleton V := subsingleton_of_forall_eq 0 fun v ↦
+      let ⟨n, hn⟩ := hV v
+      (hp.pow n).smul_eq_zero.1 hn
+    infer_instance
+  -- Otherwise `A` is complete along `(p)` with Artinian quotient, so it is Noetherian.
+  have hfg : (Ideal.span {(p : A)}).FG := Submodule.fg_span_singleton _
+  have := IsAdicComplete.of_fg_le (M := A) hfg
+    (IsLocalRing.le_maximalIdeal (mt Ideal.span_singleton_eq_top.1 hp))
+  have : IsNoetherianRing A := Ideal.isNoetherianRing_of_isAdicComplete _ hfg
+  have := (P : Subgroup G).toSubmonoid.continuousMul
   let := dualModuleOverCompletedGroupAlgebra (ρ.comp (P : Subgroup G).subtype) E
   have hart : IsFiniteLength A ↥(invariants (ρ.comp (P : Subgroup G).subtype) ⊓
       Submodule.torsionBy A V (p : A)) := by
@@ -178,18 +184,19 @@ theorem isTorsionAdmissible_iff_finite_dual_over_completedGroupAlgebra [CompactS
         (isFiniteLength_iff_isNoetherian_isArtinian.1 hart).2
 
 /-- **Torsion admissibility is finite generation of the dual.** Let `U` be any compact open
-subgroup of `G` that has an open pro-`p` subgroup, `A` a complete Noetherian local ring with
-`A ⧸ (p)` Artinian, and `E` an injective envelope of the residue field of `A`. A smooth `p`-power
-torsion representation `V` of `G` is torsion-admissible if and only if its dual `Hom_A(V, E)` is
+subgroup of `G` that has an open pro-`p` subgroup, `A` a complete local ring with `A ⧸ (p)`
+Artinian, and `E` an injective envelope of the residue field of `A`. A smooth `p`-power torsion
+representation `V` of `G` is torsion-admissible if and only if its dual `Hom_A(V, E)` is
 finitely generated over `A[[U]]`. In particular the latter condition does not depend on `U`. -/
-theorem isTorsionAdmissible_iff_finite_dual_over_completedGroupAlgebra_comp (U : OpenSubgroup G)
-    [CompactSpace (U : Subgroup G)]
+theorem _root_.OpenSubgroup.isTorsionAdmissible_iff_finite_dual_over_completedGroupAlgebra
+    (U : OpenSubgroup G) [CompactSpace (U : Subgroup G)]
     (hU : ∃ P : OpenSubgroup (U : Subgroup G), IsProP p (P : Subgroup U))
     (hV : ∀ v : V, ∃ n : ℕ, (p : A) ^ n • v = 0) (hι : IsInjectiveEnvelope ι) :
     IsTorsionAdmissible (p : A) ρ ↔
       letI := dualModuleOverCompletedGroupAlgebra (ρ.comp (U : Subgroup G).subtype) E
       Module.Finite (completedGroupAlgebra A (U : Subgroup G)) (V →ₗ[A] E) :=
-  (isTorsionAdmissible_comp_openSubgroup_iff U).symm.trans
-    (isTorsionAdmissible_iff_finite_dual_over_completedGroupAlgebra hU hV hι)
+  have := (U : Subgroup G).toSubmonoid.continuousMul
+  U.isTorsionAdmissible_comp_iff.symm.trans
+    (Representation.isTorsionAdmissible_iff_finite_dual_over_completedGroupAlgebra hU hV hι)
 
 end Representation

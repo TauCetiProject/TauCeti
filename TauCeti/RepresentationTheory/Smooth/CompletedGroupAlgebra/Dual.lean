@@ -24,9 +24,9 @@ through the contragredient action: a group element `γ` sends `f` to `f ∘ ρ(�
 integers of a finite extension `L` of `ℚ_p`, `E = L/𝒪` and `V` a smooth torsion representation,
 this is the Pontryagin dual `V^∨` as a module over the Iwasawa algebra `𝒪[[Γ]]`.
 
-For `V` the locally constant functions `Γ → E`, integration is an `R[[Γ]]`-linear map from `R[[Γ]]`
-to this dual. In general the action on a functional `f` integrates the matrix coefficients
-`γ ↦ f (ρ γ⁻¹ v)`.
+Suppose that `Γ` is compact, with continuous multiplication. For `V` the locally constant functions
+`Γ → E`, integration is then an `R[[Γ]]`-linear map from `R[[Γ]]` to this dual. For any smooth `ρ`,
+the action on a functional `f` integrates the matrix coefficients `γ ↦ f (ρ γ⁻¹ v)`.
 
 The main result is a criterion for a finite family of functionals `f i : V → E` to generate the
 dual over `R[[Γ]]`, when `Γ` is compact, `ρ` is smooth, `R` is a complete Noetherian local ring and
@@ -46,11 +46,12 @@ topology on the dual is used.
 ## Main results
 
 * `Representation.finite_linearMap_of_finite_dual_over_completedGroupAlgebra`: if the dual of `V` is
-  finitely generated over `R[[Γ]]`, then the dual of every submodule of `V^N`, for `N` open normal
-  of finite index, is finitely generated over `R`.
-* `TauCeti.completedGroupAlgebra.integral_mul`: integration is `R[[Γ]]`-linear.
-* `Representation.dualModuleOverCompletedGroupAlgebra_smul_apply_eq_integral`: the action of `x` on
-  a functional `f` is integration of the matrix coefficients of `f` against `x`.
+  finitely generated over `R[[Γ]]` and `E` is an injective `R`-module, then the dual of every
+  submodule of `V^N`, for `N` open normal of finite index, is finitely generated over `R`.
+* `TauCeti.completedGroupAlgebra.integral_mul`: for `Γ` compact, integration is `R[[Γ]]`-linear.
+* `Representation.dualModuleOverCompletedGroupAlgebra_smul_apply_eq_integral`: for `Γ` compact
+  and `ρ` smooth, the action of `x` on a functional `f` is integration of the matrix coefficients
+  of `f` against `x`.
 * `Representation.span_range_eq_top_iff_translates_separatePoints`: the criterion for generating the
   dual.
 
@@ -101,6 +102,7 @@ noncomputable def dualModuleOverCompletedGroupAlgebra :
 variable {E}
 
 /-- The action of `x` on a functional is precomposition with the action of its antipode. -/
+@[simp]
 theorem dualModuleOverCompletedGroupAlgebra_smul_apply (x : completedGroupAlgebra R Γ)
     (f : V →ₗ[R] E) (v : V) :
     letI := ρ.dualModuleOverCompletedGroupAlgebra E
@@ -112,7 +114,6 @@ theorem dualModuleOverCompletedGroupAlgebra_smul_apply (x : completedGroupAlgebr
     (congrArg f (ρ.completedGroupAlgebraModule_smul _ v))
 
 /-- A group element `γ` acts on functionals by precomposition with `ρ γ⁻¹`. -/
-@[simp]
 theorem dualModuleOverCompletedGroupAlgebra_of_smul_apply (γ : Γ) (f : V →ₗ[R] E) (v : V) :
     letI := ρ.dualModuleOverCompletedGroupAlgebra E
     (completedGroupAlgebra.of R Γ γ • f) v = f (ρ γ⁻¹ v) := by
@@ -222,10 +223,7 @@ noncomputable def IntertwiningMap.dualMapOverCompletedGroupAlgebra (g : ρ.Inter
   { toFun := fun f ↦ f ∘ₗ g.toLinearMap
     map_add' := fun _ _ ↦ LinearMap.add_comp _ _ _
     map_smul' := fun x f ↦ LinearMap.ext fun v ↦ by
-      rw [LinearMap.comp_apply, RingHom.id_apply, dualModuleOverCompletedGroupAlgebra_smul_apply,
-        dualModuleOverCompletedGroupAlgebra_smul_apply, LinearMap.comp_apply,
-        IntertwiningMap.toLinearMap_apply, IntertwiningMap.toLinearMap_apply,
-        g.map_completedSMul] }
+      simp [g.map_completedSMul] }
 
 @[simp]
 theorem IntertwiningMap.dualMapOverCompletedGroupAlgebra_apply_apply (g : ρ.IntertwiningMap σ)
@@ -238,7 +236,7 @@ theorem IntertwiningMap.dualMapOverCompletedGroupAlgebra_id :
     letI := ρ.dualModuleOverCompletedGroupAlgebra E
     (IntertwiningMap.id ρ).dualMapOverCompletedGroupAlgebra E = LinearMap.id :=
   letI := ρ.dualModuleOverCompletedGroupAlgebra E
-  LinearMap.ext fun _ ↦ LinearMap.ext fun _ ↦ (rfl)
+  LinearMap.ext fun _ ↦ LinearMap.ext fun _ ↦ by simp
 
 /-- The maps induced on duals compose contravariantly. -/
 @[simp]
@@ -252,7 +250,7 @@ theorem IntertwiningMap.dualMapOverCompletedGroupAlgebra_comp [HasOpenNormalInva
   letI := ρ.dualModuleOverCompletedGroupAlgebra E
   letI := σ.dualModuleOverCompletedGroupAlgebra E
   letI := τ.dualModuleOverCompletedGroupAlgebra E
-  LinearMap.ext fun _ ↦ LinearMap.ext fun _ ↦ (rfl)
+  LinearMap.ext fun _ ↦ LinearMap.ext fun _ ↦ by simp
 
 /-- A surjective intertwining map induces an injective map of duals, so the dual of a quotient of
 `V` is an `R[[Γ]]`-submodule of the dual of `V`. -/
@@ -267,7 +265,7 @@ end Module
 
 section Compact
 
-variable [IsTopologicalGroup Γ] [CompactSpace Γ] {E}
+variable [ContinuousMul Γ] [CompactSpace Γ] {E}
 
 /-- The integral of `f` against `x` is the value at `1` of the translate of `f` by the antipode of
 `x`. -/
@@ -279,9 +277,9 @@ theorem _root_.TauCeti.completedGroupAlgebra.integral_apply_eq_completedSMul
   have hf (γ : Γ) : f γ = h γ := (congrFun hh γ).symm
   have hN : f ∈ invariants ((locallyConstantRep R Γ Γ E).comp N.toSubgroup.subtype) :=
     (mem_invariants _ _).2 fun n ↦ LocallyConstant.ext fun γ ↦ by
-      rw [MonoidHom.comp_apply, locallyConstantRep_apply, hf, hf, smul_eq_mul,
-        QuotientGroup.mk_mul, Subgroup.subtype_apply,
-        (QuotientGroup.eq_one_iff _).2 (inv_mem n.property), one_mul]
+      have hn : ((n : Γ)⁻¹ : Γ ⧸ N.toSubgroup) = 1 :=
+        (QuotientGroup.eq_one_iff _).2 (inv_mem n.property)
+      simp [hf, hn]
   have := N.toSubgroup.quotient_finite_of_isOpen N.isOpen
   have := Fintype.ofFinite (Γ ⧸ N.toSubgroup)
   -- Evaluation at `1` on the functions fixed by `N`.
@@ -293,14 +291,19 @@ theorem _root_.TauCeti.completedGroupAlgebra.integral_apply_eq_completedSMul
       e (quotientToInvariants (locallyConstantRep R Γ Γ E) N.toSubgroup q ⟨f, hN⟩) = h q⁻¹ := by
     obtain ⟨γ, rfl⟩ := QuotientGroup.mk_surjective q
     simp [e, hf]
-  rw [completedGroupAlgebra.integral_eq_linearCombination x hf,
-    completedSMul_eq_completedAsAlgebraHom _ _ hN, completedAsAlgebraHom_apply,
-    completedGroupAlgebra.proj_unop_antipode, asAlgebraHom_eq_sum, Finsupp.linearCombination_apply,
-    Finsupp.sum_fintype _ _ fun q ↦ zero_smul R (h q), LinearMap.sum_apply]
-  refine Eq.trans ?_ (map_sum e _ _).symm
-  refine Fintype.sum_equiv (Equiv.inv _) _ _ fun q ↦ ?_
-  rw [LinearMap.smul_apply, map_smul, he, Equiv.inv_apply, inv_inv, MonoidAlgebra.coeff_antipode,
-    inv_inv, CommSemiring.antipode_eq_id, LinearMap.id_apply]
+  let c := (completedGroupAlgebra.proj R Γ N x).coeff
+  -- Both sides are finite sums over `Γ ⧸ N`, matched by inversion.
+  have hleft : completedGroupAlgebra.integral R Γ E x f = ∑ q, c q • h q := by
+    rw [completedGroupAlgebra.integral_eq_linearCombination x hf, Finsupp.linearCombination_apply,
+      Finsupp.sum_fintype _ _ fun q ↦ zero_smul R (h q)]
+  have hright : (locallyConstantRep R Γ Γ E).completedSMul
+      (completedGroupAlgebra.antipode R Γ x).unop f 1 = ∑ q, c q⁻¹ • h q⁻¹ := by
+    rw [completedSMul_eq_completedAsAlgebraHom _ _ hN, completedAsAlgebraHom_apply,
+      completedGroupAlgebra.proj_unop_antipode, asAlgebraHom_eq_sum, LinearMap.sum_apply]
+    refine (map_sum e _ _).trans (Finset.sum_congr rfl fun q _ ↦ ?_)
+    simp [he, c, MonoidAlgebra.coeff_antipode]
+  rw [hleft, hright]
+  exact (Equiv.sum_comp (Equiv.inv _) fun q ↦ c q • h q).symm
 
 /-- **Integration is linear over the completed group algebra**: for the action of `R[[Γ]]` on
 `Hom_R(C^∞(Γ, E), E)` dual to translation, integrating against `x * y` is the action of `x` on
@@ -378,9 +381,8 @@ theorem span_range_eq_top_iff_translates_separatePoints (hι : IsInjectiveEnvelo
     rw [LinearMap.lsum_apply, LinearMap.sum_apply] at hsum
     rw [LinearMap.sum_apply, ← hG, LinearMap.comp_apply, ← hsum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [dualModuleOverCompletedGroupAlgebra_smul_apply_eq_integral, hx, LinearMap.comp_apply,
-      LinearMap.comp_apply, LinearMap.proj_apply, hΦi, LinearMap.lsum_symm_apply,
-      LinearMap.comp_apply]
+    rw [dualModuleOverCompletedGroupAlgebra_smul_apply_eq_integral, hx]
+    simp [hΦi]
 
 end Compact
 
