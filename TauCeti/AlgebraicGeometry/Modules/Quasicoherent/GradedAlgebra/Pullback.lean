@@ -796,7 +796,8 @@ algebras live on the carriers `A.obj.toMon.X n`. The two agree only after unfold
 side as the lemma it restates, so only the latter is a simp lemma.
 
 On these carriers, the degree-`n` component `f^* Bₙ ⟶ f^* Cₙ` of a morphism `φ : f^* B ⟶ f^* C`
-is `pullbackHomComponent f φ n`. It determines `φ` (`eq_of_pullbackHomComponent_eq`), is the
+is `pullbackHomComponent f φ n`. It is functorial in `φ` (`pullbackHomComponent_id`,
+`pullbackHomComponent_comp`), determines `φ` (`eq_of_pullbackHomComponent_eq`), is the
 pullback of the component of `g` when `φ = f^* g` (`pullbackHomComponent_pullback_map`), preserves
 the pulled-back unit and multiplications (`pullback_map_one_comp_pullbackHomComponent`,
 `pullback_map_mul_comp_pullbackHomComponent`), and is compatible on a fibre product when the
@@ -862,11 +863,30 @@ theorem pullbackHomComponent_def (f : Y ⟶ X) (φ : (pullback f).obj B ⟶ (pul
 
 /-- The components of the pullback of a morphism of graded algebras are the pullbacks of its
 components. -/
+@[simp]
 theorem pullbackHomComponent_pullback_map (f : Y ⟶ X) (g : B ⟶ C) (n : ℕ) :
     pullbackHomComponent f ((pullback f).map g) n =
       (Scheme.Modules.pullback f).map (g.hom.hom.hom n) := by
   simp only [pullbackHomComponent, pullback_map_hom_hom_hom_toMon, Category.assoc,
     eqToHom_trans_assoc, eqToHom_refl, Category.id_comp, eqToHom_trans, Category.comp_id]
+
+/-- The components of the identity of a pullback are identities. -/
+@[simp]
+theorem pullbackHomComponent_id (f : Y ⟶ X) (n : ℕ) :
+    pullbackHomComponent f (𝟙 ((pullback f).obj B)) n = 𝟙 _ := by
+  change eqToHom _ ≫ 𝟙 _ ≫ eqToHom _ = _
+  simp only [Category.id_comp, eqToHom_trans, eqToHom_refl]
+
+/-- The components of a composite of morphisms between pullbacks are the composites of the
+components. -/
+@[simp]
+theorem pullbackHomComponent_comp {D : GradedQuasicoherentAlgebra X} (f : Y ⟶ X)
+    (φ : (pullback f).obj B ⟶ (pullback f).obj C) (φ' : (pullback f).obj C ⟶ (pullback f).obj D)
+    (n : ℕ) :
+    pullbackHomComponent f (φ ≫ φ') n =
+      pullbackHomComponent f φ n ≫ pullbackHomComponent f φ' n := by
+  simp only [pullbackHomComponent, comp_hom_hom_hom, Category.assoc, eqToHom_trans_assoc,
+    eqToHom_refl, Category.id_comp]
 
 /-- A morphism of graded algebras between pullbacks is determined by its components. -/
 theorem eq_of_pullbackHomComponent_eq {f : Y ⟶ X}
@@ -878,6 +898,7 @@ theorem eq_of_pullbackHomComponent_eq {f : Y ⟶ X}
 
 /-- The components of a morphism `f^* B ⟶ f^* C` of graded algebras preserve the pulled-back
 unit. -/
+@[reassoc]
 theorem pullback_map_one_comp_pullbackHomComponent (f : Y ⟶ X)
     (φ : (pullback f).obj B ⟶ (pullback f).obj C) :
     (Scheme.Modules.pullback f).map B.obj.toMon.one ≫ pullbackHomComponent f φ 0 =
@@ -891,6 +912,7 @@ theorem pullback_map_one_comp_pullbackHomComponent (f : Y ⟶ X)
 
 /-- The components of a morphism `f^* B ⟶ f^* C` of graded algebras preserve the pulled-back
 homogeneous multiplications, written through the inverse tensor comparisons of pullback. -/
+@[reassoc]
 theorem pullback_map_mul_comp_pullbackHomComponent (f : Y ⟶ X)
     (φ : (pullback f).obj B ⟶ (pullback f).obj C) (i j : ℕ) :
     inv (δ (Scheme.Modules.pullback f) (B.obj.toMon.X i) (B.obj.toMon.X j)) ≫
@@ -909,6 +931,7 @@ theorem pullback_map_mul_comp_pullbackHomComponent (f : Y ⟶ X)
 
 /-- Compatibility of morphisms of graded algebras on a fibre product gives compatibility of their
 components, as morphisms of modules. -/
+@[reassoc]
 theorem pullback_map_pullbackHomComponent_comp {Z W : Scheme.{u}} {f : Y ⟶ X}
     {f' : W ⟶ X} {a : Z ⟶ Y} {b : Z ⟶ W} (sq : CommSq a b f f')
     {φ : (pullback f).obj B ⟶ (pullback f).obj C} {φ' : (pullback f').obj B ⟶ (pullback f').obj C}
