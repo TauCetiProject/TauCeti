@@ -79,6 +79,14 @@ def equivNatProd : standardPuncturingGhost ≃+ ℕ × ℕ where
 theorem equivNatProd_apply (x : standardPuncturingGhost) :
     equivNatProd x = (x.val.1, (x.val.1 + x.val.2).toNat) := (rfl)
 
+/-- The base coordinate counts pole generators. -/
+@[simp] theorem fst_equivNatProd (x : standardPuncturingGhost) :
+    (equivNatProd x).1 = x.val.1 := (rfl)
+
+/-- Each pole generator adds one to the marking multiplicity needed for a given order. -/
+@[simp] theorem snd_equivNatProd (x : standardPuncturingGhost) :
+    (equivNatProd x).2 = (x.val.1 + x.val.2).toNat := (rfl)
+
 /-- Recover the base and signed marking coordinates from the two multiplicities. -/
 @[simp] theorem coe_equivNatProd_symm_apply (p : ℕ × ℕ) :
     (equivNatProd.symm p).val = (p.1, (p.2 : ℤ) - p.1) := (rfl)
@@ -92,24 +100,44 @@ theorem equivNatProd_apply (x : standardPuncturingGhost) :
     equivNatProd ⟨(0, 1), ordinary_mem 0 1⟩ = (0, 1) := by
   simp [equivNatProd_apply]
 
+/-- To prove a property of all sections, check zero, the two generators and addition. -/
+@[elab_as_elim] theorem induction_on {P : standardPuncturingGhost → Prop}
+    (x : standardPuncturingGhost) (pole : P ⟨_, pole_mem⟩)
+    (marking : P ⟨(0, 1), ordinary_mem 0 1⟩) (zero : P 0)
+    (add : ∀ y z, P y → P z → P (y + z)) : P x := by
+  refine AddSubmonoid.closure_induction (s := ({(1, -1), (0, 1)} : Set (ℕ × ℤ)))
+    (motive := fun y hy ↦ P ⟨y, hy⟩) ?_ zero ?_ x.property
+  · intro y hy
+    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hy
+    rcases hy with rfl | rfl
+    · exact pole
+    · exact marking
+  · intro y z hy hz
+    exact add ⟨y, hy⟩ ⟨z, hz⟩
+
 /-- A homomorphism out of the puncturing ghost is determined by the pole and the marking. -/
-@[ext] theorem hom_ext {M : Type*} [Monoid M] {f g : Multiplicative standardPuncturingGhost →* M}
+@[ext] theorem hom_ext {M : Type*} [MulOne M] {f g : Multiplicative standardPuncturingGhost →* M}
     (hp : f (.ofAdd ⟨_, pole_mem⟩) = g (.ofAdd ⟨_, pole_mem⟩))
     (hm : f (.ofAdd ⟨(0, 1), ordinary_mem 0 1⟩) = g (.ofAdd ⟨(0, 1), ordinary_mem 0 1⟩)) :
     f = g := by
   apply MonoidHom.ext
   intro x
-  refine AddSubmonoid.closure_induction (s := ({(1, -1), (0, 1)} : Set (ℕ × ℤ)))
-    (motive := fun y hy ↦ f (.ofAdd ⟨y, hy⟩) = g (.ofAdd ⟨y, hy⟩)) ?_ ?_ ?_ x.toAdd.property
-  · intro y hy
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hy
-    rcases hy with rfl | rfl
-    · exact hp
-    · exact hm
+  refine induction_on (P := fun y ↦ f (.ofAdd y) = g (.ofAdd y)) x.toAdd hp hm ?_ ?_
   · exact (map_one f).trans (map_one g).symm
-  · intro y z hy hz ihy ihz
-    rw [← AddSubmonoid.mk_add_mk standardPuncturingGhost y z hy hz, ofAdd_add,
-      map_mul, map_mul, ihy, ihz]
+  · intro y z ihy ihz
+    rw [ofAdd_add, map_mul, map_mul, ihy, ihz]
+
+/-- Additive maps agree if they agree on the pole and marking generators. -/
+@[ext] theorem addHom_ext {M : Type*} [AddZero M] {f g : standardPuncturingGhost →+ M}
+    (hp : f ⟨_, pole_mem⟩ = g ⟨_, pole_mem⟩)
+    (hm : f ⟨(0, 1), ordinary_mem 0 1⟩ = g ⟨(0, 1), ordinary_mem 0 1⟩) :
+    f = g := by
+  apply AddMonoidHom.ext
+  intro x
+  refine induction_on (P := fun y ↦ f y = g y) x hp hm ?_ ?_
+  · rw [map_zero, map_zero]
+  · intro y z ihy ihz
+    rw [map_add, map_add, ihy, ihz]
 
 variable {R : Type*} [MonoidWithZero R]
 
@@ -149,7 +177,8 @@ theorem chart_apply (t : R) (x : Multiplicative standardPuncturingGhost) :
   simp [chart_apply]
 
 /-- All sections added by puncturing map to zero. -/
-theorem chart_eq_zero_of_snd_neg (t : R) (x : standardPuncturingGhost) (h : x.val.2 < 0) :
+@[simp] theorem chart_eq_zero_of_snd_neg (t : R) (x : standardPuncturingGhost)
+    (h : x.val.2 < 0) :
     chart t (.ofAdd x) = 0 := by
   have := (mem_iff _).1 x.property
   simp [chart_apply, show x.val.1 ≠ 0 by omega]
