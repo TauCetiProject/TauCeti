@@ -16,8 +16,8 @@ import TauCeti.CategoryTheory.Exact.YonedaExt.LongExact
 
 In an `R`-linear exact category with a zero object and binary biproducts, if `Ext¹_E(X, N)` is
 finitely generated over `R`, then `N` admits a universal extension from above by a finite direct
-sum of copies of `X`: a conflation `N ⟶ Y ⟶ Q` whose connecting map `Hom(X, Q) → Ext¹_E(X, N)` is
-surjective. Dually, finite generation of `Ext¹_E(N, X)` yields a universal extension from below.
+sum of copies of `X`: a conflation `N ⟶ Y ⟶ Xⁿ` whose connecting map `Hom(X, Xⁿ) → Ext¹_E(X, N)`
+is surjective. Dually, finite generation of `Ext¹_E(N, X)` yields a universal extension from below.
 
 For a finite family `Θ : I → C` indexed by a preorder with `Ext¹_E(Θ i, Θ j) = 0` whenever
 `¬ i < j`, iterating universal extensions over a finite downward-closed subset `s` (more generally
@@ -89,76 +89,91 @@ section Universal
 
 variable (R : Type r) [Semiring R] [Linear R C]
 
-private theorem exists_extension_pullback_covers (X N : C) (L : List (E.Ext1 X N)) :
-    ∃ (Q : C) (e : E.Extension Q N),
-      E.hasFiniteFlag (ObjectProperty.singleton X) Q ∧
-      ∀ ξ ∈ L, ∃ u : X ⟶ Q, (Ext1.mk e).pullback u = ξ := by
-  induction L with
-  | nil =>
-    exact ⟨0, Extension.trivial E 0 N,
-      (E.hasFiniteFlag (ObjectProperty.singleton X)).prop_of_isZero (isZero_zero C),
-      fun _ h ↦ (List.not_mem_nil h).elim⟩
-  | cons ξ L ih =>
-    obtain ⟨Q, e, hQ, hL⟩ := ih
-    induction ξ using Ext1.induction with
-    | h eξ =>
-      let e' : E.Extension (Q ⊞ X) N :=
-        (e.biprod eξ).pushout (Limits.biprod.desc (𝟙 N) (𝟙 N))
-      have hflag : E.hasFiniteFlag (ObjectProperty.singleton X) (Q ⊞ X) :=
-        (E.isExtensionClosed_hasFiniteFlag _).prop_X₂ (Extension.trivial E X Q).conflation hQ
-          (E.le_hasFiniteFlag _ _ ((ObjectProperty.singleton_iff X X).mpr rfl))
-      refine ⟨Q ⊞ X, e', hflag, ?_⟩
-      intro η hη
-      rcases List.mem_cons.mp hη with rfl | hmem
-      · refine ⟨Limits.biprod.inr, ?_⟩
-        rw [← Ext1.pushout_mk, ← Ext1.biprod_mk, Ext1.pushout_pullback, Ext1.biprod_pullback_inr,
-          Ext1.pushout_pushout, Limits.biprod.inr_desc, Ext1.pushout_id]
-      · obtain ⟨u, hu⟩ := hL η hmem
-        refine ⟨u ≫ Limits.biprod.inl, ?_⟩
-        rw [← Ext1.pushout_mk, ← Ext1.biprod_mk, Ext1.pushout_pullback, ← Ext1.pullback_pullback,
-          Ext1.biprod_pullback_inl, ← Ext1.pushout_pullback, Ext1.pushout_pushout,
-          Limits.biprod.inl_desc, Ext1.pushout_id, hu]
+/-- A biproduct of `n + 1` copies of `X` splits off its first summand. -/
+private noncomputable def biproductConstSuccIso [HasFiniteBiproducts C] (X : C) (n : ℕ) :
+    (⨁ fun _ : Fin (n + 1) ↦ X) ≅ X ⊞ ⨁ fun _ : Fin n ↦ X :=
+  biproduct.whiskerEquiv (g := fun _ : Option (Fin n) ↦ X) (finSuccEquiv n) (fun _ ↦ Iso.refl X) ≪≫
+    biproductOptionIso fun _ ↦ X
 
-private theorem exists_extension_pushout_covers (N X : C) (L : List (E.Ext1 N X)) :
-    ∃ (Q : C) (e : E.Extension N Q),
-      E.hasFiniteFlag (ObjectProperty.singleton X) Q ∧
-      ∀ ξ ∈ L, ∃ v : Q ⟶ X, (Ext1.mk e).pushout v = ξ := by
+private theorem hasFiniteFlag_singleton_biproduct_const [HasFiniteBiproducts C] (X : C) (n : ℕ) :
+    E.hasFiniteFlag (ObjectProperty.singleton X) (⨁ fun _ : Fin n ↦ X) :=
+  (E.hasFiniteFlag _).prop_of_isColimit_cofan (biproduct.isColimit _)
+    fun _ ↦ E.le_hasFiniteFlag _ _ ((ObjectProperty.singleton_iff X X).mpr rfl)
+
+private theorem exists_extension_pullback_covers [HasFiniteBiproducts C] (X N : C)
+    (L : List (E.Ext1 X N)) :
+    ∃ (n : ℕ) (e : E.Extension (⨁ fun _ : Fin n ↦ X) N),
+      ∀ ξ ∈ L, ∃ u : X ⟶ ⨁ fun _ : Fin n ↦ X, (Ext1.mk e).pullback u = ξ := by
   induction L with
-  | nil =>
-    exact ⟨0, Extension.trivial E N 0,
-      (E.hasFiniteFlag (ObjectProperty.singleton X)).prop_of_isZero (isZero_zero C),
-      fun _ h ↦ (List.not_mem_nil h).elim⟩
+  | nil => exact ⟨0, Extension.trivial E _ N, fun _ h ↦ (List.not_mem_nil h).elim⟩
   | cons ξ L ih =>
-    obtain ⟨Q, e, hQ, hL⟩ := ih
+    obtain ⟨n, e, hL⟩ := ih
     induction ξ using Ext1.induction with
     | h eξ =>
-      let e' : E.Extension N (Q ⊞ X) :=
-        (e.biprod eξ).pullback (Limits.biprod.lift (𝟙 N) (𝟙 N))
-      have hflag : E.hasFiniteFlag (ObjectProperty.singleton X) (Q ⊞ X) :=
-        (E.isExtensionClosed_hasFiniteFlag _).prop_X₂ (Extension.trivial E X Q).conflation hQ
-          (E.le_hasFiniteFlag _ _ ((ObjectProperty.singleton_iff X X).mpr rfl))
-      refine ⟨Q ⊞ X, e', hflag, ?_⟩
+      let φ := biproductConstSuccIso X n
+      refine ⟨n + 1, ((eξ.biprod e).pushout (Limits.biprod.desc (𝟙 N) (𝟙 N))).pullback φ.hom, ?_⟩
+      -- It suffices to realise a class by a map into `X ⊞ ⨁ X`.
+      suffices h : ∀ η ∈ Ext1.mk eξ :: L, ∃ u : X ⟶ X ⊞ ⨁ fun _ : Fin n ↦ X,
+          (((Ext1.mk eξ).biprod (Ext1.mk e)).pushout
+            (Limits.biprod.desc (𝟙 N) (𝟙 N))).pullback u = η by
+        intro η hη
+        obtain ⟨u, hu⟩ := h η hη
+        refine ⟨u ≫ φ.inv, ?_⟩
+        rw [← Ext1.pullback_mk, ← Ext1.pushout_mk, ← Ext1.biprod_mk, Ext1.pullback_pullback,
+          Category.assoc, φ.inv_hom_id, Category.comp_id, hu]
       intro η hη
       rcases List.mem_cons.mp hη with rfl | hmem
-      · refine ⟨Limits.biprod.snd, ?_⟩
-        rw [← Ext1.pullback_mk, ← Ext1.biprod_mk, ← Ext1.pushout_pullback, Ext1.biprod_pushout_snd,
-          Ext1.pullback_pullback, Limits.biprod.lift_snd, Ext1.pullback_id]
+      · refine ⟨Limits.biprod.inl, ?_⟩
+        rw [Ext1.pushout_pullback, Ext1.biprod_pullback_inl, Ext1.pushout_pushout,
+          Limits.biprod.inl_desc, Ext1.pushout_id]
+      · obtain ⟨u, hu⟩ := hL η hmem
+        refine ⟨u ≫ Limits.biprod.inr, ?_⟩
+        rw [Ext1.pushout_pullback, ← Ext1.pullback_pullback, Ext1.biprod_pullback_inr,
+          ← Ext1.pushout_pullback, Ext1.pushout_pushout, Limits.biprod.inr_desc, Ext1.pushout_id,
+          hu]
+
+private theorem exists_extension_pushout_covers [HasFiniteBiproducts C] (N X : C)
+    (L : List (E.Ext1 N X)) :
+    ∃ (n : ℕ) (e : E.Extension N (⨁ fun _ : Fin n ↦ X)),
+      ∀ ξ ∈ L, ∃ v : (⨁ fun _ : Fin n ↦ X) ⟶ X, (Ext1.mk e).pushout v = ξ := by
+  induction L with
+  | nil => exact ⟨0, Extension.trivial E N _, fun _ h ↦ (List.not_mem_nil h).elim⟩
+  | cons ξ L ih =>
+    obtain ⟨n, e, hL⟩ := ih
+    induction ξ using Ext1.induction with
+    | h eξ =>
+      let φ := biproductConstSuccIso X n
+      refine ⟨n + 1, ((eξ.biprod e).pullback (Limits.biprod.lift (𝟙 N) (𝟙 N))).pushout φ.inv, ?_⟩
+      -- It suffices to realise a class by a map out of `X ⊞ ⨁ X`.
+      suffices h : ∀ η ∈ Ext1.mk eξ :: L, ∃ v : (X ⊞ ⨁ fun _ : Fin n ↦ X) ⟶ X,
+          (((Ext1.mk eξ).biprod (Ext1.mk e)).pullback
+            (Limits.biprod.lift (𝟙 N) (𝟙 N))).pushout v = η by
+        intro η hη
+        obtain ⟨v, hv⟩ := h η hη
+        refine ⟨φ.hom ≫ v, ?_⟩
+        rw [← Ext1.pushout_mk, ← Ext1.pullback_mk, ← Ext1.biprod_mk, Ext1.pushout_pushout,
+          φ.inv_hom_id_assoc, hv]
+      intro η hη
+      rcases List.mem_cons.mp hη with rfl | hmem
+      · refine ⟨Limits.biprod.fst, ?_⟩
+        rw [← Ext1.pushout_pullback, Ext1.biprod_pushout_fst, Ext1.pullback_pullback,
+          Limits.biprod.lift_fst, Ext1.pullback_id]
       · obtain ⟨v, hv⟩ := hL η hmem
-        refine ⟨Limits.biprod.fst ≫ v, ?_⟩
-        rw [← Ext1.pullback_mk, ← Ext1.biprod_mk, ← Ext1.pushout_pullback, ← Ext1.pushout_pushout,
-          Ext1.biprod_pushout_fst, Ext1.pushout_pullback, Ext1.pullback_pullback,
-          Limits.biprod.lift_fst, Ext1.pullback_id, hv]
+        refine ⟨Limits.biprod.snd ≫ v, ?_⟩
+        rw [← Ext1.pushout_pullback, ← Ext1.pushout_pushout, Ext1.biprod_pushout_snd,
+          Ext1.pushout_pullback, Ext1.pullback_pullback, Limits.biprod.lift_snd, Ext1.pullback_id,
+          hv]
 
 /-- **Universal extension from above.** If `Ext¹_E(X, N)` is finitely generated over `R`, there is a
-conflation `N ⟶ Y ⟶ Q` with `Q` filtered by `X` whose connecting map `u ↦ u^* [e]` is surjective
-onto `Ext¹_E(X, N)`. -/
-theorem exists_universalExtension_above (X N : C) [Module.Finite R (E.Ext1 X N)] :
-    ∃ (Q : C) (e : E.Extension Q N),
-      E.hasFiniteFlag (ObjectProperty.singleton X) Q ∧
-      ∀ η : E.Ext1 X N, ∃ u : X ⟶ Q, (Ext1.mk e).pullback u = η := by
+conflation `N ⟶ Y ⟶ Xⁿ`, with `Xⁿ` a finite biproduct of copies of `X`, whose connecting map
+`u ↦ u^* [e]` is surjective onto `Ext¹_E(X, N)`. -/
+theorem exists_universalExtension_above [HasFiniteBiproducts C] (X N : C)
+    [Module.Finite R (E.Ext1 X N)] :
+    ∃ (n : ℕ) (e : E.Extension (⨁ fun _ : Fin n ↦ X) N),
+      ∀ η : E.Ext1 X N, ∃ u : X ⟶ ⨁ fun _ : Fin n ↦ X, (Ext1.mk e).pullback u = η := by
   obtain ⟨S, hS⟩ := Module.Finite.fg_top (R := R) (M := E.Ext1 X N)
-  obtain ⟨Q, e, hQ, hcov⟩ := exists_extension_pullback_covers X N S.toList
-  let δ : (X ⟶ Q) →ₗ[R] E.Ext1 X N :=
+  obtain ⟨n, e, hcov⟩ := exists_extension_pullback_covers X N S.toList
+  let δ : (X ⟶ ⨁ fun _ : Fin n ↦ X) →ₗ[R] E.Ext1 X N :=
     { toFun := fun u ↦ (Ext1.mk e).pullback u
       map_add' := fun u₁ u₂ ↦ Ext1.pullback_add _ u₁ u₂
       map_smul' := fun r u ↦ Ext1.pullback_smul r _ u }
@@ -166,20 +181,20 @@ theorem exists_universalExtension_above (X N : C) [Module.Finite R (E.Ext1 X N)]
     rw [eq_top_iff, ← hS, Submodule.span_le]
     intro ξ hξ
     exact hcov ξ (Finset.mem_toList.mpr hξ)
-  exact ⟨Q, e, hQ, fun η ↦ by
+  exact ⟨n, e, fun η ↦ by
     have : η ∈ LinearMap.range δ := htop.symm ▸ Submodule.mem_top
     exact this⟩
 
 /-- **Universal extension from below.** If `Ext¹_E(N, X)` is finitely generated over `R`, there is a
-conflation `Q ⟶ Y ⟶ N` with `Q` filtered by `X` whose connecting map `v ↦ v_* [e]` is surjective
-onto `Ext¹_E(N, X)`. -/
-theorem exists_universalExtension_below (N X : C) [Module.Finite R (E.Ext1 N X)] :
-    ∃ (Q : C) (e : E.Extension N Q),
-      E.hasFiniteFlag (ObjectProperty.singleton X) Q ∧
-      ∀ η : E.Ext1 N X, ∃ v : Q ⟶ X, (Ext1.mk e).pushout v = η := by
+conflation `Xⁿ ⟶ Y ⟶ N`, with `Xⁿ` a finite biproduct of copies of `X`, whose connecting map
+`v ↦ v_* [e]` is surjective onto `Ext¹_E(N, X)`. -/
+theorem exists_universalExtension_below [HasFiniteBiproducts C] (N X : C)
+    [Module.Finite R (E.Ext1 N X)] :
+    ∃ (n : ℕ) (e : E.Extension N (⨁ fun _ : Fin n ↦ X)),
+      ∀ η : E.Ext1 N X, ∃ v : (⨁ fun _ : Fin n ↦ X) ⟶ X, (Ext1.mk e).pushout v = η := by
   obtain ⟨S, hS⟩ := Module.Finite.fg_top (R := R) (M := E.Ext1 N X)
-  obtain ⟨Q, e, hQ, hcov⟩ := exists_extension_pushout_covers N X S.toList
-  let δ : (Q ⟶ X) →ₗ[R] E.Ext1 N X :=
+  obtain ⟨n, e, hcov⟩ := exists_extension_pushout_covers N X S.toList
+  let δ : ((⨁ fun _ : Fin n ↦ X) ⟶ X) →ₗ[R] E.Ext1 N X :=
     { toFun := fun v ↦ (Ext1.mk e).pushout v
       map_add' := fun v₁ v₂ ↦ Ext1.pushout_add _ v₁ v₂
       map_smul' := fun r v ↦ Ext1.pushout_smul r _ v }
@@ -187,7 +202,7 @@ theorem exists_universalExtension_below (N X : C) [Module.Finite R (E.Ext1 N X)]
     rw [eq_top_iff, ← hS, Submodule.span_le]
     intro ξ hξ
     exact hcov ξ (Finset.mem_toList.mpr hξ)
-  exact ⟨Q, e, hQ, fun η ↦ by
+  exact ⟨n, e, fun η ↦ by
     have : η ∈ LinearMap.range δ := htop.symm ▸ Submodule.mem_top
     exact this⟩
 
@@ -272,7 +287,9 @@ theorem exists_extension_ext1_right_eq_zero_of_directed {I : Type w} [Preorder I
   | succ k ih =>
     obtain ⟨t, ht, hmax⟩ := s.exists_maximal (Finset.card_pos.mp (hcard ▸ Nat.succ_pos k))
     have : Module.Finite R (E.Ext1 (Θ t) N) := hfin t ht N
-    obtain ⟨Q, e₁, hQ, hsurj⟩ := exists_universalExtension_above (E := E) R (Θ t) N
+    have := hasFiniteBiproducts_of_hasBinaryBiproducts (C := C)
+    obtain ⟨n, e₁, hsurj⟩ := exists_universalExtension_above (E := E) R (Θ t) N
+    have hQ := hasFiniteFlag_singleton_biproduct_const (E := E) (Θ t) n
     obtain ⟨hself_t, hother⟩ :=
       ext1_right_eq_zero_of_step e₁ hQ hsurj (hdir t t (lt_irrefl t))
     have hs' : ∀ a ∈ s.erase t, ∀ b ∉ s.erase t, ¬ b < a := fun a ha b hb ↦ by
@@ -290,10 +307,11 @@ theorem exists_extension_ext1_right_eq_zero_of_directed {I : Type w} [Preorder I
       (by rw [Finset.card_erase_of_mem ht, hcard]; simp)
     obtain ⟨X, c, _, _, hc, _, he, hXseq, -, -⟩ :=
       E.exists_conflation_comp e₁.conflation e₂.conflation
-    have hQ' : E.hasFiniteFlag (ObjectProperty.ofObjOn Θ (s : Set I)) Q :=
+    have hQ' : E.hasFiniteFlag (ObjectProperty.ofObjOn Θ (s : Set I))
+        (⨁ fun _ : Fin n ↦ Θ t) :=
       E.hasFiniteFlag_monotone (fun Z hZ ↦ by
         obtain rfl := (ObjectProperty.singleton_iff _ _).mp hZ
-        exact ObjectProperty.ofObjOn_apply Θ ht) Q hQ
+        exact ObjectProperty.ofObjOn_apply Θ ht) _ hQ
     have hX'' : E.hasFiniteFlag (ObjectProperty.ofObjOn Θ (s : Set I)) X' :=
       E.hasFiniteFlag_monotone
         (ObjectProperty.ofObjOn_monotone Θ (Finset.coe_subset.mpr (Finset.erase_subset t s)))
@@ -322,7 +340,9 @@ theorem exists_extension_ext1_left_eq_zero_of_directed {I : Type w} [Preorder I]
   | succ k ih =>
     obtain ⟨t, ht, hmin⟩ := s.exists_minimal (Finset.card_pos.mp (hcard ▸ Nat.succ_pos k))
     have : Module.Finite R (E.Ext1 N (Θ t)) := hfin t ht N
-    obtain ⟨Q, e₁, hQ, hsurj⟩ := exists_universalExtension_below (E := E) R N (Θ t)
+    have := hasFiniteBiproducts_of_hasBinaryBiproducts (C := C)
+    obtain ⟨n, e₁, hsurj⟩ := exists_universalExtension_below (E := E) R N (Θ t)
+    have hQ := hasFiniteFlag_singleton_biproduct_const (E := E) (Θ t) n
     obtain ⟨hself_t, hother⟩ :=
       ext1_left_eq_zero_of_step e₁ hQ hsurj (hdir t t (lt_irrefl t))
     have hs' : ∀ a ∈ s.erase t, ∀ b ∉ s.erase t, ¬ a < b := fun a ha b hb ↦ by
@@ -340,10 +360,11 @@ theorem exists_extension_ext1_left_eq_zero_of_directed {I : Type w} [Preorder I]
       (by rw [Finset.card_erase_of_mem ht, hcard]; simp)
     obtain ⟨X, c, _, _, hc, _, he, hXseq, -, -⟩ :=
       E.exists_conflation_comp' e₁.conflation e₂.conflation
-    have hQ' : E.hasFiniteFlag (ObjectProperty.ofObjOn Θ (s : Set I)) Q :=
+    have hQ' : E.hasFiniteFlag (ObjectProperty.ofObjOn Θ (s : Set I))
+        (⨁ fun _ : Fin n ↦ Θ t) :=
       E.hasFiniteFlag_monotone (fun Z hZ ↦ by
         obtain rfl := (ObjectProperty.singleton_iff _ _).mp hZ
-        exact ObjectProperty.ofObjOn_apply Θ ht) Q hQ
+        exact ObjectProperty.ofObjOn_apply Θ ht) _ hQ
     have hX'' : E.hasFiniteFlag (ObjectProperty.ofObjOn Θ (s : Set I)) X' :=
       E.hasFiniteFlag_monotone
         (ObjectProperty.ofObjOn_monotone Θ (Finset.coe_subset.mpr (Finset.erase_subset t s)))
