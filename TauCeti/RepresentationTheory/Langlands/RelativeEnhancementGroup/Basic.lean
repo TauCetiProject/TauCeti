@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.QuotientGroup.Map
+public import TauCeti.GroupTheory.Subgroup.Elliptic
 public import TauCeti.RepresentationTheory.Langlands.EnhancementGroup
 public import TauCeti.Topology.Algebra.Group.Connected
 
 import TauCeti.Algebra.Group.Subgroup.Map
-import TauCeti.GroupTheory.Coset.Card
 
 /-!
 # Component groups of parameters relative to a normal subgroup
@@ -41,7 +41,9 @@ The quotient of `S_ψ^♮` by the image of `Z(G^∨)^{W_F}` is the enhancement g
 are the enhancements of `ψ`. The proof uses that `G^∨` is the product of its derived group and of a
 central subgroup, with finite intersection, and that the elements of the latter that commute with
 the values of `ψ` are central in `L`. This holds when `π ∘ ψ` is surjective
-(`MonoidHom.inf_centralizer_range_le_center`), and also when the subgroup is central in `L`.
+(`MonoidHom.inf_centralizer_range_le_center`), and also when the subgroup is central in `L`. The
+proof also uses the open mapping theorem, for which the two subgroups have to be σ-compact and
+`G^∨` a Hausdorff Baire space. Complex points of algebraic groups satisfy these conditions.
 
 ## Main definitions
 
@@ -54,12 +56,14 @@ the values of `ψ` are central in `L`. This holds when `π ∘ ψ` is surjective
 ## Main results
 
 * `MonoidHom.relativeEnhancementKernel_range_eq`: the description through a cover of `N`.
-* `MonoidHom.ker_relativeEnhancementGroupMap`: the kernel of the projection onto the enhancement
-  group is the image of `Z(L) ∩ ker π`.
-* `MonoidHom.relativeEnhancementCenterHom_surjective_iff`: this image is everything exactly when the
-  enhancement group is trivial.
-* `MonoidHom.relativeEnhancementKernel_eq_bot_of_finite_quotient_center`: if `S_ψ` is finite modulo
-  the centre, as for a discrete parameter, then `S_ψ^♮ = S_ψ`.
+* `MonoidHom.ker_relativeEnhancementGroupMap`: under the conditions above, the kernel of the
+  projection onto the enhancement group is the image of `Z(L) ∩ ker π`.
+* `MonoidHom.relativeEnhancementCenterHom_surjective_iff`: under the same conditions, this image is
+  everything exactly when the enhancement group is trivial.
+* `MonoidHom.relativeEnhancementKernel_eq_bot_of_isEllipticIn`: if the range of `ψ` is elliptic in
+  `ker π`, that is, if `S_ψ` is finite modulo the centre, as for a discrete parameter, if the centre
+  meets `N` in a finite group, as for the derived group, and if `ker π` is a T1 space, then
+  `(S_ψ ∩ N)°` is trivial and the quotient is `S_ψ`.
 
 ## References
 
@@ -125,20 +129,19 @@ theorem relativeEnhancementKernel_eq_bot
   rw [relativeEnhancementKernel, Subgroup.ambientConnectedComponentOfOne_eq_map,
     Subgroup.connectedComponentOfOne_eq_bot, Subgroup.map_bot, Subgroup.bot_subgroupOf]
 
-/-- If `S_ψ` is finite modulo the central elements of `L`, and only finitely many of these lie in
-`N`, then `(S_ψ ∩ N)°` is trivial. This is the case of a discrete parameter, for which `S_ψ^♮` is
-equal to `S_ψ`. -/
-theorem relativeEnhancementKernel_eq_bot_of_finite_quotient_center [T1Space π.ker]
-    [Finite (↥(Subgroup.centralizer (Set.range ψ) ⊓ π.ker) ⧸
-      (Subgroup.center L).subgroupOf (Subgroup.centralizer (Set.range ψ) ⊓ π.ker))]
-    [Finite ↥(Subgroup.center L ⊓ N)] :
+/-- If the range of `ψ` is elliptic in the kernel of `π`, that is, if `S_ψ` is finite modulo the
+central elements of `L`, if only finitely many central elements of `L` lie in `N`, and if the kernel
+of `π` is a T1 space, then `(S_ψ ∩ N)°` is trivial. For the derived group `N` of the dual group this
+is the case of a discrete parameter, for which `S_ψ^♮` is equal to `S_ψ`. -/
+theorem relativeEnhancementKernel_eq_bot_of_isEllipticIn [T1Space π.ker]
+    [Finite ↥(Subgroup.center L ⊓ N)] (h : Subgroup.IsEllipticIn ψ.range π.ker) :
     ψ.relativeEnhancementKernel π N = ⊥ := by
-  set S := Subgroup.centralizer (Set.range ψ) ⊓ π.ker
-  have : Finite ↥(S ⊓ N) := Subgroup.finite_of_relIndex_ne_zero <|
-    Subgroup.relIndex_inter_ne_zero (J := Subgroup.center L) (K := S)
-      Subgroup.index_ne_zero_of_finite N
-  have : T1Space ↥(S ⊓ N) :=
-    (Topology.IsEmbedding.inclusion (inf_le_left.trans inf_le_right : S ⊓ N ≤ π.ker)).t1Space
+  have : Finite ↥(Subgroup.centralizer (Set.range ψ) ⊓ π.ker ⊓ N) := by
+    rw [inf_assoc, ← coe_range]
+    exact Subgroup.finite_centralizer_inf_iff.mpr ⟨h.anti inf_le_left,
+      .of_injective _ (Subgroup.inclusion_injective (inf_le_inf_left _ inf_le_right))⟩
+  have : T1Space ↥(Subgroup.centralizer (Set.range ψ) ⊓ π.ker ⊓ N) :=
+    (Topology.IsEmbedding.inclusion (inf_le_left.trans inf_le_right)).t1Space
   exact ψ.relativeEnhancementKernel_eq_bot π N
 
 theorem relativeEnhancementKernel_le_connectedComponentOfOne :
@@ -193,7 +196,8 @@ theorem mk_mem_range_relativeEnhancementCenterHom_iff
       z ∈ ψ.relativeEnhancementKernel π N ⊔ (Subgroup.center L).subgroupOf _ := by
   have h : (Subgroup.center L ⊓ π.ker).subgroupOf (Subgroup.centralizer (Set.range ψ) ⊓ π.ker) =
       (Subgroup.center L).subgroupOf _ := by
-    rw [Subgroup.subgroupOf_inj, inf_left_comm, inf_assoc, inf_idem, inf_left_comm]
+    rw [Subgroup.subgroupOf_inj]
+    simp only [inf_comm, inf_left_comm, inf_assoc, inf_left_idem]
   rw [relativeEnhancementCenterHom, range_comp, Subgroup.inclusion_range, h,
     ← QuotientGroup.mk'_apply, ← Subgroup.mem_comap, Subgroup.comap_map_eq, QuotientGroup.ker_mk',
     sup_comm]
@@ -256,7 +260,8 @@ variable (ψ : D →* L) (π : L →* W) (A N : Subgroup L) [A.Normal] [N.Normal
 /-- Suppose that the kernel of `π` is the product of `N` and of a subgroup `A` that commutes with
 `N`, with finite intersection. If the elements of `A` that commute with the values of `ψ` are
 central in `L`, the identity component of `S_ψ` lies in the product of `(S_ψ ∩ N)°` and the central
-elements of `L` in `S_ψ`. -/
+elements of `L` in `S_ψ`. For the open mapping theorem, `A` and `N` are assumed to be σ-compact and
+the kernel of `π` to be a Hausdorff Baire space. -/
 theorem connectedComponentOfOne_le_relativeEnhancementKernel_sup_center [T2Space π.ker]
     [SigmaCompactSpace A] [SigmaCompactSpace N] [BaireSpace π.ker] [Finite ↥(A ⊓ N)]
     (hsup : A ⊔ N = π.ker) (hA : A ≤ Subgroup.centralizer N)
@@ -298,11 +303,12 @@ theorem connectedComponentOfOne_le_relativeEnhancementKernel_sup_center [T2Space
 
 /-- **The enhancement group as a quotient of `S_ψ^♮` by the centre.** Suppose that the kernel of `π`
 is the product of `N` and of a subgroup `A` that commutes with `N`, with finite intersection, and
-that the elements of `A` that commute with the values of `ψ` are central in `L`. The kernel of the
-projection of `S_ψ / (S_ψ ∩ N)°` onto the enhancement group is the image of the central elements of
-`L` in the kernel of `π`. For an L-group take for `N` the derived group and for `A` the connected
-centre of the dual group. The last hypothesis then follows from the surjectivity of `π ∘ ψ`, by
-`MonoidHom.inf_centralizer_range_le_center`. -/
+that the elements of `A` that commute with the values of `ψ` are central in `L`. Assume also, for
+the open mapping theorem, that `A` and `N` are σ-compact and that the kernel of `π` is a Hausdorff
+Baire space. The kernel of the projection of `S_ψ / (S_ψ ∩ N)°` onto the enhancement group is the
+image of the central elements of `L` in the kernel of `π`. For an L-group take for `N` the derived
+group and for `A` the connected centre of the dual group. The centrality hypothesis on `A` then
+follows from the surjectivity of `π ∘ ψ`, by `MonoidHom.inf_centralizer_range_le_center`. -/
 theorem ker_relativeEnhancementGroupMap [T2Space π.ker] [SigmaCompactSpace A] [SigmaCompactSpace N]
     [BaireSpace π.ker] [Finite ↥(A ⊓ N)] (hsup : A ⊔ N = π.ker) (hA : A ≤ Subgroup.centralizer N)
     (hAψ : A ⊓ Subgroup.centralizer (Set.range ψ) ≤ Subgroup.center L) :

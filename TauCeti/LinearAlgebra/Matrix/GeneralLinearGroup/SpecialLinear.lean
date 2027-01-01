@@ -131,9 +131,8 @@ instance finite_center_inf_ker_det [CommRing K] [NoZeroDivisors K] :
     Finite ↥(Subgroup.center (GL ι K) ⊓ det.ker) := by
   refine Set.finite_coe_iff.mpr <| ((Set.finite_coe_iff.mp (SpecialLinearGroup.finite_center
     (R := K) (n := ι))).image SpecialLinearGroup.toGL).subset fun g ⟨hg, hdet⟩ ↦ ?_
-  let s : SpecialLinearGroup ι K := ⟨g, congrArg Units.val hdet⟩
-  have hs : SpecialLinearGroup.toGL s = g := Units.ext rfl
-  exact ⟨s, (SpecialLinearGroup.toGL_mem_center_iff s).mp (hs ▸ hg), hs⟩
+  obtain ⟨s, rfl⟩ := SpecialLinearGroup.range_toGL_eq_ker_det.ge hdet
+  exact ⟨s, (SpecialLinearGroup.toGL_mem_center_iff s).mp hg, rfl⟩
 
 variable [Field K] [IsAlgClosed K]
 

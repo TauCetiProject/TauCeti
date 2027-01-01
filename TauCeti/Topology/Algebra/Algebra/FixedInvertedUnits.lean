@@ -50,7 +50,7 @@ connected. In particular, the centralizer of a set of units of such an algebra i
   groups of fixed and inverted units up to components.
 * `TauCeti.connectedSpace_fixedInvertedUnits_empty`: if every element of `A` is algebraic over `ℂ`,
   for instance if `A` is finite-dimensional, the group `fixedInvertedUnits Φ ∅` is connected.
-* `Set.connectedSpace_centralizer_units`: if every element of `A` is algebraic over `ℂ`, the
+* `Subgroup.connectedSpace_centralizer_units`: if every element of `A` is algebraic over `ℂ`, the
   centralizer of a set of units is connected.
 -/
 
@@ -127,8 +127,8 @@ omit [ContinuousMul A] in
 /-- In a complex topological algebra all of whose elements are algebraic over `ℂ`, the centralizer
 of a set of units in the group of units is connected. For matrix algebras this says that
 centralizers in `GL n ℂ` are connected. -/
-theorem _root_.Set.connectedSpace_centralizer_units [ContinuousAdd A] [ContinuousSMul ℂ A]
-    [Algebra.IsIntegral ℂ A] (T : Set Aˣ) :
+instance _root_.Subgroup.connectedSpace_centralizer_units [ContinuousAdd A] [ContinuousSMul ℂ A]
+    [Algebra.IsIntegral ℂ A] {T : Set Aˣ} :
     ConnectedSpace (Subgroup.centralizer T) := by
   have h : Subgroup.centralizer T = fixedInvertedUnits
       ((fun t ↦ MulSemiringAction.toAlgHom ℂ A (ConjAct.toConjAct t)) '' T) ∅ := by

@@ -36,7 +36,7 @@ open range is onto it, and the quotient of `G` by it is totally disconnected.
 Thus a group whose quotient by its identity component is compact is an extension of a profinite
 group by a connected one, and a compact, locally connected group has finitely many components.
 A group with a totally disconnected open subgroup is totally disconnected.
-Twenty of these results also have additive versions, for the identity component
+Twenty-two of these results also have additive versions, for the identity component
 `AddSubgroup.connectedComponentOfZero` of an additive topological group:
 `Subgroup.coe_connectedComponentOfOne`, `Subgroup.mem_connectedComponentOfOne_iff`,
 `Subgroup.connectedComponentOfOne_le_of_isOpen`, `Subgroup.totallyDisconnectedSpace_of_isOpen`,
@@ -48,8 +48,10 @@ Twenty of these results also have additive versions, for the identity component
 `Subgroup.finite_quotient_connectedComponentOfOne`, `Subgroup.map_connectedComponentOfOne_le`,
 `MonoidHom.range_eq_connectedComponentOfOne`, `Subgroup.isClosed_connectedComponentOfOne`,
 `Subgroup.normal_connectedComponentOfOne`, `ContinuousMonoidHom.connectedComponentOfOne_le_ker`,
-`ContinuousMonoidHom.connectedComponentOfOne_le_ker_of_finite_range` and
-`QuotientGroup.totallyDisconnectedSpace_connectedComponentOfOne`.
+`ContinuousMonoidHom.connectedComponentOfOne_le_ker_of_finite_range`,
+`QuotientGroup.totallyDisconnectedSpace_connectedComponentOfOne`,
+`MonoidHom.map_connectedComponentOfOne_eq_of_finite_ker` and
+`Subgroup.map_ambientConnectedComponentOfOne_comap`.
 Finally, the image of a path connected subgroup under a continuous homomorphism is path connected.
 
 ## Main results
@@ -248,6 +250,8 @@ def _root_.Subgroup.ambientConnectedComponentOfOne (H : Subgroup G) : Subgroup G
   (Subgroup.connectedComponentOfOne H).map H.subtype
 
 /-- Unfold the ambient identity component as the image under the inclusion. -/
+@[to_additive /-- Unfold the ambient connected component of zero as the image under the
+inclusion. -/]
 theorem _root_.Subgroup.ambientConnectedComponentOfOne_eq_map (H : Subgroup G) :
     H.ambientConnectedComponentOfOne = (Subgroup.connectedComponentOfOne H).map H.subtype := (rfl)
 
@@ -653,17 +657,10 @@ theorem _root_.MonoidHom.range_eq_connectedComponentOfOne {G' : Type*} [Group G'
     sup_bot_eq]
   exact Subgroup.map_connectedComponentOfOne_le hf
 
-omit [TopologicalSpace G] [IsTopologicalGroup G] in
-/-- A restriction of a homomorphism with finite kernel to subgroups of its source and target has
-finite kernel. -/
-private theorem finite_ker_codRestrict_domRestrict {G' : Type*} [Group G'] {f : G →* G'}
-    [Finite f.ker] {K : Subgroup G} {C : Subgroup G'} (h : ∀ x : K, f.domRestrict K x ∈ C) :
-    Finite ((f.domRestrict K).codRestrict C h).ker := by
-  rw [MonoidHom.ker_codRestrict, MonoidHom.ker_domRestrict]
-  exact ((toFinite (f.ker : Set G)).preimage Subtype.val_injective.injOn).to_subtype
-
 /-- An open homomorphism with finite kernel to a connected group maps the identity component onto
 the whole group. -/
+@[to_additive /-- An open additive homomorphism with finite kernel to a connected additive group
+maps the connected component of zero onto the whole group. -/]
 private theorem map_connectedComponentOfOne_eq_top_of_finite_ker {G' : Type*} [Group G']
     [TopologicalSpace G'] [IsTopologicalGroup G'] [PreconnectedSpace G'] {f : G →* G'}
     (hopen : IsOpenMap f) [Finite f.ker] :
@@ -689,6 +686,10 @@ private theorem map_connectedComponentOfOne_eq_top_of_finite_ker {G' : Type*} [G
 identity component. No local connectedness is assumed. A discrete kernel does not suffice: in the
 connected quotient of `ℝ × ℤ_[p]` by the diagonal copy of `ℤ`, the image of the identity component
 `ℝ × 0` is a proper dense subgroup. -/
+@[to_additive /-- An open continuous additive homomorphism with finite kernel maps the connected
+component of zero onto the connected component of zero. No local connectedness is assumed. A
+discrete kernel does not suffice: in the connected quotient of `ℝ × ℤ_[p]` by the diagonal copy of
+`ℤ`, the image of the component `ℝ × 0` is a proper dense subgroup. -/]
 theorem _root_.MonoidHom.map_connectedComponentOfOne_eq_of_finite_ker {G' : Type*} [Group G']
     [TopologicalSpace G'] [IsTopologicalGroup G'] {f : G →* G'} (hf : Continuous f)
     (hopen : IsOpenMap f) [Finite f.ker] :
@@ -697,7 +698,7 @@ theorem _root_.MonoidHom.map_connectedComponentOfOne_eq_of_finite_ker {G' : Type
   -- Restrict `f` to the preimage of the identity component.
   let C := Subgroup.connectedComponentOfOne G'
   let g : C.comap f →* C := (f.domRestrict _).codRestrict _ fun x ↦ x.property
-  have : Finite g.ker := finite_ker_codRestrict_domRestrict _
+  have : Finite g.ker := f.finite_ker_codRestrict_domRestrict _ _ _
   have hgopen : IsOpenMap g :=
     IsOpenMap.restrictPreimage hopen (C : Set G')
   obtain ⟨x, hx, hxy⟩ := (map_connectedComponentOfOne_eq_top_of_finite_ker hgopen).ge
@@ -708,6 +709,9 @@ theorem _root_.MonoidHom.map_connectedComponentOfOne_eq_of_finite_ker {G' : Type
 /-- Let `f : G →* G'` be continuous with finite kernel and open as a map onto its range, and let
 `C` be a subgroup of `G'`. The identity component of `f ⁻¹(C)` is mapped onto the identity component
 of `C ∩ f(G)`. -/
+@[to_additive /-- Let `f : G →+ G'` be continuous with finite kernel and open as a map onto its
+range, and let `C` be an additive subgroup of `G'`. The connected component of zero of `f ⁻¹(C)` is
+mapped onto the connected component of zero of `C ∩ f(G)`. -/]
 theorem _root_.Subgroup.map_ambientConnectedComponentOfOne_comap {G' : Type*} [Group G']
     [TopologicalSpace G'] [IsTopologicalGroup G'] {f : G →* G'} (hf : Continuous f)
     (hopen : IsOpenMap f.rangeRestrict) [Finite f.ker] (C : Subgroup G') :
@@ -715,7 +719,7 @@ theorem _root_.Subgroup.map_ambientConnectedComponentOfOne_comap {G' : Type*} [G
       (C ⊓ f.range).ambientConnectedComponentOfOne := by
   let g : C.comap f →* ↥(C ⊓ f.range) :=
     (f.domRestrict _).codRestrict _ fun x ↦ ⟨x.property, x, rfl⟩
-  have : Finite g.ker := finite_ker_codRestrict_domRestrict _
+  have : Finite g.ker := f.finite_ker_codRestrict_domRestrict _ _ _
   have hg : Continuous g := (hf.comp continuous_subtypeVal).subtype_mk _
   have hgopen : IsOpenMap g := by
     rintro _ ⟨V, hV, rfl⟩
@@ -726,11 +730,12 @@ theorem _root_.Subgroup.map_ambientConnectedComponentOfOne_comap {G' : Type*} [G
     rw [mem_preimage, hyW]
     exact ⟨fun ⟨v, hv, hvy⟩ ↦ ⟨⟨v, by simpa [hvy] using hyC⟩, hv, Subtype.ext hvy⟩,
       fun ⟨v, hv, hvy⟩ ↦ ⟨v, hv, congrArg Subtype.val hvy⟩⟩
+  have hcomp : (Subgroup.subtype _).comp g = f.comp (Subgroup.subtype _) :=
+    MonoidHom.ext fun _ ↦ rfl
   rw [Subgroup.ambientConnectedComponentOfOne_eq_map,
     Subgroup.ambientConnectedComponentOfOne_eq_map,
     ← MonoidHom.map_connectedComponentOfOne_eq_of_finite_ker hg hgopen, Subgroup.map_map,
-    Subgroup.map_map]
-  rfl
+    Subgroup.map_map, hcomp]
 
 /-- Let `A` and `N` be commuting σ-compact subgroups with finite intersection whose product is a
 Hausdorff Baire space. Every element of the identity component of `C ∩ A N` is the product of a pair
@@ -743,7 +748,7 @@ theorem _root_.Subgroup.exists_isPreconnected_of_mem_ambientConnectedComponentOf
       ∃ t ∈ T, (t.1 * t.2 : G) = s := by
   -- The multiplication map of `A × N` is open onto its range `A N` and has finite kernel.
   let p : A × N →* G := A.subtype.noncommCoprod N.subtype hcomm
-  have hpx (x : A × N) : p x = x.1 * x.2 := rfl
+  have hpx (x : A × N) : p x = x.1 * x.2 := MonoidHom.noncommCoprod_apply _ _ _ x
   have hrange : p.range = A ⊔ N := (MonoidHom.noncommCoprod_range _ _ _).trans
     (by rw [Subgroup.range_subtype, Subgroup.range_subtype])
   have hp : Continuous p :=

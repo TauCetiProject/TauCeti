@@ -57,7 +57,6 @@ variable {n D W : Type*} [Fintype n] [DecidableEq n] [Group D] [Group W] [Topolo
 /-- The centralizer in `GL n ℂ` of a homomorphism to `GL n ℂ × W` is connected. -/
 instance connectedSpace_centralizer_generalLinear (ψ : D →* GL n ℂ × W) :
     ConnectedSpace ↥(Subgroup.centralizer (Set.range ψ) ⊓ (snd (GL n ℂ) W).ker) := by
-  have := (Prod.fst '' Set.range ψ).connectedSpace_centralizer_units
   rw [Subgroup.centralizer_inf_ker_snd]
   infer_instance
 
@@ -80,7 +79,7 @@ theorem relativeEnhancementCenterHom_generalLinear_surjective (ψ : D →* GL n 
   have hsup : Subgroup.center (GL n ℂ) ⊔ GeneralLinearGroup.det.ker = ⊤ :=
     eq_top_iff.mpr fun g _ ↦ by
       obtain ⟨s, z, rfl⟩ := GeneralLinearGroup.exists_toGL_mul_scalar_eq g
-      exact mul_mem (Subgroup.mem_sup_right (Units.ext s.property))
+      exact mul_mem (Subgroup.mem_sup_right (mem_ker.mpr (SpecialLinearGroup.coeToGL_det s)))
         (Subgroup.mem_sup_left (TauCeti.scalar_mem_center z))
   have hcenter : (Subgroup.center (GL n ℂ)).prod (⊥ : Subgroup W) ≤ Subgroup.center _ := by
     rw [Subgroup.center_prod]
