@@ -379,7 +379,7 @@ theorem exists_forall_unequalRankIntegral_mul_eval_eq
   -- The exponent of `|det g|` is `s - (n - m) / 2`, so rescale the variable of the polynomials.
   let d : ℂ := (((n + 1 : ℕ) : ℂ) - (m + 1 : ℕ)) / 2
   let b : ℂ := (Nat.card 𝓀[F] : ℂ) ^ d
-  have hb : b ≠ 0 := natCard_residueField_cpow_ne_zero F d
+  have hb : b ≠ 0 := Complex.cpow_ne_zero_iff.2 (.inl (natCard_residueField_ne_zero F))
   have hbs (s : ℂ) : (Nat.card 𝓀[F] : ℂ) ^ (-(s - d)) = b * (Nat.card 𝓀[F] : ℂ) ^ (-s) := by
     rw [← Complex.cpow_add _ _ (natCard_residueField_ne_zero F)]
     congr 1

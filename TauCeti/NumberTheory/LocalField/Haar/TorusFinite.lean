@@ -332,7 +332,8 @@ private theorem exists_forall_integral_mul_absDet_cpow_mul_eq [MeasurableSpace (
   let M : ℕ := ∑ e ∈ E, (∑ i, e i).natAbs
   refine ⟨∑ e ∈ E, C (∫ q in iwasawaCell π e, h q.out ∂ν) * X ^ ((∑ i, e i) + M).toNat, M,
     fun s hs ↦ ?_⟩
-  have hX : (Nat.card 𝓀[F] : ℂ) ^ (-s) ≠ 0 := natCard_residueField_cpow_ne_zero F _
+  have hX : (Nat.card 𝓀[F] : ℂ) ^ (-s) ≠ 0 :=
+    Complex.cpow_ne_zero_iff.2 (.inl (natCard_residueField_ne_zero F))
   rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := ⋃ e ∈ E, iwasawaCell π e)
       fun q hq ↦ by rw [hsupp q hq, zero_mul],
     integral_biUnion_finset _ (fun e _ ↦ (isCompact_iwasawaCell π e).measurableSet)
@@ -390,7 +391,8 @@ theorem exists_forall_integral_mul_absDet_cpow_mul_eval_eq [MeasurableSpace (GL 
   refine ⟨C (∏ k, (c k)⁻¹ ^ (Q k).natDegree) * X ^ (∑ k : Fin (m + 1), ((k : ℕ) + 1) *
     (Q k).natDegree) * R, M, fun s hs ↦ ?_⟩
   obtain ⟨h₁, h₂⟩ := hhint s hs
-  have hX : (Nat.card 𝓀[F] : ℂ) ^ (-s) ≠ 0 := natCard_residueField_cpow_ne_zero F _
+  have hX : (Nat.card 𝓀[F] : ℂ) ^ (-s) ≠ 0 :=
+    Complex.cpow_ne_zero_iff.2 (.inl (natCard_residueField_ne_zero F))
   simp only [eval_mul, eval_C, eval_pow, eval_X, ← hR s h₁, h₂, eval_prod, fun k ↦ hP k hX,
     Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum]
   ring

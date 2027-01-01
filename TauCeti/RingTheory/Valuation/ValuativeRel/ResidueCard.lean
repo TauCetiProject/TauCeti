@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Hom
-public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 public import Mathlib.Basic.ENNReal.Inv
 public import Mathlib.Topology.Algebra.Valued.ValuativeRel
 import Mathlib.SetTheory.Cardinal.Finite
@@ -29,7 +28,6 @@ The file also defines `q` as a unit of an algebra over a field of characteristic
 
 * `TauCeti.natCard_residueField_ne_zero`: `(Nat.card 𝓀[K] : R) ≠ 0` in any characteristic-zero
   semiring or `ℝ≥0∞`.
-* `TauCeti.natCard_residueField_cpow_ne_zero`: `(Nat.card 𝓀[K] : ℂ) ^ s ≠ 0`.
 * `TauCeti.one_sub_inv_natCard_residueField_ne_zero`,
   `TauCeti.one_sub_one_div_natCard_residueField_ne_zero`: `1 - q⁻¹ ≠ 0` and `1 - 1 / q ≠ 0`.
 * `TauCeti.one_sub_inv_natCard_residueField_eq_ofReal`: `1 - q⁻¹` in `ℝ≥0∞` is the image of the
@@ -55,11 +53,6 @@ namespace TauCeti
 theorem natCard_residueField_ne_zero (K : Type*) [Field K] [ValuativeRel K] [Finite 𝓀[K]]
     {R : Type*} [AddMonoidWithOne R] [CharZero R] : (Nat.card 𝓀[K] : R) ≠ 0 :=
   Nat.cast_ne_zero.mpr Nat.card_pos.ne'
-
-/-- The complex powers of the cardinality of a finite residue field are nonzero. -/
-theorem natCard_residueField_cpow_ne_zero (K : Type*) [Field K] [ValuativeRel K] [Finite 𝓀[K]]
-    (s : ℂ) : (Nat.card 𝓀[K] : ℂ) ^ s ≠ 0 :=
-  Complex.cpow_ne_zero_iff.2 (.inl (natCard_residueField_ne_zero K))
 
 /-- The local convergence factor `1 - q⁻¹` is nonzero when the residue field is finite, since its
 residue field has `q > 1` elements. -/

@@ -11,8 +11,9 @@ public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Minuscule
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 public import TauCeti.NumberTheory.LocalField.Uniformizer
 import Mathlib.Topology.Algebra.Group.Matrix
-import TauCeti.Algebra.BigOperators.ZPow
+import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
 import TauCeti.NumberTheory.LocalField.Haar.Character
+import TauCeti.NumberTheory.LocalField.QuasiCharacter
 import TauCeti.NumberTheory.LocalField.Units.Decomposition
 
 /-!
@@ -63,21 +64,14 @@ theorem absDet_diagonal_zpow_mul_cpow {π : Fˣ} (hπ : IsUniformizer F π) (e :
     {κ : GL ι F} (hκ : κ ∈ integralGL 𝒪[F] F ι) (s : ℂ) :
     ((absDet (GeneralLinearGroup.diagonal (fun i ↦ π ^ e i) * κ) : ℝ) : ℂ) ^ s =
       ((Nat.card 𝓀[F] : ℂ) ^ (-s)) ^ ∑ i, e i := by
-  have hq : (0 : ℝ) < Nat.card 𝓀[F] := Nat.cast_pos.2 Nat.card_pos
-  rw [map_mul, absDet_eq_one_of_mem_integralGL hκ, mul_one, absDet_diagGL]
-  have hpow (r : ℝ) (hr : 0 < r) (n : ℤ) : ((r ^ n : ℝ) : ℂ) ^ s = ((r : ℂ) ^ s) ^ n := by
-    have harg : n * (r : ℂ).arg = 0 := by rw [Complex.arg_ofReal_of_nonneg hr.le, mul_zero]
-    rw [Complex.ofReal_zpow, ← Complex.cpow_int_mul' (by rw [harg]; exact neg_lt_zero.2 Real.pi_pos)
-      (harg.trans_le Real.pi_pos.le), Complex.cpow_int_mul]
-  have hqs : (((Nat.card 𝓀[F] : ℝ)⁻¹ : ℝ) : ℂ) ^ s = (Nat.card 𝓀[F] : ℂ) ^ (-s) := by
-    have := hpow _ hq (-1)
-    rwa [_root_.zpow_neg_one, _root_.zpow_neg_one, Complex.ofReal_natCast,
-      ← Complex.cpow_neg] at this
-  rw [← hqs, ← hpow _ (inv_pos.2 hq)]
-  congr 2
-  simp only [map_zpow, distribHaarChar_of_isUniformizer hπ]
-  push_cast
-  exact Finset.prod_zpow_eq_zpow_sum_of_isUnit _ (inv_ne_zero hq.ne').isUnit e
+  have hord : (normalizedValuation F
+      (det (GeneralLinearGroup.diagonal (fun i ↦ π ^ e i) * κ))).toAdd = ∑ i, e i := by
+    simp only [map_mul, det_diagGL, map_prod, normalizedValuation_det_eq_one_of_mem_integralGL hκ,
+      mul_one, toAdd_prod, normalizedValuation_zpow_of_eq_ofAdd_one ((isUniformizer_def π).1 hπ),
+      toAdd_ofAdd]
+  rw [← hord, ← coe_normalizedAbsCpowCharacter_apply_eq_zpow, coe_normalizedAbsCpowCharacter_apply,
+    absDet_apply, distribHaarChar_eq_normalizedAbsoluteValue]
+  norm_cast
 
 /-- The function `g ↦ |det g| ^ s` takes the value `(q ^ (-s)) ^ j` at `diag(π^{(j)}, 1^{(n - j)})`,
 for a uniformizer `π` and `q` the order of the residue field. -/
