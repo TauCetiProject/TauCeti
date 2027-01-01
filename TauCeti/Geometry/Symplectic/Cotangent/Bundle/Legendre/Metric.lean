@@ -13,12 +13,12 @@ public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Hyperregular
 /-!
 # The Legendre transform of the mechanical Lagrangian of a metric
 
-Let `g` be a smooth symmetric nondegenerate metric on a finite-dimensional manifold `M`, of any
+Let `g` be a `C^k` symmetric nondegenerate metric on a finite-dimensional manifold `M`, of any
 signature (`TauCeti.Manifold.ContMDiffNondegenerateMetric`), and let
 `L(v) = ½ g(v, v) - V(x)` be its mechanical Lagrangian (`TauCeti.mechanicalLagrangian g V`).
-This file records the basic mechanics of `L` that need neither a connection nor geodesics: `L` is
-as smooth as the potential, and it is hyperregular, since its Legendre map `v ↦ g(v, ·)` is
-fibrewise the invertible flat map of `g`. Its Hamiltonian `E_L ∘ FL⁻¹` is the **kinetic
+This file records the basic mechanics of `L` that need neither a connection nor geodesics: `L` is as
+smooth as the metric and the potential, and it is hyperregular, since its Legendre map `v ↦ g(v, ·)`
+is fibrewise the invertible flat map of `g`. Its Hamiltonian `E_L ∘ FL⁻¹` is the **kinetic
 Hamiltonian** `H(x, ξ) = ½ g⁻¹_x(ξ, ξ)` of `g` plus the potential, where `g⁻¹` is the inverse metric
 on covectors.
 
@@ -143,17 +143,18 @@ end KineticHamiltonian
 
 /-! ### Mechanical Lagrangians -/
 
-variable (g : ContMDiffNondegenerateMetric (I := I) (M := M))
+variable {k : ℕ∞ω} (g : ContMDiffNondegenerateMetric (I := I) (M := M) k)
 
-/-- A mechanical Lagrangian has the regularity of its potential, since the metric is smooth. -/
-theorem contMDiff_mechanicalLagrangian {n : WithTop ℕ∞} {V : M → ℝ} (hn : n ≤ ∞)
+/-- A mechanical Lagrangian is `C^n` when its potential is, for `n` at most the regularity of the
+metric. -/
+theorem contMDiff_mechanicalLagrangian {n : ℕ∞ω} {V : M → ℝ} (hn : n ≤ k)
     (hV : ContMDiff I 𝓘(ℝ) n V) :
     ContMDiff I.tangent 𝓘(ℝ) n (mechanicalLagrangian g V) :=
   TauCeti.contMDiff_mechanicalLagrangian (g.contMDiff.of_le hn) hV
 
-/-- The kinetic Lagrangian is smooth because the metric is smooth and the potential is zero. -/
+/-- The kinetic Lagrangian is as smooth as the metric. -/
 theorem contMDiff_mechanicalLagrangian_zero :
-    ContMDiff I.tangent 𝓘(ℝ) ∞ (mechanicalLagrangian g 0) :=
+    ContMDiff I.tangent 𝓘(ℝ) k (mechanicalLagrangian g 0) :=
   g.contMDiff_mechanicalLagrangian le_rfl contMDiff_const
 
 /-- **The mechanical Lagrangian of a nondegenerate metric is hyperregular**: its Legendre map
