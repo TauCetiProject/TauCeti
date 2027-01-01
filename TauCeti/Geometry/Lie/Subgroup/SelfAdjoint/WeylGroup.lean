@@ -244,9 +244,10 @@ automorphisms of `𝔞` contains the reflection in every restricted root vanishi
 every element of `W(Σ)` that fixes `Y`. -/
 theorem mem_of_mem_restrictedWeylGroup_of_apply_eq_self
     (hstar : ∀ X ∈ G.linearLieAlgebra, Xᵀ ∈ G.linearLieAlgebra) {W : Subgroup (𝔞 ≃ₗ[ℝ] 𝔞)} {Y : 𝔞}
-    (hW : ∀ μ ∈ G.restrictedRoots 𝔞, ∀ hμ : μ ≠ 0, μ Y = 0 →
+    (hW : ∀ (μ : Dual ℝ 𝔞) (hμ : μ ∈ G.restrictedRoots 𝔞), μ Y = 0 →
       reflection (LinearMap.BilinForm.apply_coroot
-        (hB := (TauCeti.posDef_reTraceForm_restrict 𝔞).anisotropic) hμ) ∈ W)
+        (hB := (TauCeti.posDef_reTraceForm_restrict 𝔞).anisotropic)
+        (mem_restrictedRoots.1 hμ).1) ∈ W)
     {w : 𝔞 ≃ₗ[ℝ] 𝔞} (hw : w ∈ G.restrictedWeylGroup 𝔞) (hwY : w Y = Y) : w ∈ W := by
   have := h𝔞.finite_restrictedWeylGroup hstar
   have := (G.finite_restrictedRoots 𝔞).to_subtype
@@ -263,9 +264,8 @@ theorem mem_of_mem_restrictedWeylGroup_of_apply_eq_self
       h𝔞.mem_linearLieAlgebra x).2 fun μ hμ ↦ hx ⟨μ, hμ⟩
     have hgx' : (g : 𝔞 ≃ₗ[ℝ] 𝔞) x = x := by simpa using hgx
     exact Subtype.ext (h𝔞.eq_one_of_forall_pos hstar hx' g.property fun μ _ h1 ↦ by rwa [hgx'])
-  · have hγ0 := (mem_restrictedRoots_iff_exists.1 hγ).1
-    exact exists_apply_eq_two_and_eq_reflection inf_le_right hγ0
-      (mem_inf.2 ⟨hW γ hγ hγ0 h0, reflection_mem_restrictedWeylGroup hγ⟩)
+  · exact exists_apply_eq_two_and_eq_reflection inf_le_right (mem_restrictedRoots.1 hγ).1
+      (mem_inf.2 ⟨hW γ hγ h0, reflection_mem_restrictedWeylGroup hγ⟩)
 
 /-- **Correcting an element of `N_K(𝔞)` by the Weyl group.** Let `H₀ ∈ 𝔞` be regular and
 `k ∈ N_K(𝔞)`. Some element of `W(Σ)` moves `k * H₀ * kᵀ` back to the chamber of `H₀`. If every such

@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Basic
 public import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.MaximalAbelian
 import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Matrix
 import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Regular
-import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.Basic
 
 /-!
 # Restricted roots of a subgroup of `GL m ℝ`
@@ -21,7 +20,7 @@ a linear functional `μ` on `𝔞`, the restricted root space `𝔤_μ` consists
 `Submodule.restrictedRoots`; here `𝔞` and `𝔤_μ` are subspaces of the matrix algebra, not of `𝔤`.
 
 When `𝔞` consists of commuting symmetric matrices in `𝔤`, `𝔤` is the sum of the `𝔤_μ`, by
-`Submodule.iSup_inf_restrictedRootSpace`. If moreover `G` is stable under transposition, `Z ↦ Zᵀ`
+`Submodule.iSup_inf_restrictedRootSpace`. If moreover `𝔤` is stable under transposition, `Z ↦ Zᵀ`
 maps `𝔤_μ` onto `𝔤_{-μ}`, so the negative of a restricted root is one.
 
 For `G = GL₂(ℝ)` and diagonal `𝔞`, the restricted roots are `±(H₁₁ - H₂₂)`, with the matrix units
@@ -33,6 +32,7 @@ For `G = GL₂(ℝ)` and diagonal `𝔞`, the restricted roots are `±(H₁₁ -
 
 ## Main results
 
+* `Subgroup.restrictedRootSpace_le_iff_of_forall_mem_iff`: when a subspace contains `𝔤_μ`.
 * `Subgroup.transpose_mem_restrictedRootSpace_neg_iff`: `Zᵀ ∈ 𝔤_{-μ}` if and only if `Z ∈ 𝔤_μ`.
 * `Subgroup.neg_mem_restrictedRoots_iff`, `Subgroup.finite_restrictedRoots`.
 * `Subgroup.iSup_restrictedRootSpace`: the decomposition into restricted root spaces;
@@ -115,6 +115,18 @@ theorem mem_restrictedRoots_iff_exists :
     μ ∈ G.restrictedRoots 𝔞 ↔ μ ≠ 0 ∧ ∃ Z ∈ G.restrictedRootSpace 𝔞 μ, Z ≠ 0 := by
   rw [mem_restrictedRoots, Submodule.ne_bot_iff]
 
+/-- **Containing a restricted root space**: if all nonzero elements of `𝔤_μ`, for a restricted root
+`μ`, lie in a subspace `V` under the same condition `q`, then `𝔤_μ ≤ V` if and only if `q` holds. -/
+theorem restrictedRootSpace_le_iff_of_forall_mem_iff (hμ : μ ∈ G.restrictedRoots 𝔞)
+    {V : Submodule ℝ (Matrix m m ℝ)} {q : Prop}
+    (h : ∀ Z ∈ G.restrictedRootSpace 𝔞 μ, Z ≠ 0 → (Z ∈ V ↔ q)) :
+    G.restrictedRootSpace 𝔞 μ ≤ V ↔ q := by
+  obtain ⟨-, Z, hZ, hZ0⟩ := mem_restrictedRoots_iff_exists.1 hμ
+  refine ⟨fun hle ↦ (h Z hZ hZ0).1 (hle hZ), fun hq Y hY ↦ ?_⟩
+  rcases eq_or_ne Y 0 with rfl | hY0
+  · exact zero_mem _
+  · exact (h Y hY hY0).2 hq
+
 /-- The restricted root space of `0` is the centralizer of `𝔞` in the Lie algebra of `G`. -/
 theorem mem_restrictedRootSpace_zero :
     Z ∈ G.restrictedRootSpace 𝔞 0 ↔ Z ∈ G.linearLieAlgebra ∧ ∀ H ∈ 𝔞, Commute H Z := by
@@ -152,15 +164,17 @@ theorem finite_restrictedRoots (G : Subgroup (GL m ℝ)) (𝔞 : Submodule ℝ (
     (G.restrictedRoots 𝔞).Finite :=
   (Submodule.finite_restrictedRoots (𝔞 := 𝔞)).subset (restrictedRoots_subset G 𝔞)
 
-/-- For a transpose-stable `G` and a space `𝔞` of symmetric matrices, `Zᵀ` lies in `𝔤_{-μ}` if and
-only if `Z` lies in `𝔤_μ`: transposition maps `𝔤_μ` onto `𝔤_{-μ}`. -/
-theorem transpose_mem_restrictedRootSpace_neg_iff (hstar : ∀ g ∈ G, star g ∈ G)
+/-- If the Lie algebra of `G` is stable under transposition and `𝔞` is a space of symmetric
+matrices, `Zᵀ` lies in `𝔤_{-μ}` if and only if `Z` lies in `𝔤_μ`: transposition maps `𝔤_μ` onto
+`𝔤_{-μ}`. -/
+theorem transpose_mem_restrictedRootSpace_neg_iff
+    (hstar : ∀ X ∈ G.linearLieAlgebra, Xᵀ ∈ G.linearLieAlgebra)
     (h𝔞 : ∀ H ∈ 𝔞, H.IsSymm) :
     Zᵀ ∈ G.restrictedRootSpace 𝔞 (-μ) ↔ Z ∈ G.restrictedRootSpace 𝔞 μ := by
   have key {ν : Dual ℝ 𝔞} {Y : Matrix m m ℝ} (hY : Y ∈ G.restrictedRootSpace 𝔞 ν) :
       Yᵀ ∈ G.restrictedRootSpace 𝔞 (-ν) := by
     rw [mem_restrictedRootSpace] at hY ⊢
-    refine ⟨transpose_mem_linearLieAlgebra_l2_opNorm hstar hY.1, fun H ↦ ?_⟩
+    refine ⟨hstar _ hY.1, fun H ↦ ?_⟩
     have h := congrArg transpose (hY.2 H)
     rw [transpose_sub, transpose_mul, transpose_mul, h𝔞 H H.property, transpose_smul] at h
     rw [LinearMap.neg_apply, neg_smul, ← h, neg_sub]
@@ -188,9 +202,10 @@ theorem add_transpose_ne_zero_of_mem_restrictedRootSpace (h𝔞 : ∀ H ∈ 𝔞
     add_self_eq_zero] at h1
   exact h1.resolve_right hX0
 
-/-- For a transpose-stable `G` and a space `𝔞` of symmetric matrices, `-μ` is a restricted root if
-and only if `μ` is. -/
-theorem neg_mem_restrictedRoots_iff (hstar : ∀ g ∈ G, star g ∈ G) (h𝔞 : ∀ H ∈ 𝔞, H.IsSymm) :
+/-- If the Lie algebra of `G` is stable under transposition and `𝔞` is a space of symmetric
+matrices, `-μ` is a restricted root if and only if `μ` is. -/
+theorem neg_mem_restrictedRoots_iff
+    (hstar : ∀ X ∈ G.linearLieAlgebra, Xᵀ ∈ G.linearLieAlgebra) (h𝔞 : ∀ H ∈ 𝔞, H.IsSymm) :
     -μ ∈ G.restrictedRoots 𝔞 ↔ μ ∈ G.restrictedRoots 𝔞 := by
   have key {ν : Dual ℝ 𝔞} (hν : ν ∈ G.restrictedRoots 𝔞) : -ν ∈ G.restrictedRoots 𝔞 := by
     obtain ⟨h0, Z, hZ, hZ0⟩ := mem_restrictedRoots_iff_exists.1 hν

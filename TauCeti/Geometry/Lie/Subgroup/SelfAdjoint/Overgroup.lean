@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.ComponentCondition
+import TauCeti.Algebra.Group.Subgroup.Pointwise
 import TauCeti.Geometry.Lie.Subgroup.DynamicUnipotent
 import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.Basic
 import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.Bruhat
@@ -40,10 +41,13 @@ some `exp (c (Z - Zᵀ))`, lies in `W_Q`. Otherwise `μ H₀` and `μ X` are non
 restricted roots vanishing at `X`. These generate the stabilizer of `X` in `W(Σ)`
 (`Subgroup.IsMaximalAbelianSymmetric.mem_of_mem_restrictedWeylGroup_of_apply_eq_self`). By the
 Bruhat decomposition, `Q` and `G.dynamicParabolic X` are the unions of the double cosets `P * k * P`
-over the `k ∈ N_K(𝔞)` acting by `W_Q`, and by this stabilizer, so they are equal.
+over the `k ∈ N_K(𝔞)` acting by `W_Q`, and by this stabilizer, so they are equal. For `X = H₀` the
+stabilizer is trivial, as no restricted root vanishes at `H₀`, and `G.dynamicParabolic H₀ = P`.
 
 ## Main results
 
+* `Subgroup.IsMaximalAbelianSymmetric.dynamicParabolic_eq_minimalParabolic`: the dynamic parabolic
+  subgroup of `H₀` is `P`.
 * `Subgroup.IsMaximalAbelianSymmetric.exists_eq_dynamicParabolic_of_le`: every subgroup of `G`
   containing `P` is the dynamic parabolic subgroup of an element of `𝔞`.
 * `Subgroup.IsMaximalAbelianSymmetric.dynamicParabolic_le_iff`,
@@ -51,9 +55,6 @@ over the `k ∈ N_K(𝔞)` acting by `W_Q`, and by this stabilizer, so they are 
   subgroups containing `P` through the centralizers in `𝔤`.
 * `Subgroup.IsMaximalAbelianSymmetric.isClosed_of_minimalParabolic_le`: a subgroup of `G` containing
   `P` is closed.
-
-That the dynamic parabolic subgroup of `H₀` is `P` is
-`Subgroup.IsMaximalAbelianSymmetric.dynamicParabolic_eq_minimalParabolic`.
 
 ## References
 
@@ -114,40 +115,39 @@ private theorem dynamicUnipotent_apply_le {Q : Subgroup (GL m ℝ)} {H₀ : 𝔞
   obtain ⟨k, hk, rfl⟩ := mem_map.1 hw
   rw [mem_subgroupOf] at hk
   rw [orthogonalNormalizerToLinearEquiv_apply, coe_orthogonalNormalizerRepresentation_eq_smul,
-    dynamicUnipotent_smul (le_normalizer (mem_orthogonalNormalizer.1 k.property).1)]
-  intro u hu
-  rw [mem_conjAct_smul_iff] at hu
-  convert mul_mem (mul_mem hk (hPQ (dynamicUnipotent_le_minimalParabolic G 𝔞 H₀ hu)))
-    (inv_mem hk) using 1
-  group
+    dynamicUnipotent_smul (le_normalizer (mem_orthogonalNormalizer.1 k.property).1),
+    conjAct_smul_eq_map, MulEquiv.toMonoidHom_eq_coe, TauCeti.map_conj_eq_conj_smul]
+  exact conj_smul_le_of_le ((dynamicUnipotent_le_minimalParabolic G 𝔞 H₀).trans hPQ) ⟨k, hk⟩
 
 /-- **The element `X` attached to a subgroup `Q` containing `P`**: some `X ∈ 𝔞` fixed by `W_Q` is
 non-negative at the restricted roots positive at `H₀`, and `W_Q` contains the reflection in every
 restricted root vanishing at `X`. -/
 private theorem exists_forall_reflection_mem
-    (hstar : ∀ g ∈ G, star g ∈ G) {H₀ : 𝔞}
+    (hstar : ∀ X ∈ G.linearLieAlgebra, Xᵀ ∈ G.linearLieAlgebra) {H₀ : 𝔞}
     (hH₀ : G.IsRegularElement 𝔞 H₀) {Q : Subgroup (GL m ℝ)} (hQ : Q ≤ G)
     (hPQ : G.minimalParabolic 𝔞 H₀ ≤ Q) [Finite (normalizerImage G 𝔞 Q)] :
     ∃ X : 𝔞, (∀ w ∈ normalizerImage G 𝔞 Q, w X = X) ∧
       (∀ μ ∈ G.restrictedRoots 𝔞, 0 < μ H₀ → 0 ≤ μ X) ∧
-      ∀ μ ∈ G.restrictedRoots 𝔞, ∀ hμ : μ ≠ 0, μ X = 0 →
+      ∀ (μ : Dual ℝ 𝔞) (hμ : μ ∈ G.restrictedRoots 𝔞), μ X = 0 →
         reflection (LinearMap.BilinForm.apply_coroot
-          (hB := (TauCeti.posDef_reTraceForm_restrict 𝔞).anisotropic) hμ) ∈
-            normalizerImage G 𝔞 Q := by
+          (hB := (TauCeti.posDef_reTraceForm_restrict 𝔞).anisotropic)
+          (mem_restrictedRoots.1 hμ).1) ∈ normalizerImage G 𝔞 Q := by
   have := Fintype.ofFinite (normalizerImage G 𝔞 Q)
-  set X : 𝔞 := ∑ w : normalizerImage G 𝔞 Q, (w : 𝔞 ≃ₗ[ℝ] 𝔞) H₀
+  let ρ : Representation ℝ (normalizerImage G 𝔞 Q) 𝔞 :=
+    LinearEquiv.automorphismGroup.toLinearMapMonoidHom.comp (normalizerImage G 𝔞 Q).subtype
+  have hX : ρ.norm H₀ = ∑ w : normalizerImage G 𝔞 Q, (w : 𝔞 ≃ₗ[ℝ] 𝔞) H₀ := by
+    simp [ρ, Representation.norm]
+  set X : 𝔞 := ρ.norm H₀
   have hfix (w : 𝔞 ≃ₗ[ℝ] 𝔞) (hw : w ∈ normalizerImage G 𝔞 Q) : w X = X := by
-    rw [map_sum]
-    exact Fintype.sum_equiv (Equiv.mulLeft ⟨w, hw⟩) _ _ fun _ ↦ by
-      rw [Equiv.coe_mulLeft, coe_mul, mul_apply_eq_comp]
+    simpa [ρ] using ρ.self_norm_apply ⟨w, hw⟩ H₀
   have hreg := (isRegularElement_iff_forall_restrictedRoots_apply_ne_zero h𝔞.isSymm h𝔞.commute
     h𝔞.mem_linearLieAlgebra H₀).1 hH₀
   -- A reflection outside `W_Q` comes from a root with the same sign at `H₀` and at every `w H₀`.
-  have hsign (μ : Dual ℝ 𝔞) (hμ : μ ∈ G.restrictedRoots 𝔞) (hμ0 : μ ≠ 0)
+  have hsign (μ : Dual ℝ 𝔞) (hμ : μ ∈ G.restrictedRoots 𝔞)
       (hr : reflection (LinearMap.BilinForm.apply_coroot
-        (hB := (TauCeti.posDef_reTraceForm_restrict 𝔞).anisotropic) hμ0) ∉
-          normalizerImage G 𝔞 Q) : 0 < μ H₀ * μ X := by
-    obtain ⟨-, Z, hZ, hZ0⟩ := mem_restrictedRoots_iff_exists.1 hμ
+        (hB := (TauCeti.posDef_reTraceForm_restrict 𝔞).anisotropic)
+        (mem_restrictedRoots.1 hμ).1) ∉ normalizerImage G 𝔞 Q) : 0 < μ H₀ * μ X := by
+    obtain ⟨hμ0, Z, hZ, hZ0⟩ := mem_restrictedRoots_iff_exists.1 hμ
     obtain ⟨hZG, hZμ⟩ := mem_restrictedRootSpace.1 hZ
     obtain ⟨hZTG, hZTμ⟩ := mem_restrictedRootSpace.1
       ((transpose_mem_restrictedRootSpace_neg_iff hstar h𝔞.isSymm).2 hZ)
@@ -166,11 +166,11 @@ private theorem exists_forall_reflection_mem
           (hmem h1 hZG h0 (hZμ H₀)) (hmem w.property hZTG (by simpa using hw) (hZTμ _))
       · exact h𝔞.reflection_mem_normalizerImage hQ hμ0 hZ0 hZμ
           (hmem w.property hZG hw (hZμ _)) (hmem h1 hZTG (by simpa using h0) (hZTμ H₀))
-    rw [map_sum, Finset.mul_sum]
+    rw [hX, map_sum, Finset.mul_sum]
     exact Finset.sum_pos' (fun w _ ↦ hnonneg w)
       ⟨1, Finset.mem_univ _, by simpa using mul_self_pos.2 (hreg μ hμ)⟩
-  refine ⟨X, hfix, fun μ hμ h0 ↦ ?_, fun μ hμ hμ0 hX ↦ ?_⟩
-  · have hμ0 := (mem_restrictedRoots_iff_exists.1 hμ).1
+  refine ⟨X, hfix, fun μ hμ h0 ↦ ?_, fun μ hμ hμX ↦ ?_⟩
+  · have hμ0 := (mem_restrictedRoots.1 hμ).1
     by_cases hr : reflection (LinearMap.BilinForm.apply_coroot
         (hB := (TauCeti.posDef_reTraceForm_restrict 𝔞).anisotropic) hμ0) ∈ normalizerImage G 𝔞 Q
     · -- The reflection in `μ` fixes `X`, so `μ X = 0`.
@@ -178,9 +178,9 @@ private theorem exists_forall_reflection_mem
       rw [reflection_apply, map_sub, map_smul, LinearMap.BilinForm.apply_coroot hμ0,
         smul_eq_mul] at h1
       linarith
-    · exact ((pos_iff_pos_of_mul_pos (hsign μ hμ hμ0 hr)).1 h0).le
+    · exact ((pos_iff_pos_of_mul_pos (hsign μ hμ hr)).1 h0).le
   · by_contra hr
-    simpa [hX] using hsign μ hμ hμ0 hr
+    simpa [hμX] using hsign μ hμ hr
 
 section
 
@@ -193,25 +193,38 @@ soon as `W_Q` contains the reflection in every restricted root vanishing at `X`.
 private theorem dynamicParabolic_le_of_forall_reflection_mem {X : 𝔞}
     (hPX : G.minimalParabolic 𝔞 H₀ ≤ G.dynamicParabolic (X : Matrix m m ℝ))
     {Q : Subgroup (GL m ℝ)} (hPQ : G.minimalParabolic 𝔞 H₀ ≤ Q)
-    (h : ∀ μ ∈ G.restrictedRoots 𝔞, ∀ hμ : μ ≠ 0, μ X = 0 →
+    (h : ∀ (μ : Dual ℝ 𝔞) (hμ : μ ∈ G.restrictedRoots 𝔞), μ X = 0 →
       reflection (LinearMap.BilinForm.apply_coroot
-        (hB := (TauCeti.posDef_reTraceForm_restrict 𝔞).anisotropic) hμ) ∈
-          normalizerImage G 𝔞 Q) :
+        (hB := (TauCeti.posDef_reTraceForm_restrict 𝔞).anisotropic)
+        (mem_restrictedRoots.1 hμ).1) ∈ normalizerImage G 𝔞 Q) :
     G.dynamicParabolic (X : Matrix m m ℝ) ≤ Q := by
   have hexp := hcomp.expUnit_smul_mem hG hstar
   intro g hg
   obtain ⟨k, hk, hkX, hgk⟩ := (h𝔞.mem_dynamicParabolic_iff_exists_mem_doubleCoset hG hstar hexp hH₀
     (h𝔞.isSymm X X.property) hPX).1 hg
-  -- `k` acts by an element of `W(Σ)` fixing `X`, so as some `k' ∈ Q`, and `k'⁻¹ * k ∈ M ≤ Q`.
-  obtain ⟨k', hk', hkk'⟩ := mem_map.1 <| h𝔞.mem_of_mem_restrictedWeylGroup_of_apply_eq_self
-    (fun _ ↦ transpose_mem_linearLieAlgebra_l2_opNorm hstar) h
-    (((h𝔞.linearComponentCondition_iff_range_eq hG hstar hexp).1 hcomp).le ⟨⟨k, hk⟩, rfl⟩)
-    (orthogonalNormalizerToLinearEquiv_apply_eq_self_iff.2 hkX)
-  have hM : (k' : GL m ℝ)⁻¹ * k ∈ Q := hPQ <| orthogonalCentralizer_le_minimalParabolic G 𝔞 H₀ <|
-    orthogonalNormalizerToLinearEquiv_eq_one_iff (k := k'⁻¹ * ⟨k, hk⟩) |>.1 <| by
-      rw [map_mul, map_inv, hkk', inv_mul_cancel]
-  exact Submonoid.mem_of_mem_doubleCoset (Δ := Q.toSubmonoid) hPQ hPQ
-    ((mul_mem_cancel_left (inv_mem (mem_subgroupOf.1 hk'))).1 hM) hgk
+  -- `k` acts by an element of `W(Σ)` fixing `X`, so by one of `W_Q`, and `Q` contains the
+  -- kernel `M` of the action.
+  have hkW : G.orthogonalNormalizerToLinearEquiv 𝔞 ⟨k, hk⟩ ∈ normalizerImage G 𝔞 Q :=
+    h𝔞.mem_of_mem_restrictedWeylGroup_of_apply_eq_self
+      (fun _ ↦ transpose_mem_linearLieAlgebra_l2_opNorm hstar) h
+      (((h𝔞.linearComponentCondition_iff_range_eq hG hstar hexp).1 hcomp).le ⟨⟨k, hk⟩, rfl⟩)
+      (orthogonalNormalizerToLinearEquiv_apply_eq_self_iff.2 hkX)
+  have hker : (G.orthogonalNormalizerToLinearEquiv 𝔞).ker ≤
+      Q.subgroupOf (G.orthogonalNormalizer 𝔞) :=
+    (ker_orthogonalNormalizerToLinearEquiv G 𝔞).trans_le
+      (subgroupOf_mono _ ((orthogonalCentralizer_le_minimalParabolic G 𝔞 H₀).trans hPQ))
+  rw [← mem_comap, comap_map_eq_self hker, mem_subgroupOf] at hkW
+  exact Submonoid.mem_of_mem_doubleCoset (Δ := Q.toSubmonoid) hPQ hPQ hkW hgk
+
+/-- **Under the component condition the dynamic parabolic subgroup of a regular element is the
+minimal parabolic subgroup**: let `G` be a closed transpose-stable subgroup of `GL m ℝ` satisfying
+the component condition, and let `H₀ ∈ 𝔞` be regular. -/
+theorem dynamicParabolic_eq_minimalParabolic : G.dynamicParabolic H₀ = G.minimalParabolic 𝔞 H₀ := by
+  have hP := h𝔞.minimalParabolic_le_dynamicParabolic hH₀.mem
+  lift H₀ to 𝔞 using hH₀.mem
+  exact le_antisymm (h𝔞.dynamicParabolic_le_of_forall_reflection_mem hG hstar hcomp hH₀ hP le_rfl
+    fun μ hμ h0 ↦ absurd h0 ((isRegularElement_iff_forall_restrictedRoots_apply_ne_zero h𝔞.isSymm
+      h𝔞.commute h𝔞.mem_linearLieAlgebra H₀).1 hH₀ μ hμ)) hP
 
 /-- **The subgroups containing the minimal parabolic subgroup are dynamic parabolic subgroups**: let
 `G` be a closed transpose-stable subgroup of `GL m ℝ` satisfying the component condition, and let
@@ -224,10 +237,13 @@ theorem exists_eq_dynamicParabolic_of_le {Q : Subgroup (GL m ℝ)} (hQ : Q ≤ G
   have hW : normalizerImage G 𝔞 Q ≤ G.restrictedWeylGroup 𝔞 :=
     (map_le_range _ _).trans
       ((h𝔞.linearComponentCondition_iff_range_eq hG hstar hexp).1 hcomp).le
-  have := h𝔞.finite_restrictedWeylGroup fun _ ↦ transpose_mem_linearLieAlgebra_l2_opNorm hstar
+  have hstar' (X : Matrix m m ℝ) (hX : X ∈ G.linearLieAlgebra) : Xᵀ ∈ G.linearLieAlgebra :=
+    transpose_mem_linearLieAlgebra_l2_opNorm hstar hX
+  have := h𝔞.finite_restrictedWeylGroup hstar'
   have := Finite.of_injective _ (inclusion_injective hW)
-  obtain ⟨X, hfix, hpos, hX⟩ := h𝔞.exists_forall_reflection_mem hstar hH₀ hQ hPQ
-  have hPX := (h𝔞.minimalParabolic_le_dynamicParabolic_iff hG H₀ X).2 hpos
+  obtain ⟨X, hfix, hpos, hX⟩ := h𝔞.exists_forall_reflection_mem hstar' hH₀ hQ hPQ
+  have hPX := (minimalParabolic_le_dynamicParabolic_iff h𝔞.isSymm h𝔞.commute
+    h𝔞.mem_linearLieAlgebra hG H₀ X).2 hpos
   refine ⟨X, X.property, le_antisymm (fun g hg ↦ ?_)
     (h𝔞.dynamicParabolic_le_of_forall_reflection_mem hG hstar hcomp hH₀ hPX hPQ hX)⟩
   obtain ⟨k, hk, hkQ, hgk⟩ :=
@@ -270,15 +286,16 @@ theorem dynamicParabolic_le_iff {X Y : Matrix m m ℝ} (hX : X ∈ 𝔞) (hY : Y
     lift X to 𝔞 using hX
     lift Y to 𝔞 using hY
     refine h𝔞.dynamicParabolic_le_of_forall_reflection_mem hG hstar hcomp hH₀ hPX hPY
-      fun μ hμ hμ0 hμX ↦ ?_
+      fun μ hμ hμX ↦ ?_
     -- As `μ Y = 0`, a root vector of `μ` and its transpose lie in the Lie algebra of
     -- `G.dynamicParabolic Y`.
-    obtain ⟨-, Z, hZ, hZ0⟩ := mem_restrictedRoots_iff_exists.1 hμ
+    obtain ⟨hμ0, Z, hZ, hZ0⟩ := mem_restrictedRoots_iff_exists.1 hμ
     obtain ⟨hZG, hZμ⟩ := mem_restrictedRootSpace.1 hZ
     have hμY := (apply_eq_zero_iff_commute_of_mem_restrictedRootSpace hZ hZ0 Y).2
       (h Z hZG ((apply_eq_zero_iff_commute_of_mem_restrictedRootSpace hZ hZ0 X).1 hμX).symm).symm
     obtain ⟨hZTG, hZTμ⟩ := mem_restrictedRootSpace.1
-      ((transpose_mem_restrictedRootSpace_neg_iff hstar h𝔞.isSymm).2 hZ)
+      ((transpose_mem_restrictedRootSpace_neg_iff
+        (fun _ ↦ transpose_mem_linearLieAlgebra_l2_opNorm hstar) h𝔞.isSymm).2 hZ)
     exact h𝔞.reflection_mem_normalizerImage (dynamicParabolic_le _ _) hμ0 hZ0 hZμ
       ((mem_linearLieAlgebra_dynamicParabolic_iff_of_commutator_eq_smul hZG hZ0 (hZμ Y)).2 hμY.ge)
       ((mem_linearLieAlgebra_dynamicParabolic_iff_of_commutator_eq_smul hZTG

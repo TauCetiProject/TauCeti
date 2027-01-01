@@ -67,21 +67,16 @@ namespace Matrix
 
 /-- **The Lie algebra of the unitary group of a form**, real or complex: the exponential line
 `t ↦ exp (t • X)` lies in `U(J)` exactly when `Xᴴ * J = -(J * X)`. -/
+@[simp]
 theorem mem_linearLieAlgebra_unitaryGroupOf_iff {𝕜 : Type*} [RCLike 𝕜] {J X : Matrix n n 𝕜} :
     X ∈ (unitaryGroupOf J).linearLieAlgebra ↔ Xᴴ * J = -(J * X) := by
   rw [Subgroup.mem_linearLieAlgebra_iff, ← Matrix.mul_neg,
     mul_eq_mul_iff_forall_exp_smul_mul_eq_mul_exp_smul (𝕜 := ℝ)]
   refine forall_congr' fun t ↦ ?_
   -- `(exp (t X))ᴴ * J * exp (t X) = J` says that `exp (t Xᴴ) * J = J * exp (-t X)`.
-  have hX : NormedSpace.exp (t • Xᴴ) = (NormedSpace.exp (t • X))ᴴ := by
-    rw [← exp_conjTranspose, conjTranspose_smul, star_trivial]
-  rw [mem_unitaryGroupOf_iff, expUnit_coe, star_eq_conjTranspose, hX, smul_neg]
-  constructor
-  · intro h
-    nth_rw 2 [← h]
-    rw [Matrix.mul_assoc, exp_mul_exp_neg, Matrix.mul_one]
-  · intro h
-    rw [h, Matrix.mul_assoc, exp_neg_mul_exp, Matrix.mul_one]
+  rw [mem_unitaryGroupOf_iff, ← Units.eq_mul_inv_iff_mul_eq, ← expUnit_neg, expUnit_coe,
+    expUnit_coe, star_eq_conjTranspose, ← exp_conjTranspose, conjTranspose_smul, star_trivial,
+    smul_neg]
 
 /-- **The Lie algebra of the unitary group of a form is `𝔲(J)`.** In matrix coordinates, the
 exponential line `t ↦ exp (t • X)` lies in `U(J)` exactly when `Xᴴ * J = -(J * X)`. -/

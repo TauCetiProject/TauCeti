@@ -14,7 +14,6 @@ public import Mathlib.Topology.Homeomorph.Defs
 import Mathlib.Algebra.Module.Submodule.Union
 import Mathlib.Analysis.Convex.Topology
 import Mathlib.RepresentationTheory.Stabilizer
-import TauCeti.Algebra.Order.Field.Pi
 import TauCeti.Analysis.Convex.ZeroLocus
 import TauCeti.LinearAlgebra.Reflection
 
@@ -205,40 +204,6 @@ theorem _root_.Convex.subset_closure_inter_openChamber [TopologicalSpace V] [Con
   simp only [map_add, map_smul, smul_eq_mul, add_mul, mul_assoc]
   exact add_pos_of_nonneg_of_pos (mul_nonneg ha.le (mem_closedChamber.1 (hKC hk) i))
     (mul_pos hb (hc i))
-
-/-- A point `y` of the closed chamber of a regular `x₀` moves into the closed chamber in every
-direction `v` lying on the side of `x₀` of the walls through `y`, for small positive times. -/
-private theorem exists_pos_add_smul_mem_closedChamber [Finite ι] {y v : V}
-    (hy : y ∈ closedChamber α x₀) (hx₀ : ∀ i, α i x₀ ≠ 0)
-    (hv : ∀ i ∈ {i | α i y = 0}, 0 ≤ α i v * α i x₀) :
-    ∃ t : ℝ, 0 < t ∧ y + t • v ∈ closedChamber α x₀ := by
-  obtain ⟨t, ht0, ht⟩ := exists_pos_forall_pos_add_mul (fun i ↦ α i y * α i x₀)
-    fun i ↦ α i v * α i x₀
-  refine ⟨t, ht0, mem_closedChamber.2 fun i ↦ ?_⟩
-  rw [map_add, map_smul, smul_eq_mul, add_mul, mul_assoc]
-  by_cases hi : α i y = 0
-  · rw [hi, zero_mul, zero_add]
-    exact mul_nonneg ht0.le (hv i hi)
-  · exact (ht i (.inl ((mem_closedChamber.1 hy i).lt_of_ne (mul_ne_zero hi (hx₀ i)).symm))).le
-
-/-- If there is a regular point, every point `y` lies in the closed chamber of a regular point,
-namely of `y + t • x₀` for small `t > 0`. -/
-private theorem exists_forall_apply_ne_zero_and_mem_closedChamber [Finite ι]
-    (hx₀ : ∀ i, α i x₀ ≠ 0) (y : V) :
-    ∃ x₁, (∀ i, α i x₁ ≠ 0) ∧ y ∈ closedChamber α x₁ := by
-  obtain ⟨t, ht0, ht⟩ := exists_pos_forall_pos_add_mul (fun i ↦ α i y * α i y)
-    fun i ↦ α i y * α i x₀
-  have hpos (i : ι) (hi : α i y ≠ 0) : 0 < α i y * α i (y + t • x₀) := by
-    rw [map_add, map_smul, smul_eq_mul, mul_add, mul_left_comm]
-    exact ht i (.inl (mul_self_pos.2 hi))
-  refine ⟨y + t • x₀, fun i ↦ ?_, mem_closedChamber.2 fun i ↦ ?_⟩
-  · by_cases hi : α i y = 0
-    · rw [map_add, map_smul, smul_eq_mul, hi, zero_add]
-      exact mul_ne_zero ht0.ne' (hx₀ i)
-    · exact right_ne_zero_of_mul (hpos i hi).ne'
-  · by_cases hi : α i y = 0
-    · rw [hi, zero_mul]
-    · exact (hpos i hi).le
 
 end TauCeti
 

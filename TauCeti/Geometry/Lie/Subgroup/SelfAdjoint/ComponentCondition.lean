@@ -36,8 +36,9 @@ element `H₀` of `𝔞` with `N = G.dynamicUnipotent H₀` and `P = G.minimalPa
 is the statement that every `k ∈ N_K(𝔞)` with `k N k⁻¹ ⊆ N` commutes with `𝔞`, or that every `g ∈ G`
 with `g P g⁻¹ ⊆ P` lies in `P`.
 
-Under the condition the dynamic parabolic subgroup of `H₀` is `P`. Without the condition it can be
-larger: it contains the elements of `N_K(𝔞)` commuting with `H₀`.
+Under the condition the dynamic parabolic subgroup of `H₀` is `P`, by
+`TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.Overgroup`. Without the condition it can be larger: it
+contains the elements of `N_K(𝔞)` commuting with `H₀`.
 
 ## Main definitions
 
@@ -60,8 +61,6 @@ larger: it contains the elements of `N_K(𝔞)` commuting with `H₀`.
   if every `k ∈ N_K(𝔞)` with `k N k⁻¹ ⊆ N` commutes with `𝔞`.
 * `Subgroup.IsMaximalAbelianSymmetric.linearComponentCondition_iff_smul_minimalParabolic_le`: the
   condition holds if and only if every `g ∈ G` with `g P g⁻¹ ⊆ P` lies in `P`.
-* `Subgroup.IsMaximalAbelianSymmetric.dynamicParabolic_eq_minimalParabolic`: under the condition the
-  dynamic parabolic subgroup of a regular element is `P`.
 
 ## References
 
@@ -298,30 +297,6 @@ theorem linearComponentCondition_iff_smul_minimalParabolic_le (hG : IsClosed (G 
     have h1 := h k hkG ((h𝔞.smul_minimalParabolic_le_iff hG hH₀.mem hk).2 hkN)
     have h2 := (h𝔞.unitarySubgroup_inf_minimalParabolic hH₀.mem).le (mem_inf.2 ⟨hkU, h1⟩)
     exact (mem_orthogonalCentralizer.1 h2).2.2 H hH
-
-/-- **Under the component condition the dynamic parabolic subgroup of a regular element is the
-minimal parabolic subgroup**: let `G` be a closed transpose-stable subgroup of `GL m ℝ` satisfying
-the component condition, and let `H₀ ∈ 𝔞` be regular. -/
-theorem dynamicParabolic_eq_minimalParabolic (hG : IsClosed (G : Set (GL m ℝ)))
-    (hstar : ∀ g ∈ G, star g ∈ G) (hcomp : G.LinearComponentCondition 𝔞) {H₀ : Matrix m m ℝ}
-    (hH₀ : G.IsRegularElement 𝔞 H₀) : G.dynamicParabolic H₀ = G.minimalParabolic 𝔞 H₀ := by
-  have hexp := hcomp.expUnit_smul_mem hG hstar
-  refine le_antisymm (fun g hg ↦ ?_) (h𝔞.minimalParabolic_le_dynamicParabolic hH₀.mem)
-  obtain ⟨k, hk, hkH, hgk⟩ :=
-    (h𝔞.mem_dynamicParabolic_iff_exists_mem_doubleCoset hG hstar hexp hH₀ (h𝔞.isSymm H₀ hH₀.mem)
-      (h𝔞.minimalParabolic_le_dynamicParabolic hH₀.mem)).1 hg
-  obtain ⟨hkG, hkU, -⟩ := mem_orthogonalNormalizer.1 hk
-  -- `k` commutes with `H₀`, so it normalizes `N`.
-  have hkH₀ := congrArg Subtype.val <| (orthogonalNormalizerToLinearEquiv_apply_eq_self_iff
-    (k := ⟨k, hk⟩) (H := ⟨H₀, hH₀.mem⟩)).2 hkH
-  rw [orthogonalNormalizerToLinearEquiv_apply,
-    coe_orthogonalNormalizerRepresentation_eq_smul] at hkH₀
-  have h1 := (h𝔞.linearComponentCondition_iff hG hstar hexp hH₀).1 hcomp k hk (by
-    rw [← dynamicUnipotent_smul (le_normalizer hkG), hkH₀])
-  have hkP := orthogonalCentralizer_le_minimalParabolic G 𝔞 H₀
-    (mem_orthogonalCentralizer.2 ⟨hkG, hkU, h1⟩)
-  obtain ⟨x, hx, y, hy, rfl⟩ := DoubleCoset.mem_doubleCoset.1 hgk
-  exact mul_mem (mul_mem hx hkP) hy
 
 end IsMaximalAbelianSymmetric
 
