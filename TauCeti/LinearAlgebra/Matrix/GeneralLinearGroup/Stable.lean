@@ -67,6 +67,7 @@ the centralizer of `E_∞(A)`, and with it the center of `GL_∞(A)`, is trivial
 
 * `TauCeti.stabilizeGL_apply`, `TauCeti.coe_stabilizeGL_apply`: block and entry formulas for a
   stabilized matrix.
+* `TauCeti.stabilizeGL_diagonal`: stabilization extends a diagonal matrix by entries `1`.
 * `TauCeti.coe_stabilizeGL_mem_unitary`: stabilization preserves unitary matrices.
 * `Function.Embedding.extendGL_castLEEmb`: stabilization is extension by the identity along the
   inclusion `Fin m ↪ Fin n` of the first `m` indices.
@@ -234,6 +235,16 @@ theorem stabilizeGL_transvectionUnit {m n : ℕ} (h : m ≤ n) {i j : Fin m} (hi
       transvectionUnit ((Fin.castLE_injective h).ne hij) a := by
   rw [← Function.Embedding.extendGL_castLEEmb, Function.Embedding.extendGL_transvectionUnit]
   simp only [Fin.castLEEmb_apply]
+
+/-- Stabilization extends a diagonal matrix by entries `1`. -/
+theorem stabilizeGL_diagonal {m n : ℕ} (h : m ≤ n) (t : Fin m → Aˣ) :
+    stabilizeGL A h (GeneralLinearGroup.diagonal t) =
+      GeneralLinearGroup.diagonal fun i : Fin n ↦ if hi : (i : ℕ) < m then t ⟨i, hi⟩ else 1 := by
+  ext a b
+  rw [coe_stabilizeGL_apply, GeneralLinearGroup.coe_diagonal_apply]
+  rcases eq_or_ne a b with rfl | hab
+  · by_cases ha : (a : ℕ) < m <;> simp [ha]
+  · simp [hab, Fin.val_ne_of_ne hab]
 
 /-- Stabilization `u ↦ u ⊕ 1` does not change the determinant of an invertible matrix over a
 commutative ring. -/
