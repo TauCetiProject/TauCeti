@@ -37,6 +37,9 @@ depend on the continuous-valuation API.
   fraction of images of elements of `A`.
 * `TauCeti.ValuationSpectrum.dense_setOf_mul_residueFieldCompletionMap_eq`: these fractions are
   dense in the completed residue field.
+* `TauCeti.ValuationSpectrum.exists_valued_sub_div_le`: every element of the completed residue
+  field is a fraction of images of elements of `A` up to an error of value at most `|c|`, for any
+  nonzero `c`.
 
 ## References
 
@@ -165,6 +168,25 @@ theorem dense_setOf_mul_residueFieldCompletionMap_eq (v : Spv A) :
   · rwa [← ker_residueFieldCompletionMap, RingHom.mem_ker]
   · rw [residueFieldCompletionMap_apply, residueFieldCompletionMap_apply,
       ← UniformSpace.Completion.coe_mul, mul_comm, h]
+
+/-- Every element of the completed residue field of a point is approximated by fractions `a / s` of
+elements of `A`, up to an error of value at most the value of a given nonzero element `c`. -/
+theorem exists_valued_sub_div_le (v : Spv A) (z : (residueFieldValuation v).Completion)
+    {c : (residueFieldValuation v).Completion} (hc : c ≠ 0) :
+    ∃ a s : A, v.valuation s ≠ 0 ∧
+      Valued.v (z - residueFieldCompletionMap v a / residueFieldCompletionMap v s) ≤
+        Valued.v c := by
+  have hopen : IsOpen {k : (residueFieldValuation v).Completion | Valued.v ((z - k) / c) ≤ 1} :=
+    (Valued.isOpen_valuationSubring (residueFieldValuation v).Completion).preimage
+      (f := fun k ↦ (z - k) / c) (by fun_prop)
+  obtain ⟨k, hk, a, s, hs, hks⟩ :=
+    (dense_setOf_mul_residueFieldCompletionMap_eq v).inter_open_nonempty _ hopen ⟨z, by simp⟩
+  refine ⟨a, s, ?_, ?_⟩
+  · rw [← valued_residueFieldCompletionMap]
+    exact (Valuation.ne_zero_iff _).mpr hs.ne_zero
+  · rw [← hks, mul_div_cancel_right₀ _ hs.ne_zero]
+    rwa [Set.mem_ofPred_eq, map_div₀,
+      div_le_one₀ (pos_iff_ne_zero.mpr ((Valuation.ne_zero_iff _).mpr hc))] at hk
 
 /-- The canonical map to the completed residue field of a continuous point is continuous. -/
 theorem continuous_residueFieldCompletionMap [TopologicalSpace A] [IsSemitopologicalRing A]

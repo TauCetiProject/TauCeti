@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Module.Projective
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.AdicCompletion.Completeness
 public import Mathlib.RingTheory.AdicCompletion.Functoriality
+import Mathlib.Tactic.LinearCombination
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Exactness
 
@@ -43,6 +44,13 @@ This is the form in which `p`-adic completions are compared with each other: a m
 `p`-torsion-free algebras that is an isomorphism modulo `p`, or the inclusion of an algebra into
 its completion, does not change the maps into `p`-adically complete algebras.
 
+Algebra maps into a complete algebra also extend along dense fractions. Let `V` be a domain over `R`
+in which every element is approximated `ϖ`-adically by fractions `a / b` with `a, b ∈ R`, such as
+the completion of a valuation ring of the fraction field of a quotient of `R`. An `R`-algebra map
+from `V` to a `ϖ`-adically complete `R`-algebra `T` exists if the divisibility relations `b ∣ a`
+with `b ≠ 0` that hold in `V` hold in `T`, and the elements of `R` not vanishing in `V` are
+nonzerodivisors in `T` (`IsAdicComplete.nonempty_algHom_of_dense_fractions`).
+
 ## Main results
 
 * `AdicCompletion.map_bijective_iff`: `map I f` is bijective if and only if `f` is onto modulo `I`
@@ -62,6 +70,8 @@ its completion, does not change the maps into `p`-adically complete algebras.
   bijective.
 * `AdicCompletion.bijective_map_of`: for `I` finitely generated, `M → AdicCompletion I M` induces a
   bijection of completions.
+* `IsAdicComplete.nonempty_algHom_of_dense_fractions`: existence of algebra maps out of a domain in
+  which fractions are dense.
 
 ## References
 
@@ -257,3 +267,115 @@ theorem map_bijective_of_projective
   map_bijective_iff.mpr ⟨hsurj, fun n ↦ comap_pow_smul_top_le_of_projective n hsurj hinj⟩
 
 end AdicCompletion
+
+section DenseFractions
+
+open scoped nonZeroDivisors
+
+variable {R V T : Type*} [CommRing R] [CommRing V] [IsDomain V] [Algebra R V] [CommRing T]
+  [Algebra R T]
+
+variable (R V T) in
+/-- The pairs `(z, t) ∈ V × T` which are approximated `ϖ`-adically by common fractions `a / b` of
+elements of `R`. This is the graph of the map of
+`IsAdicComplete.nonempty_algHom_of_dense_fractions`. -/
+private def fractionGraph (ϖ : R) : Subalgebra R (V × T) where
+  carrier := {x | ∀ n : ℕ, ∃ a b : R, algebraMap R V b ≠ 0 ∧
+    algebraMap R V (ϖ ^ n * b) ∣ x.1 * algebraMap R V b - algebraMap R V a ∧
+      algebraMap R T (ϖ ^ n * b) ∣ x.2 * algebraMap R T b - algebraMap R T a}
+  mul_mem' := by
+    rintro ⟨z, t⟩ ⟨z', t'⟩ hx hx' n
+    obtain ⟨a, b, hb, ⟨c, hc⟩, d, hd⟩ := hx n
+    obtain ⟨a', b', hb', ⟨c', hc'⟩, d', hd'⟩ := hx' n
+    simp only [map_mul, map_pow] at hc hd hc' hd'
+    refine ⟨a * a', b * b', by simpa using ⟨hb, hb'⟩,
+      ⟨z * c' + (z' - algebraMap R V ϖ ^ n * c') * c, ?_⟩,
+      ⟨t * d' + (t' - algebraMap R T ϖ ^ n * d') * d, ?_⟩⟩ <;>
+      simp only [Prod.mk_mul_mk, map_mul, map_pow]
+    · linear_combination z * algebraMap R V b * hc' + algebraMap R V a' * hc -
+        algebraMap R V ϖ ^ n * algebraMap R V b * c * hc'
+    · linear_combination t * algebraMap R T b * hd' + algebraMap R T a' * hd -
+        algebraMap R T ϖ ^ n * algebraMap R T b * d * hd'
+  add_mem' := by
+    rintro ⟨z, t⟩ ⟨z', t'⟩ hx hx' n
+    obtain ⟨a, b, hb, ⟨c, hc⟩, d, hd⟩ := hx n
+    obtain ⟨a', b', hb', ⟨c', hc'⟩, d', hd'⟩ := hx' n
+    simp only [map_mul, map_pow] at hc hd hc' hd'
+    refine ⟨a * b' + a' * b, b * b', by simpa using ⟨hb, hb'⟩, ⟨c + c', ?_⟩, ⟨d + d', ?_⟩⟩ <;>
+      simp only [Prod.mk_add_mk, map_add, map_mul, map_pow]
+    · linear_combination algebraMap R V b' * hc + algebraMap R V b * hc'
+    · linear_combination algebraMap R T b' * hd + algebraMap R T b * hd'
+  algebraMap_mem' r n := ⟨r, 1, by simp, by simp, by simp⟩
+
+/-- `fractionGraph` is the graph of a partial map: its elements over `0 ∈ V` vanish. -/
+private theorem snd_eq_zero_of_mem_fractionGraph {ϖ : R} [IsHausdorff (Ideal.span {ϖ}) T]
+    (hϖ : algebraMap R V ϖ ≠ 0) (hreg : ∀ b : R, algebraMap R V b ≠ 0 → algebraMap R T b ∈ T⁰)
+    (hdvd : ∀ a b : R, algebraMap R V b ≠ 0 → algebraMap R V b ∣ algebraMap R V a →
+      algebraMap R T b ∣ algebraMap R T a)
+    {x : V × T} (hx : x ∈ fractionGraph R V T ϖ) (h0 : x.1 = 0) : x.2 = 0 := by
+  have : IsHausdorff (Ideal.span {algebraMap R T ϖ}) T := (IsHausdorff.span_algebraMap_iff ϖ).2 ‹_›
+  refine IsHausdorff.eq_zero_of_forall_pow_dvd (algebraMap R T ϖ) fun n ↦ ?_
+  obtain ⟨a, b, hb, hc, d, hd⟩ := hx n
+  rw [h0, zero_mul, zero_sub, dvd_neg] at hc
+  obtain ⟨e, he⟩ := hdvd _ _ (by simpa [hb] using fun h ↦ (hϖ h).elim) hc
+  rw [map_mul, map_pow] at hd he
+  exact ⟨d + e, (mul_cancel_right_mem_nonZeroDivisors (hreg b hb)).1
+    (by linear_combination hd + he)⟩
+
+/-- If fractions are dense in `V` and `T` is complete, `fractionGraph` is defined on all of `V`. -/
+private theorem exists_mem_fractionGraph {ϖ : R} [IsPrecomplete (Ideal.span {ϖ}) T]
+    (hϖ : algebraMap R V ϖ ≠ 0) (hreg : ∀ b : R, algebraMap R V b ≠ 0 → algebraMap R T b ∈ T⁰)
+    (hdvd : ∀ a b : R, algebraMap R V b ≠ 0 → algebraMap R V b ∣ algebraMap R V a →
+      algebraMap R T b ∣ algebraMap R T a)
+    (hdense : ∀ (z : V) (n : ℕ), ∃ a b : R, algebraMap R V b ≠ 0 ∧
+      algebraMap R V (ϖ ^ n * b) ∣ z * algebraMap R V b - algebraMap R V a) (z : V) :
+    ∃ t : T, (z, t) ∈ fractionGraph R V T ϖ := by
+  choose a b hb c hc using hdense z
+  simp only [map_mul, map_pow] at hc
+  have hb' (n : ℕ) : algebraMap R T (b n) ∣ algebraMap R T (a n) :=
+    hdvd _ _ (hb n) ⟨z - algebraMap R V ϖ ^ n * c n, by linear_combination -hc n⟩
+  choose t ht using hb'
+  -- the values `t n` of the fractions `a n / b n` form a Cauchy sequence
+  have hcauchy (n : ℕ) : algebraMap R T ϖ ^ n ∣ t (n + 1) - t n := by
+    have hbb : algebraMap R V (b (n + 1) * b n) ≠ 0 := by simpa using ⟨hb (n + 1), hb n⟩
+    obtain ⟨d, hd⟩ := hdvd (a (n + 1) * b n - a n * b (n + 1)) (ϖ ^ n * (b (n + 1) * b n))
+      (by rw [map_mul, map_pow]; exact mul_ne_zero (pow_ne_zero n hϖ) hbb)
+      ⟨c n - algebraMap R V ϖ * c (n + 1), by
+        simp only [map_mul, map_pow, map_sub]
+        linear_combination algebraMap R V (b (n + 1)) * hc n - algebraMap R V (b n) * hc (n + 1)⟩
+    refine ⟨d, (mul_cancel_right_mem_nonZeroDivisors (hreg _ hbb)).1 ?_⟩
+    simp only [map_mul, map_pow, map_sub, ht] at hd ⊢
+    linear_combination hd
+  have hmem {n : ℕ} {y : T} :
+      y ∈ (Ideal.span {ϖ} ^ n • ⊤ : Submodule R T) ↔ algebraMap R T ϖ ^ n ∣ y := by
+    rw [Ideal.span_singleton_pow, Submodule.ideal_span_singleton_smul,
+      Submodule.mem_smul_pointwise_iff_exists]
+    simp [dvd_iff_exists_eq_mul_right, Algebra.smul_def, eq_comm]
+  obtain ⟨L, hL⟩ := IsPrecomplete.exists_forall_sub_mem_of_succ_sub_mem fun n ↦
+    hmem.2 (hcauchy n)
+  refine ⟨L, fun n ↦ ⟨a n, b n, hb n, ⟨c n, by simpa using hc n⟩, ?_⟩⟩
+  obtain ⟨d, hd⟩ := hmem.1 (hL n)
+  exact ⟨-d, by rw [map_mul, map_pow, ht]; linear_combination -algebraMap R T (b n) * hd⟩
+
+/-- **Algebra maps into a complete algebra extend along dense fractions.** Let `V` be a domain over
+`R` in which every element is a `ϖ`-adic limit of fractions `a / b`, in the sense that
+`ϖ ^ n b ∣ z b - a` for suitable `a, b ∈ R` with `b ≠ 0` in `V`. Let `T` be a `ϖ`-adically complete
+`R`-algebra in which the elements of `R` not vanishing in `V` are nonzerodivisors, and in which
+`b ∣ a` whenever `b ∣ a` holds in `V` with `b ≠ 0`. Then there is an `R`-algebra map `V → T`. -/
+theorem IsAdicComplete.nonempty_algHom_of_dense_fractions {ϖ : R}
+    [IsAdicComplete (Ideal.span {ϖ}) T] (hϖ : algebraMap R V ϖ ≠ 0)
+    (hreg : ∀ b : R, algebraMap R V b ≠ 0 → algebraMap R T b ∈ T⁰)
+    (hdvd : ∀ a b : R, algebraMap R V b ≠ 0 → algebraMap R V b ∣ algebraMap R V a →
+      algebraMap R T b ∣ algebraMap R T a)
+    (hdense : ∀ (z : V) (n : ℕ), ∃ a b : R, algebraMap R V b ≠ 0 ∧
+      algebraMap R V (ϖ ^ n * b) ∣ z * algebraMap R V b - algebraMap R V a) :
+    Nonempty (V →ₐ[R] T) := by
+  let G := fractionGraph R V T ϖ
+  have hbij : Function.Bijective ((AlgHom.fst R V T).comp G.val) :=
+    ⟨(injective_iff_map_eq_zero _).2 fun x hx ↦ Subtype.ext (Prod.ext hx
+      (snd_eq_zero_of_mem_fractionGraph hϖ hreg hdvd x.property hx)),
+      fun z ↦ (exists_mem_fractionGraph hϖ hreg hdvd hdense z).elim fun t ht ↦
+        ⟨⟨(z, t), ht⟩, rfl⟩⟩
+  exact ⟨((AlgHom.snd R V T).comp G.val).comp (AlgEquiv.ofBijective _ hbij).symm⟩
+
+end DenseFractions

@@ -172,6 +172,22 @@ theorem IsHausdorff.iInf_pow_smul_top_eq_bot_of_span_singleton {r : R}
     (h : IsHausdorff (Ideal.span {r}) M) : ⨅ n : ℕ, (r ^ n • ⊤ : Submodule R M) = ⊥ := by
   simpa only [Ideal.span_singleton_pow, Submodule.ideal_span_singleton_smul] using h.iInf_pow_smul
 
+/-- An `S`-module `M` over an `R`-algebra `S` is `(algebraMap R S r)`-adically Hausdorff if and only
+if it is `(r)`-adically Hausdorff as an `R`-module. -/
+theorem IsHausdorff.span_algebraMap_iff {S : Type*} [CommRing S] [Algebra R S] [Module S M]
+    [IsScalarTower R S M] (r : R) :
+    IsHausdorff (Ideal.span {algebraMap R S r}) M ↔ IsHausdorff (Ideal.span {r}) M := by
+  simpa [Ideal.map_span] using
+    IsHausdorff.map_algebraMap_iff (I := Ideal.span {r}) (S := S) (M := M)
+
+/-- An `S`-module `M` over an `R`-algebra `S` is `(algebraMap R S r)`-adically precomplete if and
+only if it is `(r)`-adically precomplete as an `R`-module. -/
+theorem IsPrecomplete.span_algebraMap_iff {S : Type*} [CommRing S] [Algebra R S] [Module S M]
+    [IsScalarTower R S M] (r : R) :
+    IsPrecomplete (Ideal.span {algebraMap R S r}) M ↔ IsPrecomplete (Ideal.span {r}) M := by
+  simpa [Ideal.map_span] using
+    IsPrecomplete.map_algebraMap_iff (I := Ideal.span {r}) (S := S) (M := M)
+
 /-- An `S`-module `M` over an `R`-algebra `S` is `(algebraMap R S r)`-adically complete if and only
 if it is `(r)`-adically complete as an `R`-module. -/
 theorem IsAdicComplete.span_algebraMap_iff {S : Type*} [CommRing S] [Algebra R S] [Module S M]
