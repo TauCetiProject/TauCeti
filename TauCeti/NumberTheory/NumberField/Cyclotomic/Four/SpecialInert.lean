@@ -82,7 +82,6 @@ theorem isVerySpecialInert_span_natCast_iff_of_four (τ : K →+* ℂ) {q : ℕ}
     (span {(q : 𝓞 (maximalRealSubfield K))}).IsVerySpecialInert τ ↔ q.Prime ∧ q % 4 = 3 := by
   have := IsCyclotomicExtension.Rat.isCMField K (S := {4}) ⟨4, rfl, by norm_num⟩
   have := IsCyclotomicExtension.isGalois {4} ℚ K
-  have : Algebra.IsQuadraticExtension ℚ K := ⟨finrank_eq_two_of_isCyclotomicExtension_four⟩
   -- Transport the special inert criterion over `ℚ` along `ℚ ≃ ℚ(i)⁺`.
   rw [isVerySpecialInert_iff_isSpecialInert_of_reflexiveClosure_eq_fieldRange
       (reflexiveClosure_eq_fieldRange_of_normal τ),

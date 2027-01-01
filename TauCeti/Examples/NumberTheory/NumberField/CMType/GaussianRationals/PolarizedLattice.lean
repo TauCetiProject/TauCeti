@@ -103,7 +103,6 @@ noncomputable abbrev gaussianOrder : Subring K := Subring.closure {ζ}
 /-- Every element of `ℚ(i)` is `p + q i` with `p, q ∈ ℚ`. -/
 theorem exists_eq_add_mul_ζ (x : K) :
     ∃ p q : ℚ, x = algebraMap ℚ K p + algebraMap ℚ K q * ζ := by
-  have : Algebra.IsQuadraticExtension ℚ K := ⟨finrank_eq_two_of_isCyclotomicExtension_four⟩
   have hζ : ζ ∉ Set.range (algebraMap ℚ K) := by
     rintro ⟨r, hr⟩
     have h := congrArg (fun z ↦ (φ z).im) hr
