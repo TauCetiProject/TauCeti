@@ -79,8 +79,8 @@ theorem eq_zero_of_forall_integrated_vacuum_apply_eq_zero {v : H}
     refine hi'.ae_eq_zero_of_forall_integral_mul_exp_inner_mul_I fun t ↦ ?_
     obtain ⟨x, hx⟩ := hβ t
     rw [hp.integral_map]
-    simp only [hinv, ← hx, f, ← ϱ.inner_apply_integrated_vacuum_apply,
-      hv, inner_zero_right]
+    simpa only [hinv, ← hx, f, vacuum_apply, hv, inner_zero_right] using
+      (ϱ.inner_apply_integrated_apply (μ := μ) (e := e) vacuum x w v).symm
   have hzero : f =ᵐ[μ] 0 := by
     simpa [Filter.EventuallyEq, hinv] using (hp.ae_map_iff.mp hz)
   have hf₀ : f y₀ = 0 := Measure.eqOn_support_of_ae_eq hf continuous_const hzero hs
