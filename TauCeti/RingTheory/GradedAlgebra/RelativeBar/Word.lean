@@ -11,6 +11,7 @@ module
 public import TauCeti.RingTheory.GradedAlgebra.PieceActions
 public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Associator
+import TauCeti.LinearAlgebra.TensorProduct.Balanced.Actions.LeftTensor
 
 /-!
 # Multiweight tensors in the normalized relative bar construction
@@ -180,6 +181,15 @@ def face (a b : ℕ) (suffix : List ℕ) : (pre : List ℕ) →
 @[simp] theorem face_nil (a b : ℕ) (suf : List ℕ) :
     face G a b suf [] = merge G a b (word G suf) := by
   rw [face]
+
+-- Apply before `face_nil` so that matching the word indices does not require the
+-- simplifier to identify the implicit modules of `word` and `prepend`.
+/-- At the start of a pure word the face multiplies exactly the leading pair. -/
+@[simp↓] theorem face_nil_cons (a b : ℕ) (suf : List ℕ) (x : P[a]) (y : P[b])
+    (t : (word G suf).space) :
+    face G a b suf [] (cons G x (cons G y t)) = cons G (multiply G x y) t := by
+  rw [face_nil]
+  exact merge_cons G a b (word G suf) x y t
 
 /-- A nonempty prefix leaves its first letter unchanged. -/
 @[simp] theorem face_cons (a b c : ℕ) (suf pre : List ℕ) :

@@ -114,13 +114,6 @@ theorem IsInfix.take_isRotated_of_flatten_replicate {w l : List α} {n : ℕ}
   rw [take_eq_rotate_of_prefix_drop_flatten_replicate ho hl]
   exact IsRotated.forall l o
 
-/-- Expose two consecutive entries of a constant list at any valid starting position. -/
-theorem replicate_eq_replicate_append_cons_cons (x : α) (n : ℕ) (i : Fin (n + 1)) :
-    replicate (n + 2) x = replicate i.val x ++ x :: x :: replicate (n - i.val) x := by
-  rw [← replicate_succ, ← replicate_succ, ← replicate_add]
-  congr 1
-  omega
-
 /-- If `l ++ y :: t` begins with `k` copies of `x` and `x ≠ y`, then `l` begins with these `k`
 copies: the entry `y` cannot lie among them. -/
 theorem replicate_prefix_of_append_cons_eq {x y : α} (hxy : x ≠ y) {l t r : List α} {k : ℕ}

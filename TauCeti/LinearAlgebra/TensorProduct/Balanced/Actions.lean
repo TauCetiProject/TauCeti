@@ -281,26 +281,6 @@ end Lift
 
 end Right
 
-section LeftTensor
-
-attribute [local instance 100] leftModule rightModule
-variable (k M)
-
-/-- Tensoring on the left carries equivariance of the second factor over to the
-outer right action, while retaining linearity over the outer left scalars. -/
-theorem lTensorLeft_smul_right (S T : Type*) [Semiring S] [Semiring T] [Module S M]
-    [SMulCommClass S k M] [SMulCommClass S Aᵐᵒᵖ M]
-    {N' : Type*} [AddCommGroup N'] [Module k N'] [Module A N']
-    [Module T N] [SMulCommClass T k N] [SMulCommClass A T N]
-    [Module T N'] [SMulCommClass T k N'] [SMulCommClass A T N']
-    [LinearMap.CompatibleSMul N N' k A] (g : N →ₗ[A] N')
-    (hg : ∀ (t : T) n, g (t • n) = t • g n) (t : T) (z : BalancedTensorProduct k A M N) :
-    lTensorLeft k M S g (t • z) = t • lTensorLeft k M S g z := by
-  rw [lTensorLeft_apply, lTensorLeft_apply, lTensor_eq_map]
-  exact map_smul_right T LinearMap.id (g.restrictScalars k) (fun _ _ ↦ rfl) g.map_smul hg t z
-
-end LeftTensor
-
 /-- Actions on different factors of a balanced tensor product commute. -/
 theorem outerSMulCommClass (S T : Type*) [Semiring S] [Semiring T]
     [Module S M] [Module T N] [SMulCommClass S k M] [SMulCommClass T k N]

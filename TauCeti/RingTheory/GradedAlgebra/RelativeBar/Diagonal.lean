@@ -10,7 +10,8 @@ module
 
 public import TauCeti.RingTheory.GradedAlgebra.RelativeBar.Word
 public import TauCeti.Algebra.Module.Injective.Hom
-public import TauCeti.Data.List.Infix
+public import TauCeti.Data.List.Infix.Replicate
+import TauCeti.Data.List.Infix
 
 /-!
 # Diagonal cycles and right annihilators in normalized relative bar weights

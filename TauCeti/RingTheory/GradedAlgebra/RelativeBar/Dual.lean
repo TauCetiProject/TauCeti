@@ -99,6 +99,12 @@ def diagonalDualZero : BimoduleRightDual S₀ (diagonalWord G 0) ≃ₗ[k] (diag
   -- The empty model pairs by the identity on the terminal dual.
   exact LinearMap.id_apply φ
 
+/-- Evaluate the terminal coefficient before simplification changes its module to the base. -/
+@[simp↓] theorem diagonalDualZero_pairing_apply (φ : BimoduleRightDual S₀ (diagonalWord G 0))
+    (x : diagonalWord G 0) :
+    (diagonalDual G 0).pairing (diagonalDualZero G φ) x = φ x := by
+  rw [diagonalDualZero_pairing]
+
 /-- Attach the last dual letter, which corresponds to the first primal letter. -/
 def diagonalDualSucc (p : ℕ) :
     BalancedTensorProduct k S₀ (diagonalDual G p).space (BimoduleRightDual S₀ V₁) ≃ₗ[k]
@@ -121,6 +127,15 @@ def diagonalDualSucc (p : ℕ) :
       (diagonalDual G p).pairing f (φ v • t) := by
   rw [diagonalDualSucc_pairing]
   exact appendDual_tmul G (diagonalDual G p) f φ v t
+
+/-- The coefficient from the previous pairing acts on the next primal letter.
+The explicit word type selects the same left action as `diagonalDualSucc_tmul`. -/
+@[simp↓] theorem diagonalDualSucc_smul_cons (p : ℕ) (f : (diagonalDual G p).space)
+    (φ : BimoduleRightDual S₀ V₁) (s : S₀) (v : V₁) (t : diagonalWord G p) :
+    (diagonalDual G (p + 1)).pairing (diagonalDualSucc G p (tmul k S₀ f φ))
+        (s • (show diagonalWord G (p + 1) from cons G v t)) =
+      (diagonalDual G p).pairing f (φ (s • v) • t) := by
+  rw [smul_cons, diagonalDualSucc_tmul]
 
 /-- Restrict a reversed word to the diagonal cycles. -/
 def cyclePairing (n : ℕ) : (diagonalDual G (n + 2)).space →ₗ[k]
