@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Level.BalancedProduct
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Level.InfiniteTranslation
+public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.LocallySymmetric.ClassSet
+public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.LocallySymmetric.Translation
 import TauCeti.Topology.Algebra.GroupAction.Quotient.CosetSpace
 import TauCeti.Topology.Constructions.SumProd
 import TauCeti.Topology.Homeomorph.Quotient
@@ -30,13 +31,18 @@ equivariant for the right action of `G(K_∞)`.
 The class set is not assumed to be finite, and `U` is not assumed to be compact. The summands can be
 disconnected, so they need not be the connected components of `X_U`.
 
-The proof identifies `X_U` with the orbit space `G(K)\(G(K_∞)/K_∞ × G(𝔸_{K,f})/U)` and applies the
-decomposition `TauCeti.AdelicPoints.sigmaLevelFiberHomeomorph` of such orbit spaces.
+The proof identifies `X_U` with the arithmetic locally symmetric space
+`G(K)\(G(K_∞)/K_∞ × G(𝔸_{K,f})/U)` and applies the decomposition
+`TauCeti.AdelicPoints.LocallySymmetricSpace.sigmaFiberHomeomorph` of such spaces. The identification
+is compatible with level maps and with Hecke translations.
 
 ## Main declarations
 
-* `TauCeti.AdelicPoints.LevelQuotient.balancedProductHomeomorph`: the homeomorphism
-  `X_U ≃ₜ G(K)\(G(K_∞)/K_∞ × G(𝔸_{K,f})/U)`.
+* `TauCeti.AdelicPoints.LevelQuotient.locallySymmetricSpaceHomeomorph`: the homeomorphism
+  `X_U ≃ₜ G(K)\(G(K_∞)/K_∞ × G(𝔸_{K,f})/U)`, and
+  `TauCeti.AdelicPoints.LevelQuotient.locallySymmetricSpaceHomeomorph_levelMap`,
+  `TauCeti.AdelicPoints.LevelQuotient.locallySymmetricSpaceHomeomorph_translate`, its compatibility
+  with level maps and Hecke translations.
 * `TauCeti.AdelicPoints.LevelQuotient.fiberMap`: the map `Γ_{x,U}\G(K_∞)/K_∞ → X_U`. It is
   injective, its image is the fibre over the double coset of `x`
   (`TauCeti.AdelicPoints.LevelQuotient.range_fiberMap`), and it is an open embedding for open `U`
@@ -74,29 +80,26 @@ variable {R K H : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R 
 variable (U Kinf) in
 /-- Sending an adelic point to its infinite and finite components modulo `K_∞` and `U` is an open
 quotient map onto `G(K)\(G(K_∞)/K_∞ × G(𝔸_{K,f})/U)`. -/
-private theorem isOpenQuotientMap_balancedProductMk :
+private theorem isOpenQuotientMap_locallySymmetricSpaceMk :
     IsOpenQuotientMap fun x : AdelicPoints R K H ↦
-      BalancedProduct.mk (WithConv (H →ₐ[K] K))
-        (infiniteProjection R K H x : InfinitePoints K H ⧸ Kinf)
-        (finiteProjection R K H x : FiniteAdelicPoints R K H ⧸ U) := by
-  convert (isOpenQuotientMap_quotientMk (Γ := WithConv (H →ₐ[K] K))).comp
-    (((QuotientGroup.isOpenQuotientMap_mk (N := Kinf)).prodMap
-      (QuotientGroup.isOpenQuotientMap_mk (N := U))).comp
-        (prodContinuousMulEquiv R K H).toHomeomorph.isOpenQuotientMap) using 1
+      LocallySymmetricSpace.mk U (infiniteProjection R K H x : InfinitePoints K H ⧸ Kinf)
+        (finiteProjection R K H x) := by
+  convert (LocallySymmetricSpace.isOpenQuotientMap_mk (InfinitePoints K H ⧸ Kinf) U).comp
+    (((QuotientGroup.isOpenQuotientMap_mk (N := Kinf)).prodMap .id).comp
+      (prodContinuousMulEquiv R K H).toHomeomorph.isOpenQuotientMap) using 1
   ext x
   rw [Function.comp_apply, Function.comp_apply, ContinuousMulEquiv.toHomeomorph_eq_ofClass,
-    Homeomorph.coe_ofClass, prodContinuousMulEquiv_apply, Prod.map_apply]
+    Homeomorph.coe_ofClass, prodContinuousMulEquiv_apply, Prod.map_apply, id]
 
 /-- Two adelic points have the same class in `X_U` exactly when their components modulo `K_∞` and
 `U` lie in the same orbit of `G(K)`. -/
-private theorem mk_eq_mk_iff_balancedProductMk {x y : AdelicPoints R K H} :
+private theorem mk_eq_mk_iff_locallySymmetricSpaceMk {x y : AdelicPoints R K H} :
     mk U Kinf x = mk U Kinf y ↔
-      BalancedProduct.mk (WithConv (H →ₐ[K] K))
-          (infiniteProjection R K H x : InfinitePoints K H ⧸ Kinf)
-          (finiteProjection R K H x : FiniteAdelicPoints R K H ⧸ U) =
-        .mk _ (infiniteProjection R K H y : InfinitePoints K H ⧸ Kinf)
-          (finiteProjection R K H y : FiniteAdelicPoints R K H ⧸ U) := by
-  rw [mk_eq_mk_iff_projection, BalancedProduct.mk_coe_eq_mk_coe_iff]
+      LocallySymmetricSpace.mk U (infiniteProjection R K H x : InfinitePoints K H ⧸ Kinf)
+          (finiteProjection R K H x) =
+        LocallySymmetricSpace.mk U (infiniteProjection R K H y : InfinitePoints K H ⧸ Kinf)
+          (finiteProjection R K H y) := by
+  rw [mk_eq_mk_iff_projection, LocallySymmetricSpace.mk_eq_mk_iff]
   refine exists_congr fun γ ↦ ?_
   rw [rational_smul_infinitePoints_mk, eq_comm (a := (infiniteProjection R K H y : _ ⧸ Kinf)),
     QuotientGroup.eq]
@@ -107,59 +110,65 @@ private theorem mk_eq_mk_iff_balancedProductMk {x y : AdelicPoints R K H} :
     exact ⟨_, hinf, u, hu, (mul_inv_cancel_left _ _).symm, hf⟩
 
 variable (U Kinf) in
-/-- **The level quotient as an orbit space of the rational points**: `[x] ↦ [x_∞ K_∞, x_f U]` is a
+/-- **The level quotient as a locally symmetric space**: `[x] ↦ [x_∞ K_∞, x_f]_U` is a
 homeomorphism `G(K)\G(𝔸_K)/K_∞U ≃ G(K)\(G(K_∞)/K_∞ × G(𝔸_{K,f})/U)`. -/
-noncomputable def balancedProductHomeomorph :
-    LevelQuotient U Kinf ≃ₜ
-      BalancedProduct (WithConv (H →ₐ[K] K)) (InfinitePoints K H ⧸ Kinf)
-        (FiniteAdelicPoints R K H ⧸ U) :=
+noncomputable def locallySymmetricSpaceHomeomorph :
+    LevelQuotient U Kinf ≃ₜ LocallySymmetricSpace (InfinitePoints K H ⧸ Kinf) U :=
   ((isOpenQuotientMap_mk U Kinf).isQuotientMap.homeomorph
       (f := ⟨_, continuous_mk U Kinf⟩)).symm.trans <|
     (Homeomorph.Quotient.congrRight fun x y ↦ by
       rw [Setoid.ker_def, Setoid.ker_def, ContinuousMap.coe_mk, ContinuousMap.coe_mk,
-        mk_eq_mk_iff_balancedProductMk]).trans <|
-    (isOpenQuotientMap_balancedProductMk U Kinf).isQuotientMap.homeomorph
-      (f := ⟨_, (isOpenQuotientMap_balancedProductMk U Kinf).continuous⟩)
+        mk_eq_mk_iff_locallySymmetricSpaceMk]).trans <|
+    (isOpenQuotientMap_locallySymmetricSpaceMk U Kinf).isQuotientMap.homeomorph
+      (f := ⟨_, (isOpenQuotientMap_locallySymmetricSpaceMk U Kinf).continuous⟩)
 
-/-- The class of `x` corresponds to the orbit of `(x_∞ K_∞, x_f U)`. -/
+/-- The class of `x` corresponds to `[x_∞ K_∞, x_f]_U`. -/
 @[simp]
-theorem balancedProductHomeomorph_mk (x : AdelicPoints R K H) :
-    balancedProductHomeomorph U Kinf (mk U Kinf x) =
-      .mk (WithConv (H →ₐ[K] K)) (infiniteProjection R K H x : InfinitePoints K H ⧸ Kinf)
-        (finiteProjection R K H x : FiniteAdelicPoints R K H ⧸ U) := by
+theorem locallySymmetricSpaceHomeomorph_mk (x : AdelicPoints R K H) :
+    locallySymmetricSpaceHomeomorph U Kinf (mk U Kinf x) =
+      LocallySymmetricSpace.mk U (infiniteProjection R K H x : InfinitePoints K H ⧸ Kinf)
+        (finiteProjection R K H x) := by
   have h : ((isOpenQuotientMap_mk U Kinf).isQuotientMap.homeomorph
       (f := ⟨_, continuous_mk U Kinf⟩)).symm (mk U Kinf x) = Quotient.mk _ x := by
     rw [Homeomorph.symm_apply_eq, IsQuotientMap.homeomorph_apply (f := ⟨_, _⟩), Setoid.kerLift_mk,
       ContinuousMap.coe_mk]
-  rw [balancedProductHomeomorph, Homeomorph.trans_apply, h, Homeomorph.trans_apply,
+  rw [locallySymmetricSpaceHomeomorph, Homeomorph.trans_apply, h, Homeomorph.trans_apply,
     Homeomorph.Quotient.congrRight_mk, IsQuotientMap.homeomorph_apply (f := ⟨_, _⟩),
     Setoid.kerLift_mk, ContinuousMap.coe_mk]
 
-/-- The orbit of `(g K_∞, x U)` corresponds to the class of the adelic point `(g, x)`. -/
+/-- The point `[g K_∞, x]_U` corresponds to the class of the adelic point `(g, x)`. -/
 @[simp]
-theorem balancedProductHomeomorph_symm_mk (g : InfinitePoints K H) (x : FiniteAdelicPoints R K H) :
-    (balancedProductHomeomorph U Kinf).symm
-        (.mk (WithConv (H →ₐ[K] K)) (g : InfinitePoints K H ⧸ Kinf)
-          (x : FiniteAdelicPoints R K H ⧸ U)) =
+theorem locallySymmetricSpaceHomeomorph_symm_mk (g : InfinitePoints K H)
+    (x : FiniteAdelicPoints R K H) :
+    (locallySymmetricSpaceHomeomorph U Kinf).symm
+        (LocallySymmetricSpace.mk U (g : InfinitePoints K H ⧸ Kinf) x) =
       mk U Kinf (infiniteEmbed R K H g * finiteEmbed R K H x) := by
   simp [Homeomorph.symm_apply_eq]
 
 /-- The two projections to the class set `G(K)\G(𝔸_{K,f})/U` agree. -/
 @[simp]
-theorem balancedProductToClassSet_balancedProductHomeomorph (q : LevelQuotient U Kinf) :
-    balancedProductToClassSet (balancedProductHomeomorph U Kinf q) = toClassSet U Kinf q := by
+theorem toClassSet_locallySymmetricSpaceHomeomorph (q : LevelQuotient U Kinf) :
+    LocallySymmetricSpace.toClassSet (locallySymmetricSpaceHomeomorph U Kinf q) =
+      toClassSet U Kinf q := by
   obtain ⟨x, rfl⟩ := mk_surjective _ _ q
   simp
 
-/-- Under the identification with an orbit space, the level map `X_{U'} → X_U` is induced by the
-projection `G(𝔸_{K,f})/U' → G(𝔸_{K,f})/U`. -/
-theorem balancedProductHomeomorph_levelMap (hU : U' ≤ U) (q : LevelQuotient U' Kinf) :
-    balancedProductHomeomorph U Kinf (levelMap hU le_rfl q) =
-      BalancedProduct.mapRight (Subgroup.quotientMapOfLE hU) (Subgroup.quotientMapOfLE_smul hU)
-        (balancedProductHomeomorph U' Kinf q) := by
+/-- Under the identification with a locally symmetric space, the level map `X_{U'} → X_U` for fixed
+`K_∞` is the level map of locally symmetric spaces. -/
+theorem locallySymmetricSpaceHomeomorph_levelMap (hU : U' ≤ U) (q : LevelQuotient U' Kinf) :
+    locallySymmetricSpaceHomeomorph U Kinf (levelMap hU le_rfl q) =
+      LocallySymmetricSpace.levelMap hU (locallySymmetricSpaceHomeomorph U' Kinf q) := by
   obtain ⟨x, rfl⟩ := mk_surjective _ _ q
-  rw [levelMap_mk, balancedProductHomeomorph_mk, balancedProductHomeomorph_mk,
-    BalancedProduct.mapRight_mk, Subgroup.quotientMapOfLE_apply_mk]
+  simp
+
+/-- Under the identification with a locally symmetric space, the Hecke translation by `g` is the
+Hecke translation by `g` of locally symmetric spaces. -/
+theorem locallySymmetricSpaceHomeomorph_translate (g : FiniteAdelicPoints R K H)
+    (hg : ∀ u, u ∈ U' ↔ g⁻¹ * u * g ∈ U) (q : LevelQuotient U' Kinf) :
+    locallySymmetricSpaceHomeomorph U Kinf (translate g hg q) =
+      LocallySymmetricSpace.translate g hg (locallySymmetricSpaceHomeomorph U' Kinf q) := by
+  obtain ⟨x, rfl⟩ := mk_surjective _ _ q
+  simp
 
 /-! ### The pieces of the level quotient -/
 
@@ -167,7 +176,7 @@ variable (U Kinf) in
 /-- The map `Γ_{x,U}\G(K_∞)/K_∞ → X_U`, `[g] ↦ [(g, x)]`, for `Γ_{x,U} = G(K) ∩ x U x⁻¹`. -/
 noncomputable def fiberMap (x : FiniteAdelicPoints R K H) :
     orbitRel.Quotient (levelArithmetic x U) (InfinitePoints K H ⧸ Kinf) → LevelQuotient U Kinf :=
-  (balancedProductHomeomorph U Kinf).symm ∘ levelFiberMap U x
+  (locallySymmetricSpaceHomeomorph U Kinf).symm ∘ LocallySymmetricSpace.fiberMap U x
 
 /-- The map `Γ_{x,U}\G(K_∞)/K_∞ → X_U` sends the class of `g` to the class of the adelic point
 `(g, x)`. -/
@@ -175,12 +184,14 @@ noncomputable def fiberMap (x : FiniteAdelicPoints R K H) :
 theorem fiberMap_mk (x : FiniteAdelicPoints R K H) (g : InfinitePoints K H) :
     fiberMap U Kinf x (Quotient.mk _ (g : InfinitePoints K H ⧸ Kinf)) =
       mk U Kinf (infiniteEmbed R K H g * finiteEmbed R K H x) := by
-  rw [fiberMap, Function.comp_apply, levelFiberMap_mk, balancedProductHomeomorph_symm_mk]
+  rw [fiberMap, Function.comp_apply, LocallySymmetricSpace.fiberMap_mk,
+    locallySymmetricSpaceHomeomorph_symm_mk]
 
 /-- The map `Γ_{x,U}\G(K_∞)/K_∞ → X_U` is injective. -/
 theorem fiberMap_injective (x : FiniteAdelicPoints R K H) :
     Function.Injective (fiberMap U Kinf x) :=
-  (balancedProductHomeomorph U Kinf).symm.injective.comp (levelFiberMap_injective U x)
+  (locallySymmetricSpaceHomeomorph U Kinf).symm.injective.comp
+    (LocallySymmetricSpace.fiberMap_injective x)
 
 /-- The points of `Γ_{x,U}\G(K_∞)/K_∞` lie over the double coset of `x`. -/
 @[simp]
@@ -188,22 +199,22 @@ theorem toClassSet_fiberMap (x : FiniteAdelicPoints R K H)
     (q : orbitRel.Quotient (levelArithmetic x U) (InfinitePoints K H ⧸ Kinf)) :
     toClassSet U Kinf (fiberMap U Kinf x q) =
       DoubleCoset.mk (finiteDiagonal R K H).range U x := by
-  rw [fiberMap, Function.comp_apply, ← balancedProductToClassSet_balancedProductHomeomorph,
-    Homeomorph.apply_symm_apply, balancedProductToClassSet_levelFiberMap]
+  rw [fiberMap, Function.comp_apply, ← toClassSet_locallySymmetricSpaceHomeomorph,
+    Homeomorph.apply_symm_apply, LocallySymmetricSpace.toClassSet_fiberMap]
 
 /-- The image of `Γ_{x,U}\G(K_∞)/K_∞` in `X_U` is the fibre over the double coset of `x`. -/
 theorem range_fiberMap (x : FiniteAdelicPoints R K H) :
     Set.range (fiberMap U Kinf x) =
       toClassSet U Kinf ⁻¹' {DoubleCoset.mk (finiteDiagonal R K H).range U x} := by
-  rw [fiberMap, Set.range_comp, range_levelFiberMap, Homeomorph.image_symm]
+  rw [fiberMap, Set.range_comp, LocallySymmetricSpace.range_fiberMap, Homeomorph.image_symm]
   ext q
   simp
 
 /-- For open `U`, the space `Γ_{x,U}\G(K_∞)/K_∞` is an open subspace of `X_U`. -/
 theorem isOpenEmbedding_fiberMap (hU : IsOpen (U : Set (FiniteAdelicPoints R K H)))
     (x : FiniteAdelicPoints R K H) : IsOpenEmbedding (fiberMap U Kinf x) :=
-  (balancedProductHomeomorph U Kinf).symm.isOpenEmbedding.comp
-    (isOpenEmbedding_levelFiberMap U hU x)
+  (locallySymmetricSpaceHomeomorph U Kinf).symm.isOpenEmbedding.comp
+    (LocallySymmetricSpace.isOpenEmbedding_fiberMap hU x)
 
 /-- **Points within a piece** are identified exactly by the arithmetic group on the left and `K_∞`
 on the right: `[(g, x)] = [(g', x)]` exactly when `g' = γ g k` with `γ ∈ Γ_{x,U}` and
@@ -235,9 +246,10 @@ theorem levelMap_fiberMap_mul (hU : U' ≤ U) (hK : Kinf' ≤ Kinf) (γ : WithCo
       fiberMap U Kinf x (Quotient.mk _ ((infiniteDiagonal K H γ)⁻¹ * g : InfinitePoints K H)) := by
   -- Enlarge `K_∞'` to `K_∞` on representatives, then change `U'` to `U` in the orbit spaces.
   rw [fiberMap_mk, levelMap_mk, ← levelMap_mk hU le_rfl, ← fiberMap_mk,
-    ← (balancedProductHomeomorph U Kinf).injective.eq_iff, balancedProductHomeomorph_levelMap,
+    ← (locallySymmetricSpaceHomeomorph U Kinf).injective.eq_iff,
+    locallySymmetricSpaceHomeomorph_levelMap,
     fiberMap, fiberMap, Function.comp_apply, Function.comp_apply, Homeomorph.apply_symm_apply,
-    Homeomorph.apply_symm_apply, mapRight_levelFiberMap_mul hU γ x hu,
+    Homeomorph.apply_symm_apply, LocallySymmetricSpace.levelMap_fiberMap_mul hU γ x hu,
     rational_smul_infinitePoints_mk, map_inv]
 
 /-- **Equivariance of the pieces.** Right translation by `h ∈ G(K_∞)` maps the piece of `x` to
@@ -273,7 +285,8 @@ noncomputable def sigmaFiberHomeomorph (Kinf : Subgroup (InfinitePoints K H))
     (hx : Function.Bijective fun i ↦ DoubleCoset.mk (finiteDiagonal R K H).range U (x i)) :
     (Σ i, orbitRel.Quotient (levelArithmetic (x i) U) (InfinitePoints K H ⧸ Kinf)) ≃ₜ
       LevelQuotient U Kinf :=
-  (sigmaLevelFiberHomeomorph hU x hx).trans (balancedProductHomeomorph U Kinf).symm
+  (LocallySymmetricSpace.sigmaFiberHomeomorph hU x hx).trans
+    (locallySymmetricSpaceHomeomorph U Kinf).symm
 
 variable (hU : IsOpen (U : Set (FiniteAdelicPoints R K H))) (x : ι → FiniteAdelicPoints R K H)
   (hx : Function.Bijective fun i ↦ DoubleCoset.mk (finiteDiagonal R K H).range U (x i))
@@ -282,8 +295,8 @@ variable (hU : IsOpen (U : Set (FiniteAdelicPoints R K H))) (x : ι → FiniteAd
 theorem sigmaFiberHomeomorph_apply (i : ι)
     (q : orbitRel.Quotient (levelArithmetic (x i) U) (InfinitePoints K H ⧸ Kinf)) :
     sigmaFiberHomeomorph Kinf hU x hx ⟨i, q⟩ = fiberMap U Kinf (x i) q := by
-  rw [sigmaFiberHomeomorph, Homeomorph.trans_apply, sigmaLevelFiberHomeomorph_apply, fiberMap,
-    Function.comp_apply]
+  rw [sigmaFiberHomeomorph, Homeomorph.trans_apply,
+    LocallySymmetricSpace.sigmaFiberHomeomorph_apply, fiberMap, Function.comp_apply]
 
 /-- The decomposition sends the class of `g` in the summand of `i` to the class of the adelic point
 `(g, x_i)`. -/
@@ -317,16 +330,15 @@ adelic point `x`. -/
 noncomputable def fiberHomeomorph [Subsingleton (ClassSet U)] (Kinf : Subgroup (InfinitePoints K H))
     (hU : IsOpen (U : Set (FiniteAdelicPoints R K H))) (x : FiniteAdelicPoints R K H) :
     orbitRel.Quotient (levelArithmetic x U) (InfinitePoints K H ⧸ Kinf) ≃ₜ LevelQuotient U Kinf :=
-  (isOpenEmbedding_fiberMap hU x).isEmbedding.toHomeomorphOfSurjective <| by
-    rw [← Set.range_eq_univ, range_fiberMap, Set.eq_univ_iff_forall]
-    exact fun _ ↦ Subsingleton.elim _ _
+  (LocallySymmetricSpace.fiberHomeomorph hU x).trans (locallySymmetricSpaceHomeomorph U Kinf).symm
 
 /-- For a single class the homeomorphism is the map `Γ_{x,U}\G(K_∞)/K_∞ → X_U`. -/
 @[simp]
 theorem fiberHomeomorph_apply [Subsingleton (ClassSet U)] (y : FiniteAdelicPoints R K H)
     (q : orbitRel.Quotient (levelArithmetic y U) (InfinitePoints K H ⧸ Kinf)) :
     fiberHomeomorph Kinf hU y q = fiberMap U Kinf y q := by
-  rw [fiberHomeomorph, IsEmbedding.toHomeomorphOfSurjective_apply]
+  rw [fiberHomeomorph, Homeomorph.trans_apply, LocallySymmetricSpace.fiberHomeomorph_apply,
+    fiberMap, Function.comp_apply]
 
 /-- For a single class the inverse homeomorphism sends the class of the adelic point `(g, y)` to the
 class of `g`. -/

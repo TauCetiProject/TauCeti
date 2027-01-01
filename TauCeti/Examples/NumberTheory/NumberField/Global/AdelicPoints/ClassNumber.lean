@@ -56,10 +56,18 @@ theorem card_classSet (F : Type*) [Field F] [NumberField F] (n : ℕ) [NeZero n]
     Nat.card (ClassSet (integralLevelGeneralLinear (𝓞 F) F n)) = classNumber F := by
   rw [Nat.card_congr (classSetGeneralLinearEquiv (𝓞 F) F n), classNumber, Nat.card_eq_fintype_card]
 
-/-- Over `ℚ`, the class set of `GLₙ` at the level `GLₙ(ℤ̂)` has one element, for `n ≥ 1`. -/
-theorem card_classSet_rat (n : ℕ) [NeZero n] :
+/-- Over `ℚ`, the class set of `GLₙ` at the level `GLₙ(ℤ̂)` has one element. -/
+theorem card_classSet_rat (n : ℕ) :
     Nat.card (ClassSet (integralLevelGeneralLinear ℤ ℚ n)) = 1 := by
-  rw [Nat.card_congr (classSetGeneralLinearEquiv ℤ ℚ n), Nat.card_unique]
+  obtain rfl | hn := eq_or_ne n 0
+  · -- The group `GL₀` is trivial.
+    have : Subsingleton (FiniteAdelicPoints ℤ ℚ (GeneralLinear.coordinateHopfAlgebra ℚ 0)) :=
+      (GeneralLinear.pointsMulEquiv (R := ℚ) (A := FiniteAdeleRing ℤ ℚ) 0).toEquiv.subsingleton
+    have : Subsingleton (ClassSet (integralLevelGeneralLinear ℤ ℚ 0)) :=
+      (Quotient.mk_surjective (s := _)).subsingleton
+    exact Nat.card_unique
+  · have : NeZero n := ⟨hn⟩
+    rw [Nat.card_congr (classSetGeneralLinearEquiv ℤ ℚ n), Nat.card_unique]
 
 end TauCeti.ClassNumberExample
 

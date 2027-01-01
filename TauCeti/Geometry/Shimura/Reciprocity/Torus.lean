@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Shimura.AnalyticPoints.Torus
+public import TauCeti.Geometry.Shimura.AnalyticPoints.Basic
 public import TauCeti.Geometry.Shimura.ShimuraData.ReflexNorm
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.ContinuousExistence
+public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.LocallySymmetric.Translation
 
 /-!
 # The reciprocity law of a torus at finite level
@@ -66,6 +67,8 @@ open scoped LaurentPolynomial TensorProduct TauCeti.PointTopology
 
 namespace TauCeti.Shimura
 
+open AdelicPoints (LocallySymmetricSpace)
+
 noncomputable section
 
 variable (T : TorusCommHopfAlgCat ℚ)
@@ -118,8 +121,8 @@ variable {K K' : Subgroup (PureDatum.ofTorus T h).FiniteAdelicPoints}
 def torusGaloisAction (hK : IsOpen (K : Set (PureDatum.ofTorus T h).FiniteAdelicPoints)) :
     Field.absoluteGaloisGroupAbelianization E →*
       Equiv.Perm (AnalyticPoints (PureDatum.ofTorus T h) K) :=
-  (QuotientGroup.lift _ (AnalyticPoints.translationHom K)
-    (AnalyticPoints.rationalClosure_le_ker_translationHom hK)).comp
+  (QuotientGroup.lift _ (LocallySymmetricSpace.translationHom _ K)
+    (LocallySymmetricSpace.topologicalClosure_range_finiteDiagonal_le_ker_translationHom _ hK)).comp
     (torusReciprocity T h).toMonoidHom
 
 variable (hK : IsOpen (K : Set (PureDatum.ofTorus T h).FiniteAdelicPoints))
@@ -130,7 +133,7 @@ translation by `g`. -/
 theorem torusGaloisAction_eq_translationHom {σ : Field.absoluteGaloisGroupAbelianization E}
     {g : (PureDatum.ofTorus T h).FiniteAdelicPoints}
     (hg : torusReciprocity T h σ = (g : _ ⧸ _)) :
-    torusGaloisAction hK σ = AnalyticPoints.translationHom K g := by
+    torusGaloisAction hK σ = LocallySymmetricSpace.translationHom _ K g := by
   simp [torusGaloisAction, hg]
 
 /-- The element `art_E(s)` sends `[x, a]_K` to `[x, r_h(s) a]_K`. -/
@@ -156,7 +159,8 @@ theorem isOpen_ker_torusGaloisAction :
     IsOpen ((torusGaloisAction hK).ker : Set (Field.absoluteGaloisGroupAbelianization E)) := by
   rw [torusGaloisAction, ← MonoidHom.comap_ker, QuotientGroup.ker_lift]
   exact (QuotientGroup.isOpenMap_coe _
-    (AnalyticPoints.isOpen_ker_translationHom hK)).preimage (torusReciprocity T h).continuous_toFun
+    (LocallySymmetricSpace.isOpen_ker_translationHom _ hK)).preimage
+      (torusReciprocity T h).continuous_toFun
 
 include hK in
 /-- **Finite-level reciprocity.** For an open subgroup `K` of `T(𝔸_f)`, there is exactly one action
@@ -171,7 +175,7 @@ theorem reciprocity_finite_action :
   refine ⟨torusGaloisAction hK, ⟨isOpen_ker_torusGaloisAction hK,
     torusGaloisAction_finiteIdeleArtinMap_mk hK⟩, fun φ hφ ↦ MonoidHom.ext <|
       (surjective_finiteIdeleArtinMap E).forall.2 fun s ↦ Equiv.ext fun x ↦ ?_⟩
-  cases x
+  cases x using LocallySymmetricSpace.ind
   simp [hφ.2]
 
 /-- If the cocharacter `μ_h` is trivial, then `G_E^ab` acts trivially on `Sh_K(T, h)`. -/
@@ -180,7 +184,7 @@ theorem torusGaloisAction_eq_one
       (1 : WithConv (ℂ ⊗[ℚ] T.obj.obj →ₐc[ℂ] ℂ[T;T⁻¹])).ofConv) :
     torusGaloisAction hK = 1 := by
   refine MonoidHom.ext <| (surjective_finiteIdeleArtinMap E).forall.2 fun s ↦ Equiv.ext fun z ↦ ?_
-  cases z
+  cases z using LocallySymmetricSpace.ind
   simp [finiteIdelicReflexNorm_eq_one hμ]
 
 /-- The reciprocity action at level `K` factors through a finite quotient of `G_E^ab`. -/
@@ -196,10 +200,10 @@ theorem levelMap_torusGaloisAction
     (hK' : IsOpen (K' : Set (PureDatum.ofTorus T h).FiniteAdelicPoints)) (hKK' : K' ≤ K)
     (σ : Field.absoluteGaloisGroupAbelianization E)
     (z : AnalyticPoints (PureDatum.ofTorus T h) K') :
-    AnalyticPoints.levelMap hKK' (torusGaloisAction hK' σ z) =
-      torusGaloisAction hK σ (AnalyticPoints.levelMap hKK' z) := by
+    LocallySymmetricSpace.levelMap hKK' (torusGaloisAction hK' σ z) =
+      torusGaloisAction hK σ (LocallySymmetricSpace.levelMap hKK' z) := by
   obtain ⟨s, rfl⟩ := surjective_finiteIdeleArtinMap E σ
-  cases z
+  cases z using LocallySymmetricSpace.ind
   simp
 
 /-- The reciprocity action commutes with right translation by `T(𝔸_f)`. -/
@@ -208,10 +212,10 @@ theorem rightTranslation_torusGaloisAction
     {g : (PureDatum.ofTorus T h).FiniteAdelicPoints} (hg : ∀ k ∈ K, g⁻¹ * k * g ∈ K')
     (σ : Field.absoluteGaloisGroupAbelianization E)
     (z : AnalyticPoints (PureDatum.ofTorus T h) K) :
-    AnalyticPoints.rightTranslation g hg (torusGaloisAction hK σ z) =
-      torusGaloisAction hK' σ (AnalyticPoints.rightTranslation g hg z) := by
+    LocallySymmetricSpace.rightTranslation g hg (torusGaloisAction hK σ z) =
+      torusGaloisAction hK' σ (LocallySymmetricSpace.rightTranslation g hg z) := by
   obtain ⟨s, rfl⟩ := surjective_finiteIdeleArtinMap E σ
-  cases z
+  cases z using LocallySymmetricSpace.ind
   simp [mul_assoc]
 
 end

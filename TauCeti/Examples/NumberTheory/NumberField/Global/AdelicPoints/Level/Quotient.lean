@@ -5,23 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.FunctorOfPoints
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Derived
-public import TauCeti.GroupTheory.DoubleCoset.Identity
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unique
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.GeneralLinear
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Level.Covering
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.NeatLevel.Basic
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.StrongApproximation.SpecialLinear
-public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ClassGroup
-public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralGL
+import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ClassNumber.GeneralLinear
 
 /-!
 # Examples of level quotients
 
 * For `GL₁` over `ℚ`, the level `GL₁(ℤ̂) = ℤ̂^×` and the archimedean level `K_∞ = GL₁(ℝ) = ℝ^×`,
-  the level quotient `ℚ^×\𝔸_ℚ^×/ℝ^× ℤ̂^×` is a single point, since every finite idele of `ℚ` is a
-  positive rational number times an everywhere-integral unit.
+  the level quotient `ℚ^×\𝔸_ℚ^×/ℝ^× ℤ̂^×` is a single point, since its class set is in bijection
+  with the class group of `ℤ`, which is trivial.
 * For `SLₙ` over the fraction field of a Dedekind domain, every open level `U` with the
   archimedean level `K_∞ = SLₙ(K_∞)` gives a one-point level quotient, by strong approximation.
 * For `SLₙ` over a number field, the level quotient of a compact level `U` and a compact archimedean
@@ -33,38 +29,16 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralGL
 
 public section
 
-open NumberField IsDedekindDomain IsDedekindDomain.FiniteAdeleRing TauCeti TauCeti.AdelicPoints
+open NumberField IsDedekindDomain TauCeti TauCeti.AdelicPoints
 open TauCeti.GeneralLinear (coordinateHopfAlgebra)
 
 namespace TauCeti.Examples.LevelQuotient
 
-/-- **`GL₁` over `ℚ`**: the level quotient `ℚ^×\𝔸_ℚ^×/ℝ^× ℤ̂^×` is a point. The level
-`GL₁(ℤ̂) = ℤ̂^×` is `integralLevelGeneralLinear ℤ ℚ 1`. -/
+/-- **`GL₁` over `ℚ`**: the level quotient `ℚ^×\𝔸_ℚ^×/ℝ^× ℤ̂^×` is a point. -/
 example : Subsingleton (LevelQuotient (integralLevelGeneralLinear ℤ ℚ 1)
     (⊤ : Subgroup (InfinitePoints ℚ (coordinateHopfAlgebra ℚ 1)))) := by
   rw [(LevelQuotient.classSetHomeomorph _).toEquiv.subsingleton_congr]
-  -- every finite adelic point `x` is `γ u` with `γ` rational and `u ∈ GL₁(ℤ̂)`
-  rw [subsingleton_doubleCosetQuotient_iff, Set.eq_univ_iff_forall]
-  intro x
-  obtain ⟨_, hq, u, hu, hqu⟩ := Subgroup.mem_sup.1 (ideleRatPos_sup_integralUnits_eq_top ▸
-    Subgroup.mem_top (Matrix.GeneralLinearGroup.det (GeneralLinear.pointsMulEquiv 1 x)))
-  obtain ⟨q, -, rfl⟩ := mem_ideleRatPos_iff.1 hq
-  let γ := (GeneralLinear.pointsMulEquiv (R := ℚ) (A := ℚ) 1).symm
-    (Matrix.GeneralLinearGroup.scalar (Fin 1) q)
-  refine Set.mem_mul.2
-    ⟨_, ⟨γ, rfl⟩, (finiteDiagonal ℤ ℚ (coordinateHopfAlgebra ℚ 1) γ)⁻¹ * x, ?_, by group⟩
-  -- the determinant of `γ⁻¹ x` is the integral unit `u`
-  have hγ : Matrix.GeneralLinearGroup.det
-      (GeneralLinear.pointsMulEquiv 1 (finiteDiagonal ℤ ℚ (coordinateHopfAlgebra ℚ 1) γ)) =
-        unitEmbedding ℤ ℚ q := by
-    rw [finiteDiagonal_def, GeneralLinear.pointsMulEquiv_mapValue, MulEquiv.apply_symm_apply,
-      Matrix.GeneralLinearGroup.map_det, Matrix.GeneralLinearGroup.det_scalar]
-    ext
-    simp [unitEmbedding_apply]
-  rw [SetLike.mem_coe, mem_integralLevelGeneralLinear_iff, integralGL_def,
-    Matrix.GeneralLinearGroup.mem_range_map_iff_det_mem_range,
-    range_units_map_val_eq_integralUnits]
-  simpa only [map_mul, map_inv, hγ, ← hqu, inv_mul_cancel_left] using hu
+  exact (classSetGeneralLinearEquiv ℤ ℚ 1).subsingleton
 
 /-- **`SLₙ`**: by strong approximation, the level quotient `SLₙ(K)\SLₙ(𝔸_K)/SLₙ(K_∞)U` is a
 point for every open level `U`. -/
