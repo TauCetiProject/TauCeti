@@ -7,11 +7,15 @@ module
 
 public import TauCeti.Probability.Martingale.Local.Congruence
 public import TauCeti.Probability.Process.LocalProperty
+public import TauCeti.Probability.Process.Filtration.AmbientNullAugmentation
 public import TauCeti.Probability.Process.Predictable.Basic
+import TauCeti.Probability.Martingale.NullAugmentation
+import TauCeti.Probability.Martingale.RightContinuousFiltration
+import TauCeti.Probability.Process.Filtration.Version
 import Mathlib.Topology.Metrizable.Urysohn
 
 /-!
-# Predictable versions of local martingales
+# Predictable and continuous versions of local martingales
 
 A native local martingale whose paths almost surely have no jumps from the left has a predictable,
 indistinguishable version which is again a native local martingale on the original
@@ -34,6 +38,12 @@ only almost surely at each deterministic time.
 No moment assumption on the initial value, finiteness assumption on the measure,
 completeness, or right continuity of the filtration is required. The selected version
 need not have these path properties on the exceptional null set.
+
+A version with *all* paths continuous exists if the null events are known at all times: if the paths
+are almost surely continuous, then there is such a version which is adapted to the filtration with
+the ambient-measurable null events adjoined. Under a finite measure it is a native local martingale
+for the right-continuous hull of that filtration. First entrance times of such a version into open
+sets are stopping times of this hull.
 
 ## References
 
@@ -74,5 +84,43 @@ theorem exists_isStronglyPredictable_indist_locally_martingale_of_ae_isLeftConti
     hZ.exists_isStronglyPredictable_indist_of_ae_isLeftContinuous_of_covBy hcZ hcovZ
   have hYX : Y ≡ᵐ[P] X := hYZ.trans hZX
   exact ⟨Y, hY, hYX, hY.isStronglyProgressive.locally_martingale_of_indist hX hYX.symm⟩
+
+/-- Let `X` be a local martingale, and let `Y` be a process indistinguishable from `X` all of whose
+paths are continuous. If `Y` is adapted to the right-continuous hull of the filtration with the
+ambient-measurable null events adjoined, then `Y` is a local martingale for this hull. The process
+`X` need not be adapted. -/
+theorem martingale_rightCont_ambientNullAugmentation_of_indist [IsFiniteMeasure P]
+    (hX : Locally (fun U ↦ Martingale U ℱ P) ℱ X P) {Y : ι → Ω → E}
+    (hY : StronglyAdapted (Filtration.ambientNullAugmentation P ℱ).rightCont Y)
+    (hYc : ∀ ω, Continuous (Y · ω)) (hXY : X ≡ᵐ[P] Y) :
+    Locally (fun U ↦ Martingale U (Filtration.ambientNullAugmentation P ℱ).rightCont P)
+      (Filtration.ambientNullAugmentation P ℱ).rightCont Y P := by
+  borelize ι
+  refine (hY.isStronglyProgressive_of_continuous hYc).locally_martingale_of_indist
+    (hX.martingale_ambientNullAugmentation.martingale_rightCont fun s ↦ ?_) hXY
+  filter_upwards [hXY] with ω hω
+  simpa only [funext hω] using (hYc ω).continuousWithinAt
+
+/-- **A continuous version of a local martingale on the usual augmentation.** Let `X` be a local
+martingale whose paths are almost surely continuous. Then `X` is indistinguishable from a process
+all of whose paths are continuous, which is adapted to the filtration with the ambient-measurable
+null events adjoined, and which is a local martingale for the right-continuous hull of this
+filtration. The process `X` need not be adapted. -/
+theorem exists_continuous_indist_locally_martingale_rightCont_ambientNullAugmentation
+    [IsFiniteMeasure P] (hX : Locally (fun U ↦ Martingale U ℱ P) ℱ X P)
+    (hc : ∀ᵐ ω ∂P, Continuous (X · ω)) :
+    ∃ Y : ι → Ω → E, StronglyAdapted (Filtration.ambientNullAugmentation P ℱ) Y ∧
+      (∀ ω, Continuous (Y · ω)) ∧ Y ≡ᵐ[P] X ∧
+      Locally (fun U ↦ Martingale U (Filtration.ambientNullAugmentation P ℱ).rightCont P)
+        (Filtration.ambientNullAugmentation P ℱ).rightCont Y P := by
+  obtain ⟨Z, hZ, hZX⟩ := hX.exists_stronglyAdapted_ae_eq fun _ h ↦ h.stronglyAdapted
+  have hcZ : ∀ᵐ ω ∂P, Continuous (Z · ω) := by
+    filter_upwards [hc, hZX] with ω hω heq
+    simpa only [funext heq] using hω
+  obtain ⟨Y, hY, hYc, hZY⟩ := hZ.exists_ambientNullAugmentation_indist_forall_of_ae
+    ⟨fun _ ↦ 0, continuous_const⟩ hcZ
+  have hYX : Y ≡ᵐ[P] X := hZY.symm.trans hZX
+  exact ⟨Y, hY, hYc, hYX, hX.martingale_rightCont_ambientNullAugmentation_of_indist
+    (fun t ↦ (hY t).mono (Filtration.le_rightCont _ t)) hYc hYX.symm⟩
 
 end ProbabilityTheory.Locally

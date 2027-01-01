@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Completion
-public import TauCeti.Probability.Process.Filtration.NullAugmentation
+public import TauCeti.Probability.Process.Filtration.AmbientNullAugmentation
 public import Mathlib.Probability.Martingale.Basic
 public import Mathlib.Probability.Process.LocalProperty
+import TauCeti.Probability.Process.LocalProperty
 
 /-!
 # Martingales under null augmentation
@@ -22,6 +23,9 @@ initial-time indicators. In particular, no integrability or literal adaptation o
 original local process is inferred or required: only its native stopped stages are lifted.
 This is the completion step in passing from raw to usual stochastic bases; taking the
 right-continuous hull is a separate operation.
+
+Adjoining only the null events which are measurable in the ambient space also preserves martingales
+and native local martingales. It changes neither the ambient measurable space nor the measure.
 
 ## References
 
@@ -85,6 +89,16 @@ theorem StronglyAdapted.martingale_nullAugment_iff (hX : StronglyAdapted ℱ X) 
   have heq := hce.symm.trans (h.condExp_ae_eq hst)
   rwa [P.ae_completion] at heq
 
+/-- A martingale remains a martingale when the null events which are measurable in the ambient space
+are adjoined to its filtration. The ambient measurable space and the measure do not change. -/
+theorem Martingale.ambientNullAugmentation (hX : Martingale X ℱ P) :
+    Martingale X (Filtration.ambientNullAugmentation P ℱ) P :=
+  ⟨fun t ↦ (hX.stronglyMeasurable t).mono ((Filtration.ambientNullAugmentation P).le_closure ℱ t),
+    fun {s _} hst ↦ (condExp_ae_eq_of_forall_exists_ae_eq
+      ((Filtration.ambientNullAugmentation P).le_closure ℱ s) (Filtration.le _ s) fun A hA ↦
+        ((Filtration.measurableSet_ambientNullAugmentation_iff P ℱ s A).1 hA).2).trans
+      (hX.condExp_ae_eq hst)⟩
+
 end Preorder
 
 end MeasureTheory
@@ -113,5 +127,15 @@ theorem martingale_nullAugment (hX : Locally (fun Y => Martingale Y ℱ P) ℱ X
   · exact ℱ.le_nullAugment P t _ (hτ.isStoppingTime n t)
   · exact P.ae_completion.symm ▸ hτ.tendsto_top
   · exact P.ae_completion.symm ▸ hτ.mono
+
+/-- A native local martingale remains one, with the same localizing sequence, when the null events
+which are measurable in the ambient space are adjoined to its filtration. Neither path regularity
+nor adaptedness of the process is assumed. -/
+theorem martingale_ambientNullAugmentation (hX : Locally (fun Y ↦ Martingale Y ℱ P) ℱ X P) :
+    Locally (fun Y ↦ Martingale Y (Filtration.ambientNullAugmentation P ℱ) P)
+      (Filtration.ambientNullAugmentation P ℱ) X P := by
+  obtain ⟨τ, hτ, hM⟩ := hX
+  exact ⟨τ, hτ.mono_filtration ((Filtration.ambientNullAugmentation P).le_closure ℱ),
+    fun n ↦ (hM n).ambientNullAugmentation⟩
 
 end ProbabilityTheory.Locally
