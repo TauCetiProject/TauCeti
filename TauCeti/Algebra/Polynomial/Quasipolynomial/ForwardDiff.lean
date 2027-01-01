@@ -26,7 +26,8 @@ on `ℤ` annihilated by `Δ_[N]^[d + 1]` is determined by its values on `ℕ`.
 ## Main results
 
 * `TauCeti.fwdDiff_iter_eval_constituent_eq_zero`: a quasipolynomial of quasiperiod `N` with
-  constituents of degree less than `m` is annihilated by `Δ_[N]^[m]`.
+  constituents of degree less than `m` is annihilated by `Δ_[N]^[m]`. Over a ring without additive
+  torsion the converse holds (`TauCeti.fwdDiff_iter_eval_constituent_eq_zero_iff`).
 * `TauCeti.mem_fwdDiffNilpotentSubring_of_mem_quasipolynomials`: over every commutative ring, a
   function of quasiperiod `N` is annihilated by some iterate of `Δ_[N]`.
 * `TauCeti.exists_quasipolynomial_iff_fwdDiff`: over a `ℚ`-algebra, the functions annihilated by
@@ -43,9 +44,9 @@ on `ℤ` annihilated by `Δ_[N]^[d + 1]` is determined by its values on `ℕ`.
   <https://github.com/AxiomMath/EnumerativeCombinatorics>, commit
   `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa` (Apache-2.0),
   `EnumerativeCombinatorics/RationalSeries/Quasipolynomial.lean`. The two directions of the
-  criterion follow `satisfiesRecurrence_one_sub_X_pow_pow_of_isQuasipolynomialDegLE` (with
-  `sum_neg_one_pow_choose_mul_eval_eq_zero`) and
-  `isQuasipolynomialDegLE_of_satisfiesRecurrence_one_sub_X_pow_pow` there. These treat functions
+  criterion are `satisfiesRecurrence_one_sub_X_pow_pow_of_isQuasipolynomialDegLE` and
+  `isQuasipolynomialDegLE_of_satisfiesRecurrence_one_sub_X_pow_pow` there; the proof of the
+  converse follows the latter. These treat functions
   on `ℕ` with values in a field, of characteristic zero for the converse, and state the condition
   as the linear recurrence of `(1 - x ^ N) ^ (d + 1)`.
 -/
@@ -61,25 +62,45 @@ section Ring
 
 variable {R : Type*} [Ring R] {N : ℕ}
 
+/-- The `m`-th iterated difference with step `N` of a quasipolynomial of quasiperiod `N`, at an
+integer `n` whose constituent has degree at most `m`, is `N ^ m * m!` times the coefficient of
+`X ^ m` in that constituent. -/
+theorem fwdDiff_iter_eval_constituent_of_natDegree_le {c : ZMod N → R[X]} {m : ℕ} {n : ℤ}
+    (hc : (c n).natDegree ≤ m) :
+    Δ_[(N : ℤ)]^[m] (fun k : ℤ ↦ (c k).eval (k : R)) n =
+      N ^ m * m.factorial * (c n).coeff m := by
+  -- the difference with step `N` at `n` only involves the constituent `c n`
+  have h : Δ_[(N : ℤ)]^[m] (fun k : ℤ ↦ (c k).eval (k : R)) n =
+      Δ_[N • (1 : R)]^[m] (c n).eval n := by
+    simp [fwdDiff_iter_eq_sum_shift]
+  rw [h, fwdDiff_iter_nsmul_eq_sum]
+  simp [fwdDiff_iter_eval_of_natDegree_le hc, mul_assoc]
+
 /-- A quasipolynomial of quasiperiod `N` whose constituents have degree less than `m` is annihilated
 by the `m`-th iterate of the difference with step `N`. -/
 theorem fwdDiff_iter_eval_constituent_eq_zero {c : ZMod N → R[X]} {m : ℕ}
-    (hc : ∀ a, (c a).natDegree < m) :
+    (hc : ∀ a, (c a).degree < m) :
     Δ_[(N : ℤ)]^[m] (fun n : ℤ ↦ (c n).eval (n : R)) = 0 := by
   ext n
-  -- the values at `n + k * N`, for `k : ℕ`, are the values at `k` of the polynomial `p`
-  set p : R[X] := (c n).comp (C (N : R) * X + C (n : R))
-  have hp : p.natDegree < m :=
-    (natDegree_comp_le_of_natDegree_le_one natDegree_linear_le).trans_lt (hc n)
-  have hpk (k : ℕ) : p.eval (k : R) = (c n).eval (n + k * N : R) := by
-    have h := eval_comp_intCast (c n) (C (N : R) * X + C (n : R)) k
-    simp only [Int.cast_natCast, eval_add, eval_C_mul, eval_X, eval_C] at h
-    rw [h, Nat.cast_comm, add_comm]
-  have h := congrFun (fwdDiff_iter_eval_natCast_eq_zero_of_natDegree_lt hp) 0
-  rw [Pi.zero_apply, fwdDiff_iter_eq_sum_shift] at h ⊢
-  rw [← h]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  simp [hpk]
+  simp [fwdDiff_iter_eval_constituent_of_natDegree_le (natDegree_le_of_degree_le (hc n).le),
+    coeff_eq_zero_of_degree_lt (hc n)]
+
+/-- Over a ring without additive torsion, the constituents of a quasipolynomial of nonzero
+quasiperiod `N` have degree less than `m` if and only if the `m`-th iterate of the difference with
+step `N` annihilates it. For `m = 0` this says that the constituents of the zero function are
+zero. -/
+theorem fwdDiff_iter_eval_constituent_eq_zero_iff [HasUniqueDiv R] (hN : N ≠ 0)
+    {c : ZMod N → R[X]} {m : ℕ} :
+    Δ_[(N : ℤ)]^[m] (fun n : ℤ ↦ (c n).eval (n : R)) = 0 ↔ ∀ a, (c a).degree < m := by
+  refine ⟨fun h ↦ ZMod.intCast_surjective.forall.2 fun n ↦ ?_,
+    fwdDiff_iter_eval_constituent_eq_zero⟩
+  by_contra! hm
+  -- otherwise the difference of order `natDegree (c n) ≥ m` detects the leading coefficient
+  have hn := congrFun (fwdDiff_iter_eq_zero_of_le h (le_natDegree_of_coe_le_degree hm)) n
+  have hlead : (N ^ (c n).natDegree * (c n).natDegree.factorial) • (c n).leadingCoeff = 0 := by
+    simpa [fwdDiff_iter_eval_constituent_of_natDegree_le] using hn
+  rw [nsmul_eq_zero_iff_right (by positivity), leadingCoeff_eq_zero] at hlead
+  simp [hlead] at hm
 
 /-- When `N` and `d!` are units in the ring `R`, a sequence `f : ℕ → R` agrees at every `n ≥ 0`
 with a quasipolynomial of quasiperiod `N` with constituents of degree at most `d` if and only if
@@ -90,8 +111,9 @@ theorem exists_quasipolynomial_natCast_iff_fwdDiff_of_isUnit (f : ℕ → R) (d 
       Δ_[N]^[d + 1] f = 0 := by
   refine ⟨fun ⟨c, hc, hfc⟩ ↦ funext fun n ↦ ?_, fun hf ↦ ?_⟩
   · rw [funext hfc]
-    simpa [fwdDiff_iter_eval_constituent_eq_zero fun a ↦ Nat.lt_succ_iff.2 (hc a)] using
-      fwdDiff_iter_comp_natCast (fun n : ℤ ↦ (c n).eval (n : R)) N (d + 1) n
+    have hΔ := fwdDiff_iter_eval_constituent_eq_zero fun a ↦
+      (natDegree_le_iff_degree_le.1 (hc a)).trans_lt (Nat.cast_lt.2 d.lt_succ_self)
+    simpa [hΔ] using fwdDiff_iter_comp_natCast (fun n : ℤ ↦ (c n).eval (n : R)) N (d + 1) n
   obtain ⟨u, hu⟩ := hN
   -- on the residue class of `r` the sequence is `k ↦ f (k * N + r)`, a polynomial function of `k`
   have hline (r : ℕ) :
@@ -120,7 +142,8 @@ theorem exists_quasipolynomial_iff_fwdDiff_of_isUnit (f : ℤ → R) (d : ℕ) (
     (∃ c : ZMod N → R[X], (∀ a, (c a).natDegree ≤ d) ∧ ∀ n : ℤ, f n = (c n).eval (n : R)) ↔
       Δ_[(N : ℤ)]^[d + 1] f = 0 := by
   have hquasi {c : ZMod N → R[X]} (hc : ∀ a, (c a).natDegree ≤ d) :=
-    fwdDiff_iter_eval_constituent_eq_zero fun a ↦ Nat.lt_succ_iff.2 (hc a)
+    fwdDiff_iter_eval_constituent_eq_zero fun a ↦
+      (natDegree_le_iff_degree_le.1 (hc a)).trans_lt (Nat.cast_lt.2 d.lt_succ_self)
   refine ⟨fun ⟨c, hc, hfc⟩ ↦ funext hfc ▸ hquasi hc, fun hf ↦ ?_⟩
   rcases eq_or_ne N 0 with rfl | hN0
   · have := subsingleton_of_zero_eq_one (isUnit_zero_iff.1 (Nat.cast_zero (R := R) ▸ hN))
@@ -181,7 +204,8 @@ theorem mem_fwdDiffNilpotentSubring_of_mem_quasipolynomials {f : ℤ → R}
   have : NeZero N := ⟨hN⟩
   obtain ⟨c, hc⟩ := mem_quasipolynomials_iff.1 hf
   exact ⟨_, funext hc ▸ fwdDiff_iter_eval_constituent_eq_zero fun a ↦
-    Nat.lt_succ_iff.2 (Finset.le_sup (f := fun a ↦ (c a).natDegree) (Finset.mem_univ a))⟩
+    degree_le_natDegree.trans_lt <| Nat.cast_lt.2 <| Nat.lt_succ_iff.2 <|
+      Finset.le_sup (f := fun a ↦ (c a).natDegree) (Finset.mem_univ a)⟩
 
 /-- Over a commutative `ℚ`-algebra, `f` is a quasipolynomial of quasiperiod `N` if and only if it is
 annihilated by some iterate of the difference with step `N`. -/
