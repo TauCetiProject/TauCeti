@@ -22,12 +22,12 @@ import TauCeti.Topology.Constructions.Basic
 # Topology of Mackey subgroups
 
 For subgroups `U` and `V` of a topological group `G` and `s : G`, the Mackey subgroup
-`TauCeti.mackeySubgroup s U V = V ⊓ sUs⁻¹`, read inside `V`, inherits openness and compactness
-from `U`. The conjugation `TauCeti.mackeyToH : V ⊓ sUs⁻¹ → U` is continuous, and so is the orbit map
-`TauCeti.mackeyCoset : V ⧸ (V ⊓ sUs⁻¹) → G ⧸ U` of the coset `sU`. For `V` open the orbit maps are
-open and closed embeddings, so the orbits of `V` on `G ⧸ U` are open and closed. For `V` σ-compact
-and `U` closed with `G ⧸ U` locally compact, the orbit map of a locally closed orbit is an
-embedding.
+`TauCeti.mackeySubgroup s U V = V ⊓ sUs⁻¹`, read inside `V`, inherits openness, closedness and
+compactness from `U`. The conjugation `TauCeti.mackeyToH : V ⊓ sUs⁻¹ → U` is continuous, and so is
+the orbit map `TauCeti.mackeyCoset : V ⧸ (V ⊓ sUs⁻¹) → G ⧸ U` of the coset `sU`. For `V` open the
+orbit maps are open and closed embeddings, so the orbits of `V` on `G ⧸ U` are open and closed. For
+`V` σ-compact and `U` closed with `G ⧸ U` locally compact, the orbit map of a locally closed orbit
+is an embedding. All orbits are locally closed in this case if there are at most countably many.
 
 ## Main definitions
 
@@ -37,6 +37,7 @@ embedding.
 ## Main results
 
 * `Subgroup.isOpen_mackeySubgroup_subgroupOf`: if `U` is open, `V ⊓ sUs⁻¹` is open in `V`.
+* `Subgroup.isClosed_mackeySubgroup_subgroupOf`: if `U` is closed, `V ⊓ sUs⁻¹` is closed in `V`.
 * `Subgroup.isCompact_mackeySubgroup_subgroupOf`: if `U` is compact and `V` is closed,
   `V ⊓ sUs⁻¹` is compact in `V`.
 * `Subgroup.compactSpace_quotient_mackeySubgroup_subgroupOf`: if `V` is compact modulo the centre of
@@ -45,6 +46,8 @@ embedding.
   orbit map `V ⧸ (V ⊓ sUs⁻¹) → G ⧸ U` is an open and a closed embedding.
 * `TauCeti.finite_setOf_inter_range_mackeyCoset_nonempty`: for `V` open, a compact subset of
   `G ⧸ U` meets only finitely many orbits of `V`.
+* `TauCeti.isLocallyClosed_range_mackeyCoset`: for `V` σ-compact, all orbits of `V` are locally
+  closed if there are at most countably many.
 * `TauCeti.isEmbedding_mackeyCoset_of_isLocallyClosed_range`: for `V` σ-compact, the orbit map of a
   locally closed orbit is an embedding.
 * `TauCeti.isOpenMap_mul_inv_mul_invCosetPreimage`: if the orbit map is an embedding,
@@ -62,17 +65,27 @@ open TauCeti
 
 variable {G : Type*} [Group G] [TopologicalSpace G] (U V : Subgroup G)
 
+omit [TopologicalSpace G] in
+private theorem coe_mackeySubgroup_subgroupOf (s : G) :
+    (((mackeySubgroup s U V).subgroupOf V : Subgroup V) : Set V) =
+      (fun x : V ↦ s⁻¹ * (x : G) * s) ⁻¹' U := by
+  ext x
+  simp [Subgroup.mem_subgroupOf, mem_mackeySubgroup_iff]
+
 /-- For an open subgroup `U` of a topological group, every Mackey subgroup `V ⊓ sUs⁻¹` is open in
 `V`. -/
 theorem isOpen_mackeySubgroup_subgroupOf [SeparatelyContinuousMul G] (hU : IsOpen (U : Set G))
     (s : G) : IsOpen (((mackeySubgroup s U V).subgroupOf V : Subgroup V) : Set V) := by
-  have h : (((mackeySubgroup s U V).subgroupOf V : Subgroup V) : Set V) =
-      (fun x : V => s⁻¹ * (x : G) * s) ⁻¹' (U : Set G) := by
-    ext x
-    simp [Subgroup.mem_subgroupOf, mem_mackeySubgroup_iff]
-  rw [h]
-  exact hU.preimage (((continuous_mul_const s).comp (continuous_const_mul s⁻¹)).comp
-    continuous_subtypeVal)
+  rw [coe_mackeySubgroup_subgroupOf]
+  exact hU.preimage (by fun_prop)
+
+variable {U} in
+/-- For a closed subgroup `U` of a topological group, every Mackey subgroup `V ⊓ sUs⁻¹` is closed in
+`V`. -/
+theorem isClosed_mackeySubgroup_subgroupOf [SeparatelyContinuousMul G] (hU : IsClosed (U : Set G))
+    (s : G) : IsClosed (((mackeySubgroup s U V).subgroupOf V : Subgroup V) : Set V) := by
+  rw [coe_mackeySubgroup_subgroupOf]
+  exact hU.preimage (by fun_prop)
 
 /-- For a compact subgroup `U` and a closed subgroup `V` of a topological group, every Mackey
 subgroup `V ⊓ sUs⁻¹` is compact. -/
@@ -105,8 +118,9 @@ theorem compactSpace_quotient_mackeySubgroup_subgroupOf {U V : Subgroup G}
   exact h ⟨hz, z.property⟩
 
 /-- The conjugation `TauCeti.mackeyToH s U V : V ⊓ sUs⁻¹ → U`, `y ↦ s⁻¹ y s`, as a continuous
-homomorphism. -/
-def continuousMackeyToH [SeparatelyContinuousMul G] (s : G) :
+homomorphism. This is exposed, so that restriction along it is by definition the representation
+`Representation.mackeyRep`, which is restriction along `TauCeti.mackeyToH`. -/
+@[expose] def continuousMackeyToH [SeparatelyContinuousMul G] (s : G) :
     ((mackeySubgroup s U V).subgroupOf V) →ₜ* U where
   toMonoidHom := mackeyToH s U V
   continuous_toFun := continuous_induced_rng.2 <| by
@@ -212,6 +226,26 @@ section Embedding
 
 variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] {s : G}
   {U V : Subgroup G}
+
+/-- **Countably many orbits are locally closed.** Let `U` be closed, `G ⧸ U` locally compact and `V`
+σ-compact. If there are at most countably many double cosets in `V \ G / U`, every orbit of `V` on
+`G ⧸ U` is locally closed. -/
+theorem isLocallyClosed_range_mackeyCoset [LocallyCompactSpace (G ⧸ U)] [SigmaCompactSpace V]
+    [Countable (DoubleCoset.Quotient (V : Set G) (U : Set G))] (hU : IsClosed (U : Set G)) (s : G) :
+    IsLocallyClosed (range (mackeyCoset s U V)) := by
+  -- `G ⧸ U` is Hausdorff because `U` is closed.
+  have := hU
+  have : Countable (MulAction.orbitRel.Quotient V (G ⧸ U)) := by
+    refine Surjective.countable (f := fun D : DoubleCoset.Quotient (V : Set G) (U : Set G) ↦
+      (Quotient.mk'' (D.out : G ⧸ U) : MulAction.orbitRel.Quotient V (G ⧸ U))) fun q ↦ ?_
+    induction q using Quotient.inductionOn with | h t =>
+    obtain ⟨D, u, rfl⟩ := mem_iUnion.1
+      ((iUnion_range_mackeyCoset U V _ DoubleCoset.out_eq').ge (mem_univ t))
+    refine ⟨D, (Quotient.sound' ?_).symm⟩
+    induction u using QuotientGroup.induction_on with | H v =>
+    exact ⟨v, (mackeyCoset_mk _ U V v).symm⟩
+  rw [range_eq_orbit (mackeyCoset_smul s U V)]
+  exact isLocallyClosed_orbit_of_countable _
 
 /-- **Locally closed orbits are embedded.** Let `U` be closed, `G ⧸ U` locally compact
 and `V` σ-compact. If the orbit of `sU` under `V` is locally closed in `G ⧸ U`, the orbit map
