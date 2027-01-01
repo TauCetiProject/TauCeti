@@ -328,6 +328,23 @@ theorem _root_.Derivation.tangentBaseChangeScalarLieEquiv_tmul (a : K)
     Derivation.tangentScalarExtensionEquiv_tmul, map_smul, ← Derivation.cotangentDualLieEquiv_apply,
     LieEquiv.apply_symm_apply]
 
+variable {R K H} in
+/-- **The two models of the Lie algebra are compatible with extension of scalars.** Under cotangent
+duality, `Derivation.tangentBaseChangeScalarLieEquiv` corresponds to
+`Derivation.tangentScalarExtensionEquiv`, followed by the extension of `K`-valued tangent vectors of
+`H` to `K ⊗[R] H`. By `Derivation.cotangentLinearEquiv_cotangentDualBaseChangeEquiv` this is the
+comparison `Derivation.cotangentDualBaseChangeEquiv` of the duals of the cotangent spaces. -/
+theorem _root_.Derivation.tangentBaseChangeScalarLieEquiv_baseChange_cotangentLinearEquiv
+    (x : K ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)) :
+    Derivation.tangentBaseChangeScalarLieEquiv R K H
+        ((Derivation.cotangentLinearEquiv (R := R) (A := H) (B := R)).baseChange R K _ _ x) =
+      tangentBaseChangeLieEquiv (Derivation.tangentScalarExtensionEquiv x) := by
+  induction x using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul a x =>
+    rw [LinearEquiv.baseChange_tmul, Derivation.tangentBaseChangeScalarLieEquiv_tmul,
+      Derivation.tangentScalarExtensionEquiv_tmul, map_smul]
+
 end ScalarExtension
 
 /-- Extension of the ground field preserves the dimension of the Lie algebra of an affine

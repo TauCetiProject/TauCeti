@@ -10,12 +10,13 @@ public import Mathlib.LinearAlgebra.Semisimple
 public import TauCeti.Algebra.Lie.BaseChange.Subalgebra
 import TauCeti.Algebra.Lie.AdjointAction.JordanChevalley
 import TauCeti.Algebra.Lie.BaseChange.Basic
-import TauCeti.Algebra.Lie.Centralizer
+import TauCeti.Algebra.Lie.BaseChange.Centralizer
+import TauCeti.LinearAlgebra.Semisimple
 
 /-!
 # Semisimple elements after extension of scalars
 
-Let `V` be a faithful finite-dimensional representation of a Lie algebra `L` over a field `k`, and
+Let `V` be a faithful representation of a finite-dimensional Lie algebra `L` over a field `k`, and
 let `t` be a Lie subalgebra of `L` whose elements act semisimply on `V`, also after extension of
 scalars to a perfect field `K`. Suppose that `t` accounts for all semisimple elements commuting with
 it, in the sense that every element of `L` that commutes with `t` is the sum of an element of `t`
@@ -54,7 +55,7 @@ namespace LieSubalgebra
 
 variable {k K L V : Type*} [Field k] [Field K] [Algebra k K] [LieRing L] [LieAlgebra k L]
   [AddCommGroup V] [Module k V] [LieRingModule L V] [LieModule k L V]
-  [PerfectField K] [FiniteDimensional k V] [IsFaithful k L V]
+  [PerfectField K] [IsFaithful k L V]
 
 /-- If the semisimple part `s` of `a` becomes semisimple over `K`, then `s` commutes with everything
 that `a` commutes with. -/
@@ -105,7 +106,7 @@ private theorem mem_baseChange_of_mem_baseChange_of_forall_exists {z t : Submodu
       obtain ⟨s', hs', hss', hn'⟩ := hw'
       refine ⟨s + s', add_mem hs hs', ?_, ?_⟩
       · rw [map_add]
-        exact hss.add_of_commute (hcomm (hle hs) (hle hs')) hss'
+        exact End.isSemisimple_add_of_commute hss hss' (hcomm (hle hs) (hle hs'))
       · rw [add_sub_add_comm, map_add]
         exact (hcomm (sub_mem hv (hle hs)) (sub_mem hw (hle hs'))).isNilpotent_add hn hn'
     | smul r w _ hw =>
@@ -118,29 +119,29 @@ private theorem mem_baseChange_of_mem_baseChange_of_forall_exists {z t : Submodu
   -- For `x` the nilpotent summand is also semisimple, so it vanishes.
   obtain ⟨s, hs, hss, hn⟩ := key hx
   rw [map_sub] at hn
-  have h0 := End.eq_zero_of_isNilpotent_isSemisimple hn
-    (hxs.sub_of_commute (hcomm hx (hle hs)) hss)
+  have hsub := End.isSemisimple_add_of_commute hxs (End.isSemisimple_neg.mpr hss)
+    (hcomm hx (hle hs)).neg_right
+  rw [← sub_eq_add_neg] at hsub
+  have h0 := End.eq_zero_of_isNilpotent_isSemisimple hn hsub
   rw [(toEnd_eq_iff K (K ⊗[k] L) (K ⊗[k] V)).mp (sub_eq_zero.mp h0)]
   exact Submodule.baseChange_mono K inf_le_right hs
 
 /-- **Semisimple elements that commute with a subalgebra, after extension of scalars.** Let `V` be a
-faithful finite-dimensional representation of a Lie algebra `L` over a field `k`, let `K` be a
-perfect field extension of `k`, and let `t` be a Lie subalgebra of `L` such that
+faithful representation, of any dimension, of a finite-dimensional Lie algebra `L` over a field `k`,
+let `K` be a perfect field extension of `k`, and let `t` be a Lie subalgebra of `L` such that
 
 * every `s ∈ t` acts semisimply on `K ⊗ V`, which for perfect `k` means that it acts semisimply on
-  `V` (`Module.End.IsSemisimple.baseChange`);
+  `V`;
 * every `x ∈ L` that commutes with `t` is the sum of an element of `t` and an element that acts
   nilpotently on `V`.
 
 Then every element of `K ⊗ L` that commutes with `t` and acts semisimply on `K ⊗ V` lies in
 `K ⊗ t`. -/
-theorem mem_baseChange_of_isSemisimple_toEnd {t : LieSubalgebra k L}
+theorem mem_baseChange_of_isSemisimple_toEnd [FiniteDimensional k L] {t : LieSubalgebra k L}
     (ht : ∀ s ∈ t, (toEnd K (K ⊗[k] L) (K ⊗[k] V) (1 ⊗ₜ s)).IsSemisimple)
     (hc : ∀ x, (∀ y ∈ t, ⁅y, x⁆ = 0) → ∃ s ∈ t, IsNilpotent (toEnd k L V (x - s)))
     {x : K ⊗[k] L} (hx : ∀ y ∈ t, ⁅(1 : K) ⊗ₜ[k] y, x⁆ = 0)
     (hxs : (toEnd K (K ⊗[k] L) (K ⊗[k] V) x).IsSemisimple) : x ∈ t.baseChange K := by
-  have : FiniteDimensional k L :=
-    .of_injective (toEnd k L V : L →ₗ[k] End k V) IsFaithful.injective_toEnd
   -- The centralizer `c` of `t` is a nilpotent Lie algebra.
   let c := t.centralizer
   have : LieRing.IsNilpotent c := isNilpotent_of_forall_exists_isNilpotent_toEnd_sub V fun a ha ↦

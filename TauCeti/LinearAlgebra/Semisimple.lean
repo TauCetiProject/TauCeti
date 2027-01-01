@@ -242,6 +242,8 @@ theorem isSemisimple_add_of_commute [PerfectField K] {g : End K V} (hf : f.IsSem
   refine isSemisimple_of_forall_invtSubmodule_of_commute hf hg h fun N _ hNf hNg ↦ ?_
   have hs : IsSemisimple (f.restrict hNf + g.restrict hNg) :=
     (hf.restrict hNf).add_of_commute (LinearMap.restrict_commute h hNf hNg) (hg.restrict hNg)
+  -- Restriction to `N` is pointwise, so the restriction of `f + g` is definitionally the sum of the
+  -- restrictions.
   exact ⟨fun x hx ↦ add_mem (hNf hx) (hNg hx), hs⟩
 
 /-- The product of two commuting semisimple endomorphisms over a perfect field is semisimple, in any
@@ -251,6 +253,8 @@ theorem isSemisimple_mul_of_commute [PerfectField K] {g : End K V} (hf : f.IsSem
   refine isSemisimple_of_forall_invtSubmodule_of_commute hf hg h fun N _ hNf hNg ↦ ?_
   have hs : IsSemisimple (f.restrict hNf * g.restrict hNg) :=
     (hf.restrict hNf).mul_of_commute (LinearMap.restrict_commute h hNf hNg) (hg.restrict hNg)
+  -- The restriction of a composition is definitionally the composition of the restrictions
+  -- (`LinearMap.restrict_comp`).
   exact ⟨fun x hx ↦ hNf (hNg hx), hs⟩
 
 open Algebra in

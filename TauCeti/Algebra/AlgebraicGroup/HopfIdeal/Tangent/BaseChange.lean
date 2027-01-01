@@ -327,17 +327,11 @@ theorem tangentBaseChangeScalarLieEquiv_mem_lieSubalgebra_baseChangeHopfIdeal_if
   -- Transport the statement for `K`-valued tangent vectors along cotangent duality.
   let c := Derivation.cotangentLinearEquiv (R := k) (A := H) (B := k)
   obtain ⟨y, rfl⟩ := (c.baseChange k K _ _).surjective x
-  have hy : Derivation.tangentBaseChangeScalarLieEquiv k K H (c.baseChange k K _ _ y) =
-      tangentBaseChangeLieEquiv (Derivation.tangentScalarExtensionEquiv y) := by
-    induction y using TensorProduct.inductionOn with
-    | add y z hy hz => simp only [map_add, hy, hz]
-    | tmul a y =>
-      rw [LinearEquiv.baseChange_tmul, Derivation.tangentBaseChangeScalarLieEquiv_tmul,
-        Derivation.tangentScalarExtensionEquiv_tmul, map_smul]
   have hJ := Submodule.baseChange_map (A := K) c.toLinearMap
     ((J.lieSubalgebra (B := k)).toSubmodule.comap c.toLinearMap)
   rw [Submodule.map_comap_eq_of_surjective c.surjective, ← LinearEquiv.coe_baseChange] at hJ
-  rw [hy, tangentBaseChangeLieEquiv_mem_lieSubalgebra_baseChangeHopfIdeal_iff,
+  rw [Derivation.tangentBaseChangeScalarLieEquiv_baseChange_cotangentLinearEquiv,
+    tangentBaseChangeLieEquiv_mem_lieSubalgebra_baseChangeHopfIdeal_iff,
     HopfIdeal.tangentScalarExtensionEquiv_mem_lieSubalgebra_iff, LieSubalgebra.mem_baseChange_iff,
     hJ, Submodule.mem_map_equiv, LinearEquiv.symm_apply_apply]
 

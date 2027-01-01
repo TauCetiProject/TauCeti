@@ -134,6 +134,7 @@ theorem differentialLieModule :
   .compLieHom M (differential (R := R) (H := H) (M := M))
 
 /-- In the Lie module structure on a comodule, the bracket is the differentiated action. -/
+@[simp]
 theorem lie_eq_differential (d : Derivation R H (Bialgebra.CounitAlgebra R H R)) (m : M) :
     letI := differentialLieRingModule R H M
     ⁅d, m⁆ = differential (R := R) (H := H) (M := M) d m := by
