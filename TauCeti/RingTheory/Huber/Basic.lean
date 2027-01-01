@@ -65,6 +65,9 @@ Huber ring is nonarchimedean, which is exactly the hypothesis under which
   multiplies a given element into a given open subring.
 * `TauCeti.Huber.IsTateRing.of_continuous`: a continuous homomorphism out of a Tate ring makes a
   Huber target Tate.
+* `TauCeti.Huber.IsPseudoUniformizer.mul_left_of_isUnit_of_isPowerBounded`: multiplying a
+  pseudouniformiser by a power-bounded unit in a commutative monoid with zero and a topology
+  gives a pseudouniformiser.
 * `TauCeti.Huber.IsPseudoUniformizer.of_pow`: a root of a pseudouniformiser is a pseudouniformiser.
 * `TauCeti.Huber.IsBounded.image_of_isPseudoUniformizer` and
   `TauCeti.Huber.IsPowerBounded.map_of_isPseudoUniformizer`: out of a topological monoid with zero
@@ -220,15 +223,22 @@ theorem IsPseudoUniformizer.map {A B F : Type*} [MonoidWithZero A] [TopologicalS
     IsPseudoUniformizer (φ a) :=
   isPseudoUniformizer_iff.mpr ⟨ha.isUnit.map φ, ha.isTopologicallyNilpotent.map hφ⟩
 
+/-- Multiplication on the left by a power-bounded unit preserves pseudouniformisers. -/
+theorem IsPseudoUniformizer.mul_left_of_isUnit_of_isPowerBounded
+    {A : Type*} [CommMonoidWithZero A] [TopologicalSpace A] {a u : A}
+    (ha : IsPseudoUniformizer a) (hu : IsUnit u) (hb : IsPowerBounded u) :
+    IsPseudoUniformizer (u * a) :=
+  isPseudoUniformizer_iff.mpr ⟨hu.mul ha.isUnit,
+    hb.isTopologicallyNilpotent_mul ha.isTopologicallyNilpotent⟩
+
 /-- **A product of pseudouniformisers is a pseudouniformiser**: a topologically nilpotent element
 is power-bounded, and a power-bounded element times a topologically nilpotent one is
 topologically nilpotent. -/
 theorem IsPseudoUniformizer.mul {A : Type*} [CommMonoidWithZero A] [TopologicalSpace A]
     [ContinuousMul A] {a b : A} (ha : IsPseudoUniformizer a) (hb : IsPseudoUniformizer b) :
     IsPseudoUniformizer (a * b) :=
-  isPseudoUniformizer_iff.mpr ⟨ha.isUnit.mul hb.isUnit,
-    (IsPowerBounded.of_isTopologicallyNilpotent
-      ha.isTopologicallyNilpotent).isTopologicallyNilpotent_mul hb.isTopologicallyNilpotent⟩
+  hb.mul_left_of_isUnit_of_isPowerBounded ha.isUnit
+    (IsPowerBounded.of_isTopologicallyNilpotent ha.isTopologicallyNilpotent)
 
 /-- **A root of a pseudouniformiser is a pseudouniformiser**: if `a ^ n` is a pseudouniformiser for
 some `n ≠ 0`, then so is `a`. -/

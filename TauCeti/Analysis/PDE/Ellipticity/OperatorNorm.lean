@@ -6,13 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Ellipticity.Basic
+import TauCeti.Analysis.InnerProductSpace.LinearMap
 
 /-!
 # Elliptic operators from an operator-norm bound
 
 An operator `M` on Euclidean space with `λ ‖ξ‖² ≤ ⟪M ξ, ξ⟫` for every `ξ` and `‖M‖ ≤ Λ` is elliptic
 with constant `λ` and bounded by `Λ`, by the Cauchy–Schwarz inequality
-(`TauCeti.PDE.mem_ellipticCLMSet_of_le_inner_of_norm_le`). In particular, the conjugate
+(`TauCeti.PDE.mem_ellipticCLMSet_of_le_inner_of_norm_le`). Conversely, an operator bounded by `Λ`
+in the sense of `TauCeti.PDE.ellipticCLMSet` has norm at most `max Λ 0`
+(`TauCeti.PDE.norm_le_of_mem_ellipticCLMSet`). The conjugate
 `e ∘ T ∘ e⁻¹` of an operator `T` of a real inner product space by a linear isometry `e` onto
 Euclidean space keeps the constants of `T` (`TauCeti.PDE.comp_comp_mem_ellipticCLMSet`).
 -/
@@ -34,6 +37,15 @@ theorem mem_ellipticCLMSet_of_le_inner_of_norm_le {ι : Type*} [Fintype ι] {lam
     fun η ξ => (abs_real_inner_le_norm _ _).trans <| by
       rw [mul_assoc, mul_left_comm]
       exact mul_le_mul_of_nonneg_left (M.le_of_opNorm_le hM ξ) (norm_nonneg η)⟩
+
+/-- An operator in `ellipticCLMSet λ Λ` has operator norm at most `max Λ 0`. The maximum is only
+needed on the zero space, where `Λ` may be negative. -/
+theorem norm_le_of_mem_ellipticCLMSet {ι : Type*} [Fintype ι] {lam Lam : ℝ}
+    {M : EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι} (hM : M ∈ ellipticCLMSet lam Lam) :
+    ‖M‖ ≤ max Lam 0 :=
+  ContinuousLinearMap.opNorm_le_of_norm_inner_le (le_max_right _ _) fun ξ η => by
+    rw [Real.norm_eq_abs, mul_right_comm]
+    exact ((mem_ellipticCLMSet_iff.1 hM).2 η ξ).trans (by gcongr; exact le_max_left _ _)
 
 /-- Conjugating an operator `T` of `F` with `λ ‖ξ‖² ≤ ⟪T ξ, ξ⟫` for every `ξ` and `‖T‖ ≤ Λ` by a
 linear isometry `e : F ≃ ℝ^ι` gives an elliptic operator with constant `λ` bounded by `Λ`. -/

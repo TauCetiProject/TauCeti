@@ -92,15 +92,13 @@ theorem Scheme.Hom.exists_isPullback_over_noetherian_of_isProper_of_smooth
   have (i : I) : IsAffine (D.obj i) := (hstage i).1
   have (i : I) : IsNoetherian (D.obj i) := (hstage i).2.1
   obtain ⟨i₀⟩ : Nonempty I := IsCofiltered.nonempty
-  -- The family descends to a proper model of finite presentation.
-  obtain ⟨i, X₀, f₀, _, _, a₀, H₀⟩ := hc.exists_isPullback_of_isProper i₀ f
-  -- Smoothness holds at a later stage.
-  have : Smooth (pullback.snd f₀ (τ.app i)) := by
-    rw [← H₀.isoPullback_inv_snd]
-    infer_instance
-  obtain ⟨k, t, _⟩ := hc.exists_smooth_pullback_snd f₀
-  obtain ⟨a₁, H₁, -⟩ := (Cone.mk _ τ).exists_isPullback_pullback_snd t H₀
-  -- The section descends to a still later stage.
+  -- The family descends to a proper smooth model.
+  have : MorphismProperty.RespectsIso @Smooth :=
+    MorphismProperty.IsStableUnderBaseChange.respectsIso
+  obtain ⟨k, X₁, f₁, _, _, a₁, _, H₁⟩ :=
+    hc.exists_isPullback_of_isProper_of_exists_pullback_snd i₀ @Smooth
+      (fun _ _ f₀ _ _ _ ↦ hc.exists_smooth_pullback_snd f₀) f ‹_›
+  -- The section descends to a later stage.
   obtain ⟨j, g, a₂, σ, H₂, -, hσ, hsσ⟩ := hc.exists_section_pullback_snd_of_isPullback H₁ hs
   exact ⟨D.obj j, inferInstance, inferInstance, _, _, inferInstance, inferInstance, σ, a₂, τ.app j,
     hσ, H₂, hsσ⟩

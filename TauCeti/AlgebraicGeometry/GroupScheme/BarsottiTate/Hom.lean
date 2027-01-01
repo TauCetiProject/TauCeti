@@ -36,6 +36,9 @@ A homomorphism `A ⟶ B` of commutative group schemes restricts to a homomorphis
 
 * `TauCeti.AlgebraicGeometry.BarsottiTate.mulP_comp_level`: homomorphisms commute with the
   multiplications by `p` from `Gᵥ₊₁` to `Gᵥ`.
+* `TauCeti.AlgebraicGeometry.BarsottiTate.diagram_map_comp_level`,
+  `TauCeti.AlgebraicGeometry.BarsottiTate.mulPDiagram_map_comp_level`: homomorphisms commute with
+  the arrows of the inductive and of the projective system of levels.
 * `TauCeti.AlgebraicGeometry.BarsottiTate.isIso_iff_forall_isIso_level`: a homomorphism is an
   isomorphism exactly when it is one on every level.
 * `TauCeti.AlgebraicGeometry.BarsottiTate.ofTorsionBaseChangeIso_hom_naturality`: the comparison
@@ -201,6 +204,25 @@ theorem mulP_comp_level {G : BarsottiTate S p h₁} {H : BarsottiTate S p h₂} 
   simp only [FiniteFlatCommGroupScheme.comp_hom, Grp.comp_hom_hom,
     mulP_hom_hom_hom_transition, mulP_hom_hom_hom_transition_assoc, GrpObj.zpow_comp,
     GrpObj.comp_zpow, Category.id_comp, Category.comp_id]
+
+/-- **Homomorphisms of Barsotti–Tate groups commute with the inductive systems of levels.** -/
+@[reassoc]
+theorem diagram_map_comp_level {G : BarsottiTate S p h₁} {H : BarsottiTate S p h₂} (f : Hom G H)
+    {v w : ℕ} (i : v ⟶ w) :
+    G.diagram.map i ≫ f.level w = f.level v ≫ H.diagram.map i :=
+  (NatTrans.ofSequence (F := G.diagram) (G := H.diagram) f.level fun v ↦ by
+    rw [diagram_map_homOfLE_succ, diagram_map_homOfLE_succ]
+    exact f.transition_comp_level v).naturality i
+
+/-- **Homomorphisms of Barsotti–Tate groups commute with the projective systems of levels**, whose
+arrows `G_w ⟶ G_t` are induced by multiplication by `p ^ (w - t)`. -/
+@[reassoc]
+theorem mulPDiagram_map_comp_level {G : BarsottiTate S p h₁} {H : BarsottiTate S p h₂}
+    (f : Hom G H) {a b : ℕᵒᵖ} (i : a ⟶ b) :
+    G.mulPDiagram.map i ≫ f.level b.unop = f.level a.unop ≫ H.mulPDiagram.map i :=
+  (NatTrans.ofOpSequence (F := G.mulPDiagram) (G := H.mulPDiagram) f.level fun v ↦ by
+    rw [mulPDiagram_map_homOfLE_succ, mulPDiagram_map_homOfLE_succ]
+    exact mulP_comp_level f v).naturality i
 
 /-! ### Base change -/
 

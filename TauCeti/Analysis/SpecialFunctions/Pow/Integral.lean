@@ -94,6 +94,8 @@ leaving the Sobolev space.
   number `k` and `0 ≤ a`.
 * `TauCeti.lintegral_ofReal_sub_pow_Ioo`:
   `∫⁻ t in (a, b), (b - t) ^ k = (b - a) ^ (k + 1) / (k + 1)` for a natural number `k` and `a ≤ b`.
+* `TauCeti.lintegral_Ici_ofReal_sub`: `∫⁻ s in [x, ∞), (y - s)⁺ = ((y - x)⁺)² / 2`.
+* `TauCeti.lintegral_Icc_ofReal_sub_sq`: `∫⁻ x in [c - a, c + a], (x - c) ^ 2 = (2 a ^ 3 / 3)⁺`.
 * `TauCeti.lintegral_ofReal_rpow_Ioi`: `∫⁻ t in (0, ∞), t ^ s = ∞`, for every `s`.
 * `TauCeti.lintegral_ofReal_rpow_Ioi_of_lt`: `∫⁻ t in (c, ∞), t ^ s = -c ^ (s + 1) / (s + 1)` for
   `s < -1` and `0 < c`.
@@ -219,6 +221,36 @@ theorem lintegral_ofReal_sub_pow_Ioo (k : ℕ) {a b : ℝ} (hab : a ≤ b) :
     (s := Ioo 0 (b - a)) measurableSet_Ioo (f := fun t ↦ ENNReal.ofReal (t ^ k)) (by fun_prop)
   rwa [preimage_const_sub_Ioo, sub_sub_cancel, sub_zero,
     lintegral_ofReal_pow_Ioo k (sub_nonneg.2 hab)] at h
+
+/-- The area of the triangle `{x ≤ s < t < y}`: `∫_{s ≥ x} (y - s)⁺ ds = ((y - x)⁺)² / 2`. The
+integrand vanishes on `[y, ∞)`, so this is the case `k = 1` of
+`TauCeti.lintegral_ofReal_sub_pow_Ioo`. -/
+theorem lintegral_Ici_ofReal_sub (x y : ℝ) :
+    ∫⁻ s in Ici x, ENNReal.ofReal (y - s) = ENNReal.ofReal (max (y - x) 0 ^ 2 / 2) := by
+  rcases le_or_gt y x with hyx | hxy
+  · rw [max_eq_right (by linarith), setLIntegral_congr_fun measurableSet_Ici
+      (fun s hs ↦ by rw [ENNReal.ofReal_of_nonpos (by linarith [mem_Ici.1 hs])])]
+    simp
+  have hsupp : (fun s ↦ ENNReal.ofReal (y - s)).support ⊆ Iio y := fun s hs ↦ by
+    simpa [Function.mem_support] using hs
+  rw [← setLIntegral_eq_of_support_subset hsupp, Measure.restrict_restrict measurableSet_Iio,
+    Iio_inter_Ici, ← setLIntegral_congr Ioo_ae_eq_Ico, max_eq_left (sub_nonneg.2 hxy.le)]
+  simpa [one_add_one_eq_two] using lintegral_ofReal_sub_pow_Ioo 1 hxy.le
+
+/-- The integral of `(x - c) ^ 2` over `[c - a, c + a]` is `2 a ^ 3 / 3`. For `a < 0` the interval
+is empty and both sides are `0`. -/
+theorem lintegral_Icc_ofReal_sub_sq (c a : ℝ) :
+    ∫⁻ x in Icc (c - a) (c + a), ENNReal.ofReal ((x - c) ^ 2) = ENNReal.ofReal (2 * a ^ 3 / 3) := by
+  rcases lt_or_ge a 0 with ha | ha
+  · rw [Icc_eq_empty (by linarith), Measure.restrict_empty, lintegral_zero_measure,
+      ENNReal.ofReal_of_nonpos (by linarith [Odd.pow_neg (n := 3) (by decide) ha])]
+  rw [← ofReal_integral_eq_lintegral_ofReal
+      ((by fun_prop : Continuous fun x : ℝ ↦ (x - c) ^ 2).integrableOn_Icc)
+      (.of_forall fun _ ↦ sq_nonneg _),
+    integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le (by linarith),
+    intervalIntegral.integral_comp_sub_right (fun x : ℝ ↦ x ^ 2), integral_pow]
+  congr 1
+  ring
 
 /-- The lower integral of `t ^ s` over `(0, ∞)` diverges, for every exponent `s`: the power fails
 to be integrable at the origin or at infinity, according as `s ≤ -1` or `-1 < s`. -/

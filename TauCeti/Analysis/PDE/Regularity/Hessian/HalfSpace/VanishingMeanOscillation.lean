@@ -17,11 +17,12 @@ import TauCeti.Analysis.Sobolev.Wkp.Leibniz
 import TauCeti.Analysis.Sobolev.Wkp.Chain
 import TauCeti.Analysis.PDE.Ellipticity.Integral
 import TauCeti.Analysis.PDE.Ellipticity.OperatorNorm
+import TauCeti.Analysis.PDE.Regularity.Hessian.Restriction
 import TauCeti.Analysis.Matrix.Contraction.LpNorm
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.MeasureTheory.Function.LpSeminorm.Ball.Basic
-import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm.Basic
 import TauCeti.MeasureTheory.Measure.Haar.HalfSpace
 import TauCeti.Analysis.Normed.Module.Ball
 
@@ -57,13 +58,21 @@ term would be absorbed by an interpolation inequality; this is why it is kept on
 With bounded lower-order terms, `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f`, and for a coefficient field `A`
 of vanishing mean oscillation, and an open set `U` in which `Ω` agrees with the half-space and such
 that `A` is elliptic almost everywhere on `Ω ∩ U`, the same holds on every compact `K ⊆ U` in the
-form `‖D²u‖_{Lᵖ(Ω ∩ K)} ≤ C (‖f‖_{Lᵖ(Ω)} + ‖∇u‖_{Lᵖ(Ω)} + ‖u‖_{Lᵖ(Ω)})`
-(`TauCeti.PDE.exists_lpNorm_iteratedGradient_le_of_memVMO_of_inter_eq`): the lower-order terms move
-to the right-hand side, and finitely many balls of a radius below `r₀` cover `K`. This is the form
-in which the estimate is transported along a chart flattening a curved boundary. On a ball
+form
+
+`‖D²u‖_{Lᵖ(Ω ∩ K)} ≤ C (‖f‖_{Lᵖ(Ω ∩ U)} + ‖∇u‖_{Lᵖ(Ω ∩ U)} + ‖u‖_{Lᵖ(Ω ∩ U)})`
+
+(`TauCeti.PDE.exists_lpNorm_iteratedGradient_le_of_memVMO_of_inter_eq`), when the equation and the
+bounds on `b` and `c` hold almost everywhere on `Ω ∩ U`: the estimate is reduced to the domain
+`Ω ∩ U` (`TauCeti.lpNorm_iteratedGradient_inter_le_of_forall_inf`), the lower-order terms move to
+the right-hand side, and finitely many balls of a radius below `r₀` cover `K`. This is the form in
+which the estimate is transported along a chart flattening a curved boundary. On a ball
 `B(x, ρ) ⊆ Ω`, which lies inside a half-space and meets no boundary of `Ω`, it gives the interior
-estimate `‖D²u‖_{Lᵖ(K)} ≤ C (‖f‖_{Lᵖ(Ω)} + ‖∇u‖_{Lᵖ(Ω)} + ‖u‖_{Lᵖ(Ω)})` on every compact
-`K ⊆ B(x, ρ)`, for every `u ∈ W^{2,p}(Ω)` solving the equation
+estimate
+
+`‖D²u‖_{Lᵖ(K)} ≤ C (‖f‖_{Lᵖ(B(x, ρ))} + ‖∇u‖_{Lᵖ(B(x, ρ))} + ‖u‖_{Lᵖ(B(x, ρ))})`
+
+on every compact `K ⊆ B(x, ρ)`, for every `u ∈ W^{2,p}(Ω)` solving the equation on the ball
 (`TauCeti.PDE.exists_lpNorm_iteratedGradient_le_of_memVMO_of_ball_subset`). Both constants depend on
 `A` only through `λ`, `Λ` and a radius `r₀` at which its VMO modulus is below a threshold `δ` that
 depends only on `n`, `p`, `λ` and `Λ`
@@ -613,36 +622,41 @@ the following property. Let `H = {x | c₀ < ⟪x, ν⟫}` with `ν ≠ 0` be a 
 bounds `β`, `γ`. Then there is a constant `C`, depending only on these data, such that for every
 locally integrable field `A` of endomorphisms of `ℝ^{n+1}` which is elliptic with constant `λ` and
 bounded by `Λ` at almost every point of `Ω ∩ U`, in the sense of `TauCeti.PDE.ellipticCLMSet`, and
-whose VMO modulus satisfies `η_A(r₀) ≤ δ`, and for all `b` and `c` measurable with `‖b‖ ≤ β` and
-`|c| ≤ γ` almost everywhere on `Ω`, every `u ∈ W^{2,p}(Ω)` with `ψ u ∈ W^{1,p}_0(Ω)` for every
-smooth `ψ` compactly supported in `U` and solving
+whose VMO modulus satisfies `η_A(r₀) ≤ δ`, and for all `b` and `c` measurable on `Ω ∩ U` with
+`‖b‖ ≤ β` and `|c| ≤ γ` almost everywhere there, every `u ∈ W^{2,p}(Ω)` with `ψ u ∈ W^{1,p}_0(Ω)`
+for every smooth `ψ` compactly supported in `U` and solving
 
-`tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f ∈ Lᵖ(Ω)` almost everywhere on `Ω`
+`tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f` almost everywhere on `Ω ∩ U`,
 
-satisfies `‖D²u‖_{Lᵖ(Ω ∩ K)} ≤ C (‖f‖_{Lᵖ(Ω)} + ‖∇u‖_{Lᵖ(Ω)} + ‖u‖_{Lᵖ(Ω)})`. The constant does
+which forces `f ∈ Lᵖ(Ω ∩ U)`
+(`TauCeti.memLp_of_ae_traceCLM_comp_add_inner_add_mul_eq`), satisfies
+`‖D²u‖_{Lᵖ(Ω ∩ K)} ≤ C (‖f‖_{Lᵖ(Ω ∩ U)} + ‖∇u‖_{Lᵖ(Ω ∩ U)} + ‖u‖_{Lᵖ(Ω ∩ U)})`. The constant does
 not depend on `A` beyond `λ`, `Λ` and the radius `r₀` at which its modulus is below `δ`. -/
 theorem exists_lpNorm_iteratedGradient_le_of_vmoModulus_le_of_inter_eq {p : ℝ≥0∞} [Fact (1 ≤ p)]
     (hp : 1 < p) (hp_top : p ≠ ⊤) {lam : ℝ} (hlam : 0 < lam) (Lam : ℝ) :
     ∃ δ : ℝ, 0 < δ ∧ ∀ {H Omega U : Opens E} {ν : E} {c₀ : ℝ}, ν ≠ 0 →
       (∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ) → (Omega : Set E) ∩ U = (H : Set E) ∩ U →
       ∀ {K : Set E}, IsCompact K → K ⊆ U → ∀ {r₀ : ℝ}, 0 < r₀ → ∀ β γ : ℝ,
-      ∃ C : ℝ, ∀ {A : E → E →L[ℝ] E}, LocallyIntegrable A volume →
+      ∃ C : ℝ≥0, ∀ {A : E → E →L[ℝ] E}, LocallyIntegrable A volume →
         (∀ᵐ x ∂volume.restrict ((Omega : Set E) ∩ U), A x ∈ ellipticCLMSet lam Lam) →
         vmoModulus A volume r₀ ≤ ENNReal.ofReal δ →
-      ∀ {b : E → E} {c : E → ℝ}, AEStronglyMeasurable b (volume.restrict (Omega : Set E)) →
-        (∀ᵐ x ∂volume.restrict (Omega : Set E), ‖b x‖ ≤ β) →
-        AEStronglyMeasurable c (volume.restrict (Omega : Set E)) →
-        (∀ᵐ x ∂volume.restrict (Omega : Set E), |c x| ≤ γ) →
-      ∀ (u : Wkp volume Omega p 2) (f : Lp ℝ p (volume.restrict (Omega : Set E))),
+      ∀ {b : E → E} {c : E → ℝ}, AEStronglyMeasurable b (volume.restrict ((Omega : Set E) ∩ U)) →
+        (∀ᵐ x ∂volume.restrict ((Omega : Set E) ∩ U), ‖b x‖ ≤ β) →
+        AEStronglyMeasurable c (volume.restrict ((Omega : Set E) ∩ U)) →
+        (∀ᵐ x ∂volume.restrict ((Omega : Set E) ∩ U), |c x| ≤ γ) →
+      ∀ (u : Wkp volume Omega p 2) {f : E → ℝ},
         (∀ ψ : E → ℝ, ContDiff ℝ ∞ ψ → HasCompactSupport ψ → tsupport ψ ⊆ U →
           ∃ v : W1p0 volume Omega p, W1p.value (v : W1p volume Omega p)
             =ᵐ[volume.restrict (Omega : Set E)] fun x => ψ x * Wkp.value 2 u x) →
-        (∀ᵐ x ∂volume.restrict (Omega : Set E),
+        (∀ᵐ x ∂volume.restrict ((Omega : Set E) ∩ U),
           traceCLM ℝ E (A x ∘L Wkp.iteratedGradient 1 u x) +
             ⟪b x, Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) x⟫_ℝ + c x * Wkp.value 2 u x =
               f x) →
         lpNorm (Wkp.iteratedGradient 1 u) p (volume.restrict ((Omega : Set E) ∩ K)) ≤
-          C * (‖f‖ + ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)‖ + ‖Wkp.value 2 u‖) := by
+          C * (lpNorm f p (volume.restrict ((Omega : Set E) ∩ U)) +
+            lpNorm (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)) p
+              (volume.restrict ((Omega : Set E) ∩ U)) +
+            lpNorm (Wkp.value 2 u) p (volume.restrict ((Omega : Set E) ∩ U))) := by
   obtain ⟨C₀, δ, hδ, hball⟩ := exists_lpNorm_iteratedGradient_inter_ball_le_of_lowerOrder
     (n := n) hp hp_top hlam (le_max_right Lam lam)
   refine ⟨δ, hδ, fun {H Omega U ν c₀} hν hH hΩU {K} hK hKU {r₀} hr₀ β γ => ?_⟩
@@ -656,53 +670,60 @@ theorem exists_lpNorm_iteratedGradient_le_of_vmoModulus_le_of_inter_eq {p : ℝ�
   obtain ⟨t, htK, hcover⟩ :=
     hK.elim_nhds_subcover (fun x => ball x (R / 2)) fun x _ => ball_mem_nhds x (by positivity)
   set C' : ℝ := C₀ * (1 + max β 0 + max γ 0 + R⁻¹ + (R ^ 2)⁻¹)
-  refine ⟨t.card * C', fun {A} hli hell hη {b c} hb hbβ hc hcγ u f hu0 heq => ?_⟩
+  refine ⟨(t.card * C').toNNReal, fun {A} hli hell hη {b c} hb hbβ hc hcγ u f hu0 heq => ?_⟩
+  have hf := memLp_of_ae_traceCLM_comp_add_inner_add_mul_eq inter_subset_left
+    hli.aestronglyMeasurable.restrict (hell.mono fun _ => norm_le_of_mem_ellipticCLMSet)
+    hb hbβ hc hcγ u heq
   have hη' : vmoModulus A volume (16 * R) ≤ ENNReal.ofReal δ :=
     (monotone_vmoModulus A volume (by linarith [min_le_right ε (r₀ / 16)])).trans hη
-  have hcoverΩ : (Omega : Set E) ∩ K ⊆ ⋃ x ∈ t, (Omega : Set E) ∩ ball x (R / 2) :=
-    fun y hy => by
-      obtain ⟨x, hxt, hyx⟩ := mem_iUnion₂.1 (hcover hy.2)
-      exact mem_iUnion₂.2 ⟨x, hxt, hy.1, hyx⟩
-  -- Sum the ball estimates over the cover of `Ω ∩ K`.
-  calc lpNorm (Wkp.iteratedGradient 1 u) p (volume.restrict ((Omega : Set E) ∩ K))
-      ≤ ∑ x ∈ t, lpNorm (Wkp.iteratedGradient 1 u) p
-          (volume.restrict ((Omega : Set E) ∩ ball x (R / 2))) :=
-        lpNorm_restrict_le_sum_of_subset_biUnion (Fact.out : 1 ≤ p) hcoverΩ fun x _ =>
+  -- Work on the domain `D = Ω ∩ U`, which agrees with the half-space on the balls about `K`.
+  set D : Opens E := Omega ⊓ U with hDdef
+  rw [← Opens.coe_inf, ← hDdef] at hell hb hbβ hc hcγ
+  have hDH : ∀ x ∈ K, (D : Set E) ∩ ball x R = (H : Set E) ∩ ball x R := fun x hx => by
+    rw [hDdef, Opens.coe_inf, hΩU, inter_assoc, inter_eq_right.2 (hBU x hx)]
+  have hcoverD : (D : Set E) ∩ K ⊆ ⋃ x ∈ t, (D : Set E) ∩ ball x (R / 2) := by
+    rw [← inter_iUnion₂]
+    exact inter_subset_inter_right _ hcover
+  refine lpNorm_iteratedGradient_inter_le_of_forall_inf hKU (fun v g hv0 hveq => ?_) u hf hu0 heq
+  -- Sum the ball estimates over the cover of `D ∩ K`.
+  calc lpNorm (Wkp.iteratedGradient 1 v) p (volume.restrict ((D : Set E) ∩ K))
+      ≤ ∑ x ∈ t, lpNorm (Wkp.iteratedGradient 1 v) p
+          (volume.restrict ((D : Set E) ∩ ball x (R / 2))) :=
+        lpNorm_restrict_le_sum_of_subset_biUnion (Fact.out : 1 ≤ p) hcoverD fun x _ =>
           (Lp.memLp _).mono_measure (Measure.restrict_mono inter_subset_left le_rfl)
-    _ ≤ ∑ _x ∈ t, C' * (‖f‖ + ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)‖ +
-          ‖Wkp.value 2 u‖) := Finset.sum_le_sum fun x hxt => by
-        have hxK := htK x hxt
-        refine hball hR hli hη' hν hH ?_
-          ((ae_restrict_of_ae_restrict_of_subset (inter_subset_inter_right _ (hBU x hxK)) hell).mono
+    _ ≤ ∑ _x ∈ t, C' * (‖g‖ + ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 v)‖ +
+          ‖Wkp.value 2 v‖) := Finset.sum_le_sum fun x hxt =>
+        hball hR hli hη' hν hH (hDH x (htK x hxt))
+          ((ae_restrict_of_ae_restrict_of_subset inter_subset_left hell).mono
             fun y hy => ellipticCLMSet_mono le_rfl (le_max_left Lam lam) hy)
           (le_max_right β 0) (le_max_right γ 0) hb
           (hbβ.mono fun y hy => hy.trans (le_max_left β 0)) hc
-          (hcγ.mono fun y hy => hy.trans (le_max_left γ 0)) u f
-          (fun ψ hψ hψc hψs => hu0 ψ hψ hψc (hψs.trans (hBU x hxK))) heq
-        have h := congrArg (· ∩ ball x R) hΩU
-        simp only [inter_assoc, inter_eq_right.2 (hBU x hxK)] at h
-        exact h
-    _ = t.card * C' * (‖f‖ + ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)‖ +
-          ‖Wkp.value 2 u‖) := by
-        rw [Finset.sum_const, nsmul_eq_mul]
-        ring
+          (hcγ.mono fun y hy => hy.trans (le_max_left γ 0)) v g
+          (fun ψ hψ hψc hψs => hv0 ψ hψ hψc (hψs.trans (hBU x (htK x hxt)))) hveq
+    _ ≤ _ := by
+        rw [Finset.sum_const, nsmul_eq_mul, ← mul_assoc]
+        gcongr
+        exact Real.le_coe_toNNReal _
 
 /-- **The `W^{2,p}` estimate near a flat boundary portion for VMO coefficients, with lower-order
 terms.** Let `1 < p < ∞`, let `H = {x | c₀ < ⟪x, ν⟫}` with `ν ≠ 0` be a half-space of `ℝ^{n+1}`, let
 `Ω` and `U` be open with `Ω ∩ U = H ∩ U`, so that inside `U` the boundary of `Ω` is the hyperplane
 `∂H`, and let `K ⊆ U` be compact. Let `A` be a field of endomorphisms of `ℝ^{n+1}` of vanishing mean
 oscillation which is elliptic with constant `λ > 0` and bounded by `Λ` at almost every point of
-`Ω ∩ U`, in the sense of `TauCeti.PDE.ellipticCLMSet`, and let `b` and `c` be measurable with
-`‖b‖ ≤ β` and `|c| ≤ γ` almost everywhere on `Ω`. Then there is a constant `C` such that every
-`u ∈ W^{2,p}(Ω)` with `ψ u ∈ W^{1,p}_0(Ω)` for every smooth `ψ` compactly supported in `U` (zero
-boundary values on `∂Ω ∩ U`) and solving
+`Ω ∩ U`, in the sense of `TauCeti.PDE.ellipticCLMSet`, and let `b` and `c` be measurable on
+`Ω ∩ U` with `‖b‖ ≤ β` and `|c| ≤ γ` almost everywhere there. Then there is a constant `C` such that
+every `u ∈ W^{2,p}(Ω)` with `ψ u ∈ W^{1,p}_0(Ω)` for every smooth `ψ` compactly supported in `U`
+(zero boundary values on `∂Ω ∩ U`) and solving
 
-`tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f ∈ Lᵖ(Ω)` almost everywhere on `Ω`
+`tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f` almost everywhere on `Ω ∩ U`,
 
-satisfies `‖D²u‖_{Lᵖ(Ω ∩ K)} ≤ C (‖f‖_{Lᵖ(Ω)} + ‖∇u‖_{Lᵖ(Ω)} + ‖u‖_{Lᵖ(Ω)})`. The set `K` may meet
-the boundary hyperplane, and nothing is assumed about `∂Ω` outside `U`. This is the VMO counterpart
-of `TauCeti.exists_lpNorm_iteratedGradient_le_of_continuousWithinAt_of_normalHalfSpace`; for a
-constant depending on `A` only through `λ`, `Λ` and its VMO modulus, see
+which forces `f ∈ Lᵖ(Ω ∩ U)`
+(`TauCeti.memLp_of_ae_traceCLM_comp_add_inner_add_mul_eq`), satisfies
+`‖D²u‖_{Lᵖ(Ω ∩ K)} ≤ C (‖f‖_{Lᵖ(Ω ∩ U)} + ‖∇u‖_{Lᵖ(Ω ∩ U)} + ‖u‖_{Lᵖ(Ω ∩ U)})`. The set `K` may meet
+the boundary hyperplane, and nothing is assumed about `∂Ω`, the lower-order coefficients or the
+equation outside `U`. This is the VMO counterpart of
+`TauCeti.exists_lpNorm_iteratedGradient_le_of_continuousWithinAt_of_normalHalfSpace`; for a constant
+depending on `A` only through `λ`, `Λ` and its VMO modulus, see
 `TauCeti.PDE.exists_lpNorm_iteratedGradient_le_of_vmoModulus_le_of_inter_eq`. -/
 theorem exists_lpNorm_iteratedGradient_le_of_memVMO_of_inter_eq {p : ℝ≥0∞} [Fact (1 ≤ p)]
     (hp : 1 < p) (hp_top : p ≠ ⊤) {A : E → E →L[ℝ] E} (hA : MemVMO A volume) {lam Lam : ℝ}
@@ -710,19 +731,22 @@ theorem exists_lpNorm_iteratedGradient_le_of_memVMO_of_inter_eq {p : ℝ≥0∞}
     (hH : ∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ) (hΩU : (Omega : Set E) ∩ U = (H : Set E) ∩ U)
     (hell : ∀ᵐ x ∂volume.restrict ((Omega : Set E) ∩ U), A x ∈ ellipticCLMSet lam Lam)
     {K : Set E} (hK : IsCompact K) (hKU : K ⊆ U) {b : E → E} {β : ℝ}
-    (hb : AEStronglyMeasurable b (volume.restrict (Omega : Set E)))
-    (hbβ : ∀ᵐ x ∂volume.restrict (Omega : Set E), ‖b x‖ ≤ β) {c : E → ℝ} {γ : ℝ}
-    (hc : AEStronglyMeasurable c (volume.restrict (Omega : Set E)))
-    (hcγ : ∀ᵐ x ∂volume.restrict (Omega : Set E), |c x| ≤ γ) :
-    ∃ C : ℝ, ∀ (u : Wkp volume Omega p 2) (f : Lp ℝ p (volume.restrict (Omega : Set E))),
+    (hb : AEStronglyMeasurable b (volume.restrict ((Omega : Set E) ∩ U)))
+    (hbβ : ∀ᵐ x ∂volume.restrict ((Omega : Set E) ∩ U), ‖b x‖ ≤ β) {c : E → ℝ} {γ : ℝ}
+    (hc : AEStronglyMeasurable c (volume.restrict ((Omega : Set E) ∩ U)))
+    (hcγ : ∀ᵐ x ∂volume.restrict ((Omega : Set E) ∩ U), |c x| ≤ γ) :
+    ∃ C : ℝ≥0, ∀ (u : Wkp volume Omega p 2) {f : E → ℝ},
       (∀ ψ : E → ℝ, ContDiff ℝ ∞ ψ → HasCompactSupport ψ → tsupport ψ ⊆ U →
         ∃ v : W1p0 volume Omega p, W1p.value (v : W1p volume Omega p)
           =ᵐ[volume.restrict (Omega : Set E)] fun x => ψ x * Wkp.value 2 u x) →
-      (∀ᵐ x ∂volume.restrict (Omega : Set E),
+      (∀ᵐ x ∂volume.restrict ((Omega : Set E) ∩ U),
         traceCLM ℝ E (A x ∘L Wkp.iteratedGradient 1 u x) +
           ⟪b x, Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) x⟫_ℝ + c x * Wkp.value 2 u x = f x) →
       lpNorm (Wkp.iteratedGradient 1 u) p (volume.restrict ((Omega : Set E) ∩ K)) ≤
-        C * (‖f‖ + ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)‖ + ‖Wkp.value 2 u‖) := by
+        C * (lpNorm f p (volume.restrict ((Omega : Set E) ∩ U)) +
+          lpNorm (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)) p
+            (volume.restrict ((Omega : Set E) ∩ U)) +
+          lpNorm (Wkp.value 2 u) p (volume.restrict ((Omega : Set E) ∩ U))) := by
   obtain ⟨δ, hδ, hunif⟩ :=
     exists_lpNorm_iteratedGradient_le_of_vmoModulus_le_of_inter_eq (n := n) hp hp_top hlam Lam
   obtain ⟨r₀, hr₀, hη⟩ := (memVMO_iff.1 hA).2 _ (ENNReal.ofReal_pos.2 hδ)
@@ -735,30 +759,35 @@ compact, and let `λ > 0`, `Λ`, `β` and `κ` be constants. There is a threshol
 every radius `r₀ > 0` there is a constant `C` with the following property. Let `A` be a locally
 integrable field of endomorphisms of `ℝ^{n+1}`, bounded by `Λ` and elliptic with constant `λ` at
 almost every point of `B(x, ρ)`, with VMO modulus `η_A(r₀) ≤ δ`, and let `b` and `c` be measurable
-with `‖b‖ ≤ β` and `|c| ≤ κ` almost everywhere on `Ω`. Then every `u ∈ W^{2,p}(Ω)` solving
-`tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f ∈ Lᵖ(Ω)` almost everywhere on `Ω` satisfies
-`‖D²u‖_{Lᵖ(K)} ≤ C (‖f‖_{Lᵖ(Ω)} + ‖∇u‖_{Lᵖ(Ω)} + ‖u‖_{Lᵖ(Ω)})`. This is the uniform estimate near a
-flat boundary portion (`TauCeti.PDE.exists_lpNorm_iteratedGradient_le_of_vmoModulus_le_of_inter_eq`)
-on a ball inside `Ω` and inside a half-space, which meets no boundary of `Ω`. -/
+on `B(x, ρ)` with `‖b‖ ≤ β` and `|c| ≤ κ` almost everywhere there. Then every `u ∈ W^{2,p}(Ω)`
+solving `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f` almost everywhere on `B(x, ρ)`, which forces
+`f ∈ Lᵖ(B(x, ρ))` (`TauCeti.memLp_of_ae_traceCLM_comp_add_inner_add_mul_eq`), satisfies
+`‖D²u‖_{Lᵖ(K)} ≤ C (‖f‖_{Lᵖ(B(x, ρ))} + ‖∇u‖_{Lᵖ(B(x, ρ))} + ‖u‖_{Lᵖ(B(x, ρ))})`; nothing is asked
+of the coefficients or the equation outside the ball, except the VMO modulus of `A`. This is the
+uniform estimate near a flat boundary portion
+(`TauCeti.PDE.exists_lpNorm_iteratedGradient_le_of_vmoModulus_le_of_inter_eq`) on a ball inside `Ω`
+and inside a half-space, which meets no boundary of `Ω`. -/
 theorem exists_lpNorm_iteratedGradient_le_of_vmoModulus_le_of_ball_subset {p : ℝ≥0∞}
     [Fact (1 ≤ p)] (hp : 1 < p) (hp_top : p ≠ ⊤) {Omega : Opens E} {x : E} {ρ : ℝ}
     (hρΩ : ball x ρ ⊆ (Omega : Set E)) {K : Set E} (hK : IsCompact K) (hKρ : K ⊆ ball x ρ)
     (Λ : ℝ≥0) {lam : ℝ} (hlam : 0 < lam) (β κ : ℝ) :
-    ∃ δ : ℝ, 0 < δ ∧ ∀ {r₀ : ℝ}, 0 < r₀ → ∃ C : ℝ, ∀ {A : E → E →L[ℝ] E},
+    ∃ δ : ℝ, 0 < δ ∧ ∀ {r₀ : ℝ}, 0 < r₀ → ∃ C : ℝ≥0, ∀ {A : E → E →L[ℝ] E},
       LocallyIntegrable A volume → (∀ᵐ y ∂volume.restrict (ball x ρ), ‖A y‖ ≤ Λ) →
       (∀ᵐ y ∂volume.restrict (ball x ρ), ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A y ξ, ξ⟫_ℝ) →
       vmoModulus A volume r₀ ≤ ENNReal.ofReal δ →
-      ∀ {b : E → E} {c₀ : E → ℝ}, AEStronglyMeasurable b (volume.restrict (Omega : Set E)) →
-        (∀ᵐ x ∂volume.restrict (Omega : Set E), ‖b x‖ ≤ β) →
-        AEStronglyMeasurable c₀ (volume.restrict (Omega : Set E)) →
-        (∀ᵐ x ∂volume.restrict (Omega : Set E), |c₀ x| ≤ κ) →
-      ∀ (u : Wkp volume Omega p 2) (f : Lp ℝ p (volume.restrict (Omega : Set E))),
-        (∀ᵐ x ∂volume.restrict (Omega : Set E),
+      ∀ {b : E → E} {c₀ : E → ℝ}, AEStronglyMeasurable b (volume.restrict (ball x ρ)) →
+        (∀ᵐ x ∂volume.restrict (ball x ρ), ‖b x‖ ≤ β) →
+        AEStronglyMeasurable c₀ (volume.restrict (ball x ρ)) →
+        (∀ᵐ x ∂volume.restrict (ball x ρ), |c₀ x| ≤ κ) →
+      ∀ (u : Wkp volume Omega p 2) {f : E → ℝ},
+        (∀ᵐ x ∂volume.restrict (ball x ρ),
           traceCLM ℝ E (A x ∘L Wkp.iteratedGradient 1 u x) +
             ⟪b x, Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) x⟫_ℝ + c₀ x * Wkp.value 2 u x =
               f x) →
         lpNorm (Wkp.iteratedGradient 1 u) p (volume.restrict K) ≤
-          C * (‖f‖ + ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)‖ + ‖Wkp.value 2 u‖) := by
+          C * (lpNorm f p (volume.restrict (ball x ρ)) +
+            lpNorm (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)) p (volume.restrict (ball x ρ)) +
+            lpNorm (Wkp.value 2 u) p (volume.restrict (ball x ρ))) := by
   -- Inside `B(x, ρ) ⊆ Ω`, the domain agrees with the half-space `{⟪x, ν⟫ - ρ < ⟪y, ν⟫}`.
   set ν : E := EuclideanSpace.single 0 1
   have hν : ‖ν‖ = 1 := by simp [ν]
@@ -766,41 +795,41 @@ theorem exists_lpNorm_iteratedGradient_le_of_vmoModulus_le_of_ball_subset {p : �
   let H : Opens E := ⟨{y | ⟪x, ν⟫_ℝ - ρ < ⟪y, ν⟫_ℝ}, isOpen_lt continuous_const (by fun_prop)⟩
   have hBH : (B : Set E) ⊆ H := ball_subset_setOf_lt_inner (c := ⟪x, ν⟫_ℝ - ρ)
     (ne_zero_of_norm_ne_zero (hν ▸ one_ne_zero)) (by rw [hν, mul_one, sub_add_cancel])
-  have hΩB : (Omega : Set E) ∩ B = (H : Set E) ∩ B := by
-    have hBΩ : (B : Set E) ⊆ Omega := hρΩ
-    rw [inter_eq_right.2 hBΩ, inter_eq_right.2 hBH]
+  have hΩB : (Omega : Set E) ∩ B = ball x ρ := inter_eq_right.2 hρΩ
   obtain ⟨δ, hδ, hflat⟩ :=
     exists_lpNorm_iteratedGradient_le_of_vmoModulus_le_of_inter_eq (n := n) hp hp_top hlam Λ
   refine ⟨δ, hδ, fun {r₀} hr₀ => ?_⟩
-  obtain ⟨C, hC⟩ := hflat (ne_zero_of_norm_ne_zero (hν ▸ one_ne_zero)) (fun _ => Iff.rfl) hΩB hK
-    hKρ hr₀ β κ
+  obtain ⟨C, hC⟩ := hflat (ne_zero_of_norm_ne_zero (hν ▸ one_ne_zero)) (fun _ => Iff.rfl)
+    (hΩB.trans (inter_eq_right.2 hBH).symm) hK hKρ hr₀ β κ
+  rw [hΩB] at hC
   refine ⟨C, fun {A} hli hAΛ hell hη {b c₀} hb hbβ hc hcκ u f heq => ?_⟩
   -- On `B(x, ρ)` the coefficients are elliptic and bounded, in the sense of `ellipticCLMSet`.
-  have hellB : ∀ᵐ y ∂volume.restrict ((Omega : Set E) ∩ B), A y ∈ ellipticCLMSet lam Λ :=
-    ae_restrict_of_ae_restrict_of_subset inter_subset_right
-      ((hell.and hAΛ).mono fun y hy => mem_ellipticCLMSet_of_le_inner_of_norm_le hy.1 hy.2)
+  have hellB : ∀ᵐ y ∂volume.restrict (ball x ρ), A y ∈ ellipticCLMSet lam Λ :=
+    (hell.and hAΛ).mono fun y hy => mem_ellipticCLMSet_of_le_inner_of_norm_le hy.1 hy.2
   -- A cut-off supported in `B(x, ρ) ⊆ Ω` puts `ψ u` in `W^{1,p}_0(Ω)`.
   have hu : ∀ ψ : E → ℝ, ContDiff ℝ ∞ ψ → HasCompactSupport ψ → tsupport ψ ⊆ B →
       ∃ v : W1p0 volume Omega p, W1p.value (v : W1p volume Omega p)
         =ᵐ[volume.restrict (Omega : Set E)] fun y => ψ y * Wkp.value 2 u y := by
     intro ψ hψ hψc hψB
-    obtain ⟨M, hM, hψM, hgradM⟩ := (hψ.of_le (by simp)).exists_abs_le_and_norm_gradient_le hψc
-    refine ⟨⟨_, W1p.contDiffSMul_mem_w1p0Submodule_of_hasCompactSupport hp_top hψ hM
+    obtain ⟨M, -, hψM, hgradM⟩ := (hψ.of_le (by simp)).exists_abs_le_and_norm_gradient_le hψc
+    refine ⟨⟨_, W1p.contDiffSMul_mem_w1p0Submodule_of_hasCompactSupport hp_top hψ
       (fun y _ => hψM y) (fun y _ => hgradM y) hψc (hψB.trans hρΩ) (Wkp.firstOrder 1 u)⟩, ?_⟩
-    filter_upwards [W1p.value_contDiffSMul_ae hψ hM (fun y _ => hψM y) (fun y _ => hgradM y)
+    filter_upwards [W1p.value_contDiffSMul_ae hψ (fun y _ => hψM y) (fun y _ => hgradM y)
       (Wkp.firstOrder 1 u)] with y hy
     rw [hy, smul_eq_mul, Wkp.value_firstOrder]
   simpa only [inter_eq_right.2 (hKρ.trans hρΩ)] using
-    hC hli hellB hη hb hbβ hc hcκ u f hu heq
+    hC hli hellB hη hb hbβ hc hcκ u hu heq
 
 /-- **The interior Calderón–Zygmund estimate with lower-order terms, for VMO coefficients.** Let
 `1 < p < ∞`, let `Ω ⊆ ℝ^{n+1}` be open and let the ball `B(x, ρ)` lie in `Ω`. Let `A` be a field of
 endomorphisms of `ℝ^{n+1}` of vanishing mean oscillation, bounded by `Λ` and elliptic with constant
-`λ > 0` at almost every point of `B(x, ρ)`, and let `b` and `c` be measurable with `‖b‖ ≤ β` and
-`|c| ≤ κ` almost everywhere on `Ω`. Then for every compact `K ⊆ B(x, ρ)` there is a constant `C`
-such that every `u ∈ W^{2,p}(Ω)` solving `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f ∈ Lᵖ(Ω)` almost
-everywhere on `Ω` satisfies `‖D²u‖_{Lᵖ(K)} ≤ C (‖f‖_{Lᵖ(Ω)} + ‖∇u‖_{Lᵖ(Ω)} + ‖u‖_{Lᵖ(Ω)})`. This is
-the estimate near a flat boundary portion
+`λ > 0` at almost every point of `B(x, ρ)`, and let `b` and `c` be measurable on `B(x, ρ)`
+with `‖b‖ ≤ β` and `|c| ≤ κ` almost everywhere there. Then for every compact `K ⊆ B(x, ρ)` there is
+a constant `C` such that every `u ∈ W^{2,p}(Ω)` solving `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f` almost
+everywhere on `B(x, ρ)`, which forces `f ∈ Lᵖ(B(x, ρ))`
+(`TauCeti.memLp_of_ae_traceCLM_comp_add_inner_add_mul_eq`), satisfies
+`‖D²u‖_{Lᵖ(K)} ≤ C (‖f‖_{Lᵖ(B(x, ρ))} + ‖∇u‖_{Lᵖ(B(x, ρ))} + ‖u‖_{Lᵖ(B(x, ρ))})`. This is the
+estimate near a flat boundary portion
 (`TauCeti.PDE.exists_lpNorm_iteratedGradient_le_of_memVMO_of_inter_eq`) on a ball inside `Ω` and
 inside a half-space, which meets no boundary of `Ω`. -/
 theorem exists_lpNorm_iteratedGradient_le_of_memVMO_of_ball_subset {p : ℝ≥0∞} [Fact (1 ≤ p)]
@@ -809,16 +838,18 @@ theorem exists_lpNorm_iteratedGradient_le_of_memVMO_of_ball_subset {p : ℝ≥0�
     {A : E → E →L[ℝ] E} (hA : MemVMO A volume) {Λ : ℝ≥0}
     (hAΛ : ∀ᵐ y ∂volume.restrict (ball x ρ), ‖A y‖ ≤ Λ) {lam : ℝ} (hlam : 0 < lam)
     (hell : ∀ᵐ y ∂volume.restrict (ball x ρ), ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A y ξ, ξ⟫_ℝ)
-    {b : E → E} {β : ℝ} (hb : AEStronglyMeasurable b (volume.restrict (Omega : Set E)))
-    (hbβ : ∀ᵐ x ∂volume.restrict (Omega : Set E), ‖b x‖ ≤ β) {c₀ : E → ℝ} {κ : ℝ}
-    (hc : AEStronglyMeasurable c₀ (volume.restrict (Omega : Set E)))
-    (hcκ : ∀ᵐ x ∂volume.restrict (Omega : Set E), |c₀ x| ≤ κ) :
-    ∃ C : ℝ, ∀ (u : Wkp volume Omega p 2) (f : Lp ℝ p (volume.restrict (Omega : Set E))),
-      (∀ᵐ x ∂volume.restrict (Omega : Set E),
+    {b : E → E} {β : ℝ} (hb : AEStronglyMeasurable b (volume.restrict (ball x ρ)))
+    (hbβ : ∀ᵐ x ∂volume.restrict (ball x ρ), ‖b x‖ ≤ β) {c₀ : E → ℝ} {κ : ℝ}
+    (hc : AEStronglyMeasurable c₀ (volume.restrict (ball x ρ)))
+    (hcκ : ∀ᵐ x ∂volume.restrict (ball x ρ), |c₀ x| ≤ κ) :
+    ∃ C : ℝ≥0, ∀ (u : Wkp volume Omega p 2) {f : E → ℝ},
+      (∀ᵐ x ∂volume.restrict (ball x ρ),
         traceCLM ℝ E (A x ∘L Wkp.iteratedGradient 1 u x) +
           ⟪b x, Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) x⟫_ℝ + c₀ x * Wkp.value 2 u x = f x) →
       lpNorm (Wkp.iteratedGradient 1 u) p (volume.restrict K) ≤
-        C * (‖f‖ + ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)‖ + ‖Wkp.value 2 u‖) := by
+        C * (lpNorm f p (volume.restrict (ball x ρ)) +
+          lpNorm (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)) p (volume.restrict (ball x ρ)) +
+          lpNorm (Wkp.value 2 u) p (volume.restrict (ball x ρ))) := by
   obtain ⟨δ, hδ, hunif⟩ := exists_lpNorm_iteratedGradient_le_of_vmoModulus_le_of_ball_subset hp
     hp_top hρΩ hK hKρ Λ hlam β κ
   obtain ⟨r₀, hr₀, hη⟩ := (memVMO_iff.1 hA).2 _ (ENNReal.ofReal_pos.2 hδ)
@@ -1071,12 +1102,13 @@ variable {p : ℝ≥0∞} [Fact (1 ≤ p)]
 /-- **Normalizing the lower-order terms and the equation.** Dividing `A`, `b`, `c` and `f` by
 `λ > 0` keeps `u` a solution of `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f`, and turns the bounds
 `‖b‖ ≤ β λ` and `|c| ≤ κ λ` into `‖b‖ ≤ β` and `|c| ≤ κ`. The bounds and the equation are along
-a filter `l` finer than the almost-everywhere filter of `Ω`, for instance that of a subset. -/
+a filter `l`, for instance the almost-everywhere filter of `Ω` or of a subset, and `g` is any
+function equal to `λ⁻¹ f` along `l`, such as a representative of the class `λ⁻¹ f` for `f ∈ Lᵖ(Ω)`.
+-/
 theorem inv_smul_coefficients_of_le_mul {Omega : Opens E} {lam : ℝ} (hlam : 0 < lam)
-    {l : Filter E} (hl : l ≤ ae (volume.restrict (Omega : Set E))) {A : E → E →L[ℝ] E}
-    {b : E → E} {β : ℝ} (hbβ : ∀ᶠ x in l, ‖b x‖ ≤ β * lam)
+    {l : Filter E} {A : E → E →L[ℝ] E} {b : E → E} {β : ℝ} (hbβ : ∀ᶠ x in l, ‖b x‖ ≤ β * lam)
     {c₀ : E → ℝ} {κ : ℝ} (hcκ : ∀ᶠ x in l, |c₀ x| ≤ κ * lam)
-    {u : Wkp volume Omega p 2} {f : Lp ℝ p (volume.restrict (Omega : Set E))}
+    {u : Wkp volume Omega p 2} {f g : E → ℝ} (hg : g =ᶠ[l] lam⁻¹ • f)
     (heq : ∀ᶠ x in l,
       traceCLM ℝ E (A x ∘L iteratedGradient 1 u x) +
         ⟪b x, iteratedGradient 0 (lowerOrder 1 u) x⟫_ℝ + c₀ x * value 2 u x = f x) :
@@ -1085,15 +1117,15 @@ theorem inv_smul_coefficients_of_le_mul {Omega : Opens E} {lam : ℝ} (hlam : 0 
       ∀ᶠ x in l,
         traceCLM ℝ E ((lam⁻¹ • A) x ∘L iteratedGradient 1 u x) +
           ⟪(lam⁻¹ • b) x, iteratedGradient 0 (lowerOrder 1 u) x⟫_ℝ +
-            lam⁻¹ * c₀ x * value 2 u x = (lam⁻¹ • f) x := by
+            lam⁻¹ * c₀ x * value 2 u x = g x := by
   have hlam' : 0 < lam⁻¹ := inv_pos.2 hlam
   refine ⟨hbβ.mono fun x hx => ?_, hcκ.mono fun x hx => ?_,
-    (heq.and (hl (Lp.coeFn_smul lam⁻¹ f))).mono fun x ⟨hx, hfx⟩ => ?_⟩
+    (heq.and hg).mono fun x ⟨hx, hgx⟩ => ?_⟩
   · rw [Pi.smul_apply, norm_inv_smul_le_iff hlam, mul_comm]
     exact hx
   · rw [abs_mul, abs_of_pos hlam', inv_mul_le_iff₀ hlam, mul_comm]
     exact hx
-  · simp only [hfx, Pi.smul_apply, smul_eq_mul, ContinuousLinearMap.smul_comp, map_smul,
+  · simp only [hgx, Pi.smul_apply, smul_eq_mul, ContinuousLinearMap.smul_comp, map_smul,
       real_inner_smul_left, ← hx]
     ring
 
@@ -1106,11 +1138,12 @@ fix a radius `r₀ > 0` and bounds `β`, `γ`. Then there is a constant `C`, dep
 data, such that for every `λ > 0`, every locally integrable field `A` of endomorphisms of `ℝ^{n+1}`
 which is elliptic with constant `λ` and bounded by `ratio * λ` at almost every point of `Ω ∩ U`, in
 the sense of `TauCeti.PDE.ellipticCLMSet`, and whose VMO modulus satisfies `η_A(r₀) ≤ λ δ`, and for
-all `b` and `c` measurable with `‖b‖ ≤ β λ` and `|c| ≤ γ λ` almost everywhere on `Ω`, every
-`u ∈ W^{2,p}(Ω)` with `ψ u ∈ W^{1,p}_0(Ω)` for every smooth `ψ` compactly supported in `U` and
-solving `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f ∈ Lᵖ(Ω)` almost everywhere on `Ω` satisfies
+all `b` and `c` measurable on `Ω ∩ U` with `‖b‖ ≤ β λ` and `|c| ≤ γ λ` almost everywhere there,
+every `u ∈ W^{2,p}(Ω)` with `ψ u ∈ W^{1,p}_0(Ω)` for every smooth `ψ` compactly supported in `U` and
+solving `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f` almost everywhere on `Ω ∩ U`, which forces
+`f ∈ Lᵖ(Ω ∩ U)` (`TauCeti.memLp_of_ae_traceCLM_comp_add_inner_add_mul_eq`), satisfies
 
-`‖D²u‖_{Lᵖ(Ω ∩ K)} ≤ C (‖f‖_{Lᵖ(Ω)} / λ + ‖∇u‖_{Lᵖ(Ω)} + ‖u‖_{Lᵖ(Ω)})`.
+`‖D²u‖_{Lᵖ(Ω ∩ K)} ≤ C (‖f‖_{Lᵖ(Ω ∩ U)} / λ + ‖∇u‖_{Lᵖ(Ω ∩ U)} + ‖u‖_{Lᵖ(Ω ∩ U)})`.
 
 This is the normalized form of
 `TauCeti.PDE.exists_lpNorm_iteratedGradient_le_of_vmoModulus_le_of_inter_eq`. -/
@@ -1119,22 +1152,24 @@ theorem exists_lpNorm_iteratedGradient_le_of_vmoModulus_le_of_inter_eq_of_le_mul
     ∃ δ : ℝ, 0 < δ ∧ ∀ {H Omega U : Opens E} {ν : E} {c₀ : ℝ}, ν ≠ 0 →
       (∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ) → (Omega : Set E) ∩ U = (H : Set E) ∩ U →
       ∀ {K : Set E}, IsCompact K → K ⊆ U → ∀ {r₀ : ℝ}, 0 < r₀ → ∀ β γ : ℝ,
-      ∃ C : ℝ, ∀ {lam : ℝ}, 0 < lam → ∀ {A : E → E →L[ℝ] E}, LocallyIntegrable A volume →
+      ∃ C : ℝ≥0, ∀ {lam : ℝ}, 0 < lam → ∀ {A : E → E →L[ℝ] E}, LocallyIntegrable A volume →
         (∀ᵐ x ∂volume.restrict ((Omega : Set E) ∩ U), A x ∈ ellipticCLMSet lam (ratio * lam)) →
         vmoModulus A volume r₀ ≤ ENNReal.ofReal (lam * δ) →
-      ∀ {b : E → E} {c : E → ℝ}, AEStronglyMeasurable b (volume.restrict (Omega : Set E)) →
-        (∀ᵐ x ∂volume.restrict (Omega : Set E), ‖b x‖ ≤ β * lam) →
-        AEStronglyMeasurable c (volume.restrict (Omega : Set E)) →
-        (∀ᵐ x ∂volume.restrict (Omega : Set E), |c x| ≤ γ * lam) →
-      ∀ (u : Wkp volume Omega p 2) (f : Lp ℝ p (volume.restrict (Omega : Set E))),
+      ∀ {b : E → E} {c : E → ℝ}, AEStronglyMeasurable b (volume.restrict ((Omega : Set E) ∩ U)) →
+        (∀ᵐ x ∂volume.restrict ((Omega : Set E) ∩ U), ‖b x‖ ≤ β * lam) →
+        AEStronglyMeasurable c (volume.restrict ((Omega : Set E) ∩ U)) →
+        (∀ᵐ x ∂volume.restrict ((Omega : Set E) ∩ U), |c x| ≤ γ * lam) →
+      ∀ (u : Wkp volume Omega p 2) {f : E → ℝ},
         (∀ ψ : E → ℝ, ContDiff ℝ ∞ ψ → HasCompactSupport ψ → tsupport ψ ⊆ U →
           ∃ v : W1p0 volume Omega p, W1p.value (v : W1p volume Omega p)
             =ᵐ[volume.restrict (Omega : Set E)] fun x => ψ x * value 2 u x) →
-        (∀ᵐ x ∂volume.restrict (Omega : Set E),
+        (∀ᵐ x ∂volume.restrict ((Omega : Set E) ∩ U),
           traceCLM ℝ E (A x ∘L iteratedGradient 1 u x) +
             ⟪b x, iteratedGradient 0 (lowerOrder 1 u) x⟫_ℝ + c x * value 2 u x = f x) →
         lpNorm (iteratedGradient 1 u) p (volume.restrict ((Omega : Set E) ∩ K)) ≤
-          C * (‖f‖ / lam + ‖iteratedGradient 0 (lowerOrder 1 u)‖ + ‖value 2 u‖) := by
+          C * (lpNorm f p (volume.restrict ((Omega : Set E) ∩ U)) / lam +
+            lpNorm (iteratedGradient 0 (lowerOrder 1 u)) p (volume.restrict ((Omega : Set E) ∩ U)) +
+            lpNorm (value 2 u) p (volume.restrict ((Omega : Set E) ∩ U))) := by
   -- The estimate for ellipticity constant `1`, applied to the coefficients and data divided by `λ`.
   obtain ⟨δ, hδ, hunif⟩ :=
     exists_lpNorm_iteratedGradient_le_of_vmoModulus_le_of_inter_eq (n := n) hp hp_top one_pos ratio
@@ -1142,7 +1177,7 @@ theorem exists_lpNorm_iteratedGradient_le_of_vmoModulus_le_of_inter_eq_of_le_mul
   obtain ⟨C, hC⟩ := hunif hν hH hΩU hK hKU hr₀ β γ
   refine ⟨C, fun {lam} hlam {A} hli hell hη {b c} hb hbβ hc hcγ u f hu0 heq => ?_⟩
   have hη' := vmoModulus_inv_smul_le hlam (hη.trans_eq (ENNReal.ofReal_mul hlam.le))
-  obtain ⟨hbβ', hcγ', heq'⟩ := inv_smul_coefficients_of_le_mul hlam le_rfl hbβ hcγ heq
+  obtain ⟨hbβ', hcγ', heq'⟩ := inv_smul_coefficients_of_le_mul hlam hbβ hcγ .rfl heq
   -- Dividing by `λ` maps `ellipticCLMSet λ (ratio * λ)` into `ellipticCLMSet 1 ratio`.
   have hell' : ∀ᵐ x ∂volume.restrict ((Omega : Set E) ∩ U),
       (lam⁻¹ • A) x ∈ ellipticCLMSet 1 ratio := hell.mono fun x hx => by
@@ -1150,8 +1185,8 @@ theorem exists_lpNorm_iteratedGradient_le_of_vmoModulus_le_of_inter_eq_of_le_mul
     rwa [inv_mul_cancel₀ hlam.ne', mul_comm ratio, inv_mul_cancel_left₀ hlam.ne', ← Pi.smul_apply]
       at h
   have key := hC (A := lam⁻¹ • A) (b := lam⁻¹ • b) (c := fun x => lam⁻¹ * c x) (hli.smul lam⁻¹)
-    hell' hη' (hb.const_smul _) hbβ' (hc.const_mul _) hcγ' u _ hu0 heq'
-  rwa [norm_inv_smul_of_nonneg hlam.le] at key
+    hell' hη' (hb.const_smul _) hbβ' (hc.const_mul _) hcγ' u hu0 heq'
+  rwa [lpNorm_const_smul_of_nonneg (inv_nonneg.2 hlam.le), inv_mul_eq_div] at key
 
 /-- **The interior Calderón–Zygmund estimate with lower-order terms, uniformly in the VMO modulus,
 with constants depending on the coefficients only through the ellipticity ratio.** Let `1 < p < ∞`,
@@ -1160,32 +1195,35 @@ a bound `ratio` on the ellipticity ratio and bounds `β`, `κ`. There is a thres
 for every radius `r₀ > 0` there is a constant `C` with the following property. Let `λ > 0`, let `A`
 be a locally integrable field of endomorphisms of `ℝ^{n+1}`, bounded by `ratio * λ` and elliptic
 with constant `λ` at almost every point of `B(x, ρ)`, with VMO modulus `η_A(r₀) ≤ λ δ`, and let `b`
-and `c` be measurable with `‖b‖ ≤ β λ` and `|c| ≤ κ λ` almost everywhere on `Ω`. Then every
-`u ∈ W^{2,p}(Ω)` solving `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f ∈ Lᵖ(Ω)` almost everywhere on `Ω`
-satisfies
+and `c` be measurable on `B(x, ρ)` with `‖b‖ ≤ β λ` and `|c| ≤ κ λ` almost everywhere there. Then
+every `u ∈ W^{2,p}(Ω)` solving `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f` almost everywhere on `B(x, ρ)`,
+which forces `f ∈ Lᵖ(B(x, ρ))`
+(`TauCeti.memLp_of_ae_traceCLM_comp_add_inner_add_mul_eq`), satisfies
 
-`‖D²u‖_{Lᵖ(K)} ≤ C (‖f‖_{Lᵖ(Ω)} / λ + ‖∇u‖_{Lᵖ(Ω)} + ‖u‖_{Lᵖ(Ω)})`.
+`‖D²u‖_{Lᵖ(K)} ≤ C (‖f‖_{Lᵖ(B(x, ρ))} / λ + ‖∇u‖_{Lᵖ(B(x, ρ))} + ‖u‖_{Lᵖ(B(x, ρ))})`.
 
 This is the normalized form of
 `TauCeti.PDE.exists_lpNorm_iteratedGradient_le_of_vmoModulus_le_of_ball_subset`. -/
 theorem exists_lpNorm_iteratedGradient_le_of_vmoModulus_le_of_ball_subset_of_le_mul (hp : 1 < p)
     (hp_top : p ≠ ⊤) {Omega : Opens E} {x : E} {ρ : ℝ} (hρΩ : ball x ρ ⊆ (Omega : Set E))
     {K : Set E} (hK : IsCompact K) (hKρ : K ⊆ ball x ρ) (ratio : ℝ≥0) (β κ : ℝ) :
-    ∃ δ : ℝ, 0 < δ ∧ ∀ {r₀ : ℝ}, 0 < r₀ → ∃ C : ℝ, ∀ {lam : ℝ}, 0 < lam →
+    ∃ δ : ℝ, 0 < δ ∧ ∀ {r₀ : ℝ}, 0 < r₀ → ∃ C : ℝ≥0, ∀ {lam : ℝ}, 0 < lam →
       ∀ {A : E → E →L[ℝ] E}, LocallyIntegrable A volume →
       (∀ᵐ y ∂volume.restrict (ball x ρ), ‖A y‖ ≤ ratio * lam) →
       (∀ᵐ y ∂volume.restrict (ball x ρ), ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A y ξ, ξ⟫_ℝ) →
       vmoModulus A volume r₀ ≤ ENNReal.ofReal (lam * δ) →
-      ∀ {b : E → E} {c₀ : E → ℝ}, AEStronglyMeasurable b (volume.restrict (Omega : Set E)) →
-        (∀ᵐ x ∂volume.restrict (Omega : Set E), ‖b x‖ ≤ β * lam) →
-        AEStronglyMeasurable c₀ (volume.restrict (Omega : Set E)) →
-        (∀ᵐ x ∂volume.restrict (Omega : Set E), |c₀ x| ≤ κ * lam) →
-      ∀ (u : Wkp volume Omega p 2) (f : Lp ℝ p (volume.restrict (Omega : Set E))),
-        (∀ᵐ x ∂volume.restrict (Omega : Set E),
+      ∀ {b : E → E} {c₀ : E → ℝ}, AEStronglyMeasurable b (volume.restrict (ball x ρ)) →
+        (∀ᵐ x ∂volume.restrict (ball x ρ), ‖b x‖ ≤ β * lam) →
+        AEStronglyMeasurable c₀ (volume.restrict (ball x ρ)) →
+        (∀ᵐ x ∂volume.restrict (ball x ρ), |c₀ x| ≤ κ * lam) →
+      ∀ (u : Wkp volume Omega p 2) {f : E → ℝ},
+        (∀ᵐ x ∂volume.restrict (ball x ρ),
           traceCLM ℝ E (A x ∘L iteratedGradient 1 u x) +
             ⟪b x, iteratedGradient 0 (lowerOrder 1 u) x⟫_ℝ + c₀ x * value 2 u x = f x) →
         lpNorm (iteratedGradient 1 u) p (volume.restrict K) ≤
-          C * (‖f‖ / lam + ‖iteratedGradient 0 (lowerOrder 1 u)‖ + ‖value 2 u‖) := by
+          C * (lpNorm f p (volume.restrict (ball x ρ)) / lam +
+            lpNorm (iteratedGradient 0 (lowerOrder 1 u)) p (volume.restrict (ball x ρ)) +
+            lpNorm (value 2 u) p (volume.restrict (ball x ρ))) := by
   obtain ⟨δ, hδ, hunif⟩ := exists_lpNorm_iteratedGradient_le_of_vmoModulus_le_of_ball_subset hp
     hp_top hρΩ hK hKρ ratio one_pos β κ
   refine ⟨δ, hδ, fun {r₀} hr₀ => ?_⟩
@@ -1193,11 +1231,11 @@ theorem exists_lpNorm_iteratedGradient_le_of_vmoModulus_le_of_ball_subset_of_le_
   refine ⟨C, fun {lam} hlam {A} hli hAΛ hell hη {b c₀} hb hbβ hc hcκ u f heq => ?_⟩
   have hA := (hAΛ.and hell).mono fun y hy => inv_smul_principal_const_of_le_mul hlam hy.1 hy.2
   have hη' := vmoModulus_inv_smul_le hlam (hη.trans_eq (ENNReal.ofReal_mul hlam.le))
-  obtain ⟨hbβ', hcκ', heq'⟩ := inv_smul_coefficients_of_le_mul hlam le_rfl hbβ hcκ heq
+  obtain ⟨hbβ', hcκ', heq'⟩ := inv_smul_coefficients_of_le_mul hlam hbβ hcκ .rfl heq
   have key := hC (A := lam⁻¹ • A) (b := lam⁻¹ • b) (c₀ := fun x => lam⁻¹ * c₀ x) (hli.smul lam⁻¹)
     (hA.mono fun _ h => h.1) (hA.mono fun _ h => h.2) hη' (hb.const_smul _) hbβ' (hc.const_mul _)
-    hcκ' u _ heq'
-  rwa [norm_inv_smul_of_nonneg hlam.le] at key
+    hcκ' u heq'
+  rwa [lpNorm_const_smul_of_nonneg (inv_nonneg.2 hlam.le), inv_mul_eq_div] at key
 
 end Normalized
 

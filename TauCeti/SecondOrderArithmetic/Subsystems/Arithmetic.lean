@@ -7,6 +7,7 @@ module
 
 public import TauCeti.SecondOrderArithmetic.Subsystems.Basic
 import Mathlib.Algebra.Order.Monoid.Canonical.Basic
+import TauCeti.ModelTheory.Semantics
 
 /-!
 # Elementary arithmetic in models of `RCA₀`
@@ -49,6 +50,8 @@ ordered-semiring and canonical-addition API (`L2.isStrictOrderedRing`,
 * `L2.exists_eq_mul_add`, `L2.eq_and_eq_of_mul_add_eq_mul_add`, and
   `L2.existsUnique_eq_mul_add`: existence (with quotient bound `q ≤ a`) and uniqueness of
   quotient and remainder.
+* `L2.add_self_eq_two_mul`, `L2.add_self_inj`, `L2.add_self_ne_add_self_add_one`, and
+  `L2.add_self_add_one_inj`: doubling and parity injectivity/disjointness.
 * `L2.commSemiring`, `L2.linearOrder`, `L2.isStrictOrderedRing`, and `L2.canonicallyOrderedAdd`:
   local Mathlib ordered-semiring and canonical-addition structures on `N`.
 * `TauCeti.SecondOrderArithmetic.exists_least_of_induction`: predicate-level minimization
@@ -57,6 +60,9 @@ ordered-semiring and canonical-addition API (`L2.isStrictOrderedRing`,
 * `TauCeti.SecondOrder.BoundedFormula.realize_boundExN_mono` and `realize_iff_exists_boundExN`:
   monotonicity and semantic equivalence of single-witness bounded truncation (`boundExN`) for
   arbitrary formulas in models of `basicAxioms` and `Σ⁰₀` induction.
+* `TauCeti.SecondOrderArithmetic.exists_antitone_isSigma00_of_isPi0_one`: in models of
+  `basicAxioms` and `Σ⁰₀` induction, every `Π⁰₁` formula is equivalent to a universal
+  quantification over an antitone `Σ⁰₀` matrix.
 
 ## References
 
@@ -572,6 +578,35 @@ theorem existsUnique_eq_mul_add {b : N} (hb : b ≠ zero) (a : N) :
   obtain ⟨rfl, rfl⟩ := eq_and_eq_of_mul_add_eq_mul_add hB hI hr' hr (ha'.symm.trans ha)
   rfl
 
+/-- `x + x = (1 + 1) · x`. -/
+theorem add_self_eq_two_mul (x : N) :
+    add x x = mul (add one one) x := by
+  rw [add_mul hB hI, one_mul hB hI]
+
+/-- Doubling is injective: `x + x = y + y ↔ x = y`. -/
+theorem add_self_inj {x y : N} : add x x = add y y ↔ x = y := by
+  refine ⟨fun h => ?_, fun h => h ▸ rfl⟩
+  rw [add_self_eq_two_mul hB hI x, add_self_eq_two_mul hB hI y] at h
+  exact mul_left_cancel₀ hB hI (add_one_ne_zero hB one) h
+
+/-- An even number cannot equal an odd number: `x + x ≠ (u + u) + 1`. -/
+theorem add_self_ne_add_self_add_one (x u : N) :
+    add x x ≠ add (add u u) one := by
+  intro h
+  have htwo : lt (one : N) (add one one) := lt_add_one hB one
+  have hzero : lt zero (add one one) :=
+    lt_trans hB hI (zero_lt_one hB hI) htwo
+  have hdiv : add (mul (add one one) x) zero =
+      add (mul (add one one) u) one := by
+    rw [add_zero hB, ← add_self_eq_two_mul hB hI x, ← add_self_eq_two_mul hB hI u, h]
+  have ⟨_, hrem⟩ := eq_and_eq_of_mul_add_eq_mul_add hB hI hzero htwo hdiv
+  exact one_ne_zero hB hrem.symm
+
+/-- `u ↦ (u + u) + 1` is injective: `(u + u) + 1 = (v + v) + 1 ↔ u = v`. -/
+theorem add_self_add_one_inj {u v : N} :
+    add (add u u) one = add (add v v) one ↔ u = v :=
+  ⟨fun h => (add_self_inj hB hI).mp (add_one_injective hB h), fun h => h ▸ rfl⟩
+
 end Division
 
 section Instances
@@ -701,6 +736,69 @@ theorem exists_least_of_induction {N : Type w} [L2.Structure N]
       · exact fun hb => hno ⟨y, hb, ih⟩
   obtain ⟨x, hx⟩ := hx
   exact hall (L2.add x L2.one) x (L2.lt_add_one hB x) hx
+
+private theorem exists_antitone_isSigma00_of_isArithLevel {N : Type w} [L2.Structure N]
+    {M : SecondOrder.Model N} (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
+    {b : Bool} {k n s : ℕ} {φ : BareFormula L2 n s}
+    (hφ : φ.IsArithLevel b k) (hb : b = false) (hk : k = 1) :
+    ∃ θ : BareFormula L2 (n + 1) s, θ.IsSigma00 ∧
+      (∀ (xs : Fin n → N) (Xs : Fin s → CodedSet M) (w₁ w₂ : N),
+        L2.le w₁ w₂ → θ.Realize M (Fin.snoc xs w₂) Xs → θ.Realize M (Fin.snoc xs w₁) Xs) ∧
+      ∀ (xs : Fin n → N) (Xs : Fin s → CodedSet M),
+        φ.Realize M xs Xs ↔ ∀ w : N, θ.Realize M (Fin.snoc xs w) Xs := by
+  induction hφ with
+  | sigma00 _ => cases hk
+  | @lift _ _ n s φ' h' =>
+    cases hk
+    have h0 : φ'.IsSigma00 := BoundedFormula.isArithLevel_zero_iff.mp h'
+    exact ⟨φ'.liftN, h0.liftN,
+      fun xs Xs _ _ _ h => by
+        simpa [BareFormula.Realize, Fin.snoc_castSucc] using h,
+      fun xs Xs => by
+        simp only [BareFormula.Realize, BoundedFormula.realize_liftN, Fin.snoc_castSucc]
+        exact ⟨fun h _ => h, fun h => h L2.zero⟩⟩
+  | exN _ _ => cases hb
+  | @allN _ n s ψ _ ih =>
+    cases hb; cases hk
+    obtain ⟨θ', hθ', hanti, heq⟩ := ih rfl rfl
+    let body : BareFormula L2 (n + 2) s :=
+      θ'.substBoundN (Fin.snoc
+        (FirstOrder.Language.Term.liftSubst
+          (fun i : Fin n => (&(i.castSucc) : L2.Term (Empty ⊕ Fin (n + 1)))))
+        (&((Fin.last n).castSucc)))
+    let θ : BareFormula L2 (n + 1) s := L2.allLtN (&(Fin.last n)) body
+    have hθ_real : ∀ (xs : Fin n → N) (Xs : Fin s → CodedSet M) (w : N),
+        θ.Realize M (Fin.snoc xs w) Xs ↔
+          ∀ x : N, L2.lt x w → θ'.Realize M (Fin.snoc (Fin.snoc xs x) w) Xs := by
+      intro xs Xs w
+      simp [θ, body, BareFormula.Realize, BoundedFormula.realize_substBoundN_snoc,
+        -BoundedFormula.realize_substBoundN, FirstOrder.Language.Term.realize_liftSubst,
+        Fin.snoc_castSucc]
+    refine ⟨θ, by simp [θ, body, hθ'.substBoundN], ?_, ?_⟩
+    · intro xs Xs w₁ w₂ hw h2
+      rw [hθ_real] at h2 ⊢
+      exact fun x hx => hanti (Fin.snoc xs x) Xs w₁ w₂ hw (h2 x (L2.lt_of_lt_of_le hB hI hx hw))
+    · intro xs Xs
+      simp only [BareFormula.Realize, BoundedFormula.realize_allN, hθ_real, heq]
+      refine ⟨fun h w x _ => h x w, fun h x w' => ?_⟩
+      let w := L2.add (L2.add x w') L2.one
+      have hxw : L2.lt x w :=
+        L2.lt_of_le_of_lt hB hI (L2.le_add_right hB hI x w') (L2.lt_add_one hB _)
+      have hww' : L2.le w' w :=
+        L2.le_trans hB hI (L2.le_add_left hB hI x w') (L2.le_add_right hB hI _ L2.one)
+      exact hanti (Fin.snoc xs x) Xs w' w hww' (h w x hxw)
+
+/-- In a model of `basicAxioms` and `Σ⁰₀` induction, every `Π⁰₁` formula is equivalent to a
+universal quantification over an antitone `Σ⁰₀` matrix. -/
+theorem exists_antitone_isSigma00_of_isPi0_one {N : Type w} [L2.Structure N]
+    {M : SecondOrder.Model N} (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0) {n s : ℕ}
+    {φ : BareFormula L2 n s} (hφ : φ.IsPi0 1) :
+    ∃ θ : BareFormula L2 (n + 1) s, θ.IsSigma00 ∧
+      (∀ (xs : Fin n → N) (Xs : Fin s → CodedSet M) (w₁ w₂ : N),
+        L2.le w₁ w₂ → θ.Realize M (Fin.snoc xs w₂) Xs → θ.Realize M (Fin.snoc xs w₁) Xs) ∧
+      ∀ (xs : Fin n → N) (Xs : Fin s → CodedSet M),
+        φ.Realize M xs Xs ↔ ∀ w : N, θ.Realize M (Fin.snoc xs w) Xs :=
+  exists_antitone_isSigma00_of_isArithLevel hB hI hφ rfl rfl
 
 end TauCeti.SecondOrderArithmetic
 

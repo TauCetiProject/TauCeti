@@ -32,6 +32,9 @@ separately because the fibres of that bundle carry the operator norm, which is n
 bundle is not a Riemannian bundle. For `V = TM` it applies to the skew endomorphism of a two-form
 (`TauCeti.SmoothForm.neg_alternatingFormInner_roughLaplacian_div_sqrt_le`).
 
+The norm-square Bochner identity also reads `⟪∇*∇σ, σ⟫ = -Δ |σ|² / 2 + |∇σ|²`, with the
+Hilbert–Schmidt norm of `∇σ` (`CovariantDerivative.IsMetricCompatible.inner_roughLaplacian_self`).
+
 The proof combines the native norm-square Bochner identity with the scalar Laplacian product
 rule and the gradient estimate in `CovariantDerivative.IsMetricCompatible`.
 
@@ -63,6 +66,18 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [IsContMDiffRiemannianBundle I ∞ F V]
   {cov : CovariantDerivative I F V} [ContMDiffCovariantDerivative cov ∞]
   {σ : Π x : M, V x}
+
+/-- **The rough Laplacian paired with the section.** For a metric connection `∇` and a smooth
+section `σ`, `⟪∇*∇σ, σ⟫ = -Δ |σ|² / 2 + |∇σ|²`, where `|∇σ|²` is the Hilbert–Schmidt norm
+`CovariantDerivative.innerCovariantDerivative`. -/
+theorem inner_roughLaplacian_self (hcov : cov.IsMetricCompatible) (hσ : CMDiff ∞ (T% σ)) (x : M) :
+    ⟪cov.roughLaplacian (leviCivitaConnection I M) σ x, σ x⟫ =
+      -TauCeti.Manifold.laplaceBeltrami I (fun y ↦ ‖σ y‖ ^ 2) x / 2 +
+        cov.innerCovariantDerivative σ σ x := by
+  let b := stdOrthonormalBasis ℝ (TangentSpace I x)
+  rw [hcov.laplaceBeltrami_norm_sq hσ x b, cov.innerCovariantDerivative_eq_sum σ σ x b]
+  simp only [real_inner_self_eq_norm_sq]
+  ring
 
 /-- The Laplacian of the positive regularization of the norm of a section, expressed through
 the covariant derivative energy and its rough Laplacian. -/

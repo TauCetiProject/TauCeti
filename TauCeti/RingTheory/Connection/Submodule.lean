@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.RingTheory.Connection.Flat
 import TauCeti.LinearAlgebra.Exact
 
