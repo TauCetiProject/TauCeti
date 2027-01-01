@@ -91,6 +91,14 @@ isomorphism of L-groups, which is the identity on `Γ`. -/
 def outerCongr : LGroup σ K ≃* LGroup σ' K :=
   congr (P.pinnedIso P' e) (.refl Γ) (fun γ ↦ hom_comp_pinnedIso_hom (hσ γ) (hσ' γ) (h γ)) K
 
+/-- The isomorphism is the homomorphism of L-groups induced by the inverse of the pinned
+representative of `e`. -/
+theorem outerCongr_apply (z : LGroup σ K) :
+    outerCongr hσ hσ' e h K z = map (P.pinnedIso P' e).inv (.id Γ)
+      (fun γ ↦ (CommSq.mk (hom_comp_pinnedIso_hom (hσ γ) (hσ' γ) (h γ)).symm).horiz_inv.w.symm)
+      K z :=
+  congr_apply ..
+
 @[simp]
 theorem outerCongr_left (z : LGroup σ K) :
     (outerCongr hσ hσ' e h K z).left = BialgHom.mapDomain (P.pinnedIso P' e).inv.hom z.left :=

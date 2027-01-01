@@ -88,6 +88,12 @@ these actions. It is the identity on `Γ`. -/
 def changeOfPinning : LGroup L.coordinate K ≃* LGroup L'.coordinate K :=
   congr e (.refl Γ) (fun γ ↦ he.coordinate_hom_comp L L' (ha γ)) K
 
+/-- The change of pinning is the homomorphism of L-groups induced by the inverse of `e`. -/
+theorem changeOfPinning_apply (x : LGroup L.coordinate K) :
+    changeOfPinning K he L L' ha x = map e.inv (.id Γ)
+      (fun γ ↦ (CommSq.mk (he.coordinate_hom_comp L L' (ha γ)).symm).horiz_inv.w.symm) K x :=
+  congr_apply ..
+
 @[simp]
 theorem changeOfPinning_left (x : LGroup L.coordinate K) :
     (changeOfPinning K he L L' ha x).left = BialgHom.mapDomain e.inv.hom x.left :=

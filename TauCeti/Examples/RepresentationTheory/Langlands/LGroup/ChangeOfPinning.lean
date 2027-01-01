@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.Comparison
-import TauCeti.RepresentationTheory.Langlands.LGroup.OuterAction
+import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.PinnedAction
+import TauCeti.RepresentationTheory.Langlands.LHom.ChangeOfPinning
 
 /-!
-# Checks for the change of pinning on L-groups
+# Checks for the change of pinning on L-groups and L-homomorphisms
 
 Let `D` and `D'` be absolute root data of a reductive group `G` over a field `k`, for two choices of
 the maximal torus and the base, and let pinned groups over `ℤ` realize the duals.
@@ -23,6 +24,12 @@ For a group over an algebraically closed field of characteristic zero with an ou
 * The L-groups for any two pinnings are isomorphic.
 * For the trivial outer action the two factors of the L-group commute, so it is their direct
   product.
+
+For two reductive groups over a field and dual groups over a topological field of characteristic
+zero:
+
+* The Weil forms of the L-groups for two choices of the absolute root data, the dual groups and the
+  pinnings have the same L-homomorphisms, and admissible ones correspond to each other.
 -/
 
 namespace TauCeti.Langlands.LGroup.ChangeOfPinningChecks
@@ -78,5 +85,42 @@ example (y : WithConv (H →ₐ[k] K)) (γ : Γ) :
   commute_inl_inr_of_mem_ker (by rw [Pinning.ker_pinnedLift, MonoidHom.ker_one]; trivial) y
 
 end OuterAction
+
+section LHom
+
+variable {k E : Type v} [Field k] [Field E] [CharZero E] [TopologicalSpace E]
+  [IsTopologicalSemiring E] {G₁ G₂ : FiniteTypeCommHopfAlgCat.{v, v} k}
+  {ι₁ X₁ Y₁ ι₁' X₁' Y₁' ι₂ X₂ Y₂ ι₂' X₂' Y₂' : Type*} [AddCommGroup X₁] [AddCommGroup Y₁]
+  [AddCommGroup X₁'] [AddCommGroup Y₁'] [AddCommGroup X₂] [AddCommGroup Y₂] [AddCommGroup X₂']
+  [AddCommGroup Y₂'] {D₁ : AbsoluteRootData G₁ ι₁ X₁ Y₁} {D₁' : AbsoluteRootData G₁ ι₁' X₁' Y₁'}
+  {D₂ : AbsoluteRootData G₂ ι₂ X₂ Y₂} {D₂' : AbsoluteRootData G₂ ι₂' X₂' Y₂'}
+  {A A' B B' : _root_.CommHopfAlgCat.{v} E} [Algebra.FiniteType E A] [Algebra.Smooth E A]
+  [Algebra.FiniteType E A'] [Algebra.Smooth E A'] [Algebra.FiniteType E B] [Algebra.Smooth E B]
+  [Algebra.FiniteType E B'] [Algebra.Smooth E B'] {r s : ℕ} {p : Pinning E A r}
+  {p' : Pinning E A' r} {q : Pinning E B s} {q' : Pinning E B' s}
+  {M : p.torus.RootModel p.borel D₁.base.flip} {M' : p'.torus.RootModel p'.borel D₁'.base.flip}
+  {N : q.torus.RootModel q.borel D₂.base.flip} {N' : q'.torus.RootModel q'.borel D₂'.base.flip}
+  {e : A ≅ A'} {d : B ≅ B'}
+  (he : M.IsPinnedIso M' (RootPairing.Equiv.symm _ _ (D₁.comparison D₁' (.refl _)).flip) e)
+  (hd : N.IsPinnedIso N' (RootPairing.Equiv.symm _ _ (D₂.comparison D₂' (.refl _)).flip) d)
+  {W : Type*} [Group W] [TopologicalSpace W] (f : W →* Field.absoluteGaloisGroup k)
+  (L : M.PinnedAction ((D₁.base.dualGaloisAction D₁.basedGaloisAction).comp f))
+  (L' : M'.PinnedAction ((D₁'.base.dualGaloisAction D₁'.basedGaloisAction).comp f))
+  (K : N.PinnedAction ((D₂.base.dualGaloisAction D₂.basedGaloisAction).comp f))
+  (K' : N'.PinnedAction ((D₂'.base.dualGaloisAction D₂'.basedGaloisAction).comp f))
+
+include he hd in
+/-- For two reductive groups, the L-homomorphisms between the Weil forms of their L-groups for two
+choices correspond to each other, and so do the admissible ones. -/
+example : ∃ F : LHom L.coordinate K.coordinate ≃ LHom L'.coordinate K'.coordinate,
+    ∀ φ, (F φ).IsAdmissible ↔ φ.IsAdmissible :=
+  ⟨LHom.changeOfPinning he L L'
+      (fun _ ↦ (D₁.autCongr_comparison_dualGaloisAction D₁'
+        (GaloisPoints.scalarConj_refl_hom_of_conjIso_eq_refl GaloisPoints.conjIso_one)).symm)
+      hd K K' (fun _ ↦ (D₂.autCongr_comparison_dualGaloisAction D₂'
+        (GaloisPoints.scalarConj_refl_hom_of_conjIso_eq_refl GaloisPoints.conjIso_one)).symm),
+    fun φ ↦ LHom.isAdmissible_congr_iff _ _ _ _ φ⟩
+
+end LHom
 
 end TauCeti.Langlands.LGroup.ChangeOfPinningChecks
