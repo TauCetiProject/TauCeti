@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.Hom
-public import TauCeti.Analysis.CStarAlgebra.Ideal
+public import TauCeti.Analysis.CStarAlgebra.Ideal.Basic
 public import TauCeti.Analysis.Normed.Ring.TwoSidedIdeal
+public import TauCeti.Topology.Algebra.Ring.TwoSidedIdeal.Closed
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Range
 import TauCeti.Algebra.Star.Subalgebra
 
@@ -48,6 +49,8 @@ Davidson, *C*-Algebras by Example*, Theorem I.5.4 and Corollary I.5.5).
 * `NonUnitalStarAlgHom.isClosed_range`, `StarAlgHom.isClosed_range`,
   `TwoSidedIdeal.isClosed_map_mk`, and `TwoSidedIdeal.isClosed_sup`: `⋆`-homomorphism ranges,
   images of closed ideals in quotients, and sums `I ⊔ J` of closed ideals are automatically closed.
+  Hence the supremum of two closed ideals in the lattice `TauCeti.ClosedIdeal A` is their sum
+  (`TauCeti.ClosedIdeal.val_sup`).
 * `NonUnitalStarAlgHom.norm_apply_eq_infDist_ker`: `‖φ a‖` is the distance from `a` to `ker φ`.
 * `NonUnitalStarAlgHom.norm_apply_le_norm_apply_of_ker_le`: a `⋆`-homomorphism killing the kernel
   of another is dominated by it in norm.
@@ -802,6 +805,14 @@ theorem map_mkStarAlgHom (I J : TwoSidedIdeal A) [IsClosed (J : Set A)] :
     TwoSidedIdeal.map (Quotient.mkStarAlgHom J) I = TwoSidedIdeal.map (Quotient.mk J) I :=
   (rfl)
 
+/-- Normalizing `TwoSidedIdeal.comap` along `Quotient.mkStarAlgHom J` to `Quotient.mk J`, as for
+`TwoSidedIdeal.map_mkStarAlgHom`. -/
+@[simp]
+theorem comap_mkStarAlgHom (J : TwoSidedIdeal A) [IsClosed (J : Set A)]
+    (I : TwoSidedIdeal (A ⧸ J)) :
+    TwoSidedIdeal.comap (Quotient.mkStarAlgHom J) I = TwoSidedIdeal.comap (Quotient.mk J) I :=
+  (rfl)
+
 /-- The algebraic sum `I ⊔ J` of two closed two-sided ideals in a C⋆-algebra is automatically
 closed. -/
 instance isClosed_sup (I J : TwoSidedIdeal A) [IsClosed (I : Set A)] [IsClosed (J : Set A)] :
@@ -810,3 +821,14 @@ instance isClosed_sup (I J : TwoSidedIdeal A) [IsClosed (I : Set A)] [IsClosed (
   exact TwoSidedIdeal.isClosed_comap (Quotient.continuous_mk J) inferInstance
 
 end TwoSidedIdeal
+
+namespace TauCeti.ClosedIdeal
+
+variable {A : Type*} [NonUnitalCStarAlgebra A]
+
+/-- The supremum of two closed ideals of a C⋆-algebra is their sum. -/
+@[simp]
+theorem val_sup (I J : ClosedIdeal A) : (I ⊔ J).val = I.val ⊔ J.val := by
+  rw [val_sup_eq_topologicalClosure, TwoSidedIdeal.topologicalClosure_eq_self]
+
+end TauCeti.ClosedIdeal
