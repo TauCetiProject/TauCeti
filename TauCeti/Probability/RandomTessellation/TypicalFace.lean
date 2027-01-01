@@ -15,8 +15,6 @@ import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.MeasureTheory.Integral.Lebesgue.Markov
 import TauCeti.MeasureTheory.Measure.AEMeasurable
 import TauCeti.Probability.RandomMeasure.SFinite
-import TauCeti.Geometry.Convex.Tessellation.Measure
-import TauCeti.MeasureTheory.Group.LIntegral
 import TauCeti.Probability.ConditionalProbability
 import TauCeti.Topology.Algebra.Module.SecondCountable
 
@@ -92,7 +90,7 @@ intensity of a stationary random tessellation is positive exactly for `k ≤ d`
 * `TauCeti.IsRandomTessellation.ae_centredFaceMeasure_addHaar_interior_eq`: for the centred cell
   measure, the interior of almost every set has the Haar measure of the set.
 * `TauCeti.IsRandomTessellation.ae_centredFaceMeasure_measure_ne_zero`: for the centred cell
-  measure, almost every set has positive measure under an s-finite measure that is positive on
+  measure, almost every set has positive measure under any measure that is positive on
   nonempty open sets.
 * `TauCeti.IsStationaryTessellation.faceIntensity_ne_zero` and
   `TauCeti.IsStationaryTessellation.faceIntensity_eq_zero_iff`: the `k`-face intensity is positive
@@ -551,11 +549,11 @@ variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [IsTop
   {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → Set (NonemptyCompacts E)}
   {c : NonemptyCompacts E → E}
 
-/-- The centred cells of a random tessellation have nonempty interiors, so for an s-finite measure
+/-- The centred cells of a random tessellation have nonempty interiors, so for a measure
 that is positive on nonempty open sets, almost every set has positive measure under the centred
 cell measure. -/
 theorem IsRandomTessellation.ae_centredFaceMeasure_measure_ne_zero
-    (hX : IsRandomTessellation P X) (hc : Measurable c) (U : Set E) (μ : Measure E) [SFinite μ]
+    (hX : IsRandomTessellation P X) (hc : Measurable c) (U : Set E) (μ : Measure E)
     [μ.IsOpenPosMeasure] :
     ∀ᵐ (K : NonemptyCompacts E) ∂centredFaceMeasure P X c (finrank ℝ E) U, μ (K : Set E) ≠ 0 := by
   by_cases hP : P = 0
@@ -563,14 +561,15 @@ theorem IsRandomTessellation.ae_centredFaceMeasure_measure_ne_zero
   obtain ⟨T, hT⟩ := hX.exists_isTessellation hP
   have := hT.locallyCompactSpace
   have : SecondCountableTopology E := .of_locallyCompact_module ℝ E
-  simp only [ae_iff, ne_eq, not_not]
-  refine hX.centredFaceMeasure_apply_eq_zero hc U
-    (NonemptyCompacts.measurable_measure_coe (measurableSet_singleton 0))
-    (hX.ae_isTessellation.mono fun ω hT K hK ↦ ?_)
-  rw [hT.tessFaces_finrank] at hK
-  refine fun h0 ↦ isOpen_interior.measure_ne_zero μ ?_ (measure_mono_null interior_subset h0)
-  rw [NonemptyCompacts.interior_center]
-  exact (hT.interior_nonempty K hK).image _
+  have hi : ∀ᵐ (K : NonemptyCompacts E) ∂centredFaceMeasure P X c (finrank ℝ E) U,
+      (interior (K : Set E)).Nonempty := by
+    rw [centredFaceMeasure_def, ae_map_iff (NonemptyCompacts.measurable_center hc).aemeasurable
+      measurableSet_setOf_interior_nonempty]
+    refine ae_restrict_of_ae (hX.ae_interior_nonempty_intensity_faceMeasure.mono fun K hK ↦ ?_)
+    rw [NonemptyCompacts.interior_center]
+    exact hK.image _
+  exact hi.mono fun K hK h0 ↦
+    isOpen_interior.measure_ne_zero μ hK (measure_mono_null interior_subset h0)
 
 end CellMeasure
 

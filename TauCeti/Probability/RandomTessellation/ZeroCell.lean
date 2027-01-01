@@ -11,7 +11,6 @@ import TauCeti.Probability.RandomTessellation.Boundary
 
 import TauCeti.Topology.Algebra.Module.SecondCountable
 import TauCeti.Algebra.Order.Group.Indicator
-import TauCeti.Geometry.Convex.Tessellation.Measure
 import TauCeti.MeasureTheory.Measure.AEMeasurable
 import TauCeti.MeasureTheory.Integral.Prod.Chebyshev
 
