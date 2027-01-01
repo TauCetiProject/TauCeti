@@ -47,9 +47,8 @@ variable {ι M N : Type*} [Finite ι] [AddCommGroup M] [AddCommGroup N] {P : Roo
   (b : P.Base)
 
 /-- **Only finitely many dominant weights lie below a given weight** in the rational dominance order
-of a root datum. The pairing with the sum of the positive coroots bounds the pairings of such a
-weight with the simple coroots, and these determine it, since it differs from the given weight by a
-rational combination of roots. -/
+of a root datum. The given weight need not be dominant, and the root datum need not be semisimple.
+-/
 theorem finite_setOf_ratLE_mem_dominantChamber (lam : M) :
     {x ∈ dominantChamber P b | b.RatLE x lam}.Finite := by
   classical
@@ -57,11 +56,13 @@ theorem finite_setOf_ratLE_mem_dominantChamber (lam : M) :
   have : Module.IsReflexive ℤ N := .of_isPerfPair P.flip.toLinearMap
   have : P.IsReduced := b.isReduced
   have : P.flip.IsReduced := P.instFlipIsReduced
+  -- The pairing with the sum of the positive coroots is monotone.
   let ρ := twoWeylVector P.flip b.flip
   have hle {x : M} (hx : b.RatLE x lam) : P.toLinearMap x ρ ≤ P.toLinearMap lam ρ := by
     refine b.ratLE_iff_forall_toLinearMap_apply_le.mp hx ρ fun i hi ↦ ?_
     rw [← P.flip_coroot' i, coroot'_twoWeylVector P.flip b.flip (by rwa [Base.flip_support])]
     exact zero_le_two
+  -- It bounds the pairings with the simple coroots, and these determine a weight below `lam`.
   refine Set.Finite.of_finite_image (f := fun x (i : b.support) ↦ P.coroot' i x)
     ((Set.finite_Icc 0 fun _ : b.support ↦ P.toLinearMap lam ρ).subset ?_) ?_
   · rintro _ ⟨x, ⟨hx, hxl⟩, rfl⟩
@@ -85,8 +86,8 @@ theorem finite_setOf_ratLE_mem_dominantChamber (lam : M) :
     rwa [← Nat.cast_smul_eq_nsmul ℤ, smul_eq_zero_iff_right
       (Nat.cast_ne_zero.mpr (Nat.mul_pos hm hn).ne'), sub_eq_zero] at h0
 
-/-- **The strict rational dominance order is well founded on the dominant weights** of a root datum,
-since only finitely many of them lie below a given one. -/
+/-- **The strict rational dominance order is well founded on the dominant weights** of a root
+datum. -/
 theorem wellFounded_ratLE_ne_dominantChamber :
     WellFounded fun x y : dominantChamber P b ↦ b.RatLE (x : M) y ∧ x ≠ y := by
   have : IsStrictOrder (dominantChamber P b) fun x y ↦ b.RatLE (x : M) y ∧ x ≠ y :=

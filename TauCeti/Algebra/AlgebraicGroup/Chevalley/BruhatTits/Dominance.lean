@@ -78,8 +78,7 @@ local notation "ψ" => GeneralLinear.IntegralPointsPresentation.map (D.pointsPre
   (D.pointsPresentation K) f
 
 /-- Let `O` be local. If `g = k π^l' k'` with `l'` dominant, then `π^m y = z g` for a cocharacter
-`m` below `l'`, a point `y` of the big cell of `𝒢(O)` and a point `z` of `𝒢(O)`. The cocharacter `m`
-is a Weyl translate of `l'`. -/
+`m` below `l'`, a point `y` of the big cell of `𝒢(O)` and a point `z` of `𝒢(O)`. -/
 private theorem exists_torusPoints_zpow_mul_map_eq [IsLocalRing O] {π : Kˣ} {l' : Fin t.rank → ℤ}
     (hl' : l' ∈ D.dominantCocharacters) {g : D.points K}
     (h : g ∈ DoubleCoset.doubleCoset (D.torusPoints K fun i ↦ π ^ l' i) (ψ).range (ψ).range) :
@@ -104,6 +103,7 @@ private theorem exists_torusPoints_zpow_mul_map_eq [IsLocalRing O] {π : Kˣ} {l
     conv_rhs => rw [pi_eq_sum_univ' χ]
     simp only [map_sum, map_zsmul, dotProduct_sum, dotProduct_smul, smul_eq_mul]
     exact Finset.sum_congr rfl fun i _ ↦ mul_comm _ _
+  -- Take for `m` the translate of `l'` by the Weyl-group element of `w`.
   refine ⟨fun i ↦ l' ⬝ᵥ W (Pi.single i 1), dominanceLE_iff.mpr fun χ hχ ↦ ?_, n⁻¹ * k', hw,
     n⁻¹ * k⁻¹, ?_⟩
   · rw [hm]
