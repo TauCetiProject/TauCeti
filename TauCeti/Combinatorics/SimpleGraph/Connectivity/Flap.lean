@@ -26,6 +26,8 @@ can assign a flap to each set `X`.
 ## Main results
 
 * `SimpleGraph.isFlap_iff_maximal`: the `X`-flaps are the maximal connected sets avoiding `X`.
+* `SimpleGraph.IsFlap.exists_adj`: in a connected graph, every flap of a nonempty set `X` has a
+  vertex adjacent to one in `X`.
 * `SimpleGraph.exists_isFlap_superset`: a connected set avoiding `X` lies in an `X`-flap.
 * `SimpleGraph.IsFlap.exists_superset`: if `X ⊆ Y`, then every `Y`-flap lies in an `X`-flap.
 
@@ -119,6 +121,13 @@ theorem mem_of_adj (hC : G.IsFlap X C) {u v : V} (hu : u ∈ C) (huv : G.Adj u v
   obtain ⟨c, rfl⟩ := hC
   exact ComponentCompl.mem_of_adj u v hu hv huv
 
+/-- In a connected graph, every flap of a nonempty set `X` has a vertex adjacent to one in `X`. -/
+theorem exists_adj (hC : G.IsFlap X C) (hG : G.Preconnected) (hX : X.Nonempty) :
+    ∃ u ∈ C, ∃ x ∈ X, G.Adj u x := by
+  obtain ⟨c, rfl⟩ := hC
+  obtain ⟨⟨u, x⟩, hu, hx, hux⟩ := c.exists_adj_boundary_pair hG hX
+  exact ⟨u, hu, x, hx, hux⟩
+
 /-- Two `X`-flaps with a common vertex are equal. -/
 theorem eq_of_inter_nonempty (hC : G.IsFlap X C) (hD : G.IsFlap X D) (h : (C ∩ D).Nonempty) :
     C = D := by
@@ -127,6 +136,10 @@ theorem eq_of_inter_nonempty (hC : G.IsFlap X C) (hD : G.IsFlap X D) (h : (C ∩
   rw [ComponentCompl.pairwise_disjoint.eq (not_disjoint_iff_nonempty_inter.mpr h)]
 
 end IsFlap
+
+/-- Every vertex outside `X` lies in an `X`-flap. -/
+theorem exists_isFlap_mem {v : V} (hv : v ∉ X) : ∃ C, G.IsFlap X C ∧ v ∈ C :=
+  ⟨_, ⟨G.componentComplMk hv, rfl⟩, G.componentComplMk_mem hv⟩
 
 /-- Every connected set avoiding `X` lies in an `X`-flap. -/
 theorem exists_isFlap_superset (hS : (G.induce S).Connected) (hXS : Disjoint X S) :
