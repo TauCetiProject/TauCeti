@@ -115,6 +115,23 @@ private theorem exists_apply_blockCocharacter_eq_smul [IsAlgClosed k] [Uncountab
   rw [Subgroup.coe_mul, Subgroup.coe_mul, ht]
   exact (commute_blockCocharacter (leviProjection c F g).property ϖ s).eq
 
+/-- The trace `C` on `P_c` of a principal congruence subgroup of positive level splits along any two
+decreasing diagonal matrices of uniformizer powers. -/
+private theorem exists_eq_mul_forall_conj_mem (hc : Monotone c) {r : ℕ} (hr : r ≠ 0)
+    {π : 𝒪[F]} {ϖ : Fˣ} (hϖ : (π : F) = ϖ) {C : Subgroup (blockTriangularGroup F c)}
+    (hC : C = ((GeneralLinearGroup.map (n := I) (Ideal.Quotient.mk (𝓂[F] ^ r))).ker.map
+      (GeneralLinearGroup.map (algebraMap 𝒪[F] F))).subgroupOf (blockTriangularGroup F c))
+    {a a' : I → ℤ} (ha : Antitone a) (ha' : Antitone a') {t t' : blockTriangularGroup F c}
+    (ht : (t : GL I F) = blockCocharacter id ϖ a) (ht' : (t' : GL I F) = blockCocharacter id ϖ a')
+    {g : blockTriangularGroup F c} (hg : g ∈ C) :
+    ∃ x y : blockTriangularGroup F c, g = x * y ∧ t * x * t⁻¹ ∈ C ∧
+      ∀ j : ℕ, (t' ^ j)⁻¹ * y * t' ^ j ∈ C := by
+  subst hC
+  exact exists_eq_mul_forall_blockCocharacter_conj_mem (b := id) (fun _ _ h ↦ hc.reflect_lt h)
+    ((Ideal.pow_le_self hr).trans (IsLocalRing.ringJacobson_eq_maximalIdeal 𝒪[F]).ge)
+    ((Algebra.algebraMap_ofSubsemiring_apply 𝒪[F] π).trans hϖ) (ha.antitoneOn _)
+    (ha'.antitoneOn _) ht ht' hg
+
 /-- Let `σ` be a smooth representation of `P_c`, trivial on `N_c`, such that `σ = σ(N_{c'})` for
 every standard parabolic subgroup `P_{c'}` strictly contained in `P_c`. Then the operator `U_t` of a
 decreasing diagonal matrix `t` of uniformizer powers is locally finite if `t` is not central in
@@ -160,15 +177,10 @@ private theorem isLocallyFinite_invariantsUOperator_of_lt [IsSmooth σ] (hc : Mo
     simpa [ht] using hj
   obtain ⟨j, hj⟩ := (eventually_uOperator_apply_eq_zero_of_mem_coinvariantsKer hA hev
     (hker (Submodule.mem_top (x := (v : V))))).exists
-  subst hC
   refine ⟨j, Subtype.ext ?_⟩
   rw [invariantsUOperator_pow _ _ _ fun l g hg ↦ ?_, coe_invariantsUOperator_apply, hj,
     ZeroMemClass.coe_zero]
-  obtain ⟨x, y, hxy, hx, hy⟩ := exists_eq_mul_forall_blockCocharacter_conj_mem
-    (b := id) (fun _ _ h ↦ hc.reflect_lt h)
-    ((Ideal.pow_le_self hr).trans (IsLocalRing.ringJacobson_eq_maximalIdeal 𝒪[F]).ge)
-    ((Algebra.algebraMap_ofSubsemiring_apply 𝒪[F] π).trans hϖ) (ha.antitoneOn _)
-    (ha.antitoneOn _) ht ht hg
+  obtain ⟨x, y, hxy, hx, hy⟩ := exists_eq_mul_forall_conj_mem hc hr hϖ hC ha ha ht ht hg
   exact ⟨x, y, hxy, hx, hy l⟩
 
 /-- Let `σ` be an irreducible smooth representation of `P_c`, trivial on `N_c`, such that
@@ -295,14 +307,10 @@ private theorem finite_invariants_of_forall_coinvariantsKer_eq_top [IsAlgClosed 
     (fun t ht t' ht' g hg ↦ ?_) (fun t ht ↦ ?_)
     (exists_apply_eq_smul_apply_mul_mul hc hN hπ (Units.val_mk0 _).symm)
     (Set.finite_singleton v) (Set.singleton_subset_iff.2 hv) ?_
-  · subst hC
-    obtain ⟨a, ha, hta⟩ := hT ht
+  · obtain ⟨a, ha, hta⟩ := hT ht
     obtain ⟨a', ha', hta'⟩ := hT ht'
-    obtain ⟨x, y, hxy, hx, hy⟩ := exists_eq_mul_forall_blockCocharacter_conj_mem
-      (b := id) (fun _ _ h ↦ hc.reflect_lt h)
-      ((Ideal.pow_le_self hr).trans (IsLocalRing.ringJacobson_eq_maximalIdeal 𝒪[F]).ge)
-      (Algebra.algebraMap_ofSubsemiring_apply 𝒪[F] π) (ha.antitoneOn _) (ha'.antitoneOn _)
-      hta hta' hg
+    obtain ⟨x, y, hxy, hx, hy⟩ :=
+      exists_eq_mul_forall_conj_mem hc hr (Units.val_mk0 _).symm hC ha ha' hta hta' hg
     exact ⟨x, y, hxy, hx, by simpa using hy 1⟩
   · obtain ⟨a, ha, hta⟩ := hT ht
     exact isLocallyFinite_invariantsUOperator hc hN hσ hr hπ (Units.val_mk0 _).symm hA hC ha hta
