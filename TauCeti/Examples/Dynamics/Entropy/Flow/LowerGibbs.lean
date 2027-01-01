@@ -21,8 +21,9 @@ import TauCeti.MeasureTheory.Measure.AddCircle
   lower Gibbs property for any potential at a scale `ε` if some point has distance at least `ε`
   from `y`.
 * **Only the lower bound passes to large scales.** At a scale above the diameter, Bowen balls are
-  the whole space, and for the zero potential the Gibbs product at time `t` is `exp (t * P)`, which
-  is unbounded when the entropy `P` is positive.
+  the whole space, and for the zero potential the Gibbs product at time `t` is `exp (t * P)`, where
+  `P` is the entropy as a real number, with the value `0` for infinite entropy. It is unbounded in
+  `t ≥ 0` when the entropy is positive and finite.
 -/
 
 public section
@@ -99,8 +100,10 @@ example {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [OpensMeasurableSp
   simp [measureReal_def, Measure.dirac_apply' y Metric.isOpen_ball.measurableSet, this] at hpos
 
 /-- **Check.** At a scale above the diameter, the Gibbs product of a probability for the zero
-potential at time `t` is `exp (t * P)`, with `P` the pressure. When `P > 0` it is unbounded, so an
-upper bound does not pass to large scales. -/
+potential at time `t` is `exp (t * P)`. Here `P` is the real number `EReal.toReal` of the pressure
+of the zero potential, which is the entropy of the time-one map; it is `0` when the pressure is
+infinite. When the pressure is positive and finite, the product is unbounded in `t ≥ 0`, so an upper
+bound does not pass to large scales. -/
 example {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] (ϕ : Flow ℝ X)
     (μ : ProbabilityMeasure X) {ε : ℝ} (hε : ∀ x y : X, dist x y < ε) (x : X) (t : ℝ) :
     (μ : Measure X).real (SetRel.ball (flowBowenEntourage ϕ {q | dist q.1 q.2 < ε} t) x) *
