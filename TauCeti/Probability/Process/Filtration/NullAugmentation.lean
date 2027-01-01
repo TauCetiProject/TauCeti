@@ -80,6 +80,12 @@ theorem measurableSet_nullAugment_of_null (ℱ : Filtration ι m) (P : Measure �
   refine ⟨∅, @MeasurableSet.empty Ω (ℱ i), ?_⟩
   exact ae_eq_empty.mpr hs
 
+/-- The null augmentation of a filtration is complete for the completion of the measure. -/
+instance isComplete_nullAugment (ℱ : Filtration ι m) (P : Measure Ω) :
+    @Filtration.IsComplete (NullMeasurableSpace Ω P) ι NullMeasurableSpace.instMeasurableSpace _
+      (ℱ.nullAugment P) P.completion :=
+  ⟨fun _ hs i ↦ ℱ.measurableSet_nullAugment_of_null P i hs⟩
+
 /-- Null augmentation is the smallest enlargement containing the original events
 and closed under equality modulo ambient null sets. -/
 theorem nullAugment_le_iff (ℱ : Filtration ι m) (P : Measure Ω)
