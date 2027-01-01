@@ -100,8 +100,10 @@ Finally, `CategoryTheory.IsPullback.overPullbackCompMapIso` is the Beck–Cheval
 pullback square `fst ≫ f = snd ≫ g`: `Over.pullback fst ⋙ Over.map snd ≅ Over.map f ⋙
 Over.pullback g`. Consequently base change along `fst` is bijective on morphisms `B ⟶ f^* A`
 exactly when base change along `g` is bijective on morphisms `f_! B ⟶ A`
-(`CategoryTheory.IsPullback.bijective_over_pullback_map_iff`). An isomorphism over `T` from
-`Z ⟶ T` to the base change of `Y ⟶ S` along `T ⟶ S` exhibits `Z` as a pullback of `Y`
+(`CategoryTheory.IsPullback.bijective_over_pullback_map_iff`). The isomorphism is compatible with
+the counits of `Over.map g ⊣ Over.pullback g` and `Over.map fst ⊣ Over.pullback fst`
+(`CategoryTheory.IsPullback.map_overPullbackCompMapIso_hom_app_comp_counit`). An isomorphism over
+`T` from `Z ⟶ T` to the base change of `Y ⟶ S` along `T ⟶ S` exhibits `Z` as a pullback of `Y`
 (`CategoryTheory.IsPullback.of_over_pullback_iso`).
 
 The map `CategoryTheory.Over.pullbackLeftMap` gives the underlying map of a base change written
@@ -983,6 +985,19 @@ theorem overPullbackCompMapIso_hom_app_left_snd (sq : IsPullback fst snd f g) (A
     (sq.overPullbackCompMapIso.hom.app A).left ≫ pullback.snd (A.hom ≫ f) g =
       pullback.snd A.hom fst ≫ snd := by
   simp [overPullbackCompMapIso]
+
+/-- The Beck–Chevalley isomorphism is compatible with the counits of the adjunctions between
+composition and base change, up to the identification of the two composites around the square. -/
+theorem map_overPullbackCompMapIso_hom_app_comp_counit (sq : IsPullback fst snd f g)
+    (A : Over X) :
+    (Over.map g).map (sq.overPullbackCompMapIso.hom.app A) ≫
+        (Over.mapPullbackAdj g).counit.app ((Over.map f).obj A) =
+      ((Over.mapComp snd g).inv.app ((Over.pullback fst).obj A) ≫
+        (Over.mapCongr (snd ≫ g) (fst ≫ f) sq.w.symm).hom.app ((Over.pullback fst).obj A) ≫
+        (Over.mapComp fst f).hom.app ((Over.pullback fst).obj A)) ≫
+        (Over.map f).map ((Over.mapPullbackAdj fst).counit.app A) := by
+  ext1
+  simp
 
 /-- For a pullback square `fst ≫ f = snd ≫ g`, an object `A` over `Z` and an object `B` over
 `X`, base change along `fst` is bijective on morphisms `B ⟶ f^* A` exactly when base change along
