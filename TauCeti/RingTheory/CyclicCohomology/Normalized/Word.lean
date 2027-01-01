@@ -57,6 +57,9 @@ tensor of its letters. Words of other lengths give zero. -/
 def word (n : ℕ) (w : List A) : normalizedHochschildChains R A n :=
   (tensor R A n).evalList w
 
+/-- The chain of a word is the value of the multilinear map `tensor` at the list of its letters. -/
+theorem word_def (n : ℕ) (w : List A) : word R A n w = (tensor R A n).evalList w := (rfl)
+
 /-- The chain of the word of entries of a tuple is the tensor of the tuple. -/
 theorem word_ofFn {n : ℕ} (a : Fin (n + 1) → A) : word R A n (ofFn a) = tensor R A n a :=
   MultilinearMap.evalList_ofFn _ a

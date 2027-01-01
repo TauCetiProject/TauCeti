@@ -9,7 +9,6 @@ public import TauCeti.Data.List.SignedShuffle.Cyclic
 public import TauCeti.RingTheory.CyclicCohomology.Normalized.Word
 import Mathlib.LinearAlgebra.Multilinear.Curry
 import Mathlib.Tactic.Module
-import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.LinearAlgebra.Multilinear.ContractNth
 
 /-!
@@ -159,24 +158,6 @@ private theorem exists_liftVars_word (u : List A) (v : List A') (a : A) (b : A')
     rw [ofFn_get] at hu hv
     rw [hu, hv, liftVars, lift₂_tensor_tensor, compVars_apply]
 
-private theorem evalList_compContractNth (n : ℕ) (c d : C) (w : List C) :
-    ((tensor k C n).compContractNth 0).evalList (c :: d :: w) = word k C n (c * d :: w) := by
-  by_cases hn : w.length = n
-  · obtain ⟨a, rfl⟩ := exists_ofFn_eq hn
-    rw [← ofFn_cons, ← ofFn_cons, MultilinearMap.evalList_ofFn, word_cons_ofFn,
-      MultilinearMap.compContractNth_apply, Fin.castSucc_zero, Fin.contractNth_zero_cons,
-      Fin.cons_zero, Fin.tail_cons]
-  · rw [MultilinearMap.evalList_of_length_ne _ (by simpa using hn),
-      word_eq_zero_of_length_ne k C (by simpa using hn)]
-
-private theorem evalList_curryLeft_tensor (n : ℕ) (w : List C) :
-    ((tensor k C (n + 1)).curryLeft 1).evalList w = word k C (n + 1) (1 :: w) := by
-  by_cases hn : w.length = n + 1
-  · obtain ⟨a, rfl⟩ := exists_ofFn_eq hn
-    rw [MultilinearMap.evalList_ofFn, word_cons_ofFn, MultilinearMap.curryLeft_apply]
-  · rw [MultilinearMap.evalList_of_length_ne _ hn,
-      word_eq_zero_of_length_ne k C (by simpa using hn)]
-
 /-! ### The shuffle product -/
 
 private theorem shuffleVars_apply (p q n : ℕ) (c : Fin (p + 1) ⊕ Fin (q + 1) → C) :
@@ -193,8 +174,9 @@ private theorem shuffleVars_apply (p q n : ℕ) (c : Fin (p + 1) ⊕ Fin (q + 1)
   refine shuffleSum_congr fun w hw ↦ ?_
   have hw' : Sum.inl 0 :: Sum.inr 0 :: w ~ .inl 0 :: varL p q ++ .inr 0 :: varR p q :=
     ((hw.cons _).trans perm_middle.symm).cons _
-  exact (MultilinearMap.domDomCongrList_apply _ (nodup_of_perm hw') (mem_of_perm hw') c).trans
-    (evalList_compContractNth n _ _ _)
+  rw [MultilinearMap.domDomCongrList_apply _ (nodup_of_perm hw') (mem_of_perm hw'), map_cons,
+    map_cons, MultilinearMap.evalList_compContractNth _ _ (by simp), Fin.val_zero,
+    contractNth_zero_cons_cons, word_def]
 
 /-- **The shuffle product of normalized Hochschild chains**, for algebra maps `f : A → C` and
 `g : A' → C`. On tensors, it is the signed sum of the tensors `(f a * g a') ⊗ w`, where `a` and `a'`
@@ -297,8 +279,8 @@ private theorem cyclicShuffleVars_apply (p q n : ℕ) (c : Fin (p + 1) ⊕ Fin (
   simp only [FunLike.evalAddMonoidHom_apply] at h
   rw [cyclicShuffleSum_map, h]
   refine cyclicShuffleSum_congr fun w hw ↦ ?_
-  exact (MultilinearMap.domDomCongrList_apply _ (nodup_of_perm hw) (mem_of_perm hw) c).trans
-    (evalList_curryLeft_tensor n _)
+  rw [MultilinearMap.domDomCongrList_apply _ (nodup_of_perm hw) (mem_of_perm hw),
+    MultilinearMap.evalList_curryLeft, word_def]
 
 private theorem cyclicShuffleSum_word_eq_zero {a b : C} {u v : List C} (n : ℕ)
     (h : 1 ∈ a :: u ++ b :: v) :

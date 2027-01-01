@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.List.NodupEquivFin
-public import Mathlib.LinearAlgebra.Multilinear.Basic
+public import Mathlib.LinearAlgebra.Multilinear.Curry
+public import TauCeti.Data.List.OfFn
+public import TauCeti.LinearAlgebra.Multilinear.ContractNth
 
 /-!
 # Multilinear maps evaluated at lists
@@ -53,6 +55,29 @@ theorem evalList_ofFn (T : MultilinearMap σ (fun _ : Fin n ↦ N₁) N₂) (c :
 theorem evalList_of_length_ne (T : MultilinearMap σ (fun _ : Fin n ↦ N₁) N₂) {w : List N₁}
     (h : w.length ≠ n) : T.evalList w = 0 :=
   dite_eq_right h
+
+/-- Fixing the first variable of a multilinear map adds its value in front of the list. -/
+@[simp]
+theorem evalList_curryLeft {S : Type*} [CommSemiring S] {σ : R →+* S} [Module S N₂]
+    (T : MultilinearMap σ (fun _ : Fin (n + 1) ↦ N₁) N₂) (x : N₁) (w : List N₁) :
+    (T.curryLeft x).evalList w = T.evalList (x :: w) := by
+  by_cases hn : w.length = n
+  · obtain ⟨a, rfl⟩ := exists_ofFn_eq hn
+    rw [evalList_ofFn, curryLeft_apply, ← ofFn_cons, evalList_ofFn]
+  · rw [evalList_of_length_ne _ hn, evalList_of_length_ne _ (by simpa using hn)]
+
+/-- Multiplying two adjacent variables of a multilinear map multiplies the corresponding entries of
+the list, if the list has these two entries. -/
+theorem evalList_compContractNth {A : Type*} [NonUnitalNonAssocSemiring A] [Module R A]
+    [IsScalarTower R A A] [SMulCommClass R A A] [Module R N₂]
+    (T : MultilinearMap (RingHom.id R) (fun _ : Fin n ↦ A) N₂) (l : Fin n) {w : List A}
+    (h : l + 1 < w.length) :
+    (T.compContractNth l).evalList w = T.evalList (w.contractNth l (· * ·)) := by
+  by_cases hn : w.length = n + 1
+  · obtain ⟨a, rfl⟩ := exists_ofFn_eq hn
+    rw [evalList_ofFn, compContractNth_apply, ← ofFn_contractNth, evalList_ofFn]
+  · rw [evalList_of_length_ne _ hn,
+      evalList_of_length_ne _ (by rw [length_contractNth_of_lt _ h]; omega)]
 
 /-- The multilinear map in variables indexed by `ι` which evaluates `T` at the variables in the
 order of the list `w`, if `w` has length `n` and contains every index exactly once. It is zero for
