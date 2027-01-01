@@ -80,16 +80,19 @@ open scoped CompactlySupported
 
 namespace ContRepresentation
 
-/-! ### The scalar term -/
-
 section Group
 
 variable {𝕜 G ι : Type*} [RCLike 𝕜] [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-  [T2Space G] [MeasurableSpace G] [BorelSpace G] {H : ι → Type*}
-  [∀ i, NormedAddCommGroup (H i)] [∀ i, InnerProductSpace 𝕜 (H i)] [∀ i, NormedSpace ℝ (H i)]
-  [∀ i, CompleteSpace (H i)] {π : ∀ i, ContRepresentation 𝕜 G (H i)}
-  (hπ : ∀ i v, Continuous fun g ↦ π i g v) (m : Measure G) [m.IsHaarMeasure]
+  [T2Space G] [MeasurableSpace G] [BorelSpace G] {H : ι → Type*} [∀ i, NormedAddCommGroup (H i)]
+  [∀ i, NormedSpace ℝ (H i)] [∀ i, CompleteSpace (H i)] (m : Measure G) [m.IsHaarMeasure]
   {J : OpenSubgroup G} (hJ : IsCompact (J : Set G))
+
+/-! ### The compactness criterion -/
+
+section Banach
+
+variable [∀ i, NormedSpace 𝕜 (H i)] {π : ∀ i, ContRepresentation 𝕜 G (H i)}
+  (hπ : ∀ i v, Continuous fun g ↦ π i g v)
 
 omit [T2Space G] [MeasurableSpace G] [BorelSpace G] in
 /-- If the only function in a subspace of finite codimension of the space of `J`-bi-invariant
@@ -148,7 +151,7 @@ private theorem coFG_iInf_ker_comp_subtype
     (locallyConstantIntegratedOperator (π i) (hπ i) m ∘ₗ Submodule.subtype _)) ?_).of_le
       (le_iInf fun i ↦ ?_)
   · rintro _ ⟨i, -, rfl⟩
-    exact coFG_ker_comp_subtype hπ m hJ i
+    exact coFG_ker_comp_subtype m hJ hπ i
   by_cases hi : ((π i).restrict (J : Subgroup G).subtype).invariants = ⊥
   · refine le_top.trans_eq (LinearMap.ker_eq_top.2 (LinearMap.ext fun f ↦ ?_)).symm
     have hJu := HaarMeasureWithValues.isUnit_ofMeasureRCLike_apply 𝕜 m J hJ
@@ -163,7 +166,7 @@ private theorem coFG_iInf_ker_comp_subtype
 
 include hJ in
 /-- **A compactness criterion.** Let `J` be a compact open subgroup of `G`, and let `(πᵢ)` be
-strongly continuous representations on Hilbert spaces, of which only finitely many have nonzero
+strongly continuous representations on Banach spaces, of which only finitely many have nonzero
 vectors fixed by `J`, and these vectors form finite-dimensional spaces. If no nonzero
 `J`-bi-invariant function acts by zero in every `πᵢ`, then `G` is compact. -/
 theorem compactSpace_of_finite_setOf_invariants_ne_bot
@@ -174,10 +177,19 @@ theorem compactSpace_of_finite_setOf_invariants_ne_bot
       (∀ u ∈ J, ∀ x, (f : LocallyConstant G 𝕜) (x * u) = (f : LocallyConstant G 𝕜) x) →
       (∀ i, locallyConstantIntegratedOperator (π i) (hπ i) m f = 0) → f = 0) :
     CompactSpace G := by
-  refine compactSpace_of_coFG hJ (coFG_iInf_ker_comp_subtype hπ m hJ hfd hfin) fun f hf ↦ ?_
+  refine compactSpace_of_coFG hJ (coFG_iInf_ker_comp_subtype m hJ hπ hfd hfin) fun f hf ↦ ?_
   simp only [Submodule.mem_iInf, LinearMap.mem_ker, LinearMap.comp_apply] at hf
   obtain ⟨hl, hr⟩ := (mem_range_toCompactlySupported_iff J hJ _).1 f.property
   exact Subtype.ext (hinj f hl hr hf)
+
+end Banach
+
+/-! ### The scalar term -/
+
+section Hilbert
+
+variable [∀ i, InnerProductSpace 𝕜 (H i)] {π : ∀ i, ContRepresentation 𝕜 G (H i)}
+  (hπ : ∀ i v, Continuous fun g ↦ π i g v)
 
 omit [T2Space G] in
 /-- If the series `∑ᵢ cᵢ tr πᵢ(e_J)` converges, where the nonzero `cᵢ` are bounded away from `0`,
@@ -213,8 +225,8 @@ theorem eq_zero_of_hasSum_mul_trace_eq_mul_apply_one [NoncompactSpace G]
         (z * (f : LocallyConstant G 𝕜) 1)) : z = 0 := by
   by_contra hz
   refine not_compactSpace_iff.2 ‹_› (compactSpace_of_finite_setOf_invariants_ne_bot
-    (π := fun i : {i // c i ≠ 0} ↦ π i) (fun i ↦ hπ i) m hJ (fun i ↦ hfd i i.property) ?_ ?_)
-  · exact ((finite_setOf_invariants_ne_bot hπ m hJ hδ hc hfd (h _).summable).preimage
+    (π := fun i : {i // c i ≠ 0} ↦ π i) m hJ (fun i ↦ hπ i) (fun i ↦ hfd i i.property) ?_ ?_)
+  · exact ((finite_setOf_invariants_ne_bot m hJ hπ hδ hc hfd (h _).summable).preimage
       Subtype.val_injective.injOn).subset fun i hi ↦ ⟨i.property, hi⟩
   · intro f _ _ hf
     -- `f ⋆ f^*` acts by zero, so its value at `1` is zero.
@@ -246,14 +258,14 @@ theorem eq_of_hasSum_trace_add_mul_apply_one [NoncompactSpace G] {κ : Type*}
   by_contra hab
   obtain ⟨t, h1, h2⟩ := h (HeckeAlgebra.normalizedIndicator _ J hJ
     (HaarMeasureWithValues.isUnit_ofMeasureRCLike_apply 𝕜 m J hJ)).toCompactlySupported
-  have hπf := finite_setOf_invariants_ne_bot (c := fun _ ↦ 1) hπ m hJ one_pos (by simp)
+  have hπf := finite_setOf_invariants_ne_bot (c := fun _ ↦ 1) m hJ hπ one_pos (by simp)
     (fun i _ ↦ hπJ i) (by simpa using h1.summable)
-  have hρf := finite_setOf_invariants_ne_bot (c := fun _ ↦ 1) hρ m hJ one_pos (by simp)
+  have hρf := finite_setOf_invariants_ne_bot (c := fun _ ↦ 1) m hJ hρ one_pos (by simp)
     (fun j _ ↦ hρJ j) (by simpa using h2.summable)
   simp only [ne_eq, one_ne_zero, not_false_eq_true, true_and] at hπf hρf
   refine not_compactSpace_iff.2 ‹_› (compactSpace_of_coFG hJ
-    ((coFG_iInf_ker_comp_subtype hπ m hJ hπJ hπf).inf
-      (coFG_iInf_ker_comp_subtype hρ m hJ hρJ hρf)) fun f hf ↦ Subtype.ext ?_)
+    ((coFG_iInf_ker_comp_subtype m hJ hπ hπJ hπf).inf
+      (coFG_iInf_ker_comp_subtype m hJ hρ hρJ hρf)) fun f hf ↦ Subtype.ext ?_)
   simp only [Submodule.mem_inf, Submodule.mem_iInf, LinearMap.mem_ker, LinearMap.comp_apply,
     Submodule.subtype_apply] at hf
   -- If `f` acts by zero in both families, then so does `f ⋆ f^*`, and its value at `1` is zero.
@@ -264,6 +276,8 @@ theorem eq_of_hasSum_trace_add_mul_apply_one [NoncompactSpace G] {κ : Type*}
   have h0 := (h1.unique hasSum_zero).trans (h2.unique hasSum_zero).symm
   exact (HaarMeasureWithValues.convolution_ofMeasureRCLike_self_involution_apply_one_eq_zero_iff
     𝕜 m _).1 (by simpa [hab] using h0)
+
+end Hilbert
 
 end Group
 
@@ -298,7 +312,7 @@ theorem hasSum_unitarilyEquivalent_zero_of_hasSum_mul_trace [NoncompactSpace G]
         (z * (f : LocallyConstant G ℂ) 1)) (i : ι) :
     HasSum (fun j : {j // (π j).UnitarilyEquivalent (π i)} ↦ c j) 0 := by
   obtain ⟨J, hJ, -⟩ := NonarchimedeanGroup.isCoinitial_isCompact_openSubgroup (⊤ : OpenSubgroup G)
-  have hz := eq_zero_of_hasSum_mul_trace_eq_mul_apply_one hπ m hJ hδ hc (fun i hi ↦
+  have hz := eq_zero_of_hasSum_mul_trace_eq_mul_apply_one m hJ hπ hδ hc (fun i hi ↦
     (locallyConstantIntegratedOperator_normalizedIndicator_mem_hilbertSchmidt_iff m (hπ i)
       (HaarMeasureWithValues.isUnit_ofMeasureRCLike_apply ℂ m J hJ)).1 (hHS i hi _)) h
   refine hasSum_unitarilyEquivalent_zero m
@@ -340,7 +354,7 @@ theorem exists_equiv_unitarilyEquivalent_of_hasSum_trace [NoncompactSpace G] {κ
     ∃ e : ι ≃ κ, ∀ i, (π i).UnitarilyEquivalent (ρ (e i)) := by
   obtain ⟨J, hJ, -⟩ := NonarchimedeanGroup.isCoinitial_isCompact_openSubgroup (⊤ : OpenSubgroup G)
   have hJu := HaarMeasureWithValues.isUnit_ofMeasureRCLike_apply ℂ m J hJ
-  have hab := eq_of_hasSum_trace_add_mul_apply_one hπc m hJ hρc
+  have hab := eq_of_hasSum_trace_add_mul_apply_one m hJ hπc hρc
     (fun i ↦ (locallyConstantIntegratedOperator_normalizedIndicator_mem_hilbertSchmidt_iff m (hπc i)
       hJu).1 (hπHS i _))
     (fun j ↦ (locallyConstantIntegratedOperator_normalizedIndicator_mem_hilbertSchmidt_iff m (hρc j)

@@ -202,24 +202,15 @@ theorem Subgroup.HeckeFunctionAlgebra.linearIndependent_indicatorDoubleCoset :
     LinearIndependent A fun d : DoubleCoset.Quotient (K : Set G) K ↦
       indicatorDoubleCoset K A d.out := by
   classical
-  -- The coefficient at `d` of a linear combination is its value at `d.out`.
-  have key (c : DoubleCoset.Quotient (K : Set G) K →₀ A) (d : DoubleCoset.Quotient (K : Set G) K) :
-      Finsupp.linearCombination A (fun d ↦ indicatorDoubleCoset K A d.out) c d.out = c d := by
-    have hmem (e : DoubleCoset.Quotient (K : Set G) K) :
-        d.out ∈ doubleCoset e.out (K : Set G) K ↔ d = e :=
-      (DoubleCoset.mem_quotToDoubleCoset_iff e d.out).trans (by rw [DoubleCoset.out_eq'])
-    have hval (e : DoubleCoset.Quotient (K : Set G) K) (r : A) :
-        r • indicatorDoubleCoset K A e.out d.out = if d = e then r else 0 := by
-      rw [coe_indicatorDoubleCoset, Set.indicator_apply, Pi.one_apply, smul_eq_mul, mul_ite,
-        mul_one, mul_zero]
-      exact if_congr (hmem e) rfl rfl
-    rw [← FunLike.evalLinearMap_apply (R := A), Finsupp.apply_linearCombination,
-      Finsupp.linearCombination_apply]
-    simp only [Function.comp_apply, FunLike.evalLinearMap_apply, hval]
-    exact Finsupp.sum_ite_self_eq c d
-  refine linearIndependent_iff_injective_finsuppLinearCombination.2 fun a b h ↦
-    Finsupp.ext fun d ↦ ?_
-  rw [← key a, h, key b]
+  have hmem (d e : DoubleCoset.Quotient (K : Set G) K) :
+      d.out ∈ doubleCoset e.out (K : Set G) K ↔ d = e :=
+    (DoubleCoset.mem_quotToDoubleCoset_iff e d.out).trans (by rw [DoubleCoset.out_eq'])
+  -- Evaluation at the representatives `d.out` sends the indicators to the standard basis vectors.
+  refine .of_comp (LinearMap.pi fun d : DoubleCoset.Quotient (K : Set G) K ↦
+    FunLike.evalLinearMap A (K.HeckeFunctionAlgebra A) d.out) ?_
+  convert Pi.linearIndependent_single_one (DoubleCoset.Quotient (K : Set G) K) A using 1
+  ext e d
+  simp [Set.indicator_apply, Pi.single_apply, hmem]
 
 variable (K A) in
 /-- If the Hecke functions form a finitely generated module, then there are only finitely many
