@@ -32,7 +32,7 @@ This file classifies its solutions of the form
   angular momentum index, the quantized energies and the exponentially decaying profiles.
 * `TauCeti.kgCoulombProfile_solves_iff`: such a profile solves the radial equation if and only if
   the energy is quantized and the polynomial is a multiple of a generalized Laguerre polynomial.
-* `TauCeti.kgCoulombProfile_laguerre_deriv_deriv_eq`,
+* `TauCeti.deriv_deriv_kgCoulombProfile_laguerre`,
   `TauCeti.integrableOn_kgCoulombProfile_laguerre_sq`,
   `TauCeti.exists_kgCoulombProfile_laguerre_ne_zero`: each quantized energy gives a nonzero
   square-integrable solution.
@@ -388,7 +388,7 @@ theorem integrableOn_kgCoulombProfile_sq {s κ : ℝ} (hs : -1 / 2 < s) (hκ : 0
 /-- **Solution property of the Klein–Gordon Coulomb bound states.** For a coupling
 `0 < a ≤ l + 1 / 2` and every radial quantum number, the generalized Laguerre profile at the
 quantized energy solves the reduced radial Klein–Gordon equation. -/
-theorem kgCoulombProfile_laguerre_deriv_deriv_eq {m a : ℝ} {l : ℕ} (hm : 0 < m) (ha : 0 < a)
+theorem deriv_deriv_kgCoulombProfile_laguerre {m a : ℝ} {l : ℕ} (hm : 0 < m) (ha : 0 < a)
     (has : a ≤ (l : ℝ) + 1 / 2) (n : ℕ) {r : ℝ} (hr : 0 < r) :
     deriv (deriv (kgCoulombProfile (1 / 2 + kgCoulombNu a l)
         (Real.sqrt (m ^ 2 - kgCoulombEnergy m a l n ^ 2))
