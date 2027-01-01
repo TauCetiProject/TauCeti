@@ -131,4 +131,32 @@ theorem le_mul_of_add_sq_div_le {D r c α δ : ℝ} (hα : 0 < α) (hαδ : α =
   have h2 : 0 ≤ r ^ 2 / (2 * α) := by positivity
   linarith
 
+/-- The two-point problem on distances. If `D`, `a`, `b` satisfy the triangle inequalities, then
+`t (1 - t) D² ≤ (1 - t) a² + t b²` for every real `t`, and equality holds only for
+`a = |t| D` and `b = |1 - t| D`. -/
+theorem mul_one_sub_mul_sq_le_of_triangle {a b D t : ℝ}
+    (h₁ : D ≤ a + b) (h₂ : a ≤ D + b) (h₃ : b ≤ D + a) :
+    t * (1 - t) * D ^ 2 ≤ (1 - t) * a ^ 2 + t * b ^ 2 ∧
+      ((1 - t) * a ^ 2 + t * b ^ 2 ≤ t * (1 - t) * D ^ 2 → a = |t| * D ∧ b = |1 - t| * D) := by
+  -- Exchanging `a` and `b` replaces `t` by `1 - t`.
+  wlog ht : 0 < t generalizing a b t
+  · obtain ⟨h, h'⟩ := this (by linarith) h₃ h₂ (t := 1 - t) (by linarith)
+    rw [sub_sub_cancel] at h h'
+    exact ⟨by linarith, fun hle ↦ (h' (by linarith)).symm⟩
+  have hD : 0 ≤ D := by linarith
+  have hb : |D - a| ≤ b := abs_le.mpr ⟨by linarith, by linarith⟩
+  -- The gap is (a - t D)² + t (b² - (D - a)²).
+  have hsq := pow_le_pow_left₀ (abs_nonneg _) hb 2
+  rw [sq_abs] at hsq
+  have hgap := mul_le_mul_of_nonneg_left hsq ht.le
+  refine ⟨by linarith [sq_nonneg (a - t * D)], fun h ↦ ?_⟩
+  have ha : a = t * D := sub_eq_zero.mp <| (pow_eq_zero_iff two_ne_zero).mp <|
+    le_antisymm (by linarith) (sq_nonneg _)
+  have heq : b = |D - a| := by
+    apply (pow_left_inj₀ ((abs_nonneg _).trans hb) (abs_nonneg _) two_ne_zero).mp
+    rw [sq_abs]
+    exact le_antisymm (le_of_mul_le_mul_left (by linarith [sq_nonneg (a - t * D)]) ht) hsq
+  rw [heq, ha, ← one_sub_mul, abs_mul, abs_of_nonneg hD, abs_of_pos ht]
+  exact ⟨rfl, rfl⟩
+
 end Real

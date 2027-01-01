@@ -16,6 +16,7 @@ import Mathlib.FieldTheory.Finite.Basic
 -- `Representation.isInternal_charEigenspace_pow`, the decomposition by the powers of a faithful
 -- character, applied to the group of determinant-one scalar matrices.
 import TauCeti.RepresentationTheory.GroupAlgebra.CharIdempotent
+import TauCeti.RepresentationTheory.Irreducible.CentralRestriction
 
 /-!
 # Restriction from `GL` to `SL`, and extension back
@@ -116,28 +117,12 @@ variable {ι K V : Type*} [Fintype ι] [DecidableEq ι] [Field K] [IsAlgClosed K
 irreducible on `SL` exactly when it is irreducible on `GL`, including in rank zero. -/
 @[simp]
 theorem isIrreducible_comp_toGL_iff (ρ : Representation K (Matrix.GeneralLinearGroup ι K) V) :
-    Representation.IsIrreducible (ρ.comp Matrix.SpecialLinearGroup.toGL) ↔ ρ.IsIrreducible := by
-  refine ⟨fun _ => IsIrreducible.of_comp Matrix.SpecialLinearGroup.toGL, fun hρ => ?_⟩
-  have := hρ
-  have := hρ.nontrivial
-  refine ⟨fun S => ?_⟩
-  let T : Subrepresentation ρ :=
-    { toSubmodule := S.toSubmodule
-      apply_mem_toSubmodule g v hv := by
-        obtain ⟨s, z, rfl⟩ := g.exists_toGL_mul_scalar_eq
-        obtain ⟨a, ha⟩ := IsIrreducible.exists_forall_apply_eq_smul
-          (ρ (Matrix.GeneralLinearGroup.scalar ι z)) fun g v => by
-            simpa only [map_mul, mul_apply_eq_comp] using
-              congrArg (fun g => ρ g v) (Matrix.GeneralLinearGroup.scalar_commute z g)
-        rw [map_mul, mul_apply_eq_comp, ha, map_smul]
-        exact S.toSubmodule.smul_mem a (S.apply_mem_toSubmodule s hv) }
-  refine (eq_bot_or_eq_top T).imp (fun h => ?_) fun h => ?_
-  · apply Subrepresentation.toSubmodule_injective
-    simpa only [T, Subrepresentation.toSubmodule_bot] using
-      congrArg Subrepresentation.toSubmodule h
-  · apply Subrepresentation.toSubmodule_injective
-    simpa only [T, Subrepresentation.toSubmodule_top] using
-      congrArg Subrepresentation.toSubmodule h
+    Representation.IsIrreducible (ρ.comp Matrix.SpecialLinearGroup.toGL) ↔ ρ.IsIrreducible :=
+  isIrreducible_comp_iff_of_forall_exists_mem_center ρ _ fun g ↦ by
+    obtain ⟨s, z, rfl⟩ := g.exists_toGL_mul_scalar_eq
+    refine ⟨Matrix.GeneralLinearGroup.scalar ι z, Submonoid.mem_center_iff.2 fun g ↦ ?_, s, ?_⟩
+    · exact (Matrix.GeneralLinearGroup.scalar_commute z g).symm
+    · exact (Matrix.GeneralLinearGroup.scalar_commute z _).symm
 
 section CommRing
 

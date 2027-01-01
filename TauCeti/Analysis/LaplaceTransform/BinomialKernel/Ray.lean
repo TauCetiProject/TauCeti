@@ -76,27 +76,10 @@ private theorem differentiableOn_kernel (a c : ℂ) :
   exact ((differentiableAt_id.cpow_const hts).mul
     ((differentiableAt_id.const_add 1).cpow_const h1)).differentiableWithinAt
 
-/-- The expansion of the kernel at `0`, from every direction. -/
-private theorem isBigO_kernel_sub_sum (a c : ℂ) (N : ℕ) :
-    (fun t : ℂ ↦ t ^ (a - 1) * (1 + t) ^ c -
-        ∑ k ∈ Finset.range N, Ring.choose c k * t ^ (a + k - 1))
-      =O[𝓝[≠] 0] fun t ↦ ‖t‖ ^ ((a + N).re - 1) := by
-  have ha : (fun t : ℂ ↦ t ^ (a - 1)) =O[𝓝[≠] 0] fun t ↦ ‖t‖ ^ (a.re - 1) := by
-    simpa using isBigO_cpow_rpow (l := 𝓝[≠] 0) (f := fun t : ℂ ↦ t) (g := fun _ ↦ a - 1)
-      isBoundedUnder_const
-  refine (ha.mul ((isBigO_one_add_cpow_sub_sum c N).mono nhdsWithin_le_nhds).norm_right).congr'
-    ?_ ?_ <;> filter_upwards [self_mem_nhdsWithin] with t (ht : t ≠ 0)
-  · rw [mul_sub, Finset.mul_sum]
-    refine congrArg _ (Finset.sum_congr rfl fun k _ ↦ ?_)
-    rw [add_sub_right_comm, cpow_add _ _ ht, cpow_natCast]
-    ring
-  · rw [norm_pow, add_re, natCast_re, add_sub_right_comm,
-      Real.rpow_add_natCast (norm_ne_zero_iff.2 ht)]
-
 /-- The size of the kernel at `0`: the expansion with no terms. -/
 private theorem isBigO_kernel_zero (a c : ℂ) :
     (fun t : ℂ ↦ t ^ (a - 1) * (1 + t) ^ c) =O[𝓝[≠] 0] fun t ↦ ‖t‖ ^ (a.re - 1) := by
-  simpa using isBigO_kernel_sub_sum a c 0
+  simpa using isBigO_cpow_mul_one_add_mul_cpow_sub_sum a c 1 0
 
 /-- A polynomial bound for the kernel outside the disc of radius `2`. -/
 private theorem norm_kernel_le (a c : ℂ) {t : ℂ} (ht : 2 ≤ ‖t‖) :
@@ -308,7 +291,9 @@ theorem _root_.Complex.hasAsymptoticExpansion_rayLaplace_cpow_mul_one_add_cpow
   hasAsymptoticExpansion_rayLaplace (α := fun k ↦ a + k) le_rfl le_rfl
     (differentiableOn_kernel a c).continuousOn
     (fun k ↦ by rw [add_re, natCast_re]; positivity)
-    (fun _ _ N ↦ (isBigO_kernel_sub_sum a c N).mono (nhdsWithin_mono _ fun _ ht ↦ ht.1))
+    (fun _ _ N ↦ by
+      refine Asymptotics.IsBigO.mono (l' := 𝓝[≠] (0 : ℂ)) ?_ (nhdsWithin_mono _ fun _ ht ↦ ht.1)
+      simpa only [one_mul, one_pow, mul_one] using isBigO_cpow_mul_one_add_mul_cpow_sub_sum a c 1 N)
     (fun _ _ ↦ (isBigO_kernel_exp a c one_pos).mono inf_le_left) (abs_lt.1 hθ) hδ
 
 end TauCeti

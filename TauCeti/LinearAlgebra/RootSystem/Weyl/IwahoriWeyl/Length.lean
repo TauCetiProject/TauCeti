@@ -44,6 +44,9 @@ the length is the dimension of the Iwahori orbit in the affine flag variety inde
 * `RootPairing.Base.iwahoriWeylLength_eq_sum` and `RootPairing.Base.iwahoriWeylBruhatLE_iff_forall`:
   the length and the Bruhat order in terms of the irreducible components.
 * `RootPairing.Base.iwahoriWeylLength_eq_zero_iff`: the elements of length zero are those of `Ω`.
+* `RootPairing.Base.iwahoriWeylLength_mul_of_right_eq_zero` and
+  `RootPairing.Base.iwahoriWeylLength_mul_of_left_eq_zero`: multiplication by an element of length
+  zero preserves the length.
 * `RootPairing.Base.iwahoriWeylLength_inclusion_simple_mul` and
   `RootPairing.Base.iwahoriWeylLength_mul_inclusion_simple`: multiplication by a simple reflection
   of the affine Weyl group changes the length by one.
@@ -67,6 +70,8 @@ the length is the dimension of the Iwahori orbit in the affine flag variety inde
 * `RootPairing.Base.iwahoriWeylLength_mul_le` and
   `RootPairing.Base.iwahoriWeylLength_cocharacterTranslation_nsmul`: the length is subadditive, and
   additive on the multiples of a translation.
+* `RootPairing.Base.iwahoriWeylLength_mul_eq_add_and_mul_mul_eq_add`: if the lengths add up in a
+  product of three elements, then they also do for the other bracketing.
 * `RootPairing.Base.conjExtendedAffineWeylGroup_mem_componentAlcoveStabilizer`: conjugation by an
   automorphism which preserves the base preserves `Ω`.
 * `RootPairing.Base.iwahoriWeylBruhatLE_iff_of_length_eq_add_one`: below an element one longer, the
@@ -329,6 +334,40 @@ theorem iwahoriWeylLength_mul_le (f g : P.extendedAffineWeylGroup) :
     b.iwahoriWeylLength (f * g) ≤ b.iwahoriWeylLength f + b.iwahoriWeylLength g := by
   simp only [iwahoriWeylLength_eq_sum, map_mul, ← Finset.sum_add_distrib]
   exact Finset.sum_le_sum fun C _ ↦ extendedAffineLength_mul_le _ _ _
+
+/-- If the lengths add up in the products `f (g h)` and `g h`, then they add up in the products
+`f g` and `(f g) h`. -/
+theorem iwahoriWeylLength_mul_eq_add_and_mul_mul_eq_add {f g h : P.extendedAffineWeylGroup}
+    (hf : b.iwahoriWeylLength (f * (g * h)) = b.iwahoriWeylLength f + b.iwahoriWeylLength (g * h))
+    (hg : b.iwahoriWeylLength (g * h) = b.iwahoriWeylLength g + b.iwahoriWeylLength h) :
+    b.iwahoriWeylLength (f * g) = b.iwahoriWeylLength f + b.iwahoriWeylLength g ∧
+      b.iwahoriWeylLength (f * g * h) = b.iwahoriWeylLength (f * g) + b.iwahoriWeylLength h := by
+  have h₁ := b.iwahoriWeylLength_mul_le f g
+  have h₂ := b.iwahoriWeylLength_mul_le (f * g) h
+  rw [← mul_assoc] at hf
+  omega
+
+/-- Right multiplication by an element of length zero preserves the length. -/
+theorem iwahoriWeylLength_mul_of_right_eq_zero (f : P.extendedAffineWeylGroup)
+    {g : P.extendedAffineWeylGroup} (hg : b.iwahoriWeylLength g = 0) :
+    b.iwahoriWeylLength (f * g) = b.iwahoriWeylLength f := by
+  have h := b.iwahoriWeylLength_mul_inclusion_componentAlcoveStabilizer f
+    ⟨g, (b.iwahoriWeylLength_eq_zero_iff g).1 hg⟩
+  have hg' : Subgroup.inclusion (componentAlcoveStabilizer_le_extendedAffineWeylGroup b)
+      ⟨g, (b.iwahoriWeylLength_eq_zero_iff g).1 hg⟩ = g :=
+    Subtype.ext (Subgroup.coe_inclusion _ _)
+  rwa [hg'] at h
+
+/-- Left multiplication by an element of length zero preserves the length. -/
+theorem iwahoriWeylLength_mul_of_left_eq_zero {f : P.extendedAffineWeylGroup}
+    (hf : b.iwahoriWeylLength f = 0) (g : P.extendedAffineWeylGroup) :
+    b.iwahoriWeylLength (f * g) = b.iwahoriWeylLength g := by
+  have h := b.iwahoriWeylLength_inclusion_componentAlcoveStabilizer_mul g
+    ⟨f, (b.iwahoriWeylLength_eq_zero_iff f).1 hf⟩
+  have hf' : Subgroup.inclusion (componentAlcoveStabilizer_le_extendedAffineWeylGroup b)
+      ⟨f, (b.iwahoriWeylLength_eq_zero_iff f).1 hf⟩ = f :=
+    Subtype.ext (Subgroup.coe_inclusion _ _)
+  rwa [hf'] at h
 
 /-- **Conjugation by an element of `N ⋊ W` preserves the reflections** of the Coxeter group
 `Q∨ ⋊ W`. -/

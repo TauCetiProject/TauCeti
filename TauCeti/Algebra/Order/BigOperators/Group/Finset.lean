@@ -278,7 +278,8 @@ end Finset
 
 namespace Fintype
 
-/-- Writing `w i = p * (w i / p) + w i % p` bounds the sum by the sum of the quotients. -/
+/-- For nonzero `p`, a finite sum of natural numbers is bounded by `p` times the sum of
+the quotients by `p`, plus `p - 1` for each index. -/
 theorem sum_le_mul_sum_div_add_card_mul {ι : Type*} [Fintype ι] {p : ℕ} (hp : p ≠ 0) (w : ι → ℕ) :
     ∑ i, w i ≤ p * ∑ i, w i / p + Fintype.card ι * (p - 1) := by
   rw [Finset.mul_sum, ← Finset.card_univ,
