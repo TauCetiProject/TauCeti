@@ -9,7 +9,6 @@ public import TauCeti.LinearAlgebra.BilinearForm.PairingFiltration.Basic
 public import Mathlib.LinearAlgebra.QuadraticForm.Radical
 import Mathlib.RingTheory.Ideal.Quotient.Basic
 import Mathlib.Tactic.LinearCombination
-import TauCeti.RingTheory.Ideal.Maximal
 
 /-!
 # The auxiliary lattices of the pairing filtration
@@ -124,7 +123,10 @@ theorem quadraticRadicalMod_sup_span_eq {π : R} (hmax : (Ideal.span {π}).IsMax
     rw [hu, pow_succ]
     exact mul_dvd_mul_left _ h
   -- Solve `w + a ^ 2 * u ≡ 0` modulo `π`: divide `-w` by `u`, then take a square root.
-  obtain ⟨b, hb⟩ := hmax.exists_sub_mul_mem hu0 (-w)
+  obtain ⟨c, m, hm, hcm⟩ := hmax.exists_inv hu0
+  obtain ⟨b, hb⟩ : ∃ b, -w - b * u ∈ Ideal.span {π} := ⟨-w * c, by
+    rw [show -w - -w * c * u = -w * m by linear_combination w * hcm]
+    exact Ideal.mul_mem_left _ _ hm⟩
   obtain ⟨a', ha'⟩ := hsq (Ideal.Quotient.mk _ b)
   obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective a'
   simp only at ha'
@@ -280,26 +282,26 @@ theorem filtrationQuadraticRadical_eq_top_of_lt (hi : i < -1) :
     Int.toNat_eq_zero.mpr (by omega : i + 2 ≤ 0), pow_zero]
   exact ⟨Submodule.mem_top, one_dvd _, fun _ _ ↦ one_dvd _⟩
 
-/-- Twice every vector of `Aᵢ` lies in `Zᵢ` (`2 • Aᵢ ≤ Zᵢ`) as soon as `π ∣ 2`. -/
-theorem smul_pairingFiltration_le_filtrationQuadraticRadical (h2 : π ∣ 2) :
-    (2 : R) • B.pairingFiltration π i ≤ B.filtrationQuadraticRadical π i := by
+/-- The `π`-multiples of `Aᵢ` lie in `Zᵢ`. -/
+theorem smul_pairingFiltration_le_filtrationQuadraticRadical :
+    π • B.pairingFiltration π i ≤ B.filtrationQuadraticRadical π i := by
   intro x hx
   obtain ⟨z, hz, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists ..).mp hx
   have hA := (B.mem_pairingFiltration π i).mp hz
-  have h4 : π ^ (i.toNat + 2) ∣ B ((2 : R) • z) ((2 : R) • z) := by
-    have h : B ((2 : R) • z) ((2 : R) • z) = 2 * 2 * B z z := by
+  have h4 : π ^ (i.toNat + 2) ∣ B (π • z) (π • z) := by
+    have h : B (π • z) (π • z) = π * π * B z z := by
       simp only [map_smul, LinearMap.smul_apply, smul_eq_mul]
       ring
     rw [h, pow_add, mul_comm, sq]
-    exact mul_dvd_mul (mul_dvd_mul h2 h2) (hA z)
+    exact mul_dvd_mul dvd_rfl (hA z)
   have hpolar {y : M} {n : ℕ} (hy : π ^ n ∣ B z y + B y z) :
-      π ^ (n + 1) ∣ B ((2 : R) • z) y + B y ((2 : R) • z) := by
-    have h : B ((2 : R) • z) y + B y ((2 : R) • z) = 2 * (B z y + B y z) := by
+      π ^ (n + 1) ∣ B (π • z) y + B y (π • z) := by
+    have h : B (π • z) y + B y (π • z) = π * (B z y + B y z) := by
       simp only [map_smul, LinearMap.smul_apply, smul_eq_mul]
       ring
     rw [h, pow_succ']
-    exact mul_dvd_mul h2 hy
-  have hB : (2 : R) • z ∈ B.filtrationNormKernel π i := by
+    exact mul_dvd_mul_left π hy
+  have hB : π • z ∈ B.filtrationNormKernel π i := by
     refine mem_filtrationNormKernel.mpr ⟨Submodule.smul_mem _ _ hz,
       (pow_dvd_pow π (by omega)).trans h4, fun y hy ↦ (pow_dvd_pow π (by omega)).trans
         (hpolar (n := i.toNat) (dvd_add (hA y) ((B.mem_pairingFiltration π i).mp hy z)))⟩
@@ -386,7 +388,10 @@ private theorem filtrationRadical_sup_span_eq_of_sup_span_eq
   obtain ⟨t, ht⟩ := (B.mem_pairingFiltration π i).mp hx.1 u
   have hs' : s ∉ Ideal.span {π} := fun h ↦
     hwu (by rw [hs, pow_succ]; exact mul_dvd_mul_left _ (Ideal.mem_span_singleton.mp h))
-  obtain ⟨a, ha⟩ := hmax.exists_sub_mul_mem hs' t
+  obtain ⟨c, m, hm, hcm⟩ := hmax.exists_inv hs'
+  obtain ⟨a, ha⟩ : ∃ a, t - a * s ∈ Ideal.span {π} := ⟨t * c, by
+    rw [show t - t * c * s = t * m by linear_combination (-t) * hcm]
+    exact Ideal.mul_mem_left _ _ hm⟩
   have hmem : x - a • w ∈ B.filtrationRadical π i := by
     rw [mem_filtrationRadical, hk]
     refine ⟨Submodule.sub_mem _ hx.1 (Submodule.smul_mem _ a hw.1), fun y hy ↦ ?_⟩
@@ -490,7 +495,10 @@ theorem filtrationRadical_sup_span_eq_filtrationNormOrthogonal (hB : B.IsSymm) (
     rw [Int.toNat_natCast] at hβ hs
     have hs' : s ∉ Ideal.span {π} := fun h ↦ hu (by
       rw [hB.eq e u, hs, pow_succ]; exact mul_dvd_mul_left _ (Ideal.mem_span_singleton.mp h))
-    obtain ⟨t, ht⟩ := hmax.exists_sub_mul_mem hs' β
+    obtain ⟨c, m, hm, hcm⟩ := hmax.exists_inv hs'
+    obtain ⟨t, ht⟩ : ∃ t, β - t * s ∈ Ideal.span {π} := ⟨β * c, by
+      rw [show β - β * c * s = β * m by linear_combination (-β) * hcm]
+      exact Ideal.mul_mem_left _ _ hm⟩
     have hmem : v - t • u ∈ B.filtrationNormKernel π i := by
       refine hker (Submodule.sub_mem _ hv (Submodule.smul_mem _ t huA)) ?_
       have h : B (v - t • u) e = π ^ i * (β - t * s) := by
