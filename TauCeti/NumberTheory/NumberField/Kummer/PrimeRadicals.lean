@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.Kummer.Pairing
-public import TauCeti.NumberTheory.Padics.PadicVal.Rat
 import TauCeti.NumberTheory.NumberField.ComplexConjugation.AlgebraicClosure
 import TauCeti.NumberTheory.NumberField.ComplexConjugation.Cyclotomic
+import TauCeti.NumberTheory.Padics.PadicNorm
 
 /-!
 # Radicals of primes over abelian extensions of `ℚ`

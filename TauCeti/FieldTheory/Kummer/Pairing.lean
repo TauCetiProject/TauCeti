@@ -9,7 +9,7 @@ public import TauCeti.FieldTheory.Kummer.Degree
 
 import TauCeti.FieldTheory.Kummer.Independent
 import TauCeti.GroupTheory.Finiteness
-import TauCeti.GroupTheory.QuotientGroup.PowMonoidHom
+import TauCeti.GroupTheory.QuotientGroup.Generators
 import TauCeti.LinearAlgebra.LinearIndependent.MonoidHom
 
 /-!
