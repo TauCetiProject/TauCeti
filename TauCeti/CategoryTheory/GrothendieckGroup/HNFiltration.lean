@@ -7,7 +7,6 @@ module
 
 public import TauCeti.CategoryTheory.Abelian.HNFiltration
 public import TauCeti.CategoryTheory.GrothendieckGroup.Abelian
-import TauCeti.CategoryTheory.GrothendieckGroup.EulerCharacteristic
 import TauCeti.CategoryTheory.GrothendieckGroup.SubquotientPresentation
 
 /-!

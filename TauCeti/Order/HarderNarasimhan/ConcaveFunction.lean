@@ -484,8 +484,7 @@ theorem add_hnPolygon_le_add_hnPolygon_iff (hM : ∀ p ∈ M, 0 ≤ p.1)
     dsimp only at h₂
     rw [hnExcess_add, hnExcess_of_forall_le fun a ha ↦ (hA a ha).le,
       hnExcess_eq_zero_of_forall_le hB]
-    rw [add_zero, ← add_sub_assoc, sub_le_iff_le_add', ← h₁, add_left_comm]
-    exact h₃.trans (add_le_add le_rfl h₂)
+    linear_combination h₂ + h₃ - h₁
   · intro hle x
     have hx : 0 ≤ max 0 (min x (M.map Prod.fst).sum) := le_max_left _ _
     have hxM : max 0 (min x (M.map Prod.fst).sum) ≤ (M.map Prod.fst).sum :=
@@ -493,10 +492,9 @@ theorem add_hnPolygon_le_add_hnPolygon_iff (hM : ∀ p ∈ M, 0 ≤ p.1)
     rw [← hnPolygon_max_min M, ← hnPolygon_max_min N, ← h]
     obtain ⟨t, ht⟩ := (isLeast_hnPolygon (M := N) hx (hxM.trans_eq h)).1
     dsimp only at ht
-    rw [← ht, add_left_comm]
-    refine (add_le_add le_rfl ((isLeast_hnPolygon hx hxM).2 ⟨t, rfl⟩)).trans ?_
-    rw [add_left_comm]
-    exact add_le_add le_rfl (hle t)
+    have h₁ := (isLeast_hnPolygon hx hxM).2 ⟨t, rfl⟩
+    dsimp only at h₁
+    linear_combination h₁ + hle t + ht
 
 /-- **The order of polygons.** For two lists of pieces of the same total rank, one polygon lies
 below the other if and only if its excess over every slope is at most that of the other. Only the

@@ -61,6 +61,7 @@ theorem Modules.IsFlatOver.free_stalk_fiberι [M.IsFinitePresentation] (hM : M.I
     .of_compHom ..
   have : Module.Flat (S.presheaf.stalk (f x)) (M.presheaf.stalk x) :=
     Modules.isFlatOver_iff.1 hM x
+  -- The stalks of `X.sheaf` and of the sheaf of modules `M` are by definition those used here.
   have : Module.FinitePresentation (X.presheaf.stalk x) (M.presheaf.stalk x) :=
     SheafOfModules.finitePresentation_stalk (R := X.sheaf) (M := M) x
   exact .of_flat_of_map_maximalIdeal_eq (R := S.presheaf.stalk (f x))

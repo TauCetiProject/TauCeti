@@ -68,12 +68,18 @@ theorem finrank_stalk_pullback (x : X)
     [hM : Module.Free (Y.presheaf.stalk (f x)) (M.presheaf.stalk (f x))] :
     Module.finrank (X.presheaf.stalk x) (((pullback f).obj M).presheaf.stalk x) =
       Module.finrank (Y.presheaf.stalk (f x)) (M.presheaf.stalk (f x)) := by
+  -- `pullbackStalkEquiv` is stated with the stalks of the sheaves of rings `X.sheaf` and `Y.sheaf`.
+  -- They are the local rings by definition, but instance search does not see that they are
+  -- nontrivial, which is needed for the rank of a free module.
   have : Nontrivial ↑(TopCat.Presheaf.stalk X.sheaf.obj x) :=
     inferInstanceAs (Nontrivial (X.presheaf.stalk x))
   have : Nontrivial ↑(TopCat.Presheaf.stalk Y.sheaf.obj (f x)) :=
     inferInstanceAs (Nontrivial (Y.presheaf.stalk (f x)))
-  -- The module structure in `hM` is that of the stalk of the underlying presheaf of modules.
-  exact (pullbackStalkEquiv f.toRingCatSheafHom M x).finrank_eq.symm.trans
-    (@Module.finrank_baseChange _ _ _ _ _ _ _ _ _ hM (stalkAlgebra f.toRingCatSheafHom x))
+  let := stalkAlgebra f.toRingCatSheafHom x
+  refine (pullbackStalkEquiv f.toRingCatSheafHom M x).finrank_eq.symm.trans ?_
+  apply +allowSynthFailures Module.finrank_baseChange
+  -- The module structure in `hM` is by definition that of the stalk of the underlying presheaf of
+  -- modules, which `pullbackStalkEquiv` uses.
+  exact hM
 
 end AlgebraicGeometry.Scheme.Modules
