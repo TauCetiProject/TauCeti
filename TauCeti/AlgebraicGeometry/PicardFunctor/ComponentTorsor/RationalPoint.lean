@@ -9,7 +9,8 @@ public import TauCeti.AlgebraicGeometry.Geometrically.Integral
 public import TauCeti.AlgebraicGeometry.PicardFunctor.ComponentTorsor.Basic
 public import TauCeti.AlgebraicGeometry.PicardFunctor.SheafPoints
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
-public import TauCeti.AlgebraicGeometry.Pullback.Identity
+public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.Iso
+public import TauCeti.AlgebraicGeometry.Pullback.Integral
 
 /-!
 # Points of the Picard components over a field with a rational point
@@ -189,24 +190,30 @@ def picardComponentIdEquivOfSection :
     (Over.mk (𝟙 (Spec (.of k))) ⟶ picardComponent (X ↘ Spec (.of k)) d) ≃
       {a : LineBundleClass X // a.eulerDegree k = d} :=
   (picardComponentEquivOfSection (X ↘ Spec (.of k)) (𝟙 _)
-      (identityFiberPoint (X ↘ Spec (.of k)) hx₀)
-      (identityFiberPoint_fst (X ↘ Spec (.of k)) hx₀) d).trans
+      (pullback.lift (𝟙 _) x₀ (by rw [Category.id_comp, hx₀]) :
+        Spec (.of k) ⟶ pullback (𝟙 _) (X ↘ Spec (.of k)))
+      (pullback.lift_fst _ _ _) d).trans
     (Equiv.subtypeEquiv
-      (LineBundleClass.pullbackEquiv (identityFiberIso (X ↘ Spec (.of k))).symm).toEquiv
+      (LineBundleClass.pullbackEquiv
+        (asIso (pullback.snd (𝟙 (Spec (.of k))) (X ↘ Spec (.of k)))).symm).toEquiv
       fun a ↦ by
         rw [MulEquiv.toEquiv_eq_coe, EquivLike.coe_coe, LineBundleClass.pullbackEquiv_apply,
-          Iso.symm_hom, LineBundleClass.eulerDegree_pullback_of_isIso _
-            (identityFiberIso_inv_comp (X ↘ Spec (.of k)))])
+          Iso.symm_hom, asIso_inv, LineBundleClass.eulerDegree_pullback_of_isIso _
+            (by rw [pullback_inv_snd_fst_of_left_isIso, IsIso.inv_id, Category.comp_id] :
+              inv (pullback.snd (𝟙 (Spec (.of k))) (X ↘ Spec (.of k))) ≫
+                pullback.fst _ _ = X ↘ Spec (.of k))])
 
 /-- `picardComponentIdEquivOfSection` is `picardComponentEquivOfSection` at the identity of
 `Spec k`, pulled back from the fibre to `X`. -/
 theorem coe_picardComponentIdEquivOfSection
     (φ : Over.mk (𝟙 (Spec (.of k))) ⟶ picardComponent (X ↘ Spec (.of k)) d) :
     (picardComponentIdEquivOfSection hx₀ d φ).val =
-      LineBundleClass.pullback (identityFiberIso (X ↘ Spec (.of k))).inv
+      LineBundleClass.pullback
+        (asIso (pullback.snd (𝟙 (Spec (.of k))) (X ↘ Spec (.of k)))).inv
         (picardComponentEquivOfSection (X ↘ Spec (.of k)) (𝟙 _)
-          (identityFiberPoint (X ↘ Spec (.of k)) hx₀)
-          (identityFiberPoint_fst (X ↘ Spec (.of k)) hx₀) d φ).val := by
+          (pullback.lift (𝟙 _) x₀ (by rw [Category.id_comp, hx₀]) :
+            Spec (.of k) ⟶ pullback (𝟙 _) (X ↘ Spec (.of k)))
+          (pullback.lift_fst _ _ _) d φ).val := by
   simp only [picardComponentIdEquivOfSection, Equiv.trans_apply, Equiv.subtypeEquiv_apply,
     MulEquiv.toEquiv_eq_coe, EquivLike.coe_coe, LineBundleClass.pullbackEquiv_apply, Iso.symm_hom]
 
@@ -217,10 +224,11 @@ theorem pullback_picardComponentIdEquivOfSection
     LineBundleClass.pullback (pullback.snd (𝟙 (Spec (.of k))) (X ↘ Spec (.of k)))
         (picardComponentIdEquivOfSection hx₀ d φ).val =
       (picardComponentEquivOfSection (X ↘ Spec (.of k)) (𝟙 _)
-        (identityFiberPoint (X ↘ Spec (.of k)) hx₀)
-        (identityFiberPoint_fst (X ↘ Spec (.of k)) hx₀) d φ).val := by
-  rw [coe_picardComponentIdEquivOfSection, ← identityFiberIso_hom, LineBundleClass.pullback_comp,
-    Iso.hom_inv_id, LineBundleClass.pullback_id]
+        (pullback.lift (𝟙 _) x₀ (by rw [Category.id_comp, hx₀]) :
+          Spec (.of k) ⟶ pullback (𝟙 _) (X ↘ Spec (.of k)))
+        (pullback.lift_fst _ _ _) d φ).val := by
+  rw [coe_picardComponentIdEquivOfSection, LineBundleClass.pullback_comp, asIso_inv,
+    IsIso.hom_inv_id, LineBundleClass.pullback_id]
 
 end IdentityDegree
 

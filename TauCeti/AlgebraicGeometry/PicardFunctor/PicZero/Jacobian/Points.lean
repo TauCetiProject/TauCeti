@@ -98,11 +98,36 @@ theorem coe_jacobianPointsAddEquivPicZero
       (picardComponentIdEquivOfSection hx₀ 0
         ((specSectionsMulEquiv k (jacobian (X ↘ Spec (.of k))).toOver).symm P.toMul ≫
           eqToHom (jacobian_toOver (X ↘ Spec (.of k))))).val := by
-  -- Unfolding the composite gives the degree-zero equivalence applied to the transported section.
-  change (picardComponentIdEquivOfSection hx₀ 0
-    (Hom.mulEquivCongrRight (eqToIso (jacobian_toOver (X ↘ Spec (.of k)))) _
-      ((specSectionsMulEquiv k (jacobian (X ↘ Spec (.of k))).toOver).symm P.toMul))).val = _
-  congr 2
+  let s : 𝟙_ (Over (Spec (.of k))) ⟶ (jacobian (X ↘ Spec (.of k))).toOver :=
+    (specSectionsMulEquiv k (jacobian (X ↘ Spec (.of k))).toOver).symm P.toMul
+  let e := eqToIso (jacobian_toOver (X ↘ Spec (.of k)))
+  have htransport :
+      Hom.mulEquivCongrRight e (𝟙_ (Over (Spec (.of k)))) s =
+        s ≫ eqToHom (jacobian_toOver (X ↘ Spec (.of k))) :=
+    (Hom.mulEquivCongrRight_apply e _ s).trans <|
+      (DFunLike.congr_fun (MonCat.hom_ofHom _) s).trans <|
+        (IsMonHom.monoidHom_apply e.hom _ s).trans <|
+          congrArg (fun f ↦ s ≫ f) (eqToIso.hom _)
+  let t := (Hom.mulEquivCongrRight e (𝟙_ (Over (Spec (.of k))))).toAdditive
+    ((specSectionsMulEquiv k (jacobian (X ↘ Spec (.of k))).toOver).symm.toAdditive P)
+  have hcomp : jacobianPointsAddEquivPicZero hx₀ P = picardComponentZeroIdAddEquiv hx₀ t :=
+    (AddEquiv.trans_apply _ _ P).trans (AddEquiv.trans_apply _ _ _)
+  have ht : t.toMul = Hom.mulEquivCongrRight e (𝟙_ (Over (Spec (.of k)))) s := by
+    dsimp only [t, s]
+    exact congrArg Additive.toMul <|
+      (MulEquiv.toAdditive_apply_apply _ _).trans <|
+        congrArg Additive.ofMul <| congrArg _ <| congrArg Additive.toMul <|
+          MulEquiv.toAdditive_apply_apply _ _
+  -- By definition, `picardComponentZeroIdAddEquiv` sends a point to its value under
+  -- `picardComponentIdEquivOfSection`.
+  have hzero :
+      ((picardComponentZeroIdAddEquiv hx₀ t : LineBundleClass.picZero k X) :
+        Additive (LineBundleClass X)).toMul =
+      (picardComponentIdEquivOfSection hx₀ 0 t.toMul).val := rfl
+  exact (congrArg (fun a : LineBundleClass.picZero k X ↦
+        (a : Additive (LineBundleClass X)).toMul) hcomp).trans <|
+    hzero.trans <| congrArg (fun q ↦ (picardComponentIdEquivOfSection hx₀ 0 q).val)
+      (ht.trans htransport)
 
 /-- The class on `X` assigned to a rational point `P` of the Jacobian represents, on the fibre
 over the identity, the same section of the relative Picard sheaf as `P` does under

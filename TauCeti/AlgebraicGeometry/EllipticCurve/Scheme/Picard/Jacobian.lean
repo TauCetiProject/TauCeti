@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.Curves.Picard.AbelJacobiBaseChange
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.AbelianVariety
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.ConstantExtension
-import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.GroupLaw
 import TauCeti.AlgebraicGeometry.Geometrically.Irreducible
 import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.GenusOne.Represented
 public import TauCeti.AlgebraicGeometry.PicardFunctor.FinitePresentation
@@ -54,12 +53,6 @@ open TauCeti TauCeti.AlgebraicGeometry AbelianVariety AbelianVariety.Hom
 
 variable {K : Type u} [Field K] (W : WeierstrassCurve K) [W.IsElliptic]
 
-private theorem finrank_cohomology_one_projModel :
-    Module.finrank K
-      (Scheme.Modules.Cohomology (InvertibleSheaf.trivial W.projModel).obj 1) = 1 := by
-  rw [← Scheme.genus_def]
-  exact W.genus_projModel
-
 /-- **The Abel–Jacobi morphism of a Weierstrass elliptic curve.** The morphism
 `projModel W ⟶ Jac (projModel W)` sending a point `P` to the class of `𝒪(P − O)`. -/
 def projModelAbelJacobi :
@@ -75,9 +68,14 @@ instance isIso_projModelAbelJacobi : IsIso W.projModelAbelJacobi := by
       (jacobian (W.projModel ↘ Spec (.of K))).toOver.hom := by
     rw [jacobian_toOver]
     infer_instance
+  have hcohomology :
+      Module.finrank K
+        (Scheme.Modules.Cohomology (InvertibleSheaf.trivial W.projModel).obj 1) = 1 := by
+    rw [← Scheme.genus_def]
+    exact W.genus_projModel
   have : IsIso W.projModelAbelJacobi.left :=
     isIso_abelJacobi_of_genus_eq_one_of_locallyOfFiniteType W.projModel W.projModelZero_over
-      (jacobianRepresentableBy (W.projModel ↘ Spec (.of K))) W.finrank_cohomology_one_projModel
+      (jacobianRepresentableBy (W.projModel ↘ Spec (.of K))) hcohomology
   exact Over.isIso_of_isIso_left W.projModelAbelJacobi
 
 /-- The identity morphism on the projective model of the elliptic curve `W`, viewed as an
