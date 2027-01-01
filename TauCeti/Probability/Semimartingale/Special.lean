@@ -316,9 +316,10 @@ theorem _root_.MeasureTheory.StronglyAdapted.isSemimartingaleDecomposition_predi
   have hC : IsPredictableCompensator (X - fun _ ↦ X ⊥) (predictablePart X 𝓕 P) 𝓕 P := by
     convert (hX.isPredictableCompensator_predictablePart hX_int).add_isLocalMartingale
       (isLocalMartingale_const_of_stronglyMeasurable (hX ⊥).neg) using 1
-    exact sub_eq_add_neg _ _
+    ext n ω
+    simp [sub_eq_add_neg]
   have h := (hX.isSemimartingaleDecomposition_of_locallyFiniteOrder (P := P)).compensator hC
-  rwa [zero_add] at h
+  rwa [zero_add, Nat.bot_eq_zero] at h
 
 /-- In discrete time, the predictable finite variation part of a semimartingale decomposition of an
 adapted process with integrable values is indistinguishable from the predictable part of Doob's
