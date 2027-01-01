@@ -170,9 +170,13 @@ theorem lpsGraph_def (x y : ZMod q) :
 when `g⁻¹ h` lies in the connection set. -/
 theorem lpsGraph_adj {g h : lpsGroup p q} :
     (lpsGraph p q x y).Adj g h ↔ g ≠ h ∧ (g : PGL(2, ZMod q))⁻¹ * h ∈ lpsSet p q x y := by
-  rw [lpsGraph_def]
-  apply mulCayley_adj_iff_ne_and_of_inv_eq
-  exact congrArg (Set.preimage ((↑) : lpsGroup p q → PGL(2, ZMod q))) (inv_lpsSet p x y)
+  have hS : (((↑) : lpsGroup p q → PGL(2, ZMod q)) ⁻¹' lpsSet p q x y)⁻¹ =
+      (↑) ⁻¹' lpsSet p q x y := by
+    ext k
+    rw [Set.mem_inv, Set.mem_preimage, Set.mem_preimage, Subgroup.coe_inv, ← Set.mem_inv,
+      inv_lpsSet]
+  rw [lpsGraph_def, mulCayley_adj_iff_ne_and_of_inv_eq hS, Set.mem_preimage, Subgroup.coe_mul,
+    Subgroup.coe_inv]
 
 end Graph
 

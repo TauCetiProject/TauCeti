@@ -138,10 +138,10 @@ namespace TauCeti
 
 section Splitting
 
-variable {R : Type*} [CommRing R] {x y : R}
+variable {R : Type*} [Ring R]
 
-/-- The matrix over a commutative ring `R` attached to `x, y ∈ R` and an integral quaternion. If
-`x² + y² + 1 = 0`, it is the image of the reduction of the quaternion under the representation
+/-- The matrix over a ring `R` attached to `x, y ∈ R` and an integral quaternion. If `R` is
+commutative and `x² + y² + 1 = 0`, it is the image of its reduction under the representation
 `ℍ[R] →ₐ[R] M₂(R)` of `Quaternion.sqAddSqToMatrix`; see
 `TauCeti.quaternionSplitting_eq_sqAddSqToMatrix`. -/
 def quaternionSplitting (x y : R) (α : ℍ[ℤ]) : Matrix (Fin 2) (Fin 2) R :=
@@ -155,13 +155,6 @@ theorem quaternionSplitting_def (x y : R) (α : ℍ[ℤ]) :
         -(α.imI * y) - α.imJ + α.imK * x, α.re - α.imI * x - α.imK * y] :=
   (rfl)
 
-/-- For `x² + y² + 1 = 0`, the matrix map is reduction to `ℍ[R]` followed by the representation
-`Quaternion.sqAddSqToMatrix`. -/
-theorem quaternionSplitting_eq_sqAddSqToMatrix (h : x ^ 2 + y ^ 2 + 1 = 0) (α : ℍ[ℤ]) :
-    quaternionSplitting x y α =
-      Quaternion.sqAddSqToMatrix h (Quaternion.map (Int.castRingHom R) α) := by
-  simp [quaternionSplitting_def, Quaternion.sqAddSqToMatrix_apply]
-
 /-- The matrix map takes `1` to `1`. -/
 @[simp]
 theorem quaternionSplitting_one (x y : R) : quaternionSplitting x y 1 = 1 := by
@@ -172,7 +165,18 @@ theorem quaternionSplitting_one (x y : R) : quaternionSplitting x y 1 = 1 := by
 theorem quaternionSplitting_neg (x y : R) (α : ℍ[ℤ]) :
     quaternionSplitting x y (-α) = -quaternionSplitting x y α := by
   ext i j
-  fin_cases i <;> fin_cases j <;> simp [quaternionSplitting_def] <;> ring
+  fin_cases i <;> fin_cases j <;> simp [quaternionSplitting_def] <;> abel
+
+end Splitting
+
+variable {R : Type*} [CommRing R] {x y : R}
+
+/-- For `x² + y² + 1 = 0`, the matrix map is reduction to `ℍ[R]` followed by the representation
+`Quaternion.sqAddSqToMatrix`. -/
+theorem quaternionSplitting_eq_sqAddSqToMatrix (h : x ^ 2 + y ^ 2 + 1 = 0) (α : ℍ[ℤ]) :
+    quaternionSplitting x y α =
+      Quaternion.sqAddSqToMatrix h (Quaternion.map (Int.castRingHom R) α) := by
+  simp [quaternionSplitting_def, Quaternion.sqAddSqToMatrix_apply]
 
 /-- The matrix map takes conjugation to the adjugate. -/
 @[simp]
@@ -191,7 +195,5 @@ theorem det_quaternionSplitting (h : x ^ 2 + y ^ 2 + 1 = 0) (α : ℍ[ℤ]) :
     (quaternionSplitting x y α).det = (Quaternion.normSq α : ℤ) := by
   rw [quaternionSplitting_eq_sqAddSqToMatrix h, Quaternion.det_sqAddSqToMatrix]
   simp [Quaternion.normSq_def']
-
-end Splitting
 
 end TauCeti

@@ -24,9 +24,13 @@ theorem CharP.exists_sq_add_sq_eq_intCast (R : Type*) [Ring R] (p : ℕ)
   refine ⟨a.val, b.val, ?_⟩
   simpa using congr(ZMod.castHom dvd_rfl R $hab)
 
-/-- A ring of prime characteristic, in particular every finite field, has a solution of
+/-- A semiring of prime characteristic, in particular every finite field, has a solution of
 `x² + y² + 1 = 0`. -/
-theorem CharP.exists_sq_add_sq_add_one_eq_zero (R : Type*) [Ring R] (p : ℕ)
+theorem CharP.exists_sq_add_sq_add_one_eq_zero (R : Type*) [Semiring R] (p : ℕ)
     [Fact p.Prime] [CharP R p] : ∃ x y : R, x ^ 2 + y ^ 2 + 1 = 0 := by
-  obtain ⟨a, b, h⟩ := CharP.exists_sq_add_sq_eq_intCast R p (-1)
-  exact ⟨a, b, eq_neg_iff_add_eq_zero.mp (by simpa using h)⟩
+  obtain ⟨a, b, h⟩ := CharP.exists_sq_add_sq_eq_intCast (ZMod p) p (-1)
+  refine ⟨a, b, ?_⟩
+  have hd : p ∣ a ^ 2 + b ^ 2 + 1 := by
+    rw [← CharP.cast_eq_zero_iff (ZMod p) p]
+    simp [h]
+  simpa using (CharP.cast_eq_zero_iff R p _).mpr hd
