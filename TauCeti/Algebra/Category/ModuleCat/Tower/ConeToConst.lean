@@ -187,10 +187,7 @@ theorem transition_comp_coneToConstEvalIso_hom {m : ℕ} {Y : CochainComplex (Mo
   rw [Iso.trans_hom, Iso.trans_hom, Category.assoc,
     mappingCone.mapHomologicalComplexIso_hom_naturality_assoc]
   congr 1
-  refine (mappingCone.map_comp _ _ _ _ _ _ _ _ comm).symm.trans
-    (Eq.trans ?_ (mappingCone.map_comp _ _ _ _ _ comm' _ _ _))
-  -- `congr 1` closes the goals on the source and on the target with `hρ` and `hconst`.
-  congr 1
+  exact mappingCone.map_comp_map_eq_map_comp_map _ comm comm' hψ hρ hconst
 
 end Eval
 

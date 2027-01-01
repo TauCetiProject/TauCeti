@@ -9,11 +9,11 @@ public import Mathlib.NumberTheory.LocalField.Basic
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import TauCeti.Algebra.Quaternion.NormForm
 public import TauCeti.Topology.Algebra.Quaternion.ModuleTopology
-import Mathlib.GroupTheory.Abelianization.Defs
 import Mathlib.Topology.Algebra.Group.OpenMapping
 import Mathlib.Topology.Algebra.Group.Units
 import Mathlib.Topology.Baire.LocallyCompactRegular
 import TauCeti.Algebra.Quaternion.Commutator
+import TauCeti.GroupTheory.Abelianization.Basic
 import TauCeti.NumberTheory.LocalField.Quaternion.NormImage
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Descent
@@ -57,7 +57,6 @@ variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchi
 /-- **The reduced norm over a local field is an open quotient map** `ℍ[K,a,b]ˣ → Kˣ`. -/
 theorem isOpenQuotientMap_units_map_normFormMonoidHom_of_isNonarchimedeanLocalField :
     IsOpenQuotientMap (Units.map (normFormMonoidHom (a : K) 0 (b : K))) := by
-  have := IsModuleTopology.isTopologicalRing K ℍ[K,(a : K),(b : K)]
   have hsurj := MonoidHom.range_eq_top.mp
     (range_units_map_normFormMonoidHom_eq_top_of_isNonarchimedeanLocalField a b)
   have hcont := continuous_units_map_normFormMonoidHom (a : K) 0 (b : K)
@@ -74,9 +73,8 @@ def unitsHomEquivOfIsNonarchimedeanLocalField :
     ⟨Units.map (normFormMonoidHom (a : K) 0 (b : K)), continuous_units_map_normFormMonoidHom ..⟩
     (isOpenQuotientMap_units_map_normFormMonoidHom_of_isNonarchimedeanLocalField
       a b).isQuotientMap).trans <|
-      Equiv.subtypeUnivEquiv fun π ↦ (ker_units_map_normFormMonoidHom a b).trans_le <|
-        (Group.Abelianization.commutator_le_ker π.toMonoidHom.toHomUnits).trans
-          (MonoidHom.ker_toHomUnits _).le
+      Equiv.subtypeUnivEquiv fun π ↦ (ker_units_map_normFormMonoidHom a b).trans_le
+        π.toMonoidHom.commutator_le_ker
 
 /-- `unitsHomEquivOfIsNonarchimedeanLocalField` is composition with the reduced norm. -/
 @[simp]

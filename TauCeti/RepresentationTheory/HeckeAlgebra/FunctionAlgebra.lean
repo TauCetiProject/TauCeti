@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.HeckeAlgebra.GelfandTrick
 public import TauCeti.RepresentationTheory.OfMulAction.Coset.Lift
 import TauCeti.GroupTheory.Coset.Basic
+import TauCeti.GroupTheory.Coset.SubgroupOf
 
 /-!
 # The algebra of Hecke functions
@@ -24,11 +25,17 @@ of left cosets.
 * `Subgroup.HeckeFunctionAlgebra`: the `A`-algebra of Hecke functions, with support bounds
   `Subgroup.HeckeFunctionAlgebra.support_mul_subset` and
   `Subgroup.HeckeFunctionAlgebra.support_pow_subset`.
+* `Subgroup.HeckeFunctionAlgebra.finite_support_apply_mul_out`: on a translate `g H` of a subgroup
+  `H`, a Hecke function is supported on finitely many cosets of `H ∩ K`, and
+  `Subgroup.HeckeFunctionAlgebra.apply_mul_out_subgroupOf`: its values there can be computed at any
+  representatives of these cosets.
 * `Representation.heckeAction`: for a representation `π` of `G` on an `A`-module `W`, the
   `A`-algebra homomorphism from `Subgroup.HeckeFunctionAlgebra K A` to the endomorphisms of the
   `K`-fixed vectors `weightSpace (π.comp K.subtype) 1` of `π`, sending `f` to the Hecke operator
   `v ↦ ∑ᶠ q : G ⧸ K, f q.out • π q.out v`. So `T_{f * f'} = T_f ∘ T_{f'}`
   (`Subgroup.HeckeFunctionAlgebra.heckeOp_mul`) and `T_1 = id`.
+* `Representation.IntertwiningMap.apply_heckeOp`: intertwining maps commute with the operators of
+  Hecke functions.
 * `Representation.coeff_heckeOp_ofMulAction_single_mk_one`: on the representation of `G` by left
   translations on `A[G ⧸ K]`, the Hecke operator of `f` sends the basis vector of the coset `K` to
   the element with coefficients `q ↦ f q.out`; so a Hecke function is recovered from its operator.
@@ -209,6 +216,22 @@ theorem isHeckeFunction (f : K.HeckeFunctionAlgebra A) : K.IsHeckeFunction f :=
 @[simp] theorem apply_out (f : K.HeckeFunctionAlgebra A) (x : G) : f (x : G ⧸ K).out = f x := by
   simpa only [one_mul] using f.isHeckeFunction.apply_mul_out 1 x
 
+/-- For a Hecke function `f` of level `K` and a subgroup `H`, the value of `f` at `g * h` for
+`h : H` depends only on the coset of `h` in `H ⧸ (H ∩ K)`: it can be computed at the chosen
+representative of that coset. -/
+@[simp] theorem apply_mul_out_subgroupOf (f : K.HeckeFunctionAlgebra A) (H : Subgroup G) (g : G)
+    (h : H) : f (g * ((h : H ⧸ K.subgroupOf H).out : G)) = f (g * h) :=
+  QuotientGroup.apply_out_mk (f := fun x : H ↦ f (g * x)) (fun x k hk ↦ by
+    rw [Subgroup.coe_mul, ← mul_assoc,
+      f.isHeckeFunction.mul_right _ (Subgroup.mem_subgroupOf.1 hk)]) h
+
+/-- For a Hecke function `f` of level `K`, a subgroup `H` and `g : G`, only finitely many cosets of
+`H ∩ K` in `H` contribute to the sum of `f (g * h)` over `h ∈ H ⧸ (H ∩ K)`. -/
+theorem finite_support_apply_mul_out (f : K.HeckeFunctionAlgebra A) (H : Subgroup G) (g : G) :
+    (Function.support fun h : H ⧸ K.subgroupOf H ↦ f (g * (h.out : G))).Finite :=
+  Subgroup.finite_support_apply_mul_out (fun x _ hk ↦ f.isHeckeFunction.mul_right x hk)
+    f.isHeckeFunction.finite_support H g
+
 instance : Zero (K.HeckeFunctionAlgebra A) := ⟨⟨0, K.isHeckeFunction_zero⟩⟩
 
 instance : Add (K.HeckeFunctionAlgebra A) :=
@@ -327,6 +350,16 @@ theorem heckeOp_mul (f f' : K.HeckeFunctionAlgebra A) (π : Representation A G W
   rw [coe_mul, f'.isHeckeFunction.heckeOp_comp f.isHeckeFunction hv]
 
 end Subgroup.HeckeFunctionAlgebra
+
+/-- **Hecke operators commute with intertwining maps.** An intertwining map carries the operator of
+a Hecke function on its source to the operator of the same function on its target. -/
+theorem Representation.IntertwiningMap.apply_heckeOp {K : Subgroup G} {W' : Type*}
+    [AddCommMonoid W'] [Module A W'] {π : Representation A G W} {σ : Representation A G W'}
+    (T : IntertwiningMap π σ) (f : K.HeckeFunctionAlgebra A) (v : W) :
+    T (π.heckeOp K f v) = σ.heckeOp K f (T v) := by
+  have hf := f.isHeckeFunction.finite_support
+  rw [← π.heckeOperator_apply_eq_heckeOp hf, ← σ.heckeOperator_apply_eq_heckeOp hf]
+  exact heckeOperator_apply_map hf T.toLinearMap (fun g _ ↦ T.isIntertwining π σ g) v
 
 /-! ### The action on `K`-fixed vectors -/
 

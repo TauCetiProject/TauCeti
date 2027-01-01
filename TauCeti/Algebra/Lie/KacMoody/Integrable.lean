@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.KacMoody.Irreducible
 public import TauCeti.Algebra.Lie.Submodule.LocallyFinite
-import TauCeti.Algebra.Lie.Sl2.WeightString
+import TauCeti.Algebra.Lie.Sl2.LowestWeightString
 
 /-!
 # Integrability of simple highest-weight Kac–Moody modules
@@ -157,6 +157,24 @@ theorem exists_nat_of_pow_negativeGenerator_eq_zero {μ : K}
 
 end HighestWeight
 
+/-- If a highest vector has simple coroot weight `n` and some lowering power kills it,
+then its `(n + 1)`-st lowering power vanishes.
+
+This is the Chevalley-generator form of `IsSl2Triple.pow_toEnd_e_apply_eq_zero` for the dual
+triple. The Noetherian string endpoint in Mathlib is
+`IsSl2Triple.HasPrimitiveVectorWith.pow_toEnd_f_eq_zero_of_eq_nat`. -/
+theorem pow_negativeGenerator_eq_zero_of_exists_pow [CharZero K] {i : I} {n : ℕ}
+    (hdiag : A i i = 2) (hh : ⁅cartanElement R (R.coroot i), v⁆ = (n : K) • v)
+    (he : ⁅positiveGenerator R i, v⁆ = 0)
+    (hf : ∃ k : ℕ, (toEnd K (PresentedLieAlgebra R) M (negativeGenerator R i) ^ k) v = 0) :
+    (toEnd K (PresentedLieAlgebra R) M (negativeGenerator R i) ^ (n + 1)) v = 0 := by
+  let := HasUniqueDiv.of_isTorsionFree K (PresentedLieAlgebra R)
+  rcases isSl2TripleOrZero_iff.mp (isSl2TripleOrZero_generators (R := R) hdiag) with
+    ⟨_, _, hF⟩ | t
+  · simp [hF]
+  · let := HasUniqueDiv.of_isTorsionFree K M
+    exact t.symm.pow_toEnd_e_apply_eq_zero K hf (by rw [neg_lie, hh, Nat.cast_smul_eq_nsmul]) he
+
 section LocalNilpotence
 
 variable (hgen : LieSubmodule.lieSpan K (PresentedLieAlgebra R) {v} = ⊤)
@@ -178,6 +196,18 @@ theorem locallyNilpotent_negativeGenerator_of_pow_eq_zero {i : I} {k : ℕ}
   exact TauCeti.exists_pow_toEnd_eq_zero_of_lieSpan_singleton_eq_top
     (locallyNilpotent_negativeGenerator R i) hgen hk m
 
+include hgen in
+/-- A cyclic highest-weight module is integrable if each simple lowering generator
+annihilates the highest vector after finitely many steps. -/
+theorem isIntegrable_of_highestWeight (hv : v ∈ weightSpace R M lam)
+    (hpos : ∀ i, ⁅positiveGenerator R i, v⁆ = 0)
+    (hneg : ∀ i, ∃ k : ℕ, (toEnd K (PresentedLieAlgebra R) M (negativeGenerator R i) ^ k) v = 0) :
+    IsIntegrable R M := by
+  refine ⟨iSup_weightSpace_eq_top hv hgen,
+    fun i => locallyNilpotent_positiveGenerator_of_highestWeight hgen (hpos i), fun i => ?_⟩
+  obtain ⟨k, hk⟩ := hneg i
+  exact locallyNilpotent_negativeGenerator_of_pow_eq_zero hgen hk
+
 end LocalNilpotence
 
 /-- A simple highest-weight module is integrable if and only if its highest weight has
@@ -193,11 +223,9 @@ theorem isIntegrable_iff_of_isIrreducible [CharZero K]
   · obtain ⟨k, hk⟩ := h.2.2 i v
     exact exists_nat_of_pow_negativeGenerator_eq_zero
       (hdiag i) hv0 (mem_weightSpace_iff.mp hv (R.coroot i)) (hpos i) hk
-  · refine ⟨iSup_weightSpace_eq_top hv hgen,
-      fun i => locallyNilpotent_positiveGenerator_of_highestWeight hgen (hpos i), fun i m => ?_⟩
+  · refine isIntegrable_of_highestWeight hgen hv hpos fun i => ?_
     obtain ⟨n, hn⟩ := h i
-    exact locallyNilpotent_negativeGenerator_of_pow_eq_zero hgen
-      (pow_negativeGenerator_eq_zero_of_isIrreducible (hdiag i) hv hpos hn) m
+    exact ⟨n + 1, pow_negativeGenerator_eq_zero_of_isIrreducible (hdiag i) hv hpos hn⟩
 
 /-- **Integrability of `L(λ)`.** For a generalized Cartan matrix, the simple highest-weight
 module is integrable exactly for dominant integral highest weights. -/

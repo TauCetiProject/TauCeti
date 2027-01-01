@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.Subgroup.LinearTangent.Conjugation
-public import TauCeti.MeasureTheory.Group.TranslationStabilizer
+public import TauCeti.MeasureTheory.Group.Translation.Stabilizer
 
 /-!
 # Tangent spaces of measure stabilizers

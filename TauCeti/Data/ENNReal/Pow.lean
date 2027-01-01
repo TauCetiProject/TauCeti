@@ -6,14 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Basic.ENNReal.Real
-import Mathlib.Basic.ENNReal.Operations
+import Mathlib.Basic.ENNReal.Inv
 import TauCeti.Algebra.Order.Archimedean.Basic
 
 /-!
-# Comparison of powers in the extended nonnegative reals
+# Powers in the extended nonnegative reals
 
 A finite constant in a uniform comparison of powers does not affect the order
-of the bases. This applies to the iterates of two volume factors.
+of the bases (`ENNReal.le_of_forall_pow_le_mul_pow`). This applies to the iterates of two volume
+factors.
+
+A finite multiple of a positive power of `δ` is as small as desired for some `δ ≠ 0`
+(`ENNReal.exists_ne_zero_mul_pow_le`).
 
 The square of the distance `|a - b| = (a - b) + (b - a)` completes `2 a b` to `a² + b²`
 (`ENNReal.sq_add_sq_eq_two_mul_add_sq`), also for infinite `a` and `b`.
@@ -39,6 +43,16 @@ theorem ENNReal.le_of_forall_pow_le_mul_pow {a b c : ℝ≥0∞}
   have hl := ENNReal.toReal_mono (ENNReal.mul_ne_top hc (ENNReal.pow_ne_top hb)) (h (2 ^ j))
   rw [ENNReal.toReal_mul, ENNReal.toReal_pow, ENNReal.toReal_pow] at hl
   exact hl
+
+/-- For a finite constant `c` and a positive exponent `n`, every `ε ≠ 0` in `[0, ∞]` is at least
+`c * δ ^ n` for some `δ ≠ 0`. -/
+theorem ENNReal.exists_ne_zero_mul_pow_le {c ε : ℝ≥0∞} {n : ℕ} (hc : c ≠ ∞) (hn : n ≠ 0)
+    (hε : ε ≠ 0) : ∃ δ : ℝ≥0∞, δ ≠ 0 ∧ c * δ ^ n ≤ ε := by
+  refine ⟨min (ε / c) 1, by simp [hε, hc], ?_⟩
+  calc c * min (ε / c) 1 ^ n ≤ c * (ε / c) := by
+        gcongr
+        exact (pow_le_of_le_one zero_le (min_le_right _ _) hn).trans (min_le_left _ _)
+    _ ≤ ε := ENNReal.mul_div_le
 
 /-- The identity `a² + b² = 2 a b + |a - b|²`, with `|a - b|` written as `(a - b) + (b - a)` for
 the truncated subtraction. It holds for infinite arguments as well. -/

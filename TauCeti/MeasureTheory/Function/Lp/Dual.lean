@@ -103,6 +103,8 @@ inner product space `MeasureTheory.Lp.tendsto_integral_inner_of_tendsto`).
 * `MeasureTheory.Lp.dualEquiv`: the isometric isomorphism `Lᵖ(μ) ≃ (Lᵠ(μ))⋆` for `1 ≤ q < ∞`.
 * `MeasureTheory.Lp.exists_innerLpCLM_eq`: the representation of functionals on `Lᵠ(μ; H)`, for a
   Hilbert space `H` and `1 < q < ∞`, by the inner product pairing with `Lᵖ(μ; H)`.
+* `MeasureTheory.Lp.eq_zero_of_forall_integral_inner_eq_zero`: for `p < ∞`, an element of
+  `Lᵖ(μ; H)` which pairs to `0` with a dense family in `Lᵠ(μ; H)` vanishes.
 * `MeasureTheory.Lp.exists_memLp_forall_dual_pi_apply_eq`: the representation of functionals on
   `(Lᵠ)ᶥ` by `Lᵖ(α; E)`.
 * `MeasureTheory.Lp.exists_memLp_forall_integral_re_inner_eq`: the representation of real
@@ -235,6 +237,31 @@ theorem exists_innerLpCLM_eq {H : Type*} [NormedAddCommGroup H] [InnerProductSpa
   refine integral_congr_ae ?_
   filter_upwards [hw.coeFn_toLp] with x hx
   rw [hx, InnerProductSpace.toDual_symm_apply]
+
+/-- **A dense family in `Lᵠ` separates the points of `Lᵖ`.** For Hölder conjugate exponents with
+`p < ∞`, an element `g` of `Lᵖ(μ; H)` with `∫ ⟪g, f i⟫ = 0` for a dense family `f` in `Lᵠ(μ; H)`
+vanishes. -/
+theorem eq_zero_of_forall_integral_inner_eq_zero {H ι : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace 𝕜 H] (hp : p ≠ ∞) {f : ι → Lp H q μ} (hf : DenseRange f) {g : Lp H p μ}
+    (hg : ∀ i, ∫ x, ⟪g x, f i x⟫_𝕜 ∂μ = 0) : g = 0 := by
+  -- The pairing with `g` is continuous, so it vanishes on all of `Lᵠ`.
+  have h : (Lp.memLp g).innerLpCLM 𝕜 (q' := q) = 0 :=
+    DFunLike.coe_injective <| hf.equalizer (map_continuous _) (map_continuous _) <|
+      funext fun i ↦ by
+        rw [Function.comp_apply, Function.comp_apply, MemLp.innerLpCLM_apply, hg, zero_apply]
+  -- In particular it vanishes on integrable simple functions, which norm `Lᵖ`.
+  rw [← norm_eq_zero, norm_def, ENNReal.toReal_eq_zero_iff]
+  refine .inl <| nonpos_iff_eq_zero.1 <|
+    (Lp.memLp g).eLpNorm_le_of_forall_enorm_integral_inner_le_of_ne_top (𝕜 := 𝕜) (q' := q) hp
+      fun φ hφ ↦ ?_
+  have hφ' : MemLp φ q μ := φ.memLp_of_finite_measure_preimage q
+    ((SimpleFunc.integrable_iff).1 hφ)
+  have h0 := congr($h (hφ'.toLp φ))
+  rw [MemLp.innerLpCLM_apply, zero_apply] at h0
+  have hφg : ∫ x, ⟪g x, φ x⟫_𝕜 ∂μ = ∫ x, ⟪g x, hφ'.toLp φ x⟫_𝕜 ∂μ :=
+    integral_congr_ae (hφ'.coeFn_toLp.mono fun x hx ↦ by simp only [hx])
+  rw [hφg, h0, eNorm_zero]
+  exact zero_le
 
 /-! ### The dual of `L¹(μ; H)` for a Hilbert space `H` -/
 

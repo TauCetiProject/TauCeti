@@ -46,6 +46,13 @@ its exactness on the left and in the middle hold for every isomorphism `𝒪_X �
 (`AlgebraicGeometry.Scheme.Hom.lerayEdge_comp_cohomologyMap_one_injective` and
 `AlgebraicGeometry.Scheme.Hom.exact_lerayEdge_comp_cohomologyMap_lerayFiveTermMap`).
 
+If moreover `g` is affine away from a point `x` of `X`, then `R¹ g_* N` is supported at `x`, so it
+vanishes as soon as `H⁰(X, R¹ g_* N)` does, and in particular as soon as `H¹(X', N) = 0`
+(`AlgebraicGeometry.Scheme.Hom.isZero_higherDirectImage_one_of_isAffineHom_morphismRestrict` and
+`IsModification.isZero_higherDirectImage_one_of_isAffineHom_to_proj`). This is
+the step of Stacks, Lemma 54.8.4 (0BG0), which deduces `R¹ g_* 𝒪_{X'} = 0` from
+`H¹(X', 𝒪_{X'}) = 0`.
+
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.IsModification.cohomologyPullback_unit_one_injective`: pullback is
@@ -58,6 +65,9 @@ its exactness on the left and in the middle hold for every isomorphism `𝒪_X �
 * `IsModification.lerayFiveTermMap_surjective_of_isAffineHom_to_proj`: on such a modification (from
   a reduced scheme) of a local ring of dimension at most two, `H¹(X', N) ⟶ H⁰(X, R¹ g_* N)` is
   surjective for every quasi-compact quasi-separated `g : X' ⟶ X` and quasi-coherent `N`.
+* `IsModification.isZero_higherDirectImage_one_of_isAffineHom_to_proj`: on such a modification of a
+  local ring of dimension at most two, if `g : X' ⟶ X` is quasi-compact, quasi-separated and affine
+  away from one point, and `N` is quasi-coherent with `H¹(X', N) = 0`, then `R¹ g_* N = 0`.
 
 ## References
 
@@ -141,5 +151,28 @@ theorem lerayFiveTermMap_surjective_of_isAffineHom_to_proj {A : Type u}
   have := subsingleton_cohomology_of_ringKrullDim_le_of_isAffineHom_to_proj p f
     ((Scheme.Modules.pushforward g).obj N) (q := 2) (by exact_mod_cast hA) two_ne_zero
   g.lerayFiveTermMap_surjective N
+
+open TauCeti.AlgebraicGeometry.Scheme.Modules in
+/-- **A morphism affine away from one point of a projective modification of a local surface has no
+`R¹` when it has no `H¹`.** Let `A` be a Noetherian local domain of dimension at most two and
+`p : X ⟶ Spec A` a modification from a reduced scheme with an affine morphism to a projective
+spectrum. Let `g : Y ⟶ X` be quasi-compact and quasi-separated, and affine over an open `U` of `X`
+containing every point other than `x`. For a quasi-coherent `N` on `Y` with `H¹(Y, N) = 0`, the
+higher direct image `R¹ g_* N` vanishes. -/
+@[stacks 0BG0 "the step `H¹(X', 𝒪_{X'}) = 0 ⟹ R¹ g_* 𝒪_{X'} = 0` of the proof, for `X` with an
+affine morphism to a projective spectrum"]
+theorem isZero_higherDirectImage_one_of_isAffineHom_to_proj {A : Type u}
+    [CommRing A] [IsLocalRing A] [IsNoetherianRing A] [IsDomain A] [IsReduced X]
+    (p : X ⟶ Spec (.of A)) [IsModification p]
+    {B : Type u} {σ : Type*} [CommRing B] [SetLike σ B] [AddSubgroupClass σ B] {𝒜 : ℕ → σ}
+    [GradedRing 𝒜] (f : X ⟶ Proj 𝒜) [IsAffineHom f] (hA : ringKrullDim A ≤ 2)
+    (g : Y ⟶ X) [QuasiCompact g] [QuasiSeparated g] {U : X.Opens} {x : X}
+    (hU : (U : Set X)ᶜ ⊆ {x}) [IsAffineHom (g ∣_ U)] (N : Y.Modules) [N.IsQuasicoherent]
+    [Subsingleton (Cohomology N 1)] :
+    CategoryTheory.Limits.IsZero ((g.higherDirectImage 1).obj N) :=
+  -- `g_* N` is quasi-coherent, so `H²(X, g_* N) = 0`.
+  have := subsingleton_cohomology_of_ringKrullDim_le_of_isAffineHom_to_proj p f
+    ((Scheme.Modules.pushforward g).obj N) (q := 2) (by exact_mod_cast hA) two_ne_zero
+  g.isZero_higherDirectImage_one_of_isAffineHom_morphismRestrict N hU
 
 end TauCeti.AlgebraicGeometry.IsModification
