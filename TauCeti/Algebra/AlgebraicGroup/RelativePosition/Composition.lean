@@ -202,7 +202,7 @@ theorem IsHighestWeight.pairing_le_sum_of_hasRelativePosition_list_prod [HopfAlg
   let b' : Basis (Fin n) K N := (b.map L.toSubmoduleEquiv).extendOfIsFullLattice K
   have hb' (i : Fin n) : b' i ∈ weightSpace N (π.monoidAlgebraBaseChange K).toCoalgHom (wt i) := by
     rw [Basis.extendOfIsFullLattice_apply, Basis.map_apply, Subcomodule.coe_toSubmoduleEquiv_apply]
-    exact coe_mem_weightSpace_of_mem_weightSpace π L (hb i)
+    exact coe_mem_weightSpace_of_mem_weightSpace π.toCoalgHom _ (by simp) L (hb i)
   obtain ⟨j, rfl⟩ := hv.mem_range_of_basis_cyclic b' hb'
   refine b.pairing_le_sum_of_hasRelativePosition_list_prod hb ?_ hφ j
   rw [List.forall₂_map_right_iff]

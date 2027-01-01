@@ -49,26 +49,28 @@ namespace TauCeti.DiagonalizableGroup
 
 section RestrictScalars
 
-variable {R A C X V : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A] [Semiring C]
-  [Bialgebra R C] [Module.Flat R C] [CommMonoid X] [AddCommMonoid V] [Module A V] [Module R V]
-  [IsScalarTower R A V] [Comodule A (A ⊗[R] C) V] (π : C →ₐc[R] MonoidAlgebra R X)
+variable {R A C X V : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A] [AddCommMonoid C]
+  [Module R C] [Coalgebra R C] [Module.Flat R C] [AddCommMonoid V] [Module A V] [Module R V]
+  [IsScalarTower R A V] [Comodule A (A ⊗[R] C) V] (π : C →ₗc[R] MonoidAlgebra R X)
+  (πA : A ⊗[R] C →ₗc[A] MonoidAlgebra A X)
 
 /-- **Weight vectors of a subcomodule over `R` are weight vectors over `A`.** Let `V` be a comodule
-over the base change `A ⊗[R] C`, and `L` a subcomodule of its restriction to `R`. A vector of `L` of
-weight `x` for `π : C → R[X]` has weight `x` in `V` for the base change of `π` to `A`. -/
+over the base change `A ⊗[R] C`, and `L` a subcomodule of its restriction to `R`. Let
+`πA : A ⊗[R] C → A[X]` agree with `π : C → R[X]` on `1 ⊗ c` after mapping coefficients along
+`R → A`. Then a vector of `L` of weight `x` for `π` has weight `x` in `V` for `πA`. -/
 theorem coe_mem_weightSpace_of_mem_weightSpace
+    (hπ : ∀ c x, (πA (1 ⊗ₜ c)).coeff x = algebraMap R A ((π c).coeff x))
     (L : letI := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := V); Subcomodule R C V)
     {v : L} {x : X}
     (hv : letI := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := V)
-      v ∈ weightSpace L π.toCoalgHom x) :
-    (v : V) ∈ weightSpace V (π.monoidAlgebraBaseChange A).toCoalgHom x := by
+      v ∈ weightSpace L π x) :
+    (v : V) ∈ weightSpace V πA x := by
   let := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := V)
   let := Comodule.baseChange (R := R) (H := C) (M := L) A
-  have h : (1 ⊗ₜ[R] v : A ⊗[R] L) ∈ weightSpace (A ⊗[R] L)
-      (π.monoidAlgebraBaseChange A).toCoalgHom x := by
-    rw [weightSpace_monoidAlgebraBaseChange]
+  have h : (1 ⊗ₜ[R] v : A ⊗[R] L) ∈ weightSpace (A ⊗[R] L) πA x := by
+    rw [weightSpace_baseChange L π πA hπ]
     exact Submodule.tmul_mem_baseChange_of_mem 1 hv
-  simpa using map_mem_weightSpace (π.monoidAlgebraBaseChange A).toCoalgHom
+  simpa using map_mem_weightSpace πA
     (Comodule.Hom.liftBaseChangeEquiv (A := A) L.subtype) h
 
 end RestrictScalars
