@@ -127,7 +127,7 @@ theorem equivNatProd_apply (x : standardPuncturingGhost) :
   apply MonoidHom.ext
   intro x
   refine induction_on (P := fun y ↦ f (.ofAdd y) = g (.ofAdd y)) x.toAdd hp hm ?_ ?_
-  · exact (map_one f).trans (map_one g).symm
+  · rw [ofAdd_zero, map_one, map_one]
   · intro y z ihy ihz
     rw [ofAdd_add, map_mul, map_mul, ihy, ihz]
 
@@ -147,14 +147,19 @@ variable {R : Type*} [MonoidWithZero R]
 
 /-- The chart map with parameter `t` at the marking. -/
 def chart (t : R) : Multiplicative standardPuncturingGhost →* R :=
-  (((powersHom R 0).noncommCoprod (powersHom R t) fun _ _ ↦
-    (Commute.zero_left t).pow_pow _ _).comp (MulEquiv.prodMultiplicative ℕ ℕ).toMonoidHom).comp
+  (((powersHom R 0).noncommCoprod (powersHom R t) (by
+    intro m n
+    rw [powersHom_apply, powersHom_apply]
+    exact (Commute.zero_left t).pow_pow _ _)).comp
+      (MulEquiv.prodMultiplicative ℕ ℕ).toMonoidHom).comp
       equivNatProd.toMultiplicative.toMonoidHom
 
 /-- Evaluate the chart in base and marking coordinates. -/
 theorem chart_apply (t : R) (x : Multiplicative standardPuncturingGhost) :
     chart t x = if x.toAdd.val.1 = 0 then t ^ x.toAdd.val.2.toNat else 0 := by
-  change 0 ^ (equivNatProd x.toAdd).1 * t ^ (equivNatProd x.toAdd).2 = _
+  simp only [chart, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    AddEquiv.toMultiplicative_apply_apply, MulEquiv.prodMultiplicative_apply, toAdd_ofAdd]
+  rw [MonoidHom.noncommCoprod_apply, powersHom_apply, powersHom_apply]
   by_cases h : x.toAdd.val.1 = 0 <;> simp [h, zero_pow]
 
 /-- The pole generator maps to zero. -/
