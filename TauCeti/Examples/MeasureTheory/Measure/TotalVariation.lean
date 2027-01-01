@@ -5,12 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Analysis.SpecialFunctions.Gaussian.DecimalBounds
 import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
+import TauCeti.MeasureTheory.Measure.TotalVariation.Coupling
 import TauCeti.MeasureTheory.Measure.TotalVariation.Duality
 import TauCeti.MeasureTheory.Measure.TotalVariation.Map
+import TauCeti.Probability.Approximation.Poisson.LeCam
+import TauCeti.Probability.Distributions.Poisson.Basic
 public import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
 public import Mathlib.Probability.Distributions.Bernoulli
+public import Mathlib.Probability.Distributions.Poisson.Basic
 public import Mathlib.Probability.UniformOn
+public import TauCeti.MeasureTheory.OptimalTransport.Coupling
 
 /-!
 # Worked examples: event excess and total variation distance
@@ -32,12 +38,21 @@ Mathlib's total variation distance `etvDist`, in small cases, using the general 
 * the laws on `Bool` giving `true` the probabilities `1/2` and `1/4` are at distance `1/2`. The
   function equal to `1` at `true` and to `-1` at `false` attains the supremum over functions bounded
   by `1`.
+
+Half the total variation distance is also the least probability that the two coordinates of a
+coupling differ:
+
+* the unit mass at `0` and the Poisson law of mean `r` have only one coupling, their product. The
+  coordinates differ with probability `1 - e^(-r)`, and the distance is twice that;
+* the uniform law on `Bool` is at distance `0` from itself. The diagonal coupling attains this, and
+  the independent coupling does not: its coordinates differ with probability `1/2`;
+* the Bernoulli law and the Poisson law of mean `1/2` are at distance `1 - e^(-1/2) ≈ 0.3935`.
 -/
 
 public section
 
 open MeasureTheory ProbabilityTheory
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace TauCeti.Examples.TotalVariation
 
@@ -160,5 +175,79 @@ example {p q : unitInterval} (hp : (p : ℝ) = 1 / 2) (hq : (q : ℝ) = 1 / 4) :
       ∫ b, (if b then (1 : ℝ) else -1) ∂(bernoulliMeasure true false q) = 1 / 2 := by
   simp [integral_bernoulliMeasure, hp, hq]
   norm_num
+
+/-! ### Couplings of a point mass with a Poisson law -/
+
+-- The unit mass at `0` and a Poisson law have exactly one coupling, their product.
+example (r : ℝ≥0) (γ : Measure (ℕ × ℕ)) :
+    IsCoupling γ (Measure.dirac 0) (poissonMeasure r) ↔
+      γ = (Measure.dirac 0).prod (poissonMeasure r) := by
+  refine ⟨fun hγ ↦ by rw [hγ.eq_map_prodMk, Measure.dirac_prod], ?_⟩
+  rintro rfl
+  exact isCoupling_prod _ _
+
+-- The distance between them is `2 (1 - e^(-r))`.
+example (r : ℝ≥0) :
+    tvDist (Measure.dirac 0) (poissonMeasure r) = 2 * (1 - Real.exp (-r)) := by
+  rw [tvDist_dirac_left, Probability.poissonMeasure_real_singleton_zero]
+
+-- Under their coupling the two coordinates differ with probability `1 - e^(-r)`, half the distance.
+example (r : ℝ≥0) :
+    ((Measure.dirac 0).prod (poissonMeasure r)).real {z | z.1 ≠ z.2} = 1 - Real.exp (-r) := by
+  have h := (isCoupling_prod (Measure.dirac 0)
+    (poissonMeasure r)).tvDist_dirac_left_eq_two_mul_measureReal_ne
+  rw [tvDist_dirac_left, Probability.poissonMeasure_real_singleton_zero] at h
+  linarith
+
+/-! ### The independent and the diagonal coupling of the uniform law on `Bool` -/
+
+/-- Two independent uniform bits differ with probability `1/2`. -/
+theorem uniformOn_univ_bool_prod_self_real_ne :
+    ((uniformOn (Set.univ : Set Bool)).prod (uniformOn (Set.univ : Set Bool))).real
+      {z | z.1 ≠ z.2} = 1 / 2 := by
+  have hne : {z : Bool × Bool | z.1 ≠ z.2} = {(true, false), (false, true)} := by
+    ext ⟨a, b⟩
+    cases a <;> cases b <;> simp
+  have hhalf (b : Bool) : (uniformOn (Set.univ : Set Bool)).real {b} = 1 / 2 := by
+    rw [measureReal_def, uniformOn_univ_bool_singleton]
+    simp
+  rw [hne, Set.insert_eq, measureReal_union (by simp) (by measurability)]
+  simp only [← Set.singleton_prod_singleton, measureReal_prod_prod, hhalf]
+  norm_num
+
+-- The distance of the uniform law from itself is `0`, and so is the least probability that the
+-- coordinates of a coupling differ. The independent coupling does not attain it.
+example :
+    IsCoupling ((uniformOn (Set.univ : Set Bool)).prod (uniformOn (Set.univ : Set Bool)))
+        (uniformOn Set.univ) (uniformOn Set.univ) ∧
+      tvDist (uniformOn (Set.univ : Set Bool)) (uniformOn Set.univ) / 2 <
+        ((uniformOn (Set.univ : Set Bool)).prod (uniformOn (Set.univ : Set Bool))).real
+          {z | z.1 ≠ z.2} := by
+  refine ⟨isCoupling_prod _ _, ?_⟩
+  rw [uniformOn_univ_bool_prod_self_real_ne, tvDist_self]
+  norm_num
+
+-- The diagonal coupling of a measure with itself attains it, since its two coordinates agree.
+example {α : Type*} [MeasurableSpace α] [MeasurableEq α] (μ : Measure α) :
+    IsCoupling μ.diagonalCoupling μ μ ∧
+      μ.diagonalCoupling.real {z | z.1 ≠ z.2} = tvDist μ μ / 2 := by
+  refine ⟨μ.isCoupling_diagonalCoupling, ?_⟩
+  have hne : MeasurableSet {z : α × α | z.1 ≠ z.2} := measurableSet_diagonal.compl
+  simp [measureReal_def, Measure.diagonalCoupling_apply _ hne]
+
+/-! ### A Bernoulli law against the Poisson law of the same mean -/
+
+-- The Bernoulli law and the Poisson law of mean `1/2` are at distance `1 - e^(-1/2)`.
+example : tvDist (bernoulliMeasure (1 : ℕ) 0 unitInterval.half)
+    (poissonMeasure (unitInterval.toNNReal unitInterval.half)) = 1 - Real.exp (-(1 / 2)) := by
+  rw [Probability.tvDist_bernoulliMeasure_poissonMeasure, unitInterval.coe_half]
+  ring
+
+-- To within `10⁻⁴` this is `0.3935`.
+example : |1 - Real.exp (-(1 / 2)) - 0.3935| < 1e-4 := by
+  have hlo := Real.exp_neg_half_gt_d8
+  have hhi := Real.exp_neg_half_lt_d8
+  rw [abs_lt]
+  constructor <;> linarith
 
 end TauCeti.Examples.TotalVariation
