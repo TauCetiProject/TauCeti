@@ -27,16 +27,16 @@ topological group `H` on `W`. The group `G × H` acts on `Hom(V, W)` by
 A smooth linear form `l` on `V` and a vector `w` of a smooth `σ` give the rank-one operator
 `v ↦ l(v) • w`, which is smooth. This defines a `G × H`-equivariant map `V^∨ ⊗ W → Hom(V, W)^∞` on
 the smooth dual `V^∨` (`Representation.smoothDualTensorHom`). It is injective when `W` is
-projective. It is an isomorphism when moreover `V` is projective, `ρ` is admissible and `G` has a
-compact open subgroup whose pro-order is invertible in the coefficients
-(`Representation.smoothDualTensorHomEquiv`). Under these hypotheses `End(V)^∞ ≅ V^∨ ⊗ V` as a
-representation of `G × G`. Over a field all modules are projective.
+projective. It is an isomorphism when moreover `ρ` is admissible and `G` has a compact open subgroup
+whose pro-order is invertible in the coefficients (`Representation.smoothDualTensorHomEquiv`). Under
+these hypotheses, with `V` projective, `End(V)^∞ ≅ V^∨ ⊗ V` as a representation of `G × G`. Over a
+field all modules are projective.
 
 ## Main definitions
 
 * `Representation.smoothDualTensorHom ρ σ`: the intertwining map `V^∨ ⊗ W → Hom(V, W)^∞`.
-* `Representation.smoothDualTensorHomEquiv ρ σ hU₀ hA`: for `ρ` admissible, `V` and `W` projective
-  and a compact open subgroup `U₀` of `G` of invertible pro-order, the isomorphism
+* `Representation.smoothDualTensorHomEquiv ρ σ hU₀ hA`: for `ρ` admissible, `W` projective and a
+  compact open subgroup `U₀` of `G` of invertible pro-order, the isomorphism
   `V^∨ ⊗ W ≅ Hom(V, W)^∞`.
 
 ## Main results
@@ -131,25 +131,22 @@ variable {k G H V W : Type*} [CommRing k] [Group G] [TopologicalSpace G]
   [Group H] [TopologicalSpace H] [SeparatelyContinuousMul G] [SeparatelyContinuousMul H]
   [AddCommGroup V] [Module k V] [AddCommGroup W] [Module k W]
   {ρ : Representation k G V} {σ : Representation k H W} [σ.IsSmooth] {U₀ : OpenSubgroup G}
-  [Module.Projective k V]
 
-/-- **Smooth operators out of an admissible representation have finite rank.** If `ρ` is admissible
-on a projective module, for instance over a field, and `G` has a compact open subgroup of invertible
-pro-order, every smooth operator `V → W` is a finite sum of rank-one operators `v ↦ l(v) • w` with
-`l` smooth: it factors through the averaging projector onto some finite projective `V^K`. -/
-theorem smoothDualTensorHom_surjective [ρ.IsAdmissible] (hU₀ : IsCompact (U₀ : Set G))
-    (hA : HasUnitProOrder k U₀) : Function.Surjective (smoothDualTensorHom ρ σ) := by
+/-- A smooth operator `V → W` factors through the averaging projector onto some `V^K`. So the map
+`V^∨ ⊗ W → Hom(V, W)^∞` is surjective if `(V^K)^* ⊗ W → Hom(V^K, W)` is surjective for all small
+`K`. -/
+private theorem smoothDualTensorHom_surjective_of_forall [ρ.IsSmooth]
+    (hU₀ : IsCompact (U₀ : Set G)) (hA : HasUnitProOrder k U₀)
+    (h : ∀ K ≤ U₀, Function.Surjective
+      (dualTensorHom k (invariants (ρ.comp (K : Subgroup G).subtype)) W)) :
+    Function.Surjective (smoothDualTensorHom ρ σ) := by
   rintro ⟨T, hT⟩
   obtain ⟨⟨K₀, hK₀⟩, -⟩ := mem_smoothVectors_externalLinHom_iff.1 hT
   let K := U₀ ⊓ K₀
-  have hKc : IsCompact (K : Set G) := hU₀.inter_right K₀.isClosed
   have hKu : HasUnitProOrder k K := hA.mono_openSubgroup hU₀ inf_le_left
-  have : CompactSpace K := isCompact_iff_compactSpace.1 hKc
-  have := IsAdmissible.finite_invariants (ρ := ρ) K hKc
+  have : CompactSpace K := isCompact_iff_compactSpace.1 (hU₀.inter_right K₀.isClosed)
   have : IsSmooth (ρ.comp (K : Subgroup G).subtype) := .comp continuous_subtypeVal
   have hp := isProj_smoothAverage (ρ.comp (K : Subgroup G).subtype) hKu
-  have : Module.Projective k (invariants (ρ.comp (K : Subgroup G).subtype)) :=
-    .of_split (Submodule.subtype _) hp.codRestrict (LinearMap.ext hp.codRestrict_apply_cod)
   -- A tensor in `(V^K)^* ⊗ W` gives one in `V^∨ ⊗ W`, whose operator first averages over `K`.
   let i : Dual k (invariants (ρ.comp (K : Subgroup G).subtype)) →ₗ[k]
       ρ.dual.smoothVectors.toSubmodule :=
@@ -159,26 +156,44 @@ theorem smoothDualTensorHom_surjective [ρ.IsAdmissible] (hU₀ : IsCompact (U�
     induction t using TensorProduct.inductionOn with
     | tmul l w => simp [i]
     | add s t hs ht => simp [hs, ht]
-  refine ⟨i.rTensor W ((dualTensorHomEquiv k _ W).symm (T ∘ₗ Submodule.subtype _)),
-    Subtype.ext (LinearMap.ext fun v ↦ ?_)⟩
-  rw [hi, dualTensorHom_dualTensorHomEquiv_symm, LinearMap.comp_apply, Submodule.subtype_apply,
-    hp.codRestrict_apply]
+  obtain ⟨t, ht⟩ := h K inf_le_left (T ∘ₗ Submodule.subtype _)
+  refine ⟨i.rTensor W t, Subtype.ext (LinearMap.ext fun v ↦ ?_)⟩
+  rw [hi, ht, LinearMap.comp_apply, Submodule.subtype_apply, hp.codRestrict_apply]
   exact map_smoothAverage_of_forall_apply_eq _ hKu T fun g ↦
     LinearMap.congr_fun (hK₀ g g.property.2) v
 
+/-- **Smooth operators out of an admissible representation have finite rank.** If `ρ` is admissible
+on a projective module, for instance over a field, and `G` has a compact open subgroup of invertible
+pro-order, every smooth operator `V → W` is a finite sum of rank-one operators `v ↦ l(v) • w` with
+`l` smooth: it factors through the averaging projector onto some finite projective `V^K`. If `W` is
+projective instead of `V`, see `Representation.smoothDualTensorHom_bijective`. -/
+theorem smoothDualTensorHom_surjective [Module.Projective k V] [ρ.IsAdmissible]
+    (hU₀ : IsCompact (U₀ : Set G)) (hA : HasUnitProOrder k U₀) :
+    Function.Surjective (smoothDualTensorHom ρ σ) :=
+  smoothDualTensorHom_surjective_of_forall hU₀ hA fun K hK ↦ by
+    have hKc : IsCompact (K : Set G) := hU₀.of_isClosed_subset K.isClosed hK
+    have : CompactSpace K := isCompact_iff_compactSpace.1 hKc
+    have := IsAdmissible.finite_invariants (ρ := ρ) K hKc
+    have : IsSmooth (ρ.comp (K : Subgroup G).subtype) := .comp continuous_subtypeVal
+    have hp := isProj_smoothAverage (ρ.comp (K : Subgroup G).subtype) (hA.mono_openSubgroup hU₀ hK)
+    have : Module.Projective k (invariants (ρ.comp (K : Subgroup G).subtype)) :=
+      .of_split (Submodule.subtype _) hp.codRestrict (LinearMap.ext hp.codRestrict_apply_cod)
+    exact dualTensorHom_bijective.2
+
 variable [Module.Projective k W]
 
-/-- For `ρ` admissible on a projective module `V`, `σ` smooth on a projective module `W`, and a
-compact open subgroup of `G` of invertible pro-order, the map `V^∨ ⊗ W → Hom(V, W)^∞` is
-bijective. -/
+/-- For `ρ` admissible, `σ` smooth on a projective module `W`, and a compact open subgroup of `G` of
+invertible pro-order, the map `V^∨ ⊗ W → Hom(V, W)^∞` is bijective. -/
 theorem smoothDualTensorHom_bijective [ρ.IsAdmissible] (hU₀ : IsCompact (U₀ : Set G))
     (hA : HasUnitProOrder k U₀) : Function.Bijective (smoothDualTensorHom ρ σ) :=
-  ⟨smoothDualTensorHom_injective ρ σ, smoothDualTensorHom_surjective hU₀ hA⟩
+  ⟨smoothDualTensorHom_injective ρ σ, smoothDualTensorHom_surjective_of_forall hU₀ hA fun K hK ↦
+    have := IsAdmissible.finite_invariants (ρ := ρ) K (hU₀.of_isClosed_subset K.isClosed hK)
+    dualTensorHom_bijective_of_finite_left_projective_right.2⟩
 
 variable (ρ σ) in
 /-- **`V^∨ ⊗ W ≅ Hom(V, W)^∞`** for an admissible representation `ρ` of `G` on `V` and a smooth
-representation `σ` of `H` on `W`, with `V` and `W` projective (for instance over a field),
-equivariantly for `G × H`, when `G` has a compact open subgroup `U₀` of invertible pro-order. -/
+representation `σ` of `H` on a projective module `W` (for instance over a field), equivariantly
+for `G × H`, when `G` has a compact open subgroup `U₀` of invertible pro-order. -/
 noncomputable def smoothDualTensorHomEquiv [ρ.IsAdmissible] (hU₀ : IsCompact (U₀ : Set G))
     (hA : HasUnitProOrder k U₀) :
     Equiv (ρ.smoothDual.externalTensor σ)

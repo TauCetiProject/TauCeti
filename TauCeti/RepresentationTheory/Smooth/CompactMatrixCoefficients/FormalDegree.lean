@@ -85,7 +85,7 @@ variable {A G V : Type*} [CommSemiring A] [Group G] [TopologicalSpace G] [IsTopo
 
 variable {ρ} in
 /-- `∫ l(ρ(x⁻¹) v) ρ(x) w dμ(x)` is equivariant in `v`. -/
-theorem integratedAction_compactMatrixCoefficient_apply_left (μ : HaarMeasureWithValues A G)
+theorem integratedAction_compactMatrixCoefficient_apply_right (μ : HaarMeasureWithValues A G)
     [T2Space G] (l : ρ.dual.smoothVectors.toSubmodule) (v w : V) (g : G) :
     integratedAction μ ρ (ρ.compactMatrixCoefficient (l ⊗ₜ ρ g v)) w =
       ρ g (integratedAction μ ρ (ρ.compactMatrixCoefficient (l ⊗ₜ v)) w) := by
@@ -269,7 +269,8 @@ theorem formalDegreeSection_smoothDualTensorHom (t : ρ.dual.smoothVectors.toSub
 variable [T2Space G]
 
 /-- **The splitting given by the formal degree**: for an admissible representation with a formal
-degree, on a projective module, and a Haar measure invariant under left and right translation,
+degree, on a projective module over `A`, a Haar measure invariant under left and right translation,
+and a compact open subgroup `U₀` of `G` whose pro-order is invertible in `A`,
 `ρ.formalDegreeSection μ hU₀ hA` is a section of `C_c^∞(G) → End(V)^∞`, `f ↦ ρ(f)`. Over a field,
 admissibility follows from `Representation.HasFormalDegree.isAdmissible`. -/
 theorem HasFormalDegree.integratedActionTwoSided_comp_formalDegreeSection
@@ -283,8 +284,9 @@ theorem HasFormalDegree.integratedActionTwoSided_comp_formalDegreeSection
 
 include hU₀ hA in
 /-- For an admissible representation with a formal degree, on a projective module over a commutative
-ring, `C_c^∞(G)` is the direct sum of the span of the matrix coefficients and the space of test
-functions acting by zero. Over a field see `Representation.HasFormalDegree.isCompl`. -/
+ring `A`, `C_c^∞(G)` is the direct sum of the span of the matrix coefficients and the space of test
+functions acting by zero, if `G` has a compact open subgroup whose pro-order is invertible in `A`.
+Over a field see `Representation.HasFormalDegree.isCompl`. -/
 theorem HasFormalDegree.isCompl_of_isAdmissible (h : ρ.HasFormalDegree μ d) :
     IsCompl (LinearMap.range ρ.compactMatrixCoefficient.toLinearMap)
       (LinearMap.ker (integratedAction μ ρ)) := by
@@ -373,7 +375,7 @@ theorem exists_integratedAction_compactMatrixCoefficient_eq_smul
       { toLinearMap := (integratedAction μ ρ).flip w ∘ₗ ρ.compactMatrixCoefficient.toLinearMap ∘ₗ
           TensorProduct.mk k _ V l
         isIntertwining' g := LinearMap.ext fun v ↦ by
-          simpa using integratedAction_compactMatrixCoefficient_apply_left μ l v w g }
+          simpa using integratedAction_compactMatrixCoefficient_apply_right μ l v w g }
     obtain ⟨b, hb⟩ := hEnd ψ
     have hψ (v : V) : integratedAction μ ρ (ρ.compactMatrixCoefficient (l ⊗ₜ v)) w = b • v := by
       have hv := DFunLike.congr_fun hb v

@@ -224,14 +224,10 @@ theorem averageToCompactInduction_smul {U₁ : OpenSubgroup H} (hU₁ : IsCompac
       simp only [compactlySupportedRightRep_apply_coe, testFunction_val_apply,
         CompactOpens.mem_smul_iff_inv_smul_mem, smul_eq_mul, Subgroup.coe_mul, mul_inv_rev,
         mul_assoc]
-  have key := integratedAction_rightTranslation_conjAct μ σ h (testFunction hH S x) v
-  rw [compactlySupportedRep_conjAct, integratedAction_compactlySupportedRep, ← hf] at key
-  have key' := (σ.apply_bijective h).injective key
-  rw [rightTranslation_apply_eq_smul hU₁ h₁, integratedAction_smul_measure, ← Units.smul_def,
-    ← eq_inv_smul_iff] at key'
   rw [Units.smul_def, Submodule.coe_smul, Submodule.coe_smul, Pi.smul_apply,
-    averageToCompactInduction_val, averageToCompactInduction_val, ← Units.smul_def]
-  exact key'
+    averageToCompactInduction_val, averageToCompactInduction_val, averageFun, averageFun, hf,
+    integratedAction_compactlySupportedRightRep, rightTranslation_apply_eq_smul hU₁ h₁,
+    integratedAction_smul_measure, map_inv]
 
 /-- For compact open subgroups `K' ≤ K` of `G`, the average over `g K` is the sum of the averages
 over the sets `g K' r⁻¹`, where `r` runs through representatives of the left cosets `K / K'`. -/

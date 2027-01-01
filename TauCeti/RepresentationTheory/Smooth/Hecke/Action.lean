@@ -361,12 +361,8 @@ theorem integratedAction_rightTranslation_conjAct (g : G) (f : compactlySupporte
     integratedAction (rightTranslation A A G g μ) ρ
         (compactlySupportedRep A (ConjAct G) G A (ConjAct.toConjAct g) f) v =
       ρ g (integratedAction μ ρ f (ρ g⁻¹ v)) := by
-  rw [← integratedAction_compactlySupportedRep, integratedAction_apply, integratedAction_apply,
-    integral_rightTranslation]
-  congr 1
-  ext x
-  simp [compactlySupportedRep_apply_coe, ConjAct.smul_def, MulOpposite.smul_eq_mul_unop, mul_assoc,
-    ← mul_apply_eq_comp, ← map_mul]
+  rw [compactlySupportedRep_conjAct, integratedAction_compactlySupportedRep,
+    integratedAction_compactlySupportedRightRep, Representation.inv_self_apply]
 
 /-- **Convolution acts by composition.** `(f₁ ⋆ f₂) · v = f₁ · (f₂ · v)`. -/
 theorem integratedAction_convolution (f₁ f₂ : compactlySupported A G A) (v : V) :
