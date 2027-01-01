@@ -18,9 +18,10 @@ maps `(a, x) ↦ x` and `(a, x) ↦ a · x` from the action domain `{(a, x) | a.
 every smooth family of points without changing the pullback of `φ`
 (`TauCeti.IsLieGroupoidAction.mpullback_act_eq_of_mem`).
 
-When `C` is proper étale, these are the invariant forms on the objects of the action groupoid
-`C ⋉ X` (`TauCeti.IsLieGroupoidAction.mpullback_objEquiv_symm_mem_invariantForms_iff`), which is
-again proper étale (`TauCeti.GroupoidAction.ActionGroupoid.isProperEtaleGroupoid`). So averaging
+When the source of `C` is a local diffeomorphism, these are the invariant forms on the objects of
+the action groupoid `C ⋉ X`
+(`TauCeti.IsLieGroupoidAction.mpullback_objEquiv_symm_mem_invariantForms_iff`). When `C` is proper
+étale, so is `C ⋉ X` (`TauCeti.GroupoidAction.ActionGroupoid.isProperEtaleGroupoid`), and averaging
 over the arrows makes forms on `X` invariant. The average used here
 (`TauCeti.IsLieGroupoidAction.cutoffAverage`) takes its weights from a smooth cutoff function `c`
 of `C`, not of `C ⋉ X`: the weight `c (p (a · x))` is constant along the fibres of `p`. Two
@@ -170,70 +171,37 @@ theorem mpullback_mem_invariantForms {EM HM M : Type*} [NormedAddCommGroup EM] [
     ← mpullback_comp (hact.mdifferentiable (by simp)) (hf.mdifferentiable (by simp))]
   exact congrArg (mpullback (F := V) _ L · η.val) (funext fun q ↦ (hfa _ _ q.property).symm)
 
-section Cutoff
-
 open GroupoidAction GroupoidAction.ActionGroupoid
 
-variable {c : C → ℝ}
-
-include I J K in
-/-- A cutoff function of `C` pulls back to one of the action groupoid. -/
-theorem isCutoff_comp_obj (hc : Quiver.IsCutoff c) :
-    Quiver.IsCutoff fun z : ActionGroupoid C p ↦ c z.obj := by
-  have := IsLieGroupoid.t2Space_objects (I := I) (J := J) (C := C)
-  have hps := contMDiff_anchor (I := I) (J := J) (K := K) (p := p)
-  let := IsLieGroupoid.actionDomainChartedSpace I J hps
-  exact ActionGroupoid.isCutoff_comp_obj hc (IsLieGroupoid.contMDiff_source I J C).continuous
-    hps.continuous (contMDiff_act (I := I) (J := J) (K := K) (p := p)).continuous
-
-include J in
-/-- A smooth function on the objects of `C` pulls back to a smooth function on the objects of the
-action groupoid. -/
-theorem contMDiff_comp_obj (hcs : CMDiff ∞ c) :
-    ContMDiff K 𝓘(ℝ) ∞ fun z : ActionGroupoid C p ↦ c z.obj := by
-  have h := (hcs.comp (contMDiff_anchor (I := I) (J := J) (K := K) (p := p))).comp
-    (objDiffeomorph K C p).symm.contMDiff
-  exact h.congr fun z ↦ by simp [anchor_objEquiv_symm]
-
-end Cutoff
-
-end Lie
-
-section Etale
-
-open GroupoidAction GroupoidAction.ActionGroupoid
-
-variable [IsProperEtaleGroupoid I J C] [IsLieGroupoidAction I J K p]
-
-variable {I J K p V k}
-
-/-- **The invariant forms of an action are those of its action groupoid.** For a smooth action of a
-proper étale Lie groupoid `C` on `p : X → C`, a form on `X` is invariant exactly when, read on the
-objects of `C ⋉ X`, its pullbacks along the source and the target of `C ⋉ X` agree. -/
+/-- **The invariant forms of an action are those of its action groupoid.** For a smooth action on
+`p : X → C` of a Lie groupoid `C` whose source is a local diffeomorphism, a form on `X` is invariant
+exactly when, read on the objects of `C ⋉ X`, its pullbacks along the source and the target of
+`C ⋉ X` agree. -/
 theorem mpullback_objEquiv_symm_mem_invariantForms_iff
-    (hs : IsLocalHomeomorph (Quiver.Total.left : Quiver.Total C → C)) (hp : Continuous p)
-    (hl : letI := chartedSpaceArrows (HX := HX) hs hp
-      ContMDiff K K ∞ (Quiver.Total.left : Quiver.Total (ActionGroupoid C p) → ActionGroupoid C p))
-    (hr : letI := chartedSpaceArrows (HX := HX) hs hp
-      ContMDiff K K ∞ (Quiver.Total.right : Quiver.Total (ActionGroupoid C p) → ActionGroupoid C p))
+    (hs : IsLocalDiffeomorph J I ∞ (Quiver.Total.left : Quiver.Total C → C))
     {φ : SmoothForm K X V k} :
-    letI := chartedSpaceArrows (HX := HX) hs hp
-    haveI := isManifold_arrows (K := K) hs hp
-    SmoothForm.mpullback _ (objDiffeomorph K C p).symm.contMDiff φ ∈
-        Quiver.invariantForms K K hl hr V k ↔
+    haveI hp := contMDiff_anchor (I := I) (J := J) (K := K) (p := p)
+    letI := chartedSpaceArrows (HX := HX) hs.isLocalHomeomorph hp.continuous
+    haveI := isManifold_arrows (K := K) hs.isLocalHomeomorph hp.continuous
+    SmoothForm.mpullback _ contMDiff_objEquiv_symm φ ∈
+        Quiver.invariantForms K K
+          (isLocalDiffeomorph_source hs.isLocalHomeomorph hp.continuous).contMDiff
+          (contMDiff_target (I := I) (J := J) hs hp) V k ↔
       φ ∈ invariantForms I J K p V k := by
-  let := chartedSpaceArrows (HX := HX) hs hp
-  have := isManifold_arrows (K := K) hs hp
   have hps := contMDiff_anchor (I := I) (J := J) (K := K) (p := p)
-  have hsC := IsProperEtaleGroupoid.isLocalDiffeomorph_source (I := I) (J := J) (C := C)
-  have he := (objDiffeomorph K C p).symm.contMDiff
+  let := chartedSpaceArrows (HX := HX) hs.isLocalHomeomorph hps.continuous
+  have := isManifold_arrows (K := K) hs.isLocalHomeomorph hps.continuous
+  have hl := (isLocalDiffeomorph_source (K := K) hs.isLocalHomeomorph hps.continuous).contMDiff
+  have hr := contMDiff_target (I := I) (J := J) hs hps
+  have he := contMDiff_objEquiv_symm (K := K) (C := C) (p := p)
   rw [Quiver.mem_invariantForms_iff, SmoothForm.mpullback_mpullback, SmoothForm.mpullback_mpullback,
     Subtype.ext_iff, SmoothForm.coe_mpullback, SmoothForm.coe_mpullback]
   refine ⟨fun h ↦ mem_invariantForms_iff.2 ?_, fun h ↦ ?_⟩
   · -- Pull back along the smooth family of arrows parametrized by the action domain.
     let := IsLieGroupoid.actionDomainChartedSpace I J hps
     have hq := (IsLieGroupoid.isSmoothEmbedding_coe_actionDomain I J hps).contMDiff
-    have hs' := contMDiff_arrow (K := K) hs hp hq.fst.continuous hq.snd fun q ↦ q.property
+    have hs' := contMDiff_arrow (K := K) hs.isLocalHomeomorph hps.continuous hq.fst.continuous
+      hq.snd fun q ↦ q.property
     have h' := congrArg (mpullback (F := V)
       𝓘(ℝ, Fin (finrank ℝ E' + finrank ℝ EX - finrank ℝ E) → ℝ) K
       fun q : {q : Quiver.Total C × X // q.1.left = p q.2} ↦
@@ -246,12 +214,21 @@ theorem mpullback_objEquiv_symm_mem_invariantForms_iff
       simp
     · funext q
       simp
-  · have h' := mpullback_act_eq_of_mem h (contMDiff_total_π hsC hps) (he.comp hl)
+  · have h' := mpullback_act_eq_of_mem h (contMDiff_total_π hs hps) (he.comp hl)
       fun a ↦ by simp [anchor_objEquiv_symm]
     refine h'.symm.trans (congrArg (mpullback (F := V) K K · φ.val) (funext fun a ↦ ?_))
     simp [right_eq_objEquiv_act a]
 
-variable [T2Space X] [SecondCountableTopology X] {c : C → ℝ}
+end Lie
+
+section Etale
+
+open GroupoidAction GroupoidAction.ActionGroupoid
+
+variable [IsProperEtaleGroupoid I J C] [IsLieGroupoidAction I J K p]
+  [T2Space X] [SecondCountableTopology X]
+
+variable {I J K p V k} {c : C → ℝ}
 
 omit [FiniteDimensional ℝ EX] [K.Boundaryless] [IsManifold K ∞ X] [T2Space X]
   [SecondCountableTopology X] in
@@ -296,11 +273,11 @@ def cutoffAverage (hc : Quiver.IsCutoff c) (hcs : CMDiff ∞ c) :
   haveI := h.fst
   haveI := h.snd.fst
   haveI := h.snd.snd.1
-  SmoothForm.mpullback _ (objDiffeomorph K C p).contMDiff ∘ₗ
+  SmoothForm.mpullback _ contMDiff_objEquiv ∘ₗ
     SmoothForm.cutoffAverage h.snd.snd.2.1 h.snd.snd.2.2
       (isCutoff_comp_obj (I := I) (J := J) (K := K) hc)
-      (contMDiff_comp_obj (J := J) hcs) ∘ₗ
-    SmoothForm.mpullback _ (objDiffeomorph K C p).symm.contMDiff
+      (hcs.comp (contMDiff_obj (contMDiff_anchor J))) ∘ₗ
+    SmoothForm.mpullback _ contMDiff_objEquiv_symm
 
 variable (hc : Quiver.IsCutoff c) (hcs : CMDiff ∞ c) (φ : SmoothForm K X V k)
 
@@ -315,22 +292,22 @@ theorem mpullback_objEquiv_symm_cutoffAverage :
     haveI := isManifold_arrows (K := K) hs hp
     haveI := isProperEtaleGroupoid (I := I) (J := J) (K := K) hs hp
     haveI := IsProperEtaleGroupoid.t2Space_arrows (I := K) (J := K) (C := ActionGroupoid C p)
-    SmoothForm.mpullback _ (objDiffeomorph K C p).symm.contMDiff (cutoffAverage I J p hc hcs φ) =
+    SmoothForm.mpullback _ contMDiff_objEquiv_symm (cutoffAverage I J p hc hcs φ) =
       SmoothForm.cutoffAverage (isLocalDiffeomorph_source (K := K) hs hp)
         IsProperEtaleGroupoid.isLocalDiffeomorph_target
         (isCutoff_comp_obj (I := I) (J := J) (K := K) hc)
-        (contMDiff_comp_obj (J := J) hcs)
-        (SmoothForm.mpullback _ (objDiffeomorph K C p).symm.contMDiff φ) := by
-  simp only [cutoffAverage, LinearMap.comp_apply]
-  rw [Subtype.ext_iff, SmoothForm.coe_mpullback, SmoothForm.coe_mpullback]
-  exact mpullback_symm_mpullback (by simp) (objDiffeomorph K C p) _
+        (hcs.comp (contMDiff_obj (contMDiff_anchor J)))
+        (SmoothForm.mpullback _ contMDiff_objEquiv_symm φ) := by
+  simp only [cutoffAverage, LinearMap.comp_apply, SmoothForm.mpullback_mpullback,
+    Equiv.self_comp_symm, SmoothForm.mpullback_id, LinearMap.id_apply]
 
 /-- **The cutoff average is invariant** under the action. -/
 theorem cutoffAverage_mem_invariantForms :
     cutoffAverage I J p hc hcs φ ∈ invariantForms I J K p V k := by
   let := arrowCharts I J K p
   obtain ⟨_, _, _, hl, hr⟩ := properEtale_arrowCharts I J K p
-  rw [← mpullback_objEquiv_symm_mem_invariantForms_iff _ _ hl.contMDiff hr.contMDiff,
+  rw [← mpullback_objEquiv_symm_mem_invariantForms_iff
+      IsProperEtaleGroupoid.isLocalDiffeomorph_source,
     mpullback_objEquiv_symm_cutoffAverage]
   exact SmoothForm.cutoffAverage_mem_invariantForms hl hr _ _ _
 
@@ -340,12 +317,13 @@ theorem cutoffAverage_eq_self_iff {φ : SmoothForm K X V k} :
   refine ⟨fun h ↦ h ▸ cutoffAverage_mem_invariantForms hc hcs φ, fun h ↦ ?_⟩
   let := arrowCharts I J K p
   obtain ⟨_, _, _, hl, hr⟩ := properEtale_arrowCharts I J K p
-  rw [← mpullback_objEquiv_symm_mem_invariantForms_iff _ _ hl.contMDiff hr.contMDiff,
+  rw [← mpullback_objEquiv_symm_mem_invariantForms_iff
+      IsProperEtaleGroupoid.isLocalDiffeomorph_source,
     ← SmoothForm.cutoffAverage_eq_self_iff hl hr (isCutoff_comp_obj (I := I) (J := J) (K := K) hc)
-      (contMDiff_comp_obj (J := J) hcs)] at h
-  refine (congrArg (SmoothForm.mpullback _ (objDiffeomorph K C p).contMDiff) h).trans ?_
-  rw [Subtype.ext_iff, SmoothForm.coe_mpullback, SmoothForm.coe_mpullback]
-  exact mpullback_symm_mpullback (by simp) (objDiffeomorph K C p).symm _
+      (hcs.comp (contMDiff_obj (contMDiff_anchor J)))] at h
+  refine (congrArg (SmoothForm.mpullback _ contMDiff_objEquiv) h).trans ?_
+  simp only [SmoothForm.mpullback_mpullback, Equiv.symm_comp_self, SmoothForm.mpullback_id,
+    LinearMap.id_apply]
 
 /-- Averaging commutes with continuous linear maps of the coefficients. -/
 theorem mapCoeff_cutoffAverage {V' : Type*} [NormedAddCommGroup V'] [NormedSpace ℝ V']
@@ -372,13 +350,13 @@ theorem mpullback_cutoffAverage {EY HY Y : Type*} [NormedAddCommGroup EY] [Norme
   have hobj := contMDiff_map_obj hf hfs
   simp only [cutoffAverage, LinearMap.comp_apply]
   -- The functor of action groupoids induced by `f` is `f`, read through the two diffeomorphisms.
-  rw [SmoothForm.mpullback_mpullback_of_comp_eq hfs _ (objDiffeomorph L C q).contMDiff hobj
+  rw [SmoothForm.mpullback_mpullback_of_comp_eq hfs _ contMDiff_objEquiv hobj
       (funext fun y ↦ by simp),
     SmoothForm.mpullback_cutoffAverage (c' := fun z ↦ c z.obj) _ _ _ _ _ _ hobj
       (contMDiff_map_mapTotal _ _ hf hfs _) (bijective_star_map hf)
       (fun z ↦ congrArg c (obj_map_obj hf z)) (isCutoff_comp_obj (I := I) (J := J) (K := L) hc)
-      (contMDiff_comp_obj (J := J) hcs),
-    SmoothForm.mpullback_mpullback_of_comp_eq hobj _ (objDiffeomorph L C q).symm.contMDiff hfs
+      (hcs.comp (contMDiff_obj (contMDiff_anchor J))),
+    SmoothForm.mpullback_mpullback_of_comp_eq hobj _ contMDiff_objEquiv_symm hfs
       (funext fun y ↦ by simp)]
 
 /-- **Values of the average along the fibres of the anchor.** Let `γ : N → X` be a smooth map into
@@ -398,7 +376,7 @@ theorem cutoffAverage_apply_mfderiv {EN HN N : Type*} [NormedAddCommGroup EN] [N
   have he := contMDiff_objEquiv (K := K) (C := C) (p := p)
   obtain rfl := hm y
   simp only [cutoffAverage, LinearMap.comp_apply, SmoothForm.coe_mpullback]
-  rw [mpullback_apply, coe_objDiffeomorph]
+  rw [mpullback_apply]
   refine (SmoothForm.cutoffAverage_apply hl hr _ _ _ _ _).trans
     ((finsum_comp_equiv (Equiv.ofBijective _ (bijective_arrow (γ y)))).symm.trans
       (finsum_congr fun f ↦ ?_))
@@ -422,7 +400,7 @@ theorem cutoffAverage_apply_mfderiv {EN HN N : Type*} [NormedAddCommGroup EN] [N
     ((contMDiff_objEquiv_symm (K := K) (C := C) (p := p)).mdifferentiable (by simp)) φ.val) y) w
   rw [show (objEquiv C p).symm ∘ (objEquiv C p ∘ A) = A from
     funext fun _ ↦ (objEquiv C p).symm_apply_apply _, mpullback_apply, mpullback_apply] at h
-  rw [SmoothForm.coe_mpullback, coe_objDiffeomorph_symm]
+  rw [SmoothForm.coe_mpullback]
   exact (congrArg _ (funext fun i ↦ hact (w i))).trans h.symm
 
 end Etale

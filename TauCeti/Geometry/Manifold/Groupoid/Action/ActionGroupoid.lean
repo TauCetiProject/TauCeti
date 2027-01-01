@@ -25,6 +25,9 @@ the charts pulled back along the source
 acting smoothly on a Hausdorff second-countable manifold `X`, then `C ⋉ X` is a proper étale Lie
 groupoid (`TauCeti.GroupoidAction.ActionGroupoid.isProperEtaleGroupoid`): arrows of `C ⋉ X` with
 source and target in compact sets lie over arrows of `C` with source and target in compact sets.
+The anchor of a smooth action pulls smooth functions and cutoff functions on `C` back to `C ⋉ X`
+(`TauCeti.GroupoidAction.ActionGroupoid.contMDiff_obj`,
+`TauCeti.IsLieGroupoidAction.isCutoff_comp_obj`).
 For a principal bundle `X` over the objects of an orbifold groupoid with an action of the arrows,
 `C ⋉ X` is the orbifold groupoid presenting the total space.
 
@@ -37,8 +40,11 @@ For a principal bundle `X` over the objects of an orbifold groupoid with an acti
 
 ## Main results
 
+* `TauCeti.GroupoidAction.ActionGroupoid.contMDiff_obj`: the projection of the objects of `C ⋉ X`
+  to those of `C` is smooth when the anchor is.
 * `TauCeti.GroupoidAction.ActionGroupoid.contMDiff_arrow`: smooth families of arrows of `C` and of
   points over their sources give smooth families of arrows of `C ⋉ X`.
+* `TauCeti.IsLieGroupoidAction.isCutoff_comp_obj`: cutoff functions of `C` pull back to `C ⋉ X`.
 * `TauCeti.GroupoidAction.ActionGroupoid.isProperEtaleGroupoid`: the action groupoid of a smooth
   action of a proper étale Lie groupoid is a proper étale Lie groupoid.
 
@@ -105,6 +111,13 @@ theorem contMDiff_objEquiv : ContMDiff K K ∞ (objEquiv C p) := by
 /-- The identification of the objects with the points of `X` is smooth. -/
 theorem contMDiff_objEquiv_symm : ContMDiff K K ∞ (objEquiv C p).symm := by
   simpa using (objDiffeomorph K C p).symm.contMDiff
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] in
+/-- The object of `C` under an object of the action groupoid depends smoothly on it, when the
+anchor is smooth. -/
+theorem contMDiff_obj [TopologicalSpace C] [ChartedSpace H C] (hp : ContMDiff K I ∞ p) :
+    ContMDiff K I ∞ (Functor.Elements.obj : ActionGroupoid C p → C) :=
+  (hp.comp contMDiff_objEquiv_symm).congr fun z ↦ (anchor_objEquiv_symm z).symm
 
 section Map
 
@@ -202,8 +215,8 @@ theorem contMDiff_total_π
       (⟨a.left.obj, a.right.obj, a.hom.hom⟩ : Quiver.Total C) := by
   let := chartedSpaceArrows (HX := HX) hs.isLocalHomeomorph hp.continuous
   refine (hs.comp_contMDiff_iff Functor.Elements.continuous_total_π).1 ?_
-  exact ((hp.comp (objDiffeomorph K C p).symm.contMDiff).comp (isLocalDiffeomorph_source (K := K)
-    hs.isLocalHomeomorph hp.continuous).contMDiff).congr fun a ↦ by simp [anchor_objEquiv_symm]
+  exact (contMDiff_obj hp).comp
+    (isLocalDiffeomorph_source (K := K) hs.isLocalHomeomorph hp.continuous).contMDiff
 
 variable [IsGroupoid C] [IsManifold I ∞ C] [IsManifold J ∞ (Quiver.Total C)] [IsManifold K ∞ X]
   [FiniteDimensional ℝ EX] [K.Boundaryless]
@@ -224,6 +237,19 @@ theorem contMDiff_target [IsLieGroupoid I J C] [IsLieGroupoidAction I J K p]
     ((contMDiff_total_π hs hp).groupoidAct I J le_rfl hx fun a ↦ (anchor_objEquiv_symm _).symm)
   rw [coe_objDiffeomorph] at h
   exact h.congr right_eq_objEquiv_act
+
+include I J K in
+/-- A cutoff function of a Lie groupoid `C` pulls back to one of the action groupoid of a smooth
+action. This is `TauCeti.GroupoidAction.ActionGroupoid.isCutoff_comp_obj`, whose continuity
+hypotheses a smooth action satisfies. -/
+theorem _root_.TauCeti.IsLieGroupoidAction.isCutoff_comp_obj [IsLieGroupoid I J C]
+    [IsLieGroupoidAction I J K p] {c : C → ℝ} (hc : Quiver.IsCutoff c) :
+    Quiver.IsCutoff fun z : ActionGroupoid C p ↦ c z.obj := by
+  have := IsLieGroupoid.t2Space_objects (I := I) (J := J) (C := C)
+  have hp := IsLieGroupoidAction.contMDiff_anchor (I := I) (J := J) (K := K) (p := p)
+  let := IsLieGroupoid.actionDomainChartedSpace I J hp
+  exact ActionGroupoid.isCutoff_comp_obj hc (IsLieGroupoid.contMDiff_source I J C).continuous
+    hp.continuous (IsLieGroupoidAction.contMDiff_act (I := I) (J := J) (K := K) (p := p)).continuous
 
 /-- **The action groupoid of a proper étale Lie groupoid is proper étale.** If a proper étale Lie
 groupoid `C` acts smoothly on a Hausdorff second-countable manifold `X`, then `C ⋉ X`, with the
