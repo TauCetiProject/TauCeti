@@ -86,6 +86,23 @@ theorem isSubquotientOf_submodule_iff {X : GKSubmodule M} (hX : A.IsStable X) :
   · rintro ⟨U, hU, f, hle, hf, hs⟩
     exact ((IsSubquotientOf.refl _).of_surjective f hf hs).of_le hX hle
 
+/-- A subquotient of a stable submodule `Y` of a stable submodule `X` of `A` is a subquotient of
+every stable submodule of `A` that contains the vectors of `Y`. -/
+theorem IsSubquotientOf.of_submodule_submodule {X : GKSubmodule M} {hX : A.IsStable X}
+    {Y : GKSubmodule (M.submodule X)} {hY : (A.submodule X hX).IsStable Y}
+    (h : B.IsSubquotientOf ((A.submodule X hX).submodule Y hY)) {Z : GKSubmodule M}
+    (hZ : A.IsStable Z) (hYZ : ∀ v ∈ Y, (v : V) ∈ Z) : B.IsSubquotientOf (A.submodule Z hZ) := by
+  have hq (v) : X.incl.comp Y.incl v = (v.val : V) := by
+    rw [Hom.comp_apply, GKSubmodule.coe_incl, GKSubmodule.coe_incl]
+  have hm (v) : X.incl.comp Y.incl v ∈ Z := (hq v).symm ▸ hYZ v v.property
+  refine h.of_injective ((X.incl.comp Y.incl).codRestrict Z hm)
+    (((A.isIntertwiningMap_incl X hX).comp_gkModuleHom
+      ((A.submodule X hX).isIntertwiningMap_incl Y hY)).codRestrict_gkModuleHom hZ hm)
+        fun v w hvw ↦ ?_
+  have := congrArg Subtype.val hvw
+  rw [Hom.codRestrict_apply_coe, Hom.codRestrict_apply_coe, hq, hq] at this
+  exact Subtype.ext (Subtype.ext this)
+
 /-- A subquotient of `A` is a subquotient of the submodule `⊤` of `A`. -/
 theorem IsSubquotientOf.submodule_top (h : B.IsSubquotientOf A) :
     B.IsSubquotientOf (A.submodule ⊤ A.isStable_top) := by

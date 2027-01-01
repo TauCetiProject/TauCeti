@@ -23,7 +23,8 @@ parameter measurability. The moments are in `TauCeti.Probability.Distributions.Z
 
 ## Main results
 
-* `isProbabilityMeasure_zipfMeasure` proves normalization;
+* `isProbabilityMeasure_zipfMeasure` proves normalization, and
+  `isProbabilityMeasure_zipfMeasure_iff` that it holds only for `s > 1`;
 * `zipfMeasure_singleton` and `zipfMeasure_real_singleton` compute the native masses, and
   `zipfMeasure_singleton_ne_zero_iff` identifies the support as the positive integers;
 * `measurable_zipfMeasure` proves parameter measurability of the totalized family.
@@ -128,6 +129,13 @@ theorem hasSum_zipfWeightReal (hs : 1 < s) : HasSum (zipfWeightReal s) 1 := by
 theorem isProbabilityMeasure_zipfMeasure (hs : 1 < s) : IsProbabilityMeasure (zipfMeasure s) := by
   rw [zipfMeasure_eq_sum_dirac hs]
   exact HasSum.isProbabilityMeasure_sum_dirac (zipfWeightReal_nonneg hs) (hasSum_zipfWeightReal hs)
+
+/-- The Zipf measure is a probability measure exactly for `s > 1`. -/
+@[simp]
+theorem isProbabilityMeasure_zipfMeasure_iff : IsProbabilityMeasure (zipfMeasure s) ↔ 1 < s := by
+  refine ⟨fun h => ?_, isProbabilityMeasure_zipfMeasure⟩
+  by_contra hs
+  exact h.ne_zero _ (zipfMeasure_of_le_one (not_lt.1 hs))
 
 /-- The singleton mass of the Zipf law for `s > 1`. -/
 @[simp]

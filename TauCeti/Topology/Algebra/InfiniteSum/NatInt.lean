@@ -46,6 +46,10 @@ or sums over `ℕ` to ordinary ones.
   `TauCeti.multipliable_conditional_nat_iff`, `TauCeti.summable_conditional_nat_iff`: a sequence is
   multipliable (summable) for `SummationFilter.conditional ℕ` exactly when its partial products
   (sums) over `Finset.range N` converge, with the same limit.
+* `TauCeti.multipliable_conditional_nat_add_iff`, `TauCeti.summable_conditional_nat_add_iff`:
+  deleting a finite prefix preserves convergence of partial products (sums) over `ℕ`.
+* `Multipliable.tendsto_atTop_one_of_conditional`, `Summable.tendsto_atTop_zero_of_conditional`:
+  convergence of partial products (sums) over `ℕ` forces the factors (terms) to tend to `1` (`0`).
 * `TauCeti.tprod_Ioi_eq_tprod_nat_add`, `TauCeti.tsum_Ioi_eq_tsum_nat_add`: the tail
   `∏_{m > n} f m` (`∑_{m > n} f m`) is the product (sum) of the family shifted by `n + 1`.
 * `Multipliable.prod_Icc_mul_tprod_nat_add`, `Summable.sum_Icc_add_tsum_nat_add`: a family over
@@ -152,6 +156,39 @@ theorem multipliable_conditional_nat_iff {α : Type*} [CommMonoid α] [Topologic
     {f : ℕ → α} : Multipliable f (SummationFilter.conditional ℕ) ↔
       ∃ a, Filter.Tendsto (fun N ↦ ∏ n ∈ Finset.range N, f n) Filter.atTop (nhds a) :=
   exists_congr fun _ ↦ hasProd_conditional_nat_iff
+
+/-- In a commutative group with separately continuous multiplication, a sequence is conditionally
+multipliable if and only if its tail starting at `k` is conditionally multipliable. -/
+@[to_additive /-- In an additive commutative group with separately continuous addition, a sequence
+is conditionally summable if and only if its tail starting at `k` is conditionally summable. -/]
+theorem multipliable_conditional_nat_add_iff {G : Type*} [CommGroup G]
+    [TopologicalSpace G] [SeparatelyContinuousMul G] {f : ℕ → G} (k : ℕ) :
+    Multipliable (fun n ↦ f (n + k)) (SummationFilter.conditional ℕ) ↔
+      Multipliable f (SummationFilter.conditional ℕ) := by
+  have hprod (n : ℕ) : (∏ i ∈ Finset.range n, f (i + k)) =
+      (∏ i ∈ Finset.range (n + k), f i) / ∏ i ∈ Finset.range k, f i := by
+    simpa only [Nat.add_comm k] using (Finset.prod_range_add_div_prod_range f k n).symm
+  simp_rw [multipliable_conditional_nat_iff, hprod]
+  constructor
+  · rintro ⟨v, hv⟩
+    refine ⟨v * ∏ i ∈ Finset.range k, f i, (Filter.tendsto_add_atTop_iff_nat k).mp ?_⟩
+    simpa only [div_mul_cancel] using hv.mul_const (∏ i ∈ Finset.range k, f i)
+  · rintro ⟨v, hv⟩
+    refine ⟨v / ∏ i ∈ Finset.range k, f i, ?_⟩
+    simpa only [div_eq_mul_inv] using
+      ((Filter.tendsto_add_atTop_iff_nat k).mpr hv).mul_const (∏ i ∈ Finset.range k, f i)⁻¹
+
+open Filter Topology in
+/-- If the partial products of a sequence in a topological commutative group converge, then
+its factors tend to `1`. -/
+@[to_additive /-- If the partial sums of a sequence in a topological additive commutative group
+converge, then its terms tend to `0`. -/]
+theorem _root_.Multipliable.tendsto_atTop_one_of_conditional {G : Type*} [CommGroup G]
+    [TopologicalSpace G] [IsTopologicalGroup G] {f : ℕ → G}
+    (h : Multipliable f (SummationFilter.conditional ℕ)) : Tendsto f atTop (𝓝 1) := by
+  obtain ⟨a, ha⟩ := multipliable_conditional_nat_iff.mp h
+  simpa only [div_self', Function.comp_apply, Finset.prod_range_succ_div_prod] using
+    (ha.comp (tendsto_add_atTop_nat 1)).div' ha
 
 /-- A product over the natural numbers greater than `n` is the product of the family shifted by
 `n + 1`. -/
@@ -475,3 +512,15 @@ theorem TauCeti.exists_tendsto_atTop_of_summable_add_one_sub {G : Type*} [AddCom
   exact ⟨_, by rwa [← Nat.map_cast_int_atTop, tendsto_map'_iff]⟩
 
 end Telescoping
+
+/-- If `u` is summable, then the family on `ℤ × ℤ` with the values `u m` at
+`(m, m ± 1)` and `0` elsewhere is summable. -/
+theorem Summable.ite_adjacent {G : Type*} [AddCommMonoid G] [TopologicalSpace G]
+    [ContinuousAdd G] {u : ℤ → G} (hu : Summable u) :
+    Summable fun p : ℤ × ℤ ↦ if p.1 = p.2 + 1 ∨ p.2 = p.1 + 1 then u p.1 else 0 := by
+  have h (k : ℤ) : Summable fun p : ℤ × ℤ ↦ if p.2 = p.1 + k then u p.1 else 0 := by
+    have hinj : Function.Injective fun m : ℤ ↦ (m, m + k) := fun m n h ↦ congrArg Prod.fst h
+    refine (hinj.summable_iff fun p hp ↦ ite_eq_right fun h ↦ hp ⟨p.1, Prod.ext rfl h.symm⟩).1 ?_
+    simpa [Function.comp_def] using hu
+  refine ((h 1).add (h (-1))).congr fun p ↦ ?_
+  split_ifs <;> first | omega | simp

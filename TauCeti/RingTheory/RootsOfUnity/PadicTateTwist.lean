@@ -413,9 +413,7 @@ instance {F K : Type*} [Field F] [Field K] [Algebra F K] :
     ContinuousSMul (K ≃ₐ[F] K) (PadicTateTwist p K) where
   continuous_smul := by
     rcases eq_or_ne p 0 with rfl | hp
-    · have : Subsingleton (PadicTateTwist 0 K) :=
-        TateModule.subsingleton_of_pow_nsmul_eq_zero (N := 1) fun _ _ _ ↦ by simp
-      exact continuous_const.congr fun _ ↦ Subsingleton.elim 0 _
+    · exact continuous_const.congr fun _ ↦ Subsingleton.elim 0 _
     · refine (TateModule.continuous_map_apply (f := DistribSMul.toAddMonoidHom (Additive Kˣ))
         fun n x ↦ ?_).congr fun q ↦ (TateModule.smul_eq_map q.1 q.2).symm
       have hx : ((x : Additive Kˣ).toMul : K) ^ p ^ n = 1 := by
@@ -433,9 +431,7 @@ theorem galois_smul_eq_self {K : Type*} [CommRing K] [IsDomain K] [Algebra F K] 
     [∀ n, HasEnoughRootsOfUnity F (p ^ n)] (σ : K ≃ₐ[F] K) (x : PadicTateTwist p K) :
     σ • x = x := by
   rcases eq_or_ne p 0 with rfl | hp
-  · have : Subsingleton (PadicTateTwist 0 K) :=
-      TateModule.subsingleton_of_pow_nsmul_eq_zero (N := 1) fun _ _ _ ↦ by simp
-    exact Subsingleton.elim _ _
+  · exact Subsingleton.elim _ _
   have := NeZero.mk hp
   refine ext_coe_tateModuleProj fun n ↦ ?_
   obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot F (p ^ n)

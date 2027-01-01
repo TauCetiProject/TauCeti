@@ -111,11 +111,7 @@ theorem derivativeIdeal_map_le_self {I : Ideal R} (hI : I.derivativeIdeal k ≤ 
 /-- If `Ω[R⁄k]` is projective over `R` and `I` is a differential ideal, then
 `I.map (algebraMap R S)` is fixed by all iterates of `derivativeIdeal k`. -/
 theorem iterate_derivativeIdeal_map_eq_self {I : Ideal R} (hI : I.derivativeIdeal k ≤ I) (n : ℕ) :
-    (derivativeIdeal k)^[n] (I.map (algebraMap R S)) = I.map (algebraMap R S) := by
-  induction n with
-  | zero => rfl
-  | succ n ih =>
-    rw [Function.iterate_succ_apply', ih]
-    exact le_antisymm (derivativeIdeal_map_le_self k hI) (le_derivativeIdeal k _)
+    (derivativeIdeal k)^[n] (I.map (algebraMap R S)) = I.map (algebraMap R S) :=
+  Function.iterate_fixed (le_antisymm (derivativeIdeal_map_le_self k hI) (le_derivativeIdeal k _)) n
 
 end Ideal

@@ -5,13 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Complex.Polydisc.Basic
 public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
 import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Geometry.Manifold.ContMDiff.Parametrization
+import TauCeti.Geometry.Manifold.Diffeomorph.NormedSpace
+import TauCeti.Geometry.Manifold.Diffeomorph.OpenSubset
 
 /-!
-# Coordinate discs on a Riemann surface
+# Coordinate discs and polydiscs
 
+Every neighbourhood of a point of a finite-dimensional complex manifold contains an open
+neighbourhood of the point that is biholomorphic to an open polydisc
+(`TauCeti.exists_opens_subset_diffeomorph_polydisc`): the inverse image of a small polydisc in a
+chart.
+
+On a Riemann surface there are also coordinate discs parametrized by all of `ℂ`.
 Around each point `b` of a Riemann surface `S`, and inside any neighbourhood of `b`, there is an
 open embedding `φ : ℂ → S` with `φ 0 = b` that is pseudoholomorphic at `0` with injective
 derivative there (`TauCeti.exists_isOpenEmbedding_isPseudoholomorphicAt_zero`).
@@ -31,11 +40,48 @@ public section
 noncomputable section
 
 open Set Topology
+open TopologicalSpace (Opens)
 open scoped Manifold ContDiff
 
 namespace TauCeti
 
 open SmoothAlmostComplexStructure
+
+/-- **Polydisc neighbourhoods.** Every neighbourhood `s` of a point `x` of a finite-dimensional
+complex `C^n` manifold contains an open neighbourhood of `x` which is `C^n`-diffeomorphic, over `ℂ`,
+to an open polydisc with equal radii. -/
+theorem exists_opens_subset_diffeomorph_polydisc {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] [FiniteDimensional ℂ E] {M : Type*} [TopologicalSpace M] [ChartedSpace E M]
+    (n : ℕ∞ω) [IsManifold 𝓘(ℂ, E) n M] {x : M} {s : Set M} (hs : s ∈ 𝓝 x) :
+    ∃ U : Opens M, x ∈ U ∧ (U : Set M) ⊆ s ∧
+      ∃ (c : Fin (Module.finrank ℂ E) → ℂ) (r : ℝ), 0 < r ∧
+        Nonempty (U ≃ₘ^n⟮𝓘(ℂ, E), 𝓘(ℂ, Fin (Module.finrank ℂ E) → ℂ)⟯ polydisc c fun _ ↦ r) := by
+  let L := (Module.finBasis ℂ E).equivFunL
+  let φ := extChartAt 𝓘(ℂ, E) x
+  -- a polydisc in the image of the chart, and its inverse image in `s`
+  have hC : φ.target ∩ φ.symm ⁻¹' s ∈ 𝓝 (φ x) :=
+    Filter.inter_mem (extChartAt_target_mem_nhds x) <|
+      (continuousAt_extChartAt_symm x).preimage_mem_nhds (by rwa [extChartAt_to_inv x])
+  obtain ⟨r, hr, hrC⟩ := Metric.mem_nhds_iff.1 (L.symm.continuousAt.preimage_mem_nhds
+    (x := L (φ x)) (by rwa [L.symm_apply_apply]))
+  have hP : (polydisc (L (φ x)) fun _ ↦ r : Set _) = Metric.ball (L (φ x)) r := by
+    rw [coe_polydisc, ball_pi _ hr]
+  rw [← hP] at hrC
+  let C : Opens E := (polydisc (L (φ x)) fun _ ↦ r).comap ⟨L, L.continuous⟩
+  have hCt : (C : Set E) ⊆ φ.target ∩ φ.symm ⁻¹' s := fun z hz ↦ by
+    simpa using hrC (Opens.mem_comap.1 hz)
+  have hxC : φ x ∈ C := Opens.mem_comap.2 (hP.ge (Metric.mem_ball_self hr))
+  let U : Opens M := ⟨(chartAt E x).source ∩ φ ⁻¹' C,
+    isOpen_extChartAt_preimage (I := 𝓘(ℂ, E)) x C.isOpen⟩
+  let e := extChartAtRestrictDiffeomorph (I := 𝓘(ℂ, E)) n x (C := C) (U := U)
+    (fun z hz ↦ (hCt hz).1) rfl
+  -- the coordinates `L` identify `C` with the polydisc
+  let l := (L.toContDiffDiffeomorph n).subtype (U := C) (V := polydisc (L (φ x)) fun _ ↦ r)
+    fun z ↦ by simp only [C, Opens.mem_comap, ContinuousMap.coe_mk,
+      ContinuousLinearEquiv.coe_toContDiffDiffeomorph]
+  refine ⟨U, ⟨mem_chart_source E x, hxC⟩, fun y hy ↦ ?_, _, r, hr, ⟨e.trans l⟩⟩
+  have hy' := (hCt hy.2).2
+  rwa [mem_preimage, φ.left_inv (by rw [extChartAt_source]; exact hy.1)] at hy'
 
 /-- **A coordinate disc on a Riemann surface.** Around each point `b`, inside a given
 neighbourhood of `b`, there is an open embedding `φ : ℂ → S` with `φ 0 = b`, pseudoholomorphic at
