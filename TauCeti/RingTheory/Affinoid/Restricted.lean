@@ -47,6 +47,8 @@ of the variables need only be power-bounded, not of norm at most one.
 * `TauCeti.IsAffinoidAlgebra.continuous_algHom_quotient`,
   `TauCeti.IsAffinoidAlgebra.isPowerBounded_map_quotient_X`: `K`-algebra maps
   `A⟨X₁, …, Xₘ⟩ ⧸ L → B` are continuous and send the variables to power-bounded elements.
+* `TauCeti.IsAffinoidAlgebra.restrictedLift_restrictedMap`: applying a `K`-algebra map `φ` to the
+  coefficients and then extending `ι` is the extension of `ι ∘ φ`.
 * `TauCeti.IsAffinoidAlgebra.existsUnique_algHom_isRestricted_subring`: a `K`-algebra map
   `φ : A → B` into an affinoid algebra and power-bounded `b₁, …, bₘ ∈ B` extend uniquely to a
   `K`-algebra map `A⟨X₁, …, Xₘ⟩ → B` sending `Xᵢ` to `bᵢ`.
@@ -168,6 +170,32 @@ theorem restrictedLift_polynomialToRestricted (p : MvPolynomial (Fin k) A) :
     restrictedLift hA hB φ hb (polynomialToRestricted (fun _ : Fin k ↦ 1) p) =
       MvPolynomial.eval₂ φ b p :=
   MvPowerSeries.restrictedLift_polynomialToRestricted _ hb p
+
+/-- **`restrictedLift` is compatible with coefficient maps.** Let `A`, `B` and `D` be affinoid
+algebras with complete ultrametric algebra norms, `φ : A → B` and `ι : B → D` `K`-algebra maps, and
+`d₁, …, dₖ ∈ D` power-bounded. Applying `φ` to the coefficients of a series over `A` and then
+extending `ι` is the extension of `ι ∘ φ`; both send `Xᵢ` to `dᵢ`. -/
+theorem restrictedLift_restrictedMap {D : Type*} [NormedCommRing D] [NormedAlgebra K D]
+    [IsUltrametricDist D] [CompleteSpace D] (hD : IsAffinoidAlgebra K D) (ι : B →ₐ[K] D)
+    {d : Fin k → D} (hd : ∀ i, Huber.IsPowerBounded (d i)) {C : ℝ}
+    (hφ : ∀ a, ‖(φ : A →+* B) a‖ ≤ C * ‖a‖)
+    (h : IsRestricted.subring (R := A) (fun _ : Fin k ↦ 1)) :
+    restrictedLift hB hD ι hd (restrictedMap (c := fun _ : Fin k ↦ (1 : ℝ)) (φ : A →+* B) hφ h) =
+      restrictedLift hA hD (ι.comp φ) hd h := by
+  have := (hA.isRestricted_subring (τ := Fin k)).isNoetherianRing
+  have := (hB.isRestricted_subring (τ := Fin k)).isNoetherianRing
+  have hΘ : (restrictedLift hA hD (ι.comp φ) hd).toRingHom =
+      (restrictedLift hB hD ι hd).toRingHom.comp
+        (restrictedMap (c := fun _ : Fin k ↦ (1 : ℝ)) (φ : A →+* B) hφ) := by
+    refine isRestricted_subring_ringHom_ext_of_continuous (hD.continuous_algHom _)
+      ((hD.continuous_algHom _).comp (continuous_restrictedMap _ hφ)) (fun a ↦ ?_) fun i ↦ ?_
+    · simp
+    · have hX : restrictedMap (c := fun _ : Fin k ↦ (1 : ℝ)) (φ : A →+* B) hφ
+          ⟨X i, isRestricted_X _ i⟩ = ⟨X i, isRestricted_X _ i⟩ :=
+        Subtype.ext (by rw [coe_restrictedMap]; exact map_X _ _)
+      rw [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, hX]
+      simp
+  simpa using (RingHom.congr_fun hΘ h).symm
 
 include hA hB hb in
 /-- **The universal property of restricted series over an affinoid algebra.** Let `A` and `B` be
