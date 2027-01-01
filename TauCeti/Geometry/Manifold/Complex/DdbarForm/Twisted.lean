@@ -26,7 +26,8 @@ operators is `TauCeti.ddbarForm_apply_eq_inv_two_smul_mextDerivₗ_dC_apply`.
 In a holomorphic chart, where `J` is multiplication by `i`, the coordinate expression of
 `d(d^c_J u)` is `(v, w) ↦ (D²u(w, i v) - D²u(v, i w)) / 2`, and that of `i∂∂bar u` is the
 alternation of the imaginary part `(D²u(i v, w) - D²u(v, i w)) / 4` of the Levi form. The two agree
-by the symmetry of the second derivative.
+by the symmetry of the second derivative; on a complex vector space this is
+`TauCeti.ddbarForm_eq_extDeriv`.
 
 ## Main results
 
@@ -47,16 +48,6 @@ variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [TopologicalSp
   [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M] {u : M → ℝ} {x : M}
 
 open SmoothAlmostComplexStructure
-
-/-- The real-linear map `A ↦ (w ↦ -(1/2) A (i • w))` on real covectors, through which the
-coordinate expression of the twisted differential of `u` is read off from that of `du`. -/
-private def negHalfCompI : (E →L[ℝ] ℝ) →L[ℝ] (E →L[ℝ] ℝ) :=
-  (-2⁻¹ : ℝ) • (ContinuousLinearMap.compL ℝ E E ℝ).flip (Complex.I • ContinuousLinearMap.id ℝ E)
-
-@[simp]
-private theorem negHalfCompI_apply_apply (A : E →L[ℝ] ℝ) (w : E) :
-    negHalfCompI A w = -2⁻¹ * A (Complex.I • w) := by
-  simp [negHalfCompI]
 
 /-- In the preferred chart at `x₀`, the coordinate expression of the twisted differential of `u` is
 the one-form `w ↦ -(1/2) dh(i w)`, where `h` is the coordinate expression of `u`. -/
@@ -93,11 +84,6 @@ theorem ddbarForm_eq_mextDeriv_twistedDifferential
   set z₀ := extChartAt 𝓘(ℝ, E) x x
   have hz₀ : chartAt E x x = z₀ := by simp [z₀]
   have hhC : ContDiffAt ℝ 2 h z₀ := hu.contDiffAt_comp_chartAt_symm
-  have hDh : DifferentiableAt ℝ (fderiv ℝ h) z₀ :=
-    (hhC.fderiv_right (m := 1) (by norm_num)).differentiableAt (by simp)
-  have hLd : HasFDerivAt (fun z ↦ negHalfCompI (fderiv ℝ h z))
-      (negHalfCompI ∘L fderiv ℝ (fderiv ℝ h) z₀) z₀ :=
-    negHalfCompI.hasFDerivAt.comp z₀ hDh.hasFDerivAt
   have hev : ((ofComplexManifold E M).twistedDifferential u).inChartAt x =ᶠ[𝓝 z₀]
       fun z ↦ ContinuousAlternatingMap.ofSubsingletonLIE (0 : Fin 1)
         (negHalfCompI (fderiv ℝ h z)) := by
@@ -109,22 +95,9 @@ theorem ddbarForm_eq_mextDeriv_twistedDifferential
     filter_upwards [hcont.eventually hnear,
       hz₀ ▸ (chartAt E x).open_target.mem_nhds (mem_chart_target E x)] with z hz hz'
     exact inChartAt_twistedDifferential hz' hz
-  have hsymm := hhC.isSymmSndFDerivAt (by simp)
-  have pair (v w : E) : ddbarForm E u x ![v, w] =
-      mextDeriv ((ofComplexManifold E M).twistedDifferential u) x ![v, w] := by
-    have key := extDeriv_ofSubsingletonLIE_apply_pair
-      (L := fun z ↦ negHalfCompI (fderiv ℝ h z)) z₀ v w
-    rw [mextDeriv_eq_extDeriv_inChartAt, hev.extDeriv_eq]
-    refine Eq.trans ?_ key.symm
-    rw [ddbarForm_apply_vecCons, manifoldLeviForm_def, hz₀, im_leviForm_apply, im_leviForm_apply,
-      hLd.fderiv, hsymm (Complex.I • v) w, hsymm (Complex.I • w) v]
-    simp only [ContinuousLinearMap.comp_apply, negHalfCompI_apply_apply]
-    ring
-  refine _root_.ContinuousAlternatingMap.ext fun a ↦ ?_
-  have ha : a = ![a 0, a 1] := by
-    funext i
-    fin_cases i <;> rfl
-  rw [ha]
-  exact pair (a 0) (a 1)
+  rw [mextDeriv_eq_extDeriv_inChartAt, hev.extDeriv_eq, ← ddbarForm_comp_chartAt_symm u x, hz₀]
+  -- The goal is stated on the tangent space of `M` at `x`, and the lemma on that of `E` at `z₀`;
+  -- both are `E` by definition.
+  exact ddbarForm_eq_extDeriv hhC
 
 end TauCeti

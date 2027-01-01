@@ -98,7 +98,8 @@ under multiplication by `i`, and `ω_FS(v, i v) = Re H(v', v')` is positive for 
   integral over spheres requires.
 * `TauCeti.ComplexProjectiveSpace.eval₂_fubiniStudyForm_mfderiv_mk_eq_im_fubiniStudyHermitian`:
   it is the imaginary part of the homogeneous Fubini–Study Hermitian form.
-* `TauCeti.ComplexProjectiveSpace.eval₂_mpullback_affineParam_fubiniStudyForm`: its expression in
+* `TauCeti.ComplexProjectiveSpace.eval₂_mpullback_affineParam_fubiniStudyForm` and
+  `TauCeti.ComplexProjectiveSpace.eval₂_fubiniStudyForm_mfderiv_affineParam`: its expression in
   the affine chart `X_k ≠ 0`.
 * `TauCeti.ComplexProjectiveSpace.compatible_fubiniStudyForm`: it is compatible with the standard
   complex structure of `CPⁿ`.
@@ -452,6 +453,16 @@ theorem eval₂_mpullback_affineParam_fubiniStudyForm (k : Fin (n + 1)) (z : Fin
   exact congrArg Complex.im ((fubiniStudyHermitian_smul_apply_smul_smul hc _ _ _).trans
     (fubiniStudyHermitian_apply_add_smul_add_smul _ _ _ _ _))
 
+/-- The value of the Fubini–Study form on tangent vectors of the affine chart `X_k ≠ 0`, given as
+the images of `v` and `w` under the derivative of its parametrization `affineParam k`. -/
+theorem eval₂_fubiniStudyForm_mfderiv_affineParam (k : Fin (n + 1)) (z v w : Fin n → ℂ) :
+    (fubiniStudyForm n).eval₂ (affineParam k z)
+        (mfderiv 𝓘(ℝ, Fin n → ℂ) 𝓘(ℝ, Fin n → ℂ) (affineParam k) z v)
+        (mfderiv 𝓘(ℝ, Fin n → ℂ) 𝓘(ℝ, Fin n → ℂ) (affineParam k) z w) =
+      (fubiniStudyHermitian ℂ (affineVector k z) (insertZeroL k v) (insertZeroL k w)).im :=
+  (SmoothForm.eval₂_mpullback _ (contMDiff_affineParam_real k ∞) _ z v w).symm.trans
+    (eval₂_mpullback_affineParam_fubiniStudyForm k z v w)
+
 /-! ### Compatibility with the complex structure -/
 
 /-- The Fubini–Study form at `x`, on tangent vectors with coordinates `v`, `w` in the preferred
@@ -464,9 +475,7 @@ private theorem eval₂_fubiniStudyForm_eq_im_fubiniStudyHermitian (x : ComplexP
         (affineVector (chartIndex x) (chartAt (Fin n → ℂ) x x))
         (insertZeroL (chartIndex x) v)
         (insertZeroL (chartIndex x) w)).im := by
-  have h := (SmoothForm.eval₂_mpullback (affineParam (chartIndex x))
-    (contMDiff_affineParam_real _ ∞) (fubiniStudyForm n) (chartAt (Fin n → ℂ) x x) v w).symm.trans
-    (eval₂_mpullback_affineParam_fubiniStudyForm _ (chartAt (Fin n → ℂ) x x) v w)
+  have h := eval₂_fubiniStudyForm_mfderiv_affineParam (chartIndex x) (chartAt (Fin n → ℂ) x x) v w
   rwa [mfderiv_affineParam_chartAt_apply x v, mfderiv_affineParam_chartAt_apply x w,
     affineParam_chartAt] at h
 

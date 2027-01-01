@@ -8,6 +8,9 @@ module
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 public import TauCeti.Geometry.Manifold.ModelWithCorners.RestrictScalars.Tangent.Space
 import TauCeti.Analysis.Calculus.FDeriv.RestrictScalars
+import TauCeti.Geometry.Manifold.IsManifold.RestrictScalars
+import TauCeti.Geometry.Manifold.MFDeriv.Germ
+import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 import TauCeti.Geometry.Manifold.ModelWithCorners.RestrictScalars.Chart
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
@@ -91,6 +94,9 @@ vector-valued derivatives over the two fields.
   `TauCeti.mfderivWithin_extChartAt_symm_smul` states this for a manifold charted by `E` with the
   self models `𝓘(𝕜', E)` and `𝓘(𝕜, E)`, whose tangent spaces are `E`, without the model casts,
   as the commutation of the derivative with `c • ContinuousLinearMap.id 𝕜 E`.
+* `TauCeti.isInvertible_mfderiv_chart_symm_restrictScalars`: the inverse of a chart of the `C^n`
+  maximal atlas over `𝕜'`, `n ≠ 0`, has invertible derivative over `𝕜` on the chart target. For
+  instance, the inverse of a holomorphic chart has invertible real derivative.
 * `MDifferentiableAt.restrictScalars_modelWithCornersSelf`: for the self models, a map
   differentiable at a point over the larger field is differentiable there over the smaller field.
 * `MDifferentiableAt.mfderiv_modelWithCornersSelf_restrictScalars_apply`: for the self models, at a
@@ -99,6 +105,9 @@ vector-valued derivatives over the two fields.
 * `MDifferentiableAt.mfderiv_modelWithCornersSelf_smul`: for the self models, at a point where the
   map is differentiable over the larger field, its derivative over the smaller field is linear over
   the larger one.
+* `MDifferentiableAt.injective_mfderiv_and_injective_fderiv_of_comp`: if a parametrization
+  `ψ = ψ₀ ∘ τ` is immersive over the smaller field, where `ψ₀` and the self-map `τ` of a
+  finite-dimensional space are differentiable over the larger one, then so are `ψ₀` and `τ`.
 * `MDifferentiableAt.mfderiv_restrictScalarsSelf_apply` and
   `MDifferentiableAt.mvfderiv_restrictScalarsSelf_apply`: for the self models, at a point where the
   map is differentiable over the larger field, its derivatives over the two fields agree through
@@ -108,7 +117,7 @@ vector-valued derivatives over the two fields.
 public section
 
 open Set
-open scoped Manifold
+open scoped ContDiff Manifold Topology
 
 variable {𝕜 𝕜' : Type*} [NontriviallyNormedField 𝕜] [NontriviallyNormedField 𝕜']
   {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedSpace 𝕜' E]
@@ -366,6 +375,17 @@ variable {M : Type*} [TopologicalSpace M] [ChartedSpace E M] {x : M}
 
 variable (𝕜)
 
+/-- The inverse of a chart `e` of the `C^n` maximal atlas over the larger field `𝕜'`, `n ≠ 0`, has
+invertible derivative over the smaller field `𝕜` at every point of the chart target. This is
+`isInvertible_mfderiv_chart_symm` for the underlying manifold over `𝕜`; for instance, the inverse of
+a holomorphic chart has invertible real derivative. -/
+theorem isInvertible_mfderiv_chart_symm_restrictScalars [NormedAlgebra 𝕜 𝕜'] [IsScalarTower 𝕜 𝕜' E]
+    {n : ℕ∞ω} (hn : n ≠ 0) {e : OpenPartialHomeomorph M E}
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(𝕜', E) n M) {z : E} (hz : z ∈ e.target) :
+    (mfderiv 𝓘(𝕜, E) 𝓘(𝕜, E) e.symm z).IsInvertible :=
+  isInvertible_mfderiv_chart_symm (IsManifold.maximalAtlas_subset_of_le
+    (ENat.one_le_iff_ne_zero_withTop.2 hn) (IsManifold.maximalAtlas_subset_restrictScalars 𝕜 he)) hz
+
 variable [LinearMap.CompatibleSMul E E 𝕜 𝕜'] [IsManifold 𝓘(𝕜', E) 1 M]
 
 /-- On the target of the chart at `x`, the derivative over `𝕜` of the inverse of the chart is
@@ -430,6 +450,33 @@ theorem mfderiv_modelWithCornersSelf_smul {f : M → N} {x : M}
   rw [hf.mfderiv_modelWithCornersSelf_restrictScalars_apply R,
     hf.mfderiv_modelWithCornersSelf_restrictScalars_apply R]
   exact map_smul (mfderiv 𝓘(A, E) 𝓘(A, F) f x) c v
+
+variable {R} in
+/-- **Immersivity and changes of parametrization.** Let `ψ = ψ₀ ∘ τ` near `w`, where `τ` is a map of
+a finite-dimensional space `E` over the larger field `A` to itself, differentiable over `A` at `w`,
+and `ψ₀` is differentiable over `A` at `τ w`. If `ψ` has injective derivative over `R` at `w`, then
+`ψ₀` has injective derivative over `R` at `τ w`, and `τ` has injective derivative at `w`. -/
+theorem injective_mfderiv_and_injective_fderiv_of_comp [FiniteDimensional A E] {ψ ψ₀ : E → N}
+    {τ : E → E} {w : E} (hψ₀ : MDifferentiableAt 𝓘(A, E) 𝓘(A, F) ψ₀ (τ w))
+    (hτ : DifferentiableAt A τ w) (hψτ : ψ =ᶠ[𝓝 w] ψ₀ ∘ τ)
+    (hinj : Function.Injective (mfderiv 𝓘(R, E) 𝓘(R, F) ψ w)) :
+    Function.Injective (mfderiv 𝓘(R, E) 𝓘(R, F) ψ₀ (τ w)) ∧
+      Function.Injective (fderiv A τ w) := by
+  have hcomp : ⇑(mfderiv 𝓘(R, E) 𝓘(R, F) (ψ₀ ∘ τ) w) =
+      mfderiv 𝓘(R, E) 𝓘(R, F) ψ₀ (τ w) ∘ fderiv A τ w := by
+    funext a
+    rw [mfderiv_comp_apply w (hψ₀.restrictScalars_modelWithCornersSelf R)
+      (hτ.mdifferentiableAt.restrictScalars_modelWithCornersSelf R) a,
+      hτ.mdifferentiableAt.mfderiv_modelWithCornersSelf_restrictScalars_apply R a,
+      mfderiv_eq_fderiv, Function.comp_apply]
+    -- The derivative of `τ` is stated through the identifications of the tangent spaces of `E`
+    -- with `E`, which are the identity.
+    rfl
+  have h := hψτ.injective_mfderiv_iff.1 hinj
+  rw [hcomp] at h
+  have hτinj : Function.Injective (fderiv A τ w) := h.of_comp
+  exact ⟨h.of_comp_right (LinearMap.injective_iff_surjective
+    (f := (fderiv A τ w).toLinearMap).1 hτinj), hτinj⟩
 
 /-- At a point where `f` is differentiable over the larger field `A`, the native self-model fibre
 comparison intertwines its derivatives over the two fields. -/
