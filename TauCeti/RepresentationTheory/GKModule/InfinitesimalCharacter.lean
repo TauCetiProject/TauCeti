@@ -108,9 +108,7 @@ theorem exists_algEquiv_map_centralAction {K : Type*} [Group K] {Ad : Representa
   refine ⟨Subalgebra.centerCongr (mapEquiv k (Ad.toLieEquiv a)), fun z ↦ ?_,
     map_centralAction_of_map_lie (Ad.toLieEquiv a) (M.ρ a)
       fun x v ↦ (M.map_lie a x v).trans (by rw [Ad.toLieEquiv_apply])⟩
-  have he : (Ad.toLieEquiv a).toLieHom = Ad.toLieHom a := LieHom.ext fun x ↦ by
-    rw [LieEquiv.coe_toLieHom, Ad.toLieEquiv_apply, Ad.toLieHom_apply]
-  rw [← he, ← mapEquiv_toAlgHom, AlgEquiv.toAlgHom_apply]
+  rw [← Ad.toLieEquiv_toLieHom, ← mapEquiv_toAlgHom, AlgEquiv.toAlgHom_apply]
   exact Subalgebra.centerCongr_apply_coe _ z
 
 section Hom

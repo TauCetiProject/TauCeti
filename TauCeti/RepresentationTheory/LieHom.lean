@@ -108,6 +108,32 @@ theorem toLieEquiv_apply (g : G) (x : L) : ρ.toLieEquiv g x = ρ g x :=
 theorem toLieEquiv_symm_apply (g : G) (x : L) : (ρ.toLieEquiv g).symm x = ρ g⁻¹ x :=
   (rfl)
 
+/-- The Lie algebra morphism underlying the automorphism `ρ.toLieEquiv g` is `ρ.toLieHom g`. -/
+@[simp]
+theorem toLieEquiv_toLieHom (g : G) : (ρ.toLieEquiv g).toLieHom = ρ.toLieHom g :=
+  LieHom.ext fun x ↦ by simp
+
+/-- The identity of `G` acts by the identity Lie algebra automorphism. -/
+@[simp]
+theorem toLieEquiv_one : ρ.toLieEquiv 1 = LieEquiv.refl :=
+  LieEquiv.ext fun x ↦ by simp
+
+/-- The Lie algebra automorphisms of a representation compose as the group does. -/
+theorem toLieEquiv_mul (g g' : G) :
+    ρ.toLieEquiv (g * g') = (ρ.toLieEquiv g').trans (ρ.toLieEquiv g) :=
+  LieEquiv.ext fun x ↦ by simp
+
+/-- The inverse of `g` acts by the inverse Lie algebra automorphism. -/
+theorem toLieEquiv_inv (g : G) : ρ.toLieEquiv g⁻¹ = (ρ.toLieEquiv g).symm :=
+  LieEquiv.ext fun x ↦ by simp
+
+/-- The Lie algebra automorphisms of a representation restricted along `f` are those of the images
+under `f`. -/
+@[simp]
+theorem toLieEquiv_comp {G' : Type*} [Group G'] (f : G' →* G) (g : G') :
+    toLieEquiv (ρ.comp f) g = ρ.toLieEquiv (f g) :=
+  LieEquiv.ext fun x ↦ by simp
+
 end Group
 
 end Representation

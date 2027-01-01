@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SemidirectProduct.Tangent
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Parabolic
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Points
 public import TauCeti.Algebra.AlgebraicGroup.LinearlyReductive
 public import TauCeti.GroupTheory.Subgroup.Elliptic
@@ -67,6 +68,8 @@ affine groups apply. The statement on parabolic subgroups `P` is proved on the L
   `Ad⁰`.
 * `TauCeti.Langlands.LGroup.isEllipticIn_ker_rightHom_iff_forall_centralizer_eq_top`: the criterion
   by centralizers of cocharacters.
+* `TauCeti.Langlands.LGroup.comap_toFiniteForm_levi`: the centralizer of a cocharacter in the
+  L-group is the inverse image of a dynamic Levi subgroup of the affine group `G ⋊ Q`.
 * `TauCeti.Langlands.LGroup.IsParabolic.eq_top_of_isEllipticIn`: an elliptic subgroup that acts
   semisimply lies in no proper parabolic subgroup.
 * `TauCeti.Langlands.LGroup.isEllipticIn_ker_rightHom_of_isCocomm`: for a torus, or any commutative
@@ -206,6 +209,30 @@ theorem adjointRepresentation_toFiniteForm_semidirectLieEquiv
     semidirectAdjoint_congr (ρ := σ) (ρ' := ρ) (x := x) (x' := ⟨x.left, η x.right⟩) rfl
       (DFunLike.congr_fun h x.right)]
 
+/-- **Dynamic Levi subgroups of `G ⋊ Q` and centralizers in the L-group.** The inverse image in the
+L-group of the dynamic Levi subgroup of a finite form `G ⋊ Q` for a cocharacter of `G` is the
+centralizer of the values of the cocharacter. The coefficients `K` are a domain with infinitely many
+units, for example an infinite field. -/
+theorem comap_toFiniteForm_levi [IsDomain K] [Infinite Kˣ] (l : H →ₐc[k] LaurentPolynomial k) :
+    (Cocharacter.levi K (l.comp (ConstantGroup.action ρ).coordinateInl.hom)).comap
+        (toFiniteForm h) =
+      centralizer ((Cocharacter.pointsHom K l).range.map (inl : _ →* LGroup σ K) :
+        Set (LGroup σ K)) := by
+  have key (x : LGroup σ K) (t : Kˣ) : Commute (toFiniteForm h x)
+      (Cocharacter.pointsHom K (l.comp (ConstantGroup.action ρ).coordinateInl.hom) t) ↔
+        Commute x (inl (Cocharacter.pointsHom K l t)) := by
+    rw [Cocharacter.pointsHom_comp, ← toFiniteForm_inl h, Commute.symm_iff,
+      commute_map_iff_of_disjoint (N := (rightHom : LGroup σ K →* W).ker)
+        ((disjoint_ker_toFiniteForm_ker_rightHom h).mono_right (commutator_le_left _ _))
+        (rightHom_inl _) (mem_top _), Commute.symm_iff]
+  ext x
+  rw [mem_comap, mem_centralizer_iff]
+  constructor
+  · rintro hx _ ⟨_, ⟨t, rfl⟩, rfl⟩
+    exact ((key x t).mp (BialgHom.commute_pointsHom_of_mem_levi _ hx t)).eq.symm
+  · exact fun hx ↦ BialgHom.mem_levi_of_infinite_commute_pointsHom _ <|
+      Set.infinite_univ.mono fun t _ ↦ (key x t).mpr (hx _ ⟨_, ⟨t, rfl⟩, rfl⟩).symm
+
 end FiniteForm
 
 section Field
@@ -265,28 +292,6 @@ private theorem forall_cocharacter_finiteForm_iff
   rw [HopfIdeal.quotientPointsSubgroup_kerOfSurjective_eq_range]
   rintro _ ⟨t, rfl⟩
   exact ⟨Cocharacter.pointsHom k l t, (Cocharacter.pointsHom_comp ..).symm⟩
-
-/-- The inverse image in the L-group of the dynamic Levi subgroup of `G ⋊ Q` for a cocharacter of
-`G` is the centralizer of the cocharacter. -/
-private theorem comap_toFiniteForm_levi [Infinite k] (l : H →ₐc[k] LaurentPolynomial k) :
-    (Cocharacter.levi k (l.comp (ConstantGroup.action ρ).coordinateInl.hom)).comap
-        (toFiniteForm h) =
-      centralizer ((Cocharacter.pointsHom k l).range.map (inl : _ →* LGroup σ k) :
-        Set (LGroup σ k)) := by
-  have key (x : LGroup σ k) (t : kˣ) : Commute (toFiniteForm h x)
-      (Cocharacter.pointsHom k (l.comp (ConstantGroup.action ρ).coordinateInl.hom) t) ↔
-        Commute x (inl (Cocharacter.pointsHom k l t)) := by
-    rw [Cocharacter.pointsHom_comp, ← toFiniteForm_inl h, Commute.symm_iff,
-      commute_map_iff_of_disjoint (N := (rightHom : LGroup σ k →* W).ker)
-        ((disjoint_ker_toFiniteForm_ker_rightHom h).mono_right (commutator_le_left _ _))
-        (rightHom_inl _) (mem_top _), Commute.symm_iff]
-  ext x
-  rw [mem_comap, mem_centralizer_iff]
-  constructor
-  · rintro hx _ ⟨_, ⟨t, rfl⟩, rfl⟩
-    exact ((key x t).mp (BialgHom.commute_pointsHom_of_mem_levi _ hx t)).eq.symm
-  · exact fun hx ↦ BialgHom.mem_levi_of_infinite_commute_pointsHom _ <|
-      Set.infinite_univ.mono fun t _ ↦ (key x t).mpr (hx _ ⟨_, ⟨t, rfl⟩, rfl⟩).symm
 
 end Field
 
