@@ -17,12 +17,14 @@ The forward case takes `t = s`; the inverse case takes `t = σ.hom '' s` (or `{�
 for a singleton). In the original generic fiber this amounts to transporting the
 prescribed lattices by the semilinear Frobenius or its preimage.
 
-On an arbitrary integral scheme, uniqueness holds whenever every nonempty subset of
-the modification support has a forward exit (or, in the inverse case, every nonempty
-subset of `s` has a backward exit). On a Noetherian integral curve, finite sets
-satisfying the corresponding exit condition admit forward and inverse regularizations,
-and the rational comparison between two models extends to a unique regular horizontal
-isomorphism whenever every periodic orbit leaves the regularized set.
+On an arbitrary integral scheme, uniqueness holds whenever the modification support `t`
+lies in `s` and every nonempty subset of `t` has a forward exit, or (for inverse
+regularizations) when `t ⊆ σ.hom '' s` and every nonempty subset of `t` has a backward
+exit. On a Noetherian integral curve, finite sets satisfying the corresponding exit
+condition admit forward and inverse regularizations; for modifications whose support `t`
+lies in the regularized set `s` (for example, forward regularizations), the rational
+comparison between two models also extends uniquely whenever every periodic orbit leaves
+`t` (whereas the inverse case uses the backward-exit criterion above).
 -/
 
 public section
@@ -57,6 +59,25 @@ theorem regularizesOn_def (s t : Set X) :
   Iff.rfl
 
 variable {e} {s t : Set X}
+
+/-- Off the modification support `t`, a regularization preserves the source local lattice. -/
+theorem RegularizesOn.modifiedLattice_eq_localLattice_of_notMem (he : RegularizesOn e s t)
+    {x : X} (hx : x ∉ t) :
+    modifiedLattice (WithRationalHom.fiberIso e) x = A.bundle.localLattice x :=
+  he.1 x hx
+
+/-- On the regularized set `s`, the target connection identifies its local lattice with
+the inverse image of the pullback lattice. -/
+theorem RegularizesOn.modifiedLattice_connectionIso_eq_of_mem (he : RegularizesOn e s t)
+    {x : X} (hx : x ∈ s) :
+    modifiedLattice B.connectionIso x = B.bundle.localLattice x :=
+  he.2 x hx
+
+/-- `RegularizesOn` is antitone in the regularized set `s` and monotone in the
+modification support `t`. -/
+theorem RegularizesOn.mono (he : RegularizesOn e s t) {s' t' : Set X}
+    (hs : s' ⊆ s) (ht : t ⊆ t') : RegularizesOn e s' t' :=
+  ⟨fun x hx ↦ he.1 x fun h ↦ hx (ht h), fun x hx ↦ he.2 x (hs hx)⟩
 
 /-- The identity regularizes exactly the sets where the connection is already regular
 and invertible. -/
@@ -150,17 +171,17 @@ theorem regularizesOn_iff_of_disjoint (hdisj : Disjoint s t) :
   rw [modifiedLattice_connectionIso_eq_iff_eq_comap e,
     hoff x (Set.disjoint_left.mp hdisj hx)]
 
-/-- The rational comparison of two regularizations with support in `s` extends uniquely
-to a regular horizontal isomorphism if each periodic orbit leaves `s`. The support may
+/-- The rational comparison of two regularizations with support `t ⊆ s` extends uniquely
+to a regular horizontal isomorphism if each periodic orbit leaves `t`. The support may
 contain entire infinite orbits. -/
 theorem RegularizesOn.existsUnique_mapIso [NoetherianSpace X]
     {f : (toWithRationalHom σ).obj A ≅ (toWithRationalHom σ).obj C}
     (he : RegularizesOn e s t) (hf : RegularizesOn f s t) (hts : t ⊆ s)
     (hX : ∀ y : X, Order.coheight y ≤ 1)
     (hexit : ∀ p ∈ Function.periodicPts (CodimensionOnePoint.isoCongr σ),
-      ∃ n : ℕ, ((CodimensionOnePoint.isoCongr σ)^[n] p : X) ∉ s) :
+      ∃ n : ℕ, ((CodimensionOnePoint.isoCongr σ)^[n] p : X) ∉ t) :
     ∃! φ : B ≅ C, (toWithRationalHom σ).mapIso φ = e.symm ≪≫ f := by
-  let S := {p : CodimensionOnePoint X | (p : X) ∉ s}
+  let S := {p : CodimensionOnePoint X | (p : X) ∉ t}
   apply (existsUnique_toWithRationalHom_mapIso_eq_iff_forall_mem (S := S)
     hexit hX (e.symm ≪≫ f) ?_ ?_).mpr
   · intro p hp
@@ -168,11 +189,11 @@ theorem RegularizesOn.existsUnique_mapIso [NoetherianSpace X]
       WithRationalHom.fiberIso_symm]
     exact (map_localLattice_eq_iff_modifiedLattice_eq
       (WithRationalHom.fiberIso e) (WithRationalHom.fiberIso f) p).mpr
-      ((he.1 p fun ht ↦ hp (hts ht)).trans (hf.1 p fun ht ↦ hp (hts ht)).symm)
+      ((he.1 p hp).trans (hf.1 p hp).symm)
   · intro p hp
-    rw [image_frobenius_localLattice, he.2 p (not_not.mp hp)]
+    rw [image_frobenius_localLattice, he.2 p (hts (not_not.mp hp))]
   · intro p hp
-    rw [image_frobenius_localLattice, hf.2 p (not_not.mp hp)]
+    rw [image_frobenius_localLattice, hf.2 p (hts (not_not.mp hp))]
 
 /-- If the support `t` is contained in `s` and every nonempty subset of `t` has a point
 whose successor leaves it, the regularization is unique over the source on any integral scheme. -/
@@ -199,34 +220,32 @@ theorem RegularizesOn.existsUnique_mapIso_of_subset
   rw [hDempty] at this
   exact this
 
-/-- If the support `t` is contained in `σ.hom '' s` and every nonempty subset of `s` has a point
+/-- If the support `t` is contained in `σ.hom '' s` and every nonempty subset of `t` has a point
 whose predecessor leaves it, the regularization is unique over the source on any integral scheme. -/
 theorem RegularizesOn.existsUnique_mapIso_of_subset_image_hom
     {f : (toWithRationalHom σ).obj A ≅ (toWithRationalHom σ).obj C}
     (he : RegularizesOn e s t) (hf : RegularizesOn f s t) (hts : t ⊆ σ.hom '' s)
-    (hexit : ∀ u ⊆ s, u.Nonempty → ∃ x ∈ u, σ.inv x ∉ u) :
+    (hexit : ∀ u ⊆ t, u.Nonempty → ∃ x ∈ u, σ.inv x ∉ u) :
     ∃! φ : B ≅ C, (toWithRationalHom σ).mapIso φ = e.symm ≪≫ f := by
-  let D : Set X := {x | modifiedLattice (WithRationalHom.fiberIso e) (σ.hom x) ≠
-    modifiedLattice (WithRationalHom.fiberIso f) (σ.hom x)}
-  have hDs : D ⊆ s := fun x hx ↦ by
-    have hmem : σ.hom x ∈ t := by_contra fun ht ↦ hx ((he.1 _ ht).trans (hf.1 _ ht).symm)
-    exact σ.hom.isOpenEmbedding.injective.mem_set_image.mp (hts hmem)
+  let D : Set X := {x | modifiedLattice (WithRationalHom.fiberIso e) x ≠
+    modifiedLattice (WithRationalHom.fiberIso f) x}
+  have hDt : D ⊆ t := fun x hx ↦ by_contra fun ht ↦
+    hx ((he.1 x ht).trans (hf.1 x ht).symm)
   have hDempty : D = ∅ := by
     by_contra hne
-    obtain ⟨x, hx, hpx⟩ := hexit D hDs (Set.ne_empty_iff_nonempty.mp hne)
-    have hpred : modifiedLattice (WithRationalHom.fiberIso e) x =
-        modifiedLattice (WithRationalHom.fiberIso f) x :=
-      (Scheme.inv_hom_apply σ x) ▸ (not_not.mp hpx)
-    have he1 := (modifiedLattice_connectionIso_eq_iff_eq_comap e x).mp (he.2 x (hDs hx))
-    have hf1 := (modifiedLattice_connectionIso_eq_iff_eq_comap f x).mp (hf.2 x (hDs hx))
+    obtain ⟨x, hx, hpx⟩ := hexit D hDt (Set.ne_empty_iff_nonempty.mp hne)
+    obtain ⟨y, hy, rfl⟩ := hts (hDt hx)
+    have hpred : modifiedLattice (WithRationalHom.fiberIso e) y =
+        modifiedLattice (WithRationalHom.fiberIso f) y :=
+      not_not.mp (by rwa [Scheme.hom_inv_apply] at hpx)
+    have he1 := (modifiedLattice_connectionIso_eq_iff_eq_comap e y).mp (he.2 y hy)
+    have hf1 := (modifiedLattice_connectionIso_eq_iff_eq_comap f y).mp (hf.2 y hy)
     exact hx (he1.trans (hpred ▸ hf1.symm))
   refine (Iso.existsUnique_toWithRationalHom_mapIso_eq_iff_forall_modifiedLattice_eq e f).mpr
-    fun x ↦ ?_
-  have hnot : σ.inv x ∉ D := by rw [hDempty]; exact Set.notMem_empty _
-  have heq : modifiedLattice (WithRationalHom.fiberIso e) (σ.hom (σ.inv x)) =
-      modifiedLattice (WithRationalHom.fiberIso f) (σ.hom (σ.inv x)) :=
-    by simpa only [D, Set.mem_ofPred_eq, not_not] using hnot
-  exact (Scheme.inv_hom_apply σ x) ▸ heq
+    fun x ↦ not_not.mp fun hx ↦ ?_
+  have : x ∈ D := hx
+  rw [hDempty] at this
+  exact this
 
 section Existence
 
@@ -246,8 +265,8 @@ theorem exists_regularizesOn_singleton (A : RationalDifferenceConnection σ)
   rw [modifiedLattice_connectionIso_eq_iff e, hoff _ ha, hon]
   exact A.image_frobenius_localLattice x
 
-/-- Regularize a finite set containing no complete orbit, even when it contains
-adjacent points. Start at an exit, then work backwards along the orbit segments. -/
+/-- On a Noetherian integral scheme of dimension at most one, any finite set whose every
+nonempty subset has a forward exit can be regularized by changing lattices only on that set. -/
 theorem exists_regularizesOn (A : RationalDifferenceConnection σ)
     (hX : topologicalKrullDim X ≤ 1) (s : Set X) (hs : s.Finite)
     (hexit : ∀ u ⊆ s, u.Nonempty → ∃ x ∈ u, σ.hom x ∉ u) :
@@ -269,7 +288,8 @@ theorem exists_regularizesOn (A : RationalDifferenceConnection σ)
 termination_by s.ncard
 decreasing_by exact Set.ncard_sdiff_singleton_lt_of_mem hx hs
 
-/-- On a Noetherian integral curve, any nonfixed `b` admits an inverse modification at `σ b`. -/
+/-- On a Noetherian integral scheme of dimension at most one, any nonfixed `b` admits an
+inverse modification at `σ b`. -/
 theorem exists_regularizesOn_singleton_hom (A : RationalDifferenceConnection σ)
     (hX : topologicalKrullDim X ≤ 1) (b : X) (hb : σ.hom b ≠ b) :
     ∃ (B : RationalDifferenceConnection σ)
@@ -280,8 +300,9 @@ theorem exists_regularizesOn_singleton_hom (A : RationalDifferenceConnection σ)
   refine ⟨B, e, (regularizesOn_iff_of_disjoint (Set.disjoint_singleton.mpr (Ne.symm hb))).mpr ?_⟩
   simpa only [Set.mem_singleton_iff, forall_eq] using And.intro hoff hon
 
-/-- Inversely regularize a finite set whose every nonempty subset has a backward exit,
-by modifying lattices only on `σ.hom '' s`. -/
+/-- On a Noetherian integral scheme of dimension at most one, any finite set whose every
+nonempty subset has a backward exit can be inversely regularized by changing lattices only on
+`σ.hom '' s`. -/
 theorem exists_regularizesOn_image_hom (A : RationalDifferenceConnection σ)
     (hX : topologicalKrullDim X ≤ 1) (s : Set X) (hs : s.Finite)
     (hexit : ∀ u ⊆ s, u.Nonempty → ∃ x ∈ u, σ.inv x ∉ u) :

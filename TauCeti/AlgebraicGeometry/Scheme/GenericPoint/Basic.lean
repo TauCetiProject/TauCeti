@@ -204,6 +204,21 @@ theorem isClosed_singleton_of_ne_genericPoint (hX : topologicalKrullDim X ≤ 1)
   exact TauCeti.isClosed_singleton_of_forall_coheight_le_one_of_coheight_eq_one hdim
     ((coheight_eq_one_iff_ne_genericPoint hX).mpr hz)
 
+/-- A dominant preimmersion between irreducible schemes sends a point to the generic point
+iff that point is the generic point. -/
+@[simp]
+theorem _root_.AlgebraicGeometry.Scheme.Hom.apply_eq_genericPoint_iff
+    {Y : Scheme.{u}} [IrreducibleSpace Y] (f : X ⟶ Y) [IsPreimmersion f] [IsDominant f] {x : X} :
+    f x = genericPoint Y ↔ x = genericPoint X :=
+  ⟨fun h ↦ f.isEmbedding.injective (h.trans f.genericPoint_eq_of_isDominant.symm),
+    fun h ↦ h ▸ f.genericPoint_eq_of_isDominant⟩
+
+/-- A point not fixed by a dominant endomorphism of an irreducible scheme is not the
+generic point. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.ne_genericPoint_of_apply_ne
+    (f : X ⟶ X) [IsDominant f] {x : X} (hx : f x ≠ x) : x ≠ genericPoint X :=
+  fun h ↦ hx (h ▸ f.genericPoint_eq_of_isDominant)
+
 /-- A nondominant morphism between irreducible schemes with target of dimension at most one
 sends every point to the image of the source generic point. -/
 theorem _root_.AlgebraicGeometry.Scheme.Hom.apply_eq_of_not_isDominant

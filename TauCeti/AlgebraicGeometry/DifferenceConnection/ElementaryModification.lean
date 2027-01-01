@@ -26,9 +26,9 @@ modifications:
 * Inversely regularizing at `b` modifies the lattice at `σ b`, moves the singularity from `b` to
   `σ b` when `σ b` is nonsingular, and reverses the degree change to `∓deg(σ b)`.
 * Away from the modification support and its `σ⁻¹`-image, simple zeros and poles are preserved.
-* On a Noetherian integral curve, arbitrary sets `s` disjoint from their successors can be
-  regularized simultaneously in either direction, moving singularities in `s` to their
-  predecessors or successors whenever those targets are nonsingular.
+* On a Noetherian integral curve, if a set `s` is disjoint from its successors and every
+  singular point of `s` has a nonsingular predecessor (resp. successor), then `s` can be
+  regularized (resp. inversely regularized), and its singularities move to those points.
 
 ## References
 
@@ -79,10 +79,6 @@ private theorem hom_apply_ne_of_lengthIndex_ne_zero [IsLocallyNoetherian X]
   rw [hmap, ← Submodule.neg_lengthIndex, neg_add_cancel] at hadd
   exact hne hadd.symm
 
-private theorem ne_genericPoint_of_hom_ne {a : X} (ha : σ.hom a ≠ a) : a ≠ genericPoint X := by
-  rintro rfl
-  exact ha (genericPoint_eq_of_isOpenImmersion σ.hom)
-
 private theorem degree_sub_degree_eq_lengthIndex_mul_of_eq (k : Type u) [Field k]
     [X.Over (Spec (.of k))] [IsProper (X ↘ Spec (.of k))] (hd : topologicalKrullDim X ≤ 1)
     {s : Set X} {q : X} (he : RegularizesOn e s {q}) (hq : q ≠ genericPoint X) :
@@ -92,7 +88,7 @@ private theorem degree_sub_degree_eq_lengthIndex_mul_of_eq (k : Type u) [Field k
   let p : CodimensionOnePoint X := ⟨q, (Scheme.coheight_eq_one_iff_ne_genericPoint hd).mpr hq⟩
   exact degree_sub_degree_eq_lengthIndex_mul_residueDegree (WithRationalHom.fiberIso e) k hd p
     fun x hx ↦ by
-      rw [((regularizesOn_def e s {q}).mp he).1 x
+      rw [he.modifiedLattice_eq_localLattice_of_notMem
         (Set.notMem_singleton_iff.mpr fun h ↦ hx (Subtype.ext h)), Submodule.lengthIndex_self]
 
 /-- Away from the modification support and its `σ⁻¹`-image, a regularization preserves
@@ -103,8 +99,9 @@ theorem RegularizesOn.covBy_connectionIso_iff_of_notMem {s t : Set X} (he : Regu
       A.bundle.localLattice x ⋖ modifiedLattice A.connectionIso x) ∧
     (modifiedLattice B.connectionIso x ⋖ B.bundle.localLattice x ↔
       modifiedLattice A.connectionIso x ⋖ A.bundle.localLattice x) :=
-  let hoff := ((regularizesOn_def e s t).mp he).1
-  A.covBy_connectionIso_iff_of_modifiedLattice_eq e (hoff x hx) (hoff _ hsucc)
+  A.covBy_connectionIso_iff_of_modifiedLattice_eq e
+    (he.modifiedLattice_eq_localLattice_of_notMem hx)
+    (he.modifiedLattice_eq_localLattice_of_notMem hsucc)
 
 end Helpers
 
@@ -124,7 +121,7 @@ theorem RegularizesOn.singularSupport_eq {s : Set X} (he : RegularizesOn e s s)
   have h := A.singularSupport_modify (WithRationalHom.fiberIso e) (S := s)
     (fun x _ hx ↦ by simpa only [Scheme.hom_inv_apply] using hreg (σ.hom x) hx.2 hx.1)
     (fun x hx ↦ he.modifiedLattice_eq_of_notMem hx (hs x hx))
-    ((regularizesOn_def e s s).mp he).1
+    (fun x hx ↦ he.modifiedLattice_eq_localLattice_of_notMem hx)
   rw [modify_fiberIso] at h
   rw [Set.image_eq_preimage_of_inverse (Scheme.inv_hom_apply σ) (Scheme.hom_inv_apply σ)]
   exact h
@@ -147,8 +144,8 @@ private theorem RegularizesOn.covBy_apply_of_hom {s t : Set X} (he : Regularizes
   have hreg' := (A.map_frobeniusStalk_localLattice b).trans
     ((A.notMem_singularSupport_iff_modifiedLattice_eq b).mp hreg)
   obtain ⟨h1, h2⟩ := A.covBy_connectionIso_iff_of_iso e b
-  rw [((regularizesOn_def e s t).mp he).1 b his, he.modifiedLattice_eq_of_notMem has hns, ← hreg']
-    at h1 h2
+  rw [he.modifiedLattice_eq_localLattice_of_notMem his,
+    he.modifiedLattice_eq_of_notMem has hns, ← hreg'] at h1 h2
   exact ⟨(A.map_frobeniusStalk_covBy_iff b _ _).symm.trans h1.symm,
     (A.map_frobeniusStalk_covBy_iff b _ _).symm.trans h2.symm⟩
 
@@ -213,7 +210,7 @@ theorem RegularizesOn.degree_sub_degree_eq_lengthIndex_mul (k : Type u) [Field k
     degree k B.bundle - degree k A.bundle =
       (modifiedLattice A.connectionIso a).lengthIndex (A.bundle.localLattice a) *
         (X ↘ Spec (.of k)).residueDegree a := by
-  rw [degree_sub_degree_eq_lengthIndex_mul_of_eq k hd he (ne_genericPoint_of_hom_ne ha),
+  rw [degree_sub_degree_eq_lengthIndex_mul_of_eq k hd he (σ.hom.ne_genericPoint_of_apply_ne ha),
     he.modifiedLattice_eq_of_notMem (Set.mem_singleton _) (Set.notMem_singleton_iff.mpr ha)]
 
 /-- Regularizing a simple zero at `a` increases bundle degree by `deg a`. -/
@@ -227,7 +224,7 @@ theorem RegularizesOn.degree_sub_degree_eq_residueDegree_of_covBy (k : Type u) [
     (Submodule.covBy_iff_le_and_lengthIndex_eq_one.mp hz).2
   have ha : σ.hom a ≠ a := hom_apply_ne_of_lengthIndex_ne_zero e
     (by exact_mod_cast (TauCeti.coheight_le_topologicalKrullDim a).trans hd)
-    (((regularizesOn_def e {a} {a}).mp he).2 a (Set.mem_singleton a))
+    (he.modifiedLattice_connectionIso_eq_of_mem (Set.mem_singleton a))
     (by rw [h1]; exact one_ne_zero)
   rw [he.degree_sub_degree_eq_lengthIndex_mul k hd ha, h1, one_mul]
 
@@ -242,7 +239,7 @@ theorem RegularizesOn.degree_sub_degree_eq_neg_residueDegree_of_covBy (k : Type 
     rw [← Submodule.neg_lengthIndex, (Submodule.covBy_iff_le_and_lengthIndex_eq_one.mp hpole).2]
   have ha : σ.hom a ≠ a := hom_apply_ne_of_lengthIndex_ne_zero e
     (by exact_mod_cast (TauCeti.coheight_le_topologicalKrullDim a).trans hd)
-    (((regularizesOn_def e {a} {a}).mp he).2 a (Set.mem_singleton a))
+    (he.modifiedLattice_connectionIso_eq_of_mem (Set.mem_singleton a))
     (by rw [h1]; exact neg_ne_zero.mpr one_ne_zero)
   rw [he.degree_sub_degree_eq_lengthIndex_mul k hd ha, h1, neg_one_mul]
 
@@ -261,12 +258,12 @@ theorem RegularizesOn.singularSupport_eq_of_image_hom
     (hf : RegularizesOn f s (σ.hom '' s)) (hs : ∀ x ∈ s, σ.hom x ∉ s)
     (hreg : ∀ b ∈ s, b ∈ B.singularSupport → σ.hom b ∉ B.singularSupport) :
     C.singularSupport = (B.singularSupport \ s) ∪ σ.hom '' (B.singularSupport ∩ s) := by
-  obtain ⟨hoff', hreg'⟩ := (regularizesOn_def f s (σ.hom '' s)).mp hf
-  have hoff (x : X) (hx : x ∉ s) := hoff' (σ.hom x)
+  have hoff (x : X) (hx : x ∉ s) := hf.modifiedLattice_eq_localLattice_of_notMem
     (fun h ↦ hx (σ.hom.isOpenEmbedding.injective.mem_set_image.mp h))
   ext x
   by_cases hx : x ∈ s
-  · have hn := (C.notMem_singularSupport_iff_modifiedLattice_eq x).mpr (hreg' x hx)
+  · have hn := (C.notMem_singularSupport_iff_modifiedLattice_eq x).mpr
+      (hf.modifiedLattice_connectionIso_eq_of_mem hx)
     have hni : x ∉ σ.hom '' (B.singularSupport ∩ s) := by
       rintro ⟨y, hy, rfl⟩
       exact hs y hy.2 hx
@@ -290,8 +287,8 @@ theorem RegularizesOn.singularSupport_eq_of_image_hom
         notMem_singularSupport_modify_iff_modifiedLattice_eq_of_eq _ _ _ (hoff _ hx), hr]
       simp [hne, h]
     rw [mem_singularSupport_modify_iff_of_eq _ _ _ (he.mpr h) (hoff _ hx), or_iff_left h]
-  rw [mem_singularSupport_modify_iff_of_eq _ _ _ (hoff' x hi) (hoff x hx),
-    or_iff_left (fun h ↦ hi (Set.image_mono Set.inter_subset_right h))]
+  rw [mem_singularSupport_modify_iff_of_eq _ _ _ (hf.modifiedLattice_eq_localLattice_of_notMem hi)
+    (hoff x hx), or_iff_left (fun h ↦ hi (Set.image_mono Set.inter_subset_right h))]
 
 /-- Moving a singularity at `b` to a nonsingular successor leaves the rest of the
 singular support unchanged. -/
@@ -318,14 +315,7 @@ theorem RegularizesOn.existsUnique_mapIso_of_regularizesOn_inv_image
   have himg : s ⊆ σ.hom '' (σ.inv '' s) := by
     intro x hx
     exact ⟨σ.inv x, ⟨x, hx, rfl⟩, Scheme.inv_hom_apply σ x⟩
-  simpa using hsymm.existsUnique_mapIso_of_subset_image_hom hf himg fun u hu hn ↦ by
-    obtain ⟨y, hy, hpy⟩ := hexit (σ.hom '' u) (by
-      rintro _ ⟨z, hz, rfl⟩
-      obtain ⟨a, ha, rfl⟩ := hu hz
-      simpa only [Scheme.inv_hom_apply] using ha) (hn.image σ.hom)
-    obtain ⟨x, hx, rfl⟩ := hy
-    refine ⟨x, hx, fun hix ↦ hpy ⟨σ.inv x, hix,
-      (Scheme.inv_hom_apply σ x).trans (Scheme.hom_inv_apply σ x).symm⟩⟩
+  simpa using hsymm.existsUnique_mapIso_of_subset_image_hom hf himg hexit
 
 /-- If every nonempty subset of `s` has a forward exit and every point of `σ.hom '' s` is
 nonsingular in the source, inversely regularizing on `s` and then regularizing on `σ.hom '' s`
@@ -348,9 +338,9 @@ theorem RegularizesOn.existsUnique_mapIso_of_regularizesOn_hom_image
     refine ⟨x, hx, fun hox ↦ hny ⟨σ.hom x, hox,
       (Scheme.hom_inv_apply σ x).trans (Scheme.inv_hom_apply σ x).symm⟩⟩
 
-/-- At a regularized point outside the modification support whose second successor also
-lies outside `t` and whose successor is nonsingular, simple zeros and poles correspond in
-both directions. -/
+/-- Let `b ∈ s` with `b` and `σ (σ b)` outside the modification support `t`, and `σ b`
+nonsingular for `B`. Then `B` has a simple zero (resp. simple pole) at `b` iff the modified
+connection `C` has one at `σ b`. -/
 theorem RegularizesOn.covBy_connectionIso_apply_iff_of_notMem {t : Set X}
     (hf : RegularizesOn f s t) (hb : b ∈ s) (hbt : b ∉ t)
     (hsucc : σ.hom (σ.hom b) ∉ t) (hreg : σ.hom b ∉ B.singularSupport) :
@@ -359,7 +349,7 @@ theorem RegularizesOn.covBy_connectionIso_apply_iff_of_notMem {t : Set X}
     (modifiedLattice B.connectionIso b ⋖ B.bundle.localLattice b ↔
       modifiedLattice C.connectionIso (σ.hom b) ⋖ C.bundle.localLattice (σ.hom b)) := by
   obtain ⟨h₁, h₂⟩ := B.covBy_connectionIso_iff_of_iso f (σ.hom b)
-  rw [((regularizesOn_def f s t).mp hf).1 _ hsucc, map_frobeniusStalk_localLattice,
+  rw [hf.modifiedLattice_eq_localLattice_of_notMem hsucc, map_frobeniusStalk_localLattice,
     (B.notMem_singularSupport_iff_modifiedLattice_eq _).mp hreg] at h₁ h₂
   rw [← hf.map_modifiedLattice_apply_of_notMem hb hbt, ← B.map_frobeniusStalk_localLattice b,
     map_frobeniusStalk_covBy_iff, map_frobeniusStalk_covBy_iff]
@@ -412,11 +402,8 @@ theorem RegularizesOn.degree_sub_degree_eq_lengthIndex_mul_of_hom (k : Type u) [
     degree k C.bundle - degree k B.bundle =
       (B.bundle.localLattice b).lengthIndex (modifiedLattice B.connectionIso b) *
         (X ↘ Spec (.of k)).residueDegree (σ.hom b) := by
-  have hne : σ.hom b ≠ genericPoint X := fun h ↦
-    hb (by
-      have := congrArg σ.inv h
-      rw [Scheme.hom_inv_apply, genericPoint_eq_of_isOpenImmersion σ.inv] at this
-      exact h.trans this.symm)
+  have hne : σ.hom b ≠ genericPoint X :=
+    σ.hom.apply_eq_genericPoint_iff.not.mpr (σ.hom.ne_genericPoint_of_apply_ne hb)
   rw [degree_sub_degree_eq_lengthIndex_mul_of_eq k hd hf hne,
     ← Submodule.lengthIndex_map (B.frobeniusStalk_bijective b).injective,
     hf.map_modifiedLattice_apply_of_notMem (Set.mem_singleton _)
@@ -434,7 +421,7 @@ theorem RegularizesOn.degree_sub_degree_eq_neg_residueDegree_of_covBy_hom (k : T
     rw [← Submodule.neg_lengthIndex, (Submodule.covBy_iff_le_and_lengthIndex_eq_one.mp hz).2]
   have hb : σ.hom b ≠ b := hom_apply_ne_of_lengthIndex_ne_zero f
     (by exact_mod_cast (TauCeti.coheight_le_topologicalKrullDim b).trans hd)
-    (((regularizesOn_def f {b} {σ.hom b}).mp hf).2 b (Set.mem_singleton b)) (by
+    (hf.modifiedLattice_connectionIso_eq_of_mem (Set.mem_singleton b)) (by
       rw [← Submodule.neg_lengthIndex, h1, neg_neg]
       exact one_ne_zero)
   rw [hf.degree_sub_degree_eq_lengthIndex_mul_of_hom k hd hb, h1, neg_one_mul]
@@ -450,7 +437,7 @@ theorem RegularizesOn.degree_sub_degree_eq_residueDegree_of_covBy_hom (k : Type 
     (Submodule.covBy_iff_le_and_lengthIndex_eq_one.mp hpole).2
   have hb : σ.hom b ≠ b := hom_apply_ne_of_lengthIndex_ne_zero f
     (by exact_mod_cast (TauCeti.coheight_le_topologicalKrullDim b).trans hd)
-    (((regularizesOn_def f {b} {σ.hom b}).mp hf).2 b (Set.mem_singleton b)) (by
+    (hf.modifiedLattice_connectionIso_eq_of_mem (Set.mem_singleton b)) (by
       rw [← Submodule.neg_lengthIndex, h1]
       exact neg_ne_zero.mpr one_ne_zero)
   rw [hf.degree_sub_degree_eq_lengthIndex_mul_of_hom k hd hb, h1, one_mul]
@@ -461,8 +448,8 @@ end Inverse
 
 /-- On a Noetherian integral curve, let `s` be any set whose successors lie outside `s`,
 such that every singular point of `s` has a nonsingular predecessor. Then `s` can be
-regularized (modifying only the finitely many singular points in `s`), and its singularities
-move to their predecessors. -/
+regularized with lattices changed only on `s`, and its singularities move to their
+predecessors. -/
 theorem exists_regularizesOn_of_forall_notMem [NoetherianSpace X]
     (A : RationalDifferenceConnection σ) (hX : topologicalKrullDim X ≤ 1) (s : Set X)
     (hs : ∀ x ∈ s, σ.hom x ∉ s)
@@ -475,21 +462,22 @@ theorem exists_regularizesOn_of_forall_notMem [NoetherianSpace X]
     (A.finite_singularSupport hX).subset Set.inter_subset_left
   obtain ⟨B, e, he₀⟩ := A.exists_regularizesOn hX (A.singularSupport ∩ s) hfin
     (fun u hu ⟨x, hx⟩ ↦ ⟨x, hx, fun h ↦ hs x (hu hx).2 (hu h).2⟩)
-  have he : RegularizesOn e s s := by
-    obtain ⟨hoff₀, hreg₀⟩ := (regularizesOn_def e _ _).mp he₀
-    refine (regularizesOn_def e s s).mpr ⟨fun x hx ↦ hoff₀ x (fun h ↦ hx h.2), fun x hx ↦ ?_⟩
+  have he' : RegularizesOn e s (A.singularSupport ∩ s) := by
+    refine (regularizesOn_def e s _).mpr
+      ⟨fun x hx ↦ he₀.modifiedLattice_eq_localLattice_of_notMem hx, fun x hx ↦ ?_⟩
     by_cases hsing : x ∈ A.singularSupport
-    · exact hreg₀ x ⟨hsing, hx⟩
+    · exact he₀.modifiedLattice_connectionIso_eq_of_mem ⟨hsing, hx⟩
     have hnot : x ∉ A.singularSupport ∩ s := fun h ↦ hsing h.1
     have hsucc : σ.hom x ∉ A.singularSupport ∩ s := fun h ↦ hs x hx h.2
     exact (he₀.modifiedLattice_connectionIso_eq_iff_of_notMem hnot hsucc).mpr
       ((A.notMem_singularSupport_iff_modifiedLattice_eq x).mp hsing)
+  have he : RegularizesOn e s s := he'.mono Set.Subset.rfl Set.inter_subset_right
   exact ⟨B, e, he, he.singularSupport_eq hs hreg⟩
 
 /-- On a Noetherian integral curve, let `s` be any set whose successors lie outside `s`,
 such that every singular point of `s` has a nonsingular successor. Then `s` can be inversely
-regularized (modifying only the successors of the finitely many singular points in `s`), and
-its singularities move to their successors. -/
+regularized with lattices changed only on `σ.hom '' s`, and its singularities move to their
+successors. -/
 theorem exists_regularizesOn_image_hom_of_forall_notMem [NoetherianSpace X]
     (B : RationalDifferenceConnection σ) (hX : topologicalKrullDim X ≤ 1) (s : Set X)
     (hs : ∀ x ∈ s, σ.hom x ∉ s)
@@ -503,12 +491,11 @@ theorem exists_regularizesOn_image_hom_of_forall_notMem [NoetherianSpace X]
   obtain ⟨C, f, hf₀⟩ := B.exists_regularizesOn_image_hom hX (B.singularSupport ∩ s) hfin
     (fun u hu ⟨x, hx⟩ ↦ ⟨x, hx, fun h ↦
       hs (σ.inv x) (hu h).2 (by simpa only [Scheme.inv_hom_apply] using (hu hx).2)⟩)
-  have hf : RegularizesOn f s (σ.hom '' s) := by
-    obtain ⟨hoff₀, hreg₀⟩ := (regularizesOn_def f _ _).mp hf₀
-    refine (regularizesOn_def f s (σ.hom '' s)).mpr
-      ⟨fun x hx ↦ hoff₀ x (fun h ↦ hx (Set.image_mono Set.inter_subset_right h)), fun x hx ↦ ?_⟩
+  have hf' : RegularizesOn f s (σ.hom '' (B.singularSupport ∩ s)) := by
+    refine (regularizesOn_def f s _).mpr
+      ⟨fun x hx ↦ hf₀.modifiedLattice_eq_localLattice_of_notMem hx, fun x hx ↦ ?_⟩
     by_cases hsing : x ∈ B.singularSupport
-    · exact hreg₀ x ⟨hsing, hx⟩
+    · exact hf₀.modifiedLattice_connectionIso_eq_of_mem ⟨hsing, hx⟩
     have hnot : x ∉ σ.hom '' (B.singularSupport ∩ s) := by
       rintro ⟨y, hy, rfl⟩
       exact hs y hy.2 hx
@@ -517,6 +504,8 @@ theorem exists_regularizesOn_image_hom_of_forall_notMem [NoetherianSpace X]
       exact fun h ↦ hsing h.1
     exact (hf₀.modifiedLattice_connectionIso_eq_iff_of_notMem hnot hsucc).mpr
       ((B.notMem_singularSupport_iff_modifiedLattice_eq x).mp hsing)
+  have hf : RegularizesOn f s (σ.hom '' s) :=
+    hf'.mono Set.Subset.rfl (Set.image_mono Set.inter_subset_right)
   exact ⟨C, f, hf, hf.singularSupport_eq_of_image_hom hs hreg⟩
 
 end RationalDifferenceConnection
