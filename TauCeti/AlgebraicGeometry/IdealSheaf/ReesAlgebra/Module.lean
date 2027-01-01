@@ -119,6 +119,32 @@ theorem factorThruImage_reesModuleSheafι :
 instance mono_reesModuleSheafι : Mono (I.reesModuleSheafι M) :=
   inferInstanceAs (Mono (image.ι (I.reesModuleComparison M)))
 
+local notation "T" => (⊤ : X.IdealSheafData)
+
+/-- The direct image of the Rees module sits in the direct image from the affine line. -/
+def reesModuleSheafToLine :
+    (Modules.pushforward I.reesSpecToBase).obj (I.reesModuleSheaf M) ⟶
+      (Modules.pushforward (T).reesSpecToBase).obj
+        ((Modules.pullback (T).reesSpecToBase).obj M) :=
+  let N := (Modules.pullback (T).reesSpecToBase).obj M
+  (Modules.pushforward I.reesSpecToBase).map (I.reesModuleSheafι M) ≫
+    ((Modules.pushforwardComp q I.reesSpecToBase).app N ≪≫
+      (Modules.pushforwardCongr (reesSpecMapOfLE_toBase (I := I) le_top)).app N).hom
+
+/-- The inclusion on the base is the direct image of the Rees sheaf inclusion,
+followed by the canonical identification of direct images. -/
+theorem reesModuleSheafToLine_def :
+    let N := (Modules.pullback (T).reesSpecToBase).obj M
+    I.reesModuleSheafToLine M =
+      (Modules.pushforward I.reesSpecToBase).map (I.reesModuleSheafι M) ≫
+        ((Modules.pushforwardComp q I.reesSpecToBase).app N ≪≫
+          (Modules.pushforwardCongr (reesSpecMapOfLE_toBase (I := I) le_top)).app N).hom :=
+  (rfl)
+
+instance mono_reesModuleSheafToLine : Mono (I.reesModuleSheafToLine M) := by
+  rw [reesModuleSheafToLine_def]
+  infer_instance
+
 /-- The Rees sheaf of a quasi-coherent module is quasi-coherent. -/
 instance isQuasicoherent_reesModuleSheaf [M.IsQuasicoherent] :
     (I.reesModuleSheaf M).IsQuasicoherent := by

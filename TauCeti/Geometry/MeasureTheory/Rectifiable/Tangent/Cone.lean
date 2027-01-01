@@ -27,8 +27,10 @@ form is also used to construct measurable tangent projections in `Rectifiable.Ta
 The measure-theoretic counterpart, used for approximate tangent planes of rectifiable sets, is the
 cone-density condition `TauCeti.DensityZeroOutsideCones`: the part of a set `S` outside every cone
 about the affine subspace `x + P` has `k`-dimensional density zero at `x`. It passes to subsets,
-enlarges with the subspace, depends only on the set near `x`, and holds trivially for a set
-contained in `x + P`, in particular for the whole space `P = ⊤`.
+even when the inclusion holds only near `x` up to a null set
+(`TauCeti.DensityZeroOutsideCones.mono_ae`), enlarges with the subspace, depends only on the set
+near `x`, and holds trivially for a set contained in `x + P`, in particular for the whole space
+`P = ⊤`.
 
 ## References
 
@@ -163,5 +165,17 @@ theorem densityZeroOutsideCones_inter_iff {S B : Set V} {x : V} {P : Submodule �
   simp only [mem_inter_iff, and_congr_left_iff]
   intro _ hz
   exact and_iff_left (hB (closedBall_subset_closedBall hr.le hz))
+
+/-- The cone-density condition at `x` passes to a set contained, near `x` and up to a null set, in a
+set satisfying it. -/
+theorem DensityZeroOutsideCones.mono_ae {S T B : Set V} {x : V} {P : Submodule ℝ V}
+    (h : DensityZeroOutsideCones k T x P) (hB : B ∈ 𝓝 x)
+    (hST : ∀ᵐ y ∂μHE[k], y ∈ B → y ∈ S → y ∈ T) : DensityZeroOutsideCones k S x P := by
+  obtain ⟨δ, hδ, hδB⟩ := nhds_basis_closedBall.mem_iff.1 hB
+  refine (densityZeroOutsideCones_inter_iff hδ hδB).1 fun ε hε ↦
+    tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds (h ε hε) (fun _ ↦ zero_le)
+      fun _ ↦ ENNReal.div_le_div_right (measure_mono_ae ?_) _
+  filter_upwards [hST] with y hy hyS
+  exact ⟨⟨hy hyS.1.1.2 hyS.1.1.1, hyS.1.2⟩, hyS.2⟩
 
 end TauCeti
