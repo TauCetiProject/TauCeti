@@ -14,7 +14,8 @@ import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Radial
 /-!
 # Smooth radial mollifiers
 
-On a finite-dimensional real inner product space with an additive Haar measure `μ`, every ball
+On a finite-dimensional real inner product space with a measure `μ` finite on compact sets
+and positive on nonempty open sets, every ball
 `ball 0 R` carries a smooth nonnegative kernel of integral `1` whose value depends only on the
 norm and whose support is exactly the ball
 (`MeasureTheory.Measure.exists_contDiff_radial_mollifier`). The kernel is a normalisation of
@@ -42,7 +43,8 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 /-- **Smooth radial mollifiers.** For every `R > 0` there is a smooth nonnegative function on `E`
 of integral `1` for `μ`, whose value at `y` depends only on `‖y‖` and whose support is
 `ball 0 R`; in particular it has compact support. -/
-theorem exists_contDiff_radial_mollifier (μ : Measure E) [μ.IsAddHaarMeasure] {R : ℝ}
+theorem exists_contDiff_radial_mollifier (μ : Measure E)
+    [IsFiniteMeasureOnCompacts μ] [μ.IsOpenPosMeasure] {R : ℝ}
     (hR : 0 < R) :
     ∃ ρ : E → ℝ, ContDiff ℝ ∞ ρ ∧ ρ.IsRadial ∧ (∀ y, 0 ≤ ρ y) ∧
       ∫ y, ρ y ∂μ = 1 ∧ Function.support ρ = ball 0 R ∧ HasCompactSupport ρ := by
@@ -70,7 +72,8 @@ theorem exists_contDiff_radial_mollifier (μ : Measure E) [μ.IsAddHaarMeasure] 
 
 /-- A continuous function that does not vanish at `0` has nonzero integral against some smooth
 radial function of compact support. -/
-theorem exists_contDiff_radial_integral_smul_ne_zero (μ : Measure E) [μ.IsAddHaarMeasure]
+theorem exists_contDiff_radial_integral_smul_ne_zero (μ : Measure E)
+    [IsFiniteMeasureOnCompacts μ] [μ.IsOpenPosMeasure]
     {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G] {F : E → G}
     (hF : Continuous F) (h0 : F 0 ≠ 0) :
     ∃ ρ : E → ℝ, ContDiff ℝ ∞ ρ ∧ ρ.IsRadial ∧ HasCompactSupport ρ ∧ ∫ y, ρ y • F y ∂μ ≠ 0 := by
@@ -92,8 +95,8 @@ theorem exists_contDiff_radial_integral_smul_ne_zero (μ : Measure E) [μ.IsAddH
     rw [dist_eq_norm] at this
     exact mul_le_mul_of_nonneg_left this.le (hnn y)
   simp only [smul_sub] at h1
-  rw [integral_sub hρF (hρ.smul_const _), hzero, zero_sub, integral_smul_const, hint, one_smul,
-    norm_neg, integral_mul_const, hint, one_mul] at h1
+  rw [integral_sub hρF (hρ.smul_const _)] at h1
+  simp [hzero, integral_smul_const, integral_mul_const, hint] at h1
   linarith
 
 end MeasureTheory.Measure

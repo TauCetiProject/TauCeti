@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.SpecificGroups.MotionGroup.Spherical
+public import TauCeti.GroupTheory.SpecificGroups.MotionGroup.Rotation
+public import TauCeti.GroupTheory.SpecificGroups.MotionGroup.Spherical.Basic
+public import TauCeti.GroupTheory.SpecificGroups.MotionGroup.Topology
 public import TauCeti.MeasureTheory.Group.Convolution.SphericalFunction
-public import TauCeti.Topology.Algebra.Group.Semidirect.Product
 import TauCeti.Analysis.SpecialFunctions.Bessel.Zonal.Eigenfunction
+import TauCeti.MeasureTheory.Group.Integral
 import TauCeti.Topology.Algebra.UnitaryGroup
 
 /-!
@@ -23,9 +25,9 @@ is trivial and `φ_λ(a, 1) = cos (λ a)` is not a character of `ℝ` for `λ �
 `n ≥ 2` is needed.
 
 A spherical function is determined by the radial function `F(a) = φ(a, 1)`, which satisfies
-`∫ F (a + k b) dk = F a * F b`. By this equation convolution with a radial function of compact
-support multiplies `F` by a constant, and the functions `Ω_n(λ, |a|)` are the only continuous radial
-functions with this property and `F(0) = 1`
+`∫ F (a + k b) dk = F a * F b`. By this equation convolution with a continuous radial function of
+compact support multiplies `F` by a constant, and the functions `Ω_n(λ, |a|)` are the only
+continuous radial functions with this property and `F(0) = 1`
 (`TauCeti.exists_eq_mul_besselZonal_of_integral_smul_eq_mul`). Conversely, `Ω_n(λ, |c|)` is the mean
 of the plane wave `e^{iλ⟨c, ξ⟩}` over the unit sphere, and the mean of `e^{iλ⟨k b, ξ⟩}` over `k ∈ K`
 does not depend on `ξ`, since `SO(n)` acts transitively on the sphere. Fubini's theorem gives the
@@ -33,13 +35,9 @@ functional equation.
 
 The topology of `M(n)` is the product topology, in the scope `SemidirectProduct`.
 
-## Main definitions
-
-* `TauCeti.MotionGroup.rotationSubgroup n`: the subgroup of rotations of `M(n)`.
-
 ## Main results
 
-* `TauCeti.MotionGroup.isTopologicalGroup`: `M(n)` is a topological group.
+* `TauCeti.integral_besselZonal_norm_add`: the product formula for zonal Bessel functions.
 * `TauCeti.isSphericalFunction_motionSphericalFunction`: `φ_λ` is spherical for `n ≥ 2`.
 * `TauCeti.isSphericalFunction_motion_iff`: the classification.
 
@@ -66,26 +64,6 @@ variable {n : ℕ}
 
 namespace MotionGroup
 
-/-- The subgroup of rotations `(0, k)` of the motion group. -/
-noncomputable def rotationSubgroup (n : ℕ) : Subgroup (MotionGroup n) :=
-  (SemidirectProduct.inr : _ →* MotionGroup n).range
-
-/-- A motion is a rotation exactly when its translation part vanishes. -/
-@[simp]
-theorem mem_rotationSubgroup_iff {g : MotionGroup n} :
-    g ∈ rotationSubgroup n ↔ g.left.toAdd = 0 := by
-  rw [rotationSubgroup, MonoidHom.mem_range]
-  constructor
-  · rintro ⟨k, rfl⟩
-    simp
-  · exact fun h ↦ ⟨g.right, SemidirectProduct.ext
-      (Multiplicative.toAdd.injective (by simpa using h.symm)) (by simp)⟩
-
-/-- The pure rotations belong to the rotation subgroup. -/
-theorem inr_mem_rotationSubgroup (k : Matrix.specialOrthogonalGroup (Fin n) ℝ) :
-    (SemidirectProduct.inr k : MotionGroup n) ∈ rotationSubgroup n := by
-  simp
-
 /-- The rotation part of a motion, as a linear isometry of `ℝⁿ`. -/
 private noncomputable def rot : MotionGroup n →*
     (EuclideanSpace ℝ (Fin n) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin n)) :=
@@ -99,44 +77,24 @@ private theorem rot_apply (g : MotionGroup n) (x : EuclideanSpace ℝ (Fin n)) :
   rw [Matrix.toLpLin_apply]
   exact Matrix.UnitaryGroup.toLinearIsometryEquiv_apply _ x
 
-/-- The action of the rotation parts is jointly continuous. -/
+private theorem motionApply_eq_rot {k : MotionGroup n} (hk : k ∈ rotationSubgroup n)
+    (b : EuclideanSpace ℝ (Fin n)) : motionApply k b = rot k b := by
+  rw [motionApply_def, mem_rotationSubgroup_iff.mp hk, zero_add, rot_apply]
+
 private theorem continuous_rot :
     Continuous fun p : MotionGroup n × EuclideanSpace ℝ (Fin n) ↦ rot p.1 p.2 := by
-  simp only [rot_apply, Matrix.toLpLin_apply]
-  refine (PiLp.continuous_toLp 2 _).comp (Continuous.matrix_mulVec ?_ ?_)
-  · exact continuous_subtypeVal.comp (SemidirectProduct.continuous_right.comp continuous_fst)
-  · exact (PiLp.continuous_ofLp 2 _).comp continuous_snd
+  simp only [rot_apply]
+  exact continuous_rotationPart_apply
 
 /-- The translation part of a product. -/
 private theorem mul_left_eq (g h : MotionGroup n) :
     (g * h).left.toAdd = g.left.toAdd + rot g h.left.toAdd := by
   rw [mul_left_toAdd, rot_apply]
 
-/-- The motion group is a topological group. -/
-theorem isTopologicalGroup (n : ℕ) : IsTopologicalGroup (MotionGroup n) := by
-  refine SemidirectProduct.isTopologicalGroup_of_continuous_action ?_
-  have h : Continuous fun p : Matrix.specialOrthogonalGroup (Fin n) ℝ ×
-      Multiplicative (EuclideanSpace ℝ (Fin n)) ↦
-        rot (SemidirectProduct.inr p.1 : MotionGroup n) p.2.toAdd :=
-    continuous_rot.comp ((SemidirectProduct.continuous_inr.comp continuous_fst).prodMk
-      (continuous_toAdd.comp continuous_snd))
-  refine (continuous_ofAdd.comp h).congr fun p ↦ ?_
-  rw [Function.comp_apply, rot_apply, SemidirectProduct.right_inr, rotationAction_apply]
-
-/-- For `n ≠ 1` two vectors of `ℝⁿ` of the same length are related by a rotation. -/
-private theorem exists_rot_eq (hn : n ≠ 1) {a b : EuclideanSpace ℝ (Fin n)} (h : ‖a‖ = ‖b‖) :
-    ∃ k ∈ rotationSubgroup n, rot k a = b := by
-  obtain ⟨r, hr, hab⟩ := exists_det_eq_one_apply_eq (by simpa using hn) h
-  set A := Matrix.UnitaryGroup.toLinearIsometryEquiv.symm r
-  have hA : Matrix.UnitaryGroup.toLinearIsometryEquiv A = r := MulEquiv.apply_symm_apply _ _
-  have hdet : (A : Matrix (Fin n) (Fin n) ℝ).det = 1 := by
-    rw [← Matrix.UnitaryGroup.det_toLinearIsometryEquiv, hA, ← hr, LinearEquiv.coe_det]
-    -- Both sides are the determinant of `r` as a linear map.
-    rfl
-  refine ⟨SemidirectProduct.inr ⟨A, Matrix.mem_specialUnitaryGroup_iff.2 ⟨A.property, hdet⟩⟩,
-    inr_mem_rotationSubgroup _, ?_⟩
-  rw [rot_apply, SemidirectProduct.right_inr, Matrix.toLpLin_apply, ← hab, ← hA,
-    Matrix.UnitaryGroup.toLinearIsometryEquiv_apply]
+private theorem mul_rotation_mul_left (x y : MotionGroup n) (k : rotationSubgroup n) :
+    (x * k * y).left.toAdd = x.left.toAdd + rot x (rot k y.left.toAdd) := by
+  rw [mul_left_eq, mul_left_eq, mem_rotationSubgroup_iff.mp k.property, map_zero, add_zero,
+    map_mul, LinearIsometryEquiv.coe_mul, Function.comp_apply]
 
 /-- For `n ≠ 1` and vectors `ξ`, `ξ'` of the same length, the function `k ↦ ⟪k b, ξ⟫` is a translate
 of `k ↦ ⟪k b, ξ'⟫` by a rotation. -/
@@ -144,9 +102,10 @@ private theorem exists_inner_rot_mul_eq (hn : n ≠ 1) (b : EuclideanSpace ℝ (
     {ξ ξ' : EuclideanSpace ℝ (Fin n)} (h : ‖ξ‖ = ‖ξ'‖) :
     ∃ l : rotationSubgroup n, ∀ k : MotionGroup n,
       ⟪rot ((l : MotionGroup n) * k) b, ξ'⟫ = ⟪rot k b, ξ⟫ := by
-  obtain ⟨l, hl, rfl⟩ := exists_rot_eq hn h
+  obtain ⟨l, hl, rfl⟩ := exists_motionApply_eq hn h
   refine ⟨⟨l, hl⟩, fun k ↦ ?_⟩
-  rw [map_mul, LinearIsometryEquiv.coe_mul, Function.comp_apply, LinearIsometryEquiv.inner_map_map]
+  rw [motionApply_eq_rot hl, map_mul, LinearIsometryEquiv.coe_mul, Function.comp_apply,
+    LinearIsometryEquiv.inner_map_map]
 
 end MotionGroup
 
@@ -159,10 +118,11 @@ variable [MeasurableSpace (MotionGroup n)] [BorelSpace (MotionGroup n)]
 
 /-- **The product formula of the zonal Bessel functions**: for `n ≠ 1` the mean of
 `Ω_n(λ, |a + k b|)` over the rotations `k` is `Ω_n(λ, |a|) Ω_n(λ, |b|)`. -/
-private theorem integral_besselZonal_norm_add [ν.IsMulLeftInvariant] (hn : n ≠ 1) (lam : ℂ)
+theorem integral_besselZonal_norm_add [ν.IsMulLeftInvariant] (hn : n ≠ 1) (lam : ℂ)
     (a b : EuclideanSpace ℝ (Fin n)) :
-    ∫ k : rotationSubgroup n, besselZonal n lam ‖a + rot k b‖ ∂ν =
+    ∫ k : rotationSubgroup n, besselZonal n lam ‖a + motionApply k b‖ ∂ν =
       besselZonal n lam ‖a‖ * besselZonal n lam ‖b‖ := by
+  simp_rw [motionApply_eq_rot (Subtype.property (_ : rotationSubgroup n))]
   rcases Nat.eq_zero_or_pos n with rfl | hpos
   · simp
   have : Nontrivial (EuclideanSpace ℝ (Fin n)) :=
@@ -193,15 +153,11 @@ private theorem integral_besselZonal_norm_add [ν.IsMulLeftInvariant] (hn : n �
       he_cont.comp ((continuous_const.add (continuous_rot.comp
         ((continuous_subtypeVal.comp continuous_fst).prodMk continuous_const))).prodMk
         (continuous_subtypeVal.comp continuous_snd))
-    have hint : Integrable (fun p : rotationSubgroup n × Metric.sphere (0 : E) 1 ↦
-        e (a + rot p.1 b) p.2) (ν.prod σ) := by
-      refine .of_bound hcont.measurable.aestronglyMeasurable (Real.exp (‖lam‖ * (‖a‖ + ‖b‖)))
-        (Filter.Eventually.of_forall fun p ↦ ?_)
-      refine (Complex.norm_exp_le_exp_norm _).trans (Real.exp_le_exp.2 ?_)
-      rw [norm_mul, norm_mul, Complex.norm_I, one_mul, Complex.norm_real]
-      refine mul_le_mul_of_nonneg_left ((norm_inner_le_norm _ _).trans ?_) (norm_nonneg _)
-      rw [norm_eq_of_mem_sphere, mul_one]
-      exact (norm_add_le _ _).trans_eq (by rw [LinearIsometryEquiv.norm_map])
+    have : CompactSpace (rotationSubgroup n) := by
+      apply isCompact_iff_compactSpace.mp
+      rw [rotationSubgroup_def, MonoidHom.coe_range]
+      exact isCompact_range SemidirectProduct.continuous_inr
+    have hint := hcont.integrable_of_hasCompactSupport (μ := ν.prod σ) (.of_compactSpace _)
     simp_rw [hΩ]
     rw [integral_integral_swap hint, ← integral_mul_const]
     refine integral_congr_ae (Filter.Eventually.of_forall fun ξ ↦ ?_)
@@ -224,17 +180,14 @@ theorem isSphericalFunction_motionSphericalFunction [ν.IsMulLeftInvariant] (hn 
       (continuous_toAdd.comp SemidirectProduct.continuous_left).norm
   biInvariant := by
     refine Subgroup.biInvariant_iff_forall_mul_eq.2 fun u hu g ↦ ?_
-    rw [mem_rotationSubgroup_iff] at hu
-    simp only [motionSphericalFunction_def]
-    rw [mul_left_eq, mul_left_eq, hu, map_zero, zero_add, add_zero, LinearIsometryEquiv.norm_map]
-    exact ⟨rfl, rfl⟩
+    rw [rotationSubgroup_def, MonoidHom.mem_range] at hu
+    obtain ⟨k, rfl⟩ := hu
+    exact ⟨motionSphericalFunction_inr_mul n lam k g, motionSphericalFunction_mul_inr n lam g k⟩
   map_one := motionSphericalFunction_one (by omega) lam
   integral_eq_mul x y := by
     have h (k : rotationSubgroup n) : motionSphericalFunction n lam (x * k * y) =
-        besselZonal n lam ‖(rot x).symm x.left.toAdd + rot k y.left.toAdd‖ := by
-      rw [motionSphericalFunction_def, mul_left_eq, mul_left_eq,
-        mem_rotationSubgroup_iff.1 k.property, map_zero, add_zero, map_mul,
-        LinearIsometryEquiv.coe_mul, Function.comp_apply,
+        besselZonal n lam ‖(rot x).symm x.left.toAdd + motionApply k y.left.toAdd‖ := by
+      rw [motionSphericalFunction_def, mul_rotation_mul_left, motionApply_eq_rot k.property,
         ← (rot x).norm_map ((rot x).symm _ + _), map_add, LinearIsometryEquiv.apply_symm_apply]
     simp_rw [h]
     rw [integral_besselZonal_norm_add (by omega), LinearIsometryEquiv.norm_map,
@@ -247,36 +200,23 @@ private theorem integral_smul_integral_rot {F : EuclideanSpace ℝ (Fin n) → �
     {g : EuclideanSpace ℝ (Fin n) → ℝ} (hg : Continuous g) (hgc : HasCompactSupport g)
     (hgrad : g.IsRadial) (a : EuclideanSpace ℝ (Fin n)) :
     ∫ b, g b • ∫ k : rotationSubgroup n, F (a + rot k b) ∂ν = ∫ b, g b • F (a + b) := by
-  -- The integral over the translates by `k b` does not depend on `k`.
-  have hk (k : rotationSubgroup n) : ∫ b, g b • F (a + rot k b) = ∫ b, g b • F (a + b) := by
-    rw [← (rot k).measurePreserving.integral_comp
-      (rot (k : MotionGroup n)).toHomeomorph.measurableEmbedding fun b ↦ g b • F (a + b)]
-    simp only [hgrad ((rot (k : MotionGroup n)).norm_map _)]
-  have hcont : Continuous fun p : rotationSubgroup n × EuclideanSpace ℝ (Fin n) ↦
-      g p.2 • F (a + rot p.1 p.2) :=
-    (hg.comp continuous_snd).smul (hF.comp (continuous_const.add
-      (continuous_rot.comp (continuous_subtypeVal.prodMap continuous_id))))
-  have hint : Integrable (fun p : rotationSubgroup n × EuclideanSpace ℝ (Fin n) ↦
-      g p.2 • F (a + rot p.1 p.2)) (ν.prod volume) := by
-    obtain ⟨R, hR⟩ := hgc.isCompact.isBounded.exists_norm_le
-    obtain ⟨C, hC⟩ := (isCompact_closedBall (0 : EuclideanSpace ℝ (Fin n))
-      (‖a‖ + R)).exists_bound_of_continuousOn hF.continuousOn
-    refine .mono' (((hg.integrable_of_hasCompactSupport hgc).norm.mul_const C).comp_snd ν)
-      hcont.measurable.aestronglyMeasurable (Filter.Eventually.of_forall fun p ↦ ?_)
-    rw [norm_smul]
-    by_cases hp : g p.2 = 0
-    · simp [hp]
-    refine mul_le_mul_of_nonneg_left (hC _ ?_) (norm_nonneg _)
-    rw [mem_closedBall_zero_iff]
-    refine (norm_add_le _ _).trans ?_
-    rw [LinearIsometryEquiv.norm_map]
-    gcongr
-    exact hR _ (subset_tsupport _ hp)
-  calc ∫ b, g b • ∫ k : rotationSubgroup n, F (a + rot k b) ∂ν
-      = ∫ b, (∫ k : rotationSubgroup n, g b • F (a + rot k b) ∂ν) := by simp only [integral_smul]
-    _ = ∫ k : rotationSubgroup n, (∫ b, g b • F (a + rot k b)) ∂ν :=
-        (integral_integral_swap hint).symm
-    _ = ∫ b, g b • F (a + b) := by simp only [hk, integral_const, probReal_univ, one_smul]
+  let E := EuclideanSpace ℝ (Fin n)
+  let : MulAction (rotationSubgroup n) E := {
+    smul k b := rot k b
+    one_smul b := by change rot (1 : MotionGroup n) b = b; simp
+    mul_smul k l b := by
+      change rot ((k : MotionGroup n) * (l : MotionGroup n)) b = rot k (rot l b)
+      simp }
+  have : MeasurableSMul₂ (rotationSubgroup n) E :=
+    ⟨(continuous_rot.comp (continuous_subtypeVal.prodMap continuous_id)).measurable⟩
+  have : SMulInvariantMeasure (rotationSubgroup n) E volume :=
+    ⟨fun k _ hs ↦ (rot k).measurePreserving.measure_preimage hs.nullMeasurableSet⟩
+  have hint : Integrable (fun b ↦ g b • F (a + b)) :=
+    (hg.smul (hF.comp (continuous_const_add a))).integrable_of_hasCompactSupport hgc.smul_right
+  have h := integral_integral_smul_eq (ν := ν) hint
+  have hrot (k : rotationSubgroup n) (b : E) : k • b = rot k b := rfl
+  simpa only [hrot, hgrad (LinearIsometryEquiv.norm_map _ _), integral_smul,
+    probReal_univ, one_smul] using h
 
 /-- **Classification of the spherical functions of `(M(n), SO(n))`**, `n ≥ 2`: for a left invariant
 probability measure on the rotation subgroup, `φ` is spherical exactly when it is `φ_λ` for some
@@ -305,13 +245,14 @@ theorem isSphericalFunction_motion_iff (hn : 2 ≤ n) (ν : Measure (rotationSub
     rw [← hφ.integral_eq_mul]
     refine integral_congr_ae (Filter.Eventually.of_forall fun k ↦ ?_)
     dsimp only
-    rw [hφι (ι a * k * ι b), mul_left_eq, mul_left_eq, mem_rotationSubgroup_iff.1 k.property,
-      map_zero, add_zero, map_mul, hrι, one_mul, hι, hι]
+    rw [hφι (ι a * k * ι b), mul_rotation_mul_left, hrι, hι, hι]
+    rfl
   have hF : Continuous fun a ↦ φ (ι a) :=
     hφ.continuous.comp (SemidirectProduct.continuous_inl.comp continuous_ofAdd)
   obtain ⟨lam, hlam⟩ := exists_eq_mul_besselZonal_of_integral_smul_eq_mul hF
     (fun {a b} hab ↦ by
-      obtain ⟨k, hk, hkab⟩ := exists_rot_eq (by omega) hab
+      obtain ⟨k, hk, hkab⟩ := exists_motionApply_eq (by omega) hab
+      rw [motionApply_eq_rot hk] at hkab
       rw [← hφ.biInvariant.mul_left (ι a) hk, hφι (k * ι a), mul_left_eq,
         mem_rotationSubgroup_iff.1 hk, zero_add, hι, hkab])
     fun g hg hgc hgrad ↦ ⟨∫ b, g b • φ (ι b), fun a ↦ by

@@ -13,7 +13,7 @@ import TauCeti.Analysis.Calculus.BumpFunction.Radial
 import TauCeti.Analysis.Calculus.Deriv.Parity
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Convolution
 import TauCeti.Analysis.InnerProductSpace.NormPow
-import TauCeti.Analysis.ODE.DampedUniqueness
+import TauCeti.Analysis.ODE.SecondOrder.DampedUniqueness
 
 /-!
 # The zonal Bessel functions as radial eigenfunctions
@@ -52,44 +52,42 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [Nontrivial E]
 
-/-- **Regular solutions of the radial equation.** For `n ≥ 1`, a `C²` function `f` with `f' 0 = 0`
-and `f'' + ((n - 1) / r) f' = -λ² f` for `r > 0` is `f 0 * Ω_n(λ, r)` for `r ≥ 0`. -/
-theorem eq_mul_besselZonal_of_ode {n : ℕ} (hn : 1 ≤ n) {lam : ℂ} {f : ℝ → ℂ} (hf : ContDiff ℝ 2 f)
-    (hf0 : deriv f 0 = 0) (hode : ∀ r : ℝ, 0 < r →
-      deriv (deriv f) r + ((n : ℂ) - 1) / r * deriv f r = -lam ^ 2 * f r) {r : ℝ} (hr : 0 ≤ r) :
+/-- **Regular solutions of the radial equation.** For `n ≥ 1`, suppose `f` and `f'` are
+continuous on `[0, r]` and differentiable on `(0, r)`. If `f' 0 = 0` and
+`f'' + ((n - 1) / t) f' = -λ² f` on `(0, r)`, then `f r = f 0 * Ω_n(λ, r)`. -/
+theorem eq_mul_besselZonal_of_ode {n : ℕ} (hn : 1 ≤ n) {lam : ℂ} {f : ℝ → ℂ} {r : ℝ}
+    (hc : ContinuousOn f (Icc 0 r)) (hc' : ContinuousOn (deriv f) (Icc 0 r))
+    (hf : DifferentiableOn ℝ f (Ioo 0 r)) (hf' : DifferentiableOn ℝ (deriv f) (Ioo 0 r))
+    (hf0 : deriv f 0 = 0) (hode : ∀ t ∈ Ioo 0 r,
+      deriv (deriv f) t + ((n : ℂ) - 1) / t * deriv f t = -lam ^ 2 * f t) (hr : 0 ≤ r) :
     f r = f 0 * besselZonal n lam r := by
   have hΩ : ContDiff ℝ 2 (besselZonal n lam) := (contDiff_besselZonal n lam).of_le le_top
-  -- The difference `w` solves the same equation and starts from rest at `0`.
-  let w (r : ℝ) : ℂ := f r - f 0 * besselZonal n lam r
-  have hw : ContDiff ℝ 2 w := hf.sub (contDiff_const.mul hΩ)
-  have hw1 : ContDiff ℝ 1 (deriv w) := hw.deriv' (n := 1)
-  have hdw (r : ℝ) : deriv w r = deriv f r - f 0 * deriv (besselZonal n lam) r := by
-    rw [deriv_fun_sub (hf.differentiable two_ne_zero r)
-      ((hΩ.differentiable two_ne_zero r).const_mul _), deriv_const_mul_field]
-  have hddw (r : ℝ) : deriv (deriv w) r =
-      deriv (deriv f) r - f 0 * deriv (deriv (besselZonal n lam)) r := by
-    rw [funext hdw, deriv_fun_sub ((hf.deriv' (n := 1)).differentiable one_ne_zero r)
-      (((hΩ.deriv' (n := 1)).differentiable one_ne_zero r).const_mul _), deriv_const_mul_field]
-  have hwode (r : ℝ) (hr : 0 < r) :
-      deriv (deriv w) r = -lam ^ 2 * w r - (((n : ℝ) - 1) / r) • deriv w r := by
-    rw [hddw, hdw]
-    simp only [w, Complex.real_smul, Complex.ofReal_div, Complex.ofReal_sub, Complex.ofReal_natCast,
-      Complex.ofReal_one]
-    linear_combination hode r hr - f 0 * besselZonal_ode n lam hr.ne'
-  refine sub_eq_zero.1 (eq_zero_of_inner_deriv_le (w := w) (w' := deriv w) (w'' := deriv (deriv w))
-    (K := ‖-lam ^ 2‖) hw.continuous.continuousOn hw1.continuous.continuousOn
-    (fun r _ ↦ (hw.differentiable two_ne_zero r).hasDerivAt)
-    (fun r _ ↦ (hw1.differentiable one_ne_zero r).hasDerivAt) (fun r hr ↦ ?_) ?_ ?_ hr)
-  · -- The damping term has a sign.
-    rw [hwode r hr, inner_sub_left, real_inner_smul_left, real_inner_self_eq_norm_sq, ← mul_assoc,
+  have hΩ' := hΩ.deriv' (n := 1)
+  let w (t : ℝ) := f t - f 0 * besselZonal n lam t
+  let v (t : ℝ) := deriv f t - f 0 * deriv (besselZonal n lam) t
+  let a (t : ℝ) := deriv (deriv f) t - f 0 * deriv (deriv (besselZonal n lam)) t
+  refine sub_eq_zero.1 (eq_zero_of_inner_deriv_le (w := w) (w' := v) (w'' := a)
+    (K := ‖-lam ^ 2‖) (hc.sub (continuousOn_const.mul hΩ.continuous.continuousOn))
+    (hc'.sub (continuousOn_const.mul hΩ'.continuous.continuousOn)) ?_ ?_ ?_ ?_ ?_ hr)
+  · exact fun t ht ↦ (hf.differentiableAt (isOpen_Ioo.mem_nhds ht)).hasDerivAt.sub
+      ((hΩ.differentiable two_ne_zero t).hasDerivAt.const_mul _)
+  · exact fun t ht ↦ (hf'.differentiableAt (isOpen_Ioo.mem_nhds ht)).hasDerivAt.sub
+      ((hΩ'.differentiable one_ne_zero t).hasDerivAt.const_mul _)
+  · intro t ht
+    have ht0 := ht.1
+    have ha : a t = -lam ^ 2 * w t - (((n : ℝ) - 1) / t) • v t := by
+      simp only [a, w, v, Complex.real_smul, Complex.ofReal_div, Complex.ofReal_sub,
+        Complex.ofReal_natCast, Complex.ofReal_one]
+      linear_combination hode t ht - f 0 * besselZonal_ode n lam ht0.ne'
+    rw [ha, inner_sub_left, real_inner_smul_left, real_inner_self_eq_norm_sq, ← mul_assoc,
       ← norm_mul]
     have h1 : (1 : ℝ) ≤ n := by exact_mod_cast hn
-    have h2 : 0 ≤ ((n : ℝ) - 1) / r * ‖deriv w r‖ ^ 2 := by
+    have h2 : 0 ≤ ((n : ℝ) - 1) / t * ‖v t‖ ^ 2 := by
       have := sub_nonneg.2 h1
       positivity
-    linarith [real_inner_le_norm (-lam ^ 2 * w r) (deriv w r)]
+    linarith [real_inner_le_norm (-lam ^ 2 * w t) (v t)]
   · simp [w, besselZonal_zero_right hn]
-  · rw [hdw, hf0, deriv_besselZonal_zero, mul_zero, sub_zero]
+  · simp [v, hf0, deriv_besselZonal_zero]
 
 /-- **Radial eigenfunctions of the Laplacian.** On a nonzero real inner product space of finite
 dimension `n`, a radial `C²` function `u` with `Δ u = -λ² u` is `u 0 * Ω_n(λ, ‖x‖)`. -/
@@ -108,7 +106,11 @@ theorem eq_mul_besselZonal_of_laplacian_eq {u : E → ℂ} {lam : ℂ} (hu : Con
     exact hrad (by simp [norm_smul])
   have h0 : f 0 = u 0 := by simp only [f, zero_smul]
   rw [← hfu x, ← h0]
-  refine eq_mul_besselZonal_of_ode Module.finrank_pos hf hf0 (fun r hr ↦ ?_) (norm_nonneg x)
+  have hf' := hf.deriv' (n := 1)
+  refine eq_mul_besselZonal_of_ode Module.finrank_pos hf.continuous.continuousOn
+    hf'.continuous.continuousOn (hf.differentiable two_ne_zero).differentiableOn
+    (hf'.differentiable one_ne_zero).differentiableOn hf0 (fun r h ↦ ?_) (norm_nonneg x)
+  have hr := h.1
   have hre : ‖r • e‖ = r := by rw [norm_smul, he, mul_one, Real.norm_of_nonneg hr.le]
   have h1 := hΔ (r • e)
   rw [← funext hfu, (hf.contDiffAt).laplacian_comp_norm' (norm_ne_zero_iff.1 (hre.trans_ne hr.ne')),
@@ -154,12 +156,10 @@ theorem exists_eq_mul_besselZonal_of_integral_smul_eq_mul (hF : Continuous F)
     have h2 := h1.const_smul c⁻¹
     simpa only [hcF, Pi.smul_apply, inv_smul_smul₀ hc0] using h2
   -- The Laplacian of `h` is again radial, and the Laplacian commutes with the convolution.
-  have hΔrad : (Δ h).IsRadial := fun x y hxy ↦ by
-    obtain ⟨l, rfl⟩ : ∃ l : E ≃ₗᵢ[ℝ] E, l x = y :=
-      ⟨(ℝ ∙ (x - y))ᗮ.reflection, Submodule.reflection_sub hxy⟩
-    have hl : h ∘ l = h := funext fun z ↦ hhrad (l.norm_map z)
-    have h1 := congrFun (laplacian_comp_linearIsometryEquiv_right l h) x
-    rwa [hl] at h1
+  have hΔrad : (Δ h).IsRadial := by
+    refine (Function.isRadial_iff_comp_linearIsometryEquiv _).mpr fun l ↦ ?_
+    rw [← laplacian_comp_linearIsometryEquiv_right,
+      (Function.isRadial_iff_comp_linearIsometryEquiv h).mp hhrad]
   obtain ⟨c', hc'⟩ := hconv (Δ h) (hsm.laplacian (by simp)) hc.laplacian hΔrad
   have hΔ (a : E) : c * Δ F a = c' * F a := by
     rw [← hc', ← hflip hΔrad, ← hc.laplacian_convolution_right _ hF.locallyIntegrable hsm2, hcF,
