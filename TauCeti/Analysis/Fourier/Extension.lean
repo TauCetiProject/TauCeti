@@ -20,8 +20,10 @@ Mathlib's `VectorFourier.fourierIntegral 𝐞 μ (-innerₗ E) g`, whose value a
 
 ## Main results
 
-* `TauCeti.measureReal_div_two_le_norm_fourierIntegral_indicator`: a lower bound for indicators
-  of sets on which the phase is nearly constant.
+* `MeasureTheory.Measure.fourierIntegral_indicator_one_eq_setIntegral_exp_mul_I`:
+  the Fourier integral of an indicator, expressed as a set integral.
+* `MeasureTheory.Measure.measureReal_div_two_le_norm_fourierIntegral_indicator`:
+  a lower bound for indicators of sets on which the phase is nearly constant.
 
 ## References
 
@@ -33,32 +35,37 @@ public section
 
 noncomputable section
 
-namespace TauCeti
+namespace MeasureTheory.Measure
 
 open MeasureTheory
 open scoped InnerProductSpace FourierTransform
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
 
-/-- If the phase `2 π ⟪x, ξ⟫` differs from `φ₀` by at most `π / 3` on a measurable set `S`,
-then the Fourier extension of the indicator of `S` at `x` has norm at least `μ.real S / 2`. -/
+/-- For a `μ`-null-measurable set `S`, the Fourier integral of its indicator at `x` equals
+the integral of the Fourier character over `S`. -/
+theorem fourierIntegral_indicator_one_eq_setIntegral_exp_mul_I
+    (μ : Measure E) {S : Set E} (hS : NullMeasurableSet S μ) (x : E) :
+    VectorFourier.fourierIntegral 𝐞 μ (-innerₗ E) (S.indicator fun _ ↦ (1 : ℂ)) x =
+      ∫ ξ in S, Complex.exp ((2 * Real.pi * ⟪x, ξ⟫_ℝ : ℝ) * Complex.I) ∂μ := by
+  rw [VectorFourier.fourierIntegral, ← integral_indicator₀ hS]
+  apply integral_congr_ae
+  filter_upwards with ξ
+  by_cases hξ : ξ ∈ S
+  · simp [Circle.smul_def, Real.fourierChar_apply, hξ, real_inner_comm ξ x]
+  · simp [hξ]
+
+/-- Suppose open subsets of `E` are measurable and `S` is null-measurable for `μ`.
+If the phase `2 π ⟪x, ξ⟫` differs from `φ₀` by at most `π / 3` on `S`,
+then the extension of its indicator at `x` has norm at least `μ.real S / 2`. -/
 theorem measureReal_div_two_le_norm_fourierIntegral_indicator [OpensMeasurableSpace E]
-    (μ : Measure E) {S : Set E} (hS : MeasurableSet S) {φ₀ : ℝ} {x : E}
+    (μ : Measure E) {S : Set E} (hS : NullMeasurableSet S μ) {φ₀ : ℝ} {x : E}
     (h : ∀ ξ ∈ S, |2 * Real.pi * ⟪x, ξ⟫_ℝ - φ₀| ≤ Real.pi / 3) :
     μ.real S / 2 ≤
       ‖VectorFourier.fourierIntegral 𝐞 μ (-innerₗ E)
         (S.indicator fun _ ↦ (1 : ℂ)) x‖ := by
-  have heq :
-      VectorFourier.fourierIntegral 𝐞 μ (-innerₗ E) (S.indicator fun _ ↦ (1 : ℂ)) x =
-        ∫ ξ in S, Complex.exp ((2 * Real.pi * ⟪x, ξ⟫_ℝ : ℝ) * Complex.I) ∂μ := by
-    rw [← integral_indicator hS]
-    apply integral_congr_ae
-    filter_upwards with ξ
-    by_cases hξ : ξ ∈ S
-    · simp [Circle.smul_def, Real.fourierChar_apply, hξ, real_inner_comm ξ x]
-    · simp [hξ]
-  rw [heq]
-  exact measureReal_div_two_le_norm_setIntegral_exp_mul_I
+  rw [μ.fourierIntegral_indicator_one_eq_setIntegral_exp_mul_I hS x]
+  exact TauCeti.measureReal_div_two_le_norm_setIntegral_exp_mul_I
     (by apply Measurable.aemeasurable; fun_prop) h
 
-end TauCeti
+end MeasureTheory.Measure

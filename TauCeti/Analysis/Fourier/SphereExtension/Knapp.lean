@@ -102,21 +102,18 @@ private theorem knapp_angle {e z : E} (he : ‖e‖ = 1) {δ : ℝ}
     (hδ : 0 < δ) (hz : z ∈ ball ((1 / 2 : ℝ) • e) (1 / 8)) :
     ‖‖(ℝ ∙ e)ᗮ.normalDilation δ z‖⁻¹ • (ℝ ∙ e)ᗮ.normalDilation δ z - e‖ < δ := by
   obtain ⟨hu, hv⟩ := knapp_center_ball he hz
-  set y := (ℝ ∙ e)ᗮ.normalDilation δ z
-  set u := ⟪e, z⟫_ℝ
+  set y := (ℝ ∙ e)ᗮ.normalDilation δ z with hy_def
+  set u := ⟪e, z⟫_ℝ with hu_def
+  have hu0 : 0 < u := by linarith only [hu]
   have hy0 : y ≠ 0 := by
     intro hy0
     have hz0 := (ℝ ∙ e)ᗮ.normalDilation_inv_normalDilation hδ.ne' z
-    change (ℝ ∙ e)ᗮ.normalDilation δ⁻¹ y = z at hz0
-    rw [hy0, map_zero] at hz0
-    change (3 / 8 : ℝ) < ⟪e, z⟫_ℝ at hu
-    rw [← hz0, inner_zero_right] at hu
-    norm_num at hu
+    rw [← hy_def, hy0, map_zero] at hz0
+    exact hu0.ne' (by rw [hu_def, ← hz0, inner_zero_right])
   have hy : y - u • e = δ • (z - u • e) := by
     simp only [y, u, Submodule.normalDilation_orthogonal_span_singleton_apply he,
       add_sub_cancel_left]
   have hdiff : ‖y - u • e‖ = δ * ‖z - u • e‖ := by rw [hy, norm_smul, Real.norm_of_nonneg hδ.le]
-  have hu0 : 0 < u := by linarith
   have hue : ‖u • e‖ = u := by rw [norm_smul, he, mul_one, Real.norm_of_nonneg hu0.le]
   let e₀ : sphere (0 : E) 1 := ⟨e, mem_sphere_zero_iff_norm.2 he⟩
   have hdir := norm_mul_dist_sphereDirection_le e₀ y (u • (e₀ : E))
@@ -141,19 +138,21 @@ private theorem knapp_image_subset_cone {e : E} (he : ‖e‖ = 1) {δ : ℝ}
   obtain ⟨hlow, hupp⟩ := knapp_image_bounds he hδ hδ1 hz
   set y := (ℝ ∙ e)ᗮ.normalDilation δ z
   have hypos : 0 < ‖y‖ := by linarith
-  have hω : ‖y‖⁻¹ • y ∈ sphere (0 : E) 1 := by
-    rw [mem_sphere_zero_iff_norm, norm_smul, norm_inv, norm_norm,
-      inv_mul_cancel₀ hypos.ne']
-  refine ⟨‖y‖, ⟨hypos, by linarith⟩, ‖y‖⁻¹ • y, ⟨⟨‖y‖⁻¹ • y, hω⟩,
-    mem_knappCap.2 (knapp_angle he hδ hz), rfl⟩, ?_⟩
-  exact smul_inv_smul₀ hypos.ne' y
+  let e₀ : sphere (0 : E) 1 := ⟨e, mem_sphere_zero_iff_norm.2 he⟩
+  refine Set.mem_smul.2 ⟨‖y‖, ⟨hypos, by linarith only [hupp]⟩, (sphereDirection e₀ y : E),
+    ⟨sphereDirection e₀ y, mem_knappCap.2 ?_, rfl⟩, norm_smul_sphereDirection e₀ y⟩
+  rw [coe_sphereDirection_of_ne_zero e₀ (ne_zero_of_norm_ne_zero hypos.ne'),
+    NormedSpace.normalize]
+  exact knapp_angle he hδ hz
 
 section Measures
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
-omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
-private theorem measurableSet_knappCap (e : E) (δ : ℝ) : MeasurableSet (knappCap e δ) :=
-  (isOpen_lt (continuous_subtypeVal.sub continuous_const).norm continuous_const).measurableSet
+omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] in
+private theorem measurableSet_knappCap [OpensMeasurableSpace E] (e : E) (δ : ℝ) :
+    MeasurableSet (knappCap e δ) := by
+  rw [knappCap]
+  exact (isOpen_lt (continuous_subtypeVal.sub continuous_const).norm continuous_const).measurableSet
 
 private theorem le_toSphere_knappCap {e : E} (he : ‖e‖ = 1) {δ : ℝ}
     (hδ : 0 < δ) (hδ1 : δ ≤ 1) :
@@ -219,13 +218,14 @@ private theorem knapp_phase_decompose {e : E} (he : ‖e‖ = 1) (c δ : ℝ) (z
   ring
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-private theorem knapp_phase {e z : E} (he : ‖e‖ = 1) {δ : ℝ} (hδ : 0 < δ)
+private theorem knapp_phase {e z : E} (he : ‖e‖ = 1) {δ : ℝ}
     (hz : z ∈ ball (0 : E) 1) {ω : sphere (0 : E) 1} (hω : ω ∈ knappCap e δ) :
     |2 * Real.pi *
       ⟪((1 / 16 : ℝ) / δ ^ 2) • (ℝ ∙ e)ᗮ.normalDilation δ z, (ω : E) - e⟫_ℝ| < 1 := by
   have hz1 : ‖z‖ < 1 := mem_ball_zero_iff.1 hz
   have hω1 : ‖(ω : E)‖ = 1 := by simp
   have hωδ : ‖(ω : E) - e‖ < δ := mem_knappCap.1 hω
+  have hδ : 0 < δ := (norm_nonneg _).trans_lt hωδ
   set w : E := (ω : E)
   set u := ⟪e, z⟫_ℝ
   set v := z - u • e
@@ -315,11 +315,11 @@ private theorem knapp_eLpNorm_le {q : ℝ≥0∞} (hq : q ≠ 0) {C : ℝ≥0∞
     obtain ⟨_, ⟨z, hz, rfl⟩, rfl⟩ := hx
     refine ENNReal.ofReal_le_ofReal ?_
     rw [← hreal]
-    refine measureReal_div_two_le_norm_fourierIntegral_indicator σ hS
+    refine σ.measureReal_div_two_le_norm_fourierIntegral_indicator hS.nullMeasurableSet
       (φ₀ := 2 * Real.pi * ⟪((1 / 16 : ℝ) / δ ^ 2) • (ℝ ∙ e)ᗮ.normalDilation δ z, e⟫_ℝ) ?_
     rintro _ ⟨ω, hω, rfl⟩
     rw [← mul_sub, ← inner_sub_right]
-    have := knapp_phase he hδ hz hω
+    have := knapp_phase he hz hω
     linarith [Real.pi_gt_three]
   have hall := hlower.trans (h _ hmem)
   rw [hnorm, hQ, ENNReal.ofReal_rpow_of_nonneg hT.le (by positivity),
@@ -400,12 +400,13 @@ private theorem knapp_combine {d : ℕ} (hd : 1 ≤ d) {δ q V m C : ℝ}
     _ ≤ m ^ (1 / 2 : ℝ) / 2 * (B ^ (1 / q) * δ ^ (-(((d : ℝ) + 1) / q))) := by gcongr
     _ ≤ C := hcancel
 
-/-- **The Knapp example for the sphere.** In dimension `d ≥ 2`, if the Fourier extension from the
-unit sphere maps `L²` of the sphere boundedly into `L^q(E)`, for some `q ≠ 0` in `ℝ≥0∞`, then
-`q ≥ 2 (d + 1) / (d - 1)`. Here the sphere is equipped with its surface measure pushed forward
-to `E`. -/
+/-- **The Knapp example for the sphere.** Let `E` be a finite-dimensional real inner product
+space with its Borel measurable structure, and let `σ` be the sphere's surface measure pushed
+forward to `E`. For `q ≠ 0` and finite `C`, suppose the output `L^q` seminorm with respect to volume
+is at most `C` times the input `L²(σ)` seminorm for every `g` with `MemLp g 2 σ`. Then
+`q ≥ 2 (d + 1) / (d - 1)` in dimension `d ≥ 2`. The `ℝ≥0∞` lower bound is zero for `d ≤ 1`. -/
 theorem ofReal_two_mul_finrank_add_one_div_le_of_eLpNorm_fourierIntegral_le
-    (hd : 2 ≤ Module.finrank ℝ E) {q : ℝ≥0∞} (hq : q ≠ 0) {C : ℝ≥0∞} (hC : C ≠ ∞)
+    {q : ℝ≥0∞} (hq : q ≠ 0) {C : ℝ≥0∞} (hC : C ≠ ∞)
     (h : ∀ g : E → ℂ,
       MemLp g 2 ((volume : Measure E).toSphere.map ((↑) : sphere (0 : E) 1 → E)) →
       eLpNorm (VectorFourier.fourierIntegral 𝐞
@@ -414,6 +415,12 @@ theorem ofReal_two_mul_finrank_add_one_div_le_of_eLpNorm_fourierIntegral_le
         C * eLpNorm g 2 ((volume : Measure E).toSphere.map ((↑) : sphere (0 : E) 1 → E))) :
     ENNReal.ofReal
       (2 * ((Module.finrank ℝ E : ℝ) + 1) / ((Module.finrank ℝ E : ℝ) - 1)) ≤ q := by
+  by_cases hd : 2 ≤ Module.finrank ℝ E
+  case neg =>
+    have hdim : Module.finrank ℝ E = 0 ∨ Module.finrank ℝ E = 1 := by omega
+    rcases hdim with hd₀ | hd₁
+    · norm_num [hd₀, ENNReal.ofReal_eq_zero.mpr (by norm_num : (-2 : ℝ) ≤ 0)]
+    · simp [hd₁]
   rcases eq_or_ne q ∞ with rfl | hqt
   · exact le_top
   rw [ENNReal.ofReal_le_iff_le_toReal hqt]

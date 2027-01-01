@@ -47,8 +47,8 @@ equality, by Pythagoras, when `e` is a unit vector.
 * `TauCeti.inner_sq_add_norm_sub_sq_eq_norm_sq`: `⟪d, e⟫² + ‖d - ⟪d, e⟫ e‖² = ‖d‖²` for `‖e‖ = 1`.
 * `TauCeti.inner_sq_add_norm_sub_sq_le`: `⟪d, e⟫² + ‖d - ⟪d, e⟫ e‖² ≤ ‖d‖²` for `‖e‖ ≤ 1`.
 * `TauCeti.abs_real_inner_sub_one_le_sq_div_two_of_norm_sub_le`,
-  `TauCeti.norm_sub_inner_smul_le_of_norm_sub_le`: bounds on the components of a unit vector
-  close to another unit vector.
+  `TauCeti.norm_sub_inner_smul_le_of_norm_sub_le`: bounds on the components of a vector
+  close to a unit vector.
 * `TauCeti.norm_sub_inner_smul_le`: in particular `‖d - ⟪d, e⟫ e‖ ≤ ‖d‖` for `‖e‖ ≤ 1`.
 -/
 
