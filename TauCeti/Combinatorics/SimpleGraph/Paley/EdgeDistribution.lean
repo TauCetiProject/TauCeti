@@ -173,19 +173,13 @@ theorem abs_card_interedges_paleyGraph_sub_eq_of_isIndepSet {S : Finset F}
     (hS : (paleyGraph F).IsIndepSet S) (hq : Nat.card F = #S ^ 2) :
     |(#((paleyGraph F).interedges S S) : ℝ) - ((Nat.card F : ℝ) - 1) / 2 * #S * #S / Nat.card F| =
       (√(Nat.card F) + 1) / 2 * √(#S * #S * (1 - #S / Nat.card F) * (1 - #S / Nat.card F)) := by
-  have hm : (1 : ℝ) ≤ #S := by
-    have : 0 < #S ^ 2 := hq ▸ Nat.card_pos
-    exact_mod_cast Nat.pos_of_ne_zero (by rintro h; simp [h] at this)
-  have he : #((paleyGraph F).interedges S S) = 0 := by simpa using hS
   have hq' : (Nat.card F : ℝ) = #S ^ 2 := by exact_mod_cast hq
-  rw [he, hq', Nat.cast_zero, zero_sub, abs_neg]
-  set m : ℝ := (#S : ℝ)
-  have hcentre : (m ^ 2 - 1) / 2 * m * m / m ^ 2 = (m ^ 2 - 1) / 2 := by field_simp
-  have hradicand : m * m * (1 - m / m ^ 2) * (1 - m / m ^ 2) = (m - 1) ^ 2 := by field_simp
-  have hsqrt_q : √(m ^ 2) = m := Real.sqrt_sq (by linarith)
-  have hsqrt_radicand : √((m - 1) ^ 2) = m - 1 := Real.sqrt_sq (by linarith)
-  have hnonneg : 0 ≤ (m ^ 2 - 1) / 2 := by nlinarith
-  rw [hcentre, hradicand, hsqrt_q, hsqrt_radicand, abs_of_nonneg hnonneg]
-  ring
+  have hsqrt : √(Nat.card F) = #S := by rw [hq', Real.sqrt_sq (Nat.cast_nonneg _)]
+  have hq1 : (1 : ℝ) ≤ Nat.card F := Nat.one_le_cast.2 Nat.card_pos
+  have h := hS.abs_card_interedges_self_sub_eq (d := ((Nat.card F : ℝ) - 1) / 2)
+    (β := (√(Nat.card F) + 1) / 2) (by linarith) (by
+      rw [← Nat.card_eq_fintype_card, hsqrt, hq']
+      ring)
+  rwa [← Nat.card_eq_fintype_card] at h
 
 end TauCeti

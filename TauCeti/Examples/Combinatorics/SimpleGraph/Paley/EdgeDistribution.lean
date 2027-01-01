@@ -38,7 +38,7 @@ namespace TauCeti.PaleyExample
 -- Over `𝔽₉` there are `36` ordered adjacent pairs, and the discrepancy is `9/2`.
 example : #((paleyGraph F9).interedges univ univ) = 36 ∧
     |(#((paleyGraph F9).interedges univ univ) : ℝ) - 9 * 9 / 2| = 9 / 2 := by
-  have h9 : Nat.card F9 = 9 := Nat.card_eq_fintype_card
+  have h9 : Nat.card F9 = 9 := Nat.card_eq_fintype_card.trans card_F9
   have hF : Nat.card F9 % 4 = 1 := by rw [h9]
   have h := abs_card_interedges_paleyGraph_univ_univ_sub hF
   rw [h9, Nat.cast_ofNat] at h
@@ -100,7 +100,7 @@ example : #((paleyGraph (ZMod 7)).interedges univ univ) = 42 ∧
     (√7 + 2) * √(7 * 7) / 2 < |(42 : ℝ) - 7 * 7 / 2| := by
   have h : (paleyGraph (ZMod 7)).IsClique (univ : Finset (ZMod 7)) := by
     rw [paleyGraph_eq_top (by decide)]
-    exact fun _ _ _ _ h ↦ h
+    exact IsClique.top _
   refine ⟨by rw [h.card_interedges_self, card_univ, ZMod.card], ?_⟩
   have h7 : √(7 : ℝ) < 3 := (Real.sqrt_lt' (by norm_num)).2 (by norm_num)
   rw [Real.sqrt_mul_self (by norm_num), abs_of_pos (by norm_num)]
