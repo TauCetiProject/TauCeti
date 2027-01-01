@@ -103,7 +103,7 @@ private theorem charpoly_coeff_mem_symmetricAlgebraInvariants [Infinite k] (hB :
   have hU : U.val = u.val.map (algebraMap k (SymmetricAlgebra k 𝔤)) := by
     simp [U, RingHom.mapMatrix_apply]
   have hU' : U⁻¹.val = u⁻¹.val.map (algebraMap k (SymmetricAlgebra k 𝔤)) := by
-    rw [Units.coe_map_inv, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
+    simp only [U, Units.coe_map_inv, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
       RingHom.mapMatrix_apply]
   have h : (genericMatrix φ hB).map (SymmetricAlgebra.map k (Ad g)) =
       U⁻¹.val * genericMatrix φ hB * U.val := by
@@ -118,8 +118,7 @@ private theorem charpoly_coeff_mem_symmetricAlgebraInvariants [Infinite k] (hB :
       genericMatrix_map_lift hB hBs (y := Ad g y) fun x ↦ B.toDual_def hB, hu]
     simp [mul_assoc]
   rw [symmetricAlgebra_apply, ← AlgHom.coe_toRingHom, ← Polynomial.coeff_map, ← Matrix.charpoly_map,
-    AlgHom.coe_toRingHom, h, Matrix.coe_units_inv,
-    Matrix.charpoly_units_conj']
+    AlgHom.coe_toRingHom, h, Matrix.coe_units_inv, Matrix.charpoly_units_conj']
 
 /-- The coefficients of the characteristic polynomial of the generic matrix are invariant under
 `𝔤`. -/
@@ -128,12 +127,13 @@ private theorem charpoly_coeff_mem_lieInvariants (hB : B.Nondegenerate)
     (genericMatrix φ hB).charpoly.coeff i ∈ lieInvariants k 𝔤 𝔤 := by
   let _ := LieRingModule.compLieHom (n → k) φ
   have := LieModule.compLieHom (n → k) φ
-  have he : ((B.lieModuleEquivDual hB hBL).symm : Module.Dual k 𝔤 →ₗ[k] 𝔤) =
+  have he : ((B.lieModuleEquivDual hB hBL).symm.toLieModuleHom : Module.Dual k 𝔤 →ₗ[k] 𝔤) =
       (B.toDual hB).symm.toLinearMap :=
     LinearMap.ext fun f ↦ (B.toDual hB).injective <| LinearMap.ext fun x ↦ by
       simp [LinearMap.BilinForm.toDual_def]
   have h := charpoly_coeff_map_genericActionMatrix_mem_lieInvariants k 𝔤 (Pi.basisFun k n)
-    (B.lieModuleEquivDual hB hBL).symm i
+    (B.lieModuleEquivDual hB hBL).symm.toLieModuleHom i
+  rw [genericMatrix]
   rwa [he] at h
 
 /-- Let `𝔞` be an abelian subspace of `𝔤`, with orthogonal projection `r` for the trace form `B`. If

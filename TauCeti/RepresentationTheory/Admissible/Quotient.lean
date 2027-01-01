@@ -73,9 +73,12 @@ theorem IntertwiningMap.exists_sub_apply_mem {X : Type*} [AddCommGroup X] [Modul
     rw [comp_apply, id_apply] at h
     exact (f'.codRestrict_apply_coe _ _ _).symm.trans h
   let g' := (N.mkQ.comp g).codRestrict f'.range fun x ↦ by
-    obtain ⟨_, ⟨v, rfl⟩, n, hn, hx⟩ := Submodule.mem_sup.1 (h x)
+    have hx := h x
+    rw [← Subrepresentation.mem_toSubmodule, Subrepresentation.toSubmodule_sup,
+      IntertwiningMap.range_toSubmodule] at hx
+    obtain ⟨_, ⟨v, rfl⟩, n, hn, hx⟩ := Submodule.mem_sup.1 hx
     exact ⟨v, ((hN _ _).2 (by simpa [← hx] using hn)).symm⟩
-  have hg' (x) : (g' x : W ⧸ N.toSubmodule) = N.mkQ (g x) := 
+  have hg' (x) : (g' x : W ⧸ N.toSubmodule) = N.mkQ (g x) :=
     ((N.mkQ.comp g).codRestrict_apply_coe _ _ x).trans (comp_apply ..)
   exact ⟨s.comp g', fun x ↦ (hN _ _).1 <| by rw [← hg', comp_apply, ← hf', hs']⟩
 

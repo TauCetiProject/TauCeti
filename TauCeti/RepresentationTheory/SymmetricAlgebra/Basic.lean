@@ -50,8 +50,8 @@ Mathlib's invariant extensions `Algebra.IsInvariant`.
   representation by linear maps over the invariant subalgebra.
 * `Representation.symmetricAlgebraHomogeneous`: the representation of `G` on the degree-`n`
   homogeneous component `Symⁿ M`.
-* `Representation.symmetricAlgebraTprodProj`: the projection of `Sym M ⊗ W` onto its component of
-  degree `n`, as an intertwining map.
+* `Representation.symmetricAlgebraProj`: the projection of `Sym M` onto its component of degree
+  `n`, as an intertwining map.
 * `Representation.invariantsSymmetricAlgebraHomogeneousOneEquiv`: the linear equivalence between
   the invariants of `Sym¹ M` and `M^G`.
 
@@ -194,21 +194,16 @@ theorem decompose_symmetricAlgebra (g : G) (p : SymmetricAlgebra R M) (n : ℕ) 
   simpa only [SymmetricAlgebra.gradedMap_apply, symmetricAlgebra_apply] using
     ((SymmetricAlgebra.gradedMap R (ρ g)).map_directSumDecompose (x := p) (i := n)).symm
 
-/-- The projection of `Sym M ⊗ W` onto its component of degree `n`, as an intertwining map for the
-action induced by `ρ` on `Sym M` and an action `τ` on `W`. -/
-noncomputable def symmetricAlgebraTprodProj {W : Type*} [AddCommMonoid W] [Module R W]
-    (τ : Representation R G W) (n : ℕ) :
-    (ρ.symmetricAlgebra.tprod τ).IntertwiningMap (ρ.symmetricAlgebra.tprod τ) where
-  toLinearMap := (GradedAlgebra.proj (homogeneousSubmodule R M) n).rTensor W
-  isIntertwining' g := TensorProduct.ext' fun p w ↦ by
-    have := ρ.decompose_symmetricAlgebra g p n
-    simp_all [GradedAlgebra.proj_apply]
+/-- The projection of `Sym M` onto its component of degree `n`, as an intertwining map. -/
+noncomputable def symmetricAlgebraProj (n : ℕ) :
+    ρ.symmetricAlgebra.IntertwiningMap ρ.symmetricAlgebra where
+  toLinearMap := GradedAlgebra.proj (homogeneousSubmodule R M) n
+  isIntertwining' g := LinearMap.ext fun p ↦ by
+    simp [GradedAlgebra.proj_apply, decompose_symmetricAlgebra, -symmetricAlgebra_apply]
 
 @[simp]
-theorem symmetricAlgebraTprodProj_apply {W : Type*} [AddCommMonoid W] [Module R W]
-    (τ : Representation R G W) (n : ℕ) (z : SymmetricAlgebra R M ⊗[R] W) :
-    ρ.symmetricAlgebraTprodProj τ n z =
-      (GradedAlgebra.proj (homogeneousSubmodule R M) n).rTensor W z :=
+theorem toLinearMap_symmetricAlgebraProj (n : ℕ) :
+    (ρ.symmetricAlgebraProj n).toLinearMap = GradedAlgebra.proj (homogeneousSubmodule R M) n :=
   (rfl)
 
 /-- The action of `G` on `Sym M` induced by `ρ`, bundled as an action by semiring

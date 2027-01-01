@@ -117,13 +117,13 @@ theorem ρ_representation_of_mem_adjoin [CharZero k] {b : Set S}
     (hu : u ∈ Algebra.adjoin k (pbwSymmetrizationMap k 𝔤 '' b))
     (g : K) (v : V) : M.ρ g (representation k 𝔤 V u v) = representation k 𝔤 V u (M.ρ g v) := by
   suffices h : u ∈ AlgHom.equalizer (map k (Ad.toLieHom g)) (AlgHom.id k _) by
-    rw [map_representation, h, AlgHom.id_apply]
+    rw [map_representation, (AlgHom.mem_equalizer _ _ _).1 h, AlgHom.id_apply]
   refine Algebra.adjoin_le ?_ hu
   rintro _ ⟨p, hp, rfl⟩
   have hg : (Ad.toLieHom g).toLinearMap = Ad g := LinearMap.ext fun x ↦ Ad.toLieHom_apply g x
   have h := (Ad.mem_symmetricAlgebraInvariants p).1 (hbK p hp) g
   rw [symmetricAlgebra_apply] at h
-  exact (map_pbwSymmetrizationMap k 𝔤 (Ad.toLieHom g) p).trans (by rw [hg, h, AlgHom.id_apply])
+  rw [SetLike.mem_coe, AlgHom.mem_equalizer, map_pbwSymmetrizationMap, hg, h, AlgHom.id_apply]
 
 end Equivariance
 
@@ -256,10 +256,13 @@ private theorem symmetrizationAction_mem_moduleFiltration {Q : Type*} [AddCommGr
   have hr : (SymmetricAlgebra.map k r).toLinearMap ∘ₗ (pr n) =
       GradedAlgebra.proj (homogeneousSubmodule k Q) n ∘ₗ (SymmetricAlgebra.map k r).toLinearMap :=
     LinearMap.ext fun p ↦ by simp [GradedAlgebra.proj_apply]
+  have hP (n : ℕ) (z) : (Ad.symmetricAlgebraProj n).rTensor E.toRepresentation z =
+      (pr n).rTensor E.toSubmodule z := by
+    rw [← IntertwiningMap.toLinearMap_apply, IntertwiningMap.toLinearMap_rTensor,
+      toLinearMap_symmetricAlgebraProj]
   have hz : (SymmetricAlgebra.map k π).toLinearMap.rTensor _ ((pr n).rTensor _ (D w)) = 0 :=
     rTensor_map_eq_zero_of_forall E.toRepresentation r π hπ fun g ↦ by
-      rw [← Ad.symmetricAlgebraTprodProj_apply E.toRepresentation,
-        ← IntertwiningMap.isIntertwining, ← hD, symmetricAlgebraTprodProj_apply,
+      rw [← hP, ← IntertwiningMap.isIntertwining, ← hD, hP,
         ← LinearMap.rTensor_comp_apply, hr, LinearMap.rTensor_comp_apply, hDr, map_zero]
   have h := symmetrizationAction_sub_rTensor_map_mem_moduleFiltration hE (n := n) (D w)
   rwa [hz, map_zero, sub_zero] at h
@@ -288,26 +291,30 @@ private theorem exists_finset_step [FiniteDimensional k W] [FiniteDimensional k 
           ∀ w, φ w - ∑ p ∈ t, representation k 𝔤 V (u p) (θ p w) ∈
             moduleFiltration k 𝔤 E.toSubmodule n := by
   let Ψ := M.symmetrizationIntertwiningMap E
-  let P (n : ℕ) := Ad.symmetricAlgebraTprodProj E.toRepresentation n
+  let P (n : ℕ) := (Ad.symmetricAlgebraProj n).rTensor E.toRepresentation
   obtain ⟨t, ht⟩ := exists_finset_leading M E (σ := σ) r hb
   refine ⟨t, fun p ↦ Ψ.comp ((P p.1).comp p.2), fun n φ hφ ↦ ?_⟩
   let N : Subrepresentation M.ρ :=
     ⟨moduleFiltration k 𝔤 E.toSubmodule n, fun g _ ↦ M.ρ_mem_moduleFiltration E g⟩
+  have hP (n : ℕ) (z) : (Ad.symmetricAlgebraProj n).rTensor E.toRepresentation z =
+      (pr n).rTensor E.toSubmodule z := by
+    rw [← IntertwiningMap.toLinearMap_apply, IntertwiningMap.toLinearMap_rTensor,
+      toLinearMap_symmetricAlgebraProj]
   have hΨ : (Ψ.comp (P n)).toLinearMap =
       symmetrizationAction E.toSubmodule ∘ₗ (pr n).rTensor E.toSubmodule :=
     LinearMap.ext fun z ↦ by simp [Ψ, P]
   obtain ⟨F, hF⟩ := (Ψ.comp (P n)).exists_sub_apply_mem N φ fun w ↦ by
     have h := moduleFiltration_succ_le n (hφ w)
-    rw [← hΨ] at h
-    exact h
+    rwa [← hΨ, ← IntertwiningMap.range_toSubmodule, ← Subrepresentation.toSubmodule_sup _ N,
+      Subrepresentation.mem_toSubmodule] at h
   obtain ⟨β, hβ, hβF⟩ := ht n F
   choose u hu huβ using fun p : ℕ × σ.IntertwiningMap _ ↦ exists_smul_mem M E hbh (hβ p) p.1 n
   refine ⟨u, hu, fun w ↦ ?_⟩
   let D (w : W) := (pr n).rTensor E.toSubmodule (F w) - ∑ p ∈ t, β p • (pr p.1).rTensor _ (p.2 w)
   have hD (g : K) (w : W) : D (σ g w) = Ad.symmetricAlgebra.tprod E.toRepresentation g (D w) := by
     have hinv (p) : β p ∈ Ad.symmetricAlgebraInvariants := Algebra.adjoin_le hbK (hβ p)
-    simp only [D, ← Ad.symmetricAlgebraTprodProj_apply E.toRepresentation,
-      IntertwiningMap.isIntertwining, map_sub, map_sum, symmetricAlgebra_tprod_smul _ _ g (hinv _)]
+    simp only [D, ← hP, IntertwiningMap.isIntertwining, map_sub, map_sum,
+      symmetricAlgebra_tprod_smul _ _ g (hinv _)]
   have hDn := symmetrizationAction_mem_moduleFiltration M E r π hE hπ hD hβF n w
   have key : φ w - ∑ p ∈ t, representation k 𝔤 V (u p) (Ψ.comp ((P p.1).comp p.2) w) =
       (φ w - Ψ.comp (P n) (F w)) + symmetrizationAction E.toSubmodule ((pr n).rTensor _ (D w)) +
@@ -317,7 +324,7 @@ private theorem exists_finset_step [FiniteDimensional k W] [FiniteDimensional k 
               ((pr p.1).rTensor _ (p.2 w)))) := by
     have hpr : (pr n) ∘ₗ (pr n) = pr n := LinearMap.ext fun p ↦ by simp [GradedAlgebra.proj_apply]
     simp only [Ψ, P, D, IntertwiningMap.comp_apply, symmetrizationIntertwiningMap_apply,
-      symmetricAlgebraTprodProj_apply, map_sub, map_sum, Finset.sum_sub_distrib,
+      hP, map_sub, map_sum, Finset.sum_sub_distrib,
       ← LinearMap.rTensor_comp_apply _ (pr n) (pr n), hpr]
     abel
   rw [key]

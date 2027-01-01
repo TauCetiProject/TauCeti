@@ -142,10 +142,11 @@ theorem isContinuousGFinite_iff_exists_sum [Field 𝕜] [TopologicalSpace 𝕜] 
     choose f hf using fun i ↦ (b.coord i).exists_extend
     refine ⟨_, inferInstance, fun i g ↦ f i (ρ g v), fun i ↦ (b i : V),
       fun i ↦ hρ.continuous_dual_apply _ _, fun g ↦ ?_⟩
+    -- `f i` extends the `i`-th coordinate of the basis `b` of `S`.
+    have hfb (i) (x : S.toSubmodule) : f i x = b.repr x i := by
+      rw [← b.coord_apply, ← hf i, LinearMap.comp_apply, Submodule.subtype_apply]
     have h := congrArg Subtype.val (b.sum_repr ⟨ρ g v, S.apply_mem_toSubmodule g hv⟩)
-    rw [AddSubmonoidClass.coe_finsetSum] at h
-    exact h.symm.trans (Finset.sum_congr rfl fun i _ ↦
-      congrArg (· • (b i : V)) (LinearMap.congr_fun (hf i) _).symm)
+    simpa only [AddSubmonoidClass.coe_finsetSum, Submodule.coe_smul, ← hfb] using h.symm
   · obtain ⟨ι, _, c, u, -, h⟩ := h v
     have := FiniteDimensional.span_of_finite 𝕜 (Set.finite_range u)
     refine IsGFinite.of_forall_apply_mem (W := Submodule.span 𝕜 (Set.range u)) fun g ↦ ?_

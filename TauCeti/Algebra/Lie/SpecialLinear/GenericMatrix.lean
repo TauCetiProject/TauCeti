@@ -90,9 +90,10 @@ theorem map_genericSlMatrix_lift_tracePairing {B : Type*} [CommRing B] [Algebra 
 /-- **The coefficients of the characteristic polynomial are invariant** under the adjoint action. -/
 theorem charpoly_coeff_genericSlMatrix_mem_lieInvariants (i : ℕ) :
     (genericSlMatrix R n).charpoly.coeff i ∈
-      SymmetricAlgebra.lieInvariants R (sl n R) (sl n R) :=
-  charpoly_coeff_map_genericActionMatrix_mem_lieInvariants R (sl n R) (Pi.basisFun R n)
-    (traceDuality R n).symm i
+      SymmetricAlgebra.lieInvariants R (sl n R) (sl n R) := by
+  rw [genericSlMatrix]
+  exact charpoly_coeff_map_genericActionMatrix_mem_lieInvariants R (sl n R) (Pi.basisFun R n)
+    (traceDuality R n).symm.toLieModuleHom i
 
 /-- **The coefficients of the characteristic polynomial are homogeneous**: for `i + j = card n`, the
 coefficient of `X ^ i` is a homogeneous polynomial function of degree `j` on the dual of `sl n R`,
