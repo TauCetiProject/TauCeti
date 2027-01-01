@@ -72,9 +72,7 @@ theorem polynomialLoopCosetToLoopCoset_app_bijective_generalLinear :
   refine ⟨polynomialLoopCosetToLoopCoset_app_injective _ _ _, ?_⟩
   intro x
   induction x using cosetPresheaf.induction_on with | h g =>
-  obtain ⟨p, q, rfl⟩ := exists_polynomialLoop_mul_positiveLoop_generalLinear n g
-  refine ⟨cosetPresheaf.mk _ _ p, ?_⟩
-  rw [polynomialLoopCosetToLoopCoset_app_mk, cosetPresheaf.mk_mul_of_mem]
-  exact ⟨q, rfl⟩
+  exact (mk_mem_range_polynomialLoopCosetToLoopCoset_app_iff _ _ _ g).2
+    (exists_polynomialLoop_mul_positiveLoop_generalLinear n g)
 
 end TauCeti.GeneralLinear
