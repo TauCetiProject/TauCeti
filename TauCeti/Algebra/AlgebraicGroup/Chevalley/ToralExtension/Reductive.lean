@@ -41,6 +41,8 @@ The proof is that of `ChevalleyDatum.reductiveCommHopfAlgPropertyOver_coordinate
 
 public section
 
+open CategoryTheory
+
 namespace TauCeti.DynkinType.ChevalleyDatum.ToralExtension
 
 variable {t : DynkinType} {ht : t.Valid} {D : ChevalleyDatum t ht} {κ : Type}
@@ -55,13 +57,7 @@ theorem reductiveCommHopfAlgPropertyOver_coordinateHopfAlgebra :
   let E' := E.map (LinearEquiv.funCongrLeft ℤ ℤ e.symm)
   have h := E'.rootGroups.reductiveCommHopfAlgPropertyOver_of_range_sup_eq_top fun k _ _ _ ↦
     E'.range_mapDomain_sup_iSup_range_rootPoints_eq_top k
-  have hquot {I J : HopfIdeal ℤ (GeneralLinear.coordinateHopfAlgebra ℤ D.dim)} (hIJ : I = J)
-      [hI : Algebra.FiniteType ℤ (CommHopfAlgCat.quotient _ I)]
-      [hJ : Algebra.FiniteType ℤ (CommHopfAlgCat.quotient _ J)]
-      (h : reductiveCommHopfAlgPropertyOver ℤ (.of ℤ (CommHopfAlgCat.quotient _ I))) :
-      reductiveCommHopfAlgPropertyOver ℤ (.of ℤ (CommHopfAlgCat.quotient _ J)) := by
-    subst hIJ
-    exact h
-  exact hquot (E.definingIdeal_map _) h
+  exact (reductiveCommHopfAlgPropertyOver ℤ).prop_of_iso (ObjectProperty.isoMk _
+    (eqToIso (congrArg (CommHopfAlgCat.quotient _) (E.definingIdeal_map _)))) h
 
 end TauCeti.DynkinType.ChevalleyDatum.ToralExtension

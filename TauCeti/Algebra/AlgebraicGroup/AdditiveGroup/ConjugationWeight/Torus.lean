@@ -113,7 +113,9 @@ theorem hasConjugationWeight_weightCharacter_iff_forall {R : Type u} {κ : Type 
     rw [← SplitTorus.charOfPoint_weightCharacter, DiagonalizableGroup.charOfPoint_apply_coe]
   refine ⟨fun h A _ _ s a ↦ ?_, fun h ↦ hasConjugationWeight_iff_forall.2 fun A _ _ q a ↦ ?_⟩
   · rw [h.mapDomain_mul_mapDomain, hμ, MulEquiv.apply_symm_apply]
-  · let : CommRing A := (algebraMap R A).commSemiringToCommRing
+  · -- The criterion takes commutative semirings `A` over `R`. As `R` is a ring, such an `A` is a
+    -- ring with the same semiring structure.
+    let : CommRing A := (algebraMap R A).commSemiringToCommRing
     rw [hμ]
     simpa only [MulEquiv.symm_apply_apply] using h A (SplitTorus.pointsMulEquiv q) a
 
@@ -132,8 +134,9 @@ theorem HasConjugationWeight.comp_uliftCoordinateRingIso {R : Type u} [CommRing 
   have hπ : (π ≫ (SplitTorus.uliftCoordinateRingIso R n).hom).hom =
       (MonoidAlgebra.mapDomainBialgHom R e.toMonoidHom).comp π.hom := by
     rw [CommHopfAlgCat.hom_comp, ← MonoidAlgebra.domCongrBialgEquiv_toBialgHom]
-    exact congrArg (BialgHom.comp · _)
-      (BialgHom.ext (SplitTorus.uliftCoordinateRingIso_hom_apply R n))
+    exact congrArg (BialgHom.comp · _) <| BialgHom.ext fun a ↦
+      (SplitTorus.uliftCoordinateRingIso_hom_apply R n a).trans
+        (AlgHom.congr_fun (MonoidAlgebra.domCongrBialgEquiv_toAlgHom e) a).symm
   have h' := h.mapDomainBialgHom_comp e.toMonoidHom
   rw [← hπ, MulEquiv.coe_toMonoidHom, SplitTorus.toMultiplicative_domCongr_weightCharacter] at h'
   simpa only [Equiv.symm_symm, Equiv.ulift_apply] using h'
