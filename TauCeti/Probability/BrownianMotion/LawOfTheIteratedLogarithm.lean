@@ -133,12 +133,13 @@ private theorem ae_eventually_le_mul_of_lt_sq (hB : IsBrownianReal B P) {θ : �
   obtain ⟨n, rfl⟩ : ∃ n, m = n + N := ⟨m - N, by omega⟩
   have hnA := hK n (by omega)
   simp only [not_exists, not_and, not_le] at hnA
-  refine (hnA t htm.le).le.trans (mul_le_mul_of_nonneg_left (sqrt_le_sqrt ?_) hc.le)
-  -- The scale is monotone on `(1, ∞)`.
-  have h1 : 1 < (θ : ℝ) ^ (n + N) := (one_lt_exp_iff.2 one_pos).trans (hNm (Nat.le_add_left N n))
+  refine (hnA t htm.le).le.trans (mul_le_mul_of_nonneg_left ?_ hc.le)
+  -- The scale is monotone on `[exp (-1), ∞)`.
+  have h1 : exp (-1) ≤ (θ : ℝ) ^ (n + N) :=
+    (exp_le_exp.2 (by norm_num)).trans (hNm (Nat.le_add_left N n)).le
   have hmt' : (θ : ℝ) ^ (n + N) ≤ t := by exact_mod_cast hmt
-  have := TauCeti.strictMonoOn_mul_log_log.monotoneOn h1 (mem_Ioi.2 (h1.trans_le hmt')) hmt'
-  linarith
+  simpa only [TauCeti.iteratedLogScale_def] using
+    TauCeti.monotoneOn_iteratedLogScale h1 (mem_Ici.2 (h1.trans hmt')) hmt'
 
 /-- **Upper half of the law of the iterated logarithm.** Almost surely, for every `c > 1`,
 `B t ≤ c √(2 t log (log t))` for all large `t`. -/
