@@ -99,7 +99,7 @@ theorem isMulLeftInvariant_comap_val [MeasurableMul K] (h : ∀ b : Kˣ, μ.map 
       measurable_mul_const := fun b ↦ he.measurable_comp_iff.1 <| by
         simpa [Function.comp_def] using he.measurable.mul_const (b : K) }
   rw [show (val : Kˣ → K) = coeHom K from funext fun b ↦ (coeHom_apply b).symm]
-  exact isMulLeftInvariant_comap_of_map_mul_left_eq_self h
+  exact isMulLeftInvariant_comap_of_map_mul_left_eq_self fun b ↦ by rw [coeHom_apply, h]
 
 end GroupWithZero
 

@@ -29,10 +29,10 @@ If `D` is a finite-dimensional division algebra over a locally compact Hausdorff
 `K` with continuous inversion, and `t` is a unit of `K` with `t ^ n → 0`, then `Dˣ` is compact
 modulo the powers of the scalar `t`.
 
-Every subalgebra `E` of a finite-dimensional algebra over a topological field with open units has
-open units for the subspace topology, and the group of the units of the algebra that lie in `E` with
-their inverse is openly embedded in `E`. If the field is Hausdorff, this group is closed in the
-group of units of the algebra.
+If a subalgebra `E` of any topological algebra has open units, then the group of the units of the
+algebra that lie in `E` with their inverse is openly embedded in `E`. This applies to every
+subalgebra of a finite-dimensional algebra over a topological field with open units. If the field is
+Hausdorff, this group is closed in the group of units of the algebra.
 
 ## Main results
 
@@ -40,9 +40,8 @@ group of units of the algebra.
   units.
 * `IsModuleTopology.compactSpace_units_quotient_zpowers`: `Dˣ ⧸ t ^ ℤ` is compact for a
   finite-dimensional division algebra `D` over such a field and a unit `t` with `t ^ n → 0`.
-* `Subalgebra.isOpenUnits`, `Subalgebra.isOpenEmbedding_unitsHom`: over a field with open units, a
-  subalgebra of a finite-dimensional algebra has open units, and its group of units is openly
-  embedded in it.
+* `Subalgebra.isOpenEmbedding_unitsHom`: the group of units of a subalgebra with open units is
+  openly embedded in it.
 * `Subalgebra.isClosed_units`: over a Hausdorff field, the group of units of the subalgebra is
   closed in that of the algebra.
 -/
@@ -118,32 +117,33 @@ end IsModuleTopology
 
 namespace Subalgebra
 
-variable {K A : Type*} [Field K] [TopologicalSpace K] [IsTopologicalRing K] [Ring A] [Algebra K A]
-  [FiniteDimensional K A] [TopologicalSpace A] [IsModuleTopology K A] (E : Subalgebra K A)
-
-/-- A subalgebra of a finite-dimensional algebra over a topological field with open units has open
-units, for the subspace topology. -/
-theorem isOpenUnits [IsOpenUnits K] : IsOpenUnits E :=
-  IsModuleTopology.isOpenUnits K E
-
-/-- Over a topological field with open units, the group of the units that lie in a subalgebra `E` of
-a finite-dimensional algebra is openly embedded in `E`. -/
-theorem isOpenEmbedding_unitsHom [IsOpenUnits K] : IsOpenEmbedding E.unitsHom := by
-  have : IsTopologicalRing A := IsModuleTopology.isTopologicalRing K A
-  have : IsOpenUnits A := IsModuleTopology.isOpenUnits K A
-  have hval := IsOpenUnits.isOpenEmbedding_unitsVal (M := A)
-  have hcomp : IsEmbedding (Subtype.val ∘ E.unitsHom) := by
-    rw [show Subtype.val ∘ E.unitsHom = Units.val ∘ Subtype.val from funext E.coe_unitsHom]
-    exact hval.isEmbedding.comp .subtypeVal
-  refine ⟨.of_comp (continuous_induced_rng.2 hcomp.continuous) continuous_subtypeVal hcomp, ?_⟩
+/-- The group of the units of an algebra that lie in a subalgebra `E` together with their inverse is
+openly embedded in `E` if `E` has open units. -/
+theorem isOpenEmbedding_unitsHom {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    [TopologicalSpace A] (E : Subalgebra R A) [IsOpenUnits E] : IsOpenEmbedding E.unitsHom := by
+  have hval : Subtype.val ∘ E.unitsHom = Units.val ∘ Subtype.val := funext E.coe_unitsHom
+  -- The map to the units of `E` is a topological embedding, since the map to `Aˣ` is one.
+  have : ContinuousInv E.toSubmonoid.units := IsInducing.subtypeVal.continuousInv fun _ ↦ rfl
+  have hcont : Continuous E.unitsHom.toHomUnits :=
+    (MonoidHom.continuous_iff_continuous_val _).2 <| continuous_induced_rng.2 <| by
+      simpa only [MonoidHom.coe_toHomUnits] using
+        hval ▸ Units.continuous_val.comp continuous_subtypeVal
+  have hemb : IsEmbedding E.unitsHom.toHomUnits := by
+    refine .of_comp hcont (Continuous.units_map E.val.toMonoidHom continuous_subtypeVal) ?_
+    convert IsEmbedding.subtypeVal (p := (· ∈ E.toSubmonoid.units)) using 1
+    exact funext fun t ↦ Units.ext (E.coe_unitsHom t)
+  have hopen := IsOpenUnits.isOpenEmbedding_unitsVal (M := E)
+  have hcomp : Units.val ∘ E.unitsHom.toHomUnits = E.unitsHom :=
+    funext fun t ↦ MonoidHom.coe_toHomUnits _ t
   have hrange : Set.range E.unitsHom = Set.range (Units.val : Eˣ → E) :=
     Set.ext fun _ ↦ E.isUnit_iff_exists_unitsHom_eq.symm
-  exact hrange ▸ E.isOpenUnits.isOpenEmbedding_unitsVal.isOpen_range
+  exact ⟨hcomp ▸ hopen.isEmbedding.comp hemb, hrange ▸ hopen.isOpen_range⟩
 
-omit [FiniteDimensional K A] in
 /-- The group of units of a subalgebra of an algebra over a Hausdorff topological field is closed in
 the group of units of the algebra, for the module topology. -/
-theorem isClosed_units [T2Space K] : IsClosed (E.toSubmonoid.units : Set Aˣ) :=
+theorem isClosed_units {K A : Type*} [Field K] [TopologicalSpace K] [IsTopologicalRing K]
+    [T2Space K] [Ring A] [Algebra K A] [TopologicalSpace A] [IsModuleTopology K A]
+    (E : Subalgebra K A) : IsClosed (E.toSubmonoid.units : Set Aˣ) :=
   Submonoid.isClosed_units <| by
     rw [E.coe_toSubmonoid, E.coe_toSubsemiring, ← E.coe_toSubmodule]
     exact E.toSubmodule.isClosed_of_isModuleTopology

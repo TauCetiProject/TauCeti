@@ -201,6 +201,7 @@ private theorem hasStrictFDerivAt_conjProj [CompleteSpace K] (P : A →ₗ[K] E)
     (t : E) :
     HasStrictFDerivAt (fun p : A × E ↦ (Ring.inverse p.1 * p.2 * p.1, P (p.1 * g)))
       (conjProjDeriv P g x t).toContinuousLinearMap ((x : A), t) := by
+  -- The functions in `h1`, `h2` and `h3` are the values of these linear maps by definition.
   have h1 : HasStrictFDerivAt (fun p : A × E ↦ p.1) (ContinuousLinearMap.fst K A E) ((x : A), t) :=
     hasStrictFDerivAt_fst
   have h2 : HasStrictFDerivAt (fun p : A × E ↦ (p.2 : A))
@@ -228,6 +229,8 @@ private theorem unitsProdHom_apply (p : Aˣ × E.toSubmonoid.units) :
 private theorem isOpenEmbedding_unitsProdHom [CompleteSpace K] :
     IsOpenEmbedding (unitsProdHom E) :=
   have := isModuleTopologyOfFiniteDimensional (𝕜 := K) (E := A)
+  have := IsModuleTopology.isOpenUnits K E
+  -- `Units.coeHom A` is `Units.val` by definition.
   (MonoidHom.coe_prodMap (Units.coeHom A) E.unitsHom).symm ▸
     Units.isOpenEmbedding_val.prodMap E.isOpenEmbedding_unitsHom
 

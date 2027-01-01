@@ -203,10 +203,10 @@ private theorem exists_partition [MeasurableSpace Aˣ] [BorelSpace Aˣ] {P : A �
       ∀ (F : Aˣ → ℝ≥0∞) (x : Aˣ), ∑' n, (C n).indicator F x = F x := by
   obtain ⟨_, _, _, _⟩ := topologicalProperties K A
   let V (g : Aˣ) : Set Aˣ := {x | IsUnit (P (x * g))}
+  have hPc : Continuous P := IsModuleTopology.continuous_of_linearMap P
   have hV (g : Aˣ) : IsOpen (V g) :=
-    E.isOpenUnits.isOpenEmbedding_unitsVal.isOpen_range.preimage
-      ((IsModuleTopology.continuous_of_linearMap (P ∘ₗ LinearMap.mulRight K g.val)).comp
-        Units.continuous_val)
+    (IsModuleTopology.isOpenUnits K E).isOpenEmbedding_unitsVal.isOpen_range.preimage
+      (hPc.comp (Units.continuous_val.mul continuous_const))
   obtain ⟨g, hg⟩ := isLindelof_univ.indexed_countable_subcover V hV fun x _ ↦
     mem_iUnion.2 ⟨x⁻¹, by
       rw [mem_ofPred_eq, Units.mul_inv]

@@ -43,9 +43,12 @@ variable {K A : Type*} [Field K] [TopologicalSpace K] [IsTopologicalRing K] [Rin
 theorem continuous_weylDiscriminant (E : Subalgebra K A) : Continuous E.weylDiscriminant := by
   obtain ⟨S, hS⟩ := E.toSubmodule.exists_isCompl
   have hl : Continuous (LinearMap.mulLeft K : A → Module.End K A) :=
-    IsModuleTopology.continuous_of_linearMap (LinearMap.mul K A)
+    (IsModuleTopology.continuous_of_linearMap (LinearMap.mul K A)).congr fun a ↦
+      LinearMap.ext fun b ↦ by rw [LinearMap.mul_apply', LinearMap.mulLeft_apply]
   have hr : Continuous (LinearMap.mulRight K : A → Module.End K A) :=
-    IsModuleTopology.continuous_of_linearMap (LinearMap.mul K A).flip
+    (IsModuleTopology.continuous_of_linearMap (LinearMap.mul K A).flip).congr fun a ↦
+      LinearMap.ext fun b ↦ by
+        rw [LinearMap.flip_apply, LinearMap.mul_apply', LinearMap.mulRight_apply]
   have hφ : Continuous fun t : E.toSubmonoid.units ↦
       (LinearMap.id - LinearMap.mulLeftRight K ((t : Aˣ)⁻¹.val, (t : Aˣ).val) :
         Module.End K A) := by
@@ -56,7 +59,9 @@ theorem continuous_weylDiscriminant (E : Subalgebra K A) : Continuous E.weylDisc
   -- The discriminant is the determinant of the compression of `1 - Ad(t)⁻¹` to a complement of `E`.
   let c : Module.End K A →ₗ[K] Module.End K S :=
     (LinearMap.lcomp K S S.subtype).comp (LinearMap.compRight K (S.projectionOnto _ hS.symm))
-  have hc (f : Module.End K A) : c f = S.projectionOnto _ hS.symm ∘ₗ f ∘ₗ S.subtype := rfl
+  have hc (f : Module.End K A) : c f = S.projectionOnto _ hS.symm ∘ₗ f ∘ₗ S.subtype := by
+    rw [LinearMap.comp_apply, LinearMap.lcomp_apply', LinearMap.compRight_apply,
+      LinearMap.comp_assoc]
   have : ContinuousAdd (Module.End K S) := IsModuleTopology.toContinuousAdd K (Module.End K S)
   refine (continuous_linearMap_det.comp
     ((IsModuleTopology.continuous_of_linearMap c).comp hφ)).congr fun t ↦ ?_
@@ -96,7 +101,7 @@ theorem isOpen_units_subgroupOf_normalizer [IsOpenUnits K] {E : Subalgebra K A}
   refine Subgroup.isOpen_of_mem_nhds _ (g := 1) (Filter.mem_of_superset ?_ hsub)
   have hP1 : P 1 = 1 := by simpa using hP 1
   have hone : IsUnit (P ((1 : N) : Aˣ).val) := by simp [hP1]
-  exact (E.isOpenUnits.isOpenEmbedding_unitsVal.isOpen_range.preimage (hPc.comp
+  exact ((IsModuleTopology.isOpenUnits K E).isOpenEmbedding_unitsVal.isOpen_range.preimage (hPc.comp
     (Units.continuous_val.comp continuous_subtypeVal))).mem_nhds hone
 
 end Subalgebra

@@ -90,9 +90,12 @@ compact.
   carries the restriction of the measure to a set `t` to its restriction to the image `s` of `t`;
   for `s = t` it preserves the restriction.
 * `Measure.isMulLeftInvariant_comap_of_map_mul_left_eq_self`,
-  `Measure.isAddLeftInvariant_comap_of_map_add_left_eq_self`: the pullback along a homomorphism from
-  a group to a monoid of a measure that is invariant under multiplication from the left by the
-  elements of the image is left-invariant, without measurability hypotheses on the homomorphism.
+  `Measure.isAddLeftInvariant_comap_of_map_add_left_eq_self`,
+  `Measure.isMulRightInvariant_comap_of_map_mul_right_eq_self`,
+  `Measure.isAddRightInvariant_comap_of_map_add_right_eq_self`: the pullback along a homomorphism
+  from a group to a monoid of a measure that is invariant under multiplication from the left or
+  right by the elements of the image is left- or right-invariant, without measurability hypotheses
+  on the homomorphism.
 * `Measure.isMulLeftInvariant_comap`, `Measure.isAddLeftInvariant_comap`,
   `Measure.isMulRightInvariant_comap`, `Measure.isAddRightInvariant_comap`: the pullback of a
   left- or right-invariant measure along a group homomorphism is left- or right-invariant, without
@@ -381,6 +384,37 @@ theorem isMulLeftInvariant_comap {G H F : Type*} [Group G] [MeasurableSpace G] [
     (μ : Measure H) [μ.IsMulLeftInvariant] (f : F) : (μ.comap f).IsMulLeftInvariant :=
   isMulLeftInvariant_comap_of_map_mul_left_eq_self fun g ↦ map_mul_left_eq_self μ (f g)
 
+/-- Let `f` be a homomorphism from a group `G` to a monoid `M`. If a measure on `M` is invariant
+under multiplication from the right by the elements `f g`, which are units of `M`, then its pullback
+to `G` is right-invariant. No measurability of `f` is needed: if the pullback is undefined, it is
+the zero measure. -/
+@[to_additive /-- Let `f` be a homomorphism from an additive group `G` to an additive monoid `M`. If
+a measure on `M` is invariant under addition from the right of the elements `f g`, which are
+additive units of `M`, then its pullback to `G` is right-invariant. No measurability of `f` is
+needed: if the pullback is undefined, it is the zero measure. -/]
+theorem isMulRightInvariant_comap_of_map_mul_right_eq_self {G M F : Type*} [Group G]
+    [MeasurableSpace G] [MeasurableMul G] [Monoid M] [MeasurableSpace M] [MeasurableMul M]
+    [FunLike F G M] [MonoidHomClass F G M] {μ : Measure M} {f : F}
+    (h : ∀ g, μ.map (· * f g) = μ) : (μ.comap f).IsMulRightInvariant := by
+  -- Adapted from Mathlib's `Measure.IsMulRightInvariant.comap`, as for
+  -- `isMulLeftInvariant_comap_of_map_mul_left_eq_self` above.
+  refine ⟨fun g ↦ ?_⟩
+  by_cases hc : Function.Injective f ∧ ∀ s, MeasurableSet s → NullMeasurableSet (f '' s) μ
+  · ext s hs
+    rw [Measure.map_apply (by fun_prop) hs,
+      Measure.comap_apply₀ _ _ hc.1 hc.2 (hs.preimage (by fun_prop)).nullMeasurableSet,
+      Measure.comap_apply₀ _ _ hc.1 hc.2 hs.nullMeasurableSet]
+    have himg : f '' ((· * g) ⁻¹' s) = (· * f g) ⁻¹' (f '' s) := by
+      ext x
+      constructor
+      · rintro ⟨y, hy, rfl⟩
+        exact ⟨y * g, hy, by simp⟩
+      · rintro ⟨y, hy, hyx⟩
+        refine ⟨y * g⁻¹, by simpa using hy, ?_⟩
+        rw [map_mul, hyx, mul_assoc, ← map_mul, mul_inv_cancel, map_one, mul_one]
+    rw [himg, ← Measure.map_apply₀ (by fun_prop) ((h g).symm ▸ hc.2 s hs), h g]
+  · rw [Measure.comap_undef hc, Measure.map_zero]
+
 /-- **The pullback of a right-invariant measure along a group homomorphism is right-invariant**,
 without any measurability assumption on the homomorphism: if the pullback is undefined, it is the
 zero measure. -/
@@ -389,24 +423,8 @@ is right-invariant**, without any measurability assumption on the homomorphism: 
 undefined, it is the zero measure. -/]
 theorem isMulRightInvariant_comap {G H F : Type*} [Group G] [MeasurableSpace G] [MeasurableMul G]
     [Group H] [MeasurableSpace H] [MeasurableMul H] [FunLike F G H] [MonoidHomClass F G H]
-    (μ : Measure H) [μ.IsMulRightInvariant] (f : F) : (μ.comap f).IsMulRightInvariant := by
-  -- Adapted from Mathlib's `Measure.IsMulRightInvariant.comap`, as for
-  -- `isMulLeftInvariant_comap_of_map_mul_left_eq_self` above.
-  refine ⟨fun h ↦ ?_⟩
-  by_cases hc : Function.Injective f ∧ ∀ s, MeasurableSet s → NullMeasurableSet (f '' s) μ
-  · ext s hs
-    rw [Measure.map_apply (by fun_prop) hs,
-      Measure.comap_apply₀ _ _ hc.1 hc.2 (hs.preimage (by fun_prop)).nullMeasurableSet,
-      Measure.comap_apply₀ _ _ hc.1 hc.2 hs.nullMeasurableSet]
-    have himg : f '' ((· * h) ⁻¹' s) = (· * f h) ⁻¹' (f '' s) := by
-      ext x
-      constructor
-      · rintro ⟨y, hy, rfl⟩
-        exact ⟨y * h, hy, by simp⟩
-      · rintro ⟨y, hy, hyx⟩
-        exact ⟨y * h⁻¹, by simpa using hy, by simp [hyx]⟩
-    rw [himg, measure_preimage_mul_right]
-  · rw [Measure.comap_undef hc, Measure.map_zero]
+    (μ : Measure H) [μ.IsMulRightInvariant] (f : F) : (μ.comap f).IsMulRightInvariant :=
+  isMulRightInvariant_comap_of_map_mul_right_eq_self fun g ↦ map_mul_right_eq_self μ (f g)
 
 /-- **The pullback of a left-invariant measure to a subgroup is left-invariant**, without any
 measurability assumption on the subgroup. -/
