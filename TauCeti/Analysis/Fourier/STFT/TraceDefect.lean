@@ -81,6 +81,28 @@ theorem leakage_nonneg (g : H) (Ω : Set (E × E)) : 0 ≤ leakage g Ω := by
   rw [leakage_def]
   exact integral_nonneg fun _ ↦ integral_nonneg fun _ ↦ by positivity
 
+/-- The zero window has no leakage. -/
+@[simp] theorem leakage_zero (Ω : Set (E × E)) : leakage (0 : H) Ω = 0 := by
+  simp [leakage_def]
+
+/-- No energy leaks out of a null region. -/
+@[simp] theorem leakage_of_measure_zero (g : H) (hΩ : volume Ω = 0) : leakage g Ω = 0 := by
+  rw [leakage_def, setIntegral_measure_zero _ hΩ]
+
+/-- No energy leaks out of the whole phase space, whose complement is empty. -/
+@[simp] theorem leakage_univ (g : H) : leakage g Set.univ = 0 := by
+  simp [leakage_def]
+
+/-- Scaling the window by `c` scales the leakage by `‖c‖ ^ 4`. -/
+theorem leakage_smul (c : ℂ) (g : H) (Ω : Set (E × E)) :
+    leakage (c • g) Ω = ‖c‖ ^ 4 * leakage g Ω := by
+  rw [leakage_def, leakage_def, ← integral_const_mul]
+  congr 1 with z
+  rw [← integral_const_mul]
+  congr 1 with w
+  simp only [stft_smul_left, stft_smul_right, norm_mul, Complex.norm_conj]
+  ring
+
 variable {g : Lp ℂ 2 (volume : Measure E)}
 
 /-- The trace defect is precisely the energy leaking across the boundary of the region. -/

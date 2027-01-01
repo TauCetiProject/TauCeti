@@ -43,6 +43,7 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   [MeasurableSpace E] [BorelSpace E] [Zero F] [SMulWithZero ℝ F]
 
 /-- Rescaling a set by a factor `r` multiplies its real measure by `|r ^ dim|`. -/
+@[simp]
 theorem addHaar_real_smul (μ : Measure E) [μ.IsAddHaarMeasure] (r : ℝ) (s : Set E) :
     μ.real (r • s) = |r ^ Module.finrank ℝ E| * μ.real s := by
   simp [measureReal_def, addHaar_smul]
