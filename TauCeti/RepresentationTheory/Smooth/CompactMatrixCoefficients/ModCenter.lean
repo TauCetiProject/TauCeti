@@ -9,7 +9,6 @@ public import TauCeti.RepresentationTheory.Smooth.CompactMatrixCoefficients
 import TauCeti.RepresentationTheory.Coinvariants.Restriction
 import TauCeti.RepresentationTheory.Smooth.Dual.Biduality
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Stabilizer
-import TauCeti.Topology.Algebra.Group.OpenSubgroup.Support
 
 /-!
 # Representations that are compact modulo the centre, in terms of averages
@@ -29,7 +28,8 @@ statements on these classes, without a condition on pro-orders. If, for every op
 vectors `ρ(g) v` lie in `V(K)` for all `g` outside the product of a compact set and the centre, then
 `ρ` is compact modulo the centre. Conversely, if `ρ` is compact modulo the centre, then over a field
 and for every open subgroup `K`, the support of `g ↦ [ρ(g) v]` has relatively compact image in
-`G ⧸ Z(G)`.
+`G ⧸ Z(G)`; this is `isCompact_closure_image_support_coinvariantsMk` in the namespace
+`Representation.HasCompactMatrixCoefficientsModCenter`.
 
 Over a field, this file also proves that an admissible representation is compact modulo the centre
 if and only if its smooth dual is.
@@ -48,10 +48,6 @@ In the namespace `Representation`:
   condition for one open subgroup `K` and one vector `v` gives the statement on the classes of
   `ρ(g) v` in `V_K`, modulo any subgroup of `G`. For the averages `e_K (ρ(g) v)` this is
   `isCompact_closure_image_support_smoothAverage_of_forall_apply_mem_coinvariantsKer`.
-* `HasCompactMatrixCoefficientsModCenter.isCompact_closure_image_support_coinvariantsMk`: the
-  support of the classes of `ρ(g) v` in `V_K` for an open subgroup `K`, when `ρ` is compact modulo
-  the centre. It is the case of the centre in
-  `OpenSubgroup.isCompact_closure_image_mk_support_of_forall_dual`.
 * `hasCompactMatrixCoefficientsModCenter_smoothDual_iff`: an admissible representation is compact
   modulo the centre if and only if its smooth dual is.
 * `HasCompactMatrixCoefficientsModCenter.of_smoothDual` and
@@ -181,30 +177,6 @@ section Field
 
 variable {k G V : Type*} [Field k] [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
   [AddCommGroup V] [Module k V] {ρ : Representation k G V}
-
-/-- For a representation over a field that is compact modulo the centre and an open subgroup `K`,
-the classes of `ρ(g) v` in the coinvariants `V_K` are zero for `g` outside a set with relatively
-compact image in `G ⧸ Z(G)`. -/
-theorem HasCompactMatrixCoefficientsModCenter.isCompact_closure_image_support_coinvariantsMk
-    [HasCompactMatrixCoefficientsModCenter ρ] (K : OpenSubgroup G) (v : V) :
-    IsCompact (closure ((QuotientGroup.mk : G → G ⧸ Subgroup.center G) ''
-      support fun g ↦ Coinvariants.mk (ρ.comp K.toSubgroup.subtype) (ρ g v))) :=
-  K.isCompact_closure_image_mk_support_of_forall_dual (k := k)
-    (fun u hu g ↦ ρ.coinvariantsMk_map_mul_apply K.toSubgroup.subtype ⟨u, hu⟩ g v) fun l ↦ by
-      simpa only [funext (ρ.matrixCoefficient_apply _ v), LinearMap.comp_apply] using
-        isCompact_closure_image_support_matrixCoefficient
-          (ρ.comp_coinvariantsMk_mem_smoothVectors_dual K l) v
-
-/-- For a representation over a field that is compact modulo the centre and a compact open subgroup
-`K` of invertible pro-order, the support of `g ↦ e_K (ρ(g) v)` has relatively compact image in
-`G ⧸ Z(G)`. -/
-theorem HasCompactMatrixCoefficientsModCenter.isCompact_closure_image_support_smoothAverage
-    [HasCompactMatrixCoefficientsModCenter ρ] (K : OpenSubgroup G) [CompactSpace K]
-    (hK : TauCeti.HasUnitProOrder k K) (v : V) :
-    IsCompact (closure ((QuotientGroup.mk : G → G ⧸ Subgroup.center G) ''
-      support fun g ↦ smoothAverage (ρ.comp (K : Subgroup G).subtype) hK (ρ g v))) := by
-  rw [support_smoothAverage_eq_support_coinvariantsMk]
-  exact isCompact_closure_image_support_coinvariantsMk K v
 
 /-- **Compactness modulo the centre in terms of averages.** Suppose that some compact open subgroup
 of `G` has invertible pro-order in the field `k`. A smooth representation is compact modulo the

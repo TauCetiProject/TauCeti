@@ -9,16 +9,13 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.FunctorOfPoints
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 public import TauCeti.RepresentationTheory.Smooth.CompactMatrixCoefficients
 public import TauCeti.RepresentationTheory.Smooth.Cuspidal.Basic
-import Mathlib.Algebra.Order.Group.Indicator
-import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.Weight.Unipotent.Radical
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Topology
-import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Parabolic.Borel
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.PositiveMonoid
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.DiscreteValuationRing
-import TauCeti.LinearAlgebra.Matrix.LDU
 import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
 import TauCeti.RepresentationTheory.Coinvariants.Restriction
 import TauCeti.RepresentationTheory.Smooth.CompactMatrixCoefficients.ModCenter
+import TauCeti.RepresentationTheory.Smooth.Cuspidal.StandardParabolic
 import TauCeti.RepresentationTheory.Smooth.Jacquet.CartanDecomposition
 import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UnipotentRadical.Contraction
@@ -51,9 +48,6 @@ In the namespace `Representation`:
   vectors `ρ(g) v` for a representation of the group of invertible matrices and a smooth vector `v`
   whose translates by integral matrices with integral inverse vanish in the Jacquet modules for the
   maximal standard parabolic subgroups.
-* `IsQuasiCuspidal.coinvariantsKer_unitriangularSubgroup_eq_top`: for a quasi-cuspidal
-  representation, the coinvariants of the block unitriangular matrices are zero, for any ranking of
-  the indices with at least two values.
 * `IsQuasiCuspidal.exists_isCompact_forall_apply_mem_coinvariantsKer_generalLinear`: the statement
   on the vectors `ρ(g) v` for a quasi-cuspidal representation.
 * `IsQuasiCuspidal.isCompact_closure_image_support_smoothAverage_generalLinear`: the statement on
@@ -135,42 +129,7 @@ section Points
 variable {F : Type u} [Field F] [TopologicalSpace F] {n : ℕ} {A V : Type*} [CommRing A]
   [AddCommGroup V] [Module A V] {ρ : Representation A
     (WithConv (FiniteTypeCommHopfAlgCat.of F (coordinateHopfAlgebra F n) →ₐ[F] F)) V}
-
-/-- For a quasi-cuspidal representation of `GLₙ`, read as a representation of the group of
-invertible matrices, the vectors `u v - v` with `u` block unitriangular span the whole space, for
-the blocks given by any ranking `b` of the indices that takes at least two values. These matrices
-form the unipotent radical of the parabolic subgroup of block upper triangular matrices. Conversely,
-the two-block rankings `j ↦ decide (i ≤ j)` suffice to test quasi-cuspidality
-(`Representation.isQuasiCuspidal_comp_pointsMulEquiv_iff`). -/
-theorem IsQuasiCuspidal.coinvariantsKer_unitriangularSubgroup_eq_top [IsQuasiCuspidal ρ]
-    {β : Type*} [LinearOrder β] {b : Fin n → β} {r s : Fin n} (hrs : b r < b s) :
-    Coinvariants.ker ((ρ.comp (pointsMulEquiv (R := F) (A := F) n).symm.toMonoidHom).comp
-      (unitriangularSubgroup b F).subtype) = ⊤ := by
-  -- The subgroup contains the unipotent radical of the parabolic subgroup attached to the weights
-  -- `1` for the indices `j` with `b j < b s` and `0` for the others.
-  let w : Fin n → ℤ := (b ⁻¹' Iio (b s)).indicator 1
-  have hw : weightParabolicDefiningHopfIdeal F w ≠ ⊥ := fun h ↦ by
-    simpa [w, hrs] using (weightParabolicDefiningHopfIdeal_eq_bot_iff F).1 h r s
-  -- The rational points of the unipotent radical are, as matrices, the block unitriangular ones for
-  -- the ranking by decreasing `w`, and these are block unitriangular for `b`.
-  have hle : unitriangularSubgroup (OrderDual.toDual ∘ w) F ≤ unitriangularSubgroup b F := by
-    refine fun g hg ↦ (mem_unitriangularSubgroup _).2 <|
-      blockUnitriangular_iff_forall_le.2 fun j j' hj ↦
-        blockUnitriangular_iff_forall_le.1 ((mem_unitriangularSubgroup _).1 hg) j j'
-          (OrderDual.toDual_le_toDual.2 ?_)
-    by_cases h₁ : b j < b s
-    · simp [w, h₁, hj.trans_lt h₁]
-    · simpa [w, h₁] using indicator_nonneg (f := (1 : Fin n → ℤ)) (fun _ _ ↦ zero_le_one) j'
-  refine top_le_iff.1 (le_trans ?_ (coinvariantsKer_comp_le _ (Subgroup.inclusion hle)))
-  rw [← IsQuasiCuspidal.coinvariantsKer_eq_top (ρ := ρ)
-      (isParabolic_weightParabolicDefiningHopfIdeal F w) hw, MonoidHom.comp_assoc,
-    Subgroup.subtype_comp_inclusion, ← map_unipotentRadicalPoints_weightParabolicDefiningHopfIdeal]
-  refine le_of_eq (.trans ?_ (coinvariantsKer_comp_comp_subtype _ _ _))
-  congr 2
-  ext g v
-  simp
-
-variable [ValuativeRel F] [IsNonarchimedeanLocalField F]
+  [ValuativeRel F] [IsNonarchimedeanLocalField F]
 
 /-- **Forward implication of Harish-Chandra's theorem for `GLₙ`.** Let `F` be a nonarchimedean local
 field and `ρ` a quasi-cuspidal representation of `GLₙ(F)`. Then for every open subgroup `K` and
