@@ -38,7 +38,14 @@ coset `gH`.
 The coefficients `k` form an arbitrary semiring, except in the general right translation law
 (where the scalar `χ(p⁻¹)` has to move past the values of `χ`) and when normalizing the sum to an
 idempotent via `Ring.inverse (Nat.card H : k)`, where `k` is taken to be commutative (and a field
-for the `(Nat.card H : k)⁻¹` specialization).
+for the `(Nat.card H : k)⁻¹` specialization).  The divisibility criterion for the norm element also
+takes `k` commutative, and the result on group algebras that are products of domains takes `k` to
+be a commutative ring.
+
+The norm element `N = ∑_{h ∈ H} h` is `#H` times an element of `k[G]` exactly when `#H` is a unit
+of `k`.  Since `N * N = #H * N`, in a product of rings without zero divisors `N` is then a multiple
+of `#H`, so a group algebra `k[G]` isomorphic to such a product has every finite subgroup order
+invertible in `k`.
 
 The trivial character sum scaled by `Ring.inverse` of the subgroup order is the subgroup average,
 over any commutative semiring `k`. When the subgroup order is a unit of `k`, for instance for a
@@ -67,6 +74,10 @@ consists of the elements with coefficients constant on left cosets.
 * `TauCeti.mul_single_eq_self_of_mem_zpowers`: for `H = ⟨a⟩` it suffices that `a` fixes `x`;
 * `TauCeti.subgroupCharSum_one_zpowers`: the norm element of a finite `⟨a⟩` is
   `∑_{i < ord a} aⁱ`.
+* `TauCeti.exists_subgroupCharSum_one_eq_natCast_mul_iff`: the norm element is `#H` times an
+  element of `k[G]` exactly when `#H` is a unit of `k`;
+* `RingEquiv.isUnit_natCard_of_monoidAlgebra`: if `k[G]` is a product of rings without zero
+  divisors, every finite subgroup of `G` has order a unit of `k`.
 -/
 
 public section
