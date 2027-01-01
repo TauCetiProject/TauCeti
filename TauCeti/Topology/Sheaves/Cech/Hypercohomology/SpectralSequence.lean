@@ -89,6 +89,9 @@ needed: without it a diagonal can be infinite.
 
 * `TauCeti.Topology.cechHypercohomologySpectralSequence_page_two_d_eq`: the first differential is
   induced on Čech cohomology by the differential of `P`.
+* `TauCeti.Topology.cechHypercohomologySpectralSequenceStrongConvergence_comparison`: the
+  comparison of the limit page with the graded pieces of the abutment, computed from any
+  convergence bounds.
 
 ## References
 
@@ -269,6 +272,24 @@ def cechHypercohomologySpectralSequenceStrongConvergence {b : ℤ}
       (TauCeti.BidegreeAssignment.cohomological 2) Set.univ
       (cechHypercohomologySpectralObject P).filteredAbutment :=
   cechTotalSpectralSequenceStrongConvergence P PointOpenCover.toFormalCoproduct (fun _ _ h ↦ h) hP
+
+/-- The comparison `E_∞ ≅ gr` of `cechHypercohomologySpectralSequenceStrongConvergence` at `pq` is
+the isomorphism of limit pages induced by the identification `cechTotalSpectralSequenceIso` with
+the spectral sequence of `cechHypercohomologySpectralObject P`, followed by the limit-page
+identification of any convergence bounds of this spectral object in the total degree of `pq`, for
+instance those of `hasConvergenceBounds_cechHypercohomologySpectralObject`. -/
+theorem cechHypercohomologySpectralSequenceStrongConvergence_comparison {b : ℤ}
+    (hP : ∀ U q, q < b → IsZero ((P.obj U).X q)) (pq : ℤ × ℤ) {a' b' : ℤ}
+    (hab : (cechHypercohomologySpectralObject P).HasConvergenceBounds (pq.1 + pq.2) a' b') :
+    let := (cechHypercohomologySpectralSequenceStrongConvergence P hP).hasLimitPageAt pq
+      (Set.mem_univ _)
+    let := hab.hasLimitPageAt pq rfl
+    (cechHypercohomologySpectralSequenceStrongConvergence P hP).comparison pq (Set.mem_univ _) =
+      SpectralSequence.limitPageIsoOfIso (cechTotalSpectralSequenceIso (presheafStupidFiltration P)
+          PointOpenCover.toFormalCoproduct (fun _ _ h ↦ h)) pq ≪≫
+        hab.limitPageIsoGr pq rfl :=
+  cechTotalSpectralSequenceStrongConvergence_comparison P PointOpenCover.toFormalCoproduct
+    (fun _ _ h ↦ h) hP pq hab
 
 /-- Over a ring, the internal-degree spectral sequence of Čech hypercohomology of every presheaf of
 complexes of modules vanishing below a fixed degree converges strongly: filtered colimits of

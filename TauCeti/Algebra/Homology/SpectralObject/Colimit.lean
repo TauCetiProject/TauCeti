@@ -166,17 +166,6 @@ variable {ι κ : Type*} [Preorder ι] {c : ℤ → ComplexShape κ} {r₀ : ℤ
 variable {J : Type*} [Category* J] [HasColimitsOfShape J C] [HasExactColimitsOfShape J C]
   [data.HasFirstPageComputation]
 
-/-- Through the identifications of the first pages with objects `H^n(f)`, the morphism of first
-pages induced by a morphism of spectral objects is its component, written with the inverses of
-these identifications. -/
-private lemma firstPageXIso_inv_naturality {X Y : SpectralObject C ι} (φ : X ⟶ Y) (pq : κ) :
-    (φ.hom (data.deg pq)).app (mk₁ (homOfLE (data.le₁₂' pq rfl rfl))) ≫
-        (Y.spectralSequenceFirstPageXIso data pq _ _ rfl rfl (data.deg pq) rfl).inv =
-      (X.spectralSequenceFirstPageXIso data pq _ _ rfl rfl (data.deg pq) rfl).inv ≫
-        ((spectralSequenceMap data φ).hom r₀ le_rfl).f pq := by
-  rw [spectralSequenceMap_hom, spectralSequencePageMap_f, Iso.comp_inv_eq, Category.assoc,
-    spectralSequencePageXMap_comp_spectralSequenceFirstPageXIso_hom, Iso.inv_hom_id_assoc]
-
 /-- The cocone of objects at `pq` of the first pages of the spectral sequences of a colimit cocone
 of spectral objects is a colimit cocone: through the identifications of the first pages with
 objects `H^n(f)`, it is the cocone of the objects `H^n(f)`, which is a colimit since colimits of
@@ -191,7 +180,10 @@ private noncomputable def isColimitFirstPageX {F : J ⥤ SpectralObject C ι} {s
       ≅ F ⋙ spectralSequenceFunctor data ⋙ SpectralSequence.pageFunctor C c r₀ r₀ le_rfl ⋙
         HomologicalComplex.eval C (c r₀) pq :=
     NatIso.ofComponents (fun j ↦ ((F.obj j).spectralSequenceFirstPageXIso data pq _ _ rfl rfl
-      (data.deg pq) rfl).symm) fun f ↦ firstPageXIso_inv_naturality data (F.map f) pq
+      (data.deg pq) rfl).symm) fun f ↦ by
+        simp only [Functor.comp_map, spectralSequenceFunctor_map, SpectralSequence.pageFunctor_map,
+          HomologicalComplex.eval_map, spectralSequenceMap_hom, spectralSequencePageMap_f]
+        exact hom_app_comp_spectralSequenceFirstPageXIso_inv data (F.map f) pq _ _ rfl rfl _ rfl
   IsColimit.equivOfNatIsoOfIso e
     ((evaluation _ C).obj (mk₁ (homOfLE (data.le₁₂' pq rfl rfl))) |>.mapCocone
       ((hFunctor (data.deg pq)).mapCocone s))
@@ -201,7 +193,10 @@ private noncomputable def isColimitFirstPageX {F : J ⥤ SpectralObject C ι} {s
     (Cocone.ext (s.pt.spectralSequenceFirstPageXIso data pq _ _ rfl rfl (data.deg pq) rfl).symm
       fun j ↦ by
         rw [Cocone.precompose_obj_ι, NatTrans.comp_app, Category.assoc]
-        exact ((Iso.inv_comp_eq _).1 (firstPageXIso_inv_naturality data (s.ι.app j) pq).symm).symm)
+        have h := hom_app_comp_spectralSequenceFirstPageXIso_inv data (s.ι.app j) pq _ _ rfl rfl
+          _ rfl
+        rw [← spectralSequencePageMap_f, ← spectralSequenceMap_hom] at h
+        exact ((Iso.inv_comp_eq _).1 h.symm).symm)
     (isColimitOfPreserves ((evaluation _ C).obj (mk₁ (homOfLE (data.le₁₂' pq rfl rfl))))
       (isColimitOfPreserves (hFunctor (data.deg pq)) hs))
 

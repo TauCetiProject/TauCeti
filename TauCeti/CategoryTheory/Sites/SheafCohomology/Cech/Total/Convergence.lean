@@ -35,7 +35,9 @@ complex of the piece `σ^{≥ -i} P` of the filtration by internal degree vanish
 degree `n` the spectral object of every family has the convergence bounds `-n-2` and `-b`
 (`TauCeti.CategoryTheory.hasConvergenceBounds_cechTotalSpectralObject`), which do not depend on
 the family. Convergence bounds pass to colimits
-(`CategoryTheory.Abelian.SpectralObject.HasConvergenceBounds.of_isColimit`), so the pagewise
+(`CategoryTheory.Abelian.SpectralObject.HasConvergenceBounds.of_isColimit`), so they are bounds of
+the colimit spectral object
+(`TauCeti.CategoryTheory.hasConvergenceBounds_cechHypercohomologySpectralObject`), and the pagewise
 colimit spectral sequence converges strongly, in every total degree, to the filtered abutment of
 the colimit spectral object, that is to Čech hypercohomology of `P`
 (`TauCeti.CategoryTheory.cechTotalSpectralSequenceStrongConvergence`). In total degree `n` the
@@ -59,6 +61,10 @@ bound is what makes these ranges finite.
 
 * `TauCeti.CategoryTheory.hasConvergenceBounds_cechTotalSpectralObject`: the uniform convergence
   bounds of the spectral objects of the families.
+* `TauCeti.CategoryTheory.hasConvergenceBounds_cechHypercohomologySpectralObject`: the same
+  convergence bounds for the colimit spectral object.
+* `TauCeti.CategoryTheory.cechTotalSpectralSequenceStrongConvergence_comparison`: the comparison
+  of the limit page with the graded pieces of the abutment.
 * `TauCeti.CategoryTheory.ι_cechTotalSpectralSequenceIso_hom`,
   `TauCeti.CategoryTheory.ι_cechHypercohomologySpectralObjectAbutmentIso_hom`: compatibility of
   these identifications with the structure maps from the families.
@@ -208,22 +214,66 @@ lemma ι_cechHypercohomologySpectralObjectAbutmentIso_hom (n : ℤ) (j : J) :
     (isColimitOfPreserves (hFunctor n) (colimit.isColimit (cechTotalSpectralObjectDiagram Φ E hE))))
     _ _ j
 
+section StrongConvergence
+
+variable (P : Cᵒᵖ ⥤ CochainComplex A ℤ) (E : J → FormalCoproduct.{w} C)
+  (hE : ∀ ⦃i j : J⦄, i ≤ j → Nonempty (E j ⟶ E i)) {b : ℤ}
+  (hP : ∀ X q, q < b → IsZero ((P.obj X).X q))
+
+include hP in
+/-- **Convergence bounds of the spectral object of Čech hypercohomology.** For a presheaf of
+complexes `P` vanishing below `b`, the colimit over the families of the spectral objects of the
+filtration of `P` by internal degree has the convergence bounds `-n-2` and `-b` in degree `n`,
+like the spectral object of every family (`hasConvergenceBounds_cechTotalSpectralObject`). -/
+theorem hasConvergenceBounds_cechHypercohomologySpectralObject (n : ℤ) :
+    (cechHypercohomologySpectralObject (presheafStupidFiltration P) E hE).HasConvergenceBounds n
+      (-n - 2) (-b) :=
+  HasConvergenceBounds.of_isColimit (colimit.isColimit _) fun j ↦
+    hasConvergenceBounds_cechTotalSpectralObject P hP (E j).obj n
+
 /-- **Strong convergence of the internal-degree spectral sequence of Čech hypercohomology.** For a
 presheaf of complexes `P` vanishing below a fixed degree `b` at every object, the pagewise colimit
 over the families of the spectral sequences of the filtrations of the total Čech complexes of `P`
 by internal degree converges strongly, in every total degree, to the filtered abutment of the
 spectral object of Čech hypercohomology, whose underlying object is the Čech hypercohomology of
 `P` (`cechHypercohomologySpectralObjectAbutmentIso`). -/
-def cechTotalSpectralSequenceStrongConvergence (P : Cᵒᵖ ⥤ CochainComplex A ℤ)
-    (E : J → FormalCoproduct.{w} C) (hE : ∀ ⦃i j : J⦄, i ≤ j → Nonempty (E j ⟶ E i)) {b : ℤ}
-    (hP : ∀ X q, q < b → IsZero ((P.obj X).X q)) :
+def cechTotalSpectralSequenceStrongConvergence :
     (cechTotalSpectralSequence (presheafStupidFiltration P) E hE).StrongConvergence
       (TauCeti.BidegreeAssignment.cohomological 2) Set.univ
       (cechHypercohomologySpectralObject (presheafStupidFiltration P) E hE).filteredAbutment :=
-  (strongConvergenceOfHasConvergenceBounds _ Set.univ fun n _ ↦ ⟨-n - 2, -b,
-    HasConvergenceBounds.of_isColimit (colimit.isColimit _) fun j ↦
-      hasConvergenceBounds_cechTotalSpectralObject P hP (E j).obj n⟩).ofIso
+  (strongConvergenceOfHasConvergenceBounds _ Set.univ fun n _ ↦
+    ⟨_, _, hasConvergenceBounds_cechHypercohomologySpectralObject P E hE hP n⟩).ofIso
     (cechTotalSpectralSequenceIso _ E hE).symm
+
+/-- The comparison `E_∞ ≅ gr` of `cechTotalSpectralSequenceStrongConvergence` at `pq` is the
+isomorphism of limit pages induced by `cechTotalSpectralSequenceIso`, followed by the limit-page
+identification of any convergence bounds of the spectral object of Čech hypercohomology in the
+total degree of `pq`, for instance those of
+`hasConvergenceBounds_cechHypercohomologySpectralObject`. In particular it does not depend on the
+lower bound `b` of `P`. -/
+theorem cechTotalSpectralSequenceStrongConvergence_comparison (pq : ℤ × ℤ) {a' b' : ℤ}
+    (hab : (cechHypercohomologySpectralObject (presheafStupidFiltration P) E
+      hE).HasConvergenceBounds (pq.1 + pq.2) a' b') :
+    let := (cechTotalSpectralSequenceStrongConvergence P E hE hP).hasLimitPageAt pq (Set.mem_univ _)
+    let := hab.hasLimitPageAt pq rfl
+    (cechTotalSpectralSequenceStrongConvergence P E hE hP).comparison pq (Set.mem_univ _) =
+      SpectralSequence.limitPageIsoOfIso
+          (cechTotalSpectralSequenceIso (presheafStupidFiltration P) E hE) pq ≪≫
+        hab.limitPageIsoGr pq rfl := by
+  intro _ _
+  have h : (SpectralSequence.limitPageIsoOfIso
+      (cechTotalSpectralSequenceIso (presheafStupidFiltration P) E hE).symm pq).symm =
+      SpectralSequence.limitPageIsoOfIso
+        (cechTotalSpectralSequenceIso (presheafStupidFiltration P) E hE) pq := by
+    ext
+    simp
+  unfold cechTotalSpectralSequenceStrongConvergence
+  rw [SpectralSequence.StrongConvergence.ofIso_comparison,
+    SpectralSequence.WeakConvergence.ofIso_comparison, h]
+  -- the degree and the filtration index of `pq` are `pq.1 + pq.2` and `pq.1` by definition
+  exact congrArg (_ ≪≫ ·) (strongConvergenceOfHasConvergenceBounds_comparison _ _ _ pq _ hab)
+
+end StrongConvergence
 
 end Colimit
 
