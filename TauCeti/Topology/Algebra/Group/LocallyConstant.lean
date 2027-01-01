@@ -8,11 +8,12 @@ module
 public import Mathlib.Algebra.Algebra.Hom
 public import Mathlib.Algebra.Group.Subgroup.Pointwise
 public import Mathlib.GroupTheory.OrderOfElement
-public import Mathlib.Topology.Algebra.ClopenNhdofOne
+public import Mathlib.Topology.Algebra.OpenSubgroup
 public import Mathlib.Topology.CompactOpen
 public import TauCeti.Topology.LocallyConstant.Basic
 public import TauCeti.Topology.LocallyConstant.Compact
 import Mathlib.Topology.Separation.Connected
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 import TauCeti.Topology.ContinuousMap.LocallyConstant
 
 /-!
@@ -390,18 +391,18 @@ end TauCeti
 
 namespace IsLocallyConstant
 
-variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
+variable {G : Type*} [Group G] [TopologicalSpace G] [ContinuousMul G] [CompactSpace G]
   {A : Type*}
 
-/-- A locally constant function on a compact topological group factors through the quotient by
-an open normal subgroup. -/
+/-- A locally constant function on a compact group with continuous multiplication factors through
+the quotient by an open normal subgroup. -/
 theorem exists_comp_quotientMk_eq {f : G → A} (hf : IsLocallyConstant f) :
     ∃ (U : OpenNormalSubgroup G) (g : G ⧸ U.toSubgroup → A), g ∘ (↑) = f := by
   -- The open stabilizer `S` of `f` under right translation contains an open normal subgroup.
   let S : OpenSubgroup G :=
     ⟨TauCeti.rightTranslationStabilizer f, TauCeti.isOpen_rightTranslationStabilizer hf⟩
-  obtain ⟨U, hU⟩ :=
-    IsTopologicalGroup.exist_openNormalSubgroup_sub_clopen_nhds_of_one S.isClopen S.one_mem
+  have := S.finiteIndex_toSubgroup
+  obtain ⟨U, hU, -⟩ := S.exists_openNormalSubgroup_le
   have hrel : ∀ x y : G, QuotientGroup.leftRel U.toSubgroup x y → f x = f y := fun x y hxy ↦ by
     simpa using (TauCeti.mem_rightTranslationStabilizer.mp
       (hU (QuotientGroup.leftRel_apply.mp hxy)) x).symm
@@ -411,17 +412,17 @@ end IsLocallyConstant
 
 namespace TauCeti
 
-variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
+variable {G : Type*} [Group G] [TopologicalSpace G] [CompactSpace G]
 
-/-- A function on a compact topological group is locally constant exactly when it factors
-through the finite quotient by some open normal subgroup. -/
-theorem isLocallyConstant_iff_exists_comp_quotientMk_eq {A : Type*} {f : G → A} :
+/-- A function on a compact group with continuous multiplication is locally constant exactly when it
+factors through the finite quotient by some open normal subgroup. -/
+theorem isLocallyConstant_iff_exists_comp_quotientMk_eq [ContinuousMul G] {A : Type*} {f : G → A} :
     IsLocallyConstant f ↔ ∃ (U : OpenNormalSubgroup G) (g : G ⧸ U.toSubgroup → A), g ∘ (↑) = f := by
   refine ⟨IsLocallyConstant.exists_comp_quotientMk_eq, ?_⟩
   rintro ⟨U, g, rfl⟩
   exact (IsLocallyConstant.of_discrete g).comp_continuous QuotientGroup.continuous_mk
 
-variable [TotallyDisconnectedSpace G]
+variable [IsTopologicalGroup G] [TotallyDisconnectedSpace G]
 
 /-- **Density of cylinder functions.** On a profinite group, the continuous functions that factor
 through the quotient by some open normal subgroup are dense in `C(G, R)` for every topological

@@ -64,7 +64,8 @@ The module structure is a definition depending on `ρ` rather than an instance, 
 * `Representation.completedSMul_of`, `Representation.completedSMul_algebraMap`: group elements
   act through `ρ`, and scalars of `R` act as scalars.
 * `Representation.completedSMul_eq_zero_of_proj_eq_zero`: an element acts on `V^N` through its
-  projection onto `R[Γ ⧸ N]`.
+  projection onto `R[Γ ⧸ N]`, so two elements with the same projection act in the same way
+  (`Representation.completedSMul_eq_of_proj_eq`).
 * `Representation.completedSMul_unique`: uniqueness, any action of `R[[Γ]]` that is
   `R`-linear in the algebra variable, extends `ρ`, and acts on each vector through a single level
   is `completedSMul`.
@@ -229,6 +230,12 @@ instance [HasOpenNormalInvariants ρ] (S : Subrepresentation ρ) :
     rw [S.stabilizer_toRepresentation]
     exact mem_invariants_comp_subtype_iff.1 hv⟩
 
+/-- If every vector of `ρ` is fixed by an open normal subgroup, then the same holds for the
+restriction of `ρ` to a subgroup. -/
+instance [HasOpenNormalInvariants ρ] (H : Subgroup Γ) :
+    HasOpenNormalInvariants (ρ.comp H.subtype) :=
+  HasOpenNormalInvariants.comp (ρ := ρ) H.continuous_subtype
+
 end HasOpenNormalInvariants
 
 /-! ### The assembled action -/
@@ -304,6 +311,15 @@ theorem mul_completedSMul (x y : completedGroupAlgebra R Γ) (v : V) :
 theorem add_completedSMul (x y : completedGroupAlgebra R Γ) (v : V) :
     ρ.completedSMul (x + y) v = ρ.completedSMul x v + ρ.completedSMul y v := by
   simp [completedSMul]
+
+/-- Two elements of `R[[Γ]]` with the same projection to `R[Γ ⧸ N]` act in the same way on every
+vector fixed by `N`. -/
+theorem completedSMul_eq_of_proj_eq {N : OpenNormalSubgroup Γ} {x y : completedGroupAlgebra R Γ}
+    (hxy : completedGroupAlgebra.proj R Γ N x = completedGroupAlgebra.proj R Γ N y) {v : V}
+    (hv : v ∈ invariants (ρ.comp N.toSubgroup.subtype)) :
+    ρ.completedSMul x v = ρ.completedSMul y v := by
+  rw [ρ.completedSMul_eq_completedAsAlgebraHom x hv, ρ.completedSMul_eq_completedAsAlgebraHom y hv,
+    completedAsAlgebraHom_apply, completedAsAlgebraHom_apply, hxy]
 
 /-- Scaling an element of `R[[Γ]]` by `r : R` scales its action by `r`. -/
 theorem smul_completedSMul (r : R) (x : completedGroupAlgebra R Γ) (v : V) :

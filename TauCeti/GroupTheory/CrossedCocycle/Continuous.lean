@@ -14,6 +14,7 @@ public import TauCeti.GroupTheory.CrossedCocycle.Twist
 public import TauCeti.Topology.Algebra.Group.NoSmallSubgroups.Nonarchimedean
 public import TauCeti.Topology.Algebra.Group.Semidirect.Product
 import Mathlib.GroupTheory.GroupAction.FixingSubgroup
+import Mathlib.Topology.Algebra.Group.ClosedSubgroup
 import Mathlib.Topology.Algebra.Module.TransferInstance
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.Group.LocallyConstant

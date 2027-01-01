@@ -16,7 +16,9 @@ public import Mathlib.RingTheory.Nilpotent.Defs
 -- between `p`-power order and unipotence, read here in an endomorphism algebra.
 import TauCeti.Algebra.CharP.Unipotent
 -- Non-public: `TauCeti.exists_one_add_pow_eq_one_of_natCast_eq_zero` gives the converse, that a
--- unipotent endomorphism has `p`-power order in characteristic `p`.
+-- unipotent endomorphism has `p`-power order in characteristic `p`, and
+-- `Nat.Prime.dvd_sub_one_pow_of_pow_eq_one` is the divisibility behind unipotence on a module
+-- killed by `p`.
 import TauCeti.Algebra.Ring.SubOnePow
 -- Non-public: `expChar_of_injective_algebraMap`, together with the faithfulness of the action of
 -- `k` on the endomorphisms of a nonzero module, transfers the exponential characteristic of `k` to
@@ -61,6 +63,8 @@ The same holds for an `R`-algebra `A` acting on itself: left multiplication `Alg
   module over a semiring `A` in which `(p : A) = 0`.
 * `Module.End.isNilpotent_sub_one_of_pow_expChar_pow_eq_one`: an endomorphism of `p`-power order of
   a vector space over a field of exponential characteristic `p` is unipotent.
+* `Module.End.sub_one_pow_prime_pow_eq_zero`: over any ring, if a prime `p` kills the module and
+  `f ^ p ^ n = 1`, then `(f - 1) ^ p ^ n = 0`.
 * `Module.End.exists_pow_char_pow_eq_one_of_isNilpotent_sub_one`: conversely, in characteristic
   `p` a unipotent endomorphism has `p`-power order.
 -/
@@ -80,6 +84,14 @@ since left multiplication `Algebra.lmul` embeds `A` into `Module.End R A`. -/
 instance instExpChar {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A] (p : ℕ)
     [ExpChar A p] : ExpChar (Module.End R A) p :=
   expChar_of_injective_ringHom (f := (Algebra.lmul R A).toRingHom) Algebra.lmul_injective p
+
+/-- **On a module killed by a prime `p`, an endomorphism of `p`-power order is unipotent**, over any
+ring of scalars: if `f ^ p ^ n = 1`, then `(f - 1) ^ p ^ n = 0`. -/
+theorem sub_one_pow_prime_pow_eq_zero {A M : Type*} [Semiring A] [AddCommGroup M] [Module A M]
+    {p n : ℕ} (hp : p.Prime) (hM : ∀ m : M, p • m = 0) {f : Module.End A M} (h : f ^ p ^ n = 1) :
+    (f - 1) ^ p ^ n = 0 := by
+  have hp0 : (p : Module.End A M) = 0 := LinearMap.ext fun m ↦ by simp [hM]
+  simpa [hp0] using hp.dvd_sub_one_pow_of_pow_eq_one h
 
 variable {k V : Type*} [Field k] [AddCommGroup V] [Module k V]
 
