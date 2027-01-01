@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.DGMorse.CellSystem.Fibration
-import TauCeti.AlgebraicTopology.DGLocalSystem.FiberHomotopyEquiv
 
 /-!
 # The fibration theorem for the free loop space along counts of continuation trajectories
@@ -81,7 +80,7 @@ public section
 
 noncomputable section
 
-open Bundle CategoryTheory HomologicalComplex Metric Set
+open Bundle CategoryTheory HomologicalComplex Metric
 open scoped ContDiff Manifold
 
 namespace TauCeti.Manifold.FreeLoopDGMorseSystem
@@ -166,14 +165,12 @@ theorem isIso_fibrationHomologyMap (hp : ∀ z, p z ∈ pathComponent γ₀) :
   infer_instance
 
 /-- The map of DG Morse homology induced by the inclusion of the part of `Z` over the path component
-of `γ₀` is an isomorphism. -/
-instance isIso_homologyFunctor_map_subtypeVal :
-    IsIso ((S.homologyFunctor m).map (fibrationLocalSystemMap k (b := γ₀) (p' := p)
+of `γ₀` is an isomorphism, in every integer degree. -/
+instance isIso_homologyFunctor_map_subtypeVal (q : ℤ) :
+    IsIso ((S.homologyFunctor q).map (fibrationLocalSystemMap k (b := γ₀) (p' := p)
       (ContinuousMap.subtypeVal (p ⁻¹' pathComponent γ₀)) rfl)) :=
-  have h : DGRightModuleCat.IsQuasiIso (fibrationLocalSystemMap k (b := γ₀) (p' := p)
-      (ContinuousMap.subtypeVal (p ⁻¹' pathComponent γ₀)) rfl) :=
-    isQuasiIso_fibrationLocalSystemMap_subtypeVal k p γ₀ fun _ h ↦ mem_pathComponent_iff.2 h.symm
-  S.isIso_homologyFunctor_map h m
+  (NatIso.isIso_map_iff (S.homologyFunctorIsoCellSystem q) _).2
+    (S.toCellSystem.isIso_homologyFunctor_map_subtypeVal p q)
 
 /-- **The DG Morse homology of the free loop space with coefficients in a fibration.** For a map
 `p : Z → 𝓛M`, the DG Morse homology of the free loop space over the path component of `γ₀`, with
@@ -228,9 +225,7 @@ theorem homologyFunctor_map_fibrationHomologyIso_hom {Z' : Type} [TopologicalSpa
     (hl : q.comp l = p) :
     (S.homologyFunctor m).map (fibrationLocalSystemMap k l hl) ≫ (S.fibrationHomologyIso q m).hom =
       (S.fibrationHomologyIso p m).hom ≫ homologyMap ((normalizedCubicalChainComplex k).map
-        (TopCat.ofHom (l.mapsToRestrict (show MapsTo l (p ⁻¹' pathComponent γ₀)
-          (q ⁻¹' pathComponent γ₀) from fun z hz ↦
-            mem_preimage.2 ((DFunLike.congr_fun hl z).symm ▸ hz))))) m := by
+        (TopCat.ofHom (restrictPreimageMap (pathComponent γ₀) hl))) m := by
   rw [fibrationHomologyIso, fibrationHomologyIso, Iso.trans_hom, Iso.trans_hom, Iso.app_hom,
     Iso.app_hom, NatTrans.naturality_assoc, Category.assoc,
     FreeLoopDGMorseCellSystem.homologyFunctor_map_fibrationHomologyIso_hom]
