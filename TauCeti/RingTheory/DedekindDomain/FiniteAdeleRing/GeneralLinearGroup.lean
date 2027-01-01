@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.Topology.Algebra.Constructions
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Idempotent
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Decomposition
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocalUnits
@@ -83,6 +84,8 @@ trivial at complementary sets of places
   placed at `v` is upper triangular exactly if the given matrix is.
 * `IsDedekindDomain.FiniteAdeleRing.diag_ofAdicCompletionUpperTriangular`: the diagonal of an upper
   triangular matrix placed at `v`.
+* `IsDedekindDomain.FiniteAdeleRing.inverseTranspose_ofAdicCompletionGL`: the inverse transpose of
+  a matrix placed at `v` is its inverse transpose placed at `v`.
 * `IsDedekindDomain.FiniteAdeleRing.range_ofAdicCompletionGL`: its range is the set of elements
   of `GL_n(𝔸ᶠ)` whose components away from `v` are `1`.
 * `IsDedekindDomain.FiniteAdeleRing.ofAdicCompletionGL_injective`,
@@ -455,6 +458,18 @@ theorem diag_ofAdicCompletionUpperTriangular (b : upperTriangularGroup ι (v.adi
     simp [ofAdicCompletion_apply_of_ne K hu]
 
 end UpperTriangular
+
+/-- The inverse transpose of a matrix placed at `v` is its inverse transpose placed at `v`. -/
+@[simp]
+theorem inverseTranspose_ofAdicCompletionGL (v : HeightOneSpectrum R)
+    (g : GL ι (v.adicCompletion K)) :
+    GeneralLinearGroup.inverseTranspose (ofAdicCompletionGL K v g) =
+      ofAdicCompletionGL K v (GeneralLinearGroup.inverseTranspose g) := by
+  refine generalLinearGroup_ext fun w ↦ ?_
+  rw [GeneralLinearGroup.map_inverseTranspose]
+  obtain rfl | hw := eq_or_ne w v
+  · simp
+  · simp [map_proj_ofAdicCompletionGL_of_ne hw]
 
 /-- The projection to the component at `v` is a left inverse of `ofAdicCompletionGL K v`. -/
 theorem leftInverse_map_proj_ofAdicCompletionGL (v : HeightOneSpectrum R) :

@@ -96,17 +96,17 @@ theorem torusPointsMulEquiv_universal_injective :
 def torusPoints : (Multiplicative X →* Rˣ) →* WithConv (H →ₐ[k] R) :=
   T.coordinateMap.hom.mapDomain.comp M.torusPointsMulEquiv.toMonoidHom
 
+/-- The point of the group given by `t` is the image of the corresponding point of the split
+torus. -/
+theorem torusPoints_eq_mapDomain (t : Multiplicative X →* Rˣ) :
+    M.torusPoints t = BialgHom.mapDomain T.coordinateMap.hom (M.torusPointsMulEquiv t) := by
+  rw [torusPoints, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
+
 /-- Evaluate a point of the split maximal torus on a coordinate function of the group. -/
 @[simp]
 theorem torusPoints_apply (t : Multiplicative X →* Rˣ) (f : H) :
     (M.torusPoints t).ofConv f = (M.torusPointsMulEquiv t).ofConv (T.coordinateMap.hom f) := by
-  rw [torusPoints, MonoidHom.comp_apply, BialgHom.mapDomain_apply_apply, MulEquiv.coe_toMonoidHom]
-
-/-- The inclusion of the torus on points is the map induced by the restriction of coordinate
-functions to the torus. -/
-theorem torusPoints_eq_mapDomain (t : Multiplicative X →* Rˣ) :
-    M.torusPoints t = BialgHom.mapDomain T.coordinateMap.hom (M.torusPointsMulEquiv t) := by
-  rw [torusPoints, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
+  rw [torusPoints_eq_mapDomain, BialgHom.mapDomain_apply_apply]
 
 /-- The points of the maximal torus, in the coordinates of the root datum, are its points in the
 original split coordinates. -/
@@ -211,7 +211,7 @@ theorem pairing_characterEquiv_cocharacterEquiv (x : X) (y : Y) :
 theorem pointsHom_cocharacter {A : Type*} [CommRing A] [Algebra k A] (y : Y) (u : Aˣ) :
     Cocharacter.pointsHom A (M.cocharacter y) u = M.cocharacterPoints y u := by
   rw [cocharacter_def, BialgHom.pointsHom_cocharacter, cocharacterPoints_apply,
-    torusPoints, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
+    torusPoints_eq_mapDomain]
   apply congrArg (BialgHom.mapDomain T.coordinateMap.hom)
   apply DiagonalizableGroup.pointsMulEquiv.injective
   refine MonoidHom.ext fun x ↦ ?_

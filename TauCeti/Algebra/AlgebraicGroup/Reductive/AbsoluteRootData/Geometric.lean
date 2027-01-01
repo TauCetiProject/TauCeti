@@ -121,8 +121,8 @@ theorem exists_conj_geometricAction (σ : Field.absoluteGaloisGroup k) :
   exact A.compatible σ
 
 /-- The based action factors through a finite Galois group, so its image is finite. -/
-theorem galoisAction_finite : Set.Finite (Set.range A.galoisAction) := by
-  rw [← MonoidHom.coe_range, ← Set.finite_coe_iff, SetLike.coe_sort_coe, A.galoisAction_def]
+instance finite_range_galoisAction : Finite A.galoisAction.range := by
+  rw [A.galoisAction_def]
   exact MonoidHom.finite_range_comp _ _
 
 /-- The based action has open kernel for the Krull topology. -/
@@ -162,9 +162,8 @@ theorem dualGaloisAction_restrictNormalHom (σ : Field.absoluteGaloisGroup k) :
   (DFunLike.congr_fun A.dualGaloisAction_factor σ).symm
 
 /-- Only finitely many based automorphisms occur in the dual action. -/
-theorem dualGaloisAction_finite : Set.Finite (Set.range A.dualGaloisAction) := by
-  rw [← MonoidHom.coe_range, ← Set.finite_coe_iff, SetLike.coe_sort_coe,
-    A.dualGaloisAction_factor]
+instance finite_range_dualGaloisAction : Finite A.dualGaloisAction.range := by
+  rw [A.dualGaloisAction_factor]
   exact MonoidHom.finite_range_comp _ _
 
 /-- The kernel of the based action on the dual datum is open for the Krull topology. -/

@@ -46,6 +46,23 @@ theorem geometricAction_def
           Field.absoluteGaloisGroup.toAlgEquiv.toMonoidHom :=
   (rfl)
 
+/-- The geometric action fixes the coefficient and acts on the value of the base function. -/
+@[simp↓ low]
+theorem geometricAction_apply_tmul
+    (e : H ≅ TauCeti.CommHopfAlgCat.baseChange (K := AlgebraicClosure k) G)
+    (σ : Field.absoluteGaloisGroup k) (x : WithConv (H →ₐ[AlgebraicClosure k] AlgebraicClosure k))
+    (r : AlgebraicClosure k) (a : G) :
+    (e.geometricAction σ x).ofConv (e.inv (TensorProduct.tmul k r a)) =
+      r * Field.absoluteGaloisGroup.toAlgEquiv σ
+        (x.ofConv (e.inv (TensorProduct.tmul k (1 : AlgebraicClosure k) a))) := by
+  have he (s : AlgebraicClosure k) :
+      _root_.CommHopfAlgCat.ofIso e.symm (TensorProduct.tmul k s a) =
+        e.inv (TensorProduct.tmul k s a) :=
+    _root_.CommHopfAlgCat.ofIso_apply e.symm _
+  rw [← he r, ← he 1, geometricAction_def, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
+  exact BialgEquiv.scalarActionOnPoints_apply_tmul (k := k) (K := AlgebraicClosure k) (A := G)
+    (_root_.CommHopfAlgCat.ofIso e.symm) (Field.absoluteGaloisGroup.toAlgEquiv σ) x r a
+
 /-- On functions defined over the base field the geometric action acts on values. -/
 @[simp↓]
 theorem geometricAction_apply
@@ -55,11 +72,6 @@ theorem geometricAction_apply
     (e.geometricAction σ x).ofConv (e.inv (TensorProduct.tmul k (1 : AlgebraicClosure k) a)) =
       Field.absoluteGaloisGroup.toAlgEquiv σ
         (x.ofConv (e.inv (TensorProduct.tmul k (1 : AlgebraicClosure k) a))) := by
-  have he : _root_.CommHopfAlgCat.ofIso e.symm (TensorProduct.tmul k (1 : AlgebraicClosure k) a) =
-      e.inv (TensorProduct.tmul k (1 : AlgebraicClosure k) a) :=
-    _root_.CommHopfAlgCat.ofIso_apply e.symm _
-  rw [← he, geometricAction_def, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
-  exact BialgEquiv.scalarActionOnPoints_apply_one_tmul (k := k) (K := AlgebraicClosure k) (A := G)
-      (_root_.CommHopfAlgCat.ofIso e.symm) (Field.absoluteGaloisGroup.toAlgEquiv σ) x a
+  simpa only [one_mul] using e.geometricAction_apply_tmul σ x 1 a
 
 end CategoryTheory.Iso
