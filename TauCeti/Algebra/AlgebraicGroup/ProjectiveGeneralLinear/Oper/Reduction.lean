@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Oper.Isomonodromy
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Oper.RootDatum
-public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Oper.Scalar
+public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Oper.Scalar.Basic
 import TauCeti.RingTheory.Derivation.Matrix.CyclicVector
 
 /-!

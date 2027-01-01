@@ -32,21 +32,18 @@ variable {R H V : Type*} [CommRing R] [HasUniqueDiv R] [LieRing H] [LieAlgebra R
 /-- The linear extension of the given mode family: a pair `(u, z)` of a Laurent polynomial
 `u = ∑ₙ uₙ tⁿ` and a central coordinate `z` acts by `∑ₙ uₙ(n) + z`. -/
 private def modeAction : HeisenbergAlgebra B hB →ₗ[R] Module.End R V :=
-  (Finsupp.lsum R a ∘ₗ (toFinsupp R ℤ H).toLinearMap) ∘ₗ
-      (ofTwoCocycle.proj (heisenbergCocycle B hB)).toLinearMap +
-    (LinearMap.smulRight (TrivialLieModule.equiv R (loopAlgebra R ℤ H) R).toLinearMap 1) ∘ₗ
-      LinearMap.snd R _ _ ∘ₗ (ofProdLinearEquiv (heisenbergCocycle B hB)).symm.toLinearMap
+  ofTwoCocycle.extendLinearMap (heisenbergCocycle B hB)
+    (Finsupp.lsum R a ∘ₗ (toFinsupp R ℤ H).toLinearMap) 1
 
 private theorem modeAction_mode (n : ℤ) (h : H) :
     modeAction B hB a (mode B hB n h) = a n h := by
-  simp only [modeAction, LinearMap.add_apply, LinearMap.comp_apply, LieHom.coe_toLinearMap,
-    ofTwoCocycle.proj_apply, LinearEquiv.coe_toLinearMap, coe_ofProdLinearEquiv_symm, mode_apply,
-    Equiv.symm_apply_apply, toFinsupp_single_tmul, Finsupp.lsum_single, LinearMap.snd_apply,
-    map_zero, add_zero]
+  simp only [modeAction, mode_apply, ofTwoCocycle.extendLinearMap_ofProd, LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap, toFinsupp_single_tmul, Finsupp.lsum_single, map_zero, zero_smul,
+    add_zero]
 
 private theorem modeAction_centralElement :
-    modeAction B hB a (centralElement (heisenbergCocycle B hB)) = 1 := by
-  simp [modeAction, ofTwoCocycle.proj_apply, coe_ofProdLinearEquiv_symm]
+    modeAction B hB a (centralElement (heisenbergCocycle B hB)) = 1 :=
+  ofTwoCocycle.extendLinearMap_centralElement _ _ _
 
 /-- The mode action takes brackets to commutators. Both sides are bilinear, so it suffices to
 compare them on modes and on the central element, where this is the Heisenberg relation. -/

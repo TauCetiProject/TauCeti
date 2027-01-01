@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.GKModule.CommutingAction.ExternalTens
 public import TauCeti.RepresentationTheory.Smooth.Admissible
 import TauCeti.LinearAlgebra.TensorProduct.Separation
 import TauCeti.RepresentationTheory.GKModule.Tensor.Trivial
+import TauCeti.RepresentationTheory.Isotypic.Decomposition
 
 /-!
 # Admissibility of the factors of a joint action
@@ -24,6 +25,19 @@ public section
 noncomputable section
 
 open scoped TensorProduct
+
+/-- Smoothness descends along tensoring with a nonzero trivial representation. -/
+theorem Representation.IsSmooth.of_trivial_tprod {k D V U : Type*} [Field k] [Group D]
+    [TopologicalSpace D] [AddCommGroup V] [Module k V] [Nontrivial V]
+    [AddCommGroup U] [Module k U] {σ : Representation k D U}
+    [((Representation.trivial k D V).tprod σ).IsSmooth] : σ.IsSmooth := by
+  obtain ⟨v, hv⟩ := exists_ne (0 : V)
+  apply Representation.IsSmooth.of_injective (σ.tmulIntertwiningMap V v)
+  apply (injective_iff_map_eq_zero (σ.tmulIntertwiningMap V v).toLinearMap).mpr
+  intro u hu
+  rw [Representation.IntertwiningMap.coe_toLinearMap,
+    Representation.tmulIntertwiningMap_apply_apply] at hu
+  exact by_contra fun hn ↦ TauCeti.tmul_ne_zero hv hn hu
 
 namespace TauCeti.GKModule
 
@@ -57,14 +71,14 @@ def tensorFixed (J : Subgroup D) :
       refine DFunLike.ext _ _ fun v ↦ ?_
       rw [Representation.IntertwiningMap.coe_add, Pi.add_apply]
       apply Subtype.ext
-      change (f (u + u') v).val = (f u v).val + (f u' v).val
-      rw [hf, hf, hf, Submodule.coe_add, map_add, TensorProduct.tmul_add]
+      rw [LieSubmodule.coe_add]
+      simp only [hf, Submodule.coe_add, map_add, TensorProduct.tmul_add]
     map_smul' c u := by
       refine DFunLike.ext _ _ fun v ↦ ?_
       rw [RingHom.id_apply, Representation.IntertwiningMap.smul_apply]
       apply Subtype.ext
-      change (f (c • u) v).val = c • (f u v).val
-      rw [hf, hf, Submodule.coe_smul, map_smul]
+      rw [LieSubmodule.coe_smul]
+      simp only [hf, Submodule.coe_smul, map_smul]
       exact map_smul (TensorProduct.mk k V T v) c _ }
 
 @[simp]
@@ -90,14 +104,10 @@ variable [TopologicalSpace D]
 /-- Smoothness can be read on the second factor if the first factor is nonzero. -/
 theorem isSmooth_right_of_externalTensor [Nontrivial V] [(M.externalTensor σ).ρ.IsSmooth] :
     σ.IsSmooth := by
-  obtain ⟨v, hv⟩ := exists_ne (0 : V)
-  let f : σ.IntertwiningMap (M.externalTensor σ).ρ :=
-    { toLinearMap := (show U →ₗ[k] V ⊗[k] T from TensorProduct.mk k V T v)
-      isIntertwining' g := LinearMap.ext fun u ↦ (externalTensor_ρ_apply_tmul M σ g v u).symm }
-  apply Representation.IsSmooth.of_injective f
-  apply (injective_iff_map_eq_zero f.toLinearMap).2
-  intro u hu
-  exact by_contra fun hn ↦ tmul_ne_zero (N := T) hv hn hu
+  have hs := ‹(M.externalTensor σ).ρ.IsSmooth›
+  rw [externalTensor_ρ] at hs
+  exact (σ.transportEquiv (TrivialLieModule.equiv k L U).symm).isSmooth_iff.mpr
+    (Representation.IsSmooth.of_trivial_tprod (V := V))
 
 /-- Joint admissibility implies admissibility of the second factor as a smooth
 representation, provided the first factor is nonzero. -/
@@ -119,22 +129,23 @@ theorem CommutingAction.IsAdmissible.of_externalTensor_right [Nontrivial V]
   rw [injective_iff_map_eq_zero]
   intro u hu
   obtain ⟨x, hx⟩ := exists_ne (0 : P.toSubmodule)
-  have hxu : M.tensorFixed σ J.toSubgroup u (P.subtype x) = 0 :=
-    DFunLike.congr_fun hu x
+  have hxu : M.tensorFixed σ J.toSubgroup u (P.subtype x) = 0 := by
+    simpa only [F, LinearMap.comp_apply, LinearMap.flip_apply,
+      ← Representation.IntertwiningMap.comp_def, Representation.IntertwiningMap.comp_apply,
+      Representation.IntertwiningMap.coe_zero, Pi.zero_apply] using DFunLike.congr_fun hu x
   by_contra hn
   apply hx
   have hzero := tensorFixed_injective hn (hxu.trans (map_zero _).symm)
   exact P.subtype_injective (hzero.trans (map_zero _).symm)
 
-/-- For an irreducible admissible external tensor product, the first factor
-is a Harish-Chandra module if every open subgroup of the second group
-contains a compact open subgroup. -/
-theorem CommutingAction.IsIrreducible.isHarishChandraModule_of_externalTensor
-    (hi : (M.externalTensor σ).IsIrreducible) (ha : (M.externalTensor σ).IsAdmissible)
-    (hD : IsCoinitial {J : OpenSubgroup D | IsCompact (J : Set D)}) : M.IsHarishChandraModule := by
-  have hl := hi.of_externalTensor_left
-  have := hl.nontrivial
-  have := hi.of_externalTensor_right.nontrivial
+/-- A nonzero finite-place factor detects finite multiplicities on the first factor
+when compact open subgroups are coinitial among open subgroups. -/
+theorem CommutingAction.IsAdmissible.hasFiniteMultiplicities_of_externalTensor_left
+    [Nontrivial U] (ha : (M.externalTensor σ).IsAdmissible)
+    (hD : IsCoinitial {J : OpenSubgroup D | IsCompact (J : Set D)}) :
+    M.ρ.HasFiniteMultiplicities := by
+  rcases subsingleton_or_nontrivial V with h | h
+  · exact M.ρ.hasFiniteMultiplicities_of_finiteDimensional
   have := ha.isSmooth
   obtain ⟨u, hu⟩ := exists_ne (0 : U)
   have hs := isSmooth_right_of_externalTensor (M := M) (σ := σ)
@@ -142,7 +153,17 @@ theorem CommutingAction.IsIrreducible.isHarishChandraModule_of_externalTensor
   let w : Representation.invariants (σ.comp J.toSubgroup.subtype) :=
     ⟨u, Representation.mem_invariants_comp_subtype_iff.mpr hJu⟩
   have hw : w ≠ 0 := fun e ↦ hu (congrArg Subtype.val e)
-  exact hl.isHarishChandraModule_iff.mpr ((ha.hasFiniteMultiplicities_invariants J hJ).of_injective
-    (M.tensorFixed σ J.toSubgroup w) (tensorFixed_injective hw))
+  exact (ha.hasFiniteMultiplicities_invariants J hJ).of_injective
+    (M.tensorFixed σ J.toSubgroup w) (tensorFixed_injective hw)
+
+/-- For an irreducible admissible external tensor product, the first factor
+is a Harish-Chandra module if every open subgroup of the second group
+contains a compact open subgroup. -/
+theorem CommutingAction.IsIrreducible.isHarishChandraModule_of_externalTensor
+    (hi : (M.externalTensor σ).IsIrreducible) (ha : (M.externalTensor σ).IsAdmissible)
+    (hD : IsCoinitial {J : OpenSubgroup D | IsCompact (J : Set D)}) : M.IsHarishChandraModule := by
+  have := hi.of_externalTensor_right.nontrivial
+  exact hi.of_externalTensor_left.isHarishChandraModule_iff.mpr
+    (ha.hasFiniteMultiplicities_of_externalTensor_left hD)
 
 end TauCeti.GKModule

@@ -56,6 +56,10 @@ is continuous and `induced π` is strongly continuous.
 * `ContRepresentation.continuous_induced_apply`: induction from an open subgroup of finite index
   preserves strong continuity.
 * `ContRepresentation.isUnitary_induced`: induction preserves unitarity.
+* `ContRepresentation.inner_induced_inducedSingle_one`,
+  `ContRepresentation.inner_induced_inducedSingle_one_of_notMem`: for unitary `π`, the
+  coefficients at elements of `K` on functions supported on `K` are those of `π`; for every `π`, the
+  coefficients on such functions vanish off `K`.
 * `ContRepresentation.hasAlmostInvariantVectors_induced`: induction preserves almost invariant
   vectors.
 * `ContRepresentation.apply_mem_invariants_of_mem_invariants_induced`: the values of a vector of
@@ -390,6 +394,37 @@ theorem isUnitary_induced (hπ : π.IsUnitary) : (induced π).IsUnitary := by
     simp_rw [induced_apply_apply, hπ.norm_map]
     exact Fintype.sum_equiv (MulAction.toPerm g⁻¹) _ _ fun y ↦ rfl
   exact (pow_left_inj₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).mp h
+
+open scoped InnerProductSpace
+
+variable (π) in
+/-- The functions `ι_a v` and `ι_b w` supported on different cosets are orthogonal. -/
+theorem inner_inducedSingle_of_ne {a b : G} (h : (a : G ⧸ K) ≠ b) (v w : V) :
+    ⟪inducedSingle π a v, inducedSingle π b w⟫_𝕜 = 0 := by
+  classical
+  simp [inducedSingle, PiLp.inner_apply, PiLp.single_apply, apply_ite, h.symm]
+
+/-- For a unitary representation, `v ↦ ι_b v` preserves inner products. -/
+@[simp]
+theorem inner_inducedSingle_self (hπ : π.IsUnitary) (b : G) (v w : V) :
+    ⟪inducedSingle π b v, inducedSingle π b w⟫_𝕜 = ⟪v, w⟫_𝕜 := by
+  classical
+  simp [inducedSingle, PiLp.inner_apply, PiLp.single_apply, apply_ite, hπ.inner_map_map]
+
+/-- For a unitary representation `π` and `k ∈ K`, the coefficient at `k` of the induced
+representation on functions supported on `K` is the coefficient of `π`. -/
+theorem inner_induced_inducedSingle_one (hπ : π.IsUnitary) (k : K) (v w : V) :
+    ⟪induced π k (inducedSingle π 1 v), inducedSingle π 1 w⟫_𝕜 = ⟪π k v, w⟫_𝕜 := by
+  rw [induced_inducedSingle, mul_one, ← one_mul (k : G), inducedSingle_mul,
+    inner_inducedSingle_self hπ]
+
+variable (π) in
+/-- For `g ∉ K`, the coefficient at `g` of the induced representation on functions supported on `K`
+vanishes. -/
+theorem inner_induced_inducedSingle_one_of_notMem {g : G} (hg : g ∉ K) (v w : V) :
+    ⟪induced π g (inducedSingle π 1 v), inducedSingle π 1 w⟫_𝕜 = 0 := by
+  rw [induced_inducedSingle, mul_one]
+  exact inner_inducedSingle_of_ne π (fun h ↦ hg (by simpa using QuotientGroup.eq.1 h.symm)) v w
 
 end Unitary
 

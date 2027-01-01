@@ -7,9 +7,12 @@ module
 
 public import Mathlib.Topology.EMetricSpace.BoundedVariation
 public import Mathlib.Topology.EMetricSpace.Diam
+public import Mathlib.Topology.MetricSpace.Bounded
 
 /-!
-# Diameter and variation of a closed path
+# Diameter and variation
+
+A map of bounded variation has bounded image.
 
 For a map with equal endpoint values, the variation pays for the distance between any two
 values twice, once between the two parameters and once via the endpoints. Applied to a
@@ -19,6 +22,13 @@ real-valued projection, this bounds twice the width of the trace by the projecte
 public section
 
 open Metric Set
+
+/-- The image of a map of bounded variation is bounded. -/
+theorem BoundedVariationOn.isBounded_image {α X : Type*} [LinearOrder α] [PseudoMetricSpace X]
+    {f : α → X} {s : Set α} (hf : BoundedVariationOn f s) : Bornology.IsBounded (f '' s) := by
+  refine isBounded_iff_ediam_ne_top.2 (ne_top_of_le_ne_top hf (ediam_le ?_))
+  rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩
+  exact eVariationOn.edist_le f hx hy
 
 namespace TauCeti
 

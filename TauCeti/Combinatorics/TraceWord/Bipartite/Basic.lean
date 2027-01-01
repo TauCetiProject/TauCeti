@@ -13,7 +13,7 @@ public import Mathlib.Data.Fintype.Sum
 /-!
 # Vertex and edge counts of bipartite trace words
 
-The trace of `(X Xᴴ) ^ k` for a rectangular matrix `X` expands over the closed words
+For `k ≠ 0`, the trace of `(X Xᴴ) ^ k` for a rectangular matrix `X` expands over the closed words
 
 `u 0, v 0, u 1, v 1, …, u (k - 1), v (k - 1), u 0`
 

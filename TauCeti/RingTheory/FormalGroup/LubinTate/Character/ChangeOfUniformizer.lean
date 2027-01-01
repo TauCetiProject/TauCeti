@@ -163,7 +163,8 @@ theorem character_eq_mul_character [IsDomain A] [IsDiscreteValuationRing A]
   rw [smul_eq_mul, Ideal.mul_top]
   refine Ideal.pow_le_pow_right m.le_succ ?_
   -- `t` is a torsion point of `F_f` of exact level `m + 1`, and `θ(t)` is one of `F_g`
-  obtain ⟨t, ht, ht'⟩ := exists_aeval_iterate_succ_eq_zero_and_ne_zero hπ hf (hL (m + 1))
+  obtain ⟨t, ht, ht'⟩ := exists_aeval_iterate_succ_eq_zero_and_ne_zero
+    (by simpa using hπ.ne_zero) hπ.not_isUnit hf (hL (m + 1))
   have htA := (aeval_iterate_comp_map_algebraMap (S := A) f (m + 1) t).trans ht
   have hlevel (k : ℕ) := aeval_aevalRoot_iterate_eq_zero_iff (hf.map (algebraMap O A) rfl)
     (hfix f) (hfix g) w.isUnit

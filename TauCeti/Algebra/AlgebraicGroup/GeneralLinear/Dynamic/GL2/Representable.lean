@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.GL2.Subgroups
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.Weight.Parabolic.Basic
-public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.Weight.Levi.DiagonalTorus
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.Weight.Levi.Basic
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Levi.DiagonalTorus
 
 /-!
 # Representability of the dynamic subgroups of `GL₂`
@@ -201,8 +202,8 @@ theorem coe_splitTorusLeviMulEquiv_apply (A : CommAlgCat.{w} R)
       HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R 2) A) = _
   refine (coe_weightLeviPointsIso_hom_app_apply R (UpperTriangular.weights 2) (A := A) _).trans ?_
   rw [← mapPointsFunctor_diagonalTorusCoordinateMap_app,
-    ← weightLeviCoordinateMap_comp_weightLeviDiagonalCoordinateIso_hom R (UpperTriangular.weights 2)
-      (UpperTriangular.weights_injective 2),
+    ← mkQuotient_comp_weightLeviDiagonalCoordinateMap R (UpperTriangular.weights 2),
+    ← weightLeviDiagonalCoordinateIso_hom R _ (UpperTriangular.weights_injective 2),
     CommHopfAlgCat.Hom.mapPointsFunctor_comp, NatTrans.comp_app]
   rfl
 

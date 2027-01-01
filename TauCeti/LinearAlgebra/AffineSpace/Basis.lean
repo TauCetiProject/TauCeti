@@ -25,6 +25,10 @@ of an affine basis by the vanishing of the other barycentric coordinates
 (`AffineBasis.mem_affineSpan_image_iff`), the coordinate description of the faces of the simplex
 spanned by the basis.
 
+Mathlib recovers a point from its barycentric coordinates when the index type is finite. For an
+arbitrary index type, the same holds over every large enough finite set of indices
+(`AffineBasis.exists_finset_forall_affineCombination_coord_eq_self`).
+
 ## Main statements
 
 * `AffineBasis.coord_apply_of_forall_apply_eq`: an affine map sending the affine basis `b` to the
@@ -35,7 +39,10 @@ spanned by the basis.
 * `AffineBasis.coord_lineMap`: the barycentric coordinates of a point of the segment between two
   points of an affine basis;
 * `AffineBasis.mem_affineSpan_image_iff`: a point lies in the affine span of the points `b i`,
-  `i ∈ s`, iff its barycentric coordinates outside `s` vanish.
+  `i ∈ s`, iff its barycentric coordinates outside `s` vanish;
+* `AffineBasis.exists_finset_forall_affineCombination_coord_eq_self` and
+  `AffineBasis.exists_finset_forall_linear_combination_coord_eq_self`: over every large enough
+  finite set of indices, the barycentric coordinates of a point sum to `1` and recombine to it.
 -/
 
 public section
@@ -79,6 +86,37 @@ theorem coord_lineMap [DecidableEq ι] (i j l : ι) (t : k) :
     b.coord i (AffineMap.lineMap (b j) (b l) t) =
       AffineMap.lineMap (if i = j then (1 : k) else 0) (if i = l then 1 else 0) t := by
   rw [(b.coord i).apply_lineMap, b.coord_apply, b.coord_apply]
+
+/-- Over every large enough finite set of indices, the barycentric coordinates of a point `q` sum to
+`1` and their affine combination is `q`. For a finite index type, see Mathlib's
+`AffineBasis.sum_coord_apply_eq_one` and `AffineBasis.affineCombination_coord_eq_self`. -/
+theorem exists_finset_forall_affineCombination_coord_eq_self (q : P) :
+    ∃ t : Finset ι, ∀ u : Finset ι, t ⊆ u →
+      ∑ i ∈ u, b.coord i q = 1 ∧ u.affineCombination k b (fun i ↦ b.coord i q) = q := by
+  rcases subsingleton_or_nontrivial k with _ | _
+  · have := Module.subsingleton k V
+    have := (AddTorsor.subsingleton_iff V P).1 this
+    exact ⟨∅, fun _ _ ↦ ⟨Subsingleton.elim _ _, Subsingleton.elim _ _⟩⟩
+  obtain ⟨t, w, hw, hq⟩ := (mem_affineSpan_iff_eq_affineCombination k V).1
+    (b.tot.symm ▸ AffineSubspace.mem_top k V q)
+  have hcoord : (fun i ↦ b.coord i q) = Set.indicator (t : Set ι) w := by
+    ext i
+    by_cases hi : i ∈ t
+    · simpa [hi, hq] using b.coord_apply_combination_of_mem hi hw
+    · simpa [hi, hq] using b.coord_apply_combination_of_notMem hi hw
+  refine ⟨t, fun u htu ↦ ?_⟩
+  rw [hcoord, ← t.affineCombination_indicator_subset w b htu, Finset.sum_indicator_subset w htu]
+  exact ⟨hw, hq.symm⟩
+
+/-- A variant of `AffineBasis.exists_finset_forall_affineCombination_coord_eq_self` for an affine
+basis of a module, with a linear combination. -/
+theorem exists_finset_forall_linear_combination_coord_eq_self (b : AffineBasis ι k V) (v : V) :
+    ∃ t : Finset ι, ∀ u : Finset ι, t ⊆ u →
+      ∑ i ∈ u, b.coord i v = 1 ∧ ∑ i ∈ u, b.coord i v • b i = v := by
+  obtain ⟨t, ht⟩ := b.exists_finset_forall_affineCombination_coord_eq_self v
+  refine ⟨t, fun u htu ↦ ?_⟩
+  obtain ⟨hsum, hcomb⟩ := ht u htu
+  exact ⟨hsum, by rwa [u.affineCombination_eq_linear_combination _ _ hsum] at hcomb⟩
 
 end Ring
 
