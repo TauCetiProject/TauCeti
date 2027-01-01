@@ -64,89 +64,6 @@ open Module.End ContinuousLinearMap Submodule
 
 namespace IsStarNormal
 
-section RCLike
-
-variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E]
-  {T : E →L[𝕜] E}
-
-/-- An eigenvalue of a normal operator `T` outside a finite set `F` is bounded in absolute value by
-the norm of `T - ∑ μ ∈ F, μ • P μ`: its eigenvectors are killed by every `P μ` with `μ ∈ F`. -/
-private theorem norm_le_norm_sub_sum_smul_starProjection_eigenspace (hT : IsStarNormal T)
-    {F : Finset 𝕜} {ν : 𝕜} (hν : HasEigenvalue (T : Module.End 𝕜 E) ν) (hνF : ν ∉ F) :
-    ‖ν‖ ≤ ‖T - ∑ μ ∈ F, μ • (eigenspace (T : Module.End 𝕜 E) μ).starProjection‖ := by
-  obtain ⟨v, hv⟩ := hν.exists_hasEigenvector
-  have hSv : (T - ∑ μ ∈ F, μ • (eigenspace (T : Module.End 𝕜 E) μ).starProjection) v = ν • v := by
-    rw [sub_apply, sum_apply, Finset.sum_eq_zero fun μ hμ ↦ ?_, sub_zero]
-    · exact mem_eigenspace_iff.1 hv.1
-    · have hνμ : ν ≠ μ := (ne_of_mem_of_not_mem hμ hνF).symm
-      rw [smul_apply, (starProjection_apply_eq_zero_iff _).2
-        (isOrtho_iff_le.1 (hT.orthogonalFamily_eigenspaces.isOrtho hνμ) hv.1), smul_zero]
-  refine le_of_mul_le_mul_right ?_ (norm_pos_iff.2 hv.2)
-  rw [← norm_smul, ← hSv]
-  exact le_opNorm _ v
-
-/-- The remainder `T - ∑ μ ∈ F, μ • P μ` of a normal operator is normal: the eigenprojections
-commute with `T`, with `T†` and with each other. -/
-private theorem isStarNormal_sub_sum_smul_starProjection_eigenspace (hT : IsStarNormal T)
-    (F : Finset 𝕜) :
-    IsStarNormal (T - ∑ μ ∈ F, μ • (eigenspace (T : Module.End 𝕜 E) μ).starProjection) := by
-  set P : 𝕜 → E →L[𝕜] E := fun μ ↦ (eigenspace (T : Module.End 𝕜 E) μ).starProjection
-  have hPsa (μ : 𝕜) : star (P μ) = P μ := (isSelfAdjoint_starProjection _).star_eq
-  have hPT (μ : 𝕜) : Commute (P μ) T := hT.commute_starProjection_eigenspace μ
-  have hPT' (μ : 𝕜) : Commute (P μ) (star T) := by
-    simpa only [hPsa] using (hPT μ).star_star
-  have hPP (μ ν : 𝕜) : Commute (P μ) (P ν) := by
-    rcases eq_or_ne μ ν with rfl | h
-    · exact .refl _
-    · exact (hT.starProjection_eigenspace_mul_starProjection_eigenspace h).trans
-        (hT.starProjection_eigenspace_mul_starProjection_eigenspace h.symm).symm
-  -- `set` does not abstract `P μ` under the binder of the sum, so fold it by hand.
-  have hsum : ∑ μ ∈ F, μ • (eigenspace (T : Module.End 𝕜 E) μ).starProjection =
-      ∑ μ ∈ F, μ • P μ := rfl
-  refine ⟨?_⟩
-  rw [hsum, star_sub, star_sum]
-  simp only [star_smul, hPsa]
-  refine .sub_left (.sub_right hT.star_comm_self
-    (.sum_right _ _ _ fun (μ : 𝕜) _ ↦ (hPT' μ).symm.smul_right μ))
-    (.sum_left _ _ _ fun (ν : 𝕜) _ ↦ ?_)
-  exact ((hPT ν).sub_right (.sum_right _ _ _ fun (μ : 𝕜) _ ↦ (hPP ν μ).smul_right μ)).smul_left _
-
-/-- A nonzero eigenvalue of the remainder `T - ∑ μ ∈ F, μ • P μ` of a normal operator is an
-eigenvalue of `T` outside `F`. -/
-private theorem hasEigenvalue_of_hasEigenvalue_sub_sum_smul_starProjection_eigenspace
-    (hT : IsStarNormal T) {F : Finset 𝕜} {ν : 𝕜} (hν0 : ν ≠ 0)
-    (hν : HasEigenvalue
-      ((T - ∑ μ ∈ F, μ • (eigenspace (T : Module.End 𝕜 E) μ).starProjection : E →L[𝕜] E) :
-        Module.End 𝕜 E) ν) :
-    HasEigenvalue (T : Module.End 𝕜 E) ν ∧ ν ∉ F := by
-  set P : 𝕜 → E →L[𝕜] E := fun μ ↦ (eigenspace (T : Module.End 𝕜 E) μ).starProjection
-  set S := T - ∑ μ ∈ F, μ • P μ with hS
-  obtain ⟨v, hv⟩ := hν.exists_hasEigenvector
-  have hSv : S v = ν • v := mem_eigenspace_iff.1 hv.1
-  have hTP (μ : 𝕜) : T * P μ = μ • P μ := by
-    ext x
-    exact mem_eigenspace_iff.1 ((eigenspace (T : Module.End 𝕜 E) μ).starProjection_apply_mem x)
-  -- For `μ ∈ F`, `P μ S = μ P μ - μ P μ = 0`, so `ν P μ v = P μ (S v) = 0`.
-  have hPv {μ : 𝕜} (hμ : μ ∈ F) : P μ v = 0 := by
-    have h0 : P μ * S = 0 := by
-      rw [hS, mul_sub, Finset.mul_sum, Finset.sum_eq_single μ (fun l _ h ↦ by
-        rw [mul_smul_comm, hT.starProjection_eigenspace_mul_starProjection_eigenspace h.symm,
-          smul_zero]) (fun h ↦ (h hμ).elim), mul_smul_comm,
-        (hT.commute_starProjection_eigenspace μ).eq, hTP,
-        (isIdempotentElem_starProjection _).eq, sub_self]
-    have : ν • P μ v = 0 := by
-      rw [← map_smul, ← hSv, ← mul_apply_eq_comp, h0, zero_apply]
-    exact (smul_eq_zero.1 this).resolve_left hν0
-  -- Hence `T v = S v + ∑ μ ∈ F, μ • P μ v = ν v`.
-  have hTv : T v = ν • v := by
-    rw [show T v = S v + ∑ μ ∈ F, μ • P μ v by simp [hS], hSv,
-      Finset.sum_eq_zero fun μ hμ ↦ by rw [hPv hμ, smul_zero], add_zero]
-  refine ⟨hasEigenvalue_of_hasEigenvector ⟨mem_eigenspace_iff.2 hTv, hv.2⟩, fun hνF ↦ hv.2 ?_⟩
-  rw [← hPv hνF]
-  exact (starProjection_eq_self_iff.2 (mem_eigenspace_iff.2 hTv)).symm
-
-end RCLike
-
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] [CompleteSpace E]
   {T : E →L[ℂ] E}
 
@@ -180,12 +97,8 @@ theorem norm_sub_sum_smul_starProjection_eigenspace (hT : IsStarNormal T)
   refine le_antisymm ?_ (Real.iSup_le hge (norm_nonneg _))
   -- `S = T (1 - ∑ μ ∈ F, P μ)` is compact, and it is normal.
   have hSc : IsCompactOperator S := by
-    have hTP (μ : ℂ) : T * (eigenspace (T : Module.End ℂ E) μ).starProjection =
-        μ • (eigenspace (T : Module.End ℂ E) μ).starProjection := by
-      ext x
-      exact mem_eigenspace_iff.1 ((eigenspace (T : Module.End ℂ E) μ).starProjection_apply_mem x)
     have : S = T * (1 - ∑ μ ∈ F, (eigenspace (T : Module.End ℂ E) μ).starProjection) := by
-      simp only [hS, mul_sub, mul_one, Finset.mul_sum, hTP]
+      simp only [hS, mul_sub, mul_one, Finset.mul_sum, mul_starProjection_eigenspace]
     rw [this, FunLike.coe_mul_eq_comp]
     exact hc.comp_clm _
   have hsup0 : 0 ≤ ⨆ μ : {μ : ℂ // HasEigenvalue (T : Module.End ℂ E) μ ∧ μ ∉ F}, ‖(μ : ℂ)‖ :=
