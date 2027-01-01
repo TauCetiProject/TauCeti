@@ -508,12 +508,13 @@ theorem exists_hilbertBasis_hermitianDilation_sectionChartSobolevRealization_toL
     (hPe.isSelfAdjoint_hermitianDilation_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he'
       φ t' χ hχ b' hφ hχφ hm.le hP).exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent
       hK
+  simp only [RCLike.ofReal_eq_complex_ofReal] at hB
   choose hBk hBD using hB
   choose u v hQv hPu huv using fun k ↦
     exists_toLp_eq_of_hermitianDilation_sectionChartSobolevRealization_eq_smul hμ he ψ t ρ hρ b hψ
       hρψ he' φ t' χ hχ b' hφ hχφ hE hP hPe hQ hQe hPQ hm (f := ⟨B k, hBk k⟩) (hBD k)
   refine ⟨κ, B, u, v, lam, fun k ↦ ⟨⟨hBk k, hBD k⟩, (huv k).symm, hQv k, hPu k⟩, ?_⟩
-  simpa only [RCLike.norm_ofReal] using
+  simpa only [Complex.norm_real, Real.norm_eq_abs] using
     hK.northcott_norm_of_orthonormal B.orthonormal fun k ↦ ⟨hBk k, hBD k⟩
 
 end IsSectionClassicalElliptic

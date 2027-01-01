@@ -384,13 +384,14 @@ theorem IsClassicalElliptic.exists_hilbertBasis_toLp_eq [NeZero n] {P}
   have hP := hPe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace P)
   -- Its eigenbasis consists of smooth eigenfunctions.
   obtain ⟨κ, b, lam, hb⟩ := hA.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent hK
+  simp only [RCLike.ofReal_eq_complex_ofReal] at hb
   choose hbk hbP using hb
   choose u hPu hu using fun k ↦
     hPe.exists_toLp_eq_of_chartSobolevRealization_eq_smul hμ hc ψ hψ hm (f := ⟨b k, hbk k⟩)
       (hbP k)
   have hub : (fun k ↦ ContinuousMap.toLp 2 μ ℂ (ContinuousMap.ofClass (u k))) = b := funext hu
   refine ⟨κ, b, u, lam, fun k ↦ ⟨(hu k).symm, hPu k⟩, ?_⟩
-  simpa only [RCLike.norm_ofReal] using
+  simpa only [Complex.norm_real, Real.norm_eq_abs] using
     northcott_norm_of_orthonormal_toLp hμ hc ψ hψ P hm.le hP hK (hub ▸ b.orthonormal) hPu
 
 include hμ in

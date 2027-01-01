@@ -352,8 +352,9 @@ private theorem commutator_boundedTransform_eq_integral (h : A.HasCompactResolve
   have hint := integrableOn_bjIntegrand hA hTC
   refine b.ext_inner_apply b fun i j ↦ ?_
   have hF_eig (k) : A.boundedTransform hA (b k) =
-      ((lam k / Real.sqrt (1 + lam k ^ 2) : ℝ) : ℂ) • b k :=
-    A.boundedTransform_apply_of_apply_eq_smul hA ⟨_, (hb k).1⟩ (hb k).2
+      (RCLike.ofReal (lam k / Real.sqrt (1 + lam k ^ 2)) : ℂ) • b k := by
+    rw [RCLike.ofReal_eq_complex_ofReal]
+    exact A.boundedTransform_apply_of_apply_eq_smul hA ⟨_, (hb k).1⟩ (hb k).2
   have hL_comm : ⟪b i, (∫ r in Ioi (0 : ℝ), bjIntegrand A T r) (b j)⟫_ℂ =
       ∫ r in Ioi (0 : ℝ), ⟪b i, bjIntegrand A T r (b j)⟫_ℂ := by
     simpa only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.apply_apply,
@@ -361,11 +362,13 @@ private theorem commutator_boundedTransform_eq_integral (h : A.HasCompactResolve
       (((innerSL ℂ (b i)).comp (ContinuousLinearMap.apply ℂ H (b j))).integral_comp_comm hint).symm
   have hinner (r : ℝ) (hr : 0 < r) : ⟪b i, bjIntegrand A T r (b j)⟫_ℂ =
       (bjKernel (lam i) r - bjKernel (lam j) r) * ⟪b i, T (b j)⟫_ℂ := by
+    have hR (k) := bjMulRes_apply_basis hA hb hr.le k
+    simp only [← RCLike.ofReal_eq_complex_ofReal] at hR
     rw [bjIntegrand, _root_.smul_apply, ← Complex.coe_smul, inner_smul_right,
       ContinuousLinearMap.mul_sub_mul_eq_sylvester,
       ContinuousLinearMap.inner_sylvester_apply_of_apply_eq_smul
         (α := lam i / (1 + r + lam i ^ 2)) (isSelfAdjoint_bjMulRes hA r).isSymmetric T
-        (bjMulRes_apply_basis hA hb hr.le i) (bjMulRes_apply_basis hA hb hr.le j)]
+        (hR i) (hR j)]
     simp only [bjKernel, bjKernelReal, Complex.ofRealCLM_apply,
       Complex.coe_algebraMap, add_right_comm 1 r]
     push_cast; ring
@@ -384,16 +387,13 @@ theorem isCompactOperator_commutator_boundedTransform (h : A.HasCompactResolvent
     {T C : H →L[ℂ] H} (hTC : SylvesterEquation A A T C) :
     IsCompactOperator ⇑(A.boundedTransform hA * T - T * A.boundedTransform hA) := by
   rw [commutator_boundedTransform_eq_integral hA h hTC]
-  -- Membership in the submodule `compactOperator` is compactness by definition.
-  have hmem (S : H →L[ℂ] H) : S ∈ compactOperator (RingHom.id ℂ) H H ↔ IsCompactOperator S :=
-    Iff.rfl
   have hset : (compactOperator (RingHom.id ℂ) H H : Set (H →L[ℂ] H)) =
-      {S : H →L[ℂ] H | IsCompactOperator S} := Set.ext hmem
+      {S : H →L[ℂ] H | IsCompactOperator S} := Set.ext fun _ ↦ TauCeti.mem_compactOperator
   have hclosed : _root_.IsClosed (compactOperator (RingHom.id ℂ) H H : Set (H →L[ℂ] H)) := by
     rw [hset]
     exact isClosed_setOfPred_isCompactOperator
-  refine (hmem _).1 <| MeasureTheory.integral_mem_of_isClosed hclosed
-    (Filter.Eventually.of_forall fun r ↦ (hmem _).2 ?_)
+  refine TauCeti.mem_compactOperator.1 <| MeasureTheory.integral_mem_of_isClosed hclosed
+    (.of_forall fun r ↦ TauCeti.mem_compactOperator.2 ?_)
   have hcomm : IsCompactOperator ⇑(bjMulRes A r * T - T * bjMulRes A r) := by
     rw [FunLike.coe_sub]
     exact ((isCompactOperator_bjMulRes h r).mul_right T).sub

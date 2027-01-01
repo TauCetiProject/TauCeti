@@ -485,6 +485,7 @@ private theorem exists_linearIsometryEquiv (hθ : θ ≤ 1) :
       ∀ u, A.negPow hA h θ (e u) =
         (A.domainCouple hA h hpos hker).sumSpaceEmbed (ComplexMethodSpace.toSum u) := by
   obtain ⟨κ, b, lam, hbA⟩ := hA.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent h
+  simp only [RCLike.ofReal_eq_complex_ofReal] at hbA
   have hlam : ∀ k, 0 < lam k := fun k ↦ by
     obtain ⟨hk, hAk⟩ := hbA k
     exact pos_of_apply_eq_smul hpos hker (u := ⟨b k, hk⟩) (b.orthonormal.ne_zero k) hAk

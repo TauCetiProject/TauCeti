@@ -103,12 +103,14 @@ theorem eigenvalueCount_eq_finrank_pointSpectralSubspace (hA : IsSelfAdjoint A)
     (h : A.HasCompactResolvent) (R : ℝ) :
     A.eigenvalueCount hA R = Module.finrank ℂ (A.pointSpectralSubspace (Set.Icc (-R) R)) := by
   obtain ⟨κ, b, lam, hb⟩ := hA.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent h
+  have hb' := hb
+  simp only [RCLike.ofReal_eq_complex_ofReal] at hb'
   have hfin : {k | |lam k| ≤ R}.Finite := by
     simpa using (h.northcott_norm_of_orthonormal b.orthonormal hb).finite_le R
   have hset : {k | lam k ∈ Set.Icc (-R) R} = (hfin.toFinset : Set κ) := by
     ext k
     simp [abs_le]
-  rw [eigenvalueCount_eq_card hA b hb (s := hfin.toFinset) (by simp),
+  rw [eigenvalueCount_eq_card hA b hb' (s := hfin.toFinset) (by simp),
     hA.isFormalAdjoint.finrank_pointSpectralSubspace_of_hilbertBasis b hb, hset,
     Set.ncard_coe_finset]
 

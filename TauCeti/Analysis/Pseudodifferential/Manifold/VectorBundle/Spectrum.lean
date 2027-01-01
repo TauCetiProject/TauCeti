@@ -535,13 +535,14 @@ theorem IsSectionClassicalElliptic.exists_hilbertBasis_toLp_eq
     hPe.exists_sectionChartSobolevRealization hμ hE hP hm hPP
   -- Its eigenbasis consists of smooth eigensections.
   obtain ⟨κ, B, lam, hB⟩ := hA.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent hK
+  simp only [RCLike.ofReal_eq_complex_ofReal] at hB
   choose hBk hBP using hB
   choose u hPu hu using fun k ↦
     hPe.exists_toLp_eq_of_sectionChartSobolevRealization_eq_smul hμ hc ψ t ρ hρ _ hψ hρψ hP hm
       (f := ⟨B k, hBk k⟩) (hBP k)
   have huB : (fun k ↦ ContMDiffSection.toLp 2 μ (u k)) = B := funext hu
   refine ⟨κ, B, u, lam, fun k ↦ ⟨(hu k).symm, hPu k⟩, ?_⟩
-  simpa only [RCLike.norm_ofReal] using
+  simpa only [Complex.norm_real, Real.norm_eq_abs] using
     northcott_norm_of_orthonormal_contMDiffSection_toLp hμ hc ψ t ρ hρ _ hψ hρψ hm.le hP hK
       (huB ▸ B.orthonormal) hPu
 
