@@ -173,8 +173,7 @@ instance discreteTopology_principalSubgroup {R : Type*} [CommRing R] [IsDedekind
     ((continuous_adeleExtension R K (𝓞 K) K).comp continuous_subtypeVal)
   ext ⟨_, x, rfl⟩
   rw [Set.mem_singleton_iff, Set.mem_preimage, Function.comp_apply,
-    show adeleExtension R K (𝓞 K) K (algebraMap K (AdeleRing R K) x) = algebraMap K 𝔸[K] x from
-      adeleExtension_algebraMap R K (𝓞 K) K x, mem_adeleBox, NNReal.coe_one]
+    adeleExtension_algebraMap, Algebra.algebraMap_self_apply, mem_adeleBox, NNReal.coe_one]
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · obtain rfl : x = 0 := (AdeleRing.algebraMap_injective R K).eq_iff.mp <| by
       simpa using congrArg Subtype.val h

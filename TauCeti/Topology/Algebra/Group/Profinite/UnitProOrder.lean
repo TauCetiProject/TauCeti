@@ -13,8 +13,8 @@ public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Basic
 import Mathlib.Topology.Separation.Connected
 import TauCeti.Data.Nat.Cast.Prime
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
-import TauCeti.Topology.Algebra.Group.OpenSubgroup.Map
 import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.Topology.Algebra.Group.Profinite.ProP.Subgroup
 

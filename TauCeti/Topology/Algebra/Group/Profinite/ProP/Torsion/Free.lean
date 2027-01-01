@@ -8,7 +8,7 @@ module
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Rank
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Torsion.Basic
 import TauCeti.GroupTheory.Index.NSmul
-import TauCeti.Topology.Algebra.Group.OpenSubgroup.Map
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 import TauCeti.Topology.Algebra.Group.Profinite.ProP.Extension
 
 /-!

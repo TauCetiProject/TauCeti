@@ -11,8 +11,8 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicF
 public import TauCeti.RepresentationTheory.Coinduced.Level
 public import TauCeti.RepresentationTheory.Intertwining
 public import TauCeti.RepresentationTheory.Smooth.Basic
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
-import TauCeti.Topology.Algebra.Group.OpenSubgroup.Map
 
 /-!
 # Algebraic modular forms on a hermitian space with an adelic frame

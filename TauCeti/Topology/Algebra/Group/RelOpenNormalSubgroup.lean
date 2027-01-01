@@ -11,7 +11,7 @@ public import Mathlib.Order.Sublattice
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import TauCeti.Topology.Algebra.Group.Basic
 import Mathlib.Data.SetLike.Fintype
-import TauCeti.Topology.Algebra.Group.OpenSubgroup.Map
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 
 /-!
 # Normal subgroups that are open in a given subgroup

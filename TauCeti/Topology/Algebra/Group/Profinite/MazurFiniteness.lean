@@ -11,7 +11,6 @@ public import TauCeti.Topology.Algebra.Group.Profinite.ProP.DualRank
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.PadicInt.Basic
 public import TauCeti.Topology.Algebra.Group.Semidirect.Product
 import Mathlib.RingTheory.Finiteness.Cardinality
-import TauCeti.Topology.Algebra.Group.OpenSubgroup.Map
 
 /-!
 # Mazur's finiteness condition `Φ_p`

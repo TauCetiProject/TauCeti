@@ -12,7 +12,6 @@ public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 import Mathlib.Algebra.Group.Pointwise.Set.Card
 import TauCeti.GroupTheory.Coset.Card
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
-import TauCeti.Topology.Algebra.Group.OpenSubgroup.Map
 
 /-!
 # Haar measures with values in a ring

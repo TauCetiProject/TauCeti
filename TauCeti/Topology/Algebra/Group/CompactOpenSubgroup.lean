@@ -7,7 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Filtered.Final
 public import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
-import TauCeti.Topology.Algebra.Group.OpenSubgroup.Map
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 
 /-!
 # The refinement index of compact open subgroups

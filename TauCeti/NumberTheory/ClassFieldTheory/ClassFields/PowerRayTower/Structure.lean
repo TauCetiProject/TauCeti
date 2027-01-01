@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.PowerRayTower.Fi
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Torsion.Free
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.PadicInt.Split
 import TauCeti.NumberTheory.NumberField.Quadratic.Units
-import TauCeti.Topology.Algebra.Group.OpenSubgroup.Map
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 
 /-!
 # The `ℤ_p`-structure of the Galois group of `K(p^∞ 𝔣)`

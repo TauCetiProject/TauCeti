@@ -9,7 +9,7 @@ public import Mathlib.GroupTheory.Index
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 import Mathlib.GroupTheory.Coset.Card
 import Mathlib.Topology.Constructions
-import TauCeti.Topology.Algebra.Group.OpenSubgroup.Map
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 
 /-!
 # Groups with finitely many open subgroups of bounded index

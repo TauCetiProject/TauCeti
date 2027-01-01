@@ -78,6 +78,7 @@ cosets takes only finitely many values at points coming from a compact set
   `QuotientGroup.countable_of_isOpen_of_lindelofSpace`,
   `QuotientAddGroup.countable_of_isOpen_of_lindelofSpace` the same for a Lindelöf (for instance
   σ-compact) group.
+* `Subgroup.isOpen_map_subtype`: an open subgroup of an open subgroup `J` of `G` is open in `G`.
 * `Subgroup.isOpen_conjAct_smul_subgroupOf`: for `K` open, `H ∩ aKa⁻¹` is open in `H`.
 * `Subgroup.isClosed_of_isOpen_subgroupOf`, `AddSubgroup.isClosed_of_isOpen_addSubgroupOf`: a
   subgroup open in a closed subgroup is closed.
@@ -413,6 +414,16 @@ theorem QuotientGroup.countable_of_isOpen_of_lindelofSpace {G : Type*} [Group G]
   exact countable_of_Lindelof_of_discrete
 
 namespace Subgroup
+
+/-- If `J` is an open subgroup of `G` and `H` is an open subgroup of `J`, then `H` is open in
+`G`. -/
+@[to_additive /-- If `J` is an open additive subgroup of `G` and `H` is an open additive subgroup of
+`J`, then `H` is open in `G`. -/]
+theorem isOpen_map_subtype {G : Type*} [Group G] [TopologicalSpace G] {J : Subgroup G}
+    (hJ : IsOpen (J : Set G)) {H : Subgroup J} (hH : IsOpen (H : Set J)) :
+    IsOpen (H.map J.subtype : Set G) := by
+  rw [coe_map]
+  exact hJ.isOpenMap_subtypeVal _ hH
 
 open scoped Pointwise
 

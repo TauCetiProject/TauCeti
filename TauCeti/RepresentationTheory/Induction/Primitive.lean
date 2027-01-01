@@ -33,7 +33,7 @@ import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.Quotient
 import TauCeti.RepresentationTheory.Semisimple.Induction
 import TauCeti.RepresentationTheory.Unipotent.Semisimple
-import TauCeti.Topology.Algebra.Group.OpenSubgroup.Map
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 
 /-!
 # Weakly and strongly primitive representations

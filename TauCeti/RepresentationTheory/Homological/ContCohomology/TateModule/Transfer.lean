@@ -13,7 +13,7 @@ import TauCeti.RepresentationTheory.Homological.ContCohomology.Corestriction.Tra
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Naturality
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Restriction
 import TauCeti.RepresentationTheory.Homological.ContCohomology.ProjectionFormula
-import TauCeti.Topology.Algebra.Group.OpenSubgroup.Map
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 
 /-!
 # Tate's transfer argument for cup products of Kummer classes

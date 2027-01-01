@@ -11,8 +11,8 @@ public import TauCeti.Topology.Algebra.Group.Quotient.Basic
 public import TauCeti.Topology.Algebra.Group.TransversalWord
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 import TauCeti.GroupTheory.Index.Map
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
-import TauCeti.Topology.Algebra.Group.OpenSubgroup.Map
 
 /-!
 # Continuity of the monomial homomorphism

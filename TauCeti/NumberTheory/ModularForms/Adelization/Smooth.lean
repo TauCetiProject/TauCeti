@@ -12,7 +12,7 @@ public import TauCeti.NumberTheory.ModularForms.Adelization.Basic
 public import TauCeti.RepresentationTheory.Automorphic.SmoothFunction
 import Mathlib.Topology.Algebra.OpenSubgroup
 import TauCeti.NumberTheory.ModularForms.UnitarySlash.GroupDerivative
-import TauCeti.Topology.Algebra.Group.OpenSubgroup.Map
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.GLPos.Basic
 import TauCeti.Topology.LocallyConstant.Product
 

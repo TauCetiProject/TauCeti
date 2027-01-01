@@ -9,7 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Prod
 public import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.Components
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Rat
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
-import TauCeti.NumberTheory.NumberField.Global.Adeles.Discrete
+import TauCeti.NumberTheory.NumberField.Global.Adeles.RationalMatrices
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 
 /-!
@@ -103,9 +103,7 @@ theorem ofRat_def : ofRat = GeneralLinearGroup.map (algebraMap ℚ (AdeleRing �
 /-- `GL₂(ℚ)` is discrete in `GL₂(𝔸)`. -/
 instance discreteTopology_range_ofRat : DiscreteTopology ofRat.range := by
   rw [ofRat_def]
-  exact (algebraMap ℚ (AdeleRing ℤ ℚ)).discreteTopology_range_generalLinearGroup_map <|
-    .of_subset (GlobalNumberFields.discreteTopology_principalSubgroup ℚ)
-      (Set.range_subset_iff.2 fun q ↦ ⟨q, rfl⟩)
+  infer_instance
 
 /-- The embedding `GL₂(ℝ) → GL₂(𝔸)` with trivial finite part. -/
 def ofReal : GL (Fin 2) ℝ →* GL (Fin 2) (AdeleRing ℤ ℚ) :=
