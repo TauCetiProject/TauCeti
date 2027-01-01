@@ -217,8 +217,10 @@ def frameTorsorMap [IsInvertible M] (e : M ≅ N) :
   haveI : IsInvertible N := .of_iso e
   frameTorsorLift (P := frameTorsor M) (fun U s ↦ e.hom.val.app U (frameSheafObjEquiv U s).val)
     (fun U s ↦ (frameSheafObjEquiv U s).property.map_iso e)
-    (fun _ _ f _ ↦ (PresheafOfModules.naturality_apply e.hom.val f _).symm)
-    (fun U _ s ↦ val_app_smul e.hom _ (frameSheafObjEquiv U s).val)
+    (fun _ V f s ↦ (PresheafOfModules.naturality_apply e.hom.val f _).symm.trans
+      (congrArg (e.hom.val.app V) (frameSheafObjEquiv_map f s).symm))
+    (fun U g s ↦ (congrArg (e.hom.val.app U) (frameSheafObjEquiv_smul g s)).trans
+      (val_app_smul e.hom _ _))
 
 /-- The morphism of torsors of frames induced by an isomorphism `e` applies `e` to frames. -/
 @[simp]

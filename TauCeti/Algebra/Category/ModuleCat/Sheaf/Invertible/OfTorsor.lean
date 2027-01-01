@@ -23,7 +23,9 @@ sheafification: if `p` is a section of `P` over `V`, then a section `m` of the m
 has a coordinate `c p ∈ R(V)` with `m = c p • p` over every `V` over `U`, and `m` is determined by
 the function `c`. The functions which occur are those which commute with restriction and satisfy
 `u * c (u • p) = c p` for units `u`, that is, the equivariant morphisms from `P` to `R` over `U`.
-They form a sheaf, because `R` is one.
+They form a sheaf, because `R` is one. The contracted product with a sheaf of modules in
+`CategoryTheory.Sheaf.Torsor.linearContractedProduct` is over a constant ring, so it does not give
+the action of `R`.
 
 ## Main declarations
 
@@ -237,6 +239,11 @@ private def ofCoord (p : P.sheaf.obj.obj U) (r : R.obj.obj U) : P.coordSubmodule
       exact map_mul (R.obj.map g).hom _ _,
     fun V f g q ↦ by rw [mul_left_comm, mul_ratio_smul]⟩
 
+private lemma ofCoord_val_apply (p : P.sheaf.obj.obj U) (r : R.obj.obj U) (f : U ⟶ V)
+    (q : P.sheaf.obj.obj V) :
+    (ofCoord p r).val V f q = R.obj.map f r * ratio (P.sheaf.obj.map f p) q :=
+  rfl
+
 /-- A section `p` of the torsor `P` over `U` identifies the sections over `U` of the module of `P`
 with `R(U)`: a section is sent to its coordinate with respect to `p`. -/
 def coordEquiv (p : P.sheaf.obj.obj U) :
@@ -251,10 +258,10 @@ def coordEquiv (p : P.sheaf.obj.obj U) :
       left_inv c := coord_ext fun V f q ↦ by
         have h := c.property.1 (𝟙 U) f p
         rw [Category.id_comp] at h
-        exact (congrArg (· * _) h).trans ((mul_comm _ _).trans (ratio_mul_coord c f _ q))
+        rw [ofCoord_val_apply, h, mul_comm, ratio_mul_coord]
       right_inv r := by
-        refine (congrArg (_ * ·) ?_).trans ((mul_one _).trans (Functor.map_id_apply R.obj U r))
-        rw [Functor.map_id_apply, ratio_self] }
+        dsimp only
+        rw [ofCoord_val_apply, Functor.map_id_apply, Functor.map_id_apply, ratio_self, mul_one] }
 
 private lemma coordEquiv_eq (p : P.sheaf.obj.obj U) (m : P.toSheafOfModules.val.obj U) :
     coordEquiv p m = (coordFun m).val U (𝟙 U) p :=
@@ -600,6 +607,8 @@ lemma toSheafOfModulesIso_inv_val_app (p : P.sheaf.obj.obj U) :
     (toSheafOfModulesIso φ).inv.val.app U
       (SheafOfModules.frameSheafObjEquiv.{u, u, u} U (φ.hom.hom.app U p)).val = frame p := by
   rw [← toSheafOfModulesIso_hom_val_app_frame]
+  -- on sections, a composition and the identity of sheaves of modules are those of maps, by
+  -- definition
   exact congrArg (fun χ : P.toSheafOfModules ⟶ P.toSheafOfModules ↦ χ.val.app U (frame p))
     (toSheafOfModulesIso φ).hom_inv_id
 

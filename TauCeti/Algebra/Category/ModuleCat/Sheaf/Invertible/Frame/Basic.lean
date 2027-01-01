@@ -13,9 +13,9 @@ public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Invertible.LocalBasis
 
 Let `R` be a sheaf of rings on a site and `M` a sheaf of `R`-modules. A *frame* of `M`
 over `U` is a section `s` of `M` over `U` such that, for every `V` over `U`, every section of `M`
-over `V` is a unique multiple of the restriction of `s`. Frames over `U` are the same as
-isomorphisms from `R` to `M` over `U`, so a sheaf of modules is invertible if and only if it has
-frames locally.
+over `V` is a unique multiple of the restriction of `s`. Multiplication by a frame over `U` is an
+isomorphism from `R` to `M` over `U` (`TauCeti.SheafOfModules.unitOverIsoOfBijectiveSMul`), and a
+sheaf of modules is invertible if and only if it has frames locally.
 
 Frames restrict to frames, the units of `R(U)` act on the frames over `U`, and any two frames over
 `U` differ by a unique unit. Being a frame is a local property, and it can be checked on local
@@ -102,6 +102,7 @@ lemma existsUnique_units_smul_eq (hs : IsFrame s) (ht : IsFrame t) :
 /-- An isomorphism of sheaves of modules sends frames to frames. -/
 lemma map_iso (hs : IsFrame s) (e : M ≅ N) : IsFrame (e.hom.val.app U s) := fun V f ↦ by
   have he : Function.Bijective (e.hom.val.app V) :=
+    -- the functor of sections over `V` sends `e.hom` to `e.hom.val.app V`, by definition
     ConcreteCategory.bijective_of_isIso
       ((SheafOfModules.evaluation R V).map e.hom)
   refine (congrArg Function.Bijective (funext fun r ↦ ?_)).mp (he.comp (hs f))

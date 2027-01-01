@@ -83,6 +83,8 @@ namespace SheafOfModules
 /-- Invertibility is a monoidal property of `𝒪_X`-modules: the structure sheaf is invertible, and
 the tensor product of two invertible sheaves in `X.Modules` is invertible. -/
 instance isMonoidal_isInvertible (X : Scheme.{u}) : (isInvertible X).IsMonoidal :=
+  -- by definition, `X.Modules` with its tensor product is the category of sheaves of modules over
+  -- the sheaf of rings underlying `X.sheaf`, and `isInvertible X` is the property there
   _root_.SheafOfModules.isMonoidal_isInvertible X.sheaf
 
 /-- The monoidal tensor product of two invertible sheaves is invertible. -/
