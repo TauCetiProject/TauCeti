@@ -37,9 +37,11 @@ The comparison is an isomorphism exactly when `Hₘ(Z)` is the colimit of the ho
 homotopy pullbacks `Wₙ ×_Y Z'`
 (`TauCeti.DGMorseRegionDatum.CellChains.isIso_directLimitFibrationHomologyMap_iff`). This condition
 involves only the regions and the maps `φₙ`, `jₙ` and `p`. It says that the regions approximate `Y`
-as far as the homology of `Z` can see. For the closed broken geodesics in the free loop space of a
-closed Riemannian manifold it is verified in
-`TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.DGMorse.CellSystem.Fibration`.
+as far as the homology of `Z` can see. For the regions of closed broken geodesics over a union `S`
+of path components of the free loop space of a closed Riemannian manifold, a positive cut-off, and
+maps `p` with values in `S`, it is verified in
+`TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.DGMorse.Fibration`
+(`TauCeti.Manifold.nonempty_isColimit_mapCocone_replacementPullbackCocone_freeLoopRegion`).
 
 ## Main definitions
 
