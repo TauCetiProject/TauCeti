@@ -45,6 +45,8 @@ group of `L`, and this homomorphism compares the abelianization with the idele c
   power by the order of its image in `G` is known.
 * `GroupExtension.InducesAction.smul_transfer`: the values of the transfer are fixed by `G`.
 * `GroupExtension.transfer_restrict_ker_comp`: transitivity of the transfer.
+* `GroupExtension.transfer_transfer_comp_symm`: transitivity of the transfer for an extension whose
+  middle group is a subgroup of finite index.
 * `GroupExtension.InducesAction.transfer_restrict_conjNormal`: over a normal subgroup `H` of `G`,
   the transfer is equivariant for conjugation by `E`.
 * `GroupExtension.map_inl_transfer`: a homomorphism from `E` to a commutative group takes on the
@@ -141,6 +143,34 @@ theorem transfer_restrict_of_eq_top [Finite G] {H : Subgroup G} (hH : H = ⊤)
   · simpa [σ] using congrArg Subtype.val hgh
   · simp [σ]
   · simpa using hm g
+
+/-- **Transitivity of the transfer for a subextension.** Let `T` be an extension of a finite group
+by `M` whose middle group is identified by `e` with a subgroup `H` of finite index in `E`,
+compatibly with the inclusions of `M`. The transfer from `E` to `H` of the transfer of `T` is the
+transfer of `S`. -/
+theorem transfer_transfer_comp_symm {E' G' : Type*} [Group E'] [Group G'] [Finite G] [Finite G']
+    {T : GroupExtension M E' G'} {H : Subgroup E} [H.FiniteIndex] (e : E' ≃* H)
+    (he : ∀ m, (e (T.inl m) : E) = S.inl m) :
+    MonoidHom.transfer (T.transfer.comp e.symm.toMonoidHom) = S.transfer := by
+  have := S.finiteIndex_range_inl
+  have := T.finiteIndex_range_inl
+  have hle : S.inl.range ≤ H := by
+    rintro _ ⟨m, rfl⟩
+    exact he m ▸ (e (T.inl m)).property
+  rw [S.transfer_def, ← MonoidHom.transfer_transfer hle]
+  congr 1
+  ext x
+  obtain ⟨y, rfl⟩ := e.surjective x
+  rw [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulEquiv.symm_apply_apply, T.transfer_def]
+  -- `e` carries the image of `M` in the middle group of `T` to its image in `H`.
+  refine (MonoidHom.transfer_apply_of_mulEquiv
+    (MonoidHom.ofInjective T.inl_injective).symm.toMonoidHom e
+    (H' := S.inl.range.subgroupOf H) ?_ _ (fun z ↦ S.inl_injective ?_) y).symm
+  · ext x
+    obtain ⟨z, rfl⟩ := e.surjective x
+    simp [Subgroup.mem_subgroupOf, ← he]
+  · obtain ⟨m, rfl⟩ := (MonoidHom.ofInjective T.inl_injective).surjective z
+    simp [MonoidHom.apply_ofInjective_symm, MonoidHom.ofInjective_apply, he]
 
 /-- **Transitivity of the transfer.** For `q : G →* Q` and `r : Q →* R`, let `σ k ∈ E` be
 representatives of the elements `k` of `ker r`. If `x` lies over `ker (r ∘ q)` and

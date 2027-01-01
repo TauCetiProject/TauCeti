@@ -29,6 +29,8 @@ modules isomorphic to the regular module.
   double braiding is the action of the monodromy `R₂₁ R`.
 * `TauCeti.BialgebraModule.braiding_braiding_of_isTriangular`: a triangular R-matrix has
   `c_{N,M} ∘ c_{M,N} = id`.
+* `TauCeti.BialgebraModule.braiding_symm_of_isTriangular`: a triangular R-matrix has
+  `c_{M,N}⁻¹ = c_{N,M}`.
 * `TauCeti.BialgebraModule.isTriangular_of_braiding_braiding`: an R-matrix is triangular if its
   double braiding is the identity on two copies of the regular module.
 
@@ -76,6 +78,11 @@ theorem braiding_braiding_of_isTriangular (hr : r.IsTriangular) (x : Tensor k H 
   apply (tensorEquiv k H M N).injective
   rw [tensorEquiv_braiding_braiding, r.isTriangular_iff_monodromy_eq_one.1 hr, Units.val_one,
     map_one, one_apply_eq_self]
+
+/-- The braiding of a triangular R-matrix is symmetric in the form `c_{M,N}⁻¹ = c_{N,M}`. -/
+theorem braiding_symm_of_isTriangular (hr : r.IsTriangular) :
+    (braiding r M N).symm = braiding r N M := by
+  rw [← braiding_reverse, r.reverse_eq_self_iff.2 hr]
 
 /-- An R-matrix is triangular if its double braiding `c_{N,M} ∘ c_{M,N}` is the identity for two
 modules `M` and `N` isomorphic to the regular module `H`: evaluated at the element corresponding to

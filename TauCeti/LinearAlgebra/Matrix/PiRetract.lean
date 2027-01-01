@@ -9,7 +9,6 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.LinearAlgebra.Matrix.Trace
 import TauCeti.Algebra.Matrix.Pi
-import TauCeti.Data.Matrix.Basis
 import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Trace.Idempotent
 import Mathlib.LinearAlgebra.Matrix.SemiringInverse
@@ -89,16 +88,12 @@ theorem exists_piMatrix_retract (f : F) (f' : F')
       simpa [hg, hg', e, ι'] using mul_piMatrixIntertwiner g g' b U fun i ↦ z i.val,
     fun z ↦ by
       simpa [hg, hg', e, ι'] using mul_piMatrixIntertwiner g' g b U' fun i ↦ z i.val⟩
-  have h_sum : ∑ i : ι', ∑ a : d i.val, Pi.single i (single a a (1 : K)) = 1 := by
-    conv_rhs => rw [piMatrix_eq_sum_single (1 : Π i : ι', Matrix (d i.val) (d i.val) K)]
-    refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun a _ ↦ ?_
-    simp [Matrix.one_apply]
   rw [piMatrixIntertwiner_mul_piMatrixIntertwiner]
   calc
     _ = ∑ i : ι', ∑ a : d i.val, g' (Pi.single i (single a a 1)) := by
         refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun a _ ↦ ?_
         rw [hU i, ← map_mul, ← map_mul, ← Pi.single_mul, ← Pi.single_mul]; simp
-    _ = 1 := by simp_rw [← map_sum]; rw [h_sum, map_one]
+    _ = 1 := by simp_rw [← map_sum]; rw [sum_piSingle_single_eq_one, map_one]
 
 /-- Over a field of characteristic zero, if `f` kills no diagonal block unit `E^i_{b, b}` and `f'`
 maps every diagonal block unit `E^i_{b, b}` to a matrix of trace `1`, then `f'` is a retract of

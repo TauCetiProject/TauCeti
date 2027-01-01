@@ -9,7 +9,6 @@ public import TauCeti.GroupTheory.GroupAction.SubMulAction
 public import TauCeti.RepresentationTheory.Smooth.CompactInduction
 public import TauCeti.RepresentationTheory.Subrepresentation.Comap
 import Mathlib.Topology.LocalAtTarget
-import TauCeti.RepresentationTheory.Coinduced.Spherical
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
 
 /-!
@@ -314,14 +313,9 @@ private theorem exists_mem_compactInduction_forall_mul_eq (g : G) {v : V}
   refine ⟨K, fun k hk ↦ (hK hk).1.1, ?_, ?_⟩
   · rintro _ ⟨_, ⟨k, hk, rfl⟩, rfl⟩
     exact (hK hk).1.2
-  · obtain ⟨f, hfK, hfg, hfU⟩ := σ.exists_coindV_le_stabilizer_val_eq (K := (K : Subgroup G)) g
+  · obtain ⟨f, hf, hfK, hfg, hfU⟩ := exists_mem_compactInduction_le_stabilizer_val_eq (σ := σ) hKc g
       fun h hh ↦ hOv h (hK hh).2
-    have hfs : f ∈ (σ.coind H.subtype).smoothVectors :=
-      mem_smoothVectors_iff_exists_openSubgroup.2 ⟨K, hfK⟩
-    refine ⟨f, mem_compactInduction_iff.2 ⟨hfs, ?_⟩, hfU, fun k hk ↦ ?_⟩
-    · exact ((hKc.image (continuous_const_mul g)).image hπ.continuous).of_isClosed_subset
-        (isClosed_coindSupport_of_mem_smoothVectors hfs) hfU
-    · rw [← coe_coind_apply, mem_stabilizer.1 (hfK hk), hfg]
+    exact ⟨f, hf, hfU, fun k hk ↦ by rw [← coe_coind_apply, mem_stabilizer.1 (hfK hk), hfg]⟩
 
 /-- A function `s` on the preimage of `Z` extends over a clopen subset `U` of `W`: there is a vector
 of compact induction supported in `U` which agrees with `s` wherever both `s` and `U` live. -/
@@ -337,13 +331,15 @@ private theorem ExtendsOver.union {Z W U₁ U₂ : Set (G ⧸ H)} {s : H.invCose
     (h₁ : ExtendsOver σ s W U₁) (h₂ : ExtendsOver σ s W U₂) : ExtendsOver σ s W (U₁ ∪ U₂) := by
   obtain ⟨hU₁, hU₁W, f₁, hf₁, hfU₁, hfs₁⟩ := h₁
   obtain ⟨hU₂, hU₂W, f₂, hf₂, hfU₂, hfs₂⟩ := h₂
-  obtain ⟨f₃, hf₃, hf₃'⟩ := exists_mem_compactInduction_indicator hf₂ hU₁.compl
+  let f₃ := σ.compactInductionIndicator hU₁.compl ⟨f₂, hf₂⟩
+  have hf₃' (x : G) : f₃.val.val x = (H.invCosetPreimage U₁ᶜ).indicator f₂.val x :=
+    compactInductionIndicator_apply _ _ x
   have h₁ {x : G} (hx : x ∉ H.invCosetPreimage U₁) : f₁.val x = 0 :=
     coindV_apply_eq_zero_of_coindSupport_subset hfU₁ (mt mem_invCosetPreimage.2 hx)
   have h₂ {x : G} (hx : x ∉ H.invCosetPreimage U₂) : f₂.val x = 0 :=
     coindV_apply_eq_zero_of_coindSupport_subset hfU₂ (mt mem_invCosetPreimage.2 hx)
-  refine ⟨hU₁.union hU₂, union_subset hU₁W hU₂W, f₁ + f₃,
-    σ.compactInduction.toSubmodule.add_mem hf₁ hf₃, ?_, fun x hx ↦ ?_⟩
+  refine ⟨hU₁.union hU₂, union_subset hU₁W hU₂W, f₁ + f₃.val,
+    σ.compactInduction.toSubmodule.add_mem hf₁ f₃.property, ?_, fun x hx ↦ ?_⟩
   · rw [coindSupport_def]
     rintro _ ⟨x, hx, rfl⟩
     by_contra hxU

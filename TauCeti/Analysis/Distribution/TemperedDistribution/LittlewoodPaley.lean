@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Distribution.Sobolev
 public import Mathlib.Analysis.Distribution.Support
 public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.Enlarged
-public import TauCeti.Analysis.Fourier.LittlewoodPaley.Kernel
+public import TauCeti.Analysis.Distribution.SchwartzSpace.LittlewoodPaley
 public import TauCeti.Analysis.Distribution.TemperedDistribution.ChangeOfVariables
 public import TauCeti.Analysis.Fourier.L2Multiplier.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
@@ -1088,10 +1088,8 @@ theorem exists_fourierMultiplierCLM_inv_smul_eq_and_norm_le [CompleteSpace F] {p
     ∃ g : Lp F p (volume : Measure E),
       fourierMultiplierCLM F (fun ξ ↦ (φ (R⁻¹ • ξ) : ℂ)) (f : 𝓢'(E, F)) = g ∧
         ‖g‖ ≤ (∫ x, ‖𝓕⁻ (fun ξ ↦ (φ ξ : ℂ)) x‖) * ‖f‖ := by
-  obtain ⟨g, hg, hgf⟩ := exists_fourierMultiplierCLM_eq_and_norm_le (φ.lowPassSchwartz hR) f
-  rw [φ.coe_lowPassSchwartz, TauCeti.integral_norm_fourierInv_comp_smul (fun ξ ↦ (φ ξ : ℂ))
-    (inv_ne_zero hR)] at hgf
-  exact ⟨g, by rw [← hg, φ.coe_lowPassSchwartz], hgf⟩
+  simpa [φ.coe_lowPassSchwartz] using exists_fourierMultiplierCLM_comp_smul_eq_and_norm_le
+    (φ.lowPassSchwartz one_ne_zero) (inv_ne_zero hR) f
 
 /-- **A low-pass truncation is absorbed by a narrower multiplier.** If the symbol `g`, of temperate
 growth, is supported in the ball of radius `R * φ.rIn`, `R > 0`, on which `φ (R⁻¹ ·)` equals `1`,
@@ -1165,15 +1163,9 @@ theorem exists_eLpNorm_littlewoodPaleyBlock_smul_sub_smul_le [CompleteSpace F] :
         littlewoodPaleyBlock F φ j (fg : 𝓢'(E, F)) = w →
         eLpNorm (fun x ↦ w x - f x • u x) p volume ≤
           C * (2 ^ j)⁻¹ * K * eLpNorm g p volume := by
-  obtain ⟨C, hC⟩ :=
-    φ.exists_ofReal_integral_norm_mul_norm_fourierInv_inhomogeneousLittlewoodPaley_le
-  refine ⟨C, fun {p q r s} _ _ _ _ j f K hf g fg u w hfg hu hw ↦ ?_⟩
-  rw [littlewoodPaleyBlock_apply, ← φ.coe_inhomogeneousLittlewoodPaleySchwartz] at hu hw
-  refine (eLpNorm_sub_smul_le_of_fourierMultiplierCLM_eq hf hfg hu hw).trans ?_
-  -- The first moment of the kernel of `Δⱼ` is at most `C 2^{-j}`.
-  rw [φ.coe_inhomogeneousLittlewoodPaleySchwartz]
-  calc _ ≤ K * (C * (2 ^ j)⁻¹) * eLpNorm g p volume := by gcongr; exact hC j
-    _ = C * (2 ^ j)⁻¹ * K * eLpNorm g p volume := by ring
+  simpa only [littlewoodPaleyBlock_apply] using
+    φ.isDyadicPartition_inhomogeneousLittlewoodPaley
+      |>.exists_eLpNorm_fourierMultiplierCLM_smul_sub_smul_le (F := F)
 
 /-- **Bernstein's inequality for the Littlewood–Paley blocks.** For `1 ≤ p ≤ r ≤ ∞` there is `C`,
 depending only on `E`, `p`, `r` and `φ`, with the following property. If the block `Δⱼ u` of a

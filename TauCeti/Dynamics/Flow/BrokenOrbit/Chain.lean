@@ -23,7 +23,8 @@ examples are
   (`TauCeti.Dynamics.Flow.BrokenOrbit.Space`);
 * the solutions of the Floer equation, where `X` is a space of maps on the cylinder, `φ` the
   translation flow, `Y` the space of loops, and `A` the action functional
-  (`TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactification`).
+  (`TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactification`, and
+  `TauCeti.Geometry.Symplectic.Floer.Trajectory.FreeLoop.Compactification` for free loops).
 
 A *chain of orbits* from `p` to `q` (`Flow.IsOrbitChain`) is a sequence of ends
 `p = y 0, y 1, …, y k = q`, consecutive ones distinct, with an orbit from `y j` to `y (j + 1)` for
@@ -37,24 +38,27 @@ The hypotheses on the levels vary with the result. Splitting, compactness and th
 that no level is the value of `A` at an end in `P`. Compactness also assumes that `P` is finite and
 that every sequence of records of single orbits (`Flow.unbrokenRecords`) has a subsequence
 converging to the record of a chain (`Flow.IsConnectingRelation.isSeqCompact_brokenRecords`); it
-is then compact for countably many levels and a compact Hausdorff first-countable `X`
-(`Flow.IsConnectingRelation.isCompact_brokenRecords`). The description of the boundary, and the
-uniqueness of the chain of a record, assume that the levels *separate* the values at the ends in
-`P`: some level lies strictly between any two different ones.
+is then compact for countably many levels if `X` is Hausdorff and all orbits lie in a compact
+first-countable subset of `X` (`Flow.IsConnectingRelation.isCompact_brokenRecords`). The
+description of the boundary, and the uniqueness of the chain of a record, assume that the levels
+*separate* the values at the ends in `P`: some level lies strictly between any two different ones.
 
 ## Main definitions
 
 * `Flow.IsOrbitChain`: chains of orbits.
 * `Flow.unbrokenRecords`, `Flow.brokenRecords`, `Flow.brokenRecordsBoundary`: the records of single
   orbits, those of chains, and the records of chains that are not records of single orbits.
-* `Flow.brokenRecordsComp`: the composition maps.
+* `Flow.brokenRecordsComp`: the composition maps, and `Flow.brokenRecordsConcat`: the
+  concatenation at any end, defined on the whole product.
 * `Flow.IsConnectingRelation`: the properties of the relation `R` used here.
 * `Flow.quotientRecord`: the map from the space of unparametrized orbits to the space of records.
 
 ## Main results
 
 * `Flow.brokenRecordsComp_assoc`, `Flow.isClosedEmbedding_brokenRecordsComp`: composition is
-  associative, and a closed embedding if `X` is Hausdorff and the spaces of records are compact.
+  associative, and a closed embedding if `X` is Hausdorff and the spaces of records are compact;
+  `Flow.brokenRecordsConcat_assoc`, `Flow.isEmbedding_brokenRecordsConcat`: so is concatenation
+  associative, and an embedding.
 * `Flow.exists_tendsto_record_of_forall_tendsto`: points on the levels of orbits converge to points
   of a chain if they do on each orbit of the chain.
 * `Flow.IsConnectingRelation.mem_unbrokenRecords_or_exists_levelSplitHomeomorph_mem`: for levels
@@ -66,8 +70,10 @@ uniqueness of the chain of a record, assume that the levels *separate* the value
   up to the choice of a point on each orbit, if the levels separate the ends.
 * `Flow.IsConnectingRelation.isCompact_brokenRecords`: under the hypotheses above, the space of
   records is compact.
-* `Flow.IsConnectingRelation.brokenRecordsBoundary_eq_iUnion`: for levels avoiding and separating
-  the values at the ends, the boundary is the union of the images of the composition maps.
+* `Flow.IsConnectingRelation.brokenRecordsBoundary_eq_iUnion`,
+  `Flow.IsConnectingRelation.brokenRecordsBoundary_eq_iUnion_range_concat`: for levels avoiding and
+  separating the values at the ends, the boundary is the union of the images of the composition
+  maps, and of the concatenations.
 * `Flow.isOpenEmbedding_quotientRecord`: the unparametrized orbits of an invariant set `S` of all
   points whose orbits run from `p` to `q`, represented on each level strictly between `A q` and
   `A p` by homeomorphisms onto level slices, form an open subspace of the space of records if the
@@ -360,6 +366,68 @@ theorem brokenRecords_eq_empty_of_le
     brokenRecords φ f A R c p q = ∅ :=
   eq_empty_of_forall_notMem fun _ hw ↦ (lt_of_mem_brokenRecords hw hA).not_ge h
 
+/-! ### Concatenation at any end -/
+
+section Concat
+
+/-- If there are records of chains from `p` to `r` and from `r` to `q`, and the values of `f` along
+an orbit between different ends lie strictly between the values of `A` at the ends, then `A r` lies
+strictly between `A q` and `A p`. -/
+theorem mem_Ioo_of_mem_brokenRecords {w₁ : c ⁻¹' Ioo (A r) (A p) → X}
+    {w₂ : c ⁻¹' Ioo (A q) (A r) → X} (h₁ : w₁ ∈ brokenRecords φ f A R c p r)
+    (h₂ : w₂ ∈ brokenRecords φ f A R c r q)
+    (hA : ∀ {a b x}, a ≠ b → R a b x → f x ∈ Ioo (A b) (A a)) : A r ∈ Ioo (A q) (A p) :=
+  ⟨lt_of_mem_brokenRecords h₂ hA, lt_of_mem_brokenRecords h₁ hA⟩
+
+/-- **The concatenation of records of chains at `r`**, if no level is equal to `A r` and the values
+of `f` along an orbit between different ends lie strictly between the values of `A` at the ends: a
+chain from `p` to `r` followed by one from `r` to `q` is a chain from `p` to `q`. If `A r` does not
+lie strictly between `A q` and `A p`, there are no such pairs, and otherwise this is
+`Flow.brokenRecordsComp`. -/
+noncomputable def brokenRecordsConcat (φ : _root_.Flow ℝ X) (f : X → ℝ) (R : Y → Y → X → Prop)
+    (hA : ∀ {a b x}, a ≠ b → R a b x → f x ∈ Ioo (A b) (A a)) (hr : ∀ i, c i ≠ A r) :
+    C(brokenRecords φ f A R c p r × brokenRecords φ f A R c r q, brokenRecords φ f A R c p q) where
+  toFun w := ⟨concatLevelRecords c hr w.1.val w.2.val,
+    concatLevelRecords_mem_brokenRecords hr
+      (mem_Ioo_of_mem_brokenRecords w.1.property w.2.property hA) w.1.property w.2.property⟩
+  continuous_toFun := ((continuous_concatLevelRecords hr).comp
+    (continuous_subtypeVal.prodMap continuous_subtypeVal)).subtype_mk _
+
+variable (hA : ∀ {a b x}, a ≠ b → R a b x → f x ∈ Ioo (A b) (A a)) (hr : ∀ i, c i ≠ A r)
+
+/-- The record of a concatenation is the concatenation of the records. -/
+@[simp]
+theorem coe_brokenRecordsConcat_apply
+    (w : brokenRecords φ f A R c p r × brokenRecords φ f A R c r q) :
+    (brokenRecordsConcat φ f R hA hr w).val = concatLevelRecords c hr w.1.val w.2.val :=
+  (rfl)
+
+/-- If `A r` lies strictly between `A q` and `A p`, the concatenation at `r` is the composition map
+at `r`. -/
+theorem brokenRecordsConcat_eq_comp (h : A r ∈ Ioo (A q) (A p)) :
+    brokenRecordsConcat (c := c) φ f R hA hr = brokenRecordsComp φ f R hr h :=
+  ContinuousMap.ext fun w ↦ Subtype.ext (coe_brokenRecordsComp_apply hr h w).symm
+
+/-- Concatenation is an embedding. -/
+theorem isEmbedding_brokenRecordsConcat :
+    IsEmbedding (brokenRecordsConcat (c := c) (p := p) (q := q) φ f R hA hr) := by
+  rcases isEmpty_or_nonempty (brokenRecords φ f A R c p r × brokenRecords φ f A R c r q) with
+    _ | ⟨⟨w⟩⟩
+  · exact .of_subsingleton _
+  · rw [brokenRecordsConcat_eq_comp _ hr
+      (mem_Ioo_of_mem_brokenRecords w.1.property w.2.property hA)]
+    exact isEmbedding_brokenRecordsComp _ _
+
+/-- **Concatenation is associative.** -/
+theorem brokenRecordsConcat_assoc {r' : Y} (hr' : ∀ i, c i ≠ A r')
+    (u : brokenRecords φ f A R c p r) (v : brokenRecords φ f A R c r r')
+    (w : brokenRecords φ f A R c r' q) :
+    brokenRecordsConcat φ f R hA hr' (brokenRecordsConcat φ f R hA hr (u, v), w) =
+      brokenRecordsConcat φ f R hA hr (u, brokenRecordsConcat φ f R hA hr' (v, w)) :=
+  Subtype.ext (concatLevelRecords_assoc hr hr' (lt_of_mem_brokenRecords v.property hA).le _ _ _)
+
+end Concat
+
 /-! ### Connecting relations -/
 
 /-- **Connecting relations.** The properties of the relation `R a b x`, "the orbit of `x` runs from
@@ -509,6 +577,16 @@ theorem brokenRecordsComp_mem_brokenRecordsBoundary (hr : ∀ i, c i ≠ A r)
   have hle := (strictAnti_of_isOrbitChain hb hR.apply_mem_Ioo).antitone (Fin.le_last j.succ)
   exact (h.1.trans_le hle).ne (congrArg A (hR.right_unique h₁ (hR.flow (hb.rel j) t')))
 
+/-- **Concatenations are not records of single orbits**, if some level lies between `A r` and
+`A p`. -/
+theorem brokenRecordsConcat_mem_brokenRecordsBoundary (hr : ∀ i, c i ≠ A r)
+    (hne : (c ⁻¹' Ioo (A r) (A p)).Nonempty)
+    (w : brokenRecords φ f A R c p r × brokenRecords φ f A R c r q) :
+    brokenRecordsConcat φ f R hR.apply_mem_Ioo hr w ∈ brokenRecordsBoundary φ f A R c p q := by
+  rw [brokenRecordsConcat_eq_comp _ hr
+    (mem_Ioo_of_mem_brokenRecords w.1.property w.2.property hR.apply_mem_Ioo)]
+  exact hR.brokenRecordsComp_mem_brokenRecordsBoundary hr _ hne w
+
 section Levels
 
 variable (hc : ∀ a ∈ P, ∀ i, c i ≠ A a)
@@ -603,13 +681,26 @@ theorem isSeqCompact_brokenRecords : IsSeqCompact (brokenRecords φ f A R c p q)
     ((hlima.comp hη.tendsto_atTop).prodMk_nhds hlimb)).congr fun n ↦
       concatLevelRecords_levelSplitHomeomorph h.1.le h.2.le (hc r hr) _
 
-variable [T2Space X] [FirstCountableTopology X] [Countable ι]
-
-/-- **The space of records is compact**, for a compact Hausdorff first-countable space `X` and
-countably many levels, none of them the value at an end in the finite set `P`, if every sequence of
-records of single orbits has a subsequence converging to the record of a chain. -/
-theorem isCompact_brokenRecords [CompactSpace X] : IsCompact (brokenRecords φ f A R c p q) :=
-  (hR.isSeqCompact_brokenRecords hc hP hconv).isSeqClosed.isClosed.isCompact
+/-- **The space of records is compact**, for a Hausdorff space `X` and countably many levels, none
+of them the value at an end in the finite set `P`, if all orbits lie in a compact first-countable
+subset `K` and every sequence of records of single orbits has a subsequence converging to the
+record of a chain. -/
+theorem isCompact_brokenRecords [T2Space X] [Countable ι] {K : Set X} [FirstCountableTopology K]
+    (hK : IsCompact K) (hRK : ∀ a b x, R a b x → x ∈ K) :
+    IsCompact (brokenRecords φ f A R c p q) := by
+  have : CompactSpace K := isCompact_iff_compactSpace.1 hK
+  -- The records are families of points of `K`.
+  let g : (c ⁻¹' Ioo (A q) (A p) → K) → c ⁻¹' Ioo (A q) (A p) → X := fun w i ↦ w i
+  have hg : Continuous g := by fun_prop
+  have hsub : brokenRecords φ f A R c p q ⊆ range g := by
+    rintro w ⟨-, k, y, z, hb, -, -, hw⟩
+    refine ⟨fun i ↦ ⟨w i, ?_⟩, rfl⟩
+    obtain ⟨-, j, t, ht⟩ := hw i
+    exact hRK _ _ _ (ht ▸ hR.flow (hb.rel j) t)
+  rw [← image_preimage_eq_of_subset hsub]
+  -- In the compact first-countable space of all such families they form a closed set.
+  exact ((hR.isSeqCompact_brokenRecords hc hP hconv).isSeqClosed.preimage
+    hg.seqContinuous).isClosed.isCompact.image hg
 
 end Compact
 
@@ -632,6 +723,19 @@ theorem brokenRecordsBoundary_eq_iUnion :
       Subtype.ext (concatLevelRecords_levelSplitHomeomorph h.1.le h.2.le (hc r hr) w.val)⟩
   · exact hR.brokenRecordsComp_mem_brokenRecordsBoundary _ h
       (hsep r r.property p (left_mem_of_mem_brokenRecords hR.mem w.1.property) h.2) w
+
+/-- **The boundary is the union of the images of the concatenations** at the ends in `P`, if the
+levels avoid and separate the values at the ends in `P`. -/
+theorem brokenRecordsBoundary_eq_iUnion_range_concat :
+    brokenRecordsBoundary φ f A R c p q =
+      ⋃ r : P, range (brokenRecordsConcat φ f R hR.apply_mem_Ioo (hc r r.property)) := by
+  refine subset_antisymm ?_ (iUnion_subset fun r ↦ range_subset_iff.2 fun w ↦
+    hR.brokenRecordsConcat_mem_brokenRecordsBoundary _ (hsep r r.property p
+      (left_mem_of_mem_brokenRecords hR.mem w.1.property)
+      (mem_Ioo_of_mem_brokenRecords w.1.property w.2.property hR.apply_mem_Ioo).2) w)
+  rw [hR.brokenRecordsBoundary_eq_iUnion hc hsep]
+  refine iUnion_mono fun r ↦ iUnion_subset fun h ↦ ?_
+  rw [brokenRecordsConcat_eq_comp _ _ h]
 
 include hc in
 /-- **The boundary is closed** in the space of records, if `P` is finite, the levels avoid and
