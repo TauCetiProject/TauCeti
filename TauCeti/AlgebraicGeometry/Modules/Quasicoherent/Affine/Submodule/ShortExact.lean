@@ -88,6 +88,7 @@ theorem shortExact_quotientMap (ψ : M' ⟶ P) [Epi ψ]
 
 /-- For submodules `U ≤ V` of `M`, the composite `V / U ⟶ M / U ⟶ M / V` of the morphisms induced by
 the inclusion `V ⟶ M` and by the projection `M ⟶ M / V` is zero. -/
+@[reassoc (attr := simp)]
 theorem quotientMap_submoduleOf_desc_π (U V : M.AffineSubmoduleData)
     (h : ∀ W, U.submodule W ≤ V.submodule W) :
     quotientMap (U.submoduleOf V) U V.ι (fun W ↦ (U.submodule_submoduleOf V W).le) ≫

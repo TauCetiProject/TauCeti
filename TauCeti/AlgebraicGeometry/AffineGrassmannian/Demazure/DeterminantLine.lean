@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Demazure.Scheme
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.DeterminantLine
 public import TauCeti.AlgebraicGeometry.LineBundle.Semiample.Basic
-import TauCeti.Algebra.BigOperators.Group.Finset.Basic
+import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.AlgebraicGeometry.LineBundle.Ample.Product
 import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.Pullback
 
@@ -115,6 +115,11 @@ theorem demazureGraded_def (i : ℕ) :
         (demazureSchemeStep R n μ (i + 1)) (demazureSchemeStep_toSpec (i + 1))
         (demazureSchemeStep_submodule_le i) :=
   (rfl)
+
+-- By definition `demazureGraded` is the classified subquotient in `demazureGraded_def`, and
+-- `sectionsDemazureGradedEquiv` is `sectionsLatticeChartSubquotientEquiv` for the members of the
+-- universal chain. The declarations below which quote a result on classified subquotients unfold
+-- these definitions.
 
 /-- **The graded bundle in terms of lattices.** Over an affine open `U` of the Demazure resolution,
 the sections of the `i`-th graded bundle are the quotient `L i ⧸ L (i + 1)` of consecutive members
@@ -271,7 +276,8 @@ private theorem mk_det_demazureGraded_mul (i : ℕ) :
   rw [LineBundleClass.pullback_mk_det _
       (pullbackLatticeChartQuotientIso _ (demazureSchemeStep_toSpec i)),
     LineBundleClass.pullback_mk_det _
-      (pullbackLatticeChartQuotientIso _ (demazureSchemeStep_toSpec (i + 1)))]
+      (pullbackLatticeChartQuotientIso _ (demazureSchemeStep_toSpec (i + 1))),
+    demazureGraded_def]
   exact mk_det_stableClassifiedSubquotient_mul ..
 
 /-- The determinant line of a member of the chain does not depend on the bound of the pole order. -/

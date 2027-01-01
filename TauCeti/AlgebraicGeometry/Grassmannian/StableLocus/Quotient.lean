@@ -477,7 +477,7 @@ variable (h : ∀ U, (stableClassifiedKernelData d' t' f' hf').submodule U ≤
 kernels `K' ≤ K`. -/
 def stableClassifiedQuotientMap :
     (stableClassifiedQuotient d' t' f' hf').obj ⟶ (stableClassifiedQuotient d t f hf).obj :=
-  (stableClassifiedKernelData d' t' f' hf').desc (stableClassifiedQuotientπ d t f hf) <| by
+  stableClassifiedQuotientDesc d' t' f' hf' (stableClassifiedQuotientπ d t f hf) <| by
     rw [← (stableClassifiedKernelData d' t' f' hf').inclusion_ι _ h, Category.assoc,
       ι_stableClassifiedQuotientπ, comp_zero]
 
@@ -486,7 +486,7 @@ def stableClassifiedQuotientMap :
 theorem stableClassifiedQuotientπ_stableClassifiedQuotientMap :
     stableClassifiedQuotientπ d' t' f' hf' ≫ stableClassifiedQuotientMap d t f hf f' hf' h =
       stableClassifiedQuotientπ d t f hf :=
-  (stableClassifiedKernelData d' t' f' hf').π_desc _ _
+  stableClassifiedQuotientπ_stableClassifiedQuotientDesc ..
 
 /-- The projection from a classified quotient to itself is the identity. -/
 @[simp]
@@ -604,9 +604,10 @@ sequence `0 ⟶ K / K' ⟶ π^* M~ / K' ⟶ π^* M~ / K ⟶ 0` is exact. -/
 theorem shortExact_stableClassifiedSubquotient :
     (ShortComplex.mk _ _
       (stableClassifiedSubquotientι_stableClassifiedQuotientMap d t f hf f' hf' h)).ShortExact :=
-  -- By definition the two maps are `AffineSubmoduleData.quotientMap` and the morphism induced by
-  -- `AffineSubmoduleData.desc` from the projection `stableClassifiedQuotientπ`, which is
-  -- `AffineSubmoduleData.π`, and the sheaves are the quotients by the classified kernels.
+  -- By definition the two maps are `AffineSubmoduleData.quotientMap` and the morphism that
+  -- `stableClassifiedQuotientDesc`, which is `AffineSubmoduleData.desc`, induces from the projection
+  -- `stableClassifiedQuotientπ`, which is `AffineSubmoduleData.π`, and the sheaves are the quotients
+  -- by the classified kernels.
   Scheme.Modules.AffineSubmoduleData.shortExact_quotient_submoduleOf _ _ h
 
 /-- **The determinant of nested classified quotients.** The determinant of the larger classified

@@ -461,6 +461,9 @@ private theorem demazureSchemeEquiv_comp_toLatticeChart
   rw [Over.comp_left, hy] at hcomp
   exact hcomp.symm.trans <| h.trans <| boundedLatticeSubfunctorIso_hom_app_left (A := .of R A) _
 
+-- By definition `demazureSchemeToLatticeChart` and `demazureSchemeStepToLatticeChart` below are
+-- values of `toLatticeChart`. The lemmas on them unfold this to quote the lemmas on `toLatticeChart`.
+
 variable (R n μ) in
 /-- **The map from the Demazure resolution to the lattices, as a morphism of schemes.** The morphism
 over `Spec R` from `D_μ` to the chart of lattices of pole order at most the largest part of `μ` that
