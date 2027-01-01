@@ -120,11 +120,11 @@ theorem pivotalRotate_comp_whiskerRight {X X' Y : C} (f : 𝟙_ C ⟶ X ⊗ Y) (
       rw [pivotalExactPairing_coevaluation_comp_rightAdjointMate_whiskerRight]; monoidal
     _ = _ := by rw [whisker_exchange]; monoidal
 
-/-- Rotating the coevaluation of `X` with a morphism `g : Xᘁ ⟶ X` on its second leg gives the
-coevaluation with `φ_X⁻¹ ∘ gᘁ` on its second leg: the rotation acts on such cups by pivotal
-transposition. -/
-theorem pivotalRotate_coevaluation_comp_whiskerLeft {X : C} (g : Xᘁ ⟶ X) :
-    pivotalRotate (η_ X Xᘁ ≫ X ◁ g) = η_ X Xᘁ ≫ X ◁ (gᘁ ≫ (pivotalIsoApp X).inv) := by
+/-- Rotating the coevaluation of `X` with a morphism `g : Xᘁ ⟶ Y` on its second leg gives the
+coevaluation of `Y` with `φ_X⁻¹ ∘ gᘁ : Yᘁ ⟶ X` on its second leg: the rotation acts on such cups by
+pivotal transposition. -/
+theorem pivotalRotate_coevaluation_comp_whiskerLeft {X Y : C} (g : Xᘁ ⟶ Y) :
+    pivotalRotate (η_ X Xᘁ ≫ X ◁ g) = η_ Y Yᘁ ≫ Y ◁ (gᘁ ≫ (pivotalIsoApp X).inv) := by
   rw [pivotalRotate_comp_whiskerLeft, pivotalRotate_coevaluation, pivotalExactPairing_coevaluation,
     Category.assoc, whisker_exchange, ← coevaluation_comp_rightAdjointMate_assoc,
     MonoidalCategory.whiskerLeft_comp]

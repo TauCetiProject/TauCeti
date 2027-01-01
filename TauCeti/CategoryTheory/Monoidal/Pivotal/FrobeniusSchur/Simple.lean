@@ -18,10 +18,12 @@ identifies the invariant space `𝟙_ C ⟶ tensorPow V 2` with `Vᘁ ⟶ V`
 (`TauCeti.homTensorPowTwoLinearEquiv`). Under this identification the operator `E_V^{(2)}` is
 pivotal transposition `g ↦ φ_V⁻¹ ∘ gᘁ`
 (`TauCeti.frobeniusSchurEnd_homTensorPowTwoLinearEquiv_symm`). So if the endomorphisms of `V`
-are the scalars and transposition multiplies an isomorphism `V ≅ Vᘁ` by a sign, then `ν₂(V)` is
-that sign (`TauCeti.frobeniusSchurIndicator_two_eq_of_pivotalTranspose`), over any commutative
-ring `k` and without kernels. Over a field such a sign always exists, so a self-dual `V` with
-scalar endomorphisms has `ν₂(V) = 1` or `ν₂(V) = -1`
+are the scalars and transposition multiplies an isomorphism `V ≅ Vᘁ` by `c`, then `ν₂(V) = c`
+(`TauCeti.frobeniusSchurIndicator_two_eq_of_pivotalTranspose`), over any commutative ring `k` and
+without kernels. Such a scalar always exists and has square `1`, because transposition is an
+involution. So a self-dual `V` with scalar endomorphisms has `ν₂(V)² = 1`
+(`TauCeti.frobeniusSchurIndicator_two_sq_eq_one_of_bijective`), and `ν₂(V) = 1` or `ν₂(V) = -1`
+when `k` has no zero divisors
 (`TauCeti.frobeniusSchurIndicator_two_eq_one_or_eq_neg_one_of_bijective`).
 
 In a `k`-linear pivotal category with kernels, Schur's lemma controls this hom space whenever `V`
@@ -45,10 +47,12 @@ valid in arbitrary characteristic.
 
 * `TauCeti.frobeniusSchurEnd_homTensorPowTwoLinearEquiv_symm`: `E_V^{(2)}` is pivotal
   transposition on `Vᘁ ⟶ V`;
-* `TauCeti.frobeniusSchurIndicator_two_eq_of_pivotalTranspose`: `ν₂(V)` is the sign of an
-  isomorphism `V ≅ Vᘁ` under pivotal transposition when `V` has scalar endomorphisms;
-* `TauCeti.frobeniusSchurIndicator_two_eq_one_or_eq_neg_one_of_bijective`: over a field,
-  `ν₂(V) = ±1` when `V ≅ Vᘁ` and `V` has scalar endomorphisms;
+* `TauCeti.frobeniusSchurIndicator_two_eq_of_pivotalTranspose`: `ν₂(V)` is the scalar by
+  which pivotal transposition multiplies an isomorphism `V ≅ Vᘁ`, when `V` has scalar
+  endomorphisms;
+* `TauCeti.frobeniusSchurIndicator_two_sq_eq_one_of_bijective` and
+  `TauCeti.frobeniusSchurIndicator_two_eq_one_or_eq_neg_one_of_bijective`: `ν₂(V)² = 1` when
+  `V ≅ Vᘁ` and `V` has scalar endomorphisms, and `ν₂(V) = ±1` if `k` has no zero divisors;
 * `TauCeti.frobeniusSchurIndicator_two_eq_zero_of_isEmpty_iso` and
   `TauCeti.frobeniusSchurIndicator_two_eq_one_or_eq_neg_one_of_nonempty_iso`: the non-self-dual
   and self-dual cases for `ν₂(V)`;
@@ -93,27 +97,29 @@ theorem frobeniusSchurEnd_homTensorPowTwoLinearEquiv_symm (k : Type w) [Semiring
   congr 2
   monoidal
 
-/-- If an isomorphism `r : V ≅ Vᘁ` is multiplied by the sign `s` under pivotal transposition
-`f ↦ fᘁ ∘ φ_V`, and the endomorphisms of `V` are the scalars `k`, then `ν₂(V) = s`. Through
+/-- If an isomorphism `r : V ≅ Vᘁ` is multiplied by the scalar `c` under pivotal transposition
+`f ↦ fᘁ ∘ φ_V`, and the endomorphisms of `V` are the scalars `k`, then `ν₂(V) = c`. Through
 Frobenius reciprocity the indicator is the trace of the transposition on the line `Vᘁ ⟶ V`,
-which multiplies `r⁻¹` by `s`. -/
+which multiplies `r⁻¹` by `c`, since `c² = 1`. -/
 theorem frobeniusSchurIndicator_two_eq_of_pivotalTranspose {k : Type w} [CommRing k] [Linear k C]
-    [MonoidalLinear k C] {V : C} (r : V ≅ Vᘁ) {s : ℤˣ}
-    (h : (pivotalIsoApp V).hom ≫ r.homᘁ = (s : ℤ) • r.hom)
+    [MonoidalLinear k C] {V : C} (r : V ≅ Vᘁ) {c : k}
+    (h : (pivotalIsoApp V).hom ≫ r.homᘁ = c • r.hom)
     (hV : Function.Bijective (algebraMap k (End V))) :
-    frobeniusSchurIndicator k V 2 = s := by
+    frobeniusSchurIndicator k V 2 = c := by
   cases subsingleton_or_nontrivial k
   · exact Subsingleton.elim _ _
   let L := homTensorPowTwoLinearEquiv k V Vᘁ
-  -- The transposition sends `r⁻¹` to `s • r⁻¹`.
-  have hr : r.invᘁ ≫ (pivotalIsoApp V).inv = (s : ℤ) • r.inv := by
-    have hs : (s : ℤ) * (s : ℤ) = 1 := by rw [← Units.val_mul, Int.units_mul_self, Units.val_one]
+  -- The transposition sends `r⁻¹` to `c • r⁻¹`, because `c * c` fixes `r`.
+  have hr : r.invᘁ ≫ (pivotalIsoApp V).inv = c • r.inv := by
+    have hc : (c * c) • r.hom = r.hom :=
+      (PivotalCategory.pivotalIso (C := C)).mul_self_smul_eq_of_pivotalTranspose
+        (by rw [pivotalIso_hom_app]; exact h)
     calc r.invᘁ ≫ (pivotalIsoApp V).inv =
-        r.invᘁ ≫ (pivotalIsoApp V).inv ≫ ((s : ℤ) • r.hom) ≫ ((s : ℤ) • r.inv) := by
-          simp [smul_smul, hs]
-      _ = (r.hom ≫ r.inv)ᘁ ≫ ((s : ℤ) • r.inv) := by
+        r.invᘁ ≫ (pivotalIsoApp V).inv ≫ ((c * c) • r.hom) ≫ r.inv := by simp [hc]
+      _ = r.invᘁ ≫ (pivotalIsoApp V).inv ≫ (c • r.hom) ≫ (c • r.inv) := by simp [smul_smul]
+      _ = (r.hom ≫ r.inv)ᘁ ≫ (c • r.inv) := by
           rw [← h, comp_rightAdjointMate]; simp
-      _ = (s : ℤ) • r.inv := by simp
+      _ = c • r.inv := by simp
   -- The module `Vᘁ ⟶ V` is free on `r⁻¹`, because `a ↦ a • 𝟙 V` is bijective.
   have hb : Function.Bijective (LinearMap.toSpanSingleton k (Vᘁ ⟶ V) r.inv) := by
     refine ⟨fun a b hab ↦ hV.injective <| End.ext ?_, fun g ↦ ?_⟩
@@ -123,29 +129,38 @@ theorem frobeniusSchurIndicator_two_eq_of_pivotalTranspose {k : Type w} [CommRin
   obtain ⟨e, he⟩ : ∃ e : k ≃ₗ[k] (Vᘁ ⟶ V), ∀ a, e a = a • r.inv :=
     ⟨LinearEquiv.ofBijective _ hb, fun a ↦ by
       rw [LinearEquiv.ofBijective_apply, LinearMap.toSpanSingleton_apply]⟩
-  have hT : (L.trans e.symm).conj (frobeniusSchurEnd k V 1) = ((s : ℤ) : k) • LinearMap.id := by
+  have hT : (L.trans e.symm).conj (frobeniusSchurEnd k V 1) = c • LinearMap.id := by
     ext
     simp only [LinearEquiv.conj_apply_apply, LinearEquiv.trans_symm, LinearEquiv.symm_symm,
       LinearEquiv.trans_apply]
     rw [he, one_smul, frobeniusSchurEnd_homTensorPowTwoLinearEquiv_symm,
-      LinearEquiv.apply_symm_apply, hr, ← Int.cast_smul_eq_zsmul k, ← he,
-      LinearEquiv.symm_apply_apply]
+      LinearEquiv.apply_symm_apply, hr, ← he, LinearEquiv.symm_apply_apply]
     simp
   rw [frobeniusSchurIndicator_two, ← LinearMap.trace_conj' _ (L.trans e.symm), hT, map_smul,
     LinearMap.trace_id, Module.finrank_self]
   simp
 
-/-- Over a field `k`, if `V ≅ Vᘁ` and the endomorphisms of `V` are the scalars `k`, then
-`ν₂(V) = 1` or `ν₂(V) = -1`: pivotal transposition multiplies the isomorphism by a sign. -/
-theorem frobeniusSchurIndicator_two_eq_one_or_eq_neg_one_of_bijective {k : Type w} [Field k]
+/-- If `V ≅ Vᘁ` and the endomorphisms of `V` are the scalars `k`, then `ν₂(V)² = 1`: the
+indicator is the scalar by which pivotal transposition, an involution, multiplies the
+isomorphism. -/
+theorem frobeniusSchurIndicator_two_sq_eq_one_of_bijective {k : Type w} [CommRing k]
     [Linear k C] [MonoidalLinear k C] {V : C} (e : V ≅ Vᘁ)
     (hV : Function.Bijective (algebraMap k (End V))) :
-    frobeniusSchurIndicator k V 2 = 1 ∨ frobeniusSchurIndicator k V 2 = -1 := by
-  obtain ⟨s, hs⟩ :=
-    (PivotalCategory.pivotalIso (C := C)).exists_sign_pivotalTranspose_of_surjective e hV.2
-  rw [pivotalIso_hom_app] at hs
-  rw [frobeniusSchurIndicator_two_eq_of_pivotalTranspose e hs hV]
-  rcases Int.units_eq_one_or s with rfl | rfl <;> simp
+    frobeniusSchurIndicator k V 2 ^ 2 = 1 := by
+  obtain ⟨c, hc⟩ := e.exists_smul_hom_eq_of_surjective hV.2 ((pivotalIsoApp V).hom ≫ e.homᘁ)
+  have hcc : (c * c) • e.hom = e.hom :=
+    (PivotalCategory.pivotalIso (C := C)).mul_self_smul_eq_of_pivotalTranspose
+      (by rw [pivotalIso_hom_app]; exact hc.symm)
+  rw [frobeniusSchurIndicator_two_eq_of_pivotalTranspose e hc.symm hV, sq]
+  exact hV.1 <| End.ext <| by simpa [mul_smul] using congrArg (· ≫ e.inv) hcc
+
+/-- If `k` has no zero divisors, `V ≅ Vᘁ` and the endomorphisms of `V` are the scalars `k`, then
+`ν₂(V) = 1` or `ν₂(V) = -1`. -/
+theorem frobeniusSchurIndicator_two_eq_one_or_eq_neg_one_of_bijective {k : Type w} [CommRing k]
+    [NoZeroDivisors k] [Linear k C] [MonoidalLinear k C] {V : C} (e : V ≅ Vᘁ)
+    (hV : Function.Bijective (algebraMap k (End V))) :
+    frobeniusSchurIndicator k V 2 = 1 ∨ frobeniusSchurIndicator k V 2 = -1 :=
+  sq_eq_one_iff.mp (frobeniusSchurIndicator_two_sq_eq_one_of_bijective e hV)
 
 end Transpose
 
