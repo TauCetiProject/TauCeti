@@ -9,6 +9,8 @@ public import Mathlib.Combinatorics.SimpleGraph.Clique
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Finite
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Represents
 
+import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 
 /-!
@@ -33,6 +35,10 @@ through any given vertex, forms an independent set. A bound on the size of indep
 description of the largest ones, therefore controls the number of components, for instance of the
 graph left by deleting a set of vertices.
 
+Each component is at least as large as the closed neighbourhood of any of its vertices, so large
+degrees leave room for few components. This is stated for a family `u : ι → V` of vertices that may
+repeat, such as a random sample, with each vertex counted as often as it occurs.
+
 ## Main results
 
 * `SimpleGraph.ncard_oddComponents_bot`: an edgeless graph has as many odd components as vertices.
@@ -44,6 +50,9 @@ graph left by deleting a set of vertices.
   ones plus the vertices outside the support.
 * `SimpleGraph.exists_isIndepSet_mem_represents`: every vertex lies in an independent set with
   exactly one vertex in each component.
+* `SimpleGraph.natCard_connectedComponent_le_of_forall_card_lt`: if more than one in `m + 1` of the
+  members of a family covering the vertices are equal or adjacent to any given member, then there
+  are at most `m` components.
 -/
 
 public section
@@ -188,5 +197,36 @@ theorem exists_isIndepSet_mem_represents (v : V) : ∃ s : Set V, v ∈ s ∧ G.
   · rintro _ ⟨C, rfl⟩ _ ⟨D, rfl⟩ h
     rw [hf, hf] at h
     rw [h]
+
+/-! ### Few components from large degrees -/
+
+open Finset in
+/-- Let the family `u` cover the vertices of `G`, possibly with repetitions. If, for every index
+`i`, the index `i` together with the indices of the neighbours of `u i` make up more than one part
+in `m + 1` of all indices, then `G` has at most `m` connected components. -/
+theorem natCard_connectedComponent_le_of_forall_card_lt {ι : Type*} [Fintype ι]
+    [DecidableRel G.Adj] {u : ι → V} (hu : Function.Surjective u) {m : ℕ}
+    (h : ∀ i, Fintype.card ι < (m + 1) * (#{j | G.Adj (u i) (u j)} + 1)) :
+    Nat.card G.ConnectedComponent ≤ m := by
+  classical
+  have := Finite.of_surjective u hu
+  have := Fintype.ofFinite G.ConnectedComponent
+  have hsum : ∑ C : G.ConnectedComponent, #{j | G.connectedComponentMk (u j) = C} =
+      Fintype.card ι := (card_eq_sum_card_fiberwise (by simp)).symm
+  have hC (C : G.ConnectedComponent) :
+      Fintype.card ι + 1 ≤ (m + 1) * #{j | G.connectedComponentMk (u j) = C} := by
+    obtain ⟨v, rfl⟩ := C.exists_rep
+    obtain ⟨i, rfl⟩ := hu v
+    refine (h i).trans_le (Nat.mul_le_mul_left _ ?_)
+    rw [← card_insert_of_notMem (a := i) (s := {j | G.Adj (u i) (u j)}) (by simp)]
+    refine card_le_card (insert_subset (by simp; rfl) fun j hj ↦ ?_)
+    rw [mem_filter_univ] at hj ⊢
+    exact (ConnectedComponent.connectedComponentMk_eq_of_adj hj).symm
+  rw [Nat.card_eq_fintype_card]
+  by_contra! hm
+  have h1 := card_nsmul_le_sum univ _ _ fun C _ ↦ hC C
+  rw [← mul_sum, hsum, smul_eq_mul, card_univ] at h1
+  have h2 := Nat.mul_le_mul_right (Fintype.card ι + 1) hm
+  lia
 
 end SimpleGraph
