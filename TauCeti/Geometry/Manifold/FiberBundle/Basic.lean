@@ -295,6 +295,12 @@ variable (F) in
 theorem proj_homeomorph (b : B) (p : E b) : proj F E (homeomorph F E ⟨b, p⟩) = b := by
   rw [proj, Homeomorph.symm_apply_apply]
 
+/-- A point of the charted total space lying over `b` is a point of the fibre at `b`. -/
+theorem exists_homeomorph_mk_eq {b : B} {z : ManifoldTotalSpace F E} (h : proj F E z = b) :
+    ∃ p : E b, homeomorph F E ⟨b, p⟩ = z := by
+  subst h
+  exact ⟨((homeomorph F E).symm z).snd, (homeomorph F E).apply_symm_apply z⟩
+
 /-- **A map lying over a map to the base is a family of points of the fibres.** If `q x` lies over
 `f x` for every `x ∈ s` and the fibres over `f` are nonempty, then on `s` the map `q` is
 `x ↦ ⟨f x, σ x⟩` for a family `σ x` of points of the fibres over `f x`. -/

@@ -18,9 +18,15 @@ Let `C` be a category whose objects and total arrows are manifolds, such as a Li
 `G` be a Lie group. A **principal orbibundle** over `C` is a principal `G`-bundle `P` over the
 manifold of objects together with an action of the arrows: an arrow `a : x ⟶ y` acts by a map
 `P x → P y` commuting with the right action of `G`, identities act trivially, composites act by
-composites, and the action depends smoothly on the arrow (`TauCeti.PrincipalOrbibundle`). When `C`
-is a proper étale groupoid presenting an orbifold, these are the principal bundles over the
-orbifold. They are the nonlinear counterpart of the vector orbibundles `TauCeti.Orbibundle`.
+composites, and the action depends smoothly on the arrow. When `C` is a proper étale groupoid
+presenting an orbifold, these are the principal bundles over the orbifold. They are the nonlinear
+counterpart of the vector orbibundles `TauCeti.Orbibundle`.
+
+The structure `TauCeti.PrincipalOrbibundle` records only the action of the arrows, for a fibre
+bundle `P` with model fibre `G` and an action of `G` on each fibre. That `P` is principal is the
+separate class `TauCeti.PrincipalBundle G P`, used for the isotropy homomorphisms, and that it is
+smooth is the separate class `TauCeti.ContMDiffFiberBundle`, used for the smooth groupoid action on
+the total space.
 
 Smoothness is read in the trivializations of `P`. Near a total arrow `a₀`, in the trivializations at
 the source and the target of `a₀`, a map commuting with the right action of `G` is left
@@ -42,7 +48,8 @@ a Lie groupoid this is a smooth groupoid action
 
 ## Main definitions
 
-* `TauCeti.PrincipalOrbibundle`: an action of the arrows on a principal bundle over the objects.
+* `TauCeti.PrincipalOrbibundle`: a smooth action of the arrows on a bundle over the objects with
+  model fibre `G`, commuting with the fibrewise right action of `G`.
 * `TauCeti.PrincipalOrbibundle.actEquiv`: the action of an isomorphism as a bijection of fibres.
 * `TauCeti.PrincipalOrbibundle.isotropyHom`: the isotropy homomorphism `End x →* G` at a point.
 * `TauCeti.PrincipalOrbibundle.ofTrivial`: the structure on a trivial bundle given by a smooth
@@ -89,12 +96,17 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   (P : C → Type*) [TopologicalSpace (TotalSpace G P)] [∀ x, TopologicalSpace (P x)]
   [FiberBundle G P] [∀ x, MulAction Gᵐᵒᵖ (P x)]
 
-/-- A **principal orbibundle** structure on a principal `G`-bundle `P` over the objects of a
-category `C` whose total arrows form a manifold modelled on `J`: every arrow `a : x ⟶ y` acts by a
+/-- A **principal orbibundle** structure on a bundle `P` with model fibre `G` and a fibrewise right
+action of `G`, over the objects of a category `C` whose total arrows form a manifold modelled on
+`J`: every arrow `a : x ⟶ y` acts by a
 map `P x → P y` which commutes with the right action of `G`, identities act by the identity,
 composites by composites, and near every total arrow `a₀` the action, read in the trivializations
 of `P` at the source and the target of `a₀`, is left multiplication by a `G`-valued function of the
-arrow which is `C^n` at `a₀`. -/
+arrow which is `C^n` at `a₀`.
+
+The structure records only the action of the arrows. That `P` is a principal `G`-bundle is the
+separate class `TauCeti.PrincipalBundle G P`, and that it is a smooth bundle is the separate class
+`TauCeti.ContMDiffFiberBundle`; results which need them assume them. -/
 @[ext]
 structure PrincipalOrbibundle where
   /-- The action `P x → P y` of an arrow `a : x ⟶ y`. -/
@@ -194,6 +206,7 @@ theorem isotropyHom_eq_iff {x : C} {p : P x} {f : End x} {g : G} :
   PrincipalBundle.division_eq_iff
 
 /-- **Change of the point.** The isotropy homomorphisms at two points of a fibre are conjugate. -/
+@[simp]
 theorem isotropyHom_op_smul {x : C} (p : P x) (g : G) (f : End x) :
     ρ.isotropyHom (op g • p) f = g⁻¹ * ρ.isotropyHom p f * g := by
   rw [isotropyHom_eq_iff, act_op_smul, ← op_isotropyHom_smul, smul_smul, smul_smul, ← op_mul,
@@ -299,22 +312,13 @@ theorem toGroupoidAction_act_homeomorph (a : Quiver.Total C) (p : P a.left) :
     rw [Quiver.homOfEq_rfl]
   rw [toGroupoidAction_act, key _ (Homeomorph.symm_apply_apply _ _)]
 
-omit [TopologicalSpace C] [TopologicalSpace (Quiver.Total C)] [Group G]
-  [TopologicalSpace G] [∀ x, TopologicalSpace (P x)] [∀ x, MulAction Gᵐᵒᵖ (P x)] [Category C] in
-/-- A point of the total space over `x` is a point of the fibre at `x`. -/
-private theorem exists_homeomorph_mk_eq {x : C} {z : ManifoldTotalSpace G P}
-    (h : x = ManifoldTotalSpace.proj G P z) :
-    ∃ p : P x, ManifoldTotalSpace.homeomorph G P ⟨x, p⟩ = z := by
-  subst h
-  exact ⟨((ManifoldTotalSpace.homeomorph G P).symm z).snd,
-    (ManifoldTotalSpace.homeomorph G P).apply_symm_apply z⟩
-
 /-- **The arrows commute with the right action of the structure group** on the total space. -/
 theorem toGroupoidAction_act_op_smul (a : Quiver.Total C) (g : G) (z : ManifoldTotalSpace G P)
     (h : a.left = ManifoldTotalSpace.proj G P (op g • z)) :
     ρ.toGroupoidAction.act a (op g • z) h =
       op g • ρ.toGroupoidAction.act a z (h.trans (ManifoldTotalSpace.proj_smul _ _)) := by
-  obtain ⟨p, rfl⟩ := exists_homeomorph_mk_eq (h.trans (ManifoldTotalSpace.proj_smul _ _))
+  obtain ⟨p, rfl⟩ :=
+    ManifoldTotalSpace.exists_homeomorph_mk_eq (h.trans (ManifoldTotalSpace.proj_smul _ _)).symm
   simp only [ManifoldTotalSpace.smul_homeomorph, toGroupoidAction_act_homeomorph, act_op_smul]
 
 /-! ### Smoothness of the action -/
@@ -350,7 +354,7 @@ theorem contMDiffAt_toGroupoidAction_act {a : M → Quiver.Total C} {z : M → M
     (ht : ContMDiffAt J I n (Quiver.Total.right : Quiver.Total C → C) (a y₀)) :
     ContMDiffAt L (I.prod IG) n (fun y ↦ ρ.toGroupoidAction.act (a y) (z y) (h y)) y₀ := by
   -- Every point of the total space over the source of an arrow is a point of the fibre there.
-  choose p hp using fun y ↦ exists_homeomorph_mk_eq (h y)
+  choose p hp using fun y ↦ ManifoldTotalSpace.exists_homeomorph_mk_eq (h y).symm
   obtain rfl : (fun y ↦ ManifoldTotalSpace.homeomorph G P ⟨(a y).left, p y⟩) = z := funext hp
   simpa only [toGroupoidAction_act_homeomorph] using ρ.contMDiffAt_homeomorph_act ha hz ht
 

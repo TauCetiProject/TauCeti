@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Basic
 public import TauCeti.Geometry.Manifold.Etale.Proper.Slice.PrincipalBundle
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.LeftAction
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Central
 public import TauCeti.Geometry.Manifold.GroupAction.LocallyFree.Connection
 import TauCeti.Geometry.Manifold.Etale.Proper.Slice.InvariantForm
 import TauCeti.Geometry.Manifold.GroupAction.BasicCohomology
@@ -77,6 +78,8 @@ is trivial.
   diffeomorphism, every arrow acts through a local section of the arrows preserving `π^* A`.
 * `TauCeti.mapCoeff_mextDerivₗ_sliceConnectionForm`: the pairing of `d (π^* A)` with a
   coadjoint-fixed covector is pulled back from the objects `X`.
+* `TauCeti.curvaturePairing_sliceConnectionForm_eq`: the central curvature form of the slice
+  connection for an `Ad`-invariant linear map `L` is `⟨L, d (σ^* A)⟩`.
 * `TauCeti.exists_isConnectionForm_mpullback_diffeomorphProd_sliceConnectionForm`: for a locally
   free action of a compact Lie group, the bundle of every family of slices carries a principal
   connection `π^* A`.
@@ -274,6 +277,36 @@ theorem mapCoeff_mextDerivₗ_sliceConnectionForm [FiniteDimensional ℝ E] [Fin
     SmoothForm.mextDerivₗ_mpullback, ← SmoothForm.mpullback_mapCoeff]
   exact ((hσ.mpullback_fst_eq_mpullback_sliceBundleMap_iff (contMDiff_sliceBundleMap hσ)
     hbasic.1 hbasic.2).2 rfl).symm
+
+/-- **The central curvature form of the slice connection.** Let `A` be a `𝔤`-valued one-form on `M`
+with `(a • ·)^* A = Ad(a) ∘ A` and `A(ξ_M) = -ξ`, so that the slice connection is a connection form,
+and let `L` be an `Ad`-invariant continuous linear map on `𝔤`. Then the central curvature form
+`⟨L, F⟩` of the slice connection is the form `⟨L, d (σ^* A)⟩` on the objects. For a torus, `L` may
+be the identity, and the curvature of the slice connection is `d (σ^* A)`. -/
+theorem curvaturePairing_sliceConnectionForm_eq [FiniteDimensional ℝ E] [I.Boundaryless]
+    [J.Boundaryless] {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
+    {β : E →L[ℝ] E →L[ℝ] E} {hβ : ∀ a b : GroupLieAlgebra I G, β a b = ⁅a, b⁆} {L : E →L[ℝ] W}
+    {hL : ∀ (g : G) (ξ : E), L (Lie.adjointContinuousLinearMap (I := I) g ξ) = L ξ}
+    (hAξ : ∀ (y : M) (ξ : GroupLieAlgebra I G), A.val y ![fundamentalVectorField I' ξ y] = -ξ)
+    (hAg : ∀ a : G, SmoothForm.mpullback (fun y : M ↦ a • y)
+        (ContMDiffSMul.contMDiff_const_smul (I := I) a) A =
+      SmoothForm.mapCoeff (F := E) (G := E) (Lie.adjointContinuousLinearMap (I := I) a) A) :
+    (isConnectionForm_mpullback_diffeomorphProd_sliceConnectionForm hσ A hAξ
+      hAg).curvaturePairing hβ hL =
+      SmoothForm.mapCoeff L (mextDerivₗ J 1 (SmoothForm.mpullback σ hσ A)) := by
+  have hA := isConnectionForm_mpullback_diffeomorphProd_sliceConnectionForm hσ A hAξ hAg
+  have hu := ManifoldTotalSpace.contMDiff_unitSection (n := ∞) (B := X) (F := G) (IB := J) (IF := I)
+  -- On the total space the pairing of the curvature with `L` is `d` of the pairing of the
+  -- connection with `L`. Pull this back along the unit section `x ↦ (x, 1)`.
+  have h := congrArg (SmoothForm.mpullback _ hu)
+    (hA.mpullback_proj_curvaturePairing_eq_mextDerivₗ (hβ := hβ) (hL := hL))
+  rw [SmoothForm.mpullback_mpullback_of_comp_eq hu _ contMDiff_id contMDiff_id
+      (funext ManifoldTotalSpace.proj_unitSection),
+    ← SmoothForm.mextDerivₗ_mpullback, SmoothForm.mpullback_mapCoeff,
+    SmoothForm.mpullback_mpullback_of_comp_eq (g' := fun x : X ↦ (x, (1 : G))) hu _ contMDiff_id
+      (contMDiff_id.prodMk contMDiff_const) (funext ManifoldTotalSpace.diffeomorphProd_unitSection),
+    mpullback_prodMk_one_sliceConnectionForm, SmoothForm.mextDerivₗ_mapCoeff] at h
+  simpa only [SmoothForm.mpullback_id, LinearMap.id_apply] using h
 
 /-! ### Locally free actions -/
 
