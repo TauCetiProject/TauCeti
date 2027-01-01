@@ -16,6 +16,8 @@ import TauCeti.Algebra.AlgebraicGroup.Representation.DefiningSubcomodule
 import TauCeti.Algebra.AlgebraicGroup.Representation.Embedding
 import TauCeti.Algebra.Module.Projective.FreeComplement
 import TauCeti.LinearAlgebra.Exact
+import TauCeti.RingTheory.PruferDomain.Dedekind
+import TauCeti.RingTheory.PruferDomain.Projective
 
 /-!
 # Closed subgroups cut out by invariant functions
@@ -49,7 +51,7 @@ in `G`, and `c = σ(h)`. So the entries of `h ∘ i ∘ c⁻¹ - i` are invarian
 
 * `TauCeti.Comodule.exists_bialgHom_tensorProduct_forall_mem_span_rightInvariants`: the graph of a
   stabilizer, over every commutative ring.
-* `TauCeti.exists_bialgHom_tensorProduct_forall_mem_span_rightInvariants_of_fg_ker`: the graph of a
+* `BialgHom.exists_bialgHom_tensorProduct_forall_mem_span_rightInvariants_of_fg_ker`: the graph of a
   homomorphism of flat affine groups over a Dedekind domain whose kernel ideal is finitely
   generated, for instance of a closed subgroup defined by finitely many equations.
 * `exists_bialgHom_coordinateHopfAlgebra_tensorProduct_surjective_forall_mem_span_rightInvariants`:
@@ -226,13 +228,11 @@ private theorem mem_span_rightInvariants_of_graphHom_coordinateBialgHom_eq_zero 
   have hf (ξ : Module.Dual k V) (l : Fin m) :
       (φ : H →ₐ[k] K).toLinearMap.lTensor H (comul (R := k) (f ξ l)) =
         ∑ j, f ξ j ⊗ₜ coordinateBialgHom (H := K) b (genericMatrix k m j l) := by
-    have h1 := congrArg ((matrixCoefficientLinear (R := k) (C := H) ξ).rTensor K)
+    have h1 := congrArg (TensorProduct.map (matrixCoefficientLinear (R := k) (C := H) ξ) .id)
       (LinearMap.congr_fun hi (b l))
-    simp only [LinearMap.comp_apply] at h1
-    rw [coact_basis_eq_sum_coefficientMatrix, ← LinearMap.comp_apply,
-      LinearMap.rTensor_comp_lTensor] at h1
-    rw [comul_matrixCoefficient, ← LinearMap.comp_apply, LinearMap.lTensor_comp_map,
-      LinearMap.comp_id, h1]
+    simp only [LinearMap.comp_apply, LinearMap.map_lTensor, LinearMap.id_comp] at h1
+    rw [comul_matrixCoefficient, LinearMap.lTensor_map, LinearMap.comp_id, h1,
+      coact_basis_eq_sum_coefficientMatrix]
     simp [f, genericMatrix_apply]
   refine mem_span_rightInvariants_of_graphHom_eq_zero hf (fun A _ _ h c hc ↦ ?_) hx
   -- If `f(h) = f(1) c`, then `h` preserves `U`, so it is a point `g` of `G`.
@@ -287,28 +287,18 @@ theorem exists_bialgHom_tensorProduct_forall_mem_span_rightInvariants [Module.Fi
   · refine LinearMap.prod_ext ?_ ?_
     · ext x
       have h1 := congrArg (TensorProduct.map (LinearMap.inl k V P) .id) (LinearMap.congr_fun hi x)
-      simp only [LinearMap.comp_apply] at h1
-      rw [← LinearMap.comp_apply, ← LinearMap.comp_apply (TensorProduct.map _ _),
-        LinearMap.map_comp_lTensor, LinearMap.map_comp_rTensor] at h1
-      have h2 : i.prodMap (LinearMap.id : P →ₗ[k] P) (LinearMap.inl k U P x) =
-          LinearMap.inl k V P (i x) := by simp
-      simp only [LinearMap.comp_apply, Prod_coact, h2, prodCoact_inl]
-      rw [← LinearMap.comp_apply, ← LinearMap.comp_apply (LinearMap.rTensor _ _),
-        LinearMap.lTensor_comp_map, LinearMap.rTensor_comp_map, LinearMap.prodMap_comp_inl,
-        LinearMap.comp_id, ← h1, LinearMap.id_comp]
+      simpa [LinearMap.prodMap_comp_inl] using h1
     · ext y
       simp
   · obtain ⟨z, hz⟩ := hh (x, 0)
     have h1 := LinearMap.congr_fun (baseChange_comp_endOfPoint
       (prodFst (R := k) (C := H) (M := V) (N := P)) h.ofConv) (1 ⊗ₜ (i x, 0))
-    refine ⟨(LinearMap.fst k U P).baseChange A z, ?_⟩
-    have h2 := congrArg ((LinearMap.fst k V P).baseChange A) hz
-    simp only [LinearMap.comp_apply, prodFst_toLinearMap, LinearMap.baseChange_tmul,
-      LinearMap.fst_apply] at h1
-    rw [← h1]
-    refine Eq.trans ?_ h2
-    rw [← LinearMap.comp_apply, ← LinearMap.comp_apply, ← LinearMap.baseChange_comp,
-      ← LinearMap.baseChange_comp, LinearMap.fst_comp_prodMap]
+    have h2 : i.baseChange A ∘ₗ (LinearMap.fst k U P).baseChange A =
+        (LinearMap.fst k V P).baseChange A ∘ₗ (i.prodMap .id).baseChange A := by
+      rw [← LinearMap.baseChange_comp, ← LinearMap.baseChange_comp, LinearMap.fst_comp_prodMap]
+    refine ⟨(LinearMap.fst k U P).baseChange A z, (LinearMap.congr_fun h2 z).trans ?_⟩
+    rw [LinearMap.comp_apply, hz]
+    simpa using h1
 
 end Comodule
 
@@ -331,22 +321,16 @@ private theorem HopfIdeal.exists_bialgHom_tensorProduct_forall_mem_span_rightInv
   obtain ⟨W, hW, hgen⟩ := I.exists_finite_subcomodule_generating_of_flat hI
   have : Module.IsTorsionFree k H := Module.Flat.isTorsionFree
   have : Module.IsTorsionFree k (CommHopfAlgCat.quotient H I) := Module.Flat.isTorsionFree
-  have hproj (P : Type v) [AddCommGroup P] [Module k P] [Module.Finite k P]
-      [Module.IsTorsionFree k P] : Module.Projective k P :=
-    have := Module.finitePresentation_of_finite k P
-    Module.Flat.projective_of_finitePresentation
   -- The type `W` is by definition the type of its underlying submodule, and so is `U` below.
   let : AddCommGroup W := inferInstanceAs (AddCommGroup W.toSubmodule)
   have : Module.Finite k W := hW
   have : Module.IsTorsionFree k W := inferInstanceAs (Module.IsTorsionFree k W.toSubmodule)
-  have : Module.Projective k W := hproj W
   let _ : Comodule k (CommHopfAlgCat.quotient H I) W :=
     Corestrict (CommHopfAlgCat.mkQuotient H I).hom.toCoalgHom
   let U := I.definingSubcomodule W
   let : AddCommGroup U := inferInstanceAs (AddCommGroup U.toSubmodule)
   have : Module.Finite k U := inferInstanceAs (Module.Finite k U.toSubmodule)
   have : Module.IsTorsionFree k U := inferInstanceAs (Module.IsTorsionFree k U.toSubmodule)
-  have : Module.Projective k U := hproj U
   -- `U` is a direct summand of `W`, because `W / U` embeds in the coordinate ring of the subgroup.
   obtain ⟨r, hr⟩ : ∃ r : W →ₗ[k] U.toSubmodule, r ∘ₗ U.toSubmodule.subtype = .id := by
     let q : W →ₗ[k] CommHopfAlgCat.quotient H I :=
@@ -354,7 +338,6 @@ private theorem HopfIdeal.exists_bialgHom_tensorProduct_forall_mem_span_rightInv
     have hU : U.toSubmodule = LinearMap.ker q := by
       ext x
       exact (I.mem_definingSubcomodule W x).trans Ideal.Quotient.eq_zero_iff_mem.symm
-    have : Module.Projective k (LinearMap.range q) := hproj _
     exact hU ▸ LinearMap.exists_leftInverse_subtype_ker_of_projective_range q
   refine Comodule.exists_bialgHom_tensorProduct_forall_mem_span_rightInvariants
     U.subtype.toLinearMap r (by rw [Subcomodule.subtype_toLinearMap]; exact hr)
@@ -385,7 +368,7 @@ inclusion of a closed subgroup defined by finitely many equations. Then there ar
 homomorphism `σ : G → GL_m` such that the equations of the image of `G → G' × GL_m`,
 `g ↦ (g, σ g)`, are generated by functions that are invariant under right translation by `G` and
 vanish at the identity. -/
-theorem exists_bialgHom_tensorProduct_forall_mem_span_rightInvariants_of_fg_ker
+theorem _root_.BialgHom.exists_bialgHom_tensorProduct_forall_mem_span_rightInvariants_of_fg_ker
     (φ : H →ₐc[k] K) (hker : (RingHom.ker ((φ : H →ₐ[k] K) : H →+* K)).FG) :
     ∃ (m : ℕ) (Φ : H ⊗[k] coordinateHopfAlgebra k m →ₐc[k] K),
       Φ.comp Bialgebra.TensorProduct.includeLeft = φ ∧
@@ -404,11 +387,8 @@ theorem exists_bialgHom_tensorProduct_forall_mem_span_rightInvariants_of_fg_ker
     I.exists_bialgHom_tensorProduct_forall_mem_span_rightInvariants (hI ▸ hker)
   let ψ : CommHopfAlgCat.quotient (.of k H) I →ₐc[k] K :=
     Bialgebra.Quotient.liftBialgHom I.toIdeal φ hI.le
-  have hψ : Function.Injective ψ := by
-    refine (injective_iff_map_eq_zero ψ).2 fun y hy ↦ ?_
-    obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective y
-    exact Ideal.Quotient.eq_zero_iff_mem.2 ((HopfIdeal.mem_ker φ).2
-      ((Bialgebra.Quotient.liftBialgHom_mk I.toIdeal φ hI.le y).symm.trans hy))
+  have hψ : Function.Injective ψ :=
+    Bialgebra.Quotient.liftBialgHom_injective I.toIdeal φ hI.le hI.ge
   refine ⟨m, ψ.comp Φ, ?_, fun x hx ↦ ?_⟩
   · rw [BialgHom.comp_assoc, hΦ]
     exact Bialgebra.Quotient.liftBialgHom_comp_mkBialgHom I.toIdeal φ hI.le
@@ -430,7 +410,7 @@ theorem
   obtain ⟨n, φ, hφ⟩ := Comodule.exists_bialgHom_coordinateHopfAlgebra_surjective (k := k) (H := K)
   have : IsNoetherianRing (coordinateHopfAlgebra k n) := Algebra.FiniteType.isNoetherianRing k _
   obtain ⟨m, Φ, hΦ, h⟩ :=
-    exists_bialgHom_tensorProduct_forall_mem_span_rightInvariants_of_fg_ker φ
+    φ.exists_bialgHom_tensorProduct_forall_mem_span_rightInvariants_of_fg_ker
       (IsNoetherian.noetherian _)
   refine ⟨n, m, Φ, fun y ↦ ?_, h⟩
   obtain ⟨x, rfl⟩ := hφ y
