@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Pinning.Automorphism
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Groups
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.DiagonalTorus.Base
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.RootSubgroup.RootGroups
@@ -183,5 +184,13 @@ theorem standardPinning_rootSpaceEquiv_apply_coe (i : Fin r) (c : k) :
         Module.Dual k (Bialgebra.CotangentSpace k (coordinateHopfAlgebra (r + 1) k))) =
       c • rootVector (SpecialLinear.diagonalSimpleRootIndex r i) := by
   rw [Pinning.coe_rootSpaceEquiv_apply, standardPinning_rootVector]
+
+/-- The standard pinning of `PGL₂` has no nontrivial automorphisms after base change to a domain of
+characteristic zero. -/
+instance subsingleton_pinnedAut_baseChange_standardPinning_one (S : Type u) [CommRing S]
+    [IsDomain S] [CharZero S] [Algebra k S] :
+    Subsingleton ((standardPinning k 1).baseChange S).pinnedAut :=
+  (standardPinning k 1).subsingleton_pinnedAut_baseChange_of_isSimpleRoot S
+    (standardPinningSimpleRootEquiv k 1 0).property
 
 end TauCeti.ProjectiveGeneralLinear

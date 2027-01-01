@@ -43,14 +43,6 @@ section RankOne
 
 variable {k L : Type u} [Field k] [Field L] [Algebra k L] [CharZero L]
 
-instance : Subsingleton ((SpecialLinear.standardPinning k 1).baseChange L).pinnedAut :=
-  (SpecialLinear.standardPinning k 1).subsingleton_pinnedAut_baseChange_of_isSimpleRoot L
-    (SpecialLinear.standardPinningSimpleRootEquiv 0).property
-
-instance : Subsingleton ((ProjectiveGeneralLinear.standardPinning k 1).baseChange L).pinnedAut :=
-  (ProjectiveGeneralLinear.standardPinning k 1).subsingleton_pinnedAut_baseChange_of_isSimpleRoot L
-    (ProjectiveGeneralLinear.standardPinningSimpleRootEquiv k 1 0).property
-
 variable [IsAlgClosed L] [IsGalois k L] {H₁ : CommHopfAlgCat.{u} k}
 
 /-- Every form of `SL₂` is an inner form. -/
@@ -96,8 +88,10 @@ theorem exists_form_isEmpty_iso_of_isCocomm {H : CommHopfAlgCat.{0} ℝ} [Algebr
   refine ⟨H₁, e, not_nonempty_iff.1 fun h ↦ hH ?_⟩
   have h₁ := (Pinning.isPinnedTwist_of_formCocycle_eq he).nonempty_iso_iff_outerAction_eq_one.1 h
   rw [Pinning.outerAction_eq_of_formCocycle_eq he] at h₁
-  have h₂ : ψ (ε.symm (.ofAdd 1)) = 1 :=
-    congrArg Subtype.val (DFunLike.congr_fun h₁ (ε.symm (.ofAdd 1)))
+  have hφ (σ : Gal(ℂ/ℝ)) : (φ σ : Aut _) = ψ σ := by simp [φ]
+  have h₂ : ψ (ε.symm (.ofAdd 1)) = 1 := by
+    rw [← hφ, h₁]
+    simp
   rw [← orderOf_eq_one_iff, CommHopfAlgCat.orderOf_baseChangeAction (algebraMap ℝ ℂ).injective,
     orderOf_eq_one_iff] at h₂
   simpa using h₂

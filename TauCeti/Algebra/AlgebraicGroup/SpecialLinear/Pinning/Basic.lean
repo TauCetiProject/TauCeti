@@ -5,7 +5,7 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Pinning.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Pinning.Automorphism
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Reductive.Over
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.UpperTriangular.Borel
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.UpperTriangular.Tangent
@@ -235,6 +235,14 @@ theorem standardPinning_rootVector (i : Fin r) :
       rootVector (R := R) (diagonalSimpleRootIndex r i) := by
   -- The pinning and special-linear formulas use indexed cotangent presentations.
   erw [Pinning.rootVector_def, standardPinning_rootSpaceEquiv_apply_coe, one_smul]
+
+/-- The standard pinning of `SL₂` has no nontrivial automorphisms after base change to a domain of
+characteristic zero. -/
+instance subsingleton_pinnedAut_baseChange_standardPinning_one (S : Type u) [CommRing S]
+    [IsDomain S] [CharZero S] [Algebra R S] :
+    Subsingleton ((standardPinning R 1).baseChange S).pinnedAut :=
+  (standardPinning R 1).subsingleton_pinnedAut_baseChange_of_isSimpleRoot S
+    (standardPinningSimpleRootEquiv 0).property
 
 end
 

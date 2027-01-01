@@ -103,23 +103,14 @@ theorem IsPinnedTwist.mk_mem_pinnedForms
 theorem one_mem_pinnedForms : 1 ∈ P.pinnedForms L :=
   (P.isPinnedTwist_refl L).mk_mem_pinnedForms
 
-end Integral
+/-- Every form of a commutative group with a pinning is the class of a pinned twist. -/
+@[simp]
+theorem pinnedForms_eq_univ_of_isCocomm [Coalgebra.IsCocomm k H] : P.pinnedForms L = Set.univ :=
+  Set.eq_univ_of_forall fun c ↦ by
+    induction c using HopfAlgebraForm.induction_on with
+    | mk H₁ e => exact (P.isPinnedTwist_of_isCocomm e).mk_mem_pinnedForms
 
-variable [IsGalois k L]
-
-/-- If the pinning has no nontrivial automorphisms, then the group itself is the only pinned twist,
-up to isomorphism over `k`. -/
-theorem pinnedForms_eq_singleton_of_subsingleton_pinnedAut
-    [Subsingleton (P.baseChange L).pinnedAut] :
-    P.pinnedForms L = {(1 : HopfAlgebraForm k L H)} := by
-  refine Set.eq_singleton_iff_unique_mem.2 ⟨P.one_mem_pinnedForms, ?_⟩
-  rintro _ ⟨H₁, e, he, rfl⟩
-  have h : e.formCocycle = (Iso.refl (CommHopfAlgCat.baseChange (K := L) H)).formCocycle :=
-    NonabelianH1.Cocycle.ext fun σ ↦ congrArg Subtype.val <|
-      Subsingleton.elim (α := (P.baseChange L).pinnedAut) ⟨_, isPinnedTwist_iff.1 he σ⟩
-        ⟨_, isPinnedTwist_iff.1 (P.isPinnedTwist_refl L) σ⟩
-  obtain ⟨i, -⟩ := Iso.exists_mapIso_eq_of_formCocycle_eq h
-  exact HopfAlgebraForm.mk_eq_one_iff.2 ⟨i⟩
+section OuterClass
 
 variable [IsAlgClosed L] [CharZero L]
 
@@ -174,6 +165,28 @@ theorem outerClass_mk_eq_iff
         IsInnerTwist ψ := by
   rw [outerClass_mk, outerClass_mk, mk_outerAction_eq_iff]
 
+end OuterClass
+
+end Integral
+
+variable [IsGalois k L]
+
+/-- If the pinning has no nontrivial automorphisms, then the group itself is the only pinned twist,
+up to isomorphism over `k`. -/
+theorem pinnedForms_eq_singleton_of_subsingleton_pinnedAut
+    [Subsingleton (P.baseChange L).pinnedAut] :
+    P.pinnedForms L = {(1 : HopfAlgebraForm k L H)} := by
+  refine Set.eq_singleton_iff_unique_mem.2 ⟨P.one_mem_pinnedForms, ?_⟩
+  rintro _ ⟨H₁, e, he, rfl⟩
+  have h : e.formCocycle = (Iso.refl (CommHopfAlgCat.baseChange (K := L) H)).formCocycle :=
+    NonabelianH1.Cocycle.ext fun σ ↦ congrArg Subtype.val <|
+      Subsingleton.elim (α := (P.baseChange L).pinnedAut) ⟨_, isPinnedTwist_iff.1 he σ⟩
+        ⟨_, isPinnedTwist_iff.1 (P.isPinnedTwist_refl L) σ⟩
+  obtain ⟨i, -⟩ := Iso.exists_mapIso_eq_of_formCocycle_eq h
+  exact HopfAlgebraForm.mk_eq_one_iff.2 ⟨i⟩
+
+variable [IsAlgClosed L] [CharZero L]
+
 /-- **Classification of the pinned twists by their outer classes.** Every conjugacy class of
 continuous homomorphisms from the Galois group to the pinned automorphisms is the outer class of
 exactly one pinned twist, up to isomorphism over `k`. -/
@@ -205,7 +218,7 @@ theorem outerClass_surjective : Function.Surjective (P.outerClass (L := L)) := f
   have ⟨c, _, hc⟩ := P.bijOn_outerClass_pinnedForms.surjOn (Set.mem_univ x)
   ⟨c, hc⟩
 
-/-- **The quasi-split form in an outer class.** For every form there is exactly one pinned twist
+/-- **The pinned twist in an outer class.** For every form there is exactly one pinned twist
 with the same outer class, up to isomorphism over `k`. -/
 theorem existsUnique_mem_pinnedForms_outerClass_eq (c : HopfAlgebraForm k L H) :
     ∃! d, d ∈ P.pinnedForms L ∧ P.outerClass d = P.outerClass c := by
@@ -232,9 +245,8 @@ theorem pinnedFormsEquiv_symm_mk {φ : Gal(L/k) →ₜ* (P.baseChange L).pinnedA
     {e : CommHopfAlgCat.baseChange (K := L) H₁ ≅ CommHopfAlgCat.baseChange (K := L) H}
     (he : ∀ σ, e.formCocycle σ = φ σ) :
     ((P.pinnedFormsEquiv L).symm (Quotient.mk _ φ) : HopfAlgebraForm k L H) = .mk e := by
-  rw [← outerAction_eq_of_formCocycle_eq he, ← outerClass_mk]
-  exact congrArg Subtype.val ((P.pinnedFormsEquiv L).symm_apply_apply
-    ⟨_, (isPinnedTwist_of_formCocycle_eq he).mk_mem_pinnedForms⟩)
+  rw [← outerAction_eq_of_formCocycle_eq he, ← outerClass_mk, ← P.pinnedFormsEquiv_apply
+    ⟨_, (isPinnedTwist_of_formCocycle_eq he).mk_mem_pinnedForms⟩, Equiv.symm_apply_apply]
 
 section RootDatum
 
@@ -284,23 +296,11 @@ theorem pinnedFormsEquivBasedAut_symm_mk {φ : Gal(L/k) →ₜ* b.basedAut}
 
 end RootDatum
 
-section Commutative
-
-variable [Coalgebra.IsCocomm k H]
-
-/-- Every form of a commutative group with a pinning is the class of a pinned twist. -/
-@[simp]
-theorem pinnedForms_eq_univ_of_isCocomm : P.pinnedForms L = Set.univ :=
-  Set.eq_univ_of_forall fun c ↦ by
-    induction c using HopfAlgebraForm.induction_on with
-    | mk H₁ e => exact (P.isPinnedTwist_of_isCocomm e).mk_mem_pinnedForms
-
 /-- **The forms of a split torus are classified by their outer classes**, the conjugacy classes of
 continuous homomorphisms from the Galois group to the automorphisms of the torus. -/
-theorem outerClass_bijective_of_isCocomm : Function.Bijective (P.outerClass (L := L)) := by
+theorem outerClass_bijective_of_isCocomm [Coalgebra.IsCocomm k H] :
+    Function.Bijective (P.outerClass (L := L)) := by
   rw [← Set.bijOn_univ, ← P.pinnedForms_eq_univ_of_isCocomm]
   exact P.bijOn_outerClass_pinnedForms
-
-end Commutative
 
 end TauCeti.Pinning

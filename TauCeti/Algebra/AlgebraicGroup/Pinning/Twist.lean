@@ -105,6 +105,16 @@ theorem isPinnedTwist_iff
     P.IsPinnedTwist e ↔ ∀ σ : L ≃ₐ[k] L, e.formCocycle σ ∈ (P.baseChange L).pinnedAut :=
   Iff.rfl
 
+variable (P) in
+/-- Every form of a commutative group with a pinning is a pinned twist, because all
+automorphisms of such a group are pinned. -/
+theorem isPinnedTwist_of_isCocomm [Coalgebra.IsCocomm k H]
+    (e : CommHopfAlgCat.baseChange (K := L) H₁ ≅ CommHopfAlgCat.baseChange (K := L) H) :
+    P.IsPinnedTwist e :=
+  isPinnedTwist_iff.2 fun σ ↦ by
+    rw [pinnedAut_eq_top_of_isCocomm]
+    exact Subgroup.mem_top _
+
 /-- If the cocycle of a form is given by a homomorphism `φ` to the pinned automorphisms, then the
 form is a pinned twist. -/
 theorem isPinnedTwist_of_formCocycle_eq
@@ -266,16 +276,6 @@ theorem outerAction_eq_iff_isInnerTwist :
     P.outerAction e = P.outerAction f ↔ IsInnerTwist (e ≪≫ f.symm) := by
   simp only [GaloisPoints.isInnerTwist_trans_symm_iff, DFunLike.ext_iff, outerAction_apply,
     mul_inv_mem_range_innerAut_iff (P.baseChange L)]
-
-variable (P) in
-/-- Every form of a commutative group with a pinning is a pinned twist, because such a group has no
-nontrivial inner automorphisms. -/
-theorem isPinnedTwist_of_isCocomm [Coalgebra.IsCocomm k H]
-    (e : CommHopfAlgCat.baseChange (K := L) H₁ ≅ CommHopfAlgCat.baseChange (K := L) H) :
-    P.IsPinnedTwist e :=
-  isPinnedTwist_iff.2 fun σ ↦ by
-    rw [pinnedAut_eq_top_of_isCocomm]
-    exact Subgroup.mem_top _
 
 variable (P) in
 include P in

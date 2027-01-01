@@ -44,8 +44,6 @@ pinned automorphism.
 * `TauCeti.Pinning.toPinnedAut`: the projection of the automorphisms onto the pinned automorphisms,
   with kernel the inner automorphisms. By `TauCeti.Pinning.mul_inv_mem_range_innerAut_iff`, two
   automorphisms differ by an inner automorphism exactly when their projections are equal.
-* `TauCeti.Pinning.pinnedAut_eq_top_of_isCocomm`: every automorphism of a commutative group with a
-  pinning is pinned.
 
 ## References
 
@@ -174,15 +172,5 @@ theorem toPinnedAut_eq_iff {σ : Aut H} {τ : P.pinnedAut} :
 theorem mul_inv_toPinnedAut_mem_range_innerAut (σ : Aut H) :
     σ * (P.toPinnedAut σ : Aut H)⁻¹ ∈ H.innerAut.range :=
   P.toPinnedAut_eq_iff.1 rfl
-
-/-- Every automorphism of a commutative group with a pinning is pinned. -/
-@[simp]
-theorem pinnedAut_eq_top_of_isCocomm [Coalgebra.IsCocomm k H] : P.pinnedAut = ⊤ :=
-  (Subgroup.eq_top_iff' _).2 fun σ ↦ by
-    obtain ⟨g, hg⟩ := P.mul_inv_toPinnedAut_mem_range_innerAut σ
-    have h : H.innerAut g = 1 :=
-      (CommHopfAlgCat.innerAut_eq_one_iff H g).2 (HopfAlgebra.isCentralPoint_of_isCocomm g)
-    rw [mul_inv_eq_one.1 (hg.symm.trans h)]
-    exact Subtype.property _
 
 end TauCeti.Pinning
