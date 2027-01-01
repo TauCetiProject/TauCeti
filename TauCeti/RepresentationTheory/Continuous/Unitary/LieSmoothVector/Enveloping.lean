@@ -146,7 +146,9 @@ theorem IsUnitary.isClosable_envelopingPMap [CompleteSpace V] (hu : π.IsUnitary
     (hπ : ∀ v, Continuous fun g ↦ π g v) : (envelopingPMap I π u).IsClosable := by
   have hd : Dense ((envelopingPMap I π (UniversalEnvelopingAlgebra.mapSemilinear
       (tmulConj (LeftInvariantDerivation I G)) (isLieConjugation_tmulConj _).map_lie
-      (UniversalEnvelopingAlgebra.antipode ℂ u))).domain : Set V) := dense_lieSmoothVectors π hπ
+      (UniversalEnvelopingAlgebra.antipode ℂ u))).domain : Set V) := by
+    rw [envelopingPMap_domain]
+    exact dense_lieSmoothVectors π hπ
   refine (LinearPMap.adjoint_isClosed hd).isClosable.leIsClosable
     (LinearPMap.IsFormalAdjoint.le_adjoint hd (LinearPMap.IsFormalAdjoint.symm fun v w ↦ ?_))
   rw [envelopingPMap_apply, envelopingPMap_apply]

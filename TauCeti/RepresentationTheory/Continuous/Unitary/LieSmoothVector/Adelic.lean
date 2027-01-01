@@ -12,7 +12,9 @@ public import TauCeti.RepresentationTheory.Continuous.Irreducible
 public import TauCeti.RepresentationTheory.Continuous.KFinite
 public import TauCeti.RepresentationTheory.Continuous.LieSmoothVector.CenterFinite
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
-import TauCeti.RepresentationTheory.Continuous.Integrated.Adelic
+import TauCeti.RepresentationTheory.Continuous.Integrated.LocallyConstant
+import TauCeti.RepresentationTheory.Continuous.Intertwining
+import TauCeti.RepresentationTheory.Continuous.Restriction
 import TauCeti.RepresentationTheory.Continuous.StronglyContinuous
 import TauCeti.RepresentationTheory.Continuous.Unitary.LieSmoothVector.CenterFinite
 import TauCeti.RepresentationTheory.Continuous.Unitary.LieSmoothVector.Enveloping
@@ -95,6 +97,7 @@ theorem dense_centerFiniteVectors_restrict_inl (hu : π.IsUnitary)
   refine mul_mem (VonNeumannAlgebra.subset_adjoin _ (.inl ⟨g, hg, rfl⟩))
     (VonNeumannAlgebra.subset_adjoin _ (.inr ?_))
   rintro _ ⟨g', rfl⟩
+  rw [restrict_apply, MonoidHom.inl_apply]
   exact π.commute_apply_mk_one_apply_one_mk g' x
 
 /-- **Density of the smooth `K`-finite vectors of finite level that are finite under the centre.**
@@ -130,8 +133,10 @@ theorem dense_centerFiniteVectors_and_isKFinite_and_exists_mem_invariants
     simpa only [P, locallyConstantIntegratedOperator_eq_integratedOperatorCc, restrict_apply,
       MonoidHom.inl_apply, toContinuousLinearMap_restrictInrIntertwiner] using
       ((π.restrictInrIntertwiner g).comp_integratedOperatorCc Measure.haar hinr hinr _).symm⟩
-  have hPv : P v ∈ centerFiniteVectors I (π.restrict (.inl G Gf)) :=
-    f.apply_mem_centerFiniteVectors hv
+  have hf : ⇑f = P := ContIntertwiningMap.coe_mk _ _
+  have hPv : P v ∈ centerFiniteVectors I (π.restrict (.inl G Gf)) := by
+    rw [← hf]
+    exact f.apply_mem_centerFiniteVectors hv
   have hPs : s ∈ 𝓝 (P v) := hs.mem_nhds (hball (by rwa [Metric.mem_ball, dist_eq_norm]))
   have hPJ := (isProj_locallyConstantIntegratedOperator_normalizedIndicator
     (π.restrict (.inr G Gf)) hinr Measure.haar
@@ -145,8 +150,9 @@ theorem dense_centerFiniteVectors_and_isKFinite_and_exists_mem_invariants
   have hle : (Submodule.span ℂ (Set.range fun k : K ↦ π.restrict (.inl G Gf) k (P v))) ≤
       LinearMap.eqLocus (π.restrict (.inr G Gf) x).toLinearMap LinearMap.id := by
     refine Submodule.span_le.2 (Set.range_subset_iff.2 fun k ↦ ?_)
-    have hx' : π (1, x) (P v) = P v := hPJ x hx
+    have hx' := hPJ x hx
     have h := π.apply_mk_one_apply_one_mk k x (P v)
+    rw [restrict_apply_apply, MonoidHom.inr_apply] at hx'
     rw [hx'] at h
     simpa using h.symm
   exact Submodule.topologicalClosure_minimal _ hle
@@ -185,7 +191,7 @@ theorem exists_ideal_forall_centralAction_eq_zero_of_mem
     (Submodule.dense_iff_topologicalClosure_eq_top.2
       (hirr.topologicalClosure_span_eq_top hv0)).mono hN
   rw [centralAction_apply, (hu.restrict (.inl G Gf)).representation_eq_zero_of_dense hinl hd
-    fun w hw ↦ hw, LinearMap.zero_apply]
+    fun w hw ↦ LinearMap.mem_ker.1 hw, LinearMap.zero_apply]
 
 /-- **The centre of the enveloping algebra in an irreducible unitary representation with enough
 compact operators.** Let `G` have finitely many connected components and let `π` be irreducible.

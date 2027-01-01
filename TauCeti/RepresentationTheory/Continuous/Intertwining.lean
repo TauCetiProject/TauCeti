@@ -23,6 +23,8 @@ one.
 
 * `ContIntertwiningMap.toIntertwiningMap_apply`: the algebraic intertwiner underlying a
   continuous one has the same values.
+* `ContIntertwiningMap.coe_mk`: an intertwiner built from a continuous linear map has the values of
+  that map.
 * `ContIntertwiningMap.comp_apply`: a composite of continuous intertwiners is evaluated
   pointwise.
 * `ContRepresentation.Equiv.toRepresentationEquiv`: the equivalence of algebraic representations
@@ -60,6 +62,12 @@ continuity does not change the map. -/
 @[simp]
 theorem toIntertwiningMap_apply (f : ContIntertwiningMap π ρ) (v : V) :
     f.toIntertwiningMap v = f v :=
+  (rfl)
+
+/-- The continuous intertwining map built from a continuous linear map `f` is `f` as a function. -/
+@[simp]
+theorem coe_mk (f : V →L[R] W) (hf : ∀ g, f ∘L π g = ρ g ∘L f) :
+    ⇑(⟨f, hf⟩ : ContIntertwiningMap π ρ) = f :=
   (rfl)
 
 /-- Evaluation of a composite of continuous intertwining maps. -/

@@ -480,11 +480,8 @@ theorem exists_isCompactOperator_apply_ne_zero_of_integral
   have hint (w : H) : Integrable (fun g ↦ ((f g : ℂ) • π g) w) μ :=
     ((Complex.continuous_ofReal.comp hf).smul (hcont w)).integrable_of_hasCompactSupport
       (hfc.comp_left (g := ((↑) : ℝ → ℂ)) Complex.ofReal_zero).smul_right
-  refine ⟨_, VonNeumannAlgebra.orbitIntegralCLM_mem _ _ hint (.of_forall fun g ↦ ?_), ?_,
-    fun h0 ↦ ?_⟩
-  · by_cases hg : f g = 0
-    · simp [hg, zero_mem]
-    · exact SMulMemClass.smul_mem _ (VonNeumannAlgebra.subset_adjoin _ ⟨g, (hfU hg).2, rfl⟩)
+  refine ⟨_, VonNeumannAlgebra.orbitIntegralCLM_smul_mem_adjoin_image _ π (fun g hg ↦
+    (hfU (Complex.ofReal_ne_zero.1 hg)).2) hint, ?_, fun h0 ↦ ?_⟩
   · rwa [funext (TauCeti.orbitIntegralCLM_apply _ hint)]
   have hφ : Continuous fun g ↦ f g * (⟪v, π g v⟫_ℂ).re := hf.mul hre
   obtain ⟨g₀, hg₀⟩ := Function.ne_iff.1 hfne

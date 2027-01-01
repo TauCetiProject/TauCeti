@@ -221,9 +221,14 @@ theorem exists_isGFinite_compactIntegral_mem (v : E) {s : Set E} (hs : s ∈ �
   have hT : (v + ·) ⁻¹' s ∈ 𝓝 (0 : E) := (continuous_const_add v).tendsto' 0 v (add_zero v) hs
   obtain ⟨p, hp, hps⟩ := (PolynormableSpace.hasBasis_zero_ball 𝕜 E).mem_iff.1 hT
   obtain ⟨a, ha, hav⟩ := exists_isGFinite_smoothing_seminorm_sub_lt_one π hπ p hp v
-  refine ⟨a, ha, ?_⟩
-  have h := hps (show smoothing π hπ v a - v ∈ p.ball 0 1 by rwa [Seminorm.mem_ball_zero])
-  rwa [Set.mem_preimage, add_sub_cancel] at h
+  have h := hps ((Seminorm.mem_ball_zero _).2 hav)
+  rw [Set.mem_preimage, add_sub_cancel] at h
+  have horbit : weightedOrbit π hπ a v =
+      ⟨fun g ↦ a g • π g⁻¹ v, a.continuous.smul ((hπ v).comp continuous_inv)⟩ := by
+    ext g
+    simp only [weightedOrbit_apply, ContinuousMap.coe_mk]
+  rw [smoothing_apply, horbit] at ha h
+  exact ⟨a, ha, h⟩
 
 end Smoothing
 

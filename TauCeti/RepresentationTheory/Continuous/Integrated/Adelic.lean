@@ -17,6 +17,7 @@ import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.RepresentationTheory.Continuous.Integrated.Garding
 import TauCeti.RepresentationTheory.Continuous.Integrated.Lie.FixedSupport
 import TauCeti.RepresentationTheory.Continuous.Invariants
+import TauCeti.RepresentationTheory.Continuous.Restriction
 
 /-!
 # Adelic test functions acting on a Banach representation

@@ -16,6 +16,7 @@ import TauCeti.Geometry.Manifold.Topology
 import TauCeti.RepresentationTheory.Compact.Haar
 import TauCeti.RepresentationTheory.Compact.LocallyConvex.GFiniteDensity
 import TauCeti.RepresentationTheory.Continuous.Integrated.Garding
+import TauCeti.RepresentationTheory.Continuous.Intertwining
 import TauCeti.RepresentationTheory.Continuous.LieSmoothVector.FiniteIsotypic
 import TauCeti.RepresentationTheory.Continuous.Unitary.LieSmoothVector.Enveloping
 import TauCeti.Topology.Algebra.Group.Connected
@@ -136,6 +137,8 @@ theorem exists_mem_centerFiniteVectors_and_isKFinite (hu : π.IsUnitary)
     obtain ⟨c, hc, hcs⟩ := exists_isGFinite_compactIntegral_mem (π.restrict K.subtype)
       (fun v ↦ (hπ v).comp (by fun_prop)) v hs
     rw [ContinuousMap.compactIntegral_eq_integral] at hc hcs
+    simp only [ContinuousMap.coe_mk, restrict_apply_apply, Subgroup.subtype_apply,
+      InvMemClass.coe_inv] at hc hcs
     exact ⟨c, hc, hcs⟩
   refine ⟨_, hcs, hu.integral_smul_apply_mem_centerFiniteVectors hπ _
     (j := fun k : K ↦ (k : G)⁻¹) (by fun_prop) c.continuous hv, hc, ?_⟩
@@ -179,7 +182,7 @@ private theorem prodMk_apply_mem_topologicalClosure_graph (hu : π.IsUnitary)
       rw [centralAction_apply, centralAction_apply] at h
       exact ⟨lieSmoothVectorsAction I π g v, by simp [hv], by rw [h]; simp [← hzv]⟩
     · let f : π →ⁱL π := ⟨t, fun g ↦ (ht _ ⟨g, rfl⟩).symm⟩
-      have hf (x : V) : f x = t x := rfl
+      have hf : ⇑f = t := ContIntertwiningMap.coe_mk _ _
       exact ⟨f.mapLieSmoothVectors v, by rw [f.coe_mapLieSmoothVectors_apply, hf, hv], by
         rw [← f.mapLieSmoothVectors_representation, f.coe_mapLieSmoothVectors_apply, hf, hzv]⟩
 
@@ -259,12 +262,8 @@ private theorem exists_mem_adjoin_inner_apply_ne_zero (hπ : ∀ v, Continuous f
     ext v
     simp [lieIntegratedOperator_apply, orbitIntegralCLM_apply]
   rw [hA]
-  refine VonNeumannAlgebra.orbitIntegralCLM_mem _ _ hint (.of_forall fun g ↦ ?_)
-  by_cases hg : LieTestFunction.smoothApproximateIdentity I Measure.haar U g = 0
-  · simp [hg, zero_mem]
-  · exact SMulMemClass.smul_mem _ (VonNeumannAlgebra.subset_adjoin _ ⟨g, hU1
-      (LieTestFunction.tsupport_smoothApproximateIdentity_subset I Measure.haar U
-        (subset_tsupport _ hg)), rfl⟩)
+  exact VonNeumannAlgebra.orbitIntegralCLM_smul_mem_adjoin_image _ π ((subset_tsupport _).trans
+    ((LieTestFunction.tsupport_smoothApproximateIdentity_subset I Measure.haar U).trans hU1)) hint
 
 /-- **Density of the smooth vectors finite under the centre of the enveloping algebra.** Let `π` be
 a strongly continuous unitary representation of a real Lie group. Suppose that no nonzero vector is
