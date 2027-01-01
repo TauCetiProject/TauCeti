@@ -76,8 +76,7 @@ theorem isEssential_of_invariants_le [CommRing k] [CharP k p] [Module k V]
     hne (Subrepresentation.toSubmodule_injective h)
   refine invariants_ne_bot_of_isProP hP (T.toRepresentation.comp P.subtype)
     ((Submodule.eq_bot_iff _).2 fun t ht ↦ ?_)
-  have htS : (t : V) ∈ S := hS fun x ↦
-    (T.coe_toRepresentation_apply x t).symm.trans (congrArg Subtype.val (ht x))
+  have htS : (t : V) ∈ S := hS (Subrepresentation.mem_invariants_toRepresentation_comp_iff.1 ht)
   exact Subtype.ext (Subrepresentation.mem_bot.1 (hT.le ⟨htS, t.property⟩))
 
 /-- **A normal compact pro-`p` subgroup acts trivially on every irreducible smooth representation

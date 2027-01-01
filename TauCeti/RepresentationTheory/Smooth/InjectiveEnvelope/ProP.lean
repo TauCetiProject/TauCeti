@@ -43,10 +43,10 @@ the first statement describes the injective envelope of a smooth character of `I
   envelope of a representation on which `P` acts trivially.
 * `TauCeti.SmoothRep.injective_and_isEssentialMono_resIndAdjunction_unit_app_of_isIrreducible`: the
   injective envelope of an irreducible representation, for `P` normal.
-* `TauCeti.SmoothRep.isEssentialMono_locallyConstantRepConst` and
-  `TauCeti.SmoothRep.injective_and_isEssentialMono_locallyConstantRepConst`: the inclusion of the
-  constants in the locally constant functions on a compact pro-`p` group is essential, and it is an
-  injective envelope if the module of values is injective.
+* `TauCeti.SmoothRep.isEssentialMono_locallyConstantRepConst`: the inclusion of the constants in
+  the locally constant functions on a compact pro-`p` group is essential. It is an injective
+  envelope if the module of values is injective, since the locally constant functions are then an
+  injective object by `TauCeti.SmoothRep.injective_locallyConstantRep`.
 
 ## References
 
@@ -86,8 +86,7 @@ theorem isEssentialMono_resIndAdjunction_unit_app {k : Type u} [CommRing k] [Cha
     obtain ⟨h, hh, y, hy, rfl⟩ : g ∈ (H : Set G) * (P : Set G) := hHP ▸ Set.mem_univ g
     have h1 : f.val.val (h * 1 * y) = X.obj.ρ h (f.val.val 1) :=
       Representation.coindV_val_mul_mul_of_mem_invariants _ (f := f.val)
-        (fun x ↦ (Subrepresentation.coe_toRepresentation_apply _ (x : G) f).symm.trans
-          (congrArg Subtype.val (hf x))) ⟨h, hh⟩ 1 hy
+        (Subrepresentation.mem_invariants_toRepresentation_comp_iff.1 hf) ⟨h, hh⟩ 1 hy
     have h2 : X.obj.ρ y = 1 := hX hy
     refine (hval _ _).trans ?_
     rw [← mul_one h, h1, mul_one, map_mul, h2, mul_one]
@@ -136,7 +135,9 @@ variable [CompactSpace G] {k : Type u} [CommRing k] [CharP k p] (W : Type (max v
 /-- **The constant functions are essential in the locally constant functions.** Let `G` be a compact
 pro-`p` group and `W` a module over a ring of characteristic `p`. The inclusion of `W`, as the
 constant functions, in the locally constant functions from `G` to `W` is an essential monomorphism
-of smooth representations of `G`. -/
+of smooth representations of `G`. If `W` is an injective module, for instance a vector space over a
+field, then the target is an injective object by `injective_locallyConstantRep`, so this is an
+injective envelope of the trivial representation of `G` on `W`. -/
 theorem isEssentialMono_locallyConstantRepConst (hG : IsProP p G) :
     IsEssentialMono (ObjectProperty.homMk (Rep.ofHom (locallyConstantRepConst k G G W)) :
       (of (Representation.trivial k G W) : SmoothRep.{max v w} k G) ⟶
@@ -147,19 +148,6 @@ theorem isEssentialMono_locallyConstantRepConst (hG : IsProP p G) :
     Representation.isEssential_of_invariants_le hG.top fun f hf ↦ ⟨f 1, ?_⟩⟩
   refine (locallyConstantRepConst_apply _).trans (LocallyConstant.ext fun x ↦ ?_)
   simpa using congrArg (fun f ↦ f x) (hf ⟨x, Subgroup.mem_top x⟩)
-
-/-- **The injective envelope of a trivial representation of a pro-`p` group.** Let `G` be a compact
-pro-`p` group and `W` an injective module over a ring of characteristic `p`, for instance a vector
-space over a field of characteristic `p`. The inclusion of `W`, as the constant functions, in the
-locally constant functions from `G` to `W` is an injective envelope of the trivial representation of
-`G` on `W`. -/
-theorem injective_and_isEssentialMono_locallyConstantRepConst [Module.Injective k W]
-    (hG : IsProP p G) :
-    Injective (of (locallyConstantRep k G G W) : SmoothRep.{max v w} k G) ∧
-      IsEssentialMono (ObjectProperty.homMk (Rep.ofHom (locallyConstantRepConst k G G W)) :
-        (of (Representation.trivial k G W) : SmoothRep.{max v w} k G) ⟶
-          of (locallyConstantRep k G G W)) :=
-  ⟨injective_locallyConstantRep W, isEssentialMono_locallyConstantRepConst W hG⟩
 
 end Trivial
 

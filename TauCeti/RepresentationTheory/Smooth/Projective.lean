@@ -280,17 +280,16 @@ theorem injective_of_isUnit_natCard {H : Type v} [Group H] [TopologicalSpace H]
       ((mono_iff_injective f).1 inferInstance) g.hom.hom
     exact ⟨ObjectProperty.homMk (Rep.ofHom h), ObjectProperty.hom_ext _ (Rep.hom_ext hh)⟩
 
-/-- **Locally constant functions on a compact group are injective.** The locally constant functions
-on a compact group `K` with values in an injective `A`-module, with `K` acting by translation, are
-an injective object among smooth representations: they are smoothly induced from the trivial
-subgroup. -/
-theorem injective_locallyConstantRep {K : Type v} [Group K] [TopologicalSpace K]
-    [IsTopologicalGroup K] [CompactSpace K] (W : Type (max v w)) [AddCommGroup W] [Module A W]
-    [Module.Injective A W] :
-    Injective (of (locallyConstantRep A K K W) : SmoothRep.{max v w} A K) := by
+/-- For a compact group `K`, the representation smoothly induced from the trivial representation of
+the trivial subgroup on `W` is the representation of `K` on the locally constant functions
+`K → W` by translation. The isomorphism sends `f` to `x ↦ f x⁻¹`, since `K` acts on the induced
+representation by right translation. -/
+private noncomputable def indBotIsoLocallyConstantRep {A : Type u} [Ring A] {K : Type v}
+    [Group K] [TopologicalSpace K] [IsTopologicalGroup K] [CompactSpace K] (W : Type (max v w))
+    [AddCommGroup W] [Module A W] :
+    (indFunctor.{u, v, w} A (⊥ : Subgroup K)).obj (of (Representation.trivial A _ W)) ≅
+      of (locallyConstantRep A K K W) :=
   let σ : Representation A (⊥ : Subgroup K) W := Representation.trivial A _ W
-  have : Injective (of σ : SmoothRep.{max v w} A (⊥ : Subgroup K)) :=
-    injective_of_isUnit_natCard (by simp) _
   let t : (⊤ : Subgroup K) ≃ₜ K := Subgroup.topContinuousMulEquiv.toHomeomorph
   have : CompactSpace (⊤ : Subgroup K) := t.symm.compactSpace
   let e := (σ.smoothVectorsCoindEquivLocallyConstant (by simp)
@@ -300,13 +299,25 @@ theorem injective_locallyConstantRep {K : Type v} [Group K] [TopologicalSpace K]
       e f x = f.val.val x⁻¹ :=
     (σ.smoothVectorsCoindEquivLocallyConstant_apply _ _ f (t.symm x⁻¹)).trans
       (congrArg f.val.val (Subgroup.coe_topContinuousMulEquiv_symm_apply x⁻¹))
-  refine Injective.of_iso (mkIso (V := (indFunctor.{u, v, w} A (⊥ : Subgroup K)).obj (of σ)) e
-    fun g ↦ LinearMap.ext fun f ↦ LocallyConstant.ext fun x ↦ ?_)
-    ((indFunctor A _).injective_obj _)
-  refine (he _ x).trans
-    (Eq.trans ?_ ((locallyConstantRep_apply g (e f) x).trans (he f (g⁻¹ • x))).symm)
-  rw [smul_eq_mul, mul_inv_rev, inv_inv]
-  exact indFunctor_obj_ρ_apply_val_val.{u, v, w} (of σ) g f x⁻¹
+  mkIso (V := (indFunctor.{u, v, w} A (⊥ : Subgroup K)).obj (of σ)) e fun g ↦
+    LinearMap.ext fun f ↦ LocallyConstant.ext fun x ↦ by
+      refine (he _ x).trans
+        (Eq.trans ?_ ((locallyConstantRep_apply g (e f) x).trans (he f (g⁻¹ • x))).symm)
+      rw [smul_eq_mul, mul_inv_rev, inv_inv]
+      exact indFunctor_obj_ρ_apply_val_val.{u, v, w} (of σ) g f x⁻¹
+
+/-- **Locally constant functions on a compact group are injective.** The locally constant functions
+on a compact group `K` with values in an injective `A`-module, with `K` acting by translation, are
+an injective object among smooth representations: they are smoothly induced from the trivial
+subgroup. -/
+theorem injective_locallyConstantRep {K : Type v} [Group K] [TopologicalSpace K]
+    [IsTopologicalGroup K] [CompactSpace K] (W : Type (max v w)) [AddCommGroup W] [Module A W]
+    [Module.Injective A W] :
+    Injective (of (locallyConstantRep A K K W) : SmoothRep.{max v w} A K) :=
+  have : Injective (of (Representation.trivial A (⊥ : Subgroup K) W) :
+      SmoothRep.{max v w} A (⊥ : Subgroup K)) :=
+    injective_of_isUnit_natCard (by simp) _
+  Injective.of_iso (indBotIsoLocallyConstantRep W) ((indFunctor A _).injective_obj _)
 
 end InjectiveModule
 

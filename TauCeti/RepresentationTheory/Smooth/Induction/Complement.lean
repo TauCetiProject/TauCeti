@@ -37,9 +37,8 @@ Here `Ind_H^G σ` is the smooth part of `σ.coind H.subtype`, the object of
 
 * `Representation.smoothVectorsCoindEquivLocallyConstant_symm_apply_mul`: the inverse isomorphism
   sends `φ` to the function `h * x ↦ σ h (φ x)`.
-* `Representation.smoothVectorsCoindEquivLocallyConstant_toRepresentation_coe_right_apply` and
-  `Representation.smoothVectorsCoindEquivLocallyConstant_toRepresentation_coe_left_apply`: the
-  actions of `P` and of `H` on locally constant functions on `P`.
+* `Representation.smoothVectorsCoindEquivLocallyConstant_toRepresentation_coe_left_apply`: the
+  action of `H` on locally constant functions on `P`.
 
 ## References
 
@@ -102,16 +101,6 @@ theorem smoothVectorsCoindEquivLocallyConstant_symm_apply_mul (φ : LocallyConst
     ((σ.smoothVectorsCoindEquivLocallyConstant hP hHP).symm φ).val.val (h * x) = σ h (φ x) := by
   refine (((σ.smoothVectorsCoindEquivLocallyConstant hP hHP).symm φ).val.property h x).trans ?_
   rw [← σ.smoothVectorsCoindEquivLocallyConstant_apply hP hHP, LinearEquiv.apply_symm_apply]
-
-/-- In the model of `Ind_H^G σ` by locally constant functions on `P`, the group `P` acts by right
-translation. -/
-theorem smoothVectorsCoindEquivLocallyConstant_toRepresentation_coe_right_apply
-    (f : (σ.coind H.subtype).smoothVectors.toSubmodule) (y x : P) :
-    σ.smoothVectorsCoindEquivLocallyConstant hP hHP
-        ((σ.coind H.subtype).smoothVectors.toRepresentation y f) x =
-      σ.smoothVectorsCoindEquivLocallyConstant hP hHP f (x * y) := by
-  simp only [smoothVectorsCoindEquivLocallyConstant_apply,
-    Subrepresentation.coe_toRepresentation_apply, coe_coind_apply, Subgroup.coe_mul]
 
 /-- In the model of `Ind_H^G σ` by locally constant functions on `P`, for `P` normal, an element `h`
 of `H` acts through its conjugation action on `P` and through `σ` on the values. -/

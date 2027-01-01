@@ -11,8 +11,9 @@ public import Mathlib.RepresentationTheory.FDRep
 public import Mathlib.Algebra.Category.FGModuleCat.Abelian
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import Mathlib.Algebra.Module.Injective
-import Mathlib.RepresentationTheory.Invariants
 import TauCeti.RepresentationTheory.AsModule
+import TauCeti.RepresentationTheory.Intertwining
+import TauCeti.RepresentationTheory.Invariants
 import TauCeti.RepresentationTheory.Semisimple
 
 /-!
@@ -105,8 +106,9 @@ variable {k G : Type*} [CommRing k] [Group G] {U V W : Type w} [AddCommGroup U] 
 
 /-- **Maschke's theorem over a commutative ring, as an extension property.** If the order of `G` is
 invertible in `k` and `W` is an injective `k`-module, then every intertwining map `ρ → τ` to a
-representation on `W` extends along an injective intertwining map `f : ρ → σ`: average a
-`k`-linear extension over `G`. -/
+representation on `W` extends along an injective intertwining map `f : ρ → σ`: the map
+`Hom(V, W) → Hom(U, W)` of restriction along `f` is surjective, hence so is the map it induces on
+invariants. -/
 theorem exists_comp_eq_of_injective (hG : IsUnit (Nat.card G : k)) [Module.Injective k W]
     (f : IntertwiningMap ρ σ) (hf : Function.Injective f) (g : IntertwiningMap ρ τ) :
     ∃ h : IntertwiningMap σ τ, h.comp f = g := by
@@ -117,15 +119,17 @@ theorem exists_comp_eq_of_injective (hG : IsUnit (Nat.card G : k)) [Module.Injec
   have := Fintype.ofFinite G
   rw [Nat.card_eq_fintype_card] at hG
   have := hG.invertible
-  obtain ⟨h, hh⟩ := Module.Injective.out f.toLinearMap hf g.toLinearMap
-  have hinv := (mem_linHom_invariants_iff_isIntertwining _).1 (averageMap_invariant (linHom σ τ) h)
-  refine ⟨((linHom σ τ).averageMap h).intertwiningMap_of_isIntertwiningMap σ τ hinv.isIntertwining,
-    IntertwiningMap.ext <| LinearMap.ext fun u ↦ ?_⟩
-  have hterm (a : G) : τ a (h (σ a⁻¹ (f u))) = g u := by
-    rw [← f.isIntertwining]
-    refine (congrArg (τ a) (hh (ρ a⁻¹ u))).trans ?_
-    simp [g.isIntertwining]
-  simp [GroupAlgebra.average, hterm, ← Nat.cast_smul_eq_nsmul k, smul_smul]
+  -- Precomposition with `f` is a surjective map of representations `Hom(V, W) → Hom(U, W)`, so the
+  -- invariant element `g` of the target lifts to an invariant element of the source.
+  have hs : Function.Surjective (f.lcomp τ) := fun l ↦
+    (Module.Injective.out f.toLinearMap hf l).imp fun h hh ↦
+      (f.lcomp_apply τ h).trans (LinearMap.ext hh)
+  obtain ⟨h, hh⟩ := Rep.invariantsFunctor_map_surjective (Rep.ofHom (f.lcomp τ)) hs
+    ((invariantsEquivIntertwiningMap ρ τ).symm g)
+  exact ⟨invariantsEquivIntertwiningMap σ τ h,
+    IntertwiningMap.toLinearMap_injective _ _ <|
+      (f.lcomp_apply τ h.val).symm.trans <|
+        (Rep.invariantsFunctor_map_hom_apply_coe _ h).symm.trans (congrArg Subtype.val hh)⟩
 
 end Injective
 

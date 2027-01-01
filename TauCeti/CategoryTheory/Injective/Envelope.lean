@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Adjunction.Limits
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Kernels
 public import Mathlib.CategoryTheory.Limits.Shapes.Images
+public import Mathlib.CategoryTheory.MorphismProperty.Limits
 public import Mathlib.CategoryTheory.ObjectProperty.EpiMono
 public import Mathlib.CategoryTheory.Preadditive.Injective.Basic
 
@@ -48,10 +49,17 @@ categories, in particular to representations of a quiver.
   injective object receives the envelope by a split monomorphism.
 * `TauCeti.IsEssentialMono.comp` and `TauCeti.isEssentialMono_of_isIso`: essential monomorphisms
   are closed under composition and contain the isomorphisms.
+* `TauCeti.IsEssentialMono.of_comp_mono`: if `f ≫ e` is an essential monomorphism and `e` is a
+  monomorphism, then `f` is essential.
 * `TauCeti.isEssentialMono_cokernelDesc_iff_of_eq_zero` and
   `TauCeti.isEssentialMono_cokernelDesc_epi_comp_iff`: the map out of a cokernel induced by `g` is
   essential exactly when `g` is, if the morphism divided out is zero, and dividing out `p ≫ f` for
   an epimorphism `p` is the same as dividing out `f`.
+* `CategoryTheory.Functor.isEssentialMono_of_map`: a functor which preserves and reflects
+  monomorphisms reflects essential monomorphisms.
+* `TauCeti.IsEssentialMono.homEquiv`: an adjunction whose left adjoint preserves and
+  reflects monomorphisms and whose counit is a monomorphism takes essential monomorphisms to
+  essential monomorphisms.
 * `CategoryTheory.Functor.isEssentialMono_map_iff`: equivalences preserve and reflect essential
   monomorphisms.
 * `CategoryTheory.ObjectProperty.isEssentialMono_hom_iff`: the inclusion of a full subcategory
@@ -100,6 +108,25 @@ theorem comp {M I J : C} {ι : M ⟶ I} {κ : I ⟶ J} (hι : IsEssentialMono ι
   mono := mono_comp' hι.mono hκ.mono
   mono_of_mono_comp g hg :=
     hκ.mono_of_mono_comp g (hι.mono_of_mono_comp (κ ≫ g) (by rwa [← Category.assoc]))
+
+open Limits in
+/-- **Essential monomorphisms are left cancellable along monomorphisms.** If `f ≫ e` is an
+essential monomorphism and `e` is a monomorphism, then `f` is an essential monomorphism. The
+category is assumed to have pushouts which preserve monomorphisms, as every abelian category
+does. -/
+theorem of_comp_mono [HasPushouts C]
+    [(MorphismProperty.monomorphisms C).IsStableUnderCobaseChange] {M I J : C} {f : M ⟶ I}
+    {e : I ⟶ J} [Mono e] (h : IsEssentialMono (f ≫ e)) : IsEssentialMono f where
+  mono := have := h.mono; mono_of_mono f e
+  mono_of_mono_comp g hg := by
+    -- The pushouts `e'` of `e` and `g'` of `g` satisfy `f ≫ e ≫ g' = f ≫ g ≫ e'`.
+    have he : Mono (pushout.inr e g) :=
+      MorphismProperty.pushout_inr (P := .monomorphisms C) e g (.infer_property e)
+    have hg' : Mono (pushout.inl e g) := h.mono_of_mono_comp _ <| by
+      rw [Category.assoc, pushout.condition, ← Category.assoc]
+      infer_instance
+    have : Mono (g ≫ pushout.inr e g) := pushout.condition (f := e) (g := g) ▸ mono_comp e _
+    exact mono_of_mono g (pushout.inr e g)
 
 /-- **An essential monomorphism that splits is an isomorphism.** -/
 theorem isIso_of_isSplitMono {M I : C} {ι : M ⟶ I} (hι : IsEssentialMono ι)
@@ -214,23 +241,43 @@ theorem isEssentialMono_cokernelDesc_epi_comp_iff {A A' B D : C} (p : A' ⟶ A) 
 
 end Cokernel
 
+/-- A functor which preserves and reflects monomorphisms reflects essential monomorphisms. -/
+theorem _root_.CategoryTheory.Functor.isEssentialMono_of_map {D : Type*} [Category* D]
+    (F : C ⥤ D) [F.PreservesMonomorphisms] [F.ReflectsMonomorphisms] {M I : C} {ι : M ⟶ I}
+    (h : IsEssentialMono (F.map ι)) : IsEssentialMono ι where
+  mono := F.mono_of_mono_map h.mono
+  mono_of_mono_comp g hg :=
+    F.mono_of_mono_map <| h.mono_of_mono_comp _ (by simpa using F.map_mono (ι ≫ g))
+
+open Limits in
+/-- **Essential monomorphisms and adjunctions.** Let `F ⊣ G` be an adjunction whose left adjoint
+preserves and reflects monomorphisms, and `Y` an object at which the counit is a monomorphism, so
+that `G.obj Y` is in effect a subobject of `Y`. If `j : F.obj X ⟶ Y` is an essential monomorphism,
+then so is the corresponding morphism `X ⟶ G.obj Y`. -/
+theorem IsEssentialMono.homEquiv {D : Type*} [Category* D] [HasPushouts D]
+    [(MorphismProperty.monomorphisms D).IsStableUnderCobaseChange] {F : C ⥤ D} {G : D ⥤ C}
+    (adj : F ⊣ G) [F.PreservesMonomorphisms] [F.ReflectsMonomorphisms] {X : C} {Y : D}
+    [Mono (adj.counit.app Y)] {j : F.obj X ⟶ Y} (hj : IsEssentialMono j) :
+    IsEssentialMono (adj.homEquiv X Y j) :=
+  F.isEssentialMono_of_map <| of_comp_mono (e := adj.counit.app Y) <| by
+    rwa [← adj.homEquiv_counit X Y, Equiv.symm_apply_apply]
+
 /-- **Equivalences preserve and reflect essential monomorphisms.** -/
 @[simp]
 theorem _root_.CategoryTheory.Functor.isEssentialMono_map_iff {D : Type*} [Category* D]
     (F : C ⥤ D) [F.IsEquivalence] {M I : C} (ι : M ⟶ I) :
     IsEssentialMono (F.map ι) ↔ IsEssentialMono ι := by
-  refine ⟨fun h ↦ ⟨F.mono_of_mono_map h.mono, fun g hg ↦ F.mono_of_mono_map ?_⟩,
+  refine ⟨F.isEssentialMono_of_map,
     fun h ↦ ⟨have := h.mono; inferInstance, fun {X} g hg ↦ ?_⟩⟩
-  · exact h.mono_of_mono_comp _ (by simpa using F.map_mono (ι ≫ g))
-  · -- `X` is isomorphic to `F.obj X'`, and `g` composed with this isomorphism is `F.map g'`.
-    let e := F.objObjPreimageIso X
-    let g' : I ⟶ F.objPreimage X := F.preimage (g ≫ e.inv)
-    have hg' : F.map g' = g ≫ e.inv := F.map_preimage _
-    have : Mono g' := h.mono_of_mono_comp g' <| F.mono_of_mono_map <| by
-      rw [F.map_comp, hg', ← Category.assoc]
-      infer_instance
-    have : Mono (g ≫ e.inv) := hg' ▸ F.map_mono g'
-    exact mono_of_mono g e.inv
+  -- `X` is isomorphic to `F.obj X'`, and `g` composed with this isomorphism is `F.map g'`.
+  let e := F.objObjPreimageIso X
+  let g' : I ⟶ F.objPreimage X := F.preimage (g ≫ e.inv)
+  have hg' : F.map g' = g ≫ e.inv := F.map_preimage _
+  have : Mono g' := h.mono_of_mono_comp g' <| F.mono_of_mono_map <| by
+    rw [F.map_comp, hg', ← Category.assoc]
+    infer_instance
+  have : Mono (g ≫ e.inv) := hg' ▸ F.map_mono g'
+  exact mono_of_mono g e.inv
 
 open Limits in
 /-- **Essential monomorphisms in a full subcategory closed under quotients.** If the inclusion of
@@ -242,8 +289,7 @@ theorem _root_.CategoryTheory.ObjectProperty.isEssentialMono_hom_iff
     [HasStrongEpiMonoFactorisations C] {P : ObjectProperty C} [P.IsClosedUnderQuotients]
     [P.ι.PreservesMonomorphisms] {X Y : P.FullSubcategory} (f : X ⟶ Y) :
     IsEssentialMono f.hom ↔ IsEssentialMono f := by
-  refine ⟨fun h ↦ ⟨(P.ι.mono_map_iff_mono f).1 h.mono, fun g hg ↦ (P.ι.mono_map_iff_mono g).1 <|
-    h.mono_of_mono_comp g.hom (P.ι.map_mono (f ≫ g))⟩, fun h ↦
+  refine ⟨P.ι.isEssentialMono_of_map, fun h ↦
     ⟨(P.ι.mono_map_iff_mono f).2 h.mono, fun g hg ↦ ?_⟩⟩
   -- The image of `g` is a quotient of `Y`, so it lies in the subcategory.
   let g' : Y ⟶ ⟨image g, P.prop_of_epi (factorThruImage g) Y.property⟩ :=

@@ -8,8 +8,8 @@ module
 public import TauCeti.RepresentationTheory.Rep.InjectiveEnvelope
 public import TauCeti.RepresentationTheory.Smooth.Invariants.Inflation
 public import TauCeti.RepresentationTheory.Smooth.Projective
+import Mathlib.CategoryTheory.Abelian.Monomorphisms
 import TauCeti.RepresentationTheory.Smooth.Res.Exact
-import TauCeti.Topology.Algebra.Group.OpenQuotient
 
 /-!
 # Injective envelopes of smooth representations
@@ -53,42 +53,12 @@ envelope of the inflation of `M` to `G`, then `V^N` is an injective envelope of 
 
 public section
 
-open CategoryTheory Representation
+open CategoryTheory
 open scoped MonoidAlgebra
 
 universe w u v v'
 
 namespace TauCeti
-
-/-- Let `f : V → W` be an intertwining map with essential range, and let `e : W' → W` be an
-injective linear map such that the action of every element of `G` on `W` restricts along `e` to the
-action of some element of `Q` on `W'`. If the image under `e` of the range of an intertwining map
-`f' : V' → W'` of representations of `Q` contains the range of `f`, then `f'` has essential
-range. -/
-private theorem isEssential_range_of_semilinear {A G Q V V' W W' : Type*} [CommRing A] [Group G]
-    [Group Q] [AddCommGroup V] [Module A V] [AddCommGroup W] [Module A W] [AddCommGroup V']
-    [Module A V'] [AddCommGroup W'] [Module A W'] {ρ : Representation A G V}
-    {σ : Representation A G W} {ρ' : Representation A Q V'} {σ' : Representation A Q W'}
-    {f : ρ.IntertwiningMap σ} (hf : IsEssential f.range) (f' : ρ'.IntertwiningMap σ')
-    {e : W' →ₗ[A] W} (he : Function.Injective e)
-    (heσ : ∀ g, ∃ q, ∀ w, e (σ' q w) = σ g (e w)) (hef : ∀ v, ∃ v', e (f' v') = f v) :
-    IsEssential f'.range := by
-  refine isEssential_iff.2 fun S hS ↦ ?_
-  let S' : Subrepresentation σ :=
-    { toSubmodule := S.toSubmodule.map e
-      apply_mem_toSubmodule := by
-        rintro g _ ⟨s, hs, rfl⟩
-        obtain ⟨q, hq⟩ := heσ g
-        exact ⟨σ' q s, S.apply_mem_toSubmodule q hs, hq s⟩ }
-  have hS' : S' = ⊥ := by
-    refine hf.eq_bot_of_inf_eq_bot (eq_bot_iff.2 ?_)
-    rintro _ ⟨⟨v, rfl⟩, s, hs, hsv⟩
-    obtain ⟨v', hv'⟩ := hef v
-    have h0 : s = 0 := Subrepresentation.mem_bot.1 <|
-      hS.le ⟨⟨v', he (hv'.trans hsv.symm)⟩, hs⟩
-    exact Subrepresentation.mem_bot.2 (by rw [← hsv, h0, map_zero])
-  exact eq_bot_iff.2 fun s hs ↦ Subrepresentation.mem_bot.2 <|
-    (map_eq_zero_iff e he).1 (Subrepresentation.mem_bot.1 (hS'.le ⟨s, hs, rfl⟩))
 
 namespace SmoothRep
 
@@ -107,14 +77,12 @@ representation `V` to a representation `E`, then its corestriction `V ⟶ E^∞`
 is an essential monomorphism of smooth representations. -/
 theorem _root_.TauCeti.IsEssentialMono.homEquiv_smoothPartAdjunction {V : SmoothRep.{w} A G}
     {E : Rep.{w} A G} {j : (ι A G).obj V ⟶ E} (hj : IsEssentialMono j) :
-    IsEssentialMono ((smoothPartAdjunction A G).homEquiv V E j) := by
-  obtain ⟨hinj, hess⟩ := (Rep.isEssentialMono_iff j).1 hj
-  have hval := coe_smoothPartAdjunction_homEquiv_apply_hom_hom_apply j
-  exact (isEssentialMono_iff _).2
-    ⟨fun x y hxy ↦ hinj ((hval x).symm.trans ((congrArg Subtype.val hxy).trans (hval y))),
-      isEssential_range_of_semilinear hess _ (e := E.ρ.smoothVectors.toSubmodule.subtype)
-        Subtype.val_injective (fun g ↦ ⟨g, E.ρ.smoothVectors.coe_toRepresentation_apply g⟩)
-        fun v ↦ ⟨v, hval v⟩⟩
+    IsEssentialMono ((smoothPartAdjunction A G).homEquiv V E j) :=
+  -- The counit is the inclusion `E^∞ → E`.
+  have : Mono ((smoothPartAdjunction A G).counit.app E) := by
+    rw [smoothPartAdjunction_counit_app, Rep.mono_iff_injective]
+    exact E.ρ.smoothVectors.subtype_injective
+  hj.homEquiv _
 
 /-- **Every smooth representation has an injective envelope**: an essential monomorphism into an
 injective object of `SmoothRep A G`. -/
@@ -150,16 +118,12 @@ inflation of `M` to `G`, then `V^N` is an injective envelope of `M`. -/
 theorem _root_.TauCeti.IsEssentialMono.homEquiv_resKerInvariantsAdjunction {M : SmoothRep.{w} A Q}
     {V : SmoothRep.{w} A G} {j : (resFunctor A φ).obj M ⟶ V} (hj : IsEssentialMono j) :
     IsEssentialMono ((resKerInvariantsAdjunction A φ hφ).homEquiv M V j) := by
-  have : SeparatelyContinuousMul Q := hφ.isQuotientMap.separatelyContinuousMul
-  obtain ⟨hinj, hess⟩ := (isEssentialMono_iff j).1 hj
-  have hval := coe_resKerInvariantsAdjunction_homEquiv_apply_hom_hom_apply A φ hφ j
-  exact (isEssentialMono_iff _).2
-    ⟨fun x y hxy ↦ hinj ((hval x).symm.trans ((congrArg Subtype.val hxy).trans (hval y))),
-      isEssential_range_of_semilinear hess _
-        (e := (invariants (V.obj.ρ.comp (φ : G →* Q).ker.subtype)).subtype)
-        Subtype.val_injective
-        (fun g ↦ ⟨φ g, Rep.coe_kerInvariants_ρ_apply (φ : G →* Q) hφ.surjective V.obj g⟩)
-        fun v ↦ ⟨v, hval v⟩⟩
+  -- The counit is the inclusion `V^N → V`.
+  have hval := resKerInvariantsAdjunction_counit_app_hom_hom_apply A φ hφ V
+  have : Mono ((resKerInvariantsAdjunction A φ hφ).counit.app V) :=
+    (mono_iff_injective _).2 fun v w h ↦
+      Subtype.ext ((hval v).symm.trans (h.trans (hval w)))
+  exact hj.homEquiv _
 
 end KerInvariants
 
