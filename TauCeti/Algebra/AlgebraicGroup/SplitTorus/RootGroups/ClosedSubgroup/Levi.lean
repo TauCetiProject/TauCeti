@@ -47,6 +47,10 @@ dynamic parabolic `P(ψ)` is the dynamic unipotent subgroup `U(ψ)`, and `Z(ψ)`
 
 ## Main results
 
+* `TauCeti.SplitMaximalTorus.cocharacter_leviPairing` and
+  `TauCeti.SplitMaximalTorus.corootPoints_leviPairing`: the cocharacters and coroots for the root
+  datum `RootPairing.Base.leviPairing` are those for `P`.
+
 In the namespace `TauCeti.SplitMaximalTorus.RootGroups`:
 
 * `reductiveCommHopfAlgPropertyOver_quotient_leviDefiningHopfIdeal`:
@@ -73,9 +77,33 @@ open scoped TensorProduct
 
 universe u v w
 
-namespace TauCeti.SplitMaximalTorus.RootGroups
+namespace TauCeti.SplitMaximalTorus
 
 variable {r : ℕ} {ι : Type v} {Y : Type w} [AddCommGroup Y]
+
+section LeviPairing
+
+variable {R : Type u} [CommRing R] {H : CommHopfAlgCat.{u} R} [Algebra.FiniteType R H]
+  (T : SplitMaximalTorus R H r) {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y}
+
+/-- The cocharacter of a coweight is the same for the root datum of a standard Levi subgroup. -/
+@[simp]
+theorem cocharacter_leviPairing (b : P.Base) (J : Set b.support) (y : Y) :
+    T.cocharacter (b.leviPairing J) y = T.cocharacter P y := by
+  rw [b.leviPairing_def, cocharacter_restrictIdx]
+
+/-- The coroots of the root datum of a standard Levi subgroup are, on points, those of the original
+root datum. -/
+@[simp]
+theorem corootPoints_leviPairing {A : Type*} [CommRing A] [Algebra R A] (b : P.Base)
+    (J : Set b.support) (i : leviRoots P b J) :
+    T.corootPoints (A := A) (b.leviPairing J) i = T.corootPoints P i := by
+  rw [corootPoints_def, corootPoints_def, cocharacter_leviPairing,
+    RootPairing.Base.leviPairing_coroot]
+
+end LeviPairing
+
+namespace RootGroups
 
 section CommRing
 
@@ -130,7 +158,9 @@ section Standard
 
 variable {b : P.Base} {J : Set b.support} {y : Y} (hy : b.IsStandardCoweight J y)
 
-/-- The homomorphisms `x_i` do not change when the root datum is replaced by an equal one. -/
+/-- The homomorphisms `x_i` do not change when the root datum is replaced by an equal one. This is
+needed for `standardLevi` because the bodies of `leviPairing` and `restrictIdx` are not exposed, so
+that `leviPairing_def` does not hold by `rfl` here. -/
 private theorem rootHom_cast {G : CommHopfAlgCat.{u} R} [Algebra.FiniteType R G]
     {T : SplitMaximalTorus R G r} {P Q : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y} (h : P = Q)
     (E : T.RootGroups Q) (i : ι) : (h ▸ E : T.RootGroups P).rootHom i = E.rootHom i := by
@@ -243,4 +273,6 @@ theorem isComplement_unipotentRadicalDefiningIdeal_leviDefiningHopfIdeal_map_par
 
 end Field
 
-end TauCeti.SplitMaximalTorus.RootGroups
+end RootGroups
+
+end TauCeti.SplitMaximalTorus

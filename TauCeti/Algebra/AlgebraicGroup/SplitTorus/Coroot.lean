@@ -12,7 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BaseChange.Points
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Commutative
-public import TauCeti.LinearAlgebra.RootSystem.Weyl.Levi.Pairing
+public import TauCeti.LinearAlgebra.RootSystem.Restrict
 
 /-!
 # The coroots of a split maximal torus
@@ -41,9 +41,7 @@ coroots of `P` these are the homomorphisms `α_i^∨ : 𝔾ₘ → G`. The image
   `y - n α_i^∨` in terms of the cocharacter of `y` and the coroot.
 * `TauCeti.SplitMaximalTorus.cocharacter_restrictIdx` and
   `TauCeti.SplitMaximalTorus.corootPoints_restrictIdx`: restricting the root datum to some of its
-  roots changes neither the cocharacters nor the remaining coroots. The same holds for the root
-  datum of a standard Levi subgroup, by `TauCeti.SplitMaximalTorus.cocharacter_leviPairing` and
-  `TauCeti.SplitMaximalTorus.corootPoints_leviPairing`.
+  roots changes neither the cocharacters nor the remaining coroots.
 * `TauCeti.SplitMaximalTorus.corootPoints_reflectionPerm_self`: the coroot of `-α_i` is the inverse
   of the coroot of `α_i`.
 * `TauCeti.SplitMaximalTorus.mapValue_corootPoints`: the coroots are natural in the ring of values.
@@ -110,13 +108,6 @@ theorem cocharacter_restrictIdx (T : SplitMaximalTorus R H r)
     T.cocharacter (P.restrictIdx p hp) y = T.cocharacter P y := by
   rw [cocharacter_def, cocharacter_def, RootPairing.restrictIdx_toLinearMap]
 
-/-- The cocharacter of a coweight is the same for the root datum of a standard Levi subgroup. -/
-@[simp]
-theorem cocharacter_leviPairing (T : SplitMaximalTorus R H r)
-    {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y} (b : P.Base) (J : Set b.support) (y : Y) :
-    T.cocharacter (b.leviPairing J) y = T.cocharacter P y := by
-  rw [b.leviPairing_def, cocharacter_restrictIdx]
-
 /-- Over a nontrivial ring, distinct coweights give distinct cocharacters. -/
 theorem cocharacter_injective [Nontrivial R] (T : SplitMaximalTorus R H r)
     (P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y) : Function.Injective (T.cocharacter P) :=
@@ -169,15 +160,6 @@ theorem corootPoints_restrictIdx (p : ι → Prop)
     (hp : ∀ i, p i → ∀ j, p (P.reflectionPerm i j) ↔ p j) (i : {i // p i}) :
     T.corootPoints (A := A) (P.restrictIdx p hp) i = T.corootPoints P i := by
   rw [corootPoints_def, corootPoints_def, cocharacter_restrictIdx, RootPairing.restrictIdx_coroot]
-
-/-- The coroots of the root datum of a standard Levi subgroup are, on points, those of the original
-root datum. -/
-@[simp]
-theorem corootPoints_leviPairing {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y} (b : P.Base)
-    (J : Set b.support) (i : leviRoots P b J) :
-    T.corootPoints (A := A) (b.leviPairing J) i = T.corootPoints P i := by
-  rw [corootPoints_def, corootPoints_def, cocharacter_leviPairing,
-    RootPairing.Base.leviPairing_coroot]
 
 /-- Subtracting `n` times the coroot `α_i^∨` from a coweight divides its cocharacter, on points, by
 `α_i^∨(cⁿ)`. -/
