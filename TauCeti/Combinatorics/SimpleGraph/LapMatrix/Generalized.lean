@@ -34,12 +34,12 @@ the edgeless graph are the diagonal matrices.
 Let `M ψ = θ ψ`, and let `a` take equal values at adjacent vertices where `ψ` has the same strict
 sign. Then the form of `M` at the entrywise product `a ψ` is at most `θ` times its squared norm
 (`SimpleGraph.IsGeneralizedLaplacian.mul_dotProduct_mulVec_mul_le`). The difference is half of
-`-∑_{x,y} M_xy (a_x - a_y)² ψ_x ψ_y` (`Matrix.IsSymm.sum_sum_mul_sub_sq_mul_mul`, the identity of
-Duval and Reiner), and every term of that sum is nonnegative: it vanishes on the diagonal, at
-nonadjacent pairs and at adjacent pairs where `ψ` has the same strict sign, and otherwise `M_xy < 0`
-and `ψ_x ψ_y ≤ 0`. This is the inequality behind the nodal domain theorems. In the equality case
-every term vanishes, so `a` also takes equal values at adjacent vertices where `ψ` has opposite
-strict signs (`SimpleGraph.IsGeneralizedLaplacian.eq_of_adj_of_mul_neg`).
+`-∑_{x,y} M_xy (a_x - a_y)² ψ_x ψ_y` (`Matrix.IsSymm.sum_sum_mul_sub_sq_mul_mul_of_mulVec_eq_smul`,
+the identity of Duval and Reiner), and every term of that sum is nonnegative: it vanishes on the
+diagonal, at nonadjacent pairs and at adjacent pairs where `ψ` has the same strict sign, and
+otherwise `M_xy < 0` and `ψ_x ψ_y ≤ 0`. This is the inequality behind the nodal domain theorems. In
+the equality case every term vanishes, so `a` also takes equal values at adjacent vertices where `ψ`
+has opposite strict signs (`SimpleGraph.IsGeneralizedLaplacian.eq_of_adj_of_mul_neg`).
 
 The block decomposition for disjoint unions, a construction with one negative diagonal entry,
 and the sign restrictions on kernel vectors give corank bounds for the Colin de Verdière invariant.
@@ -61,6 +61,8 @@ and the sign restrictions on kernel vectors give corank bounds for the Colin de 
 
 * `SimpleGraph.IsGeneralizedLaplacian.adj_iff_apply_neg`: distinct vertices are adjacent exactly
   when the entry of a generalized Laplacian at them is negative.
+* `SimpleGraph.IsGeneralizedLaplacian.apply_nonpos_of_ne`: the off-diagonal entries are
+  nonpositive.
 * `SimpleGraph.IsGeneralizedLaplacian.apply_eq_zero_of_not_reachable`: a generalized Laplacian is
   block diagonal over the connected components.
 * `SimpleGraph.isGeneralizedLaplacian_neg_weightMatrix`,
@@ -117,6 +119,13 @@ negative; so a generalized Laplacian determines its graph. -/
 theorem adj_iff_apply_neg (hM : G.IsGeneralizedLaplacian M) {x y : V} (hxy : x ≠ y) :
     G.Adj x y ↔ M x y < 0 :=
   ⟨fun h ↦ hM.neg_of_adj h, fun h ↦ by_contra fun h' ↦ h.ne (hM.eq_zero_of_not_adj hxy h')⟩
+
+/-- The off-diagonal entries of a generalized Laplacian are nonpositive. -/
+theorem apply_nonpos_of_ne (hM : G.IsGeneralizedLaplacian M) {x y : V} (hxy : x ≠ y) :
+    M x y ≤ 0 := by
+  by_cases h : G.Adj x y
+  · exact (hM.neg_of_adj h).le
+  · exact (hM.eq_zero_of_not_adj hxy h).le
 
 /-- A generalized Laplacian is block diagonal over the connected components of `G`: its entries
 vanish at vertices in different components. -/
@@ -209,16 +218,6 @@ private theorem IsGeneralizedLaplacian.mul_sub_sq_mul_mul_nonneg (hM : G.IsGener
         (mul_nonneg_of_nonpos_of_nonpos (hM.neg_of_adj hadj).le (not_lt.mp hp))
   · simp [hM.eq_zero_of_not_adj hxy hadj]
 
-/-- The form of a generalized Laplacian at `a ψ`, for an eigenvector `ψ` for `θ`, is `θ ‖a ψ‖²`
-minus half the Duval–Reiner sum `∑_{x,y} M_xy (a_x - a_y)² ψ_x ψ_y`. -/
-private theorem IsGeneralizedLaplacian.sum_sum_mul_sub_sq_mul_mul_eq [Fintype V]
-    (hM : G.IsGeneralizedLaplacian M) {ψ a : V → ℝ} {θ : ℝ} (hψ : M *ᵥ ψ = θ • ψ) :
-    ∑ x, ∑ y, M x y * (a x - a y) ^ 2 * (ψ x * ψ y) =
-      2 * (θ * ((a * ψ) ⬝ᵥ (a * ψ)) - (a * ψ) ⬝ᵥ (M *ᵥ (a * ψ))) := by
-  rw [hM.isSymm.sum_sum_mul_sub_sq_mul_mul a ψ, hψ, dotProduct_smul, smul_eq_mul]
-  congr 3
-  exact sum_congr rfl fun v _ ↦ by simp only [Pi.mul_apply]; ring
-
 /-- **The form of a generalized Laplacian at a product with an eigenvector.** Let `M ψ = θ ψ` for a
 generalized Laplacian `M`, and let `a` take equal values at adjacent vertices where `ψ` has the
 same strict sign. Then the form of `M` at `a ψ` is at most `θ` times the squared norm of `a ψ`. -/
@@ -228,7 +227,7 @@ theorem IsGeneralizedLaplacian.mul_dotProduct_mulVec_mul_le [Fintype V]
     (a * ψ) ⬝ᵥ (M *ᵥ (a * ψ)) ≤ θ * ((a * ψ) ⬝ᵥ (a * ψ)) := by
   have h : 0 ≤ ∑ x, ∑ y, M x y * (a x - a y) ^ 2 * (ψ x * ψ y) :=
     sum_nonneg fun x _ ↦ sum_nonneg fun y _ ↦ hM.mul_sub_sq_mul_mul_nonneg ha x y
-  rw [hM.sum_sum_mul_sub_sq_mul_mul_eq hψ] at h
+  rw [hM.isSymm.sum_sum_mul_sub_sq_mul_mul_of_mulVec_eq_smul hψ] at h
   linarith
 
 /-- **The equality case of `SimpleGraph.IsGeneralizedLaplacian.mul_dotProduct_mulVec_mul_le`.**
@@ -240,7 +239,7 @@ theorem IsGeneralizedLaplacian.eq_of_adj_of_mul_neg [Fintype V]
     (ha : ∀ ⦃x y⦄, G.Adj x y → 0 < ψ x * ψ y → a x = a y)
     (heq : (a * ψ) ⬝ᵥ (M *ᵥ (a * ψ)) = θ * ((a * ψ) ⬝ᵥ (a * ψ))) {x y : V} (hxy : G.Adj x y)
     (hψxy : ψ x * ψ y < 0) : a x = a y := by
-  have h := hM.sum_sum_mul_sub_sq_mul_mul_eq (a := a) hψ
+  have h := hM.isSymm.sum_sum_mul_sub_sq_mul_mul_of_mulVec_eq_smul hψ a
   rw [heq, sub_self, mul_zero] at h
   -- Every term of the vanishing sum of nonnegative terms vanishes, in particular that at `(x, y)`.
   have hx := (sum_eq_zero_iff_of_nonneg fun x _ ↦ sum_nonneg fun y _ ↦
@@ -314,10 +313,7 @@ kernel vector, and the products of the entries of the two parts vanish on the ed
 theorem IsGeneralizedLaplacian.mulVec_posPart_eq_zero (hM : G.IsGeneralizedLaplacian M)
     (hpos : M.PosSemidef) {f : V → ℝ} (hf : M *ᵥ f = 0) :
     M *ᵥ f⁺ = 0 ∧ ∀ x y, G.Adj x y → f⁺ x * f⁻ y = 0 := by
-  have hoff (x y : V) (hne : x ≠ y) : M x y ≤ 0 := by
-    by_cases hxy : G.Adj x y
-    · exact (hM.neg_of_adj hxy).le
-    · exact (hM.eq_zero_of_not_adj hne hxy).le
+  have hoff (x y : V) (hne : x ≠ y) : M x y ≤ 0 := hM.apply_nonpos_of_ne hne
   refine ⟨hpos.mulVec_posPart_eq_zero hoff hf, fun x y hxy ↦ ?_⟩
   have h := hpos.posPart_mul_entry_mul_negPart_eq_zero hoff hf x y
   rw [mul_left_comm] at h
