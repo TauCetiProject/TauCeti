@@ -100,6 +100,25 @@ theorem mk_mem_characteristicHypersurface_iff {x : E} :
     (t₀, x) ∈ characteristicHypersurface t₀ W φ ↔ x ∈ characteristicEdge t₀ W φ :=
   ⟨fun h ↦ ⟨h.1, h.2.2⟩, fun h ↦ ⟨h.1, le_rfl, h.2⟩⟩
 
+/-- For the empty region the edge is empty. -/
+@[simp]
+theorem characteristicEdge_empty_region : characteristicEdge t₀ ∅ φ = ∅ := by
+  ext x
+  simp
+
+/-- For the empty region the hypersurface is empty. -/
+@[simp]
+theorem characteristicHypersurface_empty_region : characteristicHypersurface t₀ ∅ φ = ∅ := by
+  ext p
+  simp
+
+/-- For the empty region nothing is removed from the half-space. -/
+@[simp]
+theorem characteristicWedge_empty_region :
+    characteristicWedge t₀ ∅ φ = Ici t₀ ×ˢ (univ : Set E) := by
+  ext p
+  simp
+
 /-- The hypersurface in the smaller region `W ∩ V`. -/
 theorem characteristicHypersurface_inter :
     characteristicHypersurface t₀ (W ∩ V) φ = characteristicHypersurface t₀ W φ ∩ V := by
