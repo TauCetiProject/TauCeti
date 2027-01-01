@@ -24,6 +24,7 @@ import TauCeti.Analysis.InnerProductSpace.Laplacian.Convolution
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
 
 /-!
@@ -231,23 +232,22 @@ family of open sets exactly when it is weakly harmonic on each of them. -/
 theorem weaklyHarmonicOn_iSup_iff {ι : Sort*} (V : ι → Opens E) :
     WeaklyHarmonicOn μ (⨆ i, V i) w ↔ ∀ i, WeaklyHarmonicOn μ (V i) w := by
   refine ⟨fun h i ↦ h.mono (le_iSup V i), fun h ↦ ?_⟩
-  have hw : LocallyIntegrableOn w (⨆ i, V i : Opens E) μ := fun x hx ↦ by
-    obtain ⟨i, hi⟩ := Opens.mem_iSup.1 hx
-    have hxi := (h i).locallyIntegrableOn x hi
-    rw [(V i).isOpen.nhdsWithin_eq hi] at hxi
-    exact hxi.filter_mono nhdsWithin_le_nhds
-  let T : 𝓓(⨆ i, V i, ℝ) →+ F :=
-    { toFun := fun φ ↦ ∫ x, Δ (φ : E → ℝ) x • w x ∂μ
-      map_zero' := by simp
-      map_add' := fun φ ψ ↦ by
-        rw [← integral_add (φ.integrable_laplacian_smul le_top hw)
-          (ψ.integrable_laplacian_smul le_top hw)]
-        simp only [← TestFunction.laplacianCLM_apply, map_add, add_apply, add_smul] }
-  have hT : T = 0 := T.eq_zero_of_locally_vanishing fun x hx ↦ by
-    obtain ⟨i, hi⟩ := Opens.mem_iSup.1 hx
-    exact ⟨V i, (V i).isOpen, hi, fun φ hφ ↦ (h i).integral_laplacian_smul_eq_zero
-      ⟨φ, φ.contDiff, φ.hasCompactSupport, hφ⟩⟩
-  exact ⟨hw, DFunLike.congr_fun hT⟩
+  have hw : LocallyIntegrableOn w (⨆ i, V i : Opens E) μ :=
+    locallyIntegrableOn_of_forall_exists_mem_nhdsWithin fun x hx ↦
+      let ⟨i, hi⟩ := Opens.mem_iSup.1 hx
+      ⟨V i, mem_nhdsWithin_of_mem_nhds ((V i).isOpen.mem_nhds hi), (h i).locallyIntegrableOn⟩
+  -- The distributional Laplacian of `w`.
+  let T : 𝓓(⨆ i, V i, ℝ) →L[ℝ] F :=
+    (Distribution.ofFun _ w μ ⊤).comp (LineDeriv.laplacianCLM ℝ E 𝓓(⨆ i, V i, ℝ))
+  have hT (φ : 𝓓(⨆ i, V i, ℝ)) : T φ = ∫ x, Δ (φ : E → ℝ) x • w x ∂μ :=
+    (Distribution.ofFun_apply hw (φ := LineDeriv.laplacianCLM ℝ E 𝓓(⨆ i, V i, ℝ) φ)).trans <| by
+      simp only [TestFunction.laplacianCLM_apply]
+  have hT0 : AddMonoidHom.ofClass T = 0 :=
+    AddMonoidHom.eq_zero_of_locally_vanishing _ fun x hx ↦ by
+      obtain ⟨i, hi⟩ := Opens.mem_iSup.1 hx
+      exact ⟨V i, (V i).isOpen, hi, fun φ hφ ↦ (hT φ).trans <|
+        (h i).integral_laplacian_smul_eq_zero ⟨φ, φ.contDiff, φ.hasCompactSupport, hφ⟩⟩
+  exact ⟨hw, fun φ ↦ (hT φ).symm.trans (DFunLike.congr_fun hT0 φ)⟩
 
 /-- A continuous linear map of complete real normed spaces preserves weak harmonicity. -/
 theorem WeaklyHarmonicOn.clm_comp [CompleteSpace F] {G : Type*} [NormedAddCommGroup G]

@@ -35,6 +35,8 @@ in `L^{d/2}_loc(X)`. Here `|F|² = ∑_{j<k} |F_{jk}|²`, that is half the Hilbe
 * `TauCeti.CompactMatrixStructureGroup.ConnectionOn.curvatureNorm`: the function `|F|` on `X`, with
   its characterization `ae_curvatureNorm_eq` and `ae_eq_curvatureNorm`, and
   `ae_curvatureNorm_nonneg` and `memLpLoc_curvatureNorm`.
+* `TauCeti.CompactMatrixStructureGroup.ConnectionOn.exists_forall_hasCurvatureOn`: for a commutative
+  structure group, one two-form is the curvature of every local potential.
 * `TauCeti.CompactMatrixStructureGroup.ConnectionOn.refine`,
   `TauCeti.CompactMatrixStructureGroup.ConnectionOn.restrict`: refinement and restriction.
 * `TauCeti.CompactMatrixStructureGroup.ConnectionOn.ofContDiffOn`: smooth connections on smooth
@@ -166,6 +168,21 @@ theorem ae_curvatureNorm_eq (hd : 3 ≤ finrank ℝ E) {i : P.ι}
     ∀ᵐ x ∂μ, x ∈ P.cover i →
       D.curvatureNorm hd x = √(2⁻¹ * (F x).bilinearHilbertSchmidtEnergy) :=
   (D.exists_curvatureNorm hd).choose_spec i F hF
+
+/-- **The global curvature of an abelian rough connection.** If the structure group is commutative,
+then the curvatures of the local potentials agree on the overlaps of the cover, in dimension
+`d ≥ 3`, so a single two-form `F` is the curvature of every local potential. -/
+theorem exists_forall_hasCurvatureOn [IsMulCommutative S.group] (hd : 3 ≤ finrank ℝ E) :
+    ∃ F : E → E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra, ∀ i,
+      S.HasCurvatureOn (P.cover i) (D.potential i) F μ := by
+  choose F hF using fun i => (D.isRoughPotential i).exists_hasCurvatureOn
+  obtain ⟨F', hF'⟩ := exists_forall_ae_mem_eq (μ := μ) P.cover F fun i j => by
+    have h := (D.isGaugeTransformOn i j).curvature_ae_eq_of_isMulCommutative
+      (P.memWkpLoc_transition i j) hd ((D.isRoughPotential j).mono inf_le_right)
+      ((hF j).mono inf_le_right) ((hF i).mono inf_le_left)
+    exact (ae_imp_of_ae_restrict h).mono fun x hx hi hj => hx ⟨hi, hj⟩
+  exact ⟨F', fun i => (hF i).congr_ae_curvature
+    (((ae_restrict_iff' (P.cover i).isOpen.measurableSet).2 (hF' i)).mono fun _ hx => hx.symm)⟩
 
 /-- The curvature norm `|F|` is nonnegative almost everywhere on `X`. -/
 theorem ae_curvatureNorm_nonneg (hd : 3 ≤ finrank ℝ E) :

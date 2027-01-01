@@ -157,6 +157,8 @@ weaken them for no gain.
   definition.
 * `TauCeti.HasWeakFDerivOn.locallyIntegrableOn_deriv`: in finite dimension, a weak Fréchet
   derivative is locally integrable as an operator-valued function.
+* `TauCeti.HasWeakFDerivOn.locallyIntegrableOn_deriv_apply_apply`: the components `x ↦ D x v w` of
+  a weak derivative of an operator-valued function are locally integrable.
 * `TauCeti.hasWeakLineDerivOn_iff`: the unbundled restatement of the defining identity.
 * `TauCeti.integrable_lineDeriv_smul_of_locallyIntegrableOn`: the integrability fact, next to
   Mathlib's `TestFunction.integrable_smul`, that makes the defining integrals honest.
@@ -413,6 +415,15 @@ theorem HasWeakFDerivOn.locallyIntegrableOn_deriv [FiniteDimensional ℝ E] {U :
   have hsum : LocallyIntegrableOn (fun x => ∑ i, g i x) Ω μ :=
     locallyIntegrableOn_finsetSum Finset.univ fun i _ => hg i
   rwa [hU]
+
+/-- For an operator-valued function `A` with weak derivative `D` on `Ω`, each component
+`x ↦ D x v w` is locally integrable on `Ω`. -/
+theorem HasWeakFDerivOn.locallyIntegrableOn_deriv_apply_apply {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace ℝ G] {A : E → G →L[ℝ] F} {D : E → E →L[ℝ] G →L[ℝ] F}
+    (h : HasWeakFDerivOn μ Ω A D) (v : E) (w : G) :
+    LocallyIntegrableOn (fun x => D x v w) Ω μ :=
+  (ContinuousLinearMap.apply ℝ F w).locallyIntegrableOn_comp
+    (h.hasWeakLineDerivOn v).locallyIntegrableOn_deriv
 
 /-- Integration by parts on the whole space against every smooth function with compact support
 makes `U` a weak derivative of `u` on every open set, provided `F` is complete and `u` and `U`

@@ -27,8 +27,10 @@ harmonic potential of finite energy is flat. Without the energy condition this f
 (`TauCeti.HarmonicAbelianExample.isHarmonicYangMills_magneticPotential`).
 
 If the structure group itself is commutative, then the curvature is gauge invariant, so the
-curvatures of the local potentials of a rough connection fit together to one two-form, and the same
-results hold for rough connections, on bundles that are not assumed trivial.
+curvatures of the local potentials of a rough connection fit together to one two-form in dimension
+`d ≥ 3` (`TauCeti.CompactMatrixStructureGroup.ConnectionOn.exists_forall_hasCurvatureOn`). So in
+dimension `d ≥ 3` the flatness result for curvature in `Lᵖ` holds for rough connections, on bundles
+that are not assumed trivial.
 
 ## Main results
 
@@ -38,10 +40,9 @@ In the namespace `TauCeti.CompactMatrixStructureGroup`:
 * `IsHarmonicYangMills.ae_curvature_eq_zero_of_memLp`,
   `IsHarmonicYangMills.ae_curvature_eq_zero_of_energy_lt_top`: harmonic potentials on the whole
   space with curvature in `Lᵖ`, in particular those of finite energy, are flat.
-* `ConnectionOn.exists_forall_hasCurvatureOn`: the global curvature of a rough connection with
-  commutative structure group.
-* `ConnectionOn.IsHarmonicYangMills.ae_curvatureNorm_eq_zero_of_memLp`: harmonic rough connections
-  on the whole space with `|F| ∈ Lᵖ` are flat.
+* `ConnectionOn.IsHarmonicYangMills.ae_curvatureNorm_eq_zero_of_memLp`: for a commutative structure
+  group, harmonic rough connections on the whole space with `|F| ∈ Lᵖ` are flat, in dimension
+  `d ≥ 3`.
 
 ## References
 
@@ -79,11 +80,9 @@ private theorem sum_integral_fderiv_smul_eq_zero (h : S.IsHarmonicYangMills Ω A
     (e : OrthonormalBasis ι ℝ E) (k : ι) (η : 𝓓(Ω, ℝ)) :
     ∑ l, ∫ x, fderiv ℝ (η : E → ℝ) x (e l) • (D x (e l) (e k) - D x (e k) (e l)) ∂μ = 0 := by
   classical
-  have hDl (v w : E) : LocallyIntegrableOn (fun x => D x v w) Ω μ :=
-    ((hD.clm_comp (ContinuousLinearMap.apply ℝ S.NormedLieAlgebra w)).hasWeakLineDerivOn
-      v).locallyIntegrableOn_deriv
   have hint (l : ι) := integrable_fderiv_smul_of_locallyIntegrableOn
-    ((hDl (e l) (e k)).sub (hDl (e k) (e l))) η (e l)
+    ((hD.locallyIntegrableOn_deriv_apply_apply (e l) (e k)).sub
+      (hD.locallyIntegrableOn_deriv_apply_apply (e k) (e l))) η (e l)
   simp only [Pi.sub_apply] at hint
   refine ext_inner_left ℝ fun X => ?_
   -- Test the equation with the one-form `η ⟪e k, ·⟫ X`.
@@ -134,7 +133,7 @@ theorem ae_curvature_eq_zero_of_memLp (h : S.IsHarmonicYangMills ⊤ A μ)
 
 /-- **Abelian harmonic connections of finite energy are flat**: if the Lie algebra of the structure
 group is abelian, then a harmonic potential of finite energy on the whole space has curvature `0`.
-In other words, there are no nonzero harmonic two-forms in `L²`. -/
+This is the case `p = 2` of `ae_curvature_eq_zero_of_memLp`. -/
 theorem ae_curvature_eq_zero_of_energy_lt_top (h : S.IsHarmonicYangMills ⊤ A μ)
     (hE : S.energy ⊤ A μ < ∞) (hF : S.HasCurvatureOn ⊤ A F μ) : F =ᵐ[μ] 0 := by
   have hF2 := hF.energy_lt_top_iff.1 hE
@@ -149,22 +148,7 @@ end Potential
 
 namespace ConnectionOn
 
-variable [μ.IsAddHaarMeasure] [IsMulCommutative S.group] {X : Opens E}
-
-/-- **The global curvature of an abelian rough connection.** If the structure group is commutative,
-then the curvatures of the local potentials agree on the overlaps of the cover, in dimension
-`d ≥ 3`, so a single two-form `F` is the curvature of every local potential. -/
-theorem exists_forall_hasCurvatureOn {P : RoughBundle.{w} S.group X μ} (D : S.ConnectionOn P)
-    (hd : 3 ≤ finrank ℝ E) : ∃ F : E → E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra,
-      ∀ i, S.HasCurvatureOn (P.cover i) (D.potential i) F μ := by
-  choose F hF using fun i => (D.isRoughPotential i).exists_hasCurvatureOn
-  obtain ⟨F', hF'⟩ := exists_forall_ae_mem_eq (μ := μ) P.cover F fun i j => by
-    have h := (D.isGaugeTransformOn i j).curvature_ae_eq_of_isMulCommutative
-      (P.memWkpLoc_transition i j) hd ((D.isRoughPotential j).mono inf_le_right)
-      ((hF j).mono inf_le_right) ((hF i).mono inf_le_left)
-    exact (ae_imp_of_ae_restrict h).mono fun x hx hi hj => hx ⟨hi, hj⟩
-  exact ⟨F', fun i => (hF i).congr_ae_curvature
-    (((ae_restrict_iff' (P.cover i).isOpen.measurableSet).2 (hF' i)).mono fun _ hx => hx.symm)⟩
+variable [μ.IsAddHaarMeasure] [IsMulCommutative S.group]
 
 /-- **Abelian harmonic rough connections with curvature in `Lᵖ` are flat**: for a commutative
 structure group, a harmonic rough connection on the whole space with `|F| ∈ Lᵖ`, `1 ≤ p < ∞`, has
