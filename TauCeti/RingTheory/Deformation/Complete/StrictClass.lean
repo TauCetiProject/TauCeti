@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Matrix.Schur
 public import TauCeti.RingTheory.Deformation.Problem.Complete
 import TauCeti.LinearAlgebra.Matrix.Defs
+import TauCeti.CategoryTheory.Subfunctor.Image
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.LinearAlgebra.Matrix.IdealEntries
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
@@ -564,6 +565,12 @@ theorem mem_fixedDet_continuousLiftSubfunctor_obj_iff (χ : G →* Λˣ)
 /-- Strict classes satisfying `D` over complete coefficient algebras. -/
 def continuousStrictClassSubfunctor : Subfunctor (continuousStrictClassFunctor Λ ρbar) :=
   D.continuousLiftSubfunctor.image (toContinuousStrictClass Λ ρbar)
+
+/-- Inclusion of deformation problems induces inclusion on their continuous strict classes. -/
+theorem continuousStrictClassSubfunctor_mono {E : DeformationProblem Λ ρbar} (h : D ≤ E) :
+    D.continuousStrictClassSubfunctor ≤ E.continuousStrictClassSubfunctor :=
+  (Subfunctor.gc_image_preimage (toContinuousStrictClass Λ ρbar)).monotone_l
+    (continuousLiftSubfunctor_le_iff.mpr h)
 
 /-- If `ρ` represents the universal strict class, its base change along `f`
 represents the strict class classified by `f`. -/
