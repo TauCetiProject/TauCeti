@@ -35,8 +35,9 @@ chain map which splits the projection of the Hochschild complex onto the cyclic 
 integers are invertible too, then cyclic homology is the homology of the cyclic coinvariants, and we
 obtain the following description of it by Hochschild homology and the two operators `B` and `e`.
 
-* The composite `HHₙ₊₁ ⟶ HHₙ ⟶ HCₙ` of `e` and `I` is an epimorphism. In particular Connes' operator
-  `S` is zero.
+* The map `I : HHₙ ⟶ HCₙ` is an epimorphism. Equivalently, Connes' operator `S : HCₙ ⟶ HCₙ₋₂` is
+  zero.
+* The composite `HHₙ₊₁ ⟶ HHₙ ⟶ HCₙ` of `e` and `I` is an epimorphism too.
 * A class of `HHₙ₊₁` which is annihilated by `e` and by `I` is zero.
 
 So if the sequence `HHₙ₊₁ ⟶ HHₙ ⟶ HHₙ₋₁` given by `e` is exact, then `HCₙ` is the kernel of
@@ -58,10 +59,11 @@ So if the sequence `HHₙ₊₁ ⟶ HHₙ ⟶ HHₙ₋₁` given by `e` is exact
   is the map induced by `e s N`.
 * `TauCeti.CyclicObject.InteriorProduct.homologyB_comp_homologyMap_comp_homologyMap_toCyclic`:
   Goodwillie's formula `I e B = c I`.
-* `TauCeti.CyclicObject.InteriorProduct.epi_homologyMap_comp_homologyMap_toCyclic`,
-  `TauCeti.CyclicObject.InteriorProduct.eq_zero_of_comp_homologyMap_eq_zero`: the two properties
+* `TauCeti.CyclicObject.InteriorProduct.epi_homologyMap_toCyclic`,
+  `TauCeti.CyclicObject.InteriorProduct.epi_homologyMap_comp_homologyMap_toCyclic`,
+  `TauCeti.CyclicObject.InteriorProduct.eq_zero_of_comp_homologyMap_eq_zero`: the three properties
   above. For cyclic modules, `TauCeti.CyclicObject.InteriorProduct.eq_zero_of_homologyMap_eq_zero`
-  states the second one on elements.
+  states the third one on elements.
 * `TauCeti.CyclicObject.InteriorProduct.isIso_homologyMap_of_isZero`: if the Hochschild homology is
   concentrated in two consecutive degrees, then `e` is an isomorphism between them.
 
@@ -314,13 +316,11 @@ theorem homologyB_comp_homologyMap_comp_homologyMap_toCyclic :
   rw [← homologyMap_comp, h, homologyMap_smul]
 
 include hX hD in
-/-- **Cyclic homology from the interior product.** Suppose that the integers are invertible and that
-the Lie derivative of an interior product `e` is the multiplication by an invertible scalar. Then
-the composite `HHₙ₊₁ ⟶ HHₙ ⟶ HCₙ` of `e` and the map `I` of Connes' `SBI` sequence is an
-epimorphism. -/
-theorem epi_homologyMap_comp_homologyMap_toCyclic (hc : IsUnit c) :
-    Epi (D.loweringHom.homologyMap n ≫ (X.mixedComplexHomologyIso n).inv ≫
-      homologyMap X.mixedComplex.toCyclic n) := by
+/-- Suppose that the integers are invertible and that the Lie derivative of an interior product is
+the multiplication by an invertible scalar. Then the map `I : HHₙ ⟶ HCₙ` of Connes' `SBI` sequence
+is an epimorphism. -/
+theorem epi_homologyMap_toCyclic (hc : IsUnit c) :
+    Epi (homologyMap X.mixedComplex.toCyclic n) := by
   have hunit : IsIso (c • 𝟙 X.toPrecyclic.cyclicCoinvariants) := by
     obtain ⟨u, rfl⟩ := hc
     exact ⟨(↑u⁻¹ : R) • 𝟙 _, by simp [smul_smul], by simp [smul_smul]⟩
@@ -331,10 +331,19 @@ theorem epi_homologyMap_comp_homologyMap_toCyclic (hc : IsUnit c) :
       rw [← homologyMap_comp, D.desc_appExtraDegeneracyCyclicNormHom_comp_cyclicCoinvariantsπ hD]
       infer_instance
     exact epi_of_epi (homologyMap φ n) _
-  have hI : Epi (homologyMap X.mixedComplex.toCyclic n) := by
-    rw [← epi_comp_iff_of_isIso _ (X.cyclicHomologyIsoCoinvariants hX n).hom,
-      X.homologyMap_toCyclic_comp_cyclicHomologyIsoCoinvariants_hom hX, homologyMap_comp]
-    infer_instance
+  rw [← epi_comp_iff_of_isIso _ (X.cyclicHomologyIsoCoinvariants hX n).hom,
+    X.homologyMap_toCyclic_comp_cyclicHomologyIsoCoinvariants_hom hX, homologyMap_comp]
+  infer_instance
+
+include hX hD in
+/-- **Cyclic homology from the interior product.** Suppose that the integers are invertible and that
+the Lie derivative of an interior product `e` is the multiplication by an invertible scalar. Then
+the composite `HHₙ₊₁ ⟶ HHₙ ⟶ HCₙ` of `e` and the map `I` of Connes' `SBI` sequence is an
+epimorphism. -/
+theorem epi_homologyMap_comp_homologyMap_toCyclic (hc : IsUnit c) :
+    Epi (D.loweringHom.homologyMap n ≫ (X.mixedComplexHomologyIso n).inv ≫
+      homologyMap X.mixedComplex.toCyclic n) := by
+  have := D.epi_homologyMap_toCyclic n hX hD hc
   have : Epi (X.homologyB n ≫ D.loweringHom.homologyMap n ≫ (X.mixedComplexHomologyIso n).inv ≫
       homologyMap X.mixedComplex.toCyclic n) := by
     rw [D.homologyB_comp_homologyMap_comp_homologyMap_toCyclic n hX hD]
@@ -362,11 +371,7 @@ theorem eq_zero_of_comp_homologyMap_eq_zero (hc : IsUnit c) {A : C}
     (he : f ≫ D.loweringHom.homologyMap n = 0)
     (hI : f ≫ (X.mixedComplexHomologyIso (n + 1)).inv ≫
       homologyMap X.mixedComplex.toCyclic (n + 1 : ℕ) = 0) : f = 0 := by
-  have := D.epi_homologyMap_comp_homologyMap_toCyclic n hX hD hc
-  have := epi_of_epi (D.loweringHom.homologyMap n) ((X.mixedComplexHomologyIso n).inv ≫
-    homologyMap X.mixedComplex.toCyclic n)
-  have : Epi (homologyMap X.mixedComplex.toCyclic n) :=
-    epi_of_epi (X.mixedComplexHomologyIso n).inv _
+  have := D.epi_homologyMap_toCyclic n hX hD hc
   have hex := X.mixedComplex.exact_homologyB_homologyMap_toCyclic (i := n) (j := (n + 1 : ℕ))
     (by simp)
   -- Here and below, the casts `((n + 1 : ℕ) : ℤ)` and `(n : ℤ) + 1` agree by definition only, so
