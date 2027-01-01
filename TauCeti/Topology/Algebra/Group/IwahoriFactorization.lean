@@ -35,6 +35,7 @@ conjugation by `a` maps `K ∩ N` into itself.
 
 * `Subgroup.IsStrictlyPositive.mul_left`, `Subgroup.IsStrictlyPositive.pow`: products with positive
   elements whose images commute, and powers.
+* `Subgroup.IsStrictlyPositive.comap`: strictly positive elements for preimages of subgroups.
 * `Subgroup.conjModulus_mul_relIndex_eq_one_of_subset_mul`,
   `Subgroup.modulusChar_mul_relIndex_eq_one_of_subset_mul`: for `K ∩ N` compact open in `N`, the
   index `[K : K ∩ g K g⁻¹]` is the inverse of the modulus of `g` if `K ⊆ (K ∩ N) (g K g⁻¹)`, and `g`
@@ -94,6 +95,27 @@ theorem IsStrictlyPositive.pow (ha : K.IsStrictlyPositive N N' φ a) {n : ℕ} (
   obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
   rw [Nat.succ_eq_add_one, pow_succ]
   exact ha.mul_left (pow_mem ha.mem_positiveSubmonoid n) ((Commute.self_pow a n).map φ)
+
+/-- **Pulling back strictly positive elements.** Let the topology of `G'` be induced by
+`ψ : G' → G`, and let `ψ (φ' a') = φ a`. If `a` is strictly positive for `K`, `N` and `N'`, then
+`a'` is strictly positive for their preimages in `G'`. -/
+theorem IsStrictlyPositive.comap (ha : K.IsStrictlyPositive N N' φ a) {G' M' : Type*} [Group G']
+    [TopologicalSpace G'] [Group M'] {ψ : G' →* G} (hψ : IsInducing ψ) {φ' : M' →* G'} {a' : M'}
+    (haψ : ψ (φ' a') = φ a) :
+    (K.comap ψ).IsStrictlyPositive (N.comap ψ) (N'.comap ψ) φ' a' where
+  mem_positiveSubmonoid := by
+    have h := mem_positiveSubmonoid_iff.1 ha.mem_positiveSubmonoid
+    simp only [mem_positiveSubmonoid_iff, ← comap_inf, mem_comap, map_mul, map_inv, haψ]
+    exact ⟨fun n hn ↦ h.1 _ hn, fun n hn ↦ h.2 _ hn⟩
+  exists_pow_mul_mul_inv_mem n hn := by
+    simpa only [← comap_inf, mem_comap, map_mul, map_inv, map_pow, haψ] using
+      ha.exists_pow_mul_mul_inv_mem _ hn
+  exists_inv_pow_mul_mul_mem U hU := by
+    rw [hψ.nhds_eq_comap, map_one] at hU
+    obtain ⟨V, hV, hVU⟩ := hU
+    obtain ⟨k, hk⟩ := ha.exists_inv_pow_mul_mul_mem V hV
+    exact ⟨k, fun n hn ↦ hVU <| by
+      simpa only [Set.mem_preimage, map_mul, map_inv, map_pow, haψ] using hk _ hn⟩
 
 section Modulus
 
