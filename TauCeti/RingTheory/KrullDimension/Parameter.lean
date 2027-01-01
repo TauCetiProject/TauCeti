@@ -8,7 +8,10 @@ module
 public import Mathlib.RingTheory.KrullDimension.Basic
 public import Mathlib.RingTheory.Jacobson.Artinian
 public import Mathlib.RingTheory.Ideal.Quotient.Noetherian
+import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 import Mathlib.RingTheory.Ideal.MinimalPrime.Noetherian
+import TauCeti.RingTheory.Ideal.LiesOver
+import TauCeti.RingTheory.KrullDimension.FiniteType
 
 /-!
 # Functions with finite zero fibres on affine curves
@@ -21,6 +24,10 @@ maximal. This also handles isolated zero-dimensional components and nonreduced r
 For a finite type algebra over a Noetherian Jacobson ring, the quotient is finite over the base.
 Thus every closed point of an affine curve lies in the finite zero fibre of a regular function.
 This construction works over finite fields as well as infinite fields.
+
+In the other direction, an irreducible scheme `V(q)` of finite type over a field that a single
+function `t` cuts in an isolated closed point has dimension at most one
+(`Ideal.ringKrullDim_quotient_le_one_of_mem_minimalPrimes_sup`).
 
 ## References
 
@@ -77,5 +84,24 @@ theorem exists_mem_finite_quotient_span_singleton {k A : Type*} [CommRing k] [Is
   have : IsArtinianRing (A ⧸ span {x}) :=
     IsNoetherianRing.isArtinianRing_of_krullDimLE_zero
   exact ⟨x, hxm, Module.finite_of_isArtinianRing k _⟩
+
+/-- If the irreducible scheme `V(q)`, possibly nonreduced, is of finite type over a field and the
+zero set of `t` on it has an isolated closed point, then `V(q)` has dimension at most one. -/
+theorem ringKrullDim_quotient_le_one_of_mem_minimalPrimes_sup (k : Type*) {A : Type*} [Field k]
+    [CommRing A] [Algebra k A] {q p : Ideal A} [Algebra.FiniteType k (A ⧸ q)]
+    [IrreducibleSpace (PrimeSpectrum (A ⧸ q))] [p.IsMaximal] {t : A}
+    (h : p ∈ (q ⊔ span {t}).minimalPrimes) : ringKrullDim (A ⧸ q) ≤ 1 := by
+  have : IsNoetherianRing (A ⧸ q) := Algebra.FiniteType.isNoetherianRing k _
+  have hqp : q ≤ p := le_sup_left.trans h.1.2
+  have : (p.map (Ideal.Quotient.mk q)).IsMaximal :=
+    IsMaximal.map_of_surjective_of_ker_le Ideal.Quotient.mk_surjective (by rwa [mk_ker])
+  -- `p` is minimal over `t` in `A ⧸ q`, so it has height at most one there by Krull's principal
+  -- ideal theorem, and this height is the dimension, as the spectrum of `A ⧸ q` is irreducible
+  have hmin : p.map (Ideal.Quotient.mk q) ∈ (span {Ideal.Quotient.mk q t}).minimalPrimes := by
+    have := map_quotientMk_mem_minimalPrimes_map (R := A) (I := span {t}) (K := q) (P := p)
+      (by rwa [Algebra.algebraMap_self, map_id, sup_comm])
+    rwa [map_span, Set.image_singleton, Quotient.algebraMap_eq] at this
+  rw [← TauCeti.height_eq_ringKrullDim_of_isMaximal k (p.map (Ideal.Quotient.mk q))]
+  exact_mod_cast height_le_one_of_isPrincipal_of_mem_minimalPrimes _ _ hmin
 
 end Ideal

@@ -55,9 +55,11 @@ coefficient one, so it splits off as `fₙ`.
 * `Nat.sum_antidiagonal_snd_add_choose`: summing `(r + m).choose (k + m)` over the second
   coordinate of the antidiagonal of `N` gives `(N + (m + 1)).choose (k + (m + 1))`.
 * `Nat.sum_range_ascFactorial_mul_choose_mul_choose`: its version weighted by a rising factorial,
-  `∑_{k ≤ N - K} (k + r)⁽ᵐ⁾ * C(k + r - 1, k) * C(N - r - k, K - r) = r⁽ᵐ⁾ * C(N + m, K + m)`.
-* `Nat.sum_range_choose_mul_choose_add_sum_range_choose_mul_choose`: the complementary partial
-  sums, distinguished by whether the `r`th element lies among the first `k + r` positions.
+  `∑_{k ≤ N - K} (k + r)⁽ᵐ⁾ * C(k + r - 1, k) * C(N - r - k, K - r) = r⁽ᵐ⁾ * C(N + m, K + m)`
+  for `r ≤ K ≤ N`.
+* `Nat.sum_range_choose_mul_choose_add_sum_range_choose_mul_choose`: for `r ≤ K` and `k + r ≤ N`,
+  the complementary partial sums, distinguished for `r ≥ 1` by whether the `r`th element lies among
+  the first `k + r` positions.
 * `Finset.sum_range_succ_choose_nsmul`: splitting the top term off a binomially weighted sum,
   `∑_{i ≤ n} (n choose i) fᵢ = ∑_{i < n} (n choose i) fᵢ + fₙ`.
 * `Finset.sum_range_choose_mul_choose_nsmul_pow`: the binomial expansion around `1`,
@@ -85,9 +87,11 @@ coefficient one, so it splits off as `fₙ`.
   `∑_{k ≤ n} C(m + k, k) xᵏ (x + y)ⁿ⁻ᵏ = ∑_{i ≤ n} C(m + n + 1, i) xⁱ yⁿ⁻ⁱ`.
 * `Nat.sum_range_add_choose_mul_pow_mul_two_mul_pow`: its case `x = y`, `m = n`,
   `∑_{k ≤ n} C(n + k, k) yᵏ (2y)ⁿ⁻ᵏ = (4y)ⁿ`.
-* `Nat.sum_range_one_div_factorial_mul_factorial`: `∑ j ≤ N, 1 / (j! (N - j)!) = 2 ^ N / N!`.
+* `Nat.sum_range_one_div_factorial_mul_factorial`: `∑ j ≤ N, 1 / (j! (N - j)!) = 2 ^ N / N!` in a
+  division semiring of characteristic zero.
 * `Nat.sum_Icc_factorial_div_mul_pow_mul_pow`: the derivative of the binomial theorem,
-  `∑_{i = 1}^N N! / ((i - 1)! (N - i)!) xⁱ⁻¹ yᴺ⁻ⁱ = N (x + y)ᴺ⁻¹`.
+  `∑_{i = 1}^N N! / ((i - 1)! (N - i)!) xⁱ⁻¹ yᴺ⁻ⁱ = N (x + y)ᴺ⁻¹`, in a semifield of characteristic
+  zero.
 * `Nat.one_sub_pow_mul_sum_range_pow_mul_choose` gives a closed form for the truncated
   negative binomial series without division.
 * `Nat.sum_range_two_pow_mul_choose` evaluates the sparse-grid dimension sum
@@ -308,8 +312,8 @@ theorem sum_range_ascFactorial_mul_choose_mul_choose {N K r : ℕ} (hr : r ≤ K
     rw [show k + r + m - 1 = r + m - 1 + k by omega, choose_symm_add,
       show N - r - k = K - r + (N - K - k) by omega]
 
-/-- Moving one element from the second population to the first in a partial Vandermonde sum
-changes it by the boundary term at the cutoff. -/
+/-- For `r < K`, moving one element from the second population to the first in a partial Vandermonde
+sum changes it by the boundary term at the cutoff `r`. -/
 theorem sum_range_choose_mul_choose_succ (m n K r : ℕ) (hr : r < K) :
     (∑ j ∈ range (r + 1), (m + 1).choose j * n.choose (K - j)) +
         m.choose r * n.choose (K - (r + 1)) =
@@ -329,10 +333,11 @@ theorem sum_range_choose_mul_choose_succ (m n K r : ℕ) (hr : r < K) :
     rw [heq]
     nlinarith
 
-/-- A partial upper-index Vandermonde sum and its complementary lower tail add to the full
-binomial coefficient. It partitions `K`-element subsets by whether their `r`th element occurs
-among the first `k + r` positions. For `r = 0` the second sum is empty and only the term `i = 0`
-of the first sum is nonzero. -/
+/-- For `r ≤ K` and `k + r ≤ N`, a partial upper-index Vandermonde sum and its complementary lower
+tail add to the full binomial coefficient `C(N, K)`. For `r ≥ 1` this partitions the `K`-element
+subsets by whether their `r`th element occurs among the first `k + r` positions. For `r = 0` the
+second sum is empty and all terms of the first sum with `i ≠ 0` vanish; the term `i = 0` is
+`C(N, K)`. -/
 theorem sum_range_choose_mul_choose_add_sum_range_choose_mul_choose
     {N K r k : ℕ} (hrK : r ≤ K) (hk : k + r ≤ N) :
     (∑ i ∈ range (k + 1), (i + r - 1).choose i * (N - r - i).choose (K - r)) +
@@ -426,8 +431,8 @@ theorem one_add_mul_sum_range_add_choose_le (n m : ℕ) :
     _ = (n + m + 1).choose (m + 1) * (m + 1) := by ring
     _ = (n + 1) * (n + 1 + m).choose m := h2
 
-/-- The reciprocals `1 / (j! (N - j)!)` add up to `2 ^ N / N!`: this is the binomial identity
-`∑ j ≤ N, N.choose j = 2 ^ N` divided by `N!`. -/
+/-- In a division semiring of characteristic zero, the reciprocals `1 / (j! (N - j)!)` add up to
+`2 ^ N / N!`: this is the binomial identity `∑ j ≤ N, N.choose j = 2 ^ N` divided by `N!`. -/
 theorem sum_range_one_div_factorial_mul_factorial {K : Type*} [DivisionSemiring K] [CharZero K]
     (N : ℕ) : ∑ j ∈ range (N + 1), 1 / ((j ! : K) * (N - j)!) = 2 ^ N / N ! := by
   have h2 : (2 : K) ^ N = ∑ j ∈ range (N + 1), (N.choose j : K) := by
@@ -445,9 +450,9 @@ theorem sum_range_one_div_factorial_mul_factorial {K : Type*} [DivisionSemiring 
   rw [hN, one_div, inv_mul_cancel_left₀ hx]
 
 /-- **The derivative of the binomial theorem** in factorial form: in a semifield of characteristic
-zero, `∑_{i = 1}^N N! / ((i - 1)! (N - i)!) xⁱ⁻¹ yᴺ⁻ⁱ = N (x + y)ᴺ⁻¹`. For `y = 1 - x` the
-summands are the densities at `x` of the beta laws `Beta(i, N - i + 1)` of the order statistics
-of `N` uniform observations, which therefore sum to `N`. -/
+zero, `∑_{i = 1}^N N! / ((i - 1)! (N - i)!) xⁱ⁻¹ yᴺ⁻ⁱ = N (x + y)ᴺ⁻¹`. For real `x` with `0 < x < 1`
+and `y = 1 - x` the summands are the densities at `x` of the beta laws `Beta(i, N - i + 1)` of the
+order statistics of `N` independent uniform observations on `(0, 1)`, which therefore sum to `N`. -/
 theorem sum_Icc_factorial_div_mul_pow_mul_pow {K : Type*} [Semifield K] [CharZero K] (N : ℕ)
     (x y : K) :
     ∑ i ∈ Icc 1 N, (N ! : K) / ((i - 1)! * (N - i)!) * x ^ (i - 1) * y ^ (N - i) =

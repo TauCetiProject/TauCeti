@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
+public import TauCeti.Geometry.Manifold.Distribution
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.InducedForm
+import TauCeti.Geometry.Manifold.Distribution.ConstantRank
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Pullback.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
@@ -26,7 +28,8 @@ continuous dual. When the model space of `M` has finite dimension, strong means 
 If `f` has class `C^m` and `g` has class `C^k`, and the induced form is nondegenerate at every
 point, the induced forms are a nondegenerate metric on `M` of class `C^n` for all `n ≤ k` with
 `n + 1 ≤ m`.
-In particular `m` is at least `1`.
+In particular `m` is at least `1`. If instead the radicals of the induced forms have constant
+dimension, they form a distribution on `M`.
 
 ## Main definitions
 
@@ -45,6 +48,8 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
   differential is injective.
 * `contMDiffAt_inducedFormL`: regularity of the induced form.
 * `eventually_isInvertible_inducedFormL`: a form which is strong at a point is strong near it.
+* `isContMDiffDistribution_ker_inducedForm`: radicals of constant dimension form a `C^n`
+  distribution, for a `C^(n+1)` map and a `C^n` metric.
 
 ## References
 
@@ -56,7 +61,7 @@ public section
 
 noncomputable section
 
-open Bundle Filter
+open Bundle Filter Module
 open scoped ContDiff Manifold Topology
 
 namespace TauCeti.Manifold.ContMDiffNondegenerateMetric
@@ -156,6 +161,24 @@ theorem eventually_isInvertible_inducedFormL (hf : ContMDiffAt I J 1 f x)
     (contMDiffAt_inducedFormL (n := 0) hf bot_le (by simp)).continuousAt hx
 
 end Regularity
+
+variable (g) in
+/-- **Radicals of constant dimension form a distribution.** Let `f : M → N` be `C^(n+1)` and let the
+metric be of class `C^k` with `n ≤ k`. If the radicals of the induced forms all have dimension `r`,
+then they form a `C^n` distribution of rank `r` on `M`. -/
+theorem isContMDiffDistribution_ker_inducedForm [FiniteDimensional ℝ E] {n : ℕ∞ω}
+    [IsManifold I (n + 1) M] (hf : ContMDiff I J (n + 1) f) (hn : n ≤ k) {r : ℕ}
+    (hr : ∀ x, finrank ℝ (LinearMap.ker (g.inducedForm I f x)) = r) :
+    letI : IsManifold I 1 M := .of_le (n := n + 1) le_add_self
+    IsContMDiffDistribution I n r fun x ↦ LinearMap.ker (g.inducedForm I f x) := by
+  have : IsManifold I 1 M := .of_le (n := n + 1) le_add_self
+  have := TangentBundle.contMDiffVectorBundle (n := n) (I := I) (M := M)
+  have hker (x : M) : (g.inducedFormL I f x).ker = LinearMap.ker (g.inducedForm I f x) := by
+    ext v
+    rw [mem_ker_inducedForm_iff]
+    simp [ContinuousLinearMap.ext_iff]
+  simpa only [hker] using isContMDiffDistribution_ker (φ := g.inducedFormL I f)
+    (fun x ↦ contMDiffAt_inducedFormL (hf x) hn le_rfl) fun x ↦ by rw [hker, hr]
 
 section InducedMetric
 
