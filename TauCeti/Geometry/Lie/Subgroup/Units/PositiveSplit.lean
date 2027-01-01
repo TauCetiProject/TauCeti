@@ -53,7 +53,7 @@ private theorem isNilpotent_of_mem_eigenspace_conjLinear {A ι : Type*} [Ring A]
   have hx := Module.End.mem_eigenspace_iff.mp hX
   rw [Units.conjLinear_apply, Units.inv_eq_val_inv, Units.mul_inv_eq_iff_eq_mul,
     smul_mul_assoc] at hx
-  exact hi.isNilpotent_of_mul_eq_smul_mul (Units.isUnit s)
+  exact hi.isAlgebraic.isNilpotent_of_mul_eq_smul_mul (Units.isUnit s)
     (not_isOfFinOrder_of_injective_pow (pow_right_injective₀ hpos hr)) hx
 
 variable {A ι : Type*} [NormedRing A] [NormedAlgebra ℝ A] [FiniteDimensional ℝ A]

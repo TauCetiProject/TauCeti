@@ -40,6 +40,8 @@ functions `TauCeti.AdelicTestFunction` on `G(K_∞) × G(𝔸_{K,f})`.
 ## Main results
 
 * `TauCeti.AdelicPoints.instLieGroupInfiniteLocalPoints`: `G(K_w)` is a real Lie group.
+* `TauCeti.AdelicPoints.instLieGroupPiInfiniteLocalPoints`: `∏_w G(K_w)` is a real Lie group of
+  every order of smoothness.
 * `TauCeti.AdelicPoints.instLieGroupInfinitePoints`: `G(K_∞)` is a real Lie group.
 * `TauCeti.AdelicPoints.infinitePointsDiffeomorph`: `G(K_∞)` is diffeomorphic to the product of
   the groups `G(K_w)`.

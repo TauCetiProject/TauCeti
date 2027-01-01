@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.NumberTheory.NumberField.FiniteAdeleRing
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Basic
@@ -14,6 +15,7 @@ public import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Real
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ClassGroup
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocalUnits
 public import TauCeti.Topology.Algebra.Group.Units
+import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 
@@ -64,6 +66,7 @@ class group.
   concentrated at a finite place `v` with a uniformizer as coordinate has idele norm `N(v)⁻¹`.
 * `TauCeti.GlobalNumberFields.continuous_ideleNorm`: the idele norm is continuous, because the
   finite factors are locally constant on the idele group.
+* `TauCeti.GlobalNumberFields.differentiable_ideleNorm_cpow`: the function `s ↦ |a| ^ s` is entire.
 * `TauCeti.GlobalNumberFields.ideleNorm_ideleNormSection`: the section is right inverse to the
   idele norm.
 * `TauCeti.GlobalNumberFields.ideleNorm_surjective`: every positive real number is an idele norm.
@@ -550,6 +553,11 @@ theorem ideleNorm_principal_mul (γ : IdeleGroup.principalSubgroup (𝓞 K) K)
 /-- The real-valued idele norm is strictly positive. -/
 theorem coe_ideleNorm_pos (b : IdeleGroup (𝓞 K) K) : 0 < ((ideleNorm b : ℝ≥0) : ℝ) :=
   NNReal.coe_pos.mpr (pos_iff_ne_zero.mpr (ideleNorm b).ne_zero)
+
+/-- For an idele `a`, the function `s ↦ |a| ^ s` is entire. -/
+theorem differentiable_ideleNorm_cpow (a : IdeleGroup (𝓞 K) K) :
+    Differentiable ℂ fun s : ℂ ↦ (((ideleNorm a : ℝ≥0) : ℝ) : ℂ) ^ s :=
+  differentiable_id.const_cpow (.inl (Complex.ofReal_ne_zero.2 (coe_ideleNorm_pos a).ne'))
 
 /-- On an idele concentrated at one finite place `v`, the idele norm is the norm of the `v`-adic
 coordinate. -/

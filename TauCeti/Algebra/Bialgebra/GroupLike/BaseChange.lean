@@ -5,11 +5,14 @@ Authors: Codex
 -/
 module
 
+public import Mathlib.RingTheory.Bialgebra.Primitive
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 public import TauCeti.Algebra.Bialgebra.GroupLike.Evaluation
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.BaseChange
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.GroupLike
 public import TauCeti.Algebra.Coalgebra.GroupLike.BaseChange
+import TauCeti.Algebra.Coalgebra.Primitive.BaseChange
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 
 /-!
 # Scalar extension of characters of a split bialgebra
@@ -37,6 +40,9 @@ characters. No finite-generation, smoothness, or characteristic hypothesis is ne
 * `TauCeti.groupLikeBaseChange_bijective`: preservation of characters under the stated
   spanning, torsion-free, and connected-spectrum hypotheses.
 * `TauCeti.groupLikeBaseChangeEquiv`: the resulting multiplicative equivalence.
+* `Bialgebra.IsPrimitiveElem.one_tmul_eq_zero_of_groupLikeSetSpan_eq_top`: a primitive element of a
+  bialgebra spanned by its group-like elements vanishes after extension of scalars to a field, or
+  to a domain over which the extended bialgebra is torsion-free.
 
 ## References
 
@@ -101,6 +107,26 @@ theorem span_groupLike_eq_top_of_surjective {R K A : Type*} [CommRing R] [CommRi
     exact p.tmul_mem_baseChange_of_mem 1 (Submodule.subset_span ⟨h, rfl⟩)
   apply Submodule.baseChange_injective (A := K)
   simpa only [Submodule.baseChange_top] using hp
+
+/-- A primitive element of a bialgebra spanned by its group-like elements vanishes after extension
+of scalars to a domain over which the extended bialgebra is torsion-free, for instance to any
+field. -/
+theorem _root_.Bialgebra.IsPrimitiveElem.one_tmul_eq_zero_of_groupLikeSetSpan_eq_top {a : A}
+    (ha : Bialgebra.IsPrimitiveElem R a)
+    (h : Subcoalgebra.groupLikeSetSpan (R := R) (C := A) Set.univ = ⊤)
+    (F : Type*) [CommRing F] [IsDomain F] [Algebra R F] [Module.IsTorsionFree F (F ⊗[R] A)] :
+    (1 : F) ⊗ₜ[R] a = 0 := by
+  have hF : Subcoalgebra.groupLikeSetSpan (R := F) (C := F ⊗[R] A) Set.univ = ⊤ := by
+    rw [Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top] at h ⊢
+    rw [eq_top_iff, ← span_one_tmul_eq_top (A := F) h]
+    exact Submodule.span_mono (Set.range_subset_iff.mpr fun g ↦
+      ⟨groupLikeBaseChange g, val_groupLikeBaseChange g⟩)
+  -- Over the semiring `R` the tensor product is only an additive monoid; the vanishing criterion
+  -- below needs the subtraction which its `F`-module structure provides.
+  let := Module.addCommMonoidToAddCommGroup F (M := F ⊗[R] A)
+  exact Subcoalgebra.eq_zero_of_groupLikeSetSpan_eq_top_of_comul_eq_tmul_add_tmul hF
+    (g := 1) (by simp [Algebra.TensorProduct.one_def])
+    ((ha.one_tmul (A := F)).comul_eq_tmul_add_tmul.trans (add_comm _ _))
 
 section Split
 

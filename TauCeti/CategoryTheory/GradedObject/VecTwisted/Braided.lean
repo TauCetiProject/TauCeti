@@ -12,9 +12,10 @@ public import TauCeti.CategoryTheory.GradedObject.VecTwisted.Gauge
 # Braided pointed categories
 
 Let `R` be a commutative ring and `G` a commutative monoid, typically a finite abelian group. An
-abelian `3`-cocycle `σ` on `G` with values in `Rˣ` makes the pointed category `Vec^ω_G` of
-finitely supported `G`-graded modules with finite projective components, with associator twisted
-by `ω = σ.ω`, a braided category: the braiding acts on the summand `X g ⊗ Y h` as `σ.c g h` times
+abelian `3`-cocycle `σ` on `G` with values in `Rˣ` makes the category `Vec^ω_G` of finitely
+supported `G`-graded modules with finite projective components, with associator twisted by
+`ω = σ.ω`, a braided category. When `R` is a field and `G` a group, this is a braided pointed tensor
+category. The braiding acts on the summand `X g ⊗ Y h` as `σ.c g h` times
 the symmetry of `R`-modules. In particular `σ.c g h` is the braiding scalar of `δ_g ⊗ δ_h`, its
 self-braiding scalars form the quadratic form `σ.quadraticForm`, and its double braiding acts on
 `X g ⊗ Y h` as the bicharacter `σ.bicharacter g h`.
