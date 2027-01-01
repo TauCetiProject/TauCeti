@@ -130,7 +130,8 @@ def futureDomainOfDependence (κ : ℝ × E → ℝ × E) (D S : Set (ℝ × E))
 
 /-- The characteristic boundary of `D` after the time `t₀`: its frontier in `ℝ × E` within
 `{t > t₀}`. -/
-def characteristicBoundary (t₀ : ℝ) (D : Set (ℝ × E)) : Set (ℝ × E) :=
+def characteristicBoundary {E : Type*} [TopologicalSpace E] (t₀ : ℝ) (D : Set (ℝ × E)) :
+    Set (ℝ × E) :=
   frontier D ∩ {p | t₀ < p.1}
 
 variable {κ : ℝ × E → ℝ × E} {D S : Set (ℝ × E)} {p : ℝ × E} {J : Set ℝ} {x : ℝ → E} {t₀ : ℝ}
@@ -189,10 +190,9 @@ theorem IsPastInextendible.eq_Icc_and_mem_of_mem_futureDomainOfDependence
   obtain rfl : t = t₀ := (hS htS).1
   exact ⟨hx.eq_Icc_of_left_mem hD ht, htS⟩
 
-omit [NormedSpace ℝ E] in
 /-- Membership in the characteristic boundary. -/
 @[simp]
-theorem mem_characteristicBoundary :
+theorem mem_characteristicBoundary {E : Type*} [TopologicalSpace E] {D : Set (ℝ × E)} {p : ℝ × E} :
     p ∈ characteristicBoundary t₀ D ↔ p ∈ frontier D ∧ t₀ < p.1 := Iff.rfl
 
 end Definitions
