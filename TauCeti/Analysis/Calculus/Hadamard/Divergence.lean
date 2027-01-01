@@ -8,7 +8,9 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
 public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.Analysis.InnerProductSpace.Dual
+public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import TauCeti.Analysis.Calculus.Hadamard.Basic
+import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Convex.Hessian
 import TauCeti.Topology.Algebra.Module.Trace
 
@@ -31,6 +33,8 @@ or `DQ` is needed, which is what lets semiconcavity alone bound the divergence o
 
 ## Main statements
 
+* `TauCeti.toDual_symm_hadamardFactor_eq_intervalIntegral`: the Riesz representative of the
+  Hadamard factor is the average of the gradient along the segment.
 * `ConvexOn.trace_fderiv_toDual_symm_hadamardFactor_le`: the one-sided divergence bound.
 
 ## Provenance
@@ -59,6 +63,17 @@ open scoped Gradient
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
 
+/-- **The Hadamard factor as an averaged gradient.** The Riesz representative of
+`hadamardFactor H a b` is the average `∫₀¹ ∇H((1 - t) a + t b) dt` of the gradient of `H` along the
+segment from `a` to `b`. -/
+theorem TauCeti.toDual_symm_hadamardFactor_eq_intervalIntegral (H : E → ℝ) (a b : E) :
+    (toDual ℝ E).symm (hadamardFactor H a b) = ∫ t in (0 : ℝ)..1, ∇ H ((1 - t) • a + t • b) := by
+  rw [TauCeti.hadamardFactor_eq_intervalIntegral_lineMap,
+    TauCeti.gradient_eq_toDual_symm_comp_fderiv]
+  simp only [Function.comp_apply, AffineMap.lineMap_apply_module,
+    ← LinearIsometryEquiv.coe_toLinearIsometry]
+  exact ((toDual ℝ E).symm.toLinearIsometry.intervalIntegral_comp_comm _).symm
+
 /-- The divergence bound of `ConvexOn.trace_fderiv_toDual_symm_hadamardFactor_le` when `P` and
 `Q` are `C¹` near `x`, where the field can be differentiated under the integral sign. -/
 private theorem trace_fderiv_toDual_symm_hadamardFactor_le_of_contDiffAt {H : E → ℝ} {s : Set E}
@@ -73,11 +88,8 @@ private theorem trace_fderiv_toDual_symm_hadamardFactor_le_of_contDiffAt {H : E 
   have hg : ContDiff ℝ 1 (∇ H) := hH.gradient_right (m := 1) (by norm_num)
   -- The field is the average of `∇ H` along the segment from `Q y` to `P y`.
   have hb : (fun y ↦ (toDual ℝ E).symm (hadamardFactor H (Q y) (P y))) =
-      fun y ↦ ∫ t in (0 : ℝ)..1, ∇ H ((1 - t) • Q y + t • P y) := by
-    funext y
-    rw [TauCeti.hadamardFactor_eq_intervalIntegral_lineMap]
-    simp only [AffineMap.lineMap_apply_module]
-    exact ((toDual ℝ E).symm.toLinearIsometry.intervalIntegral_comp_comm _).symm
+      fun y ↦ ∫ t in (0 : ℝ)..1, ∇ H ((1 - t) • Q y + t • P y) :=
+    funext fun y ↦ TauCeti.toDual_symm_hadamardFactor_eq_intervalIntegral H (Q y) (P y)
   -- Differentiate under the integral sign, on a neighbourhood where `P` and `Q` are `C¹`.
   obtain ⟨u, hu, hPu⟩ := hP.contDiffOn (m := 1) le_rfl (by simp)
   obtain ⟨u', hu', hQu⟩ := hQ.contDiffOn (m := 1) le_rfl (by simp)
@@ -137,18 +149,9 @@ theorem ConvexOn.trace_fderiv_toDual_symm_hadamardFactor_le {H : E → ℝ} {s :
   -- at `x` only depends on the first-order jets of `P` and `Q` at `x`; replace them by their
   -- affine approximations `P'` and `Q'`, which are `C¹`.
   set K : E × E → E := fun p ↦ (toDual ℝ E).symm (hadamardFactor H p.1 p.2)
-  have hK : DifferentiableAt ℝ K (Q x, P x) := by
-    have hg : ContDiff ℝ 1 (∇ H) := hH.gradient_right (m := 1) (by norm_num)
-    have hf : ContDiffOn ℝ 1 (Function.uncurry fun (p : E × E) (t : ℝ) ↦
-        ∇ H ((1 - t) • p.1 + t • p.2)) (univ ×ˢ uIcc 0 1) :=
-      (hg.comp (by fun_prop : ContDiff ℝ 1 fun q : (E × E) × ℝ ↦
-        (1 - q.2) • q.1.1 + q.2 • q.1.2)).contDiffOn
-    refine ((intervalIntegral.hasFDerivAt_integral_of_contDiffOn (μ := MeasureTheory.volume)
-      (x₀ := (Q x, P x)) Filter.univ_mem hf).differentiableAt).congr_of_eventuallyEq
-      (.of_forall fun p ↦ ?_)
-    simp only [K, TauCeti.hadamardFactor_eq_intervalIntegral_lineMap,
-      AffineMap.lineMap_apply_module]
-    exact ((toDual ℝ E).symm.toLinearIsometry.intervalIntegral_comp_comm _).symm
+  have hK : DifferentiableAt ℝ K (Q x, P x) :=
+    ((toDual ℝ E).symm.contDiff.comp (ContDiff.contDiff_hadamardFactor_uncurry_of_succ 1 H
+      (by simpa [one_add_one_eq_two] using hH))).differentiable one_ne_zero _
   set P' : E → E := fun y ↦ P x + fderiv ℝ P x (y - x)
   set Q' : E → E := fun y ↦ Q x + fderiv ℝ Q x (y - x)
   have hP' : HasFDerivAt P' (fderiv ℝ P x) x := by
