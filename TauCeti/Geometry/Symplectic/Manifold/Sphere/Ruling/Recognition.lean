@@ -38,8 +38,7 @@ pseudoholomorphic spheres in two homology classes form two transverse rulings wi
 spaces, which rests on compactness of the moduli spaces, automatic transversality and positivity of
 intersections, is a hypothesis here. For `X = S² × S²` and the classes `[S² × pt]` and `[pt × S²]`
 it is proved in `TauCeti.Geometry.Symplectic.Manifold.Sphere.Ruling.Smooth` when `J` is tamed by an
-equal-area split form, both classes contain a `J`-holomorphic sphere, and all such spheres are
-embedded.
+equal-area split form of positive area.
 
 ## Main results
 
