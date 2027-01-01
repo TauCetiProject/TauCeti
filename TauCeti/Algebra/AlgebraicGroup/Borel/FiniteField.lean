@@ -61,7 +61,7 @@ Closed subgroups are cut out by Hopf ideals, with the order reversed.
   a maximal torus over `k` exactly when it is one over a given algebraic extension.
 * `TauCeti.HopfIdeal.IsBorel.exists_conjugate_eq_of_finite`: Borel subgroups over `k` are conjugate
   under `G(k)`.
-* `TauCeti.HopfIdeal.IsMaximalTorus.exists_mem_quotientPointsSubgroup_conjugate_eq_of_finite`: 
+* `TauCeti.HopfIdeal.IsMaximalTorus.exists_mem_quotientPointsSubgroup_conjugate_eq_of_finite`:
   maximal tori of `G` that lie in a smooth connected solvable subgroup `B` are conjugate under
   `B(k)`.
 * `TauCeti.BorelPair.nonempty_of_finite` and `TauCeti.BorelPair.exists_conjugate_eq_of_finite`:

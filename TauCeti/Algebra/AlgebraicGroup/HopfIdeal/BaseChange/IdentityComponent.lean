@@ -65,10 +65,10 @@ theorem baseChangeHopfIdeal_identityComponent {K : Type u} [Field K] [Algebra k 
   exact HopfAlgebra.apply_mem_identityComponentHopfIdeal_iff
     (_root_.CommHopfAlgCat.ofIso (CommHopfAlgCat.quotientBaseChangeIso (K := K) I))
 
-/-- Suppose that the tensor square of `H ⧸ nilradical H` is reduced, so that the reduction `G_red` is
-a closed subgroup of `G`; this holds when `k` is perfect. Then every reduced geometrically connected
-closed subgroup of `G_K` lies in the base change of the identity component `(G_red)°`, a closed
-subgroup defined over `k`. -/
+/-- Suppose that the tensor square of `H ⧸ nilradical H` is reduced, so that the reduction `G_red`
+is a closed subgroup of `G`; this holds when `k` is perfect. Then every reduced geometrically
+connected closed subgroup of `G_K` lies in the base change of the identity component `(G_red)°`, a
+closed subgroup defined over `k`. -/
 theorem baseChangeHopfIdeal_identityComponent_reduction_le_of_isReduced_quotient
     [IsReduced ((H ⧸ nilradical H) ⊗[k] (H ⧸ nilradical H))] {K : Type u} [Field K] [Algebra k K]
     (I : HopfIdeal K (FiniteTypeCommHopfAlgCat.baseChange (K := K) H))

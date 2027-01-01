@@ -36,8 +36,8 @@ and `B` inside `Lie G`: `Lie B` is spanned by `Lie N` and `Lie T`. These two mee
 Let now `D` be a diagonalizable closed subgroup of `B`. A rational point of `B` that
 normalizes `D` centralizes it: every function on `D` extends to a class function on `B`, because `B`
 modulo its unipotent radical is commutative. Applied over an algebraic closure, this shows that over
-any field a rational point of a smooth connected solvable closed subgroup `B` centralizes each closed
-subgroup of `B` of multiplicative type that it normalizes, in particular each torus.
+any field a rational point of a smooth connected solvable closed subgroup `B` centralizes each
+closed subgroup of `B` of multiplicative type that it normalizes, in particular each torus.
 
 ## Main declarations
 
